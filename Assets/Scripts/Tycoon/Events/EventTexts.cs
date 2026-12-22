@@ -1,0 +1,384 @@
+using System.Collections.Generic;
+using System.Linq;
+
+// 43 olayın İngilizce yazıları (docs/OLAYLAR.md). Yalnız veri: etki, fiyat ve olasılık burada yok.
+//
+//   var e = EventTexts.Get("3.1");
+//   string line = e.Intro(times).Replace("{name}", worker);      // times: bu kart daha önce kaç kez çıktı
+//   var o = e.Option("bonus");                                   // o.label, o.result, o.fail, o.needs
+//
+// Yer tutucular (gösteren kod doldurur): {name} çalışan, {rival} rakip mekân, {cost} tutar.
+
+namespace Casino.Tycoon
+{
+    public enum Speaker
+    {
+        // Kuru mizah, kısa öğüt, "boss" der.
+        Necmi,
+        // Kibar tehdit; "dostum" diye başlar, ucu sivridir.
+        Haydar,
+        // Sakin, soğuk, yalnız hesap konuşur.
+        Riza,
+        // Nazik, mahcup, yalnız.
+        Hasan,
+        // Zengin, tepeden bakar.
+        PalaceBoss,
+        // Sahne insanı, şen, gösterişli.
+        VelvetBoss,
+        // Mahalle ağzı, tatlı iğne.
+        HarbourBoss,
+        RizasMen, Staff, Guest, Celebrity, Neighbour, Landlord, TaxInspector, Journalist, Gang, Stranger, TourGuide, HotelManager
+    }
+
+    public sealed class EventOption
+    {
+        // fail: tutmazsa (5.4'te oyunu bitirmez, kalan seçenekler denenir); needs: kapalıyken neden; yoksa null
+        // 6.6 kabul ve 8.4 kabul: sonuç günler sonra belli olur, result ve fail o zaman gösterilir
+        public string key, label, result, fail, needs;
+    }
+
+    public sealed class EventText
+    {
+        public string id, title;
+        public bool instant;
+        public string hint, solved, missed;     // yalnız anlık
+        public Speaker speaker;                 // yalnız kart
+        public string[] intros;
+        public EventOption[] options;
+
+        /// 0 = ilk karşılaşma. Sonrasında intros[1..] sırayla döner.
+        public string Intro(int times) => times <= 0 || intros.Length == 1 ? intros[0] : intros[1 + (times - 1) % (intros.Length - 1)];
+
+        public EventOption Option(string key) => options.FirstOrDefault(o => o.key == key) ?? throw new KeyNotFoundException($"{id}: {key}");
+    }
+
+    public static class EventTexts
+    {
+        static EventText Instant(string id, string title, string hint, string solved, string missed) =>
+            new EventText { id = id, title = title, instant = true, hint = hint, solved = solved, missed = missed };
+
+        static EventText Card(string id, string title, Speaker speaker, string[] intros, params EventOption[] options) =>
+            new EventText { id = id, title = title, speaker = speaker, intros = intros, options = options };
+
+        static string[] Says(params string[] intros) => intros;
+
+        static EventOption Opt(string key, string label, string result, string fail = null, string needs = null) =>
+            new EventOption { key = key, label = label, result = result, fail = fail, needs = needs };
+
+        static readonly EventText[] all =
+        {
+            // 1. Salon krizleri
+            Instant("1.1", "Drunk guest",
+                "Someone has had too much. Send help.",
+                "The drunk is walked to the door, still singing.",
+                "Nobody steps in, and the shouting turns into a fight."),
+            Instant("1.2", "A fight is starting",
+                "Fists are coming up. Break it up fast.",
+                "The two are pulled apart before anything breaks.",
+                "Nobody stops it. Now the whole table is in it."),
+            Card("1.3", "Fight at the table", Speaker.Staff,
+                Says("It got away from us. Chairs are flying and table two is on its side.",
+                     "Boss, they are at it again. I can hear glass.",
+                     "Another brawl. One man is using the chip tray as a shield."),
+                Opt("police", "Call the police", "The police take both men away. They have a good look around on the way out."),
+                Opt("pay", "Pay the damage, make peace", "You pay for the mess. The two shake hands without looking at each other."),
+                Opt("ban", "Ban them both", "Both are told never to come back. Outside, they tell everyone why your place is bad.")),
+            Instant("1.4", "Queue at the door",
+                "The room is full. Send the queue to the bar.",
+                "The queue moves to the bar and waits with a glass in hand.",
+                "They give up and go home, and they will not speak well of you."),
+            Instant("1.5", "Litter on the floor",
+                "Rubbish on the floor. Clean it up.",
+                "The floor is clean again.",
+                "Guests step around the mess and feel less at home."),
+
+            // 2. Arızalar ve bina
+            Instant("2.1", "Machine breakdown",
+                "A machine has stopped. Click to repair it.",
+                "A few turns of the wrench and the lights come back.",
+                "The machine stays dark for the rest of the night."),
+            Instant("2.2", "The wheel is off",
+                "The roulette wheel is drifting. Set it right.",
+                "The wheel is level again. Nobody noticed a thing.",
+                "Players see the wheel leaning and start to wonder about you."),
+            Instant("2.5", "Burst pipe",
+                "Water everywhere! Call an emergency plumber.",
+                "The plumber shuts off the water and mops up.",
+                "The room stays flooded and closed all night."),
+            Card("2.6", "Noise complaint", Speaker.Neighbour,
+                Says("I live upstairs, and my bed shakes every time someone wins. What will you do about it?",
+                     "It is me again, from upstairs. My cat has stopped sleeping.",
+                     "I am in my slippers on your doorstep. You know what that means."),
+                Opt("soundproof", "Put in soundproofing", "Thick panels go up. Upstairs, the neighbour finally hears nothing."),
+                Opt("gift", "Send a gift", "A box of sweets goes upstairs. The door opens just wide enough to take it."),
+                Opt("ignore", "Ignore them", "The neighbour stops knocking and starts phoning the police.")),
+            Card("2.8", "The rent goes up", Speaker.Landlord,
+                Says("I walk past every night and see a full room in my building. So the rent goes up.",
+                     "Business looks good again. So good that the old rent makes me sad.",
+                     "I have been counting your customers from across the street. Let us talk about rent."),
+                Opt("accept", "Accept the new rent", "The landlord folds the new contract into a coat pocket and wishes you luck."),
+                Opt("haggle", "Bargain", "Your good name does the talking. The landlord backs down.",
+                    fail: "The landlord is not impressed by your name. The higher rent stays."),
+                Opt("buy", "Offer to buy the building", "The landlord reads your offer twice, then hands you the keys.",
+                    fail: "The landlord laughs, gives the offer back and keeps the building.")),
+
+            // 3. Personel
+            Card("3.1", "A raise, please", Speaker.Staff,
+                Says("Boss, do you have a minute? I work hard, and my pay does not show it.",
+                     "I did the sums at home, and they do not work. I need a raise.",
+                     "A friend of mine earns more for less work. I would like to talk about that."),
+                Opt("accept", "Give the raise", "{name} thanks you and goes back to work standing a little taller."),
+                Opt("refuse", "Say no", "{name} says it is fine. It is clearly not fine."),
+                Opt("bonus", "Pay a one-time bonus", "{name} counts the bonus, nods and lets the subject rest for now.")),
+            Card("3.2", "Short in the till", Speaker.Necmi,
+                Says("Boss, count the till, then watch {name}. Those sleeves hold more than arms.",
+                     "Money walks, boss. Tonight it walked out with {name}.",
+                     "The numbers are short again. {name} looks very relaxed about it."),
+                Opt("fire", "Fire them", "{name} leaves without arguing. That tells you enough."),
+                Opt("raise", "Raise their pay", "{name} gets a better wage and, for once, looks you in the eye."),
+                Opt("ignore", "Look the other way", "You say nothing. {name} takes that as an answer."),
+                Opt("police", "Hand them to the police", "The camera tape goes to the police, and {name} goes with it.",
+                    needs: "You need a camera to prove it.")),
+            Card("3.3", "A private deal", Speaker.Staff,
+                Says("I hate to tell on people. But {name} and one guest have a secret, and it pays well.",
+                     "Watch the far table. {name} touches an ear, and the same guest wins.",
+                     "It is {name} again, with a friend across the table. They do not even hide it well."),
+                Opt("both", "Throw them both out", "{name} and the guest leave by the same door, blaming each other."),
+                Opt("warn", "Ban guest, warn the dealer", "The guest is gone. {name} stays, very polite, very quiet.")),
+            Card("3.4", "Too rough", Speaker.Guest,
+                Says("Your bouncer was meant to walk my friend out, not into a wall. Look at that arm!",
+                     "My cousin only raised his voice, and your bouncer raised my cousin. What now?",
+                     "It happened again. A man asked for his coat and got a bruise with it."),
+                Opt("apologise", "Apologise and pay", "You say sorry and pay for the doctor. The anger cools down."),
+                Opt("back", "Stand by your bouncer", "You say your bouncer did the job. People outside tell it differently."),
+                Opt("fire", "Fire the bouncer", "The bouncer hands back the black jacket and leaves in silence.")),
+            Card("3.5", "Money for parts", Speaker.Staff,
+                Says("Boss, I need money up front for spare parts. Those machines are held together by hope.",
+                     "My parts box is empty. Give me an advance and I will fill it.",
+                     "I know a man with good belts and springs. He does not give credit."),
+                Opt("give", "Give the advance", "{name} comes back with a full box. This week the machines behave much better."),
+                Opt("refuse", "Refuse", "{name} shrugs and goes back to fixing things with tape.")),
+
+            // 4. Güvenlik
+            Instant("4.1", "Suspected cheat",
+                "A player is flagged. Catch the cheat.",
+                "Caught. The money comes back and the cheat goes out.",
+                "The cheat keeps playing, and your table pays for it."),
+            Instant("4.3", "Robbery attempt",
+                "A robber is after the cash! Stop him.",
+                "The robber runs off with empty hands.",
+                "The robber gets away with part of your cash."),
+
+            // 5. Polis
+            Card("5.1", "Haydar drops by", Speaker.Haydar,
+                Says("My friend, what a lively place. It would be sad if I had to notice it, but {cost} helps me look away.",
+                     "I was passing by. My eyes are tired tonight, and {cost} would help me close them.",
+                     "Still open, I see, because you are lucky enough to know me. That luck costs {cost}."),
+                Opt("pay", "Pay him once", "Haydar pockets the envelope and admires the ceiling on his way out."),
+                Opt("refuse", "Refuse", "Haydar notes your address with great care. Players hear that you said no.")),
+            Instant("5.2", "Plain-clothes police",
+                "Undercover officer! Stop any trouble fast.",
+                "The officer finishes a drink and leaves with nothing to report.",
+                "The officer saw the trouble, and the station will hear all about it."),
+            Card("5.3", "Raid rumour", Speaker.Necmi,
+                Says("A little bird at the station says tonight might be the night. Birds are often right, boss.",
+                     "Boss, the tea boy at the police station is nervous. So am I.",
+                     "I hear boots are being polished. Think before you open the doors wide."),
+                Opt("close", "Close early", "You send everyone home early and lock up with the till half full."),
+                Opt("pay", "Pay Haydar", "Haydar takes the money and says he will remember your kindness."),
+                Opt("risk", "Take the risk", "You leave the lights on. Every knock makes the room jump.")),
+            Card("5.4", "Raid!", Speaker.Haydar,
+                Says("Good evening, my friend, tonight I bring company. Please, nobody stand up.",
+                     "It is me again, and not for tea. My men are at every window.",
+                     "Open the door, dear friend. I would hate to scratch such a nice one."),
+                Opt("bribe", "Offer a bribe", "Haydar weighs the envelope and finds that he has the wrong address.",
+                    fail: "Haydar pushes the envelope back. Money will not end this one."),
+                Opt("backdoor", "Use the hidden exit", "The guests slip out the back. The police find chairs and silence.",
+                    fail: "The police are waiting behind the hidden door. Everyone comes back in, hands up.",
+                    needs: "You need a hidden back door."),
+                Opt("lawyer", "Hire a lawyer", "Your lawyer reads the warrant aloud, slowly, until the police give up.")),
+            Card("5.5", "Tax inspector", Speaker.TaxInspector,
+                Says("Good morning, I am here for the books of the business out front. All of them.",
+                     "Your front shop sells very little for such a busy place. The books again, please.",
+                     "A routine visit. I brought my own pencil and plenty of time."),
+                Opt("books", "Tidy up the books", "Every column adds up. The inspector looks almost disappointed.",
+                    needs: "You need an accountant for this."),
+                Opt("bribe", "Offer a bribe", "The inspector closes the folder, with something new inside it."),
+                Opt("fine", "Pay the fine", "You pay. The inspector writes a neat receipt and leaves.")),
+
+            // 6. Özel müşteriler
+            Card("6.1", "Hasan Amca", Speaker.Hasan,
+                Says("Good evening, I am Hasan. My house is very quiet, so may I sit and play a little?",
+                     "It is me again. I said I would stay home, but the clock there is so loud.",
+                     "I hope I am no trouble. Is my old chair free tonight?"),
+                Opt("play", "Let him play", "Hasan Amca plays until his pockets are empty. Some regulars cannot watch."),
+                Opt("refuse", "Turn him away gently", "Hasan Amca says he understands. He buttons his coat and walks home alone."),
+                Opt("job", "Offer him a job", "Hasan Amca stands very straight. He says it is long since anyone needed him.")),
+            Instant("6.2", "VIP at the door",
+                "A VIP is here. Welcome them in.",
+                "The VIP is shown to the private room and looks pleased.",
+                "Nobody greets the VIP, who joins the crowd like anyone else."),
+            Instant("6.3", "Jackpot",
+                "Jackpot on the slots! It pays out by itself.",
+                "The winner is paid in full, and the machine goes quiet.",
+                null),
+            Card("6.4", "Jackpot, empty safe", Speaker.Staff,
+                Says("Boss, someone hit the big one. We owe {cost}, and the safe does not have it.",
+                     "The bells will not stop. The winner wants {cost}, and I have checked every drawer.",
+                     "Another giant win. I can pay with a smile, but not with {cost}."),
+                Opt("borrow", "Borrow and pay", "The winner is paid in full. Now it is you who owes."),
+                Opt("broken", "Say the machine was broken", "The winner leaves with nothing and tells the whole street."),
+                Opt("instalments", "Pay in instalments", "The winner takes the first part and writes down when the rest is due.")),
+            Card("6.5", "A famous face", Speaker.Celebrity,
+                Says("You know who I am, yes? Then you know I do not queue.",
+                     "I am back. Treat me like a normal person, but not too normal.",
+                     "My driver is waiting and my glasses are dark. Surprise me."),
+                Opt("vip", "Give them the VIP night", "You spare no expense. Soon the whole town wants to sit where the star sat."),
+                Opt("leak", "Leak a photo to the paper", "The photo is in the paper. Curious people come, and so do curious police."),
+                Opt("normal", "Treat them like anyone", "The star gets a plain chair and a plain glass, and a quiet evening.")),
+            Card("6.6", "Playing on credit", Speaker.Guest,
+                Says("My pockets are empty, but my word is good. Let me sign a note and keep playing.",
+                     "Lend me some chips. I will sign whatever you put in front of me.",
+                     "Just a signature between friends. I will settle it, I promise."),
+                Opt("accept", "Take the signed note", "The guest signs the note, and later pays back every bit.",
+                    fail: "The guest signs, loses it all and is not seen again. The note is just paper."),
+                Opt("refuse", "Say no", "You shake your head. The guest puts the pen down and goes home.")),
+            Card("6.7", "A coach of tourists", Speaker.TourGuide,
+                Says("Hello, hello, I have a whole coach outside, with cameras! What can you offer my group?",
+                     "Another week, another coach! My people are hungry for fun, so make me an offer.",
+                     "We have seen the harbour and the old tower. Now they want to see your tables."),
+                Opt("discount", "Give a group discount", "The group pours in, cheerful and loud, waving their discount slips."),
+                Opt("edge", "Raise the house edge", "The tables keep much more tonight. The tourists take the story home.")),
+
+            // 7. Yeraltı ve borç
+            Card("7.1", "Protection money", Speaker.Gang,
+                Says("Nice windows. This is our street, and windows here stay whole for {cost}.",
+                     "Payday, and you know the price: {cost}. We also know where you keep your glass.",
+                     "Did you miss us? The street still needs looking after, at {cost}."),
+                Opt("pay", "Pay them", "They count it on your table and wish you a safe week."),
+                Opt("haggle", "Bargain", "They have heard of you. They agree to take less.",
+                    fail: "Your name means little to them. They want the full amount."),
+                Opt("resist", "Fight back", "Your bouncer steps forward. The gang decides it has other places to be.",
+                    needs: "You need a bouncer for this.")),
+            Card("7.2", "Rıza’s men", Speaker.RizasMen,
+                Says("Mr Rıza has a notebook with your name in it. Next to your name: {cost}, late.",
+                     "The date passed, so we are back. The number is now {cost}.",
+                     "Mr Rıza does not shout, he sends us. {cost}, please."),
+                Opt("pay", "Pay the debt", "They count every note twice, cross out a line and leave."),
+                Opt("wait", "Ask for more time", "They give you time. In the notebook, the interest goes up."),
+                Opt("bouncer", "Send your bouncer", "Your bouncer meets them at the door, and the pavement turns into a boxing ring.",
+                    needs: "You need a bouncer for this.")),
+            Card("7.3", "Dirty money", Speaker.Stranger,
+                Says("I have a bag of money with a poor history. Your till could give it a better one.",
+                     "My bag is heavy again. You wash, I pay, no names.",
+                     "Same offer, new bag. It is very generous, if you do not ask where it grew."),
+                Opt("accept", "Take the deal", "The money goes through your till. It pays well, and people start to talk."),
+                Opt("refuse", "Refuse", "The stranger zips the bag and leaves as if you never met.")),
+
+            // 8. Rakipler
+            Card("8.1", "Rival price cut", Speaker.VelvetBoss,
+                Says("Darling, half the town has seen my new prices! Do try to keep up.",
+                     "Curtain up on another sale, my sweet. Your guests adore a bargain.",
+                     "Cheaper chips, brighter lights, and me at the door. What is your act tonight?"),
+                Opt("cut", "Cut your prices too", "New price cards go up. The two of you fight for every guest."),
+                Opt("advertise", "Put out adverts", "Your posters go up all over town, some right across from the rival."),
+                Opt("sabotage", "Sabotage them", "Something goes badly wrong at the rival’s place tonight. You were never there.")),
+            Card("8.2", "They say you cheat", Speaker.PalaceBoss,
+                Says("People say your dice are clever. I cannot think who would start such a thing, apart from me.",
+                     "My guests hear such sad things about your tables. I do nothing to stop them.",
+                     "Another little story about you is going round. It is one of my better ones."),
+                Opt("notice", "Put a notice in the paper", "Your answer is printed in black and white for the whole town to read."),
+                Opt("rumour", "Start a rumour back", "By noon the town has a new story, and this one is not about you."),
+                Opt("ignore", "Ignore it", "You keep quiet. The story keeps walking.")),
+            Card("8.3", "Poaching your dealer", Speaker.VelvetBoss,
+                Says("Your {name} has such lovely hands, so I offered a better wage. A star needs a bigger stage!",
+                     "Guess who came to my audition: {name}! Unless you can top my offer, of course.",
+                     "I am shopping for talent again, darling, and {name} is on my list."),
+                Opt("counter", "Make a better offer", "{name} hears your number and decides the old stage is fine."),
+                Opt("let", "Let them go", "{name} packs a bag, shakes your hand and moves to the rival."),
+                Opt("threaten", "Threaten them", "The offer is quickly taken back. Word of your manners reaches the police.")),
+            Card("8.4", "Bet of the week", Speaker.PalaceBoss,
+                Says("A friendly call between owners. Who earns more this week, you or I?",
+                     "Me on the phone again, with the same bet for a new week. Are you in?",
+                     "I have a good feeling about this week. Care to bet against it?"),
+                Opt("accept", "Take the bet", "You earn more than {rival}. The money is yours, and the town hears of it.",
+                    fail: "{rival} earns more this week. The town hears all about it."),
+                Opt("pass", "Pass", "You say not this week and hang up.")),
+            Card("8.5", "Free tea next door", Speaker.HarbourBoss,
+                Says("Evening, neighbour, it is free tea at Liman tonight! Come over if your room gets lonely.",
+                     "Kettle is on again, and half your regulars are holding my glasses. Sweet, is it not?",
+                     "No hard feelings, kid, I just boil water. Your people walk over on their own."),
+                Opt("treat", "Offer free treats too", "Trays go round your room. Your regulars decide to stay where they are."),
+                Opt("ignore", "Ignore it", "Some chairs stay empty while the tea flows down the road.")),
+            Card("8.6", "Police at the rival", Speaker.Staff,
+                Says("The police are at {rival}! Their guests are on the pavement, looking for somewhere to go.",
+                     "Sirens at {rival} again. A crowd is drifting our way, and so is a patrol car.",
+                     "{rival} just got raided. We can take their people in, but the street is full of uniforms."),
+                Opt("open", "Open the doors", "The crowd floods in. A patrol car slows down outside."),
+                Opt("quiet", "Keep it quiet tonight", "You dim the sign and let the trouble pass by.")),
+
+            // 9. Şehir ve fırsatlar
+            Card("9.1", "Derby night", Speaker.Staff,
+                Says("Big match tonight. The whole town is looking for a screen, and we do not have one.",
+                     "It is derby night again. Without the game on, we will be talking to the chairs.",
+                     "Both teams play tonight. Our tables do not stand a chance against that."),
+                Opt("screen", "Rent a giant screen", "The screen goes up. People shout at the referee and play between halves."),
+                Opt("accept", "Accept a quiet night", "You polish glasses and hear the goals through other people’s windows.")),
+            Card("9.2", "A reporter asks", Speaker.Journalist,
+                Says("I am writing about places that are busier than they should be. Would you like to comment?",
+                     "Me again, because my editor liked the last notes and wants more. Any words for me?",
+                     "A quick question for the paper. What exactly happens behind that door?"),
+                Opt("interview", "Give an interview", "The story runs with your photo. New faces arrive, and the police read it too."),
+                Opt("silence", "Buy their silence", "The notebook closes. The story finds no room in the paper."),
+                Opt("door", "Show them the door", "The reporter leaves, writing something down on the way out.")),
+            Card("9.3", "A lesson from Necmi", Speaker.Necmi,
+                Says("Boss, I have lost more than you have earned. For {cost}, I will teach one of yours what I learned.",
+                     "Class is open, boss. Send me one of your people and {cost}, and I give no homework.",
+                     "I have another trick of the trade, boss, old but working. Yours for {cost}."),
+                Opt("pay", "Pay for the lesson", "Necmi spends an hour with your chosen worker, who comes back sharper."),
+                Opt("refuse", "Not today", "Necmi shrugs. “Free advice, then: one day you will wish you had paid.”")),
+            Card("9.4", "Holiday night", Speaker.Staff,
+                Says("Boss, it is a holiday and the queue is round the corner. We want extra pay for tonight.",
+                     "The big night is here again. Double the guests, so we ask for something extra.",
+                     "Everyone else is at a family table. If we stay, we would like it in our pay."),
+                Opt("pay", "Pay the extra", "The staff roll up their sleeves and get through the crush with a smile."),
+                Opt("refuse", "Do not pay", "They work the night anyway. Nobody will forget that you said no.")),
+            Card("9.6", "The new hotel", Speaker.HotelManager,
+                Says("We have just opened nearby, with many guests and empty evenings. Shall we help each other?"),
+                Opt("deal", "Make a deal", "The hotel sends guests your way and takes its share."),
+                Opt("shuttle", "Offer a free shuttle", "Your little van waits at the hotel steps, and it costs the guests nothing.")),
+        };
+
+        static readonly Dictionary<string, EventText> byId = all.ToDictionary(e => e.id);
+
+        /// OLAYLAR.md sırasıyla.
+        public static IReadOnlyList<EventText> All => all;
+
+        public static EventText Get(string id) => byId.TryGetValue(id, out var e) ? e : throw new KeyNotFoundException(id);
+
+        /// Kartta görünen İngilizce ad.
+        public static string Name(Speaker s) => s switch
+        {
+            Speaker.Necmi => "Kara Necmi",
+            Speaker.Haydar => "Commissioner Haydar",
+            Speaker.Riza => "Rıza",
+            Speaker.Hasan => "Hasan Amca",
+            Speaker.PalaceBoss => "Boss of Altın Saray",
+            Speaker.VelvetBoss => "Boss of Kadife Kulüp",
+            Speaker.HarbourBoss => "Boss of Liman Kahvesi",
+            Speaker.RizasMen => "Rıza’s men",
+            Speaker.Staff => "Your staff",
+            Speaker.Guest => "A guest",
+            Speaker.Celebrity => "A famous guest",
+            Speaker.Neighbour => "The neighbour",
+            Speaker.Landlord => "The landlord",
+            Speaker.TaxInspector => "Tax inspector",
+            Speaker.Journalist => "A reporter",
+            Speaker.Gang => "The local gang",
+            Speaker.Stranger => "A stranger",
+            Speaker.TourGuide => "Tour guide",
+            Speaker.HotelManager => "Hotel manager",
+            _ => throw new KeyNotFoundException(s.ToString()),
+        };
+    }
+}
