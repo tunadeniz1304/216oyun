@@ -54,7 +54,8 @@ namespace Casino.Tycoon
             if (Sim is not { } sim) return;
             sim.Played += (g, _, _) =>
             {
-                if (g == Here) G.Find<Goals>()?.Reach(Goals.FirstWhale);
+                if (g != Here || G.Find<Goals>()?.Reach(Goals.FirstWhale) != true || G.Skipping) return;
+                if (G.Find<NightFloor>()?.BodyOf(g) is { } body) PressPhoto.Take(NewsTexts.Whale, body.transform.position, 2.4f); // yarının gazetesine
             };
             sim.Left += Left;
             sim.Owe = Owe;

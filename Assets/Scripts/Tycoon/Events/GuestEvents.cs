@@ -369,7 +369,7 @@ namespace Casino.Tycoon
 
         public override bool Prepare() => Special != null && G.Venue != null;
         public override string Intro(int times) => Whale ? Whales.EmptySafe : base.Intro(times);
-        public override string Fill(string text) => text.Replace("{cost}", Lang.Money(Owed)).Replace("{game}", Whale ? "table" : "machine");
+        public override string Fill(string text) => (Whale ? text.Replace("machine", "table") : text).Replace("{cost}", Lang.Money(Owed));
         public override int Cost(string key) => key == "instalments" ? Part : 0;
         public override string WhyNot(string key) =>
             key != "borrow" ? null : Debt == null ? "" : Debt.Of(Lender.Shark).left > 0 ? "You still owe Rıza" : null;
