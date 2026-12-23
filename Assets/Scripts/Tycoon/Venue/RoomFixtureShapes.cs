@@ -263,6 +263,13 @@ namespace Casino
                     k.Tube(System.Array.ConvertAll(line, p => V(-((i - 2) * .36f + (p.x - .5f) * .23f), y0 + .08f + p.y * .25f, z + d / 2 + .025f)), .021f, Pal.GlowWarm, 6);
             k.S = old;
         }
+        /// Otelin çatısındaki büyük yazı. at: yazının alt ortası, high: harflerin boyu. -z'den bakana düz okunur.
+        internal static void HotelLetters(MeshKit k, Vector3 at, float high, float r)
+        {
+            for (int i = 0; i < hotel.Length; i++)
+                foreach (var line in hotel[i])
+                    k.Tube(System.Array.ConvertAll(line, p => at + V(((i - 2) * .95f + (p.x - .5f) * .6f) * high, p.y * high, 0)), r, Pal.GlowRed, 6);
+        }
         /// "HOTEL" harfleri, "CLUB" ile aynı kutuda.
         static readonly Vector2[][][] hotel =
         {

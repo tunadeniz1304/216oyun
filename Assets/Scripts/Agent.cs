@@ -23,6 +23,10 @@ namespace Casino
             bet = GameMode.GuestBet(); wallet = bet * Random.Range(12f, 28f); col = gameObject.AddComponent<CapsuleCollider>(); col.radius = .26f; col.height = 1.4f; col.center = new Vector3(0, .75f, 0); col.isTrigger = true; col.enabled = GameMode.InNight;
         }
 
+        /// Kaldırımdan gelen müşteri: at'te belirir (bir anda değil, büyüyerek), önce to'ya yürür, sonra kapıdan girer.
+        public void ComeFrom(Vector2 at, Vector2 to) { pos = at; via = to; grow = .05f; Apply(0); transform.localScale = Vector3.one * grow; }
+        Vector2? via; float grow = 1;
+
         /// Oyun açılırken yürümeden doğrudan yerine geçer.
         public void StartAt(Seat s) { seat = s; s.user = this; SetUseAct(); st = St.Use; timer = role == Role.Guest ? Random.Range(6f, 40f) : float.MaxValue; cheer = Random.Range(6f, 20f); transform.position = s.Pos; pos = new Vector2(s.Pos.x, s.Pos.z); }
 
@@ -32,17 +36,17 @@ namespace Casino
         /// Bir kare. Testler zamanı buradan ilerletir.
         public void Step(float dt)
         {
-            transform.localScale = Vector3.one * (vary * World.I.data.people.height); if (col.enabled != GameMode.InNight) col.enabled = GameMode.InNight; if (dt <= 0) return; if (GameMode.Dark) { if (st == St.Use) body.act = body.seated ? Act.Sit : Act.Idle; else if (st is not (St.SitDown or St.StandUp)) body.act = Act.Idle; if (st is not (St.SitDown or St.StandUp)) { hushed = true; return; } } else if (hushed) { hushed = false; if (st == St.Use) SetUseAct(); } timer -= dt; drunk -= dt; sad -= dt;
+            grow = Mathf.MoveTowards(grow, 1, dt * 3); transform.localScale = Vector3.one * (vary * World.I.data.people.height * grow); if (col.enabled != GameMode.InNight) col.enabled = GameMode.InNight; if (dt <= 0) return; if (GameMode.Dark) { if (st == St.Use) body.act = body.seated ? Act.Sit : Act.Idle; else if (st is not (St.SitDown or St.StandUp)) body.act = Act.Idle; if (st is not (St.SitDown or St.StandUp)) { hushed = true; return; } } else if (hushed) { hushed = false; if (st == St.Use) SetUseAct(); } timer -= dt; drunk -= dt; sad -= dt;
             if (navSeen != World.I.NavVersion && st is St.Think or St.Walk or St.Leave && navSeen != World.I.NavVersion) { navSeen = World.I.NavVersion; if (!Nav.IsFree(pos) && Nav.Nearest(pos, 4, out var q)) { pos = q; Apply(0); } if (st is St.Walk or St.Leave) { if (seat != null) goal = Approach(seat); if (!Nav.FindPath(pos, goal, path)) GiveUp(); else pi = 0; } }
             switch (st)
             {
-                case St.Enter: if (waitAt is { } w) { Wait(w, dt); break; } { var inside = C.DoorInside; MoveTo(inside, dt); if ((pos - inside).sqrMagnitude < .02f) { st = St.Think; timer = 0; } break; }
+                case St.Enter: if (waitAt is { } w) { Wait(w, dt); break; } if (via is { } v) { MoveTo(v, dt * 1.6f); if ((pos - v).sqrMagnitude < .02f) via = null; break; } { var inside = C.DoorInside; MoveTo(inside, dt); if ((pos - inside).sqrMagnitude < .02f) { st = St.Think; timer = 0; } break; }
                 case St.Think: body.act = body.act is Act.Look or Act.Note or Act.Fight or Act.Fix or Act.Sweep or Act.Post ? body.act : Act.Idle; body.seated = false; if (timer <= 0) Decide(); break;
                 case St.Walk: case St.Leave: if (cashing && !tempted && Tempt()) break; if (Follow(dt)) { var a = arrive; arrive = null; if (st == St.Leave) st = St.Exit; else { st = St.Think; timer = .2f; } a?.Invoke(); } break;
                 case St.SitDown: { lerp += dt / .45f; float k = Mathf.SmoothStep(0, 1, lerp); var p = Vector3.Lerp(from, seat.Pos, k); transform.position = p; yaw = Mathf.LerpAngle(yaw0, seat.Yaw, k); transform.rotation = Quaternion.Euler(0, yaw, 0); if (lerp >= .35f) SetUseAct(); if (lerp >= 1) { st = St.Use; timer = role == Role.Guest ? cashing ? 2.4f : Random.Range(14f, 42f) * Story.StayFactor : role == Role.Rich ? 45 : float.MaxValue; cheer = Random.Range(6f, 20f); betIn = Random.Range(.8f, 2.5f); } break; }
                 case St.Use: Use(dt); break;
                 case St.StandUp: { lerp += dt / .4f; float k = Mathf.SmoothStep(0, 1, lerp); body.act = Act.Idle; body.seated = false; transform.position = Vector3.Lerp(from, new Vector3(goal.x, 0, goal.y), k); if (lerp >= 1) { pos = goal; st = St.Think; timer = .1f; } break; }
-                case St.Exit: { var o = C.DoorOutside; MoveTo(o, dt); if ((pos - o).sqrMagnitude < .02f) C.Gone(this); break; }
+                case St.Exit: { var o = C.DoorOutside; MoveTo(o, dt); if ((pos - o).sqrMagnitude < .02f) C.Gone(this, true); break; }
             }
         }
 
