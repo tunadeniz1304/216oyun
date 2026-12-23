@@ -135,7 +135,7 @@ namespace Casino.Tycoon
                 var c = new Choice { key = o.key, label = e.Fill(o.label), cost = e.Cost(o.key) };
                 if (tried.Contains(o.key)) c.why = "Already tried";
                 else if (e.WhyNot(o.key) is { } why) c.why = why != "" ? why : o.needs ?? "Not possible now";
-                else if (c.cost > 0 && c.cost > G.Cash) c.why = "Not enough cash";
+                else if (c.cost > 0 && c.cost > G.Cash && !e.OnCredit(o.key)) c.why = "Not enough cash";
 
                 if (c.why == null) any = true;
                 Card.choices.Add(c);

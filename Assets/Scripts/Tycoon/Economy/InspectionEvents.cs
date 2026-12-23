@@ -58,10 +58,21 @@ namespace Casino.Tycoon
 
         public override string WhyNot(string key) => key == "books" && G.Find<Staff>()?.Has(Role.Accountant) != true ? "" : null;
 
+        public override string Fill(string text) => text.Replace("{odds}", Odds(PoliceNumbers.TaxBribeChance));
+        /// Ceza kaçmaz: parası yetmeyenin kasası eksiye düşer (#402).
+        public override bool OnCredit(string key) => key == "fine";
+
         public override Outcome Choose(string key)
         {
-            if (key == "bribe") G.Add(Stat.Heat, PoliceNumbers.TaxBribeHeat, "Bribed the inspector");
-            return Outcome.Done;
+            if (key != "bribe") return Outcome.Done;
+            if (G.Dice("tax bribe").NextDouble() < PoliceNumbers.TaxBribeChance)
+            {
+                G.Add(Stat.Heat, PoliceNumbers.TaxBribeHeat, "Bribed the inspector");
+                return Outcome.Done;
+            }
+            G.Add(Stat.Cash, Cost("bribe") - Fine, Text.title); // zarfı geri iter, cezayı keser
+            G.Add(Stat.Heat, PoliceNumbers.TaxRefusedHeat, "Tried to bribe the inspector");
+            return Outcome.Failed;
         }
     }
 

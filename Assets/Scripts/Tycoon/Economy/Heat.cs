@@ -46,6 +46,8 @@ namespace Casino.Tycoon
         public static readonly int[] TaxFine = { 300, 600, 1500 };             // öneri: mekâna göre
         public const float TaxBribeShare = .5f;                                // öneri: rüşvet cezanın yarısı
         public const int TaxBribeHeat = 4;                                     // öneri
+        public const float TaxBribeChance = .7f;                               // öneri (#418): tutmazsa ceza da ısı da gelir
+        public const int TaxRefusedHeat = 8;                                   // öneri (#418)
 
         // ---------- 4.3 soygun ----------
         /// KARARLAR: güvenlik yoksa %10, her fedai +%25, kamera ve kasa odası +%10, en çok %85.

@@ -193,15 +193,25 @@ namespace Casino.Tests
         }
         [Test] public void Bargaining_works_with_a_good_name()
         {
-            int Won(int reputation) { int n = 0; for (int seed = 0; seed < 100; seed++) { Open(2, seed); g.Set(Stat.Reputation, reputation, "test"); Card("2.8"); events.Pick("haggle"); bool won = g.Value(Building.RentTimes) == 1; if (won) { n++; Assert.AreEqual(EventTexts.Get("2.8").Option("haggle").result, events.Card.result); } else { Assert.AreEqual(1.2f, g.Value(Building.RentTimes), 1e-4f); StringAssert.StartsWith(EventTexts.Get("2.8").Option("haggle").fail, events.Card.result); } } return n; }
+            int Won(int reputation) { int n = 0; for (int seed = 0; seed < 100; seed++) { Open(2, seed); g.Set(Stat.Reputation, reputation, "test"); Card("2.8"); events.Pick("haggle"); bool won = g.Value(Building.RentTimes) == 1; if (won) { n++; Assert.AreEqual(EventTexts.Get("2.8").Option("haggle").result, events.Card.result); } else { Assert.AreEqual(1.3f, g.Value(Building.RentTimes), 1e-4f, "tutmayan pazarlık kabul etmekten pahalı"); StringAssert.StartsWith(EventTexts.Get("2.8").Option("haggle").fail, events.Card.result); StringAssert.EndsWith("You pay 30% more from now on.", events.Card.result); } } return n; }
             int low = Won(10), high = Won(90); Assert.That(low, Is.InRange(2, 22)); Assert.That(high, Is.InRange(78, 98)); Assert.AreEqual(.1f, RentEvent.HaggleChance(0)); Assert.AreEqual(.45f, RentEvent.HaggleChance(45), 1e-5f); Assert.AreEqual(.9f, RentEvent.HaggleChance(100));
+        }
+        [Test] public void The_buttons_say_the_chance()
+        {
+            Open(2); g.Set(Stat.Reputation, 60, "test"); Card("2.8"); string Label(string key) => events.Card.choices.Single(c => c.key == key).label;
+            Assert.AreEqual("Accept the new rent", Label("accept")); Assert.AreEqual("Bargain, 60% chance", Label("haggle")); Assert.AreEqual("Offer to buy the building for $6,000, 50% chance", Label("buy"));
+        }
+        [Test] public void Three_lost_bargains_reach_the_limit_and_stay_in_the_save()
+        {
+            Open(2); for (int i = 0; i < BuildingNumbers.MostRaises; i++) building.Raise(true); building.Raise(true); Assert.AreEqual(1.9f, g.Value(Building.RentTimes), 1e-4f);
+            var file = JsonUtility.FromJson<SaveFile>(JsonUtility.ToJson(g.ToSave())); var again = new Building(); g = Game.Open(again); g.Load(file); Assert.AreEqual(1.9f, again.RentTimesOf(2), 1e-4f);
         }
         [Test] public void Buying_the_building_ends_the_rent_and_a_refusal_costs_nothing()
         {
             int bought = 0;
             for (int seed = 0; seed < 40; seed++)
             {
-                Open(2, seed); Card("2.8"); var buy = events.Card.choices.Single(c => c.key == "buy"); StringAssert.EndsWith("for $6,000", buy.label); int cash = g.Cash; events.Pick("buy");
+                Open(2, seed); Card("2.8"); var buy = events.Card.choices.Single(c => c.key == "buy"); StringAssert.Contains("for $6,000", buy.label); int cash = g.Cash; events.Pick("buy");
                 if (g.Value(Building.RentTimes) == 0) { bought++; Assert.AreEqual(cash - 6000, g.Cash); StringAssert.EndsWith("You pay no rent here any more.", events.Card.result); Assert.AreEqual("This cannot happen now", Next()); }
                 else { Assert.AreEqual(cash, g.Cash); Assert.AreEqual(1.2f, g.Value(Building.RentTimes), 1e-4f); Assert.IsFalse(g.Core.today.lines.Exists(l => l.why == "The building")); }
             }
