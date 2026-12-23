@@ -165,8 +165,8 @@ namespace Casino
             ("queue", () => new Synth(1.1f, 9).Babble(6, .8f).Hiss(.05f, .12f, 500, 420, .5f, 12, .02f).Done(.34f)),
             ("litter", () => // yuvarlanan şişe
             {
-                var s = new Synth(.95f).Hiss(0, .5f, 3000, 2200, .25f, 4);
-                for (float t = .02f, gap = .05f; t < .85f; t += gap, gap *= 1.2f) s.Tone(t, .05f, 1900, 1750, .6f, 55).Tone(t, .03f, 3900, 3700, .25f, 80);
+                var s = new Synth(.95f);
+                for (float t = .02f, gap = .05f; t < .85f; t += gap, gap *= 1.2f) s.Tone(t, .07f, 1180, 1120, .6f, 40).Tone(t, .04f, 3150, 3000, .3f, 70);
                 return s.Done(.24f);
             }),
             ("broken", () => // gücü kesilen makine, çatırtı, güm
@@ -175,10 +175,10 @@ namespace Casino
                 for (int i = 0; i < 11; i++) s.Hiss(s.Roll(0, .8f), .014f, 3800, 3000, .9f, 160);
                 return s.Tone(.86f, .18f, 130, 70, 1, 22).Done(.34f);
             }),
-            ("wobble", () => // sallanan çark
+            ("wobble", () => // yağsız mil: ince gıcırtı
             {
                 var s = new Synth(1.3f);
-                for (int i = 0; i < 7; i++) s.Tone(i * .17f, .17f, i % 2 == 0 ? 230 : 165, i % 2 == 0 ? 165 : 230, .5f, 4, Synth.Wave.Saw, .02f).Tone(i * .17f + (i % 2) * .05f, .02f, 1700, 1500, .5f, 200);
+                for (int i = 0; i < 7; i++) s.Tone(i * .17f, .15f, i % 2 == 0 ? 980 : 720, i % 2 == 0 ? 760 : 1010, .5f, 5, Synth.Wave.Saw, .03f).Tone(i * .17f + (i % 2) * .05f, .02f, 1700, 1500, .5f, 200);
                 return s.Done(.26f);
             }),
             ("water", () => // fışkıran su ve kabarcıklar
@@ -194,7 +194,8 @@ namespace Casino
                 for (int i = 0; i < 8; i++) s.Tone(i * .15f, .145f, i % 2 == 0 ? 1175 : 880, i % 2 == 0 ? 1175 : 880, .7f, 1.5f, Synth.Wave.Square);
                 return s.Done(.24f);
             }),
-            ("radio", () => new Synth(.8f).Hiss(0, .34f, 1800, 1700, .8f, 1, .01f).Tone(.38f, .1f, 1400, 1400, .5f, 4, Synth.Wave.Square).Hiss(.5f, .24f, 2300, 2100, .7f, 3, .01f).Done(.24f)),
+            ("radio", () => // telsiz: cızırtı, iki bip, cızırtı
+                new Synth(.85f).Hiss(0, .22f, 1500, 1500, .8f, 1, .01f, .25f).Tone(.25f, .09f, 1400, 1400, .7f, 3, Synth.Wave.Square).Tone(.38f, .09f, 1400, 1400, .7f, 3, Synth.Wave.Square).Hiss(.52f, .28f, 1700, 1500, .8f, 3, .01f, .25f).Done(.24f)),
             ("vip", () => // yukarı süzülen arp
             {
                 var s = new Synth(1.2f);

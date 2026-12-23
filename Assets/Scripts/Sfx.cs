@@ -29,12 +29,14 @@ namespace Casino
         public static void Play(string k) { if (!I || !I.clips.TryGetValue(k, out var c)) return; Heard?.Invoke(k); if (!Muted) I.src.PlayOneShot(c); }
 
         // ---------- salonun bir yerinden gelen ses ----------
-        readonly AudioSource[] places = new AudioSource[6]; readonly Dictionary<string, float> next = new(); int turn;
-        /// Ekranın ortasına ve kameraya yakın olan yüksek, uzaktaki kısık duyulur. Aynı ses üst üste binmez: öncekinin yarısı bitmeden yenisi başlamaz.
+        readonly AudioSource[] places = new AudioSource[6]; readonly Dictionary<string, float> next = new(); int turn; float free, ducked;
+        /// Önemli bir ses çalarken salonun küçük sesleri kısılır.
+        public static void Duck(float seconds) { if (I) I.ducked = Time.unscaledTime + seconds; }
+        /// Ekranın ortasına ve kameraya yakın olan yüksek, uzaktaki kısık duyulur. Aynı ses üst üste binmez; kalabalıkta da saniyede en çok altı ses başlar. Üç saniyedir duyulmayan ses sıra beklemez.
         public static void At(string k, Vector3 at, float loud = 1, float pitch = 1)
         {
-            if (!I || !I.clips.TryGetValue(k, out var c)) return; float now = Time.unscaledTime; if (I.next.GetValueOrDefault(k) > now) return; loud *= Near(at); if (loud < .03f) return;
-            I.next[k] = now + c.length * .5f; Heard?.Invoke(k); if (Muted) return; var s = I.places[I.turn = (I.turn + 1) % I.places.Length]; s.pitch = pitch * Random.Range(.94f, 1.06f); s.clip = c; s.volume = loud; s.Play();
+            if (!I || !I.clips.TryGetValue(k, out var c)) return; float now = Time.unscaledTime; float ready = I.next.GetValueOrDefault(k); if (ready > now || I.free > now && ready + 3 > now) return; loud *= Near(at) * (I.ducked > now ? .3f : 1); if (loud < .03f) return;
+            I.next[k] = now + c.length * .5f + .3f; I.free = now + .17f; Heard?.Invoke(k); if (Muted) return; var s = I.places[I.turn = (I.turn + 1) % I.places.Length]; s.pitch = pitch * Random.Range(.94f, 1.06f); s.clip = c; s.volume = loud; s.Play();
         }
         /// 0-1. Kamera uzaklaştıkça bütün salon kısılır.
         public static float Near(Vector3 at)

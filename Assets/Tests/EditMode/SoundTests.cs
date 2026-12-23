@@ -81,27 +81,48 @@ namespace Casino.Tests
             Assert.IsNull(EventSounds.Of(events.Find("5.4")));
         }
 
-        /// Kaba bir kulak: sesin parlaklığı, uzunluğu ve ne kadar vurmalı olduğu. Anlık olayların hiçbir ikisi üçünde birden yakın olmasın.
+        /// Kaba bir kulak: sesin ne kadarı pes, orta ve tiz, ne kadar uzun, ne kadar vurmalı, tonlu mu hışırtılı mı? Anlık olayların hiçbir ikisi hepsinde birden yakın olmasın.
         [Test] public void Instant_event_sounds_differ_in_shape()
         {
             var events = new Events();
             var shapes = EventTexts.All.Select(t => events.Find(t.id)).OfType<InstantEvent>().Select(e => EventSounds.Of(e)).ToDictionary(s => s, s => Shape(Make(s)));
             foreach (var a in shapes)
                 foreach (var b in shapes)
-                {
-                    if (string.CompareOrdinal(a.Key, b.Key) >= 0) continue;
-                    float apart = Mathf.Abs(Mathf.Log(a.Value.bright / b.Value.bright, 2)) + Mathf.Abs(Mathf.Log(a.Value.length / b.Value.length, 2)) + Mathf.Abs(a.Value.bumps - b.Value.bumps) * 2;
-                    Assert.Greater(apart, .35f, $"{a.Key} ve {b.Key} birbirine çok benziyor");
-                }
+                    if (string.CompareOrdinal(a.Key, b.Key) < 0)
+                        Assert.Greater(a.Value.Zip(b.Value, (x, y) => Mathf.Abs(x - y)).Sum(), .5f, $"{a.Key} ve {b.Key} birbirine çok benziyor");
         }
-        static (float bright, float length, float bumps) Shape(float[] d)
+        static float[] Shape(float[] d)
         {
-            int crossings = 0;
-            for (int i = 1; i < d.Length; i++) if (d[i - 1] < 0 != d[i] < 0) crossings++;
+            // iki basit süzgeç sesi 300 ve 2000 Hz'den böler
+            float Keep(float hz) => 1 - Mathf.Exp(-2 * Mathf.PI * hz / Synth.Hz);
+            float low = 0, mid = 0, l = 0, m = 0, h = 0;
+            foreach (var x in d)
+            {
+                low += Keep(300) * (x - low);
+                mid += Keep(2000) * (x - mid);
+                l += low * low;
+                m += (mid - low) * (mid - low);
+                h += (x - mid) * (x - mid);
+            }
+            float all = l + m + h;
             // 20 ms'lik dilimlerin yüksekliği: ne kadar inip çıkıyor?
             var loud = Enumerable.Range(0, d.Length / 882).Select(k => { float e = 0; for (int i = 0; i < 882; i++) e += d[k * 882 + i] * d[k * 882 + i]; return Mathf.Sqrt(e / 882); }).ToArray();
             float mean = loud.Average(), spread = Mathf.Sqrt(loud.Average(x => (x - mean) * (x - mean)));
-            return (crossings / (float)d.Length * Synth.Hz / 2, d.Length / (float)Synth.Hz, spread / mean);
+            // tonlu ses kendini tekrarlar: dilim, biraz kaymış hâline ne kadar benziyor? 0 hışırtı, 1 saf ton
+            float tonal = 0, power = 0;
+            for (int k = 0; k + 1 < loud.Length; k += 2)
+            {
+                float best = 0;
+                for (int lag = 18; lag < 420; lag += 2)
+                {
+                    float ab = 0, aa = 1e-9f, bb = 1e-9f;
+                    for (int i = 0; i < 882; i += 2) { float x = d[k * 882 + i], y = d[k * 882 + i + lag]; ab += x * y; aa += x * x; bb += y * y; }
+                    best = Mathf.Max(best, ab / Mathf.Sqrt(aa * bb));
+                }
+                tonal += best * loud[k] * loud[k];
+                power += loud[k] * loud[k];
+            }
+            return new[] { l / all, m / all, h / all, Mathf.Log(d.Length / (float)Synth.Hz, 2), spread / mean * 1.5f, tonal / power };
         }
 
         // ---------- uğultu ----------

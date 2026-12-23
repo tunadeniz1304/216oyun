@@ -10,7 +10,7 @@ namespace Casino.Tycoon
         /// Işığın başladığı ısı: baskın şansının ikinci basamağı (%8).
         public const float From = 60;
         /// En güçlü hâlinde kenarın saydamlığı.
-        public const float Most = .5f;
+        public const float Most = .55f;
 
         /// 0: ışık yok, 1: ısı 100. Başlar başlamaz fark edilsin diye üçte birden başlar.
         public static float Strength(float heat) => heat < From ? 0 : Mathf.Lerp(.35f, 1, (heat - From) / (100 - From));
@@ -57,28 +57,34 @@ namespace Casino.Tycoon
             return e;
         }
 
-        /// Ekranın yarısı: dış kenarda güçlü, üstte ve altta ortaya doğru azalan, içeride sıfır.
+        /// Ekranın yarısı: dış kenarda güçlü, içeriye doğru yumuşakça söner; üst ve alt kenarda ortaya doğru da söner.
         static void Glow(MeshGenerationContext c, bool left)
         {
+            const int Cols = 20, Rows = 20;
             var r = c.visualElement.contentRect;
             if (r.width < 1 || r.height < 1) return;
-            float side = r.width * .3f, edge = r.height * .13f;
-            Color full = left ? Red : Blue, none = full;
-            none.a = 0;
-            float X(float x) => left ? x : r.width - x;
+            float side = r.width * .24f, edge = r.height * .12f;
+            static float Fall(float d, float wide) { float k = Mathf.Clamp01(1 - d / wide); return k * k; }
 
-            var mesh = c.Allocate(12, 18);
-            void Quad(int at, Vector2 a, Vector2 b, Vector2 d, Vector2 e, Color ca, Color cb, Color cd, Color ce)
-            {
-                foreach (var (p, colour) in new[] { (a, ca), (b, cb), (d, cd), (e, ce) }) mesh.SetNextVertex(new Vertex { position = new Vector3(p.x, p.y, Vertex.nearZ), tint = colour });
-                // UI Toolkit saat yönünü ister; sağ yarı aynalanınca yön döner
-                foreach (int i in left ? new[] { 0, 1, 2, 0, 2, 3 } : new[] { 0, 2, 1, 0, 3, 2 }) mesh.SetNextIndex((ushort)(at + i));
-            }
-            Quad(0, new(X(0), 0), new(X(side), 0), new(X(side), r.height), new(X(0), r.height), full, none, none, full);
-            Color soft = full;
-            soft.a = .6f;
-            Quad(4, new(X(0), 0), new(X(r.width), 0), new(X(r.width), edge), new(X(0), edge), soft, none, none, none);
-            Quad(8, new(X(0), r.height - edge), new(X(r.width), r.height - edge), new(X(r.width), r.height), new(X(0), r.height), none, none, none, soft);
+            var mesh = c.Allocate((Cols + 1) * (Rows + 1), Cols * Rows * 6);
+            for (int y = 0; y <= Rows; y++)
+                for (int x = 0; x <= Cols; x++)
+                {
+                    // köşelere ve kenara yakın yerde nokta sık, içeride seyrek
+                    float u = Mathf.Pow(x / (float)Cols, 1.8f), v = y / (float)Rows * 2 - 1;
+                    float at = u * r.width, down = (1 + Mathf.Sign(v) * (1 - Mathf.Pow(1 - Mathf.Abs(v), 1.6f))) / 2 * r.height;
+                    var colour = left ? Red : Blue;
+                    float a = Fall(at, side), b = Fall(Mathf.Min(down, r.height - down), edge) * (1 - u) * (1 - u) * .7f;
+                    colour.a = a + b - a * b;
+                    mesh.SetNextVertex(new Vertex { position = new Vector3(left ? at : r.width - at, down, Vertex.nearZ), tint = colour });
+                }
+            for (int y = 0; y < Rows; y++)
+                for (int x = 0; x < Cols; x++)
+                {
+                    int a = y * (Cols + 1) + x, b = a + 1, d = a + Cols + 2, e = a + Cols + 1;
+                    // UI Toolkit saat yönünü ister; sağ yarı aynalanınca yön döner
+                    foreach (int k in left ? new[] { a, b, d, a, d, e } : new[] { a, d, b, a, e, d }) mesh.SetNextIndex((ushort)k);
+                }
         }
 
         void Update()

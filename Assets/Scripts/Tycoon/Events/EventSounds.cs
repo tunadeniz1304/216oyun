@@ -33,7 +33,9 @@ namespace Casino.Tycoon
 
         internal static void Play(GameEvent e)
         {
-            if (Of(e) is { } sound) Sfx.Play(sound);
+            if (Of(e) is not { } sound) return;
+            Sfx.Duck(1.5f);
+            Sfx.Play(sound);
         }
     }
 }
