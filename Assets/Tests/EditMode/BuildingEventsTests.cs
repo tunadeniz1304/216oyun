@@ -239,7 +239,7 @@ namespace Casino.Tests
                 Put("hilo"); g.Find<Staff>().Assign(g.Find<Staff>().All[0], g.Venue.hall.items[^1].id); foreach (var t in new[] { "aircon", "jukebox", "neon", "camera" }) Put(t, 0); Rooms(RoomKind.Toilet, RoomKind.Bar);
                 for (int night = 0; night < 8; night++)
                 {
-                    while (events.Card != null) Answer(); Assert.IsTrue(g.OpenNight(), g.WhyClosed()); float last = 0;
+                    while (events.Card != null) { Answer(); events.Step(); } Assert.IsTrue(g.OpenNight(), g.WhyClosed()); float last = 0;
                     for (int i = 0; i < 1000 && g.Phase == Phase.Night; i++) { if (events.Card != null) { seen.Add(events.Card.what.Id); Answer(); } g.Tick(.25f); foreach (var e in events.Lives) seen.Add(e.what.Id); last = g.Clock; }
                     Assert.AreEqual(Phase.Report, g.Phase, $"tohum {seed}, saat {last}"); g.NextDay(); events.Step();
                 }

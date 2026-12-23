@@ -415,6 +415,22 @@ G.Report.Profit;                          // gecenin kârı: anapara sayılmaz, 
 - Üç kaçan taksitte sabah haciz olur: eşyalar `Shop.Forget` ile bedelsiz gider. Borç kapanmaz ya da son oyun giderse `Debt.Ending`.
 - Sayıların hepsi `Debt.cs` başındaki `DebtNumbers` içinde, yeraltı kartları `UnderworldEvents.cs` içinde.
 
+## Rakipler
+
+`Economy/Rivals.cs` üç rakibi, ortak müşteri pazarını, haftalık sıralamayı ve iddiayı tutar (`Order` 60: gecenin kârı kesinleşince), ekranı `RankingView.cs`.
+
+```csharp
+var rivals = G.Find<Rivals>();
+rivals.Of(District.Market).Week;           // rakibin son 7 gecede kazandığı
+rivals.OurWeek;                            // bizimki, NightReport.Profit toplamı
+rivals.Ranking;                            // son sıralama, ilk 7 geceden önce boş
+rivals.Hit(District.Coast, -6);            // rakibin itibarı (ve cazibesi) değişir
+```
+
+- Bizim talebimize yalnız mahallemizdeki rakip karışır (`Mod.Demand`, 0.8-1.25). Çarpan gece sonunda hesaplanıp saklanır.
+- Sayıların hepsi `Rivals.cs` başındaki `RivalNumbers` içinde, kartlar `RivalEvents.cs` içinde.
+- F1: rakiplerin itibarı ve haftası, "Ranking now".
+
 ## Kayıt
 
 - Tek dosya: `house-edge.json`. Sabah, geceden hemen önce, rapor açılınca ve çıkışta yazılır. Gece kapatan, o akşamdan sürer.

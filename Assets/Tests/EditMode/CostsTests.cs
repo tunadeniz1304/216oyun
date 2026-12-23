@@ -98,7 +98,7 @@ namespace Casino.Tests
                 var dice = new System.Random(seed); g = Game.Open(Game.FindSystems()); g.NewGame(); g.Core.seed = seed; g.MoveIn(VenueDefs.Of(1).Make(), 0); g.SkipNight(); g.NextDay(); staff = g.Find<Staff>(); costs = g.Find<Costs>(); var events = g.Find<Events>();
                 for (int i = dice.Next(1, 7); i > 0; i--) { var d = Catalog.Get(types[dice.Next(types.Length)]).NewData(); d.id = g.Venue.hall.nextId++; g.Venue.hall.items.Add(d); if (ItemStats.Breaks(d.type) && d.type != "roulette" && dice.Next(2) == 0) { d.wear = 90; d.broken = true; } }
                 g.Find<Shop>().Settle(); while (staff.All.Count > 0) staff.Fire(staff.All[0]); g.SkipNight(); g.NextDay(); g.Set(Stat.Cash, -20000, "test");
-                while (events.Card != null) { var c = events.Card; if (c.result == null && !c.stuck) events.Pick(c.choices.Last(x => x.why == null).key); events.Continue(); }
+                events.Step(); while (events.Card != null) { var c = events.Card; if (c.result == null && !c.stuck) events.Pick(c.choices.Last(x => x.why == null).key); events.Continue(); events.Step(); } // sabaha birden çok kart düşebilir
 
                 for (int i = 0; costs.ForSale.Count > 0; i++) { Assert.Less(i, 100); Assert.IsTrue(costs.Sell(costs.ForSale[0])); }
                 foreach (var d in g.Venue.hall.items) if (Staff.NeedsDealer(d)) staff.Assign(staff.Hire(Role.Dealer, 0), d.id);
