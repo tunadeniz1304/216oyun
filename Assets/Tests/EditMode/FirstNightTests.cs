@@ -106,7 +106,11 @@ namespace Casino.Tests
                 var step = First.Step;
                 Assert.AreEqual(step == GuideStep.Open, g.WhyClosed() == null, $"{how}: {step}, neden: {g.WhyClosed()}");
                 if (step == GuideStep.Table) Assert.IsTrue(Buy(First.Cheapest.key), $"{how}: masa alınamadı, kasa {g.Cash}");
-                else if (step == GuideStep.Dealer) Staff.Assign(Staff.All.FirstOrDefault(w => w.Role == Role.Dealer) ?? Staff.Hire(Role.Dealer, 0), First.Problem.id);
+                else if (step == GuideStep.Dealer)
+                {
+                    if (Staff.All.FirstOrDefault(w => w.Role == Role.Dealer) is { } dealer) Staff.Assign(dealer, First.Problem.id);
+                    else Assert.AreNotEqual(0, Staff.Hire(Role.Dealer, 0).table, $"{how}: yeni krupiye masaya oturmadı"); // işe alınan kendiliğinden oturur (#412)
+                }
                 else if (step == GuideStep.Reach) Carry(First.Problem, how);
                 else { Assert.IsTrue(g.OpenNight(), how); Assert.AreEqual(Phase.Night, g.Phase, how); return; }
             }
