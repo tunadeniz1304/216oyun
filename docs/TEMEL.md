@@ -196,11 +196,40 @@ Oyuncunun aldığı odalar salonun ön kenarında durur. Oyunun her yerinden sor
 Rooms.Has(RoomKind.Toilet);              // oda alınmış mı?
 Rooms.Area(RoomKind.Bar);                // odanın içi (x, z), oda yoksa null
 Rooms.At(agent.Pos2);                    // hangi odada? Duvarda ve kapıda null
+Rooms.IsShut(p);                         // işi olmayanın girmediği oda mı (VIP oda, kasa odası, gizli giriş)?
+Rooms.Def(RoomKind.Front);               // bu mekândaki adı, fiyatı, kirası: ön yüzünkiler mekâna göre değişir
 Rooms.Rent;                              // odaların gecelik kirası
 ```
 
-- Dokuz oda türü, fiyatları ve yerleri `RoomDefs.cs` içinde. Yeri olmayan oda o mekânda satılmaz.
+- Dokuz oda türü, fiyatları ve yerleri `RoomDefs.cs` içinde. Yeri olmayan oda o mekânda satılmaz. 1. mekân üç oda, 2. mekân altı oda ve bir ön yüz satar.
 - Salonun ölçüsü (`room.w`, `room.d`) oda alınca değişmez. Binanın tamamı gerekiyorsa `HallPlan.All(World.I.data)`.
+- Odaya hangi oyunların konabileceğini `RoomDef.games` söyler: slot salonuna makine, VIP odaya krupiyeli masa, kasa odasına ve gizli girişe hiçbiri. Makineler salonda da durabilir.
+- **Kapalı odalar** (`RoomDef.shut`): `World.I.nav.RandomFree` bunların içinden yer vermez, yani gezen kimse girmez. Bir müşteriyi kendin bir yere ya da koltuğa yolluyorsan `VipRoom.MayEnter(guest, p)` sor.
+- Odayla gelen, taşınamayan parçaların (kasa kapısı, tünel kapağı, VIP direkleri) yeri `RoomFixtures.cs`, şekilleri `RoomFixtureShapes.cs` içinde.
+- **Ön yüz** 2. mekândan başlayarak oda değildir (`RoomDef.outside`): `Rooms.Has(RoomKind.Front)` doğrudur ama `Rooms.Area` null döner. Kaydı `LayoutData.works` içindeki "Front" yazısıdır.
+
+**VIP oda.** İçindeki masalar yalnız zengin müşterinindir. Odada açık masa varsa her gece birkaçı, sıradan müşterilerin üstüne gelir.
+
+```csharp
+guest.vip;                                     // zengin müşteri mi?
+table.vip; VipRoom.Holds(itemData);            // VIP masası mı?
+m.Add(VipRoom.Guests, 1, "Famous guest");      // bu gece daha çok zengin müşteri (itibar ve yer sayısı sınırlar)
+G.CountOf(VipRoom.Counter);                    // oyun boyunca gelen zengin müşteri
+```
+
+- Sayıları `NightNumbers.VipGuests` ve `VipPocket`. VIP masasında yer varken zengin müşteri salonda oynamaz; masaların hepsi kapalıysa ya da doluysa sıradan müşteri gibi oynar.
+
+**Gizli giriş.** Baskında gizli çıkış tutunca `SecretExit.Flee()` içerideki herkesi hesaptan çıkarır (`Leave.SentAway`), salon ekrandaysa tünele koşturur. `SecretExit.Running` doğruyken yeni müşteri gelmez.
+
+| İş | Hazır bulduğu |
+| --- | --- |
+| #333 | Eski mekânın odaları `VenueData.hall.rooms`, ön yüzü `hall.works` içinde. Kiraları `RoomDefs.Of(zone).rent` ve `RoomDefs.FrontOf(tier).rent` |
+| #334 | Yeni müşteri tipi VIP masasına oturmaz; oturacaksa `Guest.vip` |
+| #336 | `VipRoom.Guests`, `Guest.vip`, `Rooms.Has(RoomKind.Vip)` |
+| #338 | `RoomDefs.Lots(3)` ile odaların yeri, `RoomDefs` içindeki `fronts` listesine $3.000'lık ön yüz. Gizliliği (`VenueNumbers.FrontPrivacy`) üç mekân için de yazılı |
+| #339 | Balina `vip = true` ile VIP odaya girer; görünüşü `Guests.Arrived` içinde seçilir |
+
+F1'de **Rooms**: "Add every room" bütün odaları ve ön yüzü açar. **SecretExit**: gece "Everybody out through the tunnel" kaçışı oynatır. **VipRoom**: bu gece gelecek zengin müşteri.
 
 ## Tadilat ve mekânın beş değeri
 
@@ -248,6 +277,7 @@ G.Add(Stat.Heat, 8, "Noise complaint");          // olayın ısısı olduğu an 
 m.Times(Mod.HeatGain, .9f, "Doorman");           // gece sonu artışını yavaşlatmak
 PoliceNumbers.RaidChance(G.Get(Stat.Heat));      // bu ısıda bir gecelik baskın şansı
 G.CountOf(Police.Counter);                       // oyun boyunca gelen baskın sayısı
+G.Find<SecretExit>()?.Flee();                    // içerideki müşterileri tünelden kaçırır (gizli giriş yoksa kapıdan giderler)
 G.StopSkipping();                                // F1'den hızlı geçilen geceyi durdurur: oyuncunun cevaplaması gereken bir şey oldu
 ```
 
@@ -328,7 +358,7 @@ G.Venue.moved; G.Venue.opened;           // taşınılan ve kapıların ilk aç�
 - Yeni zemin `Mats.FloorNames` ve `FloorKeys`, yeni duvar `Palette.RoomWalls` listesinin **sonuna**; hangi mekânda seçileceği `GameMode.FloorChoices` ve `WallChoices`. Sonra **Casino > Kurulumu Yenile**.
 - Bugünkü 3. mekân kayıtları yer tutucu salonla açılır; `ClubVenue.Upgrade` gibi bir kere çevir.
 
-F1'de **Moving**: "Move to the nightclub" tek düğmeyle taşır, "Furnish the club for 60 guests" altı oyunu koyar, "Frame" gecenin kare süresini gösterir.
+F1'de **Moving**: "Move to the nightclub" tek düğmeyle taşır, "Furnish the club for 60 guests" altı oyunu koyar, bütün odaları açıp döşer, "Frame" gecenin kare süresini gösterir.
 
 ## Olay nasıl eklenir
 

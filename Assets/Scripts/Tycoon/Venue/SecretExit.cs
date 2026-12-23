@@ -8,9 +8,9 @@ namespace Casino.Tycoon
     /// salon ekrandaysa kart kapanınca birkaç saniyelik görüntüsü oynar. Kapıya gelenler görüntü bitene kadar bekler (NightShift).
     public class SecretExit : GameSystem
     {
-        const float Longest = 10, Least = 5.2f, PoliceAt = 3;            // görüntü en çok ve en az bu kadar saniye; polis ne zaman girer
-        const float GlideAt = .7f, Glide = 1.4f, Close = 5.6f;           // kamera ne zaman, kaç saniyede yaklaşır, ne kadar yakın durur
-        const float Hurry = 2.7f, Mouth = .5f, Sink = 2.4f, Deep = 1.6f; // koşu, deliğin yarıçapı, inme hızı, kaybolunan derinlik
+        const float Longest = 10, Least = 5.2f, PoliceAt = 3;  // görüntü en çok ve en az bu kadar saniye; polis ne zaman girer
+        const float GlideAt = .7f, Glide = 1.4f, Close = 5.6f; // kamera ne zaman, kaç saniyede yaklaşır, ne kadar yakın durur
+        const float Hurry = 2.7f;
 
         /// Polis'ten (30) sonra: baskın atlatıldığı karede başlamaz, kart kapanınca başlar.
         public override int Order => 31;
@@ -20,7 +20,6 @@ namespace Casino.Tycoon
         /// Son baskında kaçan müşteri. Salon ekrandaysa tünele koşan insanların sayısı.
         public int Escaped { get; private set; }
 
-        readonly List<Agent> runners = new(), sinking = new();
         bool started;
         float clock;
         (Vector3 target, float size) before, near;
@@ -29,6 +28,7 @@ namespace Casino.Tycoon
         GameObject siren;
 
         static Crowd C => Crowd.I;
+        static HatchView Hatch => HatchView.I;
 
         // ---------- kaçış ----------
         /// İçerideki herkes gider. Salon ya da gizli giriş odası yoksa yalnız hesaptan çıkarlar ve kapıdan giderler.
@@ -38,62 +38,24 @@ namespace Casino.Tycoon
             var inside = sim.Inside.ToArray();
             foreach (var g in inside) sim.SendAway(g);
             Escaped = inside.Length;
-            if (!HatchView.I || !C) return;
+            if (!Hatch || !C) return;
             // hesabı bitmiş, çıkmadan önce bara ya da tuvalete uğrayan da koşar; daha kapıdan girmemiş olan sokağa döner
-            foreach (var a in C.all) if (a.role == Role.Guest && a.worker == null && a.StateName is not ("Enter" or "Exit") && a.body.act != Act.Fight && !runners.Contains(a)) Send(a);
-            if (runners.Count == 0) return;
-            Escaped = runners.Count;
+            foreach (var a in C.all)
+                if (a.role == Role.Guest && a.worker == null && a.StateName is not ("Enter" or "Exit") && a.body.act != Act.Fight) Hatch.Call(a, Hurry);
+            if (Hatch.Left == 0) return;
+            Escaped = Hatch.Left;
             Running = true;
             started = false;
         }
 
-        void Send(Agent a)
-        {
-            a.wantsOut = false;
-            a.hurry = Hurry;
-            a.brain = x => { if (!HatchView.I) x.SendOut(); else if (!x.GoNear(HatchView.I.At, Act.Idle, .3f)) x.Halt(Act.Idle, .3f); };
-            runners.Add(a);
-        }
-
         public override void Tick(float dt)
         {
-            if (Running && !started) Begin();
-            if (runners.Count > 0 || sinking.Count > 0) Drop(dt);
             if (!Running) return;
+            if (!started) Begin();
             clock += dt;
             if (holdsCamera) MoveCamera(Mathf.SmoothStep(0, 1, (clock - GlideAt) / Glide));
             if (clock - dt < PoliceAt && clock >= PoliceAt) Police();
-            if (clock >= Longest || clock >= Least && runners.Count == 0 && sinking.Count == 0) End();
-        }
-
-        /// Deliğe varan iner, zeminin altında kaybolur.
-        void Drop(float dt)
-        {
-            for (int i = runners.Count - 1; i >= 0; i--)
-            {
-                var a = runners[i];
-                if (a && HatchView.I && !a.wantsOut)
-                {
-                    if ((a.Pos - HatchView.I.At).sqrMagnitude > Mouth * Mouth) continue;
-                    a.enabled = false; // yürümeyi bırakır, bundan sonra yerini burası verir
-                    sinking.Add(a);
-                }
-                runners.RemoveAt(i);
-            }
-            for (int i = sinking.Count - 1; i >= 0; i--)
-            {
-                var a = sinking[i];
-                if (a)
-                {
-                    var p = a.transform.position;
-                    if (HatchView.I) { var to = HatchView.I.At; p = Vector3.MoveTowards(p, new Vector3(to.x, p.y, to.y), dt * 1.5f); }
-                    a.transform.position = p + Vector3.down * (Sink * dt);
-                    if (p.y > -Deep) continue;
-                    C.Gone(a);
-                }
-                sinking.RemoveAt(i);
-            }
-            if (runners.Count == 0 && sinking.Count == 0 && !Running && HatchView.I) HatchView.I.Open = false;
+            if (clock >= Longest || clock >= Least && (!Hatch || Hatch.Left == 0)) End();
         }
 
         // ---------- görüntü ----------
@@ -101,14 +63,13 @@ namespace Casino.Tycoon
         {
             started = true;
             clock = 0;
-            if (HatchView.I) HatchView.I.Open = true;
             if (Hud.I) Hud.I.SetSpeed(1);
             Sfx.Play("siren");
             siren = SirenLights.Make();
-            if (IsoCamera.I && HatchView.I)
+            if (IsoCamera.I && Hatch)
             {
                 before = (IsoCamera.I.target, IsoCamera.I.size);
-                var at = HatchView.I.At;
+                var at = Hatch.At;
                 near = (new Vector3(at.x - 1.6f, 0, at.y + 1.9f), Mathf.Min(Close, before.size));
                 holdsCamera = true;
             }
@@ -153,12 +114,12 @@ namespace Casino.Tycoon
 
         void End()
         {
+            if (!Running) return;
             Running = started = false;
             if (holdsCamera) MoveCamera(0);
             holdsCamera = false;
             if (siren) Object.Destroy(siren);
             siren = null;
-            if (runners.Count == 0 && sinking.Count == 0 && HatchView.I) HatchView.I.Open = false;
             if (sign == null) return;
             var gone = sign;
             sign = null;
@@ -166,22 +127,16 @@ namespace Casino.Tycoon
             gone.schedule.Execute(() => gone.RemoveFromHierarchy()).StartingIn(500);
         }
 
-        void Clear()
-        {
-            if (Running) End();
-            runners.Clear();
-            sinking.Clear();
-            if (HatchView.I) HatchView.I.Open = false;
-        }
-
         // ---------- akış ----------
         public override void NightStart()
         {
-            Clear();
+            End();
             Escaped = 0;
         }
-        public override void NightEnd(NightReport report) => Clear();
-        public override void MovedIn() => Clear();
+        public override void NightEnd(NightReport report) => End();
+        public override void MovedIn() => End();
+        /// Kapanışta sistemlerin zamanı durur: görüntü yarıda kaldıysa kamera ve yazı orada bırakılmaz.
+        public override void BuildUI(TycoonHud hud) => G.PhaseChanged += () => { if (G.Phase != Phase.Night) End(); };
 
         public override void Dev(DevMenu m)
         {

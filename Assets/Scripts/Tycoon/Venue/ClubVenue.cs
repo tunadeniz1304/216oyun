@@ -60,8 +60,8 @@ namespace Casino.Tycoon
         };
 
         /// Boş kulübü doldurur, tadilatı yapar, bütün odaları açar ve döşer, masalara krupiye bulur. Parasını önce kasaya yazar, dükkân geri alır.
-        /// Konamayan eşya sayısını döner.
-        public static int Furnish(Game g)
+        /// Konamayan eşya sayısını döner. rooms false: odasız, yalnız salon.
+        public static int Furnish(Game g, bool rooms = true)
         {
             g.Find<Renovation>()?.DoAll();
             int left = 0;
@@ -77,7 +77,7 @@ namespace Casino.Tycoon
                 World.I.Add(d);
             }
             foreach (var (type, x, z, rot, len) in Crowded) Put(type, x, z, rot, len, null);
-            g.Find<Rooms>()?.OpenAll();
+            if (rooms) g.Find<Rooms>()?.OpenAll();
             foreach (var (room, type, x, z, rot, len, variant) in InRooms)
                 if (Rooms.Area(room) is { } r) Put(type, r.xMin + x, r.yMin + z, rot, len, variant);
 

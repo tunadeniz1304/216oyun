@@ -106,7 +106,6 @@ namespace Casino.Tests
             Club();
             float privacy = Total("Privacy");
             int limit = g.Find<Debt>().BankLimit;
-            string rooms = JsonUtility.ToJson(Hall.rooms);
             Assert.AreEqual("Not for sale here", Shop.WhyNot(RoomDefs.Of(RoomKind.Front)), "kahvehane kulüpte satılmaz");
             Buy(RoomKind.Front);
             Assert.AreEqual(28500, g.Cash);
@@ -115,7 +114,7 @@ namespace Casino.Tests
             Assert.Greater(g.Find<Debt>().BankLimit, limit);
             Assert.IsTrue(Rooms.Has(RoomKind.Front));
             Assert.IsNull(Rooms.Area(RoomKind.Front));
-            Assert.AreEqual(rooms, JsonUtility.ToJson(Hall.rooms));
+            Assert.IsEmpty(Hall.rooms);
             Assert.IsFalse(Shop.Buy(Rooms.Def(RoomKind.Front)), "ikinci kere alınmaz");
             Reload();
             Assert.IsTrue(Rooms.Has(RoomKind.Front));
@@ -156,7 +155,7 @@ namespace Casino.Tests
             g.Tick(1);
             var events = g.Find<Events>();
             Assert.IsNull(events.Try("5.4"));
-            Assert.AreEqual(room ? null : "You need a hidden back door.", events.Card.choices.Single(c => c.key == "backdoor").why);
+            Assert.AreEqual(room ? null : "You need the secret entrance.", events.Card.choices.Single(c => c.key == "backdoor").why);
         }
 
         /// Kaçan müşteri hesaptan da çıkar: o gece artık oynamaz. Sonradan gelenler oynar.
@@ -279,7 +278,7 @@ namespace Casino.Tests
         {
             Club();
             Buy(RoomKind.Vip);
-            PutIn(RoomKind.Vip, "roulette");
+            PutIn(RoomKind.Vip, "blackjack").len = 3; // yer sınırı araya girmesin
             g.Set(Stat.Reputation, 50, "test");
             Assert.AreEqual(NightNumbers.VipGuests, g.Find<NightShift>().Plan().vips);
             g.Systems.Add(new Probe { mods = m => m.Add(VipRoom.Guests, 2, "test") }); // #336 ve #339 böyle ekler
@@ -480,6 +479,7 @@ namespace Casino.Tests
             if (Sim.Hold) return;
             g.Tick(dt);
             foreach (var a in crowd.all.ToArray()) if (a && a.enabled) a.Step(dt);
+            HatchView.I.Step(dt);
         }
         /// Kartları cevaplar, gece işlesin.
         void Answer()
