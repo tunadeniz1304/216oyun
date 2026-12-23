@@ -2,7 +2,7 @@
 
 [#344](https://github.com/tunadeniz1304/216oyun/issues/344). Bu aşamada yeni fikir eklenmez, not alınır.
 
-**Sürüm:** `8bc2521`, 23 Aralık 2026.
+**Sürüm:** `47b6936`, 23 Aralık 2026.
 
 ## Durum
 
@@ -20,7 +20,7 @@
 
 | Ne | Durum |
 | --- | --- |
-| Barbut ucuzlayınca iki masa ilk gün birden alınabiliyordu | Düzeltmesi PR #406'da |
+| Barbut ucuzlayınca iki masa ilk gün birden alınabiliyordu | Düzeltildi (#406): ikinci masa ilk geceden sonra alınıyor |
 | F1 menüsü açıkken oyun kapanırsa menü her karede hata yazıyor (`DevMenu.cs:33`) | Açık. Yalnız F1 kullananı etkiler |
 | İlk Gece galerisi oyun penceresi 1280×720 değilse sahte sorun veriyor | Açık. Oyunu etkilemez |
 
@@ -45,7 +45,7 @@ Oynarken bakın:
 
 ## 43 olay
 
-Dört bot 40'ar oyunu baştan sona, olay çağırmadan oynadı. Son sütun, olayın 160 oyunun kaçında kendiliğinden geldiği.
+Dört bot 40'ar oyunu baştan sona, olay çağırmadan oynadı. Son sütun, olayın 160 oyunun kaçında kendiliğinden geldiği. Sayım `8bc2521` ile; #406 botların oyununu değiştirmiyor.
 
 | No | Olay | Tür | Oyun |
 | --- | --- | --- | --- |
