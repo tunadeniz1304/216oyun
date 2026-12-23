@@ -262,7 +262,21 @@ namespace Casino.Tycoon
         }
         public override void NightEnd(NightReport report)
         {
-            if (Sim != null) foreach (var t in Sim.Plan.tables) if (ScreenOf(t.id) is { } s) s.On = true;
+            Lights();
+        }
+
+        // ---------- gündüz ----------
+        /// Eşya konunca, tadilat bitince, kayıt açılınca: elektriksiz ya da bozuk makinenin ekranı gündüz de karanlıktır.
+        public override void BuildUI(TycoonHud hud) { if (World.I) World.I.Changed += HallChanged; }
+        void HallChanged()
+        {
+            if (Game.I != G) { World.I.Changed -= HallChanged; return; }
+            if (G.Phase == Phase.Day) Lights();
+        }
+        void Lights()
+        {
+            if (G.Venue == null) return;
+            foreach (var d in G.Venue.hall.items) if (ScreenOf(d.id) is { } s) s.On = G.OutOfUse(d) == null;
         }
 
         // ---------- deneme ----------

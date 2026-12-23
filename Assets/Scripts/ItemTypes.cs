@@ -46,6 +46,8 @@ namespace Casino
         public PeopleData people = new();
         public List<ItemData> items = new();
         public List<RoomZone> rooms = new();
+        /// Yapılan tadilatların adları (RenovationKind). Yalnız House Edge doldurur.
+        public List<string> works = new();
     }
 
     public struct SeatSpec { public Vector3 pos; public float yaw, height; public SeatKind kind; }

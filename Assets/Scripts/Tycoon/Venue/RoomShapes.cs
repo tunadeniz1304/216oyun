@@ -30,6 +30,20 @@ namespace Casino
             }
         }
 
+        /// Boya ve tabela tadilatının tabelası: giriş kapısının üstünde, iki yüzü de okunur. y: kapı kasasının üstü, z: duvarın ortası.
+        /// Kahvehanede fincan; öbür mekânlarda dört kart sembolü.
+        public static void DoorSign(MeshKit k, float y, float z, bool cafe)
+        {
+            const float size = 1.75f;
+            for (int e = -1; e <= 1; e += 2) k.Rod(V(e * .4f, y, z), V(e * .4f, y + .14f, z), .022f, Pal.Iron, 6);
+            for (int e = 0; e < 2; e++)
+            {
+                k.Push(Matrix4x4.TRS(V(0, y + .12f + .24f * size, z), Quaternion.Euler(0, e * 180, 0), Vector3.one * size));
+                if (cafe) CoffeeSign(k); else SuitsSign(k);
+                k.Pop();
+            }
+        }
+
         /// Kahvehanenin vitrini: alçak duvarın üstünde ahşap doğrama ve cam. Dış duvar alçalınca da ayakta kalır, içerisi camdan görünür.
         /// Merkez duvarın iç yüzünde; +z sokak.
         public static void ShopWindow(MeshKit k, float w, float sill, float wall, Pal frame)
@@ -75,6 +89,30 @@ namespace Casino
                 k.Pop();
                 for (int f = -1; f <= 1; f += 2) k.Box(V(x + f * .028f, e < 0 ? -.13f : -.12f, -.052f), V(.034f, e < 0 ? .1f : .14f, .014f), Pal.White, .003f);
             }
+        }
+
+        /// Karo, kupa, sinek, maça.
+        static void SuitsSign(MeshKit k)
+        {
+            Board(k, .92f, .36f, Pal.Black, Pal.Gold);
+            for (int i = 0; i < 4; i++)
+            {
+                var c = i % 2 == 0 ? Pal.Red : Pal.White;
+                Facing(k, -.3f + i * .2f, 0, -.045f);
+                Suit(k, i, c);
+                k.Pop();
+            }
+        }
+        /// Düz duran kart sembolü: x sağ, z yukarı.
+        static void Suit(MeshKit k, int kind, Pal c)
+        {
+            void Dot(float x, float z, float r) { k.Cylinder(V(x, 0, z), r, .014f, c, 18, .003f); }
+            void Flat(params Vector2[] o) => k.Slab(o, 0, .014f, c, .003f);
+            if (kind == 0) { Flat(new(0, .085f), new(.06f, 0), new(0, -.085f), new(-.06f, 0)); return; }
+            if (kind == 1) { Dot(-.03f, .025f, .036f); Dot(.03f, .025f, .036f); Flat(new(-.062f, .01f), new(.062f, .01f), new(0, -.08f)); return; }
+            Flat(new(-.012f, 0), new(.012f, 0), new(.03f, -.08f), new(-.03f, -.08f));
+            if (kind == 2) { Dot(-.036f, -.008f, .034f); Dot(.036f, -.008f, .034f); Dot(0, .045f, .034f); return; }
+            Dot(-.03f, -.012f, .036f); Dot(.03f, -.012f, .036f); Flat(new(-.062f, 0), new(0, .085f), new(.062f, 0));
         }
 
         /// Dumanı tüten fincan.

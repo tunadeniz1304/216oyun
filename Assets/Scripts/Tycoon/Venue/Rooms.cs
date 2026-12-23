@@ -112,7 +112,7 @@ namespace Casino.Tycoon
         /// Odaların açıldığı duvar (ItemData.host).
         const int FrontWall = -3;
 
-        /// Su tesisatı #318 ile gelir. Onu bilen bir sistem yokken şart aranmaz (bkz. IPlumbing).
+        /// Cevabı tadilat verir (Renovation). Onu bilen bir sistem yokken şart aranmaz (bkz. IPlumbing).
         bool HasPlumbing
         {
             get
@@ -151,12 +151,11 @@ namespace Casino.Tycoon
         // ---------- deneme ----------
         public override void Dev(DevMenu m)
         {
-            m.Button("Add every room", () => { foreach (var r in OnSale) if (!Has(r.kind) && G.Phase == Phase.Day) Open(r); });
+            m.Button("Add every room", () => { foreach (var r in OnSale) if (!Has(r.kind) && G.Phase == Phase.Day) Open(r); G.Find<Renovation>()?.WaterForToilet(); });
             m.Row("Room rent", () => Lang.Money(Rent));
         }
     }
 
-    // ---------- başka işin dolduracağı yer ----------
-    /// Tadilat (#318). Tadilat sistemi bunu da uygular (class Renovation : GameSystem, IPlumbing); tuvalet o andan sonra su tesisatı ister.
+    /// Binanın suyu var mı? Tadilat sistemi (Renovation) uygular; tuvalet su tesisatı ister.
     public interface IPlumbing { bool HasPlumbing { get; } }
 }

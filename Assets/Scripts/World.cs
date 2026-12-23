@@ -93,7 +93,9 @@ namespace Casino
 
         public void SetRoom(RoomData r, bool remember) { if (remember) Remember(); data.room = r; room.Build(data); Commit(); }
         /// Satın alınan odayı binaya ekler. Geri alma listesi silinir: öncesine dönmek odayı götürür, parasını geri vermezdi.
-        public void AddRoom(RoomZone z) { data.rooms.Add(z); undo.Clear(); redo.Clear(); if (room) room.Build(data); Commit(); }
+        public void AddRoom(RoomZone z) { data.rooms.Add(z); Rebuild(); }
+        /// Bina değişti (oda, tadilat): kabuk baştan kurulur, eşyalar yerinde kalır, geri alma listesi silinir.
+        public void Rebuild() { undo.Clear(); redo.Clear(); if (room) room.Build(data); Commit(); }
         public void TouchPeople() { dirtyAt = Time.unscaledTime; }
 
         /// Mevcut eşyalar dışarıda kalmadan oda en fazla ne kadar küçülebilir?

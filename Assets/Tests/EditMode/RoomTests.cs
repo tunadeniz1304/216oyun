@@ -126,7 +126,7 @@ namespace Casino.Tests
 
         [Test] public void Skipping_nights_with_every_system_works_with_all_rooms()
         {
-            var g = Game.Open(Game.FindSystems()); g.NewGame(); g.MoveIn(VenueDefs.Of(1).Make(), 1500); g.SkipNight(); g.NextDay(); g.Set(Stat.Cash, 9000, "test"); foreach (var r in Rooms.OnSale) Assert.IsTrue(g.Find<Rooms>().Buy(r));
+            var g = Game.Open(Game.FindSystems()); g.NewGame(); g.MoveIn(VenueDefs.Of(1).Make(), 1500); g.SkipNight(); g.NextDay(); g.Set(Stat.Cash, 9000, "test"); Assert.IsTrue(g.Find<Renovation>().Buy(Renovation.Of(RenovationKind.Water)), "tuvalet su ister"); foreach (var r in Rooms.OnSale) Assert.IsTrue(g.Find<Rooms>().Buy(r));
             for (int i = 0; i < 3; i++) { g.SkipNight(); Assert.AreEqual(-65, g.Report.lines.Where(l => l.why == "Rent").Sum(l => l.amount)); g.NextDay(); }
         }
     }

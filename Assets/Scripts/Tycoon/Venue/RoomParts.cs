@@ -37,10 +37,12 @@ namespace Casino
         {
             var def = Def(zone);
             bool old = l.room.look == 1;
+            var fix = HallState.Of(l)?.ForRooms;
             void Run(float x0, float x1, bool hi, bool e0, bool e1)
             {
-                if (old) RoomView.OldRun(k, 20 + wall + (int)def.kind * 4, x0, x1, hi, def.paint, def.wood, e0, e1);
-                else RoomView.Run(k, x0, x1, hi, def.paint, def.wood, e0, e1);
+                int seed = 20 + wall + (int)def.kind * 4;
+                if (old) RoomView.OldRun(k, seed, x0, x1, hi, def.paint, def.wood, e0, e1, fix);
+                else RoomView.Run(k, x0, x1, hi, def.paint, def.wood, e0, e1, fix, seed);
             }
             high &= zone != null;
             if (!high || wall != 3 || !HallPlan.HasShop(zone)) { Run(a, b, high, end0, end1); return; }
@@ -51,7 +53,7 @@ namespace Casino
             Run(zone.z - half, zone.z + half, false, false, false);
             Run(zone.z + half, b, true, false, end1);
             k.Push(new Vector3(zone.z, 0, 0));
-            if (old) RoomView.OldLintel(k, half); else RoomView.Lintel(k, def.paint, half * 2);
+            if (old) RoomView.OldLintel(k, half, fix, def.paint); else RoomView.Lintel(k, def.paint, half * 2, fix);
             k.Pop();
         }
 

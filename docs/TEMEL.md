@@ -150,7 +150,7 @@ Yeni bir tür gerekirse kendi dosyanda aç: `public static readonly Mod Luck = n
 | --- | --- |
 | `WhyClosed()` | Gece neden açılamıyor? Yazıyı döndür, açılabiliyorsa `null` |
 | `PriceOf(d)`, `TierOf(def)` | Eşyanın fiyatı ve açıldığı mekân. Cevap vermezsen eski tablo geçerli |
-| `OutOfUse(d)` | Eşya neden çalışmıyor? "No dealer", "Broken", "No power". Çalışıyorsa `null` |
+| `OutOfUse(d)` | Eşya neden çalışmıyor? "No dealer", "Broken", "No power", "No water". Çalışıyorsa `null` |
 | `DealerSkill(d)` | Masadaki krupiyenin yeteneği, 1-5. Kimse cevap vermezse 3 |
 | `Guests()` | Salonda kaç müşteri olmalı? `NightFloor` cevaplar, sen karışma. Müşteri sayısını `Mod.Demand` ve `Mod.Appeal` ile etkile |
 | `Played(guest, item)` | Salonda bir el oynandı. Yalnız görüntü içindir, gece atlanınca gelmez |
@@ -190,6 +190,23 @@ Rooms.Rent;                              // odaların gecelik kirası
 
 - Dokuz oda türü, fiyatları ve yerleri `RoomDefs.cs` içinde. Yeri olmayan oda o mekânda satılmaz.
 - Salonun ölçüsü (`room.w`, `room.d`) oda alınca değişmez. Binanın tamamı gerekiyorsa `HallPlan.All(World.I.data)`.
+
+## Tadilat ve mekânın beş değeri
+
+Cazibe, konfor, güvenlik ve gizlilik ortak değerlerdir (`G.Value(Mod.Appeal)` …); kapasite, açık oyunlardaki yer sayısıdır. Eşya, oda ve bina payını `VenueStats`, tadilatınkini `Renovation`, personelinkini `Staff` yazar. **Yeni bir etki eklerken bunların zaten sayıp saymadığına bak.** Toplam ayrıca tutulmaz: panel de gece hesabı da aynı yere sorar.
+
+```csharp
+Renovation.Has(RenovationKind.Walls);    // bu mekânda yapıldı mı?
+G.CountOf(Renovation.Counter);           // oyun boyunca alınan tadilat sayısı
+G.Value(Renovation.PipeBurst);           // boru patlama ihtimalini bununla çarp (eski tesisat: 2)
+G.Value(Renovation.Complaints);          // komşu şikâyeti ihtimalini bununla çarp (onarılmış duvar: 0.5)
+m.Times(Renovation.PriceTimes, .5f, "First renovation");   // tadilat bedeline indirim
+```
+
+- Sayılar `VenueNumbers.cs` içinde, eşyalarınki `ItemStats.cs` tablosunda.
+- `OutOfUse` cevabı olan eşya (bozuk, krupiyesiz, elektriksiz, susuz) hiçbir değere sayılmaz. "Broken" diyen sistemin ayrıca bir şey düşmesi gerekmez.
+- Elektrik yenilenmeden en fazla 2 makine çalışır, ilk konanlar önce. Makine, krupiyesiz oynanan her oyundur; slot sırasındaki her makine ayrı sayılır.
+- Yapılanlar salonun kaydındadır (`LayoutData.works`), yeni mekân tadilatsız başlar. Görünüşleri `WornParts.cs` çizer.
 
 ## Olay nasıl eklenir
 

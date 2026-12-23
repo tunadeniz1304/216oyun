@@ -146,9 +146,9 @@ namespace Casino.Tycoon
         // ---------- yarı saydam kir ----------
         static readonly Color Grime = new(.17f, .12f, .08f);
 
-        static void Stain(GameObject root, Vector3[] corners, float alpha) => Film(root, corners, new[] { 0, 1, 2, 0, 2, 3 }, alpha);
+        internal static void Stain(GameObject root, Vector3[] corners, float alpha) => Film(root, corners, new[] { 0, 1, 2, 0, 2, 3 }, alpha);
 
-        static void Blot(GameObject root, Vector2 at, float radius, float y, float alpha)
+        internal static void Blot(GameObject root, Vector2 at, float radius, float y, float alpha)
         {
             const int n = 22;
             var v = new Vector3[n + 1];
