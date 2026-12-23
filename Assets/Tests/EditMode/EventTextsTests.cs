@@ -78,7 +78,7 @@ namespace Casino.Tests
             Assert.LessOrEqual(Regex.Matches(text, @"[.!?…]+(?=\s|$)").Count, 2, at);
             var rest = Regex.Replace(text, "Kara Necmi|Haydar|Rıza|Hasan Amca|Altın Saray|Kadife Kulüp|Liman Kahvesi|Liman", "");
             Assert.AreEqual(-1, rest.IndexOfAny("çğıöşüÇĞİÖŞÜ".ToCharArray()), at);
-            Assert.IsFalse(Regex.IsMatch(Regex.Replace(text, @"\{(name|rival|cost)\}", ""), @"[{}$0-9'""]"), at);
+            Assert.IsFalse(Regex.IsMatch(Regex.Replace(text, @"\{(name|rival|cost|odds)\}", ""), @"[{}$0-9'""]"), at);
         }
 
         [Test] public void Texts_are_short_English()
