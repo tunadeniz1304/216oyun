@@ -199,7 +199,7 @@ namespace Casino.Tycoon
 
         // ---------- yüzler ----------
         static void Portrait(VisualElement parent, Worker w, string cls) =>
-            TycoonHud.Box(cls, parent).style.backgroundImage = Portraits.Of($"worker {w.role} {w.look}", w.MakeLook);
+            TycoonHud.Box(cls, parent).style.backgroundImage = Portraits.Of($"worker {w.role} {w.look} {w.who}", w.MakeLook);
 
         // ---------- masanın paneli ----------
         public override void ItemPanel(ItemData d, VisualElement panel)
