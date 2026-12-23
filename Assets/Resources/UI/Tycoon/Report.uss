@@ -1,0 +1,51 @@
+/* Gece raporu: Kara Necmi'nin defteri. Bütün yazılar gerçek yazı, kâğıt resim değil. */
+
+.rp { flex-direction: row; width: 1220px; max-width: 94%; max-height: 92%; background-color: #F5EFDF; border-radius: 6px; color: #2A2622; }
+.rp-holes { width: 58px; flex-shrink: 0; justify-content: space-around; align-items: center; padding: 14px 0; }
+.rp-hole { width: 18px; height: 18px; border-radius: 9px; background-color: #1B2530; }
+.rp-body { flex-grow: 1; flex-shrink: 1; border-left-width: 2px; border-color: #D98A86; padding: 24px 40px 26px 34px; }
+.rp-head { flex-direction: row; align-items: flex-end; justify-content: space-between; padding-bottom: 8px; border-bottom-width: 2px; border-color: #2A2622; flex-shrink: 0; }
+.rp-title { font-size: 34px; margin: 0; padding: 0; }
+.rp-place { font-size: 18px; margin: 0 0 4px 0; padding: 0; color: #6B6254; }
+
+.rp-cols { flex-direction: row; flex-shrink: 1; margin-top: 10px; }
+.rp-money { width: 500px; flex-shrink: 0; }
+.rp-side { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin-left: 46px; }
+.rp-list { flex-shrink: 1; }
+
+.rp-part { font-size: 15px; color: #8A6A2B; margin: 12px 0 0 0; padding: 0; }
+.rp-row { flex-direction: row; align-items: center; height: 34px; flex-shrink: 0; border-bottom-width: 1px; border-color: #DDD3BC; }
+.rp-row.none { color: #A39A87; }
+.rp-name { font-size: 18px; margin: 0; padding: 0; flex-grow: 1; }
+.rp-num { font-size: 19px; margin: 0; padding: 0; }
+.rp-num.neg { color: #A32D3B; }
+.rp-why { font-size: 14px; margin: 3px 0 6px 0; padding: 0; color: #6B6254; white-space: normal; }
+
+.rp-sum { flex-direction: row; align-items: center; justify-content: space-between; flex-shrink: 0; margin-top: 14px; padding-top: 10px; border-top-width: 2px; border-color: #2A2622; }
+.rp-sum-name { font-size: 18px; margin: 0; padding: 0; }
+.rp-from { font-size: 16px; margin: 0; padding: 0; color: #6B6254; }
+.rp-total { font-size: 34px; margin: 0; padding: 0; color: #2F6B45; }
+.rp-total.neg { color: #A32D3B; }
+
+.rp-say { flex-direction: row; align-items: center; margin: 10px 0 8px 0; flex-shrink: 0; }
+.rp-face { width: 104px; height: 104px; border-radius: 12px; flex-shrink: 0; background-color: #C9BFA8; }
+.rp-words { margin-left: 18px; flex-shrink: 1; }
+.rp-who { font-size: 15px; color: #8A6A2B; margin: 0; padding: 0; }
+.rp-line { font-size: 21px; margin: 4px 0 0 0; padding: 0; white-space: normal; }
+.rp-note { font-size: 17px; margin: 0 0 4px 0; padding: 0; color: #A32D3B; white-space: normal; }
+
+.rp-solved { flex-direction: row; flex-wrap: wrap; }
+.rp-done { flex-direction: row; align-items: center; margin: 6px 20px 0 0; color: #2F6B45; }
+.rp-done-text { font-size: 16px; margin: 0 0 0 6px; padding: 0; color: #2A2622; }
+.rp-more { font-size: 16px; margin: 6px 0 0 0; padding: 0; color: #6B6254; align-self: center; }
+.btn.paper-btn.rp-next { flex-shrink: 0; margin-top: 18px; }
+
+/* Eksi kasa: sağ üstteki kutu ve satış penceresi. */
+.short { align-items: flex-end; }
+.short-name { font-size: 16px; margin: 0; padding: 0; color: #5B6B7B; }
+.short-owed { font-size: 28px; margin: 2px 0 8px 0; padding: 0; color: #A32D3B; }
+.short-window { width: 640px; }
+.short-body { flex-shrink: 1; }
+.short-line { font-size: 19px; margin: 4px 0 12px 0; padding: 0; white-space: normal; color: #3C4B5A; }
+.short-list { flex-shrink: 1; }
+.short-list .he-row { min-height: 54px; }
