@@ -63,6 +63,15 @@ namespace Casino.Tycoon
             return Copies(others.Append(Adds(d, Mod.Appeal))) - Copies(others);
         }
 
+        // ---------- deneme ----------
+        /// Kopyalar ve tavan F1'den denensin: üç neon bedava konur, Venue penceresine bak.
+        public override void Dev(DevMenu m) => m.Button("Place three neon signs", () =>
+        {
+            if (!GameMode.Building) { Hud.I.Toast("Only by day"); return; }
+            var shop = G.Find<ItemShop>();
+            for (int i = 0; i < 3; i++) shop.Gift(Catalog.Get("neon"));
+        });
+
         // ---------- gece sürerken değişenler ----------
         /// Kapılar açıkken bir eşya durur, düzelir ya da bir oda kapanırsa gecenin planını da günceller: plan kapılar açılırken kurulur, sonra kimse yenilemez.
         /// Masalar ve bar o anda kapanır ya da açılır, konfor farkı kadar oynar. Gelen müşteri sayısı değişmez: bu gecenin müşterisi yola çıkmıştır.
