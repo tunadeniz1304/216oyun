@@ -523,9 +523,10 @@ Bu ikisi örnek, sayıları ve etkileri kendi işinde belirle. Depoda çalışan
 | `Mods(m)`, `NightEnd(report)` | Ortak değerlere katkı, gece sonu |
 | Kart: `Weight`, `Morning` | Seçilme payı (0: yalnız `Open` ile gelir); gündüz mü sorulacak |
 | Kart: `Cost`, `WhyNot` | Düğmedeki bedel (altyapı düşer); kapalı seçeneğin nedeni, `""`: metindeki neden |
+| Kart: `OnCredit` | `true`: parası yetmese de seçilir, kasa eksiye düşer (vergi cezası) |
 | Kart: `Ask` | Seçenek önce "kim?" diye sorar: kişi listesi ve "Back"; bedel kişi seçilince düşer, `Choose` kişinin anahtarıyla çağrılır (`LessonEvent`) |
 | Kart: `Phone` | `true`: konuşan telefonda, kart telefon olarak çizilir (rakip patronlar) |
-| Kart: `Fill`, `SpeakerName`, `MakeFace` | `{name}` `{rival}` `{cost}`, konuşanın adı ve yüzü |
+| Kart: `Fill`, `SpeakerName`, `MakeFace` | `{name}` `{rival}` `{cost}` `{odds}`, konuşanın adı ve yüzü. Şans için `Odds(.6f)`: "60%" |
 | Anlık: `Icon`, `Seconds`, `Chance` | İkon, süre, gece başına ihtimal (0: yalnız başka sistem başlatır) |
 | Anlık: `Helpers`, `Alone`, `Work`, `WorkSeconds` | Kim gider, kendisi mi gider, ne yapar |
 | Anlık: `Place(e)` | `e.agent`, `e.item` ya da `e.spot`'u doldurur |

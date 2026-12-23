@@ -60,10 +60,10 @@ namespace Casino.Tests
             }
         }
 
-        [TestCase("5.4", "bribe")] [TestCase("5.4", "backdoor")] [TestCase("7.1", "haggle")] [TestCase("2.8", "haggle")] [TestCase("2.8", "buy")] [TestCase("8.4", "accept")] [TestCase("6.6", "accept")]
+        [TestCase("5.4", "bribe")] [TestCase("5.4", "backdoor")] [TestCase("5.5", "bribe")] [TestCase("7.1", "haggle")] [TestCase("2.8", "haggle")] [TestCase("2.8", "buy")] [TestCase("8.4", "accept")] [TestCase("6.6", "accept")]
         public void Chance_options_have_a_fail_line(string id, string key) => Assert.IsNotEmpty(EventTexts.Get(id).Option(key).fail);
 
-        [Test] public void Only_chance_options_have_a_fail_line() => Assert.AreEqual(7, AllCards.Sum(e => e.options.Count(o => o.fail != null)));
+        [Test] public void Only_chance_options_have_a_fail_line() => Assert.AreEqual(8, AllCards.Sum(e => e.options.Count(o => o.fail != null)));
 
         [TestCase("3.2", "police")] [TestCase("5.4", "backdoor")] [TestCase("5.5", "books")] [TestCase("7.1", "resist")] [TestCase("7.2", "bouncer")]
         public void Conditional_options_say_why(string id, string key) => Assert.IsNotEmpty(EventTexts.Get(id).Option(key).needs);

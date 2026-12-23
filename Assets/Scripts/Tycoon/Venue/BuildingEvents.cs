@@ -19,6 +19,8 @@ namespace Casino.Tycoon
         public const int GiftNights = 7, NoiseHeat = 8;
         // 2.8 kira
         public const float RaiseShare = .2f;
+        /// Pazarlık tutmazsa zam bu kadar olur: kabul etmenin de bir sebebi olsun (#418).
+        public const float HardRaiseShare = .3f;
         public const int MostRaises = 3, RentCooldown = 10;
         /// Ev sahibi, dün gece en az bu kadar kâr varsa gelir.
         public static readonly int[] GoodNight = { 200, 400, 1000 };
@@ -34,10 +36,16 @@ namespace Casino.Tycoon
     /// Her mekânın binası ayrı saklanır (tier), eski mekân çalışmaya devam edince (#333) onunki de bilinir.
     public class Building : GameSystem<Building.Save>
     {
-        [Serializable] public class House { public int tier, raises, calmUntil; public bool quiet, owned; }
+        [Serializable] public class House
+        {
+            public int tier, raises, calmUntil;
+            public bool quiet, owned;
+            /// Tutmayan pazarlıkların olağan zamma eklediği pay.
+            public float extra;
+        }
         [Serializable] public class Save { public List<House> houses = new(); }
 
-        /// Kiranın çarpanı: her zam +0.2, bina satın alındıysa 0. Mekânın kirasını yazan iş (#316): (mekân kirası + Rooms.Rent) * G.Value(Building.RentTimes)
+        /// Kiranın çarpanı: her zam +0.2 (pazarlık tutmazsa +0.3), bina satın alındıysa 0. Mekânın kirasını yazan iş (#316): (mekân kirası + Rooms.Rent) * G.Value(Building.RentTimes)
         public static readonly Mod RentTimes = new("Rent", 1);
 
         /// Gece sonunda en son: su basan oda, geceyi kapanışta sayan sistemler için de kapalıdır.
@@ -53,9 +61,15 @@ namespace Casino.Tycoon
 
         // ---------- kira ----------
         /// Bir mekânın kira çarpanı.
-        public float RentTimesOf(int tier) => Data.houses.Find(x => x.tier == tier) is not { } h ? 1 : h.owned ? 0 : 1 + h.raises * BuildingNumbers.RaiseShare;
+        public float RentTimesOf(int tier) => Data.houses.Find(x => x.tier == tier) is not { } h ? 1 : h.owned ? 0 : 1 + h.raises * BuildingNumbers.RaiseShare + h.extra;
         public bool CanRaise => !Here.owned && Here.raises < BuildingNumbers.MostRaises;
-        public void Raise() { if (CanRaise) Here.raises++; }
+        /// hard: pazarlık tutmadı, zam daha büyük.
+        public void Raise(bool hard = false)
+        {
+            if (!CanRaise) return;
+            Here.raises++;
+            if (hard) Here.extra += BuildingNumbers.HardRaiseShare - BuildingNumbers.RaiseShare;
+        }
         public void BuyBuilding() => Here.owned = true;
 
         public override void Mods(ModSheet m)
@@ -241,7 +255,6 @@ namespace Casino.Tycoon
 
         Building Building => G.Find<Building>();
         int Price => BuildingNumbers.ByTier(BuildingNumbers.BuildingPrice, G.Venue.tier);
-        static string Percent => Mathf.RoundToInt(BuildingNumbers.RaiseShare * 100) + "%";
 
         /// İşler iyiyse: dün gece kârlı geçti. Taşınılan gün gelmez, o kâr eski mekânındı.
         public override bool CanHappen() =>
@@ -251,9 +264,10 @@ namespace Casino.Tycoon
 
         /// Yazının sonuna eklenen: istenen zam, sonra kiranın yeni hâli.
         string more = "";
-        public override void Shown() => more = $" I want {Percent} more.";
+        public override void Shown() => more = $" I want {Odds(BuildingNumbers.RaiseShare)} more.";
         public override string Fill(string text) =>
-            text == Text.Option("buy").label ? $"{text} for {Lang.Money(Price)}" :
+            text == Text.Option("buy").label ? $"{text} for {Lang.Money(Price)}, {Odds(BuildingNumbers.SellChance)} chance" :
+            text == Text.Option("haggle").label ? text.Replace("{odds}", Odds(HaggleChance(G.Get(Stat.Reputation)))) :
             Array.Exists(Text.options, o => o.label == text) ? text : text + more;
 
         /// Bedel düğmede değil yazıda durur: teklif reddedilirse para hiç çıkmaz.
@@ -272,8 +286,9 @@ namespace Casino.Tycoon
                 more = " You pay no rent here any more.";
                 return Outcome.Done;
             }
-            Building?.Raise();
-            more = $" You pay {Percent} more from now on.";
+            bool hard = key == "haggle";
+            Building?.Raise(hard);
+            more = $" You pay {Odds(hard ? BuildingNumbers.HardRaiseShare : BuildingNumbers.RaiseShare)} more from now on.";
             return key == "accept" ? Outcome.Done : Outcome.Failed;
         }
     }
