@@ -79,7 +79,7 @@ namespace Casino.Tycoon
         static Vector2 Out => SceneStage.DoorOut;
 
         /// Her mekânda ortak: ışıklar yanar, kapıda sıra vardır, kapılar açılır.
-        internal static Scene Opening(VenueDef v)
+        public static Scene Opening(VenueDef v)
         {
             var guests = new List<Actor>();
             var title = Title("Opening night", v.name);
@@ -94,7 +94,7 @@ namespace Casino.Tycoon
                 for (int i = 0; i < guests.Count; i++)
                 {
                     var to = SceneStage.Free(new Vector2(Mathf.Lerp(-r.w * .15f, r.w * .3f, i / 5f), (i % 3 - 1) * r.d * .28f));
-                    guests[i].Walk(SceneStage.Way(In, to).Prepend(In), 1.25f, Act.Look, Vector2.zero, i * .45f);
+                    guests[i].Walk(SceneStage.Way(In, to).Prepend(In), 1.6f, Act.Look, Vector2.zero, i * .3f);
                 }
             };
             return new Scene
@@ -110,7 +110,7 @@ namespace Casino.Tycoon
         }
 
         /// Ekip içeri girer, salon donar. Ne yapılacağını arkasından baskın kartı sorar.
-        internal static Scene Raid()
+        public static Scene Raid()
         {
             Actor haydar = null;
             var at = SceneStage.Free(In + new Vector2(2.1f, 0));
@@ -143,7 +143,7 @@ namespace Casino.Tycoon
         }
 
         /// Eşyalar gitmiştir (Debt): adamlar son sandıkları taşır.
-        internal static Scene Seizure(IReadOnlyCollection<Lender> came)
+        public static Scene Seizure(IReadOnlyCollection<Lender> came)
         {
             bool shark = came.Contains(Lender.Shark), bank = came.Contains(Lender.Bank) || !shark;
             var boss = SceneStage.Free(In + new Vector2(1.7f, 1));
@@ -180,7 +180,7 @@ namespace Casino.Tycoon
         }
 
         /// Kutlama: herkes salonda, unvan ekranda, gıpta eden rakip kapıda.
-        internal static Scene NumberOne()
+        public static Scene NumberOne()
         {
             var middle = SceneStage.Free(Vector2.zero);
             var rival = SceneStage.Free(In + new Vector2(1.5f, .4f));

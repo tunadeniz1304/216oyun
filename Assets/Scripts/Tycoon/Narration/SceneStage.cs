@@ -115,7 +115,7 @@ namespace Casino.Tycoon
 
         Scene scene;
         Phase phase; // sahnenin başladığı bölüm
-        int beat;
+        int beat, started; // başladığı kare: raporu kapatan Enter sahneyi de geçmesin
         float clock, since, leaving, back;
         bool shot;
         Vector3 fromAt, oldAt;
@@ -181,6 +181,7 @@ namespace Casino.Tycoon
             scene = s;
             phase = game.Phase;
             beat = -1;
+            started = Time.frameCount;
             clock = leaving = back = 0;
             Sim.Scene = true;
 
@@ -257,7 +258,7 @@ namespace Casino.Tycoon
             if (game.Phase != phase) { Finish(); return; } // F1'den gece atlandı
 
             var kb = Keyboard.current;
-            if (kb != null && (kb.escapeKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame)) Skip();
+            if (Time.frameCount > started && kb != null && (kb.escapeKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame)) Skip();
             clock += dt;
             since += dt;
             if (leaving > 0) leaving += dt;
@@ -308,7 +309,7 @@ namespace Casino.Tycoon
             {
                 float turn = Mathf.Repeat(clock * 1.6f, 1);
                 tint.style.backgroundColor = turn < .5f ? new Color(.9f, .1f, .15f) : new Color(.1f, .25f, 1);
-                tint.style.opacity = .2f * Mathf.Abs(Mathf.Sin(turn * 2 * Mathf.PI)) * open;
+                tint.style.opacity = .16f * Mathf.Abs(Mathf.Sin(turn * 2 * Mathf.PI)) * open;
             }
             else tint.style.opacity = 0;
             if (scene.confetti) Rain();
@@ -324,7 +325,7 @@ namespace Casino.Tycoon
             if (size <= 0)
             {
                 float wide = (r.w + r.d) * .7071f, low = -wide * Mathf.Sin(tilt) / 2 - .7f, up = wide * Mathf.Sin(tilt) / 2 + World.WallH * Mathf.Cos(tilt);
-                size = Mathf.Max((up - low) / 2 / ((All - TopBar - BottomBar) / All), wide / 2 / Cam.cam.aspect) * 1.04f;
+                size = Mathf.Max((up - low) / 2 / ((All - TopBar - BottomBar) / All), wide / 2 / Cam.cam.aspect) * 1.1f;
                 high = (up + low) / 2;
             }
             size *= 1 - .07f * Mathf.Clamp01(since / b.seconds);

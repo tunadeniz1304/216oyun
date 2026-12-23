@@ -8,10 +8,10 @@ namespace Casino.Tycoon
     /// Gazetenin sayıları: 10 gecede en çok 3-4 gazete (#340).
     public static class PressNumbers
     {
-        /// Son Window sabahta en çok Most gazete çıkar; sıradan haberler Ordinary'de durur ki söz verilmiş olana yer kalsın.
+        /// Son Window sabahta en çok Most gazete çıkar; şart olmayan haberler Free'de durur ki söz verilmiş olana yer kalsın.
         /// Yeni mekânın açılışı bunlara bakmaz.
-        public const int Window = 10, Most = 4, Ordinary = 3;
-        /// Sıradan haber için son gazeteden beri geçmesi gereken sabah.
+        public const int Window = 10, Most = 4, Free = 3;
+        /// Küçük haber için son gazeteden beri geçmesi gereken sabah.
         public const int Gap = 3;
     }
 
@@ -50,7 +50,8 @@ namespace Casino.Tycoon
         /// Haber ertesi sabah için sıraya girer. Basılıp basılmayacağına sabah karar verilir. rival: {rival} yerine yazılacak ad.
         public void Tell(string key, string rival = null)
         {
-            if (NewsTexts.Of(key) == null) { Debug.LogError("Böyle bir haber yok: " + key); return; }
+            if (NewsTexts.Of(key) is not { } story) { Debug.LogError("Böyle bir haber yok: " + key); return; }
+            if (story.runs.Length == 1 && Data.told.Exists(t => t.key == key)) return; // tek yazısı olan haber oyunda bir kere çıkar
             if (!Data.heard.Exists(h => h.key == key)) Data.heard.Add(new Heard { key = key, venue = G.Venue?.name, rival = rival });
         }
 
@@ -84,8 +85,8 @@ namespace Casino.Tycoon
         public override void DayStart()
         {
             Print(Data.heard.OrderByDescending(h => NewsTexts.Of(h.key)?.rank ?? 0).FirstOrDefault(h => Fits(NewsTexts.Of(h.key))));
-            // basılmayan sıradan haber eskir, söz verilmiş olan bekler
-            Data.heard.RemoveAll(h => NewsTexts.Of(h.key) is not { ink: not Ink.Ordinary });
+            // basılmayan haber eskir, söz verilmiş olan bekler
+            Data.heard.RemoveAll(h => NewsTexts.Of(h.key) is not { ink: Ink.Sure or Ink.Always });
             // haciz bu sabah oldu (Debt bizden önce çalışır): yarının haberi
             if (G.Find<Debt>()?.CameToday.Count > 0) Tell(NewsTexts.Seizure);
         }
@@ -97,7 +98,7 @@ namespace Casino.Tycoon
             if (story.ink == Ink.Always) return true;
             int recent = Data.printed.Count(n => n > G.Night - PressNumbers.Window);
             if (story.ink == Ink.Sure) return recent < PressNumbers.Most;
-            return recent < PressNumbers.Ordinary && (Data.printed.Count == 0 || G.Night - Data.printed[^1] >= PressNumbers.Gap);
+            return recent < PressNumbers.Free && (story.ink == Ink.Big || Data.printed.Count == 0 || G.Night - Data.printed[^1] >= PressNumbers.Gap);
         }
 
         /// h null: bu sabah gazete yok.
@@ -111,7 +112,8 @@ namespace Casino.Tycoon
             var story = NewsTexts.Of(h.key);
             var told = Data.told.Find(t => t.key == h.key);
             if (told == null) Data.told.Add(told = new Told { key = h.key });
-            string Fill(string s) => s.Replace("{venue}", h.venue ?? G.Venue?.name ?? "").Replace("{rival}", h.rival ?? "");
+            string venue = (h.venue ?? G.Venue?.name ?? "venue").ToLowerInvariant();
+            string Fill(string s) => s.Replace("{venue}", "the " + venue).Replace("{Venue}", "The " + venue).Replace("{rival}", h.rival ?? "");
             var run = story.runs[told.times % story.runs.Length];
             if (Fill(run.head) == Data.page.head) run = story.runs[(told.times + 1) % story.runs.Length]; // aynı manşet üst üste gelmez
             told.times++;

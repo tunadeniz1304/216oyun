@@ -17,6 +17,7 @@ namespace Casino.Tycoon
         Game game;
         TycoonHud hud;
         VisualElement layer, paper;
+        int since; // açıldığı kare: raporu kapatan Enter gazeteyi de kapatmasın
 
         /// Gazete ekranda mı?
         public bool Open => paper != null;
@@ -52,7 +53,7 @@ namespace Casino.Tycoon
             TryShow();
             Photograph();
             var kb = Keyboard.current;
-            if (Open && kb != null && !PauseMenu.On && (kb.escapeKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame)) Close();
+            if (Open && Time.frameCount > since && kb != null && !PauseMenu.On && (kb.escapeKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame)) Close();
         }
 
         // ---------- fotoğraf ----------
@@ -80,6 +81,7 @@ namespace Casino.Tycoon
         {
             BuildController.I.Cancel();
             BuildController.I.Select(null);
+            since = Time.frameCount;
             layer.BringToFront();
             paper = TycoonHud.Box("np-dim", layer, true);
             var sheet = TycoonHud.Box("np", paper, true);

@@ -53,7 +53,7 @@ namespace Casino.Tycoon
                 PhoneView.Add(call, EventFaces.Of(boss), true);
                 var p = TycoonHud.Box("ph-said", call);
                 p.Add(Hud.Text("ON THE PHONE", "ph-call"));
-                p.Add(Hud.Text(EventTexts.Name(boss), "ev-who"));
+                p.Add(Hud.Text(EventTexts.Name(boss), "ph-who"));
                 p.Add(Hud.Text(bet.won ? WonLine : LostLine, "ph-line"));
                 p.Add(Hud.Text((bet.won ? option.result : option.fail).Replace("{rival}", rival), "rank-note"));
                 Line(p, "Your week", Lang.Money(bet.ours));
