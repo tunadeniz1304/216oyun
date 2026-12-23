@@ -21,14 +21,22 @@ namespace Casino.Tycoon
                 return null;
             }
         }
-        int Price => StaffEventTuning.ByTier(DebtNumbers.Protection, G.Venue.tier);
+        /// Pazarlık tutmadı: harç arttı, artık parası olmayan da kurtulamaz.
+        bool angry;
+        public override void Shown() => angry = false;
 
-        public override string Fill(string text) => text.Replace("{cost}", Lang.Money(Price));
+        int Asked => StaffEventTuning.ByTier(DebtNumbers.Protection, G.Venue.tier);
+        int Price => angry ? Mathf.RoundToInt(Asked * (1 + DebtNumbers.HaggleFine)) : Asked;
+        /// İtibar arttıkça pazarlık daha çok tutar.
+        public static float HaggleChance(float reputation) => Mathf.Min(DebtNumbers.HaggleMost, DebtNumbers.Haggle + reputation * DebtNumbers.HagglePerReputation);
+
+        public override string Fill(string text) => text.Replace("{cost}", Lang.Money(Price)).Replace("{odds}", Odds(HaggleChance(G.Get(Stat.Reputation))));
         public override int Cost(string key) => key == "pay" ? Price : 0;
+        public override bool OnCredit(string key) => key == "pay" && angry;
 
         public override string WhyNot(string key) => key switch
         {
-            "haggle" when G.Cash < Price / 2 => "Not enough cash",
+            "haggle" when G.Cash < Asked / 2 => "Not enough cash",
             "resist" when Guard == null => "",
             _ => null
         };
@@ -37,10 +45,12 @@ namespace Casino.Tycoon
         {
             if (key == "haggle")
             {
-                // itibar arttıkça pazarlık daha çok tutar
-                float chance = Mathf.Min(DebtNumbers.HaggleMost, DebtNumbers.Haggle + G.Get(Stat.Reputation) * DebtNumbers.HagglePerReputation);
-                if (G.Dice("haggle").NextDouble() >= chance) return Outcome.Again;
-                G.Add(Stat.Cash, -(Price / 2), Text.title);
+                if (G.Dice("haggle").NextDouble() >= HaggleChance(G.Get(Stat.Reputation)))
+                {
+                    angry = true;
+                    return Outcome.Again;
+                }
+                G.Add(Stat.Cash, -(Asked / 2), Text.title);
             }
             else if (key == "resist")
             {

@@ -58,6 +58,10 @@ namespace Casino.Tycoon
         public virtual int Cost(string key) => 0;
         /// Seçenek neden kapalı? null: açık. "": EventTexts'teki "needs" yazısı gösterilir.
         public virtual string WhyNot(string key) => null;
+        /// true: parası yetmese de seçilir, kasa eksiye düşer. Kaçışı olmayan borç için: vergi cezası, kızdırılan çete.
+        public virtual bool OnCredit(string key) => false;
+        /// Düğmedeki şans: "60%". Yazıda {odds} durur.
+        protected static string Odds(float chance) => UnityEngine.Mathf.RoundToInt(chance * 100) + "%";
         /// Bu seçenek önce bir kişi sorar: anahtar ve düğme yazısı. null: sormaz. Bedel kişi seçilince ödenir,
         /// Choose kişinin anahtarıyla çağrılır, sonuç yazısı soran seçeneğinkidir.
         public virtual List<(string key, string label)> Ask(string key) => null;

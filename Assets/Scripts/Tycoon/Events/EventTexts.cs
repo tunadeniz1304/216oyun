@@ -117,8 +117,8 @@ namespace Casino.Tycoon
                      "Business looks good again. So good that the old rent makes me sad.",
                      "I have been counting your customers from across the street. Let us talk about rent."),
                 Opt("accept", "Accept the new rent", "The landlord folds the new contract into a coat pocket and wishes you luck."),
-                Opt("haggle", "Bargain", "Your good name does the talking. The landlord backs down.",
-                    fail: "The landlord is not impressed by your name. The higher rent stays."),
+                Opt("haggle", "Bargain, {odds} chance", "Your good name does the talking. The landlord backs down.",
+                    fail: "The landlord does not like the way you bargain."),
                 Opt("buy", "Offer to buy the building", "The landlord reads your offer twice, then hands you the keys.",
                     fail: "The landlord laughs, gives the offer back and keeps the building.")),
 
@@ -203,7 +203,8 @@ namespace Casino.Tycoon
                      "A routine visit. I brought my own pencil and plenty of time."),
                 Opt("books", "Tidy up the books", "Every column adds up. The inspector looks almost disappointed.",
                     needs: "You need an accountant for this."),
-                Opt("bribe", "Offer a bribe", "The inspector closes the folder, with something new inside it."),
+                Opt("bribe", "Offer a bribe, {odds} chance", "The inspector closes the folder, with something new inside it.",
+                    fail: "The inspector pushes the envelope back and writes it down. You pay the fine, and the police hear about it."),
                 Opt("fine", "Pay the fine", "You pay. The inspector writes a neat receipt and leaves.")),
 
             // 6. Özel müşteriler
@@ -256,8 +257,8 @@ namespace Casino.Tycoon
                      "Payday, and you know the price: {cost}. We also know where you keep your glass.",
                      "Did you miss us? The street still needs looking after, at {cost}."),
                 Opt("pay", "Pay them", "They count it on your table and wish you a safe week."),
-                Opt("haggle", "Bargain", "They have heard of you. They agree to take less.",
-                    fail: "Your name means little to them. They want the full amount."),
+                Opt("haggle", "Bargain, {odds} chance", "They have heard of you. They agree to take less.",
+                    fail: "Your name means little to them, and now they are angry. The price is {cost}."),
                 Opt("resist", "Fight back", "Your bouncer steps forward. The gang decides it has other places to be.",
                     needs: "You need a bouncer for this.")),
             Card("7.2", "Rıza’s men", Speaker.RizasMen,

@@ -252,7 +252,7 @@ namespace Casino.Tests
             Assert.AreEqual(heat, g.Get(Stat.Heat));
         }
 
-        [TestCase(2, 600)] [TestCase(3, 1500)] public void The_fine_and_the_bribe(int tier, int fine)
+        [TestCase(2, 600)] [TestCase(3, 1500)] public void The_fine_is_paid_and_brings_no_heat(int tier, int fine)
         {
             Open(tier: tier, heat: 50);
             Assert.IsNull(events.Try("5.5"));
@@ -260,12 +260,38 @@ namespace Casino.Tests
             Answer("fine");
             Assert.AreEqual(cash - fine, g.Cash);
             Assert.AreEqual(50, g.Get(Stat.Heat), .001f);
+        }
 
+        /// Tutan rüşvet cezanın yarısı ve 4 ısı; tutmayanda zarf geri gelir, ceza ve 8 ısı kalır (#418).
+        [Test] public void The_bribe_is_a_gamble()
+        {
+            int won = 0; const int runs = 200;
+            for (int seed = 0; seed < runs; seed++)
+            {
+                Open(tier: 2, heat: 50, seed: seed * 31);
+                Assert.IsNull(events.Try("5.5"));
+                Assert.AreEqual("Offer a bribe, 70% chance", Option("bribe").label); Assert.AreEqual(300, Option("bribe").cost);
+                int cash = g.Cash;
+                events.Pick("bribe");
+                bool ok = events.Card.result == EventTexts.Get("5.5").Option("bribe").result;
+                if (ok) won++; else Assert.AreEqual(EventTexts.Get("5.5").Option("bribe").fail, events.Card.result);
+                Assert.AreEqual(cash - (ok ? 300 : 600), g.Cash);
+                Assert.AreEqual(50 + (ok ? PoliceNumbers.TaxBribeHeat : PoliceNumbers.TaxRefusedHeat), g.Get(Stat.Heat), .001f);
+                Sim.Hold = false;
+            }
+            Assert.AreEqual(PoliceNumbers.TaxBribeChance, won / (float)runs, .1f);
+        }
+
+        /// #402: parası olmayan "Let it go" deyip bedava geçemez.
+        [TestCase(0)] [TestCase(299)] [TestCase(400)] public void Without_the_money_the_fine_is_still_paid(int cash)
+        {
+            Open(tier: 2);
+            g.Set(Stat.Cash, cash, "test");
             Assert.IsNull(events.Try("5.5"));
-            Answer("bribe");
-            Assert.AreEqual(cash - fine - fine / 2, g.Cash);
-            Assert.AreEqual(50 + PoliceNumbers.TaxBribeHeat, g.Get(Stat.Heat), .001f);
-            Assert.AreEqual(PoliceNumbers.TaxBribeHeat, Line(Stat.Heat, "Bribed the inspector"), .001f);
+            Assert.IsFalse(events.Card.stuck); Assert.IsNull(Option("fine").why); Assert.AreEqual(cash < 300 ? "Not enough cash" : null, Option("bribe").why);
+            events.Continue(); Assert.IsNotNull(events.Card, "cevapsız kapanmaz");
+            Answer("fine");
+            Assert.AreEqual(cash - 600, g.Cash); Assert.IsNull(events.Card);
         }
 
         // ---------- 5.2 rozet ----------

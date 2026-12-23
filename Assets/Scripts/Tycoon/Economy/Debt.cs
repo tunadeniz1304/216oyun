@@ -28,6 +28,8 @@ namespace Casino.Tycoon
         // ---------- 7.1 harç (öneri) ----------
         public static readonly int[] Protection = { 150, 400, 900 };     // mekâna göre
         public const float Haggle = .2f, HagglePerReputation = .007f, HaggleMost = .9f;
+        /// Pazarlık tutmazsa harç bu kadar artar (#418).
+        public const float HaggleFine = .5f;
         public const int FightHeat = 6, FightLoyalty = 1;
 
         // ---------- 7.2 tefecinin adamları (öneri) ----------

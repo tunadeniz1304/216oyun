@@ -98,7 +98,7 @@ namespace Casino.Tests
             Assert.That(low, Is.InRange(20, 60)); Assert.That(high, Is.InRange(160, 195));
         }
 
-        [Test] public void A_failed_bargain_leaves_the_other_choices()
+        [Test] public void A_failed_bargain_makes_the_gang_ask_for_half_more()
         {
             for (int seed = 0; seed < 50; seed++)
             {
@@ -109,11 +109,32 @@ namespace Casino.Tests
                 events.Pick("haggle");
                 if (events.Card.result != null) continue;
                 Assert.AreEqual("Already tried", Choice("haggle").why); Assert.IsNull(Choice("pay").why);
+                Assert.AreEqual(225, Choice("pay").cost); StringAssert.Contains("$225", events.Card.line);
                 Answer("pay");
-                Assert.AreEqual(5000 - 150, g.Cash);
+                Assert.AreEqual(5000 - 225, g.Cash);
+                events.Try("7.1"); Assert.AreEqual(150, Choice("pay").cost, "sonraki sefer baştan başlar");
                 return;
             }
             Assert.Fail("pazarlık hiç tutmadı değil");
+        }
+
+        [Test] public void After_a_failed_bargain_an_empty_pocket_is_no_way_out()
+        {
+            for (int seed = 0; seed < 50; seed++)
+            {
+                Game.Close(); Sim.Hold = false; Open(1, 100);
+                g.Core.seed = seed;
+                g.Set(Stat.Reputation, 0, "test");
+                events.Try("7.1");
+                Assert.AreEqual("Bargain, 20% chance", Choice("haggle").label); Assert.AreEqual("Not enough cash", Choice("pay").why);
+                events.Pick("haggle");
+                if (events.Card.result != null) continue;
+                Assert.IsFalse(events.Card.stuck);
+                Answer("pay");
+                Assert.AreEqual(100 - 225, g.Cash);
+                return;
+            }
+            Assert.Fail("pazarlık hep tuttu");
         }
 
         [Test] public void You_cannot_bargain_with_less_than_half()
