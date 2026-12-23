@@ -12,9 +12,12 @@ namespace Casino
         public static readonly Color Back = new(.905f, .925f, .945f);
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void ClearStatics() { Pics.Clear(); Ready = null; }
 
+        /// Örtü ve tabelalardaki yazı dille değişir: dil değişince resimler yeniden çekilir.
+        bool done, english; void Update() { if (done && english != Lang.English) StartCoroutine(Start()); }
+
         IEnumerator Start()
         {
-            const int W = 220, H = 160; var at = new Vector3(0, -300, 0); var g = new GameObject("ThumbCam"); g.transform.SetParent(transform); var cam = g.AddComponent<Camera>(); cam.enabled = false; cam.orthographic = true; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Back; cam.nearClipPlane = .1f; cam.farClipPlane = 60; cam.allowHDR = false; cam.allowMSAA = true;
+            done = false; english = Lang.English; const int W = 220, H = 160; var at = new Vector3(0, -300, 0); var g = new GameObject("ThumbCam"); g.transform.SetParent(transform); var cam = g.AddComponent<Camera>(); cam.enabled = false; cam.orthographic = true; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Back; cam.nearClipPlane = .1f; cam.farClipPlane = 60; cam.allowHDR = false; cam.allowMSAA = true;
             var ex = cam.GetUniversalAdditionalCameraData(); ex.renderPostProcessing = false; ex.renderShadows = false; var rt = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 }; cam.targetTexture = rt; yield return null; yield return null;
             foreach (var def in Catalog.All)
             {
@@ -22,9 +25,9 @@ namespace Casino
                 var rot = def.wall ? Quaternion.Euler(8, 24, 0) : Quaternion.Euler(30, 32, 0); var bo = b.mesh.bounds; Vector2 lo = Vector2.one * 99, hi = -lo; var inv = Quaternion.Inverse(rot);
                 for (int i = 0; i < 8; i++) { var c = inv * (bo.center + Vector3.Scale(bo.extents, new Vector3((i & 1) * 2 - 1, (i & 2) - 1, (i & 4) / 2 - 1))); lo = Vector2.Min(lo, c); hi = Vector2.Max(hi, c); }
                 var mid = rot * new Vector3((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, 0); cam.transform.SetPositionAndRotation(at + mid - rot * Vector3.forward * 25, rot); cam.orthographicSize = Mathf.Max((hi.y - lo.y) / 2, (hi.x - lo.x) / 2 * H / W) * 1.08f; cam.Render();
-                var t = new Texture2D(W, H, TextureFormat.RGB24, false); var old = RenderTexture.active; RenderTexture.active = rt; t.ReadPixels(new Rect(0, 0, W, H), 0, 0); t.Apply(); RenderTexture.active = old; Pics[def.key] = t; DestroyImmediate(root); Ready?.Invoke(def.key); yield return null;
+                var t = new Texture2D(W, H, TextureFormat.RGB24, false); var old = RenderTexture.active; RenderTexture.active = rt; t.ReadPixels(new Rect(0, 0, W, H), 0, 0); t.Apply(); RenderTexture.active = old; Pics.TryGetValue(def.key, out var before); Pics[def.key] = t; DestroyImmediate(root); Ready?.Invoke(def.key); if (before) Destroy(before); yield return null;
             }
-            cam.targetTexture = null; rt.Release(); Destroy(g);
+            cam.targetTexture = null; rt.Release(); Destroy(g); done = true;
         }
     }
 }

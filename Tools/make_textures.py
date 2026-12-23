@@ -1,14 +1,17 @@
 # Oyundaki butun baski/ekran/zemin dokularini uretir.  Calistirma: python Tools/make_textures.py
-import math, random, os
+# Yazili baskilarin iki dili var: Prints.png Turkce (eski modlar), PrintsEN.png Ingilizce (House Edge). Yerleri aynidir, Mats.cs dile gore secer.
+# Yalniz Ingilizcesini yenilemek icin: python Tools/make_textures.py en
+import math, random, os, sys
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')
 OUT=os.path.join(ROOT,'Assets','Resources','Tex')
 F=os.path.join(ROOT,'Assets','Resources','UI','Inter-SemiBold.ttf')
 SERIF='C:/Windows/Fonts/georgiaz.ttf'
+if not os.path.exists(SERIF): SERIF='/System/Library/Fonts/Supplemental/Georgia Bold Italic.ttf'
 if not os.path.exists(SERIF): SERIF=F
 S=2; N=2048
 atlas=Image.new('RGBA',(N,N),(0,0,0,0))
-regions={}
+regions={}; english={}
 def font(sz,f=F): return ImageFont.truetype(f,int(sz*S))
 def hexc(h,a=255): h=h.lstrip('#'); return tuple(int(h[i:i+2],16) for i in (0,2,4))+(a,)
 def new(w,h,bg=(0,0,0,0)): 
@@ -16,6 +19,9 @@ def new(w,h,bg=(0,0,0,0)):
 def put(name,im,x,y):
     w,h=im.size[0]//S,im.size[1]//S
     atlas.paste(im.resize((w,h),Image.LANCZOS),(x,y)); regions[name]=(x,y,w,h)
+def both(name,draw,tr,en,x,y):
+    '''Yazili baski: Turkcesi atlasa, Ingilizcesi ayni yere PrintsEN.png icine.'''
+    put(name,draw(*tr),x,y); english[name]=draw(*en)
 def ctext(d,x,y,t,f,c,**k): d.text((x*S,y*S),t,font=f,fill=c,anchor='mm',**k)
 W=hexc('#F4EBD8'); GOLD=hexc('#F0C35A'); RED=hexc('#C22F3B'); BLK=hexc('#1E1B22')
 REDS={1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36}
@@ -125,13 +131,16 @@ for i in range(8): put(f'art{i}',pa(i),i*256,768)
 
 # --- neon tabelalar
 signs=[('Casino','#FF4D6D','#FFD36B'),('Jackpot','#FFC23D','#FF5A5A'),('VIP','#C77DFF','#FFD36B'),('Bar','#38D6FF','#FF5AA8'),('Poker','#53E08A','#FFD36B'),('Hoş geldin','#FF8A3D','#38D6FF')]
-for i,(t,c,c2) in enumerate(signs):
+def neon(t,c,c2,sz):
     im,d=new(512,256,hexc('#1A1622')); lay=Image.new('RGBA',im.size,(0,0,0,0)); g=ImageDraw.Draw(lay)
     g.rounded_rectangle([20*S,20*S,492*S,236*S],50*S,outline=hexc(c2),width=8*S)
-    sz=[118,92,118,118,112,70][i]
     g.text((256*S,122*S),t,font=font(sz,SERIF),fill=(255,255,255,255),anchor='mm',stroke_width=5*S,stroke_fill=hexc(c))
     glow=lay.filter(ImageFilter.GaussianBlur(14*S)); im.alpha_composite(glow); im.alpha_composite(glow); im.alpha_composite(lay)
-    put(f'neon{i}',im,(i%4)*512,1024+(i//4)*256)
+    return im
+for i,(t,c,c2) in enumerate(signs):
+    sz=[118,92,118,118,112,70][i]; at=((i%4)*512,1024+(i//4)*256)
+    if i==5: both('neon5',neon,(t,c,c2,sz),('Welcome',c,c2,92),*at)
+    else: put(f'neon{i}',neon(t,c,c2,sz),*at)
 # saat
 im,d=new(256,256,hexc('#F6F1E4')); 
 for i in range(12):
@@ -160,7 +169,9 @@ for i in range(28):
     if i%7 not in (0,3): d.rectangle([(i*18.3-5)*S,0,(i*18.3+5)*S,38*S],fill=hexc('#1B1A20'))
 put('keys',im,0,1536)
 # kasa yazisi
-im,d=new(512,128,hexc('#4A2A22')); d.rounded_rectangle([8*S,8*S,504*S,120*S],20*S,outline=GOLD,width=6*S); ctext(d,256,64,'KASA',font(74),GOLD); put('cashier',im,512,1536)
+def cashier(t):
+    im,d=new(512,128,hexc('#4A2A22')); d.rounded_rectangle([8*S,8*S,504*S,120*S],20*S,outline=GOLD,width=6*S); ctext(d,256,64,t,font(74),GOLD); return im
+both('cashier',cashier,('KASA',),('CASHIER',),512,1536)
 
 # --- arka oda: carkifelek yuzu, Hi-Lo ve barbut ortuleri, tabelalar, afisler
 im,d=new(512,512); WH=[1,2,1,5,1,2,1,10,1,2,1,5,1,2,1,20]; WC={1:'#EFE3CB',2:'#2F6FA8',5:'#2B7E56',10:'#C22F3B',20:'#E0AE4E'}
@@ -169,33 +180,45 @@ for i,v in enumerate(WH):
 for i,v in enumerate(WH):
     g=Image.new('RGBA',(120*S,120*S),(0,0,0,0)); ImageDraw.Draw(g).text((60*S,60*S),str(v),font=font(46 if v<10 else 38),fill=hexc('#54302A') if v in (1,20) else W,anchor='mm'); g=g.rotate(-i*22.5,resample=Image.BICUBIC); a=math.radians(i*22.5); im.alpha_composite(g,(int((256+204*math.sin(a)-60)*S),int((256-204*math.cos(a)-60)*S)))
 d.ellipse([140*S,140*S,372*S,372*S],fill=hexc('#A32D3B'),outline=hexc('#E0AE4E'),width=8*S); r=70; d.polygon([((256+r*(1 if i%2==0 else .42)*math.sin(i*math.pi/5))*S,(256-r*(1 if i%2==0 else .42)*math.cos(i*math.pi/5))*S) for i in range(10)],fill=hexc('#F0C35A')); put('fortune',im,1024,1536)
-im,d=new(512,256); 
-for x0,x1,t,up,c in ((14,186,'ALÇAK',False,'#2F6FA8'),(326,498,'YÜKSEK',True,'#C22F3B')):
-    d.rounded_rectangle([x0*S,14*S,x1*S,242*S],20*S,outline=W,width=5*S); cx=(x0+x1)/2; y=96
-    tri=[(cx-46,y+34),(cx+46,y+34),(cx,y-42)] if up else [(cx-46,y-34),(cx+46,y-34),(cx,y+42)]; d.polygon([(a*S,b*S) for a,b in tri],fill=hexc(c),outline=W,width=4*S); ctext(d,cx,194,t,font(34),W)
-d.rounded_rectangle([204*S,66*S,308*S,216*S],10*S,outline=hexc('#F0C35A'),width=5*S); ctext(d,256,40,'7',font(44),hexc('#F0C35A')); put('hilo',im,1536,1536)
-im,d=new(512,256); d.rectangle([8*S,8*S,504*S,248*S],outline=W,width=5*S)
-for i,t in enumerate(['2','3','4','5','6']): x=8+i*70; d.rectangle([x*S,8*S,(x+70)*S,96*S],outline=W,width=4*S); ctext(d,x+35,52,t,font(40),W)
-for i,t in enumerate(['8','9','10','11','12']): x=8+i*70; d.rectangle([x*S,160*S,(x+70)*S,248*S],outline=W,width=4*S); ctext(d,x+35,204,t,font(40),W)
-ctext(d,183,128,'BARBUT',font(44),hexc('#F0C35A')); d.rectangle([358*S,8*S,504*S,248*S],fill=hexc('#A32D3B'),outline=W,width=5*S); ctext(d,431,128,'7',font(150),hexc('#FFE9B8')); put('barbut',im,1536,1792)
+def hilo(low,high):
+    im,d=new(512,256)
+    for x0,x1,t,up,c in ((14,186,low,False,'#2F6FA8'),(326,498,high,True,'#C22F3B')):
+        d.rounded_rectangle([x0*S,14*S,x1*S,242*S],20*S,outline=W,width=5*S); cx=(x0+x1)/2; y=96
+        tri=[(cx-46,y+34),(cx+46,y+34),(cx,y-42)] if up else [(cx-46,y-34),(cx+46,y-34),(cx,y+42)]; d.polygon([(a*S,b*S) for a,b in tri],fill=hexc(c),outline=W,width=4*S); ctext(d,cx,194,t,font(34),W)
+    d.rounded_rectangle([204*S,66*S,308*S,216*S],10*S,outline=hexc('#F0C35A'),width=5*S); ctext(d,256,40,'7',font(44),hexc('#F0C35A')); return im
+both('hilo',hilo,('ALÇAK','YÜKSEK'),('LOW','HIGH'),1536,1536)
+def barbut(name):
+    im,d=new(512,256); d.rectangle([8*S,8*S,504*S,248*S],outline=W,width=5*S)
+    for i,t in enumerate(['2','3','4','5','6']): x=8+i*70; d.rectangle([x*S,8*S,(x+70)*S,96*S],outline=W,width=4*S); ctext(d,x+35,52,t,font(40),W)
+    for i,t in enumerate(['8','9','10','11','12']): x=8+i*70; d.rectangle([x*S,160*S,(x+70)*S,248*S],outline=W,width=4*S); ctext(d,x+35,204,t,font(40),W)
+    ctext(d,183,128,name,font(44),hexc('#F0C35A')); d.rectangle([358*S,8*S,504*S,248*S],fill=hexc('#A32D3B'),outline=W,width=5*S); ctext(d,431,128,'7',font(150),hexc('#FFE9B8')); return im
+both('barbut',barbut,('BARBUT',),('CRAPS',),1536,1792)
 im,d=new(512,128)
 for i,v in enumerate([1,2,5,10,20]): x=8+i*99.5; d.rounded_rectangle([x*S,10*S,(x+92)*S,118*S],12*S,fill=hexc(WC[v]),outline=W,width=4*S); ctext(d,x+46,64,str(v),font(54),hexc('#54302A') if v in (1,20) else W)
 put('bets',im,0,1664)
-im,d=new(512,128,hexc('#2B6150')); d.rounded_rectangle([8*S,8*S,504*S,120*S],10*S,outline=hexc('#EFE3CB'),width=5*S); d.text((256*S,62*S),'Çay Ocağı',font=font(66,SERIF),fill=hexc('#F6EBD0'),anchor='mm'); put('cay',im,512,1664)
-def poster(k):
+def tea(t):
+    im,d=new(512,128,hexc('#2B6150')); d.rounded_rectangle([8*S,8*S,504*S,120*S],10*S,outline=hexc('#EFE3CB'),width=5*S); d.text((256*S,62*S),t,font=font(66,SERIF),fill=hexc('#F6EBD0'),anchor='mm'); return im
+both('cay',tea,('Çay Ocağı',),('Tea House',),512,1664)
+def poster(k,t1,t2):
     if k==0:
         im,d=grad(192,256,'#E9D9B0','#DDC38C'); d.rectangle([0,168*S,192*S,256*S],fill=hexc('#2B7E56')); El(d,96,112,58,58,'#FFFDF5'); Po(d,[(96+22*math.sin(i*2*math.pi/5),112-22*math.cos(i*2*math.pi/5)) for i in range(5)],'#23222B')
         for i in range(5): a=i*2*math.pi/5; d.line([(96+22*math.sin(a))*S,(112-22*math.cos(a))*S,(96+56*math.sin(a))*S,(112-56*math.cos(a))*S],fill=hexc('#23222B'),width=5*S)
-        ctext(d,96,30,'DERBİ',font(38),hexc('#A32D3B')); ctext(d,96,206,'PAZAR',font(34),W); ctext(d,96,236,'21.00',font(22),W)
+        ctext(d,96,30,t1,font(38),hexc('#A32D3B')); ctext(d,96,206,t2,font(34),W); ctext(d,96,236,'21.00',font(22),W)
     elif k==1:
         im,d=grad(192,256,'#F2C98A','#E98F6B'); El(d,140,74,26,26,'#FFF0C4'); d.rectangle([0,150*S,192*S,256*S],fill=hexc('#24577A')); Po(d,[(18,126),(174,126),(150,164),(40,164)],'#23222B'); d.rectangle([54*S,100*S,140*S,126*S],fill=hexc('#F6F3EC')); d.rectangle([84*S,66*S,106*S,100*S],fill=hexc('#BF3340'))
         for i in range(4): El(d,66+i*20,113,5,5,'#24577A')
-        ctext(d,96,204,'LİMAN',font(40),W); ctext(d,96,238,'HATLARI',font(24),W)
+        ctext(d,96,204,t1,font(40),W); ctext(d,96,238,t2,font(24),W)
     else:
-        im,d=grad(192,256,'#BFE0D6','#8FC6BC'); Po(d,[(76,92),(116,92),(126,132),(126,212),(66,212),(66,132)],'#D9542F'); d.rectangle([84*S,50*S,108*S,94*S],fill=hexc('#D9542F')); d.rectangle([80*S,42*S,112*S,54*S],fill=hexc('#E0AE4E')); d.rectangle([66*S,140*S,126*S,186*S],fill=hexc('#FFFDF5')); ctext(d,96,163,'OH!',font(26),hexc('#A32D3B')); ctext(d,96,22,'GAZOZ',font(36),hexc('#23454F')); ctext(d,96,234,'buz gibi',font(22),hexc('#23454F'))
+        im,d=grad(192,256,'#BFE0D6','#8FC6BC'); Po(d,[(76,92),(116,92),(126,132),(126,212),(66,212),(66,132)],'#D9542F'); d.rectangle([84*S,50*S,108*S,94*S],fill=hexc('#D9542F')); d.rectangle([80*S,42*S,112*S,54*S],fill=hexc('#E0AE4E')); d.rectangle([66*S,140*S,126*S,186*S],fill=hexc('#FFFDF5')); ctext(d,96,163,'OH!',font(26),hexc('#A32D3B')); ctext(d,96,22,t1,font(36),hexc('#23454F')); ctext(d,96,234,t2,font(22),hexc('#23454F'))
     return im
-for k in range(3): put(f'poster{k}',poster(k),k*200,1792)
-atlas.save(os.path.join(OUT,'Prints.png'))
+POSTERS=[(('DERBİ','PAZAR'),('DERBY','SUNDAY')),(('LİMAN','HATLARI'),('HARBOR','FERRIES')),(('GAZOZ','buz gibi'),('SODA','ice cold'))]
+for k,(tr,en) in enumerate(POSTERS): both(f'poster{k}',poster,(k,*tr),(k,*en),k*200,1792)
+ONLY_EN='en' in sys.argv[1:]
+if not ONLY_EN: atlas.save(os.path.join(OUT,'Prints.png'))
+atlas_en=Image.open(os.path.join(OUT,'Prints.png')).convert('RGBA')
+for name,im in english.items(): x,y,w,h=regions[name]; atlas_en.paste(im.resize((w,h),Image.LANCZOS),(x,y))
+atlas_en.save(os.path.join(OUT,'PrintsEN.png')); print(len(english),'Ingilizce baski')
+if ONLY_EN: sys.exit()
 
 # --- dosenebilir zeminler
 def tile(name,fn,sz=512): im=Image.new('RGB',(sz*S,sz*S)); fn(im,ImageDraw.Draw(im),sz*S); im.resize((sz,sz),Image.LANCZOS).save(os.path.join(OUT,name+'.png'))

@@ -89,7 +89,7 @@ namespace Casino
         {
             bool was = Talking; cur = queue.Count > 0 ? queue[0] : null; if (cur != null) queue.RemoveAt(0); Sim.Hold = cur?.opts != null; Show(talk, cur != null); if (cur != null)
             {
-                who.text = StoryText.Name(cur.who); line.text = cur.text; face.style.backgroundImage = faces.TryGetValue(cur.who, out var f) ? f : null; opts.Clear(); Show(opts, cur.opts != null); Show(nextMark, cur.opts == null && !cur.whisper); talk.EnableInClassList("whisper", cur.whisper); whisperEnd = Time.unscaledTime + 1.8f + cur.text.Length * .055f; if (!cur.whisper) Sfx.Play("talk");
+                who.text = Lang.T(StoryText.Name(cur.who)); line.text = cur.text; face.style.backgroundImage = faces.TryGetValue(cur.who, out var f) ? f : null; opts.Clear(); Show(opts, cur.opts != null); Show(nextMark, cur.opts == null && !cur.whisper); talk.EnableInClassList("whisper", cur.whisper); whisperEnd = Time.unscaledTime + 1.8f + cur.text.Length * .055f; if (!cur.whisper) Sfx.Play("talk");
                 if (cur.opts != null) foreach (var o in cur.opts) { var go = o.go; opts.Add(Hud.Btn(o.i, o.t, () => { Next(); go(); }, null, "choice")); }
             }
             if (was != Talking) { Hud.I.Relayout(); Sync(); }
