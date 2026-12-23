@@ -146,6 +146,19 @@ namespace Casino.Tests
             Assert.IsTrue(g.Find<Renovation>().Buy(Renovation.Of(RenovationKind.Water))); Assert.AreEqual(BuildingNumbers.PipeChance, pipe.Chance, 1e-5f);
         }
 
+        [Test] public void The_pipe_really_bursts_as_often_as_the_table_says()
+        {
+            var rooms = new HashSet<RoomKind>();
+            int Bursts(bool plumbing)
+            {
+                int n = 0; events = new Events(new PipeEvent()); building = new Building(); g = Make.Map(new Renovation(), new Rooms(), building, events); g.MoveIn(VenueDefs.Of(1).Make(), 0); g.Set(Stat.Cash, 9000, "test");
+                foreach (var k in new[] { RoomKind.Front, RoomKind.Bar }) Assert.IsTrue(g.Find<Rooms>().Buy(RoomDefs.Of(k))); if (plumbing) Do(RenovationKind.Water);
+                for (int seed = 0; seed < 1000; seed++) { g.Core.seed = seed * 7919; Assert.IsTrue(g.OpenNight()); for (int t = 0; t < 62; t++) { g.Tick(1); if (building.Flooded is not { } room) continue; n++; rooms.Add(room); break; } g.SkipNight(); g.NextDay(); g.Core.endless = true; }
+                return n;
+            }
+            Assert.That(Bursts(true), Is.InRange(22, 60), "1000 gecede yaklaşık 40"); Assert.That(Bursts(false), Is.InRange(55, 108), "eski borularla yaklaşık 80"); CollectionAssert.AreEquivalent(new[] { RoomKind.Front, RoomKind.Bar }, rooms);
+        }
+
         // ---------- 2.6 ----------
         void Card(string id) { if (g.Phase == Phase.Day) Night(); Assert.IsNull(events.Try(id), id); }
         void Pick(string key) { events.Pick(key); Assert.IsNotNull(events.Card.result, key); events.Continue(); Assert.IsNull(events.Card); }
