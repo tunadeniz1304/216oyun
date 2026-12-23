@@ -29,6 +29,18 @@ namespace Casino.EditorTools
             return spot.ok;
         }
 
+        /// d daha önce buraya sığmıştı; aradan yalnız eşya eklendiyse ilk boş yer hâlâ burasıdır. Doluysa false.
+        public static bool Still(LayoutData l, ItemData d, Vector3 spot, RoomKind? room = null)
+        {
+            if (Catalog.Get(d.type).wall) return false;
+            var old = new Vector3(d.x, d.z, d.rot);
+            (d.x, d.z, d.rot) = (spot.x, spot.y, spot.z);
+            var zone = room is { } kind ? l.rooms.Find(z => z.room == kind.ToString()) : null;
+            if ((room == null || zone != null) && Fits(l, d, PlacedItem.FootprintOf(d, Catalog.Build(d)), zone != null ? HallPlan.Of(zone) : HallPlan.Hall(l), Standing(l)) && Reachable(l, d)) return true;
+            (d.x, d.z, d.rot) = (old.x, old.y, old.z);
+            return false;
+        }
+
         static string Key(LayoutData l, ItemData d, RoomKind? room)
         {
             var s = new StringBuilder();
@@ -47,13 +59,7 @@ namespace Casino.EditorTools
             var area = zone != null ? HallPlan.Of(zone) : hall;
             bool rooms = zone == null && RoomDefs.Lots(Game.I.Venue.tier).Length > 0;
             float Step = area.width * area.height > 120 ? .5f : .25f; // büyük salonda kaba adım yeter
-            // salondakilerin yeri arama boyunca değişmez: bir kere hesaplanır
-            var things = new List<Obb>();
-            foreach (var i in l.items)
-            {
-                var def = Catalog.Get(i.type);
-                if (!def.wall && !def.flat) things.Add(PlacedItem.FootprintOf(i, Catalog.Build(i)));
-            }
+            var things = Standing(l); // arama boyunca değişmez: bir kere hesaplanır
             var shape = Catalog.Build(d);
             foreach (float rot in new[] { 0f, 90, 180, 270 })
                 for (float z = area.yMax; z >= area.yMin; z -= Step)
@@ -66,6 +72,18 @@ namespace Casino.EditorTools
                         if (Fits(l, d, o, area, things) && Reachable(l, d)) return true;
                     }
             return false;
+        }
+
+        /// Yerde duranların kapladığı yerler.
+        static List<Obb> Standing(LayoutData l)
+        {
+            var things = new List<Obb>();
+            foreach (var i in l.items)
+            {
+                var def = Catalog.Get(i.type);
+                if (!def.wall && !def.flat) things.Add(PlacedItem.FootprintOf(i, Catalog.Build(i)));
+            }
+            return things;
         }
 
         static bool Fits(LayoutData l, ItemData d, Obb o, Rect r, List<Obb> things)

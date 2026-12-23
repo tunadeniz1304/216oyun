@@ -17,7 +17,7 @@ namespace Casino.Tycoon
         /// Keyfi en az bu olan esnaf arkadaş getirir.
         public const float FriendMood = 60;
         /// Gelişinden sonra bu kadar saniye içinde bütçesinin bu kadarını kaybeden turist kötü söz yayar.
-        public const float FastSeconds = 30, FastLoss = .3f;
+        public const float FastSeconds = 30, FastLoss = .4f;
         public const int HurtReputation = 1, HurtMost = 2;
     }
 

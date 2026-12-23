@@ -22,7 +22,7 @@ namespace Casino.Tests
             Saves.Dir = null;
         }
 
-        static string Text(BotResult r) => $"{r.ending} {r.nights} {r.cash} {r.reputation} {r.heat} {r.trust} {r.raids} {r.Profit} " +
+        static string Text(BotResult r) => $"{r.ending} {r.nights} {r.cash} {r.reputation} {r.heat} {r.trust} {r.raids} {r.Profit} {r.shows} {r.whales} {r.whaleTake} " +
             string.Join(",", r.games.OrderBy(x => x.Key, StringComparer.Ordinal).Select(x => x.Key + x.Value));
 
         [Test] public void Every_bot_plays_some_nights([Values("careful", "balanced", "greedy", "careless")] string key)
@@ -55,6 +55,33 @@ namespace Casino.Tests
             Assert.IsNull(Game.I);
             Assert.IsFalse(Sim.Hold);
             Assert.AreEqual(dice, JsonUtility.ToJson(UnityEngine.Random.state));
+        }
+
+        /// Kumarhaneye parası ve güveniyle gelmiş bot (#391).
+        static BotResult InCasino(string key, int nights = Few) => new BotPlayer(BotPlayer.Style(key), 4, nights)
+        {
+            begin = g =>
+            {
+                g.Add(Stat.Cash, 90000, "Test");
+                Assert.IsNull(g.Find<Moving>().Jump(3));
+                g.Add(Stat.Trust, 90 - g.Get(Stat.Trust), "Test");
+                g.Add(Stat.Reputation, 80 - g.Get(Stat.Reputation), "Test");
+            },
+        }.Play();
+
+        [Test] public void Careful_players_fill_the_stage_and_host_whales([Values("careful", "balanced")] string key)
+        {
+            var r = InCasino(key);
+            Assert.Greater(r.at[3], 5, Text(r));
+            Assert.Greater(r.shows, 0, "sahneye kimse çıkmadı");
+            Assert.Greater(r.whales, 0, "balina hiç gelmedi");
+            Assert.AreNotEqual(0, r.whaleTake);
+        }
+
+        [Test] public void Without_the_casino_there_is_no_show_and_no_whale()
+        {
+            var r = new BotPlayer(BotPlayer.Style("balanced"), 3, Few).Play();
+            Assert.AreEqual((0, 0, 0), (r.shows, r.whales, r.whaleTake));
         }
 
         [Test] public void Tables_never_block_the_way()

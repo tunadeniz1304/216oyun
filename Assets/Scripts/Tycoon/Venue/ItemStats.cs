@@ -25,7 +25,7 @@ namespace Casino.Tycoon
             // ---------- MASTER "Eşya kataloğu" ----------
             // Masaların buradaki cazibesi hesaba girmez: açık her oyunu NightNumbers.GameAppeal sayar (bkz. VenueStats.Adds).
             Row("hilo", 400, 0, 1, appeal: 2),
-            Row("barbut", 1200, 0, 1, appeal: 2),
+            Row("barbut", 900, 0, 1, appeal: 2),
             Row("slot", 800, 15, 2, appeal: 2, breaks: true), // bir makinenin sayıları, sıradaki makine kadar katlanır
             Row("fortune", 1000, 5, 2, appeal: 3, breaks: true),
             Row("roulette", 3000, 0, 2, appeal: 6, breaks: true),
@@ -90,7 +90,7 @@ namespace Casino.Tycoon
             // ---------- MASTER "Eşya kataloğu": kendi kuralıyla oynanan makineler (#330) ----------
             Row("rocket", 1200, 20, 2, appeal: 4, breaks: true),
             Row("mines", 1000, 15, 2, appeal: 3, breaks: true),
-            Row("videopoker", 900, 15, 3, appeal: 2, breaks: true),
+            Row("videopoker", 700, 15, 3, appeal: 2, breaks: true),
         };
 
         static ItemStat Row(string key, int price, int nightly, int venue, float appeal = 0, float comfort = 0, float security = 0, float privacy = 0, bool breaks = false, int least = 0, int most = 0) =>

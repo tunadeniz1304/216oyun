@@ -12,7 +12,7 @@ using Debug = UnityEngine.Debug;
 namespace Casino.EditorTools
 {
     /// Denge ölçümü (#343): dört bot 200'er oyun oynar, tablo Builds/denge klasörüne yazılır. Sonuçlar ve nasıl çalıştırılacağı docs/DENGE.md.
-    /// Komut satırı: -executeMethod Casino.EditorTools.BalanceReport.Batch [-bot balanced] [-runs 200] [-first 0] [-only barbut] [-diary: tek oyunun gece gece defteri]
+    /// Komut satırı: -executeMethod Casino.EditorTools.BalanceReport.Batch [-bot balanced] [-runs 200] [-first 0] [-only barbut] [-at 1: başladığı ve -only'nin geçerli olduğu mekân] [-nights 60] [-diary: tek oyunun gece gece defteri]
     public static class BalanceReport
     {
         public const int Runs = 200;
@@ -44,31 +44,32 @@ namespace Casino.EditorTools
             var args = Environment.GetCommandLineArgs();
             string Arg(string name, string none) => Array.IndexOf(args, name) is var i and >= 0 && i + 1 < args.Length ? args[i + 1] : none;
             int runs = int.Parse(Arg("-runs", Runs.ToString())), first = int.Parse(Arg("-first", "0"));
+            int at = int.Parse(Arg("-at", "1")), nights = int.Parse(Arg("-nights", Tuning.Nights.ToString()));
             string bot = Arg("-bot", null), only = Arg("-only", null);
             foreach (var s in BotPlayer.Styles)
             {
                 if (bot != null && !bot.Split(',').Contains(s.key)) continue;
                 if (Array.IndexOf(args, "-diary") >= 0)
                 {
-                    var player = new BotPlayer(s, first, Tuning.Nights, only) { diary = new StringBuilder() };
+                    var player = new BotPlayer(s, first, nights, only) { diary = new StringBuilder() }.StartAt(at);
                     player.Play();
                     Write($"{s.key}_{first}.txt", player.diary + $"gündüz {player.dayTime.Elapsed.TotalSeconds:0.0} sn (yer arama {player.findTime.Elapsed.TotalSeconds:0.0}), gece {player.nightTime.Elapsed.TotalSeconds:0.0} sn");
                     continue;
                 }
                 var time = Stopwatch.StartNew();
-                var list = Play(s, runs, first, only);
-                Write($"{s.key}{(only == null ? "" : "_" + only)}.md", Table(s, list) + $"\nSüre: {time.Elapsed.TotalSeconds:0} sn\n");
+                var list = Play(s, runs, first, only, null, at, nights);
+                Write($"{s.key}{(only == null ? "" : "_" + only)}{(at == 1 ? "" : "_" + at)}.md", Table(s, list) + $"\nSüre: {time.Elapsed.TotalSeconds:0} sn\n");
             }
         }
 
         /// Tohumlar first'ten başlar, hep aynıdır. step true dönerse yarıda kesilir ve null döner.
-        public static List<BotResult> Play(BotStyle style, int runs, int first = 0, string only = null, Func<int, bool> step = null)
+        public static List<BotResult> Play(BotStyle style, int runs, int first = 0, string only = null, Func<int, bool> step = null, int at = 1, int nights = Tuning.Nights)
         {
             var list = new List<BotResult>();
             for (int i = 0; i < runs; i++)
             {
                 if (step?.Invoke(i) == true) return null;
-                list.Add(new BotPlayer(style, first + i, Tuning.Nights, only).Play());
+                list.Add(new BotPlayer(style, first + i, nights, only).StartAt(at).Play());
             }
             return list;
         }
@@ -97,11 +98,19 @@ namespace Casino.EditorTools
                 double middle = got.Count * 2 > n ? got.OrderBy(x => x).ElementAt(n / 2) : double.NaN;
                 Row($"{v}. mekâna geçen", got.Count == 0 ? "%0" : $"{Share(got.Count, n)}, ortanca gece {N(middle)} (geçenlerde %10-%90: {N(Pick(got, .1))}-{N(Pick(got, .9))})");
             }
+            var kings = all.Where(r => r.king > 0).Select(r => r.king).ToList();
+            Row("Şehrin bir numarası olan", kings.Count == 0 ? "%0" : $"{Share(kings.Count, n)}, olanlarda ortanca gece {N(Pick(kings, .5))}");
             Row("60 geceyi bitiren", Share(all.Count(r => r.Finished), n));
             Row("Baskınla biten", Share(all.Count(r => r.ending == Police.Ending), n));
             Row("Hacizle biten (iflas)", Share(all.Count(r => r.ending == Debt.Ending), n));
             Row("Oyun başına baskın", all.Average(r => r.raids).ToString("0.0", us));
             for (int v = 1; v <= 3; v++) { int nights = all.Sum(r => r.at[v]); Row($"Gece başına kâr, {v}. mekân", nights == 0 ? "-" : "$" + N(all.Sum(r => (long)r.profit[v]) / (double)nights)); }
+            int casino = all.Sum(r => r.at[3]), whales = all.Sum(r => r.whales);
+            if (casino > 0)
+            {
+                Row("Kumarhanede sahneli gece", Share(all.Sum(r => r.shows), casino));
+                Row("Kumarhanede balinalı gece", Share(whales, casino) + (whales > 0 ? $", balina başına kasaya ${N(all.Sum(r => (long)r.whaleTake) / (double)whales)}" : ""));
+            }
             Row("Son kasa, ortanca (%10-%90)", $"${N(Pick(all.Select(r => r.cash), .5))} (${N(Pick(all.Select(r => r.cash), .1))} - ${N(Pick(all.Select(r => r.cash), .9))})");
             Row("Bittiği gece, ortanca", N(Pick(all.Select(r => r.nights), .5)));
             Row("Sonda itibar / ısı / güven", $"{all.Average(r => r.reputation):0} / {all.Average(r => r.heat):0} / {all.Average(r => r.trust):0}");

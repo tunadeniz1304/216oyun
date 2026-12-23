@@ -13,7 +13,7 @@ namespace Casino.Tycoon
         /// Gecenin bu saniyeleri arasında gelir. Masada yer yoksa Latest'e kadar bekler, sonra o gece gelmez.
         public const float From = 8, Until = 40, Latest = 50;
         /// Tablodaki parası mahallenin zenginliğiyle çarpılınca bunun kadarı kalır.
-        public const float Pocket = .6f;
+        public const float Pocket = .5f;
         /// Keyfi en az bu olan memnun gider (kartında "Happy").
         public const float PleasedMood = 60;
     }

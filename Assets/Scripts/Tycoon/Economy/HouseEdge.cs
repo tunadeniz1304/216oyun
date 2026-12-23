@@ -15,6 +15,8 @@ namespace Casino.Tycoon
             public string key, name; public Rule[] rules; public int minPayout, maxPayout; public bool machine; public Win[] wins;
             /// İki el arası saniye ve bir eldeki bahsin cebe oranı.
             public float pace, stake;
+            /// Şans düzeltmesinin yumuşaklığı. Büyük ödemesi seyrek olan oyunda uzun olmalı: kısa tutulursa aradaki her kayıp geri dağıtılır, kasaya pay kalmaz.
+            public float leash = NightNumbers.Leash;
             /// Seçim yapılmamışsa geçerli kural ya da yüzde.
             public int start;
             /// Kendi kuralıyla oynanan makine (Tycoon/Venue/Machines.cs): bahis, bu elin kasa payı, makinedeki ayarın kasa payı, zar. Boşsa `wins` geçerli.
@@ -23,15 +25,15 @@ namespace Casino.Tycoon
 
         public static readonly GameInfo[] Games =
         {
-            new() { key = "hilo", name = "Hi-Lo", pace = 2.4f, stake = .12f, start = 1, rules = new Rule[] { new() { name = "Ties: bet back", edge = 0 }, new() { name = "Ties: house wins", edge = .05f } }, wins = W((.88f, 1), (.12f, 4)) },
-            new() { key = "barbut", name = "Street craps", pace = 2.5f, stake = .16f, start = 0, rules = new Rule[] { new() { name = "On 7: half back", edge = 1 / 12f }, new() { name = "On 7: house wins", edge = 1 / 6f } }, wins = W((.85f, 1), (.15f, 4)) },
-            new() { key = "fortune", name = "Wheel of fortune", pace = 2.4f, stake = .1f, start = 0, rules = new Rule[] { new() { name = "Kind wheel", edge = .1f }, new() { name = "Usual wheel", edge = .15f }, new() { name = "Greedy wheel", edge = .2f } }, wins = W((.5f, 1), (.35f, 3), (.15f, 9)) },
-            new() { key = "roulette", name = "Roulette", pace = 1.3f, stake = .19f, start = 0, rules = new Rule[] { new() { name = "One zero", edge = 1 / 37f }, new() { name = "Two zeros", edge = 2 / 38f } }, wins = W((.7f, 1), (.2f, 2), (.1f, 8)) },
-            new() { key = "blackjack", name = "Blackjack", pace = 1.2f, stake = .25f, start = 1, rules = new Rule[] { new() { name = "Pays 3 to 2", edge = .005f }, new() { name = "Pays 6 to 5", edge = .02f } }, wins = W((.9f, 1), (.1f, 2)) },
-            new() { key = "videopoker", name = "Video poker", pace = 1.2f, stake = .08f, start = 2, rules = new Rule[] { new() { name = "9/6 pay table", edge = .0047f }, new() { name = "8/5 pay table", edge = .0271f }, new() { name = "6/5 pay table", edge = .0501f } }, play = MachineGames.VideoPoker },
+            new() { key = "hilo", name = "Hi-Lo", pace = 2.4f, stake = .15f, start = 1, rules = new Rule[] { new() { name = "Ties: bet back", edge = 0 }, new() { name = "Ties: house wins", edge = .05f } }, wins = W((.88f, 1), (.12f, 4)) },
+            new() { key = "barbut", name = "Street craps", pace = 2.5f, stake = .13f, start = 0, rules = new Rule[] { new() { name = "On 7: half back", edge = 1 / 12f }, new() { name = "On 7: house wins", edge = 1 / 6f } }, wins = W((.85f, 1), (.15f, 4)) },
+            new() { key = "fortune", name = "Wheel of fortune", pace = 2.4f, stake = .11f, start = 0, rules = new Rule[] { new() { name = "Kind wheel", edge = .1f }, new() { name = "Usual wheel", edge = .15f }, new() { name = "Greedy wheel", edge = .2f } }, wins = W((.5f, 1), (.35f, 3), (.15f, 9)) },
+            new() { key = "roulette", name = "Roulette", pace = 1.3f, stake = .25f, start = 0, rules = new Rule[] { new() { name = "One zero", edge = 1 / 37f }, new() { name = "Two zeros", edge = 2 / 38f } }, wins = W((.7f, 1), (.2f, 2), (.1f, 8)) },
+            new() { key = "blackjack", name = "Blackjack", pace = 1.2f, stake = .3f, start = 1, rules = new Rule[] { new() { name = "Pays 3 to 2", edge = .005f }, new() { name = "Pays 6 to 5", edge = .02f } }, wins = W((.9f, 1), (.1f, 2)) },
+            new() { key = "videopoker", name = "Video poker", pace = 1.2f, stake = .11f, leash = 60, start = 2, rules = new Rule[] { new() { name = "9/6 pay table", edge = .0047f }, new() { name = "8/5 pay table", edge = .0271f }, new() { name = "6/5 pay table", edge = .0501f } }, play = MachineGames.VideoPoker },
             new() { key = "slot", name = "Slots", machine = true, pace = 1, stake = .09f, minPayout = 85, maxPayout = 95, start = 90, wins = W((.6f, 2), (.3f, 5), (.1f, 20)) },
-            new() { key = "rocket", name = "Rocket", machine = true, pace = 1.2f, stake = .11f, minPayout = 92, maxPayout = 97, start = 95, play = MachineGames.Rocket },
-            new() { key = "mines", name = "Mines", machine = true, pace = 1.2f, stake = .1f, minPayout = 92, maxPayout = 97, start = 95, play = MachineGames.Minefield },
+            new() { key = "rocket", name = "Rocket", machine = true, pace = 1.2f, stake = .14f, minPayout = 92, maxPayout = 97, start = 95, play = MachineGames.Rocket },
+            new() { key = "mines", name = "Mines", machine = true, pace = 1.2f, stake = .13f, minPayout = 92, maxPayout = 97, start = 95, play = MachineGames.Minefield },
         };
         static Win[] W(params (float share, int pays)[] w) => Array.ConvertAll(w, x => new Win { share = x.share, pays = x.pays });
 
