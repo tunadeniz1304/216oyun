@@ -1,0 +1,103 @@
+using System.Collections.Generic;
+using System.Linq;
+using Casino.Tycoon;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Casino.Tests
+{
+    /// Gece raporunun hesabı, Kara Necmi'nin sözü ve çözülen olaylar.
+    public class ReportTests
+    {
+        Game g;
+        [TearDown] public void Down() { Sim.Hold = false; Game.Close(); }
+
+        static NightReport Page(int night, params (string why, float amount, bool day)[] lines)
+        {
+            var r = new NightReport { night = night }; r.start[0] = 1000; foreach (var (why, amount, day) in lines) r.lines.Add(new ReportLine { stat = Stat.Cash, why = why, amount = amount, day = day, times = 1 });
+            r.end[0] = 1000 + lines.Sum(l => l.amount); for (int i = 1; i < 5; i++) r.start[i] = r.end[i] = 50; return r;
+        }
+        static int Sum(ReportSheet s) => s.income.Sum(x => x.amount) + s.costs.Sum(x => x.amount) + s.events.Sum(x => x.amount) + s.shopping;
+        static int Of(List<ReportRow> rows, string name) => rows.Where(r => r.name == name).Sum(r => r.amount);
+
+        // ---------- toplam ----------
+        /// Bütün oyunla rastgele geceler: rapordaki satırların toplamı kasadaki değişimin kendisi.
+        [Test] public void The_rows_add_up_to_the_change_in_the_till()
+        {
+            int nights = 0, unpaid = 0;
+            for (int seed = 0; seed < 6; seed++)
+            {
+                var dice = new System.Random(seed); g = Game.Open(Game.FindSystems()); g.NewGame(); g.Core.seed = seed; g.MoveIn(VenueDefs.Of(1).Make(), 1500); var staff = g.Find<Staff>(); var events = g.Find<Events>();
+                for (int night = 0; night < 8; night++)
+                {
+                    Answer(); if (night > 0) { if (night == 1) g.Add(Stat.Cash, 4000, "test"); foreach (var t in new[] { "hilo", "bar", "aircon", "jukebox" }) if (dice.Next(3) == 0) Put(t); if (dice.Next(3) == 0) staff.ForceHire(Role.Guard); if (night == 5) g.Set(Stat.Cash, 30, "test"); } else Put("hilo");
+                    foreach (var d in g.Venue.hall.items) if (Staff.NeedsDealer(d) && staff.DealerOf(d.id) == null) staff.Assign(staff.All.FirstOrDefault(w => w.Role == Role.Dealer && w.table == 0) ?? staff.ForceHire(Role.Dealer), d.id);
+                    if (!g.OpenNight()) g.SkipNight(); for (int i = 0; i < 1200 && g.Phase == Phase.Night; i++) { Answer(); g.Tick(.1f); } Assert.AreEqual(Phase.Report, g.Phase);
+                    var r = g.Report; var s = new ReportSheet(r); nights++; if (r.notes.Count > 0) unpaid++;
+                    Assert.AreEqual(r.End(Stat.Cash) - r.Start(Stat.Cash), Sum(s), $"tohum {seed}, gece {r.night}"); Assert.AreEqual(Sum(s), s.total); Assert.AreEqual(g.Cash, r.End(Stat.Cash)); g.NextDay();
+                }
+            }
+            Assert.AreEqual(48, nights); Assert.Greater(unpaid, 0);
+
+            void Answer() { var events = g.Find<Events>(); while (events.Card != null) { var c = events.Card; if (c.result == null && !c.stuck) events.Pick(c.choices.First(x => x.why == null).key); events.Continue(); } }
+            void Put(string t) { var d = Catalog.Get(t).NewData(); d.id = g.Venue.hall.nextId++; g.Venue.hall.items.Add(d); g.Find<Shop>().Settle(); }
+        }
+
+        // ---------- satırların yeri ----------
+        [Test] public void The_five_costs_are_always_there() { var s = new ReportSheet(Page(1)); CollectionAssert.AreEqual(new[] { "Rent", "Wages", "Electricity", "Upkeep", "Deals" }, s.costs.Select(r => r.name)); Assert.AreEqual(0, s.total); Assert.IsEmpty(s.income); Assert.IsEmpty(s.events); }
+        [Test] public void Every_line_goes_to_its_own_place()
+        {
+            var s = new ReportSheet(Page(4, ("Hi-Lo", 120, false), ("Drinks", 45, false), ("Rent", -20, false), ("Wages", -65, false), ("Electricity", -25, false), ("Maintenance", -10, false), ("Repairs", -140, true), ("Machine breakdown", -30, false),
+                ("Haydar drops by", -200, true), ("Protection money", -90, false), ("Noise complaint", -60, false), ("A lesson from Necmi", -100, true), ("Missing cash", -35, false), ("Hi-Lo table", -400, true), ("Bar", -1200, true)));
+            Assert.AreEqual(120, Of(s.income, "Hi-Lo")); Assert.AreEqual(45, Of(s.income, "Drinks")); Assert.AreEqual(-20, Of(s.costs, "Rent")); Assert.AreEqual(-65, Of(s.costs, "Wages")); Assert.AreEqual(-25, Of(s.costs, "Electricity"));
+            Assert.AreEqual(-180, Of(s.costs, "Upkeep")); Assert.AreEqual(-290, Of(s.costs, "Deals")); Assert.AreEqual(-60, Of(s.events, "Noise complaint")); Assert.AreEqual(-100, Of(s.events, "A lesson from Necmi")); Assert.AreEqual(-35, Of(s.events, "Missing cash")); Assert.AreEqual(-1600, s.shopping);
+            Assert.AreEqual(5, s.costs.Count); Assert.AreEqual(3, s.events.Count);
+        }
+        [Test] public void Gifts_by_day_are_not_shopping_and_buying_the_building_is()
+        {
+            var s = new ReportSheet(Page(2, ("Hasan Amca", 300, true), ("Opening advance", 120, true), ("The building", -9000, false), ("Bar", -1200, true)));
+            Assert.AreEqual(300, Of(s.events, "Hasan Amca")); Assert.AreEqual(120, Of(s.events, "Opening advance")); Assert.AreEqual(-10200, s.shopping); Assert.AreEqual(420, s.Night);
+        }
+        [Test] public void Lines_that_cancel_out_are_left_out() { var s = new ReportSheet(Page(1, ("Raid!", 0, false), ("Missing cash", 0, false), ("Drinks", 0, false))); Assert.IsEmpty(s.events); Assert.IsEmpty(s.income); }
+        [Test] public void The_same_event_by_day_and_by_night_is_one_row() { var s = new ReportSheet(Page(1, ("Noise complaint", -60, true), ("Noise complaint", -40, false))); Assert.AreEqual(-100, s.events.Single().amount); }
+
+        // ---------- Kara Necmi ----------
+        static string Says(NightReport r, int tier = 1) => Necmi.About(r, tier);
+        [Test] public void Necmi_talks_about_what_mattered_most()
+        {
+            var unpaid = Page(3, ("Hi-Lo", 500, false)); unpaid.notes.Add("Wages were not paid."); string a = Says(unpaid);
+            var broke = Page(3, ("Rent", -1500, false)); string b = Says(broke);
+            string rent = Says(Page(3, ("Hi-Lo", 50, false), ("Rent", -90, false))), wages = Says(Page(3, ("Hi-Lo", 50, false), ("Wages", -90, false))), cards = Says(Page(3, ("Hi-Lo", -300, false), ("Rent", -20, false)));
+            string empty = Says(Page(3, ("Rent", -20, false))), good = Says(Page(3, ("Hi-Lo", 900, false), ("Rent", -20, false))), calm = Says(Page(3, ("Hi-Lo", 60, false), ("Rent", -20, false))), first = Says(Page(1, ("Hi-Lo", 60, false), ("Rent", -20, false)));
+            CollectionAssert.AllItemsAreUnique(new[] { a, b, rent, wages, cards, empty, good, calm, first });
+        }
+        [Test] public void He_warns_about_heat_and_angry_guests()
+        {
+            string calm = Says(Page(3, ("Hi-Lo", 60, false))); var hot = Page(3, ("Hi-Lo", 60, false)); hot.end[(int)Stat.Heat] = 80; var sour = Page(3, ("Hi-Lo", 60, false)); sour.end[(int)Stat.Satisfaction] = 20;
+            Assert.AreNotEqual(calm, Says(hot)); Assert.AreNotEqual(calm, Says(sour)); Assert.AreNotEqual(Says(hot), Says(sour));
+        }
+        [Test] public void The_same_night_is_told_the_same_way_and_the_next_one_differently() { var a = Page(4, ("Hi-Lo", 60, false)); Assert.AreEqual(Says(a), Says(a)); Assert.AreNotEqual(Says(a), Says(Page(5, ("Hi-Lo", 60, false)))); }
+        [Test] public void A_good_night_means_more_money_in_a_bigger_place() { var r = Page(3, ("Hi-Lo", 500, false)); Assert.AreNotEqual(Says(r), Says(r, 3)); }
+        [Test] public void Every_sentence_is_short_and_plain_English() { foreach (var line in Necmi.All) { Assert.LessOrEqual(line.Length, 90, line); Assert.IsFalse(line.Any(c => "çğıöşüÇĞİÖŞÜ—".Contains(c)), line); StringAssert.EndsWith(".", line); } CollectionAssert.AllItemsAreUnique(Necmi.All); }
+
+        // ---------- çözülen olaylar ----------
+        class Spill : InstantEvent { public override string Id => "1.5"; public override Ico Icon => Ico.Drop; public override float Seconds => 5; public bool over; public override bool Over(Live e) => over; }
+        class Noise : CardEvent { public override string Id => "2.6"; public override Outcome Choose(string key) => Outcome.Done; }
+        Events Open(params GameEvent[] list) { var events = new Events(list); g = Make.Day(events, new ReportScreen()); return events; }
+        string[] Solved() { if (g.Phase != Phase.Report) g.SkipNight(); return g.Report.solved.ToArray(); }
+
+        [Test] public void What_you_took_care_of_is_listed() { var e = Open(new Spill(), new Noise()); g.OpenNight(); e.Attend(e.Start("1.5")); e.Try("2.6"); e.Pick("gift"); e.Continue(); CollectionAssert.AreEqual(new[] { "Litter on the floor", "Noise complaint" }, Solved()); }
+        [Test] public void What_you_missed_is_not() { var e = Open(new Spill()); g.OpenNight(); e.Start("1.5"); for (int i = 0; i < 60; i++) g.Tick(.1f); Assert.IsEmpty(e.Lives); Assert.IsEmpty(Solved()); }
+        [Test] public void What_went_away_by_itself_is_not() { var s = new Spill(); var e = Open(s); g.OpenNight(); e.Start("1.5"); g.Tick(.1f); s.over = true; g.Tick(.1f); Assert.IsEmpty(e.Lives); Assert.IsEmpty(Solved()); }
+        [Test] public void What_was_still_going_on_at_closing_is_not() { var e = Open(new Spill()); g.OpenNight(); while (g.Clock < 73) g.Tick(.5f); e.Start("1.5"); while (g.Phase == Phase.Night) g.Tick(.5f); Assert.IsEmpty(Solved()); }
+        [Test] public void The_same_thing_twice_is_one_line() { var e = Open(new Spill()); g.OpenNight(); for (int i = 0; i < 3; i++) e.Attend(e.Start("1.5")); Assert.AreEqual(1, Solved().Length); }
+        [Test] public void A_card_answered_by_day_counts_for_that_night() { var e = Open(new Noise()); e.Try("2.6"); e.Pick("gift"); e.Continue(); CollectionAssert.AreEqual(new[] { "Noise complaint" }, Solved()); }
+        [Test] public void It_still_works_after_loading_a_save() { Open(new Noise()); var f = JsonUtility.FromJson<SaveFile>(JsonUtility.ToJson(g.ToSave())); var e = new Events(new Noise()); g = Game.Open(e, new ReportScreen()); g.Load(f); e.Try("2.6"); e.Pick("gift"); e.Continue(); Assert.AreEqual(1, Solved().Length); }
+        [Test] public void The_list_and_the_notes_are_saved_with_the_report()
+        {
+            var e = Open(new Noise()); e.Try("2.6"); e.Pick("gift"); e.Continue(); g.Core.today.notes.Add("test"); g.SkipNight(); var f = JsonUtility.FromJson<SaveFile>(JsonUtility.ToJson(g.ToSave())); g = Game.Open(new ReportScreen()); g.Load(f);
+            Assert.AreEqual(Phase.Report, g.Phase); Assert.AreEqual("Noise complaint", g.Report.solved.Single()); Assert.AreEqual("test", g.Report.notes.Single());
+        }
+        [Test] public void A_report_from_an_older_save_opens() { var r = JsonUtility.FromJson<NightReport>("{\"night\":3,\"start\":[10,0,0,0,0],\"end\":[10,0,0,0,0],\"lines\":[]}"); Assert.IsEmpty(r.solved); Assert.IsEmpty(r.notes); Assert.AreEqual(0, new ReportSheet(r).total); Assert.IsNotEmpty(Necmi.About(r, 1)); }
+    }
+}

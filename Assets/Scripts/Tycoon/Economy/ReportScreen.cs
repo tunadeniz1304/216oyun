@@ -1,0 +1,279 @@
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Casino.Tycoon
+{
+    /// Rapordaki tek para satırı.
+    public class ReportRow { public string name; public int amount; }
+
+    /// Gecenin para satırları yerlerine ayrılmış: gelir, beş gider, olaylar ve gündüz alışverişi.
+    /// Her satır tam bir yere gider, toplamları kasadaki değişimin kendisidir.
+    public class ReportSheet
+    {
+        public const string Upkeep = "Upkeep", Deals = "Deals";
+        static readonly string[] five = { Costs.Rent, Costs.Wages, Costs.Power, Upkeep, Deals };
+
+        public readonly List<ReportRow> income = new(), costs = new(), events = new();
+        public readonly int shopping, total;
+
+        /// Alışveriş dışında bu gece ne kaldı?
+        public int Night => total - shopping;
+
+        public ReportSheet(NightReport r)
+        {
+            foreach (var name in five) costs.Add(new ReportRow { name = name });
+            foreach (var l in r.lines)
+            {
+                if (l.stat != Stat.Cash) continue;
+                int amount = Mathf.RoundToInt(l.amount);
+                total += amount;
+                if (CostOf(l.why) is { } cost) Put(costs, cost, amount);
+                else if (titles.ContainsKey(l.why) || l.why == "Opening advance") Put(events, l.why, amount);
+                else if (l.day || l.why == "The building") shopping += amount; // bina gece gelen kartla da alınabiliyor
+                else Put(IsIncome(l.why) ? income : events, l.why, amount);
+            }
+            income.RemoveAll(x => x.amount == 0);
+            events.RemoveAll(x => x.amount == 0);
+        }
+
+        static void Put(List<ReportRow> rows, string name, int amount)
+        {
+            var row = rows.Find(x => x.name == name);
+            if (row == null) rows.Add(row = new ReportRow { name = name });
+            row.amount += amount;
+        }
+
+        /// Olay adı → numarası.
+        static readonly Dictionary<string, string> titles = EventTexts.All.ToDictionary(t => t.title, t => t.id);
+        static bool IsIncome(string why) => why == "Drinks" || HouseEdge.Games.Any(g => g.name == why);
+
+        /// Beş giderden hangisi? Hiçbiri değilse null.
+        static string CostOf(string why)
+        {
+            if (why is Costs.Rent or Costs.Wages or Costs.Power) return why;
+            if (why is "Maintenance" or "Repairs") return Upkeep;
+            if (!titles.TryGetValue(why, out var id)) return null;
+            if (id is "2.1" or "2.2" or "2.5") return Upkeep;
+            return id.StartsWith("5.") || id.StartsWith("7.") ? Deals : null; // polis ve yeraltı: rüşvet, harç, avukat
+        }
+    }
+
+    /// Kara Necmi'nin geceye tek cümlesi: en önemli şeyi söyler. Aynı durum üst üste gelirse sözü değişir.
+    public static class Necmi
+    {
+        static readonly string[]
+            unpaid = { "You kept your people and not their wages. They can count, you know.", "A hungry dealer looks at the till too often. Pay them first." },
+            broke = { "The till is below zero. Sell something before it sells you.", "I have seen empty tills before. A table pays, a lamp does not. Choose well." },
+            first = { "First night done. The roof held, and so did you.", "So the doors opened. The rest is only repeating it." },
+            empty = { "All night I listened to the clock. It has a nice voice.", "No guests, no trouble, no money. Buy a table people want to sit at." },
+            hot = { "People in uniform are asking about you. Be boring for a while.", "I counted three police cars tonight. I stopped counting after that.", "Too much noise about this place. A quiet night is also worth money." },
+            sour = { "They left poor and angry. Poor is fine, angry is not.", "Nobody smiled on the way out. Look at your rules, and at your chairs." },
+            cards = { "The cards went against the house. It happens. Do not chase them.", "Tonight the guests were lucky. Luck goes home, the house stays." },
+            rent = { "You worked all night for the landlord.", "The walls earned more than you did. Fill them with players." },
+            wages = { "More staff than guests. Count them again.", "Good people cost money. Too many good people cost everything." },
+            power = { "The meter was the fastest wheel in the room.", "Everything hums and blinks. Ask yourself what it brings in." },
+            upkeep = { "Old things ask for money every night. So do I, but I ask nicely.", "Fix it early or pay for it late. You paid for it late." },
+            deals = { "Everyone had a hand out tonight, and you filled them all.", "Paying people to look away is still a bill. Add it up." },
+            trouble = { "Trouble has a price, and tonight you paid it.", "The tables did their job. The rest of the night did not." },
+            good = { "A good night. Count it twice, then hide it.", "Now that is a till. Do not let it make you brave.", "I have waited years to see a drawer this full." },
+            calm = { "A little more than coffee money. That is how it starts.", "Nothing broke and nobody cried. I call that a good night.", "Slow and steady. The house always has time." };
+
+        public static readonly string[] All = new[] { unpaid, broke, first, empty, hot, sour, cards, rent, wages, power, upkeep, deals, trouble, good, calm }.SelectMany(x => x).ToArray();
+
+        /// Bu kadar kâr iyi gecedir, mekân başına.
+        const int Good = 400;
+        const float Hot = 60, Sour = 35;
+
+        public static string About(NightReport r, int tier)
+        {
+            var lines = Pick(r, new ReportSheet(r), tier);
+            return lines[r.night % lines.Length];
+        }
+
+        static string[] Pick(NightReport r, ReportSheet s, int tier)
+        {
+            if (r.notes.Count > 0) return unpaid;
+            if (r.End(Stat.Cash) < 0) return broke;
+            if (r.night <= 1) return first;
+            if (r.End(Stat.Heat) >= Hot) return hot;
+            if (s.income.Count == 0) return empty;
+            if (r.End(Stat.Satisfaction) < Sour) return sour;
+            if (s.Night >= Good * tier) return good;
+            if (s.Night >= 0) return calm;
+            if (s.income.Sum(x => x.amount) < 0) return cards;
+
+            var worst = s.costs.Concat(s.events).OrderBy(x => x.amount).First();
+            return worst.name switch
+            {
+                Costs.Rent => rent,
+                Costs.Wages => wages,
+                Costs.Power => power,
+                ReportSheet.Upkeep => upkeep,
+                ReportSheet.Deals => deals,
+                _ => trouble
+            };
+        }
+    }
+
+    /// Gece raporu: Kara Necmi'nin defteri. Solda para, sağda sözü, göstergeler ve ilgilenilen olaylar.
+    public class ReportScreen : GameSystem
+    {
+        // ---------- çözülen olaylar ----------
+        Events watched;
+        OpenCard card; // sonucu deftere yazılmış ya da hâlâ soran kart
+        bool written;
+        readonly List<Live> open = new();
+
+        public override void NewGame() => Watch();
+        public override void Loaded() => Watch();
+
+        void Watch()
+        {
+            var events = G.Find<Events>();
+            if (events == null || events == watched) return;
+            watched = events;
+            events.Changed += Look;
+        }
+
+        void Look()
+        {
+            if (watched.Card != card)
+            {
+                card = watched.Card;
+                written = false;
+            }
+            if (card?.result != null && !written)
+            {
+                written = true;
+                Write(card.what);
+            }
+
+            // kalkan ikon: tıklandıysa ya da biri gittiyse ve süresi dolmadıysa çözülmüştür; yoksa kaçmış ya da kendi geçmiştir
+            foreach (var e in open)
+                if (!watched.Lives.Contains(e) && G.Phase == Phase.Night && e.left > 0 && (e.paid || !ReferenceEquals(e.helper, null))) Write(e.what);
+            open.Clear();
+            open.AddRange(watched.Lives);
+        }
+
+        void Write(GameEvent e)
+        {
+            var list = G.Core.today.solved;
+            if (!list.Contains(e.Text.title)) list.Add(e.Text.title);
+        }
+
+        // ---------- ekran ----------
+        static readonly (Stat stat, string name)[] gauges =
+            { (Stat.Reputation, "Reputation"), (Stat.Heat, "Heat"), (Stat.Satisfaction, "Satisfaction"), (Stat.Trust, "Customer trust") };
+
+        public override bool DrawPage(Phase phase, VisualElement page)
+        {
+            if (phase != Phase.Report || G.Report is not { } r) return false;
+            var sheet = new ReportSheet(r);
+            page.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/Report"));
+
+            var book = TycoonHud.Box("rp", page, true);
+            var holes = TycoonHud.Box("rp-holes", book);
+            for (int i = 0; i < 11; i++) TycoonHud.Box("rp-hole", holes);
+            var body = TycoonHud.Box("rp-body", book);
+
+            var head = TycoonHud.Box("rp-head", body);
+            head.Add(Hud.Text($"Night {r.night}", "rp-title"));
+            head.Add(Hud.Text(G.Venue?.name ?? "", "rp-place"));
+
+            var cols = TycoonHud.Box("rp-cols", body);
+            Money(TycoonHud.Box("rp-money", cols), sheet, r);
+            var side = TycoonHud.Box("rp-side", cols);
+            Say(side, r);
+            Gauges(side, r);
+            Solved(side, r);
+
+            body.Add(Hud.Btn(null, "Next day", G.NextDay, null, "paper-btn rp-next"));
+            return true;
+        }
+
+        void Money(VisualElement col, ReportSheet s, NightReport r)
+        {
+            var scroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            scroll.AddToClassList("rp-list");
+            col.Add(scroll);
+            var list = scroll.contentContainer;
+
+            list.Add(Hud.Text("Income", "rp-part"));
+            if (s.income.Count == 0) Row(list, "Nobody played tonight", 0);
+            foreach (var x in s.income) Row(list, x.name, x.amount);
+            list.Add(Hud.Text("Costs", "rp-part"));
+            foreach (var x in s.costs) Row(list, x.name, x.amount);
+            if (s.events.Count > 0)
+            {
+                list.Add(Hud.Text("Events", "rp-part"));
+                foreach (var x in s.events) Row(list, x.name, x.amount);
+            }
+            if (s.shopping != 0)
+            {
+                list.Add(Hud.Text("By day", "rp-part"));
+                Row(list, "Bought and sold", s.shopping);
+            }
+
+            var sum = TycoonHud.Box("rp-sum", col);
+            var till = TycoonHud.Box("rp-till", sum);
+            till.Add(Hud.Text("Till", "rp-sum-name"));
+            till.Add(Hud.Text($"{Lang.Money(r.Start(Stat.Cash))}  →  {Lang.Money(r.End(Stat.Cash))}", "rp-from"));
+            var change = Hud.Text(Signed(s.total), "rp-total");
+            change.EnableInClassList("neg", s.total < 0);
+            sum.Add(change);
+        }
+
+        static void Row(VisualElement list, string name, int amount)
+        {
+            var row = TycoonHud.Box("rp-row" + (amount == 0 ? " none" : ""), list);
+            row.Add(Hud.Text(name, "rp-name"));
+            var value = Hud.Text(amount == 0 ? "–" : Signed(amount), "rp-num");
+            value.EnableInClassList("neg", amount < 0);
+            row.Add(value);
+        }
+
+        void Say(VisualElement col, NightReport r)
+        {
+            var box = TycoonHud.Box("rp-say", col);
+            var look = EventFaces.Of(Speaker.Necmi);
+            TycoonHud.Box("rp-face", box).style.backgroundImage = Portraits.Of("event " + look.Key, () => look);
+            var text = TycoonHud.Box("rp-words", box);
+            text.Add(Hud.Text(EventTexts.Name(Speaker.Necmi), "rp-who"));
+            text.Add(Hud.Text(Necmi.About(r, G.Venue?.tier ?? 1), "rp-line"));
+            foreach (var note in r.notes) col.Add(Hud.Text(note, "rp-note"));
+        }
+
+        static void Gauges(VisualElement col, NightReport r)
+        {
+            foreach (var (stat, name) in gauges)
+            {
+                var row = TycoonHud.Box("rp-row", col);
+                row.Add(Hud.Text(name, "rp-name"));
+                row.Add(Hud.Text($"{r.Start(stat):0}  →  {r.End(stat):0}", "rp-num"));
+                var why = r.lines.Where(l => l.stat == stat && Mathf.Abs(l.amount) >= .05f).OrderByDescending(l => Mathf.Abs(l.amount)).Take(3)
+                    .Select(l => $"{l.why} {l.amount.ToString("+0.#;-0.#", CultureInfo.InvariantCulture)}").ToList();
+                col.Add(Hud.Text(why.Count > 0 ? string.Join(", ", why) : "No change", "rp-why"));
+            }
+        }
+
+        static void Solved(VisualElement col, NightReport r)
+        {
+            if (r.solved.Count == 0) return;
+            col.Add(Hud.Text("Taken care of", "rp-part"));
+            var list = TycoonHud.Box("rp-solved", col);
+            foreach (var title in r.solved.Take(Most))
+            {
+                var item = TycoonHud.Box("rp-done", list);
+                item.Add(new Icon(Ico.Check, 18));
+                item.Add(Hud.Text(title, "rp-done-text"));
+            }
+            if (r.solved.Count > Most) list.Add(Hud.Text($"and {r.solved.Count - Most} more", "rp-more"));
+        }
+        const int Most = 6;
+
+        static string Signed(float v) => (v > 0 ? "+" : "") + Lang.Money(v);
+    }
+}
