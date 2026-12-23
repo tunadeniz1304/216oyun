@@ -85,7 +85,8 @@ namespace Casino.Tycoon
 
             var side = TycoonHud.Box("wear-fund-side", row);
             side.Add(Hud.Text("Breakdowns x" + VenueStats.Number(G.Value(Mod.Breakdown)), "wear-fund-total"));
-            var others = G.Explain(Mod.Breakdown).Where(l => l.why != "Maintenance fund").Select(l => $"{l.why} x{VenueStats.Number(l.times)}").ToList();
+            // aynı işi yapanlar tek yazıda: üç teknisyen de satırı uzatmaz
+            var others = G.Explain(Mod.Breakdown).Where(l => l.why != "Maintenance fund").GroupBy(l => l.why).Select(l => $"{l.Key} x{VenueStats.Number(l.Aggregate(1f, (all, x) => all * x.times))}").ToList();
             if (others.Count > 0) side.Add(Hud.Text(string.Join(", ", others), "wear-fund-about"));
         }
 

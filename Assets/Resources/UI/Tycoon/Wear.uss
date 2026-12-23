@@ -21,12 +21,13 @@
 
 /* mekân penceresinin altı */
 .wear-fund { flex-direction: row; align-items: center; margin-top: 10px; padding: 9px 16px; border-radius: 12px; background-color: #DCE3EA; }
-.wear-fund-text { width: 424px; }
+/* Üç sütunun da genişliği sabit: sıfırdan büyüyen sütunda yazının boyu yanlış ölçülüyor, kutu üç kat uzayıp üstündeki satırları eziyordu (#417). */
+.wear-fund-text { width: 350px; flex-shrink: 0; }
 .wear-fund-name { font-size: 23px; margin: 0; padding: 0; color: #1F2D3B; }
 .wear-fund-about { font-size: 17px; margin: 0; padding: 0; color: #3C4B5A; white-space: normal; }
-.wear-fund-opts { flex-direction: row; align-items: center; }
+.wear-fund-opts { flex-direction: row; align-items: center; flex-shrink: 0; }
 .wear-fund-opt { font-size: 19px; margin: 0 8px 0 0; padding: 8px 16px; }
-.wear-fund-side { flex-grow: 1; flex-basis: 0; align-items: flex-end; }
+.wear-fund-side { width: 350px; flex-shrink: 0; margin-left: auto; align-items: flex-end; }
 .wear-fund-total { font-size: 20px; margin: 0; padding: 0; color: #1F2D3B; }
 
 /* salondaki işaretler */

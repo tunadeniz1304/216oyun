@@ -62,6 +62,7 @@ namespace Casino.Tycoon
             if (Has(r.kind)) return "Already done";
             if (G.Phase != Phase.Day) return "Only by day";
             if (G.Find<FirstNight>()?.Guiding == true) return FirstNight.Later;
+            if (r.kind == RenovationKind.Electricity && NoMachines) return "Useful from venue 2";
             int price = Price(r);
             return G.Cash < price ? $"{Lang.Money(price - G.Cash)} short" : null;
         }
@@ -116,6 +117,9 @@ namespace Casino.Tycoon
         static bool NeedsWater(string type) => Array.IndexOf(RoomDefs.Of(RoomKind.Toilet).only, type) >= 0;
 
         // ---------- elektrik ----------
+        /// Bu mekânda makine satılmıyor ve hiç makine yok: yeni elektrik parası boşa gider.
+        static bool NoMachines => !Hall.items.Exists(d => IsMachine(d.type)) && !Catalog.All.Exists(d => IsMachine(d.key) && GameMode.InShop(d) && !GameMode.Locked(d));
+
         /// Makine: krupiyesiz oynanan oyun. Listesi yok, yeni makine kendiliğinden girer. Dükkânın "Machines" sekmesindekilerin hepsi (ItemDef.Machine)
         /// ve çarkıfelek: BALANCE bölüm 2.1 çarkı da makine sayar.
         public static bool IsMachine(string type) => HouseEdge.Of(type) != null && !HouseEdge.NeedsDealer(type);
