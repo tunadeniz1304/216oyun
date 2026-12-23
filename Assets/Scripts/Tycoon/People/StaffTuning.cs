@@ -13,6 +13,11 @@ namespace Casino.Tycoon
         public const int HireLoyaltyMin = 2, HireLoyaltyMax = 4;
         public const float QuitChance = .5f;
 
+        // ---------- rollerin etkisi: Staff.Mods ve işe alma ekranı aynı sayıyı okur ----------
+        public const float WaiterDrinks = .04f, BartenderDrinks = .1f, AccountantCosts = .03f;
+        /// Yetenekten bağımsız pay ve yetenek puanı başına eklenen.
+        public const int CleanerComfort = 2, GuardSecurity = 5, DoormanSecurity = 3, PerSkill = 1;
+
         /// Her iki cinsiyete de uyan adlar.
         public static readonly string[] Names =
         {
@@ -27,6 +32,41 @@ namespace Casino.Tycoon
 
         /// Kişinin işi: sanatçının şarkıcısı ve piyanisti ayrı yazılır.
         public static string Title(Worker w) => w.Role == Role.Singer ? w.pianist ? "Pianist" : "Singer" : Title(w.Role);
+
+        /// Rol ne işe yarar? İşe alma ekranında adayların üstünde durur.
+        public static string About(Role r) => Title(r) + ": " + r switch
+        {
+            Role.Dealer => "opens one game table.",
+            Role.Guard => "fewer fights and robberies.",
+            Role.Waiter => "earns more from drinks when the bar is open.",
+            Role.Janitor => "keeps the hall clean, so guests enjoy the night more.",
+            Role.Technician => "repairs broken items and keeps them from breaking.",
+            Role.Bartender => "opens the bar and sells drinks.",
+            Role.Doorman => "turns away cheats and undercover police.",
+            Role.Manager => "keeps your old venue open and earning.",
+            Role.Accountant => "lowers rent and electricity.",
+            _ => "draws guests to your stage."
+        };
+
+        /// Bir yetenek puanının karşılığı. Sayılar kuralların kendisinden gelir, elle yazılmaz.
+        public static string Gain(Role r) => "Each skill point: " + r switch
+        {
+            Role.Dealer => $"Table profit +{Percent(NightNumbers.LossPerSkill)}",
+            Role.Guard => $"Security +{PerSkill}",
+            Role.Waiter => $"Drink income +{Percent(WaiterDrinks)}",
+            Role.Janitor => $"Comfort +{PerSkill}",
+            Role.Technician => $"Breakdowns -{Percent(WearNumbers.TechnicianPerSkill)}, faster repairs",
+            Role.Bartender => $"Drink income +{Percent(BartenderDrinks)}",
+            Role.Doorman => $"Security +{PerSkill}, turns away {Percent(HiddenNumbers.TurnAway)} more of them",
+            Role.Manager => $"Old venue income +{Percent(OldVenueNumbers.PerSkill)}",
+            Role.Accountant => $"Rent and electricity -{Percent(AccountantCosts)}",
+            _ => $"Appeal +{ShowNumbers.Appeal(2) - ShowNumbers.Appeal(1)}, guests +{Percent(ShowNumbers.Demand(2) - ShowNumbers.Demand(1))}"
+        };
+
+        /// Adayın kartındaki ek satır: müdürün bulunduğun mekânda işi yok, oyuncu bunu maaşı ödemeden bilsin.
+        public static string CardNote(Role r) => r == Role.Manager ? "Runs your old venue after you move." : null;
+
+        static string Percent(float share) => Mathf.RoundToInt(share * 100) + "%";
 
         static (int min, int max) Range(Role r) => r switch
         {

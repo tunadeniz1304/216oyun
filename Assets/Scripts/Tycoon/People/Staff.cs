@@ -210,10 +210,10 @@ namespace Casino.Tycoon
             return Count(r) >= max ? "You have enough" : null;
         }
 
-        /// İşe alma ücretsizdir. Alınamıyorsa null.
-        public Worker Hire(Role r, int index) => WhyLocked(r) == null ? Take(r, index) : null;
+        /// İşe alma ücretsizdir. Alınamıyorsa null. Yeni krupiye boş masa varsa hemen oturur.
+        public Worker Hire(Role r, int index) => WhyLocked(r) == null ? Take(r, index, true) : null;
 
-        /// Kilitleri yok sayar; F1 menüsü ve testler için.
+        /// Kilitleri yok sayar, kimseyi masaya oturtmaz; F1 menüsü ve testler için.
         public Worker ForceHire(Role r) => Take(r, 0);
 
         /// Hasan Amca garson olarak işe girer. Garson alınamıyorsa null.
@@ -230,13 +230,14 @@ namespace Casino.Tycoon
             return w;
         }
 
-        Worker Take(Role r, int index)
+        Worker Take(Role r, int index, bool seat = false)
         {
             var pool = PoolOf(r);
             if (index < 0 || index >= pool.list.Count) return null;
             var w = pool.list[index];
             pool.list.RemoveAt(index);
             w.hired = G.Night;
+            if (seat && r == Role.Dealer && EmptyTables() is { Count: > 0 } empty) w.table = empty[0].id;
             Data.workers.Add(w);
             pool.list.Insert(index, NewWorker(r, FreeSkill(pool)));
             Changed?.Invoke();
@@ -262,6 +263,30 @@ namespace Casino.Tycoon
         // ---------- masalar ----------
         /// Krupiyesiz açılmayan masa mı? Hangi oyunların krupiye istediğini hesap tablosu söyler.
         public static bool NeedsDealer(ItemData d) => HouseEdge.NeedsDealer(d.type);
+
+        /// Salondaki krupiyeli masalar, alınış sırasıyla.
+        public List<ItemData> Tables()
+        {
+            var list = G.Venue?.hall.items.FindAll(NeedsDealer) ?? new List<ItemData>();
+            list.Sort((a, b) => a.id.CompareTo(b.id));
+            return list;
+        }
+
+        /// Başında kimse olmayan masalar.
+        public List<ItemData> EmptyTables() => Tables().FindAll(d => DealerOf(d.id) == null);
+
+        /// Boştaki krupiyeleri boş masalara oturtur, en yeteneklisi önce. Kimsenin masası değişmez. Oturanların sayısını döner.
+        public int FillTables()
+        {
+            var tables = Tables();
+            var empty = EmptyTables();
+            var free = Data.workers.FindAll(w => w.Role == Role.Dealer && !tables.Exists(d => d.id == w.table)); // satılan masanın krupiyesi de boştadır
+            free.Sort((a, b) => a.skill != b.skill ? b.skill.CompareTo(a.skill) : a.id.CompareTo(b.id));
+            int n = Mathf.Min(empty.Count, free.Count);
+            for (int i = 0; i < n; i++) free[i].table = empty[i].id;
+            if (n > 0) Changed?.Invoke();
+            return n;
+        }
 
         /// Eşya neden kapalı? null: çalışıyor. Gece hesabı da bunu okur.
         public override string OutOfUse(ItemData d) =>
@@ -328,16 +353,16 @@ namespace Casino.Tycoon
                 string why = StaffTuning.Title(r);
                 switch (r)
                 {
-                    case Role.Waiter: m.Times(Mod.DrinkIncome, 1 + .04f * w.skill, why); break;
-                    case Role.Bartender: m.Times(Mod.DrinkIncome, 1 + .1f * w.skill, why); break;
-                    case Role.Janitor: m.Add(Mod.Comfort, 2 + w.skill, why); break;
-                    case Role.Guard: m.Add(Mod.Security, 5 + w.skill, why); break;
-                    case Role.Doorman: m.Add(Mod.Security, 3 + w.skill, why); break;
+                    case Role.Waiter: m.Times(Mod.DrinkIncome, 1 + StaffTuning.WaiterDrinks * w.skill, why); break;
+                    case Role.Bartender: m.Times(Mod.DrinkIncome, 1 + StaffTuning.BartenderDrinks * w.skill, why); break;
+                    case Role.Janitor: m.Add(Mod.Comfort, StaffTuning.CleanerComfort + StaffTuning.PerSkill * w.skill, why); break;
+                    case Role.Guard: m.Add(Mod.Security, StaffTuning.GuardSecurity + StaffTuning.PerSkill * w.skill, why); break;
+                    case Role.Doorman: m.Add(Mod.Security, StaffTuning.DoormanSecurity + StaffTuning.PerSkill * w.skill, why); break;
                     case Role.Singer when StageRoom.Ready(w):
                         m.Add(Mod.Appeal, ShowNumbers.Appeal(w.skill), StaffTuning.Title(w));
                         m.Times(Mod.Demand, ShowNumbers.Demand(w.skill), StaffTuning.Title(w));
                         break;
-                    case Role.Accountant: m.Times(Mod.Costs, 1 - .03f * w.skill, why); break;
+                    case Role.Accountant: m.Times(Mod.Costs, 1 - StaffTuning.AccountantCosts * w.skill, why); break;
                 }
             }
         }
