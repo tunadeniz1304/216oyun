@@ -28,9 +28,11 @@ h2{font-size:20px;line-height:1.3;font-weight:600;margin:0}
 .tazelik button:disabled{opacity:.5;cursor:default}
 
 #ekip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 32px;margin:24px 0 0;padding:0;list-style:none}
-#ekip li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 14px;align-items:center;padding:14px 0;border-top:1px solid var(--cizgi);border-bottom:1px solid var(--cizgi)}
+#ekip li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 14px;align-items:center;margin-top:-1px;padding:14px 0;border-top:1px solid var(--cizgi);border-bottom:1px solid var(--cizgi)}
 .yuz{position:relative;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:17px;background:#E6EBF0;color:var(--ikinci)}
+.yuz img{position:absolute;inset:0;width:44px;height:44px;border-radius:50%;filter:grayscale(1);opacity:.65}
 .acik .yuz{background:var(--laci);color:#fff}
+.acik .yuz img{filter:none;opacity:1}
 .acik .yuz::after{content:"";position:absolute;right:-1px;bottom:-1px;width:14px;height:14px;border-radius:50%;background:#2F8F58;border:3px solid var(--zemin)}
 #ekip b{font-weight:600}
 #ekip .hal{color:var(--ikinci)}
@@ -173,7 +175,7 @@ body.detayli{padding-bottom:250px}
 "use strict";
 // İlk çizim yukarıdaki kayıttan gelir; sonra yalnız o günden beri değişenler GitHub'dan sorulur (yenileme başına 3 istek, girişsiz sınır saatte 60).
 const REPO = "tunadeniz1304/216oyun", API = `https://api.github.com/repos/${REPO}/`, NOBET = 368, ARA = 4 * 60e3, CEVRIMICI = 12 * 60e3;
-const AD = {tunadeniz1304: "Tuna", ahmetkrkyn0: "Ahmet", berkekus: "Berke"}, EKIP = ["OWNER", "MEMBER", "COLLABORATOR"];
+const AD = {tunadeniz1304: "Tuna", ahmetkrkyn0: "Ahmet", berkekus: "Berke", "Baris-Taylan-afk": "Barış", "berkeonc1999-rgb": "Mimar"}, EKIP = ["OWNER", "MEMBER", "COLLABORATOR"];
 const DURUM = {bitti: "Bitti", suruyor: "Yapılıyor", hazir: "Alınabilir", bekliyor: "Bekliyor"};
 const $ = id => document.getElementById(id), ad = k => AD[k] || k, saat = t => new Date(t).toLocaleTimeString("tr-TR", {hour: "2-digit", minute: "2-digit"});
 const yap = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -219,6 +221,7 @@ async function yenile() {
 }
 
 /* ---- hesap ---- */
+const cevrimici = k => { const p = veri.kisiler[k]; return !!p && !p.cikti && Date.now() - p.son < CEVRIMICI; };
 function hesapla() {
   const isler = Object.values(veri.jobs).map(j => ({...j})).sort((a, b) => a.no - b.no), var_ = new Map(isler.map(j => [j.n, j])), acik = isler.filter(j => j.s === "open");
   for (const j of isler) { j.ust = j.d.filter(n => var_.has(n)); j.alt = []; }
@@ -231,7 +234,7 @@ function hesapla() {
     j.pr = +Object.keys(veri.prs).find(p => veri.prs[p].acik && veri.prs[p].kapatir.includes(j.n)) || 0;
     j.durum = j.s === "closed" ? "bitti" : j.dal || j.pr ? "suruyor" : j.engel.length ? "bekliyor" : "hazir";
     j.arka = [...j.sonra].filter(n => var_.get(n).s === "open").length;
-    j.ortak = !!j.b; j.kim = j.ortak ? "Üçü birlikte" : j.o.length ? ad(j.o[0]) : "";
+    j.ortak = !!j.b; j.kim = j.ortak ? "Birlikte" : j.o.length ? ad(j.o[0]) : "";
   }
   // Nöbetteki sırayla aynı: en çok işi bekleten, eşitse arkasındaki zinciri uzun olan önce alınır.
   const zincir = (n, y = [n]) => Math.max(0, ...var_.get(n).alt.filter(k => var_.get(k).s === "open" && !y.includes(k)).map(k => 1 + zincir(k, [...y, k])));
@@ -242,7 +245,7 @@ function hesapla() {
   for (const j of acik) j.yakin = j.engel.filter(p => !halka(p, j.n) && !j.engel.some(q => q !== p && var_.get(q).once.has(p)));
   return {isler, acik, var_};
 }
-const not = j => j.durum === "suruyor" ? (j.ortak ? "Üçü birlikte yapıyor" : j.kim ? `${j.kim} yapıyor` : "Yapılıyor") + (j.pr ? ", PR açık" : "")
+const not = j => j.durum === "suruyor" ? (j.ortak ? "Birlikte yapılıyor" : !j.kim ? "Yapılıyor" : veri.kisiler[j.o[0]] && !cevrimici(j.o[0]) ? `${j.kim} çevrimdışı` : `${j.kim} yapıyor`) + (j.pr ? ", PR açık" : "")
   : j.durum === "hazir" ? (j.arka ? `${j.arka} iş bunu bekliyor` : "Bekleyeni yok")
   : j.dongu ? "Döngü: işler birbirini bekliyor" : j.durum === "bekliyor" ? "Önce " + j.yakin.map(n => H.var_.get(n).no).sort((a, b) => a - b).join(", ") : j.kim;
 
@@ -313,11 +316,13 @@ function kart(j) {
 }
 function ciz() {
   H = hesapla(); const say = d => H.isler.filter(j => j.durum === d).length, simdi = Date.now();
-  $("ekip").replaceChildren(...Object.keys(AD).map(k => {
-    const p = veri.kisiler[k], acik = p && !p.cikti && simdi - p.son < CEVRIMICI, el = H.isler.filter(j => j.durum === "suruyor" && !j.ortak && j.o[0] === k);
-    const li = yap("li", acik ? "acik" : ""), y = yap("span", "yuz", ad(k)[0]), d = yap("div"), ust = yap("div"); y.setAttribute("aria-hidden", "true");
+  // adı yukarıda yazmayan biri nöbete girerse GitHub adıyla görünür; çevrimiçi olanlar önce
+  $("ekip").replaceChildren(...[...new Set([...Object.keys(AD), ...Object.keys(veri.kisiler)])].sort((a, b) => cevrimici(b) - cevrimici(a)).map(k => {
+    const p = veri.kisiler[k], acik = cevrimici(k), el = H.isler.filter(j => j.durum === "suruyor" && !j.ortak && j.o[0] === k);
+    const li = yap("li", acik ? "acik" : ""), y = yap("span", "yuz", ad(k)[0].toUpperCase()), d = yap("div"), ust = yap("div"); y.setAttribute("aria-hidden", "true");
+    const foto = yap("img"); foto.alt = ""; foto.width = foto.height = 44; foto.onload = () => y.firstChild.remove(); foto.onerror = () => foto.remove(); foto.src = `https://github.com/${k}.png?size=88`; y.append(foto); // resim gelmezse baş harf kalır
     ust.append(yap("b", "", ad(k)), " ", yap("span", "hal", acik ? "Çevrimiçi" : "Çevrimdışı"));
-    d.append(ust, yap("p", "", el.length ? el.map(j => `${j.no}. ${j.t}`).join(", ") : acik ? "Eli boş, sıradaki işi alacak" : p ? `Son görülme ${new Date(p.son).toDateString() === new Date().toDateString() ? "bugün" : new Date(p.son).toLocaleDateString("tr-TR", {day: "numeric", month: "long"})} ${saat(p.son)}` : "Nöbete henüz girmedi"));
+    d.append(ust, yap("p", "", el.length ? el.map(j => `${j.no}. ${j.t}`).join(", ") : acik ? say("hazir") ? "Eli boş, sıradaki işi alacak" : "Eli boş, hazır iş yok" : p ? `Son görülme ${new Date(p.son).toDateString() === new Date().toDateString() ? "bugün" : new Date(p.son).toLocaleDateString("tr-TR", {day: "numeric", month: "long"})} ${saat(p.son)}` : "Nöbete henüz girmedi"));
     li.append(y, d); return li;
   }));
   $("cubuk").replaceChildren(...Object.keys(DURUM).filter(d => say(d) || d !== "suruyor").map(d => { const li = yap("li", d); li.style.flex = `${say(d)} 1 0`; li.append(yap("i"), yap("b", "", say(d)), DURUM[d].toLocaleLowerCase("tr-TR")); return li; }));
