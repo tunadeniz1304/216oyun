@@ -142,6 +142,7 @@ namespace Casino.EditorTools
             Hud.I.SetSpeed(1);
             var floor = G.Find<NightFloor>();
             var seen = new Dictionary<RoomKind, HashSet<Agent>>();
+            var vips = new HashSet<Agent>(); // hesabı bitip bara uğramak için kalkan VIP de tanınsın
             int wrong = 0, planned = 0, sat = 0;
             bool nearDone = false;
             int full = 0; // VIP oda dolunca kamera oraya döner; bu kadar kare sonra resim
@@ -154,8 +155,9 @@ namespace Casino.EditorTools
                     if (a.worker != null || Rooms.At(a.Pos2) is not { } at) continue;
                     if (!seen.TryGetValue(at, out var who)) seen[at] = who = new HashSet<Agent>();
                     who.Add(a);
+                    if (floor.GuestOf(a) is { vip: true }) vips.Add(a);
                     if (!RoomDefs.Of(at).shut || a.role != Role.Guest) continue;
-                    if (floor.GuestOf(a) is { } g && VipRoom.MayEnter(g, a.Pos2) || floor.GuestOf(a) == null && a.wantsOut) continue;
+                    if (floor.GuestOf(a) is { } g && VipRoom.MayEnter(g, a.Pos2) || floor.GuestOf(a) == null && (a.wantsOut || at == RoomKind.Vip && vips.Contains(a))) continue;
                     if (wrong++ < 3) Problems.Add($"{at} odasında işi olmayan biri: {a.role} {a.StateName}");
                 }
                 int now = Crowd.I.all.Count(a => a.role == Role.Guest && a.Using && a.seat != null && VipRoom.Holds(a.seat.item.data)); // duvar dibindeki koltuk da sayılsın
