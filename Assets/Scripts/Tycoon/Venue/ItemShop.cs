@@ -24,7 +24,7 @@ namespace Casino.Tycoon
         /// Eşyaya boş bir yer bulur ve konumunu yazar. Yerdekiler arka duvardan öne doğru, duvardakiler iki arka duvarda aranır.
         public static bool FindSpot(World w, ItemData d)
         {
-            if (Catalog.Get(d.type).flat) { d.x = d.z = 0; w.ClampToRoom(d); return w.CanPlace(d, out _); } // halı ve avize hiçbir şeyle çakışmaz
+            if (Catalog.Get(d.type).flat) { d.x = d.z = 0; w.ClampToRoom(d); if (w.CanPlace(d, out _)) return true; } // halı ve avize önce ortaya, orada kendi cinsi varsa aşağıda aranır
             if (Catalog.Get(d.type).wall)
             {
                 foreach (int host in new[] { -1, -2 }) for (float u = -w.WallLength(-host - 1) / 2; u <= w.WallLength(-host - 1) / 2; u += .25f) { d.host = host; d.u = u; if (w.CanPlace(d, out _)) return true; } return false;
