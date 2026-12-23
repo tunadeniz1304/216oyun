@@ -567,7 +567,7 @@ namespace Casino.Tests
             int gone = running.Count(x => !crowd.all.Contains(x.Key)), through = running.Count(x => !crowd.all.Contains(x.Key) && (x.Value - hatch).magnitude < 1);
             TestContext.Out.WriteLine($"{running.Count} kişi koştu, {gone} çıktı, {through} tünelden");
             Assert.AreEqual(gone, through, "çıkan herkes tünelden çıktı");
-            Assert.GreaterOrEqual(gone, running.Count * .9f);
+            Assert.AreEqual(running.Count, gone, string.Join(", ", running.Keys.Where(crowd.all.Contains).Select(a => $"{a.StateName} {Rooms.At(a.Pos2)}")));
         }
     }
 }

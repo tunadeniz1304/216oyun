@@ -44,6 +44,7 @@ namespace Casino
         public void Call(Agent a, float hurry)
         {
             if (runners.Contains(a)) return;
+            a.SendOut(); // masasından ya da bardan kaldırır
             a.wantsOut = false;
             a.hurry = hurry;
             a.brain = x => { if (!I) x.SendOut(); else if (!x.GoNear(I.At, Act.Idle, .3f)) x.Halt(Act.Idle, .3f); };

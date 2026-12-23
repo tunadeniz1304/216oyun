@@ -13,6 +13,8 @@ namespace Casino.EditorTools
     /// Resimler Builds/clubroom_*.png. Komut satırından -quit olmadan çalıştırılır.
     public static class ClubRoomGallery
     {
+        class MoreVips : GameSystem { public override void Mods(ModSheet m) => m.Add(VipRoom.Guests, 6, "Gallery"); }
+
         const int Quiet = 70;
         static Game G => Game.I;
         static World W => World.I;
@@ -132,6 +134,7 @@ namespace Casino.EditorTools
 
             // ---------- dolu gece ----------
             G.Find<CityNights>().Data.holiday = G.Night;
+            G.Systems.Add(new MoreVips()); // VIP oda bir ara dolu görünsün
             G.Set(Stat.Reputation, 90, "Test");
             G.Set(Stat.Cash, 40000, "Test");
             Events.Data.waiting.Clear();
@@ -155,9 +158,9 @@ namespace Casino.EditorTools
                     if (floor.GuestOf(a) is { } g && VipRoom.MayEnter(g, a.Pos2) || floor.GuestOf(a) == null && a.wantsOut) continue;
                     if (wrong++ < 3) Problems.Add($"{at} odasında işi olmayan biri: {a.role} {a.StateName}");
                 }
-                if (full == 0 && near == null && Crowd.I.all.Count(a => a.role == Role.Guest && a.Using && Rooms.At(a.Pos2) == RoomKind.Vip) >= 4) { var r = Rooms.Area(RoomKind.Vip).Value; At(new Vector3(r.center.x, 0, r.center.y), 3.2f); full = Time.frameCount; }
+                if (full == 0 && near == null && Crowd.I.all.Count(a => a.role == Role.Guest && a.Using && Rooms.At(a.Pos2) == RoomKind.Vip) >= 5) { var r = Rooms.Area(RoomKind.Vip).Value; At(new Vector3(r.center.x, 0, r.center.y), 3.2f); full = Time.frameCount; }
                 if (full > 0 && Time.frameCount > full + 40) { Shot("5_vip_full"); IsoCamera.I.Frame(); full = -1; }
-                if (near == null && full <= 0 && G.Clock > 34) { Shot("5_night"); near = Near("5_night"); }
+                if (near == null && (full < 0 && G.Clock > 30 || full == 0 && G.Clock > 42)) { Shot("5_night"); near = Near("5_night"); }
                 if (near != null && !nearDone) nearDone = !near.MoveNext();
                 yield return near != null && !nearDone ? 6 : 1; // yakın çekimlerde kamera otururken de sayım sürsün
             }
@@ -210,7 +213,7 @@ namespace Casino.EditorTools
                 yield return 1;
             }
             int still = Crowd.I.all.Count(a => a.role == Role.Guest);
-            Debug.Log($"KULUPODA kaçış: {left} beden, görüntü {Time.unscaledTime - from:0.0} sn, gizli girişte aynı anda en çok {most}, kalan {still}");
+            Debug.Log($"KULUPODA kaçış: {left} beden, görüntü {Time.unscaledTime - from:0.0} sn, gizli girişte aynı anda en çok {most}, kalan {still}: {string.Join(", ", Crowd.I.all.Where(a => a.role == Role.Guest).Select(a => $"{a.StateName} {Rooms.At(a.Pos2)} {a.body.look.guest} hesapta {G.Find<NightFloor>().GuestOf(a)?.why.ToString() ?? "yok"}, çıkıyor {a.wantsOut}"))}");
             Check(!exit.Running && most > 2, "kaçış görüntüsü bitmedi ya da gizli girişe kimse girmedi");
             Check(G.Phase == Phase.Night && !G.Find<Police>().Raiding, "baskından sonra gece sürmüyor");
             yield return 60;
