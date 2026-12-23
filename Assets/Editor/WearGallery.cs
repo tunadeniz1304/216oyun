@@ -90,8 +90,8 @@ namespace Casino.EditorTools
             yield return 5;
 
             // ---------- 2.1: klima durur, oyuncu tamir eder ----------
-            Item("aircon").wear = 85;
             Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed());
+            Item("aircon").wear = 85; // kapılar açıldıktan sonra: arızayı gece değil gezinti başlatsın
             while (G.Clock < 14) yield return 1;
             Close("aircon");
             yield return Quiet;
@@ -210,9 +210,11 @@ namespace Casino.EditorTools
             yield return Quiet;
             Fits("rocket", "side");
             BuildController.I.Select(null);
+            Item("roulette").wear = 0;
             Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed());
+            Item("roulette").wear = 82;
             while (G.Clock < 20) yield return 1;
-            if (Now("2.2") == null) Check(Events.Try("2.2") == null, "çark kaymadı");
+            Check(Events.Try("2.2") == null, "çark kaymadı");
             Close("roulette");
             yield return Quiet;
             Shot("2.2_1_drift");
