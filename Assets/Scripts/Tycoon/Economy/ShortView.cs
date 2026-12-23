@@ -7,7 +7,7 @@ namespace Casino.Tycoon
     /// Para bulmanın öteki yolu aynı penceredeki düğmedir: borç (LoanView).
     public class ShortView : MonoBehaviour
     {
-        const string Title = "The till is below zero";
+        const string Title = "Your cash is below zero";
 
         Costs costs;
         Game game;
@@ -84,7 +84,7 @@ namespace Casino.Tycoon
             Sfx.Play("chip");
             if (costs.Short) { Fill(); return; }
             hud.CloseWindow();
-            Hud.I.Toast("The till is above zero again", true);
+            Hud.I.Toast("Your cash is above zero again", true);
         }
     }
 }

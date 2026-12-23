@@ -75,7 +75,7 @@ namespace Casino.Tycoon
                 ("Raid ends with a polite goodnight", "It was loud for ten minutes and quiet for the rest of the night. {Venue} opens again this evening, as if nothing had happened.")),
             Story(Robbery, Ink.Small, 45,
                 ("Robber helps himself at {venue}", "A man walked into {venue} with empty pockets and left in a hurry. The police are looking for someone who can run."),
-                ("Another bad night for the till", "{Venue} has lost money to a robber again. A guard would have cost less, say people who have never paid one.")),
+                ("Another robber leaves {venue} with cash", "{Venue} has lost money to a robber again. A guard would have cost less, say people who have never paid one.")),
             Story(RivalRaid, Ink.Small, 35,
                 ("Police shut {rival} for the night", "Officers closed the doors of {rival} last night. Its guests were seen walking down the road, looking for another chair."),
                 ("{rival} goes dark again", "The police were back at {rival}. Its owner calls it a visit from old friends.")),

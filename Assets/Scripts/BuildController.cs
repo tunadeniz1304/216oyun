@@ -116,8 +116,11 @@ namespace Casino
             bool ctrl = kb.ctrlKey.isPressed, shift = kb.shiftKey.isPressed; if (Hud.I.Typing) return;
             if (ctrl) { if (!build) return; if (kb.zKey.wasPressedThisFrame) { if (mode != Mode.Idle) Cancel(); if (shift) W.Redo(); else W.Undo(); } if (kb.yKey.wasPressedThisFrame) { if (mode != Mode.Idle) Cancel(); W.Redo(); } if (kb.dKey.wasPressedThisFrame) Duplicate(); return; }
             if (kb.qKey.wasPressedThisFrame) Rotate(-1, shift); if (kb.eKey.wasPressedThisFrame || kb.rKey.wasPressedThisFrame) Rotate(1, shift); if (kb.deleteKey.wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame) Delete(); if (kb.escapeKey.wasPressedThisFrame) { if (mode != Mode.Idle) Cancel(); else if (selected) Select(null); else Hud.I.ClosePanels(); }
-            if (kb.zKey.wasPressedThisFrame) IsoCamera.I.Turn(-1); if (kb.xKey.wasPressedThisFrame) IsoCamera.I.Turn(1); if (kb.vKey.wasPressedThisFrame) W.ToggleWalls(); if (kb.fKey.wasPressedThisFrame) IsoCamera.I.Frame(); if (kb.spaceKey.wasPressedThisFrame) Hud.I.TogglePause(); if (GameMode.HouseEdge) SpeedKeys(kb); if (kb.gKey.wasPressedThisFrame) { snap = !snap; Hud.I.Toast(snap ? "Izgaraya oturtma açık" : "Izgaraya oturtma kapalı: serbest yerleştirme"); }
+            if (kb.zKey.wasPressedThisFrame) IsoCamera.I.Turn(-1); if (kb.xKey.wasPressedThisFrame) IsoCamera.I.Turn(1); if (kb.vKey.wasPressedThisFrame) W.ToggleWalls(); if (kb.fKey.wasPressedThisFrame) IsoCamera.I.Frame(); if (kb.spaceKey.wasPressedThisFrame) Hud.I.TogglePause(); if (GameMode.HouseEdge) SpeedKeys(kb); if (kb.gKey.wasPressedThisFrame) ToggleSnap();
         }
+
+        /// Izgaraya oturtmayı açar ya da kapatır: G tuşu ve House Edge'deki "Snap" düğmesi.
+        public void ToggleSnap() { snap = !snap; Hud.I.Relayout(); Hud.I.Toast(snap ? "Izgaraya oturtma açık" : "Izgaraya oturtma kapalı: serbest yerleştirme", GameMode.HouseEdge); }
 
         static void SpeedKeys(Keyboard kb) { if (kb.digit1Key.wasPressedThisFrame) Hud.I.SetSpeed(1); if (kb.digit2Key.wasPressedThisFrame) Hud.I.SetSpeed(2); if (kb.digit3Key.wasPressedThisFrame) Hud.I.SetSpeed(3); }
 

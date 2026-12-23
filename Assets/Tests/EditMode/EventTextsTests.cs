@@ -81,6 +81,16 @@ namespace Casino.Tests
             Assert.IsFalse(Regex.IsMatch(Regex.Replace(text, @"\{(name|rival|cost|odds)\}", ""), @"[{}$0-9'""]"), at);
         }
 
+        /// Oyuncunun parasının tek adı var: Cash (#415). Necmi kendi ağzıyla konuşabilir, "Steel safe" eşya adıdır.
+        [Test] public void The_money_is_always_called_cash()
+        {
+            foreach (var e in EventTexts.All)
+            {
+                var said = new[] { e.title, e.hint, e.solved, e.missed }.Concat(e.speaker == Speaker.Necmi || e.instant ? new string[0] : e.intros).Concat(e.instant ? new string[0] : e.options.SelectMany(o => new[] { o.label, o.result, o.fail, o.needs }));
+                foreach (var t in said) if (t != null) Assert.IsFalse(Regex.IsMatch(t, @"\b(till|the safe|empty safe)\b", RegexOptions.IgnoreCase), $"{e.id}: {t}");
+            }
+        }
+
         [Test] public void Texts_are_short_English()
         {
             foreach (var e in EventTexts.All)

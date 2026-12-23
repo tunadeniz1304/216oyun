@@ -3,7 +3,7 @@ using UnityEngine.UIElements;
 
 namespace Casino
 {
-    public enum Ico { Hammer, Room, People, Undo, Redo, Walls, Left, Right, Move, Copy, Trash, Pause, Play, Sound, Mute, Help, Close, Sample, Clear, CamL, CamR, Fit, Seat, Box, Guest, Coin, Heart, Glass, Magnet, Note, Fist, Shield, Moon, Door, Seven, Sad, Out, Check, Bang, Next, Bulb, BulbOff, Tea, Bottle, Lock, Ring, Eye, Heat, Wrench, Drop, Litter, Punch, Badge, Star, Queue, Alarm }
+    public enum Ico { Hammer, Room, People, Undo, Redo, Walls, Left, Right, Move, Copy, Trash, Pause, Play, Sound, Mute, Help, Close, Sample, Clear, CamL, CamR, Fit, Seat, Box, Guest, Coin, Heart, Glass, Magnet, Note, Fist, Shield, Moon, Door, Seven, Sad, Out, Check, Bang, Next, Bulb, BulbOff, Tea, Bottle, Lock, Ring, Eye, Heat, Wrench, Drop, Litter, Punch, Badge, Star, Queue, Alarm, Grid }
 
     /// Vektör olarak çizilen arayüz simgeleri (24x24'lük bir alanda).
     public class Icon : VisualElement
@@ -23,6 +23,7 @@ namespace Casino
             switch (kind)
             {
                 case Ico.Hammer: p.lineWidth = 3.4f * s; L(5, 20, 13, 11); F(9, 6, 14, 3, 19, 6, 21, 10, 18, 13, 15.5f, 10.5f, 13.5f, 12, 10.5f, 9); break;
+                case Ico.Grid: L(4, 4, 20, 4, 20, 20, 4, 20, 4, 4); L(4, 12, 20, 12); L(12, 4, 12, 20); break;
                 case Ico.Room: L(3, 10, 12, 5, 21, 10, 21, 15, 12, 20, 3, 15, 3, 10); L(3, 10, 12, 15, 21, 10); L(12, 15, 12, 20); break;
                 case Ico.People: C(9, 8, 3.6f); Body(9, 20, 6.4f); C(17, 9, 2.8f); Body(18, 19.5f, 4.4f); break;
                 case Ico.Guest: C(12, 7.5f, 4); Body(12, 21, 7.4f); break;
