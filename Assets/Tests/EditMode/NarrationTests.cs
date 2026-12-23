@@ -355,6 +355,16 @@ namespace Casino.Tests
             foreach (var v in VenueDefs.All) Assert.AreEqual(v.name, Moments.Opening(v).beats[0].line);
         }
 
+        /// Üçü de aynı sahnedir; kumarhanede üstüne konfeti ve kıyının eski patronu eklenir.
+        [Test] public void The_casino_opens_bigger_than_the_others()
+        {
+            var scenes = VenueDefs.All.Select(Moments.Opening).ToList();
+            CollectionAssert.AreEqual(new[] { false, false, true }, scenes.Select(s => s.confetti));
+            CollectionAssert.AreEqual(new[] { 3, 3, 4 }, scenes.Select(s => s.beats.Count));
+            CollectionAssert.AreEqual(new[] { false, false, true }, scenes.Select(s => s.beats.Any(b => b.who == EventTexts.Name(Speaker.PalaceBoss))));
+            Assert.AreEqual(scenes[0].beats[^1].line, scenes[2].beats[^1].line, "kapılar aynı sözle açılır");
+        }
+
         [Test] public void The_bank_and_the_shark_speak_for_themselves()
         {
             string Who(params Lender[] came) => Moments.Seizure(came).beats[^1].who;
