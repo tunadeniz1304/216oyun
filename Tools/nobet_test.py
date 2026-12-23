@@ -1,6 +1,10 @@
 """python Tools/nobet_test.py"""
+import contextlib
 import datetime as dt
+import io
 import random
+import socket
+import threading
 import unittest
 
 import nobet as N
@@ -128,7 +132,7 @@ class Fake(N.Nobet):
     """GitHub'a dokunmayan nöbet: yazılanları biriktirir."""
     def __init__(self, me, jobs=(), people=None):
         self.me, self.jobs, self.people = me, list(jobs), people or {}
-        self.dry, self.said, self.beat_at, self.alive, self.resting, self.sent, self.lines = False, 0, None, N.now(), False, [], []
+        self.dry, self.said, self.beat_at, self.alive, self.resting, self.guided, self.sent, self.lines = False, 0, None, N.now(), False, [], [], []
 
     def write(self, path, method, body=None):
         self.sent.append((method, path, body))
@@ -191,6 +195,74 @@ class Handover(unittest.TestCase):
 
     def test_last_work_is_read_from_this_computer(self):
         self.assertLess(N.now() - N.last_work(), dt.timedelta(days=3650))
+
+
+class Post(unittest.TestCase):
+    def setUp(self):
+        self.old = N.PORT, N.PERIOD
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            N.PORT = s.getsockname()[1]
+        N.PERIOD = 1.5
+
+    def tearDown(self):
+        N.PORT, N.PERIOD = self.old
+
+    def hold(self, agent):
+        """Nöbeti başka bir iş parçacığında tutar; bıraktı mı diye result'a yazar."""
+        lock, result = N.take_post(agent), []
+
+        def run():
+            result.append(N.stand(lock, agent))
+            lock.close()
+        t = threading.Thread(target=run)
+        t.start()
+        self.addCleanup(t.join)
+        return t, result
+
+    def test_claude_takes_over_from_a_hand_opened_window(self):
+        t, left = self.hold(agent=False)
+        lock = N.take_post(agent=True)
+        t.join()
+        self.assertEqual(left, [True])
+        self.assertIsNotNone(lock)
+        lock.close()
+
+    def test_claude_does_not_push_out_claude(self):
+        t, left = self.hold(agent=True)
+        self.assertIsNone(N.take_post(agent=True))
+        t.join()
+        self.assertEqual(left, [False])
+
+    def test_second_hand_window_just_closes(self):
+        t, left = self.hold(agent=False)
+        self.assertIsNone(N.take_post(agent=False))
+        t.join()
+        self.assertEqual(left, [False])
+
+
+class Guide(unittest.TestCase):
+    def run_watch(self, agent=False, izle=False, rounds=3):
+        n, left = Fake("t", [job(7, 7, None)]), [False] * (rounds - 1) + [True]
+        n.look = n.news = n.beat = lambda *a, **k: None
+
+        def take(j):
+            j.owners, j.branch = ["t"], "is-07-x"
+            return True
+        n.take = take
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            n.watch(N.argparse.Namespace(izle=izle, en_cok=1, bir_kez=False, olayda_cik=agent), lambda: left.pop(0))
+        return out.getvalue()
+
+    def test_hand_window_says_what_to_write_to_claude_once(self):
+        out = self.run_watch()
+        self.assertEqual(out.count("nöbete gir"), 1)
+        self.assertIn("#7 sende", out)
+        self.assertIn("devraldı", out)
+
+    def test_claude_and_watchers_are_not_told(self):
+        self.assertNotIn("nöbete gir", self.run_watch(agent=True))
+        self.assertNotIn("nöbete gir", self.run_watch(izle=True))
 
 
 class Online(unittest.TestCase):
