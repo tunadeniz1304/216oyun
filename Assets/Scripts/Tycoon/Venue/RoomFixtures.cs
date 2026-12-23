@@ -38,8 +38,8 @@ namespace Casino
 
         /// Kasa odasının kiralık kasaları, sağ duvarda.
         public static Rect Boxes(RoomZone z) { var r = HallPlan.Of(z); return new Rect(r.xMax - .42f, r.yMin + .1f, .42f, 2.7f); }
-        /// Tünelin kapağı.
-        public static Rect Hatch(RoomZone z) { var r = HallPlan.Of(z); return new Rect(r.xMin + .1f, r.yMin + .3f, 1.05f, 1.05f); }
+        /// Tünelin kapağı. Binanın kenarından uzakta: yakın olsaydı inenlerin ayakları zeminin altından görünürdü.
+        public static Rect Hatch(RoomZone z) { var r = HallPlan.Of(z); return new Rect(r.xMin + .1f, r.yMin + 1.5f, 1.05f, 1.05f); }
         public static Rect Crates(RoomZone z) { var r = HallPlan.Of(z); return new Rect(r.xMax - .58f, r.yMin + .15f, .54f, 1.25f); }
         /// İçeri açık duran kapı kanadı, kapının sağında.
         public static Rect DoorLeaf(RoomZone z, float thick) { var r = HallPlan.Of(z); return new Rect(Mathf.Min(z.door + HallPlan.Doorway / 2 + .03f, r.xMax - thick - .01f), r.yMax - Leaf, thick, Leaf); }

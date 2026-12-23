@@ -45,7 +45,7 @@ namespace Casino.Tycoon
 
         // ---------- VIP oda (#332) ----------
         /// Öneri: itibar 50 iken bir gecede gelen zengin müşteri ve cebinin aynı mahalledeki kumarbazınkine oranı. Balina (#339) bundan ayrıdır.
-        public const float VipGuests = 3, VipPocket = 3;
+        public const float VipGuests = 4, VipPocket = 3;
         /// want: gelmek isteyenler (VipRoom.Guests), seats: VIP odadaki açık yerler. Masası olmayan odaya kimse gelmez.
         public static int Vips(float want, float reputation, int seats) => Math.Min((int)Math.Round(want * (.5 + reputation / 100), MidpointRounding.AwayFromZero), (int)Math.Ceiling(seats * GuestsPerSeat));
 

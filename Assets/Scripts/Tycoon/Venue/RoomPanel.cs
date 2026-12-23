@@ -27,6 +27,7 @@ namespace Casino.Tycoon
         {
             if (body?.panel == null || G.Venue == null) return;
             body.Clear();
+            body.EnableInClassList("wide", Wide);
 
             var left = TycoonHud.Box("rooms-left", body);
             var plan = new Drawing(0, Plan);
@@ -36,12 +37,16 @@ namespace Casino.Tycoon
             var sum = TycoonHud.Box("rooms-sum", left);
             Row(sum, "Rooms", $"{Hall.rooms.Count} / {Limit}");
             Row(sum, "Room rent", $"{Lang.Money(Due)} a night");
+            if (Has(RoomKind.Vip) && G.Find<NightShift>() is { } night) Row(sum, "VIP guests tonight", night.Plan().vips.ToString());
 
             var list = TycoonHud.Box("rooms-list", body);
-            foreach (var r in OnSale) Card(list, r, plan);
+            var cards = TycoonHud.Box("rooms-cards", list);
+            foreach (var r in OnSale) Card(cards, r, plan);
             if (OnSale.Count == 0) list.Add(Hud.Text("No rooms for sale here yet.", "rooms-about"));
-            list.Add(Hud.Text(Notes(), "rooms-note"));
+            (Wide ? left : list).Add(Hud.Text(Notes(), "rooms-note"));
         }
+        /// Üçten çok oda satılıyorsa kartlar iki sütuna dizilir, not planın altına iner.
+        static bool Wide => OnSale.Count > 3;
 
         /// Alınan oda geri satılmaz; bir sonraki mekânın odaları da merak edilsin.
         string Notes()
@@ -72,13 +77,13 @@ namespace Casino.Tycoon
             text.Add(Hud.Text(r.name, "rooms-name"));
             text.Add(Hud.Text(r.about + VenueStats.Gain(r.kind), "rooms-about"));
 
-            var side = TycoonHud.Box("rooms-side", card);
+            var side = TycoonHud.Box("rooms-side", Wide ? text : card);
             side.Add(Hud.Text($"+{Lang.Money(r.rent)} rent a night", "rooms-rent"));
             if (mine) { side.Add(Hud.Text("Yours", "rooms-mine")); return; }
             var buy = Hud.Btn(null, $"Buy for {Lang.Money(r.price)}", () => Click(r), null, "rooms-buy");
             buy.EnableInClassList("off", why != null);
             side.Add(buy);
-            if (why != null) side.Add(Hud.Text(why, "rooms-why"));
+            if (why != null) (Wide ? text : side).Add(Hud.Text(why, "rooms-why"));
         }
 
         void Click(RoomDef r)
@@ -86,7 +91,7 @@ namespace Casino.Tycoon
             if (WhyNot(r) is { } why) { Sfx.Play("no"); Hud.I.Toast(why); return; }
             Buy(r);
             Sfx.Play("place");
-            Hud.I.Toast($"The {r.name.ToLowerInvariant()} is ready. {r.next}".TrimEnd(), true);
+            Hud.I.Toast($"The {InText(r.kind)} is ready. {r.next}".TrimEnd(), true);
             Fill();
         }
 
@@ -129,7 +134,9 @@ namespace Casino.Tycoon
             Fill(h, Paper);
             foreach (var r in OnSale)
             {
-                if (Lot(r.kind) is not { } lot) continue;
+                // binanın dışındaki ön yüz: kapının önündeki şerit
+                var place = r.outside ? Rect.MinMaxRect(h.xMin - .62f, -1.9f, h.xMin - .12f, 1.9f) : Lot(r.kind);
+                if (place is not { } lot) continue;
                 bool mine = Has(r.kind), lit = hover == r.kind;
                 var c = Paint(r);
                 Fill(lot, mine ? c : Color.Lerp(Empty, c, lit ? .6f : .22f));

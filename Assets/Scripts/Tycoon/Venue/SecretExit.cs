@@ -10,14 +10,14 @@ namespace Casino.Tycoon
     {
         const float Longest = 10, Least = 5.2f, PoliceAt = 3;            // görüntü en çok ve en az bu kadar saniye; polis ne zaman girer
         const float GlideAt = .7f, Glide = 1.4f, Close = 5.6f;           // kamera ne zaman, kaç saniyede yaklaşır, ne kadar yakın durur
-        const float Hurry = 2.7f, Mouth = .5f, Sink = 2.4f, Deep = 1.9f; // koşu, deliğin yarıçapı, inme hızı, kaybolunan derinlik
+        const float Hurry = 2.7f, Mouth = .5f, Sink = 2.4f, Deep = 1.6f; // koşu, deliğin yarıçapı, inme hızı, kaybolunan derinlik
 
         /// Polis'ten (30) sonra: baskın atlatıldığı karede başlamaz, kart kapanınca başlar.
         public override int Order => 31;
 
         /// Görüntü sürüyor.
         public bool Running { get; private set; }
-        /// Bu gece tünelden çıkan müşteri.
+        /// Son baskında kaçan müşteri. Salon ekrandaysa tünele koşan insanların sayısı.
         public int Escaped { get; private set; }
 
         readonly List<Agent> runners = new(), sinking = new();
@@ -35,16 +35,14 @@ namespace Casino.Tycoon
         public void Flee()
         {
             if (G.Find<NightShift>()?.Sim is not { } sim) return;
-            var floor = G.Find<NightFloor>();
-            foreach (var g in sim.Inside.ToArray())
-            {
-                var body = floor?.BodyOf(g);
-                sim.SendAway(g);
-                Escaped++;
-                // daha kapıdan girmemiş olan sokağa döner
-                if (HatchView.I && body && body.StateName != "Enter") Send(body);
-            }
+            var inside = sim.Inside.ToArray();
+            foreach (var g in inside) sim.SendAway(g);
+            Escaped = inside.Length;
+            if (!HatchView.I || !C) return;
+            // hesabı bitmiş, çıkmadan önce bara ya da tuvalete uğrayan da koşar; daha kapıdan girmemiş olan sokağa döner
+            foreach (var a in C.all) if (a.role == Role.Guest && a.worker == null && a.StateName is not ("Enter" or "Exit") && a.body.act != Act.Fight && !runners.Contains(a)) Send(a);
             if (runners.Count == 0) return;
+            Escaped = runners.Count;
             Running = true;
             started = false;
         }

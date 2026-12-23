@@ -78,7 +78,7 @@ namespace Casino.Tycoon
         public static string Gain(RoomKind kind)
         {
             string text = "";
-            foreach (var (room, mod, amount) in VenueNumbers.Rooms(Game.I?.Venue?.tier ?? 1)) if (room == kind) text += $" {mod.Name} {Signed(amount)}.";
+            foreach (var (room, mod, amount) in VenueNumbers.Rooms(Game.I?.Venue?.tier ?? 1)) if (room == kind) text += $" {mod.Name}\u00A0{Signed(amount)}.";
             return text;
         }
 

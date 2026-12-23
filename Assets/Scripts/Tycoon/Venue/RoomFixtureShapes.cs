@@ -181,9 +181,9 @@ namespace Casino
             const float w = 2.7f, y0 = 2.36f, h = .4f, d = .46f;
             float z = t + d / 2 + .02f;
             k.Box(V(0, y0 + h / 2, z), V(w, h, d), Pal.Black, .03f);
-            k.Box(V(0, y0 + h + .03f, z), V(w + .1f, .06f, d + .1f), Pal.Gold, .015f);
+            k.Box(V(0, y0 + h + .02f, z), V(w + .1f, .05f, d + .1f), Pal.Gold, .015f);
+            k.Box(V(0, y0 + h + .04f, z), V(w, .04f, d), Pal.Charcoal, .01f);
             k.Box(V(0, y0 - .015f, z), V(w + .06f, .05f, d + .06f), Pal.Gold, .012f);
-            k.Print("neon5", V(0, y0 + h / 2 + .01f, z + d / 2 + .006f), V(-1.15f, 0, 0), V(0, h - .06f, 0), Vector3.forward, Sub.Screen);
             for (int e = -1; e <= 1; e += 2)
             {
                 k.Push(V(e * (w / 2 - .22f), y0 + h / 2, z + d / 2 + .012f), Quaternion.Euler(0, 180, 0) * Quaternion.Euler(-90, 0, 0));
@@ -195,8 +195,19 @@ namespace Casino
             }
             var old = k.S; k.S = Sub.Glow;
             for (int i = 0; i < 14; i++) k.Ellipsoid(V((i - 6.5f) * w / 14, y0 - .055f, z + d / 2 - .02f), Vector3.one * .032f, i % 2 == 0 ? Pal.GlowWarm : Pal.GlowWhite, 8, 6);
+            for (int i = 0; i < club.Length; i++)
+                foreach (var line in club[i])
+                    k.Tube(System.Array.ConvertAll(line, p => V(-((i - 1.5f) * .36f + (p.x - .5f) * .23f), y0 + .07f + p.y * .26f, z + d / 2 + .025f)), .021f, Pal.GlowPink, 6);
             k.S = old;
         }
+        /// "CLUB" yazısının neon boruları, harf başına bir ya da iki çizgi; 0-1 arası kutuda.
+        static readonly Vector2[][][] club =
+        {
+            new[] { new Vector2[] { new(1, .9f), new(.75f, 1), new(.25f, 1), new(0, .75f), new(0, .25f), new(.25f, 0), new(.75f, 0), new(1, .1f) } },
+            new[] { new Vector2[] { new(0, 1), new(0, 0), new(.95f, 0) } },
+            new[] { new Vector2[] { new(0, 1), new(0, .25f), new(.25f, 0), new(.75f, 0), new(1, .25f), new(1, 1) } },
+            new[] { new Vector2[] { new(.7f, .52f), new(0, .52f), new(0, 1), new(.7f, 1), new(.95f, .87f), new(.95f, .65f), new(.7f, .52f), new(1, .36f), new(1, .14f), new(.75f, 0), new(0, 0), new(0, .52f) } },
+        };
         /// Sütunların ve saçağın neonu, kulübün öbür borularıyla birlikte yanar.
         public static void ClubFrontNeon(MeshKit k, float t)
         {

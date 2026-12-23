@@ -39,33 +39,50 @@ namespace Casino.Tycoon
         }
 
         // ---------- deneme ----------
-        /// Kalabalık gecenin eşyaları: altı oyunun hepsi ve bar. F1 menüsü ve hız ölçümü (ClubGallery, #337) kullanır.
+        /// Kalabalık gecenin eşyaları: salonda altı oyunun hepsi. F1 menüsü ve hız ölçümü (ClubGallery, #337) kullanır.
         static readonly (string type, float x, float z, float rot, float len)[] Crowded =
         {
             ("slot", -7f, 5.4f, 0, 7), ("slot", -1.2f, 5.4f, 0, 7), ("rocket", 2.6f, 5.4f, 0, 0), ("rocket", 3.7f, 5.4f, 0, 0), ("mines", 4.8f, 5.4f, 0, 0), ("mines", 5.9f, 5.4f, 0, 0),
-            ("fortune", 9.1f, 3.6f, 90, 0), ("bar", 9f, -1.4f, 90, 4),
+            ("fortune", 9.1f, 3.6f, 90, 0),
             ("roulette", -5.6f, 2.3f, 0, 4), ("roulette", -.6f, 2.3f, 0, 4), ("roulette", 4.4f, 2.3f, 0, 4),
             ("blackjack", -5.6f, -.8f, 0, 3), ("blackjack", -.6f, -.8f, 0, 3), ("blackjack", 4.4f, -.8f, 0, 3),
             ("roulette", -5.6f, -4.3f, 0, 4), ("roulette", -.6f, -4.3f, 0, 4), ("roulette", 4.4f, -4.3f, 0, 4),
         };
 
-        /// Boş kulübü doldurur, tadilatı yapar, masalara krupiye bulur. Parasını önce kasaya yazar, dükkân geri alır. Konamayan eşya sayısını döner.
+        /// Odaların eşyası. x ve z odanın sol ön köşesinden.
+        static readonly (RoomKind room, string type, float x, float z, float rot, float len, int variant)[] InRooms =
+        {
+            (RoomKind.Toilet, "wc", 1.6f, .5f, 90, 0, 1), (RoomKind.Toilet, "wc", 1.6f, 1.35f, 90, 0, 1), (RoomKind.Toilet, "wc", 1.6f, 2.4f, 90, 0, 0),
+            (RoomKind.Bar, "bar", 2.05f, 1.7f, 90, 2.8f, 0), (RoomKind.Bar, "barshelf", 3.43f, 1.7f, 90, 2.4f, 0),
+            (RoomKind.SlotHall, "slot", .7f, 1.6f, 270, 4, 4), (RoomKind.SlotHall, "slot", 3.7f, 1.6f, 90, 4, 4),
+            (RoomKind.Vault, "safe", .45f, .5f, 270, 0, 0),
+            (RoomKind.Vip, "blackjack", 1.2f, 1.6f, 180, 2.2f, 0), (RoomKind.Vip, "roulette", 3.95f, 1.6f, 180, 2.4f, 0),
+        };
+
+        /// Boş kulübü doldurur, tadilatı yapar, bütün odaları açar ve döşer, masalara krupiye bulur. Parasını önce kasaya yazar, dükkân geri alır.
+        /// Konamayan eşya sayısını döner.
         public static int Furnish(Game g)
         {
             g.Find<Renovation>()?.DoAll();
             int left = 0;
-            foreach (var (type, x, z, rot, len) in Crowded)
+            void Put(string type, float x, float z, float rot, float len, int? variant)
             {
                 var d = Catalog.Get(type).NewData();
                 (d.x, d.z, d.rot) = (x, z, rot);
                 if (len > 0) d.len = len;
+                if (variant is { } v) d.variant = v;
                 World.I.ClampToRoom(d);
-                if (!World.I.CanPlace(d, out _)) { left++; continue; }
+                if (!World.I.CanPlace(d, out _)) { left++; return; }
                 g.Add(Stat.Cash, ItemStats.Price(d), "Dev menu");
                 World.I.Add(d);
             }
+            foreach (var (type, x, z, rot, len) in Crowded) Put(type, x, z, rot, len, null);
+            g.Find<Rooms>()?.OpenAll();
+            foreach (var (room, type, x, z, rot, len, variant) in InRooms)
+                if (Rooms.Area(room) is { } r) Put(type, r.xMin + x, r.yMin + z, rot, len, variant);
+
             if (g.Find<Staff>() is not { } staff) return left;
-            if (!staff.Has(Role.Bartender)) staff.ForceHire(Role.Bartender);
+            foreach (var role in new[] { Role.Bartender, Role.Accountant }) if (!staff.Has(role)) staff.ForceHire(role);
             foreach (var d in g.Venue.hall.items)
             {
                 if (!Staff.NeedsDealer(d) || staff.DealerOf(d.id) != null) continue;

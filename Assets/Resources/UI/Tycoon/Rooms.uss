@@ -27,3 +27,19 @@
 .btn.rooms-buy:hover { background-color: #37A265; border-color: #7CCB9B; }
 .btn.rooms-buy.off { opacity: 1; background-color: #8694A2; border-color: #A9B4BE; border-bottom-color: #5B6B7B; }
 .rooms-note { font-size: 18px; margin: 4px 2px 0 2px; padding: 0; color: #4F6072; white-space: normal; }
+
+/* Kulüp: yedi kart iki sütunda, plan enine geniş. */
+.panel.he-window { max-width: 1500px; }
+.rooms-body.wide { width: 1430px; }
+.wide .rooms-left { width: 440px; }
+.wide .rooms-plan { height: 344px; }
+.wide .rooms-hall { top: 96px; }
+.wide .rooms-cards { flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
+.wide .rooms-card { width: 478px; min-height: 160px; }
+.wide .rooms-text { padding: 11px 15px; }
+.wide .rooms-side { width: auto; flex-direction: row; justify-content: space-between; padding: 0; margin-top: auto; }
+.wide .rooms-rent { margin: 0; }
+.wide .rooms-why { margin: 3px 0 0 0; -unity-text-align: upper-right; }
+.wide .btn.rooms-buy { height: 44px; margin-top: 7px; }
+.wide .rooms-mine { margin-top: 7px; }
+.wide .rooms-note { margin-top: 18px; }
