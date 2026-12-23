@@ -65,6 +65,7 @@ namespace Casino
 
         public void Cancel()
         {
+            Tycoon.Decorating.Stop();
             if (mode == Mode.Place) { Destroy(ghost.gameObject); } else if (mode == Mode.Move) { var (p, r) = W.Pose(original); ghost.Set(Home(original), p, r, false); ghost.SetPickable(true); W.Repose(); }
             ghost = null; mode = Mode.Idle; problem = null; mark.Hide(); SelectionChanged?.Invoke();
         }
@@ -86,6 +87,7 @@ namespace Casino
             if (Tycoon.VenueIntro.Playing || Tycoon.Narrator.ScenePlaying) { hoverMark.Hide(); return; } // ara sahnede salona dokunulmaz
             var m = Mouse.current; var kb = Keyboard.current; if (m == null || kb == null || W.items == null) return; if (selected == null && !ReferenceEquals(selected, null)) { selected = null; SelectionChanged?.Invoke(); }
             Keys(kb); bool ui = Hud.I.PointerOverUI; var mp = m.position.ReadValue(); var ray = Cam.ScreenPointToRay(mp); ShowGrid(mode != Mode.Idle && ghost && !ghost.def.wall);
+            if (Tycoon.Decorating.On) { hoverMark.Hide(); mark.Hide(); Tycoon.Decorating.Step(m, ui, mp, ray); return; }
             if (mode == Mode.Idle) { Idle(m, ui, mp, ray); return; }
             hoverMark.Hide(); if (!ui || moveByDrag) Carry(null, ray); valid = W.CanPlace(ghost.data, out problem) && ghost.data.host != 0 | !ghost.def.wall; if (!valid && problem == null) problem = "Bir duvarın üstüne getir"; if (valid && mode == Mode.Place && !GameMode.Afford(null, ghost.data)) { valid = false; problem = NoMoney; } mark.Show(ghost, valid ? Ok : Bad, .28f);
             if (m.rightButton.wasPressedThisFrame) rightAt = mp; if (m.rightButton.wasReleasedThisFrame && (mp - rightAt).sqrMagnitude < 64) { Cancel(); return; }

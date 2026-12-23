@@ -65,7 +65,11 @@ namespace Casino.Tycoon
         /// Panelle işin bitti, kaldır.
         public void Drop(VisualElement p) { timed.RemoveAll(t => t.e == p); p.RemoveFromHierarchy(); }
         /// Sol menüye düğme ekler: hud.MenuButton(Ico.People, "Staff", OpenStaff)
-        public VisualElement MenuButton(Ico icon, string text, Action act, When when = When.Day) { var b = Hud.Btn(icon, text, act, null, "he-menu"); menu.Add(b); timed.Add((b, when)); ShowTimed(); return b; }
+        public VisualElement MenuButton(Ico icon, string text, Action act, When when = When.Day) { acts[text] = act; var b = Hud.Btn(icon, text, act, null, "he-menu"); menu.Add(b); timed.Add((b, when)); ShowTimed(); return b; }
+
+        readonly Dictionary<string, Action> acts = new();
+        /// Menüdeki düğmeye basılmış gibi: başka bir panel o pencereyi böyle açar.
+        public void Press(string text) { if (acts.TryGetValue(text, out var act)) act(); }
 
         /// Ortada pencere açar. Aynı ad ikinci kez istenirse kapatır.
         public void Window(string name, Action<VisualElement> fill, string uss = null)

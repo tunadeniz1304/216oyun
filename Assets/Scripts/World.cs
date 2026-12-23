@@ -107,6 +107,8 @@ namespace Casino
             foreach (var i in data.items) if (!items.ContainsKey(i.id)) Place(i, true); // odayla gelen eşyalar
             Commit();
         }
+        /// Zemin karesi ya da duvar parçası değişir; geri alınabilir.
+        public void Decorate(Action<LayoutData> change) { Remember(); change(data); room.Build(data); Commit(); }
         /// Bina değişti (tadilat): kabuk baştan kurulur, eşyalar yerinde kalır, geri alma listesi silinir.
         public void Rebuild() { undo.Clear(); redo.Clear(); if (room) room.Build(data); Commit(); }
         public void TouchPeople() { dirtyAt = Time.unscaledTime; }

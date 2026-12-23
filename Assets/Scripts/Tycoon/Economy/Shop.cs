@@ -11,6 +11,7 @@ namespace Casino.Tycoon
         public override int? TierOf(ItemDef d) => d.key == "poker" ? 0 : Economy.Chapter(d);
 
         readonly Dictionary<int, (float worth, string type)> known = new();
+        int decor; // zemine ve duvara verilen, kasadan düşülmüş para
         LayoutData Hall => G.Venue?.hall;
 
         public override void Loaded() => Count();
@@ -18,7 +19,7 @@ namespace Casino.Tycoon
         /// Gece başlayınca bugün alınanlar eskir: satınca artık yarısı geri gelir.
         public override void NightStart() { if (Hall == null) return; Economy.Age(Hall); Count(); }
 
-        void Count() { known.Clear(); if (Hall != null) foreach (var i in Hall.items) known[i.id] = (Economy.Worth(i), i.type); }
+        void Count() { known.Clear(); decor = Hall?.decor ?? 0; if (Hall != null) foreach (var i in Hall.items) known[i.id] = (Economy.Worth(i), i.type); }
 
         /// Haczedilen eşya: parası ödenmeden defterden silinir.
         public void Forget(int id) => known.Remove(id);
@@ -26,7 +27,7 @@ namespace Casino.Tycoon
         /// Salon değişti: her eşyanın değer farkı kasadan düşer ya da kasaya döner.
         public void Settle()
         {
-            if (Hall == null) return; var seen = new HashSet<int>();
+            if (Hall == null) return; if (Hall.decor != decor) { int was = decor; decor = Hall.decor; G.Add(Stat.Cash, was - decor, "Floor and walls"); } var seen = new HashSet<int>();
             foreach (var i in Hall.items) { seen.Add(i.id); float now = Economy.Worth(i), was = known.TryGetValue(i.id, out var k) ? k.worth : 0; if (now != was) { known[i.id] = (now, i.type); Pay(was - now, i.type); } }
             foreach (var id in new List<int>(known.Keys)) if (!seen.Contains(id)) { var k = known[id]; known.Remove(id); Pay(k.worth, k.type); }
         }
