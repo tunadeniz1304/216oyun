@@ -88,6 +88,15 @@ namespace Casino.Tycoon
         /// Gece neden açılamıyor? Açılabiliyorsa null.
         public string WhyClosed() { foreach (var s in Systems) if (s.WhyClosed() is { } why) return why; return null; }
 
+        
+        /// Kapıları açmadan önce sorulacak şey: "No game tables yet". Yoksa null.
+        public string AskFirst() { foreach (var s in Systems) if (s.AskFirst() is { } why) return why; return null; }
+        string asked;
+        /// Soru soruldu, ikinci basış bekleniyor. Sorulan şey düzelince unutulur.
+        public bool Asked { get { if (asked != null && asked != AskFirst()) asked = null; return asked != null; } }
+        /// "Open the doors" düğmesi: sorulacak bir şey varsa ilk basış sorar, ikincisi açar.
+        public bool PressOpen() { if (Phase == Phase.Day && !Asked && WhyClosed() == null && AskFirst() is { } why) { asked = why; return false; } return OpenNight(); }
+
         public bool OpenNight() { if (Phase != Phase.Day || WhyClosed() != null) return false; StartNight(); return true; }
         void StartNight() { Save(); Clock = 0; LightsOff = false; Go(Phase.Night); foreach (var s in Systems) { s.NightStart(); if (Phase != Phase.Night) return; } }
 
@@ -132,7 +141,7 @@ namespace Casino.Tycoon
         /// Hızlı geçilen gece olduğu yerde gerçek hızına döner: atlanamayacak bir şey oldu (baskın).
         public void StopSkipping() => Skipping = false;
 
-        void Go(Phase p) { Phase = p; PhaseChanged?.Invoke(); }
+        void Go(Phase p) { Phase = p; asked = null; PhaseChanged?.Invoke(); }
 
         /// 21:00 ile 03:00 arası.
         public string ClockText { get { int m = 21 * 60 + (int)(36 * Mathf.Clamp01(Clock / Tuning.NightLength)) * 10; return $"{m / 60 % 24:00}:{m % 60:00}"; } }
