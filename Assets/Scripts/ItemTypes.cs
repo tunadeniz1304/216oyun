@@ -40,6 +40,10 @@ namespace Casino
     /// Salona eklenen bir oda (yalnız House Edge). x, z, w, d duvarların içinde kalan yer, door salona açılan kapının x'i.
     [Serializable] public class RoomZone { public string room; public float x, z, w, d, door; }
 
+    /// Salonda ya da bir odada değiştirilmiş zemin karesi ve duvar parçası (yalnız House Edge, Tycoon/Venue/Decor.cs). room: odanın adı, salonda boş.
+    [Serializable] public class FloorTile { public string room = ""; public int x, z, floor; }
+    [Serializable] public class WallPaint { public string room = ""; public int wall, i, color; }
+
     [Serializable]
     public class LayoutData
     {
@@ -50,6 +54,10 @@ namespace Casino
         public List<RoomZone> rooms = new();
         /// Yapılan tadilatların adları (RenovationKind). Yalnız House Edge doldurur.
         public List<string> works = new();
+        public List<FloorTile> tiles = new();
+        public List<WallPaint> paints = new();
+        /// Zemine ve duvara bugüne kadar verilen para. Geri alınca eski hâline döner, fark kasaya gelir (Shop).
+        public int decor;
     }
 
     public struct SeatSpec { public Vector3 pos; public float yaw, height; public SeatKind kind; }

@@ -12,12 +12,16 @@ namespace Casino
 
         public void Build(LayoutData l)
         {
-            var r = l.room; string k = JsonUtility.ToJson(r); foreach (var z in l.rooms) k += JsonUtility.ToJson(z); var fix = HallState.Of(l); k += fix?.Key; if (k == key) return; key = k; if (root) { if (Application.isPlaying) Destroy(root); else DestroyImmediate(root); /* testler oyun açılmadan çalışır */ }
-            root = new GameObject("Shell"); root.transform.SetParent(transform, false); Pal wall = Palette.RoomWalls[r.wall], wood = Palette.Woods[r.wood]; old = r.look == 1; bool club = r.look == Tycoon.ClubVenue.Look, casino = r.look == Tycoon.CasinoVenue.Look;
+            var r = l.room; string k = JsonUtility.ToJson(r); foreach (var z in l.rooms) k += JsonUtility.ToJson(z); var fix = HallState.Of(l); k += fix?.Key + Tycoon.Decor.Key(l); if (k == key) return; key = k; if (root) { if (Application.isPlaying) Destroy(root); else DestroyImmediate(root); /* testler oyun açılmadan çalışır */ }
+            float w = r.w / 2, d = r.d / 2; root = new GameObject("Shell"); root.transform.SetParent(transform, false); Pal wall = Palette.RoomWalls[r.wall], wood = Palette.Woods[r.wood]; old = r.look == 1; bool club = r.look == Tycoon.ClubVenue.Look, casino = r.look == Tycoon.CasinoVenue.Look;
 
-            var f = new GameObject("Floor"); f.transform.SetParent(root.transform, false); var m = new Mesh { name = "Floor" }; float w = r.w / 2, d = r.d / 2; const float tile = 1.5f;
+            var hall = HallPlan.Hall(l); if (!Tycoon.Decor.Floor(root.transform, l, "", hall, hall.yMax))
+            {
+            var f = new GameObject("Floor"); f.transform.SetParent(root.transform, false); var m = new Mesh { name = "Floor" }; const float tile = 1.5f;
             m.vertices = new[] { new Vector3(-w, 0, -d), new(-w, 0, d), new(w, 0, d), new(w, 0, -d) }; m.uv = new[] { new Vector2(0, 0), new(0, r.d / tile), new(r.w / tile, r.d / tile), new(r.w / tile, 0) }; m.normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up }; m.tangents = new[] { new Vector4(1, 0, 0, 1), new(1, 0, 0, 1), new(1, 0, 0, 1), new(1, 0, 0, 1) }; m.triangles = new[] { 0, 1, 2, 0, 2, 3 };
-            f.AddComponent<MeshFilter>().sharedMesh = m; f.AddComponent<MeshRenderer>().sharedMaterial = Mats.Floor(r.floor); if (fix is { floor: false }) WornParts.Floor(root.transform, HallPlan.Hall(l), r.floor >= 4 && r.floor != Tycoon.CasinoVenue.Carpet);
+            f.AddComponent<MeshFilter>().sharedMesh = m; f.AddComponent<MeshRenderer>().sharedMaterial = Mats.Floor(r.floor);
+            }
+            if (fix is { floor: false }) WornParts.Floor(root.transform, HallPlan.Hall(l), r.floor >= 4 && r.floor != Tycoon.CasinoVenue.Carpet);
 
             var all = HallPlan.All(l); float mid = all.center.y; bool grown = l.rooms.Count > 0;
             var slab = new MeshKit(); slab.Box(new Vector3(0, -.27f, mid), new Vector3(r.w + 2 * T, .5f, all.height + 2 * T), Pal.BeigeDark, .02f); slab.Box(new Vector3(0, -.62f, mid), new Vector3(r.w + 2 * T + .02f, .22f, all.height + 2 * T + .02f), Pal.SlabBrown, .02f);
@@ -33,6 +37,7 @@ namespace Casino
                     // odalar ön kenarı (2) dışarı taşır, yan duvarlar (1 ve 3) onların önünde sürer
                     var kit = new MeshKit(); float e = len / 2; bool end0 = !grown || i != 3, end1 = !grown || i != 1; if (grown) RoomParts.Outer(kit, l, i, hi);
                     if (grown && i == 2) { } else if (old) { OldWall(kit, i, e, hi, wall, wood, door, end0, end1, fix); } else if (club) ClubShell.Side(kit, i, e, hi, wall, wood, end0, end1, fix); else if (casino) CasinoShell.Side(kit, i, e, hi, wall, wood, end0, end1, fix); else if (door) { Run(kit, -e, -World.DoorWidth / 2, hi, wall, wood, end0, false, fix, i); Run(kit, World.DoorWidth / 2, e, hi, wall, wood, false, true, fix, i + 10); if (hi) Lintel(kit, wall, World.DoorWidth, fix); } else Run(kit, -e, e, hi, wall, wood, true, end1, fix, i);
+                    Tycoon.Decor.Outer(kit, l, i, hi);
                     if (fix != null && hi && i == 0) WornParts.Wires(kit, -e, e, fix.power, old); if (fix != null && hi && i == 1) WornParts.Pipes(kit, -e, e, fix.water, old);
                     var g = Mats.Spawn((hi ? "High" : "Low") + i, kit, root.transform, pos); g.transform.localRotation = rot; (hi ? high : low)[i] = g; if (club && !(grown && i == 2)) ClubShell.Neon(g.transform, i, e, hi); if (casino && !(grown && i == 2)) CasinoShell.Glow(g.transform, i, e, hi, fix);
                 }

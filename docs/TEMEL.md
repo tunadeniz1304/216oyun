@@ -285,7 +285,7 @@ VenueStats.DuringNight(G, () => …);      // gece sürerken bir şeyi kapatıp 
 
 ## Isı ve polis
 
-Isının gece sonu hesabını `Heat` yapar: mekân tabanı × mahalle, her $1.000 kâr için 1, sakin gecede −3. Gizlilik ve `Mod.HeatGain` artışı yavaşlatır.
+Isının gece sonu hesabını `Heat` yapar: mekân tabanı × mahalle, her $1.000 kâr için 1, sakin gecede −3. Gizlilik (mekâna göre en çok %50, %60, %70) ve `Mod.HeatGain` artışı yavaşlatır. "Close early" düğmesi `EarlyClose.cs` içindedir.
 
 ```csharp
 G.Add(Stat.Heat, 8, "Noise complaint");          // olayın ısısı olduğu an yazılır, Heat onu yeniden saymaz
@@ -294,6 +294,7 @@ PoliceNumbers.RaidChance(G.Get(Stat.Heat));      // bu ısıda bir gecelik bask�
 G.CountOf(Police.Counter);                       // oyun boyunca gelen baskın sayısı
 G.Find<SecretExit>()?.Flee();                    // içerideki müşterileri tünelden kaçırır (gizli giriş yoksa kapıdan giderler)
 G.StopSkipping();                                // F1'den hızlı geçilen geceyi durdurur: oyuncunun cevaplaması gereken bir şey oldu
+G.ClosedEarly                                    // bu gece 02:00'den önce kapatıldı: mekânın ısısı eklenmez, −3 gelir
 G.CloseEarly();                                  // kapıları şimdi kapatır (5.3); gece sonu işler yine bir kere yapılır
 G.Find<Police>().Rumour(2);                      // bu gecenin baskın şansını aynı zarla yeniden tartar; 0 iptal eder
 ```

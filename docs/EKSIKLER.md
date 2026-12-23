@@ -51,7 +51,7 @@ Müşteri boş masalardan birini rastgele seçiyor, yalnız kasa payına bakıyo
 Isı olaysız gecede 3 düşüyor, bir de Komiser Haydar gelirse ödeyerek düşüyor. Kumarhanede her gece 6, her $1.000 kâr için de 1 artıyor. Gizlilik bunu en çok yarıya indiriyor. İlk mekândaki ışık kapatma dışında, ısı yükselince o gece basılacak bir düğme yok.
 
 **Öneri:** Gece boyunca duran "Close early" düğmesi: daha az para, daha az risk. Kodu hazır, şu an yalnız baskın söylentisi kartında kullanılıyor.
-**Yer:** `Core/Game.cs`, `CloseEarly`.
+**Yer:** `Core/Game.cs`, `CloseEarly`. **Yapıldı (#432):** düğme var, gizlilik tavanı mekânla büyüyor (%50, %60, %70).
 
 ## Oyunun sonu
 

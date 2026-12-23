@@ -17,6 +17,8 @@ namespace Casino.Tycoon
         public bool Skipping { get; private set; }
         /// Işıklar kapalıysa salondaki herkes susar. Her gece açık başlar.
         public bool LightsOff;
+        /// Bu gece kapılar erken kapandı (Tuning.EarlyUntil öncesi): ısısı farklı hesaplanır.
+        public bool ClosedEarly { get; private set; }
 
         public event Action PhaseChanged; public event Action<Stat, float, string> Changed;
         /// Ekran varsa müşterilerin çıkmasını bekletir. Kayıt da dışarıdan bağlanır.
@@ -98,7 +100,7 @@ namespace Casino.Tycoon
         public bool PressOpen() { if (Phase == Phase.Day && !Asked && WhyClosed() == null && AskFirst() is { } why) { asked = why; return false; } return OpenNight(); }
 
         public bool OpenNight() { if (Phase != Phase.Day || WhyClosed() != null) return false; StartNight(); return true; }
-        void StartNight() { Save(); Clock = 0; LightsOff = false; Go(Phase.Night); foreach (var s in Systems) { s.NightStart(); if (Phase != Phase.Night) return; } }
+        void StartNight() { Save(); Clock = 0; LightsOff = ClosedEarly = false; Go(Phase.Night); foreach (var s in Systems) { s.NightStart(); if (Phase != Phase.Night) return; } }
 
         /// Her kare çağrılır. dt = 0 ise oyun duraklatılmıştır.
         public void Tick(float dt)
@@ -115,7 +117,7 @@ namespace Casino.Tycoon
         /// Kapıları şimdi kapatır: müşteriler çıkar, gece sonu işler her zamanki gibi bir kere yapılır (5.3). Olağan kapanış da buradan geçer.
         public void CloseEarly()
         {
-            if (Phase != Phase.Night) return;
+            if (Phase != Phase.Night) return; ClosedEarly = Clock < Tuning.EarlyUntil;
             Clock = Math.Max(Clock, Tuning.NightLength); LightsOff = false; if (RoomEmpty == null || Skipping) EndNight(); else Go(Phase.Closing);
         }
 
