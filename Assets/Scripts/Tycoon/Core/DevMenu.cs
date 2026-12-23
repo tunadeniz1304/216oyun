@@ -33,7 +33,14 @@ namespace Casino.Tycoon
                 group = "Gauges"; foreach (Stat s in Enum.GetValues(typeof(Stat))) { var st = s; float step = s == Stat.Cash ? 500 : 10; Row(s.ToString(), () => s == Stat.Cash ? Lang.Money(G.Cash) : G.Get(st).ToString("0"), ("−", () => G.Add(st, -step, "Dev menu")), ("+", () => G.Add(st, step, "Dev menu"))); }
                 group = "Time"; Button("Skip this night", () => Skip(1)); Button("Skip 10 nights", () => Skip(10)); foreach (var s in G.Systems) { group = s.Id; s.Dev(this); }
             }
-            group = "Old modes"; Button("7 Gece", () => { Close(); GameRunner.I.OpenSevenNights(); }); Button("Arka Oda", () => { Close(); GameRunner.I.OpenBackRoom(); }); Button("Serbest Mod", () => { Close(); GameRunner.I.OpenFree(); }); if (GameMode.OldMenu) Button("House Edge", () => { Close(); GameRunner.I.BackToHouseEdge(); });
+            group = "Menus"; if (G != null) Button("Pause menu", () => { Close(); PauseMenu.I.Open(); }); Button("Settings", () => { Close(); PauseMenu.I.OpenSettings(); }); Button("Look for Turkish on screen", FindTurkish);
+            group = "Old modes"; Button("7 Nights", () => { Close(); GameRunner.I.OpenSevenNights(); }); Button("Back Room", () => { Close(); GameRunner.I.OpenBackRoom(); }); Button("Free Mode", () => { Close(); GameRunner.I.OpenFree(); }); if (GameMode.OldMenu) Button("House Edge", () => { Close(); GameRunner.I.BackToHouseEdge(); });
+        }
+
+        /// O an görünen bütün yazılara bakar. Salondaki tabelalar resimdir, onları göz denetler.
+        void FindTurkish()
+        {
+            var found = LangCheck.In(layer.parent, true); foreach (var t in found) Debug.LogWarning("Türkçe yazı: " + t); Hud.I.Toast(found.Count == 0 ? "No Turkish on this screen" : $"{found.Count} left, first: {found[0]}", found.Count == 0);
         }
 
         /// Gece yarıda durduysa (baskın) menü kapanır, kart görünsün.

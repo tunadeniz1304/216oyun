@@ -19,6 +19,7 @@ namespace Casino
         bool DrawerOn => drawerOpen && GameMode.Building && !(StoryUI.I && StoryUI.I.Talking); static bool InStory => GameMode.Playing;
         /// Sağdaki eşya, salon ya da insan paneli açık mı?
         public bool SideOpen => side != null && side.style.display == DisplayStyle.Flex;
+        public bool HelpOpen => help != null && help.style.display == DisplayStyle.Flex;
         VisualElement stats, bSample, bClear, bUndoSep, dockL, dockR, topR; readonly Dictionary<VisualElement, float> prices = new();
 
         void Awake() => I = this;
@@ -49,7 +50,7 @@ namespace Casino
             sGuest = Stat("MİSAFİR"); sSeat = Stat("OTURAN"); sItem = Stat("EŞYA"); sRoom = Stat("SALON", true);
             var c = topR = Panel("corner"); c.AddToClassList("tr"); c.Add(bUndo = Btn(Ico.Undo, null, () => { B.Cancel(); W.Undo(); }, "Geri al (Ctrl+Z)", "square")); c.Add(bRedo = Btn(Ico.Redo, null, () => { B.Cancel(); W.Redo(); }, "İleri al (Ctrl+Y)", "square")); var s1 = new VisualElement(); s1.AddToClassList("sep"); c.Add(s1); bUndoSep = s1;
             c.Add(bSample = Btn(Ico.Sample, "Örnek salon", () => { B.Cancel(); B.Select(null); W.Remember(); Crowd.I.Clear(); var l = SampleHall.Make(); W.Apply(l, true); IsoCamera.I.Frame(); Toast("Örnek salon kuruldu. Eskisi için Geri al.", true); })); c.Add(bClear = Btn(Ico.Clear, "Boşalt", () => { B.Cancel(); B.Select(null); W.Remember(); W.Apply(SampleHall.Empty(W.data), true); Toast("Salon boşaltıldı. Geri al ile dönebilirsin.", true); }));
-            c.Add(bSound = Btn(Ico.Sound, null, () => { Sfx.Muted = !Sfx.Muted; bSound.Q<Icon>().Kind = Sfx.Muted ? Ico.Mute : Ico.Sound; }, "Ses", "square")); c.Add(Btn(Ico.Help, null, () => { bool show = help.style.display == DisplayStyle.None; if (show) HelpRows(); help.style.display = show ? DisplayStyle.Flex : DisplayStyle.None; }, "Yardım", "square")); c.Add(Btn(Ico.Door, null, GoToMenu, "Ana menü", "square"));
+            c.Add(bSound = Btn(Ico.Sound, null, () => { Tycoon.Settings.Muted = !Tycoon.Settings.Muted; ShowSound(); }, "Ses", "square")); ShowSound(); c.Add(Btn(Ico.Help, null, () => { bool show = help.style.display == DisplayStyle.None; if (show) HelpRows(); help.style.display = show ? DisplayStyle.Flex : DisplayStyle.None; }, "Yardım", "square")); c.Add(Btn(Ico.Door, null, GoToMenu, "Ana menü", "square"));
         }
 
         void Docks()
@@ -58,7 +59,10 @@ namespace Casino
             var r = dockR = Panel("corner"); r.AddToClassList("br"); r.Add(Btn(Ico.CamL, null, () => IsoCamera.I.Turn(-1), "Kamerayı sola çevir (Z)", "square")); r.Add(Btn(Ico.CamR, null, () => IsoCamera.I.Turn(1), "Kamerayı sağa çevir (X)", "square")); r.Add(Btn(Ico.Fit, null, () => IsoCamera.I.Frame(), "Salonu sığdır (F)", "square")); var s = new VisualElement(); s.AddToClassList("sep"); r.Add(s);
             for (int i = 0; i < 4; i++) { int sp = i; var b = Btn(i == 0 ? Ico.Pause : null, i == 0 ? null : i + "x", () => SetSpeed(sp), null, "speed"); speeds.Add((b, sp)); r.Add(b); } SetSpeed(Sim.Speed);
         }
-        static void GoToMenu() { if (GameMode.HouseEdge) Tycoon.GameRunner.I.ToMenu(); else Story.I.ToTitle(); }
+        /// House Edge'de önce duraklat menüsü açılır.
+        static void GoToMenu() { if (GameMode.HouseEdge) Tycoon.PauseMenu.I.Open(); else Story.I.ToTitle(); }
+        /// Ses düğmesinin resmi. Ayarlardan da çağrılır.
+        public void ShowSound() => bSound.Q<Icon>().Kind = Sfx.Muted ? Ico.Mute : Ico.Sound;
         public void SetSpeed(int s) { Sim.Speed = s; foreach (var (e, sp) in speeds) e.EnableInClassList("on", sp == s); }
         int lastSpeed = 1;
         /// Boşluk: durdur ya da devam et. House Edge'de seçili hıza geri döner.

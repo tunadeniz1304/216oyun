@@ -21,9 +21,9 @@ namespace Casino.Tycoon
         readonly List<(VisualElement e, When when)> timed = new(); static readonly Color Bad = new(.78f, .2f, .24f), Dark = new(.12f, .18f, .23f);
         static Game G => Game.I;
 
-        public static readonly (string, string)[] HelpRows = { ("Goal", "Grow from a back room to the biggest casino in town"), ("Day", "Buy items, set up the hall, hire people"), ("Open the doors", "The night begins"), ("Space", "Pause or go on"), ("1 / 2 / 3", "Speed"), ("L", "Turn off the lights at night, only in the first venue"), ("Q / E", "Rotate the item"), ("Shift + click", "Place several"), ("Right drag, wheel", "Move and zoom the camera"), ("Ctrl + Z", "Undo") };
+        public static readonly (string, string)[] HelpRows = { ("Goal", "Grow from a back room to the biggest casino in town"), ("Day", "Buy items, set up the hall, hire people"), ("Open the doors", "The night begins"), ("Space", "Pause or go on"), ("Esc", "Menu and settings"), ("1 / 2 / 3", "Speed"), ("L", "Turn off the lights at night, only in the first venue"), ("Q / E", "Rotate the item"), ("Shift + click", "Place several"), ("Right drag, wheel", "Move and zoom the camera"), ("Ctrl + Z", "Undo") };
 
-        void Awake() => I = this;
+        void Awake() { I = this; gameObject.AddComponent<PauseMenu>(); }
         void Start()
         {
             var doc = GetComponent<UIDocument>().rootVisualElement; layer = Box("root", null); layer.styleSheets.Add(Resources.Load<StyleSheet>("UI/Hud")); layer.style.unityFontDefinition = FontDefinition.FromFont(Resources.Load<Font>("UI/Inter-SemiBold")); AddStyle(layer, "Core");
@@ -49,8 +49,10 @@ namespace Casino.Tycoon
         }
         public void CloseWindow() { if (windowOf == null) return; windowOf = null; ClearPage(); }
 
+        public bool WindowOpen => windowOf != null;
+
         /// Menü, sayfa ya da pencere açıkken salon tuşları çalışmaz.
-        public bool Blocks => title != null || scrim != null;
+        public bool Blocks => title != null || scrim != null || PauseMenu.On;
 
         public static VisualElement Box(string cls, VisualElement parent, bool pick = false) { var e = new VisualElement { pickingMode = pick ? PickingMode.Position : PickingMode.Ignore }; foreach (var c in cls.Split(' ')) e.AddToClassList(c); parent?.Add(e); return e; }
         static void Show(VisualElement e, bool on) => e.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
@@ -96,7 +98,7 @@ namespace Casino.Tycoon
             if (G == null || top == null) return; float c = G.Cash; cashShown = Mathf.Abs(c - cashShown) < 1 ? c : Mathf.Lerp(cashShown, c, 1 - Mathf.Exp(-9 * Time.unscaledDeltaTime)); cash.text = Lang.Money(cashShown); cash.style.color = cashShown < 0 ? Bad : Dark;
             bool dark = G.Phase is Phase.Night or Phase.Closing; nightName.text = dark ? $"NIGHT {G.Night}" : "NIGHT"; night.text = dark ? G.ClockText : G.Core.endless ? $"{G.Night}" : $"{G.Night} / {Tuning.Nights}"; right.style.right = Hud.I.SideOpen ? 366 : 20;
             if (G.Phase == Phase.Day && Time.frameCount % 10 == 0) { var why = G.WhyClosed(); open.EnableInClassList("he-shut", why != null); openSub.text = why ?? "Ready for the night"; }
-            var kb = Keyboard.current; if (kb == null) return; if (G.Phase == Phase.Report && kb.enterKey.wasPressedThisFrame) G.NextDay(); else if (windowOf != null && kb.escapeKey.wasPressedThisFrame) CloseWindow();
+            var kb = Keyboard.current; if (kb == null || PauseMenu.On) return; if (G.Phase == Phase.Report && kb.enterKey.wasPressedThisFrame) G.NextDay(); else if (windowOf != null && kb.escapeKey.wasPressedThisFrame) CloseWindow();
         }
 
         // ---------- ana menü ----------
@@ -105,7 +107,7 @@ namespace Casino.Tycoon
             HideMenu(); title = Box("scrim he-title", layer, true); var box = Box("title-box", title); box.Add(Hud.Text("HOUSE EDGE", "he-logo")); box.Add(Hud.Text("A back room, three thousand dollars and a whole city.", "title-line"));
             Label Item(string text, Action go, string cls = "") { var e = Box("menu " + cls, box, true); var l = Hud.Text(text, "menu-text"); e.Add(l); e.RegisterCallback<ClickEvent>(_ => { Sfx.Play("click"); go(); }); return l; }
             var save = Saves.Read(out var problem); if (save != null) Item($"Continue, night {save.core.night}", GameRunner.I.Continue, "main"); bool sure = !Saves.Exists; Label fresh = null;
-            fresh = Item("New game", () => { if (sure) { GameRunner.I.StartNew(); return; } sure = true; fresh.text = "Erase the old save? Yes"; }, save == null ? "main" : ""); Item("Quit", Quit); if (problem != null) box.Add(Hud.Text(problem, "he-problem")); title.Add(Hud.Text("This game is fiction and does not encourage real gambling.", "title-note"));
+            fresh = Item("New game", () => { if (sure) { GameRunner.I.StartNew(); return; } sure = true; fresh.text = "Erase the old save? Yes"; }, save == null ? "main" : ""); Item("Settings", () => PauseMenu.I.OpenSettings()); Item("Quit", Quit); if (problem != null) box.Add(Hud.Text(problem, "he-problem")); title.Add(Hud.Text("This game is fiction and does not encourage real gambling.", "title-note"));
         }
         public void HideMenu() { title?.RemoveFromHierarchy(); title = null; }
         static void Quit()

@@ -58,7 +58,7 @@ namespace Casino.Tycoon
             {
                 Sim.Hold = true;
                 if (Sim.Speed != speed) Hud.I.SetSpeed(speed);
-                Keys();
+                if (!PauseMenu.On) Keys();
             }
             DrawPins();
         }

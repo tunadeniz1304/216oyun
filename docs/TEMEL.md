@@ -145,6 +145,10 @@ Yeni bir tür gerekirse kendi dosyanda aç: `public static readonly Mod Luck = n
 - Stilini kendi `.uss` dosyana yaz (`Resources/UI/Tycoon/`). `Hud.uss` ve `Core.uss` ortak, onlara ekleme.
 - Yeni yazılar doğrudan İngilizce. Eski Türkçe yazıların İngilizcesi `Lang.Add(("Türkçe", "English"))` ile eklenir.
 - Para yazısı: `Lang.Money(1500)` → `$1,500`.
+- Tabela, afiş ve masa örtüsündeki yazılar resimdir: `Prints.png` Türkçe (eski modlar), `PrintsEN.png` İngilizce. İkisini de `Tools/make_textures.py` üretir, `Mats.cs` dile göre seçer.
+- Türkçe kalan yazıyı `LangScreenTests` ve **Casino > Dil Galerisi** yakalar. O an ekrandakine bakmak için F1: "Look for Turkish on screen". Türkçe özel ad eklersen `LangCheck.Names`'e de yaz.
+- **Duraklat menüsü** (`PauseMenu`) gündüz, gece, harita ve raporda Esc ile açılır. Açıkken `Sim.Dt` 0'dır ve `TycoonHud.I.Blocks` doğrudur. Esc ile kapanan yeni bir şey yazarsan `PauseMenu.EscTaken`'a ekle, yoksa menü de açılır.
+- **Ayarlar** (`Settings`) kayda değil bilgisayara yazılır. Yeni ayar: `Settings`'te bir özellik, `PauseMenu.DrawSettings`'te bir satır.
 
 ## Diğer sorular
 
