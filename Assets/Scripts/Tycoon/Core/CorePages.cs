@@ -23,7 +23,7 @@ namespace Casino.Tycoon
         public static void Report(VisualElement page, NightReport r)
         {
             var p = Card(page, $"Night {r.night}"); var list = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden }; list.AddToClassList("he-list"); p.Add(list); var body = list.contentContainer;
-            float bought = r.Total(Stat.Cash, true); if (bought != 0) Row(body, "Shopping by day", Signed(bought)); foreach (var l in r.lines.Where(l => l.stat == Stat.Cash && !l.day)) Row(body, l.why, Signed(l.amount)); if (r.Total(Stat.Cash) == 0 && !r.lines.Any(l => l.stat == Stat.Cash)) body.Add(Hud.Text("A quiet night. No money changed hands.", "end-line"));
+            float bought = r.Total(Stat.Cash, true); if (bought != 0) Row(body, "Shopping by day", Signed(bought)); foreach (var l in r.lines.Where(l => l.stat == Stat.Cash && !l.day && l.amount != 0)) Row(body, l.why, Signed(l.amount)); if (r.Total(Stat.Cash) == 0 && !r.lines.Any(l => l.stat == Stat.Cash)) body.Add(Hud.Text("A quiet night. No money changed hands.", "end-line"));
             Row(p, "Cash", $"{Lang.Money(r.Start(Stat.Cash))}  →  {Lang.Money(r.End(Stat.Cash))}", "he-sum");
             foreach (var (s, name) in new[] { (Stat.Reputation, "Reputation"), (Stat.Heat, "Heat"), (Stat.Satisfaction, "Satisfaction"), (Stat.Trust, "Customer trust") })
             {
@@ -34,7 +34,7 @@ namespace Casino.Tycoon
 
         public static void Over(VisualElement page)
         {
-            bool done = G.Ending == Game.NightsDone; var p = Card(page, done ? $"{Tuning.Nights} nights" : "It is over"); Row(p, "Cash", Lang.Money(G.Cash)); Row(p, "Total profit", Lang.Money(G.Core.career.profit)); Row(p, "Best night", $"{Lang.Money(G.Core.career.bestNight)}, night {G.Core.career.bestNightNo}");
+            bool done = G.Ending == Game.NightsDone; var p = Card(page, done ? $"{Tuning.Nights} nights" : "It is over"); if (G.Ending == Police.Ending) p.Add(Hud.Text("The police raided your place and sealed the door.", "end-line")); Row(p, "Cash", Lang.Money(G.Cash)); Row(p, "Total profit", Lang.Money(G.Core.career.profit)); Row(p, "Best night", $"{Lang.Money(G.Core.career.bestNight)}, night {G.Core.career.bestNightNo}");
             var b = Buttons(p); if (done) b.Add(Hud.Btn(Ico.Next, "Keep playing", G.KeepPlaying, null, "on")); b.Add(Hud.Btn(Ico.Door, "Main menu", GameRunner.I.ToMenu));
         }
     }

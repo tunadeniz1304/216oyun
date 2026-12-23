@@ -1,0 +1,77 @@
+using UnityEngine;
+
+namespace Casino.Tycoon
+{
+    /// Isı, devriye, baskın ve soygunun bütün sayıları ve şansları. Denge işi (#343) yalnız burayı ayarlar.
+    /// "Öneri" yazanlar kararlarda ve dökümanlarda yok; başlangıç değeridir.
+    public static class PoliceNumbers
+    {
+        // ---------- ısı: BALANCE bölüm 7 ----------
+        public static readonly float[] Venue = { 2, 4, 6 };                    // mekâna göre, bir gecede
+        public const float ProfitStep = 1000, CalmNight = 3;                   // her $1.000 kâra 1 ısı; sakin gece −3
+        public const float PrivacyCut = .02f, PrivacyMost = .5f;               // gizlilik puanı başına, en çok yarısı
+        public static float Of(District d) => d switch { District.Harbor => 1.5f, District.Coast => .8f, _ => 1 };
+
+        // ---------- baskın: KARARLAR "Baskın ve soygun şansı" ----------
+        static readonly (float heat, float raid, float bribe)[] Table = { (100, .35f, .5f), (80, .18f, .5f), (60, .08f, .7f), (30, .03f, .9f), (0, 0, .9f) };
+        static (float heat, float raid, float bribe) Row(float heat) => System.Array.Find(Table, r => heat >= r.heat);
+        /// Bir gecede baskın gelme şansı.
+        public static float RaidChance(float heat) => Row(heat).raid;
+        /// Rüşvetin tutma şansı.
+        public static float BribeChance(float heat) => Row(heat).bribe;
+        public const int SafeNights = 3;                                       // öneri: soyguncu da bu gecelerde gelmez
+        public const float BribeShare = .5f;
+        public const float RaidFrom = 20, RaidTo = 55;                         // öneri: gecenin saniyesi
+        public const float DoorChance = .8f;                                   // öneri: gizli çıkış ne kadar tutar
+        public const int DoorReputation = 5;                                   // BALANCE
+        public static readonly int[] Lawyer = { 2500, 6000, 12000 };           // öneri: mekâna göre
+        /// BALANCE bunu gizli giriş için verir. Öneri: hangi yolla kurtulursa kurtulsun ısı buna iner, yoksa ertesi gece yine aynı şans.
+        public const float HeatAfterRaid = 60;
+
+        // ---------- 5.1 komiser ----------
+        public static readonly int[] Haydar = { 200, 400, 800 };               // öneri: mekâna göre
+        /// BALANCE: her $200, 5 ısı düşürür.
+        public static float BribeHeat(int paid) => paid / 200f * 5;
+        public const int RefuseHeat = 8, RefuseTrust = 4;                      // öneri
+
+        // ---------- 4.3 soygun ----------
+        /// KARARLAR: güvenlik yoksa %10, her fedai +%25, kamera ve kasa odası +%10, en çok %85.
+        public static float BlockChance(int guards, bool camera, bool vault) => Mathf.Min(.85f, .1f + guards * .25f + (camera ? .1f : 0) + (vault ? .1f : 0));
+        public const float RobberyShare = .3f, SafeShare = .5f;                // çelik kasa kaybı yarıya indirir
+        public const int RobberyCash = 1000;                                   // BALANCE: kasada bundan azı varken gelmez
+        /// Öneri: bir gecede soyguncu gelme şansı. Güvenlik caydırır ama hiç bitirmez.
+        public static float RobberyChance(float security) => Mathf.Clamp(.1f - security * .003f, .02f, .1f);
+        public const float RobberySeconds = 18, RobberyWork = 1.5f;
+
+        // ---------- devriye: yalnız 1. mekân ----------
+        public const int FirstPatrol = 2;                                      // öneri: yönlendirmeli ilk gecede yok
+        public const float SightSeconds = .85f;                                // ışığı bu kadar görürse yeter (eski Arka Oda)
+        public const int PatrolHeat = 8, PatrolMissed = 3;                     // öneri; karanlıkta geçerse düşen eskisi gibi 3
+        public const float SecondPatrol = .4f, PlainCar = .5f;                 // öneri: ikinci devriye ve sıradan araba ihtimali
+        public const float PatrolSpeed = 2.4f, CarSpeed = 3.4f;
+    }
+
+    /// Gece sonunda ısı: mekân ve kâr artırır, sakin gece düşürür. Kavga, şikâyet ve devriye kendi ısısını olduğu an yazar.
+    public class Heat : GameSystem
+    {
+        int fights;
+
+        /// Kira, maaş ve öteki giderlerden sonra: kâr net olsun.
+        public override int Order => 50;
+
+        public override void NightStart() => fights = G.CountOf("fights");
+
+        public override void NightEnd(NightReport report)
+        {
+            var venue = VenueDefs.Of(G.Venue.tier);
+            float slow = (1 - Mathf.Min(PoliceNumbers.PrivacyMost, G.Value(Mod.Privacy) * PoliceNumbers.PrivacyCut)) * G.Value(Mod.HeatGain);
+            // ısı 100'deyken kavganın ısısı rapora yazılmaz, o yüzden sayacına da bakılır
+            bool calm = fights == G.CountOf("fights") && !report.lines.Exists(l => l.stat == Stat.Heat && !l.day && l.amount > 0);
+
+            G.Add(Stat.Heat, Tenth(PoliceNumbers.Venue[venue.tier - 1] * PoliceNumbers.Of(venue.district) * slow), "Police interest");
+            G.Add(Stat.Heat, Tenth(Mathf.Max(0, report.Total(Stat.Cash, false)) / PoliceNumbers.ProfitStep * slow), "Big profit");
+            if (calm) G.Add(Stat.Heat, -PoliceNumbers.CalmNight, "Calm night");
+        }
+        static float Tenth(float v) => Mathf.Round(v * 10) / 10;
+    }
+}

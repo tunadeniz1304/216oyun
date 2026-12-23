@@ -1,0 +1,115 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Casino.Tycoon
+{
+    /// 1. mekânın önünden geçen devriye: kapının önündeyken içerideki ışığı görürse ısı artar.
+    /// Işık kapalıyken herkes susar, oyun durur ama saat işler: karanlıkta kalmanın bedeli kazanılmayan paradır.
+    public class Patrol : GameSystem
+    {
+        readonly List<(float at, bool cop)> plan = new();
+        bool caught, passed; // bu araba ışığı gördü mü, kapıyı geçti mi
+
+        public override int Order => 35;
+
+        /// Bu gece geçecek arabalar.
+        public IReadOnlyList<(float at, bool cop)> Plan => plan;
+        /// Devriye ışığı ne kadar gördü, 0-1.
+        public float Seen { get; private set; }
+
+        /// Işık düğmesi yalnız burada var.
+        public bool Here => G.Venue?.tier == 1;
+        /// Sokakta polis arabası var.
+        public static bool Outside => Street.I && Street.I.Police;
+
+        /// Işığı açar, kapatır.
+        public void Switch()
+        {
+            if (!Here || G.Phase != Phase.Night || G.Find<Events>()?.Card != null) return;
+            G.LightsOff = !G.LightsOff;
+            Sfx.Play("switch");
+        }
+
+        // ---------- gece ----------
+        public override void NightStart()
+        {
+            plan.Clear();
+            Forget();
+            if (!Here || G.Night < PoliceNumbers.FirstPatrol) return;
+            var d = G.Dice("patrol");
+            float Between(float from, float to) => Mathf.Lerp(from, to, (float)d.NextDouble());
+            plan.Add((Between(14, 28), true));
+            if (d.NextDouble() < PoliceNumbers.PlainCar) plan.Add((Between(33, 40), false));
+            if (d.NextDouble() < PoliceNumbers.SecondPatrol) plan.Add((Between(47, 58), true));
+        }
+
+        public override void Tick(float dt)
+        {
+            if (G.Skipping) { plan.Clear(); return; } // geçilen gecede ışığı kapatacak kimse yok
+            if (!Street.I || !GameMode.HasStreet || G.Find<Police>()?.Coming == true) return;
+            var car = Street.I;
+            if (car.Police) Watch(dt, car.AtDoor, car.Z < -Street.Zone);
+            else
+            {
+                Forget();
+                if (!car.Busy && plan.Count > 0 && G.Clock >= plan[0].at) Send();
+            }
+        }
+
+        void Send()
+        {
+            bool cop = plan[0].cop;
+            plan.RemoveAt(0);
+            Forget();
+            Street.I.Send(cop, cop ? PoliceNumbers.PatrolSpeed : PoliceNumbers.CarSpeed);
+            if (cop && Sim.Speed > 1 && Hud.I) Hud.I.SetSpeed(1); // hızlı oynayan yetişebilsin
+        }
+
+        /// Devriyenin bir karesi. gone: kapıyı geçti.
+        public void Watch(float dt, bool atDoor, bool gone)
+        {
+            if (gone)
+            {
+                if (!caught && !passed)
+                {
+                    G.Add(Stat.Heat, -PoliceNumbers.PatrolMissed, "Hidden from the patrol");
+                    if (Hud.I) Hud.I.Toast("The patrol drives on. They saw nothing.", true);
+                }
+                passed = true;
+                Seen = 0;
+                return;
+            }
+            if (passed) Forget(); // yeni araba
+            if (caught || !atDoor || G.LightsOff) return;
+            Seen += dt / PoliceNumbers.SightSeconds;
+            if (Seen < 1) return;
+
+            Seen = 0;
+            caught = true;
+            G.Add(Stat.Heat, PoliceNumbers.PatrolHeat, "Patrol saw the light");
+            if (Hud.I) Hud.I.Toast("The patrol saw your lights!");
+            if (Street.I) Street.I.Alarm();
+        }
+
+        void Forget()
+        {
+            caught = passed = false;
+            Seen = 0;
+        }
+
+        public override void NightEnd(NightReport report)
+        {
+            plan.Clear();
+            Forget();
+            if (Street.I) Street.I.Clear();
+        }
+
+        // ---------- ekran ve deneme ----------
+        public override void BuildUI(TycoonHud hud) => LightSwitch.Attach(hud, this, G);
+
+        public override void Dev(DevMenu m)
+        {
+            if (Here) m.Button("Send a patrol", () => { if (G.Phase == Phase.Night) plan.Insert(0, (G.Clock, true)); });
+        }
+    }
+}

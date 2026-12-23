@@ -21,7 +21,7 @@ namespace Casino.Tycoon
         readonly List<(VisualElement e, When when)> timed = new(); static readonly Color Bad = new(.78f, .2f, .24f), Dark = new(.12f, .18f, .23f);
         static Game G => Game.I;
 
-        public static readonly (string, string)[] HelpRows = { ("Goal", "Grow from a back room to the biggest casino in town"), ("Day", "Buy items, set up the hall, hire people"), ("Open the doors", "The night begins"), ("Space", "Pause or go on"), ("1 / 2 / 3", "Speed"), ("Q / E", "Rotate the item"), ("Shift + click", "Place several"), ("Right drag, wheel", "Move and zoom the camera"), ("Ctrl + Z", "Undo") };
+        public static readonly (string, string)[] HelpRows = { ("Goal", "Grow from a back room to the biggest casino in town"), ("Day", "Buy items, set up the hall, hire people"), ("Open the doors", "The night begins"), ("Space", "Pause or go on"), ("1 / 2 / 3", "Speed"), ("L", "Turn off the lights at night, only in the first venue"), ("Q / E", "Rotate the item"), ("Shift + click", "Place several"), ("Right drag, wheel", "Move and zoom the camera"), ("Ctrl + Z", "Undo") };
 
         void Awake() => I = this;
         void Start()
