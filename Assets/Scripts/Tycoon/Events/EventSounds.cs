@@ -18,7 +18,7 @@ namespace Casino.Tycoon
             // kartlar: konuşan nasıl geldi?
             ("1.3", "fight"), ("2.6", "knock"), ("2.8", "knock"),
             ("5.1", "whistle"), ("5.3", "radio"), ("5.5", "knock"),
-            ("6.1", "knock"), ("7.1", "pound"), ("7.2", "pound"), ("7.3", "knock"),
+            ("6.1", "knock"), ("6.5", "shutter"), ("6.7", "cheer"), ("7.1", "pound"), ("7.2", "pound"), ("7.3", "knock"),
             ("9.1", "cheer"), ("9.2", "shutter"), ("9.4", "vip"),
         };
 

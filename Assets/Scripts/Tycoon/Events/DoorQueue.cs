@@ -12,7 +12,7 @@ namespace Casino.Tycoon
 
         /// Kapıda yer bekleyenler. Ekran olmasa da hesaptan bilinir.
         public List<Guest> Waiting(NightSim sim) =>
-            sim == null ? new() : sim.Inside.FindAll(g => g.table == null && !atBar.Contains(g));
+            sim == null ? new() : sim.Inside.FindAll(g => g.table == null && !atBar.Contains(g) && !sim.Kept(g));
 
         public void Clear()
         {

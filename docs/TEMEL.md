@@ -319,6 +319,27 @@ hidden.StolenBy(guest);                  // bu gece kasadan çaldığı
 
 - Ekranda hiçbir yer bu iki tipi adıyla söylemez: kartta "Guest" yazar, ev avantajı panelinde adları geçmez.
 
+## Özel müşteriler
+
+2. mekândan itibaren altı olay (#336): 6.2 VIP kapıda, 6.3 jackpot, 6.4 kasa yetmiyor, 6.5 ünlü, 6.6 senet, 6.7 turist kafilesi. Hepsi `Events/GuestEvents.cs` içinde, sayıları başındaki `SpecialTuning`. Geceler sonrasına kalanı (taksit, senet, ünlünün kalabalığı) `SpecialGuests` kaydeder.
+
+```csharp
+var sim = G.Find<NightShift>().Sim;
+sim.Bring(GuestType.Tourist, 7);         // gece ortasında peş peşe girerler, ilki hemen; vip: true zengin müşteri
+sim.Keep(guest, 2);                      // bu kadar saniye bekler: yer aramaz, oynamaz, gitmez
+sim.SendAway(guest, Leave.Broke);        // nedeniyle gönderir
+G.Find<Debt>().BorrowTonight(1500);      // gece Rıza'dan acil borç, ilk taksit yarın gece
+report.good.Add("...");                  // raporda yeşil cümle; notes kırmızıdır
+```
+
+- **6.2** VIP odada boş yer varsa gelir. Karşılanmazsa `Guest.vip` düşer, cebi sıradan müşterininki olur.
+- **6.3** ihtimali açık slot sayısıyla artar. Kasa yeterse kendisi öder, yetmezse 6.4'ü açar.
+- **6.4** taksitleri `SpecialGuests` her gece sonunda keser. Kasa yetmezse güven ve itibar düşer, borç kalır.
+- **6.6** parası hemen kasadan çıkar, senet 2-4 gece sonra ya ödenir ya kâğıt kalır. İhtimal müşteri güvenine bağlı.
+- **6.7** kasa payını yalnız o gecenin hesabında yükseltir, eşyadaki kural değişmez.
+- İlk balinadan sonra (`Goals.FirstWhale`) 6.2 ve 6.5 daha sık gelir.
+- F1: altı olayın düğmesi, **SpecialGuests** altında kalan taksit ve senetler, "Signed notes are due tonight". Resimler: **Casino > Özel Müşteriler Galerisi**.
+
 ## Hedefler ve unvanlar
 
 Yedi hedefi, ödüllerini ve unvanları `Economy/Goals.cs` tutar. Ödül hedef bitince bir kez verilir. Sağ üstteki panel, kutlama kartı ve haritadaki kilit kendiliğinden güncellenir.
