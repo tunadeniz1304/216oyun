@@ -81,7 +81,11 @@ namespace Casino.Tycoon
                 kind = RoomKind.Vip, name = "VIP room", venue = 2, price = 6000, rent = 200, games = RoomGames.Tables, shut = true, floor = 1, paint = Pal.GoldDark, wood = Pal.WoodBlack,
                 about = "Rich guests come for the tables in this room. Nobody else may enter.", next = "Place a table in it.",
             },
-            new() { kind = RoomKind.Stage, name = "Stage", venue = 3, price = 4000, rent = 120 }, // #338 ile satışa çıkar
+            new()
+            {
+                kind = RoomKind.Stage, name = "Stage", venue = 3, price = 4000, rent = 120, only = StageRoom.Kit, games = RoomGames.None, floor = 1, paint = Pal.RedDark, wood = Pal.WoodBlack,
+                about = "Comes with a platform, a curtain, a piano and a microphone. Performers fill the house.", next = "You can hire performers now.",
+            },
         };
 
         /// 1. mekânda ön yüz bir odadır (kahvehane). Sonrakilerde binanın sokağa bakan yüzü yenilenir; fiyatı ve kirası BALANCE bölüm 5.

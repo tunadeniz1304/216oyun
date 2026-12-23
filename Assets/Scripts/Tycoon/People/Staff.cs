@@ -16,6 +16,8 @@ namespace Casino.Tycoon
         public int raise;
         /// Hikâyesi olan çalışan: Hasan. Sıradan çalışanda ve eski kayıtta boş.
         public string who;
+        /// Sanatçının piyano çalanı; değilse şarkı söyler.
+        public bool pianist;
 
         public const string Hasan = "Hasan";
 
@@ -33,7 +35,7 @@ namespace Casino.Tycoon
             }
             var before = UnityEngine.Random.state;
             UnityEngine.Random.InitState(look);
-            var l = Look.For(Role);
+            var l = Look.For(pianist ? Role.Pianist : Role);
             UnityEngine.Random.state = before;
             return l;
         }
@@ -142,9 +144,13 @@ namespace Casino.Tycoon
         {
             var pool = Data.pools.Find(p => p.role == r.ToString());
             if (pool == null) Data.pools.Add(pool = new Candidates { role = r.ToString() });
+            if (r == Role.Singer) pool.list.RemoveAll(w => w.pianist != NeedsPianist); // şarkıcı varsa adaylar piyanisttir
             while (pool.list.Count < StaffTuning.Candidates) pool.list.Add(NewWorker(r, FreeSkill(pool)));
             return pool;
         }
+
+        /// Sahnede şarkıcı var, piyanist aranıyor.
+        bool NeedsPianist => Data.workers.Exists(w => w.Role == Role.Singer && !w.pianist);
 
         /// Havuzdaki diğer adaylarda olmayan bir yetenek.
         int FreeSkill(Candidates pool)
@@ -157,7 +163,7 @@ namespace Casino.Tycoon
         Worker NewWorker(Role r, int skill)
         {
             var dice = G.Dice("hire" + Data.nextId);
-            var w = new Worker { id = Data.nextId++, role = r.ToString(), skill = skill, wage = StaffTuning.Wage(r, skill) };
+            var w = new Worker { id = Data.nextId++, role = r.ToString(), skill = skill, wage = StaffTuning.Wage(r, skill), pianist = r == Role.Singer && NeedsPianist };
             w.loyalty = dice.Next(StaffTuning.HireLoyaltyMin, StaffTuning.HireLoyaltyMax + 1);
             w.look = dice.Next();
             w.name = FreeName(dice);
@@ -327,6 +333,10 @@ namespace Casino.Tycoon
                     case Role.Janitor: m.Add(Mod.Comfort, 2 + w.skill, why); break;
                     case Role.Guard: m.Add(Mod.Security, 5 + w.skill, why); break;
                     case Role.Doorman: m.Add(Mod.Security, 3 + w.skill, why); break;
+                    case Role.Singer when StageRoom.Ready(w):
+                        m.Add(Mod.Appeal, ShowNumbers.Appeal(w.skill), StaffTuning.Title(w));
+                        m.Times(Mod.Demand, ShowNumbers.Demand(w.skill), StaffTuning.Title(w));
+                        break;
                     case Role.Accountant: m.Times(Mod.Costs, 1 - .03f * w.skill, why); break;
                 }
             }

@@ -25,6 +25,9 @@ namespace Casino.Tycoon
         /// Ekrandaki rol adı.
         public static string Title(Role r) => r switch { Role.Guard => "Bouncer", Role.Janitor => "Cleaner", Role.Singer => "Performer", _ => r.ToString() };
 
+        /// Kişinin işi: sanatçının şarkıcısı ve piyanisti ayrı yazılır.
+        public static string Title(Worker w) => w.Role == Role.Singer ? w.pianist ? "Pianist" : "Singer" : Title(w.Role);
+
         static (int min, int max) Range(Role r) => r switch
         {
             Role.Dealer => (30, 80),
@@ -52,8 +55,8 @@ namespace Casino.Tycoon
             Role.Guard or Role.Waiter => 6,
             Role.Janitor => 4,
             Role.Technician => 3,
-            Role.Doorman or Role.Manager => 2,
-            Role.Accountant or Role.Singer => 1,
+            Role.Doorman or Role.Manager or Role.Singer => 2, // sahnede bir şarkıcı, bir piyanist
+            Role.Accountant => 1,
             _ => int.MaxValue
         };
     }

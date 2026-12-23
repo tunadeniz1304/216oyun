@@ -173,6 +173,21 @@ namespace Casino
             k.Box(V(0, -.085f, -.074f), V(.02f, .06f, .01f), Pal.Black, .003f);
         }
 
+        /// Mikrofon ve çevresinde yanan ampuller.
+        static void StageSign(MeshKit k)
+        {
+            const float w = .78f, h = .52f;
+            Board(k, w, h, Pal.RedDark, Pal.Gold);
+            k.Rod(V(.075f, -.15f, -.075f), V(-.03f, .035f, -.075f), .026f, Pal.Gold, 10);
+            k.Ellipsoid(V(-.055f, .085f, -.08f), V(.075f, .085f, .05f), Pal.Steel, 14, 10);
+            k.Tube(new[] { V(-.115f, .045f, -.08f), V(-.055f, .035f, -.125f), V(.005f, .075f, -.08f) }, .01f, Pal.Gold, 6);
+            var s = k.S;
+            k.S = Sub.Glow;
+            for (int i = 0; i < 7; i++) foreach (int e in new[] { -1, 1 }) k.Ellipsoid(V(Lerp(-w / 2 + .05f, w / 2 - .05f, i / 6f), e * (h / 2 - .045f), -.052f), Vector3.one * .02f, Pal.GlowWarm, 8, 6);
+            foreach (float y in new[] { -.1f, 0, .1f }) foreach (int e in new[] { -1, 1 }) k.Ellipsoid(V(e * (w / 2 - .05f), y, -.052f), Vector3.one * .02f, Pal.GlowWarm, 8, 6);
+            k.S = s;
+        }
+
         // ---------- kulübün ön yüzü ----------
         /// Kapının üstündeki ışıklı saçak ve iki yanındaki sütunlar. Kapı duvarının ekseninde: z dışarı, t duvarın kalınlığı.
         /// Saçak kısadır: uzun olsaydı girişin arkasındaki masaları örterdi.

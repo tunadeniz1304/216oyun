@@ -156,7 +156,8 @@ namespace Casino.Tycoon
             return true;
         }
 
-        void Open(RoomDef r)
+        /// at: denemede odanın yeri; verilmezse satıldığı yer.
+        void Open(RoomDef r, Rect? at = null)
         {
             if (BuildController.I) BuildController.I.Cancel();
             bool drawn = World.I && World.I.data == Hall;
@@ -166,10 +167,11 @@ namespace Casino.Tycoon
                 if (drawn) World.I.Rebuild();
                 return;
             }
-            var lot = Lot(r.kind).Value;
+            var lot = at ?? Lot(r.kind).Value;
             var zone = new RoomZone { room = r.kind.ToString(), x = lot.center.x, z = lot.center.y, w = lot.width, d = lot.height, door = HallPlan.FindDoor(Hall, lot) ?? lot.center.x };
             if (drawn) World.I.AddRoom(zone);
             else Hall.rooms.Add(zone);
+            if (r.kind == RoomKind.Stage) StageRoom.Furnish(Hall, zone);
         }
 
         /// Muhasebeci ancak kasa odası varsa işe alınır.
