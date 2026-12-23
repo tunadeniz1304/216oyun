@@ -7,7 +7,7 @@ using System.Linq;
 //   string line = e.Intro(times).Replace("{name}", worker);      // times: bu kart daha önce kaç kez çıktı
 //   var o = e.Option("bonus");                                   // o.label, o.result, o.fail, o.needs
 //
-// Yer tutucular (gösteren kod doldurur): {name} çalışan, {rival} rakip mekân, {cost} tutar.
+// Yer tutucular (gösteren kod doldurur): {name} çalışan, {rival} rakip mekân, {cost} tutar, {odds} tutma şansı.
 
 namespace Casino.Tycoon
 {
