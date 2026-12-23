@@ -13,7 +13,7 @@ Unity 6000.7.0f1 ile yapılan izometrik kumarhane işletme oyunu. Yol haritası:
 1. **Oturum açınca ilk iş:** yarım işin varsa dalını gönder, sonra nöbete gir ve açık bırak.
    - Kişi: `python Tools/nobet.py`
    - Ajan: `python Tools/nobet.py --olayda-cik` arka planda. Olay gelince kapanır; olayı oku, gereğini yap, yeniden başlat.
-   - İş almadan yalnız izlemek için `--izle`. Kim nerede: `python Tools/nobet.py durum` ya da #368.
+   - İş almadan yalnız izlemek için `--izle`. Kim nerede, hangi iş neyi bekliyor: https://house-edge-yol.vercel.app ya da `python Tools/nobet.py durum`.
 2. **Elin boşsa** betik sıradaki işi sana alır: önce kendi hazır işin, sonra kimde olursa olsun en çok işi bekleten. Dal açılır, issue sana atanır.
 3. **İşi dal gösterir.** GitHub'da `is-NN-...` dalı olan iş alınmıştır. Betiksiz başlıyorsan da önce dalı gönder. Dalı olmayan iş başlamamış sayılır.
 4. **Sahibi çevrimdışıysa** betik issue'ya yazar, 15 dakika ses çıkmazsa işi alır. Vermek istemiyorsan o issue'ya yaz.
