@@ -29,7 +29,7 @@ namespace Casino.EditorTools
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             EditorSceneManager.OpenScene("Assets/Scenes/Casino.unity");
             Problems.Clear();
-            KeepCard = false;
+            KeepCard = KeepStory = false;
             title = name;
             Saves.Dir = Path.Combine(Path.GetTempPath(), "HouseEdgeWalk_" + Guid.NewGuid().ToString("N"));
             Application.logMessageReceived += Listen;
@@ -49,7 +49,7 @@ namespace Casino.EditorTools
         static void Step()
         {
             bool late = EditorApplication.timeSinceStartup > until;
-            if (EditorApplication.isPlaying) AnswerCard();
+            if (EditorApplication.isPlaying) { PassStory(); AnswerCard(); }
             if (!EditorApplication.isPlaying || !late && wait-- > 0) return;
             bool more;
             if (late) { Problems.Add($"gezinti {Longest:0} saniyede bitmedi: {Game.I?.Phase}, saat {Game.I?.Clock:0}, kart {Game.I?.Find<Events>()?.Card?.what.Id ?? "yok"}"); more = false; }
@@ -106,6 +106,15 @@ namespace Casino.EditorTools
             Debug.Log($"{title} kart {card.what.Id}, {Game.I.Phase} {Game.I.Clock:0}. saniye, cevap: {open?.key ?? "yok"}");
             if (open != null) events.Pick(open.key);
             events.Continue();
+        }
+
+        /// true: ara sahne geçilmez, gazete kapatılmaz; gezinti kendisi bakar.
+        public static bool KeepStory;
+        static void PassStory()
+        {
+            if (KeepStory) return;
+            if (Narrator.ScenePlaying) SceneStage.I.Skip();
+            if (PaperView.I) PaperView.I.Close();
         }
 
         public static VisualElement Pin(string name) => Root.Query(className: "map-pin").ToList().Find(p => p.Q<Label>(className: "map-name").text == name);

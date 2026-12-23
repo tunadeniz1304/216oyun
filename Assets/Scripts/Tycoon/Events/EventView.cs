@@ -51,14 +51,14 @@ namespace Casino.Tycoon
         {
             if (Game.I != game) { Remove(); return; }
 
-            events.Step();
-            layer.style.display = GameMode.FullScreen ? DisplayStyle.None : DisplayStyle.Flex;
+            if (!Narrator.Due && !TycoonHud.I.WindowOpen) events.Step(); // önce ara sahne, haciz penceresi ve gazete
+            layer.style.display = GameMode.FullScreen || Narrator.Busy ? DisplayStyle.None : DisplayStyle.Flex;
             if (dirty) DrawCard();
             if (events.Card != null)
             {
                 Sim.Hold = true;
                 if (Sim.Speed != speed) Hud.I.SetSpeed(speed);
-                if (!PauseMenu.On) Keys();
+                if (!PauseMenu.On && !Narrator.Busy) Keys();
             }
             DrawPins();
         }
@@ -86,16 +86,18 @@ namespace Casino.Tycoon
                 speed = Sim.Speed;
                 BuildController.I.Cancel(); // yarım kalan yerleştirme kartın arkasında sürmesin
                 BuildController.I.Select(null);
-                Sfx.Play("talk");
+                Sfx.Play(open.what.Phone ? "ring" : "talk");
             }
 
             dim = TycoonHud.Box("ev-dim", layer, true);
             var card = TycoonHud.Box("panel ev-card", dim, true);
 
             var look = open.what.MakeFace();
-            TycoonHud.Box("ev-face", card).style.backgroundImage = Portraits.Of("event " + look.Key, () => look);
+            if (open.what.Phone) PhoneView.Add(card, look, !wasOpen);
+            else TycoonHud.Box("ev-face", card).style.backgroundImage = Portraits.Of("event " + look.Key, () => look);
 
             var body = TycoonHud.Box("ev-body", card);
+            if (open.what.Phone) body.Add(Hud.Text("ON THE PHONE", "ph-call"));
             body.Add(Hud.Text(open.what.SpeakerName, "ev-who"));
             body.Add(Hud.Text(open.what.Text.title, "ev-title"));
             body.Add(Hud.Text(open.result ?? open.line, "ev-line"));

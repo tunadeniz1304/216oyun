@@ -52,7 +52,7 @@ namespace Casino.Tycoon
         public bool WindowOpen => windowOf != null;
 
         /// Menü, sayfa ya da pencere açıkken salon tuşları çalışmaz.
-        public bool Blocks => title != null || scrim != null || PauseMenu.On;
+        public bool Blocks => title != null || scrim != null || PauseMenu.On || Narrator.Busy;
 
         public static VisualElement Box(string cls, VisualElement parent, bool pick = false) { var e = new VisualElement { pickingMode = pick ? PickingMode.Position : PickingMode.Ignore }; foreach (var c in cls.Split(' ')) e.AddToClassList(c); parent?.Add(e); return e; }
         static void Show(VisualElement e, bool on) => e.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
@@ -98,7 +98,7 @@ namespace Casino.Tycoon
             if (G == null || top == null) return; float c = G.Cash; cashShown = Mathf.Abs(c - cashShown) < 1 ? c : Mathf.Lerp(cashShown, c, 1 - Mathf.Exp(-9 * Time.unscaledDeltaTime)); cash.text = Lang.Money(cashShown); cash.style.color = cashShown < 0 ? Bad : Dark;
             bool dark = G.Phase is Phase.Night or Phase.Closing; nightName.text = dark ? $"NIGHT {G.Night}" : "NIGHT"; night.text = dark ? G.ClockText : G.Core.endless ? $"{G.Night}" : $"{G.Night} / {Tuning.Nights}"; right.style.right = Hud.I.SideOpen ? 366 : 20;
             if (G.Phase == Phase.Day && Time.frameCount % 10 == 0) { var why = G.WhyClosed(); open.EnableInClassList("he-shut", why != null); openSub.text = why ?? "Ready for the night"; }
-            var kb = Keyboard.current; if (kb == null || PauseMenu.On) return; if (G.Phase == Phase.Report && kb.enterKey.wasPressedThisFrame) G.NextDay(); else if (windowOf != null && kb.escapeKey.wasPressedThisFrame) CloseWindow();
+            var kb = Keyboard.current; if (kb == null || PauseMenu.On || Narrator.Busy) return; if (G.Phase == Phase.Report && kb.enterKey.wasPressedThisFrame) G.NextDay(); else if (windowOf != null && kb.escapeKey.wasPressedThisFrame) CloseWindow();
         }
 
         // ---------- ana menü ----------
