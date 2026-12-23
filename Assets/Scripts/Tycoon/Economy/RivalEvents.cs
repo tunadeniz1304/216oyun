@@ -14,6 +14,8 @@ namespace Casino.Tycoon
 
         public override bool CanHappen() => Rivals != null && G.Venue != null;
         public override bool Prepare() => CanHappen();
+        /// Patronlar kapıya gelmez, arar.
+        public override bool Phone => true;
     }
 
     /// 8.1 Kadife Kulüp fiyat indirdi: biz de indiririz, reklam veririz ya da sabotaj yaparız.
@@ -54,7 +56,11 @@ namespace Casino.Tycoon
 
         public override Outcome Choose(string key)
         {
-            if (key == "notice") G.Add(Stat.Trust, RivalNumbers.NoticeTrust, Text.title);
+            if (key == "notice")
+            {
+                G.Add(Stat.Trust, RivalNumbers.NoticeTrust, Text.title);
+                G.Find<Press>()?.Tell(NewsTexts.Notice);
+            }
             else if (key == "rumour")
             {
                 G.Add(Stat.Trust, RivalNumbers.RumourTrust, Text.title);
@@ -122,7 +128,8 @@ namespace Casino.Tycoon
 
         public override string Id => "8.4";
         int Stake => Price(RivalNumbers.Stake);
-        Speaker Boss => rival switch { District.Harbor => Speaker.HarbourBoss, District.Market => Speaker.VelvetBoss, _ => Speaker.PalaceBoss };
+        Speaker Boss => BossOf(rival);
+        public static Speaker BossOf(District d) => d switch { District.Harbor => Speaker.HarbourBoss, District.Market => Speaker.VelvetBoss, _ => Speaker.PalaceBoss };
 
         public override bool Prepare()
         {
@@ -173,6 +180,7 @@ namespace Casino.Tycoon
 
         public override string Id => "8.6";
         public override bool Morning => true;
+        public override bool Phone => false; // haberi personel verir
 
         public override bool Prepare()
         {

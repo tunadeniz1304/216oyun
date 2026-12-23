@@ -142,7 +142,7 @@ namespace Casino.Tycoon
         /// Oyuncu salona bakabiliyorken gösterir: açılış sahnesi, olay kartı, harita ve rapor bitene kadar sırada bekler.
         void Celebrate()
         {
-            bool free = !GameMode.FullScreen && !VenueIntro.Playing && game.Find<Events>()?.Card == null;
+            bool free = !GameMode.FullScreen && !VenueIntro.Playing && !Narrator.Busy && game.Find<Events>()?.Card == null;
             layer.style.display = free ? DisplayStyle.Flex : DisplayStyle.None;
             if (!free) { until += Time.unscaledDeltaTime; return; } // araya giren kart süreyi yemesin
             Place();

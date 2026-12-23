@@ -85,7 +85,7 @@ namespace Casino.Tycoon
             Wire();
             Shut();
 
-            bool free = game.Phase == Phase.Day && first.Guiding && !VenueIntro.Playing && game.Find<Events>()?.Card == null && !(StoryUI.I && StoryUI.I.Talking);
+            bool free = game.Phase == Phase.Day && first.Guiding && !VenueIntro.Playing && !Narrator.Busy && game.Find<Events>()?.Card == null && !(StoryUI.I && StoryUI.I.Talking);
             if (free && first.Advance() is > 0 and var gift) Hud.I.Toast($"The coffee house lends a hand: {Lang.Money(gift)}", true);
             Note(free);
             cue = free ? Now() : null;

@@ -9,6 +9,8 @@ namespace Casino
     public class PersonBody : MonoBehaviour
     {
         public Look look; public Act act; public float walkSpeed; public Vector3? lookAt; public float seatHeight = .45f;
+        /// Ara sahne oyuncusu: oyun dururken de hareket eder.
+        public bool real;
         Transform rig, hips, torso, head, shL, shR, elL, elR, legL, legR, knL, knR, tray; float phase, t, seed; float leanVel;
         struct Pose { public float y, z; public Vector3 hips, torso, head, shL, shR, elL, elR, legL, legR, knL, knR; }
         Pose cur;
@@ -139,7 +141,7 @@ namespace Casino
 
         void LateUpdate()
         {
-            float dt = Sim.Dt; t += dt; var g = Target(); float k = 1 - Exp(-(act == Act.Walk ? 18 : 9) * Max(dt, 0)); if (dt <= 0) return;
+            float dt = real ? Min(Time.unscaledDeltaTime, .05f) : Sim.Dt; t += dt; var g = Target(); float k = 1 - Exp(-(act == Act.Walk ? 18 : 9) * Max(dt, 0)); if (dt <= 0) return;
             cur.y = Lerp(cur.y, g.y, k); cur.z = Lerp(cur.z, g.z, k); void L(ref Vector3 a, Vector3 b) => a = Vector3.Lerp(a, b, k);
             L(ref cur.hips, g.hips); L(ref cur.torso, g.torso); L(ref cur.head, g.head); L(ref cur.shL, g.shL); L(ref cur.shR, g.shR); L(ref cur.elL, g.elL); L(ref cur.elR, g.elR); L(ref cur.legL, g.legL); L(ref cur.legR, g.legR); L(ref cur.knL, g.knL); L(ref cur.knR, g.knR);
             Apply();
