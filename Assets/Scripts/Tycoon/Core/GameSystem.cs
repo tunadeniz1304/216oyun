@@ -20,6 +20,8 @@ namespace Casino.Tycoon
         public virtual void NewGame() { }
         /// Kayıt açıldı, Data dolu.
         public virtual void Loaded() { }
+        /// Mekândan çıkılıyor, G.Venue hâlâ o. Orada kalması gerekeni old'a ya da kendi kaydına yaz (docs/TEMEL.md "Mekân değiştirme").
+        public virtual void MovingOut(VenueData old) { }
         /// Yeni bir mekâna girildi (G.Venue).
         public virtual void MovedIn() { }
         /// Sabah. Her gün bir kere.
@@ -52,6 +54,8 @@ namespace Casino.Tycoon
         public virtual void BuildUI(TycoonHud hud) { }
         /// Harita, rapor ya da son ekranını sen çiziyorsan page'i doldur ve true döndür.
         public virtual bool DrawPage(Phase phase, VisualElement page) => false;
+        /// Taşınma ekranına, ödeme düğmesinin üstüne satır ekle: eski mekânın müdürü (#333) gibi. to: gidilen mekân, G.Venue hâlâ eskisi.
+        public virtual void MovePanel(VenueDef to, VisualElement panel) { }
         /// Seçili eşyanın sağdaki paneline satır ekle.
         public virtual void ItemPanel(ItemData d, VisualElement panel) { }
         /// F1 menüsüne deneme düğmeleri: m.Button("Raid now", StartRaid).

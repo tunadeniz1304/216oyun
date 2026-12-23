@@ -42,6 +42,7 @@ namespace Casino
             {
                 int seed = 20 + wall + (int)def.kind * 4;
                 if (old) RoomView.OldRun(k, seed, x0, x1, hi, def.paint, def.wood, e0, e1, fix);
+                else if (l.room.look == ClubVenue.Look) ClubShell.Run(k, seed, x0, x1, hi, def.paint, def.wood, e0, e1, fix);
                 else RoomView.Run(k, x0, x1, hi, def.paint, def.wood, e0, e1, fix, seed);
             }
             high &= zone != null;

@@ -152,7 +152,7 @@ namespace Casino.Tests
             Assert.IsNull(events.Try("6.1"));
         }
 
-        [Test] public void After_moving_he_may_come_again()
+        [Test] public void Left_in_the_old_venue_he_works_there_and_comes_again_only_when_he_is_free()
         {
             Open();
             Come("play");
@@ -161,6 +161,8 @@ namespace Casino.Tests
             Assert.IsTrue(g.MoveIn(Make.Room(2), 0));
             Assert.IsNull(Hasan);
             Assert.AreEqual(1, memory.Data.plays, "aynı insan");
+            Assert.IsNotNull(events.Try("6.1"), "eski mekânda çalışıyor, müşteri olarak gelmez");
+            g.Core.past[0].people.Clear();
             Assert.IsNull(events.Try("6.1"));
         }
 

@@ -13,8 +13,9 @@ namespace Casino
         public static Material Overlay => overlay ? overlay : overlay = Load("Overlay");
         static Material overlay;
 
-        public static readonly string[] FloorNames = { "Erik halı", "Kırmızı halı", "Lacivert halı", "Yeşil halı", "Parke", "Mermer", "Karo", "Eski tahta" };
-        static readonly string[] FloorKeys = { "FloorPlum", "FloorRed", "FloorNavy", "FloorGreen", "FloorWood", "FloorMarble", "FloorKaro", "FloorPlank" };
+        public static readonly string[] FloorNames = { "Erik halı", "Kırmızı halı", "Lacivert halı", "Yeşil halı", "Parke", "Mermer", "Karo", "Eski tahta", "Dans pisti", "Siyah mermer", "Koyu parke" };
+        /// Son üçü gece kulübüyle gelir (GameMode.FloorChoices).
+        public static readonly string[] FloorKeys = { "FloorPlum", "FloorRed", "FloorNavy", "FloorGreen", "FloorWood", "FloorMarble", "FloorKaro", "FloorPlank", "FloorDance", "FloorBlack", "FloorDark" };
         public static Material Floor(int i) => Load(FloorKeys[Mathf.Clamp(i, 0, FloorKeys.Length - 1)]);
 
         public static Material[] For(int[] subs) { var r = new Material[subs.Length]; for (int i = 0; i < r.Length; i++) r[i] = Of((Sub)subs[i]); return r; }

@@ -65,7 +65,14 @@ namespace Casino.Tycoon
         /// Haritadan mekân alır ve içine girer. Para yetmezse hiçbir şey değişmez.
         public bool MoveIn(VenueData venue, int price)
         {
-            if (Phase != Phase.Map || price > Cash) return false; Core.venue = venue; Add(Stat.Cash, -price, venue.name); foreach (var s in Systems) s.MovedIn(); EnterDay(); return true;
+            if (Phase != Phase.Map || price > Cash) return false; if (Venue is { } old) Leave(old);
+            venue.moved = Night; Core.venue = venue; Add(Stat.Cash, -price, venue.name); foreach (var s in Systems) s.MovedIn(); EnterDay(); return true;
+        }
+
+        /// Eski mekân olduğu gibi saklanır. Ona bağlı durumunu ayırmak isteyen sistem MovingOut içinde yapar.
+        void Leave(VenueData old)
+        {
+            foreach (var s in Systems) s.MovingOut(old); old.left = Night; if (Report is { } r && r.night >= old.moved) old.last = r; Core.past.Add(old);
         }
 
         public void OpenMap() { if (Phase == Phase.Day) Go(Phase.Map); }

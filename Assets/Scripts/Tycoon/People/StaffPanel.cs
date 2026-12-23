@@ -73,13 +73,20 @@ namespace Casino.Tycoon
             window.Add(list);
             if (S.All.Count == 0) list.Add(Hud.Text("Nobody works here yet.", "staff-empty"));
 
-            var order = new List<Worker>(S.All);
+            foreach (var w in InOrder(S.All)) Row(list.contentContainer, w);
+            return list;
+        }
+
+        /// Ekrandaki sıra: role göre, sonra işe giriş sırasıyla.
+        internal static List<Worker> InOrder(IReadOnlyList<Worker> all)
+        {
+            var order = new List<Worker>(all);
             order.Sort((a, b) => Array.IndexOf(StaffTuning.Roles, a.Role) != Array.IndexOf(StaffTuning.Roles, b.Role)
                 ? Array.IndexOf(StaffTuning.Roles, a.Role).CompareTo(Array.IndexOf(StaffTuning.Roles, b.Role))
                 : a.id.CompareTo(b.id));
-            foreach (var w in order) Row(list.contentContainer, w);
-            return list;
+            return order;
         }
+        internal static string TitleOf(Worker w) => w.apprentice ? "Dealer, apprentice" : StaffTuning.Title(w.Role);
 
         void Row(VisualElement list, Worker w)
         {
@@ -88,7 +95,7 @@ namespace Casino.Tycoon
 
             var who = TycoonHud.Box("staff-who", row);
             who.Add(Hud.Text(w.name, "staff-name"));
-            who.Add(Hud.Text(w.apprentice ? "Dealer, apprentice" : StaffTuning.Title(w.Role), "staff-role"));
+            who.Add(Hud.Text(TitleOf(w), "staff-role"));
 
             Dots(row, "Skill", w.skill);
             Dots(row, "Loyalty", w.loyalty);
@@ -171,7 +178,7 @@ namespace Casino.Tycoon
         // ---------- ortak parçalar ----------
         static VisualElement Button(string text, Action act, string cls) => Hud.Btn(null, text, act, null, cls == null ? "staff-btn" : "staff-btn " + cls);
 
-        static void Dots(VisualElement parent, string label, int value)
+        internal static void Dots(VisualElement parent, string label, int value)
         {
             var box = TycoonHud.Box("staff-stat", parent);
             box.Add(Hud.Text(label, "staff-label"));
@@ -198,7 +205,7 @@ namespace Casino.Tycoon
         }
 
         // ---------- yüzler ----------
-        static void Portrait(VisualElement parent, Worker w, string cls) =>
+        internal static void Portrait(VisualElement parent, Worker w, string cls) =>
             TycoonHud.Box(cls, parent).style.backgroundImage = Portraits.Of($"worker {w.role} {w.look} {w.who}", w.MakeLook);
 
         // ---------- masanın paneli ----------

@@ -239,6 +239,31 @@ def plank(im,d,s):
         for x in (off%s+14*S,(off-14*S)%s): 
             for y in (r*h+h*.25,r*h+h*.75): d.ellipse([x-3*S,y-3*S,x+3*S,y+3*S],fill=hexc('#3A2A20')[:3])
 tile('FloorPlank',plank)
+# gece kulubunun zeminleri (2. mekan)
+def dance(im,d,s):
+    h=s//4; cols=['#221E30','#2E2645','#1D1A29','#3B2D60']
+    for i in range(4):
+        for j in range(4):
+            x,y=i*h,j*h; d.rectangle([x,y,x+h,y+h],fill=hexc('#6D4CA8')[:3]); g=h*.022; c=cols[0 if (i+j)%2 else (1 if (i*3+j)%4 else 3)]
+            d.rectangle([x+g,y+g,x+h-g,y+h-g],fill=hexc('#120F1E')[:3]); d.rectangle([x+h*.05,y+h*.05,x+h*.95,y+h*.95],fill=hexc(c)[:3])
+tile('FloorDance',dance)
+def blackmarble(im,d,s):
+    random.seed(21); h=s//2
+    for a in range(2):
+        for b in range(2):
+            t=Image.new('RGB',(h,h),hexc('#2C2A36' if (a+b)%2 else '#262430')[:3]); g=ImageDraw.Draw(t)
+            for k in range(5):
+                x,y=random.random()*h,random.random()*h; dx,dy=random.uniform(-1,1),random.uniform(-1,1); pts=[(x,y)]
+                for q in range(9): x+=dx*h*.09+random.uniform(-.05,.05)*h; y+=dy*h*.09+random.uniform(-.05,.05)*h; pts.append((x,y))
+                g.line(pts,fill=hexc('#4C4860' if k%2 else '#3D394E')[:3],width=(2 if k%2 else 3)*S,joint='curve')
+            im.paste(t,(a*h,b*h)); d.rectangle([a*h,b*h,(a+1)*h,(b+1)*h],outline=hexc('#5B5670')[:3],width=S)
+tile('FloorBlack',blackmarble)
+def darkparquet(im,d,s):
+    random.seed(6); cols=['#43312F','#4B3734','#3A2A2A','#523D38']; rows=8; h=s/rows
+    for r in range(rows):
+        off=(r%2)*s/4
+        for c in range(-1,3): x=c*s/2+off; d.rectangle([x,r*h,x+s/2,(r+1)*h],fill=hexc(cols[(r*3+c%2*2+r//3)%4])[:3],outline=hexc('#271C1D')[:3],width=2*S)
+tile('FloorDark',darkparquet)
 with open(os.path.join(ROOT,'Assets','Scripts','PrintAtlas.cs'),'w',encoding='utf-8') as f:
     f.write('// Tools/make_textures.py tarafindan uretildi; elle degistirme.\nusing System.Collections.Generic;\nusing UnityEngine;\nnamespace Casino\n{\n    public static class PrintAtlas\n    {\n        static readonly Dictionary<string, Rect> R = new Dictionary<string, Rect>\n        {\n')
     for k,(x,y,w,h) in regions.items(): f.write(f'            {{ "{k}", new Rect({(x+1)/N:.6f}f, {1-(y+h-1)/N:.6f}f, {(w-2)/N:.6f}f, {(h-2)/N:.6f}f) }},\n')

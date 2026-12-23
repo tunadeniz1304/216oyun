@@ -97,7 +97,7 @@ namespace Casino
         }
 
         // ---------- izler ----------
-        static void Damage(MeshKit k, int seed, float x0, float x1, float rail, HallState s)
+        internal static void Damage(MeshKit k, int seed, float x0, float x1, float rail, HallState s)
         {
             float l = x1 - x0;
             var dice = new System.Random(seed * 31 + 9);

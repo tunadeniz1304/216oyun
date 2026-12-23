@@ -93,6 +93,7 @@ Bu bir örnek, depoya ekleme.
 | --- | --- |
 | Yeni oyun, ya da sistem kayıtta hiç yok | `NewGame` |
 | Kayıt açıldı | `Loaded` |
+| Eski mekândan çıkılıyor (`G.Venue` hâlâ o) | `MovingOut(old)` |
 | Yeni mekâna girildi | `MovedIn` |
 | Sabah, günde bir kere | `DayStart` |
 | Kapılar açıldı | `NightStart` |
@@ -137,6 +138,7 @@ Yeni bir tür gerekirse kendi dosyanda aç: `public static readonly Mod Luck = n
 | Ortada pencere | `hud.Window("Staff", p => { … }, "Staff")` |
 | Harita, rapor ya da son ekranını çizmek | `DrawPage(phase, page)`, `true` döndür |
 | Seçili eşyanın paneline satır | `ItemPanel(d, panel)` |
+| Taşınma ekranına satır | `MovePanel(to, panel)` |
 | Konuşan kart, kısa söz, baş üstü simge | `StoryUI.I.Choose`, `Whisper`, `Bubble` |
 | Üstte kısa uyarı | `Hud.I.Toast("Not enough cash")` |
 
@@ -281,6 +283,52 @@ PoliceNumbers.BribeHeat(paid, Goals.Has(VenueDefs.FiveQuietNights));   // komise
 - Hedef gece biterse oyun kaydedilmeden kapanınca ödülüyle birlikte geri gider.
 - Liste kapalıdır: "Rafta" olan hedefler eklenmez.
 - `Slot.Right` içindeki ilk panel artık hedeflerdir, seninki altına gelir. Eşya paneli açıkken hedefler küçülür.
+
+## Mekân değiştirme
+
+Haritada "Buy" taşınma ekranını açar (`MoveView`): oyuncu kimin geleceğini seçer, `CityMap.Buy(mekân, gelenler)` öder ve taşır. Ortak kuralları `Venue/Moving.cs` tutar: itibar 10 düşer, ısı yarıya iner. Yeni mekân boş başlar, eskisi **olduğu gibi** kayıtta kalır.
+
+```csharp
+Moving.Past;                             // arkada kalan mekânlar, ilk alınandan başlayarak
+Moving.PastOf(1);                        // o basamaktaki eski mekân, yoksa null
+Moving.OpeningNight;                     // bu gece bu mekânın ilk gecesi mi? Sabaha kadar doğru
+G.Venue.moved; G.Venue.opened;           // taşınılan ve kapıların ilk açıldığı gece (0: daha açılmadı)
+```
+
+**Sistemin mekâna bağlı bir durumu varsa** şunlardan birini seç:
+
+| Durum | Nerede dursun |
+| --- | --- |
+| Eşyaya, odaya ya da binanın yapısına ait | `LayoutData` ya da `ItemData` içinde bir alan. Salonla birlikte saklanır, başka bir şey gerekmez |
+| Her mekân için ayrı ama salonda değil (ev sahibinin zammı) | Kendi kaydında, `tier` ile (`Building.houses`) |
+| Eski mekânda kalmalı, yenisinde baştan başlamalı | `MovingOut(old)` içinde `old`'a yaz, kendi kaydından sil (`Staff`) |
+| Yalnız o mahalleye ya da güne ait | `MovedIn` içinde sıfırla (`Guests`, `CityNights`) |
+| Oyuncunun kendisine ait | Hiçbir şey yapma, kendiliğinden gelir (hedefler, sayaçlar, borç, olayların bekleme süresi) |
+
+- Eşya numaraları her salonda 1'den başlar. Eşya numarası tutan kayıt (krupiyenin masası) taşınınca sıfırlanmalı.
+- `Rooms`, `Renovation`, `Wear`, `G.OutOfUse` ve `G.Value` yalnız içinde oturulan mekânı bilir. Eski mekân için `VenueData`'yı doğrudan oku.
+
+**#333 (müdür ve eski mekân)** `Moving.Past` içindeki `VenueData`'yı okur. Şimdilik hiçbiri işlemez: kira, maaş, gelir ve yıpranma yoktur.
+
+| Alan | Ne |
+| --- | --- |
+| `hall` | Eşyalar (yıpranma, bozukluk, kural, defter değeri), odalar, tadilatlar |
+| `people` | Orada bırakılan personel. `table` o salonun eşya numarasıdır, maaşı `wage` |
+| `last` | Oradaki son gecenin raporu, `night` 0 ise orada hiç gece açılmadı |
+| `moved`, `opened`, `left` | Taşınılan, ilk açılan ve bırakılan gece |
+| `G.Find<Building>().RentTimesOf(tier)` | Kiranın çarpanı, bina alındıysa 0 |
+
+- Satınca listeden çıkar: `G.Core.past.Remove(v)`. Haritadaki "Left there" satırı da kalkar. Kayıtta eski mekânı olmayan oyun vardır (#331'den önce taşınanlar), `PastOf` orada null döner.
+- Müdür adaylarını taşınma ekranına `MovePanel(to, panel)` ile ekle, ödeme düğmesinin üstünde görünür. Ödeme yapılınca `MovedIn` çalışır; az önce bırakılan mekân o anda `G.Core.past[^1]`'dir, satılacaksa oradan çıkar.
+
+**#338 (3. mekân)** bunların hepsini hazır bulur; yazacağı yalnız mekânın kendisidir. Örnek `ClubVenue.cs` ve `ClubShell.cs`:
+
+- `VenueDefs` satırında `hall` (ölçü, ilk zemin ve duvar) ve `newFloor` (zemin tadilatından çıkan zemin).
+- `RoomData.look` için yeni bir sayı, `RoomView.Build` içinde kendi kabuğu, `Mood` içinde kendi gece ışığı.
+- Yeni zemin `Mats.FloorNames` ve `FloorKeys`, yeni duvar `Palette.RoomWalls` listesinin **sonuna**; hangi mekânda seçileceği `GameMode.FloorChoices` ve `WallChoices`. Sonra **Casino > Kurulumu Yenile**.
+- Bugünkü 3. mekân kayıtları yer tutucu salonla açılır; `ClubVenue.Upgrade` gibi bir kere çevir.
+
+F1'de **Moving**: "Move to the nightclub" tek düğmeyle taşır, "Furnish the club for 60 guests" altı oyunu koyar, "Frame" gecenin kare süresini gösterir.
 
 ## Olay nasıl eklenir
 
