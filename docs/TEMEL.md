@@ -204,9 +204,29 @@ m.Times(Renovation.PriceTimes, .5f, "First renovation");   // tadilat bedeline i
 ```
 
 - Sayılar `VenueNumbers.cs` içinde, eşyalarınki `ItemStats.cs` tablosunda.
-- `OutOfUse` cevabı olan eşya (bozuk, krupiyesiz, elektriksiz, susuz) hiçbir değere sayılmaz. "Broken" diyen sistemin ayrıca bir şey düşmesi gerekmez.
+- `OutOfUse` cevabı olan eşya (bozuk, krupiyesiz, elektriksiz, susuz, su basmış odada) hiçbir değere sayılmaz. "Broken" diyen sistemin ayrıca bir şey düşmesi gerekmez.
 - Elektrik yenilenmeden en fazla 2 makine çalışır, ilk konanlar önce. Makine, krupiyesiz oynanan her oyundur; slot sırasındaki her makine ayrı sayılır.
 - Yapılanlar salonun kaydındadır (`LayoutData.works`), yeni mekân tadilatsız başlar. Görünüşleri `WornParts.cs` çizer.
+
+## Yıpranma ve bina
+
+Bozulan eşyalar (`ItemStats` tablosunda `breaks`) her gece yıpranır. Dayanıklılık 30'un altına inince arıza ihtimali başlar.
+
+```csharp
+Wear.Durability(d);                      // 0-100
+Wear.IsBroken(d);                        // çalışmıyor; G.OutOfUse(d) da "Broken" der
+Wear.RepairPrice(d);                     // fiyatın beşte biri
+m.Times(Mod.Breakdown, .5f, "Spare parts");   // arıza ihtimalini değiştirmek
+G.Find<Wear>().FundTonight;              // bu geceki bakım fonu, gece sonunda "Maintenance" adıyla düşer
+G.Value(Building.RentTimes);             // ev sahibinin zamları (1.2), bina satın alındıysa 0
+Building.IsFlooded(RoomKind.Bar);        // odayı su bastı mı?
+VenueStats.DuringNight(G, () => …);      // gece sürerken bir şeyi kapatıp açmak: masalar, bar ve konfor hemen değişir
+```
+
+- Yıpranma eşyanın kaydındadır: `ItemData.wear` (0 yeni, 100 bitik) ve `broken`. Eski kayıtta alan yoktur, eşya yeni sayılır. Eşyayı değiştiren kod bunlara dokunmaz, `World.Replace` salondakini korur.
+- Bozuk eşya tamir edilene kadar kapalıdır. Teknisyen varsa bedava, yoksa gece tıklayınca ya da gündüz panelinden.
+- Atlanan gecede eşya yıpranır ama bozulmaz.
+- Sayılar `Wear.cs` ve `BuildingEvents.cs` başında.
 
 ## Olay nasıl eklenir
 
