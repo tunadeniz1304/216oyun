@@ -9,7 +9,11 @@ namespace Casino.Tycoon
         // ---------- ısı: BALANCE bölüm 7 ----------
         public static readonly float[] Venue = { 2, 4, 6 };                    // mekâna göre, bir gecede
         public const float ProfitStep = 1000, CalmNight = 3;                   // her $1.000 kâra 1 ısı; sakin gece −3
-        public const float PrivacyCut = .02f, PrivacyMost = .5f;               // gizlilik puanı başına, en çok yarısı
+        /// Öneri (#432), mekâna göre: gizlilik puanı başına ne kadar, en çok ne kadar keser.
+        /// Kumarhanenin puanı küçük: bina ve ön cephe 35 veriyor, gizli girişin 8'i de tavanın altında kalsın.
+        public static readonly float[] PrivacyCut = { .02f, .02f, .016f }, PrivacyMost = { .5f, .6f, .7f };
+        /// Gizlilik ısı artışının kaçta kaçını bırakır?
+        public static float Unseen(int tier, float privacy) => 1 - Mathf.Min(PrivacyMost[tier - 1], privacy * PrivacyCut[tier - 1]);
         public static float Of(District d) => d switch { District.Harbor => 1.5f, District.Coast => .8f, _ => 1 };
 
         // ---------- baskın: KARARLAR "Baskın ve soygun şansı" ----------
@@ -66,7 +70,7 @@ namespace Casino.Tycoon
         public const float PatrolSpeed = 2.4f, CarSpeed = 3.4f;
     }
 
-    /// Gece sonunda ısı: mekân ve kâr artırır, sakin gece düşürür. Kavga, şikâyet ve devriye kendi ısısını olduğu an yazar.
+    /// Gece sonunda ısı: mekân ve kâr artırır, sakin gece ve erken kapatmak düşürür. Kavga, şikâyet ve devriye kendi ısısını olduğu an yazar.
     public class Heat : GameSystem
     {
         int fights;
@@ -79,14 +83,15 @@ namespace Casino.Tycoon
         public override void NightEnd(NightReport report)
         {
             var venue = VenueDefs.Of(G.Venue.tier);
-            float slow = (1 - Mathf.Min(PoliceNumbers.PrivacyMost, G.Value(Mod.Privacy) * PoliceNumbers.PrivacyCut)) * G.Value(Mod.HeatGain);
+            float slow = PoliceNumbers.Unseen(venue.tier, G.Value(Mod.Privacy)) * G.Value(Mod.HeatGain);
             // ısı 100'deyken kavganın ısısı rapora yazılmaz, o yüzden sayacına da bakılır
             bool calm = fights == G.CountOf("fights") && !report.lines.Exists(l => l.stat == Stat.Heat && !l.day && l.amount > 0);
 
             G.Add(Stat.Heat, G.Find<OldVenues>()?.HeatTonight ?? 0, "Old venue"); // sakin gece sorulduktan sonra: onu bozmaz
-            G.Add(Stat.Heat, Tenth(PoliceNumbers.Venue[venue.tier - 1] * PoliceNumbers.Of(venue.district) * slow), "Police interest");
+            if (!G.ClosedEarly) G.Add(Stat.Heat, Tenth(PoliceNumbers.Venue[venue.tier - 1] * PoliceNumbers.Of(venue.district) * slow), "Police interest");
             G.Add(Stat.Heat, Tenth(Mathf.Max(0, report.Profit) / PoliceNumbers.ProfitStep * slow), "Big profit");
-            if (calm) G.Add(Stat.Heat, -PoliceNumbers.CalmNight, "Calm night");
+            // erken kapatılan gece olay çıksa da sakin sayılır
+            if (calm || G.ClosedEarly) G.Add(Stat.Heat, -PoliceNumbers.CalmNight, G.ClosedEarly ? "Closed early" : "Calm night");
         }
         static float Tenth(float v) => Mathf.Round(v * 10) / 10;
     }

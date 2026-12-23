@@ -1,0 +1,8 @@
+/* Close early düğmesi: panelin kutusu görünmez, düğme kendi kutusunu taşır. */
+
+.panel.he-panel.early { padding: 0; background-color: rgba(0, 0, 0, 0); border-width: 0; }
+.early .early-btn { margin: 0; }
+.early .early-ask { background-color: #C77B1E; border-color: #E2A24E; border-bottom-color: #8A5412; color: #FFFFFF; }
+.early .early-ask:hover { background-color: #D68A2C; border-color: #F0B563; }
+.early .early-shut { opacity: 0.6; }
+.early.early-none > * { display: none; }
