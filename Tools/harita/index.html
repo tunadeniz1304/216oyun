@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>House Edge yol haritası</title>
+<meta name="description" content="House Edge oyununun 38 işi: hangisi bitti, hangisi kimde, sırada ne var.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M4 3v5h8v5' fill='none' stroke='%231F2D3B' stroke-width='2'/><circle cx='4' cy='3' r='2.5' fill='%231F2D3B'/><circle cx='12' cy='13' r='2.5' fill='%23A32D3B'/></svg>">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap">
+<style>
+/* Renkler ve yazı tipi oyunun kendi arayüzünden (Assets/Resources/UI). Kırmızı yalnız "şu an" demek. */
+:root{color-scheme:light;--kagit:#F3EBDD;--kart:#FFFDF8;--murekkep:#1F2D3B;--soluk:#5A5347;--cizgi:#C9BDA8;--kirmizi:#A32D3B}
+*{box-sizing:border-box}
+body{margin:0;background:var(--kagit);color:var(--murekkep);font:400 15px/1.45 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--kirmizi);outline-offset:2px}
+.sar{max-width:1480px;margin:0 auto;padding:0 24px}
+header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 56px;padding-top:28px;align-items:end}
+h1{font-size:28px;line-height:1.15;font-weight:600;letter-spacing:-.01em;margin:0}
+h2{font-size:15px;font-weight:600;margin:0 0 8px}
+.sayi{margin:6px 0 0;color:var(--soluk)}
+.serit{display:flex;gap:3px;margin-top:14px;max-width:640px}
+.serit i{flex:1;height:14px;background:transparent;border:1px solid var(--cizgi)}
+.serit .bitti{background:var(--murekkep);border-color:var(--murekkep)}
+.serit .suruyor{background:var(--kirmizi);border-color:var(--kirmizi)}
+.serit .hazir{border:2px solid var(--kirmizi)}
+.kisiler{margin:0;display:grid;grid-template-columns:auto auto;gap:4px 16px}
+.kisiler dt{font-weight:600}
+.kisiler dd{margin:0;color:var(--soluk)}
+.kisiler .acik{color:var(--murekkep)}
+.simdi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:24px 56px;margin-top:32px;padding-bottom:28px;border-bottom:1px solid var(--cizgi)}
+.simdi ol{list-style:none;margin:0;padding:0}
+.simdi li button{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:0 10px;width:100%;min-height:44px;align-items:center;text-align:left;background:none;border:0;border-top:1px solid var(--cizgi);padding:8px 0}
+.simdi li button:hover .ad{text-decoration:underline;text-underline-offset:3px}
+.simdi .no{font-weight:600;color:var(--kirmizi)}
+.simdi .yan{color:var(--soluk);font-size:14px;text-align:right}
+.simdi p{margin:0;color:var(--soluk);max-width:46ch}
+.ust{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center;margin:24px 0 8px}
+.ust h2{margin:0}
+.anahtar{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0;padding:0;list-style:none;color:var(--soluk);font-size:14px}
+.anahtar li{display:flex;align-items:center;gap:7px}
+.anahtar i{width:20px;height:14px;border-radius:3px}
+.tazelik{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:14px;color:var(--soluk)}
+.tazelik button{min-height:36px;padding:0 14px;background:none;border:1px solid var(--murekkep);border-radius:4px;color:var(--murekkep)}
+.tazelik button:hover{background:var(--murekkep);color:var(--kagit)}
+.tazelik button:disabled{opacity:.45;cursor:default;background:none;color:var(--murekkep)}
+.kaydir{overflow-x:auto;padding:12px 0 40px}
+#harita{position:relative;margin:0 auto}
+#harita svg{position:absolute;inset:0;overflow:visible}
+path{fill:none;stroke:var(--murekkep);stroke-width:2;stroke-linecap:round}
+path.kapali{stroke:#857A67;stroke-width:1.75;stroke-dasharray:1 4.5}
+.is{position:absolute;display:flex;flex-direction:column;justify-content:center;border-radius:4px;padding:5px 9px;text-align:left;font-size:12.5px;line-height:1.25;border:1px solid #9C917E;background:var(--kart);overflow:hidden}
+.is b{font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.is span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.is:hover{border-color:var(--murekkep)}
+.bekliyor{color:var(--soluk);border-style:dashed}
+.is.bitti,.anahtar .bitti{background:var(--murekkep);border:1px solid var(--murekkep);color:#F3EBDD}
+.is.suruyor,.anahtar .suruyor{background:var(--kirmizi);border:1px solid var(--kirmizi);color:#fff}
+.is.hazir,.anahtar .hazir{border:2px solid var(--kirmizi);background:var(--kart)}
+.anahtar .bekliyor{border:1px dashed #9C917E;background:var(--kart)}
+.kucuk .is{padding:0;align-items:center;font-size:13px}
+.kucuk .is b{display:block}
+.kucuk .is .kim,.kucuk .is .ad{display:none}
+.buyuk .is .no{display:none}
+.secili .is:not(.yolda){opacity:.28}
+.secili path:not(.yolda){opacity:.12}
+.secili path.yolda{stroke:var(--kirmizi);stroke-width:2.5}
+.is.bu{outline:3px solid var(--kirmizi);outline-offset:3px}
+#detay{position:fixed;left:0;right:0;bottom:0;background:var(--kart);border-top:2px solid var(--murekkep);z-index:2}
+#detay[hidden]{display:none}
+#detay .sar{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr) auto;gap:8px 40px;padding-top:16px;padding-bottom:18px;align-items:start}
+#detay h2{font-size:18px;line-height:1.3;margin:0}
+#detay p{margin:2px 0 0}
+#detay .bag{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:8px}
+#detay .bag a{padding:6px 0;text-underline-offset:3px}
+#detay ul{margin:2px 0 10px;padding:0;list-style:none}
+#detay li button{background:none;border:0;padding:3px 0;text-align:left;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--cizgi)}
+#detay .iki{display:grid;grid-template-columns:1fr 1fr;gap:0 32px;max-height:30vh;overflow:auto}
+#detay h3{font-size:14px;font-weight:600;margin:0}
+#kapat{min-height:44px;padding:0 16px;background:none;border:1px solid var(--murekkep);border-radius:4px}
+body.detayli{padding-bottom:240px}
+@media (max-width:760px){
+  .sar{padding:0 16px}
+  header{grid-template-columns:1fr;padding-top:20px}
+  h1{font-size:24px}
+  .serit{gap:2px}
+  .tazelik{margin-left:0;width:100%;justify-content:space-between}
+  .tazelik button{min-height:44px}
+  #detay .sar{grid-template-columns:minmax(0,1fr) auto;gap:8px 16px}
+  #detay .iki{grid-column:1/-1;grid-row:2;max-height:26vh}
+  body.detayli{padding-bottom:46vh}
+}
+</style>
+</head>
+<body>
+<div class="sar">
+  <header>
+    <div><h1>House Edge yol haritası</h1><p class="sayi" id="sayi"></p><div class="serit" id="serit" aria-hidden="true"></div></div>
+    <dl class="kisiler" id="kisiler"></dl>
+  </header>
+  <section class="simdi">
+    <div><h2>Şu an yapılıyor</h2><div id="suren"></div></div>
+    <div><h2>Hemen alınabilir</h2><div id="hazir"></div></div>
+  </section>
+  <div class="ust">
+    <h2>İşlerin yolu</h2>
+    <ul class="anahtar"><li><i class="bitti"></i>Bitti</li><li><i class="suruyor"></i>Yapılıyor</li><li><i class="hazir"></i>Alınabilir</li><li><i class="bekliyor"></i>Bekliyor</li></ul>
+    <div class="tazelik"><span id="taze" role="status"></span><button id="yenile" type="button">Yenile</button></div>
+  </div>
+</div>
+<div class="sar"><div class="kaydir"><div id="harita"></div></div></div>
+<aside id="detay" hidden aria-label="Seçilen iş"><div class="sar"><div id="kim"></div><div class="iki" id="baglar"></div><button id="kapat" type="button">Kapat</button></div></aside>
+
+<script id="ilk" type="application/json">{"time":"2026-12-23T09:26:10Z","jobs":[
+{"n":307,"no":1,"t":"Ortak temel: House Edge modu, kayıt ve ortak arayüzler","s":"closed","o":["ahmetkrkyn0"],"d":[]},
+{"n":308,"no":2,"t":"43 olayın İngilizce metinleri ve seçenekleri","s":"closed","o":["berkekus"],"d":[]},
+{"n":309,"no":3,"t":"10 personel ve 6 müşteri tipinin görünüşü","s":"closed","o":["berkekus"],"d":[]},
+{"n":310,"no":4,"t":"1. mekânın yeni eşyaları ve İngilizce eşya adları","s":"closed","o":["tunadeniz1304"],"d":[]},
+{"n":311,"no":5,"t":"Gece simülasyonu: müşteri, ev avantajı, gelir, memnuniyet, itibar, güven","s":"closed","o":["ahmetkrkyn0"],"d":[307]},
+{"n":312,"no":6,"t":"Şehir haritası ekranı","s":"closed","o":["tunadeniz1304"],"d":[307]},
+{"n":313,"no":7,"t":"Personel sistemi: 10 rol, 3 aday, yetenek, maaş, sadakat","s":"closed","o":["berkekus"],"d":[307,309]},
+{"n":314,"no":8,"t":"Olay altyapısı: ikon, kart, süre, büyüme, sabit geceler","s":"closed","o":["berkekus"],"d":[307,308]},
+{"n":315,"no":9,"t":"İlk mekânı alma, ara sahne ve yönlendirmeli ilk gece","s":"closed","o":["tunadeniz1304"],"d":[310,311,312,313]},
+{"n":316,"no":10,"t":"Gece raporu, giderler ve eksi nakit","s":"closed","o":["ahmetkrkyn0"],"d":[311,313]},
+{"n":317,"no":11,"t":"Oda sistemi ve 1. mekânın odaları","s":"closed","o":["tunadeniz1304"],"d":[307,310]},
+{"n":318,"no":12,"t":"Tadilat ve mekânın beş değeri","s":"closed","o":["tunadeniz1304"],"d":[311,317]},
+{"n":319,"no":13,"t":"İngilizce arayüz ve ayarlar menüsü","s":"open","o":["ahmetkrkyn0"],"d":[316]},
+{"n":320,"no":14,"t":"Olaylar: salon krizleri","s":"closed","o":["berkekus"],"d":[311,313,314]},
+{"n":321,"no":15,"t":"Müşteri tipleri: esnaf, turist, kumarbaz","s":"closed","o":["berkekus"],"d":[309,311]},
+{"n":322,"no":16,"t":"Isı, devriye, baskın ve soygun","s":"closed","o":["ahmetkrkyn0"],"d":[310,311,313,314]},
+{"n":323,"no":17,"t":"Olaylar: personel","s":"closed","o":["berkekus"],"d":[313,314]},
+{"n":324,"no":18,"t":"Dayanıklılık, arızalar ve bina olayları","s":"closed","o":["tunadeniz1304"],"d":[313,314,318]},
+{"n":325,"no":19,"t":"Banka, tefeci, haciz ve yeraltı olayları","s":"open","o":["ahmetkrkyn0"],"d":[314,316,317]},
+{"n":326,"no":20,"t":"Hedefler ve unvanlar","s":"open","o":["ahmetkrkyn0"],"d":[315,318,322]},
+{"n":327,"no":21,"t":"Rakipler, haftalık sıralama ve rakip olayları","s":"open","o":["ahmetkrkyn0"],"d":[311,312,313,314]},
+{"n":328,"no":22,"t":"Olaylar: Hasan Amca, derbi, Necmi'nin dersi, bayram","s":"closed","o":["berkekus"],"d":[313,314,321]},
+{"n":329,"no":23,"t":"1. mekân tamam: birlikte deneme","s":"open","o":["tunadeniz1304","ahmetkrkyn0","berkekus"],"d":[315,316,317,318,319,320,321,322,323,324,325,326,327,328]},
+{"n":330,"no":24,"t":"Roket, mayın ve video poker makineleri","s":"closed","o":["tunadeniz1304"],"d":[310,311]},
+{"n":331,"no":25,"t":"Gece kulübü: 2. mekân","s":"open","o":["tunadeniz1304"],"d":[315,317,326,330]},
+{"n":332,"no":26,"t":"2. mekânın odaları: slot salonu, kasa odası, gizli giriş, VIP","s":"open","o":["tunadeniz1304"],"d":[317,322,331]},
+{"n":333,"no":27,"t":"Müdür ve eski mekân","s":"open","o":["ahmetkrkyn0"],"d":[313,316,331]},
+{"n":334,"no":28,"t":"Hileci müşteri ve sivil polis","s":"open","o":["berkekus"],"d":[314,321,331]},
+{"n":335,"no":29,"t":"Olaylar: sivil polis, baskın söylentisi, vergi müfettişi","s":"open","o":["ahmetkrkyn0"],"d":[313,322,334]},
+{"n":336,"no":30,"t":"Olaylar: özel müşteriler","s":"open","o":["berkekus"],"d":[314,321,325,332]},
+{"n":337,"no":31,"t":"2. mekân tamam: birlikte deneme","s":"open","o":["tunadeniz1304","ahmetkrkyn0","berkekus"],"d":[329,330,331,332,333,334,335,336]},
+{"n":338,"no":32,"t":"Kumarhane: 3. mekân ve sahne","s":"open","o":["tunadeniz1304"],"d":[330,332,333]},
+{"n":339,"no":33,"t":"Sanatçı, balina ve yeni otel olayı","s":"open","o":["berkekus"],"d":[313,321,336,338]},
+{"n":340,"no":34,"t":"Gazete, telefon ve büyük anlar","s":"open","o":["berkekus"],"d":[316,322,325,327,331]},
+{"n":341,"no":35,"t":"Kariyer özeti, oyun sonu ve sınırsız devam","s":"open","o":["ahmetkrkyn0"],"d":[325,326,327]},
+{"n":342,"no":36,"t":"Sesler, mekân renkleri ve polis ışığı","s":"open","o":["tunadeniz1304"],"d":[322,331,338]},
+{"n":343,"no":37,"t":"Denge: 60 geceyi kendi oynayan bot","s":"open","o":["ahmetkrkyn0"],"d":[337,339]},
+{"n":344,"no":38,"t":"Son deneme ve teslim sürümü","s":"open","o":["tunadeniz1304","ahmetkrkyn0","berkekus"],"d":[337,338,339,340,341,342,343]}
+]}</script>
+<script>
+"use strict";
+// İlk çizim yukarıdaki kayıttan gelir; sonra yalnız o günden beri değişenler GitHub'dan sorulur (yenileme başına 3 istek, girişsiz sınır saatte 60).
+const REPO = "tunadeniz1304/216oyun", API = `https://api.github.com/repos/${REPO}/`, NOBET = 368, ARA = 4 * 60e3, CEVRIMICI = 12 * 60e3;
+const AD = {tunadeniz1304: "Tuna", ahmetkrkyn0: "Ahmet", berkekus: "Berke"}, EKIP = ["OWNER", "MEMBER", "COLLABORATOR"];
+const DURUM = {bitti: "Bitti", suruyor: "Yapılıyor", hazir: "Alınabilir", bekliyor: "Bekliyor"};
+const $ = id => document.getElementById(id), ad = k => AD[k] || k, saat = t => new Date(t).toLocaleTimeString("tr-TR", {hour: "2-digit", minute: "2-digit"});
+const yap = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+const ilk = JSON.parse($("ilk").textContent);
+let veri = {time: ilk.time, taze: 0, jobs: Object.fromEntries(ilk.jobs.map(j => [j.n, j])), prs: {}, dallar: [], kisiler: {}};
+try { const k = JSON.parse(localStorage.getItem("yol")); if (k && k.time > veri.time) veri = k; } catch {}
+let secili = +location.hash.slice(1) || 0, izin = 0, yukleniyor = false;
+
+/* ---- veri ---- */
+async function gh(yol) {
+  const r = await fetch(API + yol);
+  if (!r.ok) { if (r.headers.get("x-ratelimit-remaining") === "0") izin = +r.headers.get("x-ratelimit-reset") * 1000; throw new Error(r.status); }
+  return r.json();
+}
+function isOku(x) {
+  const m = /^\[(\d+)\]\s*(.+)/.exec(x.title); if (!m || !EKIP.includes(x.author_association)) return null;
+  const d = /Önce bitmeli:\*\*([\s\S]*?)(?:\n\s*\n\s*(?!-)|\*\*|$)/.exec((x.body || "").replace(/\r/g, ""));
+  return {n: x.number, no: +m[1], t: m[2].trim(), s: x.state, o: x.assignees.map(a => a.login), d: d ? [...d[1].matchAll(/#(\d+)/g)].map(a => +a[1]) : []};
+}
+async function yenile() {
+  if (yukleniyor || Date.now() < izin) return tazelik();
+  yukleniyor = true; tazelik();
+  try {
+    const bas = Date.now(), once = new Date(new Date(veri.time) - 12e4).toISOString().slice(0, 19) + "Z";
+    const [refs, yorum] = await Promise.all([gh("git/matching-refs/heads/is-"), gh(`issues/${NOBET}/comments?per_page=100`)]);
+    for (let s = 1; s < 6; s++) {
+      const liste = await gh(`issues?state=all&sort=updated&direction=asc&per_page=100&page=${s}&since=${once}`);
+      for (const x of liste) {
+        if (x.pull_request) veri.prs[x.number] = {acik: x.state === "open", kapatir: [...(x.body || "").matchAll(/closes\s+#(\d+)/gi)].map(a => +a[1])};
+        else { const j = isOku(x); if (j) veri.jobs[j.n] = j; }
+      }
+      if (liste.length < 100) break;
+    }
+    veri.dallar = refs.map(r => r.ref.slice(11));
+    veri.kisiler = {};
+    for (const c of yorum) if (c.body.includes("<!-- nobet -->") && EKIP.includes(c.author_association)) veri.kisiler[c.user.login] = {son: +new Date(c.updated_at), cikti: c.body.includes("çevrimdışı")};
+    veri.time = new Date(bas).toISOString().slice(0, 19) + "Z"; veri.taze = bas; veri.hata = 0;
+    try { localStorage.setItem("yol", JSON.stringify(veri)); } catch {}
+  } catch { veri.hata = Date.now(); }
+  yukleniyor = false; ciz();
+}
+
+/* ---- hesap ---- */
+function hesapla() {
+  const isler = Object.values(veri.jobs).sort((a, b) => a.no - b.no), var_ = new Map(isler.map(j => [j.n, j]));
+  for (const j of isler) { j.ust = j.d.filter(n => var_.has(n)); j.alt = []; }
+  for (const j of isler) for (const p of j.ust) var_.get(p).alt.push(j.n);
+  const gez = (n, yon, s = new Set()) => { for (const k of var_.get(n)[yon]) if (!s.has(k)) { s.add(k); gez(k, yon, s); } return s; };
+  for (const j of isler) {
+    j.once = gez(j.n, "ust"); j.sonra = gez(j.n, "alt");
+    j.engel = j.ust.filter(n => var_.get(n).s === "open");
+    j.dal = veri.dallar.find(d => new RegExp(`^is-0*${j.no}(-|$)`).test(d));
+    j.pr = +Object.keys(veri.prs).find(p => veri.prs[p].acik && veri.prs[p].kapatir.includes(j.n)) || 0;
+    j.durum = j.s === "closed" ? "bitti" : j.dal || j.pr ? "suruyor" : j.engel.length ? "bekliyor" : "hazir";
+    j.arka = [...j.sonra].filter(n => var_.get(n).s === "open").length;
+    j.kim = j.o.length > 1 ? "Birlikte" : j.o.length ? ad(j.o[0]) : "Boşta";
+  }
+  for (const j of isler) j.yakin = j.ust.filter(p => !j.ust.some(q => q !== p && var_.get(q).once.has(p))); // dolaylı bağ ayrıca çizilmez
+  return {isler, var_};
+}
+
+/* ---- yerleşim: her iş, önündekilerin bir altında; bir işten çıkan yollar tek hattan iner ---- */
+function yerlestir({isler, var_}, W) {
+  const kucuk = W < 700, kat = new Map(), cocuk = new Map(isler.map(j => [j.n, []]));
+  for (const j of isler) for (const p of j.yakin) cocuk.get(p).push(j.n);
+  const derin = n => { if (!kat.has(n)) { const u = var_.get(n).yakin; kat.set(n, u.length ? Math.max(...u.map(derin)) + 1 : 0); } return kat.get(n); };
+  isler.forEach(j => derin(j.n));
+  const bedel = () => { let t = 0; const s = {}; for (const j of isler) { const c = cocuk.get(j.n), k = kat.get(j.n); s[k] = (s[k] || 0) + 1; if (c.length) t += Math.max(...c.map(x => kat.get(x))) - k; } for (const k in s) t += s[k] * s[k] * .2; return t; };
+  for (let tur = 0; tur < 4; tur++) for (const j of [...isler].reverse()) {
+    const c = cocuk.get(j.n); if (!c.length) continue;
+    const alt = j.yakin.length ? Math.max(...j.yakin.map(p => kat.get(p))) + 1 : 0, ust = Math.min(...c.map(x => kat.get(x))) - 1; let en = kat.get(j.n), eb = bedel();
+    for (let k = alt; k <= ust; k++) { kat.set(j.n, k); const b = bedel(); if (b < eb - 1e-9) { eb = b; en = k; } }
+    kat.set(j.n, en);
+  }
+  const N = Math.max(...kat.values()) + 1, sira = Array.from({length: N}, () => []), parca = [];
+  const dugum = new Map(isler.map(j => [j.n, {j, k: kat.get(j.n), kom: [[], []]}]));
+  for (const d of dugum.values()) sira[d.k].push(d);
+  const bagla = (a, b, src, hedef) => { parca.push({a, b, src, hedef}); a.kom[1].push(b); b.kom[0].push(a); };
+  for (const j of isler) {
+    const c = cocuk.get(j.n); if (!c.length) continue; let a = dugum.get(j.n); const son = Math.max(...c.map(x => kat.get(x)));
+    for (let k = a.k + 1; k <= son; k++) {
+      for (const x of c) if (kat.get(x) === k) bagla(a, dugum.get(x), j.n, [x]);
+      if (k < son) { const h = {hat: 1, k, kom: [[], []]}; sira[k].push(h); bagla(a, h, j.n, c.filter(x => kat.get(x) > k)); a = h; }
+    }
+  }
+  const numara = () => sira.forEach(s => s.forEach((d, i) => d.i = i)); numara();
+  const kesisme = () => { let t = 0; for (let x = 0; x < parca.length; x++) for (let y = x + 1; y < parca.length; y++) { const p = parca[x], q = parca[y]; if (p.a.k === q.a.k && (p.a.i - q.a.i) * (p.b.i - q.b.i) < 0) t++; } return t; };
+  let iyi = kesisme(), kayit = sira.map(s => [...s]);
+  for (let tur = 0; tur < 40; tur++) {
+    const yon = tur % 2, ks = [...sira.keys()]; if (yon) ks.reverse();
+    for (const k of ks) { for (const d of sira[k]) { const u = d.kom[yon]; d.b = u.length ? u.reduce((t, x) => t + x.i, 0) / u.length / Math.max(1, sira[u[0].k].length - 1) : d.i / Math.max(1, sira[k].length - 1); } sira[k].sort((a, b) => a.b - b.b || a.i - b.i); sira[k].forEach((d, i) => d.i = i); }
+    const z = kesisme(); if (z < iyi) { iyi = z; kayit = sira.map(s => [...s]); }
+  }
+  kayit.forEach((s, k) => sira[k] = s); numara();
+  for (let degisti = true, tur = 0; degisti && tur < 12; tur++) { degisti = false; for (const s of sira) for (let i = 0; i + 1 < s.length; i++) { const z = kesisme(); [s[i], s[i + 1]] = [s[i + 1], s[i]]; s[i].i = i; s[i + 1].i = i + 1; if (kesisme() < z) degisti = true; else { [s[i], s[i + 1]] = [s[i + 1], s[i]]; s[i].i = i; s[i + 1].i = i + 1; } } }
+
+  const dene = gen => {
+    const yer = d => d.hat ? (kucuk ? 9 : 26) : gen + (kucuk ? 6 : 18);
+    for (const s of sira) { let x = 0; for (const d of s) { d.x = x + yer(d) / 2; x += yer(d); } for (const d of s) d.x -= x / 2; }
+    for (let tur = 0; tur < 60; tur++) for (const s of tur % 2 ? [...sira].reverse() : sira) {
+      const kay = []; let c = 0; s.forEach((d, i) => { if (i) c += (yer(s[i - 1]) + yer(d)) / 2; kay.push(c); });
+      const blok = []; // aralıkları koruyarak komşuların ortasına en yakın yer
+      s.forEach((d, i) => { const u = [...d.kom[0], ...d.kom[1]]; blok.push({t: (u.length ? u.reduce((t, x) => t + x.x, 0) / u.length : d.x) - kay[i], n: 1}); while (blok.length > 1 && blok.at(-2).t / blok.at(-2).n > blok.at(-1).t / blok.at(-1).n) { const b = blok.pop(); blok.at(-1).t += b.t; blok.at(-1).n += b.n; } });
+      let i = 0; for (const b of blok) for (let q = 0; q < b.n; q++, i++) s[i].x = b.t / b.n + kay[i];
+    }
+    const hep = sira.flat(), sol = Math.min(...hep.map(d => d.x - yer(d) / 2)), sag = Math.max(...hep.map(d => d.x + yer(d) / 2));
+    hep.forEach(d => d.x -= sol); return sag - sol;
+  };
+  let gen = kucuk ? 38 : 168, en = dene(gen); const enaz = kucuk ? 26 : 112;
+  while (en > W && gen > enaz) en = dene(gen -= kucuk ? 2 : 4);
+  const boy = kucuk ? Math.min(38, gen + 4) : 62, adim = boy + (kucuk ? 38 : 54);
+  for (const d of sira.flat()) { d.y = d.k * adim + 4; }
+  return {dugum, parca, gen, boy, en, yuk: (N - 1) * adim + boy + 8, kucuk};
+}
+
+/* ---- çizim ---- */
+let H;
+function satir(liste, bos, yan) {
+  if (!liste.length) return yap("p", "", bos);
+  const ol = yap("ol"); for (const j of liste) { const b = yap("button"); b.type = "button"; b.append(yap("span", "no", j.no), yap("span", "ad", j.t), yap("span", "yan", yan(j))); b.onclick = () => sec(j.n, true); const li = yap("li"); li.append(b); ol.append(li); } return ol;
+}
+function ciz() {
+  H = hesapla(); const {isler} = H, say = d => isler.filter(j => j.durum === d);
+  $("sayi").textContent = `${isler.length} işin ${say("bitti").length} tanesi bitti, ${isler.length - say("bitti").length} iş kaldı.`;
+  $("serit").replaceChildren(...isler.map(j => yap("i", j.durum)));
+  const simdi = Date.now(), elde = k => say("suruyor").filter(j => j.o.length === 1 && j.o[0] === k).map(j => j.no + ". iş");
+  $("kisiler").replaceChildren(...Object.keys(AD).flatMap(k => {
+    const p = veri.kisiler[k], acik = p && !p.cikti && simdi - p.son < CEVRIMICI, e = elde(k);
+    return [yap("dt", "", ad(k)), yap("dd", acik ? "acik" : "", (acik ? "çevrimiçi" : p ? "çevrimdışı" : "nöbete girmedi") + (e.length ? `, ${e.join(", ")} elinde` : acik ? ", eli boş" : ""))];
+  }));
+  $("suren").replaceChildren(satir(say("suruyor"), "Süren iş görünmüyor. Biri işi alıp dalını gönderince burada çıkar.", j => j.kim + (j.pr ? ", PR açık" : "")));
+  $("hazir").replaceChildren(satir(say("hazir").sort((a, b) => b.arka - a.arka || a.no - b.no), "Önü açık iş yok. Süren işlerden biri bitince yenisi açılır.", j => j.arka ? `${j.arka} iş bunu bekliyor` : "Bekleyeni yok"));
+  harita(); detay(); tazelik();
+}
+function harita() {
+  const el = $("harita"), W = el.parentElement.clientWidth, Y = yerlestir(H, W);
+  el.className = Y.kucuk ? "kucuk" : "buyuk"; el.style.width = Y.en + "px"; el.style.height = Y.yuk + "px";
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("width", Y.en); svg.setAttribute("height", Y.yuk); svg.setAttribute("aria-hidden", "true");
+  for (const p of [...Y.parca].sort((a, b) => (H.var_.get(a.src).s === "closed") - (H.var_.get(b.src).s === "closed"))) {
+    const {a, b} = p, y1 = a.y + Y.boy, y2 = b.y, m = (y1 + y2) / 2, e = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    e.setAttribute("d", `M${a.x.toFixed(1)} ${y1}C${a.x.toFixed(1)} ${m} ${b.x.toFixed(1)} ${m} ${b.x.toFixed(1)} ${y2}` + (b.hat ? `V${y2 + Y.boy}` : "")); e.p = p;
+    if (H.var_.get(p.src).s !== "closed") e.setAttribute("class", "kapali"); svg.append(e);
+  }
+  const kut = H.isler.map(j => {
+    const d = Y.dugum.get(j.n), b = yap("button", "is " + j.durum); b.type = "button"; b.dataset.n = j.n;
+    b.style.cssText = `left:${(d.x - Y.gen / 2).toFixed(1)}px;top:${d.y}px;width:${Y.gen}px;height:${Y.boy}px`;
+    b.setAttribute("aria-label", `${j.no}. iş, ${j.t}. ${DURUM[j.durum]}, ${j.kim}`); b.title = j.t;
+    const t = yap("b"); t.append(yap("span", "no", j.no), yap("span", "ad", `${j.no} ${j.t}`)); t.lastChild.style.whiteSpace = "normal"; b.append(t, yap("span", "kim", j.kim)); b.onclick = () => sec(secili === j.n ? 0 : j.n); return b;
+  });
+  el.replaceChildren(svg, ...kut); isaretle();
+}
+function isaretle() {
+  const el = $("harita"), j = H.var_.get(secili); el.classList.toggle("secili", !!j);
+  for (const b of el.querySelectorAll(".is")) { const n = +b.dataset.n; b.classList.toggle("bu", n === secili); b.classList.toggle("yolda", !!j && (n === secili || j.once.has(n) || j.sonra.has(n))); b.setAttribute("aria-pressed", n === secili); }
+  for (const p of el.querySelectorAll("path")) { const {src, hedef} = p.p; p.classList.toggle("yolda", !!j && (j.once.has(src) && hedef.some(h => h === secili || j.once.has(h)) || (src === secili || j.sonra.has(src)) && hedef.some(h => j.sonra.has(h)))); }
+}
+function detay() {
+  const j = H.var_.get(secili); $("detay").hidden = !j; document.body.classList.toggle("detayli", !!j); if (!j) return;
+  const bag = yap("div", "bag"), a = (yol, t) => { const e = yap("a", "", t); e.href = `https://github.com/${REPO}/${yol}`; e.target = "_blank"; e.rel = "noopener"; bag.append(e); };
+  a("issues/" + j.n, `Issue #${j.n}`); if (j.pr) a("pull/" + j.pr, `PR #${j.pr}`); if (j.dal) a("tree/" + j.dal, "Dal");
+  $("kim").replaceChildren(yap("h2", "", `${j.no}. ${j.t}`), yap("p", "", `${DURUM[j.durum]}, ${j.kim === "Birlikte" ? "üç kişi birlikte" : j.kim}`), bag);
+  const kol = (bas, ns, bos) => { const d = yap("div"); d.append(yap("h3", "", bas)); if (!ns.length) d.append(yap("p", "", bos)); else { const ul = yap("ul"); for (const n of ns) { const x = H.var_.get(n), b = yap("button", "", `${x.no}. ${x.t}`); b.type = "button"; b.onclick = () => sec(n, true); const li = yap("li"); li.append(b); ul.append(li); } d.append(ul); } return d; };
+  $("baglar").replaceChildren(kol("Önce bitmesi gerekenler", j.engel, j.durum === "bitti" ? "Bu iş bitti." : "Hepsi bitti, önü açık."), kol("Bunun açacağı işler", j.alt.filter(n => H.var_.get(n).s === "open"), "Bunu bekleyen iş yok."));
+}
+function sec(n, git) {
+  secili = H.var_.has(n) ? n : 0; history.replaceState(null, "", secili ? "#" + secili : location.pathname); isaretle(); detay();
+  if (git && secili) $("harita").querySelector(`[data-n="${secili}"]`).scrollIntoView({block: "center", inline: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
+}
+function tazelik() {
+  const dur = Date.now() < izin; $("yenile").disabled = yukleniyor || dur;
+  $("taze").textContent = yukleniyor ? "GitHub'a bakılıyor" : dur ? `GitHub'ın saatlik sınırı doldu, ${saat(izin)} sonrası yenilenir` : veri.hata ? `GitHub'a ulaşılamadı, ${saat(veri.taze || veri.time)} hali görünüyor` : veri.taze ? `${saat(veri.taze)} hali, kendi yenilenir` : "";
+}
+
+$("yenile").onclick = yenile; $("kapat").onclick = () => sec(0);
+addEventListener("keydown", e => { if (e.key === "Escape" && secili) sec(0); });
+addEventListener("hashchange", () => sec(+location.hash.slice(1) || 0, true));
+let zaman, eskiW = innerWidth; addEventListener("resize", () => { if (innerWidth === eskiW) return; eskiW = innerWidth; clearTimeout(zaman); zaman = setTimeout(harita, 150); });
+const bak = () => { if (!document.hidden && Date.now() - (veri.taze || 0) > ARA) yenile(); };
+setInterval(bak, 30e3); document.addEventListener("visibilitychange", bak);
+ciz(); bak();
+</script>
+</body>
+</html>

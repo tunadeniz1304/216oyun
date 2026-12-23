@@ -89,9 +89,9 @@ class Job:
 
 
 def parse_job(issue):
-    """`[20] Hedefler` başlıklı, `Önce bitmeli` satırlı issue. İş değilse None."""
+    """`[20] Hedefler` başlıklı, `Önce bitmeli` satırlı issue. İş değilse ya da ekipten biri açmadıysa None."""
     m = re.match(r"\[(\d+)\]\s*(.+)", issue["title"])
-    if not m or "pull_request" in issue:
+    if not m or "pull_request" in issue or issue["author_association"] not in TEAM:
         return None
     dep = re.search(r"Önce bitmeli:\*\*(.*?)(?:\n\s*\n\s*(?!-)|\*\*|\Z)", (issue.get("body") or "").replace("\r", ""), re.S)
     return Job(issue["number"], int(m.group(1)), m.group(2).strip(), [a["login"] for a in issue["assignees"]],
@@ -274,7 +274,7 @@ class Nobet:
                 if c["id"] in seen or MARK in c["body"]:
                     continue
                 seen.add(c["id"])
-                if c["user"]["login"] == self.me:
+                if c["user"]["login"] == self.me or (ASK in c["body"] and f"@{self.me}" not in c["body"]):
                     continue
                 n = (c.get("issue_url") or c.get("pull_request_url")).split("/")[-1]
                 out = "" if c["author_association"] in TEAM else " (EKIPTEN DEGIL)"
