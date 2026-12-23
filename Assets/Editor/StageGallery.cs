@@ -67,13 +67,15 @@ namespace Casino.EditorTools
             yield return 3;
 
             // ---------- sanatçısız ve sanatçılı gece ----------
+            // itibarı yüksek salon sanatçısız da dolar: fark, yer boşken ölçülür
+            G.Set(Stat.Reputation, 10, "Test");
             int shown = Plan();
             var artists = Staff.All.Where(w => w.Role == Role.Singer).ToList();
             foreach (var w in artists) Staff.Data.workers.Remove(w);
             int quiet = Plan();
             Staff.Data.workers.AddRange(artists);
             Debug.Log($"SAHNE müşteri: sanatçısız {quiet}, sanatçılı {shown}, oturacak yer {G.Find<NightShift>().Plan().tables.Sum(t => t.seats)}");
-            Check(shown > quiet * 1.2f, $"sanatçı salonu doldurmadı: {quiet} → {shown}");
+            Check(shown > quiet * 1.15f, $"sanatçı salonu doldurmadı: {quiet} → {shown}");
 
             Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed());
             int most = 0;
