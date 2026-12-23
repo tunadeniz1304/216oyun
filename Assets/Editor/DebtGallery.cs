@@ -155,6 +155,7 @@ namespace Casino.EditorTools
             Check(G.Phase == Phase.Report && W.data.items.Count == items, "haciz sabahtan önce oldu");
             int till = G.Cash;
             G.NextDay();
+            while (Narrator.SceneDue) yield return 1; // pencere haciz sahnesinden sonra açılır
             for (var e = Morning(); e.MoveNext();) yield return e.Current;
             Check(G.Cash == till, $"haciz kasayı değiştirdi: {till} → {G.Cash}");
             Check(W.data.items.Count < items && W.items.Count == W.data.items.Count && !W.CanUndo, $"eşya gitmedi ya da geri alınabiliyor: {items} → {W.data.items.Count}");
