@@ -17,6 +17,8 @@ namespace Casino.Tycoon
     public class Costs : GameSystem
     {
         public const string Rent = "Rent", Wages = "Wages", Power = "Electricity";
+        /// Ödenmeyen maaşın rapordaki cümlesi bununla başlar.
+        public const string NotPaid = "Wages were not paid";
 
         /// Oda kirasından (Rooms), bakım fonundan (Wear) ve olaylardan (Events) sonra: maaşa kalan para belli olsun.
         public override int Order => 40;
@@ -62,7 +64,7 @@ namespace Casino.Tycoon
                 return;
             }
             var gone = People.Unpaid();
-            report.notes.Add("Wages were not paid. Your people are less loyal.");
+            report.notes.Add(NotPaid + ". Your people are less loyal.");
             if (gone != null) report.notes.Add($"{gone.name} quit.");
         }
 
@@ -106,7 +108,7 @@ namespace Casino.Tycoon
         }
 
         /// Satılacak bir şey kalmadıysa kapılar eksi kasayla da açılır, oyun kilitlenmez.
-        public override string WhyClosed() => Short && ForSale.Count > 0 ? "The till is below zero. Sell something first" : null;
+        public override string WhyClosed() => Short && ForSale.Count > 0 ? "The till is below zero. Sell something or borrow" : null;
 
         // ---------- ekran ve deneme ----------
         public override void BuildUI(TycoonHud hud) => ShortView.Attach(hud, this, G);

@@ -9,18 +9,20 @@ namespace Casino.Tycoon
     /// Rapordaki tek para satırı.
     public class ReportRow { public string name; public int amount; }
 
-    /// Gecenin para satırları yerlerine ayrılmış: gelir, beş gider, olaylar ve gündüz alışverişi.
+    /// Gecenin para satırları yerlerine ayrılmış: gelir, beş gider, olaylar, borç ve gündüz alışverişi.
     /// Her satır tam bir yere gider, toplamları kasadaki değişimin kendisidir.
     public class ReportSheet
     {
         public const string Upkeep = "Upkeep", Deals = "Deals";
         static readonly string[] five = { Costs.Rent, Costs.Wages, Costs.Power, Upkeep, Deals };
 
-        public readonly List<ReportRow> income = new(), costs = new(), events = new();
+        public readonly List<ReportRow> income = new(), costs = new(), events = new(), loans = new();
         public readonly int shopping, total;
+        /// Alınan ve geri ödenen anapara: kazanç da gider de değil.
+        public readonly int principal;
 
-        /// Alışveriş dışında bu gece ne kaldı?
-        public int Night => total - shopping;
+        /// Alışveriş ve anapara dışında bu gece ne kaldı?
+        public int Night => total - shopping - principal;
 
         public ReportSheet(NightReport r)
         {
@@ -30,13 +32,19 @@ namespace Casino.Tycoon
                 if (l.stat != Stat.Cash) continue;
                 int amount = Mathf.RoundToInt(l.amount);
                 total += amount;
-                if (CostOf(l.why) is { } cost) Put(costs, cost, amount);
+                if (l.why is Debt.BankLoan or Debt.SharkLoan or Debt.Interest)
+                {
+                    Put(loans, l.why, amount); // gündüz alınan para da burada: alışverişe karışmaz
+                    if (l.why != Debt.Interest) principal += amount;
+                }
+                else if (CostOf(l.why) is { } cost) Put(costs, cost, amount);
                 else if (titles.ContainsKey(l.why) || l.why == "Opening advance") Put(events, l.why, amount);
                 else if (l.day || l.why == "The building") shopping += amount; // bina gece gelen kartla da alınabiliyor
                 else Put(IsIncome(l.why) ? income : events, l.why, amount);
             }
             income.RemoveAll(x => x.amount == 0);
             events.RemoveAll(x => x.amount == 0);
+            loans.RemoveAll(x => x.amount == 0);
         }
 
         static void Put(List<ReportRow> rows, string name, int amount)
@@ -57,6 +65,7 @@ namespace Casino.Tycoon
             if (why is "Maintenance" or "Repairs") return Upkeep;
             if (!titles.TryGetValue(why, out var id)) return null;
             if (id is "2.1" or "2.2" or "2.5") return Upkeep;
+            if (id == "7.3") return null; // kara para gider değil, olaylarda görünür
             return id.StartsWith("5.") || id.StartsWith("7.") ? Deals : null; // polis ve yeraltı: rüşvet, harç, avukat
         }
     }
@@ -66,6 +75,7 @@ namespace Casino.Tycoon
     {
         static readonly string[]
             unpaid = { "You kept your people and not their wages. They can count, you know.", "A hungry dealer looks at the till too often. Pay them first." },
+            late = { "You missed a payment. People who lend money have very good memories.", "A debt does not sleep. Pay it before somebody comes for your tables." },
             broke = { "The till is below zero. Sell something before it sells you.", "I have seen empty tills before. A table pays, a lamp does not. Choose well." },
             first = { "First night done. The roof held, and so did you.", "So the doors opened. The rest is only repeating it." },
             empty = { "All night I listened to the clock. It has a nice voice.", "No guests, no trouble, no money. Buy a table people want to sit at." },
@@ -81,7 +91,7 @@ namespace Casino.Tycoon
             good = { "A good night. Count it twice, then hide it.", "Now that is a till. Do not let it make you brave.", "I have waited years to see a drawer this full." },
             calm = { "A little more than coffee money. That is how it starts.", "Nothing broke and nobody cried. I call that a good night.", "Slow and steady. The house always has time." };
 
-        public static readonly string[] All = new[] { unpaid, broke, first, empty, hot, sour, cards, rent, wages, power, upkeep, deals, trouble, good, calm }.SelectMany(x => x).ToArray();
+        public static readonly string[] All = new[] { unpaid, late, broke, first, empty, hot, sour, cards, rent, wages, power, upkeep, deals, trouble, good, calm }.SelectMany(x => x).ToArray();
 
         /// Bu kadar kâr iyi gecedir, mekân başına.
         const int Good = 400;
@@ -95,7 +105,8 @@ namespace Casino.Tycoon
 
         static string[] Pick(NightReport r, ReportSheet s, int tier)
         {
-            if (r.notes.Count > 0) return unpaid;
+            if (r.notes.Exists(n => n.StartsWith(Costs.NotPaid))) return unpaid;
+            if (r.notes.Exists(n => n.StartsWith(Debt.MissedNote))) return late;
             if (r.End(Stat.Cash) < 0) return broke;
             if (r.night <= 1) return first;
             if (r.End(Stat.Heat) >= Hot) return hot;
@@ -210,6 +221,11 @@ namespace Casino.Tycoon
             {
                 list.Add(Hud.Text("Events", "rp-part"));
                 foreach (var x in s.events) Row(list, x.name, x.amount);
+            }
+            if (s.loans.Count > 0)
+            {
+                list.Add(Hud.Text("Loans", "rp-part"));
+                foreach (var x in s.loans) Row(list, x.name, x.amount);
             }
             if (s.shopping != 0)
             {

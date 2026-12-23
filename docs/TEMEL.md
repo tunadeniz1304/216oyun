@@ -351,6 +351,22 @@ Bu ikisi örnek, sayıları ve etkileri kendi işinde belirle. Depoda çalışan
 - Başka bir sistemden başlatmak: `G.Find<Events>().Start("2.1")` (anlık), `.Open("6.4")` (kart).
 - Denemek: **F1** menüsünde 43 olayın düğmesi var; yazılmayanlar "Not made yet" der.
 
+## Borç
+
+`Economy/Debt.cs` bankayı ve tefeci Rıza'yı tutar (`Order` 38: taksit kiradan ve maaştan önce), ekranı `LoanView.cs`.
+
+```csharp
+var debt = G.Find<Debt>();
+debt.Of(Lender.Shark).left;               // kalan taksit, 0: borç yok
+debt.WhyNot(Lender.Bank, 500);            // null: alınabilir
+debt.Borrow(Lender.Bank, 500);
+G.Report.Profit;                          // gecenin kârı: anapara sayılmaz, faiz giderdir
+```
+
+- Kâr soran kod `Total(Stat.Cash, false)` yerine `NightReport.Profit` okur.
+- Üç kaçan taksitte sabah haciz olur: eşyalar `Shop.Forget` ile bedelsiz gider. Borç kapanmaz ya da son oyun giderse `Debt.Ending`.
+- Sayıların hepsi `Debt.cs` başındaki `DebtNumbers` içinde, yeraltı kartları `UnderworldEvents.cs` içinde.
+
 ## Kayıt
 
 - Tek dosya: `house-edge.json`. Sabah, geceden hemen önce, rapor açılınca ve çıkışta yazılır. Gece kapatan, o akşamdan sürer.

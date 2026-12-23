@@ -20,6 +20,9 @@ namespace Casino.Tycoon
 
         void Count() { known.Clear(); if (Hall != null) foreach (var i in Hall.items) known[i.id] = (Economy.Worth(i), i.type); }
 
+        /// Haczedilen eşya: parası ödenmeden defterden silinir.
+        public void Forget(int id) => known.Remove(id);
+
         /// Salon değişti: her eşyanın değer farkı kasadan düşer ya da kasaya döner.
         public void Settle()
         {

@@ -97,7 +97,7 @@ namespace Casino.Tycoon
         void EndNight()
         {
             if (Phase == Phase.Night) Go(Phase.Closing); var r = Core.today; foreach (var s in Systems) { s.NightEnd(r); if (Phase == Phase.Over) return; }
-            int profit = Mathf.RoundToInt(r.Total(Stat.Cash, false)); var c = Core.career; c.profit += profit; if (c.bestNightNo == 0 || profit > c.bestNight) { c.bestNight = profit; c.bestNightNo = Night; }
+            int profit = r.Profit; var c = Core.career; c.profit += profit; if (c.bestNightNo == 0 || profit > c.bestNight) { c.bestNight = profit; c.bestNightNo = Night; }
             r.end = (float[])Core.stats.Clone(); Core.report = r; Core.today = NewPage(Night + 1); Go(Phase.Report); Save();
         }
         NightReport NewPage(int night) => new() { night = night, start = (float[])Core.stats.Clone() };

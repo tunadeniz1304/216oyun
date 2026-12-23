@@ -69,7 +69,7 @@ namespace Casino.Tycoon
             bool calm = fights == G.CountOf("fights") && !report.lines.Exists(l => l.stat == Stat.Heat && !l.day && l.amount > 0);
 
             G.Add(Stat.Heat, Tenth(PoliceNumbers.Venue[venue.tier - 1] * PoliceNumbers.Of(venue.district) * slow), "Police interest");
-            G.Add(Stat.Heat, Tenth(Mathf.Max(0, report.Total(Stat.Cash, false)) / PoliceNumbers.ProfitStep * slow), "Big profit");
+            G.Add(Stat.Heat, Tenth(Mathf.Max(0, report.Profit) / PoliceNumbers.ProfitStep * slow), "Big profit");
             if (calm) G.Add(Stat.Heat, -PoliceNumbers.CalmNight, "Calm night");
         }
         static float Tenth(float v) => Mathf.Round(v * 10) / 10;
