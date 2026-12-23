@@ -47,6 +47,8 @@ namespace Casino.EditorTools
             yield return 60;
             Shot("panel_rich");
             Fits("panel_rich");
+            Check(G.Find<Rooms>().WhyNot(RoomDefs.Of(RoomKind.Toilet)) == "Needs plumbing first" && G.Find<Renovation>().Buy(Renovation.Of(RenovationKind.Water)), "tuvalet su tesisatı istemiyor");
+            yield return 5;
 
             var before = W.data.items.ToDictionary(i => i.id, i => (W.items[i.id].transform.position, JsonUtility.ToJson(i)));
             var door = Crowd.I.DoorInside;

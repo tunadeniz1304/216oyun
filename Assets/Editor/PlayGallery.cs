@@ -19,6 +19,9 @@ namespace Casino.EditorTools
         static string title;
         static IEnumerator walk;
         static int wait;
+        /// Gezinti takılırsa Unity sonsuza kadar açık kalmasın: bu kadar saniyede bitmeyen gezinti sorunla kapanır.
+        const double Longest = 400;
+        static double until;
 
         /// Gezinti oyun açılınca başlar. Adım bir sayı verirse o kadar kare beklenir.
         public static void Run(string name, Func<IEnumerator> steps)
@@ -31,6 +34,7 @@ namespace Casino.EditorTools
             Application.logMessageReceived += Listen;
             walk = Whole(steps);
             wait = 0;
+            until = EditorApplication.timeSinceStartup + Longest;
             EditorApplication.update += Step; // proje oyuna girerken alanı yeniden yüklemez, bağlantı kopmaz
             EditorApplication.EnterPlaymode();
         }
@@ -43,9 +47,12 @@ namespace Casino.EditorTools
 
         static void Step()
         {
-            if (!EditorApplication.isPlaying || wait-- > 0) return;
+            bool late = EditorApplication.timeSinceStartup > until;
+            if (EditorApplication.isPlaying) AnswerCard();
+            if (!EditorApplication.isPlaying || !late && wait-- > 0) return;
             bool more;
-            try { more = walk.MoveNext(); } catch (Exception e) { Problems.Add(e.ToString()); more = false; }
+            if (late) { Problems.Add($"gezinti {Longest:0} saniyede bitmedi: {Game.I?.Phase}, saat {Game.I?.Clock:0}, kart {Game.I?.Find<Events>()?.Card?.what.Id ?? "yok"}"); more = false; }
+            else try { more = walk.MoveNext(); } catch (Exception e) { Problems.Add(e.ToString()); more = false; }
             if (more) { wait = walk.Current is int n ? n : 1; return; }
 
             EditorApplication.update -= Step;
@@ -83,6 +90,18 @@ namespace Casino.EditorTools
             using var click = ClickEvent.GetPooled();
             click.target = e;
             e.SendEvent(click);
+        }
+
+        /// Rastgele gelen kart oyunu durdurur ve cevap bekler, gezinti de sonsuza kadar onu beklerdi. Her karede bakılır:
+        /// açık seçeneklerin ilki seçilir, hepsi kapalıysa "Let it go". Hangi kartın geldiği günlüğe yazılır.
+        static void AnswerCard()
+        {
+            var events = Game.I?.Find<Events>();
+            if (events?.Card is not { } card) return;
+            var open = card.result == null ? card.choices.Find(c => c.why == null) : null;
+            Debug.Log($"{title} kart {card.what.Id}, {Game.I.Phase} {Game.I.Clock:0}. saniye, cevap: {open?.key ?? "yok"}");
+            if (open != null) events.Pick(open.key);
+            events.Continue();
         }
 
         public static VisualElement Pin(string name) => Root.Query(className: "map-pin").ToList().Find(p => p.Q<Label>(className: "map-name").text == name);
