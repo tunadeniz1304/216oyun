@@ -8,8 +8,8 @@ namespace Casino.Tycoon
     public static class CostNumbers
     {
         /// Öneri: mekânın kendi kirası, bir gecede. MASTER'daki $100'ı DECISIONS D-03 geçersiz saydı, yerine sayı yazılmadı.
-        /// 1. mekân ölçülerek seçildi: tek Hi-Lo ve çırakla ilk gecenin ortanca kârı D-03'teki $20-60 arasında kalıyor. Ötekiler BALANCE'tan.
-        public static readonly int[] Rent = { 50, 90, 220 };
+        /// 1. mekân ölçülerek seçildi: tek Hi-Lo ve çırakla ilk gecenin ortanca kârı D-03'teki $20-60 arasında kalıyor. Hepsi #343'te bot ile ayarlandı (docs/DENGE.md).
+        public static readonly int[] Rent = { 70, 200, 600 };
     }
 
     /// Gece sonunun giderleri: kira, elektrik ve maaş. Bakım fonunu Wear, rüşvet ve haracı olaylar kendisi yazar; rapor hepsini beş satırda toplar.

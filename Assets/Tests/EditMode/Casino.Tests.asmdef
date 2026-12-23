@@ -1,7 +1,7 @@
 {
     "name": "Casino.Tests",
     "rootNamespace": "Casino.Tests",
-    "references": [ "Casino", "UnityEngine.TestRunner", "UnityEditor.TestRunner" ],
+    "references": [ "Casino", "Casino.Editor", "UnityEngine.TestRunner", "UnityEditor.TestRunner" ],
     "includePlatforms": [ "Editor" ],
     "overrideReferences": true,
     "precompiledReferences": [ "nunit.framework.dll" ],
