@@ -177,7 +177,7 @@ namespace Casino.Tycoon
                 if (w.Role == Role.Singer) card.Add(Hud.Text(StaffTuning.Title(w), "staff-role"));
                 Dots(card, "Skill", w.skill);
                 Dots(card, "Loyalty", w.loyalty);
-                if (StaffTuning.CardNote(w.Role) is { } note) card.Add(Hud.Text(note, "staff-card-note"));
+                if (StaffTuning.CardNote(w.Role, w.skill) is { } note) card.Add(Hud.Text(note, "staff-card-note"));
                 card.Add(Hud.Text($"{Lang.Money(w.wage)} a night", "staff-card-pay"));
                 var hire = Button("Hire", () =>
                 {
