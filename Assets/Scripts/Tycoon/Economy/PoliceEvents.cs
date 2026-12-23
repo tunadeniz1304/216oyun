@@ -162,7 +162,7 @@ namespace Casino.Tycoon
             _ => 0
         };
 
-        public override string Fill(string text) => text.Replace("{chance}", $"{PoliceNumbers.BribeChance(G.Get(Stat.Heat)) * 100:0}%");
+        public override string Fill(string text) => text.Replace("{odds}", $"{PoliceNumbers.BribeChance(G.Get(Stat.Heat)) * 100:0}%");
 
         public override string WhyNot(string key) => key == "backdoor" && !Police.HasDoor ? "" : null;
 
