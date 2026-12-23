@@ -136,7 +136,7 @@ namespace Casino.EditorTools
                 if (PaperView.I) PaperView.I.Close();
             }
             Debug.Log($"BALINA {nights} gecede kendiliğinden {came}");
-            Check(came is > 0 and < 8, $"{nights} gecede {came} balina geldi");
+            Check(came > 0, $"{nights} gecede hiç balina gelmedi"); // güven 90'da gecede %60, sekizde sekiz de olur
 
             // ---------- kayıttan sürer ----------
             Clear();
