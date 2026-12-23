@@ -34,13 +34,13 @@ namespace Casino.Tests
             Row(RoomKind.SlotHall, 2, 2500, 80); Row(RoomKind.Vault, 2, 2000, 30); Row(RoomKind.SecretEntrance, 2, 1800, 20); Row(RoomKind.Vip, 2, 6000, 200); Row(RoomKind.Stage, 3, 4000, 120);
         }
 
-        [Test] public void The_first_venue_sells_three_rooms_and_the_third_none_yet()
+        [Test] public void The_first_venue_sells_three_rooms_and_the_third_seven_and_a_front()
         {
             var g = Day(out var rooms);
             CollectionAssert.AreEquivalent(new[] { RoomKind.Front, RoomKind.Toilet, RoomKind.Bar }, Rooms.OnSale.Select(r => r.kind));
             Assert.AreEqual(3, Rooms.Limit);
             foreach (var r in RoomDefs.All) if (!Rooms.OnSale.Contains(r)) Assert.IsNotNull(rooms.WhyNot(r), r.name);
-            g.Core.venue = VenueDefs.Of(3).Make(); Assert.IsEmpty(Rooms.OnSale); Assert.IsNull(Rooms.WhyNotHere("bar", Vector2.zero), "odası satılmayan mekânda tezgâh serbest"); // 2. mekân: ClubRoomTests
+            g.Core.venue = VenueDefs.Of(3).Make(); Assert.AreEqual(8, Rooms.OnSale.Count); Assert.AreEqual(7, Rooms.Limit); Assert.AreEqual("Buy the bar room first", Rooms.WhyNotHere("bar", Vector2.zero)); // 2. mekân: ClubRoomTests, 3.: CasinoVenueTests
         }
 
         [Test] public void A_room_costs_its_price_and_every_night_its_rent()
