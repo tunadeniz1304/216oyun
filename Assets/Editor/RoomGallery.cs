@@ -148,7 +148,7 @@ namespace Casino.EditorTools
             foreach (var kind in new[] { RoomKind.Bar, RoomKind.Toilet, RoomKind.Front }) Check(seen.ContainsKey(kind), $"{kind} odasına kimse girmedi");
             while (G.Phase == Phase.Closing) yield return 1;
             yield return 5;
-            Check(G.Report.lines.Any(l => l.why == "Rent" && l.amount == -65), "raporda kira yok");
+            Check(G.Report.lines.Any(l => l.why == "Rent" && l.amount == -(65 + CostNumbers.Rent[0])), "raporda kira yok");
             Shot("report");
             G.NextDay();
             yield return Quiet();

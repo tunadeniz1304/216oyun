@@ -177,6 +177,15 @@ G.Find<NightFloor>().BodyOf(guest);      // salondaki insan, tersi GuestOf(agent
 - Yeni oyunun eşya adı `HouseEdge.Games` içindeki `key` ile aynı olmalı. Kendi kuralıyla oynanan makine (roket, mayın, video poker) kuralını `play` ile verir: `Tycoon/Venue/Machines.cs`.
 - Ev avantajı `HouseEdge.Edge(d)` ile okunur, eşyanın `rule` alanına elle yazılmaz.
 
+## Gece sonu giderleri ve rapor
+
+`Economy/Costs.cs` gece sonunda kirayı, elektriği ve en son maaşları düşer (`Order` 40). Bakım fonunu `Wear`, rüşvet ve haracı olaylar kendisi yazar.
+
+- Gece sonunda para alıp vereceksen `Order`'ı 40'tan küçük tut. Kasa maaşlara yetmezse kimseye ödenmez, `Staff.Unpaid()` çalışır.
+- Raporu `Economy/ReportScreen.cs` çizer. Sen yalnız `G.Add` ile yaz, satır yerini bulur: oyun adları ve `Drinks` gelire; `Rent`, `Wages`, `Electricity`, `Maintenance`, `Repairs` giderlere; polis ve yeraltı olayları `Deals`'a; olay adları olaylara; gündüzün kalanı alışverişe gider. Tanınmayan gece satırı olaylarda kendi adıyla görünür.
+- Oyuncunun görmesi gereken tek cümle varsa `report.notes`'a ekle, kırmızı yazılır. İlgilenilen olaylar `report.solved`'a kendiliğinden düşer.
+- Kasa eksiyken `Costs.Short` doğrudur. Satacak eşya varken kapı açılmaz, kalmayınca açılır. Son oyun satılmaz.
+
 ## Odalar
 
 Oyuncunun aldığı odalar salonun ön kenarında durur. Oyunun her yerinden sorulur:
