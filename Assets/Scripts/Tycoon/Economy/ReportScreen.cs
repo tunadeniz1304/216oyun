@@ -241,7 +241,7 @@ namespace Casino.Tycoon
 
             var sum = TycoonHud.Box("rp-sum", col);
             var till = TycoonHud.Box("rp-till", sum);
-            till.Add(Hud.Text("Till", "rp-sum-name"));
+            till.Add(Hud.Text("Cash", "rp-sum-name"));
             till.Add(Hud.Text($"{Lang.Money(r.Start(Stat.Cash))}  →  {Lang.Money(r.End(Stat.Cash))}", "rp-from"));
             var change = Hud.Text(Signed(s.total), "rp-total");
             change.EnableInClassList("neg", s.total < 0);

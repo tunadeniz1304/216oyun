@@ -26,7 +26,7 @@ namespace Casino.Tycoon
         public const string Pleased = "Happy whale";
         /// Kasadan ayrıca ödenen kazancının satırı (6.4).
         public const string Paid = "Whale";
-        public const string EmptySafe = "Boss, the whale just won {cost}, and the safe does not have it.";
+        public const string EmptySafe = "Boss, the whale just won {cost}, and we do not have the cash.";
 
         /// NightFloor'dan (10) sonra: içeri girince bedeni hazırdır.
         public override int Order => 15;
