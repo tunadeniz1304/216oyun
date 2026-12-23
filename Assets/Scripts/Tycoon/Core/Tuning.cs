@@ -8,6 +8,8 @@ namespace Casino.Tycoon
 
         /// Bir gecenin uzunluğu (saniye, 1x hızda). Karar: 60-90 arası.
         public const float NightLength = 75;
+        /// Öneri: 02:00. Bundan sonra kapatmak erken sayılmaz, yoksa son anda kapatan hem parayı hem ısıyı kazanırdı.
+        public const float EarlyUntil = NightLength * 5 / 6;
         /// Kapanışta son müşteri takılırsa sabah en çok bu kadar bekler.
         public const float ClosingLimit = 7;
 

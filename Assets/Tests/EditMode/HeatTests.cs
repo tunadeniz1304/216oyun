@@ -76,6 +76,52 @@ namespace Casino.Tests
         [TestCase(10, 3 * .8f - 3)] [TestCase(25, 1.5f - 3)] [TestCase(90, 1.5f - 3)]
         public void Privacy_slows_the_rise_by_half_at_most(int privacy, float expected) =>
             Assert.AreEqual(expected, Rise(out _, mods: m => m.Add(Mod.Privacy, privacy, "test")), .01f);
+        [TestCase(1, .5f)] [TestCase(2, .4f)] [TestCase(3, .3f)]
+        public void Bigger_venues_can_hide_more(int tier, float left) => Assert.AreEqual(left, PoliceNumbers.Unseen(tier, 90), .001f);
+        [Test] public void The_secret_entrance_still_helps_a_casino_with_a_front()
+        {
+            float front = VenueNumbers.BuildingPrivacy[2] + VenueNumbers.FrontPrivacy[2], door = VenueNumbers.Rooms(3).First(r => r.room == RoomKind.SecretEntrance).amount;
+            Assert.Less(PoliceNumbers.Unseen(3, front + door), PoliceNumbers.Unseen(3, front) - .1f);
+            Assert.Less(PoliceNumbers.Unseen(3, front), .5f, "eski tavandan kötü olmasın");
+        }
+
+        // ---------- erken kapatma (#432) ----------
+        [TestCase(1)] [TestCase(3)]
+        public void Closing_early_adds_no_venue_heat_and_cools_down(int tier)
+        {
+            float rise = Rise(out var g, tier, night: x => x.CloseEarly());
+            Assert.AreEqual(-PoliceNumbers.CalmNight, rise, .01f);
+            Assert.AreEqual(0, Line(g, "Police interest"));
+            Assert.AreEqual(-PoliceNumbers.CalmNight, Line(g, "Closed early"), .01f);
+        }
+        [Test] public void The_profit_of_a_short_night_still_counts() => Assert.AreEqual(2 - 3, Rise(out _, night: x => { x.Add(Stat.Cash, 2000, "Hi-Lo"); x.CloseEarly(); }), .01f);
+        [Test] public void Closing_after_a_fight_still_cools_down() => Assert.AreEqual(5 - 3, Rise(out _, night: x => { x.Count("fights"); x.Add(Stat.Heat, 5, "Fight"); x.CloseEarly(); }), .01f);
+        [Test] public void The_last_hour_is_not_early()
+        {
+            float rise = Rise(out var g, 3, night: x => { x.Tick(Tuning.EarlyUntil); x.CloseEarly(); });
+            Assert.IsFalse(g.ClosedEarly); Assert.AreEqual(1.8f, rise, .01f);
+        }
+        [Test] public void The_next_night_is_normal_again()
+        {
+            Rise(out var g, 3, night: x => x.CloseEarly()); g.NextDay(); float before = g.Get(Stat.Heat); g.SkipNight();
+            Assert.AreEqual(before + 1.8f, g.Get(Stat.Heat), .01f);
+        }
+        [Test] public void The_button_waits_for_the_second_night()
+        {
+            var early = new EarlyClose(); var g = Make.Day(new Heat(), early);
+            Assert.IsFalse(early.Offered); g.OpenNight(); g.Tick(1); Assert.IsFalse(early.Offered); Assert.IsFalse(early.Close()); g.SkipNight(); g.NextDay();
+            Assert.IsFalse(early.Offered, "gündüz yok"); g.OpenNight(); g.Tick(1); Assert.IsTrue(early.Offered); Assert.IsNull(early.WhyNot()); Assert.IsTrue(early.Close()); Assert.AreEqual(Phase.Report, g.Phase);
+        }
+        [Test] public void It_is_shut_in_the_last_hour()
+        {
+            var early = new EarlyClose(); var g = Make.Day(early); g.SkipNight(); g.NextDay(); g.OpenNight(); g.Tick(Tuning.EarlyUntil); Assert.IsNotNull(early.WhyNot()); Assert.IsFalse(early.Close()); Assert.AreEqual(Phase.Night, g.Phase);
+        }
+        [Test] public void It_does_not_save_you_from_a_raid()
+        {
+            var early = new EarlyClose(); var police = new Police(); var events = new Events(); var g = Make.Day(early, police, events); g.SkipNight(); g.NextDay(); g.OpenNight(); g.Tick(1); events.Open("5.4"); Assert.IsTrue(police.Raiding);
+            Assert.AreEqual("The police are here", early.WhyNot()); Assert.IsFalse(early.Close());
+        }
+
         [Test] public void Other_systems_can_slow_the_rise() => Assert.AreEqual(1.5f - 3, Rise(out _, mods: m => m.Times(Mod.HeatGain, .5f, "test")), .01f);
 
         // ---------- şans tablosu ----------
