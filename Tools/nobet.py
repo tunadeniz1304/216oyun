@@ -13,6 +13,9 @@ Nasıl çalışır:
 - Herkesin nöbet issue'sunda tek yorumu var, betik onu 5 dakikada bir yeniler. 12 dakika yenilenmezse kişi çevrimdışıdır.
 - Uzaktaki `is-NN-...` dalı işin sahibini gösterir. Dalı GitHub'da ilk açan işi alır, iki kişi aynı işi alamaz.
 - Önce en çok işi bekleten iş alınır; eşitse arkasındaki zinciri uzun olan. Atama yalnız işi şu an yapanı gösterir.
+- Sahibi 2 saattir çevrimdışı olan iş, dalında commit olsa da sıradaki kişiye geçer. O sırada dala commit geldiyse geçmez.
+- Elinde iş varken bilgisayarda 1 saat hiçbir dosya değişmezse (limit bitti, başından kalkıldı) kişi çevrimdışı yazılır;
+  2 saat son değişiklikten sayılır.
 - "birlikte" etiketli işler ekibin ortak işidir, kimseye verilmez.
 - Kişi listesi yoktur: depoya yazma yetkisi olan herkes nöbete girebilir.
 """
@@ -34,7 +37,8 @@ TOGETHER = "birlikte"
 EVENTS = {"labeled", "unlabeled", "closed", "reopened", "merged", "renamed", "review_requested"}
 ONLINE = dt.timedelta(minutes=12)
 BEAT = dt.timedelta(minutes=5)
-STALE = dt.timedelta(hours=2)
+STALE = dt.timedelta(hours=2)  # bu kadar çevrimdışı kalanın işi başkasına geçer
+IDLE = dt.timedelta(hours=1)   # elinde iş olanın bilgisayarında bu kadar dosya değişmezse çalışmıyor demektir
 PERIOD = 90
 PORT = 47216  # bir bilgisayarda tek nöbet
 
@@ -76,13 +80,34 @@ def now():
     return dt.datetime.now(dt.timezone.utc)
 
 
+def git(*args):
+    r = subprocess.run(["git", *args], capture_output=True, cwd=os.path.dirname(os.path.abspath(__file__)))
+    return "" if r.returncode else r.stdout.decode("utf-8", "replace")
+
+
+def last_work():
+    """Bu bilgisayardaki son iş izi: çalışma kopyalarında değişen dosyalar, commit ve çekmeler."""
+    last = 0
+    for line in git("worktree", "list", "--porcelain").splitlines():
+        if not line.startswith("worktree "):
+            continue
+        tree = line[len("worktree "):]
+        files = git("-C", tree, "ls-files", "-m", "-o", "--exclude-standard", "-z").split("\0")
+        for f in files + [git("-C", tree, "rev-parse", "--git-path", "logs/HEAD").strip()]:
+            try:
+                last = max(last, os.path.getmtime(os.path.join(tree, f)) if f else 0)
+            except OSError:
+                pass  # silinmiş dosya
+    return dt.datetime.fromtimestamp(last, dt.timezone.utc)
+
+
 # ---- Hesap: GitHub'a dokunmaz, nobet_test.py dener
 
 class Job:
     def __init__(self, number, no, title, owners, deps, together=False):
         self.number, self.no, self.title, self.owners, self.deps, self.together = number, no, title, owners, deps, together
         self.branch = None  # uzaktaki dal
-        self.empty = False  # dalda main'den fazla commit yok (yalnız sahibi uzun süredir yoksa bakılır)
+        self.pushed = None  # dalın son commit'i (yalnız sahibi uzun süredir yoksa bakılır)
 
     @property
     def owner(self):
@@ -148,6 +173,17 @@ def is_online(people, who, t):
     return who in people and not people[who]["off"] and t - people[who]["seen"] < ONLINE
 
 
+def read_person(c):
+    """Nöbet yorumu. "son" yazıyorsa kişi o andan beri çalışmıyor, yorum daha geç yazılmış olsa da."""
+    m = re.search(r"<!-- son (\S+) -->", c["body"])
+    return {"seen": when(m.group(1) if m else c["updated_at"]), "off": "çevrimdışı" in c["body"], "id": c["id"]}
+
+
+def is_gone(people, job, t):
+    """İşin sahibi 2 saattir yok mu? Nöbete hiç girmemiş kişinin dalına dokunulmaz."""
+    return job.owner in people and t - max(filter(None, (people[job.owner]["seen"], job.pushed))) > STALE
+
+
 def in_hand(jobs, who):
     return [j for j in jobs if j.owners == [who] and j.branch and not j.together]
 
@@ -158,10 +194,8 @@ def candidates(jobs, people, me, t):
     for j in jobs:
         if not is_ready(jobs, j):
             continue
-        if j.branch and j.owner:
-            gone = j.owner != me and t - people.get(j.owner, {}).get("seen", t) > STALE
-            if not (gone and j.empty):
-                continue
+        if j.branch and j.owner and (j.owner == me or not is_gone(people, j, t)):
+            continue
         out.append(j)
     return sorted(out, key=lambda j: (-waiting(jobs, j.number), -chain(jobs, j.number), j.number))
 
@@ -172,7 +206,7 @@ class Nobet:
     def __init__(self, dry):
         self.dry, self.said = dry, 0
         self.me = gh("user")["login"]
-        self.beat_at, self.jobs, self.people = None, [], {}
+        self.beat_at, self.jobs, self.people, self.alive, self.resting = None, [], {}, now(), False
         common = subprocess.run(["git", "rev-parse", "--git-common-dir"], capture_output=True, text=True,
                                 cwd=os.path.dirname(os.path.abspath(__file__))).stdout.strip()
         base = os.path.dirname(os.path.abspath(__file__))
@@ -200,17 +234,28 @@ class Nobet:
         self.people = {}
         for c in pages(f"repos/{REPO}/issues/{NOBET}/comments") if NOBET else []:
             if MARK in c["body"] and c["author_association"] in TEAM:
-                self.people[c["user"]["login"]] = {"seen": when(c["updated_at"]), "off": "çevrimdışı" in c["body"], "id": c["id"]}
+                self.people[c["user"]["login"]] = read_person(c)
         for j in self.jobs:
-            if j.branch and j.owner and t - self.people.get(j.owner, {}).get("seen", t) > STALE:
-                j.empty = gh(f"repos/{REPO}/compare/main...{j.branch}")["ahead_by"] == 0
+            if j.branch and j.owner and is_gone(self.people, j, t):
+                j.pushed = when(gh(f"repos/{REPO}/commits/{j.branch}")["commit"]["committer"]["date"])
 
-    def beat(self, off=False):
-        if not off and self.beat_at and now() - self.beat_at < BEAT:
+    def rest(self):
+        """Elinde iş varken IDLE süredir ne nöbet başladı ne dosya değişti: çalışan yok. İşi başkasına geçse de öyle kalır, yoksa yenisini kapardı."""
+        watch = self.resting or in_hand(self.jobs, self.me)
+        if watch and now() - self.alive > IDLE:
+            self.alive = max(self.alive, min(last_work(), now()))
+        self.resting = bool(watch) and now() - self.alive > IDLE
+        return self.resting
+
+    def beat(self, off=False, since=None):
+        mine = self.people.get(self.me)
+        was_off = bool(mine and mine["off"])
+        if off and was_off or not off and not was_off and self.beat_at and now() - self.beat_at < BEAT:
             return
         hand = ", ".join(f"#{j.number}" for j in in_hand(self.jobs, self.me)) or "boş"
         body = f"**{self.me}** {'çevrimdışı' if off else 'çevrimiçi'} · elinde: {hand} · {now():%d.%m.%Y %H:%M} UTC\n{MARK}"
-        mine = self.people.get(self.me)
+        if since:
+            body += f"\n<!-- son {stamp(since)} -->"
         if mine:
             self.write(f"repos/{REPO}/issues/comments/{mine['id']}", "PATCH", {"body": body})
         else:
@@ -224,8 +269,10 @@ class Nobet:
 
     def take(self, job):
         """İşi alır. Başkası önce davrandıysa False."""
-        before, name = job.owner, job.branch or branch_name(job)
-        if not job.branch:
+        before, name, half = job.owner, job.branch or branch_name(job), bool(job.branch)
+        if half and sorted(a["login"] for a in gh(f"repos/{REPO}/issues/{job.number}")["assignees"]) != sorted(job.owners):
+            return False
+        if not half:
             sha = gh(f"repos/{REPO}/git/ref/heads/main")["object"]["sha"]
             try:
                 self.write(f"repos/{REPO}/git/refs", "POST", {"ref": f"refs/heads/{name}", "sha": sha})
@@ -234,15 +281,17 @@ class Nobet:
                     return False
                 raise
         self.write(f"repos/{REPO}/issues/{job.number}", "PATCH", {"assignees": [self.me]})
-        if job.branch and not self.dry:  # dal zaten vardı: iki kişi aynı anda devraldıysa son yazılan kazanır
+        if half and not self.dry:  # dal zaten vardı: iki kişi aynı anda devraldıysa son yazılan kazanır
             time.sleep(5)
             if [a["login"] for a in gh(f"repos/{REPO}/issues/{job.number}")["assignees"]] != [self.me]:
                 return False
         if before and before != self.me:
-            self.comment(job.number, f"@{before} bu işi ben alıyorum, dal: `{name}`. Sende yarım iş varsa yaz, sana bırakırım.")
+            self.comment(job.number, f"@{before} {int(STALE.total_seconds() // 3600)} saattir çevrimdışısın, bu işi `{name}` dalından ben sürdürüyorum. "
+                                     "Göndermediğin commit varsa bu dala gönderme, buraya yaz.")
         job.branch, job.owners = name, [self.me]
-        self.beat_at = None
-        self.say(f"IS ALINDI #{job.number} [{job.no}] {job.title} | dal: {name} | git fetch origin && git switch {name}")
+        self.beat_at, self.alive = None, now()
+        self.say(f"IS ALINDI #{job.number} [{job.no}] {job.title} | dal: {name} | git fetch origin && git switch {name}"
+                 + (" | YARIM IS: önce dalda ve açık PR'da yapılanı oku, oradan sürdür" if half else ""))
         return True
 
     def flow(self, limit):
@@ -316,9 +365,12 @@ class Nobet:
         while True:
             try:
                 self.look()
-                self.beat()
+                if self.rest() and not self.people.get(self.me, {}).get("off"):
+                    self.say(f"DURGUN {', '.join(f'#{j.number}' for j in in_hand(self.jobs, self.me))}: 1 saattir bu bilgisayarda dosya değişmedi, çevrimdışı yazıldın. "
+                             "Çalışıyorsan nöbeti yeniden başlat, yoksa iş 1 saat sonra başkasına geçer.")
+                self.beat(off=self.resting, since=self.alive if self.resting else None)
                 self.news()
-                if not args.izle:
+                if not args.izle and not self.resting:
                     self.flow(args.en_cok)
                 fails = 0
             except (GhError, OSError, ValueError, KeyError) as e:
@@ -367,7 +419,7 @@ def main():
     if args.komut == "al":
         if not is_ready(n.jobs, job):
             sys.exit(f"#{job.number} alınamaz: önündeki işler bitmedi ya da ekibin birlikte yapacağı iş.")
-        if job.branch and job.owner:
+        if job not in candidates(n.jobs, n.people, n.me, now()):
             sys.exit(f"#{job.number} zaten {job.owner} kişisinde, dalı {job.branch}.")
         if not n.take(job):
             sys.exit(f"#{job.number} az önce başkasına gitti.")
