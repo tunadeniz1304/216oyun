@@ -112,7 +112,7 @@ namespace Casino.Tycoon
 
             tried.Clear();
             e.Shown(); // Refresh'ten önce: bedel ve kasa doğru görünsün
-            Card = new OpenCard { what = e, line = e.Fill(e.Text.Intro(times)) };
+            Card = new OpenCard { what = e, line = e.Fill(e.Intro(times)) };
             Refresh();
             Sim.Hold = true;
             Changed?.Invoke();
