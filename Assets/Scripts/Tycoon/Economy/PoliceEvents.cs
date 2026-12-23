@@ -157,17 +157,14 @@ namespace Casino.Tycoon
 
         public override int Cost(string key) => key switch
         {
-            "bribe" => Mathf.Max(0, Mathf.RoundToInt(G.Cash * PoliceNumbers.BribeShare)),
+            "bribe" => PoliceNumbers.Bribe(G.Venue.tier, G.Get(Stat.Heat)),
             "lawyer" => StaffEventTuning.ByTier(PoliceNumbers.Lawyer, G.Venue.tier),
             _ => 0
         };
 
-        public override string WhyNot(string key) => key switch
-        {
-            "bribe" when Cost(key) == 0 => "Not enough cash",
-            "backdoor" when !Police.HasDoor => "",
-            _ => null
-        };
+        public override string Fill(string text) => text.Replace("{chance}", $"{PoliceNumbers.BribeChance(G.Get(Stat.Heat)) * 100:0}%");
+
+        public override string WhyNot(string key) => key == "backdoor" && !Police.HasDoor ? "" : null;
 
         public override Outcome Choose(string key)
         {
@@ -189,7 +186,7 @@ namespace Casino.Tycoon
             return Outcome.Done;
         }
 
-        /// Düğmede yazan rüşvet. Bedel seçilince düştüğü için Cost artık daha azını söyler.
+        /// Düğmede yazan, yani ödenmiş olan rüşvet.
         int Paid => owner.Card.choices.Find(c => c.key == "bribe").cost;
     }
 
