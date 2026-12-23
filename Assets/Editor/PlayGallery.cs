@@ -113,7 +113,7 @@ namespace Casino.EditorTools
         static void PassStory()
         {
             if (KeepStory) return;
-            if (Narrator.ScenePlaying) SceneStage.I.Skip();
+            if (Narrator.ScenePlaying) SceneStage.I.End();
             if (PaperView.I) PaperView.I.Close();
         }
 

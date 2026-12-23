@@ -207,6 +207,9 @@ namespace Casino.Tycoon
             leaving = .001f;
         }
 
+        /// Kararmadan, hemen biter (galeriler).
+        public void End() => Finish();
+
         /// Salonu, kamerayı ve arayüzü geri verir. Karanlık sonra yavaşça açılır (back).
         void Finish()
         {
