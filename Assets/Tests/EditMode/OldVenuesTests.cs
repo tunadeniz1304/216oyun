@@ -129,7 +129,7 @@ namespace Casino.Tests
             var slot = Put("slot");
             g.Venue.hall.rooms.Add(new RoomZone { room = RoomKind.Toilet.ToString() });
             Leave(Manager());
-            int rent = 50 + RoomDefs.Of(RoomKind.Toilet).rent;
+            int rent = CostNumbers.Rent[0] + RoomDefs.Of(RoomKind.Toilet).rent;
             Assert.AreEqual(rent + 60 + ItemStats.Nightly(slot), old.CostOf(Past, OldVenues.ManagerOf(Past)));
             slot.broken = true;
             Assert.AreEqual(rent + 60, old.CostOf(Past, OldVenues.ManagerOf(Past)));
@@ -142,7 +142,7 @@ namespace Casino.Tests
             Night();
             g.Venue.hall.works.Add(nameof(RoomKind.Front));
             Move(Manager());
-            Assert.AreEqual(90 + RoomDefs.FrontOf(2).rent, old.CostOf(g.Core.past[1], null));
+            Assert.AreEqual(CostNumbers.Rent[1] + RoomDefs.FrontOf(2).rent, old.CostOf(g.Core.past[1], null));
         }
 
         // ---------- kapalı mekân ----------
@@ -155,7 +155,7 @@ namespace Casino.Tests
             Assert.IsNull(OldVenues.ManagerOf(Past));
             Assert.AreEqual("Closed", old.Status(1));
             g.SkipNight();
-            Assert.AreEqual(-50, Line(g.Report, "Back room"));
+            Assert.AreEqual(-CostNumbers.Rent[0], Line(g.Report, "Back room"));
             Assert.AreEqual(1, old.Of(1).losses);
         }
 
@@ -230,8 +230,8 @@ namespace Casino.Tests
             g.SkipNight();
             Assert.AreEqual(2, g.Core.past.Count);
             Assert.AreEqual(600 - 110, Line(g.Report, "Back room"));
-            // brüt 4000'in %70'i, eksi kulüp kirası 90 ve tam maaş 200
-            Assert.AreEqual(2800 - 90 - 200, Line(g.Report, "Nightclub"));
+            // brüt 4000'in %70'i, eksi kulübün kirası ve tam maaş 200
+            Assert.AreEqual(2800 - CostNumbers.Rent[1] - 200, Line(g.Report, "Nightclub"));
         }
 
         [Test] public void Your_own_manager_can_stay()
