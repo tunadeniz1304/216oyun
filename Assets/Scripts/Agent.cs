@@ -122,9 +122,6 @@ namespace Casino
         /// Elindeki işi bırakıp çıkışa yönelir.
         public void SendOut() { wantsOut = true; cashed = true; brain = null; if (st is St.Use or St.SitDown) StandUp(); else if (st is St.Walk) { if (seat != null) { seat.user = null; seat = null; } path.Clear(); arrive = null; st = St.Think; timer = 0; } else if (st == St.Think) timer = 0; }
 
-        /// Ön kapıya yürürken başka yere çağrılırsa (tünel): yolunu bırakır, yeniden karar verir.
-        public void TurnBack() { if (st == St.Leave) { path.Clear(); arrive = null; st = St.Think; timer = 0; } }
-
         void GoOut() {
             if (GameMode.InNight && role == Role.Guest && !cashed) { cashed = true; var s = C.CashierSpot(); if (s != null) { cashing = true; GoSeat(s); if (seat != null) return; cashing = false; } } cashing = false; if (Go(C.DoorInside, null)) st = St.Leave; else { timer = 2; if (++stuck > 3) C.Gone(this); } }
         bool Go(Vector2 to, System.Action then) { if (!Nav.FindPath(pos, to, path)) return false; goal = to; pi = 0; arrive = then; st = St.Walk; navSeen = World.I.NavVersion; stuck = 0; return true; }
