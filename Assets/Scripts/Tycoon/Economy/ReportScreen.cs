@@ -9,7 +9,7 @@ namespace Casino.Tycoon
     /// Rapordaki tek para satırı.
     public class ReportRow { public string name; public int amount; }
 
-    /// Gecenin para satırları yerlerine ayrılmış: gelir, beş gider, olaylar, borç ve gündüz alışverişi.
+    /// Gecenin para satırları yerlerine ayrılmış: gelir, beş gider, olaylar, eski mekânlar, borç ve gündüz alışverişi.
     /// Her satır tam bir yere gider, toplamları kasadaki değişimin kendisidir.
     public class ReportSheet
     {
@@ -17,6 +17,9 @@ namespace Casino.Tycoon
         static readonly string[] five = { Costs.Rent, Costs.Wages, Costs.Power, Upkeep, Deals };
 
         public readonly List<ReportRow> income = new(), costs = new(), events = new(), loans = new();
+        /// Eski mekânların net kazancı, mekân başına bir satır (#333).
+        public readonly List<ReportRow> venues = new();
+        static readonly string[] places = VenueDefs.All.Select(v => v.name).ToArray();
         public readonly int shopping, total;
         /// Alınan ve geri ödenen anapara: kazanç da gider de değil.
         public readonly int principal;
@@ -37,6 +40,7 @@ namespace Casino.Tycoon
                     Put(loans, l.why, amount); // gündüz alınan para da burada: alışverişe karışmaz
                     if (l.why != Debt.Interest) principal += amount;
                 }
+                else if (!l.day && places.Contains(l.why)) Put(venues, l.why, amount);
                 else if (CostOf(l.why) is { } cost) Put(costs, cost, amount);
                 else if (titles.ContainsKey(l.why) || l.why == "Opening advance") Put(events, l.why, amount);
                 else if (l.day || l.why == "The building") shopping += amount; // bina gece gelen kartla da alınabiliyor
@@ -116,7 +120,7 @@ namespace Casino.Tycoon
             if (s.Night >= 0) return calm;
             if (s.income.Sum(x => x.amount) < 0) return cards;
 
-            var worst = s.costs.Concat(s.events).OrderBy(x => x.amount).First();
+            var worst = s.costs.Concat(s.events).Concat(s.venues).OrderBy(x => x.amount).First();
             return worst.name switch
             {
                 Costs.Rent => rent,
@@ -222,6 +226,7 @@ namespace Casino.Tycoon
                 list.Add(Hud.Text("Events", "rp-part"));
                 foreach (var x in s.events) Row(list, x.name, x.amount);
             }
+            OldPlaces(list, s, r);
             if (s.loans.Count > 0)
             {
                 list.Add(Hud.Text("Loans", "rp-part"));
@@ -240,6 +245,25 @@ namespace Casino.Tycoon
             var change = Hud.Text(Signed(s.total), "rp-total");
             change.EnableInClassList("neg", s.total < 0);
             sum.Add(change);
+        }
+
+        /// Eski mekân başına net, altında küçük kazanç ve gider. Başa baş geçen gecede kasaya satır düşmez, yine yazılır.
+        void OldPlaces(VisualElement list, ReportSheet s, NightReport r)
+        {
+            var rows = new List<(string name, int net, OldVenue detail)>();
+            foreach (var v in Moving.Past)
+                if (G.Find<OldVenues>()?.Of(v.tier) is { } d && d.night == r.night)
+                    rows.Add((v.name, s.venues.Find(x => x.name == v.name)?.amount ?? 0, d));
+            foreach (var x in s.venues)
+                if (!rows.Exists(o => o.name == x.name)) rows.Add((x.name, x.amount, null));
+            if (rows.Count == 0) return;
+
+            list.Add(Hud.Text("Old venues", "rp-part"));
+            foreach (var (name, net, detail) in rows)
+            {
+                Row(list, name, net);
+                if (detail != null) list.Add(Hud.Text($"earned {Lang.Money(detail.earned)}, cost {Lang.Money(detail.cost)}", "rp-why"));
+            }
         }
 
         static void Row(VisualElement list, string name, int amount)

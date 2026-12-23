@@ -27,11 +27,14 @@ namespace Casino.Tests
             Saves.Dir = null;
         }
 
+        /// Burada eski mekân olduğu gibi durur. Onu işleten ya da satan sistem OldVenuesTests'te denenir (#333).
+        static List<GameSystem> Systems() => Game.FindSystems().FindAll(s => s is not OldVenues);
+
         // ---------- hazırlık ----------
         /// Bir gece çalışmış arka oda: iki masa, bir oda, iki tadilat, yıpranmış ve bozuk eşya, dört çalışan. Haritada bekler.
         void BackRoom()
         {
-            g = Game.Open(Game.FindSystems());
+            g = Game.Open(Systems());
             g.OnSave = Saves.Write;
             g.NewGame();
             g.Core.seed = 77;
@@ -73,7 +76,7 @@ namespace Casino.Tests
         {
             var file = Saves.Read(out var problem);
             Assert.IsNull(problem);
-            g = Game.Open(Game.FindSystems());
+            g = Game.Open(Systems());
             g.OnSave = Saves.Write;
             g.Load(file);
             return g;
@@ -143,7 +146,7 @@ namespace Casino.Tests
         }
         [Test] public void The_first_venue_costs_no_reputation()
         {
-            g = Game.Open(Game.FindSystems());
+            g = Game.Open(Systems());
             g.NewGame();
             Assert.IsTrue(Map.Buy(VenueDefs.Of(1)));
             Assert.AreEqual(20, g.Get(Stat.Reputation));
@@ -408,7 +411,7 @@ namespace Casino.Tests
 
         [Test] public void One_button_goes_to_the_club_from_a_new_game()
         {
-            g = Game.Open(Game.FindSystems());
+            g = Game.Open(Systems());
             g.NewGame();
             Assert.IsNull(g.Find<Moving>().Jump(2));
             Assert.AreEqual((2, Phase.Day), (g.Venue.tier, g.Phase));

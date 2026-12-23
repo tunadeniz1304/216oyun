@@ -1,0 +1,123 @@
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Casino.Tycoon
+{
+    /// Sıralamanın ekranı: sol menüdeki "Ranking" düğmesi, sıralama gecesinin sabahı açılan "City ranking" penceresi
+    /// ve biten iddianın sonuç penceresi.
+    /// Kural yazmaz, yalnız Rivals'ı gösterir.
+    public class RankingView : MonoBehaviour
+    {
+        const string Title = "City ranking";
+
+        Rivals rivals;
+        Game game;
+        TycoonHud hud;
+
+        public static void Attach(TycoonHud hud, Rivals rivals, Game game)
+        {
+            var v = new GameObject("RankingView").AddComponent<RankingView>();
+            v.hud = hud;
+            v.rivals = rivals;
+            v.game = game;
+            hud.MenuButton(Ico.Star, "Ranking", v.Open);
+        }
+
+        /// Sabahın kartı, haciz ya da başka bir pencere varken sıra beklenir.
+        bool Free =>
+            game.Phase == Phase.Day && !hud.Blocks && !VenueIntro.Playing && game.Find<Debt>()?.News != true &&
+            game.Find<Events>() is not { Card: not null } && game.Find<Events>() is not { Data: { waiting: { Count: > 0 } } };
+
+        void Update()
+        {
+            if (Game.I != game) { Destroy(gameObject); return; }
+            if (!rivals.Data.bet.news && !rivals.Data.news || !Free) return;
+            if (rivals.Data.bet.news) Result(); // önce iddia, o kapanınca sıralama
+            else Open();
+        }
+
+        void Result()
+        {
+            var bet = rivals.Data.bet;
+            var text = EventTexts.Get("8.4");
+            var option = text.Option("accept");
+            string rival = Rivals.Name(Rivals.DistrictOf(bet.rival));
+            hud.Window(text.title, p =>
+            {
+                p.AddToClassList("rank-window");
+                p.Add(Hud.Text((bet.won ? option.result : option.fail).Replace("{rival}", rival), "rank-note"));
+                Line(p, "Your week", Lang.Money(bet.ours));
+                Line(p, rival + "’s week", Lang.Money(bet.theirs));
+                Line(p, bet.won ? "You win" : "You pay", Lang.Money(bet.stake));
+                p.Add(Hud.Btn(null, "Continue", hud.CloseWindow, null, "rank-next"));
+            }, "Rivals");
+            bet.news = false;
+            game.Save();
+        }
+
+        static void Line(VisualElement parent, string name, string value)
+        {
+            var row = TycoonHud.Box("rank-row", parent);
+            row.Add(Hud.Text(name, "rank-name"));
+            row.Add(Hud.Text(value, "rank-week"));
+        }
+
+        public void Open()
+        {
+            hud.Window(Title, Fill, "Rivals");
+            if (!rivals.Data.news) return;
+            rivals.Data.news = false; // gösterildi: çıkıp dönünce yeniden açılmaz
+            game.Save();
+        }
+
+        void Fill(VisualElement p)
+        {
+            p.AddToClassList("rank-window");
+            if (rivals.Betting)
+            {
+                int left = rivals.BetNightsLeft;
+                p.Add(Hud.Text($"Bet with {Rivals.Name(Rivals.DistrictOf(rivals.Data.bet.rival))}: {left} {(left == 1 ? "night" : "nights")} left", "rank-note"));
+            }
+            if (rivals.Ranking.Count == 0)
+            {
+                p.Add(Hud.Text($"The first ranking comes after night {rivals.NextRanking}.", "rank-note"));
+                return;
+            }
+            var head = TycoonHud.Box("rank-row rank-head", p);
+            head.Add(Hud.Text("", "rank-place"));
+            head.Add(Hud.Text("", "rank-name"));
+            head.Add(Hud.Text("Earned this week", "rank-week"));
+            head.Add(Hud.Text("Guests a night", "rank-guests"));
+            TycoonHud.Box("rank-move", head);
+
+            foreach (var r in rivals.Ranking)
+            {
+                var row = TycoonHud.Box("rank-row" + (r.key == Rivals.Us ? " me" : ""), p);
+                row.Add(Hud.Text(r.rank.ToString(), "rank-place"));
+                row.Add(Hud.Text(rivals.NameOf(r.key), "rank-name"));
+                row.Add(Hud.Text(Lang.Money(r.week), "rank-week"));
+                row.Add(Hud.Text(r.guests.ToString(), "rank-guests"));
+                var move = TycoonHud.Box("rank-move", row);
+                if (r.was != 0 && r.was != r.rank) Arrow(move, r.rank < r.was);
+            }
+        }
+
+        /// Geçen haftaya göre yukarı ya da aşağı ok.
+        static void Arrow(VisualElement parent, bool up)
+        {
+            var a = TycoonHud.Box("rank-arrow " + (up ? "up" : "down"), parent);
+            a.generateVisualContent += c =>
+            {
+                var p = c.painter2D;
+                float w = a.contentRect.width, h = a.contentRect.height;
+                p.fillColor = a.resolvedStyle.color;
+                p.BeginPath();
+                p.MoveTo(new Vector2(w / 2, up ? 0 : h));
+                p.LineTo(new Vector2(w, up ? h : 0));
+                p.LineTo(new Vector2(0, up ? h : 0));
+                p.ClosePath();
+                p.Fill();
+            };
+        }
+    }
+}

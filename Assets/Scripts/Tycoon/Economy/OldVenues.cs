@@ -1,0 +1,300 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace Casino.Tycoon
+{
+    /// Eski mekânın bütün sayıları. Denge işi (#343) burayı ayarlar.
+    public static class OldVenueNumbers
+    {
+        /// Brüt gelir, oradayken son bu kadar gecenin ortalamasıdır.
+        public const int Nights = 7;
+        /// Müdürle gelen brüt payı: Share + PerSkill × yetenek. 3 yetenekte BALANCE'ın %60'ı.
+        public const float Share = .45f, PerSkill = .05f;
+        /// KARARLAR: satışta bedelin %60'ı.
+        public const float SaleShare = .6f;
+        /// Öneri: 1. mekânın küçük salonunda müdür maaşının bu kadarını alır.
+        public const float FirstVenueWage = .4f;
+        /// Üst üste bu kadar zararlı gecede sorulur.
+        public const int Losses = 3;
+        /// Krupiyesiz masaya müdürün tuttuğu krupiyenin yeteneği.
+        public const int FillSkill = 1;
+        /// Açık eski mekân kendi taban ısısının bu kadarını ekler.
+        public const float HeatShare = .5f;
+    }
+
+    /// Arkada kalan bir mekânın hesabı. Salonu ve personeli Core.past'taki VenueData'dadır.
+    [Serializable]
+    public class OldVenue
+    {
+        public int tier;
+        /// Oradayken son 7 gecenin ortalama brüt geliri.
+        public int gross;
+        /// Son gece; üst üste zarar.
+        public int earned, cost, losses;
+        /// Sabah sorulacak.
+        public bool ask;
+        /// earned ve cost hangi gecenin? 0: sizsiz daha gece geçmedi.
+        public int night;
+    }
+
+    /// Eski mekânlar: müdürle işletme, satış ve ısı. Ekransız çalışır; ekranı OldVenuesView gösterir.
+    public class OldVenues : GameSystem<OldVenues.Save>
+    {
+        [Serializable]
+        public class Save
+        {
+            /// Oturulan mekânın son gecelerdeki brüt geliri.
+            public List<int> days = new();
+            public List<OldVenue> venues = new();
+            /// Satılan mekânların basamağı: haritada "Sold" yazar.
+            public List<int> sold = new();
+        }
+
+        /// Borç taksiti (38) ve maaştan (40) önce.
+        public override int Order => 36;
+
+        /// Müdür tutuldu, çıkarıldı ya da mekân satıldı.
+        public event Action Changed;
+        /// Taşınma ekranındaki seçim; null: sat. Kayda girmez.
+        public Worker Chosen { get; set; }
+        /// Açık eski mekânların bu geceki ısısı. Heat okur.
+        public float HeatTonight { get; private set; }
+
+        /// Müdür adayları. Mekâna göre ödeyeceği maaş: WageAt.
+        public IReadOnlyList<Worker> Candidates => G.Find<Staff>()?.Pool(Role.Manager) ?? Array.Empty<Worker>();
+        public static Worker ManagerOf(VenueData v) => v.people.Find(w => w.Role == Role.Manager);
+        public static int WageAt(VenueData v, Worker manager) =>
+            v.tier == 1 ? Mathf.RoundToInt(manager.wage * OldVenueNumbers.FirstVenueWage) : manager.wage;
+
+        public OldVenue Of(int tier) => Data.venues.Find(x => x.tier == tier);
+        OldVenue Record(VenueData v)
+        {
+            var r = Of(v.tier);
+            if (r == null) Data.venues.Add(r = new OldVenue { tier = v.tier });
+            return r;
+        }
+
+        /// Sabah sorulacak ilk mekân. Yoksa null.
+        public VenueData Asking => G.Core.past.Find(v => Of(v.tier)?.ask == true);
+
+        /// Haritadaki durum yazısı. Bu basamakta eski mekân hiç yoksa null.
+        public string Status(int tier) =>
+            Moving.PastOf(tier) is { } v ? ManagerOf(v) != null ? "Runs without you" : "Closed" :
+            Data.sold.Contains(tier) ? "Sold" : null;
+
+        // ---------- hesap ----------
+        static int Income(NightReport r) => new ReportSheet(r).income.Sum(x => x.amount);
+        static int Average(List<int> days) => days.Count == 0 ? 0 : Mathf.RoundToInt((float)days.Average());
+
+        /// Oradayken son gecelerin ortalaması. Oturulan mekânda sayaç boşsa son rapordan.
+        public int GrossOf(VenueData v)
+        {
+            if (v != G.Venue) return Of(v.tier)?.gross ?? 0;
+            if (Data.days.Count > 0) return Average(Data.days);
+            return G.Report is { } r && r.night >= v.moved ? Income(r) : 0;
+        }
+
+        public int EarnedBy(VenueData v, int skill) =>
+            Mathf.Max(0, Mathf.RoundToInt(GrossOf(v) * (OldVenueNumbers.Share + OldVenueNumbers.PerSkill * skill)));
+
+        /// Gecelik gider. Müdür yoksa mekân kapalıdır: yalnız kira işler.
+        public int CostOf(VenueData v, Worker manager)
+        {
+            int rent = CostNumbers.Rent[Mathf.Clamp(v.tier, 1, 3) - 1];
+            foreach (var zone in v.hall.rooms) if (RoomDefs.Of(zone) is { } room) rent += room.rent;
+            int sum = Mathf.RoundToInt(rent * (G.Find<Building>()?.RentTimesOf(v.tier) ?? 1));
+            if (manager == null) return sum;
+
+            sum += WageAt(v, manager);
+            foreach (var w in v.people) if (w != manager) sum += w.wage;
+            foreach (var d in v.hall.items)
+            {
+                if (!(d.broken && ItemStats.Breaks(d.type))) sum += ItemStats.Nightly(d);
+                if (Staff.NeedsDealer(d) && !v.people.Exists(w => w.Role == Role.Dealer && w.table == d.id))
+                    sum += StaffTuning.Wage(Role.Dealer, OldVenueNumbers.FillSkill);
+            }
+            return sum;
+        }
+
+        public int SalePrice(VenueData v)
+        {
+            float value = VenueDefs.Of(v.tier).price;
+            if (G.Find<Building>()?.RentTimesOf(v.tier) == 0) value += BuildingNumbers.ByTier(BuildingNumbers.BuildingPrice, v.tier);
+            return Mathf.RoundToInt(value * OldVenueNumbers.SaleShare);
+        }
+
+        // ---------- oyuncunun yaptıkları: yalnız gündüz ya da haritada ----------
+        bool CanAct(VenueData v) => G.Phase is Phase.Day or Phase.Map && G.Core.past.Contains(v);
+
+        public bool Sell(VenueData v)
+        {
+            if (!CanAct(v)) return false;
+            Remove(v);
+            Done();
+            return true;
+        }
+
+        /// Müdürsüz mekâna müdür. Aday ya da şimdiki mekândaki müdürünüz.
+        public bool Hire(VenueData v, Worker manager)
+        {
+            if (!CanAct(v) || manager == null || manager.Role != Role.Manager || ManagerOf(v) != null) return false;
+            Appoint(v, manager);
+            var r = Record(v);
+            r.losses = 0;
+            r.ask = false;
+            Done();
+            return true;
+        }
+
+        /// Müdürü işten çıkar: mekân kapanır.
+        public void Dismiss(VenueData v)
+        {
+            if (!CanAct(v) || ManagerOf(v) is not { } manager) return;
+            v.people.Remove(manager);
+            Done();
+        }
+
+        /// Sabah sorusunun cevabı: kalsın.
+        public void Keep(VenueData v)
+        {
+            var r = Record(v);
+            r.losses = 0;
+            r.ask = false;
+            Done();
+        }
+
+        void Done()
+        {
+            G.Save();
+            Changed?.Invoke();
+        }
+
+        void Appoint(VenueData v, Worker w)
+        {
+            if (G.Find<Staff>() is { } staff)
+            {
+                if (staff.Holds(w)) staff.Fire(w);
+                else
+                {
+                    // aday havuzdan çıkar, aynı kişi ikinci kez tutulamaz
+                    foreach (var pool in staff.Data.pools) pool.list.RemoveAll(x => x.id == w.id);
+                    w.hired = G.Night;
+                }
+            }
+            w.table = 0;
+            v.people.Add(w);
+        }
+
+        /// Listeden önce çıkar, sonra para girer: ekran yenilenirken mekân artık yoktur.
+        void Remove(VenueData v)
+        {
+            int price = SalePrice(v);
+            G.Core.past.Remove(v);
+            Data.venues.RemoveAll(x => x.tier == v.tier);
+            if (!Data.sold.Contains(v.tier)) Data.sold.Add(v.tier);
+            G.Add(Stat.Cash, price, $"Sold the {v.name.ToLowerInvariant()}");
+        }
+
+        // ---------- akış ----------
+        public override void NewGame() => Forget();
+
+        /// Bu sistemden önce arkada bırakılmış mekân: kaydı açılır ve ne yapılacağı sorulur.
+        public override void Loaded()
+        {
+            Forget();
+            foreach (var v in G.Core.past)
+                if (Of(v.tier) == null)
+                    Data.venues.Add(new OldVenue { tier = v.tier, gross = v.last is { night: > 0 } last ? Income(last) : 0, ask = true });
+        }
+
+        void Forget()
+        {
+            Chosen = null;
+            HeatTonight = 0;
+        }
+
+        public override void MovingOut(VenueData old)
+        {
+            int gross = GrossOf(old);
+            Data.venues.RemoveAll(x => x.tier == old.tier);
+            Data.venues.Add(new OldVenue { tier = old.tier, gross = gross });
+            Data.sold.Remove(old.tier);
+            Data.days.Clear();
+        }
+
+        /// Az önce bırakılan mekân: kendi müdürünüz kaldıysa o, yoksa seçilen aday, o da yoksa satılır.
+        public override void MovedIn()
+        {
+            var past = G.Core.past;
+            if (past.Count > 0 && past[^1].left == G.Night && ManagerOf(past[^1]) == null)
+            {
+                if (Chosen != null) Appoint(past[^1], Chosen);
+                else Remove(past[^1]);
+            }
+            Chosen = null;
+        }
+
+        public override void NightEnd(NightReport report)
+        {
+            Data.days.Add(Income(report));
+            if (Data.days.Count > OldVenueNumbers.Nights) Data.days.RemoveAt(0);
+
+            float heat = 0;
+            foreach (var v in G.Core.past)
+            {
+                var r = Record(v);
+                var manager = ManagerOf(v);
+                r.earned = manager == null ? 0 : EarnedBy(v, manager.skill);
+                r.cost = CostOf(v, manager);
+                r.night = G.Night;
+                int net = r.earned - r.cost;
+                G.Add(Stat.Cash, net, v.name);
+                r.losses = manager == null || net < 0 ? r.losses + 1 : 0;
+                if (r.losses > 0 && r.losses % OldVenueNumbers.Losses == 0) r.ask = true;
+                if (manager == null) continue;
+
+                var district = VenueDefs.Of(v.tier).district;
+                heat += PoliceNumbers.Venue[v.tier - 1] * PoliceNumbers.Of(district) * OldVenueNumbers.HeatShare;
+                if (G.Cash < 0) Unhappy(v, manager, report);
+            }
+            HeatTonight = Mathf.Round(heat * 10) / 10;
+        }
+
+        /// Kasa ekside: müdür küser, zaten en küskünse ayrılır.
+        static void Unhappy(VenueData v, Worker manager, NightReport report)
+        {
+            if (manager.loyalty > 1) { manager.loyalty--; return; }
+            v.people.Remove(manager);
+            report.notes.Add($"{manager.name} quit. The {v.name.ToLowerInvariant()} is closed.");
+        }
+
+        // ---------- ekran ve deneme ----------
+        public override void BuildUI(TycoonHud hud) => OldVenuesView.Attach(hud, this, G);
+        public override void MovePanel(VenueDef to, UnityEngine.UIElements.VisualElement panel) => OldVenuesView.MovePanel(this, G, panel);
+
+        public override void Dev(DevMenu m)
+        {
+            m.Button("Hire a manager for the old venue", () =>
+            {
+                var v = G.Core.past.Find(x => ManagerOf(x) == null);
+                if (v == null || Candidates.Count == 0 || !Hire(v, Candidates[0])) Hud.I.Toast("No closed venue, or not by day");
+            });
+            m.Button("Let the old manager go", () =>
+            {
+                var v = G.Core.past.Find(x => ManagerOf(x) != null);
+                if (v != null) Dismiss(v);
+            });
+            m.Button("Three losing nights", () =>
+            {
+                foreach (var v in G.Core.past)
+                {
+                    var r = Record(v);
+                    r.losses = OldVenueNumbers.Losses;
+                    r.ask = true;
+                }
+            });
+        }
+    }
+}

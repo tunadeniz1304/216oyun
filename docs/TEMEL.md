@@ -145,6 +145,10 @@ Yeni bir tür gerekirse kendi dosyanda aç: `public static readonly Mod Luck = n
 - Stilini kendi `.uss` dosyana yaz (`Resources/UI/Tycoon/`). `Hud.uss` ve `Core.uss` ortak, onlara ekleme.
 - Yeni yazılar doğrudan İngilizce. Eski Türkçe yazıların İngilizcesi `Lang.Add(("Türkçe", "English"))` ile eklenir.
 - Para yazısı: `Lang.Money(1500)` → `$1,500`.
+- Tabela, afiş ve masa örtüsündeki yazılar resimdir: `Prints.png` Türkçe (eski modlar), `PrintsEN.png` İngilizce. İkisini de `Tools/make_textures.py` üretir, `Mats.cs` dile göre seçer.
+- Türkçe kalan yazıyı `LangScreenTests` ve **Casino > Dil Galerisi** yakalar. O an ekrandakine bakmak için F1: "Look for Turkish on screen". Türkçe özel ad eklersen `LangCheck.Names`'e de yaz.
+- **Duraklat menüsü** (`PauseMenu`) gündüz, gece, harita ve raporda Esc ile açılır. Açıkken `Sim.Dt` 0'dır ve `TycoonHud.I.Blocks` doğrudur. Esc ile kapanan yeni bir şey yazarsan `PauseMenu.EscTaken`'a ekle, yoksa menü de açılır.
+- **Ayarlar** (`Settings`) kayda değil bilgisayara yazılır. Yeni ayar: `Settings`'te bir özellik, `PauseMenu.DrawSettings`'te bir satır.
 
 ## Diğer sorular
 
@@ -287,6 +291,20 @@ G.StopSkipping();                                // F1'den hızlı geçilen gece
 - Baskın kayda girmez. Baskın gecesi oyunu kapatan o akşamdan sürer ve aynı baskın yine gelir.
 - Devriye ve ışık düğmesi (L) yalnız 1. mekânda. Işık kapalıyken `G.LightsOff` doğrudur ve oyunlar durur.
 
+## Gizli müşteriler
+
+2. mekândan itibaren içeriye hileci ve sivil polis gelir (#334). Kurallar ve bütün sayılar `People/HiddenGuests.cs` içinde (`HiddenNumbers`), gelme payları `NightNumbers` tablosunda, 4.1 olayı `Events/SecurityEvents.cs` içinde.
+
+```csharp
+var hidden = G.Find<HiddenGuests>();
+hidden.Cop;                              // içerideki sivil polis, yoksa null: 5.2'nin rozeti bunun üstüne (#335)
+hidden.Saw += cop => …;                  // polis sarhoşu ya da kavgayı gördü, ısı +15 (gecede bir kere)
+hidden.Flagged;                          // işaretlenmiş, henüz bakılmamış hileciler
+hidden.StolenBy(guest);                  // bu gece kasadan çaldığı
+```
+
+- Ekranda hiçbir yer bu iki tipi adıyla söylemez: kartta "Guest" yazar, ev avantajı panelinde adları geçmez.
+
 ## Hedefler ve unvanlar
 
 Yedi hedefi, ödüllerini ve unvanları `Economy/Goals.cs` tutar. Ödül hedef bitince bir kez verilir. Sağ üstteki panel, kutlama kartı ve haritadaki kilit kendiliğinden güncellenir.
@@ -316,7 +334,7 @@ PoliceNumbers.BribeHeat(paid, Goals.Has(VenueDefs.FiveQuietNights));   // komise
 
 ## Mekân değiştirme
 
-Haritada "Buy" taşınma ekranını açar (`MoveView`): oyuncu kimin geleceğini seçer, `CityMap.Buy(mekân, gelenler)` öder ve taşır. Ortak kuralları `Venue/Moving.cs` tutar: itibar 10 düşer, ısı yarıya iner. Yeni mekân boş başlar, eskisi **olduğu gibi** kayıtta kalır.
+Haritada "Buy" taşınma ekranını açar (`MoveView`): oyuncu kimin geleceğini seçer, `CityMap.Buy(mekân, gelenler)` öder ve taşır. Ortak kuralları `Venue/Moving.cs` tutar: itibar 10 düşer, ısı yarıya iner. Yeni mekân boş başlar, eskisi **olduğu gibi** kayıtta kalır; müdürle işler ya da satılır (aşağıda).
 
 ```csharp
 Moving.Past;                             // arkada kalan mekânlar, ilk alınandan başlayarak
@@ -338,18 +356,23 @@ G.Venue.moved; G.Venue.opened;           // taşınılan ve kapıların ilk aç�
 - Eşya numaraları her salonda 1'den başlar. Eşya numarası tutan kayıt (krupiyenin masası) taşınınca sıfırlanmalı.
 - `Rooms`, `Renovation`, `Wear`, `G.OutOfUse` ve `G.Value` yalnız içinde oturulan mekânı bilir. Eski mekân için `VenueData`'yı doğrudan oku.
 
-**#333 (müdür ve eski mekân)** `Moving.Past` içindeki `VenueData`'yı okur. Şimdilik hiçbiri işlemez: kira, maaş, gelir ve yıpranma yoktur.
+**Eski mekân** (#333): `Economy/OldVenues.cs` işletir ve satar (`Order` 36: borç taksiti ve maaştan önce), ekranı `OldVenuesView.cs`.
 
-| Alan | Ne |
-| --- | --- |
-| `hall` | Eşyalar (yıpranma, bozukluk, kural, defter değeri), odalar, tadilatlar |
-| `people` | Orada bırakılan personel. `table` o salonun eşya numarasıdır, maaşı `wage` |
-| `last` | Oradaki son gecenin raporu, `night` 0 ise orada hiç gece açılmadı |
-| `moved`, `opened`, `left` | Taşınılan, ilk açılan ve bırakılan gece |
-| `G.Find<Building>().RentTimesOf(tier)` | Kiranın çarpanı, bina alındıysa 0 |
+```csharp
+var old = G.Find<OldVenues>();
+OldVenues.ManagerOf(v);                  // v: Moving.Past içindeki mekân; null: kapalı bekliyor
+old.GrossOf(v);                          // oradayken son 7 gecenin ortalama brüt geliri
+old.EarnedBy(v, skill);                  // müdürle gecelik gelir
+old.CostOf(v, manager);                  // kira, elektrik, maaşlar; manager null: yalnız kira
+old.SalePrice(v);                        // bedelin %60'ı, bina alındıysa onunki de
+old.Sell(v); old.Hire(v, manager); old.Dismiss(v);   // yalnız gündüz ya da haritada
+```
 
-- Satınca listeden çıkar: `G.Core.past.Remove(v)`. Haritadaki "Left there" satırı da kalkar. Kayıtta eski mekânı olmayan oyun vardır (#331'den önce taşınanlar), `PastOf` orada null döner.
-- Müdür adaylarını taşınma ekranına `MovePanel(to, panel)` ile ekle, ödeme düğmesinin üstünde görünür. Ödeme yapılınca `MovedIn` çalışır; az önce bırakılan mekân o anda `G.Core.past[^1]`'dir, satılacaksa oradan çıkar.
+- Taşınırken kendi müdürünüz orada kalmadıysa ve aday seçilmediyse mekân hemen satılır. `Moving.Past` yalnız satılmamış mekânları tutar.
+- Gece sonunda mekân başına tek para satırı düşer, adı mekânın adıdır (`ReportSheet.venues`). Kâr (`NightReport.Profit`) bunu da sayar.
+- Açık eski mekân kendi taban ısısının yarısını ekler. Müdürsüz mekân yalnız kira yazar.
+- Yıpranma, olaylar ve rakipler eski mekâna karışmaz.
+- Sayıların hepsi `OldVenues.cs` başındaki `OldVenueNumbers` içinde. F1: müdür tut, çıkar, üç zararlı gece.
 
 **#338 (3. mekân)** bunların hepsini hazır bulur; yazacağı yalnız mekânın kendisidir. Örnek `ClubVenue.cs` ve `ClubShell.cs`:
 
@@ -444,6 +467,22 @@ G.Report.Profit;                          // gecenin kârı: anapara sayılmaz, 
 - Kâr soran kod `Total(Stat.Cash, false)` yerine `NightReport.Profit` okur.
 - Üç kaçan taksitte sabah haciz olur: eşyalar `Shop.Forget` ile bedelsiz gider. Borç kapanmaz ya da son oyun giderse `Debt.Ending`.
 - Sayıların hepsi `Debt.cs` başındaki `DebtNumbers` içinde, yeraltı kartları `UnderworldEvents.cs` içinde.
+
+## Rakipler
+
+`Economy/Rivals.cs` üç rakibi, ortak müşteri pazarını, haftalık sıralamayı ve iddiayı tutar (`Order` 60: gecenin kârı kesinleşince), ekranı `RankingView.cs`.
+
+```csharp
+var rivals = G.Find<Rivals>();
+rivals.Of(District.Market).Week;           // rakibin son 7 gecede kazandığı
+rivals.OurWeek;                            // bizimki, NightReport.Profit toplamı
+rivals.Ranking;                            // son sıralama, ilk 7 geceden önce boş
+rivals.Hit(District.Coast, -6);            // rakibin itibarı (ve cazibesi) değişir
+```
+
+- Bizim talebimize yalnız mahallemizdeki rakip karışır (`Mod.Demand`, 0.8-1.25). Çarpan gece sonunda hesaplanıp saklanır.
+- Sayıların hepsi `Rivals.cs` başındaki `RivalNumbers` içinde, kartlar `RivalEvents.cs` içinde.
+- F1: rakiplerin itibarı ve haftası, "Ranking now".
 
 ## Kayıt
 

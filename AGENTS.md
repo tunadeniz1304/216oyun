@@ -10,10 +10,16 @@ Unity 6000.7.0f1 ile yapılan izometrik kumarhane işletme oyunu. Yol haritası:
 ## Nöbet: işler çevrimiçi olana gider
 İşler kimseye atanmış değil. Projeyi açan nöbete girer (depoya yazma yetkisi olan herkes), nöbette olan çevrimiçi sayılır, eli boş olan en kritik hazır işi alır.
 
-1. **Oturum açınca ilk iş:** yarım işin varsa dalını gönder, sonra nöbete gir ve açık bırak.
-   - Kişi: `python Tools/nobet.py`
-   - Ajan: `python Tools/nobet.py --olayda-cik` arka planda. Olay gelince kapanır; olayı oku, gereğini yap, yeniden başlat.
-   - İş almadan yalnız izlemek için `--izle`. Kim nerede, hangi iş neyi bekliyor: https://house-edge-yol.vercel.app ya da `python Tools/nobet.py durum`.
+1. **Kodu Claude yazar, betik yalnız iş alır ve haber verir.** O yüzden nöbeti Claude tutar: kişi Claude'u proje klasöründe açar ve "nöbete gir" yazar, gerisi kendiliğinden akar.
+
+   **"Nöbete gir" denince ajan, soru sormadan:**
+   1. Gönderilmemiş işi varsa commit edip dalına gönderir, sonra main'i çeker.
+   2. `python Tools/nobet.py --olayda-cik` komutunu arka planda başlatır. Elle açılmış bir nöbet penceresi varsa yerini ona bırakır.
+   3. `python Tools/nobet.py durum` ile elindeki işe bakar. İş varsa dalına geçer, main'i dala alır, hemen işe başlar.
+   4. Nöbet komutu her kapandığında çıktısını okur, gereğini yapar, yeniden başlatır. `IS ALINDI` yazıyorsa o işe hemen başlar.
+   5. İş bitince PR açar. PR birleşince betik sıradaki işi verir, ajan ona da kendisi başlar. Kişi durdurana kadar böyle sürer.
+
+   Betiği elle açmak (`python Tools/nobet.py`) işi alır ama kod yazdırmaz. İş almadan yalnız izlemek için `--izle`. Kim nerede, hangi iş neyi bekliyor: https://house-edge-yol.vercel.app ya da `python Tools/nobet.py durum`.
 2. **Elin boşsa** betik en çok işi bekleten hazır işi hemen sana alır: 15 işi bekleten, 6 işi bekletenden önce gelir. Dal açılır, issue sana atanır. Atama "bunu şu an ben yapıyorum" demektir, elle atama yapılmaz.
 3. **İşi dal gösterir.** GitHub'da `is-NN-...` dalı olan iş alınmıştır. Betiksiz başlıyorsan da önce dalı gönder. Dalı olmayan iş başlamamış sayılır.
 4. **Sahibi 2 saat ortada yoksa iş geçer.** Kapanan bilgisayar, biten limit, uyku: sebebi sorulmaz.

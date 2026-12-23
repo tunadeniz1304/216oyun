@@ -68,6 +68,7 @@ namespace Casino.Tycoon
             // ısı 100'deyken kavganın ısısı rapora yazılmaz, o yüzden sayacına da bakılır
             bool calm = fights == G.CountOf("fights") && !report.lines.Exists(l => l.stat == Stat.Heat && !l.day && l.amount > 0);
 
+            G.Add(Stat.Heat, G.Find<OldVenues>()?.HeatTonight ?? 0, "Old venue"); // sakin gece sorulduktan sonra: onu bozmaz
             G.Add(Stat.Heat, Tenth(PoliceNumbers.Venue[venue.tier - 1] * PoliceNumbers.Of(venue.district) * slow), "Police interest");
             G.Add(Stat.Heat, Tenth(Mathf.Max(0, report.Profit) / PoliceNumbers.ProfitStep * slow), "Big profit");
             if (calm) G.Add(Stat.Heat, -PoliceNumbers.CalmNight, "Calm night");

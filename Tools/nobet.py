@@ -1,5 +1,7 @@
 """House Edge nöbeti: çalıştıran kişi çevrimiçi sayılır, eli boş olan en kritik hazır işi alır.
 
+Kodu Claude yazar, bu betik yalnız işi alır ve haber verir. En kolayı: Claude'u proje klasöründe aç, "nöbete gir" yaz.
+
   python Tools/nobet.py                 nöbete gir: izle, elin boşsa sıradaki işi al (Ctrl+C ile çık)
   python Tools/nobet.py --olayda-cik    aynısı, ilk olayda kapanır (arka planda çalıştıran ajanlar için)
   python Tools/nobet.py --izle          yalnız izle, iş alma
@@ -16,6 +18,7 @@ Nasıl çalışır:
 - Sahibi 2 saattir çevrimdışı olan iş, dalında commit olsa da sıradaki kişiye geçer. O sırada dala commit geldiyse geçmez.
 - Elinde iş varken bilgisayarda 1 saat hiçbir dosya değişmezse (limit bitti, başından kalkıldı) kişi çevrimdışı yazılır;
   2 saat son değişiklikten sayılır.
+- Bir bilgisayarda tek nöbet olur. Elle açılmış nöbet, Claude kendi nöbetini (--olayda-cik) açınca yerini ona bırakır.
 - "birlikte" etiketli işler ekibin ortak işidir, kimseye verilmez.
 - Kişi listesi yoktur: depoya yazma yetkisi olan herkes nöbete girebilir.
 """
@@ -99,6 +102,54 @@ def last_work():
             except OSError:
                 pass  # silinmiş dosya
     return dt.datetime.fromtimestamp(last, dt.timezone.utc)
+
+
+# ---- Bir bilgisayarda tek nöbet
+
+def take_post(agent):
+    """Nöbet yerini tutar. Yer doluysa Claude ister, elle açılmış nöbet bırakır. Alınamazsa None."""
+    asked = time.monotonic()
+    while True:
+        lock = socket.socket()
+        if os.name == "posix":
+            lock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            lock.bind(("127.0.0.1", PORT))
+            lock.listen()
+            return lock
+        except OSError:
+            lock.close()
+        if not agent or time.monotonic() - asked > 5:
+            return None
+        try:
+            with socket.create_connection(("127.0.0.1", PORT), timeout=PERIOD) as s:
+                if s.recv(1) != b"1":
+                    return None
+            asked = time.monotonic()
+        except OSError:
+            pass  # tam o sırada kapanıyor olabilir, birkaç saniye daha denenir
+        time.sleep(.2)
+
+
+def stand(lock, agent):
+    """Sıradaki bakışa kadar bekler. Yerini Claude'a bıraktıysa True. Kısa dilimler, Windows'ta Ctrl+C hemen çalışsın diye."""
+    end = time.monotonic() + PERIOD
+    while time.monotonic() < end:
+        lock.settimeout(min(1, max(.01, end - time.monotonic())))
+        try:
+            who, _ = lock.accept()
+        except socket.timeout:
+            continue
+        with who:
+            who.settimeout(5)
+            try:
+                who.sendall(b"0" if agent else b"1")
+                who.recv(1)
+            except OSError:
+                pass
+        if not agent:
+            return True
+    return False
 
 
 # ---- Hesap: GitHub'a dokunmaz, nobet_test.py dener
@@ -206,7 +257,7 @@ class Nobet:
     def __init__(self, dry):
         self.dry, self.said = dry, 0
         self.me = gh("user")["login"]
-        self.beat_at, self.jobs, self.people, self.alive, self.resting = None, [], {}, now(), False
+        self.beat_at, self.jobs, self.people, self.alive, self.resting, self.guided = None, [], {}, now(), False, []
         common = subprocess.run(["git", "rev-parse", "--git-common-dir"], capture_output=True, text=True,
                                 cwd=os.path.dirname(os.path.abspath(__file__))).stdout.strip()
         base = os.path.dirname(os.path.abspath(__file__))
@@ -360,7 +411,21 @@ class Nobet:
         for j in candidates(self.jobs, self.people, self.me, t):
             print(f"  #{j.number} [{j.no}] {j.title}: {waiting(self.jobs, j.number)} iş bunu bekliyor")
 
-    def watch(self, args):
+    def guide(self, args):
+        """Elle açan kişiye: kodu bu pencere yazmaz. Eline geçen her iş için bir kez."""
+        hand = [j.number for j in in_hand(self.jobs, self.me)]
+        if hand and hand != self.guided and not args.olayda_cik and not args.izle:
+            print(f"""
+  {", ".join(f"#{n}" for n in hand)} sende, ama bu pencere kod yazmaz. Kodu Claude yazar.
+  Claude'u proje klasöründe aç ve yalnız şunu yaz:
+
+      nöbete gir
+
+  Claude işi sürdürür, nöbeti de buradan devralır.
+""", flush=True)
+        self.guided = hand
+
+    def watch(self, args, wait=lambda: time.sleep(PERIOD)):
         fails = 0
         while True:
             try:
@@ -372,6 +437,7 @@ class Nobet:
                 self.news()
                 if not args.izle and not self.resting:
                     self.flow(args.en_cok)
+                self.guide(args)
                 fails = 0
             except (GhError, OSError, ValueError, KeyError) as e:
                 fails += 1
@@ -379,7 +445,9 @@ class Nobet:
                     print(f"GitHub'a ulaşılamıyor, denemeye devam: {e}", file=sys.stderr, flush=True)
             if args.bir_kez or (args.olayda_cik and self.said):
                 return
-            time.sleep(PERIOD)
+            if wait():
+                print("Nöbeti Claude devraldı, bu pencereyi kapatabilirsin.", flush=True)
+                return
 
 
 def main():
@@ -397,13 +465,11 @@ def main():
 
     n = Nobet(args.deneme)
     if args.komut == "nobet":
-        lock = socket.socket()
+        lock = take_post(args.olayda_cik)
+        if not lock:
+            sys.exit("Bu bilgisayarda nöbet zaten açık. Terminalde elle açılmış bir pencere varsa Ctrl+C ile kapat, sonra yeniden dene.")
         try:
-            lock.bind(("127.0.0.1", PORT))
-        except OSError:
-            sys.exit("Bu bilgisayarda nöbet zaten açık.")
-        try:
-            n.watch(args)
+            n.watch(args, lambda: stand(lock, args.olayda_cik))
         except KeyboardInterrupt:
             if n.people:
                 n.beat(off=True)

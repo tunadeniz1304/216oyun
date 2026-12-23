@@ -1,0 +1,349 @@
+using System.Linq;
+using Casino.Tycoon;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Casino.Tests
+{
+    /// Rakip kartları (OLAYLAR.md 8. grup) ve haftanın iddiası.
+    public class RivalEventsTests
+    {
+        Game g; Events events; Staff staff; Rivals rivals; int earn;
+
+        [TearDown] public void Down() { Game.Close(); Sim.Hold = false; }
+
+        static Events Cards() => new(new PriceCutEvent(), new CheatRumourEvent(), new PoachEvent(), new WeekBetEvent(), new FreeTeaEvent(), new RivalRaidEvent());
+
+        void Open(int tier = 2, int cash = 5000)
+        {
+            earn = 0;
+            events = Cards();
+            staff = new Staff();
+            rivals = new Rivals();
+            g = Make.Map(new Probe { onEnd = _ => g.Add(Stat.Cash, earn, "Drinks") }, staff, events, rivals);
+            g.Core.seed = 1234;
+            g.MoveIn(Make.Room(tier), 0);
+            g.Set(Stat.Cash, cash, "test");
+            g.Set(Stat.Reputation, 40, "test");
+        }
+
+        void Show(string id) => Assert.IsNull(events.Try(id), id);
+        void Answer(string key) { events.Pick(key); events.Continue(); }
+        Choice Choice(string key) => events.Card.choices.Find(c => c.key == key);
+        void Night() { g.SkipNight(); g.NextDay(); }
+        RivalState Of(District d) => rivals.Of(d);
+        ModLine Line(string why) => g.Explain(Mod.Demand).SingleOrDefault(l => l.why == why);
+
+        // ---------- 8.1 fiyat kırma ----------
+        [Test] public void Cutting_prices_only_costs_money()
+        {
+            Open();
+            float demand = g.Value(Mod.Demand), appeal = Of(District.Market).appeal;
+            Show("8.1");
+            Answer("cut");
+            Assert.AreEqual(5000 - RivalNumbers.Cut[1], g.Cash);
+            Assert.AreEqual(demand, g.Value(Mod.Demand));
+            Assert.AreEqual(appeal, Of(District.Market).appeal);
+        }
+
+        [Test] public void Adverts_last_three_nights()
+        {
+            Open();
+            float appeal = Of(District.Market).appeal;
+            Show("8.1");
+            Answer("advertise");
+            Assert.AreEqual(5000 - RivalNumbers.Advertise[1], g.Cash);
+            Assert.AreEqual(appeal - 2, Of(District.Market).appeal, .001f);
+            for (int night = 0; night < 3; night++)
+            {
+                Assert.AreEqual(1.15f, Line("Adverts")?.times ?? 1, .001f, $"gece {night + 1}");
+                Night();
+            }
+            Assert.IsNull(Line("Adverts"));
+        }
+
+        [Test] public void Sabotage_is_free_and_hot()
+        {
+            Open();
+            float heat = g.Get(Stat.Heat), reputation = Of(District.Market).reputation, appeal = Of(District.Market).appeal;
+            Show("8.1");
+            Answer("sabotage");
+            Assert.AreEqual(5000, g.Cash);
+            Assert.AreEqual(heat + 10, g.Get(Stat.Heat));
+            Assert.Less(Of(District.Market).reputation, reputation);
+            Assert.Less(Of(District.Market).appeal, appeal);
+        }
+
+        // ---------- 8.2 "orası hileli" ----------
+        [Test] public void A_notice_in_the_paper_wins_trust_back()
+        {
+            Open();
+            float trust = g.Get(Stat.Trust);
+            Show("8.2");
+            Answer("notice");
+            Assert.AreEqual(5000 - RivalNumbers.Notice[1], g.Cash);
+            Assert.AreEqual(trust + 2, g.Get(Stat.Trust));
+        }
+
+        [Test] public void A_rumour_back_hurts_both()
+        {
+            Open();
+            float trust = g.Get(Stat.Trust), reputation = Of(District.Coast).reputation;
+            Show("8.2");
+            Answer("rumour");
+            Assert.AreEqual(trust - 2, g.Get(Stat.Trust));
+            Assert.AreEqual(reputation - 6, Of(District.Coast).reputation, .001f);
+        }
+
+        [Test] public void Ignoring_the_story_costs_the_most()
+        {
+            Open();
+            float trust = g.Get(Stat.Trust), reputation = g.Get(Stat.Reputation);
+            Show("8.2");
+            Answer("ignore");
+            Assert.AreEqual(trust - 4, g.Get(Stat.Trust));
+            Assert.AreEqual(reputation - 5, g.Get(Stat.Reputation));
+        }
+
+        // ---------- 8.3 krupiye ayartma ----------
+        Worker Dealer(int skill)
+        {
+            var w = staff.ForceHire(Role.Dealer);
+            staff.AddSkill(w, skill - w.skill);
+            return w;
+        }
+
+        [Test] public void No_dealer_worth_stealing_no_offer()
+        {
+            Open();
+            var apprentice = staff.All.Single(w => w.apprentice);
+            staff.AddSkill(apprentice, 4);
+            Dealer(1);
+            Assert.IsFalse(events.Find("8.3").CanHappen());
+            Assert.AreEqual("This cannot happen now", events.Try("8.3"));
+        }
+
+        [Test] public void The_best_dealer_stays_for_a_raise()
+        {
+            Open();
+            Dealer(2);
+            var best = Dealer(4);
+            int wage = best.wage, loyalty = best.loyalty, raise = Mathf.RoundToInt(wage * .2f);
+            Show("8.3");
+            StringAssert.Contains(best.name, events.Card.line);
+            Assert.AreEqual($"Make a better offer (+{Lang.Money(raise)} a night)", Choice("counter").label);
+            events.Pick("counter");
+            StringAssert.Contains(best.name, events.Card.result);
+            Assert.AreEqual(wage + raise, best.wage);
+            Assert.AreEqual(Mathf.Min(5, loyalty + 1), best.loyalty);
+            Assert.AreEqual(5000, g.Cash);
+        }
+
+        [Test] public void The_dealer_can_leave_for_the_rival()
+        {
+            Open();
+            var best = Dealer(4);
+            float appeal = Of(District.Market).appeal;
+            Show("8.3");
+            Answer("let");
+            Assert.IsFalse(staff.Holds(best));
+            Assert.Greater(Of(District.Market).appeal, appeal);
+        }
+
+        [Test] public void Threats_keep_the_dealer_and_raise_heat()
+        {
+            Open();
+            var best = Dealer(3);
+            float heat = g.Get(Stat.Heat);
+            Show("8.3");
+            Answer("threaten");
+            Assert.IsTrue(staff.Holds(best));
+            Assert.AreEqual(heat + 8, g.Get(Stat.Heat));
+        }
+
+        [Test] public void Rival_events_wait_for_the_second_venue()
+        {
+            var all = Cards();
+            foreach (var id in new[] { "8.1", "8.2", "8.3" }) Assert.AreEqual(2, all.Find(id).MinTier, id);
+            foreach (var id in new[] { "8.4", "8.5", "8.6" }) Assert.AreEqual(1, all.Find(id).MinTier, id);
+            foreach (var id in new[] { "8.1", "8.2", "8.3", "8.5", "8.6" }) Assert.IsTrue(((CardEvent)all.Find(id)).Morning, id);
+        }
+
+        [Test] public void A_bigger_week_than_the_neighbour_draws_envy()
+        {
+            Open();
+            var cut = (CardEvent)events.Find("8.1");
+            var poach = (CardEvent)events.Find("8.3");
+            Assert.AreEqual(1, cut.Weight);
+            earn = 100000;
+            Night();
+            Assert.AreEqual(1.5f, cut.Weight);
+            Assert.AreEqual(1.5f, poach.Weight);
+        }
+
+        // ---------- 8.4 haftanın iddiası ----------
+        /// İddia 7. gecede takvimden gelir ve kabul edilir; o gece sonuna kadar oynanır.
+        void BetOnNightSeven(int tier = 1)
+        {
+            Open(tier);
+            for (int i = 0; i < 6; i++) Night();
+            events.Data.waiting.Clear(); // o sabahın rastgele kartı kapıyı tutmasın
+            Assert.IsTrue(g.OpenNight(), g.WhyClosed());
+            for (int i = 0; i < 400 && events.Card == null; i++) g.Tick(.05f);
+            Assert.AreEqual("8.4", events.Card?.what.Id);
+            Assert.AreEqual($"Take the bet ({Lang.Money(RivalNumbers.Stake[tier - 1])})", Choice("accept").label);
+            int cash = g.Cash;
+            events.Pick("accept");
+            Assert.IsNull(events.Card);
+            Assert.AreEqual(cash, g.Cash, "kabulde para düşmez");
+            g.SkipNight();
+            g.NextDay();
+        }
+
+        void Settle(int perNight, bool won)
+        {
+            BetOnNightSeven();
+            earn = perNight;
+            for (int night = 8; night < 13; night++) Night();
+            Assert.IsTrue(rivals.Betting);
+            Assert.AreEqual(1, rivals.BetNightsLeft);
+            int cash = g.Cash;
+            float reputation = g.Get(Stat.Reputation);
+            g.SkipNight(); // 13. gece
+            Assert.IsFalse(rivals.Betting);
+            var bet = rivals.Data.bet;
+            Assert.AreEqual(won, bet.won);
+            Assert.IsTrue(bet.news);
+            Assert.AreEqual(rivals.OurWeek, bet.ours, "bahis parası yarışan kâra sayılmaz");
+            Assert.AreEqual(won ? 200 : -200, g.Cash - cash - perNight);
+            Assert.AreEqual(won ? reputation + 4 : reputation - 3, g.Get(Stat.Reputation));
+            var rows = new ReportSheet(g.Report).events;
+            Assert.AreEqual(won ? 200 : -200, rows.Single(r => r.name == "Bet of the week").amount);
+            var option = EventTexts.Get("8.4").Option("accept");
+            StringAssert.Contains("{rival}", won ? option.result : option.fail);
+        }
+
+        [Test] public void A_bet_can_be_won() => Settle(5000, true);
+        [Test] public void A_bet_can_be_lost() => Settle(0, false);
+
+        [Test] public void The_bet_survives_saving_and_ends_once()
+        {
+            BetOnNightSeven();
+            var file = JsonUtility.FromJson<SaveFile>(JsonUtility.ToJson(g.ToSave()));
+            var again = new Rivals();
+            var loaded = Game.Open(Cards(), again);
+            loaded.Load(file);
+            Assert.IsTrue(again.Betting);
+            Assert.AreEqual(13, again.Data.bet.last);
+            for (int night = 8; night <= 13; night++) { loaded.SkipNight(); loaded.NextDay(); }
+            Assert.IsTrue(again.Data.bet.over);
+            again.Data.bet.news = false;
+            int cash = loaded.Cash;
+            loaded.SkipNight();
+            Assert.AreEqual(cash, loaded.Cash);
+            Assert.IsFalse(again.Data.bet.news);
+        }
+
+        [Test] public void The_bet_is_against_the_closest_rival()
+        {
+            Open(1);
+            Show("8.4");
+            Assert.AreEqual(EventTexts.Name(Speaker.HarbourBoss), events.Card.what.SpeakerName, "başta en küçüğüyle");
+            Answer("pass");
+            Assert.IsFalse(rivals.Betting);
+            rivals.Data.ourDays.Clear();
+            rivals.Data.ourDays.Add(Of(District.Market).Week + 100);
+            Show("8.4");
+            Assert.AreEqual(EventTexts.Name(Speaker.VelvetBoss), events.Card.what.SpeakerName);
+            Answer("accept");
+            Assert.AreEqual("market", rivals.Data.bet.rival);
+        }
+
+        [Test] public void No_cash_no_bet()
+        {
+            Open(1, 199);
+            Show("8.4");
+            Assert.AreEqual("Not enough cash", Choice("accept").why);
+            Assert.IsNull(Choice("pass").why);
+        }
+
+        // ---------- 8.5 bedava çay ----------
+        [Test] public void Offering_treats_keeps_the_guests()
+        {
+            Open(1);
+            Show("8.5");
+            Answer("treat");
+            Assert.AreEqual(5000 - 40, g.Cash);
+            Assert.IsNull(Line("Free tea next door"));
+        }
+
+        [Test] public void Free_tea_lasts_one_night()
+        {
+            Open(1);
+            Show("8.5");
+            Answer("ignore");
+            Assert.AreEqual(.75f, Line("Free tea next door").times, .001f);
+            Night();
+            Assert.IsNull(Line("Free tea next door"));
+        }
+
+        // ---------- 8.6 rakibe baskın ----------
+        RivalState Raid(string answer)
+        {
+            Open(1);
+            var before = new[] { Of(District.Harbor), Of(District.Market), Of(District.Coast) }.ToDictionary(r => r.key, r => r.reputation);
+            Show("8.6");
+            var raided = Of(Rivals.DistrictOf(rivals.Data.raided));
+            Assert.AreEqual(before[raided.key] - 8, raided.reputation, .001f);
+            StringAssert.Contains(rivals.NameOf(raided.key), events.Card.line);
+            Answer(answer);
+            return raided;
+        }
+
+        [Test] public void Opening_the_doors_brings_the_crowd_and_the_police()
+        {
+            var raided = Raid("open");
+            Assert.AreEqual(1.4f, Line("Police at the rival").times, .001f);
+            Assert.AreEqual(Tuning.StartHeat + 10, g.Get(Stat.Heat), .001f);
+            int usual = raided.guests;
+            g.SkipNight();
+            Assert.LessOrEqual(raided.guests, usual * .6f, "o gece müşterisi yarıya iner");
+            g.NextDay();
+            Assert.IsNull(Line("Police at the rival"));
+        }
+
+        [Test] public void Keeping_quiet_changes_nothing_for_us()
+        {
+            Raid("quiet");
+            Assert.IsNull(Line("Police at the rival"));
+            Assert.AreEqual(Tuning.StartHeat, g.Get(Stat.Heat), .001f);
+        }
+
+        [Test] public void Moving_ends_the_card_effects()
+        {
+            Open(2);
+            Show("8.1");
+            Answer("advertise");
+            Show("8.5");
+            Answer("ignore");
+            Show("8.6");
+            Answer("open");
+            Show("8.4");
+            Answer("accept");
+            g.OpenMap();
+            Assert.IsTrue(g.MoveIn(Make.Room(3), 0));
+            Assert.IsEmpty(g.Explain(Mod.Demand).Where(l => l.why != "Rivals"));
+            Assert.IsTrue(rivals.Betting, "iddia sürer");
+        }
+
+        [Test] public void Card_money_shows_under_its_own_name()
+        {
+            Open();
+            Show("8.1");
+            Answer("cut");
+            g.SkipNight();
+            var sheet = new ReportSheet(g.Report);
+            Assert.AreEqual(-RivalNumbers.Cut[1], sheet.events.Single(r => r.name == "Rival price cut").amount);
+        }
+    }
+}

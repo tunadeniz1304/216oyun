@@ -8,7 +8,9 @@ namespace Casino
     /// Yeni yazılar doğrudan İngilizce yazılır, buraya girmez. Hud.Text, Btn ve Toast çeviriyi kendisi yapar.
     public static class Lang
     {
-        public static bool English = true;
+        static bool english = true;
+        /// Değişince salondaki basılı yazılar da değişir.
+        public static bool English { get => english; set { if (english == value) return; english = value; Mats.Relabel(); } }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() => English = true;
 
         /// Çevirisi yoksa yazı olduğu gibi döner. Araya değer girecekse: Lang.T("{0} ile çakışıyor", ad)
@@ -40,6 +42,8 @@ namespace Casino
             // uyarılar
             ["Kasada bu kadar para yok"] = "Not enough cash", ["Buraya sığmıyor"] = "It does not fit here", ["Bir duvarın üstüne getir"] = "Move it onto a wall", ["Bu duvara sığmıyor"] = "It does not fit on this wall", ["Kapının önünü kapatıyor"] = "It blocks the door", ["Giriş kapısını kapatıyor"] = "It blocks the entrance", ["Başka bir süsle çakışıyor"] = "It overlaps another decoration", ["Salona sığmıyor"] = "It does not fit in the hall",
             ["{0} ile çakışıyor"] = "It overlaps: {0}", ["{0}, yine de çevrildi. Biraz kaydırabilirsin."] = "{0}. Rotated anyway, you can move it a little.", ["Izgaraya oturtma açık"] = "Snap to grid: on", ["Izgaraya oturtma kapalı: serbest yerleştirme"] = "Snap to grid: off",
+            // konuşanlar (StoryUI), EventTexts'teki adlarla aynı
+            ["Müfettiş"] = "Inspector", ["Beyaz Takımlı"] = "Man in white", ["Komiser Haydar"] = "Commissioner Haydar", ["Tefeci Rıza"] = "Rıza", ["Limandan biri"] = "Man from the harbor", ["Emekli Öğretmen"] = "Retired teacher",
             // yardım
             ["Nasıl oynanır?"] = "How to play",
         };

@@ -35,7 +35,7 @@ namespace Casino.Tycoon
             var x = TycoonHud.Box("x", head, true);
             x.Add(new Icon(Ico.Close, 18));
             x.RegisterCallback<ClickEvent>(_ => { Sfx.Play("click"); Close(); });
-            p.Add(Hud.Text($"Who comes with you? The others stay at the {g.Venue.name.ToLowerInvariant()}, and so do its items and rooms.", "move-say"));
+            p.Add(Hud.Text($"Who comes with you? The others stay at the {g.Venue.name.ToLowerInvariant()}.", "move-say"));
 
             var bar = TycoonHud.Box("move-bar", p);
             bar.Add(Hud.Btn(null, "Everyone", () => All(true), null, "move-all"));
