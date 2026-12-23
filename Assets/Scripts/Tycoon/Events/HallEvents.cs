@@ -41,7 +41,7 @@ namespace Casino.Tycoon
         public override bool Place(Live e)
         {
             if (!CanHappen()) return false;
-            var seated = Sim.Inside.FindAll(g => g.table != null && !g.vip); // VIP odanın müşterisi salondaki olaylara karışmaz
+            var seated = Sim.Inside.FindAll(g => g.table != null && !g.vip && g.kind != GuestType.Undercover); // VIP odanın müşterisi salondaki olaylara karışmaz, sivil polis görevde içmez
             if (seated.Count == 0) return false;
 
             e.guest = seated[Random.Range(0, seated.Count)];

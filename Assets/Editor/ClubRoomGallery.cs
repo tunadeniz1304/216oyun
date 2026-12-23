@@ -142,7 +142,7 @@ namespace Casino.EditorTools
             Hud.I.SetSpeed(1);
             var floor = G.Find<NightFloor>();
             var seen = new Dictionary<RoomKind, HashSet<Agent>>();
-            int wrong = 0;
+            int wrong = 0, planned = 0, sat = 0;
             bool nearDone = false;
             int full = 0; // VIP oda dolunca kamera oraya döner; bu kadar kare sonra resim
             IEnumerator near = null;
@@ -158,7 +158,10 @@ namespace Casino.EditorTools
                     if (floor.GuestOf(a) is { } g && VipRoom.MayEnter(g, a.Pos2) || floor.GuestOf(a) == null && a.wantsOut) continue;
                     if (wrong++ < 3) Problems.Add($"{at} odasında işi olmayan biri: {a.role} {a.StateName}");
                 }
-                if (full == 0 && near == null && Crowd.I.all.Count(a => a.role == Role.Guest && a.Using && Rooms.At(a.Pos2) == RoomKind.Vip) >= 5) { var r = Rooms.Area(RoomKind.Vip).Value; At(new Vector3(r.center.x, 0, r.center.y), 3.2f); full = Time.frameCount; }
+                int now = Crowd.I.all.Count(a => a.role == Role.Guest && a.Using && a.seat != null && VipRoom.Holds(a.seat.item.data)); // duvar dibindeki koltuk da sayılsın
+                sat = Mathf.Max(sat, now);
+                planned = Mathf.Max(planned, Sim.Inside.Count(x => x.vip && x.table is { vip: true }));
+                if (full == 0 && near == null && now >= 4) { var r = Rooms.Area(RoomKind.Vip).Value; At(new Vector3(r.center.x, 0, r.center.y), 3.2f); full = Time.frameCount; }
                 if (full > 0 && Time.frameCount > full + 40) { Shot("5_vip_full"); IsoCamera.I.Frame(); full = -1; }
                 if (near == null && (full < 0 && G.Clock > 30 || full == 0 && G.Clock > 42)) { Shot("5_night"); near = Near("5_night"); }
                 if (near != null && !nearDone) nearDone = !near.MoveNext();
@@ -171,7 +174,7 @@ namespace Casino.EditorTools
             Shot("5_night_1080");
             Size(1280, 720);
             yield return 5;
-            Debug.Log($"KULUPODA gece: {Sim.Guests.Count} müşteri, VIP {Sim.Guests.Count(g => g.vip)}. Odalara giren: {string.Join(", ", seen.Select(x => $"{x.Key} {x.Value.Count}"))}");
+            Debug.Log($"KULUPODA gece: {Sim.Guests.Count} müşteri, VIP {Sim.Guests.Count(g => g.vip)}, aynı anda oturan en çok {sat} (hesapta {planned}). Odalara giren: {string.Join(", ", seen.Select(x => $"{x.Key} {x.Value.Count}"))}");
             Check(full == -1, "VIP oda dolmadı");
             Check(seen.TryGetValue(RoomKind.Vip, out var rich) && rich.Count > 0, "VIP odaya kimse gelmedi");
             Check(seen.TryGetValue(RoomKind.SlotHall, out var slots) && slots.Count > 3, "slot salonu boş");

@@ -56,7 +56,7 @@ namespace Casino.Tycoon
             (RoomKind.Bar, "bar", 2.05f, 1.7f, 90, 2.8f, 0), (RoomKind.Bar, "barshelf", 3.43f, 1.7f, 90, 2.4f, 0),
             (RoomKind.SlotHall, "slot", .7f, 1.6f, 270, 4, 4), (RoomKind.SlotHall, "slot", 3.7f, 1.6f, 90, 4, 4),
             (RoomKind.Vault, "safe", .45f, .5f, 270, 0, 0),
-            (RoomKind.Vip, "blackjack", 1.2f, 1.6f, 180, 2.2f, 0), (RoomKind.Vip, "roulette", 3.95f, 1.6f, 180, 2.4f, 0),
+            (RoomKind.Vip, "blackjack", 1.4f, 1.6f, 180, 2.2f, 0), (RoomKind.Vip, "roulette", 3.95f, 1.6f, 180, 2.4f, 0),
         };
 
         /// Boş kulübü doldurur, tadilatı yapar, bütün odaları açar ve döşer, masalara krupiye bulur. Parasını önce kasaya yazar, dükkân geri alır.

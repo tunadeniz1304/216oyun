@@ -335,6 +335,7 @@ namespace Casino.Tests
             Assert.AreEqual(hall, JsonUtility.ToJson(Hall));
             CollectionAssert.AreEquivalent(Six, Rooms.Owned.Select(r => r.kind));
 
+            g.Find<OldVenues>().Chosen = new Worker { name = "Ada", role = Role.Manager.ToString(), skill = 3, wage = 150 }; // müdürsüz mekân satılır (#333)
             Assert.IsNull(g.Find<Moving>().Jump(3));
             Assert.IsEmpty(Hall.rooms);
             Assert.IsFalse(Six.Append(RoomKind.Front).Any(Rooms.Has));

@@ -328,6 +328,15 @@ namespace Casino.Tests
             Assert.AreEqual(HiddenNumbers.SeenHeat, Heat);
         }
 
+        [Test] public void The_officer_never_gets_drunk()
+        {
+            Hall(bar: true);
+            Open();
+            Fill();
+            foreach (var x in Night.Inside) x.kind = GuestType.Undercover;
+            Assert.IsNull(events.Start("1.1"));
+        }
+
         [Test] public void Only_once_a_night()
         {
             Hall();
