@@ -482,8 +482,6 @@ namespace Casino.EditorTools
                     for (int i = 1; i < game.rules.Length; i++) if (game.rules[i].edge <= limit && game.rules[i].edge > game.rules[best].edge || game.rules[best].edge > limit && game.rules[i].edge < game.rules[best].edge) best = i;
                     HouseEdge.SetRule(d, best);
                 }
-                // eski tesisatın kaldırdığı kadar makine
-                while (!Renovation.Powered(d) && def.len is { step: >= 1 } && d.len > def.len.min) d.len--;
             }
             return d;
         }

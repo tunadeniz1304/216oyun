@@ -349,7 +349,7 @@ namespace Casino.Tests
         [Test] public void A_club_saved_before_the_rooms_opens_and_can_buy_them()
         {
             Club();
-            Put("slot", -5, 5.3f, 2);
+            Put("slot", -5, 5.3f, 3);
             var bar = Put("bar", 8, 0);
             Staff.ForceHire(Role.Bartender);
             string before = JsonUtility.ToJson(Hall);

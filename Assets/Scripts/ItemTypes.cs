@@ -99,7 +99,8 @@ namespace Casino
 
         public ItemData NewData() => new()
         {
-            type = key, len = len?.def ?? 0, wid = wid?.def ?? 0, colA = a?.def ?? 0, colB = b?.def ?? 0, variant = variantDef, h = hDef
+            type = key, len = len?.def ?? 0, wid = wid?.def ?? 0, colA = a?.def ?? 0, colB = b?.def ?? 0, variant = variantDef, h = hDef,
+            seats = seatsAdjustable && GameMode.HouseEdge ? Tycoon.FixedSize.AllSeats : -1 // House Edge'de masa alabildiği kadar koltukla gelir
         };
     }
 

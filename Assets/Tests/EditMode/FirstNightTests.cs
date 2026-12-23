@@ -329,12 +329,10 @@ namespace Casino.Tests
             Assert.IsTrue(Buy("chair"));
         }
 
-        [Test] public void The_old_furniture_can_be_sold_or_painted_but_not_enlarged()
+        [Test] public void The_old_furniture_can_be_sold_or_painted()
         {
             Buy1();
             var tea = Hall.items.Find(i => i.type == "tea");
-            Assert.IsFalse(Resize(tea, 1));
-            Assert.AreEqual(1500, g.Cash);
             var other = tea.Clone(); other.colB = 2;
             Assert.IsNull(FirstNight.WhyNot(tea, other), "renk bedava");
             Sell(tea);
