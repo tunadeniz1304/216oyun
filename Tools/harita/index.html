@@ -173,7 +173,7 @@ body.detayli{padding-bottom:250px}
 "use strict";
 // İlk çizim yukarıdaki kayıttan gelir; sonra yalnız o günden beri değişenler GitHub'dan sorulur (yenileme başına 3 istek, girişsiz sınır saatte 60).
 const REPO = "tunadeniz1304/216oyun", API = `https://api.github.com/repos/${REPO}/`, NOBET = 368, ARA = 4 * 60e3, CEVRIMICI = 12 * 60e3;
-const AD = {tunadeniz1304: "Tuna", ahmetkrkyn0: "Ahmet", berkekus: "Berke", "Baris-Taylan-afk": "Barış", "berkeonc1999-rgb": "berkeonc1999-rgb"}, EKIP = ["OWNER", "MEMBER", "COLLABORATOR"];
+const AD = {tunadeniz1304: "Tuna", ahmetkrkyn0: "Ahmet", berkekus: "Berke", "Baris-Taylan-afk": "Barış", "berkeonc1999-rgb": "Mimar"}, EKIP = ["OWNER", "MEMBER", "COLLABORATOR"];
 const DURUM = {bitti: "Bitti", suruyor: "Yapılıyor", hazir: "Alınabilir", bekliyor: "Bekliyor"};
 const $ = id => document.getElementById(id), ad = k => AD[k] || k, saat = t => new Date(t).toLocaleTimeString("tr-TR", {hour: "2-digit", minute: "2-digit"});
 const yap = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
