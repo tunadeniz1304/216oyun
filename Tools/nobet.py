@@ -1,4 +1,4 @@
-"""House Edge nöbeti: çalıştıran kişi çevrimiçi sayılır, hazır işler çevrimiçi olana gider.
+"""House Edge nöbeti: çalıştıran kişi çevrimiçi sayılır, eli boş olan en kritik hazır işi alır.
 
   python Tools/nobet.py                 nöbete gir: izle, elin boşsa sıradaki işi al (Ctrl+C ile çık)
   python Tools/nobet.py --olayda-cik    aynısı, ilk olayda kapanır (arka planda çalıştıran ajanlar için)
@@ -12,7 +12,8 @@
 Nasıl çalışır:
 - Herkesin nöbet issue'sunda tek yorumu var, betik onu 5 dakikada bir yeniler. 12 dakika yenilenmezse kişi çevrimdışıdır.
 - Uzaktaki `is-NN-...` dalı işin sahibini gösterir. Dalı GitHub'da ilk açan işi alır, iki kişi aynı işi alamaz.
-- Sahibi çevrimdışı görünen işe önce haber yazılır, 15 dakika ses çıkmazsa alınır.
+- Önce en çok işi bekleten iş alınır; eşitse arkasındaki zinciri uzun olan. Atama yalnız işi şu an yapanı gösterir.
+- "birlikte" etiketli işler üç kişinindir, kimseye verilmez.
 """
 import argparse
 import datetime as dt
@@ -27,12 +28,11 @@ import time
 REPO = "tunadeniz1304/216oyun"
 NOBET = 368  # nöbet issue'sunun numarası
 MARK = "<!-- nobet -->"
-ASK = "<!-- nobet:haber -->"
 TEAM = {"OWNER", "MEMBER", "COLLABORATOR"}  # depo herkese açık: yalnız ekibin yorumu sayılır
-EVENTS = {"labeled", "unlabeled", "assigned", "unassigned", "closed", "reopened", "merged", "renamed", "review_requested"}
+TOGETHER = "birlikte"
+EVENTS = {"labeled", "unlabeled", "closed", "reopened", "merged", "renamed", "review_requested"}
 ONLINE = dt.timedelta(minutes=12)
 BEAT = dt.timedelta(minutes=5)
-GRACE = dt.timedelta(minutes=15)
 STALE = dt.timedelta(hours=2)
 PERIOD = 90
 PORT = 47216  # bir bilgisayarda tek nöbet
@@ -78,8 +78,8 @@ def now():
 # ---- Hesap: GitHub'a dokunmaz, nobet_test.py dener
 
 class Job:
-    def __init__(self, number, no, title, owners, deps):
-        self.number, self.no, self.title, self.owners, self.deps = number, no, title, owners, deps
+    def __init__(self, number, no, title, owners, deps, together=False):
+        self.number, self.no, self.title, self.owners, self.deps, self.together = number, no, title, owners, deps, together
         self.branch = None  # uzaktaki dal
         self.empty = False  # dalda main'den fazla commit yok (yalnız sahibi uzun süredir yoksa bakılır)
 
@@ -95,7 +95,8 @@ def parse_job(issue):
         return None
     dep = re.search(r"Önce bitmeli:\*\*(.*?)(?:\n\s*\n\s*(?!-)|\*\*|\Z)", (issue.get("body") or "").replace("\r", ""), re.S)
     return Job(issue["number"], int(m.group(1)), m.group(2).strip(), [a["login"] for a in issue["assignees"]],
-               [int(n) for n in re.findall(r"#(\d+)", dep.group(1))] if dep else [])
+               [int(n) for n in re.findall(r"#(\d+)", dep.group(1))] if dep else [],
+               any(l["name"] == TOGETHER for l in issue["labels"]))
 
 
 def branch_name(job):
@@ -123,8 +124,13 @@ def waiting(jobs, number):
     return len(seen)
 
 
+def chain(jobs, number):
+    """Bu işin arkasındaki en uzun zincir: kritik yol buradan geçer."""
+    return max((1 + chain(jobs, j.number) for j in jobs if number in j.deps), default=0)
+
+
 def is_ready(jobs, job):
-    return len(job.owners) <= 1 and not any(j.number in job.deps for j in jobs)
+    return not job.together and not any(j.number in job.deps for j in jobs)
 
 
 def is_online(people, who, t):
@@ -132,11 +138,11 @@ def is_online(people, who, t):
 
 
 def in_hand(jobs, who):
-    return [j for j in jobs if j.owners == [who] and j.branch]
+    return [j for j in jobs if j.owners == [who] and j.branch and not j.together]
 
 
 def candidates(jobs, people, me, t):
-    """Alınabilecek işler, sırayla: önce kendi işlerin, sonra en çok işi bekleten."""
+    """Alınabilecek işler, en kritik olan önce. Dalı olmayan iş başlamamıştır, atamasına bakılmaz."""
     out = []
     for j in jobs:
         if not is_ready(jobs, j):
@@ -146,23 +152,7 @@ def candidates(jobs, people, me, t):
             if not (gone and j.empty):
                 continue
         out.append(j)
-    return sorted(out, key=lambda j: (j.owner != me, -waiting(jobs, j.number), j.number))
-
-
-def ask_state(comments, owner, me, people, t):
-    """Çevrimdışı sahibine haber: 'sor', 'bekle', 'al' ya da 'gec'."""
-    asks = [c for c in comments if ASK in c["body"] and t - when(c["created_at"]) < dt.timedelta(hours=24)]
-    if not asks:
-        return "sor"
-    last = asks[-1]
-    if any(c["user"]["login"] == owner and c["id"] > last["id"] for c in comments):
-        return "gec"  # sahibi yazmış: karar insanların
-    who = last["user"]["login"]
-    if who != me and is_online(people, who, t):
-        return "gec"
-    if who != me:
-        return "sor"
-    return "al" if t - when(last["created_at"]) >= GRACE else "bekle"
+    return sorted(out, key=lambda j: (-waiting(jobs, j.number), -chain(jobs, j.number), j.number))
 
 
 # ---- GitHub
@@ -237,9 +227,8 @@ class Nobet:
             time.sleep(5)
             if [a["login"] for a in gh(f"repos/{REPO}/issues/{job.number}")["assignees"]] != [self.me]:
                 return False
-        if before != self.me or job.branch:
-            to = f"@{before} b" if before and before != self.me else "B"
-            self.comment(job.number, f"{to}u iş artık bende. Dal: `{name}`")
+        if before and before != self.me:
+            self.comment(job.number, f"@{before} bu işi ben alıyorum, dal: `{name}`. Sende yarım iş varsa yaz, sana bırakırım.")
         job.branch, job.owners = name, [self.me]
         self.beat_at = None
         self.say(f"IS ALINDI #{job.number} [{job.no}] {job.title} | dal: {name} | git fetch origin && git switch {name}")
@@ -249,20 +238,7 @@ class Nobet:
         """Eli boş olana sıradaki işi verir."""
         if len(in_hand(self.jobs, self.me)) >= limit:
             return
-        t = now()
-        for j in candidates(self.jobs, self.people, self.me, t):
-            if j.owner and j.owner != self.me and not is_online(self.people, j.owner, t):
-                notes = [c for c in pages(f"repos/{REPO}/issues/{j.number}/comments") if c["author_association"] in TEAM]
-                todo = ask_state(notes, j.owner, self.me, self.people, t)
-                if todo == "gec":
-                    continue
-                if todo == "sor":
-                    self.comment(j.number, f"@{j.owner} bu iş hazır ama dalı yok, nöbette de görünmüyorsun. Başladıysan dalını gönder ya da "
-                                           f"buraya yaz. {int(GRACE.total_seconds() // 60)} dakika ses çıkmazsa ben alıyorum.\n{ASK}")
-                    print(f"HABER VERILDI #{j.number} {j.owner}: {j.title}", flush=True)
-                    return
-                if todo == "bekle":
-                    return
+        for j in candidates(self.jobs, self.people, self.me, now()):
             if self.take(j):
                 return
 
@@ -274,7 +250,7 @@ class Nobet:
                 if c["id"] in seen or MARK in c["body"]:
                     continue
                 seen.add(c["id"])
-                if c["user"]["login"] == self.me or (ASK in c["body"] and f"@{self.me}" not in c["body"]):
+                if c["user"]["login"] == self.me:
                     continue
                 n = (c.get("issue_url") or c.get("pull_request_url")).split("/")[-1]
                 out = "" if c["author_association"] in TEAM else " (EKIPTEN DEGIL)"
@@ -316,7 +292,7 @@ class Nobet:
                 print(f"  #{j.number} [{j.no}] {j.title}: {j.owner or 'sahipsiz'}, dal {j.branch}")
         print(f"ALINABİLİR ({self.me} için sırayla)")
         for j in candidates(self.jobs, self.people, self.me, t):
-            print(f"  #{j.number} [{j.no}] {j.title}: şimdi {j.owner or 'sahipsiz'}, arkasında {waiting(self.jobs, j.number)} iş")
+            print(f"  #{j.number} [{j.no}] {j.title}: {waiting(self.jobs, j.number)} iş bunu bekliyor")
 
     def watch(self, args):
         fails = 0
@@ -373,7 +349,7 @@ def main():
         sys.exit("Bu numarada açık bir iş yok.")
     if args.komut == "al":
         if not is_ready(n.jobs, job):
-            sys.exit(f"#{job.number} hazır değil: önce biten işlerine bak, ortak denemeler de alınmaz.")
+            sys.exit(f"#{job.number} alınamaz: önündeki işler bitmedi ya da üç kişinin birlikte yapacağı iş.")
         if job.branch and job.owner:
             sys.exit(f"#{job.number} zaten {job.owner} kişisinde, dalı {job.branch}.")
         if not n.take(job):
