@@ -271,6 +271,9 @@ namespace Casino.Tycoon
         }
 
         // ---------- ekran ve deneme ----------
+        public override void BuildUI(TycoonHud hud) => OldVenuesView.Attach(hud, this, G);
+        public override void MovePanel(VenueDef to, UnityEngine.UIElements.VisualElement panel) => OldVenuesView.MovePanel(this, G, panel);
+
         public override void Dev(DevMenu m)
         {
             m.Button("Hire a manager for the old venue", () =>

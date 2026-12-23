@@ -17,7 +17,7 @@ namespace Casino.Tests
             var r = new NightReport { night = night }; r.start[0] = 1000; foreach (var (why, amount, day) in lines) r.lines.Add(new ReportLine { stat = Stat.Cash, why = why, amount = amount, day = day, times = 1 });
             r.end[0] = 1000 + lines.Sum(l => l.amount); for (int i = 1; i < 5; i++) r.start[i] = r.end[i] = 50; return r;
         }
-        static int Sum(ReportSheet s) => s.income.Sum(x => x.amount) + s.costs.Sum(x => x.amount) + s.events.Sum(x => x.amount) + s.loans.Sum(x => x.amount) + s.shopping;
+        static int Sum(ReportSheet s) => s.income.Sum(x => x.amount) + s.costs.Sum(x => x.amount) + s.events.Sum(x => x.amount) + s.loans.Sum(x => x.amount) + s.venues.Sum(x => x.amount) + s.shopping;
         static int Of(List<ReportRow> rows, string name) => rows.Where(r => r.name == name).Sum(r => r.amount);
 
         // ---------- toplam ----------

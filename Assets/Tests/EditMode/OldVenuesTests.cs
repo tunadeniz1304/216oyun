@@ -3,6 +3,7 @@ using System.Linq;
 using Casino.Tycoon;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace Casino.Tests
 {
@@ -362,6 +363,94 @@ namespace Casino.Tests
             Assert.AreEqual(venues, JsonUtility.ToJson(again.Data));
             Assert.AreEqual(past, JsonUtility.ToJson(g.Core.past[0]));
             CollectionAssert.AreEqual(new[] { 2 }, again.Data.sold);
+        }
+
+        // ---------- ekranlar ----------
+        static List<string> Texts(VisualElement e) => e.Query<Label>().ToList().Select(l => l.text).ToList();
+        VisualElement Map(out CityMap map)
+        {
+            map = g.Find<CityMap>();
+            var page = new VisualElement();
+            g.OpenMap();
+            Assert.IsTrue(map.DrawPage(Phase.Map, page));
+            return page;
+        }
+
+        [Test] public void The_report_adds_up_with_an_old_venue()
+        {
+            Open(337);
+            Leave(Manager());
+            earn = 100;
+            g.SkipNight();
+            var r = g.Report;
+            var s = new ReportSheet(r);
+            Assert.AreEqual(Line(r, "Back room"), s.venues.Single().amount);
+            Assert.AreEqual(r.End(Stat.Cash) - r.Start(Stat.Cash), s.total);
+            Assert.AreEqual(s.total, s.income.Sum(x => x.amount) + s.costs.Sum(x => x.amount) + s.events.Sum(x => x.amount) + s.venues.Sum(x => x.amount) + s.loans.Sum(x => x.amount) + s.shopping);
+            Assert.AreEqual(s.total, s.Night);
+            CollectionAssert.DoesNotContain(s.events.Select(x => x.name), "Back room");
+        }
+
+        [Test] public void Selling_by_day_is_shopping_in_the_report()
+        {
+            Open();
+            Leave(Manager());
+            old.Sell(Past);
+            g.SkipNight();
+            var s = new ReportSheet(g.Report);
+            Assert.AreEqual(900, s.shopping);
+            CollectionAssert.IsEmpty(s.venues);
+        }
+
+        [Test] public void The_map_writes_what_happens_there()
+        {
+            Open(1000, new CityMap());
+            Leave(Manager());
+            var page = Map(out var map);
+            CollectionAssert.Contains(Texts(page), "Runs without you");
+            map.Select(CityDrawing.Place.BackRoom);
+            CollectionAssert.IsSubsetOf(new[] { "Runs without you", "Ada runs it, skill 3.", "Let the manager go", "Sell for $900" }, Texts(map.Card));
+
+            old.Dismiss(Past);
+            map.Select(CityDrawing.Place.BackRoom);
+            var texts = Texts(map.Card);
+            CollectionAssert.IsSubsetOf(new[] { "Closed", "Hire a manager", "Sell for $900" }, texts);
+            Assert.AreEqual(3, map.Card.Query(className: "old-hire").ToList().Count);
+
+            old.Sell(Past);
+            page = Map(out map);
+            CollectionAssert.Contains(Texts(page), "Sold");
+        }
+
+        [Test] public void Selling_takes_two_clicks()
+        {
+            Open(1000, new CityMap());
+            Leave(Manager());
+            Map(out var map);
+            map.Select(CityDrawing.Place.BackRoom);
+            var button = map.Card.Q(className: "old-sell");
+            int cash = g.Cash;
+            OldVenuesView.Press(button, old, Past);
+            Assert.AreEqual("Sure? Sell for $900", button.Q<Label>().text);
+            Assert.AreEqual((cash, 1), (g.Cash, g.Core.past.Count));
+            OldVenuesView.Press(button, old, Past);
+            Assert.AreEqual(cash + 900, g.Cash);
+            CollectionAssert.IsEmpty(g.Core.past);
+        }
+
+        [Test] public void The_moving_screen_asks_what_happens_to_the_room()
+        {
+            Open();
+            var panel = new VisualElement();
+            old.Chosen = Manager();
+            old.MovePanel(VenueDefs.Of(2), panel);
+            Assert.IsNull(old.Chosen, "baştaki seçim satmak");
+            CollectionAssert.IsSubsetOf(new[] { "What happens to the back room?", "Sell it", "+$900" }, Texts(panel));
+            Assert.AreEqual(4, panel.Query(className: "old-pick").ToList().Count);
+            var mine = staff.ForceHire(Role.Manager);
+            panel.Clear();
+            old.MovePanel(VenueDefs.Of(2), panel);
+            CollectionAssert.Contains(Texts(panel), $"{mine.name} can stay and run it instead.");
         }
 
         [Test] public void The_real_game_finds_it() => Assert.IsTrue(Game.FindSystems().Exists(s => s is OldVenues));
