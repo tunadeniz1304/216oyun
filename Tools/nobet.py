@@ -13,7 +13,8 @@ Nasıl çalışır:
 - Herkesin nöbet issue'sunda tek yorumu var, betik onu 5 dakikada bir yeniler. 12 dakika yenilenmezse kişi çevrimdışıdır.
 - Uzaktaki `is-NN-...` dalı işin sahibini gösterir. Dalı GitHub'da ilk açan işi alır, iki kişi aynı işi alamaz.
 - Önce en çok işi bekleten iş alınır; eşitse arkasındaki zinciri uzun olan. Atama yalnız işi şu an yapanı gösterir.
-- "birlikte" etiketli işler üç kişinindir, kimseye verilmez.
+- "birlikte" etiketli işler ekibin ortak işidir, kimseye verilmez.
+- Kişi listesi yoktur: depoya yazma yetkisi olan herkes nöbete girebilir.
 """
 import argparse
 import datetime as dt
@@ -365,7 +366,7 @@ def main():
         sys.exit("Bu numarada açık bir iş yok.")
     if args.komut == "al":
         if not is_ready(n.jobs, job):
-            sys.exit(f"#{job.number} alınamaz: önündeki işler bitmedi ya da üç kişinin birlikte yapacağı iş.")
+            sys.exit(f"#{job.number} alınamaz: önündeki işler bitmedi ya da ekibin birlikte yapacağı iş.")
         if job.branch and job.owner:
             sys.exit(f"#{job.number} zaten {job.owner} kişisinde, dalı {job.branch}.")
         if not n.take(job):
