@@ -38,6 +38,8 @@ namespace Casino.Tycoon
         public virtual void Mods(ModSheet m) { }
         /// Gece açılamıyorsa nedeni, açılabiliyorsa null.
         public virtual string WhyClosed() => null;
+        /// Gece açılabilir ama oyuncuya bir kere sorulacaksa nedeni, yoksa null.
+        public virtual string AskFirst() => null;
         /// Eşyanın fiyatı. Karışmıyorsan null.
         public virtual float? PriceOf(ItemData d) => null;
         /// Eşyanın açıldığı mekân (1, 2, 3). 0: dükkânda yok. Karışmıyorsan null.
