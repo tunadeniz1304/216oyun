@@ -108,7 +108,7 @@ namespace Casino.Tycoon
         }
 
         /// Satılacak bir şey kalmadıysa kapılar eksi kasayla da açılır, oyun kilitlenmez.
-        public override string WhyClosed() => Short && ForSale.Count > 0 ? "The till is below zero. Sell something or borrow" : null;
+        public override string WhyClosed() => Short && ForSale.Count > 0 ? "Your cash is below zero. Sell something or borrow" : null;
 
         // ---------- ekran ve deneme ----------
         public override void BuildUI(TycoonHud hud) => ShortView.Attach(hud, this, G);
@@ -116,7 +116,7 @@ namespace Casino.Tycoon
         public override void Dev(DevMenu m)
         {
             m.Row("Costs tonight", () => $"{Lang.Money(RentDue)} + {Lang.Money(PowerDue)} + {Lang.Money(WagesDue)}");
-            m.Button("Empty the till (−$500)", () => G.Set(Stat.Cash, -500, "Dev menu"));
+            m.Button("Cash below zero (−$500)", () => G.Set(Stat.Cash, -500, "Dev menu"));
         }
     }
 }

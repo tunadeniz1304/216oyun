@@ -73,6 +73,9 @@
 .toast-in { background-color: #A32D3B; color: #FFFFFF; border-radius: 11px; padding: 9px 18px; font-size: 17px; }
 .toast-in.info { background-color: #2E4257; }
 .help { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 640px; padding: 22px 26px; }
+.help.wide { width: 1240px; }
+.help-cols { flex-direction: row; justify-content: space-between; }
+.help-col { width: 572px; }
 .help-row { flex-direction: row; align-items: center; margin-top: 9px; }
 .help-key { width: 190px; font-size: 16px; color: #2E4257; margin: 0; padding: 0; }
 .help-text { font-size: 16px; margin: 0; padding: 0; color: #3C4B5A; flex-shrink: 1; white-space: normal; }

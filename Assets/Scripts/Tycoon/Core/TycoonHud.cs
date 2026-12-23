@@ -17,11 +17,37 @@ namespace Casino.Tycoon
     public class TycoonHud : MonoBehaviour
     {
         public static TycoonHud I;
-        VisualElement layer, top, menu, right, bottom, scrim, open, title, meterRep, meterHeat, meterJoy; Label nightName, night, cash, rep, heat, joy, trust, openSub; float cashShown; string windowOf;
+        VisualElement layer, top, tip, menu, right, bottom, scrim, open, title, meterRep, meterHeat, meterJoy; Label nightName, night, cash, rep, heat, joy, trust, openSub; float cashShown; string windowOf;
         readonly List<(VisualElement e, When when)> timed = new(); static readonly Color Bad = new(.78f, .2f, .24f), Dark = new(.12f, .18f, .23f);
         static Game G => Game.I;
 
-        public static readonly (string, string)[] HelpRows = { ("Goal", "Grow from a back room to the biggest casino in town"), ("Day", "Buy items, set up the hall, hire people"), ("Open the doors", "The night begins"), ("Space", "Pause or go on"), ("Esc", "Menu and settings"), ("1 / 2 / 3", "Speed"), ("L", "Turn off the lights at night, only in the first venue"), ("Q / E", "Rotate the item"), ("Shift + click", "Place several"), ("Right drag, wheel", "Move and zoom the camera"), ("Ctrl + Z", "Undo") };
+        /// Göstergeler ne anlatıyor? Üzerine gelince ve "?" yardımında aynı cümle durur, kurallar değişince burası da değişir.
+        public static readonly (Stat stat, string name, string about)[] Gauges =
+        {
+            (Stat.Reputation, "Reputation", "how well known you are. It brings guests and opens bigger venues."),
+            (Stat.Heat, "Heat", "how much the police watch you. High heat brings raids."),
+            (Stat.Satisfaction, "Satisfaction", "how happy your guests were last night. Above 50 your reputation grows."),
+            (Stat.Trust, "Customer trust", "how fair people think you are. High trust brings bigger bets, low trust brings cheats.")
+        };
+        /// Yardımın iki sütunu: oyun ve tuşlar.
+        public static readonly (string, string)[] HelpGame = { ("Goal", "Grow from a back room to the biggest casino in town"), ("Day", "Buy items, set up the hall, hire people"), ("Open the doors", "The night begins") };
+        public static readonly (string, string)[] HelpKeys =
+        {
+            ("Space", "Pause or go on"), ("Esc", "Menu and settings"), ("1 / 2 / 3", "Speed"), ("L", "Turn off the lights at night, only in the first venue"),
+            ("Q / E", "Rotate the item"), ("Shift + Q / E", "Rotate it a little"), ("Shift + click", "Place several"), ("Ctrl + D", "Copy the item"), ("Ctrl + Z", "Undo"), ("Ctrl + Y", "Redo"), ("G", "Snap to grid, on or off"),
+            ("V", "Lower or raise the walls"), ("Z / X", "Turn the camera"), ("F", "Fit the hall on the screen"), ("Right drag, wheel", "Move and zoom the camera")
+        };
+        /// Hud'ın yardım penceresini House Edge için doldurur.
+        public static void FillHelp(VisualElement help)
+        {
+            var cols = Box("help-cols", help);
+            void Row(VisualElement col, string key, string text) { var r = Box("help-row", col); r.Add(Hud.Text(key, "help-key")); r.Add(Hud.Text(text, "help-text")); }
+            var game = Box("help-col", cols); game.Add(Hud.Text("The game", "group"));
+            foreach (var (k, t) in HelpGame) Row(game, k, t);
+            foreach (var (_, name, about) in Gauges) Row(game, name, char.ToUpperInvariant(about[0]) + about[1..]);
+            var keys = Box("help-col", cols); keys.Add(Hud.Text("Keys", "group"));
+            foreach (var (k, t) in HelpKeys) Row(keys, k, t);
+        }
 
         void Awake() { I = this; gameObject.AddComponent<PauseMenu>(); }
         void Start()
@@ -63,14 +89,28 @@ namespace Casino.Tycoon
         {
             EndGame(); HideMenu(); Bar(); menu = Box("he-side", layer); right = Box("he-right", layer); var row = Box("bottom-mid he-bottom", layer); bottom = Box("he-slot", row); OpenButton(row); g.Changed += (_, _, _) => Values(); foreach (var s in g.Systems) s.BuildUI(this);
         }
-        internal void EndGame() { layer.Clear(); timed.Clear(); scrim = title = top = open = null; windowOf = null; }
+        internal void EndGame() { layer.Clear(); timed.Clear(); scrim = title = top = tip = open = null; windowOf = null; }
 
         void Bar()
         {
             top = Box("topbar", layer); var p = Box("panel stats", top, true); Label Stat(string name, out Label value, bool last = false) { var s = Box("stat he-stat" + (last ? " last" : ""), p); var n = Hud.Text(name, "stat-name"); s.Add(n); s.Add(value = Hud.Text("", "stat-value")); return n; }
             VisualElement Meter(Label under, string cls) => Box("meter-fill " + cls, Box("meter", under.parent));
             nightName = Stat("NIGHT", out night); Stat("CASH", out cash); Stat("REPUTATION", out rep); meterRep = Meter(rep, "gold"); Stat("HEAT", out heat); meterHeat = Meter(heat, "bad"); Stat("SATISFACTION", out joy); meterJoy = Meter(joy, "good"); Stat("CUSTOMER TRUST", out trust, true);
+            tip = Box("he-tip", layer); tip.Add(Hud.Text("", "he-tip-text")); HideTip();
+            foreach (var (stat, name, about) in Gauges) Explain((stat switch { Stat.Reputation => rep, Stat.Heat => heat, Stat.Satisfaction => joy, _ => trust }).parent, stat, $"{name}: {about}");
         }
+        /// Fare göstergenin üzerindeyken altında tek cümle durur.
+        void Explain(VisualElement gauge, Stat stat, string text)
+        {
+            gauge.pickingMode = PickingMode.Position; gauge.name = "gauge " + stat;
+            gauge.RegisterCallback<PointerEnterEvent>(_ =>
+            {
+                const float wide = 380; Rect at = layer.WorldToLocal(gauge.worldBound), bar = layer.WorldToLocal(gauge.parent.worldBound);
+                tip.Q<Label>().text = text; tip.style.width = wide; tip.style.left = Mathf.Clamp(at.center.x - wide / 2, bar.xMin, bar.xMax - wide); tip.style.top = bar.yMax + 8; tip.BringToFront(); Show(tip, true);
+            });
+            gauge.RegisterCallback<PointerLeaveEvent>(_ => HideTip());
+        }
+        void HideTip() { if (tip != null) Show(tip, false); }
         void OpenButton(VisualElement row)
         {
             open = Box("open", row, true); open.Add(new Icon(Ico.Door, 30)); var t = Box("open-text", open); t.Add(Hud.Text("Open the doors", "open-title")); t.Add(openSub = Hud.Text("", "open-sub"));
@@ -85,12 +125,12 @@ namespace Casino.Tycoon
 
         internal void PhaseChanged()
         {
-            ClearPage(); windowOf = null; cashShown = G.Cash; Values(); ShowTimed(); Show(top, G.Phase is not (Phase.Report or Phase.Over)); Show(open, G.Phase == Phase.Day); if (!GameMode.FullScreen) return;
+            ClearPage(); HideTip(); windowOf = null; cashShown = G.Cash; Values(); ShowTimed(); Show(top, G.Phase is not (Phase.Report or Phase.Over)); Show(open, G.Phase == Phase.Day); if (!GameMode.FullScreen) return;
             var page = Page("he-dim"); foreach (var s in G.Systems) if (s.DrawPage(G.Phase, page)) return;
             if (G.Phase == Phase.Map) CorePages.Map(page); else if (G.Phase == Phase.Report) CorePages.Report(page, G.Report); else CorePages.Over(page);
         }
         void ShowTimed() { if (G == null) return; foreach (var (e, when) in timed) Show(e, !GameMode.FullScreen && (when == When.Always || (when == When.Day ? G.Phase == Phase.Day : G.Phase is Phase.Night or Phase.Closing))); }
-        VisualElement Page(string cls) { ClearPage(); return scrim = Box("scrim " + cls, layer, true); }
+        VisualElement Page(string cls) { ClearPage(); HideTip(); return scrim = Box("scrim " + cls, layer, true); }
         void ClearPage() { scrim?.RemoveFromHierarchy(); scrim = null; }
 
         void Update()

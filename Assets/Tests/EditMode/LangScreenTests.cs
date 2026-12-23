@@ -119,6 +119,21 @@ namespace Casino.Tests
             Clean(Page(g), "harita");
         }
 
+        [Test] public void The_help_window_explains_every_gauge()
+        {
+            CollectionAssert.AreEquivalent(new[] { Stat.Reputation, Stat.Heat, Stat.Satisfaction, Stat.Trust }, TycoonHud.Gauges.Select(x => x.stat));
+            var help = new VisualElement();
+            TycoonHud.FillHelp(help);
+            Clean(help, "yardım");
+            var rows = help.Query(className: "help-row").ToList().ToDictionary(r => r.Q<Label>(className: "help-key").text, r => r.Q<Label>(className: "help-text").text);
+            Assert.AreEqual(TycoonHud.HelpGame.Length + TycoonHud.Gauges.Length + TycoonHud.HelpKeys.Length, rows.Count);
+            foreach (var (_, name, about) in TycoonHud.Gauges)
+            {
+                Assert.AreEqual(about.ToLowerInvariant(), rows[name].ToLowerInvariant());
+                Assert.IsTrue(char.IsUpper(rows[name][0]) && about.EndsWith(".") && about.Length <= 100, name);
+            }
+        }
+
         static VisualElement Page(Game g)
         {
             var page = new VisualElement();
