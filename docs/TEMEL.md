@@ -468,6 +468,15 @@ old.Sell(v); old.Hire(v, manager); old.Dismiss(v);   // yalnız gündüz ya da h
 
 F1'de **Moving**: "Move to the nightclub" ve "Move to the casino" tek düğmeyle taşır, "Furnish the club for 60 guests" ya da "Furnish the casino" oyunları koyar, bütün odaları açıp döşer, "Frame" gecenin kare süresini gösterir.
 
+## Binanın çevresi
+`Venue/Surroundings.cs` üç mekânın etrafını kurar: liman, çarşı, sahil (`VenueDef.district`). Şekiller `SurroundingShapes.cs` içinde. Yalnız görüntüdür: tıklanmaz, yürüme ağına girmez, kayda yazılmaz.
+
+- Bütün ölçüler `Site` üzerinden salondan gelir. Salon büyüyünce çevre kendiliğinden dışarı açılır.
+- Alçak eşya `props`, yüksek yapı `tall[duvar]` içine çizilir. Kameranın önünde kalan yanın yüksek yapıları gizlenir. Alçak eşya binaya boyunun 1,2 katından yakın durmasın, yoksa salonu örter; `SurroundingsTests` bakar.
+- Soluk görünmesi `Backdrop.mat` ile olur: renk arka planın rengine karışır, gerçek saydamlık değildir. Payları `Surroundings` başındadır.
+- Müşteri kaldırımdan gelir (`Surroundings.Arrive`) ve kaldırımda uzaklaşır (`Passer`). Uzaklaşan artık kalabalıkta sayılmaz, gece onu beklemez.
+- Devriye ve arabaların sokağı yalnız ilk mekândadır (`Street`, `GameMode.HasStreet`).
+
 ## Olay nasıl eklenir
 
 Her olay **tek küçük bir sınıf**. `Tycoon/Events/` içine yaz, `Events` onu kendiliğinden bulur. Yazıları hazır: `EventTexts` (docs/OLAYLAR.md'deki numarayla). `Game.cs`, `Events*.cs` ve ekran değişmez.
