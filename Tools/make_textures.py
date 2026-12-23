@@ -287,6 +287,21 @@ def darkparquet(im,d,s):
         off=(r%2)*s/4
         for c in range(-1,3): x=c*s/2+off; d.rectangle([x,r*h,x+s/2,(r+1)*h],fill=hexc(cols[(r*3+c%2*2+r//3)%4])[:3],outline=hexc('#271C1D')[:3],width=2*S)
 tile('FloorDark',darkparquet)
+# kumarhanenin halisi (3. mekan): kirmizi zeminde ince altin kafes, sakin
+def casino(im,d,s):
+    im.paste(hexc('#6E1A28')[:3],[0,0,s,s]); h=s/2
+    gold=hexc('#9C6F36')[:3]; deep=hexc('#5C1220')[:3]
+    for i in range(-2,3):
+        for j in range(-2,3):
+            cx,cy=(i+.5)*h,(j+.5)*h
+            d.polygon([(cx,cy-h*.36),(cx+h*.36,cy),(cx,cy+h*.36),(cx-h*.36,cy)],fill=deep)
+            d.ellipse([cx-h*.07,cy-h*.07,cx+h*.07,cy+h*.07],outline=gold,width=3*S)
+    for k in range(-4,5):
+        d.line([(k*h,0),(k*h+s,s)],fill=gold,width=3*S); d.line([(k*h,s),(k*h+s,0)],fill=gold,width=3*S)
+    for i in range(5):
+        for j in range(5):
+            for x,y in ((i*h,j*h),((i+.5)*h,(j+.5)*h-h*.5)): d.polygon([(x,y-h*.05),(x+h*.05,y),(x,y+h*.05),(x-h*.05,y)],fill=hexc('#C79A4C')[:3])
+tile('FloorCasino',casino)
 with open(os.path.join(ROOT,'Assets','Scripts','PrintAtlas.cs'),'w',encoding='utf-8') as f:
     f.write('// Tools/make_textures.py tarafindan uretildi; elle degistirme.\nusing System.Collections.Generic;\nusing UnityEngine;\nnamespace Casino\n{\n    public static class PrintAtlas\n    {\n        static readonly Dictionary<string, Rect> R = new Dictionary<string, Rect>\n        {\n')
     for k,(x,y,w,h) in regions.items(): f.write(f'            {{ "{k}", new Rect({(x+1)/N:.6f}f, {1-(y+h-1)/N:.6f}f, {(w-2)/N:.6f}f, {(h-2)/N:.6f}f) }},\n')

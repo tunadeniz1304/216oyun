@@ -40,6 +40,7 @@ namespace Casino.Tycoon
             if (G.Venue is not { } v) return;
             if (v.moved == 0) v.moved = v.opened = v.tier == 1 ? 1 : G.Night;
             ClubVenue.Upgrade(v);
+            CasinoVenue.Upgrade(v);
         }
 
         public override void NightStart()
@@ -53,6 +54,8 @@ namespace Casino.Tycoon
         {
             if ((G.Venue?.tier ?? 0) < 2) m.Button("Move to the nightclub", () => { m.Toggle(); if (Jump(2) is { } why) Hud.I.Toast(why); });
             if (G.Venue?.tier == 2) m.Button("Furnish the club for 60 guests", () => { if (G.Phase != Phase.Day) { Hud.I.Toast("Only by day"); return; } if (ClubVenue.Furnish(G) is var left && left > 0) Hud.I.Toast($"No room for {left} of them"); });
+            if ((G.Venue?.tier ?? 0) < 3) m.Button("Move to the casino", () => { m.Toggle(); if (Jump(3) is { } why) Hud.I.Toast(why); });
+            if (G.Venue?.tier == 3) m.Button("Furnish the casino", () => { if (G.Phase != Phase.Day) { Hud.I.Toast("Only by day"); return; } if (CasinoVenue.Furnish(G) is var left && left > 0) Hud.I.Toast($"No room for {left} of them"); });
             foreach (var v in Past) m.Row("Old: " + v.name, () => $"{v.hall.items.Count} items, {v.people.Count} people");
             m.Row("Frame", () => $"{frame:0.0} ms, {(Crowd.I ? Crowd.I.all.Count : 0)} people");
         }

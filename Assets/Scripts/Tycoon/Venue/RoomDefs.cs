@@ -85,13 +85,17 @@ namespace Casino.Tycoon
         };
 
         /// 1. mekânda ön yüz bir odadır (kahvehane). Sonrakilerde binanın sokağa bakan yüzü yenilenir; fiyatı ve kirası BALANCE bölüm 5.
-        /// 3. mekânınki ($3.000, $50) #338 ile buraya eklenir.
         static readonly RoomDef[] fronts =
         {
             new()
             {
                 kind = RoomKind.Front, name = "Club front", venue = 2, price = 1500, rent = 30, outside = true, paint = Pal.Purple,
                 about = "A real-looking nightclub on the street side: better cover, and the bank lends you more.",
+            },
+            new()
+            {
+                kind = RoomKind.Front, name = "Hotel front", venue = 3, price = 3000, rent = 50, outside = true, paint = Pal.Gold,
+                about = "A real hotel on the seafront: better cover, and the bank lends you more.",
             },
         };
         /// O mekânın ön yüzü. Satılmıyorsa null.
@@ -102,7 +106,8 @@ namespace Casino.Tycoon
         {
             1 => new RoomLot[] { new(RoomKind.Front, 2.8f), new(RoomKind.Toilet, 2.2f), new(RoomKind.Bar, 3.6f) }, // toplam 9 m
             2 => new RoomLot[] { new(RoomKind.Toilet, 2), new(RoomKind.Bar, 3.6f), new(RoomKind.SlotHall, 4.4f), new(RoomKind.Vault, 2), new(RoomKind.Vip, 5.2f), new(RoomKind.SecretEntrance, 1.8f) }, // toplam 20 m
-            _ => Array.Empty<RoomLot>() // 3. mekân #338: o zamana kadar oda satılmaz
+            3 => new RoomLot[] { new(RoomKind.Toilet, 2.2f), new(RoomKind.Vip, 5.4f), new(RoomKind.Bar, 3.6f), new(RoomKind.Stage, 5.6f), new(RoomKind.SlotHall, 5), new(RoomKind.Vault, 2.2f), new(RoomKind.SecretEntrance, 1.8f) }, // toplam 27 m; VIP kapıya yakın
+            _ => Array.Empty<RoomLot>()
         };
 
         public static RoomDef Of(RoomKind kind) => Array.Find(All, r => r.kind == kind);

@@ -146,22 +146,24 @@ namespace Casino
         }
 
         /// Kapının önü: mor halı ve iki yanında kordon. x: dış duvarın dış yüzü.
-        public static void Step(MeshKit k, float x)
+        public static void Step(MeshKit k, float x) => Step(k, x, Pal.Steel, Pal.WallViolet, Pal.Purple);
+        /// post: halının kenarı ve direkler. Kumarhane aynı girişi altın ve kırmızı kurar.
+        internal static void Step(MeshKit k, float x, Pal post, Pal carpet, Pal cord)
         {
-            k.Box(V(x - .72f, .006f, 0), V(1.24f, .02f, 2.2f), Pal.Steel, .004f);
-            k.Box(V(x - .72f, .012f, 0), V(1.14f, .02f, 2.1f), Pal.WallViolet, .004f);
+            k.Box(V(x - .72f, .006f, 0), V(1.24f, .02f, 2.2f), post, .004f);
+            k.Box(V(x - .72f, .012f, 0), V(1.14f, .02f, 2.1f), carpet, .004f);
             foreach (int e in new[] { -1, 1 })
             {
                 foreach (float at in new[] { .3f, 1.3f })
                 {
                     k.Push(V(x - at, 0, e * 1.17f));
-                    k.Lathe(new[] { new Vector2(0, 0), new(.12f, 0), new(.12f, .025f), new(.03f, .06f), new(.024f, .1f), new(.024f, .78f), new(0, .8f) }, 14, Pal.Steel);
-                    k.Ellipsoid(V(0, .82f, 0), V(.045f, .045f, .045f), Pal.Steel, 10, 8);
+                    k.Lathe(new[] { new Vector2(0, 0), new(.12f, 0), new(.12f, .025f), new(.03f, .06f), new(.024f, .1f), new(.024f, .78f), new(0, .8f) }, 14, post);
+                    k.Ellipsoid(V(0, .82f, 0), V(.045f, .045f, .045f), post, 10, 8);
                     k.Pop();
                 }
                 var rope = new Vector3[7];
                 for (int i = 0; i < rope.Length; i++) { float t = i / (rope.Length - 1f); rope[i] = V(x - .3f - t, .72f - .72f * t * (1 - t), e * 1.17f); }
-                k.Tube(rope, .024f, Pal.Purple, 8);
+                k.Tube(rope, .024f, cord, 8);
             }
         }
     }

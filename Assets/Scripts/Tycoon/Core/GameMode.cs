@@ -26,10 +26,10 @@ namespace Casino
         public static bool FullScreen => HouseEdge ? G.Phase is Phase.Map or Phase.Report or Phase.Over : Story.I && Story.I.phase is Story.Phase.Title or Story.Phase.End;
         /// Oyuncu odanın ölçüsünü değiştirebilir mi?
         public static bool CanResizeRoom => !HouseEdge && !Story.Rise;
-        /// Salon panelindeki zemin ve duvar renkleri. Kulübünkiler 2. mekânla gelir; eski modlar yalnız kendi renklerini görür.
-        public static string[] FloorChoices => ClubLooks ? Mats.FloorNames : Mats.FloorNames[..8];
-        public static Pal[] WallChoices => ClubLooks ? Palette.RoomWalls : Palette.Walls;
-        static bool ClubLooks => HouseEdge && G.Venue?.tier >= 2;
+        /// Salon panelindeki zemin ve duvar renkleri. Kulübünkiler 2., kumarhaneninkiler 3. mekânla gelir; eski modlar yalnız kendi renklerini görür.
+        public static string[] FloorChoices => Looks >= 3 ? Mats.FloorNames : Looks == 2 ? Mats.FloorNames[..11] : Mats.FloorNames[..8];
+        public static Pal[] WallChoices => Looks >= 3 ? Palette.RoomWalls : Looks == 2 ? Palette.RoomWalls[..11] : Palette.Walls;
+        static int Looks => HouseEdge ? G.Venue?.tier ?? 0 : 0;
 
         // ---------- para ve dükkân ----------
         public static float Cash => HouseEdge ? G.Cash : Story.I ? Story.I.Cash : 0;
