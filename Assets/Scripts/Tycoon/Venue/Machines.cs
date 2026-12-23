@@ -1,0 +1,294 @@
+using System;
+using Random = System.Random;
+
+namespace Casino.Tycoon
+{
+    // ---------- oynanmış bir el ----------
+
+    /// Makinede oynanmış bir el. Ekran bunu gösterir: ekranda yazan kat, ödenen kattır.
+    public abstract class MachineRound
+    {
+        /// Müşteri bahsinin kaç katını geri aldı (bahsi dahil). 0: kaybetti.
+        public float pays;
+        public bool Won => pays > 0;
+    }
+
+    /// stop: müşterinin kolu çekeceği kat. crash: roketin patladığı kat.
+    public class RocketRound : MachineRound { public float stop, crash; }
+
+    /// order: kutuların açılma sırası, ilk `opened` tanesi açıldı. mines: mayınlı kutular.
+    public class MinesRound : MachineRound
+    {
+        public int[] order; public int opened; public bool[] mines; internal double back;
+        /// Bu kadar kutu açıkken bırakılırsa ödenen kat. Hiç açılmadıysa 1.
+        public float PaysAt(int boxes) => boxes == 0 ? 1 : (float)(back / MachineGames.Clear(boxes));
+    }
+
+    public enum PokerHand { Nothing, Jacks, TwoPair, Three, Straight, Flush, FullHouse, Four, StraightFlush, Royal }
+
+    /// Kart: sıra × 4 + renk. Sıra 0 = 2, 12 = as. held: tutulan kartların bitleri.
+    public class PokerRound : MachineRound { public int[] dealt, final; public int held, table; public PokerHand hand; }
+
+    // ---------- oyunların hesabı ----------
+
+    /// Üç makinenin kuralları. Geri ödeme bu kurallardan çıkar, zarla seçilen hazır bir kazançtan değil.
+    /// edge: bu elin kasa payı, gece hesabı onu şansa göre oynatır (NightNumbers.Leash). keep: edge'e en yakın ayarın kasa payı (HouseEdge.Deal);
+    /// ödeme tablosu ve kutuların katı ona göredir, aradaki fark yalnız kazanma şansına yansır. Ekran elin gerçekten ödenen katını gösterir.
+    /// Dönen sayı kasanın kazancıdır: +bahis kaybetti, eksi kazandı.
+    public static class MachineGames
+    {
+        /// Son oynanan el. NightSim eli oynatır oynatmaz Played olayını verir, ekran o anda buradan okur.
+        public static MachineRound Last { get; private set; }
+
+        /// Ödenen para tam dolardır; kuruşu zar belirler, böylece küçük bahiste de ortalama kaymaz.
+        static int Settle(int bet, MachineRound r, double pays, Random dice)
+        {
+            r.pays = (float)pays;
+            Last = r;
+            return bet - (int)(bet * pays + dice.NextDouble());
+        }
+
+        /// Müşterinin huyu: on kişiden altısı erken bırakır, üçü bekler, biri sonuna kadar gider.
+        /// Ne kadar beklediği geri ödemeyi değiştirmez, yalnız kazancın ne kadar seyrek ve büyük olduğunu değiştirir.
+        static T Habit<T>(Random dice, T careful, T usual, T bold)
+        {
+            double p = dice.NextDouble();
+            return p < .6 ? careful : p < .9 ? usual : bold;
+        }
+
+        // ---------- roket ----------
+        /// Roketin x katına varma ihtimali (1 - pay) / x. Müşteri kendi katında kolu çeker; roket önce patlarsa bahis gider.
+        public static int Rocket(int bet, float edge, float keep, Random dice)
+        {
+            var (low, high) = Habit(dice, (1.2, 2.0), (2.0, 4.0), (4.0, 10.0));
+            double stop = Math.Round(low + dice.NextDouble() * (high - low), 2), crash = Math.Clamp((1 - edge) / (1 - dice.NextDouble()), 1, 100);
+            return Settle(bet, new RocketRound { stop = (float)stop, crash = (float)crash }, crash >= stop ? stop : 0, dice);
+        }
+
+        // ---------- mayın ----------
+        public const int Boxes = 25, Mines = 5;
+        /// İlk k kutunun hiçbirinde mayın olmama ihtimali.
+        public static double Clear(int k)
+        {
+            double p = 1;
+            for (int i = 0; i < k; i++) p *= (Boxes - Mines - i) / (double)(Boxes - i);
+            return p;
+        }
+
+        /// 25 kutuda 5 mayın. k temiz kutunun karşılığı (1 - pay) / Clear(k) kattır, her kutu katı büyütür.
+        public static int Minefield(int bet, float edge, float keep, Random dice)
+        {
+            var (few, many) = Habit(dice, (2, 3), (4, 5), (6, 8));
+            int k = dice.Next(few, many + 1);
+            var r = new MinesRound { order = Shuffled(Boxes, Boxes, dice), mines = new bool[Boxes], opened = k, back = 1 - keep };
+            bool won = dice.NextDouble() < (1 - edge) / (1 - keep) * Clear(k);
+            int next = k; // mayınlar bu sıradan sonraki kutularda
+            if (!won)
+            {
+                // kaçıncı kutuda patladı: ilk mayının o kutudan çıkma ihtimaline göre
+                double u = dice.NextDouble() * (1 - Clear(k));
+                for (next = 0; next < k - 1 && 1 - Clear(next + 1) <= u; next++) { }
+                r.opened = next + 1;
+            }
+            for (int i = 0; i < Mines; i++) r.mines[r.order[next + i]] = true;
+            return Settle(bet, r, won ? r.PaysAt(k) : 0, dice);
+        }
+
+        /// 0..n-1 sayılarından karışık `take` tanesi.
+        static int[] Shuffled(int n, int take, Random dice)
+        {
+            var all = new int[n];
+            for (int i = 0; i < n; i++) all[i] = i;
+            for (int i = 0; i < take; i++) { int j = dice.Next(i, n); (all[i], all[j]) = (all[j], all[i]); }
+            if (take < n) Array.Resize(ref all, take);
+            return all;
+        }
+
+        // ---------- video poker ----------
+        const int Jack = 9, Ace = 12;
+        /// Ödeme tabloları 9/6, 8/5 ve 6/5: yalnız full house ve flush satırında ayrılırlar. Sıra HouseEdge.Games içindeki kurallarla aynı.
+        static readonly int[] PayFull = { 9, 8, 6 }, PayFlush = { 6, 5, 5 };
+        public static int Pays(PokerHand h, int table) => h switch
+        {
+            PokerHand.Royal => 800,
+            PokerHand.StraightFlush => 50,
+            PokerHand.Four => 25,
+            PokerHand.FullHouse => PayFull[table],
+            PokerHand.Flush => PayFlush[table],
+            PokerHand.Straight => 4,
+            PokerHand.Three => 3,
+            PokerHand.TwoPair => 2,
+            PokerHand.Jacks => 1,
+            _ => 0,
+        };
+        /// Hold ile oynayan müşterinin eli boş bitirme ihtimali. Bütün 2.598.960 el sayılarak bulundu (MachineGameTests).
+        public const double Miss = .544798;
+
+        /// Jacks or Better: beş kart dağıtılır, müşteri tuttuklarını tutar, kalanlar bir kere değişir.
+        public static int VideoPoker(int bet, float edge, float keep, Random dice)
+        {
+            var rules = HouseEdge.Of("videopoker").rules;
+            int table = 0;
+            for (int i = 1; i < rules.Length; i++) if (Math.Abs(rules[i].edge - keep) < Math.Abs(rules[table].edge - keep)) table = i;
+            var r = Draw(table, dice);
+            // edge ayardan büyükse bazı kazançlar, küçükse bazı kayıplar yeniden dağıtılır.
+            double luck = (1 - edge) / (1 - keep);
+            if (r.Won && dice.NextDouble() > luck) do r = Draw(table, dice); while (r.Won);
+            else if (!r.Won && dice.NextDouble() < (luck - 1) / Miss) r = Draw(table, dice);
+            return Settle(bet, r, r.pays, dice);
+        }
+
+        static PokerRound Draw(int table, Random dice)
+        {
+            var deck = Shuffled(52, 10, dice);
+            var r = new PokerRound { dealt = new int[5], final = new int[5], table = table };
+            Array.Copy(deck, r.dealt, 5);
+            r.held = Hold(r.dealt);
+            for (int i = 0; i < 5; i++) r.final[i] = (r.held >> i & 1) == 1 ? r.dealt[i] : deck[5 + i];
+            r.hand = HandOf(r.final);
+            r.pays = Pays(r.hand, table);
+            return r;
+        }
+
+        /// Sıraların bitleri olarak on düzlük: A2345'ten 10JQKA'ya.
+        static readonly int[] Straights = { 0x100F, 0x1F, 0x3E, 0x7C, 0xF8, 0x1F0, 0x3E0, 0x7C0, 0xF80, 0x1F00 };
+
+        public static PokerHand HandOf(int[] cards)
+        {
+            Span<int> count = stackalloc int[13];
+            int ranks = 0, pairs = 0, most = 0;
+            bool flush = true, high = false;
+            foreach (int c in cards) { count[c >> 2]++; ranks |= 1 << (c >> 2); flush &= (c & 3) == (cards[0] & 3); }
+            for (int i = 0; i < 13; i++) { most = Math.Max(most, count[i]); if (count[i] == 2) { pairs++; high |= i >= Jack; } }
+            bool straight = Array.IndexOf(Straights, ranks) >= 0;
+            if (straight && flush) return ranks == Straights[9] ? PokerHand.Royal : PokerHand.StraightFlush;
+            if (most == 4) return PokerHand.Four;
+            if (most == 3 && pairs == 1) return PokerHand.FullHouse;
+            if (flush) return PokerHand.Flush;
+            if (straight) return PokerHand.Straight;
+            if (most == 3) return PokerHand.Three;
+            return pairs == 2 ? PokerHand.TwoPair : high ? PokerHand.Jacks : PokerHand.Nothing;
+        }
+
+        /// Müşterinin oynayışı: 32 tutuş seçeneğinden ortalaması en yüksek olanı seçer. Eşitse küçük kartları tutar.
+        public static int Hold(int[] dealt)
+        {
+            var full = HandOf(dealt);
+            int best = 0, bestSum = 0;
+            double top = -1;
+            for (int mask = 0; mask < 32; mask++)
+            {
+                double w = Worth(dealt, mask, full, out int sum);
+                if (w < 0 || w < top || (w == top && sum >= bestSum)) continue;
+                top = w; best = mask; bestSum = sum;
+            }
+            return best;
+        }
+
+        /// Bir tutuşun ortalama değeri, bahis = 1. Tutmaya değmezse -1.
+        /// En iyi oyuna çok yakındır: 9/6 tabloda yüzde 99,53 geri öder, en iyi oyun 99,54.
+        static double Worth(int[] dealt, int mask, PokerHand full, out int sum)
+        {
+            const double no = -1;
+            int n = 0, ranks = 0, high = 0, low = 99, top = -1, suit = -1;
+            bool suited = true;
+            sum = 0;
+            for (int i = 0; i < 5; i++)
+            {
+                if ((mask >> i & 1) == 0) continue;
+                int r = dealt[i] >> 2, s = dealt[i] & 3;
+                n++; sum += r; ranks |= 1 << r; low = Math.Min(low, r); top = Math.Max(top, r);
+                if (r >= Jack) high++;
+                if (suit >= 0 && s != suit) suited = false;
+                suit = s;
+            }
+            if (n == 0) return .35;
+            if (n == 5) return full >= PokerHand.Straight ? Pays(full, 1) : no;
+
+            int kinds = 0, straights = 0; // kaç ayrı sıra var, kaç düzlüğe gider
+            for (int m = ranks; m != 0; m &= m - 1) kinds++;
+            foreach (int s in Straights) if ((ranks & ~s) == 0) straights++;
+
+            if (kinds < n) return (n, kinds) switch
+            {
+                (4, 1) => 25,
+                (4, 2) when full == PokerHand.TwoPair => 2.4,
+                (3, 1) => 4.1,
+                (2, 1) => high > 0 ? 1.5 : .8,
+                _ => no,
+            };
+            if (n == 1) return high > 0 ? .47 : no;
+            if (suited && low >= Jack - 1) return n == 4 ? 18 : n == 3 ? 1.3 : high == 2 ? .57 : top < Ace ? .48 : no; // royal yolunda
+            if (n == 4 && suited) return straights > 0 ? 1.1 * (straights + 1) : 1;
+            if (n == 4) return straights == 2 ? .68 + .06 * high : straights == 1 && high > 2 ? .34 + .06 * high : no;
+            if (n == 3) return suited && straights > 0 ? .29 + .1 * (straights + high) : high == 3 && top < Ace ? .51 : no;
+            return high == 2 ? .49 : no;
+        }
+    }
+
+    // ---------- gece ----------
+
+    /// Roket, mayın ve video poker: gece oynanan elleri makinelerin ekranında gösterir. Makineyi yalnız müşteri oynar.
+    /// Hesap yukarıda, modeller MachineShapes.cs içinde, fiyatlar ItemStats'ta.
+    public class Machines : GameSystem
+    {
+        /// Salondaki insanlardan (NightFloor) sonra.
+        public override int Order => 20;
+        public static readonly string[] Keys = { "rocket", "mines", "videopoker" };
+        NightSim Sim => G.Find<NightShift>()?.Sim;
+        float look;
+
+        static MachineScreen ScreenOf(int id) => World.I && World.I.items.TryGetValue(id, out var p) && p ? p.Screen : null;
+
+        /// Hesap müşteri daha yürürken de el oynatabilir; ekran yalnız başında biri otururken oynar.
+        static bool Taken(PlacedItem p) { foreach (var s in p.seats) if (s.user && s.user.Seated) return true; return false; }
+
+        public override void NightStart()
+        {
+            look = 0;
+            if (Sim != null) Sim.Played += Show;
+        }
+        void Show(Guest g, GameTable t, int gain)
+        {
+            if (!G.Skipping && ScreenOf(t.id) is { } s && Taken(World.I.items[t.id])) s.Play(MachineGames.Last);
+        }
+
+        /// Bozulan ya da kapatılan makinenin ekranı kararır.
+        public override void Tick(float dt)
+        {
+            if (Sim == null || G.Skipping || (look -= dt) > 0) return;
+            look = .5f;
+            foreach (var t in Sim.Plan.tables) if (ScreenOf(t.id) is { } s) s.On = t.open;
+        }
+        public override void NightEnd(NightReport report)
+        {
+            if (Sim != null) foreach (var t in Sim.Plan.tables) if (ScreenOf(t.id) is { } s) s.On = true;
+        }
+
+        // ---------- deneme ----------
+        /// Ekranda denemek için, bu makinenin ayarıyla kazanılan ya da kaybedilen bir el. Kasaya yazılmaz.
+        public static MachineRound Sample(ItemData d, bool won, Random dice)
+        {
+            do HouseEdge.Deal(HouseEdge.Of(d.type), 10, HouseEdge.Edge(d), dice); while (MachineGames.Last.Won != won);
+            return MachineGames.Last;
+        }
+
+        public override void Dev(DevMenu m)
+        {
+            m.Button("Place the 3 machines", () =>
+            {
+                if (!GameMode.Building) { Hud.I.Toast("Only by day"); return; }
+                foreach (var key in Keys) if (G.Find<ItemShop>()?.Gift(Catalog.Get(key)) != true) Hud.I.Toast("No room for " + Lang.T(Catalog.Get(key).name));
+            });
+            m.Button("Screens: win", () => PlayAll(true));
+            m.Button("Screens: lose", () => PlayAll(false));
+        }
+        static void PlayAll(bool won)
+        {
+            var dice = new Random();
+            bool any = false;
+            foreach (var p in World.I.items.Values) if (p.Screen) { any = true; p.Screen.Play(Sample(p.data, won, dice)); }
+            if (!any) Hud.I.Toast("Place a machine first");
+        }
+    }
+}

@@ -283,6 +283,14 @@ namespace Casino
             Quad(a, d, e, b, Pal.White, N); End(1); S = old;
         }
 
+        /// Başka yerde hazırlanmış üçgenler (makine ekranı).
+        public void Raw(List<Vector3> pts, List<Vector2> uvs, List<int> tris, Vector3 normal)
+        {
+            int o = v.Count; var N = M.MultiplyVector(normal).normalized;
+            for (int i = 0; i < pts.Count; i++) { v.Add(M.MultiplyPoint3x4(pts[i])); n.Add(N); uv.Add(uvs[i]); }
+            foreach (int i in tris) tri[(int)S].Add(o + i);
+        }
+
         // ---------- dış hatlar ----------
 
         public static Vector2[] RoundRect(float w, float d, float r, int seg = 6)

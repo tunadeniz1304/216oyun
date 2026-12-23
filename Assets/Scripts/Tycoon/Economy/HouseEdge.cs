@@ -17,6 +17,8 @@ namespace Casino.Tycoon
             public float pace, stake;
             /// Seçim yapılmamışsa geçerli kural ya da yüzde.
             public int start;
+            /// Kendi kuralıyla oynanan makine (Tycoon/Venue/Machines.cs): bahis, bu elin kasa payı, makinedeki ayarın kasa payı, zar. Boşsa `wins` geçerli.
+            public Func<int, float, float, Random, int> play;
         }
 
         public static readonly GameInfo[] Games =
@@ -26,10 +28,10 @@ namespace Casino.Tycoon
             new() { key = "fortune", name = "Wheel of fortune", pace = 2.4f, stake = .1f, start = 0, rules = new Rule[] { new() { name = "Kind wheel", edge = .1f }, new() { name = "Usual wheel", edge = .15f }, new() { name = "Greedy wheel", edge = .2f } }, wins = W((.5f, 1), (.35f, 3), (.15f, 9)) },
             new() { key = "roulette", name = "Roulette", pace = 1.8f, stake = .12f, start = 0, rules = new Rule[] { new() { name = "One zero", edge = 1 / 37f }, new() { name = "Two zeros", edge = 2 / 38f } }, wins = W((.7f, 1), (.2f, 2), (.1f, 8)) },
             new() { key = "blackjack", name = "Blackjack", pace = 1.6f, stake = .14f, start = 1, rules = new Rule[] { new() { name = "Pays 3 to 2", edge = .005f }, new() { name = "Pays 6 to 5", edge = .02f } }, wins = W((.9f, 1), (.1f, 2)) },
-            new() { key = "videopoker", name = "Video poker", pace = 1.2f, stake = .08f, start = 2, rules = new Rule[] { new() { name = "9/6 pay table", edge = .005f }, new() { name = "8/5 pay table", edge = .027f }, new() { name = "6/5 pay table", edge = .05f } }, wins = W((.6f, 1), (.3f, 3), (.1f, 8)) },
+            new() { key = "videopoker", name = "Video poker", pace = 1.2f, stake = .08f, start = 2, rules = new Rule[] { new() { name = "9/6 pay table", edge = .0047f }, new() { name = "8/5 pay table", edge = .0271f }, new() { name = "6/5 pay table", edge = .0501f } }, play = MachineGames.VideoPoker },
             new() { key = "slot", name = "Slots", machine = true, pace = 1, stake = .07f, minPayout = 85, maxPayout = 95, start = 90, wins = W((.6f, 2), (.3f, 5), (.1f, 20)) },
-            new() { key = "rocket", name = "Rocket", machine = true, pace = 1.2f, stake = .08f, minPayout = 92, maxPayout = 97, start = 95, wins = W((.6f, 1), (.3f, 3), (.1f, 10)) },
-            new() { key = "mines", name = "Mines", machine = true, pace = 1.2f, stake = .07f, minPayout = 92, maxPayout = 97, start = 95, wins = W((.6f, 1), (.3f, 2), (.1f, 8)) },
+            new() { key = "rocket", name = "Rocket", machine = true, pace = 1.2f, stake = .08f, minPayout = 92, maxPayout = 97, start = 95, play = MachineGames.Rocket },
+            new() { key = "mines", name = "Mines", machine = true, pace = 1.2f, stake = .07f, minPayout = 92, maxPayout = 97, start = 95, play = MachineGames.Minefield },
         };
         static Win[] W(params (float share, int pays)[] w) => Array.ConvertAll(w, x => new Win { share = x.share, pays = x.pays });
 
@@ -48,8 +50,15 @@ namespace Casino.Tycoon
         /// Tek el. Sonuç kasanın kazancı: kaybeden müşteri +bahis, kazanan müşteri -bahis × kat.
         public static int Deal(GameInfo g, int bet, float edge, Random dice)
         {
+            if (g.play != null) return g.play(bet, edge, Setting(g, edge), dice);
             double pick = dice.NextDouble(); var w = g.wins[^1]; foreach (var x in g.wins) { if (pick < x.share) { w = x; break; } pick -= x.share; }
             return dice.NextDouble() < (1 - edge) / (w.pays + 1) ? -bet * w.pays : bet;
+        }
+        /// Bu paya en yakın ayarın payı.
+        static float Setting(GameInfo g, float edge)
+        {
+            if (g.machine) return Math.Clamp(edge, (100 - g.maxPayout) / 100f, (100 - g.minPayout) / 100f);
+            var best = g.rules[0]; foreach (var r in g.rules) if (Math.Abs(r.edge - edge) < Math.Abs(best.edge - edge)) best = r; return best.edge;
         }
     }
 }

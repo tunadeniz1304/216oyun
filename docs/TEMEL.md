@@ -174,7 +174,7 @@ G.Find<NightFloor>().BodyOf(guest);      // salondaki insan, tersi GuestOf(agent
 
 - `Sim` her gece yenidir. Olaylarına kendi `NightStart` fonksiyonunda bağlan ve `Order` değerin 0'dan büyük olsun.
 - Sayılar iki yerde durur: müşteri ve gece `NightNumbers.cs`, dokuz oyun `HouseEdge.cs`.
-- Yeni oyunun eşya adı `HouseEdge.Games` içindeki `key` ile aynı olmalı: `rocket`, `mines`, `videopoker` hazır bekliyor.
+- Yeni oyunun eşya adı `HouseEdge.Games` içindeki `key` ile aynı olmalı. Kendi kuralıyla oynanan makine (roket, mayın, video poker) kuralını `play` ile verir: `Tycoon/Venue/Machines.cs`.
 - Ev avantajı `HouseEdge.Edge(d)` ile okunur, eşyanın `rule` alanına elle yazılmaz.
 
 ## Odalar
