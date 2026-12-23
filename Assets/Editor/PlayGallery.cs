@@ -29,6 +29,7 @@ namespace Casino.EditorTools
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             EditorSceneManager.OpenScene("Assets/Scenes/Casino.unity");
             Problems.Clear();
+            KeepCard = false;
             title = name;
             Saves.Dir = Path.Combine(Path.GetTempPath(), "HouseEdgeWalk_" + Guid.NewGuid().ToString("N"));
             Application.logMessageReceived += Listen;
@@ -92,12 +93,15 @@ namespace Casino.EditorTools
             e.SendEvent(click);
         }
 
+        /// true: açık kart cevaplanmaz, gezinti resmini çekip kendisi cevaplar.
+        public static bool KeepCard;
+
         /// Rastgele gelen kart oyunu durdurur ve cevap bekler, gezinti de sonsuza kadar onu beklerdi. Her karede bakılır:
         /// açık seçeneklerin ilki seçilir, hepsi kapalıysa "Let it go". Hangi kartın geldiği günlüğe yazılır.
         static void AnswerCard()
         {
             var events = Game.I?.Find<Events>();
-            if (events?.Card is not { } card) return;
+            if (KeepCard || events?.Card is not { } card) return;
             var open = card.result == null ? card.choices.Find(c => c.why == null) : null;
             Debug.Log($"{title} kart {card.what.Id}, {Game.I.Phase} {Game.I.Clock:0}. saniye, cevap: {open?.key ?? "yok"}");
             if (open != null) events.Pick(open.key);

@@ -35,7 +35,7 @@ namespace Casino.Tycoon
             plan.Add(Hud.Text("Main hall", "rooms-hall"));
             var sum = TycoonHud.Box("rooms-sum", left);
             Row(sum, "Rooms", $"{Hall.rooms.Count} / {Limit}");
-            Row(sum, "Room rent", $"{Lang.Money(Rent)} a night");
+            Row(sum, "Room rent", $"{Lang.Money(Due)} a night");
 
             var list = TycoonHud.Box("rooms-list", body);
             foreach (var r in OnSale) Card(list, r, plan);

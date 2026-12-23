@@ -77,11 +77,12 @@ namespace Casino
         }
         void DestroyItem(int id) { if (!items.TryGetValue(id, out var p)) return; p.ReleaseSeats(); items.Remove(id); if (Application.isPlaying) Destroy(p.gameObject); else DestroyImmediate(p.gameObject); /* testler oyun açılmadan çalışır */ }
 
-        public PlacedItem Add(ItemData d) { Remember(); d = d.Clone(); d.id = data.nextId++; d.book = d.basis = 0; d.rig = false; data.items.Add(d); var p = Place(d, true); Commit(); return p; }
+        public PlacedItem Add(ItemData d) { Remember(); d = d.Clone(); d.id = data.nextId++; d.book = d.basis = 0; d.rig = false; d.wear = 0; d.broken = false; data.items.Add(d); var p = Place(d, true); Commit(); return p; }
 
+        /// Eşyanın yeni hâli. Yıpranması ve bozukluğu salondakinden gelir: çevirmek, taşımak ya da boyamak ne tamir eder ne eskitir.
         public void Replace(ItemData d, bool remember = true)
         {
-            int k = data.items.FindIndex(i => i.id == d.id); if (k < 0) return; if (remember) Remember(); d = d.Clone(); data.items[k] = d; Place(d, true);
+            int k = data.items.FindIndex(i => i.id == d.id); if (k < 0) return; if (remember) Remember(); d = d.Clone(); d.wear = data.items[k].wear; d.broken = data.items[k].broken; data.items[k] = d; Place(d, true);
             if (Catalog.Get(d.type).partition) for (int j = 0; j < data.items.Count; j++) { var c = data.items[j]; if (c.host == d.id && Catalog.Get(c.type).wall) { float lim = d.len * d.scale / 2 - WallHalf(c).x; c.u = lim < 0 ? 0 : Mathf.Clamp(c.u, -lim, lim); } }
             Commit();
         }

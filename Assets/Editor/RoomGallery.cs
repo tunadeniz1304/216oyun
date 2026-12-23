@@ -128,6 +128,8 @@ namespace Casino.EditorTools
             int shots = 0;
             while (G.Phase == Phase.Night)
             {
+                // bir odayı su basarsa (2.5) kimse giremez: tamirci hemen çağrılır, gezinti odaların kendisine baksın
+                if (G.Find<Events>().Lives.FirstOrDefault(e => e.what.Id == "2.5") is { } burst) G.Find<Events>().Attend(burst);
                 foreach (var a in Crowd.I.all)
                 {
                     if (a.role != Role.Guest || Rooms.At(a.Pos2) is not { } at) continue;

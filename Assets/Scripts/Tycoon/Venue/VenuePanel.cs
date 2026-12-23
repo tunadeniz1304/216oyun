@@ -5,16 +5,17 @@ using UnityEngine.UIElements;
 
 namespace Casino.Tycoon
 {
-    /// Mekân penceresi: solda beş değer, sağda beş tadilat. Bir tadilat alınınca soldaki sayı hemen değişir.
+    /// Mekân penceresi: solda beş değer, sağda beş tadilat, altta bakım fonu (Wear). Bir tadilat alınınca soldaki sayı hemen değişir.
     public partial class VenueStats
     {
-        VisualElement body;
+        VisualElement body, upkeep;
 
         public override void BuildUI(TycoonHud hud)
         {
             hud.MenuButton(Ico.Wrench, "Venue", () => hud.Window("Venue", p =>
             {
                 body = TycoonHud.Box("vs-body", p, true);
+                upkeep = TycoonHud.Box("wear-fund", p, true);
                 Fill();
             }, "VenueStats"));
             G.Changed += (_, _, _) => Fill();
@@ -24,6 +25,7 @@ namespace Casino.Tycoon
         {
             if (body?.panel == null || G.Venue == null) return;
             body.Clear();
+            G.Find<Wear>()?.FundRow(upkeep);
 
             var left = TycoonHud.Box("vs-values", body);
             foreach (var v in Five) Value(left, v);

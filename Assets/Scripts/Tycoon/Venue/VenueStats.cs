@@ -32,9 +32,9 @@ namespace Casino.Tycoon
         {
             if (G.Venue == null) return;
             m.Add(Mod.Privacy, VenueNumbers.BuildingPrivacy[Mathf.Clamp(G.Venue.tier, 1, 3) - 1], "Building");
-            foreach (var (room, mod, amount) in VenueNumbers.Rooms) if (Rooms.Has(room)) m.Add(mod, amount, RoomDefs.Of(room).name);
+            foreach (var (room, mod, amount) in VenueNumbers.Rooms) if (Rooms.Has(room) && !Building.IsFlooded(room)) m.Add(mod, amount, RoomDefs.Of(room).name);
 
-            // çalışmayan eşya hiçbir değere sayılmaz: krupiyesiz, barmensiz, elektriksiz, susuz, bozuk
+            // çalışmayan eşya hiçbir değere sayılmaz: krupiyesiz, barmensiz, elektriksiz, susuz, bozuk, su basmış odada
             var sum = new Dictionary<string, (int n, int[] add)>();
             foreach (var d in G.Venue.hall.items)
             {
@@ -50,6 +50,29 @@ namespace Casino.Tycoon
 
         /// Çalışan eşyanın bir değere kattığı. Oyunların cazibesini NightShift sayıyor (NightNumbers.GameAppeal), burada yeniden sayılmaz.
         static int Adds(ItemData d, Mod mod) => mod == Mod.Appeal && HouseEdge.Of(d.type) != null ? 0 : ItemStats.Value(d, mod);
+
+        // ---------- gece sürerken değişenler ----------
+        /// Kapılar açıkken bir eşya durur, düzelir ya da bir oda kapanırsa gecenin planını da günceller: plan kapılar açılırken kurulur, sonra kimse yenilemez.
+        /// Masalar ve bar o anda kapanır ya da açılır, konfor farkı kadar oynar. Gelen müşteri sayısı değişmez: bu gecenin müşterisi yola çıkmıştır.
+        public static void DuringNight(Game g, System.Action change)
+        {
+            var plan = g.Phase == Phase.Night ? g.Find<NightShift>()?.Sim?.Plan : null;
+            float before = plan == null ? 0 : ComfortNow(g);
+            change();
+            if (plan == null) return;
+            plan.comfort += ComfortNow(g) - before;
+            foreach (var t in plan.tables) t.open = g.Venue.hall.items.Find(i => i.id == t.id) is { } d && g.OutOfUse(d) == null;
+            plan.bar = g.Venue.hall.items.Exists(i => i.type == "bar" && g.OutOfUse(i) == null);
+        }
+
+        /// Eşyaların ve odaların şu anki konforu. Yalnız farkı kullanılır: temizlikçi ve tadilat gece içinde değişmez.
+        static float ComfortNow(Game g)
+        {
+            int sum = 0;
+            foreach (var (room, mod, amount) in VenueNumbers.Rooms) if (mod == Mod.Comfort && Rooms.Has(room) && !Building.IsFlooded(room)) sum += amount;
+            foreach (var d in g.Venue.hall.items) if (ItemStats.Of(d.type)?.comfort != 0 && g.OutOfUse(d) == null) sum += Adds(d, Mod.Comfort);
+            return sum;
+        }
 
         /// Odanın katkısı, kart için: " Comfort +4." Yoksa boş.
         public static string Gain(RoomKind kind)

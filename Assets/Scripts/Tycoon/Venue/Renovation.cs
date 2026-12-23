@@ -150,16 +150,16 @@ namespace Casino.Tycoon
         /// Hiçbir oyun açılamıyorsa ve nedenlerden biri elektrikse. Yalnız krupiye eksikse Staff söyler.
         public override string WhyClosed()
         {
-            bool dark = false, other = false;
+            bool dark = false, other = false, broken = false;
             if (Hall != null)
                 foreach (var i in Hall.items)
                 {
                     if (HouseEdge.Of(i.type) == null) continue;
                     string why = G.OutOfUse(i);
                     if (why == null) return null;
-                    if (why == NoPower) dark = true; else other = true;
+                    if (why == NoPower) dark = true; else if (why == Wear.Broken) broken = true; else other = true;
                 }
-            return !dark ? null : other ? "Your games need power or a dealer" : "Your machines have no power";
+            return !dark ? null : other ? "Your games need power or a dealer" : broken ? "Your machines need power or a repair" : "Your machines have no power";
         }
 
         // ---------- deneme ----------

@@ -40,6 +40,15 @@ namespace Casino
             }
             return best;
         }
+        /// Eşyanın plandaki yeri (x, z). Duvardakinde asıldığı duvarın önü, ara bölmedekinde bölmenin yeri.
+        public static Vector2 Spot(LayoutData l, ItemData d)
+        {
+            if (!Catalog.Get(d.type).wall) return new Vector2(d.x, d.z);
+            if (d.host > 0) return l.items.Find(i => i.id == d.host) is { } wall ? new Vector2(wall.x, wall.z) : default;
+            const float off = .2f;
+            var h = Hall(l);
+            return d.host switch { -1 => new Vector2(d.u, h.yMax - off), -2 => new Vector2(h.xMax - off, -d.u), -3 => new Vector2(-d.u, All(l).yMin + off), _ => new Vector2(h.xMin + off, d.u) };
+        }
         static float Gap(Rect r, Vector2 p) => new Vector2(Mathf.Max(r.xMin - p.x, p.x - r.xMax, 0), Mathf.Max(r.yMin - p.y, p.y - r.yMax, 0)).sqrMagnitude;
 
         static List<RoomZone> InOrder(LayoutData l)
