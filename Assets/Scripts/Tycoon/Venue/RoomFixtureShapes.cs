@@ -173,6 +173,21 @@ namespace Casino
             k.Box(V(0, -.085f, -.074f), V(.02f, .06f, .01f), Pal.Black, .003f);
         }
 
+        /// Mikrofon ve çevresinde yanan ampuller.
+        static void StageSign(MeshKit k)
+        {
+            const float w = .78f, h = .52f;
+            Board(k, w, h, Pal.RedDark, Pal.Gold);
+            k.Rod(V(.075f, -.15f, -.075f), V(-.03f, .035f, -.075f), .026f, Pal.Gold, 10);
+            k.Ellipsoid(V(-.055f, .085f, -.08f), V(.075f, .085f, .05f), Pal.Steel, 14, 10);
+            k.Tube(new[] { V(-.115f, .045f, -.08f), V(-.055f, .035f, -.125f), V(.005f, .075f, -.08f) }, .01f, Pal.Gold, 6);
+            var s = k.S;
+            k.S = Sub.Glow;
+            for (int i = 0; i < 7; i++) foreach (int e in new[] { -1, 1 }) k.Ellipsoid(V(Lerp(-w / 2 + .05f, w / 2 - .05f, i / 6f), e * (h / 2 - .045f), -.052f), Vector3.one * .02f, Pal.GlowWarm, 8, 6);
+            foreach (float y in new[] { -.1f, 0, .1f }) foreach (int e in new[] { -1, 1 }) k.Ellipsoid(V(e * (w / 2 - .05f), y, -.052f), Vector3.one * .02f, Pal.GlowWarm, 8, 6);
+            k.S = s;
+        }
+
         // ---------- kulübün ön yüzü ----------
         /// Kapının üstündeki ışıklı saçak ve iki yanındaki sütunlar. Kapı duvarının ekseninde: z dışarı, t duvarın kalınlığı.
         /// Saçak kısadır: uzun olsaydı girişin arkasındaki masaları örterdi.
@@ -220,5 +235,42 @@ namespace Casino
             }
             k.Tube(new[] { V(-1.39f, 2.44f, z + .16f), V(-1.39f, 2.7f, z + .16f), V(1.39f, 2.7f, z + .16f), V(1.39f, 2.44f, z + .16f) }, .018f, Pal.GlowPurple, 6);
         }
+
+        // ---------- otelin ön yüzü ----------
+        /// Kapının üstünde altın saçaklı kırmızı tente, "HOTEL" yazısı ve ampuller, iki yanda fildişi sütunlar. Eksenler ClubFront ile aynı.
+        public static void HotelFront(MeshKit k, float t)
+        {
+            const float w = 2.7f, y0 = 2.36f, h = .44f, d = .46f;
+            float z = t + d / 2 + .02f;
+            k.Box(V(0, y0 + h / 2, z), V(w, h, d), Pal.WallVelvet, .03f);
+            k.Box(V(0, y0 + h + .025f, z), V(w + .14f, .06f, d + .14f), Pal.Gold, .015f);
+            k.Box(V(0, y0 + h + .09f, z), V(w * .5f, .08f, d * .8f), Pal.Gold, .03f);
+            k.Ellipsoid(V(0, y0 + h + .18f, z), V(.09f, .09f, .09f), Pal.Gold, 12, 8);
+            k.Box(V(0, y0 - .015f, z), V(w + .08f, .05f, d + .08f), Pal.Gold, .012f);
+            int teeth = 11; // tentenin dilimli eteği
+            for (int i = 0; i < teeth; i++) k.Ellipsoid(V((i - (teeth - 1) / 2f) * w / teeth, y0 - .05f, z + d / 2 + .02f), V(w / teeth / 2, .07f, .02f), i % 2 == 0 ? Pal.Red : Pal.Cream, 10, 6);
+            for (int e = -1; e <= 1; e += 2)
+            {
+                float x = e * (World.DoorWidth / 2 + .27f);
+                k.Box(V(x, .08f, z), V(.3f, .16f, .3f), Pal.Gold, .015f);
+                k.Cylinder(V(x, .14f, z), .1f, y0 - .28f, Pal.Cream, 14, .01f);
+                k.Box(V(x, y0 - .1f, z), V(.3f, .14f, .3f), Pal.Gold, .03f);
+            }
+            var old = k.S; k.S = Sub.Glow;
+            for (int i = 0; i < 12; i++) k.Ellipsoid(V((i - 5.5f) * w / 12, y0 + h - .045f, z + d / 2 + .02f), Vector3.one * .028f, Pal.GlowWarm, 8, 6);
+            for (int i = 0; i < hotel.Length; i++)
+                foreach (var line in hotel[i])
+                    k.Tube(System.Array.ConvertAll(line, p => V(-((i - 2) * .36f + (p.x - .5f) * .23f), y0 + .08f + p.y * .25f, z + d / 2 + .025f)), .021f, Pal.GlowWarm, 6);
+            k.S = old;
+        }
+        /// "HOTEL" harfleri, "CLUB" ile aynı kutuda.
+        static readonly Vector2[][][] hotel =
+        {
+            new[] { new Vector2[] { new(0, 0), new(0, 1) }, new Vector2[] { new(1, 0), new(1, 1) }, new Vector2[] { new(0, .5f), new(1, .5f) } },
+            new[] { new Vector2[] { new(.25f, 0), new(.75f, 0), new(1, .25f), new(1, .75f), new(.75f, 1), new(.25f, 1), new(0, .75f), new(0, .25f), new(.25f, 0) } },
+            new[] { new Vector2[] { new(0, 1), new(1, 1) }, new Vector2[] { new(.5f, 1), new(.5f, 0) } },
+            new[] { new Vector2[] { new(.95f, 1), new(0, 1), new(0, 0), new(.95f, 0) }, new Vector2[] { new(0, .52f), new(.75f, .52f) } },
+            new[] { new Vector2[] { new(0, 1), new(0, 0), new(.95f, 0) } },
+        };
     }
 }

@@ -86,7 +86,7 @@ namespace Casino.Tycoon
                 : a.id.CompareTo(b.id));
             return order;
         }
-        internal static string TitleOf(Worker w) => w.apprentice ? "Dealer, apprentice" : StaffTuning.Title(w.Role);
+        internal static string TitleOf(Worker w) => w.apprentice ? "Dealer, apprentice" : StaffTuning.Title(w);
 
         void Row(VisualElement list, Worker w)
         {
@@ -155,6 +155,7 @@ namespace Casino.Tycoon
                 var card = TycoonHud.Box("staff-card", cards);
                 Portrait(card, w, "staff-face-big");
                 card.Add(Hud.Text(w.name, "staff-name"));
+                if (w.Role == Role.Singer) card.Add(Hud.Text(StaffTuning.Title(w), "staff-role"));
                 Dots(card, "Skill", w.skill);
                 Dots(card, "Loyalty", w.loyalty);
                 card.Add(Hud.Text($"{Lang.Money(w.wage)} a night", "staff-card-pay"));
@@ -206,7 +207,7 @@ namespace Casino.Tycoon
 
         // ---------- yüzler ----------
         internal static void Portrait(VisualElement parent, Worker w, string cls) =>
-            TycoonHud.Box(cls, parent).style.backgroundImage = Portraits.Of($"worker {w.role} {w.look} {w.who}", w.MakeLook);
+            TycoonHud.Box(cls, parent).style.backgroundImage = Portraits.Of($"worker {w.role} {w.look} {w.who} {w.pianist}", w.MakeLook);
 
         // ---------- masanın paneli ----------
         public override void ItemPanel(ItemData d, VisualElement panel)

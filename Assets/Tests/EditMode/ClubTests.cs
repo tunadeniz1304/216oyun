@@ -406,8 +406,8 @@ namespace Casino.Tests
             Assert.AreEqual((8, 8), (GameMode.FloorChoices.Length, GameMode.WallChoices.Length), "arka oda");
             Ready();
             Map.Buy(Two);
-            Assert.AreEqual((floors, walls), (GameMode.FloorChoices.Length, GameMode.WallChoices.Length));
-            Assert.AreEqual((11, 11), (floors, walls));
+            Assert.AreEqual((11, 11), (GameMode.FloorChoices.Length, GameMode.WallChoices.Length), "kumarhaneninkiler burada yok");
+            Assert.AreEqual((12, 13), (floors, walls));
         }
 
         [Test] public void One_button_goes_to_the_club_from_a_new_game()

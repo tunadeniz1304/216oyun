@@ -62,8 +62,8 @@ namespace Casino.Tycoon
             }
         }
 
-        /// Bu mekânda en çok kaç oda alınabilir?
-        public static int Limit => VenueDefs.Of(Tier)?.rooms ?? 0;
+        /// Bu mekânda en çok kaç oda alınabilir? Ana salon ve ön yüz yer tutmaz, o yüzden satılan yerlerle de sınırlı.
+        public static int Limit => Mathf.Min(VenueDefs.Of(Tier)?.rooms ?? 0, Lots.Length);
 
         /// Bu mekânda satılan odalar; ön yüz binanın dışındaysa en başta.
         public static List<RoomDef> OnSale
@@ -77,7 +77,7 @@ namespace Casino.Tycoon
             }
         }
 
-        /// Eşya buraya konamıyorsa nedeni. Odası bu mekânda satılmıyorsa eşya serbesttir (3. mekân, #338'e kadar).
+        /// Eşya buraya konamıyorsa nedeni. Odası bu mekânda satılmıyorsa eşya serbesttir.
         /// Bar odasından önce salona konmuş tezgâh olduğu yerde kalır ve çalışır; taşınırsa yalnız bara konur.
         public static string WhyNotHere(string item, Vector2 at)
         {
@@ -156,7 +156,8 @@ namespace Casino.Tycoon
             return true;
         }
 
-        void Open(RoomDef r)
+        /// at: denemede odanın yeri; verilmezse satıldığı yer.
+        void Open(RoomDef r, Rect? at = null)
         {
             if (BuildController.I) BuildController.I.Cancel();
             bool drawn = World.I && World.I.data == Hall;
@@ -166,10 +167,11 @@ namespace Casino.Tycoon
                 if (drawn) World.I.Rebuild();
                 return;
             }
-            var lot = Lot(r.kind).Value;
+            var lot = at ?? Lot(r.kind).Value;
             var zone = new RoomZone { room = r.kind.ToString(), x = lot.center.x, z = lot.center.y, w = lot.width, d = lot.height, door = HallPlan.FindDoor(Hall, lot) ?? lot.center.x };
             if (drawn) World.I.AddRoom(zone);
             else Hall.rooms.Add(zone);
+            if (r.kind == RoomKind.Stage) StageRoom.Furnish(Hall, zone);
         }
 
         /// Muhasebeci ancak kasa odası varsa işe alınır.

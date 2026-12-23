@@ -1,0 +1,51 @@
+namespace Casino.Tycoon
+{
+    /// 3. mekân: deniz kıyısındaki otelin bodrumundaki kumarhane, altın ve kırmızı. Salonun ölçüsü, ilk hâli ve denemek için dolu hâli.
+    /// Kabuğunu ve ışıklarını CasinoShell, gece ışığını Mood çizer; ortak taşınma Moving'de, ortak yardımcılar VenueKit'te.
+    public static class CasinoVenue
+    {
+        /// RoomData.look (ClubVenue.Look yanında).
+        public const int Look = 3;
+        /// En, ön kenara yedi oda sığsın diye uzun (RoomDefs.Lots).
+        public const float Width = 27, Depth = 14;
+        /// Zemin tadilatından çıkan kumarhane halısı (Mats.FloorNames sırası).
+        public const int Carpet = 11;
+        const int OldPlanks = 7, Velvet = 11, RedWood = 3; // Palette.RoomWalls ve Palette.Woods sırası
+
+        /// Taşınılan gün: bomboş, tadilatsız. Salon büyük, insanlar daha hızlı yürür.
+        public static LayoutData Hall() => new()
+        {
+            room = new RoomData { w = Width, d = Depth, look = Look, wall = Velvet, wood = RedWood, floor = OldPlanks },
+            people = new PeopleData { waiters = 0, guards = 0, speed = 1.4f },
+        };
+
+        /// Kumarhane çizilmeden önce kaydedilmiş 3. mekân (yer tutucu salon) kumarhaneye döner.
+        public static void Upgrade(VenueData v) { if (v.tier == 3) VenueKit.Upgrade(v, Hall(), Carpet); }
+
+        // ---------- deneme ----------
+        /// Salonda dokuz oyunun hepsi. F1 menüsü ve CasinoGallery kullanır.
+        static readonly (string type, float x, float z, float rot, float len)[] Crowded =
+        {
+            ("slot", -9.4f, 6.4f, 0, 7), ("slot", -3.8f, 6.4f, 0, 7), ("rocket", 0f, 6.4f, 0, 0), ("rocket", 1.1f, 6.4f, 0, 0), ("mines", 2.2f, 6.4f, 0, 0), ("mines", 3.3f, 6.4f, 0, 0),
+            ("videopoker", 4.8f, 6.4f, 0, 0), ("videopoker", 5.9f, 6.4f, 0, 0), ("videopoker", 7f, 6.4f, 0, 0), ("videopoker", 8.1f, 6.4f, 0, 0), ("videopoker", 9.2f, 6.4f, 0, 0),
+            ("fortune", 12.3f, 4.2f, 90, 0),
+            ("roulette", -8.2f, 3.2f, 0, 4), ("roulette", -3f, 3.2f, 0, 4), ("roulette", 2.2f, 3.2f, 0, 4), ("roulette", 7.4f, 3.2f, 0, 4),
+            ("blackjack", -8.2f, -.1f, 0, 3), ("blackjack", -3f, -.1f, 0, 3), ("blackjack", 2.2f, -.1f, 0, 3), ("blackjack", 7.4f, -.1f, 0, 3),
+            ("roulette", -8.2f, -3.6f, 0, 4), ("barbut", -3f, -3.6f, 0, 3), ("hilo", 2.2f, -3.6f, 0, 2.4f), ("roulette", 7.4f, -3.6f, 0, 4),
+            ("barbut", 11.8f, .6f, 90, 2.4f), ("hilo", 11.8f, -3f, 90, 2.2f),
+        };
+
+        /// Odaların eşyası. x ve z odanın sol ön köşesinden. Sahne kendi eşyasıyla gelir (StageRoom).
+        static readonly (RoomKind room, string type, float x, float z, float rot, float len, int variant)[] InRooms =
+        {
+            (RoomKind.Toilet, "wc", 1.8f, .5f, 90, 0, 1), (RoomKind.Toilet, "wc", 1.8f, 1.35f, 90, 0, 1), (RoomKind.Toilet, "wc", 1.8f, 2.4f, 90, 0, 0),
+            (RoomKind.Vip, "blackjack", 1.45f, 1.6f, 180, 2.2f, 0), (RoomKind.Vip, "roulette", 4.05f, 1.6f, 180, 2.4f, 0),
+            (RoomKind.Bar, "bar", 2.05f, 1.7f, 90, 2.8f, 0), (RoomKind.Bar, "barshelf", 3.43f, 1.7f, 90, 2.4f, 0),
+            (RoomKind.SlotHall, "slot", .7f, 1.6f, 270, 4, 4), (RoomKind.SlotHall, "slot", 4.3f, 1.6f, 90, 4, 4),
+            (RoomKind.Vault, "safe", .45f, .5f, 270, 0, 0),
+        };
+
+        /// Boş kumarhaneyi doldurur (VenueKit.Furnish). Konamayan eşya sayısını döner. rooms false: odasız, yalnız salon.
+        public static int Furnish(Game g, bool rooms = true) => VenueKit.Furnish(g, Crowded, InRooms, rooms);
+    }
+}
