@@ -82,7 +82,7 @@ namespace Casino.EditorTools
                 Click(Side.Query<Label>(className: "opt").ToList().Find(l => l.text.StartsWith("Red carpet")));
                 yield return 5;
                 Check(Decorating.On && Decorating.Floor == 1, "zemin seçilmedi");
-                for (var e = Drag(new Vector3(-4, 0, -4), new Vector3(1, 0, -1), $"decor_{tier}_drag_floor"); e.MoveNext();) yield return e.Current;
+                for (var e = Drag(new Vector3(-3.6f, 0, -3.6f), new Vector3(1.4f, 0, -1.4f), $"decor_{tier}_drag_floor"); e.MoveNext();) yield return e.Current;
                 Click(Side.Query(className: "sw").ToList()[2]);
                 yield return 5;
                 Check(Decorating.Color == 2, "renk seçilmedi");
