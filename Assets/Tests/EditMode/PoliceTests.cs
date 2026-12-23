@@ -79,15 +79,30 @@ namespace Casino.Tests
         [Test] public void The_lights_come_on_when_the_police_enter() { Open(); Night(); g.LightsOff = true; events.Try("5.4"); Assert.IsFalse(g.LightsOff); }
 
         // ---------- rüşvet ----------
-        [Test] public void A_bribe_costs_half_the_cash_and_ends_the_raid()
+        /// Avukat ücretinin üçte biri, ısı 80'den sonra yarısı (#414).
+        [TestCase(1, 30, 850)] [TestCase(1, 79, 850)] [TestCase(1, 80, 1250)] [TestCase(2, 60, 2000)] [TestCase(2, 100, 3000)] [TestCase(3, 60, 4000)] [TestCase(3, 90, 6000)]
+        public void The_bribe_is_a_fixed_price_that_does_not_look_at_the_cash(int tier, float heat, int price)
+        {
+            foreach (int cash in new[] { 500, 200000 })
+            {
+                Open(tier, cash: cash); Raid(heat);
+                Assert.AreEqual(price, Option("bribe").cost); Assert.Less(price, Option("lawyer").cost);
+                Assert.AreEqual(cash < price ? "Not enough cash" : null, Option("bribe").why);
+                Sim.Hold = false;
+            }
+            Open(tier, cash: price); Raid(heat); Assert.IsNull(Option("bribe").why, "tam parası varken açık");
+        }
+        [TestCase(50, "90%")] [TestCase(70, "70%")] [TestCase(90, "50%")]
+        public void The_button_says_how_often_the_bribe_works(float heat, string chance) { Open(); Raid(heat); Assert.AreEqual($"Offer a bribe, {chance} chance", Option("bribe").label); }
+
+        [Test] public void An_accepted_bribe_is_paid_and_ends_the_raid()
         {
             for (int seed = 0; seed < 50; seed++)
             {
                 Open(seed: seed, cash: 4000); Raid(50);
-                Assert.AreEqual(2000, Option("bribe").cost);
                 events.Pick("bribe");
                 if (events.Card.result == null) continue;
-                Assert.AreEqual(2000, g.Cash);
+                Assert.AreEqual(4000 - 850, g.Cash);
                 events.Continue(); g.Tick(1);
                 Assert.AreEqual(Phase.Night, g.Phase); Assert.IsNull(events.Card);
                 return;
@@ -163,9 +178,9 @@ namespace Casino.Tests
         {
             for (int seed = 0; seed < 50; seed++)
             {
-                Open(seed: seed, cash: 500); Raid(90); events.Pick("bribe");
+                Open(seed: seed, cash: 1300); Raid(90); events.Pick("bribe");
                 if (events.Card.result != null) { Sim.Hold = false; continue; }
-                Assert.IsTrue(events.Card.stuck); events.Continue(); g.Tick(.02f); Assert.AreEqual("raid", g.Ending);
+                Assert.AreEqual(1300, g.Cash, "zarf geri geldi"); Assert.IsTrue(events.Card.stuck); events.Continue(); g.Tick(.02f); Assert.AreEqual("raid", g.Ending);
                 return;
             }
             Assert.Fail("rüşvet hep tuttu");

@@ -20,7 +20,10 @@ namespace Casino.Tycoon
         /// Rüşvetin tutma şansı.
         public static float BribeChance(float heat) => Row(heat).bribe;
         public const int SafeNights = 3;                                       // öneri: soyguncu da bu gecelerde gelmez
-        public const float BribeShare = .5f;
+        /// Rüşvet kasaya bakmaz: o mekânın avukat ücretinin üçte biri, ısı BribeHot ve üstündeyken yarısı (KARARLAR).
+        public const float BribeShare = 1 / 3f, BribeHotShare = .5f, BribeHot = 80;
+        public static int Bribe(int tier, float heat) =>
+            Mathf.RoundToInt(StaffEventTuning.ByTier(Lawyer, tier) * (heat >= BribeHot ? BribeHotShare : BribeShare) / 50) * 50;
         public const float RaidFrom = 20, RaidTo = 55;                         // öneri: gecenin saniyesi
         public const float DoorChance = .8f;                                   // öneri: gizli çıkış ne kadar tutar
         public const int DoorReputation = 5;                                   // BALANCE
