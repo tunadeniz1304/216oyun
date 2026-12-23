@@ -82,6 +82,8 @@ namespace Casino.Tycoon
         public virtual Role[] Helpers => none;
         /// Uygun personel tıklanmadan kendisi gider.
         public virtual bool Alone => true;
+        /// false: yalnız bilgi veren ikon. Tıklamak bir şey yapmaz, salondaki tıklama olaya sayılmaz.
+        public virtual bool CanAttend => true;
         public virtual Act Work => Act.Idle;
         public virtual float WorkSeconds => 2;
         /// Tıklayınca ödenir; personel kendisi yaparsa bedel yoktur.

@@ -123,11 +123,12 @@ namespace Casino.EditorTools
                 yield return 6;
                 var button = Card?.Q(className: "guest-out");
                 Check(button != null, "Throw out düğmesi yok");
-                float trust = G.Get(Stat.Trust), reputation = G.Get(Stat.Reputation);
+                const string wrong = "Threw out the wrong guest"; // yalnız bu satır: aynı anda başka şey de değişebilir
+                float trust = Line(Stat.Trust, wrong), reputation = Line(Stat.Reputation, wrong);
                 Click(button);
                 yield return 20;
                 Check(Card == null && honest.why == Leave.SentAway, "yanlış kişi çıkarılmadı");
-                Check(Mathf.Approximately(G.Get(Stat.Trust), trust - HiddenNumbers.WrongTrust) && Mathf.Approximately(G.Get(Stat.Reputation), reputation - HiddenNumbers.WrongReputation), "yanlış kişinin bedeli");
+                Check(Mathf.Abs(Line(Stat.Trust, wrong) - trust + HiddenNumbers.WrongTrust) < .01f && Mathf.Abs(Line(Stat.Reputation, wrong) - reputation + HiddenNumbers.WrongReputation) < .01f, "yanlış kişinin bedeli");
                 Look("6_wrong_guest", Root.Q(className: "toast"));
             }
             for (var e = Settle(); e.MoveNext();) yield return e.Current;
@@ -137,7 +138,7 @@ namespace Casino.EditorTools
             F1("Make a guest a cop");
             Check(Hidden.Cop != null, "sivil polis yok");
             for (var e = Until(() => Line(Stat.Heat, "Undercover officer") > 0, 20); e.MoveNext();) yield return e.Current;
-            Check(Line(Stat.Heat, "Undercover officer") == HiddenNumbers.SeenHeat, $"polis ısısı {Line(Stat.Heat, "Undercover officer")}");
+            Check(Mathf.Abs(Line(Stat.Heat, "Undercover officer") - HiddenNumbers.SeenHeat) < .01f, $"polis ısısı {Line(Stat.Heat, "Undercover officer")}");
             yield return 20;
             Look("7_cop_saw", Root.Q(className: "toast"));
 

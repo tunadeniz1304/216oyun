@@ -254,6 +254,8 @@ m.Times(Mod.HeatGain, .9f, "Doorman");           // gece sonu artışını yava�
 PoliceNumbers.RaidChance(G.Get(Stat.Heat));      // bu ısıda bir gecelik baskın şansı
 G.CountOf(Police.Counter);                       // oyun boyunca gelen baskın sayısı
 G.StopSkipping();                                // F1'den hızlı geçilen geceyi durdurur: oyuncunun cevaplaması gereken bir şey oldu
+G.CloseEarly();                                  // kapıları şimdi kapatır (5.3); gece sonu işler yine bir kere yapılır
+G.Find<Police>().Rumour(2);                      // bu gecenin baskın şansını aynı zarla yeniden tartar; 0 iptal eder
 ```
 
 - Bütün sayılar ve şanslar `Heat.cs` başındaki `PoliceNumbers` içinde.
@@ -435,6 +437,7 @@ Bu ikisi örnek, sayıları ve etkileri kendi işinde belirle. Depoda çalışan
 | Anlık: `Helpers`, `Alone`, `Work`, `WorkSeconds` | Kim gider, kendisi mi gider, ne yapar |
 | Anlık: `Place(e)` | `e.agent`, `e.item` ya da `e.spot`'u doldurur |
 | Anlık: `Solved`, `Missed`, `GrowsInto` | Sonuçlar; bakılmazsa neye dönüşür (anlık ya da kart) |
+| Anlık: `CanAttend` | `false`: yalnız bilgi veren ikon, tıklama salona geçer (`OfficerEvent`) |
 
 - Göstergeler yine yalnız `G.Add` ile değişir. Kartta seçilen seçeneğe `Choose` bakar ve `Outcome` döner: `Done`, `Failed` (tutmadı yazısı), `Again` (kalanlar yeniden sorulur), `Later` (yazı yok, sonucu sonra).
 - Olayın **kaydedilecek verisi** varsa (borç, günler sonra gelen sonuç) onu ayrı bir `GameSystem<T>` yaz; olay sınıfı kayda girmez.
