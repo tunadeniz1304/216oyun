@@ -3,6 +3,7 @@ using System.Text;
 using Casino.Tycoon;
 using NUnit.Framework;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace Casino.Tests
 {
@@ -11,12 +12,14 @@ namespace Casino.Tests
     {
         class Brawl : BrawlEvent { public override float Chance => 0; }
         class Drunk : DrunkEvent { public override float Chance => 0; }
+        /// 4.1 yalnız onu deneyen testlerde dinler.
+        bool catching;
 
         Game g; HiddenGuests hidden; Staff staff; NightShift shift; Events events;
         /// Sistemler eklenmeden önce ayarlanır: karışımı bozmak için.
         float cheats = 1, cops = 1;
 
-        [SetUp] public void Up() { cheats = cops = 1; }
+        [SetUp] public void Up() { cheats = cops = 1; catching = false; }
         [TearDown] public void Down() { Game.Close(); Sim.Hold = false; }
 
         NightSim Night => shift.Sim;
@@ -28,7 +31,7 @@ namespace Casino.Tests
             hidden = new HiddenGuests();
             staff = new Staff();
             shift = new NightShift();
-            events = new Events(new Drunk(), new Brawl(), new BrawlCard());
+            events = catching ? new Events(new CheatEvent(), new Drunk(), new Brawl(), new BrawlCard()) : new Events(new Drunk(), new Brawl(), new BrawlCard());
             var mix = new Probe { mods = m => { m.Times(Guests.PullOf(GuestType.Cheat), cheats, "test"); m.Times(Guests.PullOf(GuestType.Undercover), cops, "test"); } };
             g = withHidden ? Make.Map(staff, new Wear(), shift, hidden, events, mix) : Make.Map(staff, new Wear(), shift, events, mix);
             g.Core.seed = seed;
@@ -350,6 +353,120 @@ namespace Casino.Tests
             events.Start("1.2");
             Run(HiddenNumbers.SeeSeconds + 2);
             Assert.AreEqual(0, Heat);
+        }
+
+        // ---------- 4.1 ----------
+        Live Cheat() => events.Lives.FirstOrDefault(l => l.what is CheatEvent);
+
+        /// Kameralı, hilecisi bol gecede ilk işaretin olayı.
+        Live Flagged(int seed = 1)
+        {
+            cheats = 20;
+            catching = true;
+            Hall(seed: seed, camera: true);
+            Open();
+            for (float t = 0; t < 45 && Cheat() == null; t += .05f) g.Tick(.05f);
+            var live = Cheat();
+            Assert.IsNotNull(live, "olay başlamadı");
+            foreach (var x in Night.Inside) Keep(x);
+            return live;
+        }
+
+        [Test] public void The_flag_starts_the_event()
+        {
+            var live = Flagged();
+            Assert.AreEqual(GuestType.Cheat, live.guest.kind);
+            Assert.Greater(hidden.StolenBy(live.guest), 0);
+            CollectionAssert.DoesNotContain(hidden.Flagged.ToList(), live.guest);
+        }
+
+        [Test] public void A_click_catches_the_cheat()
+        {
+            var live = Flagged();
+            int taken = hidden.StolenBy(live.guest), cash = g.Cash;
+            events.Attend(live);
+            Assert.AreEqual(cash + taken, g.Cash);
+            Assert.AreEqual(Leave.SentAway, live.guest.why);
+            Assert.AreEqual(0, hidden.StolenBy(live.guest));
+        }
+
+        [Test] public void Ignoring_it_keeps_the_losses()
+        {
+            var live = Flagged();
+            var who = live.guest;
+            int taken = hidden.StolenBy(who);
+            bool again = false;
+            Run(HiddenNumbers.CatchSeconds + 10, () => again |= hidden.Flagged.Contains(who) || Cheat()?.guest == who && Cheat() != live);
+            Assert.IsFalse(events.Lives.Contains(live));
+            Assert.Greater(hidden.StolenBy(who), taken);
+            Assert.IsFalse(again, "aynı kişi ikinci kez işaretlendi");
+        }
+
+        [Test] public void One_flag_at_a_time()
+        {
+            Flagged();
+            int most = 0;
+            Run(30, () => most = Mathf.Max(most, events.Lives.Count(l => l.what is CheatEvent)));
+            Assert.AreEqual(1, most);
+        }
+
+        [Test] public void A_caught_cheat_may_start_a_fight()
+        {
+            int fights = 0, quiet = 0;
+            for (int seed = 0; seed < 30; seed++)
+            {
+                var live = Flagged(seed);
+                events.Attend(live);
+                Assert.AreEqual(Leave.SentAway, live.guest.why);
+                if (events.Lives.Any(l => l.what is BrawlEvent)) fights++;
+                else quiet++;
+            }
+            Assert.Greater(fights, 0);
+            Assert.Greater(quiet, fights);
+        }
+
+        [Test] public void A_guard_keeps_the_catch_quiet()
+        {
+            var guard = new GameObject("guard").AddComponent<Agent>();
+            for (int seed = 0; seed < 30; seed++)
+            {
+                var live = Flagged(seed);
+                live.helper = guard;
+                ((InstantEvent)events.Find("4.1")).Solved(live);
+                Assert.AreEqual(Leave.SentAway, live.guest.why);
+                Assert.IsFalse(events.Lives.Any(l => l.what is BrawlEvent));
+            }
+            Object.DestroyImmediate(guard.gameObject);
+        }
+
+        [Test] public void Leaving_ends_the_event_quietly()
+        {
+            var live = Flagged();
+            int cash = g.Cash, taken = hidden.StolenBy(live.guest);
+            float trust = g.Get(Stat.Trust), heat = g.Get(Stat.Heat);
+            Night.SendAway(live.guest);
+            g.Tick(.05f);
+            Assert.IsFalse(events.Lives.Contains(live));
+            Assert.AreEqual(trust, g.Get(Stat.Trust));
+            Assert.AreEqual(heat, g.Get(Stat.Heat));
+            Assert.AreEqual(taken, hidden.StolenBy(live.guest));
+        }
+
+        [Test] public void Calling_it_by_hand_makes_a_cheat()
+        {
+            catching = true;
+            Hall();
+            Open();
+            Fill();
+            Assert.IsNull(events.Try("4.1"));
+            Assert.AreEqual(GuestType.Cheat, Cheat().guest.kind);
+        }
+
+        [Test] public void Throw_out_opens_at_venue_two()
+        {
+            Assert.IsFalse(GuestPanel.CanThrowOut(1));
+            Assert.IsTrue(GuestPanel.CanThrowOut(2));
+            Assert.IsTrue(GuestPanel.CanThrowOut(3));
         }
 
         // ---------- rapor ve ekran ----------

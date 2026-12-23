@@ -27,6 +27,8 @@ namespace Casino.Tycoon
         };
         public static string MoodWord(float mood) => mood >= 60 ? "Happy" : mood >= 40 ? "Okay" : "Unhappy";
         public static string Winnings(int net) => (net > 0 ? "+" : "") + Lang.Money(net);
+        /// Müşteri çıkarmak 2. mekânda açılır: hileci ilk orada gelir.
+        public static bool CanThrowOut(int tier) => tier >= 2;
 
         // ---------- ekran ----------
         public override void BuildUI(TycoonHud h) => hud = h;
@@ -60,12 +62,21 @@ namespace Casino.Tycoon
             }
             Row("Mood", () => MoodWord(g.mood));
             Row("Winnings", () => Winnings(g.Net));
+            if (CanThrowOut(G.Venue.tier)) card.Add(Hud.Btn(null, "Throw out", () => ThrowOut(g), null, "guest-out"));
             card.schedule.Execute(() =>
             {
                 // gitti ya da salondaki bedeni silindi
                 if (g.why != Leave.None || !G.Find<NightFloor>().BodyOf(g)) { Hide(); return; }
                 foreach (var (label, value) in live) label.text = value();
             }).Every(200);
+        }
+
+        void ThrowOut(Guest g)
+        {
+            if (g.why != Leave.None || G.Find<HiddenGuests>() is not { } hidden) return;
+            bool cheat = hidden.ThrowOut(g);
+            Hide();
+            if (Hud.I) Hud.I.Toast(cheat ? "It was a cheat. The money is back." : "Wrong guest. People will talk.", cheat);
         }
 
         void Hide()

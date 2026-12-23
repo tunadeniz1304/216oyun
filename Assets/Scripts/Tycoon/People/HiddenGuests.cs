@@ -22,6 +22,8 @@ namespace Casino.Tycoon
         public const int SeenHeat = 15;
         /// Yanlış kişiyi çıkarmanın bedeli. Öneri.
         public const int WrongTrust = 2, WrongReputation = 1;
+        /// 4.1: bakılacak süre, olay sürerken müşterinin en az kalacağı süre ve fedaisiz yakalamanın kavga şansı (OLAYLAR 1.2). Öneri.
+        public const float CatchSeconds = 15, CatchStay = 30, FightChance = .25f;
     }
 
     /// İçeride gizlenen iki tip (#334): masadan çalan hileci ve kavgayı görünce ısıyı artıran sivil polis.
@@ -52,7 +54,11 @@ namespace Casino.Tycoon
         public event Action<Guest> Saw;
 
         /// Olay işaretliyi üstlendi; aynı kişi ikinci kez işaretlenmez.
-        public void Handled(Guest g) => flagged.Remove(g);
+        public void Handled(Guest g)
+        {
+            flagged.Remove(g);
+            spotAt[g] = -1;
+        }
 
         public override void Mods(ModSheet m) => m.Times(Tycoon.Guests.PullOf(GuestType.Cheat),
             Mathf.Clamp(2 - G.Get(Stat.Trust) / HiddenNumbers.TrustMiddle, HiddenNumbers.PullLeast, HiddenNumbers.PullMost), "Trust");
