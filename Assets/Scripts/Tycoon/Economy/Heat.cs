@@ -34,6 +34,16 @@ namespace Casino.Tycoon
         public static float BribeHeat(int paid, bool friend = false) => paid / 200f * (friend ? 7 : 5);
         public const int RefuseHeat = 8, RefuseTrust = 4;                      // öneri
 
+        // ---------- 5.3 baskın söylentisi ----------
+        public const float RumourTimes = 2, RumourPaid = .25f;                 // öneri: haber gelince ve komisere ödeyince şansın çarpanı
+        public const float RumourUntil = 50;                                   // öneri: bundan geç söylenti gelmez
+        public const float RumourSoonest = 6, RumourLast = 65;                 // öneri: söylentiyle gelen baskın en erken kaç saniye sonra, en geç kaçıncı saniyede
+
+        // ---------- 5.5 vergi müfettişi ----------
+        public static readonly int[] TaxFine = { 300, 600, 1500 };             // öneri: mekâna göre
+        public const float TaxBribeShare = .5f;                                // öneri: rüşvet cezanın yarısı
+        public const int TaxBribeHeat = 4;                                     // öneri
+
         // ---------- 4.3 soygun ----------
         /// KARARLAR: güvenlik yoksa %10, her fedai +%25, kamera ve kasa odası +%10, en çok %85.
         public static float BlockChance(int guards, bool camera, bool vault) => Mathf.Min(.85f, .1f + guards * .25f + (camera ? .1f : 0) + (vault ? .1f : 0));

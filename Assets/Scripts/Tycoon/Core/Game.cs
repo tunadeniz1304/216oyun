@@ -96,9 +96,16 @@ namespace Casino.Tycoon
             if (Phase == Phase.Night)
             {
                 Clock += dt; foreach (var s in Systems) { s.Tick(dt); if (Phase != Phase.Night) return; }
-                if (Clock < Tuning.NightLength) return; LightsOff = false; if (RoomEmpty == null || Skipping) EndNight(); else Go(Phase.Closing);
+                if (Clock >= Tuning.NightLength) CloseEarly();
             }
             else if (Phase == Phase.Closing) { Clock += dt; if (RoomEmpty == null || RoomEmpty() || Clock > Tuning.NightLength + Tuning.ClosingLimit) EndNight(); }
+        }
+
+        /// Kapıları şimdi kapatır: müşteriler çıkar, gece sonu işler her zamanki gibi bir kere yapılır (5.3). Olağan kapanış da buradan geçer.
+        public void CloseEarly()
+        {
+            if (Phase != Phase.Night) return;
+            Clock = Math.Max(Clock, Tuning.NightLength); LightsOff = false; if (RoomEmpty == null || Skipping) EndNight(); else Go(Phase.Closing);
         }
 
         void EndNight()

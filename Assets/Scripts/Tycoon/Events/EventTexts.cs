@@ -183,7 +183,7 @@ namespace Casino.Tycoon
             Card("5.3", "Raid rumour", Speaker.Necmi,
                 Says("A little bird at the station says tonight might be the night. Birds are often right, boss.",
                      "Boss, the tea boy at the police station is nervous. So am I.",
-                     "I hear boots are being polished. Think before you open the doors wide."),
+                     "I hear boots are being polished. Think before the night gets any longer."),
                 Opt("close", "Close early", "You send everyone home early and lock up with the till half full."),
                 Opt("pay", "Pay Haydar", "Haydar takes the money and says he will remember your kindness."),
                 Opt("risk", "Take the risk", "You leave the lights on. Every knock makes the room jump.")),

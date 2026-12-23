@@ -45,8 +45,7 @@ namespace Casino.Tycoon
         public override void NightStart()
         {
             if (G.Venue is not { opened: 0 } v) return;
-            v.opened = G.Night;
-            if (v.tier > 1 && !G.Skipping) OpeningSign.Show(v); // ilk mekânın ilk gecesi yönlendirmelidir (FirstNight)
+            v.opened = G.Night; // açılış sahnesi buna bakar (Moments)
         }
 
         // ---------- deneme ----------

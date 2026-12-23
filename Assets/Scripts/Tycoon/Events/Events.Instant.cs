@@ -69,7 +69,7 @@ namespace Casino.Tycoon
         /// Oyuncu olaya tıkladı: uygun personel gider, yoksa oyuncu kendisi çözer.
         public void Attend(Live e)
         {
-            if (!lives.Contains(e) || e.helper) return;
+            if (!lives.Contains(e) || e.helper || !e.what.CanAttend) return;
 
             if (!e.paid)
             {
@@ -204,7 +204,7 @@ namespace Casino.Tycoon
 
         bool Click(System.Predicate<Live> match)
         {
-            var e = lives.Find(match);
+            var e = lives.Find(l => l.what.CanAttend && match(l));
             if (e == null) return false;
             Attend(e);
             return true;

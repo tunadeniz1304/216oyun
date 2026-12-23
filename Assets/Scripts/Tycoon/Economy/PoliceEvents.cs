@@ -17,12 +17,17 @@ namespace Casino.Tycoon
         public bool TestDoor, TestVault;
 
         float raidAt = -1;
+        float roll; // bu gecenin baskın zarı: söylenti aynı sayıya yeni şansla bakar
         int dice; // bir gecede birden çok çağrılan zar her seferinde değişsin
 
         public override int Order => 30; // Events'ten (20) sonra: kart kapandıysa aynı karede görülür
 
         /// Baskın sürüyor: kart açık ya da kaçış yolu bulunamadı.
         public bool Raiding { get; private set; }
+        /// Bu gece baskın oldu (sürüyor ya da atlatıldı).
+        public bool Raided { get; private set; }
+        /// Söylenti bu gece bir şeyi değiştirebilir mi? Gündüz de sorulur: kartlar o zaman seçilir.
+        public bool CanRumour => !Raided && G.Night > PoliceNumbers.SafeNights && PoliceNumbers.RaidChance(G.Get(Stat.Heat)) > 0;
         /// Sokaktaki polis arabası baskının, devriyenin değil. Baskın atlatılınca da araba gidene kadar sürer.
         public bool Coming { get; private set; }
 
@@ -42,7 +47,27 @@ namespace Casino.Tycoon
             dice = 0;
             if (G.Night <= PoliceNumbers.SafeNights) return;
             var d = G.Dice("raid");
-            if (d.NextDouble() < PoliceNumbers.RaidChance(G.Get(Stat.Heat))) raidAt = Mathf.Lerp(PoliceNumbers.RaidFrom, PoliceNumbers.RaidTo, (float)d.NextDouble());
+            roll = (float)d.NextDouble();
+            if (roll < PoliceNumbers.RaidChance(G.Get(Stat.Heat))) raidAt = Mathf.Lerp(PoliceNumbers.RaidFrom, PoliceNumbers.RaidTo, (float)d.NextDouble());
+        }
+
+        /// Gece sürerken bu gecenin baskın şansını times katına çıkarır ya da indirir (5.3). Zar aynı kalır.
+        public void Rumour(float times)
+        {
+            if (Raided || G.Night <= PoliceNumbers.SafeNights) return;
+            if (roll >= PoliceNumbers.RaidChance(G.Get(Stat.Heat)) * times)
+            {
+                raidAt = -1;
+                return;
+            }
+            if (raidAt >= 0 && Coming) return; // araba yola çıktı, saati değişmez
+            if (raidAt < 0)
+            {
+                var d = G.Dice("raid");
+                d.NextDouble(); // ilk sayı roll; saat NightStart'taki gibi ikincisinden
+                raidAt = Mathf.Lerp(PoliceNumbers.RaidFrom, PoliceNumbers.RaidTo, (float)d.NextDouble());
+            }
+            raidAt = Mathf.Min(Mathf.Max(raidAt, G.Clock + PoliceNumbers.RumourSoonest), PoliceNumbers.RumourLast);
         }
 
         public override void Tick(float dt)
@@ -88,13 +113,13 @@ namespace Casino.Tycoon
         void Clear()
         {
             raidAt = -1;
-            Raiding = Coming = false;
+            Raiding = Raided = Coming = false;
         }
 
         // ---------- kart ----------
         internal void Enter()
         {
-            Raiding = true;
+            Raiding = Raided = true;
             raidAt = -1; // F1'den geldiyse bu gece ikincisi olmasın
             G.LightsOff = false;
             G.Count(Counter);

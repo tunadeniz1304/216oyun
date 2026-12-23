@@ -1,0 +1,12 @@
+/* Telefon (PhoneView): çevirmeli telefon ve arayanın yüzü. */
+
+.ph { width: 236px; height: 286px; flex-shrink: 0; }
+.ph-body { position: absolute; left: 0; right: 0; bottom: 0; height: 226px; }
+.ph-face { position: absolute; left: 68px; top: 72px; width: 100px; height: 100px; border-radius: 50px; border-width: 4px; border-color: #6B1721; background-color: #B7C3CF; }
+.ph-handset { position: absolute; left: 6px; right: 6px; top: 0; height: 84px; }
+.ph-who { font-size: 17px; color: #8A6A2B; margin: 0; padding: 0; }
+.ph-call { font-size: 14px; color: #A32D3B; margin: 0 0 2px 0; padding: 0; letter-spacing: 1px; }
+
+.ph-result { flex-direction: row; align-items: flex-start; margin-top: 8px; }
+.ph-said { margin-left: 26px; flex-grow: 1; flex-shrink: 1; }
+.ph-line { font-size: 23px; color: #1F2D3B; margin: 6px 0 12px 0; padding: 0; white-space: normal; }

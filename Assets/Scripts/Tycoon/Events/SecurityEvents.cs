@@ -55,4 +55,53 @@ namespace Casino.Tycoon
             Sim?.SendAway(who);
         }
     }
+
+    /// 5.2 Sivil polis fark edildi: kapı görevlisinin tanıdığı polisin üstünde rozet durur, o gidene kadar.
+    /// Yalnız uyarıdır, tıklanmaz. Sarhoşu ya da kavgayı görmesi HiddenGuests'te.
+    public class OfficerEvent : InstantEvent
+    {
+        public override string Id => "5.2";
+        public override Ico Icon => Ico.Badge;
+        public override int MinTier => 2;
+        /// Süresi dolmaz.
+        public override float Seconds => float.MaxValue;
+        public override bool CanAttend => false;
+        public override bool Alone => false;
+
+        NightSim Sim => G.Find<NightShift>()?.Sim;
+        HiddenGuests Hidden => G.Find<HiddenGuests>();
+        Guest Spotted => Hidden?.Known.FirstOrDefault(g => g.why == Leave.None);
+
+        /// Zarla değil kapı görevlisiyle gelir.
+        public override void Watch()
+        {
+            if (Spotted != null) owner.Start(Id);
+        }
+
+        public override bool Place(Live e)
+        {
+            if (Sim == null || Hidden == null) return false;
+            var who = Spotted;
+            if (who == null)
+            {
+                // F1'den çağrıldı: denenebilsin diye oturan biri polis olur
+                var seated = Sim.Inside.FindAll(g => g.table != null && g.kind != GuestType.Cheat);
+                if (seated.Count == 0) return false;
+                who = seated[Random.Range(0, seated.Count)];
+                who.kind = GuestType.Undercover;
+            }
+
+            e.guest = who;
+            e.agent = G.Find<NightFloor>()?.BodyOf(who);
+            return true;
+        }
+
+        /// Görmeden kendi gittiyse atlatıldı. Kapı dışarı edildiyse (gördü ya da oyuncu çıkardı) yazıyı başkası gösterir.
+        public override bool Over(Live e)
+        {
+            if (e.guest.why == Leave.None) return false;
+            if (e.guest.why != Leave.SentAway && Hud.I) Hud.I.Toast(Text.solved, true);
+            return true;
+        }
+    }
 }

@@ -141,6 +141,7 @@ Yeni bir tür gerekirse kendi dosyanda aç: `public static readonly Mod Luck = n
 | Taşınma ekranına satır | `MovePanel(to, panel)` |
 | Konuşan kart, kısa söz, baş üstü simge | `StoryUI.I.Choose`, `Whisper`, `Bubble` |
 | Üstte kısa uyarı | `Hud.I.Toast("Not enough cash")` |
+| Sabah gazetesi, siyah bantlı sahne, telefon | aşağıda "Anlatım" |
 
 - Stilini kendi `.uss` dosyana yaz (`Resources/UI/Tycoon/`). `Hud.uss` ve `Core.uss` ortak, onlara ekleme.
 - Yeni yazılar doğrudan İngilizce. Eski Türkçe yazıların İngilizcesi `Lang.Add(("Türkçe", "English"))` ile eklenir.
@@ -283,6 +284,8 @@ PoliceNumbers.RaidChance(G.Get(Stat.Heat));      // bu ısıda bir gecelik bask�
 G.CountOf(Police.Counter);                       // oyun boyunca gelen baskın sayısı
 G.Find<SecretExit>()?.Flee();                    // içerideki müşterileri tünelden kaçırır (gizli giriş yoksa kapıdan giderler)
 G.StopSkipping();                                // F1'den hızlı geçilen geceyi durdurur: oyuncunun cevaplaması gereken bir şey oldu
+G.CloseEarly();                                  // kapıları şimdi kapatır (5.3); gece sonu işler yine bir kere yapılır
+G.Find<Police>().Rumour(2);                      // bu gecenin baskın şansını aynı zarla yeniden tartar; 0 iptal eder
 ```
 
 - Bütün sayılar ve şanslar `Heat.cs` başındaki `PoliceNumbers` içinde.
@@ -323,7 +326,7 @@ PoliceNumbers.BribeHeat(paid, Goals.Has(VenueDefs.FiveQuietNights));   // komise
 | #331, #338 | Bir şey çağırmaz: mekâna girilince "Open the nightclub" ve "Open the casino" kendisi biter. Unvan `VenueDef.title` içinde |
 | #336 | VIP olaylarının ödülle açılan kısmı: `Goals.Has(Goals.FirstWhale)` |
 | #339 | Balina ağırlanınca `Reach(Goals.FirstWhale)` |
-| #340 | Büyük sahneyi `Reached` ile başlatır; `goal.key` hangi hedef olduğunu söyler |
+| #340 | 1 numara sahnesini ve gazetesini `Reached` ile başlatır (`Moments`, `Press`) |
 | #341 | `Title`, hedefler için `Goals.All` ve `Goals.Has` |
 
 - `Reach` tekrar çağrılabilir, ikincisi bir şey yapmaz. Hedef kendi mekânından önce bitmez: 2. mekânda 1 numara olan, 3. mekânda yeniden söylemeli.
@@ -458,11 +461,13 @@ Bu ikisi örnek, sayıları ve etkileri kendi işinde belirle. Depoda çalışan
 | Kart: `Weight`, `Morning` | Seçilme payı (0: yalnız `Open` ile gelir); gündüz mü sorulacak |
 | Kart: `Cost`, `WhyNot` | Düğmedeki bedel (altyapı düşer); kapalı seçeneğin nedeni, `""`: metindeki neden |
 | Kart: `Ask` | Seçenek önce "kim?" diye sorar: kişi listesi ve "Back"; bedel kişi seçilince düşer, `Choose` kişinin anahtarıyla çağrılır (`LessonEvent`) |
+| Kart: `Phone` | `true`: konuşan telefonda, kart telefon olarak çizilir (rakip patronlar) |
 | Kart: `Fill`, `SpeakerName`, `MakeFace` | `{name}` `{rival}` `{cost}`, konuşanın adı ve yüzü |
 | Anlık: `Icon`, `Seconds`, `Chance` | İkon, süre, gece başına ihtimal (0: yalnız başka sistem başlatır) |
 | Anlık: `Helpers`, `Alone`, `Work`, `WorkSeconds` | Kim gider, kendisi mi gider, ne yapar |
 | Anlık: `Place(e)` | `e.agent`, `e.item` ya da `e.spot`'u doldurur |
 | Anlık: `Solved`, `Missed`, `GrowsInto` | Sonuçlar; bakılmazsa neye dönüşür (anlık ya da kart) |
+| Anlık: `CanAttend` | `false`: yalnız bilgi veren ikon, tıklama salona geçer (`OfficerEvent`) |
 
 - Göstergeler yine yalnız `G.Add` ile değişir. Kartta seçilen seçeneğe `Choose` bakar ve `Outcome` döner: `Done`, `Failed` (tutmadı yazısı), `Again` (kalanlar yeniden sorulur), `Later` (yazı yok, sonucu sonra).
 - Olayın **kaydedilecek verisi** varsa (borç, günler sonra gelen sonuç) onu ayrı bir `GameSystem<T>` yaz; olay sınıfı kayda girmez.
@@ -501,6 +506,22 @@ rivals.Hit(District.Coast, -6);            // rakibin itibarı (ve cazibesi) de�
 - Bizim talebimize yalnız mahallemizdeki rakip karışır (`Mod.Demand`, 0.8-1.25). Çarpan gece sonunda hesaplanıp saklanır.
 - Sayıların hepsi `Rivals.cs` başındaki `RivalNumbers` içinde, kartlar `RivalEvents.cs` içinde.
 - F1: rakiplerin itibarı ve haftası, "Ranking now".
+
+## Anlatım: gazete, sahne, telefon
+
+Hepsi `Tycoon/Narration/` içinde. Ekranda biri varken `Narrator.Busy` doğrudur, `TycoonHud.I.Blocks` da onu sayar. Sabahın sırası: ara sahne, haciz penceresi, gazete, kartlar, öteki pencereler.
+
+```csharp
+G.Find<Press>()?.Tell(NewsTexts.Notice);            // yarın sabah için haber; basılıp basılmayacağına Press karar verir
+PressPhoto.Take(NewsTexts.Robbery, yer, 2.4f);      // o habere özel fotoğraf; yoksa gecenin genel karesi basılır
+SceneStage.I.Play(sahne);                           // sahneler Moments içinde
+```
+
+- **Gazete** (`Press`): sabah tek gazete, gecenin en büyük haberi. Son 10 sabahta en çok 4 tane, sayılar `PressNumbers` içinde. Yeni haber: `NewsTexts`'e bir satır, olduğu yerde `Tell`. `Ink` haberin ne kadar beklediğini söyler. Fotoğraf kaydedilmez.
+- **Sahne** (`Moments`): üç açılış gecesi, ilk baskın, haciz, 1 numara. Oyun durur (`Sim.Scene`), tıklayınca geçilir. Açılış sahnesi ortaktır, adını `VenueDef`'ten alır: #338 bir şey yazmaz.
+- **Telefon** (`PhoneView`): kartta `Phone => true` yeter.
+- F1: **Moments** altında altı sahne, **Press** altında bütün gazeteler.
+- Galeriler sahneyi ve gazeteyi kendiliğinden geçer. Bakacak olan `PlayGallery.KeepStory = true` yapar.
 
 ## Kayıt
 

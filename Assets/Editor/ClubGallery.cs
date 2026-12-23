@@ -92,13 +92,15 @@ namespace Casino.EditorTools
                 Staff.Assign(Staff.All.FirstOrDefault(w => w.Role == Role.Dealer && w.table == 0) ?? Staff.ForceHire(Role.Dealer), W.data.items[^1].id);
             }
             G.Find<Events>().Data.waiting.Clear();
+            KeepStory = true;
             Check(!Moving.OpeningNight && G.OpenNight(), "gece açılmadı: " + G.WhyClosed());
             Check(Moving.OpeningNight, "açılış gecesi bilinmiyor");
-            for (float t = Time.unscaledTime + 1.2f; Time.unscaledTime < t;) yield return 1;
+            Check(SceneStage.I.Key == Moments.OpeningScene(2), "açılış sahnesi oynamıyor");
+            for (float t = Time.unscaledTime + 1.6f; Time.unscaledTime < t;) yield return 1;
             PlayGallery.Shot("club_3_opening");
-            Check(Root.Q(className: "op-sign") != null, "açılış yazısı yok");
+            KeepStory = false;
             while (G.Clock < 30 && G.Phase == Phase.Night) yield return 1;
-            Check(Root.Q(className: "op-sign") == null, "açılış yazısı kalkmadı");
+            Check(!SceneStage.I.Playing, "açılış sahnesi bitmedi");
             PlayGallery.Shot("club_3_first_night");
             G.SkipNight();
             G.NextDay();
@@ -136,7 +138,6 @@ namespace Casino.EditorTools
             Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed());
             Check(!Moving.OpeningNight, "ikinci gece de açılış sayılıyor");
             while (G.Clock < 40 && G.Phase == Phase.Night) yield return 1;
-            Check(Root.Q(className: "op-sign") == null, "açılış yazısı ikinci gecede çıktı");
             for (var e = Sizes("6_full_night"); e.MoveNext();) yield return e.Current;
             var playing = G.Find<NightShift>().Sim.Plan.tables.Where(t => t.hands > 0).Select(t => t.type).Distinct().ToArray();
             Check(playing.Length == 6, "oynanan oyunlar: " + string.Join(", ", playing));

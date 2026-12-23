@@ -1,0 +1,17 @@
+/* Siyah bantlı kısa sahneler (SceneStage). */
+
+.sc-stage { overflow: hidden; }
+.sc-fill { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+.sc-veil { background-color: #05080C; }
+.sc-bar { position: absolute; left: 0; right: 0; background-color: #0A0F16; }
+.sc-bar.top { top: 0; height: 90px; }
+.sc-bar.bottom { bottom: 0; height: 190px; align-items: center; justify-content: center; }
+.sc-small { font-size: 24px; margin: 0; padding: 0; color: #D9A33C; }
+.sc-big { font-size: 60px; letter-spacing: 2px; margin: 0; padding: 0; color: #F3EBDD; }
+.sc-talk { flex-direction: row; align-items: center; width: 1260px; }
+.sc-face { width: 132px; height: 132px; border-radius: 12px; flex-shrink: 0; background-color: #3A4754; }
+.sc-words { margin-left: 26px; flex-shrink: 1; flex-grow: 1; }
+.sc-who { font-size: 20px; margin: 0; padding: 0; color: #D9A33C; }
+.sc-line { font-size: 31px; margin: 4px 0 0 0; padding: 0; color: #F3EBDD; white-space: normal; }
+.sc-skip { position: absolute; right: 36px; top: 32px; font-size: 18px; margin: 0; padding: 0; color: #B9C4CE; }
+.sc-scrap { position: absolute; width: 11px; height: 17px; border-radius: 2px; }

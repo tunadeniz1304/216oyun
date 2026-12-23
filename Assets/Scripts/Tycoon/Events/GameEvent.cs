@@ -45,6 +45,9 @@ namespace Casino.Tycoon
         /// true: gündüz, kapılar açılmadan sorulur (o geceki müşteriyi etkileyenler).
         public virtual bool Morning => false;
 
+        /// true: konuşan karşımızda değil, telefonda (PhoneView).
+        public virtual bool Phone => false;
+
         /// Kart ekrana gelince bir kere çağrılır. Etkisi olan iş Prepare'e değil buraya: Prepare iki kere sorulabilir.
         public virtual void Shown() { }
         /// {name}, {rival}, {cost} yerlerini doldurur.
@@ -79,6 +82,8 @@ namespace Casino.Tycoon
         public virtual Role[] Helpers => none;
         /// Uygun personel tıklanmadan kendisi gider.
         public virtual bool Alone => true;
+        /// false: yalnız bilgi veren ikon. Tıklamak bir şey yapmaz, salondaki tıklama olaya sayılmaz.
+        public virtual bool CanAttend => true;
         public virtual Act Work => Act.Idle;
         public virtual float WorkSeconds => 2;
         /// Tıklayınca ödenir; personel kendisi yaparsa bedel yoktur.
