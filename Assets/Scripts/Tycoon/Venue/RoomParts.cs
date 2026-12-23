@@ -91,7 +91,7 @@ namespace Casino
 
                 k.Push(new Vector3(z.door, 0, h.yMin - HallPlan.Wall / 2));
                 Shapes.RoomDoor(k, HallPlan.Doorway, HallPlan.Wall, old ? Pal.WoodDark : club ? Frame(def.kind) : Pal.Gold, def.kind);
-                if (def.kind == RoomKind.Vip) Shapes.DoorDrapes(k, HallPlan.Doorway);
+                if (def.kind is RoomKind.Vip or RoomKind.Stage) Shapes.DoorDrapes(k, HallPlan.Doorway);
                 k.Pop();
                 Fixtures(k, z, def.kind);
                 if (def.kind == RoomKind.SlotHall) SlotNeon(neon, z);
@@ -107,7 +107,7 @@ namespace Casino
         }
 
         /// Kulüpte her odanın kapısı kendi malzemesinden.
-        static Pal Frame(RoomKind kind) => kind switch { RoomKind.Vault => Pal.Steel, RoomKind.SecretEntrance => Pal.WoodDark, RoomKind.Vip => Pal.Gold, RoomKind.Bar => Pal.RedDark, RoomKind.Toilet => Pal.WoodWhite, _ => Pal.Black };
+        static Pal Frame(RoomKind kind) => kind switch { RoomKind.Vault => Pal.Steel, RoomKind.SecretEntrance => Pal.WoodDark, RoomKind.Vip or RoomKind.Stage => Pal.Gold, RoomKind.Bar => Pal.RedDark, RoomKind.Toilet => Pal.WoodWhite, _ => Pal.Black };
 
         /// Odayla gelen sabit parçalar; yerlerini RoomFixtures söyler.
         static void Fixtures(MeshKit k, RoomZone z, RoomKind kind)

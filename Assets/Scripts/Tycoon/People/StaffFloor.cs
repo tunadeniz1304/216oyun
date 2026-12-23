@@ -114,7 +114,7 @@ namespace Casino.Tycoon
                         if (seat.spec.kind == SeatKind.Dealer) return Agent.Reachable(seat) ? seat : null;
                     return null;
                 case Role.Bartender: return Post(a, SeatKind.Bartender, SeatKind.Bartender);
-                case Role.Singer: return Post(a, SeatKind.Singer, SeatKind.Pianist);
+                case Role.Singer: { var kind = a.worker.pianist ? SeatKind.Pianist : SeatKind.Singer; return Post(a, kind, kind); }
                 default: return null;
             }
         }
