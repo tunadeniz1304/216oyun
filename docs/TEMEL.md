@@ -136,7 +136,7 @@ Yeni bir tür gerekirse kendi dosyanda aç: `public static readonly Mod Luck = n
 | Küçük panel | `hud.Panel(ad, Slot.Right ya da Slot.Bottom, When.Night, "UssAdı")` |
 | Sol menüye düğme | `hud.MenuButton(Ico.People, "Staff", Open)` |
 | Ortada pencere | `hud.Window("Staff", p => { … }, "Staff")` |
-| Harita, rapor ya da son ekranını çizmek | `DrawPage(phase, page)`, `true` döndür |
+| Harita ya da rapor ekranını çizmek (son ekranı `CareerBook` çizer) | `DrawPage(phase, page)`, `true` döndür |
 | Seçili eşyanın paneline satır | `ItemPanel(d, panel)` |
 | Taşınma ekranına satır | `MovePanel(to, panel)` |
 | Konuşan kart, kısa söz, baş üstü simge | `StoryUI.I.Choose`, `Whisper`, `Bubble` |
@@ -331,6 +331,24 @@ PoliceNumbers.BribeHeat(paid, Goals.Has(VenueDefs.FiveQuietNights));   // komise
 - Hedef gece biterse oyun kaydedilmeden kapanınca ödülüyle birlikte geri gider.
 - Liste kapalıdır: "Rafta" olan hedefler eklenmez.
 - `Slot.Right` içindeki ilk panel artık hedeflerdir, seninki altına gelir. Eşya paneli açıkken hedefler küçülür.
+
+## Kariyer özeti ve oyunun sonu
+
+60. gece, baskın ve haciz aynı özeti açar (`Core/Career.cs`, ekranı `Core/CareerPage.cs`). Kayıt silinmez: ana menüden özet yeniden açılır. 60. geceden sonra "Keep playing" denirse oyun sınırsız sürer ve özet sol menüde "Career" olarak durur.
+
+```csharp
+g.GameOver("raid");                              // oyunu bitirir; özetteki neden cümlesi CareerSheet.Reason içinde
+G.Count("fights");                               // oyun boyu sayaç
+G.Find<CareerBook>()?.Remember("open-2", G.Night);  // büyük anın gecesi, bir kez yazılır
+G.Find<CareerBook>()?.Nature;                    // patronun huyu: Fair, Generous, Careful, Bold, Greedy; az seçimde null
+events.Picked += (card, option) => …;            // oyuncu bir seçenek seçti
+```
+
+- **Yeni kart yazan**, seçeneklerinin gösterdiği huyu `CareerNumbers.Choices` tablosuna ekler. Eksik kalırsa `CareerTests` hangisi olduğunu söyler.
+- Huy, kaç kez seçildiğine göre değil, önüne gelince ne kadarının seçildiğine göre bulunur. Yüksek müşteri güveni adile, düşük güven açgözlüye eklenir; o huy hiç seçilmediyse eklenmez. Parası yetmediği için seçilemeyen seçenek sayılmaz.
+- En büyük an sırayla: 1 numara, kumarhane, ilk balina, atlatılan baskın, gece kulübü, en iyi gece. Yeni bir an `CareerSheet.Biggest` içine eklenir.
+- Yeni bir oyun sonu eklenirse nedeni `CareerSheet.Reason` içine yazılır.
+- F1: "Go to night 60" (aradaki geceler yaşanmamış olur), "Career so far" ve huyların sayaçları.
 
 ## Mekân değiştirme
 

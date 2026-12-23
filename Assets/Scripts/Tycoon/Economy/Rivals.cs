@@ -129,6 +129,8 @@ namespace Casino.Tycoon
         public RivalState Of(District d) => Data.list.Find(r => r.key == keys[(int)d]);
         public int OurWeek => Data.ourDays.Sum();
         public List<RankRow> Ranking => Data.ranking;
+        /// Şu anki yerimiz, son 7 geceye göre. Eşitlikte biz alttayız.
+        public int Standing => 1 + Data.list.Count(r => r.Week >= OurWeek);
         /// Sıradaki sıralamanın gecesi, bu gece dahil.
         public int NextRanking => (G.Night + Week - 1) / Week * Week;
 

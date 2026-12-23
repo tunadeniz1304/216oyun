@@ -3,4 +3,5 @@
 .panel.he-panel.police-lights { padding: 0; background-color: rgba(0, 0, 0, 0); border-width: 0; }
 .police-lights .rig.light { margin: 0; }
 .police-lights .police-seen { margin: 5px 6px 0 6px; }
-.police-lights.police-none { display: none; }
+/* Panelin kendi display değerini TycoonHud koddan yazar, stil onu ezemez: içi gizlenir. */
+.police-lights.police-none > * { display: none; }

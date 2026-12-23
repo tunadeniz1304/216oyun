@@ -208,6 +208,18 @@ namespace Casino.EditorTools
             Events.Pick("pay");
             Check(Heat < heat || heat == 0, $"Haydar'a ödemek ısıyı düşürmedi: {heat} → {Heat}");
             Events.Continue();
+
+            // ---------- 2. mekânda sokak yok: ışık düğmesi de yok ----------
+            Clear();
+            G.OpenMap();
+            G.MoveIn(VenueDefs.Of(2).Make(), 0);
+            while (VenueIntro.Playing) { IntroStage.I.Skip(); yield return 1; }
+            yield return 5;
+            Clear();
+            Check(G.OpenNight(), "2. mekânda gece açılmadı: " + G.WhyClosed());
+            yield return Quiet;
+            Shot("10_second_venue");
+            Check(!Visible(LightButton), "2. mekânda ışık düğmesi görünüyor");
             KeepCard = false;
         }
 
