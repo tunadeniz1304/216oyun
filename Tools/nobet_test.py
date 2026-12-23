@@ -12,9 +12,9 @@ def ago(minutes):
     return T - dt.timedelta(minutes=minutes)
 
 
-def job(number, no, owner, deps=(), branch=None, empty=False, together=False):
+def job(number, no, owner, deps=(), branch=None, pushed=None, together=False):
     j = N.Job(number, no, f"İş {no}", [owner] if owner else [], list(deps), together)
-    j.branch, j.empty = branch, empty
+    j.branch, j.pushed = branch, pushed
     return j
 
 
@@ -86,11 +86,17 @@ class Order(unittest.TestCase):
     def test_released_job_with_work_is_free(self):
         self.assertEqual(self.pick([job(2, 2, None, branch="is-02-x")]), [2])
 
-    def test_abandoned_empty_branch_is_free(self):
-        gone, work = job(1, 1, "a", branch="is-01-x", empty=True), job(2, 2, "a", branch="is-02-x")
-        self.assertEqual(self.pick([gone, work], {"a": person(180)}), [1])
-        self.assertEqual(self.pick([gone, work], {"a": person(60)}), [])
-        self.assertEqual(self.pick([gone, work]), [])  # nöbete hiç girmemiş kişinin dalına dokunulmaz
+    def test_job_of_a_missing_person_passes_on_after_two_hours(self):
+        jobs = [job(1, 1, "a", branch="is-01-x"), job(2, 2, None, [1])]
+        self.assertEqual(self.pick(jobs, {"a": person(121)}), [1])
+        self.assertEqual(self.pick(jobs, {"a": person(121, off=True)}), [1])
+        self.assertEqual(self.pick(jobs, {"a": person(119)}), [])
+        self.assertEqual(self.pick(jobs, {"a": person(300)}, me="a"), [])  # kendi işini yeniden almaz
+        self.assertEqual(self.pick(jobs), [])  # nöbete hiç girmemiş kişinin dalına dokunulmaz
+
+    def test_recent_push_keeps_the_job(self):
+        self.assertEqual(self.pick([job(1, 1, "a", branch="is-01-x", pushed=ago(30))], {"a": person(300)}), [])
+        self.assertEqual(self.pick([job(1, 1, "a", branch="is-01-x", pushed=ago(200))], {"a": person(300)}), [1])
 
     def test_hand_counts_only_started(self):
         jobs = [job(1, 1, "t", branch="is-01-x"), job(2, 2, "t"), job(3, 3, "t", branch="is-03-x", together=True)]
@@ -116,6 +122,75 @@ class Deadlock(unittest.TestCase):
                         free[0].owners, free[0].branch, hand[who] = [who], "is", free[0]
                 self.assertTrue(hand, "iş kaldı ama kimse alamıyor")
                 jobs.remove(hand.pop(r.choice(sorted(hand))))
+
+
+class Fake(N.Nobet):
+    """GitHub'a dokunmayan nöbet: yazılanları biriktirir."""
+    def __init__(self, me, jobs=(), people=None):
+        self.me, self.jobs, self.people = me, list(jobs), people or {}
+        self.dry, self.said, self.beat_at, self.alive, self.resting, self.sent, self.lines = False, 0, None, N.now(), False, [], []
+
+    def write(self, path, method, body=None):
+        self.sent.append((method, path, body))
+        return {"id": 9}
+
+    def say(self, text):
+        self.lines.append(text)
+
+
+class Handover(unittest.TestCase):
+    def setUp(self):
+        self.old = N.gh, N.last_work, N.time.sleep
+        N.time.sleep = lambda s: None
+
+    def tearDown(self):
+        N.gh, N.last_work, N.time.sleep = self.old
+
+    def test_work_goes_on_from_the_pushed_branch(self):
+        j, answers = job(7, 7, "a", branch="is-07-x"), [["a"], ["t"]]
+        N.gh = lambda path, *a: {"assignees": [{"login": x} for x in answers.pop(0)]}
+        n = Fake("t", [j])
+        self.assertTrue(n.take(j))
+        self.assertEqual((j.owners, j.branch), (["t"], "is-07-x"))
+        self.assertFalse([p for _, p, _ in n.sent if p.endswith("git/refs")])  # yeni dal açılmadı
+        self.assertIn("@a", n.sent[-1][2]["body"])
+        self.assertIn("YARIM IS", n.lines[0])
+
+    def test_someone_faster_keeps_it(self):
+        j = job(7, 7, "a", branch="is-07-x")
+        N.gh = lambda path, *a: {"assignees": [{"login": "b"}]}
+        n = Fake("t", [j])
+        self.assertFalse(n.take(j))
+        self.assertEqual(n.sent, [])
+
+    def test_still_computer_with_a_job_goes_offline_from_its_last_work(self):
+        n, last = Fake("t", [job(7, 7, "t", branch="is-07-x")]), N.now() - dt.timedelta(minutes=80)
+        N.last_work = lambda: last
+        self.assertFalse(n.rest())  # nöbet yeni başladı
+        n.alive = N.now() - dt.timedelta(minutes=100)
+        self.assertTrue(n.rest())
+        n.people["t"] = {"seen": N.now(), "off": False, "id": 3}
+        n.beat(off=True, since=n.alive)
+        body = n.sent[-1][2]["body"]
+        self.assertIn("çevrimdışı", body)
+        self.assertEqual(N.read_person({"body": body, "updated_at": N.stamp(N.now()), "id": 3})["seen"], last.replace(microsecond=0))
+        n.people["t"]["off"] = True
+        n.beat(off=True, since=n.alive)
+        self.assertEqual(len(n.sent), 1)  # yeniden yazmaz
+        n.jobs[0].owners = ["b"]
+        self.assertTrue(n.rest())  # işi başkasına geçti: çalışan yokken yeni iş almaz
+        N.last_work = N.now
+        self.assertFalse(n.rest())
+        n.beat()
+        self.assertIn("çevrimiçi", n.sent[-1][2]["body"])  # dosya değişince hemen geri gelir
+
+    def test_empty_hand_never_rests(self):
+        n = Fake("t")
+        n.alive, N.last_work = N.now() - dt.timedelta(hours=5), lambda: T
+        self.assertFalse(n.rest())
+
+    def test_last_work_is_read_from_this_computer(self):
+        self.assertLess(N.now() - N.last_work(), dt.timedelta(days=3650))
 
 
 class Online(unittest.TestCase):
