@@ -17,6 +17,7 @@ namespace Casino
         MirrorBlue, WheelRed, WheelBlack,
         GlowWarm, GlowRed, GlowBlue, GlowPink, GlowGreen, GlowWhite,
         Brick, BrickDark, Plaster, PlasterDark, Asphalt, RoadLine, Curb, Zinc, Iron, CarBlue,
+        WallViolet, WallMidnight, WallMagenta, GlowPurple, // gece kulübü; yeni renk hep sona eklenir
         Count
     }
 
@@ -43,6 +44,7 @@ namespace Casino
             (Pal.MirrorBlue,"#BFDDE6",.3f,.9f),(Pal.WheelRed,"#B92E3A",0,.45f),(Pal.WheelBlack,"#221F27",0,.45f),
             (Pal.GlowWarm,"#FFDC96",0,0),(Pal.GlowRed,"#FF5550",0,0),(Pal.GlowBlue,"#62C8FF",0,0),(Pal.GlowPink,"#FF7FB4",0,0),(Pal.GlowGreen,"#7DF29B",0,0),(Pal.GlowWhite,"#FFF6E2",0,0),
             (Pal.Brick,"#A65C44",0,.1f),(Pal.BrickDark,"#83473A",0,.1f),(Pal.Plaster,"#D8CBB2",0,.08f),(Pal.PlasterDark,"#B9A98E",0,.08f),(Pal.Asphalt,"#3A4350",0,.15f),(Pal.RoadLine,"#C8BE9C",0,.1f),(Pal.Curb,"#8D939C",0,.12f),(Pal.Zinc,"#BCC5CA",.25f,.6f),(Pal.Iron,"#33353D",.15f,.4f),(Pal.CarBlue,"#2C4F8E",.1f,.6f),
+            (Pal.WallViolet,"#4B2F7C",0,.12f),(Pal.WallMidnight,"#262440",0,.12f),(Pal.WallMagenta,"#8A2E6E",0,.12f),(Pal.GlowPurple,"#A65BFF",0,0),
         };
 
         static Color[] cols;
@@ -80,6 +82,8 @@ namespace Casino
         public static readonly Pal[] Fabrics = { Pal.Red, Pal.Navy, Pal.GreenDark, Pal.Purple, Pal.Teal, Pal.Orange, Pal.Cream, Pal.Charcoal, Pal.Leather };
         public static readonly Pal[] Woods = { Pal.WoodDark, Pal.WoodMid, Pal.WoodLight, Pal.WoodRed, Pal.WoodBlack, Pal.WoodWhite };
         public static readonly Pal[] Walls = { Pal.WallRed, Pal.WallNavy, Pal.WallGreen, Pal.WallPurple, Pal.WallTeal, Pal.WallBlush, Pal.WallCream, Pal.WallCharcoal };
+        /// Salonun duvarı: yukarıdakiler ve kulüple gelenler. Kayıt sıra numarası tutar, yenisi sona eklenir. Hangisi nerede seçilir: GameMode.WallChoices.
+        public static readonly Pal[] RoomWalls = { Pal.WallRed, Pal.WallNavy, Pal.WallGreen, Pal.WallPurple, Pal.WallTeal, Pal.WallBlush, Pal.WallCream, Pal.WallCharcoal, Pal.WallViolet, Pal.WallMidnight, Pal.WallMagenta };
         public static readonly Pal[] Frames = { Pal.Gold, Pal.Steel, Pal.WoodDark, Pal.WoodBlack, Pal.WoodWhite };
         public static readonly Pal[] Machines = { Pal.Blue, Pal.Purple, Pal.Orange, Pal.Red, Pal.Teal, Pal.Green, Pal.Charcoal };
         public static readonly Pal[] Pots = { Pal.White, Pal.Gold, Pal.Red, Pal.Navy, Pal.Charcoal, Pal.WoodMid };

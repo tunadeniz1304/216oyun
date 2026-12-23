@@ -1,0 +1,36 @@
+/* Taşınma ekranı (haritanın üstünde) ve açılış gecesinin yazısı. */
+
+.move-dim { position: absolute; left: 0; right: 0; top: 0; bottom: 0; align-items: center; justify-content: center; background-color: rgba(10, 16, 24, 0.72); }
+.move-window { width: 860px; max-height: 88%; padding: 20px 26px 22px 26px; }
+.move-say { font-size: 19px; margin: 0 0 12px 0; padding: 0; color: #4A5A6A; white-space: normal; }
+.move-bar { flex-direction: row; align-items: center; flex-shrink: 0; margin-bottom: 8px; }
+.btn.move-all { margin: 0 8px 0 0; padding: 0 18px; height: 38px; }
+.move-sum { font-size: 19px; margin: 0; padding: 0; color: #1F2D3B; }
+
+.move-list { flex-shrink: 1; max-height: 420px; min-height: 90px; }
+.move-row { padding: 0 10px 0 6px; margin-right: 8px; opacity: 0.62; }
+.move-row:hover { background-color: #EEF2F5; }
+.move-row.on { opacity: 1; }
+.move-row .staff-who { width: 220px; }
+.move-row .staff-stat { width: 116px; }
+.move-state { flex-direction: row; align-items: center; justify-content: center; width: 122px; height: 38px; margin-left: auto; border-radius: 9px; border-width: 2px; border-color: #A3B0BC; color: #4A5A6A; }
+.move-word { font-size: 18px; margin: 0 0 0 7px; padding: 0; color: #4A5A6A; }
+.move-row.on .move-state { background-color: #2F8F58; border-color: #2F8F58; color: #FFFFFF; }
+.move-row.on .move-word { color: #FFFFFF; }
+
+.move-after { flex-direction: row; justify-content: space-between; flex-shrink: 0; margin-top: 14px; padding: 12px 18px; border-radius: 12px; background-color: #E8EDF1; }
+.move-cell { align-items: flex-start; }
+.move-key { font-size: 15px; margin: 0 0 2px 0; padding: 0; color: #5B6B7B; }
+.move-value { font-size: 22px; margin: 0; padding: 0; color: #1F2D3B; }
+.move-foot { flex-direction: row; justify-content: space-between; flex-shrink: 0; margin-top: 16px; }
+.btn.move-back { margin: 0; padding: 10px 24px 10px 16px; }
+.btn.move-go { margin: 0; padding: 10px 26px 10px 18px; background-color: #2F8F58; border-color: #5DB982; border-bottom-color: #1D5E39; color: #FFFFFF; }
+.btn.move-go:hover { background-color: #37A265; border-color: #7CCB9B; }
+.btn.move-go .btn-text { color: #FFFFFF; font-size: 20px; }
+
+/* açılış gecesi */
+.op-sign { align-items: center; opacity: 0; transition-property: opacity; transition-duration: 0.5s; }
+.op-sign.show { opacity: 1; }
+.op-plate { position: absolute; top: 150px; align-items: center; padding: 14px 54px 16px 54px; border-radius: 14px; border-width: 3px; border-color: #A65BFF; background-color: rgba(24, 15, 42, 0.92); }
+.op-big { font-size: 46px; letter-spacing: 3px; margin: 0; padding: 0; color: #F4E9FF; text-shadow: 0 0 14px #A65BFF; }
+.op-small { font-size: 22px; margin: 2px 0 0 0; padding: 0; color: #FF9CC6; }

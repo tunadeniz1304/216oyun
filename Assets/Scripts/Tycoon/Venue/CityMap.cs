@@ -72,8 +72,13 @@ namespace Casino.Tycoon
             return false;
         }
 
-        /// Bütün şartlar doluysa öder ve içine girer. Değilse hiçbir şey değişmez.
-        public bool Buy(VenueDef v) => CanBuy(v).Ok && G.MoveIn(v.Make(), v.price);
+        /// Bütün şartlar doluysa öder ve içine girer. Değilse hiçbir şey değişmez. with: eski mekândan gelecek personel, seçilmeyen orada kalır.
+        public bool Buy(VenueDef v, IEnumerable<Worker> with = null)
+        {
+            if (G.Phase != Phase.Map || !CanBuy(v).Ok) return false;
+            G.Find<Staff>()?.Bring(with);
+            return G.MoveIn(v.Make(), v.price);
+        }
 
         /// Haritadaki rakipler. Rakip sistemi (#327) varsa ondan, yoksa yer tutucudan.
         public IReadOnlyList<RivalInfo> Rivals
@@ -262,6 +267,7 @@ namespace Casino.Tycoon
             if (v.tier == Tier && v.title != null) Row("Your title", G.Find<Goals>()?.Title ?? v.title);
             Row("Price", Lang.Money(v.price));
             Row("Rooms", $"Up to {v.rooms}");
+            if (Moving.PastOf(v.tier) is { } past) Row("Left there", $"{Count(past.hall.items.Count, "item", "items")}, {Count(past.people.Count, "person", "people")}");
 
             card.Add(Hud.Text(v.tier <= Tier ? "Opened here" : "Opens", "map-group"));
             var chips = TycoonHud.Box("map-chips", card);
@@ -271,11 +277,13 @@ namespace Casino.Tycoon
             var check = CanBuy(v);
             if (v.tier == Tier) { card.Add(Hud.Btn(Ico.Door, "Go inside", G.CloseMap, null, "on map-go")); return; }
             if (check.owned) return;
-            if (check.Ok) { card.Add(Hud.Btn(Ico.Door, $"Buy for {Lang.Money(v.price)}", () => Buy(v), null, "map-go map-buy")); return; }
+            if (check.Ok) { card.Add(Hud.Btn(Ico.Door, $"Buy for {Lang.Money(v.price)}", () => { if (Tier == 0) Buy(v); else MoveView.Open(view, this, v); }, null, "map-go map-buy")); return; }
 
             card.Add(Hud.Text("What you need", "map-group"));
             foreach (var t in check.terms) Term(v, t);
         }
+
+        static string Count(int n, string one, string many) => $"{n} {(n == 1 ? one : many)}";
 
         void Term(VenueDef v, BuyTerm t)
         {

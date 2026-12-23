@@ -1,0 +1,119 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Casino.Tycoon
+{
+    /// Taşınma ekranı: haritada "Buy" denince açılır. Kimin geleceği seçilir, taşınmanın neyi değiştireceği görünür, sonra ödenir.
+    /// Bedel ödenene kadar hiçbir şey değişmez.
+    public class MoveView
+    {
+        readonly CityMap map;
+        readonly Game g;
+        readonly VenueDef to;
+        readonly VisualElement layer;
+        readonly List<Worker> coming = new();
+        readonly VisualElement list;
+        readonly Label sums;
+
+        Staff People => g.Find<Staff>();
+
+        /// over: haritanın kendisi, ekran onun üstünü kaplar.
+        public static void Open(VisualElement over, CityMap map, VenueDef to) => new MoveView(over, map, to);
+
+        MoveView(VisualElement over, CityMap map, VenueDef to)
+        {
+            (this.map, this.to, g) = (map, to, map.G);
+            if (People != null) coming.AddRange(People.All); // önce herkes gelir; kalacak olan bilerek seçilir
+
+            layer = TycoonHud.Box("move-dim", over, true);
+            foreach (var uss in new[] { "Staff", "Moving" }) layer.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/" + uss));
+            var p = TycoonHud.Box("panel move-window", layer, true);
+
+            var head = TycoonHud.Box("side-head", p);
+            head.Add(Hud.Text($"Move to the {to.name.ToLowerInvariant()}", "side-title"));
+            var x = TycoonHud.Box("x", head, true);
+            x.Add(new Icon(Ico.Close, 18));
+            x.RegisterCallback<ClickEvent>(_ => { Sfx.Play("click"); Close(); });
+            p.Add(Hud.Text($"Who comes with you? The others stay at the {g.Venue.name.ToLowerInvariant()}, and so do its items and rooms.", "move-say"));
+
+            var bar = TycoonHud.Box("move-bar", p);
+            bar.Add(Hud.Btn(null, "Everyone", () => All(true), null, "move-all"));
+            bar.Add(Hud.Btn(null, "Nobody", () => All(false), null, "move-all"));
+            TycoonHud.Box("staff-space", bar);
+            bar.Add(sums = new Label { pickingMode = PickingMode.Ignore });
+            sums.AddToClassList("move-sum");
+
+            var scroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            scroll.AddToClassList("move-list");
+            p.Add(scroll);
+            list = scroll.contentContainer;
+            foreach (var s in g.Systems) s.MovePanel(to, p);
+
+            var after = TycoonHud.Box("move-after", p);
+            void Cell(string name, string was, string now)
+            {
+                var c = TycoonHud.Box("move-cell", after);
+                c.Add(Hud.Text(name, "move-key"));
+                c.Add(Hud.Text($"{was}  →  {now}", "move-value"));
+            }
+            float rep = g.Get(Stat.Reputation), heat = g.Get(Stat.Heat);
+            Cell("CASH", Lang.Money(g.Cash), Lang.Money(g.Cash - to.price));
+            Cell("REPUTATION", rep.ToString("0"), MoveNumbers.ReputationAfter(rep).ToString("0"));
+            Cell("HEAT", heat.ToString("0"), MoveNumbers.HeatAfter(heat).ToString("0"));
+
+            var foot = TycoonHud.Box("move-foot", p);
+            foot.Add(Hud.Btn(Ico.Undo, "Back", Close, null, "move-back"));
+            foot.Add(Hud.Btn(Ico.Door, $"Pay {Lang.Money(to.price)} and move in", Go, null, "move-go"));
+            Fill();
+        }
+
+        void Close() => layer.RemoveFromHierarchy();
+
+        void Go()
+        {
+            if (!map.Buy(to, coming)) Sfx.Play("no"); // satın alınınca harita ve bu ekran birlikte kapanır
+        }
+
+        void All(bool on)
+        {
+            coming.Clear();
+            if (on && People != null) coming.AddRange(People.All);
+            Fill();
+        }
+
+        void Toggle(Worker w)
+        {
+            if (!coming.Remove(w)) coming.Add(w);
+            Sfx.Play("click");
+            Fill();
+        }
+
+        void Fill()
+        {
+            list.Clear();
+            int wages = 0, all = People?.All.Count ?? 0;
+            foreach (var w in coming) wages += w.wage;
+            sums.text = $"{coming.Count} of {all} come, wages {Lang.Money(wages)} a night";
+            if (all == 0) list.Add(Hud.Text("Nobody works for you now.", "staff-empty"));
+            else foreach (var w in StaffPanel.InOrder(People.All)) Row(w);
+        }
+
+        void Row(Worker w)
+        {
+            bool on = coming.Contains(w);
+            var row = TycoonHud.Box("staff-row move-row" + (on ? " on" : ""), list, true);
+            row.RegisterCallback<ClickEvent>(_ => Toggle(w));
+            StaffPanel.Portrait(row, w, "staff-face");
+            var who = TycoonHud.Box("staff-who", row);
+            who.Add(Hud.Text(w.name, "staff-name"));
+            who.Add(Hud.Text(StaffPanel.TitleOf(w), "staff-role"));
+            StaffPanel.Dots(row, "Skill", w.skill);
+            StaffPanel.Dots(row, "Loyalty", w.loyalty);
+            row.Add(Hud.Text(Lang.Money(w.wage), "staff-pay"));
+            var state = TycoonHud.Box("move-state", row);
+            state.Add(new Icon(on ? Ico.Check : Ico.Door, 18));
+            state.Add(Hud.Text(on ? "Comes" : "Stays", "move-word"));
+        }
+    }
+}

@@ -122,7 +122,7 @@ namespace Casino
         {
             var r = W.data.room; Head("Salon", ClosePanels); var min = W.MinRoom(); RoomData Copy() => new() { w = W.data.room.w, d = W.data.room.d, wall = W.data.room.wall, wood = W.data.room.wood, floor = W.data.room.floor, look = W.data.room.look, book = W.data.room.book, basis = W.data.room.basis }; void Set(Action<RoomData> f, string key) { B.RememberFor(key); var c = Copy(); f(c); W.SetRoom(c, false); }
             void Size(string n, float val, float lo, Action<RoomData, float> put, string key) => Stepper(n, val, 6, 30, 1, M, v => { if (v < lo) { Toast("Eşyalar dışarıda kalıyor. Önce onları içeri al."); v = lo; } float k = Mathf.Min(v, 30); if (InStory) { var t = Copy(); put(t, k); if (!Story.I.Afford(t)) { Toast("Kasada bu kadar para yok"); Refresh(); return; } } Set(c => put(c, k), key); IsoCamera.I.Frame(); });
-            if (GameMode.CanResizeRoom) { Size("En", r.w, min.x, (c, v) => c.w = v, "rw"); Size("Boy", r.d, min.y, (c, v) => c.d = v, "rd"); } Options("Zemin", Mats.FloorNames, r.floor, i => Set(c => c.floor = i, "rf")); Swatches("Duvar rengi", Palette.Walls, r.wall, i => Set(c => c.wall = i, "rc")); Swatches("Duvar ahşabı", Palette.Woods, r.wood, i => Set(c => c.wood = i, "rh"));
+            if (GameMode.CanResizeRoom) { Size("En", r.w, min.x, (c, v) => c.w = v, "rw"); Size("Boy", r.d, min.y, (c, v) => c.d = v, "rd"); } Options("Zemin", GameMode.FloorChoices, r.floor, i => Set(c => c.floor = i, "rf")); Swatches("Duvar rengi", GameMode.WallChoices, r.wall, i => Set(c => c.wall = i, "rc")); Swatches("Duvar ahşabı", Palette.Woods, r.wood, i => Set(c => c.wood = i, "rh"));
         }
 
         void PeoplePanel()

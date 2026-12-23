@@ -5,8 +5,17 @@ using UnityEngine;
 
 namespace Casino.Tycoon
 {
-    /// Oyuncunun içinde olduğu mekân.
-    [Serializable] public class VenueData { public int tier; public string name; public LayoutData hall = new(); }
+    /// Bir mekân: oyuncunun içinde olduğu (CoreData.venue) ya da arkada bıraktığı (CoreData.past).
+    /// Eşya, yıpranma, oda ve tadilat salonun kendisindedir (hall).
+    [Serializable]
+    public class VenueData
+    {
+        public int tier; public string name; public LayoutData hall = new();
+        /// Geceler: taşınılan, kapıların ilk açıldığı ve bırakılan. 0: daha olmadı.
+        public int moved, opened, left;
+        /// Yalnız bırakılan mekânda dolu: orada kalan personel (Worker.table o salonun eşya numarasıdır) ve oradaki son gecenin raporu (night 0: hiç gece açılmadı).
+        public List<Worker> people = new(); public NightReport last = new();
+    }
 
     [Serializable] public class Counter { public string key; public int n; }
 
@@ -20,6 +29,8 @@ namespace Casino.Tycoon
         public int night = 1, startedDay, seed; public string phase, ending; public bool endless;
         public float[] stats = new float[5];
         public VenueData venue = new();
+        /// Taşınınca arkada kalan mekânlar, ilk alınandan başlayarak (Moving).
+        public List<VenueData> past = new();
         public NightReport today = new(), report = new();
         public Career career = new();
     }

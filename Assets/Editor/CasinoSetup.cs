@@ -26,7 +26,7 @@ namespace Casino.EditorTools
             foreach (var n in new[] { "Palette", "PaletteSurface" }) Imp(n, i => { i.filterMode = FilterMode.Point; i.mipmapEnabled = false; i.textureCompression = TextureImporterCompression.Uncompressed; i.wrapMode = TextureWrapMode.Clamp; i.sRGBTexture = n == "Palette"; i.npotScale = TextureImporterNPOTScale.None; i.alphaIsTransparency = false; });
             Imp("Prints", i => { i.maxTextureSize = 2048; i.mipmapEnabled = true; i.anisoLevel = 8; i.alphaIsTransparency = true; i.wrapMode = TextureWrapMode.Clamp; i.textureCompression = TextureImporterCompression.CompressedHQ; i.mipMapBias = -.6f; });
             foreach (var f in Directory.GetFiles("Assets/Resources/Paper", "*.png")) { var i = (TextureImporter)AssetImporter.GetAtPath(f.Replace('\\', '/')); i.npotScale = TextureImporterNPOTScale.None; i.mipmapEnabled = false; i.alphaIsTransparency = true; i.wrapMode = TextureWrapMode.Clamp; i.textureCompression = TextureImporterCompression.CompressedHQ; i.SaveAndReimport(); }
-            foreach (var n in new[] { "FloorPlum", "FloorRed", "FloorNavy", "FloorGreen", "FloorWood", "FloorMarble", "FloorKaro", "FloorPlank" }) Imp(n, i => { i.wrapMode = TextureWrapMode.Repeat; i.anisoLevel = 8; i.mipmapEnabled = true; i.textureCompression = TextureImporterCompression.CompressedHQ; });
+            foreach (var n in Mats.FloorKeys) Imp(n, i => { i.wrapMode = TextureWrapMode.Repeat; i.anisoLevel = 8; i.mipmapEnabled = true; i.textureCompression = TextureImporterCompression.CompressedHQ; });
         }
 
         static Material M(string name, string shader) { var p = Mat + name + ".mat"; var m = AssetDatabase.LoadAssetAtPath<Material>(p); var s = Shader.Find("Universal Render Pipeline/" + shader); if (!m) { m = new Material(s); AssetDatabase.CreateAsset(m, p); } m.shader = s; return m; }
@@ -41,7 +41,7 @@ namespace Casino.EditorTools
             var g = M("Glass", "Lit"); g.SetColor("_BaseColor", new Color(.62f, .82f, .92f, .2f)); g.SetFloat("_Smoothness", .92f); Transparent(g);
             var w = M("Glow", "Unlit"); w.SetTexture("_BaseMap", T("Palette")); w.SetColor("_BaseColor", new Color(1.55f, 1.5f, 1.4f));
             var o = M("Overlay", "Unlit"); o.SetColor("_BaseColor", Color.white); Transparent(o); o.SetFloat("_Cull", 0); o.renderQueue = 3100;
-            foreach (var n in new[] { "FloorPlum", "FloorRed", "FloorNavy", "FloorGreen", "FloorWood", "FloorMarble", "FloorKaro", "FloorPlank" }) { var f = M(n, "Lit"); f.SetTexture("_BaseMap", T(n)); f.SetFloat("_Smoothness", n is "FloorWood" ? .35f : n is "FloorKaro" ? .4f : n is "FloorPlank" ? .18f : n is "FloorMarble" ? .6f : .04f); EditorUtility.SetDirty(f); }
+            foreach (var n in Mats.FloorKeys) { var f = M(n, "Lit"); f.SetTexture("_BaseMap", T(n)); f.SetFloat("_Smoothness", n is "FloorWood" ? .35f : n is "FloorKaro" ? .4f : n is "FloorPlank" ? .18f : n is "FloorMarble" ? .6f : n is "FloorDance" ? .5f : n is "FloorBlack" ? .6f : n is "FloorDark" ? .35f : .04f); EditorUtility.SetDirty(f); }
             foreach (var m in new[] { a, p, s, g, w, o }) EditorUtility.SetDirty(m);
         }
 

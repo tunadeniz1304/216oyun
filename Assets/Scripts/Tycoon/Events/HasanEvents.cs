@@ -107,8 +107,8 @@ namespace Casino.Tycoon
             _ => HasanTuning.First
         };
 
-        /// Burada çalışırken müşteri olarak gelmez.
-        public override bool CanHappen() => Memory != null && (Staff == null || Staff.All.All(w => w.who != Worker.Hasan));
+        /// Burada ya da arkada kalan mekânda çalışırken müşteri olarak gelmez.
+        public override bool CanHappen() => Memory != null && !G.Core.past.Exists(v => v.people.Exists(w => w.who == Worker.Hasan)) && (Staff == null || Staff.All.All(w => w.who != Worker.Hasan));
         public override bool Prepare() => CanHappen();
 
         public override void Shown() => Memory.Visit();
