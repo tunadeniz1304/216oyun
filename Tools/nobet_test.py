@@ -152,7 +152,7 @@ class Handover(unittest.TestCase):
 
     def test_work_goes_on_from_the_pushed_branch(self):
         j, answers = job(7, 7, "a", branch="is-07-x"), [["a"], ["t"]]
-        N.gh = lambda path, *a: {"assignees": [{"login": x} for x in answers.pop(0)]}
+        N.gh = lambda path, *a: {"state": "open", "assignees": [{"login": x} for x in answers.pop(0)]}
         n = Fake("t", [j])
         self.assertTrue(n.take(j))
         self.assertEqual((j.owners, j.branch), (["t"], "is-07-x"))
@@ -162,10 +162,25 @@ class Handover(unittest.TestCase):
 
     def test_someone_faster_keeps_it(self):
         j = job(7, 7, "a", branch="is-07-x")
-        N.gh = lambda path, *a: {"assignees": [{"login": "b"}]}
+        N.gh = lambda path, *a: {"state": "open", "assignees": [{"login": "b"}]}
         n = Fake("t", [j])
         self.assertFalse(n.take(j))
         self.assertEqual(n.sent, [])
+
+    def test_job_closed_a_moment_ago_is_left_alone(self):
+        """#338: PR birleşip dal silindi, liste işi hâlâ açık gösterdi. Dal açılmaz, atama değişmez, kimseye yazılmaz; sıradaki iş alınır."""
+        done, following = job(7, 7, "a"), job(8, 8, None)
+        def gh(path, *a):
+            if path.endswith("git/ref/heads/main"):
+                return {"object": {"sha": "abc"}}
+            return {"state": "closed" if path.endswith("/7") else "open", "assignees": []}
+        N.gh = gh
+        n = Fake("t", [done, following], {"a": person(0)})
+        self.assertFalse(n.take(done))
+        self.assertEqual((n.sent, n.lines, done.owners), ([], [], ["a"]))
+        n.flow(1)
+        self.assertEqual(following.owners, ["t"])
+        self.assertFalse([p for _, p, _ in n.sent if "/issues/7" in p])
 
     def test_still_computer_with_a_job_goes_offline_from_its_last_work(self):
         n, last = Fake("t", [job(7, 7, "t", branch="is-07-x")]), N.now() - dt.timedelta(minutes=80)
