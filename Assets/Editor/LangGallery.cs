@@ -220,11 +220,11 @@ namespace Casino.EditorTools
 
         static void Scan(string where) { foreach (var t in LangCheck.In(Root, true)) if (told.Add(t)) Problems.Add($"{where}: Türkçe yazı \"{t}\""); }
 
-        /// Ekrandan taşan ya da kutusuna sığmayan yazı var mı? Kayan listeler ve ekrandan büyük harita sayılmaz.
+        /// Ekrandan taşan ya da kutusuna sığmayan yazı var mı? Kayan listeler, ekrandan büyük harita ve salonda yükselen paralar sayılmaz.
         static void Fits(string where) => Fits(Root, where);
         static void Fits(VisualElement e, string where)
         {
-            if (e.resolvedStyle.display == DisplayStyle.None || e.resolvedStyle.opacity < .01f || e is ScrollView || e.ClassListContains("map-stage") || e.ClassListContains("in-stage")) return;
+            if (e.resolvedStyle.display == DisplayStyle.None || e.resolvedStyle.opacity < .01f || e is ScrollView || e.ClassListContains("gain") || e.ClassListContains("map-stage") || e.ClassListContains("in-stage")) return;
             if (e is Label l && l.text.Length > 0 && l.worldBound.width > 0)
             {
                 Rect r = l.worldBound, screen = Root.worldBound;
