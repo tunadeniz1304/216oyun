@@ -319,9 +319,12 @@ class Nobet:
         self.write(f"repos/{REPO}/issues/{number}/comments", "POST", {"body": body})
 
     def take(self, job):
-        """İşi alır. Başkası önce davrandıysa False."""
+        """İşi alır. Bu arada kapandıysa ya da başkası önce davrandıysa False."""
         before, name, half = job.owner, job.branch or branch_name(job), bool(job.branch)
-        if half and sorted(a["login"] for a in gh(f"repos/{REPO}/issues/{job.number}")["assignees"]) != sorted(job.owners):
+        fresh = gh(f"repos/{REPO}/issues/{job.number}")
+        if fresh["state"] != "open":  # GitHub'ın listesi geriden gelir: PR birleşince dal hemen silinir, iş birkaç saniye daha açık ve sahipsiz görünür
+            return False
+        if half and sorted(a["login"] for a in fresh["assignees"]) != sorted(job.owners):
             return False
         if not half:
             sha = gh(f"repos/{REPO}/git/ref/heads/main")["object"]["sha"]
