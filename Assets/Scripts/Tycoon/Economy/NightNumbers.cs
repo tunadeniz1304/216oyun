@@ -64,6 +64,9 @@ namespace Casino.Tycoon
         // ---------- masa ----------
         /// Krupiyenin yeteneği 1-5. Personel sistemi (#313) gelene kadar herkes 3.
         public const int DealerSkill = 3; public const float LossPerSkill = .04f;
+        /// Öneri (#433): 3'ün üstündeki her yetenek puanı bu kadar daha çok el oynatır. Acemi yavaşlatmaz: ilk geceler zorlaşmasın.
+        public const float HandsPerSkill = .08f;
+        public static float Speed(int skill) => 1 + Math.Max(0, skill - DealerSkill) * HandsPerSkill;
         /// Şans uçlara kaçarsa yavaşça beklenene döner: küçük sayı = sakin gece.
         public const float Leash = 7, LeashMost = .4f;
         /// Bahsin bu kadar katı ya da fazlası büyük kazanç sayılır.

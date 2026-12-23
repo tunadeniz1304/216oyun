@@ -49,6 +49,21 @@ namespace Casino.Tests
         }
         [Test] public void Budgets_come_from_the_design() { void Is(GuestType k, int min, int max, float risk, float tol) { var t = NightNumbers.Of(k); Assert.AreEqual((min, max, risk, tol), (t.minBudget, t.maxBudget, t.risk, t.tolerance), k.ToString()); } Is(GuestType.Local, 50, 150, 1, 8); Is(GuestType.Tourist, 100, 300, 1.5f, 6); Is(GuestType.Gambler, 100, 400, 2, 12); Is(GuestType.Cheat, 200, 400, 1, 8); Is(GuestType.Undercover, 100, 200, .5f, 6); Is(GuestType.Whale, 2000, 6000, 1.5f, 5); }
 
+        // ---------- krupiyenin yeteneği (#433) ----------
+        static (float take, float hands) Average(string type, int skill)
+        {
+            var game = HouseEdge.Of(type); float edge = game.machine ? (100 - game.start) / 100f : game.rules[game.start].edge; int take = 0, hands = 0; const int nights = 1500;
+            for (int seed = 0; seed < nights; seed++) { var t = Table(type, edge, 5); t.skill = skill; Play(Plan(seed, 8, t), 1); take += t.take; hands += t.hands; }
+            return ((float)take / nights, (float)hands / nights);
+        }
+        [Test] public void The_best_dealer_is_worth_the_wage([Values("hilo", "barbut", "blackjack", "roulette")] string type)
+        {
+            var low = Average(type, 1); var best = Average(type, StaffTuning.MaxLevel);
+            Assert.Greater(best.hands, low.hands * 1.08f); Assert.Greater(best.take - low.take, StaffTuning.Wage(Role.Dealer, StaffTuning.MaxLevel) - StaffTuning.Wage(Role.Dealer, 1));
+        }
+        [TestCase(1, 1)] [TestCase(3, 1)] [TestCase(4, 1.08f)] [TestCase(5, 1.16f)] public void Only_a_good_dealer_is_faster(int skill, float speed) => Assert.AreEqual(speed, NightNumbers.Speed(skill), .001f);
+        [Test] public void Machines_do_not_care_about_dealers([Values("slot", "fortune")] string type) => Assert.AreEqual(Average(type, 1), Average(type, 5));
+
         [Test] public void Drinks_are_sold_only_when_the_bar_works()
         {
             var dry = Play(Plan(8)); Assert.AreEqual(0, dry.Drinks); var p = Plan(8); p.bar = true; int sum = 0; var wet = Play(p, .05f, x => x.Drank += (_, pay) => sum += pay); Assert.Greater(wet.Drinks, 0); Assert.AreEqual(sum, wet.Drinks);
