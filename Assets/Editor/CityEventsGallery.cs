@@ -128,6 +128,7 @@ namespace Casino.EditorTools
             Click(MenuButton("Staff"));
 
             // ---------- kayıttan sürer ----------
+            KeepCard = false; // gece rastgele bir kart gelirse gezinti onu bekleyip kalmasın
             while (G.Phase != Phase.Report) yield return 1;
             G.NextDay();
             yield return 10;
@@ -138,7 +139,6 @@ namespace Casino.EditorTools
             for (var e = WaitForWorker(); e.MoveNext();) yield return e.Current;
             Check(Staff.All.Any(w => w.who == Worker.Hasan), "kayıttan Hasan Amca gelmedi");
             Check(HasanAtWork && HasanAtWork.body.look.Key == Staff.All.First(w => w.who == Worker.Hasan).MakeLook().Key, "kayıttan sonra yüzü değişti");
-            KeepCard = false;
         }
 
         /// Kalabalık bedenleri oyun zamanıyla aralıklı getirir, kare saymak yetmez: beden gelene kadar, en çok 10 saniye.
