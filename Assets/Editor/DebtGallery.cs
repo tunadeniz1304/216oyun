@@ -57,6 +57,39 @@ namespace Casino.EditorTools
             Shot("1_loans_empty");
             Fits(Window, "1_loans_empty");
             Check(Columns().Length == 2 && Offers(0).Length == 4 && Offers(1).Length == 4, "iki sütun ve dörder tutar yok");
+            Check(Window.Q<Label>(className: "loan-rule")?.text == "Miss 3 payments in a row and they take your items.", "haciz cümlesi yok");
+
+            // ---------- ikinci tık, faizsiz dakika, duraklatma ----------
+            Click(Offers(1)[0]);
+            yield return 5;
+            Check(G.Cash == 1500 && Debt.Data.shark.left == 0 && Offers(1)[0].Q<Label>(className: "loan-amount")?.text == "Sure? You pay back $650", "tefeci ilk tıkta sormadı");
+            Shot("1b_sure");
+            Fits(Window, "1b_sure");
+            Click(Offers(1)[0]);
+            yield return 5;
+            Check(G.Cash == 2000 && Debt.Data.shark.free is > 50 and < 60, $"borç alınmadı ya da süre işlemiyor: {G.Cash}, {Debt.Data.shark.free}");
+            Check(Window.Q<Label>(className: "loan-free")?.text.StartsWith("No interest if you pay it all") == true, "faizsiz süre yazmıyor");
+            Shot("1c_free");
+            Fits(Window, "1c_free");
+            PauseMenu.I.Open();
+            yield return 2;
+            float left = Debt.Data.shark.free;
+            yield return Quiet;
+            Check(Debt.Data.shark.free == left, "duraklatınca süre işledi");
+            PauseMenu.I.Close();
+            yield return 5;
+            Click(Offers(1)[0]);
+            yield return 5;
+            Check(G.Cash == 1500 && Debt.Data.shark.left == 0, $"hemen kapatınca kasa {G.Cash}");
+            Click(Offers(0)[0]);
+            yield return 5;
+            Debt.Wait(60);
+            yield return 5;
+            Check(Window.Q(className: "loan-free") == null && G.Cash - Debt.Data.bank.Due < 1500, "dakika bitti, faiz yazmıyor");
+            Click(Offers(0)[0]);
+            yield return 5;
+            Check(G.Cash < 1500 && Debt.Data.bank.left == 0, $"dakikadan sonra faiz kesilmedi: {G.Cash}");
+            G.Set(Stat.Cash, 1500, "Test");
             Click(Window.Q(className: "x"));
             yield return 5;
 
@@ -70,6 +103,8 @@ namespace Casino.EditorTools
             Click(borrow);
             yield return Quiet;
             Check(Columns().Length == 2, "Loans penceresi açılmadı");
+            Click(Offers(1).FirstOrDefault());
+            yield return 5;
             Click(Offers(1).FirstOrDefault());
             yield return Quiet;
             Check(G.Cash == 200 && Debt.Data.shark.owed == 650, $"tefeciden alınmadı: kasa {G.Cash}");
@@ -99,6 +134,8 @@ namespace Casino.EditorTools
 
             // ---------- sabah Rıza'nın adamları ----------
             Click(Book.Q(className: "rp-next"));
+            yield return Quiet;
+            CloseWindow(); // kasa eksideyse önce onun penceresi açılır, kart arkasında bekler
             yield return Quiet;
             // o sabah başka bir kart da gelmiş olabilir: sıra Rıza'nınkine gelene kadar geçilir
             for (int i = 0; i < 4 && Events.Card != null && Events.Card.what.Id != "7.2"; i++)
@@ -142,6 +179,8 @@ namespace Casino.EditorTools
             yield return 5;
             Shot("7_panel_late");
             Check(Panel.Q(className: "late") != null, "iki kaçanda kutu kızarmadı");
+            Check(Panel.Q<Label>(className: "debt-warn")?.text == "Miss one more and they take your items.", "ikinci kaçanda uyarı yok");
+            Fits(Panel, "7_panel_late");
 
             // ---------- rapordayken kapatıp açınca haciz bir kere ----------
             int items = W.data.items.Count;

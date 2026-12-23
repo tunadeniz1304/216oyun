@@ -16,6 +16,9 @@ namespace Casino.Tycoon
         TycoonHud hud;
         VisualElement panel, body;
         string shown;
+        /// İkinci tıkı beklenen tefeci borcu. 0: yok.
+        int asked;
+        readonly Dictionary<Lender, Label> clocks = new();
 
         public static void Attach(TycoonHud hud, Debt debt, Game game)
         {
@@ -32,7 +35,9 @@ namespace Casino.Tycoon
         void Update()
         {
             if (Game.I != game) { Destroy(gameObject); return; }
+            if (!PauseMenu.On && !Sim.Paused && Sim.Speed > 0) debt.Wait(Mathf.Min(Time.unscaledDeltaTime, .25f));
             Panel();
+            Clocks();
             if (!debt.News || game.Phase != Phase.Day || hud.Blocks || Narrator.SceneDue || game.Find<Events>()?.Card != null) return;
             debt.News = false;
             Seized();
@@ -70,6 +75,7 @@ namespace Casino.Tycoon
                 var box = TycoonHud.Box("debt-loan" + (loan.misses >= DebtNumbers.Misses - 1 ? " late" : ""), panel);
                 box.Add(Hud.Text($"{Name(l)}  {Next(loan)}", "debt-next"));
                 box.Add(Hud.Text($"{loan.left} left, missed {loan.misses} of {DebtNumbers.Misses}", "debt-left"));
+                if (loan.misses == DebtNumbers.Misses - 1) box.Add(Hud.Text("Miss one more and they take your items.", "debt-warn"));
             }
         }
 
@@ -79,13 +85,16 @@ namespace Casino.Tycoon
         public void Open() => hud.Window(Title, p =>
         {
             p.AddToClassList("loan-window");
+            asked = 0;
             body = TycoonHud.Box("loan-cols", p);
+            p.Add(Hud.Text($"Miss {DebtNumbers.Misses} payments in a row and they take your items.", "loan-rule"));
             Fill();
         }, "Debt");
 
         void Fill()
         {
             body.Clear();
+            clocks.Clear();
             foreach (var l in lenders)
             {
                 var col = TycoonHud.Box("loan-col", body);
@@ -106,8 +115,16 @@ namespace Casino.Tycoon
             {
                 int amount = offer;
                 var button = Hud.Btn(null, null, () => Borrow(l, amount), null, "loan-offer");
-                button.Add(Hud.Text($"Borrow {Lang.Money(amount)}", "loan-amount"));
-                button.Add(Hud.Text($"{Lang.Money(Debt.PerNight(l, amount))} a night", "loan-night"));
+                if (l == Lender.Shark && asked == amount)
+                {
+                    button.AddToClassList("sure");
+                    button.Add(Hud.Text($"Sure? You pay back {Lang.Money(Debt.Total(l, amount))}", "loan-amount"));
+                }
+                else
+                {
+                    button.Add(Hud.Text($"Borrow {Lang.Money(amount)}", "loan-amount"));
+                    button.Add(Hud.Text($"{Lang.Money(Debt.PerNight(l, amount))} a night", "loan-night"));
+                }
                 button.EnableInClassList("off", debt.WhyNot(l, amount) != null);
                 col.Add(button);
             }
@@ -121,10 +138,27 @@ namespace Casino.Tycoon
             Row(col, "Payments left", loan.left.ToString());
             Row(col, "Next payment", loan.grace ? "Not tonight" : Lang.Money(loan.Instalment));
             Row(col, "Missed", $"{loan.misses} of {DebtNumbers.Misses}");
-            var button = Hud.Btn(null, "Pay it all", () => PayOff(l), null, "loan-offer solo");
-            button.EnableInClassList("off", game.Cash < loan.owed);
+            var button = Hud.Btn(null, $"Pay it all, {Lang.Money(loan.Due)}", () => PayOff(l), null, "loan-offer solo");
+            button.EnableInClassList("off", game.Cash < loan.Due);
             col.Add(button);
-            if (game.Cash < loan.owed) col.Add(Hud.Text($"{Lang.Money(loan.owed - game.Cash)} short", "loan-why"));
+            if (game.Cash < loan.Due) col.Add(Hud.Text($"{Lang.Money(loan.Due - game.Cash)} short", "loan-why"));
+            if (loan.free <= 0) return;
+            col.Add(clocks[l] = Hud.Text(FreeText(loan), "loan-free"));
+        }
+
+        static string FreeText(Loan loan) => $"No interest if you pay it all in the next {Mathf.CeilToInt(loan.free)} seconds.";
+
+        /// Açık penceredeki faizsiz süre: her kare yazılır, bitince pencere yeniden dolar.
+        void Clocks()
+        {
+            if (clocks.Count == 0 || body?.panel == null) return;
+            foreach (var l in lenders)
+            {
+                if (!clocks.TryGetValue(l, out var text)) continue;
+                var loan = debt.Of(l);
+                if (loan.left == 0 || loan.free <= 0) { Fill(); return; }
+                text.text = FreeText(loan);
+            }
         }
 
         static void Row(VisualElement col, string name, string value)
@@ -136,6 +170,14 @@ namespace Casino.Tycoon
 
         void Borrow(Lender l, int amount)
         {
+            if (l == Lender.Shark && asked != amount && debt.WhyNot(l, amount) == null)
+            {
+                Sfx.Play("click");
+                asked = amount;
+                Fill();
+                return;
+            }
+            asked = 0;
             if (!debt.Borrow(l, amount)) { Sfx.Play("no"); return; }
             Sfx.Play("chip");
             Fill();

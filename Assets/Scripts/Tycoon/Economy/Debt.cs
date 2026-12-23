@@ -13,6 +13,8 @@ namespace Casino.Tycoon
         public const int BankNights = 7, SharkNights = 5;
         /// Üst üste bu kadar kaçan taksit haciz demektir.
         public const int Misses = 3;
+        /// Ekip kararı (#420): borç bu kadar gerçek saniye içinde kapatılırsa faiz alınmaz.
+        public const float FreeSeconds = 60;
 
         // ---------- kredi notu ve banka limiti (BALANCE 8.1) ----------
         public const int Score = 50, OnTime = 2, Missed = -6;
@@ -54,6 +56,10 @@ namespace Casino.Tycoon
         public bool grace;
         /// Son kaçan taksitin gecesi: tefecinin adamları ertesi sabah gelir.
         public int missedAt;
+        /// Faizsiz kapatmak için kalan gerçek saniye. Kayda girer, oyunu açıp kapatmak süreyi yenilemez.
+        public float free;
+        /// Şimdi kapatmanın bedeli.
+        public int Due => free > 0 ? principal : owed;
         /// Sıradaki ödeme. Son taksit kalanın hepsidir.
         public int Instalment => left <= 1 ? owed : Mathf.RoundToInt(owed / (float)left);
     }
@@ -156,6 +162,7 @@ namespace Casino.Tycoon
             loan.principal = amount;
             loan.owed = Total(l, amount);
             loan.left = Nights(l);
+            loan.free = DebtNumbers.FreeSeconds;
             G.Add(Stat.Cash, amount, Line(l));
         }
 
@@ -172,11 +179,26 @@ namespace Casino.Tycoon
         public bool PayOff(Lender l)
         {
             var loan = Of(l);
-            if (G.Phase != Phase.Day || loan.left == 0 || G.Cash < loan.owed) return false;
+            if (G.Phase != Phase.Day || loan.left == 0 || G.Cash < loan.Due) return false;
+            loan.owed = loan.Due;
             Money(l, loan.owed);
             Clear(l);
             G.Save();
             return true;
+        }
+
+        /// Gerçek zaman geçti: faizsiz süre azalır. Oyun duraklamışken çağrılmaz (LoanView).
+        public void Wait(float seconds)
+        {
+            bool over = false;
+            foreach (var l in lenders)
+            {
+                var loan = Of(l);
+                if (loan.left == 0 || loan.free <= 0) continue;
+                loan.free = Mathf.Max(0, loan.free - seconds);
+                over |= loan.free <= 0;
+            }
+            if (over) G.Save();
         }
 
         /// Sıradaki taksidi kasadan alır.
@@ -186,6 +208,7 @@ namespace Casino.Tycoon
             if (loan.left == 0) return;
             Money(l, loan.Instalment);
             loan.misses = 0;
+            loan.free = 0; // ilk taksit faiziyle ödendi
             if (--loan.left <= 0 || loan.owed <= 0) Clear(l);
         }
 
@@ -204,6 +227,7 @@ namespace Casino.Tycoon
         {
             var loan = Of(l);
             loan.misses++;
+            loan.free = 0;
             loan.missedAt = G.Night;
             if (l == Lender.Bank) Data.score = Mathf.Clamp(Data.score + DebtNumbers.Missed, 0, 100);
             string who = l == Lender.Bank ? "the bank" : "Rıza";
