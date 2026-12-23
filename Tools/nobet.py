@@ -112,8 +112,8 @@ def attach_branches(jobs, names):
         j.branch = next((n for n in names if re.match(rf"is-0*{j.no}(-|$)", n)), None)
 
 
-def waiting(jobs, number):
-    """Bu iş bitmeden başlayamayan işlerin sayısı, zincirin sonuna kadar."""
+def behind(jobs, number):
+    """Bu iş bitmeden başlayamayan işler, zincirin sonuna kadar."""
     seen, stack = set(), [number]
     while stack:
         n = stack.pop()
@@ -121,12 +121,22 @@ def waiting(jobs, number):
             if n in j.deps and j.number not in seen:
                 seen.add(j.number)
                 stack.append(j.number)
-    return len(seen)
+    return seen
 
 
-def chain(jobs, number):
+def waiting(jobs, number):
+    return len(behind(jobs, number))
+
+
+def chain(jobs, number, path=()):
     """Bu işin arkasındaki en uzun zincir: kritik yol buradan geçer."""
-    return max((1 + chain(jobs, j.number) for j in jobs if number in j.deps), default=0)
+    path += (number,)
+    return max((1 + chain(jobs, j.number, path) for j in jobs if number in j.deps and j.number not in path), default=0)
+
+
+def loops(jobs):
+    """Birbirini bekleyen işler. Hiçbiri başlayamaz, issue'daki "Önce bitmeli" satırını insan düzeltmeli."""
+    return sorted(j.number for j in jobs if j.number in behind(jobs, j.number))
 
 
 def is_ready(jobs, job):
@@ -271,6 +281,10 @@ class Nobet:
         c = gh(f"repos/{REPO}/commits/main")
         if s["main"] and s["main"] != c["sha"] and (c.get("author") or {}).get("login") != self.me:
             self.say(f"MAIN ILERLEDI {c['sha'][:7]} {c['commit']['author']['name']}: {c['commit']['message'].splitlines()[0]}")
+        ring = loops(self.jobs)
+        if ring and ring != s.get("ring"):
+            self.say("DONGU " + ", ".join(f"#{n}" for n in ring) + " birbirini bekliyor, hiçbiri başlayamaz. 'Önce bitmeli' satırlarını düzeltin.")
+        s["ring"] = ring
         s["main"], s["comments"], s["since"] = c["sha"], sorted(seen)[-500:], start
         if not self.dry:
             with open(self.file + ".tmp", "w", encoding="utf-8") as f:
@@ -290,7 +304,9 @@ class Nobet:
         for j in self.jobs:
             if j.branch:
                 print(f"  #{j.number} [{j.no}] {j.title}: {j.owner or 'sahipsiz'}, dal {j.branch}")
-        print(f"ALINABİLİR ({self.me} için sırayla)")
+        if loops(self.jobs):
+            print("DÖNGÜ, birbirini bekliyor:", ", ".join(f"#{n}" for n in loops(self.jobs)))
+        print("ALINABİLİR, sırayla")
         for j in candidates(self.jobs, self.people, self.me, t):
             print(f"  #{j.number} [{j.no}] {j.title}: {waiting(self.jobs, j.number)} iş bunu bekliyor")
 

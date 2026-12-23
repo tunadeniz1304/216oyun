@@ -234,15 +234,17 @@ function hesapla() {
     j.ortak = !!j.b; j.kim = j.ortak ? "Üçü birlikte" : j.o.length ? ad(j.o[0]) : "";
   }
   // Nöbetteki sırayla aynı: en çok işi bekleten, eşitse arkasındaki zinciri uzun olan önce alınır.
-  const zincir = n => Math.max(0, ...var_.get(n).alt.filter(k => var_.get(k).s === "open").map(k => 1 + zincir(k)));
+  const zincir = (n, y = [n]) => Math.max(0, ...var_.get(n).alt.filter(k => var_.get(k).s === "open" && !y.includes(k)).map(k => 1 + zincir(k, [...y, k])));
   const bas = acik.filter(j => j.durum === "hazir" && !j.ortak).sort((a, b) => b.arka - a.arka || zincir(b.n) - zincir(a.n) || a.n - b.n)[0]; if (bas) bas.siradaki = true;
   // Diyagram yalnız kalan işleri çizer; başka bir işin üzerinden zaten geçen bağ ayrıca çizilmez.
-  for (const j of acik) j.yakin = j.engel.filter(p => !j.engel.some(q => q !== p && var_.get(q).once.has(p)));
+  const halka = (a, b) => var_.get(a).once.has(b) && var_.get(b).once.has(a); // yanlışlıkla birbirini bekleyen işler: ok çizilmez, kartta yazar
+  for (const j of acik) j.dongu = j.once.has(j.n);
+  for (const j of acik) j.yakin = j.engel.filter(p => !halka(p, j.n) && !j.engel.some(q => q !== p && var_.get(q).once.has(p)));
   return {isler, acik, var_};
 }
 const not = j => j.durum === "suruyor" ? (j.ortak ? "Üçü birlikte yapıyor" : j.kim ? `${j.kim} yapıyor` : "Yapılıyor") + (j.pr ? ", PR açık" : "")
   : j.durum === "hazir" ? (j.arka ? `${j.arka} iş bunu bekliyor` : "Bekleyeni yok")
-  : j.durum === "bekliyor" ? "Önce " + j.yakin.map(n => H.var_.get(n).no).sort((a, b) => a - b).join(", ") : j.kim;
+  : j.dongu ? "Döngü: işler birbirini bekliyor" : j.durum === "bekliyor" ? "Önce " + j.yakin.map(n => H.var_.get(n).no).sort((a, b) => a - b).join(", ") : j.kim;
 
 /* ---- yerleşim: sütun, işin en erken başlayabileceği adım; bir işten çıkan yollar tek hattan gider ---- */
 function yerlestir({acik, var_}, W) {
