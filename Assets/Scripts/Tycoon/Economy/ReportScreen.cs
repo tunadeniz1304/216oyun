@@ -284,6 +284,12 @@ namespace Casino.Tycoon
             text.Add(Hud.Text(EventTexts.Name(Speaker.Necmi), "rp-who"));
             text.Add(Hud.Text(Necmi.About(r, G.Venue?.tier ?? 1), "rp-line"));
             foreach (var note in r.notes) col.Add(Hud.Text(note, "rp-note"));
+            foreach (var note in r.good)
+            {
+                var line = Hud.Text(note, "rp-note");
+                line.AddToClassList("good");
+                col.Add(line);
+            }
         }
 
         static void Gauges(VisualElement col, NightReport r)

@@ -16,6 +16,8 @@ namespace Casino.Tycoon
         /// Hesaptaki müşterinin salondaki hâli. Gitmişse null.
         public Agent BodyOf(Guest g) => bodies.TryGetValue(g, out var a) && a ? a : null;
 
+        /// Karşılanmayı bekleyen (6.2) kapının sağında durur: kemer onu saklamaz, girenlerin yolunu da kesmez.
+        static readonly Vector2 BesideDoor = new(.6f, -1.5f);
         static bool IsPlay(Seat s) => s.spec.kind is SeatKind.Table or SeatKind.Slot;
         static PlacedItem Item(int id) => W.items.TryGetValue(id, out var p) ? p : null;
         /// Eşyada müşterinin ulaşabildiği yer sayısı. Salon yoksa null.
@@ -37,6 +39,7 @@ namespace Casino.Tycoon
         void Think(Agent a, Guest g)
         {
             if (g.why != Leave.None) { a.SendOut(); return; }
+            if (g.table == null && Sim.Kept(g)) { if (!a.GoNear(C.DoorInside + BesideDoor, Act.Look, 1, a.transform.position + Vector3.right)) a.Halt(Act.Look, 1); return; }
             if (g.table != null && Item(g.table.id) is { } p && p) { if (Free(p, a) is { } s && a.GoToSeat(s)) return; if (a.GoNear(new Vector2(p.data.x, p.data.z), Act.Look, 1.5f, p.transform.position)) return; }
             else if (Random.value < .5f && Lounge(g) is { } s && a.GoToSeat(s)) return;
             if (!W.nav.RandomFree(W.nav.Region(C.DoorInside), out var spot) || !a.GoNear(spot, Act.Look, Random.Range(1.5f, 3))) a.Halt(Act.Look, 1);
