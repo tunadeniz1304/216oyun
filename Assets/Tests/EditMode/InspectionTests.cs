@@ -2,6 +2,7 @@ using System.Linq;
 using Casino.Tycoon;
 using NUnit.Framework;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace Casino.Tests
 {
@@ -265,6 +266,116 @@ namespace Casino.Tests
             Assert.AreEqual(cash - fine - fine / 2, g.Cash);
             Assert.AreEqual(50 + PoliceNumbers.TaxBribeHeat, g.Get(Stat.Heat), .001f);
             Assert.AreEqual(PoliceNumbers.TaxBribeHeat, Line(Stat.Heat, "Bribed the inspector"), .001f);
+        }
+
+        // ---------- 5.2 rozet ----------
+        class Brawl : BrawlEvent { public override float Chance => 0; }
+
+        NightShift shift; HiddenGuests hidden;
+
+        /// Kapıları açık, masaları dolu bir 2. mekân; kendiliğinden sivil polis ve hileci gelmez.
+        void Hall(int doorman)
+        {
+            events = new Events(new OfficerEvent(), new Brawl(), new BrawlCard());
+            staff = new Staff(); shift = new NightShift(); hidden = new HiddenGuests();
+            var mix = new Probe { mods = m => { m.Times(Guests.PullOf(GuestType.Cheat), 0, "test"); m.Times(Guests.PullOf(GuestType.Undercover), 0, "test"); } };
+            g = Make.Map(staff, new Wear(), shift, hidden, events, mix);
+            g.Core.seed = 1;
+            g.MoveIn(Make.Room(2), 0);
+            for (int i = 0; i < 12; i++)
+            {
+                var d = Catalog.Get("slot").NewData();
+                d.id = g.Venue.hall.nextId++;
+                g.Venue.hall.items.Add(d);
+            }
+            g.Set(Stat.Cash, 50000, "test");
+            if (doorman > 0) staff.ForceHire(Role.Doorman).skill = doorman;
+            Assert.IsTrue(g.OpenNight(), g.WhyClosed());
+            Run(30);
+            foreach (var x in shift.Sim.Inside) { x.wallet = 100000; x.mood = 100; }
+        }
+
+        void Run(float seconds) { for (float t = 0; t < seconds && g.Phase == Phase.Night; t += .05f) g.Tick(.05f); }
+        /// Son oturanlardan biri sivil polis olur; kavga ilk oturanlardan çıkar.
+        Guest Cop()
+        {
+            var cop = shift.Sim.Inside.Last(x => x.table != null && x.hands > 0);
+            cop.kind = GuestType.Undercover;
+            return cop;
+        }
+        Live Badge() => events.Lives.FirstOrDefault(l => l.what is OfficerEvent);
+        float Seen() => Line(Stat.Heat, "Undercover officer");
+
+        [Test] public void A_doorman_spots_the_officer()
+        {
+            Hall(doorman: 5);
+            Assert.IsNull(Badge());
+            var cop = Cop();
+            Run(1);
+            Assert.AreSame(cop, Badge()?.guest);
+            Run(5);
+            Assert.AreSame(cop, Badge()?.guest, "rozetin süresi dolmaz");
+            Assert.AreEqual(1, events.Lives.Count(l => l.what is OfficerEvent));
+        }
+
+        [Test] public void Without_a_doorman_no_badge()
+        {
+            Hall(doorman: 0);
+            Cop();
+            Run(5);
+            Assert.IsNull(Badge());
+            CollectionAssert.IsEmpty(hidden.Known);
+        }
+
+        [Test] public void A_click_does_not_remove_the_officer()
+        {
+            Hall(doorman: 5);
+            var cop = Cop();
+            Run(1);
+            var badge = Badge();
+            var body = new GameObject("cop").AddComponent<Agent>();
+            badge.agent = body;
+            events.Attend(badge);
+            Assert.IsFalse(events.Clicked(body), "tıklama müşteri kartına geçer");
+            Assert.AreSame(badge, Badge());
+            Assert.AreEqual(Leave.None, cop.why);
+            badge.agent = null;
+            Object.DestroyImmediate(body.gameObject);
+        }
+
+        [Test] public void The_badge_ends_when_the_officer_leaves()
+        {
+            Hall(doorman: 5);
+            var cop = Cop();
+            Run(1);
+            shift.Sim.SendAway(cop);
+            Run(.1f);
+            Assert.IsNull(Badge());
+            Assert.AreEqual(0, Seen());
+        }
+
+        [Test] public void Trouble_with_the_badge_on_costs_heat_once()
+        {
+            Hall(doorman: 5);
+            var cop = Cop();
+            Run(1);
+            Assert.IsNotNull(Badge());
+            Assert.IsNotNull(events.Start("1.2"));
+            Run(HiddenNumbers.SeeSeconds + 1);
+            Assert.AreEqual(HiddenNumbers.SeenHeat, Seen());
+            Assert.AreEqual(Leave.SentAway, cop.why);
+            Assert.IsNull(Badge());
+        }
+
+        [Test] public void Other_instant_events_still_answer_clicks()
+        {
+            Hall(doorman: 5);
+            var brawl = events.Start("1.2");
+            var body = new GameObject("brawler").AddComponent<Agent>();
+            brawl.agent = body;
+            Assert.IsTrue(events.Clicked(body));
+            CollectionAssert.DoesNotContain(events.Lives.ToList(), brawl);
+            Object.DestroyImmediate(body.gameObject);
         }
     }
 }

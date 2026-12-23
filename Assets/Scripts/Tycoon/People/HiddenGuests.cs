@@ -17,6 +17,8 @@ namespace Casino.Tycoon
         public const float StealPerBet = .12f;
         /// İlk elden kaç saniye sonra işaretlenir: kamera kesin, kapı görevlisi yetenek puanı başına şansla. Öneri.
         public const float CameraSeconds = 5, DoormanSeconds = 10, DoormanSpots = .15f;
+        /// Salona yerleşen sivil polisi en iyi kapı görevlisi, yetenek puanı başına bu şansla tanır (5.2). Öneri.
+        public const float DoormanKnowsCop = .2f;
         /// Sivil polis, sarhoş ve kavga toplam bu kadar sürerse görür ("hemen çözün"). Öneri.
         public const float SeeSeconds = 5;
         public const int SeenHeat = 15;
@@ -38,6 +40,9 @@ namespace Casino.Tycoon
         readonly List<Guest> flagged = new();
         /// Yakalananlar: bir daha çalmaz, işaretlenmez.
         readonly HashSet<Guest> caught = new();
+        /// Kapı görevlisinin baktığı ve tanıdığı sivil polisler: her birine bir kere bakılır.
+        readonly HashSet<Guest> looked = new();
+        readonly List<Guest> known = new();
         float trouble; bool seen; int total;
 
         /// NightShift (0) ve NightFloor'dan (10) sonra bağlanır: beden hazır olur.
@@ -50,6 +55,8 @@ namespace Casino.Tycoon
         public IReadOnlyList<Guest> Flagged => flagged;
         /// İçerideki sivil polis, yoksa null.
         public Guest Cop => Sim?.Inside.Find(g => g.kind == GuestType.Undercover);
+        /// Kapı görevlisinin tanıdığı polisler; gitmiş olanlar da durur.
+        public IReadOnlyList<Guest> Known => known;
         /// Polis olayı gördü.
         public event Action<Guest> Saw;
 
@@ -81,6 +88,8 @@ namespace Casino.Tycoon
             spotAt.Clear();
             flagged.Clear();
             caught.Clear();
+            looked.Clear();
+            known.Clear();
             trouble = 0;
             seen = false;
             total = 0;
@@ -129,7 +138,18 @@ namespace Casino.Tycoon
             // atlanan gecede bakacak kimse yok: işaret de görme de olmaz
             if (G.Skipping || Sim is not { } sim) return;
             Flag(sim);
+            Recognise(sim);
             Watch(sim, dt);
+        }
+
+        void Recognise(NightSim sim)
+        {
+            foreach (var g in sim.Inside)
+            {
+                if (g.kind != GuestType.Undercover || sim.Time - g.arrive < NightNumbers.WalkTime || !looked.Add(g)) continue;
+                int best = G.Find<Staff>()?.Best(Role.Doorman) ?? 0;
+                if (G.Dice("know " + g.no).NextDouble() < HiddenNumbers.DoormanKnowsCop * best) known.Add(g);
+            }
         }
 
         void Flag(NightSim sim)
