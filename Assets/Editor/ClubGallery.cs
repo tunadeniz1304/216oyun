@@ -37,13 +37,13 @@ namespace Casino.EditorTools
             yield return 4;
             Check(MoveWindow == null && G.Phase == Phase.Map && G.Venue.tier == 1, "geri dönmek bir şeyi değiştirdi");
 
-            // parası ucu ucuna yeten: açılış avansı ekranda söylenir
+            // parası ucu ucuna yeten: ilk masaya para kalmayacağı ekranda söylenir
             G.Set(Stat.Cash, 6150, "Test");
             yield return 4;
             Click(Root.Q(className: "map-buy"));
             yield return Quiet;
-            Look("1_pick_advance");
-            Check(Root.Q(className: "move-note") != null, "avans söylenmedi");
+            Look("1_pick_no_money");
+            Check(Root.Q(className: "move-note") != null, "masa parası kalmadığı söylenmedi");
             Click(Root.Q(className: "move-back"));
             G.Set(Stat.Cash, 6400, "Test");
             yield return 4;

@@ -107,14 +107,12 @@ namespace Casino.Tycoon
         /// Harcamalar kapalı olduğu için olağan oyunda gerekmez; olay kartı, eski kayıt gibi yollar için durur. Verilen parayı döner.
         public int Advance()
         {
-            if (G.Phase != Phase.Day || Step != GuideStep.Table) return 0;
-            int missing = Missing(G.Cash);
-            if (missing > 0) G.Add(Stat.Cash, missing, AdvanceName);
+            if (G.Phase != Phase.Day || Step != GuideStep.Table || Cheapest is not { } table) return 0;
+            int missing = Mathf.CeilToInt(Economy.Price(table.NewData())) - G.Cash;
+            if (missing <= 0) return 0;
+            G.Add(Stat.Cash, missing, "Opening advance");
             return missing;
         }
-        public const string AdvanceName = "Opening advance";
-        /// Kasada bu kadar para varken en ucuz oyuna ne kadar eksik kalır? Taşınınca da sorulur (Moving).
-        public int Missing(int cash) => Cheapest is { } table ? Mathf.Max(0, Mathf.CeilToInt(Economy.Price(table.NewData())) - cash) : 0;
 
         // ---------- ekran ve deneme ----------
         public override void BuildUI(TycoonHud hud) => GuideView.Attach(hud, this, G);

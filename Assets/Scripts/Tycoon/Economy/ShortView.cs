@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 namespace Casino.Tycoon
 {
     /// Kasa eksiyken gündüzün ekranı: sağ üstte ne kadar eksik olduğu, ortada satılabilecek eşyalar. Pencere her sabah bir kere kendisi açılır.
-    /// Banka ve tefeci (#325) bu pencereye eklenecek.
+    /// Para bulmanın öteki yolu aynı penceredeki düğmedir: borç (LoanView).
     public class ShortView : MonoBehaviour
     {
         const string Title = "The till is below zero";
@@ -36,7 +36,7 @@ namespace Casino.Tycoon
             }
             if (panel == null) Build();
             if (shown != game.Cash) owed.text = Lang.Money(shown = game.Cash);
-            if (told == game.Night || hud.Blocks || game.Find<Events>()?.Card != null) return;
+            if (told == game.Night || hud.Blocks || game.Find<Events>()?.Card != null || game.Find<Debt>()?.News == true) return;
             told = game.Night;
             Open();
         }
@@ -62,8 +62,9 @@ namespace Casino.Tycoon
             body.Clear();
             var items = costs.ForSale;
             body.Add(Hud.Text(items.Count > 0
-                ? $"You are {Lang.Money(-game.Cash)} short. Sell something to open the doors tonight."
+                ? $"You are {Lang.Money(-game.Cash)} short. Sell something or borrow to open the doors tonight."
                 : "There is nothing left to sell. Open the doors and earn it back.", "short-line"));
+            if (game.Find<Debt>() is { } debt) body.Add(Hud.Btn(Ico.Coin, "Borrow money", debt.OpenWindow, null, "short-borrow"));
             if (items.Count == 0) return;
 
             var scroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };

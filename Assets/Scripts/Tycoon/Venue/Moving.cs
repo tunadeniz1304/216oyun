@@ -34,13 +34,6 @@ namespace Casino.Tycoon
             G.Set(Stat.Heat, MoveNumbers.HeatAfter(heat), "New address");
         }
 
-        /// Yeni mekân boştur, bedeli de kasanın hepsi olabilir: bir masa parası kalmazsa oyun orada kilitlenirdi.
-        /// Eksiği ilk mekândaki açılış avansı tamamlar (DECISIONS D-30 D), taşınma ekranı da bunu söyler.
-        public override void MovedIn()
-        {
-            if (Past.Count > 0 && G.Find<FirstNight>()?.Missing(G.Cash) is > 0 and var missing) G.Add(Stat.Cash, missing, FirstNight.AdvanceName);
-        }
-
         /// Bu sistemden önceki kayıt: ne zaman girildiği bilinmiyor, açılış gecesi geçmiş sayılır.
         public override void Loaded()
         {

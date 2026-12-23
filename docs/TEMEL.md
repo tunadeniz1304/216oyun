@@ -286,7 +286,7 @@ PoliceNumbers.BribeHeat(paid, Goals.Has(VenueDefs.FiveQuietNights));   // komise
 
 ## Mekân değiştirme
 
-Haritada "Buy" taşınma ekranını açar (`MoveView`): oyuncu kimin geleceğini seçer, `CityMap.Buy(mekân, gelenler)` öder ve taşır. Ortak kuralları `Venue/Moving.cs` tutar: itibar 10 düşer, ısı yarıya iner, bir masa parası kalmadıysa eksiği açılış avansı tamamlar. Yeni mekân boş başlar, eskisi **olduğu gibi** kayıtta kalır.
+Haritada "Buy" taşınma ekranını açar (`MoveView`): oyuncu kimin geleceğini seçer, `CityMap.Buy(mekân, gelenler)` öder ve taşır. Ortak kuralları `Venue/Moving.cs` tutar: itibar 10 düşer, ısı yarıya iner. Yeni mekân boş başlar, eskisi **olduğu gibi** kayıtta kalır.
 
 ```csharp
 Moving.Past;                             // arkada kalan mekânlar, ilk alınandan başlayarak
@@ -303,7 +303,7 @@ G.Venue.moved; G.Venue.opened;           // taşınılan ve kapıların ilk aç�
 | Her mekân için ayrı ama salonda değil (ev sahibinin zammı) | Kendi kaydında, `tier` ile (`Building.houses`) |
 | Eski mekânda kalmalı, yenisinde baştan başlamalı | `MovingOut(old)` içinde `old`'a yaz, kendi kaydından sil (`Staff`) |
 | Yalnız o mahalleye ya da güne ait | `MovedIn` içinde sıfırla (`Guests`, `CityNights`) |
-| Oyuncunun kendisine ait | Hiçbir şey yapma, kendiliğinden gelir (hedefler, sayaçlar, olayların bekleme süresi) |
+| Oyuncunun kendisine ait | Hiçbir şey yapma, kendiliğinden gelir (hedefler, sayaçlar, borç, olayların bekleme süresi) |
 
 - Eşya numaraları her salonda 1'den başlar. Eşya numarası tutan kayıt (krupiyenin masası) taşınınca sıfırlanmalı.
 - `Rooms`, `Renovation`, `Wear`, `G.OutOfUse` ve `G.Value` yalnız içinde oturulan mekânı bilir. Eski mekân için `VenueData`'yı doğrudan oku.
@@ -398,6 +398,22 @@ Bu ikisi örnek, sayıları ve etkileri kendi işinde belirle. Depoda çalışan
 - Sabit geceler `EventCalendar` içinde.
 - Başka bir sistemden başlatmak: `G.Find<Events>().Start("2.1")` (anlık), `.Open("6.4")` (kart).
 - Denemek: **F1** menüsünde 43 olayın düğmesi var; yazılmayanlar "Not made yet" der.
+
+## Borç
+
+`Economy/Debt.cs` bankayı ve tefeci Rıza'yı tutar (`Order` 38: taksit kiradan ve maaştan önce), ekranı `LoanView.cs`.
+
+```csharp
+var debt = G.Find<Debt>();
+debt.Of(Lender.Shark).left;               // kalan taksit, 0: borç yok
+debt.WhyNot(Lender.Bank, 500);            // null: alınabilir
+debt.Borrow(Lender.Bank, 500);
+G.Report.Profit;                          // gecenin kârı: anapara sayılmaz, faiz giderdir
+```
+
+- Kâr soran kod `Total(Stat.Cash, false)` yerine `NightReport.Profit` okur.
+- Üç kaçan taksitte sabah haciz olur: eşyalar `Shop.Forget` ile bedelsiz gider. Borç kapanmaz ya da son oyun giderse `Debt.Ending`.
+- Sayıların hepsi `Debt.cs` başındaki `DebtNumbers` içinde, yeraltı kartları `UnderworldEvents.cs` içinde.
 
 ## Kayıt
 

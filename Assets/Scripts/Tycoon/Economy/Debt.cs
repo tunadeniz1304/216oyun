@@ -1,0 +1,328 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace Casino.Tycoon
+{
+    /// Borcun ve yeraltı olaylarının bütün sayıları. Denge işi (#343) burayı ayarlar.
+    public static class DebtNumbers
+    {
+        // ---------- banka ve tefeci (BALANCE bölüm 8) ----------
+        public const float BankRate = .1f, SharkRate = .3f;
+        public const int BankNights = 7, SharkNights = 5;
+        /// Üst üste bu kadar kaçan taksit haciz demektir.
+        public const int Misses = 3;
+
+        // ---------- kredi notu ve banka limiti (BALANCE 8.1) ----------
+        public const int Score = 50, OnTime = 2, Missed = -6;
+        public const float LimitShare = .5f, ScoreBase = .5f;
+        /// Öneri: kahvehane (ön cephe) alınınca limit bu kadar büyür.
+        public const float FrontTimes = 1.25f;
+        /// Limit ve hazır tutarlar bunun katıdır.
+        public const int Round = 50;
+        /// Öneri: tefecinin hazır tutarları ve mekâna göre çarpanı.
+        public static readonly int[] SharkOffers = { 500, 1000, 2500, 5000 };
+        public static readonly int[] SharkByTier = { 1, 3, 8 };
+
+        // ---------- 7.1 harç (öneri) ----------
+        public static readonly int[] Protection = { 150, 400, 900 };     // mekâna göre
+        public const float Haggle = .2f, HagglePerReputation = .007f, HaggleMost = .9f;
+        public const int FightHeat = 6, FightLoyalty = 1;
+
+        // ---------- 7.2 tefecinin adamları (öneri) ----------
+        public const float MoreTime = .1f;
+        public const int BrawlHeat = 8, BrawlSatisfaction = 8;
+
+        // ---------- 7.3 kara para (öneri) ----------
+        public static readonly int[] Dirty = { 1500, 1500, 4000 };       // mekâna göre, 2. mekândan gelir
+        public const int DirtyHeat = 20, DirtyTrust = 8;
+        public const float DirtyLowTrust = 2, DirtyMidTrust = 1, DirtyHighTrust = .5f;
+    }
+
+    public enum Lender { Bank, Shark }
+
+    /// Tek borç. left 0: borç yok.
+    [Serializable]
+    public class Loan
+    {
+        /// Kalan toplam, içindeki anapara, kalan taksit, üst üste kaçan.
+        public int owed, principal, left, misses;
+        /// Bu gece taksit istenmez.
+        public bool grace;
+        /// Son kaçan taksitin gecesi: tefecinin adamları ertesi sabah gelir.
+        public int missedAt;
+        /// Sıradaki ödeme. Son taksit kalanın hepsidir.
+        public int Instalment => left <= 1 ? owed : Mathf.RoundToInt(owed / (float)left);
+    }
+
+    /// Banka ve tefeci borcu, taksit ve haciz. Ekransız çalışır; ekranı LoanView gösterir.
+    public class Debt : GameSystem<Debt.Save>
+    {
+        [Serializable] public class Save { public Loan bank = new(), shark = new(); public int score = DebtNumbers.Score; }
+
+        /// Game.Ending: borca yetmeyen haciz.
+        public const string Ending = "debt";
+        /// Para satırlarının adları. İlk ikisi anaparadır, kâra sayılmaz.
+        public const string BankLoan = "Bank loan", SharkLoan = "Rıza’s loan", Interest = "Loan interest";
+        /// Kaçan taksidin rapordaki cümlesi bununla başlar.
+        public const string MissedNote = "Missed payment";
+
+        static readonly Lender[] lenders = { Lender.Bank, Lender.Shark };
+
+        /// Kira ve maaştan (40) önce; Events'ten (20) sonra: sabah kartını sıraya koyabilsin.
+        public override int Order => 38;
+
+        /// Bu sabah el konulan eşyalar ve gelenler. Kayda girmez.
+        public List<string> TakenToday { get; } = new();
+        public List<Lender> CameToday { get; } = new();
+        /// Haciz oldu, penceresi daha gösterilmedi.
+        public bool News;
+
+        public Loan Of(Lender l) => l == Lender.Bank ? Data.bank : Data.shark;
+        /// Borcu sil.
+        void Clear(Lender l)
+        {
+            if (l == Lender.Bank) Data.bank = new Loan();
+            else Data.shark = new Loan();
+        }
+
+        public static string Line(Lender l) => l == Lender.Bank ? BankLoan : SharkLoan;
+        public static int Nights(Lender l) => l == Lender.Bank ? DebtNumbers.BankNights : DebtNumbers.SharkNights;
+        public static float Rate(Lender l) => l == Lender.Bank ? DebtNumbers.BankRate : DebtNumbers.SharkRate;
+        /// Alınan paraya karşılık ödenecek toplam.
+        public static int Total(Lender l, int amount) => amount + Mathf.RoundToInt(amount * Rate(l));
+        /// Bu tutarı alınca gecelik taksit.
+        public static int PerNight(Lender l, int amount) => Mathf.RoundToInt(Total(l, amount) / (float)Nights(l));
+
+        // ---------- banka limiti ----------
+        /// Mekânın fiyatı ve içindeki eşyaların standart fiyatları.
+        public int VenueValue
+        {
+            get
+            {
+                if (G.Venue == null) return 0;
+                float value = VenueDefs.Of(G.Venue.tier)?.price ?? 0;
+                foreach (var d in G.Venue.hall.items) value += Economy.Price(d);
+                return Mathf.RoundToInt(value);
+            }
+        }
+
+        public int BankLimit
+        {
+            get
+            {
+                float limit = VenueValue * DebtNumbers.LimitShare * (DebtNumbers.ScoreBase + Data.score / 100f);
+                if (Rooms.Has(RoomKind.Front)) limit *= DebtNumbers.FrontTimes;
+                return Mathf.FloorToInt((limit + .01f) / DebtNumbers.Round) * DebtNumbers.Round;
+            }
+        }
+
+        /// Dört hazır tutar. Banka limitin çeyrekleri, tefeci sabit tutarlar.
+        public int[] Offers(Lender l)
+        {
+            if (l == Lender.Shark)
+            {
+                int times = DebtNumbers.SharkByTier[Mathf.Clamp(G.Venue?.tier ?? 1, 1, 3) - 1];
+                return DebtNumbers.SharkOffers.Select(x => x * times).ToArray();
+            }
+            int limit = BankLimit;
+            return Enumerable.Range(1, 4).Select(i => Mathf.RoundToInt(limit * i / 4f / DebtNumbers.Round) * DebtNumbers.Round)
+                .Where(x => x > 0).Distinct().ToArray();
+        }
+
+        // ---------- almak ve kapatmak ----------
+        /// null: alınabilir.
+        public string WhyNot(Lender l, int amount)
+        {
+            if (G.Phase != Phase.Day || G.Venue == null) return "Only by day";
+            if (G.Find<FirstNight>()?.Guiding == true) return FirstNight.Later;
+            if (Of(l).left > 0) return "Pay this loan first";
+            if (amount <= 0 || l == Lender.Bank && amount > BankLimit) return "Over your limit";
+            return null;
+        }
+
+        public bool Borrow(Lender l, int amount)
+        {
+            if (WhyNot(l, amount) != null) return false;
+            var loan = Of(l);
+            loan.principal = amount;
+            loan.owed = Total(l, amount);
+            loan.left = Nights(l);
+            G.Add(Stat.Cash, amount, Line(l));
+            G.Save();
+            return true;
+        }
+
+        /// Yalnız gündüz, kalanın hepsi.
+        public bool PayOff(Lender l)
+        {
+            var loan = Of(l);
+            if (G.Phase != Phase.Day || loan.left == 0 || G.Cash < loan.owed) return false;
+            Money(l, loan.owed);
+            Clear(l);
+            G.Save();
+            return true;
+        }
+
+        /// Sıradaki taksidi kasadan alır.
+        internal void Pay(Lender l)
+        {
+            var loan = Of(l);
+            if (loan.left == 0) return;
+            Money(l, loan.Instalment);
+            loan.misses = 0;
+            if (--loan.left <= 0 || loan.owed <= 0) Clear(l);
+        }
+
+        /// Ödenen para iki satırdır: anapara payı borcun adıyla, faiz payı ayrı.
+        void Money(Lender l, int pay)
+        {
+            var loan = Of(l);
+            int part = pay >= loan.owed ? loan.principal : Mathf.Min(loan.principal, Mathf.RoundToInt(loan.principal * (float)pay / loan.owed));
+            loan.owed -= pay;
+            loan.principal -= part;
+            G.Add(Stat.Cash, -part, Line(l));
+            G.Add(Stat.Cash, part - pay, Interest);
+        }
+
+        void Miss(Lender l, NightReport report)
+        {
+            var loan = Of(l);
+            loan.misses++;
+            loan.missedAt = G.Night;
+            if (l == Lender.Bank) Data.score = Mathf.Clamp(Data.score + DebtNumbers.Missed, 0, 100);
+            string who = l == Lender.Bank ? "the bank" : "Rıza";
+            report.notes.Add($"{MissedNote}: {who}, {loan.misses} of {DebtNumbers.Misses}."
+                + (loan.misses >= DebtNumbers.Misses ? " They come in the morning." : ""));
+        }
+
+        // ---------- akış ----------
+        public override void NewGame() => Forget();
+        public override void Loaded() => Forget();
+        void Forget()
+        {
+            TakenToday.Clear();
+            CameToday.Clear();
+            News = false;
+        }
+
+        public override void NightEnd(NightReport report)
+        {
+            foreach (var l in lenders)
+            {
+                var loan = Of(l);
+                if (loan.left == 0) continue;
+                if (loan.grace) loan.grace = false;
+                else if (G.Cash < loan.Instalment) Miss(l, report);
+                else
+                {
+                    Pay(l);
+                    if (l == Lender.Bank) Data.score = Mathf.Clamp(Data.score + DebtNumbers.OnTime, 0, 100);
+                }
+            }
+        }
+
+        public override void DayStart()
+        {
+            Forget();
+            if (Seize()) return;
+            var shark = Data.shark;
+            if (shark.left > 0 && shark.misses > 0 && shark.missedAt == G.Night - 1) G.Find<Events>()?.Data.waiting.Add("7.2");
+        }
+
+        // ---------- haciz ----------
+        /// Üç taksidi kaçan borçlar için eşyalar alınır. true: bu sabah biri geldi.
+        bool Seize()
+        {
+            if (G.Venue == null) return false;
+            foreach (var l in lenders)
+                if (Of(l).left > 0 && Of(l).misses >= DebtNumbers.Misses)
+                {
+                    Seize(l);
+                    if (G.Ending != null) break;
+                }
+            return CameToday.Count > 0;
+        }
+
+        /// En pahalıdan başlar, borç kapanınca durur. Kasaya para girmez.
+        void Seize(Lender l)
+        {
+            CameToday.Add(l);
+            News = true;
+            var hall = G.Venue.hall;
+            float owed = Of(l).owed;
+            bool game = false;
+
+            var order = hall.items.Where(d => Economy.Worth(d) > 0).OrderByDescending(Economy.Worth).ThenBy(d => d.id).ToList();
+            foreach (var d in order)
+            {
+                if (owed <= 0) break;
+                if (!hall.items.Contains(d)) continue; // taşıyıcısıyla birlikte gitmiş
+                foreach (var x in Take(d))
+                {
+                    owed -= Economy.Worth(x);
+                    TakenToday.Add(Lang.T(Catalog.Get(x.type).name));
+                    game |= HouseEdge.Of(x.type) != null;
+                }
+            }
+            Clear(l);
+            if (owed > 0 || game && !hall.items.Exists(d => HouseEdge.Of(d.type) != null)) G.GameOver(Ending);
+        }
+
+        /// Eşyayı ve üstünde asılı olanları salondan bedelsiz çıkarır.
+        List<ItemData> Take(ItemData d)
+        {
+            var hall = G.Venue.hall;
+            var gone = hall.items.Where(i => i.id == d.id || i.host == d.id && Catalog.Get(i.type).wall).ToList();
+            var shop = G.Find<Shop>();
+            foreach (var x in gone) shop?.Forget(x.id);
+            if (World.I && World.I.data == hall)
+            {
+                if (BuildController.I) { BuildController.I.Cancel(); BuildController.I.Select(null); }
+                World.I.Remove(d.id);
+                World.I.ClearUndo(); // geri alma eşyayı geri getirmesin
+            }
+            else hall.items.RemoveAll(gone.Contains);
+            return gone;
+        }
+
+        // ---------- ekran ve deneme ----------
+        internal LoanView view;
+        /// Borç penceresi. Ekran yoksa bir şey olmaz.
+        public void OpenWindow() { if (view) view.Open(); }
+
+        public override void BuildUI(TycoonHud hud) => LoanView.Attach(hud, this, G);
+
+        public override void Dev(DevMenu m)
+        {
+            foreach (var l in lenders)
+            {
+                var lender = l;
+                m.Button($"Borrow from {(lender == Lender.Bank ? "the bank" : "Rıza")}", () =>
+                {
+                    var offers = Offers(lender);
+                    int amount = offers.Length > 1 ? offers[1] : offers.FirstOrDefault();
+                    if (!Borrow(lender, amount)) Hud.I.Toast(WhyNot(lender, amount));
+                });
+            }
+            m.Button("Miss a payment", () =>
+            {
+                foreach (var l in lenders)
+                    if (Of(l).left > 0 && Of(l).misses < DebtNumbers.Misses - 1) Miss(l, G.Core.today);
+            });
+            m.Button("Seizure now", () =>
+            {
+                if (G.Phase != Phase.Day) { Hud.I.Toast("Only by day"); return; }
+                if (Data.bank.left == 0 && Data.shark.left == 0) Borrow(Lender.Shark, Offers(Lender.Shark)[0]);
+                Forget();
+                foreach (var l in lenders)
+                    if (Of(l).left > 0) Of(l).misses = DebtNumbers.Misses;
+                Seize();
+                G.Save();
+            });
+            m.Row("Credit score", () => Data.score.ToString(),
+                ("−", () => Data.score = Mathf.Max(0, Data.score - 10)), ("+", () => Data.score = Mathf.Min(100, Data.score + 10)));
+        }
+    }
+}

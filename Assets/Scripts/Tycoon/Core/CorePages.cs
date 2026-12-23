@@ -34,7 +34,7 @@ namespace Casino.Tycoon
 
         public static void Over(VisualElement page)
         {
-            bool done = G.Ending == Game.NightsDone; var p = Card(page, done ? $"{Tuning.Nights} nights" : "It is over"); if (G.Ending == Police.Ending) p.Add(Hud.Text("The police raided your place and sealed the door.", "end-line")); Row(p, "Cash", Lang.Money(G.Cash)); Row(p, "Total profit", Lang.Money(G.Core.career.profit)); Row(p, "Best night", $"{Lang.Money(G.Core.career.bestNight)}, night {G.Core.career.bestNightNo}");
+            bool done = G.Ending == Game.NightsDone; var p = Card(page, done ? $"{Tuning.Nights} nights" : "It is over"); if (G.Ending == Police.Ending) p.Add(Hud.Text("The police raided your place and sealed the door.", "end-line")); if (G.Ending == Debt.Ending) p.Add(Hud.Text("Your debts took everything that could have paid them back.", "end-line")); Row(p, "Cash", Lang.Money(G.Cash)); Row(p, "Total profit", Lang.Money(G.Core.career.profit)); Row(p, "Best night", $"{Lang.Money(G.Core.career.bestNight)}, night {G.Core.career.bestNightNo}");
             var b = Buttons(p); if (done) b.Add(Hud.Btn(Ico.Next, "Keep playing", G.KeepPlaying, null, "on")); b.Add(Hud.Btn(Ico.Door, "Main menu", GameRunner.I.ToMenu));
         }
     }

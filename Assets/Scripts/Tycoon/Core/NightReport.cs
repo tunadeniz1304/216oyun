@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace Casino.Tycoon
 {
@@ -24,6 +25,18 @@ namespace Casino.Tycoon
         public float Total(Stat s) { float t = 0; foreach (var l in lines) if (l.stat == s) t += l.amount; return t; }
         /// day = true: gündüz alışverişi, false: gecenin kendisi.
         public float Total(Stat s, bool day) { float t = 0; foreach (var l in lines) if (l.stat == s && l.day == day) t += l.amount; return t; }
+
+        /// Gecenin kârı: gecenin para toplamı, alınan ve ödenen anapara sayılmaz. Faiz giderdir.
+        public int Profit
+        {
+            get
+            {
+                float t = 0;
+                foreach (var l in lines)
+                    if (l.stat == Stat.Cash && !l.day && l.why != Debt.BankLoan && l.why != Debt.SharkLoan) t += l.amount;
+                return Mathf.RoundToInt(t);
+            }
+        }
 
         /// Aynı nedenin satırları birleşir. Birbirini götüren satır (al, geri al) silinir.
         internal void Write(Stat s, float amount, string why, bool day)
