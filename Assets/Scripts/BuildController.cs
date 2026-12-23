@@ -35,7 +35,13 @@ namespace Casino
         /// +1 sağa, -1 sola.
         public void Rotate(int dir, bool fine = false)
         {
-            var d = Current; if (d == null || !GameMode.Building) return; float step = fine ? 15 : Catalog.Get(d.type).wall ? 15 : 45; var n = d.Clone(); n.rot = Mathf.Repeat(Mathf.Round(d.rot / 15) * 15 + dir * step, 360); Sfx.Play("turn");
+            var d = Current; if (d == null || !GameMode.Building) return; float step = fine ? 15 : Catalog.Get(d.type).wall ? 15 : 45; var n = d.Clone(); n.rot = Mathf.Repeat(Mathf.Round(d.rot / 15) * 15 + dir * step, 360);
+            if (GameMode.HouseEdge && Catalog.Get(n.type) is { wall: true } def)
+            {
+                n.rot = Tycoon.FixedSize.Tilt(def, n.rot); if (Mathf.Abs(Mathf.DeltaAngle(n.rot, d.rot)) < .01f) { Sfx.Play("no"); return; }
+                if (mode == Mode.Idle && !W.CanPlace(n, out var no)) { Sfx.Play("no"); Hud.I.Toast(no); return; } // sığmayan duvar eşyası çevrilmez
+            }
+            Sfx.Play("turn");
             if (mode == Mode.Idle) { if (!n.Same(d)) { if (!Catalog.Get(n.type).wall) W.ClampToRoom(n); if (!W.CanPlace(n, out var why)) Hud.I.Toast(Lang.T("{0}, yine de çevrildi. Biraz kaydırabilirsin.", why)); W.Replace(n); } } else Carry(n);
         }
 
@@ -44,7 +50,7 @@ namespace Casino
         {
             var d = Current; if (d == null) return; var n = d.Clone(); change(n); if (n.Same(d)) return;
             if (mode != Mode.Idle) { Carry(n); SelectionChanged?.Invoke(); return; }
-            if (!Catalog.Get(n.type).wall) W.ClampToRoom(n); else if (W.HostFrame(n, out _, out _, out _, out float hei)) { var h = World.WallHalf(n); n.u = W.ClampU(n, n.u, h.x); n.h = Mathf.Clamp(n.h, h.y, Mathf.Max(h.y, hei - h.y)); }
+            W.PullIn(n);
             if (!W.CanPlace(n, out var why) && W.CanPlace(d, out _)) { Hud.I.Toast(why); SelectionChanged?.Invoke(); return; }
             if (Tycoon.FirstNight.WhyNot(d, n) is { } later) { Hud.I.Toast(later, true); SelectionChanged?.Invoke(); return; }
             if (!GameMode.Afford(d, n)) { Hud.I.Toast(NoMoney); SelectionChanged?.Invoke(); return; }

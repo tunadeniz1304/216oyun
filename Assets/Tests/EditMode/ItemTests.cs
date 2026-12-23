@@ -83,16 +83,16 @@ namespace Casino.Tests
             Assert.AreEqual(appeal, ItemStats.Value(d, Mod.Appeal)); Assert.AreEqual(comfort, ItemStats.Value(d, Mod.Comfort)); Assert.AreEqual(security, ItemStats.Value(d, Mod.Security)); Assert.AreEqual(privacy, ItemStats.Value(d, Mod.Privacy));
         }
         [Test] public void Slots_are_counted_one_by_one() { var d = D("slot"); foreach (int n in new[] { 1, 3, 8 }) { d.len = n; Assert.AreEqual(800 * n, ItemStats.Price(d)); Assert.AreEqual(15 * n, ItemStats.Nightly(d)); Assert.AreEqual(2 * n, ItemStats.Value(d, Mod.Appeal)); } Assert.IsTrue(ItemStats.Breaks("slot")); }
-        [TestCase("plant")] [TestCase("painting")] [TestCase("rug")] public void Small_decor_costs_100_to_500_and_gives_1_to_3(string key)
+        [TestCase("plant")] [TestCase("painting")] [TestCase("rug")] public void Small_decor_costs_100_to_500_and_gives_1_to_3(string key) { var d = D(key); Assert.That(ItemStats.Price(d), Is.InRange(100, 500)); Assert.That(ItemStats.Value(d, Mod.Appeal), Is.InRange(1, 3)); }
+        /// Boy fiyatı, gideri ve etkiyi değiştirmez (#411).
+        [Test] public void Size_changes_no_number()
         {
-            var def = Catalog.Get(key);
-            foreach (bool big in new[] { false, true })
+            foreach (var r in ItemStats.All.Where(r => r.key != "slot")) foreach (bool big in new[] { false, true })
             {
-                var d = D(key); d.scale = big ? 1.5f : .7f; if (def.len != null) d.len = big ? def.len.max : def.len.min; if (def.wid != null) d.wid = big ? def.wid.max : def.wid.min;
-                Assert.That(ItemStats.Price(d), Is.InRange(100, 500)); Assert.That(ItemStats.Value(d, Mod.Appeal), Is.InRange(1, 3)); if (big && key != "plant") { Assert.AreEqual(500, ItemStats.Price(d)); Assert.AreEqual(3, ItemStats.Value(d, Mod.Appeal)); }
+                var def = Catalog.Get(r.key); var d = D(r.key); d.scale = big ? 1.5f : .7f; if (def.len != null) d.len = big ? def.len.max : def.len.min; if (def.wid != null) d.wid = big ? def.wid.max : def.wid.min;
+                Assert.AreEqual(r.price, ItemStats.Price(d), r.key); Assert.AreEqual(r.nightly, ItemStats.Nightly(d), r.key); foreach (var m in new[] { Mod.Appeal, Mod.Comfort, Mod.Security, Mod.Privacy }) Assert.AreEqual(ItemStats.Value(D(r.key), m), ItemStats.Value(d, m), r.key);
             }
         }
-        [Test] public void Bigger_costs_more_and_does_more() { var d = D("sofa"); d.len = 4; Assert.AreEqual(800, ItemStats.Price(d)); Assert.AreEqual(6, ItemStats.Value(d, Mod.Comfort)); }
         [Test] public void Hanging_height_is_free() { foreach (var key in new[] { "chandelier", "pendant" }) { var d = D(key); int p = ItemStats.Price(d); d.len = Catalog.Get(key).len.max; Assert.AreEqual(p, ItemStats.Price(d), key); } }
         [Test] public void Everything_for_sale_has_a_price_and_the_rest_is_free() { foreach (var r in ItemStats.All) { Assert.That(r.venue, Is.InRange(0, 3), r.key); Assert.AreEqual(r.venue > 0, r.price > 0, r.key); Assert.GreaterOrEqual(r.nightly, 0, r.key); } }
 
@@ -101,7 +101,7 @@ namespace Casino.Tests
         {
             var shop = new Shop(); var g = Make.Day(shop, new ItemShop());
             foreach (var r in ItemStats.All) { var def = Catalog.Get(r.key); Assert.AreEqual(ItemStats.Price(def.NewData()), Economy.Price(def.NewData()), r.key); Assert.AreEqual(r.venue > 0, GameMode.InShop(def), r.key); Assert.AreEqual(r.venue > 1, GameMode.Locked(def), r.key); }
-            var d = D("aircon"); d.id = 1; d.len = .8f; g.Venue.hall.items.Add(d); shop.Settle(); Assert.AreEqual(1500 - ItemStats.Price(d), g.Cash); Assert.Less(ItemStats.Price(d), 700);
+            var d = D("aircon"); d.id = 1; d.len = .8f; g.Venue.hall.items.Add(d); shop.Settle(); Assert.AreEqual(1500 - ItemStats.Price(d), g.Cash); Assert.AreEqual(700, ItemStats.Price(d));
         }
         [Test] public void The_back_room_sells_two_games_and_what_can_break_there()
         {

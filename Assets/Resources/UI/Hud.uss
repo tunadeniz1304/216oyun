@@ -38,6 +38,7 @@
 .card-name { font-size: 15px; -unity-text-align: middle-center; padding: 6px 2px; margin: 0; color: #22303F; }
 
 .side { position: absolute; right: 20px; top: 104px; width: 326px; padding: 14px 16px 16px 16px; }
+.side-scroll { flex-shrink: 1; }
 .side-head { flex-direction: row; justify-content: space-between; align-items: center; margin-bottom: 6px; }
 .side-title { font-size: 21px; margin: 0; padding: 0; }
 .x { width: 32px; height: 32px; align-items: center; justify-content: center; border-radius: 8px; color: #5B6B7B; }

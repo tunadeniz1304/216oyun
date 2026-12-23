@@ -68,6 +68,15 @@ namespace Casino.Tycoon
             return list;
         }
 
+        /// Sahne odasındaki platform ve perde boyunu odadan alır (FixedSize). Başka eşyada null.
+        public static (float len, float wid)? SizeOf(ItemData d, LayoutData hall)
+        {
+            if (d.type is not ("stage" or "curtain")) return null;
+            if (hall.rooms.Find(z => z.room == nameof(RoomKind.Stage) && HallPlan.Of(z).Contains(new Vector2(d.x, d.z))) is not { } zone) return null;
+            var (front, back, _, length) = Platform(zone);
+            return d.type == "stage" ? (length, back - front) : (length, d.wid);
+        }
+
         /// Seyircinin durduğu yer: platformun önü.
         public static Rect Audience(RoomZone z)
         {
