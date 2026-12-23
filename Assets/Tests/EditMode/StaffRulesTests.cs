@@ -183,6 +183,61 @@ namespace Casino.Tests
             Assert.AreEqual("Cleaner", g.Explain(Mod.Comfort).Single().why);
         }
 
+        // ---------- işe alma ekranının yazdıkları (#412) ----------
+        [Test] public void Every_role_says_what_it_does()
+        {
+            foreach (var r in Hireable)
+            {
+                string about = StaffTuning.About(r), gain = StaffTuning.Gain(r);
+                StringAssert.StartsWith(StaffTuning.Title(r) + ": ", about); StringAssert.EndsWith(".", about);
+                StringAssert.StartsWith("Each skill point: ", gain); StringAssert.IsMatch(@"[+-]?\d+", gain);
+                Assert.IsFalse(LangCheck.IsTurkish(about) || LangCheck.IsTurkish(gain), r.ToString());
+                Assert.AreEqual(r == Role.Manager, StaffTuning.CardNote(r) != null);
+            }
+            Assert.AreEqual(Hireable.Length, Hireable.Select(StaffTuning.About).Distinct().Count());
+        }
+
+        [Test] public void The_written_gain_is_what_a_skill_point_really_adds()
+        {
+            var g = Day(out var s, new Wear()); SecondVenue(g); Put(g, "bar", 1); Put(g, "stage", 2); Put(g, "mic", 3); // mikrofon platformun üstünde: şarkıcı çıkabilir
+            void Same(Role r, Mod mod, string text, float unit)
+            {
+                var w = s.ForceHire(r); s.AddSkill(w, -10); float one = g.Value(mod); s.AddSkill(w, 1); float two = g.Value(mod);
+                StringAssert.Contains(string.Format(text, Mathf.RoundToInt(Mathf.Abs(two - one) * unit)), StaffTuning.Gain(r));
+                Assert.AreEqual(text.Contains("+"), two > one, r.ToString());
+                s.Fire(w);
+            }
+            Same(Role.Waiter, Mod.DrinkIncome, "Drink income +{0}%", 100); Same(Role.Bartender, Mod.DrinkIncome, "Drink income +{0}%", 100);
+            Same(Role.Janitor, Mod.Comfort, "Comfort +{0}", 1);
+            Same(Role.Guard, Mod.Security, "Security +{0}", 1); Same(Role.Doorman, Mod.Security, "Security +{0}", 1);
+            Same(Role.Accountant, Mod.Costs, "electricity -{0}%", 100); Same(Role.Technician, Mod.Breakdown, "Breakdowns -{0}%", 100);
+            Same(Role.Singer, Mod.Appeal, "Appeal +{0}", 1); Same(Role.Singer, Mod.Demand, "guests +{0}%", 100);
+        }
+
+        // ---------- masaya oturma (#412) ----------
+        [Test] public void New_dealers_sit_at_the_empty_tables()
+        {
+            var g = Day(out var s); Put(g, "slot", 1); Put(g, "blackjack", 2); Put(g, "hilo", 3); int told = 0; s.Changed += () => told++;
+            var a = s.Hire(Role.Dealer, 0); Assert.AreEqual(1, told, "tek haber");
+            var b = s.Hire(Role.Dealer, 0); var c = s.Hire(Role.Dealer, 0); var guard = s.Hire(Role.Guard, 0);
+            Assert.AreEqual((2, 3, 0, 0), (a.table, b.table, c.table, guard.table)); Assert.AreEqual(0, s.EmptyTables().Count);
+            Assert.AreEqual(0, s.All[0].table, "çırağın yerini oyuncu seçer: ilk gecenin yönlendirmesi bunu öğretir");
+            s.Assign(c, 2); Assert.AreSame(c, s.DealerOf(2)); Assert.AreEqual(0, a.table, "elle değiştirme durur");
+            s.Fire(b); Assert.AreEqual(0, s.ForceHire(Role.Dealer).table);
+        }
+
+        [Test] public void Filling_the_tables_seats_the_best_free_dealers_and_moves_nobody()
+        {
+            var g = Day(out var s); var pupil = s.All[0]; Assert.AreEqual(0, s.FillTables(), "masa yok");
+            var low = s.ForceHire(Role.Dealer); var high = s.ForceHire(Role.Dealer); var busy = s.ForceHire(Role.Dealer); var sold = s.ForceHire(Role.Dealer);
+            foreach (var (w, skill) in new[] { (low, 2), (high, 5), (busy, 1), (sold, 4) }) { s.AddSkill(w, -10); s.AddSkill(w, skill - 1); }
+            Put(g, "hilo", 4); Put(g, "blackjack", 5); Put(g, "barbut", 6); Put(g, "slot", 7);
+            s.Assign(busy, 5); s.Assign(sold, 99); // masası satılmış
+            Assert.AreEqual(2, s.FillTables());
+            Assert.AreEqual((4, 5, 6), (high.table, busy.table, sold.table)); Assert.AreEqual((0, 0), (low.table, pupil.table));
+            Assert.AreEqual(0, s.FillTables(), "boş masa kalmadı"); Assert.IsTrue(g.OpenNight());
+        }
+
         [Test] public void Skill_and_loyalty_stay_between_one_and_five()
         {
             Day(out var s); var w = s.Hire(Role.Guard, 0);

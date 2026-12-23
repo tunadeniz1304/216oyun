@@ -49,6 +49,12 @@ namespace Casino.Tycoon
             tabs.Add(Button("Team", () => Show(false), !hiring ? "on tab" : "tab"));
             tabs.Add(Button("Hire", () => Show(true), hiring ? "on tab" : "tab"));
             TycoonHud.Box("staff-space", tabs);
+            if (!hiring && S.Tables().Count > 0)
+            {
+                var fill = Button("Fill the tables", Fill, "fill");
+                fill.EnableInClassList("off", S.EmptyTables().Count == 0);
+                tabs.Add(fill);
+            }
             tabs.Add(Hud.Text($"Wages tonight {Lang.Money(S.Wages)}", "staff-wages"));
 
             if (hiring) HireTab();
@@ -64,6 +70,15 @@ namespace Casino.Tycoon
             hiring = hire;
             confirmFire = pickFor = 0;
             Redraw();
+        }
+
+        /// Boştaki krupiyeleri oturtur, açık kalan masa varsa kaç tane olduğunu söyler.
+        void Fill()
+        {
+            confirmFire = pickFor = 0;
+            int seated = S.FillTables(), left = S.EmptyTables().Count;
+            if (seated == 0) Sfx.Play("no");
+            Hud.I.Toast(left == 0 ? "Every table has a dealer" : left == 1 ? "1 table still needs a dealer" : $"{left} tables still need a dealer", seated > 0);
         }
 
         ScrollView TeamTab()
@@ -115,7 +130,7 @@ namespace Casino.Tycoon
 
             if (pickFor != w.id) return;
             var options = TycoonHud.Box("staff-options", list);
-            foreach (var d in Tables())
+            foreach (var d in S.Tables())
             {
                 var other = S.DealerOf(d.id);
                 string label = TableName(d.id) + (other != null && other != w ? $" ({other.name})" : "");
@@ -145,6 +160,10 @@ namespace Casino.Tycoon
                 });
             }
 
+            var job = TycoonHud.Box("staff-job", window);
+            job.Add(Hud.Text(StaffTuning.About(role), "staff-about"));
+            job.Add(Hud.Text(StaffTuning.Gain(role), "staff-gain"));
+
             bool shut = S.WhyLocked(role) != null;
             var cards = TycoonHud.Box("staff-cards", window);
             var pool = S.Pool(role);
@@ -158,12 +177,13 @@ namespace Casino.Tycoon
                 if (w.Role == Role.Singer) card.Add(Hud.Text(StaffTuning.Title(w), "staff-role"));
                 Dots(card, "Skill", w.skill);
                 Dots(card, "Loyalty", w.loyalty);
+                if (StaffTuning.CardNote(w.Role) is { } note) card.Add(Hud.Text(note, "staff-card-note"));
                 card.Add(Hud.Text($"{Lang.Money(w.wage)} a night", "staff-card-pay"));
                 var hire = Button("Hire", () =>
                 {
                     if (S.WhyLocked(role) is { } why) { Sfx.Play("no"); Hud.I.Toast(why); return; }
                     var hired = S.Hire(role, index);
-                    if (hired != null) Hud.I.Toast($"{hired.name} joins the team", true);
+                    if (hired != null) Hud.I.Toast(TableName(hired.table) is { } at ? $"{hired.name} joins the team at {at}" : $"{hired.name} joins the team", true);
                 }, "hire");
                 hire.EnableInClassList("off", shut);
                 card.Add(hire);
@@ -187,17 +207,10 @@ namespace Casino.Tycoon
             for (int i = 0; i < StaffTuning.MaxLevel; i++) TycoonHud.Box(i < value ? "staff-dot full" : "staff-dot", row);
         }
 
-        List<ItemData> Tables()
-        {
-            var list = G.Venue?.hall.items.FindAll(Staff.NeedsDealer) ?? new List<ItemData>();
-            list.Sort((a, b) => a.id.CompareTo(b.id));
-            return list;
-        }
-
         /// "Blackjack 2"; masa yoksa null.
         string TableName(int id)
         {
-            var tables = Tables();
+            var tables = S.Tables();
             var d = tables.Find(t => t.id == id);
             if (d == null) return null;
             var same = tables.FindAll(t => t.type == d.type);

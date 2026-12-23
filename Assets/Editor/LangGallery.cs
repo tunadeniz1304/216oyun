@@ -104,6 +104,7 @@ namespace Casino.EditorTools
                     Click(MenuButton(name)); yield return 5;
                     if (Root.Q("window") == null) { Problems.Add($"{name} penceresi açılmadı"); continue; }
                     for (var e = See($"{name.ToLowerInvariant()}{tier}"); e.MoveNext();) yield return e.Current;
+                    if (name == "Staff") for (var e = Hiring(tier); e.MoveNext();) yield return e.Current;
                     for (var e = Esc(); e.MoveNext();) yield return e.Current;
                     Check(Root.Q("window") == null && !PauseMenu.On, $"Esc {name} penceresini kapatacaktı");
                 }
@@ -192,6 +193,43 @@ namespace Casino.EditorTools
 
             Settings.Sound = volume;
             Settings.Muted = muted;
+        }
+
+        /// İşe alma sekmesi: açık her rolün açıklaması ve yetenek karşılığı yazıyor mu? Sonunda bir krupiye alıp masaya oturtur.
+        static IEnumerator Hiring(int tier)
+        {
+            VisualElement Tab(string text) => Root.Q(className: "staff-tabs").Query(className: "staff-btn").ToList().Find(b => b.Q<Label>().text == text);
+            Click(Tab("Hire")); yield return 5;
+            int n = Root.Query(className: "staff-role-btn").ToList().Count;
+            Check(n == StaffTuning.Roles.Length, $"rol düğmesi eksik: {n}");
+            for (int i = 0; i < n; i++)
+            {
+                var b = Root.Query(className: "staff-role-btn").ToList()[i];
+                if (b.ClassListContains("locked")) continue;
+                Click(b); yield return 3;
+                var r = StaffTuning.Roles[i];
+                Check(Root.Q<Label>(className: "staff-about")?.text == StaffTuning.About(r) && Root.Q<Label>(className: "staff-gain")?.text == StaffTuning.Gain(r), $"{r} açıklaması yok");
+                Check(Root.Query(className: "staff-card-note").ToList().Count == (r == Role.Manager ? StaffTuning.Candidates : 0), $"{r} kart notu");
+                if (r is Role.Dealer or Role.Guard or Role.Manager) for (var e = See($"hire{tier}_{r}"); e.MoveNext();) yield return e.Current;
+                else Look($"hire{tier}_{r}");
+            }
+
+            var staff = G.Find<Staff>();
+            void Table() { var d = Catalog.Get("hilo").NewData(); d.id = World.I.data.nextId++; World.I.data.items.Add(d); } // yalnız kural için: salona çizilmez
+            int before = World.I.data.items.Count;
+            staff.FillTables();
+            Table(); Table();
+            Click(Root.Query(className: "staff-role-btn").ToList()[0]); yield return 3;
+            for (int i = 0; i < 2; i++) { Click(Root.Q(className: "hire")); yield return 3; }
+            Check(staff.EmptyTables().Count == 0, "yeni krupiyeler boş masalara oturmadı");
+            foreach (var w in staff.All.Where(w => w.Role == Role.Dealer).ToList()) staff.Assign(w, 0);
+            Click(Tab("Team")); yield return 5;
+            for (var e = See($"team{tier}_empty"); e.MoveNext();) yield return e.Current;
+            Click(Tab("Fill the tables")); yield return 40;
+            Check(staff.WhyClosed() == null, "masalar dolunca gece hâlâ krupiye istiyor");
+            Check(staff.EmptyTables().Count == Mathf.Max(0, staff.Tables().Count - staff.Count(Role.Dealer)), "Fill the tables masaları doldurmadı");
+            Shot($"lang_team{tier}_full");
+            World.I.data.items.RemoveRange(before, 2);
         }
 
         static string Print => Mats.Of(Sub.Print).GetTexture("_BaseMap").name;
