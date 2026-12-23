@@ -95,7 +95,7 @@ namespace Casino.EditorTools
                 var got = all.Where(r => r.entered[v] > 0).Select(r => r.entered[v]).ToList();
                 // hiç geçemeyen sonsuz sayılır: ortanca yalnız geçenlerin değil, bütün oyunların
                 double middle = got.Count * 2 > n ? got.OrderBy(x => x).ElementAt(n / 2) : double.NaN;
-                Row($"{v}. mekâna geçen", $"{Share(got.Count, n)}, ortanca gece {N(middle)} (geçenlerde %10-%90: {N(Pick(got, .1))}-{N(Pick(got, .9))})");
+                Row($"{v}. mekâna geçen", got.Count == 0 ? "%0" : $"{Share(got.Count, n)}, ortanca gece {N(middle)} (geçenlerde %10-%90: {N(Pick(got, .1))}-{N(Pick(got, .9))})");
             }
             Row("60 geceyi bitiren", Share(all.Count(r => r.Finished), n));
             Row("Baskınla biten", Share(all.Count(r => r.ending == Police.Ending), n));
