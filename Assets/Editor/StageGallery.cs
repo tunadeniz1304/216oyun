@@ -38,7 +38,10 @@ namespace Casino.EditorTools
             foreach (var p in W.items.Values) Check(W.CanPlace(p.data, out var why), $"{p.data.type}: {why}");
 
             // ---------- salon ----------
+            // yer bol olsun: masalar dolunca kimse gelemez, sanatçının farkı görünmezdi
+            G.Find<Renovation>().DoAll();
             int left = 0;
+            foreach (float x in new[] { -4f, 3.6f }) if (!Put("slot", x, 5.4f, 7)) left++;
             foreach (var (type, x, z) in new[] { ("roulette", -3f, 3f), ("roulette", 3f, 3f), ("blackjack", -3f, 0f), ("blackjack", 3f, 0f), ("hilo", -3f, -3f), ("hilo", 3f, -3f) }) if (!Put(type, x, z)) left++;
             Check(left == 0, left + " masa konamadı");
             foreach (var d in W.data.items) if (Staff.NeedsDealer(d)) Staff.Assign(Staff.ForceHire(Role.Dealer), d.id);
@@ -69,7 +72,7 @@ namespace Casino.EditorTools
             foreach (var w in artists) Staff.Data.workers.Remove(w);
             int quiet = Plan();
             Staff.Data.workers.AddRange(artists);
-            Debug.Log($"SAHNE müşteri: sanatçısız {quiet}, sanatçılı {shown}");
+            Debug.Log($"SAHNE müşteri: sanatçısız {quiet}, sanatçılı {shown}, oturacak yer {G.Find<NightShift>().Plan().tables.Sum(t => t.seats)}");
             Check(shown > quiet * 1.2f, $"sanatçı salonu doldurmadı: {quiet} → {shown}");
 
             Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed());
@@ -121,9 +124,10 @@ namespace Casino.EditorTools
         static void Look(Rect r, float size) => (IsoCamera.I.target, IsoCamera.I.size) = (new Vector3(r.center.x, 0, r.center.y + .4f), size);
         static IEnumerator Wait(float seconds) { for (float t = Time.unscaledTime + seconds; Time.unscaledTime < t;) yield return 1; }
 
-        static bool Put(string type, float x, float z)
+        static bool Put(string type, float x, float z, float len = 0)
         {
             var d = Catalog.Get(type).NewData();
+            if (len > 0) d.len = len;
             (d.x, d.z) = (x, z);
             W.ClampToRoom(d);
             if (!W.CanPlace(d, out var why)) { Debug.Log($"SAHNE {type} ({x}, {z}): {why}"); return false; }
