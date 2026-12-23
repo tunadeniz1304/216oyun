@@ -85,6 +85,8 @@ namespace Casino
         public bool wall, flat, seatsAdjustable, partition;
         /// Yalnız House Edge'de var: eski modların kataloğunda görünmez.
         public bool houseEdge;
+        /// Elektrikle çalışan oyun makinesi mi: slot, roket, mayın, video poker. Dükkânda "Machines" sekmesindekiler.
+        public bool Machine => cat == "Makineler";
         public float hDef = 1.7f;
         public Dim len, wid;
         public Swatch a, b;

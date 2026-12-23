@@ -83,6 +83,9 @@ namespace Casino
             new() { key="chandelier", name="Avize", cat="Dekor", houseEdge=true, flat=true, len=new Dim("Yükseklik",1.5f,2.1f,.1f,1.8f), a=new("Işık",Palette.Glows), b=Fr(), build=Shapes.Chandelier },
             new() { key="jukebox", name="Müzik Kutusu", cat="Dekor", houseEdge=true, a=new("Işık",Palette.Glows,2), b=Wood(3), build=Shapes.Jukebox },
             new() { key="radio", name="Kasetli Radyo", cat="Dekor", houseEdge=true, a=new("Gövde",new[]{Pal.Charcoal,Pal.LightGray,Pal.Red,Pal.Blue,Pal.Yellow}), b=Wood(1), build=Shapes.CassetteRadio },
+            new() { key="rocket", name="Roket Makinesi", cat="Makineler", houseEdge=true, a=new("Işık",Palette.Glows,3), b=Wood(1), build=Shapes.Rocket },
+            new() { key="mines", name="Mayın Makinesi", cat="Makineler", houseEdge=true, a=new("Gövde",new[]{Pal.GreenDark,Pal.Navy,Pal.Charcoal,Pal.RedDark,Pal.Teal}), build=Shapes.Mines },
+            new() { key="videopoker", name="Video Poker Makinesi", cat="Makineler", houseEdge=true, a=new("Gövde",new[]{Pal.RedDark,Pal.Navy,Pal.GreenDark,Pal.Purple,Pal.Charcoal}), build=Shapes.VideoPoker },
         };
 
         /// 7 Gece, Arka Oda ve Serbest Mod yalnız kendi eşyalarını görür: onların listesi ve fiyatları değişmedi.
