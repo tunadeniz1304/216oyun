@@ -42,6 +42,9 @@ namespace Casino.EditorTools
         public int[] entered = new int[4];
         /// Basamak başına gece sayısı ve toplam gece kârı.
         public int[] at = new int[4], profit = new int[4];
+        /// Basamak başına toplam müşteri ve gece sonundaki Appeal toplamı.
+        public int[] guests = new int[4];
+        public float[] appeal = new float[4];
         public float reputation, heat, trust;
         /// "basamak/oyun" başına kasanın kazancı, masa-gece sayısı ve masaya yatırılan para.
         public Dictionary<string, (long take, int nights, long price)> games = new();
@@ -185,7 +188,7 @@ namespace Casino.EditorTools
 
             int t = Tier, profit = g.Report.Profit;
             diary?.AppendLine($"G{g.Night} m{t} kasa {g.Cash} kâr {profit} itb {g.Get(Stat.Reputation):0} ısı {g.Get(Stat.Heat):0} güv {g.Get(Stat.Trust):0} mem {g.Get(Stat.Satisfaction):0} müş {sim.Guests.Count} ödenmeyen {sim.Unpaid}{Missing()} | {string.Join(", ", Hall.items.Where(i => HouseEdge.Of(i.type) != null).Select(i => i.type))} | {string.Join("; ", g.Report.lines.Where(l => l.stat == Stat.Cash).Select(l => (l.day ? "*" : "") + l.why + " " + l.amount.ToString("0")))} | itibar {string.Join("; ", g.Report.lines.Where(l => l.stat == Stat.Reputation).Select(l => l.why + " " + l.amount.ToString("0.0")))}");
-            result.at[t]++; result.profit[t] += profit; result.best = Mathf.Max(result.best, profit);
+            result.at[t]++; result.profit[t] += profit; result.guests[t] += sim.Guests.Count; result.appeal[t] += g.Value(Mod.Appeal); result.best = Mathf.Max(result.best, profit);
             if (StageRoom.On) result.shows++;
             if (result.king == 0 && g.Find<Goals>().IsDone(Tycoon.Goals.NumberOne)) result.king = g.Night;
             foreach (var w in sim.Guests) if (w.kind == GuestType.Whale && w.hands > 0) { result.whales++; result.whaleTake -= w.Net; }

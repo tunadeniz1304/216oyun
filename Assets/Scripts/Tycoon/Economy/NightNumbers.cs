@@ -29,15 +29,21 @@ namespace Casino.Tycoon
 
         // ---------- gelen müşteri ----------
         static readonly int[] BaseGuests = { 8, 14, 22 }; static readonly float[] Wealth = { 1.4f, 1.7f, 1.6f };
-        const float AppealStep = .12f, AppealMost = 2.6f, GuestsPerSeat = 1.5f;
+        // Appeal mekân büyüdükçe daha çok sayılır (#431): ilk 13 puan müşteriyi %12'şer, mekânın tavanına kadar sonrası %2'şer artırır.
+        // Sonrası da %12 olsaydı dolu kumarhane müşteriye boğulurdu (docs/DENGE.md, eski AppealMost).
+        static readonly int[] AppealCeilings = { 13, 30, 50 };
+        const float AppealStep = .12f, AppealKnee = 13, AppealBeyond = .02f, GuestsPerSeat = 1.5f;
         /// Açık her oyun masası ve makine salonu çekici yapar. Eşya tablosunun (#310) masa cazibesi yerine geçer, 12. iş (#318) masaları ayrıca saymasın.
         public const float GameAppeal = 2;
+        /// Bu mekânda müşteri getirmeye devam eden en çok Appeal.
+        public static int AppealCeiling(int tier) => AppealCeilings[At(tier)];
+        static float Drawn(int tier, float appeal) { float a = Math.Min(appeal, AppealCeiling(tier)); return 1 + Math.Min(a, AppealKnee) * AppealStep + Math.Max(0, a - AppealKnee) * AppealBeyond; }
         static int At(int tier) => Math.Clamp(tier, 1, 3) - 1;
 
         /// Bu gece kaç müşteri gelir? Boş yer yoksa ün bir işe yaramaz.
         public static int Demand(int tier, float reputation, float appeal, float times, int seats)
         {
-            double want = BaseGuests[At(tier)] * (.5 + reputation / 100) * Math.Min(1 + appeal * AppealStep, AppealMost) * times; return Math.Min((int)Math.Round(want, MidpointRounding.AwayFromZero), (int)Math.Ceiling(seats * GuestsPerSeat));
+            double want = BaseGuests[At(tier)] * (.5 + reputation / 100) * Drawn(tier, appeal) * times; return Math.Min((int)Math.Round(want, MidpointRounding.AwayFromZero), (int)Math.Ceiling(seats * GuestsPerSeat));
         }
         /// Mahallenin zenginliği. Güvenilen yerde herkes biraz daha büyük oynar.
         public static float Pocket(int tier, float trust) => Wealth[At(tier)] * (.85f + .3f * trust / 100);
