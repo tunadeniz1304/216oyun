@@ -13,7 +13,7 @@ namespace Casino.Tests
     /// House Edge'de Türkçe yazı kalmasın. Gerçek ekranları Casino > Dil Galerisi gezer; burası kodu ve ekransız çizilebilen sayfaları denetler.
     public class LangScreenTests
     {
-        [SetUp] public void Up() => Lang.English = true;
+        [SetUp] public void Up() { Lang.English = true; ItemNames.Register(); } // oyunda açılışta yazılır, tek başına çalışan testte yazılmamış olur
         [TearDown] public void Down() { Lang.English = true; Game.Close(); Sim.Hold = false; }
 
         // ---------- denetçinin kendisi ----------

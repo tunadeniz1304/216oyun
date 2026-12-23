@@ -345,8 +345,8 @@ namespace Casino.Tycoon
                 Opt("refuse", "Do not pay", "They work the night anyway. Nobody will forget that you said no.")),
             Card("9.6", "The new hotel", Speaker.HotelManager,
                 Says("We have just opened nearby, with many guests and empty evenings. Shall we help each other?"),
-                Opt("deal", "Make a deal", "The hotel sends guests your way and takes its share."),
-                Opt("shuttle", "Offer a free shuttle", "Your little van waits at the hotel steps, and it costs the guests nothing.")),
+                Opt("deal", "Give the hotel a share", "The hotel sends guests your way and takes its share."),
+                Opt("shuttle", "Free shuttle, {cost} a night", "Your little van waits at the hotel steps, and it costs the guests nothing.")),
         };
 
         static readonly Dictionary<string, EventText> byId = all.ToDictionary(e => e.id);

@@ -339,6 +339,19 @@ report.good.Add("...");                  // raporda yeşil cümle; notes kırmı
 - İlk balinadan sonra (`Goals.FirstWhale`) 6.2 ve 6.5 daha sık gelir.
 - F1: altı olayın düğmesi, **SpecialGuests** altında kalan taksit ve senetler, "Signed notes are due tonight". Resimler: **Casino > Özel Müşteriler Galerisi**.
 
+## Yeni otel (9.6)
+
+Yalnız 3. mekânda, oyunda bir kere, sabah gelir (#389). İki yolun etkisi de oyun sonuna kadar sürer, `CityNights.Data.hotel` içinde durur. Sayılar `CityTuning` içinde, hepsi öneri.
+
+| Seçim | Turist | Bedeli |
+| --- | --- | --- |
+| Pay ver (`deal`) | 2 kat | Otelin gönderdiği turistlerin bıraktığı paranın %40'ı. Turistler kazandıysa pay yok |
+| Servis (`shuttle`) | 1,8 kat | Gecede $200 |
+
+- Turistler ötekilerin yerine değil üstüne gelir: tip çarpanıyla birlikte `Mod.Demand` da artar. Salonun yeri dolduysa toplam artmaz, yalnız karışım değişir.
+- İkisi de raporda **Deals** satırına yazılır.
+- F1: "9.6 The new hotel", **CityNights** altında seçilen yol ve bu geceki turist sayısı.
+
 ## Balina
 
 3. mekânın büyük oyuncusu (#339). Kuralları ve sayıları `People/Whale.cs` içinde, cebi ve hoşgörüsü `NightNumbers` tablosunda.
@@ -568,10 +581,11 @@ SceneStage.I.Play(sahne);                           // sahneler Moments içinde
 ```
 
 - **Gazete** (`Press`): sabah tek gazete, gecenin en büyük haberi. Son 10 sabahta en çok 4 tane, sayılar `PressNumbers` içinde. Yeni haber: `NewsTexts`'e bir satır, olduğu yerde `Tell`. `Ink` haberin ne kadar beklediğini söyler. Fotoğraf kaydedilmez.
-- **Sahne** (`Moments`): üç açılış gecesi, ilk baskın, haciz, 1 numara. Oyun durur (`Sim.Scene`), tıklayınca geçilir. Açılış sahnesi ortaktır, adını `VenueDef`'ten alır: #338 bir şey yazmaz.
+- **Sahne** (`Moments`): üç açılış gecesi, ilk baskın, haciz, 1 numara. Oyun durur (`Sim.Scene`), tıklayınca geçilir. Açılış sahnesi ortaktır, adını `VenueDef`'ten alır; kumarhanede `Grand` üstüne konfeti ve kıyının eski patronunu ekler.
 - **Telefon** (`PhoneView`): kartta `Phone => true` yeter.
 - F1: **Moments** altında altı sahne, **Press** altında bütün gazeteler.
-- Galeriler sahneyi ve gazeteyi kendiliğinden geçer. Bakacak olan `PlayGallery.KeepStory = true` yapar.
+- **Mekâna ilk giriş** (`VenueIntro`) her mekânda aynı sahnedir: döküntü, işçiler, sonunda unvan. 20 metreden uzun salona ikinci işçi ekibi gelir.
+- Galeriler sahneyi ve gazeteyi kendiliğinden geçer. Bakacak olan `PlayGallery.KeepStory = true` yapar. Kumarhanenin açılışı: **Casino > Kumarhane Açılışı Galerisi**.
 
 ## Ses ve ısı ışığı
 
