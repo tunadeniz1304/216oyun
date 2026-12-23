@@ -56,6 +56,17 @@ namespace Casino.Tests
         }
         [Test] public void Without_rooms_there_is_no_rent_line() { var g = Day(out _); Make.PlayNight(g); Assert.AreEqual(3000, g.Cash); Assert.IsFalse(g.Report.lines.Any(l => l.why == "Rent")); }
 
+        [Test] public void A_room_is_bought_on_the_second_press_and_the_first_one_only_asks()
+        {
+            var g = Day(out var rooms);
+            Assert.IsFalse(rooms.Press(Def(RoomKind.Toilet))); Assert.IsTrue(rooms.Asked(Def(RoomKind.Toilet))); Assert.AreEqual(3000, g.Cash); Assert.IsFalse(Rooms.Has(RoomKind.Toilet));
+            Assert.IsFalse(rooms.Press(Def(RoomKind.Bar))); Assert.IsFalse(rooms.Asked(Def(RoomKind.Toilet)), "başka odaya basınca soru ona geçer"); Assert.IsFalse(Rooms.Has(RoomKind.Bar));
+            Assert.IsFalse(rooms.Press(Def(RoomKind.Toilet))); rooms.Forget(); Assert.IsFalse(rooms.Press(Def(RoomKind.Toilet)), "pencere yeniden açılınca yeniden sorar");
+            Assert.IsTrue(rooms.Press(Def(RoomKind.Toilet))); Assert.IsTrue(Rooms.Has(RoomKind.Toilet)); Assert.AreEqual(2400, g.Cash); Assert.IsFalse(rooms.Asked(Def(RoomKind.Toilet)));
+        }
+        [Test] public void A_room_that_cannot_be_bought_is_not_asked_about() { var g = Day(out var rooms); g.Set(Stat.Cash, 100, "test"); Assert.IsFalse(rooms.Press(Def(RoomKind.Bar))); Assert.IsFalse(rooms.Asked(Def(RoomKind.Bar))); }
+        [Test] public void The_slot_hall_promises_only_a_room_for_the_machines() => Assert.AreEqual("A room of their own for the machines.", Def(RoomKind.SlotHall).about);
+
         [Test] public void Has_and_Area_answer_other_systems()
         {
             Assert.IsFalse(Rooms.Has(RoomKind.Bar), "oyun yokken"); Assert.IsNull(Rooms.Area(RoomKind.Hall)); Assert.AreEqual(0, Rooms.Rent); Assert.IsEmpty(Rooms.Owned);
@@ -236,8 +247,34 @@ namespace Casino.Tests
             Put("plant", 0, 2); int items = world.data.items.Count; Buy(RoomKind.Toilet, RoomKind.Bar, RoomKind.Front); int cash = g.Cash;
             Assert.AreEqual(items, world.data.items.Count); Assert.IsFalse(world.data.items.Exists(i => Catalog.Get(i.type).partition)); Assert.AreEqual(items, world.items.Count);
             Assert.IsEmpty(world.room.GetComponentsInChildren<Collider>(), "fareyle seçilecek bir duvar yok");
-            Assert.IsFalse(world.CanUndo, "oda alma geri alınmaz"); world.Undo(); Assert.AreEqual(3, world.data.rooms.Count); Assert.AreEqual(cash, g.Cash);
-            foreach (var i in world.data.items.ToArray()) world.Remove(i.id); Assert.AreEqual(3, world.data.rooms.Count, "salon boşalsa da odalar durur"); int empty = g.Cash; while (world.CanUndo) world.Undo(); Assert.AreEqual(cash, g.Cash); Assert.Greater(empty, cash); Assert.AreEqual(3, world.data.rooms.Count);
+            var all = world.data.items.ToArray(); foreach (var i in all) world.Remove(i.id); Assert.AreEqual(3, world.data.rooms.Count, "salon boşalsa da odalar durur"); Assert.Greater(g.Cash, cash); foreach (var _ in all) world.Undo(); Assert.AreEqual(cash, g.Cash);
+            while (world.CanUndo) world.Undo(); Assert.AreEqual(3, world.data.rooms.Count, "oda alma geri alınmaz");
+        }
+
+        // ---------- oda alınca geri alma listesi ----------
+        bool Has(string type) => world.data.items.Exists(i => i.type == type);
+
+        [Test] public void Buying_a_room_keeps_the_undo_list_and_undo_leaves_the_room_and_the_cash_right()
+        {
+            int start = g.Cash; Put("plant", 0, 2); int plant = start - g.Cash; Assert.Greater(plant, 0);
+            Buy(RoomKind.Toilet); Assert.IsTrue(world.CanUndo, "saksı hâlâ geri alınır");
+            world.Undo(); Assert.IsFalse(Has("plant")); Assert.IsTrue(Rooms.Has(RoomKind.Toilet)); Assert.AreEqual(start - 600, g.Cash); Assert.IsFalse(world.CanUndo, "odanın kendisi listede değil"); Assert.IsTrue(Walk(Rooms.Area(RoomKind.Toilet).Value.center));
+            world.Redo(); Assert.IsTrue(Has("plant")); Assert.IsTrue(Rooms.Has(RoomKind.Toilet)); Assert.AreEqual(start - 600 - plant, g.Cash);
+        }
+        [Test] public void Buying_a_room_drops_what_could_be_redone()
+        {
+            Put("plant", 0, 2); world.Undo(); Assert.IsTrue(world.CanRedo); Buy(RoomKind.Toilet); Assert.IsFalse(world.CanRedo);
+        }
+        [Test] public void Undo_never_puts_a_thing_back_into_the_new_doorway()
+        {
+            float door = HallPlan.FindDoor(world.data, Rooms.Lot(RoomKind.Toilet).Value).Value; int start = g.Cash;
+            var d = Put("plant", door, -3.7f).data.Clone(); d.x = 3; d.z = 2; world.Replace(d); Buy(RoomKind.Toilet); Assert.AreEqual(door, world.data.rooms[0].door, .001f);
+            world.Undo(); Assert.IsFalse(Has("plant"), "kapının önündeki hâl atlanır"); Assert.AreEqual(start - 600, g.Cash); Assert.IsTrue(Rooms.Has(RoomKind.Toilet));
+        }
+        [Test] public void Undo_never_hangs_a_thing_back_on_the_wall_that_opened()
+        {
+            var d = New("clock", 0, 0); d.host = -3; d.u = 2; int start = g.Cash; world.Remove(world.Add(d).data.id); Buy(RoomKind.Bar);
+            world.Undo(); Assert.IsFalse(world.data.items.Exists(i => i.host == -3), "açılan duvarda bir şey kalmaz"); Assert.IsTrue(Rooms.Has(RoomKind.Bar)); Assert.AreEqual(start - 1200, g.Cash);
         }
         [Test] public void Repainting_the_hall_keeps_the_rooms() { Buy(RoomKind.Bar); var r = world.data.room; world.SetRoom(new RoomData { w = r.w, d = r.d, wall = 0, wood = 3, floor = 5, look = r.look }, true); Assert.IsTrue(Rooms.Has(RoomKind.Bar)); Assert.AreEqual(-8.2f, HallPlan.All(world.data).yMin, .001f); Assert.IsTrue(Walk(Rooms.Area(RoomKind.Bar).Value.center)); }
 
