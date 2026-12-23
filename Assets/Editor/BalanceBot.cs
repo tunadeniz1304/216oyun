@@ -66,8 +66,9 @@ namespace Casino.EditorTools
 
         const float Dt = NightSim.Step;
         readonly BotStyle style; readonly int seed, last; readonly System.Random mind;
-        /// Doluysa yalnız bu krupiyeli oyunu alır: "hep barbut" denemesi.
+        /// Doluysa onlyAt numaralı mekânda yalnız bu krupiyeli oyunu alır: "hep barbut" denemesi.
         readonly string only;
+        public int onlyAt = 1;
         Game g; Staff staff; Tycoon.Events events; Costs costs; CityMap map;
         readonly BotResult result = new();
         public Game Game => g;
@@ -110,6 +111,21 @@ namespace Casino.EditorTools
                 return result;
             }
             finally { Game.Close(); Sim.Hold = hold; UnityEngine.Random.state = random; }
+        }
+
+        /// Oyunu doğrudan bu mekânda, masalarını kuracak parayla başlatır. İtibarı ve güveni oraya kendisi gelen botunki kadardır.
+        public BotPlayer StartAt(int tier)
+        {
+            onlyAt = tier;
+            if (tier > 1) begin = g =>
+            {
+                g.Add(Stat.Cash, 100000, "Bot");
+                if (g.Find<Moving>().Jump(tier) is { } why) throw new InvalidOperationException(why);
+                g.Set(Stat.Cash, tier == 2 ? 6000 : 20000, "Bot"); g.Set(Stat.Reputation, tier == 2 ? 48 : 68, "Bot"); g.Set(Stat.Trust, tier == 2 ? 60 : 80, "Bot");
+                foreach (var v in g.Core.past.ToArray()) g.Find<OldVenues>().Sell(v);
+                g.Set(Stat.Cash, tier == 2 ? 6000 : 20000, "Bot");
+            };
+            return this;
         }
 
         bool Chance(float p) => mind.NextDouble() < p;
@@ -237,7 +253,7 @@ namespace Casino.EditorTools
             {
                 if (style.loans && Borrow(-g.Cash + 200)) continue;
                 if (costs.ForSale.Count == 0) break;
-                full.Clear();
+                Forget();
                 costs.Sell(style.random ? costs.ForSale[0] : costs.ForSale[^1]);
             }
         }
@@ -468,14 +484,19 @@ namespace Casino.EditorTools
 
         /// Bu salona sığmadığı görülenler. Eşya eklendikçe yer açılmaz; bir şey satılınca ya da bina değişince unutulur.
         readonly HashSet<string> full = new();
+        /// Sığanların bulunan yeri. full ile birlikte unutulur.
+        readonly Dictionary<string, Vector3> spots = new();
+        void Forget() { full.Clear(); spots.Clear(); }
         bool Fits(ItemData d, RoomKind? room = null)
         {
             string key = $"{Tier}{Hall.rooms.Count}{d.type}{d.len}{room}";
             if (full.Contains(key)) return false;
-            findTime.Start(); bool found = BotHall.Find(Hall, d, room); findTime.Stop();
-            if (found) return true;
-            full.Add(key);
-            return false;
+            findTime.Start();
+            bool found = spots.TryGetValue(key, out var spot) && BotHall.Still(Hall, d, spot, room) || BotHall.Find(Hall, d, room);
+            findTime.Stop();
+            if (found) spots[key] = new Vector3(d.x, d.z, d.rot);
+            else full.Add(key);
+            return found;
         }
 
         bool Put(ItemData d, RoomKind? room = null)
@@ -497,7 +518,7 @@ namespace Casino.EditorTools
             foreach (var game in HouseEdge.Games)
             {
                 var def = Catalog.Get(game.key);
-                if (def == null || !OnSale(def) || only != null && HouseEdge.NeedsDealer(game.key) && game.key != only && Tier == 1) continue;
+                if (def == null || !OnSale(def) || only != null && HouseEdge.NeedsDealer(game.key) && game.key != only && Tier == onlyAt) continue;
                 var d = New(def);
                 if (Renovation.IsMachine(d.type) && !Renovation.Powered(d)) continue;
                 // makine odası varsa makine önce oraya
@@ -536,7 +557,7 @@ namespace Casino.EditorTools
             list.Add(new Deal
             {
                 price = ItemStats.Price(d) - Costs.SalePrice(old), gain = then - now - ItemStats.Nightly(d),
-                buy = () => { full.Clear(); Hall.items.Remove(old); g.Find<Shop>().Settle(); return Put(d); },
+                buy = () => { Forget(); Hall.items.Remove(old); g.Find<Shop>().Settle(); return Put(d); },
             });
         }
 
@@ -563,7 +584,7 @@ namespace Casino.EditorTools
                     foreach (var key in HouseEdge.Games.Where(x => HouseEdge.NeedsDealer(x.key)).Select(x => x.key))
                     {
                         var def = Catalog.Get(key);
-                        if (!OnSale(def) || only != null && key != only && Tier == 1) continue;
+                        if (!OnSale(def) || only != null && key != only && Tier == onlyAt) continue;
                         var d = New(def);
                         if (Fits(d)) list.Add(new Deal { price = ItemStats.Price(d), must = true, buy = () => Put(d) });
                     }
