@@ -1,0 +1,498 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace Casino.Tycoon
+{
+    /// Özel müşteri olaylarının (OLAYLAR.md 6.2-6.7) bütün sayıları. Hepsi öneri, denge işi (#343) burayı ayarlar.
+    public static class SpecialTuning
+    {
+        // 6.2 VIP kapıda: ihtimal itibarla artar, ilk balinadan sonra VIP'ler daha sık gelir (6.5 de)
+        public const float DoorSeconds = 18, DoorChance = .6f, AfterWhale = 1.5f;
+        public const int WelcomeReputation = 2;
+        // 6.3 jackpot: ihtimal açık slot başına
+        public static readonly int[] Jackpot = { 600, 1500, 5000 };   // mekâna göre
+        public const float JackpotPerSlot = .03f, JackpotMost = .15f, PayAfter = 1.5f, LightSeconds = 6, WinnerStay = 4;
+        public const int PaidTrust = 3, PaidReputation = 2;
+        // 6.4 kasa yetmiyor
+        public const int Parts = 4, BrokenTrust = 10, BrokenReputation = 8, LateTrust = 3, LateReputation = 1;
+        // 6.5 ünlü
+        public static readonly int[] Treat = { 150, 400, 1000 };      // mekâna göre
+        public const float TreatDemand = 1.35f, LeakDemand = 1.25f;
+        public const int TreatNights = 3, TreatReputation = 2, LeakNights = 2, LeakHeat = 12;
+        // 6.6 senet: ödenme ihtimali müşteri güveniyle artar
+        public static readonly int[] Loan = { 100, 250, 800 };        // mekâna göre
+        public const float Interest = 1.25f, PaysBack = .35f, PaysPerTrust = .005f, NearlyBroke = .4f, LoanStay = 25;
+        public const int DueSoonest = 2, DueLatest = 4;
+        // 6.7 turist kafilesi
+        public const int GroupLeast = 6, GroupMost = 8, GroupReputation = 2, EdgeReputation = 5, FreeSeats = 4;
+        public static readonly int[] Discount = { 60, 150, 450 };     // mekâna göre
+        public const float GroupGap = .5f, GroupUntil = 60, EdgeUp = .05f;
+    }
+
+    /// Özel müşterilerden geceler sonrasına kalanlar: jackpot taksitleri, senetler, ünlünün getirdiği kalabalık.
+    public class SpecialGuests : GameSystem<SpecialGuests.Save>
+    {
+        /// Jackpot kazananına kalan borç. from: sıradaki taksidin başladığı gece.
+        [Serializable] public class Payment { public int left, part, from; }
+        /// Müşterinin imzaladığı senet. due: belli olacağı gece.
+        [Serializable] public class Note { public int amount, due; }
+
+        [Serializable]
+        public class Save
+        {
+            public List<Payment> owed = new();
+            public List<Note> notes = new();
+            /// Ünlünün geldiği konuşulan geceler, 0: yok. leaked: gazeteden duyuldu.
+            public int fameFrom, fameUntil;
+            public bool leaked;
+        }
+
+        /// Guests'ten (5) sonra, NightFloor'dan (10) önce: ünlünün yüzü beden yollanmadan hazır olur. Gece sonunda da borç taksitinden önce öder.
+        public override int Order => 7;
+
+        internal NightSim Sim => G.Phase == Phase.Night ? G.Find<NightShift>()?.Sim : null;
+
+        /// İlk balinayı ağırlayanın mekânına VIP'ler daha sık gelir (hedefin ödülü).
+        internal static float Often => Goals.Has(Goals.FirstWhale) ? SpecialTuning.AfterWhale : 1;
+
+        /// VIP odada boş yer var mı?
+        internal bool VipSeat => Sim?.Plan.tables.Exists(t => t.vip && t.HasSeat) == true;
+
+        public override void MovedIn()
+        {
+            Data.fameFrom = Data.fameUntil = 0;
+            Data.leaked = false;
+        }
+
+        // ---------- 6.5 ünlü ----------
+        Guest star;
+        bool entering, shoot;
+
+        /// Yarından başlayarak bu kadar gece konuşulur.
+        public void Fame(int nights, bool leaked)
+        {
+            (Data.fameFrom, Data.fameUntil) = (G.Night + 1, G.Night + nights);
+            Data.leaked = leaked;
+            shoot = leaked;
+        }
+
+        public override void Mods(ModSheet m)
+        {
+            if (Data.fameFrom > G.Night || G.Night > Data.fameUntil) return;
+            if (Data.leaked) m.Times(Mod.Demand, SpecialTuning.LeakDemand, "Star in the paper");
+            else m.Times(Mod.Demand, SpecialTuning.TreatDemand, "Famous guest");
+        }
+
+        /// Ünlü kapıdan girer ve müşteri olarak oynar.
+        public void Enter(bool vip)
+        {
+            entering = true;
+            star = Sim?.Bring(GuestType.Gambler, 1, vip && VipSeat).FirstOrDefault();
+            entering = false;
+        }
+
+        public override void NightStart()
+        {
+            star = null;
+            shoot = false;
+            if (Sim is not { } sim) return;
+            sim.Arrived += _ =>
+            {
+                if (entering && Crowd.I && World.I && World.I.nav != null && !G.Skipping) Crowd.I.nextLook = EventFaces.Of(Speaker.Celebrity);
+            };
+        }
+
+        /// Sızan fotoğraf, ünlü yerine oturunca çekilir.
+        public override void Tick(float dt)
+        {
+            if (!shoot || star == null || G.Skipping || G.Find<NightFloor>()?.BodyOf(star) is not { } body || !body.Using) return;
+            shoot = false;
+            PressPhoto.Take(NewsTexts.Star, body.transform.position, 2.4f);
+        }
+
+        // ---------- 6.3 ve 6.4 jackpot ----------
+        public int JackpotAmount => StaffEventTuning.ByTier(SpecialTuning.Jackpot, G.Venue.tier);
+
+        /// Kazananın parası kasadan ödenir. who null: F1'den açılan kartta kazanan yok.
+        public void PayWinner(Guest who, int amount)
+        {
+            string why = EventTexts.Get("6.3").title;
+            G.Add(Stat.Cash, -amount, why);
+            G.Add(Stat.Trust, SpecialTuning.PaidTrust, why);
+            G.Add(Stat.Reputation, SpecialTuning.PaidReputation, why);
+            Leaves(who, amount);
+        }
+
+        /// Eline para geçen kazanan birkaç saniye içinde sevinçle çıkar.
+        void Leaves(Guest who, int amount)
+        {
+            if (who == null) return;
+            who.wallet += amount;
+            who.mood = 100;
+            who.stay = Mathf.Min(who.stay, SpecialTuning.WinnerStay);
+        }
+
+        /// İlk parça ödendi, kalanı yarından başlayarak her gece.
+        public void PayLater(Guest who, int amount, int part)
+        {
+            Data.owed.Add(new Payment { left = amount - part, part = part, from = G.Night + 1 });
+            Leaves(who, part);
+        }
+
+        // ---------- 6.6 senet ----------
+        public void Sign(int amount) => Data.notes.Add(new Note
+        {
+            amount = amount,
+            due = G.Night + G.Dice("note").Next(SpecialTuning.DueSoonest, SpecialTuning.DueLatest + 1)
+        });
+
+        // ---------- gece sonu ----------
+        public override void NightEnd(NightReport report)
+        {
+            Collect(report);
+            PayOwed(report);
+        }
+
+        void Collect(NightReport report)
+        {
+            var text = EventTexts.Get("6.6");
+            float chance = SpecialTuning.PaysBack + G.Get(Stat.Trust) * SpecialTuning.PaysPerTrust;
+            var dice = G.Dice("signed notes");
+            foreach (var note in Data.notes.ToArray())
+            {
+                if (note.due > G.Night) continue;
+                Data.notes.Remove(note);
+                bool paid = dice.NextDouble() < chance;
+                if (paid) G.Add(Stat.Cash, note.amount, text.title);
+                report.notes.Add(paid ? text.Option("accept").result : text.Option("accept").fail);
+            }
+        }
+
+        void PayOwed(NightReport report)
+        {
+            string why = EventTexts.Get("6.4").title;
+            foreach (var p in Data.owed.ToArray())
+            {
+                if (p.from > G.Night) continue;
+                int part = Mathf.Min(p.part, p.left);
+                if (G.Cash >= part)
+                {
+                    G.Add(Stat.Cash, -part, why);
+                    if ((p.left -= part) <= 0) Data.owed.Remove(p);
+                    continue;
+                }
+                G.Add(Stat.Trust, -SpecialTuning.LateTrust, why);
+                G.Add(Stat.Reputation, -SpecialTuning.LateReputation, why);
+                report.notes.Add($"The jackpot winner is still waiting for {Lang.Money(p.left)}.");
+            }
+        }
+
+        // ---------- deneme ----------
+        public override void Dev(DevMenu m)
+        {
+            m.Row("Jackpot still owed", () => Lang.Money(Data.owed.Sum(p => p.left)));
+            m.Row("Signed notes", () => Data.notes.Count == 0 ? "None" : string.Join(", ", Data.notes.Select(n => $"{Lang.Money(n.amount)} on night {n.due}")));
+            m.Button("Signed notes are due tonight", () =>
+            {
+                foreach (var n in Data.notes) n.due = G.Night;
+            });
+        }
+    }
+
+    /// 6.2 VIP kapıda: karşılanırsa VIP odaya geçer ve adımızı duyurur, bırakılırsa sıradan müşteri gibi oynar.
+    public class VipDoorEvent : InstantEvent
+    {
+        public override string Id => "6.2";
+        public override Ico Icon => Ico.Star;
+        public override int MinTier => 2;
+        public override float Seconds => SpecialTuning.DoorSeconds;
+        public override float Chance => Mathf.Clamp01(G.Get(Stat.Reputation) / 100 * SpecialTuning.DoorChance * SpecialGuests.Often);
+        public override Role[] Helpers => new[] { Role.Doorman, Role.Waiter };
+        public override Act Work => Act.Serve;
+        /// Karşılamak oyuncunun işidir, personel kendiliğinden gitmez.
+        public override bool Alone => false;
+
+        SpecialGuests Special => G.Find<SpecialGuests>();
+
+        public override bool CanHappen() => Special?.VipSeat == true;
+
+        public override bool Place(Live e)
+        {
+            if (!CanHappen()) return false;
+            e.guest = Special.Sim.Bring(GuestType.Gambler, 1, true)[0];
+            Hold(e);
+            e.agent = G.Find<NightFloor>()?.BodyOf(e.guest);
+            return true;
+        }
+
+        /// Olay sürdükçe kapıda bekler; olay nasıl kalkarsa kalksın bir an sonra yürür.
+        void Hold(Live e) => Special.Sim?.Keep(e.guest, 2);
+        public override void Watch()
+        {
+            foreach (var e in owner.Lives)
+                if (e.what == this) Hold(e);
+        }
+
+        public override bool Over(Live e) => e.guest.why != Leave.None;
+
+        public override void Solved(Live e)
+        {
+            Special.Sim?.Keep(e.guest, 0);
+            G.Add(Stat.Reputation, SpecialTuning.WelcomeReputation, Text.title);
+        }
+
+        public override void Missed(Live e)
+        {
+            Special.Sim?.Keep(e.guest, 0);
+            e.guest.vip = false;
+            e.guest.budget = e.guest.wallet = Mathf.RoundToInt(e.guest.budget / NightNumbers.VipPocket);
+        }
+    }
+
+    /// 6.3 Slotta jackpot: makinenin üstünde ışık yanar, para kendiliğinden ödenir. Kasa yetmezse 6.4 sorulur.
+    public class JackpotEvent : InstantEvent
+    {
+        public override string Id => "6.3";
+        public override Ico Icon => Ico.Coin;
+        public override int MinTier => 2;
+        /// Süreyle kaçmaz, ışık sönünce kendisi kalkar (Over).
+        public override float Seconds => float.MaxValue;
+        public override float Chance => Mathf.Min(SpecialTuning.JackpotMost, Slots * SpecialTuning.JackpotPerSlot);
+        public override bool CanAttend => false;
+        public override bool Alone => false;
+
+        SpecialGuests Special => G.Find<SpecialGuests>();
+        int Slots => G.Venue?.hall.items.Count(d => d.type == "slot" && G.OutOfUse(d) == null) ?? 0;
+
+        List<Guest> Playing => Special?.Sim?.Inside.FindAll(g => g.table is { type: "slot" } && g.hands > 0) ?? new();
+        public override bool CanHappen() => Playing.Count > 0;
+
+        public override bool Place(Live e)
+        {
+            var playing = Playing;
+            if (playing.Count == 0) return false;
+            e.guest = playing[G.Dice("jackpot").Next(playing.Count)];
+            e.item = e.guest.table.id;
+            Special.Sim.Keep(e.guest, SpecialTuning.LightSeconds); // şaşkınlıktan oynamaz
+
+            if (World.I && World.I.items.TryGetValue(e.item, out var item) && item)
+            {
+                JackpotLamp.On(item);
+                Sfx.Play(Sfx.Has("jackpot") ? "jackpot" : "win"); // sesi #342 hazırlar
+            }
+            if (G.Find<NightFloor>()?.BodyOf(e.guest) is { } body)
+            {
+                body.Stay(SpecialTuning.LightSeconds);
+                body.React(true);
+            }
+            return true;
+        }
+
+        public override bool Over(Live e)
+        {
+            if (!e.paid && e.age >= SpecialTuning.PayAfter)
+            {
+                e.paid = true;
+                int amount = Special.JackpotAmount;
+                if (G.Cash < amount && owner.Find("6.4") is EmptySafeEvent card)
+                {
+                    card.winner = e.guest;
+                    if (owner.Open(card.Id)) return true;
+                }
+                Special.PayWinner(e.guest, amount);
+                if (World.I && World.I.items.TryGetValue(e.item, out var item) && item) StoryUI.I.Gain(item, -amount);
+            }
+            if (e.age < SpecialTuning.LightSeconds) return false;
+            if (Hud.I) Hud.I.Toast(Text.solved, true);
+            return true;
+        }
+    }
+
+    /// Jackpot ışığı: makinenin üstünde birkaç saniye yumuşakça yanıp sönen sarı bir lamba.
+    public class JackpotLamp : MonoBehaviour
+    {
+        const float Power = 9;
+        Light lamp;
+        float left;
+
+        public static void On(PlacedItem item)
+        {
+            var g = new GameObject("JackpotLamp");
+            g.transform.SetParent(item.transform, false);
+            g.transform.localPosition = new Vector3(0, item.built.height + .45f, .3f);
+            var me = g.AddComponent<JackpotLamp>();
+            me.left = SpecialTuning.LightSeconds;
+            me.lamp = g.AddComponent<Light>();
+            (me.lamp.type, me.lamp.color, me.lamp.range, me.lamp.intensity) = (LightType.Point, new Color(1, .78f, .35f), 4, 0);
+            me.lamp.shadows = LightShadows.None;
+        }
+
+        void Update()
+        {
+            left -= Time.unscaledDeltaTime;
+            if (left <= 0) { Destroy(gameObject); return; }
+            lamp.intensity = Power * (.6f + .4f * Mathf.Sin(left * 7)) * Mathf.Clamp01(left);
+        }
+    }
+
+    /// 6.4 Jackpot büyük, kasa yetmiyor. Yalnız 6.3'ten ya da F1'den gelir.
+    public class EmptySafeEvent : CardEvent
+    {
+        internal Guest winner;
+
+        public override string Id => "6.4";
+        public override int MinTier => 2;
+        public override float Weight => 0;
+
+        SpecialGuests Special => G.Find<SpecialGuests>();
+        Debt Debt => G.Find<Debt>();
+        int Amount => Special.JackpotAmount;
+        int Part => Mathf.CeilToInt(Amount / (float)SpecialTuning.Parts);
+
+        public override bool Prepare() => Special != null && G.Venue != null;
+        public override string Fill(string text) => text.Replace("{cost}", Lang.Money(Amount));
+        public override int Cost(string key) => key == "instalments" ? Part : 0;
+        public override string WhyNot(string key) =>
+            key != "borrow" ? null : Debt == null ? "" : Debt.Of(Lender.Shark).left > 0 ? "You still owe Rıza" : null;
+
+        public override Outcome Choose(string key)
+        {
+            if (key == "borrow")
+            {
+                Debt.BorrowTonight(Amount);
+                Special.PayWinner(winner, Amount);
+            }
+            else if (key == "broken")
+            {
+                G.Add(Stat.Trust, -SpecialTuning.BrokenTrust, "Jackpot not paid");
+                G.Add(Stat.Reputation, -SpecialTuning.BrokenReputation, "Jackpot not paid");
+                if (winner != null)
+                {
+                    winner.mood = NightNumbers.MoodNotPaid;
+                    Special.Sim?.SendAway(winner, Leave.NotPaid);
+                }
+            }
+            else Special.PayLater(winner, Amount, Part);
+            winner = null;
+            return Outcome.Done;
+        }
+
+        public override void NightEnd(NightReport report) => winner = null;
+    }
+
+    /// 6.5 Ünlü biri geldi: ağırlanır, fotoğrafı gazeteye sızdırılır ya da herkes gibi oynar.
+    public class StarEvent : CardEvent
+    {
+        public override string Id => "6.5";
+        public override int MinTier => 2;
+        public override int Cooldown => 8;
+        public override float Weight => SpecialGuests.Often;
+
+        SpecialGuests Special => G.Find<SpecialGuests>();
+
+        public override bool Prepare() => Special != null;
+        public override int Cost(string key) => key == "vip" ? StaffEventTuning.ByTier(SpecialTuning.Treat, G.Venue.tier) : 0;
+
+        public override Outcome Choose(string key)
+        {
+            if (key == "vip")
+            {
+                G.Add(Stat.Reputation, SpecialTuning.TreatReputation, Text.title);
+                Special.Fame(SpecialTuning.TreatNights, false);
+            }
+            else if (key == "leak")
+            {
+                G.Add(Stat.Heat, SpecialTuning.LeakHeat, Text.title);
+                Special.Fame(SpecialTuning.LeakNights, true);
+                G.Find<Press>()?.Tell(NewsTexts.Star);
+            }
+            Special.Enter(key == "vip");
+            return Outcome.Done;
+        }
+    }
+
+    /// 6.6 Parası biten müşteri senetle oynamak ister. Verilen fiş hemen kasadan çıkar, senedin sonucu birkaç gece sonra raporda yazar.
+    public class CreditEvent : CardEvent
+    {
+        Guest who;
+
+        public override string Id => "6.6";
+        public override int MinTier => 2;
+
+        SpecialGuests Special => G.Find<SpecialGuests>();
+        int Loan => StaffEventTuning.ByTier(SpecialTuning.Loan, G.Venue.tier);
+
+        static float Pocket(Guest g) => g.wallet / (float)Mathf.Max(1, g.budget);
+
+        /// Masada oturanlardan cebi en boş olan.
+        Guest Emptiest()
+        {
+            Guest best = null;
+            if (Special?.Sim is { } sim)
+                foreach (var g in sim.Inside)
+                    if (g.table != null && !g.vip && g.kind is GuestType.Local or GuestType.Tourist or GuestType.Gambler && (best == null || Pocket(g) < Pocket(best))) best = g;
+            return best;
+        }
+
+        /// Gündüz yalnız sayısı ayrılır, kimin isteyeceği gece belli olur.
+        public override bool CanHappen() => G.Phase == Phase.Day || Emptiest() is { } g && Pocket(g) <= SpecialTuning.NearlyBroke;
+        public override bool Prepare() => (who = Emptiest()) != null;
+
+        public override Look MakeFace() => G.Find<NightFloor>()?.BodyOf(who) is { } body ? body.body.look : base.MakeFace();
+        public override int Cost(string key) => key == "accept" ? Loan : 0;
+
+        public override Outcome Choose(string key)
+        {
+            if (key == "refuse")
+            {
+                Special.Sim?.SendAway(who, Leave.Broke);
+                return Outcome.Done;
+            }
+            who.wallet += Loan;
+            who.stay = Mathf.Max(who.stay, SpecialTuning.LoanStay);
+            Special.Sign(Mathf.RoundToInt(Loan * SpecialTuning.Interest));
+            return Outcome.Later;
+        }
+    }
+
+    /// 6.7 Turist kafilesi: altı ile sekiz turist birlikte girer. Kasa payı yükseltilirse bütün masalarda, yalnız bu gece.
+    public class CoachEvent : CardEvent
+    {
+        bool raised;
+
+        public override string Id => "6.7";
+        public override int MinTier => 2;
+
+        SpecialGuests Special => G.Find<SpecialGuests>();
+
+        /// Kafile oturacak yer ve oynayacak zaman ister.
+        public override bool CanHappen() => G.Phase == Phase.Day ||
+            Special?.Sim is { } sim && G.Clock <= SpecialTuning.GroupUntil && sim.Plan.tables.Sum(t => t.open && !t.vip ? t.seats - t.players.Count : 0) >= SpecialTuning.FreeSeats;
+        public override bool Prepare() => Special?.Sim != null;
+
+        public override int Cost(string key) => key == "discount" ? StaffEventTuning.ByTier(SpecialTuning.Discount, G.Venue.tier) : 0;
+
+        public override Outcome Choose(string key)
+        {
+            var sim = Special.Sim;
+            if (key == "discount") G.Add(Stat.Reputation, SpecialTuning.GroupReputation, Text.title);
+            else
+            {
+                raised = true;
+                if (sim != null)
+                    foreach (var t in sim.Plan.tables) t.edge += SpecialTuning.EdgeUp;
+            }
+            sim?.Bring(GuestType.Tourist, G.Dice("coach").Next(SpecialTuning.GroupLeast, SpecialTuning.GroupMost + 1), false, SpecialTuning.GroupGap);
+            return Outcome.Done;
+        }
+
+        /// Turistler hikâyeyi evlerine götürür.
+        public override void NightEnd(NightReport report)
+        {
+            if (raised) G.Add(Stat.Reputation, -SpecialTuning.EdgeReputation, Text.title);
+            raised = false;
+        }
+    }
+}

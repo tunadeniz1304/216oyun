@@ -21,6 +21,7 @@ namespace Casino
             clips["no"] = Make(.18f, (t, _) => Mathf.Sign(Mathf.Sin(2 * Mathf.PI * 130 * t)) * .16f * Mathf.Exp(-t * 14)); clips["click"] = Make(.035f, (t, _) => Mathf.Sin(2 * Mathf.PI * 900 * t) * .3f * Mathf.Exp(-t * 120));
         }
         static AudioClip Make(float len, System.Func<float, float, float> f) { const int hz = 44100; int n = (int)(len * hz); var d = new float[n]; var rnd = new System.Random(4); for (int i = 0; i < n; i++) d[i] = Mathf.Clamp(f(i / (float)hz, (float)rnd.NextDouble() * 2 - 1), -1, 1); var c = AudioClip.Create("sfx", n, 1, hz, false); c.SetData(d, 0); return c; }
+        public static bool Has(string k) => I && I.clips.ContainsKey(k);
         public static void Play(string k) { if (I && !Muted && I.clips.TryGetValue(k, out var c)) I.src.PlayOneShot(c); }
     }
 }

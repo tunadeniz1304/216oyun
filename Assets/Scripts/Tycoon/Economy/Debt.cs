@@ -143,12 +143,26 @@ namespace Casino.Tycoon
         public bool Borrow(Lender l, int amount)
         {
             if (WhyNot(l, amount) != null) return false;
+            Lend(l, amount);
+            G.Save();
+            return true;
+        }
+
+        void Lend(Lender l, int amount)
+        {
             var loan = Of(l);
             loan.principal = amount;
             loan.owed = Total(l, amount);
             loan.left = Nights(l);
             G.Add(Stat.Cash, amount, Line(l));
-            G.Save();
+        }
+
+        /// Gece acil borç (6.4 jackpot): Rıza'nın kapısı her saat açıktır, ilk taksit yarın gece.
+        public bool BorrowTonight(int amount)
+        {
+            if (amount <= 0 || Of(Lender.Shark).left > 0) return false;
+            Lend(Lender.Shark, amount);
+            Data.shark.grace = true;
             return true;
         }
 

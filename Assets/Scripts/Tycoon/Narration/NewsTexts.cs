@@ -34,7 +34,7 @@ namespace Casino.Tycoon
         public const string Masthead = "THE HARBOR HERALD";
 
         public const string NumberOne = "number-one", Whale = "first-whale", Seizure = "seizure", Raid = "raid", Interview = "interview",
-            NoComment = "no-comment", Robbery = "robbery", Brawl = "brawl", RivalRaid = "rival-raid", Notice = "notice";
+            NoComment = "no-comment", Robbery = "robbery", Brawl = "brawl", RivalRaid = "rival-raid", Notice = "notice", Star = "famous-face";
         /// Açılış haberi her mekânda ayrı yazıdır.
         public static string Opening(int tier) => "opening-" + tier;
 
@@ -59,6 +59,11 @@ namespace Casino.Tycoon
                 ("“We only sell a good evening”", "The owner of {venue} talked to this paper for an hour and answered none of our questions. We left with three good stories that we cannot print."),
                 ("An evening with the owner of {venue}", "Our reporter was offered a chair, a drink and no straight answers. The chair was comfortable."),
                 ("{Venue} speaks to the paper again", "The owner says the business is honest, the guests are happy and the noise is music. We could confirm the noise.")),
+
+            Story(Star, Ink.Sure, 72,
+                ("Famous face spotted at {venue}", "Dark glasses, a long coat and a very short smile. We are told the photo took itself."),
+                ("The same dark glasses, the same chair", "The star came back to {venue} and asked not to be noticed. Our photographer noticed twice."),
+                ("Star has a quiet night, loudly", "Half the town now claims to have sat at the next table. {Venue} does not have that many tables.")),
 
             // ---------- olaylar ----------
             Story(Seizure, Ink.Big, 70,

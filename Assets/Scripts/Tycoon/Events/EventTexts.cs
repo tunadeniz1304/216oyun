@@ -226,7 +226,7 @@ namespace Casino.Tycoon
                 Says("Boss, someone hit the big one. We owe {cost}, and the safe does not have it.",
                      "The bells will not stop. The winner wants {cost}, and I have checked every drawer.",
                      "Another giant win. I can pay with a smile, but not with {cost}."),
-                Opt("borrow", "Borrow and pay", "The winner is paid in full. Now it is you who owes."),
+                Opt("borrow", "Borrow from Rıza and pay", "The winner is paid in full. Now it is you who owes."),
                 Opt("broken", "Say the machine was broken", "The winner leaves with nothing and tells the whole street."),
                 Opt("instalments", "Pay in instalments", "The winner takes the first part and writes down when the rest is due.")),
             Card("6.5", "A famous face", Speaker.Celebrity,
