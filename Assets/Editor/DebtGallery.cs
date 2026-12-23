@@ -135,6 +135,8 @@ namespace Casino.EditorTools
             // ---------- sabah Rıza'nın adamları ----------
             Click(Book.Q(className: "rp-next"));
             yield return Quiet;
+            CloseWindow(); // kasa eksideyse önce onun penceresi açılır, kart arkasında bekler
+            yield return Quiet;
             // o sabah başka bir kart da gelmiş olabilir: sıra Rıza'nınkine gelene kadar geçilir
             for (int i = 0; i < 4 && Events.Card != null && Events.Card.what.Id != "7.2"; i++)
             {
