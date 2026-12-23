@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Casino.Tycoon
 {
@@ -8,6 +9,8 @@ namespace Casino.Tycoon
         // 9.1 derbi
         public static readonly int[] Screen = { 50, 120, 250 };       // mekâna göre
         public const float DerbyDemand = .6f;
+        // 9.3 Necmi'nin dersi
+        public static readonly int[] Lesson = { 120, 250, 500 };      // mekâna göre
         // 9.4 bayram
         public const float HolidayDemand = 2;
         public const int RefusedLoyalty = 1;
@@ -55,6 +58,43 @@ namespace Casino.Tycoon
         public override Outcome Choose(string key)
         {
             if (key == "screen") City.Data.screen = G.Night;
+            return Outcome.Done;
+        }
+    }
+
+    /// 9.3 Kara Necmi ücreti karşılığında bir çalışana ders verir: yeteneği bir artar, maaşı da.
+    public class LessonEvent : CardEvent
+    {
+        public override string Id => "9.3";
+        public override int Cooldown => 7;
+        public override bool Morning => true; // ders o gece işe yarar
+
+        Staff Staff => G.Find<Staff>();
+        int Price => StaffEventTuning.ByTier(CityTuning.Lesson, G.Venue.tier);
+
+        /// Yeteneği en üstte olmayanlar.
+        List<Worker> Learners()
+        {
+            var list = new List<Worker>();
+            if (Staff != null)
+                foreach (var w in Staff.All)
+                    if (w.skill < StaffTuning.MaxLevel) list.Add(w);
+            return list;
+        }
+
+        public override bool CanHappen() => Learners().Count > 0;
+        public override bool Prepare() => CanHappen();
+        public override string Fill(string text) => text.Replace("{cost}", Lang.Money(Price));
+        public override int Cost(string key) => key == "pay" ? Price : 0;
+
+        public override List<(string key, string label)> Ask(string key) => key != "pay" ? null :
+            Learners().ConvertAll(w => (w.id.ToString(), $"{w.name}, {StaffTuning.Title(w.Role)}, skill {w.skill}"));
+
+        /// key: "refuse" ya da seçilen kişinin numarası.
+        public override Outcome Choose(string key)
+        {
+            var who = Learners().Find(w => w.id.ToString() == key);
+            if (who != null) Staff.AddSkill(who, 1);
             return Outcome.Done;
         }
     }

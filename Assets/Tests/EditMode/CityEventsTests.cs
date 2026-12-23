@@ -4,7 +4,7 @@ using NUnit.Framework;
 
 namespace Casino.Tests
 {
-    /// Şehir olayları: 9.1 derbi, 9.4 bayram.
+    /// Şehir olayları: 9.1 derbi, 9.3 Necmi'nin dersi, 9.4 bayram.
     public class CityEventsTests
     {
         Game g; Events events; Staff staff; CityNights city;
@@ -13,7 +13,7 @@ namespace Casino.Tests
 
         void Open(int tier = 1, int cash = 5000)
         {
-            events = new Events(new DerbyEvent(), new HolidayEvent());
+            events = new Events(new DerbyEvent(), new LessonEvent(), new HolidayEvent());
             staff = new Staff();
             city = new CityNights();
             g = Make.Map(staff, events, city, new Wear());
@@ -46,7 +46,11 @@ namespace Casino.Tests
             for (; g.Night < 5;)
             {
                 events.Step();
-                Assert.IsNull(events.Card, "gece " + g.Night);
+                if (events.Card != null) // ders gibi rastgele bir kart gelebilir, derbi gelemez
+                {
+                    Assert.AreNotEqual("9.1", events.Card.what.Id, "gece " + g.Night);
+                    Answer("refuse");
+                }
                 g.SkipNight();
                 g.NextDay();
             }
@@ -128,6 +132,97 @@ namespace Casino.Tests
             g.OpenMap();
             Assert.IsTrue(g.MoveIn(Make.Room(2), 0));
             Assert.AreEqual(1, g.Value(Mod.Demand));
+        }
+
+        // ---------- 9.3 Necmi'nin dersi ----------
+        string[] Offered => events.Card.choices.Select(c => c.key).ToArray();
+        static string Key(Worker w) => w.id.ToString();
+
+        /// Çırak ve yeteneği verilen bir fedai; ders sorulmuş.
+        Worker Lesson(int tier = 1, int skill = 2, int cash = 5000)
+        {
+            Open(tier, cash);
+            var guard = staff.ForceHire(Role.Guard);
+            guard.skill = skill;
+            Assert.IsNull(events.Try("9.3"));
+            return guard;
+        }
+
+        [TestCase(1, 120)] [TestCase(2, 250)] [TestCase(3, 500)]
+        public void The_lesson_raises_the_chosen_worker(int tier, int price)
+        {
+            var guard = Lesson(tier);
+            StringAssert.Contains(Lang.Money(price), events.Card.line);
+            int cash = g.Cash, other = staff.All[0].skill;
+            events.Pick("pay");
+            Assert.AreEqual($"{guard.name}, Bouncer, skill 2", events.Card.choices.Single(c => c.key == Key(guard)).label);
+            Assert.IsTrue(events.Card.choices.Where(c => c.key != "back").All(c => c.cost == price));
+            events.Pick(Key(guard));
+            Assert.AreEqual(3, guard.skill);
+            Assert.AreEqual(StaffTuning.Wage(Role.Guard, 3), guard.wage);
+            Assert.AreEqual(other, staff.All[0].skill);
+            Assert.AreEqual(cash - price, g.Cash);
+            Assert.AreEqual(events.Find("9.3").Text.Option("pay").result, events.Card.result);
+        }
+
+        [Test] public void Masters_are_not_offered()
+        {
+            var guard = Lesson(skill: 5);
+            events.Pick("pay");
+            CollectionAssert.AreEqual(new[] { Key(staff.All[0]), "back" }, Offered);
+            CollectionAssert.DoesNotContain(Offered, Key(guard));
+        }
+
+        [Test] public void No_lesson_when_everyone_is_a_master()
+        {
+            Open();
+            staff.All[0].skill = 5;
+            Assert.IsFalse(events.Find("9.3").CanHappen());
+            Assert.AreEqual("This cannot happen now", events.Try("9.3"));
+            staff.Fire(staff.All[0]);
+            Assert.IsFalse(events.Find("9.3").CanHappen(), "personel yok");
+        }
+
+        [Test] public void Money_leaves_only_when_someone_is_chosen()
+        {
+            var guard = Lesson();
+            int cash = g.Cash;
+            events.Pick("pay");
+            events.Continue(); // yarım kalan seçim kartı kapatmaz
+            Assert.IsNotNull(events.Card);
+            Assert.AreEqual(cash, g.Cash);
+            Assert.AreEqual(2, guard.skill);
+        }
+
+        [Test] public void Back_returns_to_the_first_question()
+        {
+            Lesson();
+            string line = events.Card.line;
+            events.Pick("pay");
+            Assert.AreEqual(line, events.Card.line);
+            Assert.AreEqual(0, events.Card.choices.Single(c => c.key == "back").cost);
+            events.Pick("back");
+            CollectionAssert.AreEqual(new[] { "pay", "refuse" }, Offered);
+            int cash = g.Cash;
+            events.Pick("refuse");
+            Assert.AreEqual(cash, g.Cash);
+            Assert.IsNotNull(events.Card.result);
+        }
+
+        [Test] public void Not_enough_cash_closes_the_lesson()
+        {
+            Lesson(cash: 119);
+            Assert.AreEqual("Not enough cash", events.Card.choices.Single(c => c.key == "pay").why);
+            events.Pick("pay");
+            CollectionAssert.AreEqual(new[] { "pay", "refuse" }, Offered);
+        }
+
+        [Test] public void Cards_that_ask_nobody_work_as_before()
+        {
+            Open();
+            events.Try("9.1");
+            events.Pick("screen");
+            Assert.IsNotNull(events.Card.result);
         }
 
         // ---------- 9.4 bayram ----------

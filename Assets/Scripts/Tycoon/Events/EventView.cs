@@ -107,7 +107,17 @@ namespace Casino.Tycoon
                 return;
             }
 
-            for (int i = 0; i < open.choices.Count; i++) ChoiceButton(options, i + 1, open.choices[i]);
+            // kişi listesi uzayabilir: kişiler kayan listede, "Back" altında hep görünür
+            VisualElement list = options;
+            if (open.asking != null)
+            {
+                var scroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+                scroll.AddToClassList("ev-people");
+                options.Add(scroll);
+                list = scroll.contentContainer;
+            }
+            for (int i = 0; i < open.choices.Count; i++)
+                ChoiceButton(open.choices[i].key == Events.Back && open.asking != null ? options : list, i + 1, open.choices[i]);
             if (open.stuck) options.Add(Hud.Btn(null, "Let it go", events.Continue, null, "ev-next"));
         }
 
@@ -122,7 +132,7 @@ namespace Casino.Tycoon
             }
             parent.Add(button);
 
-            button.Add(Hud.Text(number.ToString(), "ev-key"));
+            button.Add(Hud.Text(number <= 4 ? number.ToString() : "", "ev-key")); // klavyede yalnız 1-4
             button.Add(Hud.Text(c.label, "ev-choice-text"));
             if (c.cost > 0) button.Add(Hud.Text(Lang.Money(c.cost), "ev-cost"));
             if (c.why != null) parent.Add(Hud.Text(c.why, "ev-why"));
