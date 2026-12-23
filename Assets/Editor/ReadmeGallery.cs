@@ -9,7 +9,7 @@ using static Casino.EditorTools.PlayGallery;
 namespace Casino.EditorTools
 {
     /// README'deki görüntülerin adayları: dolu geceler arayüzsüz ve yakından, ekranlar arayüzle. Builds/readme_*.png.
-    /// Seçilenler küçültülüp docs/gorseller/ içine konur.
+    /// Seçilenler küçültülüp docs/gorseller/ içine konur; gazete CasinoOpeningGallery'den.
     public static class ReadmeGallery
     {
         [MenuItem("Casino/README Görselleri")]
@@ -153,25 +153,6 @@ namespace Casino.EditorTools
             }
             yield return Quiet;
             Shot("raid_card");
-            G.Set(Stat.Cash, 40000, "Test");
-            Events.Pick("lawyer");
-            Events.Continue();
-            G.SkipNight();
-            yield return Quiet;
-            G.NextDay();
-            for (float t = Time.unscaledTime + 3; Time.unscaledTime < t;) yield return 1;
-            Shot("paper");
-            // açılış öne geçti, baskının haberi ertesi sabahı bekler
-            for (int i = 2; i < 5; i++)
-            {
-                PaperView.I.Close();
-                while (Events.Card is { } card) { if (card.result == null) Events.Pick(card.choices.First(c => c.why == null).key); Events.Continue(); yield return 1; }
-                G.SkipNight();
-                yield return Quiet;
-                G.NextDay();
-                for (float t = Time.unscaledTime + 3; Time.unscaledTime < t;) yield return 1;
-                Shot("paper_" + i);
-            }
             KeepStory = KeepCard = false;
         }
     }
