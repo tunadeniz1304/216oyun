@@ -1,5 +1,6 @@
 """python Tools/nobet_test.py"""
 import datetime as dt
+import random
 import unittest
 
 import nobet as N
@@ -11,8 +12,8 @@ def ago(minutes):
     return T - dt.timedelta(minutes=minutes)
 
 
-def job(number, no, owner, deps=(), branch=None, empty=False):
-    j = N.Job(number, no, f"İş {no}", owner if isinstance(owner, list) else [owner] if owner else [], list(deps))
+def job(number, no, owner, deps=(), branch=None, empty=False, together=False):
+    j = N.Job(number, no, f"İş {no}", [owner] if owner else [], list(deps), together)
     j.branch, j.empty = branch, empty
     return j
 
@@ -21,12 +22,9 @@ def person(minutes, off=False):
     return {"seen": ago(minutes), "off": off, "id": 1}
 
 
-def note(i, who, minutes, ask=False):
-    return {"id": i, "user": {"login": who}, "created_at": N.stamp(ago(minutes)), "body": N.ASK if ask else "ben yapıyorum"}
-
-
-def issue(number, title, body="", owners=(), by="COLLABORATOR"):
-    return {"number": number, "title": title, "body": body, "assignees": [{"login": o} for o in owners], "author_association": by}
+def issue(number, title, body="", owners=(), by="COLLABORATOR", labels=()):
+    return {"number": number, "title": title, "body": body, "assignees": [{"login": o} for o in owners], "author_association": by,
+            "labels": [{"name": n} for n in labels]}
 
 
 class Parse(unittest.TestCase):
@@ -47,6 +45,10 @@ class Parse(unittest.TestCase):
     def test_outsiders_cannot_add_jobs(self):
         self.assertIsNone(N.parse_job(issue(400, "[39] Yeni iş", by="NONE")))
         self.assertIsNone(N.parse_job(issue(400, "[39] Yeni iş", by="CONTRIBUTOR")))
+
+    def test_label_marks_shared_job(self):
+        self.assertTrue(N.parse_job(issue(329, "[23] Deneme", labels=["size:M", "birlikte"])).together)
+        self.assertFalse(N.parse_job(issue(326, "[20] Hedefler", labels=["size:M"])).together)
 
     def test_branch_name(self):
         j = job(326, 20, "a")
@@ -70,11 +72,16 @@ class Order(unittest.TestCase):
         self.assertEqual(self.pick(jobs), [2, 1])
         self.assertEqual(N.waiting(jobs, 2), 2)
 
-    def test_own_ready_job_first(self):
-        self.assertEqual(self.pick([job(1, 1, "a"), job(2, 2, "b", [1]), job(3, 3, "t")])[0], 3)
+    def test_critical_beats_own(self):
+        self.assertEqual(self.pick([job(1, 1, "a"), job(2, 2, "b", [1]), job(3, 3, "t")]), [1, 3])
+
+    def test_longer_chain_wins_a_tie(self):
+        flat = [job(1, 1, None), job(3, 3, None, [1]), job(4, 4, None, [1])]
+        deep = [job(2, 2, None), job(5, 5, None, [2]), job(6, 6, None, [5])]
+        self.assertEqual(self.pick(flat + deep), [2, 1])
 
     def test_shared_and_started_jobs_stay(self):
-        self.assertEqual(self.pick([job(1, 1, ["a", "t"]), job(2, 2, "a", branch="is-02-x"), job(3, 3, None)]), [3])
+        self.assertEqual(self.pick([job(1, 1, None, together=True), job(2, 2, "a", branch="is-02-x"), job(3, 3, None)]), [3])
 
     def test_released_job_with_work_is_free(self):
         self.assertEqual(self.pick([job(2, 2, None, branch="is-02-x")]), [2])
@@ -86,31 +93,35 @@ class Order(unittest.TestCase):
         self.assertEqual(self.pick([gone, work]), [])  # nöbete hiç girmemiş kişinin dalına dokunulmaz
 
     def test_hand_counts_only_started(self):
-        jobs = [job(1, 1, "t", branch="is-01-x"), job(2, 2, "t"), job(3, 3, ["t", "a"], branch="is-03-x")]
+        jobs = [job(1, 1, "t", branch="is-01-x"), job(2, 2, "t"), job(3, 3, "t", branch="is-03-x", together=True)]
         self.assertEqual([j.number for j in N.in_hand(jobs, "t")], [1])
 
 
-class Ask(unittest.TestCase):
-    def state(self, notes, people=None):
-        return N.ask_state(notes, "a", "t", people or {}, T)
+class Deadlock(unittest.TestCase):
+    def test_loop_is_reported_not_fatal(self):
+        jobs = [job(1, 1, None), job(2, 2, None, [1, 3]), job(3, 3, None, [2]), job(4, 4, None, [3])]
+        self.assertEqual(N.loops(jobs), [2, 3])
+        self.assertEqual([j.number for j in N.candidates(jobs, {}, "t", T)], [1])
+        self.assertEqual(N.loops([job(1, 1, None), job(2, 2, None, [1])]), [])
 
+    def test_everyone_free_always_reaches_the_end(self):
+        r = random.Random(326)
+        for _ in range(300):
+            jobs = [job(n, n, None, r.sample(range(1, n), min(n - 1, r.randrange(4)))) for n in range(1, 20)]
+            hand = {}
+            while jobs:
+                for who in "abc":
+                    free = N.candidates(jobs, {}, who, T)
+                    if who not in hand and free:
+                        free[0].owners, free[0].branch, hand[who] = [who], "is", free[0]
+                self.assertTrue(hand, "iş kaldı ama kimse alamıyor")
+                jobs.remove(hand.pop(r.choice(sorted(hand))))
+
+
+class Online(unittest.TestCase):
     def test_online(self):
         p = {"a": person(5), "b": person(20), "c": person(1, off=True)}
         self.assertEqual([N.is_online(p, w, T) for w in "abcd"], [True, False, False, False])
-
-    def test_ask_then_wait_then_take(self):
-        self.assertEqual(self.state([]), "sor")
-        self.assertEqual(self.state([note(1, "t", 5, True)]), "bekle")
-        self.assertEqual(self.state([note(1, "t", 16, True)]), "al")
-
-    def test_owner_answer_stops_it(self):
-        self.assertEqual(self.state([note(1, "t", 16, True), note(2, "a", 3)]), "gec")
-        self.assertEqual(self.state([note(1, "a", 60), note(2, "t", 16, True)]), "al")  # eski yorumu yanıt sayılmaz
-
-    def test_other_person_asked_first(self):
-        n = [note(1, "b", 16, True)]
-        self.assertEqual(self.state(n, {"b": person(2)}), "gec")
-        self.assertEqual(self.state(n, {"b": person(40)}), "sor")
 
 
 if __name__ == "__main__":
