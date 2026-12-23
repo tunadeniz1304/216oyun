@@ -43,6 +43,12 @@ namespace Casino.Tycoon
         public static float Pocket(int tier, float trust) => Wealth[At(tier)] * (.85f + .3f * trust / 100);
         public static float Share(GuestRow t, int tier) => t.mix[At(tier)];
 
+        // ---------- VIP oda (#332) ----------
+        /// Öneri: itibar 50 iken bir gecede gelen zengin müşteri ve cebinin aynı mahalledeki kumarbazınkine oranı. Balina (#339) bundan ayrıdır.
+        public const float VipGuests = 3, VipPocket = 3;
+        /// want: gelmek isteyenler (VipRoom.Guests), seats: VIP odadaki açık yerler. Masası olmayan odaya kimse gelmez.
+        public static int Vips(float want, float reputation, int seats) => Math.Min((int)Math.Round(want * (.5 + reputation / 100), MidpointRounding.AwayFromZero), (int)Math.Ceiling(seats * GuestsPerSeat));
+
         // ---------- gecenin akışı (saniye) ----------
         /// Gelişler gecenin bu kadarlık ilk bölümüne yayılır.
         public const float ArriveUntil = .58f;

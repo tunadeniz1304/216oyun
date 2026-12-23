@@ -78,7 +78,7 @@ namespace Casino
             Lit(Mats.Spawn("Neon", k, wall, default, false));
         }
 
-        static void Lit(GameObject g) => g.GetComponent<MeshRenderer>().sharedMaterial = ClubGlow.Tube;
+        internal static void Lit(GameObject g) => g.GetComponent<MeshRenderer>().sharedMaterial = ClubGlow.Tube;
 
         /// Mor ışıklar, yalnız gece: arka iki duvarın dibinde ve kapının üstünde.
         public static void Lights(Transform root, LayoutData l)
@@ -102,6 +102,13 @@ namespace Casino
             for (int i = 0; i < along; i++) At(-w + (i + .5f) * w * 2 / along, 2.1f, d - .9f, i % 2 == 0 ? Pal.GlowPurple : Pal.GlowPink, 5.5f, 5);
             for (int i = 0; i < side; i++) At(w - .9f, 2.1f, -d + (i + .5f) * d * 2 / side, i % 2 == 0 ? Pal.GlowPink : Pal.GlowPurple, 5.5f, 5);
             At(-w - .5f, 2, 0, Pal.GlowPurple, 4.5f, 5);
+            foreach (var z in l.rooms)
+            {
+                if (z.Is(RoomKind.SlotHall)) At(z.x, 1.9f, z.z, Pal.GlowPink, 5, 4);
+                if (z.Is(RoomKind.Vip)) At(z.x, 2, z.z - .6f, Pal.GlowWarm, 5.5f, 5);
+                if (z.Is(RoomKind.Vault)) At(z.x - .2f, 1.9f, z.z, Pal.GlowWhite, 3.8f, 2.6f);
+                if (z.Is(RoomKind.SecretEntrance)) At(z.x, 1.5f, z.z - .9f, Pal.GlowWarm, 3.2f, 3);
+            }
         }
 
         // ---------- giriş ----------
@@ -127,11 +134,12 @@ namespace Casino
             }
         }
 
-        /// Kapının neonu: dışarıda ve içeride kapıyı çeviren boru.
-        public static void DoorNeon(Transform door)
+        /// Kapının neonu: dışarıda ve içeride kapıyı çeviren boru. front: ön yüzü yenilenmiş kapı.
+        public static void DoorNeon(Transform door, bool front = false)
         {
             var k = new MeshKit { S = Sub.Glow };
             float x = World.DoorWidth / 2 + .05f, y = 2.29f;
+            if (front) Shapes.ClubFrontNeon(k, T);
             k.Tube(new[] { V(-x, .06f, T + .07f), V(-x, y, T + .07f), V(x, y, T + .07f), V(x, .06f, T + .07f) }, .026f, Pal.GlowPurple, 8);
             k.Tube(new[] { V(-x, .06f, -.05f), V(-x, y, -.05f), V(x, y, -.05f), V(x, .06f, -.05f) }, .02f, Pal.GlowPink, 6);
             Lit(Mats.Spawn("DoorNeon", k, door, default, false));

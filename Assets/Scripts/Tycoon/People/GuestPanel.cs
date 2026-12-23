@@ -48,7 +48,7 @@ namespace Casino.Tycoon
             shown = g;
             card = hud.Panel("GuestPanel", Slot.Right, When.Night, "Guests");
             card.AddToClassList("guest-card");
-            card.Add(Hud.Text(Title(g.kind), "side-title"));
+            card.Add(Hud.Text(g.vip ? "VIP guest" : Title(g.kind), "side-title"));
             var live = new List<(Label label, Func<string> value)>();
             void Row(string name, Func<string> value)
             {

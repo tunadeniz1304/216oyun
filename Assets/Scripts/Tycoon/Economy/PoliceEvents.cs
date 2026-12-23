@@ -13,7 +13,7 @@ namespace Casino.Tycoon
         public const string Ending = "raid";
         const float CarSpeed = 7, CarStop = .5f, CarWaits = 6;
 
-        /// Odalar #332 ile satılana kadar F1'den açılır.
+        /// Odası alınmadan denemek için F1'den açılır.
         public bool TestDoor, TestVault;
 
         float raidAt = -1;
@@ -158,6 +158,7 @@ namespace Casino.Tycoon
             {
                 if (!Police.Lucky("raid door", PoliceNumbers.DoorChance)) return Outcome.Again;
                 G.Add(Stat.Reputation, -PoliceNumbers.DoorReputation, "Guests ran from the police");
+                G.Find<SecretExit>()?.Flee();
             }
             Police.Escape();
             return Outcome.Done;

@@ -39,15 +39,23 @@ namespace Casino.Tycoon
         public static readonly int[] BuildingPrivacy = { 5, 12, 20 };
 
         // ---------- odalar ----------
+        /// Öneri, BALANCE bölüm 5: ön yüzün gizliliği 1., 2. ve 3. mekânda.
+        public static readonly int[] FrontPrivacy = { 5, 10, 15 };
         /// Öneri, BALANCE bölüm 5. Barın konforu tezgâhtan (ItemStats), içkisi barmenden gelir; burada yeniden sayılmaz.
-        public static readonly (RoomKind room, Mod mod, int amount)[] Rooms =
+        /// VIP odanın puanı yok: getirdiği zengin müşteridir (NightNumbers.VipGuests).
+        static readonly (RoomKind room, Mod mod, int amount)[] rooms =
         {
-            (RoomKind.Front, Mod.Privacy, 5),
             (RoomKind.Toilet, Mod.Comfort, 4),
             (RoomKind.SlotHall, Mod.Appeal, 3),
             (RoomKind.Vault, Mod.Security, 5),
             (RoomKind.SecretEntrance, Mod.Privacy, 8),
             (RoomKind.Stage, Mod.Appeal, 10),
         };
+        /// O mekânda bir odanın kattıkları.
+        public static System.Collections.Generic.IEnumerable<(RoomKind room, Mod mod, int amount)> Rooms(int tier)
+        {
+            yield return (RoomKind.Front, Mod.Privacy, FrontPrivacy[System.Math.Clamp(tier, 1, 3) - 1]);
+            foreach (var r in rooms) yield return r;
+        }
     }
 }

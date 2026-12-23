@@ -69,7 +69,7 @@ namespace Casino.Tycoon
 
         void Arrived(Guest g)
         {
-            if (Crowd.I && World.I && World.I.nav != null && !G.Skipping) Crowd.I.nextLook = Look.For(g.kind);
+            if (Crowd.I && World.I && World.I.nav != null && !G.Skipping) Crowd.I.nextLook = g.vip ? VipRoom.Dress() : Look.For(g.kind);
         }
 
         void Left(NightSim sim, Guest g)

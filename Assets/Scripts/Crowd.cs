@@ -38,8 +38,8 @@ namespace Casino
             var a = new GameObject(r.ToString()).AddComponent<Agent>(); a.transform.SetParent(transform); a.Init(r, at, inside, look); all.Add(a);
             if (!inside || r is Role.Waiter or Role.Guard) return; var s = r == Role.Guest ? Random.value < .7f ? PickSeat(a) : null : PickPost(r); if (s != null) a.StartAt(s);
         }
-        /// House Edge: krupiyesi olmayan masa kapalıdır, koltuğu verilmez.
-        static bool Closed(PlacedItem it) => GameMode.HouseEdge && Tycoon.Game.I.Find<Tycoon.Staff>()?.OutOfUse(it.data) != null;
+        /// House Edge: krupiyesi olmayan masa kapalıdır, VIP masası da burayı soranlara (Hasan Amca) değildir; koltuğu verilmez.
+        static bool Closed(PlacedItem it) => GameMode.HouseEdge && (Tycoon.Game.I.Find<Tycoon.Staff>()?.OutOfUse(it.data) != null || Tycoon.VipRoom.Holds(it.data));
         /// Hikâye karakteri kapıdan girer.
         public Agent Send(Role r, Look? look = null) { if (r == Role.Guest && look == null) { look = nextLook; nextLook = null; } Spawn(r, false, look); return all[^1]; }
         /// Sıradaki müşterinin görünüşü: bir kere kullanılır (House Edge müşteri tipleri).
