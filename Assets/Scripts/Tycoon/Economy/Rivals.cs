@@ -36,6 +36,29 @@ namespace Casino.Tycoon
 
         // ---------- bizim talebimiz (öneri) ----------
         public const float DemandLeast = .8f, DemandMost = 1.25f;
+
+        // ---------- kartlar (öneri), bedeller mekâna göre ----------
+        /// Biz mahallemizdeki rakipten çok kazanınca 8.1 ve 8.3 daha sık gelir (D-15).
+        public const float EnviedWeight = 1.5f;
+        // 8.1 fiyat kırma
+        public static readonly int[] Cut = { 60, 150, 400 }, Advertise = { 150, 400, 1000 };
+        public const int AdvertNights = 3, SabotageHeat = 10;
+        public const float AdvertDemand = 1.15f, AdvertAppeal = -2, SabotageReputation = -8, SabotageAppeal = -3;
+        // 8.2 "orası hileli"
+        public static readonly int[] Notice = { 80, 200, 500 };
+        public const float NoticeTrust = 2, RumourTrust = -2, RumourReputation = -6, IgnoreReputation = -5, IgnoreTrust = -4;
+        // 8.3 krupiye ayartma
+        public const int PoachSkill = 2, PoachLoyalty = 1, ThreatHeat = 8;
+        public const float PoachAppeal = 2;
+        // 8.4 haftanın iddiası
+        public static readonly int[] Stake = { 200, 600, 1500 };
+        public const int BetWon = 4, BetLost = -3;
+        // 8.5 bedava çay
+        public static readonly int[] Treat = { 40, 100, 250 };
+        public const float TeaDemand = .75f;
+        // 8.6 rakibe baskın
+        public const float RaidReputation = -8, RaidGuests = .5f, CrowdDemand = 1.4f;
+        public const int CrowdHeat = 10;
     }
 
     /// Tek rakibin kayıtlı hali.
@@ -59,6 +82,18 @@ namespace Casino.Tycoon
         public int rank, week, guests, was;
     }
 
+    /// Haftanın iddiası. rival boş: hiç oynanmadı.
+    [Serializable]
+    public class Bet
+    {
+        public string rival;
+        /// Bahis ve iddianın son gecesi.
+        public int stake, last;
+        /// over: sonuçlandı. news: sonucu daha gösterilmedi.
+        public bool over, won, news;
+        public int ours, theirs;
+    }
+
     /// Üç rakip, ortak müşteri pazarı ve haftalık sıralama. Ekransız çalışır; ekranı RankingView gösterir.
     public class Rivals : GameSystem<Rivals.Save>, IRivalSource
     {
@@ -74,6 +109,11 @@ namespace Casino.Tycoon
             public List<RankRow> ranking = new();
             /// Sıralama daha gösterilmedi.
             public bool news;
+            public Bet bet = new();
+            /// Kartların süreli etkileri: etkinin (son) gecesi, 0: yok.
+            public int advertsUntil, teaNight, crowdNight, raidNight;
+            /// raidNight gecesi basılan rakip.
+            public string raided;
         }
 
         /// Sıralamada bizim satırımızın anahtarı.
@@ -123,7 +163,12 @@ namespace Casino.Tycoon
             Compare();
         }
 
-        public override void MovedIn() => Compare();
+        /// Kart etkileri eski mekânda kalır, iddia sürer.
+        public override void MovedIn()
+        {
+            Data.advertsUntil = Data.teaNight = Data.crowdNight = Data.raidNight = 0;
+            Compare();
+        }
 
         public override void NightEnd(NightReport report)
         {
@@ -133,6 +178,7 @@ namespace Casino.Tycoon
             float ours = home is { } h ? Pull(h, G.Get(Stat.Reputation), G.Value(Mod.Appeal)) : 0;
             Trade(G.Dice("rivals"), ours);
             Compare();
+            if (Betting && G.Night >= Data.bet.last) Settle();
             if (G.Night % Week == 0) Rank();
         }
 
@@ -154,6 +200,7 @@ namespace Casino.Tycoon
                 float pull = Pull(d, r.reputation, r.appeal), near = d == home ? RivalNumbers.Near : RivalNumbers.Far;
                 float share = pull / (pull + near * ours + outside);
                 float noise = 1 + ((float)dice.NextDouble() * 2 - 1) * RivalNumbers.Noise;
+                if (Data.raidNight == G.Night && Data.raided == r.key) noise *= RivalNumbers.RaidGuests;
                 r.guests = Math.Max(1, Mathf.RoundToInt(pool * share * noise));
 
                 int income = Math.Max(0, r.guests * RivalNumbers.Spend[i] - RivalNumbers.Fixed[i]);
@@ -193,7 +240,44 @@ namespace Casino.Tycoon
             Data.demand = Mathf.Clamp(StartPull(h) / Pull(h, r.reputation, r.appeal), RivalNumbers.DemandLeast, RivalNumbers.DemandMost);
         }
 
-        public override void Mods(ModSheet m) => m.Times(Mod.Demand, Data.demand, "Rivals");
+        public override void Mods(ModSheet m)
+        {
+            m.Times(Mod.Demand, Data.demand, "Rivals");
+            if (Data.advertsUntil >= G.Night) m.Times(Mod.Demand, RivalNumbers.AdvertDemand, "Adverts");
+            if (Data.teaNight == G.Night) m.Times(Mod.Demand, RivalNumbers.TeaDemand, "Free tea next door");
+            if (Data.crowdNight == G.Night) m.Times(Mod.Demand, RivalNumbers.CrowdDemand, "Police at the rival");
+        }
+
+        // ---------- kartların dokunduğu ----------
+        /// Rakibin itibarı ve cazibesi değişir, sınırların içinde kalır.
+        public void Hit(District d, float reputation, float appeal = 0)
+        {
+            var r = Of(d);
+            SetReputation(r, r.reputation + reputation);
+            int i = (int)d;
+            r.appeal = Mathf.Clamp(r.appeal + appeal, RivalNumbers.Appeal[i] * RivalNumbers.AppealLeast, RivalNumbers.AppealMost);
+        }
+
+        // ---------- haftanın iddiası ----------
+        public bool Betting => !string.IsNullOrEmpty(Data.bet.rival) && !Data.bet.over;
+        public int BetNightsLeft => Data.bet.last - G.Night + 1;
+        /// Haftalık kazancı bizimkine en yakın rakip.
+        public District Closest() => DistrictOf(Data.list.OrderBy(r => Math.Abs(r.Week - OurWeek)).First().key);
+        /// Bu gece dahil 7 gece. Para ancak sonunda el değiştirir.
+        public void TakeBet(District d, int stake) => Data.bet = new Bet { rival = keys[(int)d], stake = stake, last = G.Night + Week - 1 };
+
+        /// Son gecenin sonu: iki taraf da son 7 geceyle yarışır, eşitlikte biz kaybederiz. Bahis parası bu haftaya sayılmaz.
+        void Settle()
+        {
+            var bet = Data.bet;
+            bet.ours = OurWeek;
+            bet.theirs = Of(DistrictOf(bet.rival)).Week;
+            bet.won = bet.ours > bet.theirs;
+            bet.over = bet.news = true;
+            string why = EventTexts.Get("8.4").title;
+            G.Add(Stat.Cash, bet.won ? bet.stake : -bet.stake, why);
+            G.Add(Stat.Reputation, bet.won ? RivalNumbers.BetWon : RivalNumbers.BetLost, why);
+        }
 
         // ---------- sıralama (D-14) ----------
         /// Dört mekân, haftalık kazanca göre. Eşitlikte biz alttayız: geçmek gerekir.

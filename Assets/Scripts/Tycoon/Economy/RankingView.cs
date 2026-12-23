@@ -3,7 +3,8 @@ using UnityEngine.UIElements;
 
 namespace Casino.Tycoon
 {
-    /// Sıralamanın ekranı: sol menüdeki "Ranking" düğmesi ve sıralama gecesinin sabahı açılan "City ranking" penceresi.
+    /// Sıralamanın ekranı: sol menüdeki "Ranking" düğmesi, sıralama gecesinin sabahı açılan "City ranking" penceresi
+    /// ve biten iddianın sonuç penceresi.
     /// Kural yazmaz, yalnız Rivals'ı gösterir.
     public class RankingView : MonoBehaviour
     {
@@ -30,7 +31,35 @@ namespace Casino.Tycoon
         void Update()
         {
             if (Game.I != game) { Destroy(gameObject); return; }
-            if (rivals.Data.news && Free) Open();
+            if (!rivals.Data.bet.news && !rivals.Data.news || !Free) return;
+            if (rivals.Data.bet.news) Result(); // önce iddia, o kapanınca sıralama
+            else Open();
+        }
+
+        void Result()
+        {
+            var bet = rivals.Data.bet;
+            var text = EventTexts.Get("8.4");
+            var option = text.Option("accept");
+            string rival = Rivals.Name(Rivals.DistrictOf(bet.rival));
+            hud.Window(text.title, p =>
+            {
+                p.AddToClassList("rank-window");
+                p.Add(Hud.Text((bet.won ? option.result : option.fail).Replace("{rival}", rival), "rank-note"));
+                Line(p, "Your week", Lang.Money(bet.ours));
+                Line(p, rival + "’s week", Lang.Money(bet.theirs));
+                Line(p, bet.won ? "You win" : "You pay", Lang.Money(bet.stake));
+                p.Add(Hud.Btn(null, "Continue", hud.CloseWindow, null, "rank-next"));
+            }, "Rivals");
+            bet.news = false;
+            game.Save();
+        }
+
+        static void Line(VisualElement parent, string name, string value)
+        {
+            var row = TycoonHud.Box("rank-row", parent);
+            row.Add(Hud.Text(name, "rank-name"));
+            row.Add(Hud.Text(value, "rank-week"));
         }
 
         public void Open()
@@ -44,6 +73,11 @@ namespace Casino.Tycoon
         void Fill(VisualElement p)
         {
             p.AddToClassList("rank-window");
+            if (rivals.Betting)
+            {
+                int left = rivals.BetNightsLeft;
+                p.Add(Hud.Text($"Bet with {Rivals.Name(Rivals.DistrictOf(rivals.Data.bet.rival))}: {left} {(left == 1 ? "night" : "nights")} left", "rank-note"));
+            }
             if (rivals.Ranking.Count == 0)
             {
                 p.Add(Hud.Text($"The first ranking comes after night {rivals.NextRanking}.", "rank-note"));
