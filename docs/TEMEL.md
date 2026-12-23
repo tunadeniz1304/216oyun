@@ -523,6 +523,23 @@ SceneStage.I.Play(sahne);                           // sahneler Moments içinde
 - F1: **Moments** altında altı sahne, **Press** altında bütün gazeteler.
 - Galeriler sahneyi ve gazeteyi kendiliğinden geçer. Bakacak olan `PlayGallery.KeepStory = true` yapar.
 
+## Ses ve ısı ışığı
+
+Sesler dosya değildir, `SoundKit` kodla üretir (eskiler `Sfx.cs` içinde). Müzik yok.
+
+```csharp
+Sfx.Play("jackpot");                          // arayüz ve olay sesi
+Sfx.At("glass", yer, .5f);                    // salonun bir yerinden: uzaktaki kısık, kalabalıkta seyrek
+Sfx.Duck(1.5f);                               // önemli ses çalarken salon kısılır
+```
+
+- **Yeni olayın sesi:** `EventSounds` içinde bir satır. Anlık olayların sesi birbirine benzemesin, `SoundTests` bakar. 6.3 jackpot orada hazır: ikon çıkınca kendiliğinden çalar.
+- **Yeni oyunun sesi:** `HallSounds.games` içinde bir satır.
+- **Uğultu** (`HallHum`) içerideki müşteriye göre artar, ışıklar kapanınca susar.
+- **Isı ışığı** (`HeatLight`): ısı 60'tan sonra ekranın kenarında kırmızı ve mavi. Bütün panellerin arkasındadır.
+- F1: **HallSounds** altında her sesin düğmesi, **HeatLight** altında ısı 60, 80, 100. Kulakla dinlemek için **Casino > Sesleri Dosyaya Yaz**.
+- Dışarıdan ses eklenirse yalnız CC0, kaynağı `CREDITS.md`'ye.
+
 ## Kayıt
 
 - Tek dosya: `house-edge.json`. Sabah, geceden hemen önce, rapor açılınca ve çıkışta yazılır. Gece kapatan, o akşamdan sürer.
