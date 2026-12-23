@@ -56,6 +56,7 @@ namespace Casino.EditorTools
             for (var e = Until(() => who.hands > 0 && BodyOf(who)?.StateName == "Use" || who.why != Leave.None, 20); e.MoveNext();) yield return e.Current;
             Check(who.table is { vip: true } t && Whales.Likes(t), "balina adil bir VIP masasına oturmadı");
             Check(Goals.Has(Goals.FirstWhale), "ilk balina hedefi bitmedi");
+            Check(PressPhoto.Has(NewsTexts.Whale), "gazete için fotoğraf çekilmedi");
             Check(door.Chance / G.Get(Stat.Reputation) > often * 1.4f, "VIP olayları sıklaşmadı");
             LookAt(who);
             yield return Quiet / 2;
@@ -164,6 +165,8 @@ namespace Casino.EditorTools
         {
             for (var e = End(); e.MoveNext();) yield return e.Current;
             G.NextDay();
+            // ilk sabah gazete açılışındır, balinanın haberi ve fotoğrafı ertesi günü bekler
+            if (G.Find<Press>().Data.heard.Exists(h => h.key == NewsTexts.Whale)) Check(PressPhoto.Has(NewsTexts.Whale), "bekleyen haberin fotoğrafı atıldı");
             yield return Quiet;
             if (PaperView.I && G.Find<Press>().Data.page.key == NewsTexts.Whale)
             {
