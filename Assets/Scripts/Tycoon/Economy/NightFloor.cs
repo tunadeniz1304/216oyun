@@ -38,11 +38,11 @@ namespace Casino.Tycoon
         {
             if (g.why != Leave.None) { a.SendOut(); return; }
             if (g.table != null && Item(g.table.id) is { } p && p) { if (Free(p, a) is { } s && a.GoToSeat(s)) return; if (a.GoNear(new Vector2(p.data.x, p.data.z), Act.Look, 1.5f, p.transform.position)) return; }
-            else if (Random.value < .5f && Lounge() is { } s && a.GoToSeat(s)) return;
+            else if (Random.value < .5f && Lounge(g) is { } s && a.GoToSeat(s)) return;
             if (!W.nav.RandomFree(W.nav.Region(C.DoorInside), out var spot) || !a.GoNear(spot, Act.Look, Random.Range(1.5f, 3))) a.Halt(Act.Look, 1);
         }
         static Seat Free(PlacedItem p, Agent a) { Seat best = null; float near = float.MaxValue; foreach (var s in p.seats) if (IsPlay(s) && !s.user && Agent.Reachable(s) && (s.Pos - a.transform.position).sqrMagnitude is var d && d < near) { near = d; best = s; } return best; }
-        static Seat Lounge() { Seat pick = null; int n = 0; foreach (var p in W.items.Values) foreach (var s in p.seats) if (s.spec.kind is SeatKind.Lounge or SeatKind.Bar && !s.user && Agent.Reachable(s) && Random.Range(0, ++n) == 0) pick = s; return pick; }
+        static Seat Lounge(Guest g) { Seat pick = null; int n = 0; foreach (var p in W.items.Values) if (VipRoom.MayEnter(g, new Vector2(p.data.x, p.data.z))) foreach (var s in p.seats) if (s.spec.kind is SeatKind.Lounge or SeatKind.Bar && !s.user && Agent.Reachable(s) && Random.Range(0, ++n) == 0) pick = s; return pick; }
 
         /// Yer açıldı ya da masa değişti: elindekini bırakıp yeniden düşünsün.
         void Seated(Guest g)

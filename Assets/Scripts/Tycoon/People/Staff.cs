@@ -53,7 +53,7 @@ namespace Casino.Tycoon
 
         [Serializable] public class Candidates { public string role; public List<Worker> list = new(); }
 
-        /// Kasa odası henüz yok (#332); değeri 0'dan büyükse var sayılır.
+        /// Kasa odası (Rooms yazar): değeri 0'dan büyükse vardır.
         public static readonly Mod SafeRoom = new("Safe room");
 
         public event Action Changed;
@@ -199,7 +199,7 @@ namespace Casino.Tycoon
             if (r is Role.Doorman or Role.Manager && (G.Venue?.tier ?? 1) < 2) return "Opens at venue 2";
             if (r == Role.Bartender && bars == 0) return "Needs a bar";
             if (r == Role.Singer && (hall == null || !hall.items.Exists(i => i.type == "stage"))) return "Needs a stage";
-            if (r == Role.Accountant && G.Value(SafeRoom) <= 0) return "Needs a safe room";
+            if (r == Role.Accountant && G.Value(SafeRoom) <= 0) return "Needs a vault";
             int max = r == Role.Bartender ? bars : StaffTuning.Max(r);
             return Count(r) >= max ? "You have enough" : null;
         }

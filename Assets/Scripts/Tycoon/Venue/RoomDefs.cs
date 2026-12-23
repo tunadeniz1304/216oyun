@@ -6,6 +6,9 @@ namespace Casino.Tycoon
     /// Oyundaki dokuz oda türü. Kayıtta sırası değil adı durur.
     public enum RoomKind { Hall, Front, Toilet, Bar, SlotHall, Vault, SecretEntrance, Vip, Stage }
 
+    /// Odaya hangi oyunlar konabilir? Tables: krupiyeli masalar; Machines: krupiyesiz oynananlar.
+    public enum RoomGames { Any, Tables, Machines, None }
+
     /// Bir oda türü. Fiyat ve kira MASTER "Odalar" tablosundan.
     public class RoomDef
     {
@@ -17,6 +20,11 @@ namespace Casino.Tycoon
         public int price, rent;
         /// Yalnız bu odaya konan eşyalar.
         public string[] only = Array.Empty<string>();
+        public RoomGames games;
+        /// İşi olmayan giremez: gezen müşteri ve personel buraya uğramaz, koltuklarına rastgele oturulmaz.
+        public bool shut;
+        /// Binaya oda eklemez, sokağa bakan yüzünü değiştirir: yeri, kapısı ve oda sayısında payı yoktur.
+        public bool outside;
 
         // görünüş: Mats.FloorNames sırası, duvar boyası ve ahşabı
         public int floor = 4;
@@ -38,7 +46,6 @@ namespace Casino.Tycoon
         public static readonly RoomDef[] All =
         {
             new() { kind = RoomKind.Hall, name = "Main hall" }, // mekânla gelir
-            // 2. ve 3. mekânın ön yüzü başka bir iş ve başka bir fiyat ($1.500 ve $3.000): #332 ve #338
             new()
             {
                 kind = RoomKind.Front, name = "Coffee house", price = 500, rent = 10, floor = 6, paint = Pal.WallCream, wood = Pal.WoodMid,
@@ -54,19 +61,48 @@ namespace Casino.Tycoon
                 kind = RoomKind.Bar, name = "Bar", price = 1200, rent = 40, only = new[] { "bar" }, floor = 4, paint = Pal.WallRed, wood = Pal.WoodDark,
                 about = "Opens the bar counter. With a bartender behind it, guests buy drinks.", next = "Place a bar counter in it.",
             },
-            // Aşağıdakiler #332 ve #338 ile satışa çıkar.
-            new() { kind = RoomKind.SlotHall, name = "Slot hall", venue = 2, price = 2500, rent = 80 },
-            new() { kind = RoomKind.Vault, name = "Vault", venue = 2, price = 2000, rent = 30 },
-            new() { kind = RoomKind.SecretEntrance, name = "Secret entrance", venue = 2, price = 1800, rent = 20 },
-            new() { kind = RoomKind.Vip, name = "VIP room", venue = 2, price = 6000, rent = 200 },
-            new() { kind = RoomKind.Stage, name = "Stage", venue = 3, price = 4000, rent = 120 },
+            new()
+            {
+                kind = RoomKind.SlotHall, name = "Slot hall", venue = 2, price = 2500, rent = 80, games = RoomGames.Machines, floor = 2, paint = Pal.WallMagenta, wood = Pal.WoodBlack,
+                about = "A room of their own for the machines. The noise stays out of the main hall.", next = "Place machines in it.",
+            },
+            new()
+            {
+                kind = RoomKind.Vault, name = "Vault", venue = 2, price = 2000, rent = 30, games = RoomGames.None, shut = true, floor = 3, paint = Pal.SteelDark, wood = Pal.Charcoal,
+                about = "A steel room for the money. Robbers fail more often, and you can hire an accountant.", next = "You can hire an accountant now.",
+            },
+            new()
+            {
+                kind = RoomKind.SecretEntrance, name = "Secret entrance", venue = 2, price = 1800, rent = 20, games = RoomGames.None, shut = true, floor = 7, paint = Pal.WoodMid, wood = Pal.WoodDark,
+                about = "An old smugglers' tunnel behind a bookcase. In a raid your guests can run out through it.", next = "It opens when the police come.",
+            },
+            new()
+            {
+                kind = RoomKind.Vip, name = "VIP room", venue = 2, price = 6000, rent = 200, games = RoomGames.Tables, shut = true, floor = 1, paint = Pal.GoldDark, wood = Pal.WoodBlack,
+                about = "Rich guests come for the tables in this room. Nobody else may enter.", next = "Place a table in it.",
+            },
+            new() { kind = RoomKind.Stage, name = "Stage", venue = 3, price = 4000, rent = 120 }, // #338 ile satışa çıkar
         };
+
+        /// 1. mekânda ön yüz bir odadır (kahvehane). Sonrakilerde binanın sokağa bakan yüzü yenilenir; fiyatı ve kirası BALANCE bölüm 5.
+        /// 3. mekânınki ($3.000, $50) #338 ile buraya eklenir.
+        static readonly RoomDef[] fronts =
+        {
+            new()
+            {
+                kind = RoomKind.Front, name = "Club front", venue = 2, price = 1500, rent = 30, outside = true, paint = Pal.Purple,
+                about = "A real-looking nightclub on the street side: better cover, and the bank lends you more.",
+            },
+        };
+        /// O mekânın ön yüzü. Satılmıyorsa null.
+        public static RoomDef FrontOf(int tier) => tier == 1 ? Of(RoomKind.Front) : Array.Find(fronts, r => r.venue == tier);
 
         /// Odaların yeri: salonun ön kenarında, sokak tarafından başlayarak yan yana. Duvarlarla birlikte salonun enine sığmalı.
         public static RoomLot[] Lots(int tier) => tier switch
         {
             1 => new RoomLot[] { new(RoomKind.Front, 2.8f), new(RoomKind.Toilet, 2.2f), new(RoomKind.Bar, 3.6f) }, // toplam 9 m
-            _ => Array.Empty<RoomLot>() // 2. mekân #332, 3. mekân #338: o zamana kadar oda satılmaz
+            2 => new RoomLot[] { new(RoomKind.Toilet, 2), new(RoomKind.Bar, 3.6f), new(RoomKind.SlotHall, 4.4f), new(RoomKind.Vault, 2), new(RoomKind.Vip, 5.2f), new(RoomKind.SecretEntrance, 1.8f) }, // toplam 20 m
+            _ => Array.Empty<RoomLot>() // 3. mekân #338: o zamana kadar oda satılmaz
         };
 
         public static RoomDef Of(RoomKind kind) => Array.Find(All, r => r.kind == kind);

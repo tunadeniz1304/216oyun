@@ -104,6 +104,7 @@ namespace Casino.EditorTools
             yield return Quiet;
 
             // ---------- vergi müfettişi: muhasebecisiz ----------
+            foreach (var w in G.Find<Staff>().All.Where(w => w.Role == Role.Accountant).ToList()) G.Find<Staff>().Fire(w); // kasa odalı kulüp muhasebeciyle döşenir (#332)
             Events.Data.waiting.Clear();
             for (var e = Card("5.5 Tax inspector"); e.MoveNext();) yield return e.Current;
             var books = Events.Card?.choices.Find(c => c.key == "books");

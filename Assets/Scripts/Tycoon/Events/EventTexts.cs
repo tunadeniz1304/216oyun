@@ -195,7 +195,7 @@ namespace Casino.Tycoon
                     fail: "Haydar pushes the envelope back. Money will not end this one."),
                 Opt("backdoor", "Use the hidden exit", "The guests slip out the back. The police find chairs and silence.",
                     fail: "The police are waiting behind the hidden door. Everyone comes back in, hands up.",
-                    needs: "You need a hidden back door."),
+                    needs: "You need the secret entrance."),
                 Opt("lawyer", "Hire a lawyer", "Your lawyer reads the warrant aloud, slowly, until the police give up.")),
             Card("5.5", "Tax inspector", Speaker.TaxInspector,
                 Says("Good morning, I am here for the books of the business out front. All of them.",

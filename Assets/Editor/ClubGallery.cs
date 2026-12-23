@@ -252,10 +252,12 @@ namespace Casino.EditorTools
 
         // ---------- hız ----------
         [MenuItem("Casino/Kulüp Hız Ölçümü")]
-        public static void Speed() => PlayGallery.Run("HIZ", Measure);
+        public static void Speed() => PlayGallery.Run("HIZ", () => Measure(true));
+        /// Odaların bedeli: aynı salon odasız.
+        public static void SpeedWithoutRooms() => PlayGallery.Run("HIZ", () => Measure(false));
 
         /// Dolu kulüp, 1080p. Önce müşterisiz, sonra 10, 30 ve 60 müşteriyle aynı sahne: fark müşterilerin bedelidir.
-        static IEnumerator Measure()
+        static IEnumerator Measure(bool rooms)
         {
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = -1;
@@ -267,7 +269,7 @@ namespace Casino.EditorTools
             G.Set(Stat.Cash, 60000, "Test");
             yield return 2;
             for (var e = Sample("boş kulüp, gündüz"); e.MoveNext();) yield return e.Current;
-            Check(ClubVenue.Furnish(G) == 0, "eşyaların hepsi sığmadı");
+            Check(ClubVenue.Furnish(G, rooms) == 0, "eşyaların hepsi sığmadı");
             G.Set(Stat.Reputation, 100, "Test");
             G.Find<CityNights>().Data.holiday = G.Night; // bayram: müşteri iki kat
             Size(1920, 1080);

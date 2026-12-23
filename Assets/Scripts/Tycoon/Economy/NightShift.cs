@@ -21,13 +21,13 @@ namespace Casino.Tycoon
 
         public NightPlan Plan()
         {
-            var p = new NightPlan { seed = G.Dice("night").Next(), tier = G.Venue.tier, trust = G.Get(Stat.Trust), comfort = G.Value(Mod.Comfort), drinkTimes = G.Value(Mod.DrinkIncome) }; int seats = 0;
+            var p = new NightPlan { seed = G.Dice("night").Next(), tier = G.Venue.tier, trust = G.Get(Stat.Trust), comfort = G.Value(Mod.Comfort), drinkTimes = G.Value(Mod.DrinkIncome) }; int seats = 0, vip = 0;
             p.pull = new(); foreach (var t in NightNumbers.Types) p.pull[t.kind] = G.Value(Tycoon.Guests.PullOf(t.kind));
             foreach (var d in G.Venue.hall.items)
             {
-                if (d.type == "bar" && G.OutOfUse(d) == null) p.bar = true; if (HouseEdge.Of(d.type) == null) continue; var t = new GameTable { id = d.id, type = d.type, edge = HouseEdge.Edge(d), seats = Seats(d), skill = G.DealerSkill(d) ?? NightNumbers.DealerSkill, open = G.OutOfUse(d) == null }; p.tables.Add(t); if (t.open) seats += t.seats;
+                if (d.type == "bar" && G.OutOfUse(d) == null) p.bar = true; if (HouseEdge.Of(d.type) == null) continue; var t = new GameTable { id = d.id, type = d.type, edge = HouseEdge.Edge(d), seats = Seats(d), skill = G.DealerSkill(d) ?? NightNumbers.DealerSkill, open = G.OutOfUse(d) == null, vip = VipRoom.Holds(d) }; p.tables.Add(t); if (t.open) { if (t.vip) vip += t.seats; else seats += t.seats; }
             }
-            p.guests = NightNumbers.Demand(p.tier, G.Get(Stat.Reputation), G.Value(Mod.Appeal), G.Value(Mod.Demand), seats); return p;
+            p.guests = NightNumbers.Demand(p.tier, G.Get(Stat.Reputation), G.Value(Mod.Appeal), G.Value(Mod.Demand), seats); p.vips = NightNumbers.Vips(G.Value(VipRoom.Guests), G.Get(Stat.Reputation), vip); return p;
         }
 
         // ---------- gece ----------
@@ -37,7 +37,7 @@ namespace Casino.Tycoon
         }
         public override void Tick(float dt)
         {
-            if (Sim == null || G.LightsOff) return; if ((look -= dt) <= 0) { look = 1; Look(); } Sim.Run(dt);
+            if (Sim == null || G.LightsOff || G.Find<SecretExit>()?.Running == true) return; if ((look -= dt) <= 0) { look = 1; Look(); } Sim.Run(dt);
         }
         /// Gece içinde bozulan, kapatılan ya da götürülen masa var mı?
         void Look() { foreach (var t in Sim.Plan.tables) { var d = G.Venue.hall.items.Find(x => x.id == t.id); t.open = d != null && G.OutOfUse(d) == null; } }

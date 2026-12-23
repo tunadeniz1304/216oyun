@@ -135,6 +135,16 @@ namespace Casino.Tests
             Assert.AreEqual(rent + 60, old.CostOf(Past, OldVenues.ManagerOf(Past)));
         }
 
+        [Test] public void The_front_of_the_club_keeps_its_rent()
+        {
+            Open();
+            Leave(Manager());
+            Night();
+            g.Venue.hall.works.Add(nameof(RoomKind.Front));
+            Move(Manager());
+            Assert.AreEqual(90 + RoomDefs.FrontOf(2).rent, old.CostOf(g.Core.past[1], null));
+        }
+
         // ---------- kapalı mekân ----------
         [Test] public void A_closed_venue_still_pays_rent()
         {

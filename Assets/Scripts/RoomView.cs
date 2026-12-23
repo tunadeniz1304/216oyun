@@ -36,7 +36,7 @@ namespace Casino
                     if (fix != null && hi && i == 0) WornParts.Wires(kit, -e, e, fix.power, old); if (fix != null && hi && i == 1) WornParts.Pipes(kit, -e, e, fix.water, old);
                     var g = Mats.Spawn((hi ? "High" : "Low") + i, kit, root.transform, pos); g.transform.localRotation = rot; (hi ? high : low)[i] = g; if (club && !(grown && i == 2)) ClubShell.Neon(g.transform, i, e, hi);
                 }
-                if (door) { var kit = new MeshKit(); if (old) OldDoor(kit, fix); else if (club) ClubShell.Door(kit, fix); else Door(kit, fix); if (fix is { paint: true }) Shapes.DoorSign(kit, old ? 2.31f : 2.35f, T / 2, old); var g = Mats.Spawn("Door", kit, root.transform, pos); g.transform.localRotation = rot; if (club) ClubShell.DoorNeon(g.transform); }
+                if (door) { var kit = new MeshKit(); if (old) OldDoor(kit, fix); else if (club) ClubShell.Door(kit, fix); else Door(kit, fix); if (club && fix is { front: true }) Shapes.ClubFront(kit, T); else if (fix is { paint: true }) Shapes.DoorSign(kit, old ? 2.31f : 2.35f, T / 2, old); var g = Mats.Spawn("Door", kit, root.transform, pos); g.transform.localRotation = rot; if (club) ClubShell.DoorNeon(g.transform, fix is { front: true }); }
             }
             if (grown) RoomParts.Inner(root.transform, l); if (club) ClubShell.Lights(root.transform, l);
             Refresh(World.I.WallsDown);

@@ -32,7 +32,7 @@ namespace Casino.Tycoon
         {
             if (G.Venue == null) return;
             m.Add(Mod.Privacy, VenueNumbers.BuildingPrivacy[Mathf.Clamp(G.Venue.tier, 1, 3) - 1], "Building");
-            foreach (var (room, mod, amount) in VenueNumbers.Rooms) if (Rooms.Has(room) && !Building.IsFlooded(room)) m.Add(mod, amount, RoomDefs.Of(room).name);
+            foreach (var (room, mod, amount) in VenueNumbers.Rooms(G.Venue.tier)) if (Rooms.Has(room) && !Building.IsFlooded(room)) m.Add(mod, amount, Rooms.Def(room).name);
 
             // çalışmayan eşya hiçbir değere sayılmaz: krupiyesiz, barmensiz, elektriksiz, susuz, bozuk, su basmış odada
             var sum = new Dictionary<string, (int n, int[] add)>();
@@ -69,7 +69,7 @@ namespace Casino.Tycoon
         static float ComfortNow(Game g)
         {
             int sum = 0;
-            foreach (var (room, mod, amount) in VenueNumbers.Rooms) if (mod == Mod.Comfort && Rooms.Has(room) && !Building.IsFlooded(room)) sum += amount;
+            foreach (var (room, mod, amount) in VenueNumbers.Rooms(g.Venue.tier)) if (mod == Mod.Comfort && Rooms.Has(room) && !Building.IsFlooded(room)) sum += amount;
             foreach (var d in g.Venue.hall.items) if (ItemStats.Of(d.type)?.comfort != 0 && g.OutOfUse(d) == null) sum += Adds(d, Mod.Comfort);
             return sum;
         }
@@ -78,7 +78,7 @@ namespace Casino.Tycoon
         public static string Gain(RoomKind kind)
         {
             string text = "";
-            foreach (var (room, mod, amount) in VenueNumbers.Rooms) if (room == kind) text += $" {mod.Name} {Signed(amount)}.";
+            foreach (var (room, mod, amount) in VenueNumbers.Rooms(Game.I?.Venue?.tier ?? 1)) if (room == kind) text += $" {mod.Name}\u00A0{Signed(amount)}.";
             return text;
         }
 
@@ -110,7 +110,7 @@ namespace Casino.Tycoon
             var times = new List<(string, string)>();
             if (v.mod == null)
             {
-                foreach (var t in Tables()) if (t.open && t.seats > 0) Join(HouseEdge.Of(t.type).name, t.seats);
+                foreach (var t in Tables()) if (t.open && t.seats > 0) Join((t.vip ? "VIP " : "") + HouseEdge.Of(t.type).name, t.seats);
             }
             else
                 foreach (var l in G.Explain(v.mod))
