@@ -31,11 +31,11 @@ namespace Casino.Tests
             Day(1, new Rooms()); g.Venue.hall.rooms.Add(new RoomZone { room = "Bar" }); g.Venue.hall.rooms.Add(new RoomZone { room = "Toilet" }); Assert.AreEqual(55, Rooms.Rent); Night();
             Assert.AreEqual(1, g.Report.lines.Count(l => l.why == "Rent")); Assert.AreEqual(-(CostNumbers.Rent[0] + 55), Line(g.Report, "Rent"));
         }
-        [TestCase(1.2f, 126)] [TestCase(0f, 0)]
-        public void The_landlord_and_buying_the_building_change_the_whole_rent(float times, int due)
+        [TestCase(1.2f)] [TestCase(0f)]
+        public void The_landlord_and_buying_the_building_change_the_whole_rent(float times)
         {
             Day(1, new Rooms(), new Probe { mods = m => m.Times(Building.RentTimes, times, "test") }); g.Venue.hall.rooms.Add(new RoomZone { room = "Bar" }); g.Venue.hall.rooms.Add(new RoomZone { room = "Toilet" }); Night();
-            Assert.AreEqual(-due, Line(g.Report, "Rent"));
+            Assert.AreEqual(-Mathf.RoundToInt((CostNumbers.Rent[0] + 55) * times), Line(g.Report, "Rent"));
         }
 
         [Test] public void Wages_come_from_the_people_you_hired() { Day(); staff.ForceHire(Role.Guard); staff.ForceHire(Role.Waiter); int due = staff.Wages; Assert.Greater(due, 60); Night(); Assert.AreEqual(-due, Line(g.Report, "Wages")); Assert.IsEmpty(g.Report.notes); }
@@ -50,7 +50,7 @@ namespace Casino.Tests
         [Test] public void An_accountant_lowers_rent_and_electricity_but_not_wages()
         {
             Day(1, new Probe { mods = m => m.Times(Mod.Costs, .8f, "test") }); g.Set(Stat.Cash, 9000, "test"); Put("aircon"); int wages = staff.Wages; Night();
-            Assert.AreEqual(-40, Line(g.Report, "Rent")); Assert.AreEqual(-20, Line(g.Report, "Electricity")); Assert.AreEqual(-wages, Line(g.Report, "Wages"));
+            Assert.AreEqual(-Mathf.RoundToInt(CostNumbers.Rent[0] * .8f), Line(g.Report, "Rent")); Assert.AreEqual(-20, Line(g.Report, "Electricity")); Assert.AreEqual(-wages, Line(g.Report, "Wages"));
         }
 
         [Test] public void Costs_are_in_the_profit_of_the_night() { Day(); Night(); Assert.AreEqual(-(CostNumbers.Rent[0] + StaffTuning.ApprenticeWage), g.Core.career.profit); }
