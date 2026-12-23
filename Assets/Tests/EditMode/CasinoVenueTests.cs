@@ -235,6 +235,35 @@ namespace Casino.Tests
             (World.I, Crowd.I, StoryUI.I) = (oldWorld, oldCrowd, oldUI);
         }
 
+        [Test] public void Buying_the_stage_and_the_front_keeps_the_undo_list_and_what_was_bought_stays()
+        {
+            var rooms = g.Find<Rooms>();
+            var d = Catalog.Get("plant").NewData();
+            Assert.IsTrue(ItemShop.FindSpot(world, d));
+            int start = g.Cash;
+            world.Add(d);
+            int plant = start - g.Cash;
+            Assert.IsTrue(rooms.Buy(Rooms.Def(RoomKind.Stage)), rooms.WhyNot(Rooms.Def(RoomKind.Stage)));
+            Assert.IsTrue(rooms.Buy(Rooms.Def(RoomKind.Front)), rooms.WhyNot(Rooms.Def(RoomKind.Front)));
+            int paid = start - g.Cash - plant;
+            var kit = world.data.items.Where(i => i.type != "plant").Select(i => i.type).ToArray();
+            CollectionAssert.IsSubsetOf(StageRoom.Kit, kit);
+
+            Assert.IsTrue(world.CanUndo);
+            world.Undo();
+            Assert.IsFalse(world.data.items.Exists(i => i.type == "plant"));
+            Assert.AreEqual(start - paid, g.Cash);
+            Assert.IsTrue(Rooms.Has(RoomKind.Stage));
+            Assert.IsTrue(Rooms.Has(RoomKind.Front));
+            CollectionAssert.AreEquivalent(kit, world.data.items.Select(i => i.type), "sahnenin takımı yerinde");
+            foreach (var i in world.data.items) Assert.IsTrue(world.items.ContainsKey(i.id), i.type);
+
+            var again = Catalog.Get("plant").NewData();
+            Assert.IsTrue(ItemShop.FindSpot(world, again));
+            world.Add(again);
+            CollectionAssert.AllItemsAreUnique(world.data.items.Select(i => i.id));
+        }
+
         [Test] public void The_furnished_casino_has_all_nine_games_and_every_seat_and_room_is_reachable()
         {
             g.Find<Rooms>().OpenAll();

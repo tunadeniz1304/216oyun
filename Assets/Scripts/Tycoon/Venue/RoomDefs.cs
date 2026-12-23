@@ -64,7 +64,7 @@ namespace Casino.Tycoon
             new()
             {
                 kind = RoomKind.SlotHall, name = "Slot hall", venue = 2, price = 2500, rent = 80, games = RoomGames.Machines, floor = 2, paint = Pal.WallMagenta, wood = Pal.WoodBlack,
-                about = "A room of their own for the machines. The noise stays out of the main hall.", next = "Place machines in it.",
+                about = "A room of their own for the machines.", next = "Place machines in it.",
             },
             new()
             {

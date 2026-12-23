@@ -93,9 +93,21 @@ namespace Casino
         }
 
         public void SetRoom(RoomData r, bool remember) { if (remember) Remember(); data.room = r; room.Build(data); Commit(); }
-        /// Satın alınan odayı binaya ekler. Geri alma listesi silinir: öncesine dönmek odayı götürür, parasını geri vermezdi.
-        public void AddRoom(RoomZone z) { data.rooms.Add(z); Rebuild(); }
-        /// Bina değişti (oda, tadilat): kabuk baştan kurulur, eşyalar yerinde kalır, geri alma listesi silinir.
+        /// Binaya satın alınan bir ek (oda, ön yüz). Aynı ek geri alma listesindeki eski hâllere de işlenir: eşya hamleleri
+        /// geri alınır, alınan şey yerinde kalır. Yeni binada duramayan eski hâller (fits) listeden atılır.
+        public void Extend(Action<LayoutData> add, Predicate<LayoutData> fits = null)
+        {
+            add(data); redo.Clear();
+            for (int i = undo.Count - 1; i >= 0; i--)
+            {
+                var old = JsonUtility.FromJson<LayoutData>(undo[i]); add(old);
+                if (fits == null || fits(old)) undo[i] = JsonUtility.ToJson(old); else undo.RemoveAt(i);
+            }
+            if (room) room.Build(data);
+            foreach (var i in data.items) if (!items.ContainsKey(i.id)) Place(i, true); // odayla gelen eşyalar
+            Commit();
+        }
+        /// Bina değişti (tadilat): kabuk baştan kurulur, eşyalar yerinde kalır, geri alma listesi silinir.
         public void Rebuild() { undo.Clear(); redo.Clear(); if (room) room.Build(data); Commit(); }
         public void TouchPeople() { dirtyAt = Time.unscaledTime; }
 

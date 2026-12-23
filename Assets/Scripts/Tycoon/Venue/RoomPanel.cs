@@ -15,6 +15,7 @@ namespace Casino.Tycoon
             var b = hud.MenuButton(Ico.Room, "Rooms", () => hud.Window("Rooms", p =>
             {
                 hover = null;
+                Forget();
                 body = TycoonHud.Box("rooms-body", p, true);
                 Fill();
             }, "Rooms"));
@@ -80,16 +81,19 @@ namespace Casino.Tycoon
             var side = TycoonHud.Box("rooms-side", Wide ? text : card);
             side.Add(Hud.Text($"+{Lang.Money(r.rent)} rent a night", "rooms-rent"));
             if (mine) { side.Add(Hud.Text("Yours", "rooms-mine")); return; }
-            var buy = Hud.Btn(null, $"Buy for {Lang.Money(r.price)}", () => Click(r), null, "rooms-buy");
+            bool ask = why == null && Asked(r);
+            var buy = Hud.Btn(null, $"Buy for {Lang.Money(r.price)}" + (ask ? "?" : ""), () => Click(r), null, "rooms-buy");
             buy.EnableInClassList("off", why != null);
+            buy.EnableInClassList("ask", ask);
             side.Add(buy);
+            if (ask) why = "This cannot be undone";
             if (why != null) (Wide ? text : side).Add(Hud.Text(why, "rooms-why"));
         }
 
         void Click(RoomDef r)
         {
             if (WhyNot(r) is { } why) { Sfx.Play("no"); Hud.I.Toast(why); return; }
-            Buy(r);
+            if (!Press(r)) { Fill(); return; }
             Sfx.Play("place");
             Hud.I.Toast($"The {InText(r.kind)} is ready. {r.next}".TrimEnd(), true);
             Fill();

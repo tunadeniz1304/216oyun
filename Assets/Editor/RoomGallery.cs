@@ -58,6 +58,8 @@ namespace Casino.EditorTools
             {
                 int cash = G.Cash;
                 Click(BuyButton(kind));
+                yield return 4;
+                Click(BuyButton(kind)); // ikinci tık onaylar
                 yield return 8;
                 Check(Rooms.Has(kind) && G.Cash == cash - RoomDefs.Of(kind).price, $"{kind} alınamadı: {G.Cash}");
                 if (kind == RoomKind.Bar) Shot("panel_two");
