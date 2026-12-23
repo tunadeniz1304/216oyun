@@ -1,0 +1,208 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace Casino.Tycoon
+{
+    /// Hileci ve sivil polisin bütün sayıları. Gelme payları müşteri tablosundadır (NightNumbers).
+    public static class HiddenNumbers
+    {
+        /// Güven 50'de hileci çarpanı 1; güven düştükçe artar (KARARLAR 29). Sınırlar öneri.
+        public const float TrustMiddle = 50, PullLeast = .3f, PullMost = 2;
+        /// Kapıdaki her görevli, yetenek puanı başına bu şansla çevirir. Öneri.
+        public const float TurnAway = .12f;
+        /// Hileci her elde bahsinin bu katını kasadan fazladan alır. Öneri: hileci başına $80-300, gece gelirinin %5-12'si
+        /// kalsın diye ölçülüp ayarlandı.
+        public const float StealPerBet = .12f;
+        /// İlk elden kaç saniye sonra işaretlenir: kamera kesin, kapı görevlisi yetenek puanı başına şansla. Öneri.
+        public const float CameraSeconds = 5, DoormanSeconds = 10, DoormanSpots = .15f;
+        /// Sivil polis, sarhoş ve kavga toplam bu kadar sürerse görür ("hemen çözün"). Öneri.
+        public const float SeeSeconds = 5;
+        public const int SeenHeat = 15;
+        /// Yanlış kişiyi çıkarmanın bedeli. Öneri.
+        public const int WrongTrust = 2, WrongReputation = 1;
+    }
+
+    /// İçeride gizlenen iki tip (#334): masadan çalan hileci ve kavgayı görünce ısıyı artıran sivil polis.
+    /// Hesaba karışmaz, yalnız onun olaylarını dinler. 1. mekânda ikisi de gelmez.
+    public class HiddenGuests : GameSystem
+    {
+        const string Wrong = "Threw out the wrong guest", Seen = "Undercover officer";
+
+        readonly Dictionary<Guest, int> stolen = new();
+        /// İlk elini oynayan hileci: ne zaman işaretleneceği. -1: kimse fark etmeyecek.
+        readonly Dictionary<Guest, float> spotAt = new();
+        readonly List<Guest> flagged = new();
+        /// Yakalananlar: bir daha çalmaz, işaretlenmez.
+        readonly HashSet<Guest> caught = new();
+        float trouble; bool seen; int total;
+
+        /// NightShift (0) ve NightFloor'dan (10) sonra bağlanır: beden hazır olur.
+        public override int Order => 15;
+        NightSim Sim => G.Find<NightShift>()?.Sim;
+
+        /// Bu gece çaldığı; geri alınınca 0.
+        public int StolenBy(Guest g) => stolen.TryGetValue(g, out var n) ? n : 0;
+        /// İşaretli, henüz bakılmamış hileciler.
+        public IReadOnlyList<Guest> Flagged => flagged;
+        /// İçerideki sivil polis, yoksa null.
+        public Guest Cop => Sim?.Inside.Find(g => g.kind == GuestType.Undercover);
+        /// Polis olayı gördü.
+        public event Action<Guest> Saw;
+
+        /// Olay işaretliyi üstlendi; aynı kişi ikinci kez işaretlenmez.
+        public void Handled(Guest g) => flagged.Remove(g);
+
+        public override void Mods(ModSheet m) => m.Times(Tycoon.Guests.PullOf(GuestType.Cheat),
+            Mathf.Clamp(2 - G.Get(Stat.Trust) / HiddenNumbers.TrustMiddle, HiddenNumbers.PullLeast, HiddenNumbers.PullMost), "Trust");
+
+        // ---------- gece ----------
+        public override void NightStart()
+        {
+            Clear();
+            if (Sim is not { } sim) return;
+            sim.Arrived += g => Arrived(sim, g);
+            sim.Played += (g, _, _) => Played(sim, g);
+            sim.Left += g => flagged.Remove(g);
+        }
+
+        public override void NightEnd(NightReport report) => flagged.Clear();
+
+        void Clear()
+        {
+            stolen.Clear();
+            spotAt.Clear();
+            flagged.Clear();
+            caught.Clear();
+            trouble = 0;
+            seen = false;
+            total = 0;
+        }
+
+        IEnumerable<Worker> Doormen => G.Find<Staff>()?.All.Where(w => w.Role == Role.Doorman) ?? Enumerable.Empty<Worker>();
+
+        void Arrived(NightSim sim, Guest g)
+        {
+            if (g.kind is not (GuestType.Cheat or GuestType.Undercover)) return;
+            var dice = G.Dice("door " + g.no);
+            foreach (var w in Doormen)
+            {
+                if (dice.NextDouble() >= HiddenNumbers.TurnAway * w.skill) continue;
+                var body = G.Find<NightFloor>()?.BodyOf(g);
+                sim.SendAway(g);
+                if (body && StoryUI.I) StoryUI.I.Bubble(body.transform, 1.62f, Ico.Out, 2.4f);
+                return;
+            }
+        }
+
+        void Played(NightSim sim, Guest g)
+        {
+            if (g.kind != GuestType.Cheat || caught.Contains(g)) return;
+
+            int take = Mathf.Min(Mathf.RoundToInt(g.bet * HiddenNumbers.StealPerBet), Mathf.Max(0, G.Cash));
+            if (take > 0)
+            {
+                G.Add(Stat.Cash, -take, EventTexts.Get("4.1").title);
+                g.wallet += take;
+                stolen[g] = StolenBy(g) + take;
+                total += take;
+            }
+            if (!spotAt.ContainsKey(g)) spotAt[g] = SpotAt(sim, g);
+        }
+
+        float SpotAt(NightSim sim, Guest g)
+        {
+            if (G.Venue.hall.items.Exists(i => i.type == "camera" && G.OutOfUse(i) == null)) return sim.Time + HiddenNumbers.CameraSeconds;
+            int best = G.Find<Staff>()?.Best(Role.Doorman) ?? 0;
+            return G.Dice("spot " + g.no).NextDouble() < HiddenNumbers.DoormanSpots * best ? sim.Time + HiddenNumbers.DoormanSeconds : -1;
+        }
+
+        public override void Tick(float dt)
+        {
+            // atlanan gecede bakacak kimse yok: işaret de görme de olmaz
+            if (G.Skipping || Sim is not { } sim) return;
+            Flag(sim);
+            Watch(sim, dt);
+        }
+
+        void Flag(NightSim sim)
+        {
+            foreach (var g in spotAt.Keys.ToArray())
+            {
+                float at = spotAt[g];
+                if (at < 0 || sim.Time < at) continue;
+                spotAt[g] = -1;
+                if (g.why == Leave.None && !caught.Contains(g)) flagged.Add(g);
+            }
+        }
+
+        void Watch(NightSim sim, float dt)
+        {
+            if (seen) return;
+            // kapıdan yeni giren polis daha salonu görmüyor
+            var cop = sim.Inside.Find(g => g.kind == GuestType.Undercover && sim.Time - g.arrive >= NightNumbers.WalkTime);
+            if (cop == null)
+            {
+                trouble = 0;
+                return;
+            }
+            var lives = G.Find<Events>()?.Lives;
+            if (lives == null || !lives.Any(l => l.what.Id is "1.1" or "1.2" && l.guest != cop)) return;
+            if ((trouble += dt) < HiddenNumbers.SeeSeconds) return;
+
+            seen = true;
+            G.Add(Stat.Heat, HiddenNumbers.SeenHeat, Seen);
+            Saw?.Invoke(cop);
+            if (Hud.I) Hud.I.Toast(EventTexts.Get("5.2").missed);
+            sim.SendAway(cop);
+        }
+
+        // ---------- yakalama ----------
+        /// Çaldığını geri alır, dışarı atmaz. Yakalanan bir daha çalmaz.
+        public void Catch(Guest g)
+        {
+            int back = StolenBy(g);
+            flagged.Remove(g);
+            caught.Add(g);
+            if (back == 0) return;
+            stolen.Remove(g);
+            G.Add(Stat.Cash, back, EventTexts.Get("4.1").title);
+            total -= back;
+            // cebi boşalırsa hesap sıfır bahis oynamasın
+            g.wallet = Mathf.Max(1, g.wallet - back);
+        }
+
+        /// Müşteriyi kapı dışarı eder. true: hileciymiş.
+        public bool ThrowOut(Guest g)
+        {
+            if (Sim is not { } sim || g.why != Leave.None) return false;
+            bool cheat = g.kind == GuestType.Cheat;
+            if (cheat) Catch(g);
+            else
+            {
+                G.Add(Stat.Trust, -HiddenNumbers.WrongTrust, Wrong);
+                G.Add(Stat.Reputation, -HiddenNumbers.WrongReputation, Wrong);
+            }
+            sim.SendAway(g);
+            return cheat;
+        }
+
+        // ---------- deneme ----------
+        public override void Dev(DevMenu m)
+        {
+            void Make(GuestType kind)
+            {
+                var g = Sim?.Inside.Find(x => x.table != null && x.kind is not (GuestType.Cheat or GuestType.Undercover));
+                if (g != null) g.kind = kind;
+            }
+            int Inside(GuestType kind) => Sim?.Inside.Count(g => g.kind == kind) ?? 0;
+
+            m.Row("Cheats inside", () => Inside(GuestType.Cheat).ToString());
+            m.Row("Cops inside", () => Inside(GuestType.Undercover).ToString());
+            m.Row("Stolen tonight", () => Lang.Money(total));
+            m.Button("Make a guest a cheat", () => Make(GuestType.Cheat));
+            m.Button("Make a guest a cop", () => Make(GuestType.Undercover));
+        }
+    }
+}
