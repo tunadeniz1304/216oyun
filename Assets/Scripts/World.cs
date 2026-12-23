@@ -198,7 +198,12 @@ namespace Casino
             var o = PlacedItem.FootprintOf(d, b); var e = o.Extents;
             var r = HallPlan.At(data, o.c); if (o.c.x - e.x < r.xMin - .02f || o.c.x + e.x > r.xMax + .02f || o.c.y - e.y < r.yMin - .02f || o.c.y + e.y > r.yMax + .02f) { why = data.rooms.Count > 0 ? "Buraya sığmıyor" : "Salona sığmıyor"; return false; }
             why = placing ? Tycoon.Rooms.WhyNotHere(d.type, o) : HallPlan.OnFixture(data, o) ? "Something is already built in there" : null; if (why != null) return false;
-            if (def.flat) return true;
+            if (def.flat)
+            {
+                // yere serilen ve tavana asılan eşya masalarla çakışmaz; House Edge'de kendi cinsinin üstüne de konmaz
+                if (GameMode.HouseEdge && Taken(d.type) is { } taken) foreach (var p in items.Values) if (p.data.id != d.id && Taken(p.data.type) == taken && o.Overlaps(p.Footprint, .06f)) { why = taken; return false; }
+                return true;
+            }
             var door = Obb.Of(new Vector2(-data.room.w / 2 + .45f, 0), 0, Vector2.zero, new Vector2(.9f, DoorWidth)); if (o.Overlaps(door, .02f)) { why = "Giriş kapısını kapatıyor"; return false; }
             foreach (var z in data.rooms) if (o.Overlaps(HallPlan.Way(data, z), .02f)) { why = "It blocks a doorway"; return false; }
             foreach (var p in items.Values)
@@ -208,6 +213,8 @@ namespace Casino
             }
             return true;
         }
+
+        static string Taken(string type) => type switch { "rug" => "There is already a rug here", "chandelier" or "pendant" => "There is already a light here", _ => null };
 
         // ---------- duvar görünümü ----------
         public void ToggleWalls() { WallsDown = !WallsDown; RefreshWalls(); Changed?.Invoke(); }

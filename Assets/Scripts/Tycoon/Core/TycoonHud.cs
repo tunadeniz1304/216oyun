@@ -119,7 +119,7 @@ namespace Casino.Tycoon
         void OpenButton(VisualElement row)
         {
             open = Box("open", row, true); open.Add(new Icon(Ico.Door, 30)); var t = Box("open-text", open); t.Add(Hud.Text("Open the doors", "open-title")); t.Add(openSub = Hud.Text("", "open-sub"));
-            open.RegisterCallback<ClickEvent>(_ => { if (G.WhyClosed() is { } why) { Sfx.Play("no"); Hud.I.Toast(why); } else G.OpenNight(); });
+            open.RegisterCallback<ClickEvent>(_ => { if (G.WhyClosed() is { } why) { Sfx.Play("no"); Hud.I.Toast(why); } else if (!G.PressOpen()) { Sfx.Play("click"); Door(); } });
         }
 
         void Values()
@@ -138,11 +138,18 @@ namespace Casino.Tycoon
         VisualElement Page(string cls) { ClearPage(); HideTip(); return scrim = Box("scrim " + cls, layer, true); }
         void ClearPage() { scrim?.RemoveFromHierarchy(); scrim = null; }
 
+        /// Kapı düğmesinin alt yazısı ve rengi: kapalı, soruyor ya da hazır.
+        void Door()
+        {
+            var why = G.WhyClosed(); var ask = why == null ? G.AskFirst() : null; bool asked = why == null && G.Asked;
+            open.EnableInClassList("he-shut", why != null); open.EnableInClassList("he-ask", asked); openSub.text = why ?? (asked ? ask + ". Click again" : ask) ?? "Ready for the night";
+        }
+
         void Update()
         {
             if (G == null || top == null) return; float c = G.Cash; cashShown = Mathf.Abs(c - cashShown) < 1 ? c : Mathf.Lerp(cashShown, c, 1 - Mathf.Exp(-9 * Time.unscaledDeltaTime)); cash.text = Lang.Money(cashShown); cash.style.color = cashShown < 0 ? Bad : Dark;
             bool dark = G.Phase is Phase.Night or Phase.Closing; nightName.text = dark ? $"NIGHT {G.Night}" : "NIGHT"; night.text = dark ? G.ClockText : G.Core.endless ? $"{G.Night}" : $"{G.Night} / {Tuning.Nights}"; right.style.right = Hud.I.SideOpen ? 366 : 20;
-            if (G.Phase == Phase.Day && Time.frameCount % 10 == 0) { var why = G.WhyClosed(); open.EnableInClassList("he-shut", why != null); openSub.text = why ?? "Ready for the night"; }
+            if (G.Phase == Phase.Day && Time.frameCount % 10 == 0) Door();
             var kb = Keyboard.current; if (kb == null || PauseMenu.On || Narrator.Busy) return; if (G.Phase == Phase.Report && kb.enterKey.wasPressedThisFrame) G.NextDay(); else if (windowOf != null && kb.escapeKey.wasPressedThisFrame) CloseWindow();
         }
 
