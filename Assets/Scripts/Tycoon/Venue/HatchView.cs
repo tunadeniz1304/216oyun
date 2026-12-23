@@ -49,6 +49,7 @@ namespace Casino
             a.wantsOut = false;
             a.hurry = hurry;
             a.brain = x => { if (!I) x.SendOut(); else if (!x.GoNear(I.At, Act.Idle, .3f)) x.Halt(Act.Idle, .3f); };
+            if (a.StateName == "Leave") a.GoNear(At, Act.Idle, .3f); // kapıya yürüyordu, yolundan döner
             runners.Add(a);
         }
 

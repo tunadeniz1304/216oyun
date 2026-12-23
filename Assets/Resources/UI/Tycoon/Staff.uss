@@ -48,7 +48,7 @@
 .staff-face-big { width: 120px; height: 120px; border-radius: 12px; margin-bottom: 6px; }
 .staff-card .staff-stat { flex-direction: row; justify-content: space-between; align-items: center; width: 180px; margin-top: 6px; }
 .staff-card .staff-label { font-size: 15px; margin: 0; }
-.staff-card-note { font-size: 15px; margin: 8px 0 0 0; padding: 0; color: #5B6B7B; }
+.staff-card-note { white-space: normal; -unity-text-align: middle-center; font-size: 15px; margin: 8px 0 0 0; padding: 0; color: #5B6B7B; }
 .staff-card-pay { font-size: 19px; margin: 10px 0 8px 0; padding: 0; color: #1F2D3B; }
 .btn.staff-btn.hire { width: 180px; height: 40px; margin: 0; }
 .staff-foot { flex-direction: row; justify-content: center; margin-top: 12px; }

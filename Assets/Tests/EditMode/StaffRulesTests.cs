@@ -192,7 +192,8 @@ namespace Casino.Tests
                 StringAssert.StartsWith(StaffTuning.Title(r) + ": ", about); StringAssert.EndsWith(".", about);
                 StringAssert.StartsWith("Each skill point: ", gain); StringAssert.IsMatch(@"[+-]?\d+", gain);
                 Assert.IsFalse(LangCheck.IsTurkish(about) || LangCheck.IsTurkish(gain), r.ToString());
-                Assert.AreEqual(r == Role.Manager, StaffTuning.CardNote(r) != null);
+                for (int skill = 1; skill <= StaffTuning.MaxLevel; skill++)
+                    Assert.AreEqual(r == Role.Manager || r == Role.Dealer && skill > 3, StaffTuning.CardNote(r, skill) != null, $"{r} {skill}");
             }
             Assert.AreEqual(Hireable.Length, Hireable.Select(StaffTuning.About).Distinct().Count());
         }
