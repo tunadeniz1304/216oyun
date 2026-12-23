@@ -134,15 +134,24 @@ namespace Casino.Tests
         }
 
         // ---------- tamir ----------
-        [Test] public void A_repair_costs_a_fifth_of_the_price_and_makes_it_new()
+        /// Bozuk eşya fiyatının beşte biri, çalışan eşya onun yıpranan kadarı (#417).
+        [TestCase("roulette", 4, false, 24)] [TestCase("roulette", 100, false, 600)] [TestCase("roulette", 4, true, 600)] [TestCase("aircon", 55, false, 77)] [TestCase("aircon", 0, true, 140)] [TestCase("aircon", 1, false, 2)] [TestCase("aircon", 0, false, 0)]
+        public void A_repair_costs_only_what_is_worn_unless_it_is_broken(string type, int worn, bool broken, int price)
+        {
+            Open(2);
+            var d = Put(type, worn); d.broken = broken;
+            Assert.AreEqual(price, Wear.RepairPrice(d));
+        }
+
+        [Test] public void A_repair_is_paid_and_makes_it_new()
         {
             Open();
             var d = Put("aircon", 55);
-            Assert.AreEqual(140, Wear.RepairPrice(d));
+            Assert.AreEqual(77, Wear.RepairPrice(d));
             Assert.IsNull(wear.WhyNot(d)); Assert.IsTrue(wear.Repair(d));
-            Assert.AreEqual(100, Wear.Durability(d)); Assert.AreEqual(4860, g.Cash);
-            Assert.AreEqual("Nothing to repair", wear.WhyNot(d)); Assert.IsFalse(wear.Repair(d)); Assert.AreEqual(4860, g.Cash);
-            var line = g.Core.today.lines.Single(l => l.why == "Repairs"); Assert.AreEqual(-140, line.amount); Assert.IsTrue(line.day);
+            Assert.AreEqual(100, Wear.Durability(d)); Assert.AreEqual(4923, g.Cash);
+            Assert.AreEqual("Nothing to repair", wear.WhyNot(d)); Assert.IsFalse(wear.Repair(d)); Assert.AreEqual(4923, g.Cash);
+            var line = g.Core.today.lines.Single(l => l.why == "Repairs"); Assert.AreEqual(-77, line.amount); Assert.IsTrue(line.day);
 
             d.broken = true; g.Set(Stat.Cash, 139, "test");
             Assert.AreEqual("$1 short", wear.WhyNot(d)); Assert.IsFalse(wear.Repair(d)); Assert.IsTrue(d.broken);
@@ -156,6 +165,7 @@ namespace Casino.Tests
             Open(2, new Shop(), new ItemShop());
             var row = Put("slot", 40, 6);
             g.SkipNight(); g.NextDay();
+            row.broken = true; // tam bedel
             Assert.AreEqual(960, Wear.RepairPrice(row));
             row.len = 1; Assert.AreEqual(960, Wear.RepairPrice(row), "dün gece altı makineydi");
             row.len = 8; Assert.AreEqual(1280, Wear.RepairPrice(row));

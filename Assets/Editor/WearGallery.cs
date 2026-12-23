@@ -85,6 +85,23 @@ namespace Casino.EditorTools
             Check(Wear.Level == 2 && Wear.FundTonight == 10, $"fon ayarlanmadı: {Wear.Level}, {Wear.FundTonight}");
             Shot("fund_2_full");
             Fits("fund_2_full", "he-window");
+            // teknisyenler ve yedek parça gelince kutu büyüyüp üstündeki satırları ezmesin (#417)
+            for (int i = 0; i < 3; i++) G.Find<Staff>().ForceHire(Role.Technician);
+            G.Find<StaffTrouble>().GiveParts();
+            foreach (var (w, h) in new[] { (1920, 1080), (1280, 720) })
+            {
+                Size(w, h);
+                Click(MenuButton("Venue")); yield return 5;
+                Click(MenuButton("Venue")); yield return 20;
+                Shot("fund_3_helped_" + w);
+                Fits("fund_3_helped_" + w, "he-window");
+                var fund = Root.Q(className: "wear-fund").worldBound;
+                foreach (var c in Root.Query(className: "vs-value").ToList().Concat(Root.Query(className: "vs-work").ToList()))
+                    Check(c.worldBound.height > 60 && c.worldBound.yMax <= fund.yMin + 1, $"{w}: bakım fonu {c.Q<Label>().text} satırını örtüyor: {c.worldBound} {fund}");
+                Check(fund.height < 100, $"{w}: bakım fonu kutusu uzadı: {fund.height}");
+            }
+            foreach (var w in G.Find<Staff>().All.Where(w => w.Role == Role.Technician).ToArray()) G.Find<Staff>().Fire(w);
+            G.Find<StaffTrouble>().MovedIn(); // parçalar biter
             Click(MenuButton("Venue"));
             Wear.SetFund(0);
             yield return 5;
