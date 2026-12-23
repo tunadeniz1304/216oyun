@@ -63,6 +63,8 @@ namespace Casino.Tycoon
         /// Boşta kalınca: bir kere oyun yeri arar (yoksa bakınır), sonrasında çıkar.
         void Think(Agent a)
         {
+            // kart seçim yapılmadan kalktıysa ("Let it go") beklemesin, çıksın
+            if (answer == null && G.Find<Events>()?.Card?.what is not HasanEvent) { a.SendOut(); return; }
             if (answer != "play") { a.Halt(Act.Look, 1); return; }
             if (looked) { a.SendOut(); return; }
             looked = true;
