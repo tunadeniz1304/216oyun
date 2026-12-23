@@ -227,6 +227,18 @@ namespace Casino.Tests
             Assert.AreEqual("Your machines need power or a repair", g.WhyClosed());
         }
 
+        [Test] public void A_thing_repaired_tonight_does_not_break_again_tonight()
+        {
+            int broke = 0;
+            for (int seed = 0; seed < 20; seed++)
+            {
+                Open(); g.Core.seed = seed; var d = Put("aircon", 0);
+                g.OpenNight(); g.Tick(1); Assert.IsNull(events.Try("2.1")); events.Attend(events.Lives[0]);
+                while (g.Phase == Phase.Night) { g.Tick(.5f); broke += events.Lives.Count; }
+            }
+            Assert.AreEqual(0, broke);
+        }
+
         // ---------- atlanan gece ----------
         [Test] public void Skipped_nights_wear_things_out_but_break_nothing()
         {

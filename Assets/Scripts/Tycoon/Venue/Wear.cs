@@ -204,7 +204,7 @@ namespace Casino.Tycoon
             for (int i = 0; i < planned.Count && planned[i].at <= G.Clock; i++)
             {
                 var d = Hall.items.Find(x => x.id == planned[i].id);
-                if (d == null || G.OutOfUse(d) != null) { planned.RemoveAt(i--); continue; } // çalışmayan bozulmaz
+                if (d == null || G.OutOfUse(d) != null || Durability(d) >= WearNumbers.BreaksUnder) { planned.RemoveAt(i--); continue; } // çalışmayan ve bu gece yenilenen bozulmaz
                 Due = d.id;
                 bool started = events.Start(IsWheel(d) ? "2.2" : "2.1") != null;
                 Due = 0;
