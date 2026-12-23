@@ -106,6 +106,7 @@ namespace Casino.Tycoon
             b.Insert(0, new Glyph(Glyph.Kind.Map, 26));
             G.Changed += (_, _, _) => Refresh();
             if (G.Find<Goals>() is { } goals) goals.Reached += _ => Refresh();
+            if (G.Find<OldVenues>() is { } old) old.Changed += Refresh;
         }
 
         /// Gündüzden haritaya geçer. Açık bir olay kartı varken geçilmez: kart cevapsız kalmasın, arkada tuşlarla seçilmesin.
@@ -224,7 +225,7 @@ namespace Casino.Tycoon
         /// Mekânın durumu: renk sınıfı, simge ve kısa yazı.
         (string cls, Ico icon, string text) State(VenueDef v) =>
             v.tier == Tier ? ("mine", Ico.Door, "Your place") :
-            v.tier < Tier ? ("past", Ico.Out, "You moved out") :
+            v.tier < Tier ? ("past", Ico.Out, G.Find<OldVenues>()?.Status(v.tier) ?? "You moved out") :
             CanBuy(v).Ok ? ("sale", Ico.Coin, "For sale, " + Lang.Money(v.price)) : ("locked", Ico.Lock, "Locked, " + Lang.Money(v.price));
 
         void Pin(CityDrawing.Place at, string cls, VisualElement icon, string name, string state)
@@ -261,8 +262,9 @@ namespace Casino.Tycoon
 
         void VenueCard(VenueDef v)
         {
-            var (cls, _, _) = State(v);
-            Head(v.district.ToString().ToUpperInvariant(), v.name, cls, cls switch { "mine" => "Your place", "past" => "You moved out", "sale" => "For sale", _ => "Locked" });
+            var (cls, _, state) = State(v);
+            Head(v.district.ToString().ToUpperInvariant(), v.name, cls, cls switch { "mine" => "Your place", "past" => state, "sale" => "For sale", _ => "Locked" });
+            if (cls == "past" && G.Find<OldVenues>() is { } old && OldVenuesView.Card(old, G, card, v.tier)) return;
             card.Add(Hud.Text(v.about + " " + VenueDefs.About(v.district), "map-say"));
             if (v.tier == Tier && v.title != null) Row("Your title", G.Find<Goals>()?.Title ?? v.title);
             Row("Price", Lang.Money(v.price));

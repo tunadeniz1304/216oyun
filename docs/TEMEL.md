@@ -286,7 +286,7 @@ PoliceNumbers.BribeHeat(paid, Goals.Has(VenueDefs.FiveQuietNights));   // komise
 
 ## Mekân değiştirme
 
-Haritada "Buy" taşınma ekranını açar (`MoveView`): oyuncu kimin geleceğini seçer, `CityMap.Buy(mekân, gelenler)` öder ve taşır. Ortak kuralları `Venue/Moving.cs` tutar: itibar 10 düşer, ısı yarıya iner. Yeni mekân boş başlar, eskisi **olduğu gibi** kayıtta kalır.
+Haritada "Buy" taşınma ekranını açar (`MoveView`): oyuncu kimin geleceğini seçer, `CityMap.Buy(mekân, gelenler)` öder ve taşır. Ortak kuralları `Venue/Moving.cs` tutar: itibar 10 düşer, ısı yarıya iner. Yeni mekân boş başlar, eskisi **olduğu gibi** kayıtta kalır; müdürle işler ya da satılır (aşağıda).
 
 ```csharp
 Moving.Past;                             // arkada kalan mekânlar, ilk alınandan başlayarak
@@ -308,18 +308,23 @@ G.Venue.moved; G.Venue.opened;           // taşınılan ve kapıların ilk aç�
 - Eşya numaraları her salonda 1'den başlar. Eşya numarası tutan kayıt (krupiyenin masası) taşınınca sıfırlanmalı.
 - `Rooms`, `Renovation`, `Wear`, `G.OutOfUse` ve `G.Value` yalnız içinde oturulan mekânı bilir. Eski mekân için `VenueData`'yı doğrudan oku.
 
-**#333 (müdür ve eski mekân)** `Moving.Past` içindeki `VenueData`'yı okur. Şimdilik hiçbiri işlemez: kira, maaş, gelir ve yıpranma yoktur.
+**Eski mekân** (#333): `Economy/OldVenues.cs` işletir ve satar (`Order` 36: borç taksiti ve maaştan önce), ekranı `OldVenuesView.cs`.
 
-| Alan | Ne |
-| --- | --- |
-| `hall` | Eşyalar (yıpranma, bozukluk, kural, defter değeri), odalar, tadilatlar |
-| `people` | Orada bırakılan personel. `table` o salonun eşya numarasıdır, maaşı `wage` |
-| `last` | Oradaki son gecenin raporu, `night` 0 ise orada hiç gece açılmadı |
-| `moved`, `opened`, `left` | Taşınılan, ilk açılan ve bırakılan gece |
-| `G.Find<Building>().RentTimesOf(tier)` | Kiranın çarpanı, bina alındıysa 0 |
+```csharp
+var old = G.Find<OldVenues>();
+OldVenues.ManagerOf(v);                  // v: Moving.Past içindeki mekân; null: kapalı bekliyor
+old.GrossOf(v);                          // oradayken son 7 gecenin ortalama brüt geliri
+old.EarnedBy(v, skill);                  // müdürle gecelik gelir
+old.CostOf(v, manager);                  // kira, elektrik, maaşlar; manager null: yalnız kira
+old.SalePrice(v);                        // bedelin %60'ı, bina alındıysa onunki de
+old.Sell(v); old.Hire(v, manager); old.Dismiss(v);   // yalnız gündüz ya da haritada
+```
 
-- Satınca listeden çıkar: `G.Core.past.Remove(v)`. Haritadaki "Left there" satırı da kalkar. Kayıtta eski mekânı olmayan oyun vardır (#331'den önce taşınanlar), `PastOf` orada null döner.
-- Müdür adaylarını taşınma ekranına `MovePanel(to, panel)` ile ekle, ödeme düğmesinin üstünde görünür. Ödeme yapılınca `MovedIn` çalışır; az önce bırakılan mekân o anda `G.Core.past[^1]`'dir, satılacaksa oradan çıkar.
+- Taşınırken kendi müdürünüz orada kalmadıysa ve aday seçilmediyse mekân hemen satılır. `Moving.Past` yalnız satılmamış mekânları tutar.
+- Gece sonunda mekân başına tek para satırı düşer, adı mekânın adıdır (`ReportSheet.venues`). Kâr (`NightReport.Profit`) bunu da sayar.
+- Açık eski mekân kendi taban ısısının yarısını ekler. Müdürsüz mekân yalnız kira yazar.
+- Yıpranma, olaylar ve rakipler eski mekâna karışmaz.
+- Sayıların hepsi `OldVenues.cs` başındaki `OldVenueNumbers` içinde. F1: müdür tut, çıkar, üç zararlı gece.
 
 **#338 (3. mekân)** bunların hepsini hazır bulur; yazacağı yalnız mekânın kendisidir. Örnek `ClubVenue.cs` ve `ClubShell.cs`:
 

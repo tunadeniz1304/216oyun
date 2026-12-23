@@ -1,0 +1,22 @@
+/* Eski mekân: taşınma ekranındaki seçim, harita kartının düğmeleri ve sabah sorusu. */
+
+.old-move { flex-shrink: 0; margin-top: 12px; }
+.old-title { font-size: 20px; margin: 0 0 6px 0; padding: 0; color: #1F2D3B; }
+.old-picks { flex-direction: row; }
+.old-pick { flex-grow: 1; flex-basis: 0; justify-content: center; margin-right: 8px; padding: 6px 10px; border-radius: 10px; border-width: 2px; border-color: #D8DFE6; background-color: #FAFBFC; }
+.old-pick:hover { background-color: #EEF2F5; }
+.old-pick.on { border-color: #2F8F58; background-color: #E4F3EA; }
+.old-pick-name { font-size: 18px; margin: 0; padding: 0; color: #1F2D3B; }
+.old-pick-line { font-size: 15px; margin: 0; padding: 0; color: #4A5A6A; }
+.old-own { font-size: 16px; margin: 5px 0 0 0; padding: 0; color: #4A5A6A; }
+
+/* harita kartı: satırlar sıkışık, yoksa kart ekrandan taşar */
+.map-row.line.old-line { min-height: 30px; }
+.btn.old-btn { height: 40px; margin: 7px 0 0 0; }
+.old-btn .btn-text, .old-btn .hint-text { font-size: 18px; margin: 0; padding: 0; }
+.btn.old-hire { height: 36px; margin-top: 5px; }
+.old-hire .hint-text { font-size: 16px; }
+
+/* sabah sorusu */
+.old-window { width: 460px; }
+.old-say { font-size: 19px; margin: 0 0 8px 0; padding: 0; color: #3C4B5A; white-space: normal; }

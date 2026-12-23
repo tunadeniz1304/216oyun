@@ -1,0 +1,171 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Casino.Tycoon
+{
+    /// Eski mekânın ekranları: taşınma ekranındaki seçim, haritadaki kart ve sabah sorusu.
+    /// Kural yazmaz, yalnız OldVenues'u gösterir.
+    public class OldVenuesView : MonoBehaviour
+    {
+        OldVenues old;
+        Game game;
+        TycoonHud hud;
+
+        public static void Attach(TycoonHud hud, OldVenues old, Game game)
+        {
+            var v = new GameObject("OldVenuesView").AddComponent<OldVenuesView>();
+            v.hud = hud;
+            v.old = old;
+            v.game = game;
+        }
+
+        static StyleSheet Style => Resources.Load<StyleSheet>("UI/Tycoon/OldVenues");
+        static string Signed(int v) => (v > 0 ? "+" : "") + Lang.Money(v);
+        static string Lower(VenueData v) => v.name.ToLowerInvariant();
+        static string SellText(OldVenues old, VenueData v) => $"Sell for {Lang.Money(old.SalePrice(v))}";
+
+        // ---------- sabah sorusu ----------
+        /// Sabahın kartı, haciz ya da başka bir pencere varken sıra beklenir.
+        bool Free =>
+            game.Phase == Phase.Day && !hud.Blocks && !VenueIntro.Playing && game.Find<Debt>()?.News != true &&
+            game.Find<Events>() is not { Card: not null } && game.Find<Events>() is not { Data: { waiting: { Count: > 0 } } };
+
+        void Update()
+        {
+            if (Game.I != game) { Destroy(gameObject); return; }
+            if (!Free || old.Asking is not { } v) return;
+            Ask(v);
+        }
+
+        void Ask(VenueData v)
+        {
+            var record = old.Of(v.tier);
+            var manager = OldVenues.ManagerOf(v);
+            hud.Window(v.name, p =>
+            {
+                p.styleSheets.Add(Style);
+                p.AddToClassList("old-window");
+                p.Add(Hud.Text(manager == null ? "Nobody runs it. It stays closed and the rent still runs." :
+                    record.losses >= OldVenueNumbers.Losses ? $"{record.losses} losing nights in a row." :
+                    $"{manager.name} runs it without you. Keep it or sell it?", "old-say"));
+                p.Add(Hud.Btn(null, SellText(old, v), () => { old.Sell(v); hud.CloseWindow(); }, null, "old-btn"));
+                if (manager == null) p.Add(Hud.Btn(null, "Hire a manager", () => ToMap(v.tier), null, "old-btn"));
+                p.Add(Hud.Btn(null, "Keep it", () => { old.Keep(v); hud.CloseWindow(); }, null, "old-btn"));
+            }, "OldVenues");
+            record.ask = false; // gösterildi
+            game.Save();
+        }
+
+        void ToMap(int tier)
+        {
+            hud.CloseWindow();
+            var map = game.Find<CityMap>();
+            if (map != null && map.Open()) map.Select(VenueDefs.Of(tier).place);
+        }
+
+        // ---------- taşınma ekranı ----------
+        /// Bırakılan mekân ne olacak? Baştaki seçim satmak.
+        public static void MovePanel(OldVenues old, Game g, VisualElement panel)
+        {
+            old.Chosen = null;
+            var v = g.Venue;
+            var box = TycoonHud.Box("old-move", panel, true);
+            box.styleSheets.Add(Style);
+            // ekran ödemeden kapanırsa seçim unutulur
+            box.RegisterCallback<DetachFromPanelEvent>(_ => old.Chosen = null);
+            box.Add(Hud.Text($"What happens to the {Lower(v)}?", "old-title"));
+            var row = TycoonHud.Box("old-picks", box);
+
+            // satışta eşyalar ve kalan personel de gider: oyuncu bunu ödemeden önce okur
+            var fate = Hud.Text(Fate(null), "old-own");
+            var picks = new List<VisualElement>();
+            void Pick(Worker w, params string[] lines)
+            {
+                var pick = TycoonHud.Box("old-pick" + (w == null ? " on" : ""), row, true);
+                picks.Add(pick);
+                pick.Add(Hud.Text(lines[0], "old-pick-name"));
+                for (int i = 1; i < lines.Length; i++) pick.Add(Hud.Text(lines[i], "old-pick-line"));
+                pick.RegisterCallback<ClickEvent>(_ =>
+                {
+                    Sfx.Play("click");
+                    old.Chosen = w;
+                    fate.text = Fate(w);
+                    foreach (var other in picks) other.EnableInClassList("on", other == pick);
+                });
+            }
+            foreach (var w in old.Candidates)
+                Pick(w, w.name, $"Skill {w.skill}, {Lang.Money(OldVenues.WageAt(v, w))} a night",
+                    $"About {Signed(old.EarnedBy(v, w.skill) - old.CostOf(v, w))} a night");
+            Pick(null, "Sell it", $"+{Lang.Money(old.SalePrice(v))}");
+            box.Add(fate);
+
+            if (g.Find<Staff>()?.All is { } people)
+                foreach (var w in people)
+                    if (w.Role == Role.Manager) { box.Add(Hud.Text($"If {w.name} stays, you keep the {Lower(v)} and {w.name} runs it.", "old-own")); break; }
+        }
+
+        static string Fate(Worker manager) => manager == null
+            ? "Its items, its rooms and anyone who stays go with it."
+            : $"{manager.name} runs it with its items and anyone who stays.";
+
+        // ---------- haritadaki kart ----------
+        /// Eski mekânın kartı. false: burada eski mekân yok, harita kendi kartını çizer.
+        public static bool Card(OldVenues old, Game g, VisualElement card, int tier)
+        {
+            if (Moving.PastOf(tier) is not { } v) return false;
+            card.styleSheets.Add(Style);
+            var manager = OldVenues.ManagerOf(v);
+            var record = old.Of(tier);
+
+            card.Add(Hud.Text(manager != null ? $"{manager.name} runs it, skill {manager.skill}." : "No manager. Only the rent runs.", "map-say"));
+            Row(card, "Left there", $"{Count(v.hall.items.Count, "item", "items")}, {Count(v.people.Count, "person", "people")}");
+            if (record is { night: > 0 })
+            {
+                card.Add(Hud.Text("Last night", "map-group"));
+                Row(card, "Earned", Lang.Money(record.earned));
+                Row(card, "Cost", Lang.Money(record.cost));
+                Row(card, "Net", Signed(record.earned - record.cost));
+            }
+
+            if (manager != null)
+                card.Add(Hud.Btn(null, "Let the manager go", () => old.Dismiss(v), null, "old-btn old-dismiss"));
+            else
+            {
+                card.Add(Hud.Text("Hire a manager", "map-group"));
+                void Hire(Worker w, string who)
+                {
+                    int net = old.EarnedBy(v, w.skill) - old.CostOf(v, w);
+                    card.Add(Hud.Btn(null, $"{who}, skill {w.skill}, {Lang.Money(OldVenues.WageAt(v, w))}: {Signed(net)}", () => old.Hire(v, w), null, "old-btn old-hire"));
+                }
+                foreach (var w in old.Candidates) Hire(w, w.name);
+                if (g.Find<Staff>()?.All is { } people)
+                    foreach (var w in new List<Worker>(people))
+                        if (w.Role == Role.Manager) Hire(w, $"Your {w.name}");
+            }
+
+            VisualElement sell = null;
+            sell = Hud.Btn(null, SellText(old, v), () => Press(sell, old, v), null, "old-btn old-sell");
+            card.Add(sell);
+            return true;
+        }
+
+        static string Count(int n, string one, string many) => $"{n} {(n == 1 ? one : many)}";
+
+        static void Row(VisualElement card, string name, string value)
+        {
+            var row = TycoonHud.Box("map-row line old-line", card);
+            row.Add(Hud.Text(name, "map-key"));
+            row.Add(Hud.Text(value, "map-value"));
+        }
+
+        /// Satış iki tıklamadır: ilki sorar, ikincisi satar.
+        public static void Press(VisualElement button, OldVenues old, VenueData v)
+        {
+            var label = button.Q<Label>();
+            string ask = $"Sure? {SellText(old, v)}";
+            if (label.text != ask) label.text = ask;
+            else old.Sell(v);
+        }
+    }
+}

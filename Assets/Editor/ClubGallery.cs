@@ -54,10 +54,11 @@ namespace Casino.EditorTools
             yield return Quiet;
             Look("1_pick_two_stay");
             int all = Staff.All.Count, items = G.Venue.hall.items.Count;
+            Click(Root.Q(className: "old-pick")); // arka odaya müdür: seçilmezse satılır (#333)
             Click(Root.Q(className: "move-go"));
             yield return 3;
             Check(G.Venue.tier == 2 && G.Cash == 400 && Mathf.Approximately(G.Get(Stat.Reputation), 37) && Mathf.Approximately(G.Get(Stat.Heat), 17), $"taşınma: {G.Venue.tier}, {G.Cash}, {G.Get(Stat.Reputation)}, {G.Get(Stat.Heat)}");
-            Check(Staff.All.Count == all - 2 && Moving.PastOf(1).people.Count == 2 && Moving.PastOf(1).hall.items.Count == items, "gelen ve kalan");
+            Check(Staff.All.Count == all - 2 && Moving.PastOf(1).people.Count == 3 && Moving.PastOf(1).hall.items.Count == items, "gelen ve kalan");
 
             // ---------- ara sahne ----------
             foreach (var (t, name) in new[] { (1.1f, "2_scene_before"), (3.4f, "2_scene_work"), (6.6f, "2_scene_title") })
@@ -170,7 +171,7 @@ namespace Casino.EditorTools
             dev.Toggle();
             yield return 5;
             var list = Root.Q(className: "he-dev").Q<ScrollView>();
-            list.ScrollTo(Root.Q(className: "he-dev").Query<Label>().ToList().Find(l => l.text == "Old: Back room"));
+            list.ScrollTo(Root.Q(className: "he-dev").Query<Label>().ToList().Find(l => l.text == "Frame")); // F1 ile taşınınca arka oda satılır (#333)
             yield return Quiet;
             PlayGallery.Shot("club_7_f1");
             dev.Toggle();
