@@ -49,3 +49,4 @@
 .short-line { font-size: 19px; margin: 4px 0 12px 0; padding: 0; white-space: normal; color: #3C4B5A; }
 .short-list { flex-shrink: 1; }
 .short-list .he-row { min-height: 54px; }
+.btn.short-borrow { align-self: flex-start; margin: 0 0 10px 0; }

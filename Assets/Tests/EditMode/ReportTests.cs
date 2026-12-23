@@ -17,7 +17,7 @@ namespace Casino.Tests
             var r = new NightReport { night = night }; r.start[0] = 1000; foreach (var (why, amount, day) in lines) r.lines.Add(new ReportLine { stat = Stat.Cash, why = why, amount = amount, day = day, times = 1 });
             r.end[0] = 1000 + lines.Sum(l => l.amount); for (int i = 1; i < 5; i++) r.start[i] = r.end[i] = 50; return r;
         }
-        static int Sum(ReportSheet s) => s.income.Sum(x => x.amount) + s.costs.Sum(x => x.amount) + s.events.Sum(x => x.amount) + s.shopping;
+        static int Sum(ReportSheet s) => s.income.Sum(x => x.amount) + s.costs.Sum(x => x.amount) + s.events.Sum(x => x.amount) + s.loans.Sum(x => x.amount) + s.shopping;
         static int Of(List<ReportRow> rows, string name) => rows.Where(r => r.name == name).Sum(r => r.amount);
 
         // ---------- toplam ----------
@@ -41,6 +41,33 @@ namespace Casino.Tests
 
             void Answer() { var events = g.Find<Events>(); while (events.Card != null) { var c = events.Card; if (c.result == null && !c.stuck) events.Pick(c.choices.First(x => x.why == null).key); events.Continue(); } }
             void Put(string t) { var d = Catalog.Get(t).NewData(); d.id = g.Venue.hall.nextId++; g.Venue.hall.items.Add(d); g.Find<Shop>().Settle(); }
+        }
+
+        /// Borç alıp ödeyen ve taksit kaçıran geceler de tutar.
+        [Test] public void The_rows_add_up_with_debts()
+        {
+            var debt = new Debt(); g = Make.Day(debt, new Costs(), new Shop(), new ItemShop(), new ReportScreen());
+            Assert.IsTrue(debt.Borrow(Lender.Bank, 700)); Assert.IsTrue(debt.Borrow(Lender.Shark, 1000));
+            for (int night = 0; night < 8; night++)
+            {
+                if (night == 3) g.Set(Stat.Cash, 0, "test");
+                g.SkipNight(); var r = g.Report; var s = new ReportSheet(r);
+                Assert.AreEqual(r.End(Stat.Cash) - r.Start(Stat.Cash), Sum(s), $"gece {r.night}"); Assert.AreEqual(Sum(s), s.total); g.NextDay();
+            }
+        }
+
+        [Test] public void Borrowed_money_is_not_shopping_and_not_earnings()
+        {
+            var s = new ReportSheet(Page(3, ("Bank loan", 750, true), ("Bar", -1200, true), ("Bank loan", -100, false), ("Loan interest", -10, false), ("Hi-Lo", 500, false)));
+            Assert.AreEqual(650, Of(s.loans, "Bank loan")); Assert.AreEqual(-10, Of(s.loans, "Loan interest")); Assert.AreEqual(-1200, s.shopping); Assert.AreEqual(490, s.Night); Assert.AreEqual(-60, s.total);
+        }
+
+        [Test] public void Necmi_does_not_talk_about_wages_when_a_payment_is_missed()
+        {
+            var late = Page(3, ("Hi-Lo", 500, false)); late.notes.Add($"{Debt.MissedNote}: Rıza, 1 of 3.");
+            string line = Says(late); StringAssert.DoesNotContain("wages", line); Assert.That(line, Does.Contain("payment").Or.Contain("debt"));
+            var both = Page(3, ("Hi-Lo", 500, false)); both.notes.Add($"{Debt.MissedNote}: Rıza, 1 of 3."); both.notes.Add(Costs.NotPaid + ".");
+            Assert.AreNotEqual(line, Says(both));
         }
 
         // ---------- satırların yeri ----------

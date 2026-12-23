@@ -287,6 +287,12 @@ namespace Casino.Tycoon
         }
 
         // ---------- ekran ve deneme ----------
+        internal LoanView view;
+        /// Borç penceresi. Ekran yoksa bir şey olmaz.
+        public void OpenWindow() { if (view) view.Open(); }
+
+        public override void BuildUI(TycoonHud hud) => LoanView.Attach(hud, this, G);
+
         public override void Dev(DevMenu m)
         {
             foreach (var l in lenders)

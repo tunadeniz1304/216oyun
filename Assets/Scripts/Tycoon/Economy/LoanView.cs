@@ -1,0 +1,167 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Casino.Tycoon
+{
+    /// Borcun ekranı: sol menüdeki "Loans" penceresi, sağ üstteki borç kutusu ve haciz sabahı penceresi.
+    /// Kural yazmaz, yalnız Debt'i gösterir.
+    public class LoanView : MonoBehaviour
+    {
+        const string Title = "Loans";
+        static readonly Lender[] lenders = { Lender.Bank, Lender.Shark };
+
+        Debt debt;
+        Game game;
+        TycoonHud hud;
+        VisualElement panel, body;
+        string shown;
+
+        public static void Attach(TycoonHud hud, Debt debt, Game game)
+        {
+            var v = new GameObject("LoanView").AddComponent<LoanView>();
+            v.hud = hud;
+            v.debt = debt;
+            v.game = game;
+            debt.view = v;
+            hud.MenuButton(Ico.Coin, Title, v.Open);
+        }
+
+        static string Name(Lender l) => l == Lender.Bank ? "Bank" : "Rıza";
+
+        void Update()
+        {
+            if (Game.I != game) { Destroy(gameObject); return; }
+            Panel();
+            if (!debt.News || game.Phase != Phase.Day || hud.Blocks || game.Find<Events>()?.Card != null) return;
+            debt.News = false;
+            Seized();
+        }
+
+        // ---------- sağdaki kutu ----------
+        /// Borç varken hep görünür; yalnız bir şey değişince yeniden kurulur.
+        void Panel()
+        {
+            string now = "";
+            foreach (var l in lenders)
+            {
+                var loan = debt.Of(l);
+                if (loan.left > 0) now += $"{l} {loan.Instalment} {loan.left} {loan.misses} {loan.grace};";
+            }
+            if (now == shown) return;
+            shown = now;
+            if (now == "")
+            {
+                if (panel != null) hud.Drop(panel);
+                panel = null;
+                return;
+            }
+            if (panel == null)
+            {
+                panel = hud.Panel("Debt", Slot.Right, When.Always, "Debt");
+                panel.AddToClassList("debt");
+            }
+            panel.Clear();
+            panel.Add(Hud.Text("You owe", "debt-title"));
+            foreach (var l in lenders)
+            {
+                var loan = debt.Of(l);
+                if (loan.left == 0) continue;
+                var box = TycoonHud.Box("debt-loan" + (loan.misses >= DebtNumbers.Misses - 1 ? " late" : ""), panel);
+                box.Add(Hud.Text($"{Name(l)}  {Next(loan)}", "debt-next"));
+                box.Add(Hud.Text($"{loan.left} left, missed {loan.misses} of {DebtNumbers.Misses}", "debt-left"));
+            }
+        }
+
+        static string Next(Loan loan) => loan.grace ? "nothing tonight" : $"{Lang.Money(loan.Instalment)} tonight";
+
+        // ---------- pencere ----------
+        public void Open() => hud.Window(Title, p =>
+        {
+            p.AddToClassList("loan-window");
+            body = TycoonHud.Box("loan-cols", p);
+            Fill();
+        }, "Debt");
+
+        void Fill()
+        {
+            body.Clear();
+            foreach (var l in lenders)
+            {
+                var col = TycoonHud.Box("loan-col", body);
+                col.Add(Hud.Text(Name(l), "loan-name"));
+                if (debt.Of(l).left > 0) Owing(col, l);
+                else Terms(col, l);
+            }
+        }
+
+        /// Borç yokken: koşullar ve hazır tutarlar.
+        void Terms(VisualElement col, Lender l)
+        {
+            col.Add(Hud.Text($"{Debt.Rate(l) * 100:0}% interest, paid back over {Debt.Nights(l)} nights.", "loan-line"));
+            col.Add(Hud.Text(l == Lender.Bank ? $"Your limit is {Lang.Money(debt.BankLimit)}. Credit score {debt.Data.score} of 100." : "No questions asked.", "loan-line"));
+            var offers = debt.Offers(l);
+            if (debt.WhyNot(l, offers.Length > 0 ? offers[0] : 0) is { } why) col.Add(Hud.Text(why, "loan-why"));
+            foreach (var offer in offers)
+            {
+                int amount = offer;
+                var button = Hud.Btn(null, null, () => Borrow(l, amount), null, "loan-offer");
+                button.Add(Hud.Text($"Borrow {Lang.Money(amount)}", "loan-amount"));
+                button.Add(Hud.Text($"{Lang.Money(Debt.PerNight(l, amount))} a night", "loan-night"));
+                button.EnableInClassList("off", debt.WhyNot(l, amount) != null);
+                col.Add(button);
+            }
+        }
+
+        /// Borç varken: ne kadar kaldı, sırada ne var.
+        void Owing(VisualElement col, Lender l)
+        {
+            var loan = debt.Of(l);
+            Row(col, "Left to pay", Lang.Money(loan.owed));
+            Row(col, "Payments left", loan.left.ToString());
+            Row(col, "Next payment", loan.grace ? "Not tonight" : Lang.Money(loan.Instalment));
+            Row(col, "Missed", $"{loan.misses} of {DebtNumbers.Misses}");
+            var button = Hud.Btn(null, "Pay it all", () => PayOff(l), null, "loan-offer");
+            button.EnableInClassList("off", game.Cash < loan.owed);
+            col.Add(button);
+            if (game.Cash < loan.owed) col.Add(Hud.Text($"{Lang.Money(loan.owed - game.Cash)} short", "loan-why"));
+        }
+
+        static void Row(VisualElement col, string name, string value)
+        {
+            var row = TycoonHud.Box("he-row", col);
+            row.Add(Hud.Text(name, "he-name"));
+            row.Add(Hud.Text(value, "he-value"));
+        }
+
+        void Borrow(Lender l, int amount)
+        {
+            if (!debt.Borrow(l, amount)) { Sfx.Play("no"); return; }
+            Sfx.Play("chip");
+            Fill();
+        }
+
+        void PayOff(Lender l)
+        {
+            if (!debt.PayOff(l)) { Sfx.Play("no"); return; }
+            Sfx.Play("chip");
+            Fill();
+        }
+
+        // ---------- haciz sabahı ----------
+        void Seized() => hud.Window("They took your things", p =>
+        {
+            p.AddToClassList("seized-window");
+            var who = new List<string>();
+            foreach (var l in debt.CameToday) who.Add(l == Lender.Bank ? "the bank" : "Rıza’s men");
+            string came = string.Join(" and ", who);
+            p.Add(Hud.Text($"{char.ToUpper(came[0])}{came.Substring(1)} came this morning for what you owe.", "loan-line"));
+            var scroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            scroll.AddToClassList("seized-list");
+            p.Add(scroll);
+            foreach (var item in debt.TakenToday) scroll.Add(Hud.Text(item, "seized-item"));
+            p.Add(Hud.Text("The debt is closed.", "loan-line"));
+            p.Add(Hud.Btn(null, "Continue", hud.CloseWindow, null, "loan-offer"));
+        }, "Debt");
+    }
+}
