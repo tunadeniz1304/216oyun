@@ -113,7 +113,7 @@ namespace Casino.EditorTools
             yield return 20;
             Shot("5_hasan_job");
             Events.Continue();
-            yield return 20;
+            for (var e = WaitForWorker(); e.MoveNext();) yield return e.Current;
             Check(!Hasan && HasanAtWork, "misafir bedeni kaldı ya da çalışan bedeni gelmedi");
             yield return Quiet * 3;
             if (HasanAtWork) LookAt(HasanAtWork);
@@ -135,10 +135,17 @@ namespace Casino.EditorTools
             GameRunner.I.ToMenu();
             yield return 5;
             GameRunner.I.Continue();
-            yield return Quiet;
+            for (var e = WaitForWorker(); e.MoveNext();) yield return e.Current;
             Check(Staff.All.Any(w => w.who == Worker.Hasan), "kayıttan Hasan Amca gelmedi");
             Check(HasanAtWork && HasanAtWork.body.look.Key == Staff.All.First(w => w.who == Worker.Hasan).MakeLook().Key, "kayıttan sonra yüzü değişti");
             KeepCard = false;
+        }
+
+        /// Kalabalık bedenleri oyun zamanıyla aralıklı getirir, kare saymak yetmez: beden gelene kadar, en çok 10 saniye.
+        static IEnumerator WaitForWorker()
+        {
+            double until = EditorApplication.timeSinceStartup + 10;
+            while (!HasanAtWork && EditorApplication.timeSinceStartup < until) yield return 1;
         }
 
         /// Açık kalmış kartları kapatır.
