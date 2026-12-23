@@ -1,0 +1,136 @@
+using System.Linq;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Casino.Tycoon
+{
+    /// Balinanın bütün sayıları. Cebi ve katlandığı kasa payı müşteri tablosundadır (NightNumbers). Hepsi öneri, denge işi (#391) burayı ayarlar.
+    public static class WhaleNumbers
+    {
+        public const int Tier = 3, Reputation = 5;
+        /// Bir gecede gelme şansı: güven "Low"dan çıkınca ilki, 100'de ikincisi.
+        public const float ChanceLeast = .3f, ChanceMost = .65f;
+        /// Gecenin bu saniyeleri arasında gelir. Masada yer yoksa Latest'e kadar bekler, sonra o gece gelmez.
+        public const float From = 8, Until = 40, Latest = 50;
+        /// Tablodaki parası mahallenin zenginliğiyle çarpılınca bunun kadarı kalır.
+        public const float Pocket = .6f;
+        /// Keyfi en az bu olan memnun gider (kartında "Happy").
+        public const float PleasedMood = 60;
+    }
+
+    /// Balina (#339): kumarhanenin tek gecede kasayı sallayan müşterisi. Güven düşükse gelmez, yalnız payı düşük bir VIP masasında oynar.
+    /// Kasa kazancını ödeyemezse 6.4 kartı sorulur. Kaydı yoktur: gece baştan oynanınca aynı balina yine gelir.
+    public class Whales : GameSystem
+    {
+        /// Raporda itibar satırının nedeni.
+        public const string Pleased = "Happy whale";
+        /// Kasadan ayrıca ödenen kazancının satırı (6.4).
+        public const string Paid = "Whale";
+        public const string EmptySafe = "Boss, the whale just won {cost}, and the safe does not have it.";
+
+        /// NightFloor'dan (10) sonra: içeri girince bedeni hazırdır.
+        public override int Order => 15;
+
+        NightSim Sim => G.Phase == Phase.Night ? G.Find<NightShift>()?.Sim : null;
+
+        /// İçerideki balina, yoksa null.
+        public Guest Here { get; private set; }
+        /// Kaçıncı saniyede gelecek? -1: bu gece gelmeyecek ya da geldi.
+        float due = -1;
+
+        /// Bu masada oynar mı?
+        public static bool Likes(GameTable t) => t.vip && t.edge * 100 <= NightNumbers.Of(GuestType.Whale).tolerance + .01f;
+
+        /// Bu gece gelme şansı. Masası olmayan mekâna şansı tutsa da gelmez.
+        public float Chance => G.Venue?.tier != WhaleNumbers.Tier || G.Trust == TrustLevel.Low ? 0
+            : Mathf.Lerp(WhaleNumbers.ChanceLeast, WhaleNumbers.ChanceMost, Mathf.InverseLerp(Tuning.TrustLow, 100, G.Get(Stat.Trust)));
+
+        // ---------- gece ----------
+        public override void NightStart()
+        {
+            Here = null;
+            var dice = G.Dice("whale");
+            due = dice.NextDouble() < Chance ? Mathf.Lerp(WhaleNumbers.From, WhaleNumbers.Until, (float)dice.NextDouble()) : -1;
+            if (Sim is not { } sim) return;
+            sim.Played += (g, _, _) =>
+            {
+                if (g == Here) G.Find<Goals>()?.Reach(Goals.FirstWhale);
+            };
+            sim.Left += Left;
+            sim.Owe = Owe;
+        }
+
+        public override void Tick(float dt)
+        {
+            if (due < 0 || Sim is not { } sim || sim.Time < due) return;
+            if (sim.Time > WhaleNumbers.Latest) due = -1;
+            else if (sim.Plan.tables.Any(t => Likes(t) && t.HasSeat)) Enter();
+        }
+
+        /// Balina kapıdan girer. İçeride biri varken ikincisi gelmez.
+        public Guest Enter()
+        {
+            if (Sim is not { } sim || Here != null) return null;
+            due = -1;
+            Here = sim.Bring(GuestType.Whale, 1, true).FirstOrDefault();
+            if (Here != null) Tell("A whale walks in.", true, Ico.Coin);
+            return Here;
+        }
+
+        /// Kasa kazancına yetmedi: oyuncuya sorulur, cevaba kadar masada bekler.
+        bool Owe(Guest g, int amount)
+        {
+            if (g != Here || G.Find<Events>()?.Find("6.4") is not EmptySafeEvent card || !card.Ask(g, amount)) return false;
+            Sim.Keep(g, 1);
+            if (G.Find<NightFloor>()?.BodyOf(g) is { } body) body.React(true);
+            return true;
+        }
+
+        void Left(Guest g)
+        {
+            if (g != Here) return;
+            bool pleased = g.hands > 0 && g.mood >= WhaleNumbers.PleasedMood && g.why is Leave.Done or Leave.Closing;
+            if (g.hands > 0) Tell(pleased ? "The whale leaves happy." : "The whale leaves unhappy.", pleased);
+            Here = null;
+
+            if (g.Net > 0) G.Core.today.notes.Add($"The whale walked out with {Lang.Money(g.Net)} of your money.");
+            else if (g.Net < 0) G.Core.today.good.Add($"The whale left {Lang.Money(-g.Net)} at your tables.");
+            if (!pleased) return;
+            G.Add(Stat.Reputation, WhaleNumbers.Reputation, Pleased);
+            G.Find<Goals>()?.Reach(Goals.FirstWhale);
+        }
+
+        void Tell(string text, bool good, Ico? icon = null)
+        {
+            if (G.Skipping) return;
+            if (Hud.I) Hud.I.Toast(text, good);
+            if (icon is not { } ico || !StoryUI.I || G.Find<NightFloor>()?.BodyOf(Here) is not { } body) return;
+            StoryUI.I.Bubble(body.transform, 1.62f, ico, 4);
+            Sfx.Play("vip");
+        }
+
+        // ---------- ekran ve deneme ----------
+        public override void ItemPanel(ItemData d, VisualElement panel)
+        {
+            if (G.Venue?.tier != WhaleNumbers.Tier || !VipRoom.Holds(d)) return;
+            var line = Hud.Text($"A whale sits here if the house keeps {NightNumbers.Of(GuestType.Whale).tolerance}% or less and guests trust you.", "vs-adds");
+            line.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/VenueStats"));
+            panel.Add(line);
+        }
+
+        public override void Dev(DevMenu m)
+        {
+            if (G.Venue?.tier != WhaleNumbers.Tier) return;
+            m.Row("Whale", () =>
+                Here != null ? $"Inside, {GuestPanel.Winnings(Here.Net)}"
+                : G.Phase == Phase.Night && due >= 0 ? $"Comes in {Mathf.Max(0, due - Sim.Time):0} s"
+                : G.Trust == TrustLevel.Low ? "Guests do not trust you"
+                : G.Phase == Phase.Day ? $"{Chance * 100:0}% tonight" : "Not tonight");
+            m.Button("A whale walks in", () =>
+            {
+                if (Sim is { } sim && !sim.Plan.tables.Any(t => Likes(t) && t.HasSeat) && Hud.I) Hud.I.Toast("No VIP table with a low house edge");
+                else Enter();
+            });
+        }
+    }
+}

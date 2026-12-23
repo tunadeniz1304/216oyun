@@ -66,6 +66,8 @@ namespace Casino.Tycoon
         public event Action<Guest> Arrived, Seated, Left; public event Action<Guest, GameTable, int> Played; public event Action<Guest, int> Drank, NotPaid;
         /// Kasadaki para. Yetmezse kazanan parasını alamaz.
         public Func<int> Till;
+        /// Kasa bir kazanca yetmedi: true dönen parayı kendisi öder, müşteri kalır (balina, 6.4 kartı).
+        public Func<Guest, int, bool> Owe;
 
         readonly List<Guest> coming = new(); readonly Random dice; float debt; bool closed; int brought;
 
@@ -120,11 +122,11 @@ namespace Casino.Tycoon
             if ((g.stay -= Step) <= 0) Go(g, Leave.Done);
         }
 
-        /// Boş yeri olan masalardan biri; payı hoşgörüsünü aşan masa daha az seçilir. VIP masasına yalnız zengin müşteri oturur; orada yer varken başka masaya bakmaz.
+        /// Boş yeri olan masalardan biri; payı hoşgörüsünü aşan masa daha az seçilir. VIP masasına yalnız zengin müşteri oturur; orada yer varken başka masaya bakmaz. Balina yalnız beğendiği VIP masasına oturur.
         GameTable Choose(Guest g)
         {
             bool own = g.vip && Plan.tables.Exists(t => t.vip && t.HasSeat);
-            double W(GameTable t) => t.HasSeat && (t.vip ? g.vip : !own) ? 1 / (1 + Math.Max(0, t.edge * 100 - g.Type.tolerance)) : 0; double all = 0; foreach (var t in Plan.tables) all += W(t); if (all <= 0) return null; double p = dice.NextDouble() * all; GameTable last = null;
+            double W(GameTable t) => t.HasSeat && (g.kind == GuestType.Whale ? Whales.Likes(t) : t.vip ? g.vip : !own) ? 1 / (1 + Math.Max(0, t.edge * 100 - g.Type.tolerance)) : 0; double all = 0; foreach (var t in Plan.tables) all += W(t); if (all <= 0) return null; double p = dice.NextDouble() * all; GameTable last = null;
             foreach (var t in Plan.tables) { double w = W(t); if (w <= 0) continue; last = t; if ((p -= w) < 0) break; } return last;
         }
         static int Bet(Guest g, GameTable t) => Math.Max(2, (int)Math.Round(g.budget * HouseEdge.Of(t.type).stake));
@@ -132,7 +134,7 @@ namespace Casino.Tycoon
         void Hand(Guest g)
         {
             var t = g.table; var game = HouseEdge.Of(t.type); g.next = game.pace * (.8f + (float)dice.NextDouble() * .4f); int bet = Math.Min(g.bet, g.wallet), gain = t.Hand(bet, dice);
-            if (gain < 0 && Till != null && -gain > Till()) { t.Cancel(bet, gain); Unpaid++; g.mood = NightNumbers.MoodNotPaid; NotPaid?.Invoke(g, -gain); Go(g, Leave.NotPaid); return; }
+            if (gain < 0 && Till != null && -gain > Till()) { t.Cancel(bet, gain); if (Owe?.Invoke(g, -gain) == true) { g.hands++; return; } Unpaid++; g.mood = NightNumbers.MoodNotPaid; NotPaid?.Invoke(g, -gain); Go(g, Leave.NotPaid); return; }
             g.wallet -= gain; g.hands++; Take += gain; if (gain <= -bet * NightNumbers.BigWin) BigWins++; g.edgeMood = NightNumbers.EdgeMood(g.Type, t.edge);
             float want = Math.Clamp(Base + g.edgeMood, 0, 100); g.mood += (want - g.mood) * .35f; Played?.Invoke(g, t, gain);
             if (g.why != Leave.None) return; if (g.wallet < 2) Go(g, Leave.Broke); else if (g.mood < NightNumbers.MoodLeave) Go(g, Leave.Angry);
@@ -144,7 +146,7 @@ namespace Casino.Tycoon
         /// Olaylar için: gece ortasında peş peşe giren müşteriler, ilki hemen. Kendi zarları vardır: gelecek olanları değiştirmez.
         public List<Guest> Bring(GuestType kind, int count, bool vip = false, float gap = .5f)
         {
-            var list = new List<Guest>(); if (closed) return list; var own = new Random(Plan.seed ^ 0x336 ^ brought * 7919); var t = NightNumbers.Of(kind); float pocket = NightNumbers.Pocket(Plan.tier, Plan.trust) * (vip ? NightNumbers.VipPocket : 1); float R(float a, float b) => a + (float)own.NextDouble() * (b - a);
+            var list = new List<Guest>(); if (closed) return list; var own = new Random(Plan.seed ^ 0x336 ^ brought * 7919); var t = NightNumbers.Of(kind); float pocket = NightNumbers.Pocket(Plan.tier, Plan.trust) * (kind == GuestType.Whale ? WhaleNumbers.Pocket : vip ? NightNumbers.VipPocket : 1); float R(float a, float b) => a + (float)own.NextDouble() * (b - a);
             for (int i = 0; i < count; i++)
             {
                 int budget = (int)Math.Round(R(t.minBudget, t.maxBudget) * t.risk * pocket); var g = new Guest { no = Plan.guests + Plan.vips + ++brought, kind = kind, vip = vip, budget = budget, wallet = budget, mood = Base, arrive = Time + i * gap, stay = R(NightNumbers.StayMin, NightNumbers.StayMax), thirst = R(8, 30) };
