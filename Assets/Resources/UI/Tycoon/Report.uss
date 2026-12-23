@@ -33,6 +33,7 @@
 .rp-who { font-size: 15px; color: #8A6A2B; margin: 0; padding: 0; }
 .rp-line { font-size: 21px; margin: 4px 0 0 0; padding: 0; white-space: normal; }
 .rp-note { font-size: 17px; margin: 0 0 4px 0; padding: 0; color: #A32D3B; white-space: normal; }
+.rp-note.good { color: #2F6B45; }
 
 .rp-solved { flex-direction: row; flex-wrap: wrap; }
 .rp-done { flex-direction: row; align-items: center; margin: 6px 20px 0 0; color: #2F6B45; }

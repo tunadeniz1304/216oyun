@@ -446,7 +446,7 @@ namespace Casino.Tests
         }
 
         /// Senet günü gelince ya ödenir ya kâğıt kalır; güven arttıkça daha çok ödenir.
-        [TestCase(0, 35)] [TestCase(100, 85)]
+        [TestCase(0, 50)] [TestCase(100, 95)]
         public void A_note_is_paid_or_lost_when_it_is_due(int trust, int percent)
         {
             var option = EventTexts.Get("6.6").Option("accept");
@@ -457,14 +457,15 @@ namespace Casino.Tests
                 g.Set(Stat.Trust, trust, "test");
                 special.Data.notes.Add(new SpecialGuests.Note { amount = 300, due = 2 });
                 g.SkipNight();
-                Assert.AreEqual((1, 0), (special.Data.notes.Count, g.Report.notes.Count), "daha günü gelmedi");
+                Assert.AreEqual((1, 0, 0), (special.Data.notes.Count, g.Report.notes.Count, g.Report.good.Count), "daha günü gelmedi");
                 g.NextDay();
                 int cash = g.Cash;
                 g.SkipNight();
                 Assert.IsEmpty(special.Data.notes);
                 bool ok = g.Cash == cash + 300;
                 if (!ok) Assert.AreEqual(cash, g.Cash);
-                CollectionAssert.AreEqual(new[] { ok ? option.result : option.fail }, g.Report.notes);
+                Assert.AreEqual(ok ? option.result : option.fail, (ok ? g.Report.good : g.Report.notes).Single());
+                Assert.IsEmpty(ok ? g.Report.notes : g.Report.good);
                 if (ok) paid++;
             }
             Assert.AreEqual(percent, paid, 12);
@@ -504,7 +505,7 @@ namespace Casino.Tests
             Run(10);
             events.Try("6.7");
             Answer("edge");
-            Assert.IsTrue(Night.Plan.tables.All(x => Mathf.Abs(x.edge - .15f) < .001f));
+            Assert.IsTrue(Night.Plan.tables.All(x => Mathf.Abs(x.edge - .1f - SpecialTuning.EdgeUp) < .001f));
             g.SkipNight();
             Assert.AreEqual(-SpecialTuning.EdgeReputation, g.Report.lines.Single(l => l.stat == Stat.Reputation && l.why == "A coach of tourists").amount, .01f);
             g.NextDay();

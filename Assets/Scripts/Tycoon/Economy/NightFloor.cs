@@ -16,8 +16,8 @@ namespace Casino.Tycoon
         /// Hesaptaki müşterinin salondaki hâli. Gitmişse null.
         public Agent BodyOf(Guest g) => bodies.TryGetValue(g, out var a) && a ? a : null;
 
-        /// Karşılanmayı bekleyen (6.2) kapının yanında durur, girenlerin yolunu kesmez.
-        static readonly Vector2 BesideDoor = new(.4f, .9f);
+        /// Karşılanmayı bekleyen (6.2) kapının sağında durur: kemer onu saklamaz, girenlerin yolunu da kesmez.
+        static readonly Vector2 BesideDoor = new(.6f, -1.5f);
         static bool IsPlay(Seat s) => s.spec.kind is SeatKind.Table or SeatKind.Slot;
         static PlacedItem Item(int id) => W.items.TryGetValue(id, out var p) ? p : null;
         /// Eşyada müşterinin ulaşabildiği yer sayısı. Salon yoksa null.

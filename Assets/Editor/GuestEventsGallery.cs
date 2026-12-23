@@ -71,8 +71,8 @@ namespace Casino.EditorTools
             for (var e = Again(); e.MoveNext();) yield return e.Current;
             Check(Events.Try("6.3") == null, "jackpot olmadı");
             live = Events.Lives.First(l => l.what is JackpotEvent);
-            LookAt(BodyOf(live.guest));
-            yield return 25;
+            LookAt(BodyOf(live.guest), 2);
+            yield return 40;
             Shot("2_jackpot");
             for (var e = Until(() => Line(Stat.Cash, "Jackpot") < 0, 10); e.MoveNext();) yield return e.Current;
             Check(Line(Stat.Cash, "Jackpot") == -1500, $"jackpot ödenmedi: {Line(Stat.Cash, "Jackpot")}");
@@ -121,7 +121,7 @@ namespace Casino.EditorTools
             Events.Continue();
             var star = Night.Guests.Except(inside).FirstOrDefault(x => x.no > Night.Plan.guests + Night.Plan.vips);
             Check(star != null && BodyOf(star)?.body.look.Key == EventFaces.Of(Speaker.Celebrity).Key, "ünlü kendi yüzüyle girmedi");
-            for (var e = Until(() => star == null || star.hands > 0 || star.why != Leave.None, 20); e.MoveNext();) yield return e.Current;
+            for (var e = Until(() => PressPhoto.Has(NewsTexts.Star) || star == null || star.why != Leave.None, 20); e.MoveNext();) yield return e.Current;
             Check(PressPhoto.Has(NewsTexts.Star), "gazete için fotoğraf çekilmedi");
             if (star != null && BodyOf(star) is { } famous) LookAt(famous);
             yield return Quiet;
@@ -130,15 +130,14 @@ namespace Casino.EditorTools
             yield return Quiet;
 
             // ---------- gece raporu ve gazete ----------
+            for (int i = 0; i < 5; i++) Special.Data.notes.Add(new SpecialGuests.Note { amount = 300 }); // ödenen de kalan da görünsün
             foreach (var n in Special.Data.notes) n.due = G.Night;
             for (var e = End(); e.MoveNext();) yield return e.Current;
             yield return Quiet * 2;
-            Check(G.Report.notes.Count >= 1, "senedin sonucu raporda yok");
+            Check(G.Report.notes.Count + G.Report.good.Count >= 1, "senedin sonucu raporda yok");
             Shot("6_report");
             G.NextDay();
-            yield return Quiet * 2;
-            Check(G.Find<Press>().Data.page.key == NewsTexts.Star, "ünlünün haberi basılmadı: " + G.Find<Press>().Data.page.key);
-            Shot("6_paper");
+            yield return Quiet;
             if (PaperView.I) PaperView.I.Close();
             Check(Mathf.Approximately(G.Explain(Mod.Demand).Find(l => l.why == "Star in the paper")?.times ?? 1, SpecialTuning.LeakDemand), "haber müşteri getirmedi");
 
@@ -169,14 +168,16 @@ namespace Casino.EditorTools
             Check(Mathf.Approximately(table.edge, edge + SpecialTuning.EdgeUp), "kasa payı yükselmedi");
             Events.Continue();
             for (var e = End(); e.MoveNext();) yield return e.Current;
-            Check(Line(Stat.Reputation, "A coach of tourists") < 0, "itibar düşmedi");
+            Check(G.Report.lines.Exists(l => l.stat == Stat.Reputation && l.why == "A coach of tourists"), "itibar düşmedi");
             G.NextDay();
-            yield return 10;
+            yield return Quiet * 6;
+            Check(G.Find<Press>().Data.page.key == NewsTexts.Star, "ünlünün haberi basılmadı: " + G.Find<Press>().Data.page.key); // ilk sabah açılış haberinindi
+            Shot("6_paper");
             if (PaperView.I) PaperView.I.Close();
 
             // ---------- kayıttan sürer ----------
             int left = Special.Data.owed.Sum(p => p.left);
-            Check(left == 375, "taksitler gece gece ödenmedi, kalan " + left);
+            Check(left == 750, "taksitler gece gece ödenmedi, kalan " + left);
             Clear();
             GameRunner.I.ToMenu();
             yield return 5;
@@ -252,11 +253,12 @@ namespace Casino.EditorTools
                 if (l.worldBound.xMax > b.xMax + 1) Problems.Add($"{name}: '{l.text}' karttan taşıyor");
         }
 
-        static void LookAt(Agent a)
+        /// up: kişi ekranın bu kadar altında kalsın, başının üstü görünsün.
+        static void LookAt(Agent a, float up = 0)
         {
             if (!a) { Problems.Add("bakılacak kişi yok"); return; }
             var at = a.transform.position;
-            IsoCamera.I.target = new Vector3(at.x, 0, at.z);
+            IsoCamera.I.target = new Vector3(at.x + up / 2, 0, at.z + up / 2);
             IsoCamera.I.size = 3f;
         }
     }

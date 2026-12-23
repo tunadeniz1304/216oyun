@@ -308,6 +308,27 @@ hidden.StolenBy(guest);                  // bu gece kasadan çaldığı
 
 - Ekranda hiçbir yer bu iki tipi adıyla söylemez: kartta "Guest" yazar, ev avantajı panelinde adları geçmez.
 
+## Özel müşteriler
+
+2. mekândan itibaren altı olay (#336): 6.2 VIP kapıda, 6.3 jackpot, 6.4 kasa yetmiyor, 6.5 ünlü, 6.6 senet, 6.7 turist kafilesi. Hepsi `Events/GuestEvents.cs` içinde, sayıları başındaki `SpecialTuning`. Geceler sonrasına kalanı (taksit, senet, ünlünün kalabalığı) `SpecialGuests` kaydeder.
+
+```csharp
+var sim = G.Find<NightShift>().Sim;
+sim.Bring(GuestType.Tourist, 7);         // gece ortasında peş peşe girerler, ilki hemen; vip: true zengin müşteri
+sim.Keep(guest, 2);                      // bu kadar saniye bekler: yer aramaz, oynamaz, gitmez
+sim.SendAway(guest, Leave.Broke);        // nedeniyle gönderir
+G.Find<Debt>().BorrowTonight(1500);      // gece Rıza'dan acil borç, ilk taksit yarın gece
+report.good.Add("...");                  // raporda yeşil cümle; notes kırmızıdır
+```
+
+- **6.2** VIP odada boş yer varsa gelir. Karşılanmazsa `Guest.vip` düşer, cebi sıradan müşterininki olur.
+- **6.3** ihtimali açık slot sayısıyla artar. Kasa yeterse kendisi öder, yetmezse 6.4'ü açar.
+- **6.4** taksitleri `SpecialGuests` her gece sonunda keser. Kasa yetmezse güven ve itibar düşer, borç kalır.
+- **6.6** parası hemen kasadan çıkar, senet 2-4 gece sonra ya ödenir ya kâğıt kalır. İhtimal müşteri güvenine bağlı.
+- **6.7** kasa payını yalnız o gecenin hesabında yükseltir, eşyadaki kural değişmez.
+- İlk balinadan sonra (`Goals.FirstWhale`) 6.2 ve 6.5 daha sık gelir.
+- F1: altı olayın düğmesi, **SpecialGuests** altında kalan taksit ve senetler, "Signed notes are due tonight". Resimler: **Casino > Özel Müşteriler Galerisi**.
+
 ## Hedefler ve unvanlar
 
 Yedi hedefi, ödüllerini ve unvanları `Economy/Goals.cs` tutar. Ödül hedef bitince bir kez verilir. Sağ üstteki panel, kutlama kartı ve haritadaki kilit kendiliğinden güncellenir.
@@ -522,6 +543,23 @@ SceneStage.I.Play(sahne);                           // sahneler Moments içinde
 - **Telefon** (`PhoneView`): kartta `Phone => true` yeter.
 - F1: **Moments** altında altı sahne, **Press** altında bütün gazeteler.
 - Galeriler sahneyi ve gazeteyi kendiliğinden geçer. Bakacak olan `PlayGallery.KeepStory = true` yapar.
+
+## Ses ve ısı ışığı
+
+Sesler dosya değildir, `SoundKit` kodla üretir (eskiler `Sfx.cs` içinde). Müzik yok.
+
+```csharp
+Sfx.Play("jackpot");                          // arayüz ve olay sesi
+Sfx.At("glass", yer, .5f);                    // salonun bir yerinden: uzaktaki kısık, kalabalıkta seyrek
+Sfx.Duck(1.5f);                               // önemli ses çalarken salon kısılır
+```
+
+- **Yeni olayın sesi:** `EventSounds` içinde bir satır. Anlık olayların sesi birbirine benzemesin, `SoundTests` bakar. 6.3 jackpot orada hazır: ikon çıkınca kendiliğinden çalar.
+- **Yeni oyunun sesi:** `HallSounds.games` içinde bir satır.
+- **Uğultu** (`HallHum`) içerideki müşteriye göre artar, ışıklar kapanınca susar.
+- **Isı ışığı** (`HeatLight`): ısı 60'tan sonra ekranın kenarında kırmızı ve mavi. Bütün panellerin arkasındadır.
+- F1: **HallSounds** altında her sesin düğmesi, **HeatLight** altında ısı 60, 80, 100. Kulakla dinlemek için **Casino > Sesleri Dosyaya Yaz**.
+- Dışarıdan ses eklenirse yalnız CC0, kaynağı `CREDITS.md`'ye.
 
 ## Kayıt
 

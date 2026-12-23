@@ -3,13 +3,15 @@ using UnityEngine;
 
 namespace Casino
 {
-    /// Dosyasız, kodla üretilen kısa sesler.
+    /// Dosyasız, kodla üretilen kısa sesler. House Edge'in yeni sesleri SoundKit içinde.
     public class Sfx : MonoBehaviour
     {
         static Sfx I; AudioSource src; readonly Dictionary<string, AudioClip> clips = new(); public static bool Muted;
         void Awake()
         {
             I = this; src = gameObject.AddComponent<AudioSource>(); src.spatialBlend = 0; src.volume = .5f;
+            foreach (var (name, make) in SoundKit.All) { var d = make(); var c = clips[name] = AudioClip.Create(name, d.Length, 1, Synth.Hz, false); c.SetData(d, 0); }
+            for (int i = 0; i < places.Length; i++) { places[i] = gameObject.AddComponent<AudioSource>(); places[i].spatialBlend = 0; }
             clips["place"] = Make(.16f, (t, r) => Mathf.Sin(2 * Mathf.PI * (170 - 500 * t) * t) * Mathf.Exp(-t * 26) + r * .25f * Mathf.Exp(-t * 90));
             clips["turn"] = Make(.06f, (t, r) => (Mathf.Sin(2 * Mathf.PI * 640 * t) * .4f + r * .2f) * Mathf.Exp(-t * 80)); clips["lift"] = Make(.12f, (t, _) => Mathf.Sin(2 * Mathf.PI * (260 + 1500 * t) * t) * .4f * Mathf.Exp(-t * 24)); clips["remove"] = Make(.2f, (t, r) => Mathf.Sin(2 * Mathf.PI * (330 - 800 * t) * t) * .5f * Mathf.Exp(-t * 16) + r * .12f * Mathf.Exp(-t * 30));
             float Bell(float t, float f) => Mathf.Sin(2 * Mathf.PI * f * t) * Mathf.Exp(-t * 7) * .3f + Mathf.Sin(2 * Mathf.PI * f * 2.76f * t) * Mathf.Exp(-t * 14) * .12f;
@@ -21,7 +23,25 @@ namespace Casino
             clips["no"] = Make(.18f, (t, _) => Mathf.Sign(Mathf.Sin(2 * Mathf.PI * 130 * t)) * .16f * Mathf.Exp(-t * 14)); clips["click"] = Make(.035f, (t, _) => Mathf.Sin(2 * Mathf.PI * 900 * t) * .3f * Mathf.Exp(-t * 120));
         }
         static AudioClip Make(float len, System.Func<float, float, float> f) { const int hz = 44100; int n = (int)(len * hz); var d = new float[n]; var rnd = new System.Random(4); for (int i = 0; i < n; i++) d[i] = Mathf.Clamp(f(i / (float)hz, (float)rnd.NextDouble() * 2 - 1), -1, 1); var c = AudioClip.Create("sfx", n, 1, hz, false); c.SetData(d, 0); return c; }
-        public static bool Has(string k) => I && I.clips.ContainsKey(k);
-        public static void Play(string k) { if (I && !Muted && I.clips.TryGetValue(k, out var c)) I.src.PlayOneShot(c); }
+        /// Çalan her sesin adı. Galeri ve testler dinler.
+        public static event System.Action<string> Heard;
+        public static bool Knows(string k) => I && I.clips.ContainsKey(k);
+        public static void Play(string k) { if (!I || !I.clips.TryGetValue(k, out var c)) return; Heard?.Invoke(k); if (!Muted) I.src.PlayOneShot(c); }
+
+        // ---------- salonun bir yerinden gelen ses ----------
+        readonly AudioSource[] places = new AudioSource[6]; readonly Dictionary<string, float> next = new(); int turn; float free, ducked;
+        /// Önemli bir ses çalarken salonun küçük sesleri kısılır.
+        public static void Duck(float seconds) { if (I) I.ducked = Time.unscaledTime + seconds; }
+        /// Ekranın ortasına ve kameraya yakın olan yüksek, uzaktaki kısık duyulur. Aynı ses üst üste binmez; kalabalıkta da saniyede en çok altı ses başlar. Üç saniyedir duyulmayan ses sıra beklemez.
+        public static void At(string k, Vector3 at, float loud = 1, float pitch = 1)
+        {
+            if (!I || !I.clips.TryGetValue(k, out var c)) return; float now = Time.unscaledTime; float ready = I.next.GetValueOrDefault(k); if (ready > now || I.free > now && ready + 3 > now) return; loud *= Near(at) * (I.ducked > now ? .3f : 1); if (loud < .03f) return;
+            I.next[k] = now + c.length * .5f + .3f; I.free = now + .17f; Heard?.Invoke(k); if (Muted) return; var s = I.places[I.turn = (I.turn + 1) % I.places.Length]; s.pitch = pitch * Random.Range(.94f, 1.06f); s.clip = c; s.volume = loud; s.Play();
+        }
+        /// 0-1. Kamera uzaklaştıkça bütün salon kısılır.
+        public static float Near(Vector3 at)
+        {
+            var cam = IsoCamera.I; if (!cam) return 0; var d = at - cam.target; d.y = 0; return Mathf.Clamp01(1.25f - d.magnitude / (cam.size * 1.9f)) * Mathf.Lerp(1, .4f, Mathf.InverseLerp(4, 16, cam.size));
+        }
     }
 }

@@ -1,0 +1,41 @@
+using System;
+
+namespace Casino.Tycoon
+{
+    /// Hangi olay hangi sesle gelir: gözü kapalı oyuncu da ne olduğunu anlasın. Anlık olayların sesleri birbirine benzemez.
+    /// Yeni olay yazan satırını buraya ekler; eklemezse kısa "talk" sesi çalar. Seslerin kendisi SoundKit içinde.
+    public static class EventSounds
+    {
+        const string Usual = "talk";
+
+        static readonly (string id, string sound)[] all =
+        {
+            // salonda ikonla gelenler
+            ("1.1", "hiccup"), ("1.2", "fight"), ("1.4", "queue"), ("1.5", "litter"),
+            ("2.1", "broken"), ("2.2", "wobble"), ("2.5", "water"),
+            ("4.1", "shady"), ("4.3", "alarm"), ("5.2", "radio"),
+            ("6.2", "vip"), ("6.3", "jackpot"),
+            // kartlar: konuşan nasıl geldi?
+            ("1.3", "fight"), ("2.6", "knock"), ("2.8", "knock"),
+            ("5.1", "whistle"), ("5.3", "radio"), ("5.5", "knock"),
+            ("6.1", "knock"), ("6.5", "shutter"), ("6.7", "cheer"), ("7.1", "pound"), ("7.2", "pound"), ("7.3", "knock"),
+            ("9.1", "cheer"), ("9.2", "shutter"), ("9.4", "vip"),
+        };
+
+        /// null: olay kendi sesini çalıyor (5.4 baskının sireni).
+        public static string Of(GameEvent e)
+        {
+            if (e.Id == "5.4") return null;
+            if (e is CardEvent { Phone: true }) return "ring";
+            int i = Array.FindIndex(all, x => x.id == e.Id);
+            return i < 0 ? Usual : all[i].sound;
+        }
+
+        internal static void Play(GameEvent e)
+        {
+            if (Of(e) is not { } sound) return;
+            Sfx.Duck(1.5f);
+            Sfx.Play(sound);
+        }
+    }
+}

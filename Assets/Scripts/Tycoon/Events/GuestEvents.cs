@@ -13,7 +13,7 @@ namespace Casino.Tycoon
         public const int WelcomeReputation = 2;
         // 6.3 jackpot: ihtimal açık slot başına
         public static readonly int[] Jackpot = { 600, 1500, 5000 };   // mekâna göre
-        public const float JackpotPerSlot = .03f, JackpotMost = .15f, PayAfter = 1.5f, LightSeconds = 6, WinnerStay = 4;
+        public const float JackpotPerSlot = .02f, JackpotMost = .12f, PayAfter = 1.5f, LightSeconds = 6, WinnerStay = 4;
         public const int PaidTrust = 3, PaidReputation = 2;
         // 6.4 kasa yetmiyor
         public const int Parts = 4, BrokenTrust = 10, BrokenReputation = 8, LateTrust = 3, LateReputation = 1;
@@ -21,14 +21,15 @@ namespace Casino.Tycoon
         public static readonly int[] Treat = { 150, 400, 1000 };      // mekâna göre
         public const float TreatDemand = 1.35f, LeakDemand = 1.25f;
         public const int TreatNights = 3, TreatReputation = 2, LeakNights = 2, LeakHeat = 12;
+        public const float PhotoWait = 10;
         // 6.6 senet: ödenme ihtimali müşteri güveniyle artar
         public static readonly int[] Loan = { 100, 250, 800 };        // mekâna göre
-        public const float Interest = 1.25f, PaysBack = .35f, PaysPerTrust = .005f, NearlyBroke = .4f, LoanStay = 25;
+        public const float Interest = 1.5f, PaysBack = .5f, PaysPerTrust = .0045f, NearlyBroke = .4f, LoanStay = 25;
         public const int DueSoonest = 2, DueLatest = 4;
         // 6.7 turist kafilesi
-        public const int GroupLeast = 6, GroupMost = 8, GroupReputation = 2, EdgeReputation = 5, FreeSeats = 4;
+        public const int GroupLeast = 6, GroupMost = 8, GroupReputation = 2, EdgeReputation = 6, FreeSeats = 4;
         public static readonly int[] Discount = { 60, 150, 450 };     // mekâna göre
-        public const float GroupGap = .5f, GroupUntil = 60, EdgeUp = .05f;
+        public const float GroupGap = .5f, GroupUntil = 60, EdgeUp = .025f;
     }
 
     /// Özel müşterilerden geceler sonrasına kalanlar: jackpot taksitleri, senetler, ünlünün getirdiği kalabalık.
@@ -69,6 +70,7 @@ namespace Casino.Tycoon
         // ---------- 6.5 ünlü ----------
         Guest star;
         bool entering, shoot;
+        float waited;
 
         /// Yarından başlayarak bu kadar gece konuşulur.
         public void Fame(int nights, bool leaked)
@@ -76,6 +78,7 @@ namespace Casino.Tycoon
             (Data.fameFrom, Data.fameUntil) = (G.Night + 1, G.Night + nights);
             Data.leaked = leaked;
             shoot = leaked;
+            waited = 0;
         }
 
         public override void Mods(ModSheet m)
@@ -104,10 +107,11 @@ namespace Casino.Tycoon
             };
         }
 
-        /// Sızan fotoğraf, ünlü yerine oturunca çekilir.
+        /// Sızan fotoğraf, ünlü yerine oturunca çekilir; oturamazsa ayakta.
         public override void Tick(float dt)
         {
-            if (!shoot || star == null || G.Skipping || G.Find<NightFloor>()?.BodyOf(star) is not { } body || !body.Using) return;
+            if (!shoot || star == null || G.Skipping || G.Find<NightFloor>()?.BodyOf(star) is not { } body) return;
+            if (!body.Using && (waited += dt) < SpecialTuning.PhotoWait) return;
             shoot = false;
             PressPhoto.Take(NewsTexts.Star, body.transform.position, 2.4f);
         }
@@ -164,9 +168,12 @@ namespace Casino.Tycoon
             {
                 if (note.due > G.Night) continue;
                 Data.notes.Remove(note);
-                bool paid = dice.NextDouble() < chance;
-                if (paid) G.Add(Stat.Cash, note.amount, text.title);
-                report.notes.Add(paid ? text.Option("accept").result : text.Option("accept").fail);
+                if (dice.NextDouble() < chance)
+                {
+                    G.Add(Stat.Cash, note.amount, text.title);
+                    report.good.Add(text.Option("accept").result);
+                }
+                else report.notes.Add(text.Option("accept").fail);
             }
         }
 
@@ -279,8 +286,7 @@ namespace Casino.Tycoon
 
             if (World.I && World.I.items.TryGetValue(e.item, out var item) && item)
             {
-                JackpotLamp.On(item);
-                Sfx.Play(Sfx.Has("jackpot") ? "jackpot" : "win"); // sesi #342 hazırlar
+                JackpotLamp.On(item); // sesi EventSounds'tan gelir
             }
             if (G.Find<NightFloor>()?.BodyOf(e.guest) is { } body)
             {
