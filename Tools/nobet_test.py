@@ -25,20 +25,28 @@ def note(i, who, minutes, ask=False):
     return {"id": i, "user": {"login": who}, "created_at": N.stamp(ago(minutes)), "body": N.ASK if ask else "ben yapıyorum"}
 
 
+def issue(number, title, body="", owners=(), by="COLLABORATOR"):
+    return {"number": number, "title": title, "body": body, "assignees": [{"login": o} for o in owners], "author_association": by}
+
+
 class Parse(unittest.TestCase):
     def test_reads_dependencies_only(self):
         body = "Amaç.\n\n**Önce bitmeli:** \n- #315\n- #322\n\n**Bunu bekleyenler:** #329, #331\n**Denetleyen:** Berke"
         for text in (body, body.replace("\n", "\r\n")):
-            j = N.parse_job({"title": "[20] Hedefler ve unvanlar", "number": 326, "body": text, "assignees": [{"login": "a"}]})
+            j = N.parse_job(issue(326, "[20] Hedefler ve unvanlar", text, ["a"]))
             self.assertEqual((j.no, j.owner, j.deps), (20, "a", [315, 322]))
 
     def test_inline_dependencies(self):
-        j = N.parse_job({"title": "[1] X", "number": 1, "body": "**Önce bitmeli:** #5, #6\n**Bunu bekleyenler:** #7", "assignees": []})
+        j = N.parse_job(issue(1, "[1] X", "**Önce bitmeli:** #5, #6\n**Bunu bekleyenler:** #7"))
         self.assertEqual(j.deps, [5, 6])
 
     def test_other_issues_are_not_jobs(self):
-        self.assertIsNone(N.parse_job({"title": "Yol haritası", "number": 306, "body": "", "assignees": []}))
-        self.assertIsNone(N.parse_job({"title": "[16] Işık", "number": 367, "body": "", "assignees": [], "pull_request": {}}))
+        self.assertIsNone(N.parse_job(issue(306, "Yol haritası")))
+        self.assertIsNone(N.parse_job({**issue(367, "[16] Işık"), "pull_request": {}}))
+
+    def test_outsiders_cannot_add_jobs(self):
+        self.assertIsNone(N.parse_job(issue(400, "[39] Yeni iş", by="NONE")))
+        self.assertIsNone(N.parse_job(issue(400, "[39] Yeni iş", by="CONTRIBUTOR")))
 
     def test_branch_name(self):
         j = job(326, 20, "a")
