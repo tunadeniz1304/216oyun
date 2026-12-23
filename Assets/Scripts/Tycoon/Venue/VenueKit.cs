@@ -22,7 +22,7 @@ namespace Casino.Tycoon
             v.hall.people.speed = hall.people.speed;
         }
 
-        /// Boş mekânı doldurur, tadilatı yapar, bütün odaları açar ve döşer, barmen, muhasebeci ve masalara krupiye bulur. Parasını önce kasaya yazar, dükkân geri alır.
+        /// Boş mekânı doldurur, tadilatı yapar, bütün odaları açar ve döşer, barmen, muhasebeci, sahneye sanatçı ve masalara krupiye bulur. Parasını önce kasaya yazar, dükkân geri alır.
         /// x ve z salonun ortasından, odadakiler odanın sol ön köşesinden. Konamayan eşya sayısını döner. rooms false: odasız, yalnız salon.
         public static int Furnish(Game g, IEnumerable<(string type, float x, float z, float rot, float len)> crowded,
             IEnumerable<(RoomKind room, string type, float x, float z, float rot, float len, int variant)> inRooms, bool rooms)
@@ -47,6 +47,7 @@ namespace Casino.Tycoon
 
             if (g.Find<Staff>() is not { } staff) return left;
             foreach (var role in new[] { Role.Bartender, Role.Accountant }) if (!staff.Has(role)) staff.ForceHire(role);
+            if (Rooms.Has(RoomKind.Stage)) while (staff.Count(Role.Singer) < StaffTuning.Max(Role.Singer)) staff.ForceHire(Role.Singer);
             foreach (var d in g.Venue.hall.items)
             {
                 if (!Staff.NeedsDealer(d) || staff.DealerOf(d.id) != null) continue;

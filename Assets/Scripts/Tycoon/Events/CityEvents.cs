@@ -120,7 +120,7 @@ namespace Casino.Tycoon
         public override int Cost(string key) => key == "pay" ? Price : 0;
 
         public override List<(string key, string label)> Ask(string key) => key != "pay" ? null :
-            Learners().ConvertAll(w => (w.id.ToString(), $"{w.name}, {StaffTuning.Title(w.Role)}, skill {w.skill}"));
+            Learners().ConvertAll(w => (w.id.ToString(), $"{w.name}, {StaffTuning.Title(w)}, skill {w.skill}"));
 
         /// key: "refuse" ya da seçilen kişinin numarası.
         public override Outcome Choose(string key)

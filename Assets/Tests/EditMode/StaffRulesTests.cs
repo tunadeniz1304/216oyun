@@ -65,7 +65,7 @@ namespace Casino.Tests
             Assert.IsNull(s.WhyLocked(Role.Dealer));
             Assert.AreEqual("Needs a bar", s.WhyLocked(Role.Bartender)); Assert.IsNull(s.Hire(Role.Bartender, 0));
             Put(g, "bar", 1); Assert.IsNull(s.WhyLocked(Role.Bartender)); Assert.IsNotNull(s.Hire(Role.Bartender, 0)); Assert.AreEqual("You have enough", s.WhyLocked(Role.Bartender));
-            Assert.AreEqual("Needs a stage", s.WhyLocked(Role.Singer)); Put(g, "stage", 2); Assert.IsNull(s.WhyLocked(Role.Singer)); s.Hire(Role.Singer, 0); Assert.AreEqual("You have enough", s.WhyLocked(Role.Singer));
+            Assert.AreEqual("Needs a stage", s.WhyLocked(Role.Singer)); Put(g, "stage", 2); Assert.IsNull(s.WhyLocked(Role.Singer)); s.Hire(Role.Singer, 0); Assert.IsNull(s.WhyLocked(Role.Singer), "piyanist de alınır"); s.Hire(Role.Singer, 0); Assert.AreEqual("You have enough", s.WhyLocked(Role.Singer));
             Assert.AreEqual("Needs a vault", s.WhyLocked(Role.Accountant)); safe.mods = m => m.Add(Staff.SafeRoom, 1, "Room"); Assert.IsNull(s.WhyLocked(Role.Accountant));
             Assert.AreEqual("Opens at venue 2", s.WhyLocked(Role.Doorman)); Assert.AreEqual("Opens at venue 2", s.WhyLocked(Role.Manager));
             SecondVenue(g); Assert.IsNull(s.WhyLocked(Role.Doorman)); Assert.IsNull(s.WhyLocked(Role.Manager));

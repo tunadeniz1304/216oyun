@@ -5,7 +5,7 @@ using Random = UnityEngine.Random;
 
 namespace Casino.Tycoon
 {
-    /// Müşteriler gece bara, tuvalete ve kahvehaneye uğrar. Yalnız görüntüdür: gecenin hesabına (NightSim) karışmaz.
+    /// Müşteriler gece bara, tuvalete ve kahvehaneye uğrar, sahnede biri varsa onu seyreder. Yalnız görüntüdür: gecenin hesabına (NightSim) karışmaz.
     /// Salon yoksa ve gece atlanırken NightFloor'un bedenleri de yoktur, hiçbir şey olmaz.
     public class RoomVisits : GameSystem
     {
@@ -13,10 +13,11 @@ namespace Casino.Tycoon
 
         // ihtimaller ve saniyeler
         const float DrinkAtBar = .7f, ToiletWhilePlaying = .35f, StopOnTheWayOut = .6f;
+        const float WatchWhilePlaying = .5f, WatchFrom = 7, WatchTo = 26, WatchSeconds = 8;
         const float ToiletFrom = 9, ToiletTo = 22, SitSeconds = 7, ToiletSeconds = 4.5f;
 
         /// Bir müşterinin salondaki hâli. mind: NightFloor'un verdiği akıl; brain ondan farklıysa insanı bir olay almıştır.
-        class Body { public Agent agent; public Action<Agent> mind; public float toiletIn; public bool drank; }
+        class Body { public Agent agent; public Action<Agent> mind; public float toiletIn, watchIn; public bool drank; }
         /// Süren bir uğrama. Bitince insan next ile eski işine döner.
         class Visit { public Agent agent; public PlacedItem item; public Action<Agent> mind, next; public bool started; public float left; }
 
@@ -26,6 +27,8 @@ namespace Casino.Tycoon
         readonly Dictionary<RoomKind, int> count = new();
         /// Bu gece odaya kaç kere uğrandı? Testler ve deneme menüsü okur.
         public int Count(RoomKind room) => count.GetValueOrDefault(room);
+        /// Şu an sahnenin önünde duranlar.
+        public int Watching => Rooms.Area(RoomKind.Stage) is { } r ? visits.FindAll(v => v.agent && v.started && r.Contains(v.agent.Pos)).Count : 0;
 
         static World W => World.I;
 
@@ -50,7 +53,7 @@ namespace Casino.Tycoon
         void Arrived(Guest g)
         {
             if (G.Find<NightFloor>()?.BodyOf(g) is not { } a) return;
-            bodies[g] = new Body { agent = a, mind = a.brain, toiletIn = Random.value < ToiletWhilePlaying ? Random.Range(ToiletFrom, ToiletTo) : float.MaxValue };
+            bodies[g] = new Body { agent = a, mind = a.brain, toiletIn = Random.value < ToiletWhilePlaying ? Random.Range(ToiletFrom, ToiletTo) : float.MaxValue, watchIn = Random.value < WatchWhilePlaying ? Random.Range(WatchFrom, WatchTo) : float.MaxValue };
         }
 
         /// İçkisini söyleyen kimi zaman tezgâha gidip içer.
@@ -68,19 +71,22 @@ namespace Casino.Tycoon
             for (int i = 0; i < Stops.Length; i++)
             {
                 var room = Stops[(first + i) % Stops.Length];
-                if (room == RoomKind.Toilet ? Wash(b.agent, Out) : Sit(b.agent, room, Out)) return;
+                if (room switch { RoomKind.Toilet => Wash(b.agent, Out), RoomKind.Stage => Watch(b.agent, Out), _ => Sit(b.agent, room, Out) }) return;
             }
         }
-        static readonly RoomKind[] Stops = { RoomKind.Bar, RoomKind.Toilet, RoomKind.Front };
+        static readonly RoomKind[] Stops = { RoomKind.Bar, RoomKind.Toilet, RoomKind.Front, RoomKind.Stage };
         static void Out(Agent a) => a.SendOut();
 
         public override void Tick(float dt)
         {
             foreach (var b in bodies.Values)
             {
-                if (!b.agent || (b.toiletIn -= dt) > 0 || !Free(b)) continue;
-                b.toiletIn = float.MaxValue;
-                Wash(b.agent, b.mind);
+                if (!b.agent) continue;
+                b.toiletIn -= dt;
+                b.watchIn -= dt;
+                if (b.toiletIn > 0 && b.watchIn > 0 || !Free(b)) continue;
+                if (b.toiletIn <= 0) { b.toiletIn = float.MaxValue; Wash(b.agent, b.mind); }
+                else { b.watchIn = float.MaxValue; Watch(b.agent, b.mind); }
             }
             for (int i = visits.Count - 1; i >= 0; i--)
             {
@@ -122,6 +128,19 @@ namespace Casino.Tycoon
                 if (p.data.type == "wc" && G.OutOfUse(p.data) == null && !visits.Exists(v => v.item == p) && W.nav.IsFree(InFront(p)) && Random.Range(0, ++n) == 0) best = p;
             if (!best) return false;
             Go(a, RoomKind.Toilet, best, 0, next, x => x.GoNear(InFront(best), best.data.variant == 0 ? Act.Tend : Act.Idle, ToiletSeconds + Random.Range(0, 2f), best.transform.position));
+            return true;
+        }
+
+        /// Sahnenin önünde durup seyreder, kimi alkışlar. Sahnede kimse yoksa gitmez.
+        bool Watch(Agent a, Action<Agent> next)
+        {
+            if (!StageRoom.On || W.data.rooms.Find(z => z.Is(RoomKind.Stage)) is not { } zone) return false;
+            var room = StageRoom.Audience(zone);
+            var spot = new Vector2(Random.Range(room.xMin, room.xMax), Random.Range(room.yMin, room.yMax));
+            if (room.width <= 0 || !W.nav.IsFree(spot)) return false;
+            var act = Random.value < .35f ? Act.Cheer : Act.Look;
+            var stage = new Vector3(HallPlan.Of(zone).xMax, 0, room.center.y);
+            Go(a, RoomKind.Stage, null, 0, next, x => x.GoNear(spot, act, WatchSeconds + Random.Range(0, 6f), stage));
             return true;
         }
 

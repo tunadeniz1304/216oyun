@@ -224,6 +224,17 @@ G.CountOf(VipRoom.Counter);                    // oyun boyunca gelen zengin mü�
 
 - Sayıları `NightNumbers.VipGuests` ve `VipPocket`. VIP masasında yer varken zengin müşteri salonda oynamaz; masaların hepsi kapalıysa ya da doluysa sıradan müşteri gibi oynar.
 
+**Sahne odası** (#388). Oda platformu, perdesi, piyanosu ve mikrofonuyla birlikte gelir (`StageRoom.Furnish`); bedelleri odanın içindedir, satınca para etmezler. Şarkıcı mikrofonun, piyanist piyanonun başında çalışır, müşteriler gelip seyreder.
+
+```csharp
+StageRoom.On;                                  // şu an sahnede biri var mı?
+StageRoom.Ready(worker);                       // bu sanatçının aleti platformda ve çalışıyor mu?
+G.Find<RoomVisits>().Watching;                 // sahnenin önündeki seyirci
+```
+
+- İki sanatçı alınır: önce şarkıcı, sonra piyanist (`Worker.pianist`). Cazibeyi ve gelmek isteyen müşteriyi artırırlar, sayıları `ShowNumbers` içinde.
+- Eşyaların yeri odanın genişliğinden hesaplanır (`StageRoom.Furniture`): en az 4,4 m, rahatı 5,4 m.
+
 **Gizli giriş.** Baskında gizli çıkış tutunca `SecretExit.Flee()` içerideki herkesi hesaptan çıkarır (`Leave.SentAway`), salon ekrandaysa tünele koşturur. `SecretExit.Running` doğruyken yeni müşteri gelmez.
 
 | İş | Hazır bulduğu |
@@ -231,10 +242,9 @@ G.CountOf(VipRoom.Counter);                    // oyun boyunca gelen zengin mü�
 | #333 | Eski mekânın odaları `VenueData.hall.rooms`, ön yüzü `hall.works` içinde. Kiraları `RoomDefs.Of(zone).rent` ve `RoomDefs.FrontOf(tier).rent` |
 | #334 | Yeni müşteri tipi VIP masasına oturmaz; oturacaksa `Guest.vip` |
 | #336 | `VipRoom.Guests`, `Guest.vip`, `Rooms.Has(RoomKind.Vip)` |
-| #388 | Sahne odasının yeri `RoomDefs.Lots(3)` içinde, satışta. Açıklaması (`RoomDef.about`) ve eşyası yok; dolu hâli `CasinoVenue.InRooms` içine eklenir |
 | #339 | Balina `vip = true` ile VIP odaya girer; görünüşü `Guests.Arrived` içinde seçilir |
 
-F1'de **Rooms**: "Add every room" bütün odaları ve ön yüzü açar. **SecretExit**: gece "Everybody out through the tunnel" kaçışı oynatır. **VipRoom**: bu gece gelecek zengin müşteri.
+F1'de **Rooms**: "Add every room" bütün odaları ve ön yüzü açar. **SecretExit**: gece "Everybody out through the tunnel" kaçışı oynatır. **VipRoom**: bu gece gelecek zengin müşteri. **StageRoom**: "Stage and performers" 3. mekâna geçer, sahneyi kurar, iki sanatçı tutar.
 
 ## Tadilat ve mekânın beş değeri
 

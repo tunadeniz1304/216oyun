@@ -35,7 +35,7 @@ namespace Casino.Tycoon
             ("barbut", 11.8f, .6f, 90, 2.4f), ("hilo", 11.8f, -3f, 90, 2.2f),
         };
 
-        /// Odaların eşyası. x ve z odanın sol ön köşesinden. Sahnenin eşyası henüz yok (#388).
+        /// Odaların eşyası. x ve z odanın sol ön köşesinden. Sahne kendi eşyasıyla gelir (StageRoom).
         static readonly (RoomKind room, string type, float x, float z, float rot, float len, int variant)[] InRooms =
         {
             (RoomKind.Toilet, "wc", 1.8f, .5f, 90, 0, 1), (RoomKind.Toilet, "wc", 1.8f, 1.35f, 90, 0, 1), (RoomKind.Toilet, "wc", 1.8f, 2.4f, 90, 0, 0),

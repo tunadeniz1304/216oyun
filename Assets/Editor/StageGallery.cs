@@ -1,0 +1,140 @@
+using System.Collections;
+using System.Linq;
+using Casino.Tycoon;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.UIElements;
+using static Casino.EditorTools.PlayGallery;
+
+namespace Casino.EditorTools
+{
+    /// Oyunu gerçekten açar: F1'den sahneyi kurar, sanatçısız ve sanatçılı birer gece oynatır, müşteriyi sayar, seyircilere bakar.
+    /// Resimleri Builds/stage_*.png olarak çeker.
+    public static class StageGallery
+    {
+        [MenuItem("Casino/Sahne Galerisi")]
+        public static void Run() => PlayGallery.Run("SAHNE", Walk);
+
+        static Game G => Game.I;
+        static World W => World.I;
+        static Staff Staff => G.Find<Staff>();
+
+        static IEnumerator Walk()
+        {
+            GameRunner.I.StartNew();
+            yield return 5;
+            G.Core.seed = 7;
+            G.MoveIn(VenueDefs.Of(1).Make(), 1500);
+            while (VenueIntro.Playing) { IntroStage.I.Skip(); yield return 1; }
+
+            // ---------- F1 düğmesi ----------
+            var dev = Object.FindFirstObjectByType<DevMenu>();
+            dev.Toggle();
+            yield return 3;
+            Click(Root.Q(className: "he-dev").Query(className: "btn").ToList().Find(b => b.Q<Label>()?.text == "Stage and performers"));
+            yield return 60;
+            Check(G.Venue.tier == 3 && Rooms.Has(RoomKind.Stage) && Staff.Count(Role.Singer) == 2, $"F1 sahneyi kurmadı: mekân {G.Venue.tier}");
+            Check(!VenueIntro.Playing && W.items.Values.All(p => p.gameObject.activeSelf), "ara sahne eşyaları saklı bıraktı");
+            foreach (var p in W.items.Values) Check(W.CanPlace(p.data, out var why), $"{p.data.type}: {why}");
+
+            // ---------- salon ----------
+            // yer bol olsun: masalar dolunca kimse gelemez, sanatçının farkı görünmezdi
+            G.Find<Renovation>().DoAll();
+            int left = 0;
+            foreach (float x in new[] { -4f, 3.6f }) if (!Put("slot", x, 5.4f, 7)) left++;
+            foreach (var (type, x, z) in new[] { ("roulette", -3f, 3f), ("roulette", 3f, 3f), ("blackjack", -3f, 0f), ("blackjack", 3f, 0f), ("hilo", -3f, -3f), ("hilo", 3f, -3f) }) if (!Put(type, x, z)) left++;
+            Check(left == 0, left + " masa konamadı");
+            foreach (var d in W.data.items) if (Staff.NeedsDealer(d)) Staff.Assign(Staff.ForceHire(Role.Dealer), d.id);
+            G.Set(Stat.Cash, 30000, "Test");
+            G.Set(Stat.Reputation, 60, "Test");
+            G.Find<Events>().Data.waiting.Clear();
+            for (var e = Wait(6); e.MoveNext();) yield return e.Current;
+            var stage = Rooms.Area(RoomKind.Stage).Value;
+            Look(stage, 3.4f);
+            yield return 60;
+            Shot("stage_day");
+            Agent singer = Body(false), pianist = Body(true);
+            Check(singer && singer.Using && singer.seat.spec.kind == SeatKind.Singer, $"şarkıcı mikrofonda değil: {singer?.StateName}");
+            Check(pianist && pianist.Using && pianist.seat.spec.kind == SeatKind.Pianist, $"piyanist piyanoda değil: {pianist?.StateName}");
+
+            // pencereler
+            IsoCamera.I.Frame();
+            Click(MenuButton("Staff"));
+            yield return 10;
+            LangGallery.Look("personel");
+            Shot("stage_team");
+            TycoonHud.I.CloseWindow();
+            yield return 3;
+
+            // ---------- sanatçısız ve sanatçılı gece ----------
+            // itibarı yüksek salon sanatçısız da dolar: fark, yer boşken ölçülür
+            G.Set(Stat.Reputation, 10, "Test");
+            int shown = Plan();
+            var artists = Staff.All.Where(w => w.Role == Role.Singer).ToList();
+            foreach (var w in artists) Staff.Data.workers.Remove(w);
+            int quiet = Plan();
+            Staff.Data.workers.AddRange(artists);
+            Debug.Log($"SAHNE müşteri: sanatçısız {quiet}, sanatçılı {shown}, oturacak yer {G.Find<NightShift>().Plan().tables.Sum(t => t.seats)}");
+            Check(shown > quiet * 1.15f, $"sanatçı salonu doldurmadı: {quiet} → {shown}");
+
+            Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed());
+            int most = 0;
+            bool shot = false;
+            while (G.Phase == Phase.Night)
+            {
+                G.Find<Events>().Data.waiting.Clear();
+                int now = G.Find<RoomVisits>().Watching;
+                most = Mathf.Max(most, now);
+                if (!shot && now >= 3 && G.Clock > 15)
+                {
+                    shot = true;
+                    Look(stage, 3.6f);
+                    yield return 40;
+                    Shot("stage_show");
+                    IsoCamera.I.Frame();
+                    yield return 40;
+                    Shot("stage_night");
+                }
+                yield return 1;
+            }
+            Debug.Log($"SAHNE seyirci: aynı anda en çok {most}, gece boyunca {G.Find<RoomVisits>().Count(RoomKind.Stage)} uğrama, {G.Find<NightShift>().Sim.Guests.Count} müşteri");
+            Check(most >= 3, $"sahneyi seyreden az: {most}");
+            while (G.Phase == Phase.Closing) yield return 1;
+
+            // ---------- kayıttan devam ----------
+            G.NextDay();
+            yield return 5;
+            GameRunner.I.ToMenu();
+            yield return 5;
+            GameRunner.I.Continue();
+            for (var e = Wait(4); e.MoveNext();) yield return e.Current;
+            Check(Rooms.Has(RoomKind.Stage) && StageRoom.On, "kayıttan açılınca sahne yok");
+            Check(Body(false)?.Using == true && Body(true)?.Using == true, "kayıttan açılınca sanatçılar yerinde değil");
+
+            // ---------- öbür yönlerden ----------
+            for (int i = 0; i < 4; i++)
+            {
+                Look(stage, 3.6f);
+                yield return 60;
+                Shot("stage_turn" + i);
+                IsoCamera.I.Turn(1);
+            }
+        }
+
+        static int Plan() => G.Find<NightShift>().Plan().guests;
+        static Agent Body(bool pianist) => Crowd.I.all.Find(a => a.worker is { } w && w.Role == Role.Singer && w.pianist == pianist);
+        static void Look(Rect r, float size) => (IsoCamera.I.target, IsoCamera.I.size) = (new Vector3(r.center.x, 0, r.center.y + .4f), size);
+        static IEnumerator Wait(float seconds) { for (float t = Time.unscaledTime + seconds; Time.unscaledTime < t;) yield return 1; }
+
+        static bool Put(string type, float x, float z, float len = 0)
+        {
+            var d = Catalog.Get(type).NewData();
+            if (len > 0) d.len = len;
+            (d.x, d.z) = (x, z);
+            W.ClampToRoom(d);
+            if (!W.CanPlace(d, out var why)) { Debug.Log($"SAHNE {type} ({x}, {z}): {why}"); return false; }
+            W.Add(d);
+            return true;
+        }
+    }
+}

@@ -75,7 +75,7 @@ namespace Casino.Tycoon
             colour.style.backgroundColor = Paint(r);
             var text = TycoonHud.Box("rooms-text", card);
             text.Add(Hud.Text(r.name, "rooms-name"));
-            text.Add(Hud.Text((r.about + VenueStats.Gain(r.kind)).Trim(), "rooms-about")); // sahnenin açıklaması henüz boş (#388)
+            text.Add(Hud.Text(r.about + VenueStats.Gain(r.kind), "rooms-about"));
 
             var side = TycoonHud.Box("rooms-side", Wide ? text : card);
             side.Add(Hud.Text($"+{Lang.Money(r.rent)} rent a night", "rooms-rent"));
