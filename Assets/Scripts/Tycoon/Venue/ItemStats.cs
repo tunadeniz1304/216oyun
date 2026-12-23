@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Casino.Tycoon
 {
-    /// Bir eşyanın House Edge'deki sayıları. Sayılar eşyanın ilk boyu içindir, büyüdükçe hepsi birlikte büyür.
+    /// Bir eşyanın House Edge'deki sayıları. Slotta sayılar tek makine içindir.
     public class ItemStat
     {
         public string key; public int price, nightly; public float appeal, comfort, security, privacy;
@@ -12,8 +12,6 @@ namespace Casino.Tycoon
         public bool breaks;
         /// Hangi mekândan itibaren satılır. 0: dükkânda yok.
         public int venue;
-        /// Boyu ne olursa olsun fiyat bu aralıkta kalır. 0: sınır yok.
-        public int least, most;
     }
 
     /// Eşya tablosu: fiyat, gecelik gider, cazibe, konfor, güvenlik, gizlilik, bozulma, mekân. Denge işi (#343) yalnız burayı ayarlar.
@@ -35,9 +33,9 @@ namespace Casino.Tycoon
             Row("sofa", 400, 0, 1, comfort: 3),
             Row("chandelier", 1200, 10, 1, appeal: 5),
             Row("neon", 600, 10, 1, appeal: 6, privacy: -4, breaks: true),
-            Row("plant", 100, 0, 1, appeal: 1, least: 100, most: 500),
-            Row("painting", 200, 0, 1, appeal: 1.2f, least: 100, most: 500),
-            Row("rug", 300, 0, 1, appeal: 1.8f, least: 100, most: 500),
+            Row("plant", 100, 0, 1, appeal: 1),
+            Row("painting", 200, 0, 1, appeal: 1.2f),
+            Row("rug", 300, 0, 1, appeal: 1.8f),
             Row("camera", 900, 10, 1, security: 5, breaks: true),
             Row("safe", 1500, 0, 1), // soygunda kaybı yarıya indirir, onu #322 okur
             Row("jukebox", 800, 10, 1, appeal: 3, comfort: 2, breaks: true),
@@ -93,31 +91,25 @@ namespace Casino.Tycoon
             Row("videopoker", 700, 15, 3, appeal: 2, breaks: true),
         };
 
-        static ItemStat Row(string key, int price, int nightly, int venue, float appeal = 0, float comfort = 0, float security = 0, float privacy = 0, bool breaks = false, int least = 0, int most = 0) =>
-            new() { key = key, price = price, nightly = nightly, venue = venue, appeal = appeal, comfort = comfort, security = security, privacy = privacy, breaks = breaks, least = least, most = most };
+        static ItemStat Row(string key, int price, int nightly, int venue, float appeal = 0, float comfort = 0, float security = 0, float privacy = 0, bool breaks = false) =>
+            new() { key = key, price = price, nightly = nightly, venue = venue, appeal = appeal, comfort = comfort, security = security, privacy = privacy, breaks = breaks };
 
         static readonly Dictionary<string, ItemStat> map = All.ToDictionary(r => r.key);
         /// Tabloda yoksa null.
         public static ItemStat Of(string type) => map.TryGetValue(type, out var r) ? r : null;
 
-        /// Eşya ilk boyunun kaç katı? Fiyat, gider ve etkiler bununla çarpılır: küçüğünü alıp aynı etkiyi ucuza getirmek olmaz.
-        public static float Size(ItemData d)
-        {
-            var r = Of(d.type); var def = Catalog.Get(d.type); if (r == null || def == null) return 1; float k = Mathf.Lerp(1, d.scale, .6f);
-            if (d.type == "slot") k *= d.len; // sıradaki makine sayısı
-            else if (d.type is not ("pendant" or "chandelier" or "pilaster")) { if (def.len != null) k *= d.len / def.len.def; if (def.wid != null) k *= d.wid / def.wid.def; } // bu üçünde ölçü, asıldığı yerin yüksekliğidir
-            return r.most > 0 ? Mathf.Clamp(k, (float)r.least / r.price, (float)r.most / r.price) : k;
-        }
+        /// Tablodaki sayı kaç kere sayılır? Slot sırasında makine sayısı, başka her eşyada 1: boy fiyatı ve etkiyi değiştirmez (#411).
+        static float Units(ItemData d) => d.type == "slot" ? d.len : 1;
 
         /// Dükkân fiyatı, 5 dolara yuvarlanır.
-        public static int Price(ItemData d) => Of(d.type) is { } r ? Mathf.RoundToInt(r.price * Size(d) / 5) * 5 : 0;
+        public static int Price(ItemData d) => Of(d.type) is { } r ? Mathf.RoundToInt(r.price * Units(d) / 5) * 5 : 0;
         /// Bir gecelik gideri.
-        public static int Nightly(ItemData d) => Of(d.type) is { } r ? Mathf.RoundToInt(r.nightly * Size(d)) : 0;
+        public static int Nightly(ItemData d) => Of(d.type) is { } r ? Mathf.RoundToInt(r.nightly * Units(d)) : 0;
         /// Cazibe, konfor, güvenlik ya da gizliliğe katkısı. Tam sayıya yuvarlanır; etkisi olan eşya en az 1 verir.
         public static int Value(ItemData d, Mod mod)
         {
             if (Of(d.type) is not { } r) return 0; float v = mod == Mod.Appeal ? r.appeal : mod == Mod.Comfort ? r.comfort : mod == Mod.Security ? r.security : mod == Mod.Privacy ? r.privacy : 0; if (v == 0) return 0;
-            return Mathf.Max(1, Mathf.RoundToInt(Mathf.Abs(v) * Size(d))) * (v < 0 ? -1 : 1);
+            return Mathf.Max(1, Mathf.RoundToInt(Mathf.Abs(v) * Units(d))) * (v < 0 ? -1 : 1);
         }
         public static bool Breaks(string type) => Of(type)?.breaks ?? false;
     }

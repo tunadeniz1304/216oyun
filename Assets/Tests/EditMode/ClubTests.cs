@@ -281,10 +281,11 @@ namespace Casino.Tests
         {
             var hall = StoryHall.BackRoom();
             WriteOld(1, hall);
-            string before = Json(hall);
+            string Things(LayoutData l) => string.Join("|", l.items.Select(i => $"{i.id} {i.type} {i.x} {i.z} {i.rot} {i.host} {i.u} {i.h}"));
+            string before = Things(hall), look = Json(hall.room);
             Reload();
             Assert.AreEqual((1, 9, 4200), (g.Venue.tier, g.Night, g.Cash));
-            Assert.AreEqual(before, Json(g.Venue.hall), "salon olduğu gibi");
+            Assert.AreEqual((before, look), (Things(g.Venue.hall), Json(g.Venue.hall.room)), "eşyalar yerinde");
             Assert.IsEmpty(Moving.Past);
             g.SkipNight();
             Assert.IsFalse(Moving.OpeningNight);
@@ -304,6 +305,7 @@ namespace Casino.Tests
             hall.works.Add("Floor");
             hall.room.wall = 5;
             WriteOld(2, hall);
+            hall.items[1].seats = FixedSize.AllSeats; // masa yüklenirken alabildiği kadar koltuk alır (#411)
             string things = string.Join("|", hall.items.Select(Json));
             Reload();
             var room = g.Venue.hall.room;

@@ -62,7 +62,7 @@ namespace Casino.Tycoon
             Hud.I.ModeChanged(); StoryUI.I.Sync(); TycoonHud.I.PhaseChanged();
         }
 
-        void EnterHall() { shown = null; C.Clear(); W.Apply(G.Venue.hall, false); W.ClearUndo(); shown = G.Venue.hall = W.data; IsoCamera.I.Frame(); }
+        void EnterHall() { shown = null; C.Clear(); W.Apply(G.Venue.hall, false); int sold = G.Find<FixedSize>()?.Fit(W) ?? 0; W.ClearUndo(); shown = G.Venue.hall = W.data; if (sold > 0) { G.Find<Shop>()?.Settle(); Hud.I.Toast(sold == 1 ? "One item no longer fits, so it was sold" : $"{sold} items no longer fit, so they were sold", true); } IsoCamera.I.Frame(); }
 
         static bool Visitor(Agent a) => a.role is Role.Guest or >= Role.Inspector;
         static bool RoomEmpty() => !C.all.Any(Visitor);
