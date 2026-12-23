@@ -125,6 +125,32 @@ namespace Casino.EditorTools
             Look("8_fine", EventCard);
             Events.Continue();
 
+            // ---------- boş kasa: ceza yine kesilir (#402), tutan ve tutmayan rüşvet (#418) ----------
+            G.Set(Stat.Cash, 0, "Test");
+            for (var e = Card("5.5 Tax inspector"); e.MoveNext();) yield return e.Current;
+            Check(Events.Card?.stuck == false, "parasız oyuncu cezadan bedava kaçıyor");
+            Look("8_tax_no_cash", EventCard);
+            Click(Choice("Pay the fine"));
+            yield return 10;
+            Check(G.Cash == -PoliceNumbers.TaxFine[1], $"ceza eksiye düşürmedi: {G.Cash}");
+            Events.Continue();
+            G.Set(Stat.Cash, 9000, "Test");
+            bool took = false, refused = false;
+            int seedWas = G.Core.seed;
+            for (int seed = 0; seed < 40 && !(took && refused); seed++)
+            {
+                G.Core.seed = seed; // zar gecede bir kere atılır: başka tohum, başka sonuç
+                Check(Events.Try("5.5") == null, "vergi kartı açılmadı");
+                Events.Pick("bribe");
+                bool ok = Events.Card.result == Events.Card.what.Text.Option("bribe").result;
+                if (ok ? !took : !refused) { yield return Quiet; Look(ok ? "8_bribe_took" : "8_bribe_refused", EventCard); }
+                if (ok) took = true; else refused = true;
+                Events.Continue();
+            }
+            G.Core.seed = seedWas;
+            Check(took && refused, $"iki sonuç da görülmedi: tutan {took}, tutmayan {refused}");
+            G.Set(Stat.Cash, 9000, "Test");
+
             // ---------- vergi müfettişi: muhasebecili ----------
             G.Find<Staff>().ForceHire(Role.Accountant);
             for (var e = Card("5.5 Tax inspector"); e.MoveNext();) yield return e.Current;

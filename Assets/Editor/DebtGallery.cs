@@ -209,7 +209,7 @@ namespace Casino.EditorTools
         // ---------- yardımcılar ----------
         static VisualElement[] Columns() => Root.Query(className: "loan-col").ToList().ToArray();
         static VisualElement[] Offers(int column) => Columns().ElementAtOrDefault(column)?.Query(className: "loan-offer").ToList().ToArray() ?? new VisualElement[0];
-        static VisualElement Choice(string text) => Root.Query(className: "ev-choice").ToList().Find(b => b.Q<Label>(className: "ev-choice-text").text == text);
+        static VisualElement Choice(string text) => Root.Query(className: "ev-choice").ToList().Find(b => b.Q<Label>(className: "ev-choice-text").text.StartsWith(text)); // düğmede şans da yazabilir
         static VisualElement Dev(string text) => Root.parent == null ? null : Root.Query(className: "he-dev-btn").ToList().Find(b => b.Q<Label>().text == text);
         static string Rows(string name) => Book.Query(className: "rp-row").ToList().Find(r => r.Q<Label>(className: "rp-name").text == name)?.Q<Label>(className: "rp-num").text;
         static void CloseWindow() { if (Window != null) Click(Window.Q(className: "x")); }
