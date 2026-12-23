@@ -91,7 +91,6 @@ namespace Casino.Tycoon
             return base.CanHappen() && who != null;
         }
 
-        public override string SpeakerName => EventTexts.Name(Text.speaker);
         public override string Fill(string text)
         {
             bool counter = text == Text.Option("counter").label; // zam düğmenin üstünde yazsın
