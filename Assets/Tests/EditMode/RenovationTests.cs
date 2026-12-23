@@ -191,6 +191,7 @@ namespace Casino.Tests
             if (tier == 2) Enter(2); var plant = Catalog.Get("plant").NewData(); Assert.IsTrue(ItemShop.FindSpot(world, plant)); world.Add(plant); var door = crowd.DoorInside;
             foreach (var r in VenueNumbers.Renovations)
             {
+                if (tier == 1 && r.kind == RenovationKind.Electricity) { Assert.IsFalse(works.Buy(r), "makine yokken satılmaz"); continue; }
                 string things = Things(); var before = Shell(); int cash = g.Cash; Assert.IsTrue(works.Buy(r), r.name); Assert.AreEqual(cash - r.price, g.Cash); var changed = Changed(before, Shell());
                 Assert.IsNotEmpty(changed, r.name + ": görünmüyor"); Assert.AreEqual(things, Things(), "eşyalar yerinde"); Assert.AreEqual(door, crowd.DoorInside); Assert.IsFalse(world.CanUndo, "tadilat geri alınmaz");
                 bool Hit(string part) => changed.Any(c => c.StartsWith(part)); Assert.AreEqual(r.kind == RenovationKind.Floor, Hit("Boards") || Hit("Grime"), r.name + " zemin"); if (r.kind is RenovationKind.Walls or RenovationKind.Paint) Assert.IsTrue(Hit("High0") && Hit("High1"), r.name + " duvar"); if (r.kind == RenovationKind.Electricity) Assert.IsTrue(Hit("High0") && !Hit("High1")); if (r.kind == RenovationKind.Water) Assert.IsTrue(Hit("High1") && !Hit("High0")); Assert.AreEqual(r.kind == RenovationKind.Paint, Hit("Door"), r.name + " kapı ve tabela");

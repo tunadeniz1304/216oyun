@@ -135,11 +135,11 @@ namespace Casino.Tests
 
         // ---------- tamir ----------
         /// Bozuk eşya fiyatının beşte biri, çalışan eşya onun yıpranan kadarı (#417).
-        [TestCase("roulette", 4, false, 24)] [TestCase("roulette", 100, false, 600)] [TestCase("roulette", 4, true, 600)] [TestCase("aircon", 55, false, 77)] [TestCase("aircon", 0, true, 140)] [TestCase("aircon", 1, false, 2)] [TestCase("aircon", 0, false, 0)]
-        public void A_repair_costs_only_what_is_worn_unless_it_is_broken(string type, int worn, bool broken, int price)
+        [TestCase("roulette", 96, false, 24)] [TestCase("roulette", 0, false, 600)] [TestCase("roulette", 96, true, 600)] [TestCase("aircon", 55, false, 63)] [TestCase("aircon", 100, true, 140)] [TestCase("aircon", 99, false, 2)] [TestCase("aircon", 100, false, 0)]
+        public void A_repair_costs_only_what_is_worn_unless_it_is_broken(string type, int left, bool broken, int price)
         {
             Open(2);
-            var d = Put(type, worn); d.broken = broken;
+            var d = Put(type, left); d.broken = broken;
             Assert.AreEqual(price, Wear.RepairPrice(d));
         }
 
@@ -147,11 +147,11 @@ namespace Casino.Tests
         {
             Open();
             var d = Put("aircon", 55);
-            Assert.AreEqual(77, Wear.RepairPrice(d));
+            Assert.AreEqual(63, Wear.RepairPrice(d));
             Assert.IsNull(wear.WhyNot(d)); Assert.IsTrue(wear.Repair(d));
-            Assert.AreEqual(100, Wear.Durability(d)); Assert.AreEqual(4923, g.Cash);
-            Assert.AreEqual("Nothing to repair", wear.WhyNot(d)); Assert.IsFalse(wear.Repair(d)); Assert.AreEqual(4923, g.Cash);
-            var line = g.Core.today.lines.Single(l => l.why == "Repairs"); Assert.AreEqual(-77, line.amount); Assert.IsTrue(line.day);
+            Assert.AreEqual(100, Wear.Durability(d)); Assert.AreEqual(4937, g.Cash);
+            Assert.AreEqual("Nothing to repair", wear.WhyNot(d)); Assert.IsFalse(wear.Repair(d)); Assert.AreEqual(4937, g.Cash);
+            var line = g.Core.today.lines.Single(l => l.why == "Repairs"); Assert.AreEqual(-63, line.amount); Assert.IsTrue(line.day);
 
             d.broken = true; g.Set(Stat.Cash, 139, "test");
             Assert.AreEqual("$1 short", wear.WhyNot(d)); Assert.IsFalse(wear.Repair(d)); Assert.IsTrue(d.broken);
@@ -274,7 +274,7 @@ namespace Casino.Tests
             Assert.AreEqual(0, Panel(Put("sofa")).childCount);
             string Text(VisualElement p) => string.Join("|", p.Query<Label>().ToList().Select(l => l.text));
             var good = Panel(Put("jukebox")); StringAssert.Contains("100%", Text(good)); Assert.IsNull(good.Q(className: "wear-repair"), "yeni eşyaya düğme yok");
-            var used = Panel(Put("jukebox", 60)); StringAssert.Contains("60%", Text(used)); StringAssert.Contains("Repair for $160", Text(used));
+            var used = Panel(Put("jukebox", 60)); StringAssert.Contains("60%", Text(used)); StringAssert.Contains("Repair for $64", Text(used));
             var worn = Panel(Put("jukebox", 20)); Assert.IsNotNull(worn.Q(className: "worn")); StringAssert.Contains("Can break down tonight: 27%", Text(worn));
             var dead = Put("jukebox", 20); dead.broken = true; var broken = Panel(dead); Assert.IsNotNull(broken.Q(className: "broken")); StringAssert.Contains("Out of use", Text(broken));
             var fresh = Panel(Catalog.Get("jukebox").NewData()); Assert.IsNull(fresh.Q(className: "wear-repair"), "daha alınmadı");
@@ -361,13 +361,13 @@ namespace Casino.Tests
             Night(); Night();
             var moved = Real(d).Clone(); moved.x = 1; world.Replace(moved);
             world.Undo(); Assert.IsTrue(world.CanRedo); Assert.AreEqual(92, Wear.Durability(d));
-            int cash = g.Cash;
+            int cash = g.Cash, price = Wear.RepairPrice(d); Assert.AreEqual(13, price, "$800'ün beşte birinin %8'i");
             Assert.IsTrue(wear.Repair(d));
             Assert.IsFalse(world.CanUndo); Assert.IsFalse(world.CanRedo);
             world.Undo(); world.Redo();
-            Assert.AreEqual(100, Wear.Durability(d)); Assert.AreEqual(cash - 160, g.Cash);
+            Assert.AreEqual(100, Wear.Durability(d)); Assert.AreEqual(cash - price, g.Cash);
             moved = Real(d).Clone(); moved.x = 1; world.Replace(moved); world.Undo(); world.Redo();
-            Assert.AreEqual(100, Wear.Durability(d)); Assert.AreEqual(cash - 160, g.Cash);
+            Assert.AreEqual(100, Wear.Durability(d)); Assert.AreEqual(cash - price, g.Cash);
         }
 
         [Test] public void Selling_and_taking_it_back_keeps_the_wear_and_the_money()
@@ -416,8 +416,8 @@ namespace Casino.Tests
             g.OpenNight();
             Assert.IsFalse(g.Click(world.items[d.id]));
             Real(d).wear = 90; events.Try("2.1");
-            Assert.IsTrue(Wear.IsBroken(d)); int cash = g.Cash;
-            Assert.IsTrue(g.Click(world.items[d.id])); Assert.IsFalse(Wear.IsBroken(d)); Assert.AreEqual(cash - Wear.RepairPrice(d), g.Cash);
+            Assert.IsTrue(Wear.IsBroken(d)); int cash = g.Cash, price = Wear.RepairPrice(d);
+            Assert.IsTrue(g.Click(world.items[d.id])); Assert.IsFalse(Wear.IsBroken(d)); Assert.AreEqual(cash - price, g.Cash);
         }
 
         [Test] public void What_is_left_broken_is_repaired_before_the_doors_open()
