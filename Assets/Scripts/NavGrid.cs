@@ -10,13 +10,14 @@ namespace Casino
         const float Radius = .13f;
         int nx, nz; float ox, oz;
         bool[] blocked; int[] region; float[] g; int[] from; int[] stamp; bool[] closed; int run;
-        readonly List<(float f, int i)> heap = new(); readonly List<(Vector2 p, Rect home)> pins = new();
+        readonly List<(float f, int i)> heap = new(); readonly List<(Vector2 p, Rect home)> pins = new(); readonly List<Rect> shut = new();
 
         public void Rebuild(RoomData room, IEnumerable<Obb> blocks) => Rebuild(new Rect(-room.w / 2, -room.d / 2, room.w, room.d), blocks);
         /// area: binanın içi. Odalı salonda ortası sıfır değildir.
-        public void Rebuild(Rect area, IEnumerable<Obb> blocks)
+        /// quiet: yürünebilen ama rastgele gezilmeyen yerler (VIP oda, kasa odası).
+        public void Rebuild(Rect area, IEnumerable<Obb> blocks, IEnumerable<Rect> quiet = null)
         {
-            pins.Clear(); nx = Mathf.CeilToInt(area.width / Cell); nz = Mathf.CeilToInt(area.height / Cell); ox = area.xMin; oz = area.yMin; int n = nx * nz;
+            shut.Clear(); if (quiet != null) shut.AddRange(quiet); pins.Clear(); nx = Mathf.CeilToInt(area.width / Cell); nz = Mathf.CeilToInt(area.height / Cell); ox = area.xMin; oz = area.yMin; int n = nx * nz;
             if (blocked == null || blocked.Length != n) { blocked = new bool[n]; region = new int[n]; g = new float[n]; from = new int[n]; stamp = new int[n]; closed = new bool[n]; run = 0; }
             for (int z = 0; z < nz; z++) for (int x = 0; x < nx; x++) blocked[z * nx + x] = x == 0 || z == 0 || x == nx - 1 || z == nz - 1;
             foreach (var b in blocks)
@@ -59,9 +60,10 @@ namespace Casino
             return best <= maxDist * maxDist;
         }
 
+        bool Shut(Vector2 p) { foreach (var r in shut) if (r.Contains(p)) return true; return false; }
         public bool RandomFree(int wantRegion, out Vector2 p)
         {
-            for (int t = 0; t < 60; t++) { int x = Random.Range(2, nx - 2), z = Random.Range(2, nz - 2); if (Free(x, z) && (wantRegion == 0 || region[z * nx + x] == wantRegion)) { p = Pos(x, z); return true; } }
+            for (int t = 0; t < 60; t++) { int x = Random.Range(2, nx - 2), z = Random.Range(2, nz - 2); if (Free(x, z) && (wantRegion == 0 || region[z * nx + x] == wantRegion)) { p = Pos(x, z); if (!Shut(p)) return true; } }
             p = default; return false;
         }
 

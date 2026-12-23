@@ -161,11 +161,19 @@ namespace Casino.Tycoon
                 case Role.Janitor:
                     Stroll(a, Act.Sweep, 3, 6);
                     return true;
+                case Role.Accountant when Vault() is { } boxes:
+                    // kasaların önünde sayım yapar
+                    var spot = new Vector2(boxes.xMin - .35f, Random(boxes.yMin + .3f, boxes.yMax - .2f));
+                    if (!a.GoNear(spot, Act.Note, Random(8, 16), new Vector3(boxes.center.x, 0, spot.y))) Stroll(a, Act.Look, 4, 10);
+                    return true;
                 default:
                     Stroll(a, Act.Look, 4, 10);
                     return true;
             }
         }
+
+        /// Kasa odasındaki kiralık kasaların yeri. Oda yoksa null.
+        static Rect? Vault() => W.data.rooms.Find(z => z.Is(RoomKind.Vault)) is { } z ? RoomFixtures.Boxes(z) : null;
 
         static float Random(float min, float max) => UnityEngine.Random.Range(min, max);
 

@@ -8,6 +8,8 @@ namespace Casino
     public class HallState
     {
         public bool walls, floor, power, water, paint;
+        /// Kulübün sokağa bakan yüzü yenilendi mi (RoomDefs.FrontOf)?
+        public bool front;
         /// Yeni yapılmış yer (alınan odalar): boyası solmamış, duvarı akmamış.
         public bool fresh;
 
@@ -15,13 +17,13 @@ namespace Casino
         {
             if (!GameMode.HouseEdge) return null;
             bool Has(RenovationKind k) => l.works.Contains(k.ToString());
-            return new HallState { walls = Has(RenovationKind.Walls), floor = Has(RenovationKind.Floor), power = Has(RenovationKind.Electricity), water = Has(RenovationKind.Water), paint = Has(RenovationKind.Paint) };
+            return new HallState { walls = Has(RenovationKind.Walls), floor = Has(RenovationKind.Floor), power = Has(RenovationKind.Electricity), water = Has(RenovationKind.Water), paint = Has(RenovationKind.Paint), front = l.works.Contains(nameof(RoomKind.Front)) };
         }
         /// Odaların dış duvarı da binayla birlikte onarılır ve boyanır.
         public HallState ForRooms => new() { walls = walls, floor = true, power = true, water = true, paint = paint, fresh = true };
 
         /// Salonun yeniden çizilmesi gerekiyor mu, bununla anlaşılır.
-        public string Key => $"{walls}{floor}{power}{water}{paint}";
+        public string Key => $"{walls}{floor}{power}{water}{paint}{front}";
     }
 
     /// Tadilat bekleyen salon ve tadilattan çıkan hâli. Her tadilatın kendi izi vardır, hangi sırayla alınırsa alınsın yalnız o iz kaybolur:

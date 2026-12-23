@@ -118,7 +118,7 @@ namespace Casino.Tests
         [Test] public void With_no_cash_there_is_no_bribe() { Open(cash: 0); Raid(50); Assert.IsNotNull(Option("bribe").why); g.Set(Stat.Cash, -300, "test"); }
 
         // ---------- gizli çıkış ----------
-        [Test] public void Without_the_room_the_hidden_exit_is_shut() { Open(2); Raid(50); Assert.AreEqual("You need a hidden back door.", Option("backdoor").why); }
+        [Test] public void Without_the_room_the_hidden_exit_is_shut() { Open(2); Raid(50); Assert.AreEqual("You need the secret entrance.", Option("backdoor").why); }
         [Test] public void The_secret_entrance_room_opens_the_hidden_exit()
         {
             Open(2); g.Venue.hall.rooms.Add(new RoomZone { room = nameof(RoomKind.SecretEntrance), x = 0, z = -8, w = 4, d = 4, door = 0 });

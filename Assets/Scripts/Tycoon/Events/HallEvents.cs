@@ -41,7 +41,7 @@ namespace Casino.Tycoon
         public override bool Place(Live e)
         {
             if (!CanHappen()) return false;
-            var seated = Sim.Inside.FindAll(g => g.table != null);
+            var seated = Sim.Inside.FindAll(g => g.table != null && !g.vip && g.kind != GuestType.Undercover); // VIP odanın müşterisi salondaki olaylara karışmaz, sivil polis görevde içmez
             if (seated.Count == 0) return false;
 
             e.guest = seated[Random.Range(0, seated.Count)];
@@ -119,7 +119,7 @@ namespace Casino.Tycoon
         {
             Guest worst = null;
             foreach (var g in Sim.Inside)
-                if (g.table != null && (worst == null || g.Net < worst.Net)) worst = g;
+                if (g.table != null && !g.vip && (worst == null || g.Net < worst.Net)) worst = g;
             return worst;
         }
 
@@ -131,7 +131,7 @@ namespace Casino.Tycoon
             float near = float.MaxValue;
             foreach (var g in Sim.Inside)
             {
-                if (g == one) continue;
+                if (g == one || g.vip) continue;
                 var body = BodyOf(g);
                 if (body && body.waitAt != null) continue; // kapıda bekleyen kavgaya girmez
                 float d = from && body ? (body.Pos - from.Pos).sqrMagnitude : float.MaxValue;

@@ -9,11 +9,18 @@ namespace Casino.Tycoon
     public partial class Rooms : GameSystem
     {
         static LayoutData Hall => Game.I?.Venue?.hall;
-        static RoomLot[] Lots => RoomDefs.Lots(Game.I?.Venue?.tier ?? 0);
+        static int Tier => Game.I?.Venue?.tier ?? 0;
+        static RoomLot[] Lots => RoomDefs.Lots(Tier);
 
         // ---------- sorular ----------
-        /// Bu oda var mı? Ana salon her mekânda vardır.
-        public static bool Has(RoomKind kind) => Area(kind) != null;
+        /// Bu oda var mı? Ana salon her mekânda vardır. Ön yüz, 2. mekândan başlayarak odası olmadan da vardır (RoomDef.outside).
+        public static bool Has(RoomKind kind) => Area(kind) != null || kind == RoomKind.Front && Front != null;
+
+        /// Binanın yenilenmiş ön yüzü, yoksa null. Oda olmadığı için kaydı tadilatların yanında durur (LayoutData.works).
+        static RoomDef Front => Hall != null && Hall.works.Contains(nameof(RoomKind.Front)) && RoomDefs.FrontOf(Tier) is { outside: true } r ? r : null;
+
+        /// Odanın bu mekândaki tanımı: ön yüzün adı, fiyatı ve kirası her mekânda başkadır.
+        public static RoomDef Def(RoomKind kind) => kind == RoomKind.Front && RoomDefs.FrontOf(Tier) is { } r ? r : RoomDefs.Of(kind);
 
         /// Odanın içi (x, z). Oda yoksa null.
         public static Rect? Area(RoomKind kind)
@@ -30,7 +37,10 @@ namespace Casino.Tycoon
             return null;
         }
 
-        /// Satın alınmış odalar, alınış sırasıyla.
+        /// p, işi olmayanın girmediği bir odada mı (VIP oda, kasa odası, gizli giriş)?
+        public static bool IsShut(Vector2 p) => At(p) is { } kind && RoomDefs.Of(kind).shut;
+
+        /// Satın alınmış odalar, alınış sırasıyla. Hepsinin yeri vardır: 2. mekânın ön yüzü burada değildir.
         public static List<RoomDef> Owned
         {
             get
@@ -46,27 +56,28 @@ namespace Casino.Tycoon
         {
             get
             {
-                int sum = 0;
+                int sum = Front?.rent ?? 0;
                 foreach (var r in Owned) sum += r.rent;
                 return sum;
             }
         }
 
         /// Bu mekânda en çok kaç oda alınabilir?
-        public static int Limit => VenueDefs.Of(Game.I?.Venue?.tier ?? 0)?.rooms ?? 0;
+        public static int Limit => VenueDefs.Of(Tier)?.rooms ?? 0;
 
-        /// Bu mekânda satılan odalar.
+        /// Bu mekânda satılan odalar; ön yüz binanın dışındaysa en başta.
         public static List<RoomDef> OnSale
         {
             get
             {
                 var list = new List<RoomDef>();
+                if (Hall != null && RoomDefs.FrontOf(Tier) is { outside: true } front) list.Add(front);
                 foreach (var lot in Lots) list.Add(RoomDefs.Of(lot.room));
                 return list;
             }
         }
 
-        /// Eşya buraya konamıyorsa nedeni. Odası bu mekânda satılmıyorsa eşya serbesttir (2. ve 3. mekân, #332'ye kadar).
+        /// Eşya buraya konamıyorsa nedeni. Odası bu mekânda satılmıyorsa eşya serbesttir (3. mekân, #338'e kadar).
         /// Bar odasından önce salona konmuş tezgâh olduğu yerde kalır ve çalışır; taşınırsa yalnız bara konur.
         public static string WhyNotHere(string item, Vector2 at)
         {
@@ -76,8 +87,20 @@ namespace Casino.Tycoon
                 string name = r.name.ToLowerInvariant();
                 return !Has(r.kind) ? $"Buy the {name} room first" : At(at) != r.kind ? $"This goes in the {name}" : null;
             }
-            return null;
+            if (HouseEdge.Of(item) == null || At(at) is not { } here) return null;
+            return RoomDefs.Of(here).games switch
+            {
+                RoomGames.Tables when !HouseEdge.NeedsDealer(item) => $"Only tables go in the {InText(here)}",
+                RoomGames.Machines when HouseEdge.NeedsDealer(item) => $"Only machines go in the {InText(here)}",
+                RoomGames.None => $"No games in the {InText(here)}",
+                _ => null
+            };
         }
+        /// Eşyanın kapladığı yerle birlikte: odanın sabit eşyasının ve tünel kapağının üstüne bir şey konmaz.
+        public static string WhyNotHere(string item, Obb place) => WhyNotHere(item, place.c) ?? (Hall != null && HallPlan.OnFixture(Hall, place) ? "Something is already built in there" : null);
+
+        /// Odanın cümle içindeki adı.
+        public static string InText(RoomKind kind) { string name = Def(kind).name; return name.StartsWith("VIP") ? name : name.ToLowerInvariant(); }
 
         // ---------- satın alma ----------
         /// Odanın binadaki yeri, duvarların içi. Bu mekânda satılmıyorsa ya da salona sığmıyorsa null.
@@ -98,12 +121,14 @@ namespace Casino.Tycoon
         public string WhyNot(RoomDef r)
         {
             if (Has(r.kind)) return "Already yours";
-            if (Lot(r.kind) is not { } lot) return r.venue > (G.Venue?.tier ?? 1) ? $"Opens at venue {r.venue}" : "Not for sale here";
+            var place = r.outside ? null : Lot(r.kind);
+            if (r.outside ? r.venue != Tier : place == null) return r.venue > (G.Venue?.tier ?? 1) ? $"Opens at venue {r.venue}" : "Not for sale here";
             if (G.Phase != Phase.Day) return "Only by day";
             if (G.Find<FirstNight>()?.Guiding == true) return FirstNight.Later;
-            if (Hall.rooms.Count >= Limit) return "No more rooms fit in this building";
+            if (!r.outside && Hall.rooms.Count >= Limit) return "No more rooms fit in this building";
             if (r.kind == RoomKind.Toilet && !HasPlumbing) return "Needs plumbing first";
             if (G.Cash < r.price) return $"{Lang.Money(r.price - G.Cash)} short";
+            if (place is not { } lot) return null;
             // ön duvar ilk odayla birlikte kalkar, üstündekiler havada kalmasın
             if (Hall.rooms.Count == 0 && Hall.items.Exists(i => i.host == FrontWall)) return "Take down what hangs where the rooms open";
             if (HallPlan.FindDoor(Hall, lot) == null) return "Move things to make space for its door";
@@ -133,11 +158,24 @@ namespace Casino.Tycoon
 
         void Open(RoomDef r)
         {
+            if (BuildController.I) BuildController.I.Cancel();
+            bool drawn = World.I && World.I.data == Hall;
+            if (r.outside)
+            {
+                Hall.works.Add(nameof(RoomKind.Front));
+                if (drawn) World.I.Rebuild();
+                return;
+            }
             var lot = Lot(r.kind).Value;
             var zone = new RoomZone { room = r.kind.ToString(), x = lot.center.x, z = lot.center.y, w = lot.width, d = lot.height, door = HallPlan.FindDoor(Hall, lot) ?? lot.center.x };
-            if (BuildController.I) BuildController.I.Cancel();
-            if (World.I && World.I.data == Hall) World.I.AddRoom(zone);
+            if (drawn) World.I.AddRoom(zone);
             else Hall.rooms.Add(zone);
+        }
+
+        /// Muhasebeci ancak kasa odası varsa işe alınır.
+        public override void Mods(ModSheet m)
+        {
+            if (Has(RoomKind.Vault)) m.Add(Staff.SafeRoom, 1, "Vault");
         }
 
         // ---------- gece sonu ----------
@@ -151,9 +189,16 @@ namespace Casino.Tycoon
         int Due => Mathf.RoundToInt(Rent * G.Value(Building.RentTimes));
 
         // ---------- deneme ----------
+        /// Bu mekânın bütün odalarını bedava açar.
+        public void OpenAll()
+        {
+            foreach (var r in OnSale) if (!Has(r.kind) && G.Phase == Phase.Day) Open(r);
+            G.Find<Renovation>()?.WaterForToilet();
+        }
+
         public override void Dev(DevMenu m)
         {
-            m.Button("Add every room", () => { foreach (var r in OnSale) if (!Has(r.kind) && G.Phase == Phase.Day) Open(r); G.Find<Renovation>()?.WaterForToilet(); });
+            m.Button("Add every room", OpenAll);
             m.Row("Room rent", () => Lang.Money(Due));
         }
     }

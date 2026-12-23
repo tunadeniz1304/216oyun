@@ -63,7 +63,7 @@ namespace Casino
         {
             // sahne üstündekilerin yüksekliği ve bölmelere bağlı süsler tazelenir
             Repose();
-            nav.Rebuild(HallPlan.All(data), Blocks()); if (data.rooms.Count > 0) PinSeats(); NavVersion++; dirtyAt = Time.unscaledTime; Changed?.Invoke();
+            nav.Rebuild(HallPlan.All(data), Blocks(), HallPlan.Shut(data)); if (data.rooms.Count > 0) PinSeats(); NavVersion++; dirtyAt = Time.unscaledTime; Changed?.Invoke();
         }
         public void Repose() { foreach (var p in items.Values) { var (pos, rot) = Pose(p.data); p.Set(p.data, pos, rot, false); } RefreshWalls(); }
         IEnumerable<Obb> Blocks() { foreach (var p in items.Values) foreach (var b in p.NavBlocks()) yield return b; foreach (var b in HallPlan.Blocks(data)) yield return b; }
@@ -176,7 +176,7 @@ namespace Casino
             }
             var o = PlacedItem.FootprintOf(d, b); var e = o.Extents;
             var r = HallPlan.At(data, o.c); if (o.c.x - e.x < r.xMin - .02f || o.c.x + e.x > r.xMax + .02f || o.c.y - e.y < r.yMin - .02f || o.c.y + e.y > r.yMax + .02f) { why = data.rooms.Count > 0 ? "Buraya sığmıyor" : "Salona sığmıyor"; return false; }
-            why = Tycoon.Rooms.WhyNotHere(d.type, o.c); if (why != null) return false;
+            why = Tycoon.Rooms.WhyNotHere(d.type, o); if (why != null) return false;
             if (def.flat) return true;
             var door = Obb.Of(new Vector2(-data.room.w / 2 + .45f, 0), 0, Vector2.zero, new Vector2(.9f, DoorWidth)); if (o.Overlaps(door, .02f)) { why = "Giriş kapısını kapatıyor"; return false; }
             foreach (var z in data.rooms) if (o.Overlaps(HallPlan.Way(data, z), .02f)) { why = "It blocks a doorway"; return false; }

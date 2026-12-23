@@ -9,6 +9,8 @@ namespace Casino.Tycoon
         public int seed, guests, tier = 1; public float trust = 50, comfort; public List<GameTable> tables = new();
         /// Tezgâh ve barmen hazır mı? Garson satışı katlar.
         public bool bar; public float drinkTimes = 1;
+        /// VIP odaya gelen zengin müşteriler, guests'in üstüne.
+        public int vips;
         /// Tip başına çarpan. Boşsa ya da tip yoksa 1.
         public Dictionary<GuestType, float> pull;
     }
@@ -17,6 +19,8 @@ namespace Casino.Tycoon
     public class GameTable
     {
         public int id, seats, skill = NightNumbers.DealerSkill; public string type; public float edge; public bool open = true;
+        /// VIP odadaki masa: yalnız zengin müşteri oturur.
+        public bool vip;
         /// Bu geceki kazanç, el sayısı ve oynanan para.
         public int take, hands, bets; public readonly List<Guest> players = new(); double behind, last;
         public bool HasSeat => open && players.Count < seats;
@@ -37,6 +41,8 @@ namespace Casino.Tycoon
     public class Guest
     {
         public int no, budget, wallet, bet, hands; public GuestType kind; public float mood; public GameTable table; public Leave why;
+        /// VIP odanın müşterisi: cebi derin, önce VIP masalara bakar.
+        public bool vip;
         /// Müşterinin kazancı (+) ya da kaybı (-).
         public int Net => wallet - budget;
         public GuestRow Type => NightNumbers.Of(kind);
@@ -71,6 +77,20 @@ namespace Casino.Tycoon
                 var t = Pick(); int budget = (int)Math.Round((t.minBudget + dice.NextDouble() * (t.maxBudget - t.minBudget)) * t.risk * pocket); float R(float a, float b) => a + (float)dice.NextDouble() * (b - a);
                 coming.Add(new Guest { no = i + 1, kind = t.kind, budget = budget, wallet = budget, mood = Base, arrive = i == 0 ? 1 : last * (i + R(0, .8f)) / plan.guests, stay = R(NightNumbers.StayMin, NightNumbers.StayMax), thirst = R(8, 30) });
             }
+            AddVips(last, pocket);
+        }
+        /// Zengin müşterilerin kendi zarı vardır: gelişleri öbürlerinin kim olduğunu ve ne zaman geldiğini değiştirmez.
+        void AddVips(float last, float pocket)
+        {
+            if (Plan.vips <= 0) return;
+            var own = new Random(Plan.seed ^ 0x332); var t = NightNumbers.Of(GuestType.Gambler);
+            for (int i = 0; i < Plan.vips; i++)
+            {
+                float R(float a, float b) => a + (float)own.NextDouble() * (b - a);
+                int budget = (int)Math.Round(R(t.minBudget, t.maxBudget) * t.risk * pocket * NightNumbers.VipPocket);
+                coming.Add(new Guest { no = Plan.guests + i + 1, kind = t.kind, vip = true, budget = budget, wallet = budget, mood = Base, arrive = last * (i + R(.1f, .9f)) / Plan.vips, stay = R(NightNumbers.StayMin, NightNumbers.StayMax), thirst = R(8, 30) });
+            }
+            coming.Sort((a, b) => a.arrive.CompareTo(b.arrive));
         }
         float Base => NightNumbers.MoodStart + Math.Min(Plan.comfort * NightNumbers.ComfortPerPoint, NightNumbers.ComfortMost);
         GuestRow Pick()
@@ -97,10 +117,11 @@ namespace Casino.Tycoon
             if ((g.stay -= Step) <= 0) Go(g, Leave.Done);
         }
 
-        /// Boş yeri olan masalardan biri; payı hoşgörüsünü aşan masa daha az seçilir.
+        /// Boş yeri olan masalardan biri; payı hoşgörüsünü aşan masa daha az seçilir. VIP masasına yalnız zengin müşteri oturur; orada yer varken başka masaya bakmaz.
         GameTable Choose(Guest g)
         {
-            double W(GameTable t) => t.HasSeat ? 1 / (1 + Math.Max(0, t.edge * 100 - g.Type.tolerance)) : 0; double all = 0; foreach (var t in Plan.tables) all += W(t); if (all <= 0) return null; double p = dice.NextDouble() * all; GameTable last = null;
+            bool own = g.vip && Plan.tables.Exists(t => t.vip && t.HasSeat);
+            double W(GameTable t) => t.HasSeat && (t.vip ? g.vip : !own) ? 1 / (1 + Math.Max(0, t.edge * 100 - g.Type.tolerance)) : 0; double all = 0; foreach (var t in Plan.tables) all += W(t); if (all <= 0) return null; double p = dice.NextDouble() * all; GameTable last = null;
             foreach (var t in Plan.tables) { double w = W(t); if (w <= 0) continue; last = t; if ((p -= w) < 0) break; } return last;
         }
         static int Bet(Guest g, GameTable t) => Math.Max(2, (int)Math.Round(g.budget * HouseEdge.Of(t.type).stake));

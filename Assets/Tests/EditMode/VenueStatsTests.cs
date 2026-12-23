@@ -88,7 +88,7 @@ namespace Casino.Tests
         }
 
         // ---------- odalar ----------
-        [Test] public void Rooms_add_what_the_table_says() { var g = Everything(); Buy(g, RenovationKind.Water); var before = VenueStats.Five.ToDictionary(v => v.name, v => g.Find<VenueStats>().Total(v)); Buy(g, RoomKind.Toilet, RoomKind.Front); Assert.AreEqual(before["Comfort"] + 4, Total(g, "Comfort")); Assert.AreEqual(before["Privacy"] + 5, Total(g, "Privacy")); Assert.AreEqual(before["Appeal"], Total(g, "Appeal")); Assert.AreEqual(" Comfort +4.", VenueStats.Gain(RoomKind.Toilet)); Assert.AreEqual("", VenueStats.Gain(RoomKind.Bar)); }
+        [Test] public void Rooms_add_what_the_table_says() { var g = Everything(); Buy(g, RenovationKind.Water); var before = VenueStats.Five.ToDictionary(v => v.name, v => g.Find<VenueStats>().Total(v)); Buy(g, RoomKind.Toilet, RoomKind.Front); Assert.AreEqual(before["Comfort"] + 4, Total(g, "Comfort")); Assert.AreEqual(before["Privacy"] + 5, Total(g, "Privacy")); Assert.AreEqual(before["Appeal"], Total(g, "Appeal")); Assert.AreEqual(" Comfort\u00A0+4.", VenueStats.Gain(RoomKind.Toilet)); Assert.AreEqual("", VenueStats.Gain(RoomKind.Bar)); }
 
         [Test] public void Without_a_venue_nothing_is_counted() { var g = Make.Map(new VenueStats(), new Renovation(), new NightShift()); foreach (var v in VenueStats.Five) { Assert.AreEqual(0, g.Find<VenueStats>().Total(v)); Assert.IsEmpty(g.Find<VenueStats>().Sources(v)); } }
     }

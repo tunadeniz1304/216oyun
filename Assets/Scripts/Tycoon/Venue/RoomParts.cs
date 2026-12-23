@@ -62,18 +62,21 @@ namespace Casino
         public static void Inner(Transform root, LayoutData l)
         {
             var h = HallPlan.Hall(l);
-            bool old = l.room.look == 1;
+            bool old = l.room.look == 1, club = l.room.look == ClubVenue.Look;
             Pal hall = old ? Palette.Walls[l.room.wall] : Palette.Woods[l.room.wood];
+            var (body, cap) = old ? (Pal.BrickDark, Pal.PlasterDark) : club ? (Pal.Charcoal, Pal.Black) : (Pal.Beige, Pal.Cream);
             var k = new MeshKit();
+            var neon = new MeshKit { S = Sub.Glow };
 
             foreach (var r in HallPlan.Front(l))
             {
-                Wall(k, r, old);
+                Wall(k, r, body, cap);
                 Face(k, r.xMin, r.xMax, h.yMin, 0, hall);
+                if (club) neon.Rod(new Vector3(r.xMin + .06f, Low + .035f, r.center.y), new Vector3(r.xMax - .06f, Low + .035f, r.center.y), .02f, Pal.GlowPurple, 6);
             }
             foreach (var r in HallPlan.Between(l))
-                if (HallPlan.IsClosed(r)) Closed(k, r, old);
-                else Wall(k, r, old);
+                if (HallPlan.IsClosed(r)) Closed(k, r, body, cap);
+                else Wall(k, r, body, cap);
 
             foreach (var z in l.rooms)
             {
@@ -87,8 +90,12 @@ namespace Casino
                 if (r.xMax < h.xMax - Edge) Face(k, r.yMin, r.yMax, r.xMax, 270, def.paint);
 
                 k.Push(new Vector3(z.door, 0, h.yMin - HallPlan.Wall / 2));
-                Shapes.RoomDoor(k, HallPlan.Doorway, HallPlan.Wall, old ? Pal.WoodDark : Pal.Gold, def.kind);
+                Shapes.RoomDoor(k, HallPlan.Doorway, HallPlan.Wall, old ? Pal.WoodDark : club ? Frame(def.kind) : Pal.Gold, def.kind);
+                if (def.kind == RoomKind.Vip) Shapes.DoorDrapes(k, HallPlan.Doorway);
                 k.Pop();
+                Fixtures(k, z, def.kind);
+                if (def.kind == RoomKind.SlotHall) SlotNeon(neon, z);
+                if (def.kind == RoomKind.SecretEntrance) HatchView.Build(root, z);
 
                 if (r.xMin > h.xMin + Edge || !HallPlan.HasShop(z)) continue;
                 k.Push(new Vector3(h.xMin, 0, z.z), 270);
@@ -96,13 +103,49 @@ namespace Casino
                 k.Pop();
             }
             Mats.Spawn("Rooms", k, root);
+            if (!neon.Empty) ClubShell.Lit(Mats.Spawn("RoomNeon", neon, root, default, false));
         }
 
-        static void Wall(MeshKit k, Rect r, bool old)
+        /// Kulüpte her odanın kapısı kendi malzemesinden.
+        static Pal Frame(RoomKind kind) => kind switch { RoomKind.Vault => Pal.Steel, RoomKind.SecretEntrance => Pal.WoodDark, RoomKind.Vip => Pal.Gold, RoomKind.Bar => Pal.RedDark, RoomKind.Toilet => Pal.WoodWhite, _ => Pal.Black };
+
+        /// Odayla gelen sabit parçalar; yerlerini RoomFixtures söyler.
+        static void Fixtures(MeshKit k, RoomZone z, RoomKind kind)
+        {
+            if (kind == RoomKind.Vault)
+            {
+                Shapes.VaultDoor(k, RoomFixtures.DoorLeaf(z, .16f));
+                Shapes.DepositBoxes(k, RoomFixtures.Boxes(z));
+            }
+            else if (kind == RoomKind.SecretEntrance)
+            {
+                Shapes.BookcaseDoor(k, RoomFixtures.DoorLeaf(z, .24f));
+                Shapes.SmugglerCrates(k, RoomFixtures.Crates(z));
+            }
+            else if (kind == RoomKind.Vip)
+                foreach (int e in new[] { -1, 1 })
+                {
+                    var post = RoomFixtures.Post(z, e);
+                    Shapes.GoldPost(k, post, new Vector2(z.door + e * HallPlan.Doorway / 2 - post.x, HallPlan.Of(z).yMax - post.y));
+                    Shapes.GlobeLamp(k, RoomFixtures.Lamp(z, e));
+                }
+        }
+
+        /// Slot salonunun duvar dibini ve kapısını dolanan pembe boru.
+        static void SlotNeon(MeshKit k, RoomZone z)
+        {
+            var r = HallPlan.Of(z);
+            const float y = Low - .06f, off = .035f;
+            float a = z.door - HallPlan.Doorway / 2, b = z.door + HallPlan.Doorway / 2, x0 = r.xMin + off, x1 = r.xMax - off, z0 = r.yMin + off, z1 = r.yMax - off;
+            k.Tube(new[] { new Vector3(a - .1f, y, z1), new(x0, y, z1), new(x0, y, z0), new(x1, y, z0), new(x1, y, z1), new(b + .1f, y, z1) }, .018f, Pal.GlowPink, 6);
+            foreach (float at in new[] { r.yMax - .02f, r.yMax + HallPlan.Wall + .02f }) k.Tube(new[] { new Vector3(a - .03f, .05f, at), new(a - .03f, 2.02f, at), new(b + .03f, 2.02f, at), new(b + .03f, .05f, at) }, .018f, Pal.GlowPink, 6);
+        }
+
+        static void Wall(MeshKit k, Rect r, Pal body, Pal cap)
         {
             var c = new Vector3(r.center.x, 0, r.center.y);
-            k.Box(c + Vector3.up * (Low / 2), new Vector3(r.width, Low, r.height), old ? Pal.BrickDark : Pal.Beige, .008f);
-            k.Box(c + Vector3.up * (Low + .008f), new Vector3(r.width, .02f, r.height), old ? Pal.PlasterDark : Pal.Cream, .006f);
+            k.Box(c + Vector3.up * (Low / 2), new Vector3(r.width, Low, r.height), body, .008f);
+            k.Box(c + Vector3.up * (Low + .008f), new Vector3(r.width, .02f, r.height), cap, .006f);
         }
 
         /// Duvarın boyalı yüzü. from..to yüzün uzandığı aralık, at yüzün yeri; yaw 0: +z'ye, 90: +x'e bakar.
@@ -116,9 +159,9 @@ namespace Casino
         }
 
         /// Alınmamış yer: üstü tahtayla kapatılmış.
-        static void Closed(MeshKit k, Rect r, bool old)
+        static void Closed(MeshKit k, Rect r, Pal body, Pal cap)
         {
-            Wall(k, r, old);
+            Wall(k, r, body, cap);
             float w = r.width - .24f, d = r.height - .16f, step = .36f;
             int n = Mathf.Max(1, Mathf.RoundToInt(d / step));
             step = d / n;

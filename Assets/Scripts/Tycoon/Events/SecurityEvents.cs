@@ -85,7 +85,7 @@ namespace Casino.Tycoon
             if (who == null)
             {
                 // F1'den çağrıldı: denenebilsin diye oturan biri polis olur
-                var seated = Sim.Inside.FindAll(g => g.table != null && g.kind != GuestType.Cheat);
+                var seated = Sim.Inside.FindAll(g => g.table != null && !g.vip && g.kind != GuestType.Cheat);
                 if (seated.Count == 0) return false;
                 who = seated[Random.Range(0, seated.Count)];
                 who.kind = GuestType.Undercover;

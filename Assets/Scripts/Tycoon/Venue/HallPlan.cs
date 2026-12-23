@@ -98,6 +98,20 @@ namespace Casino
         {
             foreach (var r in Front(l)) yield return Box(r);
             foreach (var r in Between(l)) yield return Box(r);
+            foreach (var z in l.rooms) foreach (var (area, solid) in RoomFixtures.Of(z)) if (solid) yield return Box(area);
+        }
+
+        /// Gezinen kimsenin uğramadığı odalar (RoomDef.shut).
+        public static IEnumerable<Rect> Shut(LayoutData l)
+        {
+            foreach (var z in l.rooms) if (Tycoon.RoomDefs.Of(z) is { shut: true }) yield return Of(z);
+        }
+
+        /// place, odayla gelen sabit bir parçanın üstüne geliyor mu?
+        public static bool OnFixture(LayoutData l, Obb place)
+        {
+            foreach (var z in l.rooms) foreach (var (area, _) in RoomFixtures.Of(z)) if (place.Overlaps(Box(area), .02f)) return true;
+            return false;
         }
         static Obb Box(Rect r) => Obb.Of(r.center, 0, Vector2.zero, r.size);
 
