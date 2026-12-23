@@ -79,7 +79,8 @@ Kuralı ekip koydu. Sayılar başlangıç değeridir, oynadıkça ayarlanacak.
 | 100 | %35 | %50 |
 
 - İlk 3 gece baskın gelmez.
-- Rüşvet paranın yarısını alır. Tutmazsa gizli giriş (2. mekândan itibaren) ya da avukat denenebilir. Avukat kesin kurtarır ama pahalıdır. Hiçbiri olmazsa oyun biter.
+- Rüşvet sabit tutardır, kasadaki paraya bakmaz: o mekânın avukat ücretinin üçte biri, ısı 80 ve üstündeyken yarısı (mekâna göre $850, $2.000, $4.000; 80'den sonra $1.250, $3.000, $6.000). Kasa yetmezse rüşvet verilemez, tutmayan rüşvetin parası geri gelir. (Eski kural: paranın yarısı. 24 Aralık'ta değişti, #414.)
+- Rüşvet tutmazsa gizli giriş (2. mekândan itibaren) ya da avukat denenebilir. Avukat kesin kurtarır ama pahalıdır. Hiçbiri olmazsa oyun biter.
 - Soygunu engelleme şansı: güvenlik yoksa %10. Her fedai +%25, kamera +%10, kasa odası +%10. En fazla %85.
 
 ## Şimdilik uygun bulunan başlangıç değerleri

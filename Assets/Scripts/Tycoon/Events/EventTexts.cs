@@ -7,7 +7,7 @@ using System.Linq;
 //   string line = e.Intro(times).Replace("{name}", worker);      // times: bu kart daha önce kaç kez çıktı
 //   var o = e.Option("bonus");                                   // o.label, o.result, o.fail, o.needs
 //
-// Yer tutucular (gösteren kod doldurur): {name} çalışan, {rival} rakip mekân, {cost} tutar.
+// Yer tutucular (gösteren kod doldurur): {name} çalışan, {rival} rakip mekân, {cost} tutar, {odds} tutma şansı.
 
 namespace Casino.Tycoon
 {
@@ -191,7 +191,7 @@ namespace Casino.Tycoon
                 Says("Good evening, my friend, tonight I bring company. Please, nobody stand up.",
                      "It is me again, and not for tea. My men are at every window.",
                      "Open the door, dear friend. I would hate to scratch such a nice one."),
-                Opt("bribe", "Offer a bribe", "Haydar weighs the envelope and finds that he has the wrong address.",
+                Opt("bribe", "Offer a bribe, {odds} chance", "Haydar weighs the envelope and finds that he has the wrong address.",
                     fail: "Haydar pushes the envelope back. Money will not end this one."),
                 Opt("backdoor", "Use the hidden exit", "The guests slip out the back. The police find chairs and silence.",
                     fail: "The police are waiting behind the hidden door. Everyone comes back in, hands up.",

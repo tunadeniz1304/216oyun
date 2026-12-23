@@ -128,8 +128,9 @@ namespace Casino.EditorTools
                 G.Set(Stat.Heat, i % 2 == 0 ? 70 : 100, "Test");
                 Clear();
                 Check(Events.Try("5.4") == null, "baskın çağrılamadı");
+                int price = PoliceNumbers.Bribe(G.Venue.tier, Heat);
                 Events.Pick("bribe");
-                if (Events.Card.result != null) { paid = true; Check(G.Cash == 10000, $"rüşvet {G.Cash}"); Events.Continue(); continue; }
+                if (Events.Card.result != null) { paid = true; Check(G.Cash == 20000 - price, $"rüşvet {price}, kasa {G.Cash}"); Events.Continue(); continue; }
                 Check(G.Cash == 20000, $"geri itilen zarf ödendi: {G.Cash}");
                 if (!refused)
                 {
