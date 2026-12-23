@@ -64,7 +64,7 @@ namespace Casino.EditorTools
 
             // bir şart dolunca kart hemen değişir, hepsi dolunca kilit açılır
             G.Set(Stat.Reputation, 45, "Test"); yield return 4; Shot("mixed");
-            G.Find<CityMap>().FinishGoals(true);
+            foreach (var goal in VenueDefs.Of(2).goals) G.Find<Goals>().Force(goal.key);
             G.Set(Stat.Cash, 6000, "Test");
             yield return 4; Shot("ready");
             Click(root.Q(className: "map-buy")); yield return 10;

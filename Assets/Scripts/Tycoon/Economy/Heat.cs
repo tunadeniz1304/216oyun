@@ -30,8 +30,8 @@ namespace Casino.Tycoon
 
         // ---------- 5.1 komiser ----------
         public static readonly int[] Haydar = { 200, 400, 800 };               // öneri: mekâna göre
-        /// BALANCE: her $200, 5 ısı düşürür.
-        public static float BribeHeat(int paid) => paid / 200f * 5;
+        /// BALANCE: her $200, 5 ısı düşürür; komiserle ara iyiyse 7 ("5 gece baskınsız" hedefinin ödülü).
+        public static float BribeHeat(int paid, bool friend = false) => paid / 200f * (friend ? 7 : 5);
         public const int RefuseHeat = 8, RefuseTrust = 4;                      // öneri
 
         // ---------- 4.3 soygun ----------
