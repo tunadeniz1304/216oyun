@@ -81,12 +81,12 @@ namespace Casino.Tycoon
         {
             if (Has(kind)) return;
             Hall.works.Add(kind.ToString());
-            if (kind == RenovationKind.Floor && Hall.room.floor == OldPlanks) Hall.room.floor = Parquet; // başka zemin seçilmişse o kalır, yalnız yenilenir
+            if (kind == RenovationKind.Floor && Hall.room.floor == OldPlanks) Hall.room.floor = VenueDefs.Of(G.Venue.tier).newFloor; // başka zemin seçilmişse o kalır, yalnız yenilenir
             Redraw();
         }
 
         /// Mats.FloorNames sırası.
-        const int OldPlanks = 7, Parquet = 4;
+        const int OldPlanks = 7;
 
         static void Redraw()
         {
@@ -164,9 +164,11 @@ namespace Casino.Tycoon
         }
 
         // ---------- deneme ----------
+        public void DoAll() { if (G.Phase == Phase.Day) foreach (var r in VenueNumbers.Renovations) Do(r.kind); }
+
         public override void Dev(DevMenu m)
         {
-            m.Button("Do every renovation", () => { if (G.Phase == Phase.Day) foreach (var r in VenueNumbers.Renovations) Do(r.kind); });
+            m.Button("Do every renovation", DoAll);
             m.Button("Back to the old building", () => { if (G.Phase != Phase.Day) return; Hall.works.Clear(); Hall.room.floor = VenueDefs.Of(G.Venue.tier).hall().room.floor; WaterForToilet(); Redraw(); });
             m.Row("Pipe bursts", () => "x" + G.Value(PipeBurst).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
             m.Row("Neighbour complaints", () => "x" + G.Value(Complaints).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));

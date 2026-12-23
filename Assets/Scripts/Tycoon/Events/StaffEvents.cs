@@ -79,7 +79,7 @@ namespace Casino.Tycoon
             if (HasParts) m.Times(Mod.Breakdown, StaffEventTuning.PartsBreakdown, "Spare parts");
         }
 
-        public override void MovedIn() => Data.partsUntil = 0; // teknisyen yeni mekâna gelmez
+        public override void MovedIn() => Data.partsUntil = 0; // parçalar eski mekânın makineleri içindi
 
         public override void NightStart()
         {

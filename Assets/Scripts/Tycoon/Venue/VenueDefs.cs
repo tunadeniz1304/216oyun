@@ -22,7 +22,9 @@ namespace Casino.Tycoon
         /// Bu mekânla açılan oyunlar (HouseEdge anahtarı) ve diğer yenilikler (yazı).
         public string[] games, extras = Array.Empty<string>();
         public CityDrawing.Place place;
-        /// İlk girişteki salon. Yeni mekân boş başlar; 2. ve 3. mekânın salonunu #331 ve #338 çizer.
+        /// Zemin tadilatından çıkan zemin (Mats.FloorNames sırası).
+        public int newFloor = 4;
+        /// İlk girişteki salon. Yeni mekân boş başlar; 3. mekânınki yer tutucu, onu #338 çizer.
         public Func<LayoutData> hall;
 
         public VenueData Make() => new() { tier = tier, name = name, hall = hall() };
@@ -46,7 +48,7 @@ namespace Casino.Tycoon
                 tier = 2, name = "Nightclub", title = "Club Boss", about = "An old warehouse behind a nightclub.", district = District.Market, price = 6000, rooms = 6, reputation = 45,
                 goals = new VenueGoal[] { new() { key = FirstRenovation, text = "Do your first renovation" }, new() { key = SecondTable, text = "Place a second game table" } },
                 games = new[] { "slot", "fortune", "roulette", "blackjack", "rocket", "mines" }, extras = new[] { "VIP room" },
-                place = CityDrawing.Place.Nightclub, hall = Empty,
+                place = CityDrawing.Place.Nightclub, hall = ClubVenue.Hall, newFloor = ClubVenue.DanceFloor,
             },
             new()
             {

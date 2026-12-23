@@ -243,9 +243,9 @@ namespace Casino.Tycoon
         int Price => BuildingNumbers.ByTier(BuildingNumbers.BuildingPrice, G.Venue.tier);
         static string Percent => Mathf.RoundToInt(BuildingNumbers.RaiseShare * 100) + "%";
 
-        /// İşler iyiyse: dün gece kârlı geçti.
+        /// İşler iyiyse: dün gece kârlı geçti. Taşınılan gün gelmez, o kâr eski mekânındı.
         public override bool CanHappen() =>
-            Building is { CanRaise: true } && G.Report != null && G.Report.Profit >= BuildingNumbers.ByTier(BuildingNumbers.GoodNight, G.Venue.tier);
+            Building is { CanRaise: true } && G.Report != null && G.Report.night >= G.Venue.moved && G.Report.Profit >= BuildingNumbers.ByTier(BuildingNumbers.GoodNight, G.Venue.tier);
 
         public override bool Prepare() => Building == null || Building.CanRaise;
 

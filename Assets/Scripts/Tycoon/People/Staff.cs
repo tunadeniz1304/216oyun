@@ -91,10 +91,27 @@ namespace Casino.Tycoon
         // ---------- akış ----------
         public override void Loaded() => GiveApprentice();
 
+        // ---------- taşınma ----------
+        /// Yeni mekâna gelecekler. Taşınmadan hemen önce seçilir (CityMap.Buy), kaydedilmez.
+        readonly List<Worker> coming = new();
+        public void Bring(IEnumerable<Worker> who)
+        {
+            coming.Clear();
+            if (who != null) coming.AddRange(who);
+        }
+
+        /// Seçilmeyen, eski mekânda masasının başında kalır. Gelenin masası yoktur: numarası eski salonun masasıydı.
+        public override void MovingOut(VenueData old)
+        {
+            old.people.AddRange(Data.workers.FindAll(w => !coming.Contains(w)));
+            Data.workers.RemoveAll(w => !coming.Contains(w));
+            foreach (var w in Data.workers) w.table = 0;
+            coming.Clear();
+        }
+
         public override void MovedIn()
         {
-            Data.workers.Clear(); // personel eski mekânda kalır, adaylar da yeniden çekilir
-            Data.pools.Clear();
+            Data.pools.Clear(); // adaylar yeniden çekilir
             GiveApprentice();
             Changed?.Invoke();
         }
@@ -147,7 +164,7 @@ namespace Casino.Tycoon
             return w;
         }
 
-        bool Taken(string name) => Data.workers.Exists(w => w.name == name) || Data.pools.Exists(p => p.list.Exists(w => w.name == name));
+        bool Taken(string name) => Data.workers.Exists(w => w.name == name) || G.Core.past.Exists(v => v.people.Exists(w => w.name == name)) || Data.pools.Exists(p => p.list.Exists(w => w.name == name));
 
         string FreeName(System.Random dice)
         {
