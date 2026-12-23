@@ -1,0 +1,73 @@
+using UnityEngine;
+
+namespace Casino.Tycoon
+{
+    /// Polis baskısının kartları (OLAYLAR.md 5. grup). Sayıları Heat.cs başındaki PoliceNumbers içinde.
+
+    /// 5.3 Baskın söylentisi: erken kapat, Haydar'a öde ya da riske at. O gecenin baskın şansı gerçekten değişir.
+    public class RumourEvent : CardEvent
+    {
+        public override string Id => "5.3";
+        public override int MinTier => 2;
+        public override int Cooldown => 6;
+
+        Police Police => G.Find<Police>();
+        int Price => StaffEventTuning.ByTier(PoliceNumbers.Haydar, G.Venue.tier);
+
+        /// Gündüz saat dünden kalmadır, ona yalnız gece bakılır.
+        public override bool CanHappen() => Police?.CanRumour == true && (G.Phase != Phase.Night || G.Clock <= PoliceNumbers.RumourUntil);
+        public override bool Prepare() => Police != null && G.Phase == Phase.Night && !Police.Raided;
+        /// Haber gerçektir: kart gelince şans artar.
+        public override void Shown() => Police.Rumour(PoliceNumbers.RumourTimes);
+
+        public override int Cost(string key) => key == "pay" ? Price : 0;
+
+        public override Outcome Choose(string key)
+        {
+            if (key == "pay")
+            {
+                G.Add(Stat.Heat, -PoliceNumbers.BribeHeat(Price, Goals.Has(VenueDefs.FiveQuietNights)), "Haydar looks away");
+                Police.Rumour(PoliceNumbers.RumourPaid);
+            }
+            else if (key == "close")
+            {
+                Police.Rumour(0);
+                owner.DropQueue(); // kapanan gecede sıradaki kart gelmez
+                G.CloseEarly();
+            }
+            return Outcome.Done;
+        }
+    }
+
+    /// 5.5 Vergi müfettişi sabah defterleri ister: muhasebeci düzeltir, yoksa rüşvet ya da ceza.
+    public class TaxEvent : CardEvent
+    {
+        public override string Id => "5.5";
+        public override int MinTier => 2;
+        public override int Cooldown => 10;
+        public override bool Morning => true;
+
+        int Fine => StaffEventTuning.ByTier(PoliceNumbers.TaxFine, G.Venue.tier);
+
+        public override int Cost(string key) => key switch
+        {
+            "bribe" => Mathf.RoundToInt(Fine * PoliceNumbers.TaxBribeShare),
+            "fine" => Fine,
+            _ => 0
+        };
+
+        public override string WhyNot(string key) => key == "books" && G.Find<Staff>()?.Has(Role.Accountant) != true ? "" : null;
+
+        public override Outcome Choose(string key)
+        {
+            if (key == "bribe") G.Add(Stat.Heat, PoliceNumbers.TaxBribeHeat, "Bribed the inspector");
+            return Outcome.Done;
+        }
+    }
+
+    public partial class Events
+    {
+        /// Sırada bekleyen kartları atar; açık kart kalır. Gece erken kapanırken (5.3).
+        internal void DropQueue() => queue.Clear();
+    }
+}
