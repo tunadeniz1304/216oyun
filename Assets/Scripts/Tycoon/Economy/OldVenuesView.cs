@@ -111,7 +111,7 @@ namespace Casino.Tycoon
             var record = old.Of(tier);
 
             card.Add(Hud.Text(manager != null ? $"{manager.name} runs it, skill {manager.skill}." : "No manager. Only the rent runs.", "map-say"));
-            Row(card, "Left there", $"{v.hall.items.Count} items, {v.people.Count} people");
+            Row(card, "Left there", $"{Count(v.hall.items.Count, "item", "items")}, {Count(v.people.Count, "person", "people")}");
             if (record is { night: > 0 })
             {
                 card.Add(Hud.Text("Last night", "map-group"));
@@ -141,6 +141,8 @@ namespace Casino.Tycoon
             card.Add(sell);
             return true;
         }
+
+        static string Count(int n, string one, string many) => $"{n} {(n == 1 ? one : many)}";
 
         static void Row(VisualElement card, string name, string value)
         {
