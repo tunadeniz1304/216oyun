@@ -107,7 +107,6 @@ namespace Casino.Tycoon
         }
 
         /// F1 menüsü: 3. mekâna geçer, sahne odasını açar, şarkıcı ve piyanist tutar. Olmadıysa nedeni.
-        /// 3. mekânın oda yerleri (#338) gelene kadar oda salonun ön kenarının başına konur.
         public string Show()
         {
             if (G.Phase == Phase.Report) G.NextDay();

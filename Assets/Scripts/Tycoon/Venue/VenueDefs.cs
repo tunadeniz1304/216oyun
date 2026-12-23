@@ -24,7 +24,7 @@ namespace Casino.Tycoon
         public CityDrawing.Place place;
         /// Zemin tadilatından çıkan zemin (Mats.FloorNames sırası).
         public int newFloor = 4;
-        /// İlk girişteki salon. Yeni mekân boş başlar; 3. mekânınki yer tutucu, onu #338 çizer.
+        /// İlk girişteki salon. Yeni mekân boş başlar.
         public Func<LayoutData> hall;
 
         public VenueData Make() => new() { tier = tier, name = name, hall = hall() };
@@ -55,7 +55,7 @@ namespace Casino.Tycoon
                 tier = 3, name = "Casino", title = "Casino Baron", about = "The basement of a seaside hotel.", district = District.Coast, price = 15000, rooms = 9, reputation = 70,
                 goals = new VenueGoal[] { new() { key = FiveQuietNights, text = "5 nights in a row without a raid" } },
                 games = new[] { "videopoker" }, extras = new[] { "Stage", "Whales" },
-                place = CityDrawing.Place.Casino, hall = Empty,
+                place = CityDrawing.Place.Casino, hall = CasinoVenue.Hall, newFloor = CasinoVenue.Carpet,
             },
         };
 
@@ -64,7 +64,6 @@ namespace Casino.Tycoon
 
         /// Kahvehanenin arka odası, masasız: ortadaki çay masası da yok, ilk masayı oyuncu koyar.
         static LayoutData BackRoom() { var l = StoryHall.BackRoom(); l.items.RemoveAll(i => i.type == "round"); return l; }
-        static LayoutData Empty() => new() { people = new PeopleData { waiters = 0, guards = 0 } };
 
         /// Mahalle kartta tek cümleyle anlatılır (MASTER "Mahalleler").
         public static string About(District d) => d switch

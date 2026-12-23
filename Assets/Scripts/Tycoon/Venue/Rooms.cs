@@ -62,8 +62,8 @@ namespace Casino.Tycoon
             }
         }
 
-        /// Bu mekânda en çok kaç oda alınabilir?
-        public static int Limit => VenueDefs.Of(Tier)?.rooms ?? 0;
+        /// Bu mekânda en çok kaç oda alınabilir? Ana salon ve ön yüz yer tutmaz, o yüzden satılan yerlerle de sınırlı.
+        public static int Limit => Mathf.Min(VenueDefs.Of(Tier)?.rooms ?? 0, Lots.Length);
 
         /// Bu mekânda satılan odalar; ön yüz binanın dışındaysa en başta.
         public static List<RoomDef> OnSale
@@ -77,7 +77,7 @@ namespace Casino.Tycoon
             }
         }
 
-        /// Eşya buraya konamıyorsa nedeni. Odası bu mekânda satılmıyorsa eşya serbesttir (3. mekân, #338'e kadar).
+        /// Eşya buraya konamıyorsa nedeni. Odası bu mekânda satılmıyorsa eşya serbesttir.
         /// Bar odasından önce salona konmuş tezgâh olduğu yerde kalır ve çalışır; taşınırsa yalnız bara konur.
         public static string WhyNotHere(string item, Vector2 at)
         {

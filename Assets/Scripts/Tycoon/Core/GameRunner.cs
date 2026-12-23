@@ -29,7 +29,7 @@ namespace Casino.Tycoon
         /// Kaydeder ve ana menüye döner. Gece çıkılırsa kayıt o akşamda kalır.
         public void ToMenu() { G?.Save(); Leave(); W.LoadFree(); TycoonHud.I.ShowMenu(); Hud.I.ModeChanged(); IsoCamera.I.Frame(); }
 
-        void Leave() { shown = null; if (Mood.I) Mood.I.club = false; Game.Close(); TycoonHud.I.EndGame(); BuildController.I.Cancel(); BuildController.I.Select(null); StoryUI.I.ClearFx(); C.Clear(); Hud.I.SetSpeed(1); }
+        void Leave() { shown = null; if (Mood.I) Mood.I.club = Mood.I.casino = false; Game.Close(); TycoonHud.I.EndGame(); BuildController.I.Cancel(); BuildController.I.Select(null); StoryUI.I.ClearFx(); C.Clear(); Hud.I.SetSpeed(1); }
 
         // ---------- eski modlar (yalnız F1 menüsünden) ----------
         public void OpenSevenNights() => OpenOldMenu(true);
@@ -42,7 +42,7 @@ namespace Casino.Tycoon
         // ---------- her kare ----------
         void Update()
         {
-            if (G == null) return; if (Mood.I) { Mood.I.day = G.Phase is Phase.Map or Phase.Day; Mood.I.dark = G.LightsOff; Mood.I.dim = GameMode.HasStreet; Mood.I.club = G.Venue?.hall.room.look == ClubVenue.Look; } G.Tick(Sim.Dt);
+            if (G == null) return; if (Mood.I) { Mood.I.day = G.Phase is Phase.Map or Phase.Day; Mood.I.dark = G.LightsOff; Mood.I.dim = GameMode.HasStreet; Mood.I.club = G.Venue?.hall.room.look == ClubVenue.Look; Mood.I.casino = G.Venue?.hall.room.look == CasinoVenue.Look; } G.Tick(Sim.Dt);
         }
         void OnApplicationQuit() => G?.Save();
 

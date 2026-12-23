@@ -43,6 +43,7 @@ namespace Casino
                 int seed = 20 + wall + (int)def.kind * 4;
                 if (old) RoomView.OldRun(k, seed, x0, x1, hi, def.paint, def.wood, e0, e1, fix);
                 else if (l.room.look == ClubVenue.Look) ClubShell.Run(k, seed, x0, x1, hi, def.paint, def.wood, e0, e1, fix);
+                else if (l.room.look == CasinoVenue.Look) CasinoShell.Run(k, seed, x0, x1, hi, def.paint, def.wood, e0, e1, fix);
                 else RoomView.Run(k, x0, x1, hi, def.paint, def.wood, e0, e1, fix, seed);
             }
             high &= zone != null;
@@ -62,9 +63,9 @@ namespace Casino
         public static void Inner(Transform root, LayoutData l)
         {
             var h = HallPlan.Hall(l);
-            bool old = l.room.look == 1, club = l.room.look == ClubVenue.Look;
+            bool old = l.room.look == 1, club = l.room.look == ClubVenue.Look, casino = l.room.look == CasinoVenue.Look;
             Pal hall = old ? Palette.Walls[l.room.wall] : Palette.Woods[l.room.wood];
-            var (body, cap) = old ? (Pal.BrickDark, Pal.PlasterDark) : club ? (Pal.Charcoal, Pal.Black) : (Pal.Beige, Pal.Cream);
+            var (body, cap) = old ? (Pal.BrickDark, Pal.PlasterDark) : club ? (Pal.Charcoal, Pal.Black) : casino ? (Pal.WallVelvet, Pal.Gold) : (Pal.Beige, Pal.Cream);
             var k = new MeshKit();
             var neon = new MeshKit { S = Sub.Glow };
 
@@ -73,6 +74,7 @@ namespace Casino
                 Wall(k, r, body, cap);
                 Face(k, r.xMin, r.xMax, h.yMin, 0, hall);
                 if (club) neon.Rod(new Vector3(r.xMin + .06f, Low + .035f, r.center.y), new Vector3(r.xMax - .06f, Low + .035f, r.center.y), .02f, Pal.GlowPurple, 6);
+                if (casino) neon.Rod(new Vector3(r.xMin + .06f, Low + .032f, r.center.y), new Vector3(r.xMax - .06f, Low + .032f, r.center.y), .014f, Pal.GlowWarm, 6);
             }
             foreach (var r in HallPlan.Between(l))
                 if (HallPlan.IsClosed(r)) Closed(k, r, body, cap);
@@ -94,7 +96,7 @@ namespace Casino
                 if (def.kind is RoomKind.Vip or RoomKind.Stage) Shapes.DoorDrapes(k, HallPlan.Doorway);
                 k.Pop();
                 Fixtures(k, z, def.kind);
-                if (def.kind == RoomKind.SlotHall) SlotNeon(neon, z);
+                if (def.kind == RoomKind.SlotHall) SlotNeon(neon, z, casino ? Pal.GlowRed : Pal.GlowPink);
                 if (def.kind == RoomKind.SecretEntrance) HatchView.Build(root, z);
 
                 if (r.xMin > h.xMin + Edge || !HallPlan.HasShop(z)) continue;
@@ -131,14 +133,14 @@ namespace Casino
                 }
         }
 
-        /// Slot salonunun duvar dibini ve kapısını dolanan pembe boru.
-        static void SlotNeon(MeshKit k, RoomZone z)
+        /// Slot salonunun duvar dibini ve kapısını dolanan boru: kulüpte pembe, kumarhanede kırmızı.
+        static void SlotNeon(MeshKit k, RoomZone z, Pal glow)
         {
             var r = HallPlan.Of(z);
             const float y = Low - .06f, off = .035f;
             float a = z.door - HallPlan.Doorway / 2, b = z.door + HallPlan.Doorway / 2, x0 = r.xMin + off, x1 = r.xMax - off, z0 = r.yMin + off, z1 = r.yMax - off;
-            k.Tube(new[] { new Vector3(a - .1f, y, z1), new(x0, y, z1), new(x0, y, z0), new(x1, y, z0), new(x1, y, z1), new(b + .1f, y, z1) }, .018f, Pal.GlowPink, 6);
-            foreach (float at in new[] { r.yMax - .02f, r.yMax + HallPlan.Wall + .02f }) k.Tube(new[] { new Vector3(a - .03f, .05f, at), new(a - .03f, 2.02f, at), new(b + .03f, 2.02f, at), new(b + .03f, .05f, at) }, .018f, Pal.GlowPink, 6);
+            k.Tube(new[] { new Vector3(a - .1f, y, z1), new(x0, y, z1), new(x0, y, z0), new(x1, y, z0), new(x1, y, z1), new(b + .1f, y, z1) }, .018f, glow, 6);
+            foreach (float at in new[] { r.yMax - .02f, r.yMax + HallPlan.Wall + .02f }) k.Tube(new[] { new Vector3(a - .03f, .05f, at), new(a - .03f, 2.02f, at), new(b + .03f, 2.02f, at), new(b + .03f, .05f, at) }, .018f, glow, 6);
         }
 
         static void Wall(MeshKit k, Rect r, Pal body, Pal cap)

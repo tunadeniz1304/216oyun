@@ -206,7 +206,7 @@ Rooms.Def(RoomKind.Front);               // bu mekândaki adı, fiyatı, kirası
 Rooms.Rent;                              // odaların gecelik kirası
 ```
 
-- Dokuz oda türü, fiyatları ve yerleri `RoomDefs.cs` içinde. Yeri olmayan oda o mekânda satılmaz. 1. mekân üç oda, 2. mekân altı oda ve bir ön yüz satar.
+- Dokuz oda türü, fiyatları ve yerleri `RoomDefs.cs` içinde. Yeri olmayan oda o mekânda satılmaz. 1. mekân üç oda, 2. mekân altı oda ve bir ön yüz, 3. mekân yedi oda ve bir ön yüz satar (`Rooms.Limit`).
 - Salonun ölçüsü (`room.w`, `room.d`) oda alınca değişmez. Binanın tamamı gerekiyorsa `HallPlan.All(World.I.data)`.
 - Odaya hangi oyunların konabileceğini `RoomDef.games` söyler: slot salonuna makine, VIP odaya krupiyeli masa, kasa odasına ve gizli girişe hiçbiri. Makineler salonda da durabilir.
 - **Kapalı odalar** (`RoomDef.shut`): `World.I.nav.RandomFree` bunların içinden yer vermez, yani gezen kimse girmez. Bir müşteriyi kendin bir yere ya da koltuğa yolluyorsan `VipRoom.MayEnter(guest, p)` sor.
@@ -233,7 +233,7 @@ G.Find<RoomVisits>().Watching;                 // sahnenin önündeki seyirci
 ```
 
 - İki sanatçı alınır: önce şarkıcı, sonra piyanist (`Worker.pianist`). Cazibeyi ve gelmek isteyen müşteriyi artırırlar, sayıları `ShowNumbers` içinde.
-- Eşyaların yeri odanın genişliğinden hesaplanır (`StageRoom.Furniture`).
+- Eşyaların yeri odanın genişliğinden hesaplanır (`StageRoom.Furniture`): en az 4,4 m, rahatı 5,4 m.
 
 **Gizli giriş.** Baskında gizli çıkış tutunca `SecretExit.Flee()` içerideki herkesi hesaptan çıkarır (`Leave.SentAway`), salon ekrandaysa tünele koşturur. `SecretExit.Running` doğruyken yeni müşteri gelmez.
 
@@ -242,7 +242,6 @@ G.Find<RoomVisits>().Watching;                 // sahnenin önündeki seyirci
 | #333 | Eski mekânın odaları `VenueData.hall.rooms`, ön yüzü `hall.works` içinde. Kiraları `RoomDefs.Of(zone).rent` ve `RoomDefs.FrontOf(tier).rent` |
 | #334 | Yeni müşteri tipi VIP masasına oturmaz; oturacaksa `Guest.vip` |
 | #336 | `VipRoom.Guests`, `Guest.vip`, `Rooms.Has(RoomKind.Vip)` |
-| #338 | `RoomDefs.Lots(3)` ile odaların yeri (sahne en az 4,4 m, rahatı 5,4 m; içini `StageRoom` döşer), `RoomDefs` içindeki `fronts` listesine $3.000'lık ön yüz. Gizliliği (`VenueNumbers.FrontPrivacy`) üç mekân için de yazılı |
 | #339 | Balina `vip = true` ile VIP odaya girer; görünüşü `Guests.Arrived` içinde seçilir |
 
 F1'de **Rooms**: "Add every room" bütün odaları ve ön yüzü açar. **SecretExit**: gece "Everybody out through the tunnel" kaçışı oynatır. **VipRoom**: bu gece gelecek zengin müşteri. **StageRoom**: "Stage and performers" 3. mekâna geçer, sahneyi kurar, iki sanatçı tutar.
@@ -427,14 +426,15 @@ old.Sell(v); old.Hire(v, manager); old.Dismiss(v);   // yalnız gündüz ya da h
 - Yıpranma, olaylar ve rakipler eski mekâna karışmaz.
 - Sayıların hepsi `OldVenues.cs` başındaki `OldVenueNumbers` içinde. F1: müdür tut, çıkar, üç zararlı gece.
 
-**#338 (3. mekân)** bunların hepsini hazır bulur; yazacağı yalnız mekânın kendisidir. Örnek `ClubVenue.cs` ve `ClubShell.cs`:
+**Yeni bir mekân görünüşü** (örnek `CasinoVenue.cs` ve `CasinoShell.cs`, #338):
 
-- `VenueDefs` satırında `hall` (ölçü, ilk zemin ve duvar) ve `newFloor` (zemin tadilatından çıkan zemin).
-- `RoomData.look` için yeni bir sayı, `RoomView.Build` içinde kendi kabuğu, `Mood` içinde kendi gece ışığı.
-- Yeni zemin `Mats.FloorNames` ve `FloorKeys`, yeni duvar `Palette.RoomWalls` listesinin **sonuna**; hangi mekânda seçileceği `GameMode.FloorChoices` ve `WallChoices`. Sonra **Casino > Kurulumu Yenile**.
-- Bugünkü 3. mekân kayıtları yer tutucu salonla açılır; `ClubVenue.Upgrade` gibi bir kere çevir.
+- `<Mekân>Venue.cs`: `Look`, ölçü, `Hall()`, `Upgrade` (eski kayıttaki yer tutucu salonu bir kere çevirir, `Moving.Loaded` çağırır) ve deneme eşyası. Ortak kısmı `VenueKit` yapar. `VenueDefs` satırında `hall` ve `newFloor`.
+- `<Mekân>Shell.cs`: duvar, ışıyan parçalar (`ClubGlow.Tube`), gece ışıkları, giriş. `RoomView.Build` ve `RoomParts` yeni `look` sayısını tanımalı; `Mood` kendi gece rengini alır, `GameRunner.Update` açar.
+- Odalar: `RoomDefs.Lots` içinde yerler (duvarlarla birlikte salonun enine eşit), `fronts` içinde ön yüz.
+- Yeni zemin `Tools/make_textures.py`, `Mats.FloorNames` ve `FloorKeys`; yeni duvar `Pal` ve `Palette.RoomWalls`. Hepsi listelerin **sonuna**; hangi mekânda seçileceği `GameMode.FloorChoices` ve `WallChoices`. Sonra **Casino > Kurulumu Yenile**.
+- Resimleri `CasinoGallery` (Casino > Kumarhane Galerisi) çeker; üç mekânı yan yana `Builds/casino_three.png` gösterir.
 
-F1'de **Moving**: "Move to the nightclub" tek düğmeyle taşır, "Furnish the club for 60 guests" altı oyunu koyar, bütün odaları açıp döşer, "Frame" gecenin kare süresini gösterir.
+F1'de **Moving**: "Move to the nightclub" ve "Move to the casino" tek düğmeyle taşır, "Furnish the club for 60 guests" ya da "Furnish the casino" oyunları koyar, bütün odaları açıp döşer, "Frame" gecenin kare süresini gösterir.
 
 ## Olay nasıl eklenir
 
