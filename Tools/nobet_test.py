@@ -133,6 +133,7 @@ class Fake(N.Nobet):
     def __init__(self, me, jobs=(), people=None):
         self.me, self.jobs, self.people = me, list(jobs), people or {}
         self.dry, self.said, self.beat_at, self.alive, self.resting, self.guided, self.sent, self.lines = False, 0, None, N.now(), False, [], [], []
+        self.full, self.full_at, self.limit_told = None, None, ""
 
     def write(self, path, method, body=None):
         self.sent.append((method, path, body))
@@ -144,11 +145,12 @@ class Fake(N.Nobet):
 
 class Handover(unittest.TestCase):
     def setUp(self):
-        self.old = N.gh, N.last_work, N.time.sleep
+        self.old = N.gh, N.last_work, N.time.sleep, N.usage
+        N.usage = lambda: (10, "haftalık", "")
         N.time.sleep = lambda s: None
 
     def tearDown(self):
-        N.gh, N.last_work, N.time.sleep = self.old
+        N.gh, N.last_work, N.time.sleep, N.usage = self.old
 
     def test_work_goes_on_from_the_pushed_branch(self):
         j, answers = job(7, 7, "a", branch="is-07-x"), [["a"], ["t"]]
@@ -210,6 +212,61 @@ class Handover(unittest.TestCase):
 
     def test_last_work_is_read_from_this_computer(self):
         self.assertLess(N.now() - N.last_work(), dt.timedelta(days=3650))
+
+
+class Limit(unittest.TestCase):
+    TEXT = ("You are currently using your subscription\n\nCurrent session: 37% used · resets Dec 24, 3:50am (Europe/Istanbul)\n"
+            "Current week (all models): 91.5% used · resets Dec 30, 10pm (Europe/Istanbul)\nCurrent week (Opus): 99% used\n\n  82% of your usage was at >150k context\n")
+
+    def setUp(self):
+        self.old = N.usage, N.now, N.gh
+        self.t, self.asked = T, 0
+        N.now = lambda: self.t
+        N.gh = lambda path, *a: {"object": {"sha": "abc"}} if path.endswith("main") else {"state": "open", "assignees": []}
+
+    def tearDown(self):
+        N.usage, N.now, N.gh = self.old
+
+    def turn(self, n, used):
+        def usage():
+            self.asked += 1
+            return used
+        N.usage = usage
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            n.flow(1)
+        return out.getvalue()
+
+    def test_reads_session_and_week_only(self):
+        self.assertEqual(N.read_limits(self.TEXT), [(37, "5 saatlik", "Dec 24, 3:50am (Europe/Istanbul)"), (91.5, "haftalık", "Dec 30, 10pm (Europe/Istanbul)")])
+        self.assertEqual(N.read_limits("Current session: 5% used · 2h 34m of 5h · resets 3:50am\nCurrent week (all models): 6% used"), [(5, "5 saatlik", "3:50am"), (6, "haftalık", "")])
+        self.assertEqual(N.read_limits("Total cost: $0.00"), [])
+
+    def test_over_ninety_takes_nothing_until_it_opens(self):
+        n = Fake("t", [job(7, 7, None)])
+        self.assertIn("LIMIT DOLU: haftalık", self.turn(n, (91, "haftalık", "Dec 30")))
+        self.assertEqual((n.sent, n.lines), ([], []))  # GitHub'a yazılmadı, Claude uyandırılmadı
+        self.turn(n, (5, "haftalık", ""))
+        self.assertEqual(self.asked, 1)  # 5 dakika dolmadan yeniden sorulmaz
+        self.t += dt.timedelta(minutes=6)
+        self.assertEqual(self.turn(n, (92, "haftalık", "Dec 30")), "")  # aynı şey ikinci kez yazılmaz
+        self.t += dt.timedelta(minutes=6)
+        self.turn(n, (5, "haftalık", ""))
+        self.assertIn("IS ALINDI #7", n.lines[0])
+
+    def test_exactly_ninety_still_takes(self):
+        n = Fake("t", [job(7, 7, None)])
+        self.turn(n, (90, "5 saatlik", ""))
+        self.assertIn("IS ALINDI #7", n.lines[0])
+
+    def test_unknown_limit_does_not_stop_the_team(self):
+        n = Fake("t", [job(7, 7, None)])
+        self.assertIn("okunamadı", self.turn(n, None))
+        self.assertIn("IS ALINDI #7", n.lines[0])
+
+    def test_not_asked_without_a_job_to_take(self):
+        self.turn(Fake("t"), (99, "haftalık", ""))
+        self.turn(Fake("t", [job(7, 7, "t", branch="is-07-x"), job(8, 8, None)]), (99, "haftalık", ""))
+        self.assertEqual(self.asked, 0)
 
 
 class Post(unittest.TestCase):
