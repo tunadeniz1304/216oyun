@@ -260,7 +260,7 @@ namespace Casino.Tycoon
             bottom.style.translate = new Translate(0, Percent(100 * (1 - open)));
             string head = null, line;
             if (t < WorkAt) line = Venue.about;
-            else if (t < DoneAt) line = "Two days of hard work.";
+            else if (t < DoneAt) line = "Two days of cleaning."; // yalnız temizlik: duvar, zemin ve boya tadilatı bekler (Renovation)
             else if (Venue.title != null) { head = "Your new title"; line = Venue.title; }
             else { head = "Open for business"; line = Venue.name; }
             small.text = head ?? "";
