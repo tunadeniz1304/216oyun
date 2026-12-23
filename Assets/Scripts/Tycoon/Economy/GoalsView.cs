@@ -17,7 +17,7 @@ namespace Casino.Tycoon
         Game game;
         TycoonHud hud;
         VisualElement panel, layer, card;
-        Label name, reward;
+        Label what, gift;
         readonly Queue<Goal> waiting = new();
         float until, nextLook;
         string drawn;
@@ -49,8 +49,8 @@ namespace Casino.Tycoon
             TycoonHud.Box("goal-star", card).Add(new Icon(Ico.Star, 30));
             var words = TycoonHud.Box("goal-words", card);
             words.Add(Hud.Text("GOAL DONE", "goal-head"));
-            words.Add(name = Hud.Text("", "goal-name"));
-            words.Add(reward = Hud.Text("", "goal-gift"));
+            words.Add(what = Hud.Text("", "goal-name"));
+            words.Add(gift = Hud.Text("", "goal-gift"));
 
             goals.Reached += waiting.Enqueue;
         }
@@ -150,8 +150,8 @@ namespace Casino.Tycoon
             if (waiting.Count == 0 || Time.unscaledTime < until) return;
 
             var g = waiting.Dequeue();
-            name.text = g.text;
-            reward.text = Reward(g);
+            what.text = g.text;
+            gift.text = Reward(g);
             card.AddToClassList("show");
             until = Time.unscaledTime + Shows;
             Sfx.Play("win");
