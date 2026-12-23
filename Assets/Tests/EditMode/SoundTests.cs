@@ -1,0 +1,152 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Casino.Tycoon;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Casino.Tests
+{
+    /// Kodla üretilen sesler, hangi olayın hangi sesle geldiği ve kenar ışığı.
+    public class SoundTests
+    {
+        [TearDown] public void Down() { Game.Close(); Sim.Hold = false; }
+
+        static readonly Dictionary<string, float[]> made = new();
+        static float[] Make(string name) => made.TryGetValue(name, out var d) ? d : made[name] = SoundKit.All.Single(s => s.name == name).make();
+
+        [Test] public void Every_sound_is_short_clean_and_starts_at_once()
+        {
+            CollectionAssert.AllItemsAreUnique(SoundKit.All.Select(s => s.name));
+            foreach (var (name, _) in SoundKit.All)
+            {
+                var d = Make(name);
+                Assert.That(d.Length / (float)Synth.Hz, Is.InRange(.2f, 3), name);
+                float peak = d.Max(Math.Abs), first = 0;
+                Assert.That(peak, Is.InRange(.1f, .6f), name + " yüksekliği");
+                Assert.IsFalse(d.Any(float.IsNaN), name);
+                Assert.Less(Math.Abs(d[^1]), .02f, name + " sonunda tıklama");
+                Assert.Less(Math.Abs(d.Average()), .02f, name + " ortası kaymış");
+                while (first < d.Length && Math.Abs(d[(int)first]) < peak * .1f) first++;
+                Assert.Less(first / Synth.Hz, .12f, name + " geç başlıyor");
+            }
+        }
+
+        [Test] public void The_same_sound_comes_out_every_time()
+        {
+            foreach (var name in new[] { "dice", "fight", "queue" }) CollectionAssert.AreEqual(Make(name), SoundKit.All.Single(s => s.name == name).make(), name);
+        }
+
+        [Test] public void The_issue_list_is_complete()
+        {
+            // issue #342: kart, zar, çark, slot, jackpot, kavga, arıza, kapı, siren (Sfx.cs), kasa
+            foreach (var name in new[] { "card", "dice", "wheel", "slot", "jackpot", "fight", "broken", "entry", "cash" }) Assert.IsNotNull(Make(name));
+        }
+
+        [Test] public void Every_game_has_a_sound()
+        {
+            foreach (var g in HouseEdge.Games) Assert.IsTrue(SoundKit.All.Any(s => s.name == HallSounds.SoundOf(g.key)), g.key);
+        }
+
+        // ---------- olaylar ----------
+        static readonly string[] old = { "talk", "ring", "whistle", "siren", "bell", "door" }; // Sfx.cs içindekiler
+
+        [Test] public void Every_event_has_a_known_sound()
+        {
+            var events = new Events();
+            foreach (var t in EventTexts.All)
+                if (events.Find(t.id) is { } e && EventSounds.Of(e) is { } sound)
+                    Assert.IsTrue(old.Contains(sound) || SoundKit.All.Any(s => s.name == sound), $"{t.id}: {sound}");
+        }
+
+        [Test] public void Instant_events_can_be_told_apart_by_ear()
+        {
+            var events = new Events();
+            var used = new Dictionary<string, string>();
+            foreach (var t in EventTexts.All)
+            {
+                if (events.Find(t.id) is not InstantEvent e) continue;
+                string sound = EventSounds.Of(e);
+                Assert.AreNotEqual("talk", sound, t.id + " kendi sesiyle gelmeli (EventSounds)");
+                Assert.IsFalse(used.ContainsKey(sound), $"{t.id} ile {used.GetValueOrDefault(sound)} aynı sesi çalıyor: {sound}");
+                used[sound] = t.id;
+            }
+            Assert.Greater(used.Count, 8);
+        }
+
+        [Test] public void Calls_ring_and_the_raid_keeps_its_siren()
+        {
+            var events = new Events();
+            Assert.AreEqual("ring", EventSounds.Of(events.Find("8.1")));
+            Assert.IsNull(EventSounds.Of(events.Find("5.4")));
+        }
+
+        /// Kaba bir kulak: sesin parlaklığı, uzunluğu ve ne kadar vurmalı olduğu. Anlık olayların hiçbir ikisi üçünde birden yakın olmasın.
+        [Test] public void Instant_event_sounds_differ_in_shape()
+        {
+            var events = new Events();
+            var shapes = EventTexts.All.Select(t => events.Find(t.id)).OfType<InstantEvent>().Select(e => EventSounds.Of(e)).ToDictionary(s => s, s => Shape(Make(s)));
+            foreach (var a in shapes)
+                foreach (var b in shapes)
+                {
+                    if (string.CompareOrdinal(a.Key, b.Key) >= 0) continue;
+                    float apart = Mathf.Abs(Mathf.Log(a.Value.bright / b.Value.bright, 2)) + Mathf.Abs(Mathf.Log(a.Value.length / b.Value.length, 2)) + Mathf.Abs(a.Value.bumps - b.Value.bumps) * 2;
+                    Assert.Greater(apart, .35f, $"{a.Key} ve {b.Key} birbirine çok benziyor");
+                }
+        }
+        static (float bright, float length, float bumps) Shape(float[] d)
+        {
+            int crossings = 0;
+            for (int i = 1; i < d.Length; i++) if (d[i - 1] < 0 != d[i] < 0) crossings++;
+            // 20 ms'lik dilimlerin yüksekliği: ne kadar inip çıkıyor?
+            var loud = Enumerable.Range(0, d.Length / 882).Select(k => { float e = 0; for (int i = 0; i < 882; i++) e += d[k * 882 + i] * d[k * 882 + i]; return Mathf.Sqrt(e / 882); }).ToArray();
+            float mean = loud.Average(), spread = Mathf.Sqrt(loud.Average(x => (x - mean) * (x - mean)));
+            return (crossings / (float)d.Length * Synth.Hz / 2, d.Length / (float)Synth.Hz, spread / mean);
+        }
+
+        // ---------- uğultu ----------
+        [Test] public void The_hum_grows_with_the_crowd()
+        {
+            Assert.AreEqual(0, HallHum.Of(0).loud);
+            float before = 0;
+            foreach (int n in new[] { 1, 5, 15, 30, 60 })
+            {
+                var (loud, _) = HallHum.Of(n);
+                Assert.Greater(loud, before, n + " kişi");
+                before = loud;
+            }
+            Assert.LessOrEqual(before, 1);
+            Assert.AreEqual(0, HallHum.Of(3).dense);
+            Assert.AreEqual(1, HallHum.Of(40).dense);
+        }
+
+        [Test] public void The_hum_loops_without_a_click()
+        {
+            foreach (bool crowd in new[] { false, true })
+            {
+                var d = SoundKit.Hum(crowd);
+                Assert.AreEqual(SoundKit.HumSeconds, d.Length / (float)Synth.Hz, .01f);
+                float jump = 0;
+                for (int i = 1; i < d.Length; i++) jump = Math.Max(jump, Math.Abs(d[i] - d[i - 1]));
+                Assert.LessOrEqual(Math.Abs(d[0] - d[^1]), jump, "dikiş duyuluyor");
+                // kalabalık hiç susmaz: her saniyede ses var
+                if (crowd) for (int s = 0; s < SoundKit.HumSeconds; s++) Assert.Greater(d.Skip(s * Synth.Hz).Take(Synth.Hz).Max(Math.Abs), .15f, s + ". saniye");
+            }
+        }
+
+        // ---------- kenar ışığı ----------
+        [Test] public void The_light_starts_at_sixty_and_grows()
+        {
+            Assert.AreEqual(0, HeatLight.Strength(0));
+            Assert.AreEqual(0, HeatLight.Strength(59.9f));
+            Assert.Greater(HeatLight.Strength(60), .3f);
+            Assert.Greater(HeatLight.Strength(80), HeatLight.Strength(60));
+            Assert.AreEqual(1, HeatLight.Strength(100), .001f);
+        }
+
+        [Test] public void The_light_never_flashes_fast()
+        {
+            for (float heat = 60; heat <= 100; heat += 5) Assert.GreaterOrEqual(HeatLight.Turn(heat), 1, "saniyede birden sık yanıp sönmesin");
+        }
+    }
+}
