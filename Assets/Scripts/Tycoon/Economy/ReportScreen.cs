@@ -65,6 +65,7 @@ namespace Casino.Tycoon
             if (why is "Maintenance" or "Repairs") return Upkeep;
             if (!titles.TryGetValue(why, out var id)) return null;
             if (id is "2.1" or "2.2" or "2.5") return Upkeep;
+            if (id == "7.3") return null; // kara para gider değil, olaylarda görünür
             return id.StartsWith("5.") || id.StartsWith("7.") ? Deals : null; // polis ve yeraltı: rüşvet, harç, avukat
         }
     }
