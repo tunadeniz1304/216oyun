@@ -48,7 +48,7 @@ namespace Casino.Tycoon
         public GuestRow Type => NightNumbers.Of(kind);
         /// Oynadığı masanın kasa payı keyfini ne kadar değiştirdi?
         public float edgeMood;
-        internal float arrive, stay, next, waited, thirst;
+        internal float arrive, stay, next, waited, thirst, kept;
     }
 
     /// Gecenin hesap motoru. Ekrandan habersizdir: aynı plan ve aynı tohum hep aynı geceyi verir.
@@ -67,7 +67,7 @@ namespace Casino.Tycoon
         /// Kasadaki para. Yetmezse kazanan parasını alamaz.
         public Func<int> Till;
 
-        readonly List<Guest> coming = new(); readonly Random dice; float debt; bool closed;
+        readonly List<Guest> coming = new(); readonly Random dice; float debt; bool closed; int brought;
 
         public NightSim(NightPlan plan)
         {
@@ -104,12 +104,15 @@ namespace Casino.Tycoon
 
         void Next()
         {
-            Time += Step; while (coming.Count > 0 && coming[0].arrive <= Time) { var g = coming[0]; coming.RemoveAt(0); Guests.Add(g); Inside.Add(g); Arrived?.Invoke(g); }
+            Time += Step; LetIn();
             foreach (var g in Inside.ToArray()) if (g.why == Leave.None) Live(g);
         }
 
+        void LetIn() { while (coming.Count > 0 && coming[0].arrive <= Time) { var g = coming[0]; coming.RemoveAt(0); Guests.Add(g); Inside.Add(g); Arrived?.Invoke(g); } }
+
         void Live(Guest g)
         {
+            if (Kept(g)) return;
             if (Plan.bar && (g.thirst -= Step) <= 0) { g.thirst = 25 + (float)dice.NextDouble() * 20; int pay = (int)Math.Round((NightNumbers.DrinkMin + dice.NextDouble() * (NightNumbers.DrinkMax - NightNumbers.DrinkMin)) * Plan.drinkTimes); Drinks += pay; Drank?.Invoke(g, pay); }
             if (g.table is { open: false }) Stand(g);
             if (g.table == null) { if (Choose(g) is { } t) { g.table = t; t.players.Add(g); g.waited = 0; g.next = NightNumbers.WalkTime; g.bet = Bet(g, t); Seated?.Invoke(g); } else if ((g.waited += Step) > NightNumbers.Patience) Go(g, g.hands > 0 ? Leave.Done : Leave.NoSeat); return; }
@@ -138,8 +141,23 @@ namespace Casino.Tycoon
         static void Stand(Guest g) { g.table?.players.Remove(g); g.table = null; }
         void Go(Guest g, Leave why) { Stand(g); g.why = why; if (why == Leave.NoSeat) g.mood = NightNumbers.MoodNoSeat; Inside.Remove(g); Left?.Invoke(g); }
 
+        /// Olaylar için: gece ortasında peş peşe giren müşteriler, ilki hemen. Kendi zarları vardır: gelecek olanları değiştirmez.
+        public List<Guest> Bring(GuestType kind, int count, bool vip = false, float gap = .5f)
+        {
+            var list = new List<Guest>(); if (closed) return list; var own = new Random(Plan.seed ^ 0x336 ^ brought * 7919); var t = NightNumbers.Of(kind); float pocket = NightNumbers.Pocket(Plan.tier, Plan.trust) * (vip ? NightNumbers.VipPocket : 1); float R(float a, float b) => a + (float)own.NextDouble() * (b - a);
+            for (int i = 0; i < count; i++)
+            {
+                int budget = (int)Math.Round(R(t.minBudget, t.maxBudget) * t.risk * pocket); var g = new Guest { no = Plan.guests + Plan.vips + ++brought, kind = kind, vip = vip, budget = budget, wallet = budget, mood = Base, arrive = Time + i * gap, stay = R(NightNumbers.StayMin, NightNumbers.StayMax), thirst = R(8, 30) };
+                int at = coming.FindIndex(x => x.arrive > g.arrive); coming.Insert(at < 0 ? coming.Count : at, g); list.Add(g);
+            }
+            LetIn(); return list;
+        }
+        /// Olaylar için: müşteri bu kadar saniye bekler; yer aramaz, oynamaz, gitmez.
+        public void Keep(Guest g, float seconds) => g.kept = Time + seconds;
+        public bool Kept(Guest g) => g.kept > Time;
+
         /// Olaylar için: fedai kapıya kadar götürdü, polis aldı...
-        public void SendAway(Guest g) { if (g.why == Leave.None && Inside.Contains(g)) Go(g, Leave.SentAway); }
+        public void SendAway(Guest g, Leave why = Leave.SentAway) { if (g.why == Leave.None && Inside.Contains(g)) Go(g, why); }
         /// Kapanış: içeride kalan herkes gider.
         public void Close() { if (closed) return; closed = true; foreach (var g in Inside.ToArray()) Go(g, Leave.Closing); }
     }

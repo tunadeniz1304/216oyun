@@ -86,7 +86,7 @@ namespace Casino.Tycoon
                 speed = Sim.Speed;
                 BuildController.I.Cancel(); // yarım kalan yerleştirme kartın arkasında sürmesin
                 BuildController.I.Select(null);
-                Sfx.Play(open.what.Phone ? "ring" : "talk");
+                EventSounds.Play(open.what);
             }
 
             dim = TycoonHud.Box("ev-dim", layer, true);
@@ -222,7 +222,7 @@ namespace Casino.Tycoon
                 events.Attend(e);
             });
 
-            Sfx.Play("talk");
+            EventSounds.Play(e.what);
             return pin;
         }
 

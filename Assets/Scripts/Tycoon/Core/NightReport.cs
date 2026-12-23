@@ -18,6 +18,8 @@ namespace Casino.Tycoon
         public List<string> solved = new();
         /// Oyuncunun kaçırmaması gereken kısa cümleler: ödenmeyen maaş, ayrılan çalışan.
         public List<string> notes = new();
+        /// Sevindiren kısa cümleler: ödenen senet.
+        public List<string> good = new();
 
         public float Start(Stat s) => start[(int)s];
         public float End(Stat s) => end[(int)s];
