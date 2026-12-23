@@ -113,6 +113,8 @@ Gelirden maaş ve elektrik düşülmemiştir. Ucuz masa parasını çabuk çıka
 
 KARARLAR'daki sayılara dokunulmadı: mekân fiyatları, itibar şartları, baskın ve rüşvet şansları aynı. Barbut ve video pokerin fiyatı MASTER'ın eşya tablosundan ayrılıyor.
 
+Barbut $900 olunca Hi-Lo ile birlikte ($1.300) ilk günün parasına ($1.500) yetiyordu, oysa DECISIONS D-30 Ek 4 ikisi başta birlikte alınamasın diyor. Bunu artık fiyat değil ilk gece sağlıyor: ikinci masa ilk geceden sonra alınır. Fiyatı $1.150-1.200'da tutmak da denendi (84'er oyun, altı ayar): 2. mekâna geçen %98'den %88-90'a indi, iflas %1'den %5-7'ye çıktı. Botlar ilk gün zaten tek masa aldığı için yukarıdaki tablolar değişmez.
+
 İlk gece hâlâ D-03 aralığında: ortanca kâr $54 (`CostsTests`).
 
 Balina, masa başına 3.000 gece: rulet ve blackjack'te ortalama $1.350-1.750, Hi-Lo'da $400 bırakır. Dört gecede bir kasadan kazanarak çıkar, rulet ve blackjack'te on gecenin birinde $3.000-3.700'den fazlasını götürür.
