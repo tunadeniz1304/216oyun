@@ -51,6 +51,29 @@ namespace Casino.Tests
             Assert.AreEqual(2500 - 1300, g.Cash); Assert.AreEqual(0, debt.Data.shark.left);
         }
 
+        // ---------- faizsiz dakika (#420) ----------
+        [TestCase(Lender.Bank)] [TestCase(Lender.Shark)] public void Paid_back_within_a_minute_costs_nothing(Lender lender)
+        {
+            Day(); int cash = g.Cash; Borrow(lender, 500); debt.Wait(59);
+            Assert.AreEqual(500, debt.Of(lender).Due); Assert.IsTrue(debt.PayOff(lender));
+            Assert.AreEqual(cash, g.Cash); Assert.AreEqual(0, debt.Of(lender).left); Assert.IsFalse(g.Core.today.lines.Any(l => l.why == Debt.Interest));
+        }
+        [TestCase(Lender.Bank, 550)] [TestCase(Lender.Shark, 650)] public void After_a_minute_the_interest_is_due(Lender lender, int due)
+        {
+            Day(); int cash = g.Cash; Borrow(lender, 500); debt.Wait(30); debt.Wait(30);
+            Assert.AreEqual(due, debt.Of(lender).Due); Assert.IsTrue(debt.PayOff(lender)); Assert.AreEqual(cash - due + 500, g.Cash);
+        }
+        [Test] public void The_minute_goes_on_after_loading()
+        {
+            Day(); Borrow(Lender.Shark, 500); debt.Wait(45);
+            var f = JsonUtility.FromJson<SaveFile>(JsonUtility.ToJson(g.ToSave()));
+            debt = new Debt(); g = Game.Open(debt); g.Load(f);
+            Assert.AreEqual(15, debt.Data.shark.free, .01f); debt.Wait(15); Assert.AreEqual(650, debt.Data.shark.Due);
+        }
+        [Test] public void A_night_payment_ends_the_free_minute() { Day(); Borrow(Lender.Shark, 1000); Night(); Assert.AreEqual(0, debt.Data.shark.free); Assert.AreEqual(1040, debt.Data.shark.Due); }
+        [Test] public void Each_loan_has_its_own_minute() { Day(); Borrow(Lender.Bank, 200); debt.Wait(40); Borrow(Lender.Shark, 500); debt.Wait(20); Assert.AreEqual(220, debt.Data.bank.Due); Assert.AreEqual(500, debt.Data.shark.Due); }
+        [Test] public void An_old_save_has_no_free_minute() { var loan = JsonUtility.FromJson<Loan>("{\"owed\":650,\"principal\":500,\"left\":5}"); Assert.AreEqual(650, loan.Due); }
+
         [TestCase(Lender.Bank, 337, 371)] [TestCase(Lender.Bank, 551, 606)] [TestCase(Lender.Shark, 999, 1299)] [TestCase(Lender.Shark, 7, 9)]
         public void Odd_amounts_add_up_exactly(Lender lender, int amount, int total)
         {
@@ -66,10 +89,10 @@ namespace Casino.Tests
 
         [Test] public void Paying_it_all_by_day_costs_what_is_left()
         {
-            Day(); Borrow(Lender.Shark, 1000); Night();
+            Day(); Borrow(Lender.Shark, 1000); Night(); // taksit ödendi, faizsiz süre bitti
             Assert.IsTrue(debt.PayOff(Lender.Shark));
             Assert.AreEqual(1200, g.Cash); Assert.AreEqual(0, debt.Data.shark.left);
-            Borrow(Lender.Shark, 1000); g.Set(Stat.Cash, 1299, "test");
+            Borrow(Lender.Shark, 1000); debt.Wait(DebtNumbers.FreeSeconds); g.Set(Stat.Cash, 1299, "test");
             Assert.IsFalse(debt.PayOff(Lender.Shark)); Assert.AreEqual(1300, debt.Data.shark.owed);
         }
 

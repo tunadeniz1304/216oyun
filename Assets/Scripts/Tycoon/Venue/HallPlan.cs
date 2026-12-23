@@ -141,7 +141,8 @@ namespace Casino
         public static Obb Way(LayoutData l, RoomZone z) => Obb.Of(new Vector2(z.door, -l.room.d / 2 - Wall / 2), 0, Vector2.zero, new Vector2(Doorway, Wall + Clear * 2));
 
         /// Yeni odanın kapısı için salonda önü boş ve girişten yürünebilen yer, ortaya en yakın olanı. Yoksa null: oda o an açılamaz.
-        public static float? FindDoor(LayoutData l, Rect room)
+        /// wish: taşınan odanın eski kapısının yeni yeri; önce o, sonra ona en yakını denenir. Taşınan oda dolu geldiği için kapının iç yanı da boş olmalı.
+        public static float? FindDoor(LayoutData l, Rect room, float? wish = null)
         {
             var h = Hall(l);
             var things = new List<Obb>();
@@ -159,11 +160,14 @@ namespace Casino
             if (!nav.Nearest(new Vector2(h.xMin + .5f, 0), 1, out var entry)) return null;
             int inside = nav.Region(entry);
 
-            float reach = room.width / 2 - Doorway / 2 - .1f;
-            for (float off = 0; off <= reach + Tiny; off += .05f)
-                foreach (float x in new[] { room.center.x - off, room.center.x + off })
+            float reach = room.width / 2 - Doorway / 2 - .1f, from = Mathf.Clamp(wish ?? room.center.x, room.center.x - reach, room.center.x + reach);
+            for (float off = 0; off <= reach + Mathf.Abs(from - room.center.x) + Tiny; off += .05f)
+                foreach (float x in new[] { from - off, from + off })
                 {
-                    var way = Obb.Of(new Vector2(x, h.yMin + Clear / 2), 0, Vector2.zero, new Vector2(Doorway, Clear));
+                    if (Mathf.Abs(x - room.center.x) > reach + Tiny) continue;
+                    var way = wish == null
+                        ? Obb.Of(new Vector2(x, h.yMin + Clear / 2), 0, Vector2.zero, new Vector2(Doorway, Clear))
+                        : Obb.Of(new Vector2(x, h.yMin - Wall / 2), 0, Vector2.zero, new Vector2(Doorway, Wall + Clear * 2));
                     if (!things.Exists(t => t.Overlaps(way, .02f)) && nav.Region(new Vector2(x, h.yMin + NavGrid.Cell * 1.5f)) == inside) return x;
                 }
             return null;

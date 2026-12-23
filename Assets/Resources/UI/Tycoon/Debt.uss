@@ -7,6 +7,11 @@
 .debt-loan.late .debt-next { color: #A32D3B; }
 .debt-loan.late .debt-left { color: #A32D3B; }
 
+.debt-warn { font-size: 15px; margin: 2px 0 0 0; padding: 0; color: #A32D3B; }
+
+.loan-rule { font-size: 17px; margin: 14px 10px 0 10px; padding: 0; white-space: normal; -unity-text-align: middle-center; color: #A32D3B; }
+.loan-free { font-size: 17px; margin: 4px 0 6px 0; padding: 0; white-space: normal; color: #2F7D4F; }
+.btn.loan-offer.sure { background-color: #C77B1E; border-color: #E2A24E; border-bottom-color: #8A5412; color: #FFFFFF; justify-content: center; }
 .loan-window { width: 760px; }
 .loan-cols { flex-direction: row; flex-shrink: 1; }
 .loan-col { flex-grow: 1; flex-basis: 0; margin: 0 10px; }

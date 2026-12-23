@@ -140,17 +140,20 @@ namespace Casino.Tycoon
         {
             if (Has(RoomKind.Stage)) return true;
             if (Hall == null || G.Phase != Phase.Day) return false;
-            var h = HallPlan.Hall(Hall);
-            var place = Lot(RoomKind.Stage);
-            if (place == null)
+            var stage = RoomDefs.Of(RoomKind.Stage);
+            if (Lot(RoomKind.Stage) != null)
             {
-                float at = h.xMin;
-                foreach (var z in Hall.rooms) at = Mathf.Max(at, HallPlan.Of(z).xMax + HallPlan.Wall);
-                const float width = 5.4f;
-                if (at + width > h.xMax) return false;
-                place = new Rect(at, h.yMin - HallPlan.Wall - HallPlan.Depth, width, HallPlan.Depth);
+                float size = Find(RoomKind.Stage, 0) != null ? 0 : Sizes(RoomKind.Stage)[0];
+                if (Find(RoomKind.Stage, size) == null) return false;
+                Open(stage, size);
+                return true;
             }
-            Open(RoomDefs.Of(RoomKind.Stage), place);
+            var h = HallPlan.Hall(Hall);
+            float at = h.xMin;
+            foreach (var z in Hall.rooms) at = Mathf.Max(at, HallPlan.Of(z).xMax + HallPlan.Wall);
+            const float width = 5.4f;
+            if (at + width > h.xMax) return false;
+            Open(stage, width, Area(at, width));
             return true;
         }
     }
