@@ -14,6 +14,7 @@
 .loan-line { font-size: 17px; margin: 0 0 6px 0; padding: 0; white-space: normal; color: #3C4B5A; }
 .loan-why { font-size: 16px; margin: 2px 0 6px 0; padding: 0; white-space: normal; color: #A32D3B; }
 .btn.loan-offer { margin: 4px 0; min-height: 46px; justify-content: space-between; }
+.btn.loan-offer.solo { justify-content: center; }
 .loan-amount { font-size: 18px; margin: 0; padding: 0; }
 .loan-night { font-size: 16px; margin: 0 0 0 10px; padding: 0; color: #5B6B7B; }
 

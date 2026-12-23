@@ -121,7 +121,7 @@ namespace Casino.Tycoon
             Row(col, "Payments left", loan.left.ToString());
             Row(col, "Next payment", loan.grace ? "Not tonight" : Lang.Money(loan.Instalment));
             Row(col, "Missed", $"{loan.misses} of {DebtNumbers.Misses}");
-            var button = Hud.Btn(null, "Pay it all", () => PayOff(l), null, "loan-offer");
+            var button = Hud.Btn(null, "Pay it all", () => PayOff(l), null, "loan-offer solo");
             button.EnableInClassList("off", game.Cash < loan.owed);
             col.Add(button);
             if (game.Cash < loan.owed) col.Add(Hud.Text($"{Lang.Money(loan.owed - game.Cash)} short", "loan-why"));
@@ -161,7 +161,7 @@ namespace Casino.Tycoon
             p.Add(scroll);
             foreach (var item in debt.TakenToday) scroll.Add(Hud.Text(item, "seized-item"));
             p.Add(Hud.Text("The debt is closed.", "loan-line"));
-            p.Add(Hud.Btn(null, "Continue", hud.CloseWindow, null, "loan-offer"));
+            p.Add(Hud.Btn(null, "Continue", hud.CloseWindow, null, "loan-offer solo"));
         }, "Debt");
     }
 }
