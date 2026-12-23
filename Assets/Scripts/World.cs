@@ -171,7 +171,14 @@ namespace Casino
             d.x += Mathf.Clamp(o.c.x, r.xMin + e.x, r.xMax - e.x) - o.c.x; d.z += Mathf.Clamp(o.c.y, r.yMin + e.y, r.yMax - e.y) - o.c.y;
         }
 
-        public bool CanPlace(ItemData d, out string why)
+        /// Boyu ya da eğimi değişen eşyayı duvardan içeri alır.
+        public void PullIn(ItemData d)
+        {
+            if (!Catalog.Get(d.type).wall) ClampToRoom(d); else if (HostFrame(d, out _, out _, out _, out float hei)) { var h = WallHalf(d); d.u = ClampU(d, d.u, h.x); d.h = Mathf.Clamp(d.h, h.y, Mathf.Max(h.y, hei - h.y)); }
+        }
+
+        /// placing false: eşya zaten salonda, yalnız sığıp sığmadığına bakılır. Odası sonradan satışa çıkan eşya yerinde kalabilir.
+        public bool CanPlace(ItemData d, out string why, bool placing = true)
         {
             var def = Catalog.Get(d.type); var b = Catalog.Build(d); why = null;
             if (def.wall)
@@ -188,7 +195,7 @@ namespace Casino
             }
             var o = PlacedItem.FootprintOf(d, b); var e = o.Extents;
             var r = HallPlan.At(data, o.c); if (o.c.x - e.x < r.xMin - .02f || o.c.x + e.x > r.xMax + .02f || o.c.y - e.y < r.yMin - .02f || o.c.y + e.y > r.yMax + .02f) { why = data.rooms.Count > 0 ? "Buraya sığmıyor" : "Salona sığmıyor"; return false; }
-            why = Tycoon.Rooms.WhyNotHere(d.type, o); if (why != null) return false;
+            why = placing ? Tycoon.Rooms.WhyNotHere(d.type, o) : HallPlan.OnFixture(data, o) ? "Something is already built in there" : null; if (why != null) return false;
             if (def.flat)
             {
                 // yere serilen ve tavana asılan eşya masalarla çakışmaz; House Edge'de kendi cinsinin üstüne de konmaz
