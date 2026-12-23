@@ -50,6 +50,8 @@ namespace Casino.Tycoon
 
         public OpenCard Card { get; private set; }
         public event Action Changed;
+        /// Oyuncu bir seçenek seçti: kart ve seçeneğin anahtarı. Tutmayan ve yeniden sorulan seçim sayılmaz.
+        public event Action<OpenCard, string> Picked;
 
         readonly List<GameEvent> events = new();
         readonly List<CardEvent> queue = new();
@@ -173,6 +175,7 @@ namespace Casino.Tycoon
             var option = e.Text.Option(asked);
             if (choice.cost > 0) G.Add(Stat.Cash, -choice.cost, e.Text.title);
             var outcome = e.Choose(key);
+            if (outcome != Outcome.Again) Picked?.Invoke(card, asked); // oyunu ya da geceyi bitiren seçim de sayılsın
 
             if (G.Phase == Phase.Over) { Drop(); return; }
             if (Card != card) return; // seçim geceyi bitirdiyse kart zaten kalkmıştır

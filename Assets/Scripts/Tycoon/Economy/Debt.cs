@@ -97,15 +97,13 @@ namespace Casino.Tycoon
 
         // ---------- banka limiti ----------
         /// Mekânın fiyatı ve içindeki eşyaların standart fiyatları.
-        public int VenueValue
+        public int VenueValue => ValueOf(G.Venue);
+        public static int ValueOf(VenueData v)
         {
-            get
-            {
-                if (G.Venue == null) return 0;
-                float value = VenueDefs.Of(G.Venue.tier)?.price ?? 0;
-                foreach (var d in G.Venue.hall.items) value += Economy.Price(d);
-                return Mathf.RoundToInt(value);
-            }
+            if (v == null) return 0;
+            float value = VenueDefs.Of(v.tier)?.price ?? 0;
+            foreach (var d in v.hall.items) value += Economy.Price(d);
+            return Mathf.RoundToInt(value);
         }
 
         public int BankLimit

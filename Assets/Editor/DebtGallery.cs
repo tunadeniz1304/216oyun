@@ -204,7 +204,7 @@ namespace Casino.EditorTools
             yield return Quiet;
             Check(G.Phase == Phase.Over && G.Ending == Debt.Ending, $"oyun bitmedi: {G.Phase} {G.Ending}");
             Shot("11_over");
-            Fits(Root.Q(className: "he-page"), "11_over");
+            Fits(Root.Q(className: "career"), "11_over");
         }
 
         // ---------- yardımcılar ----------
