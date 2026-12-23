@@ -613,8 +613,11 @@ namespace Casino.EditorTools
         void Room(List<Deal> list, RoomDef r)
         {
             var rooms = g.Find<Rooms>();
-            if (Rooms.Has(r.kind) || rooms.WhyNot(r) is { } why && !why.EndsWith("short")) return;
-            float gain = -r.rent; int extra = 0; string item = null;
+            // hep küçük boyu alır: ucuzdur ve bütün odalar sığar (#444)
+            float size = Rooms.Sizes(r.kind) is { Length: > 0 } s ? s[0] : 0;
+            int rent = Rooms.RentOf(r, size), cost = Rooms.PriceOf(r, size);
+            if (Rooms.Has(r.kind) || rooms.WhyNot(r, size) is { } why && !why.EndsWith("short")) return;
+            float gain = -rent; int extra = 0; string item = null;
             foreach (var (room, mod, amount) in VenueNumbers.Rooms(Tier))
                 if (room == r.kind) gain += mod == Mod.Appeal ? Income(plan, amount) - now : mod == Mod.Comfort ? amount * Comfort : 0;
             if (r.kind == RoomKind.Stage)
@@ -623,7 +626,7 @@ namespace Casino.EditorTools
                 int pair = StaffTuning.Max(Role.Singer);
                 float appeal = pair * ShowNumbers.Appeal(3);
                 foreach (var (room, mod, amount) in VenueNumbers.Rooms(Tier)) if (room == r.kind && mod == Mod.Appeal) appeal += amount;
-                gain = Income(plan, appeal, times: Mathf.Pow(ShowNumbers.Demand(3), pair)) - now - r.rent - pair * StaffTuning.Wage(Role.Singer, 3);
+                gain = Income(plan, appeal, times: Mathf.Pow(ShowNumbers.Demand(3), pair)) - now - rent - pair * StaffTuning.Wage(Role.Singer, 3);
             }
             else if (r.only.Length > 0)
             {
@@ -649,13 +652,13 @@ namespace Casino.EditorTools
             }
             // polise ve soyguna karşı alınanlar kazandırmaz: ısı yükselince ya da kasa dolunca
             bool safety = r.shut && r.games == RoomGames.None || r.kind == RoomKind.Front;
-            bool must = safety && !style.random && Tier > 1 && g.Get(Stat.Heat) >= style.heatWorry && r.price < g.Cash * .4f;
+            bool must = safety && !style.random && Tier > 1 && g.Get(Stat.Heat) >= style.heatWorry && cost < g.Cash * .4f;
             list.Add(new Deal
             {
-                price = r.price + extra, gain = gain, must = must,
+                price = cost + extra, gain = gain, must = must,
                 buy = () =>
                 {
-                    if (!rooms.Buy(r)) return false;
+                    if (!rooms.Buy(r, size)) return false;
                     if (item != null) return Put(Catalog.Get(item).NewData(), r.kind);
                     return table == null || Put(New(table, most), r.kind);
                 },

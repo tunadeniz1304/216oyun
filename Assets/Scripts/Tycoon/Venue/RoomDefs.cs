@@ -31,12 +31,15 @@ namespace Casino.Tycoon
         public Pal paint = Pal.WallCream, wood = Pal.WoodMid;
     }
 
-    /// Mekânın ön kenarında bir odaya ayrılan yer. Genişlik duvarların içi, metre.
+    /// Mekânın ön kenarında bir odaya ayrılan yer. Genişlikler duvarların içi, metre.
     public struct RoomLot
     {
         public RoomKind room;
-        public float width;
-        public RoomLot(RoomKind room, float width) { this.room = room; this.width = width; }
+        /// width: ölçü. Fiyat ve kira buna göredir; eski kayıtların, F1 menüsünün ve testlerin odası budur.
+        /// small ve large: oyuncunun seçtiği iki boy (#444). Büyüğün işe yaramadığı odada ikisi de width'tir.
+        public float width, small, large;
+        public RoomLot(RoomKind room, float width, float small = 0, float large = 0) { this.room = room; this.width = width; this.small = small > 0 ? small : width; this.large = large > 0 ? large : width; }
+        public float[] Sizes => large > small ? new[] { small, large } : new[] { small };
     }
 
     /// Oda tablosu. Bir oda, mekânın yerleri arasında (Lots) varsa orada satıştadır.
@@ -105,12 +108,13 @@ namespace Casino.Tycoon
         /// O mekânın ön yüzü. Satılmıyorsa null.
         public static RoomDef FrontOf(int tier) => tier == 1 ? Of(RoomKind.Front) : Array.Find(fronts, r => r.venue == tier);
 
-        /// Odaların yeri: salonun ön kenarında, sokak tarafından başlayarak yan yana. Duvarlarla birlikte salonun enine sığmalı.
+        /// Odaların yeri: salonun ön kenarında, sokak tarafından başlayarak yan yana. Ölçüler (width) duvarlarla birlikte salonun enine tam sığar.
+        /// Küçüklerin hepsi rahat sığar, büyüklerin hepsi sığmaz: oyuncu hangisine yer ayıracağını seçer.
         public static RoomLot[] Lots(int tier) => tier switch
         {
-            1 => new RoomLot[] { new(RoomKind.Front, 2.8f), new(RoomKind.Toilet, 2.2f), new(RoomKind.Bar, 3.6f) }, // toplam 9 m
-            2 => new RoomLot[] { new(RoomKind.Toilet, 2), new(RoomKind.Bar, 3.6f), new(RoomKind.SlotHall, 4.4f), new(RoomKind.Vault, 2), new(RoomKind.Vip, 5.2f), new(RoomKind.SecretEntrance, 1.8f) }, // toplam 20 m
-            3 => new RoomLot[] { new(RoomKind.Toilet, 2.2f), new(RoomKind.Vip, 5.4f), new(RoomKind.Bar, 3.6f), new(RoomKind.Stage, 5.6f), new(RoomKind.SlotHall, 5), new(RoomKind.Vault, 2.2f), new(RoomKind.SecretEntrance, 1.8f) }, // toplam 27 m; VIP kapıya yakın
+            1 => new RoomLot[] { new(RoomKind.Front, 2.8f), new(RoomKind.Toilet, 2.2f, 2, 2.8f), new(RoomKind.Bar, 3.6f, 3, 3.8f) }, // toplam 9 m
+            2 => new RoomLot[] { new(RoomKind.Toilet, 2, 2, 2.8f), new(RoomKind.Bar, 3.6f, 3, 4.4f), new(RoomKind.SlotHall, 4.4f, 3.6f, 5.4f), new(RoomKind.Vault, 2), new(RoomKind.Vip, 5.2f, 4, 6.4f), new(RoomKind.SecretEntrance, 1.8f) }, // toplam 20 m
+            3 => new RoomLot[] { new(RoomKind.Toilet, 2.2f, 2, 3), new(RoomKind.Vip, 5.4f, 4.4f, 6.8f), new(RoomKind.Bar, 3.6f, 3, 4.6f), new(RoomKind.Stage, 5.6f, 4.6f, 6.4f), new(RoomKind.SlotHall, 5, 4, 6), new(RoomKind.Vault, 2.2f), new(RoomKind.SecretEntrance, 1.8f) }, // toplam 27 m; VIP kapıya yakın
             _ => Array.Empty<RoomLot>()
         };
 

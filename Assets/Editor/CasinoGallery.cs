@@ -167,9 +167,11 @@ namespace Casino.EditorTools
             foreach (var kind in Seven.Append(RoomKind.Front))
             {
                 int cash = G.Cash;
-                Click(BuyButton(kind));
+                bool plain = Rooms.Def(kind).outside || Rooms.Sizes(kind).Length == 1; // iki boylu odayı tablodaki ölçüyle alır: eşyaları ona göre (seçim: RoomOrderGallery)
+                if (!plain) G.Find<Rooms>().Buy(Rooms.Def(kind));
+                else Click(BuyButton(kind));
                 yield return 4;
-                Click(BuyButton(kind)); // ikinci tık onaylar
+                if (plain) Click(BuyButton(kind)); // ikinci tık onaylar
                 yield return 6;
                 Check(Rooms.Has(kind) && G.Cash == cash - Rooms.Def(kind).price, $"{kind} alınamadı: {G.Cash}");
             }
