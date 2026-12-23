@@ -13,6 +13,10 @@ namespace Casino.Tycoon
         public int night;
         public float[] start = new float[5], end = new float[5];
         public List<ReportLine> lines = new();
+        /// O gün ilgilenilen olayların adları.
+        public List<string> solved = new();
+        /// Oyuncunun kaçırmaması gereken kısa cümleler: ödenmeyen maaş, ayrılan çalışan.
+        public List<string> notes = new();
 
         public float Start(Stat s) => start[(int)s];
         public float End(Stat s) => end[(int)s];

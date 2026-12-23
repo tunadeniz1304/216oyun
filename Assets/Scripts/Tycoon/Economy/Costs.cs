@@ -1,0 +1,120 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Casino.Tycoon
+{
+    /// Gecelik giderlerin sayıları. Denge işi (#343) burayı ayarlar.
+    /// Maaşlar StaffTuning'de, odaların kirası RoomDefs'te, eşyaların elektriği ItemStats'ta, bakım fonu WearNumbers'ta durur.
+    public static class CostNumbers
+    {
+        /// Öneri: mekânın kendi kirası, bir gecede. MASTER'daki $100'ı DECISIONS D-03 geçersiz saydı, yerine sayı yazılmadı.
+        /// 1. mekân ölçülerek seçildi: tek Hi-Lo ve çırakla ilk gecenin ortanca kârı D-03'teki $20-60 arasında kalıyor. Ötekiler BALANCE'tan.
+        public static readonly int[] Rent = { 50, 90, 220 };
+    }
+
+    /// Gece sonunun giderleri: kira, elektrik ve maaş. Bakım fonunu Wear, rüşvet ve haracı olaylar kendisi yazar; rapor hepsini beş satırda toplar.
+    /// Kasa maaşlara yetmezse kimseye ödenmez. Kasa eksideyse sabah satacak bir şey varken kapılar açılmaz.
+    public class Costs : GameSystem
+    {
+        public const string Rent = "Rent", Wages = "Wages", Power = "Electricity";
+
+        /// Oda kirasından (Rooms), bakım fonundan (Wear) ve olaylardan (Events) sonra: maaşa kalan para belli olsun.
+        public override int Order => 40;
+
+        LayoutData Hall => G.Venue?.hall;
+        Staff People => G.Find<Staff>();
+
+        // ---------- bu gece ne ödenecek ----------
+        /// Mekânın ve odaların kirası birlikte. Ev sahibinin zammı ve muhasebecinin indirimi içinde.
+        public int RentDue => G.Venue == null ? 0 :
+            Mathf.RoundToInt((CostNumbers.Rent[Mathf.Clamp(G.Venue.tier, 1, 3) - 1] + Rooms.Rent) * G.Value(Building.RentTimes) * G.Value(Mod.Costs));
+
+        /// Çalışan eşyaların elektriği; bozuk ya da kapalı olan yakmaz.
+        public int PowerDue
+        {
+            get
+            {
+                int sum = 0;
+                if (Hall != null) foreach (var d in Hall.items) if (G.OutOfUse(d) == null) sum += ItemStats.Nightly(d);
+                return Mathf.RoundToInt(sum * G.Value(Mod.Costs));
+            }
+        }
+
+        public int WagesDue => People?.Wages ?? 0;
+
+        public override void NightEnd(NightReport report)
+        {
+            // Rooms odaların payını aynı adla az önce yazdı, burası kalanını ekler: raporda tek kira satırı olur
+            float paid = 0;
+            foreach (var l in report.lines) if (l.stat == Stat.Cash && !l.day && l.why == Rent) paid -= l.amount;
+            G.Add(Stat.Cash, paid - RentDue, Rent);
+            G.Add(Stat.Cash, -PowerDue, Power);
+            PayWages(report);
+        }
+
+        void PayWages(NightReport report)
+        {
+            int due = WagesDue;
+            if (due <= 0) return;
+            if (G.Cash >= due)
+            {
+                G.Add(Stat.Cash, -due, Wages);
+                return;
+            }
+            var gone = People.Unpaid();
+            report.notes.Add("Wages were not paid. Your people are less loyal.");
+            if (gone != null) report.notes.Add($"{gone.name} quit.");
+        }
+
+        // ---------- sabah kasa eksideyse ----------
+        /// Kasa ekside ve gündüz: önce para bulunmalı.
+        public bool Short => G.Phase == Phase.Day && G.Venue != null && G.Cash < 0;
+
+        /// Bugün satılırsa kasaya girecek para. Dükkân kuralının aynısı: alındığı gün hepsi, sonra yarısı.
+        public static int SalePrice(ItemData d) => Mathf.RoundToInt(Economy.Worth(d));
+
+        /// Eksiyi kapatmak için satılabilecekler, en değerliden başlayarak. Çalışan son oyun listede yoktur: onsuz para kazanılmaz.
+        public List<ItemData> ForSale
+        {
+            get
+            {
+                var list = new List<ItemData>();
+                if (!Short) return list;
+                foreach (var d in Hall.items) if (SalePrice(d) > 0 && !IsLastGame(d)) list.Add(d);
+                list.Sort((a, b) => SalePrice(a) != SalePrice(b) ? SalePrice(b).CompareTo(SalePrice(a)) : a.id.CompareTo(b.id));
+                return list;
+            }
+        }
+
+        /// Bu gece oynanabilir mi? Krupiye tutmak bedavadır; bozuk ya da elektriksiz makineyi açmak ise para ister.
+        bool Runs(ItemData d) => HouseEdge.Of(d.type) != null && (Staff.NeedsDealer(d) ? !Wear.IsBroken(d) : G.OutOfUse(d) == null);
+        bool IsLastGame(ItemData d) => Runs(d) && !Hall.items.Exists(i => i.id != d.id && Runs(i));
+
+        /// Eşyayı satar, parasını dükkân öder. Listede yoksa hiçbir şey olmaz.
+        public bool Sell(ItemData d)
+        {
+            if (!ForSale.Exists(i => i.id == d.id)) return false;
+            if (World.I && World.I.data == Hall)
+            {
+                if (BuildController.I) { BuildController.I.Cancel(); BuildController.I.Select(null); }
+                World.I.Remove(d.id); // salon değişince dükkân kasayı günceller
+                return true;
+            }
+            Hall.items.RemoveAll(i => i.id == d.id);
+            G.Find<Shop>()?.Settle();
+            return true;
+        }
+
+        /// Satılacak bir şey kalmadıysa kapılar eksi kasayla da açılır, oyun kilitlenmez.
+        public override string WhyClosed() => Short && ForSale.Count > 0 ? "The till is below zero. Sell something first" : null;
+
+        // ---------- ekran ve deneme ----------
+        public override void BuildUI(TycoonHud hud) => ShortView.Attach(hud, this, G);
+
+        public override void Dev(DevMenu m)
+        {
+            m.Row("Costs tonight", () => $"{Lang.Money(RentDue)} + {Lang.Money(PowerDue)} + {Lang.Money(WagesDue)}");
+            m.Button("Empty the till (−$500)", () => G.Set(Stat.Cash, -500, "Dev menu"));
+        }
+    }
+}

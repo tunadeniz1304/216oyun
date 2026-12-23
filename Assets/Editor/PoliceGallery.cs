@@ -40,10 +40,12 @@ namespace Casino.EditorTools
             yield return 5;
             G.MoveIn(VenueDefs.Of(1).Make(), 1500);
             while (VenueIntro.Playing) { IntroStage.I.Skip(); yield return 1; }
+            G.Set(Stat.Cash, 9000, "Test"); // üçüne birden açılış parası yetmez, eksi kasayla da kapılar açılmaz
             Put("hilo", -1.6f, 1.2f);
             Put("slot", 1.4f, -1.8f);
             Put("safe", 3.4f, 1.6f);
             Staff.Assign(Staff.All[0], W.data.items.First(i => i.type == "hilo").id);
+            Check(G.Cash >= 0, $"galerinin parası eşyalara yetmedi: {G.Cash}");
             Click(Root.Q(className: "bl")?.Q(className: "btn")); // dükkânı kapat
             KeepCard = true;
             Clear();
@@ -107,9 +109,12 @@ namespace Casino.EditorTools
             Inside("4_raid_lawyer");
             Shot("4_raid_lawyer");
             Events.Continue();
-            for (var e = Away(); e.MoveNext();) yield return e.Current;
+            // yalnız baskın arabası beklenir: o gidince sıradaki devriye hemen yola çıkabilir
+            Hud.I.SetSpeed(3);
+            while (Police.Coming && G.Phase == Phase.Night) { Tidy(); yield return 1; }
+            Hud.I.SetSpeed(1);
             Check(G.Phase == Phase.Night, "baskından sonra gece sürmüyor");
-            Check(Line("Patrol saw the light") == 0 && Heat <= PoliceNumbers.HeatAfterRaid, $"baskın arabası devriye sayıldı: ısı {Heat}");
+            Check(Line("Patrol saw the light") == 0 && Heat <= PoliceNumbers.HeatAfterRaid, $"baskın arabası devriye sayıldı: ısı {Heat}, satırlar: {string.Join(", ", G.Core.today.lines.Where(l => l.stat == Stat.Heat && !l.day).Select(l => l.why + " " + l.amount))}");
 
             for (var e = NextEvening(); e.MoveNext();) yield return e.Current;
 

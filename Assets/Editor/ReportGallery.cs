@@ -1,0 +1,197 @@
+using System.Collections;
+using System.Linq;
+using Casino.Tycoon;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.UIElements;
+using static Casino.EditorTools.PlayGallery;
+
+namespace Casino.EditorTools
+{
+    /// Gece raporunu, ödenmeyen maaşı ve eksi kasada eşya satışını oyunun içinde gezer; resimleri Builds/report_*.png.
+    /// Komut satırından -quit olmadan çalıştırılır.
+    public static class ReportGallery
+    {
+        [MenuItem("Casino/Rapor Galerisi")]
+        public static void Run() => PlayGallery.Run("RAPOR", Walk);
+
+        const int Quiet = 30;
+        static Game G => Game.I;
+        static World W => World.I;
+        static Events Events => G.Find<Events>();
+        static Costs Costs => G.Find<Costs>();
+        static Staff Staff => G.Find<Staff>();
+        static void Shot(string name) => PlayGallery.Shot("report_" + name);
+        static VisualElement Book => Root.Q(className: "rp");
+        static VisualElement Window => Root.Q(className: "short-window");
+        static string Toast => Root.Q<Label>(className: "toast-in").text;
+
+        static IEnumerator Walk()
+        {
+            GameRunner.I.StartNew();
+            yield return 5;
+            G.MoveIn(VenueDefs.Of(1).Make(), 1500);
+            while (VenueIntro.Playing) { IntroStage.I.Skip(); yield return 1; }
+            KeepCard = true;
+            Clear();
+            Put("hilo", -1.6f, 1.2f);
+            Staff.Assign(Staff.All[0], Item("hilo").id);
+
+            // ---------- ilk gece ----------
+            G.SkipNight();
+            yield return Quiet;
+            Fits("1_first_night");
+            Check(Rows("Rent") == "-$50" && Rows("Wages") == "-$15" && Rows("Deals") == "–", $"giderler: {Rows("Rent")}, {Rows("Wages")}, {Rows("Deals")}");
+
+            // ---------- rapordayken kapatıp açınca aynı sayfa ----------
+            string line = Book.Q<Label>(className: "rp-line").text, total = Total;
+            GameRunner.I.ToMenu();
+            yield return 5;
+            GameRunner.I.Continue();
+            yield return Quiet;
+            Check(G.Phase == Phase.Report && Book != null && Book.Q<Label>(className: "rp-line").text == line && Total == total, "kayıttan aynı rapor gelmedi");
+
+            // ---------- oynanan gece: alışveriş, olaylar, personel ----------
+            Click(Book.Q(className: "rp-next"));
+            yield return 5;
+            Clear();
+            Check(G.Phase == Phase.Day, "Next day sabaha geçmedi");
+            G.Set(Stat.Cash, 6000, "Test");
+            Put("jukebox", 3.4f, 1.6f);
+            var cool = Catalog.Get("aircon").NewData();
+            Check(ItemShop.FindSpot(W, cool), "klima için yer yok");
+            W.Add(cool);
+            Staff.ForceHire(Role.Guard);
+            Click(Root.Q(className: "bl")?.Q(className: "btn")); // dükkânı kapat
+            Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed());
+            yield return 60;
+            Clear();
+            var litter = Events.Start("1.5");
+            Check(litter != null, "çöp olayı başlamadı");
+            if (litter != null) Events.Attend(litter);
+            Check(Events.Try("2.6") == null, "komşu gelmedi");
+            Events.Pick("gift");
+            Events.Continue();
+            G.SkipNight();
+            yield return Quiet;
+            Fits("2_busy_night");
+            Check(G.Report.solved.Contains("Litter on the floor") && G.Report.solved.Contains("Noise complaint"), "çözülen olaylar yok: " + string.Join(", ", G.Report.solved));
+            Check(Rows("Electricity") == "-$35" && Rows("Noise complaint") != null, $"elektrik {Rows("Electricity")}");
+
+            // ---------- en kalabalık rapor, iki ekran boyunda ----------
+            G.NextDay();
+            Clear();
+            Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed());
+            yield return 5;
+            Clear();
+            foreach (var g in HouseEdge.Games) G.Add(Stat.Cash, 1234, g.name);
+            foreach (var t in new[] { "A raise, please", "Haydar drops by", "Burst pipe", "Fight at the table", "Hasan Amca" }) G.Add(Stat.Cash, -210, t);
+            G.Add(Stat.Cash, 60, "Drinks");
+            foreach (var s in new[] { Stat.Reputation, Stat.Heat, Stat.Satisfaction, Stat.Trust }) { G.Add(s, 8.5f, "Something with a rather long name"); G.Add(s, -4.2f, "Another long reason"); G.Add(s, 3, "One more"); }
+            foreach (var t in EventTexts.All.Take(9)) G.Core.today.solved.Add(t.title);
+            G.Core.today.notes.Add("Wages were not paid. Your people are less loyal.");
+            G.Core.today.notes.Add("Deniz quit.");
+            G.SkipNight();
+            yield return Quiet;
+            Fits("3_crowded");
+            Size(1920, 1080);
+            yield return Quiet;
+            Fits("3_crowded_1080");
+            Size(1280, 720);
+            yield return 5;
+
+            // ---------- maaş ödenmiyor, sabah kasa eksi ----------
+            G.NextDay();
+            Clear();
+            G.Set(Stat.Cash, -400, "Test");
+            G.SkipNight();
+            yield return Quiet;
+            Fits("4_unpaid");
+            Check(G.Report.notes.Count > 0 && Book.Q(className: "rp-note") != null && G.Cash < 0, $"maaş ödendi mi? kasa {G.Cash}");
+            G.NextDay();
+            KeepCard = false; // sabah gelen kart cevaplanmadan pencere açılmaz, bundan sonrası kartları kendisi geçer
+            yield return Quiet * 2;
+            Check(Window != null, "satış penceresi kendisi açılmadı");
+            Shot("5_sell");
+            Inside(Window, "5_sell");
+            Click(Window?.Q(className: "x"));
+            yield return 5;
+            Check(Window == null && Root.Q(className: "short-owed")?.resolvedStyle.width > 0, "sağdaki eksi kasa kutusu yok");
+            Shot("5_short_panel");
+            Click(Root.Q(className: "open"));
+            yield return 5;
+            Check(G.Phase == Phase.Day && Toast.Contains("Sell something"), $"kapı eksi kasayla açıldı: {G.Phase}, {Toast}");
+            Click(Root.Q(className: "short").Q(className: "btn"));
+            yield return 5;
+            int before = G.Cash, worth = Costs.SalePrice(Costs.ForSale[0]), count = W.data.items.Count;
+            Click(Window.Q(className: "short-list").Q(className: "btn"));
+            yield return 10;
+            Check(G.Cash == before + worth && W.data.items.Count == count - 1, $"satış: {before} + {worth} → {G.Cash}");
+            Check(G.Cash < 0 || Window == null && Root.Q(className: "short") == null, "kasa düzelince pencere kapanmadı");
+
+            // ---------- satacak bir şey kalmayınca kapılar yine açılır ----------
+            G.Set(Stat.Cash, -9000, "Test");
+            yield return 5;
+            for (int i = 0; i < 100 && Costs.ForSale.Count > 0; i++) Costs.Sell(Costs.ForSale[0]);
+            if (Window == null) Click(Root.Q(className: "short").Q(className: "btn"));
+            yield return Quiet;
+            Shot("6_nothing_left");
+            Check(W.data.items.Any(i => i.type == "hilo"), "son masa da satıldı");
+            Click(Window?.Q(className: "x"));
+            yield return 5;
+            Click(Root.Q(className: "open"));
+            yield return 5;
+            Check(G.Phase == Phase.Night, "eksi kasayla oyun kilitlendi: " + G.WhyClosed());
+        }
+
+        // ---------- yardımcılar ----------
+        static string Total => Book.Q<Label>(className: "rp-total").text;
+        static string Rows(string name) => Book.Query(className: "rp-row").ToList().Find(r => r.Q<Label>(className: "rp-name").text == name)?.Q<Label>(className: "rp-num").text;
+
+        /// Defterin tamamı, toplamı ve düğmesi ekranda mı?
+        static void Fits(string name)
+        {
+            Shot(name);
+            if (Book == null) { Problems.Add($"{name}: rapor yok"); return; }
+            Inside(Book, name);
+            foreach (var part in new[] { "rp-next", "rp-total", "rp-say" })
+            {
+                var e = Book.Q(className: part);
+                var b = e.worldBound;
+                if (b.yMax > Book.worldBound.yMax + 1 || b.xMax > Book.worldBound.xMax + 1 || b.height < 10) Problems.Add($"{name}: {part} defterin dışında {b}");
+            }
+            var side = Book.Q(className: "rp-side");
+            var last = side.Children().Last().worldBound;
+            if (last.yMax > Book.Q(className: "rp-next").worldBound.yMin + 1) Problems.Add($"{name}: sağ sütun taşıyor {last.yMax:0}");
+        }
+
+        static void Inside(VisualElement e, string name)
+        {
+            if (e == null) return;
+            var screen = Root.worldBound;
+            var b = e.worldBound;
+            if (b.xMin < screen.xMin || b.yMin < screen.yMin || b.xMax > screen.xMax || b.yMax > screen.yMax) Problems.Add($"{name}: ekrandan taşıyor {b}");
+        }
+
+        static void Clear()
+        {
+            while (Events.Card != null)
+            {
+                var open = Events.Card.result == null ? Events.Card.choices.LastOrDefault(c => c.why == null) : null;
+                if (open != null) Events.Pick(open.key);
+                Events.Continue();
+            }
+        }
+
+        static ItemData Item(string type) => W.data.items.First(i => i.type == type);
+
+        static void Put(string type, float x, float z)
+        {
+            var d = Catalog.Get(type).NewData();
+            d.x = x; d.z = z;
+            W.ClampToRoom(d);
+            if (!W.CanPlace(d, out var why)) { Problems.Add($"{type} ({x}, {z}) konamadı: {why}"); return; }
+            W.Add(d);
+        }
+    }
+}
