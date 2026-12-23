@@ -85,11 +85,15 @@ namespace Casino.Tycoon
         public override int? TierOf(ItemDef d) => Guiding && HouseEdge.Of(d.key) == null ? 0 : null;
 
         /// Bu eşyaya şimdi para harcanabilir mi? Harcanabiliyorsa null. old: değişmeden önceki hâli, yeni alınıyorsa null.
+        /// Oyunlardan yalnız biri alınır: hangisiyle açacağı oyuncunun ilk kararıdır (DECISIONS D-30 Ek 4), ikincisi ilk geceyi bekler.
         public static string WhyNot(ItemData old, ItemData now)
         {
-            if (Game.I?.Find<FirstNight>() is not { Guiding: true } || HouseEdge.Of(now.type) != null) return null;
+            if (Game.I?.Find<FirstNight>() is not { Guiding: true } first) return null;
+            if (HouseEdge.Of(now.type) != null) return old == null && first.HasTable ? Later : null;
             return old == null || Economy.Worth(now) > Economy.Worth(old) ? Later : null;
         }
+
+        bool HasTable => G.Venue.hall.items.Exists(d => HouseEdge.Of(d.type) != null);
 
         /// Bu mekânda alınabilen en ucuz oyun.
         public ItemDef Cheapest

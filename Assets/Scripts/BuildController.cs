@@ -25,7 +25,7 @@ namespace Casino
             if (def.wall) { d.rot = l?.rot ?? 0; d.host = 0; if (W.WallsDown) W.ToggleWalls(); }
             StartGhost(d);
         }
-        /// House Edge'de ilk gece açılana kadar yalnız oyun masasına para harcanır.
+        /// House Edge'de ilk gece açılana kadar yalnız bir oyun masasına para harcanır.
         static bool Refused(ItemData d) { if (Tycoon.FirstNight.WhyNot(null, d) is not { } why) return false; Sfx.Play("no"); Hud.I.Toast(why, true); return true; }
         void StartGhost(ItemData d) { d.book = d.basis = 0; d.rig = false; d.wear = 0; d.broken = false; ghost = new GameObject("Ghost").AddComponent<PlacedItem>(); ghost.Set(d, new Vector3(0, -50, 0), Quaternion.identity, false); ghost.SetPickable(false); mode = Mode.Place; SelectionChanged?.Invoke(); }
 
@@ -70,7 +70,7 @@ namespace Casino
         {
             if (mode == Mode.Idle) return; if (!valid) { Sfx.Play("no"); Hud.I.Toast(problem ?? "Buraya sığmıyor"); if (mode == Mode.Move && moveByDrag) Cancel(); return; }
             var d = ghost.data.Clone(); last[d.type] = d.Clone(); Sfx.Play("place");
-            if (mode == Mode.Place) { var p = W.Add(d); if (!again) { Destroy(ghost.gameObject); ghost = null; mode = Mode.Idle; mark.Hide(); Select(p); SelectionChanged?.Invoke(); } }
+            if (mode == Mode.Place) { var p = W.Add(d); if (!again || Tycoon.FirstNight.WhyNot(null, d) != null) { Destroy(ghost.gameObject); ghost = null; mode = Mode.Idle; mark.Hide(); Select(p); SelectionChanged?.Invoke(); } }
             else { var g = ghost; ghost = null; mode = Mode.Idle; g.data = Home(original); g.SetPickable(true); if (!d.Same(original)) { W.Replace(d); g.Pop(); } SelectionChanged?.Invoke(); }
         }
 

@@ -167,7 +167,7 @@ namespace Casino.Tests
             var seen = new HashSet<string> { Key() };
             var now = new List<(string save, string path)> { (Save(), "start") };
             int tried = 0;
-            for (int depth = 0; depth < 4; depth++)
+            for (int depth = 0; depth < 5; depth++)
             {
                 var next = new List<(string, string)>();
                 foreach (var (save, path) in now)
@@ -335,6 +335,25 @@ namespace Casino.Tests
             Assert.IsNull(FirstNight.WhyNot(tea, other), "renk bedava");
             Sell(tea);
             Assert.Greater(g.Cash, 1500);
+        }
+
+        /// Hi-Lo ile barbut başta birlikte alınamaz (DECISIONS D-30 Ek 4): hangisiyle açacağı oyuncunun ilk kararıdır.
+        [TestCase("hilo", "barbut")] [TestCase("barbut", "hilo")] [TestCase("hilo", "hilo")]
+        public void The_second_table_waits_for_the_first_night(string first, string second)
+        {
+            Buy1();
+            Assert.IsTrue(Buy(first));
+            g.Add(Stat.Cash, 5000, "test"); // parası yetse de
+            Assert.AreEqual(FirstNight.Later, FirstNight.WhyNot(null, D(second).NewData()));
+            Assert.IsFalse(Buy(second));
+
+            Sell(Tables[0]);
+            Assert.IsTrue(Buy(second), "ilk masasını değiştirebilmeli");
+            Assert.IsNull(FirstNight.WhyNot(Tables[0], Sized(Tables[0], 1)), "masasını büyütebilmeli");
+
+            Follow("ikinci masa");
+            g.SkipNight(); g.NextDay();
+            Assert.IsTrue(Buy(first), "ilk geceden sonra serbest");
         }
 
         // ---------- adımlar ----------
