@@ -141,6 +141,7 @@ namespace Casino.EditorTools
             var seen = new Dictionary<RoomKind, HashSet<Agent>>();
             int wrong = 0;
             bool nearDone = false;
+            int full = 0; // VIP oda dolunca kamera oraya döner; bu kadar kare sonra resim
             IEnumerator near = null;
             while (G.Phase == Phase.Night && !(nearDone && G.Clock > 45))
             {
@@ -154,7 +155,9 @@ namespace Casino.EditorTools
                     if (floor.GuestOf(a) is { } g && VipRoom.MayEnter(g, a.Pos2) || floor.GuestOf(a) == null && a.wantsOut) continue;
                     if (wrong++ < 3) Problems.Add($"{at} odasında işi olmayan biri: {a.role} {a.StateName}");
                 }
-                if (near == null && G.Clock > 30) { Shot("5_night"); near = Near("5_night"); }
+                if (full == 0 && near == null && Crowd.I.all.Count(a => a.role == Role.Guest && a.Using && Rooms.At(a.Pos2) == RoomKind.Vip) >= 4) { var r = Rooms.Area(RoomKind.Vip).Value; At(new Vector3(r.center.x, 0, r.center.y), 3.2f); full = Time.frameCount; }
+                if (full > 0 && Time.frameCount > full + 40) { Shot("5_vip_full"); IsoCamera.I.Frame(); full = -1; }
+                if (near == null && full <= 0 && G.Clock > 34) { Shot("5_night"); near = Near("5_night"); }
                 if (near != null && !nearDone) nearDone = !near.MoveNext();
                 yield return near != null && !nearDone ? 6 : 1; // yakın çekimlerde kamera otururken de sayım sürsün
             }
@@ -166,6 +169,7 @@ namespace Casino.EditorTools
             Size(1280, 720);
             yield return 5;
             Debug.Log($"KULUPODA gece: {Sim.Guests.Count} müşteri, VIP {Sim.Guests.Count(g => g.vip)}. Odalara giren: {string.Join(", ", seen.Select(x => $"{x.Key} {x.Value.Count}"))}");
+            Check(full == -1, "VIP oda dolmadı");
             Check(seen.TryGetValue(RoomKind.Vip, out var rich) && rich.Count > 0, "VIP odaya kimse gelmedi");
             Check(seen.TryGetValue(RoomKind.SlotHall, out var slots) && slots.Count > 3, "slot salonu boş");
             Check(Sim.Guests.All(g => g.vip || g.table is not { vip: true }), "sıradan müşteri VIP masasında");
