@@ -1,0 +1,293 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using Casino.Tycoon;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.UIElements;
+using static Casino.EditorTools.PlayGallery;
+
+namespace Casino.EditorTools
+{
+    /// Hedef panelini, kutlama kartını ve haritadaki kilidi oyunun içinde gezer; resimleri Builds/goals_*.png.
+    /// Komut satırından -quit olmadan çalıştırılır.
+    public static class GoalsGallery
+    {
+        [MenuItem("Casino/Hedef Galerisi")]
+        public static void Run() => PlayGallery.Run("HEDEF", Walk);
+
+        const int Quiet = 40;
+        static Game G => Game.I;
+        static World W => World.I;
+        static Goals Goals => G.Find<Goals>();
+        static Staff Staff => G.Find<Staff>();
+        static VisualElement Panel => Root.Q("Goals");
+        static VisualElement Card => Root.Q(className: "goal-card");
+        static string Said => Card.Q<Label>(className: "goal-name").text;
+
+        static IEnumerator Walk()
+        {
+            GameRunner.I.StartNew();
+            yield return 5;
+            Click(Root.Q(className: "map-buy"));
+            yield return 5;
+            Check(!Shown(Panel) || Panel.worldBound.width < 1 || VenueIntro.Playing, "panel haritada görünüyor");
+            while (VenueIntro.Playing) { IntroStage.I.Skip(); yield return 1; }
+            yield return 200; // unvan uyarısı kaybolsun
+
+            // ---------- ilk gün ve ilk gece ----------
+            Look("1_first_day");
+            Check(Texts(Panel).Contains("Nightclub") && Texts(Panel).Contains("20 / 45") && Texts(Panel).Contains("Do your first renovation"), "panel: " + string.Join(", ", Texts(Panel)));
+            Put("hilo", -1.6f, 1.2f);
+            Staff.Assign(Staff.All[0], W.data.items.First(i => i.type == "hilo").id);
+            Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed());
+            while (G.Clock < 9 && G.Phase == Phase.Night) yield return 1;
+            Look("2_night");
+            foreach (var t in W.items.Values.Where(t => t.data.type == "hilo").Take(1).ToArray()) G.Click(t);
+            foreach (var a in Crowd.I.all.Where(a => a.role == Role.Guest).Take(1).ToArray()) G.Click(a);
+            yield return Quiet;
+            Look("2_night_table");
+            Check(Goals.Open.Count == 2 && !Goals.IsDone(VenueDefs.SecondTable), "ilk gecede hedef bitti");
+            NextDay();
+            yield return Quiet;
+
+            // ---------- ilk tadilat: kart açık pencerenin üstünde ----------
+            G.Set(Stat.Cash, 2600, "Test");
+            Click(MenuButton("Venue"));
+            yield return 5;
+            Click(Root.Query(className: "vs-buy").ToList()[0]);
+            for (var e = Party("Do your first renovation"); e.MoveNext();) yield return e.Current;
+            Look("3_renovation");
+            Check(Goals.HalfPrice && Root.Query(className: "vs-why").ToList().Any(l => ((Label)l).text == "Was $400"), "sıradaki tadilat ucuzlamadı");
+            Click(MenuButton("Venue"));
+            for (var e = Over(); e.MoveNext();) yield return e.Current;
+
+            // ---------- eşya elindeyken ve seçiliyken: yalnız çubuk ----------
+            float rep = G.Get(Stat.Reputation);
+            BuildController.I.BeginPlace(Catalog.Get("hilo"));
+            yield return Quiet;
+            Look("4_buying");
+            BuildController.I.Cancel();
+            Put("hilo", 1.6f, -1.2f);
+            Check(Mathf.Approximately(G.Get(Stat.Reputation), rep + 3), $"itibar {rep} → {G.Get(Stat.Reputation)}");
+            BuildController.I.Select(W.items.Values.Last(t => t.data.type == "hilo"));
+            for (var e = Party("Place a second game table"); e.MoveNext();) yield return e.Current;
+            Look("4_second_table");
+            Check(Panel.ClassListContains("slim"), "eşya seçiliyken panel küçülmedi");
+            BuildController.I.Select(null);
+            for (var e = Over(); e.MoveNext();) yield return e.Current;
+
+            // ---------- çubuk yarı dolu, harita kilitli ----------
+            G.Set(Stat.Reputation, 31, "Test");
+            G.Set(Stat.Cash, 3450, "Test");
+            for (var e = Both("5_half"); e.MoveNext();) yield return e.Current;
+            Click(MenuButton("City map"));
+            yield return 6;
+            Click(Pin("Nightclub"));
+            yield return Quiet;
+            PlayGallery.Shot("goals_5_map_locked");
+            Check(Root.Q(className: "map-buy") == null, "şart eksikken satılıyor");
+            Click(Root.Q(className: "map-back"));
+            yield return 6;
+
+            // ---------- kasa eksiyken iki kutu alt alta ----------
+            G.Set(Stat.Cash, -400, "Test");
+            yield return Quiet;
+            Click(Root.Q("window")?.Q(className: "x"));
+            yield return 6;
+            Look("5_short");
+            G.Set(Stat.Cash, 3450, "Test");
+            yield return 6;
+
+            // ---------- şartlar tamam: gece ve gündüz ----------
+            G.Set(Stat.Reputation, 47, "Test");
+            G.Set(Stat.Cash, 6900, "Test");
+            foreach (var t in W.items.Values.Where(t => t.data.type == "hilo")) if (Staff.DealerOf(t.data.id) == null) { Staff.Assign(Staff.ForceHire(Role.Dealer), t.data.id); break; }
+            Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed());
+            while (G.Clock < 6 && G.Phase == Phase.Night) yield return 1;
+            G.Set(Stat.Reputation, 47, "Test");
+            G.Set(Stat.Cash, 6900, "Test");
+            for (var e = Both("6_ready_night"); e.MoveNext();) yield return e.Current;
+            NextDay();
+            G.Set(Stat.Reputation, 47, "Test");
+            G.Set(Stat.Cash, 6900, "Test");
+            for (var e = Both("6_ready"); e.MoveNext();) yield return e.Current;
+
+            // ---------- panelden haritaya, haritadan kulübe ----------
+            Click(Panel.Q(className: "goals-buy"));
+            yield return 6;
+            Check(G.Phase == Phase.Map, "düğme haritayı açmadı");
+            yield return Quiet;
+            PlayGallery.Shot("goals_7_map_open");
+            Click(Root.Q(className: "map-buy"));
+            yield return 5;
+            Check(G.Venue.tier == 2, "kulüp alınamadı");
+            while (VenueIntro.Playing && IntroStage.I.Clock < 7) { Check(!GoalsView.I.Celebrating, "kart açılış sahnesinde çıktı"); yield return 1; }
+            PlayGallery.Shot("goals_8_title");
+            for (var e = Party("Open the nightclub"); e.MoveNext();) yield return e.Current;
+            Look("8_club");
+            for (var e = Over(); e.MoveNext();) yield return e.Current;
+            Click(MenuButton("City map"));
+            yield return 6;
+            Click(Pin("Nightclub"));
+            yield return Quiet;
+            PlayGallery.Shot("goals_8_map_title");
+            Check(Texts(Root.Q(className: "map-card")).Contains("Club Boss"), "haritada unvan yok");
+            Click(Root.Q(className: "map-back"));
+            yield return 6;
+
+            // ---------- 5 baskınsız gece ----------
+            for (int i = 0; i < 5; i++)
+            {
+                if (i == 3) { yield return Quiet; Look("9_three_nights"); }
+                G.Set(Stat.Heat, 0, "Test");
+                G.Set(Stat.Cash, 9000, "Test");
+                G.SkipNight();
+                Check(G.Phase == Phase.Report, "gece bitmedi");
+                if (i < 4) G.NextDay();
+                yield return 2;
+            }
+            yield return Quiet;
+            PlayGallery.Shot("goals_9_report");
+            Check(Goals.IsDone(VenueDefs.FiveQuietNights) && G.Report.solved.Contains("Goal: 5 nights in a row without a raid"), "5 gece sayılmadı");
+            G.NextDay();
+            for (var e = Party("5 nights in a row without a raid"); e.MoveNext();) yield return e.Current;
+            Look("9_haydar");
+            for (var e = Over(); e.MoveNext();) yield return e.Current;
+
+            // ---------- kayıttan devam: bitenler yeniden kutlanmaz ----------
+            GameRunner.I.ToMenu();
+            yield return 5;
+            Check(Root.Q(className: "goal-card") == null, "menüde kart katı kaldı");
+            GameRunner.I.Continue();
+            yield return Quiet;
+            Check(Goals.IsDone(VenueDefs.FiveQuietNights) && !GoalsView.I.Celebrating && !Goals.HalfPrice == (G.CountOf(Renovation.Counter) != 1), "kayıttan sonra hedefler değişti");
+
+            // ---------- kumarhane, F1 ve hepsi bitti ----------
+            Click(DevButton("Ready for the next venue"));
+            Dev.Toggle();
+            yield return 6;
+            Check(G.Find<CityMap>().Open() && G.Find<CityMap>().Buy(VenueDefs.Of(3)), "kumarhane alınamadı");
+            while (VenueIntro.Playing) { IntroStage.I.Skip(); yield return 1; }
+            for (var e = Party("Open the casino"); e.MoveNext();) yield return e.Current;
+            Look("10_casino");
+            for (var e = Over(); e.MoveNext();) yield return e.Current;
+            DevButton("Ready for the next venue");
+            yield return 5;
+            var row = Root.Q(className: "he-dev").Query(className: "he-row").ToList().First(r => r.Q<Label>(className: "he-name").text == VenueDefs.FirstRenovation);
+            Root.Q(className: "he-dev").Q<ScrollView>().ScrollTo(row.parent.Children().Last());
+            yield return 5;
+            Root.Q(className: "he-dev").Q<ScrollView>().ScrollTo(row);
+            yield return Quiet;
+            PlayGallery.Shot("goals_10_f1");
+            Dev.Toggle();
+            Check(Goals.Reach(Goals.FirstWhale) && Goals.Reach(Goals.NumberOne) && !Goals.Reach(Goals.NumberOne), "son iki hedef bitmedi");
+            for (var e = Party("Host your first whale"); e.MoveNext();) yield return e.Current;
+            for (var e = Party("Be number one in the city"); e.MoveNext();) yield return e.Current;
+            Look("11_king");
+            for (var e = Over(); e.MoveNext();) yield return e.Current;
+            for (var e = Both("11_all_done"); e.MoveNext();) yield return e.Current;
+            GameRunner.I.ToMenu();
+            yield return 5;
+            GameRunner.I.OpenFree();
+            yield return 10;
+            Check(Panel == null && Card == null, "Serbest Mod'da hedef paneli var");
+            GameRunner.I.BackToHouseEdge();
+            yield return 5;
+        }
+
+        // ---------- yardımcılar ----------
+        static void NextDay()
+        {
+            if (G.Phase != Phase.Report) G.SkipNight();
+            Check(G.Phase == Phase.Report, "gece bitmedi: " + G.Phase);
+            G.NextDay();
+        }
+
+        /// Beklenen kutlama kartı ekrana gelip durana kadar.
+        static IEnumerator Party(string text)
+        {
+            for (int i = 0; i < 3000 && !(GoalsView.I.Celebrating && Said == text); i++) yield return 1;
+            Check(GoalsView.I.Celebrating && Said == text, $"kutlama kartı gelmedi: {text}, yazan {Said}");
+            for (float t = Time.unscaledTime + .6f; Time.unscaledTime < t;) yield return 1;
+        }
+        static IEnumerator Over()
+        {
+            for (int i = 0; i < 3000 && GoalsView.I.Celebrating; i++) yield return 1;
+            for (float t = Time.unscaledTime + .5f; Time.unscaledTime < t;) yield return 1;
+        }
+
+        /// Aynı ekran 1280×720 ve 1920×1080'de.
+        static IEnumerator Both(string name)
+        {
+            yield return Quiet;
+            Look(name);
+            Size(1920, 1080);
+            yield return Quiet;
+            Look(name + "_1080");
+            Size(1024, 768);
+            yield return Quiet;
+            Look(name + "_4x3");
+            Size(1280, 720);
+            yield return Quiet;
+        }
+
+        static DevMenu Dev => Object.FindAnyObjectByType<DevMenu>();
+        static VisualElement DevButton(string text)
+        {
+            if (Root.Q(className: "he-dev") == null) Dev.Toggle();
+            return Root.Q(className: "he-dev").Query(className: "he-dev-btn").ToList().Find(b => b.Q<Label>().text == text);
+        }
+
+        static void Put(string type, float x, float z)
+        {
+            var d = Catalog.Get(type).NewData();
+            d.x = x;
+            d.z = z;
+            W.ClampToRoom(d);
+            if (!W.CanPlace(d, out var why)) { Problems.Add($"{type} ({x}, {z}) konamadı: {why}"); return; }
+            W.Add(d);
+        }
+
+        static List<string> Texts(VisualElement e) => e.Query<Label>().ToList().Select(l => l.text).ToList();
+        static bool Shown(VisualElement e)
+        {
+            if (e == null || !(e.worldBound.width > 1)) return false;
+            for (; e != null; e = e.parent) if (e.resolvedStyle.display == DisplayStyle.None || e.resolvedStyle.opacity < .05f) return false;
+            return true;
+        }
+
+        static readonly string[] others = { "stats", "corner", "side", "hint-in", "toast-in", "float", "open", "drawer", "he-menu", "he-panel", "he-window", "goal-card" };
+
+        /// Resmi çeker; panel ve kart ekranın içinde mi, bir şeyin üstüne biniyor mu, yazıları kesiliyor mu?
+        static void Look(string name)
+        {
+            PlayGallery.Shot("goals_" + name);
+            Check(Shown(Panel), $"{name}: panel görünmüyor");
+            foreach (var e in new[] { Panel, Card })
+            {
+                if (!Shown(e)) continue;
+                var b = e.worldBound;
+                var screen = Root.worldBound;
+                string who = e == Panel ? "panel" : "kart";
+                if (b.xMin < screen.xMin || b.yMin < screen.yMin || b.xMax > screen.xMax || b.yMax > screen.yMax) Problems.Add($"{name}: {who} ekrandan taşıyor {b}");
+                foreach (var cls in others)
+                    foreach (var o in Root.Query(className: cls).ToList())
+                    {
+                        if (o == e || !Shown(o) || cls == "toast-in" && !o.parent.ClassListContains("show") || !o.worldBound.Overlaps(b)) continue;
+                        if (cls == "he-window" && e == Panel) continue; // pencere perdenin önünde, panel arkasında
+                        Problems.Add($"{name}: {who} ile {cls} üst üste {b} {o.worldBound}");
+                    }
+                foreach (var l in e.Query<Label>().ToList().Where(Shown))
+                {
+                    var box = l.contentRect;
+                    bool wraps = l.resolvedStyle.whiteSpace == WhiteSpace.Normal;
+                    var need = l.MeasureTextSize(l.text, wraps ? box.width : 0, wraps ? VisualElement.MeasureMode.AtMost : VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined);
+                    if (wraps ? need.y > box.height + 1 : need.x > box.width + 1) Problems.Add($"{name}: '{l.text}' kesiliyor");
+                    if (l.worldBound.xMax > b.xMax || l.worldBound.yMax > b.yMax) Problems.Add($"{name}: '{l.text}' {who}dan taşıyor");
+                }
+            }
+            Debug.Log($"HEDEF {name}: panel {Panel.worldBound}, kart {(Shown(Card) ? Card.worldBound.ToString() : "yok")}");
+        }
+    }
+}

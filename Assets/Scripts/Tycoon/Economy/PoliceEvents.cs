@@ -180,7 +180,7 @@ namespace Casino.Tycoon
 
         public override Outcome Choose(string key)
         {
-            if (key == "pay") G.Add(Stat.Heat, -PoliceNumbers.BribeHeat(Price), "Haydar looks away");
+            if (key == "pay") G.Add(Stat.Heat, -PoliceNumbers.BribeHeat(Price, Goals.Has(VenueDefs.FiveQuietNights)), "Haydar looks away");
             else
             {
                 G.Add(Stat.Heat, PoliceNumbers.RefuseHeat, "Refused Haydar");

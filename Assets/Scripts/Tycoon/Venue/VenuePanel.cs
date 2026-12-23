@@ -77,7 +77,12 @@ namespace Casino.Tycoon
             buy.EnableInClassList("off", why != null);
             side.Add(buy);
             if (why != null) side.Add(Hud.Text(why, "vs-why"));
-            else if (price < r.price) side.Add(Hud.Text($"Was {Lang.Money(r.price)}", "vs-why good"));
+            else if (price < r.price)
+            {
+                var was = Hud.Text($"Was {Lang.Money(r.price)}", "vs-why"); // Hud.Text tek sınıf alır
+                was.AddToClassList("good");
+                side.Add(was);
+            }
         }
 
         /// Seçili eşyanın panelinde, fiyatın altında: mekâna ne katar? Neonun iki yüzü alınmadan görünsün.

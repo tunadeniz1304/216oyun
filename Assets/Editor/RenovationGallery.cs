@@ -72,12 +72,12 @@ namespace Casino.EditorTools
                 string name = r.kind.ToString().ToLowerInvariant();
                 yield return Look(r.kind);
                 Shot(name + "_1_before");
-                int cash = G.Cash;
+                int cash = G.Cash, price = Works.Price(r); // ilkinden sonraki yarı fiyatına (Goals)
                 Click(MenuButton("Venue"));
                 yield return 5;
                 Click(BuyButton(r));
                 yield return 5;
-                Check(Renovation.Has(r.kind) && G.Cash == cash - r.price, $"{r.name} alınamadı: {G.Cash}");
+                Check(Renovation.Has(r.kind) && G.Cash == cash - price, $"{r.name} alınamadı: {G.Cash}");
                 if (r.kind == RenovationKind.Walls) { yield return 30; Shot("panel_bought"); }
                 Click(MenuButton("Venue"));
                 yield return Look(r.kind);
