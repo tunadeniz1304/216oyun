@@ -102,6 +102,12 @@ namespace Casino.EditorTools
             Row("Hacizle biten (iflas)", Share(all.Count(r => r.ending == Debt.Ending), n));
             Row("Oyun başına baskın", all.Average(r => r.raids).ToString("0.0", us));
             for (int v = 1; v <= 3; v++) { int nights = all.Sum(r => r.at[v]); Row($"Gece başına kâr, {v}. mekân", nights == 0 ? "-" : "$" + N(all.Sum(r => (long)r.profit[v]) / (double)nights)); }
+            int casino = all.Sum(r => r.at[3]), whales = all.Sum(r => r.whales);
+            if (casino > 0)
+            {
+                Row("Kumarhanede sahneli gece", Share(all.Sum(r => r.shows), casino));
+                Row("Kumarhanede balinalı gece", Share(whales, casino) + (whales > 0 ? $", balina başına kasaya ${N(all.Sum(r => (long)r.whaleTake) / (double)whales)}" : ""));
+            }
             Row("Son kasa, ortanca (%10-%90)", $"${N(Pick(all.Select(r => r.cash), .5))} (${N(Pick(all.Select(r => r.cash), .1))} - ${N(Pick(all.Select(r => r.cash), .9))})");
             Row("Bittiği gece, ortanca", N(Pick(all.Select(r => r.nights), .5)));
             Row("Sonda itibar / ısı / güven", $"{all.Average(r => r.reputation):0} / {all.Average(r => r.heat):0} / {all.Average(r => r.trust):0}");

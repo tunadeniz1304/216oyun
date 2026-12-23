@@ -30,6 +30,8 @@ namespace Casino.EditorTools
         /// Isı bunu geçince polise karşı oda ve ön yüz alır.
         public float heatWorry = 101;
         public int fund;
+        /// Kumarhanede VIP masasını balinanın oturacağı kasa payıyla kurar.
+        public bool whales;
     }
 
     /// Tek oyunun sonucu.
@@ -43,6 +45,8 @@ namespace Casino.EditorTools
         public float reputation, heat, trust;
         /// "basamak/oyun" başına kasanın kazancı, masa-gece sayısı ve masaya yatırılan para.
         public Dictionary<string, (long take, int nights, long price)> games = new();
+        /// Sahnede sanatçının olduğu gece, gelen balina ve balinaların kasaya bıraktığı (kazandılarsa eksi).
+        public int shows, whales, whaleTake;
         public bool Finished => ending == Game.NightsDone;
         public int Profit => profit.Sum();
     }
@@ -53,8 +57,8 @@ namespace Casino.EditorTools
     {
         public static readonly BotStyle[] Styles =
         {
-            new() { key = "careful", name = "Temkinli", reserveNights = 1.5f, bank = 1, payback = 25, edge = .085f, attention = .95f, traits = new[] { Trait.Fair, Trait.Careful, Trait.Generous }, cardShare = .15f, guards = 2, technician = true, cleaner = true, repairs = true, moveSpare = .5f, heatWorry = 20, fund = 1 },
-            new() { key = "balanced", name = "Dengeli", reserveNights = 1, bank = .8f, payback = 25, invest = .5f, edge = .085f, attention = .85f, traits = new[] { Trait.Fair, Trait.Generous, Trait.Careful, Trait.Bold }, cardShare = .15f, guards = 1, technician = true, cleaner = true, repairs = true, loans = true, moveSpare = .15f, heatWorry = 35, fund = 1 },
+            new() { key = "careful", name = "Temkinli", reserveNights = 1.5f, bank = 1, payback = 25, edge = .085f, attention = .95f, traits = new[] { Trait.Fair, Trait.Careful, Trait.Generous }, cardShare = .15f, guards = 2, technician = true, cleaner = true, repairs = true, moveSpare = .5f, heatWorry = 20, fund = 1, whales = true },
+            new() { key = "balanced", name = "Dengeli", reserveNights = 1, bank = .8f, payback = 25, invest = .5f, edge = .085f, attention = .85f, traits = new[] { Trait.Fair, Trait.Generous, Trait.Careful, Trait.Bold }, cardShare = .15f, guards = 1, technician = true, cleaner = true, repairs = true, loans = true, moveSpare = .15f, heatWorry = 35, fund = 1, whales = true },
             new() { key = "greedy", name = "Açgözlü", reserveNights = .5f, bank = .5f, payback = 30, invest = 1, edge = .17f, attention = .8f, traits = new[] { Trait.Greedy, Trait.Bold }, cardShare = .5f, repairs = true, loans = true, moveSpare = .1f },
             new() { key = "careless", name = "Dikkatsiz", payback = 1000, edge = 1, attention = .3f, cardShare = 1, loans = true, shark = true, random = true },
         };
@@ -69,6 +73,8 @@ namespace Casino.EditorTools
         public Game Game => g;
         /// Doluysa her gecenin defteri buraya yazılır: bot neden böyle yaptı?
         public System.Text.StringBuilder diary;
+        /// Test ve deneme: oyun kurulunca bir kere çağrılır, bot oradan sürdürür.
+        public Action<Game> begin;
 
         public BotPlayer(BotStyle style, int seed, int nights = Tuning.Nights, string only = null)
         {
@@ -89,6 +95,7 @@ namespace Casino.EditorTools
                 result.seed = seed;
                 if (!map.Buy(VenueDefs.Of(1))) throw new InvalidOperationException("ilk mekân alınamadı");
                 result.entered[1] = 1;
+                begin?.Invoke(g);
                 while (g.Phase != Phase.Over && g.Night <= last)
                 {
                     dayTime.Start(); Day(); dayTime.Stop();
@@ -161,6 +168,8 @@ namespace Casino.EditorTools
             int t = Tier, profit = g.Report.Profit;
             diary?.AppendLine($"G{g.Night} m{t} kasa {g.Cash} kâr {profit} itb {g.Get(Stat.Reputation):0} ısı {g.Get(Stat.Heat):0} güv {g.Get(Stat.Trust):0} mem {g.Get(Stat.Satisfaction):0} müş {sim.Guests.Count} ödenmeyen {sim.Unpaid} | {string.Join(", ", Hall.items.Where(i => HouseEdge.Of(i.type) != null).Select(i => i.type))} | {string.Join("; ", g.Report.lines.Where(l => l.stat == Stat.Cash).Select(l => (l.day ? "*" : "") + l.why + " " + l.amount.ToString("0")))}");
             result.at[t]++; result.profit[t] += profit; result.best = Mathf.Max(result.best, profit);
+            if (StageRoom.On) result.shows++;
+            foreach (var w in sim.Guests) if (w.kind == GuestType.Whale && w.hands > 0) { result.whales++; result.whaleTake -= w.Net; }
             foreach (var table in sim.Plan.tables)
             {
                 if (table.hands == 0) continue;
@@ -317,11 +326,27 @@ namespace Casino.EditorTools
             if (tables < (Tier > 1 ? 2 : style.guards > 1 ? 4 : 99)) return; // küçük salonda fedainin maaşı kârı yer
             if (staff.Count(Role.Guard) < style.guards * Mathf.Min(Tier, 2)) Hire(Role.Guard);
             if (Tier < 2) return;
+            Performers();
             if (style.technician && !staff.Has(Role.Technician) && Hall.items.Count(d => ItemStats.Breaks(d.type)) >= 3) Hire(Role.Technician);
             if (style.cleaner && !staff.Has(Role.Janitor)) Hire(Role.Janitor);
             if (Hall.items.Exists(d => d.type == "bar") && !style.random && !staff.Has(Role.Waiter)) Hire(Role.Waiter);
             if (style.guards > 1) { if (!staff.Has(Role.Doorman)) Hire(Role.Doorman); if (!staff.Has(Role.Accountant)) Hire(Role.Accountant); }
         }
+
+        /// Sahneye çıkacak sanatçı, maaşından çok kazandıracaksa.
+        void Performers()
+        {
+            if (style.random || !Rooms.Has(RoomKind.Stage) || staff.WhyLocked(Role.Singer) != null) return;
+            for (int i = staff.Count(Role.Singer); i < StaffTuning.Max(Role.Singer); i++)
+            {
+                Look();
+                var pool = staff.Pool(Role.Singer);
+                int at = 0;
+                for (int k = 1; k < pool.Count; k++) if (Draw(pool[k]) > Draw(pool[at])) at = k;
+                if (Draw(pool[at]) <= 0 || staff.Hire(Role.Singer, at) == null) return;
+            }
+        }
+        float Draw(Worker w) => Income(plan, ShowNumbers.Appeal(w.skill), times: ShowNumbers.Demand(w.skill)) - now - w.wage;
 
         // ---------- alışveriş ----------
         int Nightly => costs.RentDue + costs.PowerDue + costs.WagesDue;
@@ -404,15 +429,15 @@ namespace Casino.EditorTools
             now = Income(plan, 0);
         }
 
-        /// Gecelik tahmini oyun ve içki geliri. Var olan masalara extra ve appeal eklenince ne olur?
-        float Income(NightPlan p, float appeal, ItemData extra = null, bool bar = false)
+        /// Gecelik tahmini oyun ve içki geliri. Var olan masalara extra ve appeal eklenince, gelmek isteyenler times katına çıkınca ne olur?
+        float Income(NightPlan p, float appeal, ItemData extra = null, bool bar = false, float times = 1)
         {
             float seats = 0, each = 0, budget = budgetNow;
             void Count(string type, float edge, int n) { seats += n; each += n * PerGuest(type, edge, budget); }
             foreach (var t in p.tables) if (t.open && !t.vip) Count(t.type, t.edge, t.seats);
             if (extra != null) { Count(extra.type, HouseEdge.Edge(extra), Seats(extra)); appeal += NightNumbers.GameAppeal; }
             if (seats == 0) return 0;
-            int want = NightNumbers.Demand(Tier, g.Get(Stat.Reputation), appealNow + appeal, demandNow, 1000), room = NightNumbers.Demand(3, 100, 100, 100, Mathf.RoundToInt(seats));
+            int want = NightNumbers.Demand(Tier, g.Get(Stat.Reputation), appealNow + appeal, demandNow * times, 1000), room = NightNumbers.Demand(3, 100, 100, 100, Mathf.RoundToInt(seats));
             // yer ile çekicilik birbirini bekler: şimdilik işe yaramayan fazlalığa da pay verilmezse bot ikisini de hiç büyütmez
             int least = Mathf.Min(want, room);
             float guests = least + Ahead * (Mathf.Min(Mathf.Max(want, room), least * 1.5f) - least);
@@ -422,16 +447,17 @@ namespace Casino.EditorTools
         static int Seats(ItemData d) => Catalog.Build(d).seats.Count(s => s.kind is SeatKind.Table or SeatKind.Slot);
 
         // ---------- seçenekler ----------
-        ItemData New(ItemDef def)
+        ItemData New(ItemDef def, float most = 1)
         {
             var d = def.NewData();
+            float limit = Mathf.Min(style.edge, most);
             if (HouseEdge.Of(def.key) is { } game)
             {
-                if (game.machine) HouseEdge.SetPayout(d, Mathf.RoundToInt(100 - style.edge * 100));
+                if (game.machine) HouseEdge.SetPayout(d, Mathf.RoundToInt(100 - limit * 100));
                 else
                 {
                     int best = 0;
-                    for (int i = 1; i < game.rules.Length; i++) if (game.rules[i].edge <= style.edge && game.rules[i].edge > game.rules[best].edge || game.rules[best].edge > style.edge && game.rules[i].edge < game.rules[best].edge) best = i;
+                    for (int i = 1; i < game.rules.Length; i++) if (game.rules[i].edge <= limit && game.rules[i].edge > game.rules[best].edge || game.rules[best].edge > limit && game.rules[i].edge < game.rules[best].edge) best = i;
                     HouseEdge.SetRule(d, best);
                 }
                 // eski tesisatın kaldırdığı kadar makine
@@ -566,7 +592,15 @@ namespace Casino.EditorTools
             float gain = -r.rent; int extra = 0; string item = null;
             foreach (var (room, mod, amount) in VenueNumbers.Rooms(Tier))
                 if (room == r.kind) gain += mod == Mod.Appeal ? Income(plan, amount) - now : mod == Mod.Comfort ? amount * Comfort : 0;
-            if (r.only.Length > 0)
+            if (r.kind == RoomKind.Stage)
+            {
+                // sahne eşyasıyla gelir, sanatçısıyla değerlenir: hepsi birlikte sorulur
+                int pair = StaffTuning.Max(Role.Singer);
+                float appeal = pair * ShowNumbers.Appeal(3);
+                foreach (var (room, mod, amount) in VenueNumbers.Rooms(Tier)) if (room == r.kind && mod == Mod.Appeal) appeal += amount;
+                gain = Income(plan, appeal, times: Mathf.Pow(ShowNumbers.Demand(3), pair)) - now - r.rent - pair * StaffTuning.Wage(Role.Singer, 3);
+            }
+            else if (r.only.Length > 0)
             {
                 item = r.only[0];
                 var d = Catalog.Get(item).NewData();
@@ -575,11 +609,14 @@ namespace Casino.EditorTools
                 if (item == "bar") gain += Income(plan, 0, null, true) - now - StaffTuning.Wage(Role.Bartender, 3);
             }
             ItemDef table = null;
+            // balina bekleyen, VIP masasının payını onun sevdiğinin üstüne çıkarmaz
+            float most = style.whales && Tier >= WhaleNumbers.Tier ? NightNumbers.Of(GuestType.Whale).tolerance / 100 : 1;
             if (r.kind == RoomKind.Vip)
             {
                 // odaya konacak masa: zengin müşteriden en çok kazandıran
-                table = HouseEdge.Games.Where(x => HouseEdge.NeedsDealer(x.key)).Select(x => Catalog.Get(x.key)).Where(OnSale).OrderByDescending(x => PerGuest(x.key, HouseEdge.Edge(New(x)), 1)).First();
-                var d = New(table);
+                table = HouseEdge.Games.Where(x => HouseEdge.NeedsDealer(x.key)).Select(x => Catalog.Get(x.key)).Where(OnSale)
+                    .Where(x => HouseEdge.Edge(New(x, most)) <= most + .0001f).OrderByDescending(x => PerGuest(x.key, HouseEdge.Edge(New(x, most)), 1)).First();
+                var d = New(table, most);
                 extra = ItemStats.Price(d);
                 var t = NightNumbers.Of(GuestType.Gambler);
                 float budget = (t.minBudget + t.maxBudget) / 2f * t.risk * Pocket * NightNumbers.VipPocket;
@@ -595,7 +632,7 @@ namespace Casino.EditorTools
                 {
                     if (!rooms.Buy(r)) return false;
                     if (item != null) return Put(Catalog.Get(item).NewData(), r.kind);
-                    return table == null || Put(New(table), r.kind);
+                    return table == null || Put(New(table, most), r.kind);
                 },
             });
         }
