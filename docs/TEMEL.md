@@ -255,6 +255,33 @@ G.StopSkipping();                                // F1'den hızlı geçilen gece
 - Baskın kayda girmez. Baskın gecesi oyunu kapatan o akşamdan sürer ve aynı baskın yine gelir.
 - Devriye ve ışık düğmesi (L) yalnız 1. mekânda. Işık kapalıyken `G.LightsOff` doğrudur ve oyunlar durur.
 
+## Hedefler ve unvanlar
+
+Yedi hedefi, ödüllerini ve unvanları `Economy/Goals.cs` tutar. Ödül hedef bitince bir kez verilir. Sağ üstteki panel, kutlama kartı ve haritadaki kilit kendiliğinden güncellenir.
+
+```csharp
+G.Find<Goals>()?.Reach(Goals.NumberOne);         // hedefi bitirir, ödülünü verir
+Goals.Has(Goals.FirstWhale);                     // bitti mi?
+G.Find<Goals>().Title;                           // "Club Boss"; ilk mekândan önce null
+G.Find<Goals>().Reached += goal => …;            // hedef şimdi bitti: büyük sahne buradan başlar
+PoliceNumbers.BribeHeat(paid, Goals.Has(VenueDefs.FiveQuietNights));   // komisere ödenen paranın düşürdüğü ısı
+```
+
+| İş | Ne yapar |
+| --- | --- |
+| #327 | Her sıralamada birinciysek `Reach(Goals.NumberOne)` |
+| #331, #338 | Bir şey çağırmaz: mekâna girilince "Open the nightclub" ve "Open the casino" kendisi biter. Unvan `VenueDef.title` içinde |
+| #336 | VIP olaylarının ödülle açılan kısmı: `Goals.Has(Goals.FirstWhale)` |
+| #339 | Balina ağırlanınca `Reach(Goals.FirstWhale)` |
+| #340 | Büyük sahneyi `Reached` ile başlatır; `goal.key` hangi hedef olduğunu söyler |
+| #341 | `Title`, hedefler için `Goals.All` ve `Goals.Has` |
+
+- `Reach` tekrar çağrılabilir, ikincisi bir şey yapmaz. Hedef kendi mekânından önce bitmez: 2. mekânda 1 numara olan, 3. mekânda yeniden söylemeli.
+- Baskınsız geceyi `Goals` kendisi sayar (2. mekândan itibaren, `Police.Counter` ile). Atlatılan baskın da sayımı sıfırlar.
+- Hedef gece biterse oyun kaydedilmeden kapanınca ödülüyle birlikte geri gider.
+- Liste kapalıdır: "Rafta" olan hedefler eklenmez.
+- `Slot.Right` içindeki ilk panel artık hedeflerdir, seninki altına gelir. Eşya paneli açıkken hedefler küçülür.
+
 ## Olay nasıl eklenir
 
 Her olay **tek küçük bir sınıf**. `Tycoon/Events/` içine yaz, `Events` onu kendiliğinden bulur. Yazıları hazır: `EventTexts` (docs/OLAYLAR.md'deki numarayla). `Game.cs`, `Events*.cs` ve ekran değişmez.

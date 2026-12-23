@@ -36,8 +36,6 @@ namespace Casino.Tycoon
     public class CityMap : GameSystem
     {
         // ---------- kurallar ----------
-        bool goalsForced; // yalnız F1 menüsünden, kaydedilmez
-
         int Tier => G.Venue?.tier ?? 0;
 
         /// Bu mekân şimdi alınabilir mi? Alınamıyorsa hangi şart eksik?
@@ -67,10 +65,9 @@ namespace Casino.Tycoon
             return c;
         }
 
-        /// Hedefleri bilen sistem gelene kadar (#326) hiçbir hedef bitmiş sayılmaz.
+        /// Hedefleri Goals bilir. O yoksa (testte) hiçbir hedef bitmiş sayılmaz.
         public bool GoalDone(string goal)
         {
-            if (goalsForced) return true;
             foreach (var s in G.Systems) if (s is IVenueGoals g && g.IsDone(goal)) return true;
             return false;
         }
@@ -103,6 +100,7 @@ namespace Casino.Tycoon
             b.RemoveAt(0);
             b.Insert(0, new Glyph(Glyph.Kind.Map, 26));
             G.Changed += (_, _, _) => Refresh();
+            if (G.Find<Goals>() is { } goals) goals.Reached += _ => Refresh();
         }
 
         /// Gündüzden haritaya geçer. Açık bir olay kartı varken geçilmez: kart cevapsız kalmasın, arkada tuşlarla seçilmesin.
@@ -261,7 +259,7 @@ namespace Casino.Tycoon
             var (cls, _, _) = State(v);
             Head(v.district.ToString().ToUpperInvariant(), v.name, cls, cls switch { "mine" => "Your place", "past" => "You moved out", "sale" => "For sale", _ => "Locked" });
             card.Add(Hud.Text(v.about + " " + VenueDefs.About(v.district), "map-say"));
-            if (v.tier == Tier && v.title != null) Row("Your title", v.title);
+            if (v.tier == Tier && v.title != null) Row("Your title", G.Find<Goals>()?.Title ?? v.title);
             Row("Price", Lang.Money(v.price));
             Row("Rooms", $"Up to {v.rooms}");
 
@@ -310,15 +308,6 @@ namespace Casino.Tycoon
             Row("Guests a night", r.guests.ToString());
             Row("Earned this week", Lang.Money(r.week));
         }
-
-        // ---------- deneme ----------
-        public override void Dev(DevMenu m)
-        {
-            m.Row("Venue goals", () => goalsForced ? "all done" : "as played", ("−", () => FinishGoals(false)), ("+", () => FinishGoals(true)));
-        }
-
-        /// Hedef sistemi (#326) gelene kadar kilidin açıldığını görmek için.
-        public void FinishGoals(bool on) { goalsForced = on; Refresh(); }
 
         // ---------- çizim öğeleri ----------
         /// Haritanın bir katı. Yalnız kendisi değişince yeniden çizilir.

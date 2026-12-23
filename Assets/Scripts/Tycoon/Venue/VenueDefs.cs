@@ -15,7 +15,7 @@ namespace Casino.Tycoon
         /// Gereken itibar. 0: itibar sorulmaz.
         public int reputation;
         public string name, about;
-        /// Mekânı alana verilen unvan; ara sahnenin sonunda ve haritadaki kartta yazar. 2. ve 3. mekânınkini #326 ve #331 yazar.
+        /// Mekânı alana verilen unvan; ara sahnenin sonunda, haritadaki kartta ve mekânı açma hedefinin ödülünde (Goals) yazar.
         public string title;
         public District district;
         public VenueGoal[] goals = Array.Empty<VenueGoal>();
@@ -43,14 +43,14 @@ namespace Casino.Tycoon
             },
             new()
             {
-                tier = 2, name = "Nightclub", about = "An old warehouse behind a nightclub.", district = District.Market, price = 6000, rooms = 6, reputation = 45,
+                tier = 2, name = "Nightclub", title = "Club Boss", about = "An old warehouse behind a nightclub.", district = District.Market, price = 6000, rooms = 6, reputation = 45,
                 goals = new VenueGoal[] { new() { key = FirstRenovation, text = "Do your first renovation" }, new() { key = SecondTable, text = "Place a second game table" } },
                 games = new[] { "slot", "fortune", "roulette", "blackjack", "rocket", "mines" }, extras = new[] { "VIP room" },
                 place = CityDrawing.Place.Nightclub, hall = Empty,
             },
             new()
             {
-                tier = 3, name = "Casino", about = "The basement of a seaside hotel.", district = District.Coast, price = 15000, rooms = 9, reputation = 70,
+                tier = 3, name = "Casino", title = "Casino Baron", about = "The basement of a seaside hotel.", district = District.Coast, price = 15000, rooms = 9, reputation = 70,
                 goals = new VenueGoal[] { new() { key = FiveQuietNights, text = "5 nights in a row without a raid" } },
                 games = new[] { "videopoker" }, extras = new[] { "Stage", "Whales" },
                 place = CityDrawing.Place.Casino, hall = Empty,

@@ -73,6 +73,7 @@ namespace Casino.Tycoon
             G.Add(Stat.Cash, -Price(r), r.name);
             Do(r.kind);
             G.Count(Counter); // fiyat sorulduktan sonra: ödülün bittiğini sayaçtan anlayan sistem bu alışı da indirimli görür
+            G.Find<Goals>()?.Reach(VenueDefs.FirstRenovation);
             return true;
         }
 

@@ -1,0 +1,169 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Casino.Tycoon
+{
+    /// Sağ üst köşe: sıradaki mekâna ne kadar kaldı ve açık hedefler. Hedef bitince altında birkaç saniye kutlama kartı durur.
+    /// Kural yazmaz: şartları haritaya (CityMap.CanBuy), hedefleri Goals'a sorar.
+    public class GoalsView : MonoBehaviour
+    {
+        public static GoalsView I;
+
+        /// Kutlama kartının ekranda kaldığı süre ve sıradakinden önceki boşluk.
+        const float Shows = 4.5f, Gap = .4f;
+
+        Goals goals;
+        Game game;
+        TycoonHud hud;
+        VisualElement panel, layer, card;
+        Label what, gift;
+        readonly Queue<Goal> waiting = new();
+        float until, nextLook;
+        string drawn;
+
+        /// Kutlama kartı ekranda mı?
+        public bool Celebrating => card.ClassListContains("show");
+
+        public static void Attach(TycoonHud hud, Goals goals, Game game)
+        {
+            var v = new GameObject("GoalsView").AddComponent<GoalsView>();
+            v.goals = goals;
+            v.game = game;
+            v.hud = hud;
+            v.Build();
+            I = v;
+        }
+
+        void Build()
+        {
+            panel = hud.Panel("Goals", Slot.Right, When.Always, "Goals");
+            panel.AddToClassList("goals");
+
+            // kutlama kendi katında: açık pencerenin perdesi üstünü örtmesin
+            layer = TycoonHud.Box("root", hud.GetComponent<UIDocument>().rootVisualElement);
+            layer.styleSheets.Add(Resources.Load<StyleSheet>("UI/Hud"));
+            layer.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/Goals"));
+            layer.style.unityFontDefinition = FontDefinition.FromFont(Resources.Load<Font>("UI/Inter-SemiBold"));
+            card = TycoonHud.Box("panel goal-card", layer);
+            TycoonHud.Box("goal-star", card).Add(new Icon(Ico.Star, 30));
+            var words = TycoonHud.Box("goal-words", card);
+            words.Add(Hud.Text("GOAL DONE", "goal-head"));
+            words.Add(what = Hud.Text("", "goal-name"));
+            words.Add(gift = Hud.Text("", "goal-gift"));
+
+            goals.Reached += waiting.Enqueue;
+        }
+
+        void OnDestroy() { if (I == this) I = null; }
+
+        void Update()
+        {
+            if (Game.I != game) { layer.RemoveFromHierarchy(); Destroy(gameObject); return; }
+            panel.EnableInClassList("slim", Hud.I.SideOpen); // yanda eşya paneli varken yalnız çubuk kalır
+            if (Time.unscaledTime >= nextLook)
+            {
+                nextLook = Time.unscaledTime + .1f;
+                Draw();
+            }
+            Celebrate();
+        }
+
+        // ---------- köşe paneli ----------
+        /// Yalnız yazan bir şey değişince yeniden çizer, düğme tıklanırken yerinde kalsın.
+        void Draw()
+        {
+            var next = game.Venue == null ? null : VenueDefs.Of(game.Venue.tier + 1);
+            var map = game.Find<CityMap>();
+            var check = next == null ? null : map.CanBuy(next);
+            var open = goals.Open;
+
+            string now = $"{goals.Title}|{goals.QuietNights}|{game.Phase}";
+            if (check != null) foreach (var t in check.terms) now += $"|{t.need} {t.now} {t.done}";
+            foreach (var g in open) now += "|" + g.key;
+            if (now == drawn || game.Venue == null) return;
+            drawn = now;
+
+            panel.Clear();
+            panel.EnableInClassList("ready", check?.Ok == true);
+            panel.Add(Hud.Text(next != null ? "NEXT VENUE" : "YOUR TITLE", "goals-head"));
+            panel.Add(Hud.Text(next?.name ?? goals.Title, "goals-name"));
+
+            // sıradaki mekânı açmak da bir hedef: çubuğu ve ödülü yukarıda durur
+            var opening = System.Array.Find(Goals.All, g => g.title != null && next != null && g.title == next.title);
+            if (opening != null) panel.Add(Hud.Text(Reward(opening), "goals-reward"));
+            if (check != null)
+            {
+                var terms = TycoonHud.Box("goals-terms", panel);
+                foreach (var t in check.terms) Term(terms, t);
+                if (check.Ok) Ready(map);
+            }
+
+            if (open.Count == 0)
+            {
+                if (next == null) panel.Add(Hud.Text("Every goal is done.", "goals-reward"));
+                return;
+            }
+            var list = TycoonHud.Box("goals-list", panel);
+            list.Add(Hud.Text("GOALS", "goals-head"));
+            foreach (var g in open) Row(list, g);
+        }
+
+        static string Reward(Goal g) => "Reward: " + g.reward;
+
+        static void Term(VisualElement list, BuyTerm t)
+        {
+            var box = TycoonHud.Box("goals-term" + (t.done ? " done" : ""), list);
+            var row = TycoonHud.Box("goals-row", box);
+            if (t.done) row.Add(new Icon(Ico.Check, 17));
+            row.Add(Hud.Text(t.need.ToString(), "goals-key"));
+            row.Add(Hud.Text(t.now, "goals-now"));
+            TycoonHud.Box("meter-fill " + (t.done ? "good" : "gold"), TycoonHud.Box("meter", box)).style.width = Length.Percent(t.progress * 100);
+        }
+
+        void Ready(CityMap map)
+        {
+            if (game.Phase != Phase.Day) { panel.Add(Hud.Text("Ready. Buy it in the morning.", "goals-ready")); return; }
+            panel.Add(Hud.Btn(Ico.Door, "Buy it on the map", () => { if (!map.Open()) Sfx.Play("no"); }, null, "goals-buy"));
+        }
+
+        void Row(VisualElement list, Goal g)
+        {
+            var box = TycoonHud.Box("goals-goal", list);
+            box.Add(new Icon(Ico.Star, 19));
+            var words = TycoonHud.Box("goals-words", box);
+            var row = TycoonHud.Box("goals-row", words);
+            row.Add(Hud.Text(g.text, "goals-text"));
+            if (g.key == VenueDefs.FiveQuietNights) row.Add(Hud.Text($"{goals.QuietNights} / {GoalNumbers.QuietNights}", "goals-now"));
+            words.Add(Hud.Text(Reward(g), "goals-reward"));
+        }
+
+        // ---------- kutlama ----------
+        /// Oyuncu salona bakabiliyorken gösterir: açılış sahnesi, olay kartı, harita ve rapor bitene kadar sırada bekler.
+        void Celebrate()
+        {
+            bool free = !GameMode.FullScreen && !VenueIntro.Playing && game.Find<Events>()?.Card == null;
+            layer.style.display = free ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!free) { until += Time.unscaledDeltaTime; return; } // araya giren kart süreyi yemesin
+            Place();
+            if (Celebrating) { if (Time.unscaledTime >= until) { card.RemoveFromClassList("show"); until = Time.unscaledTime + Gap; } return; }
+            if (waiting.Count == 0 || Time.unscaledTime < until) return;
+
+            var g = waiting.Dequeue();
+            what.text = g.text;
+            gift.text = Reward(g);
+            card.AddToClassList("show");
+            until = Time.unscaledTime + Shows;
+            Sfx.Play("win");
+        }
+
+        /// Köşe panelinin hemen altı.
+        void Place()
+        {
+            var at = layer.WorldToLocal(panel.worldBound);
+            if (!(at.width > 1)) return;
+            card.style.right = layer.layout.width - at.xMax;
+            card.style.top = at.yMax + 10;
+        }
+    }
+}
