@@ -182,11 +182,14 @@ namespace Casino.EditorTools
             int n = W.data.items.Count;
             B.BeginPlace(Catalog.Get("chair")); yield return 3;
             InputSystem.QueueStateEvent(keys, new KeyboardState(Key.LeftShift)); yield return 2;
-            foreach (float x in new[] { -2.5f, 2.5f })
+            // komut satırında ekran ölçüsü resimden farklıdır: bazı noktalar arayüzün üstünde sanılır, sıradakine geçilir
+            foreach (var at in new[] { new Vector2(-2.5f, 0), new Vector2(2.5f, 0), new Vector2(0, -2.2f), new Vector2(2, -2), new Vector2(-1, -2.2f), new Vector2(2.5f, 1.5f) })
             {
-                Point(Floor(x, 0)); yield return 6;
-                Point(Floor(x, 0), Button.Left); yield return 3;
-                Point(Floor(x, 0)); yield return 4;
+                if (W.data.items.Count >= n + 2) break;
+                var px = Floor(at.x, at.y);
+                Point(px); yield return 6;
+                Point(px, Button.Left); yield return 3;
+                Point(px); yield return 4;
             }
             Check(W.data.items.Count == n + 2 && B.mode == BuildController.Mode.Place, $"Shift + click art arda koymadı: {n} {W.data.items.Count} {B.mode} {B.problem}");
             InputSystem.QueueStateEvent(keys, new KeyboardState()); yield return 3;

@@ -97,8 +97,9 @@ namespace Casino.Tycoon
             VisualElement Meter(Label under, string cls) => Box("meter-fill " + cls, Box("meter", under.parent));
             nightName = Stat("NIGHT", out night); Stat("CASH", out cash); Stat("REPUTATION", out rep); meterRep = Meter(rep, "gold"); Stat("HEAT", out heat); meterHeat = Meter(heat, "bad"); Stat("SATISFACTION", out joy); meterJoy = Meter(joy, "good"); Stat("CUSTOMER TRUST", out trust, true);
             tip = Box("he-tip", layer); tip.Add(Hud.Text("", "he-tip-text")); HideTip();
-            foreach (var (stat, name, about) in Gauges) Explain((stat switch { Stat.Reputation => rep, Stat.Heat => heat, Stat.Satisfaction => joy, _ => trust }).parent, stat, $"{name}: {about}");
+            foreach (var (stat, name, about) in Gauges) Explain(ValueOf(stat).parent, stat, $"{name}: {about}");
         }
+        Label ValueOf(Stat stat) => stat switch { Stat.Reputation => rep, Stat.Heat => heat, Stat.Satisfaction => joy, _ => trust };
         /// Fare göstergenin üzerindeyken altında tek cümle durur.
         void Explain(VisualElement gauge, Stat stat, string text)
         {
