@@ -160,6 +160,13 @@ namespace Casino.Tycoon
             // harita ilk günden anlamlı görünsün: rakiplerin geçmiş haftası biz yokken işlemiş gibi dolar
             var dice = G.Dice("rivals start");
             for (int i = 0; i < Week; i++) Trade(dice, 0);
+            // o hafta yalnız geçmişi doldurur: güçleri kaymasın, ilk gecenin müşterisi her oyunda aynı olsun
+            foreach (var r in Data.list)
+            {
+                int i = (int)DistrictOf(r.key);
+                r.reputation = RivalNumbers.Reputation[i];
+                r.appeal = RivalNumbers.Appeal[i];
+            }
             Compare();
         }
 

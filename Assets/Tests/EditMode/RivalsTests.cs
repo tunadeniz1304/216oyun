@@ -66,6 +66,11 @@ namespace Casino.Tests
                 Open(tier);
                 Assert.AreEqual(1, g.Value(Mod.Demand), $"mekân {tier}");
                 Assert.IsEmpty(g.Explain(Mod.Demand));
+                foreach (var d in All) // oyunun tohumu her seferinde başka: güç başlangıç sayısının tam kendisi olmalı
+                {
+                    Assert.AreEqual(RivalNumbers.Reputation[(int)d], Of(d).reputation);
+                    Assert.AreEqual(RivalNumbers.Appeal[(int)d], Of(d).appeal);
+                }
                 Game.Close();
             }
         }
