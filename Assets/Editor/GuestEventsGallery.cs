@@ -81,8 +81,9 @@ namespace Casino.EditorTools
             for (var e = Until(() => Events.Lives.Count(l => l.what is JackpotEvent) == 0, 10); e.MoveNext();) yield return e.Current;
             IsoCamera.I.Frame();
 
+            for (var e = NextNight(); e.MoveNext();) yield return e.Current;
+
             // ---------- 6.4 kasa yetmiyor ----------
-            for (var e = Until(() => Night.Inside.Any(x => x.table?.type == "slot" && x.hands > 0), 15); e.MoveNext();) yield return e.Current;
             int before = G.Cash;
             G.Set(Stat.Cash, 200, "Test");
             Check(Events.Try("6.3") == null, "ikinci jackpot olmadı");
@@ -137,7 +138,9 @@ namespace Casino.EditorTools
             Check(G.Report.notes.Count + G.Report.good.Count >= 1, "senedin sonucu raporda yok");
             Shot("6_report");
             G.NextDay();
-            yield return Quiet;
+            yield return Quiet * 6;
+            Check(G.Find<Press>().Data.page.key == NewsTexts.Star, "ünlünün haberi basılmadı: " + G.Find<Press>().Data.page.key);
+            Shot("6_paper");
             if (PaperView.I) PaperView.I.Close();
             Check(Mathf.Approximately(G.Explain(Mod.Demand).Find(l => l.why == "Star in the paper")?.times ?? 1, SpecialTuning.LeakDemand), "haber müşteri getirmedi");
 
@@ -170,9 +173,7 @@ namespace Casino.EditorTools
             for (var e = End(); e.MoveNext();) yield return e.Current;
             Check(G.Report.lines.Exists(l => l.stat == Stat.Reputation && l.why == "A coach of tourists"), "itibar düşmedi");
             G.NextDay();
-            yield return Quiet * 6;
-            Check(G.Find<Press>().Data.page.key == NewsTexts.Star, "ünlünün haberi basılmadı: " + G.Find<Press>().Data.page.key); // ilk sabah açılış haberinindi
-            Shot("6_paper");
+            yield return Quiet;
             if (PaperView.I) PaperView.I.Close();
 
             // ---------- kayıttan sürer ----------
@@ -192,6 +193,16 @@ namespace Casino.EditorTools
             Events.Data.waiting.Clear();
             Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed());
             for (var e = Again(); e.MoveNext();) yield return e.Current;
+        }
+
+        /// Geceyi bitirir, sabahı geçer, kapıları yeniden açar.
+        static IEnumerator NextNight()
+        {
+            for (var e = End(); e.MoveNext();) yield return e.Current;
+            G.NextDay();
+            yield return Quiet;
+            if (PaperView.I) PaperView.I.Close();
+            for (var e = Open(); e.MoveNext();) yield return e.Current;
         }
 
         /// Salonda oynayanlar olana kadar bekler.
