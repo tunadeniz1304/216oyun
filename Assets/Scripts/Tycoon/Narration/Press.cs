@@ -105,7 +105,7 @@ namespace Casino.Tycoon
         void Print(Heard h)
         {
             Data.fresh = h != null;
-            PressPhoto.Develop(h?.key);
+            PressPhoto.Develop(h?.key, key => NewsTexts.Of(key) is { ink: Ink.Sure or Ink.Always } && Data.heard.Exists(x => x != h && x.key == key));
             if (h == null) return;
             Data.heard.Remove(h);
 

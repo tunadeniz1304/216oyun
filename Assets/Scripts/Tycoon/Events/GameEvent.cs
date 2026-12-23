@@ -50,6 +50,8 @@ namespace Casino.Tycoon
 
         /// Kart ekrana gelince bir kere çağrılır. Etkisi olan iş Prepare'e değil buraya: Prepare iki kere sorulabilir.
         public virtual void Shown() { }
+        /// Kartın ilk cümlesi. times: daha önce kaç kez geldi.
+        public virtual string Intro(int times) => Text.Intro(times);
         /// {name}, {rival}, {cost} yerlerini doldurur.
         public virtual string Fill(string text) => text;
         /// Seçeneğin bedeli. Düğmede yazar, altyapı kasadan düşer.

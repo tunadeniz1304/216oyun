@@ -25,14 +25,18 @@ namespace Casino.Tycoon
             shots[story] = Shoot(at, size);
         }
 
-        /// Sabah: basılan haberin karesi kalır, gerisi atılır. story null: gazete yok.
-        public static void Develop(string story)
+        /// Sabah: basılan haberin karesi kalır, sırasını bekleyen haberinki saklanır, gerisi atılır. story null: gazete yok.
+        public static void Develop(string story, System.Predicate<string> waits)
         {
             if (shown) Object.Destroy(shown);
             shown = null;
             if (story != null) shown = Has(story) ? shots[story] : Has("") ? shots[""] : null;
-            foreach (var t in shots.Values) if (t && t != shown) Object.Destroy(t);
-            shots.Clear();
+            foreach (var key in new List<string>(shots.Keys))
+            {
+                if (key != story && waits(key)) continue;
+                if (shots[key] && shots[key] != shown) Object.Destroy(shots[key]);
+                shots.Remove(key);
+            }
         }
 
         /// Basılan gazetenin fotoğrafı.

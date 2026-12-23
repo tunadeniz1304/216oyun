@@ -294,7 +294,7 @@ namespace Casino.Tests
 
         [Test] public void Instalments_are_paid_night_by_night_and_survive_saving()
         {
-            const string title = "Jackpot, empty safe";
+            const string title = "Empty safe";
             EmptySafe();
             int cash = g.Cash;
             Answer("instalments");
