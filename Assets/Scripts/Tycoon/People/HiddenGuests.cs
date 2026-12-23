@@ -219,7 +219,7 @@ namespace Casino.Tycoon
         {
             void Make(GuestType kind)
             {
-                var g = Sim?.Inside.Find(x => x.table != null && x.kind is not (GuestType.Cheat or GuestType.Undercover));
+                var g = Sim?.Inside.Find(x => x.table != null && !x.vip && x.kind is not (GuestType.Cheat or GuestType.Undercover));
                 if (g != null) g.kind = kind;
             }
             int Inside(GuestType kind) => Sim?.Inside.Count(g => g.kind == kind) ?? 0;
