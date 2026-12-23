@@ -28,7 +28,7 @@ h2{font-size:20px;line-height:1.3;font-weight:600;margin:0}
 .tazelik button:disabled{opacity:.5;cursor:default}
 
 #ekip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 32px;margin:24px 0 0;padding:0;list-style:none}
-#ekip li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 14px;align-items:center;padding:14px 0;border-top:1px solid var(--cizgi);border-bottom:1px solid var(--cizgi)}
+#ekip li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 14px;align-items:center;margin-top:-1px;padding:14px 0;border-top:1px solid var(--cizgi);border-bottom:1px solid var(--cizgi)}
 .yuz{position:relative;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:17px;background:#E6EBF0;color:var(--ikinci)}
 .acik .yuz{background:var(--laci);color:#fff}
 .acik .yuz::after{content:"";position:absolute;right:-1px;bottom:-1px;width:14px;height:14px;border-radius:50%;background:#2F8F58;border:3px solid var(--zemin)}
@@ -173,7 +173,7 @@ body.detayli{padding-bottom:250px}
 "use strict";
 // İlk çizim yukarıdaki kayıttan gelir; sonra yalnız o günden beri değişenler GitHub'dan sorulur (yenileme başına 3 istek, girişsiz sınır saatte 60).
 const REPO = "tunadeniz1304/216oyun", API = `https://api.github.com/repos/${REPO}/`, NOBET = 368, ARA = 4 * 60e3, CEVRIMICI = 12 * 60e3;
-const AD = {tunadeniz1304: "Tuna", ahmetkrkyn0: "Ahmet", berkekus: "Berke"}, EKIP = ["OWNER", "MEMBER", "COLLABORATOR"];
+const AD = {tunadeniz1304: "Tuna", ahmetkrkyn0: "Ahmet", berkekus: "Berke", "Baris-Taylan-afk": "Barış", "berkeonc1999-rgb": "berkeonc1999-rgb"}, EKIP = ["OWNER", "MEMBER", "COLLABORATOR"];
 const DURUM = {bitti: "Bitti", suruyor: "Yapılıyor", hazir: "Alınabilir", bekliyor: "Bekliyor"};
 const $ = id => document.getElementById(id), ad = k => AD[k] || k, saat = t => new Date(t).toLocaleTimeString("tr-TR", {hour: "2-digit", minute: "2-digit"});
 const yap = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -313,11 +313,13 @@ function kart(j) {
 }
 function ciz() {
   H = hesapla(); const say = d => H.isler.filter(j => j.durum === d).length, simdi = Date.now();
-  $("ekip").replaceChildren(...Object.keys(AD).map(k => {
-    const p = veri.kisiler[k], acik = p && !p.cikti && simdi - p.son < CEVRIMICI, el = H.isler.filter(j => j.durum === "suruyor" && !j.ortak && j.o[0] === k);
-    const li = yap("li", acik ? "acik" : ""), y = yap("span", "yuz", ad(k)[0]), d = yap("div"), ust = yap("div"); y.setAttribute("aria-hidden", "true");
+  const cevrimici = k => { const p = veri.kisiler[k]; return !!p && !p.cikti && simdi - p.son < CEVRIMICI; };
+  // adı yukarıda yazmayan biri nöbete girerse GitHub adıyla görünür; çevrimiçi olanlar önce
+  $("ekip").replaceChildren(...[...new Set([...Object.keys(AD), ...Object.keys(veri.kisiler)])].sort((a, b) => cevrimici(b) - cevrimici(a)).map(k => {
+    const p = veri.kisiler[k], acik = cevrimici(k), el = H.isler.filter(j => j.durum === "suruyor" && !j.ortak && j.o[0] === k);
+    const li = yap("li", acik ? "acik" : ""), y = yap("span", "yuz", ad(k)[0].toUpperCase()), d = yap("div"), ust = yap("div"); y.setAttribute("aria-hidden", "true");
     ust.append(yap("b", "", ad(k)), " ", yap("span", "hal", acik ? "Çevrimiçi" : "Çevrimdışı"));
-    d.append(ust, yap("p", "", el.length ? el.map(j => `${j.no}. ${j.t}`).join(", ") : acik ? "Eli boş, sıradaki işi alacak" : p ? `Son görülme ${new Date(p.son).toDateString() === new Date().toDateString() ? "bugün" : new Date(p.son).toLocaleDateString("tr-TR", {day: "numeric", month: "long"})} ${saat(p.son)}` : "Nöbete henüz girmedi"));
+    d.append(ust, yap("p", "", el.length ? el.map(j => `${j.no}. ${j.t}`).join(", ") : acik ? say("hazir") ? "Eli boş, sıradaki işi alacak" : "Eli boş, hazır iş yok" : p ? `Son görülme ${new Date(p.son).toDateString() === new Date().toDateString() ? "bugün" : new Date(p.son).toLocaleDateString("tr-TR", {day: "numeric", month: "long"})} ${saat(p.son)}` : "Nöbete henüz girmedi"));
     li.append(y, d); return li;
   }));
   $("cubuk").replaceChildren(...Object.keys(DURUM).filter(d => say(d) || d !== "suruyor").map(d => { const li = yap("li", d); li.style.flex = `${say(d)} 1 0`; li.append(yap("i"), yap("b", "", say(d)), DURUM[d].toLocaleLowerCase("tr-TR")); return li; }));
