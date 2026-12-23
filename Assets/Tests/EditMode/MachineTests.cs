@@ -139,7 +139,7 @@ namespace Casino.Tests
         static NightSim Night(int seed, int tier, params (string key, float edge)[] tables) => new(new NightPlan { seed = seed, guests = 9, tier = tier, tables = tables.Select((t, i) => new GameTable { id = i, type = t.key, edge = t.edge, seats = 1 }).ToList() });
 
         /// Gece hesabının şans düzeltmesi (NightNumbers.Leash) açıkken bir makinenin bir gecede bıraktığı pay. Büyük ödeme seyrek geldikçe pay panelde yazanın altında kalır; varsayılan
-        /// ayarda üçü de kasaya kazandırır, video pokerin 8/5 ve 9/6 tabloları ise zarar eder (45 elde yüzde -1,1 ve -3,4). Sapma gece hesabının kendisinden gelir (slotta da var); orada düzelirse alttaki sınırlar paneldeki sayıya yaklaşır.
+        /// ayarda üçü de kasaya kazandırır, video pokerin 8/5 tablosu yüzde 2,3 bırakır, 9/6 tablosu yüzde 0,6 götürür. Sapma gece hesabının kendisinden gelir (slotta da var); video pokerde düzeltme bu yüzden yumuşaktır (GameInfo.leash, #391).
         [TestCase("rocket", .05f, .008f, 600)] [TestCase("mines", .05f, .008f, 600)] [TestCase("videopoker", .0501f, .02f, 6000)] public void A_night_keeps_less_than_the_panel_says_but_still_earns(string key, float edge, float less, int nights)
         {
             double take = 0, bets = 0; for (int seed = 0; seed < nights; seed++) { var s = Night(seed, 2, Enumerable.Repeat((key, edge), 5).ToArray()); s.Run(80); s.Close(); take += s.Plan.tables.Sum(t => t.take); bets += s.Plan.tables.Sum(t => t.bets); }
