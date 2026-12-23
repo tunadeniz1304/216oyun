@@ -68,7 +68,7 @@ namespace Casino
         /// Boşluk: durdur ya da devam et. House Edge'de seçili hıza geri döner.
         public void TogglePause() { if (Sim.Speed > 0) { lastSpeed = Sim.Speed; SetSpeed(0); } else SetSpeed(GameMode.HouseEdge ? lastSpeed : 1); }
         void Toggle(Side s) { B.Cancel(); B.Select(null); open = open == s ? Side.None : s; Refresh(); }
-        public void ClosePanels() { open = Side.None; help.style.display = DisplayStyle.None; Refresh(); }
+        public void ClosePanels() { Tycoon.Decorating.Stop(); open = Side.None; help.style.display = DisplayStyle.None; Refresh(); }
 
         void Drawer()
         {
@@ -125,9 +125,22 @@ namespace Casino
 
         void RoomPanel()
         {
-            var r = W.data.room; Head("Salon", ClosePanels); var min = W.MinRoom(); RoomData Copy() => new() { w = W.data.room.w, d = W.data.room.d, wall = W.data.room.wall, wood = W.data.room.wood, floor = W.data.room.floor, look = W.data.room.look, book = W.data.room.book, basis = W.data.room.basis }; void Set(Action<RoomData> f, string key) { B.RememberFor(key); var c = Copy(); f(c); W.SetRoom(c, false); }
+            var r = W.data.room; Head("Salon", ClosePanels); if (GameMode.HouseEdge) DecorPanel(r); var min = W.MinRoom(); RoomData Copy() => new() { w = W.data.room.w, d = W.data.room.d, wall = W.data.room.wall, wood = W.data.room.wood, floor = W.data.room.floor, look = W.data.room.look, book = W.data.room.book, basis = W.data.room.basis }; void Set(Action<RoomData> f, string key) { B.RememberFor(key); var c = Copy(); f(c); W.SetRoom(c, false); }
             void Size(string n, float val, float lo, Action<RoomData, float> put, string key) => Stepper(n, val, 6, 30, 1, M, v => { if (v < lo) { Toast("Eşyalar dışarıda kalıyor. Önce onları içeri al."); v = lo; } float k = Mathf.Min(v, 30); if (InStory) { var t = Copy(); put(t, k); if (!Story.I.Afford(t)) { Toast("Kasada bu kadar para yok"); Refresh(); return; } } Set(c => put(c, k), key); IsoCamera.I.Frame(); });
-            if (GameMode.CanResizeRoom) { Size("En", r.w, min.x, (c, v) => c.w = v, "rw"); Size("Boy", r.d, min.y, (c, v) => c.d = v, "rd"); } Options("Zemin", GameMode.FloorChoices, r.floor, i => Set(c => c.floor = i, "rf")); Swatches("Duvar rengi", GameMode.WallChoices, r.wall, i => Set(c => c.wall = i, "rc")); Swatches("Duvar ahşabı", Palette.Woods, r.wood, i => Set(c => c.wood = i, "rh"));
+            if (GameMode.CanResizeRoom) { Size("En", r.w, min.x, (c, v) => c.w = v, "rw"); Size("Boy", r.d, min.y, (c, v) => c.d = v, "rd"); } if (!GameMode.HouseEdge) { Options("Zemin", GameMode.FloorChoices, r.floor, i => Set(c => c.floor = i, "rf")); Swatches("Duvar rengi", GameMode.WallChoices, r.wall, i => Set(c => c.wall = i, "rc")); } Swatches("Duvar ahşabı", Palette.Woods, r.wood, i => Set(c => c.wood = i, "rh"));
+        }
+
+        /// House Edge: zemin kare kare, duvar parça parça satın alınır (Decorating).
+        void DecorPanel(RoomData r)
+        {
+            void Need(Tycoon.RenovationKind kind, string what) { var def = Tycoon.Renovation.Of(kind); side.Add(Text($"{what} the {def.name} renovation ({Lang.Money(Tycoon.Game.I.Find<Tycoon.Renovation>()?.Price(def) ?? def.price)})", "decor-note")); var b = Btn(Ico.Wrench, "Open Venue", () => { ClosePanels(); Tycoon.TycoonHud.I.Press("Venue"); }); b.AddToClassList("decor-btn"); side.Add(b); }
+            if (!Tycoon.Renovation.Has(Tycoon.RenovationKind.Floor)) Need(Tycoon.RenovationKind.Floor, "Loose boards need");
+            var floors = GameMode.FloorChoices; var names = new string[floors.Length]; for (int i = 0; i < names.Length; i++) names[i] = $"{Lang.T(floors[i])} ${Tycoon.Decor.FloorPrice(i)}";
+            Options("Floor, price per tile", names, Tycoon.Decorating.Floor, i => { Tycoon.Decorating.PickFloor(i); Refresh(); });
+            if (!Tycoon.Decor.PaintShows(W.data)) Need(Tycoon.RenovationKind.Paint, "Outer walls need");
+            Swatches($"Wall color, ${Tycoon.Decor.WallPrice} per piece", GameMode.WallChoices, Tycoon.Decorating.Color, i => { Tycoon.Decorating.PickColor(i); Refresh(); });
+            if (!Tycoon.Decorating.On) return;
+            Group("Or change a whole room"); foreach (var (room, _) in Tycoon.Decor.Areas(W.data)) { int cost = Tycoon.Decorating.WholePrice(room); if (cost == 0) continue; var b = Btn(null, $"{Tycoon.Decor.Name(room)}, {Lang.Money(cost)}", () => Tycoon.Decorating.Buy(room)); b.AddToClassList("decor-btn"); b.EnableInClassList("off", cost > GameMode.Cash); side.Add(b); }
         }
 
         void PeoplePanel()
@@ -159,7 +172,7 @@ namespace Casino
         {
             if (root?.panel == null) return; var m = Mouse.current; if (m != null) { var sp = m.position.ReadValue(); var pp = RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(sp.x, Screen.height - sp.y)); PointerOverUI = root.panel.Pick(pp) != null || dragBar; }
             if (Time.unscaledTime > toastUntil) toast.RemoveFromClassList("show"); if (Time.frameCount % 15 == 0) { sGuest.text = Crowd.I.Count(Role.Guest).ToString(); sSeat.text = Crowd.I.SeatedGuests.ToString(); }
-            if (B.mode == BuildController.Mode.Idle) { if (B.selected && !Turns(B.selected.def)) Hints("hang", "Sürükle", "taşı", "Del", "sil"); else if (B.selected) Hints("sel", "Q", "sola", "E", "sağa çevir", "Sürükle", "taşı", "Del", "sil"); else Hints("idle"); } else if (B.problem != null) Hints("bad" + B.problem, "", B.problem, "Q", "sola", "E", "sağa çevir", "Esc", "vazgeç"); else if (B.mode == BuildController.Mode.Place) Hints("place", "Sol tık", "koy", "Q", "sola", "E", "sağa çevir", "Shift + tık", "art arda koy", "Esc", "vazgeç"); else Hints("move", "", "Bırakmak için yer seç", "Q", "sola", "E", "sağa çevir", "Esc", "vazgeç");
+            if (Tycoon.Decorating.On) Hints("decor" + Tycoon.Decorating.Text, "", Tycoon.Decorating.Text, "Esc", "vazgeç"); else if (B.mode == BuildController.Mode.Idle) { if (B.selected && !Turns(B.selected.def)) Hints("hang", "Sürükle", "taşı", "Del", "sil"); else if (B.selected) Hints("sel", "Q", "sola", "E", "sağa çevir", "Sürükle", "taşı", "Del", "sil"); else Hints("idle"); } else if (B.problem != null) Hints("bad" + B.problem, "", B.problem, "Q", "sola", "E", "sağa çevir", "Esc", "vazgeç"); else if (B.mode == BuildController.Mode.Place) Hints("place", "Sol tık", "koy", "Q", "sola", "E", "sağa çevir", "Shift + tık", "art arda koy", "Esc", "vazgeç"); else Hints("move", "", "Bırakmak için yer seç", "Q", "sola", "E", "sağa çevir", "Esc", "vazgeç");
         }
 
         void LateUpdate()

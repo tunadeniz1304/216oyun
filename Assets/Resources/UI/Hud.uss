@@ -38,6 +38,8 @@
 .card-name { font-size: 15px; -unity-text-align: middle-center; padding: 6px 2px; margin: 0; color: #22303F; }
 
 .side { position: absolute; right: 20px; top: 104px; width: 326px; padding: 14px 16px 16px 16px; }
+.decor-note { font-size: 14px; color: #9A5A14; white-space: normal; margin: 8px 0 4px 0; padding: 0; }
+.decor-btn { margin: 0 0 6px 0; height: 36px; justify-content: center; }
 .side-scroll { flex-shrink: 1; }
 .side-head { flex-direction: row; justify-content: space-between; align-items: center; margin-bottom: 6px; }
 .side-title { font-size: 21px; margin: 0; padding: 0; }

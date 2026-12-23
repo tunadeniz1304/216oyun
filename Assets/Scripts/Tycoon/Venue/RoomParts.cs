@@ -84,7 +84,7 @@ namespace Casino
             {
                 var def = Def(z);
                 var r = HallPlan.Of(z);
-                Floor(root, r, def.floor);
+                if (!Decor.Floor(root, l, z.room, r, r.yMax + HallPlan.Wall)) Floor(root, r, def.floor);
                 float half = HallPlan.Doorway / 2;
                 Face(k, r.xMin, z.door - half, r.yMax, 180, def.paint);
                 Face(k, z.door + half, r.xMax, r.yMax, 180, def.paint);
@@ -104,6 +104,7 @@ namespace Casino
                 Shapes.ShopWindow(k, HallPlan.Shop, RoomView.LowH, RoomView.T, old ? Pal.GreenDark : Pal.Gold);
                 k.Pop();
             }
+            Decor.Inner(k, l);
             Mats.Spawn("Rooms", k, root);
             if (!neon.Empty) ClubShell.Lit(Mats.Spawn("RoomNeon", neon, root, default, false));
         }
