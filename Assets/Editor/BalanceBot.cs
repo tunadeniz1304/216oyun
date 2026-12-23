@@ -209,6 +209,7 @@ namespace Casino.EditorTools
             for (int i = 0; i < 20 && g.Phase == Phase.Day; i++) { events.Step(); if (events.Card == null) break; Cards(); }
             if (g.Phase != Phase.Day) return;
             Broke();
+            PayRiza();
             OldVenues();
             if (Move()) for (int i = 0; i < 20; i++) { events.Step(); if (events.Card == null) break; Cards(); }
             Repair();
@@ -230,6 +231,13 @@ namespace Casino.EditorTools
                 full.Clear();
                 costs.Sell(style.random ? costs.ForSale[0] : costs.ForSale[^1]);
             }
+        }
+
+        /// Tefecinin faizi yüksektir: kasa rahatlayınca önce o kapanır (6.4'te gece alınan borç da buradan biter).
+        void PayRiza()
+        {
+            var debt = g.Find<Debt>();
+            if (!style.random && debt.Of(Lender.Shark).left > 0 && g.Cash > debt.Of(Lender.Shark).owed + Reserve) debt.PayOff(Lender.Shark);
         }
 
         bool Borrow(int need)
