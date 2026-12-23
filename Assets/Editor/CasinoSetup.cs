@@ -36,13 +36,14 @@ namespace Casino.EditorTools
         static void Materials()
         {
             var a = M("Palette", "Lit"); a.SetTexture("_BaseMap", T("Palette")); a.SetTexture("_MetallicGlossMap", T("PaletteSurface")); a.SetFloat("_Smoothness", 1); a.EnableKeyword("_METALLICSPECGLOSSMAP");
+            var b = M("Backdrop", "Lit"); b.SetTexture("_BaseMap", T("Palette")); b.SetTexture("_MetallicGlossMap", T("PaletteSurface")); b.SetFloat("_Smoothness", 1); b.EnableKeyword("_METALLICSPECGLOSSMAP"); b.SetColor("_EmissionColor", new Color(.2f, .3f, .35f)); b.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeDirectEmission; /* yoksa Unity içeri alırken ışımayı kapatır */ b.EnableKeyword("_EMISSION"); // çevre: arka planın rengi ışıma olarak karışır (Surroundings)
             var p = M("Prints", "Lit"); p.SetTexture("_BaseMap", T("Prints")); p.SetFloat("_Smoothness", .1f); Transparent(p); p.renderQueue = 2950; p.SetFloat("_SpecularHighlights", 0); p.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
             var s = M("Screens", "Unlit"); s.SetTexture("_BaseMap", T("Prints")); s.SetColor("_BaseColor", new Color(1.08f, 1.08f, 1.08f));
             var g = M("Glass", "Lit"); g.SetColor("_BaseColor", new Color(.62f, .82f, .92f, .2f)); g.SetFloat("_Smoothness", .92f); Transparent(g);
             var w = M("Glow", "Unlit"); w.SetTexture("_BaseMap", T("Palette")); w.SetColor("_BaseColor", new Color(1.55f, 1.5f, 1.4f));
             var o = M("Overlay", "Unlit"); o.SetColor("_BaseColor", Color.white); Transparent(o); o.SetFloat("_Cull", 0); o.renderQueue = 3100;
             foreach (var n in Mats.FloorKeys) { var f = M(n, "Lit"); f.SetTexture("_BaseMap", T(n)); f.SetFloat("_Smoothness", n is "FloorWood" ? .35f : n is "FloorKaro" ? .4f : n is "FloorPlank" ? .18f : n is "FloorMarble" ? .6f : n is "FloorDance" ? .5f : n is "FloorBlack" ? .6f : n is "FloorDark" ? .35f : .04f); EditorUtility.SetDirty(f); }
-            foreach (var m in new[] { a, p, s, g, w, o }) EditorUtility.SetDirty(m);
+            foreach (var m in new[] { a, b, p, s, g, w, o }) EditorUtility.SetDirty(m);
         }
 
         static void Set(Object o, params (string p, object v)[] kv)

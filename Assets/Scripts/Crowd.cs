@@ -36,6 +36,7 @@ namespace Casino
             if (r == Role.Bartender && Story.Rise && Story.I.d.hasan == 3) look = Look.Of(Who.Hasan);
             var at = DoorOutside; if (inside && W.nav.RandomFree(W.nav.Region(DoorInside), out var p)) at = p; else inside = false;
             var a = new GameObject(r.ToString()).AddComponent<Agent>(); a.transform.SetParent(transform); a.Init(r, at, inside, look); all.Add(a);
+            if (!inside && r == Role.Guest) Tycoon.Surroundings.Arrive(a);
             if (!inside || r is Role.Waiter or Role.Guard) return; var s = r == Role.Guest ? Random.value < .7f ? PickSeat(a) : null : PickPost(r); if (s != null) a.StartAt(s);
         }
         /// House Edge: krupiyesi olmayan masa kapalıdır, VIP masası da burayı soranlara (Hasan Amca) değildir; koltuğu verilmez.
@@ -48,7 +49,8 @@ namespace Casino
         public Seat GameSeat() { tmp.Clear(); foreach (var it in W.items.Values) if (Economy.IsGame(it.data) && !Closed(it)) foreach (var s in it.seats) if (!s.user && !s.IsStaff && Agent.Reachable(s)) tmp.Add(s); return tmp.Count > 0 ? tmp[Random.Range(0, tmp.Count)] : null; }
         public Seat CashierSpot() { Seat best = null; foreach (var it in W.items.Values) foreach (var s in it.seats) if (s.spec.kind == SeatKind.Stand && !s.user && (best == null || Random.value < .5f) && Agent.Reachable(s)) best = s; return best; }
         public Seat SlotNear(Vector2 p, float r) { foreach (var it in W.items.Values) if (it.data.type == "slot") foreach (var s in it.seats) if (!s.user) { var q = s.Pos; if ((new Vector2(q.x, q.z) - p).sqrMagnitude < r * r) return s; } return null; }
-        public void Gone(Agent a) { if (a.seat != null) { a.seat.user = null; a.seat = null; } all.Remove(a); Destroy(a.gameObject); }
+        /// byDoor: kapıdan kendi yürüyüp çıktı. House Edge'de kaldırımda uzaklaşır, kalabalıktan o an düşer.
+        public void Gone(Agent a, bool byDoor = false) { if (a.seat != null) { a.seat.user = null; a.seat = null; } all.Remove(a); if (byDoor && a.role == Role.Guest && Tycoon.Surroundings.WalkOff(a)) return; Destroy(a.gameObject); }
         public void Clear() { foreach (var a in all) { if (a.seat != null) a.seat.user = null; Destroy(a.gameObject); } all.Clear(); warm = false; nextLook = null; }
 
         public Seat PickSeat(Agent a)

@@ -1,0 +1,465 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Casino.Tycoon
+{
+    /// Binanın kurulduğu yer. Bütün ölçüler salondan gelir (#449 salonu büyütünce çevre de açılır).
+    public class Site
+    {
+        /// Dış yüzler: kapı duvarı (-x), karşısı, odaların bittiği ön kenar (-z) ve arka.
+        public readonly float left, right, front, back;
+        /// Zemin ve alçak eşyalar hep durur.
+        public readonly MeshKit ground = new(), props = new();
+        /// Yüksek yapılar duvar sırasıyla (0: +z, 1: +x, 2: -z, 3: -x). Kameranın önünde kalan yan gizlenir, duvarların alçalması gibi.
+        public readonly MeshKit[] tall = { new(), new(), new(), new() };
+        /// Gece yanan gerçek ışıklar.
+        public readonly List<Vector3> lamps = new();
+
+        public Site(RoomData r)
+        {
+            const float t = RoomView.T;
+            left = -r.w / 2 - t; right = r.w / 2 + t; back = r.d / 2 + t;
+            front = -r.d / 2 - HallPlan.Wall - HallPlan.Depth - t; // oda alınmasa da yeri ayrılır, sonra çevre kaymasın
+        }
+        public float Mid => (front + back) / 2;
+    }
+
+    /// Üç çevre (#419): liman, çarşı, sahil. Haritadaki yerleriyle aynı (CityDrawing).
+    /// Alçak eşya binaya boyundan yakın durmaz, yoksa salonun önünü kapatır; SurroundingsTests bakar.
+    public static class SurroundingShapes
+    {
+        const float Pave = -.05f, RoadTop = -.16f, Deep = -1.1f;
+        static Vector3 V(float x, float y, float z) => new(x, y, z);
+
+        public static void Build(District d, Site s)
+        {
+            if (d == District.Harbor) Harbor(s);
+            else if (d == District.Market) Market(s);
+            else Coast(s);
+        }
+
+        // ---------- 1. mekân: liman ----------
+        /// Bina rıhtımın köşesinde. Sokağı ve arabaları Street çizer, burası onun iki yanını kurar.
+        static void Harbor(Site s)
+        {
+            float road = s.left + RoomView.T - 1.95f - 1.5f, near = road + 1.82f, far = road - 1.82f; // Street.RoadX ile aynı yer
+            float edge = s.front - 1.6f, quay = far - 2.6f, end = 23;
+            var g = s.ground;
+            Plate(g, quay - 13, s.right + 15, -end, end, -.62f, Pal.FeltBlue);
+            Plate(g, near, s.right + 15, edge, end, Pave, Pal.PlasterDark);
+            Plate(g, quay, far, edge + 2, end, Pave, Pal.PlasterDark);
+            Seams(g, near, s.right + 15, edge, end, 2.2f, Pal.BeigeDark);
+            Seams(g, quay, far, edge + 2, end, 2.2f, Pal.BeigeDark);
+            Lip(g, near, s.right + 15, edge, true);
+            Lip(g, edge + 2, end, quay, false);
+            Waves(g, quay - 12, quay - 1, -end + 2, end - 2, -.617f, 16, 1);
+            Waves(g, near + 1, s.right + 13, -end + 2, edge - 1.5f, -.617f, 12, 2);
+
+            var k = s.props;
+            // ön kenar: iskele ucu, balıkçı teknesi, sandal
+            Pier(k, s.left + 5.2f, edge, 180, 5.6f);
+            Boat(k, V(s.left + 8.3f, -.62f, edge - 3.2f), 176, 4.6f, Pal.White, Pal.Red, true);
+            Boat(k, V(s.left + 2.4f, -.62f, edge - 4.6f), 24, 2.5f, Pal.Teal, Pal.WoodLight, false);
+            // yolun karşısı: ikinci iskele ve tekne
+            Pier(k, quay, edge + 6.4f, 270, 5);
+            Boat(k, V(quay - 3, -.62f, edge + 9), 268, 4.2f, Pal.Navy, Pal.Cream, true);
+
+            Crate(k, V(s.right + .6f, Pave, edge + 1.1f), 8, .8f); Crate(k, V(s.right + 1.55f, Pave, edge + 1), -6, .8f); Crate(k, V(s.right + 1.1f, Pave + .76f, edge + 1.05f), 14, .7f);
+            Barrel(k, V(s.right + 2.6f, Pave, edge + 1.2f), Pal.WoodMid); Barrel(k, V(s.right + 3.2f, Pave, edge + 1.7f), Pal.Navy);
+            Crate(k, V(quay + 1, Pave, edge + 3.4f), 4, .75f); Crate(k, V(quay + 1.1f, Pave, edge + 4.4f), -9, .7f); Barrel(k, V(quay + .8f, Pave, edge + 10.4f), Pal.WoodMid);
+            Rope(k, V(s.left + 7, Pave, edge + .9f)); Rope(k, V(quay + .9f, Pave, edge + 7.6f));
+            for (float x = near + .8f; x < s.right + 14; x += 3.4f) Bollard(k, V(x, Pave, edge + .35f));
+            for (float z = edge + 2.8f; z < end; z += 3.4f) Bollard(k, V(quay + .35f, Pave, z));
+
+            // arkada depolar, vinç ve deniz feneri
+            var a = s.tall[0]; float z0 = s.back + 5.5f;
+            Warehouse(a, V(s.left + 1, Pave, z0 + 2.5f), 0, 6.4f, 5, 3.4f, Pal.Brick); Warehouse(a, V(s.left + 8.2f, Pave, z0 + 2.5f), 0, 6.4f, 5, 3.4f, Pal.BrickDark);
+            Crane(a, V(s.left + 14.6f, Pave, z0 + 3), 200);
+            var b = s.tall[1]; float x0 = s.right + 5.5f;
+            Warehouse(b, V(x0 + 2.5f, Pave, s.back - 3), 90, 6.8f, 5, 3.6f, Pal.PlasterDark); Lighthouse(b, V(x0 + 5, Pave, edge + 2.6f));
+        }
+
+        // ---------- 2. mekân: çarşı ----------
+        static void Market(Site s)
+        {
+            const float walk = 4.2f, wide = 3.4f;
+            float curb = s.left - walk, road = curb - .3f - wide / 2, other = road - wide / 2 - .3f;
+            float x0 = other - 16, x1 = s.right + 22, z0 = s.front - 22, z1 = s.back + 18;
+            var g = s.ground;
+            Plate(g, curb, x1, z0, z1, Pave, Pal.PlasterDark); Seams(g, curb, x1, z0, z1, 1.8f, Pal.BeigeDark);
+            Plate(g, x0, other, z0, z1, Pave, Pal.PlasterDark); Seams(g, x0, other, z0, z1, 1.8f, Pal.BeigeDark);
+            Road(g, road, wide, z0, z1);
+
+            var k = s.props;
+            foreach (float z in new[] { -11, -4.6f, 4.6f, 11 }) Lamp(k, s, V(curb + .35f, Pave, z), -1, Mathf.Abs(z) < 5);
+            foreach (float z in new[] { -8f, 1.5f, 8 }) Lamp(k, s, V(other - .35f, Pave, z), 1, false);
+            // ön meydan: tezgâhlar, ağaçlar, banklar
+            Pal[] cloth = { Pal.Red, Pal.Teal, Pal.Orange, Pal.FeltGreen, Pal.Purple };
+            for (int i = 0; i < 5; i++) Stall(k, V(s.left + 2.6f + i * 4.3f, Pave, s.front - 6.4f - i % 2 * .5f), 0, cloth[i], i);
+            for (int i = 0; i < 6; i++) Planter(k, V(s.left + .5f + i * 4.3f, Pave, s.front - 3.6f), i);
+            for (int i = 0; i < 3; i++) Bench(k, V(s.left + 4.8f + i * 7, Pave, s.front - 3.5f), 180);
+            for (int i = 0; i < 3; i++) Stall(k, V(other - 5.2f, Pave, -7 + i * 5.4f), 90, cloth[(i + 2) % 5], i + 7);
+            Barrel(k, V(other - 3.4f, Pave, 6.6f), Pal.WoodMid); Crate(k, V(other - 3.5f, Pave, -9.4f), 12, .7f);
+
+            // arkada iki sıra dükkân
+            Pal[] walls = { Pal.WallCream, Pal.WallBlush, Pal.Plaster, Pal.WallTeal, Pal.Brick, Pal.Beige, Pal.WallIvory };
+            Row(s.tall[0], V(s.left - 2, Pave, s.back + 5), 0, s.right - s.left + 12, walls, cloth, 11);
+            Row(s.tall[1], V(s.right + 5, Pave, s.back + 2), 90, s.back - s.front + 6, walls, cloth, 23);
+            Row(s.tall[2], V(s.right + 2, Pave, s.front - 9.4f), 180, s.right - s.left + 6, walls, cloth, 31);
+            Row(s.tall[3], V(other - 7.6f, Pave, s.front - 11), 270, s.back - s.front + 18, walls, cloth, 47);
+        }
+
+        /// Yan yana dükkânlar. at: sıranın başı; yaw 0 iken +x'e uzar ve yüzü -z'ye (binaya) bakar.
+        static void Row(MeshKit k, Vector3 at, float yaw, float length, Pal[] walls, Pal[] cloth, int seed)
+        {
+            var dice = new System.Random(seed);
+            k.Push(at, yaw);
+            for (float x = 0; x < length;)
+            {
+                float w = 3.4f + (float)dice.NextDouble() * 1.4f;
+                House(k, V(x + w / 2, 0, 2.2f), w - .06f, 4.4f, 2 + dice.Next(2), walls[dice.Next(walls.Length)], cloth[dice.Next(cloth.Length)], dice);
+                x += w;
+            }
+            k.Pop();
+        }
+
+        static void House(MeshKit k, Vector3 at, float w, float d, int floors, Pal wall, Pal cloth, System.Random dice)
+        {
+            const float shop = 2.7f, floor = 2.1f; float h = shop + floors * floor - .3f, z = -d / 2;
+            k.Push(at);
+            k.Box(V(0, h / 2, 0), V(w, h, d), wall, .03f);
+            k.Box(V(0, h + .05f, 0), V(w + .16f, .16f, d + .16f), Pal.Cream, .03f);
+            k.Box(V(0, shop - .12f, z - .03f), V(w, .12f, .1f), Pal.Cream, .02f);
+            // vitrin, kapı ve tente
+            Pane(k, V(-.45f, 1.15f, z - .03f), w - 1.7f, 1.5f, dice.Next(4) > 0);
+            k.Box(V(w / 2 - .62f, 1.05f, z - .03f), V(.8f, 2.1f, .06f), Pal.WoodDark, .02f);
+            Awning(k, V(0, shop - .25f, z), w - .3f, 1, cloth);
+            int n = Mathf.Max(2, Mathf.RoundToInt(w / 1.35f));
+            for (int f = 0; f < floors; f++)
+                for (int i = 0; i < n; i++)
+                {
+                    float x = (i + .5f - n / 2f) * w / n, y = shop + .95f + f * floor;
+                    k.Box(V(x, y, z - .01f), V(.78f, 1.22f, .05f), Pal.Cream, .015f);
+                    Pane(k, V(x, y, z - .04f), .6f, 1.04f, dice.Next(3) == 0);
+                    k.Box(V(x, y - .66f, z - .07f), V(.88f, .07f, .16f), Pal.Cream, .02f);
+                }
+            if (dice.Next(2) == 0) k.Box(V(-w * .25f, h + .5f, .6f), V(.5f, .9f, .5f), Pal.BrickDark, .02f);
+            else { k.Cylinder(V(w * .2f, h + .1f, .4f), .5f, .9f, Pal.SteelDark, 12); }
+            k.Pop();
+        }
+
+        /// Cam: gece yanan ya da karanlık.
+        static void Pane(MeshKit k, Vector3 c, float w, float h, bool lit)
+        {
+            var old = k.S;
+            if (lit) k.S = Sub.Glow;
+            k.Box(c, V(w, h, .04f), lit ? Pal.GlowWarm : Pal.FeltBlue, .01f);
+            k.S = old;
+        }
+
+        /// Çizgili tente: duvardan (-z'ye) aşağı iner.
+        static void Awning(MeshKit k, Vector3 at, float w, float d, Pal cloth)
+        {
+            k.Push(at, Quaternion.Euler(-24, 0, 0));
+            int n = Mathf.Max(4, Mathf.RoundToInt(w / .42f));
+            for (int i = 0; i < n; i++) k.Box(V((i + .5f - n / 2f) * w / n, 0, -d / 2), V(w / n + .004f, .05f, d), i % 2 == 0 ? cloth : Pal.White, .01f);
+            k.Pop();
+        }
+
+        static void Stall(MeshKit k, Vector3 at, float yaw, Pal cloth, int seed)
+        {
+            var dice = new System.Random(seed);
+            k.Push(at, yaw);
+            k.Box(V(0, .42f, 0), V(2.2f, .84f, .9f), Pal.WoodMid, .02f);
+            k.Box(V(0, .87f, 0), V(2.35f, .07f, 1.05f), Pal.WoodLight, .02f);
+            foreach (float x in new[] { -1.1f, 1.1f }) { k.Rod(V(x, 0, .5f), V(x, 2.15f, .5f), .03f, Pal.WoodDark, 6); k.Rod(V(x, 0, -.55f), V(x, 1.8f, -.55f), .03f, Pal.WoodDark, 6); }
+            Awning(k, V(0, 2.17f, .6f), 2.5f, 1.45f, cloth);
+            Pal[] fruit = { Pal.Red, Pal.Orange, Pal.Yellow, Pal.Leaf, Pal.Purple };
+            for (int b = 0; b < 4; b++)
+            {
+                var c = fruit[dice.Next(fruit.Length)];
+                for (int i = 0; i < 4; i++) k.Ellipsoid(V(-.83f + b * .55f + (i % 2 - .5f) * .2f, .98f, (i / 2 - .5f) * .26f - .08f), Vector3.one * .1f, c, 8, 6);
+            }
+            k.Pop();
+        }
+
+        // ---------- 3. mekân: sahil ----------
+        /// Otelin bodrumu: arkada otel, önünde yol ve palmiyeler, ön kenarda kumsal ve deniz.
+        static void Coast(Site s)
+        {
+            const float walk = 4.6f, wide = 3.6f;
+            float curb = s.left - walk, road = curb - .3f - wide / 2, other = road - wide / 2 - .3f;
+            float x0 = other - 18, x1 = s.right + 22, z1 = s.back + 20, deck = s.front - 1.4f, sand = deck - 2.2f, sea = sand - 5.2f, z0 = sea - 20;
+            var g = s.ground;
+            Plate(g, curb, x1, deck, z1, Pave, Pal.Plaster); Seams(g, curb, x1, deck, z1, 2, Pal.PlasterDark);
+            Plate(g, x0, other, deck, z1, Pave, Pal.Plaster); Seams(g, x0, other, deck, z1, 2, Pal.PlasterDark);
+            Road(g, road, wide, deck, z1);
+            // tahta gezinti yolu, kumsal, deniz
+            Plate(g, x0, x1, sand, deck, -.03f, Pal.WoodLight);
+            for (float x = x0 + .6f; x < x1; x += .6f) g.Box(V(x, -.029f, (sand + deck) / 2), V(.03f, .006f, deck - sand), Pal.WoodMid, .001f);
+            Plate(g, x0, x1, sea, sand, -.12f, Pal.Beige);
+            Plate(g, x0, x1, z0, sea, -.3f, Pal.Teal);
+            g.Box(V((x0 + x1) / 2, -.2f, sea), V(x1 - x0, .06f, .5f), Pal.White, .02f);
+            Waves(g, x0 + 1, x1 - 1, z0 + 1, sea - 1.2f, -.297f, 44, 3);
+
+            var k = s.props;
+            foreach (float z in new[] { -5.4f, 5.4f }) Lamp(k, s, V(curb + .35f, Pave, z), -1, true);
+            foreach (float z in new[] { -9.5f, -1.5f, 6.5f, 13 }) Palm(k, V(other - 1.6f, Pave, z), 4.4f, z * 3);
+            for (float z = deck + 1; z < s.back + 8; z += 2.2f) Hedge(k, V(other - 3.4f, Pave, z), 90, 1.9f);
+            // kumsal: şemsiyeler, şezlonglar, palmiyeler
+            Pal[] cloth = { Pal.Red, Pal.Yellow, Pal.Teal, Pal.Orange };
+            for (int i = 0; i < 7; i++)
+            {
+                float x = s.left + 1.5f + i * 4.3f, z = sand - 2.6f - i % 2 * .7f;
+                Umbrella(k, V(x, -.12f, z), cloth[i % 4]); Lounger(k, V(x - .8f, -.12f, z - .2f), 176, cloth[i % 4]); Lounger(k, V(x + .8f, -.12f, z - .1f), 184, cloth[i % 4]);
+            }
+            for (int i = 0; i < 6; i++) Palm(k, V(s.left - 1 + i * 5.7f, -.12f, sand - 4.4f - i % 3 * .3f), 3.6f + i % 3 * .3f, i * 67);
+            Boat(k, V(s.right - 4, -.3f, sea - 5), 70, 3.4f, Pal.White, Pal.Blue, false);
+
+            // arkada otel, yanında kanadı
+            Hotel(s.tall[0], V((s.left + s.right) / 2, Pave, s.back + 5), 0, s.right - s.left + 4, 4, true);
+            for (int i = 0; i < 5; i++) Palm(s.tall[0], V(s.left + 2 + i * 6, Pave, s.back + 3.4f), 3.8f, i * 41);
+            Hotel(s.tall[1], V(s.right + 6, Pave, s.Mid + 3), 90, s.back - s.front - 4, 3, false);
+            for (int i = 0; i < 4; i++) Palm(s.tall[1], V(s.right + 4, Pave, s.front + 1 + i * 5), 3.8f, i * 53);
+        }
+
+        /// at: ön yüzünün ortası. Yüzü -z'ye bakar.
+        static void Hotel(MeshKit k, Vector3 at, float yaw, float w, int floors, bool sign)
+        {
+            const float floor = 2.3f, d = 6; float h = floors * floor + .5f;
+            k.Push(at, yaw);
+            k.Box(V(0, h / 2, d / 2), V(w, h, d), Pal.WallIvory, .05f);
+            k.Box(V(0, h + .06f, d / 2), V(w + .4f, .22f, d + .4f), Pal.Cream, .05f);
+            int n = Mathf.RoundToInt(w / 2.3f);
+            for (int f = 0; f < floors; f++)
+            {
+                float y = .3f + f * floor;
+                k.Box(V(0, y + floor - .12f, -.03f), V(w, .1f, .12f), Pal.Cream, .02f);
+                for (int i = 0; i < n; i++)
+                {
+                    float x = (i + .5f - n / 2f) * w / n;
+                    k.Box(V(x, y + 1, -.01f), V(1.2f, 1.7f, .05f), Pal.Cream, .015f);
+                    Pane(k, V(x, y + 1, -.04f), 1, 1.5f, (i * 7 + f * 5) % 3 != 0);
+                    if (f == 0) continue;
+                    k.Box(V(x, y + .06f, -.38f), V(1.7f, .1f, .74f), Pal.White, .02f);
+                    k.Box(V(x, y + .66f, -.73f), V(1.7f, .06f, .05f), Pal.Gold, .015f);
+                    for (int r = 0; r < 5; r++) k.Box(V(x + (r - 2) * .4f, y + .36f, -.73f), V(.035f, .56f, .035f), Pal.White, .005f);
+                }
+            }
+            if (sign)
+            {
+                var old = k.S; k.S = Sub.Glow;
+                Shapes.HotelLetters(k, V(0, h + .5f, .4f), 1.5f, .07f);
+                k.S = old;
+                for (int i = -3; i <= 3; i++) k.Rod(V(i * 1.1f, h, .5f), V(i * 1.1f, h + 2.1f, .5f), .04f, Pal.SteelDark, 6);
+                foreach (float y in new[] { .45f, 2.1f }) k.Rod(V(-3.6f, h + y, .5f), V(3.6f, h + y, .5f), .04f, Pal.SteelDark, 6);
+            }
+            k.Pop();
+        }
+
+        // ---------- zemin ----------
+        static void Plate(MeshKit k, float x0, float x1, float z0, float z1, float top, Pal p) =>
+            k.Box(V((x0 + x1) / 2, (top + Deep) / 2, (z0 + z1) / 2), V(x1 - x0, top - Deep, z1 - z0), p, .04f);
+
+        /// Taş döşemenin derzleri.
+        static void Seams(MeshKit k, float x0, float x1, float z0, float z1, float step, Pal p)
+        {
+            for (float x = x0 + step; x < x1 - .2f; x += step) k.Box(V(x, Pave, (z0 + z1) / 2), V(.035f, .008f, z1 - z0 - .1f), p, .001f);
+            for (float z = z0 + step; z < z1 - .2f; z += step) k.Box(V((x0 + x1) / 2, Pave, z), V(x1 - x0 - .1f, .008f, .035f), p, .001f);
+        }
+
+        /// Rıhtımın taş kenarı. along: x boyunca mı?
+        static void Lip(MeshKit k, float a, float b, float at, bool along)
+        {
+            for (float p = a; p < b; p += 1.5f)
+            {
+                float l = Mathf.Min(1.5f, b - p), c = p + l / 2;
+                k.Box(along ? V(c, Pave - .02f, at + .1f) : V(at + .1f, Pave - .02f, c), along ? V(l - .03f, .16f, .5f) : V(.5f, .16f, l - .03f), Pal.Curb, .03f);
+            }
+        }
+
+        static void Road(MeshKit k, float x, float wide, float z0, float z1)
+        {
+            Plate(k, x - wide / 2 - .3f, x + wide / 2 + .3f, z0, z1, RoadTop, Pal.Asphalt);
+            for (int e = -1; e <= 1; e += 2)
+                for (float z = z0; z < z1 - .1f; z += 1.2f) k.Box(V(x + e * (wide / 2 + .15f), -.2f, z + .6f), V(.3f, .32f, 1.17f), Pal.Curb, .03f);
+            for (float z = z0 + .6f; z < z1; z += 1.9f) if (Mathf.Abs(z) > 2.2f) k.Box(V(x, RoadTop + .003f, z), V(.09f, .01f, .95f), Pal.RoadLine, .002f);
+            for (int i = 0; i < 6; i++) k.Box(V(x - wide / 2 + (i + .5f) * wide / 6, RoadTop + .003f, 0), V(wide / 6 - .24f, .01f, 2.4f), Pal.White, .002f); // kapının önünde yaya geçidi
+        }
+
+        static void Waves(MeshKit k, float x0, float x1, float z0, float z1, float y, int n, int seed)
+        {
+            var dice = new System.Random(seed);
+            for (int i = 0; i < n; i++)
+            {
+                float x = Mathf.Lerp(x0, x1, (float)dice.NextDouble()), z = Mathf.Lerp(z0, z1, (i + (float)dice.NextDouble()) / n), l = .8f + (float)dice.NextDouble() * 1.6f;
+                k.Box(V(x, y, z), V(l, .012f, .07f), Pal.MirrorBlue, .004f);
+                k.Box(V(x + l * .4f, y, z - .22f), V(l * .6f, .012f, .05f), Pal.MirrorBlue, .004f);
+            }
+        }
+
+        // ---------- küçük eşyalar ----------
+        static void Lamp(MeshKit k, Site s, Vector3 at, int side, bool light)
+        {
+            const float h = 3; float x = at.x;
+            k.Lathe2(x, at.y, at.z);
+            k.Rod(at, V(x, h, at.z), .04f, Pal.Iron, 8);
+            k.Rod(V(x, h - .05f, at.z), V(x + side * .55f, h + .1f, at.z), .03f, Pal.Iron, 8);
+            k.Box(V(x + side * .62f, h + .09f, at.z), V(.3f, .06f, .17f), Pal.Iron, .02f);
+            var old = k.S; k.S = Sub.Glow;
+            k.Box(V(x + side * .62f, h + .05f, at.z), V(.22f, .03f, .12f), Pal.GlowWarm, .008f);
+            k.S = old;
+            if (light) s.lamps.Add(V(x + side * .62f, h - .4f, at.z));
+        }
+
+        static void Pier(MeshKit k, float x, float z, float yaw, float length)
+        {
+            k.Push(V(x, 0, z), yaw);
+            for (float p = .2f; p < length; p += .4f) k.Box(V(0, -.09f, p), V(1.7f, .07f, .36f), (int)(p / .4f) % 3 == 0 ? Pal.WoodMid : Pal.WoodLight, .012f);
+            foreach (float e in new[] { -.72f, .72f })
+            {
+                k.Box(V(e, -.18f, length / 2), V(.12f, .12f, length), Pal.WoodDark, .02f);
+                for (float p = .9f; p <= length; p += 1.5f) k.Cylinder(V(e * 1.18f, Deep, p), .1f, 1.35f, Pal.WoodDark, 8);
+            }
+            k.Pop();
+        }
+
+        static void Boat(MeshKit k, Vector3 at, float yaw, float l, Pal hull, Pal trim, bool cabin)
+        {
+            float b = l * .36f;
+            Vector2[] o = { new(b / 2, -l / 2), new(b * .52f, l * .1f), new(b * .34f, l * .34f), new(0, l / 2), new(-b * .34f, l * .34f), new(-b * .52f, l * .1f), new(-b / 2, -l / 2) };
+            k.Push(at, yaw);
+            k.Loft(o, new[] { new Vector2(-.24f, -.2f), new(-.03f, .28f), new(0, .42f), new(.03f, .44f), new(.03f, .5f), new(-.06f, .5f), new(-.09f, .34f) }, i => i < 2 ? hull : i < 5 ? trim : Pal.WoodLight, true);
+            if (cabin)
+            {
+                k.Box(V(0, .78f, -l * .1f), V(b * .56f, .9f, l * .28f), Pal.Cream, .05f);
+                k.Box(V(0, 1.27f, -l * .1f), V(b * .66f, .08f, l * .34f), trim, .03f);
+                foreach (float e in new[] { -1f, 1 }) k.Box(V(e * b * .285f, .92f, -l * .1f), V(.02f, .34f, l * .18f), Pal.FeltBlue, .005f);
+                k.Rod(V(0, .4f, l * .16f), V(0, 2.1f, l * .16f), .035f, Pal.WoodDark, 6);
+                k.Rod(V(0, 2, l * .16f), V(0, .52f, l * .46f), .012f, Pal.WoodDark, 4);
+            }
+            else foreach (float z in new[] { -.22f, .1f }) k.Box(V(0, .42f, z * l), V(b * .9f, .05f, .22f), Pal.WoodMid, .012f);
+            k.Pop();
+        }
+
+        static void Crate(MeshKit k, Vector3 at, float yaw, float w)
+        {
+            k.Push(at, yaw);
+            k.Box(V(0, w * .47f, 0), V(w - .05f, w * .94f, w - .05f), Pal.WoodLight, .01f);
+            foreach (float y in new[] { .08f, .47f, .86f }) k.Box(V(0, w * y, 0), V(w, w * .13f, w), Pal.WoodMid, .012f);
+            k.Pop();
+        }
+        static void Barrel(MeshKit k, Vector3 at, Pal p)
+        {
+            k.Push(at);
+            k.Lathe(new[] { new Vector2(0, 0), new(.24f, 0), new(.29f, .2f), new(.31f, .42f), new(.29f, .64f), new(.24f, .84f), new(.2f, .84f), new(0, .8f) }, 14, p);
+            foreach (float y in new[] { .16f, .62f }) k.Lathe(new[] { new Vector2(.28f, y), new(.305f, y), new(.31f, y + .06f), new(.28f, y + .06f) }, 14, Pal.Iron);
+            k.Pop();
+        }
+        static void Bollard(MeshKit k, Vector3 at) { k.Cylinder(at, .12f, .34f, Pal.Iron, 10); k.Ellipsoid(at + V(0, .38f, 0), V(.17f, .09f, .17f), Pal.Iron, 10, 6); }
+        static void Rope(MeshKit k, Vector3 at)
+        {
+            var pts = new Vector3[34];
+            for (int i = 0; i < pts.Length; i++) { float a = i * .56f, r = .42f - i * .004f; pts[i] = at + V(Mathf.Cos(a) * r, .05f + i * .006f, Mathf.Sin(a) * r); }
+            k.Tube(pts, .045f, Pal.BeigeDark, 6);
+        }
+
+        static void Warehouse(MeshKit k, Vector3 at, float yaw, float w, float d, float h, Pal wall)
+        {
+            float rise = w * .24f, z = -d / 2;
+            k.Push(at, yaw);
+            k.Box(V(0, h / 2, 0), V(w, h, d), wall, .03f);
+            foreach (float e in new[] { -1f, 1 })
+            {
+                Gable(k, w, h, rise, e * d / 2, wall);
+                k.Push(V(e * w / 4, h + rise / 2, 0), Quaternion.Euler(0, 0, -e * Mathf.Atan2(rise, w / 2) * Mathf.Rad2Deg));
+                k.Box(V(e * .1f, .05f, 0), V(Mathf.Sqrt(w * w / 4 + rise * rise) + .3f, .12f, d + .5f), Pal.Zinc, .02f);
+                k.Pop();
+            }
+            k.Box(V(0, 1.2f, z - .03f), V(2.3f, 2.4f, .08f), Pal.WoodDark, .02f);
+            foreach (float x in new[] { -.55f, .55f }) k.Box(V(x, 1.2f, z - .07f), V(1, 2.2f, .05f), Pal.GreenDark, .015f);
+            foreach (float x in new[] { -w * .34f, w * .34f }) Pane(k, V(x, 2, z - .02f), .9f, .7f, x < 0);
+            k.Pop();
+        }
+        /// Çatının üçgen yüzü.
+        static void Gable(MeshKit k, float w, float h, float rise, float z, Pal p)
+        {
+            var uv = Palette.UV(p);
+            k.Raw(new List<Vector3> { V(-w / 2, h, z), V(0, h + rise, z), V(w / 2, h, z) }, new List<Vector2> { uv, uv, uv }, z < 0 ? new List<int> { 0, 1, 2 } : new List<int> { 0, 2, 1 }, V(0, 0, Mathf.Sign(z)));
+        }
+
+        static void Crane(MeshKit k, Vector3 at, float yaw)
+        {
+            k.Push(at, yaw);
+            foreach (float x in new[] { -.9f, .9f }) foreach (float z in new[] { -.9f, .9f }) k.Rod(V(x, 0, z), V(x * .5f, 4.6f, z * .5f), .08f, Pal.Yellow, 6);
+            foreach (float y in new[] { 1.4f, 2.8f, 4.2f }) { float r = .9f - y * .09f; k.Box(V(0, y, -r), V(r * 2, .08f, .08f), Pal.Yellow, .01f); k.Box(V(0, y, r), V(r * 2, .08f, .08f), Pal.Yellow, .01f); k.Box(V(-r, y, 0), V(.08f, .08f, r * 2), Pal.Yellow, .01f); k.Box(V(r, y, 0), V(.08f, .08f, r * 2), Pal.Yellow, .01f); }
+            k.Box(V(0, 5, 0), V(1.5f, 1, 1.3f), Pal.Orange, .05f);
+            k.Rod(V(0, 5.2f, .4f), V(0, 8, 4.2f), .1f, Pal.Yellow, 6); k.Rod(V(0, 6.6f, -.4f), V(0, 8, 4.2f), .025f, Pal.Iron, 4); k.Rod(V(0, 5.4f, -.3f), V(0, 6.6f, -.4f), .07f, Pal.Yellow, 6);
+            k.Rod(V(0, 8, 4.2f), V(0, 3.4f, 4.2f), .02f, Pal.Iron, 4); k.Box(V(0, 3.2f, 4.2f), V(.8f, .5f, .6f), Pal.WoodMid, .02f);
+            k.Pop();
+        }
+
+        static void Lighthouse(MeshKit k, Vector3 at)
+        {
+            k.Push(at);
+            var pr = new Vector2[9];
+            for (int i = 0; i < 8; i++) pr[i + 1] = new Vector2(1 - i * .055f, i * .85f);
+            pr[0] = Vector2.zero;
+            k.Lathe(pr, 18, (i, _) => i % 2 == 0 ? Pal.Red : Pal.White);
+            k.Cylinder(V(0, 5.9f, 0), .85f, .14f, Pal.Iron, 18);
+            var old = k.S; k.S = Sub.Glow; k.Cylinder(V(0, 6.04f, 0), .42f, .8f, Pal.GlowWarm, 14); k.S = old;
+            k.Lathe(new[] { new Vector2(0, 6.84f), new(.62f, 6.84f), new(.06f, 7.4f), new(0, 7.42f) }, 16, Pal.Red);
+            k.Pop();
+        }
+
+        static void Planter(MeshKit k, Vector3 at, int seed)
+        {
+            k.Push(at, seed * 40);
+            k.Box(V(0, .2f, 0), V(.8f, .4f, .8f), Pal.Brick, .04f);
+            k.Rod(V(0, .3f, 0), V(0, .85f, 0), .05f, Pal.WoodDark, 6);
+            k.Ellipsoid(V(0, 1.1f, 0), V(.42f, .4f, .42f), seed % 2 == 0 ? Pal.Leaf : Pal.LeafDark, 10, 8);
+            k.Pop();
+        }
+
+        static void Bench(MeshKit k, Vector3 at, float yaw)
+        {
+            k.Push(at, yaw);
+            for (int i = 0; i < 3; i++) k.Box(V(0, .44f, (i - 1) * .15f), V(1.6f, .05f, .12f), Pal.WoodLight, .012f);
+            for (int i = 0; i < 2; i++) k.Box(V(0, .62f + i * .17f, .25f), V(1.6f, .12f, .05f), Pal.WoodLight, .012f);
+            foreach (float x in new[] { -.65f, .65f }) k.Box(V(x, .3f, .06f), V(.06f, .6f, .44f), Pal.Iron, .015f);
+            k.Pop();
+        }
+
+        static void Hedge(MeshKit k, Vector3 at, float yaw, float l) { k.Push(at, yaw); k.Box(V(0, .35f, 0), V(l, .7f, .6f), Pal.LeafDark, .12f); k.Box(V(0, .66f, 0), V(l - .1f, .12f, .5f), Pal.Leaf, .06f); k.Pop(); }
+
+        static void Palm(MeshKit k, Vector3 at, float h, float yaw)
+        {
+            k.Push(at, yaw);
+            var pts = new Vector3[6];
+            for (int i = 0; i < 6; i++) { float t = i / 5f; pts[i] = V(t * t * .5f, t * h, 0); }
+            k.Tube(pts, .11f, Pal.WoodMid, 8);
+            k.Ellipsoid(V(0, .06f, 0), V(.22f, .14f, .22f), Pal.WoodMid, 8, 6);
+            var top = pts[5];
+            for (int i = 0; i < 9; i++) k.Leaf(top, i * 40 + 11, 1.65f + i % 3 * .15f, .24f, .5f, 1.15f, Pal.Leaf, Pal.LeafDark);
+            for (int i = 0; i < 3; i++) k.Ellipsoid(top + Quaternion.Euler(0, i * 120, 0) * V(.13f, -.1f, 0), Vector3.one * .09f, Pal.WoodDark, 8, 6);
+            k.Pop();
+        }
+
+        static void Umbrella(MeshKit k, Vector3 at, Pal cloth)
+        {
+            k.Push(at);
+            k.Rod(Vector3.zero, V(0, 1.95f, 0), .03f, Pal.White, 6);
+            k.Lathe(new[] { new Vector2(0, 1.72f), new(1.05f, 1.55f), new(1.07f, 1.58f), new(.55f, 1.86f), new(0, 2) }, 16, (_, a) => (int)(a / (Mathf.PI / 4)) % 2 == 0 ? cloth : Pal.White);
+            k.Pop();
+        }
+        static void Lounger(MeshKit k, Vector3 at, float yaw, Pal cloth)
+        {
+            k.Push(at, yaw);
+            k.Box(V(0, .24f, .2f), V(.55f, .07f, 1.15f), cloth, .02f);
+            k.Push(V(0, .27f, -.36f), Quaternion.Euler(38, 0, 0)); k.Box(V(0, 0, -.28f), V(.55f, .07f, .62f), cloth, .02f); k.Pop();
+            foreach (float x in new[] { -.24f, .24f }) foreach (float z in new[] { -.3f, .7f }) k.Box(V(x, .11f, z), V(.05f, .22f, .05f), Pal.WoodWhite, .008f);
+            k.Pop();
+        }
+    }
+}

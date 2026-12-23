@@ -8,7 +8,7 @@ namespace Casino
     {
         public static Street I; GameObject road; float forX; Transform car, flasher; bool police; float speed, z, halt; Light head, red, blue; bool siren;
         const float Len = 46, Wide = 3; public const float Zone = 2.6f;
-        void Awake() => I = this;
+        void Awake() { I = this; gameObject.AddComponent<Tycoon.Surroundings>(); }
         static bool Wanted => GameMode.HasStreet;
         public bool Busy => car; public bool Police => car && police; public Transform Car => car;
         /// Araba kapının görüş alanında mı?
