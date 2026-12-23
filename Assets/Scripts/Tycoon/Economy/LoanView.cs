@@ -33,7 +33,7 @@ namespace Casino.Tycoon
         {
             if (Game.I != game) { Destroy(gameObject); return; }
             Panel();
-            if (!debt.News || game.Phase != Phase.Day || hud.Blocks || game.Find<Events>()?.Card != null) return;
+            if (!debt.News || game.Phase != Phase.Day || hud.Blocks || Narrator.SceneDue || game.Find<Events>()?.Card != null) return;
             debt.News = false;
             Seized();
         }

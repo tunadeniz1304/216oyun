@@ -207,8 +207,7 @@ namespace Casino
         /// Gazete fotoğrafı: o an salondan çekilir, eski baskı rengine çevrilir.
         void Snap(Vector3 at, float size, int rank)
         {
-            if (rank <= photoRank) return; photoRank = rank; const int w = 720, h = 380; var g = new GameObject("PressCam"); var cam = g.AddComponent<Camera>(); cam.CopyFrom(IsoCamera.I.cam); cam.enabled = false; var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 }; cam.targetTexture = rt; cam.orthographicSize = size; var rot = Quaternion.Euler(IsoCamera.Pitch, IsoCamera.I.Yaw, 0); g.transform.SetPositionAndRotation(at + Vector3.up * .7f - rot * Vector3.forward * IsoCamera.Dist, rot); cam.Render();
-            var t = new Texture2D(w, h, TextureFormat.RGB24, false); var old = RenderTexture.active; RenderTexture.active = rt; t.ReadPixels(new Rect(0, 0, w, h), 0, 0); RenderTexture.active = old; var px = t.GetPixels32(); for (int i = 0; i < px.Length; i++) { float l = (px[i].r * .4f + px[i].g * .45f + px[i].b * .15f) / 255f; l = Mathf.Clamp01((l - .08f) * 1.25f); l = Mathf.Pow(l, .85f); px[i] = Color.Lerp(new Color(.17f, .14f, .12f), new Color(.96f, .92f, .83f), l); } t.SetPixels32(px); t.Apply(); cam.targetTexture = null; rt.Release(); Destroy(g); photo = t;
+            if (rank <= photoRank) return; photoRank = rank; photo = Tycoon.PressPhoto.Shoot(at, size);
         }
     }
 }

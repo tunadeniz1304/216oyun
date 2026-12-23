@@ -77,7 +77,7 @@ namespace Casino
         // ---------- her kare ----------
         void Update()
         {
-            if (Tycoon.VenueIntro.Playing) { hoverMark.Hide(); return; } // ara sahnede salona dokunulmaz
+            if (Tycoon.VenueIntro.Playing || Tycoon.Narrator.ScenePlaying) { hoverMark.Hide(); return; } // ara sahnede salona dokunulmaz
             var m = Mouse.current; var kb = Keyboard.current; if (m == null || kb == null || W.items == null) return; if (selected == null && !ReferenceEquals(selected, null)) { selected = null; SelectionChanged?.Invoke(); }
             Keys(kb); bool ui = Hud.I.PointerOverUI; var mp = m.position.ReadValue(); var ray = Cam.ScreenPointToRay(mp); ShowGrid(mode != Mode.Idle && ghost && !ghost.def.wall);
             if (mode == Mode.Idle) { Idle(m, ui, mp, ray); return; }

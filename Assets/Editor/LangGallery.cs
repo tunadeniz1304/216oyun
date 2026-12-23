@@ -218,6 +218,8 @@ namespace Casino.EditorTools
             Scan(name + " 720"); Fits(name + " 720"); Shot($"lang_{name}_720");
         }
 
+        /// Başka galeriler de kullanır: Türkçe, taşan ya da kesilen yazı.
+        internal static void Look(string where) { Scan(where); Fits(where); }
         static void Scan(string where) { foreach (var t in LangCheck.In(Root, true)) if (told.Add(t)) Problems.Add($"{where}: Türkçe yazı \"{t}\""); }
 
         /// Ekrandan taşan ya da kutusuna sığmayan yazı var mı? Kayan listeler, ekrandan büyük harita ve salonda yükselen paralar sayılmaz.

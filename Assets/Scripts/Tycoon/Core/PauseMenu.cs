@@ -32,7 +32,7 @@ namespace Casino.Tycoon
         // ---------- açma ve kapama ----------
         public void Open()
         {
-            if (G == null || On || VenueIntro.Playing) return;
+            if (G == null || On || VenueIntro.Playing || Narrator.Busy) return;
             BuildController.I.Cancel(); // yarım kalan yerleştirme menünün arkasında sürmesin
             DrawPause();
         }
@@ -61,7 +61,7 @@ namespace Casino.Tycoon
         }
 
         /// Esc'i bekleyen başka bir şey var mı? Varsa önce o kapanır.
-        static bool EscTaken => VenueIntro.Playing || TycoonHud.I.WindowOpen || Hud.I.HelpOpen || Hud.I.SideOpen || BuildController.I.mode != BuildController.Mode.Idle || BuildController.I.selected;
+        static bool EscTaken => VenueIntro.Playing || Narrator.Busy || TycoonHud.I.WindowOpen || Hud.I.HelpOpen || Hud.I.SideOpen || BuildController.I.mode != BuildController.Mode.Idle || BuildController.I.selected;
 
         void Update()
         {

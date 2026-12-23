@@ -9,6 +9,8 @@ namespace Casino.Tycoon
     public class RankingView : MonoBehaviour
     {
         const string Title = "City ranking";
+        /// İddiadan sonra arayan patronun sözü. Üç patron da söyleyebilir.
+        const string WonLine = "You win this week. Your money is on its way, and I counted it slowly.", LostLine = "I win this week. Do send the money before it gets used to your place.";
 
         Rivals rivals;
         Game game;
@@ -42,9 +44,17 @@ namespace Casino.Tycoon
             var text = EventTexts.Get("8.4");
             var option = text.Option("accept");
             string rival = Rivals.Name(Rivals.DistrictOf(bet.rival));
-            hud.Window(text.title, p =>
+            var boss = WeekBetEvent.BossOf(Rivals.DistrictOf(bet.rival));
+            Sfx.Play("ring");
+            hud.Window(text.title, window =>
             {
-                p.AddToClassList("rank-window");
+                window.AddToClassList("rank-window");
+                var call = TycoonHud.Box("ph-result", window);
+                PhoneView.Add(call, EventFaces.Of(boss), true);
+                var p = TycoonHud.Box("ph-said", call);
+                p.Add(Hud.Text("ON THE PHONE", "ph-call"));
+                p.Add(Hud.Text(EventTexts.Name(boss), "ph-who"));
+                p.Add(Hud.Text(bet.won ? WonLine : LostLine, "ph-line"));
                 p.Add(Hud.Text((bet.won ? option.result : option.fail).Replace("{rival}", rival), "rank-note"));
                 Line(p, "Your week", Lang.Money(bet.ours));
                 Line(p, rival + "’s week", Lang.Money(bet.theirs));

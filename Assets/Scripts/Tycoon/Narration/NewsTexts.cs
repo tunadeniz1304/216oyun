@@ -1,0 +1,91 @@
+using System;
+using System.Collections.Generic;
+
+// Gazetenin yazıları. Yalnız veri: hangi haberin ne zaman basılacağı Press içinde.
+// Yer tutucular: {venue} mekânımız ("the nightclub"), cümle başında {Venue}; {rival} rakip. Her haber en çok bir paragraf.
+
+namespace Casino.Tycoon
+{
+    /// Haberin gazeteye girme gücü.
+    public enum Ink
+    {
+        /// Yer varsa ve son gazeteden beri birkaç gece geçtiyse basılır, yoksa eskir.
+        Small,
+        /// Yer varsa basılır, yoksa eskir.
+        Big,
+        /// Söz verilmiş ya da bir kere olur: o sabah yer yoksa sıradaki sabahı bekler.
+        Sure,
+        /// Ertesi sabah kesin çıkar.
+        Always
+    }
+
+    public sealed class NewsStory
+    {
+        public string key;
+        public Ink ink;
+        /// Aynı gece birden çok şey olduysa büyük olan basılır.
+        public int rank;
+        /// Haber her basıldığında sıradaki yazı gelir.
+        public (string head, string text)[] runs;
+    }
+
+    public static class NewsTexts
+    {
+        public const string Masthead = "THE HARBOR HERALD";
+
+        public const string NumberOne = "number-one", Whale = "first-whale", Seizure = "seizure", Raid = "raid", Interview = "interview",
+            NoComment = "no-comment", Robbery = "robbery", Brawl = "brawl", RivalRaid = "rival-raid", Notice = "notice";
+        /// Açılış haberi her mekânda ayrı yazıdır.
+        public static string Opening(int tier) => "opening-" + tier;
+
+        static NewsStory Story(string key, Ink ink, int rank, params (string head, string text)[] runs) => new() { key = key, ink = ink, rank = rank, runs = runs };
+
+        public static readonly NewsStory[] All =
+        {
+            // ---------- bir kere olanlar ----------
+            Story(Opening(1), Ink.Always, 100,
+                ("Lights on behind the coffee house", "The old back room by the harbor was full last night. Everyone we asked was only there for the coffee. Nobody was holding a cup.")),
+            Story(Opening(2), Ink.Always, 100,
+                ("New nightclub wakes the Market", "An empty warehouse is now the loudest building in the Market. The queue reached the corner before midnight, and the neighbours reached for their earplugs.")),
+            Story(Opening(3), Ink.Always, 100,
+                ("Casino opens under the seaside hotel", "Long black cars filled the coast road until three in the morning. Hotel guests complained about the noise, then went downstairs to join it.")),
+            Story(NumberOne, Ink.Sure, 95,
+                ("The harbor has a new king", "It began in the back room of a coffee house. This week it earned more than any other house in the city. The rivals have sent flowers, and nobody has dared to read the cards.")),
+            Story(Whale, Ink.Sure, 80,
+                ("Big spender seen at {venue}", "A guest in a cream suit stayed until closing and tipped the doorman more than the doorman earns in a month. Nobody would give us a name.")),
+
+            // ---------- söz verilmiş ----------
+            Story(Interview, Ink.Sure, 75,
+                ("“We only sell a good evening”", "The owner of {venue} talked to this paper for an hour and answered none of our questions. We left with three good stories that we cannot print."),
+                ("An evening with the owner of {venue}", "Our reporter was offered a chair, a drink and no straight answers. The chair was comfortable."),
+                ("{Venue} speaks to the paper again", "The owner says the business is honest, the guests are happy and the noise is music. We could confirm the noise.")),
+
+            // ---------- olaylar ----------
+            Story(Seizure, Ink.Big, 70,
+                ("Empty corners at {venue}", "Men with a list carried the furniture out of {venue} yesterday morning. The list was longer than the van, so they came back twice."),
+                ("The movers know the way by now", "Unpaid bills have walked out of {venue} once more, on four wooden legs. The owner held the door.")),
+            Story(Raid, Ink.Big, 65,
+                ("Police visit {venue}, leave empty-handed", "Officers spent part of last night at {venue} and found nothing worth writing down. The guests finished their drinks standing up."),
+                ("Blue lights again at {venue}", "The police came back to {venue} last night. Neighbours say both sides now greet each other by name."),
+                ("Raid ends with a polite goodnight", "It was loud for ten minutes and quiet for the rest of the night. {Venue} opens again this evening, as if nothing had happened.")),
+            Story(Robbery, Ink.Small, 45,
+                ("Robber helps himself at {venue}", "A man walked into {venue} with empty pockets and left in a hurry. The police are looking for someone who can run."),
+                ("Another bad night for the till", "{Venue} has lost money to a robber again. A guard would have cost less, say people who have never paid one.")),
+            Story(RivalRaid, Ink.Small, 35,
+                ("Police shut {rival} for the night", "Officers closed the doors of {rival} last night. Its guests were seen walking down the road, looking for another chair."),
+                ("{rival} goes dark again", "The police were back at {rival}. Its owner calls it a visit from old friends.")),
+            Story(Brawl, Ink.Small, 30,
+                ("Chairs fly at {venue}", "A friendly game ended with two men under the table and one on top of it. The table is expected to recover."),
+                ("Fists settle what the cards could not", "There was more trouble at {venue} last night. Both men say they won, and both have the same black eye.")),
+            Story(Notice, Ink.Small, 25,
+                ("“Our tables are honest,” says {venue}", "A paid notice answers the rumours in very large letters. We print it as we received it, and we have counted the money."),
+                ("{Venue} buys an even larger notice", "New rumours, new letters. If this goes on, the notice will need a page of its own.")),
+            Story(NoComment, Ink.Small, 20,
+                ("{Venue} has nothing to say", "Our reporter asked one question and was shown the door. It is a very good door, and it closed quickly."),
+                ("Still no answer from {venue}", "We asked again. The answer was the same door, only faster.")),
+        };
+
+        /// Böyle bir haber yoksa null.
+        public static NewsStory Of(string key) => Array.Find(All, s => s.key == key);
+    }
+}
