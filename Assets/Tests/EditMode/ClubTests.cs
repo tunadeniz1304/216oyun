@@ -239,6 +239,7 @@ namespace Casino.Tests
             Assert.AreEqual(past, Json(Moving.PastOf(1)));
             Assert.AreEqual(people, string.Join("|", Staff.All.Select(Json)));
             Assert.AreEqual(2, Moving.PastOf(1).people.Count);
+            g.Find<Events>().Data.waiting.Clear(); // o sabaha rastgele bir kart düşebilir
             Assert.IsNull(g.WhyClosed());
             g.SkipNight();
             Assert.AreEqual(Phase.Report, g.Phase);
