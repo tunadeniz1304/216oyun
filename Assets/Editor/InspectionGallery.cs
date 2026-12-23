@@ -32,6 +32,7 @@ namespace Casino.EditorTools
             yield return 5;
             Check(G.Find<Moving>().Jump(2) == null && G.Venue.tier == 2, "kulübe geçilemedi");
             IntroStage.I.End();
+            G.Core.seed = 335; // hep aynı kartlar gelsin
             G.Set(Stat.Cash, 60000, "Test");
             yield return 2;
             Check(ClubVenue.Furnish(G) == 0, "eşyaların hepsi sığmadı");
@@ -90,7 +91,7 @@ namespace Casino.EditorTools
             yield return 10;
             Look("5_risk", EventCard);
             Events.Continue();
-            for (var e = Until(() => Events.Card?.what is RaidEvent, 60); e.MoveNext();) yield return e.Current;
+            for (var e = Until(RaidOnly, 60); e.MoveNext();) yield return e.Current;
             Check(Events.Card?.what is RaidEvent && G.CountOf(Police.Counter) == raids + 1, "riske atılan gecede baskın gelmedi");
             yield return Quiet;
             Look("6_raid_after_risk", EventCard);
@@ -167,12 +168,29 @@ namespace Casino.EditorTools
             }
             else Problems.Add("polisin bedeni yok");
 
+            // rozetlinin süresi görmeden dolabilir: masalarda iki polis daha olsun
+            foreach (var g in Night.Inside.Where(g => g != cop && g.table != null && g.hands > 0 && g.kind != GuestType.Cheat).OrderBy(g => g.hands).Take(2).ToList()) g.kind = GuestType.Undercover;
+            Guest saw = null;
+            void Mark(Guest g) => saw = g;
+            G.Find<HiddenGuests>().Saw += Mark;
             Check(Events.Try("1.2") == null, "kavga başlamadı");
             for (var e = Until(() => Line("Undercover officer") > 0, 30); e.MoveNext();) yield return e.Current;
-            Check(Line("Undercover officer") == HiddenNumbers.SeenHeat, $"polis ısısı {Line("Undercover officer")}");
+            Check(Mathf.Abs(Line("Undercover officer") - HiddenNumbers.SeenHeat) < .01f, $"polis ısısı {Line("Undercover officer")}");
             yield return 20;
-            Check(Badge == null || Badge.guest != cop, "gören polisin rozeti kaldı");
+            G.Find<HiddenGuests>().Saw -= Mark;
+            Check(saw != null && saw.why == Leave.SentAway && Badge?.guest != saw, "gören polis gitmedi ya da rozeti kaldı");
             Look("12_cop_saw", Root.Q(className: "toast"));
+        }
+
+        /// Baskın kartı açık mı? Önüne geçen rastgele kart bırakılır, oyun durup kalmasın.
+        static bool RaidOnly()
+        {
+            if (Events.Card is { } card && card.what is not RaidEvent)
+            {
+                if (card.result == null && card.choices.FindLast(c => c.why == null) is { } last) Events.Pick(last.key);
+                Events.Continue();
+            }
+            return Events.Card?.what is RaidEvent;
         }
 
         /// Baskın zarı [from, to) aralığında olan ilk geceye geçer; ısı 90 (söylentisiz şans .18).
