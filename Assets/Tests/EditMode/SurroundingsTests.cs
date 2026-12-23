@@ -27,13 +27,14 @@ namespace Casino.Tests
             var s = Make(d, w, depth);
             foreach (var k in s.tall.Append(s.props).Append(s.ground))
                 foreach (var p in Points(k))
-                    Assert.IsFalse(p.y > -.02f && p.x > s.left && p.x < s.right && p.z > s.front && p.z < s.back, $"{d} {w}x{depth}: {p}");
+                    if (p.y > -.02f && p.x > s.left && p.x < s.right && p.z > s.front && p.z < s.back) Assert.Fail($"{d} {w}x{depth}: {p}");
         }
 
         /// Dört yönden bakışta alçak eşyanın hiçbir köşesi salonun zemininin önüne gelmez. Yüksek yapılar yalnız arkadayken görünür.
         [TestCaseSource(nameof(Halls))] public void Nothing_stands_between_the_camera_and_the_hall(District d, float w, float depth)
         {
             var s = Make(d, w, depth);
+            var points = s.tall.Append(s.props).ToDictionary(k => k, Points);
             float slope = Mathf.Tan(IsoCamera.Pitch * Mathf.Deg2Rad);
             for (int turn = 0; turn < 4; turn++)
             {
@@ -42,11 +43,11 @@ namespace Casino.Tests
                 var seen = new List<MeshKit> { s.props };
                 for (int i = 0; i < 4; i++) if (Vector3.Dot(Quaternion.Euler(0, i * 90, 0) * Vector3.forward, ahead) > .15f) seen.Add(s.tall[i]);
                 foreach (var k in seen)
-                    foreach (var p in Points(k))
+                    foreach (var p in points[k])
                     {
                         if (p.y <= 0) continue;
                         var hits = p + ahead * (p.y / slope); // bakış çizgisinin yere değdiği yer
-                        Assert.IsFalse(Mathf.Abs(hits.x) < w / 2 && Mathf.Abs(hits.z) < depth / 2, $"{d} {w}x{depth}, yön {yaw}: {p} salonun önünde");
+                        if (Mathf.Abs(hits.x) < w / 2 && Mathf.Abs(hits.z) < depth / 2) Assert.Fail($"{d} {w}x{depth}, yön {yaw}: {p} salonun önünde");
                     }
             }
         }

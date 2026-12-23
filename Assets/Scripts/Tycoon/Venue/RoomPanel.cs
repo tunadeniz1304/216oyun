@@ -9,6 +9,7 @@ namespace Casino.Tycoon
     {
         VisualElement body;
         RoomKind? hover; // planda parlayan oda
+        float hoverSize; // alınmamış odanın üstünde durulan boyu: planda açılacağı yer görünür
 
         public override void BuildUI(TycoonHud hud)
         {
@@ -37,6 +38,7 @@ namespace Casino.Tycoon
             plan.Add(Hud.Text("Main hall", "rooms-hall"));
             var sum = TycoonHud.Box("rooms-sum", left);
             Row(sum, "Rooms", $"{Hall.rooms.Count} / {Limit}");
+            Row(sum, "Free space", $"{RoomOrder.Free(Hall):0.0} of {Hall.room.w:0.0} m");
             Row(sum, "Room rent", $"{Lang.Money(Due)} a night");
             if (Has(RoomKind.Vip) && G.Find<NightShift>() is { } night) Row(sum, "VIP guests tonight", night.Plan().vips.ToString());
 
@@ -67,9 +69,9 @@ namespace Casino.Tycoon
         void Card(VisualElement list, RoomDef r, VisualElement plan)
         {
             bool mine = Has(r.kind);
-            string why = mine ? null : WhyNot(r);
             var card = TycoonHud.Box("rooms-card" + (mine ? " mine" : ""), list, true);
-            card.RegisterCallback<PointerEnterEvent>(_ => { hover = r.kind; plan.MarkDirtyRepaint(); });
+            var sizes = r.outside ? new float[] { 0 } : Sizes(r.kind);
+            card.RegisterCallback<PointerEnterEvent>(_ => { hover = r.kind; hoverSize = sizes[0]; plan.MarkDirtyRepaint(); });
             card.RegisterCallback<PointerLeaveEvent>(_ => { hover = null; plan.MarkDirtyRepaint(); });
 
             var colour = TycoonHud.Box("rooms-colour", card);
@@ -79,21 +81,66 @@ namespace Casino.Tycoon
             text.Add(Hud.Text(r.about + VenueStats.Gain(r.kind), "rooms-about"));
 
             var side = TycoonHud.Box("rooms-side", Wide ? text : card);
-            side.Add(Hud.Text($"+{Lang.Money(r.rent)} rent a night", "rooms-rent"));
-            if (mine) { side.Add(Hud.Text("Yours", "rooms-mine")); return; }
-            bool ask = why == null && Asked(r);
-            var buy = Hud.Btn(null, $"Buy for {Lang.Money(r.price)}" + (ask ? "?" : ""), () => Click(r), null, "rooms-buy");
-            buy.EnableInClassList("off", why != null);
-            buy.EnableInClassList("ask", ask);
-            side.Add(buy);
-            if (ask) why = "This cannot be undone";
+            if (mine) { Mine(side, r); return; }
+
+            // her boyun düğmesi: fiyatı ve altında kirası
+            string why = null;
+            string[] whys = Array.ConvertAll(sizes, w => WhyNot(r, w));
+            for (int i = 0; i < sizes.Length; i++)
+            {
+                float width = sizes[i];
+                bool ask = whys[i] == null && Asked(r, width);
+                string label = sizes.Length == 1 ? "Buy for" : i == 0 ? "Small" : "Large";
+                var buy = Hud.Btn(null, $"{label} {Lang.Money(PriceOf(r, width))}" + (ask ? "?" : ""), () => Click(r, width), null, "rooms-buy" + (sizes.Length > 1 ? " two" : ""));
+                buy.Add(Hud.Text((width > 0 ? $"{width:0.0} m, " : "") + $"+{Lang.Money(RentOf(r, width))} a night", "rooms-buy-rent"));
+                buy.EnableInClassList("off", whys[i] != null);
+                buy.EnableInClassList("ask", ask);
+                buy.RegisterCallback<PointerEnterEvent>(_ => { hoverSize = width; plan.MarkDirtyRepaint(); });
+                side.Add(buy);
+                if (ask) why = "This cannot be undone";
+            }
+            // iki boyun da engeli aynıysa bir kere, yalnız büyüğününse onun adıyla
+            why ??= whys[0];
+            if (why == null && whys.Length > 1 && whys[1] != null) why = "Large: " + char.ToLowerInvariant(whys[1][0]) + whys[1][1..];
             if (why != null) (Wide ? text : side).Add(Hud.Text(why, "rooms-why"));
         }
 
-        void Click(RoomDef r)
+        /// Alınmış odanın alt satırı: kirası ve komşusuyla yer değiştirme okları.
+        void Mine(VisualElement side, RoomDef r)
         {
-            if (WhyNot(r) is { } why) { Sfx.Play("no"); Hud.I.Toast(why); return; }
-            if (!Press(r)) { Fill(); return; }
+            var zone = Hall.rooms.Find(z => z.room == r.kind.ToString());
+            side.Add(Hud.Text($"+{Lang.Money(zone != null ? RentOf(zone, Tier) : r.rent)} rent a night", "rooms-rent"));
+            var row = TycoonHud.Box("rooms-own", side);
+            row.Add(Hud.Text("Yours", "rooms-mine"));
+            if (zone == null || WhyNotSwap(r.kind, -1) == "" && WhyNotSwap(r.kind, 1) == "") return;
+            foreach (int to in new[] { -1, 1 })
+            {
+                string why = WhyNotSwap(r.kind, to);
+                var arrow = Hud.Btn(null, null, () => Trade(r, to), null, "rooms-swap");
+                arrow.name = to < 0 ? "swap-left" : "swap-right";
+                arrow.Add(new Drawing(20, (p, box) => Arrow(p, box, to)));
+                arrow.EnableInClassList("off", why != null);
+                row.Add(arrow);
+            }
+        }
+
+        void Trade(RoomDef r, int side)
+        {
+            string why = WhyNotSwap(r.kind, side);
+            if (why == "") why = side < 0 ? "Nothing to swap with on the street side" : "Nothing to swap with on this side";
+            if (why != null) { Sfx.Play("no"); Hud.I.Toast(why); return; }
+            var all = RoomOrder.Sorted(Hall);
+            var other = RoomDefs.Of(all[all.FindIndex(z => z.room == r.kind.ToString()) + side]);
+            Swap(r.kind, side);
+            Sfx.Play("place");
+            Hud.I.Toast($"The {InText(r.kind)} and the {InText(other.kind)} changed places", true);
+            Fill();
+        }
+
+        void Click(RoomDef r, float width)
+        {
+            if (WhyNot(r, width) is { } why) { Sfx.Play("no"); Hud.I.Toast(why); return; }
+            if (!Press(r, width)) { Fill(); return; }
             Sfx.Play("place");
             Hud.I.Toast($"The {InText(r.kind)} is ready. {r.next}".TrimEnd(), true);
             Fill();
@@ -136,12 +183,16 @@ namespace Casino.Tycoon
             for (float z = bottom + .4f; z < h.yMax - .6f; z += 1.2f) Line(Paper, 3, At(h.xMin - road / 2 - .35f, z), At(h.xMin - road / 2 - .35f, z + .6f));
 
             Fill(h, Paper);
+            // boş kalan ön kenar, üstünde alınanlar; alınmamış oda yalnız kartının üstündeyken, açılacağı yerde görünür
+            var strip = Rect.MinMaxRect(h.xMin, bottom, h.xMax, h.yMin);
+            Fill(strip, Empty);
+            Frame(strip, new Color(.6f, .66f, .72f), 3);
             foreach (var r in OnSale)
             {
-                // binanın dışındaki ön yüz: kapının önündeki şerit
-                var place = r.outside ? Rect.MinMaxRect(h.xMin - .62f, -1.9f, h.xMin - .12f, 1.9f) : Lot(r.kind);
-                if (place is not { } lot) continue;
                 bool mine = Has(r.kind), lit = hover == r.kind;
+                // binanın dışındaki ön yüz: kapının önündeki şerit
+                var place = r.outside ? Rect.MinMaxRect(h.xMin - .62f, -1.9f, h.xMin - .12f, 1.9f) : mine ? Area(r.kind) : lit ? Preview(r.kind, hoverSize) : null;
+                if (place is not { } lot) continue;
                 var c = Paint(r);
                 Fill(lot, mine ? c : Color.Lerp(Empty, c, lit ? .6f : .22f));
                 Frame(lot, mine || lit ? Ink : new Color(.6f, .66f, .72f), mine ? 5 : 3);
@@ -157,6 +208,19 @@ namespace Casino.Tycoon
                 float a = z.door - HallPlan.Doorway / 2, b = z.door + HallPlan.Doorway / 2;
                 for (float y = 0; y <= HallPlan.Wall; y += HallPlan.Wall) Line(Paper, 9, At(a, h.yMin - y), At(b, h.yMin - y));
             }
+        }
+
+        static void Arrow(Painter2D p, Rect box, int side)
+        {
+            float s = box.width / 24, x = side < 0 ? 15 : 9, tip = side < 0 ? 8 : 16;
+            p.lineCap = LineCap.Round;
+            p.lineJoin = LineJoin.Round;
+            p.lineWidth = 3.4f * s;
+            p.BeginPath();
+            p.MoveTo(new Vector2(x, 5) * s);
+            p.LineTo(new Vector2(tip, 12) * s);
+            p.LineTo(new Vector2(x, 19) * s);
+            p.Stroke();
         }
 
         static void PlanIcon(Painter2D p, Rect box)

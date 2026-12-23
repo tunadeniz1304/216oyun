@@ -103,7 +103,7 @@ namespace Casino.Tycoon
         public int CostOf(VenueData v, Worker manager)
         {
             int rent = CostNumbers.Rent[Mathf.Clamp(v.tier, 1, 3) - 1];
-            foreach (var zone in v.hall.rooms) if (RoomDefs.Of(zone) is { } room) rent += room.rent;
+            foreach (var zone in v.hall.rooms) rent += Rooms.RentOf(zone, v.tier);
             if (v.hall.works.Contains(nameof(RoomKind.Front)) && RoomDefs.FrontOf(v.tier) is { outside: true } front) rent += front.rent; // odası olmayan ön yüz (#332)
             int sum = Mathf.RoundToInt(rent * (G.Find<Building>()?.RentTimesOf(v.tier) ?? 1));
             if (manager == null) return sum;
