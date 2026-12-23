@@ -140,7 +140,7 @@ namespace Casino.Tests
 
         /// Gece hesabının şans düzeltmesi (NightNumbers.Leash) açıkken bir makinenin bir gecede bıraktığı pay. Büyük ödeme seyrek geldikçe pay panelde yazanın altında kalır; varsayılan
         /// ayarda üçü de kasaya kazandırır, video pokerin 8/5 ve 9/6 tabloları ise zarar eder (45 elde yüzde -1,1 ve -3,4). Sapma gece hesabının kendisinden gelir (slotta da var); orada düzelirse alttaki sınırlar paneldeki sayıya yaklaşır.
-        [TestCase("rocket", .05f, .008f, 600)] [TestCase("mines", .05f, .008f, 600)] [TestCase("videopoker", .0501f, .045f, 2500)] public void A_night_keeps_less_than_the_panel_says_but_still_earns(string key, float edge, float less, int nights)
+        [TestCase("rocket", .05f, .008f, 600)] [TestCase("mines", .05f, .008f, 600)] [TestCase("videopoker", .0501f, .02f, 6000)] public void A_night_keeps_less_than_the_panel_says_but_still_earns(string key, float edge, float less, int nights)
         {
             double take = 0, bets = 0; for (int seed = 0; seed < nights; seed++) { var s = Night(seed, 2, Enumerable.Repeat((key, edge), 5).ToArray()); s.Run(80); s.Close(); take += s.Plan.tables.Sum(t => t.take); bets += s.Plan.tables.Sum(t => t.bets); }
             TestContext.Out.WriteLine($"{key}: panelde {edge:0.0000}, gecede {take / bets:0.0000}"); Assert.That(take / bets, Is.InRange(edge - less, edge + .001));

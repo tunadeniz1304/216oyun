@@ -264,16 +264,22 @@ namespace Casino.Tests
         }
 
         // ---------- kasa yetmiyor ----------
-        /// Kasada bir bahislik para bile yokken ilk kazancında kart açılır.
+        /// Kasada bir bahislik para bile yokken ilk kazancında kart açılır. Hiç kazanamadan parası biten balinada kart olmaz: sıradaki geceye bakılır.
         Guest CannotPay(int seed = 7, bool empty = true)
         {
-            Open(seed: seed);
-            var who = whales.Enter();
-            Run(1);
-            void Empty() => g.Set(Stat.Cash, empty ? 0 : who.bet - 1, "test");
-            Empty();
-            Night.Played += (_, _, _) => Empty();
-            Assert.IsTrue(Until(() => events.Card != null), "kart açılmadı");
+            Guest who;
+            int last = seed + 20;
+            do
+            {
+                Open(seed: seed);
+                who = whales.Enter();
+                Run(1);
+                void Empty() => g.Set(Stat.Cash, empty ? 0 : who.bet - 1, "test");
+                Empty();
+                Night.Played += (_, _, _) => Empty();
+            }
+            while (!Until(() => events.Card != null) && ++seed < last);
+            Assert.IsNotNull(events.Card, "kart açılmadı");
             Assert.AreEqual("6.4", events.Card.what.Id);
             Assert.AreEqual(Leave.None, who.why, "cevabı bekliyor");
             return who;
@@ -359,13 +365,19 @@ namespace Casino.Tests
 
         [Test] public void A_hand_the_safe_could_not_pay_is_not_in_the_takings()
         {
-            Open(cash: 60000);
-            var who = whales.Enter();
-            int sum = 0;
-            Night.Played += (_, _, gain) => { sum += gain; g.Set(Stat.Cash, 0, "test"); };
-            Run(1);
-            g.Set(Stat.Cash, 0, "test");
-            Assert.IsTrue(Until(() => events.Card != null));
+            Guest who;
+            int sum, seed = 7;
+            do
+            {
+                Open(seed: seed);
+                who = whales.Enter();
+                sum = 0;
+                Night.Played += (_, _, gain) => { sum += gain; g.Set(Stat.Cash, 0, "test"); };
+                Run(1);
+                g.Set(Stat.Cash, 0, "test");
+            }
+            while (!Until(() => events.Card != null) && ++seed < 27); // kazanamadan parası biten balinada kart olmaz
+            Assert.IsNotNull(events.Card);
             Assert.AreEqual(sum, Night.Take);
             Assert.AreEqual(sum, Night.Plan.tables[0].take);
             Assert.Greater(who.hands, 0);

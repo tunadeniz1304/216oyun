@@ -28,7 +28,7 @@ namespace Casino.Tycoon
         public static GuestRow Of(GuestType k) => Array.Find(Types, t => t.kind == k);
 
         // ---------- gelen müşteri ----------
-        static readonly int[] BaseGuests = { 8, 14, 22 }; static readonly float[] Wealth = { 1.35f, 1.5f, 2.2f };
+        static readonly int[] BaseGuests = { 8, 14, 22 }; static readonly float[] Wealth = { 1.4f, 1.7f, 1.6f };
         const float AppealStep = .12f, AppealMost = 2.6f, GuestsPerSeat = 1.5f;
         /// Açık her oyun masası ve makine salonu çekici yapar. Eşya tablosunun (#310) masa cazibesi yerine geçer, 12. iş (#318) masaları ayrıca saymasın.
         public const float GameAppeal = 2;
@@ -70,9 +70,9 @@ namespace Casino.Tycoon
         public const int BigWin = 4;
 
         // ---------- içki ----------
-        public const int DrinkMin = 6, DrinkMax = 15;
+        public const int DrinkMin = 8, DrinkMax = 18;
 
         // ---------- gece sonu ----------
-        public const float ReputationStep = 10, TrustPerPoint = .2f, TrustMost = 3, TrustBigWin = .5f, TrustBigWinMost = 1, TrustNotPaid = 4, TrustNotPaidMost = 16;
+        public const float ReputationStep = 8.5f, TrustPerPoint = .2f, TrustMost = 3, TrustBigWin = .5f, TrustBigWinMost = 1, TrustNotPaid = 4, TrustNotPaidMost = 16;
     }
 }

@@ -98,6 +98,8 @@ namespace Casino.EditorTools
                 double middle = got.Count * 2 > n ? got.OrderBy(x => x).ElementAt(n / 2) : double.NaN;
                 Row($"{v}. mekâna geçen", got.Count == 0 ? "%0" : $"{Share(got.Count, n)}, ortanca gece {N(middle)} (geçenlerde %10-%90: {N(Pick(got, .1))}-{N(Pick(got, .9))})");
             }
+            var kings = all.Where(r => r.king > 0).Select(r => r.king).ToList();
+            Row("Şehrin bir numarası olan", kings.Count == 0 ? "%0" : $"{Share(kings.Count, n)}, olanlarda ortanca gece {N(Pick(kings, .5))}");
             Row("60 geceyi bitiren", Share(all.Count(r => r.Finished), n));
             Row("Baskınla biten", Share(all.Count(r => r.ending == Police.Ending), n));
             Row("Hacizle biten (iflas)", Share(all.Count(r => r.ending == Debt.Ending), n));

@@ -9,11 +9,11 @@ namespace Casino.Tycoon
     public static class RivalNumbers
     {
         // ---------- başlangıç: Liman, Çarşı, Sahil ----------
-        /// Öneri. Haftalık kazanç sırayla yaklaşık $1,300, $13,000 ve $38,000 eder:
+        /// Öneri. Haftalık kazanç sırayla yaklaşık $1,300, $18,000 ve $60,000 eder:
         /// her mekânda iyi kurulmuş salonun ölçülen haftalık kârının biraz altında.
         public static readonly float[] Reputation = { 40, 55, 70 }, Appeal = { 8, 14, 16 };
         /// Öneri: bir müşterinin bıraktığı para ve gecelik sabit gider, mahalleye göre.
-        public static readonly int[] Spend = { 20, 70, 105 }, Fixed = { 90, 870, 2650 };
+        public static readonly int[] Spend = { 20, 95, 165 }, Fixed = { 90, 1200, 4200 };
 
         // ---------- pazar (öneri) ----------
         /// Hiçbir yere gitmeyen müşteri, oradaki rakibin başlangıçtaki çekim gücünün katı. Havuz = rakip + dışarıda kalan.

@@ -28,8 +28,9 @@ namespace Casino.Tycoon
         /// Bir el oynanır, kasanın kazancı döner. Beceriksiz krupiye kasanın payından yedirir.
         public int Hand(int bet, Random dice)
         {
-            float keep = HouseEdge.NeedsDealer(type) ? edge * (1 - (5 - skill) * NightNumbers.LossPerSkill) : edge, pull = (float)Math.Clamp(behind / (bet * NightNumbers.Leash), -NightNumbers.LeashMost, NightNumbers.LeashMost);
-            int gain = HouseEdge.Deal(HouseEdge.Of(type), bet, keep + pull, dice); last = bet * keep - gain; behind += last; hands++; bets += bet; take += gain; return gain;
+            var game = HouseEdge.Of(type);
+            float keep = HouseEdge.NeedsDealer(type) ? edge * (1 - (5 - skill) * NightNumbers.LossPerSkill) : edge, pull = (float)Math.Clamp(behind / (bet * game.leash), -NightNumbers.LeashMost, NightNumbers.LeashMost);
+            int gain = HouseEdge.Deal(game, bet, keep + pull, dice); last = bet * keep - gain; behind += last; hands++; bets += bet; take += gain; return gain;
         }
         /// Son el oynanmamış sayılır: kasa ödeyemedi.
         public void Cancel(int bet, int gain) { behind -= last; last = 0; hands--; bets -= bet; take -= gain; }

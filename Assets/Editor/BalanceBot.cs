@@ -47,6 +47,8 @@ namespace Casino.EditorTools
         public Dictionary<string, (long take, int nights, long price)> games = new();
         /// Sahnede sanatçının olduğu gece, gelen balina ve balinaların kasaya bıraktığı (kazandılarsa eksi).
         public int shows, whales, whaleTake;
+        /// Şehrin bir numarası olduğu gece, 0: olamadı.
+        public int king;
         public bool Finished => ending == Game.NightsDone;
         public int Profit => profit.Sum();
     }
@@ -182,9 +184,10 @@ namespace Casino.EditorTools
             if (g.Phase != Phase.Report) return false;
 
             int t = Tier, profit = g.Report.Profit;
-            diary?.AppendLine($"G{g.Night} m{t} kasa {g.Cash} kâr {profit} itb {g.Get(Stat.Reputation):0} ısı {g.Get(Stat.Heat):0} güv {g.Get(Stat.Trust):0} mem {g.Get(Stat.Satisfaction):0} müş {sim.Guests.Count} ödenmeyen {sim.Unpaid} | {string.Join(", ", Hall.items.Where(i => HouseEdge.Of(i.type) != null).Select(i => i.type))} | {string.Join("; ", g.Report.lines.Where(l => l.stat == Stat.Cash).Select(l => (l.day ? "*" : "") + l.why + " " + l.amount.ToString("0")))}");
+            diary?.AppendLine($"G{g.Night} m{t} kasa {g.Cash} kâr {profit} itb {g.Get(Stat.Reputation):0} ısı {g.Get(Stat.Heat):0} güv {g.Get(Stat.Trust):0} mem {g.Get(Stat.Satisfaction):0} müş {sim.Guests.Count} ödenmeyen {sim.Unpaid}{Missing()} | {string.Join(", ", Hall.items.Where(i => HouseEdge.Of(i.type) != null).Select(i => i.type))} | {string.Join("; ", g.Report.lines.Where(l => l.stat == Stat.Cash).Select(l => (l.day ? "*" : "") + l.why + " " + l.amount.ToString("0")))} | itibar {string.Join("; ", g.Report.lines.Where(l => l.stat == Stat.Reputation).Select(l => l.why + " " + l.amount.ToString("0.0")))}");
             result.at[t]++; result.profit[t] += profit; result.best = Mathf.Max(result.best, profit);
             if (StageRoom.On) result.shows++;
+            if (result.king == 0 && g.Find<Goals>().IsDone(Tycoon.Goals.NumberOne)) result.king = g.Night;
             foreach (var w in sim.Guests) if (w.kind == GuestType.Whale && w.hands > 0) { result.whales++; result.whaleTake -= w.Net; }
             foreach (var table in sim.Plan.tables)
             {
@@ -196,6 +199,9 @@ namespace Casino.EditorTools
             }
             return true;
         }
+
+        /// Defter için: sıradaki mekânın eksik şartları.
+        string Missing() => Next is { } v ? " eksik " + string.Join("+", map.CanBuy(v).terms.Where(n => !n.done).Select(n => n.need)) : "";
 
         /// Salondaki ikonlar. Personeli olan iş kendiliğinden biter; olmayana oyuncu yetişirse bakar.
         void Icons()
