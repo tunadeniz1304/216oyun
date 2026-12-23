@@ -133,7 +133,7 @@ namespace Casino.Tycoon
                 var c = new Choice { key = o.key, label = e.Fill(o.label), cost = e.Cost(o.key) };
                 if (tried.Contains(o.key)) c.why = "Already tried";
                 else if (e.WhyNot(o.key) is { } why) c.why = why != "" ? why : o.needs ?? "Not possible now";
-                else if (c.cost > G.Cash) c.why = "Not enough cash";
+                else if (c.cost > 0 && c.cost > G.Cash) c.why = "Not enough cash";
 
                 if (c.why == null) any = true;
                 Card.choices.Add(c);
@@ -147,7 +147,7 @@ namespace Casino.Tycoon
             var e = Card.what;
             int cost = e.Cost(Card.asking);
             foreach (var (key, label) in e.Ask(Card.asking))
-                Card.choices.Add(new Choice { key = key, label = label, cost = cost, why = cost > G.Cash ? "Not enough cash" : null });
+                Card.choices.Add(new Choice { key = key, label = label, cost = cost, why = cost > 0 && cost > G.Cash ? "Not enough cash" : null });
             Card.choices.Add(new Choice { key = Back, label = "Back" });
             Card.stuck = false;
         }

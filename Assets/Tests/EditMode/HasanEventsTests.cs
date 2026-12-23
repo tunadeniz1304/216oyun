@@ -259,17 +259,15 @@ namespace Casino.Tests
             Assert.IsTrue(a.wantsOut);
         }
 
-        [Test] public void He_leaves_when_the_card_closes_without_a_choice()
+        [Test] public void In_debt_he_can_still_be_answered()
         {
-            LogAssert.ignoreFailingMessages = true;
-            Open(scene: true);
-            Assert.IsTrue(g.OpenNight(), g.WhyClosed());
-            g.Set(Stat.Cash, -100, "test"); // eksi kasada bütün seçenekler kapanır
+            Open();
+            g.Set(Stat.Cash, -100, "test");
             events.Try("6.1");
-            Assert.IsTrue(events.Card.stuck);
-            events.Continue(); // "Let it go"
-            Run(30);
-            Assert.IsEmpty(Bodies);
+            Assert.IsFalse(events.Card.stuck);
+            Assert.IsTrue(events.Card.choices.All(c => c.why == null));
+            events.Pick("play");
+            Assert.AreEqual(-40, g.Cash);
         }
 
         [Test] public void The_job_takes_the_guest_body_away_at_once()
