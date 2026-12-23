@@ -145,14 +145,16 @@ namespace Casino.Tycoon
         /// giderlerin hepsini orada toplamak isterse Rooms.Rent'i okuyup buradaki satırı siler.
         public override void NightEnd(NightReport report)
         {
-            if (Rent > 0) G.Add(Stat.Cash, -Rent, "Rent");
+            if (Due > 0) G.Add(Stat.Cash, -Due, "Rent");
         }
+        /// Bu gece ödenecek oda kirası: ev sahibinin zammı (2.8) odaların kirasına da işler.
+        int Due => Mathf.RoundToInt(Rent * G.Value(Building.RentTimes));
 
         // ---------- deneme ----------
         public override void Dev(DevMenu m)
         {
             m.Button("Add every room", () => { foreach (var r in OnSale) if (!Has(r.kind) && G.Phase == Phase.Day) Open(r); G.Find<Renovation>()?.WaterForToilet(); });
-            m.Row("Room rent", () => Lang.Money(Rent));
+            m.Row("Room rent", () => Lang.Money(Due));
         }
     }
 

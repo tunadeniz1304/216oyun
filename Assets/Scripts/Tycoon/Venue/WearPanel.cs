@@ -1,0 +1,102 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Casino.Tycoon
+{
+    /// Yıpranmanın ekranı: seçili eşyanın dayanıklılık çubuğu ve tamir düğmesi, mekân penceresinin altındaki bakım fonu, salondaki anahtar işaretleri.
+    public partial class Wear
+    {
+        const string Uss = "UI/Tycoon/Wear";
+
+        public override void BuildUI(TycoonHud hud) => WearMarks.Attach(hud, this, G);
+
+        // ---------- seçili eşya ----------
+        public override void ItemPanel(ItemData d, VisualElement panel)
+        {
+            if (!ItemStats.Breaks(d.type)) return;
+            int left = Durability(d);
+            bool broken = IsBroken(d), worn = left < WearNumbers.BreaksUnder;
+
+            // ruletin paneli ekran boyundadır: onda düğme çubuğun yanına, ihtimal başlığa sığar
+            bool tight = IsWheel(d);
+
+            var box = TycoonHud.Box("wear" + (broken ? " broken" : worn ? " worn" : "") + (tight ? " tight" : ""), panel);
+            box.styleSheets.Add(Resources.Load<StyleSheet>(Uss));
+            var text = TycoonHud.Box("wear-text", box);
+            var head = TycoonHud.Box("wear-head", text);
+            head.Add(Hud.Text(tight && worn ? State(d, broken, worn) : "Durability", "wear-name"));
+            head.Add(Hud.Text(left + "%", "wear-value"));
+            var bar = TycoonHud.Box("wear-bar", text);
+            TycoonHud.Box("wear-fill", bar).style.width = Length.Percent(left);
+            TycoonHud.Box("wear-edge", bar).style.left = Length.Percent(WearNumbers.BreaksUnder); // arızanın başladığı yer
+            if (!tight) text.Add(Hud.Text(State(d, broken, worn), "wear-say"));
+
+            if (d.id == 0 || broken && HasTechnician || left >= 100 && !broken) return;
+            string price = Lang.Money(RepairPrice(d));
+            var repair = Hud.Btn(Ico.Wrench, tight ? price : $"Repair for {price}", () => Click(d), null, "wear-repair");
+            repair.EnableInClassList("off", WhyNot(d) != null);
+            box.Add(repair);
+        }
+
+        string State(ItemData d, bool broken, bool worn)
+        {
+            if (broken) return HasTechnician ? "Broken. Your technician will repair it." : "Broken. Out of use until repaired.";
+            if (!worn) return $"Breakdowns start below {WearNumbers.BreaksUnder}%.";
+            string chance = Mathf.RoundToInt(Chance(d) * 100) + "%";
+            return IsWheel(d) ? $"Can drift: {chance}" : $"Can break down tonight: {chance}";
+        }
+
+        void Click(ItemData d)
+        {
+            if (WhyNot(d) is { } why || !Repair(d)) { Sfx.Play("no"); Hud.I.Toast(WhyNot(d) ?? "Not possible now"); return; }
+            Sfx.Play("place");
+            Hud.I.Toast($"The {ItemNames.InText(d)} is like new", true);
+        }
+
+        // ---------- bakım fonu ----------
+        /// Mekân penceresinin altındaki satır: ne kadar ödeneceği ve arızaya etkisi.
+        public void FundRow(VisualElement row)
+        {
+            row.Clear();
+            if (!row.styleSheets.Contains(Resources.Load<StyleSheet>(Uss))) row.styleSheets.Add(Resources.Load<StyleSheet>(Uss));
+            var text = TycoonHud.Box("wear-fund-text", row);
+            text.Add(Hud.Text("Maintenance fund", "wear-fund-name"));
+            text.Add(Hud.Text("Paid every night, for fewer breakdowns.", "wear-fund-about"));
+
+            var options = TycoonHud.Box("wear-fund-opts", row);
+            for (int i = 0; i < WearNumbers.Fund.Length; i++)
+            {
+                int level = i;
+                var f = WearNumbers.Fund[i];
+                var o = Hud.Text(f.share == 0 ? f.name : $"{f.name} {Lang.Money(FundCost(f))}", "opt");
+                o.AddToClassList("wear-fund-opt");
+                o.EnableInClassList("on", i == Level);
+                o.pickingMode = PickingMode.Position;
+                o.RegisterCallback<ClickEvent>(_ =>
+                {
+                    if (SetFund(level) is { } why) { Sfx.Play("no"); Hud.I.Toast(why); return; }
+                    Sfx.Play("click");
+                    FundRow(row);
+                });
+                options.Add(o);
+            }
+
+            var side = TycoonHud.Box("wear-fund-side", row);
+            side.Add(Hud.Text("Breakdowns x" + VenueStats.Number(G.Value(Mod.Breakdown)), "wear-fund-total"));
+            var others = G.Explain(Mod.Breakdown).Where(l => l.why != "Maintenance fund").Select(l => $"{l.why} x{VenueStats.Number(l.times)}").ToList();
+            if (others.Count > 0) side.Add(Hud.Text(string.Join(", ", others), "wear-fund-about"));
+        }
+
+        // ---------- sabah ----------
+        /// Dün geceden kalan arızalar: teknisyenin tamir ettikleri ya da oyuncunun bakması gerekenler.
+        void Say(List<ItemData> repaired)
+        {
+            if (!Hud.I || Hall == null) return;
+            if (repaired.Count > 0) { Hud.I.Toast(repaired.Count == 1 ? $"Your technician repaired the {ItemNames.InText(repaired[0])}" : $"Your technician repaired {repaired.Count} things", true); return; }
+            var broken = Hall.items.FindAll(IsBroken);
+            if (broken.Count > 0) Hud.I.Toast(broken.Count == 1 ? $"The {ItemNames.InText(broken[0])} is broken. Click it to repair it." : $"{broken.Count} things are broken. Click the wrench to repair them.");
+        }
+    }
+}

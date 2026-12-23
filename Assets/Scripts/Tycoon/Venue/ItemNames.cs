@@ -9,6 +9,14 @@ namespace Casino.Tycoon
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         public static void Register() => Lang.Add(Words);
 
+        /// Eşyanın cümle içindeki İngilizce adı: "The air conditioner has stopped."
+        public static string InText(ItemData d) => d.type switch
+        {
+            "slot" => d.len > 1 ? "row of slots" : "slot machine",
+            "wc" => d.variant == 0 ? "sink" : "toilet",
+            _ => System.Array.Find(Words, w => w.tr == Catalog.Get(d.type).name).en.ToLowerInvariant()
+        };
+
         public static readonly (string tr, string en)[] Words =
         {
             ("Donanım", "Equipment"),

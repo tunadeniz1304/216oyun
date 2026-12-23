@@ -99,7 +99,7 @@ namespace Casino
         void Night(Mouse m, bool ui, Ray ray)
         {
             Agent a = null; float best = float.MaxValue; if (!ui && !IsoCamera.I.Dragging) foreach (var h in Physics.RaycastAll(ray, 200, ~0, QueryTriggerInteraction.Collide)) if (h.distance < best && h.collider.TryGetComponent<Agent>(out var x)) { best = h.distance; a = x; }
-            PlacedItem t = null; if ((Story.Rise || GameMode.HouseEdge) && !a && !ui && !IsoCamera.I.Dragging && Physics.Raycast(ray, out var th, 200, ~0, QueryTriggerInteraction.Ignore)) { t = th.collider.GetComponent<PlacedItem>(); if (t && !Economy.IsGame(t.data)) t = null; } if (t) hoverMark.Show(t, Hover, .08f);
+            PlacedItem t = null; if ((Story.Rise || GameMode.HouseEdge) && !a && !ui && !IsoCamera.I.Dragging && Physics.Raycast(ray, out var th, 200, ~0, QueryTriggerInteraction.Ignore)) { t = th.collider.GetComponent<PlacedItem>(); if (t && !(GameMode.HouseEdge ? Tycoon.Wear.Clickable(t.data) : Economy.IsGame(t.data))) t = null; } if (t) hoverMark.Show(t, Hover, .08f);
             if (GameMode.HouseEdge) { if (m.leftButton.wasPressedThisFrame && !ui) { if (a) Tycoon.Game.I.Click(a); else if (t) Tycoon.Game.I.Click(t); } return; }
             StoryUI.I.Hover(a); if (m.leftButton.wasPressedThisFrame && !ui) { StoryUI.I.CloseCard(); if (a) Story.I.ClickAgent(a); else if (t) StoryUI.I.TableCard(t); }
         }

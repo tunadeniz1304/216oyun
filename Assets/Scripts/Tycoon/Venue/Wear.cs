@@ -1,0 +1,259 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Casino.Tycoon
+{
+    /// Bakım fonunun bir seçeneği. share: bozulabilen eşyaların fiyatından her gece ödenen pay. times: arıza ihtimalinin çarpanı.
+    public class FundLevel { public string name; public float share, times; }
+
+    /// Yıpranmanın bütün sayıları. Denge işi (#343) yalnız burayı ayarlar.
+    /// "Öneri" yazanlar MASTER'da ve kararlarda yok; en küçük makul başlangıç değeridir.
+    public static class WearNumbers
+    {
+        /// Öneri, BALANCE bölüm 4 (standart kalite): eşya her gece bu kadar yıpranır.
+        public const int PerNight = 4;
+        /// MASTER: dayanıklılık bunun altına inince arıza ihtimali başlar.
+        public const int BreaksUnder = 30;
+        /// MASTER: tamir bedeli, fiyatın payı.
+        public const float RepairShare = .2f;
+        /// Öneri: bir gecede arıza ihtimali, eşiğin hemen altında ve dayanıklılık sıfırken. Arası düz artar.
+        public const float ChanceAtEdge = .1f, ChanceAtZero = .6f;
+        /// Öneri: arıza gecenin bu saniyeleri arasında gelir. LastStart'tan sonra yenisi başlamaz: bakmaya vakit kalsın.
+        public const float From = 6, Until = 50, LastStart = 55;
+        /// Öneri: teknisyenin her yetenek puanı arızayı bu kadar azaltır (3 yetenek x0.64, 5 yetenek x0.4).
+        public const float TechnicianPerSkill = .12f;
+        /// Öneri: teknisyenin tamir süresi, 1 ve 5 yetenekle.
+        public const float SlowRepair = 5, FastRepair = 2.5f;
+        /// Öneri: bakım fonu.
+        public static readonly FundLevel[] Fund =
+        {
+            new() { name = "None", share = 0, times = 1 },
+            new() { name = "Basic", share = .0025f, times = .6f },
+            new() { name = "Full", share = .005f, times = .3f },
+        };
+    }
+
+    /// Dayanıklılık: bozulabilen eşya (ItemStats.breaks) her gece yıpranır, eskiyince bozulur, tamir ister. Yıpranma eşyanın kendi kaydındadır (ItemData.wear).
+    /// Hangi eşyanın ne zaman duracağına burası karar verir; ikonu, süreyi ve bedeli olaylar gösterir (2.1 ve 2.2, BuildingEvents.cs).
+    public partial class Wear : GameSystem<Wear.Save>
+    {
+        /// fund: WearNumbers.Fund içindeki sıra.
+        [Serializable] public class Save { public int fund; }
+
+        public const string Broken = "Broken";
+
+        /// Gecenin planından (NightShift) önce: teknisyenin tamir ettiği eşya o geceye yetişsin. Tıklama da masanın kartından (EdgePanel) önce buraya sorulur.
+        public override int Order => -5;
+
+        static LayoutData Hall => Game.I?.Venue?.hall;
+        /// Ekran eşyanın kopyasını sorabilir; yıpranan, salondaki kaydıdır.
+        static ItemData Real(ItemData d) => d.id == 0 ? d : Hall?.items.Find(i => i.id == d.id) ?? d;
+
+        // ---------- sorular ----------
+        /// Rulet durmaz, çarkının ayarı kayar.
+        public static bool IsWheel(ItemData d) => d.type == "roulette";
+        /// 0-100. Bozulmayan eşyada hep 100.
+        public static int Durability(ItemData d) => ItemStats.Breaks(d.type) ? 100 - Mathf.Clamp(Real(d).wear, 0, 100) : 100;
+        public static bool IsBroken(ItemData d) => ItemStats.Breaks(d.type) && Real(d).broken;
+        /// Bozuk eşya çalışmaz: oynanmaz, kapasiteye ve mekânın değerlerine sayılmaz.
+        public override string OutOfUse(ItemData d) => IsBroken(d) ? Broken : null;
+
+        /// Bu gece bozulma ihtimali (0-1). Rulette çarkın kayma ihtimali.
+        public float Chance(ItemData d)
+        {
+            int left = Durability(d);
+            if (left >= WearNumbers.BreaksUnder) return 0;
+            float worn = (WearNumbers.BreaksUnder - left) / (float)WearNumbers.BreaksUnder;
+            return Mathf.Clamp01(Mathf.Lerp(WearNumbers.ChanceAtEdge, WearNumbers.ChanceAtZero, worn) * G.Value(Mod.Breakdown));
+        }
+
+        // ---------- tamir ----------
+        /// Eşyanın dün geceki boyu geçerlidir (basis): sırayı kısaltıp ucuza tamir etmek, sonra uzatmak olmasın.
+        public static int RepairPrice(ItemData d) => Mathf.RoundToInt(Mathf.Max(ItemStats.Price(Real(d)), Real(d).basis) * WearNumbers.RepairShare);
+
+        /// Gündüz neden tamir edilemiyor? Edilebiliyorsa null.
+        public string WhyNot(ItemData d)
+        {
+            if (G.Phase != Phase.Day) return "Only by day";
+            if (G.Find<FirstNight>()?.Guiding == true) return FirstNight.Later;
+            if (Durability(d) >= 100 && !IsBroken(d)) return "Nothing to repair";
+            int price = RepairPrice(d);
+            return G.Cash < price ? $"{Lang.Money(price - G.Cash)} short" : null;
+        }
+
+        /// Parasını öder, eşya yeni gibi olur. Yapılamıyorsa hiçbir şey değişmez.
+        /// Geri alma listesi silinir: öncesine dönmek tamiri götürür, parasını geri vermezdi.
+        public bool Repair(ItemData d)
+        {
+            if (d.id == 0 || WhyNot(d) != null) return false;
+            if (BuildController.I) BuildController.I.Cancel(); // elde taşınan eşya eski hâliyle geri konmasın
+            d = Real(d);
+            int price = RepairPrice(d);
+            Mend(d);
+            G.Add(Stat.Cash, -price, "Repairs");
+            if (World.I && World.I.data == Hall) World.I.ClearUndo();
+            return true;
+        }
+
+        static void Mend(ItemData d)
+        {
+            d.wear = 0;
+            d.broken = false;
+        }
+
+        /// Gece sürerken: eşya durur ya da yeniden çalışır, gecenin hesabı da bunu görür.
+        internal void Stop(ItemData d) => VenueStats.DuringNight(G, () => d.broken = true);
+        internal void Fix(ItemData d) => VenueStats.DuringNight(G, () => Mend(d));
+
+        // ---------- teknisyen ----------
+        bool HasTechnician => G.Find<Staff>()?.Has(Role.Technician) == true;
+
+        /// Teknisyen kalan bozuklara kapılar açılmadan bakar. Tamir ettiklerini döndürür.
+        List<ItemData> RepairsLeft()
+        {
+            var done = new List<ItemData>();
+            if (Hall == null || !HasTechnician) return done;
+            foreach (var d in Hall.items)
+            {
+                if (!IsBroken(d)) continue;
+                Mend(d);
+                done.Add(d);
+            }
+            return done;
+        }
+
+        /// Teknisyenin bir tamiri kaç saniye sürer? En usta olana göre.
+        public static float WorkSeconds(Game g) =>
+            Mathf.Lerp(WearNumbers.SlowRepair, WearNumbers.FastRepair, ((g.Find<Staff>()?.Best(Role.Technician) ?? 1) - 1) / (StaffTuning.MaxLevel - 1f));
+
+        static readonly List<Vector2> path = new();
+        /// Boşta ve oraya yürüyebilen bir teknisyen var mı? Varsa iş bedavadır: maaşı zaten ödeniyor. Ekransız oyunda (test, denge botu) işe alınmış olması yeter.
+        public static bool TechnicianCanGo(Game g, Live e)
+        {
+            if (g.Find<Staff>() is not { } staff) return false;
+            if (!Crowd.I || !World.I) return staff.Has(Role.Technician);
+            var nav = World.I.nav;
+            var to = new Vector2(e.At.x, e.At.z);
+            return staff.Nearest(Role.Technician, to) is { } a && a && nav.Nearest(to, 2.5f, out var at, Mathf.Max(1, nav.Region(Crowd.I.DoorInside))) && nav.FindPath(a.Pos, at, path);
+        }
+
+        // ---------- bakım fonu ----------
+        public int Level => Mathf.Clamp(Data.fund, 0, WearNumbers.Fund.Length - 1);
+        /// Bir seçeneğin gecelik bedeli: bozulabilen eşyaların fiyatı kadar büyür.
+        public static int FundCost(FundLevel level)
+        {
+            int sum = 0;
+            if (Hall != null) foreach (var d in Hall.items) if (ItemStats.Breaks(d.type)) sum += ItemStats.Price(d);
+            return sum == 0 || level.share == 0 ? 0 : Mathf.Max(1, Mathf.RoundToInt(sum * level.share));
+        }
+        /// Bu gece ödenecek bakım fonu. Giderleri toplayan iş (#316) buradan okur.
+        public int FundTonight => FundCost(WearNumbers.Fund[Level]);
+
+        /// Ayarlanamıyorsa nedeni, ayarlandıysa null.
+        public string SetFund(int level)
+        {
+            if (G.Phase != Phase.Day) return "Only by day";
+            if (G.Find<FirstNight>()?.Guiding == true) return FirstNight.Later;
+            Data.fund = Mathf.Clamp(level, 0, WearNumbers.Fund.Length - 1);
+            return null;
+        }
+
+        /// Arıza ihtimalini azaltanlar. Yedek parçanın payını StaffTrouble yazar (3.5).
+        public override void Mods(ModSheet m)
+        {
+            m.Times(Mod.Breakdown, WearNumbers.Fund[Level].times, "Maintenance fund");
+            if (G.Find<Staff>() is not { } staff) return;
+            foreach (var w in staff.All) if (w.Role == Role.Technician) m.Times(Mod.Breakdown, 1 - WearNumbers.TechnicianPerSkill * w.skill, StaffTuning.Title(w.Role));
+        }
+
+        // ---------- akış ----------
+        /// Bu gece bozulacaklar: saniye ve eşya.
+        readonly List<(float at, int id)> planned = new();
+        /// Şu an başlatılan arızanın eşyası; olay (2.1, 2.2) yerini buradan öğrenir. F1'den gelen olayda 0.
+        internal int Due { get; private set; }
+
+        public override void DayStart()
+        {
+            planned.Clear();
+            Say(RepairsLeft());
+        }
+
+        public override void NightStart()
+        {
+            planned.Clear();
+            RepairsLeft(); // gündüz işe alınan teknisyen de yetişsin
+            if (G.Skipping || Hall == null) return; // atlanan gecede kimse bakamaz: arıza çıkmaz, yalnız yıpranır
+            foreach (var d in Hall.items)
+            {
+                if (IsBroken(d)) continue;
+                float chance = Chance(d);
+                if (chance <= 0) continue;
+                var dice = G.Dice("wear" + d.id);
+                if (dice.NextDouble() < chance) planned.Add((Mathf.Lerp(WearNumbers.From, WearNumbers.Until, (float)dice.NextDouble()), d.id));
+            }
+            planned.Sort((a, b) => a.at.CompareTo(b.at));
+        }
+
+        public override void Tick(float dt)
+        {
+            if (planned.Count == 0) return;
+            if (G.Skipping || G.Clock > WearNumbers.LastStart) { planned.Clear(); return; }
+            var events = G.Find<Events>();
+            if (events == null) return;
+            for (int i = 0; i < planned.Count && planned[i].at <= G.Clock; i++)
+            {
+                var d = Hall.items.Find(x => x.id == planned[i].id);
+                if (d == null || G.OutOfUse(d) != null) { planned.RemoveAt(i--); continue; } // çalışmayan bozulmaz
+                Due = d.id;
+                bool started = events.Start(IsWheel(d) ? "2.2" : "2.1") != null;
+                Due = 0;
+                if (started) planned.RemoveAt(i--); // başlamadıysa aynı olay sürüyordur, sırasını bekler
+            }
+        }
+
+        public override void NightEnd(NightReport report)
+        {
+            planned.Clear();
+            if (Hall == null) return;
+            if (FundTonight is var cost && cost > 0) G.Add(Stat.Cash, -cost, "Maintenance");
+            foreach (var d in Hall.items) if (ItemStats.Breaks(d.type) && !d.broken) d.wear = Mathf.Min(100, d.wear + WearNumbers.PerNight);
+        }
+
+        /// Gece duran eşyaya tıklandı. Süren olayı yoksa sıradaki sistem bakar.
+        public override bool Clicked(PlacedItem item)
+        {
+            if (G.Find<Events>() is not { } events || LiveOn(item.data.id) is not { } e) return false;
+            events.Attend(e);
+            return true;
+        }
+        static Live LiveOn(int id)
+        {
+            if (id != 0 && Game.I?.Find<Events>() is { } events) foreach (var e in events.Lives) if (e.item == id && e.what is WearEvent) return e;
+            return null;
+        }
+        /// Gece salonda tıklanabilen eşya: oyunlar ve şu an tamir bekleyenler.
+        public static bool Clickable(ItemData d) => HouseEdge.Of(d.type) != null || LiveOn(d.id) != null;
+
+        // ---------- deneme ----------
+        public override void Dev(DevMenu m)
+        {
+            void Set(int left) { if (Hall == null) return; foreach (var d in Hall.items) if (ItemStats.Breaks(d.type)) d.wear = 100 - left; Refresh(); }
+            m.Button("Wear everything to 20", () => Set(20));
+            m.Button("Everything like new", () => { if (Hall != null) foreach (var d in Hall.items) Mend(d); Refresh(); });
+            m.Row("Breakdown chance", () => "x" + VenueStats.Number(G.Value(Mod.Breakdown)));
+            m.Row("Most worn", () => Worst(d => true) is { } d ? $"{ItemNames.InText(d)} {Durability(d)}%" : "-");
+        }
+        static void Refresh() { if (World.I && World.I.data == Hall) World.I.ClearUndo(); }
+
+        /// Çalışan ve bozulabilen eşyalardan en yıpranmışı, yoksa null. F1'den gelen arıza buna çıkar.
+        internal ItemData Worst(Predicate<ItemData> also)
+        {
+            ItemData worst = null;
+            if (Hall != null)
+                foreach (var d in Hall.items)
+                    if (ItemStats.Breaks(d.type) && also(d) && G.OutOfUse(d) == null && (worst == null || Durability(d) < Durability(worst))) worst = d;
+            return worst;
+        }
+    }
+}
