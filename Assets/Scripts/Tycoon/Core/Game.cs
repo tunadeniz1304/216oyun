@@ -111,8 +111,10 @@ namespace Casino.Tycoon
         /// Oyunu bitirir. why: "raid", "debt" gibi kısa bir anahtar; son ekranı bunu okur.
         public void GameOver(string why) { if (Phase == Phase.Over) return; Core.ending = why; Go(Phase.Over); Save(); }
 
-        /// Geceyi hızla oynatıp raporu açar. Yalnız denemek için.
-        public void SkipNight() { Skipping = true; try { if (Phase == Phase.Day) StartNight(); while (Phase is Phase.Night or Phase.Closing) Tick(.1f); } finally { Skipping = false; } }
+        /// Geceyi hızla oynatıp raporu açar. Yalnız denemek için. false: bir sistem geceyi durdurdu, oyuncunun cevabı bekleniyor.
+        public bool SkipNight() { Skipping = true; try { if (Phase == Phase.Day) StartNight(); while (Skipping && Phase is Phase.Night or Phase.Closing) Tick(.1f); } finally { Skipping = false; } return Phase is not (Phase.Night or Phase.Closing); }
+        /// Hızlı geçilen gece olduğu yerde gerçek hızına döner: atlanamayacak bir şey oldu (baskın).
+        public void StopSkipping() => Skipping = false;
 
         void Go(Phase p) { Phase = p; PhaseChanged?.Invoke(); }
 

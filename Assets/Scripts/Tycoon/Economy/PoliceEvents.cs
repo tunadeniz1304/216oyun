@@ -1,0 +1,291 @@
+using System;
+using UnityEngine;
+
+namespace Casino.Tycoon
+{
+    /// Bu gece baskın var mı, ne zaman gelecek ve atlatıldı mı? Kart sınıfları kayda girmediği için gecenin durumu burada durur.
+    /// Kaydedilecek bir şey yok: baskın gecesi oyunu kapatan o akşamdan sürer, aynı zar aynı baskını yine getirir.
+    public class Police : GameSystem
+    {
+        /// Kariyer sayacı: gelen baskınlar.
+        public const string Counter = "raids";
+        /// Game.Ending: atlatılamayan baskın.
+        public const string Ending = "raid";
+        const float CarSpeed = 7, CarStop = .5f, CarWaits = 6;
+
+        /// Odalar #332 ile satılana kadar F1'den açılır.
+        public bool TestDoor, TestVault;
+
+        float raidAt = -1;
+        int dice; // bir gecede birden çok çağrılan zar her seferinde değişsin
+
+        public override int Order => 30; // Events'ten (20) sonra: kart kapandıysa aynı karede görülür
+
+        /// Baskın sürüyor: kart açık ya da kaçış yolu bulunamadı.
+        public bool Raiding { get; private set; }
+        /// Sokaktaki polis arabası baskının, devriyenin değil. Baskın atlatılınca da araba gidene kadar sürer.
+        public bool Coming { get; private set; }
+
+        public bool HasDoor => TestDoor || Rooms.Has(RoomKind.SecretEntrance);
+        public bool HasVault => TestVault || Rooms.Has(RoomKind.Vault);
+
+        /// Baskın kartı ekranda ya da sırada bekliyor değilse baskın cevapsız kalmıştır.
+        bool Asking => G.Find<Events>()?.Card?.what is RaidEvent;
+
+        /// Sırası gelen olayın zarı tuttu mu? Aynı akşam yeniden oynanınca sonuç değişmez.
+        public bool Lucky(string name, float chance) => G.Dice($"{name} {dice++}").NextDouble() < chance;
+
+        // ---------- gece ----------
+        public override void NightStart()
+        {
+            Clear();
+            dice = 0;
+            if (G.Night <= PoliceNumbers.SafeNights) return;
+            var d = G.Dice("raid");
+            if (d.NextDouble() < PoliceNumbers.RaidChance(G.Get(Stat.Heat))) raidAt = Mathf.Lerp(PoliceNumbers.RaidFrom, PoliceNumbers.RaidTo, (float)d.NextDouble());
+        }
+
+        public override void Tick(float dt)
+        {
+            if (Coming && !Raiding && raidAt < 0 && !(Street.I && Street.I.Busy)) Coming = false;
+            if (Raiding)
+            {
+                if (!Asking) G.GameOver(Ending);
+                else if (G.Skipping) G.StopSkipping();
+                return;
+            }
+            if (raidAt < 0 || G.Clock < raidAt || !Arrived()) return;
+            raidAt = -1;
+            G.StopSkipping(); // hızlı geçilen gecede de oyuncu cevaplar
+            G.Find<Events>()?.Open("5.4");
+        }
+
+        /// 1. mekânda araba sokaktan gelir ve kapıda durur; ötekilerde sokak yok, beklenmez.
+        /// Kapıya yaklaşan devriye varsa baskına o gelir, başka araba varsa geçmesi beklenir.
+        bool Arrived()
+        {
+            if (G.Skipping || !Street.I || !GameMode.HasStreet) return true;
+            if (!Coming)
+            {
+                bool patrol = Street.I.Police && Street.I.Z > CarStop;
+                if (Street.I.Busy && !patrol) return false;
+                Coming = true;
+                if (!patrol) Street.I.Send(true, CarSpeed);
+                return false;
+            }
+            if (Street.I.Busy && Street.I.Z > CarStop) return false;
+            Street.I.Alarm(CarWaits);
+            return true;
+        }
+
+        public override void NightEnd(NightReport report)
+        {
+            if (Raiding) G.GameOver(Ending); // cevaplanmadan gece bitmez
+            Clear();
+        }
+        public override void MovedIn() => Clear();
+
+        void Clear()
+        {
+            raidAt = -1;
+            Raiding = Coming = false;
+        }
+
+        // ---------- kart ----------
+        internal void Enter()
+        {
+            Raiding = true;
+            raidAt = -1; // F1'den geldiyse bu gece ikincisi olmasın
+            G.LightsOff = false;
+            G.Count(Counter);
+            Sfx.Play("siren");
+        }
+
+        internal void Escape()
+        {
+            Raiding = false;
+            float over = G.Get(Stat.Heat) - PoliceNumbers.HeatAfterRaid;
+            if (over > 0) G.Add(Stat.Heat, -over, "After the raid");
+        }
+
+        // ---------- F1 ----------
+        public override void Dev(DevMenu m)
+        {
+            m.Row("Raid chance", () => $"{PoliceNumbers.RaidChance(G.Get(Stat.Heat)) * 100:0}%");
+            m.Row("Raid tonight", () => raidAt < 0 ? "No" : $"At {raidAt:0} s", ("Now", () => { if (G.Phase == Phase.Night) raidAt = G.Clock; }));
+            m.Row("Hidden entrance", () => HasDoor ? "Yes" : "No", ("±", () => TestDoor = !TestDoor));
+            m.Row("Vault", () => HasVault ? "Yes" : "No", ("±", () => TestVault = !TestVault));
+            m.Row("Robbery blocked", () => $"{RobberyEvent.Block(G) * 100:0}%");
+        }
+    }
+
+    /// 5.4 Baskın: rüşvet, gizli çıkış ya da avukat. Tutmayan seçenek kapanır, kalanlar yeniden sorulur; hiçbiri kalmazsa oyun biter.
+    public class RaidEvent : CardEvent
+    {
+        public override string Id => "5.4";
+        public override float Weight => 0; // zarını Police atar
+
+        Police Police => G.Find<Police>();
+
+        public override bool Prepare() => Police != null && G.Phase == Phase.Night;
+        public override void Shown() => Police.Enter();
+
+        public override int Cost(string key) => key switch
+        {
+            "bribe" => Mathf.Max(0, Mathf.RoundToInt(G.Cash * PoliceNumbers.BribeShare)),
+            "lawyer" => StaffEventTuning.ByTier(PoliceNumbers.Lawyer, G.Venue.tier),
+            _ => 0
+        };
+
+        public override string WhyNot(string key) => key switch
+        {
+            "bribe" when Cost(key) == 0 => "Not enough cash",
+            "backdoor" when !Police.HasDoor => "",
+            _ => null
+        };
+
+        public override Outcome Choose(string key)
+        {
+            if (key == "bribe")
+            {
+                if (!Police.Lucky("raid bribe", PoliceNumbers.BribeChance(G.Get(Stat.Heat))))
+                {
+                    G.Add(Stat.Cash, Paid, Text.title); // zarfı geri iter
+                    return Outcome.Again;
+                }
+            }
+            else if (key == "backdoor")
+            {
+                if (!Police.Lucky("raid door", PoliceNumbers.DoorChance)) return Outcome.Again;
+                G.Add(Stat.Reputation, -PoliceNumbers.DoorReputation, "Guests ran from the police");
+            }
+            Police.Escape();
+            return Outcome.Done;
+        }
+
+        /// Düğmede yazan rüşvet. Bedel seçilince düştüğü için Cost artık daha azını söyler.
+        int Paid => owner.Card.choices.Find(c => c.key == "bribe").cost;
+    }
+
+    /// 5.1 Komiser Haydar görmezden gelmek için para ister: bir kereliğine ödenir ya da reddedilir.
+    public class CommissionerEvent : CardEvent
+    {
+        public override string Id => "5.1";
+        public override int Cooldown => 6;
+
+        int Price => StaffEventTuning.ByTier(PoliceNumbers.Haydar, G.Venue.tier);
+
+        public override string Fill(string text) => text.Replace("{cost}", Lang.Money(Price));
+        public override int Cost(string key) => key == "pay" ? Price : 0;
+
+        public override Outcome Choose(string key)
+        {
+            if (key == "pay") G.Add(Stat.Heat, -PoliceNumbers.BribeHeat(Price), "Haydar looks away");
+            else
+            {
+                G.Add(Stat.Heat, PoliceNumbers.RefuseHeat, "Refused Haydar");
+                G.Add(Stat.Trust, PoliceNumbers.RefuseTrust, "Refused Haydar");
+            }
+            return Outcome.Done;
+        }
+    }
+
+    /// 4.3 Soygun: soyguncu kasaya gider. Fedai kendisi koşar, yoksa oyuncu tıklar; engellemek yine de şanstır. Bakılmazsa hep kaçar.
+    public class RobberyEvent : InstantEvent
+    {
+        static readonly Role[] guard = { Role.Guard };
+        static readonly string[] tills = { "safe", "cashier", "register", "bar" };
+        static readonly (string solved, string missed) shared;
+        static RobberyEvent() { var t = EventTexts.Get("4.3"); shared = (t.solved, t.missed); }
+
+        Agent robber;
+
+        public override string Id => "4.3";
+        public override Ico Icon => Ico.Alarm;
+        public override float IconHeight => 1.9f;
+        public override float Seconds => PoliceNumbers.RobberySeconds;
+        public override float Chance => PoliceNumbers.RobberyChance(G.Value(Mod.Security));
+        public override Role[] Helpers => guard;
+        public override float WorkSeconds => PoliceNumbers.RobberyWork;
+
+        static bool Works(Game g, string type) => g.Venue != null && g.Venue.hall.items.Exists(i => i.type == type && g.OutOfUse(i) == null);
+
+        /// Şu anki engelleme şansı.
+        public static float Block(Game g) =>
+            PoliceNumbers.BlockChance(g.Find<Staff>()?.Count(Role.Guard) ?? 0, Works(g, "camera"), g.Find<Police>()?.HasVault == true);
+
+        int Loss => Mathf.RoundToInt(Mathf.Max(0, G.Cash) * PoliceNumbers.RobberyShare * (Works(G, "safe") ? PoliceNumbers.SafeShare : 1));
+
+        /// Kasada çok para varken gelir; baskın gibi ilk geceler sakindir.
+        public override bool CanHappen() => G.Night > PoliceNumbers.SafeNights && G.Cash >= PoliceNumbers.RobberyCash;
+
+        public override bool Place(Live e)
+        {
+            if (G.Find<Police>() == null || Loss <= 0) return false;
+            Say(shared);
+            if (!World.I || !Crowd.I) return true;
+
+            var door = Crowd.I.DoorInside;
+            var till = Till();
+            var at = till ? till.Footprint.c : Vector2.zero;
+            if (!World.I.nav.Nearest(till ? Front(till.Footprint) : at, 4, out e.spot, Mathf.Max(1, World.I.nav.Region(door)))) e.spot = door;
+
+            var spot = e.spot;
+            var face = new Vector3(at.x, 0, at.y);
+            robber = Crowd.I.Send(Role.Brawler);
+            robber.hurry = 1.5f;
+            robber.brain = a => { if (!a.GoNear(spot, Act.Look, 60, face)) a.Halt(Act.Look, 1); };
+            return true;
+        }
+
+        /// Eşyanın önünde bir adım: soyguncu kasayla duvarın arasında kaybolmasın.
+        public static Vector2 Front(Obb f) => f.c - f.ay * (f.h.y + .4f);
+
+        /// Paranın durduğu yer: kasa, banko, yazar kasa ya da bar.
+        static PlacedItem Till()
+        {
+            foreach (var type in tills)
+                foreach (var it in World.I.items.Values)
+                    if (it.data.type == type) return it;
+            return null;
+        }
+
+        public override void Solved(Live e)
+        {
+            if (!G.Find<Police>().Lucky("robbery", Block(G))) Rob();
+            Leave();
+        }
+        public override void Missed(Live e)
+        {
+            Rob();
+            Leave();
+        }
+
+        /// Olayın sonucu şans olduğu için yazı da ona göre değişir; gece bitince ortak yazı geri gelir.
+        void Rob()
+        {
+            int loss = Loss;
+            G.Add(Stat.Cash, -loss, "Robbery");
+            string gone = $"The robber gets away with {Lang.Money(loss)}.";
+            Say((gone, gone));
+            Sfx.Play("no");
+        }
+        void Say((string solved, string missed) t) => (Text.solved, Text.missed) = t;
+
+        void Leave()
+        {
+            if (robber)
+            {
+                robber.hurry = 2;
+                robber.SendOut();
+            }
+            robber = null;
+        }
+
+        public override void NightEnd(NightReport report)
+        {
+            Leave();
+            Say(shared);
+        }
+    }
+}

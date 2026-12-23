@@ -228,6 +228,24 @@ VenueStats.DuringNight(G, () => …);      // gece sürerken bir şeyi kapatıp 
 - Atlanan gecede eşya yıpranır ama bozulmaz.
 - Sayılar `Wear.cs` ve `BuildingEvents.cs` başında.
 
+## Isı ve polis
+
+Isının gece sonu hesabını `Heat` yapar: mekân tabanı × mahalle, her $1.000 kâr için 1, sakin gecede −3. Gizlilik ve `Mod.HeatGain` artışı yavaşlatır.
+
+```csharp
+G.Add(Stat.Heat, 8, "Noise complaint");          // olayın ısısı olduğu an yazılır, Heat onu yeniden saymaz
+m.Times(Mod.HeatGain, .9f, "Doorman");           // gece sonu artışını yavaşlatmak
+PoliceNumbers.RaidChance(G.Get(Stat.Heat));      // bu ısıda bir gecelik baskın şansı
+G.CountOf(Police.Counter);                       // oyun boyunca gelen baskın sayısı
+G.StopSkipping();                                // F1'den hızlı geçilen geceyi durdurur: oyuncunun cevaplaması gereken bir şey oldu
+```
+
+- Bütün sayılar ve şanslar `Heat.cs` başındaki `PoliceNumbers` içinde.
+- Gece ısı artıran her satır geceyi "sakin" olmaktan çıkarır.
+- Kira, maaş gibi giderleri yazan sistemin `Order` değeri 50'den küçük olsun: `Heat` kârı ondan sonra sayar.
+- Baskın kayda girmez. Baskın gecesi oyunu kapatan o akşamdan sürer ve aynı baskın yine gelir.
+- Devriye ve ışık düğmesi (L) yalnız 1. mekânda. Işık kapalıyken `G.LightsOff` doğrudur ve oyunlar durur.
+
 ## Olay nasıl eklenir
 
 Her olay **tek küçük bir sınıf**. `Tycoon/Events/` içine yaz, `Events` onu kendiliğinden bulur. Yazıları hazır: `EventTexts` (docs/OLAYLAR.md'deki numarayla). `Game.cs`, `Events*.cs` ve ekran değişmez.

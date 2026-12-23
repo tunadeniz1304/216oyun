@@ -1,0 +1,297 @@
+using System.Linq;
+using Casino.Tycoon;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Casino.Tests
+{
+    /// Polis ve soygun: 5.4 baskın, 5.1 komiser, 4.3 soygun, devriye.
+    public class PoliceTests
+    {
+        World oldWorld; Crowd oldCrowd;
+        Game g; Events events; Police police; Patrol patrol; Staff staff;
+
+        [SetUp] public void Up() { oldWorld = World.I; oldCrowd = Crowd.I; World.I = null; Crowd.I = null; }
+        [TearDown] public void Down() { Game.Close(); Sim.Hold = false; World.I = oldWorld; Crowd.I = oldCrowd; }
+
+        void Open(int tier = 1, int night = 10, int seed = 7, int cash = 4000, float heat = 50)
+        {
+            events = new Events(new RaidEvent(), new CommissionerEvent(), new RobberyEvent());
+            police = new Police(); patrol = new Patrol(); staff = new Staff();
+            g = Make.Map(events, police, patrol, staff);
+            g.Core.seed = seed;
+            g.MoveIn(Make.Room(tier), 0);
+            g.Core.night = night;
+            g.Set(Stat.Cash, cash, "test");
+            g.Set(Stat.Heat, heat, "test");
+        }
+        void Night() { Assert.IsTrue(g.OpenNight(), g.WhyClosed()); g.Tick(1); }
+        /// F1'den baskın. Isı 0 iken kendiliğinden baskın planlanmaz, testi bozmaz.
+        void Raid(float heat)
+        {
+            g.Set(Stat.Heat, 0, "test");
+            Night();
+            g.Set(Stat.Heat, heat, "test");
+            Assert.IsNull(events.Try("5.4"));
+        }
+        Choice Option(string key) => events.Card.choices.Single(c => c.key == key);
+
+        // ---------- baskının gelişi ----------
+        /// Bin ayrı gece. Yalnız baskının sistemleri açılır, saat ikişer saniye ilerler.
+        int Raids(float heat, int night = 10, int nights = 1000)
+        {
+            int raids = 0;
+            for (int seed = 0; seed < nights; seed++)
+            {
+                events = new Events(new RaidEvent());
+                g = Make.Map(events, new Police());
+                g.Core.seed = seed * 7919;
+                g.MoveIn(Make.Room(), 0);
+                g.Core.night = night;
+                g.Set(Stat.Heat, heat, "test");
+                g.OpenNight();
+                while (g.Phase == Phase.Night && events.Card == null) g.Tick(2);
+                if (events.Card?.what is RaidEvent) raids++;
+                Sim.Hold = false;
+            }
+            return raids;
+        }
+        [Test] public void At_heat_20_there_is_no_raid_in_a_thousand_nights() => Assert.AreEqual(0, Raids(20));
+        [Test] public void At_heat_90_there_are_about_180_raids_in_a_thousand_nights() => Assert.That(Raids(90), Is.InRange(145, 215));
+        [TestCase(1)] [TestCase(3)] public void The_first_three_nights_are_safe(int night) => Assert.AreEqual(0, Raids(100, night, 200));
+        [Test] public void The_fourth_night_is_not() => Assert.That(Raids(100, 4, 300), Is.InRange(80, 130));
+
+        [Test] public void The_same_evening_brings_the_same_raid_again()
+        {
+            for (int seed = 0; seed < 60; seed++)
+            {
+                float When()
+                {
+                    Open(seed: seed, heat: 100); g.OpenNight();
+                    while (g.Phase == Phase.Night && events.Card == null) g.Tick(.5f);
+                    float at = events.Card == null ? -1 : g.Clock; Sim.Hold = false; return at;
+                }
+                Assert.AreEqual(When(), When());
+            }
+        }
+        [Test] public void It_never_comes_as_an_ordinary_card() => Assert.AreEqual(0, new RaidEvent().Weight);
+        [Test] public void It_cannot_be_called_by_day() { Open(); Assert.AreEqual("This cannot happen now", events.Try("5.4")); Assert.IsNull(events.Card); }
+        [Test] public void The_lights_come_on_when_the_police_enter() { Open(); Night(); g.LightsOff = true; events.Try("5.4"); Assert.IsFalse(g.LightsOff); }
+
+        // ---------- rüşvet ----------
+        [Test] public void A_bribe_costs_half_the_cash_and_ends_the_raid()
+        {
+            for (int seed = 0; seed < 50; seed++)
+            {
+                Open(seed: seed, cash: 4000); Raid(50);
+                Assert.AreEqual(2000, Option("bribe").cost);
+                events.Pick("bribe");
+                if (events.Card.result == null) continue;
+                Assert.AreEqual(2000, g.Cash);
+                events.Continue(); g.Tick(1);
+                Assert.AreEqual(Phase.Night, g.Phase); Assert.IsNull(events.Card);
+                return;
+            }
+            Assert.Fail("rüşvet hiç tutmadı");
+        }
+        [Test] public void A_refused_bribe_gives_the_money_back_and_the_others_stay_open()
+        {
+            for (int seed = 0; seed < 50; seed++)
+            {
+                Open(tier: 2, seed: seed, cash: 20000); police.TestDoor = true; Raid(90);
+                events.Pick("bribe");
+                if (events.Card.result != null) { Sim.Hold = false; continue; }
+                Assert.AreEqual(20000, g.Cash); StringAssert.Contains("pushes the envelope back", events.Card.line);
+                Assert.AreEqual("Already tried", Option("bribe").why); Assert.IsNull(Option("backdoor").why); Assert.IsNull(Option("lawyer").why);
+                events.Pick("lawyer"); events.Continue(); g.Tick(1); Assert.AreEqual(Phase.Night, g.Phase);
+                return;
+            }
+            Assert.Fail("rüşvet hep tuttu");
+        }
+        [TestCase(50, .9f)] [TestCase(70, .7f)] [TestCase(90, .5f)]
+        public void The_bribe_works_as_often_as_the_table_says(float heat, float chance)
+        {
+            int ok = 0; const int runs = 400;
+            for (int seed = 0; seed < runs; seed++) { Open(seed: seed * 31); Raid(heat); events.Pick("bribe"); if (events.Card.result != null) ok++; Sim.Hold = false; }
+            Assert.AreEqual(chance, ok / (float)runs, .07f);
+        }
+        [Test] public void With_no_cash_there_is_no_bribe() { Open(cash: 0); Raid(50); Assert.IsNotNull(Option("bribe").why); g.Set(Stat.Cash, -300, "test"); }
+
+        // ---------- gizli çıkış ----------
+        [Test] public void Without_the_room_the_hidden_exit_is_shut() { Open(2); Raid(50); Assert.AreEqual("You need a hidden back door.", Option("backdoor").why); }
+        [Test] public void The_secret_entrance_room_opens_the_hidden_exit()
+        {
+            Open(2); g.Venue.hall.rooms.Add(new RoomZone { room = nameof(RoomKind.SecretEntrance), x = 0, z = -8, w = 4, d = 4, door = 0 });
+            Raid(50); Assert.IsNull(Option("backdoor").why);
+        }
+        [Test] public void The_hidden_exit_saves_most_nights_but_costs_some_reputation()
+        {
+            int ok = 0; const int runs = 300;
+            for (int seed = 0; seed < runs; seed++)
+            {
+                Open(2, seed: seed * 31); police.TestDoor = true; g.Set(Stat.Reputation, 50, "test"); Raid(90); events.Pick("backdoor");
+                bool saved = events.Card.result != null; if (saved) ok++;
+                Assert.AreEqual(saved ? 50 - PoliceNumbers.DoorReputation : 50, g.Get(Stat.Reputation)); Assert.AreEqual(4000, g.Cash); Sim.Hold = false;
+            }
+            Assert.AreEqual(PoliceNumbers.DoorChance, ok / (float)runs, .08f);
+        }
+
+        // ---------- avukat ----------
+        [TestCase(1)] [TestCase(2)] [TestCase(3)] public void A_lawyer_always_works_but_is_expensive(int tier)
+        {
+            for (int seed = 0; seed < 20; seed++)
+            {
+                Open(tier, seed: seed, cash: 20000); Raid(100); int price = Option("lawyer").cost; Assert.AreEqual(PoliceNumbers.Lawyer[tier - 1], price); events.Pick("lawyer");
+                Assert.IsNotNull(events.Card.result); Assert.AreEqual(20000 - price, g.Cash); events.Continue(); g.Tick(1); Assert.AreEqual(Phase.Night, g.Phase);
+            }
+        }
+        [Test] public void A_lawyer_you_cannot_pay_is_shut() { Open(cash: PoliceNumbers.Lawyer[0] - 1); Raid(50); Assert.AreEqual("Not enough cash", Option("lawyer").why); }
+
+        // ---------- sonrası ----------
+        [Test] public void After_a_raid_the_heat_falls() { Open(cash: 20000); Raid(100); events.Pick("lawyer"); Assert.AreEqual(PoliceNumbers.HeatAfterRaid, g.Get(Stat.Heat)); }
+        [Test] public void A_raid_never_makes_a_cool_place_hotter() { Open(cash: 20000); Raid(35); events.Pick("lawyer"); Assert.AreEqual(35, g.Get(Stat.Heat)); }
+        [Test] public void Raids_are_counted_for_the_career() { Open(cash: 20000); Raid(50); Assert.AreEqual(1, g.CountOf(Police.Counter)); }
+
+        [Test] public void When_nothing_works_the_game_ends()
+        {
+            Open(cash: 0); Raid(90);
+            Assert.IsTrue(events.Card.stuck); Assert.AreEqual(Phase.Night, g.Phase, "oyuncu önce kartı okur");
+            events.Continue(); g.Tick(.02f);
+            Assert.AreEqual(Phase.Over, g.Phase); Assert.AreEqual("raid", g.Ending); Assert.IsNull(events.Card);
+        }
+        [Test] public void A_refused_bribe_without_money_for_a_lawyer_ends_the_game()
+        {
+            for (int seed = 0; seed < 50; seed++)
+            {
+                Open(seed: seed, cash: 500); Raid(90); events.Pick("bribe");
+                if (events.Card.result != null) { Sim.Hold = false; continue; }
+                Assert.IsTrue(events.Card.stuck); events.Continue(); g.Tick(.02f); Assert.AreEqual("raid", g.Ending);
+                return;
+            }
+            Assert.Fail("rüşvet hep tuttu");
+        }
+        [Test] public void The_night_cannot_run_out_on_an_open_raid() { Open(); Raid(50); while (g.Phase is Phase.Night or Phase.Closing) g.Tick(1); Assert.AreEqual(Phase.Over, g.Phase); Assert.AreEqual("raid", g.Ending); }
+        [Test] public void Another_card_waiting_behind_it_does_not_hide_the_end()
+        {
+            Open(cash: 0); Raid(90); Assert.IsNull(events.Try("5.1")); events.Continue();
+            Assert.IsInstanceOf<CommissionerEvent>(events.Card.what); g.Tick(.02f); Assert.AreEqual("raid", g.Ending);
+        }
+
+        // ---------- kayıt ----------
+        [Test] public void Quitting_in_the_middle_of_a_raid_returns_to_that_evening()
+        {
+            Open(heat: 0); SaveFile last = null; g.OnSave = f => last = JsonUtility.FromJson<SaveFile>(JsonUtility.ToJson(f));
+            Raid(90); g.Save(); // gece kayıt alınmaz
+            events = new Events(new RaidEvent()); police = new Police(); g = Game.Open(events, police, new Staff()); g.Load(last);
+            Assert.AreEqual(Phase.Day, g.Phase); Assert.IsNull(g.Ending); Night(); for (int i = 0; i < 10; i++) g.Tick(1); Assert.AreEqual(Phase.Night, g.Phase);
+        }
+
+        // ---------- hızlı geçiş ----------
+        [Test] public void Skipping_nights_stops_at_a_raid()
+        {
+            Open(heat: 100); int nights = 0;
+            for (; nights < 40; nights++)
+            {
+                g.Set(Stat.Heat, 100, "test");
+                if (!g.SkipNight()) break;
+                g.NextDay();
+            }
+            Assert.Less(nights, 40, "kırk gecede baskın gelmedi"); Assert.IsFalse(g.Skipping);
+            Assert.AreEqual(Phase.Night, g.Phase); Assert.IsInstanceOf<RaidEvent>(events.Card.what);
+            Assert.IsFalse(g.SkipNight(), "cevaplanmadan geçilmez"); Assert.IsInstanceOf<RaidEvent>(events.Card.what);
+            g.Set(Stat.Cash, 20000, "test"); events.Pick("lawyer"); events.Continue(); Assert.IsTrue(g.SkipNight()); Assert.AreEqual(Phase.Report, g.Phase);
+        }
+        [Test] public void Without_a_raid_a_skipped_night_ends() { Open(heat: 0); Assert.IsTrue(g.SkipNight()); Assert.AreEqual(Phase.Report, g.Phase); }
+
+        // ---------- 5.1 komiser ----------
+        [TestCase(1)] [TestCase(2)] [TestCase(3)] public void Paying_Haydar_cools_the_place_down(int tier)
+        {
+            Open(tier); Assert.IsNull(events.Try("5.1")); int price = Option("pay").cost;
+            Assert.AreEqual(PoliceNumbers.Haydar[tier - 1], price); StringAssert.Contains(Lang.Money(price), events.Card.line);
+            events.Pick("pay"); Assert.AreEqual(4000 - price, g.Cash); Assert.AreEqual(50 - price / 200 * 5, g.Get(Stat.Heat)); // her $200, 5 ısı
+        }
+        [Test] public void Refusing_him_brings_heat_and_trust()
+        {
+            Open(); float trust = g.Get(Stat.Trust); events.Try("5.1"); events.Pick("refuse");
+            Assert.AreEqual(50 + PoliceNumbers.RefuseHeat, g.Get(Stat.Heat)); Assert.AreEqual(trust + PoliceNumbers.RefuseTrust, g.Get(Stat.Trust)); Assert.AreEqual(4000, g.Cash);
+        }
+        [Test] public void Without_money_he_can_still_be_refused() { Open(cash: 50); events.Try("5.1"); Assert.AreEqual("Not enough cash", Option("pay").why); Assert.IsNull(Option("refuse").why); }
+        [Test] public void He_comes_on_the_third_night() { Open(night: 3, heat: 0); g.OpenNight(); while (g.Clock < 12 && events.Card == null) g.Tick(1); Assert.IsInstanceOf<CommissionerEvent>(events.Card?.what); }
+
+        // ---------- 4.3 soygun ----------
+        /// Olayı çözer, giden parayı döndürür.
+        int Robbed() { int before = g.Cash; Assert.IsNull(events.Try("4.3")); events.Attend(events.Lives.Single()); Assert.IsEmpty(events.Lives); return before - g.Cash; }
+
+        [TestCase(0, .1f)] [TestCase(1, .35f)] [TestCase(3, .85f)]
+        public void Guards_block_some_robberies_but_never_all(int guards, float chance)
+        {
+            int blocked = 0; const int runs = 400;
+            for (int seed = 0; seed < runs; seed++)
+            {
+                Open(seed: seed * 31, heat: 0); for (int i = 0; i < guards; i++) staff.ForceHire(Role.Guard); g.Set(Stat.Cash, 4000, "test"); Night();
+                int lost = Robbed(); Assert.That(lost, Is.EqualTo(0).Or.EqualTo(1200)); if (lost == 0) blocked++;
+            }
+            Assert.AreEqual(chance, blocked / (float)runs, .07f); Assert.Less(blocked, runs);
+        }
+        [Test] public void Ten_robberies_in_one_night_do_not_all_end_the_same_way()
+        {
+            Open(heat: 0); staff.ForceHire(Role.Guard); staff.ForceHire(Role.Guard); Night(); int blocked = 0;
+            for (int i = 0; i < 30; i++) { g.Set(Stat.Cash, 4000, "test"); if (Robbed() == 0) blocked++; }
+            Assert.That(blocked, Is.InRange(8, 27));
+        }
+        [Test] public void An_ignored_robber_always_gets_away()
+        {
+            Open(heat: 0); for (int i = 0; i < 5; i++) staff.ForceHire(Role.Guard); g.Set(Stat.Cash, 4000, "test"); Night(); events.Try("4.3");
+            for (int i = 0; i < 30; i++) g.Tick(1); Assert.IsEmpty(events.Lives); Assert.AreEqual(2800, g.Cash); Assert.AreEqual(-1200, g.Core.today.lines.Single(l => l.why == "Robbery").amount);
+        }
+        [Test] public void A_steel_safe_halves_the_loss() { Open(heat: 0); g.Venue.hall.items.Add(new ItemData { id = 5, type = "safe" }); Night(); events.Try("4.3"); for (int i = 0; i < 30; i++) g.Tick(1); Assert.AreEqual(3400, g.Cash); }
+        [Test] public void With_an_empty_till_nobody_comes() { Open(cash: 0, heat: 0); Night(); Assert.AreEqual("This cannot happen now", events.Try("4.3")); }
+        [Test] public void Robbers_come_only_for_a_full_till_and_like_weak_security()
+        {
+            Open(cash: PoliceNumbers.RobberyCash - 1); var e = (RobberyEvent)events.Find("4.3"); Assert.IsFalse(e.CanHappen()); g.Set(Stat.Cash, PoliceNumbers.RobberyCash, "test"); Assert.IsTrue(e.CanHappen());
+            float alone = e.Chance; staff.ForceHire(Role.Guard); Assert.Less(e.Chance, alone); for (int i = 0; i < 9; i++) staff.ForceHire(Role.Guard); Assert.Greater(e.Chance, 0);
+        }
+        [Test] public void The_first_three_nights_have_no_robber() { Open(night: 3); Assert.IsFalse(events.Find("4.3").CanHappen()); Open(night: 4); Assert.IsTrue(events.Find("4.3").CanHappen()); }
+        /// Eşyanın önü yerel -z. Soyguncu kasayla duvarın arasında kalırsa oyuncu onu göremez.
+        [TestCase(0, 2f, 1.3f)] [TestCase(90, .3f, 3f)] [TestCase(180, 2f, 4.7f)] [TestCase(270, 3.7f, 3f)]
+        public void The_robber_stands_in_front_of_the_safe(float yaw, float x, float z)
+        {
+            var at = RobberyEvent.Front(Obb.Of(new Vector2(2, 3), yaw, Vector2.zero, new Vector2(1.4f, 2.6f)));
+            Assert.AreEqual(x, at.x, .001f); Assert.AreEqual(z, at.y, .001f);
+        }
+        [Test] public void The_shared_texts_return_after_the_night()
+        {
+            var t = EventTexts.Get("4.3"); var (solved, missed) = (t.solved, t.missed); Open(heat: 0); Night(); events.Try("4.3"); for (int i = 0; i < 30; i++) g.Tick(1);
+            StringAssert.Contains("$1,200", t.missed); g.SkipNight(); Assert.AreEqual(solved, t.solved); Assert.AreEqual(missed, t.missed);
+        }
+
+        // ---------- devriye ----------
+        /// Araba kapıdan geçer. dark: ışık kapalı.
+        void Pass(bool dark, float seconds = 2) { g.LightsOff = dark; for (float t = 0; t < seconds; t += .05f) patrol.Watch(.05f, true, false); patrol.Watch(.05f, false, true); }
+
+        [Test] public void A_patrol_that_sees_light_brings_heat_once() { Open(); Night(); Pass(false, 5); Assert.AreEqual(50 + PoliceNumbers.PatrolHeat, g.Get(Stat.Heat)); Assert.AreEqual(1, g.Core.today.lines.Single(l => l.stat == Stat.Heat && !l.day).times); }
+        [Test] public void A_patrol_that_passes_a_dark_room_leaves_a_little_calmer() { Open(); Night(); Pass(true); Assert.AreEqual(50 - PoliceNumbers.PatrolMissed, g.Get(Stat.Heat)); }
+        [Test] public void Turning_the_light_off_in_time_is_enough()
+        {
+            Open(); Night(); g.LightsOff = false; patrol.Watch(.5f, true, false); Assert.That(patrol.Seen, Is.InRange(.1f, .99f)); g.LightsOff = true; for (int i = 0; i < 30; i++) patrol.Watch(.05f, true, false); patrol.Watch(.05f, false, true);
+            Assert.AreEqual(50 - PoliceNumbers.PatrolMissed, g.Get(Stat.Heat)); Assert.AreEqual(0, patrol.Seen);
+        }
+        [Test] public void Every_patrol_looks_again() { Open(); Night(); Pass(false); Pass(false); Assert.AreEqual(50 + 2 * PoliceNumbers.PatrolHeat, g.Get(Stat.Heat)); }
+
+        [Test] public void Patrols_drive_past_the_first_venue_only()
+        {
+            for (int tier = 1; tier <= 3; tier++) { Open(tier); g.OpenNight(); if (tier == 1) Assert.IsNotEmpty(patrol.Plan); else Assert.IsEmpty(patrol.Plan); }
+        }
+        [Test] public void The_guided_first_night_has_no_patrol() { Open(night: 1, heat: 0); g.OpenNight(); Assert.IsEmpty(patrol.Plan); }
+        [Test] public void Patrols_come_after_the_doors_open_and_leave_before_closing()
+        {
+            for (int seed = 0; seed < 200; seed++) { Open(seed: seed); g.OpenNight(); Assert.IsTrue(patrol.Plan.Any(p => p.cop)); foreach (var p in patrol.Plan) Assert.That(p.at, Is.InRange(8, Tuning.NightLength - 13)); }
+        }
+        [Test] public void The_light_switch_works_only_at_night_in_the_first_venue()
+        {
+            Open(); patrol.Switch(); Assert.IsFalse(g.LightsOff); Night(); patrol.Switch(); Assert.IsTrue(g.LightsOff); patrol.Switch(); Assert.IsFalse(g.LightsOff);
+            Open(2); Night(); patrol.Switch(); Assert.IsFalse(g.LightsOff);
+        }
+        [Test] public void The_switch_is_locked_while_a_card_is_open() { Open(); Night(); events.Try("5.1"); patrol.Switch(); Assert.IsFalse(g.LightsOff); }
+    }
+}

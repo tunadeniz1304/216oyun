@@ -36,7 +36,8 @@ namespace Casino.Tycoon
             group = "Old modes"; Button("7 Gece", () => { Close(); GameRunner.I.OpenSevenNights(); }); Button("Arka Oda", () => { Close(); GameRunner.I.OpenBackRoom(); }); Button("Serbest Mod", () => { Close(); GameRunner.I.OpenFree(); }); if (GameMode.OldMenu) Button("House Edge", () => { Close(); GameRunner.I.BackToHouseEdge(); });
         }
 
-        static void Skip(int n) { for (int i = 0; i < n; i++) { if (G.Phase == Phase.Report) G.NextDay(); if (G.Phase is Phase.Day or Phase.Night or Phase.Closing) G.SkipNight(); } }
+        /// Gece yarıda durduysa (baskın) menü kapanır, kart görünsün.
+        void Skip(int n) { for (int i = 0; i < n; i++) { if (G.Phase == Phase.Report) G.NextDay(); if (G.Phase is Phase.Day or Phase.Night or Phase.Closing && !G.SkipNight()) { Close(); return; } } }
 
         // ---------- sistemlerin kullandıkları ----------
         public void Button(string text, Action act) { Head(); list.Add(Hud.Btn(null, text, act, null, "he-dev-btn")); }
