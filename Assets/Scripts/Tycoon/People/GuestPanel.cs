@@ -25,6 +25,7 @@ namespace Casino.Tycoon
             GuestType.Whale => "Whale",
             _ => "Guest"
         };
+        public static string TitleOf(Guest g) => g.vip && g.kind != GuestType.Whale ? "VIP guest" : Title(g.kind);
         public static string MoodWord(float mood) => mood >= 60 ? "Happy" : mood >= 40 ? "Okay" : "Unhappy";
         public static string Winnings(int net) => (net > 0 ? "+" : "") + Lang.Money(net);
         /// Müşteri çıkarmak 2. mekânda açılır: hileci ilk orada gelir.
@@ -50,7 +51,7 @@ namespace Casino.Tycoon
             shown = g;
             card = hud.Panel("GuestPanel", Slot.Right, When.Night, "Guests");
             card.AddToClassList("guest-card");
-            card.Add(Hud.Text(g.vip ? "VIP guest" : Title(g.kind), "side-title"));
+            card.Add(Hud.Text(TitleOf(g), "side-title"));
             var live = new List<(Label label, Func<string> value)>();
             void Row(string name, Func<string> value)
             {

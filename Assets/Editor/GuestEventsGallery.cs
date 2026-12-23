@@ -60,6 +60,7 @@ namespace Casino.EditorTools
             Shot("1_vip_seated");
             IsoCamera.I.Frame();
 
+            for (var e = Until(() => Night.Plan.tables.Any(t => t.vip && t.HasSeat), 25); e.MoveNext();) yield return e.Current; // masa doluyken VIP gelmez
             Check(Events.Try("6.2") == null, "ikinci VIP gelmedi");
             live = Events.Lives.First(l => l.what is VipDoorEvent);
             for (var e = Until(() => !Events.Lives.Contains(live), 20); e.MoveNext();) yield return e.Current;

@@ -122,20 +122,21 @@ namespace Casino.Tycoon
         /// Kazananın parası kasadan ödenir. who null: F1'den açılan kartta kazanan yok.
         public void PayWinner(Guest who, int amount)
         {
-            string why = EventTexts.Get("6.3").title;
+            string why = who is { kind: GuestType.Whale } ? Whales.Paid : EventTexts.Get("6.3").title;
             G.Add(Stat.Cash, -amount, why);
             G.Add(Stat.Trust, SpecialTuning.PaidTrust, why);
             G.Add(Stat.Reputation, SpecialTuning.PaidReputation, why);
             Leaves(who, amount);
         }
 
-        /// Eline para geçen kazanan birkaç saniye içinde sevinçle çıkar.
+        /// Eline para geçen kazanan bir el daha oynamaz, birkaç saniye içinde sevinçle çıkar.
         void Leaves(Guest who, int amount)
         {
             if (who == null) return;
             who.wallet += amount;
             who.mood = 100;
             who.stay = Mathf.Min(who.stay, SpecialTuning.WinnerStay);
+            who.next = who.stay + 1;
         }
 
         /// İlk parça ödendi, kalanı yarından başlayarak her gece.
@@ -192,7 +193,7 @@ namespace Casino.Tycoon
                 }
                 G.Add(Stat.Trust, -SpecialTuning.LateTrust, why);
                 G.Add(Stat.Reputation, -SpecialTuning.LateReputation, why);
-                report.notes.Add($"The jackpot winner is still waiting for {Lang.Money(p.left)}.");
+                report.notes.Add($"The big winner is still waiting for {Lang.Money(p.left)}.");
             }
         }
 
@@ -298,15 +299,11 @@ namespace Casino.Tycoon
 
         public override bool Over(Live e)
         {
-            if (!e.paid && e.age >= SpecialTuning.PayAfter)
+            if (!e.paid && e.age >= SpecialTuning.PayAfter && owner.Card == null)
             {
                 e.paid = true;
                 int amount = Special.JackpotAmount;
-                if (G.Cash < amount && owner.Find("6.4") is EmptySafeEvent card)
-                {
-                    card.winner = e.guest;
-                    if (owner.Open(card.Id)) return true;
-                }
+                if (G.Cash < amount && owner.Find("6.4") is EmptySafeEvent card && card.Ask(e.guest, amount)) return true;
                 Special.PayWinner(e.guest, amount);
                 if (World.I && World.I.items.TryGetValue(e.item, out var item) && item) StoryUI.I.Gain(item, -amount);
             }
@@ -346,7 +343,8 @@ namespace Casino.Tycoon
     /// 6.4 Jackpot büyük, kasa yetmiyor. Yalnız 6.3'ten ya da F1'den gelir.
     public class EmptySafeEvent : CardEvent
     {
-        internal Guest winner;
+        Guest winner;
+        int owed;
 
         public override string Id => "6.4";
         public override int MinTier => 2;
@@ -354,11 +352,24 @@ namespace Casino.Tycoon
 
         SpecialGuests Special => G.Find<SpecialGuests>();
         Debt Debt => G.Find<Debt>();
-        int Amount => Special.JackpotAmount;
-        int Part => Mathf.CeilToInt(Amount / (float)SpecialTuning.Parts);
+        bool Whale => winner is { kind: GuestType.Whale };
+        /// Kazananın alacağı. F1'den açılınca jackpot kadardır.
+        public int Owed => owed > 0 ? owed : Special.JackpotAmount;
+        int Part => Mathf.CeilToInt(Owed / (float)SpecialTuning.Parts);
+
+        /// Kazananın parasını oyuncuya sorar. false: kart şimdi açılamıyor, açık olan başkasınınsa onunki kalır.
+        public bool Ask(Guest who, int amount)
+        {
+            var before = (winner, owed);
+            (winner, owed) = (who, amount);
+            if (owner.Open(Id)) return true;
+            (winner, owed) = before;
+            return false;
+        }
 
         public override bool Prepare() => Special != null && G.Venue != null;
-        public override string Fill(string text) => text.Replace("{cost}", Lang.Money(Amount));
+        public override string Intro(int times) => Whale ? Whales.EmptySafe : base.Intro(times);
+        public override string Fill(string text) => (Whale ? text.Replace("machine", "table") : text).Replace("{cost}", Lang.Money(Owed));
         public override int Cost(string key) => key == "instalments" ? Part : 0;
         public override string WhyNot(string key) =>
             key != "borrow" ? null : Debt == null ? "" : Debt.Of(Lender.Shark).left > 0 ? "You still owe Rıza" : null;
@@ -367,25 +378,27 @@ namespace Casino.Tycoon
         {
             if (key == "borrow")
             {
-                Debt.BorrowTonight(Amount);
-                Special.PayWinner(winner, Amount);
+                Debt.BorrowTonight(Owed);
+                Special.PayWinner(winner, Owed);
             }
             else if (key == "broken")
             {
-                G.Add(Stat.Trust, -SpecialTuning.BrokenTrust, "Jackpot not paid");
-                G.Add(Stat.Reputation, -SpecialTuning.BrokenReputation, "Jackpot not paid");
+                string why = Whale ? "Whale not paid" : "Jackpot not paid";
+                G.Add(Stat.Trust, -SpecialTuning.BrokenTrust, why);
+                G.Add(Stat.Reputation, -SpecialTuning.BrokenReputation, why);
                 if (winner != null)
                 {
                     winner.mood = NightNumbers.MoodNotPaid;
                     Special.Sim?.SendAway(winner, Leave.NotPaid);
                 }
             }
-            else Special.PayLater(winner, Amount, Part);
-            winner = null;
+            else Special.PayLater(winner, Owed, Part);
+            Forget();
             return Outcome.Done;
         }
 
-        public override void NightEnd(NightReport report) => winner = null;
+        void Forget() => (winner, owed) = (null, 0);
+        public override void NightEnd(NightReport report) => Forget();
     }
 
     /// 6.5 Ünlü biri geldi: ağırlanır, fotoğrafı gazeteye sızdırılır ya da herkes gibi oynar.

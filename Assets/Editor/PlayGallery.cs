@@ -58,11 +58,19 @@ namespace Casino.EditorTools
 
             EditorApplication.update -= Step;
             Application.logMessageReceived -= Listen;
-            if (Directory.Exists(Saves.Dir)) Directory.Delete(Saves.Dir, true);
             foreach (var p in Problems) Debug.Log($"{title} SORUN {p}");
             Debug.Log(Problems.Count == 0 ? $"{title} OK" : $"{title} {Problems.Count} SORUN");
-            if (Application.isBatchMode) { EditorApplication.Exit(Problems.Count == 0 ? 0 : 1); return; }
+            if (Application.isBatchMode) { if (Directory.Exists(Saves.Dir)) Directory.Delete(Saves.Dir, true); EditorApplication.Exit(Problems.Count == 0 ? 0 : 1); return; }
+            EditorApplication.playModeStateChanged += Closed;
             EditorApplication.ExitPlaymode();
+        }
+
+        /// Oyun kapanırken bir kez daha kaydeder (GameRunner). Geçici klasör ondan önce bırakılırsa oyuncunun kaydının üstüne yazardı.
+        static void Closed(PlayModeStateChange now)
+        {
+            if (now != PlayModeStateChange.EnteredEditMode) return;
+            EditorApplication.playModeStateChanged -= Closed;
+            if (Directory.Exists(Saves.Dir)) Directory.Delete(Saves.Dir, true);
             Saves.Dir = null;
         }
 

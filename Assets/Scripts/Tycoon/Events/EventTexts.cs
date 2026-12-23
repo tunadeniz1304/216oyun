@@ -222,7 +222,7 @@ namespace Casino.Tycoon
                 "Jackpot on the slots! It pays out by itself.",
                 "The winner is paid in full, and the machine goes quiet.",
                 null),
-            Card("6.4", "Jackpot, empty safe", Speaker.Staff,
+            Card("6.4", "Empty safe", Speaker.Staff,
                 Says("Boss, someone hit the big one. We owe {cost}, and the safe does not have it.",
                      "The bells will not stop. The winner wants {cost}, and I have checked every drawer.",
                      "Another giant win. I can pay with a smile, but not with {cost}."),

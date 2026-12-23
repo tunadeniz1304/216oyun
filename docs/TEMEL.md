@@ -352,6 +352,24 @@ Yalnız 3. mekânda, oyunda bir kere, sabah gelir (#389). İki yolun etkisi de o
 - İkisi de raporda **Deals** satırına yazılır.
 - F1: "9.6 The new hotel", **CityNights** altında seçilen yol ve bu geceki turist sayısı.
 
+## Balina
+
+3. mekânın büyük oyuncusu (#339). Kuralları ve sayıları `People/Whale.cs` içinde, cebi ve hoşgörüsü `NightNumbers` tablosunda.
+
+```csharp
+G.Find<Whales>().Here;                   // içerideki balina, yoksa null
+G.Find<Whales>().Chance;                 // bu gece gelme şansı; müşteri güveni "Low" ise 0
+Whales.Likes(table);                     // bu masada oynar mı? VIP masası ve kasa payı en çok %5
+sim.Owe = (guest, amount) => true;       // kasa bir kazanca yetmedi, parasını ben öderim; müşteri kalır
+((EmptySafeEvent)events.Find("6.4")).Ask(guest, amount);   // kazananın parasını oyuncuya sorar
+```
+
+- Gecede en çok bir tane gelir. Beğendiği masada yer yoksa gelmez, salondaki masalara oturmaz.
+- İlk elini oynayınca `Goals.FirstWhale` biter. Keyfi 60 ve üstüyken giderse itibar +5; parası biten, kovulan ya da parasını alamayan memnun sayılmaz.
+- Kasa kazancına yetmezse 6.4 açılır. Hızlı geçilen gecede soracak kimse yoktur, parasını alamadan gider.
+- Gecenin sonucu raporda tek cümledir: kaybettiyse yeşil, kazandıysa kırmızı.
+- F1: **Whales**, "A whale walks in". Resimler: **Casino > Balina Galerisi**.
+
 ## Hedefler ve unvanlar
 
 Yedi hedefi, ödüllerini ve unvanları `Economy/Goals.cs` tutar. Ödül hedef bitince bir kez verilir. Sağ üstteki panel, kutlama kartı ve haritadaki kilit kendiliğinden güncellenir.
