@@ -14,6 +14,8 @@ namespace Casino.Tycoon
 
         /// Parçaların ne kadarı kendi rengi: zemin, alçak eşya, arkadaki yapılar, ışıklar. Kalanı arka plan.
         const float Ground = .46f, Props = .66f, Tall = .36f, Glow = .5f;
+        /// Gece arka plan koyudur, aynı pay fazla parlak kalır: payların bu kadarı kullanılır.
+        const float ByNight = .55f;
         /// Yanan camlar ve lambalar gündüz bu kadar parlar.
         const float GlowByDay = .45f;
 
@@ -85,8 +87,6 @@ namespace Casino.Tycoon
         Material Faded(float share)
         {
             var m = Instantiate(Resources.Load<Material>("Mats/Backdrop"));
-            float g = Mathf.LinearToGammaSpace(share);
-            m.SetColor(Base, new Color(g, g, g));
             faded.Add((m, share));
             return m;
         }
@@ -106,8 +106,13 @@ namespace Casino.Tycoon
         {
             if (!IsoCamera.I) return;
             var bg = IsoCamera.I.cam.backgroundColor.linear;
-            foreach (var (m, share) in faded) m.SetColor(Emission, bg * (1 - share));
             night = Mathf.MoveTowards(night, Mood.I && !Mood.I.day ? 1 : 0, Time.unscaledDeltaTime * .9f);
+            foreach (var (m, day) in faded)
+            {
+                float share = day * Mathf.Lerp(1, ByNight, night), g = Mathf.LinearToGammaSpace(share);
+                m.SetColor(Base, new Color(g, g, g));
+                m.SetColor(Emission, bg * (1 - share));
+            }
             glow.SetColor(Base, glowColor * (Glow * Mathf.Lerp(GlowByDay, 1, night)));
             foreach (var l in lamps) l.intensity = 4 * night;
             for (int i = 0; i < 4; i++) if (tall[i]) tall[i].SetActive(W.room.IsHigh(i));
