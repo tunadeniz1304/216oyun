@@ -51,7 +51,7 @@ namespace Casino.Tycoon
         /// Bir yetenek puanının karşılığı. Sayılar kuralların kendisinden gelir, elle yazılmaz.
         public static string Gain(Role r) => "Each skill point: " + r switch
         {
-            Role.Dealer => $"Table profit +{Percent(NightNumbers.LossPerSkill)}",
+            Role.Dealer => $"Table profit +{Percent(NightNumbers.LossPerSkill)}, hands played +{Percent(NightNumbers.HandsPerSkill)}",
             Role.Guard => $"Security +{PerSkill}",
             Role.Waiter => $"Drink income +{Percent(WaiterDrinks)}",
             Role.Janitor => $"Comfort +{PerSkill}",
@@ -64,7 +64,13 @@ namespace Casino.Tycoon
         };
 
         /// Adayın kartındaki ek satır: müdürün bulunduğun mekânda işi yok, oyuncu bunu maaşı ödemeden bilsin.
-        public static string CardNote(Role r) => r == Role.Manager ? "Runs your old venue after you move." : null;
+        /// Ortalamadan iyi krupiyenin kartında maaşının karşılığı yazar.
+        public static string CardNote(Role r, int skill) => r switch
+        {
+            Role.Manager => "Runs your old venue after you move.",
+            Role.Dealer when skill > NightNumbers.DealerSkill => "Plays more hands and keeps more of every bet.",
+            _ => null
+        };
 
         static string Percent(float share) => Mathf.RoundToInt(share * 100) + "%";
 
