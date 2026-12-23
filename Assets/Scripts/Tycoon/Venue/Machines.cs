@@ -32,8 +32,8 @@ namespace Casino.Tycoon
     // ---------- oyunların hesabı ----------
 
     /// Üç makinenin kuralları. Geri ödeme bu kurallardan çıkar, zarla seçilen hazır bir kazançtan değil.
-    /// edge: bu elin kasa payı. keep: makinedeki ayarın kasa payı; ödeme tablosu ve kutuların katı ona göredir.
-    /// İkisi gecede hep aynıdır (Machines.Exact). Ayrılırlarsa yalnız şans değişir, tablo değişmez.
+    /// edge: bu elin kasa payı, gece hesabı onu şansa göre oynatır (NightNumbers.Leash). keep: edge'e en yakın ayarın kasa payı (HouseEdge.Deal);
+    /// ödeme tablosu ve kutuların katı ona göredir, aradaki fark yalnız kazanma şansına yansır. Ekran elin gerçekten ödenen katını gösterir.
     /// Dönen sayı kasanın kazancıdır: +bahis kaybetti, eksi kazandı.
     public static class MachineGames
     {
@@ -246,20 +246,8 @@ namespace Casino.Tycoon
         public override void NightStart()
         {
             look = 0;
-            if (Sim == null) return;
-            Exact(Sim);
-            Sim.Played += Show;
+            if (Sim != null) Sim.Played += Show;
         }
-
-        /// Gece hesabı şansı uçlara kaçan masayı beklenene çeker (NightNumbers.Leash). Seyrek ve büyük ödeyen oyunda bu, ortalamayı müşteriye kaydırır:
-        /// yüzde 5'lik video poker 45 elde yüzde 1,4 bırakıyordu. Bu üç oyunda sapma her elden sonra silinir, pay hep ayarda yazandır.
-        public static void Exact(NightSim sim) => sim.Played += (_, t, _) =>
-        {
-            if (Array.IndexOf(Keys, t.type) < 0) return;
-            t.Cancel(0, 0); // yalnız sapmayı unutturur ve eli sayıdan düşer
-            t.hands++;
-        };
-
         void Show(Guest g, GameTable t, int gain)
         {
             if (!G.Skipping && ScreenOf(t.id) is { } s && Taken(World.I.items[t.id])) s.Play(MachineGames.Last);

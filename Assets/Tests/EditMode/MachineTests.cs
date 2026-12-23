@@ -25,7 +25,7 @@ namespace Casino.Tests
             var d = new ItemData { type = key }; HouseEdge.SetPayout(d, percent); float edge = HouseEdge.Edge(d); Assert.AreEqual((100 - percent) / 100f, edge, 1e-5f);
             var t = new GameTable { type = key, edge = edge, seats = 1 }; var dice = new Random(330); for (int i = 0; i < 100000; i++) t.Hand(20, dice);
             Assert.AreEqual(percent, 100 - 100f * t.take / t.bets, .2f, "gece hesabı");
-            // gecenin şans düzeltmesi olmadan, yalnız oyunun kendi kuralı: gerçek gecede böyle oynanır
+            // gecenin şans düzeltmesi olmadan, yalnız oyunun kendi kuralı
             dice = new Random(percent); double back = 0; for (int i = 0; i < 100000; i++) { HouseEdge.Deal(G(key), 20, edge, dice); back += MachineGames.Last.pays; }
             TestContext.Out.WriteLine($"{key} {percent}: gece {100 - 100f * t.take / t.bets:0.00}, kural {back / 1000:0.00}"); Assert.AreEqual(percent, back / 1000, 1.5, "kuralın kendisi");
         }
@@ -83,7 +83,7 @@ namespace Casino.Tests
             foreach (PokerHand h in Enum.GetValues(typeof(PokerHand))) { var p = Enumerable.Range(0, 3).Select(t => MachineGames.Pays(h, t)).ToArray(); if (h == PokerHand.FullHouse) CollectionAssert.AreEqual(new[] { 9, 8, 6 }, p); else if (h == PokerHand.Flush) CollectionAssert.AreEqual(new[] { 6, 5, 5 }, p); else Assert.AreEqual(1, p.Distinct().Count(), h.ToString()); }
             CollectionAssert.AreEqual(new[] { "9/6 pay table", "8/5 pay table", "6/5 pay table" }, G("videopoker").rules.Select(r => r.name)); CollectionAssert.AreEqual(new[] { 0, 1, 2, 3, 4, 5, 6, 25, 50, 800 }, Enumerable.Range(0, 10).Select(h => MachineGames.Pays((PokerHand)h, 2)));
         }
-        /// Şans ne kadar oynarsa oynasın ödeme makinedeki tablodan gelir.
+        /// Pay ayardan ne kadar ayrılırsa ayrılsın ödeme verilen tablodan gelir.
         [Test] public void The_chosen_table_is_the_one_that_pays()
         {
             var dice = new Random(8); for (int rule = 0; rule < 3; rule++) foreach (float pull in new[] { -.3f, 0, .3f }) for (int i = 0; i < 2000; i++) { float keep = G("videopoker").rules[rule].edge; int gain = MachineGames.VideoPoker(7, keep + pull, keep, dice); var r = (PokerRound)MachineGames.Last; Assert.AreEqual(rule, r.table); Assert.AreEqual(MachineGames.Pays(r.hand, rule), r.pays); Assert.AreEqual(7 - 7 * (int)r.pays, gain); Assert.AreEqual(r.hand, MachineGames.HandOf(r.final)); CollectionAssert.AllItemsAreUnique(r.final); for (int c = 0; c < 5; c++) if ((r.held >> c & 1) == 1) Assert.AreEqual(r.dealt[c], r.final[c]); else CollectionAssert.DoesNotContain(r.dealt, r.final[c]); }
@@ -136,21 +136,35 @@ namespace Casino.Tests
             var g = Make.Map(new NightShift(), new Machines()); g.MoveIn(Make.Room(3), 0); g.Add(Stat.Cash, 90000, "x"); foreach (var k in Machines.Keys) for (int i = 0; i < 3; i++) Put(g, k); g.Set(Stat.Reputation, 80, "x"); int before = g.Cash; Make.PlayNight(g);
             var sim = g.Find<NightShift>().Sim; Assert.AreEqual(sim.Take, g.Cash - before); foreach (var k in Machines.Keys) { var tables = sim.Plan.tables.Where(t => t.type == k).ToList(); Assert.Greater(tables.Sum(t => t.hands), 50, k); Assert.AreEqual(tables.Sum(t => t.take), g.Report.lines.Where(l => l.stat == Stat.Cash && l.why == HouseEdge.Of(k).name).Sum(l => l.amount), .5f, k); }
         }
-        /// Çok geceye bakınca her makine tam seçilen payı bırakır.
-        [Test] public void Many_nights_earn_what_the_edge_says()
+        static NightSim Night(int seed, int tier, params (string key, float edge)[] tables) => new(new NightPlan { seed = seed, guests = 9, tier = tier, tables = tables.Select((t, i) => new GameTable { id = i, type = t.key, edge = t.edge, seats = 1 }).ToList() });
+
+        /// Gece hesabının şans düzeltmesi (NightNumbers.Leash) açıkken bir makinenin bir gecede bıraktığı pay. Büyük ödeme seyrek geldikçe pay panelde yazanın altında kalır; varsayılan
+        /// ayarda üçü de kasaya kazandırır, video pokerin 8/5 ve 9/6 tabloları ise zarar eder (45 elde yüzde -1,1 ve -3,4). Sapma gece hesabının kendisinden gelir (slotta da var); orada düzelirse alttaki sınırlar paneldeki sayıya yaklaşır.
+        [TestCase("rocket", .05f, .008f, 600)] [TestCase("mines", .05f, .008f, 600)] [TestCase("videopoker", .0501f, .045f, 2500)] public void A_night_keeps_less_than_the_panel_says_but_still_earns(string key, float edge, float less, int nights)
         {
-            foreach (var (key, edge) in new[] { ("rocket", .08f), ("rocket", .03f), ("mines", .08f), ("mines", .03f), ("videopoker", .0501f), ("videopoker", .0047f) })
+            double take = 0, bets = 0; for (int seed = 0; seed < nights; seed++) { var s = Night(seed, 2, Enumerable.Repeat((key, edge), 5).ToArray()); s.Run(80); s.Close(); take += s.Plan.tables.Sum(t => t.take); bets += s.Plan.tables.Sum(t => t.bets); }
+            TestContext.Out.WriteLine($"{key}: panelde {edge:0.0000}, gecede {take / bets:0.0000}"); Assert.That(take / bets, Is.InRange(edge - less, edge + .001));
+        }
+
+        /// Şans düzeltmesi payı ayardan ayırsa da ekrandaki el ödenen eldir: yazan kat × bahis = müşterinin aldığı para.
+        static void Honest(string key, int bet, int gain)
+        {
+            var r = MachineGames.Last; float got = bet - gain; if (key == "videopoker") { if (got != bet * r.pays) Assert.Fail($"video poker {r.pays} kat yazdı, {got}/{bet} ödedi"); } else if (Mathf.Abs(got - bet * r.pays) >= 1.001f) Assert.Fail($"{key} {r.pays} kat yazdı, {got}/{bet} ödedi");
+            switch (r)
             {
-                double take = 0, bets = 0; for (int seed = 0; seed < 600; seed++) { var p = new NightPlan { seed = seed, guests = 9, tier = 2, tables = Enumerable.Range(1, 5).Select(i => new GameTable { id = i, type = key, edge = edge, seats = 1 }).ToList() }; var s = new NightSim(p); Machines.Exact(s); s.Run(80); s.Close(); take += p.tables.Sum(t => t.take); bets += p.tables.Sum(t => t.bets); }
-                TestContext.Out.WriteLine($"{key} {edge:0.0000}: {take / bets:0.0000}, {bets:0} $"); Assert.AreEqual(edge, take / bets, key == "videopoker" ? .03 : .01, key);
+                case RocketRound k: if (k.pays != (k.crash >= k.stop ? k.stop : 0)) Assert.Fail("roket"); break;
+                case MinesRound m:
+                    if (m.pays != (m.Won ? m.PaysAt(m.opened) : 0) || m.mines.Count(x => x) != 5) Assert.Fail("mayın katı"); for (int i = 0; i < m.opened; i++) if (m.mines[m.order[i]] != (!m.Won && i == m.opened - 1)) Assert.Fail("mayın yanlış kutuda");
+                    double back = m.PaysAt(3) * MachineGames.Clear(3); if (back is < .9199 or > .9701) Assert.Fail("kat kaydırıcının dışında: " + back); break;
+                case PokerRound p:
+                    if (p.hand != MachineGames.HandOf(p.final) || p.pays != MachineGames.Pays(p.hand, p.table)) Assert.Fail("ekrandaki el ödenen el değil"); for (int i = 0; i < 5; i++) if ((p.held >> i & 1) == 1 && p.dealt[i] != p.final[i]) Assert.Fail("tutulan kart değişti"); break;
             }
         }
-        /// Her el tam ayardaki payla oynanır: ödeme tablosu ve kutuların katı gece boyunca hiç kaymaz.
-        [Test] public void At_night_every_hand_uses_the_setting_on_the_machine()
+        [Test] public void The_screen_shows_exactly_the_round_that_was_paid()
         {
-            var p = new NightPlan { seed = 4, guests = 9, tier = 3, tables = Machines.Keys.Select((k, i) => new GameTable { id = i, type = k, edge = k == "videopoker" ? .0271f : .03f, seats = 1 }).ToList() }; var s = new NightSim(p); Machines.Exact(s); int hands = 0, take = 0;
-            s.Played += (_, t, gain) => { hands++; take += gain; if (MachineGames.Last is PokerRound r) Assert.AreEqual(1, r.table); else if (MachineGames.Last is MinesRound m) Assert.AreEqual(.97, m.PaysAt(3) * MachineGames.Clear(3), 1e-6); }; s.Run(80); s.Close();
-            Assert.Greater(hands, 60); Assert.AreEqual(hands, p.tables.Sum(t => t.hands)); Assert.AreEqual(take, p.tables.Sum(t => t.take)); Assert.AreEqual(take, s.Take);
+            var dice = new Random(21); foreach (var key in Machines.Keys) foreach (float pull in new[] { -.4f, -.1f, .1f, .4f }) for (int i = 0; i < 4000; i++) { int bet = 2 + i % 90; Honest(key, bet, HouseEdge.Deal(HouseEdge.Of(key), bet, .05f + pull, dice)); }
+            int hands = 0; for (int seed = 0; seed < 40; seed++) { int take = 0; var s = Night(seed, 3, ("rocket", .08f), ("rocket", .03f), ("mines", .08f), ("mines", .03f), ("videopoker", .0501f), ("videopoker", .0047f)); s.Played += (g, t, gain) => { hands++; take += gain; Honest(t.type, Math.Min(g.bet, g.wallet + gain), gain); }; s.Run(80); s.Close(); Assert.AreEqual(take, s.Take); }
+            Assert.Greater(hands, 3000);
         }
         [Test] public void The_setting_is_saved_with_the_machine()
         {
