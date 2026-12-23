@@ -34,6 +34,13 @@ namespace Casino.Tycoon
             G.Set(Stat.Heat, MoveNumbers.HeatAfter(heat), "New address");
         }
 
+        /// Yeni mekân boştur, bedeli de kasanın hepsi olabilir: bir masa parası kalmazsa oyun orada kilitlenirdi.
+        /// Eksiği ilk mekândaki açılış avansı tamamlar (DECISIONS D-30 D), taşınma ekranı da bunu söyler.
+        public override void MovedIn()
+        {
+            if (Past.Count > 0 && G.Find<FirstNight>()?.Missing(G.Cash) is > 0 and var missing) G.Add(Stat.Cash, missing, FirstNight.AdvanceName);
+        }
+
         /// Bu sistemden önceki kayıt: ne zaman girildiği bilinmiyor, açılış gecesi geçmiş sayılır.
         public override void Loaded()
         {
@@ -54,7 +61,7 @@ namespace Casino.Tycoon
         {
             if ((G.Venue?.tier ?? 0) < 2) m.Button("Move to the nightclub", () => { m.Toggle(); if (Jump(2) is { } why) Hud.I.Toast(why); });
             if (G.Venue?.tier == 2) m.Button("Furnish the club for 60 guests", () => { if (G.Phase != Phase.Day) { Hud.I.Toast("Only by day"); return; } if (ClubVenue.Furnish(G) is var left && left > 0) Hud.I.Toast($"No room for {left} of them"); });
-            foreach (var v in Past) m.Row("Old: " + v.name, () => $"{v.hall.items.Count} items, {v.hall.rooms.Count} rooms, {v.people.Count} people");
+            foreach (var v in Past) m.Row("Old: " + v.name, () => $"{v.hall.items.Count} items, {v.people.Count} people");
             m.Row("Frame", () => $"{frame:0.0} ms, {(Crowd.I ? Crowd.I.all.Count : 0)} people");
         }
         float frame;

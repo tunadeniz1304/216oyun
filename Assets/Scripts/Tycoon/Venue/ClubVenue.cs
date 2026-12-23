@@ -44,9 +44,9 @@ namespace Casino.Tycoon
         {
             ("slot", -7f, 5.4f, 0, 7), ("slot", -1.2f, 5.4f, 0, 7), ("rocket", 2.6f, 5.4f, 0, 0), ("rocket", 3.7f, 5.4f, 0, 0), ("mines", 4.8f, 5.4f, 0, 0), ("mines", 5.9f, 5.4f, 0, 0),
             ("fortune", 9.1f, 3.6f, 90, 0), ("bar", 9f, -1.4f, 90, 4),
-            ("roulette", -5.6f, 1.9f, 0, 4), ("roulette", -.6f, 1.9f, 0, 4), ("roulette", 4.4f, 1.9f, 0, 4),
-            ("blackjack", -5.6f, -1.6f, 0, 3), ("blackjack", -.6f, -1.6f, 0, 3), ("blackjack", 4.4f, -1.6f, 0, 3),
-            ("roulette", -5.6f, -4.7f, 0, 4), ("roulette", -.6f, -4.7f, 0, 4), ("roulette", 4.4f, -4.7f, 0, 4),
+            ("roulette", -5.6f, 2.1f, 0, 4), ("roulette", -.6f, 2.1f, 0, 4), ("roulette", 4.4f, 2.1f, 0, 4),
+            ("blackjack", -5.6f, -1.2f, 0, 3), ("blackjack", -.6f, -1.2f, 0, 3), ("blackjack", 4.4f, -1.2f, 0, 3),
+            ("roulette", -5.6f, -4.2f, 0, 4), ("roulette", -.6f, -4.2f, 0, 4), ("roulette", 4.4f, -4.2f, 0, 4),
         };
 
         /// Boş kulübü doldurur, tadilatı yapar, masalara krupiye bulur. Parasını önce kasaya yazar, dükkân geri alır. Konamayan eşya sayısını döner.

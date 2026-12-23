@@ -241,10 +241,10 @@ def plank(im,d,s):
 tile('FloorPlank',plank)
 # gece kulubunun zeminleri (2. mekan)
 def dance(im,d,s):
-    h=s//4; cols=['#231B38','#37265C','#1C1730','#46307A']
+    h=s//4; cols=['#221E30','#2E2645','#1D1A29','#3B2D60']
     for i in range(4):
         for j in range(4):
-            x,y=i*h,j*h; d.rectangle([x,y,x+h,y+h],fill=hexc('#8A55D6')[:3]); g=h*.022; c=cols[0 if (i+j)%2 else (1 if (i*3+j)%4 else 3)]
+            x,y=i*h,j*h; d.rectangle([x,y,x+h,y+h],fill=hexc('#6D4CA8')[:3]); g=h*.022; c=cols[0 if (i+j)%2 else (1 if (i*3+j)%4 else 3)]
             d.rectangle([x+g,y+g,x+h-g,y+h-g],fill=hexc('#120F1E')[:3]); d.rectangle([x+h*.05,y+h*.05,x+h*.95,y+h*.95],fill=hexc(c)[:3])
 tile('FloorDance',dance)
 def blackmarble(im,d,s):

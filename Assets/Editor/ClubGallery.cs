@@ -37,6 +37,17 @@ namespace Casino.EditorTools
             yield return 4;
             Check(MoveWindow == null && G.Phase == Phase.Map && G.Venue.tier == 1, "geri dönmek bir şeyi değiştirdi");
 
+            // parası ucu ucuna yeten: açılış avansı ekranda söylenir
+            G.Set(Stat.Cash, 6150, "Test");
+            yield return 4;
+            Click(Root.Q(className: "map-buy"));
+            yield return Quiet;
+            Look("1_pick_advance");
+            Check(Root.Q(className: "move-note") != null, "avans söylenmedi");
+            Click(Root.Q(className: "move-back"));
+            G.Set(Stat.Cash, 6400, "Test");
+            yield return 4;
+
             Click(Root.Q(className: "map-buy"));
             yield return 4;
             foreach (int i in new[] { 1, 4 }) { Click(Root.Query(className: "move-row").ToList()[i]); yield return 2; }
@@ -67,9 +78,35 @@ namespace Casino.EditorTools
             Click(Root.Q(className: "map-back"));
             yield return 6;
 
+            // ---------- açılış gecesi: tadilatsız, birkaç oyunla ----------
+            G.Set(Stat.Cash, 5000, "Test");
+            foreach (var (type, x, z, len) in new[] { ("slot", -4f, 5.4f, 2f), ("blackjack", 0f, .5f, 2.2f), ("hilo", -5f, -1.5f, 1.8f) })
+            {
+                var d = Catalog.Get(type).NewData();
+                (d.x, d.z, d.len) = (x, z, len);
+                W.ClampToRoom(d);
+                Check(W.CanPlace(d, out var why), $"{type}: {why}");
+                W.Add(d);
+                if (!Staff.NeedsDealer(d)) continue;
+                Staff.Assign(Staff.All.FirstOrDefault(w => w.Role == Role.Dealer && w.table == 0) ?? Staff.ForceHire(Role.Dealer), W.data.items[^1].id);
+            }
+            G.Find<Events>().Data.waiting.Clear();
+            Check(!Moving.OpeningNight && G.OpenNight(), "gece açılmadı: " + G.WhyClosed());
+            Check(Moving.OpeningNight, "açılış gecesi bilinmiyor");
+            for (float t = Time.unscaledTime + 1.2f; Time.unscaledTime < t;) yield return 1;
+            PlayGallery.Shot("club_3_opening");
+            Check(Root.Q(className: "op-sign") != null, "açılış yazısı yok");
+            while (G.Clock < 30 && G.Phase == Phase.Night) yield return 1;
+            Check(Root.Q(className: "op-sign") == null, "açılış yazısı kalkmadı");
+            PlayGallery.Shot("club_3_first_night");
+            G.SkipNight();
+            G.NextDay();
+            foreach (var d in W.data.items.ToArray()) W.Remove(d.id);
+            yield return 60;
+
             // ---------- duvar ve zemin ----------
             G.Find<Renovation>().DoAll();
-            yield return 6;
+            for (float t = Time.unscaledTime + 1.5f; Time.unscaledTime < t;) yield return 1; // gün ışığı otursun
             PlayGallery.Shot("club_4_renovated");
             var hall = Root.Query(className: "btn").ToList().Find(b => b.Q<Label>()?.text == "Hall");
             Click(hall);
@@ -86,7 +123,7 @@ namespace Casino.EditorTools
             }
             W.Undo(); W.Undo(); // ilk seçime döner
 
-            // ---------- altı oyun, açılış gecesi ----------
+            // ---------- altı oyun, dolu gece ----------
             G.Add(Stat.Cash, 4000, "Test");
             Check(ClubVenue.Furnish(G) == 0, "eşyaların hepsi sığmadı");
             G.Find<CityNights>().Data.holiday = G.Night;
@@ -96,12 +133,9 @@ namespace Casino.EditorTools
             Look("5_furnished_day");
             G.Find<Events>().Data.waiting.Clear();
             Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed());
-            Check(Moving.OpeningNight, "açılış gecesi bilinmiyor");
-            for (float t = Time.unscaledTime + 1.2f; Time.unscaledTime < t;) yield return 1;
-            PlayGallery.Shot("club_5_opening");
-            Check(Root.Q(className: "op-sign") != null, "açılış yazısı yok");
+            Check(!Moving.OpeningNight, "ikinci gece de açılış sayılıyor");
             while (G.Clock < 40 && G.Phase == Phase.Night) yield return 1;
-            Check(Root.Q(className: "op-sign") == null, "açılış yazısı kalkmadı");
+            Check(Root.Q(className: "op-sign") == null, "açılış yazısı ikinci gecede çıktı");
             for (var e = Sizes("6_full_night"); e.MoveNext();) yield return e.Current;
             var playing = G.Find<NightShift>().Sim.Plan.tables.Where(t => t.hands > 0).Select(t => t.type).Distinct().ToArray();
             Check(playing.Length == 6, "oynanan oyunlar: " + string.Join(", ", playing));

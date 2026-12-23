@@ -58,9 +58,12 @@ namespace Casino.Tycoon
                 c.Add(Hud.Text($"{was}  →  {now}", "move-value"));
             }
             float rep = g.Get(Stat.Reputation), heat = g.Get(Stat.Heat);
-            Cell("CASH", Lang.Money(g.Cash), Lang.Money(g.Cash - to.price));
+            int left = g.Cash - to.price, missing = g.Find<FirstNight>()?.Missing(left) ?? 0;
+            Cell("CASH", Lang.Money(g.Cash), Lang.Money(left + missing));
             Cell("REPUTATION", rep.ToString("0"), MoveNumbers.ReputationAfter(rep).ToString("0"));
             Cell("HEAT", heat.ToString("0"), MoveNumbers.HeatAfter(heat).ToString("0"));
+
+            if (missing > 0) p.Add(Hud.Text($"The {to.name.ToLowerInvariant()} is empty. An opening advance of {Lang.Money(missing)} covers your first table.", "move-note"));
 
             var foot = TycoonHud.Box("move-foot", p);
             foot.Add(Hud.Btn(Ico.Undo, "Back", Close, null, "move-back"));

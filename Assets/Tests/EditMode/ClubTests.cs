@@ -118,6 +118,15 @@ namespace Casino.Tests
             Assert.IsTrue(Goals.Has(Goals.OpenClub));
             Assert.AreEqual("Club Boss", g.Find<Goals>().Title);
         }
+        [Test] public void A_player_who_spent_everything_still_gets_a_first_table([Values(6000, 6300, 6400, 9000)] int cash)
+        {
+            BackRoom();
+            Ready();
+            g.Set(Stat.Cash, cash, "test");
+            Map.Buy(Two, Staff.All);
+            Assert.AreEqual(Mathf.Max(400, cash - 6000), g.Cash);
+            Assert.AreEqual(cash < 6400, g.Core.today.lines.Exists(l => l.why == FirstNight.AdvanceName));
+        }
         [Test] public void The_first_venue_costs_no_reputation()
         {
             g = Game.Open(Game.FindSystems());
@@ -312,6 +321,20 @@ namespace Casino.Tests
             Assert.AreEqual(night, g.Venue.opened);
         }
 
+        [Test] public void The_new_landlord_does_not_ask_for_more_on_the_first_day()
+        {
+            BackRoom();
+            g.Report.lines.Add(new ReportLine { stat = Stat.Cash, why = "Hi-Lo", amount = 5000 });
+            Ready();
+            Map.Buy(Two, Staff.All);
+            var rent = (RentEvent)g.Find<Events>().Find("2.8");
+            Assert.IsFalse(rent.CanHappen(), "o kâr eski mekânındı");
+            g.SkipNight();
+            g.Report.lines.Add(new ReportLine { stat = Stat.Cash, why = "Hi-Lo", amount = 5000 });
+            g.NextDay();
+            Assert.IsTrue(rent.CanHappen());
+        }
+
         [Test] public void There_is_no_patrol_and_no_light_switch_in_the_club()
         {
             BackRoom();
@@ -390,7 +413,7 @@ namespace Casino.Tests
             var page = new VisualElement();
             MoveView.Open(page, Map, Two);
             var texts = page.Query<Label>().ToList().Select(l => l.text).ToList();
-            CollectionAssert.IsSubsetOf(new[] { "Move to the nightclub", "Nobody works for you now.", "0 of 0 come, wages $0 a night", "$6,000  →  $0", "45  →  35", "40  →  20", "Pay $6,000 and move in" }, texts);
+            CollectionAssert.IsSubsetOf(new[] { "Move to the nightclub", "Nobody works for you now.", "0 of 0 come, wages $0 a night", "$6,000  →  $400", "45  →  35", "40  →  20", "The nightclub is empty. An opening advance of $400 covers your first table.", "Pay $6,000 and move in" }, texts);
             Assert.AreEqual(1, g.Venue.tier, "ekran açmak bir şey almaz");
         }
     }

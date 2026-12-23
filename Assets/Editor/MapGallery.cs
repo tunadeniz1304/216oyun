@@ -68,7 +68,8 @@ namespace Casino.EditorTools
             G.Set(Stat.Cash, 6000, "Test");
             yield return 4; Shot("ready");
             Click(root.Q(className: "map-buy")); yield return 10;
-            Check(G.Phase == Phase.Day && G.Venue.tier == 2 && G.Cash == 0, "2. mekân alınamadı");
+            Click(root.Q(className: "move-go")); yield return 10; // kim gelecek (MoveView)
+            Check(G.Phase == Phase.Day && G.Venue.tier == 2 && G.Cash == 400, "2. mekân alınamadı"); // 400: açılış avansı
 
             // menüye dönüp kayıttan devam
             GameRunner.I.ToMenu(); yield return 4;

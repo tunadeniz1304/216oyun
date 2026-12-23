@@ -52,7 +52,7 @@ namespace Casino
             for (int i = 0; i < n; i++)
             {
                 float x = x0 + (i + .5f) * w;
-                if (whole || fresh || dice.Next(4) != 0) { k.Box(V(x, .46f, -.03f), V(w - .05f, .6f, .06f), wood == Pal.WoodBlack ? Pal.WoodDark : wood, .028f); continue; }
+                if (whole || fresh || dice.Next(4) != 0) { k.Box(V(x, .46f, -.03f), V(w - .05f, .6f, .06f), wood, .028f); continue; }
                 for (int r = 0; r < 5; r++) for (float q = -w / 2 + .04f + r % 2 * .08f; q < w / 2 - .16f; q += .17f) k.Box(V(x + q + .07f, .22f + r * .115f, -.022f), V(.15f, .095f, .014f), dice.Next(4) == 0 ? Pal.BrickDark : Pal.Brick, .006f);
             }
 

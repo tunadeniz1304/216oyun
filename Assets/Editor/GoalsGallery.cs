@@ -121,6 +121,8 @@ namespace Casino.EditorTools
             PlayGallery.Shot("goals_7_map_open");
             Click(Root.Q(className: "map-buy"));
             yield return 5;
+            Click(Root.Q(className: "move-go")); // kim gelecek (MoveView)
+            yield return 5;
             Check(G.Venue.tier == 2, "kulüp alınamadı");
             while (VenueIntro.Playing && IntroStage.I.Clock < 7) { Check(!GoalsView.I.Celebrating, "kart açılış sahnesinde çıktı"); yield return 1; }
             PlayGallery.Shot("goals_8_title");
