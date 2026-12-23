@@ -18,7 +18,7 @@ namespace Casino.Tycoon
     /// Şartları ve satın almayı CityMap, kimin geleceğini Staff, ara sahneyi VenueIntro bilir. Yeni mekân eklerken burası değişmez.
     public class Moving : GameSystem
     {
-        /// Arkada kalan mekânlar, ilk alınandan başlayarak. Olduğu gibi durur: kira, maaş ve yıpranma işlemez (#333 işletir ya da satar).
+        /// Arkada kalan mekânlar, ilk alınandan başlayarak. Salonu olduğu gibi durur; OldVenues işletir ya da satar (#333).
         public static IReadOnlyList<VenueData> Past => Game.I?.Core.past ?? (IReadOnlyList<VenueData>)Array.Empty<VenueData>();
         /// Arkada kalan o mekân. Hiç alınmadıysa, içinde oturuluyorsa ya da eski kayıtta saklanmadıysa null.
         public static VenueData PastOf(int tier) { foreach (var v in Past) if (v.tier == tier) return v; return null; }

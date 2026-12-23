@@ -137,7 +137,7 @@ namespace Casino.EditorTools
             for (var e = Night(); e.MoveNext();) yield return e.Current;
             for (var e = Morning(); e.MoveNext();) yield return e.Current;
             for (var e = ToMoveScreen(3); e.MoveNext();) yield return e.Current;
-            Check(Texts(MoveWindow).Contains($"{mine.name} can stay and run it instead."), "kendi müdürümüzün cümlesi yok");
+            Check(Texts(MoveWindow).Contains($"If {mine.name} stays, you keep the nightclub and {mine.name} runs it."), "kendi müdürümüzün cümlesi yok");
             Shot("7_move_own");
             Move("7_move_own");
             // müdür kalır, ötekiler gelir

@@ -77,6 +77,8 @@ namespace Casino.Tycoon
             box.Add(Hud.Text($"What happens to the {Lower(v)}?", "old-title"));
             var row = TycoonHud.Box("old-picks", box);
 
+            // satışta eşyalar ve kalan personel de gider: oyuncu bunu ödemeden önce okur
+            var fate = Hud.Text(Fate(null), "old-own");
             var picks = new List<VisualElement>();
             void Pick(Worker w, params string[] lines)
             {
@@ -88,6 +90,7 @@ namespace Casino.Tycoon
                 {
                     Sfx.Play("click");
                     old.Chosen = w;
+                    fate.text = Fate(w);
                     foreach (var other in picks) other.EnableInClassList("on", other == pick);
                 });
             }
@@ -95,11 +98,16 @@ namespace Casino.Tycoon
                 Pick(w, w.name, $"Skill {w.skill}, {Lang.Money(OldVenues.WageAt(v, w))} a night",
                     $"About {Signed(old.EarnedBy(v, w.skill) - old.CostOf(v, w))} a night");
             Pick(null, "Sell it", $"+{Lang.Money(old.SalePrice(v))}");
+            box.Add(fate);
 
             if (g.Find<Staff>()?.All is { } people)
                 foreach (var w in people)
-                    if (w.Role == Role.Manager) { box.Add(Hud.Text($"{w.name} can stay and run it instead.", "old-own")); break; }
+                    if (w.Role == Role.Manager) { box.Add(Hud.Text($"If {w.name} stays, you keep the {Lower(v)} and {w.name} runs it.", "old-own")); break; }
         }
+
+        static string Fate(Worker manager) => manager == null
+            ? "Its items, its rooms and anyone who stays go with it."
+            : $"{manager.name} runs it with its items and anyone who stays.";
 
         // ---------- haritadaki kart ----------
         /// Eski mekânın kartı. false: burada eski mekân yok, harita kendi kartını çizer.

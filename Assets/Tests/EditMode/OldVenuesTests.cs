@@ -445,12 +445,12 @@ namespace Casino.Tests
             old.Chosen = Manager();
             old.MovePanel(VenueDefs.Of(2), panel);
             Assert.IsNull(old.Chosen, "baştaki seçim satmak");
-            CollectionAssert.IsSubsetOf(new[] { "What happens to the back room?", "Sell it", "+$900" }, Texts(panel));
+            CollectionAssert.IsSubsetOf(new[] { "What happens to the back room?", "Sell it", "+$900", "Its items, its rooms and anyone who stays go with it." }, Texts(panel));
             Assert.AreEqual(4, panel.Query(className: "old-pick").ToList().Count);
             var mine = staff.ForceHire(Role.Manager);
             panel.Clear();
             old.MovePanel(VenueDefs.Of(2), panel);
-            CollectionAssert.Contains(Texts(panel), $"{mine.name} can stay and run it instead.");
+            CollectionAssert.Contains(Texts(panel), $"If {mine.name} stays, you keep the back room and {mine.name} runs it.");
         }
 
         [Test] public void The_real_game_finds_it() => Assert.IsTrue(Game.FindSystems().Exists(s => s is OldVenues));
