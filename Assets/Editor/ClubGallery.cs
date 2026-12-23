@@ -289,7 +289,7 @@ namespace Casino.EditorTools
         }
 
         /// 120 karenin ortancası ve en yavaş yirmide biri. Kare: oyun döngüsünün tamamı; çizim: resmin bitmesini bekleyen ayrı ölçüm.
-        static IEnumerator Sample(string what)
+        internal static IEnumerator Sample(string what)
         {
             yield return 20;
             using var draws = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");

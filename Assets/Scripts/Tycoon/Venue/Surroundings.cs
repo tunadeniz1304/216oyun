@@ -1,0 +1,191 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Casino.Tycoon
+{
+    /// Binanın çevresi (#419): liman, çarşı ya da sahil. Yalnız görüntüdür: çarpışması yok, tıklanmaz, yürüme ağına girmez, gölge düşürmez.
+    /// Solukluğu gerçek saydamlık değildir: renk arka planın rengiyle karışır. Sonuç aynı görünür ama parçalar birbirinin içinden geçmez, sıralama ve çizim bedeli de olmaz.
+    /// Street (sahnede durur) kendisi ekler. Şekiller SurroundingShapes'te.
+    public class Surroundings : MonoBehaviour
+    {
+        public static Surroundings I;
+        /// Hız ölçümü çevreyi kapatıp yeniden ölçer.
+        public static bool Off;
+
+        /// Parçaların ne kadarı kendi rengi: zemin, alçak eşya, arkadaki yapılar, ışıklar. Kalanı arka plan.
+        const float Ground = .46f, Props = .66f, Tall = .36f, Glow = .5f;
+        /// Yanan camlar ve lambalar gündüz bu kadar parlar.
+        const float GlowByDay = .45f;
+
+        static readonly int Base = Shader.PropertyToID("_BaseColor"), Emission = Shader.PropertyToID("_EmissionColor");
+
+        GameObject root;
+        readonly GameObject[] tall = new GameObject[4];
+        readonly List<Light> lamps = new();
+        readonly List<(Material mat, float share)> faded = new();
+        Material glow;
+        Color glowColor;
+        string key;
+        float night;
+
+        static World W => World.I;
+        static bool Wanted => !Off && GameMode.HouseEdge && Game.I.Venue is { } v && W && W.data == v.hall;
+
+        void Awake() => I = this;
+        void OnDestroy() { if (I == this) I = null; Clear(); }
+
+        void LateUpdate()
+        {
+            bool want = Wanted;
+            if (!want) { if (root) Clear(); return; }
+            var r = W.data.room;
+            string now = $"{Game.I.Venue.tier} {r.w} {r.d}";
+            if (now != key) { Clear(); key = now; Build(VenueDefs.Of(Game.I.Venue.tier).district, r); }
+            Show();
+        }
+
+        void Clear()
+        {
+            if (root) Destroy(root);
+            foreach (var (m, _) in faded) Destroy(m);
+            if (glow) Destroy(glow);
+            faded.Clear();
+            lamps.Clear();
+            root = null;
+            glow = null;
+            key = null;
+        }
+
+        void Build(District d, RoomData r)
+        {
+            var site = new Site(r);
+            SurroundingShapes.Build(d, site);
+            root = new GameObject("Surroundings");
+            root.transform.SetParent(transform, false);
+            glow = Instantiate(Resources.Load<Material>("Mats/Glow"));
+            glowColor = glow.GetColor(Base);
+            Spawn("Ground", site.ground, Ground);
+            Spawn("Props", site.props, Props);
+            var far = Faded(Tall);
+            for (int i = 0; i < 4; i++) tall[i] = site.tall[i].Empty ? null : Spawn("Tall" + i, site.tall[i], far);
+            foreach (var at in site.lamps)
+            {
+                var l = new GameObject("Lamp").AddComponent<Light>();
+                l.transform.SetParent(root.transform, false);
+                l.transform.localPosition = at;
+                l.type = LightType.Point;
+                l.color = Palette.Get(Pal.GlowWarm);
+                l.range = 4.6f;
+                l.shadows = LightShadows.None;
+                lamps.Add(l);
+            }
+        }
+
+        /// Backdrop.mat, Palette'in ışıması açık hâli (CasinoSetup üretir): kendi rengi share kadar kısılır, eksiği arka planın rengi ışıma olarak tamamlar.
+        Material Faded(float share)
+        {
+            var m = Instantiate(Resources.Load<Material>("Mats/Backdrop"));
+            float g = Mathf.LinearToGammaSpace(share);
+            m.SetColor(Base, new Color(g, g, g));
+            faded.Add((m, share));
+            return m;
+        }
+        void Spawn(string name, MeshKit kit, float share) => Spawn(name, kit, Faded(share));
+        GameObject Spawn(string name, MeshKit kit, Material m)
+        {
+            var g = Mats.Spawn(name, kit, root.transform, default, false);
+            var r = g.GetComponent<MeshRenderer>();
+            var all = r.sharedMaterials;
+            for (int i = 0; i < all.Length; i++) all[i] = all[i] == Mats.Of(Sub.Glow) ? glow : m;
+            r.sharedMaterials = all;
+            return g;
+        }
+
+        /// Renkler arka planla birlikte değişir; kameranın önünde kalan yanın yüksek yapıları gizlenir.
+        void Show()
+        {
+            if (!IsoCamera.I) return;
+            var bg = IsoCamera.I.cam.backgroundColor.linear;
+            foreach (var (m, share) in faded) m.SetColor(Emission, bg * (1 - share));
+            night = Mathf.MoveTowards(night, Mood.I && !Mood.I.day ? 1 : 0, Time.unscaledDeltaTime * .9f);
+            glow.SetColor(Base, glowColor * (Glow * Mathf.Lerp(GlowByDay, 1, night)));
+            foreach (var l in lamps) l.intensity = 4 * night;
+            for (int i = 0; i < 4; i++) if (tall[i]) tall[i].SetActive(W.room.IsHigh(i));
+        }
+
+        // ---------- kaldırımdan gelen ve giden müşteri ----------
+        /// Kapının önündeki kaldırım: yürünen çizgi (x) ve müşterinin göründüğü uzaklık. Çevre yoksa false.
+        static bool Pavement(out float x)
+        {
+            x = 0;
+            if (!I || !I.root) return false;
+            // kulüpte ve kumarhanede kordonun dışından, arka odada kapıyla sokağın arasından
+            x = -W.data.room.w / 2 - (Game.I.Venue.tier == 1 ? 1.2f : 2.25f);
+            return true;
+        }
+        const float Away = 4.4f;
+
+        /// Yeni gelen müşteriyi kaldırıma koyar: oradan kapının hizasına yürür, sonra girer.
+        public static void Arrive(Agent a)
+        {
+            if (!Pavement(out float x)) return;
+            float side = Random.value < .5f ? -1 : 1;
+            a.ComeFrom(new Vector2(x, side * Random.Range(Away - .5f, Away + .5f)), new Vector2(x, side * .35f));
+        }
+        /// Kapıdan çıkan müşteri kaldırımda uzaklaşır. Hesaptan ve kalabalıktan çıkmıştır: gece onu beklemez.
+        public static bool WalkOff(Agent a)
+        {
+            if (!Pavement(out float x)) return false;
+            a.gameObject.AddComponent<Passer>().Go(a, I.root.transform, x, Random.value < .5f ? -Away : Away);
+            return true;
+        }
+    }
+
+    /// Mekândan çıkmış, kaldırımda uzaklaşan müşteri. Yolun sonunda küçülüp kaybolur.
+    public class Passer : MonoBehaviour
+    {
+        PersonBody body;
+        Vector2 at, corner, end;
+        float yaw, speed, size, gone;
+        bool turned;
+
+        public void Go(Agent a, Transform parent, float x, float z)
+        {
+            body = a.body;
+            at = a.Pos;
+            corner = new Vector2(x, Mathf.Sign(z) * .35f);
+            end = new Vector2(x, z);
+            yaw = transform.eulerAngles.y;
+            size = transform.localScale.x;
+            speed = 1.15f * W.data.people.speed;
+            transform.SetParent(parent, true);
+            if (GetComponent<Collider>() is { } c) Destroy(c);
+            Destroy(a);
+        }
+        static World W => World.I;
+
+        void Update()
+        {
+            float dt = Sim.Dt;
+            if (dt <= 0) return;
+            var to = turned ? end : corner;
+            var d = to - at;
+            if (d.magnitude < .05f)
+            {
+                if (turned) gone = 1;
+                turned = true;
+                if (gone >= 1) { Destroy(gameObject); return; }
+            }
+            var dir = d.normalized;
+            float step = Mathf.Min(d.magnitude, speed * dt);
+            at += dir * step;
+            yaw = Mathf.LerpAngle(yaw, Mathf.Atan2(dir.x, dir.y) * Mathf.Rad2Deg, 1 - Mathf.Exp(-9 * dt));
+            body.act = Act.Walk;
+            body.seated = false;
+            body.walkSpeed = speed;
+            body.Step(step, 0);
+            transform.SetPositionAndRotation(new Vector3(at.x, 0, at.y), Quaternion.Euler(0, yaw, 0));
+            transform.localScale = Vector3.one * (size * (turned ? Mathf.Clamp01((end - at).magnitude / .5f + .05f) : 1));
+        }
+    }
+}
