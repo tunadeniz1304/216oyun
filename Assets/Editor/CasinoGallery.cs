@@ -45,6 +45,56 @@ namespace Casino.EditorTools
             for (var e = Near("look_night"); e.MoveNext();) yield return e.Current;
         }
 
+        /// Dolu gecenin kare süresi, baskın ve tünelden kaçış.
+        public static void Raid() => PlayGallery.Run("KUMARHANE BASKIN", RaidOnly);
+
+        static IEnumerator RaidOnly()
+        {
+            for (var e = ToTheCasino(); e.MoveNext();) yield return e.Current;
+            Check(CasinoVenue.Furnish(G) == 0, "eşyaların hepsi sığmadı");
+            G.Find<CityNights>().Data.holiday = G.Night;
+            for (var e = Night(); e.MoveNext();) yield return e.Current;
+            IsoCamera.I.Frame();
+            while (G.Clock < 38 && G.Phase == Phase.Night) yield return 1;
+            int frames = Time.frameCount;
+            float from = Time.realtimeSinceStartup;
+            for (int i = 0; i < 200; i++) yield return 1;
+            Debug.Log($"KUMARHANE BASKIN kare: {(Time.realtimeSinceStartup - from) * 1000 / (Time.frameCount - frames):0.0} ms, {Crowd.I.all.Count} insan");
+
+            KeepCard = true;
+            G.Set(Stat.Heat, 90, "Test");
+            int inside = 0;
+            for (int i = 0; i < 40; i++)
+            {
+                if (Events.Card != null) Events.Continue();
+                Check(Events.Try("5.4") == null, "baskın çağrılamadı");
+                G.Set(Stat.Cash, 40000, "Test");
+                inside = Sim.Inside.Count;
+                Events.Pick("backdoor");
+                if (Events.Card?.result != null) break;
+                Events.Pick("lawyer");
+                Events.Continue();
+                yield return 1;
+            }
+            Check(inside > 40 && Events.Card?.result != null && Sim.Inside.Count == 0, $"gizli çıkış tutmadı, içeride {Sim.Inside.Count}");
+            var exit = G.Find<SecretExit>();
+            Check(exit.Running && exit.Escaped >= inside * .8f, $"kaçan {exit.Escaped}, içerideki {inside}");
+            Events.Continue();
+            from = Time.unscaledTime;
+            var at = new[] { 1.4f, 3.4f, 6 };
+            int k = 0, most = 0;
+            while (exit.Running && Time.unscaledTime < from + 20)
+            {
+                most = Mathf.Max(most, Crowd.I.all.Count(a => a.role == Role.Guest && Rooms.At(a.Pos2) == RoomKind.SecretEntrance));
+                if (k < at.Length && Time.unscaledTime - from > at[k]) Shot($"7_escape_{++k}");
+                yield return 1;
+            }
+            Debug.Log($"KUMARHANE BASKIN kaçış: {exit.Escaped} kişi, {Time.unscaledTime - from:0.0} sn, gizli girişte aynı anda en çok {most}, kalan {Crowd.I.all.Count(a => a.role == Role.Guest)}");
+            Check(!exit.Running && most > 2, "kaçış görüntüsü bitmedi ya da gizli girişe kimse girmedi");
+            Check(G.Phase == Phase.Night && !G.Find<Police>().Raiding, "baskından sonra gece sürmüyor");
+            KeepCard = false;
+        }
+
         static IEnumerator ToTheCasino()
         {
             GameRunner.I.StartNew();
