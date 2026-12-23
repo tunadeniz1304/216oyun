@@ -340,6 +340,9 @@ namespace Casino.Tycoon
 
         // ---------- konfeti ----------
         static readonly Color[] colours = { new(.94f, .76f, .35f), new(.88f, .29f, .36f), new(.35f, .75f, .55f), new(.4f, .62f, .95f), new(.95f, .92f, .85f) };
+        /// Sıra numarasından dağınık bir sayı, 0-1. Düzenli artan sayılar birkaç saniye sonra bütün kâğıtları tek sıraya dizerdi.
+        static float Loose(int i, float turn) => Mathf.Repeat(Mathf.Sin((i + 1) * turn) * 4375.85f, 1);
+
         void Rain()
         {
             var size = layer.layout.size;
@@ -353,7 +356,7 @@ namespace Casino.Tycoon
             for (int i = 0; i < scraps.Count; i++)
             {
                 // yer ve hız sıra numarasından çıkar: her kare aynı kâğıt aynı yolda
-                float a = Mathf.Repeat(i * .618f, 1), b = Mathf.Repeat(i * .383f, 1), fall = Mathf.Repeat(clock * (.16f + .1f * b) + a, 1);
+                float a = Loose(i, 12.99f), b = Loose(i, 78.23f), fall = Mathf.Repeat(clock * (.16f + .1f * b) + a, 1);
                 scraps[i].style.left = (Mathf.Repeat(i * .271f, 1) + .015f * Mathf.Sin(clock * 2 + i)) * size.x;
                 scraps[i].style.top = fall * size.y;
                 scraps[i].style.rotate = new Rotate(clock * (90 + 160 * b) + i * 40);

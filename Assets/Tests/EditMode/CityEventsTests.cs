@@ -4,7 +4,7 @@ using NUnit.Framework;
 
 namespace Casino.Tests
 {
-    /// Şehir olayları: 9.1 derbi, 9.3 Necmi'nin dersi, 9.4 bayram.
+    /// Şehir olayları: 9.1 derbi, 9.3 Necmi'nin dersi, 9.4 bayram, 9.6 yeni otel.
     public class CityEventsTests
     {
         Game g; Events events; Staff staff; CityNights city;
@@ -287,6 +287,116 @@ namespace Casino.Tests
             Assert.AreEqual(0, events.Card.choices.Single(c => c.key == "pay").cost);
             Answer("pay");
             Assert.AreEqual(0, g.Cash);
+        }
+
+        // ---------- 9.6 yeni otel ----------
+        /// Masası, çalışanı ve hesabı olan bir kumarhane; yalnız otelin kartı gelebilir.
+        void Casino()
+        {
+            events = new Events(new HotelEvent());
+            city = new CityNights();
+            g = Make.Map(events, city, new NightShift());
+            g.Core.seed = 389;
+            g.MoveIn(Make.Room(3), 0);
+            g.Set(Stat.Cash, 50000, "test");
+            g.Set(Stat.Reputation, 70, "test");
+            for (int id = 1; id <= 12; id++)
+            {
+                var d = Catalog.Get("slot").NewData();
+                d.id = id;
+                g.Venue.hall.items.Add(d);
+            }
+        }
+        NightSim Shift => g.Find<NightShift>().Sim;
+        static float Paid(NightReport r, string why) => -r.lines.Where(l => l.stat == Stat.Cash && l.why == why).Sum(l => l.amount);
+
+        [Test] public void The_hotel_calls_once_and_only_on_a_casino()
+        {
+            foreach (int tier in new[] { 2, 3 })
+            {
+                Casino();
+                g.Venue.tier = tier;
+                int came = 0;
+                for (; g.Night <= 40; g.NextDay())
+                {
+                    events.Step();
+                    if (events.Card != null) { came++; Assert.AreEqual("9.6", events.Card.what.Id); Answer("deal"); }
+                    g.SkipNight();
+                }
+                Assert.AreEqual(tier == 3 ? 1 : 0, came, tier + ". mekân");
+                Game.Close();
+            }
+        }
+
+        [TestCase("deal", CityTuning.DealTourists)] [TestCase("shuttle", CityTuning.ShuttleTourists)]
+        public void Hotel_guests_come_on_top_of_the_others(string way, float times)
+        {
+            Casino();
+            var pull = Guests.PullOf(GuestType.Tourist);
+            float share = NightNumbers.Share(NightNumbers.Of(GuestType.Tourist), 3), others = 1 - share;
+            Assert.AreEqual(1, g.Value(pull));
+            Assert.IsNull(events.Try("9.6"));
+            int cash = g.Cash;
+            Answer(way);
+            Assert.AreEqual(cash, g.Cash, "gündüz para çıkmaz");
+            Assert.AreEqual(times, g.Value(pull), .001f);
+            float all = g.Value(Mod.Demand);
+            Assert.AreEqual(others + share * times, all, .001f);
+            Assert.AreEqual(others, all * others / (others + share * times), .001f, "öteki müşteriler azalmaz");
+            g.SkipNight(); g.NextDay();
+            Assert.AreEqual(times, g.Value(pull), .001f, "anlaşma ertesi gün de sürer");
+        }
+
+        [Test] public void The_shuttle_costs_the_same_every_night()
+        {
+            Casino();
+            events.Try("9.6");
+            StringAssert.Contains(Lang.Money(CityTuning.Shuttle), events.Card.choices.Single(c => c.key == "shuttle").label);
+            Answer("shuttle");
+            for (int i = 0; i < 3; i++)
+            {
+                g.SkipNight();
+                Assert.AreEqual(CityTuning.Shuttle, Paid(g.Report, CityNights.HotelVan));
+                Assert.AreEqual(0, Paid(g.Report, CityNights.HotelCut));
+                g.NextDay();
+            }
+        }
+
+        [Test] public void The_hotel_takes_its_share_only_from_what_tourists_left()
+        {
+            Casino();
+            events.Try("9.6");
+            Answer("deal");
+            int paid = 0, free = 0;
+            for (int i = 0; i < 30; i++)
+            {
+                g.SkipNight();
+                int left = -Shift.Guests.Where(x => x.kind == GuestType.Tourist).Sum(x => x.Net);
+                float cut = Paid(g.Report, CityNights.HotelCut);
+                Assert.AreEqual(UnityEngine.Mathf.Max(0, left) * CityTuning.HotelShare / 2, cut, .51f, "gece " + g.Night);
+                if (left > 5) paid++;
+                if (left <= 0) free++;
+                Assert.AreEqual(-cut, new ReportSheet(g.Report).costs.Single(c => c.name == ReportSheet.Deals).amount, .01f, "raporda Deals satırında");
+                g.NextDay();
+            }
+            Assert.Greater(paid, 0);
+            TestContext.WriteLine($"paylı {paid}, paysız {free} gece");
+        }
+
+        [Test] public void The_hotel_deal_is_saved_and_stays_with_the_casino()
+        {
+            Casino();
+            events.Try("9.6");
+            Answer("shuttle");
+            var file = g.ToSave();
+            var other = new CityNights();
+            var loaded = Game.Open(new Events(new HotelEvent()), other);
+            loaded.Load(file);
+            Assert.AreEqual(CityNights.Shuttle, other.Data.hotel);
+            Assert.IsFalse(loaded.Find<Events>().Find("9.6").CanHappen(), "kart bir daha gelmez");
+            loaded.OpenMap();
+            Assert.IsTrue(loaded.MoveIn(Make.Room(3), 0));
+            Assert.AreEqual(1, other.HotelTourists);
         }
     }
 }

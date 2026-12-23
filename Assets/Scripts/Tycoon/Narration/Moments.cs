@@ -78,9 +78,10 @@ namespace Casino.Tycoon
         static Vector2 In => SceneStage.DoorIn;
         static Vector2 Out => SceneStage.DoorOut;
 
-        /// Her mekânda ortak: ışıklar yanar, kapıda sıra vardır, kapılar açılır.
+        /// Her mekânda ortak: ışıklar yanar, kapıda sıra vardır, kapılar açılır. Kumarhanede Grand üstüne ekler.
         public static Scene Opening(VenueDef v)
         {
+            bool grand = v.tier == VenueDefs.All.Length;
             var guests = new List<Actor>();
             var title = Title("Opening night", v.name);
             title.begin = _ => { ClubGlow.Flicker(); Sfx.Play("win"); };
@@ -97,16 +98,35 @@ namespace Casino.Tycoon
                     guests[i].Walk(SceneStage.Way(In, to).Prepend(In), 1.6f, Act.Look, Vector2.zero, i * .3f);
                 }
             };
-            return new Scene
+            var scene = new Scene
             {
                 key = OpeningScene(v.tier),
                 cast = s =>
                 {
-                    foreach (var at in HallTuning.Line) guests.Add(s.Add(Look.For(Role.Guest), Out + at, Act.Idle, In));
-                    s.Add(EventFaces.Of(Speaker.Necmi), SceneStage.Free(In + new Vector2(1.3f, 1.1f)), Act.Idle, In);
+                    foreach (var at in HallTuning.Line) guests.Add(s.Add(grand ? VipRoom.Dress() : Look.For(Role.Guest), Out + at, Act.Idle, In));
+                    // otelin tabelası kapının arkasını örter, Necmi orada biraz öne çıkar
+                    s.Add(EventFaces.Of(Speaker.Necmi), SceneStage.Free(In + (grand ? new Vector2(1.5f, 0) : new Vector2(1.3f, 1.1f))), Act.Idle, In);
                 },
                 beats = { title, queue, open }
             };
+            if (grand) Grand(scene);
+            return scene;
+        }
+
+        /// Son mekânın açılışı daha büyüktür: konfeti yağar, kıyının eski patronu kapıya kadar gelir.
+        static void Grand(Scene scene)
+        {
+            var at = SceneStage.Free(In + new Vector2(2.1f, -1.5f));
+            var cast = scene.cast;
+            scene.confetti = true;
+            scene.cast = s =>
+            {
+                cast(s);
+                s.Add(EventFaces.Of(Speaker.PalaceBoss), at, Act.Idle, In);
+            };
+            scene.beats[1].line = "From a coffee house to this, boss. I had to buy a new hat.";
+            scene.beats.Insert(2, Says(Speaker.PalaceBoss, "So the harbor has come to my coast. Sleep lightly, my dear.", at, 2.4f));
+            foreach (var b in scene.beats) b.seconds = 2.9f; // dört parça da kısa kalsın
         }
 
         /// Ekip içeri girer, salon donar. Ne yapılacağını arkasından baskın kartı sorar.

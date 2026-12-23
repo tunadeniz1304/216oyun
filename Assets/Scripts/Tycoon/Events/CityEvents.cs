@@ -18,20 +18,42 @@ namespace Casino.Tycoon
         // 9.4 bayram
         public const float HolidayDemand = 2;
         public const int RefusedLoyalty = 1;
+        // 9.6 yeni otel (öneri): seçim oyun sonuna kadar sürer. Pay, otelin gönderdiği turistlerin bıraktığı paradan.
+        // Az turistte pay, çok turistte servis kazandırır; sınır gecede 20 turist kadar
+        public const float DealTourists = 2, HotelShare = .4f, ShuttleTourists = 1.8f;
+        public const int Shuttle = 200;                               // gecelik
     }
 
-    /// Derbi ve bayram geceleri, röportajın getirdiği müşteri. Kart sınıfları kayda girmediği için gecenin etkisi burada durur.
+    /// Derbi ve bayram geceleri, röportajın getirdiği müşteri, otelle anlaşma. Kart sınıfları kayda girmediği için etkileri burada durur.
     public class CityNights : GameSystem<CityNights.Save>
     {
-        /// Etkinin geçerli olduğu gece, 0: yok.
-        [Serializable] public class Save { public int derby, holiday, screen, pressFrom, pressUntil; }
+        /// 9.6'nın seçenekleri.
+        public const string Deal = "deal", Shuttle = "shuttle";
+        /// Rapordaki gider adları.
+        public const string HotelCut = "Hotel's share", HotelVan = "Hotel shuttle";
+
+        [Serializable]
+        public class Save
+        {
+            /// Etkinin geçerli olduğu gece, 0: yok.
+            public int derby, holiday, screen, pressFrom, pressUntil;
+            /// Deal, Shuttle ya da boş.
+            public string hotel;
+        }
 
         public override int Order => 30;
 
         /// Salonda çalışan bir televizyon var mı?
         public bool HasTv => G.Venue != null && G.Venue.hall.items.Exists(i => i.type == "tv" && G.OutOfUse(i) == null);
 
-        public override void MovedIn() => Data.derby = Data.holiday = Data.screen = Data.pressFrom = Data.pressUntil = 0;
+        public override void MovedIn()
+        {
+            Data.derby = Data.holiday = Data.screen = Data.pressFrom = Data.pressUntil = 0;
+            Data.hotel = null;
+        }
+
+        /// Otelin turistleri kaç katına çıkardığı, 1: anlaşma yok.
+        public float HotelTourists => Data.hotel switch { Deal => CityTuning.DealTourists, Shuttle => CityTuning.ShuttleTourists, _ => 1 };
 
         public override void Mods(ModSheet m)
         {
@@ -39,6 +61,30 @@ namespace Casino.Tycoon
             if (Data.derby == G.Night && Data.screen != G.Night && !HasTv) m.Times(Mod.Demand, CityTuning.DerbyDemand, "Derby night");
             if (Data.holiday == G.Night) m.Times(Mod.Demand, CityTuning.HolidayDemand, "Holiday");
             if (Data.pressFrom <= G.Night && G.Night <= Data.pressUntil) m.Times(Mod.Demand, CityTuning.InterviewDemand, "Interview");
+            if (HotelTourists is var times && times > 1 && G.Venue != null)
+            {
+                // otelden gelen, başkasının yerine değil onların üstüne gelir: karışımla birlikte toplam da büyür (Guests ile aynı kural)
+                m.Times(Tycoon.Guests.PullOf(GuestType.Tourist), times, "Hotel guests");
+                m.Times(Mod.Demand, 1 + NightNumbers.Share(NightNumbers.Of(GuestType.Tourist), G.Venue.tier) * (times - 1), "Hotel guests");
+            }
+        }
+
+        /// Otelin payı ve servisin parası her gece sonunda kasadan çıkar.
+        public override void NightEnd(NightReport report)
+        {
+            if (Data.hotel == Shuttle) G.Add(Stat.Cash, -CityTuning.Shuttle, HotelVan);
+            if (Data.hotel != Deal || G.Find<NightShift>()?.Sim is not { } sim) return;
+            int left = 0;
+            foreach (var g in sim.Guests) if (g.kind == GuestType.Tourist) left -= g.Net;
+            float sent = 1 - 1 / CityTuning.DealTourists; // turistlerin otelden gelen kısmı
+            int cut = (int)Math.Round(left * sent * CityTuning.HotelShare);
+            if (cut > 0) G.Add(Stat.Cash, -cut, HotelCut); // turistler kazandıysa otel pay istemez
+        }
+
+        public override void Dev(DevMenu m)
+        {
+            m.Row("Hotel", () => Data.hotel is { Length: > 0 } way ? way : "None");
+            m.Row("Tourists tonight", () => G.Find<NightShift>()?.Sim is { } sim ? $"{sim.Guests.FindAll(g => g.kind == GuestType.Tourist).Count} of {sim.Guests.Count}" : "-");
         }
     }
 
@@ -150,6 +196,28 @@ namespace Casino.Tycoon
         {
             if (key == "refuse" && Staff != null)
                 foreach (var w in Staff.All) Staff.AddLoyalty(w, -CityTuning.RefusedLoyalty);
+            return Outcome.Done;
+        }
+    }
+
+    /// 9.6 Yakına büyük bir otel açılır: turist gönderir, karşılığında pay ister ya da servisi biz koyarız. Oyunda bir kere gelir, seçim kalıcıdır.
+    public class HotelEvent : CardEvent
+    {
+        public override string Id => "9.6";
+        public override int MinTier => 3;
+        /// 3. mekâna geç varan oyuncu da görsün diye öteki kartlardan ağırdır.
+        public override float Weight => 2;
+        public override bool Morning => true; // turistler o gece gelir
+
+        CityNights City => G.Find<CityNights>();
+
+        public override bool CanHappen() => City != null && owner.TimesSeen(Id) == 0;
+        public override bool Prepare() => City != null;
+        public override string Fill(string text) => text.Replace("{cost}", Lang.Money(CityTuning.Shuttle));
+
+        public override Outcome Choose(string key)
+        {
+            City.Data.hotel = key;
             return Outcome.Done;
         }
     }

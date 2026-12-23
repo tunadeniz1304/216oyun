@@ -67,6 +67,7 @@ namespace Casino.Tycoon
         {
             if (why is Costs.Rent or Costs.Wages or Costs.Power) return why;
             if (why is "Maintenance" or "Repairs") return Upkeep;
+            if (why is CityNights.HotelCut or CityNights.HotelVan) return Deals; // her gece ödenir (9.6)
             if (!titles.TryGetValue(why, out var id)) return null;
             if (id is "2.1" or "2.2" or "2.5") return Upkeep;
             if (id == "7.3") return null; // kara para gider değil, olaylarda görünür

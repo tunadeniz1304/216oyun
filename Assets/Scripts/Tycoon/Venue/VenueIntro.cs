@@ -47,6 +47,9 @@ namespace Casino.Tycoon
         /// Saniyeler: işçiler girer, oda biter, sahne kapanır.
         public const float WorkAt = 1.9f, DoneAt = 5f, EndAt = 7.8f;
         const float FadeOut = .4f;
+        /// En çok işçi. Bundan uzun salona (kumarhane) ikinci ekip de gelir.
+        const int Crowded = 8;
+        const float LongHall = 20;
 
         /// Oynayan sahnenin mekânı, yoksa null.
         public VenueDef Venue { get; private set; }
@@ -97,7 +100,7 @@ namespace Casino.Tycoon
             // büyük bulutlar bütün ekranı kaplayacak kadar dağılır
             for (int i = 0; i < 28; i++)
                 clouds.Add(new Cloud { e = Puff(), at = new Vector2((i % 7 + R(.1f, .9f)) / 7, (i / 7 + R(.1f, .9f)) / 4), drift = new Vector2(R(-.05f, .05f), R(-.07f, -.02f)), size = R(620, 1050), phase = R(0, 6), strength = R(.65f, 1) });
-            for (int i = 0; i < 16; i++) puffs.Add(new Cloud { e = Puff(), phase = i / 4 / 4f + i % 4 * .07f, size = R(.8f, 1.35f), drift = new Vector2(R(-90, 90), 0) });
+            for (int i = 0; i < Crowded * 4; i++) puffs.Add(new Cloud { e = Puff(), phase = i / Crowded / 4f + i % Crowded * .07f, size = R(.8f, 1.35f), drift = new Vector2(R(-90, 90), 0) });
             layer.style.display = DisplayStyle.None;
         }
 
@@ -221,6 +224,16 @@ namespace Casino.Tycoon
             Add(Role.Technician, Act.Fix, east, east, 90, new Vector3(0, .8f, .45f));                                 // doğu duvarında
             Add(Role.Janitor, Act.Sweep, new Vector3(-w * .5f, 0, -d * .3f), new Vector3(-w * .1f, 0, -d * .45f), 130, new Vector3(0, .1f, .5f)); // süpürerek ilerler
             Add(Role.Janitor, Act.Sweep, new Vector3(w * .35f, 0, d * .1f), new Vector3(w * .05f, 0, d * .3f), 215, new Vector3(0, .1f, .5f));
+            if (W.data.room.w <= LongHall) return;
+
+            float second = -w * .25f;
+            IntroProps.Tools(second, d).transform.SetParent(tools.transform, true);
+            up.x = second;
+            Add(Role.Technician, Act.Fix, up, up, 0, new Vector3(0, 1.1f, .4f));
+            east.z = d * .5f;
+            Add(Role.Technician, Act.Fix, east, east, 90, new Vector3(0, .8f, .45f));
+            Add(Role.Janitor, Act.Sweep, new Vector3(-w * .8f, 0, d * .15f), new Vector3(-w * .5f, 0, d * .35f), 45, new Vector3(0, .1f, .5f));
+            Add(Role.Janitor, Act.Sweep, new Vector3(w * .75f, 0, -d * .6f), new Vector3(w * .5f, 0, -d * .35f), 300, new Vector3(0, .1f, .5f));
         }
 
         // ---------- her kare ----------
@@ -312,8 +325,8 @@ namespace Casino.Tycoon
             for (int i = 0; i < puffs.Count; i++)
             {
                 var c = puffs[i];
-                if (clean || i % 4 >= men.Count) { c.e.style.opacity = 0; continue; }
-                var m = men[i % 4];
+                if (clean || i % Crowded >= men.Count) { c.e.style.opacity = 0; continue; }
+                var m = men[i % Crowded];
                 float age = Mathf.Repeat(t * .9f + c.phase, 1);
                 var v = IsoCamera.I.cam.WorldToViewportPoint(m.body.transform.TransformPoint(m.tool));
                 var at = new Vector2(v.x * size.x + c.drift.x * age, (1 - v.y) * size.y - 70 * age);
