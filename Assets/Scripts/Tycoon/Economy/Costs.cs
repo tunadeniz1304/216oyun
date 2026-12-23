@@ -106,7 +106,7 @@ namespace Casino.Tycoon
         }
 
         /// Satılacak bir şey kalmadıysa kapılar eksi kasayla da açılır, oyun kilitlenmez.
-        public override string WhyClosed() => Short && ForSale.Count > 0 ? "The till is below zero. Sell something first" : null;
+        public override string WhyClosed() => Short && ForSale.Count > 0 ? "The till is below zero. Sell something or borrow" : null;
 
         // ---------- ekran ve deneme ----------
         public override void BuildUI(TycoonHud hud) => ShortView.Attach(hud, this, G);
