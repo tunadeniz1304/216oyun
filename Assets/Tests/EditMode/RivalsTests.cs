@@ -152,6 +152,21 @@ namespace Casino.Tests
             Assert.AreEqual(rivals.OurWeek, rivals.Ranking[0].week);
         }
 
+        [Test] public void A_new_ranking_is_news_and_says_when_the_next_one_comes()
+        {
+            Open();
+            Assert.AreEqual(7, rivals.NextRanking);
+            Assert.IsFalse(rivals.Data.news);
+            Nights(7);
+            Assert.IsTrue(rivals.Data.news);
+            Assert.AreEqual(14, rivals.NextRanking);
+            var file = JsonUtility.FromJson<SaveFile>(JsonUtility.ToJson(g.ToSave()));
+            var again = new Rivals();
+            Game.Open(new Probe(), again).Load(file);
+            Assert.IsTrue(again.Data.news, "görülmeden çıkıldı: yeniden açılacak");
+            Assert.AreEqual(4, again.Ranking.Count);
+        }
+
         [Test] public void First_place_reaches_the_goal()
         {
             var goals = new Goals();

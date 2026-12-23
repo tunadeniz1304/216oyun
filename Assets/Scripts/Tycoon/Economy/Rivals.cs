@@ -89,6 +89,8 @@ namespace Casino.Tycoon
         public RivalState Of(District d) => Data.list.Find(r => r.key == keys[(int)d]);
         public int OurWeek => Data.ourDays.Sum();
         public List<RankRow> Ranking => Data.ranking;
+        /// Sıradaki sıralamanın gecesi, bu gece dahil.
+        public int NextRanking => (G.Night + Week - 1) / Week * Week;
 
         public static string Name(District d) => Array.Find(RivalInfo.Waiting, r => r.district == d).name;
         public static District DistrictOf(string key) => (District)Array.IndexOf(keys, key);
@@ -211,7 +213,9 @@ namespace Casino.Tycoon
             if (rows[0].key == Us) G.Find<Goals>()?.Reach(Goals.NumberOne);
         }
 
-        // ---------- deneme ----------
+        // ---------- ekran ve deneme ----------
+        public override void BuildUI(TycoonHud hud) => RankingView.Attach(hud, this, G);
+
         public override void Dev(DevMenu m)
         {
             foreach (var w in RivalInfo.Waiting)
