@@ -1,0 +1,369 @@
+using System.Collections.Generic;
+using System.Linq;
+using Casino.Tycoon;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Casino.Tests
+{
+    /// Eski mekân: müdürle işletme, satış, ısı ve sabah sorusu (#333).
+    public class OldVenuesTests
+    {
+        Game g; OldVenues old; Staff staff; Building building; Probe probe; int earn;
+
+        [TearDown] public void Down() { Game.Close(); Sim.Hold = false; }
+
+        /// 1. mekânda, kasada $20,000, gecelik brüt geliri earn olan oyun.
+        void Open(int gross = 1000, params GameSystem[] more)
+        {
+            earn = gross;
+            probe = new Probe();
+            probe.onEnd = _ => g.Add(Stat.Cash, earn, "Drinks");
+            old = new OldVenues(); staff = new Staff(); building = new Building();
+            g = Make.Map(more.Concat(new GameSystem[] { probe, old, staff, building }).ToArray());
+            g.Core.seed = 7;
+            g.MoveIn(Venue(1), 0);
+            g.Set(Stat.Cash, 20000, "test");
+        }
+        static VenueData Venue(int tier) => new() { tier = tier, name = VenueDefs.Of(tier).name, hall = new LayoutData() };
+        static Worker Manager(int skill = 3, string name = "Ada", int loyalty = 3) =>
+            new() { id = 900 + skill, name = name, role = Role.Manager.ToString(), skill = skill, loyalty = loyalty, wage = StaffTuning.Wage(Role.Manager, skill) };
+        void Night() { g.SkipNight(); g.NextDay(); }
+        void Nights(int n) { for (int i = 0; i < n; i++) Night(); }
+        /// Gündüzden sıradaki mekâna.
+        void Move(Worker manager = null)
+        {
+            old.Chosen = manager;
+            staff.Bring(staff.All.ToList()); // eski mekânda yalnız testin koydukları kalsın
+            g.OpenMap();
+            Assert.IsTrue(g.MoveIn(Venue(g.Venue.tier + 1), 0));
+        }
+        /// Bir gece işletip arka odadan kulübe.
+        void Leave(Worker manager = null) { Night(); Move(manager); }
+        VenueData Past => g.Core.past[0];
+        ItemData Put(string type)
+        {
+            var d = Catalog.Get(type).NewData();
+            d.id = g.Venue.hall.nextId++;
+            g.Venue.hall.items.Add(d);
+            return d;
+        }
+        static float Line(NightReport r, string why, bool day = false) => r.lines.Where(l => l.stat == Stat.Cash && l.day == day && l.why == why).Sum(l => l.amount);
+        static float Heat(NightReport r, string why) => r.lines.Where(l => l.stat == Stat.Heat && l.why == why).Sum(l => l.amount);
+
+        // ---------- işletme ----------
+        [Test] public void With_a_manager_the_old_venue_keeps_earning()
+        {
+            Open();
+            Leave(Manager());
+            Assert.AreEqual(1, g.Core.past.Count);
+            Assert.AreEqual("Ada", OldVenues.ManagerOf(Past).name);
+            Assert.AreEqual(1000, old.Of(1).gross);
+            Night();
+            // brüt 1000'in %60'ı, eksi kira 50 ve 1. mekânda maaşın %40'ı 60
+            Assert.AreEqual(600 - 50 - 60, Line(g.Report, "Back room"));
+            Assert.AreEqual((600, 110), (old.Of(1).earned, old.Of(1).cost));
+            Assert.AreEqual("Runs without you", old.Status(1));
+        }
+
+        [Test] public void The_gross_is_the_average_of_the_last_seven_nights()
+        {
+            Open(9000);
+            Night();
+            earn = 700;
+            Nights(7);
+            Move(Manager());
+            Assert.AreEqual(700, old.Of(1).gross);
+            CollectionAssert.IsEmpty(old.Data.days);
+        }
+
+        [Test] public void Without_one_it_is_sold_for_sixty_percent()
+        {
+            Open();
+            Night();
+            int cash = g.Cash;
+            Move();
+            CollectionAssert.IsEmpty(g.Core.past);
+            Assert.AreEqual(cash + 900, g.Cash);
+            Assert.AreEqual(900, g.Core.today.lines.Single(l => l.why == "Sold the back room" && l.day).amount);
+            Assert.AreEqual("Sold", old.Status(1));
+            Assert.IsNull(old.Of(1));
+        }
+
+        [Test] public void The_line_is_exactly_the_change_in_the_till()
+        {
+            Open(337);
+            Leave(Manager(2));
+            earn = 0;
+            int cash = g.Cash;
+            g.SkipNight();
+            Assert.AreEqual(g.Cash - cash, Line(g.Report, "Back room"));
+            Assert.AreEqual(old.Of(1).earned - old.Of(1).cost, Line(g.Report, "Back room"));
+            Assert.AreEqual(Mathf.RoundToInt(337 * .55f), old.Of(1).earned);
+        }
+
+        [Test] public void A_better_manager_earns_more()
+        {
+            Open();
+            Leave(Manager());
+            Assert.AreEqual(500, old.EarnedBy(Past, 1));
+            Assert.AreEqual(600, old.EarnedBy(Past, 3));
+            Assert.AreEqual(700, old.EarnedBy(Past, 5));
+        }
+
+        [Test] public void Tables_without_a_dealer_cost_a_wage()
+        {
+            Open();
+            var table = Put("hilo");
+            Leave(Manager());
+            int filled = old.CostOf(Past, OldVenues.ManagerOf(Past));
+            Assert.AreEqual(50 + 60 + StaffTuning.Wage(Role.Dealer, 1), filled);
+            Past.people.Add(new Worker { id = 1, name = "Can", role = Role.Dealer.ToString(), skill = 3, wage = 55, table = table.id });
+            Assert.AreEqual(50 + 60 + 55, old.CostOf(Past, OldVenues.ManagerOf(Past)));
+        }
+
+        [Test] public void Rooms_and_machines_cost_but_broken_ones_do_not()
+        {
+            Open();
+            var slot = Put("slot");
+            g.Venue.hall.rooms.Add(new RoomZone { room = RoomKind.Toilet.ToString() });
+            Leave(Manager());
+            int rent = 50 + RoomDefs.Of(RoomKind.Toilet).rent;
+            Assert.AreEqual(rent + 60 + ItemStats.Nightly(slot), old.CostOf(Past, OldVenues.ManagerOf(Past)));
+            slot.broken = true;
+            Assert.AreEqual(rent + 60, old.CostOf(Past, OldVenues.ManagerOf(Past)));
+        }
+
+        // ---------- kapalı mekân ----------
+        [Test] public void A_closed_venue_still_pays_rent()
+        {
+            Open();
+            Leave(Manager());
+            Past.people.Add(new Worker { id = 1, name = "Can", role = Role.Guard.ToString(), skill = 3, wage = 55 });
+            old.Dismiss(Past);
+            Assert.IsNull(OldVenues.ManagerOf(Past));
+            Assert.AreEqual("Closed", old.Status(1));
+            g.SkipNight();
+            Assert.AreEqual(-50, Line(g.Report, "Back room"));
+            Assert.AreEqual(1, old.Of(1).losses);
+        }
+
+        [Test] public void Three_losing_nights_ask()
+        {
+            Open(0);
+            Leave(Manager());
+            Nights(2);
+            Assert.IsNull(old.Asking);
+            Night();
+            Assert.AreSame(Past, old.Asking);
+            old.Keep(Past);
+            Assert.IsNull(old.Asking);
+            Assert.AreEqual(0, old.Of(1).losses);
+        }
+
+        [Test] public void A_winning_night_breaks_the_row()
+        {
+            Open(0);
+            Leave(Manager());
+            Nights(2);
+            old.Of(1).gross = 1000;
+            Night();
+            Assert.AreEqual(0, old.Of(1).losses);
+        }
+
+        [Test] public void An_unpaid_manager_quits()
+        {
+            Open(0);
+            Leave(Manager(loyalty: 2));
+            g.Set(Stat.Cash, -5000, "test");
+            Night();
+            Assert.AreEqual(1, OldVenues.ManagerOf(Past).loyalty);
+            g.SkipNight();
+            Assert.IsNull(OldVenues.ManagerOf(Past));
+            CollectionAssert.Contains(g.Report.notes, "Ada quit. The back room is closed.");
+            Assert.IsFalse(g.Report.notes.Exists(n => n.StartsWith(Costs.NotPaid)));
+        }
+
+        // ---------- ısı ----------
+        [Test] public void Half_its_heat_reaches_us()
+        {
+            Open(0, new Heat());
+            Leave(Manager());
+            g.SkipNight();
+            Assert.AreEqual(2 * 1.5f * .5f, Heat(g.Report, "Old venue"), .001f);
+            g.NextDay();
+            old.Dismiss(Past);
+            g.SkipNight();
+            Assert.AreEqual(0, Heat(g.Report, "Old venue"), "kapalı mekân ısı yapmaz");
+        }
+
+        [Test] public void A_quiet_night_stays_calm()
+        {
+            Open(0, new Heat());
+            Leave(Manager());
+            g.Set(Stat.Heat, 50, "test");
+            g.SkipNight();
+            Assert.AreEqual(-PoliceNumbers.CalmNight, Heat(g.Report, "Calm night"), .001f);
+            Assert.Greater(Heat(g.Report, "Old venue"), 0);
+        }
+
+        // ---------- birden çok mekân, müdür ----------
+        [Test] public void Two_old_venues_work_side_by_side()
+        {
+            Open();
+            Leave(Manager());
+            earn = 4000;
+            Night();
+            Move(Manager(5, "Ege"));
+            earn = 0;
+            g.SkipNight();
+            Assert.AreEqual(2, g.Core.past.Count);
+            Assert.AreEqual(600 - 110, Line(g.Report, "Back room"));
+            // brüt 4000'in %70'i, eksi kulüp kirası 90 ve tam maaş 200
+            Assert.AreEqual(2800 - 90 - 200, Line(g.Report, "Nightclub"));
+        }
+
+        [Test] public void Your_own_manager_can_stay()
+        {
+            Open();
+            Leave(Manager());
+            var mine = staff.ForceHire(Role.Manager);
+            Night();
+            old.Chosen = Manager(5, "Ege");
+            g.OpenMap();
+            staff.Bring(staff.All.Where(w => w.Role != Role.Manager).ToList());
+            Assert.IsTrue(g.MoveIn(Venue(3), 0));
+            var club = g.Core.past[1];
+            Assert.AreEqual(mine.name, OldVenues.ManagerOf(club).name);
+            Assert.AreEqual(1, club.people.Count(w => w.Role == Role.Manager), "seçilen aday oraya girmez");
+            Assert.IsNull(old.Chosen);
+        }
+
+        [Test] public void A_closed_venue_takes_a_new_manager_once()
+        {
+            Open();
+            Leave(Manager());
+            Night();
+            Move(Manager(2, "Ege"));
+            var room = g.Core.past[0];
+            var club = g.Core.past[1];
+            old.Dismiss(room);
+            old.Dismiss(club);
+            var candidate = old.Candidates[0];
+            Assert.IsTrue(old.Hire(room, candidate));
+            CollectionAssert.DoesNotContain(old.Candidates.Select(w => w.id), candidate.id);
+            Assert.IsFalse(old.Hire(room, old.Candidates[0]), "müdürü olan mekân ikincisini almaz");
+
+            var mine = staff.ForceHire(Role.Manager);
+            Assert.IsTrue(old.Hire(club, mine));
+            Assert.IsFalse(staff.Holds(mine));
+            Assert.AreSame(mine, OldVenues.ManagerOf(club));
+        }
+
+        // ---------- satış ----------
+        [Test] public void A_sold_venue_is_gone()
+        {
+            Open();
+            Leave(Manager());
+            var room = Past;
+            int cash = g.Cash;
+            Assert.IsTrue(old.Sell(room));
+            Assert.IsFalse(old.Sell(room));
+            Assert.AreEqual(cash + 900, g.Cash);
+            CollectionAssert.IsEmpty(g.Core.past);
+            Assert.IsNull(Moving.PastOf(1));
+            g.SkipNight();
+            Assert.AreEqual(0, Line(g.Report, "Back room"));
+            Assert.AreEqual("Sold", old.Status(1));
+        }
+
+        [Test] public void Nothing_is_sold_at_night()
+        {
+            Open();
+            Leave(Manager());
+            g.OpenNight();
+            Assert.IsFalse(old.Sell(Past));
+            old.Dismiss(Past);
+            Assert.IsNotNull(OldVenues.ManagerOf(Past));
+        }
+
+        [Test] public void A_bought_building_is_worth_more()
+        {
+            Open();
+            building.BuyBuilding();
+            Leave(Manager());
+            Assert.AreEqual(1800, old.SalePrice(Past));
+            Assert.AreEqual(60, old.CostOf(Past, OldVenues.ManagerOf(Past)), "kira yok");
+        }
+
+        // ---------- kayıt ----------
+        static SaveFile Copy(Game g) => JsonUtility.FromJson<SaveFile>(JsonUtility.ToJson(g.ToSave()));
+
+        [Test] public void Old_saves_are_asked()
+        {
+            // #331 ile taşınmış kayıt: eski mekân duruyor, bu sistem kayıtta yok
+            g = Make.Day(new Probe { onEnd = _ => Game.I.Add(Stat.Cash, 800, "Drinks") });
+            g.SkipNight();
+            g.NextDay();
+            g.OpenMap();
+            Assert.IsTrue(g.MoveIn(Venue(2), 0));
+            var file = Copy(g);
+
+            g = Game.Open(old = new OldVenues());
+            g.Load(file);
+            Assert.AreEqual(800, old.Of(1).gross);
+            Assert.AreSame(Past, old.Asking);
+            Assert.AreEqual("Closed", old.Status(1));
+
+            g = Game.Open(old = new OldVenues());
+            g.Load(file);
+            Assert.AreEqual(1, old.Data.venues.Count, "ikinci açılışta kayıt çoğalmaz");
+        }
+
+        [Test] public void A_save_without_an_old_venue_stays_as_it_was()
+        {
+            g = Make.Day(new Probe());
+            g.Venue.tier = 2;
+            var file = Copy(g);
+            g = Game.Open(old = new OldVenues());
+            g.Load(file);
+            Assert.IsNull(old.Asking);
+            Assert.IsNull(old.Status(1), "satılmadı, hiç saklanmadı");
+            g.SkipNight();
+            Assert.AreEqual(Phase.Report, g.Phase);
+        }
+
+        [Test] public void Backing_out_changes_nothing()
+        {
+            Open(1000, new CityMap());
+            Night();
+            old.Candidates.ToList();
+            g.OpenMap();
+            string before = JsonUtility.ToJson(g.ToSave());
+            old.Chosen = old.Candidates[0];
+            Assert.IsFalse(g.Find<CityMap>().Buy(VenueDefs.Of(2)), "şartlar dolu değil");
+            Assert.AreEqual(before, JsonUtility.ToJson(g.ToSave()));
+            CollectionAssert.IsEmpty(g.Core.past);
+        }
+
+        [Test] public void Everything_survives_saving()
+        {
+            Open();
+            Leave(Manager());
+            Night();
+            Move();
+            Nights(2);
+            string venues = JsonUtility.ToJson(old.Data), past = JsonUtility.ToJson(g.Core.past[0]);
+            var file = Copy(g);
+
+            var again = new OldVenues();
+            g = Game.Open(new Probe(), again, new Staff(), new Building());
+            g.Load(file);
+            Assert.AreEqual(venues, JsonUtility.ToJson(again.Data));
+            Assert.AreEqual(past, JsonUtility.ToJson(g.Core.past[0]));
+            CollectionAssert.AreEqual(new[] { 2 }, again.Data.sold);
+        }
+
+        [Test] public void The_real_game_finds_it() => Assert.IsTrue(Game.FindSystems().Exists(s => s is OldVenues));
+    }
+}
