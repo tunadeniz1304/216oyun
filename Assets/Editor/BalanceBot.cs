@@ -599,7 +599,7 @@ namespace Casino.EditorTools
         void Renovate(List<Deal> list, RenovationDef r)
         {
             var ren = g.Find<Renovation>();
-            if (Renovation.Has(r.kind)) return;
+            if (Renovation.Has(r.kind) || ren.WhyNot(r) is { } why && !why.EndsWith("short")) return;
             float gain = Income(plan, r.appeal) - now + r.comfort * Comfort;
             if (r.kind == RenovationKind.Electricity && Hall.items.Exists(d => g.OutOfUse(d) == Renovation.NoPower)) gain += now * .2f;
             else if (r.kind == RenovationKind.Electricity && Tier > 1) gain += now * .08f;

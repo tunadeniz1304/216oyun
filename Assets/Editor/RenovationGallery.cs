@@ -77,6 +77,12 @@ namespace Casino.EditorTools
                 yield return 5;
                 Click(BuyButton(r));
                 yield return 5;
+                if (r.kind == RenovationKind.Electricity) // makine satılmayan ilk mekânda alınmaz (#417); izine bakmak için elle yapılır
+                {
+                    Check(!Renovation.Has(r.kind) && G.Cash == cash && Toast == "Useful from venue 2", $"ilk mekânda elektrik satıldı: {Toast}");
+                    Shot("panel_wiring_shut");
+                    W.data.works.Add(r.kind.ToString()); W.Rebuild(); G.Set(Stat.Cash, cash - price, "Test");
+                }
                 Check(Renovation.Has(r.kind) && G.Cash == cash - price, $"{r.name} alınamadı: {G.Cash}");
                 if (r.kind == RenovationKind.Walls) { yield return 30; Shot("panel_bought"); }
                 Click(MenuButton("Venue"));
@@ -126,7 +132,8 @@ namespace Casino.EditorTools
             Shot("panel_mixed");
             Fits("panel_mixed");
             Click(MenuButton("Venue"));
-            foreach (var r in VenueNumbers.Renovations) { G.Set(Stat.Cash, 9000, "Test"); Works.Buy(r); }
+            foreach (var r in VenueNumbers.Renovations) { G.Set(Stat.Cash, 9000, "Test"); if (!Works.Buy(r) && !Renovation.Has(r.kind)) W.data.works.Add(r.kind.ToString()); }
+            W.Rebuild();
             yield return Quiet;
             yield return 100;
             Shot("rooms_2_after");

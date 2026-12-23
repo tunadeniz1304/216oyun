@@ -79,7 +79,7 @@ namespace Casino.Tests
         [Test] public void The_first_renovation_halves_the_next_one_once()
         {
             Start();
-            var next = Def(RenovationKind.Electricity);
+            var next = Def(RenovationKind.Floor);
             Assert.AreEqual(next.price, works.Price(next));
             Assert.IsTrue(works.Buy(Def(RenovationKind.Walls)));
             Assert.IsTrue(goals.IsDone(Renovate)); Assert.AreEqual(9000 - Def(RenovationKind.Walls).price, g.Cash, "ilki tam fiyatına");

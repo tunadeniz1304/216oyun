@@ -130,6 +130,14 @@ namespace Casino.Tests
             g.Venue.hall.items.RemoveAt(g.Venue.hall.items.Count - 1); row.len = 2; Assert.IsNull(g.WhyClosed(), "sırayı kısaltmak da yeter: parasız kalan kilitlenmez"); row.len = 3; works.Buy(Def(RenovationKind.Electricity)); Assert.IsNull(g.WhyClosed());
         }
 
+        [Test] public void Wiring_is_not_sold_where_there_are_no_machines()
+        {
+            var g = Day(out var works, new ItemShop()); var wiring = Def(RenovationKind.Electricity);
+            Assert.AreEqual("Useful from venue 2", works.WhyNot(wiring)); Assert.IsFalse(works.Buy(wiring)); Assert.AreEqual(3000, g.Cash); Assert.IsNull(works.WhyNot(Def(RenovationKind.Water)));
+            var gift = Put(g, "slot", 3); Assert.IsNull(works.WhyNot(wiring), "makine bir yoldan geldiyse işe yarar"); g.Venue.hall.items.Remove(gift);
+            g.OpenMap(); g.Set(Stat.Cash, 9000, "test"); g.MoveIn(VenueDefs.Of(2).Make(), 6000); Assert.IsNull(works.WhyNot(wiring)); Assert.IsTrue(works.Buy(wiring));
+        }
+
         [Test] public void The_card_says_which_machines_are_off_or_that_there_are_none()
         {
             var g = Day(out var works, new ItemShop()); StringAssert.Contains("No gaming machines are sold in this venue", Renovation.PowerNote()); g.OpenMap(); g.Set(Stat.Cash, 9000, "test"); g.MoveIn(VenueDefs.Of(2).Make(), 6000); Assert.IsNull(Renovation.PowerNote(), "burada satılıyor, henüz sorun yok");
@@ -183,6 +191,7 @@ namespace Casino.Tests
             if (tier == 2) Enter(2); var plant = Catalog.Get("plant").NewData(); Assert.IsTrue(ItemShop.FindSpot(world, plant)); world.Add(plant); var door = crowd.DoorInside;
             foreach (var r in VenueNumbers.Renovations)
             {
+                if (tier == 1 && r.kind == RenovationKind.Electricity) { Assert.IsFalse(works.Buy(r), "makine yokken satılmaz"); continue; }
                 string things = Things(); var before = Shell(); int cash = g.Cash; Assert.IsTrue(works.Buy(r), r.name); Assert.AreEqual(cash - r.price, g.Cash); var changed = Changed(before, Shell());
                 Assert.IsNotEmpty(changed, r.name + ": görünmüyor"); Assert.AreEqual(things, Things(), "eşyalar yerinde"); Assert.AreEqual(door, crowd.DoorInside); Assert.IsFalse(world.CanUndo, "tadilat geri alınmaz");
                 bool Hit(string part) => changed.Any(c => c.StartsWith(part)); Assert.AreEqual(r.kind == RenovationKind.Floor, Hit("Boards") || Hit("Grime"), r.name + " zemin"); if (r.kind is RenovationKind.Walls or RenovationKind.Paint) Assert.IsTrue(Hit("High0") && Hit("High1"), r.name + " duvar"); if (r.kind == RenovationKind.Electricity) Assert.IsTrue(Hit("High0") && !Hit("High1")); if (r.kind == RenovationKind.Water) Assert.IsTrue(Hit("High1") && !Hit("High0")); Assert.AreEqual(r.kind == RenovationKind.Paint, Hit("Door"), r.name + " kapı ve tabela");

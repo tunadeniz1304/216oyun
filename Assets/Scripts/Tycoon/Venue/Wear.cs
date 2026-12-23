@@ -15,7 +15,7 @@ namespace Casino.Tycoon
         public const int PerNight = 4;
         /// MASTER: dayanıklılık bunun altına inince arıza ihtimali başlar.
         public const int BreaksUnder = 30;
-        /// MASTER: tamir bedeli, fiyatın payı.
+        /// MASTER: bozuk eşyanın tamir bedeli, fiyatın payı. Çalışan eşyada yalnız eksilen kısmı ödenir.
         public const float RepairShare = .2f;
         /// Öneri: bir gecede arıza ihtimali, eşiğin hemen altında ve dayanıklılık sıfırken. Arası düz artar.
         public const float ChanceAtEdge = .1f, ChanceAtZero = .6f;
@@ -70,7 +70,12 @@ namespace Casino.Tycoon
 
         // ---------- tamir ----------
         /// Eşyanın dün geceki boyu geçerlidir (basis): sırayı kısaltıp ucuza tamir etmek, sonra uzatmak olmasın.
-        public static int RepairPrice(ItemData d) => Mathf.RoundToInt(Mathf.Max(ItemStats.Price(Real(d)), Real(d).basis) * WearNumbers.RepairShare);
+        /// Bozuksa tam bedel, çalışıyorsa yıprandığı kadar: %96 durumdaki $3.000'lık rulet $24.
+        public static int RepairPrice(ItemData d)
+        {
+            float worn = IsBroken(d) ? 1 : (100 - Durability(d)) / 100f;
+            return Mathf.CeilToInt(Mathf.Max(ItemStats.Price(Real(d)), Real(d).basis) * WearNumbers.RepairShare * worn - .001f);
+        }
 
         /// Gündüz neden tamir edilemiyor? Edilebiliyorsa null.
         public string WhyNot(ItemData d)
