@@ -279,6 +279,7 @@ namespace Casino.Tycoon
             foreach (var x in gone) shop?.Forget(x.id);
             if (World.I && World.I.data == hall)
             {
+                if (BuildController.I) { BuildController.I.Cancel(); BuildController.I.Select(null); }
                 World.I.Remove(d.id);
                 World.I.ClearUndo(); // geri alma eşyayı geri getirmesin
             }

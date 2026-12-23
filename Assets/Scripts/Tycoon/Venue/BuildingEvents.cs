@@ -245,7 +245,7 @@ namespace Casino.Tycoon
 
         /// İşler iyiyse: dün gece kârlı geçti.
         public override bool CanHappen() =>
-            Building is { CanRaise: true } && G.Report != null && G.Report.Total(Stat.Cash, false) >= BuildingNumbers.ByTier(BuildingNumbers.GoodNight, G.Venue.tier);
+            Building is { CanRaise: true } && G.Report != null && G.Report.Profit >= BuildingNumbers.ByTier(BuildingNumbers.GoodNight, G.Venue.tier);
 
         public override bool Prepare() => Building == null || Building.CanRaise;
 
