@@ -20,9 +20,9 @@ namespace Casino.Tycoon
             new() { kind = GuestType.Local, name = "Shopkeepers", minBudget = 50, maxBudget = 150, risk = 1, tolerance = 8, dislike = 3.5f, mix = new[] { .35f, .27f, .18f } },
             new() { kind = GuestType.Tourist, name = "Tourists", minBudget = 100, maxBudget = 300, risk = 1.5f, tolerance = 6, dislike = 5, mix = new[] { .25f, .23f, .26f } },
             new() { kind = GuestType.Gambler, name = "Gamblers", minBudget = 100, maxBudget = 400, risk = 2, tolerance = 12, dislike = 2.5f, mix = new[] { .40f, .50f, .56f } },
-            // Bu üçü tabloda hazır durur. Salona 28 (#334) ve 33 (#339) numaralı işlerle gelirler, o zaman payları yazılır.
-            new() { kind = GuestType.Cheat, name = "Cheaters", minBudget = 200, maxBudget = 400, risk = 1, tolerance = 8, dislike = 3, mix = new float[3] },
-            new() { kind = GuestType.Undercover, name = "Undercover cops", minBudget = 100, maxBudget = 200, risk = .5f, tolerance = 6, dislike = 4, mix = new float[3] },
+            // Hileci ve sivil polis 2. mekândan gelir (#334, kuralları HiddenGuests'te; paylar öneri). Balina 33 (#339) numaralı işle gelir.
+            new() { kind = GuestType.Cheat, name = "Cheaters", minBudget = 200, maxBudget = 400, risk = 1, tolerance = 8, dislike = 3, mix = new[] { 0, .05f, .04f } },
+            new() { kind = GuestType.Undercover, name = "Undercover cops", minBudget = 100, maxBudget = 200, risk = .5f, tolerance = 6, dislike = 4, mix = new[] { 0, .02f, .03f } },
             new() { kind = GuestType.Whale, name = "Whales", minBudget = 2000, maxBudget = 6000, risk = 1.5f, tolerance = 5, dislike = 6, mix = new float[3] },
         };
         public static GuestRow Of(GuestType k) => Array.Find(Types, t => t.kind == k);

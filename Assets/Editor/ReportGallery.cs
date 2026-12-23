@@ -80,6 +80,7 @@ namespace Casino.EditorTools
 
             // ---------- en kalabalık rapor, iki ekran boyunda ----------
             G.NextDay();
+            yield return 5; // sabah kartı bir sonraki karede açılır
             Clear();
             Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed());
             yield return 5;

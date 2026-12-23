@@ -257,6 +257,20 @@ G.StopSkipping();                                // F1'den hızlı geçilen gece
 - Baskın kayda girmez. Baskın gecesi oyunu kapatan o akşamdan sürer ve aynı baskın yine gelir.
 - Devriye ve ışık düğmesi (L) yalnız 1. mekânda. Işık kapalıyken `G.LightsOff` doğrudur ve oyunlar durur.
 
+## Gizli müşteriler
+
+2. mekândan itibaren içeriye hileci ve sivil polis gelir (#334). Kurallar ve bütün sayılar `People/HiddenGuests.cs` içinde (`HiddenNumbers`), gelme payları `NightNumbers` tablosunda, 4.1 olayı `Events/SecurityEvents.cs` içinde.
+
+```csharp
+var hidden = G.Find<HiddenGuests>();
+hidden.Cop;                              // içerideki sivil polis, yoksa null: 5.2'nin rozeti bunun üstüne (#335)
+hidden.Saw += cop => …;                  // polis sarhoşu ya da kavgayı gördü, ısı +15 (gecede bir kere)
+hidden.Flagged;                          // işaretlenmiş, henüz bakılmamış hileciler
+hidden.StolenBy(guest);                  // bu gece kasadan çaldığı
+```
+
+- Ekranda hiçbir yer bu iki tipi adıyla söylemez: kartta "Guest" yazar, ev avantajı panelinde adları geçmez.
+
 ## Hedefler ve unvanlar
 
 Yedi hedefi, ödüllerini ve unvanları `Economy/Goals.cs` tutar. Ödül hedef bitince bir kez verilir. Sağ üstteki panel, kutlama kartı ve haritadaki kilit kendiliğinden güncellenir.

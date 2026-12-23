@@ -14,7 +14,8 @@ namespace Casino.Tycoon
         /// Bu payı fazla bulan müşteriler, tek cümle.
         public static string WhoMinds(float edge, int tier)
         {
-            var no = NightNumbers.Types.Where(t => NightNumbers.Share(t, tier) > 0 && edge * 100 > t.tolerance + .5f).Select(t => t.name.ToLowerInvariant()).ToList(); int all = NightNumbers.Types.Count(t => NightNumbers.Share(t, tier) > 0);
+            // hileci ve sivil polis kendini ele vermez
+            var come = NightNumbers.Types.Where(t => NightNumbers.Share(t, tier) > 0 && t.kind is not (GuestType.Cheat or GuestType.Undercover)).ToList(); var no = come.Where(t => edge * 100 > t.tolerance + .5f).Select(t => t.name.ToLowerInvariant()).ToList(); int all = come.Count;
             return no.Count == 0 ? "Everyone is fine with this" : no.Count == all ? "Too much for everyone" : "Too much for " + string.Join(" and ", no);
         }
 
