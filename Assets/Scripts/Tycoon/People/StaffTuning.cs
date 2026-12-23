@@ -51,7 +51,7 @@ namespace Casino.Tycoon
         /// Bir yetenek puanının karşılığı. Sayılar kuralların kendisinden gelir, elle yazılmaz.
         public static string Gain(Role r) => "Each skill point: " + r switch
         {
-            Role.Dealer => $"Table profit +{Percent(NightNumbers.LossPerSkill)}, hands played +{Percent(NightNumbers.HandsPerSkill)}",
+            Role.Dealer => $"Table profit +{Percent(NightNumbers.LossPerSkill)}. Above {NightNumbers.DealerSkill}, hands played +{Percent(NightNumbers.HandsPerSkill)}",
             Role.Guard => $"Security +{PerSkill}",
             Role.Waiter => $"Drink income +{Percent(WaiterDrinks)}",
             Role.Janitor => $"Comfort +{PerSkill}",

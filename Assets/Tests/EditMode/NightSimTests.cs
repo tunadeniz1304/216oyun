@@ -59,9 +59,9 @@ namespace Casino.Tests
         [Test] public void The_best_dealer_is_worth_the_wage([Values("hilo", "barbut", "blackjack", "roulette")] string type)
         {
             var low = Average(type, 1); var best = Average(type, StaffTuning.MaxLevel);
-            Assert.Greater(best.hands, low.hands * 1.1f); Assert.Greater(best.take - low.take, StaffTuning.Wage(Role.Dealer, StaffTuning.MaxLevel) - StaffTuning.Wage(Role.Dealer, 1));
+            Assert.Greater(best.hands, low.hands * 1.08f); Assert.Greater(best.take - low.take, StaffTuning.Wage(Role.Dealer, StaffTuning.MaxLevel) - StaffTuning.Wage(Role.Dealer, 1));
         }
-        [Test] public void An_average_dealer_plays_at_the_speed_of_the_game() { Assert.AreEqual(1, NightNumbers.Speed(NightNumbers.DealerSkill)); Assert.Greater(NightNumbers.Speed(1), .5f); }
+        [TestCase(1, 1)] [TestCase(3, 1)] [TestCase(4, 1.08f)] [TestCase(5, 1.16f)] public void Only_a_good_dealer_is_faster(int skill, float speed) => Assert.AreEqual(speed, NightNumbers.Speed(skill), .001f);
         [Test] public void Machines_do_not_care_about_dealers([Values("slot", "fortune")] string type) => Assert.AreEqual(Average(type, 1), Average(type, 5));
 
         [Test] public void Drinks_are_sold_only_when_the_bar_works()
