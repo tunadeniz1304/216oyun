@@ -168,8 +168,9 @@ namespace Casino.EditorTools
             // ilk sabah gazete açılışındır, balinanın haberi ve fotoğrafı ertesi günü bekler
             if (G.Find<Press>().Data.heard.Exists(h => h.key == NewsTexts.Whale)) Check(PressPhoto.Has(NewsTexts.Whale), "bekleyen haberin fotoğrafı atıldı");
             yield return Quiet;
-            if (PaperView.I && G.Find<Press>().Data.page.key == NewsTexts.Whale)
+            if (PaperView.I && G.Find<Press>().Data.page is { key: NewsTexts.Whale } page && page.morning == G.Night)
             {
+                Clear();
                 yield return Quiet * 5;
                 Shot("6_paper");
             }
