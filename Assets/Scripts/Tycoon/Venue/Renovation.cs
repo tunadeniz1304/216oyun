@@ -115,7 +115,8 @@ namespace Casino.Tycoon
         static bool NeedsWater(string type) => Array.IndexOf(RoomDefs.Of(RoomKind.Toilet).only, type) >= 0;
 
         // ---------- elektrik ----------
-        /// Makine: krupiyesiz oynanan oyun. Listesi yok, yeni makineler (#330) kendiliğinden girer.
+        /// Makine: krupiyesiz oynanan oyun. Listesi yok, yeni makine kendiliğinden girer. Dükkânın "Machines" sekmesindekilerin hepsi (ItemDef.Machine)
+        /// ve çarkıfelek: BALANCE bölüm 2.1 çarkı da makine sayar.
         public static bool IsMachine(string type) => HouseEdge.Of(type) != null && !HouseEdge.NeedsDealer(type);
 
         /// Eşyada kaç makine var? Makine değilse 0. Sıra halinde konanlarda uzunluk makine sayısıdır (ölçüsü birer birer artar).

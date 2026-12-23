@@ -191,6 +191,31 @@ namespace Casino.EditorTools
             Shot("panel_no_power");
             Fits("panel_no_power");
             Click(MenuButton("Venue"));
+
+            // çark ve roket çalışır; sıra sığmaz, mayın üçüncü kalır: ekranı gündüz de gece de karanlık
+            Put("rocket", 4.2f, 5);
+            Put("mines", 5.6f, 5);
+            var on = W.items[W.data.items[^2].id];
+            var dark = W.items[W.data.items[^1].id];
+            yield return 200;
+            Check(on.Screen.On && !dark.Screen.On && G.OutOfUse(dark.data) == "No power", "gündüz ekranlar yanlış");
+            IsoCamera.I.target = new Vector3(5.6f, 0, 5.6f);
+            IsoCamera.I.size = 3.4f;
+            yield return Quiet;
+            Shot("no_power_day");
+            G.Set(Stat.Reputation, 90, "Test");
+            Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed());
+            while (G.Phase == Phase.Night && G.Clock < 26) yield return 1;
+            G.Click(dark);
+            yield return 20;
+            Check(on.Screen.On && !dark.Screen.On && G.Find<NightShift>().Sim.Plan.tables.Find(t => t.id == dark.data.id).hands == 0, "gece ekranlar yanlış");
+            Shot("no_power_night");
+            G.SkipNight();
+            yield return 5;
+            G.NextDay();
+            G.Set(Stat.Cash, 60000, "Test");
+            IsoCamera.I.Frame();
+            yield return Quiet;
             foreach (var r in VenueNumbers.Renovations)
             {
                 Works.Buy(r);

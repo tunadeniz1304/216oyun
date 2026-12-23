@@ -102,7 +102,7 @@ namespace Casino.Tests
         }
 
         // ---------- elektrik ----------
-        [Test] public void Every_game_without_a_dealer_is_a_machine_even_the_ones_not_built_yet() { foreach (var g in HouseEdge.Games) Assert.AreEqual(!HouseEdge.NeedsDealer(g.key), Renovation.IsMachine(g.key), g.key); foreach (var key in new[] { "slot", "fortune", "rocket", "mines", "videopoker" }) Assert.IsTrue(Renovation.IsMachine(key), key); foreach (var key in new[] { "hilo", "barbut", "bar", "aircon", "jukebox", "neon", "tv" }) Assert.IsFalse(Renovation.IsMachine(key), key); }
+        [Test] public void Every_game_without_a_dealer_is_a_machine() { Make.Day(); foreach (var g in HouseEdge.Games) Assert.AreEqual(!HouseEdge.NeedsDealer(g.key), Renovation.IsMachine(g.key), g.key); var tab = Catalog.All.Where(d => d.Machine).Select(d => d.key).ToArray(); CollectionAssert.AreEquivalent(new[] { "slot", "rocket", "mines", "videopoker" }, tab); CollectionAssert.AreEquivalent(tab.Append("fortune"), Catalog.All.Where(d => Renovation.IsMachine(d.key)).Select(d => d.key), "dükkânın makineleri ve çark (BALANCE 2.1)"); foreach (var key in new[] { "hilo", "barbut", "bar", "aircon", "jukebox", "neon", "tv" }) Assert.IsFalse(Renovation.IsMachine(key), key); }
 
         [Test] public void The_old_wiring_runs_the_first_two_machines()
         {
@@ -191,6 +191,12 @@ namespace Casino.Tests
         }
 
         [Test] public void The_hall_after_the_opening_scene_still_needs_every_renovation() { Assert.IsTrue(Exists("WornFloor")); Assert.AreEqual(7, world.data.room.floor, "eski tahta"); Assert.AreEqual(1, world.data.room.look); works.Buy(Renovation.Of(RenovationKind.Floor)); Assert.IsFalse(Exists("WornFloor")); Assert.AreEqual(4, world.data.room.floor, "parke"); Assert.AreEqual(1, world.data.room.look, "sokak ve oda ölçüsü değişmez"); }
+        [Test] public void The_screen_of_a_machine_without_power_is_dark_by_day()
+        {
+            Game.Close(); g = Game.Open(works = new Renovation(), shop = new Shop(), new ItemShop(), new Rooms(), new Machines()); g.NewGame(); Enter(2); g.Find<Machines>().BuildUI(null);
+            PlacedItem New(string type) { var d = Catalog.Get(type).NewData(); Assert.IsTrue(ItemShop.FindSpot(world, d), type); return world.Add(d); } var a = New("rocket"); var b = New("mines"); var c = New("rocket"); Assert.IsTrue(a.Screen.On && b.Screen.On); Assert.IsFalse(c.Screen.On);
+            world.Remove(a.data.id); Assert.IsTrue(c.Screen.On, "biri gidince sıradaki açılır"); var d = New("mines"); Assert.IsFalse(d.Screen.On); works.Buy(Renovation.Of(RenovationKind.Electricity)); Assert.IsTrue(d.Screen.On);
+        }
         [Test] public void A_floor_the_player_chose_is_kept_and_only_mended() { var r = world.data.room; world.SetRoom(new RoomData { w = r.w, d = r.d, look = r.look, wall = r.wall, wood = r.wood, floor = 5 }, true); Assert.IsTrue(Exists("WornFloor"), "bedava renk seçmek zemini onarmaz"); works.Buy(Renovation.Of(RenovationKind.Floor)); Assert.AreEqual(5, world.data.room.floor); Assert.IsFalse(Exists("WornFloor")); }
         [Test] public void Undoing_an_item_never_takes_back_a_renovation() { works.Buy(Renovation.Of(RenovationKind.Walls)); var d = Catalog.Get("plant").NewData(); Assert.IsTrue(ItemShop.FindSpot(world, d)); int cash = g.Cash; world.Add(d); Assert.Less(g.Cash, cash); while (world.CanUndo) world.Undo(); Assert.AreEqual(cash, g.Cash); Assert.IsTrue(Renovation.Has(RenovationKind.Walls)); while (world.CanRedo) world.Redo(); Assert.IsTrue(Renovation.Has(RenovationKind.Walls)); }
         [Test] public void The_wear_stays_flat_enough_to_walk_on_and_lay_a_rug_over() { foreach (var f in world.room.GetComponentsInChildren<MeshFilter>().Where(f => f.transform.parent.name == "WornFloor")) Assert.Less(f.sharedMesh.bounds.max.y, .0085f, f.name); }

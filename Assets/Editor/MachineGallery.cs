@@ -123,6 +123,7 @@ namespace Casino.EditorTools
             G.Set(Stat.Cash, 60000, "Test");
             G.Set(Stat.Reputation, 90, "Test");
             yield return 10;
+            Dev("Do every renovation"); // eski tesisat yalnız iki makine çalıştırır
             string[] row = { "slot", "rocket", "mines", "videopoker", "slot", "rocket", "mines", "videopoker" };
             for (int i = 0; i < row.Length; i++) Put(row[i], -6.6f + i * 1.45f, 4.9f);
             for (int i = 0; i < 3; i++) Put(Machines.Keys[i], 7, 2.2f - i * 1.5f, 90);
