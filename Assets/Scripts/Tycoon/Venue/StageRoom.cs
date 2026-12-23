@@ -84,17 +84,12 @@ namespace Casino.Tycoon
             return Rect.MinMaxRect(r.xMin + .35f, r.yMin + .35f, Platform(z).front - .35f, r.yMax - .7f);
         }
 
-        /// Yeni alınan odayı döşer.
-        internal static void Furnish(LayoutData hall, RoomZone z)
+        /// Yeni alınan odayla gelen takım, salonun sıradaki numaralarıyla. Salona Rooms ekler.
+        internal static List<ItemData> Delivery(LayoutData hall, RoomZone z)
         {
-            foreach (var d in Furniture(z))
-            {
-                d.id = hall.nextId++;
-                hall.items.Add(d);
-            }
-            if (!World.I || World.I.data != hall) return;
-            World.I.Apply(hall, true);
-            World.I.ClearUndo();
+            var list = Furniture(z);
+            for (int i = 0; i < list.Count; i++) list[i].id = hall.nextId + i;
+            return list;
         }
 
         // ---------- gece ----------

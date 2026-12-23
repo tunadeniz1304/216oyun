@@ -102,6 +102,21 @@ namespace Casino.Tycoon
         /// Odanın cümle içindeki adı.
         public static string InText(RoomKind kind) { string name = Def(kind).name; return name.StartsWith("VIP") ? name : name.ToLowerInvariant(); }
 
+        /// Oda geri satılmaz: pencerede ilk basış sorar, aynı odaya ikinci basış alır.
+        RoomKind? asked;
+        public bool Asked(RoomDef r) => asked == r.kind;
+        public void Forget() => asked = null;
+        /// true: alındı. false: soruldu (Asked) ya da alınamıyor (WhyNot).
+        public bool Press(RoomDef r)
+        {
+            bool sure = Asked(r);
+            asked = null;
+            if (WhyNot(r) != null) return false;
+            if (sure) return Buy(r);
+            asked = r.kind;
+            return false;
+        }
+
         // ---------- satın alma ----------
         /// Odanın binadaki yeri, duvarların içi. Bu mekânda satılmıyorsa ya da salona sığmıyorsa null.
         public static Rect? Lot(RoomKind kind)
@@ -160,18 +175,40 @@ namespace Casino.Tycoon
         void Open(RoomDef r, Rect? at = null)
         {
             if (BuildController.I) BuildController.I.Cancel();
-            bool drawn = World.I && World.I.data == Hall;
-            if (r.outside)
+            Action<LayoutData> add;
+            Predicate<LayoutData> fits = null;
+            if (r.outside) add = d => d.works.Add(nameof(RoomKind.Front));
+            else
             {
-                Hall.works.Add(nameof(RoomKind.Front));
-                if (drawn) World.I.Rebuild();
-                return;
+                var lot = at ?? Lot(r.kind).Value;
+                var zone = new RoomZone { room = r.kind.ToString(), x = lot.center.x, z = lot.center.y, w = lot.width, d = lot.height, door = HallPlan.FindDoor(Hall, lot) ?? lot.center.x };
+                var kit = r.kind == RoomKind.Stage ? StageRoom.Delivery(Hall, zone) : new List<ItemData>();
+                int next = Hall.nextId + kit.Count;
+                add = d =>
+                {
+                    d.rooms.Add(zone);
+                    foreach (var i in kit) d.items.Add(i.Clone());
+                    d.nextId = Mathf.Max(d.nextId, next);
+                };
+                bool first = Hall.rooms.Count == 0;
+                fits = d => Fits(d, zone, first);
             }
-            var lot = at ?? Lot(r.kind).Value;
-            var zone = new RoomZone { room = r.kind.ToString(), x = lot.center.x, z = lot.center.y, w = lot.width, d = lot.height, door = HallPlan.FindDoor(Hall, lot) ?? lot.center.x };
-            if (drawn) World.I.AddRoom(zone);
-            else Hall.rooms.Add(zone);
-            if (r.kind == RoomKind.Stage) StageRoom.Furnish(Hall, zone);
+            if (World.I && World.I.data == Hall) World.I.Extend(add, fits);
+            else add(Hall);
+        }
+
+        /// Geri alınacak eski bir hâl yeni odayla da durabiliyor mu? İlk odayla açılan ön duvarda asılı şey ve kapının önünde eşya kalmaz.
+        static bool Fits(LayoutData l, RoomZone z, bool first)
+        {
+            var way = HallPlan.Way(l, z);
+            foreach (var i in l.items)
+            {
+                var def = Catalog.Get(i.type);
+                if (def == null) continue;
+                if (def.wall) { if (first && i.host == FrontWall) return false; }
+                else if (!def.flat && PlacedItem.FootprintOf(i, Catalog.Build(i)).Overlaps(way, .02f)) return false;
+            }
+            return true;
         }
 
         /// Muhasebeci ancak kasa odası varsa işe alınır.

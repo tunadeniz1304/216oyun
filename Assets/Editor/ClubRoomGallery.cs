@@ -87,6 +87,8 @@ namespace Casino.EditorTools
                 int cash = G.Cash;
                 float was = gains.TryGetValue(kind, out var g) ? Total(g.value) : 0;
                 Click(BuyButton(kind));
+                yield return 4;
+                Click(BuyButton(kind)); // ikinci tık onaylar
                 yield return 6;
                 Check(Rooms.Has(kind) && G.Cash == cash - Rooms.Def(kind).price, $"{kind} alınamadı: {G.Cash}");
                 if (g.value != null) Check(Total(g.value) == was + g.by, $"{kind}: {g.value} {was} -> {Total(g.value)}");
