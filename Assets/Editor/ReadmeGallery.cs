@@ -83,14 +83,9 @@ namespace Casino.EditorTools
                 IsoCamera.I.Frame();
                 yield return Quiet;
                 Shot($"{tier}_full");
-                float size = IsoCamera.I.size;
-                Vector3 at = IsoCamera.I.target;
                 Size(1000, 750);
                 Root.style.display = DisplayStyle.None;
                 IsoCamera.I.Frame();
-                yield return Quiet;
-                IsoCamera.I.size *= .86f;
-                IsoCamera.I.target = new Vector3(0, 0, 0);
                 yield return Quiet;
                 Shot($"{tier}_square");
                 Root.style.display = DisplayStyle.Flex;
@@ -166,6 +161,17 @@ namespace Casino.EditorTools
             G.NextDay();
             for (float t = Time.unscaledTime + 3; Time.unscaledTime < t;) yield return 1;
             Shot("paper");
+            // açılış öne geçti, baskının haberi ertesi sabahı bekler
+            for (int i = 2; i < 5; i++)
+            {
+                PaperView.I.Close();
+                while (Events.Card is { } card) { if (card.result == null) Events.Pick(card.choices.First(c => c.why == null).key); Events.Continue(); yield return 1; }
+                G.SkipNight();
+                yield return Quiet;
+                G.NextDay();
+                for (float t = Time.unscaledTime + 3; Time.unscaledTime < t;) yield return 1;
+                Shot("paper_" + i);
+            }
             KeepStory = KeepCard = false;
         }
     }
