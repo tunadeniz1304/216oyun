@@ -27,7 +27,7 @@ namespace Casino
         }
         /// House Edge'de ilk gece açılana kadar yalnız oyun masasına para harcanır.
         static bool Refused(ItemData d) { if (Tycoon.FirstNight.WhyNot(null, d) is not { } why) return false; Sfx.Play("no"); Hud.I.Toast(why, true); return true; }
-        void StartGhost(ItemData d) { d.book = d.basis = 0; d.rig = false; ghost = new GameObject("Ghost").AddComponent<PlacedItem>(); ghost.Set(d, new Vector3(0, -50, 0), Quaternion.identity, false); ghost.SetPickable(false); mode = Mode.Place; SelectionChanged?.Invoke(); }
+        void StartGhost(ItemData d) { d.book = d.basis = 0; d.rig = false; d.wear = 0; d.broken = false; ghost = new GameObject("Ghost").AddComponent<PlacedItem>(); ghost.Set(d, new Vector3(0, -50, 0), Quaternion.identity, false); ghost.SetPickable(false); mode = Mode.Place; SelectionChanged?.Invoke(); }
 
         public void Select(PlacedItem p) { if (selected == p) return; selected = p; SelectionChanged?.Invoke(); }
         public ItemData Current => mode == Mode.Place ? ghost.data : selected ? selected.data : null;
@@ -59,16 +59,19 @@ namespace Casino
 
         public void Cancel()
         {
-            if (mode == Mode.Place) { Destroy(ghost.gameObject); } else if (mode == Mode.Move) { var (p, r) = W.Pose(original); ghost.Set(original, p, r, false); ghost.SetPickable(true); W.Repose(); }
+            if (mode == Mode.Place) { Destroy(ghost.gameObject); } else if (mode == Mode.Move) { var (p, r) = W.Pose(original); ghost.Set(Home(original), p, r, false); ghost.SetPickable(true); W.Repose(); }
             ghost = null; mode = Mode.Idle; problem = null; mark.Hide(); SelectionChanged?.Invoke();
         }
+
+        /// House Edge'de eşya salondaki kaydına geri bağlanır, kopyasına değil: gece yaşlanan ya da bozulan kayıttır. Eski modlarda eskisi gibi.
+        static ItemData Home(ItemData d) => GameMode.HouseEdge ? W.data.items.Find(i => i.id == d.id) ?? d : d;
 
         public void Drop(bool again)
         {
             if (mode == Mode.Idle) return; if (!valid) { Sfx.Play("no"); Hud.I.Toast(problem ?? "Buraya sığmıyor"); if (mode == Mode.Move && moveByDrag) Cancel(); return; }
             var d = ghost.data.Clone(); last[d.type] = d.Clone(); Sfx.Play("place");
             if (mode == Mode.Place) { var p = W.Add(d); if (!again) { Destroy(ghost.gameObject); ghost = null; mode = Mode.Idle; mark.Hide(); Select(p); SelectionChanged?.Invoke(); } }
-            else { var g = ghost; ghost = null; mode = Mode.Idle; g.data = original; g.SetPickable(true); if (!d.Same(original)) { W.Replace(d); g.Pop(); } SelectionChanged?.Invoke(); }
+            else { var g = ghost; ghost = null; mode = Mode.Idle; g.data = Home(original); g.SetPickable(true); if (!d.Same(original)) { W.Replace(d); g.Pop(); } SelectionChanged?.Invoke(); }
         }
 
         // ---------- her kare ----------

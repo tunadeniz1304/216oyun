@@ -51,7 +51,7 @@ namespace Casino
         {
             shape = Key(d); built = Catalog.Build(d); var places = NoStaff(d) ? built.seats.FindAll(s => s.kind != SeatKind.Bartender) : built.seats;
             if (visual) Destroy(visual.gameObject);
-            visual = new GameObject("Model").transform; visual.SetParent(transform, false); lights.Clear(); wheel = hour = minute = flip = fortune = die[0] = die[1] = null; Screen = null;
+            visual = new GameObject("Model").transform; visual.SetParent(transform, false); lights.Clear(); wheel = hour = minute = flip = fortune = die[0] = die[1] = null; Screen = null; off = false;
             var body = Mats.Spawn(d.type, built.mesh, built.subs, visual);
             foreach (var (kind, mesh, subs, p) in built.partMeshes) { var t = Mats.Spawn(kind, mesh, subs, visual, p).transform; if (kind == "wheel") wheel = t; else if (kind == "hour") hour = t; else if (kind == "minute") minute = t; else if (kind == "flip") { flip = t; flipAt = p; } else if (kind == "fortune") fortune = t; else if (kind == "die0") { die[0] = t; dieAt[0] = p; } else if (kind == "die1") { die[1] = t; dieAt[1] = p; } else if (kind == "screen") { Screen = t.gameObject.AddComponent<MachineScreen>(); Screen.type = d.type; } }
             foreach (var l in built.lights) Mats.AddLight(visual, l);
@@ -63,7 +63,22 @@ namespace Casino
         }
 
         public void ReleaseSeats() { foreach (var s in seats) { var u = s.user; s.user = null; if (u) u.LoseSeat(); } }
-        public void Pop() => pop = 0; public void Lamps(bool on) { foreach (var l in lights) if (l && l.enabled != on) l.enabled = on; }
+        public void Pop() => pop = 0; public void Lamps(bool on) { on &= !off; foreach (var l in lights) if (l && l.enabled != on) l.enabled = on; }
+        bool off; static MaterialPropertyBlock dim;
+        /// Bozuk eşya sönüktür: lambası yanmaz, ışıyan parçaları ve ekranları kararır. Yalnız House Edge'de eşya bozulur.
+        void Off(bool on)
+        {
+            off = on; Lamps(!GameMode.Dark); dim ??= new MaterialPropertyBlock();
+            foreach (var r in visual.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    if (mats[i] != Mats.Of(Sub.Glow) && mats[i] != Mats.Of(Sub.Screen)) continue;
+                    dim.SetColor("_BaseColor", new Color(.13f, .14f, .17f)); r.SetPropertyBlock(on ? dim : null, i);
+                }
+            }
+        }
         public void SetVisible(bool on) { if (visual && visual.gameObject.activeSelf != on) { visual.gameObject.SetActive(on); col.enabled = on; } }
         public void SetPickable(bool on) => col.enabled = on;
 
@@ -78,7 +93,7 @@ namespace Casino
 
         void Update()
         {
-            if (!visual) return;
+            if (!visual) return; if (off != data.broken) Off(data.broken);
             pop = Mathf.MoveTowards(pop, 1, Time.deltaTime * 3.2f); yawLag = Mathf.Lerp(yawLag, 0, 1 - Mathf.Exp(-16 * Time.deltaTime));
             float t = pop, k = t >= 1 ? 1 : 1 + 1.9f * Mathf.Pow(t - 1, 3) + .9f * Mathf.Pow(t - 1, 2); k = Mathf.Lerp(.7f, 1, k);
             visual.localScale = new Vector3(Mathf.Lerp(1, 2 - k, .4f), k, Mathf.Lerp(1, 2 - k, .4f)); if (!def.wall) visual.localRotation = Quaternion.Euler(0, yawLag, 0);

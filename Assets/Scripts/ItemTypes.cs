@@ -20,6 +20,8 @@ namespace Casino
         public float u, h;
         // hikâye modu: hile açık mı, defter değeri ve son fiyatlandığı hali
         public bool rig; public int rule; public float book, basis;
+        // yalnız House Edge: yıpranma (0 yeni, 100 bitik) ve bozuk mu (Tycoon/Venue/Wear.cs). Dayanıklılık değil yıpranma yazılır: alanı olmayan eski kayıtta 0 okunur, eşya yeni sayılır
+        public int wear; public bool broken;
         public ItemData Clone() => (ItemData)MemberwiseClone();
         public bool SameShape(ItemData o) => type == o.type && len == o.len && wid == o.wid && colA == o.colA && colB == o.colB && variant == o.variant && seats == o.seats;
         public bool Same(ItemData o) => SameShape(o) && id == o.id && x == o.x && z == o.z && rot == o.rot && scale == o.scale && host == o.host && side == o.side && u == o.u && h == o.h && rig == o.rig && rule == o.rule;
