@@ -19,7 +19,7 @@ namespace Casino.Tycoon
         public const float HolidayDemand = 2;
         public const int RefusedLoyalty = 1;
         // 9.6 yeni otel (öneri): seçim oyun sonuna kadar sürer. Pay, otelin gönderdiği turistlerin bıraktığı paradan.
-        // Az turistte pay, çok turistte servis kazandırır; sınır gecede 20 turist kadar
+        // Az turistte pay, çok turistte servis kazandırır; sınır otelsiz gecede 15 turist kadar
         public const float DealTourists = 2, HotelShare = .4f, ShuttleTourists = 1.8f;
         public const int Shuttle = 200;                               // gecelik
     }
