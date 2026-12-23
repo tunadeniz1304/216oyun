@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace Casino.Tycoon
 {
     /// Kartta seçilen işin sonucu.
@@ -51,6 +53,9 @@ namespace Casino.Tycoon
         public virtual int Cost(string key) => 0;
         /// Seçenek neden kapalı? null: açık. "": EventTexts'teki "needs" yazısı gösterilir.
         public virtual string WhyNot(string key) => null;
+        /// Bu seçenek önce bir kişi sorar: anahtar ve düğme yazısı. null: sormaz. Bedel kişi seçilince ödenir,
+        /// Choose kişinin anahtarıyla çağrılır, sonuç yazısı soran seçeneğinkidir.
+        public virtual List<(string key, string label)> Ask(string key) => null;
         public virtual string SpeakerName => EventTexts.Name(Text.speaker);
         public virtual Look MakeFace() => EventFaces.Of(Text.speaker);
 

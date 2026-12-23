@@ -115,6 +115,14 @@ namespace Casino.Tests
             Assert.AreEqual(-200, line.amount);
         }
 
+        [Test] public void In_debt_only_the_paid_options_close()
+        {
+            var e = With(out var g, new FakeCard { cost = k => k == "bonus" ? 200 : 0 });
+            g.Set(Stat.Cash, -50, "test");
+            e.Open("3.1");
+            foreach (var c in e.Card.choices) Assert.AreEqual(c.key == "bonus" ? "Not enough cash" : null, c.why, c.key);
+        }
+
         [Test] public void When_every_option_is_closed_the_player_can_let_it_go()
         {
             var fake = new FakeCard { whyNot = _ => "No" };

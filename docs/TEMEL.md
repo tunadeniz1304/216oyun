@@ -284,6 +284,7 @@ Bu ikisi örnek, sayıları ve etkileri kendi işinde belirle. Depoda çalışan
 | `Mods(m)`, `NightEnd(report)` | Ortak değerlere katkı, gece sonu |
 | Kart: `Weight`, `Morning` | Seçilme payı (0: yalnız `Open` ile gelir); gündüz mü sorulacak |
 | Kart: `Cost`, `WhyNot` | Düğmedeki bedel (altyapı düşer); kapalı seçeneğin nedeni, `""`: metindeki neden |
+| Kart: `Ask` | Seçenek önce "kim?" diye sorar: kişi listesi ve "Back"; bedel kişi seçilince düşer, `Choose` kişinin anahtarıyla çağrılır (`LessonEvent`) |
 | Kart: `Fill`, `SpeakerName`, `MakeFace` | `{name}` `{rival}` `{cost}`, konuşanın adı ve yüzü |
 | Anlık: `Icon`, `Seconds`, `Chance` | İkon, süre, gece başına ihtimal (0: yalnız başka sistem başlatır) |
 | Anlık: `Helpers`, `Alone`, `Work`, `WorkSeconds` | Kim gider, kendisi mi gider, ne yapar |

@@ -14,6 +14,10 @@ namespace Casino.Tycoon
         public bool apprentice;
         /// Maaşa sonradan eklenen zam; eğitimle maaş yeniden hesaplanınca korunur.
         public int raise;
+        /// Hikâyesi olan çalışan: Hasan. Sıradan çalışanda ve eski kayıtta boş.
+        public string who;
+
+        public const string Hasan = "Hasan";
 
         /// Kayıtta rolün adı durur, enum sırası değişse de bozulmaz.
         public Role Role => Enum.TryParse(role, out Role r) ? r : Role.Dealer;
@@ -21,6 +25,12 @@ namespace Casino.Tycoon
         /// Aynı tohum hep aynı görünüşü verir; oyunun zarına dokunmaz.
         public Look MakeLook()
         {
+            if (who == Hasan)
+            {
+                var face = Look.Of(Who.Hasan); // müşteriyken gelen yüz, işinin tepsisiyle
+                face.role = Role;
+                return face;
+            }
             var before = UnityEngine.Random.state;
             UnityEngine.Random.InitState(look);
             var l = Look.For(Role);
@@ -182,6 +192,20 @@ namespace Casino.Tycoon
 
         /// Kilitleri yok sayar; F1 menüsü ve testler için.
         public Worker ForceHire(Role r) => Take(r, 0);
+
+        /// Hasan Amca garson olarak işe girer. Garson alınamıyorsa null.
+        public Worker HireHasan()
+        {
+            if (WhyLocked(Role.Waiter) != null) return null;
+            var w = NewWorker(Role.Waiter, HasanTuning.Skill);
+            w.who = Worker.Hasan;
+            w.name = "Hasan Amca";
+            w.loyalty = HasanTuning.Loyalty;
+            w.hired = G.Night;
+            Data.workers.Add(w);
+            Changed?.Invoke();
+            return w;
+        }
 
         Worker Take(Role r, int index)
         {
