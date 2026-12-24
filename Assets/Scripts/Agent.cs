@@ -19,7 +19,7 @@ namespace Casino
 
         public void Init(Role r, Vector2 at, bool inside, Look? look = null)
         {
-            role = r; body = gameObject.AddComponent<PersonBody>(); body.Init(look ?? Look.For(r)); vary = Random.Range(.93f, 1.05f); speed = Random.Range(.88f, 1.12f); pos = at; yaw = 90; st = inside ? St.Think : St.Enter; navSeen = World.I.NavVersion; visits = Random.Range(3, 8); Apply(0);
+            role = r; body = gameObject.AddComponent<PersonBody>(); body.Init(look ?? Look.For(r)); vary = body.look.build == Build.None ? Random.Range(.93f, 1.05f) : Random.Range(.88f, 1.1f); speed = Random.Range(.88f, 1.12f); pos = at; yaw = 90; st = inside ? St.Think : St.Enter; navSeen = World.I.NavVersion; visits = Random.Range(3, 8); Apply(0);
             bet = GameMode.GuestBet(); wallet = bet * Random.Range(12f, 28f); col = gameObject.AddComponent<CapsuleCollider>(); col.radius = .26f; col.height = 1.4f; col.center = new Vector3(0, .75f, 0); col.isTrigger = true; col.enabled = GameMode.InNight;
         }
 

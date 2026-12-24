@@ -132,6 +132,8 @@ namespace Casino
             if (look.role == Role.Technician && act is Act.Idle or Act.Look) { o.shR = new Vector3(-8, 0, 9); o.elR = new Vector3(-38, 0, 0); }
             if (look.role == Role.Waiter && act is not Act.Cheer) { o.shL = new Vector3(-34, 0, -10); o.elL = new Vector3(-62, 0, 0); if (act == Act.Serve) { } }
             if (look.role == Role.Guard && act is Act.Idle or Act.Look && look.role == Role.Guard) { o.shL = new Vector3(18, 0, -14); o.shR = new Vector3(18, 0, 14); o.elL = new Vector3(-38, 0, 46); o.elR = new Vector3(-38, 0, -46); }
+            // yaşlı hafif öne eğiktir: başı kalkık, elleri yerinde kalır. Otururken daha az, masaya girmesin
+            if (look.Elder) { float b = sit || seated ? 5 : 11; o.torso.x += b; o.head.x -= b; o.shL.x -= b; o.shR.x -= b; }
             return o;
         }
         public bool seated;

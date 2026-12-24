@@ -107,6 +107,50 @@ namespace Casino.Tests
             }
         }
 
+        // ---------- boy ve duruş ----------
+        Agent Person(Look? look, Role role = Role.Guest)
+        {
+            var a = new GameObject("Guest").AddComponent<Agent>(); a.transform.SetParent(crowd.transform); a.Init(role, Vector2.zero, true, look); a.Step(0); return a;
+        }
+        float[] Heights(Func<int, Look?> look, Role role = Role.Guest)
+        {
+            var all = new float[200];
+            for (int i = 0; i < all.Length; i++) { Random.InitState(i * 77); var a = Person(look(i), role); all[i] = a.transform.localScale.y; Object.DestroyImmediate(a.gameObject); }
+            return all;
+        }
+
+        [Test] public void Guests_differ_in_height_by_a_quarter_and_everybody_else_as_before()
+        {
+            void Old(float[] all, string who) { Assert.GreaterOrEqual(all.Min(), .93f, who); Assert.LessOrEqual(all.Max(), 1.05f, who); }
+            Old(Heights(_ => null), "eski modlar");
+            Open(); var now = Heights(_ => null);
+            Assert.AreEqual(1.25f, now.Max() / now.Min(), .03f);
+            Old(Heights(_ => Look.Of(Who.Hasan)), "Hasan Amca"); Old(Heights(_ => Look.For(Role.Dealer), Role.Dealer), "krupiye"); Old(Heights(_ => EventFaces.Of(Speaker.Celebrity)), "ünlü");
+        }
+
+        /// Boy zarı aynı sırada ve bir kere atılır: arkasından gelen hız ve bekleme zarları kaymaz.
+        [Test] public void The_height_costs_one_roll_as_before()
+        {
+            float After(Look l) { Random.InitState(5); var a = Person(l); Object.DestroyImmediate(a.gameObject); return Random.value; }
+            Assert.AreEqual(After(Guest(2, Build.None)), After(Guest(2, Build.Wide)));
+        }
+
+        static float Lean(PersonBody b) => Mathf.DeltaAngle(0, Joint(b, "Torso").localEulerAngles.x);
+        [Test] public void Grey_haired_guests_stoop_a_little_and_still_look_ahead()
+        {
+            Look With(Build b, Pal hair) { var l = Guest(3, b); l.hair = hair; return l; }
+            PersonBody At(Look l, Act act, float time, bool seated) { Random.InitState(1); var p = Body(l); p.act = act; p.seated = seated; p.PoseAt(time); return p; }
+            foreach (var (act, seated) in new[] { (Act.Idle, false), (Act.Walk, false), (Act.Look, false), (Act.PlayTable, true), (Act.PlaySlot, true), (Act.Drink, true) })
+                for (float t = 0; t < 8; t += .8f)
+                {
+                    var (old, young) = (At(With(Build.Normal, Pal.Hair6), act, t, seated), At(With(Build.Normal, Pal.Hair1), act, t, seated));
+                    Assert.That(Lean(old) - Lean(young), Is.InRange(4f, 14f), $"{act} {t}");
+                    Assert.Less(Vector3.Angle(Joint(old, "Head").forward, Joint(young, "Head").forward), 5, $"{act} {t}: önüne bakıyor");
+                    foreach (var e in new[] { "ElL", "ElR" }) Assert.Less((Joint(old, e).position - Joint(young, e).position).magnitude, .07f, $"{act} {t}: eli yerinde");
+                    Assert.AreEqual(Lean(At(With(Build.None, Pal.Hair1), act, t, seated)), Lean(At(With(Build.None, Pal.Hair6), act, t, seated)), 1e-3f, "kır saçlı karakterler dik durur");
+                }
+        }
+
         // ---------- salonda ----------
         [Test] public void Every_build_comes_through_the_door_sits_and_leaves([ValueSource(nameof(Builds))] Build build)
         {

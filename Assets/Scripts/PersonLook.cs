@@ -32,6 +32,8 @@ namespace Casino
         /// Model önbelleğinin anahtarı: görünüşü değiştiren her alan burada olmalı.
         public string Key => $"{role}|{skin}|{hair}|{style}|{top}|{bottom}|{accent}|{shoe}|{jacket}|{skirt}|{sleeves}|{beard}|{glasses}|{mustache}|{hat}|{guest}|{gear}|{build}";
         public bool Has(Gear g) => (gear & g) != 0;
+        /// Kalabalığın yaşlısı: saçı kır.
+        public bool Elder => build != Build.None && hair == Pal.Hair6;
 
         /// Hikâye karakterlerinin sabit görünümü.
         public static Look Of(Who w)
