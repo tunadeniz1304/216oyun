@@ -47,6 +47,7 @@ namespace Casino.Tycoon
             ("8.4", "accept", Trait.Bold), ("8.4", "pass", Trait.Careful),
             ("8.5", "treat", Trait.Generous), ("8.5", "ignore", Trait.Careful),
             ("8.6", "open", Trait.Bold), ("8.6", "quiet", Trait.Careful),
+            ("8.7", "show", Trait.Generous), ("8.7", "ignore", Trait.Careful),
             ("9.1", "screen", Trait.Generous), ("9.1", "accept", Trait.Careful),
             ("9.2", "interview", Trait.Bold), ("9.2", "silence", Trait.Careful), ("9.2", "door", Trait.Fair),
             ("9.3", "pay", Trait.Generous), ("9.3", "refuse", Trait.Careful),

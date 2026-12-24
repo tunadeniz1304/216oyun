@@ -4,7 +4,7 @@
 
 **Durum: kararlar tamam, işler dağıtıldı.** Ahmet, Berke ve Tuna'nın işleri GitHub'da: [yol haritası #306](https://github.com/tunadeniz1304/216oyun/issues/306).
 
-- [OLAYLAR.md](OLAYLAR.md): seçilen 43 olay, sonradan eklenen 3 kart ve rafa kalkan 7 olay
+- [OLAYLAR.md](OLAYLAR.md): seçilen 44 olay, sonradan eklenen 3 kart (#426) ve rafa kalkan 7 olay
 - [ISLER.md](ISLER.md): oyunun işlere bölünmüş hali ve her işin nasıl denetleneceği
 
 `MASTER.md`'den hiçbir şey silinmedi. "Olmasın" denenler aşağıda **Rafta** bölümünde duruyor.
@@ -36,7 +36,7 @@
 | 25 | Personel | 10 rolün hepsi. 3 adaydan seçilir: yetenek, maaş, sadakat. Sadakati düşük olan kasadan çalabilir |
 | 28 | Olaya personel gönderme | Tıkla, en yakındaki gider |
 | 29 | Müşteri tipleri | 6'sı da. Sivil polis kavga ya da sarhoş görürse ısıyı artırır |
-| 32 | Olaylar | 43 olay: dökümandan 40, ek olarak 3 rakip olayı |
+| 32 | Olaylar | 44 olay: dökümandan 40, ek olarak 4 rakip olayı (sonuncusu #424) |
 | 33 | Olay zamanı | Ana olaylar sabit, gerisi rastgele |
 | 34 | Eşya koyma | Yalnız gündüz |
 | 35 | Devriye ve ışık kapatma | Yalnız 1. mekânda |
@@ -90,6 +90,7 @@ Kuralı ekip koydu. Sayılar başlangıç değeridir, oynadıkça ayarlanacak.
 - Rüşvet tutmazsa gizli giriş (2. mekândan itibaren) ya da avukat denenebilir. Avukat kesin kurtarır ama pahalıdır. Hiçbiri olmazsa oyun biter.
 - **Usta krupiye daha çok el oynatır** (#433): 3'ün üstündeki her yetenek puanı %8. Acemi yavaşlatmaz. Payı eskisi gibi puan başına %4 korur.
 - **Borç 1 dakika içinde kapatılırsa faiz alınmaz** (#420). Gerçek süredir, oyun duraklayınca durur (`DebtNumbers.FreeSeconds`). İlk taksitle birlikte biter. Tefeciden borç ikinci tıkta alınır.
+- **Rakip hamleleri** (#424): "Cut your prices too" o gece %10 fazla müşteri getirir, bütün oyunların kasa payı %5 azalır (%5,0 pay %4,75 olur). Bedava çay yalnız ilk iki mekânda gelir; kumarhanede yerine Altın Saray'ın gösteri gecesi gelir: karşılık verilmezse o gece %20 az müşteri, karşılığı $1.200.
 - **"Close early" düğmesi** (#432): 02:00'den önce kapatılan gecede mekânın ısısı eklenmez, ısı 3 düşer; kârın ısısı kalır. İlk gecede yoktur, polis kapıdayken ve soygun sürerken çalışmaz.
 - Soygunu engelleme şansı: güvenlik yoksa %10. Her fedai +%25, kamera +%10, kasa odası +%10. En fazla %85.
 

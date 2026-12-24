@@ -89,7 +89,7 @@ Koda başlamadan önce [AGENTS.md](AGENTS.md) dosyasını okuyun. Yeni bir siste
 | Belge | İçinde ne var |
 | --- | --- |
 | [docs/KARARLAR.md](docs/KARARLAR.md) | Ekibin kararları. Başka belgeyle çelişirse bu geçerli |
-| [docs/OLAYLAR.md](docs/OLAYLAR.md) | 46 olay ve seçenekleri |
+| [docs/OLAYLAR.md](docs/OLAYLAR.md) | 47 olay ve seçenekleri |
 | [docs/DENGE.md](docs/DENGE.md) | Oyunu kendi oynayan botların ölçümleri |
 | [docs/MASTER.md](docs/MASTER.md) | Tasarım dokümanı |
 | [CREDITS.md](CREDITS.md) | Ses, yazı tipi ve görsellerin kaynağı |

@@ -37,13 +37,16 @@ namespace Casino.EditorTools
             while (Events.Card != null) { if (Events.Card.result == null && Events.Card.choices.LastOrDefault(c => c.why == null) is { } open) Events.Pick(open.key); Events.Continue(); }
         }
 
+        /// Sabah sorulacak kartları kapatır; açık kalırlarsa kapı da harita da açılmaz.
+        static void Morning() { for (Events.Step(); Events.Card != null; Events.Step()) Clear(); }
+
         /// Bu geceyi atlayıp ertesi sabaha geçer, sabah kartlarını kapatır.
         static IEnumerator Skip()
         {
-            if (G.Phase == Phase.Day) { for (Events.Step(); Events.Card != null; Events.Step()) Clear(); G.SkipNight(); }
+            if (G.Phase == Phase.Day) { Morning(); G.SkipNight(); }
             for (int i = 0; i < 200 && G.Phase != Phase.Report; i++) yield return 1;
             G.NextDay(); yield return 10;
-            for (Events.Step(); Events.Card != null; Events.Step()) Clear();
+            Morning();
         }
 
         static void Inside(string name)
@@ -58,7 +61,7 @@ namespace Casino.EditorTools
         static IEnumerator Night(int night, string id, string key, string says)
         {
             while (G.Night < night) for (var e = Skip(); e.MoveNext();) yield return e.Current;
-            Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed());
+            Morning(); Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed());
             while (G.Phase == Phase.Night && G.Clock < 13 && Events.Card == null) yield return 1;
             Check(Events.Card?.what.Id == id, $"{night}. gecede {id} yerine {Events.Card?.what.Id ?? "hiçbir şey"} geldi");
             if (Events.Card?.what.Id != id) yield break;
@@ -91,8 +94,7 @@ namespace Casino.EditorTools
             // kayıttan sürer, kulüpte de geçerli
             GameRunner.I.ToMenu(); yield return 5; GameRunner.I.Continue(); yield return 10;
             Check(House.Data.paper == CoffeeHouse.Give, "kayıttan sonra unutuldu");
-            Check(G.Find<Moving>().Jump(2) == null, "kulübe geçilemedi"); yield return 5; IntroStage.I.End();
-            var sheet = new ModSheet(); House.Mods(sheet);
+            Morning(); Check(G.Find<Moving>().Jump(2) is null, "kulübe geçilemedi"); yield return 5; IntroStage.I.End();
             Check(Mathf.Approximately(G.Value(Tycoon.Guests.PullOf(GuestType.Local)), CoffeeHouseTuning.Locals), $"kulüpte esnaf çarpanı {G.Value(Tycoon.Guests.PullOf(GuestType.Local))}");
             Check(Events.Try("10.1") != null, "hikâye kulüpte F1'den açıldı");
 
@@ -103,12 +105,12 @@ namespace Casino.EditorTools
             // ilk karttan sonra taşınan: hikâye biter, geceler sorunsuz geçer
             for (var e = Start(); e.MoveNext();) yield return e.Current;
             for (var e = Night(12, "10.1", "sell", "Hasan Amca"); e.MoveNext();) yield return e.Current;
-            Check(G.Find<Moving>().Jump(2) == null, "erken taşınılamadı"); yield return 5; IntroStage.I.End();
+            Morning(); Check(G.Find<Moving>().Jump(2) is null, "erken taşınılamadı"); yield return 5; IntroStage.I.End();
             G.Set(Stat.Cash, 60000, "Test"); yield return 2; Check(ClubVenue.Furnish(G) == 0, "eşyalar sığmadı");
             Hud.I.SetSpeed(3);
             while (G.Night < 20)
             {
-                for (Events.Step(); Events.Card != null; Events.Step()) Clear();
+                Morning();
                 if (!G.OpenNight()) { Problems.Add($"{G.Night}. gece açılmadı: {G.WhyClosed()}"); break; }
                 while (G.Phase == Phase.Night && G.Clock < 12) { if (Events.Card != null) { Check(!EventCalendar.Story.Contains(Events.Card.what.Id), "hikâye kulüpte sürdü"); Clear(); } yield return 1; }
                 Clear(); G.SkipNight();

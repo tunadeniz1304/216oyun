@@ -179,6 +179,25 @@ namespace Casino.EditorTools
             }
             Menu("15_menu_after");
             Shot("15_day");
+
+            // ---------- kumarhanede çay yerine gösteri gecesi ----------
+            Check(Events.Try("8.7") != null, "gösteri gecesi 3. mekândan önce açıldı");
+            Close();
+            Clear();
+            Check(G.Find<Moving>().Jump(3) is not { } why, "kumarhaneye geçilemedi");
+            while (VenueIntro.Playing) { IntroStage.I.Skip(); yield return 1; }
+            Clear();
+            Close();
+            G.Set(Stat.Cash, 5000, "Test");
+            Check(Events.Try("8.5") != null, "çay kartı kumarhanede açıldı");
+            Check(Events.Try("8.7") == null, "8.7 açılmadı");
+            yield return Quiet;
+            Shot("16_card_show");
+            Fits(Card, "16_card_show");
+            Click(Choice("Put on a show too"));
+            yield return 10;
+            Check(Events.Card?.result != null, "8.7 sonuç yazısı yok");
+            Fits(Card, "16_card_show sonuç");
         }
 
         // ---------- yardımcılar ----------

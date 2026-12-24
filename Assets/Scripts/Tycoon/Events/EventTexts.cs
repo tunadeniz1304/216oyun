@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-// 46 olayın İngilizce yazıları (docs/OLAYLAR.md). Yalnız veri: etki, fiyat ve olasılık burada yok.
+// 47 olayın İngilizce yazıları (docs/OLAYLAR.md). Yalnız veri: etki, fiyat ve olasılık burada yok.
 //
 //   var e = EventTexts.Get("3.1");
 //   string line = e.Intro(times).Replace("{name}", worker);      // times: bu kart daha önce kaç kez çıktı
@@ -281,7 +281,7 @@ namespace Casino.Tycoon
                 Says("Darling, half the town has seen my new prices! Do try to keep up.",
                      "Curtain up on another sale, my sweet. Your guests adore a bargain.",
                      "Cheaper chips, brighter lights, and me at the door. What is your act tonight?"),
-                Opt("cut", "Cut your prices too", "New price cards go up. The two of you fight for every guest."),
+                Opt("cut", "Cut your prices too", "New price cards go up. More guests come tonight, and each table keeps a little less."),
                 Opt("advertise", "Put out adverts", "Your posters go up all over town, some right across from the rival."),
                 Opt("sabotage", "Sabotage them", "Something goes badly wrong at the rival’s place tonight. You were never there.")),
             Card("8.2", "They say you cheat", Speaker.PalaceBoss,
@@ -317,6 +317,12 @@ namespace Casino.Tycoon
                      "{rival} just got raided. We can take their people in, but the street is full of uniforms."),
                 Opt("open", "Open the doors", "The crowd floods in. A patrol car slows down outside."),
                 Opt("quiet", "Keep it quiet tonight", "You dim the sign and let the trouble pass by.")),
+            Card("8.7", "Show night at the rival", Speaker.PalaceBoss,
+                Says("I have a famous singer on my stage tonight. Such a pity your guests will miss your tables.",
+                     "Another show at the palace tonight. I saved a seat for you, right behind your own guests.",
+                     "Dancers, an orchestra, and most of your regulars. It will be a lovely evening for me."),
+                Opt("show", "Put on a show too", "A band plays by your tables all night. Your guests stay where they are."),
+                Opt("ignore", "Ignore it", "The music carries across the bay, and some of your guests follow it.")),
 
             // 9. Şehir ve fırsatlar
             Card("9.1", "Derby night", Speaker.Staff,
@@ -359,7 +365,7 @@ namespace Casino.Tycoon
                 Says("Necmi showed me the photo. This place was mine, until I lost it in one night at a card table.",
                      "That is me on your wall. This place was mine, until I lost it in one night at a card table.",
                      "You kept this for me? This place was mine, until I lost it in one night at a card table."),
-                Opt("chair", "Give him his own chair", "He drinks his tea there now, far from the tables. Rıza won this place, he says, and has the paper."),
+                Opt("chair", "Give him his own chair", "He drinks his tea there now, far from the tables. Rıza won this place, he says, and still has the paper."),
                 Opt("listen", "Hear him out", "He talks until the tea is cold. Rıza won this place that night, he says, and still has the paper."),
                 Opt("play", "The tables are open", "He looks at the photo, then sits down to play. Rıza still has the paper, he says to nobody.")),
             Card("10.3", "The old paper", Speaker.Riza,
