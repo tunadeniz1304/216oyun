@@ -221,7 +221,12 @@ namespace Casino.Tycoon
             if (s.income.Count == 0) Row(list, "Nobody played tonight", 0);
             foreach (var x in s.income) Row(list, x.name, x.amount);
             list.Add(Hud.Text("Costs", "rp-part"));
-            foreach (var x in s.costs) Row(list, x.name, x.amount);
+            foreach (var x in s.costs)
+            {
+                Row(list, x.name, x.amount);
+                if (x.name == Costs.Power && r.power.Count > 0)
+                    list.Add(Hud.Text(PowerNote(r), "rp-why"));
+            }
             if (s.events.Count > 0)
             {
                 list.Add(Hud.Text("Events", "rp-part"));
@@ -247,6 +252,9 @@ namespace Casino.Tycoon
             change.EnableInClassList("neg", s.total < 0);
             sum.Add(change);
         }
+
+        /// En çok yakan üç eşya: "Air conditioner x3 $75, Neon sign $10".
+        public static string PowerNote(NightReport r) => string.Join(", ", r.power.Take(PowerShown).Select(p => $"{VenueStats.Name(p.type, p.count)} {Lang.Money(p.amount)}"));
 
         /// Eski mekân başına net, altında küçük kazanç ve gider. Başa baş geçen gecede kasaya satır düşmez, yine yazılır.
         void OldPlaces(VisualElement list, ReportSheet s, NightReport r)
@@ -319,7 +327,7 @@ namespace Casino.Tycoon
             }
             if (r.solved.Count > Most) list.Add(Hud.Text($"and {r.solved.Count - Most} more", "rp-more"));
         }
-        const int Most = 6;
+        const int Most = 6, PowerShown = 3;
 
         static string Signed(float v) => (v > 0 ? "+" : "") + Lang.Money(v);
     }

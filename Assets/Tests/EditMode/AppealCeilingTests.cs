@@ -91,7 +91,7 @@ namespace Casino.Tests
         [Test] public void The_item_panel_shows_what_one_more_copy_would_really_add()
         {
             var g = Venue(2); Put(g, "neon");
-            string Line(ItemData d) { var panel = new VisualElement(); g.Find<VenueStats>().ItemPanel(d, panel); return panel.Q<Label>().text; }
+            string Line(ItemData d) { var panel = new VisualElement(); g.Find<VenueStats>().ItemPanel(d, panel); return panel.Q<Label>(className: "vs-adds").text; }
             int full = ItemStats.Value(Catalog.Get("neon").NewData(), Mod.Appeal);
             StringAssert.Contains($"Appeal +{VenueStats.Number(full / 2f)}", Line(Catalog.Get("neon").NewData()), "dükkânda: ikinci kopya");
             StringAssert.Contains($"Appeal +{full}", Line(g.Venue.hall.items[0]), "tek kopya tam sayılır");
