@@ -12,12 +12,24 @@ namespace Casino
 
         public static bool Is(this RoomZone z, RoomKind kind) => z.room == kind.ToString();
 
+        /// Tuvaletin zemini ve duvarı mekâna göre (#554): arka odada eski desenli karo, kulüpte damalı ve siyah, kumarhanede siyah mermer ve fildişi.
+        static readonly RoomDef[] Washrooms =
+        {
+            new() { kind = RoomKind.Toilet, floor = 6, paint = Pal.WallCream, wood = Pal.WoodMid },
+            new() { kind = RoomKind.Toilet, floor = 5, paint = Pal.WallMidnight, wood = Pal.WoodBlack },
+            new() { kind = RoomKind.Toilet, floor = 9, paint = Pal.WallIvory, wood = Pal.WoodDark },
+        };
+        /// Odanın o mekândaki görünüşü. Yalnız floor, paint ve wood okunur.
+        public static RoomDef Dressed(RoomDef def, int look) => def?.kind == RoomKind.Toilet && look >= 1 && look <= Washrooms.Length ? Washrooms[look - 1] : def;
+
         public static IEnumerable<(Rect area, bool solid)> Of(RoomZone z)
         {
             if (z.Is(RoomKind.Vault))
             {
                 yield return (Boxes(z), true);
                 yield return (DoorLeaf(z, .16f), true);
+                if (CountingTable(z) is { } table) yield return (table, true);
+                yield return (Around(Camera(z), .1f), false);
             }
             else if (z.Is(RoomKind.SecretEntrance))
             {
@@ -32,8 +44,45 @@ namespace Casino
                     yield return (Around(Post(z, e), .16f), true);
                     yield return (Around(Lamp(z, e), .3f), true);
                 }
+                if (Sofa(z) is { } sofa) yield return (sofa, true);
+                if (Drinks(z) is { } drinks) yield return (drinks, true);
             }
         }
+
+        // ---------- odanın mobilyası (#554) ----------
+        enum Piece { Table, Sofa, Drinks }
+        /// Oyuncunun eşyası durduğu için konmayan mobilyalar: mobilyadan önceki kayıtta kimsenin masası kapanmasın.
+        static readonly HashSet<(string room, Piece piece)> taken = new();
+
+        /// Salon çizilirken bir kez bakılır, yürüme ve yerleştirme de aynı cevabı okur.
+        public static void Settle(LayoutData l)
+        {
+            taken.Clear();
+            foreach (var z in l.rooms)
+            {
+                void Look(Piece piece, Rect? area)
+                {
+                    if (area is not { } a) return;
+                    var place = Obb.Of(a.center, 0, Vector2.zero, a.size);
+                    foreach (var d in l.items)
+                        if (Catalog.Get(d.type) is { wall: false } && HallPlan.Of(z).Contains(new Vector2(d.x, d.z)) && PlacedItem.FootprintOf(d, Catalog.Build(d)).Overlaps(place, .02f)) { taken.Add((z.room, piece)); return; }
+                }
+                if (z.Is(RoomKind.Vault)) Look(Piece.Table, CountingTable(z));
+                if (z.Is(RoomKind.Vip)) { Look(Piece.Sofa, Sofa(z)); Look(Piece.Drinks, Drinks(z)); }
+            }
+        }
+        static Rect? Free(RoomZone z, Piece piece, Rect area) => taken.Contains((z.room, piece)) ? null : area;
+
+        /// Sayım masası ve taburesi, sol duvarda. Kiralık kasaların önü açık kalır.
+        public static Rect? CountingTable(RoomZone z) { var r = HallPlan.Of(z); return Free(z, Piece.Table, new Rect(r.xMin + .03f, r.yMin + 1.35f, .58f, 1.1f)); }
+        /// Güvenlik kamerasının direği, kapının yanındaki sol köşede.
+        public static Vector2 Camera(RoomZone z) { var r = HallPlan.Of(z); return new Vector2(r.xMin + .07f, r.yMax - .07f); }
+
+        /// VIP odanın kapı duvarı: solda koltuk, sağda içki servisi. Kapının önü ve masalara giden yol açık kalır; dar odada sığmayan konmaz.
+        const float DoorSide = .98f;
+        public static Rect? Sofa(RoomZone z) { var r = HallPlan.Of(z); float w = Mathf.Min(1.55f, z.door - DoorSide - r.xMin - .06f); return w < .8f ? null : Free(z, Piece.Sofa, new Rect(r.xMin + .05f, r.yMax - .66f, w, .62f)); }
+        public static Rect? Drinks(RoomZone z) { var r = HallPlan.Of(z); float w = Mathf.Min(1.1f, r.xMax - z.door - DoorSide - .06f); return w < .7f ? null : Free(z, Piece.Drinks, new Rect(r.xMax - .05f - w, r.yMax - .46f, w, .42f)); }
+
         static Rect Around(Vector2 c, float size) => new(c.x - size / 2, c.y - size / 2, size, size);
 
         /// Kasa odasının kiralık kasaları, sağ duvarda.
