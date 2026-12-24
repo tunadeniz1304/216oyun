@@ -163,7 +163,7 @@ namespace Casino.Tests
             var dice = new System.Random(2); var ends = new HashSet<float>();
             foreach (var type in new[] { "slot", "rocket", "mines", "videopoker", "rocket", "mines" })
             {
-                var round = type == "slot" ? MachineGames.Reels(9, dice) : MachineGames.Sample(Catalog.Get(type).NewData(), true, dice);
+                var round = type == "slot" ? MachineGames.Reels(9, dice) : Machines.Sample(Catalog.Get(type).NewData(), true, dice);
                 var s = Screen(type); try
                 {
                     Assert.IsTrue(s.Told, "boş ekran"); s.Play(round); float t = 0; while (!s.Told && t < 6) { s.Step(.02f); t += .02f; }

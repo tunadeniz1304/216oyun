@@ -8,6 +8,8 @@ namespace Casino.Tycoon
     {
         protected float t = float.MaxValue;
         protected abstract (float land, float seconds, float rest) Times { get; }
+        /// Elin başından beri geçen saniye.
+        public float Time => t;
         public bool Playing => t < Times.seconds;
         public bool Ready => t >= Times.seconds + Times.rest;
         /// Sonuç masada görünüyor mu?
