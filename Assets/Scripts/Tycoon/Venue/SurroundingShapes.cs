@@ -16,6 +16,19 @@ namespace Casino.Tycoon
         /// Gece yanan gerçek ışıklar.
         public readonly List<Vector3> lamps = new();
 
+        // ---------- hareketli parçalar (StreetLife, #560) ----------
+        /// Arabaların geçtiği yol. turns: ön kenara gelince döner, gezinti yoluna çıkmaz. Limanda null: orada sokağı Street çizer.
+        public class Lane { public float x, wide, z0, z1; public bool turns; }
+        public Lane road;
+        /// Yayaların gidip geldiği çizgiler (x, z).
+        public readonly List<(Vector2 a, Vector2 b)> walks = new();
+        /// Ayrı ayrı salınan dalgalar, kıyıya vuran köpük ve gece denizdeki ışık.
+        public readonly MeshKit[] waves = { new(), new(), new() };
+        public readonly MeshKit foam = new(), shine = new(), boat = new();
+        public Vector3 boatAt;
+        /// Tabelaların sırayla yanan iki ampul takımı. İlk sayı tall ile aynı: tabela durduğu yapıyla birlikte gizlenir.
+        public readonly MeshKit[,] signs = { { new(), new() }, { new(), new() }, { new(), new() }, { new(), new() } };
+
         public Site(RoomData r)
         {
             const float t = RoomView.T;
@@ -90,6 +103,9 @@ namespace Casino.Tycoon
             Plate(g, curb, x1, z0, z1, Pave, Pal.PlasterDark); Seams(g, curb, x1, z0, z1, 1.8f, Pal.BeigeDark);
             Plate(g, x0, other, z0, z1, Pave, Pal.PlasterDark); Seams(g, x0, other, z0, z1, 1.8f, Pal.BeigeDark);
             Road(g, road, wide, z0, z1);
+            s.road = new Site.Lane { x = road, wide = wide, z0 = z0, z1 = z1 };
+            s.walks.Add((new Vector2(curb + 1.05f, -17), new Vector2(curb + 1.05f, 17)));
+            s.walks.Add((new Vector2(other - 1.4f, -17), new Vector2(other - 1.4f, 17)));
 
             var k = s.props;
             foreach (float z in new[] { -11, -4.6f, 4.6f, 11 }) Lamp(k, s, V(curb + .35f, Pave, z), -1, Mathf.Abs(z) < 5);
@@ -108,6 +124,8 @@ namespace Casino.Tycoon
             Row(s.tall[1], V(s.right + 5, Pave, s.back + 2), 90, s.back - s.front + 6, walls, cloth, 23);
             Row(s.tall[2], V(s.right + 2, Pave, s.front - 9.4f), 180, s.right - s.left + 6, walls, cloth, 31);
             Row(s.tall[3], V(other - 7.6f, Pave, s.front - 11), 270, s.back - s.front + 18, walls, cloth, 47);
+            foreach (float x in new[] { 3, 12 }) BladeSign(s, 0, V(s.left + x, Pave, s.back + 5), 0);
+            BladeSign(s, 1, V(s.right + 5, Pave, s.Mid), 90); BladeSign(s, 3, V(other - 7.6f, Pave, 3), 270);
         }
 
         /// Yan yana dükkânlar. at: sıranın başı; yaw 0 iken +x'e uzar ve yüzü -z'ye (binaya) bakar.
@@ -122,6 +140,28 @@ namespace Casino.Tycoon
                 x += w;
             }
             k.Pop();
+        }
+
+        /// Ön yüzden dik çıkan ışıklı tabela: ortasında yıldız, kenarında sırayla yanan ampuller. at: ön yüzün dibi.
+        static void BladeSign(Site s, int wall, Vector3 at, float yaw)
+        {
+            const float y0 = 3.1f, y1 = 6.1f, z = -.62f;
+            var k = s.tall[wall];
+            k.Push(at, yaw);
+            k.Box(V(0, (y0 + y1) / 2, z), V(.2f, y1 - y0, 1), Pal.WallViolet, .05f);
+            foreach (float y in new[] { y0 + .4f, y1 - .4f }) k.Rod(V(0, y, -.15f), V(0, y, 0), .05f, Pal.Iron, 6);
+            k.Pop();
+            for (int b = 0; b < 2; b++)
+            {
+                var g = s.signs[wall, b]; var old = g.S; g.S = Sub.Glow;
+                g.Push(at, yaw);
+                foreach (float x in new[] { -.13f, .13f })
+                {
+                    for (int i = b; i < 10; i += 2) foreach (float e in new[] { -.42f, .42f }) g.Ellipsoid(V(x, y0 + .16f + i * (y1 - y0 - .32f) / 9, z + e), V(.05f, .075f, .075f), Pal.GlowWarm, 8, 6);
+                    for (int i = b; i < 4; i += 2) { g.Push(V(x, y0 + .6f + i * .6f, z), Quaternion.Euler(45, 0, 0)); g.Box(Vector3.zero, V(.04f, .3f, .3f), i % 4 < 2 ? Pal.GlowPink : Pal.GlowPurple, .01f); g.Pop(); }
+                }
+                g.Pop(); g.S = old;
+            }
         }
 
         static void House(MeshKit k, Vector3 at, float w, float d, int floors, Pal wall, Pal cloth, System.Random dice)
@@ -195,13 +235,21 @@ namespace Casino.Tycoon
             Plate(g, curb, x1, deck, z1, Pave, Pal.Plaster); Seams(g, curb, x1, deck, z1, 2, Pal.PlasterDark);
             Plate(g, x0, other, deck, z1, Pave, Pal.Plaster); Seams(g, x0, other, deck, z1, 2, Pal.PlasterDark);
             Road(g, road, wide, deck, z1);
+            s.road = new Site.Lane { x = road, wide = wide, z0 = deck, z1 = z1, turns = true };
+            s.walks.Add((new Vector2(curb + 1.05f, deck + .6f), new Vector2(curb + 1.05f, 17)));
+            s.walks.Add((new Vector2(s.left - 9, (sand + deck) / 2), new Vector2(s.right + 8, (sand + deck) / 2)));
+            s.walks.Add((new Vector2(other - .75f, deck + .6f), new Vector2(other - .75f, 17)));
             // tahta gezinti yolu, kumsal, deniz
             Plate(g, x0, x1, sand, deck, -.03f, Pal.WoodLight);
             for (float x = x0 + .6f; x < x1; x += .6f) g.Box(V(x, -.029f, (sand + deck) / 2), V(.03f, .006f, deck - sand), Pal.WoodMid, .001f);
             Plate(g, x0, x1, sea, sand, -.12f, Pal.Beige);
             Plate(g, x0, x1, z0, sea, -.3f, Pal.Teal);
             g.Box(V((x0 + x1) / 2, -.2f, sea), V(x1 - x0, .06f, .5f), Pal.White, .02f);
-            Waves(g, x0 + 1, x1 - 1, z0 + 1, sea - 1.2f, -.297f, 44, 3);
+            for (int i = 0; i < 3; i++) Waves(s.waves[i], x0 + 1, x1 - 1, z0 + 1, sea - 1.2f, -.285f, 18, 3 + i, Pal.White, .11f);
+            s.foam.Box(V((x0 + x1) / 2, -.112f, sea + .2f), V(x1 - x0, .012f, .5f), Pal.White, .004f);
+            // otelin ışığı denize vurur
+            var glint = new System.Random(9); s.shine.S = Sub.Glow;
+            for (int i = 0; i < 40; i++) s.shine.Box(V(Mathf.Lerp(s.left, s.right, (float)glint.NextDouble()), -.27f, sea - 1.4f - (float)glint.NextDouble() * 8), V(.4f + (float)glint.NextDouble() * .9f, .008f, .09f), Pal.GlowWarm, .002f);
 
             var k = s.props;
             foreach (float z in new[] { -5.4f, 5.4f }) Lamp(k, s, V(curb + .35f, Pave, z), -1, true);
@@ -215,10 +263,15 @@ namespace Casino.Tycoon
                 Umbrella(k, V(x, -.12f, z), cloth[i % 4]); Lounger(k, V(x - .8f, -.12f, z - .2f), 176, cloth[i % 4]); Lounger(k, V(x + .8f, -.12f, z - .1f), 184, cloth[i % 4]);
             }
             for (int i = 0; i < 6; i++) Palm(k, V(s.left - 1 + i * 5.7f, -.12f, sand - 4.4f - i % 3 * .3f), 3.6f + i % 3 * .3f, i * 67);
-            Boat(k, V(s.right - 4, -.3f, sea - 5), 70, 3.4f, Pal.White, Pal.Blue, false);
+            Boat(s.boat, V(0, 0, 0), 70, 3.4f, Pal.White, Pal.Blue, false); s.boatAt = V(s.right - 4, -.3f, sea - 5);
 
             // arkada otel, yanında kanadı
             Hotel(s.tall[0], V((s.left + s.right) / 2, Pave, s.back + 5), 0, s.right - s.left + 4, 4, true);
+            for (int b = 0; b < 2; b++) // çatıdaki yazının altı ve üstü
+            {
+                var bulbs = s.signs[0, b]; bulbs.S = Sub.Glow;
+                for (int i = b; i < 16; i += 2) foreach (float y in new[] { .45f, 2.1f }) bulbs.Ellipsoid(V((s.left + s.right) / 2 - 3.6f + i * .48f, Pave + 4 * 2.3f + .5f + y, s.back + 5.4f), Vector3.one * .1f, Pal.GlowWarm, 8, 6);
+            }
             for (int i = 0; i < 5; i++) Palm(s.tall[0], V(s.left + 2 + i * 6, Pave, s.back + 3.4f), 3.8f, i * 41);
             Hotel(s.tall[1], V(s.right + 6, Pave, s.Mid + 3), 90, s.back - s.front - 4, 3, false);
             for (int i = 0; i < 4; i++) Palm(s.tall[1], V(s.right + 4, Pave, s.front + 1 + i * 5), 3.8f, i * 53);
@@ -288,14 +341,14 @@ namespace Casino.Tycoon
             for (int i = 0; i < 6; i++) k.Box(V(x - wide / 2 + (i + .5f) * wide / 6, RoadTop + .003f, 0), V(wide / 6 - .24f, .01f, 2.4f), Pal.White, .002f); // kapının önünde yaya geçidi
         }
 
-        static void Waves(MeshKit k, float x0, float x1, float z0, float z1, float y, int n, int seed)
+        static void Waves(MeshKit k, float x0, float x1, float z0, float z1, float y, int n, int seed, Pal color = Pal.MirrorBlue, float thick = .07f)
         {
             var dice = new System.Random(seed);
             for (int i = 0; i < n; i++)
             {
                 float x = Mathf.Lerp(x0, x1, (float)dice.NextDouble()), z = Mathf.Lerp(z0, z1, (i + (float)dice.NextDouble()) / n), l = .8f + (float)dice.NextDouble() * 1.6f;
-                k.Box(V(x, y, z), V(l, .012f, .07f), Pal.MirrorBlue, .004f);
-                k.Box(V(x + l * .4f, y, z - .22f), V(l * .6f, .012f, .05f), Pal.MirrorBlue, .004f);
+                k.Box(V(x, y, z), V(l, .012f, thick), color, .004f);
+                k.Box(V(x + l * .4f, y, z - .22f), V(l * .6f, .012f, thick * .7f), color, .004f);
             }
         }
 
