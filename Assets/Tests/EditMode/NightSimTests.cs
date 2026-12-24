@@ -20,7 +20,7 @@ namespace Casino.Tests
         [Test] public void More_reputation_and_appeal_bring_more_guests()
         {
             int D(int tier, float rep, float appeal = 0, float times = 1, int seats = 99) => NightNumbers.Demand(tier, rep, appeal, times, seats);
-            Assert.AreEqual(8, D(1, 50)); Assert.AreEqual(14, D(2, 50)); Assert.AreEqual(22, D(3, 50)); Assert.AreEqual(12, D(1, 100)); Assert.Less(D(1, 20), D(1, 50)); Assert.Greater(D(1, 50, 5), D(1, 50)); Assert.AreEqual(4, D(1, 50, 0, .5f));
+            Assert.AreEqual(8, D(1, 50)); Assert.AreEqual(14, D(2, 50)); Assert.AreEqual(15, D(3, 50)); Assert.AreEqual(12, D(1, 100)); Assert.Less(D(1, 20), D(1, 50)); Assert.Greater(D(1, 50, 5), D(1, 50)); Assert.AreEqual(4, D(1, 50, 0, .5f));
             Assert.AreEqual(D(1, 50, 1000), D(1, 50, 5000)); Assert.AreEqual(0, D(1, 100, 10, 2, 0)); Assert.LessOrEqual(D(1, 100, 10, 2, 4), 6);
         }
 

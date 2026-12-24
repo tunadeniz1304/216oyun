@@ -9,8 +9,8 @@ namespace Casino.Tycoon
     /// Dünyanın sıfırı salonun ortasıdır. O yüzden uzayan salonda her şey yarım boy sola yazılır, ekranda ise yalnız sağdaki duvar uzaklaşmış görünür.
     public partial class Rooms
     {
-        /// Öneri, #450'de ölçülecek: fiyat, bir gecelik kârın on katı civarı; kaç metre uzar (tam sayı: zemin kareleri kaymasın).
-        public const int WiderPrice = 100000, WiderVenue = 3;
+        /// Fiyat #450'de ölçüldü: bir gecelik kârın yaklaşık yedi katı; kaç metre uzar (tam sayı: zemin kareleri kaymasın).
+        public const int WiderPrice = 80000, WiderVenue = 3;
         public const float WiderBy = 6;
         /// LayoutData.works'teki adı. Kasadan çıkan paranın adı ve kartın başlığı da budur.
         const string WiderKey = "Wider";

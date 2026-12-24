@@ -1,47 +1,79 @@
 # Denge ölçümü
 
-Dört bot, oyunu ekransız ama gerçek kurallarla oynadı: her biri 200 oyun, oyun başına 60 gece. İlk ayar [#343](https://github.com/tunadeniz1304/216oyun/issues/343), son ayar [#391](https://github.com/tunadeniz1304/216oyun/issues/391). Botlar artık kumarhaneyi, sahneyi, sanatçıları ve balinayı da oynuyor.
+Dört bot, oyunu ekransız ama gerçek kurallarla oynadı: her biri 200 oyun, oyun başına 60 gece. İlk ayar [#343](https://github.com/tunadeniz1304/216oyun/issues/343), ikincisi [#391](https://github.com/tunadeniz1304/216oyun/issues/391), son ayar [#450](https://github.com/tunadeniz1304/216oyun/issues/450). Botlar artık erken kapatmayı, ünlü şarkıcıyı, salon genişletmeyi ve kumarhanenin yeni hedeflerini de oynuyor.
 
-**Ölçülen sürüm:** `1c202cc` (23 Aralık 2026). İçinde main `9446cad` var. Sonradan gelenler bu tabloda yoktur.
+**Ölçülen sürüm:** `a895796` (24 Aralık 2026). İçinde main `b995988` var. Sonradan gelenler bu tabloda yoktur.
+
+## Önce ve sonra: dengeli bot
+
+"Önce" [#391](https://github.com/tunadeniz1304/216oyun/issues/391) ölçümüdür (`1c202cc`): inceleme işlerinden önceki kurallar ve eski bot. Yani fark hem yeni kurallardan, hem yeni bottan, hem aşağıdaki sayılardan gelir.
+
+| | Önce | Sonra |
+| --- | --- | --- |
+| 2. mekâna geçiş, ortanca gece | 24 | **25** |
+| 3. mekâna geçiş, ortanca gece | 40 | **42** |
+| 60 geceyi bitiren | %89 | %91 |
+| Baskınla biten | %10 | **%7** |
+| Hacizle biten (iflas) | %2 | %3 |
+| Gece başına kâr, 1. mekân | $471 | $455 |
+| Gece başına kâr, 2. mekân | $2.686 | $2.874 |
+| Gece başına kâr, 3. mekân | $10.604 | $11.636 |
+| Şehrin bir numarası olan | %82, ortanca gece 49 | %80, ortanca gece 42 |
+| Son kasa, ortanca | $128.584 | **$79.405** |
+
+Kasanın %10-%90 aralığı $7.389-$190.926: para biriktiren oyun hâlâ var, ama ortancası artık harcayacak yer buluyor.
 
 ## Sonuç
 
 | | Temkinli | Dengeli | Açgözlü | Dikkatsiz |
 | --- | --- | --- | --- | --- |
-| 2. mekâna geçen | %60 | %97 | %94 | %0 |
-| 2. mekâna geçiş, ortanca gece | 51 | **24** | 23 | - |
-| Geçenlerin %10-%90 aralığı | 28-53 | 19-30 | 19-35 | - |
-| 3. mekâna geçen | %35 | %89 | %35 | %0 |
-| 3. mekâna geçiş, ortanca gece | - | **40** | - | - |
-| Geçenlerin %10-%90 aralığı | 42-58 | 34-46 | 40-58 | - |
-| Şehrin bir numarası olan | %19 | %82 | %27 | %0 |
-| Olanlarda ortanca gece | 56 | 49 | 49 | - |
-| 60 geceyi bitiren | %99 | %89 | %58 | %0 |
-| Baskınla biten | %1 | %10 | %42 | %50 |
-| Hacizle biten (iflas) | %0 | %2 | %1 | %51 |
-| Oyun başına baskın | 0,4 | 3,4 | 4,9 | 1,2 |
-| Gece başına kâr, 1. mekân | $146 | $471 | $538 | $4 |
-| Gece başına kâr, 2. mekân | $2.315 | $2.686 | $3.748 | - |
-| Gece başına kâr, 3. mekân | $7.671 | $10.604 | $10.089 | - |
-| Kumarhanede sahneli gece | %35 | %61 | %73 | - |
-| Kumarhanede balinalı gece | %18 | %42 | %0 | - |
-| Balina başına kasaya kalan | $299 | $657 | - | - |
-| Son kasa, ortanca | $7.374 | $128.584 | $48.539 | $4 |
-| Bittiği gece, ortanca | 60 | 60 | 60 | 13 |
+| 2. mekâna geçen | %63 | %96 | %90 | %1 |
+| 2. mekâna geçiş, ortanca gece | 51 | **25** | 25 | - |
+| Geçenlerin %10-%90 aralığı | 26-55 | 19-35 | 20-35 | 20-34 |
+| 3. mekâna geçen | %40 | %87 | %31 | %0 |
+| 3. mekâna geçiş, ortanca gece | - | **42** | - | - |
+| Geçenlerin %10-%90 aralığı | 38-58 | 33-51 | 39-54 | - |
+| Şehrin bir numarası olan | %31 | %80 | %27 | %0 |
+| Olanlarda ortanca gece | 49 | 42 | 49 | - |
+| 60 geceyi bitiren | %98 | %91 | %38 | %0 |
+| Baskınla biten | %3 | %7 | %62 | %76 |
+| Hacizle biten (iflas) | %0 | %3 | %0 | %24 |
+| Oyun başına baskın | 0,5 | 2,6 | 3,6 | 0,9 |
+| Oyun başına erken kapatılan gece | 3,3 | 6,7 | 0 | 0 |
+| Gece başına kâr, 1. mekân | $164 | $455 | $498 | $9 |
+| Gece başına kâr, 2. mekân | $2.394 | $2.874 | $3.701 | -$92 |
+| Gece başına kâr, 3. mekân | $7.606 | $11.636 | $9.238 | - |
+| Kumarhanede sahneli gece | %41 | %57 | %92 | - |
+| Kumarhanede balinalı gece | %29 | %48 | %0 | - |
+| Balina başına kasaya kalan | $1.092 | $1.133 | - | - |
+| Oyun başına ünlü şarkıcı | 0 | 0,9 | 0,5 | - |
+| Salonu genişleten | %9 | %50 | %20 | - |
+| Son kasa, ortanca | $5.942 | $79.405 | $3.350 | $100 |
+| Bittiği gece, ortanca | 60 | 60 | 35 | 11 |
 
 Ortanca geçiş gecesi bütün oyunlar üzerindendir, hiç geçemeyen en sona sayılır. Yarıdan azı geçtiyse ortanca yoktur. Yüzdeler yuvarlandığı için toplam 100'den bir fazla çıkabilir.
+
+Kumarhanenin yeni hedefleri, dengeli bot: 7 gece birinci kalan %69, 3 balina ağırlayan %71, sığan bütün odaları açan %71.
 
 ## Hedefler
 
 | Hedef | Durum |
 | --- | --- |
-| Dengeli bot 2. mekâna 15-25. gecede geçer | Tutuyor: ortanca 24 |
-| Dengeli bot 3. mekâna 35-45. gecede geçer | Tutuyor: ortanca 40 (ilk ayarda 47) |
-| Dikkatsiz bot çoğunlukla kaybeder | Tutuyor ama sert: 200 oyunun hepsini kaybetti, ortanca 13. gecede |
-| Temkinli bot nadiren kaybeder | Tutuyor: %1. Bedeli yavaşlık, %40'ı 2. mekânı hiç göremiyor |
+| Dengeli bot 2. mekâna 15-25. gecede geçer | Tutuyor ama tam sınırda: ortanca 25 |
+| Dengeli bot 3. mekâna 35-45. gecede geçer | Tutuyor: ortanca 42 |
+| Dengeli oyunun en çok %10'u baskınla biter | Tutuyor: %7. Taşınırken baskın parasını ayırmak şart, aşağıda |
+| Dengeli botun son kasası eskisinden belirgin az | Tutuyor: $128.584'ten $79.405'e |
+| Dikkatsiz bot çoğunlukla kaybeder | Tutuyor ama sert: 200 oyunun hepsini kaybetti, ortanca 11. gecede |
+| Temkinli bot nadiren kaybeder | Tutuyor: %3. Bedeli yavaşlık, %37'si 2. mekânı hiç göremiyor |
 | Tek kazanan yol olmasın | Tutuyor: hiçbir mekânda tek masa türü karışık salonu açıkça geçmiyor, aşağıda |
 
-Üç kişinin elle oynayıp doğrulaması daha yapılmadı.
+**60 geceyi elle oynama daha yapılmadı.** Yukarıdakilerin hepsi bot sonucudur.
+
+### Parasız taşınmak
+
+Rüşvet artık kasanın yarısı değil sabit tutar (#414), yani parası olmayan rüşvet veremez. Aynı dengeli bot, aynı sayılarla, yeni mekânın baskın parasını ayırmadan taşınınca oyunların **%19'u** baskınla bitti; ayırınca **%7'si**. Geçiş geceleri neredeyse aynı kaldı (24 ve 41'e karşı 25 ve 42).
+
+Oyuncu bunu bilmiyor: satın alma penceresi taşındıktan sonra kasada kalanın bir baskına yetip yetmeyeceğini söylemez. Elle denemede ilk buna bakılmalı.
 
 ## Tek kazanan oyun var mı?
 
@@ -49,9 +81,9 @@ Dengeli bot, 1. mekânda yalnız bir masa türü alabilseydi (100'er oyun, 40 ge
 
 | 1. mekânda | 2. mekâna geçen | Ortanca gece | Gece başına kâr, 1. mekân |
 | --- | --- | --- | --- |
-| Serbest | %97 | 24 | $484 |
-| Yalnız barbut | %97 | 24 | $502 |
-| Yalnız Hi-Lo | %75 | 30 | $318 |
+| Serbest | %94 | 23 | $466 |
+| Yalnız barbut | %95 | 25 | $491 |
+| Yalnız Hi-Lo | %69 | 33 | $301 |
 
 İlk ayarda yalnız barbut 22, serbest 25, yalnız Hi-Lo 46. gecede geçiyordu.
 
@@ -59,41 +91,52 @@ Doğrudan o mekânda başlayan bot (28'er oyun, 16 gece; az oyun olduğu için k
 
 | Masalar | 2. mekân, gecede kâr | 3. mekân, gecede kâr |
 | --- | --- | --- |
-| Karışık | $2.563 | $7.671 |
-| Yalnız barbut | $2.385 | $7.365 |
-| Yalnız Hi-Lo | $2.478 | $6.396 |
-| Yalnız blackjack | - | $4.841 |
-| Yalnız rulet | - | $4.237 |
+| Karışık | $3.499 | $4.781 |
+| Yalnız barbut | $3.600 | $3.684 |
+| Yalnız Hi-Lo | $2.995 | $2.148 |
+| Yalnız blackjack | - | $1.851 |
+| Yalnız rulet | - | $926 |
 
-Makineler hepsinde serbesttir. 2. mekânda rulet ve blackjack ölçülmedi: bot onları $6.000 ile başlayınca almıyor.
+Makineler hepsinde serbesttir. 2. mekânda barbutun %3 öndeliği bu kadar az oyunda fark sayılmaz. 3. mekândaki kâr yukarıdaki tablodan düşüktür, çünkü bu oyunlar orada az parayla başlar ve yalnız 16 gece sürer. 2. mekânda rulet ve blackjack ölçülmedi: bot onları $6.000 ile başlayınca almıyor.
 
 Dengeli botun masaları:
 
 | Mekân | Oyun | Masa başına gece geliri | Fiyatını kaç gecede çıkarır |
 | --- | --- | --- | --- |
-| 1 | Barbut | $269 | 3,3 |
-| 1 | Hi-Lo | $160 | 2,5 |
-| 2 | Rulet (çoğu VIP odada) | $1.640 | 1,8 |
-| 2 | Barbut | $336 | 2,7 |
-| 2 | Blackjack | $334 | 4,5 |
-| 2 | Çarkıfelek | $268 | 3,7 |
-| 2 | Hi-Lo | $212 | 1,9 |
-| 2 | Mayın | $190 | 5,3 |
-| 2 | Slot (sıra) | $190 | 9,3 |
-| 2 | Roket | $162 | 7,4 |
-| 3 | Rulet | $556 | 5,4 |
-| 3 | Blackjack | $347 | 4,3 |
-| 3 | Barbut | $335 | 2,7 |
-| 3 | Slot (sıra) | $318 | 7,6 |
-| 3 | Çarkıfelek | $258 | 3,9 |
-| 3 | Hi-Lo | $217 | 1,8 |
-| 3 | Roket | $180 | 6,7 |
-| 3 | Mayın | $172 | 5,8 |
-| 3 | Video poker | $139 | 5,1 |
+| 1 | Barbut | $259 | 3,5 |
+| 1 | Hi-Lo | $161 | 2,5 |
+| 2 | Rulet (çoğu VIP odada) | $1.661 | 1,8 |
+| 2 | Blackjack | $420 | 3,6 |
+| 2 | Barbut | $378 | 2,4 |
+| 2 | Slot (sıra) | $354 | 6,8 |
+| 2 | Çarkıfelek | $293 | 3,4 |
+| 2 | Hi-Lo | $230 | 1,7 |
+| 2 | Mayın | $200 | 5,0 |
+| 2 | Roket | $174 | 6,9 |
+| 3 | Rulet | $633 | 4,7 |
+| 3 | Barbut | $364 | 2,5 |
+| 3 | Blackjack | $346 | 4,3 |
+| 3 | Slot (sıra) | $292 | 8,2 |
+| 3 | Çarkıfelek | $252 | 4,0 |
+| 3 | Hi-Lo | $226 | 1,8 |
+| 3 | Mayın | $171 | 5,8 |
+| 3 | Roket | $168 | 7,1 |
+| 3 | Video poker | $117 | 6,0 |
 
 Gelirden maaş ve elektrik düşülmemiştir. Ucuz masa parasını çabuk çıkarır, pahalı masa aynı yere daha çok para sığdırır.
 
-## Değişen sayılar: son ayar (#391)
+## Değişen sayılar: son ayar (#450)
+
+| Sayı | Dosya | Eski | Yeni | Neden |
+| --- | --- | --- | --- | --- |
+| Kumarhanenin her gece gelen müşterisi (`BaseGuests`, 3. mekân) | `Economy/NightNumbers.cs` | 22 | 15 | Kumarhanede para harcanacak yerden hızlı birikiyordu |
+| Kumarhanenin kirası (`Rent`, 3. mekân) | `Economy/Costs.cs` | $600 | $1.000 | Aynı neden |
+| Sahil rakibinin müşteri başına geliri (`Spend`) | `Economy/Rivals.cs` | $165 | $190 | "Şehirde bir numara ol" kumarhaneye geçer geçmez bitmesin |
+| Salon genişletme (`WiderPrice`) | `Venue/Rooms.Wider.cs` | $100.000 | $80.000 | Oyunların yarısı 60 gecede görebilsin |
+
+Baskın, rüşvet ve avukat sayılarına dokunulmadı.
+
+## Değişen sayılar: ikinci ayar (#391)
 
 | Sayı | Dosya | Eski | Yeni | Neden |
 | --- | --- | --- | --- | --- |
@@ -158,8 +201,8 @@ Sayılar her sistemin kendi dosyasındadır, ortak bir dosya yoktur (`Assets/Scr
 
 | Bot | Nasıl oynar |
 | --- | --- |
-| Temkinli | Kasada pay bırakır, borç almaz, adil ve dikkatli kartları seçer, iki fedai tutar, VIP masasını balinaya göre kurar |
-| Dengeli | Büyük alışverişin eksiğini bankadan tamamlar, adil ve cömert kartları seçer, VIP masasını balinaya göre kurar |
+| Temkinli | Kasada pay ve baskın parası bırakır, ısı 60 olunca erken kapatır, borç almaz, adil ve dikkatli kartları seçer, iki fedai tutar, VIP masasını balinaya göre kurar |
+| Dengeli | Büyük alışverişin eksiğini bankadan tamamlar, baskın parasını ayırır (taşınırken de), ısı 80 olunca erken kapatır, adil ve cömert kartları seçer, VIP masasını balinaya göre kurar |
 | Açgözlü | Kasa payını yükseltir (balina bu yüzden hiç gelmez), borçla hızlı büyür, açgözlü ve gözü kara kartları seçer |
 | Dikkatsiz | Kartı okumadan seçer, rastgele alır, tefeciden borçlanır, gece ikonlarının çoğunu kaçırır |
 
@@ -176,5 +219,5 @@ Unity.exe -batchmode -nographics -quit -projectPath . -executeMethod Casino.Edit
 ```
 
 - `-bot careful,balanced,greedy,careless`, `-runs 200`, `-first 0` (ilk tohum), `-only barbut` (1. mekânda tek masa türü), `-at 3` (oyun o mekânda başlar, `-only` orada geçerli olur), `-nights 20`, `-diary` (tek oyunun gece gece defteri).
-- Sonuç `Builds/denge/` klasörüne yazılır, depoya girmez. 20 oyun bot başına en çok bir buçuk dakika; 200 oyunun tamamı yaklaşık 21 dakika sürer (dengeli tek başına 12). Bir sayıyı denerken `-runs 20` yeter.
+- Sonuç `Builds/denge/` klasörüne yazılır, depoya girmez. 20 oyun bot başına en çok bir buçuk dakika; 200 oyunun tamamı yaklaşık 30 dakika sürer (dengeli tek başına 13-18). Bir sayıyı denerken `-runs 20` yeter.
 - Bot `Assets/Editor/BalanceBot.cs`, eşya yerleştirmesi `BotHall.cs`, tablo `BalanceReport.cs`.

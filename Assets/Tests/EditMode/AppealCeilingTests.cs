@@ -37,9 +37,9 @@ namespace Casino.Tests
         /// İlk 13 puan eskisi gibi; sonrası çok daha yavaş, yoksa dolu salon sınırsız büyür (docs/DENGE.md).
         [Test] public void Points_past_thirteen_count_for_much_less()
         {
-            Assert.AreEqual(48, Demand(3, 10), "22 × (1 + 10 × 0,12)");
-            Assert.AreEqual(64, Demand(3, 30), "22 × (1 + 13 × 0,12 + 17 × 0,02)");
-            Assert.AreEqual(73, Demand(3, 50), "22 × (1 + 13 × 0,12 + 37 × 0,02)");
+            Assert.AreEqual(33, Demand(3, 10), "15 × (1 + 10 × 0,12)");
+            Assert.AreEqual(43, Demand(3, 30), "15 × (1 + 13 × 0,12 + 17 × 0,02)");
+            Assert.AreEqual(49, Demand(3, 50), "15 × (1 + 13 × 0,12 + 37 × 0,02)");
         }
 
         [Test] public void The_stage_room_brings_more_guests_to_the_casino()

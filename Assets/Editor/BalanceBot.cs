@@ -32,6 +32,14 @@ namespace Casino.EditorTools
         public int fund;
         /// Kumarhanede VIP masasını balinanın oturacağı kasa payıyla kurar.
         public bool whales;
+        /// Isı bunu geçince kapıları erken kapatır ("Close early", #432).
+        public float closeHeat = 101;
+        /// Isı baskın getirecek kadar yüksekse kasada kurtuluş parası tutar.
+        public bool raidMoney;
+        /// Kumarhanede biriken parayla ünlü şarkıcı tutar (#427): ücreti boştaki paranın en çok bu kadarı olabilir. 0: hiç tutmaz.
+        public float star;
+        /// Boşta duran parayla salonu genişletir (#449) ve kalan odaları açar (#421).
+        public bool grows;
     }
 
     /// Tek oyunun sonucu.
@@ -54,6 +62,10 @@ namespace Casino.EditorTools
         public int shows, whales, whaleTake;
         /// Şehrin bir numarası olduğu gece, 0: olamadı.
         public int king;
+        /// Erken kapatılan gece, ünlü şarkıcılı gece ve onların bilet geliri, salonun genişletildiği gece (0: hiç).
+        public int early, stars, tickets, wider;
+        /// Oyun bittiğinde bitmiş hedefler.
+        public List<string> goals = new();
         public bool Finished => ending == Game.NightsDone;
         public int Profit => profit.Sum();
     }
@@ -64,9 +76,9 @@ namespace Casino.EditorTools
     {
         public static readonly BotStyle[] Styles =
         {
-            new() { key = "careful", name = "Temkinli", reserveNights = 1.5f, bank = 1, payback = 25, edge = .085f, attention = .95f, traits = new[] { Trait.Fair, Trait.Careful, Trait.Generous }, cardShare = .15f, guards = 2, technician = true, cleaner = true, repairs = true, moveSpare = .5f, heatWorry = 20, fund = 1, whales = true },
-            new() { key = "balanced", name = "Dengeli", reserveNights = 1, bank = .8f, payback = 25, invest = .5f, edge = .085f, attention = .85f, traits = new[] { Trait.Fair, Trait.Generous, Trait.Careful, Trait.Bold }, cardShare = .15f, guards = 1, technician = true, cleaner = true, repairs = true, loans = true, moveSpare = .15f, heatWorry = 35, fund = 1, whales = true },
-            new() { key = "greedy", name = "Açgözlü", reserveNights = .5f, bank = .5f, payback = 30, invest = 1, edge = .17f, attention = .8f, traits = new[] { Trait.Greedy, Trait.Bold }, cardShare = .5f, repairs = true, loans = true, moveSpare = .1f },
+            new() { key = "careful", name = "Temkinli", reserveNights = 1.5f, bank = 1, payback = 25, edge = .085f, attention = .95f, traits = new[] { Trait.Fair, Trait.Careful, Trait.Generous }, cardShare = .15f, guards = 2, technician = true, cleaner = true, repairs = true, moveSpare = .5f, heatWorry = 20, fund = 1, whales = true, raidMoney = true, closeHeat = 60, star = .25f, grows = true },
+            new() { key = "balanced", name = "Dengeli", reserveNights = 1, bank = .8f, payback = 25, invest = .5f, edge = .085f, attention = .85f, traits = new[] { Trait.Fair, Trait.Generous, Trait.Careful, Trait.Bold }, cardShare = .15f, guards = 1, technician = true, cleaner = true, repairs = true, loans = true, moveSpare = .15f, heatWorry = 35, fund = 1, whales = true, raidMoney = true, closeHeat = 80, star = .5f, grows = true },
+            new() { key = "greedy", name = "Açgözlü", reserveNights = .5f, bank = .5f, payback = 30, invest = 1, edge = .17f, attention = .8f, traits = new[] { Trait.Greedy, Trait.Bold }, cardShare = .5f, repairs = true, loans = true, moveSpare = .1f, star = .8f, grows = true },
             new() { key = "careless", name = "Dikkatsiz", payback = 1000, edge = 1, attention = .3f, cardShare = 1, loans = true, shark = true, random = true },
         };
         public static BotStyle Style(string key) => Array.Find(Styles, s => s.key == key);
@@ -114,6 +126,7 @@ namespace Casino.EditorTools
                     g.NextDay();
                 }
                 result.nights = g.Night; result.ending = g.Ending ?? "-"; result.cash = g.Cash; result.raids = g.CountOf(Police.Counter);
+                foreach (var goal in Tycoon.Goals.All) if (g.Find<Goals>().IsDone(goal.key)) result.goals.Add(goal.key);
                 (result.reputation, result.heat, result.trust) = (g.Get(Stat.Reputation), g.Get(Stat.Heat), g.Get(Stat.Trust));
                 return result;
             }
@@ -183,12 +196,14 @@ namespace Casino.EditorTools
             {
                 if (i > 2000) throw new InvalidOperationException("gece bitmiyor");
                 Cards();
-                if (g.Phase == Phase.Night) { Icons(); Street(patrol); }
+                if (g.Phase == Phase.Night) { Icons(); Street(patrol); Early(); }
                 g.Tick(Dt);
             }
             if (g.Phase != Phase.Report) return false;
 
             int t = Tier, profit = g.Report.Profit;
+            if (g.ClosedEarly) result.early++;
+            if (g.Find<StarNight>().Booked) { result.stars++; result.tickets += Mathf.RoundToInt(g.Report.lines.Where(l => l.why == StarNight.Tickets).Sum(l => l.amount)); }
             diary?.AppendLine($"G{g.Night} m{t} kasa {g.Cash} kâr {profit} itb {g.Get(Stat.Reputation):0} ısı {g.Get(Stat.Heat):0} güv {g.Get(Stat.Trust):0} mem {g.Get(Stat.Satisfaction):0} müş {sim.Guests.Count} ödenmeyen {sim.Unpaid}{Missing()} | {string.Join(", ", Hall.items.Where(i => HouseEdge.Of(i.type) != null).Select(i => i.type))} | {string.Join("; ", g.Report.lines.Where(l => l.stat == Stat.Cash).Select(l => (l.day ? "*" : "") + l.why + " " + l.amount.ToString("0")))} | itibar {string.Join("; ", g.Report.lines.Where(l => l.stat == Stat.Reputation).Select(l => l.why + " " + l.amount.ToString("0.0")))}");
             result.at[t]++; result.profit[t] += profit; result.guests[t] += sim.Guests.Count; result.appeal[t] += g.Value(Mod.Appeal); result.best = Mathf.Max(result.best, profit);
             if (StageRoom.On) result.shows++;
@@ -205,8 +220,16 @@ namespace Casino.EditorTools
             return true;
         }
 
-        /// Defter için: sıradaki mekânın eksik şartları.
-        string Missing() => Next is { } v ? " eksik " + string.Join("+", map.CanBuy(v).terms.Where(n => !n.done).Select(n => n.need)) : "";
+        /// Isı yüksekse kapıları son anda kapatır: gelirin çoğu gelmiş olur, mekânın ısısı yine eklenmez. Parası ödenmiş gösteri yarıda kesilmez.
+        void Early()
+        {
+            if (g.Clock < Tuning.EarlyUntil - 2 || g.Get(Stat.Heat) < style.closeHeat || g.Find<StarNight>().Booked) return;
+            g.Find<EarlyClose>().Close();
+        }
+
+        /// Defter için: sıradaki mekânın eksik şartları. Son mekânda açılmamış odalar.
+        string Missing() => Next is { } v ? " eksik " + string.Join("+", map.CanBuy(v).terms.Where(n => !n.done).Select(n => n.need))
+            : " kapalı oda " + string.Join("+", Rooms.OnSale.Where(r => !Rooms.Has(r.kind)).Select(r => r.kind));
 
         /// Salondaki ikonlar. Personeli olan iş kendiliğinden biter; olmayana oyuncu yetişirse bakar.
         void Icons()
@@ -256,6 +279,9 @@ namespace Casino.EditorTools
             // hiçbir masa çalışmıyorsa ne pahasına olursa olsun bir tane
             if (!Hall.items.Exists(Runs)) { Rescue(); People(); }
             foreach (var w in staff.All.ToArray()) if (w.Role == Role.Dealer && w.table == 0) staff.Fire(w); // boşa maaş ödenmez
+            // önce salon ve odalar: şarkıcı artan parayla tutulur
+            var star = g.Find<StarNight>();
+            if (style.star > 0 && star.WhyNot() == null && StarNumbers.Fee <= (g.Cash - Reserve) * style.star) star.Book();
         }
 
         /// Kasa ekside: önce banka, olmazsa satış.
@@ -307,7 +333,7 @@ namespace Casino.EditorTools
 
         bool Move()
         {
-            if (Next is not { } v || g.Cash < v.price * (1 + style.moveSpare) || !map.CanBuy(v).Ok || !map.Open()) return false;
+            if (Next is not { } v || g.Cash < v.price + Mathf.Max(v.price * style.moveSpare, RaidAt(v.tier)) || !map.CanBuy(v).Ok || !map.Open()) return false;
             var old = g.Find<OldVenues>(); int from = Tier;
             // eski mekân: müdürle kazandıracağı satış parasını geçiyorsa kalır
             var best = old.Candidates.OrderByDescending(w => old.EarnedBy(g.Venue, w.skill) - old.CostOf(g.Venue, w)).FirstOrDefault();
@@ -378,7 +404,17 @@ namespace Casino.EditorTools
 
         // ---------- alışveriş ----------
         int Nightly => costs.RentDue + costs.PowerDue + costs.WagesDue;
-        int Reserve => Mathf.RoundToInt(style.bank * Budget + style.reserveNights * Nightly);
+        int Reserve => Mathf.Max(Mathf.RoundToInt(style.bank * Budget + style.reserveNights * Nightly), Raid);
+        /// Baskına ayrılan: rüşvet sabit tutardır (#414), kasada yoksa verilemez. Isı 60'ı geçince avukatın parası da hazır durur.
+        int Raid => RaidAt(Tier);
+        /// Taşınırken yeni mekânın tutarı sorulur: taşınıp parasız kalan ilk baskında biter.
+        int RaidAt(int tier)
+        {
+            float heat = g.Get(Stat.Heat);
+            if (!style.raidMoney || PoliceNumbers.RaidChance(heat) <= 0) return 0;
+            return heat < RaidWorry ? PoliceNumbers.Bribe(tier, heat) : StaffEventTuning.ByTier(PoliceNumbers.Lawyer, tier);
+        }
+        const float RaidWorry = 60;
 
         /// Büyük alışverişi beklerken alınanlar en geç bu kadar gecede bedelini çıkarmalı.
         const float Quick = 6;
@@ -578,6 +614,7 @@ namespace Casino.EditorTools
             foreach (var r in VenueNumbers.Renovations) Renovate(list, r);
             foreach (var r in Rooms.OnSale) Room(list, r);
             Furnish(list);
+            Spare(list);
             return list;
         }
 
@@ -602,6 +639,18 @@ namespace Casino.EditorTools
             }
         }
 
+        /// Kumarhanede para boşta durunca alınanlar: bedelini çıkarması beklenmez, kasanın payına dokunmaması yeter. Oyun 60. geceden sonra da sürdüğü için son gecelerde de alınır.
+        void Spare(List<Deal> list)
+        {
+            if (!style.grows || Next != null) return;
+            int free = g.Cash - Reserve;
+            var rooms = g.Find<Rooms>();
+            if (Rooms.WiderPrice <= free && rooms.WhyNotWider() == null)
+                list.Add(new Deal { price = Rooms.WiderPrice, must = true, buy = () => { if (!rooms.BuyWider()) return false; Forget(); result.wider = g.Night; return true; } });
+        }
+        /// Son mekânda bu bedel boştaki paranın yanında küçük mü?
+        bool Rich(int price) => style.grows && Next == null && price * 5 < g.Cash - Reserve;
+
         void Renovate(List<Deal> list, RenovationDef r)
         {
             var ren = g.Find<Renovation>();
@@ -610,6 +659,7 @@ namespace Casino.EditorTools
             if (r.kind == RenovationKind.Electricity && Hall.items.Exists(d => g.OutOfUse(d) == Renovation.NoPower)) gain += now * .2f;
             else if (r.kind == RenovationKind.Electricity && Tier > 1) gain += now * .08f;
             bool goal = !style.random && g.CountOf(Renovation.Counter) == 0;
+            goal |= r.kind == RenovationKind.Water && Rich(ren.Price(r)); // tuvalet odası tesisat ister
             list.Add(new Deal { price = ren.Price(r), gain = gain, must = goal, buy = () => ren.Buy(r) });
         }
 
@@ -659,6 +709,8 @@ namespace Casino.EditorTools
             // polise ve soyguna karşı alınanlar kazandırmaz: ısı yükselince ya da kasa dolunca
             bool safety = r.shut && r.games == RoomGames.None || r.kind == RoomKind.Front;
             bool must = safety && !style.random && Tier > 1 && g.Get(Stat.Heat) >= style.heatWorry && cost < g.Cash * .4f;
+            // "Open all rooms that fit" hedefi: boşta para varsa
+            must |= Rich(cost + extra);
             list.Add(new Deal
             {
                 price = cost + extra, gain = gain, must = must,
