@@ -53,7 +53,7 @@ namespace Casino.Tests
 
         [Test] public void The_club_items_open_at_the_second_venue()
         {
-            Open(1);
+            Make.Day(new ItemShop());
             foreach (var t in New) Assert.IsTrue(GameMode.InShop(Catalog.Get(t)) && GameMode.Locked(Catalog.Get(t)), t);
             Open(2);
             foreach (var t in New) Assert.IsFalse(GameMode.Locked(Catalog.Get(t)), t);
@@ -153,8 +153,8 @@ namespace Casino.Tests
             Assert.AreEqual(0, CasinoVenue.Furnish(g));
             Assert.AreEqual((1, 1, 4, 1, 2, 3), (Count("cashier"), Count("chips"), Count("camera"), Count("sofa"), Count("armchair"), Count("column")));
             Assert.AreEqual(0, Count("dancepad") + Count("dj") + Count("loca"), "kulübün eşyası kumarhanede yok");
-            // kasa bankosu kameraların birinden görünür: soygunda işe yarar
-            Assert.IsTrue(Zones.SeesCash(g));
+            foreach (var c in Items.Where(i => i.type == "camera")) Assert.IsNotEmpty(Zones.Reached(world.data, c), "boşa duran kamera");
+            Assert.IsTrue(Items.Any(c => c.type == "camera" && Zones.Reached(world.data, c).Any(i => i.type == "cashier")), "kasa bankosu kamerada");
         }
 
         [Test] public void Both_are_open_from_the_door_to_every_seat_and_room([Values(2, 3)] int tier)
@@ -173,6 +173,13 @@ namespace Casino.Tests
             var front = safe.transform.rotation * Vector3.back;
             // ilk bakışta kamera sol önden bakar: -x ya da -z'ye dönük yüz görünür
             Assert.IsTrue(front.x < -.9f || front.z < -.9f, front.ToString());
+            // kameraya giden yolda uzun makine durmaz
+            var slots = Items.Where(i => i.type == "slot").Select(i => PlacedItem.FootprintOf(i, Catalog.Build(i))).ToList();
+            for (float t = .5f; t < 2.6f; t += .1f)
+            {
+                var at = new Vector2(safe.data.x, safe.data.z) - Vector2.one * (t * .7071f);
+                Assert.IsFalse(slots.Any(s => s.Contains(at, 0)), $"{t:0.0} m önünde makine var");
+            }
         }
     }
 }

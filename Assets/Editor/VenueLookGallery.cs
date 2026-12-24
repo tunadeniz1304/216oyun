@@ -48,11 +48,19 @@ namespace Casino.EditorTools
                 G.Set(Stat.Reputation, 85, "Test");
                 G.Find<CityNights>().Data.holiday = G.Night; // bayram: salon dolsun
                 Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed());
-                while (G.Clock < 34 && G.Phase == Phase.Night) yield return 1;
+                int rested = 0, danced = 0;
+                var floor = W.items.Values.FirstOrDefault(p => p.data.type == "dancepad");
+                while (G.Clock < 34 && G.Phase == Phase.Night)
+                {
+                    rested = Mathf.Max(rested, W.items.Values.Where(p => p.data.type is "loca" or "sofa" or "armchair").Sum(p => p.seats.Count(s => s.user)));
+                    if (floor) danced = Mathf.Max(danced, Crowd.I.all.Count(a => a && Mathf.Abs(a.transform.position.x - floor.data.x) < floor.data.len / 2 && Mathf.Abs(a.transform.position.z - floor.data.z) < floor.data.wid / 2));
+                    yield return 1;
+                }
+                Check(!floor || danced > 0, "pistin üstünden kimse geçmedi");
                 for (var e = Tour(tier, name + "_night"); e.MoveNext();) yield return e.Current;
                 var sim = G.Find<NightShift>().Sim;
                 Check(sim.Plan.tables.Where(t => t.open).Count(t => t.hands == 0) <= 2, $"{tier}: oynanmayan masalar: " + string.Join(", ", sim.Plan.tables.Where(t => t.open && t.hands == 0).Select(t => t.type)));
-                Debug.Log($"KIMLIK {tier}. mekân: {W.data.items.Count} eşya, {sim.Plan.tables.Where(t => t.open).Sum(t => t.seats)} oyun yeri, {sim.Inside.Count} müşteri içeride, dinlenen {W.items.Values.Where(p => p.data.type is "loca" or "sofa" or "armchair").Sum(p => p.seats.Count(s => s.user))}");
+                Debug.Log($"KIMLIK {tier}. mekân: {W.data.items.Count} eşya, {sim.Plan.tables.Where(t => t.open).Sum(t => t.seats)} oyun yeri, {sim.Inside.Count} müşteri içeride, aynı anda en çok {rested} dinlenen, pistte {danced}");
                 G.SkipNight();
                 yield return 10;
                 G.NextDay();

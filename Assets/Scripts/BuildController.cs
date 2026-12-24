@@ -11,7 +11,7 @@ namespace Casino
         public enum Mode { Idle, Place, Move }
         public Mode mode; public PlacedItem selected, ghost; public string problem; public bool snap = true;
         public event System.Action SelectionChanged;
-        ItemData original; bool moveByDrag, valid; Marker mark, hoverMark; PlacedItem press; Vector2 pressAt, rightAt; readonly Dictionary<string, ItemData> last = new(); GameObject grid; Rect gridFor; Vector2 grabOffset;
+        ItemData original; bool moveByDrag, valid; Marker mark, hoverMark; PlacedItem press; Vector2 pressAt, rightAt; readonly Dictionary<string, ItemData> last = new(); int lastLook = 1; GameObject grid; Rect gridFor; Vector2 grabOffset;
         static World W => World.I; static Camera Cam => IsoCamera.I.cam;
         static readonly Color Ok = new(.35f, .85f, .5f), Bad = new(.95f, .3f, .3f), Sel = new(1f, .84f, .42f), Hover = new(1, 1, 1);
 
@@ -20,7 +20,7 @@ namespace Casino
         // ---------- dışarıdan çağrılanlar (arayüz ve kısayollar) ----------
         public void BeginPlace(ItemDef def)
         {
-            if (!GameMode.Building) return; if (GameMode.Locked(def)) { Sfx.Play("no"); Hud.I.Toast(GameMode.LockReason(def), true); return; } Cancel(); Select(null); var d = last.TryGetValue(def.key, out var l) ? l.Clone() : Tycoon.VenueColours.Dress(def.NewData()); d.id = 0; if (GameMode.Playing) { var f = def.NewData(); d.len = f.len; d.wid = f.wid; d.scale = f.scale; d.seats = f.seats; } // karttaki fiyatla aynı olsun
+            if (!GameMode.Building) return; if (GameMode.Locked(def)) { Sfx.Play("no"); Hud.I.Toast(GameMode.LockReason(def), true); return; } Cancel(); Select(null); if (lastLook != Tycoon.VenueColours.Look) { last.Clear(); lastLook = Tycoon.VenueColours.Look; } /* yeni mekânda onun renkleriyle başlanır */ var d = last.TryGetValue(def.key, out var l) ? l.Clone() : Tycoon.VenueColours.Dress(def.NewData()); d.id = 0; if (GameMode.Playing) { var f = def.NewData(); d.len = f.len; d.wid = f.wid; d.scale = f.scale; d.seats = f.seats; } // karttaki fiyatla aynı olsun
             if (Refused(d)) return;
             if (def.wall) { d.rot = l?.rot ?? 0; d.host = 0; if (W.WallsDown) W.ToggleWalls(); }
             StartGhost(d);

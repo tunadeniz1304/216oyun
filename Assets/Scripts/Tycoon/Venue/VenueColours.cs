@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using UnityEngine;
 
 namespace Casino.Tycoon
 {
@@ -28,11 +29,13 @@ namespace Casino.Tycoon
             ["rug"] = (2, Gold), ["rope"] = (0, 0), ["column"] = (0, 0), ["lamp"] = (0, Gold), ["sconce"] = (0, Gold), ["chandelier"] = (0, Gold), ["painting"] = (0, Gold), ["mirror"] = (0, Gold), ["drape"] = (0, Gold),
         };
 
+        /// Eşyaların şu anki rengi: 2 kulüp, 3 kumarhane, 1 kahvehane, menü ve eski modlar.
+        public static int Look => GameMode.HouseEdge && Game.I?.Venue is { tier: 2 or 3 } v ? v.tier : 1;
+
         /// Yeni alınan eşya: rengi hiç seçilmemişse mekânınkini alır.
         public static ItemData Dress(ItemData d)
         {
-            if (!GameMode.HouseEdge || Game.I?.Venue is not { } v) return d;
-            var colours = v.tier == 2 ? club : v.tier == 3 ? casino : null;
+            var colours = Look switch { 2 => club, 3 => casino, _ => null };
             if (colours == null || !colours.TryGetValue(d.type, out var c)) return d;
             var def = Catalog.Get(d.type);
             if (def.a != null && d.colA == def.a.def && c.a < def.a.options.Length) d.colA = c.a;
@@ -44,7 +47,9 @@ namespace Casino.Tycoon
         public static void DressAll()
         {
             if (!World.I) return;
-            World.I.ReplaceAll(World.I.data.items.Select(d => Dress(d.Clone())).ToList());
+            var items = World.I.data.items;
+            if (!Application.isPlaying) { foreach (var d in items) Dress(d); return; } // testte model yeniden kurulamaz, rengi yeter
+            World.I.ReplaceAll(items.Select(d => (old: d, now: Dress(d.Clone()))).Where(x => !x.now.Same(x.old)).Select(x => x.now).ToList());
         }
 
         /// Hazır düzene duvar eşyası asar. host: -1 arka, -2 sağ, -3 ön, -4 kapı duvarı; u: duvarın ortasından. Konamadıysa 1.

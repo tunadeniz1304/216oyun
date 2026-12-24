@@ -26,7 +26,7 @@ namespace Casino
             k.Cylinder(V(0, y + r - .02f, 0), .05f, .05f, Pal.Steel, 10);
             k.Ellipsoid(V(0, y, 0), Vector3.one * r, (yaw, pitch) => (((int)((yaw + 180) / 20) * 7 + (int)((pitch + 90) / 15) * 5) % 4) switch { 0 => Pal.White, 1 => Pal.MirrorBlue, 2 => Pal.LightGray, _ => Pal.Steel }, null, 18, 12, 1);
             s.Light(V(-L / 4, 1.7f, 0), s.A, 4.2f, 2.6f); s.Light(V(L / 4, 1.7f, 0), Pal.GlowPurple, 4.2f, 2.6f);
-            s.Foot(L, W); s.o.height = h;
+            s.Foot(L, W); s.o.nav = new List<Rect>(); s.o.height = h; // halı gibi: üstünde yürünür
         }
 
         /// Neonlu masa, iki pikap, mikser, dizüstü, arkada ışıklı seviye panosu, iki yanda hoparlör kulesi.
