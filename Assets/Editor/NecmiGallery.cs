@@ -26,12 +26,25 @@ namespace Casino.EditorTools
             while (Events.Card != null) { if (Events.Card.result == null && Events.Card.choices.LastOrDefault(c => c.why == null) is { } open) Events.Pick(open.key); Events.Continue(); }
         }
 
+        /// Baskının gelmeyeceği bir oyun: ısı bu kadar yüksekken baskın kartı raporun önüne geçerdi.
+        static void NoRaids(int from, int to)
+        {
+            int night = G.Core.night;
+            for (G.Core.seed = 0; G.Core.seed < 100000; G.Core.seed++)
+            {
+                bool quiet = true;
+                for (int n = from; n <= to && quiet; n++) { G.Core.night = n; quiet = G.Dice("raid").NextDouble() >= (n < from + 3 ? .7f : .35f); }
+                if (quiet) break;
+            }
+            G.Core.night = night;
+        }
+
         static IEnumerator Walk()
         {
             GameRunner.I.StartNew(); yield return 5;
             Check(G.Find<Moving>().Jump(2) == null, "kulübe geçilemedi"); yield return 2;
             IntroStage.I.End(); G.Set(Stat.Cash, 60000, "Test"); yield return 2;
-            Check(ClubVenue.Furnish(G) == 0, "eşyaların hepsi sığmadı"); G.Set(Stat.Reputation, 70, "Test"); G.Core.night = 10; yield return Quiet;
+            Check(ClubVenue.Furnish(G) == 0, "eşyaların hepsi sığmadı"); G.Set(Stat.Reputation, 70, "Test"); NoRaids(10, 20); G.Core.night = 10; yield return Quiet;
             KeepCard = true;
 
             var lines = new List<string>();
@@ -51,7 +64,9 @@ namespace Casino.EditorTools
             for (int n = 0; n < 6; n++)
             {
                 for (Events.Step(); Events.Card != null; Events.Step()) Clear();
-                G.Set(Stat.Heat, 95, "Test"); G.SkipNight(); yield return Quiet;
+                G.Set(Stat.Heat, 95, "Test"); G.SkipNight();
+                for (int i = 0; i < 300 && G.Phase != Phase.Report; i++) { Clear(); yield return 1; }
+                yield return Quiet;
                 Check(G.Phase == Phase.Report && G.Get(Stat.Heat) >= 60, $"rapor yok ya da ısı düştü: {G.Phase}, {G.Get(Stat.Heat)}");
                 if (Book == null) { Problems.Add("rapor yok"); break; }
                 said.Add(Book.Q<Label>(className: "rp-line").text); topics.Add(G.Find<ReportScreen>().Data.topic);
