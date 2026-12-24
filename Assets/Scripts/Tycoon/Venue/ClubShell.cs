@@ -113,25 +113,25 @@ namespace Casino
 
         // ---------- giriş ----------
         /// Çelik kanatlı kapı.
-        public static void Door(MeshKit k, HallState fix)
+        public static void Door(MeshKit k, HallState fix, bool leaves = true)
         {
-            Pal leaf = Painted(fix) ? Pal.SteelDark : Pal.Iron;
             float w = World.DoorWidth, h = 2.2f, z = T / 2;
             foreach (int e in new[] { -1, 1 }) k.Box(V(e * (w / 2 + .05f), h / 2, z), V(.16f, h, T + .08f), Pal.Black, .02f);
             k.Box(V(0, h + .07f, z), V(w + .26f, .16f, T + .1f), Pal.Black, .02f);
-            foreach (int e in new[] { -1, 1 }) // kanatlar içeri açık durur
+            if (leaves) foreach (int e in new[] { -1, 1 }) { k.Push(V(e * (w / 2 - .03f), 0, 0), Quaternion.Euler(0, e * 82, 0)); Leaf(k, e, fix); k.Pop(); }
+        }
+        /// Demir kanat. Menteşesi başlangıçta, e yanından ortaya uzanır.
+        public static void Leaf(MeshKit k, int e, HallState fix)
+        {
+            Pal leaf = Painted(fix) ? Pal.SteelDark : Pal.Iron;
+            const float h = 2.2f; float s = -e * .42f;
+            k.Box(V(s, h / 2, 0), V(.82f, h - .04f, .05f), leaf, .012f);
+            foreach (float q in new[] { -.032f, .032f })
             {
-                k.Push(V(e * (w / 2 - .03f), 0, 0), Quaternion.Euler(0, e * 82, 0));
-                float s = -e * .42f;
-                k.Box(V(s, h / 2, 0), V(.82f, h - .04f, .05f), leaf, .012f);
-                foreach (float q in new[] { -.032f, .032f })
-                {
-                    k.Box(V(s, .5f, q), V(.62f, .62f, .012f), Pal.Charcoal, .006f);
-                    k.Box(V(s, 1.55f, q), V(.62f, .8f, .012f), Pal.Charcoal, .006f);
-                }
-                foreach (float q in new[] { -.06f, .06f }) k.Rod(V(s - e * .3f, .85f, q), V(s - e * .3f, 1.35f, q), .018f, Pal.Steel, 6);
-                k.Pop();
+                k.Box(V(s, .5f, q), V(.62f, .62f, .012f), Pal.Charcoal, .006f);
+                k.Box(V(s, 1.55f, q), V(.62f, .8f, .012f), Pal.Charcoal, .006f);
             }
+            foreach (float q in new[] { -.06f, .06f }) k.Rod(V(s - e * .3f, .85f, q), V(s - e * .3f, 1.35f, q), .018f, Pal.Steel, 6);
         }
 
         /// Kapının neonu: dışarıda ve içeride kapıyı çeviren boru. front: ön yüzü yenilenmiş kapı.
