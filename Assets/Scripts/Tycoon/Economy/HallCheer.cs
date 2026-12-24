@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Casino.Tycoon
 {
     /// Büyük kazancı salon da görür (#509): kazanan uzun sevinir, yakındaki birkaç misafir ve krupiye o masaya bakar, masanın üstünde para parlar.
-    /// Hesaba karışmaz, yalnız görüntüdür. Bütün sayılar öneri.
+    /// Zar dururken, top dönerken kimse sevinmez: tepki sonuç masada görününce başlar. Hesaba karışmaz, yalnız görüntüdür. Bütün sayılar öneri.
     public class HallCheer
     {
         /// Kazananın sevinci, saniye.
@@ -15,6 +15,14 @@ namespace Casino.Tycoon
         public const int SameTable = 2;
         /// Dolu kumarhanede büyük kazanç sık gelir. Aynı köşe bu kadar saniye yeniden dönüp bakmaz, salonda da iki tepkinin arası en az bu kadar olur.
         public const float RestHere = 9, RestHall = 1.5f;
+
+        /// Makinenin ekranı sonucu bu kadar saniyede gösterir (ScreenArt.End, slotta üç makara). Sonuç görünmezse tepki en geç bu kadar bekler.
+        public const float Machine = 1.1f, Latest = 5.5f;
+
+        class Win { public Agent who; public PlacedItem item; public int seat; public float at; }
+        readonly List<Win> waiting = new();
+        /// Kazananın sevinci başladı: başındaki simge ve ses.
+        public System.Action<Agent> Started;
 
         readonly List<(Vector2 at, float until)> seen = new();
         readonly List<Agent> close = new();
@@ -27,14 +35,44 @@ namespace Casino.Tycoon
         public Agent Winner { get; private set; }
         public List<Agent> Watching { get; private set; } = new();
 
-        public void Clear() { seen.Clear(); next = 0; Wins = Noticed = 0; Winner = null; Watching = new(); WinSpark.HideAll(); }
+        public void Clear() { seen.Clear(); waiting.Clear(); next = 0; Wins = Noticed = 0; Winner = null; Watching = new(); WinSpark.HideAll(); }
 
-        /// a, item'da büyük kazandı. now: gecenin saniyesi. Çevresi de tepki verdiyse true.
-        public bool Won(Agent a, PlacedItem item, float now)
+        /// a, item'da büyük kazandı. now: gecenin saniyesi.
+        public void Won(Agent a, PlacedItem item, float now)
         {
             Wins++;
+            if (waiting.Exists(w => w.who == a)) return; // aynı atışta görünecek
+            waiting.Add(new Win { who = a, item = item, seat = Playing(a, item) ? item.seats.IndexOf(a.seat) : -1, at = now });
+            Tick(now);
+        }
+
+        /// Sonucu görünen kazançların tepkisini başlatır.
+        public void Tick(float now)
+        {
+            for (int i = 0; i < waiting.Count; i++)
+            {
+                var w = waiting[i];
+                if (w.who && Playing(w.who, w.item) && !Shown(w, now - w.at) && now - w.at < Latest) continue;
+                waiting.RemoveAt(i--);
+                if (!w.who || w.who.wantsOut) continue;
+                Started?.Invoke(w.who);
+                React(w.who, w.item, now);
+            }
+        }
+
+        static bool Playing(Agent a, PlacedItem item) => item && a.Using && a.seat.item == item;
+        static bool Shown(Win w, float passed)
+        {
+            if (w.item.Ball != null) return !w.item.Ball.Spinning;
+            if (w.item.Bets?.Toss is { } toss) return toss.Landed && w.item.Bets.InHand(w.seat) && w.item.Bets.Won(w.seat);
+            return passed >= (w.item.Screens.Count > 0 ? Machine : 0);
+        }
+
+        /// Kazanan sevinir. Çevresi de tepki verdiyse true. Daha masaya varmamış olan yalnız simgesini alır.
+        public bool React(Agent a, PlacedItem item, float now)
+        {
+            if (!Playing(a, item)) return false;
             a.Celebrate(Random.Range(JoyMin, JoyMax));
-            if (!item || !a.Using || a.seat.item != item) return false; // daha masaya varmadı
             seen.RemoveAll(s => s.until <= now);
             if (now < next || seen.Exists(s => (s.at - a.Pos2).sqrMagnitude < Near * Near)) return false;
             next = now + RestHall;

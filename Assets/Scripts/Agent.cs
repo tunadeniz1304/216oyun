@@ -66,7 +66,7 @@ namespace Casino
             if (GameMode.InNight && role is Role.Guest or Role.Rich && GameMode.InNight && seat.spec.kind is SeatKind.Table or SeatKind.Slot && GameMode.InNight && (betIn -= dt) <= 0) { betIn = Economy.BetEvery * Random.Range(.8f, 1.2f); GameMode.Bet(this, seat.item); if (seat == null) return; }
             if (sad > 0 && cheer >= 0) { body.act = Act.Sad; return; } if (body.act == Act.Sad) SetUseAct();
             if (cheer < 0 && seat.spec.kind is SeatKind.Table or SeatKind.Slot && cheer < 0) { body.act = Act.Cheer; if (cheer < -joy) { cheer = Random.Range(12f, 40f); joy = ShortJoy; SetUseAct(); } } else if (seat.spec.kind == SeatKind.Dealer) body.act = C.HasPlayers(seat.item) ? Act.Deal : Act.Idle;
-            if (role is Role.Guest or Role.Rich && (timer <= 0 || wantsOut && !cashing)) StandUp();
+            if (role is Role.Guest or Role.Rich && !Rejoicing && (timer <= 0 || wantsOut && !cashing)) StandUp();
         }
 
         void SetUseAct()
@@ -116,8 +116,9 @@ namespace Casino
         /// Kısa sevinç ya da üzüntü. Uzun sevinç sürerken gelen küçük kazanç onu yeniden başlatmaz.
         public void React(bool win) { if (!win) sad = 1.6f; else if (cheer >= 0 || joy <= ShortJoy) { cheer = -.01f; joy = ShortJoy; } }
         const float ShortJoy = 1.4f; float joy = ShortJoy;
-        /// Büyük kazandı: sec saniye sevinir, bitmeden masadan kalkmaz (House Edge).
-        public void Celebrate(float sec) { cheer = -.01f; joy = sec; sad = 0; timer = Mathf.Max(timer, sec + .3f); }
+        /// Büyük kazandı: sec saniye sevinir (House Edge). Gitme vakti gelse de sevinci bitmeden kalkmaz.
+        public void Celebrate(float sec) { cheer = -.01f; joy = sec; sad = 0; }
+        bool Rejoicing => joy > ShortJoy && cheer < 0 && cheer >= -joy && st == St.Use;
         /// wait saniye sonra kısa süre p'ye bakar: oturan başını çevirir, ayaktaki olduğu yerde döner.
         public void Glance(Vector3 p, float wait, float sec) => glance = Casino.Glance.At(this, p, wait, sec);
         public bool Glancing => glance && glance.On; Glance glance;
@@ -129,7 +130,7 @@ namespace Casino
         public bool GoNear(Vector2 p, Act a, float sec, Vector3? face = null) => Nav.Nearest(p, 2.5f, out var q, Mathf.Max(1, Nav.Region(C.DoorInside))) && Go(q, () => { body.act = a; timer = sec; if (face is { } f) Face(f); });
         public void Halt(Act a, float sec) { if (st is St.Walk or St.Think) { path.Clear(); arrive = null; st = St.Think; body.act = a; timer = sec; } }
         /// Elindeki işi bırakıp çıkışa yönelir.
-        public void SendOut() { wantsOut = true; cashed = true; brain = null; if (st is St.Use or St.SitDown) StandUp(); else if (st is St.Walk) { if (seat != null) { seat.user = null; seat = null; } path.Clear(); arrive = null; st = St.Think; timer = 0; } else if (st == St.Think) timer = 0; }
+        public void SendOut() { wantsOut = true; cashed = true; brain = null; if (Rejoicing) return; if (st is St.Use or St.SitDown) StandUp(); else if (st is St.Walk) { if (seat != null) { seat.user = null; seat = null; } path.Clear(); arrive = null; st = St.Think; timer = 0; } else if (st == St.Think) timer = 0; }
 
         void GoOut() {
             if (GameMode.InNight && role == Role.Guest && !cashed) { cashed = true; var s = C.CashierSpot(); if (s != null) { cashing = true; GoSeat(s); if (seat != null) return; cashing = false; } } cashing = false; if (Go(C.DoorInside, null)) st = St.Leave; else { timer = 2; if (++stuck > 3) C.Gone(this); } }

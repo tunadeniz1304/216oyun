@@ -59,7 +59,7 @@ namespace Casino.Tests
         [Test] public void Big_winner_cheers_for_two_to_three_seconds()
         {
             var table = Put("hilo", 0, 0); var a = Fill(table).First(x => x.role == Role.Guest);
-            for (int i = 0; i < 20; i++) { new HallCheer().Won(a, table, 0); Assert.That(Joy(a), Is.InRange(2f, 3f)); }
+            for (int i = 0; i < 20; i++) { new HallCheer().React(a, table, 0); Assert.That(Joy(a), Is.InRange(2f, 3f)); }
             Assert.AreEqual(Act.PlayTable, a.body.act, "sonra oyuna döner");
         }
 
@@ -79,13 +79,23 @@ namespace Casino.Tests
             Assert.That(1.5f + Joy(a), Is.InRange(2.3f, 2.8f));
         }
 
+        [Test] public void Winner_whose_time_is_up_leaves_after_the_cheer()
+        {
+            var table = Put("hilo", 0, 0); var a = Fill(table).First(x => x.role == Role.Guest);
+            a.Celebrate(2.5f); a.Step(.05f); a.SendOut();
+            float t = .05f; for (; t < 10 && a.StateName == "Use"; t += .05f) { Assert.AreEqual(Act.Cheer, a.body.act); a.Step(.05f); }
+            Assert.That(t, Is.InRange(2.3f, 2.8f)); Assert.AreEqual("StandUp", a.StateName); Assert.IsNull(a.seat);
+            var other = Fill(table).First(x => x.role == Role.Guest && x.seat != null); other.React(true); other.Step(.05f); other.SendOut();
+            Assert.AreEqual("StandUp", other.StateName, "kısa sevinç bekletmez");
+        }
+
         // ---------- bakanlar ----------
         [Test] public void Dealer_and_nearest_guests_look()
         {
             var table = Put("roulette", -1, 0); var people = Fill(table); var winner = people.First(a => a.role == Role.Guest);
             var beside = Standing(winner.Pos2.x - 1.6f, winner.Pos2.y - 1.2f); var far = Standing(7, 6);
             var cheer = new HallCheer();
-            Assert.IsTrue(cheer.Won(winner, table, 10));
+            Assert.IsTrue(cheer.React(winner, table, 10));
             Assert.AreSame(winner, cheer.Winner);
             Assert.AreEqual(1, cheer.Watching.Count(a => a.role == Role.Dealer), "krupiye");
             Assert.AreEqual(HallCheer.Most, cheer.Watching.Count(a => a.role == Role.Guest));
@@ -99,7 +109,7 @@ namespace Casino.Tests
         {
             var table = Put("slot", 0, 0); var a = Person(Role.Guest, table.seats.First(s => s.spec.kind == SeatKind.Slot));
             var cheer = new HallCheer();
-            Assert.IsTrue(cheer.Won(a, table, 0)); Assert.IsEmpty(cheer.Watching); Assert.AreEqual(1, WinSpark.Shown);
+            Assert.IsTrue(cheer.React(a, table, 0)); Assert.IsEmpty(cheer.Watching); Assert.AreEqual(1, WinSpark.Shown);
             cheer.Clear(); Assert.AreEqual(0, WinSpark.Shown, "gece bitince söner");
         }
 
@@ -108,24 +118,75 @@ namespace Casino.Tests
             var table = Put("slot", 0, 0); var winner = Person(Role.Guest, table.seats.First(s => s.spec.kind == SeatKind.Slot));
             var leaving = Standing(-1.5f, -1.5f); leaving.wantsOut = true;
             var fighter = Standing(1.5f, -1.5f); fighter.Halt(Act.Fight, 5);
-            var cheer = new HallCheer(); cheer.Won(winner, table, 0);
+            var cheer = new HallCheer(); cheer.React(winner, table, 0);
             Assert.IsEmpty(cheer.Watching);
         }
 
         [Test] public void Same_corner_looks_once_in_a_while()
         {
             var table = Put("hilo", 0, 0); var guests = Fill(table).Where(a => a.role == Role.Guest).ToList(); var cheer = new HallCheer();
-            Assert.IsTrue(cheer.Won(guests[0], table, 10));
-            Assert.IsFalse(cheer.Won(guests[1], table, 12), "az önce baktılar");
+            Assert.IsTrue(cheer.React(guests[0], table, 10));
+            Assert.IsFalse(cheer.React(guests[1], table, 12), "az önce baktılar");
             guests[1].Step(.05f); Assert.AreEqual(Act.Cheer, guests[1].body.act, "kazanan yine sevinir");
-            Assert.IsTrue(cheer.Won(guests[1], table, 10 + HallCheer.RestHere + .1f));
-            Assert.AreEqual(3, cheer.Wins); Assert.AreEqual(2, cheer.Noticed);
+            Assert.IsTrue(cheer.React(guests[1], table, 10 + HallCheer.RestHere + .1f));
+            Assert.AreEqual(2, cheer.Noticed);
         }
 
-        [Test] public void Walking_winner_only_cheers()
+        [Test] public void Winner_who_is_not_at_the_table_gets_only_the_icon()
         {
-            var table = Put("hilo", 0, 0); var a = Standing(-3, -3); var cheer = new HallCheer();
-            Assert.IsFalse(cheer.Won(a, table, 0)); Assert.AreEqual(0, WinSpark.Shown);
+            var table = Put("hilo", 0, 0); var a = Standing(-3, -3); var cheer = new HallCheer(); int icons = 0; cheer.Started = _ => icons++;
+            cheer.Won(a, table, 0);
+            Assert.AreEqual(1, icons); Assert.AreEqual(0, cheer.Noticed); Assert.AreEqual(0, WinSpark.Shown); Assert.AreEqual(Act.Look, a.body.act);
+        }
+
+        // ---------- sonuç görününce ----------
+        /// Masayı ve geceyi birlikte ilerletir; tepki başlayınca geçen süreyi verir.
+        static float Until(HallCheer cheer, PlacedItem table, float most, System.Action onStart = null)
+        {
+            bool started = false; cheer.Started = _ => started = true; var taken = table.seats.Select(s => !s.IsStaff && s.user).ToList(); float t = 0;
+            for (; t < most && !started; t += .05f) { table.Ball?.Step(.05f, true); table.Bets?.Step(.05f, taken, table.Ball == null || !table.Ball.Spinning); cheer.Tick(t); }
+            if (started) onStart?.Invoke();
+            return started ? t : -1;
+        }
+
+        [Test] public void Nobody_cheers_before_the_ball_drops()
+        {
+            var table = Put("roulette", 0, 0); var a = Fill(table).First(x => x.role == Role.Guest); var cheer = new HallCheer();
+            table.Hand(); Assert.IsTrue(table.Ball.Spinning);
+            cheer.Won(a, table, 0); a.Step(.05f); Assert.AreNotEqual(Act.Cheer, a.body.act, "top dönüyor");
+            Assert.That(Until(cheer, table, 9, () => Assert.IsFalse(table.Ball.Spinning)), Is.InRange(RouletteBall.Seconds - .1f, RouletteBall.Seconds + .2f));
+            a.Step(.05f); Assert.AreEqual(Act.Cheer, a.body.act); Assert.AreEqual(1, cheer.Noticed);
+        }
+
+        [TestCase("barbut"), TestCase("hilo")] public void Nobody_cheers_before_the_throw_lands(string type)
+        {
+            var table = Put(type, 0, 0); var a = Fill(table).First(x => x.role == Role.Guest); var cheer = new HallCheer(); int seat = table.seats.IndexOf(a.seat);
+            table.Bets.Step(.05f, table.seats.Select(s => !s.IsStaff && s.user).ToList(), true); // oturdular
+            table.Hand(); table.Bets.Played(seat, -400); cheer.Won(a, table, 0);
+            float at = Until(cheer, table, 9, () => { Assert.IsTrue(table.Bets.Toss.Landed); Assert.IsTrue(table.Bets.Won(seat)); });
+            Assert.That(at, Is.InRange(TableThrow.Land - .1f, HallCheer.Latest - .5f), "beklemeden zar durunca");
+        }
+
+        [Test] public void Slot_waits_for_the_reels()
+        {
+            var bank = Put("slot", 0, 0); var a = Person(Role.Guest, bank.seats.First(s => s.spec.kind == SeatKind.Slot)); var cheer = new HallCheer();
+            Assert.Greater(bank.Screens.Count, 0); Assert.GreaterOrEqual(HallCheer.Machine, ScreenArt.End(new SlotRound()), "üçüncü makara durmuş olur");
+            cheer.Won(a, bank, 0); Assert.That(Until(cheer, bank, 9), Is.InRange(HallCheer.Machine - .1f, HallCheer.Machine + .15f));
+        }
+
+        [Test] public void Wins_in_the_same_throw_are_one_cheer()
+        {
+            var bank = Put("slot", 0, 0); var a = Person(Role.Guest, bank.seats.First(s => s.spec.kind == SeatKind.Slot)); var cheer = new HallCheer(); int started = 0; cheer.Started = _ => started++;
+            cheer.Won(a, bank, 0); cheer.Won(a, bank, .5f); for (float t = .5f; t < 3; t += .1f) cheer.Tick(t);
+            Assert.AreEqual(2, cheer.Wins); Assert.AreEqual(1, started);
+        }
+
+        [Test] public void Hidden_result_does_not_wait_forever_and_a_leaver_is_dropped()
+        {
+            var table = Put("roulette", 0, 0); var guests = Fill(table).Where(x => x.role == Role.Guest).ToList(); var cheer = new HallCheer(); int started = 0; cheer.Started = _ => started++;
+            table.Hand(); cheer.Won(guests[0], table, 0); cheer.Won(guests[1], table, 0); guests[1].wantsOut = true;
+            cheer.Tick(HallCheer.Latest - .1f); Assert.AreEqual(0, started, "top hiç durmadı");
+            cheer.Tick(HallCheer.Latest + .1f); Assert.AreEqual(1, started, "giden sayılmaz");
         }
 
         // ---------- baş ----------

@@ -64,6 +64,7 @@ namespace Casino.EditorTools
             yield return 50;
             Debug.Log($"SEVİNÇ {name}: {item.data.type}, üst {item.built.height * item.data.scale:0.00} m, bakan {watching.Count}: " +
                 string.Join(", ", watching.Select(a => $"{a.role} {(a.seat?.item == item ? "aynı masa" : a.StateName)} {(a.Pos2 - winner.Pos2).magnitude:0.0} m")));
+            Check(!(item.Ball?.Spinning ?? false) && (item.Bets?.Toss == null || item.Bets.Toss.Landed), name + ": sonuç görünmeden sevindiler");
             if (dealer) Check(watching.Any(a => a.role == Role.Dealer), name + ": krupiye bakmıyor");
 
             Hud.I.SetSpeed(1);
