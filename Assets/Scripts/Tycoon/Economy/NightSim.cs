@@ -25,6 +25,8 @@ namespace Casino.Tycoon
         public bool vip;
         /// Yakındaki klima ve kanepenin burada oynayanın keyfine kattığı (Zones).
         public float near;
+        /// Burada oynayan ne kadar uzun kalır? Yanında koltuk takımı varsa 1'den büyük (Zones).
+        public float stay = 1;
         /// Bu geceki kazanç, el sayısı ve oynanan para.
         public int take, hands, bets; public readonly List<Guest> players = new(); double behind, last;
         /// Usta krupiye daha hızlı oynatır; makinede ve çarkta krupiye yoktur.
@@ -130,7 +132,7 @@ namespace Casino.Tycoon
             if (g.table is { open: false }) Stand(g);
             if (g.table == null) { if (Choose(g) is { } t) { g.table = t; t.players.Add(g); g.waited = 0; g.next = NightNumbers.WalkTime; g.bet = Bet(g, t); Seated?.Invoke(g); } else if ((g.waited += Step) > NightNumbers.Patience) Go(g, g.hands > 0 || Plan.show ? Leave.Done : Leave.NoSeat); return; }
             if ((g.next -= Step) <= 0) { Hand(g); if (g.why != Leave.None) return; }
-            if ((g.stay -= Step) <= 0) Go(g, Leave.Done);
+            if ((g.stay -= Step / g.table.stay) <= 0) Go(g, Leave.Done);
         }
 
         /// Boş yeri olan masalardan biri; payı hoşgörüsünü aşan masa daha az seçilir. VIP masasına yalnız zengin müşteri oturur; orada yer varken başka masaya bakmaz. Balina yalnız beğendiği VIP masasına oturur.

@@ -287,6 +287,7 @@ m.Times(Renovation.PriceTimes, .5f, "First renovation");   // tadilat bedeline i
 ```csharp
 Zones.Covers(hall, aircon, table);   // alan bu eşyayı kapsıyor mu? Duvardan geçmez
 Zones.Mood(G, table);                // yakındaki klima ve kanepenin keyfe kattığı, GameTable.near
+Zones.Stay(G, table);                // koltuk takımının yanında oynayan ne kadar uzun kalır, GameTable.stay
 Zones.Sees(G, w.table);              // çalışan bir kamera bu masayı görüyor mu?
 Zones.Hidden(d);                     // müşterinin girmediği odada mı? Appeal ve Comfort sayılmaz
 ```
