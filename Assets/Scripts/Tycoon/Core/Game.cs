@@ -145,8 +145,9 @@ namespace Casino.Tycoon
 
         void Go(Phase p) { Phase = p; asked = null; PhaseChanged?.Invoke(); }
 
-        /// 21:00 ile 03:00 arası.
-        public string ClockText { get { int m = 21 * 60 + (int)(36 * Mathf.Clamp01(Clock / Tuning.NightLength)) * 10; return $"{m / 60 % 24:00}:{m % 60:00}"; } }
+        /// Oyunun saati, gün başından dakika: gece 21:00 ile 03:00 arası onar onar, gündüz 21:00 (duvar saatinde dokuz). Duvar saati de bunu gösterir.
+        public int Minutes => 21 * 60 + (Phase == Phase.Day ? 0 : (int)(36 * Mathf.Clamp01(Clock / Tuning.NightLength)) * 10);
+        public string ClockText => $"{Minutes / 60 % 24:00}:{Minutes % 60:00}";
 
         // ---------- göstergeler ----------
         public int Cash => Mathf.RoundToInt(Core.stats[0]);
