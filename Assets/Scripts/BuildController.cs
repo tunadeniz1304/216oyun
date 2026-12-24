@@ -20,7 +20,7 @@ namespace Casino
         // ---------- dışarıdan çağrılanlar (arayüz ve kısayollar) ----------
         public void BeginPlace(ItemDef def)
         {
-            if (!GameMode.Building) return; if (GameMode.Locked(def)) { Sfx.Play("no"); Hud.I.Toast(GameMode.LockReason(def), true); return; } Cancel(); Select(null); var d = last.TryGetValue(def.key, out var l) ? l.Clone() : def.NewData(); d.id = 0; if (GameMode.Playing) { var f = def.NewData(); d.len = f.len; d.wid = f.wid; d.scale = f.scale; d.seats = f.seats; } // karttaki fiyatla aynı olsun
+            if (!GameMode.Building) return; if (GameMode.Locked(def)) { Sfx.Play("no"); Hud.I.Toast(GameMode.LockReason(def), true); return; } Cancel(); Select(null); var d = last.TryGetValue(def.key, out var l) ? l.Clone() : Tycoon.VenueColours.Dress(def.NewData()); d.id = 0; if (GameMode.Playing) { var f = def.NewData(); d.len = f.len; d.wid = f.wid; d.scale = f.scale; d.seats = f.seats; } // karttaki fiyatla aynı olsun
             if (Refused(d)) return;
             if (def.wall) { d.rot = l?.rot ?? 0; d.host = 0; if (W.WallsDown) W.ToggleWalls(); }
             StartGhost(d);

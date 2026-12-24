@@ -25,14 +25,17 @@ namespace Casino.Tycoon
         public static void Upgrade(VenueData v) { if (v.tier == 2) VenueKit.Upgrade(v, Hall(), DanceFloor); }
 
         // ---------- deneme ----------
-        /// Kalabalık gecenin eşyaları: salonda altı oyunun hepsi. F1 menüsü ve hız ölçümü (ClubGallery, #337) kullanır.
+        /// Kalabalık gecenin eşyaları: ortada ışıklı pist, arka duvarda DJ kabini ve iki yanında localar (#555), çevrelerinde altı oyunun hepsi.
+        /// F1 menüsü ve hız ölçümü (ClubGallery, #337) kullanır.
         static readonly (string type, float x, float z, float rot, float len)[] Crowded =
         {
-            ("slot", -7f, 5.4f, 0, 7), ("slot", -1.2f, 5.4f, 0, 7), ("rocket", 2.6f, 5.4f, 0, 0), ("rocket", 3.7f, 5.4f, 0, 0), ("mines", 4.8f, 5.4f, 0, 0), ("mines", 5.9f, 5.4f, 0, 0),
-            ("fortune", 9.1f, 3.6f, 90, 0),
-            ("roulette", -5.6f, 2.3f, 0, 4), ("roulette", -.6f, 2.3f, 0, 4), ("roulette", 4.4f, 2.3f, 0, 4),
-            ("blackjack", -5.6f, -.8f, 0, 3), ("blackjack", -.6f, -.8f, 0, 3), ("blackjack", 4.4f, -.8f, 0, 3),
-            ("roulette", -5.6f, -4.3f, 0, 4), ("roulette", -.6f, -4.3f, 0, 4), ("roulette", 4.4f, -4.3f, 0, 4),
+            ("dancepad", -.3f, 1f, 0, 0), ("dj", -.3f, 5.45f, 0, 0),
+            ("loca", -3.35f, 5.4f, 0, 0), ("loca", 2.75f, 5.4f, 0, 0), ("coffee", -3.35f, 4.35f, 0, 0), ("coffee", 2.75f, 4.35f, 0, 0),
+            ("slot", -7.2f, 5.4f, 0, 7), ("slot", 6.7f, 5.4f, 0, 7),
+            ("fortune", 9.1f, 2.4f, 90, 0), ("rocket", 9.4f, -.2f, 90, 0), ("rocket", 9.4f, -1.3f, 90, 0), ("mines", 9.4f, -2.4f, 90, 0), ("mines", 9.4f, -3.5f, 90, 0),
+            ("roulette", -5.7f, 2.3f, 0, 4), ("roulette", 5f, 2.3f, 0, 4),
+            ("blackjack", -5.7f, -.8f, 0, 3), ("blackjack", 5f, -.8f, 0, 3),
+            ("roulette", -5.7f, -4.1f, 0, 4), ("roulette", -.3f, -4.1f, 0, 4), ("roulette", 5f, -4.1f, 0, 4),
         };
 
         /// Odaların eşyası. x ve z odanın sol ön köşesinden.
@@ -41,7 +44,7 @@ namespace Casino.Tycoon
             (RoomKind.Toilet, "wc", 1.6f, .45f, 90, 0, 1), (RoomKind.Toilet, "wc", 1.6f, 1.50f, 90, 0, 1), (RoomKind.Toilet, "wc", 1.65f, 2.88f, 90, 0, 0),
             (RoomKind.Bar, "bar", 2.05f, 1.7f, 90, 2.8f, 0), (RoomKind.Bar, "barshelf", 3.43f, 1.7f, 90, 2.4f, 0),
             (RoomKind.SlotHall, "slot", .7f, 1.6f, 270, 4, 4), (RoomKind.SlotHall, "slot", 3.7f, 1.6f, 90, 4, 4),
-            (RoomKind.Vault, "safe", .45f, .5f, 270, 0, 0),
+            (RoomKind.Vault, "safe", .5f, 1.6f, 0, 0, 0), // kapısı kameraya bakar
             (RoomKind.Vip, "blackjack", 1.4f, 1.6f, 180, 2.2f, 0), (RoomKind.Vip, "roulette", 3.95f, 1.6f, 180, 2.4f, 0),
         };
 
@@ -50,6 +53,10 @@ namespace Casino.Tycoon
         {
             int left = VenueKit.Furnish(g, Crowded, InRooms, rooms);
             left += AddToiletDivider(g, 1.48f, 2.18f, 1.04f);
+            // DJ'in iki yanında ışık şeridi, sağ duvarda neon ve kameralar
+            left += VenueColours.Hang(g, "led", -1, -3.35f) + VenueColours.Hang(g, "led", -1, 2.75f) + VenueColours.Hang(g, "neon", -2, 0, 3);
+            left += VenueColours.Hang(g, "camera", -1, -9.4f, 2) + VenueColours.Hang(g, "camera", -2, 5.2f, 1);
+            VenueColours.DressAll();
             return left;
         }
 
