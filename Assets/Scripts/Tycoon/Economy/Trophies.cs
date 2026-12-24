@@ -19,6 +19,27 @@ namespace Casino.Tycoon
             return null;
         }
 
+        /// Salonda kimsenin kullanmadığı numara.
+        static int FreshId(LayoutData l)
+        {
+            foreach (var i in l.items) l.nextId = Math.Max(l.nextId, i.id + 1);
+            return l.nextId++;
+        }
+
+        /// #542'den önceki kayıtlarda kupa başka bir eşyanın numarasını taşıyabiliyordu: duvarda görünmüyor, seçince öteki eşya açılıyordu.
+        /// Kupaya yeni numara verir, öteki eşyaya dokunmaz. true: onarıldı.
+        public static bool Repair(LayoutData l)
+        {
+            bool any = false;
+            foreach (var t in l.items)
+            {
+                if (!Is(t.type) || !l.items.Exists(i => i != t && i.id == t.id)) continue;
+                t.id = FreshId(l);
+                any = true;
+            }
+            return any;
+        }
+
         static int full = -1; // duvarda yer bulunamayan salonun sürümü
 
         /// Bekleyen kupayı arka duvarlardan birine asar. Yer yoksa salon değişene kadar yeniden denemez.
@@ -33,12 +54,13 @@ namespace Casino.Tycoon
                 if (Hud.I) Hud.I.Toast(NoSpace, true);
                 return false;
             }
+            // Eski hâllerde aynı yerde başka bir süs olabilir. Önce silinir: Extend eski hâllere de aynı işi yapar, kupanın numarası orada değişiyordu.
+            World.I.ClearUndo();
             World.I.Extend(l =>
             {
-                d.id = l.nextId++;
+                d.id = FreshId(l);
                 l.items.Add(d);
             });
-            World.I.ClearUndo(); // eski hâllerde aynı yerde başka bir süs olabilir
             return true;
         }
     }
