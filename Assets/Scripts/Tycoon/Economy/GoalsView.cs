@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 
 namespace Casino.Tycoon
 {
-    /// Sağ üst köşe: sıradaki mekâna ne kadar kaldı ve açık hedefler. Hedef bitince altında birkaç saniye kutlama kartı durur.
+    /// Sağ üst köşe: sıradaki mekâna ne kadar kaldı ve açık hedefler. Hedef bitince üst ortada birkaç saniye kutlama kartı durur.
     /// Kural yazmaz: şartları haritaya (CityMap.CanBuy), hedefleri Goals'a sorar.
     public class GoalsView : MonoBehaviour
     {
@@ -91,7 +91,7 @@ namespace Casino.Tycoon
             var open = goals.Open;
             var late = game.Find<LateGoals>();
             bool nothingLeft = LateGoals.NothingLeftToBuy(game);
-            var lateGoal = open.Count == 0 ? late?.Current : null;
+            var lateGoal = late?.Current;
             bool canAffordGala = game.Cash >= LateGoalNumbers.GalaFee;
 
             string now = $"{goals.Title}|{game.Phase}|{nothingLeft}|{lateGoal?.key}|{late?.Earned}|{late?.CanShowGala}|{late?.GalaBooked}|{late?.GalaWait}|{canAffordGala}";
@@ -128,14 +128,16 @@ namespace Casino.Tycoon
             if (open.Count > 0)
             {
                 list.Add(Hud.Text("GOALS", "goals-head"));
-                foreach (var g in open) Row(list, g);
+                foreach (var g in open) Row(list, g, lateGoal == null);
             }
-            else if (lateGoal != null)
+            if (lateGoal != null)
             {
-                list.Add(Hud.Text("NEXT GOAL", "goals-head"));
+                var head = Hud.Text("NEXT GOAL", "goals-head");
+                if (open.Count > 0) head.style.marginTop = 8;
+                list.Add(head);
                 LateRow(list, lateGoal, late);
             }
-            else if (next == null)
+            else if (open.Count == 0 && next == null)
             {
                 list.Add(Hud.Text("Every goal is done.", "goals-reward"));
             }
@@ -160,7 +162,8 @@ namespace Casino.Tycoon
             panel.Add(Hud.Btn(Ico.Door, "Buy it on the map", () => { if (!map.Open()) Sfx.Play("no"); }, null, "goals-buy"));
         }
 
-        void Row(VisualElement list, Goal g)
+        /// gift: ödülü de yazılsın mı? Geç hedefle birlikte sütun uzamasın diye yazılmaz.
+        void Row(VisualElement list, Goal g, bool gift = true)
         {
             var box = TycoonHud.Box("goals-goal", list);
             box.Add(new Icon(Ico.Star, 19));
@@ -168,7 +171,7 @@ namespace Casino.Tycoon
             var row = TycoonHud.Box("goals-row", words);
             row.Add(Hud.Text(g.text, "goals-text"));
             if (goals.Progress(g.key) is { } now) row.Add(Hud.Text(now, "goals-now"));
-            words.Add(Hud.Text(Reward(g), "goals-reward"));
+            if (gift) words.Add(Hud.Text(Reward(g), "goals-reward"));
         }
 
         void LateRow(VisualElement list, Goal g, LateGoals late)
@@ -211,7 +214,7 @@ namespace Casino.Tycoon
                     }, null, "goals-buy");
                     btn.EnableInClassList("off", why != null);
                     list.Add(btn);
-                    list.Add(Hud.Text("More guests, VIPs, less heat.", "goals-reward"));
+                    list.Add(Hud.Text(LateGoals.GalaAbout, "goals-reward"));
                 }
             }
         }
@@ -236,13 +239,22 @@ namespace Casino.Tycoon
             Sfx.Play("win");
         }
 
-        /// Köşe panelinin hemen altı.
+        /// Üst ortada, uyarı yazısının (.toast) altında. Sağ sütunda borç ve kasa kutularını örtüyordu (#543).
         void Place()
         {
-            var at = layer.WorldToLocal(panel.worldBound);
-            if (!(at.width > 1)) return;
-            card.style.right = layer.layout.width - at.xMax;
-            card.style.top = at.yMax + 10;
+            float wide = card.layout.width;
+            if (!(wide > 1)) return;
+            card.style.left = Mathf.Round((layer.layout.width - wide) / 2);
+            // seçili eşyanın düğmeleri oradaysa onların altına iner
+            float top = CardTop;
+            var tools = layer.parent.Q(className: "float");
+            if (tools != null && tools.resolvedStyle.display != DisplayStyle.None)
+            {
+                var at = layer.WorldToLocal(tools.worldBound);
+                if (at.Overlaps(new Rect(card.style.left.value.value, CardTop - CardGap, wide, card.layout.height + 2 * CardGap))) top = at.yMax + CardGap;
+            }
+            card.style.top = top;
         }
+        const float CardTop = 206, CardGap = 10;
     }
 }

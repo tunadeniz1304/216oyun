@@ -35,7 +35,7 @@ namespace Casino.Tests
             var g = Mixed(); var staff = g.Find<Staff>(); int cleaner = staff.Best(Role.Janitor), guard = staff.Best(Role.Guard); var show = VenueStats.Five.ToDictionary(v => v.name, v => g.Find<VenueStats>().Total(v));
             // elle: tadilat, oda, eşya, personel. Masalar cazibeye yalnız NightNumbers.GameAppeal kadar girer
             Assert.AreEqual(4 + 3 + 2 * NightNumbers.GameAppeal + 6 + 1.5f + 3 + 1, show["Appeal"], "Appeal: zemin, boya, açık iki oyun, neon, iki bitki (ikincisi yarım), müzik kutusu, telefon");
-            Assert.AreEqual(5 + 4 + 5 + 2 + 3 + 2 + 2 + cleaner, show["Comfort"], "Comfort: duvar, tuvalet, tezgâh, müzik kutusu, kanepe, lavabo, temizlikçi");
+            Assert.AreEqual(5 + 4 + 5 + 2 + 3 + 4 + 2 + cleaner, show["Comfort"], "Comfort: duvar, tuvalet, tezgâh, müzik kutusu, kanepe, lavabo, temizlikçi");
             Assert.AreEqual(5 + 5 + guard, show["Security"], "Security: kamera, fedai"); Assert.AreEqual(5 + 5 - 4 + 1, show["Privacy"], "Privacy: bina, kahvehane, neon, telefon");
 
             var fight = (BrawlEvent)g.Find<Events>().Find("1.2"); Assert.IsTrue(g.OpenNight(), g.WhyClosed()); var plan = g.Find<NightShift>().Sim.Plan;

@@ -46,8 +46,7 @@ namespace Casino.Tycoon
             var head = TycoonHud.Box("vs-head", card);
             head.Add(Hud.Text(v.name, "vs-name"));
             head.Add(Hud.Text(Shown(v), "vs-total"));
-            bool full = v.mod == Mod.Appeal && Total(v) >= NightNumbers.AppealCeiling(G.Venue.tier);
-            card.Add(Hud.Text(full ? "At the limit: more brings no guests." : v.about, "vs-about"));
+            card.Add(Hud.Text(!Full(v) ? v.about : v.mod == Mod.Appeal ? "At the limit: more brings no guests." : "At the limit: more adds nothing.", "vs-about"));
             card.Add(Hud.Text(From(v), "vs-from"));
         }
 
@@ -110,6 +109,8 @@ namespace Casino.Tycoon
             }
             if (G.Find<Costs>()?.PowerOf(d) is > 0 and var cost) Line($"Running cost: {Lang.Money(cost)} a night", "vs-cost");
             if (Effects(d) is { Length: > 0 } adds) Line(adds, "vs-adds");
+            if (d.type == "safe") Line("Robbers who get away take less of your cash. One safe is enough.", "vs-adds");
+            if (Adds(d, Mod.Comfort) > 0 && Full(Five[1])) Line($"Comfort is at its limit of {NightNumbers.ComfortCeiling}. More adds nothing.", "vs-cost");
             if (Zones.Note(G, d) is { } where) Line(where, Zones.Wasted(G, d) ? "vs-cost" : "vs-adds");
         }
 
