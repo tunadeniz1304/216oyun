@@ -129,6 +129,11 @@ namespace Casino.Tycoon
             return false;
         }
 
+        // ---------- bütün odalar (hedef) ----------
+        /// Bu mekânda satılan odalardan kaçı açık, kaçı daha açılabilir? Büyük odalar alınınca sığmayanlar sayılmaz.
+        public static int Opened => OnSale.FindAll(r => Has(r.kind)).Count;
+        public static int Left => Hall == null ? -1 : OnSale.FindAll(r => !Has(r.kind) && (r.outside || Hall.rooms.Count < Limit && Sizes(r.kind) is { Length: > 0 } s && Find(r.kind, s[0]) != null)).Count;
+
         // ---------- satın alma ----------
         /// Odanın tablodaki yeri, duvarların içi; oradaki boşluğa bakmaz. Bu mekânda satılmıyorsa ya da salona sığmıyorsa null.
         public static Rect? Lot(RoomKind kind)
@@ -246,6 +251,7 @@ namespace Casino.Tycoon
             }
             if (World.I && World.I.data == Hall) World.I.Extend(add, fits);
             else add(Hall);
+            G.Find<Goals>()?.Look();
         }
 
         /// Geri alınacak eski bir hâl yeni odayla da durabiliyor mu? İlk odayla açılan ön duvarda asılı şey ve kapının önünde eşya kalmaz.

@@ -7,7 +7,7 @@ namespace Casino.Tycoon
     /// Ödüllerin sayıları (KARARLAR "Kilometre taşları"). Komiserinki PoliceNumbers içinde.
     public static class GoalNumbers
     {
-        public const int Tables = 2, QuietNights = 5, TableReputation = 3;
+        public const int Tables = 2, QuietNights = 5, TableReputation = 3, FirstNights = 7, Whales = 3;
         public const float RenovationPrice = .5f;
     }
 
@@ -19,9 +19,13 @@ namespace Casino.Tycoon
         public int tier;
         /// Ödül unvansa kendisi, değilse null.
         public string title;
+        /// Ödül duvara asılan bir kupaysa eşyası (Trophies), değilse null.
+        public string trophy;
+        /// Önce bitmesi gereken hedef: o bitene kadar listede görünmez. Yoksa null.
+        public string after;
     }
 
-    /// Yedi hedef, ödülleri ve unvanlar. Her ödül bir kez verilir.
+    /// On hedef, ödülleri ve unvanlar. Her ödül bir kez verilir.
     /// Başka sistem hedefi Reach ile bitirir, bitmiş mi diye Has ile sorar. Liste kapalıdır: "Rafta" olanlar eklenmez.
     public class Goals : GameSystem<Goals.Save>, IVenueGoals
     {
@@ -33,9 +37,13 @@ namespace Casino.Tycoon
             public int quietNights;
             /// İlk tadilat hedefi bittiğinde alınmış tadilat sayısı. Sayaç bundan ilerleyince indirim kullanılmıştır.
             public int renovations;
+            /// Birinci olduktan sonra üst üste kaç gece birinci kaldık?
+            public int firstNights;
+            /// Masaya oturmuş balinalar.
+            public int whales;
         }
 
-        public const string OpenClub = "open-nightclub", FirstWhale = "first-whale", OpenCasino = "open-casino", NumberOne = "number-one";
+        public const string OpenClub = "open-nightclub", FirstWhale = "first-whale", OpenCasino = "open-casino", NumberOne = "number-one", StayFirst = "stay-first", ThreeWhales = "three-whales", EveryRoom = "every-room";
 
         /// KARARLAR tablosunun sırası. Unvanlar da bu sırayla büyür.
         public static readonly Goal[] All =
@@ -44,9 +52,12 @@ namespace Casino.Tycoon
             new() { key = VenueDefs.SecondTable, tier = 1, text = TextOf(VenueDefs.SecondTable), reward = $"reputation +{GoalNumbers.TableReputation}" },
             Opening(OpenClub, 2),
             new() { key = VenueDefs.FiveQuietNights, tier = 2, text = TextOf(VenueDefs.FiveQuietNights), reward = "bribes lower more heat" },
-            new() { key = FirstWhale, tier = 3, text = "Host your first whale", reward = "VIP events" },
+            new() { key = FirstWhale, tier = 3, text = "Host your first whale", reward = "VIP guests come more often" },
             Opening(OpenCasino, 3),
             Titled(new() { key = NumberOne, tier = 3, text = "Be number one in the city" }, "King of the Harbor"),
+            new() { key = StayFirst, tier = 3, after = NumberOne, text = $"Stay first for {GoalNumbers.FirstNights} nights", reward = "a gold cup on your wall", trophy = Trophies.Cup },
+            new() { key = ThreeWhales, tier = 3, after = FirstWhale, text = $"Host {GoalNumbers.Whales} whales", reward = "a gold whale on your wall", trophy = Trophies.Whale },
+            new() { key = EveryRoom, tier = 3, text = "Open all rooms that fit", reward = "a gold key on your wall", trophy = Trophies.Key },
         };
 
         /// Haritada yazan cümlenin aynısı.
@@ -103,7 +114,7 @@ namespace Casino.Tycoon
             get
             {
                 var list = new List<Goal>();
-                foreach (var g in All) if (G.Venue != null && g.tier <= G.Venue.tier && !IsDone(g.key)) list.Add(g);
+                foreach (var g in All) if (G.Venue != null && g.tier <= G.Venue.tier && !IsDone(g.key) && (g.after == null || IsDone(g.after))) list.Add(g);
                 return list;
             }
         }
@@ -144,13 +155,48 @@ namespace Casino.Tycoon
         }
 
         /// Salona ve sayaçlara bakarak anlaşılan hedefler. Ötekileri kendi sistemleri Reach ile bitirir.
-        void Look()
+        internal void Look()
         {
             if (G.Venue == null) return;
             if (G.CountOf(Renovation.Counter) > 0) Reach(VenueDefs.FirstRenovation);
             if (G.Venue.hall.items.FindAll(d => HouseEdge.NeedsDealer(d.type)).Count >= GoalNumbers.Tables) Reach(VenueDefs.SecondTable);
             Reach(OpenClub);
             Reach(OpenCasino);
+            if (Rooms.Left == 0) Reach(EveryRoom);
+        }
+
+        /// Sayılan hedefte ne kadar yol alındı? Sayılmayan hedefte null.
+        public string Progress(string key) => key switch
+        {
+            VenueDefs.FiveQuietNights => $"{QuietNights} / {GoalNumbers.QuietNights}",
+            StayFirst => $"{Data.firstNights} / {GoalNumbers.FirstNights}",
+            ThreeWhales => $"{Whales} / {GoalNumbers.Whales}",
+            EveryRoom => $"{Rooms.Opened} / {Rooms.Opened + Rooms.Left}",
+            _ => null
+        };
+
+        // ---------- birincilik ve balinalar ----------
+        /// Her gece sonunda Rivals söyler. Sayım birinci olunan geceden sonra başlar, yer kaptırılınca sıfırlanır.
+        public void FirstTonight(bool first)
+        {
+            if (IsDone(NumberOne) && !IsDone(StayFirst)) CountFirst(first ? Data.firstNights + 1 : 0);
+        }
+        void CountFirst(int nights)
+        {
+            Data.firstNights = Mathf.Clamp(nights, 0, GoalNumbers.FirstNights);
+            if (Data.firstNights >= GoalNumbers.FirstNights) Reach(StayFirst);
+        }
+
+        /// Sayaçtan önceki kayıtta ilk balina gelmişse o da sayılır.
+        public int Whales => Mathf.Max(Data.whales, IsDone(FirstWhale) ? 1 : 0);
+
+        /// Bir balina ilk elini oynadı. true: bu ilk balinaydı.
+        public bool HostWhale()
+        {
+            Data.whales = Whales + 1;
+            bool first = Reach(FirstWhale);
+            if (Data.whales >= GoalNumbers.Whales) Reach(ThreeWhales);
+            return first;
         }
 
         // ---------- baskınsız geceler ----------
@@ -189,6 +235,8 @@ namespace Casino.Tycoon
             foreach (var goal in All)
                 m.Row(goal.key, () => IsDone(goal.key) ? "Done" : "Open", ("−", () => Undo(goal.key)), ("+", () => Force(goal.key)));
             m.Row("Nights without a raid", () => $"{QuietNights} / {GoalNumbers.QuietNights}", ("−", () => CountQuiet(Data.quietNights - 1)), ("+", () => CountQuiet(Data.quietNights + 1)));
+            m.Row("Nights as number one", () => Progress(StayFirst), ("−", () => CountFirst(Data.firstNights - 1)), ("+", () => CountFirst(Data.firstNights + 1)));
+            m.Row("Whales hosted", () => Progress(ThreeWhales), ("−", () => Data.whales = Mathf.Max(0, Data.whales - 1)), ("+", () => HostWhale()));
             m.Button("Ready for the next venue", ReadyForNext);
         }
 
@@ -199,6 +247,8 @@ namespace Casino.Tycoon
         {
             Data.done.Remove(key);
             if (key == VenueDefs.FiveQuietNights) Data.quietNights = 0;
+            if (key == StayFirst) Data.firstNights = 0;
+            if (key is ThreeWhales or FirstWhale) Data.whales = 0;
         }
 
         /// F1 menüsü: sıradaki mekânın hedeflerini, itibarını ve parasını tamamlar.

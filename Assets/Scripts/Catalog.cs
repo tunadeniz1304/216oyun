@@ -86,6 +86,10 @@ namespace Casino
             new() { key="rocket", name="Roket Makinesi", cat="Makineler", houseEdge=true, a=new("Işık",Palette.Glows,3), b=Wood(1), build=Shapes.Rocket },
             new() { key="mines", name="Mayın Makinesi", cat="Makineler", houseEdge=true, a=new("Gövde",new[]{Pal.GreenDark,Pal.Navy,Pal.Charcoal,Pal.RedDark,Pal.Teal}), build=Shapes.Mines },
             new() { key="videopoker", name="Video Poker Makinesi", cat="Makineler", houseEdge=true, a=new("Gövde",new[]{Pal.RedDark,Pal.Navy,Pal.GreenDark,Pal.Purple,Pal.Charcoal}), build=Shapes.VideoPoker },
+            // hedef ödülleri: dükkânda yok, salona kendileri asılır (Tycoon/Economy/Trophies.cs)
+            new() { key=Tycoon.Trophies.Cup, name="Altın Kupa", cat="Duvar Süsü", houseEdge=true, wall=true, hDef=1.75f, build=Shapes.TrophyCup },
+            new() { key=Tycoon.Trophies.Whale, name="Altın Balina", cat="Duvar Süsü", houseEdge=true, wall=true, hDef=1.75f, build=Shapes.TrophyWhale },
+            new() { key=Tycoon.Trophies.Key, name="Altın Anahtar", cat="Duvar Süsü", houseEdge=true, wall=true, hDef=1.75f, build=Shapes.TrophyKey },
         };
 
         /// 7 Gece, Arka Oda ve Serbest Mod yalnız kendi eşyalarını görür: onların listesi ve fiyatları değişmedi.

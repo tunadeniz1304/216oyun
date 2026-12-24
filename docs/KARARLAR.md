@@ -53,9 +53,16 @@
 | 3 | İkinci oyun masanı koy | 1 | İtibar +3 *(başlangıç önerisi, dökümanda boştu)* |
 | 6 | Gece kulübünü aç | 2 | Unvan: Kulüp Patronu, açılış sahnesi |
 | 7 | 5 gece üst üste baskın yeme | 2 | Komiserle ara düzelir, rüşvet daha etkili olur |
-| 9 | İlk balinayı ağırla | 3 | VIP olayları açılır |
+| 9 | İlk balinayı ağırla | 3 | VIP olayları daha sık gelir |
 | 10 | Kumarhaneyi aç | 3 | Unvan: Kumarhane Baronu |
 | 11 | Şehir sıralamasında 1 numara ol | 3 | Unvan: Liman'ın Kralı, kutlama sahnesi |
+| yeni (#421) | Birinciliği 7 gece koru | 3 | Duvara asılan altın kupa |
+| yeni (#421) | Üç balina ağırla | 3 | Duvara asılan altın balina |
+| yeni (#421) | Sığan bütün odaları aç | 3 | Duvara asılan altın anahtar |
+
+- Birincilik sayımı birinci olunan geceden sonra başlar, yer kaptırılınca sıfırlanır.
+- Büyük odalar alınınca hepsi sığmayabilir. O yüzden oda hedefi, başka oda sığmadığında da biter; binanın ön yüzü her durumda şarttır.
+- Kupa kendiliğinden asılır, 3 cazibe verir. Satılmaz, kopyalanmaz, silinmez, yalnız yeri değişir.
 
 ## Sıradaki mekânın şartları
 
