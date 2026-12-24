@@ -38,7 +38,7 @@ namespace Casino.Tycoon
         /// Odaların eşyası. x ve z odanın sol ön köşesinden.
         static readonly (RoomKind room, string type, float x, float z, float rot, float len, int variant)[] InRooms =
         {
-            (RoomKind.Toilet, "wc", 1.6f, .45f, 90, 0, 1), (RoomKind.Toilet, "wc", 1.6f, 1.50f, 90, 0, 1), (RoomKind.Toilet, "wall", 1.48f, 2.18f, 0, 1.04f, 0), (RoomKind.Toilet, "wc", 1.65f, 2.88f, 90, 0, 0),
+            (RoomKind.Toilet, "wc", 1.6f, .45f, 90, 0, 1), (RoomKind.Toilet, "wc", 1.6f, 1.50f, 90, 0, 1), (RoomKind.Toilet, "wc", 1.65f, 2.88f, 90, 0, 0),
             (RoomKind.Bar, "bar", 2.05f, 1.7f, 90, 2.8f, 0), (RoomKind.Bar, "barshelf", 3.43f, 1.7f, 90, 2.4f, 0),
             (RoomKind.SlotHall, "slot", .7f, 1.6f, 270, 4, 4), (RoomKind.SlotHall, "slot", 3.7f, 1.6f, 90, 4, 4),
             (RoomKind.Vault, "safe", .45f, .5f, 270, 0, 0),
@@ -49,22 +49,21 @@ namespace Casino.Tycoon
         public static int Furnish(Game g, bool rooms = true)
         {
             int left = VenueKit.Furnish(g, Crowded, InRooms, rooms);
-            PaintToiletDivider();
+            left += AddToiletDivider(g, 1.48f, 2.18f, 1.04f);
             return left;
         }
 
-        /// Tuvaletteki ara bölmeyi odanın teal/beyaz renklerine boyar.
-        static void PaintToiletDivider()
+        /// Kabinlerle lavabo arasına tuvaletin teal/beyaz renklerinde ara bölme koyar.
+        static int AddToiletDivider(Game g, float x, float z, float len)
         {
-            if (!World.I || Rooms.Area(RoomKind.Toilet) is not { } area) return;
-            foreach (var p in World.I.items.Values)
-            {
-                if (p.data.type != "wall" || !area.Contains(new Vector2(p.data.x, p.data.z))) continue;
-                p.data.colA = 4; // Pal.WallTeal
-                p.data.colB = 5; // Pal.WoodWhite
-                var (pos, rot) = World.I.Pose(p.data);
-                p.Set(p.data, pos, rot, false);
-            }
+            if (!World.I || Rooms.Area(RoomKind.Toilet) is not { } area) return 0;
+            var d = Catalog.Get("wall").NewData();
+            (d.x, d.z, d.rot, d.len, d.colA, d.colB) = (area.xMin + x, area.yMin + z, 0, len, 4, 5); // Pal.WallTeal, Pal.WoodWhite
+            World.I.ClampToRoom(d);
+            if (!World.I.CanPlace(d, out _)) return 1;
+            g.Add(Stat.Cash, ItemStats.Price(d), "Dev menu");
+            World.I.Add(d);
+            return 0;
         }
     }
 }
