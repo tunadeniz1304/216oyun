@@ -100,7 +100,7 @@
 .stat-name.alarm { color: #A32D3B; }
 .card-price { position: absolute; right: 6px; top: 6px; background-color: #22303F; color: #FFFFFF; font-size: 18px; border-radius: 6px; padding: 2px 7px; margin: 0; }
 /* House Edge kartı: adın altında eşyanın etkisi; kartın boyu eskisi gibi kalır */
-.card.fx { width: 216px; }
+.card.fx { width: 220px; }
 .card.fx .card-pic { height: 87px; }
 .card.fx .card-name { padding: 4px 2px 0 2px; }
 .card-fx { font-size: 18px; height: 25px; -unity-text-align: upper-center; margin: 0; padding: 1px 0 0 0; color: #1D6B40; }
