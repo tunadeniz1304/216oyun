@@ -140,7 +140,7 @@ namespace Casino.Tests
 
         [Test] public void The_card_says_which_machines_are_off_or_that_there_are_none()
         {
-            var g = Day(out var works, new ItemShop()); StringAssert.Contains("No gaming machines are sold in this venue", Renovation.PowerNote()); g.OpenMap(); g.Set(Stat.Cash, 9000, "test"); g.MoveIn(VenueDefs.Of(2).Make(), 6000); Assert.IsNull(Renovation.PowerNote(), "burada satılıyor, henüz sorun yok");
+            var g = Day(out var works, new ItemShop()); StringAssert.Contains("Not needed here: no gaming machines", Renovation.PowerNote()); g.OpenMap(); g.Set(Stat.Cash, 9000, "test"); g.MoveIn(VenueDefs.Of(2).Make(), 6000); Assert.IsNull(Renovation.PowerNote(), "burada satılıyor, henüz sorun yok");
             Put(g, "fortune"); Put(g, "slot", 1); Assert.IsNull(Renovation.PowerNote()); Put(g, "slot", 3); Put(g, "fortune"); Assert.AreEqual("2 of 6 machines run. No power: Slots x3, Wheel of fortune.", Renovation.PowerNote()); works.Buy(Def(RenovationKind.Electricity)); Assert.IsNull(Renovation.PowerNote());
         }
 

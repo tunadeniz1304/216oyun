@@ -128,6 +128,8 @@ namespace Casino.Tycoon
             flashes[stat] = gauge.schedule.Execute(() => { gauge.RemoveFromClassList("flash-good"); gauge.RemoveFromClassList("flash-bad"); }); flashes[stat].ExecuteLater(FlashTime);
         }
         const long FlashTime = 1200;
+        /// Sağ üst köşedeki düğmelerin kapladığı en: kutu, kenar boşluğu ve ara.
+        const float CornerWide = 350;
         void HideTip() { if (tip != null) Show(tip, false); }
         void OpenButton(VisualElement row)
         {
@@ -161,7 +163,8 @@ namespace Casino.Tycoon
         void Update()
         {
             if (G == null || top == null) return; float c = G.Cash; cashShown = Mathf.Abs(c - cashShown) < 1 ? c : Mathf.Lerp(cashShown, c, 1 - Mathf.Exp(-9 * Time.unscaledDeltaTime)); cash.text = Lang.Money(cashShown); cash.style.color = cashShown < 0 ? Bad : Dark;
-            bool dark = G.Phase is Phase.Night or Phase.Closing; nightName.text = dark ? $"NIGHT {G.Night}" : "NIGHT"; night.text = dark ? G.ClockText : G.Core.endless ? $"{G.Night}" : $"{G.Night} / {Tuning.Nights}"; right.style.right = Hud.I.SideOpen ? 366 : 20;
+            bool dark = G.Phase is Phase.Night or Phase.Closing; nightName.text = dark ? $"NIGHT {G.Night}" : "NIGHT"; night.text = dark ? G.ClockText : G.Core.endless ? $"{G.Night}" : $"{G.Night} / {Tuning.Nights}"; right.style.right = Hud.I.SideOpen ? 366 : 20; Show(right, !Hud.I.HelpOpen); // yardım penceresinin üstüne binmesin
+            float crowd = top[0].layout.width + 2 * CornerWide - top.layout.width; top.style.paddingRight = crowd > 0 ? Mathf.Min(crowd, CornerWide) : 0; // dar ekranda ya da büyük yazıda çubuk köşe düğmelerine değmeden sola kayar
             if (G.Phase == Phase.Day && Time.frameCount % 10 == 0) Door();
             var kb = Keyboard.current; if (kb == null || PauseMenu.On || Narrator.Busy) return; if (G.Phase == Phase.Report && kb.enterKey.wasPressedThisFrame) G.NextDay(); else if (windowOf != null && kb.escapeKey.wasPressedThisFrame) CloseWindow();
         }

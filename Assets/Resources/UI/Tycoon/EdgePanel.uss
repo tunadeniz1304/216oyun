@@ -1,8 +1,8 @@
 .edge-rule { flex-direction: row; justify-content: space-between; margin: 0 0 5px 0; padding: 8px 12px; }
-.edge-name { font-size: 16px; margin: 0; padding: 0; }
+.edge-name { font-size: 18px; margin: 0; padding: 0; }
 .edge-step { flex-direction: row; align-items: center; justify-content: space-between; }
 .edge-value { font-size: 19px; margin: 0; padding: 0; }
-.edge-say { font-size: 15px; color: #4A5A6A; margin: 3px 0 0 2px; padding: 0; white-space: normal; }
+.edge-say { font-size: 18px; color: #4A5A6A; margin: 3px 0 0 2px; padding: 0; white-space: normal; }
 .edge-card { width: 250px; }
 .edge-line { flex-direction: row; justify-content: space-between; margin-top: 6px; }
-.edge-key { font-size: 16px; margin: 0; padding: 0; }
+.edge-key { font-size: 18px; margin: 0; padding: 0; }

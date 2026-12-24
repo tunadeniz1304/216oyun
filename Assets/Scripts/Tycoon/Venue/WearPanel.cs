@@ -45,7 +45,7 @@ namespace Casino.Tycoon
             if (broken) return HasTechnician ? "Broken. Your technician will repair it." : "Broken. Out of use until repaired.";
             if (!worn) return $"Breakdowns start below {WearNumbers.BreaksUnder}%.";
             string chance = Mathf.RoundToInt(Chance(d) * 100) + "%";
-            return IsWheel(d) ? $"Can drift: {chance}" : $"Can break down tonight: {chance}";
+            return IsWheel(d) ? $"Drift: {chance}" : $"Can break down tonight: {chance}";
         }
 
         void Click(ItemData d)

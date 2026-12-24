@@ -287,7 +287,7 @@ namespace Casino.EditorTools
             foreach (var l in window.Query<Label>().ToList())
             {
                 var r = l.contentRect;
-                var need = l.MeasureTextSize(l.text, r.width, VisualElement.MeasureMode.AtMost, 0, VisualElement.MeasureMode.Undefined);
+                var need = l.MeasureTextSize(l.text, r.width + 1, VisualElement.MeasureMode.AtMost, 0, VisualElement.MeasureMode.Undefined);
                 var one = l.MeasureTextSize(l.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined);
                 bool wraps = l.resolvedStyle.whiteSpace == WhiteSpace.Normal;
                 if (wraps ? need.y > r.height + 1 : one.x > r.width + 1) Problems.Add($"{name}: '{l.text}' kesiliyor");

@@ -2,32 +2,35 @@
 
 .goals { width: 330px; }
 .goals.ready { border-color: #3FA46A; }
-.goals-head { font-size: 14px; margin: 0; padding: 0; color: #5B6B7B; }
+.goals-head { font-size: 18px; margin: 0; padding: 0; color: #5B6B7B; }
 .goals-name { font-size: 22px; margin: 0; padding: 0; color: #1F2D3B; }
-.goals-reward { font-size: 15px; margin: 0; padding: 0; color: #5B6B7B; white-space: normal; }
+.goals-reward { font-size: 18px; margin: 0; padding: 0; color: #5B6B7B; white-space: normal; }
 
 .goals-terms { margin-top: 4px; }
 .goals-term { margin-top: 7px; color: #2B7D4D; }
 .goals-row { flex-direction: row; align-items: center; }
-.goals-key { font-size: 16px; margin: 0; padding: 0; flex-grow: 1; color: #3C4B5A; }
-.goals-now { font-size: 16px; margin: 0; padding: 0; color: #1F2D3B; flex-shrink: 0; }
+.goals-key { font-size: 18px; margin: 0; padding: 0; flex-grow: 1; color: #3C4B5A; }
+.goals-now { font-size: 18px; margin: 0; padding: 0; color: #1F2D3B; flex-shrink: 0; }
 .goals-term.done .goals-key { margin-left: 5px; color: #2B7D4D; }
 .goals-term.done .goals-now { color: #2B7D4D; }
 
-.goals-ready { font-size: 16px; margin: 10px 0 0 0; padding: 0; color: #2B7D4D; }
+.goals-ready { font-size: 18px; margin: 10px 0 0 0; padding: 0; color: #2B7D4D; }
 .btn.goals-buy { margin: 12px 0 0 0; background-color: #2F8F58; border-color: #5DB982; border-bottom-color: #1D5E39; color: #FFFFFF; }
 .btn.goals-buy:hover { background-color: #37A265; border-color: #7CCB9B; }
 
 .goals-list { margin-top: 12px; padding-top: 9px; border-top-width: 2px; border-color: #CFD6DD; }
 .goals-goal { flex-direction: row; margin-top: 6px; color: #C08A22; }
 .goals-words { margin-left: 8px; flex-grow: 1; flex-shrink: 1; }
-.goals-text { font-size: 17px; margin: 0; padding: 0; flex-grow: 1; flex-shrink: 1; color: #1F2D3B; white-space: normal; }
+.goals-text { font-size: 18px; margin: 0; padding: 0; flex-grow: 1; flex-shrink: 1; color: #1F2D3B; white-space: normal; }
 .goals-words .goals-now { margin-left: 8px; }
+
+/* altındaki kutularla birlikte ekrana sığmıyorsa: hedef listesi çekilir */
+.goals.brief .goals-list, .goals.brief .goals-reward { display: none; }
 
 /* yanda eşya paneli açıkken: yalnız ad ve üç çubuk */
 .goals.slim { width: 230px; padding: 8px 12px 10px 12px; }
 .slim .goals-head, .slim .goals-reward, .slim .goals-row, .slim .goals-list, .slim .goals-ready, .slim .goals-buy { display: none; }
-.slim .goals-name { font-size: 17px; }
+.slim .goals-name { font-size: 18px; }
 .slim .goals-terms { flex-direction: row; margin: 0 -2px; }
 .slim .goals-term { flex-grow: 1; flex-basis: 0; margin: 2px 2px 0 2px; }
 
@@ -35,6 +38,6 @@
 .goal-card.show { opacity: 1; translate: 0 0; }
 .goal-star { width: 52px; height: 52px; border-radius: 26px; background-color: #D9A33C; align-items: center; justify-content: center; flex-shrink: 0; color: #FFFFFF; }
 .goal-words { margin-left: 12px; flex-grow: 1; flex-shrink: 1; }
-.goal-head { font-size: 14px; margin: 0; padding: 0; color: #8A6A2B; }
+.goal-head { font-size: 18px; margin: 0; padding: 0; color: #8A6A2B; }
 .goal-name { font-size: 19px; margin: 0; padding: 0; color: #1F2D3B; white-space: normal; }
-.goal-gift { font-size: 16px; margin: 2px 0 0 0; padding: 0; color: #2B7D4D; white-space: normal; }
+.goal-gift { font-size: 18px; margin: 2px 0 0 0; padding: 0; color: #2B7D4D; white-space: normal; }

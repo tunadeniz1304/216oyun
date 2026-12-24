@@ -3,10 +3,11 @@
 .rank-row { flex-direction: row; align-items: center; padding: 6px 8px; margin-bottom: 4px; border-radius: 8px; }
 .rank-row.me { background-color: #FFE9B0; }
 .rank-head { margin-bottom: 0; }
-.rank-head Label { font-size: 15px; color: #5B6B7B; }
+.rank-head Label { font-size: 18px; color: #5B6B7B; }
 .rank-place { width: 36px; font-size: 22px; margin: 0; padding: 0; color: #1F2D3B; }
 .rank-name { flex-grow: 1; font-size: 20px; margin: 0; padding: 0; color: #1F2D3B; }
 .rank-week { width: 170px; font-size: 20px; margin: 0; padding: 0; color: #1F2D3B; -unity-text-align: middle-right; }
+.ph-said .rank-week { width: auto; }
 .rank-guests { width: 140px; font-size: 20px; margin: 0; padding: 0; color: #1F2D3B; -unity-text-align: middle-right; }
 .rank-move { width: 40px; align-items: flex-end; }
 .rank-arrow { width: 16px; height: 13px; }
