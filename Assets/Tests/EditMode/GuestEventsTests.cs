@@ -221,8 +221,8 @@ namespace Casino.Tests
             g = Make.Map(events, new NightShift());
             g.MoveIn(Make.Room(2), 0);
             Assert.AreEqual(0, Chance("6.3"));
-            Add("slot", 1);
-            Assert.AreEqual(SpecialTuning.JackpotPerSlot, Chance("6.3"), .0001f);
+            Add("slot", 1); // dükkândan üçlü sıra gelir, her makine sayılır (#549)
+            Assert.AreEqual(3 * SpecialTuning.JackpotPerSlot, Chance("6.3"), .0001f);
             for (int i = 2; i < 20; i++) Add("slot", i);
             Assert.AreEqual(SpecialTuning.JackpotMost, Chance("6.3"), .0001f);
         }

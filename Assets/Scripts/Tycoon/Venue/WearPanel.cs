@@ -15,6 +15,7 @@ namespace Casino.Tycoon
         // ---------- seçili eşya ----------
         public override void ItemPanel(ItemData d, VisualElement panel)
         {
+            asked = (0, 0); // panel yeniden çizildi: yarım kalan soru unutulur
             if (!ItemStats.Breaks(d.type)) return;
             int left = Durability(d);
             bool broken = IsBroken(d), worn = left < WearNumbers.BreaksUnder;
@@ -35,7 +36,8 @@ namespace Casino.Tycoon
 
             if (d.id == 0 || broken && HasTechnician || left >= 100 && !broken) return;
             string price = Lang.Money(RepairPrice(d));
-            var repair = Hud.Btn(Ico.Wrench, tight ? price : $"Repair for {price}", () => Click(d), null, "wear-repair");
+            VisualElement repair = null;
+            repair = Hud.Btn(Ico.Wrench, tight ? price : $"Repair for {price}", () => Click(d, repair), null, "wear-repair");
             repair.EnableInClassList("off", WhyNot(d) != null);
             box.Add(repair);
         }
@@ -43,14 +45,35 @@ namespace Casino.Tycoon
         string State(ItemData d, bool broken, bool worn)
         {
             if (broken) return HasTechnician ? "Broken. Your technician will repair it." : "Broken. Out of use until repaired.";
-            if (!worn) return $"Breakdowns start below {WearNumbers.BreaksUnder}%.";
+            if (!worn) return $"Loses {NightlyWear}% every night. Can break down below {WearNumbers.BreaksUnder}%.";
             string chance = Mathf.RoundToInt(Chance(d) * 100) + "%";
             return IsWheel(d) ? $"Drift: {chance}" : $"Can break down tonight: {chance}";
         }
 
-        void Click(ItemData d)
+        /// Tamir geri alınmaz: ilk basış bedeliyle sorar, aynı eşyaya ikinci basış öder (Renovation.Press ile aynı). Bedel arada değiştiyse yeniden sorar.
+        (int id, int price) asked;
+        public bool Asked(ItemData d) => d.id != 0 && asked == (d.id, RepairPrice(d));
+        /// true: tamir edildi. false: soruldu (Asked) ya da yapılamıyor (WhyNot).
+        public bool Press(ItemData d)
         {
-            if (WhyNot(d) is { } why || !Repair(d)) { Sfx.Play("no"); Hud.I.Toast(WhyNot(d) ?? "Not possible now"); return; }
+            bool sure = Asked(d);
+            asked = (0, 0);
+            if (d.id == 0 || WhyNot(d) != null) return false;
+            if (sure) return Repair(d);
+            asked = (d.id, RepairPrice(d));
+            return false;
+        }
+
+        void Click(ItemData d, VisualElement button)
+        {
+            if (!Press(d))
+            {
+                if (!Asked(d)) { Sfx.Play("no"); Hud.I.Toast(WhyNot(d) ?? "Not possible now"); return; }
+                Sfx.Play("click");
+                button.AddToClassList("ask");
+                button.Q<Label>().text = $"Pay {Lang.Money(RepairPrice(d))}?";
+                return;
+            }
             Sfx.Play("place");
             Hud.I.Toast($"The {ItemNames.InText(d)} is like new", true);
         }
@@ -63,7 +86,7 @@ namespace Casino.Tycoon
             if (!row.styleSheets.Contains(Resources.Load<StyleSheet>(Uss))) row.styleSheets.Add(Resources.Load<StyleSheet>(Uss));
             var text = TycoonHud.Box("wear-fund-text", row);
             text.Add(Hud.Text("Maintenance fund", "wear-fund-name"));
-            text.Add(Hud.Text("Paid every night, for fewer breakdowns.", "wear-fund-about"));
+            text.Add(Hud.Text("Paid every night. Less wear, fewer breakdowns.", "wear-fund-about"));
 
             var options = TycoonHud.Box("wear-fund-opts", row);
             for (int i = 0; i < WearNumbers.Fund.Length; i++)
@@ -84,7 +107,7 @@ namespace Casino.Tycoon
             }
 
             var side = TycoonHud.Box("wear-fund-side", row);
-            side.Add(Hud.Text("Breakdowns x" + VenueStats.Number(G.Value(Mod.Breakdown)), "wear-fund-total"));
+            side.Add(Hud.Text($"Wear {NightlyWear}% a night, breakdowns x" + VenueStats.Number(G.Value(Mod.Breakdown)), "wear-fund-total"));
             // aynı işi yapanlar tek yazıda: üç teknisyen de satırı uzatmaz
             var others = G.Explain(Mod.Breakdown).Where(l => l.why != "Maintenance fund").GroupBy(l => l.why).Select(l => $"{l.Key} x{VenueStats.Number(l.Aggregate(1f, (all, x) => all * x.times))}").ToList();
             if (others.Count > 0) side.Add(Hud.Text(string.Join(", ", others), "wear-fund-about"));
