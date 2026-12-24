@@ -285,6 +285,8 @@ namespace Casino
 
         /// Şu an ekranda dönen el. Bekliyorsa null.
         public MachineRound Round => round;
+        /// Son elin sonucu ekranda belli oldu mu? Sırada büyük kazanç varsa o da beklenir.
+        public bool Told => round == null || t >= ScreenArt.End(round) && (next == null || next.pays <= NightNumbers.BigWin);
 
         /// Kapalıyken ekran kararır.
         public bool On
