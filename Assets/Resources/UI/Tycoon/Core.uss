@@ -1,6 +1,8 @@
 /* House Edge iskeleti. Buraya sistem stili ekleme: kendi panelin için bu klasöre kendi dosyanı aç (Staff.uss gibi). */
 
-.he-stat { min-width: 150px; }
+.he-stat { min-width: 150px; border-radius: 8px; transition-property: background-color; transition-duration: 0.25s; }
+.he-stat.flash-good { background-color: #8FD6AC; }
+.he-stat.flash-bad { background-color: #F09AA2; }
 .he-stat .meter { align-self: stretch; }
 
 .he-tip { position: absolute; background-color: rgba(20, 30, 43, 0.94); border-radius: 10px; padding: 9px 14px; }

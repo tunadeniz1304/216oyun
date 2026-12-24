@@ -15,6 +15,8 @@ namespace Casino.Tycoon
         public string asking;
         /// Bütün seçenekler kapalı: oyuncu "Let it go" ile çıkar.
         public bool stuck;
+        /// Son seçimin göstergelerde değiştirdikleri. Seçimden önce boş.
+        public List<StatChange> changes = new();
     }
 
     public class Choice
@@ -167,14 +169,19 @@ namespace Casino.Tycoon
             if (card.asking == null ? e.Ask(key) != null : key == Back)
             {
                 card.asking = card.asking == null ? key : null;
+                card.changes.Clear();
                 Refresh();
                 Changed?.Invoke();
                 return;
             }
             string asked = card.asking ?? key;
             var option = e.Text.Option(asked);
-            if (choice.cost > 0) G.Add(Stat.Cash, -choice.cost, e.Text.title);
-            var outcome = e.Choose(key);
+            var outcome = Outcome.Done;
+            card.changes = StatChanges.During(G, () =>
+            {
+                if (choice.cost > 0) G.Add(Stat.Cash, -choice.cost, e.Text.title);
+                outcome = e.Choose(key);
+            });
             if (outcome != Outcome.Again) Picked?.Invoke(card, asked); // oyunu ya da geceyi bitiren seçim de sayılsın
 
             if (G.Phase == Phase.Over) { Drop(); return; }
