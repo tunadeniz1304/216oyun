@@ -173,7 +173,7 @@ namespace Casino.Tests
             Ready();
             var all = Staff.All.ToArray();
             var coming = new[] { all[0], all[2] };
-            int table = all[1].table, wages = coming.Sum(w => w.wage), candidate = Staff.Pool(Role.Dealer)[0].id;
+            int table = all[1].table, wages = coming.Sum(w => Staff.WageFor(w, w.skill, Two.tier)), candidate = Staff.Pool(Role.Dealer)[0].id;
             Assert.AreNotEqual(0, all[0].table);
             Assert.IsTrue(Map.Buy(Two, coming));
 

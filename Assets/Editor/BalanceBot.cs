@@ -575,7 +575,7 @@ namespace Casino.EditorTools
                 RoomKind? room = Rooms.Owned.Find(r => r.games == RoomGames.Machines)?.kind;
                 if (HouseEdge.NeedsDealer(d.type) || room != null && !Fits(d, room)) room = null;
                 if (room == null && !Fits(d)) { Swap(list, d); continue; }
-                float wage = HouseEdge.NeedsDealer(d.type) ? StaffTuning.Wage(Role.Dealer, 3) : 0;
+                float wage = HouseEdge.NeedsDealer(d.type) ? StaffTuning.Wage(Role.Dealer, 3, Tier) : 0;
                 float gain = Income(plan, 0, d) - now - wage - ItemStats.Nightly(d);
                 // salonda olmayan oyun merak uyandırır: oyuncu aynı masadan dördüncüyü değil, yenisini dener
                 if (!Hall.items.Exists(i => i.type == d.type)) gain += Curious * Tier;
@@ -686,7 +686,7 @@ namespace Casino.EditorTools
                 int pair = StaffTuning.Max(Role.Singer);
                 float appeal = pair * ShowNumbers.Appeal(3);
                 foreach (var (room, mod, amount) in VenueNumbers.Rooms(Tier)) if (room == r.kind && mod == Mod.Appeal) appeal += amount;
-                gain = Income(plan, appeal, times: Mathf.Pow(ShowNumbers.Demand(3), pair)) - now - rent - pair * StaffTuning.Wage(Role.Singer, 3);
+                gain = Income(plan, appeal, times: Mathf.Pow(ShowNumbers.Demand(3), pair)) - now - rent - pair * StaffTuning.Wage(Role.Singer, 3, Tier);
             }
             else if (r.only.Length > 0)
             {
@@ -694,7 +694,7 @@ namespace Casino.EditorTools
                 var d = Catalog.Get(item).NewData();
                 extra = ItemStats.Price(d);
                 gain += ItemStats.Value(d, Mod.Comfort) * Comfort - ItemStats.Nightly(d);
-                if (item == "bar") gain += Income(plan, 0, null, true) - now - StaffTuning.Wage(Role.Bartender, 3);
+                if (item == "bar") gain += Income(plan, 0, null, true) - now - StaffTuning.Wage(Role.Bartender, 3, Tier);
             }
             ItemDef table = null;
             // balina bekleyen, VIP masasının payını onun sevdiğinin üstüne çıkarmaz
@@ -708,7 +708,14 @@ namespace Casino.EditorTools
                 extra = ItemStats.Price(d);
                 var t = NightNumbers.Of(GuestType.Gambler);
                 float budget = (t.minBudget + t.maxBudget) / 2f * t.risk * Pocket * NightNumbers.VipPocket;
-                gain += NightNumbers.Vips(NightNumbers.VipGuests, g.Get(Stat.Reputation), Seats(d)) * PerGuest(d.type, HouseEdge.Edge(d), budget) - StaffTuning.Wage(Role.Dealer, 3);
+                gain += NightNumbers.Vips(NightNumbers.VipGuests, g.Get(Stat.Reputation), Seats(d)) * PerGuest(d.type, HouseEdge.Edge(d), budget) - StaffTuning.Wage(Role.Dealer, 3, Tier);
+                // balina için kasa payını düşüren bot, balinanın beklenen kazancını da hesaba katar (#547)
+                if (style.whales && g.Find<Whales>() is { Chance: > 0 } whales)
+                {
+                    var w = NightNumbers.Of(GuestType.Whale);
+                    float whaleBudget = (w.minBudget + w.maxBudget) / 2f * w.risk * Pocket * WhaleNumbers.Pocket;
+                    gain += whales.Chance * PerGuest(d.type, HouseEdge.Edge(d), whaleBudget);
+                }
             }
             // polise ve soyguna karşı alınanlar kazandırmaz: ısı yükselince ya da kasa dolunca
             bool safety = r.shut && r.games == RoomGames.None || r.kind == RoomKind.Front;
