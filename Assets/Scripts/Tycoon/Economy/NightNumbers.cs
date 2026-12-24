@@ -67,6 +67,11 @@ namespace Casino.Tycoon
         /// Kasa payının keyfe etkisi: hoşgörünün altındaysa artı, üstündeyse hızla eksi.
         public static float EdgeMood(GuestRow t, float edge) { float room = t.tolerance - edge * 100; return room >= 0 ? Math.Min(room * KindPerPoint, KindMost) : room * t.dislike; }
 
+        /// Dün gecenin memnuniyeti bu gecenin müşterisini değiştirir (#446). Botlarla ölçüldü: sıradan gece 74-76, kasa payı yüksek salon 49-67.
+        /// İkisinin arası ne artı ne eksi: artı yalnız konforlu salonun olsun.
+        public const float JoyLow = 60, JoyHigh = 78, JoyFewer = .9f, JoyMore = 1.1f;
+        public static float JoyDemand(float joy) => joy < JoyLow ? JoyFewer : joy > JoyHigh ? JoyMore : 1;
+
         // ---------- masa ----------
         /// Krupiyenin yeteneği 1-5. Personel sistemi (#313) gelene kadar herkes 3.
         public const int DealerSkill = 3; public const float LossPerSkill = .04f;

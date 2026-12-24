@@ -26,7 +26,7 @@ namespace Casino.Tycoon
         {
             (Stat.Reputation, "Reputation", "how well known you are. It brings guests and opens bigger venues."),
             (Stat.Heat, "Heat", "how much the police watch you. High heat brings raids."),
-            (Stat.Satisfaction, "Satisfaction", "how happy your guests were last night. Above 50 your reputation grows."),
+            (Stat.Satisfaction, "Satisfaction", $"how happy guests are. Above 50 you gain reputation. Above {NightNumbers.JoyHigh} more come tomorrow, below {NightNumbers.JoyLow} fewer."),
             (Stat.Trust, "Customer trust", "how fair people think you are. High trust brings bigger bets, low trust brings cheats.")
         };
         /// Yardımın iki sütunu: oyun ve tuşlar.
