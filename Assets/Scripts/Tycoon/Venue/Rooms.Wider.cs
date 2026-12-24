@@ -50,6 +50,7 @@ namespace Casino.Tycoon
         public bool BuyWider()
         {
             if (WhyNotWider() != null) return false;
+            Data.Add(WiderKey, WiderPrice);
             G.Add(Stat.Cash, -WiderPrice, WiderName);
             if (BuildController.I) { BuildController.I.Cancel(); BuildController.I.Select(null); }
             if (World.I && World.I.data == Hall)

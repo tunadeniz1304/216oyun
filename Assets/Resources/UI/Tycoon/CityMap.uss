@@ -33,7 +33,7 @@
 .map-state { font-size: 18px; margin: 0; padding: 0; color: #FFFFFF; }
 .map-pin.on .map-sign { border-color: #FFFFFF; border-width: 3px; }
 
-.sale .map-sign, .sale .map-tail { background-color: #2F8F58; color: #FFFFFF; }
+.sale .map-sign, .sale .map-tail { background-color: #207043; color: #FFFFFF; }
 .sale .map-sign { border-color: #7CCB9B; }
 .locked .map-sign, .locked .map-tail { background-color: #4A5B6C; color: #DCE5EC; }
 .locked .map-sign { border-color: #8496A6; }
@@ -54,7 +54,7 @@
 .map-card { position: absolute; right: 20px; top: 18px; width: 420px; padding: 18px 22px 20px 22px; }
 .map-row { flex-direction: row; align-items: center; justify-content: space-between; }
 .map-tag { font-size: 18px; margin: 0; padding: 3px 11px; border-radius: 8px; color: #FFFFFF; }
-.map-tag.sale { background-color: #2F8F58; }
+.map-tag.sale { background-color: #207043; }
 .map-tag.locked { background-color: #4A5B6C; }
 .map-tag.mine { background-color: #2E4257; }
 .map-tag.past { background-color: #6C7B89; }
@@ -85,5 +85,5 @@
 
 .btn.map-go { height: 58px; margin: 14px 0 0 0; }
 .map-go .btn-text { font-size: 22px; }
-.btn.map-buy { background-color: #2F8F58; border-color: #5DB982; border-bottom-color: #1D5E39; border-bottom-width: 5px; color: #FFFFFF; }
-.btn.map-buy:hover { background-color: #37A265; border-color: #7CCB9B; }
+.btn.map-buy { background-color: #207043; border-color: #5DB982; border-bottom-color: #1D5E39; border-bottom-width: 5px; color: #FFFFFF; }
+.btn.map-buy:hover { background-color: #24784A; border-color: #7CCB9B; }

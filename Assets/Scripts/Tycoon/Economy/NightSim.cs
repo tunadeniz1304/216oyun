@@ -75,6 +75,10 @@ namespace Casino.Tycoon
         public Func<int> Till;
         /// Kasa bir kazanca yetmedi: true dönen parayı kendisi öder, müşteri kalır (balina, 6.4 kartı).
         public Func<Guest, int, bool> Owe;
+        /// İçki siparişi verildi: true dönen servisi üstlenir ve teslim anında ServeDrink çağırır; null ya da false ise hemen satılır.
+        public Func<Guest, int, bool> OrderDrink;
+        /// Bekleyen içki siparişi teslim edildi (garson misafirin yanına vardı).
+        public void ServeDrink(Guest g, int pay) { if (closed || pay <= 0) return; Drinks += pay; Drank?.Invoke(g, pay); }
 
         readonly List<Guest> coming = new(); readonly Random dice; float debt; bool closed; int brought;
 
@@ -122,7 +126,7 @@ namespace Casino.Tycoon
         void Live(Guest g)
         {
             if (Kept(g)) return;
-            if (Plan.bar && (g.thirst -= Step) <= 0) { g.thirst = 25 + (float)dice.NextDouble() * 20; int pay = (int)Math.Round((NightNumbers.DrinkMin + dice.NextDouble() * (NightNumbers.DrinkMax - NightNumbers.DrinkMin)) * Plan.drinkTimes); Drinks += pay; Drank?.Invoke(g, pay); }
+            if (Plan.bar && (g.thirst -= Step) <= 0) { g.thirst = 25 + (float)dice.NextDouble() * 20; int pay = (int)Math.Round((NightNumbers.DrinkMin + dice.NextDouble() * (NightNumbers.DrinkMax - NightNumbers.DrinkMin)) * Plan.drinkTimes); if (OrderDrink?.Invoke(g, pay) != true) ServeDrink(g, pay); }
             if (g.table is { open: false }) Stand(g);
             if (g.table == null) { if (Choose(g) is { } t) { g.table = t; t.players.Add(g); g.waited = 0; g.next = NightNumbers.WalkTime; g.bet = Bet(g, t); Seated?.Invoke(g); } else if ((g.waited += Step) > NightNumbers.Patience) Go(g, g.hands > 0 || Plan.show ? Leave.Done : Leave.NoSeat); return; }
             if ((g.next -= Step) <= 0) { Hand(g); if (g.why != Leave.None) return; }

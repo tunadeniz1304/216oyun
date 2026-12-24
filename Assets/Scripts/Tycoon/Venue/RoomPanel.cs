@@ -42,6 +42,7 @@ namespace Casino.Tycoon
             Row(sum, "Rooms", $"{Hall.rooms.Count} / {Limit}");
             Row(sum, "Free space", $"{RoomOrder.Free(Hall):0.0} of {Hall.room.w:0.0} m");
             Row(sum, "Room rent", $"{Lang.Money(Due)} a night");
+            if (PaidTotal > 0) Row(sum, "Paid in total", Lang.Money(PaidTotal));
             if (Has(RoomKind.Vip) && G.Find<NightShift>() is { } night) Row(sum, "VIP guests tonight", night.Plan().vips.ToString());
 
             if (SellsWider) WiderCard(left, plan);
@@ -116,7 +117,12 @@ namespace Casino.Tycoon
             var text = TycoonHud.Box("rooms-wider-text", card);
             text.Add(Hud.Text(WiderName, "rooms-name"));
             text.Add(Hud.Text($"{WiderBy:0} m more floor at the far end.", "rooms-about"));
-            if (IsWide) { card.Add(Hud.Text("Yours", "rooms-mine")); return; }
+            if (IsWide)
+            {
+                if (Data.Of(WiderKey) is { } paid) text.Add(Hud.Text($"Paid {Lang.Money(paid)}", "rooms-about"));
+                card.Add(Hud.Text("Yours", "rooms-mine"));
+                return;
+            }
 
             card.RegisterCallback<PointerEnterEvent>(_ => { hoverWider = true; plan.MarkDirtyRepaint(); });
             card.RegisterCallback<PointerLeaveEvent>(_ => { hoverWider = false; plan.MarkDirtyRepaint(); });
@@ -139,11 +145,13 @@ namespace Casino.Tycoon
             Fill();
         }
 
-        /// Alınmış odanın alt satırı: kirası ve komşusuyla yer değiştirme okları.
+        /// Alınmış odanın alt satırı: ödenen bedel, kirası ve komşusuyla yer değiştirme okları.
         void Mine(VisualElement side, RoomDef r)
         {
             var zone = Hall.rooms.Find(z => z.room == r.kind.ToString());
-            side.Add(Hud.Text($"+{Lang.Money(zone != null ? RentOf(zone, Tier) : r.rent)} rent a night", "rooms-rent"));
+            var money = Wide ? TycoonHud.Box("rooms-money", side) : side;
+            if (Paid(r.kind) is { } paid) money.Add(Hud.Text($"Paid {Lang.Money(paid)}", "rooms-about"));
+            money.Add(Hud.Text($"+{Lang.Money(zone != null ? RentOf(zone, Tier) : r.rent)} rent a night", "rooms-rent"));
             var row = TycoonHud.Box("rooms-own", side);
             row.Add(Hud.Text("Yours", "rooms-mine"));
             if (zone == null || WhyNotSwap(r.kind, -1) == "" && WhyNotSwap(r.kind, 1) == "") return;
