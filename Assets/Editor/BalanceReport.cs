@@ -101,7 +101,10 @@ namespace Casino.EditorTools
             var kings = all.Where(r => r.king > 0).Select(r => r.king).ToList();
             Row("Şehrin bir numarası olan", kings.Count == 0 ? "%0" : $"{Share(kings.Count, n)}, olanlarda ortanca gece {N(Pick(kings, .5))}");
             Row("60 geceyi bitiren", Share(all.Count(r => r.Finished), n));
-            Row("Baskınla biten", Share(all.Count(r => r.ending == Police.Ending), n));
+            // hangi mekânda bitti: oyunun son mekânı, girilenlerin en büyüğü
+            int Lost(int v) => all.Count(r => r.ending == Police.Ending && Array.FindLastIndex(r.entered, x => x > 0) == v);
+            Row("Baskınla biten", $"{Share(all.Count(r => r.ending == Police.Ending), n)} (1. mekânda {Share(Lost(1), n)}, 2. mekânda {Share(Lost(2), n)}, 3. mekânda {Share(Lost(3), n)})");
+            Row("Baskınla bitenlerde kasa, ortanca", "$" + N(Pick(all.Where(r => r.ending == Police.Ending).Select(r => r.cash), .5)));
             Row("Hacizle biten (iflas)", Share(all.Count(r => r.ending == Debt.Ending), n));
             Row("Oyun başına erken kapatılan gece", all.Average(r => r.early).ToString("0.0", us));
             Row("Oyun başına baskın", all.Average(r => r.raids).ToString("0.0", us));

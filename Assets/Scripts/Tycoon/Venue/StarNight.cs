@@ -7,7 +7,7 @@ namespace Casino.Tycoon
     /// Ünlü şarkıcı gecesinin sayıları (#427). Hepsi başlangıç önerisidir.
     public static class StarNumbers
     {
-        /// Kumarhanenin gecelik kârının (docs/DENGE.md: $10.604) yaklaşık üç katı.
+        /// Kumarhanenin gecelik kârının (docs/DENGE.md) yaklaşık üç katı.
         public const int Fee = 30000;
         /// Gelen her müşterinin kapıda ödediği bilet.
         public const int Ticket = 100;

@@ -34,6 +34,8 @@ namespace Casino.EditorTools
         public bool whales;
         /// Isı bunu geçince kapıları erken kapatır ("Close early", #432).
         public float closeHeat = 101;
+        /// Isı baskın getirecek kadar yüksekse kasada kurtuluş parası tutar.
+        public bool raidMoney;
         /// Kumarhanede biriken parayla ünlü şarkıcı tutar (#427): ücreti boştaki paranın en çok bu kadarı olabilir. 0: hiç tutmaz.
         public float star;
         /// Boşta duran parayla salonu genişletir (#449) ve kalan odaları açar (#421).
@@ -74,8 +76,8 @@ namespace Casino.EditorTools
     {
         public static readonly BotStyle[] Styles =
         {
-            new() { key = "careful", name = "Temkinli", reserveNights = 1.5f, bank = 1, payback = 25, edge = .085f, attention = .95f, traits = new[] { Trait.Fair, Trait.Careful, Trait.Generous }, cardShare = .15f, guards = 2, technician = true, cleaner = true, repairs = true, moveSpare = .5f, heatWorry = 20, fund = 1, whales = true, closeHeat = 60, star = .25f, grows = true },
-            new() { key = "balanced", name = "Dengeli", reserveNights = 1, bank = .8f, payback = 25, invest = .5f, edge = .085f, attention = .85f, traits = new[] { Trait.Fair, Trait.Generous, Trait.Careful, Trait.Bold }, cardShare = .15f, guards = 1, technician = true, cleaner = true, repairs = true, loans = true, moveSpare = .15f, heatWorry = 35, fund = 1, whales = true, closeHeat = 80, star = .5f, grows = true },
+            new() { key = "careful", name = "Temkinli", reserveNights = 1.5f, bank = 1, payback = 25, edge = .085f, attention = .95f, traits = new[] { Trait.Fair, Trait.Careful, Trait.Generous }, cardShare = .15f, guards = 2, technician = true, cleaner = true, repairs = true, moveSpare = .5f, heatWorry = 20, fund = 1, whales = true, raidMoney = true, closeHeat = 60, star = .25f, grows = true },
+            new() { key = "balanced", name = "Dengeli", reserveNights = 1, bank = .8f, payback = 25, invest = .5f, edge = .085f, attention = .85f, traits = new[] { Trait.Fair, Trait.Generous, Trait.Careful, Trait.Bold }, cardShare = .15f, guards = 1, technician = true, cleaner = true, repairs = true, loans = true, moveSpare = .15f, heatWorry = 35, fund = 1, whales = true, raidMoney = true, closeHeat = 80, star = .5f, grows = true },
             new() { key = "greedy", name = "Açgözlü", reserveNights = .5f, bank = .5f, payback = 30, invest = 1, edge = .17f, attention = .8f, traits = new[] { Trait.Greedy, Trait.Bold }, cardShare = .5f, repairs = true, loans = true, moveSpare = .1f, star = .8f, grows = true },
             new() { key = "careless", name = "Dikkatsiz", payback = 1000, edge = 1, attention = .3f, cardShare = 1, loans = true, shark = true, random = true },
         };
@@ -331,7 +333,7 @@ namespace Casino.EditorTools
 
         bool Move()
         {
-            if (Next is not { } v || g.Cash < v.price * (1 + style.moveSpare) || !map.CanBuy(v).Ok || !map.Open()) return false;
+            if (Next is not { } v || g.Cash < v.price + Mathf.Max(v.price * style.moveSpare, RaidAt(v.tier)) || !map.CanBuy(v).Ok || !map.Open()) return false;
             var old = g.Find<OldVenues>(); int from = Tier;
             // eski mekân: müdürle kazandıracağı satış parasını geçiyorsa kalır
             var best = old.Candidates.OrderByDescending(w => old.EarnedBy(g.Venue, w.skill) - old.CostOf(g.Venue, w)).FirstOrDefault();
@@ -402,7 +404,17 @@ namespace Casino.EditorTools
 
         // ---------- alışveriş ----------
         int Nightly => costs.RentDue + costs.PowerDue + costs.WagesDue;
-        int Reserve => Mathf.RoundToInt(style.bank * Budget + style.reserveNights * Nightly);
+        int Reserve => Mathf.Max(Mathf.RoundToInt(style.bank * Budget + style.reserveNights * Nightly), Raid);
+        /// Baskına ayrılan: rüşvet sabit tutardır (#414), kasada yoksa verilemez. Isı 60'ı geçince avukatın parası da hazır durur.
+        int Raid => RaidAt(Tier);
+        /// Taşınırken yeni mekânın tutarı sorulur: taşınıp parasız kalan ilk baskında biter.
+        int RaidAt(int tier)
+        {
+            float heat = g.Get(Stat.Heat);
+            if (!style.raidMoney || PoliceNumbers.RaidChance(heat) <= 0) return 0;
+            return heat < RaidWorry ? PoliceNumbers.Bribe(tier, heat) : StaffEventTuning.ByTier(PoliceNumbers.Lawyer, tier);
+        }
+        const float RaidWorry = 60;
 
         /// Büyük alışverişi beklerken alınanlar en geç bu kadar gecede bedelini çıkarmalı.
         const float Quick = 6;

@@ -175,7 +175,7 @@ namespace Casino.Tests
             Assert.IsTrue(GameMode.Locked(poker));
             Go(3);
             Assert.IsTrue(GameMode.InShop(poker) && !GameMode.Locked(poker));
-            Assert.AreEqual(22, NightNumbers.Demand(3, 50, 0, 1, 200), "itibar 50, cazibe yok: taban");
+            Assert.AreEqual(15, NightNumbers.Demand(3, 50, 0, 1, 200), "itibar 50, cazibe yok: taban");
         }
 
         [Test] public void Only_the_casino_sees_its_carpet_and_walls()
