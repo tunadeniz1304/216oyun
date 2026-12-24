@@ -100,6 +100,7 @@ namespace Casino.EditorTools
                 for (var e = Near(name + "_lounge", At("coffee"), 2.4f); e.MoveNext();) yield return e.Current;
             }
             for (var e = Near(name + "_vault", At("safe") + Vector3.up * .4f, 1.9f); e.MoveNext();) yield return e.Current;
+            for (var e = Near(name + "_toilet", At("wc") + new Vector3(.6f, .4f, .4f), 2); e.MoveNext();) yield return e.Current;
             Root.style.display = DisplayStyle.Flex;
         }
 

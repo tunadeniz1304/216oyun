@@ -63,12 +63,12 @@ namespace Casino.Tycoon
             return left;
         }
 
-        /// Kabinlerle lavabo arasına tuvaletin teal/beyaz renklerinde ara bölme koyar.
+        /// Kabinlerle lavabo arasına kumarhane tuvaletinin fildişi ve koyu ahşabında (#554) ara bölme koyar.
         static int AddToiletDivider(Game g, float x, float z, float len)
         {
             if (!World.I || Rooms.Area(RoomKind.Toilet) is not { } area) return 0;
             var d = Catalog.Get("wall").NewData();
-            (d.x, d.z, d.rot, d.len, d.colA, d.colB) = (area.xMin + x, area.yMin + z, 0, len, 4, 5); // Pal.WallTeal, Pal.WoodWhite
+            (d.x, d.z, d.rot, d.len, d.colA, d.colB) = (area.xMin + x, area.yMin + z, 0, len, 6, 0); // Pal.WallCream, Pal.WoodDark
             World.I.ClampToRoom(d);
             if (!World.I.CanPlace(d, out _)) return 1;
             g.Add(Stat.Cash, ItemStats.Price(d), "Dev menu");
