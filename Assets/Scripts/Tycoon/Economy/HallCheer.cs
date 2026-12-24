@@ -47,10 +47,11 @@ namespace Casino.Tycoon
             return true;
         }
 
-        /// Masanın üstünde, kazananın önü. Makinede makinenin tepesi.
-        static Vector3 Top(Seat s)
+        /// Masanın üstünde, kazananın önü. Makinede oturduğu makinenin tepesi.
+        public static Vector3 Top(Seat s)
         {
-            var p = s.Pos + Quaternion.Euler(0, s.Yaw, 0) * Vector3.forward * .5f;
+            var ahead = Quaternion.Euler(0, s.Yaw, 0) * Vector3.forward;
+            var p = s.Pos + ahead * (s.spec.kind == SeatKind.Slot ? Vector3.Dot(s.item.transform.position - s.Pos, ahead) : .5f);
             return new Vector3(p.x, s.item.built.height * s.item.data.scale, p.z);
         }
 

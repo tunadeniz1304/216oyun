@@ -176,6 +176,22 @@ namespace Casino.Tests
             WinSpark.HideAll(); Assert.AreEqual(0, WinSpark.Shown);
         }
 
+        [Test] public void Sparkle_is_over_the_winners_own_place()
+        {
+            foreach (var type in new[] { "slot", "roulette", "hilo", "barbut", "blackjack", "rocket", "videopoker" })
+            {
+                var item = Put(type, 0, 0); var foot = item.Footprint;
+                foreach (var s in item.seats.Where(s => s.spec.kind is SeatKind.Table or SeatKind.Slot))
+                {
+                    var at = HallCheer.Top(s);
+                    Assert.IsTrue(foot.Contains(new Vector2(at.x, at.z)), $"{type}: parıltı eşyanın dışında");
+                    Assert.Less(new Vector2(at.x - s.Pos.x, at.z - s.Pos.z).magnitude, 1.2f, type);
+                    Assert.Greater(at.y, .6f, type);
+                }
+                Object.DestroyImmediate(item.gameObject); world.items.Clear(); world.data.items.Clear();
+            }
+        }
+
         // ---------- gerçek gece ----------
         [Test] public void Only_big_wins_reach_the_hall()
         {
