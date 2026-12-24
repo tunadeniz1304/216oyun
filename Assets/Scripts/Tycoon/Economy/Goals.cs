@@ -52,7 +52,7 @@ namespace Casino.Tycoon
             new() { key = VenueDefs.SecondTable, tier = 1, text = TextOf(VenueDefs.SecondTable), reward = $"reputation +{GoalNumbers.TableReputation}" },
             Opening(OpenClub, 2),
             new() { key = VenueDefs.FiveQuietNights, tier = 2, text = TextOf(VenueDefs.FiveQuietNights), reward = "bribes lower more heat" },
-            new() { key = FirstWhale, tier = 3, text = "Host your first whale", reward = "VIP guests come more often" },
+            new() { key = FirstWhale, tier = 3, text = "Host your first whale", reward = "VIP events come more often" },
             Opening(OpenCasino, 3),
             Titled(new() { key = NumberOne, tier = 3, text = "Be number one in the city" }, "King of the Harbor"),
             new() { key = StayFirst, tier = 3, after = NumberOne, text = $"Stay first for {GoalNumbers.FirstNights} nights", reward = "a gold cup on your wall", trophy = Trophies.Cup },
@@ -94,6 +94,9 @@ namespace Casino.Tycoon
 
         /// Hedef şimdi bitti, ödülü verildi.
         public event Action<Goal> Reached;
+
+        /// Geç oyun hedefleri (LateGoals) aynı kutlama kartını tetikler.
+        internal void Announce(Goal goal) => Reached?.Invoke(goal);
 
         public bool IsDone(string goal) => Data.done.Contains(goal);
 
