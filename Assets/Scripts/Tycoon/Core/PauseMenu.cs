@@ -14,15 +14,21 @@ namespace Casino.Tycoon
         public static bool On => I && I.page != null;
 
         VisualElement layer, page;
+        UIDocument doc;
         bool settings, alone; // alone: ayarlar duraklat menüsünden değil, doğrudan açıldı
         (Vector2Int, bool) seen;
 
         static Game G => Game.I;
 
-        void Awake() => I = this;
+        void Awake()
+        {
+            I = this;
+            doc = GetComponent<UIDocument>();
+            doc.panelSettings = Instantiate(doc.panelSettings); // yazı boyu kopyada değişir, proje dosyası aynı kalır
+        }
         void Start()
         {
-            layer = TycoonHud.Box("root", GetComponent<UIDocument>().rootVisualElement);
+            layer = TycoonHud.Box("root", doc.rootVisualElement);
             layer.styleSheets.Add(Resources.Load<StyleSheet>("UI/Hud"));
             layer.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/Core"));
             layer.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/Pause"));
@@ -63,8 +69,18 @@ namespace Casino.Tycoon
         /// Esc'i bekleyen başka bir şey var mı? Varsa önce o kapanır.
         static bool EscTaken => VenueIntro.Playing || Narrator.Busy || TycoonHud.I.WindowOpen || Hud.I.HelpOpen || Hud.I.SideOpen || BuildController.I.mode != BuildController.Mode.Idle || BuildController.I.selected;
 
+        void FitText()
+        {
+            var now = doc.panelSettings;
+            float wide = doc.rootVisualElement?.layout.width * now.scale ?? 0;
+            if (!(wide > 0)) return; // ekran henüz ölçülmedi
+            float scale = Settings.TextScale(Lang.English, wide); // eski modlar Türkçedir
+            if (Mathf.Abs(now.scale - scale) > .002f) now.scale = scale;
+        }
+
         void Update()
         {
+            FitText();
             if (settings && seen != (Settings.Size, Settings.FullScreen)) DrawSettings(); // ölçü bir kare sonra değişir, Alt+Enter ya da pencereyi çekmek de değiştirir
             var kb = Keyboard.current;
             if (kb == null || !kb.escapeKey.wasPressedThisFrame) return;
@@ -113,6 +129,10 @@ namespace Casino.Tycoon
             var now = Settings.Size;
             Stepper(p, "Resolution", $"{now.x} × {now.y}", Resize(Settings.Next(-1)), Resize(Settings.Next(1)));
             static System.Action Resize(Vector2Int? to) => to is { } size ? () => Settings.SetSize(size) : null;
+
+            var text = Row(p, "Text size");
+            foreach (TextSize size in System.Enum.GetValues(typeof(TextSize)))
+                text.Add(Hud.Btn(null, size.ToString(), () => { Settings.Text = size; DrawSettings(); }, null, Settings.Text == size ? "ps-choice on" : "ps-choice"));
 
             TycoonHud.Box("end-row he-buttons", p).Add(Hud.Btn(Ico.Check, "Done", Back, null, "on"));
         }

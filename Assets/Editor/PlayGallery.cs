@@ -128,6 +128,9 @@ namespace Casino.EditorTools
         public static VisualElement Pin(string name) => Root.Query(className: "map-pin").ToList().Find(p => p.Q<Label>(className: "map-name").text == name);
         public static VisualElement MenuButton(string text) => Root.Query(className: "he-menu").ToList().Find(b => b.Q<Label>().text == text);
 
+        /// true: her resimde yazıların kutusuna sığıp sığmadığına da bakılır.
+        public static bool CheckText;
+
         // ---------- resim ----------
         static RenderTexture ui, hall;
 
@@ -156,6 +159,7 @@ namespace Casino.EditorTools
         /// Ekranı Builds/file.png olarak yazar.
         public static void Shot(string file)
         {
+            if (CheckText) TextFit.Look(Root, file);
             IsoCamera.I.cam.Render();
             Color32[] top = Read(ui), back = Read(hall);
             for (int i = 0; i < top.Length; i++)

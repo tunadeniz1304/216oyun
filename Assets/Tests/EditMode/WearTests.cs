@@ -278,7 +278,7 @@ namespace Casino.Tests
             var worn = Panel(Put("jukebox", 20)); Assert.IsNotNull(worn.Q(className: "worn")); StringAssert.Contains("Can break down tonight: 27%", Text(worn));
             var dead = Put("jukebox", 20); dead.broken = true; var broken = Panel(dead); Assert.IsNotNull(broken.Q(className: "broken")); StringAssert.Contains("Out of use", Text(broken));
             var fresh = Panel(Catalog.Get("jukebox").NewData()); Assert.IsNull(fresh.Q(className: "wear-repair"), "daha alınmadı");
-            StringAssert.Contains("Can drift: 43%", Text(Panel(Put("roulette", 10))));
+            StringAssert.Contains("Drift: 43%", Text(Panel(Put("roulette", 10))));
         }
 
         [Test] public void Every_breaking_item_has_a_short_name_for_its_text()

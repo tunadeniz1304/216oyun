@@ -3,7 +3,9 @@ using UnityEngine;
 
 namespace Casino.Tycoon
 {
-    /// Oyuncunun ayarları: ses, pencere ya da tam ekran, çözünürlük. Oyun kaydına girmez, bilgisayarda durur (PlayerPrefs).
+    public enum TextSize { Normal, Large }
+
+    /// Oyuncunun ayarları: ses, pencere ya da tam ekran, çözünürlük, yazı boyu. Oyun kaydına girmez, bilgisayarda durur (PlayerPrefs).
     /// Ekranı SettingsPanel çizer. Yeni ayar: burada bir özellik, orada bir satır.
     public static class Settings
     {
@@ -13,13 +15,14 @@ namespace Casino.Tycoon
         public static readonly Vector2Int Smallest = new(1280, 720);
         static readonly Vector2Int[] Usual = { new(1280, 720), new(1600, 900), new(1920, 1080), new(2560, 1440), new(3840, 2160) };
 
-        const string VolumeKey = "settings.volume", MutedKey = "settings.muted", WidthKey = "settings.window.w", HeightKey = "settings.window.h";
+        const string VolumeKey = "settings.volume", MutedKey = "settings.muted", WidthKey = "settings.window.w", HeightKey = "settings.window.h", TextKey = "settings.text";
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         public static void Load()
         {
             Volume = PlayerPrefs.GetInt(VolumeKey, Loudest);
             Muted = PlayerPrefs.GetInt(MutedKey, 0) == 1;
+            text = PlayerPrefs.GetInt(TextKey, 0) == 1 ? TextSize.Large : TextSize.Normal;
         }
 
         // ---------- ses ----------
@@ -50,6 +53,18 @@ namespace Casino.Tycoon
                 PlayerPrefs.SetInt(VolumeKey, Volume);
             }
         }
+
+        // ---------- yazı boyu ----------
+        static TextSize text;
+        public static TextSize Text
+        {
+            get => text;
+            set { text = value; PlayerPrefs.SetInt(TextKey, (int)value); }
+        }
+        /// Büyük yazıda kutular da yazıyla birlikte büyür, yazı kutusundan taşmaz. Eski modların ekranı hep aynı boydadır.
+        /// wide: ekranın eni, büyütülmeden önceki arayüz birimiyle. Dar ekranda en geniş pencere sığana kadar büyür.
+        public static float TextScale(bool houseEdge, float wide) => houseEdge && text == TextSize.Large ? Mathf.Clamp(wide / WidestWindow, 1, 1.15f) : 1;
+        const float WidestWindow = 1520;
 
         // ---------- ekran ----------
         // Ekran biçimini ve ölçüsünü Unity kendisi hatırlar. Burada yalnız tam ekrandan dönülecek pencere ölçüsü tutulur.

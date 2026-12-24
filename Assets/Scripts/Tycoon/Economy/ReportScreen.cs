@@ -299,7 +299,9 @@ namespace Casino.Tycoon
 
             var cols = TycoonHud.Box("rp-cols", body);
             Money(TycoonHud.Box("rp-money", cols), sheet, r);
-            var side = TycoonHud.Box("rp-side", cols);
+            var side = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden }; // çok olaylı gecede uzar
+            side.AddToClassList("rp-side");
+            cols.Add(side);
             Say(side, r);
             Gauges(side, r);
             Solved(side, r);

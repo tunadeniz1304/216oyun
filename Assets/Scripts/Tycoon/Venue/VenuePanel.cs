@@ -139,7 +139,7 @@ namespace Casino.Tycoon
                 else off[HouseEdge.Of(d.type).name] = off.GetValueOrDefault(HouseEdge.Of(d.type).name) + n;
             }
             if (off.Count > 0) return $"{on} of {all} machines run. No power: {string.Join(", ", off.Select(x => x.Value > 1 ? $"{x.Key} x{x.Value}" : x.Key))}.";
-            return NoMachines ? "No gaming machines are sold in this venue, so you do not need it here." : null;
+            return NoMachines ? "Not needed here: no gaming machines." : null;
         }
 
         /// Seçili eşyanın panelinde, başlığın hemen altında. Alırken de görünür: parası ödenmeden bilinsin.

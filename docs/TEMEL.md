@@ -144,6 +144,7 @@ Yeni bir tür gerekirse kendi dosyanda aç: `public static readonly Mod Luck = n
 | Sabah gazetesi, siyah bantlı sahne, telefon | aşağıda "Anlatım" |
 
 - Stilini kendi `.uss` dosyana yaz (`Resources/UI/Tycoon/`). `Hud.uss` ve `Core.uss` ortak, onlara ekleme.
+- **En küçük yazı 18 piksel**, test küçüğünü geçirmez. Sığmazsa yazıyı kısalt. Settings > Text size "Large" iken de bak: ekran %15 dar sayılır. Taşan, kesilen ya da üst üste binen yazıyı **Casino > Dil Galerisi** söyler (`TextFit`).
 - Yeni yazılar doğrudan İngilizce. Eski Türkçe yazıların İngilizcesi `Lang.Add(("Türkçe", "English"))` ile eklenir.
 - Para yazısı: `Lang.Money(1500)` → `$1,500`.
 - Tabela, afiş ve masa örtüsündeki yazılar resimdir: `Prints.png` Türkçe (eski modlar), `PrintsEN.png` İngilizce. İkisini de `Tools/make_textures.py` üretir, `Mats.cs` dile göre seçer.

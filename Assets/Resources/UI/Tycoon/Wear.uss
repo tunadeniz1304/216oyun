@@ -2,12 +2,12 @@
 
 .wear { margin-top: 12px; }
 .wear-head { flex-direction: row; justify-content: space-between; align-items: center; }
-.wear-name { font-size: 14px; color: #5B6B7B; margin: 0; padding: 0; }
+.wear-name { font-size: 18px; color: #5B6B7B; margin: 0; padding: 0; }
 .wear-value { font-size: 18px; margin: 0; padding: 0; color: #22303F; }
 .wear-bar { height: 12px; margin-top: 5px; border-radius: 6px; background-color: #C9D2DB; overflow: hidden; }
 .wear-fill { height: 12px; border-radius: 6px; background-color: #2F8F58; }
 .wear-edge { position: absolute; top: 0; width: 2px; height: 12px; background-color: rgba(34, 48, 63, 0.55); }
-.wear-say { font-size: 15px; margin: 5px 0 0 0; padding: 0; color: #4A5A6A; white-space: normal; }
+.wear-say { font-size: 18px; margin: 5px 0 0 0; padding: 0; color: #4A5A6A; white-space: normal; }
 .wear.worn .wear-fill { background-color: #C98A1B; }
 .wear.worn .wear-say { color: #8A4B12; }
 .wear.broken .wear-fill { background-color: #B5303F; }
@@ -22,9 +22,9 @@
 /* mekân penceresinin altı */
 .wear-fund { flex-direction: row; align-items: center; margin-top: 10px; padding: 9px 16px; border-radius: 12px; background-color: #DCE3EA; }
 /* Üç sütunun da genişliği sabit: sıfırdan büyüyen sütunda yazının boyu yanlış ölçülüyor, kutu üç kat uzayıp üstündeki satırları eziyordu (#417). */
-.wear-fund-text { width: 350px; flex-shrink: 0; }
+.wear-fund-text { width: 362px; flex-shrink: 0; }
 .wear-fund-name { font-size: 23px; margin: 0; padding: 0; color: #1F2D3B; }
-.wear-fund-about { font-size: 17px; margin: 0; padding: 0; color: #3C4B5A; white-space: normal; }
+.wear-fund-about { font-size: 18px; margin: 0; padding: 0; color: #3C4B5A; white-space: normal; }
 .wear-fund-opts { flex-direction: row; align-items: center; flex-shrink: 0; }
 .wear-fund-opt { font-size: 19px; margin: 0 8px 0 0; padding: 8px 16px; }
 .wear-fund-side { width: 350px; flex-shrink: 0; margin-left: auto; align-items: flex-end; }
@@ -34,4 +34,4 @@
 .wear-anchor { position: absolute; width: 0; height: 0; align-items: center; }
 .wear-mark { position: absolute; left: -19px; top: -38px; width: 38px; height: 38px; border-radius: 19px; background-color: #FAFBFC; border-width: 2px; border-color: #C7434F; align-items: center; justify-content: center; color: #C7434F; }
 .wear-mark:hover { scale: 1.12 1.12; }
-.wear-tag { position: absolute; bottom: 64px; margin: 0; padding: 4px 11px; font-size: 16px; color: #F3EBDD; background-color: rgba(16, 24, 34, 0.92); border-radius: 8px; white-space: nowrap; }
+.wear-tag { position: absolute; bottom: 64px; margin: 0; padding: 4px 11px; font-size: 18px; color: #F3EBDD; background-color: rgba(16, 24, 34, 0.92); border-radius: 8px; white-space: nowrap; }

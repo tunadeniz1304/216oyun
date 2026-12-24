@@ -26,8 +26,9 @@ namespace Casino.EditorTools
 
         static IEnumerator Walk()
         {
-            told.Clear();
-            var (volume, muted) = (Settings.Volume, Settings.Muted); // oyuncunun ayarı
+            told.Clear(); TextFit.Forget();
+            var (volume, muted, text) = (Settings.Volume, Settings.Muted, Settings.Text);
+            Settings.Text = TextSize.Normal; // oyuncunun ayarı
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             keys = InputSystem.AddDevice<Keyboard>();
@@ -193,6 +194,7 @@ namespace Casino.EditorTools
 
             Settings.Sound = volume;
             Settings.Muted = muted;
+            Settings.Text = text;
         }
 
         /// İşe alma sekmesi: açık her rolün açıklaması ve yetenek karşılığı yazıyor mu? Sonunda bir krupiye alıp masaya oturtur.
@@ -251,29 +253,16 @@ namespace Casino.EditorTools
         static IEnumerator See(string name)
         {
             Size(1920, 1080); yield return 12;
-            Scan(name + " 1080"); Fits(name + " 1080"); Shot($"lang_{name}_1080");
+            Scan(name + " 1080"); TextFit.Look(Root, name + " 1080"); Shot($"lang_{name}_1080");
             Size(1280, 720); yield return 12;
-            Scan(name + " 720"); Fits(name + " 720"); Shot($"lang_{name}_720");
+            Scan(name + " 720"); TextFit.Look(Root, name + " 720"); Shot($"lang_{name}_720");
+            Settings.Text = TextSize.Large; yield return 12;
+            TextFit.Look(Root, name + " büyük"); Shot($"lang_{name}_large");
+            Settings.Text = TextSize.Normal; yield return 6;
         }
 
         /// Başka galeriler de kullanır: Türkçe, taşan ya da kesilen yazı.
-        internal static void Look(string where) { Scan(where); Fits(where); }
+        internal static void Look(string where) { Scan(where); TextFit.Look(Root, where); }
         static void Scan(string where) { foreach (var t in LangCheck.In(Root, true)) if (told.Add(t)) Problems.Add($"{where}: Türkçe yazı \"{t}\""); }
-
-        /// Ekrandan taşan ya da kutusuna sığmayan yazı var mı? Kayan listeler, ekrandan büyük harita ve salonda yükselen paralar sayılmaz.
-        static void Fits(string where) => Fits(Root, where);
-        static void Fits(VisualElement e, string where)
-        {
-            if (e.resolvedStyle.display == DisplayStyle.None || e.resolvedStyle.opacity < .01f || e is ScrollView || e.ClassListContains("gain") || e.ClassListContains("map-stage") || e.ClassListContains("in-stage")) return;
-            if (e is Label l && l.text.Length > 0 && l.worldBound.width > 0)
-            {
-                Rect r = l.worldBound, screen = Root.worldBound;
-                string say = null;
-                if (r.xMin < screen.xMin - 1 || r.yMin < screen.yMin - 1 || r.xMax > screen.xMax + 1 || r.yMax > screen.yMax + 1) say = "ekrandan taşıyor";
-                else if (l.resolvedStyle.whiteSpace == WhiteSpace.NoWrap && l.MeasureTextSize(l.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x > l.contentRect.width + 1.5f) say = "kesiliyor";
-                if (say != null && told.Add(say + l.text)) Problems.Add($"{where}: \"{l.text}\" {say} {r}");
-            }
-            foreach (var c in e.hierarchy.Children()) Fits(c, where);
-        }
     }
 }

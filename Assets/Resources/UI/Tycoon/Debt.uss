@@ -1,27 +1,27 @@
 /* Borç: sağ üstteki kutu, "Loans" penceresi ve haciz sabahı. */
 .debt { align-items: flex-end; }
-.debt-title { font-size: 16px; margin: 0; padding: 0; color: #5B6B7B; }
+.debt-title { font-size: 18px; margin: 0; padding: 0; color: #5B6B7B; }
 .debt-loan { align-items: flex-end; margin-top: 4px; }
 .debt-next { font-size: 19px; margin: 0; padding: 0; color: #1F2D3B; }
-.debt-left { font-size: 15px; margin: 0; padding: 0; color: #5B6B7B; }
+.debt-left { font-size: 18px; margin: 0; padding: 0; color: #5B6B7B; }
 .debt-loan.late .debt-next { color: #A32D3B; }
 .debt-loan.late .debt-left { color: #A32D3B; }
 
-.debt-warn { font-size: 15px; margin: 2px 0 0 0; padding: 0; color: #A32D3B; }
+.debt-warn { font-size: 18px; margin: 2px 0 0 0; padding: 0; color: #A32D3B; }
 
-.loan-rule { font-size: 17px; margin: 14px 10px 0 10px; padding: 0; white-space: normal; -unity-text-align: middle-center; color: #A32D3B; }
-.loan-free { font-size: 17px; margin: 4px 0 6px 0; padding: 0; white-space: normal; color: #2F7D4F; }
+.loan-rule { font-size: 18px; margin: 14px 10px 0 10px; padding: 0; white-space: normal; -unity-text-align: middle-center; color: #A32D3B; }
+.loan-free { font-size: 18px; margin: 4px 0 6px 0; padding: 0; white-space: normal; color: #2F7D4F; }
 .btn.loan-offer.sure { background-color: #C77B1E; border-color: #E2A24E; border-bottom-color: #8A5412; color: #FFFFFF; justify-content: center; }
 .loan-window { width: 760px; }
 .loan-cols { flex-direction: row; flex-shrink: 1; }
 .loan-col { flex-grow: 1; flex-basis: 0; margin: 0 10px; }
 .loan-name { font-size: 24px; margin: 0 0 6px 0; padding: 0; color: #1F2D3B; }
-.loan-line { font-size: 17px; margin: 0 0 6px 0; padding: 0; white-space: normal; color: #3C4B5A; }
-.loan-why { font-size: 16px; margin: 2px 0 6px 0; padding: 0; white-space: normal; color: #A32D3B; }
+.loan-line { font-size: 18px; margin: 0 0 6px 0; padding: 0; white-space: normal; color: #3C4B5A; }
+.loan-why { font-size: 18px; margin: 2px 0 6px 0; padding: 0; white-space: normal; color: #A32D3B; }
 .btn.loan-offer { margin: 4px 0; min-height: 46px; justify-content: space-between; }
 .btn.loan-offer.solo { justify-content: center; }
 .loan-amount { font-size: 18px; margin: 0; padding: 0; }
-.loan-night { font-size: 16px; margin: 0 0 0 10px; padding: 0; color: #5B6B7B; }
+.loan-night { font-size: 18px; margin: 0 0 0 10px; padding: 0; color: #5B6B7B; }
 
 .seized-window { width: 640px; }
 .seized-list { flex-shrink: 1; margin: 4px 0 10px 0; }
