@@ -13,6 +13,7 @@ namespace Casino.Tests
     public class ReportShoppingTests
     {
         Game g;
+        [OneTimeSetUp] public void Names() => ItemNames.Register(); // oyunda sahneden önce yüklenir
         [TearDown] public void Down() => Game.Close();
 
         static NightReport Page(params (string why, float amount, bool day)[] lines)
