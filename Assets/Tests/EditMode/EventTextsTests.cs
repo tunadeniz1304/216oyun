@@ -54,7 +54,7 @@ namespace Casino.Tests
             foreach (var e in AllCards)
             {
                 if (EventCalendar.Story.Contains(e.id)) { CollectionAssert.AllItemsAreUnique(e.intros); continue; } // bir kere gelir, cümlesini önceki seçim belirler
-                int want = e.id == "9.6" ? 1 : 3;
+                int want = e.id switch { "9.6" => 1, "5.3" => 6, _ => 3 };
                 Assert.AreEqual(want, e.intros.Distinct().Count(), e.id); Assert.AreEqual(want, e.intros.Length, e.id);
                 Assert.AreEqual(e.intros[0], e.Intro(0), e.id);
                 if (want == 1) { Assert.AreEqual(e.intros[0], e.Intro(4), e.id); continue; }
