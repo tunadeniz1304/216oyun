@@ -63,7 +63,7 @@ namespace Casino.EditorTools
             if (box != null)
             {
                 Check(Mathf.Approximately(G.Value(Mod.Appeal), appeal + 3), $"salondaki kutu Appeal vermedi: {appeal} → {G.Value(Mod.Appeal)}");
-                var vault = Rooms.Area(RoomKind.Vault).Value; var moved = box.Clone(); (moved.x, moved.z) = (vault.center.x, vault.center.y - .4f);
+                var vault = Rooms.Area(RoomKind.Vault).Value; var moved = box.Clone(); (moved.x, moved.z, moved.rot) = (vault.xMin + 1.1f, vault.yMin + 2, 90); // sayım masasıyla kiralık kasaların arası
                 Check(W.CanPlace(moved, out var why), "kasa odasına konamadı: " + why); W.Replace(moved); yield return 5;
                 Check(Mathf.Approximately(G.Value(Mod.Appeal), appeal) && Mathf.Approximately(G.Value(Mod.Comfort), comfort), $"kasa odasındaki kutu hâlâ sayılıyor: {G.Value(Mod.Appeal)}, {G.Value(Mod.Comfort)}");
                 BuildController.I.Select(W.items[box.id]); yield return Quiet; Check(Panel.Contains("never come in"), "panelde nedeni yazmıyor: " + Panel); Shot("vault"); BuildController.I.Select(null);
