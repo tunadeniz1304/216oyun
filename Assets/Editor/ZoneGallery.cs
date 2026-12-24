@@ -38,14 +38,14 @@ namespace Casino.EditorTools
             Check(ClubVenue.Furnish(G) == 0, "eşyaların hepsi sığmadı"); G.Set(Stat.Reputation, 80, "Test"); G.Find<Events>().Data.waiting.Clear(); yield return Quiet;
 
             // ---------- üç eşyanın alanı ----------
-            foreach (var (type, x, z, host, u) in new[] { ("aircon", 0f, 0f, -1, -3.4f), ("camera", 0f, 0f, -2, 2f), ("sofa", 1.9f, .9f, 0, 0f) })
+            foreach (var (type, x, z, host, u) in new[] { ("aircon", 0f, 0f, -1, -3.4f), ("camera", 0f, 0f, -2, 2f), ("sofa", -3.1f, .7f, 0, 0f) })
             {
                 var d = Put(type, x, z, host, u); if (d == null) continue;
                 BuildController.I.Select(W.items[d.id]); yield return Quiet;
                 Check(View && View.Shown?.id == d.id && View.Marked > 0, $"{type}: alanı görünmüyor ({View?.Marked} masa)");
                 Check(View.Marked == Zones.Reached(W.data, d).Count, $"{type}: çerçeveler tutmuyor");
                 Check(Panel.Contains(type == "camera" ? "Watches" : "close to it are happier"), $"{type}: panelde yazmıyor: {Panel}");
-                foreach (var l in Root.Query<Label>(className: "vs-cost").ToList()) if (l.worldBound.xMax > l.parent.worldBound.xMax + 1) Problems.Add($"{type}: panelde yazı taşıyor: {l.text}");
+                foreach (var l in Root.Query<Label>(className: "vs-adds").ToList()) if (l.worldBound.xMax > l.parent.worldBound.xMax + 1) Problems.Add($"{type}: panelde yazı taşıyor: {l.text}");
                 Shot(type);
                 BuildController.I.Select(null); yield return 5;
                 Check(View.Shown == null && View.Marked == 0, $"{type}: seçim kalkınca alan kaldı");
@@ -53,9 +53,10 @@ namespace Casino.EditorTools
 
             // ---------- koyarken ----------
             BuildController.I.BeginPlace(Catalog.Get("sofa")); yield return 2;
-            var ghost = BuildController.I.ghost; var g = ghost.data.Clone(); (g.x, g.z) = (-3.1f, .8f); var (pos, rot) = W.Pose(g); ghost.Set(g, pos, rot, false); yield return 10;
+            BuildController.I.enabled = false; // fare yok: yerini burası verir
+            var ghost = BuildController.I.ghost; var g = ghost.data.Clone(); (g.x, g.z) = (1.9f, .7f); var (pos, rot) = W.Pose(g); ghost.Set(g, pos, rot, false); yield return 10;
             Check(View.Shown == ghost.data && View.Marked > 0, "koyarken alan görünmüyor"); Shot("placing");
-            BuildController.I.Cancel(); yield return 5; Check(View.Shown == null, "vazgeçince alan kaldı");
+            BuildController.I.enabled = true; BuildController.I.Cancel(); yield return 5; Check(View.Shown == null, "vazgeçince alan kaldı");
 
             // ---------- müzik kutusu kasa odasında ----------
             float appeal = G.Value(Mod.Appeal), comfort = G.Value(Mod.Comfort); var box = Put("jukebox", 8.6f, -1.5f);

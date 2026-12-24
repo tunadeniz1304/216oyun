@@ -75,12 +75,17 @@ namespace Casino.Tycoon
         public static List<ItemData> Reached(LayoutData l, ItemData d) =>
             l.items.FindAll(i => i.id != d.id && (HouseEdge.Of(i.type) != null || d.type == "camera" && Tills.Contains(i.type)) && Covers(l, d, i));
 
+        /// Eşya koyulduğu yerde boşa mı duruyor? Paneldeki cümle o zaman uyarı rengindedir.
+        public static bool Wasted(Game g, ItemData d) => g.Venue != null && d.id != 0 && (Useless(d) || Radius(d.type) > 0 && Reached(g.Venue.hall, d).Count == 0);
+        /// Kapalı odada sayılmayan süs ya da konfor.
+        static bool Useless(ItemData d) => Hidden(d) && ItemStats.Value(d, Mod.Appeal) + ItemStats.Value(d, Mod.Comfort) > 0;
+
         /// Seçili eşyanın panelindeki cümle. Söylenecek bir şey yoksa null.
         public static string Note(Game g, ItemData d)
         {
             var l = g.Venue?.hall;
             if (l == null) return null;
-            if (d.id != 0 && Hidden(d) && ItemStats.Value(d, Mod.Appeal) + ItemStats.Value(d, Mod.Comfort) > 0) return "Guests never come in here: no Appeal, no Comfort.";
+            if (d.id != 0 && Useless(d)) return "Guests never come in here: no Appeal, no Comfort.";
             if (HouseEdge.Of(d.type) != null)
             {
                 if (d.id == 0) return null;

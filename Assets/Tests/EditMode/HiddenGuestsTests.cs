@@ -189,6 +189,20 @@ namespace Casino.Tests
             CollectionAssert.Contains(hidden.Flagged.ToList(), thief);
         }
 
+        /// Kamera yalnız gördüğü masayı korur (#447).
+        [Test] public void A_camera_that_does_not_see_the_table_does_not()
+        {
+            cheats = 20;
+            Hall(camera: true);
+            foreach (var d in g.Venue.hall.items) if (d.type == "slot") (d.x, d.z) = (0, -5.5f); // arka duvardaki kameraya 7 metreden uzak
+            Open();
+            var thief = Thief();
+            Keep(thief);
+            Run(HiddenNumbers.CameraSeconds + 5);
+            Assert.Greater(hidden.StolenBy(thief), 0);
+            CollectionAssert.DoesNotContain(hidden.Flagged.ToList(), thief);
+        }
+
         [Test] public void A_broken_camera_does_not()
         {
             cheats = 20;

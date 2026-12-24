@@ -98,7 +98,7 @@ namespace Casino.Tycoon
             }
             if (G.Find<Costs>()?.PowerOf(d) is > 0 and var cost) Line($"Running cost: {Lang.Money(cost)} a night", "vs-cost");
             if (Effects(d) is { Length: > 0 } adds) Line(adds, "vs-adds");
-            if (Zones.Note(G, d) is { } where) Line(where, "vs-cost");
+            if (Zones.Note(G, d) is { } where) Line(where, Zones.Wasted(G, d) ? "vs-cost" : "vs-adds");
         }
 
         void Click(Renovation works, RenovationDef r)
