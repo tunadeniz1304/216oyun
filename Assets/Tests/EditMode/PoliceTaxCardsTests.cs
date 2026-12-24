@@ -1,0 +1,306 @@
+using System.Linq;
+using Casino.Tycoon;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Casino.Tests
+{
+    /// 4.3 soygun, 5.5 vergi müfettişi, 5.3 baskın söylentisi ve #494 bedel / gecelik kâr tablosu.
+    public class PoliceTaxCardsTests
+    {
+        static readonly float[] NightlyProfit = { 455f, 2874f, 11636f };
+
+        World oldWorld; Crowd oldCrowd;
+        Game g; Events events; Police police; Staff staff;
+
+        [SetUp] public void Up() { oldWorld = World.I; oldCrowd = Crowd.I; World.I = null; Crowd.I = null; }
+        [TearDown] public void Down() { Game.Close(); Sim.Hold = false; World.I = oldWorld; Crowd.I = oldCrowd; }
+
+        void Night() { Assert.IsTrue(g.OpenNight(), g.WhyClosed()); g.Tick(1); }
+        Choice Option(string key) => events.Card.choices.Single(c => c.key == key);
+
+        void AddVault() =>
+            g.Venue.hall.rooms.Add(new RoomZone { room = nameof(RoomKind.Vault), x = 0, z = -8, w = 4, d = 4, door = 0 });
+
+        void OpenRobbery(int seed = 7, int cash = 4000)
+        {
+            events = new Events(new RobberyEvent());
+            police = new Police(); staff = new Staff();
+            g = Make.Map(events, police, staff);
+            g.Core.seed = seed;
+            g.MoveIn(Make.Room(), 0);
+            g.Core.night = 10;
+            g.Set(Stat.Cash, cash, "test");
+            g.Set(Stat.Heat, 0, "test");
+        }
+
+        void OpenTax(int tier, int cash = 20000)
+        {
+            events = new Events(new TaxEvent());
+            staff = new Staff();
+            g = Make.Map(events, staff);
+            g.Core.seed = 7;
+            g.MoveIn(Make.Room(tier), 0);
+            g.Core.night = 10;
+            g.Set(Stat.Cash, cash, "test");
+            g.Set(Stat.Heat, 50, "test");
+        }
+
+        void OpenRaid(int tier, int cash, float heat)
+        {
+            events = new Events(new RaidEvent());
+            police = new Police(); staff = new Staff();
+            g = Make.Map(events, police, staff);
+            g.Core.seed = 7;
+            g.MoveIn(Make.Room(tier), 0);
+            g.Core.night = 10;
+            g.Set(Stat.Cash, cash, "test");
+            g.Set(Stat.Heat, 0, "test");
+            Night();
+            g.Set(Stat.Heat, heat, "test");
+            Assert.IsNull(events.Try("5.4"));
+            Sim.Hold = false;
+        }
+
+        void OpenRumour(float heat = 90, int cash = 20000)
+        {
+            events = new Events(new RumourEvent());
+            police = new Police(); staff = new Staff();
+            g = Make.Map(events, police, staff);
+            g.Core.seed = 7;
+            g.MoveIn(Make.Room(2), 0);
+            g.Core.night = 10;
+            g.Set(Stat.Cash, cash, "test");
+            g.Set(Stat.Heat, heat, "test");
+        }
+
+        int RaidCost(int tier, int cash, float heat, string key) { OpenRaid(tier, cash, heat); return Option(key).cost; }
+        int TaxCost(int tier, int cash, string key) { OpenTax(tier, cash); Assert.IsNull(events.Try("5.5")); int cost = Option(key).cost; Sim.Hold = false; return cost; }
+
+        /// Tıklayınca engellenemeyen bir soygun bulur; gece açık ve kaybedilen para döner.
+        int RobberyThatFails(int guards = 0, bool vault = false)
+        {
+            for (int seed = 0; seed < 100; seed++)
+            {
+                OpenRobbery(seed: seed);
+                for (int i = 0; i < guards; i++) staff.ForceHire(Role.Guard);
+                if (vault) AddVault();
+                Night();
+                Assert.IsNull(events.Try("4.3"));
+                int before = g.Cash;
+                events.Attend(events.Lives.Single());
+                if (g.Cash < before) return before - g.Cash;
+                g.SkipNight(); // sonraki tohum temiz yazılarla başlasın
+            }
+            Assert.Fail("soygun hiç kaçmadı");
+            return 0;
+        }
+
+        string[] TaxOpenings(int tier, bool front)
+        {
+            OpenTax(tier);
+            if (front) g.Venue.hall.works.Add(nameof(RoomKind.Front));
+            var lines = new string[3];
+            for (int i = 0; i < 3; i++)
+            {
+                Assert.IsNull(events.Try("5.5"));
+                lines[i] = events.Card.line;
+                events.Pick("fine");
+                events.Continue();
+            }
+            return lines;
+        }
+
+        void CheckRatios(string name, int[] costs, float min, float max)
+        {
+            Assert.AreEqual(3, costs.Length, name);
+            var ratios = new float[3];
+            for (int i = 0; i < 3; i++)
+            {
+                ratios[i] = costs[i] / NightlyProfit[i];
+                Assert.That(ratios[i], Is.InRange(min, max), $"{name}, {i + 1}. mekân: {ratios[i]:0.000}");
+            }
+            float spread = ratios.Max() / ratios.Min();
+            Assert.LessOrEqual(spread, 1.15f, $"{name}: en yüksek / en düşük = {spread:0.000}");
+            TestContext.Out.WriteLine($"{name}: {string.Join(" | ", ratios.Select(r => r.ToString("0.000")))}");
+        }
+
+        // ---------- 3.1 bedel / gecelik kâr tablosu ----------
+        [Test]
+        public void Penalty_ratios_match_nightly_profit_across_venues()
+        {
+            TestContext.Out.WriteLine($"Gecelik kâr: {string.Join(", ", NightlyProfit)}");
+            CheckRatios("TaxFine", PoliceNumbers.TaxFine, .18f, .25f);
+            CheckRatios("RaidBribe 60", new[] { PoliceNumbers.Bribe(1, 60), PoliceNumbers.Bribe(2, 60), PoliceNumbers.Bribe(3, 60) }, .60f, .75f);
+            CheckRatios("RaidBribe 80", new[] { PoliceNumbers.Bribe(1, 80), PoliceNumbers.Bribe(2, 80), PoliceNumbers.Bribe(3, 80) }, .90f, 1.10f);
+            CheckRatios("Lawyer", PoliceNumbers.Lawyer, 1.85f, 2.20f);
+        }
+
+        [Test]
+        public void Raid_bribe_is_a_third_of_the_lawyer_and_half_when_hot()
+        {
+            for (int tier = 1; tier <= 3; tier++)
+            {
+                int lawyer = PoliceNumbers.Lawyer[tier - 1];
+                Assert.AreEqual(lawyer / 3, PoliceNumbers.Bribe(tier, 60), $"{tier}. mekân, ısı 60");
+                Assert.AreEqual(lawyer / 3, PoliceNumbers.Bribe(tier, 79), $"{tier}. mekân, ısı 79");
+                Assert.AreEqual(lawyer / 2, PoliceNumbers.Bribe(tier, 80), $"{tier}. mekân, ısı 80");
+                Assert.AreEqual(lawyer / 2, PoliceNumbers.Bribe(tier, 100), $"{tier}. mekân, ısı 100");
+            }
+        }
+
+        [Test]
+        public void Bribes_and_fines_do_not_look_at_the_cash()
+        {
+            foreach (int tier in new[] { 1, 2, 3 })
+            {
+                Assert.AreEqual(PoliceNumbers.Bribe(tier, 60), RaidCost(tier, 100, 60, "bribe"));
+                Assert.AreEqual(RaidCost(tier, 100, 60, "bribe"), RaidCost(tier, 200000, 60, "bribe"), $"rüşvet, {tier}. mekân");
+                Assert.AreEqual(PoliceNumbers.Lawyer[tier - 1], RaidCost(tier, 100, 60, "lawyer"));
+                Assert.AreEqual(RaidCost(tier, 100, 60, "lawyer"), RaidCost(tier, 200000, 60, "lawyer"), $"avukat, {tier}. mekân");
+            }
+            foreach (int tier in new[] { 2, 3 })
+            {
+                Assert.AreEqual(PoliceNumbers.TaxFine[tier - 1], TaxCost(tier, 100, "fine"));
+                Assert.AreEqual(TaxCost(tier, 100, "fine"), TaxCost(tier, 200000, "fine"), $"ceza, {tier}. mekân");
+                Assert.AreEqual(PoliceNumbers.TaxFine[tier - 1] / 2, TaxCost(tier, 100, "bribe"));
+                Assert.AreEqual(TaxCost(tier, 100, "bribe"), TaxCost(tier, 200000, "bribe"), $"vergi rüşveti, {tier}. mekân");
+            }
+        }
+
+        // ---------- 4.3 soygun ----------
+        [TestCase(0, false, "10%")]
+        [TestCase(1, false, "35%")]
+        [TestCase(2, true, "70%")]
+        public void Robbery_chance_is_written_on_the_warning_before_the_click(int guards, bool vault, string odds)
+        {
+            OpenRobbery();
+            for (int i = 0; i < guards; i++) staff.ForceHire(Role.Guard);
+            if (vault) AddVault();
+            Night();
+            Assert.IsNull(events.Try("4.3"));
+            string hint = EventTexts.Get("4.3").hint;
+            g.SkipNight();
+            StringAssert.Contains(odds, hint);
+            StringAssert.DoesNotContain("{odds}", hint);
+            Assert.LessOrEqual(hint.Length, 60, hint);
+        }
+
+        [Test]
+        public void A_failed_robbery_without_a_bouncer_names_the_odds_and_the_loss()
+        {
+            int lost = RobberyThatFails();
+            string solved = EventTexts.Get("4.3").solved;
+            g.SkipNight();
+            StringAssert.Contains("No bouncer", solved);
+            StringAssert.Contains("10%", solved);
+            StringAssert.Contains(Lang.Money(lost), solved);
+        }
+
+        [Test]
+        public void A_failed_robbery_with_a_bouncer_names_the_odds_and_the_loss()
+        {
+            int lost = RobberyThatFails(guards: 1);
+            string solved = EventTexts.Get("4.3").solved;
+            g.SkipNight();
+            StringAssert.Contains("He broke free", solved);
+            StringAssert.Contains("35%", solved);
+            StringAssert.Contains(Lang.Money(lost), solved);
+        }
+
+        [Test]
+        public void An_unanswered_robbery_names_the_loss()
+        {
+            OpenRobbery(); Night();
+            Assert.IsNull(events.Try("4.3"));
+            int before = g.Cash;
+            for (int i = 0; i < 30 && events.Lives.Count > 0; i++) g.Tick(1);
+            Assert.IsEmpty(events.Lives);
+            int lost = before - g.Cash;
+            string missed = EventTexts.Get("4.3").missed;
+            g.SkipNight();
+            Assert.Greater(lost, 0);
+            StringAssert.Contains("Nobody stopped him in time", missed);
+            StringAssert.Contains(Lang.Money(lost), missed);
+        }
+
+        [Test]
+        public void Robbery_texts_return_to_the_shared_words_after_the_night()
+        {
+            OpenRobbery(); Night(); g.SkipNight(); // önceki testten kalmış yazı varsa tazelensin
+            var t = EventTexts.Get("4.3");
+            var (hint, solved, missed) = (t.hint, t.solved, t.missed);
+            Assert.AreEqual("A robber is after the cash! Stop him ({odds} chance).", hint);
+
+            RobberyThatFails();
+            string changedHint = t.hint, changedSolved = t.solved;
+            g.SkipNight();
+            Assert.AreNotEqual(hint, changedHint);
+            Assert.AreNotEqual(solved, changedSolved);
+            Assert.AreEqual(hint, t.hint);
+            Assert.AreEqual(solved, t.solved);
+            Assert.AreEqual(missed, t.missed);
+
+            OpenRobbery(); Night();
+            Assert.IsNull(events.Try("4.3"));
+            Assert.AreNotEqual(hint, t.hint);
+            for (int i = 0; i < 30 && events.Lives.Count > 0; i++) g.Tick(1);
+            string changedMissed = t.missed;
+            g.SkipNight();
+            Assert.AreNotEqual(missed, changedMissed);
+            Assert.AreEqual(hint, t.hint);
+            Assert.AreEqual(solved, t.solved);
+            Assert.AreEqual(missed, t.missed);
+        }
+
+        // ---------- 5.5 vergi müfettişi ----------
+        [Test]
+        public void Tax_inspector_names_the_front_room_or_this_place()
+        {
+            foreach (int tier in new[] { 2, 3 })
+            {
+                string front = tier == 2 ? "club front" : "hotel front";
+                string[] none = TaxOpenings(tier, false);
+                for (int i = 0; i < 2; i++)
+                {
+                    string lower = none[i].ToLowerInvariant();
+                    StringAssert.Contains("the books of this place", lower);
+                    StringAssert.DoesNotContain("front shop", lower);
+                    StringAssert.DoesNotContain("out front", lower);
+                    StringAssert.DoesNotContain("{name}", lower);
+                }
+                Assert.AreEqual("A routine visit. I brought my own pencil and plenty of time.", none[2]);
+                StringAssert.DoesNotContain("{name}", none[2]);
+                StringAssert.DoesNotContain("front shop", none[2].ToLowerInvariant());
+
+                string[] withFront = TaxOpenings(tier, true);
+                for (int i = 0; i < 2; i++)
+                {
+                    string lower = withFront[i].ToLowerInvariant();
+                    StringAssert.Contains($"the books of the {front}", lower);
+                    StringAssert.DoesNotContain("{name}", lower);
+                }
+                Assert.AreEqual("A routine visit. I brought my own pencil and plenty of time.", withFront[2]);
+                StringAssert.DoesNotContain("{name}", withFront[2]);
+                StringAssert.DoesNotContain("front shop", withFront[2].ToLowerInvariant());
+            }
+        }
+
+        // ---------- 5.3 baskın söylentisi ----------
+        [Test]
+        public void Closing_early_on_a_rumour_never_says_half()
+        {
+            StringAssert.DoesNotContain("half", EventTexts.Get("5.3").Option("close").result.ToLowerInvariant());
+            OpenRumour();
+            Night();
+            g.RoomEmpty = () => false;
+            Assert.IsNull(events.Try("5.3"));
+            int cash = g.Cash;
+            events.Pick("close");
+            Assert.AreEqual(Phase.Closing, g.Phase);
+            Assert.IsNotNull(events.Card?.result);
+            Assert.AreEqual(cash, g.Cash);
+            StringAssert.DoesNotContain("half", events.Card.result.ToLowerInvariant());
+        }
+    }
+}

@@ -80,10 +80,10 @@ namespace Casino.Tests
 
         // ---------- rüşvet ----------
         /// Avukat ücretinin üçte biri, ısı 80'den sonra yarısı (#414).
-        [TestCase(1, 30, 850)] [TestCase(1, 79, 850)] [TestCase(1, 80, 1250)] [TestCase(2, 60, 2000)] [TestCase(2, 100, 3000)] [TestCase(3, 60, 4000)] [TestCase(3, 90, 6000)]
+        [TestCase(1, 30, 300)] [TestCase(1, 79, 300)] [TestCase(1, 80, 450)] [TestCase(2, 60, 2000)] [TestCase(2, 100, 3000)] [TestCase(3, 60, 8000)] [TestCase(3, 90, 12000)]
         public void The_bribe_is_a_fixed_price_that_does_not_look_at_the_cash(int tier, float heat, int price)
         {
-            foreach (int cash in new[] { 500, 200000 })
+            foreach (int cash in new[] { 200, 200000 })
             {
                 Open(tier, cash: cash); Raid(heat);
                 Assert.AreEqual(price, Option("bribe").cost); Assert.Less(price, Option("lawyer").cost);
@@ -102,7 +102,7 @@ namespace Casino.Tests
                 Open(seed: seed, cash: 4000); Raid(50);
                 events.Pick("bribe");
                 if (events.Card.result == null) continue;
-                Assert.AreEqual(4000 - 850, g.Cash);
+                Assert.AreEqual(4000 - PoliceNumbers.Bribe(1, 50), g.Cash);
                 events.Continue(); g.Tick(1);
                 Assert.AreEqual(Phase.Night, g.Phase); Assert.IsNull(events.Card);
                 return;
@@ -156,8 +156,8 @@ namespace Casino.Tests
         {
             for (int seed = 0; seed < 20; seed++)
             {
-                Open(tier, seed: seed, cash: 20000); Raid(100); int price = Option("lawyer").cost; Assert.AreEqual(PoliceNumbers.Lawyer[tier - 1], price); events.Pick("lawyer");
-                Assert.IsNotNull(events.Card.result); Assert.AreEqual(20000 - price, g.Cash); events.Continue(); g.Tick(1); Assert.AreEqual(Phase.Night, g.Phase);
+                Open(tier, seed: seed, cash: 30000); Raid(100); int price = Option("lawyer").cost; Assert.AreEqual(PoliceNumbers.Lawyer[tier - 1], price); events.Pick("lawyer");
+                Assert.IsNotNull(events.Card.result); Assert.AreEqual(30000 - price, g.Cash); events.Continue(); g.Tick(1); Assert.AreEqual(Phase.Night, g.Phase);
             }
         }
         [Test] public void A_lawyer_you_cannot_pay_is_shut() { Open(cash: PoliceNumbers.Lawyer[0] - 1); Raid(50); Assert.AreEqual("Not enough cash", Option("lawyer").why); }
@@ -178,9 +178,9 @@ namespace Casino.Tests
         {
             for (int seed = 0; seed < 50; seed++)
             {
-                Open(seed: seed, cash: 1300); Raid(90); events.Pick("bribe");
+                Open(seed: seed, cash: 500); Raid(90); events.Pick("bribe");
                 if (events.Card.result != null) { Sim.Hold = false; continue; }
-                Assert.AreEqual(1300, g.Cash, "zarf geri geldi"); Assert.IsTrue(events.Card.stuck); events.Continue(); g.Tick(.02f); Assert.AreEqual("raid", g.Ending);
+                Assert.AreEqual(500, g.Cash, "zarf geri geldi"); Assert.IsTrue(events.Card.stuck); events.Continue(); g.Tick(.02f); Assert.AreEqual("raid", g.Ending);
                 return;
             }
             Assert.Fail("rüşvet hep tuttu");
