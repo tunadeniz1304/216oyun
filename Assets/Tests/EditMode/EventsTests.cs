@@ -92,7 +92,7 @@ namespace Casino.Tests
             };
             var e = With(out var g, fake);
             e.Open("3.2");
-            Assert.AreEqual("You need a camera to prove it.", Of(e, "police").why);
+            Assert.AreEqual("No camera sees that table.", Of(e, "police").why);
             Assert.AreEqual("Too late", Of(e, "raise").why);
             Assert.AreEqual("Not enough cash", Of(e, "fire").why);
             Assert.IsNull(Of(e, "ignore").why);

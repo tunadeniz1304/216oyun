@@ -202,12 +202,13 @@ namespace Casino.Tests
             int cash = g.Cash;
             events.Try("3.2");
             var police = events.Card.choices.Single(c => c.key == "police");
-            Assert.AreEqual("You need a camera to prove it.", police.why);
+            Assert.AreEqual("No camera sees that table.", police.why);
             events.Pick("ignore");
             events.Continue();
 
             var camera = Catalog.Get("camera").NewData();
             camera.id = 2;
+            camera.host = -1; // arka duvarın ortası, masayı görür
             g.Venue.hall.items.Add(camera);
             w.loyalty = 1;
             cash = g.Cash;

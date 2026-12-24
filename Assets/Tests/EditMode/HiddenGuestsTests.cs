@@ -38,7 +38,7 @@ namespace Casino.Tests
             g.MoveIn(Make.Room(tier), 0);
             for (int i = 0; i < slots; i++) Add("slot");
             if (bar) { Add("bar"); staff.ForceHire(Role.Bartender); }
-            if (camera) Add("camera");
+            if (camera) Add("camera").host = -1; // arka duvarın ortası, slotları görür
             g.Set(Stat.Cash, 50000, "test");
         }
 
@@ -189,11 +189,25 @@ namespace Casino.Tests
             CollectionAssert.Contains(hidden.Flagged.ToList(), thief);
         }
 
+        /// Kamera yalnız gördüğü masayı korur (#447).
+        [Test] public void A_camera_that_does_not_see_the_table_does_not()
+        {
+            cheats = 20;
+            Hall(camera: true);
+            foreach (var d in g.Venue.hall.items) if (d.type == "slot") (d.x, d.z) = (0, -5.5f); // arka duvardaki kameraya 7 metreden uzak
+            Open();
+            var thief = Thief();
+            Keep(thief);
+            Run(HiddenNumbers.CameraSeconds + 5);
+            Assert.Greater(hidden.StolenBy(thief), 0);
+            CollectionAssert.DoesNotContain(hidden.Flagged.ToList(), thief);
+        }
+
         [Test] public void A_broken_camera_does_not()
         {
             cheats = 20;
             Hall();
-            Add("camera").broken = true;
+            var dead = Add("camera"); dead.host = -1; dead.broken = true;
             Open();
             Assert.AreEqual(0, Flags());
         }
