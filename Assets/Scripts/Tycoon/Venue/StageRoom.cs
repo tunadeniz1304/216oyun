@@ -19,6 +19,9 @@ namespace Casino.Tycoon
         /// Bu kişi şimdi sahneye çıkabilir mi? Şarkıcıya mikrofon, piyaniste piyano gerekir; ikisi de platformun üstünde olmalı.
         public static bool Ready(Worker w) => w.Role == Role.Singer && Works(Game.I, w.pianist ? "piano" : "mic");
 
+        /// Mikrofon platformda ve çalışıyor mu? Ünlü şarkıcı (StarNight) da bunu ister.
+        public static bool MicReady => Works(Game.I, "mic");
+
         static bool Works(Game g, string type)
         {
             if (g?.Venue?.hall is not { } hall || Building.IsFlooded(RoomKind.Stage)) return false;
@@ -31,6 +34,7 @@ namespace Casino.Tycoon
         {
             get
             {
+                if (StarNight.On) return true;
                 if (Game.I?.Find<Staff>() is not { } staff) return false;
                 foreach (var w in staff.All) if (Ready(w)) return true;
                 return false;

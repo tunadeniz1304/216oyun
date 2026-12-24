@@ -27,6 +27,7 @@ namespace Casino.Tycoon
         /// Aynı tohum hep aynı görünüşü verir; oyunun zarına dokunmaz.
         public Look MakeLook()
         {
+            if (who == StarNight.Name) return StarNight.Dress();
             if (who == Hasan)
             {
                 var face = Look.Of(Who.Hasan); // müşteriyken gelen yüz, işinin tepsisiyle

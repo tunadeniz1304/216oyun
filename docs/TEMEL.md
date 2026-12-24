@@ -237,6 +237,20 @@ G.Find<RoomVisits>().Watching;                 // sahnenin önündeki seyirci
 - İki sanatçı alınır: önce şarkıcı, sonra piyanist (`Worker.pianist`). Cazibeyi ve gelmek isteyen müşteriyi artırırlar, sayıları `ShowNumbers` içinde.
 - Eşyaların yeri odanın genişliğinden hesaplanır (`StageRoom.Furniture`): en az 4,4 m, rahatı 5,4 m.
 
+**Ünlü şarkıcı gecesi** (#427, `Venue/StarNight.cs`). Sahnesi çalışan kumarhanede gündüz tutulur: Staff > Hire > Performer. Ücret o an ödenir, kapılar açılana kadar iptal edilebilir. Sayılar `StarNumbers` içinde, hepsi öneri.
+
+```csharp
+StarNight.On;                                  // bu gece sahnede ünlü var mı?
+G.Find<StarNight>().WhyNot();                  // null: bu gece için tutulabilir
+G.Find<StarNight>().Wait;                      // yeniden gelmesine kaç gece var
+```
+
+- Ücret $30.000, `docs/DENGE.md`'deki gecelik kârın yaklaşık üç katı. Karşılığı: 1,5 kat talep, 3 zengin müşteri daha, gelen başına $100 bilet, itibar +8. Arada en az 5 gece geçer.
+- O gece salona oturacak yerden 1,3 kat fazla müşteri sığar; yer bulamayan küsmez, sahneyi seyreder (`NightPlan.show`).
+- Raporda bilet gelirde "Show tickets", ücret giderde "Star singer" satırıdır. Ücret gündüz ödense de `NightReport.Profit` onu gecenin gideri sayar.
+- Mekânın kendi şarkıcısı o gece mikrofonu ona bırakır, getirdiği cazibe sürer.
+- F1: **StarNight**, "Star singer tonight". Resimler: **Casino > Ünlü Şarkıcı Galerisi**.
+
 **Gizli giriş.** Baskında gizli çıkış tutunca `SecretExit.Flee()` içerideki herkesi hesaptan çıkarır (`Leave.SentAway`), salon ekrandaysa tünele koşturur. `SecretExit.Running` doğruyken yeni müşteri gelmez.
 
 | İş | Hazır bulduğu |

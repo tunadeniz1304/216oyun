@@ -29,13 +29,14 @@ namespace Casino.Tycoon
         public float Total(Stat s, bool day) { float t = 0; foreach (var l in lines) if (l.stat == s && l.day == day) t += l.amount; return t; }
 
         /// Gecenin kârı: gecenin para toplamı, alınan ve ödenen anapara sayılmaz. Faiz giderdir.
+        /// Ünlü şarkıcının ücreti gündüz ödenir ama gecenin gideridir.
         public int Profit
         {
             get
             {
                 float t = 0;
                 foreach (var l in lines)
-                    if (l.stat == Stat.Cash && !l.day && l.why != Debt.BankLoan && l.why != Debt.SharkLoan) t += l.amount;
+                    if (l.stat == Stat.Cash && (!l.day || l.why == StarNight.Fee) && l.why != Debt.BankLoan && l.why != Debt.SharkLoan) t += l.amount;
                 return Mathf.RoundToInt(t);
             }
         }

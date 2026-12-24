@@ -13,7 +13,7 @@ namespace Casino.Tycoon
 
         // ihtimaller ve saniyeler
         const float DrinkAtBar = .7f, ToiletWhilePlaying = .35f, StopOnTheWayOut = .6f;
-        const float WatchWhilePlaying = .5f, WatchFrom = 7, WatchTo = 26, WatchSeconds = 8;
+        const float WatchWhilePlaying = .5f, WatchStar = .9f, WatchFrom = 7, WatchTo = 26, WatchSeconds = 8;
         const float ToiletFrom = 9, ToiletTo = 22, SitSeconds = 7, ToiletSeconds = 4.5f;
 
         /// Bir müşterinin salondaki hâli. mind: NightFloor'un verdiği akıl; brain ondan farklıysa insanı bir olay almıştır.
@@ -53,7 +53,7 @@ namespace Casino.Tycoon
         void Arrived(Guest g)
         {
             if (G.Find<NightFloor>()?.BodyOf(g) is not { } a) return;
-            bodies[g] = new Body { agent = a, mind = a.brain, toiletIn = Random.value < ToiletWhilePlaying ? Random.Range(ToiletFrom, ToiletTo) : float.MaxValue, watchIn = Random.value < WatchWhilePlaying ? Random.Range(WatchFrom, WatchTo) : float.MaxValue };
+            bodies[g] = new Body { agent = a, mind = a.brain, toiletIn = Random.value < ToiletWhilePlaying ? Random.Range(ToiletFrom, ToiletTo) : float.MaxValue, watchIn = Random.value < (StarNight.On ? WatchStar : WatchWhilePlaying) ? Random.Range(WatchFrom, WatchTo) : float.MaxValue };
         }
 
         /// İçkisini söyleyen kimi zaman tezgâha gidip içer.

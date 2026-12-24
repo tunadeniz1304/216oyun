@@ -189,11 +189,34 @@ namespace Casino.Tycoon
                 card.Add(hire);
             }
 
+            if (role == Role.Singer) StarRow();
             var foot = TycoonHud.Box("staff-foot", window);
             foot.Add(Button($"New candidates {Lang.Money(StaffTuning.RefreshPrice)}", () =>
             {
                 if (!S.Refresh(role)) { Sfx.Play("no"); Hud.I.Toast("Not enough cash"); }
             }, "refresh"));
+        }
+
+        /// Bir geceliğine ünlü şarkıcı (#427): ne getirdiği, ücreti ve tutma düğmesi.
+        void StarRow()
+        {
+            if (G.Find<StarNight>() is not { } star) return;
+            var row = TycoonHud.Box("staff-star", window);
+            Portrait(row, StarNight.Person, "staff-face");
+            var who = TycoonHud.Box("staff-star-who", row);
+            who.Add(Hud.Text($"{StarNight.Name}, star singer", "staff-name"));
+            who.Add(Hud.Text(StaffTuning.AboutStar, "staff-role"));
+            string why = star.WhyNot();
+            bool cancel = star.Booked && G.Phase == Phase.Day;
+            row.Add(Hud.Text(star.Booked ? "Sings tonight" : star.Wait > 0 ? why : $"{Lang.Money(StarNumbers.Fee)} for one night", "staff-star-pay"));
+            var button = Button(cancel ? "Cancel" : "Book for tonight", () =>
+            {
+                if (cancel ? !star.Cancel() : !star.Book()) { Sfx.Play("no"); Hud.I.Toast(star.WhyNot()); return; }
+                Hud.I.Toast(cancel ? "Show cancelled, your cash is back" : $"{StarNight.Name} sings tonight", true);
+                Redraw();
+            }, cancel ? "danger book" : "book");
+            button.EnableInClassList("off", !cancel && why != null);
+            row.Add(button);
         }
 
         // ---------- ortak parçalar ----------
