@@ -68,22 +68,30 @@ namespace Casino.Tycoon
         }
     }
 
-    /// 7.2 Tefeci taksiti kaçınca Rıza'nın adamları ertesi sabah kapıdadır. Sıraya Debt koyar.
+    /// 7.2 Rıza'nın adamları. Taksit kaçınca ertesi sabah kesin gelirler, sıraya Debt koyar.
+    /// Borç gününde ödenirken de bir sabah o geceki taksiti hatırlatmaya gelebilirler (#550); o zaman zarla seçilir.
     public class RizaEvent : CardEvent
     {
         public override string Id => "7.2";
-        public override float Weight => 0;
+        /// Gecikmede zar yok: aynı sabah iki kere gelmesinler.
+        public override float Weight => Loan.misses > 0 ? 0 : 1;
+        /// Bir borç boyunca en çok bir hatırlatma. Gecikmeyi beklemez: onu zar değil Debt getirir.
+        public override int Cooldown => DebtNumbers.SharkNights + 1;
         public override bool Morning => true;
 
         Debt Debt => G.Find<Debt>();
-        Loan Loan => Debt.Data.shark;
+        Loan Loan => Debt?.Data.shark ?? none;
+        static readonly Loan none = new();
 
-        public override bool CanHappen() => Debt != null && Loan.left > 0 && Loan.misses > 0;
+        /// Bu gece taksit istenmeyecekse hatırlatacak bir şey yoktur.
+        public override bool CanHappen() => Loan.left > 0 && (Loan.misses > 0 || !Loan.grace);
         public override bool Prepare() => CanHappen();
 
         /// Ek süre borcu bu kadar büyütür.
         int Extra => Mathf.RoundToInt(Loan.owed * DebtNumbers.MoreTime);
 
+        /// Neden geldikleri: geciken taksit mi, bu geceninki mi?
+        public override string Intro(int times) => base.Intro(times) + (Loan.misses > 0 ? " It is late." : " It is due tonight.");
         public override string Fill(string text) => text == Text.Option("wait").label ? $"{text}, {Lang.Money(Extra)} more debt" : text.Replace("{cost}", Lang.Money(Loan.Instalment));
         public override int Cost(string key) => key == "pay" ? Loan.Instalment : 0;
         public override string WhyNot(string key) => key == "bouncer" && G.Find<Staff>()?.Has(Role.Guard) != true ? "" : null;
@@ -94,7 +102,9 @@ namespace Casino.Tycoon
             {
                 // Bedel kartın adıyla düştü: geri konur, taksit anapara ve faiz satırlarıyla yazılır. Para bir kere çıkar.
                 G.Add(Stat.Cash, Loan.Instalment, Text.title);
+                bool early = Loan.misses == 0;
                 Debt.Pay(Lender.Shark);
+                if (early && Loan.left > 0) Loan.grace = true; // bu gecenin taksiti sabahtan ödendi
                 return Outcome.Done;
             }
 

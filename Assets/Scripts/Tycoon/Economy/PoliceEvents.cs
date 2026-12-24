@@ -162,7 +162,10 @@ namespace Casino.Tycoon
             _ => 0
         };
 
-        public override string Fill(string text) => text.Replace("{odds}", Odds(PoliceNumbers.BribeChance(G.Get(Stat.Heat))));
+        /// Rüşvetin ve gizli çıkışın şansı seçmeden önce yazar. Çıkış tutmazsa geriye yalnız paralı yollar kalır, onlar da yoksa oyun biter.
+        public override string Fill(string text) => text == Text.Option("backdoor").label
+            ? $"{text}, {Odds(PoliceNumbers.DoorChance)} chance. If it fails, pay or lose"
+            : text.Replace("{odds}", Odds(PoliceNumbers.BribeChance(G.Get(Stat.Heat))));
 
         public override string WhyNot(string key) => key == "backdoor" && !Police.HasDoor ? "" : null;
 
