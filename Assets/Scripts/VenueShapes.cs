@@ -157,6 +157,21 @@ namespace Casino
             k.Box(V(0, h, z - .005f), V(w + .03f, .035f, .075f), Pal.White, .01f);
         }
 
+        /// Klozetin kabini: iki yanda bölme, önde kapı. Bölmeler yere değmez, ayakta durur. Kapı ayrı parçadır, PlacedItem açar.
+        static void Stall(Shape s)
+        {
+            const float front = -.74f, back = .375f, half = .38f, gap = .29f, low = .12f, top = 1.5f; var k = s.k; Pal wall = s.A == Pal.White ? Pal.LightGray : s.A; float y = (low + top) / 2, h = top - low;
+            for (int e = -1; e <= 1; e += 2)
+            {
+                k.Box(V(e * half, y, (front + back) / 2), V(.035f, h, back - front), wall, .008f); k.Box(V(e * (gap + half) / 2, y, front), V(half - gap + .035f, h, .035f), wall, .008f);
+                foreach (float z in new[] { front, back - .03f }) { k.Cylinder(V(e * half, 0, z), .022f, low, Pal.Steel, 10, .003f); k.Cylinder(V(e * half, 0, z), .035f, .015f, Pal.Steel, 10, .003f); }
+                k.Box(V(e * half, top, (front + back) / 2), V(.05f, .03f, back - front + .03f), Pal.Steel, .008f);
+            }
+            k.Box(V(0, top, front), V(half * 2 + .05f, .03f, .05f), Pal.Steel, .008f);
+            var d = s.Part("door", V(gap, 0, front)); d.Box(V(-gap, y, 0), V(gap * 2 - .015f, h - .04f, .03f), Pal.WoodWhite, .008f); d.Box(V(-gap, y + .3f, -.017f), V(gap * 2 - .16f, h * .36f, .008f), wall, .003f); d.Box(V(-gap, y - .3f, -.017f), V(gap * 2 - .16f, h * .36f, .008f), wall, .003f); foreach (int e in new[] { -1, 1 }) d.Box(V(-gap * 2 + .07f, y, e * .03f), V(.025f, .11f, .03f), Pal.Gold, .008f);
+            s.Seat(V(0, 0, -.5f), 0, 0, SeatKind.Stall); s.Foot(half * 2 + .04f, back - front + .035f, 0, (front + back) / 2); s.o.height = top + .03f;
+        }
+
         public static void Washroom(Shape s)
         {
             var k = s.k; Pal w = Pal.White; const float W = .72f;
@@ -171,7 +186,7 @@ namespace Casino
                 // tuvalet kâğıdı ve fırça
                 k.Box(V(.29f, .66f, .315f), V(.1f, .1f, .02f), Pal.Steel, .006f); k.Push(V(.345f, .63f, .265f), Quaternion.Euler(0, 0, 90)); k.Cylinder(Vector3.zero, .055f, .1f, w, 16, .006f); k.Cylinder(V(0, -.004f, 0), .02f, .108f, Pal.WoodLight, 10, .002f); k.Pop(); k.Box(V(.295f, .565f, .212f), V(.095f, .09f, .006f), w, .001f);
                 k.Cylinder(V(-.28f, 0, .24f), .055f, .14f, s.A == Pal.White ? Pal.Teal : s.A, 14, .012f); k.Rod(V(-.28f, .12f, .24f), V(-.28f, .36f, .24f), .012f, w, 8);
-                s.Foot(.76f, .78f); s.o.height = 1.25f; return;
+                Stall(s); return;
             }
             float z = .24f; TileBack(k, W, 1.52f, z, s.A);
             // lavabo: ayak, tekne, musluk, sabun, ayna
