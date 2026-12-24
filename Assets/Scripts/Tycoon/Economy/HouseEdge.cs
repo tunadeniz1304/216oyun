@@ -46,6 +46,8 @@ namespace Casino.Tycoon
         public static void SetRule(ItemData d, int index) => d.rule = index + 1;
         public static int PayoutOf(ItemData d) { var g = Of(d.type); return d.rule <= 0 ? g.start : Math.Clamp(d.rule, g.minPayout, g.maxPayout); }
         public static void SetPayout(ItemData d, int percent) { var g = Of(d.type); d.rule = Math.Clamp(percent, g.minPayout, g.maxPayout); }
+        /// Aynı oyunun kuralını ya da yüzdesini verir. Zaten aynıysa (biri hiç seçilmemiş olsa da) dokunmaz.
+        public static void CopyRule(ItemData from, ItemData to) { if (Edge(from) != Edge(to)) to.rule = from.rule; }
         /// Kasa payı: 0.05 = yüz dolarlık bahisten ortalama beş dolar kasada kalır.
         public static float Edge(ItemData d) { var g = Of(d.type); return g == null ? 0 : g.machine ? (100 - PayoutOf(d)) / 100f : g.rules[RuleOf(d)].edge; }
 

@@ -17,6 +17,18 @@ namespace Casino.Tycoon
             _ => System.Array.Find(Words, w => w.tr == Catalog.Get(d.type).name).en.ToLowerInvariant()
         };
 
+        /// Aynı türün hepsinin adı: "Apply to all roulette tables"
+        public static string Plural(ItemData d) => d.type switch
+        {
+            "slot" => "slot machines",
+            "wc" => "sinks and toilets",
+            "fortune" => "wheels of fortune",
+            "barshelf" => "bottle shelves",
+            "jukebox" => "jukeboxes",
+            "dice" or "suits" => InText(d),
+            _ => InText(d) + "s"
+        };
+
         public static readonly (string tr, string en)[] Words =
         {
             ("Donanım", "Equipment"),

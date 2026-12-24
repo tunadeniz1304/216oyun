@@ -88,21 +88,23 @@ namespace Casino
         public static string[] Of(char c) => map[c];
     }
 
-    /// Üç makinenin ekranında ne görünür. Verilen anı baştan çizer; aynı el ve aynı an hep aynı resmi verir.
+    /// Makinelerin ekranında ne görünür. Verilen anı baştan çizer; aynı el ve aynı an hep aynı resmi verir.
     public static class ScreenArt
     {
         public static ScreenFrame Frame(string type) => type switch
         {
             "rocket" => new() { at = new Vector3(0, 1.115f, .165f), tilt = 14, w = .47f, h = .4f, bulge = .022f, cols = 36, rows = 30 },
             "mines" => new() { at = new Vector3(0, 1.035f, .215f), tilt = 34, w = .5f, h = .6f, bulge = .014f, cols = 33, rows = 40 },
+            // slot sırasındaki tek makine, makinenin ortasından; kabini 5 derece eğik
+            "slot" => new() { at = new Vector3(0, .66f, .08f) + Quaternion.Euler(5, 0, 0) * new Vector3(0, .33f, -.184f), tilt = 5, w = .49f, h = .45f, cols = 36, rows = 33 },
             _ => new() { at = new Vector3(0, 1.08f, .155f), tilt = 14, w = .54f, h = .38f, bulge = .016f, cols = 48, rows = 34 },
         };
 
         /// round boşsa bekleyen makinenin resmi. t: elin başından beri geçen saniye.
-        public static void Draw(ScreenCanvas c, string type, MachineRound round, float t)
+        public static void Draw(ScreenCanvas c, string type, MachineRound round, float t, int look = 0)
         {
             c.Clear();
-            if (type == "rocket") Rocket(c, round as RocketRound, t); else if (type == "mines") Mines(c, round as MinesRound, t); else Poker(c, round as PokerRound, t);
+            if (type == "slot") Slot(c, round as SlotRound, t, look); else if (type == "rocket") Rocket(c, round as RocketRound, t); else if (type == "mines") Mines(c, round as MinesRound, t); else Poker(c, round as PokerRound, t);
         }
         public static void Off(ScreenCanvas c) { c.Clear(); c.Box(0, 0, c.Cols, c.Rows, Pal.Black, 0); c.Box(c.Cols / 2f - 1, c.Rows / 2f - .5f, 2, 1, Pal.DarkGray); }
 
@@ -113,10 +115,50 @@ namespace Casino
         {
             RocketRound k => Climb(k.Won ? k.stop : k.crash),
             MinesRound m => .1f + m.opened * BoxTime(m.opened),
+            SlotRound => ReelStop(2),
             _ => PokerDraw + .45f,
         };
 
         static string Times(float x) => x.ToString(x < 9.995f ? "0.00" : "0.0", CultureInfo.InvariantCulture);
+
+        // ---------- slot ----------
+        /// Makaranın durduğu an, soldan sağa; hızı (sembol/sn); durunca geri yaylanması.
+        static float ReelStop(int reel) => .45f + reel * .3f;
+        const float ReelSpeed = 11.3f, Settle = .2f;
+        const int Cell = 9; // sembol 7 piksel, arası 2
+        static readonly Pal[] SlotFrames = { Pal.Blue, Pal.Purple, Pal.Orange, Pal.Red };
+        /// Yedi, çubuk, elmas, çan, kiraz, erik. Sıra MachineGames.Reels ile aynı.
+        static readonly string[][] Symbols =
+        {
+            new[] { "rrrrrrr", "rrrrrrr", "....rr.", "...rr..", "..rr...", "..rr...", "..rr..." },
+            new[] { "kkkkkkk", "yyyyyyy", "kkkkkkk", ".......", "kkkkkkk", "yyyyyyy", "kkkkkkk" },
+            new[] { "...b...", "..bwb..", ".bwbbb.", "bwbbbbb", ".bbbbb.", "..bbb..", "...b..." },
+            new[] { "...y...", "..yyy..", ".ywyyy.", ".yyyyy.", ".yyyyy.", "yyyyyyy", "...o..." },
+            new[] { "....g..", "...g.g.", "..g..g.", ".r...r.", "rwr.rwr", "rrr.rrr", ".r...r." },
+            new[] { "...g...", "..gpp..", ".ppppp.", "ppwpppp", "ppppppp", ".ppppp.", "..ppp.." },
+        };
+        static Pal SlotInk(char c) => c switch { 'r' => Pal.Red, 'k' => Pal.Black, 'y' => Pal.Yellow, 'b' => Pal.Blue, 'w' => Pal.White, 'o' => Pal.Orange, 'g' => Pal.GreenDark, _ => Pal.Purple };
+
+        /// Makara, sembolleri sırayla dizilmiş bir şerittir; ortadaki şerit ters sırada. Kazanan sembol yalnız ortadaki çizgide yan yana gelir.
+        static void Slot(ScreenCanvas c, SlotRound r, float t, int look)
+        {
+            float end = r == null ? 0 : End(r); bool won = r is { Won: true } && t >= end, lit = won && (t - end > .7f || Blink(t - end));
+            var frame = SlotFrames[look % SlotFrames.Length]; const int foot = 3, middle = foot + Cell;
+            for (int i = 0; i < 3; i++)
+            {
+                int x = 2 + i * 11, step = i == 1 ? -1 : 1, stop = r?.stops[i] ?? (look + i * 2) % Symbols.Length;
+                c.Box(x, foot, 10, Cell * 3, i == 1 ? Pal.LightGray : Pal.Cream, 0);
+                if (lit) c.Box(x, middle, 10, Cell, Pal.Leaf, 1); // bütün semboller yeşilde seçilir
+                float late = r == null ? 9 : t - ReelStop(i), way = late < 0 ? -late * ReelSpeed : late < Settle ? -Mathf.Sin(late / Settle * Mathf.PI) * .2f : 0;
+                for (int n = Mathf.CeilToInt(-way - 1.99f); n - 1.99f <= -way; n++)
+                    c.Sprite(Symbols[(int)Mathf.Repeat(stop + n * step, Symbols.Length)], x + 1.5f, middle + 1 + (n + way) * Cell, 1, SlotInk, 2);
+            }
+            // çerçeve, taşan sembollerin üstünü örter
+            c.Box(0, 0, c.Cols, foot, frame, 4); c.Box(0, c.Rows - foot, c.Cols, foot, frame, 4);
+            c.Box(0, 0, 2, c.Rows, frame, 4); c.Box(c.Cols - 2, 0, 2, c.Rows, frame, 4);
+            c.Box(12, foot, 1, Cell * 3, Pal.GoldDark, 3); c.Box(23, foot, 1, Cell * 3, Pal.GoldDark, 3);
+            var line = won ? Pal.GlowGreen : Pal.GlowRed; c.Box(0, middle + 3, 2, 3, line, 5); c.Box(c.Cols - 2, middle + 3, 2, 3, line, 5);
+        }
 
         // ---------- roket ----------
         /// Kat önce yavaş, sonra hızlanarak büyür. Climb: o kata varma süresi.
@@ -234,6 +276,10 @@ namespace Casino
     public class MachineScreen : MonoBehaviour
     {
         public string type;
+        /// Slotun oyunu: çerçevenin rengi.
+        public int look;
+        /// Slot sırasındaki makinelerin ekran parçaları. Adı canlı parçalarınki gibi başlar: eski modlarda ve küçük resimde görünmez.
+        public static string Reels(int i) => $"{TableBets.Live}{i}reels";
         const float Fps = 15, Rest = 1.6f; // sonuç bu kadar saniye daha durur, sonra bekleme resmi gelir
         ScreenCanvas canvas; Mesh own, still; MachineRound round, next; float t; int frame; bool on = true;
 
@@ -264,12 +310,12 @@ namespace Casino
             if (round == null) return;
             t += dt; float length = ScreenArt.Length(round);
             if (t >= length && next != null) { Begin(next); return; }
-            if (t >= length + Rest) { round = null; Still(); return; }
+            if (t >= length + Rest) { round = null; if (type != "slot") Still(); return; } // makaralar durduğu yerde kalır
             int now = (int)(Mathf.Min(t, length) * Fps); if (now == frame) return;
             frame = now; Show(round, now / Fps);
         }
 
-        void Show(MachineRound r, float at) { Ready(); ScreenArt.Draw(canvas, type, r, at); canvas.Into(own); }
+        void Show(MachineRound r, float at) { Ready(); ScreenArt.Draw(canvas, type, r, at, look); canvas.Into(own); }
         void Ready()
         {
             var f = GetComponent<MeshFilter>();
