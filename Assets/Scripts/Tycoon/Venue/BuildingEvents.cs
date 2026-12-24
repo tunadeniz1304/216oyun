@@ -82,7 +82,7 @@ namespace Casino.Tycoon
         /// Hediyeden sonra bir süre ses çıkmaz.
         public bool Calm => Here.quiet || G.Night < Here.calmUntil;
         public void Quiet() => Here.quiet = true;
-        public void Sweeten() => Here.calmUntil = G.Night + BuildingNumbers.GiftNights;
+        public void Sweeten() => Here.calmUntil = StaffEventTuning.Until(G, BuildingNumbers.GiftNights);
 
         // ---------- su basan oda ----------
         public const string Water = "Flooded";
@@ -232,6 +232,9 @@ namespace Casino.Tycoon
         public override int Cost(string key) =>
             key == "soundproof" ? BuildingNumbers.ByTier(BuildingNumbers.Soundproofing, G.Venue.tier) :
             key == "gift" ? BuildingNumbers.ByTier(BuildingNumbers.Gift, G.Venue.tier) : 0;
+
+        /// Hediye geçicidir: ne kadar sürdüğü seçmeden önce yazsın.
+        public override string Fill(string text) => text == Text.Option("gift").label ? $"{text}, no complaints for {BuildingNumbers.GiftNights} nights" : text;
 
         public override string WhyNot(string key) => key == "soundproof" && Building?.Soundproof == true ? "Already done" : null;
 

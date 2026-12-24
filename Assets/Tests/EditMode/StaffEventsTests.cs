@@ -157,11 +157,11 @@ namespace Casino.Tests
                 g.OpenNight();
                 events.Open("1.3"); // önde başka bir kart dursun, 3.2 sıraya girsin
                 int cash = g.Cash;
-                for (int i = 0; i < 700 && g.Cash == cash; i++) g.Tick(.1f);
-                if (g.Cash < cash)
+                for (int i = 0; i < 700 && trouble.Caught == null; i++) g.Tick(.1f);
+                if (trouble.Caught != null)
                 {
+                    Assert.AreEqual(cash, g.Cash, "para kart açılınca eksilir");
                     staff.Fire(w);
-                    cash = g.Cash;
                     events.Pick("ban");
                     events.Continue();
                     Assert.IsNull(events.Card);
@@ -278,13 +278,15 @@ namespace Casino.Tests
 
         [Test] public void A_warned_dealer_stays_and_can_do_it_again()
         {
-            Open(tier: 2);
+            var shift = OpenWithGuests();
             Pass(2);
+            w.loyalty = 2;
+            Assert.IsNotNull(Seated(shift));
             Assert.IsTrue(events.Find("3.3").CanHappen());
-            events.Try("3.3"); // masada kimse yok, kart yine açılır
+            events.Try("3.3");
             events.Pick("warn");
             events.Continue();
-            Assert.IsTrue(events.Find("3.3").CanHappen());
+            Assert.IsTrue(trouble.CanSteal(w));
         }
 
         // ---------- 3.4 ----------
@@ -309,9 +311,12 @@ namespace Casino.Tests
         }
 
         // ---------- 3.5 ----------
+        void Slot() => g.Venue.hall.items.Add(new ItemData { id = 9, type = "slot" });
+
         [Test] public void The_advance_halves_breakdowns_for_seven_nights()
         {
             Open(tier: 2);
+            Slot();
             var tech = staff.ForceHire(Role.Technician);
             Assert.IsTrue(events.Find("3.5").CanHappen());
             Assert.IsNull(events.Try("3.5"));
@@ -356,7 +361,9 @@ namespace Casino.Tests
             Open(tier: 1);
             staff.ForceHire(Role.Guard);
             staff.ForceHire(Role.Technician);
-            foreach (var id in new[] { "3.3", "3.4", "3.5" })
+            Slot();
+            Assert.AreEqual(2, events.Find("3.3").MinTier);
+            foreach (var id in new[] { "3.4", "3.5" }) // 3.3 masada müşteri ister
             {
                 Assert.AreEqual(2, events.Find(id).MinTier, id);
                 Assert.IsNull(events.Try(id), id + ": F1'den 1. mekânda da açılır");
