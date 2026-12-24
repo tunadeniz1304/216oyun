@@ -266,9 +266,14 @@ namespace Casino.Tycoon
         string more = "";
         public override void Shown() => more = $" I want {Odds(BuildingNumbers.RaiseShare)} more.";
         public override string Fill(string text) =>
-            text == Text.Option("buy").label ? $"{text} for {Lang.Money(Price)}, {Odds(BuildingNumbers.SellChance)} chance" :
-            text == Text.Option("haggle").label ? text.Replace("{odds}", Odds(HaggleChance(G.Get(Stat.Reputation)))) :
+            text == Text.Option("buy").label ? $"{text} for {Lang.Money(Price)}, {Odds(BuildingNumbers.SellChance)} chance{IfNot("buy")}" :
+            text == Text.Option("haggle").label ? text.Replace("{odds}", Odds(HaggleChance(G.Get(Stat.Reputation)))) + IfNot("haggle") :
             Array.Exists(Text.options, o => o.label == text) ? text : text + more;
+
+        /// Seçeneğin getirdiği zam: tutmayan pazarlığınki daha büyük.
+        static float RaiseOf(string key) => key == "haggle" ? BuildingNumbers.HardRaiseShare : BuildingNumbers.RaiseShare;
+        /// Teklif tutmazsa ne olacağı seçmeden önce de okunur (#496).
+        static string IfNot(string key) => $". If it fails, rent +{Odds(RaiseOf(key))}";
 
         /// Bedel düğmede değil yazıda durur: teklif reddedilirse para hiç çıkmaz.
         public override string WhyNot(string key) => key == "buy" && G.Cash < Price ? "Not enough cash" : null;
@@ -286,9 +291,8 @@ namespace Casino.Tycoon
                 more = " You pay no rent here any more.";
                 return Outcome.Done;
             }
-            bool hard = key == "haggle";
-            Building?.Raise(hard);
-            more = $" You pay {Odds(hard ? BuildingNumbers.HardRaiseShare : BuildingNumbers.RaiseShare)} more from now on.";
+            Building?.Raise(key == "haggle");
+            more = $" You pay {Odds(RaiseOf(key))} more from now on.";
             return key == "accept" ? Outcome.Done : Outcome.Failed;
         }
     }

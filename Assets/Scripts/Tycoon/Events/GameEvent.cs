@@ -56,6 +56,8 @@ namespace Casino.Tycoon
         public virtual string Fill(string text) => text;
         /// Seçeneğin bedeli. Düğmede yazar, altyapı kasadan düşer.
         public virtual int Cost(string key) => 0;
+        /// true: seçenek kartta hiç yazmaz.
+        public virtual bool Hidden(string key) => false;
         /// Seçenek neden kapalı? null: açık. "": EventTexts'teki "needs" yazısı gösterilir.
         public virtual string WhyNot(string key) => null;
         /// true: parası yetmese de seçilir, kasa eksiye düşer. Kaçışı olmayan borç için: vergi cezası, kızdırılan çete.
