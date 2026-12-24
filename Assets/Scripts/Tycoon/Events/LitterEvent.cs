@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Casino.Tycoon
 {
-    /// 1.5 Kirlilik: kalabalık gecede yere çöp birikir. Temizlikçi kendisi toplar, yoksa oyuncu tıklar.
+    /// 1.5 Kirlilik: kalabalık gecede yere çöp birikir. Temizlikçi ya da müdür simge çıkmadan toplar, yoksa oyuncu tıklar.
     public class LitterEvent : InstantEvent
     {
         const int Crowded = 5, ComfortLost = 8;
@@ -11,8 +11,9 @@ namespace Casino.Tycoon
         public override string Id => "1.5";
         public override Ico Icon => Ico.Litter;
         public override float Seconds => 25;
-        public override float Chance => .5f;
-        public override Role[] Helpers => new[] { Role.Janitor };
+        public override float Chance => G.Venue?.tier >= 3 ? .25f : .5f; // kumarhanede yarı sıklıkta (#435)
+        public override Role[] Helpers => Duty;
+        public override Role[] Duty => new[] { Role.Janitor, Role.Manager };
         public override Act Work => Act.Sweep;
         public override float WorkSeconds => 3;
 

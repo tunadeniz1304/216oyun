@@ -104,6 +104,10 @@ namespace Casino.EditorTools
             Row("Baskınla biten", Share(all.Count(r => r.ending == Police.Ending), n));
             Row("Hacizle biten (iflas)", Share(all.Count(r => r.ending == Debt.Ending), n));
             Row("Oyun başına baskın", all.Average(r => r.raids).ToString("0.0", us));
+            // salondaki simgeler; aynı üç küçük iş: kuyruk (1.4), çöp (1.5), hileci (4.1)
+            string Count(int tier, int per, params string[] ids) => (all.Sum(r => r.icons.Where(x => (tier == 0 || x.Key[0] == '0' + tier) && (ids.Length == 0 || ids.Contains(x.Key[2..]))).Sum(x => x.Value)) / (double)per).ToString("0.00", us);
+            Row("Oyun başına simge", $"{Count(0, n)} (kuyruk {Count(0, n, "1.4")}, çöp {Count(0, n, "1.5")}, hileci {Count(0, n, "4.1")})");
+            for (int v = 1; v <= 3; v++) if (all.Sum(r => r.at[v]) is var at && at > 0) Row($"Gece başına simge, {v}. mekân", $"kuyruk {Count(v, at, "1.4")}, çöp {Count(v, at, "1.5")}, hileci {Count(v, at, "4.1")}");
             for (int v = 1; v <= 3; v++) { int nights = all.Sum(r => r.at[v]); Row($"Gece başına kâr, {v}. mekân", nights == 0 ? "-" : "$" + N(all.Sum(r => (long)r.profit[v]) / (double)nights));
                 if (nights > 0) Row($"Gece başına müşteri, {v}. mekân", $"{N(all.Sum(r => r.guests[v]) / (double)nights)} (Appeal {N(all.Sum(r => (double)r.appeal[v]) / nights)})"); }
             int casino = all.Sum(r => r.at[3]), whales = all.Sum(r => r.whales);

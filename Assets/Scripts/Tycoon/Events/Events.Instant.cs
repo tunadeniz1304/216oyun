@@ -17,6 +17,8 @@ namespace Casino.Tycoon
         public float left;
         /// İşi üstlenen personel, yoksa null.
         public Agent helper;
+        /// true: sahibi kendisi hallediyor, salonda simge çıkmaz (#435).
+        public bool Quiet { get; internal set; }
 
         internal float age, retry;
         internal bool paid, hadAgent, hadItem;
@@ -62,8 +64,24 @@ namespace Casino.Tycoon
             e.hadAgent = e.agent;
             e.hadItem = e.item != 0 && World.I && World.I.items.ContainsKey(e.item);
             lives.Add(e);
+            HandOver(e);
             Changed?.Invoke();
             return e;
+        }
+
+        /// Görevi bu olan biri boştaysa işi simge çıkmadan üstlenir. Ekran yoksa yürünecek yol da yoktur: iş o an biter.
+        void HandOver(Live e)
+        {
+            var duty = e.what.Duty;
+            if (duty.Length == 0 || G.Find<Staff>() is not { } staff) return;
+
+            if (!Crowd.I || !World.I)
+            {
+                if (System.Array.Exists(duty, staff.Has)) Finish(e);
+                return;
+            }
+            e.Quiet = true;
+            if (!SendHelper(e, duty)) e.Quiet = false;
         }
 
         /// Oyuncu olaya tıkladı: uygun personel gider, yoksa oyuncu kendisi çözer.
@@ -82,17 +100,17 @@ namespace Casino.Tycoon
                 if (cost > 0) G.Add(Stat.Cash, -cost, e.what.Text.title);
                 e.paid = true;
             }
-            if (!SendHelper(e)) Finish(e);
+            if (!SendHelper(e, e.what.Helpers)) Finish(e);
         }
 
-        bool SendHelper(Live e)
+        bool SendHelper(Live e, Role[] roles)
         {
             var staff = G.Find<Staff>();
             if (staff == null || !Crowd.I || !World.I) return false;
 
             var at = e.At;
             var to = new Vector2(at.x, at.z);
-            foreach (var role in e.what.Helpers)
+            foreach (var role in roles)
             {
                 var a = staff.Nearest(role, to);
                 if (!a || !staff.Send(a, to, e.what.Work, e.what.WorkSeconds, () => { if (e.helper == a) Finish(e); })) continue;
@@ -107,7 +125,7 @@ namespace Casino.Tycoon
         {
             if (!lives.Remove(e)) return;
             e.what.Solved(e);
-            if (Hud.I) Hud.I.Toast(e.what.Text.solved, true);
+            if (Hud.I && !e.Quiet) Hud.I.Toast(e.what.Text.solved, true);
             Changed?.Invoke();
         }
 
@@ -181,12 +199,13 @@ namespace Casino.Tycoon
                 var staff = G.Find<Staff>();
                 if (e.helper && staff != null && staff.IsBusy(e.helper)) return;
                 e.helper = null; // kovuldu ya da işi düştü: süre kaldığı yerden sürer
+                e.Quiet = false; // yetişemedi: simge çıkar
                 Changed?.Invoke();
             }
 
             e.left -= dt;
             e.age += dt;
-            if (e.what.Alone && e.age >= AloneAfter && (e.retry -= dt) <= 0 && !SendHelper(e)) e.retry = RetryEvery;
+            if (e.what.Alone && e.age >= AloneAfter && (e.retry -= dt) <= 0 && !SendHelper(e, e.what.Helpers)) e.retry = RetryEvery;
             if (!e.helper && e.left <= 0) Miss(e);
         }
 

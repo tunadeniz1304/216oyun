@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Casino.Tycoon;
 using NUnit.Framework;
@@ -30,7 +31,7 @@ namespace Casino.Tests
         Guest[] Seatless => Night.Inside.Where(x => x.table == null).ToArray();
 
         /// Kalabalık bir gece açar, sonra bütün yerleri kapatır: gelen herkes bekler.
-        void Open(bool bar = true, bool scene = false)
+        void Open(bool bar = true, bool scene = false, bool sceneBar = false)
         {
             if (scene)
             {
@@ -44,7 +45,7 @@ namespace Casino.Tests
             g = scene ? Make.Map(staff, shift, new NightFloor(), events, more) : Make.Map(staff, shift, events, more);
             g.MoveIn(Make.Room(), 0);
             for (int i = 0; i < 12; i++) Add("slot", i + 1);
-            if (bar && !scene) { Add("bar", 100); staff.ForceHire(Role.Bartender); }
+            if (bar && (!scene || sceneBar)) { Add("bar", 100); staff.ForceHire(Role.Bartender); }
             if (scene)
             {
                 world.data = g.Venue.hall; world.data.room.w = 14; world.data.room.d = 12;
@@ -156,6 +157,52 @@ namespace Casino.Tests
             a.brain = _ => { };
             Run(6);
             Assert.AreNotEqual("Enter", a.StateName);
+        }
+
+        // ---------- personel (#435) ----------
+        /// Ekrandaki salonda barla bir kuyruk: hired işe alınmış olur.
+        Live QueueWith(Role hired)
+        {
+            Open(scene: true, sceneBar: true);
+            g.Find<Staff>().ForceHire(hired);
+            StaffFloor.Sync(true);
+            return RunUntilQueue();
+        }
+
+        [TestCase(Role.Doorman)]
+        [TestCase(Role.Manager)]
+        public void A_free_owner_takes_the_queue_without_an_icon(Role role)
+        {
+            var live = QueueWith(role);
+            Assert.IsTrue(live.Quiet, "simge çıkmaz");
+            Assert.AreEqual(role, live.helper.role);
+        }
+
+        [Test] public void A_waiter_does_not_hide_the_queue() => Assert.IsFalse(QueueWith(Role.Waiter).Quiet);
+
+        /// 20 gecede kaç kuyruk simgesi çıktı.
+        int QueueIcons(int tier)
+        {
+            Open();
+            g.Venue.tier = tier;
+            int icons = 0;
+            for (int night = 0; night < 20; night++)
+            {
+                if (night > 0) { g.NextDay(); Assert.IsTrue(g.OpenNight(), g.WhyClosed()); Seats(0); }
+                var seen = new HashSet<Live>();
+                for (int i = 0; i < 4000 && g.Phase != Phase.Report; i++) { g.Tick(.05f); seen.UnionWith(events.Lives); }
+                icons += seen.Count;
+            }
+            return icons;
+        }
+
+        [Test] public void In_the_casino_about_half_the_queue_icons_are_left()
+        {
+            int before = QueueIcons(2);
+            Game.Close();
+            int casino = QueueIcons(3);
+            Assert.GreaterOrEqual(before, 20);
+            Assert.That(casino, Is.InRange(before / 4, before * 3 / 4), $"kulüp {before}, kumarhane {casino}");
         }
     }
 }
