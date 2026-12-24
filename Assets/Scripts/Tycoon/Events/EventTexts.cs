@@ -138,7 +138,7 @@ namespace Casino.Tycoon
                 Opt("raise", "Raise their pay", "{name} gets a better wage and, for once, looks you in the eye."),
                 Opt("ignore", "Look the other way", "You say nothing. {name} takes that as an answer."),
                 Opt("police", "Hand them to the police", "The camera tape goes to the police, and {name} goes with it.",
-                    needs: "You need a camera to prove it.")),
+                    needs: "No camera sees that table.")),
             Card("3.3", "A private deal", Speaker.Staff,
                 Says("I hate to tell on people. But {name} and one guest have a secret, and it pays well.",
                      "Watch the far table. {name} touches an ear, and the same guest wins.",

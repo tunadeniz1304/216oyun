@@ -33,8 +33,8 @@ Sonraki karşılaşmalar ve bütün diğer olaylar rastgele gelir.
 | 1.1 | Sarhoş müşteri ✓ | Anlık | 1. mekândan | İçkiyi fazla kaçıran biri taşkınlık yapar. | Tıklayın, garson ya da fedai gider. Bırakırsanız kavga çıkar. | - |
 | 1.2 | Kavga başlıyor ✓ | Anlık | 1. mekândan | Sarhoş, çok kaybeden ya da yakalanan hileci kavga çıkarır. | Fedai gider, fedai yoksa siz ayırırsınız. 20 saniye bakmazsanız büyür. | - |
 | 1.3 | Masada kavga | Kart | 1. mekândan | Zamanında durdurulmayan kavga masayı dağıtır. | Polisi ara (ısı artar) / hasarı öde, barıştır / ikisini de yasakla (itibar düşer). | - |
-| 1.4 | Kapıda kuyruk | Anlık | 1. mekândan | Salon dolu, kapıda bekleyenler var. | Bara yönlendirin. Bırakırsanız giderler, itibar düşer. | “Boş masa aç” seçeneği kalktı, çünkü gece eşya konmuyor. |
-| 1.5 | Kirlilik | Anlık | 1. mekândan | Kalabalık gecede yerde çöp birikir. | Temizlikçi varsa kendisi toplar, yoksa tıklarsınız. Bırakırsanız konfor düşer. | - |
+| 1.4 | Kapıda kuyruk | Anlık | 1. mekândan | Salon dolu, kapıda bekleyenler var. | Kapı görevlisi ya da müdür boştaysa simge çıkmadan halleder, yoksa bara yönlendirin. Bırakırsanız giderler, itibar düşer. Kumarhanede görevli yoksa simge yarı sıklıkta gelir. | “Boş masa aç” seçeneği kalktı, çünkü gece eşya konmuyor. |
+| 1.5 | Kirlilik | Anlık | 1. mekândan | Kalabalık gecede yerde çöp birikir. | Temizlikçi ya da müdür boştaysa simge çıkmadan toplar, yoksa tıklarsınız. Bırakırsanız konfor düşer. Kumarhanede yarı sıklıkta. | - |
 
 **Nasıl denetlersiniz:** Bir sarhoşu bilerek bekletin: önce kavgaya, sonra karta dönüşmeli. Fedai alınca kavgayı kendisi ayırmalı.
 

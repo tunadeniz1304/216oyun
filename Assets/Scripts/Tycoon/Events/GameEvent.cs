@@ -86,6 +86,8 @@ namespace Casino.Tycoon
 
         /// Bu işi yapabilecek personel, sırayla denenir.
         public virtual Role[] Helpers => none;
+        /// Görevi bu olan roller: boştaysa biri simge çıkmadan kendisi halleder (#435).
+        public virtual Role[] Duty => none;
         /// Uygun personel tıklanmadan kendisi gider.
         public virtual bool Alone => true;
         /// false: yalnız bilgi veren ikon. Tıklamak bir şey yapmaz, salondaki tıklama olaya sayılmaz.

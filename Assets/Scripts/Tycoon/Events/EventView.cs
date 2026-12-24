@@ -189,6 +189,7 @@ namespace Casino.Tycoon
             var size = layer.layout.size;
             foreach (var e in events.Lives)
             {
+                if (e.Quiet) continue; // görevlisi hallediyor
                 if (!pins.TryGetValue(e, out var pin)) pins[e] = pin = NewPin(e);
 
                 var view = cam.WorldToViewportPoint(e.At + Vector3.up * Height(e));

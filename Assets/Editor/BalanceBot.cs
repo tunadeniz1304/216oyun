@@ -45,6 +45,8 @@ namespace Casino.EditorTools
         /// Basamak başına toplam müşteri ve gece sonundaki Appeal toplamı.
         public int[] guests = new int[4];
         public float[] appeal = new float[4];
+        /// "basamak/olay" başına salonda çıkan simge sayısı.
+        public Dictionary<string, int> icons = new();
         public float reputation, heat, trust;
         /// "basamak/oyun" başına kasanın kazancı, masa-gece sayısı ve masaya yatırılan para.
         public Dictionary<string, (long take, int nights, long price)> games = new();
@@ -163,7 +165,7 @@ namespace Casino.EditorTools
         }
 
         // ---------- gece ----------
-        readonly HashSet<Live> seen = new();
+        readonly HashSet<Live> seen = new(), counted = new();
         readonly List<float> patrols = new();
         float darkUntil;
 
@@ -172,7 +174,7 @@ namespace Casino.EditorTools
 
         bool Night()
         {
-            seen.Clear(); patrols.Clear(); darkUntil = -1;
+            seen.Clear(); counted.Clear(); patrols.Clear(); darkUntil = -1;
             if (!g.OpenNight()) throw new InvalidOperationException($"gece {g.Night} açılmadı: {g.WhyClosed()}");
             var patrol = g.Find<Patrol>();
             foreach (var (at, cop) in patrol.Plan) if (cop) patrols.Add(at);
@@ -211,6 +213,7 @@ namespace Casino.EditorTools
         {
             foreach (var e in events.Lives.ToArray())
             {
+                if (counted.Add(e)) { string key = Tier + "/" + e.what.Id; result.icons[key] = result.icons.GetValueOrDefault(key) + 1; }
                 if (!e.what.CanAttend || !events.Lives.Contains(e) || e.left > e.what.Seconds - 4) continue;
                 if (!seen.Add(e)) continue;
                 bool helped = e.what.Alone && e.what.Helpers.Any(staff.Has);
