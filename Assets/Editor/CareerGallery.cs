@@ -53,6 +53,7 @@ namespace Casino.EditorTools
             Check(G.Phase == Phase.Over && G.Ending == Game.NightsDone, $"özet açılmadı: {G.Phase} {G.Ending}");
             Fits("1_first_venue");
             Check(Row(Page, "Back room") == "Your place" && Paper("Keep playing") != null, "özet eksik");
+            Check(Paper("Try again") == null, "60. gecede ikinci şans düğmesi var");
 
             // ---------- menüye çık, kayıttan aynı özet ----------
             string profit = Page.Q<Label>(className: "rp-total").text;
@@ -144,6 +145,7 @@ namespace Casino.EditorTools
             KeepCard = false;
             Check(G.Phase == Phase.Over && G.Ending == Police.Ending, $"baskın bitirmedi: {G.Phase} {G.Ending}");
             Fits("4_raid");
+            Check(Paper("Try again") != null, "ikinci şans düğmesi yok");
             Check(Paper("Keep playing") == null && Page.Q<Label>(className: "cr-reason").text.Contains("raided") && Page.Q(className: "cr-reason").ClassListContains("lost"), "kaybedilen oyun sürüyor görünüyor");
             Click(Paper("Main menu"));
             yield return Quiet;
@@ -152,9 +154,55 @@ namespace Casino.EditorTools
             Click(Menu("How it ended"));
             yield return Quiet;
             Check(G?.Phase == Phase.Over && Page != null, "kaybedilen oyunun özeti yeniden açılmadı");
+
+            // ---------- ikinci şans: kulübün ilk sabahına dönülür, bir kez ----------
+            GameRunner.I.ToMenu();
+            yield return 5;
+            for (var e = Start(); e.MoveNext();) yield return e.Current;
+            G.Set(Stat.Cash, 60000, "Test");
+            G.OpenMap();
+            Check(G.MoveIn(VenueDefs.Of(2).Make(), 6000), "kulübe girilmedi");
+            while (VenueIntro.Playing) { IntroStage.I.Skip(); yield return 1; }
+            int night = G.Night, cash = G.Cash, items = G.Venue.hall.items.Count;
+            var extra = Catalog.Get("hilo").NewData();
+            Check(ItemShop.FindSpot(W, extra), "kulüpte masa için yer yok");
+            W.Add(extra);
+            yield return 5;
+            Check(G.Venue.hall.items.Count == items + 1, "masa kulübe konmadı");
+            for (int i = 0; i < 2; i++) { G.SkipNight(); yield return Quiet; G.NextDay(); yield return Quiet; }
+            Lose(dev);
+            yield return Quiet;
+            Fits("5_club_lost");
+            Click(Paper("Try again"));
+            yield return Quiet;
+            Check(G.Phase == Phase.Day && G.Night == night && G.Cash == cash && G.Venue.tier == 2 && W.data == G.Venue.hall && W.data.items.Count == items, $"kulübün ilk sabahı gelmedi: {G.Phase}, gece {G.Night}/{night}, kasa {G.Cash}/{cash}, eşya {W.data.items.Count}/{items}");
+            Check(Page == null, "son ekran kapanmadı");
+            Shot("5_club_again");
+            GameRunner.I.ToMenu();
+            yield return 5;
+            GameRunner.I.Continue();
+            yield return Quiet;
+            Check(G.Phase == Phase.Day && G.Night == night && G.Core.retried, "kullanılan hak kayda geçmedi");
+            G.SkipNight();
+            yield return Quiet;
+            G.NextDay();
+            yield return Quiet;
+            Check(G.Phase == Phase.Day && G.Night == night + 1, $"dönülen oyun sürmüyor: {G.Phase} {G.Night}");
+            Lose(dev);
+            yield return Quiet;
+            Fits("5_club_lost_twice");
+            Check(G.Phase == Phase.Over && Paper("Try again") == null && Paper("Main menu") != null, "ikinci kayıpta düğme var");
         }
 
         // ---------- yardımcılar ----------
+        /// F1 menüsünden baskınla kaybeder.
+        static void Lose(DevMenu dev)
+        {
+            Clear();
+            dev.Toggle();
+            Click(Dev("Lose to a raid"));
+        }
+
         /// Yeni oyun: 1. mekân, bir masa, bir krupiye, iki gece.
         static IEnumerator Start()
         {

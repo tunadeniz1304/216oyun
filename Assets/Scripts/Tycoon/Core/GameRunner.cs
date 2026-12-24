@@ -20,9 +20,12 @@ namespace Casino.Tycoon
             var f = Saves.Read(out var problem); if (f == null) { Hud.I.Toast(problem ?? "There is no saved game."); TycoonHud.I.ShowMenu(); return; } Begin(f);
         }
 
+        /// Son ekrandaki "Try again": şimdiki mekânın ilk sabahından sürer, bir oyunda bir kez.
+        public void TryAgain() { if (G == null || Saves.SecondChance(G.Core) is not { } f) return; Saves.UseChance(f); Begin(f); }
+
         void Begin(SaveFile f)
         {
-            Leave(); Lang.English = true; GameMode.OldMenu = false; var g = Game.Open(Game.FindSystems()); g.OnSave = Saves.Write; g.RoomEmpty = RoomEmpty; g.PhaseChanged += PhaseChanged;
+            Leave(); Lang.English = true; GameMode.OldMenu = false; var g = Game.Open(Game.FindSystems()); g.OnSave = Saves.Write; g.OnMovedIn = Saves.WriteMorning; g.RoomEmpty = RoomEmpty; g.PhaseChanged += PhaseChanged;
             TycoonHud.I.BeginGame(g); if (f == null) g.NewGame(); else g.Load(f);
         }
 

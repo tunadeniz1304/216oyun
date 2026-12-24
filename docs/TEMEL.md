@@ -432,6 +432,8 @@ PoliceNumbers.BribeHeat(paid, Goals.Has(VenueDefs.FiveQuietNights));   // komise
 
 60. gece, baskın ve haciz aynı özeti açar (`Core/Career.cs`, ekranı `Core/CareerPage.cs`). Kayıt silinmez: ana menüden özet yeniden açılır. 60. geceden sonra "Keep playing" denirse oyun sınırsız sürer ve özet sol menüde "Career" olarak durur.
 
+Baskın ya da hacizle biten oyunda **"Try again"** çıkar: şimdiki mekânın ilk sabahından sürer, bir oyunda bir kez (`Saves.SecondChance`, `CoreData.retried`).
+
 ```csharp
 g.GameOver("raid");                              // oyunu bitirir; özetteki neden cümlesi CareerSheet.Reason içinde
 G.Count("fights");                               // oyun boyu sayaç
@@ -444,7 +446,7 @@ events.Picked += (card, option) => …;            // oyuncu bir seçenek seçti
 - Huy, kaç kez seçildiğine göre değil, önüne gelince ne kadarının seçildiğine göre bulunur. Yüksek müşteri güveni adile, düşük güven açgözlüye eklenir; o huy hiç seçilmediyse eklenmez. Parası yetmediği için seçilemeyen seçenek sayılmaz.
 - En büyük an sırayla: 1 numara, kumarhane, ilk balina, atlatılan baskın, gece kulübü, en iyi gece. Yeni bir an `CareerSheet.Biggest` içine eklenir.
 - Yeni bir oyun sonu eklenirse nedeni `CareerSheet.Reason` içine yazılır.
-- F1: "Go to night 60" (aradaki geceler yaşanmamış olur), "Career so far" ve huyların sayaçları.
+- F1: "Go to night 60" (aradaki geceler yaşanmamış olur), "Career so far", "Lose to a raid" (son ekranı hemen açar) ve huyların sayaçları.
 
 ## Mekân değiştirme
 
@@ -658,7 +660,8 @@ Sfx.Duck(1.5f);                               // önemli ses çalarken salon kı
 
 ## Kayıt
 
-- Tek dosya: `house-edge.json`. Sabah, geceden hemen önce, rapor açılınca ve çıkışta yazılır. Gece kapatan, o akşamdan sürer.
+- Asıl dosya: `house-edge.json`. Sabah, geceden hemen önce, rapor açılınca ve çıkışta yazılır. Gece kapatan, o akşamdan sürer.
+- Yanında `house-edge-morning.json`: şimdiki mekâna girilen sabah. Yalnız taşınınca yazılır, yalnız "Try again" okur. Başka oyundan ya da mekândan kaldıysa sayılmaz.
 - Kaydedilecek her şey `Data` içinde. `Dictionary` kaydedilmez, `List` kullan.
 - Alan eklenir, silinmez, adı değişmez. Sistemin sınıf adı da kayıttaki adıdır, sonradan değiştirme.
 

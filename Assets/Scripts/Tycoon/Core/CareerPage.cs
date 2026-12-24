@@ -25,6 +25,7 @@ namespace Casino.Tycoon
 
             var buttons = TycoonHud.Box("cr-buttons", body);
             if (!s.lost) buttons.Add(Hud.Btn(null, "Keep playing", g.KeepPlaying, null, "paper-btn cr-keep"));
+            else if (Saves.SecondChance(g.Core) != null) buttons.Add(Hud.Btn(null, "Try again", GameRunner.I.TryAgain, "Back to your first morning here. Only once.", "paper-btn cr-keep"));
             buttons.Add(Hud.Btn(null, "Main menu", GameRunner.I.ToMenu, null, "paper-btn cr-menu"));
         }
 
