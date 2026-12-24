@@ -17,6 +17,9 @@ namespace Casino.Tycoon
         /// Gündüz saat dünden kalmadır, ona yalnız gece bakılır.
         public override bool CanHappen() => Police?.CanRumour == true && (G.Phase != Phase.Night || G.Clock <= PoliceNumbers.RumourUntil);
         public override bool Prepare() => Police != null && G.Phase == Phase.Night && !Police.Raided;
+        /// Necmi tehlike kadar kesin konuşur; aynı düzeyde yeniden gelince öteki cümleyi kurar.
+        public override string Intro(int times) => Text.intros[PoliceNumbers.RumourLevel(G.Get(Stat.Heat)) + 3 * (times % 2)];
+
         /// Haber gerçektir: kart gelince şans artar.
         public override void Shown() => Police.Rumour(PoliceNumbers.RumourTimes);
 
