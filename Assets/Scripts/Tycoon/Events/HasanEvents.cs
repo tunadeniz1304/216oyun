@@ -47,6 +47,21 @@ namespace Casino.Tycoon
             body.brain = Think;
         }
 
+        /// Bu salonda çalışıyor mu?
+        public bool Hired => G.Find<Staff>()?.All.Any(w => w.who == Worker.Hasan) == true;
+
+        /// Birikimini oynar: her seferinde daha azı kalmıştır, müdavimlerin güveni daha çok sarsılır.
+        public void Lose()
+        {
+            int first = StaffEventTuning.ByTier(HasanTuning.Money, G.Venue.tier);
+            int money = Mathf.Max(HasanTuning.LeastMoney, Mathf.RoundToInt(first * Mathf.Pow(HasanTuning.Less, Data.plays)));
+            int trust = Mathf.Min(HasanTuning.TrustMost, HasanTuning.TrustLost + HasanTuning.TrustMore * Data.plays);
+            G.Add(Stat.Cash, money, "Hasan Amca");
+            G.Add(Stat.Trust, -trust, "Hasan Amca lost it all");
+            Data.plays++;
+            Data.last = "play";
+        }
+
         /// Karttaki seçim: oynar, evine döner ya da işe girer.
         public void Answer(string key)
         {
@@ -64,7 +79,7 @@ namespace Casino.Tycoon
         void Think(Agent a)
         {
             // kart seçim yapılmadan kalktıysa ("Let it go") beklemesin, çıksın
-            if (answer == null && G.Find<Events>()?.Card?.what is not HasanEvent) { a.SendOut(); return; }
+            if (answer == null && G.Find<Events>()?.Card?.what is not (HasanEvent or ManInPhotoEvent)) { a.SendOut(); return; }
             if (answer != "play") { a.Halt(Act.Look, 1); return; }
             if (looked) { a.SendOut(); return; }
             looked = true;
@@ -107,8 +122,8 @@ namespace Casino.Tycoon
             _ => HasanTuning.First
         };
 
-        /// Burada ya da arkada kalan mekânda çalışırken müşteri olarak gelmez.
-        public override bool CanHappen() => Memory != null && !G.Core.past.Exists(v => v.people.Exists(w => w.who == Worker.Hasan)) && (Staff == null || Staff.All.All(w => w.who != Worker.Hasan));
+        /// Burada ya da arkada kalan mekânda çalışırken müşteri olarak gelmez. Fotoğraf için geldiği gece bir daha gelmez.
+        public override bool CanHappen() => Memory != null && owner.NightSeen(EventCalendar.Story[1]) != G.Night && !G.Core.past.Exists(v => v.people.Exists(w => w.who == Worker.Hasan)) && (Staff == null || Staff.All.All(w => w.who != Worker.Hasan));
         public override bool Prepare() => CanHappen();
 
         public override void Shown() => Memory.Visit();
@@ -119,15 +134,7 @@ namespace Casino.Tycoon
         public override Outcome Choose(string key)
         {
             var past = Memory.Data;
-            if (key == "play")
-            {
-                int first = StaffEventTuning.ByTier(HasanTuning.Money, G.Venue.tier);
-                int money = Mathf.Max(HasanTuning.LeastMoney, Mathf.RoundToInt(first * Mathf.Pow(HasanTuning.Less, past.plays)));
-                int trust = Mathf.Min(HasanTuning.TrustMost, HasanTuning.TrustLost + HasanTuning.TrustMore * past.plays);
-                G.Add(Stat.Cash, money, "Hasan Amca");
-                G.Add(Stat.Trust, -trust, "Hasan Amca lost it all");
-                past.plays++;
-            }
+            if (key == "play") Memory.Lose();
             else if (key == "refuse")
             {
                 G.Add(Stat.Trust, HasanTuning.SentHomeTrust, "Sent Hasan Amca home");

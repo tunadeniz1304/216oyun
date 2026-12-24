@@ -20,6 +20,7 @@ namespace Casino.Tycoon
             ("5.1", "whistle"), ("5.3", "radio"), ("5.5", "knock"),
             ("6.1", "knock"), ("6.5", "shutter"), ("6.7", "cheer"), ("7.1", "pound"), ("7.2", "pound"), ("7.3", "knock"),
             ("9.1", "cheer"), ("9.2", "shutter"), ("9.4", "vip"),
+            ("10.2", "knock"), ("10.3", "knock"),
         };
 
         /// null: olay kendi sesini çalıyor (5.4 baskının sireni).

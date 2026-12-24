@@ -14,7 +14,7 @@ namespace Casino.Tests
         {
             var events = new Events();
             var g = Make.Day(events);
-            Assert.AreEqual(44, EventTexts.All.Count);
+            Assert.AreEqual(47, EventTexts.All.Count);
 
             foreach (var night in new[] { false, true })
             {

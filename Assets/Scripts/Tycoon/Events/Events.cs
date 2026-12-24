@@ -85,6 +85,8 @@ namespace Casino.Tycoon
         public GameEvent Find(string id) => events.Find(e => e.Id == id);
 
         public int TimesSeen(string id) => Data.seen.Find(s => s.id == id)?.times ?? 0;
+        /// Kartın en son geldiği gece, 0: hiç gelmedi.
+        public int NightSeen(string id) => Data.seen.Find(s => s.id == id)?.night ?? 0;
 
         // ---------- kart ----------
         /// Kartı açar ya da sıraya koyar. Olamıyorsa false.
