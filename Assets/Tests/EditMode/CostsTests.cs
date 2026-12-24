@@ -71,7 +71,7 @@ namespace Casino.Tests
         }
         [Test] public void Shop_cards_say_what_an_item_brings()
         {
-            Day(1, new VenueStats()); Assert.AreEqual("Comfort +6", VenueStats.Effects(Catalog.Get("aircon").NewData())); Assert.AreEqual("Appeal +6, Privacy −4", VenueStats.Effects(Catalog.Get("neon").NewData())); Assert.AreEqual("", VenueStats.Effects(Catalog.Get("safe").NewData()));
+            Day(1, new VenueStats()); Assert.AreEqual("Comfort +6", VenueStats.Effects(Catalog.Get("aircon").NewData())); Assert.AreEqual("Appeal +6, Privacy −4", VenueStats.Effects(Catalog.Get("neon").NewData())); Assert.AreEqual("", VenueStats.Effects(Catalog.Get("crate").NewData()));
             g.Set(Stat.Cash, 9000, "test"); Put("neon"); Assert.AreEqual("Appeal +3, Privacy −4", VenueStats.Effects(Catalog.Get("neon").NewData()), "ikinci neon yarım Appeal verir (#431)");
         }
 

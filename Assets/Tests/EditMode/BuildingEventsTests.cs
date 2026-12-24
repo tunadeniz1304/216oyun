@@ -114,13 +114,13 @@ namespace Casino.Tests
         [Test] public void A_flooded_toilet_is_closed_and_gives_nothing()
         {
             Open(); Rooms(RoomKind.Toilet); var area = Casino.Tycoon.Rooms.Area(RoomKind.Toilet).Value; var sink = Put("wc", 100, area.center.x, area.center.y); Put("sofa");
-            Assert.AreEqual(4 + 2 + 3, g.Value(Mod.Comfort)); Night(); Assert.AreEqual(9, shift.Sim.Plan.comfort);
+            Assert.AreEqual(4 + 4 + 3, g.Value(Mod.Comfort)); Night(); Assert.AreEqual(11, shift.Sim.Plan.comfort);
             Assert.IsNull(events.Try("2.5")); Assert.AreEqual(RoomKind.Toilet, building.Flooded); Assert.AreEqual("Flooded", g.OutOfUse(sink));
             Assert.AreEqual(3, g.Value(Mod.Comfort)); Assert.AreEqual(3, shift.Sim.Plan.comfort);
             Assert.AreEqual("This cannot happen now", events.Try("2.5"), "aynı anda iki kere patlamaz");
             for (int i = 0; i < 26; i++) g.Tick(1);
             Assert.IsEmpty(events.Lives); Assert.AreEqual("Flooded", g.OutOfUse(sink), "gece boyu kapalı"); Assert.AreEqual(3, shift.Sim.Plan.comfort);
-            Finish(); Assert.IsNull(building.Flooded); g.NextDay(); Assert.AreEqual(9, g.Value(Mod.Comfort), "sabaha kurur");
+            Finish(); Assert.IsNull(building.Flooded); g.NextDay(); Assert.AreEqual(11, g.Value(Mod.Comfort), "sabaha kurur");
         }
         [Test] public void The_plumber_opens_the_room_again()
         {
