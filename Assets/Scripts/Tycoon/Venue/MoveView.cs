@@ -101,7 +101,7 @@ namespace Casino.Tycoon
         {
             list.Clear();
             int wages = 0, all = People?.All.Count ?? 0;
-            foreach (var w in coming) wages += w.wage;
+            foreach (var w in coming) wages += Staff.WageFor(w, w.skill, to.tier);
             sums.text = $"{coming.Count} of {all} come, wages {Lang.Money(wages)} a night";
             rent.text = $"{Lang.Money(g.Find<Costs>()?.RentDue ?? CityMap.BaseRent(VenueDefs.Of(g.Venue.tier)))}  →  {Lang.Money(FirstRent(to, coming))}";
             if (all == 0) list.Add(Hud.Text("Nobody works for you now.", "staff-empty"));
@@ -127,7 +127,7 @@ namespace Casino.Tycoon
             who.Add(Hud.Text(StaffPanel.TitleOf(w), "staff-role"));
             StaffPanel.Dots(row, "Skill", w.skill);
             StaffPanel.Dots(row, "Loyalty", w.loyalty);
-            row.Add(Hud.Text(Lang.Money(w.wage), "staff-pay"));
+            row.Add(Hud.Text(Lang.Money(Staff.WageFor(w, w.skill, to.tier)), "staff-pay"));
             var state = TycoonHud.Box("move-state", row);
             state.Add(new Icon(on ? Ico.Check : Ico.Door, 18));
             state.Add(Hud.Text(on ? "Comes" : "Stays", "move-word"));

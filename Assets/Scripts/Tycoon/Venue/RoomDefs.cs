@@ -86,7 +86,7 @@ namespace Casino.Tycoon
             },
             new()
             {
-                kind = RoomKind.Stage, name = "Stage", venue = 3, price = 4000, rent = 120, only = StageRoom.Kit, games = RoomGames.None, floor = 1, paint = Pal.RedDark, wood = Pal.WoodBlack,
+                kind = RoomKind.Stage, name = "Stage", venue = 3, price = 9500, rent = 350, only = StageRoom.Kit, games = RoomGames.None, floor = 1, paint = Pal.RedDark, wood = Pal.WoodBlack,
                 about = "Comes with a platform, a curtain, a piano and a microphone. Performers fill the house.", next = "You can hire performers now.",
             },
         };
@@ -96,17 +96,40 @@ namespace Casino.Tycoon
         {
             new()
             {
-                kind = RoomKind.Front, name = "Club front", venue = 2, price = 1500, rent = 30, outside = true, paint = Pal.Purple,
+                kind = RoomKind.Front, name = "Club front", venue = 2, price = 2500, rent = 60, outside = true, paint = Pal.Purple,
                 about = "A real-looking nightclub on the street side: better cover, and the bank lends you more.",
             },
             new()
             {
-                kind = RoomKind.Front, name = "Hotel front", venue = 3, price = 3000, rent = 50, outside = true, paint = Pal.Gold,
+                kind = RoomKind.Front, name = "Hotel front", venue = 3, price = 9000, rent = 200, outside = true, paint = Pal.Gold,
                 about = "A real hotel on the seafront: better cover, and the bank lends you more.",
             },
         };
         /// O mekânın ön yüzü. Satılmıyorsa null.
         public static RoomDef FrontOf(int tier) => tier == 1 ? Of(RoomKind.Front) : Array.Find(fronts, r => r.venue == tier);
+
+        /// Odanın çıktığı mekândan daha büyük bir mekânda alınırken fiyat ve kira çarpanı (#547).
+        /// 0: odanın kendi mekânı, 1: bir üst mekân, 2: iki üst mekân.
+        public static readonly float[] PriceScale = { 1f, 2.5f, 6f };
+        public static readonly float[] RentScale = { 1f, 3f, 8f };
+
+        /// Odanın bu mekândaki ölçülü taban fiyatı (küçük/büyük boy payı hariç).
+        public static int PriceAt(RoomDef r, int tier)
+        {
+            if (r == null) return 0;
+            if (r.outside) return r.price;
+            int step = Mathf.Clamp(tier - r.venue, 0, PriceScale.Length - 1);
+            return Mathf.RoundToInt(r.price * PriceScale[step] / 50f) * 50;
+        }
+
+        /// Odanın bu mekândaki ölçülü taban kirası (küçük/büyük boy payı hariç).
+        public static int RentAt(RoomDef r, int tier)
+        {
+            if (r == null) return 0;
+            if (r.outside) return r.rent;
+            int step = Mathf.Clamp(tier - r.venue, 0, RentScale.Length - 1);
+            return Mathf.RoundToInt(r.rent * RentScale[step] / 5f) * 5;
+        }
 
         /// Odaların yeri: salonun ön kenarında, sokak tarafından başlayarak yan yana. Ölçüler (width) duvarlarla birlikte salonun enine tam sığar.
         /// Küçüklerin hepsi rahat sığar, büyüklerin hepsi sığmaz: oyuncu hangisine yer ayıracağını seçer.

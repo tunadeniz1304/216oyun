@@ -612,7 +612,7 @@ G.Report.Profit;                          // gecenin kârı: anapara sayılmaz, 
 
 ## Rakipler
 
-`Economy/Rivals.cs` üç rakibi, ortak müşteri pazarını, haftalık sıralamayı ve iddiayı tutar (`Order` 60: gecenin kârı kesinleşince), ekranı `RankingView.cs`.
+`Economy/Rivals.cs` üç rakibi, ortak müşteri pazarını, haftalık sıralamayı ve iddiayı tutar (`Order` 75: gala girişi ve geç hedef ödülü de kâra yazılınca), ekranı `RankingView.cs`.
 
 ```csharp
 var rivals = G.Find<Rivals>();

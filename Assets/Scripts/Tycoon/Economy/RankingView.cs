@@ -91,6 +91,7 @@ namespace Casino.Tycoon
             if (rivals.Ranking.Count == 0)
             {
                 p.Add(Hud.Text($"The first ranking comes after night {rivals.NextRanking}.", "rank-note"));
+                Adverts(p);
                 return;
             }
             var head = TycoonHud.Box("rank-row rank-head", p);
@@ -110,6 +111,28 @@ namespace Casino.Tycoon
                 var move = TycoonHud.Box("rank-move", row);
                 if (r.was != 0 && r.was != r.rank) Arrow(move, r.rank < r.was);
             }
+            Adverts(p);
+        }
+
+        /// Bu gecelik reklam (#548): bedeli, ısısı ve kaç müşteri getireceği basmadan önce yazar.
+        void Adverts(VisualElement p)
+        {
+            var box = TycoonHud.Box("rank-adverts", p);
+            box.Add(Hud.Text("Adverts for tonight", "rank-name"));
+            string why = rivals.WhyNoCampaign();
+            if (rivals.Advertised) { box.Add(Hud.Text(why, "rank-note")); return; }
+            var (now, then) = rivals.CampaignGuests();
+            box.Add(Hud.Text(then > now ? $"About {then} guests tonight instead of {now}. Heat +{RivalNumbers.CampaignHeat}." : "More guests come tonight if you have seats for them.", "rank-note"));
+            var button = Hud.Btn(null, $"Put out adverts ({Lang.Money(rivals.CampaignCost)})", () =>
+            {
+                if (!rivals.Campaign()) { Sfx.Play("no"); return; }
+                Sfx.Play("cash");
+                hud.CloseWindow();
+                hud.Window(Title, Fill, "Rivals");
+            }, null, "rank-next");
+            button.EnableInClassList("off", why != null);
+            box.Add(button);
+            if (why != null) box.Add(Hud.Text(why, "rank-why"));
         }
 
         /// Geçen haftaya göre yukarı ya da aşağı ok.

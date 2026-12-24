@@ -197,7 +197,7 @@ namespace Casino.Tycoon
         }
     }
 
-    /// 8.6 Bir rakibi polis bastı: müşterileri sokakta, polis de semtte.
+    /// 8.6 Bir rakibi bu gece polis basacak: müşterileri sokakta kalır, polis de semtte olur. Kart gündüz gelir, gazete ertesi sabah yazar.
     public class RivalRaidEvent : RivalCard
     {
         District rival;
