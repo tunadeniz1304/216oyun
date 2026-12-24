@@ -239,10 +239,11 @@ namespace Casino.Tests
             Assert.AreEqual(won, bet.won);
             Assert.IsTrue(bet.news);
             Assert.AreEqual(rivals.OurWeek, bet.ours, "bahis parası yarışan kâra sayılmaz");
-            Assert.AreEqual(won ? 200 : -200, g.Cash - cash - perNight);
+            int stake = RivalNumbers.Stake[0];
+            Assert.AreEqual(won ? stake : -stake, g.Cash - cash - perNight);
             Assert.AreEqual(won ? reputation + 4 : reputation - 3, g.Get(Stat.Reputation));
             var rows = new ReportSheet(g.Report).events;
-            Assert.AreEqual(won ? 200 : -200, rows.Single(r => r.name == "Bet of the week").amount);
+            Assert.AreEqual(won ? stake : -stake, rows.Single(r => r.name == "Bet of the week").amount);
             var option = EventTexts.Get("8.4").Option("accept");
             StringAssert.Contains("{rival}", won ? option.result : option.fail);
         }
@@ -285,7 +286,7 @@ namespace Casino.Tests
 
         [Test] public void No_cash_no_bet()
         {
-            Open(1, 199);
+            Open(1, RivalNumbers.Stake[0] - 1);
             Show("8.4");
             Assert.AreEqual("Not enough cash", Choice("accept").why);
             Assert.IsNull(Choice("pass").why);
