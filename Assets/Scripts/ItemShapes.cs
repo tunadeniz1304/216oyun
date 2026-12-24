@@ -162,7 +162,7 @@ namespace Casino
         }
 
         /// Modeli bulunduğu yere göre değişen eşya: içki rafı kumarhanede aynalı ve altın kapaklıdır. Ayrı ürün değildir, fiyatı ve etkisi aynı. Slot sırasının üç gövdesi yalnız House Edge'dedir. Model önbelleğinin anahtarına eklenir.
-        public static string Local(ItemData d) => d.type == "barshelf" && InCasino ? "|casino" : d.type == "slot" && GameMode.HouseEdge ? "|he" : Look(d) is > 0 and var look ? "|look" + look : "";
+        public static string Local(ItemData d) => d.type == "barshelf" && InCasino ? "|casino" : d.type == "slot" && GameMode.HouseEdge ? "|he" : d.type == "wc" ? WashKey : Look(d) is > 0 and var look ? "|look" + look : "";
 
         /// Yan yana duran aynı eşyalar birebir kopya görünmesin (#553): süs, ayak, koltuk biçimi ve fiş yığını üç çeşittir. Ölçü, oturma yeri ve fiyat aynıdır.
         /// Çeşit eşyanın salondaki numarasından gelir: kayıttan açılınca, taşıyınca ve geri alınca değişmez, art arda alınanlar farklı olur.

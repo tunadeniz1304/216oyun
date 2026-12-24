@@ -58,10 +58,23 @@ namespace Casino
                 }
         }
 
-        /// VIP kapısının iki yana toplanmış perdesi. gap: kapının genişliği.
-        public static void DoorDrapes(MeshKit k, float gap)
+        /// VIP ve sahne kapısının iki yana toplanmış perdesi. gap: kapının genişliği. shut: perde kapalıdır, ortasındaki aralıktan geçilir (VIP, #554).
+        public static void DoorDrapes(MeshKit k, float gap, bool shut = false)
         {
             const float top = 1.92f;
+            if (shut)
+            {
+                for (int e = -1; e <= 1; e += 2)
+                {
+                    // iki kanat ortada buluşur, etekleri geçenin ayağına takılmasın diye biraz açılır
+                    float x0 = e < 0 ? -gap / 2 : .02f, x1 = e < 0 ? -.02f : gap / 2;
+                    k.Cloth(x0, x1, top, t => .05f + .34f * Pow(e < 0 ? t : 1 - t, 5), e * .012f, .032f, .1f, Pal.Red, Pal.RedDark);
+                    k.Box(V(e * (gap / 2 - .03f), .95f, 0), V(.05f, .07f, .13f), Pal.Gold, .012f);
+                }
+                k.Rod(V(-gap / 2, top - .02f, 0), V(gap / 2, top - .02f, 0), .022f, Pal.Gold, 8);
+                k.Cloth(-gap / 2, gap / 2, top, t => top - .1f - .12f * Abs(Sin(t * PI * 3)), -.05f, .025f, .1f, Pal.RedDark, Pal.Red);
+                return;
+            }
             for (int e = -1; e <= 1; e += 2)
             {
                 float x0 = e < 0 ? -gap / 2 : gap / 2 - .24f;
@@ -92,6 +105,103 @@ namespace Casino
             // külçeler ve desteler
             for (int i = 0; i < 6; i++) { k.Push(V(-w * .3f + (i % 3 - 1) * .13f + i / 3 * .06f, h + .08f + i / 3 * .062f, -d * .5f), 8); k.Box(Vector3.zero, V(.11f, .06f, .24f), Pal.Gold, .018f); k.Pop(); }
             for (int i = 0; i < 7; i++) { k.Push(V(w * .18f + i % 4 * .15f, h + .075f + i / 4 * .055f, -d * .5f + i % 2 * .02f), i * 7 % 13 - 6); k.Box(Vector3.zero, V(.12f, .05f, .22f), Pal.Green, .006f); k.Box(Vector3.zero, V(.124f, .053f, .05f), Pal.Cream, .004f); k.Pop(); }
+            k.Pop();
+        }
+
+        /// Para sayım masası, sol duvarda (#554): çuhalı masa, para sayma makinesi, desteler, bozukluk tepsisi, defter, lamba ve tabure. a: yerdeki yeri, tabure içinde.
+        public static void CountingTable(MeshKit k, Rect a)
+        {
+            const float y = .74f, d = .46f;
+            float w = a.height;
+            k.Push(V(a.xMin, 0, a.center.y), 270); // x duvar boyunca, sırtı duvarda, ön yüz -z odaya bakar
+            k.Box(V(0, y - .03f, -d / 2), V(w, .05f, d), Pal.SteelDark, .012f);
+            k.Box(V(0, y, -d / 2), V(w - .06f, .015f, d - .06f), Pal.FeltGreen, .004f);
+            for (int e = -1; e <= 1; e += 2) k.Box(V(e * (w / 2 - .04f), (y - .05f) / 2, -d / 2), V(.05f, y - .05f, d - .06f), Pal.Steel, .01f);
+            k.Box(V(0, .2f, -d / 2), V(w - .1f, .03f, d - .1f), Pal.Steel, .008f);
+            for (int i = 0; i < 2; i++) { k.Ellipsoid(V(-.24f + i * .34f, .33f, -d / 2), V(.13f, .13f, .13f), Pal.BeigeDark, 12, 8); k.Cylinder(V(-.24f + i * .34f, .43f, -d / 2), .04f, .05f, Pal.BeigeDark, 10, .01f); k.Cylinder(V(-.24f + i * .34f, .43f, -d / 2), .045f, .015f, Pal.WoodMid, 10, .004f); }
+            // sayma makinesi: üstte bekleyen desteler, önde sayılan ve ışıklı sayı
+            k.Box(V(-.02f, y + .09f, -.2f), V(.26f, .17f, .2f), Pal.LightGray, .025f); k.Box(V(-.02f, y + .2f, -.17f), V(.2f, .07f, .1f), Pal.DarkGray, .012f); k.Box(V(-.02f, y + .235f, -.17f), V(.13f, .06f, .055f), Pal.Green, .004f);
+            k.Box(V(-.02f, y + .04f, -.33f), V(.2f, .02f, .08f), Pal.DarkGray, .005f); k.Box(V(-.02f, y + .065f, -.33f), V(.14f, .03f, .06f), Pal.Green, .004f);
+            k.Box(V(-.02f, y + .125f, -.303f), V(.13f, .05f, .01f), Pal.Black, .003f); var old = k.S; k.S = Sub.Glow; for (int i = 0; i < 3; i++) k.Box(V(-.06f + i * .04f, y + .125f, -.31f), V(.018f, .03f, .004f), Pal.GlowGreen, .001f); k.S = old;
+            // bantlı desteler
+            for (int i = 0; i < 9; i++) { k.Push(V(.24f + i % 3 * .1f, y + .03f + i / 3 * .045f, -.13f - i % 2 * .008f), i * 5 % 7 - 3); k.Box(Vector3.zero, V(.085f, .04f, .18f), Pal.Green, .005f); k.Box(Vector3.zero, V(.088f, .043f, .04f), i % 4 == 1 ? Pal.Red : Pal.Cream, .003f); k.Pop(); }
+            // bozukluk tepsisi
+            k.Box(V(.33f, y + .015f, -.34f), V(.26f, .02f, .12f), Pal.WoodDark, .005f); for (int i = 0; i < 5; i++) k.Cylinder(V(.23f + i * .05f, y + .025f, -.34f), .02f, .02f + i * 3 % 4 * .014f, i % 2 == 0 ? Pal.Gold : Pal.Steel, 10, .003f);
+            // defter ve yeşil başlıklı lamba
+            k.Push(V(-.3f, y + .018f, -.33f), 8); k.Box(Vector3.zero, V(.2f, .02f, .15f), Pal.RedDark, .004f); k.Box(V(0, .012f, 0), V(.185f, .008f, .135f), Pal.Cream, .002f); k.Rod(V(.03f, .025f, -.03f), V(.08f, .025f, .05f), .006f, Pal.Navy, 5); k.Pop();
+            k.Cylinder(V(-.36f, y, -.12f), .06f, .02f, Pal.Gold, 14, .005f); k.Rod(V(-.36f, y, -.12f), V(-.36f, y + .26f, -.12f), .01f, Pal.Gold, 6); k.Box(V(-.36f, y + .28f, -.15f), V(.22f, .06f, .1f), Pal.GreenDark, .028f);
+            k.S = Sub.Glow; k.Box(V(-.36f, y + .248f, -.15f), V(.18f, .008f, .07f), Pal.GlowWarm, .003f); k.S = old;
+            // tabure
+            k.Push(V(.02f, 0, -.44f)); k.Cylinder(Vector3.zero, .12f, .025f, Pal.SteelDark, 14, .006f); k.Cylinder(Vector3.zero, .022f, .44f, Pal.Steel, 10, .004f); k.Cylinder(V(0, .43f, 0), .14f, .06f, Pal.Leather, 16, .02f); k.Pop();
+            k.Pop();
+        }
+
+        /// Köşedeki direğin tepesinde güvenlik kamerası, look noktasına bakar.
+        public static void SecurityCamera(MeshKit k, Vector2 at, Vector2 look)
+        {
+            const float h = 1.95f;
+            var to = look - at;
+            k.Rod(V(at.x, .02f, at.y), V(at.x, h, at.y), .022f, Pal.SteelDark, 8); k.Cylinder(V(at.x, 0, at.y), .045f, .03f, Pal.SteelDark, 12, .006f);
+            k.Push(V(at.x, h, at.y), Quaternion.Euler(28, Atan2(to.x, to.y) * Rad2Deg, 0));
+            k.Box(V(0, .02f, .12f), V(.13f, .12f, .3f), Pal.White, .02f); k.Box(V(0, .09f, .14f), V(.16f, .02f, .36f), Pal.LightGray, .008f); k.Box(V(0, .02f, .275f), V(.1f, .09f, .02f), Pal.Black, .008f);
+            k.Ellipsoid(V(0, .02f, .285f), V(.034f, .034f, .02f), Pal.MirrorBlue, 12, 8);
+            var old = k.S; k.S = Sub.Glow; k.Ellipsoid(V(.042f, .052f, .288f), Vector3.one * .012f, Pal.GlowRed, 8, 6); k.S = old;
+            k.Pop();
+        }
+
+        /// VIP odanın kadife koltuğu ve sehpası, sırtı kapı duvarında (#554). a: yerdeki yeri.
+        public static void VipSofa(MeshKit k, Rect a)
+        {
+            bool side = a.width > 1.2f; // dar odada sehpasız
+            float w = side ? a.width - .4f : a.width, d = a.height;
+            k.Push(V(a.xMin + w / 2, 0, a.yMax)); // sırtı +z, ön yüz -z odaya bakar
+            foreach (int e in new[] { -1, 1 }) foreach (float z in new[] { -.08f, -d + .08f }) k.Cylinder(V(e * (w / 2 - .08f), 0, z), .022f, .1f, Pal.Gold, 10, .004f);
+            k.Box(V(0, .2f, -d / 2), V(w, .22f, d - .02f), Pal.WoodBlack, .03f);
+            int n = w > 1 ? 2 : 1; float sw = (w - .24f) / n;
+            for (int i = 0; i < n; i++)
+            {
+                float x = (i - (n - 1) / 2f) * sw;
+                k.Box(V(x, .36f, -d / 2 - .04f), V(sw - .015f, .14f, d - .16f), Pal.Red, .045f);
+                k.Box(V(x, .6f, -.13f), V(sw - .015f, .42f, .15f), Pal.Red, .05f);
+                for (int b = 0; b < 4; b++) k.Ellipsoid(V(x + (b % 2 - .5f) * sw * .45f, .54f + b / 2 * .15f, -.207f), Vector3.one * .014f, Pal.Gold, 8, 6);
+            }
+            k.Box(V(0, .6f, -.045f), V(w, .56f, .07f), Pal.RedDark, .03f); k.Box(V(0, .885f, -.05f), V(w + .01f, .03f, .09f), Pal.Gold, .01f);
+            for (int e = -1; e <= 1; e += 2) { k.Box(V(e * (w / 2 - .06f), .4f, -d / 2), V(.12f, .32f, d - .03f), Pal.RedDark, .045f); k.Box(V(e * (w / 2 - .06f), .565f, -d / 2 - .02f), V(.07f, .02f, d - .14f), Pal.Gold, .008f); }
+            k.Push(V(-w * .22f, .53f, -.25f), Quaternion.Euler(-18, 0, 12)); k.Box(Vector3.zero, V(.24f, .24f, .08f), Pal.Gold, .035f); k.Pop();
+            k.Pop();
+            if (!side) return;
+            // sehpa: mermer tabla, iki kadeh ve küllük
+            k.Push(V(a.xMax - .18f, 0, a.center.y));
+            k.Lathe(new[] { P(0, 0), P(.12f, 0), P(.12f, .02f), P(.03f, .05f), P(.022f, .4f), P(.06f, .45f), P(0, .45f) }, 16, Pal.Gold); k.Cylinder(V(0, .45f, 0), .17f, .03f, Pal.White, 22, .008f); k.Cylinder(V(0, .445f, 0), .175f, .012f, Pal.Gold, 22, .004f);
+            Flute(k, V(-.07f, .48f, .03f)); Flute(k, V(.02f, .48f, .08f)); k.Cylinder(V(.05f, .48f, -.06f), .045f, .02f, Pal.Black, 12, .006f);
+            k.Pop();
+        }
+        /// Şampanya kadehi.
+        static void Flute(MeshKit k, Vector3 at)
+        {
+            k.Push(at); k.Lathe(new[] { P(0, 0), P(.026f, 0), P(.004f, .01f), P(.004f, .06f), P(.02f, .085f), P(.022f, .15f), P(0, .15f) }, 10, (i, _) => i >= 4 ? Pal.Yellow : Pal.MirrorBlue); k.Pop();
+        }
+
+        /// VIP odanın servis dolabı: siyah ve altın, üstünde buz kovasında şampanya, şişeler ve kadeh tepsisi (#554). a: yerdeki yeri, sırtı kapı duvarında.
+        public static void VipDrinks(MeshKit k, Rect a)
+        {
+            const float h = .86f; float w = a.width, d = a.height;
+            k.Push(V(a.center.x, 0, a.yMax));
+            k.Box(V(0, .04f, -d / 2), V(w - .06f, .08f, d - .06f), Pal.Gold, .01f); k.Box(V(0, h / 2 + .02f, -d / 2), V(w, h - .1f, d), Pal.WoodBlack, .02f);
+            k.Box(V(0, h, -d / 2), V(w + .02f, .04f, d + .02f), Pal.White, .012f); k.Box(V(0, h - .035f, -d / 2), V(w + .01f, .02f, d + .01f), Pal.Gold, .006f);
+            for (int e = -1; e <= 1; e += 2)
+            {
+                k.Box(V(e * w / 4, h / 2 + .01f, -d - .004f), V(w / 2 - .07f, h - .24f, .016f), Pal.RedDark, .006f);
+                k.Cylinder(V(e * .035f, h / 2 - .05f, -d - .022f), .009f, .14f, Pal.Gold, 8, .003f);
+            }
+            // buz kovası ve şampanya
+            float y = h + .02f, bx = -w / 2 + .17f;
+            k.Push(V(bx, y, -d / 2)); k.Lathe(new[] { P(0, 0), P(.075f, 0), P(.1f, .17f), P(.108f, .18f), P(.095f, .175f), P(.085f, .14f), P(0, .14f) }, 18, (i, _) => i == 5 ? Pal.White : Pal.Steel);
+            k.Push(V(.02f, .08f, 0), Quaternion.Euler(0, 0, -16)); k.Lathe(new[] { P(0, 0), P(.036f, 0), P(.036f, .14f), P(.014f, .22f), P(.014f, .28f), P(0, .285f) }, 12, (i, _) => i >= 3 ? Pal.Gold : Pal.GreenDark); k.Pop(); k.Pop();
+            // şişeler
+            for (int i = 0; i < 3; i++) { k.Push(V(-.06f + i * .085f, y, -.13f - i % 2 * .04f)); Pal glass = i == 0 ? Pal.WoodRed : i == 1 ? Pal.GreenDark : Pal.GoldDark; k.Lathe(new[] { P(0, 0), P(.03f, 0), P(.03f, .13f), P(.011f, .18f), P(.011f, .23f), P(0, .235f) }, 12, (j, _) => j >= 4 ? Pal.Black : glass); k.Cylinder(V(0, .045f, 0), .0315f, .055f, Pal.Cream, 12, .001f); k.Pop(); }
+            // kadeh tepsisi
+            float tx = w / 2 - .2f; k.Cylinder(V(tx, y, -d / 2 - .02f), .14f, .012f, Pal.Gold, 20, .004f); for (int i = 0; i < 4; i++) { float q = i * PI / 2 + .5f; Flute(k, V(tx + Sin(q) * .075f, y + .012f, -d / 2 - .02f + Cos(q) * .075f)); }
             k.Pop();
         }
 

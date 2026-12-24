@@ -11,7 +11,7 @@ namespace Casino
         const float Low = RoomView.LowH, Tile = 1.5f, Edge = .01f;
 
         static readonly RoomDef Unknown = new();
-        static RoomDef Def(RoomZone z) => z == null ? Unknown : RoomDefs.Of(z) ?? Unknown;
+        static RoomDef Def(RoomZone z, int look) => z == null ? Unknown : RoomFixtures.Dressed(RoomDefs.Of(z), look) ?? Unknown;
 
         // ---------- dış duvarlar ----------
         /// Dış duvarın odalara düşen parçaları. Kapalı yerlerin duvarı hiç yükselmez.
@@ -35,7 +35,7 @@ namespace Casino
 
         static void Piece(MeshKit k, LayoutData l, int wall, RoomZone zone, float a, float b, bool high, bool end0, bool end1)
         {
-            var def = Def(zone);
+            var def = Def(zone, l.room.look);
             bool old = l.room.look == 1;
             var fix = HallState.Of(l)?.ForRooms;
             void Run(float x0, float x1, bool hi, bool e0, bool e1)
@@ -62,6 +62,7 @@ namespace Casino
         // ---------- içerisi ----------
         public static void Inner(Transform root, LayoutData l)
         {
+            RoomFixtures.Settle(l);
             var h = HallPlan.Hall(l);
             bool old = l.room.look == 1, club = l.room.look == ClubVenue.Look, casino = l.room.look == CasinoVenue.Look;
             Pal hall = old ? Palette.Walls[l.room.wall] : Palette.Woods[l.room.wood];
@@ -82,7 +83,7 @@ namespace Casino
 
             foreach (var z in l.rooms)
             {
-                var def = Def(z);
+                var def = Def(z, l.room.look);
                 var r = HallPlan.Of(z);
                 if (!Decor.Floor(root, l, z.room, r, r.yMax + HallPlan.Wall)) Floor(root, r, def.floor);
                 float half = HallPlan.Doorway / 2;
@@ -93,7 +94,7 @@ namespace Casino
 
                 k.Push(new Vector3(z.door, 0, h.yMin - HallPlan.Wall / 2));
                 Shapes.RoomDoor(k, HallPlan.Doorway, HallPlan.Wall, old ? Pal.WoodDark : club ? Frame(def.kind) : Pal.Gold, def.kind);
-                if (def.kind is RoomKind.Vip or RoomKind.Stage) Shapes.DoorDrapes(k, HallPlan.Doorway);
+                if (def.kind is RoomKind.Vip or RoomKind.Stage) Shapes.DoorDrapes(k, HallPlan.Doorway, def.kind == RoomKind.Vip);
                 k.Pop();
                 Fixtures(k, z, def.kind);
                 if (def.kind == RoomKind.SlotHall) SlotNeon(neon, z, casino ? Pal.GlowRed : Pal.GlowPink);
@@ -110,7 +111,7 @@ namespace Casino
         }
 
         /// Kulüpte her odanın kapısı kendi malzemesinden.
-        static Pal Frame(RoomKind kind) => kind switch { RoomKind.Vault => Pal.Steel, RoomKind.SecretEntrance => Pal.WoodDark, RoomKind.Vip or RoomKind.Stage => Pal.Gold, RoomKind.Bar => Pal.RedDark, RoomKind.Toilet => Pal.WoodWhite, _ => Pal.Black };
+        static Pal Frame(RoomKind kind) => kind switch { RoomKind.Vault => Pal.Steel, RoomKind.SecretEntrance => Pal.WoodDark, RoomKind.Vip or RoomKind.Stage => Pal.Gold, RoomKind.Bar => Pal.RedDark, RoomKind.Toilet => Pal.Steel, _ => Pal.Black };
 
         /// Odayla gelen sabit parçalar; yerlerini RoomFixtures söyler.
         static void Fixtures(MeshKit k, RoomZone z, RoomKind kind)
@@ -119,6 +120,8 @@ namespace Casino
             {
                 Shapes.VaultDoor(k, RoomFixtures.DoorLeaf(z, .16f));
                 Shapes.DepositBoxes(k, RoomFixtures.Boxes(z));
+                if (RoomFixtures.CountingTable(z) is { } table) Shapes.CountingTable(k, table);
+                Shapes.SecurityCamera(k, RoomFixtures.Camera(z), HallPlan.Of(z).center);
             }
             else if (kind == RoomKind.SecretEntrance)
             {
@@ -126,12 +129,16 @@ namespace Casino
                 Shapes.SmugglerCrates(k, RoomFixtures.Crates(z));
             }
             else if (kind == RoomKind.Vip)
+            {
+                if (RoomFixtures.Sofa(z) is { } sofa) Shapes.VipSofa(k, sofa);
+                if (RoomFixtures.Drinks(z) is { } drinks) Shapes.VipDrinks(k, drinks);
                 foreach (int e in new[] { -1, 1 })
                 {
                     var post = RoomFixtures.Post(z, e);
                     Shapes.GoldPost(k, post, new Vector2(z.door + e * HallPlan.Doorway / 2 - post.x, HallPlan.Of(z).yMax - post.y));
                     Shapes.GlobeLamp(k, RoomFixtures.Lamp(z, e));
                 }
+            }
         }
 
         /// Slot salonunun duvar dibini ve kapısını dolanan boru: kulüpte pembe, kumarhanede kırmızı.
