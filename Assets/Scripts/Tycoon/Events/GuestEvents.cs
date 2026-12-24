@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace Casino.Tycoon
 {
@@ -11,9 +12,9 @@ namespace Casino.Tycoon
         // 6.2 VIP kapıda: ihtimal itibarla artar, ilk balinadan sonra VIP'ler daha sık gelir (6.5 de)
         public const float DoorSeconds = 18, DoorChance = .6f, AfterWhale = 1.5f;
         public const int WelcomeReputation = 2;
-        // 6.3 jackpot: ihtimal açık slot başına
+        // 6.3 jackpot: ihtimal çalışan makine başına. Sıra da tek makineler de aynı sayılır (#549)
         public static readonly int[] Jackpot = { 600, 1500, 5000 };   // mekâna göre
-        public const float JackpotPerSlot = .02f, JackpotMost = .12f, PayAfter = 1.5f, LightSeconds = 6, WinnerStay = 4;
+        public const float JackpotPerSlot = .01f, JackpotMost = .12f, PayAfter = 1.5f, LightSeconds = 6, WinnerStay = 4;
         public const int PaidTrust = 3, PaidReputation = 2;
         // 6.4 kasa yetmiyor
         public const int Parts = 4, BrokenTrust = 10, BrokenReputation = 8, LateTrust = 3, LateReputation = 1;
@@ -37,8 +38,8 @@ namespace Casino.Tycoon
     {
         /// Jackpot kazananına kalan borç. from: sıradaki taksidin başladığı gece.
         [Serializable] public class Payment { public int left, part, from; }
-        /// Müşterinin imzaladığı senet. due: belli olacağı gece.
-        [Serializable] public class Note { public int amount, due; }
+        /// Müşterinin imzaladığı senet. due: belli olacağı gece. chance: kartta yazan ödenme ihtimali, eski kayıtta 0.
+        [Serializable] public class Note { public int amount, due; public float chance; }
 
         [Serializable]
         public class Save
@@ -147,11 +148,47 @@ namespace Casino.Tycoon
         }
 
         // ---------- 6.6 senet ----------
-        public void Sign(int amount) => Data.notes.Add(new Note
+        /// Bugün imzalanan senedin ödenme ihtimali: müşteri güveniyle artar.
+        public float PayBack => SpecialTuning.PaysBack + G.Get(Stat.Trust) * SpecialTuning.PaysPerTrust;
+        float ChanceOf(Note n) => n.chance > 0 ? n.chance : PayBack;
+
+        public void Sign(int amount)
         {
-            amount = amount,
-            due = G.Night + G.Dice("note").Next(SpecialTuning.DueSoonest, SpecialTuning.DueLatest + 1)
-        });
+            var note = new Note { amount = amount, due = G.Night + G.Dice("note").Next(SpecialTuning.DueSoonest, SpecialTuning.DueLatest + 1), chance = PayBack };
+            Data.notes.Add(note);
+            Show();
+            if (Hud.I) Hud.I.Toast($"Signed note: {Lang.Money(amount)} is due on night {note.due}", true);
+        }
+
+        // ---------- bekleyen senetlerin kutusu ----------
+        TycoonHud hud;
+        VisualElement panel;
+
+        public override void BuildUI(TycoonHud hud) => this.hud = hud;
+        public override void NewGame() => Show();
+        public override void Loaded() => Show();
+
+        /// Bekleyen senetler, günü en yakın olandan başlar: tutar ve gece, altında ihtimal.
+        public IEnumerable<(string what, string odds)> Waiting => Data.notes.OrderBy(n => n.due)
+            .Select(n => ($"{Lang.Money(n.amount)} on night {n.due}", $"{Mathf.RoundToInt(ChanceOf(n) * 100)}% chance"));
+
+        /// Sağda, borç kutusunun biçiminde. Senet yoksa kalkar.
+        void Show()
+        {
+            if (hud == null) return;
+            if (panel != null) hud.Drop(panel);
+            panel = null;
+            if (Data.notes.Count == 0) return;
+            panel = hud.Panel("Notes", Slot.Right, When.Always, "Debt");
+            panel.AddToClassList("debt");
+            panel.Add(Hud.Text("Signed notes", "debt-title"));
+            foreach (var (what, odds) in Waiting)
+            {
+                var box = TycoonHud.Box("debt-loan", panel);
+                box.Add(Hud.Text(what, "debt-next"));
+                box.Add(Hud.Text(odds, "debt-left"));
+            }
+        }
 
         // ---------- gece sonu ----------
         public override void NightEnd(NightReport report)
@@ -163,19 +200,19 @@ namespace Casino.Tycoon
         void Collect(NightReport report)
         {
             var text = EventTexts.Get("6.6");
-            float chance = SpecialTuning.PaysBack + G.Get(Stat.Trust) * SpecialTuning.PaysPerTrust;
             var dice = G.Dice("signed notes");
             foreach (var note in Data.notes.ToArray())
             {
                 if (note.due > G.Night) continue;
                 Data.notes.Remove(note);
-                if (dice.NextDouble() < chance)
+                if (dice.NextDouble() < ChanceOf(note))
                 {
                     G.Add(Stat.Cash, note.amount, text.title);
                     report.good.Add(text.Option("accept").result);
                 }
                 else report.notes.Add(text.Option("accept").fail);
             }
+            Show();
         }
 
         void PayOwed(NightReport report)
@@ -205,6 +242,7 @@ namespace Casino.Tycoon
             m.Button("Signed notes are due tonight", () =>
             {
                 foreach (var n in Data.notes) n.due = G.Night;
+                Show();
             });
         }
     }
@@ -272,7 +310,8 @@ namespace Casino.Tycoon
         public override bool Alone => false;
 
         SpecialGuests Special => G.Find<SpecialGuests>();
-        int Slots => G.Venue?.hall.items.Count(d => d.type == "slot" && G.OutOfUse(d) == null) ?? 0;
+        /// Çalışan slot makineleri; bir sıradaki her makine ayrı sayılır.
+        int Slots => G.Venue?.hall.items.Sum(d => d.type == "slot" && G.OutOfUse(d) == null ? Renovation.Machines(d) : 0) ?? 0;
 
         List<Guest> Playing => Special?.Sim?.Inside.FindAll(g => g.table is { type: "slot" } && g.hands > 0) ?? new();
         public override bool CanHappen() => Playing.Count > 0;
@@ -299,11 +338,13 @@ namespace Casino.Tycoon
 
         public override bool Over(Live e)
         {
-            if (!e.paid && e.age >= SpecialTuning.PayAfter && owner.Card == null)
+            if (!e.paid)
             {
-                e.paid = true;
+                if (e.age < SpecialTuning.PayAfter || owner.Card != null) return false; // ödenmeden kalkmaz
                 int amount = Special.JackpotAmount;
+                // kasa yetmiyor: sonucu 6.4 söyler. paid boş kalır, jackpot ödendi diye ne yazılır ne raporda çözülmüş sayılır (#549)
                 if (G.Cash < amount && owner.Find("6.4") is EmptySafeEvent card && card.Ask(e.guest, amount)) return true;
+                e.paid = true;
                 Special.PayWinner(e.guest, amount);
                 if (World.I && World.I.items.TryGetValue(e.item, out var item) && item) StoryUI.I.Gain(item, -amount);
             }
@@ -423,6 +464,12 @@ namespace Casino.Tycoon
         public override bool Prepare() => Special != null;
         public override int Cost(string key) => key == "vip" ? StaffEventTuning.ByTier(SpecialTuning.Treat, G.Venue.tier) : 0;
 
+        /// VIP gecesi VIP odada geçer: oda ve orada boş bir yer ister. Gündüz (F1) yalnız odaya bakılır.
+        public override string WhyNot(string key) =>
+            key != "vip" || Special.VipSeat ? null :
+            !Rooms.Has(RoomKind.Vip) ? "Needs a VIP room" :
+            Special.Sim != null ? "No free seat in the VIP room" : null;
+
         public override Outcome Choose(string key)
         {
             if (key == "vip")
@@ -470,6 +517,11 @@ namespace Casino.Tycoon
 
         public override Look MakeFace() => G.Find<NightFloor>()?.BodyOf(who) is { } body ? body.body.look : base.MakeFace();
         public override int Cost(string key) => key == "accept" ? Loan : 0;
+        int Owed => Mathf.RoundToInt(Loan * SpecialTuning.Interest);
+
+        /// Ne kadar, ne zaman ve hangi ihtimalle döneceği imzadan önce yazsın.
+        public override string Fill(string text) => text != Text.Option("accept").label ? text :
+            $"{text}: {Lang.Money(Owed)} back in {SpecialTuning.DueSoonest} to {SpecialTuning.DueLatest} nights, {Odds(Special.PayBack)} chance";
 
         public override Outcome Choose(string key)
         {
@@ -480,7 +532,7 @@ namespace Casino.Tycoon
             }
             who.wallet += Loan;
             who.stay = Mathf.Max(who.stay, SpecialTuning.LoanStay);
-            Special.Sign(Mathf.RoundToInt(Loan * SpecialTuning.Interest));
+            Special.Sign(Owed);
             return Outcome.Later;
         }
     }
