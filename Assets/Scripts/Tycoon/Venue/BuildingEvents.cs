@@ -15,7 +15,7 @@ namespace Casino.Tycoon
         public const float PipeChance = .04f, PipeSeconds = 25;
         public static readonly int[] Plumber = { 80, 160, 320 };
         // 2.6 komşu
-        public static readonly int[] Soundproofing = { 400, 800, 1600 }, Gift = { 60, 120, 240 };
+        public static readonly int[] Soundproofing = { 400, 800, 1600 }, Gift = { 60, 200, 700 };
         public const int GiftNights = 7, NoiseHeat = 8;
         // 2.8 kira
         public const float RaiseShare = .2f;
