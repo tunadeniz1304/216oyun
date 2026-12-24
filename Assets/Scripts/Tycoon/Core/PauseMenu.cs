@@ -120,7 +120,7 @@ namespace Casino.Tycoon
 
             int sound = Settings.Sound;
             Stepper(p, "Sound", sound == 0 ? "Off" : sound * 100 / Settings.Loudest + "%", Turn(sound > 0, -1), Turn(sound < Settings.Loudest, 1));
-            System.Action Turn(bool can, int by) => !can ? null : () => { Settings.Sound = sound + by; Hud.I.ShowSound(); DrawSettings(); };
+            System.Action Turn(bool can, int by) => !can ? null : () => { Settings.Step(by); Hud.I.ShowSound(); DrawSettings(); };
 
             var row = Row(p, "Screen");
             row.Add(Hud.Btn(null, "Full screen", () => Settings.FullScreen = true, null, Settings.FullScreen ? "ps-choice on" : "ps-choice"));

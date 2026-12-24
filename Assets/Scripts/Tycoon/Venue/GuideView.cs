@@ -67,7 +67,7 @@ namespace Casino.Tycoon
             ring.generateVisualContent += DrawArea;
             note = TycoonHud.Box("fn-note", layer);
             note.Add(new Icon(Ico.Lock, 18));
-            note.Add(Hud.Text("More items open after your first night", "fn-note-text"));
+            note.Add(Hud.Text(FirstNight.LaterItems, "fn-note-text"));
             arrow = TycoonHud.Box("fn-arrow", layer);
             arrow.generateVisualContent += DrawArrow;
             say = TycoonHud.Box("fn-say", layer);

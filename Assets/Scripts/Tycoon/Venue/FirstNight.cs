@@ -24,6 +24,8 @@ namespace Casino.Tycoon
 
         /// Kapalı harcamanın nedeni.
         public const string Later = "Opens after your first night";
+        /// Dükkânın üstündeki not: gizli duran eşyaları adıyla söyler. Yanında duran kilitli oyunlar için değildir, onlar 2. mekânda açılır.
+        public const string LaterItems = "Seating, bar and decor open after your first night";
 
         /// Önce burası cevap versin: hem dükkâna hem "gece neden açılamıyor" sorusuna.
         public override int Order => -10;
