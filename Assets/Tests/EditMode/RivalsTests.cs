@@ -106,7 +106,7 @@ namespace Casino.Tests
 
         [Test] public void A_rival_far_ahead_invests_less_and_one_far_behind_more()
         {
-            float behind = HarborAppealWhenWeEarn(0), even = HarborAppealWhenWeEarn(150), ahead = HarborAppealWhenWeEarn(100000);
+            float behind = HarborAppealWhenWeEarn(0), even = HarborAppealWhenWeEarn(300), ahead = HarborAppealWhenWeEarn(100000);
             Assert.Less(behind, even, "rakip çok önde: az yatırır");
             Assert.Greater(ahead, even, "rakip çok geride: çok yatırır");
         }

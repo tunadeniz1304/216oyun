@@ -29,7 +29,8 @@ namespace Casino.Tycoon
         public static GuestRow Of(GuestType k) => Array.Find(Types, t => t.kind == k);
 
         // ---------- gelen müşteri ----------
-        static readonly int[] BaseGuests = { 8, 14, 15 }; static readonly float[] Wealth = { 1.4f, 1.7f, 1.6f };
+        // #562: 1. mekânda tek masa sınırından ilk gece kârı korunur; 2. ve 3. mekânda taban 14/15 kalır, zenginlik #547 giderlerini dengeler.
+        static readonly int[] BaseGuests = { 11, 14, 15 }; static readonly float[] Wealth = { 1.4f, 2.25f, 2.5f };
         // Appeal mekân büyüdükçe daha çok sayılır (#431): ilk 13 puan müşteriyi %12'şer, mekânın tavanına kadar sonrası %2'şer artırır.
         // Sonrası da %12 olsaydı dolu kumarhane müşteriye boğulurdu (docs/DENGE.md, eski AppealMost).
         static readonly int[] AppealCeilings = { 13, 30, 50 };

@@ -60,8 +60,9 @@ namespace Casino.Tests
             Day(3); Put("videopoker");
             int bet = costs.BiggestBet, win = costs.BiggestWin;
             Assert.Greater(win, bet * 20);
-            g.Set(Stat.Cash, 200, "test");
-            Assert.Less(bet, 200);
+            int cash = bet + 50;
+            g.Set(Stat.Cash, cash, "test");
+            Assert.Less(bet, cash);
             Assert.IsNull(g.AskFirst(), "yalnız uyarır, ikinci tık istemez");
             Assert.AreEqual(($"Your cash cannot cover a {Lang.Money(win)} win. Costs {Lang.Money(costs.Tonight)}", TycoonHud.DoorLook.Warn), TycoonHud.DoorLine(g));
             g.Set(Stat.Cash, win, "test");

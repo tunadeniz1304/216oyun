@@ -125,6 +125,11 @@ namespace Casino.EditorTools
                 Row("Kumarhanede balinalı gece", Share(whales, casino) + (whales > 0 ? $", balina başına kasaya ${N(all.Sum(r => (long)r.whaleTake) / (double)whales)}" : ""));
                 int stars = all.Sum(r => r.stars); var wide = all.Where(r => r.wider > 0).Select(r => r.wider).ToList();
                 Row("Ünlü şarkıcı, oyun başına", (stars / (double)n).ToString("0.0", us) + (stars > 0 ? $", gecesi başına bilet ${N(all.Sum(r => (long)r.tickets) / (double)stars)}" : ""));
+                // Gala gecesi ve geç hedef istatistikleri
+                int galas = all.Sum(r => r.galas);
+                Row("Gala gecesi, oyun başına", (galas / (double)n).ToString("0.0", us) + (galas > 0 ? $", gecesi başına giriş ${N(all.Sum(r => (long)r.galaCover) / (double)galas)}, yapan {Share(all.Count(r => r.galas > 0), n)}" : ""));
+                Row("Gala gecesi (son 15 gece)", $"yapan {Share(all.Count(r => r.galasLast15 > 0), n)}, oyun başına {all.Average(r => r.galasLast15).ToString("0.0", us)}");
+                Row("Geç hedef (son 15 gece)", $"açılan {Share(all.Count(r => r.lateActive), n)}, bitiren {Share(all.Count(r => r.lateLast15 > 0), n)}, oyun başına {all.Average(r => r.lateLast15).ToString("0.0", us)} (toplam {all.Average(r => r.lateSteps).ToString("0.0", us)})");
                 Row("Salonu genişleten", Share(wide.Count, n) + (wide.Count > 0 ? $", ortanca gece {N(Pick(wide, .5))}" : ""));
                 foreach (var key in new[] { Goals.StayFirst, Goals.ThreeWhales, Goals.EveryRoom }) Row("Hedef: " + Goals.Of(key).text, Share(all.Count(r => r.goals.Contains(key)), n));
             }

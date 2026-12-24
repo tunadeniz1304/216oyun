@@ -23,7 +23,7 @@ namespace Casino.Tycoon
             // ---------- MASTER "Eşya kataloğu" ----------
             // Masaların buradaki cazibesi hesaba girmez: açık her oyunu NightNumbers.GameAppeal sayar (bkz. VenueStats.Adds).
             Row("hilo", 400, 0, 1, appeal: 2),
-            Row("barbut", 900, 0, 1, appeal: 2),
+            Row("barbut", 600, 0, 1, appeal: 2), // borçsuz temkinli oyuncu 2. günde kredi çekmeden alabilsin (#562)
             Row("slot", 800, 15, 2, appeal: 2, breaks: true), // bir makinenin sayıları, sıradaki makine kadar katlanır
             Row("fortune", 1000, 5, 2, appeal: 3, breaks: true),
             Row("roulette", 3000, 0, 2, appeal: 6, breaks: true),
