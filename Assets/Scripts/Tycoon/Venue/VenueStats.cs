@@ -30,7 +30,7 @@ namespace Casino.Tycoon
         /// Eşyanın mekâna kattıkları: "Appeal +6, Privacy −4". Katkısı yoksa boş. Dükkân kartında ve eşya panelinde yazar.
         /// Mekânda eşi olan süsün Appeal'ı azalmış haliyle yazar (Share).
         public static string Effects(ItemData d) => Game.I?.Find<VenueStats>()?.Gives(d) ?? "";
-        string Gives(ItemData d) => string.Join(", ", FromItems
+        string Gives(ItemData d) => d.type == "safe" ? $"Robbery loss −{Mathf.RoundToInt((1 - PoliceNumbers.SafeShare) * 100)}%" : string.Join(", ", FromItems
             .Select(m => (m, n: m != Mod.Appeal ? Adds(d, m) : HouseEdge.Of(d.type) != null ? NightNumbers.GameAppeal : Share(d)))
             .Where(x => x.n != 0).Select(x => $"{x.m.Name} {Signed(x.n)}"));
 
@@ -136,8 +136,12 @@ namespace Casino.Tycoon
             return seats;
         }
 
-        /// Paneldeki sayı. Appeal'ın yanında bu mekânın kullanabildiği de yazar (#431).
-        public string Shown(VenueValue v) => v.mod == Mod.Appeal ? $"{Number(Total(v))} / {NightNumbers.AppealCeiling(G.Venue.tier)}" : Number(Total(v));
+        /// Değerin işe yaradığı en büyük sayı, üstü boşa gider. Sınırı yoksa null.
+        int? Limit(VenueValue v) => v.mod == Mod.Appeal ? NightNumbers.AppealCeiling(G.Venue.tier) : v.mod == Mod.Comfort ? NightNumbers.ComfortCeiling : null;
+        public bool Full(VenueValue v) => Limit(v) is { } most && Total(v) >= most;
+
+        /// Paneldeki sayı. Appeal (#431) ve Comfort'un (#545) yanında sınırı da yazar.
+        public string Shown(VenueValue v) => Number(Total(v)) + (Limit(v) is { } most ? $" / {most}" : "");
 
         /// Kapasite gecenin planından okunur: hangi masanın kaç yeri açıksa.
         List<GameTable> Tables() => G.Venue == null ? new() : G.Find<NightShift>()?.Plan().tables ?? new();

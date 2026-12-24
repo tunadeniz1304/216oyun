@@ -42,20 +42,21 @@ namespace Casino.Tycoon
             Row("jukebox", 800, 10, 1, appeal: 3, comfort: 2, breaks: true),
 
             // ---------- MASTER'da olmayanlar: başlangıç önerisi ----------
-            Row("wc", 350, 5, 1, comfort: 2, breaks: true),
+            Row("wc", 350, 5, 1, comfort: 4, breaks: true),
             Row("coats", 200, 0, 1, appeal: 1, comfort: 1),
             Row("register", 450, 0, 1, security: 2),
             Row("payphone", 250, 5, 1, appeal: 1, privacy: 1, breaks: true),
             Row("radio", 200, 5, 1, appeal: 1, comfort: 1, breaks: true),
             Row("tv", 400, 10, 1, appeal: 2, comfort: 1, breaks: true),
 
+            // Yalnız konfor veren eşya puan başına en çok tabure kadar tutar (#545). #506'daki gibi fiyat değil puan arttı: eski kayıttakiler değer kaybetmez.
             Row("stool", 100, 0, 1, comfort: 1),
             Row("chair", 100, 0, 1, comfort: 1),
-            Row("armchair", 250, 0, 1, comfort: 2),
-            Row("round", 300, 0, 1, comfort: 2),
-            Row("coffee", 150, 0, 1, comfort: 1),
+            Row("armchair", 250, 0, 1, comfort: 3),
+            Row("round", 300, 0, 1, comfort: 3),
+            Row("coffee", 150, 0, 1, comfort: 2),
 
-            Row("tea", 250, 0, 1, comfort: 2),
+            Row("tea", 250, 0, 1, comfort: 3),
             Row("barshelf", 300, 0, 1, appeal: 2),
             Row("cashier", 600, 0, 2, appeal: 1, security: 2),
             Row("chips", 250, 0, 2, appeal: 2),
@@ -67,7 +68,7 @@ namespace Casino.Tycoon
 
             Row("lamp", 100, 0, 1, comfort: 1),
             Row("pendant", 100, 0, 1, comfort: 1),
-            Row("soba", 250, 0, 1, comfort: 2),
+            Row("soba", 250, 0, 1, comfort: 3),
             Row("crate", 50, 0, 1),
             Row("rope", 150, 0, 2, appeal: 1),
             Row("column", 250, 0, 2, appeal: 2),
@@ -78,7 +79,7 @@ namespace Casino.Tycoon
             Row("mirror", 200, 0, 1, appeal: 2),
             Row("clock", 100, 0, 1, comfort: 1),
             Row("suits", 250, 0, 2, appeal: 2),
-            Row("drape", 200, 0, 1, comfort: 1),
+            Row("drape", 200, 0, 1, comfort: 2),
             Row("pilaster", 200, 0, 3, appeal: 1),
             Row("led", 150, 5, 2, appeal: 1),
 

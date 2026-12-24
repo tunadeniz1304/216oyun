@@ -65,6 +65,8 @@ namespace Casino.Tycoon
         // ---------- keyif ----------
         public const float MoodStart = 68, MoodLeave = 25, MoodNoSeat = 30, MoodNotPaid = 5;
         public const float KindPerPoint = 1.5f, KindMost = 8, ComfortPerPoint = .25f, ComfortMost = 12;
+        /// Müşterinin keyfini artırmaya devam eden en çok Comfort; mekâna göre değişmez.
+        public const int ComfortCeiling = (int)(ComfortMost / ComfortPerPoint);
         /// Kasa payının keyfe etkisi: hoşgörünün altındaysa artı, üstündeyse hızla eksi.
         public static float EdgeMood(GuestRow t, float edge) { float room = t.tolerance - edge * 100; return room >= 0 ? Math.Min(room * KindPerPoint, KindMost) : room * t.dislike; }
 

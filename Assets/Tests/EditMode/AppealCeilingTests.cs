@@ -85,7 +85,7 @@ namespace Casino.Tests
             var g = Venue(2); Put(g, "jukebox");
             Assert.AreEqual($"{VenueStats.Number(Appeal(g))} / 30", Shown(g));
             var comfort = VenueStats.Five[1];
-            Assert.AreEqual(VenueStats.Number(g.Find<VenueStats>().Total(comfort)), g.Find<VenueStats>().Shown(comfort), "yalnız Appeal'ın tavanı var");
+            Assert.AreEqual($"{VenueStats.Number(g.Find<VenueStats>().Total(comfort))} / 48", g.Find<VenueStats>().Shown(comfort), "Comfort'un tavanı her mekânda aynı (#545)");
         }
 
         [Test] public void The_item_panel_shows_what_one_more_copy_would_really_add()
