@@ -23,6 +23,8 @@ namespace Casino.Tycoon
         public event Action PhaseChanged; public event Action<Stat, float, string> Changed;
         /// Ekran varsa müşterilerin çıkmasını bekletir. Kayıt da dışarıdan bağlanır.
         public Func<bool> RoomEmpty; public Action<SaveFile> OnSave;
+        /// Yeni mekânın ilk sabahı, OnSave'den hemen sonra. Kaybeden oyuncu buraya dönebilir (Saves.SecondChance).
+        public Action<SaveFile> OnMovedIn;
 
         readonly List<SystemSave> unknown = new(); bool collecting;
 
@@ -72,7 +74,7 @@ namespace Casino.Tycoon
         public bool MoveIn(VenueData venue, int price)
         {
             if (Phase != Phase.Map || price > Cash) return false; if (Venue is { } old) Leave(old);
-            venue.moved = Night; Core.venue = venue; Add(Stat.Cash, -price, venue.name); foreach (var s in Systems) s.MovedIn(); EnterDay(); return true;
+            venue.moved = Night; Core.venue = venue; Add(Stat.Cash, -price, venue.name); foreach (var s in Systems) s.MovedIn(); EnterDay(); if (Phase == Phase.Day) OnMovedIn?.Invoke(ToSave()); return true;
         }
 
         /// Eski mekân olduğu gibi saklanır. Ona bağlı durumunu ayırmak isteyen sistem MovingOut içinde yapar.

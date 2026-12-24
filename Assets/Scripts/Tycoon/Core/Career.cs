@@ -209,6 +209,8 @@ namespace Casino.Tycoon
                 else JumpTo(Tuning.Nights);
             });
             m.Button("Career so far", () => { if (G.Phase == Phase.Day) Open(); else Hud.I.Toast("Only by day"); });
+            m.Row("Try again", () => G.Core.retried ? "used" : "not used");
+            m.Button("Lose to a raid", () => { if (G.Phase == Phase.Day) { m.Toggle(); G.GameOver(Police.Ending); } else Hud.I.Toast("Only by day"); });
             foreach (Trait t in Enum.GetValues(typeof(Trait)))
             {
                 var trait = t;
