@@ -42,6 +42,11 @@ namespace Casino.Tycoon
         static readonly int[] HaydarHeat = { 5, 10, 20 };
         /// BALANCE'taki 5'e 7 oranı: komiserle ara iyiyse ("5 gece baskınsız" hedefinin ödülü) daha çok düşer.
         public static float BribeHeat(int tier, bool friend = false) => StaffEventTuning.ByTier(HaydarHeat, tier) * (friend ? 7 / 5f : 1);
+        /// Muhasebeci rüşveti gizler (#403, öneri): Haydar'a ödenen ısıyı bu kadar fazla düşürür, tutan vergi rüşveti ısı getirmez.
+        public const float HiddenBribe = 1.2f;
+        public static bool Hides(Game g) => g.Find<Staff>()?.Has(Role.Accountant) == true;
+        /// Haydar'a şimdi ödenirse düşecek ısı.
+        public static float BribeHeat(Game g) => BribeHeat(g.Venue.tier, Goals.Has(VenueDefs.FiveQuietNights)) * (Hides(g) ? HiddenBribe : 1);
         public const int RefuseHeat = 8, RefuseTrust = 4;                      // öneri
 
         // ---------- 5.3 baskın söylentisi ----------

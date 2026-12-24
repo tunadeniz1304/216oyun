@@ -12,6 +12,8 @@ namespace Casino.Tycoon
         public static float Radius(string type) => type switch { "aircon" => 4.5f, "sofa" => 3, "camera" => 7, _ => 0 };
         /// Alandaki masada oynayanın keyfine eklenen puan. Aynı eşyanın ikincisi eklemez, klimayla kanepe birlikte sayılır.
         public static float Mood(string type) => type switch { "aircon" => 4, "sofa" => 3, _ => 0 };
+        /// Koltuk takımının yanındaki masada oynayan bu kadar uzun kalır (#404, öneri).
+        public const float SofaStay = 1.1f;
         static readonly string[] pleasant = { "aircon", "sofa" };
         /// Paranın durduğu eşyalar, soyguncunun baktığı sırayla.
         public static readonly string[] Tills = { "safe", "cashier", "register", "bar" };
@@ -57,6 +59,8 @@ namespace Casino.Tycoon
             return pleasant.Where(type => l.items.Exists(i => i.type == type && Covers(l, i, table) && g.OutOfUse(i) == null)).ToList();
         }
         public static float Mood(Game g, ItemData table) => Near(g, table).Sum(Mood);
+        /// Bu masada oynayan ne kadar uzun kalır? 1: her zamanki kadar.
+        public static float Stay(Game g, ItemData table) => Near(g, table).Contains("sofa") ? SofaStay : 1;
 
         // ---------- kamera ----------
         static bool Sees(Game g, ItemData target) => g.Venue.hall.items.Exists(i => i.type == "camera" && Covers(g.Venue.hall, i, target) && g.OutOfUse(i) == null);
@@ -95,12 +99,13 @@ namespace Casino.Tycoon
             }
             if (Radius(d.type) <= 0) return null;
             bool camera = d.type == "camera";
-            if (d.id == 0) return camera ? "Protects only what it sees." : "Guests at tables close to it are happier.";
+            string feel = d.type == "sofa" ? "are happier and stay longer." : "are happier.";
+            if (d.id == 0) return camera ? "Protects only what it sees." : "Guests at tables close to it " + feel;
             var reached = Reached(l, d);
             int tables = reached.Count(i => HouseEdge.Of(i.type) != null);
             string many = tables == 1 ? "1 table" : $"{tables} tables";
             if (camera) return $"Watches {many}{(reached.Count > tables ? " and the cash" : "")}.";
-            return tables > 0 ? $"Guests at {many} close to it are happier." : "No table is close enough to feel it.";
+            return tables > 0 ? $"Guests at {many} close to it {feel}" : "No table is close enough to feel it.";
         }
     }
 }
