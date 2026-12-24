@@ -193,6 +193,19 @@ namespace Casino.EditorTools
             Look("11_king");
             for (var e = Over(); e.MoveNext();) yield return e.Current;
 
+            // ---------- birinci olunca geç hedefler, gala ve borç kutusuyla kutlama kartı (#543) ----------
+            Check(G.Find<LateGoals>().Active && Texts(Panel).Contains("NEXT GOAL"), "birinci olunca geç hedef açılmadı");
+            G.Set(Stat.Cash, 90000, "Test");
+            for (var e = Both("11_late"); e.MoveNext();) yield return e.Current;
+            Check(!Panel.ClassListContains("brief") && Shown(Panel.Q(className: "goals-list")), "geç hedefle liste sığmadı, gizlendi");
+            Check(Texts(Panel).Contains(LateGoals.GalaAbout), "galanın getirisi yazmıyor");
+            Check(G.Find<Debt>().Borrow(Lender.Bank, G.Find<Debt>().Offers(Lender.Bank)[0]), "borç alınamadı");
+            G.Find<LateGoals>().ForceStep();
+            for (var e = Party("Earn $20,000 profit"); e.MoveNext();) yield return e.Current;
+            Look("11_late_card_debt");
+            Check(Root.Query(className: "he-panel").ToList().Count(p => Shown(p)) >= 2, "borç kutusu görünmüyor");
+            for (var e = Over(); e.MoveNext();) yield return e.Current;
+
             // ---------- birinciden sonraki üç hedef ve kupaları ----------
             Look("12_more_goals");
             Check(Goals.Open.Select(x => x.key).SequenceEqual(new[] { Goals.StayFirst, Goals.ThreeWhales, Goals.EveryRoom }), "yeni hedefler görünmüyor: " + string.Join(", ", Goals.Open.Select(x => x.key)));

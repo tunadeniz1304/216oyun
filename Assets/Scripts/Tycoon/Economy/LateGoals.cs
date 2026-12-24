@@ -8,8 +8,11 @@ namespace Casino.Tycoon
     public static class LateGoalNumbers
     {
         public const int Tier = 3;
-        public const int FirstTarget = 20000, StepBase = 10000, StepGrow = 2000;
-        public const int FirstBonus = 5000, BonusStep = 2500, HeatDrop = 10;
+        /// Birinci olunmasa da zincir bu gece açılır: son 15 gece hedefsiz geçmesin (#543).
+        public const int OpenNight = Events.LateFrom;
+        /// Kumarhanenin gecelik kârıyla (docs/DENGE.md) her hedef 2-4 gece sürer.
+        public const int FirstTarget = 20000, StepBase = 5000, StepGrow = 1000;
+        public const int FirstBonus = 5000, BonusStep = 1000, HeatDrop = 10;
         public const int GalaFee = 45000, GalaCover = 120, GalaRest = 4;
         public const float GalaDemand = 1.35f, GalaDrinks = 1.5f, GalaHeatTimes = .7f, GalaWhaleAt = 12f;
         public const int GalaAppeal = 10, GalaVips = 4, GalaReputation = 6, GalaHeatDrop = 8;
@@ -18,7 +21,7 @@ namespace Casino.Tycoon
         public static int Bonus(int step) => FirstBonus + step * BonusStep;
     }
 
-    // Tüm casino hedefleri bitince açılan son hedefler ve gala gecesi
+    // Kumarhanede şehrin birincisi olunca ya da son 15 gecede açılan, büyüyerek tekrarlanan hedefler ve gala gecesi
     public class LateGoals : GameSystem<LateGoals.Save>
     {
         [Serializable]
@@ -31,6 +34,11 @@ namespace Casino.Tycoon
 
         public const string GalaName = "Gala night", GalaCoverName = "Gala entry";
 
+        /// Gala düğmesinin altında yazan: 45 bin doların karşılığı.
+        public static readonly string GalaAbout =
+            $"Each guest pays ${LateGoalNumbers.GalaCover} to enter. {(LateGoalNumbers.GalaDemand - 1) * 100:0}% more guests, {LateGoalNumbers.GalaVips} more VIPs, drinks earn {(LateGoalNumbers.GalaDrinks - 1) * 100:0}% more. " +
+            $"Reputation +{LateGoalNumbers.GalaReputation}, heat -{LateGoalNumbers.GalaHeatDrop}.";
+
         public static string MilestoneReason(int step) => $"House milestone {step + 1}";
 
         public override int Order => 70;
@@ -39,7 +47,8 @@ namespace Casino.Tycoon
 
         bool wasActive, galaPlayed, galaWhaleSent;
 
-        public bool Active => G.Venue != null && G.Venue.tier >= LateGoalNumbers.Tier && (G.Find<Goals>() is not { } goals || goals.Open.Count == 0);
+        public bool Active => G.Venue != null && G.Venue.tier >= LateGoalNumbers.Tier &&
+            (G.Night >= LateGoalNumbers.OpenNight || G.Find<Goals>() is not { } goals || goals.IsDone(Goals.NumberOne) || goals.Open.Count == 0);
         public int Step => Data.step;
         public int Earned => Data.earned;
         public int Target => LateGoalNumbers.Target(Data.step);
@@ -134,8 +143,8 @@ namespace Casino.Tycoon
                 report.good.Add($"Gala night drew {guests} guests.");
             }
             if (!wasActive || G.Venue == null || G.Venue.tier < LateGoalNumbers.Tier) return;
-            int net = hadGala ? report.Profit - LateGoalNumbers.GalaFee : report.Profit;
-            if (net > 0) RecordProfit(net);
+            // gala ücreti gündüz kasadan çıktı, gecenin kârında yok: hedeften bir daha düşülmez
+            if (report.Profit > 0) RecordProfit(report.Profit);
         }
 
         void RecordProfit(int amount)
@@ -178,8 +187,8 @@ namespace Casino.Tycoon
 
         public override void Dev(DevMenu m)
         {
-            m.Row("Late goal", () => Active ? $"{Current.text} ({Progress})" : "Locked until all goals done");
-            m.Button("Finish late goal", () => { if (!ForceStep() && Hud.I) Hud.I.Toast("Finish casino goals first"); });
+            m.Row("Late goal", () => Active ? $"{Current.text} ({Progress})" : $"Opens when you are number one or on night {LateGoalNumbers.OpenNight}");
+            m.Button("Finish late goal", () => { if (!ForceStep() && Hud.I) Hud.I.Toast("Be number one in the city first"); });
             m.Button("Gala night tonight", () => { m.Toggle(); if (Hud.I) Hud.I.Toast(BookGalaNow() ?? "Gala night booked", GalaBooked); else BookGalaNow(); });
             m.Button("Gala night can run again", () => { if (!GalaBooked) Data.galaNight = 0; });
             m.Row("Gala night", () => GalaBooked ? "Tonight" : GalaWait > 0 ? $"Ready in {GalaWait} nights" : "Ready");
