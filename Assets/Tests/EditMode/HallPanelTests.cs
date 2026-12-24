@@ -23,7 +23,6 @@ namespace Casino.Tests
             world.room.transform.SetParent(world.transform);
             crowd = Crowd.I = new GameObject("TestCrowd").AddComponent<Crowd>();
             build = BuildController.I = new GameObject("TestBuild").AddComponent<BuildController>();
-            LogAssert.ignoreFailingMessages = true; // EditMode'da Destroy hata yazar: değişen eşyanın eski şekli
             g = Game.Open(new ItemShop(), new Shop());
             g.NewGame();
         }
@@ -38,6 +37,7 @@ namespace Casino.Tests
         /// Kulüpte bir gündüz. Duvar eşyası arka duvara asılır, numaralar 1'den başlar.
         void Hall(params string[] types)
         {
+            LogAssert.ignoreFailingMessages = true; // EditMode'da Destroy hata yazar: değişen eşyanın eski şekli
             var l = new LayoutData();
             foreach (var t in types)
             {
