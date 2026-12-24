@@ -65,6 +65,11 @@ namespace Casino.EditorTools
             G.Set(Stat.Cash, 9000, "Test");
             Pick("aircon");
             yield return 5;
+            Click(Root.Q(className: "wear-repair")); // ilk basış sorar
+            yield return 15;
+            Check(G.Cash == 9000 && Item("aircon").broken, "tamir sormadan yapıldı");
+            Shot("panel_4_ask");
+            Fits("panel_4_ask", "side");
             Click(Root.Q(className: "wear-repair"));
             yield return 30;
             Check(G.Cash == 8860 && Tycoon.Wear.Durability(Item("aircon")) == 100 && W.CanUndo, $"panelden tamir olmadı: {G.Cash}");
@@ -222,6 +227,9 @@ namespace Casino.EditorTools
             Pick("roulette");
             yield return Quiet;
             Shot("2.2_0_panel");
+            Click(Root.Q(className: "wear-repair")); yield return 15; // ruletin dar panelinde soru
+            Shot("2.2_0_panel_ask");
+            Fits("2.2_0_panel_ask", "side");
             Fits("2.2_0_panel", "side");
             Pick("rocket");
             yield return Quiet;

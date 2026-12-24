@@ -62,8 +62,8 @@ namespace Casino
         public void RememberFor(string key) { if (key != lastKey || Time.unscaledTime - lastTime > 1.2f) W.Remember(); lastKey = key; lastTime = Time.unscaledTime; }
 
         // ---------- aynı türün hepsi (#440) ----------
-        /// Hepsine verilen seçenek: neonun yazısı, tablonun resmi, halının biçimi. Lavabo klozet olmasın, kamera dönmesin diye öbür seçenekler kopyalanmaz.
-        static bool Shared(ItemDef d) => d.variantLabel is "Yazı" or "Resim" or "Biçim";
+        /// Hepsine verilen seçenek: neonun yazısı, tablonun resmi, halının biçimi, slotun oyunu. Lavabo klozet olmasın, kamera dönmesin diye öbür seçenekler kopyalanmaz.
+        static bool Shared(ItemDef d) => d.variantLabel is "Yazı" or "Resim" or "Biçim" or "Oyun";
         /// Seçilinin rengi, kuralı ve yazısı ya da resmi aynı türün hepsine verilebilir mi? Yalnız House Edge'de, gündüz, salonda eşi varken.
         public bool HasTwins => GameMode.HouseEdge && GameMode.Building && mode == Mode.Idle && selected && (selected.def.a != null || selected.def.b != null || Shared(selected.def) || Tycoon.HouseEdge.Of(selected.data.type) != null) && W.data.items.Exists(i => i.type == selected.data.type && i.id != selected.data.id);
         /// Seçiliye uymayan eşlerin yeni hâlleri. Hepsi uyuyorsa boş.
