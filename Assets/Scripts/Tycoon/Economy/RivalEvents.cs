@@ -13,6 +13,9 @@ namespace Casino.Tycoon
             Rivals != null && G.Venue != null && Rivals.OurWeek > Rivals.Of(VenueDefs.Of(G.Venue.tier).district).Week ? RivalNumbers.EnviedWeight : 1;
 
         public override bool CanHappen() => Rivals != null && G.Venue != null;
+        /// Karşılık verince ne korunuyor? Görmezden gelmenin kaybı düğmenin üstünde yazar.
+        protected string Loss(string text, float demand) =>
+            text == Text.Option("ignore").label ? $"{text} ({Odds(1 - demand)} fewer guests tonight)" : text;
         public override bool Prepare() => CanHappen();
         /// Patronlar kapıya gelmez, arar.
         public override bool Phone => true;
@@ -167,6 +170,7 @@ namespace Casino.Tycoon
         public override bool CanHappen() => base.CanHappen() && G.Venue.tier <= RivalNumbers.TeaUntil;
 
         public override int Cost(string key) => key == "treat" ? Price(RivalNumbers.Treat) : 0;
+        public override string Fill(string text) => Loss(text, RivalNumbers.TeaDemand);
 
         public override Outcome Choose(string key)
         {
@@ -184,6 +188,7 @@ namespace Casino.Tycoon
         public override bool CanHappen() => base.CanHappen() && G.Venue.tier >= MinTier;
 
         public override int Cost(string key) => key == "show" ? RivalNumbers.ShowCost : 0;
+        public override string Fill(string text) => Loss(text, RivalNumbers.ShowDemand);
 
         public override Outcome Choose(string key)
         {
@@ -198,13 +203,14 @@ namespace Casino.Tycoon
         District rival;
 
         public override string Id => "8.6";
+        public override int MinTier => 2; // kahvehanenin arka odası bu kalabalığı da ısıyı da kaldırmaz
         public override bool Morning => true;
         public override bool Phone => false; // haberi personel verir
 
         public override bool Prepare()
         {
             if (!CanHappen()) return false;
-            rival = (District)G.Dice("rival raid").Next(3);
+            rival = Rivals.Closest();
             return true;
         }
 

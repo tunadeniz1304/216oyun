@@ -130,7 +130,7 @@ Sonraki karşılaşmalar ve bütün diğer olaylar rastgele gelir.
 | 8.3 | Rakip en iyi krupiyeni istiyor | Kart | 2. mekândan | Rakip, çalışanınıza daha çok para teklif eder. | Karşı teklif yap / bırak gitsin / tehdit et (ısı artar). | - |
 | 8.4 | Haftanın iddiası | Kart | 1. mekândan | Rakip patron telefon eder: “Bu hafta kim daha çok kazanacak?” | Kabul et (kazanan para ve itibar alır) / geç. | Dökümanda yoktu, ek öneriydi. |
 | 8.5 | Rakip müşterini çekiyor | Kart | Yalnız 1. ve 2. mekân | Liman Kahvesi bedava çay dağıtıyor. | Sen de ikram et / görmezden gel (o gece müşteri azalır). | Dökümanda yoktu, ek öneriydi. |
-| 8.6 | Rakibi polis bastı | Kart | 1. mekândan | Rakibin müşterileri size yönelir ama polis de semttedir. | Kapıyı aç (çok müşteri, ısı artar) / bu gece sakin çalış. | Dökümanda yoktu, ek öneriydi. |
+| 8.6 | Rakibi polis bastı | Kart | 2. mekândan | Rakibin müşterileri size yönelir ama polis de semttedir. | Kapıyı aç (çok müşteri, ısı artar) / bu gece sakin çalış. | Dökümanda yoktu, ek öneriydi. |
 | 8.7 | Rakibin gösteri gecesi | Kart | 3. mekândan | Altın Saray ünlü bir şarkıcı çıkarıyor. | Sen de gösteri yap / görmezden gel (o gece müşteri azalır). | Bedava çayın kumarhanedeki karşılığı (#424). |
 
 **Nasıl denetlersiniz:** İddiayı kazanın ve kaybedin: sıralama ve itibar değişmeli.
