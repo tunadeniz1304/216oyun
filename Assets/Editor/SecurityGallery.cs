@@ -39,6 +39,7 @@ namespace Casino.EditorTools
             Check(ClubVenue.Furnish(G) == 0, "eşyaların hepsi sığmadı");
             G.Set(Stat.Reputation, 70, "Test");
             yield return Quiet;
+            foreach (var c in W.data.items.Where(i => i.type == "camera").ToArray()) W.Remove(c.id); // hazır düzen kamerasıyla gelir (#555), ilk gece kamerasız
             Check(!W.data.items.Exists(i => i.type == "camera"), "salonda kamera var");
 
             // ---------- kamerasız gece: fark edilmez, para eksilir ----------

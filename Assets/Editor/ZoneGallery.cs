@@ -38,7 +38,7 @@ namespace Casino.EditorTools
             Check(ClubVenue.Furnish(G) == 0, "eşyaların hepsi sığmadı"); G.Set(Stat.Reputation, 80, "Test"); G.Find<Events>().Data.waiting.Clear(); yield return Quiet;
 
             // ---------- üç eşyanın alanı ----------
-            foreach (var (type, x, z, host, u) in new[] { ("aircon", 0f, 0f, -1, -3.4f), ("camera", 0f, 0f, -2, 2f), ("sofa", -3.1f, .7f, 0, 0f) })
+            foreach (var (type, x, z, host, u) in new[] { ("aircon", 0f, 0f, -1, -5.3f), ("camera", 0f, 0f, -2, 2f), ("sofa", -3.3f, .7f, 0, 0f) })
             {
                 var d = Put(type, x, z, host, u); if (d == null) continue;
                 BuildController.I.Select(W.items[d.id]); yield return Quiet;
@@ -54,12 +54,12 @@ namespace Casino.EditorTools
             // ---------- koyarken ----------
             BuildController.I.BeginPlace(Catalog.Get("sofa")); yield return 2;
             BuildController.I.enabled = false; // fare yok: yerini burası verir
-            var ghost = BuildController.I.ghost; var g = ghost.data.Clone(); (g.x, g.z) = (1.9f, .7f); var (pos, rot) = W.Pose(g); ghost.Set(g, pos, rot, false); yield return 10;
+            var ghost = BuildController.I.ghost; var g = ghost.data.Clone(); (g.x, g.z) = (2.6f, .7f); var (pos, rot) = W.Pose(g); ghost.Set(g, pos, rot, false); yield return 10;
             Check(View.Shown == ghost.data && View.Marked > 0, "koyarken alan görünmüyor"); Shot("placing");
             BuildController.I.enabled = true; BuildController.I.Cancel(); yield return 5; Check(View.Shown == null, "vazgeçince alan kaldı");
 
             // ---------- müzik kutusu kasa odasında ----------
-            float appeal = G.Value(Mod.Appeal), comfort = G.Value(Mod.Comfort); var box = Put("jukebox", 8.6f, -1.5f);
+            float appeal = G.Value(Mod.Appeal), comfort = G.Value(Mod.Comfort); var box = Put("jukebox", 2.4f, -1.9f);
             if (box != null)
             {
                 Check(Mathf.Approximately(G.Value(Mod.Appeal), appeal + 3), $"salondaki kutu Appeal vermedi: {appeal} → {G.Value(Mod.Appeal)}");
