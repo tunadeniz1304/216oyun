@@ -4,7 +4,8 @@ using UnityEngine;
 
 namespace Casino
 {
-    public enum SeatKind { Table, Slot, Lounge, Bar, Stand, Dealer, Cashier, Bartender, Pianist, Singer }
+    /// Stall: tuvalet kabini. Kimse vakit geçirmek için seçmez, yalnız RoomVisits gönderir.
+    public enum SeatKind { Table, Slot, Lounge, Bar, Stand, Dealer, Cashier, Bartender, Pianist, Singer, Stall }
 
     /// Bir eşyanın kaydedilen hali. Oyundaki her şey bu birkaç sayıdan yeniden üretilir.
     [Serializable]
