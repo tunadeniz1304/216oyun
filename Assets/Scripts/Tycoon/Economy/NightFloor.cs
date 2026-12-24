@@ -8,7 +8,9 @@ namespace Casino.Tycoon
     public class NightFloor : GameSystem
     {
         public override int Order => 10;
-        readonly Dictionary<Guest, Agent> bodies = new(); readonly Dictionary<int, int> unseen = new(); readonly HallCheer cheer = new();
+        readonly Dictionary<Guest, Agent> bodies = new(); readonly Dictionary<int, int> unseen = new();
+        /// Büyük kazancı gören salon (#509).
+        public readonly HallCheer Cheer = new();
         static Crowd C => Crowd.I; static World W => World.I; static bool Stage => C && W && W.nav != null; NightSim Sim => G.Find<NightShift>()?.Sim;
 
         /// Salondaki insanın hesaptaki karşılığı. Müşteri değilse null.
@@ -28,9 +30,9 @@ namespace Casino.Tycoon
 
         public override void NightStart()
         {
-            bodies.Clear(); unseen.Clear(); cheer.Clear(); if (Sim == null) return; Sim.Arrived += Arrived; Sim.Seated += Seated; Sim.Played += Played; Sim.Drank += Drank; Sim.NotPaid += NotPaid; Sim.Left += Left;
+            bodies.Clear(); unseen.Clear(); Cheer.Clear(); if (Sim == null) return; Sim.Arrived += Arrived; Sim.Seated += Seated; Sim.Played += Played; Sim.Drank += Drank; Sim.NotPaid += NotPaid; Sim.Left += Left;
         }
-        public override void NightEnd(NightReport report) { bodies.Clear(); unseen.Clear(); cheer.Clear(); }
+        public override void NightEnd(NightReport report) { bodies.Clear(); unseen.Clear(); Cheer.Clear(); }
 
         bool Hidden => !Stage || G.Skipping;
         void Arrived(Guest g) { if (Hidden) return; var a = C.Send(Role.Guest); a.brain = x => Think(x, g); a.hurry = 1.35f; bodies[g] = a; }
@@ -56,8 +58,9 @@ namespace Casino.Tycoon
         void Played(Guest g, GameTable t, int gain)
         {
             if (Hidden) return; var item = Item(t.id); if (item) { item.earned += gain; Show(item, gain); item.Hand(); } if (BodyOf(g) is not { } a) return; if (item && a.Seated && a.seat?.item == item) item.Bets?.Played(item.seats.IndexOf(a.seat), gain); a.Stay(HouseEdge.Of(t.type).pace); if (item) G.Played(a, item);
-            if (gain <= -g.bet * NightNumbers.BigWin) { cheer.Won(a, item, G.Clock); Icon(a, Ico.Coin); Sfx.Play("win"); } else if (gain < 0 && Random.value < .15f) a.React(true); else if (gain > 0 && g.wallet < g.bet * 2) a.React(false);
+            if (gain <= -g.bet * NightNumbers.BigWin) Big(a, item); else if (gain < 0 && Random.value < .15f) a.React(true); else if (gain > 0 && g.wallet < g.bet * 2) a.React(false);
         }
+        void Big(Agent a, PlacedItem item) { Cheer.Won(a, item, G.Clock); Icon(a, Ico.Coin); Sfx.Play("win"); }
         /// Küçük kazançlar birikip görünür: ekrandaki sayıların toplamı kasaya girenle aynı kalır.
         void Show(PlacedItem item, int gain) { int sum = unseen.GetValueOrDefault(item.data.id) + gain; if (Mathf.Abs(sum) < 20) { unseen[item.data.id] = sum; return; } unseen[item.data.id] = 0; StoryUI.I.Gain(item, sum); }
 
@@ -68,5 +71,12 @@ namespace Casino.Tycoon
             var a = BodyOf(g); bodies.Remove(g); if (!a) return; if (g.why == Leave.Broke) Icon(a, Ico.Sad); else if (g.why is Leave.Angry or Leave.NotPaid) Icon(a, Ico.Fist); else if (g.why == Leave.NoSeat) Icon(a, Ico.Seat); a.SendOut();
         }
         static void Icon(Agent a, Ico i) => StoryUI.I.Bubble(a.transform, 1.62f, i, 2.4f);
+
+        /// Oynayanlardan biri büyük kazanmış gibi yapar, para değişmez.
+        public override void Dev(DevMenu m) => m.Row("Big wins tonight", () => $"{Cheer.Wins}, hall looked {Cheer.Noticed}", ("Big win", () =>
+        {
+            var playing = new List<Agent>(); foreach (var b in bodies.Values) if (b && b.Using && IsPlay(b.seat)) playing.Add(b);
+            if (playing.Count > 0) { var a = playing[Random.Range(0, playing.Count)]; Big(a, a.seat.item); }
+        }));
     }
 }

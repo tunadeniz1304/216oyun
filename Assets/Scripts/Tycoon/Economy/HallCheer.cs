@@ -20,22 +20,31 @@ namespace Casino.Tycoon
         readonly List<Agent> close = new();
         float next;
 
-        public void Clear() { seen.Clear(); next = 0; WinSpark.HideAll(); }
+        /// Bu geceki büyük kazançlar ve salonun dönüp baktıkları.
+        public int Wins { get; private set; }
+        public int Noticed { get; private set; }
+        /// Salonun son baktığı kazanan ve ona bakanlar (krupiye dahil).
+        public Agent Winner { get; private set; }
+        public List<Agent> Watching { get; private set; } = new();
 
-        /// a, item'da büyük kazandı. now: gecenin saniyesi. Çevresi de tepki verdiyse bakanlar, yoksa null.
-        public List<Agent> Won(Agent a, PlacedItem item, float now)
+        public void Clear() { seen.Clear(); next = 0; Wins = Noticed = 0; Winner = null; Watching = new(); WinSpark.HideAll(); }
+
+        /// a, item'da büyük kazandı. now: gecenin saniyesi. Çevresi de tepki verdiyse true.
+        public bool Won(Agent a, PlacedItem item, float now)
         {
+            Wins++;
             a.Celebrate(Random.Range(JoyMin, JoyMax));
-            if (!item || !a.Using || a.seat.item != item) return null; // daha masaya varmadı
+            if (!item || !a.Using || a.seat.item != item) return false; // daha masaya varmadı
             seen.RemoveAll(s => s.until <= now);
-            if (now < next || seen.Exists(s => (s.at - a.Pos2).sqrMagnitude < Near * Near)) return null;
+            if (now < next || seen.Exists(s => (s.at - a.Pos2).sqrMagnitude < Near * Near)) return false;
             next = now + RestHall;
             seen.Add((a.Pos2, now + RestHere));
 
-            WinSpark.Show(Top(a.seat));
-            var watching = Watchers(a, item);
-            for (int i = 0; i < watching.Count; i++) watching[i].Glance(a.transform.position, .15f + i * .14f, Random.Range(2, 2.6f));
-            return watching;
+            WinSpark.Show(Top(a.seat), a.seat.spec.kind == SeatKind.Slot ? .7f : 1);
+            (Winner, Watching) = (a, Watchers(a, item));
+            Noticed++;
+            for (int i = 0; i < Watching.Count; i++) Watching[i].Glance(a.transform.position, .15f + i * .14f, Random.Range(2, 2.6f)); // sırayla fark ederler
+            return true;
         }
 
         /// Masanın üstünde, kazananın önü. Makinede makinenin tepesi.
