@@ -29,14 +29,25 @@ namespace Casino
         public static void Play(string k) { if (!I || !I.clips.TryGetValue(k, out var c)) return; Heard?.Invoke(k); if (!Muted) I.src.PlayOneShot(c); }
 
         // ---------- salonun bir yerinden gelen ses ----------
-        readonly AudioSource[] places = new AudioSource[6]; readonly Dictionary<string, float> next = new(); int turn; float free, ducked;
+        readonly AudioSource[] places = new AudioSource[8]; readonly Dictionary<string, float> next = new(); int turn; float free, ducked;
         /// Önemli bir ses çalarken salonun küçük sesleri kısılır.
         public static void Duck(float seconds) { if (I) I.ducked = Time.unscaledTime + seconds; }
         /// Ekranın ortasına ve kameraya yakın olan yüksek, uzaktaki kısık duyulur. Aynı ses üst üste binmez; kalabalıkta da saniyede en çok altı ses başlar. Üç saniyedir duyulmayan ses sıra beklemez.
         public static void At(string k, Vector3 at, float loud = 1, float pitch = 1)
         {
-            if (!I || !I.clips.TryGetValue(k, out var c)) return; float now = Time.unscaledTime; float ready = I.next.GetValueOrDefault(k); if (ready > now || I.free > now && ready + 3 > now) return; loud *= Near(at) * (I.ducked > now ? .3f : 1); if (loud < .03f) return;
-            I.next[k] = now + c.length * .5f + .3f; I.free = now + .17f; Heard?.Invoke(k); if (Muted) return; var s = I.places[I.turn = (I.turn + 1) % I.places.Length]; s.pitch = pitch * Random.Range(.94f, 1.06f); s.clip = c; s.volume = loud; s.Play();
+            if (!I) return; float now = Time.unscaledTime, ready = I.next.GetValueOrDefault(k); if (ready > now || I.free > now && ready + 3 > now) return; Begin(k, at, loud, pitch * Random.Range(.94f, 1.06f), I.Voice() ?? I.places[I.turn = (I.turn + 1) % I.places.Length]);
+        }
+        /// Küçük ses (oturma, süpürge, tepsi): sıra hep oyunun seslerindedir, çalan hiçbir sesi kesmez. Duyulmadıysa false. exact: perdesi oynamaz.
+        public static bool Soft(string k, Vector3 at, float loud, float pitch = 1, bool exact = false)
+        {
+            if (!I) return false; float now = Time.unscaledTime; if (I.free > now || I.next.GetValueOrDefault(k) > now || I.Voice() is not { } voice) return false; return Begin(k, at, loud, exact ? pitch : pitch * Random.Range(.94f, 1.06f), voice);
+        }
+        /// Boşta duran hoparlör; hepsi çalıyorsa null.
+        AudioSource Voice() { foreach (var s in places) if (!s.isPlaying) return s; return null; }
+        static bool Begin(string k, Vector3 at, float loud, float pitch, AudioSource s)
+        {
+            if (!I.clips.TryGetValue(k, out var c)) return false; float now = Time.unscaledTime; loud *= Near(at) * (I.ducked > now ? .3f : 1); if (loud < .03f) return false;
+            I.next[k] = now + c.length * .5f + .3f; I.free = now + .17f; Heard?.Invoke(k); if (Muted) return true; s.pitch = pitch; s.clip = c; s.volume = loud; s.Play(); return true;
         }
         /// 0-1. Kamera uzaklaştıkça bütün salon kısılır.
         public static float Near(Vector3 at)
