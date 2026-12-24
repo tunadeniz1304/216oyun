@@ -100,7 +100,7 @@ namespace Casino.Tests
 
         [Test] public void Idle_dealers_wait_apart()
         {
-            for (int i = 0; i < 5; i++) staff.Hire(Role.Dealer, 0);
+            for (int i = 0; i < 5; i++) staff.ForceHire(Role.Dealer);
             StaffFloor.Sync(true); Run(25);
             var spots = crowd.all.Select(a => a.Pos).ToArray(); Assert.AreEqual(6, spots.Length);
             for (int i = 0; i < spots.Length; i++) for (int j = 0; j < i; j++) Assert.Greater((spots[i] - spots[j]).magnitude, .3f, $"{i} ve {j}");
