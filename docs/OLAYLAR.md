@@ -114,7 +114,7 @@ Sonraki karşılaşmalar ve bütün diğer olaylar rastgele gelir. Aynı kart he
 | No | Olay | Tür | Nereden | Ne olur | Siz ne yaparsınız | Dökümandan farkı |
 | --- | --- | --- | --- | --- | --- | --- |
 | 7.1 | Harç isteyen çete ✓ | Kart | 1. mekândan | Mahallenin çetesi pay ister. | Öde / pazarlık et / diren (fedai gerekir). | Pazarlık Karizma puanına bağlıydı, artık itibara bağlı olsun. |
-| 7.2 | Tefecinin adamları kapıda ✓ | Kart | Borç gecikince | Rıza'nın adamları parayı ister. | Öde / süre iste (faiz artar) / fedaiyle karşıla (kavga). | - |
+| 7.2 | Tefecinin adamları kapıda ✓ | Kart | Borç gecikince kesin, borç sürerken bazen | Rıza'nın adamları parayı ister. | Öde / süre iste (faiz artar) / fedaiyle karşıla (kavga). | - |
 | 7.3 | Kara para aklama teklifi | Kart | 2. mekândan | Birisi kasanızdan para geçirmek ister. | Kabul et (çok para, ısı çok artar, güven düşer) / reddet. | - |
 
 **Nasıl denetlersiniz:** Tefeciden borç alıp ödemeyin: adamları gelmeli. Fedai yokken “diren” seçilememeli.
