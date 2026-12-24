@@ -34,10 +34,13 @@
 .staff-roles { flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
 .staff-role-btn { width: 180px; height: 56px; margin-bottom: 8px; align-items: center; justify-content: center; border-radius: 10px; border-width: 2px; border-color: #DCE2E8; background-color: #FAFBFC; }
 .staff-role-btn:hover { border-color: #B7C3CF; background-color: #FFFFFF; }
+/* kilitli: yalnız zemin soluk, yazı okunur kalır */
+.staff-role-btn.locked { background-color: #DDE3E9; border-color: #DDE3E9; }
 .staff-role-btn.on { background-color: #2E4257; border-color: #22344A; }
-.staff-role-btn.locked { opacity: 0.45; }
+.staff-role-btn.on.locked { background-color: #465768; border-color: #465768; }
 .staff-role-name { font-size: 18px; margin: 0; padding: 0; color: #22303F; }
 .staff-role-why { font-size: 18px; margin: 0; padding: 0; color: #5B6B7B; }
+.staff-role-btn.locked .staff-role-name, .staff-role-btn.locked .staff-role-why { color: #465462; }
 .staff-role-btn.on .staff-role-name { color: #FFFFFF; }
 .staff-role-btn.on .staff-role-why { color: #C9D4DF; }
 .staff-job { align-items: center; margin: 4px 0; }
