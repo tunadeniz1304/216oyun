@@ -203,7 +203,8 @@ namespace Casino.Tycoon
         public override string Id => "1.4";
         public override Ico Icon => Ico.Queue;
         public override float Seconds => HallTuning.QueueSeconds;
-        public override Role[] Helpers => new[] { Role.Waiter, Role.Doorman };
+        public override Role[] Helpers => new[] { Role.Waiter, Role.Doorman, Role.Manager };
+        public override Role[] Duty => new[] { Role.Doorman, Role.Manager };
         public override float IconHeight => 1.9f;
 
         NightSim Sim => G.Find<NightShift>()?.Sim;
@@ -213,6 +214,12 @@ namespace Casino.Tycoon
         public override void Watch()
         {
             if (tonight >= HallTuning.QueuePerNight || Waiting.Count < HallTuning.QueueLeast) return;
+            // kumarhanede kapıya bakacak görevli yoksa birikmelerin yarısı simge olmaz (#435)
+            if (G.Venue?.tier >= 3 && !(G.Find<Staff>() is { } staff && System.Array.Exists(Duty, staff.Has)) && G.Dice("queue " + tonight).NextDouble() < .5)
+            {
+                tonight++;
+                return;
+            }
             if (owner.Start(Id) != null) tonight++;
         }
 
