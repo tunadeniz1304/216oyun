@@ -218,6 +218,50 @@ namespace Casino
                 return s.Done(.55f);
             }),
             ("shutter", () => new Synth(.36f).Hiss(0, .02f, 4200, 4000, 1, 160).Hiss(.09f, .03f, 3000, 2600, .8f, 120).Tone(.1f, .05f, 1200, 800, .3f, 80).Tone(.12f, .22f, 5600, 7600, .07f, 6).Done(.28f)),
+            // ---------- insanların hareketleri (PeopleSounds): kısa ve yumuşak ----------
+            ("sit", () => // minder çöker, sandalye hafif esner
+                new Synth(.3f).Hiss(0, .14f, 420, 260, .8f, 20, .005f).Tone(.01f, .1f, 125, 80, .8f, 36).Tone(.09f, .15f, 300, 345, .05f, 9, Synth.Wave.Saw, .02f).Done(.2f)),
+            ("stand", () => // sandalye ayağı yerde sürtünür
+                new Synth(.34f).Hiss(0, .22f, 850, 1250, .7f, 8, .02f, .4f).Tone(.02f, .15f, 185, 235, .16f, 9, Synth.Wave.Saw, .02f).Tone(.22f, .07f, 150, 105, .5f, 48).Done(.18f)),
+            ("leave", () => // kapı döner, tok kapanır; girişteki çan yok
+                new Synth(.72f).Tone(0, .26f, 420, 285, .16f, 5, Synth.Wave.Saw, .02f).Hiss(0, .36f, 500, 850, .3f, 3, .03f).Tone(.4f, .18f, 125, 68, 1, 26).Hiss(.4f, .05f, 1300, 800, .6f, 75).Hiss(.49f, .02f, 2800, 2400, .45f, 150).Done(.24f)),
+            ("cabin", () => // ince kapı ve sürgü
+                new Synth(.42f).Tone(0, .2f, 520, 650, .16f, 6, Synth.Wave.Saw, .01f).Tone(.22f, .08f, 270, 180, .8f, 55).Hiss(.22f, .025f, 2200, 1700, .6f, 130).Hiss(.32f, .015f, 3400, 3000, .8f, 170).Tone(.32f, .03f, 1500, 1350, .3f, 130).Done(.2f)),
+            ("flush", () => // kol, boşalan su, son guruldama
+            {
+                var s = new Synth(1.7f).Tone(0, .05f, 620, 420, .5f, 80).Hiss(.03f, 1.45f, 1500, 420, .9f, 1.7f, .05f, 1f);
+                for (int i = 0; i < 6; i++) { float f = s.Roll(180, 330); s.Tone(1.05f + i * .09f, .09f, f, f * 1.6f, .28f, 18, Synth.Wave.Sine, .01f); }
+                return s.Done(.22f);
+            }),
+            ("tap", () => // lavaboda akan su, kapanınca iki damla
+                new Synth(1.25f).Hiss(0, .85f, 2700, 2300, .7f, .9f, .02f, 1.3f).Tone(.98f, .06f, 900, 1500, .4f, 40).Tone(1.14f, .06f, 800, 1350, .28f, 40).Done(.14f)),
+            ("piano", () => // tek bir yumuşak akor, elle kırılmış gibi arka arkaya. Müzik değil
+            {
+                var s = new Synth(2.2f);
+                float[] chord = { 130.8f, 196, 246.9f, 329.6f };
+                for (int i = 0; i < chord.Length; i++)
+                    for (int h = 1; h <= 4; h++) s.Tone(i * .045f, 2.2f - i * .045f, chord[i] * h, chord[i] * h, .7f / (h * h), 1.6f + h * .9f, Synth.Wave.Sine, .006f);
+                return s.Hiss(0, .02f, 1200, 800, .12f, 150).Done(.26f);
+            }),
+            ("mic", () => // parmakla iki dokunuş, sonra nefes
+                new Synth(.8f).Tone(0, .12f, 100, 62, 1, 34).Hiss(0, .02f, 700, 500, .4f, 120).Tone(.2f, .12f, 104, 64, .8f, 34).Hiss(.2f, .02f, 700, 500, .3f, 120).Hiss(.42f, .34f, 1500, 900, .22f, 5, .1f).Done(.22f)),
+            ("murmur", () => new Synth(1.5f, 17).Hiss(0, 1.4f, 450, 620, .1f, 1, .03f).Babble(8, .6f).Done(.24f)), // seyircinin fısıltısı
+            ("sweep", () => new Synth(1.3f).Hiss(0, .46f, 1800, 3300, .8f, 3.5f, .09f, 1.2f).Hiss(.62f, .5f, 3200, 1700, .7f, 3.5f, .09f, 1.2f).Done(.15f)), // süpürgenin gidip gelmesi
+            ("wrench", () => // cırcır, sonra oturan somun
+            {
+                var s = new Synth(.72f);
+                for (int i = 0; i < 8; i++) s.Tone(i * .048f, .02f, 2150, 1900, .5f, 190).Hiss(i * .048f, .01f, 4200, 3600, .35f, 260);
+                return s.Tone(.47f, .22f, 910, 900, .6f, 18).Tone(.47f, .16f, 2460, 2450, .3f, 26).Tone(.47f, .05f, 240, 160, .5f, 60).Done(.2f);
+            }),
+            ("shaker", () => // buzlu çalkalayıcı
+            {
+                var s = new Synth(1.15f);
+                for (int i = 0; i < 9; i++) { float t = i * .118f, f = s.Roll(2500, 3900); s.Hiss(t, .075f, 3300, 4700, i % 2 == 0 ? .8f : .55f, 36, .004f).Tone(t + .012f, .035f, f, f * .95f, .3f, 110); }
+                return s.Done(.17f);
+            }),
+            ("tray", () => // tepside birbirine değen bardaklar
+                new Synth(.45f).Tone(0, .07f, 430, 300, .5f, 55).Tone(0, .26f, 2637, 2637, .45f, 19).Tone(.075f, .24f, 3322, 3322, .35f, 21).Tone(.15f, .26f, 2960, 2960, .28f, 21).Done(.16f)),
+
             ("cheer", () => new Synth(1.4f, 6).Hiss(0, 1.4f, 800, 1300, .5f, .9f, .3f).Babble(5, .5f).Done(.3f)),
         };
 
