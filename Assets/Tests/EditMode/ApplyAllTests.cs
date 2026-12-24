@@ -150,7 +150,20 @@ namespace Casino.Tests
             Hall("slot", "slot");
             It(2).variant = 0; Pick(1); build.Edit(d => (d.colA, d.variant) = (3, 4), "var"); build.Edit(d => HouseEdge.SetPayout(d, 87), "rule");
             Assert.AreEqual(1, build.ApplyToAll());
-            Assert.AreEqual((0, 87, 0), (It(2).colA, HouseEdge.PayoutOf(It(2)), It(2).variant));
+            Assert.AreEqual((0, 87, 4), (It(2).colA, HouseEdge.PayoutOf(It(2)), It(2).variant));
+        }
+
+        /// Yalnız oyunu değişen slot da öbürlerine kopyalanır (#541). Klozet lavabo olmaz.
+        [Test] public void Slots_share_their_game()
+        {
+            Hall("slot", "slot");
+            It(1).variant = It(2).variant = 4; Pick(1); Assert.IsEmpty(build.Twins());
+            build.Edit(d => d.variant = 1, "var"); Assert.AreEqual(1, build.Twins().Count);
+            Assert.AreEqual(1, build.ApplyToAll()); Assert.AreEqual(1, It(2).variant); Assert.IsEmpty(build.Twins());
+            world.Undo(); Assert.AreEqual((1, 4), (It(1).variant, It(2).variant));
+
+            Hall("wc", "wc"); It(2).variant = 1 - It(1).variant;
+            Pick(1); Assert.IsEmpty(build.Twins());
         }
 
         [TestCase("roulette", "roulette tables")] [TestCase("fortune", "wheels of fortune")] [TestCase("slot", "slot machines")] [TestCase("wc", "sinks and toilets")]

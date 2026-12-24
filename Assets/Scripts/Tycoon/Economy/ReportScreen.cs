@@ -359,6 +359,8 @@ namespace Casino.Tycoon
                 Row(list, x.name, s.Shown(x));
                 if (x.name == Costs.Power && r.power.Count > 0)
                     list.Add(Hud.Text(PowerNote(r), "rp-why"));
+                if (x.name == ReportSheet.Upkeep && G.Find<Wear>()?.ReportLine(r) is { } worn)
+                    list.Add(Hud.Text(worn, "rp-why"));
             }
             if (s.events.Count > 0)
             {

@@ -68,7 +68,7 @@ namespace Casino.Tests
             Assert.AreEqual("Spent so far: " + Lang.Money(500 - g.Cash), Decorating.Spent);
         }
 
-        [TestCase("neon", 3)] [TestCase("painting", 6)] [TestCase("poster", 2)] [TestCase("mirror", 0)] [TestCase("rug", 1)] [TestCase("drape", 0)]
+        [TestCase("slot", 1)] [TestCase("neon", 3)] [TestCase("painting", 6)] [TestCase("poster", 2)] [TestCase("mirror", 0)] [TestCase("rug", 1)] [TestCase("drape", 0)]
         public void Text_picture_and_shape_go_to_every_twin_for_free(string type, int variant)
         {
             Hall(type, type, type);
@@ -82,7 +82,7 @@ namespace Casino.Tests
         }
 
         /// Bedeli ve sığması sorulmadan verilen seçenek ne fiyatı ne boyu değiştirmeli.
-        [TestCase("neon")] [TestCase("painting")] [TestCase("poster")] [TestCase("mirror")] [TestCase("rug")] [TestCase("drape")]
+        [TestCase("slot")] [TestCase("neon")] [TestCase("painting")] [TestCase("poster")] [TestCase("mirror")] [TestCase("rug")] [TestCase("drape")]
         public void Those_options_change_neither_price_nor_size(string type)
         {
             Hall();
@@ -94,8 +94,8 @@ namespace Casino.Tests
             }
         }
 
-        /// Lavabo klozet olmaz, kamera dönmez, masanın oturması ve slotun oyunu yerinde kalır.
-        [TestCase("wc", 1)] [TestCase("camera", 2)] [TestCase("roulette", 1)] [TestCase("slot", 1)] [TestCase("crate", 2)] [TestCase("plant", 1)]
+        /// Lavabo klozet olmaz, kamera dönmez, masanın oturması yerinde kalır. Slotun oyunu kopyalanır (#541, ApplyAllTests).
+        [TestCase("wc", 1)] [TestCase("camera", 2)] [TestCase("roulette", 1)] [TestCase("crate", 2)] [TestCase("plant", 1)]
         public void Other_options_stay_with_their_item(string type, int variant)
         {
             Hall(type, type);
