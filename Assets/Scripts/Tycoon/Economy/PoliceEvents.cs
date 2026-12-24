@@ -217,8 +217,8 @@ namespace Casino.Tycoon
     public class RobberyEvent : InstantEvent
     {
         static readonly Role[] guard = { Role.Guard };
-        static readonly (string solved, string missed) shared;
-        static RobberyEvent() { var t = EventTexts.Get("4.3"); shared = (t.solved, t.missed); }
+        static readonly (string hint, string solved, string missed) shared;
+        static RobberyEvent() { var t = EventTexts.Get("4.3"); shared = (t.hint, t.solved, t.missed); }
 
         Agent robber;
 
@@ -235,6 +235,7 @@ namespace Casino.Tycoon
         /// Şu anki engelleme şansı. Kamera, paranın durduğu yeri görüyorsa sayılır.
         public static float Block(Game g) =>
             PoliceNumbers.BlockChance(g.Find<Staff>()?.Count(Role.Guard) ?? 0, Zones.SeesCash(g), g.Find<Police>()?.HasVault == true);
+        static string OddsText(Game g) => $"{Mathf.RoundToInt(Block(g) * 100)}%";
 
         int Loss => Mathf.RoundToInt(Mathf.Max(0, G.Cash) * PoliceNumbers.RobberyShare * (Works(G, "safe") ? PoliceNumbers.SafeShare : 1));
 
@@ -244,7 +245,7 @@ namespace Casino.Tycoon
         public override bool Place(Live e)
         {
             if (G.Find<Police>() == null || Loss <= 0) return false;
-            Say(shared);
+            Say((shared.hint.Replace("{odds}", OddsText(G)), shared.solved, shared.missed));
             if (!World.I || !Crowd.I) return true;
 
             var door = Crowd.I.DoorInside;
@@ -274,25 +275,28 @@ namespace Casino.Tycoon
 
         public override void Solved(Live e)
         {
-            if (!G.Find<Police>().Lucky("robbery", Block(G))) Rob();
+            if (!G.Find<Police>().Lucky("robbery", Block(G))) Rob(true);
             Leave();
         }
         public override void Missed(Live e)
         {
-            Rob();
+            Rob(false);
             Leave();
         }
 
         /// Olayın sonucu şans olduğu için yazı da ona göre değişir; gece bitince ortak yazı geri gelir.
-        void Rob()
+        void Rob(bool tried)
         {
             int loss = Loss;
             G.Add(Stat.Cash, -loss, "Robbery");
-            string gone = $"The robber gets away with {Lang.Money(loss)}.";
-            Say((gone, gone));
+            string why = !tried ? "Nobody stopped him in time."
+                : (G.Find<Staff>()?.Count(Role.Guard) ?? 0) == 0 ? $"No bouncer ({OddsText(G)} chance)."
+                : $"He broke free ({OddsText(G)} chance).";
+            string gone = $"{why} The robber gets away with {Lang.Money(loss)}.";
+            Say((Text.hint, gone, gone));
             Sfx.Play("no");
         }
-        void Say((string solved, string missed) t) => (Text.solved, Text.missed) = t;
+        void Say((string hint, string solved, string missed) t) => (Text.hint, Text.solved, Text.missed) = t;
 
         void Leave()
         {
