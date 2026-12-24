@@ -12,7 +12,7 @@ namespace Casino
         /// Kapı 1,8 m: üç kişi yan yana geçer.
         public const float LaneWidth = .5f;
         /// Kapı ağzında öndekiyle arası bu kadarken durur, NearDoor içinde sıra geçerlidir.
-        const float Stop = .42f, NearDoor = 4;
+        const float Stop = .38f, NearDoor = 4;
 
         readonly Dictionary<Vector2Int, List<Agent>> cells = new(); readonly List<Agent> around = new();
         static Vector2Int CellOf(Vector2 p) => new(Mathf.FloorToInt(p.x / Cell), Mathf.FloorToInt(p.y / Cell));
@@ -40,14 +40,14 @@ namespace Casino
             Near(p, around); foreach (var o in around) if (o != but && !o.Unborn && o.waitAt == null && (o.Pos - p).sqrMagnitude < r * r) return false; return true;
         }
 
-        /// Kapıdan aynı yöne geçen en az kişinin şeridi. Eşitse giren kendi sağından, çıkan kendi sağından.
+        /// Kapıdan geçen en az kişinin şeridi. Eşitse giren kendi sağından, çıkan kendi sağından.
         public int FreeLane(Agent me)
         {
             int right = me.wantsOut ? 1 : -1, best = right, few = int.MaxValue;
             for (int i = 0; i < 3; i++)
             {
                 int lane = i == 0 ? right : i == 1 ? 0 : -right, n = 0;
-                foreach (var o in all) if (o != me && o.DoorLane == lane && (o.Unborn || o.Passing) && o.wantsOut == me.wantsOut) n++;
+                foreach (var o in all) if (o != me && o.DoorLane == lane && (o.Unborn || o.Passing)) n += o.wantsOut == me.wantsOut ? 2 : 3; // karşıdan gelenin şeridine girmesin
                 if (n < few) (best, few) = (lane, n);
             }
             return best;
@@ -57,15 +57,26 @@ namespace Casino
         public bool InDoorway(Vector2 p) => p.x < DoorInside.x + .1f && (Mathf.Abs(p.y) < World.DoorWidth / 2 - .22f || p.x < DoorOutside.x + .3f);
 
         /// Kapıya yakınken aynı yöne giden öndekini bekler: 1 yol açık, 0 dur. En öndekinin önünde kimse olmadığından sıra kilitlenmez.
+        /// Başka yerde aynı yöne yürüyenin ensesine binmez, yavaşlar ama durmaz.
         public float Room(Agent me, Vector2 dir)
         {
-            if (!me.Passing || (me.Pos - DoorInside).sqrMagnitude > NearDoor * NearDoor) return 1;
-            Near(me.Pos, around); float room = 1, mine = me.ToGo;
+            Near(me.Pos, around); float room = 1, mine;
+            if (!me.Passing || (me.Pos - DoorInside).sqrMagnitude > NearDoor * NearDoor)
+            {
+                if (me.hurry > 1.5f) return 1; // kapanışta acelesi olan yanından geçer
+                foreach (var o in around)
+                {
+                    if (o == me || !o.Strolling || o.Unborn || Vector2.Dot(o.Heading, dir) < .3f) continue;
+                    var d = o.Pos - me.Pos; if (d.sqrMagnitude < .3f && Vector2.Dot(d, dir) > .08f && Mathf.Abs(d.x * dir.y - d.y * dir.x) < .3f) return .4f;
+                }
+                return 1;
+            }
+            mine = me.ToGo;
             foreach (var o in around)
             {
                 if (o == me || !o.Passing || o.Inbound != me.Inbound || o.ToGo >= mine) continue;
                 var d = o.Pos - me.Pos; float ahead = Vector2.Dot(d, dir); if (ahead <= 0) continue;
-                if (Mathf.Abs(d.x * dir.y - d.y * dir.x) < .34f) room = Mathf.Min(room, Mathf.Clamp01((d.magnitude - Stop) / .3f));
+                if (Mathf.Abs(d.x * dir.y - d.y * dir.x) < .34f) room = Mathf.Min(room, Mathf.Clamp01((d.magnitude - Stop) / .2f));
             }
             return room;
         }

@@ -32,26 +32,37 @@ namespace Casino
             unborn = true; TakeLane(); pos = Lane(pos); Apply(0); transform.localScale = Vector3.one * .001f;
         }
         /// Kaldırımdan gelen de şeridine göre biraz yandan yürür.
-        void Spread() { if (via is { } v && GameMode.HouseEdge) { var side = new Vector2(lane * .22f, 0); pos += side; via = v + side; } }
+        void Spread() { if (via is { } v && GameMode.HouseEdge) { var side = new Vector2((lane - 1) * .3f, 0); pos += side; via = new Vector2(v.x + side.x, lane * Crowd.LaneWidth + Mathf.Sign(v.y) * .12f); } }
         void TakeLane() { if (GameMode.HouseEdge) { lane = 0; lane = C.FreeLane(this); } }
         Vector2 Lane(Vector2 door) { var p = door + new Vector2(0, lane * Crowd.LaneWidth); return lane == 0 || p.x < C.DoorInside.x || Nav.IsFree(p) ? p : door; }
 
-        /// Yeri boşaldıysa belirir.
+        /// Yeri boşaldıysa belirir. Kapıdan çevrilecek olan da gelir; gece bittiyse hiç gelmez.
         bool Born(float dt)
         {
-            if (wantsOut && dt > 0) { C.Gone(this); return false; }
+            if (wantsOut && dt > 0 && Tycoon.Game.I?.Phase == Tycoon.Phase.Closing) { C.Gone(this); return false; }
             if (dt <= 0 || !C.Clear(pos, .5f, this)) { transform.localScale = Vector3.one * .001f; return false; }
             unborn = false; grow = Mathf.Min(grow, .3f); return true;
         }
 
+        /// İtilen yer kapalıysa duvar ya da masa boyunca kayar.
+        Vector2 Pushed(Vector2 at, Vector2 by)
+        {
+            bool Open(Vector2 p) => Nav.IsFree(p) || Passing && C.InDoorway(p);
+            if (Open(at + by)) return at + by;
+            Vector2 x = at + new Vector2(by.x, 0), y = at + new Vector2(0, by.y); bool wide = Mathf.Abs(by.x) > Mathf.Abs(by.y);
+            return Open(wide ? x : y) ? wide ? x : y : Open(wide ? y : x) ? wide ? y : x : at;
+        }
+
         // ---------- kapanış ----------
-        const float LingerMost = 1.8f;
+        /// En çok bu kadar saniye oyalanır; kapıya uzak olan yetişemeyeceği için daha az.
+        const float LingerMost = 1.8f, WalkBudget = 5.5f, ClosingHurry = 1.8f;
         float lingers; bool Lingering => lingers > 0 && brain == null;
         /// Kapanışta masadakiler hep birden değil, birer ikişer kalkar. Tünele koşan (brain) beklemez.
         bool Linger()
         {
             if (role != Role.Guest || !GameMode.HouseEdge || Tycoon.Game.I.Phase != Tycoon.Phase.Closing) return false;
-            lingers = Random.Range(0, LingerMost); return true;
+            float walk = (Pos2 - C.DoorInside).magnitude * 1.2f / (World.I.data.people.speed * speed * ClosingHurry);
+            lingers = Random.Range(0, Mathf.Clamp(WalkBudget - walk, 0, LingerMost)); return lingers > 0;
         }
 
         // ---------- fark etme ----------

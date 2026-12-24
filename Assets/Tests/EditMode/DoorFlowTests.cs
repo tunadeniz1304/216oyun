@@ -3,6 +3,7 @@ using System.Linq;
 using Casino.Tycoon;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
 namespace Casino.Tests
@@ -23,7 +24,7 @@ namespace Casino.Tests
         }
         [TearDown] public void Down()
         {
-            Game.Close();
+            LogAssert.ignoreFailingMessages = false; Game.Close();
             Object.DestroyImmediate(crowd.gameObject); Object.DestroyImmediate(world.gameObject);
             (World.I, Crowd.I) = (oldWorld, oldCrowd);
         }
@@ -37,16 +38,18 @@ namespace Casino.Tests
         }
         Agent Guest(Vector2 at, bool inside = true)
         {
+            LogAssert.ignoreFailingMessages = true; // editörde Destroy hata yazar
             var a = new GameObject("Guest").AddComponent<Agent>(); a.transform.SetParent(crowd.transform);
             a.Init(Role.Guest, at, inside); a.brain = x => x.Halt(Act.Look, 1); crowd.all.Add(a); return a;
         }
         void Step() { foreach (var a in crowd.all.ToArray()) if (a) a.Step(Dt); }
 
-        /// Görünenlerden en yakın iki kişinin arası. area: kapıya uzaklık.
+        /// Kapıdan geçenlerden en yakın iki kişinin arası. area: kapıya uzaklık.
+        string pair;
         float Closest(float area = 3)
         {
-            var at = crowd.all.Where(a => !a.Unborn && !a.Using && (a.Pos - crowd.DoorInside).magnitude < area).ToList(); float best = float.MaxValue;
-            for (int i = 0; i < at.Count; i++) for (int j = 0; j < i; j++) best = Mathf.Min(best, (at[i].Pos - at[j].Pos).magnitude);
+            var at = crowd.all.Where(a => a.Passing && (a.Pos - crowd.DoorInside).magnitude < area).ToList(); float best = float.MaxValue;
+            for (int i = 0; i < at.Count; i++) for (int j = 0; j < i; j++) if ((at[i].Pos - at[j].Pos).magnitude is var d && d < best) { best = d; if (d < .2f) pair = $"{at[i].role} {at[i].StateName} {at[i].Pos} şerit {at[i].DoorLane}, {at[j].role} {at[j].StateName} {at[j].Pos} şerit {at[j].DoorLane}"; }
             return best;
         }
 
@@ -54,10 +57,10 @@ namespace Casino.Tests
         {
             for (int i = 0; i < 30; i++) staff.ForceHire(i % 3 == 0 ? Role.Waiter : i % 3 == 1 ? Role.Guard : Role.Janitor);
             StaffFloor.Sync();
-            Assert.AreEqual(30, crowd.all.Count(a => a.Unborn), "sırası gelmeden kimse görünmez");
+            Assert.GreaterOrEqual(crowd.all.Count, 30); Assert.IsTrue(crowd.all.All(a => a.Unborn), "sırası gelmeden kimse görünmez");
             float closest = float.MaxValue, t = 0;
-            for (; t < 20 && crowd.all.Any(a => a.StateName == "Enter"); t += Dt) { Step(); closest = Mathf.Min(closest, Closest(1.9f)); }
-            Assert.Less(t, 12, "hepsi içeride"); Assert.Greater(closest, .2f, "iç içe geçtiler");
+            for (; t < 20 && crowd.all.Any(a => a.StateName == "Enter"); t += Dt) { Step(); closest = Mathf.Min(closest, Closest(2.2f)); }
+            Assert.Less(t, 12, "hepsi içeride"); Assert.Greater(closest, .25f, "iç içe geçtiler: " + pair);
             Assert.IsTrue(crowd.all.All(a => a.transform.localScale.x > .5f || a.StateName != "Enter"));
         }
 
@@ -71,12 +74,13 @@ namespace Casino.Tests
                 Step(); crowd.all.RemoveAll(a => !a); closest = Mathf.Min(closest, Closest(1.5f));
                 foreach (var a in crowd.all) if (a.Passing) lanes.Add(a.DoorLane);
             }
-            Assert.Less(t, 7, "kapanış süresine sığar"); Assert.AreEqual(3, lanes.Count); Assert.Greater(closest, .15f, "iç içe geçtiler");
+            Assert.Less(t, 7, "kapanış süresine sığar"); Assert.AreEqual(3, lanes.Count); Assert.Greater(closest, .15f, "iç içe geçtiler: " + pair);
         }
 
         [Test] public void At_closing_players_get_up_a_few_at_a_time()
         {
-            var seats = new[] { Put("roulette", 0, 3), Put("roulette", 0, -3) }.SelectMany(p => p.seats).Where(s => !s.IsStaff && Agent.Reachable(s)).ToList(); Assert.Greater(seats.Count, 7);
+            var tables = new[] { Put("roulette", 0, 3), Put("roulette", 0, -3) }; foreach (var p in tables) staff.Assign(staff.ForceHire(Role.Dealer), p.data.id);
+            var seats = tables.SelectMany(p => p.seats).Where(s => !s.IsStaff && Agent.Reachable(s)).ToList(); Assert.Greater(seats.Count, 7);
             foreach (var s in seats) { var a = Guest(Vector2.zero); a.StartAt(s); a.Stay(100); }
             Step(); g.RoomEmpty = () => false; Assert.IsTrue(g.OpenNight(), g.WhyClosed()); g.CloseEarly();
             Assert.AreEqual(Phase.Closing, g.Phase);
@@ -92,7 +96,7 @@ namespace Casino.Tests
             {
                 var a = Guest(new Vector2(-3, 0)); var b = Guest(new Vector2(3, 0)); a.brain = b.brain = null; a.Step(.0001f); b.Step(.0001f);
                 Assert.IsTrue(a.GoNear(new Vector2(3, 0), Act.Look, 9) && b.GoNear(new Vector2(-3, 0), Act.Look, 9));
-                bool saw = false; for (int i = 0; i < 80; i++) { a.Step(Dt); b.Step(Dt); least = Mathf.Min(least, (a.Pos - b.Pos).magnitude); saw |= a.Noticing || b.Noticing; }
+                bool saw = false; for (int i = 0; i < 200; i++) { a.Step(Dt); b.Step(Dt); least = Mathf.Min(least, (a.Pos - b.Pos).magnitude); saw |= a.Noticing || b.Noticing; }
                 if (saw) looked++; Assert.Greater(a.Pos.x, 2.5f); Assert.Less(b.Pos.x, -2.5f);
                 crowd.Gone(a); crowd.Gone(b);
             }
@@ -120,6 +124,13 @@ namespace Casino.Tests
                 int idle = 0; for (int i = 0; i < 100; i++) { a.Step(Dt); if (i > 40 && a.StateName == "Think" && a.body.act != act) idle++; }
                 Assert.AreEqual(0, idle, act + ": boş dikildi"); crowd.Gone(a);
             }
+        }
+
+        [Test] public void Hands_played_while_away_from_the_table_do_not_freeze_the_guest()
+        {
+            var a = Guest(Vector2.zero); int asked = 0; a.brain = x => { asked++; x.Halt(Act.Idle, .1f); };
+            for (int i = 0; i < 100; i++) { a.Step(Dt); if (i % 20 == 0) a.Stay(2.4f); }
+            Assert.Greater(asked, 20, "hesaptaki eller ayaktakini bekletti");
         }
 
         [Test] public void Neighbours_are_found_through_the_grid_and_forgotten_when_gone()

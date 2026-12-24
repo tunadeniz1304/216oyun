@@ -55,7 +55,7 @@ namespace Casino
         /// Kapının önünde sırada durur, yüzü kapıda. Beklerken gönderilirse oradan döner gider.
         void Wait(Vector2 w, float dt)
         {
-            if (wantsOut) { st = St.Exit; return; }
+            via = null; if (wantsOut) { st = St.Exit; return; } // kuyruktan çıkan kaldırıma dönmez, doğru kapıya yürür
             if ((pos - w).sqrMagnitude > .001f) { MoveTo(w, dt); return; }
             body.act = Act.Idle; lastSpeed = 0; var d = C.DoorInside - pos; yaw = Mathf.LerpAngle(yaw, Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg, 1 - Mathf.Exp(-6 * dt)); Apply(dt);
         }
@@ -128,8 +128,8 @@ namespace Casino
         public bool Glancing => glance && glance.On && !glance.Casual; Glance glance;
         /// Boş duran insan p'ye döner. Yürüyen, oturan ve işi olan dönmez.
         public void TurnTo(Vector3 p) { if (st == St.Think && body.act is (Act.Look or Act.Idle)) { Face(p); timer = Mathf.Max(timer, 1.6f); } }
-        /// Çay ısmarlanan misafir biraz daha oturur.
-        public void Stay(float s) => timer += s;
+        /// Çay ısmarlanan misafir biraz daha oturur. Oynanan her el de buraya yazılır: House Edge'de masadan kalkmış olan bununla donup kalmaz (#559).
+        public void Stay(float s) { if (st != St.Think || !GameMode.HouseEdge) timer += s; }
         public bool GoToSeat(Seat s) { if (s == null || s.user) return false; GoSeat(s); return seat == s; }
         public bool GoNear(Vector2 p, Act a, float sec, Vector3? face = null) => Nav.Nearest(p, 2.5f, out var q, Mathf.Max(1, Nav.Region(C.DoorInside))) && Go(q, () => { body.act = a; timer = sec; if (face is { } f) Face(f); });
         public void Halt(Act a, float sec) { if (st is St.Walk or St.Think) { path.Clear(); arrive = null; st = St.Think; body.act = a; timer = sec; } }
@@ -152,7 +152,7 @@ namespace Casino
         void MoveTo(Vector2 to, float dt)
         {
             var d = to - pos; float dist = d.magnitude; var dir = dist > 1e-4f ? d / dist : Vector2.zero; bool edge = GameMode.HouseEdge; var push = edge ? C.Avoid(this, dir) : st is St.Walk or St.Leave ? C.Separation(this, dir) : Vector2.zero; float v = MaxSpeed, want = edge ? v * C.Room(this, dir) : v; lastSpeed = Mathf.MoveTowards(lastSpeed, want, dt * (want < lastSpeed ? 14 : 4));
-            var step = dir * Mathf.Min(dist, lastSpeed * dt); var next = pos + step; var side = next + push * dt; if (push != Vector2.zero && (Nav.IsFree(side) || edge && Passing && C.InDoorway(side))) next = side;
+            var step = dir * Mathf.Min(dist, lastSpeed * dt); var next = pos + step; var side = next + push * dt; if (push != Vector2.zero && edge) next = Pushed(next, push * dt); else if (push != Vector2.zero && Nav.IsFree(side)) next = side;
             float moved = (next - pos).magnitude; pos = next; if (dir != Vector2.zero) yaw = Mathf.LerpAngle(yaw, Mathf.Atan2(dir.x, dir.y) * Mathf.Rad2Deg, 1 - Mathf.Exp(-9 * dt)); body.act = role == Role.Waiter ? Act.Serve : Act.Walk; body.seated = false; body.walkSpeed = v; body.Step(moved, lastSpeed < v ? 1 : 0); Apply(dt);
         }
         void Apply(float dt) { transform.SetPositionAndRotation(new Vector3(pos.x, 0, pos.y), Quaternion.Euler(0, yaw, 0)); if (st is St.Think) lastSpeed = 0; if (C) C.Moved(this); }
