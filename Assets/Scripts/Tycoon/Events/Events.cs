@@ -32,6 +32,9 @@ namespace Casino.Tycoon
     {
         [Serializable] public class Seen { public string id; public int times, night; }
 
+        /// Gece kartında verilen bir cevap. who: kişi soran seçenekte seçilen kişi.
+        [Serializable] public class NightPick { public int night; public string id, key, who; }
+
         [Serializable]
         public class Save
         {
@@ -40,6 +43,8 @@ namespace Casino.Tycoon
             public List<string> waiting = new();
             /// Bu gece gelecek rastgele kart sayısı.
             public int nightCards;
+            /// Bu gece verilen cevaplar, sırayla. Akşamın kaydına da yazılır (#544).
+            public List<NightPick> tonight = new();
         }
 
         public override int Order => 20;
@@ -58,6 +63,9 @@ namespace Casino.Tycoon
         readonly List<GameEvent> events = new();
         readonly List<CardEvent> queue = new();
         readonly List<string> tried = new();
+        /// Oyun bu gece kapatılıp açıldıysa: önceki denemede verilmiş, henüz tekrarlanmamış cevaplar.
+        readonly List<NightPick> before = new();
+        const string Answered = "You gave another answer tonight";
 
         public Events() : this(Discover()) { }
 
@@ -146,6 +154,41 @@ namespace Casino.Tycoon
                 Card.choices.Add(c);
             }
             Card.stuck = !any;
+            if (Given(e) is { } given) Keep(given.key);
+        }
+
+        // ---------- gece verilen cevap ----------
+        /// Sonucu görüp oyunu kapatan, aynı gecede aynı karta başka cevap veremez (#544). Zar zaten aynıdır.
+        NightPick Given(CardEvent e) => G.Phase is Phase.Night or Phase.Closing ? before.Find(p => p.id == e.Id) : null;
+
+        /// Verilmiş cevaptan başkasını kapatır. O cevap bu kez verilemiyorsa hepsi açık kalır, oyuncu takılmaz.
+        void Keep(string key)
+        {
+            if (Card.choices.Find(c => c.key == key)?.why != null || !Card.choices.Exists(c => c.key == key)) return;
+            foreach (var c in Card.choices) if (c.key != key && c.key != Back) c.why ??= Answered;
+        }
+
+        void Remember(string id, string key, string who)
+        {
+            if (G.Phase is not (Phase.Night or Phase.Closing)) return;
+            var now = new NightPick { night = G.Night, id = id, key = key, who = who ?? "" };
+            var old = before.Find(p => p.id == id);
+            before.Remove(old);
+            if (old != null && old.key == now.key && (old.who ?? "") == now.who) return; // kayıtta zaten var
+            if (old != null)
+            {
+                // eski cevap verilemedi: kartın devamı da değişti
+                Data.tonight.Remove(old);
+                foreach (var p in before) if (p.id == id) Data.tonight.Remove(p);
+                before.RemoveAll(p => p.id == id);
+            }
+            Data.tonight.Add(now);
+            G.AmendEvening(Id, json =>
+            {
+                var save = UnityEngine.JsonUtility.FromJson<Save>(json);
+                save.tonight = Data.tonight;
+                return UnityEngine.JsonUtility.ToJson(save);
+            });
         }
 
         /// "Kim?" sorusunun seçenekleri: hepsinin bedeli aynı, sonda bedelsiz "Back".
@@ -157,6 +200,7 @@ namespace Casino.Tycoon
                 Card.choices.Add(new Choice { key = key, label = label, cost = cost, why = cost > 0 && cost > G.Cash ? "Not enough cash" : null });
             Card.choices.Add(new Choice { key = Back, label = "Back" });
             Card.stuck = false;
+            if (Given(e) is { } given && given.key == Card.asking) Keep(given.who);
         }
 
         /// Açık kartta seçim. Kapalı seçenek yok sayılır.
@@ -178,6 +222,7 @@ namespace Casino.Tycoon
                 return;
             }
             string asked = card.asking ?? key;
+            Remember(e.Id, asked, card.asking == null ? null : key); // sonuçtan önce: seçim geceyi bitirebilir
             var option = e.Text.Option(asked);
             var outcome = Outcome.Done;
             card.changes = StatChanges.During(G, () =>
@@ -250,6 +295,9 @@ namespace Casino.Tycoon
         public override void DayStart() => PlanDay();
         public override void NightStart()
         {
+            Data.tonight.RemoveAll(p => p.night != G.Night);
+            before.Clear();
+            before.AddRange(Data.tonight);
             PlanNight();
             PlanInstants();
             Queue.Clear();
@@ -269,6 +317,8 @@ namespace Casino.Tycoon
 
         public override void NightEnd(NightReport report)
         {
+            Data.tonight.Clear();
+            before.Clear();
             planned.Clear();
             Queue.Clear();
             ClearInstants(); // kalan anlık olaylar cezasız kalkar
