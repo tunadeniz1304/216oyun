@@ -37,7 +37,7 @@ namespace Casino.Tycoon
         public const float HeatAfterRaid = 60;
 
         // ---------- 5.1 komiser ----------
-        public static readonly int[] Haydar = { 200, 600, 2400 };              // öneri: mekâna göre; 2. ve 3. mekânda gecelik kârın yaklaşık beşte biri (#439)
+        public static readonly int[] Haydar = { 100, 600, 2400 };              // mekâna göre; üç mekânda da gecelik kârın yaklaşık beşte biri (#439, #547)
         /// Mekâna göre düşen ısı. Ödenen paraya bağlı değildir (#439): bedel artınca etkisi büyümesin.
         static readonly int[] HaydarHeat = { 5, 10, 20 };
         /// BALANCE'taki 5'e 7 oranı: komiserle ara iyiyse ("5 gece baskınsız" hedefinin ödülü) daha çok düşer.

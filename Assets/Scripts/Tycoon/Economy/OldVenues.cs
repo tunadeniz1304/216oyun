@@ -114,7 +114,7 @@ namespace Casino.Tycoon
             {
                 if (!(d.broken && ItemStats.Breaks(d.type))) sum += ItemStats.Nightly(d);
                 if (Staff.NeedsDealer(d) && !v.people.Exists(w => w.Role == Role.Dealer && w.table == d.id))
-                    sum += StaffTuning.Wage(Role.Dealer, OldVenueNumbers.FillSkill);
+                    sum += StaffTuning.Wage(Role.Dealer, OldVenueNumbers.FillSkill, v.tier);
             }
             return sum;
         }

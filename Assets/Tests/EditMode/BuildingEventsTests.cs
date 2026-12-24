@@ -167,9 +167,9 @@ namespace Casino.Tests
         {
             Open(); var noise = (NoiseEvent)events.Find("2.6"); Assert.IsTrue(noise.CanHappen()); Card("2.6"); float heat = g.Get(Stat.Heat); int cash = g.Cash;
             Pick("ignore"); Assert.AreEqual(heat + BuildingNumbers.NoiseHeat, g.Get(Stat.Heat)); Assert.AreEqual(cash, g.Cash); Assert.IsTrue(noise.CanHappen());
-            Card("2.6"); Pick("gift"); Assert.AreEqual(cash - 60, g.Cash); Assert.AreEqual(heat + BuildingNumbers.NoiseHeat, g.Get(Stat.Heat)); Assert.IsFalse(noise.CanHappen());
+            Card("2.6"); Pick("gift"); Assert.AreEqual(cash - BuildingNumbers.Gift[0], g.Cash); Assert.AreEqual(heat + BuildingNumbers.NoiseHeat, g.Get(Stat.Heat)); Assert.IsFalse(noise.CanHappen());
             for (int i = 0; i <= BuildingNumbers.GiftNights; i++) { Assert.IsFalse(noise.CanHappen()); g.SkipNight(); g.NextDay(); } Assert.IsTrue(noise.CanHappen(), "hediye unutulur"); // kart gece açıldı: o gece ve yedi gece daha
-            cash = g.Cash; Card("2.6"); Pick("soundproof"); Assert.AreEqual(cash - 400, g.Cash); Assert.IsFalse(noise.CanHappen()); for (int i = 0; i < 20; i++) { g.SkipNight(); g.NextDay(); } Assert.IsFalse(noise.CanHappen(), "yalıtım kalıcı");
+            cash = g.Cash; Card("2.6"); Pick("soundproof"); Assert.AreEqual(cash - BuildingNumbers.Soundproofing[0], g.Cash); Assert.IsFalse(noise.CanHappen()); for (int i = 0; i < 20; i++) { g.SkipNight(); g.NextDay(); } Assert.IsFalse(noise.CanHappen(), "yalıtım kalıcı");
             Card("2.6"); Assert.AreEqual("Already done", events.Card.choices.Single(c => c.key == "soundproof").why); Pick("ignore");
         }
         [Test] public void Without_money_the_neighbour_can_still_be_ignored() { Open(cash: 0); Card("2.6"); Assert.IsFalse(events.Card.stuck); Assert.AreEqual("ignore", events.Card.choices.Single(c => c.why == null).key); }
