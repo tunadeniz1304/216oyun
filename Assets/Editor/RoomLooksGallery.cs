@@ -3,6 +3,7 @@ using System.Linq;
 using Casino.Tycoon;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.UIElements;
 using static Casino.EditorTools.PlayGallery;
 
 namespace Casino.EditorTools
@@ -36,10 +37,13 @@ namespace Casino.EditorTools
                         var d = Catalog.Get("wc").NewData(); (d.variant, d.x, d.z, d.rot) = (variant, r.xMax - .4f, r.yMin + z, 90);
                         W.ClampToRoom(d); Check(W.CanPlace(d, out var why), "lavabo sığmadı: " + why); W.Add(d);
                     }
+                    var table = Catalog.Get("hilo").NewData(); (table.x, table.z) = (-1.6f, 1.2f); yield return 1; int id = W.Add(table).data.id;
+                    G.Find<Staff>().Assign(G.Find<Staff>().ForceHire(Role.Dealer), id);
                 }
                 else Check((tier == 2 ? ClubVenue.Furnish(G) : CasinoVenue.Furnish(G)) == 0, "eşyaların hepsi sığmadı");
                 foreach (bool night in new[] { false, true })
                 {
+                    Root.style.display = DisplayStyle.Flex;
                     string when = night ? "night" : "day";
                     if (night)
                     {
@@ -48,6 +52,7 @@ namespace Casino.EditorTools
                         while (G.Clock < 18 && G.Phase == Phase.Night) yield return 1;
                     }
                     IsoCamera.I.Frame(); yield return Quiet; PlayGallery.Shot($"looks_t{tier}_{when}");
+                    Root.style.display = DisplayStyle.None; // yakın çekimde düğmeler odayı örtmesin
                     foreach (var kind in new[] { RoomKind.Toilet, RoomKind.Vip, RoomKind.Vault })
                     {
                         if (Rooms.Area(kind) is not { } a) continue;
@@ -57,6 +62,7 @@ namespace Casino.EditorTools
                         IsoCamera.I.Turn(2); yield return Quiet; PlayGallery.Shot($"looks_t{tier}_{when}_{kind.ToString().ToLowerInvariant()}_back"); IsoCamera.I.Turn(2); yield return Quiet;
                     }
                 }
+                Root.style.display = DisplayStyle.Flex;
                 GameRunner.I.ToMenu(); yield return 10;
             }
         }

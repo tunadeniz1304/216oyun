@@ -80,7 +80,7 @@ namespace Casino
 
         /// VIP odanın kapı duvarı: solda koltuk, sağda içki servisi. Kapının önü ve masalara giden yol açık kalır; dar odada sığmayan konmaz.
         const float DoorSide = .98f;
-        public static Rect? Sofa(RoomZone z) { var r = HallPlan.Of(z); float w = Mathf.Min(1.55f, z.door - DoorSide - r.xMin - .06f); return w < .8f ? null : Free(z, Piece.Sofa, new Rect(r.xMin + .05f, r.yMax - .66f, w, .62f)); }
+        public static Rect? Sofa(RoomZone z) { var r = HallPlan.Of(z); float w = Mathf.Min(1.55f, z.door - DoorSide - r.xMin - .06f); return w < .8f ? null : Free(z, Piece.Sofa, new Rect(r.xMin + .05f, r.yMax - .52f, w, .5f)); }
         public static Rect? Drinks(RoomZone z) { var r = HallPlan.Of(z); float w = Mathf.Min(1.1f, r.xMax - z.door - DoorSide - .06f); return w < .7f ? null : Free(z, Piece.Drinks, new Rect(r.xMax - .05f - w, r.yMax - .46f, w, .42f)); }
 
         static Rect Around(Vector2 c, float size) => new(c.x - size / 2, c.y - size / 2, size, size);
