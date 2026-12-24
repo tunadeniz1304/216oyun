@@ -28,7 +28,7 @@ namespace Casino.EditorTools
         static Mouse mouse;
         static PlacedItem Table => W.items.Values.First(p => p.data.type == "hilo");
 
-        static IEnumerator Walk()
+        internal static void Devices()
         {
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
@@ -36,6 +36,11 @@ namespace Casino.EditorTools
             keys.MakeCurrent();
             mouse = InputSystem.AddDevice<Mouse>();
             mouse.MakeCurrent();
+        }
+
+        static IEnumerator Walk()
+        {
+            Devices();
 
             GameRunner.I.StartNew(); yield return 10;
             Click(Root.Q(className: "map-buy")); yield return 2;
@@ -113,7 +118,7 @@ namespace Casino.EditorTools
             GameRunner.I.BackToHouseEdge(); yield return 5;
         }
 
-        static VisualElement Help => Root.Q(className: "tr").Query(className: "btn").ToList()[^2];
+        internal static VisualElement Help => Root.Q(className: "tr").Query(className: "btn").ToList()[^2];
         /// Görünen açıklama, yoksa null.
         static VisualElement Tip => Root.Q(className: "he-tip") is { } t && t.resolvedStyle.display == DisplayStyle.Flex ? t : null;
 
@@ -128,7 +133,7 @@ namespace Casino.EditorTools
         static readonly Dictionary<string, Func<IEnumerator>> tries = new()
         {
             ["Space"] = Pause, ["Esc"] = Menu, ["1 / 2 / 3"] = Speed, ["Q / E"] = () => Turn(false), ["Shift + Q / E"] = () => Turn(true), ["Shift + click"] = Several, ["Ctrl + D"] = Copy,
-            ["Ctrl + Z"] = Undo, ["Ctrl + Y"] = Undo, ["G"] = Snap, ["V"] = Walls, ["Z / X"] = Camera, ["F"] = Fit, ["Right drag, wheel"] = MoveCamera
+            ["Ctrl + Z"] = Undo, ["Ctrl + Y"] = Undo, ["G"] = Snap, ["V"] = Walls, ["Z / X"] = Camera, ["F"] = Fit, ["Right drag, wheel"] = MoveCamera, ["W A S D"] = Slide, ["Delete"] = Remove
         };
 
         static IEnumerator Tap(params Key[] k)
@@ -254,6 +259,28 @@ namespace Casino.EditorTools
             for (int i = 0; i < 4; i++) { Point(mid, null, 1); yield return 1; Point(mid); yield return 2; }
             yield return 30;
             Check(Cam.cam.orthographicSize < size * .9f, $"tekerlek yakınlaştırmadı: {size} {Cam.cam.orthographicSize}");
+        }
+        internal static IEnumerator Slide()
+        {
+            foreach (var k in new[] { Key.W, Key.A, Key.S, Key.D, Key.UpArrow, Key.LeftArrow, Key.DownArrow, Key.RightArrow })
+            {
+                var was = Cam.transform.position;
+                InputSystem.QueueStateEvent(keys, new KeyboardState(k));
+                for (float end = Time.realtimeSinceStartup + .4f; Time.realtimeSinceStartup < end;) yield return 1;
+                InputSystem.QueueStateEvent(keys, new KeyboardState()); yield return 3;
+                Check((Cam.transform.position - was).magnitude > .2f, $"{k} kamerayı kaydırmadı");
+            }
+            Cam.Frame();
+        }
+        internal static IEnumerator Remove()
+        {
+            var d = Catalog.Get("chair").NewData();
+            d.x = 0; d.z = -2.5f;
+            var chair = W.Add(d); yield return 3;
+            int n = W.data.items.Count, cash = G.Cash;
+            B.Select(chair); yield return 3;
+            for (var e = Tap(Key.Delete); e.MoveNext();) yield return e.Current;
+            Check(W.data.items.Count == n - 1 && G.Cash > cash, $"Delete satmadı: {n} {W.data.items.Count}, kasa {cash} {G.Cash}");
         }
         static IEnumerator Fit()
         {

@@ -67,6 +67,36 @@ namespace Casino.Tycoon
 
         public int WagesDue => People?.Wages ?? 0;
 
+        /// Kapı düğmesindeki tek satır: gece sonunda kasadan düşecek kira, maaş ve elektrik (#501).
+        public string Bill
+        {
+            get
+            {
+                int rent = RentDue, wages = WagesDue, power = PowerDue;
+                return $"Rent {Lang.Money(rent)} + wages {Lang.Money(wages)} + electricity {Lang.Money(power)} = {Lang.Money(rent + wages + power)}";
+            }
+        }
+        public int Tonight => RentDue + WagesDue + PowerDue;
+
+        // ---------- kasa kazananı öder mi? ----------
+        /// Bu gece bir masaya konabilecek en büyük bahis: gelenlerin en zengininin cebi × oyunun bahis payı. Açık oyun yoksa 0.
+        /// Balina sayılmaz: ödenemeyen kazancını 6.4 kartı sorar.
+        public int BiggestBet
+        {
+            get
+            {
+                if (Hall == null) return 0;
+                float rich = 0, most = 0;
+                foreach (var t in NightNumbers.Types) if (NightNumbers.Share(t, G.Venue.tier) > 0) rich = Mathf.Max(rich, t.maxBudget * t.risk);
+                foreach (var d in Hall.items)
+                    if (HouseEdge.Of(d.type) is { } game && G.OutOfUse(d) == null) most = Mathf.Max(most, game.stake * (VipRoom.Holds(d) ? NightNumbers.VipPocket : 1));
+                return Mathf.CeilToInt(rich * most * NightNumbers.Pocket(G.Venue.tier, G.Get(Stat.Trust)));
+            }
+        }
+
+        /// Kasa bu gecenin en büyük bahsini bire bir bile ödeyemiyorsa kapı bir kere sorar, ikinci tık açar.
+        public override string AskFirst() => G.Venue != null && (G.Cash <= 0 || G.Cash < BiggestBet) ? "You have no cash to pay winners" : null;
+
         public override void NightEnd(NightReport report)
         {
             // Rooms odaların payını aynı adla az önce yazdı, burası kalanını ekler: raporda tek kira satırı olur
