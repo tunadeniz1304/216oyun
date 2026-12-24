@@ -25,6 +25,8 @@ namespace Casino.Tycoon
 
         /// Bütün bu sesler arasında en az bu kadar saniye geçer.
         public const float Breath = .4f;
+        /// Bir kez olan ses (kapı, sifon) o anda sıra oyunun seslerindeyse en çok bu kadar bekler, sonra kaçar.
+        public const float Patience = .5f;
         /// Çıkan müşteri kapıya bu kadar yaklaşınca kapı sesi gelir.
         const float AtDoor = .4f;
         /// Akor her seferinde bunlardan biri kadar kayar; sırası zar, ezgi çıkmaz.
@@ -36,15 +38,17 @@ namespace Casino.Tycoon
         readonly List<Agent> gone = new();
         /// Bu karede duyulmak isteyenler: her ses için kameraya en yakın olan.
         readonly Dictionary<string, (Vector3 at, float near, bool once)> asked = new();
+        /// Sırasını bekleyen tek seferlik sesler: nerede, ne zamana kadar.
+        readonly Dictionary<string, (Vector3 at, float until)> late = new();
         readonly List<string> order = new();
         readonly Dictionary<string, float> next = new();
-        float free;
+        float free, clock;
 
         /// Sesi çalar; duyulmadıysa false (uzakta ya da sıra oyunun seslerinde). Testler kendi kulağını takar.
         public Func<string, Vector3, float, float, bool> speaker = (sound, at, loud, pitch) => Sfx.Soft(sound, at, loud, pitch, sound == "piano");
         public Func<Vector3, float> near = Sfx.Near;
 
-        public void Clear() { seen.Clear(); next.Clear(); free = 0; }
+        public void Clear() { seen.Clear(); next.Clear(); late.Clear(); free = 0; }
 
         bool Ready(string sound, float now) => now >= next.GetValueOrDefault(sound);
 
@@ -52,14 +56,18 @@ namespace Casino.Tycoon
         void Ask(string sound, Vector3 at, bool once)
         {
             float d = near(at);
-            if (d > 0 && (!asked.TryGetValue(sound, out var a) || a.near < d)) asked[sound] = (at, d, once);
+            if (d <= 0 || asked.TryGetValue(sound, out var a) && a.near >= d) return;
+            asked[sound] = (at, d, once);
+            if (once) late[sound] = (at, clock + Patience);
         }
 
         /// Her kare. now: gerçek saniye.
         public void Step(Game g, float now)
         {
             if (Crowd.I is not { } crowd || !World.I) return;
+            clock = now;
             asked.Clear();
+            foreach (var (sound, w) in late) if (w.until >= now) asked[sound] = (w.at, near(w.at), true);
             var toilet = Rooms.Area(RoomKind.Toilet);
             bool guests = false;
             foreach (var a in crowd.all)
@@ -135,6 +143,7 @@ namespace Casino.Tycoon
                 if (!speaker(sound, asked[sound].at, loud, sound == "piano" ? chords[Random.Range(0, chords.Length)] : 1)) continue;
                 next[sound] = now + gap + Random.Range(0, more);
                 free = now + Breath;
+                late.Remove(sound);
                 return;
             }
         }

@@ -221,6 +221,24 @@ namespace Casino.Tests
             Assert.AreEqual(1, Count("sweep"));
         }
 
+        /// Kalabalıkta sıra sık sık oyunun seslerindedir: kapı kısa süre bekler, geç kalırsa hiç duyulmaz.
+        [Test] public void The_door_waits_a_moment_for_its_turn_and_then_gives_up()
+        {
+            foreach (var (wait, times) in new[] { (.3f, 1), (1f, 0) })
+            {
+                people.Clear();
+                heard.Clear();
+                var a = Person(Role.Guest, crowd.DoorInside);
+                Step();
+                deaf = true;
+                a.wantsOut = true;
+                Step(wait);
+                deaf = false;
+                Step(5);
+                Assert.AreEqual(times, Count("leave"), wait + " saniye sonra");
+            }
+        }
+
         [Test] public void Far_people_are_not_heard()
         {
             people.near = _ => 0;
