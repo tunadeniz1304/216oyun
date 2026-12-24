@@ -86,6 +86,8 @@ namespace Casino.Tycoon
         [Serializable] public class Save { public List<Moment> moments = new(); }
 
         public const string Raid = "raid";
+        /// Bu mekânda atlatılan ilk baskın: "raid-3".
+        public static string RaidIn(int tier) => "raid-" + tier;
         /// Mekânın kapılarını ilk açış: "open-2".
         public static string Opening(int tier) => "open-" + tier;
 
@@ -176,7 +178,9 @@ namespace Casino.Tycoon
 
         public override void NightEnd(NightReport report)
         {
-            if (G.CountOf(Police.Counter) > raids) Remember(Raid, G.Night);
+            if (G.CountOf(Police.Counter) <= raids) return;
+            Remember(Raid, G.Night);
+            if (G.Venue is { } v) Remember(RaidIn(v.tier), G.Night);
         }
 
         // ---------- ekran ve deneme ----------
@@ -287,7 +291,8 @@ namespace Casino.Tycoon
             return list.Count > 0 ? string.Join(", ", list) : null;
         }
 
-        /// En büyükten küçüğe bakılır, ilk olan yazılır.
+        /// En büyükten küçüğe bakılır, ilk olan yazılır. Balina ve kumarhanedeki baskın ancak kumarhane açıldıktan sonra olur,
+        /// o yüzden açılışın üstündedirler: altında dursalar hiç sıra gelmezdi (#542).
         static (string, int) Biggest(Game g, CareerBook book)
         {
             int Night(string key) => book?.NightOf(key) ?? 0;
@@ -295,10 +300,15 @@ namespace Casino.Tycoon
             bool Opened(int tier) => Night(CareerBook.Opening(tier)) > 0 || g.Venue?.tier == tier && g.Venue.opened > 0 || g.Core.past.Exists(v => v.tier == tier && v.opened > 0);
             (string, int) Doors(int tier) => ($"You opened the {VenueDefs.Of(tier).name.ToLowerInvariant()}", Night(CareerBook.Opening(tier)));
 
+            // eski kayıtta baskının yalnız gecesi yazar: kumarhane açıldıktan sonraysa oradadır
+            int casino = Night(CareerBook.Opening(3)), first = Night(CareerBook.Raid);
+            int big = Night(CareerBook.RaidIn(3)) is var there and > 0 ? there : casino > 0 && first >= casino ? first : 0;
+
             var best = g.Core.career;
             if (Done(Goals.NumberOne)) return ("You became number one in the city", Night(Goals.NumberOne));
-            if (Opened(3)) return Doors(3);
             if (Done(Goals.FirstWhale)) return ("Your first whale sat down to play", Night(Goals.FirstWhale));
+            if (big > 0) return ("You walked away from a raid on your casino", big);
+            if (Opened(3)) return Doors(3);
             if (Night(CareerBook.Raid) > 0) return ("You walked away from a police raid", Night(CareerBook.Raid));
             if (Opened(2)) return Doors(2);
             if (best.bestNight > 0) return ($"You made {Lang.Money(best.bestNight)} in one night", best.bestNightNo);
