@@ -557,7 +557,8 @@ namespace Casino.Tests
             events.Continue();
             Answer();
 
-            var running = crowd.all.Where(a => a.role == Role.Guest && a.StateName != "Enter").ToDictionary(a => a, a => a.Pos2);
+            // kapıdan çoktan çıkmış olan (Exit) koşmaz, SecretExit de onu saymaz
+            var running = crowd.all.Where(a => a.role == Role.Guest && a.StateName is not ("Enter" or "Exit")).ToDictionary(a => a, a => a.Pos2);
             Assert.AreEqual(exit.Escaped, running.Count);
             int arrived = g.Find<NightShift>().Sim.Guests.Count;
             for (float t = 0; t < 14 && g.Phase == Phase.Night; t += .05f)
