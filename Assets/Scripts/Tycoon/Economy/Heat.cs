@@ -36,9 +36,11 @@ namespace Casino.Tycoon
         public const float HeatAfterRaid = 60;
 
         // ---------- 5.1 komiser ----------
-        public static readonly int[] Haydar = { 200, 400, 800 };               // öneri: mekâna göre
-        /// BALANCE: her $200, 5 ısı düşürür; komiserle ara iyiyse 7 ("5 gece baskınsız" hedefinin ödülü).
-        public static float BribeHeat(int paid, bool friend = false) => paid / 200f * (friend ? 7 : 5);
+        public static readonly int[] Haydar = { 200, 600, 2400 };              // öneri: mekâna göre; 2. ve 3. mekânda gecelik kârın yaklaşık beşte biri (#439)
+        /// Mekâna göre düşen ısı. Ödenen paraya bağlı değildir (#439): bedel artınca etkisi büyümesin.
+        static readonly int[] HaydarHeat = { 5, 10, 20 };
+        /// BALANCE'taki 5'e 7 oranı: komiserle ara iyiyse ("5 gece baskınsız" hedefinin ödülü) daha çok düşer.
+        public static float BribeHeat(int tier, bool friend = false) => StaffEventTuning.ByTier(HaydarHeat, tier) * (friend ? 7 / 5f : 1);
         public const int RefuseHeat = 8, RefuseTrust = 4;                      // öneri
 
         // ---------- 5.3 baskın söylentisi ----------

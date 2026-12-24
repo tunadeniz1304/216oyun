@@ -162,7 +162,7 @@ namespace Casino.Tests
             Assert.AreEqual(price, Option("pay").cost);
             events.Pick("pay");
             Assert.AreEqual(cash - price, g.Cash);
-            Assert.AreEqual(heat - PoliceNumbers.BribeHeat(price), g.Get(Stat.Heat), .001f);
+            Assert.AreEqual(heat - PoliceNumbers.BribeHeat(2), g.Get(Stat.Heat), .001f);
             // ısı 80'de %18'in çeyreği
             Assert.That(Raids("pay"), Is.InRange(12, 45));
         }
@@ -175,7 +175,7 @@ namespace Casino.Tests
             Night();
             Rumour();
             events.Pick("pay");
-            Assert.AreEqual(90 - PoliceNumbers.BribeHeat(PoliceNumbers.Haydar[1], true), g.Get(Stat.Heat), .001f);
+            Assert.AreEqual(90 - PoliceNumbers.BribeHeat(2, true), g.Get(Stat.Heat), .001f);
         }
 
         /// Necmi tehlike kadar kesin konuşur (#445).

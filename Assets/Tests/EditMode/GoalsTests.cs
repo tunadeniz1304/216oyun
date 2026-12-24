@@ -148,9 +148,9 @@ namespace Casino.Tests
             Assert.IsTrue(goals.IsDone(Quiet)); CollectionAssert.AreEqual(new[] { Quiet }, reached); CollectionAssert.Contains(g.Report.solved, "Goal: 5 nights in a row without a raid");
             Night(true); Assert.IsTrue(goals.IsDone(Quiet), "sonraki baskın hedefi geri almaz"); Night(); CollectionAssert.AreEqual(new[] { Quiet }, reached);
 
-            // rüşvet: her $200 için 5 yerine 7 (BALANCE bölüm 7)
+            // rüşvet: 5 yerine 7 (BALANCE bölüm 7)
             g.Set(Stat.Heat, 50, "test"); g.Set(Stat.Cash, 9000, "test"); Assert.IsNull(events.Try("5.1")); events.Pick("pay"); int paid = PoliceNumbers.Haydar[1];
-            Assert.AreEqual(9000 - paid, g.Cash); Assert.AreEqual(50 - paid / 200f * 7, g.Get(Stat.Heat), .01f); Assert.AreEqual(paid / 200f * 5, PoliceNumbers.BribeHeat(paid));
+            Assert.AreEqual(9000 - paid, g.Cash); Assert.AreEqual(50 - 14, g.Get(Stat.Heat), .01f); Assert.AreEqual(10, PoliceNumbers.BribeHeat(2));
         }
         [Test] public void A_raid_starts_the_count_again_even_if_you_get_out()
         {
