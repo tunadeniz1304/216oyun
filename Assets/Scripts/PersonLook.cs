@@ -312,17 +312,17 @@ namespace Casino
         /// Sağ kulaktaki kulaklık ve yakaya inen kablo; saç kulağı örtüyorsa dışına taşar.
         static void Earpiece(MeshKit k, Look l)
         {
-            float x = l.style switch { Hair.Afro => .275f, Hair.Curly => .255f, Hair.Bob or Hair.Long => .236f, _ => .224f };
+            float x = l.style switch { Hair.Afro => .244f, Hair.Curly => .238f, Hair.Bob or Hair.Long => .236f, _ => .224f };
             k.Ellipsoid(V(x, .183f, .008f), V(.012f, .02f, .018f), Pal.Black, 10, 8);
             k.Tube(new[] { V(x - .002f, .168f, 0), V(x - .022f, .095f, -.045f), V(.14f, .035f, -.075f), V(.075f, -.01f, -.085f) }, .005f, Pal.Black, 6);
         }
 
         static void HairShell(MeshKit k, Look l, Vector3 c, Vector3 r, bool cap)
         {
-            float vol = l.style switch { Hair.Afro => 1.3f, Hair.Curly => 1.2f, Hair.Bob or Hair.Long => 1.12f, _ => 1.085f }; if (cap) vol = 1.05f;
+            float vol = l.style switch { Hair.Afro => 1.14f, Hair.Curly => 1.115f, Hair.Bob or Hair.Long => 1.12f, _ => 1.085f }; if (cap) vol = 1.05f;
             float back = l.style switch { Hair.Bob or Hair.Long => -72, Hair.Afro => -35, Hair.Curly => -45, Hair.Bun or Hair.Pony => -38, _ => -34 };
             float Line(float yaw) { float a = Abs(yaw); float front = l.style switch { Hair.Side => 30 + yaw * .32f * (a < 60 ? 1 : 60 / a), Hair.Bob => 20, Hair.Long => 40 - 16 * Smooth(0, 45, a), Hair.Bun or Hair.Pony => 38, Hair.Curly => 24 + 5 * Sin(yaw * .16f), Hair.Afro => 26, _ => 33 + 4 * Sin(yaw * .12f + 1) }; return Lerp(front, back, Smooth(l.style is Hair.Bob or Hair.Long ? 42 : 62, l.style is Hair.Bob or Hair.Long ? 66 : 100, a)); }
-            k.Ellipsoid(c + V(0, .004f, -.006f), r, (_, _) => l.hair, (y, p) => { float t = Smooth(-7, 7, p - Line(y)), v = vol; if (l.style is Hair.Curly or Hair.Afro) v += .022f * Sin(y * .21f) * Sin(p * .26f); if (l.style == Hair.Side) v += .04f * Smooth(10, 80, p); return Lerp(.86f, v, t); }, 36, 26);
+            k.Ellipsoid(c + V(0, .004f, -.006f), r, (_, _) => l.hair, (y, p) => { float t = Smooth(-7, 7, p - Line(y)), v = vol; if (l.style is Hair.Curly or Hair.Afro) v += .016f * Sin(y * .21f) * Sin(p * .26f); if (l.style == Hair.Side) v += .04f * Smooth(10, 80, p); return Lerp(.86f, v, t); }, 36, 26);
             if (l.build == Build.None)
             {
                 if (l.style == Hair.Bun && (l.hat < Hat.Hard || l.hat == Hat.Visor)) k.Ellipsoid(V(0, .4f, -.06f), Vector3.one * .08f, l.hair, 14, 10);
@@ -380,20 +380,20 @@ namespace Casino
                     k.Ellipsoid(V(0, -.035f, -.27f), V(.042f, .058f, .042f), l.hair, 10, 8);
                     break;
                 case Hair.Afro when !cap:
-                    // Büyük çok loblu afro halesi (belirgin geniş siluet)
+                    // Omuz genişliğini aşmayan, yoğun ve dengeli afro tacı
                     for (int i = 0; i < 8; i++)
                     {
                         float a = i * PI / 4f;
-                        k.Ellipsoid(V(Sin(a) * .21f, .28f + Cos(a * 2f) * .02f, Cos(a) * .17f - .02f), V(.115f, .11f, .11f), l.hair, 12, 8);
+                        k.Ellipsoid(V(Sin(a) * .158f, .295f + Cos(a * 2f) * .014f, Cos(a) * .135f - .015f), V(.078f, .076f, .076f), l.hair, 12, 8);
                     }
-                    k.Ellipsoid(V(0, .385f, -.01f), V(.19f, .11f, .17f), l.hair, 14, 10);
+                    k.Ellipsoid(V(0, .372f, -.01f), V(.155f, .078f, .145f), l.hair, 14, 10);
                     break;
                 case Hair.Curly when !cap:
-                    // Tepe ve şakaklarda dağınık bukle kümeleri
+                    // Tepe ve şakaklarda dengeli bukle kümeleri
                     for (int i = -2; i <= 2; i++)
-                        k.Ellipsoid(V(i * .085f, .375f - Abs(i) * .022f, .06f - Abs(i) * .035f), V(.064f, .056f, .064f), l.hair, 10, 8);
+                        k.Ellipsoid(V(i * .068f, .362f - Abs(i) * .018f, .048f - Abs(i) * .028f), V(.05f, .046f, .05f), l.hair, 10, 8);
                     for (int e = -1; e <= 1; e += 2)
-                        k.Ellipsoid(V(e * .215f, .235f, -.02f), V(.058f, .068f, .068f), l.hair, 10, 8);
+                        k.Ellipsoid(V(e * .182f, .245f, -.018f), V(.048f, .056f, .056f), l.hair, 10, 8);
                     break;
             }
         }
