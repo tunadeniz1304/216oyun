@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -49,7 +50,7 @@ namespace Casino.Tycoon
                 p.Add(Hud.Text(manager == null ? "Nobody runs it. It stays closed and the rent still runs." :
                     record.losses >= OldVenueNumbers.Losses ? $"{record.losses} losing nights in a row." :
                     $"{manager.name} runs it without you. Keep it or sell it?", "old-say"));
-                p.Add(Hud.Btn(null, SellText(old, v), () => { old.Sell(v); hud.CloseWindow(); }, null, "old-btn"));
+                p.Add(Twice(SellText(old, v), "old-sell", () => { old.Sell(v); hud.CloseWindow(); }));
                 if (manager == null) p.Add(Hud.Btn(null, "Hire a manager", () => ToMap(v.tier), null, "old-btn"));
                 p.Add(Hud.Btn(null, "Keep it", () => { old.Keep(v); hud.CloseWindow(); }, null, "old-btn"));
             }, "OldVenues");
@@ -129,7 +130,7 @@ namespace Casino.Tycoon
             }
 
             if (manager != null)
-                card.Add(Hud.Btn(null, "Let the manager go", () => old.Dismiss(v), null, "old-btn old-dismiss"));
+                card.Add(Twice("Let the manager go", "old-dismiss", () => old.Dismiss(v)));
             else
             {
                 card.Add(Hud.Text("Hire a manager", "map-group"));
@@ -144,9 +145,7 @@ namespace Casino.Tycoon
                         if (w.Role == Role.Manager) Hire(w, $"Your {w.name}");
             }
 
-            VisualElement sell = null;
-            sell = Hud.Btn(null, SellText(old, v), () => Press(sell, old, v), null, "old-btn old-sell");
-            card.Add(sell);
+            card.Add(Twice(SellText(old, v), "old-sell", () => old.Sell(v)));
             return true;
         }
 
@@ -159,13 +158,30 @@ namespace Casino.Tycoon
             row.Add(Hud.Text(value, "map-value"));
         }
 
-        /// Satış iki tıklamadır: ilki sorar, ikincisi satar.
-        public static void Press(VisualElement button, OldVenues old, VenueData v)
+        // ---------- geri alınamayan düğmeler ----------
+        const string Sure = "Sure? ";
+
+        /// Satışın ve müdürü bırakmanın geri dönüşü yok: ilk tıklama sorar, ikincisi yapar.
+        static VisualElement Twice(string text, string cls, Action act)
+        {
+            VisualElement b = null;
+            b = Hud.Btn(null, text, () => Press(b, act), null, "old-btn " + cls);
+            return b;
+        }
+
+        /// Yanındaki düğme sorulmuşsa o eski yazısına döner: aynı anda tek soru açık kalır.
+        public static void Press(VisualElement button, Action act)
+        {
+            if (button.ClassListContains("ask")) { act(); return; }
+            button.parent?.Query(className: "ask").ForEach(other => Ask(other, false));
+            Ask(button, true);
+        }
+
+        static void Ask(VisualElement button, bool on)
         {
             var label = button.Q<Label>();
-            string ask = $"Sure? {SellText(old, v)}";
-            if (label.text != ask) label.text = ask;
-            else old.Sell(v);
+            label.text = on ? Sure + label.text : label.text[Sure.Length..];
+            button.EnableInClassList("ask", on);
         }
     }
 }

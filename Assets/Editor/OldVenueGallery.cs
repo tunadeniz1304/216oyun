@@ -110,6 +110,12 @@ namespace Casino.EditorTools
             Fits(MapCard, "5_map_sure");
 
             // ---------- kapalı mekân ----------
+            // müdürü bırakmak da iki tıklama; satışın sorusu kapanır
+            Click(Root.Q(className: "old-dismiss"));
+            yield return 3;
+            Check(OldVenues.ManagerOf(room) != null && Texts(MapCard).Contains("Sure? Let the manager go") && Texts(MapCard).Contains("Sell for $900"), "müdür ilk tıklamada gitti ya da iki soru birden açık: " + string.Join(", ", Texts(MapCard)));
+            Shot("5_map_sure_manager");
+            Fits(MapCard, "5_map_sure_manager");
             Click(Root.Q(className: "old-dismiss"));
             yield return Quiet;
             Check(Texts(MapCard).Contains("Closed") && Root.Query(className: "old-hire").ToList().Count == 3, "müdürsüz kart: " + string.Join(", ", Texts(MapCard)));
@@ -198,6 +204,11 @@ namespace Casino.EditorTools
             Old.Of(1).ask = true;
             yield return Quiet;
             Click(Button(Window, "Sell for $900"));
+            yield return Quiet;
+            Check(Moving.PastOf(1) != null && G.Cash == cash && Button(Window, "Sure? Sell for $900") != null, "sabah sorusu tek tıkla sattı");
+            Shot("9_ask_sure");
+            Fits(Window, "9_ask_sure");
+            Click(Button(Window, "Sure? Sell for $900"));
             yield return Quiet;
             Check(Moving.PastOf(1) == null && G.Cash == cash + 900, "sorudan satılamadı");
         }

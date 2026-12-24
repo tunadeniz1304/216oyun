@@ -25,6 +25,9 @@ namespace Casino.Tycoon
         public const float PartsBreakdown = .5f;
 
         public static int ByTier(int[] prices, int tier) => prices[Mathf.Clamp(tier, 1, prices.Length) - 1];
+
+        /// Bu kadar gece süren şey hangi geceye kadar geçerli? Gece açılan kartta o gece yarımdır, sayılmaz: ertesi geceden başlar.
+        public static int Until(Game g, int nights) => g.Night + nights + (g.Phase is Phase.Night or Phase.Closing ? 1 : 0);
     }
 
     /// Krupiyelerin kasadan çekmesi ve teknisyenin yedek parçası. Kart sınıfları kayda girmediği için gecenin işleri burada durur.
@@ -38,14 +41,13 @@ namespace Casino.Tycoon
         /// Bu gece çalacaklar: saniye ve kişi.
         readonly List<(float at, Worker who)> planned = new();
 
-        /// Kartı henüz ekrana gelmemiş hırsızlık. Yoksa null.
+        /// Kartı henüz ekrana gelmemiş hırsız. Yoksa null. Parası kart açılınca eksilir.
         public Worker Caught { get; private set; }
-        public int CaughtAmount { get; private set; }
 
         public override int Order => 30;
 
         public bool HasParts => G.Night < Data.partsUntil;
-        public void GiveParts() => Data.partsUntil = G.Night + StaffEventTuning.PartsNights;
+        public void GiveParts() => Data.partsUntil = StaffEventTuning.Until(G, StaffEventTuning.PartsNights);
 
         Staff Staff => G.Find<Staff>();
 
@@ -68,11 +70,7 @@ namespace Casino.Tycoon
         }
 
         /// Bekleyen hırsızlığın kartı gösterildi ya da artık gösterilemez.
-        public void Forget()
-        {
-            Caught = null;
-            CaughtAmount = 0;
-        }
+        public void Forget() => Caught = null;
 
         public override void Mods(ModSheet m)
         {
@@ -106,18 +104,25 @@ namespace Casino.Tycoon
             }
         }
 
-        /// Gece içindeki hırsızlık: para eksilir, yakınlarda sorulmadıysa kart da gelir.
+        /// Gece içindeki hırsızlık. Yakınlarda sorulmadıysa kart gelir ve para o an, tutarı yazarak eksilir.
+        /// Kart gelemiyorsa hemen eksilir, raporda "Missing cash" yazar.
         void Theft(Worker w)
         {
-            int amount = Steal(w);
+            if (Asks(w)) return;
+            Steal(w);
+        }
+
+        bool Asks(Worker w)
+        {
             var events = G.Find<Events>();
-            if (amount == 0 || events == null || Caught != null) return;
+            if (events == null || Caught != null) return false;
             var seen = events.Data.seen.Find(s => s.id == "3.2");
-            if (seen != null && G.Night - seen.night < StaffEventTuning.CardGap) return;
+            if (seen != null && G.Night - seen.night < StaffEventTuning.CardGap) return false;
 
             Caught = w;
-            CaughtAmount = amount;
-            if (!events.Open("3.2")) Forget();
+            if (events.Open("3.2")) return true;
+            Forget();
+            return false;
         }
 
         public override void NightEnd(NightReport report)
@@ -143,6 +148,11 @@ namespace Casino.Tycoon
         {
             who = null;
             if (Staff == null || Trouble == null) return false;
+            if (G.Cash <= 0) // çalınacak para yok
+            {
+                Trouble.Forget();
+                return false;
+            }
             if (Trouble.Caught != null)
             {
                 who = Trouble.Caught;
@@ -155,19 +165,16 @@ namespace Casino.Tycoon
             return who != null;
         }
 
-        /// Arkasında gerçek hırsızlık yoksa (F1) para şimdi eksilir.
+        /// Para kartla birlikte eksilir: tutarı ilk cümlede yazar.
         public override void Shown()
         {
-            if (Trouble.Caught == who)
-            {
-                taken = Trouble.CaughtAmount;
-                Trouble.Forget();
-            }
-            else taken = Trouble.Steal(who);
+            Trouble.Forget();
+            taken = Trouble.Steal(who);
         }
 
-        public override string Fill(string text) => text.Replace("{name}", who.name)
-            + (text == Text.Option("raise").label ? RaiseEvent.RaiseNote(who.wage) : "");
+        public override string Fill(string text) => text.Replace("{name}", who.name).Replace("{cost}", Lang.Money(taken))
+            + (text == Text.Option("raise").label ? RaiseEvent.RaiseNote(who.wage) :
+               text == Text.Option("police").label ? $", get {Lang.Money(taken)} back" : "");
         public override string WhyNot(string key) => key == "police" && !Trouble.Filmed(who) ? "" : null;
 
         public override Outcome Choose(string key)
@@ -192,6 +199,7 @@ namespace Casino.Tycoon
     {
         Worker who;
         Guest friend;
+        int taken;
 
         public override string Id => "3.3";
         public override int MinTier => 2;
@@ -200,41 +208,45 @@ namespace Casino.Tycoon
         StaffTrouble Trouble => G.Find<StaffTrouble>();
         NightSim Sim => G.Find<NightShift>()?.Sim;
 
+        /// Ortaksız anlaşma olmaz: krupiyenin masasında o an oturan biri de olmalı.
         public override bool CanHappen()
         {
-            if (Staff == null || Trouble == null) return false;
+            if (Staff == null || Trouble == null || G.Cash <= 0) return false;
             foreach (var w in Staff.All)
-                if (Trouble.CanSteal(w)) return true;
+                if (Trouble.CanSteal(w) && HasGuest(w)) return true;
             return false;
         }
 
-        /// Çalabilecek durumdaki en sadakatsiz krupiye; yoksa (F1) krupiyelerin en sadakatsizi.
+        static bool At(Guest g, Worker w) => w.table != 0 && g.table != null && g.table.id == w.table;
+        bool HasGuest(Worker w) => Sim?.Inside.Exists(g => At(g, w)) == true;
+
+        /// Masasında müşteri olanlardan, çalabilecek durumdaki en sadakatsiz krupiye; yoksa (F1) krupiyelerin en sadakatsizi.
         public override bool Prepare()
         {
             who = null;
             friend = null;
-            if (Staff == null || Trouble == null) return false;
+            if (Staff == null || Trouble == null || G.Cash <= 0) return false;
             foreach (var w in Staff.All)
             {
-                if (w.Role != Role.Dealer) continue;
+                if (w.Role != Role.Dealer || !HasGuest(w)) continue;
                 bool can = Trouble.CanSteal(w), had = who != null && Trouble.CanSteal(who);
                 if (who == null || can && !had || can == had && w.loyalty < who.loyalty) who = w;
             }
             if (who == null) return false;
 
-            // ortağı masasında oturanlardan biri; kimse yoksa kart yine açılır
-            var seated = Sim?.Inside.FindAll(g => g.table != null && g.table.id == who.table);
-            if (seated is { Count: > 0 }) friend = seated[G.Dice("partner").Next(seated.Count)];
+            // ortağı masasında oturanlardan biri
+            var seated = Sim.Inside.FindAll(g => At(g, who));
+            friend = seated[G.Dice("partner").Next(seated.Count)];
             return true;
         }
 
-        public override void Shown() => Trouble.Steal(who, StaffEventTuning.PartnerTimes);
-        public override string Fill(string text) => text.Replace("{name}", who.name);
+        public override void Shown() => taken = Trouble.Steal(who, StaffEventTuning.PartnerTimes);
+        public override string Fill(string text) => text.Replace("{name}", who.name).Replace("{cost}", Lang.Money(taken));
 
         /// "warn": krupiye aynı sadakatle kalır, yine yapabilir.
         public override Outcome Choose(string key)
         {
-            if (friend != null) Sim?.SendAway(friend);
+            Sim.SendAway(friend);
             if (key == "both") Staff.Fire(who);
             return Outcome.Done;
         }
@@ -289,13 +301,16 @@ namespace Casino.Tycoon
         Staff Staff => G.Find<Staff>();
         StaffTrouble Trouble => G.Find<StaffTrouble>();
 
-        public override bool CanHappen() => Trouble != null && !Trouble.HasParts && Staff != null && Staff.Has(Role.Technician);
+        /// Parça takılacak bir oyun makinesi var mı? Krupiyeli masalar makine değildir.
+        bool HasMachine => G.Venue?.hall.items.Exists(d => HouseEdge.Of(d.type) != null && !HouseEdge.NeedsDealer(d.type)) == true;
+
+        public override bool CanHappen() => Trouble != null && !Trouble.HasParts && HasMachine && Staff != null && Staff.Has(Role.Technician);
 
         /// En usta teknisyen.
         public override bool Prepare()
         {
             who = null;
-            if (Staff == null || Trouble == null) return false;
+            if (Staff == null || Trouble == null || !HasMachine) return false;
             foreach (var w in Staff.All)
                 if (w.Role == Role.Technician && (who == null || w.skill > who.skill)) who = w;
             return who != null;
@@ -303,7 +318,9 @@ namespace Casino.Tycoon
 
         public override string SpeakerName => who.name;
         public override Look MakeFace() => who.MakeLook();
-        public override string Fill(string text) => text.Replace("{name}", who.name);
+        /// Ne işe yaradığı ve ne kadar sürdüğü düğmede yazsın.
+        public override string Fill(string text) => text.Replace("{name}", who.name)
+            + (text == Text.Option("give").label ? $", {Odds(1 - StaffEventTuning.PartsBreakdown)} fewer breakdowns for {StaffEventTuning.PartsNights} nights" : "");
         public override int Cost(string key) =>
             key == "give" ? StaffEventTuning.ByTier(StaffEventTuning.Parts, G.Venue.tier) : 0;
 

@@ -164,6 +164,10 @@ namespace Casino.Tycoon
 
         public override void Shown() => Memory.Visit();
 
+        /// İşi ve maaşı teklif etmeden önce yazsın.
+        public override string Fill(string text) => text == Text.Option("job").label ?
+            $"{text} as a waiter, {Lang.Money(StaffTuning.Wage(Role.Waiter, HasanTuning.Skill))} a night" : text;
+
         public override string WhyNot(string key) =>
             key != "job" ? null : Staff == null ? "" : Staff.WhyLocked(Role.Waiter);
 
