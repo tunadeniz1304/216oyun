@@ -126,5 +126,50 @@ namespace Casino.Tests
             Assert.AreEqual(Phase.Report, g.Phase); Assert.AreEqual("Noise complaint", g.Report.solved.Single()); Assert.AreEqual("test", g.Report.notes.Single());
         }
         [Test] public void A_report_from_an_older_save_opens() { var r = JsonUtility.FromJson<NightReport>("{\"night\":3,\"start\":[10,0,0,0,0],\"end\":[10,0,0,0,0],\"lines\":[]}"); Assert.IsEmpty(r.solved); Assert.IsEmpty(r.notes); Assert.AreEqual(0, new ReportSheet(r).total); Assert.IsNotEmpty(Necmi.About(r, 1)); }
+
+        // ---------- dünkü rapor ve son 7 gece (#437) ----------
+        static SaveFile Copy(Game g) => JsonUtility.FromJson<SaveFile>(JsonUtility.ToJson(g.ToSave()));
+
+        [Test] public void The_last_seven_profits_are_kept_and_the_last_one_is_the_reports()
+        {
+            Open(); var all = new List<int>();
+            for (int n = 1; n <= 10; n++)
+            {
+                g.Add(Stat.Cash, -10, "Hi-Lo"); // gündüz: kâra girmez
+                Assert.IsTrue(g.OpenNight(), g.WhyClosed()); g.Add(Stat.Cash, n % 3 == 0 ? -50 : 100 * n, "Hi-Lo"); g.SkipNight(); if (g.Phase != Phase.Report) while (g.Phase != Phase.Report) g.Tick(1);
+                all.Add(g.Report.Profit); Assert.AreEqual(g.Report.Profit, g.Core.week[^1]);
+                CollectionAssert.AreEqual(all.Skip(all.Count - Game.WeekNights), g.Core.week); g.NextDay();
+            }
+            Assert.AreEqual(7, g.Core.week.Count); CollectionAssert.Contains(all, -50);
+        }
+
+        [Test] public void By_day_the_report_is_still_there_also_after_loading()
+        {
+            Open(); Assert.IsNull(g.Report, "ilk geceden önce yok"); g.SkipNight(); g.NextDay(); g.SkipNight(); g.NextDay();
+            Assert.AreEqual((Phase.Day, 3, 2), (g.Phase, g.Night, g.Report.night)); var week = g.Core.week.ToArray(); var f = Copy(g);
+            g = Game.Open(new ReportScreen()); g.Load(f); Assert.AreEqual((Phase.Day, 3, 2), (g.Phase, g.Night, g.Report.night)); CollectionAssert.AreEqual(week, g.Core.week);
+        }
+
+        [Test] public void An_older_save_starts_the_line_with_its_last_night()
+        {
+            Open(); g.OpenNight(); g.Add(Stat.Cash, 120, "Hi-Lo"); g.SkipNight(); g.NextDay(); var f = Copy(g); f.core.week.Clear();
+            g = Game.Open(new ReportScreen()); g.Load(f); CollectionAssert.AreEqual(new[] { 120 }, g.Core.week);
+            Open(); f = Copy(g); g = Game.Open(new ReportScreen()); g.Load(f); Assert.IsEmpty(g.Core.week, "hiç gece oynanmadı");
+        }
+
+        [Test] public void The_line_goes_from_the_worst_night_to_the_best()
+        {
+            var at = WeekLine.Points(new[] { 100, -50, 400 }, new Rect(0, 10, 300, 40));
+            Assert.AreEqual(new Vector2(150, 50), at[1]); Assert.AreEqual(new Vector2(250, 10), at[2]); Assert.AreEqual(50, at[0].x); Assert.AreEqual(50 - 40f * 150 / 450, at[0].y, .01f);
+            foreach (var p in WeekLine.Points(new[] { 0, 0 }, new Rect(0, 10, 300, 40))) Assert.AreEqual(30, p.y);
+        }
+
+        [Test] public void After_moving_last_night_still_belongs_to_the_old_place()
+        {
+            string Place() => g.Find<ReportScreen>().PlaceOf(g.Report).name;
+            Open(); g.Venue.name = "Old"; g.SkipNight(); g.NextDay(); Assert.AreEqual("Old", Place());
+            g.OpenMap(); var next = Make.Room(2); next.name = "New"; Assert.IsTrue(g.MoveIn(next, 0)); Assert.AreEqual("Old", Place());
+            g.SkipNight(); Assert.AreEqual("New", Place()); g.NextDay(); Assert.AreEqual("New", Place());
+        }
     }
 }
