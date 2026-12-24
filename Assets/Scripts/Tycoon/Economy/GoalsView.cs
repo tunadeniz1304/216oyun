@@ -132,7 +132,9 @@ namespace Casino.Tycoon
             }
             if (lateGoal != null)
             {
-                list.Add(Hud.Text("NEXT GOAL", "goals-head"));
+                var head = Hud.Text("NEXT GOAL", "goals-head");
+                if (open.Count > 0) head.style.marginTop = 8;
+                list.Add(head);
                 LateRow(list, lateGoal, late);
             }
             else if (open.Count == 0 && next == null)
@@ -243,8 +245,16 @@ namespace Casino.Tycoon
             float wide = card.layout.width;
             if (!(wide > 1)) return;
             card.style.left = Mathf.Round((layer.layout.width - wide) / 2);
-            card.style.top = CardTop;
+            // seçili eşyanın düğmeleri oradaysa onların altına iner
+            float top = CardTop;
+            var tools = layer.parent.Q(className: "float");
+            if (tools != null && tools.resolvedStyle.display != DisplayStyle.None)
+            {
+                var at = layer.WorldToLocal(tools.worldBound);
+                if (at.Overlaps(new Rect(card.style.left.value.value, CardTop - CardGap, wide, card.layout.height + 2 * CardGap))) top = at.yMax + CardGap;
+            }
+            card.style.top = top;
         }
-        const float CardTop = 206;
+        const float CardTop = 206, CardGap = 10;
     }
 }

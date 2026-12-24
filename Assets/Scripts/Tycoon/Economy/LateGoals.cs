@@ -13,7 +13,8 @@ namespace Casino.Tycoon
         /// Kumarhanenin gecelik kârıyla (docs/DENGE.md) her hedef 2-4 gece sürer.
         public const int FirstTarget = 20000, StepBase = 5000, StepGrow = 1000;
         public const int FirstBonus = 5000, BonusStep = 1000, HeatDrop = 10;
-        public const int GalaFee = 45000, GalaCover = 120, GalaRest = 4;
+        /// Ünlü şarkıcıyla (StarNumbers.Fee) aynı: gece ortalama 9.800 dolar fazla kazandırır, kalanı itibar ve ısı içindir (#543).
+        public const int GalaFee = 30000, GalaCover = 120, GalaRest = 4;
         public const float GalaDemand = 1.35f, GalaDrinks = 1.5f, GalaHeatTimes = .7f, GalaWhaleAt = 12f;
         public const int GalaAppeal = 10, GalaVips = 4, GalaReputation = 6, GalaHeatDrop = 8;
 
@@ -34,7 +35,7 @@ namespace Casino.Tycoon
 
         public const string GalaName = "Gala night", GalaCoverName = "Gala entry";
 
-        /// Gala düğmesinin altında yazan: 45 bin doların karşılığı.
+        /// Gala düğmesinin altında yazan: ücretin karşılığı.
         public static readonly string GalaAbout =
             $"Each guest pays ${LateGoalNumbers.GalaCover} to enter. {(LateGoalNumbers.GalaDemand - 1) * 100:0}% more guests, {LateGoalNumbers.GalaVips} more VIPs, drinks earn {(LateGoalNumbers.GalaDrinks - 1) * 100:0}% more. " +
             $"Reputation +{LateGoalNumbers.GalaReputation}, heat -{LateGoalNumbers.GalaHeatDrop}.";
