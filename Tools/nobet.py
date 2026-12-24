@@ -18,22 +18,18 @@ Nasıl çalışır:
 - Sahibi 2 saattir çevrimdışı olan iş, dalında commit olsa da sıradaki kişiye geçer. O sırada dala commit geldiyse geçmez.
 - Elinde iş varken bilgisayarda 1 saat hiçbir dosya değişmezse (limit bitti, başından kalkıldı) kişi çevrimdışı yazılır;
   2 saat son değişiklikten sayılır.
-- Claude limitinin (5 saatlik ya da haftalık) %90'ından fazlası dolu olan yeni iş almaz; elindeki iş sürer, limit açılınca alım kendiliğinden başlar.
 - Bir bilgisayarda tek nöbet olur. Elle açılmış nöbet, Claude kendi nöbetini (--olayda-cik) açınca yerini ona bırakır.
 - "birlikte" etiketli işler ekibin ortak işidir, kimseye verilmez.
 - Kişi listesi yoktur: depoya yazma yetkisi olan herkes nöbete girebilir.
 """
 import argparse
 import datetime as dt
-import glob
 import json
 import os
 import re
-import shutil
 import socket
 import subprocess
 import sys
-import tempfile
 import time
 
 REPO = "tunadeniz1304/216oyun"
@@ -47,8 +43,6 @@ BEAT = dt.timedelta(minutes=5)
 STALE = dt.timedelta(hours=2)  # bu kadar çevrimdışı kalanın işi başkasına geçer
 IDLE = dt.timedelta(hours=1)   # elinde iş olanın bilgisayarında bu kadar dosya değişmezse çalışmıyor demektir
 PERIOD = 90
-LIMIT = 90  # Claude limitinin yüzde kaçı aşılınca yeni iş alınmaz
-LIMIT_AGAIN = dt.timedelta(minutes=5)  # limit doluyken bu arayla yeniden bakılır
 PORT = 47216  # bir bilgisayarda tek nöbet
 
 
@@ -108,35 +102,6 @@ def last_work():
             except OSError:
                 pass  # silinmiş dosya
     return dt.datetime.fromtimestamp(last, dt.timezone.utc)
-
-
-# ---- Claude kullanım limiti
-
-def find_claude():
-    """Claude Code'un yeri: içinde çalıştığımız oturum, terminal kurulumu, yoksa VS Code eklentisi. Bulunamazsa None."""
-    own = os.environ.get("CLAUDE_CODE_EXECPATH")
-    ext = glob.glob(os.path.expanduser("~/.vscode/extensions/anthropic.claude-code-*/resources/native-binary/claude*"))
-    return own if own and os.path.exists(own) else shutil.which("claude") or max(ext, key=os.path.getmtime, default=None)
-
-
-def read_limits(text):
-    """`/usage` çıktısından (yüzde, ad, ne zaman açılacağı). Tek modele ait haftalık satırlar sayılmaz."""
-    names = {"session": "5 saatlik", "week (all models)": "haftalık"}
-    return [(float(p), names[n], (r or "").strip())
-            for n, p, r in re.findall(r"^Current (session|week \(all models\)): ([\d.]+)% used(?:.*?· resets (.*))?", text, re.M)]
-
-
-def usage():
-    """En dolu limit, okunamazsa None. `/usage` Claude Code'un kendi komutudur, modele istek göndermez ve limitten yemez."""
-    exe = find_claude()
-    if not exe:
-        return None
-    try:  # boş klasörde ve ayarsız: projenin kancaları çalışmasın. Bütçe, komutu tanımayan eski sürüm modele sorarsa diye.
-        r = subprocess.run([exe, "-p", "/usage", "--setting-sources", "", "--strict-mcp-config", "--no-session-persistence", "--max-budget-usd", "0.01"],
-                           stdin=subprocess.DEVNULL, capture_output=True, timeout=60, cwd=tempfile.gettempdir())
-    except (OSError, subprocess.TimeoutExpired):
-        return None
-    return max(read_limits(r.stdout.decode("utf-8", "replace")), default=None)
 
 
 # ---- Bir bilgisayarda tek nöbet
@@ -293,7 +258,6 @@ class Nobet:
         self.dry, self.said = dry, 0
         self.me = gh("user")["login"]
         self.beat_at, self.jobs, self.people, self.alive, self.resting, self.guided = None, [], {}, now(), False, []
-        self.full, self.full_at, self.limit_told = None, None, ""  # limit_full: doluysa sebebi, ne zaman bakıldı, hangisi yazıldı
         common = subprocess.run(["git", "rev-parse", "--git-common-dir"], capture_output=True, text=True,
                                 cwd=os.path.dirname(os.path.abspath(__file__))).stdout.strip()
         base = os.path.dirname(os.path.abspath(__file__))
@@ -354,23 +318,6 @@ class Nobet:
     def comment(self, number, body):
         self.write(f"repos/{REPO}/issues/{number}/comments", "POST", {"body": body})
 
-    def limit_full(self):
-        """Claude limiti LIMIT'i aştıysa sebebi, yoksa None. Limit okunamazsa iş alınır: betik limiti göremiyor diye ekip durmasın."""
-        if self.full and now() - self.full_at < LIMIT_AGAIN:
-            return self.full
-        u = usage()
-        if u is None:
-            why = "Claude limiti okunamadı, limite bakılmadan iş alınıyor."
-        elif u[0] > LIMIT:
-            why = f"LIMIT DOLU: {u[1]} Claude limitinin %{u[0]:.0f} kadarı kullanıldı, yeni iş alınmıyor." + (f" Açılma: {u[2]}." if u[2] else "")
-        else:
-            why = None
-        if why and (u and u[1]) != self.limit_told:  # say değil: Claude'u bunun için uyandırmak kalan limitten yer
-            print(why, flush=True)
-        self.limit_told = (u and u[1]) if why else ""
-        self.full, self.full_at = why if u else None, now()
-        return self.full
-
     def take(self, job):
         """İşi alır. Bu arada kapandıysa ya da başkası önce davrandıysa False."""
         before, name, half = job.owner, job.branch or branch_name(job), bool(job.branch)
@@ -405,10 +352,7 @@ class Nobet:
         """Eli boş olana sıradaki işi verir."""
         if len(in_hand(self.jobs, self.me)) >= limit:
             return
-        free = candidates(self.jobs, self.people, self.me, now())
-        if not free or self.limit_full():
-            return
-        for j in free:
+        for j in candidates(self.jobs, self.people, self.me, now()):
             if self.take(j):
                 return
 
@@ -546,8 +490,6 @@ def main():
             sys.exit(f"#{job.number} alınamaz: önündeki işler bitmedi ya da ekibin birlikte yapacağı iş.")
         if job not in candidates(n.jobs, n.people, n.me, now()):
             sys.exit(f"#{job.number} zaten {job.owner} kişisinde, dalı {job.branch}.")
-        if n.limit_full():
-            sys.exit(f"#{job.number} alınmadı.")
         if not n.take(job):
             sys.exit(f"#{job.number} az önce başkasına gitti.")
     else:
