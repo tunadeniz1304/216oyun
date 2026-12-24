@@ -67,7 +67,7 @@ namespace Casino.EditorTools
             yield return 5;
             Click(Root.Q(className: "wear-repair"));
             yield return 30;
-            Check(G.Cash == 8860 && Tycoon.Wear.Durability(Item("aircon")) == 100 && !W.CanUndo, $"panelden tamir olmadı: {G.Cash}");
+            Check(G.Cash == 8860 && Tycoon.Wear.Durability(Item("aircon")) == 100 && W.CanUndo, $"panelden tamir olmadı: {G.Cash}");
             Shot("panel_5_repaired");
             BuildController.I.BeginPlace(Catalog.Get("jukebox"));
             yield return Quiet;

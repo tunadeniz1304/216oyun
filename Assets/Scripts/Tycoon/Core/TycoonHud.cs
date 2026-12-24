@@ -34,8 +34,8 @@ namespace Casino.Tycoon
         public static readonly (string, string)[] HelpKeys =
         {
             ("Space", "Pause or go on"), ("Esc", "Menu and settings"), ("1 / 2 / 3", "Speed"), ("L", "Turn off the lights at night, only in the first venue"),
-            ("Q / E", "Rotate the item"), ("Shift + Q / E", "Rotate it a little"), ("Shift + click", "Place several"), ("Ctrl + D", "Copy the item"), ("Ctrl + Z", "Undo"), ("Ctrl + Y", "Redo"), ("G", "Snap to grid, on or off"),
-            ("V", "Lower or raise the walls"), ("Z / X", "Turn the camera"), ("F", "Fit the hall on the screen"), ("Right drag, wheel", "Move and zoom the camera")
+            ("Delete", "Sell the item"), ("Q / E", "Rotate the item"), ("Shift + Q / E", "Rotate it a little"), ("Shift + click", "Place several"), ("Ctrl + D", "Copy the item"), ("Ctrl + Z", "Undo"), ("Ctrl + Y", "Redo"), ("G", "Snap to grid, on or off"),
+            ("V", "Lower or raise the walls"), ("Z / X", "Turn the camera"), ("F", "Fit the hall on the screen"), ("W A S D", "Move the camera, or use the arrow keys"), ("Right drag, wheel", "Move and zoom the camera")
         };
         /// Hud'ın yardım penceresini House Edge için doldurur.
         public static void FillHelp(VisualElement help)
@@ -133,7 +133,7 @@ namespace Casino.Tycoon
         void HideTip() { if (tip != null) Show(tip, false); }
         void OpenButton(VisualElement row)
         {
-            open = Box("open", row, true); open.Add(new Icon(Ico.Door, 30)); var t = Box("open-text", open); t.Add(Hud.Text("Open the doors", "open-title")); t.Add(openSub = Hud.Text("", "open-sub"));
+            open = Box("open he-ready", row, true); open.Add(new Icon(Ico.Door, 30)); var t = Box("open-text", open); t.Add(Hud.Text("Open the doors", "open-title")); t.Add(openSub = Hud.Text("", "open-sub"));
             open.RegisterCallback<ClickEvent>(_ => { if (G.WhyClosed() is { } why) { Sfx.Play("no"); Hud.I.Toast(why); } else if (!G.PressOpen()) { Sfx.Play("click"); Door(); } });
         }
 
@@ -145,7 +145,7 @@ namespace Casino.Tycoon
 
         internal void PhaseChanged()
         {
-            ClearPage(); HideTip(); windowOf = null; cashShown = G.Cash; Values(); ShowTimed(); Show(top, G.Phase is not (Phase.Report or Phase.Over)); Show(open, G.Phase == Phase.Day); if (!GameMode.FullScreen) return;
+            ClearPage(); HideTip(); windowOf = null; cashShown = G.Cash; Values(); ShowTimed(); Show(top, G.Phase is not (Phase.Report or Phase.Over)); Show(open, G.Phase == Phase.Day); open.parent.style.translate = new Translate(0, 0); if (!GameMode.FullScreen) return;
             var page = Page("he-dim"); foreach (var s in G.Systems) if (s.DrawPage(G.Phase, page)) return;
             if (G.Phase == Phase.Map) CorePages.Map(page); else if (G.Phase == Phase.Report) CorePages.Report(page, G.Report); else CorePages.Over(page);
         }
@@ -153,11 +153,29 @@ namespace Casino.Tycoon
         VisualElement Page(string cls) { ClearPage(); HideTip(); return scrim = Box("scrim " + cls, layer, true); }
         void ClearPage() { scrim?.RemoveFromHierarchy(); scrim = null; }
 
-        /// Kapı düğmesinin alt yazısı ve rengi: kapalı, soruyor ya da hazır.
+        /// Isı göstergesi bu sayıda ve üstündeyken kapı düğmesi baskını hatırlatır (#501).
+        public const int RaidHeat = 70;
+        public enum DoorLook { Ready, Warn, Ask, Shut }
+        /// Kapı düğmesinin tek satırı: kapalıysa nedeni, sorulacaksa soru, ısı yüksekse baskın, yoksa bu gecenin gideri. Uyarılar üst üste yazılmaz.
+        public static (string text, DoorLook look) DoorLine(Game g)
+        {
+            if (g.WhyClosed() is { } why) return (why, DoorLook.Shut);
+            if (g.AskFirst() is { } ask) return g.Asked ? (ask + ". Click again", DoorLook.Ask) : (ask, DoorLook.Warn);
+            if (g.Find<Costs>() is not { } costs) return ("Ready for the night", DoorLook.Ready);
+            return Mathf.RoundToInt(g.Get(Stat.Heat)) >= RaidHeat ? ($"The police may raid tonight. Costs {Lang.Money(costs.Tonight)}", DoorLook.Warn) : (costs.Bill, DoorLook.Ready);
+        }
         void Door()
         {
-            var why = G.WhyClosed(); var ask = why == null ? G.AskFirst() : null; bool asked = why == null && G.Asked;
-            open.EnableInClassList("he-shut", why != null); open.EnableInClassList("he-ask", asked); openSub.text = why ?? (asked ? ask + ". Click again" : ask) ?? "Ready for the night";
+            var (text, look) = DoorLine(G); openSub.text = text; openSub.EnableInClassList("he-warn", look == DoorLook.Warn);
+            open.EnableInClassList("he-ready", look is DoorLook.Ready or DoorLook.Warn); open.EnableInClassList("he-ask", look == DoorLook.Ask); open.EnableInClassList("he-shut", look == DoorLook.Shut); Aside();
+        }
+        /// Satır uzunsa ya da yazı büyükse düğme iki köşe kutusunun arasına kayar. İlk gecenin rehberi sağında durduğu için o gün sola yaslanır.
+        void Aside()
+        {
+            if (layer.parent.Q(className: "bl") is not { } l || layer.parent.Q(className: "br") is not { } r || !(open.layout.width > 0)) return;
+            const float gap = 12; float least = l.layout.xMax + gap - open.layout.xMin, most = r.layout.xMin - gap - open.layout.xMax;
+            float to = least > most ? (least + most) / 2 : G.Find<FirstNight>()?.Guiding == true ? Mathf.Min(least, 0) : Mathf.Clamp(0, least, most);
+            open.parent.style.translate = new Translate(to, 0);
         }
 
         void Update()

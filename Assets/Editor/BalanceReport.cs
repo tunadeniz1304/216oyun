@@ -29,9 +29,10 @@ namespace Casino.EditorTools
             {
                 foreach (var s in BotPlayer.Styles)
                 {
-                    var list = Play(s, runs, 0, null, i => EditorUtility.DisplayCancelableProgressBar("Denge botu", $"{s.name}: {i} / {runs}", (float)i / runs));
+                    var cards = new CardTally();
+                    var list = Play(s, runs, 0, null, i => EditorUtility.DisplayCancelableProgressBar("Denge botu", $"{s.name}: {i} / {runs}", (float)i / runs), cards: cards);
                     if (list == null) return;
-                    text.AppendLine(Table(s, list));
+                    text.AppendLine(Table(s, list)).AppendLine(cards.Table());
                 }
             }
             finally { EditorUtility.ClearProgressBar(); }
@@ -57,19 +58,22 @@ namespace Casino.EditorTools
                     continue;
                 }
                 var time = Stopwatch.StartNew();
-                var list = Play(s, runs, first, only, null, at, nights);
-                Write($"{s.key}{(only == null ? "" : "_" + only)}{(at == 1 ? "" : "_" + at)}.md", Table(s, list) + $"\nSüre: {time.Elapsed.TotalSeconds:0} sn\n");
+                var cards = new CardTally();
+                var list = Play(s, runs, first, only, null, at, nights, cards);
+                Write($"{s.key}{(only == null ? "" : "_" + only)}{(at == 1 ? "" : "_" + at)}.md", Table(s, list) + "\n" + cards.Table() + $"\nSüre: {time.Elapsed.TotalSeconds:0} sn\n");
             }
         }
 
         /// Tohumlar first'ten başlar, hep aynıdır. step true dönerse yarıda kesilir ve null döner.
-        public static List<BotResult> Play(BotStyle style, int runs, int first = 0, string only = null, Func<int, bool> step = null, int at = 1, int nights = Tuning.Nights)
+        public static List<BotResult> Play(BotStyle style, int runs, int first = 0, string only = null, Func<int, bool> step = null, int at = 1, int nights = Tuning.Nights, CardTally cards = null)
         {
             var list = new List<BotResult>();
             for (int i = 0; i < runs; i++)
             {
                 if (step?.Invoke(i) == true) return null;
-                list.Add(new BotPlayer(style, first + i, nights, only).StartAt(at).Play());
+                var player = new BotPlayer(style, first + i, nights, only).StartAt(at);
+                if (cards != null) player.begin += cards.Watch;
+                list.Add(player.Play());
             }
             return list;
         }
@@ -135,6 +139,62 @@ namespace Casino.EditorTools
                 double each = v.take / (double)v.nights; // maaş ve elektrik düşülmeden
                 t.AppendLine($"| {k[0]} | {HouseEdge.Of(k[2..]).name} | {N(v.nights)} | ${N(each)} | {(each <= 0 ? "-" : (v.price / (double)v.nights / each).ToString("0.0", us))} |");
             }
+            return t.ToString();
+        }
+    }
+
+    /// Hangi kart kaç oyunda geldi (#499)? Oyunu izler, hiçbir şeyi değiştirmez.
+    public class CardTally
+    {
+        /// Oyunun son bölümü: bu geceden sonrası ayrı sayılır.
+        const int Late = Tycoon.Events.LateFrom;
+
+        class Row { public int games, times, open, nights; }
+        readonly SortedDictionary<string, Row> rows = new(StringComparer.Ordinal);
+        int games, early, late, earlyNights, lateNights;
+
+        /// Yeni oyunu izlemeye başlar.
+        public void Watch(Game g)
+        {
+            games++;
+            var events = g.Find<Tycoon.Events>();
+            HashSet<string> came = new(), could = new();
+            OpenCard last = null;
+            foreach (var card in Cards(events)) if (!rows.ContainsKey(card.Id)) rows[card.Id] = new Row();
+            events.Changed += () =>
+            {
+                if (events.Card == null || events.Card == last) return;
+                last = events.Card;
+                var row = rows[last.what.Id];
+                row.times++;
+                if (came.Add(last.what.Id)) row.games++;
+                if (could.Add(last.what.Id)) row.open++; // şartı gece içinde tutan kart (6.6)
+                if (g.Night > Late) late++; else early++;
+            };
+            // şart kapılar açılınca sorulur: o gün gelebilir miydi?
+            g.PhaseChanged += () =>
+            {
+                if (g.Phase != Phase.Night) return;
+                if (g.Night > Late) lateNights++; else earlyNights++;
+                foreach (var card in Cards(events))
+                {
+                    if (g.Venue.tier < card.MinTier || !card.CanHappen()) continue;
+                    rows[card.Id].nights++;
+                    if (could.Add(card.Id)) rows[card.Id].open++;
+                }
+            };
+        }
+
+        static IEnumerable<CardEvent> Cards(Tycoon.Events events) => EventTexts.All.Select(t => events.Find(t.id)).OfType<CardEvent>();
+
+        public string Table()
+        {
+            string Share(int n) => "%" + (100.0 * n / Math.Max(1, games)).ToString("0", CultureInfo.InvariantCulture);
+            string Each(int n, int of) => (n / (double)Math.Max(1, of)).ToString("0.00", CultureInfo.InvariantCulture);
+            var t = new StringBuilder();
+            t.AppendLine($"Gece başına kart: {Late}. geceye kadar {Each(early, earlyNights)}, sonra {Each(late, lateNights)}").AppendLine();
+            t.AppendLine("| Kart | Geldiği oyun | Şartı tutan oyun | Oyun başına kaç kez | Şartı tutan gece, oyun başına |").AppendLine("| --- | --- | --- | --- | --- |");
+            foreach (var (id, r) in rows) t.AppendLine($"| {id} {EventTexts.Get(id).title} | {Share(r.games)} | {Share(r.open)} | {Each(r.times, games)} | {Each(r.nights, games)} |");
             return t.ToString();
         }
     }
