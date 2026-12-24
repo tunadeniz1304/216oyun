@@ -188,6 +188,7 @@ namespace Casino.Tycoon
             Trade(G.Dice("rivals"), ours);
             Compare();
             if (Betting && G.Night >= Data.bet.last) Settle();
+            G.Find<Goals>()?.FirstTonight(Standing == 1); // sıralamadan önce: birinci olunan gece sayılmaz
             if (G.Night % Week == 0) Rank();
         }
 

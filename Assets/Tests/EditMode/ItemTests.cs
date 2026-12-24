@@ -35,6 +35,7 @@ namespace Casino.Tests
             ("aircon", "White,Cream,LightGray,Charcoal", "", ""), ("camera", "White,LightGray,Charcoal,Black", "", "Düz,Sola,Sağa"), ("payphone", "Orange,Yellow,Blue,Red,Charcoal", "", ""), ("wc", "Teal,WallBlush,Navy,GreenDark,White", "", "Lavabo,Klozet"), ("coats", "", Wood, ""),
             ("register", "Cream,RedDark,Navy,GreenDark,Charcoal", Wood, ""), ("chandelier", Glow, Metal, ""), ("jukebox", Glow, Wood, ""), ("radio", "Charcoal,LightGray,Red,Blue,Yellow", Wood, ""),
             ("rocket", Glow, Wood, ""), ("mines", "GreenDark,Navy,Charcoal,RedDark,Teal", "", ""), ("videopoker", "RedDark,Navy,GreenDark,Purple,Charcoal", "", ""), // #330
+            ("trophycup", "", "", ""), ("trophywhale", "", "", ""), ("trophykey", "", "", ""), // #421
         };
 
         static string Join(Swatch s) => s == null ? "" : string.Join(",", s.options); static string Join(string[] v) => v == null ? "" : string.Join(",", v);

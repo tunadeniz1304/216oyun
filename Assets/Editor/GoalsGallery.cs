@@ -51,15 +51,18 @@ namespace Casino.EditorTools
             NextDay();
             yield return Quiet;
 
-            // ---------- ilk tadilat: kart açık pencerenin üstünde ----------
+            // ---------- ilk tadilat: kart pencere kapanınca çıkar ----------
             G.Set(Stat.Cash, 2600, "Test");
             Click(MenuButton("Venue"));
             yield return 5;
             Click(Root.Query(className: "vs-buy").ToList()[0]);
-            for (var e = Party("Do your first renovation"); e.MoveNext();) yield return e.Current;
-            Look("3_renovation");
+            yield return Quiet;
+            Look("3_window");
+            Check(Goals.IsDone(VenueDefs.FirstRenovation) && !GoalsView.I.Celebrating && !Shown(Card), "kart açık pencerenin üstünde");
             Check(Goals.HalfPrice && Root.Query(className: "vs-why").ToList().Any(l => ((Label)l).text == "Was $400"), "sıradaki tadilat ucuzlamadı");
             Click(MenuButton("Venue"));
+            for (var e = Party("Do your first renovation"); e.MoveNext();) yield return e.Current;
+            Look("3_renovation");
             for (var e = Over(); e.MoveNext();) yield return e.Current;
 
             // ---------- eşya elindeyken ve seçiliyken: yalnız çubuk ----------
@@ -188,6 +191,40 @@ namespace Casino.EditorTools
             for (var e = Party("Be number one in the city"); e.MoveNext();) yield return e.Current;
             Look("11_king");
             for (var e = Over(); e.MoveNext();) yield return e.Current;
+
+            // ---------- birinciden sonraki üç hedef ve kupaları ----------
+            Look("12_more_goals");
+            Check(Goals.Open.Select(x => x.key).SequenceEqual(new[] { Goals.StayFirst, Goals.ThreeWhales, Goals.EveryRoom }), "yeni hedefler görünmüyor: " + string.Join(", ", Goals.Open.Select(x => x.key)));
+            Check(Texts(Panel).Contains("0 / 7") && Texts(Panel).Contains("1 / 3"), "sayaçlar: " + string.Join(", ", Texts(Panel)));
+            Click(MenuButton("Rooms"));
+            yield return 6;
+            Click(DevButton("Add every room"));
+            Dev.Toggle();
+            yield return Quiet;
+            PlayGallery.Shot("goals_12_rooms_window");
+            Check(TycoonHud.I.WindowOpen && Goals.IsDone(Goals.EveryRoom) && !Shown(Card), "Rooms açıkken kart görünüyor ya da oda hedefi bitmedi");
+            Click(MenuButton("Rooms"));
+            for (var e = Party("Open all rooms that fit"); e.MoveNext();) yield return e.Current;
+            Look("12_rooms");
+            for (int i = 0; i < 7; i++) Goals.FirstTonight(true);
+            for (var e = Party("Stay first for 7 nights"); e.MoveNext();) yield return e.Current;
+            Goals.HostWhale();
+            Goals.HostWhale();
+            for (var e = Party("Host 3 whales"); e.MoveNext();) yield return e.Current;
+            for (var e = Over(); e.MoveNext();) yield return e.Current;
+            foreach (var t in new[] { Trophies.Cup, Trophies.Whale, Trophies.Key }) Check(W.items.Values.Count(i => i.data.type == t) == 1, t + " asılmadı");
+            var cup = W.items.Values.First(i => i.data.type == Trophies.Cup);
+            BuildController.I.Select(cup);
+            BuildController.I.Delete();
+            BuildController.I.Select(cup);
+            BuildController.I.Duplicate();
+            yield return Quiet;
+            Check(BuildController.I.mode == BuildController.Mode.Idle && W.items.Values.Count(i => i.data.type == Trophies.Cup) == 1, "kupa silindi ya da kopyalandı");
+            PlayGallery.Shot("goals_12_trophy_panel");
+            BuildController.I.Select(null);
+            (IsoCamera.I.target, IsoCamera.I.size) = (cup.transform.position, 3);
+            yield return 90;
+            PlayGallery.Shot("goals_12_trophies");
             for (var e = Both("11_all_done"); e.MoveNext();) yield return e.Current;
             GameRunner.I.ToMenu();
             yield return 5;
