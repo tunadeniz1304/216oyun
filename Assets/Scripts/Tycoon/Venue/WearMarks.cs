@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 
 namespace Casino.Tycoon
 {
-    /// Salondaki işaretler: bozuk eşyanın üstünde küçük kırmızı anahtar (gündüz tıklanınca eşya seçilir),
+    /// Salondaki işaretler: bozuk eşyanın üstünde küçük kırmızı anahtar, gündüz bozulmak üzere olanda sarısı (tıklanınca eşya seçilir),
     /// süren bina olaylarının ikonunda ne olduğu ve bedeli. İkonun kendisini EventView çizer. Kural yazmaz, yalnız gösterir.
     [DefaultExecutionOrder(66)]
     public class WearMarks : MonoBehaviour
@@ -98,7 +98,7 @@ namespace Casino.Tycoon
             return cost > 0 ? $"{name}: {Lang.Money(cost)}" : name;
         }
 
-        // ---------- bozuk duran eşya ----------
+        // ---------- bozuk duran ve bozulmak üzere olan eşya ----------
         void Marks()
         {
             bool day = game.Phase == Phase.Day;
@@ -106,9 +106,11 @@ namespace Casino.Tycoon
             foreach (int id in marks.Keys) goneItems.Add(id);
             foreach (var d in game.Venue.hall.items)
             {
-                if (!Wear.IsBroken(d) || live.Contains(d.id) || !World.I.items.TryGetValue(d.id, out var p) || !p) continue;
+                bool broken = Wear.IsBroken(d);
+                if (!broken && !(day && Wear.Durability(d) < WearNumbers.BreaksUnder) || live.Contains(d.id) || !World.I.items.TryGetValue(d.id, out var p) || !p) continue;
                 goneItems.Remove(d.id);
                 if (!marks.TryGetValue(d.id, out var mark)) marks[d.id] = mark = NewMark(d.id);
+                mark.EnableInClassList("worn", !broken);
                 Put(mark.parent, Top(p));
                 mark.pickingMode = day ? PickingMode.Position : PickingMode.Ignore; // gece tamir edilmez
             }

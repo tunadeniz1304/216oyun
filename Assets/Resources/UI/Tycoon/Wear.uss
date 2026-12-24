@@ -14,6 +14,7 @@
 .wear.broken .wear-say { color: #A32D3B; }
 .wear.broken .wear-value { color: #A32D3B; }
 .btn.wear-repair { margin: 8px 0 0 0; }
+.btn.wear-repair.ask { background-color: #A35F10; border-color: #E8A54E; border-bottom-color: #6E3F08; color: #FFFFFF; }
 .wear.tight { flex-direction: row; align-items: center; }
 .wear.tight .wear-text { flex-grow: 1; flex-basis: 0; }
 .wear.tight .wear-repair { height: 40px; margin: 0 0 0 10px; padding: 0 10px; }
@@ -33,5 +34,6 @@
 /* salondaki işaretler */
 .wear-anchor { position: absolute; width: 0; height: 0; align-items: center; }
 .wear-mark { position: absolute; left: -19px; top: -38px; width: 38px; height: 38px; border-radius: 19px; background-color: #FAFBFC; border-width: 2px; border-color: #C7434F; align-items: center; justify-content: center; color: #C7434F; }
+.wear-mark.worn { border-color: #A35F10; color: #A35F10; }
 .wear-mark:hover { scale: 1.12 1.12; }
 .wear-tag { position: absolute; bottom: 64px; margin: 0; padding: 4px 11px; font-size: 18px; color: #F3EBDD; background-color: rgba(16, 24, 34, 0.92); border-radius: 8px; white-space: nowrap; }

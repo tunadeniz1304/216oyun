@@ -5,7 +5,8 @@ using UnityEngine;
 namespace Casino.Tycoon
 {
     /// Bakım fonunun bir seçeneği. share: bozulabilen eşyaların fiyatından her gece ödenen pay. times: arıza ihtimalinin çarpanı.
-    public class FundLevel { public string name; public float share, times; }
+    /// wear: eşyanın bir gecede yıprandığı puan. Fon yeni eşyada da işe yarasın diye yıpranmayı da yavaşlatır (#541).
+    public class FundLevel { public string name; public float share, times; public int wear; }
 
     /// Yıpranmanın bütün sayıları. Denge işi (#343) yalnız burayı ayarlar.
     /// "Öneri" yazanlar MASTER'da ve kararlarda yok; en küçük makul başlangıç değeridir.
@@ -25,12 +26,12 @@ namespace Casino.Tycoon
         public const float TechnicianPerSkill = .12f;
         /// Öneri: teknisyenin tamir süresi, 1 ve 5 yetenekle.
         public const float SlowRepair = 5, FastRepair = 2.5f;
-        /// Öneri: bakım fonu.
+        /// Öneri: bakım fonu. Yavaşlattığı yıpranma, tamir bedelinden ödenen paya yakın tasarruf ettirir: puan başına fiyatın binde ikisi.
         public static readonly FundLevel[] Fund =
         {
-            new() { name = "None", share = 0, times = 1 },
-            new() { name = "Basic", share = .0025f, times = .6f },
-            new() { name = "Full", share = .005f, times = .3f },
+            new() { name = "None", share = 0, times = 1, wear = PerNight },
+            new() { name = "Basic", share = .0025f, times = .6f, wear = PerNight - 1 },
+            new() { name = "Full", share = .005f, times = .3f, wear = PerNight - 2 },
         };
     }
 
@@ -38,8 +39,8 @@ namespace Casino.Tycoon
     /// Hangi eşyanın ne zaman duracağına burası karar verir; ikonu, süreyi ve bedeli olaylar gösterir (2.1 ve 2.2, BuildingEvents.cs).
     public partial class Wear : GameSystem<Wear.Save>
     {
-        /// fund: WearNumbers.Fund içindeki sıra.
-        [Serializable] public class Save { public int fund; }
+        /// fund: WearNumbers.Fund içindeki sıra. night: aşağıdakilerin ölçüldüğü gece. loss: o gece kaç puan yıprandılar. worst, left: en yıpranmış eşya ve kalan dayanıklılığı.
+        [Serializable] public class Save { public int fund, night, loss, left; public string worst = ""; }
 
         public const string Broken = "Broken";
 
@@ -153,6 +154,8 @@ namespace Casino.Tycoon
             if (Hall != null) foreach (var d in Hall.items) if (ItemStats.Breaks(d.type)) sum += ItemStats.Price(d);
             return sum == 0 || level.share == 0 ? 0 : Mathf.Max(1, Mathf.RoundToInt(sum * level.share));
         }
+        /// Eşyalar bu gece kaç puan yıpranır?
+        public int NightlyWear => WearNumbers.Fund[Level].wear;
         /// Bu gece ödenecek bakım fonu. Giderleri toplayan iş (#316) buradan okur.
         public int FundTonight => FundCost(WearNumbers.Fund[Level]);
 
@@ -223,8 +226,23 @@ namespace Casino.Tycoon
             planned.Clear();
             if (Hall == null) return;
             if (FundTonight is var cost && cost > 0) G.Add(Stat.Cash, -cost, "Maintenance");
-            foreach (var d in Hall.items) if (ItemStats.Breaks(d.type) && !d.broken) d.wear = Mathf.Min(100, d.wear + WearNumbers.PerNight);
+            var tired = new List<ItemData>(); // arıza sınırının altına bu gece inenler
+            foreach (var d in Hall.items)
+            {
+                if (!ItemStats.Breaks(d.type) || d.broken) continue;
+                bool fine = Durability(d) >= WearNumbers.BreaksUnder;
+                d.wear = Mathf.Min(100, d.wear + NightlyWear);
+                if (fine && Durability(d) < WearNumbers.BreaksUnder) tired.Add(d);
+            }
+            if (tired.Count == 1) report.notes.Add($"The {ItemNames.InText(tired[0])} is worn out and can break down. Repair it by day.");
+            else if (tired.Count > 1) report.notes.Add($"{tired.Count} things are worn out and can break down. Repair them by day.");
+            var worst = Worst(d => true);
+            (Data.night, Data.loss, Data.left, Data.worst) = (report.night, NightlyWear, worst == null ? 0 : Durability(worst), worst == null ? "" : ItemNames.InText(worst));
         }
+
+        /// Raporda Upkeep'in altındaki satır: o gece ne kadar yıprandılar, en kötüsü hangisi? Başka gecenin raporuysa ya da yıpranan yoksa null.
+        public string ReportLine(NightReport r) =>
+            Data.night == r.night && !string.IsNullOrEmpty(Data.worst) ? $"Durability -{Data.loss}% tonight. Most worn: {Data.worst}, {Data.left}%" : null;
 
         /// Gece duran eşyaya tıklandı. Süren olayı yoksa sıradaki sistem bakar.
         public override bool Clicked(PlacedItem item)
