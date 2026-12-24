@@ -288,7 +288,7 @@ namespace Casino.Tests
         {
             var all = new Events();
             foreach (var t in EventTexts.All)
-                if (all.Find(t.id) is CardEvent c) Assert.AreEqual(t.id is "8.1" or "8.2" or "8.3" or "8.4" or "8.5", c.Phone, t.id);
+                if (all.Find(t.id) is CardEvent c) Assert.AreEqual(t.id is "8.1" or "8.2" or "8.3" or "8.4" or "8.5" or "8.7", c.Phone, t.id);
         }
 
         [Test] public void A_notice_against_the_rumour_is_printed()

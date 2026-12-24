@@ -563,7 +563,7 @@ Bu ikisi örnek, sayıları ve etkileri kendi işinde belirle. Depoda çalışan
 - Olayın **kaydedilecek verisi** varsa (borç, günler sonra gelen sonuç) onu ayrı bir `GameSystem<T>` yaz; olay sınıfı kayda girmez.
 - Sabit geceler `EventCalendar` içinde.
 - Başka bir sistemden başlatmak: `G.Find<Events>().Start("2.1")` (anlık), `.Open("6.4")` (kart).
-- Denemek: **F1** menüsünde 43 olayın düğmesi var; yazılmayanlar "Not made yet" der.
+- Denemek: **F1** menüsünde 44 olayın düğmesi var; yazılmayanlar "Not made yet" der.
 
 ## Borç
 
