@@ -53,6 +53,8 @@ namespace Casino.Tests
         {
             Clear();
             g.Set(Stat.Heat, 0, "test");
+            Put("hilo"); // krupiyesiz kapı açılmaz
+            g.Find<Staff>().Assign(g.Find<Staff>().ForceHire(Role.Dealer), g.Venue.hall.items[^1].id);
             Assert.IsTrue(g.OpenNight(), g.WhyClosed());
             g.Tick(1);
             Clear();
@@ -61,6 +63,7 @@ namespace Casino.Tests
             Assert.IsNull(events.Try("5.4"));
             Assert.IsTrue(events.Card.stuck);
             events.Continue();
+            g.Tick(.1f); // oyun kart kapanınca, sonraki karede biter
             Assert.AreEqual(Phase.Over, g.Phase);
             Assert.AreEqual(Police.Ending, g.Ending);
         }
