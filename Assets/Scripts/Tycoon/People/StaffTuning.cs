@@ -12,6 +12,8 @@ namespace Casino.Tycoon
         public const int ApprenticeWage = 15, ApprenticeLoyalty = 5;
         public const int HireLoyaltyMin = 2, HireLoyaltyMax = 4;
         public const float QuitChance = .5f;
+        public const int HireFeeMin = 20, TrainNights = 5;
+        public const float HireFeeShare = .5f;
 
         // ---------- rollerin etkisi: Staff.Mods ve işe alma ekranı aynı sayıyı okur ----------
         public const float WaiterDrinks = .04f, BartenderDrinks = .1f, AccountantCosts = .03f;
@@ -40,11 +42,11 @@ namespace Casino.Tycoon
             Role.Guard => "fewer fights and robberies.",
             Role.Waiter => "earns more from drinks when the bar is open.",
             Role.Janitor => "keeps the hall clean, so guests enjoy the night more.",
-            Role.Technician => "repairs broken items and keeps them from breaking.",
+            Role.Technician => "repairs broken items after their first night and keeps them from breaking.",
             Role.Bartender => "opens the bar and sells drinks.",
             Role.Doorman => "turns away cheats and undercover police.",
             Role.Manager => "keeps your old venue open and earning.",
-            Role.Accountant => $"lowers rent and electricity. Paying Haydar lowers Heat {Percent(PoliceNumbers.HiddenBribe - 1)} more.",
+            Role.Accountant => $"lowers rent and electricity. Paying Haydar lowers Heat {Percent(PoliceNumbers.HiddenBribe - 1)} more; tax bribes add no Heat.",
             _ => "draws guests to your stage."
         };
 
@@ -97,6 +99,12 @@ namespace Casino.Tycoon
             var (min, max) = Range(r);
             return Mathf.RoundToInt(Mathf.Lerp(min, max, (skill - 1f) / (MaxLevel - 1)));
         }
+
+        /// İşe alımda peşin ödenen başlangıç bedeli: yarım gecelik maaş, en az HireFeeMin.
+        public static int HireFee(Role r, int skill) => Mathf.Max(HireFeeMin, Mathf.RoundToInt(Wage(r, skill) * HireFeeShare));
+
+        /// Bir çalışanı bir yetenek puanı eğitmenin bedeli.
+        public static int TrainPrice(Role r, int skill) => skill >= MaxLevel ? 0 : Wage(r, skill + 1) * TrainNights;
 
         /// En çok kaç kişi. Barmen salondaki bar sayısıyla sınırlı, krupiye sınırsız.
         public static int Max(Role r) => r switch
