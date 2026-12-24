@@ -121,8 +121,143 @@ namespace Casino.EditorTools
             }
         }
 
+        // ---------- ünlü şarkıcı gecesi (#427) ----------
+        [MenuItem("Casino/Ünlü Şarkıcı Galerisi")]
+        public static void Star() => PlayGallery.Run("ÜNLÜ", StarWalk);
+
+        /// Döşenmiş kumarhanede tutma düğmesi, prova, dolu gece, rapor ve bekleme. Resimler Builds/star_*.png.
+        static IEnumerator StarWalk()
+        {
+            GameRunner.I.StartNew();
+            yield return 5;
+            Check(G.Find<Moving>().Jump(3) == null, "kumarhaneye geçilemedi");
+            IntroStage.I.End();
+            G.Core.seed = 427;
+            Check(CasinoVenue.Furnish(G) == 0, "eşyaların hepsi sığmadı");
+            G.Set(Stat.Cash, 20000, "Test");
+            G.Set(Stat.Reputation, 60, "Test");
+            var star = G.Find<StarNight>();
+
+            // ---------- tutma ----------
+            Click(MenuButton("Staff"));
+            yield return 5;
+            Click(StaffButton("Hire"));
+            yield return 5;
+            Click(Root.Query(className: "staff-role-btn").ToList().Last());
+            yield return 10;
+            Check(BookButton.ClassListContains("off"), "parasız tutma düğmesi açık");
+            Shot("star_poor");
+            Click(BookButton);
+            yield return 5;
+            Check(!star.Booked && Root.Q<Label>(className: "toast-in").text == "Not enough cash", "parasız tutuldu ya da nedeni yazmadı");
+            G.Set(Stat.Cash, 60000, "Test");
+            Click(StaffButton("Hire"));
+            yield return 10;
+            Shot("star_hire");
+            LangGallery.Look("ünlü");
+            Fits("star_hire");
+            Size(1920, 1080);
+            yield return 20;
+            Shot("star_hire_1080");
+            Fits("star_hire_1080");
+            Size(1280, 720);
+            yield return 5;
+            int plain = Plan();
+            Click(BookButton);
+            yield return 10;
+            Check(star.Booked && G.Cash == 60000 - StarNumbers.Fee, $"tutulmadı: {G.Cash}");
+            Shot("star_booked");
+            TycoonHud.I.CloseWindow();
+
+            // ---------- prova ----------
+            var stage = Rooms.Area(RoomKind.Stage).Value;
+            Look(stage, 3.4f);
+            for (float t = Time.unscaledTime + 40; Time.unscaledTime < t && BodyOf(StarNight.Person)?.Using != true;) yield return 1;
+            yield return 60;
+            Shot("star_day");
+            Check(BodyOf(StarNight.Person) is { Using: true } on && on.seat.spec.kind == SeatKind.Singer, "ünlü mikrofonda değil");
+            Check(Body(true)?.Using == true, "piyanist yerinde değil");
+
+            // ---------- gece ----------
+            Debug.Log($"ÜNLÜ müşteri: {plain} -> {Plan()}");
+            G.Find<Events>().Data.waiting.Clear();
+            Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed());
+            Hud.I.SetSpeed(1);
+            yield return 20;
+            Shot("star_opening");
+            int most = 0;
+            bool shot = false;
+            while (G.Phase == Phase.Night)
+            {
+                G.Find<Events>().Data.waiting.Clear();
+                int now = G.Find<RoomVisits>().Watching;
+                most = Mathf.Max(most, now);
+                if (!shot && now >= 5 && G.Clock > 25)
+                {
+                    shot = true;
+                    Look(stage, 3.4f);
+                    yield return 40;
+                    Shot("star_show");
+                    IsoCamera.I.Frame();
+                    yield return 40;
+                    Shot("star_night");
+                    Debug.Log($"ÜNLÜ kare: {Time.smoothDeltaTime * 1000:0.0} ms, {Crowd.I.all.Count} insan");
+                }
+                yield return 1;
+            }
+            Debug.Log($"ÜNLÜ seyirci: aynı anda en çok {most}, {G.Find<NightShift>().Sim.Guests.Count} müşteri");
+            Check(shot, $"sahneyi seyreden az: {most}");
+            while (G.Phase == Phase.Closing) yield return 1;
+
+            // ---------- rapor ----------
+            yield return 30;
+            Shot("star_report");
+            var rows = Root.Query<Label>(className: "rp-name").ToList().Select(l => l.text).ToList();
+            Check(rows.Contains(StarNight.Fee) && rows.Contains(StarNight.Tickets), "raporda ünlünün satırları yok");
+
+            // ---------- bekleme, kayıttan devam edince de ----------
+            G.NextDay();
+            yield return 5;
+            GameRunner.I.ToMenu();
+            yield return 5;
+            GameRunner.I.Continue();
+            for (var e = Wait(4); e.MoveNext();) yield return e.Current;
+            G.Set(Stat.Cash, 60000, "Test");
+            Check(BodyOf(StarNight.Person) == null && G.Find<StarNight>().Wait == StarNumbers.Rest, "ünlü gitmedi ya da bekleme kayboldu");
+            Check(Body(false)?.Using == true, "mekânın şarkıcısı mikrofona dönmedi");
+            Click(MenuButton("Staff"));
+            yield return 5;
+            Click(StaffButton("Hire"));
+            yield return 5;
+            Click(Root.Query(className: "staff-role-btn").ToList().Last());
+            yield return 10;
+            Shot("star_wait");
+            TycoonHud.I.CloseWindow();
+
+            // ---------- F1 ----------
+            var dev = Object.FindAnyObjectByType<DevMenu>();
+            dev.Toggle();
+            yield return 5;
+            var button = Root.Q(className: "he-dev").Query(className: "btn").ToList().Find(b => b.Q<Label>()?.text == "Star singer tonight");
+            Root.Q(className: "he-dev").Q<ScrollView>().ScrollTo(button);
+            yield return 10;
+            Shot("star_f1");
+            Click(button);
+            yield return 5;
+            Check(G.Find<StarNight>().Booked, "F1 düğmesi tutmadı");
+        }
+
+        static Agent BodyOf(Worker w) => Crowd.I.all.Find(a => a.worker == w && !a.wantsOut);
+        static VisualElement StaffButton(string text) => Root.Query(className: "staff-btn").ToList().Find(b => b.Q<Label>()?.text == text);
+        static VisualElement BookButton => Root.Q(className: "book");
+        static void Fits(string name)
+        {
+            Rect screen = Root.worldBound, window = Root.Q(className: "he-window").worldBound, last = Root.Q(className: "refresh").worldBound;
+            Check(window.yMin >= screen.yMin && window.yMax <= screen.yMax && last.yMax <= window.yMax, $"{name}: pencere taşıyor, {window}, son düğme {last}");
+        }
+
         static int Plan() => G.Find<NightShift>().Plan().guests;
-        static Agent Body(bool pianist) => Crowd.I.all.Find(a => a.worker is { } w && w.Role == Role.Singer && w.pianist == pianist);
+        static Agent Body(bool pianist) => Crowd.I.all.Find(a => a.worker is { } w && w != StarNight.Person && w.Role == Role.Singer && w.pianist == pianist);
         static void Look(Rect r, float size) => (IsoCamera.I.target, IsoCamera.I.size) = (new Vector3(r.center.x, 0, r.center.y + .4f), size);
         static IEnumerator Wait(float seconds) { for (float t = Time.unscaledTime + seconds; Time.unscaledTime < t;) yield return 1; }
 

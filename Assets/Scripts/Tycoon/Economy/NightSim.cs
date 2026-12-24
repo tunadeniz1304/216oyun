@@ -11,6 +11,8 @@ namespace Casino.Tycoon
         public bool bar; public float drinkTimes = 1;
         /// VIP odaya gelen zengin müşteriler, guests'in üstüne.
         public int vips;
+        /// Ünlü şarkıcı gecesi (#427): yer bulamayan sahneyi seyreder, küsmez.
+        public bool show;
         /// Tip başına çarpan. Boşsa ya da tip yoksa 1.
         public Dictionary<GuestType, float> pull;
     }
@@ -122,7 +124,7 @@ namespace Casino.Tycoon
             if (Kept(g)) return;
             if (Plan.bar && (g.thirst -= Step) <= 0) { g.thirst = 25 + (float)dice.NextDouble() * 20; int pay = (int)Math.Round((NightNumbers.DrinkMin + dice.NextDouble() * (NightNumbers.DrinkMax - NightNumbers.DrinkMin)) * Plan.drinkTimes); Drinks += pay; Drank?.Invoke(g, pay); }
             if (g.table is { open: false }) Stand(g);
-            if (g.table == null) { if (Choose(g) is { } t) { g.table = t; t.players.Add(g); g.waited = 0; g.next = NightNumbers.WalkTime; g.bet = Bet(g, t); Seated?.Invoke(g); } else if ((g.waited += Step) > NightNumbers.Patience) Go(g, g.hands > 0 ? Leave.Done : Leave.NoSeat); return; }
+            if (g.table == null) { if (Choose(g) is { } t) { g.table = t; t.players.Add(g); g.waited = 0; g.next = NightNumbers.WalkTime; g.bet = Bet(g, t); Seated?.Invoke(g); } else if ((g.waited += Step) > NightNumbers.Patience) Go(g, g.hands > 0 || Plan.show ? Leave.Done : Leave.NoSeat); return; }
             if ((g.next -= Step) <= 0) { Hand(g); if (g.why != Leave.None) return; }
             if ((g.stay -= Step) <= 0) Go(g, Leave.Done);
         }

@@ -72,6 +72,9 @@ namespace Casino.Tycoon
             _ => null
         };
 
+        /// Ünlü şarkıcının (StarNight) getirdiği, işe alma ekranında.
+        public static string AboutStar => $"Up to {Percent(StarNumbers.Demand - 1)} more guests, {Lang.Money(StarNumbers.Ticket)} tickets, reputation +{StarNumbers.Reputation}, then {StarNumbers.Rest} nights away.";
+
         static string Percent(float share) => Mathf.RoundToInt(share * 100) + "%";
 
         static (int min, int max) Range(Role r) => r switch

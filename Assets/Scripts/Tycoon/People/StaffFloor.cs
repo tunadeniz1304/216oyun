@@ -41,6 +41,7 @@ namespace Casino.Tycoon
         static bool Employed(Staff s, Agent a) => a.worker != null && !a.wantsOut && Has(s, a.worker);
         static bool Has(Staff s, Worker w)
         {
+            if (w == StarNight.Star) return true; // bu geceki ünlü şarkıcı personel değildir ama salondadır
             foreach (var x in s.All) if (x == w) return true;
             return false;
         }
@@ -78,6 +79,7 @@ namespace Casino.Tycoon
             }
 
             foreach (var w in s.All) if (!present.Contains(w)) Spawn(s, w, inside);
+            if (StarNight.Star is { } star && !present.Contains(star)) Spawn(s, star, inside);
 
             foreach (var a in C.all)
             {
@@ -114,6 +116,7 @@ namespace Casino.Tycoon
                         if (seat.spec.kind == SeatKind.Dealer) return Agent.Reachable(seat) ? seat : null;
                     return null;
                 case Role.Bartender: return Post(a, SeatKind.Bartender, SeatKind.Bartender);
+                case Role.Singer when !a.worker.pianist && StarNight.Star is { } star && a.worker != star: return null; // mikrofon bu gece ünlünün
                 case Role.Singer: { var kind = a.worker.pianist ? SeatKind.Pianist : SeatKind.Singer; return Post(a, kind, kind); }
                 default: return null;
             }
