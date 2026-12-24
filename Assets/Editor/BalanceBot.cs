@@ -36,6 +36,8 @@ namespace Casino.EditorTools
         public float closeHeat = 101;
         /// Isı baskın getirecek kadar yüksekse kasada kurtuluş parası tutar.
         public bool raidMoney;
+        /// Bu kadar masa çalışana kadar yalnız bir gecelik gideri yedekte tutar: tek masayla bekleyen oyun yerinde sayar (#500).
+        public int firstTables;
         /// Kumarhanede biriken parayla ünlü şarkıcı tutar (#427): ücreti boştaki paranın en çok bu kadarı olabilir. 0: hiç tutmaz.
         public float star;
         /// Boşta duran parayla salonu genişletir (#449) ve kalan odaları açar (#421).
@@ -405,6 +407,8 @@ namespace Casino.EditorTools
         // ---------- alışveriş ----------
         int Nightly => costs.RentDue + costs.PowerDue + costs.WagesDue;
         int Reserve => Mathf.Max(Mathf.RoundToInt(style.bank * Budget + style.reserveNights * Nightly), Raid);
+        /// Alışverişte kasada bırakılan.
+        int Kept => Hall.items.Count(Runs) < style.firstTables ? Mathf.Max(Nightly, Raid) : Reserve;
         /// Baskına ayrılan: rüşvet sabit tutardır (#414), kasada yoksa verilemez. Isı 60'ı geçince avukatın parası da hazır durur.
         int Raid => RaidAt(Tier);
         /// Taşınırken yeni mekânın tutarı sorulur: taşınıp parasız kalan ilk baskında biter.
@@ -440,14 +444,14 @@ namespace Casino.EditorTools
                 }
                 else
                 {
-                    int free = g.Cash - Reserve;
+                    int free = g.Cash - Kept;
                     float horizon = Mathf.Min(style.payback, Left - 1);
                     deals.RemoveAll(d => !d.must && (saving || d.gain <= 0 || d.price > d.gain * horizon));
                     pick = deals.Where(d => d.must).OrderBy(d => d.price).FirstOrDefault();
                     if (pick != null && pick.price > free) break; // hedef için biriktir
                     // en çok kazandıracak olan; ona para yetmiyorsa ancak bedelini hemen çıkaran küçük bir şey
                     pick ??= deals.OrderByDescending(d => d.gain * horizon - d.price).FirstOrDefault();
-                    if (pick != null && pick.price > free && Invest(pick.price - free)) free = g.Cash - Reserve;
+                    if (pick != null && pick.price > free && Invest(pick.price - free)) free = g.Cash - Kept;
                     if (pick != null && pick.price > free) pick = deals.Where(d => d.price <= free && d.price < d.gain * Quick && d.price * 4 <= pick.price).OrderBy(d => d.price / d.gain).FirstOrDefault();
                 }
                 if (pick == null || !pick.buy()) break;
