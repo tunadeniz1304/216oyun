@@ -115,8 +115,8 @@ namespace Casino
             for (int i = 0; i < 2; i++) k.Box(V(x + i * .004f, y + .014f + i * .026f, z), V(.13f, .026f, .1f), Pal.White, .01f); k.Box(V(x + .004f, y + .0405f, z), V(.024f, .028f, .103f), stripe, .01f);
         }
 
-        /// Modeli bulunduğu yere göre değişen eşya: içki rafı kumarhanede aynalı ve altın kapaklıdır. Ayrı ürün değildir, fiyatı ve etkisi aynı. Model önbelleğinin anahtarına eklenir.
-        public static string Local(ItemData d) => d.type == "barshelf" && InCasino ? "|casino" : "";
+        /// Modeli bulunduğu yere göre değişen eşya: içki rafı kumarhanede aynalı ve altın kapaklıdır. Ayrı ürün değildir, fiyatı ve etkisi aynı. Slot sırasının üç gövdesi yalnız House Edge'dedir. Model önbelleğinin anahtarına eklenir.
+        public static string Local(ItemData d) => d.type == "barshelf" && InCasino ? "|casino" : d.type == "slot" && GameMode.HouseEdge ? "|he" : "";
         static bool InCasino => GameMode.HouseEdge && Tycoon.Game.I?.Venue is { } v && v.hall.room.look == Tycoon.CasinoVenue.Look;
 
         /// Kumaş yüzeyli masa gövdesi: ayak, etek, yastıklı kenar, çuha.
@@ -229,6 +229,9 @@ namespace Casino
 
         // ---------- slotlar ----------
 
+        /// Gövdeler soldan sağa sırayla döner: kuleli, kemerli, düğmeli. Dükkânın sırası üç makinedir (FixedSize), yan yana iki sıra da düzeni sürdürür. Eski modlarda hepsi kulelidir.
+        static int SlotBody(int i) => GameMode.HouseEdge ? i % 3 : 0;
+
         public static void Slots(Shape s)
         {
             int n = RoundToInt(s.L); const float gap = .74f; bool mixed = s.d.variant == 4;
@@ -236,7 +239,7 @@ namespace Casino
             for (int i = 0; i < n; i++)
             {
                 float x = (i - (n - 1) / 2f) * gap; int v = mixed ? i % 4 : s.d.variant;
-                Slot(s.k, V(x, 0, .25f), mixed ? mix[v] : s.A, v, s.Part(Tycoon.TableBets.Still, V(x, 0, .25f)));
+                Slot(s.k, V(x, 0, .25f), mixed ? mix[v] : s.A, v, s.Part(Tycoon.TableBets.Still, V(x, 0, .25f)), SlotBody(i));
                 var c = new ScreenCanvas(ScreenArt.Frame("slot")); ScreenArt.Draw(c, "slot", null, 0, v); c.Into(s.Part(MachineScreen.Reels(i), V(x, 0, .25f)));
                 Stool(s.k, V(x, 0, -.5f), 0, Pal.Red, .44f); s.Seat(V(x, 0, -.5f), 0, .45f, SeatKind.Slot);
             }
@@ -245,28 +248,74 @@ namespace Casino
         }
 
         /// still: eski modların basılı makaraları; House Edge'de yerinde canlı ekran durur (MachineScreen).
-        static void Slot(MeshKit k, Vector3 at, Pal c, int v, MeshKit still)
+        /// body: 0 üst kuleli, 1 kulesiz kemerli, 2 kol yerine düğme panelli. Ekran üçünde de aynı yerde, dış ölçüyü kuleli olan belirler.
+        static void Slot(MeshKit k, Vector3 at, Pal c, int v, MeshKit still, int body)
         {
             k.Push(at);
-            k.Box(V(0, .3f, .06f), V(.62f, .6f, .48f), Pal.Charcoal, .025f);
-            k.Box(V(0, .31f, -.185f), V(.54f, .42f, .02f), Pal.Gold, .008f); k.Print("belly" + v, V(0, .31f, -.1965f), V(.49f, 0, 0), V(0, .37f, 0), Vector3.back, Sub.Screen);
-            k.Box(V(0, .025f, .04f), V(.65f, .05f, .52f), Pal.Black, .01f);
-            k.Push(V(0, .64f, -.1f), Quaternion.Euler(-14, 0, 0));
-            k.Box(V(0, 0, 0), V(.62f, .08f, .38f), c, .025f); k.Box(V(0, .042f, -.02f), V(.52f, .012f, .24f), Pal.Charcoal, .005f);
-            Pal[] btn = { Pal.Red, Pal.Yellow, Pal.Green, Pal.Blue, Pal.White };
-            for (int i = 0; i < 5; i++) k.Cylinder(V(-.2f + i * .1f, .046f, -.06f), i == 4 ? .036f : .028f, .018f, btn[i], 10, .005f);
-            k.Pop();
+            if (body == 2) SlotDesk(k, c, v);
+            else
+            {
+                k.Box(V(0, .3f, .06f), V(.62f, .6f, .48f), body == 1 ? c : Pal.Charcoal, .025f);
+                k.Box(V(0, .31f, -.185f), V(.54f, .42f, .02f), Pal.Gold, .008f); k.Print("belly" + v, V(0, .31f, -.1965f), V(.49f, 0, 0), V(0, .37f, 0), Vector3.back, Sub.Screen);
+                k.Box(V(0, .025f, .04f), V(.65f, .05f, .52f), Pal.Black, .01f);
+                k.Push(V(0, .64f, -.1f), Quaternion.Euler(-14, 0, 0));
+                k.Box(V(0, 0, 0), V(.62f, .08f, .38f), c, .025f); k.Box(V(0, .042f, -.02f), V(.52f, .012f, .24f), Pal.Charcoal, .005f);
+                Pal[] btn = { Pal.Red, Pal.Yellow, Pal.Green, Pal.Blue, Pal.White };
+                for (int i = 0; i < 5; i++) k.Cylinder(V(-.2f + i * .1f, .046f, -.06f), i == 4 ? .036f : .028f, .018f, btn[i], 10, .005f);
+                k.Pop();
+            }
             k.Push(V(0, .66f, .08f), Quaternion.Euler(5, 0, 0));
-            k.Box(V(0, .31f, .02f), V(.62f, .62f, .38f), c, .03f); k.Box(V(0, .33f, -.172f), V(.54f, .5f, .02f), Pal.Gold, .008f);
+            if (body == 1) SlotArch(k, c, v); else k.Box(V(0, .31f, .02f), V(body == 2 ? .57f : .62f, .62f, .38f), c, .03f);
+            k.Box(V(0, .33f, -.172f), V(.54f, .5f, .02f), Pal.Gold, .008f);
             var f = ScreenArt.Frame("slot"); still.Print("reel" + v, f.at, V(f.w, 0, 0), f.Rot * V(0, f.h, 0), f.Out, Sub.Screen);
+            if (body == 0) SlotTower(k, c, v); else if (body == 2) SlotDisc(k, c, v);
+            k.Pop();
+            if (body != 2)
+            {
+                k.Push(V(.33f, .86f, .04f)); k.Push(Vector3.zero, Quaternion.Euler(0, 0, -90)); k.Cylinder(Vector3.zero, .05f, .03f, Pal.Gold, 12); k.Pop();
+                k.Rod(V(.03f, 0, 0), V(.045f, .27f, -.07f), .013f, Pal.Steel, 6); k.Ellipsoid(V(.045f, .3f, -.078f), Vector3.one * .042f, Pal.Red, 12, 8); k.Pop();
+            }
+            k.Pop();
+        }
+        /// Işıklı tabela ve tepe lambası.
+        static void SlotTower(MeshKit k, Pal c, int v)
+        {
             k.Box(V(0, .73f, .03f), V(.66f, .24f, .34f), Pal.Charcoal, .035f); k.Box(V(0, .73f, -.142f), V(.6f, .2f, .02f), Pal.Gold, .008f);
             k.Print("marquee" + v, V(0, .73f, -.154f), V(.55f, 0, 0), V(0, .165f, 0), Vector3.back, Sub.Screen);
             k.Box(V(0, .87f, .03f), V(.5f, .05f, .26f), c, .02f); k.Cylinder(V(0, .89f, .03f), .055f, .03f, Pal.Gold, 12);
             var old = k.S; k.S = Sub.Glow; k.Lathe(new[] { P(.045f, .92f), P(.045f, .97f), P(.03f, .995f), P(0, 1f) }.Shift(0, 0, .03f, k), 12, Pal.GlowRed); EndShift(k); k.S = old;
-            k.Pop();
-            k.Push(V(.33f, .86f, .04f)); k.Push(Vector3.zero, Quaternion.Euler(0, 0, -90)); k.Cylinder(Vector3.zero, .05f, .03f, Pal.Gold, 12); k.Pop();
-            k.Rod(V(.03f, 0, 0), V(.045f, .27f, -.07f), .013f, Pal.Steel, 6); k.Ellipsoid(V(.045f, .3f, -.078f), Vector3.one * .042f, Pal.Red, 12, 8); k.Pop();
-            k.Pop();
+        }
+        /// Tepesi yuvarlak dolap, önünde kemeri dolanan ışıklı boru.
+        static void SlotArch(MeshKit k, Pal c, int v)
+        {
+            const int n = 10; var o = new Vector2[n + 3]; var tube = new Vector3[n + 3];
+            for (int i = 0; i <= n; i++) { float a = i * PI / n; o[i] = new(Cos(a) * .31f, .58f + Sin(a) * .23f); tube[i + 1] = V(Cos(a) * .287f, .58f + Sin(a) * .205f, -.176f); }
+            o[n + 1] = new(-.31f, 0); o[n + 2] = new(.31f, 0); tube[0] = V(.287f, .08f, -.176f); tube[n + 2] = V(-.287f, .08f, -.176f);
+            k.Push(Vector3.zero, Quaternion.Euler(-90, 0, 0)); k.Slab(o, -.2f, .17f, c, .025f); k.Pop();
+            var old = k.S; k.S = Sub.Glow; k.Tube(tube, .012f, Pal.GlowWarm, 6); k.S = old;
+            k.Box(V(0, .67f, -.17f), V(.4f, .12f, .02f), Pal.Gold, .008f); k.Print("marquee" + v, V(0, .67f, -.1815f), V(.37f, 0, 0), V(0, .095f, 0), Vector3.back, Sub.Screen, new Rect(.12f, .3f, .76f, .4f));
+        }
+        /// İnce ayak, iki yanı saran levhalar ve öne uzanan geniş düğme paneli.
+        static void SlotDesk(MeshKit k, Pal c, int v)
+        {
+            k.Box(V(0, .025f, .06f), V(.6f, .05f, .5f), Pal.Black, .01f); k.Box(V(0, .3f, .1f), V(.46f, .56f, .38f), Pal.Charcoal, .025f);
+            k.Box(V(0, .34f, -.095f), V(.42f, .23f, .02f), Pal.Gold, .008f); k.Print("marquee" + v, V(0, .34f, -.1065f), V(.38f, 0, 0), V(0, .19f, 0), Vector3.back, Sub.Screen);
+            foreach (int e in new[] { -1, 1 }) SidePanel(k, e * .3f, .05f, c, new(.53f, .28f), new(.53f, -.2f), new(.59f, -.35f), new(.625f, -.385f), new(.69f, -.39f), new(.735f, -.355f), new(.85f, -.19f), new(1.27f, -.1f), new(1.29f, -.08f), new(1.29f, .28f));
+            k.Push(V(0, .65f, -.21f), Quaternion.Euler(-12, 0, 0)); k.Box(Vector3.zero, V(.56f, .08f, .36f), c, .02f); k.Box(V(0, .041f, 0), V(.53f, .012f, .32f), Pal.Charcoal, .005f);
+            k.Cylinder(V(.16f, .045f, -.01f), .082f, .014f, Pal.Gold, 16, .005f); var old = k.S; k.S = Sub.Glow; k.Cylinder(V(.16f, .055f, -.01f), .064f, .026f, Pal.GlowRed, 16, .01f);
+            for (int i = 0; i < 6; i++) k.Box(V(-.2f + i % 3 * .1f, .053f, i < 3 ? .055f : -.055f), V(.078f, .022f, .078f), i < 3 ? Pal.GlowWarm : Pal.GlowBlue, .008f);
+            k.S = old; k.Pop();
+        }
+        /// Tepedeki yuvarlak tabela: oyunun simgesi, çevresinde ışıklı halka.
+        static void SlotDisc(MeshKit k, Pal c, int v)
+        {
+            k.Box(V(0, .625f, .02f), V(.26f, .04f, .16f), Pal.Gold, .012f);
+            k.Push(V(0, .803f, .02f), Quaternion.Euler(-90, 0, 0)); k.Lathe(new[] { P(0, -.05f), P(.17f, -.05f), P(.182f, -.035f), P(.182f, .035f), P(.17f, .05f), P(0, .05f) }, 20, (i, _) => i is 0 ? c : Pal.Gold);
+            var old = k.S; k.S = Sub.Glow; k.Lathe(new[] { P(.17f, .052f), P(.148f, .054f) }, 20, Pal.GlowWarm); k.S = Sub.Screen;
+            // belly resminin ortası (simge) yuvarlak kesilir; resim eni boyunun iki katı
+            var r = PrintAtlas.Get("belly" + v); var p = new List<Vector3> { V(0, .056f, 0) }; var uv = new List<Vector2> { r.center }; var tri = new List<int>();
+            for (int i = 0; i < 20; i++) { float a = i * PI / 10; p.Add(V(Sin(a) * .15f, .056f, Cos(a) * .15f)); uv.Add(r.center + new Vector2(Sin(a) * r.width * .245f, Cos(a) * r.height * .49f)); tri.AddRange(new[] { 0, i + 1, (i + 1) % 20 + 1 }); }
+            k.Raw(p, uv, tri, Vector3.up); k.S = old; k.Pop();
         }
 
         // ---------- oturma ----------
