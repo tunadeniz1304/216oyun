@@ -64,7 +64,7 @@ namespace Casino
 
         /// House Edge'de çay ocağının başında kimse durmaz: barmen ilk boş yere gider (StaffFloor), o da bar tezgâhı olsun. Eski modlarda çaycı orada durur.
         static bool NoStaff(ItemData d) => d.type == "tea" && GameMode.HouseEdge;
-        static string Key(ItemData d) => NoStaff(d) ? d.ShapeKey + "|he" : d.ShapeKey;
+        static string Key(ItemData d) => (NoStaff(d) ? d.ShapeKey + "|he" : d.ShapeKey) + Shapes.Local(d);
 
         void Rebuild(ItemData d)
         {
