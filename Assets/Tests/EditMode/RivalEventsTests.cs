@@ -12,7 +12,7 @@ namespace Casino.Tests
 
         [TearDown] public void Down() { Game.Close(); Sim.Hold = false; }
 
-        static Events Cards() => new(new PriceCutEvent(), new CheatRumourEvent(), new PoachEvent(), new WeekBetEvent(), new FreeTeaEvent(), new RivalRaidEvent());
+        static Events Cards() => new(new PriceCutEvent(), new CheatRumourEvent(), new PoachEvent(), new WeekBetEvent(), new FreeTeaEvent(), new RivalRaidEvent(), new RivalShowEvent());
 
         void Open(int tier = 2, int cash = 5000)
         {
@@ -35,15 +35,39 @@ namespace Casino.Tests
         ModLine Line(string why) => g.Explain(Mod.Demand).SingleOrDefault(l => l.why == why);
 
         // ---------- 8.1 fiyat kırma ----------
-        [Test] public void Cutting_prices_only_costs_money()
+        [Test] public void Cutting_prices_brings_guests_for_one_night_and_keeps_less_of_each_bet()
         {
             Open();
             float demand = g.Value(Mod.Demand), appeal = Of(District.Market).appeal;
             Show("8.1");
             Answer("cut");
             Assert.AreEqual(5000 - RivalNumbers.Cut[1], g.Cash);
-            Assert.AreEqual(demand, g.Value(Mod.Demand));
+            Assert.AreEqual(demand * 1.1f, g.Value(Mod.Demand), .001f);
+            Assert.AreEqual(.95f, g.Value(Rivals.EdgeTimes), .001f);
             Assert.AreEqual(appeal, Of(District.Market).appeal);
+            Night();
+            Assert.IsNull(Line("Lower prices"));
+            Assert.AreEqual(1, g.Value(Rivals.EdgeTimes));
+        }
+
+        /// Gecenin gerçek planı: daha çok müşteri, daha düşük kasa payı.
+        [Test] public void The_night_after_a_price_cut_has_more_guests()
+        {
+            events = Cards();
+            rivals = new Rivals();
+            var shift = new NightShift();
+            g = Make.Map(events, rivals, shift);
+            g.MoveIn(Make.Room(2), 0);
+            g.Set(Stat.Cash, 5000, "test");
+            g.Set(Stat.Reputation, 60, "test");
+            for (int i = 0; i < 12; i++) { var d = Catalog.Get("roulette").NewData(); d.id = 100 + i; g.Venue.hall.items.Add(d); }
+            var before = shift.Plan();
+            Show("8.1");
+            Answer("cut");
+            var after = shift.Plan();
+            Assert.AreEqual(before.guests * 1.1f, after.guests, 1.01f);
+            Assert.Greater(after.guests, before.guests);
+            for (int i = 0; i < 12; i++) Assert.AreEqual(before.tables[i].edge * .95f, after.tables[i].edge, .0001f);
         }
 
         [Test] public void Adverts_last_three_nights()
@@ -285,6 +309,34 @@ namespace Casino.Tests
             Assert.AreEqual(.75f, Line("Free tea next door").times, .001f);
             Night();
             Assert.IsNull(Line("Free tea next door"));
+        }
+
+        // ---------- 8.7 gösteri gecesi ----------
+        [Test] public void The_casino_gets_a_show_night_instead_of_tea()
+        {
+            for (int tier = 1; tier <= 3; tier++)
+            {
+                Open(tier);
+                Assert.AreEqual(tier <= 2, events.Find("8.5").CanHappen(), $"çay, {tier}. mekân");
+                Assert.AreEqual(tier == 3, events.Find("8.7").CanHappen(), $"gösteri, {tier}. mekân");
+                Assert.AreEqual(tier <= 2 ? "This cannot happen now" : null, events.Try("8.7"));
+                Game.Close();
+            }
+        }
+
+        [Test] public void A_show_night_takes_guests_once_unless_you_answer_it()
+        {
+            Open(3);
+            Show("8.7");
+            Assert.AreEqual(EventTexts.Name(Speaker.PalaceBoss), events.Card.what.SpeakerName);
+            Answer("show");
+            Assert.AreEqual(5000 - RivalNumbers.ShowCost, g.Cash);
+            Assert.IsNull(Line("Show at the rival"));
+            Show("8.7");
+            Answer("ignore");
+            Assert.AreEqual(.8f, Line("Show at the rival").times, .001f);
+            Night();
+            Assert.IsNull(Line("Show at the rival"));
         }
 
         // ---------- 8.6 rakibe baskın ----------
