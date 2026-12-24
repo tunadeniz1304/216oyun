@@ -15,6 +15,8 @@ namespace Casino.Tycoon
         public static int Color => color;
         /// Ekranın üstündeki ipucu: ne kadar tutacağı.
         public static string Text { get; private set; } = "";
+        /// Bu salonun zeminine ve duvarına bugüne kadar verilen para. Geri alınca azalır.
+        public static string Spent => $"Spent so far: {Lang.Money(W.data.decor)}";
 
         static World W => World.I;
         static string room; static int wall; static Vector2Int from, to; static bool pressed, aimed;
