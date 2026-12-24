@@ -88,7 +88,7 @@ namespace Casino.EditorTools
             float took = 0; int frames = 0, close = 0, most = 0;
             while (G.Phase == Phase.Night)
             {
-                crush.Look(); most = Mathf.Max(most, Crowd.I.all.Count);
+                crush.Look(); most = Mathf.Max(most, Crowd.I.all.Count); if (G.Clock > 46) Sim.Speed = 2;
                 if (G.Clock > 30 && G.Clock < 45) { took += Time.unscaledDeltaTime; frames++; }
                 foreach (var a in Crowd.I.all)
                 {
@@ -116,6 +116,7 @@ namespace Casino.EditorTools
             crush.Say("gece girişi", 3);
 
             // ---------- kapanış ----------
+            Hud.I.SetSpeed(1);
             crush = new Crush(); shot = 0; t = 0; int guests = Crowd.I.Count(Role.Guest), out0 = Crowd.I.all.Count(a => a.role == Role.Guest);
             while (G.Phase == Phase.Closing)
             {
