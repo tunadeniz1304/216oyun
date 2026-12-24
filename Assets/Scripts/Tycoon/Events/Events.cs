@@ -136,6 +136,7 @@ namespace Casino.Tycoon
 
             foreach (var o in e.Text.options)
             {
+                if (e.Hidden(o.key)) continue;
                 var c = new Choice { key = o.key, label = e.Fill(o.label), cost = e.Cost(o.key) };
                 if (tried.Contains(o.key)) c.why = "Already tried";
                 else if (e.WhyNot(o.key) is { } why) c.why = why != "" ? why : o.needs ?? "Not possible now";
