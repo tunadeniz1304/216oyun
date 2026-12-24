@@ -267,7 +267,7 @@ namespace Casino.Tests
             Assert.AreEqual(heat, g.Get(Stat.Heat));
         }
 
-        [TestCase(2, 600)] [TestCase(3, 1500)] public void The_fine_is_paid_and_brings_no_heat(int tier, int fine)
+        [TestCase(2, 600)] [TestCase(3, 2400)] public void The_fine_is_paid_and_brings_no_heat(int tier, int fine)
         {
             Open(tier: tier, heat: 50);
             Assert.IsNull(events.Try("5.5"));

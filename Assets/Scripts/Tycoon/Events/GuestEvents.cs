@@ -355,7 +355,10 @@ namespace Casino.Tycoon
         bool Whale => winner is { kind: GuestType.Whale };
         /// Kazananın alacağı. F1'den açılınca jackpot kadardır.
         public int Owed => owed > 0 ? owed : Special.JackpotAmount;
-        int Part => Mathf.CeilToInt(Owed / (float)SpecialTuning.Parts);
+        static int PartOf(int owed) => Mathf.CeilToInt(owed / (float)SpecialTuning.Parts);
+        int Part => PartOf(Owed);
+        /// İlk parçadan sonra kaç gece daha ödenir.
+        public static int NightsLeft(int owed) => Mathf.CeilToInt(owed / (float)PartOf(owed)) - 1;
 
         /// Kazananın parasını oyuncuya sorar. false: kart şimdi açılamıyor, açık olan başkasınınsa onunki kalır.
         public bool Ask(Guest who, int amount)
@@ -369,7 +372,13 @@ namespace Casino.Tycoon
 
         public override bool Prepare() => Special != null && G.Venue != null;
         public override string Intro(int times) => Whale ? Whales.EmptySafe : base.Intro(times);
-        public override string Fill(string text) => (Whale ? text.Replace("machine", "table") : text).Replace("{cost}", Lang.Money(Owed));
+        public override string Fill(string text)
+        {
+            // borcun ve taksidin tamamı seçmeden önce yazar (#495)
+            if (text == Text.Option("borrow").label) return $"{text}: {Lang.Money(Debt.PerNight(Lender.Shark, Owed))} a night for {Debt.Nights(Lender.Shark)} nights, {Lang.Money(Debt.Total(Lender.Shark, Owed))} in total";
+            if (text == Text.Option("instalments").label) return $"{text}: now and {NightsLeft(Owed)} more nights, {Lang.Money(Owed)} in total";
+            return (Whale ? text.Replace("machine", "table") : text).Replace("{cost}", Lang.Money(Owed));
+        }
         public override int Cost(string key) => key == "instalments" ? Part : 0;
         public override string WhyNot(string key) =>
             key != "borrow" ? null : Debt == null ? "" : Debt.Of(Lender.Shark).left > 0 ? "You still owe Rıza" : null;
