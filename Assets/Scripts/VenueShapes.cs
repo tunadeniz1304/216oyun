@@ -149,25 +149,58 @@ namespace Casino
             s.Light(V(0, 1f, -.7f), s.A, 2.8f, 1.5f); s.Foot(.98f, .62f, 0, 0); s.o.height = 1.5f;
         }
 
+        /// Lavabo ve klozetin malzemesi mekâna göre (#554): arka oda eskimiş, kulüp siyah ve neonlu, kumarhane koyu ahşap, mermer ve altın.
+        /// Oyuncunun seçtiği renk (Shape.A) üçünde de görünür: fayansta ya da şeritte ve kapının panosunda. Eski modlarda ilk hali.
+        class Washing
+        {
+            public Pal wall, seam, line = Pal.White, trim = Pal.Steel, dark = Pal.SteelDark, door = Pal.WoodWhite, inset, knob = Pal.Gold;
+            public Pal tile, top = Pal.White, band, grout = Pal.Gray, cap = Pal.White;
+            public Pal frame = Pal.Gold, seat = Pal.WoodMid, glow = Pal.GlowWarm;
+            public bool worn, neon, bin;
+        }
+        static int WashLook => GameMode.HouseEdge && Tycoon.Game.I?.Venue is { } v ? v.hall.room.look : 0;
+        /// Catalog.Build aynı eşyanın modelini saklar: mekân değişince yeniden çizilsin.
+        internal static string WashKey => "|wc" + WashLook;
+        static Washing WashOf(Pal a)
+        {
+            Pal pale = a == Pal.White ? Pal.LightGray : a;
+            var m = new Washing { wall = pale, seam = a == Pal.Navy ? Pal.Steel : Pal.SteelDark, inset = pale, tile = a, band = a == Pal.White ? Pal.Teal : Pal.GoldDark, bin = WashLook > 0 };
+            switch (WashLook)
+            {
+                case 1:
+                    (m.trim, m.dark, m.knob, m.frame, m.door, m.top, m.cap, m.line, m.grout) = (Pal.Zinc, Pal.Iron, Pal.Iron, Pal.WoodMid, Pal.Beige, Pal.Cream, Pal.Beige, Pal.Beige, Pal.BeigeDark);
+                    m.worn = true; break;
+                case Tycoon.ClubVenue.Look:
+                    (m.wall, m.seam, m.line, m.door, m.dark, m.knob) = (Pal.Charcoal, Pal.Black, Pal.Steel, Pal.Black, Pal.DarkGray, Pal.Steel);
+                    (m.tile, m.top, m.band, m.grout, m.cap) = (Pal.Charcoal, Pal.Black, a, Pal.DarkGray, Pal.Steel);
+                    (m.frame, m.seat, m.glow, m.neon) = (Pal.Black, Pal.Black, Pal.GlowPink, true); break;
+                case Tycoon.CasinoVenue.Look:
+                    (m.wall, m.seam, m.line, m.door, m.trim, m.dark) = (Pal.WoodDark, Pal.GoldDark, Pal.Gold, Pal.WoodRed, Pal.Gold, Pal.GoldDark);
+                    (m.tile, m.top, m.band, m.grout, m.cap) = (Pal.White, Pal.White, pale, Pal.LightGray, Pal.Gold);
+                    m.seat = Pal.WoodDark; break;
+            }
+            return m;
+        }
+
         /// Lavabonun ve klozetin sırtındaki fayanslı pano.
-        static void TileBack(MeshKit k, float w, float h, float z, Pal tile)
+        static void TileBack(MeshKit k, float w, float h, float z, Washing m)
         {
             // koyu derz arka planı fayans çizgilerini belirginleştirir
-            k.Box(V(0, h / 2, z), V(w, h, .05f), Pal.Gray, .008f); int nx = 5, ny = RoundToInt(h / (w / nx)); float a = (w - .02f) / nx, b = (h - .05f) / ny;
-            Pal band = tile == Pal.White ? Pal.Teal : Pal.GoldDark;
+            k.Box(V(0, h / 2, z), V(w, h, .05f), m.grout, .008f); int nx = 5, ny = RoundToInt(h / (w / nx)); float a = (w - .02f) / nx, b = (h - .05f) / ny;
             for (int y = 0; y < ny; y++) for (int x = 0; x < nx; x++)
             {
-                Pal c = y >= ny - 2 ? Pal.White : y == ny - 3 ? band : tile;
+                Pal c = y >= ny - 2 ? m.top : y == ny - 3 ? m.band : m.tile;
+                if (m.worn && (x * 7 + y * 5) % 13 == 4) continue; // düşmüş fayansın yerinde sıva
                 k.Box(V((x - (nx - 1) / 2f) * a, .015f + (y + .5f) * b, z - .026f), V(a - .015f, b - .015f, .013f), c, .004f);
             }
-            k.Box(V(0, h, z - .005f), V(w + .03f, .035f, .075f), Pal.White, .01f);
+            k.Box(V(0, h, z - .005f), V(w + .03f, .035f, .075f), m.cap, .01f);
         }
 
         /// Klozetin kabini: iki yanda çerçeveli bölme, önde kilit/göstergeli kapı. Bölmeler yere değmez, çelik ayaklarla durur. Kapı ayrı parçadır, PlacedItem açar.
         static void Stall(Shape s)
         {
             const float front = -.74f, back = .375f, half = .38f, gap = .29f, low = .12f, top = 1.5f;
-            var k = s.k; Pal wall = s.A == Pal.White ? Pal.LightGray : s.A; Pal seam = wall == Pal.Navy ? Pal.Steel : Pal.SteelDark;
+            var k = s.k; var m = WashOf(s.A); Pal wall = m.wall, seam = m.seam;
             float y = (low + top) / 2, h = top - low, depth = back - front, midZ = (front + back) / 2;
             for (int e = -1; e <= 1; e += 2)
             {
@@ -176,7 +209,7 @@ namespace Casino
                 k.Box(V(sx, y, midZ), V(.046f, h, depth), wall, .008f);
                 // yatay panel kuşakları ve fayans bölmeleri (yan duvarın düz kutu gibi görünmesini kırar)
                 foreach (float hy in new[] { low + .04f, low + h * .34f, low + h * .67f, top - .04f })
-                    k.Box(V(sx, hy, midZ), V(.054f, .016f, depth - .02f), hy > low + h * .5f ? Pal.White : seam, .003f);
+                    k.Box(V(sx, hy, midZ), V(.054f, .016f, depth - .02f), hy > low + h * .5f ? m.line : seam, .003f);
                 for (int i = 1; i <= 3; i++)
                 {
                     float pz = Lerp(front, back, i / 4f);
@@ -190,80 +223,94 @@ namespace Casino
                 // köşe çelik dikmeler, ayaklar ve taban rozetleri
                 foreach (float z in new[] { front, back - .03f })
                 {
-                    k.Box(V(e * (half - .004f), y, z), V(.052f, h + .01f, .048f), Pal.SteelDark, .006f);
-                    k.Cylinder(V(e * half, 0, z), .024f, low, Pal.Steel, 10, .003f);
-                    k.Cylinder(V(e * half, 0, z), .038f, .018f, Pal.SteelDark, 10, .003f);
+                    k.Box(V(e * (half - .004f), y, z), V(.052f, h + .01f, .048f), m.dark, .006f);
+                    k.Cylinder(V(e * half, 0, z), .024f, low, m.trim, 10, .003f);
+                    k.Cylinder(V(e * half, 0, z), .038f, .018f, m.dark, 10, .003f);
                 }
-                k.Box(V(e * half, top, midZ), V(.058f, .036f, depth + .03f), Pal.Steel, .008f);
+                k.Box(V(e * half, top, midZ), V(.058f, .036f, depth + .03f), m.trim, .008f);
             }
             // üst alınlık kirişi ve köşe bağlantıları
-            k.Box(V(0, top, front), V(half * 2 + .05f, .04f, .056f), Pal.Steel, .008f);
-            k.Box(V(0, top - .028f, front - .004f), V(gap * 2 + .04f, .018f, .044f), Pal.SteelDark, .004f);
+            k.Box(V(0, top, front), V(half * 2 + .05f, .04f, .056f), m.trim, .008f);
+            k.Box(V(0, top - .028f, front - .004f), V(gap * 2 + .04f, .018f, .044f), m.dark, .004f);
 
             // kapı: çerçeveli gövde, çelik tekme plakası, menteşeler, kol ve dolu/boş göstergesi
             var d = s.Part("door", V(gap, 0, front));
             float dw = gap * 2 - .015f, dh = h - .04f;
-            d.Box(V(-gap, y, 0), V(dw, dh, .032f), Pal.WoodWhite, .008f);
+            d.Box(V(-gap, y, 0), V(dw, dh, .032f), m.door, .008f);
             // üst ve alt gömme paneller + orta kuşak
-            d.Box(V(-gap, y + .3f, -.018f), V(gap * 2 - .15f, h * .35f, .009f), wall, .003f);
-            d.Box(V(-gap, y - .26f, -.018f), V(gap * 2 - .15f, h * .32f, .009f), wall, .003f);
+            d.Box(V(-gap, y + .3f, -.018f), V(gap * 2 - .15f, h * .35f, .009f), m.inset, .003f);
+            d.Box(V(-gap, y - .26f, -.018f), V(gap * 2 - .15f, h * .32f, .009f), m.inset, .003f);
             d.Box(V(-gap, y + .03f, -.018f), V(dw - .04f, .018f, .008f), seam, .002f);
             // alt tekme plakası (iki yüzde)
-            d.Box(V(-gap, low + .11f, 0), V(dw - .02f, .14f, .038f), Pal.Steel, .004f);
+            d.Box(V(-gap, low + .11f, 0), V(dw - .02f, .14f, .038f), m.trim, .004f);
             // menteşeler (sağ kenarda)
             foreach (float hy in new[] { low + .28f, top - .26f })
-                d.Box(V(-.012f, hy, -.012f), V(.026f, .075f, .034f), Pal.SteelDark, .004f);
+                d.Box(V(-.012f, hy, -.012f), V(.026f, .075f, .034f), m.dark, .004f);
             // kapı kolları (iki yüzde)
-            foreach (int e in new[] { -1, 1 }) d.Box(V(-gap * 2 + .075f, y - .01f, e * .03f), V(.026f, .11f, .03f), Pal.Gold, .008f);
+            foreach (int e in new[] { -1, 1 }) d.Box(V(-gap * 2 + .075f, y - .01f, e * .03f), V(.026f, .11f, .03f), m.knob, .008f);
             // dolu/boş gösterge plakası (dış yüzde, kolun üstünde, oyun mesafesinden okunur)
             float lx = -gap * 2 + .095f, ly = y + .13f;
-            d.Box(V(lx, ly, -.02f), V(.082f, .072f, .018f), Pal.SteelDark, .005f);
+            d.Box(V(lx, ly, -.02f), V(.082f, .072f, .018f), m.dark, .005f);
             d.Box(V(lx, ly + .014f, -.028f), V(.064f, .026f, .008f), Pal.White, .002f);
             d.S = Sub.Glow;
             d.Box(V(lx - .011f, ly + .014f, -.033f), V(.036f, .02f, .006f), Pal.GlowGreen, .002f); // boş (yeşil) gösterge
             d.S = Sub.Palette;
             d.Box(V(lx + .019f, ly + .014f, -.032f), V(.016f, .02f, .005f), Pal.Red, .001f); // dolu (kırmızı) ayrımı
-            d.Box(V(lx, ly - .017f, -.03f), V(.024f, .014f, .01f), Pal.Steel, .003f); // kilit yuvası
+            d.Box(V(lx, ly - .017f, -.03f), V(.024f, .014f, .01f), m.trim, .003f); // kilit yuvası
             // iç yüzde sürgü kilidi
-            d.Box(V(lx, ly - .01f, .022f), V(.068f, .038f, .014f), Pal.SteelDark, .004f);
-            d.Box(V(lx - .01f, ly - .01f, .032f), V(.036f, .012f, .012f), Pal.Gold, .003f);
+            d.Box(V(lx, ly - .01f, .022f), V(.068f, .038f, .014f), m.dark, .004f);
+            d.Box(V(lx - .01f, ly - .01f, .032f), V(.036f, .012f, .012f), m.knob, .003f);
+
+            if (m.neon) { k.S = Sub.Glow; k.Rod(V(-half, top + .035f, front - .01f), V(half, top + .035f, front - .01f), .014f, m.glow, 6); k.S = Sub.Palette; }
+            if (m.worn) // yan bölmenin dibinde pas, kapıda soyulmuş boya
+            {
+                for (int e = -1; e <= 1; e += 2) for (int i = 0; i < 3; i++) k.Box(V(e * (half - .005f), low + .05f + i % 2 * .03f, Lerp(front, back, .2f + i * .3f)), V(.056f, .07f + i * .02f, .1f), i == 1 ? Pal.BrickDark : Pal.Brick, .004f);
+                d.Box(V(-gap * 1.5f, low + .3f, -.019f), V(.1f, .06f, .006f), Pal.WoodMid, .002f); d.Box(V(-gap * .6f, y + .12f, -.019f), V(.06f, .09f, .006f), Pal.WoodMid, .002f);
+            }
 
             s.Seat(V(0, 0, -.5f), 0, 0, SeatKind.Stall); s.Foot(half * 2 + .04f, back - front + .035f, 0, (front + back) / 2); s.o.height = top + .03f;
         }
 
         public static void Washroom(Shape s)
         {
-            var k = s.k; Pal w = Pal.White; const float W = .72f;
+            var k = s.k; var m = WashOf(s.A); Pal w = Pal.White; const float W = .72f;
             if (s.d.variant == 1)
             {
-                float zb = .35f; TileBack(k, W, 1.2f, zb, s.A);
+                float zb = .35f; TileBack(k, W, 1.2f, zb, m);
                 // klozet: ayak, tekne, ahşap oturak, kalkık kapak, rezervuar
-                k.Push(V(0, 0, -.1f)); k.Lathe(new[] { P(0, 0), P(.13f, 0), P(.135f, .03f), P(.1f, .1f), P(.105f, .2f), P(.19f, .34f), P(.2f, .395f), P(.19f, .405f), P(.135f, .4f), P(.1f, .33f), P(0, .27f) }, 26, (i, _) => i == 9 ? Pal.MirrorBlue : w, .98f, 1.22f, 60); k.Lathe(new[] { P(.125f, .405f), P(.2f, .403f), P(.208f, .415f), P(.2f, .432f), P(.135f, .434f), P(.122f, .425f), P(.125f, .405f) }, 26, Pal.WoodMid, .98f, 1.22f, 60); k.Pop();
+                k.Push(V(0, 0, -.1f)); k.Lathe(new[] { P(0, 0), P(.13f, 0), P(.135f, .03f), P(.1f, .1f), P(.105f, .2f), P(.19f, .34f), P(.2f, .395f), P(.19f, .405f), P(.135f, .4f), P(.1f, .33f), P(0, .27f) }, 26, (i, _) => i == 9 ? Pal.MirrorBlue : w, .98f, 1.22f, 60); k.Lathe(new[] { P(.125f, .405f), P(.2f, .403f), P(.208f, .415f), P(.2f, .432f), P(.135f, .434f), P(.122f, .425f), P(.125f, .405f) }, 26, m.seat, .98f, 1.22f, 60); k.Pop();
                 k.Box(V(0, .28f, .15f), V(.2f, .26f, .24f), w, .03f); k.Box(V(0, .385f, .19f), V(.3f, .05f, .2f), w, .02f);
-                var lid = MeshKit.Circle(1, 24); for (int i = 0; i < lid.Length; i++) lid[i] = new Vector2(lid[i].x * .185f, lid[i].y * .175f + .175f); k.Push(V(0, .432f, .135f), Quaternion.Euler(-88, 0, 0)); k.Slab(lid, 0, .025f, Pal.WoodMid, .008f); k.Pop();
-                k.Box(V(0, .62f, .245f), V(.45f, .38f, .15f), w, .035f); k.Box(V(0, .825f, .24f), V(.48f, .04f, .18f), w, .015f); k.Cylinder(V(0, .843f, .24f), .03f, .014f, Pal.Steel, 12, .004f);
+                var lid = MeshKit.Circle(1, 24); for (int i = 0; i < lid.Length; i++) lid[i] = new Vector2(lid[i].x * .185f, lid[i].y * .175f + .175f); k.Push(V(0, .432f, .135f), Quaternion.Euler(-88, 0, 0)); k.Slab(lid, 0, .025f, m.seat, .008f); k.Pop();
+                k.Box(V(0, .62f, .245f), V(.45f, .38f, .15f), w, .035f); k.Box(V(0, .825f, .24f), V(.48f, .04f, .18f), w, .015f); k.Cylinder(V(0, .843f, .24f), .03f, .014f, m.trim, 12, .004f);
                 // tuvalet kâğıdı ve fırça
-                k.Box(V(.29f, .66f, .315f), V(.1f, .1f, .02f), Pal.Steel, .006f); k.Push(V(.345f, .63f, .265f), Quaternion.Euler(0, 0, 90)); k.Cylinder(Vector3.zero, .055f, .1f, w, 16, .006f); k.Cylinder(V(0, -.004f, 0), .02f, .108f, Pal.WoodLight, 10, .002f); k.Pop(); k.Box(V(.295f, .565f, .212f), V(.095f, .09f, .006f), w, .001f);
+                k.Box(V(.29f, .66f, .315f), V(.1f, .1f, .02f), m.trim, .006f); k.Push(V(.345f, .63f, .265f), Quaternion.Euler(0, 0, 90)); k.Cylinder(Vector3.zero, .055f, .1f, w, 16, .006f); k.Cylinder(V(0, -.004f, 0), .02f, .108f, Pal.WoodLight, 10, .002f); k.Pop(); k.Box(V(.295f, .565f, .212f), V(.095f, .09f, .006f), w, .001f);
                 k.Cylinder(V(-.28f, 0, .24f), .055f, .14f, s.A == Pal.White ? Pal.Teal : s.A, 14, .012f); k.Rod(V(-.28f, .12f, .24f), V(-.28f, .36f, .24f), .012f, w, 8);
                 Stall(s); return;
             }
-            float z = .24f; TileBack(k, W, 1.52f, z, s.A);
+            float z = .24f; TileBack(k, W, 1.52f, z, m);
             // lavabo: ayak, tekne, musluk, sabun, ayna, duvar aksesuarları
             k.Push(V(0, 0, -.03f)); k.Lathe(new[] { P(0, 0), P(.15f, 0), P(.155f, .03f), P(.09f, .1f), P(.07f, .34f), P(.11f, .54f), P(.24f, .64f), P(.29f, .73f), P(.292f, .775f), P(.27f, .785f), P(.235f, .765f), P(.17f, .69f), P(.04f, .665f), P(0, .665f) }, 28, (i, _) => i == 12 ? Pal.DarkGray : i is 10 or 11 ? Pal.LightGray : w, 1, .84f, 60); k.Pop();
             // lavabo altı krom gider borusu ve su vanası
-            k.Tube(new[] { V(0, .58f, .02f), V(0, .48f, .06f), V(0, .48f, .21f) }, .02f, Pal.Steel, 8);
-            k.Box(V(0, .75f, .15f), V(.5f, .075f, .14f), w, .025f); k.Tube(new[] { V(0, .78f, .16f), V(0, .92f, .16f), V(0, .96f, .13f), V(0, .955f, .06f), V(0, .915f, .035f) }, .017f, Pal.Steel, 8); for (int e = -1; e <= 1; e += 2) { k.Cylinder(V(e * .13f, .785f, .155f), .017f, .05f, Pal.Steel, 10, .004f); k.Cylinder(V(e * .13f, .83f, .155f), .032f, .022f, e < 0 ? Pal.Red : Pal.Blue, 12, .006f); }
+            k.Tube(new[] { V(0, .58f, .02f), V(0, .48f, .06f), V(0, .48f, .21f) }, .02f, m.trim, 8);
+            k.Box(V(0, .75f, .15f), V(.5f, .075f, .14f), w, .025f); k.Tube(new[] { V(0, .78f, .16f), V(0, .92f, .16f), V(0, .96f, .13f), V(0, .955f, .06f), V(0, .915f, .035f) }, .017f, m.trim, 8); for (int e = -1; e <= 1; e += 2) { k.Cylinder(V(e * .13f, .785f, .155f), .017f, .05f, m.trim, 10, .004f); k.Cylinder(V(e * .13f, .83f, .155f), .032f, .022f, e < 0 ? Pal.Red : Pal.Blue, 12, .006f); }
             k.Box(V(.2f, .8f, .11f), V(.075f, .03f, .05f), Pal.Pink, .012f);
             // duvar tipi sıvı sabunluk (sol) ve kâğıt havluluk (sağ)
-            k.Box(V(-.28f, 1.02f, z - .05f), V(.075f, .13f, .06f), Pal.Steel, .012f);
+            k.Box(V(-.28f, 1.02f, z - .05f), V(.075f, .13f, .06f), m.trim, .012f);
             k.Box(V(-.28f, 1.03f, z - .082f), V(.048f, .07f, .01f), Pal.Teal, .003f);
-            k.Box(V(-.28f, .94f, z - .058f), V(.022f, .028f, .024f), Pal.SteelDark, .004f);
-            k.Box(V(.28f, 1.03f, z - .055f), V(.11f, .15f, .07f), Pal.Steel, .012f);
+            k.Box(V(-.28f, .94f, z - .058f), V(.022f, .028f, .024f), m.dark, .004f);
+            k.Box(V(.28f, 1.03f, z - .055f), V(.11f, .15f, .07f), m.trim, .012f);
             k.Box(V(.28f, .935f, z - .065f), V(.085f, .055f, .012f), w, .002f);
             // ayna ve üst aydınlatma çubuğu
-            k.Push(V(0, 1.24f, z - .035f)); Frame(k, .5f, .48f, .045f, .035f, Pal.Gold); k.Box(V(0, 0, -.012f), V(.42f, .4f, .02f), Pal.MirrorBlue, .004f); k.Push(V(-.06f, .03f, -.0235f), Quaternion.Euler(0, 0, -35)); k.Box(Vector3.zero, V(.035f, .24f, .002f), w, .0005f); k.Box(V(.055f, 0, 0), V(.015f, .18f, .002f), w, .0005f); k.Pop(); k.Pop();
-            k.Box(V(0, 1.505f, z - .065f), V(.38f, .032f, .05f), Pal.Gold, .008f);
-            k.S = Sub.Glow; k.Box(V(0, 1.49f, z - .072f), V(.32f, .014f, .028f), Pal.GlowWarm, .004f); k.S = Sub.Palette;
+            k.Push(V(0, 1.24f, z - .035f)); Frame(k, .5f, .48f, .045f, .035f, m.frame); k.Box(V(0, 0, -.012f), V(.42f, .4f, .02f), Pal.MirrorBlue, .004f); k.Push(V(-.06f, .03f, -.0235f), Quaternion.Euler(0, 0, -35)); k.Box(Vector3.zero, V(.035f, .24f, .002f), w, .0005f); k.Box(V(.055f, 0, 0), V(.015f, .18f, .002f), w, .0005f); k.Pop(); k.Pop();
+            k.Box(V(0, 1.505f, z - .065f), V(.38f, .032f, .05f), m.frame, .008f);
+            k.S = Sub.Glow; k.Box(V(0, 1.49f, z - .072f), V(.32f, .014f, .028f), m.glow, .004f); k.S = Sub.Palette;
+            if (m.neon) { k.S = Sub.Glow; k.Tube(new[] { V(-.27f, .98f, z - .06f), V(-.27f, 1.5f, z - .06f), V(.27f, 1.5f, z - .06f), V(.27f, .98f, z - .06f), V(-.27f, .98f, z - .06f) }, .01f, m.glow, 6); k.S = Sub.Palette; }
+            if (m.worn) { k.Push(V(.06f, 1.2f, z - .06f), Quaternion.Euler(0, 0, 24)); k.Box(Vector3.zero, V(.006f, .3f, .003f), Pal.DarkGray, .001f); k.Box(V(.04f, .05f, 0), V(.09f, .005f, .003f), Pal.DarkGray, .001f); k.Pop(); } // aynadaki çatlak
+            if (m.bin) // çöp kovası, havluluğun altında
+            {
+                k.Cylinder(V(.29f, 0, .1f), .075f, .3f, m.worn ? Pal.Zinc : m.wall == Pal.Charcoal ? Pal.Black : m.dark, 14, .01f);
+                k.Cylinder(V(.29f, .3f, .1f), .08f, .02f, m.trim, 14, .006f); k.Ellipsoid(V(.285f, .325f, .095f), V(.045f, .03f, .04f), w, 8, 6);
+            }
             s.Foot(.76f, .62f, 0, -.02f); s.o.height = 1.55f;
         }
 
