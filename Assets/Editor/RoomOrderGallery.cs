@@ -74,7 +74,7 @@ namespace Casino.EditorTools
                 Check(Order != was && Toast.EndsWith("changed places"), $"{tier}: yer değişmedi: {was} → {Order}, {Toast}");
                 var now = Rooms.Area(RoomKind.Bar).Value;
                 Check(Mathf.Abs(W.items[plant.data.id].transform.position.x - now.xMin - inside) < .01f, $"{tier}: bitki odasıyla gelmedi");
-                Check(!W.CanUndo, "eski yerlere dönülebiliyor");
+                Check(W.CanUndo, "yer değişince geri alma listesi silindi");
                 foreach (var r in Rooms.Owned) if (Rooms.Area(r.kind) is { } area) Check(W.nav.Nearest(area.center, 2, out var spot) && W.nav.Region(spot) == W.nav.Region(Crowd.I.DoorInside), $"{tier}: {r.name} yürünmüyor");
                 Look($"{tier}_swapped");
                 Size(1920, 1080); yield return 20; Look($"{tier}_swapped_1080"); Size(1280, 720); yield return 10;
