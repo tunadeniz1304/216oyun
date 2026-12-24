@@ -46,6 +46,9 @@ namespace Casino.Tycoon
         public const float CutDemand = 1.1f, CutEdge = .95f;
         public const int AdvertNights = 3, SabotageHeat = 10;
         public const float AdvertDemand = 1.15f, AdvertAppeal = -2, SabotageReputation = -8, SabotageAppeal = -3;
+        // oyuncunun kendi başlattığı reklam (#548): yalnız bu gece, müşteri artışı 8.1'deki kadar. Gecesi 8.1'den pahalı: istenince hazır.
+        public static readonly int[] Campaign = { 100, 250, 600 };
+        public const int CampaignHeat = 3;
         // 8.2 "orası hileli"
         public static readonly int[] Notice = { 80, 200, 500 };
         public const float NoticeTrust = 2, RumourTrust = -2, RumourReputation = -6, IgnoreReputation = -5, IgnoreTrust = -4;
@@ -122,6 +125,8 @@ namespace Casino.Tycoon
             public int advertsUntil, teaNight, crowdNight, raidNight, cutNight, showNight;
             /// raidNight gecesi basılan rakip.
             public string raided;
+            /// Oyuncunun reklam verdiği gece, 0: yok (#548).
+            public int campaignNight;
         }
 
         /// Bu gece bütün oyunların kasa payı kaçla çarpılır? Gecenin planı okur (NightShift).
@@ -134,8 +139,8 @@ namespace Casino.Tycoon
         const int Room = 1000;
         static readonly string[] keys = { "harbor", "market", "coast" };
 
-        /// Heat'ten (50) sonra: gecenin kârı kesinleşmiş olsun.
-        public override int Order => 60;
+        /// LateGoals'tan (70) sonra: gala girişi ve geç hedef ödülü de gecenin kârında olsun (#548).
+        public override int Order => 75;
 
         public RivalState Of(District d) => Data.list.Find(r => r.key == keys[(int)d]);
         public int OurWeek => Data.ourDays.Sum();
@@ -186,7 +191,7 @@ namespace Casino.Tycoon
         /// Kart etkileri eski mekânda kalır, iddia sürer.
         public override void MovedIn()
         {
-            Data.advertsUntil = Data.teaNight = Data.crowdNight = Data.raidNight = Data.cutNight = Data.showNight = 0;
+            Data.advertsUntil = Data.teaNight = Data.crowdNight = Data.raidNight = Data.cutNight = Data.showNight = Data.campaignNight = 0;
             Compare();
         }
 
@@ -263,13 +268,47 @@ namespace Casino.Tycoon
         public override void Mods(ModSheet m)
         {
             m.Times(Mod.Demand, Data.demand, "Rivals");
-            if (Data.advertsUntil >= G.Night) m.Times(Mod.Demand, RivalNumbers.AdvertDemand, "Adverts");
+            if (Advertised) m.Times(Mod.Demand, RivalNumbers.AdvertDemand, "Adverts");
             if (Data.teaNight == G.Night) m.Times(Mod.Demand, RivalNumbers.TeaDemand, "Free tea next door");
             if (Data.crowdNight == G.Night) m.Times(Mod.Demand, RivalNumbers.CrowdDemand, "Police at the rival");
             if (Data.showNight == G.Night) m.Times(Mod.Demand, RivalNumbers.ShowDemand, "Show at the rival");
             if (Data.cutNight != G.Night) return;
             m.Times(Mod.Demand, RivalNumbers.CutDemand, "Lower prices");
             m.Times(EdgeTimes, RivalNumbers.CutEdge, "Lower prices");
+        }
+
+        // ---------- reklam (#548) ----------
+        /// Bu gece reklam var mı? 8.1 kartından ya da oyuncudan; ikisi üst üste binmez.
+        public bool Advertised => Data.advertsUntil >= G.Night || Data.campaignNight == G.Night;
+        public int CampaignCost => G.Venue == null ? 0 : StaffEventTuning.ByTier(RivalNumbers.Campaign, G.Venue.tier);
+
+        /// Bu gece beklenen müşteri, reklamsız ve reklamla. Gecenin kendi hesabıdır: boş koltuk yoksa ikisi aynı çıkar.
+        public (int now, int then) CampaignGuests()
+        {
+            if (G.Venue == null || G.Find<NightShift>() is not { } shift) return (0, 0);
+            int now = shift.Plan().guests, was = Data.campaignNight;
+            Data.campaignNight = G.Night;
+            try { return (now, shift.Plan().guests); }
+            finally { Data.campaignNight = was; }
+        }
+
+        /// Reklam neden verilemiyor? null: verilebilir.
+        public string WhyNoCampaign()
+        {
+            if (G.Phase != Phase.Day || G.Venue == null) return "Only during the day";
+            if (Advertised) return "Your adverts are out tonight";
+            var (now, then) = CampaignGuests();
+            if (then <= now) return "No free seats for more guests";
+            return G.Cash < CampaignCost ? "Not enough cash" : null;
+        }
+
+        public bool Campaign()
+        {
+            if (WhyNoCampaign() != null) return false;
+            G.Add(Stat.Cash, -CampaignCost, "Adverts");
+            G.Add(Stat.Heat, RivalNumbers.CampaignHeat, "Adverts");
+            Data.campaignNight = G.Night;
+            return true;
         }
 
         // ---------- kartların dokunduğu ----------
@@ -334,6 +373,7 @@ namespace Casino.Tycoon
                 m.Row(w.name + " week", () => Lang.Money(Of(d).Week), ("−", () => Scale(Of(d), .8f)), ("+", () => Scale(Of(d), 1.25f)));
             }
             m.Button("Ranking now", Rank);
+            m.Button("Adverts tonight, free", () => Data.campaignNight = G.Night);
         }
 
         static void Scale(RivalState r, float times)
