@@ -96,6 +96,10 @@
 .meter-fill.bad { background-color: #C2404C; }
 .stat-name.alarm { color: #A32D3B; }
 .card-price { position: absolute; right: 6px; top: 6px; background-color: #22303F; color: #FFFFFF; font-size: 14px; border-radius: 6px; padding: 2px 7px; margin: 0; }
+/* House Edge kartı: adın altında eşyanın etkisi; kartın boyu eskisi gibi kalır */
+.card.fx .card-pic { height: 90px; }
+.card.fx .card-name { padding: 4px 2px 0 2px; }
+.card-fx { font-size: 13px; height: 22px; -unity-text-align: upper-center; margin: 0; padding: 1px 0 0 0; color: #1D6B40; }
 .card.poor { opacity: 0.45; }
 .price-row { flex-direction: row; justify-content: space-between; margin-top: 4px; font-size: 16px; }
 

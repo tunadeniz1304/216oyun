@@ -7,6 +7,9 @@ namespace Casino.Tycoon
     /// Rapordaki tek satır: hangi gösterge, neden, ne kadar.
     [Serializable] public class ReportLine { public Stat stat; public string why; public float amount; public int times; public bool day; }
 
+    /// Aynı türden eşyaların bir gecede yaktığı elektrik.
+    [Serializable] public class PowerLine { public string type; public int count, amount; }
+
     /// Bir günün defteri. Sabahtan gecenin sonuna kadar her değişiklik nedeniyle birlikte buraya yazılır.
     [Serializable]
     public class NightReport
@@ -16,6 +19,8 @@ namespace Casino.Tycoon
         public List<ReportLine> lines = new();
         /// O gün ilgilenilen olayların adları.
         public List<string> solved = new();
+        /// Elektriği yakan eşyalar, en çok yakandan başlayarak.
+        public List<PowerLine> power = new();
         /// Oyuncunun kaçırmaması gereken kısa cümleler: ödenmeyen maaş, ayrılan çalışan.
         public List<string> notes = new();
         /// Sevindiren kısa cümleler: ödenen senet.
