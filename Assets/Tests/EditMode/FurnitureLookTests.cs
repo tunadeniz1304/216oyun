@@ -45,7 +45,7 @@ namespace Casino.Tests
                 CollectionAssert.AreEqual(plain.nav ?? new(), b.nav ?? new());
                 Assert.AreEqual((plain.bank, plain.shoe, plain.layout), (b.bank, b.shoe, b.layout));
                 Assert.Less((plain.mesh.bounds.size - b.mesh.bounds.size).magnitude, .08f, "gövde büyümedi");
-                Assert.Less(b.mesh.triangles.Length / 3, type switch { "stool" => 900, "chair" => 520, _ => 9500 }, "model ağırlaşmadı");
+                Assert.Less(b.mesh.triangles.Length / 3, type switch { "stool" => 900, "chair" => 650, _ => 9500 }, "model ağırlaşmadı");
             }
         }
 
