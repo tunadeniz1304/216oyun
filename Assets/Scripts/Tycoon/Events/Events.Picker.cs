@@ -18,7 +18,7 @@ namespace Casino.Tycoon
             Data.waiting.Clear();
             Data.nightCards = 0;
 
-            var fix = Find(EventCalendar.Fixed(G.Night)) as CardEvent;
+            var fix = FixedTonight();
             if (fix != null && fix.Morning) Data.waiting.Add(fix.Id);
 
             var dice = G.Dice("cards");
@@ -38,6 +38,9 @@ namespace Casino.Tycoon
                 else Data.nightCards++;
             }
         }
+
+        /// Bu gecenin yeri belli kartı: sabit olay ya da kahvehane hikâyesinin sıradaki kartı.
+        CardEvent FixedTonight() => Find(EventCalendar.Fixed(G.Night) ?? EventCalendar.StoryOn(G.Night, G.Venue?.tier ?? 0, NightSeen)) as CardEvent;
 
         /// Şartı tutan kartlardan ağırlığa göre biri, yoksa null.
         CardEvent PickRandom(System.Random dice, Predicate<CardEvent> also)
@@ -82,7 +85,7 @@ namespace Casino.Tycoon
                 return;
             }
 
-            var fix = Find(EventCalendar.Fixed(G.Night)) as CardEvent;
+            var fix = FixedTonight();
             if (fix != null && !fix.Morning) planned.Add((FixedAt, fix.Id));
 
             var dice = G.Dice("card times");

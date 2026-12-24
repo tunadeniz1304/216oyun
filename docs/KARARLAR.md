@@ -4,7 +4,7 @@
 
 **Durum: kararlar tamam, işler dağıtıldı.** Ahmet, Berke ve Tuna'nın işleri GitHub'da: [yol haritası #306](https://github.com/tunadeniz1304/216oyun/issues/306).
 
-- [OLAYLAR.md](OLAYLAR.md): seçilen 43 olay ve rafa kalkan 7 olay
+- [OLAYLAR.md](OLAYLAR.md): seçilen 43 olay, sonradan eklenen 3 kart ve rafa kalkan 7 olay
 - [ISLER.md](ISLER.md): oyunun işlere bölünmüş hali ve her işin nasıl denetleneceği
 
 `MASTER.md`'den hiçbir şey silinmedi. "Olmasın" denenler aşağıda **Rafta** bölümünde duruyor.
@@ -150,7 +150,7 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 - **Pazarlık itibara bağlıdır.** MASTER'da Karizma puanına bağlıydı. Tutmazsa bedeli vardır (#418): ev sahibi %20 yerine %30 zam yapar, çete harcı yarısı kadar artırır.
 - **Vergi müfettişine rüşvet %70 tutar** (#418). Tutmazsa rüşvet geri gelir, ceza ve 8 ısı kalır. Parası olmayana da ceza kesilir, kasa eksiye düşer (#402).
 - **Elektrik tesisatı tadilatı yine işe yarar.** Kesinti kalktı ama MASTER'a göre bu tadilat olmadan en fazla 2 makine konabiliyor.
-- **Karakterler kalır.** Kara Necmi, Komiser Haydar, Tefeci Rıza ve Hasan Amca hikâye olmadan, olaylarda görünür. MASTER da böyle.
+- **Karakterler kalır.** Kara Necmi, Komiser Haydar, Tefeci Rıza ve Hasan Amca hikâye olmadan, olaylarda görünür. MASTER da böyle. İlk mekânın ikinci yarısındaki üç kahvehane kartı da (#426) olaydır, ayrı bir hikâye modu değildir.
 - **Fiyatlar** MASTER'daki tablolardan başlar, denemeyle ayarlanır. BALANCE sayıları daha önceki karar gereği doğrudan alınmaz.
 
 ## Şimdilik önemli değil denenler
