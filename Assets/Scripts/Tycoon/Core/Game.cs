@@ -104,7 +104,7 @@ namespace Casino.Tycoon
         public bool PressOpen() { if (Phase == Phase.Day && !Asked && WhyClosed() == null && AskFirst() is { } why) { asked = why; return false; } return OpenNight(); }
 
         public bool OpenNight() { if (Phase != Phase.Day || WhyClosed() != null) return false; StartNight(); return true; }
-        void StartNight() { Save(); Clock = 0; LightsOff = ClosedEarly = false; Go(Phase.Night); foreach (var s in Systems) { s.NightStart(); if (Phase != Phase.Night) return; } }
+        void StartNight() { Save(); evening = OnSave == null ? null : JsonUtility.ToJson(ToSave()); Clock = 0; LightsOff = ClosedEarly = false; Go(Phase.Night); foreach (var s in Systems) { s.NightStart(); if (Phase != Phase.Night) return; } }
 
         /// Her kare çağrılır. dt = 0 ise oyun duraklatılmıştır.
         public void Tick(float dt)
@@ -196,6 +196,16 @@ namespace Casino.Tycoon
         // ---------- kayıt ----------
         /// Gece sürerken kayıt alınmaz: oyunu gece kapatan, o akşamdan sürer.
         public void Save() { if (Phase is Phase.Night or Phase.Closing) return; OnSave?.Invoke(ToSave()); }
+
+        /// Kapılar açılırken alınan kaydın metni. Kayıt bağlı değilse null.
+        string evening;
+        /// Gece sürerken akşamın kaydında yalnız bu sistemin verisini değiştirir: oyun yine o akşamdan sürer ama gece verilen cevap unutulmaz (#544).
+        internal void AmendEvening(string id, Func<string, string> edit)
+        {
+            if (evening == null || Phase is not (Phase.Night or Phase.Closing)) return;
+            var f = JsonUtility.FromJson<SaveFile>(evening); var s = f.systems.Find(x => x.id == id); if (s == null) return;
+            s.json = edit(s.json); evening = JsonUtility.ToJson(f); OnSave?.Invoke(f);
+        }
 
         public SaveFile ToSave()
         {
