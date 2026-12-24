@@ -420,7 +420,7 @@ namespace Casino.Tests
             Assert.IsTrue(g.Click(world.items[d.id])); Assert.IsFalse(Wear.IsBroken(d)); Assert.AreEqual(cash - price, g.Cash);
         }
 
-        [Test] public void What_is_left_broken_is_repaired_before_the_doors_open()
+        [Test] public void What_is_left_broken_is_repaired_after_a_technicians_first_night()
         {
             var a = Put("jukebox", 0, 0); var b = Put("slot", 3, 0);
             Real(a).broken = Real(b).broken = true;
@@ -428,9 +428,14 @@ namespace Casino.Tests
             Hire();
             int cash = g.Cash;
             Assert.IsTrue(g.OpenNight());
-            Assert.IsFalse(Wear.IsBroken(a) || Wear.IsBroken(b)); Assert.AreEqual(cash, g.Cash);
+            Assert.IsTrue(Wear.IsBroken(a) && Wear.IsBroken(b), "aynı gün işe alınan teknisyen ilk geceden önce bedava tamir etmez");
+            g.SkipNight(); g.NextDay();
+            Assert.IsFalse(Wear.IsBroken(a) || Wear.IsBroken(b), "bir gece çalıştıktan sonra sabaha tamir eder");
+            Assert.AreEqual(cash, g.Cash);
+            Real(a).broken = true;
+            Assert.IsTrue(g.OpenNight());
+            Assert.IsFalse(Wear.IsBroken(a), "yerleşmiş teknisyen kapı açılmadan tamir eder");
             Assert.IsTrue(shift.Sim.Plan.tables.Single().open, "geceye yetişti");
-            g.SkipNight(); Real(a).broken = true; g.NextDay(); Assert.IsFalse(Wear.IsBroken(a), "sabaha tamir");
         }
     }
 }

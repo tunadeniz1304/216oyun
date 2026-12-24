@@ -11,8 +11,8 @@ namespace Casino.Tycoon
     {
         public static string Of(Stat s) => s == Stat.Trust ? "Customer trust" : s.ToString();
 
-        /// "Customer trust +4"
-        public static string Say(StatChange c) => Of(c.stat) + c.ToString()[c.Name.Length..];
+        /// "Customer trust +4", "Deniz loyalty −1"
+        public static string Say(StatChange c) => c.label != null ? c.ToString() : Of(c.stat) + c.ToString()[c.Name.Length..];
 
         /// Tek cümle: "Customer trust −2, reputation −1." Değişen yoksa boş.
         public static string Say(List<StatChange> list)
