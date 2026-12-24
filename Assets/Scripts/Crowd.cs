@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Casino
 {
     /// Kaç misafir ve personel olacağını yönetir; boş koltukları ve görevleri dağıtır.
-    public class Crowd : MonoBehaviour
+    public partial class Crowd : MonoBehaviour
     {
         public static Crowd I;
         public readonly List<Agent> all = new(); readonly List<Seat> tmp = new(); readonly Dictionary<Role, int> count = new(); float spawnIn; bool warm;
@@ -50,8 +50,8 @@ namespace Casino
         public Seat CashierSpot() { Seat best = null; foreach (var it in W.items.Values) foreach (var s in it.seats) if (s.spec.kind == SeatKind.Stand && !s.user && (best == null || Random.value < .5f) && Agent.Reachable(s)) best = s; return best; }
         public Seat SlotNear(Vector2 p, float r) { foreach (var it in W.items.Values) if (it.data.type == "slot") foreach (var s in it.seats) if (!s.user) { var q = s.Pos; if ((new Vector2(q.x, q.z) - p).sqrMagnitude < r * r) return s; } return null; }
         /// byDoor: kapıdan kendi yürüyüp çıktı. House Edge'de kaldırımda uzaklaşır, kalabalıktan o an düşer.
-        public void Gone(Agent a, bool byDoor = false) { if (a.seat != null) { a.seat.user = null; a.seat = null; } all.Remove(a); if (byDoor && a.role == Role.Guest && Tycoon.Surroundings.WalkOff(a)) return; Destroy(a.gameObject); }
-        public void Clear() { foreach (var a in all) { if (a.seat != null) a.seat.user = null; Destroy(a.gameObject); } all.Clear(); warm = false; nextLook = null; }
+        public void Gone(Agent a, bool byDoor = false) { if (a.seat != null) { a.seat.user = null; a.seat = null; } all.Remove(a); Forget(a); if (byDoor && a.role == Role.Guest && Tycoon.Surroundings.WalkOff(a)) return; Destroy(a.gameObject); }
+        public void Clear() { foreach (var a in all) { if (a.seat != null) a.seat.user = null; Destroy(a.gameObject); } all.Clear(); cells.Clear(); warm = false; nextLook = null; }
 
         public Seat PickSeat(Agent a)
         {

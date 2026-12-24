@@ -19,7 +19,7 @@ namespace Casino.Tycoon
         /// Bir müşterinin salondaki hâli. mind: NightFloor'un verdiği akıl; brain ondan farklıysa insanı bir olay almıştır.
         class Body { public Agent agent; public Action<Agent> mind; public float toiletIn, watchIn; public bool drank; }
         /// Süren bir uğrama. Bitince insan next ile eski işine döner.
-        class Visit { public Agent agent; public PlacedItem item; public Action<Agent> mind, next; public bool started; public float left; }
+        class Visit { public Agent agent; public PlacedItem item; public Action<Agent> mind, next; public bool started; public float left, clapIn = float.MaxValue; }
 
         readonly Dictionary<Guest, Body> bodies = new();
         readonly List<Visit> visits = new();
@@ -93,7 +93,16 @@ namespace Casino.Tycoon
                 var v = visits[i];
                 if (!v.agent || v.agent.brain != v.mind) { visits.RemoveAt(i); continue; } // olay araya girdi ya da gece kapandı
                 if (v.started && v.agent.Using && (v.left -= dt) <= 0) v.agent.StandUp();
+                if (v.started && v.agent.StateName == "Think" && (v.clapIn -= dt) <= 0) Clap(v);
             }
+        }
+
+        /// Alkışlayan durup yeniden seyreder.
+        static void Clap(Visit v)
+        {
+            bool claps = v.agent.body.act != Act.Cheer;
+            v.agent.body.act = claps ? Act.Cheer : Act.Look;
+            v.clapIn = claps ? Random.Range(1.2f, 2) : Random.Range(3, 5f);
         }
 
         /// Masasında oynuyor ya da boşta dolaşıyor; başka bir işin peşinde değil.
@@ -140,13 +149,18 @@ namespace Casino.Tycoon
         {
             if (!StageRoom.On || W.data.rooms.Find(z => z.Is(RoomKind.Stage)) is not { } zone) return false;
             var room = StageRoom.Audience(zone);
-            var spot = new Vector2(Random.Range(room.xMin, room.xMax), Random.Range(room.yMin, room.yMax));
-            if (room.width <= 0 || !W.nav.IsFree(spot)) return false;
-            var act = Random.value < .35f ? Act.Cheer : Act.Look;
+            if (room.width <= 0) return false;
+            // kimsenin üstünde durmasın
+            Vector2 spot; int tries = 0;
+            do spot = new Vector2(Random.Range(room.xMin, room.xMax), Random.Range(room.yMin, room.yMax)); while (!Open(spot) && ++tries < 6);
+            if (!W.nav.IsFree(spot)) return false;
             var stage = new Vector3(HallPlan.Of(zone).xMax, 0, room.center.y);
-            Go(a, RoomKind.Stage, null, 0, next, x => x.GoNear(spot, act, WatchSeconds + Random.Range(0, 6f), stage));
+            Go(a, RoomKind.Stage, null, 0, next, x => x.GoNear(spot, Act.Look, WatchSeconds + Random.Range(0, 6f), stage));
+            if (Random.value < .35f) visits[^1].clapIn = Random.Range(.5f, 2);
             return true;
         }
+
+        static bool Open(Vector2 p) => W.nav.IsFree(p) && Crowd.I.Clear(p, .6f);
 
         /// Lavabonun önü.
         static Vector2 InFront(PlacedItem p)
