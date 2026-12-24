@@ -67,7 +67,7 @@ namespace Casino.Tests
             var now = new[] { table, back, front, side }.Select(From).ToArray();
             for (int i = 0; i < now.Length; i++) Assert.Less((now[i] - were[i]).magnitude, .001f, i.ToString());
             Assert.AreEqual(2, far.u); Assert.AreEqual(wall + Rooms.WiderBy, HallPlan.Hall(Hall).xMax - Door(), .001f);
-            Assert.AreEqual(free + Rooms.WiderBy, RoomOrder.Free(Hall), .01f);
+            Assert.AreEqual(0, free); Assert.AreEqual(Rooms.WiderBy - HallPlan.Wall, RoomOrder.Free(Hall), .01f, "yeni odanın duvarı düşülür");
         }
 
         [Test] public void Paint_and_tiles_stay_under_the_same_things()
