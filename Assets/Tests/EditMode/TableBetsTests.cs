@@ -86,7 +86,7 @@ namespace Casino.Tests
 
         [Test] public void Other_games_have_none_and_old_modes_keep_their_chips()
         {
-            foreach (var type in new[] { "poker", "slot" }) { var x = Catalog.Build(Catalog.Get(type).NewData()); Assert.IsFalse(x.partMeshes.Exists(p => TableBets.IsLive(p.kind)), type); }
+            foreach (var type in new[] { "poker", "slot" }) { Assert.IsNull(TableBets.Of(null, Catalog.Build(Catalog.Get(type).NewData()), 1), type); }
             foreach (var type in new[] { "blackjack", "roulette" }) Assert.AreEqual(1, Catalog.Build(Catalog.Get(type).NewData()).partMeshes.Count(p => p.kind == TableBets.Still), type);
         }
     }

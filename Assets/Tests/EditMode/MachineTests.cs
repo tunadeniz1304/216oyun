@@ -178,7 +178,7 @@ namespace Casino.Tests
     {
         World oldWorld, world;
         [SetUp] public void Up() { Game.Close(); GameMode.OldMenu = false; oldWorld = World.I; world = World.I = new GameObject("TestWorld").AddComponent<World>(); world.data.room.w = 12; world.data.room.d = 10; world.room = new GameObject("Room").AddComponent<RoomView>(); world.room.transform.SetParent(world.transform); }
-        [TearDown] public void Down() { Object.DestroyImmediate(world.gameObject); World.I = oldWorld; }
+        [TearDown] public void Down() { Object.DestroyImmediate(world.gameObject); World.I = oldWorld; Game.Close(); }
         PlacedItem Place(string key) { var d = Catalog.Get(key).NewData(); Assert.IsTrue(ItemShop.FindSpot(world, d)); return world.Add(d); }
         static Mesh Shown(MachineScreen s) => s.GetComponent<MeshFilter>().sharedMesh;
         static int Picture(MachineScreen s) { var m = Shown(s); int h = 17; foreach (var v in m.vertices) h = h * 31 + v.GetHashCode(); foreach (var v in m.uv) h = h * 31 + v.GetHashCode(); return h; }
@@ -194,6 +194,43 @@ namespace Casino.Tests
                 for (int i = 0; i < 60 && s.Round != null; i++) s.Step(.05f); Assert.IsNull(s.Round); Assert.AreSame(idle, Shown(s));
             }
         }
+        // ---------- slot (#442) ----------
+        PlacedItem Row(int machines, int look = 4) { if (!GameMode.HouseEdge) Game.Open(); var d = Catalog.Get("slot").NewData(); d.len = machines; d.variant = look; Assert.IsTrue(ItemShop.FindSpot(world, d)); return world.Add(d); }
+
+        [Test] public void Every_slot_in_the_row_has_its_own_screen()
+        {
+            var p = Row(4); Assert.AreEqual(4, p.Screens.Count); CollectionAssert.AreEqual(new[] { 0, 1, 2, 3 }, p.Screens.Select(s => s.look), "karışık sıra");
+            for (int i = 0; i < 4; i++) Assert.AreEqual(p.seats[i].spec.pos.x, p.Screens[i].transform.localPosition.x, .001f, "sandalyenin karşısında");
+            var idle = p.Screens.Select(Shown).ToList(); p.Screens[1].Play(Machines.Sample(p.data, true, new Random(2))); for (int i = 0; i < 4; i++) Assert.AreEqual(i != 1, idle[i] == Shown(p.Screens[i]), "yalnız oynanan döner");
+            Assert.AreEqual(2, Row(2, 1).Screens.Count);
+        }
+        [Test] public void The_reels_stop_from_left_to_right_and_stay_there()
+        {
+            var s = Row(1).Screens[0]; s.Play(new SlotRound { stops = new[] { 1, 2, 4 } }); var stopped = new float[3]; var was = new int[3];
+            for (float t = 0; t < 2.5f; t += .05f) { for (int i = 0; i < 3; i++) { int now = Reel(s, i); if (now != was[i]) stopped[i] = t; was[i] = now; } s.Step(.05f); }
+            Assert.Greater(stopped[0], .3f); Assert.Greater(stopped[1], stopped[0] + .15f); Assert.Greater(stopped[2], stopped[1] + .15f); Assert.Less(stopped[2], 1.4f);
+            int end = Picture(s); s.Step(9); Assert.IsNull(s.Round); Assert.AreEqual(end, Picture(s), "durduğu yerde kalır"); s.Step(1); Assert.AreEqual(end, Picture(s));
+        }
+        /// Bir makaranın içindeki resim.
+        static int Reel(MachineScreen s, int reel)
+        {
+            var f = ScreenArt.Frame("slot"); var m = Shown(s); var v = m.vertices; var uv = m.uv; int h = 17;
+            for (int i = 0; i < v.Length; i++) { float x = ((v[i].x - f.at.x) / f.w + .5f) * f.cols; if (x > 2.2f + reel * 11 && x < 11.8f + reel * 11) h = (h * 31 + v[i].GetHashCode()) * 31 + uv[i].GetHashCode(); }
+            return h;
+        }
+        [Test] public void Only_a_win_lines_up_three_of_a_kind()
+        {
+            var dice = new Random(4); var seen = new HashSet<int>();
+            for (int i = 0; i < 500; i++)
+            {
+                var lost = MachineGames.Reels(0, dice); Assert.Greater(lost.stops.Distinct().Count(), 1); Assert.IsFalse(lost.Won);
+                foreach (float pays in new[] { 3, 6, 21 }) { var won = MachineGames.Reels(pays, dice); Assert.AreEqual(1, won.stops.Distinct().Count()); Assert.AreEqual(pays == 21, won.stops[0] == 0, "yedi yalnız büyük kazanç"); seen.Add(won.stops[0]); }
+            }
+            Assert.AreEqual(MachineGames.Symbols, seen.Count);
+        }
+        [Test] public void A_broken_row_goes_dark() { var p = Row(2); foreach (var s in p.Screens) s.On = false; int dark = Picture(p.Screens[0]); p.Screens[0].Play(Machines.Sample(p.data, true, new Random(1))); Assert.AreEqual(dark, Picture(p.Screens[0])); Assert.AreEqual(dark, Picture(p.Screens[1])); }
+        [Test] public void Old_modes_keep_the_printed_reels() { var b = Catalog.Build(Catalog.Get("slot").NewData()); Assert.IsTrue(b.partMeshes.Exists(p => p.kind == TableBets.Still)); Assert.AreEqual(0, Place("slot").Screens.Count); Assert.IsTrue(b.partMeshes.Where(p => p.kind != TableBets.Still).All(p => TableBets.IsLive(p.kind)), "canlı parçalar eski modlarda gizli"); }
+
         [Test] public void A_quick_guest_skips_rounds_but_never_a_big_win()
         {
             var p = Place("videopoker"); PokerRound Hand(PokerHand h) => new() { dealt = new[] { 0, 5, 10, 15, 20 }, final = new[] { 0, 5, 10, 15, 20 }, held = 31, hand = h, pays = MachineGames.Pays(h, 2) };
@@ -203,7 +240,7 @@ namespace Casino.Tests
         [Test] public void A_broken_machine_goes_dark() { var p = Place("mines"); var idle = Shown(p.Screen); var r = Machines.Sample(p.data, true, new Random(1)); p.Screen.Play(r); p.Screen.On = false; int dark = Picture(p.Screen); p.Screen.Play(r); p.Screen.Step(1); Assert.IsNull(p.Screen.Round); Assert.AreEqual(dark, Picture(p.Screen)); p.Screen.On = true; Assert.AreSame(idle, Shown(p.Screen)); }
 
         /// Binlerce rastgele el ve an: hiçbir şey patlamaz, resim ekranın dışına taşmaz, küçük kalır.
-        [TestCase("rocket")] [TestCase("mines")] [TestCase("videopoker")] public void Every_round_stays_on_the_glass(string key)
+        [TestCase("rocket")] [TestCase("mines")] [TestCase("videopoker")] [TestCase("slot")] public void Every_round_stays_on_the_glass(string key)
         {
             var f = ScreenArt.Frame(key); var c = new ScreenCanvas(f); var m = new Mesh(); var d = Catalog.Get(key).NewData(); var dice = new Random(12); int most = 0; var back = Quaternion.Inverse(f.Rot);
             for (int i = 0; i < 400; i++)

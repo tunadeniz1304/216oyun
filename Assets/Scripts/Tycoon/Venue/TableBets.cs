@@ -46,7 +46,7 @@ namespace Casino.Tycoon
         readonly Vector3 bank, shoe; readonly Rect layout; readonly System.Random dice;
 
         /// Masada canlı parça yoksa null.
-        public static TableBets Of(Transform visual, Built b, int seed) => b.partMeshes.Exists(p => IsLive(p.kind)) ? new TableBets(visual, b, seed) : null;
+        public static TableBets Of(Transform visual, Built b, int seed) => b.partMeshes.Exists(p => p.kind == Stack(0)) ? new TableBets(visual, b, seed) : null;
 
         TableBets(Transform visual, Built b, int seed)
         {

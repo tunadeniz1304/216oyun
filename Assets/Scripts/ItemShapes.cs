@@ -191,14 +191,16 @@ namespace Casino
             for (int i = 0; i < n; i++)
             {
                 float x = (i - (n - 1) / 2f) * gap; int v = mixed ? i % 4 : s.d.variant;
-                Slot(s.k, V(x, 0, .25f), mixed ? mix[v] : s.A, v);
+                Slot(s.k, V(x, 0, .25f), mixed ? mix[v] : s.A, v, s.Part(Tycoon.TableBets.Still, V(x, 0, .25f)));
+                var c = new ScreenCanvas(ScreenArt.Frame("slot")); ScreenArt.Draw(c, "slot", null, 0, v); c.Into(s.Part(MachineScreen.Reels(i), V(x, 0, .25f)));
                 Stool(s.k, V(x, 0, -.5f), 0, Pal.Red, .44f); s.Seat(V(x, 0, -.5f), 0, .45f, SeatKind.Slot);
             }
             s.Foot(n * gap, 1.32f, 0, -.08f); s.o.height = 1.6f;
             s.Light(V(0, 2.1f, -.7f), Pal.GlowWarm, 2.6f + n * .2f, 1f);
         }
 
-        static void Slot(MeshKit k, Vector3 at, Pal c, int v)
+        /// still: eski modların basılı makaraları; House Edge'de yerinde canlı ekran durur (MachineScreen).
+        static void Slot(MeshKit k, Vector3 at, Pal c, int v, MeshKit still)
         {
             k.Push(at);
             k.Box(V(0, .3f, .06f), V(.62f, .6f, .48f), Pal.Charcoal, .025f);
@@ -211,7 +213,7 @@ namespace Casino
             k.Pop();
             k.Push(V(0, .66f, .08f), Quaternion.Euler(5, 0, 0));
             k.Box(V(0, .31f, .02f), V(.62f, .62f, .38f), c, .03f); k.Box(V(0, .33f, -.172f), V(.54f, .5f, .02f), Pal.Gold, .008f);
-            k.Print("reel" + v, V(0, .33f, -.184f), V(.49f, 0, 0), V(0, .45f, 0), Vector3.back, Sub.Screen);
+            var f = ScreenArt.Frame("slot"); still.Print("reel" + v, f.at, V(f.w, 0, 0), f.Rot * V(0, f.h, 0), f.Out, Sub.Screen);
             k.Box(V(0, .73f, .03f), V(.66f, .24f, .34f), Pal.Charcoal, .035f); k.Box(V(0, .73f, -.142f), V(.6f, .2f, .02f), Pal.Gold, .008f);
             k.Print("marquee" + v, V(0, .73f, -.154f), V(.55f, 0, 0), V(0, .165f, 0), Vector3.back, Sub.Screen);
             k.Box(V(0, .87f, .03f), V(.5f, .05f, .26f), c, .02f); k.Cylinder(V(0, .89f, .03f), .055f, .03f, Pal.Gold, 12);
