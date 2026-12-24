@@ -81,7 +81,8 @@
 .help-cols { flex-direction: row; justify-content: space-between; }
 .help-col { width: 572px; }
 .help-row { flex-direction: row; align-items: center; margin-top: 9px; }
-.help-key { width: 190px; font-size: 18px; color: #2E4257; margin: 0; padding: 0; }
+.help.wide .help-key { width: 190px; }
+.help-key { width: 216px; font-size: 18px; color: #2E4257; margin: 0; padding: 0; }
 .help-text { font-size: 18px; margin: 0; padding: 0; color: #3C4B5A; flex-shrink: 1; white-space: normal; }
 .unity-scroller { opacity: 0.6; }
 
