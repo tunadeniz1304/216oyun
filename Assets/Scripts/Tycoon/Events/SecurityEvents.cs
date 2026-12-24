@@ -3,16 +3,17 @@ using UnityEngine;
 
 namespace Casino.Tycoon
 {
-    /// 4.1 Hileci şüphesi: kamera ya da kapı görevlisi işaretler. Tıklanırsa yakalanır, çaldığı geri gelir ve dışarı atılır;
-    /// bırakılırsa çalmaya devam eder. Kuralları HiddenGuests'te.
+    /// 4.1 Hileci şüphesi: kamera ya da kapı görevlisi işaretler. Fedai boştaysa simge çıkmadan yakalar (#552); yoksa tıklanınca yakalanır.
+    /// Yakalananın çaldığı geri gelir, kendisi dışarı atılır; bırakılırsa çalmaya devam eder. Kuralları HiddenGuests'te.
     public class CheatEvent : InstantEvent
     {
         public override string Id => "4.1";
         public override Ico Icon => Ico.Eye;
         public override int MinTier => 2;
         public override float Seconds => HiddenNumbers.CatchSeconds;
-        public override Role[] Helpers => new[] { Role.Guard };
-        /// "Tıklayın, yakalayın": fedai kendiliğinden gitmez.
+        public override Role[] Helpers => Duty;
+        public override Role[] Duty => new[] { Role.Guard };
+        /// Olay başladığında meşgul olan fedai sonradan kendiliğinden gitmez: simge çıktıysa karar oyuncunundur.
         public override bool Alone => false;
 
         NightSim Sim => G.Find<NightShift>()?.Sim;
@@ -51,7 +52,7 @@ namespace Casino.Tycoon
             var who = e.guest;
             Hidden?.Catch(who);
             // fedai yoksa yakalanan kavga çıkarabilir (OLAYLAR 1.2)
-            if (!e.helper && G.Dice("cheat fight " + who.no).NextDouble() < HiddenNumbers.FightChance && owner.Start("1.2", e) != null) return;
+            if (!e.helper && !e.Quiet && G.Dice("cheat fight " + who.no).NextDouble() < HiddenNumbers.FightChance && owner.Start("1.2", e) != null) return;
             Sim?.SendAway(who);
         }
     }

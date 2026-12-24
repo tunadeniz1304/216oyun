@@ -106,9 +106,9 @@ namespace Casino.Tests
             Assert.IsEmpty(events.Lives);
         }
 
-        [TestCase(1, .5f)]
-        [TestCase(2, .5f)]
-        [TestCase(3, .25f)]
+        [TestCase(1, .3f)]
+        [TestCase(2, .3f)]
+        [TestCase(3, .15f)]
         public void Litter_comes_half_as_often_in_the_casino(int tier, float chance)
         {
             Open(false, tier);

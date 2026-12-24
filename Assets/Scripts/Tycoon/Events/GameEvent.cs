@@ -26,7 +26,7 @@ namespace Casino.Tycoon
         public EventText Text => EventTexts.Get(Id);
 
         public virtual int MinTier => 1;
-        /// Rastgele olarak tekrar gelmeden önce geçecek gece.
+        /// Rastgele olarak tekrar gelmeden önce geçecek gece; her gelişinde uzar (Events.Rested).
         public virtual int Cooldown => 4;
 
         /// Rastgele gelmesinin şartı: oda, borç, sadakat...
@@ -67,8 +67,11 @@ namespace Casino.Tycoon
         /// Bu seçenek önce bir kişi sorar: anahtar ve düğme yazısı. null: sormaz. Bedel kişi seçilince ödenir,
         /// Choose kişinin anahtarıyla çağrılır, sonuç yazısı soran seçeneğinkidir.
         public virtual List<(string key, string label)> Ask(string key) => null;
-        public virtual string SpeakerName => EventTexts.Name(Text.speaker);
-        public virtual Look MakeFace() => EventFaces.Of(Text.speaker);
+        /// Personelin ağzından konuşan kart, çalışan yoksa gelmez. Cevapsız kalamayanı (6.4: kazananın parası) Necmi söyler.
+        public bool Unspoken => Text.speaker == Speaker.Staff && G.Find<Staff>() is { All: { Count: 0 } };
+        Speaker Voice => Unspoken ? Speaker.Necmi : Text.speaker;
+        public virtual string SpeakerName => EventTexts.Name(Voice);
+        public virtual Look MakeFace() => EventFaces.Of(Voice);
 
         public abstract Outcome Choose(string key);
     }

@@ -171,7 +171,7 @@ namespace Casino.EditorTools
         }
 
         static VisualElement Choice(string text) =>
-            Root.Query(className: "ev-choice").ToList().Find(b => b.Q<Label>(className: "ev-choice-text").text == text);
+            Root.Query(className: "ev-choice").ToList().Find(b => b.Q<Label>(className: "ev-choice-text").text.StartsWith(text)); // sonuna etkisi yazılabilir
 
         /// Kart ekranın içinde mi, görünen düğmelerin yazısı kartın içinde mi?
         static void Inside(string name)
