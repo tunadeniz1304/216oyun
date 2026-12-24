@@ -46,15 +46,19 @@ namespace Casino.Tycoon
             : Mathf.Lerp(WhaleNumbers.ChanceLeast, WhaleNumbers.ChanceMost, Mathf.InverseLerp(Tuning.TrustLow, 100, G.Get(Stat.Trust)));
 
         // ---------- gece ----------
+        Guest hosted; // hedefe sayılmış balina
+
         public override void NightStart()
         {
-            Here = null;
+            Here = hosted = null;
             var dice = G.Dice("whale");
             due = dice.NextDouble() < Chance ? Mathf.Lerp(WhaleNumbers.From, WhaleNumbers.Until, (float)dice.NextDouble()) : -1;
             if (Sim is not { } sim) return;
             sim.Played += (g, _, _) =>
             {
-                if (g != Here || G.Find<Goals>()?.Reach(Goals.FirstWhale) != true || G.Skipping) return;
+                if (g != Here || g == hosted) return;
+                hosted = g;
+                if (G.Find<Goals>()?.HostWhale() != true || G.Skipping) return;
                 if (G.Find<NightFloor>()?.BodyOf(g) is { } body) PressPhoto.Take(NewsTexts.Whale, body.transform.position, 2.4f); // yarının gazetesine
             };
             sim.Left += Left;

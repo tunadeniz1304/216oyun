@@ -31,6 +31,7 @@ namespace Casino.Tycoon
             ("Ara Duvar", "Partition wall"), ("Cam Bölme", "Glass wall"), ("Geçit", "Archway"),
             ("Klima", "Air conditioner"), ("Güvenlik Kamerası", "Security camera"), ("Jetonlu Telefon", "Payphone"), ("Lavabo ve WC", "Sink and WC"), ("Vestiyer", "Coat check"),
             ("Roket Makinesi", "Rocket machine"), ("Mayın Makinesi", "Mines machine"), ("Video Poker Makinesi", "Video poker machine"),
+            ("Altın Kupa", "Gold cup"), ("Altın Balina", "Gold whale"), ("Altın Anahtar", "Gold key"),
 
             // ölçüler ve seçenek başlıkları
             ("Uzunluk", "Length"), ("Genişlik", "Width"), ("Yükseklik", "Height"), ("Çap", "Diameter"), ("Makine sayısı", "Machines"),

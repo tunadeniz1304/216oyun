@@ -7,7 +7,7 @@ using UnityEngine.UIElements;
 
 namespace Casino.Tests
 {
-    /// Yedi hedef, ödülleri, unvanlar ve haritadaki kilit (#326).
+    /// On hedef, ödülleri, unvanlar ve haritadaki kilit (#326).
     public class GoalsTests
     {
         const string Renovate = VenueDefs.FirstRenovation, Table = VenueDefs.SecondTable, Quiet = VenueDefs.FiveQuietNights;
@@ -64,10 +64,10 @@ namespace Casino.Tests
         static List<string> Texts(VisualElement e) => e.Query<Label>().ToList().Select(l => l.text).ToList();
 
         // ---------- liste ----------
-        [Test] public void There_are_seven_goals_and_nothing_from_the_shelf()
+        [Test] public void There_are_ten_goals_and_nothing_from_the_shelf()
         {
-            CollectionAssert.AreEqual(new[] { Renovate, Table, Goals.OpenClub, Quiet, Goals.FirstWhale, Goals.OpenCasino, Goals.NumberOne }, Goals.All.Select(x => x.key));
-            CollectionAssert.AreEqual(new[] { 1, 1, 2, 2, 3, 3, 3 }, Goals.All.Select(x => x.tier));
+            CollectionAssert.AreEqual(new[] { Renovate, Table, Goals.OpenClub, Quiet, Goals.FirstWhale, Goals.OpenCasino, Goals.NumberOne, Goals.StayFirst, Goals.ThreeWhales, Goals.EveryRoom }, Goals.All.Select(x => x.key));
+            CollectionAssert.AreEqual(new[] { 1, 1, 2, 2, 3, 3, 3, 3, 3, 3 }, Goals.All.Select(x => x.tier));
             CollectionAssert.AreEqual(new[] { "Club Boss", "Casino Baron", "King of the Harbor" }, Goals.All.Where(x => x.title != null).Select(x => x.title));
             foreach (var x in Goals.All) { Assert.IsNotEmpty(x.text); Assert.IsNotEmpty(x.reward); Assert.LessOrEqual(x.text.Length, 34, x.text); StringAssert.IsMatch("^[A-Za-z0-9 +]+$", x.text + x.reward); }
             foreach (var v in VenueDefs.All) foreach (var x in v.goals) Assert.AreEqual(x.text, Goals.Of(x.key).text, "haritayla aynı cümle");
@@ -190,7 +190,49 @@ namespace Casino.Tests
         {
             Start(); CollectionAssert.AreEqual(new[] { Renovate, Table }, goals.Open.Select(x => x.key)); works.Buy(Def(RenovationKind.Paint)); CollectionAssert.AreEqual(new[] { Table }, goals.Open.Select(x => x.key));
             g.OpenMap(); g.MoveIn(VenueDefs.Of(2).Make(), 0); CollectionAssert.AreEqual(new[] { Table, Quiet }, goals.Open.Select(x => x.key));
-            g.OpenMap(); g.MoveIn(VenueDefs.Of(3).Make(), 0); CollectionAssert.AreEqual(new[] { Table, Quiet, Goals.FirstWhale, Goals.NumberOne }, goals.Open.Select(x => x.key));
+            g.OpenMap(); g.MoveIn(VenueDefs.Of(3).Make(), 0); CollectionAssert.AreEqual(new[] { Table, Quiet, Goals.FirstWhale, Goals.NumberOne, Goals.EveryRoom }, goals.Open.Select(x => x.key));
+        }
+
+        // ---------- #421: birinci olduktan sonra ----------
+        [Test] public void Staying_first_is_counted_after_becoming_first_and_a_lost_night_starts_again()
+        {
+            Start(3); CollectionAssert.DoesNotContain(goals.Open.Select(x => x.key), Goals.StayFirst);
+            goals.FirstTonight(true); Assert.AreEqual("0 / 7", goals.Progress(Goals.StayFirst), "daha birinci değildik");
+            goals.Reach(Goals.NumberOne); CollectionAssert.Contains(goals.Open.Select(x => x.key), Goals.StayFirst);
+            for (int i = 0; i < 6; i++) goals.FirstTonight(true); Reload(); Assert.AreEqual("6 / 7", goals.Progress(Goals.StayFirst));
+            goals.FirstTonight(false); Assert.AreEqual("0 / 7", goals.Progress(Goals.StayFirst));
+            for (int i = 0; i < 7; i++) { Assert.IsFalse(goals.IsDone(Goals.StayFirst)); goals.FirstTonight(true); }
+            Assert.IsTrue(goals.IsDone(Goals.StayFirst)); Assert.AreEqual("King of the Harbor", goals.Title); Assert.AreEqual(Trophies.Cup, Trophies.Waiting(g));
+        }
+        [Test] public void The_rivals_report_every_night_whether_you_are_first()
+        {
+            g = Game.Open(Game.FindSystems()); g.NewGame(); g.MoveIn(VenueDefs.Of(3).Make(), 0); goals = g.Find<Goals>(); goals.Force(Goals.NumberOne); var rivals = g.Find<Rivals>();
+            for (int i = 1; i <= 3; i++) { g.Set(Stat.Heat, 0, "test"); g.Set(Stat.Cash, 90000, "test"); foreach (var r in rivals.Data.list) r.days = new List<int> { -900000 }; Assert.IsTrue(g.SkipNight()); Assert.AreEqual($"{i} / 7", goals.Progress(Goals.StayFirst)); g.NextDay(); }
+            foreach (var r in rivals.Data.list) r.days = new List<int> { 90000000 }; g.Set(Stat.Heat, 0, "test"); Assert.IsTrue(g.SkipNight()); Assert.AreEqual("0 / 7", goals.Progress(Goals.StayFirst));
+        }
+        [Test] public void The_third_whale_finishes_the_goal_and_an_older_save_keeps_its_first()
+        {
+            Start(3); Assert.IsTrue(goals.HostWhale()); Assert.IsFalse(goals.HostWhale()); Assert.IsFalse(goals.IsDone(Goals.ThreeWhales)); goals.HostWhale(); Assert.IsTrue(goals.IsDone(Goals.ThreeWhales)); Assert.AreEqual(Trophies.Whale, Trophies.Waiting(g));
+            Game.Close(); Start(3); goals.Reach(Goals.FirstWhale); Assert.AreEqual("1 / 3", goals.Progress(Goals.ThreeWhales)); goals.HostWhale(); Assert.AreEqual("2 / 3", goals.Progress(Goals.ThreeWhales)); Reload(); Assert.AreEqual(2, goals.Whales);
+        }
+        [Test] public void Every_room_finishes_with_the_last_one()
+        {
+            var rooms = new Rooms(); g = Make.Map(Systems().Append(rooms).ToArray()); Listen(); g.MoveIn(VenueDefs.Of(3).Make(), 0); g.Set(Stat.Cash, 90000, "test");
+            works.Buy(Def(RenovationKind.Water)); int all = Rooms.OnSale.Count; Assert.AreEqual($"0 / {all}", goals.Progress(Goals.EveryRoom));
+            foreach (var r in Rooms.OnSale.OrderBy(r => r.outside)) { Assert.IsFalse(goals.IsDone(Goals.EveryRoom), r.name); Assert.IsTrue(rooms.Buy(r), $"{r.name}: {rooms.WhyNot(r)}"); }
+            Assert.IsTrue(goals.IsDone(Goals.EveryRoom)); Assert.AreEqual(Trophies.Key, Trophies.Waiting(g));
+        }
+        /// Büyük odalar binayı doldurunca hedef imkânsız kalmaz.
+        [Test] public void Big_rooms_that_leave_no_space_finish_it_too()
+        {
+            var rooms = new Rooms(); g = Make.Map(Systems().Append(rooms).ToArray()); Listen(); g.MoveIn(VenueDefs.Of(3).Make(), 0); g.Set(Stat.Cash, 900000, "test");
+            for (bool more = true; more;) { more = false; foreach (var r in Rooms.OnSale.Where(r => !r.outside)) foreach (float w in Rooms.Sizes(r.kind).Reverse()) if (rooms.Buy(r, w)) { more = true; break; } }
+            Assert.Less(Rooms.Opened, Rooms.OnSale.Count - 1); Assert.IsFalse(goals.IsDone(Goals.EveryRoom), "ön yüz kaldı"); Assert.IsTrue(rooms.Buy(Rooms.OnSale[0])); Assert.IsTrue(goals.IsDone(Goals.EveryRoom));
+        }
+        [Test] public void Trophies_are_not_for_sale_and_cost_nothing()
+        {
+            Start(3); foreach (var t in new[] { Trophies.Cup, Trophies.Whale, Trophies.Key }) { Assert.IsTrue(Trophies.Is(t)); Assert.IsFalse(GameMode.InShop(Catalog.Get(t))); int cash = g.Cash; Put(t); Assert.AreEqual(cash, g.Cash); }
+            Assert.IsFalse(Trophies.Is("clock")); Assert.IsFalse(Trophies.Is(null)); goals.Force(Goals.EveryRoom); Assert.IsNull(Trophies.Waiting(g), "duvarda zaten var");
         }
 
         // ---------- eski kayıt ----------

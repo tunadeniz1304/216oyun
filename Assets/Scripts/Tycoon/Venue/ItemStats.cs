@@ -85,6 +85,9 @@ namespace Casino.Tycoon
             // Bölmeleri oda işi (#317) koyar ve bedelini oda fiyatından alır. Poker MASTER'ın dokuz oyununda yok.
             Row("poker", 0, 0, 0), Row("wall", 0, 0, 0), Row("glass", 0, 0, 0), Row("arch", 0, 0, 0),
 
+            // Hedef ödülleri (Trophies): salona kendileri asılır.
+            Row(Trophies.Cup, 0, 0, 0, appeal: 3), Row(Trophies.Whale, 0, 0, 0, appeal: 3), Row(Trophies.Key, 0, 0, 0, appeal: 3),
+
             // ---------- MASTER "Eşya kataloğu": kendi kuralıyla oynanan makineler (#330) ----------
             Row("rocket", 1200, 20, 2, appeal: 4, breaks: true),
             Row("mines", 1000, 15, 2, appeal: 3, breaks: true),

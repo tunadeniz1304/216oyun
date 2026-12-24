@@ -9,6 +9,45 @@ namespace Casino
         /// -z'ye bakan yüzde çalışmak için: içeride y öne, z yukarı olur.
         static void Facing(MeshKit k, float x, float y, float z) => k.Push(V(x, y, z), Quaternion.Euler(-90, 0, 0));
 
+        // ---------- hedef ödülleri ----------
+        /// Kupaların ortak rafı: ahşap pano, altın çerçeve, raf ve plaket. Rafın üstü y = -.27.
+        static MeshKit TrophyShelf(Shape s)
+        {
+            var k = s.k; k.Box(V(0, .04f, -.02f), V(.72f, .86f, .04f), Pal.Gold, .015f); k.Box(V(0, .04f, -.045f), V(.64f, .78f, .02f), Pal.RedDark, .008f);
+            k.Box(V(0, -.3f, -.16f), V(.62f, .06f, .26f), Pal.WoodDark, .015f); k.Box(V(0, -.3f, -.295f), V(.26f, .045f, .014f), Pal.Gold, .005f);
+            s.Light(V(0, .1f, -.6f), Pal.GlowWarm, 1.6f, .9f); s.Foot(.74f, .9f); s.o.height = .4f; return k;
+        }
+        public static void TrophyCup(Shape s)
+        {
+            var k = TrophyShelf(s); k.Push(V(0, -.27f, -.17f));
+            k.Box(V(0, .035f, 0), V(.2f, .07f, .2f), Pal.WoodBlack, .012f);
+            k.Lathe(new[] { P(0, .07f), P(.085f, .07f), P(.08f, .09f), P(.03f, .12f), P(.024f, .19f), P(.05f, .22f), P(.11f, .29f), P(.14f, .4f), P(.15f, .52f), P(.158f, .53f), P(.15f, .54f), P(.135f, .53f), P(.12f, .4f), P(0, .32f) }, 24, Pal.Gold);
+            for (int e = -1; e <= 1; e += 2) k.Tube(new[] { V(e * .14f, .49f, 0), V(e * .2f, .5f, 0), V(e * .235f, .45f, 0), V(e * .22f, .37f, 0), V(e * .17f, .31f, 0), V(e * .11f, .3f, 0) }, .015f, Pal.Gold, 8);
+            k.Pop();
+        }
+        public static void TrophyWhale(Shape s)
+        {
+            var k = TrophyShelf(s); k.Push(V(0, -.27f, -.17f));
+            k.Box(V(0, .025f, 0), V(.3f, .05f, .2f), Pal.WoodBlack, .012f); k.Rod(V(0, .05f, 0), V(0, .2f, 0), .018f, Pal.Gold);
+            // gövde sola bakar, kuyruk sağda yukarı kalkar
+            k.Ellipsoid(V(-.05f, .27f, 0), V(.19f, .115f, .1f), Pal.Gold, 20, 12); k.Ellipsoid(V(-.07f, .235f, -.012f), V(.15f, .075f, .092f), Pal.Cream, 18, 10);
+            k.Tube(new[] { V(.05f, .28f, 0), V(.14f, .3f, 0), V(.2f, .36f, 0), V(.225f, .44f, 0) }, .04f, Pal.Gold, 10);
+            for (int e = -1; e <= 1; e += 2) { k.Push(V(.225f + e * .055f, .475f, 0), Quaternion.Euler(0, 0, e * 28)); k.Ellipsoid(Vector3.zero, V(.075f, .026f, .04f), Pal.Gold, 12, 8); k.Pop(); }
+            k.Push(V(-.03f, .2f, -.1f), Quaternion.Euler(0, 0, -30)); k.Ellipsoid(Vector3.zero, V(.065f, .022f, .03f), Pal.GoldDark, 12, 8); k.Pop();
+            k.Ellipsoid(V(-.165f, .29f, -.075f), Vector3.one * .013f, Pal.Black, 8, 6);
+            // fışkıran su
+            for (int e = -1; e <= 1; e += 2) k.Tube(new[] { V(-.09f, .38f, 0), V(-.09f + e * .02f, .45f, 0), V(-.09f + e * .06f, .475f, 0), V(-.09f + e * .085f, .44f, 0) }, .01f, Pal.MirrorBlue, 6);
+            k.Pop();
+        }
+        public static void TrophyKey(Shape s)
+        {
+            var k = TrophyShelf(s); k.Push(V(0, -.27f, -.17f));
+            k.Box(V(0, .03f, 0), V(.22f, .06f, .18f), Pal.WoodBlack, .012f);
+            var ring = new Vector3[17]; for (int i = 0; i <= 16; i++) { float a = PI * 2 * i / 16; ring[i] = V(Cos(a) * .1f, .47f + Sin(a) * .1f, 0); }
+            k.Tube(ring, .026f, Pal.Gold, 10); k.Rod(V(0, .06f, 0), V(0, .38f, 0), .026f, Pal.Gold, 12); k.Ellipsoid(V(0, .36f, 0), V(.045f, .025f, .045f), Pal.GoldDark, 12, 8);
+            k.Box(V(.065f, .11f, 0), V(.11f, .04f, .035f), Pal.Gold, .008f); k.Box(V(.055f, .185f, 0), V(.09f, .04f, .035f), Pal.Gold, .008f); k.Pop();
+        }
+
         // ---------- duvarda duranlar ----------
 
         public static void AirConditioner(Shape s)
