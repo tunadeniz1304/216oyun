@@ -73,6 +73,10 @@ namespace Casino.EditorTools
                     if (l.MeasureTextSize(l.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x > l.contentRect.width + 1) Problems.Add($"{tab}: kartta '{l.text}' sığmıyor");
             }
             Check(Root.Query(className: "card-fx").ToList().Any(l => ((Label)l).text == "Comfort +6"), "klima kartında etkisi yazmıyor");
+            string Box() => Root.Query(className: "card").ToList().Find(c => (string)c.userData == "jukebox")?.Q<Label>(className: "card-fx").text;
+            Click(Root.Query(className: "tab").ToList().Find(t => ((Label)t).text == "Decor"));
+            yield return 5;
+            Check(Box() == "Appeal +1.5, Comfort +2", "ikinci müzik kutusunun kartı azalmış Appeal'ı yazmıyor: " + Box());
             BuildController.I.Select(W.items.Values.First(i => i.data.type == "aircon"));
             yield return Quiet;
             Shot("2_item_cost");

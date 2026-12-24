@@ -28,8 +28,10 @@ namespace Casino.Tycoon
         static readonly Mod[] FromItems = { Mod.Appeal, Mod.Comfort, Mod.Security, Mod.Privacy };
 
         /// Eşyanın mekâna kattıkları: "Appeal +6, Privacy −4". Katkısı yoksa boş. Dükkân kartında ve eşya panelinde yazar.
-        public static string Effects(ItemData d) => string.Join(", ", FromItems
-            .Select(m => (m, n: m == Mod.Appeal && HouseEdge.Of(d.type) != null ? NightNumbers.GameAppeal : Adds(d, m)))
+        /// Mekânda eşi olan süsün Appeal'ı azalmış haliyle yazar (Share).
+        public static string Effects(ItemData d) => Game.I?.Find<VenueStats>()?.Gives(d) ?? "";
+        string Gives(ItemData d) => string.Join(", ", FromItems
+            .Select(m => (m, n: m != Mod.Appeal ? Adds(d, m) : HouseEdge.Of(d.type) != null ? NightNumbers.GameAppeal : Share(d)))
             .Where(x => x.n != 0).Select(x => $"{x.m.Name} {Signed(x.n)}"));
 
         // ---------- katkılar ----------
@@ -40,21 +42,42 @@ namespace Casino.Tycoon
             foreach (var (room, mod, amount) in VenueNumbers.Rooms(G.Venue.tier)) if (Rooms.Has(room) && !Building.IsFlooded(room)) m.Add(mod, amount, Rooms.Def(room).name);
 
             // çalışmayan eşya hiçbir değere sayılmaz: krupiyesiz, barmensiz, elektriksiz, susuz, bozuk, su basmış odada
-            var sum = new Dictionary<string, (int n, int[] add)>();
+            var sum = new Dictionary<string, (int n, int[] add, List<int> appeal)>();
             foreach (var d in G.Venue.hall.items)
             {
                 if (ItemStats.Of(d.type) == null || G.OutOfUse(d) != null) continue;
-                if (!sum.TryGetValue(d.type, out var s)) s.add = new int[FromItems.Length];
+                if (!sum.TryGetValue(d.type, out var s)) (s.add, s.appeal) = (new int[FromItems.Length], new List<int>());
                 for (int i = 0; i < FromItems.Length; i++) s.add[i] += Adds(d, FromItems[i]);
+                s.appeal.Add(Adds(d, Mod.Appeal));
                 s.n++;
                 sum[d.type] = s;
             }
             foreach (var (type, s) in sum)
-                for (int i = 0; i < FromItems.Length; i++) m.Add(FromItems[i], s.add[i], Name(type, s.n));
+                for (int i = 0; i < FromItems.Length; i++) m.Add(FromItems[i], FromItems[i] == Mod.Appeal ? Copies(s.appeal) : s.add[i], Name(type, s.n));
         }
 
         /// Çalışan eşyanın bir değere kattığı. Oyunların cazibesini NightShift sayıyor (NightNumbers.GameAppeal), burada yeniden sayılmaz.
         static int Adds(ItemData d, Mod mod) => mod == Mod.Appeal && HouseEdge.Of(d.type) != null ? 0 : ItemStats.Value(d, mod);
+
+        /// Aynı süsün kopyaları gittikçe az Appeal verir (#431): ilki tam, ikincisi yarım, üçüncüsü üçte bir.
+        static float Copies(IEnumerable<int> values) => Mathf.Round(values.OrderByDescending(v => v).Select((v, i) => v / (i + 1f)).Sum() * 10) / 10;
+
+        /// Bu eşyanın gerçekten kattığı Appeal: mekânda eşi varsa sayıdan azdır.
+        float Share(ItemData d)
+        {
+            if (G.Venue == null) return Adds(d, Mod.Appeal);
+            var others = G.Venue.hall.items.Where(i => i != d && (d.id == 0 || i.id != d.id) && i.type == d.type && G.OutOfUse(i) == null).Select(i => Adds(i, Mod.Appeal)).ToList();
+            return Copies(others.Append(Adds(d, Mod.Appeal))) - Copies(others);
+        }
+
+        // ---------- deneme ----------
+        /// Kopyalar ve tavan F1'den denensin: üç neon bedava konur, Venue penceresine bak.
+        public override void Dev(DevMenu m) => m.Button("Place three neon signs", () =>
+        {
+            if (!GameMode.Building) { Hud.I.Toast("Only by day"); return; }
+            var shop = G.Find<ItemShop>();
+            for (int i = 0; i < 3; i++) shop.Gift(Catalog.Get("neon"));
+        });
 
         // ---------- gece sürerken değişenler ----------
         /// Kapılar açıkken bir eşya durur, düzelir ya da bir oda kapanırsa gecenin planını da günceller: plan kapılar açılırken kurulur, sonra kimse yenilemez.
@@ -98,6 +121,9 @@ namespace Casino.Tycoon
             foreach (var t in Tables()) if (t.open) seats += t.seats;
             return seats;
         }
+
+        /// Paneldeki sayı. Appeal'ın yanında bu mekânın kullanabildiği de yazar (#431).
+        public string Shown(VenueValue v) => v.mod == Mod.Appeal ? $"{Number(Total(v))} / {NightNumbers.AppealCeiling(G.Venue.tier)}" : Number(Total(v));
 
         /// Kapasite gecenin planından okunur: hangi masanın kaç yeri açıksa.
         List<GameTable> Tables() => G.Venue == null ? new() : G.Find<NightShift>()?.Plan().tables ?? new();

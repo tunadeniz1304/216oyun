@@ -34,7 +34,7 @@ namespace Casino.Tests
         {
             var g = Mixed(); var staff = g.Find<Staff>(); int cleaner = staff.Best(Role.Janitor), guard = staff.Best(Role.Guard); var show = VenueStats.Five.ToDictionary(v => v.name, v => g.Find<VenueStats>().Total(v));
             // elle: tadilat, oda, eşya, personel. Masalar cazibeye yalnız NightNumbers.GameAppeal kadar girer
-            Assert.AreEqual(4 + 3 + 2 * NightNumbers.GameAppeal + 6 + 2 + 3 + 1, show["Appeal"], "Appeal: zemin, boya, açık iki oyun, neon, iki bitki, müzik kutusu, telefon");
+            Assert.AreEqual(4 + 3 + 2 * NightNumbers.GameAppeal + 6 + 1.5f + 3 + 1, show["Appeal"], "Appeal: zemin, boya, açık iki oyun, neon, iki bitki (ikincisi yarım), müzik kutusu, telefon");
             Assert.AreEqual(5 + 4 + 5 + 2 + 3 + 2 + 2 + cleaner, show["Comfort"], "Comfort: duvar, tuvalet, tezgâh, müzik kutusu, kanepe, lavabo, temizlikçi");
             Assert.AreEqual(5 + 5 + guard, show["Security"], "Security: kamera, fedai"); Assert.AreEqual(5 + 5 - 4 + 1, show["Privacy"], "Privacy: bina, kahvehane, neon, telefon");
 
@@ -67,7 +67,7 @@ namespace Casino.Tests
         }
 
         // ---------- neon ----------
-        [Test] public void A_neon_sign_brings_guests_and_costs_privacy() { var g = Make.Day(new VenueStats()); Assert.AreEqual(5, g.Value(Mod.Privacy), "binanın kendi gizliliği"); Put(g, "neon"); Assert.AreEqual(6, g.Value(Mod.Appeal)); Assert.AreEqual(1, g.Value(Mod.Privacy)); Put(g, "neon"); Assert.AreEqual(12, g.Value(Mod.Appeal)); Assert.AreEqual(0, g.Value(Mod.Privacy), "eksiye düşmez"); }
+        [Test] public void A_neon_sign_brings_guests_and_costs_privacy() { var g = Make.Day(new VenueStats()); Assert.AreEqual(5, g.Value(Mod.Privacy), "binanın kendi gizliliği"); Put(g, "neon"); Assert.AreEqual(6, g.Value(Mod.Appeal)); Assert.AreEqual(1, g.Value(Mod.Privacy)); Put(g, "neon"); Assert.AreEqual(9, g.Value(Mod.Appeal), "ikincisi yarım"); Assert.AreEqual(0, g.Value(Mod.Privacy), "eksiye düşmez"); }
         [Test] public void Each_building_has_its_own_privacy([Values(1, 2, 3)] int tier) { var g = Make.Map(new VenueStats()); g.MoveIn(Make.Room(tier), 0); Assert.AreEqual(new[] { 5, 12, 20 }[tier - 1], g.Value(Mod.Privacy)); Assert.AreEqual(0, g.Value(Mod.Security), "korumasız başlar"); }
 
         // ---------- tuvalet ----------

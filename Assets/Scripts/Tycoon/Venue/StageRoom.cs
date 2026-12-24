@@ -129,7 +129,7 @@ namespace Casino.Tycoon
     {
         /// Sahnedeki her sanatçının cazibesi. BALANCE bölüm 6: yeteneği 4 olan +15.
         public static int Appeal(int skill) => 3 + 3 * skill;
-        /// Öneri: cazibe tavandayken (NightNumbers.AppealMost) de sanatçılı gece dolsun diye gelmek isteyenleri artırır.
+        /// Öneri: cazibe tavandayken (NightNumbers.AppealCeiling) de sanatçılı gece dolsun diye gelmek isteyenleri artırır.
         public static float Demand(int skill) => 1 + .04f * skill;
     }
 

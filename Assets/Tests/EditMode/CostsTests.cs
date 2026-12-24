@@ -69,7 +69,11 @@ namespace Casino.Tests
             string N(string t) => Lang.T(Catalog.Get(t).name); Assert.AreEqual($"{N("aircon")} x2 $50, {N("jukebox")} $10, {N("neon")} $10", ReportScreen.PowerNote(g.Report));
             Assert.AreEqual(4, JsonUtility.FromJson<NightReport>(JsonUtility.ToJson(g.Report)).power.Count); Assert.AreEqual(0, JsonUtility.FromJson<NightReport>("{}").power.Count, "eski kayıt");
         }
-        [Test] public void Shop_cards_say_what_an_item_brings() { Assert.AreEqual("Comfort +6", VenueStats.Effects(Catalog.Get("aircon").NewData())); Assert.AreEqual("Appeal +6, Privacy −4", VenueStats.Effects(Catalog.Get("neon").NewData())); Assert.AreEqual("", VenueStats.Effects(Catalog.Get("safe").NewData())); }
+        [Test] public void Shop_cards_say_what_an_item_brings()
+        {
+            Day(1, new VenueStats()); Assert.AreEqual("Comfort +6", VenueStats.Effects(Catalog.Get("aircon").NewData())); Assert.AreEqual("Appeal +6, Privacy −4", VenueStats.Effects(Catalog.Get("neon").NewData())); Assert.AreEqual("", VenueStats.Effects(Catalog.Get("safe").NewData()));
+            g.Set(Stat.Cash, 9000, "test"); Put("neon"); Assert.AreEqual("Appeal +3, Privacy −4", VenueStats.Effects(Catalog.Get("neon").NewData()), "ikinci neon yarım Appeal verir (#431)");
+        }
 
         [Test] public void An_accountant_lowers_rent_and_electricity_but_not_wages()
         {
