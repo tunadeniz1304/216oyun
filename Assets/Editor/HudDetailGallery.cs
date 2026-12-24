@@ -93,7 +93,7 @@ namespace Casino.EditorTools
                 var r = p.worldBound;
                 Check(r.yMin >= bar.yMax && r.xMin >= screen.xMin && r.xMax <= screen.xMax && r.yMax <= screen.yMax, $"{when}: simge taşıyor {r}");
                 var top = Root.panel.Pick(r.center);
-                Check(top != null && pins.Any(q => q == top || q.Contains(top)), $"{when}: simgeye basılamıyor, üstünde {top?.GetType().Name} {string.Join(".", top?.GetClasses() ?? new string[0])}");
+                Check(top != null && (p == top || p.Contains(top) || when == "bütün salon" && pins.Any(q => q == top || q.Contains(top))), $"{when}: simgeye basılamıyor, üstünde {top?.GetType().Name} {string.Join(".", top?.GetClasses() ?? new string[0])}");
             }
         }
     }

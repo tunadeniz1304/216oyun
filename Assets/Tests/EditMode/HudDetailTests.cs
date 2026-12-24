@@ -34,6 +34,20 @@ namespace Casino.Tests
             Assert.AreEqual(at, EventView.Inside(at, Screen, Bar));
         }
 
+        [Test] public void Pins_pushed_to_the_same_corner_do_not_cover_each_other()
+        {
+            foreach (var spot in new[] { new Vector2(-400, -400), new Vector2(3000, 3000), new Vector2(-50, 300), new Vector2(640, -90) })
+            {
+                var taken = new List<Vector2>();
+                for (int i = 0; i < 6; i++) taken.Add(EventView.Apart(EventView.Inside(spot, Screen, Bar), taken, Screen, Bar));
+                for (int i = 0; i < taken.Count; i++)
+                {
+                    Assert.AreEqual(taken[i], EventView.Inside(taken[i], Screen, Bar), "ekranda kalır");
+                    for (int k = 0; k < i; k++) Assert.IsTrue(Mathf.Abs(taken[i].x - taken[k].x) >= 56 || Mathf.Abs(taken[i].y - taken[k].y) >= 56, $"{spot}: {taken[i]} {taken[k]}");
+                }
+            }
+        }
+
         // ---------- ses ----------
         [Test] public void Plus_brings_back_the_level_the_top_button_muted()
         {
