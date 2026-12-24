@@ -45,7 +45,7 @@ namespace Casino.EditorTools
                     while (G.Clock < start + at[i])
                     {
                         yield return 1;
-                        foreach (var s in item.seats) if (s.user && s.user.Using && s.user.TryGetComponent(out HandReach h) && h.enabled) { float off = (h.Palm - h.Point).magnitude; frames++; if (off > .2f) far++; worst = Mathf.Max(worst, off); }
+                        foreach (var s in item.seats) if (s.user && s.user.Using && s.user.TryGetComponent(out HandReach h) && h.enabled && s.user.body.Doing == Gesture.None) { float off = (h.Palm - h.Point).magnitude; frames++; if (off > .2f) far++; worst = Mathf.Max(worst, off); }
                     }
                     PlayGallery.Shot($"hands_{type}_{i}");
                     if (item.Bets.Deal is { Landed: true, Playing: true } d) foreach (int p in play) Check(!won[p] || d.Sum(p) > d.DealerSum, $"blackjack: kazanan {d.Sum(p)}, krupiye {d.DealerSum}");

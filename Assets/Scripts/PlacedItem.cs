@@ -27,11 +27,11 @@ namespace Casino
         readonly List<bool> taken = new();
         /// Bu masada bir el oynandı (NightFloor). Kart ve zar burada değil, hemen ardından gelen sonuçla başlar (TableBets.Played): sonuca uymaları gerekir.
         public void Hand() { Ball?.Throw(Random.Range(0, Tycoon.RouletteBall.Pockets)); /* gözü sonuca göre masa seçer */ if (Bets?.Toss != null) Bets.SevenToHouse = Tycoon.HouseEdge.RuleOf(data) == 1; }
-        /// Oynayanların ve krupiyenin sağ eli fişe, karta, zara ya da topa uzanır. Sevinen, üzülen ve kavga eden kendi pozunda kalır.
+        /// Oynayanların ve krupiyenin sağ eli fişe, karta, zara ya da topa uzanır. Sevinen, üzülen, kavga eden ve yumruğunu sıkan kendi pozunda kalır.
         void Hands()
         {
             for (int i = 0; i < seats.Count; i++)
-                if (seats[i].user is { } u && u && u.Using && u.body.act is Act.PlayTable or Act.Deal) Tycoon.HandReach.To(u, visual.TransformPoint(seats[i].IsStaff ? Bets.DealerHand : Bets.HandOf(i)));
+                if (seats[i].user is { } u && u && u.Using && u.body.act is Act.PlayTable or Act.Deal && u.body.Doing is not (Gesture.Win or Gesture.Give)) Tycoon.HandReach.To(u, visual.TransformPoint(seats[i].IsStaff ? Bets.DealerHand : Bets.HandOf(i)));
         }
         /// Sandalyedekinin son sonucu masada ya da makinenin ekranında görünüyor mu (HallCheer)? passed: elin oynanmasından beri geçen saniye.
         public bool Told(int seat, float passed)

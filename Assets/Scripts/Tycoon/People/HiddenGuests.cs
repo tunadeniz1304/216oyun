@@ -43,7 +43,9 @@ namespace Casino.Tycoon
         /// Kapı görevlisinin baktığı ve tanıdığı sivil polisler: her birine bir kere bakılır.
         readonly HashSet<Guest> looked = new();
         readonly List<Guest> known = new();
-        float trouble; bool seen; int total;
+        /// Kapıda çevrilen: kapıdan girince kapıcı onu durdurur.
+        readonly List<(Worker doorman, Agent guest)> turned = new();
+        float trouble; bool seen, testDoor; int total;
 
         /// NightShift (0) ve NightFloor'dan (10) sonra bağlanır: beden hazır olur.
         public override int Order => 15;
@@ -80,7 +82,11 @@ namespace Casino.Tycoon
             sim.Left += g => flagged.Remove(g);
         }
 
-        public override void NightEnd(NightReport report) => flagged.Clear();
+        public override void NightEnd(NightReport report)
+        {
+            flagged.Clear();
+            turned.Clear();
+        }
 
         void Clear()
         {
@@ -90,6 +96,8 @@ namespace Casino.Tycoon
             caught.Clear();
             looked.Clear();
             known.Clear();
+            turned.Clear();
+            testDoor = false;
             trouble = 0;
             seen = false;
             total = 0;
@@ -99,15 +107,31 @@ namespace Casino.Tycoon
 
         void Arrived(NightSim sim, Guest g)
         {
+            bool test = testDoor && Doormen.Any();
+            if (test) (g.kind, testDoor) = (GuestType.Cheat, false);
             if (g.kind is not (GuestType.Cheat or GuestType.Undercover)) return;
             var dice = G.Dice("door " + g.no);
             foreach (var w in Doormen)
             {
-                if (dice.NextDouble() >= HiddenNumbers.TurnAway * w.skill) continue;
+                if (dice.NextDouble() >= HiddenNumbers.TurnAway * w.skill && !test) continue;
                 var body = G.Find<NightFloor>()?.BodyOf(g);
                 sim.SendAway(g);
-                if (body && StoryUI.I) StoryUI.I.Bubble(body.transform, 1.62f, Ico.Out, 2.4f);
+                if (body) turned.Add((w, body));
                 return;
+            }
+        }
+
+        /// Çevrilen kapıdan girince (ya da kuyruktan dönerken) kapıcı onu durdurur, simgesi o an çıkar.
+        void TurnBack()
+        {
+            for (int i = turned.Count - 1; i >= 0; i--)
+            {
+                var (doorman, guest) = turned[i];
+                if (guest && guest.StateName == "Enter") continue;
+                turned.RemoveAt(i);
+                if (!guest) continue;
+                StaffFloor.TurnAway(doorman, guest);
+                if (StoryUI.I) StoryUI.I.Bubble(guest.transform, 1.62f, Ico.Out, 2.4f);
             }
         }
 
@@ -137,6 +161,7 @@ namespace Casino.Tycoon
         {
             // atlanan gecede bakacak kimse yok: işaret de görme de olmaz
             if (G.Skipping || Sim is not { } sim) return;
+            TurnBack();
             Flag(sim);
             Recognise(sim);
             Watch(sim, dt);
@@ -215,6 +240,9 @@ namespace Casino.Tycoon
         }
 
         // ---------- deneme ----------
+        /// Sıradaki müşteri hileci gelir ve kapıcı onu kesin çevirir. Kapıcı yoksa bir şey olmaz.
+        public void TurnNextAway() => testDoor = true;
+
         public override void Dev(DevMenu m)
         {
             void Make(GuestType kind)
@@ -229,6 +257,7 @@ namespace Casino.Tycoon
             m.Row("Stolen tonight", () => Lang.Money(total));
             m.Button("Make a guest a cheat", () => Make(GuestType.Cheat));
             m.Button("Make a guest a cop", () => Make(GuestType.Undercover));
+            m.Button("Turn the next guest away", TurnNextAway);
         }
     }
 }
