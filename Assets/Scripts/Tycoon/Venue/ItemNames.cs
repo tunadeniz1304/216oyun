@@ -44,6 +44,7 @@ namespace Casino.Tycoon
             ("Klima", "Air conditioner"), ("Güvenlik Kamerası", "Security camera"), ("Jetonlu Telefon", "Payphone"), ("Lavabo ve WC", "Sink and WC"), ("Vestiyer", "Coat check"),
             ("Roket Makinesi", "Rocket machine"), ("Mayın Makinesi", "Mines machine"), ("Video Poker Makinesi", "Video poker machine"),
             ("Altın Kupa", "Gold cup"), ("Altın Balina", "Gold whale"), ("Altın Anahtar", "Gold key"),
+            ("Işıklı Pist", "Lit dance floor"), ("DJ Kabini", "DJ booth"), ("Loca", "Club booth"),
 
             // ölçüler ve seçenek başlıkları
             ("Uzunluk", "Length"), ("Genişlik", "Width"), ("Yükseklik", "Height"), ("Çap", "Diameter"), ("Makine sayısı", "Machines"),
