@@ -27,6 +27,8 @@ namespace Casino
         }
         /// House Edge'de ilk gece açılana kadar yalnız bir oyun masasına para harcanır.
         static bool Refused(ItemData d) { if (Tycoon.FirstNight.WhyNot(null, d) is not { } why) return false; Sfx.Play("no"); Hud.I.Toast(why, true); return true; }
+        /// Hedef ödülü olan kupa kopyalanmaz ve silinmez.
+        bool Kept(string why) { if (!Tycoon.Trophies.Is(selected.data.type)) return false; Sfx.Play("no"); Hud.I.Toast(why); return true; }
         void StartGhost(ItemData d) { d.book = d.basis = 0; d.rig = false; d.wear = 0; d.broken = false; ghost = new GameObject("Ghost").AddComponent<PlacedItem>(); ghost.Set(d, new Vector3(0, -50, 0), Quaternion.identity, false); ghost.SetPickable(false); mode = Mode.Place; SelectionChanged?.Invoke(); }
 
         public void Select(PlacedItem p) { if (selected == p) return; selected = p; SelectionChanged?.Invoke(); }
@@ -60,8 +62,8 @@ namespace Casino
         public void RememberFor(string key) { if (key != lastKey || Time.unscaledTime - lastTime > 1.2f) W.Remember(); lastKey = key; lastTime = Time.unscaledTime; }
 
         public void BeginMove(bool drag) { if (!GameMode.Building || !selected || mode != Mode.Idle) return; if (selected.def.wall && W.WallsDown) W.ToggleWalls(); original = selected.data.Clone(); ghost = selected; ghost.SetPickable(false); moveByDrag = drag; mode = Mode.Move; if (!drag) grabOffset = Vector2.zero; Sfx.Play("lift"); SelectionChanged?.Invoke(); }
-        public void Duplicate() { if (!GameMode.Building || !selected || mode != Mode.Idle) return; var d = selected.data.Clone(); d.id = 0; if (Refused(d)) return; Select(null); if (Catalog.Get(d.type).wall && W.WallsDown) W.ToggleWalls(); StartGhost(d); }
-        public void Delete() { if (mode == Mode.Place) { Cancel(); return; } if (!selected || !GameMode.Building) return; if (mode == Mode.Move) Cancel(); int id = selected.data.id; Select(null); W.Remove(id); Sfx.Play("remove"); }
+        public void Duplicate() { if (!GameMode.Building || !selected || mode != Mode.Idle) return; if (Kept(Tycoon.Trophies.Only)) return; var d = selected.data.Clone(); d.id = 0; if (Refused(d)) return; Select(null); if (Catalog.Get(d.type).wall && W.WallsDown) W.ToggleWalls(); StartGhost(d); }
+        public void Delete() { if (mode == Mode.Place) { Cancel(); return; } if (!selected || !GameMode.Building || Kept(Tycoon.Trophies.Stays)) return; if (mode == Mode.Move) Cancel(); int id = selected.data.id; Select(null); W.Remove(id); Sfx.Play("remove"); }
 
         public void Cancel()
         {

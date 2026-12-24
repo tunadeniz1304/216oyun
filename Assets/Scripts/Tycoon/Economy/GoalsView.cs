@@ -78,9 +78,9 @@ namespace Casino.Tycoon
             var check = next == null ? null : map.CanBuy(next);
             var open = goals.Open;
 
-            string now = $"{goals.Title}|{goals.QuietNights}|{game.Phase}";
+            string now = $"{goals.Title}|{game.Phase}";
             if (check != null) foreach (var t in check.terms) now += $"|{t.need} {t.now} {t.done}";
-            foreach (var g in open) now += "|" + g.key;
+            foreach (var g in open) now += $"|{g.key} {goals.Progress(g.key)}";
             if (now == drawn || game.Venue == null) return;
             drawn = now;
 
@@ -134,17 +134,18 @@ namespace Casino.Tycoon
             var words = TycoonHud.Box("goals-words", box);
             var row = TycoonHud.Box("goals-row", words);
             row.Add(Hud.Text(g.text, "goals-text"));
-            if (g.key == VenueDefs.FiveQuietNights) row.Add(Hud.Text($"{goals.QuietNights} / {GoalNumbers.QuietNights}", "goals-now"));
+            if (goals.Progress(g.key) is { } now) row.Add(Hud.Text(now, "goals-now"));
             words.Add(Hud.Text(Reward(g), "goals-reward"));
         }
 
         // ---------- kutlama ----------
-        /// Oyuncu salona bakabiliyorken gösterir: açılış sahnesi, olay kartı, harita ve rapor bitene kadar sırada bekler.
+        /// Oyuncu salona bakabiliyorken gösterir: açılış sahnesi, olay kartı, açık pencere, harita ve rapor bitene kadar sırada bekler.
         void Celebrate()
         {
-            bool free = !GameMode.FullScreen && !VenueIntro.Playing && !Narrator.Busy && game.Find<Events>()?.Card == null;
+            bool free = !GameMode.FullScreen && !TycoonHud.I.WindowOpen && !VenueIntro.Playing && !Narrator.Busy && game.Find<Events>()?.Card == null;
             layer.style.display = free ? DisplayStyle.Flex : DisplayStyle.None;
             if (!free) { until += Time.unscaledDeltaTime; return; } // araya giren kart süreyi yemesin
+            Trophies.Hang(game);
             Place();
             if (Celebrating) { if (Time.unscaledTime >= until) { card.RemoveFromClassList("show"); until = Time.unscaledTime + Gap; } return; }
             if (waiting.Count == 0 || Time.unscaledTime < until) return;
