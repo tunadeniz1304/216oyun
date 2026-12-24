@@ -6,7 +6,7 @@ namespace Casino.Tycoon
 {
     /// Mekânın odaları: satın alma, gecelik kira ve başka sistemlerin soruları (Rooms.Has, Rooms.Area).
     /// Alınan odalar salonun kendi kaydında durur (LayoutData.rooms): mekânla birlikte saklanır, geri almayla bozulmaz.
-    public partial class Rooms : GameSystem
+    public partial class Rooms : GameSystem<PaidList>
     {
         static LayoutData Hall => Game.I?.Venue?.hall;
         static int Tier => Game.I?.Venue?.tier ?? 0;
@@ -135,6 +135,12 @@ namespace Casino.Tycoon
         public static int Left => Hall == null ? -1 : OnSale.FindAll(r => !Has(r.kind) && (r.outside || Hall.rooms.Count < Limit && Sizes(r.kind) is { Length: > 0 } s && Find(r.kind, s[0]) != null)).Count;
 
         // ---------- satın alma ----------
+        public override void MovedIn() { Data.lines.Clear(); Forget(); }
+        /// Bu mekânda odaya ödenen; bilinmiyorsa null.
+        public int? Paid(RoomKind kind) => Has(kind) ? Data.Of(kind.ToString()) : null;
+        /// Odalara ve salonu genişletmeye ödenen toplam.
+        public int PaidTotal => Data.Total;
+
         /// Odanın tablodaki yeri, duvarların içi; oradaki boşluğa bakmaz. Bu mekânda satılmıyorsa ya da salona sığmıyorsa null.
         public static Rect? Lot(RoomKind kind)
         {
@@ -194,7 +200,9 @@ namespace Casino.Tycoon
         public bool Buy(RoomDef r, float width = 0)
         {
             if (WhyNot(r, width) != null) return false;
-            G.Add(Stat.Cash, -PriceOf(r, width), r.name);
+            int price = PriceOf(r, width);
+            Data.Add(r.kind.ToString(), price);
+            G.Add(Stat.Cash, -price, r.name);
             Open(r, width);
             return true;
         }
@@ -206,20 +214,22 @@ namespace Casino.Tycoon
             if (Hall == null || RoomOrder.Swap(Hall, kind.ToString(), side) is not { } moves) return "";
             return G.Phase != Phase.Day ? "Only by day" : RoomOrder.WhyNot(Hall, moves, out _);
         }
-        /// Bedavadır. Eşya hamleleri eski yerlerine göre yazıldığı için geri alma listesi silinir; geri dönmek için yeniden değiştirilir.
+        /// Bedavadır. Önceki eşya hamleleri geri alınabilir kalır; odaların sırası geri alınmaz, yeniden değiştirilir.
         public bool Swap(RoomKind kind, int side)
         {
             if (WhyNotSwap(kind, side) != null) return false;
             Shift(RoomOrder.Swap(Hall, kind.ToString(), side));
-            if (World.I && World.I.data == Hall) World.I.Rebuild();
             return true;
         }
+        /// Odalar geri alma listesindeki eski hâllerde de aynı yere kayar: geri gelen eşya odasının yeni yerinde durur.
         void Shift(Dictionary<string, float> moves)
         {
             if (moves.Count == 0) return;
             if (BuildController.I) { BuildController.I.Cancel(); BuildController.I.Select(null); }
             RoomOrder.WhyNot(Hall, moves, out var doors);
-            RoomOrder.Apply(Hall, moves, doors);
+            void Move(LayoutData l) => RoomOrder.Apply(l, moves, doors);
+            if (World.I && World.I.data == Hall) World.I.Extend(Move, l => Fits(l, moves.Keys));
+            else Move(Hall);
         }
 
         /// width 0: tablodaki ölçü. at: denemede odanın yeri; verilmezse bulunan ilk yer, gerekirse ötekiler kayar.
@@ -233,7 +243,7 @@ namespace Casino.Tycoon
             {
                 if (at == null && Find(r.kind, width) is { } place)
                 {
-                    if (place.spot.moves.Count > 0) { if (World.I && World.I.data == Hall) World.I.ClearUndo(); Shift(place.spot.moves); }
+                    Shift(place.spot.moves);
                     at = Area(place.spot.left, place.width);
                 }
                 var lot = at ?? Lot(r.kind).Value;
@@ -264,6 +274,26 @@ namespace Casino.Tycoon
                 if (def == null) continue;
                 if (def.wall) { if (first && i.host == FrontWall) return false; }
                 else if (!def.flat && PlacedItem.FootprintOf(i, Catalog.Build(i)).Overlaps(way, .02f)) return false;
+            }
+            return true;
+        }
+
+        /// Geri alınacak eski bir hâl, odalar kaydıktan sonra da durabiliyor mu? Yeni kapıların önünde, odanın sabit parçalarının üstünde
+        /// ve artık olmayan duvarda bir şey kalmaz.
+        static bool Fits(LayoutData l, ICollection<string> moved)
+        {
+            var ways = l.rooms.FindAll(z => moved.Contains(z.room)).ConvertAll(z => HallPlan.Way(l, z));
+            foreach (var i in l.items)
+            {
+                if (Catalog.Get(i.type) is not { } def) continue;
+                if (def.wall)
+                {
+                    float half = World.WallHalf(i).x - .02f;
+                    if (i.host < 0 && !HallPlan.Spans(l, -i.host - 1).Exists(s => i.u - half >= s.a && i.u + half <= s.b)) return false;
+                    continue;
+                }
+                var place = PlacedItem.FootprintOf(i, Catalog.Build(i));
+                if (!def.flat && ways.Exists(w => place.Overlaps(w, .02f)) || HallPlan.OnFixture(l, place)) return false;
             }
             return true;
         }

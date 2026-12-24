@@ -77,6 +77,7 @@ namespace Casino.EditorTools
                 yield return 5;
                 Click(BuyButton(r));
                 yield return 5;
+                if (r.kind != RenovationKind.Electricity) { Check(!Renovation.Has(r.kind) && G.Cash == cash, $"{r.name} tek basışta alındı"); Click(BuyButton(r)); yield return 5; } // ilk basış sorar
                 if (r.kind == RenovationKind.Electricity) // makine satılmayan ilk mekânda alınmaz (#417); izine bakmak için elle yapılır
                 {
                     Check(!Renovation.Has(r.kind) && G.Cash == cash && Toast == "Useful from venue 2", $"ilk mekânda elektrik satıldı: {Toast}");

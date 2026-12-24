@@ -16,6 +16,7 @@ namespace Casino.Tycoon
             {
                 body = TycoonHud.Box("vs-body", p, true);
                 upkeep = TycoonHud.Box("wear-fund", p, true);
+                G.Find<Renovation>()?.Forget();
                 Fill();
             }, "VenueStats"));
             G.Changed += (_, _, _) => Fill();
@@ -35,7 +36,8 @@ namespace Casino.Tycoon
             if (G.Find<Renovation>() is not { } works) return;
             var right = TycoonHud.Box("vs-works", body);
             foreach (var r in VenueNumbers.Renovations) Work(right, works, r);
-            right.Add(Hud.Text("Renovations stay with the building. The next venue starts with its own.", "vs-note"));
+            string total = works.PaidTotal > 0 ? $"Paid for renovations: {Lang.Money(works.PaidTotal)}. They" : "Renovations";
+            right.Add(Hud.Text(total + " stay with the building. The next venue starts with its own.", "vs-note"));
         }
 
         void Value(VisualElement list, VenueValue v)
@@ -73,17 +75,27 @@ namespace Casino.Tycoon
             if (r.kind == RenovationKind.Electricity && Renovation.PowerNote() is { } note) text.Add(Hud.Text(note, "vs-warn"));
 
             var side = TycoonHud.Box("vs-side", card);
-            if (done) { side.Add(Hud.Text("Done", "vs-done")); return; }
-            int price = works.Price(r);
-            var buy = Hud.Btn(null, $"Buy for {Lang.Money(price)}", () => Click(works, r), null, "vs-buy");
-            buy.EnableInClassList("off", why != null);
-            side.Add(buy);
-            if (why != null) side.Add(Hud.Text(why, "vs-why"));
-            else if (price < r.price)
+            if (done)
             {
-                var was = Hud.Text($"Was {Lang.Money(r.price)}", "vs-why"); // Hud.Text tek sınıf alır
-                was.AddToClassList("good");
-                side.Add(was);
+                side.Add(Hud.Text("Done", "vs-done"));
+                if (works.Paid(r.kind) is { } paid) Under($"Paid {Lang.Money(paid)}");
+                return;
+            }
+            int price = works.Price(r);
+            bool ask = why == null && works.Asked(r);
+            var buy = Hud.Btn(null, $"Buy for {Lang.Money(price)}" + (ask ? "?" : ""), () => Click(works, r), null, "vs-buy");
+            buy.EnableInClassList("off", why != null);
+            buy.EnableInClassList("ask", ask);
+            side.Add(buy);
+            if (ask) why = "This cannot be undone";
+            if (why != null) side.Add(Hud.Text(why, "vs-why"));
+            else if (price < r.price) Under($"Was {Lang.Money(r.price)}");
+
+            void Under(string words)
+            {
+                var line = Hud.Text(words, "vs-why"); // Hud.Text tek sınıf alır
+                line.AddToClassList("good");
+                side.Add(line);
             }
         }
 
@@ -103,7 +115,8 @@ namespace Casino.Tycoon
 
         void Click(Renovation works, RenovationDef r)
         {
-            if (!works.Buy(r)) { Sfx.Play("no"); Hud.I.Toast(works.WhyNot(r)); return; }
+            if (works.WhyNot(r) is { } why) { Sfx.Play("no"); Hud.I.Toast(why); return; }
+            if (!works.Press(r)) { Fill(); return; }
             Sfx.Play("place");
             Hud.I.Toast($"{r.name}: done", true);
             Fill();
