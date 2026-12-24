@@ -107,6 +107,46 @@ namespace Casino.Tests
         [Test] public void A_good_night_means_more_money_in_a_bigger_place() { var r = Page(3, ("Hi-Lo", 500, false)); Assert.AreNotEqual(Says(r), Says(r, 3)); }
         [Test] public void Every_sentence_is_short_and_plain_English() { foreach (var line in Necmi.All) { Assert.LessOrEqual(line.Length, 90, line); Assert.IsFalse(line.Any(c => "çğıöşüÇĞİÖŞÜ—".Contains(c)), line); StringAssert.EndsWith(".", line); } CollectionAssert.AllItemsAreUnique(Necmi.All); }
 
+        // ---------- aynı konu en çok iki gece üst üste (#445) ----------
+        static NightReport Hot(int night, float heat = 80, int profit = 5000) { var r = Page(night, ("Hi-Lo", profit, false)); r.end[(int)Stat.Heat] = heat; return r; }
+        ReportScreen Screen() { var s = new ReportScreen(); g = Make.Day(s); return s; }
+
+        [Test] public void Hot_nights_are_not_only_about_the_police()
+        {
+            var s = Screen(); var topics = new List<string>(); var said = new List<string>();
+            for (int n = 10; n < 22; n++) { said.Add(s.Words(Hot(n))); topics.Add(s.Data.topic); }
+            CollectionAssert.AreEqual(new[] { "hot", "hot", "good", "hot", "hot" }, topics.Take(5)); Assert.IsTrue(said.Zip(said.Skip(1), (a, b) => a != b).All(x => x));
+            for (int i = 2; i < topics.Count; i++) Assert.IsFalse(topics[i] == topics[i - 1] && topics[i] == topics[i - 2], string.Join(" ", topics));
+            Assert.GreaterOrEqual(said.Take(8).Distinct().Count(), 7, "aynı cümle hemen dönmesin");
+        }
+        /// Bütün hâller: hiçbir konu üç gece sürmez, her gece söyleyecek ikinci bir konu vardır.
+        [Test] public void No_topic_lasts_three_nights()
+        {
+            var nights = new System.Func<int, NightReport>[]
+            {
+                n => Page(n, ("Hi-Lo", 60, false)), n => Page(n, ("Hi-Lo", 900, false)), n => Page(n), n => Page(n, ("Hi-Lo", -300, false)), n => Page(n, ("Hi-Lo", 50, false), ("Rent", -90, false)), n => Page(n, ("Rent", -1500, false)),
+                n => { var r = Hot(n); r.end[(int)Stat.Satisfaction] = 20; return r; }, n => { var r = Hot(n, 10, 60); r.end[(int)Stat.Satisfaction] = 90; return r; }, n => { var r = Hot(n); r.notes.Add(Costs.NotPaid + "."); return r; }
+            };
+            foreach (var make in nights)
+            {
+                var s = Screen(); string a = "", b = "";
+                for (int n = 2; n < 12; n++) { var r = make(n); s.Words(r); Assert.IsFalse(a == b && b == s.Data.topic, s.Data.topic); CollectionAssert.Contains(Necmi.Topics(r, 1), s.Data.topic); (a, b) = (b, s.Data.topic); }
+            }
+        }
+        [Test] public void What_he_said_does_not_change_when_read_again_or_loaded()
+        {
+            var s = Screen(); for (int n = 10; n < 12; n++) s.Words(Hot(n)); var r = Hot(12); string line = s.Words(r); Assert.AreEqual("good", s.Data.topic); Assert.AreEqual(line, s.Words(r));
+            var f = JsonUtility.FromJson<SaveFile>(JsonUtility.ToJson(g.ToSave())); var again = new ReportScreen(); g = Game.Open(again); g.Load(f); Assert.AreEqual(line, again.Words(r)); again.Words(Hot(13)); Assert.AreEqual("hot", again.Data.topic);
+        }
+        [Test] public void A_skipped_night_counts_too()
+        {
+            var s = Screen(); for (int n = 1; n <= 6; n++) { g.SkipNight(); Assert.AreEqual(n, s.Data.night); g.NextDay(); }
+        }
+        [Test] public void Heat_has_six_lines_and_one_names_the_button()
+        {
+            var hot = Enumerable.Range(0, 20).Select(n => Necmi.Line("hot", n)).Distinct().ToArray(); Assert.AreEqual(6, hot.Length); Assert.AreEqual(1, hot.Count(l => l.Contains("Close early")));
+        }
+
         // ---------- çözülen olaylar ----------
         class Spill : InstantEvent { public override string Id => "1.5"; public override Ico Icon => Ico.Drop; public override float Seconds => 5; public bool over; public override bool Over(Live e) => over; }
         class Noise : CardEvent { public override string Id => "2.6"; public override Outcome Choose(string key) => Outcome.Done; }

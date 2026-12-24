@@ -46,6 +46,9 @@ namespace Casino.Tycoon
         public const float RumourUntil = 50;                                   // öneri: bundan geç söylenti gelmez
         public const float RumourSoonest = 6, RumourLast = 65;                 // öneri: söylentiyle gelen baskın en erken kaç saniye sonra, en geç kaçıncı saniyede
 
+        /// Söylenti ne kadar kesin konuşsun? Haber gelince o geceki gerçek şans: %6 belki (0), %16-36 olabilir (1), %70 kesin (2).
+        public static int RumourLevel(float heat) => RaidChance(heat) * RumourTimes is var chance && chance < .1f ? 0 : chance < .5f ? 1 : 2;
+
         // ---------- 5.5 vergi müfettişi ----------
         public static readonly int[] TaxFine = { 300, 600, 1500 };             // öneri: mekâna göre
         public const float TaxBribeShare = .5f;                                // öneri: rüşvet cezanın yarısı
