@@ -119,17 +119,21 @@ namespace Casino.Tycoon
             return true;
         }
 
-        /// Boş bir lavabonun ya da klozetin önünde durur.
-        bool Wash(Agent a, Action<Agent> next)
+        /// Boş bir kabine girer ya da lavabonun önünde durur.
+        public bool Wash(Agent a, Action<Agent> next)
         {
             PlacedItem best = null;
             int n = 0;
             foreach (var p in W.items.Values)
-                if (p.data.type == "wc" && G.OutOfUse(p.data) == null && !visits.Exists(v => v.item == p) && W.nav.IsFree(InFront(p)) && Random.Range(0, ++n) == 0) best = p;
+                if (p.data.type == "wc" && G.OutOfUse(p.data) == null && !visits.Exists(v => v.item == p) && Vacant(p) && Random.Range(0, ++n) == 0) best = p;
             if (!best) return false;
-            Go(a, RoomKind.Toilet, best, 0, next, x => x.GoNear(InFront(best), best.data.variant == 0 ? Act.Tend : Act.Idle, ToiletSeconds + Random.Range(0, 2f), best.transform.position));
+            float seconds = ToiletSeconds + Random.Range(0, 2f);
+            Go(a, RoomKind.Toilet, best, seconds, next, x => Cabin(best) is { } s ? x.GoToSeat(s) : x.GoNear(InFront(best), Act.Tend, seconds, best.transform.position));
             return true;
         }
+        /// Klozetin kabini. Lavaboda yoktur.
+        static Seat Cabin(PlacedItem p) => p.seats.Count > 0 ? p.seats[0] : null;
+        static bool Vacant(PlacedItem p) => Cabin(p) is { } s ? !s.user && Agent.Reachable(s) : W.nav.IsFree(InFront(p));
 
         /// Sahnenin önünde durup seyreder, kimi alkışlar. Sahnede kimse yoksa gitmez.
         bool Watch(Agent a, Action<Agent> next)
@@ -144,7 +148,7 @@ namespace Casino.Tycoon
             return true;
         }
 
-        /// Lavabonun ya da klozetin önü.
+        /// Lavabonun önü.
         static Vector2 InFront(PlacedItem p)
         {
             var o = p.Footprint;
