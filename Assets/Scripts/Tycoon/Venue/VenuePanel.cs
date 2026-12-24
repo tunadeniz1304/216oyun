@@ -19,6 +19,7 @@ namespace Casino.Tycoon
                 Fill();
             }, "VenueStats"));
             G.Changed += (_, _, _) => Fill();
+            ZoneView.Attach(hud);
         }
 
         void Fill()
@@ -86,14 +87,18 @@ namespace Casino.Tycoon
             }
         }
 
-        /// Seçili eşyanın panelinde, fiyatın altında: mekâna ne katar? Neonun iki yüzü alınmadan görünsün.
+        /// Seçili eşyanın panelinde, fiyatın altında: her gece ne yakar, mekâna ne katar? İkisi de alınmadan görünsün.
         public override void ItemPanel(ItemData d, VisualElement panel)
         {
-            var parts = FromItems.Select(m => (m, n: m != Mod.Appeal ? Adds(d, m) : HouseEdge.Of(d.type) != null ? NightNumbers.GameAppeal : Share(d))).Where(x => x.n != 0).Select(x => $"{x.m.Name} {Signed(x.n)}").ToList();
-            if (parts.Count == 0) return;
-            var line = Hud.Text(string.Join(", ", parts), "vs-adds");
-            line.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/VenueStats"));
-            panel.Add(line);
+            void Line(string text, string style)
+            {
+                var line = Hud.Text(text, style);
+                line.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/VenueStats"));
+                panel.Add(line);
+            }
+            if (G.Find<Costs>()?.PowerOf(d) is > 0 and var cost) Line($"Running cost: {Lang.Money(cost)} a night", "vs-cost");
+            if (Effects(d) is { Length: > 0 } adds) Line(adds, "vs-adds");
+            if (Zones.Note(G, d) is { } where) Line(where, Zones.Wasted(G, d) ? "vs-cost" : "vs-adds");
         }
 
         void Click(Renovation works, RenovationDef r)

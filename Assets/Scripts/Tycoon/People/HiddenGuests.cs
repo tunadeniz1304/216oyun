@@ -15,7 +15,7 @@ namespace Casino.Tycoon
         /// Hileci her elde bahsinin bu katını kasadan fazladan alır. Öneri: hileci başına $80-300, gece gelirinin %5-12'si
         /// kalsın diye ölçülüp ayarlandı.
         public const float StealPerBet = .12f;
-        /// İlk elden kaç saniye sonra işaretlenir: kamera kesin, kapı görevlisi yetenek puanı başına şansla. Öneri.
+        /// İlk elden kaç saniye sonra işaretlenir: kamera oynadığı masayı görüyorsa kesin, kapı görevlisi yetenek puanı başına şansla. Öneri.
         public const float CameraSeconds = 5, DoormanSeconds = 10, DoormanSpots = .15f;
         /// Salona yerleşen sivil polisi en iyi kapı görevlisi, yetenek puanı başına bu şansla tanır (5.2). Öneri.
         public const float DoormanKnowsCop = .2f;
@@ -128,7 +128,7 @@ namespace Casino.Tycoon
 
         float SpotAt(NightSim sim, Guest g)
         {
-            if (G.Venue.hall.items.Exists(i => i.type == "camera" && G.OutOfUse(i) == null)) return sim.Time + HiddenNumbers.CameraSeconds;
+            if (Zones.Sees(G, g.table?.id ?? 0)) return sim.Time + HiddenNumbers.CameraSeconds;
             int best = G.Find<Staff>()?.Best(Role.Doorman) ?? 0;
             return G.Dice("spot " + g.no).NextDouble() < HiddenNumbers.DoormanSpots * best ? sim.Time + HiddenNumbers.DoormanSeconds : -1;
         }

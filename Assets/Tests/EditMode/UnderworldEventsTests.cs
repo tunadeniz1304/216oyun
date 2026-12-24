@@ -68,13 +68,39 @@ namespace Casino.Tests
             Assert.IsTrue(debt.Data.shark.grace); Assert.AreEqual(1, debt.Data.shark.misses);
         }
 
-        [TestCase(1, 150)] [TestCase(2, 400)] [TestCase(3, 900)]
+        [TestCase(1, 150)] [TestCase(2, 600)] [TestCase(3, 2500)]
         public void The_gang_asks_more_of_a_bigger_house(int tier, int price)
         {
             Open(tier);
             events.Try("7.1");
             Answer("pay");
             Assert.AreEqual(5000 - price, g.Cash);
+        }
+
+        /// Kasası az oyuncu kumarhanede tek kartla batmaz (#439): parası yetmeyen ödemez; tutmayan pazarlığın eksisini banka kapatır.
+        [Test] public void One_card_does_not_ruin_a_poor_casino()
+        {
+            Open(3, 1000);
+            events.Try("7.1");
+            Assert.AreEqual("Not enough cash", Choice("pay").why); Assert.AreEqual("Not enough cash", Choice("haggle").why);
+            Assert.IsTrue(events.Card.stuck); events.Continue(); Assert.AreEqual(1000, g.Cash);
+
+            for (int seed = 0; seed < 50; seed++)
+            {
+                Game.Close(); Sim.Hold = false; Open(3, DebtNumbers.Protection[2] / 2);
+                g.Core.seed = seed;
+                g.Set(Stat.Reputation, 0, "test");
+                events.Try("7.1");
+                events.Pick("haggle");
+                if (events.Card.result != null) continue;
+                Answer("pay");
+                Assert.Less(g.Cash, 0);
+                Assert.GreaterOrEqual(debt.BankLimit, -g.Cash, "banka eksiyi kapatır");
+                g.SkipNight(); g.NextDay();
+                Assert.AreEqual(Phase.Day, g.Phase); Assert.IsNull(g.Ending);
+                return;
+            }
+            Assert.Fail("pazarlık hep tuttu");
         }
 
         [Test] public void A_good_name_bargains_better()

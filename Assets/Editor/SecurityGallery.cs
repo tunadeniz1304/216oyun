@@ -90,8 +90,13 @@ namespace Casino.EditorTools
             W.Add(camera);
             yield return 3;
             for (var e = Open(); e.MoveNext();) yield return e.Current;
-            cheat = MakeCheat();
+            // kamera yalnız gördüğü masayı korur (#447): hileci o masalardan birinde otursun
+            Guest InSight() => Night.Inside.FirstOrDefault(g => g.table != null && !g.vip && g.kind is not (GuestType.Cheat or GuestType.Undercover) && Zones.Sees(G, g.table.id));
+            for (var e = Until(() => InSight() != null, 20); e.MoveNext();) yield return e.Current;
+            cheat = InSight();
+            Check(cheat != null, "kameranın gördüğü masada kimse yok");
             if (cheat == null) yield break;
+            (cheat.kind, cheat.wallet, cheat.mood) = (GuestType.Cheat, 100000, 100);
             for (var e = Until(() => CheatLive != null, 40); e.MoveNext();) yield return e.Current;
             var live = CheatLive;
             Check(live != null, "kamera işaretlemedi");

@@ -142,7 +142,7 @@ namespace Casino.EditorTools
                     if (!seen.TryGetValue(at, out var who)) seen[at] = who = new HashSet<Agent>();
                     who.Add(a);
                 }
-                bool inBar = Crowd.I.all.Any(a => a.role == Role.Guest && a.Using && a.seat.spec.kind == SeatKind.Bar), inToilet = Crowd.I.all.Any(a => a.role == Role.Guest && Rooms.At(a.Pos2) == RoomKind.Toilet && a.StateName == "Think");
+                bool inBar = Crowd.I.all.Any(a => a.role == Role.Guest && a.Using && a.seat.spec.kind == SeatKind.Bar), inToilet = Crowd.I.all.Any(a => a.role == Role.Guest && Rooms.At(a.Pos2) == RoomKind.Toilet && a.StateName is "Think" or "Use");
                 if (shots == 0 && G.Clock > 24) { shots++; Shot("night_1"); }
                 if (shots == 1 && inBar) { shots++; Shot("night_bar"); }
                 if (shots == 2 && inToilet) { shots++; Shot("night_toilet"); }

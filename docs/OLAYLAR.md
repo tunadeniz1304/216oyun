@@ -1,9 +1,9 @@
-# Olaylar: 44 olay, 9 grup
+# Olaylar: 47 olay, 10 grup
 
-22 Aralık 2026. Ekibin seçtiği son liste. 7 olay rafa kalktı, onlar en altta.
+22 Aralık 2026. Ekibin seçtiği son liste. 7 olay rafa kalktı, onlar en altta. 8.7 ([#424](https://github.com/tunadeniz1304/216oyun/issues/424)) ve 10. gruptaki üç kart ([#426](https://github.com/tunadeniz1304/216oyun/issues/426)) sonradan eklendi.
 
 - **Anlık olay** (12 tane): gece oynarken ikon çıkar, tıklarsınız.
-- **Kart** (32 tane): oyun durur, seçeneklerden birini seçersiniz. Dökümana göre gecede 0-2 kart çıkar.
+- **Kart** (35 tane): oyun durur, seçeneklerden birini seçersiniz. Dökümana göre gecede 0-2 kart çıkar.
 - **✓** işareti: benzeri şu anki oyunda ya da 7 Gece modunda var (11 tane).
 
 Hangi grubun hangi işte yapılacağı [ISLER.md](ISLER.md) dosyasında.
@@ -19,6 +19,7 @@ Ekip kararı: ana olaylar sabit, gerisi rastgele. İlk karşılaşmalar şu gece
 | 5 | Derbi gecesi |
 | 6 | Çete ilk kez harç ister |
 | 7, 14, 21... | Haftanın iddiası ve haftalık sıralama |
+| 12, 15, 18 | Kahvehanenin hikâyesi, yalnız ilk mekândaysanız |
 | 30 ve 60 | Bayram ve yılbaşı gecesi |
 
 Sonraki karşılaşmalar ve bütün diğer olaylar rastgele gelir.
@@ -32,8 +33,8 @@ Sonraki karşılaşmalar ve bütün diğer olaylar rastgele gelir.
 | 1.1 | Sarhoş müşteri ✓ | Anlık | 1. mekândan | İçkiyi fazla kaçıran biri taşkınlık yapar. | Tıklayın, garson ya da fedai gider. Bırakırsanız kavga çıkar. | - |
 | 1.2 | Kavga başlıyor ✓ | Anlık | 1. mekândan | Sarhoş, çok kaybeden ya da yakalanan hileci kavga çıkarır. | Fedai gider, fedai yoksa siz ayırırsınız. 20 saniye bakmazsanız büyür. | - |
 | 1.3 | Masada kavga | Kart | 1. mekândan | Zamanında durdurulmayan kavga masayı dağıtır. | Polisi ara (ısı artar) / hasarı öde, barıştır / ikisini de yasakla (itibar düşer). | - |
-| 1.4 | Kapıda kuyruk | Anlık | 1. mekândan | Salon dolu, kapıda bekleyenler var. | Bara yönlendirin. Bırakırsanız giderler, itibar düşer. | “Boş masa aç” seçeneği kalktı, çünkü gece eşya konmuyor. |
-| 1.5 | Kirlilik | Anlık | 1. mekândan | Kalabalık gecede yerde çöp birikir. | Temizlikçi varsa kendisi toplar, yoksa tıklarsınız. Bırakırsanız konfor düşer. | - |
+| 1.4 | Kapıda kuyruk | Anlık | 1. mekândan | Salon dolu, kapıda bekleyenler var. | Kapı görevlisi ya da müdür boştaysa simge çıkmadan halleder, yoksa bara yönlendirin. Bırakırsanız giderler, itibar düşer. Kumarhanede görevli yoksa simge yarı sıklıkta gelir. | “Boş masa aç” seçeneği kalktı, çünkü gece eşya konmuyor. |
+| 1.5 | Kirlilik | Anlık | 1. mekândan | Kalabalık gecede yerde çöp birikir. | Temizlikçi ya da müdür boştaysa simge çıkmadan toplar, yoksa tıklarsınız. Bırakırsanız konfor düşer. Kumarhanede yarı sıklıkta. | - |
 
 **Nasıl denetlersiniz:** Bir sarhoşu bilerek bekletin: önce kavgaya, sonra karta dönüşmeli. Fedai alınca kavgayı kendisi ayırmalı.
 
@@ -147,6 +148,18 @@ Sonraki karşılaşmalar ve bütün diğer olaylar rastgele gelir.
 | 9.6 | Yeni otel turist getiriyor | Kart | 3. mekânda | Yakına büyük bir otel açılır. | Otelle anlaş (komisyon) / ücretsiz servis koy. | - |
 
 **Nasıl denetlersiniz:** Takvimdeki geceye gelin: derbi gecesi salon boşalmalı, bayramda dolmalı.
+
+## 10. Kahvehanenin hikâyesi (3 olay)
+
+İlk mekânın ikinci yarısında yeni bir şey çıkmıyordu, bu üç kart orası için. Sırayla gelirler, her biri bir kere: ilki 12. gecede, sonrakiler öncekinden 3 gece sonra. Sabit olayı olan geceye denk gelen kart bir gece kayar. Taşınan oyuncuda kalanı gelmez, son seçimin sonucu ise taşınınca da sürer.
+
+Arka oda bir kahvehanenin arkasındadır. Kahvehane eskiden Hasan Amca'nındı, onu bir gecede kâğıt masasında Rıza'ya kaybetti.
+
+| No | Olay | Tür | Nereden | Ne olur | Siz ne yaparsınız | Dökümandan farkı |
+| --- | --- | --- | --- | --- | --- | --- |
+| 10.1 | Duvardan çıkan fotoğraf | Kart | Yalnız 1. mekânda | Necmi duvarın içinde eski bir fotoğraf bulur: kahvehanenin sahibi Hasan Amca'ymış. | Kapının yanına as (itibar) / Hasan Amca'ya sakla (güven) / çerçeveyi sat (biraz para). | Dökümanda yoktu |
+| 10.2 | Fotoğraftaki adam | Kart | Yalnız 1. mekânda | Hasan Amca burayı nasıl kaybettiğini anlatır. | Ona bir sandalye ayır (para gider, güven artar) / dinle / masaya buyur et (6.1'deki gibi: para gelir, güven düşer). | Dökümanda yoktu |
+| 10.3 | Eski kâğıt | Kart | Yalnız 1. mekânda | Rıza kahvehanenin eski kâğıdını $300'a satar. | Hasan Amca'ya ver (oyun sonuna kadar %15 daha çok esnaf) / duvarına as (oyun sonuna kadar konfor +3) / Rıza'da kalsın. | Dökümanda yoktu |
 
 ## Rafta: şimdilik yok, sonra dönülebilir
 

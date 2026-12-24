@@ -8,11 +8,15 @@ namespace Casino.Tycoon
     public class NightShift : GameSystem
     {
         /// Bu gecenin hesabı. İlk gece açılana kadar null.
-        public NightSim Sim { get; private set; } float look;
+        public NightSim Sim { get; private set; } float look, joyBefore;
+        /// Gece sürerken göstergeyi oynatan satırın adı; gece bitince asıl nedeni yazılır.
+        const string Tonight = "Guests tonight";
 
         public override void Mods(ModSheet m)
         {
             int n = 0; if (G.Venue != null) foreach (var d in G.Venue.hall.items) if (HouseEdge.Of(d.type) != null && G.OutOfUse(d) == null) n++; m.Add(Mod.Appeal, n * NightNumbers.GameAppeal, "Games");
+            // dün gecenin keyfi: ilk geceden önce soracak kimse yok. Gece planı kapılar açılırken kurulur, gece içinde değişen keyif yarını etkiler.
+            if (G.Report != null) { float times = NightNumbers.JoyDemand(G.Get(Stat.Satisfaction)); m.Times(Mod.Demand, times, times > 1 ? "Happy guests" : "Unhappy guests"); }
         }
 
         // ---------- plan ----------
@@ -25,7 +29,7 @@ namespace Casino.Tycoon
             float edgeTimes = G.Value(Rivals.EdgeTimes); p.pull = new(); foreach (var t in NightNumbers.Types) p.pull[t.kind] = G.Value(Tycoon.Guests.PullOf(t.kind));
             foreach (var d in G.Venue.hall.items)
             {
-                if (d.type == "bar" && G.OutOfUse(d) == null) p.bar = true; if (HouseEdge.Of(d.type) == null) continue; var t = new GameTable { id = d.id, type = d.type, edge = HouseEdge.Edge(d) * edgeTimes, seats = Seats(d), skill = G.DealerSkill(d) ?? NightNumbers.DealerSkill, open = G.OutOfUse(d) == null, vip = VipRoom.Holds(d) }; p.tables.Add(t); if (t.open) { if (t.vip) vip += t.seats; else seats += t.seats; }
+                if (d.type == "bar" && G.OutOfUse(d) == null) p.bar = true; if (HouseEdge.Of(d.type) == null) continue; var t = new GameTable { id = d.id, type = d.type, edge = HouseEdge.Edge(d) * edgeTimes, seats = Seats(d), skill = G.DealerSkill(d) ?? NightNumbers.DealerSkill, open = G.OutOfUse(d) == null, vip = VipRoom.Holds(d), near = Zones.Mood(G, d) }; p.tables.Add(t); if (t.open) { if (t.vip) vip += t.seats; else seats += t.seats; }
             }
             p.guests = NightNumbers.Demand(p.tier, G.Get(Stat.Reputation), G.Value(Mod.Appeal), G.Value(Mod.Demand), seats); p.vips = NightNumbers.Vips(G.Value(VipRoom.Guests), G.Get(Stat.Reputation), vip); return p;
         }
@@ -33,14 +37,23 @@ namespace Casino.Tycoon
         // ---------- gece ----------
         public override void NightStart()
         {
-            look = 0; Sim = new NightSim(Plan()) { Till = () => G.Cash }; Sim.Played += (_, t, gain) => G.Add(Stat.Cash, gain, HouseEdge.Of(t.type).name); Sim.Drank += (_, pay) => G.Add(Stat.Cash, pay, "Drinks");
+            look = 0; joyBefore = G.Get(Stat.Satisfaction); Sim = new NightSim(Plan()) { Till = () => G.Cash }; Sim.Played += (_, t, gain) => G.Add(Stat.Cash, gain, HouseEdge.Of(t.type).name); Sim.Drank += (_, pay) => G.Add(Stat.Cash, pay, "Drinks");
         }
         public override void Tick(float dt)
         {
-            if (Sim == null || G.LightsOff || G.Find<SecretExit>()?.Running == true) return; if ((look -= dt) <= 0) { look = 1; Look(); } Sim.Run(dt);
+            if (Sim == null || G.LightsOff || G.Find<SecretExit>()?.Running == true) return; if ((look -= dt) <= 0) { look = 1; Look(); Feel(); } Sim.Run(dt);
         }
         /// Gece içinde bozulan, kapatılan ya da götürülen masa var mı?
         void Look() { foreach (var t in Sim.Plan.tables) { var d = G.Venue.hall.items.Find(x => x.id == t.id); t.open = d != null && G.OutOfUse(d) == null; } }
+
+        /// Kartların bugün değiştirdiği memnuniyet. Bu gecenin sonunda da sayılır (#446), ertesi gece unutulur.
+        float ByCards(bool day) { float sum = 0; foreach (var l in G.Core.today.lines) if (l.stat == Stat.Satisfaction && l.day == day && l.why != Tonight) sum += l.amount; return sum; }
+        /// Salonun keyfi göstergeye geçer. Müşteri geldikçe dünün sayısından bu geceninkine kayar: ilk gelen tek başına göstergeyi zıplatmasın.
+        void Feel(bool over = false)
+        {
+            if (Sim.Guests.Count == 0) return; float share = over ? 1 : Mathf.Clamp01(Sim.Guests.Count / (float)Mathf.Max(1, Sim.Plan.guests + Sim.Plan.vips)), joy = Mathf.Lerp(joyBefore, Sim.Mood + ByCards(true), share) + ByCards(false);
+            G.Set(Stat.Satisfaction, Mathf.Clamp(over ? Tenth(joy) : joy, 0, 100), Tonight);
+        }
 
         public override void NightEnd(NightReport report)
         {
@@ -48,7 +61,8 @@ namespace Casino.Tycoon
             foreach (var g in Sim.Guests) { if (g.why == Leave.NoSeat) noSeat++; if (g.hands > 0) { played++; edge += g.edgeMood; } } foreach (var t in Sim.Plan.tables) foreach (var g in Sim.Guests) if (t.hands > 0) room += (g.Type.tolerance - t.edge * 100) * t.hands;
             int hands = 0; foreach (var t in Sim.Plan.tables) hands += t.hands; room = hands > 0 ? room / hands / n : 0; edge = played > 0 ? edge / played : 0;
 
-            string why = edge < -4 ? "High house edge" : noSeat * 4 > n ? "No free seats" : Sim.Unpaid > 0 && mood < 50 ? "Unpaid wins" : mood >= 60 ? "Happy guests" : "Dull night"; G.Set(Stat.Satisfaction, Tenth(mood), why); G.Add(Stat.Reputation, Tenth((mood - 50) / NightNumbers.ReputationStep), mood >= 50 ? "Happy guests" : "Unhappy guests");
+            string why = edge < -4 ? "High house edge" : noSeat * 4 > n ? "No free seats" : Sim.Unpaid > 0 && mood < 50 ? "Unpaid wins" : mood >= 60 ? "Happy guests" : "Dull night"; Feel(true); if (report.lines.Find(l => l.stat == Stat.Satisfaction && l.why == Tonight) is { } line) line.why = why;
+            float joy = G.Get(Stat.Satisfaction); G.Add(Stat.Reputation, Tenth((joy - 50) / NightNumbers.ReputationStep), joy >= 50 ? "Happy guests" : "Unhappy guests");
             if (hands > 0) G.Add(Stat.Trust, Tenth(Math.Clamp(room * NightNumbers.TrustPerPoint, -NightNumbers.TrustMost, NightNumbers.TrustMost)), room >= 0 ? "Fair tables" : "High house edge");
             if (Sim.BigWins > 0) G.Add(Stat.Trust, Math.Min(Sim.BigWins * NightNumbers.TrustBigWin, NightNumbers.TrustBigWinMost), "Big wins paid"); if (Sim.Unpaid > 0) G.Add(Stat.Trust, -Math.Min(Sim.Unpaid * NightNumbers.TrustNotPaid, NightNumbers.TrustNotPaidMost), "Unpaid wins");
             G.Count("guests", n); G.Count("big wins", Sim.BigWins);
@@ -58,6 +72,7 @@ namespace Casino.Tycoon
         public override void Dev(DevMenu m)
         {
             if (G.Venue == null) return; m.Row("Guests tonight", () => (G.Phase == Phase.Day ? Plan().guests : Sim?.Plan.guests ?? 0).ToString()); m.Row("Average mood", () => Sim == null ? "-" : Sim.Mood.ToString("0"));
+            m.Button("Upset the hall", () => { if (Sim != null) foreach (var g in Sim.Inside) g.mood = Mathf.Max(0, g.mood - 30); });
         }
     }
 }

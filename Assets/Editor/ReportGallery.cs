@@ -37,11 +37,18 @@ namespace Casino.EditorTools
             Put("hilo", -1.6f, 1.2f);
             Staff.Assign(Staff.All[0], Item("hilo").id);
 
+            // ---------- ilk geceden önce düğme kapalı (#437) ----------
+            Check(LastNight.ClassListContains("off"), "ilk geceden önce Last night açık görünüyor");
+            Click(LastNight);
+            yield return 5;
+            Check(Book == null && Toast is "Opens after your first night" or "No night to look back on yet", "ilk geceden önce rapor açıldı ya da nedeni yazmadı: " + Toast); // ilk gece rehberi menüyü kendisi de kilitler
+            Shot("0_no_night_yet");
+
             // ---------- ilk gece ----------
             G.SkipNight();
             yield return Quiet;
             Fits("1_first_night");
-            Check(Rows("Rent") == "-$50" && Rows("Wages") == "-$15" && Rows("Deals") == "–", $"giderler: {Rows("Rent")}, {Rows("Wages")}, {Rows("Deals")}");
+            Check(Rows("Rent") == "-" + Lang.Money(CostNumbers.Rent[0]) && Rows("Wages") == "-$15" && Rows("Deals") == "–", $"giderler: {Rows("Rent")}, {Rows("Wages")}, {Rows("Deals")}");
 
             // ---------- rapordayken kapatıp açınca aynı sayfa ----------
             string line = Book.Q<Label>(className: "rp-line").text, total = Total;
@@ -56,12 +63,54 @@ namespace Casino.EditorTools
             yield return 5;
             Clear();
             Check(G.Phase == Phase.Day, "Next day sabaha geçmedi");
+
+            // ---------- dünkü rapor gündüz açılır, gün ilerlemez (#437) ----------
+            for (int again = 0; again < 2; again++) // ikincisi kayıttan sonra
+            {
+                Check(Book == null && !LastNight.ClassListContains("off"), "gündüz Last night kapalı");
+                Shot(again == 0 ? "1_day_menu" : "1_day_menu_loaded");
+                Click(LastNight);
+                yield return Quiet;
+                Fits(again == 0 ? "1_by_day" : "1_by_day_loaded");
+                Check(Total == total && Book.Q<Label>(className: "rp-title").text == "Night 1", $"gündüz başka rapor açıldı: {Total}");
+                Check(Book.Q(className: "rp-next").Q<Label>().text == "Close", "düğmede Close yazmıyor");
+                Click(Book.Q(className: "rp-next"));
+                yield return 5;
+                Check(Book == null && G.Phase == Phase.Day && G.Night == 2, $"kapanınca gün ilerledi: {G.Phase}, {G.Night}");
+                if (again > 0) break;
+                GameRunner.I.ToMenu();
+                yield return 5;
+                GameRunner.I.Continue();
+                yield return Quiet;
+                Clear();
+            }
             G.Set(Stat.Cash, 6000, "Test");
             Put("jukebox", 3.4f, 1.6f);
             var cool = Catalog.Get("aircon").NewData();
             Check(ItemShop.FindSpot(W, cool), "klima için yer yok");
             W.Add(cool);
             Staff.ForceHire(Role.Guard);
+
+            // ---------- dükkân kartında etki, panelde gecelik gider (#434) ----------
+            foreach (var tab in new[] { "Tables", "Seating", "Decor", "Wall decor", "Equipment" })
+            {
+                Click(Root.Query(className: "tab").ToList().Find(t => ((Label)t).text == tab));
+                yield return Quiet;
+                Shot("2_shop_" + tab.ToLowerInvariant().Replace(' ', '_'));
+                foreach (var l in Root.Query(className: "card-fx").ToList().Cast<Label>())
+                    if (l.MeasureTextSize(l.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x > l.contentRect.width + 1) Problems.Add($"{tab}: kartta '{l.text}' sığmıyor");
+            }
+            Check(Root.Query(className: "card-fx").ToList().Any(l => ((Label)l).text == "Comfort +6"), "klima kartında etkisi yazmıyor");
+            string Box() => Root.Query(className: "card").ToList().Find(c => (string)c.userData == "jukebox")?.Q<Label>(className: "card-fx").text;
+            Click(Root.Query(className: "tab").ToList().Find(t => ((Label)t).text == "Decor"));
+            yield return 5;
+            Check(Box() == "Appeal +1.5, Comfort +2", "ikinci müzik kutusunun kartı azalmış Appeal'ı yazmıyor: " + Box());
+            BuildController.I.Select(W.items.Values.First(i => i.data.type == "aircon"));
+            yield return Quiet;
+            Shot("2_item_cost");
+            Check(Root.Q<Label>(className: "vs-cost")?.text == "Running cost: $25 a night", "klimanın gecelik gideri yazmıyor");
+            BuildController.I.Select(null);
+            yield return 5;
             Click(Root.Q(className: "bl")?.Q(className: "btn")); // dükkânı kapat
             Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed());
             yield return 60;
@@ -77,6 +126,7 @@ namespace Casino.EditorTools
             Fits("2_busy_night");
             Check(G.Report.solved.Contains("Litter on the floor") && G.Report.solved.Contains("Noise complaint"), "çözülen olaylar yok: " + string.Join(", ", G.Report.solved));
             Check(Rows("Electricity") == "-$35" && Rows("Noise complaint") != null, $"elektrik {Rows("Electricity")}");
+            Check(Book.Query<Label>(className: "rp-why").ToList().Any(l => l.text == "Air conditioner $25, Jukebox $10"), "elektriği kimin yaktığı yazmıyor");
 
             // ---------- en kalabalık rapor, iki ekran boyunda ----------
             G.NextDay();
@@ -92,12 +142,15 @@ namespace Casino.EditorTools
             foreach (var t in EventTexts.All.Take(9)) G.Core.today.solved.Add(t.title);
             G.Core.today.notes.Add("Wages were not paid. Your people are less loyal.");
             G.Core.today.notes.Add("Deniz quit.");
+            G.Core.week.Clear();
+            G.Core.week.AddRange(new[] { 480, 12650, -9875, 18240, 0, 104310, 27400 }); // kumarhane boyunda sayılar da sığsın
             G.SkipNight();
             yield return Quiet;
             Fits("3_crowded");
             Size(1920, 1080);
             yield return Quiet;
             Fits("3_crowded_1080");
+            Check(Book.Query(className: "rp-day").ToList().Count == Game.WeekNights, "çizgide 7 gece yok");
             Size(1280, 720);
             yield return 5;
 
@@ -146,6 +199,7 @@ namespace Casino.EditorTools
         }
 
         // ---------- yardımcılar ----------
+        static VisualElement LastNight => MenuButton(ReportScreen.Title);
         static string Total => Book.Q<Label>(className: "rp-total").text;
         static string Rows(string name) => Book.Query(className: "rp-row").ToList().Find(r => r.Q<Label>(className: "rp-name").text == name)?.Q<Label>(className: "rp-num").text;
 
@@ -163,7 +217,10 @@ namespace Casino.EditorTools
             }
             var side = Book.Q(className: "rp-side");
             var last = side.Children().Last().worldBound;
-            if (last.yMax > Book.Q(className: "rp-next").worldBound.yMin + 1) Problems.Add($"{name}: sağ sütun taşıyor {last.yMax:0}");
+            if (last.yMax > Book.Q(className: "rp-foot").worldBound.yMin + 1) Problems.Add($"{name}: sağ sütun taşıyor {last.yMax:0}");
+            foreach (var day in Book.Query(className: "rp-day").ToList())
+                foreach (var l in day.Query<Label>().ToList())
+                    if (l.worldBound.width > day.worldBound.width + 1) Problems.Add($"{name}: çizgide '{l.text}' sığmıyor");
         }
 
         static void Inside(VisualElement e, string name)

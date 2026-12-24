@@ -39,7 +39,18 @@
 .rp-done { flex-direction: row; align-items: center; margin: 6px 20px 0 0; color: #2F6B45; }
 .rp-done-text { font-size: 16px; margin: 0 0 0 6px; padding: 0; color: #2A2622; }
 .rp-more { font-size: 16px; margin: 6px 0 0 0; padding: 0; color: #6B6254; align-self: center; }
-.btn.paper-btn.rp-next { flex-shrink: 0; margin-top: 18px; }
+/* Alt sıra: solda son gecelerin kârı, sağda düğme. İlk gecede çizgi yoktur, düğme ortada durur. */
+.rp-foot { flex-direction: row; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 14px; }
+.btn.paper-btn.rp-next { flex-shrink: 0; margin-top: 0; }
+.rp-week { flex-direction: row; align-items: center; flex-grow: 1; flex-shrink: 1; margin-right: 40px; }
+.rp-week-name { width: 118px; flex-shrink: 0; font-size: 15px; margin: 0 14px 0 0; padding: 0; color: #8A6A2B; white-space: normal; }
+.rp-days { flex-direction: row; flex-grow: 1; height: 86px; }
+.rp-day { flex-grow: 1; flex-basis: 0; justify-content: space-between; align-items: center; }
+.rp-day-sum { font-size: 15px; margin: 0; padding: 0; color: #6B6254; }
+.rp-day-sum.neg { color: #A32D3B; }
+.rp-day-no { font-size: 14px; margin: 0; padding: 0; color: #A39A87; }
+.rp-day.last .rp-day-sum { font-size: 17px; color: #2F6B45; }
+.rp-day.last .rp-day-sum.neg { color: #A32D3B; }
 
 /* Eksi kasa: sağ üstteki kutu ve satış penceresi. */
 .short { align-items: flex-end; }

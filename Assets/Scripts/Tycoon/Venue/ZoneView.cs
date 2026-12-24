@@ -1,0 +1,120 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace Casino.Tycoon
+{
+    /// Klima, kanepe ya da kamera koyarken, taşırken ve seçiliyken alanını zeminde gösterir; kapsadığı masaları çerçeveler (Zones).
+    public class ZoneView : MonoBehaviour
+    {
+        static readonly int Col = Shader.PropertyToID("_BaseColor");
+        static readonly Color cool = new(.35f, .72f, 1), warm = new(1, .72f, .35f), watch = new(.55f, .95f, .55f);
+        const float Height = .03f, Line = .06f;
+
+        readonly List<Marker> marks = new();
+        Mesh fill, edge;
+        MeshRenderer area, border;
+        MaterialPropertyBlock paint;
+        string drawn;
+
+        /// Şu an gösterilen eşya, yoksa null.
+        public ItemData Shown { get; private set; }
+        /// Çerçevelenen eşyalar.
+        public int Marked => marks.Count(m => m.gameObject.activeSelf);
+
+        public static ZoneView Attach(Component to) => new GameObject("Zone").AddComponent<ZoneView>().Under(to.transform);
+        ZoneView Under(Transform t) { transform.SetParent(t, false); return this; }
+
+        void Awake()
+        {
+            paint = new MaterialPropertyBlock();
+            MeshRenderer Make(string name, out Mesh mesh)
+            {
+                var g = new GameObject(name);
+                g.transform.SetParent(transform, false);
+                g.AddComponent<MeshFilter>().sharedMesh = mesh = new Mesh { name = name };
+                var r = g.AddComponent<MeshRenderer>();
+                r.sharedMaterial = Mats.Overlay;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                r.receiveShadows = false;
+                return r;
+            }
+            area = Make("Area", out fill);
+            border = Make("Border", out edge);
+            Show(null);
+        }
+
+        void OnDestroy() { Destroy(fill); Destroy(edge); }
+
+        /// Yapı modundaki eşya; alanı olan ve yeri belli bir eşya değilse null.
+        static ItemData Current()
+        {
+            var b = BuildController.I;
+            if (!b || !GameMode.HouseEdge || Game.I?.Phase != Phase.Day || !World.I || World.I.data == null || Decorating.On) return null;
+            var d = b.mode != BuildController.Mode.Idle ? b.ghost ? b.ghost.data : null : b.selected ? b.selected.data : null;
+            if (d == null || Zones.Radius(d.type) <= 0) return null;
+            return Catalog.Get(d.type).wall && d.host == 0 ? null : d; // daha duvara değmedi
+        }
+
+        // BuildController eşyayı Update'te taşır, alan aynı karede peşinden gelir
+        void LateUpdate() => Show(Current());
+
+        public void Show(ItemData d)
+        {
+            Shown = d;
+            area.enabled = border.enabled = d != null;
+            int used = 0;
+            if (d != null)
+            {
+                var l = World.I.data;
+                var at = HallPlan.Spot(l, d);
+                string key = $"{d.type} {at.x:0.00} {at.y:0.00} {l.rooms.Count}";
+                if (key != drawn) { drawn = key; Draw(Zones.Outline(l, d)); }
+                var c = d.type switch { "aircon" => cool, "sofa" => warm, _ => watch };
+                Paint(area, c, .16f);
+                Paint(border, c, .85f);
+                foreach (var i in Zones.Reached(l, d))
+                {
+                    if (!World.I.items.TryGetValue(i.id, out var item) || !item) continue;
+                    if (used == marks.Count) { var m = new GameObject("Reached").AddComponent<Marker>(); m.transform.SetParent(transform, false); marks.Add(m); }
+                    marks[used++].Show(item, c, .22f);
+                }
+            }
+            for (int k = used; k < marks.Count; k++) marks[k].Hide();
+        }
+
+        void Paint(MeshRenderer r, Color c, float alpha)
+        {
+            c.a = alpha;
+            paint.SetColor(Col, c);
+            r.SetPropertyBlock(paint);
+        }
+
+        void Draw(List<Vector2> points)
+        {
+            int n = points.Count - 1;
+            fill.Clear();
+            edge.Clear();
+            fill.vertices = points.Select(p => new Vector3(p.x, Height, p.y)).ToArray();
+            var inside = new int[n * 3];
+            var rim = new Vector3[n * 2];
+            var band = new int[n * 6];
+            for (int i = 0; i < n; i++)
+            {
+                int j = (i + 1) % n;
+                (inside[i * 3], inside[i * 3 + 1], inside[i * 3 + 2]) = (0, j + 1, i + 1);
+                var p = points[i + 1];
+                var into = Vector2.MoveTowards(p, points[0], Line);
+                rim[i * 2] = new Vector3(p.x, Height + .002f, p.y);
+                rim[i * 2 + 1] = new Vector3(into.x, Height + .002f, into.y);
+                (band[i * 6], band[i * 6 + 1], band[i * 6 + 2]) = (i * 2, i * 2 + 1, j * 2);
+                (band[i * 6 + 3], band[i * 6 + 4], band[i * 6 + 5]) = (j * 2, i * 2 + 1, j * 2 + 1);
+            }
+            fill.triangles = inside;
+            edge.vertices = rim;
+            edge.triangles = band;
+            fill.RecalculateBounds();
+            edge.RecalculateBounds();
+        }
+    }
+}

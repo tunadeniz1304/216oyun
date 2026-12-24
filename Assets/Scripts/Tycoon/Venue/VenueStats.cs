@@ -27,6 +27,13 @@ namespace Casino.Tycoon
         };
         static readonly Mod[] FromItems = { Mod.Appeal, Mod.Comfort, Mod.Security, Mod.Privacy };
 
+        /// Eşyanın mekâna kattıkları: "Appeal +6, Privacy −4". Katkısı yoksa boş. Dükkân kartında ve eşya panelinde yazar.
+        /// Mekânda eşi olan süsün Appeal'ı azalmış haliyle yazar (Share).
+        public static string Effects(ItemData d) => Game.I?.Find<VenueStats>()?.Gives(d) ?? "";
+        string Gives(ItemData d) => string.Join(", ", FromItems
+            .Select(m => (m, n: m != Mod.Appeal ? Adds(d, m) : HouseEdge.Of(d.type) != null ? NightNumbers.GameAppeal : Share(d)))
+            .Where(x => x.n != 0).Select(x => $"{x.m.Name} {Signed(x.n)}"));
+
         // ---------- katkılar ----------
         public override void Mods(ModSheet m)
         {
@@ -50,7 +57,9 @@ namespace Casino.Tycoon
         }
 
         /// Çalışan eşyanın bir değere kattığı. Oyunların cazibesini NightShift sayıyor (NightNumbers.GameAppeal), burada yeniden sayılmaz.
-        static int Adds(ItemData d, Mod mod) => mod == Mod.Appeal && HouseEdge.Of(d.type) != null ? 0 : ItemStats.Value(d, mod);
+        /// Müşterinin girmediği odadaki süs ve konfor sayılmaz (#447).
+        static int Adds(ItemData d, Mod mod) =>
+            mod == Mod.Appeal && HouseEdge.Of(d.type) != null || (mod == Mod.Appeal || mod == Mod.Comfort) && Zones.Hidden(d) ? 0 : ItemStats.Value(d, mod);
 
         /// Aynı süsün kopyaları gittikçe az Appeal verir (#431): ilki tam, ikincisi yarım, üçüncüsü üçte bir.
         static float Copies(IEnumerable<int> values) => Mathf.Round(values.OrderByDescending(v => v).Select((v, i) => v / (i + 1f)).Sum() * 10) / 10;
@@ -64,17 +73,23 @@ namespace Casino.Tycoon
         }
 
         // ---------- deneme ----------
-        /// Kopyalar ve tavan F1'den denensin: üç neon bedava konur, Venue penceresine bak.
-        public override void Dev(DevMenu m) => m.Button("Place three neon signs", () =>
+        /// Kopyalar ve tavan F1'den denensin: üç neon bedava konur, Venue penceresine bak. Alanı olan üç eşya da öyle: seçince alanı görünür (Zones).
+        public override void Dev(DevMenu m)
         {
-            if (!GameMode.Building) { Hud.I.Toast("Only by day"); return; }
-            var shop = G.Find<ItemShop>();
-            for (int i = 0; i < 3; i++) shop.Gift(Catalog.Get("neon"));
-        });
+            void Gift(string text, params string[] items) => m.Button(text, () =>
+            {
+                if (!GameMode.Building) { Hud.I.Toast("Only by day"); return; }
+                var shop = G.Find<ItemShop>();
+                foreach (var key in items) shop.Gift(Catalog.Get(key));
+            });
+            Gift("Place three neon signs", "neon", "neon", "neon");
+            Gift("Place an air conditioner, a sofa and a camera", "aircon", "sofa", "camera");
+            m.Row("Tables close to comfort", () => { var tables = Tables(); return $"{tables.Count(t => t.near > 0)} of {tables.Count}"; });
+        }
 
         // ---------- gece sürerken değişenler ----------
         /// Kapılar açıkken bir eşya durur, düzelir ya da bir oda kapanırsa gecenin planını da günceller: plan kapılar açılırken kurulur, sonra kimse yenilemez.
-        /// Masalar ve bar o anda kapanır ya da açılır, konfor farkı kadar oynar. Gelen müşteri sayısı değişmez: bu gecenin müşterisi yola çıkmıştır.
+        /// Masalar ve bar o anda kapanır ya da açılır, konfor ve masaların yakınındaki keyif farkı kadar oynar. Gelen müşteri sayısı değişmez: bu gecenin müşterisi yola çıkmıştır.
         public static void DuringNight(Game g, System.Action change)
         {
             var plan = g.Phase == Phase.Night ? g.Find<NightShift>()?.Sim?.Plan : null;
@@ -82,7 +97,12 @@ namespace Casino.Tycoon
             change();
             if (plan == null) return;
             plan.comfort += ComfortNow(g) - before;
-            foreach (var t in plan.tables) t.open = g.Venue.hall.items.Find(i => i.id == t.id) is { } d && g.OutOfUse(d) == null;
+            foreach (var t in plan.tables)
+            {
+                var d = g.Venue.hall.items.Find(i => i.id == t.id);
+                t.open = d != null && g.OutOfUse(d) == null;
+                t.near = d == null ? 0 : Zones.Mood(g, d); // klima durunca yanındaki masanın keyfi de gider
+            }
             plan.bar = g.Venue.hall.items.Exists(i => i.type == "bar" && g.OutOfUse(i) == null);
         }
 
@@ -103,7 +123,7 @@ namespace Casino.Tycoon
             return text;
         }
 
-        static string Name(string type, int n) => Lang.T(Catalog.Get(type).name) + (n > 1 ? " x" + n : "");
+        internal static string Name(string type, int n) => Lang.T(Catalog.Get(type).name) + (n > 1 ? " x" + n : "");
 
         // ---------- toplamlar ----------
         /// Gecenin hesabının bugün kullanacağı sayı.

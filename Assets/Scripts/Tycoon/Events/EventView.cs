@@ -101,6 +101,16 @@ namespace Casino.Tycoon
             body.Add(Hud.Text(open.what.SpeakerName, "ev-who"));
             body.Add(Hud.Text(open.what.Text.title, "ev-title"));
             body.Add(Hud.Text(open.result ?? open.line, "ev-line"));
+            if (open.changes.Count > 0)
+            {
+                var tags = TycoonHud.Box("ev-changes", body);
+                foreach (var c in open.changes)
+                {
+                    var tag = Hud.Text(c.ToString(), "ev-change");
+                    tag.AddToClassList(c.Good ? "good" : "bad");
+                    tags.Add(tag);
+                }
+            }
 
             var options = TycoonHud.Box("ev-opts", body);
             if (open.result != null)
@@ -179,6 +189,7 @@ namespace Casino.Tycoon
             var size = layer.layout.size;
             foreach (var e in events.Lives)
             {
+                if (e.Quiet) continue; // görevlisi hallediyor
                 if (!pins.TryGetValue(e, out var pin)) pins[e] = pin = NewPin(e);
 
                 var view = cam.WorldToViewportPoint(e.At + Vector3.up * Height(e));

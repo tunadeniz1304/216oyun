@@ -265,6 +265,20 @@ m.Times(Renovation.PriceTimes, .5f, "First renovation");   // tadilat bedeline i
 - Elektrik yenilenmeden en fazla 2 makine çalışır, ilk konanlar önce. Makine, krupiyesiz oynanan her oyundur; slot sırasındaki her makine ayrı sayılır.
 - Yapılanlar salonun kaydındadır (`LayoutData.works`), yeni mekân tadilatsız başlar. Görünüşleri `WornParts.cs` çizer.
 
+## Eşyanın yeri
+
+`Venue/Zones.cs` klima, kanepe ve kameranın alanını bilir; sayıları da orada. Çizimi `ZoneView.cs`: eşya koyarken, taşırken ve seçiliyken zeminde görünür.
+
+```csharp
+Zones.Covers(hall, aircon, table);   // alan bu eşyayı kapsıyor mu? Duvardan geçmez
+Zones.Mood(G, table);                // yakındaki klima ve kanepenin keyfe kattığı, GameTable.near
+Zones.Sees(G, w.table);              // çalışan bir kamera bu masayı görüyor mu?
+Zones.Hidden(d);                     // müşterinin girmediği odada mı? Appeal ve Comfort sayılmaz
+```
+
+- Mekân toplamı (`ItemStats`, `VenueStats`) yerden bağımsızdır, yalnız kapalı odadaki süs ve konfor sayılmaz.
+- Yeni eşyaya alan verme: ekip kararı yalnız bu üçü (#447).
+
 ## Yıpranma ve bina
 
 Bozulan eşyalar (`ItemStats` tablosunda `breaks`) her gece yıpranır. Dayanıklılık 30'un altına inince arıza ihtimali başlar.
@@ -549,9 +563,9 @@ Bu ikisi örnek, sayıları ve etkileri kendi işinde belirle. Depoda çalışan
 
 - Göstergeler yine yalnız `G.Add` ile değişir. Kartta seçilen seçeneğe `Choose` bakar ve `Outcome` döner: `Done`, `Failed` (tutmadı yazısı), `Again` (kalanlar yeniden sorulur), `Later` (yazı yok, sonucu sonra).
 - Olayın **kaydedilecek verisi** varsa (borç, günler sonra gelen sonuç) onu ayrı bir `GameSystem<T>` yaz; olay sınıfı kayda girmez.
-- Sabit geceler `EventCalendar` içinde.
+- Sabit geceler ve kahvehanenin sıralı hikâyesi (`StoryOn`, 10. grup) `EventCalendar` içinde.
 - Başka bir sistemden başlatmak: `G.Find<Events>().Start("2.1")` (anlık), `.Open("6.4")` (kart).
-- Denemek: **F1** menüsünde 44 olayın düğmesi var; yazılmayanlar "Not made yet" der.
+- Denemek: **F1** menüsünde 47 olayın düğmesi var; yazılmayanlar "Not made yet" der.
 
 ## Borç
 

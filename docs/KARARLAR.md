@@ -4,7 +4,7 @@
 
 **Durum: kararlar tamam, işler dağıtıldı.** Ahmet, Berke ve Tuna'nın işleri GitHub'da: [yol haritası #306](https://github.com/tunadeniz1304/216oyun/issues/306).
 
-- [OLAYLAR.md](OLAYLAR.md): seçilen 44 olay ve rafa kalkan 7 olay
+- [OLAYLAR.md](OLAYLAR.md): seçilen 44 olay, sonradan eklenen 3 kart (#426) ve rafa kalkan 7 olay
 - [ISLER.md](ISLER.md): oyunun işlere bölünmüş hali ve her işin nasıl denetleneceği
 
 `MASTER.md`'den hiçbir şey silinmedi. "Olmasın" denenler aşağıda **Rafta** bölümünde duruyor.
@@ -140,6 +140,7 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 
 ## Kararların sonuçları (böyle uygulanacak, itirazı olan yazsın)
 
+- **Eşyanın yeri önemlidir** (#447). MASTER bütün değerleri mekân toplamı sayıyordu; toplam duruyor, üstüne yer eklendi. Müşterinin girmediği odadaki (kasa odası, gizli giriş) süs ve konfor sayılmaz. Klima 4,5 m, kanepe 3 m çevresindeki masalarda keyfi 4 ve 3 puan artırır; aynısının ikincisi eklemez. Kamera 7 m içinde gördüğünü korur: hileciyi yalnız gördüğü masada işaretler, krupiyeyi yalnız gördüğü masada kanıtlar, soygunu paranın durduğu yeri görüyorsa zorlaştırır. Alanlar duvardan geçmez. Başka eşyanın alanı yoktur.
 - **Dayanıklılık kalitesiz çalışır.** Her eşyanın tek kalitesi olur, her gece biraz yıpranır.
 - **Müşteri güveni hilesiz çalışır.** Yüksek ev avantajı, ödenmeyen büyük kazanç ve Hasan Amca'yı sömürmek düşürür; adil masa ve ödenen kazanç artırır.
 - **Isı hilesiz çalışır.** Mekânın büyüklüğü, yüksek kâr, kavga ve mahalle artırır.
@@ -150,8 +151,10 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 - **Turist kafileleri 2. mekânla açılır.** MASTER'da "itibar 50" hedefinin ödülüydü, o hedef kalktı.
 - **Pazarlık itibara bağlıdır.** MASTER'da Karizma puanına bağlıydı. Tutmazsa bedeli vardır (#418): ev sahibi %20 yerine %30 zam yapar, çete harcı yarısı kadar artırır.
 - **Vergi müfettişine rüşvet %70 tutar** (#418). Tutmazsa rüşvet geri gelir, ceza ve 8 ısı kalır. Parası olmayana da ceza kesilir, kasa eksiye düşer (#402).
+- **Haydar’ın ısı indirimi mekâna bağlıdır, ödenen paraya değil** (#439). BALANCE her $200’a 5 ısı diyordu. Rüşvet ve harç 2. ve 3. mekânda gecelik kârın yaklaşık beşte biri olsun diye arttı, ısı indirimi 5, 10 ve 20 kaldı.
+- **Kumarhanenin salonu bir kez genişler** (#449): $100,000, 6 m. Rakibin mekânı satın alınmaz. İki sayı da öneridir, #450’de ölçülecek.
 - **Elektrik tesisatı tadilatı yine işe yarar.** Kesinti kalktı ama MASTER'a göre bu tadilat olmadan en fazla 2 makine konabiliyor.
-- **Karakterler kalır.** Kara Necmi, Komiser Haydar, Tefeci Rıza ve Hasan Amca hikâye olmadan, olaylarda görünür. MASTER da böyle.
+- **Karakterler kalır.** Kara Necmi, Komiser Haydar, Tefeci Rıza ve Hasan Amca hikâye olmadan, olaylarda görünür. MASTER da böyle. İlk mekânın ikinci yarısındaki üç kahvehane kartı da (#426) olaydır, ayrı bir hikâye modu değildir.
 - **Fiyatlar** MASTER'daki tablolardan başlar, denemeyle ayarlanır. BALANCE sayıları daha önceki karar gereği doğrudan alınmaz.
 
 ## Şimdilik önemli değil denenler

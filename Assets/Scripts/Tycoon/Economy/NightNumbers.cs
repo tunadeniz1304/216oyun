@@ -21,7 +21,8 @@ namespace Casino.Tycoon
             new() { kind = GuestType.Tourist, name = "Tourists", minBudget = 100, maxBudget = 300, risk = 1.5f, tolerance = 6, dislike = 5, mix = new[] { .25f, .23f, .26f } },
             new() { kind = GuestType.Gambler, name = "Gamblers", minBudget = 100, maxBudget = 400, risk = 2, tolerance = 12, dislike = 2.5f, mix = new[] { .40f, .50f, .56f } },
             // Hileci ve sivil polis 2. mekândan gelir (#334, kuralları HiddenGuests'te; paylar öneri). Balina karışıma girmez: ne zaman geleceğini Whales söyler (#339).
-            new() { kind = GuestType.Cheat, name = "Cheaters", minBudget = 200, maxBudget = 400, risk = 1, tolerance = 8, dislike = 3, mix = new[] { 0, .05f, .04f } },
+            // Kumarhanede hileci payı yarıya indi (#435): simgesi gecede ikiyi buluyordu.
+            new() { kind = GuestType.Cheat, name = "Cheaters", minBudget = 200, maxBudget = 400, risk = 1, tolerance = 8, dislike = 3, mix = new[] { 0, .05f, .02f } },
             new() { kind = GuestType.Undercover, name = "Undercover cops", minBudget = 100, maxBudget = 200, risk = .5f, tolerance = 6, dislike = 4, mix = new[] { 0, .02f, .03f } },
             new() { kind = GuestType.Whale, name = "Whales", minBudget = 2000, maxBudget = 6000, risk = 1.5f, tolerance = 5, dislike = 6, mix = new float[3] },
         };
@@ -66,6 +67,11 @@ namespace Casino.Tycoon
         public const float KindPerPoint = 1.5f, KindMost = 8, ComfortPerPoint = .25f, ComfortMost = 12;
         /// Kasa payının keyfe etkisi: hoşgörünün altındaysa artı, üstündeyse hızla eksi.
         public static float EdgeMood(GuestRow t, float edge) { float room = t.tolerance - edge * 100; return room >= 0 ? Math.Min(room * KindPerPoint, KindMost) : room * t.dislike; }
+
+        /// Dün gecenin memnuniyeti bu gecenin müşterisini değiştirir (#446). Botlarla ölçüldü: sıradan gece 74-76, kasa payı yüksek salon 49-67.
+        /// İkisinin arası ne artı ne eksi: artı yalnız konforlu salonun olsun.
+        public const float JoyLow = 60, JoyHigh = 78, JoyFewer = .9f, JoyMore = 1.1f;
+        public static float JoyDemand(float joy) => joy < JoyLow ? JoyFewer : joy > JoyHigh ? JoyMore : 1;
 
         // ---------- masa ----------
         /// Krupiyenin yeteneği 1-5. Personel sistemi (#313) gelene kadar herkes 3.
