@@ -321,7 +321,9 @@ namespace Casino.EditorTools
             Rect r = Guide.Target;
             var at = new Vector2(Mathf.Clamp(Guide.Tip.x, r.xMin + 6, r.xMax - 6), Mathf.Clamp(Guide.Tip.y, r.yMin + 6, r.yMax - 6));
             var hit = Root.panel.Pick(at);
-            if (hit != null) { Click(hit); yield return 6; yield break; }
+            bool people = Root.Q(className: "staff-cards") is { } cards && cards.worldBound.Contains(r.center);
+            // kart gösteriliyorsa oyuncu içindeki düğmeye basar
+            if (hit != null) { Click(hit.Q(className: "vs-buy") ?? (people ? Root.Q(className: "hire") : hit)); yield return 6; yield break; }
 
             var px = Pixel(r.center);
             Send(px, false); yield return 6;
@@ -359,7 +361,7 @@ namespace Casino.EditorTools
             Check(l.MeasureTextSize(l.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x <= l.contentRect.width + 1, $"{when}: cümle kesiliyor");
             Check(Root.Query(className: "fn-say").ToList().Count(e => e.resolvedStyle.display == DisplayStyle.Flex) == 1, $"{when}: birden çok cümle var");
             foreach (var b in Root.Query(className: "btn").ToList().Concat(Root.Query(className: "open").ToList()))
-                if (b.resolvedStyle.display == DisplayStyle.Flex && Root.panel.Pick(b.worldBound.center) is { } top && (top == b || b.Contains(top)) && b.worldBound.Overlaps(box))
+                if (!say.Contains(b) && b.resolvedStyle.display == DisplayStyle.Flex && Root.panel.Pick(b.worldBound.center) is { } top && (top == b || b.Contains(top)) && b.worldBound.Overlaps(box))
                     Debug.Log($"ILK GECE {when}: cümle bir düğmenin üstünde duruyor: {b.Q<Label>()?.text}");
         }
     }

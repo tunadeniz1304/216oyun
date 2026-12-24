@@ -218,13 +218,16 @@ namespace Casino.Tycoon
         TourStep step;
         RoomDef room;
         int stepAt = -99;
+        VisualElement finished; // içinde bir adımı bitirdiği, daha açık duran pencere
 
         /// Adım her karede değil arada bir aranır: oda ve tadilat şartlarına bakmak pahalı.
         void FindStep()
         {
-            if (Time.frameCount - stepAt < 8) return;
+            if (Time.frameCount - stepAt < 8 && !first.Did(step)) return;
             stepAt = Time.frameCount;
+            var was = step;
             step = first.Tour;
+            if (step != was && first.Did(was) && root.Q("window") is { } window && NameOf(window) == WindowOf(was)) finished = window;
             room = step == TourStep.Room ? first.FirstRoom : step == TourStep.Stage ? Rooms.Def(RoomKind.Stage) : null;
         }
 
@@ -233,7 +236,7 @@ namespace Casino.Tycoon
         {
             FindStep();
             if (B.mode == BuildController.Mode.Move || Decorating.On) return null;
-            if (root.Q("window") is { } window) return InWindow(window, window.Q<Label>(className: "side-title")?.text);
+            if (root.Q("window") is { } window) return InWindow(window, NameOf(window));
             if (B.mode == BuildController.Mode.Place)
                 return step == TourStep.Table && Staff.NeedsDealer(B.ghost.data) || step == TourStep.Machine && B.ghost.data.type == FirstNight.Machine
                     ? new Cue { text = "Click the floor to put it down.", area = Spot(B.ghost.data) } : null;
@@ -270,10 +273,10 @@ namespace Casino.Tycoon
         {
             switch (step)
             {
-                case TourStep.Table when name == "Staff" && Dealers().Count == 0 && window.Q(className: "hire") is { } hire:
-                    return Say("Hire a dealer for your table.", hire);
+                case TourStep.Table when name == "Staff" && Dealers().Count == 0 && window.Q(className: "staff-cards") is { } people:
+                    return Say("Hire a dealer for your table.", people);
                 case TourStep.Wiring when name == "Venue":
-                    return Say("Buy the new wiring.", CardOf(window, "vs-work", "vs-name", Renovation.Of(RenovationKind.Electricity).name)?.Q(className: "vs-buy"));
+                    return Say("Buy the new wiring.", CardOf(window, "vs-work", "vs-name", Renovation.Of(RenovationKind.Electricity).name)); // kartın tamamı: cümle etkisini anlatan yazıyı örtmesin
                 case TourStep.Room or TourStep.Stage when name == "Rooms":
                     var card = room != null ? CardOf(window, "rooms-card", "rooms-name", room.name) : null;
                     if ((step == TourStep.Room ? window : card)?.Q(className: "ask") is { } sure) return Say("Click again to buy it.", sure);
@@ -281,11 +284,11 @@ namespace Casino.Tycoon
                 case TourStep.Singer when name == "Staff":
                     var role = CardOf(window, "staff-role-btn", "staff-role-name", StaffTuning.Title(Role.Singer));
                     if (role == null) return Say("Look for new people.", window.Q(className: "staff-tabs")?.Query(className: "tab").ToList()[1]);
-                    return role.ClassListContains("on") ? Say("Pick a singer you can pay.", window.Q(className: "hire")) : Say("Choose Singer.", role);
-                case TourStep.None or TourStep.Rest or TourStep.Done: return null;
+                    return role.ClassListContains("on") ? Say("Hire a singer.", window.Q(className: "staff-cards")) : Say($"Choose {StaffTuning.Title(Role.Singer)}.", role);
             }
-            return Array.Exists(FirstNight.StepsOf(game.Venue.tier), s => first.Did(s) && WindowOf(s) == name) ? Say("Close this to go on.", window.Q(className: "x")) : null;
+            return window == finished ? Say("Close this to go on.", window.Q(className: "x")) : null;
         }
+        static string NameOf(VisualElement window) => window.Q<Label>(className: "side-title")?.text;
         static string WindowOf(TourStep s) => s switch { TourStep.Wiring => "Venue", TourStep.Room or TourStep.Stage => "Rooms", TourStep.Table or TourStep.Singer => "Staff", _ => null };
 
         /// Başlığında bu ad yazan kart.
@@ -455,6 +458,8 @@ namespace Casino.Tycoon
             return new Vector2(v.x * layer.layout.width, (1 - v.y) * layer.layout.height);
         }
 
+        /// Biten hedefin kartı (GoalsView) cümlenin önünde çizilir: altında kalan okunmaz.
+        const string GoalCard = "goal-card";
         static readonly string[] Solid = { "panel", "open", "card", "btn", "hint-in" };
 
         /// Cümlenin ve okun üstüne gelmemesi gereken öğeler: paneller, düğmeler ve bütün yazılar. Gösterilen düğmenin içinde durduğu panel sayılmaz.
@@ -464,7 +469,10 @@ namespace Casino.Tycoon
             foreach (var e in root.Query().Where(e => !say.Contains(e) && (e is Label || Array.Exists(Solid, e.ClassListContains))).ToList())
             {
                 if (e == cue.at || Seen(e) == null || cue.at != null && (e.Contains(cue.at) || cue.at.Contains(e))) continue;
-                if (Shown(e)) list.Add(layer.WorldToLocal(e.worldBound));
+                if (!Shown(e)) continue;
+                // yeni mekânda her şey açıktır, oyuncu başka düğmeye de basar: düğmenin üstü boş panelden çok daha pahalı
+                int times = first.Guiding ? 1 : e.ClassListContains("btn") || e.ClassListContains(GoalCard) ? 10 : e.ClassListContains("card") ? 3 : 1;
+                while (times-- > 0) list.Add(layer.WorldToLocal(e.worldBound));
             }
             return list;
         }
