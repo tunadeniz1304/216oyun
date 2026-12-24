@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
 
 namespace Casino.Tycoon
 {
     /// Kartlarda ve pencerelerde görünen yüzler. Oyundaki modelin kendisinden çekilir (StoryUI.Portraits yöntemi).
+    /// Işığı kendinindir: aynı kişi her mekânda, gece de gündüz de aynı renkte çıkar.
     public static class Portraits
     {
         static readonly Dictionary<string, Texture2D> faces = new();
@@ -35,7 +37,7 @@ namespace Casino.Tycoon
             var rot = Quaternion.Euler(6, -22, 0);
             cam.orthographicSize = hat ? .43f : .37f;
             camera.transform.SetPositionAndRotation(at + Vector3.up * (hat ? 1.01f : .95f) - rot * Vector3.forward * 6, rot);
-            cam.Render();
+            using (new Studio()) cam.Render();
 
             t = new Texture2D(N, N, TextureFormat.RGB24, false);
             var before = RenderTexture.active;
@@ -51,6 +53,38 @@ namespace Casino.Tycoon
             rt.Release();
             Object.Destroy(rt);
             return faces[key] = t;
+        }
+
+        /// Çekim süresince salonun ışığını kapatıp sabit bir ışık yakar, sonra her şeyi eski hâline koyar.
+        public sealed class Studio : IDisposable
+        {
+            static readonly Color Warm = new(1, .941f, .847f), Sky = new(.62f, .64f, .72f), Middle = new(.5f, .46f, .48f), Low = new(.3f, .25f, .25f);
+            readonly Light hall, lamp;
+            readonly bool lit;
+            readonly AmbientMode mode;
+            readonly Color sky, middle, low;
+
+            public Studio()
+            {
+                hall = RenderSettings.sun;
+                lit = hall && hall.enabled;
+                (mode, sky, middle, low) = (RenderSettings.ambientMode, RenderSettings.ambientSkyColor, RenderSettings.ambientEquatorColor, RenderSettings.ambientGroundColor);
+                if (lit) hall.enabled = false;
+                lamp = new GameObject("PortraitLight").AddComponent<Light>();
+                lamp.type = LightType.Directional;
+                lamp.shadows = LightShadows.None;
+                lamp.color = Warm;
+                lamp.intensity = 1.25f;
+                lamp.transform.rotation = Quaternion.Euler(50, 12, 0);
+                (RenderSettings.ambientMode, RenderSettings.ambientSkyColor, RenderSettings.ambientEquatorColor, RenderSettings.ambientGroundColor) = (AmbientMode.Trilight, Sky, Middle, Low);
+            }
+
+            public void Dispose()
+            {
+                Object.DestroyImmediate(lamp.gameObject); // hemen: bu karede salona vurmasın
+                if (lit) hall.enabled = true;
+                (RenderSettings.ambientMode, RenderSettings.ambientSkyColor, RenderSettings.ambientEquatorColor, RenderSettings.ambientGroundColor) = (mode, sky, middle, low);
+            }
         }
     }
 }
