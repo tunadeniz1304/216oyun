@@ -67,10 +67,25 @@ namespace Casino.Tycoon
         public static float[] Sizes(RoomKind kind) => Array.Find(Lots, l => l.room == kind) is { width: > 0 } lot ? lot.Sizes : Array.Empty<float>();
         /// Fiyat ve kira genişlikle büyür. Tablodaki ölçüde ve ölçüsü bilinmeyen odada tablodaki sayının kendisi.
         static float Share(RoomKind kind, float width, int tier) => width > 0 && Array.Find(RoomDefs.Lots(tier), l => l.room == kind) is { width: > 0 } lot ? width / lot.width : 1;
-        public static int PriceOf(RoomDef r, float width) => Round(r.price * Share(r.kind, width, Tier), r.price, 50);
-        public static int RentOf(RoomDef r, float width) => Round(r.rent * Share(r.kind, width, Tier), r.rent, 5);
+        public static int PriceOf(RoomDef r, float width) => PriceOf(r, width, Tier);
+        public static int PriceOf(RoomDef r, float width, int tier)
+        {
+            int plain = RoomDefs.PriceAt(r, tier);
+            return Round(plain * Share(r.kind, width, tier), plain, 50);
+        }
+        public static int RentOf(RoomDef r, float width) => RentOf(r, width, Tier);
+        public static int RentOf(RoomDef r, float width, int tier)
+        {
+            int plain = RoomDefs.RentAt(r, tier);
+            return Round(plain * Share(r.kind, width, tier), plain, 5);
+        }
         /// Kayıttaki odanın kirası; eski mekân için de sorulur.
-        public static int RentOf(RoomZone z, int tier) => RoomDefs.Of(z) is { } r ? Round(r.rent * Share(r.kind, z.w, tier), r.rent, 5) : 0;
+        public static int RentOf(RoomZone z, int tier)
+        {
+            if (RoomDefs.Of(z) is not { } r) return 0;
+            int plain = RoomDefs.RentAt(r, tier);
+            return Round(plain * Share(r.kind, z.w, tier), plain, 5);
+        }
         static int Round(float v, int plain, int step) => Mathf.Abs(v - plain) < .5f ? plain : Mathf.Max(step, Mathf.RoundToInt(v / step) * step);
 
         /// Bu mekânda en çok kaç oda alınabilir? Ana salon ve ön yüz yer tutmaz, o yüzden satılan yerlerle de sınırlı.
@@ -337,6 +352,7 @@ namespace Casino.Tycoon
             m.Button("Add every room", OpenAll);
             if (SellsWider && !IsWide) m.Button("Make the hall wider", () => { if (G.Phase == Phase.Day && G.Cash < WiderPrice) G.Set(Stat.Cash, WiderPrice, "Dev menu"); if (!BuyWider()) Hud.I.Toast(WhyNotWider()); });
             m.Row("Room rent", () => Lang.Money(Due));
+            if (Tier > 0) m.Row("Room price scale", () => $"x{RoomDefs.PriceScale[Mathf.Clamp(Tier - 1, 0, RoomDefs.PriceScale.Length - 1)]:0.#}");
             m.Button("Own the building (no rent)", () => G.Find<Building>()?.BuyBuilding());
         }
     }

@@ -41,23 +41,23 @@ namespace Casino.Tycoon
         /// Biz mahallemizdeki rakipten çok kazanınca 8.1 ve 8.3 daha sık gelir (D-15).
         public const float EnviedWeight = 1.5f;
         // 8.1 fiyat kırma
-        public static readonly int[] Cut = { 60, 150, 400 }, Advertise = { 150, 400, 1000 };
+        public static readonly int[] Cut = { 50, 300, 1200 }, Advertise = { 100, 600, 2400 };
         /// Fiyat indirilen gece: gelen müşteri ve bütün oyunların kasa payı.
         public const float CutDemand = 1.1f, CutEdge = .95f;
         public const int AdvertNights = 3, SabotageHeat = 10;
         public const float AdvertDemand = 1.15f, AdvertAppeal = -2, SabotageReputation = -8, SabotageAppeal = -3;
         // 8.2 "orası hileli"
-        public static readonly int[] Notice = { 80, 200, 500 };
+        public static readonly int[] Notice = { 60, 350, 1400 };
         public const float NoticeTrust = 2, RumourTrust = -2, RumourReputation = -6, IgnoreReputation = -5, IgnoreTrust = -4;
         // 8.3 krupiye ayartma
         public const int PoachSkill = 2, PoachLoyalty = 1, ThreatHeat = 8;
         public const float PoachAppeal = 2;
         // 8.4 haftanın iddiası
-        public static readonly int[] Stake = { 200, 600, 1500 };
+        public static readonly int[] Stake = { 150, 900, 3600 };
         public const int BetWon = 4, BetLost = -3;
         // 8.5 bedava çay: küçük kahve kumarhanenin müşterisini çekemez, son mekânı 2
         public const int TeaUntil = 2;
-        public static readonly int[] Treat = { 40, 100 };
+        public static readonly int[] Treat = { 40, 250 };
         public const float TeaDemand = .75f;
         // 8.7 gösteri gecesi: çayın 3. mekândaki karşılığı
         public const int ShowTier = 3, ShowCost = 1200;

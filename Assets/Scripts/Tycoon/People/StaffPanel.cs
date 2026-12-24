@@ -218,7 +218,7 @@ namespace Casino.Tycoon
 
             if (role == Role.Singer) StarRow();
             var foot = TycoonHud.Box("staff-foot", window);
-            foot.Add(Button($"New candidates {Lang.Money(StaffTuning.RefreshPrice)}", () =>
+            foot.Add(Button($"New candidates {Lang.Money(StaffTuning.RefreshPriceOf(G.Venue?.tier ?? 1))}", () =>
             {
                 if (!S.Refresh(role)) { Sfx.Play("no"); Hud.I.Toast("Not enough cash"); }
             }, "refresh"));
@@ -328,6 +328,7 @@ namespace Casino.Tycoon
 
         public override void Dev(DevMenu m)
         {
+            m.Row("Wage scale", () => $"x{StaffTuning.WageScaleOf(Role.Dealer, G.Venue?.tier ?? 1):0.#}, ad {Lang.Money(StaffTuning.RefreshPriceOf(G.Venue?.tier ?? 1))}");
             m.Button("Loyalty −1 (all)", () => { foreach (var w in S.All) S.AddLoyalty(w, -1); });
             m.Button("Loyalty +1 (all)", () => { foreach (var w in S.All) S.AddLoyalty(w, 1); });
             m.Button("Unpaid night", () => { var gone = S.Unpaid(); Hud.I.Toast(gone == null ? "Nobody left" : $"{gone.name} quit", true); });

@@ -64,7 +64,7 @@ namespace Casino.Tests
             Assert.AreEqual(hall.xMax, lots[^1].xMax, .001f, "altı oda ön kenarı tam doldurur");
             for (int i = 1; i < lots.Length; i++) Assert.AreEqual(HallPlan.Wall, lots[i].xMin - lots[i - 1].xMax, .001f);
             Assert.IsNull(Rooms.Lot(RoomKind.Front), "ön yüz oda değildir");
-            foreach (var (k, price, rent) in new[] { (RoomKind.Front, 1500, 30), (RoomKind.SlotHall, 2500, 80), (RoomKind.Vault, 2000, 30), (RoomKind.SecretEntrance, 1800, 20), (RoomKind.Vip, 6000, 200) }) Assert.AreEqual((price, rent), (Rooms.Def(k).price, Rooms.Def(k).rent), k.ToString());
+            foreach (var (k, price, rent) in new[] { (RoomKind.Front, 2500, 60), (RoomKind.SlotHall, 2500, 80), (RoomKind.Vault, 2000, 30), (RoomKind.SecretEntrance, 1800, 20), (RoomKind.Vip, 6000, 200) }) Assert.AreEqual((price, rent), (Rooms.Def(k).price, Rooms.Def(k).rent), k.ToString());
         }
 
         /// #332 "Bitti sayılması için": dört oda da alındı, etkisi göstergede görüldü.
@@ -97,7 +97,7 @@ namespace Casino.Tests
             Assert.AreEqual(6, Hall.rooms.Count);
             Assert.AreEqual(6, Rooms.Owned.Count);
             foreach (var r in Rooms.OnSale) Assert.AreEqual("Already yours", Shop.WhyNot(r));
-            Assert.AreEqual(15 + 40 + 80 + 30 + 200 + 20 + 30, Rooms.Rent);
+            Assert.AreEqual(45 + 120 + 80 + 30 + 200 + 20 + 60, Rooms.Rent);
         }
 
         // ---------- ön yüz ----------
@@ -108,7 +108,7 @@ namespace Casino.Tests
             int limit = g.Find<Debt>().BankLimit;
             Assert.AreEqual("Not for sale here", Shop.WhyNot(RoomDefs.Of(RoomKind.Front)), "kahvehane kulüpte satılmaz");
             Buy(RoomKind.Front);
-            Assert.AreEqual(28500, g.Cash);
+            Assert.AreEqual(27500, g.Cash);
             Assert.AreEqual(privacy + 10, Total("Privacy"));
             Assert.IsTrue(g.Explain(Mod.Privacy).Any(l => l.why == "Club front"));
             Assert.Greater(g.Find<Debt>().BankLimit, limit);
@@ -118,7 +118,7 @@ namespace Casino.Tests
             Assert.IsFalse(Shop.Buy(Rooms.Def(RoomKind.Front)), "ikinci kere alınmaz");
             Reload();
             Assert.IsTrue(Rooms.Has(RoomKind.Front));
-            Assert.AreEqual(30, Rooms.Rent);
+            Assert.AreEqual(60, Rooms.Rent);
         }
 
         [Test] public void The_coffee_house_of_the_first_venue_is_as_before()
