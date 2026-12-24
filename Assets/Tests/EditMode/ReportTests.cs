@@ -74,7 +74,7 @@ namespace Casino.Tests
         [Test] public void The_five_costs_are_always_there() { var s = new ReportSheet(Page(1)); CollectionAssert.AreEqual(new[] { "Rent", "Wages", "Electricity", "Upkeep", "Deals" }, s.costs.Select(r => r.name)); Assert.AreEqual(0, s.total); Assert.IsEmpty(s.income); Assert.IsEmpty(s.events); }
         [Test] public void Every_line_goes_to_its_own_place()
         {
-            var s = new ReportSheet(Page(4, ("Hi-Lo", 120, false), ("Drinks", 45, false), ("Rent", -20, false), ("Wages", -65, false), ("Electricity", -25, false), ("Maintenance", -10, false), ("Repairs", -140, true), ("Machine breakdown", -30, false),
+            var s = new ReportSheet(Page(4, ("Hi-Lo", 120, false), ("Drinks", 45, false), ("Rent", -20, false), ("Wages", -65, false), ("Electricity", -25, false), ("Maintenance", -10, false), ("Repairs", -140, true), ("Equipment breakdown", -30, false),
                 ("Haydar drops by", -200, true), ("Protection money", -90, false), ("Noise complaint", -60, false), ("A lesson from Necmi", -100, true), ("Missing cash", -35, false), ("Hi-Lo table", -400, true), ("Bar", -1200, true)));
             Assert.AreEqual(120, Of(s.income, "Hi-Lo")); Assert.AreEqual(45, Of(s.income, "Drinks")); Assert.AreEqual(-20, Of(s.costs, "Rent")); Assert.AreEqual(-65, Of(s.costs, "Wages")); Assert.AreEqual(-25, Of(s.costs, "Electricity"));
             Assert.AreEqual(-180, Of(s.costs, "Upkeep")); Assert.AreEqual(-290, Of(s.costs, "Deals")); Assert.AreEqual(-60, Of(s.events, "Noise complaint")); Assert.AreEqual(-100, Of(s.events, "A lesson from Necmi")); Assert.AreEqual(-35, Of(s.events, "Missing cash")); Assert.AreEqual(-1600, s.shopping);
