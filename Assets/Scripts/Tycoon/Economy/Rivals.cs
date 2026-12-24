@@ -72,7 +72,9 @@ namespace Casino.Tycoon
     public class RivalState
     {
         public string key;
-        public float reputation, appeal, money;
+        public float reputation, appeal;
+        /// Artık hesaplanmaz (#493). Eski kayıtlar için duruyor.
+        public float money;
         /// Son gecenin müşterisi.
         public int guests;
         /// Son 7 gecenin kazancı.
@@ -224,7 +226,6 @@ namespace Casino.Tycoon
 
                 int income = Math.Max(0, r.guests * RivalNumbers.Spend[i] - RivalNumbers.Fixed[i]);
                 float spent = income * Investment(r);
-                r.money += income - spent;
                 Keep(r.days, income);
 
                 // başlangıç kazancının olağan payını yatıran rakibin cazibesi başlangıçta kalır
