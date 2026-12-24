@@ -21,10 +21,44 @@ namespace Casino
             float w = Min(L - .22f, (W - .3f) * 2), dp = w / 2, z0 = -.05f; k.Decal("hilo", 0, y + .002f, z0, w, dp); float cz = z0 - .05f * dp, cs = Min(1.9f, dp * 2.1f);
             var f = s.Part("flip", V(0, y + .006f, cz)); f.Box(Vector3.zero, V(.075f * cs, .006f, .11f * cs), Pal.White, .001f); f.Decal("card2", 0, .0045f, 0, .07f * cs, .104f * cs); f.Print("cardback", V(0, -.0045f, 0), V(-.07f * cs, 0, 0), V(0, 0, .104f * cs), Vector3.down);
             float bz = W / 2 - .19f; k.Box(V(-.2f, y + .025f, bz), V(.1f, .05f, .14f), Pal.White, .004f); k.Decal("cardback", -.2f, y + .0515f, bz, .09f, .13f); for (int i = 0; i < 4; i++) Chips(k, .08f + i * .085f, y, bz, 3 + i * 3 % 5, ChipCols[i]);
-            for (int i = 0; i < 2; i++) { Chips(k, -w * .33f + i * .08f, y + .002f, z0 - dp * .3f, 2 + i * 2, ChipCols[i + 1]); Chips(k, w * .3f + i * .08f, y + .002f, z0 - dp * .28f, 3 - i, ChipCols[4 - i]); }
-            int front = Max(1, FloorToInt((L - .3f) / .62f)), n = s.SeatCount(front + 2, front + 2); for (int i = 0; i < n; i++) { if (i < front) SeatAt(s, V((i - (front - 1) / 2f) * .64f, 0, -W / 2 - .2f), 0, s.FabricOf(), s.d.variant == 0, SeatKind.Table); else { int e = i == front ? -1 : 1; SeatAt(s, V(e * (L / 2 + .2f), 0, -.04f), -e * 90, s.FabricOf(), s.d.variant == 0, SeatKind.Table); } }
+            var still = s.Part(Tycoon.TableBets.Still, Vector3.zero); // eski modların hiç değişmeyen fişleri; House Edge'de oyuncularınki, açılan kart ve yanan yer (TableBets)
+            for (int i = 0; i < 2; i++) { Chips(still, -w * .33f + i * .08f, y + .002f, z0 - dp * .3f, 2 + i * 2, ChipCols[i + 1]); Chips(still, w * .3f + i * .08f, y + .002f, z0 - dp * .28f, 3 - i, ChipCols[4 - i]); }
+            foreach (int c in Tycoon.TableThrow.Cards) HiLoCard(s.Part(Tycoon.TableThrow.Card(c), V(.0375f * cs + .006f, y + .006f, cz)), c, cs);
+            s.o.layout = new Rect(-w / 2, z0 - dp / 2, w, dp); s.o.bank = V(.2f, y + .03f, bz); s.o.shoe = V(-.2f, y + .058f, bz); Mark(s, Tycoon.TableThrow.Mark, Tycoon.TableThrow.Side(s.o.layout, false, -1), y + .004f);
+            int front = Max(1, FloorToInt((L - .3f) / .62f)), n = s.SeatCount(front + 2, front + 2); const float edge = .113f; // fişler LOW ve HIGH çizgisinin dışında, çuhanın kenarında
+            for (int i = 0; i < n; i++)
+            {
+                if (i < front) { float x = (i - (front - 1) / 2f) * .64f; SeatAt(s, V(x, 0, -W / 2 - .2f), 0, s.FabricOf(), s.d.variant == 0, SeatKind.Table); Bets(s, i, V(x, y, -W / 2 + edge), V(x + .075f, y, -W / 2 + edge)); }
+                else { int e = i == front ? -1 : 1; SeatAt(s, V(e * (L / 2 + .2f), 0, -.04f), -e * 90, s.FabricOf(), s.d.variant == 0, SeatKind.Table); Bets(s, i, V(e * (L / 2 - edge), y, -.04f), V(e * (L / 2 - edge), y, -.115f)); }
+            }
             s.Seat(V(0, 0, W / 2 + .26f), 180, 0, SeatKind.Dealer); s.Foot(L + .84f, W + 1f, 0, .02f); s.o.height = .8f;
         }
+
+        /// Kazanan tarafı çevreleyen ışık (TableThrow yerine koyar).
+        static void Mark(Shape s, string kind, Rect r, float y)
+        {
+            var k = s.Part(kind, V(r.center.x, y, r.center.y)); k.S = Sub.Glow; const float t = .03f;
+            for (int e = -1; e <= 1; e += 2) { k.Box(V(0, 0, e * (r.height - t) / 2), V(r.width, .008f, t), Pal.GlowWarm, .003f); k.Box(V(e * (r.width - t) / 2, 0, 0), V(t, .008f, r.height), Pal.GlowWarm, .003f); }
+        }
+
+        /// Hi-Lo'nun açılan kartı. 7, 10 ve papazın yüzü baskıda var, ötekilerin sayısı çizgiyle yazılır.
+        static void HiLoCard(MeshKit f, int number, float cs)
+        {
+            f.Box(Vector3.zero, V(.075f * cs, .006f, .11f * cs), Pal.White, .001f); f.Print("cardback", V(0, -.0045f, 0), V(-.07f * cs, 0, 0), V(0, 0, .104f * cs), Vector3.down);
+            int print = number switch { 7 => 2, 10 => 3, 13 => 1, _ => -1 }; if (print >= 0) { f.Decal("card" + print, 0, .0045f, 0, .07f * cs, .104f * cs); return; }
+            var ink = number % 2 == 0 ? Pal.Black : Pal.WheelRed;
+            f.Push(Matrix4x4.TRS(V(0, .003f, 0), Quaternion.identity, V(cs, .25f * cs, cs))); f.Tube(System.Array.ConvertAll(DigitOf(number), p => V(p.x * .036f, 0, -.004f + p.y * .044f)), .0038f, ink, 6);
+            if (ink == Pal.Black) f.Cylinder(V(0, 0, -.027f), .012f, .004f, ink, 14, .001f); else { f.Push(V(0, 0, -.027f), 45); f.Box(Vector3.zero, V(.018f, .008f, .018f), ink, .001f); f.Pop(); }
+            f.Pop();
+        }
+        /// Sayının çizgisi: x ortadan, y alttan, boyu 1.
+        static Vector2[] DigitOf(int n) => n switch
+        {
+            2 => new[] { P(-.3f, .76f), P(-.2f, .93f), P(0, 1), P(.2f, .93f), P(.3f, .74f), P(.22f, .5f), P(-.32f, 0), P(.34f, 0) },
+            3 => new[] { P(-.3f, .86f), P(-.12f, .99f), P(.12f, .99f), P(.28f, .84f), P(.24f, .64f), P(.02f, .54f), P(.26f, .43f), P(.32f, .22f), P(.16f, .03f), P(-.1f, 0), P(-.32f, .14f) },
+            5 => new[] { P(.28f, 1), P(-.22f, 1), P(-.28f, .54f), P(-.05f, .64f), P(.2f, .56f), P(.32f, .32f), P(.2f, .06f), P(-.08f, 0), P(-.32f, .12f) },
+            _ => new[] { P(.28f, .6f), P(.1f, .44f), P(-.14f, .46f), P(-.3f, .66f), P(-.22f, .9f), P(0, 1), P(.22f, .92f), P(.3f, .68f), P(.22f, .3f), P(0, 0) } // 9
+        };
 
         static void Die(MeshKit k, float r)
         {
@@ -42,9 +76,16 @@ namespace Casino
             }
             k.Box(V(0, y - .02f, 0), V(L - t, .04f, W - t), s.A, .004f); for (int a = -1; a <= 1; a += 2) for (int b = -1; b <= 1; b += 2) { k.Box(V(a * (L / 2 - .1f), rim / 2, b * (W / 2 - .1f)), V(.09f, rim - .02f, .09f), Pal.WoodDark, .012f); }
             for (int a = -1; a <= 1; a += 2) k.Rod(V(a * (L / 2 - .1f), .1f, -W / 2 + .12f), V(a * (L / 2 - .1f), y - .22f, W / 2 - .12f), .022f, Pal.WoodDark, 6);
-            float w = Min(L - .3f, (W - .24f) * 2), dp = w / 2; k.Decal("barbut", 0, y + .003f, 0, w, dp); for (int i = 0; i < 2; i++) Die(s.Part("die" + i, V(-.12f + i * .15f, y + .038f, .02f - i * .05f)), .037f);
-            for (int i = 0; i < 6; i++) Chips(k, -w * .42f + i * w * .15f, y + .003f, (i % 2 == 0 ? -1 : 1) * dp * .33f, 1 + i * 3 % 4, ChipCols[i]); for (int i = 0; i < 5; i++) Chips(k, -.2f + i * .09f, rim + .022f, W / 2 - t / 2, 2 + i % 3, ChipCols[(i + 2) % 6]);
-            int front = Max(2, FloorToInt((L - .2f) / .52f)), nS = s.SeatCount(front + 2, front + 2); for (int i = 0; i < nS; i++) if (i < front) s.Seat(V((i - (front - 1) / 2f) * .54f, 0, -W / 2 - .24f), 0, 0, SeatKind.Table); else { int e = i == front ? -1 : 1; s.Seat(V(e * (L / 2 + .24f), 0, 0), -e * 90, 0, SeatKind.Table); }
+            float w = Min(L - .3f, (W - .24f) * 2), dp = w / 2; k.Decal("barbut", 0, y + .003f, 0, w, dp); for (int i = 0; i < 2; i++) Die(s.Part("die" + i, V(-.12f + i * .15f, y + .038f, .02f - i * .05f)), Tycoon.TableThrow.DieHalf);
+            var still = s.Part(Tycoon.TableBets.Still, Vector3.zero); // örtüdeki fişler: eski modlarda hep aynı, House Edge'de oyuncularınki kenarda durur (TableBets)
+            for (int i = 0; i < 6; i++) Chips(still, -w * .42f + i * w * .15f, y + .003f, (i % 2 == 0 ? -1 : 1) * dp * .33f, 1 + i * 3 % 4, ChipCols[i]); for (int i = 0; i < 5; i++) Chips(k, -.2f + i * .09f, rim + .022f, W / 2 - t / 2, 2 + i % 3, ChipCols[(i + 2) % 6]);
+            s.o.layout = new Rect(-w / 2, -dp / 2, w, dp); s.o.bank = V(-.02f, rim + .03f, W / 2 - t / 2); Mark(s, Tycoon.TableThrow.Mark, Tycoon.TableThrow.Side(s.o.layout, true, -1), y + .005f); Mark(s, Tycoon.TableThrow.SevenMark, Tycoon.TableThrow.Field(s.o.layout, true, 7), y + .005f);
+            int front = Max(2, FloorToInt((L - .2f) / .52f)), nS = s.SeatCount(front + 2, front + 2); const float edge = .035f; float ry = rim + .022f; // fişler ahşap kenarın üstünde: çuhada dursa kenarın arkasında kalırdı
+            for (int i = 0; i < nS; i++)
+            {
+                if (i < front) { float x = (i - (front - 1) / 2f) * .54f; s.Seat(V(x, 0, -W / 2 - .24f), 0, 0, SeatKind.Table); Bets(s, i, V(x, ry, -W / 2 + edge), V(x + .075f, ry, -W / 2 + edge)); }
+                else { int e = i == front ? -1 : 1; s.Seat(V(e * (L / 2 + .24f), 0, 0), -e * 90, 0, SeatKind.Table); Bets(s, i, V(e * (L / 2 - edge), ry, 0), V(e * (L / 2 - edge), ry, -.075f)); }
+            }
             s.Seat(V(0, 0, W / 2 + .26f), 180, 0, SeatKind.Dealer); s.Foot(L + .9f, W + 1f, 0, .0f); s.o.height = .95f;
         }
 
@@ -96,8 +137,34 @@ namespace Casino
             float tx = x + .02f; k.Box(V(tx, y + .006f, front + .03f), V(.17f, .012f, .08f), Pal.White, .005f); k.Box(V(tx, y - .1f, front - .009f), V(.17f, .22f, .016f), Pal.White, .006f); foreach (float h in new[] { -.15f, -.175f }) k.Box(V(tx, y + h, front - .0105f), V(.172f, .012f, .016f), Pal.RedDark, .002f);
         }
 
-        /// Raftaki öbek: önlü arkalı üç, dört ya da beş boş bardak.
-        static void TeaGroup(MeshKit k, float x, float y, float z, int count) { for (int i = 0; i < count; i++) EmptyTea(k, x + (i - (count - 1) / 2f) * .044f, y, z + (i % 2 == 0 ? .035f : -.035f)); }
+        /// Raftaki öbek: bakır tepside üç dolu çay.
+        static void TeaTray(MeshKit k, float x, float y, float z)
+        {
+            k.Push(V(x, y, z)); k.Lathe(new[] { P(0, 0), P(.092f, 0), P(.1f, .014f), P(.094f, .014f), P(.086f, .006f), P(0, .006f) }, 20, Pal.Copper); k.Pop();
+            for (int i = 0; i < 3; i++) { float a = (i * 120 + 180) * Deg2Rad; TeaGlass(k, x + Sin(a) * .05f, y + .006f, z + Cos(a) * .05f); }
+        }
+        /// Üst üste ve yan yana çay kutuları: kapağı koyu, ortasında açık renk etiketi.
+        static void TeaBoxes(MeshKit k, float x, float y, float z, Pal a, Pal b, Pal c)
+        {
+            void One(float dx, float dy, float w, float h, float yaw, Pal p) { k.Push(V(x + dx, y + dy, z), yaw); k.Box(V(0, h / 2, 0), V(w, h, .085f), p, .006f); k.Box(V(0, h * .52f, -.043f), V(w * .62f, h * .46f, .004f), Pal.Cream, .001f); k.Pop(); }
+            One(-.048f, 0, .085f, .145f, 4, a); One(.05f, 0, .095f, .075f, -3, b); One(.047f, .075f, .085f, .065f, 6, c);
+        }
+        /// Tabak öbeği: önde yatık yığın, arkada yüzü salona dönük dik duran bir servis tabağı.
+        static void Plates(MeshKit k, float x, float y, float z, int count, Pal rim)
+        {
+            k.Push(V(x - .035f, y + .078f, z + .07f), Quaternion.Euler(-80, 0, 0)); k.Lathe(new[] { P(0, 0), P(.045f, 0), P(.078f, .012f), P(.074f, .014f), P(.056f, .008f), P(.044f, .005f), P(0, .005f) }, 22, (i, _) => i is 2 or 3 ? rim : Pal.White); k.Pop();
+            for (int i = 0; i < count; i++) { k.Push(V(x + .045f + i % 2 * .003f, y + i * .011f, z - .045f)); k.Lathe(new[] { P(0, 0), P(.036f, 0), P(.054f, .009f), P(.05f, .011f), P(0, .005f) }, 16, i % 3 == 1 ? rim : Pal.White); k.Pop(); }
+        }
+        /// Emaye çaydanlık.
+        static void Kettle(MeshKit k, float x, float y, float z, Pal c)
+        {
+            k.Push(V(x, y, z)); k.Lathe(new[] { P(0, 0), P(.055f, 0), P(.07f, .015f), P(.072f, .05f), P(.05f, .09f), P(.03f, .098f), P(.02f, .11f), P(0, .112f) }, 18, c); k.Ellipsoid(V(0, .118f, 0), Vector3.one * .011f, Pal.Black, 8, 6);
+            k.Tube(new[] { V(.06f, .035f, 0), V(.095f, .06f, 0), V(.105f, .095f, 0) }, .01f, c, 7); k.Tube(new[] { V(-.055f, .08f, 0), V(-.1f, .078f, 0), V(-.1f, .035f, 0), V(-.066f, .025f, 0) }, .007f, Pal.Black, 6); k.Pop();
+        }
+        static void Tins(MeshKit k, float x, float y, float z, Pal c)
+        {
+            k.Cylinder(V(x - .04f, y, z), .047f, .135f, c, 14); k.Lathe(new[] { P(.0475f, .04f), P(.0475f, .095f) }.Shift(x - .04f, y, z, k), 14, Pal.Cream); EndShift(k); k.Cylinder(V(x - .04f, y + .135f, z), .035f, .012f, Pal.Gold, 14, .004f); k.Cylinder(V(x + .055f, y, z + .02f), .036f, .1f, Pal.Copper, 12);
+        }
 
         public static void TeaStove(Shape s)
         {
@@ -114,21 +181,28 @@ namespace Casino
                 Samovar(k, ox + .36f, top, zf + .13f); k.Box(V(ox + .335f, top + .005f, zf - .16f), V(.2f, .01f, .16f), Pal.Teal, .004f); for (int i = 0; i < 5; i++) EmptyTea(k, ox + .335f + (i % 3 - 1) * .06f + i / 3 * .03f, top + .01f, zf - .19f + i / 3 * .062f, true);
                 Sink(k, L / 2 - .2f, top, zf - .03f, zf - .26f);
             }
-            // arka raf: bardaklar öbek öbek, aralarında çay kutuları ve tabak yığınları
-            float zb = .5f; k.Box(V(0, .95f, zb), V(L, 1.9f, .06f), s.B, .012f);
+            // arka raf: iki yanda dikme, rafların altında, tepeden bakınca da seçilen çinko destek; üstünde dolu çay, kutu, tabak ve çaydanlık öbekleri, iki rafta ayrı sırayla
+            float zb = .5f; k.Box(V(0, .95f, zb), V(L, 1.9f, .06f), s.B, .012f); var frame = s.B == Pal.WoodDark ? Pal.WoodMid : Pal.WoodDark;
+            for (int e = -1; e <= 1; e += 2) k.Box(V(e * (L / 2 - .02f), 1.27f, zb - .08f), V(.04f, .82f, .11f), frame, .008f); // dar: yandan bakınca ilk öbeği örtmesin
             for (int r = 0; r < 2; r++)
             {
-                float y = 1.02f + r * .34f, e = L / 2 - .1f; k.Box(V(0, y, zb - .13f), V(L - .06f, .03f, .24f), Pal.WoodMid, .006f); y += .015f;
-                int c = Max(3, RoundToInt(e * 2 / .24f));
+                float y = 1.02f + r * .34f, e = L / 2 - .06f; k.Box(V(0, y, zb - .13f), V(L - .06f, .03f, .24f), Pal.WoodMid, .006f); k.Box(V(0, y, zb - .252f), V(L - .06f, .042f, .014f), frame, .004f);
+                int under = Max(2, RoundToInt(L / .7f)); for (int i = 0; i < under; i++)
+                {
+                    float x = (i - (under - 1) / 2f) * (L - .36f) / (under - 1); k.Box(V(x, y - .125f, zb - .037f), V(.028f, .22f, .014f), Pal.Zinc, .003f); k.Box(V(x, y - .021f, zb - .135f), V(.028f, .012f, .2f), Pal.Zinc, .003f); k.Rod(V(x, y - .22f, zb - .045f), V(x, y - .026f, zb - .225f), .011f, Pal.Zinc, 6);
+                }
+                y += .015f; int c = Max(3, RoundToInt(e * 2 / .245f));
                 for (int i = 0; i < c; i++)
                 {
-                    float x = -e + e * 2 * (i + .5f) / c;
-                    switch ((i + r * 2) % 4)
+                    float x = -e + e * 2 * (i + .5f) / c, z = zb - .135f;
+                    switch ((i + r * 2) % 7)
                     {
-                        case 0: TeaGroup(k, x, y, zb - .13f, 4); break;
-                        case 1: k.Cylinder(V(x - .035f, y, zb - .12f), .045f, .13f, r == 0 ? Pal.Red : Pal.GreenDark, 12); k.Lathe(new[] { P(.0455f, .04f), P(.0455f, .09f) }.Shift(x - .035f, y, zb - .12f, k), 12, Pal.Cream); EndShift(k); k.Cylinder(V(x + .055f, y, zb - .1f), .034f, .1f, Pal.Copper, 12); break;
-                        case 2: TeaGroup(k, x, y, zb - .13f, 5); break;
-                        default: Saucers(k, x - .03f, y, zb - .13f, 6 - r); EmptyTea(k, x + .055f, y, zb - .15f); break;
+                        case 0: TeaBoxes(k, x, y, z, Pal.Red, Pal.Yellow, Pal.GreenDark); break;
+                        case 1: case 5: TeaTray(k, x, y, z); break;
+                        case 2: Plates(k, x, y, z, 8, r == 0 ? Pal.Blue : Pal.RedDark); break;
+                        case 3: Tins(k, x, y, z, r == 0 ? Pal.GreenDark : Pal.Red); break;
+                        case 4: TeaBoxes(k, x, y, z, Pal.Teal, Pal.Red, Pal.Orange); break;
+                        default: Kettle(k, x, y, z, r == 0 ? Pal.Blue : Pal.Red); break;
                     }
                 }
             }
