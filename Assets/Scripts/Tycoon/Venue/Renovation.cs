@@ -4,9 +4,21 @@ using UnityEngine;
 
 namespace Casino.Tycoon
 {
+    /// Binaya alınanlar için gerçekten ödenen para, indirim düşülmüş hâliyle. Yalnız içinde oturulan mekânınki tutulur.
+    /// Eski kayıtta ve bedava gelende satır yoktur: bedeli bilinmez, ekrana yazılmaz.
+    [Serializable] public class PaidList
+    {
+        [Serializable] public class Line { public string what; public int price; }
+        public List<Line> lines = new();
+
+        public void Add(string what, int price) => lines.Add(new Line { what = what, price = price });
+        public int? Of(string what) => lines.Find(l => l.what == what)?.price;
+        public int Total { get { int sum = 0; foreach (var l in lines) sum += l.price; return sum; } }
+    }
+
     /// Tadilatlar: satın alma, etkileri ve başka sistemlerin sorusu (Renovation.Has).
     /// Yapılanlar salonun kendi kaydında durur (LayoutData.works): yeni mekân kendi tadilatsız salonuyla başlar, geri almayla bozulmaz.
-    public partial class Renovation : GameSystem, IPlumbing
+    public partial class Renovation : GameSystem<PaidList>, IPlumbing
     {
         // ---------- başka sistemlerin okuduğu ----------
         /// Boru patlamasının sıklığı (#324): ihtimali bununla çarp. Eski tesisatta 1'den büyük.
@@ -50,7 +62,7 @@ namespace Casino.Tycoon
         {
             if (Rooms.Has(RoomKind.Toilet)) Do(RenovationKind.Water);
         }
-        public override void MovedIn() => known = Off();
+        public override void MovedIn() { known = Off(); Data.lines.Clear(); Forget(); }
 
         // ---------- satın alma ----------
         public int Price(RenovationDef r) => Mathf.RoundToInt(r.price * G.Value(PriceTimes));
@@ -67,11 +79,32 @@ namespace Casino.Tycoon
             return G.Cash < price ? $"{Lang.Money(price - G.Cash)} short" : null;
         }
 
+        /// Tadilat geri alınmaz: pencerede ilk basış sorar, aynı karta ikinci basış alır (Rooms.Press ile aynı).
+        RenovationKind? asked;
+        public bool Asked(RenovationDef r) => asked == r.kind;
+        public void Forget() => asked = null;
+        /// true: yapıldı. false: soruldu (Asked) ya da yapılamıyor (WhyNot). Öteki karta basınca soru ona geçer.
+        public bool Press(RenovationDef r)
+        {
+            bool sure = Asked(r);
+            Forget();
+            if (WhyNot(r) != null) return false;
+            if (sure) return Buy(r);
+            asked = r.kind;
+            return false;
+        }
+
+        /// Bu mekânda tadilata ödenen: tek tek (bilinmiyorsa null) ve toplam.
+        public int? Paid(RenovationKind kind) => Has(kind) ? Data.Of(kind.ToString()) : null;
+        public int PaidTotal => Data.Total;
+
         /// Parasını öder ve yapar. Yapılamıyorsa hiçbir şey değişmez.
         public bool Buy(RenovationDef r)
         {
             if (WhyNot(r) != null) return false;
-            G.Add(Stat.Cash, -Price(r), r.name);
+            int price = Price(r);
+            Data.Add(r.kind.ToString(), price);
+            G.Add(Stat.Cash, -price, r.name);
             Do(r.kind);
             G.Count(Counter); // fiyat sorulduktan sonra: ödülün bittiğini sayaçtan anlayan sistem bu alışı da indirimli görür
             G.Find<Goals>()?.Reach(VenueDefs.FirstRenovation);
@@ -81,9 +114,14 @@ namespace Casino.Tycoon
         void Do(RenovationKind kind)
         {
             if (Has(kind)) return;
-            Hall.works.Add(kind.ToString());
-            if (kind == RenovationKind.Floor && Hall.room.floor == OldPlanks) Hall.room.floor = VenueDefs.Of(G.Venue.tier).newFloor; // başka zemin seçilmişse o kalır, yalnız yenilenir
-            Redraw();
+            void Add(LayoutData l)
+            {
+                l.works.Add(kind.ToString());
+                if (kind == RenovationKind.Floor && l.room.floor == OldPlanks) l.room.floor = VenueDefs.Of(G.Venue.tier).newFloor; // başka zemin seçilmişse o kalır, yalnız yenilenir
+            }
+            if (BuildController.I) BuildController.I.Cancel();
+            if (World.I && World.I.data == Hall) World.I.Extend(Add); // önceki hamleler geri alınabilir kalır
+            else Add(Hall);
         }
 
         /// Mats.FloorNames sırası.
@@ -173,7 +211,7 @@ namespace Casino.Tycoon
         public override void Dev(DevMenu m)
         {
             m.Button("Do every renovation", DoAll);
-            m.Button("Back to the old building", () => { if (G.Phase != Phase.Day) return; Hall.works.Clear(); Hall.room.floor = VenueDefs.Of(G.Venue.tier).hall().room.floor; WaterForToilet(); Redraw(); });
+            m.Button("Back to the old building", () => { if (G.Phase != Phase.Day) return; Hall.works.Clear(); Data.lines.Clear(); Hall.room.floor = VenueDefs.Of(G.Venue.tier).hall().room.floor; WaterForToilet(); Redraw(); });
             m.Row("Pipe bursts", () => "x" + G.Value(PipeBurst).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
             m.Row("Neighbour complaints", () => "x" + G.Value(Complaints).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
         }

@@ -88,16 +88,17 @@ namespace Casino.Tycoon
         }
 
         /// Parasını öder, eşya yeni gibi olur. Yapılamıyorsa hiçbir şey değişmez.
-        /// Geri alma listesi silinir: öncesine dönmek tamiri götürür, parasını geri vermezdi.
+        /// Tamir geri alma listesindeki eski hâllere de işlenir: önceki hamleler geri alınır, parası ödenen tamir kalır.
         public bool Repair(ItemData d)
         {
             if (d.id == 0 || WhyNot(d) != null) return false;
             if (BuildController.I) BuildController.I.Cancel(); // elde taşınan eşya eski hâliyle geri konmasın
             d = Real(d);
             int price = RepairPrice(d);
-            Mend(d);
+            int id = d.id;
+            if (World.I && World.I.data == Hall) World.I.Extend(l => { if (l.items.Find(i => i.id == id) is { } old) Mend(old); });
+            else Mend(d);
             G.Add(Stat.Cash, -price, "Repairs");
-            if (World.I && World.I.data == Hall) World.I.ClearUndo();
             return true;
         }
 
