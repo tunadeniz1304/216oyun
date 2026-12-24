@@ -55,7 +55,7 @@ namespace Casino.Tests
         }
         [Test] public void Happy_guests_bring_more_the_next_night_and_unhappy_ones_fewer()
         {
-            int Come(float joy) { var g = Hall(3, "hilo", 1); for (int i = 0; i < 3; i++) Put(g, "roulette"); g.SkipNight(); g.NextDay(); g.Set(Stat.Reputation, 60, "test"); g.Set(Stat.Satisfaction, joy, "test"); return g.Find<NightShift>().Plan().guests; }
+            int Come(float joy) { var g = Hall(3, "hilo", 1); for (int i = 0; i < 4; i++) Put(g, "roulette"); g.SkipNight(); g.NextDay(); g.Set(Stat.Reputation, 60, "test"); g.Set(Stat.Satisfaction, joy, "test"); return g.Find<NightShift>().Plan().guests; }
             int usual = Come(75); Assert.AreEqual(usual * .9f, Come(50), 1); Assert.AreEqual(usual * 1.1f, Come(85), 1); Assert.Less(Come(50), usual); Assert.Greater(Come(85), usual); Assert.AreEqual(usual, Come(NightNumbers.JoyLow)); Assert.AreEqual(usual, Come(NightNumbers.JoyHigh));
             var first = Hall(3, "hilo", 1); Assert.AreEqual(1, first.Value(Mod.Demand), "ilk geceden önce soracak kimse yok");
         }

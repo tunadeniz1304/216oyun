@@ -74,8 +74,8 @@ namespace Casino.Tests
 
         [Test] public void Every_item_has_exactly_one_row() => CollectionAssert.AreEquivalent(Catalog.All.Select(d => d.key), ItemStats.All.Select(r => r.key));
 
-        // MASTER "Eşya kataloğu": fiyat, gecelik gider, cazibe, konfor, güvenlik, gizlilik, bozulur mu. Barbut ($1.200) ile video pokerin ($900) fiyatını denge işi indirdi (#391, docs/DENGE.md)
-        [TestCase("hilo", 400, 0, 2, 0, 0, 0, false)] [TestCase("barbut", 900, 0, 2, 0, 0, 0, false)] [TestCase("fortune", 1000, 5, 3, 0, 0, 0, true)] [TestCase("roulette", 3000, 0, 6, 0, 0, 0, true)] [TestCase("blackjack", 1500, 0, 4, 0, 0, 0, false)]
+        // MASTER "Eşya kataloğu": fiyat, gecelik gider, cazibe, konfor, güvenlik, gizlilik, bozulur mu. Barbut ($1.200) ile video pokerin ($900) fiyatını denge işi indirdi (#391, #562, docs/DENGE.md)
+        [TestCase("hilo", 400, 0, 2, 0, 0, 0, false)] [TestCase("barbut", 600, 0, 2, 0, 0, 0, false)] [TestCase("fortune", 1000, 5, 3, 0, 0, 0, true)] [TestCase("roulette", 3000, 0, 6, 0, 0, 0, true)] [TestCase("blackjack", 1500, 0, 4, 0, 0, 0, false)]
         [TestCase("bar", 900, 10, 0, 5, 0, 0, false)] [TestCase("aircon", 700, 25, 0, 6, 0, 0, true)] [TestCase("sofa", 400, 0, 0, 3, 0, 0, false)] [TestCase("chandelier", 1200, 10, 5, 0, 0, 0, false)] [TestCase("neon", 600, 10, 6, 0, 0, -4, true)]
         [TestCase("camera", 900, 10, 0, 0, 5, 0, true)] [TestCase("safe", 1500, 0, 0, 0, 0, 0, false)] [TestCase("jukebox", 800, 10, 3, 2, 0, 0, true)]
         [TestCase("rocket", 1200, 20, 4, 0, 0, 0, true)] [TestCase("mines", 1000, 15, 3, 0, 0, 0, true)] [TestCase("videopoker", 700, 15, 2, 0, 0, 0, true)]
