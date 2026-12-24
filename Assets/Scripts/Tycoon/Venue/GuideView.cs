@@ -231,6 +231,11 @@ namespace Casino.Tycoon
             room = step == TourStep.Room ? first.FirstRoom : step == TourStep.Stage ? Rooms.Def(RoomKind.Stage) : null;
         }
 
+        /// Sahne adımının cümleleri: rolün adı işe alma listesindekiyle aynı yerden gelir.
+        public static string NeedPerformer => $"Your stage needs a {StaffTuning.Title(Role.Singer).ToLowerInvariant()}. Open Staff.";
+        public static string ChoosePerformer => $"Choose {StaffTuning.Title(Role.Singer)}.";
+        public static string HirePerformer => $"Hire a {StaffTuning.Title(Role.Singer).ToLowerInvariant()}.";
+
         /// Hiçbir şey kapalı değildir: oyuncu başka bir işle uğraşırken susar.
         Cue Tour()
         {
@@ -250,7 +255,7 @@ namespace Casino.Tycoon
                 case TourStep.Wiring: return Say("The old wiring runs only 2 machines. Open Venue.", Menu("Venue"));
                 case TourStep.Room: return Say("Now add your first room. Open Rooms.", Menu("Rooms"));
                 case TourStep.Stage: return Say("New here: a stage. Open Rooms.", Menu("Rooms"));
-                case TourStep.Singer: return Say("Your stage needs a singer. Open Staff.", Menu("Staff"));
+                case TourStep.Singer: return Say(NeedPerformer, Menu("Staff"));
                 case TourStep.Rest:
                     if (first.NeedsLoan) return Say("Not enough cash to start? Open Loans.", Menu("Loans"));
                     return game.WhyClosed() == null ? Say("The rest can wait until you have more cash.", open) : null;
@@ -284,7 +289,7 @@ namespace Casino.Tycoon
                 case TourStep.Singer when name == "Staff":
                     var role = CardOf(window, "staff-role-btn", "staff-role-name", StaffTuning.Title(Role.Singer));
                     if (role == null) return Say("Look for new people.", window.Q(className: "staff-tabs")?.Query(className: "tab").ToList()[1]);
-                    return role.ClassListContains("on") ? Say("Hire a singer.", window.Q(className: "staff-cards")) : Say($"Choose {StaffTuning.Title(Role.Singer)}.", role);
+                    return role.ClassListContains("on") ? Say(HirePerformer, window.Q(className: "staff-cards")) : Say(ChoosePerformer, role);
             }
             return window == finished ? Say("Close this to go on.", window.Q(className: "x")) : null;
         }

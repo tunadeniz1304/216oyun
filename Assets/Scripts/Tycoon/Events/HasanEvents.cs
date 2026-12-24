@@ -24,14 +24,46 @@ namespace Casino.Tycoon
     public class HasanMemory : GameSystem<HasanMemory.Save>
     {
         /// Son seçim ("play", "refuse", "job") ve birikimini kaç kere oynadığı.
-        [Serializable] public class Save { public string last = ""; public int plays; }
+        /// work: Here, LetGo ya da boş (hiç çalışmadı, kendisi ayrıldı, eski mekânda kaldı).
+        [Serializable] public class Save { public string last = ""; public int plays; public string work = ""; }
+
+        const string Here = "here", LetGo = "fired";
 
         Agent body;
         string answer;          // açık kartta seçilen; null: daha seçilmedi
         bool looked, sitting;   // oyun yerine baktı mı, oturdu mu
         float left;             // oturacağı süre
 
-        public override void MovedIn() => body = null;
+        // ---------- iş ----------
+        /// Bu salonda çalışıyor mu?
+        public bool Hired => G.Find<Staff>()?.All.Any(w => w.who == Worker.Hasan) == true;
+
+        /// Son işinden siz mi çıkardınız? Yeniden işe girene kadar sürer.
+        public bool Fired { get { Notice(); return Data.work == LetGo; } }
+
+        /// Kovulunca haber gelmez: çalışıyordu, artık listede yok. Kovmadan ayrıldığı yerlerde önce Forget çağrılır.
+        void Notice()
+        {
+            if (Hired) Data.work = Here;
+            else if (Data.work == Here) Data.work = LetGo;
+        }
+
+        /// Kovulmadan ayrıldıysa: maaşı ödenmeyip gitti ya da eski mekânda kaldı.
+        void Forget() { if (!Hired && Data.work == Here) Data.work = ""; }
+
+        /// Eski kayıtta alan yoktur, çalışıyorsa buradan öğrenilir. Çalışmıyorsa karar verilmez: rapor ekranındaki kayıtta kendisi gitmiş olabilir.
+        public override void Loaded() { if (Hired) Data.work = Here; }
+
+        public override void DayStart() => Forget();
+
+        /// Eski mekânda kalan kovulmuş sayılmaz. Personel listesi bizden önce de sonra da ayrılabilir.
+        public override void MovingOut(VenueData old) { if (!old.people.Exists(w => w.who == Worker.Hasan)) Notice(); }
+
+        public override void MovedIn()
+        {
+            body = null;
+            Forget();
+        }
 
         /// Kart açılınca kapıdan girer. Salon yoksa hiçbir şey olmaz.
         public void Visit()
@@ -46,9 +78,6 @@ namespace Casino.Tycoon
             body = Crowd.I.Send(Role.Guest, Look.Of(Who.Hasan));
             body.brain = Think;
         }
-
-        /// Bu salonda çalışıyor mu?
-        public bool Hired => G.Find<Staff>()?.All.Any(w => w.who == Worker.Hasan) == true;
 
         /// Birikimini oynar: her seferinde daha azı kalmıştır, müdavimlerin güveni daha çok sarsılır.
         public void Lose()
@@ -66,6 +95,7 @@ namespace Casino.Tycoon
         public void Answer(string key)
         {
             answer = key;
+            Notice(); // işe girdiyse aynı gün kovulsa da hatırlansın
             if (!body) return;
             if (key == "refuse") body.SendOut();
             else if (key == "job") // çalışan bedenini StaffFloor getirir
@@ -100,8 +130,10 @@ namespace Casino.Tycoon
             else if ((left -= dt) <= 0) body.SendOut();
         }
 
+        /// Maaşlardan (Costs, 40) önce: listeden şimdiye kadar çıktıysa kovulmuştur, sabaha kadar çıkan kendisi gitmiştir.
         public override void NightEnd(NightReport report)
         {
+            Notice();
             if (body) body.SendOut();
             body = null;
         }
@@ -111,6 +143,10 @@ namespace Casino.Tycoon
     public class HasanEvent : CardEvent
     {
         public override string Id => "6.1";
+
+        /// Kovulduysa bunu söyler. EventTexts'teki üç cümle sırayla döndüğü için burada durur.
+        public const string FiredIntro = "You let me go, and I understand. My house is very quiet, so may I sit and play a little?";
+        public override string Intro(int times) => Memory.Fired ? FiredIntro : Text.Intro(times);
 
         HasanMemory Memory => G.Find<HasanMemory>();
         Staff Staff => G.Find<Staff>();

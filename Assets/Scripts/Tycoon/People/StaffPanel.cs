@@ -101,7 +101,9 @@ namespace Casino.Tycoon
                 : a.id.CompareTo(b.id));
             return order;
         }
-        internal static string TitleOf(Worker w) => w.apprentice ? "Dealer, apprentice" : StaffTuning.Title(w);
+        /// Çalışanın listedeki işi: önce rolün adı, sonra çeşidi.
+        public static string TitleOf(Worker w) => w.apprentice ? "Dealer, apprentice"
+            : w.Role == Role.Singer ? $"{StaffTuning.Title(w.Role)}, {StaffTuning.Title(w).ToLowerInvariant()}" : StaffTuning.Title(w);
 
         void Row(VisualElement list, Worker w)
         {

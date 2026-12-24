@@ -33,9 +33,10 @@ namespace Casino.Tycoon
             Row("sofa", 400, 0, 1, comfort: 3),
             Row("chandelier", 1200, 10, 1, appeal: 5),
             Row("neon", 600, 10, 1, appeal: 6, privacy: -4, breaks: true),
+            // Küçük süsler puan başına $100 (#506). Fiyat değil puan arttı: fiyat inseydi eski kayıttaki resim, ayna ve halının satış değeri de inerdi.
             Row("plant", 100, 0, 1, appeal: 1),
-            Row("painting", 200, 0, 1, appeal: 1.2f),
-            Row("rug", 300, 0, 1, appeal: 1.8f),
+            Row("painting", 200, 0, 1, appeal: 2),
+            Row("rug", 300, 0, 1, appeal: 3),
             Row("camera", 900, 10, 1, security: 5, breaks: true),
             Row("safe", 1500, 0, 1), // soygunda kaybı yarıya indirir, onu #322 okur
             Row("jukebox", 800, 10, 1, appeal: 3, comfort: 2, breaks: true),
@@ -64,7 +65,7 @@ namespace Casino.Tycoon
             Row("piano", 1000, 0, 3, appeal: 4, comfort: 1),
             Row("mic", 150, 0, 3, appeal: 1),
 
-            Row("lamp", 150, 0, 1, comfort: 1),
+            Row("lamp", 100, 0, 1, comfort: 1),
             Row("pendant", 100, 0, 1, comfort: 1),
             Row("soba", 250, 0, 1, comfort: 2),
             Row("crate", 50, 0, 1),
@@ -74,7 +75,7 @@ namespace Casino.Tycoon
 
             Row("sconce", 100, 0, 1, comfort: 1),
             Row("poster", 100, 0, 1, appeal: 1),
-            Row("mirror", 200, 0, 1, appeal: 1),
+            Row("mirror", 200, 0, 1, appeal: 2),
             Row("clock", 100, 0, 1, comfort: 1),
             Row("suits", 250, 0, 2, appeal: 2),
             Row("drape", 200, 0, 1, comfort: 1),

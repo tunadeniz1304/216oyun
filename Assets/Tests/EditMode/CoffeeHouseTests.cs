@@ -195,12 +195,12 @@ namespace Casino.Tests
 
         [Test] public void If_he_plays_he_stays_for_a_while() { Scene(); events.Try("10.2"); Answer("play"); Assert.IsFalse(Bodies[0].wantsOut); }
 
-        [Test] public void Working_here_he_does_not_walk_in_twice_and_does_not_play()
+        [Test] public void Working_here_he_does_not_walk_in_twice_and_only_talks()
         {
             Scene(); staff.HireHasan(); int bodies = crowd.all.Count;
             Assert.IsNull(events.Try("10.2")); Assert.AreEqual(bodies, crowd.all.Count);
-            Assert.AreEqual("He works here now", events.Card.choices.Single(c => c.key == "play").why);
-            Answer("chair"); Assert.AreEqual(1, staff.All.Count(w => w.who == Worker.Hasan));
+            Assert.AreEqual("He works here now", events.Card.choices.Single(c => c.key == "play").why); Assert.IsFalse(events.Card.choices.Exists(c => c.key == "chair"), "sandalye önerildi"); // #497
+            Answer("listen"); Assert.AreEqual(1, staff.All.Count(w => w.who == Worker.Hasan));
         }
 
         [Test] public void He_does_not_come_to_play_on_the_same_night()

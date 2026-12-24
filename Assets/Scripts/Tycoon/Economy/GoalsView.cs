@@ -89,18 +89,24 @@ namespace Casino.Tycoon
             var map = game.Find<CityMap>();
             var check = next == null ? null : map.CanBuy(next);
             var open = goals.Open;
+            var late = game.Find<LateGoals>();
+            bool nothingLeft = LateGoals.NothingLeftToBuy(game);
+            var lateGoal = open.Count == 0 ? late?.Current : null;
+            bool canAffordGala = game.Cash >= LateGoalNumbers.GalaFee;
 
-            string now = $"{goals.Title}|{game.Phase}";
+            string now = $"{goals.Title}|{game.Phase}|{nothingLeft}|{lateGoal?.key}|{late?.Earned}|{late?.CanShowGala}|{late?.GalaBooked}|{late?.GalaWait}|{canAffordGala}";
             if (check != null) foreach (var t in check.terms) now += $"|{t.need} {t.now} {t.done}";
             foreach (var g in open) now += $"|{g.key} {goals.Progress(g.key)}";
             if (now == drawn || game.Venue == null) return;
             drawn = now;
-            if (shown != open.Count) { shown = open.Count; panel.RemoveFromClassList("brief"); } // boyu değişti, yeniden ölçülsün
+            int count = open.Count + (lateGoal != null ? 1 : 0);
+            if (shown != count) { shown = count; panel.RemoveFromClassList("brief"); } // boyu değişti, yeniden ölçülsün
 
             panel.Clear();
             panel.EnableInClassList("ready", check?.Ok == true);
             panel.Add(Hud.Text(next != null ? "NEXT VENUE" : "YOUR TITLE", "goals-head"));
             panel.Add(Hud.Text(next?.name ?? goals.Title, "goals-name"));
+            if (next == null && nothingLeft) panel.Add(Hud.Text("Nothing left to buy.", "goals-reward"));
 
             // sıradaki mekânı açmak da bir hedef: çubuğu ve ödülü yukarıda durur
             var opening = System.Array.Find(Goals.All, g => g.title != null && next != null && g.title == next.title);
@@ -112,14 +118,28 @@ namespace Casino.Tycoon
                 if (check.Ok) Ready(map);
             }
 
-            if (open.Count == 0)
+            bool showGala = late != null && late.CanShowGala;
+            if (open.Count == 0 && lateGoal == null && !showGala)
             {
                 if (next == null) panel.Add(Hud.Text("Every goal is done.", "goals-reward"));
                 return;
             }
             var list = TycoonHud.Box("goals-list", panel);
-            list.Add(Hud.Text("GOALS", "goals-head"));
-            foreach (var g in open) Row(list, g);
+            if (open.Count > 0)
+            {
+                list.Add(Hud.Text("GOALS", "goals-head"));
+                foreach (var g in open) Row(list, g);
+            }
+            else if (lateGoal != null)
+            {
+                list.Add(Hud.Text("NEXT GOAL", "goals-head"));
+                LateRow(list, lateGoal, late);
+            }
+            else if (next == null)
+            {
+                list.Add(Hud.Text("Every goal is done.", "goals-reward"));
+            }
+            if (showGala) Gala(list, late);
         }
 
         static string Reward(Goal g) => "Reward: " + g.reward;
@@ -149,6 +169,51 @@ namespace Casino.Tycoon
             row.Add(Hud.Text(g.text, "goals-text"));
             if (goals.Progress(g.key) is { } now) row.Add(Hud.Text(now, "goals-now"));
             words.Add(Hud.Text(Reward(g), "goals-reward"));
+        }
+
+        void LateRow(VisualElement list, Goal g, LateGoals late)
+        {
+            var box = TycoonHud.Box("goals-goal", list);
+            box.Add(new Icon(Ico.Star, 19));
+            var words = TycoonHud.Box("goals-words", box);
+            var row = TycoonHud.Box("goals-row", words);
+            row.Add(Hud.Text(g.text, "goals-text"));
+            row.Add(Hud.Text($"{late.Percent}%", "goals-now"));
+            words.Add(Hud.Text($"{Lang.Money(late.Earned)} of {Lang.Money(late.Target)}", "goals-reward"));
+            words.Add(Hud.Text(Reward(g), "goals-reward"));
+        }
+
+        void Gala(VisualElement list, LateGoals late)
+        {
+            if (late.GalaBooked)
+            {
+                list.Add(Hud.Text("Gala night tonight.", "goals-ready"));
+                if (game.Phase == Phase.Day)
+                    list.Add(Hud.Btn(Ico.Close, "Cancel gala", () =>
+                    {
+                        if (late.CancelGala()) { Sfx.Play("click"); Hud.I.Toast("Gala cancelled, cash is back", true); drawn = null; Draw(); }
+                        else Sfx.Play("no");
+                    }, null, "goals-buy"));
+            }
+            else if (game.Phase == Phase.Day)
+            {
+                if (late.GalaWait > 0)
+                {
+                    list.Add(Hud.Text(late.GalaWait == 1 ? "Gala ready tomorrow." : $"Gala ready in {late.GalaWait} nights.", "goals-reward"));
+                }
+                else
+                {
+                    string why = late.WhyNotGala();
+                    var btn = Hud.Btn(Ico.Star, $"Host gala ({Lang.Money(LateGoalNumbers.GalaFee)})", () =>
+                    {
+                        if (late.BookGala()) { Sfx.Play("click"); Hud.I.Toast("Gala night booked", true); drawn = null; Draw(); }
+                        else { Sfx.Play("no"); if (late.WhyNotGala() is { } w) Hud.I.Toast(w); }
+                    }, null, "goals-buy");
+                    btn.EnableInClassList("off", why != null);
+                    list.Add(btn);
+                    list.Add(Hud.Text("More guests, VIPs, less heat.", "goals-reward"));
+                }
+            }
         }
 
         // ---------- kutlama ----------
