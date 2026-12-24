@@ -78,7 +78,7 @@ namespace Casino.EditorTools
             for (int i = 0; i < 4; i++) { Shot($"{name}_{i}"); float at = Sim.Dt; for (float t = 0; t < 1.5f; t += Sim.Dt) yield return 1; }
             var now = life.Places().ToArray(); int moved = was.Length == now.Length ? was.Zip(now, (a, b) => (a - b).magnitude > .15f).Count(x => x) : now.Length;
             Debug.Log($"DIŞARI {name}: {cars} araba, {moved}/{now.Length} parça yer değiştirdi"); Check(moved >= StreetLife.Walkers, name + ": çevre kıpırdamıyor");
-            if (name.StartsWith("3")) { Look(0, -World.I.data.room.d / 2 - 12, 9); yield return 70; for (int i = 0; i < 2; i++) { Shot($"{name}_sea_{i}"); for (float t = 0; t < 1.6f; t += Sim.Dt) yield return 1; } }
+            if (name.StartsWith("3")) { Look(4, -World.I.data.room.d / 2 - 17, 8); yield return 70; for (int i = 0; i < 2; i++) { Shot($"{name}_sea_{i}"); for (float t = 0; t < 1.6f; t += Sim.Dt) yield return 1; } }
             Look(4, World.I.data.room.d / 2 + 4, 9); yield return 70; for (int i = 0; i < 2; i++) { Shot($"{name}_sign_{i}"); for (float t = 0; t < .9f; t += Sim.Dt) yield return 1; }
         }
     }

@@ -245,11 +245,11 @@ namespace Casino.Tycoon
             Plate(g, x0, x1, sea, sand, -.12f, Pal.Beige);
             Plate(g, x0, x1, z0, sea, -.3f, Pal.Teal);
             g.Box(V((x0 + x1) / 2, -.2f, sea), V(x1 - x0, .06f, .5f), Pal.White, .02f);
-            for (int i = 0; i < 3; i++) Waves(s.waves[i], x0 + 1, x1 - 1, z0 + 1, sea - 1.2f, -.285f, 15, 3 + i);
-            s.foam.Box(V((x0 + x1) / 2, -.112f, sea + .2f), V(x1 - x0, .012f, .34f), Pal.White, .004f);
+            for (int i = 0; i < 3; i++) Waves(s.waves[i], x0 + 1, x1 - 1, z0 + 1, sea - 1.2f, -.285f, 18, 3 + i, Pal.White, .11f);
+            s.foam.Box(V((x0 + x1) / 2, -.112f, sea + .2f), V(x1 - x0, .012f, .5f), Pal.White, .004f);
             // otelin ışığı denize vurur
             var glint = new System.Random(9); s.shine.S = Sub.Glow;
-            for (int i = 0; i < 26; i++) s.shine.Box(V(Mathf.Lerp(s.left, s.right, (float)glint.NextDouble()), -.27f, sea - 1.4f - (float)glint.NextDouble() * 8), V(.3f + (float)glint.NextDouble() * .7f, .008f, .05f), Pal.GlowWarm, .002f);
+            for (int i = 0; i < 40; i++) s.shine.Box(V(Mathf.Lerp(s.left, s.right, (float)glint.NextDouble()), -.27f, sea - 1.4f - (float)glint.NextDouble() * 8), V(.4f + (float)glint.NextDouble() * .9f, .008f, .09f), Pal.GlowWarm, .002f);
 
             var k = s.props;
             foreach (float z in new[] { -5.4f, 5.4f }) Lamp(k, s, V(curb + .35f, Pave, z), -1, true);
@@ -341,14 +341,14 @@ namespace Casino.Tycoon
             for (int i = 0; i < 6; i++) k.Box(V(x - wide / 2 + (i + .5f) * wide / 6, RoadTop + .003f, 0), V(wide / 6 - .24f, .01f, 2.4f), Pal.White, .002f); // kapının önünde yaya geçidi
         }
 
-        static void Waves(MeshKit k, float x0, float x1, float z0, float z1, float y, int n, int seed)
+        static void Waves(MeshKit k, float x0, float x1, float z0, float z1, float y, int n, int seed, Pal color = Pal.MirrorBlue, float thick = .07f)
         {
             var dice = new System.Random(seed);
             for (int i = 0; i < n; i++)
             {
                 float x = Mathf.Lerp(x0, x1, (float)dice.NextDouble()), z = Mathf.Lerp(z0, z1, (i + (float)dice.NextDouble()) / n), l = .8f + (float)dice.NextDouble() * 1.6f;
-                k.Box(V(x, y, z), V(l, .012f, .07f), Pal.MirrorBlue, .004f);
-                k.Box(V(x + l * .4f, y, z - .22f), V(l * .6f, .012f, .05f), Pal.MirrorBlue, .004f);
+                k.Box(V(x, y, z), V(l, .012f, thick), color, .004f);
+                k.Box(V(x + l * .4f, y, z - .22f), V(l * .6f, .012f, thick * .7f), color, .004f);
             }
         }
 
