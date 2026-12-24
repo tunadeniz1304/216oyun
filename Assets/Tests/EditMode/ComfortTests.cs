@@ -103,8 +103,10 @@ namespace Casino.Tests
                 Assert.IsNotNull(events.Start("4.3"));
                 int before = g.Cash;
                 for (int i = 0; i < 2000 && events.Lives.Count > 0; i++) g.Tick(.05f);
+                int lost = before - g.Cash;
+                g.SkipNight(); // soygunun ortak yazısı gece bitince eski hâline döner
                 Game.Close();
-                return before - g.Cash;
+                return lost;
             }
             int plain = Lost(0);
             Assert.AreEqual(3000, plain, "kasanın %30'u");
