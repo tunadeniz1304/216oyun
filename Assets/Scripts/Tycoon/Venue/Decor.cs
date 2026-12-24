@@ -51,7 +51,7 @@ namespace Casino.Tycoon
             return null;
         }
 
-        static RoomDef Def(LayoutData l, string room) => l.rooms.Find(z => z.room == room) is { } z ? RoomDefs.Of(z) : null;
+        static RoomDef Def(LayoutData l, string room) => l.rooms.Find(z => z.room == room) is { } z ? RoomFixtures.Dressed(RoomDefs.Of(z), l.room.look) : null;
         public static int FloorAt(LayoutData l, string room, int x, int z) => l.tiles.Find(t => t.room == room && t.x == x && t.z == z)?.floor ?? (room == "" ? l.room.floor : Def(l, room)?.floor ?? 4);
         public static Pal WallAt(LayoutData l, WallSpot s) => l.paints.Find(p => p.room == s.room && p.wall == s.wall && p.i == s.i) is { } p ? Palette.RoomWalls[p.color] : s.room == "" ? Palette.RoomWalls[l.room.wall] : Def(l, s.room)?.paint ?? Pal.WallCream;
 
