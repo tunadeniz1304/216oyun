@@ -14,7 +14,7 @@ namespace Casino.Tycoon
         /// Aynı masadan en çok bu kadar kişi: yan masadan da biri baksın.
         public const int SameTable = 2;
         /// Dolu kumarhanede büyük kazanç sık gelir. Aynı köşe bu kadar saniye yeniden dönüp bakmaz, salonda da iki tepkinin arası en az bu kadar olur.
-        public const float RestHere = 9, RestHall = 1.5f;
+        public const float RestHere = 7, RestHall = 1.5f;
 
         /// Makinenin ekranı sonucu bu kadar saniyede gösterir (ScreenArt.End, slotta üç makara). Sonuç görünmezse tepki en geç bu kadar bekler.
         public const float Machine = 1.1f, Latest = 5.5f;

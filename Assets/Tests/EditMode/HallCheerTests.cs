@@ -20,6 +20,7 @@ namespace Casino.Tests
             world = World.I = new GameObject("TestWorld").AddComponent<World>();
             crowd = Crowd.I = new GameObject("TestCrowd").AddComponent<Crowd>();
             StoryUI.I = world.gameObject.AddComponent<StoryUI>();
+            Make.Map(); // masadaki top, zar ve ekranlar yalnız House Edge'de canlı
             world.data = new LayoutData(); world.data.room.w = 16; world.data.room.d = 14;
             Rebuild();
         }
@@ -58,7 +59,7 @@ namespace Casino.Tests
         // ---------- sevinç ----------
         [Test] public void Big_winner_cheers_for_two_to_three_seconds()
         {
-            var table = Put("hilo", 0, 0); var a = Fill(table).First(x => x.role == Role.Guest);
+            var table = Put("hilo", 0, 0); var a = Fill(table).First(x => x.role == Role.Guest); a.Stay(1000);
             for (int i = 0; i < 20; i++) { new HallCheer().React(a, table, 0); Assert.That(Joy(a), Is.InRange(2f, 3f)); }
             Assert.AreEqual(Act.PlayTable, a.body.act, "sonra oyuna döner");
         }

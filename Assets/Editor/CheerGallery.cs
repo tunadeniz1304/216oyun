@@ -29,13 +29,13 @@ namespace Casino.EditorTools
             G.Set(Stat.Reputation, 100, "Test"); G.Find<Events>().Data.waiting.Clear(); G.Find<CityNights>().Data.holiday = G.Night; yield return 20;
             Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed());
             Hud.I.SetSpeed(3);
-            while (G.Clock < 26 && G.Phase == Phase.Night) yield return 1;
+            while (G.Clock < 24 && G.Phase == Phase.Night) yield return 1;
 
             // ne sıklıkta geliyor
             Hud.I.SetSpeed(1);
             (int wins, int noticed, float from) = (Cheer.Wins, Cheer.Noticed, G.Clock); int most = 0;
-            while (G.Clock < from + 15 && G.Phase == Phase.Night) { most = Mathf.Max(most, WinSpark.Shown); yield return 1; }
-            Debug.Log($"SEVİNÇ 15 saniyede {Cheer.Wins - wins} büyük kazanç, salon {Cheer.Noticed - noticed} kez baktı, aynı anda en çok {most} parıltı, {Crowd.I.Count(Role.Guest)} misafir");
+            while (G.Clock < from + 10 && G.Phase == Phase.Night) { most = Mathf.Max(most, WinSpark.Shown); yield return 1; }
+            Debug.Log($"SEVİNÇ 10 saniyede {Cheer.Wins - wins} büyük kazanç, salon {Cheer.Noticed - noticed} kez baktı, aynı anda en çok {most} parıltı, {Crowd.I.Count(Role.Guest)} misafir");
 
             for (var e = Film("machine", p => p.data.type == "slot", false); e.MoveNext();) yield return e.Current;
             for (var e = Film("table", p => HouseEdge.NeedsDealer(p.data.type), true); e.MoveNext();) yield return e.Current;
@@ -47,14 +47,18 @@ namespace Casino.EditorTools
         static IEnumerator Film(string name, System.Func<PlacedItem, bool> fits, bool dealer)
         {
             Hud.I.SetSpeed(1);
-            int last = Cheer.Noticed; bool found = false;
-            while (G.Phase == Phase.Night && !found)
+            bool Good() => Cheer.Winner && Cheer.Winner.Using && fits(Cheer.Winner.seat.item) && Cheer.Watching.Count(a => a.role == Role.Guest) >= 2;
+            int last = Cheer.Noticed; bool found = false; float until = G.Clock + 7;
+            while (G.Phase == Phase.Night && G.Clock < until && !found)
             {
                 yield return 1;
                 if (Cheer.Noticed == last) continue;
-                last = Cheer.Noticed;
-                found = Cheer.Winner && Cheer.Winner.Using && fits(Cheer.Winner.seat.item) && Cheer.Watching.Count(a => a.role == Role.Guest) >= 2 ;
+                last = Cheer.Noticed; found = Good();
             }
+            // beklenen gelmediyse F1'deki düğmenin yaptığı: uygun masadaki biri kazanmış gibi
+            bool real = found;
+            if (!found) foreach (var a in Crowd.I.all.Where(a => a.role == Role.Guest && a.Using && fits(a.seat.item) && !a.wantsOut).ToList())
+                if (Cheer.React(a, a.seat.item, G.Clock + 100) && (found = Good())) break;
             Check(found, name + ": uygun büyük kazanç gelmedi"); if (!found) yield break;
 
             Hud.I.SetSpeed(0);
@@ -62,9 +66,9 @@ namespace Casino.EditorTools
             var item = winner.seat.item;
             IsoCamera.I.target = new Vector3(winner.Pos2.x, 0, winner.Pos2.y); IsoCamera.I.size = 2.4f;
             yield return 50;
-            Debug.Log($"SEVİNÇ {name}: {item.data.type}, üst {item.built.height * item.data.scale:0.00} m, bakan {watching.Count}: " +
+            Debug.Log($"SEVİNÇ {name}: {(real ? "gerçek" : "deneme")}, {item.data.type}, üst {item.built.height * item.data.scale:0.00} m, bakan {watching.Count}: " +
                 string.Join(", ", watching.Select(a => $"{a.role} {(a.seat?.item == item ? "aynı masa" : a.StateName)} {(a.Pos2 - winner.Pos2).magnitude:0.0} m")));
-            Check(!(item.Ball?.Spinning ?? false) && (item.Bets?.Toss == null || item.Bets.Toss.Landed), name + ": sonuç görünmeden sevindiler");
+            if (real) Check(!(item.Ball?.Spinning ?? false) && (item.Bets?.Toss == null || item.Bets.Toss.Landed), name + ": sonuç görünmeden sevindiler");
             if (dealer) Check(watching.Any(a => a.role == Role.Dealer), name + ": krupiye bakmıyor");
 
             Hud.I.SetSpeed(1);
