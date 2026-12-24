@@ -117,12 +117,12 @@ namespace Casino.Tycoon
         (RoomKind room, float width)? asked;
         public bool Asked(RoomDef r) => asked?.room == r.kind;
         public bool Asked(RoomDef r, float width) => asked is { } a && a.room == r.kind && Mathf.Abs(a.width - width) < .01f;
-        public void Forget() => asked = null;
+        public void Forget() { asked = null; askedWider = false; }
         /// true: alındı. false: soruldu (Asked) ya da alınamıyor (WhyNot). Öteki boya basınca soru ona geçer.
         public bool Press(RoomDef r, float width = 0)
         {
             bool sure = Asked(r, width);
-            asked = null;
+            Forget();
             if (WhyNot(r, width) != null) return false;
             if (sure) return Buy(r, width);
             asked = (r.kind, width);
@@ -301,6 +301,7 @@ namespace Casino.Tycoon
         public override void Dev(DevMenu m)
         {
             m.Button("Add every room", OpenAll);
+            if (SellsWider && !IsWide) m.Button("Make the hall wider", () => { if (G.Phase == Phase.Day && G.Cash < WiderPrice) G.Set(Stat.Cash, WiderPrice, "Dev menu"); if (!BuyWider()) Hud.I.Toast(WhyNotWider()); });
             m.Row("Room rent", () => Lang.Money(Due));
         }
     }

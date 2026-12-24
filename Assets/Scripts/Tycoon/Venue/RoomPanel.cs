@@ -9,6 +9,7 @@ namespace Casino.Tycoon
     {
         VisualElement body;
         RoomKind? hover; // planda parlayan oda
+        bool hoverWider; // genişletme düğmesinin üstünde: planda salonun uzayacağı yer görünür
         float hoverSize; // alınmamış odanın üstünde durulan boyu: planda açılacağı yer görünür
 
         public override void BuildUI(TycoonHud hud)
@@ -16,6 +17,7 @@ namespace Casino.Tycoon
             var b = hud.MenuButton(Ico.Room, "Rooms", () => hud.Window("Rooms", p =>
             {
                 hover = null;
+                hoverWider = false;
                 Forget();
                 body = TycoonHud.Box("rooms-body", p, true);
                 Fill();
@@ -41,6 +43,8 @@ namespace Casino.Tycoon
             Row(sum, "Free space", $"{RoomOrder.Free(Hall):0.0} of {Hall.room.w:0.0} m");
             Row(sum, "Room rent", $"{Lang.Money(Due)} a night");
             if (Has(RoomKind.Vip) && G.Find<NightShift>() is { } night) Row(sum, "VIP guests tonight", night.Plan().vips.ToString());
+
+            if (SellsWider) WiderCard(left, plan);
 
             var list = TycoonHud.Box("rooms-list", body);
             var cards = TycoonHud.Box("rooms-cards", list);
@@ -105,6 +109,36 @@ namespace Casino.Tycoon
             if (why != null) (Wide ? text : side).Add(Hud.Text(why, "rooms-why"));
         }
 
+        /// Planın altındaki kart: salonu bir kez genişletir.
+        void WiderCard(VisualElement left, VisualElement plan)
+        {
+            var card = TycoonHud.Box("rooms-wider" + (IsWide ? " mine" : ""), left, true);
+            var text = TycoonHud.Box("rooms-wider-text", card);
+            text.Add(Hud.Text(WiderName, "rooms-name"));
+            text.Add(Hud.Text($"{WiderBy:0} m more floor at the far end.", "rooms-about"));
+            if (IsWide) { card.Add(Hud.Text("Yours", "rooms-mine")); return; }
+
+            card.RegisterCallback<PointerEnterEvent>(_ => { hoverWider = true; plan.MarkDirtyRepaint(); });
+            card.RegisterCallback<PointerLeaveEvent>(_ => { hoverWider = false; plan.MarkDirtyRepaint(); });
+            string why = WhyNotWider();
+            var buy = Hud.Btn(null, Lang.Money(WiderPrice) + (AskedWider ? "?" : ""), ClickWider, null, "rooms-buy");
+            buy.EnableInClassList("off", why != null);
+            buy.EnableInClassList("ask", AskedWider);
+            card.Add(buy);
+            if (AskedWider) why = "This cannot be undone";
+            if (why != null) text.Add(Hud.Text(why, "rooms-why"));
+        }
+
+        void ClickWider()
+        {
+            if (WhyNotWider() is { } why) { Sfx.Play("no"); Hud.I.Toast(why); return; }
+            if (!PressWider()) { Fill(); return; }
+            hoverWider = false;
+            Sfx.Play("place");
+            Hud.I.Toast("The hall is wider. Put something in it.", true);
+            Fill();
+        }
+
         /// Alınmış odanın alt satırı: kirası ve komşusuyla yer değiştirme okları.
         void Mine(VisualElement side, RoomDef r)
         {
@@ -156,9 +190,10 @@ namespace Casino.Tycoon
         {
             var h = HallPlan.Hall(Hall);
             const float road = 1.6f, pad = .35f;
+            float more = hoverWider && !IsWide ? WiderBy : 0;
             float bottom = h.yMin - HallPlan.Wall - HallPlan.Depth;
-            float s = Mathf.Min(box.width / (h.width + road + pad * 2), box.height / (h.yMax - bottom + pad * 2));
-            float x0 = (box.width - (h.width + road + pad * 2) * s) / 2 + (road + pad) * s, y0 = (box.height - (h.yMax - bottom + pad * 2) * s) / 2 + pad * s;
+            float s = Mathf.Min(box.width / (h.width + more + road + pad * 2), box.height / (h.yMax - bottom + pad * 2));
+            float x0 = (box.width - (h.width + more + road + pad * 2) * s) / 2 + (road + pad) * s, y0 = (box.height - (h.yMax - bottom + pad * 2) * s) / 2 + pad * s;
             Vector2 At(float x, float z) => new(x0 + (x - h.xMin) * s, y0 + (h.yMax - z) * s);
 
             void Path(params Vector2[] a)
@@ -182,6 +217,12 @@ namespace Casino.Tycoon
             Fill(Rect.MinMaxRect(h.xMin - road - pad * .5f, bottom, h.xMin - .45f, h.yMax), Street);
             for (float z = bottom + .4f; z < h.yMax - .6f; z += 1.2f) Line(Paper, 3, At(h.xMin - road / 2 - .35f, z), At(h.xMin - road / 2 - .35f, z + .6f));
 
+            if (more > 0)
+            {
+                var far = new Rect(h.xMax, h.yMin, more, h.height);
+                Fill(far, Color.Lerp(Empty, Palette.Get(Pal.Gold), .5f));
+                Frame(far, Ink, 3);
+            }
             Fill(h, Paper);
             // boş kalan ön kenar, üstünde alınanlar; alınmamış oda yalnız kartının üstündeyken, açılacağı yerde görünür
             var strip = Rect.MinMaxRect(h.xMin, bottom, h.xMax, h.yMin);

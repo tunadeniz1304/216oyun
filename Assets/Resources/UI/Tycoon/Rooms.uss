@@ -50,3 +50,10 @@
 .wide .btn.rooms-buy.two { width: 214px; }
 .wide .rooms-own { margin-top: 7px; }
 .wide .rooms-note { margin-top: 18px; }
+
+/* salonu genişletme kartı, planın altında */
+.rooms-wider { flex-direction: row; align-items: center; justify-content: space-between; margin-top: 12px; padding: 10px 14px; border-radius: 12px; border-width: 2px; border-color: #DCE2E8; background-color: #FAFBFC; }
+.rooms-wider.mine { border-color: #8CC9A4; }
+.rooms-wider-text { flex-grow: 1; flex-basis: 0; margin-right: 10px; }
+.wide .rooms-wider .btn.rooms-buy { width: 150px; margin: 0; }
+.wide .rooms-wider .rooms-why { -unity-text-align: upper-left; }
