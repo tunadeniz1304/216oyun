@@ -113,6 +113,10 @@ namespace Casino.EditorTools
             Click(Choice("Take the signed note"));
             yield return 5;
             Check(Events.Card == null && Special.Data.notes.Count == 1, "senet yazılmadı");
+            yield return Quiet;
+            Check(NotesBox() != null, "bekleyen senet sağda görünmüyor");
+            Fits("4_note_waiting");
+            Shot("4_note_waiting");
 
             // ---------- 6.5 ünlü: fotoğraf sızar ----------
             for (var e = Ask("6.5", "5_star"); e.MoveNext();) yield return e.Current;
@@ -137,6 +141,7 @@ namespace Casino.EditorTools
             for (var e = End(); e.MoveNext();) yield return e.Current;
             yield return Quiet * 2;
             Check(G.Report.notes.Count + G.Report.good.Count >= 1, "senedin sonucu raporda yok");
+            Check(NotesBox() == null, "günü gelen senedin kutusu kaldı");
             Shot("6_report");
             G.NextDay();
             yield return Quiet * 6;
@@ -181,11 +186,28 @@ namespace Casino.EditorTools
             int left = Special.Data.owed.Sum(p => p.left);
             Check(left == 750, "taksitler gece gece ödenmedi, kalan " + left);
             Clear();
+            Special.Sign(375);
+            Special.Sign(1200);
+            yield return Quiet * 8; // bildirim kalksın
+            Fits("8_notes_by_day");
+            Shot("8_notes_by_day");
             GameRunner.I.ToMenu();
             yield return 5;
             GameRunner.I.Continue();
             yield return Quiet;
             Check(Special.Data.owed.Sum(p => p.left) == left, "taksit kayıttan gelmedi");
+            Check(NotesBox() != null, "senet kutusu kayıttan gelmedi");
+        }
+
+        static VisualElement NotesBox() => Root.Q("Notes");
+
+        /// Sağdaki kutular ekranda mı, üst üste biniyor mu?
+        static void Fits(string name)
+        {
+            if (NotesBox() is not { } box) return;
+            var all = box.parent.Children().Where(c => c.resolvedStyle.display != DisplayStyle.None && c.worldBound.height > 1).ToList();
+            foreach (var c in all) if (c.worldBound.yMax > Root.worldBound.yMax + 1) Problems.Add($"{name}: {c.name} ekrandan taşıyor {c.worldBound}");
+            for (int i = 1; i < all.Count; i++) if (all[i].worldBound.yMin < all[i - 1].worldBound.yMax - 1) Problems.Add($"{name}: {all[i - 1].name} ve {all[i].name} üst üste");
         }
 
         static IEnumerator Open()

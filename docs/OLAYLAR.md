@@ -99,10 +99,10 @@ Sonraki karşılaşmalar ve bütün diğer olaylar rastgele gelir. Aynı kart he
 | --- | --- | --- | --- | --- | --- | --- |
 | 6.1 | Hasan Amca yine geldi ✓ | Kart | 1. mekândan | Kaybettikçe geri gelen yaşlı müdavim. | Oynat (para gelir, güven düşer) / geri çevir / ona iş ver. | - |
 | 6.2 | VIP geldi ✓ | Anlık | 2. mekândan | Kapıda yıldız ikonu çıkar. | Karşılayın, VIP odaya alın. Bırakırsanız sıradan müşteri gibi oynar. | - |
-| 6.3 | Jackpot | Anlık | 2. mekândan | Slotta büyük ikramiye: ışık ve ses. | Bir şey yapmazsınız, para kendiliğinden ödenir. | - |
+| 6.3 | Jackpot | Anlık | 2. mekândan | Slotta büyük ikramiye: ışık ve ses. Çalışan her makine ihtimali artırır, sıradakiler de tek tek sayılır. | Bir şey yapmazsınız, para kendiliğinden ödenir. | - |
 | 6.4 | Jackpot büyük, kasa yetmiyor ✓ | Kart | 2. mekândan | Ödenecek para kasada yok. | Borçlan ve öde / “makine bozuktu” de (itibar ve güven düşer) / taksitle öde. | - |
-| 6.5 | Ünlü biri geldi | Kart | 2. mekândan | Tanınmış bir yüz salona girer. | VIP ağırla (masraf, sonra çok müşteri) / fotoğrafını gazeteye sızdır (müşteri ve ısı artar) / normal davran. | - |
-| 6.6 | Müşteri borçla oynamak istiyor | Kart | 2. mekândan | Parası biten müşteri senet imzalamak ister. | Kabul et (sonra tahsil edersiniz ya da edemezsiniz) / reddet. | - |
+| 6.5 | Ünlü biri geldi | Kart | 2. mekândan | Tanınmış bir yüz salona girer. | VIP ağırla (masraf, sonra çok müşteri; VIP odada boş yer ister) / fotoğrafını gazeteye sızdır (müşteri ve ısı artar) / normal davran. | - |
+| 6.6 | Müşteri borçla oynamak istiyor | Kart | 2. mekândan | Parası biten müşteri senet imzalamak ister. | Kabul et (tutar, süre ve ihtimal düğmede yazar, bekleyen senet sağdaki kutuda durur) / reddet. | - |
 | 6.7 | Turist kafilesi | Kart | 2. mekândan | Kapıya bir otobüs turist gelir. | Grup indirimi yap / ev avantajını yükselt (bugün çok para, sonra itibar düşer). | İtibar 50 hedefi kalktı, o yüzden 2. mekânla birlikte açılsın. |
 
 **Nasıl denetlersiniz:** Kasada az para varken jackpot çıkarın: kart açılmalı. VIP'yi karşılamayınca bonus kaçmalı.
