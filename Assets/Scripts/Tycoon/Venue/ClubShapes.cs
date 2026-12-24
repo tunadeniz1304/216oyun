@@ -60,7 +60,7 @@ namespace Casino
             }
             k.S = Sub.Palette;
             for (int e = -1; e <= 1; e += 2) SpeakerTower(k, V(e * 1.24f, 0, .02f), s.A);
-            s.Light(V(0, 1.5f, -.7f), s.A, 3.6f, 2.4f); s.Foot(3.04f, .8f, 0, 0); s.o.height = 1.9f;
+            s.Light(V(0, 1.5f, -.7f), s.A, 3.6f, 2.4f); s.Foot(3.04f, .8f, 0, 0); s.o.height = 1.95f;
         }
 
         /// Üst üste iki kabin: altta büyük bas, üstte orta ve tiz. Ön -z.
