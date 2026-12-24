@@ -8,7 +8,7 @@
 .vs-name { font-size: 23px; margin: 0; padding: 0; color: #1F2D3B; }
 .vs-total { font-size: 32px; margin: 0; padding: 0; color: #1F2D3B; }
 .vs-about { font-size: 18px; margin: 0; padding: 0; color: #3C4B5A; white-space: normal; }
-.vs-from { font-size: 18px; margin: 4px 0 0 0; padding: 0; color: #5B6B7B; white-space: normal; }
+.vs-from { font-size: 18px; margin: 4px 0 0 0; padding: 0; color: #4F6072; white-space: normal; }
 
 .vs-works { flex-grow: 1; flex-basis: 0; }
 .vs-work { flex-direction: row; align-items: stretch; flex-shrink: 0; min-height: 116px; margin-bottom: 8px; border-radius: 12px; border-width: 2px; border-color: #DCE2E8; background-color: #FAFBFC; }
@@ -19,14 +19,14 @@
 .vs-gain { font-size: 18px; margin: 0 0 0 10px; padding: 2px 10px; border-radius: 8px; background-color: #DDF1E4; color: #1D6B40; }
 .vs-warn { font-size: 18px; margin: 3px 0 0 0; padding: 0; color: #8A4B12; white-space: normal; }
 .vs-side { width: 206px; flex-shrink: 0; padding: 8px 12px; align-items: center; justify-content: center; }
-.vs-done { font-size: 20px; margin: 0; padding: 5px 22px; border-radius: 9px; background-color: #2F8F58; color: #FFFFFF; }
+.vs-done { font-size: 20px; margin: 0; padding: 5px 22px; border-radius: 9px; background-color: #26794A; color: #FFFFFF; }
 .vs-why { font-size: 18px; margin: 6px 0 0 0; padding: 0; color: #A32D3B; white-space: normal; -unity-text-align: upper-center; }
 .vs-why.good { color: #1D6B40; }
-.btn.vs-buy { height: 46px; width: 178px; margin: 0; background-color: #2F8F58; border-color: #5DB982; border-bottom-color: #1D5E39; color: #FFFFFF; }
+.btn.vs-buy { height: 46px; width: 178px; margin: 0; background-color: #26794A; border-color: #5DB982; border-bottom-color: #1D5E39; color: #FFFFFF; }
 .vs-buy .hint-text { font-size: 20px; }
-.btn.vs-buy:hover { background-color: #37A265; border-color: #7CCB9B; }
-.btn.vs-buy.ask { background-color: #C77B1E; border-color: #E8A54E; border-bottom-color: #8A5210; }
-.btn.vs-buy.off { opacity: 1; background-color: #8694A2; border-color: #A9B4BE; border-bottom-color: #5B6B7B; }
+.btn.vs-buy:hover { background-color: #2A8450; border-color: #7CCB9B; }
+.btn.vs-buy.ask { background-color: #A35F10; border-color: #E8A54E; border-bottom-color: #8A5210; }
+.btn.vs-buy.off { opacity: 1; background-color: #66758A; border-color: #A9B4BE; border-bottom-color: #5B6B7B; }
 
 .vs-note { font-size: 18px; margin: 0 2px; padding: 0; color: #4F6072; white-space: normal; }
 
