@@ -16,8 +16,8 @@ namespace Casino.Tycoon
         /// Dolu kumarhanede büyük kazanç sık gelir. Aynı köşe bu kadar saniye yeniden dönüp bakmaz, salonda da iki tepkinin arası en az bu kadar olur.
         public const float RestHere = 7, RestHall = 1.5f;
 
-        /// Sonuç görünmezse tepki en geç bu kadar bekler.
-        public const float Latest = 5.5f;
+        /// Sonuç görünmezse tepki en geç bu kadar bekler. Rulette geç gelen sonuç sıradaki atışı bekler (#557), ondan uzundur.
+        public const float Latest = 8;
 
         class Win { public Agent who; public PlacedItem item; public int seat; public float at; }
         readonly List<Win> waiting = new();
