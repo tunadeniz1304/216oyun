@@ -29,7 +29,7 @@ namespace Casino.Tycoon
 
             var left = TycoonHud.Box("vs-values", body);
             foreach (var v in Five) Value(left, v);
-            left.Add(Hud.Text("Items that are out of use add nothing.", "vs-note"));
+            left.Add(Hud.Text("Copies of an item add less Appeal. Items out of use add nothing.", "vs-note"));
 
             if (G.Find<Renovation>() is not { } works) return;
             var right = TycoonHud.Box("vs-works", body);
@@ -42,8 +42,9 @@ namespace Casino.Tycoon
             var card = TycoonHud.Box("vs-value", list);
             var head = TycoonHud.Box("vs-head", card);
             head.Add(Hud.Text(v.name, "vs-name"));
-            head.Add(Hud.Text(Number(Total(v)), "vs-total"));
-            card.Add(Hud.Text(v.about, "vs-about"));
+            head.Add(Hud.Text(Shown(v), "vs-total"));
+            bool full = v.mod == Mod.Appeal && Total(v) >= NightNumbers.AppealCeiling(G.Venue.tier);
+            card.Add(Hud.Text(full ? "At the limit: more brings no guests." : v.about, "vs-about"));
             card.Add(Hud.Text(From(v), "vs-from"));
         }
 
@@ -88,7 +89,7 @@ namespace Casino.Tycoon
         /// Seçili eşyanın panelinde, fiyatın altında: mekâna ne katar? Neonun iki yüzü alınmadan görünsün.
         public override void ItemPanel(ItemData d, VisualElement panel)
         {
-            var parts = FromItems.Select(m => (m, n: m == Mod.Appeal && HouseEdge.Of(d.type) != null ? NightNumbers.GameAppeal : Adds(d, m))).Where(x => x.n != 0).Select(x => $"{x.m.Name} {Signed(x.n)}").ToList();
+            var parts = FromItems.Select(m => (m, n: m != Mod.Appeal ? Adds(d, m) : HouseEdge.Of(d.type) != null ? NightNumbers.GameAppeal : Share(d))).Where(x => x.n != 0).Select(x => $"{x.m.Name} {Signed(x.n)}").ToList();
             if (parts.Count == 0) return;
             var line = Hud.Text(string.Join(", ", parts), "vs-adds");
             line.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/VenueStats"));
