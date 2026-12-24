@@ -21,7 +21,7 @@ namespace Casino.Tests
             foreach (var p in built.partMeshes) { var g = new GameObject(p.kind); g.transform.SetParent(root.transform, false); g.transform.localPosition = p.pos; }
             b = TableBets.Of(root.transform, built, seed); taken = new bool[b.Count];
         }
-        void Run(float seconds, float dt = .02f) { for (float t = 0; t < seconds; t += dt) b.Step(dt, taken, true); }
+        void Run(float seconds, float dt = .02f) { for (float t = 0; t < seconds; t += dt) b.Step(dt, taken); }
         Transform Part(string name) => root.transform.Find(name);
         bool On(string name) => Part(name).gameObject.activeSelf;
         Vector3 Bet(int i) => Part(TableBets.Bet(i)).localPosition;
@@ -112,7 +112,7 @@ namespace Casino.Tests
         [TestCase("hilo")] [TestCase("barbut")] public void Leaving_in_the_middle_of_a_hand_is_safe(string type)
         {
             Table(type); taken[0] = taken[1] = true; Run(.1f); int n = b.Chips(1); b.Played(0, -9); b.Played(1, -9); Run(.7f); taken[0] = false; Run(.02f); Assert.IsFalse(b.Shown(0)); Run(Pay); Assert.AreEqual(n + 2, b.Chips(1));
-            Run(Whole); b.Played(1, 9); Run(.7f); taken[1] = false; Run(.02f); Assert.IsFalse(b.Shown(1)); Assert.IsTrue(b.Toss.Playing && On(TableBets.Bet(1)), "kalkanın bahsi elin sonunu bekler"); float far = Flat(Bet(1) - built.bank); Run(TableThrow.Seconds - .7f + .3f); Assert.IsTrue(On(TableBets.Bet(1))); Assert.Less(Flat(Bet(1) - built.bank), far * .7f, "kasaya gidiyor"); Run(.4f); Assert.IsFalse(On(TableBets.Bet(1)) || On(TableThrow.Mark)); taken[0] = true; b.Step(.02f, taken, true); b.Played(0, -9); n = b.Chips(0); Run(Pay); Assert.AreEqual(Mathf.Min(n + 2, TableBets.Most), b.Chips(0));
+            Run(Whole); b.Played(1, 9); Run(.7f); taken[1] = false; Run(.02f); Assert.IsFalse(b.Shown(1)); Assert.IsTrue(b.Toss.Playing && On(TableBets.Bet(1)), "kalkanın bahsi elin sonunu bekler"); float far = Flat(Bet(1) - built.bank); Run(TableThrow.Seconds - .7f + .3f); Assert.IsTrue(On(TableBets.Bet(1))); Assert.Less(Flat(Bet(1) - built.bank), far * .7f, "kasaya gidiyor"); Run(.4f); Assert.IsFalse(On(TableBets.Bet(1)) || On(TableThrow.Mark)); taken[0] = true; b.Step(.02f, taken); b.Played(0, -9); n = b.Chips(0); Run(Pay); Assert.AreEqual(Mathf.Min(n + 2, TableBets.Most), b.Chips(0));
         }
 
         [Test] public void Results_that_come_during_a_throw_wait_for_the_next()
@@ -123,8 +123,8 @@ namespace Casino.Tests
         /// 3x hızda ve takılan karede de aynı yere varır; duraklatınca kımıldamaz.
         [TestCase("hilo", .5f)] [TestCase("barbut", .5f)] [TestCase("barbut", .15f)] [TestCase("hilo", .004f)] public void Speed_and_pause_do_not_break_it(string type, float dt)
         {
-            Table(type); taken[0] = true; Run(.1f); int n = b.Chips(0); var line = Bet(0); b.Played(0, -9); b.Step(dt, taken, true); var all = root.transform.Cast<Transform>().ToList(); var at = all.Select(t => (t.localPosition, t.localRotation)).ToList();
-            for (int i = 0; i < 50; i++) b.Step(0, taken, true); Assert.AreEqual(at, all.Select(t => (t.localPosition, t.localRotation)).ToList());
+            Table(type); taken[0] = true; Run(.1f); int n = b.Chips(0); var line = Bet(0); b.Played(0, -9); b.Step(dt, taken); var all = root.transform.Cast<Transform>().ToList(); var at = all.Select(t => (t.localPosition, t.localRotation)).ToList();
+            for (int i = 0; i < 50; i++) b.Step(0, taken); Assert.AreEqual(at, all.Select(t => (t.localPosition, t.localRotation)).ToList());
             Run(4, dt); Assert.AreEqual(n + 2, b.Chips(0)); Assert.Less((Bet(0) - line).magnitude, .001f); Assert.IsTrue(b.Toss.Landed);
         }
 

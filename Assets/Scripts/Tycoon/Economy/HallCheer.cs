@@ -16,8 +16,8 @@ namespace Casino.Tycoon
         /// Dolu kumarhanede büyük kazanç sık gelir. Aynı köşe bu kadar saniye yeniden dönüp bakmaz, salonda da iki tepkinin arası en az bu kadar olur.
         public const float RestHere = 7, RestHall = 1.5f;
 
-        /// Makinenin ekranı sonucu bu kadar saniyede gösterir (ScreenArt.End, slotta üç makara). Sonuç görünmezse tepki en geç bu kadar bekler.
-        public const float Machine = 1.1f, Latest = 5.5f;
+        /// Sonuç görünmezse tepki en geç bu kadar bekler.
+        public const float Latest = 5.5f;
 
         class Win { public Agent who; public PlacedItem item; public int seat; public float at; }
         readonly List<Win> waiting = new();
@@ -61,12 +61,8 @@ namespace Casino.Tycoon
         }
 
         static bool Playing(Agent a, PlacedItem item) => item && a.Using && a.seat.item == item;
-        static bool Shown(Win w, float passed)
-        {
-            if (w.item.Ball != null) return !w.item.Ball.Spinning;
-            if (w.item.Bets?.Toss is { } toss) return toss.Landed && w.item.Bets.InHand(w.seat) && w.item.Bets.Won(w.seat);
-            return passed >= (w.item.Screens.Count > 0 ? Machine : 0);
-        }
+        /// Top düştü, kart açıldı, zar durdu ya da makinenin ekranı sonucu gösterdi mi?
+        static bool Shown(Win w, float passed) => w.item.Told(w.seat, passed);
 
         /// Kazanan sevinir. Çevresi de tepki verdiyse true. Daha masaya varmamış olan yalnız simgesini alır.
         public bool React(Agent a, PlacedItem item, float now)

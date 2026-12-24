@@ -26,7 +26,20 @@ namespace Casino
         public Tycoon.TableBets Bets { get; private set; }
         readonly List<bool> taken = new();
         /// Bu masada bir el oynandı (NightFloor). Kart ve zar burada değil, hemen ardından gelen sonuçla başlar (TableBets.Played): sonuca uymaları gerekir.
-        public void Hand() { Ball?.Throw(Random.Range(0, Tycoon.RouletteBall.Pockets)); if (Bets?.Toss != null) Bets.SevenToHouse = Tycoon.HouseEdge.RuleOf(data) == 1; }
+        public void Hand() { Ball?.Throw(Random.Range(0, Tycoon.RouletteBall.Pockets)); /* gözü sonuca göre masa seçer */ if (Bets?.Toss != null) Bets.SevenToHouse = Tycoon.HouseEdge.RuleOf(data) == 1; }
+        /// Oynayanların ve krupiyenin sağ eli fişe, karta, zara ya da topa uzanır. Sevinen, üzülen ve kavga eden kendi pozunda kalır.
+        void Hands()
+        {
+            for (int i = 0; i < seats.Count; i++)
+                if (seats[i].user is { } u && u && u.Using && u.body.act is Act.PlayTable or Act.Deal) Tycoon.HandReach.To(u, visual.TransformPoint(seats[i].IsStaff ? Bets.DealerHand : Bets.HandOf(i)));
+        }
+        /// Sandalyedekinin son sonucu masada ya da makinenin ekranında görünüyor mu (HallCheer)? passed: elin oynanmasından beri geçen saniye.
+        public bool Told(int seat, float passed)
+        {
+            if (Bets != null) return seat < 0 || seat >= Bets.Count || Bets.Told(seat);
+            var s = Screen ? Screen : seat >= 0 && seat < Screens.Count ? Screens[seat] : null;
+            return !s || passed > 0 && s.Told; // ekran eli bir an sonra alır
+        }
         /// Tuvalet kabininin kapısı kaç derece açık?
         public float DoorOpen { get; private set; }
         Transform door; bool inside; float doorHold;
@@ -76,13 +89,13 @@ namespace Casino
             var body = Mats.Spawn(d.type, built.mesh, built.subs, visual);
             foreach (var (kind, mesh, subs, p) in built.partMeshes) { if (GameMode.HouseEdge ? kind == Tycoon.TableBets.Still : Tycoon.TableBets.IsLive(kind)) continue; var t = Mats.Spawn(kind, mesh, subs, visual, p).transform; if (kind == "wheel") wheel = t; else if (kind == "hour") hour = t; else if (kind == "minute") minute = t; else if (kind == "flip") { flip = t; flipAt = p; } else if (kind == "fortune") fortune = t; else if (kind == "door") door = t; else if (kind == "die0") { die[0] = t; dieAt[0] = p; } else if (kind == "die1") { die[1] = t; dieAt[1] = p; } else if (kind == "screen") { Screen = t.gameObject.AddComponent<MachineScreen>(); Screen.type = d.type; Screens.Add(Screen); } else if (kind == MachineScreen.Reels(Screens.Count)) { var r = t.gameObject.AddComponent<MachineScreen>(); r.type = d.type; r.look = d.variant == 4 ? Screens.Count % 4 : d.variant; Screens.Add(r); } }
             Ball = null; if (wheel && visual.Find("ball") is { } ball) { if (GameMode.HouseEdge) Ball = new Tycoon.RouletteBall(wheel, ball, d.id); else ball.SetParent(wheel, true); } // eski modlarda top çarkla döner
-            Bets = GameMode.HouseEdge ? Tycoon.TableBets.Of(visual, built, d.id) : null; if (Bets?.Toss != null) flip = die[0] = die[1] = null; // kartı ve zarı el oynatır, zamanlayıcı değil
+            Bets = GameMode.HouseEdge ? Tycoon.TableBets.Of(visual, built, d.id, Ball) : null; if (Bets?.Toss != null) flip = die[0] = die[1] = null; // kartı ve zarı el oynatır, zamanlayıcı değil
             foreach (var l in built.lights) Mats.AddLight(visual, l);
             visual.GetComponentsInChildren(lights);
             if (!col) col = gameObject.AddComponent<MeshCollider>(); col.sharedMesh = built.mesh;
             for (int i = places.Count; i < seats.Count; i++) { var u = seats[i].user; seats[i].user = null; if (u) u.LoseSeat(); }
             while (seats.Count > places.Count) seats.RemoveAt(seats.Count - 1);
-            for (int i = 0; i < places.Count; i++) { if (i >= seats.Count) seats.Add(new Seat { item = this }); if (seats[i].user && seats[i].spec.kind != places[i].kind) { var u = seats[i].user; seats[i].user = null; u.LoseSeat(); } seats[i].spec = places[i]; }
+            for (int i = 0; i < places.Count; i++) { if (i >= seats.Count) seats.Add(new Seat { item = this }); if (seats[i].user && seats[i].spec.kind != places[i].kind) { var u = seats[i].user; seats[i].user = null; u.LoseSeat(); } seats[i].spec = Bets != null ? Tycoon.TableBets.Placed(built, places[i]) : places[i]; }
         }
 
         public void ReleaseSeats() { foreach (var s in seats) { var u = s.user; s.user = null; if (u) u.LoseSeat(); } }
@@ -121,7 +134,7 @@ namespace Casino
             float t = pop, k = t >= 1 ? 1 : 1 + 1.9f * Mathf.Pow(t - 1, 3) + .9f * Mathf.Pow(t - 1, 2); k = Mathf.Lerp(.7f, 1, k);
             visual.localScale = new Vector3(Mathf.Lerp(1, 2 - k, .4f), k, Mathf.Lerp(1, 2 - k, .4f)); if (!def.wall) visual.localRotation = Quaternion.Euler(0, yawLag, 0);
             if (Ball != null) Ball.Step(Sim.Dt, Crowd.I && Crowd.I.HasPlayers(this) && !GameMode.Dark); else if (wheel) { wheelSpeed = Mathf.Lerp(wheelSpeed, 60 + 260 * Mathf.PerlinNoise(Sim.Clock * .15f, data.id), .02f); wheel.Rotate(0, wheelSpeed * Sim.Dt, 0); }
-            if (Bets != null) { taken.Clear(); foreach (var s in seats) taken.Add(!s.IsStaff && s.user && s.user.Seated); Bets.Step(Sim.Dt, taken, Ball == null || !Ball.Spinning); }
+            if (Bets != null) { taken.Clear(); foreach (var s in seats) taken.Add(!s.IsStaff && s.user && s.user.Seated); Bets.Step(Sim.Dt, taken); Hands(); }
             if (flip || die[0] || fortune) Play(); Swing(Sim.Dt);
             if (hour && GameMode.HouseEdge) { float now = Tycoon.Game.I.Minutes; minutes = Mathf.Abs(now - minutes) > 30 ? now : Mathf.MoveTowards(minutes, now, Time.deltaTime * 30); minute.localRotation = Quaternion.Euler(0, 0, -minutes % 60 * 6); hour.localRotation = Quaternion.Euler(0, 0, -minutes % 720 * .5f); }
             else if (hour) { var n = System.DateTime.Now; minute.localRotation = Quaternion.Euler(0, 0, -(n.Minute * 6 + n.Second * .1f)); hour.localRotation = Quaternion.Euler(0, 0, -(n.Hour % 12 * 30 + n.Minute * .5f)); }

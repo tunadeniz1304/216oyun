@@ -98,6 +98,13 @@ namespace Casino
             k.Push(V(x, y, z), yaw); k.Box(V(0, .003f, 0), V(.075f, .005f, .11f), Pal.White, .001f); k.Decal(face < 0 ? "cardback" : "card" + face % 4, 0, .0065f, 0, .07f, .105f); k.Pop();
         }
 
+        /// Dağıtılan tek kart, ortasından döner: üstü yüz, altı sırt. Yönünü ve yüzünü TableCards verir.
+        static void LiveCard(Shape s, string kind, Vector3 at, int face)
+        {
+            var k = s.Part(kind, at); k.Box(Vector3.zero, V(.075f, .005f, .11f), Pal.White, .001f); k.Decal("card" + face, 0, .0035f, 0, .07f, .105f);
+            k.Print("cardback", V(0, -.0035f, 0), V(-.07f, 0, 0), V(0, 0, .105f), Vector3.down);
+        }
+
         static void Glass(MeshKit k, float x, float y, float z, Pal drink)
         {
             k.Lathe(new[] { P(0, 0), P(.026f, 0), P(.03f, .055f), P(0, .055f) }.Shift(x, y, z, k), 10, drink); EndShift(k);
@@ -225,7 +232,7 @@ namespace Casino
             for (int i = 0; i < n; i++)
             {
                 float x = Lerp(x0 + .1f, L / 2 - .25f, n == 1 ? .5f : i / (n - 1f)); SeatAt(s, V(x, 0, -W / 2 - .2f), 0, s.FabricOf(), s.d.variant == 1, SeatKind.Table);
-                Bets(s, i, V(x, y, -W / 2 + .18f), V(x, y + .002f, -.04f));
+                Bets(s, i, V(x, y, -W / 2 + .18f), V(x + .075f, y, -W / 2 + .18f));
             }
             s.o.bank = V(wx + .43f, y, W / 2 - .3f); s.o.layout = Rect.MinMaxRect(x0 + .08f, -.04f - ld * .28f, x1 - .08f, -.04f + ld * .4f);
             s.Seat(V(wx + .75f, 0, W / 2 + .26f), 180, 0, SeatKind.Dealer);
@@ -244,7 +251,7 @@ namespace Casino
             k.Push(V(L * .36f, y, back - .16f), Quaternion.Euler(0, -25, 0)); k.Box(V(0, .02f, 0), V(.08f, .04f, .06f), Pal.DarkGray); k.Push(V(0, .14f, 0), Quaternion.Euler(12, 0, 0)); k.Box(Vector3.zero, V(.2f, .16f, .02f), Pal.Charcoal, .008f); k.Print("belly0", V(0, 0, -.0115f), V(.17f, 0, 0), V(0, .13f, 0), Vector3.back, Sub.Screen); k.Pop(); k.Pop();
             // eski modlarda kart ve fişler hep aynı durur; House Edge'de oyuncularla gelir gider (TableBets)
             var still = s.Part(Tycoon.TableBets.Still, Vector3.zero); Card(still, -.05f, y + .002f, back - .36f, 4, 1); Card(still, .045f, y + .002f, back - .36f, -3, -1);
-            for (int h = 0; h < 2; h++) { var two = s.Part(Tycoon.TableBets.Dealer + h, V(0, y + .002f, back - .36f)); Card(two, -.05f, 0, 0, 4, 1 + h * 2); Card(two, .045f, 0, 0, -3, -1); }
+            for (int c = 0; c < 2; c++) LiveCard(s, Tycoon.TableBets.Dealer + c, V(-.05f + c * .095f, y + .005f, back - .36f), 0); for (int f = 0; f < Tycoon.TableCards.Faces; f++) LiveCard(s, Tycoon.TableCards.Face(f), V(0, y, 0), f);
             s.o.bank = V(0, y + .02f, back - .2f); s.o.shoe = V(-L * .36f, y + .04f, back - .3f);
             int max = Max(2, FloorToInt(L / .42f)), n = s.SeatCount(RoundToInt(L / .55f), max);
             for (int i = 0; i < n; i++)
@@ -257,7 +264,7 @@ namespace Casino
                 if (i % 2 == 0) Chips(still, sp.x, y, sp.y, 2 + i, ChipCols[i % 6]);
                 var cp = e - dir * .4f; if (i % 3 != 2) { Card(still, cp.x - .02f, y + .003f, cp.y, yaw + 6, i); Card(still, cp.x + .035f, y + .008f, cp.y + .01f, yaw - 6, i + 2); }
                 var by = sp + new Vector2(-dir.y, dir.x) * .1f; Bets(s, i, V(by.x, y, by.y), V(sp.x, y + .004f, sp.y));
-                for (int h = 0; h < 2; h++) { var two = s.Part(Tycoon.TableBets.Cards(i, h), V(cp.x, y + .003f, cp.y)); Card(two, -.02f, 0, 0, yaw + 6, i + h); Card(two, .035f, .005f, .01f, yaw - 6, i + 2 + h); }
+                for (int h = 0; h < 2; h++) LiveCard(s, Tycoon.TableBets.Cards(i, h), V(cp.x - .02f + h * .055f, y + .006f + h * .005f, cp.y + h * .01f), 0);
             }
             s.Seat(V(0, 0, back + .26f), 180, 0, SeatKind.Dealer);
             s.Foot(L + .1f, W + 1f, 0, (back - front) / 2 - .02f); s.o.height = .85f;

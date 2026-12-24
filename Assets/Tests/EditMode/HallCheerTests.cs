@@ -155,7 +155,7 @@ namespace Casino.Tests
         static float Until(HallCheer cheer, PlacedItem table, float most, System.Action onStart = null)
         {
             bool started = false; cheer.Started = _ => started = true; var taken = table.seats.Select(s => !s.IsStaff && s.user).ToList(); float t = 0;
-            for (; t < most && !started; t += .05f) { table.Ball?.Step(.05f, true); table.Bets?.Step(.05f, taken, table.Ball == null || !table.Ball.Spinning); cheer.Tick(t); }
+            for (; t < most && !started; t += .05f) { table.Ball?.Step(.05f, true); table.Bets?.Step(.05f, taken); foreach (var m in table.Screens) m.Step(.05f); cheer.Tick(t); }
             if (started) onStart?.Invoke();
             return started ? t : -1;
         }
@@ -172,7 +172,7 @@ namespace Casino.Tests
         [TestCase("barbut"), TestCase("hilo")] public void Nobody_cheers_before_the_throw_lands(string type)
         {
             var table = Put(type, 0, 0); var a = Fill(table).First(x => x.role == Role.Guest); var cheer = new HallCheer(); int seat = table.seats.IndexOf(a.seat);
-            table.Bets.Step(.05f, table.seats.Select(s => !s.IsStaff && s.user).ToList(), true); // oturdular
+            table.Bets.Step(.05f, table.seats.Select(s => !s.IsStaff && s.user).ToList()); // oturdular
             table.Hand(); table.Bets.Played(seat, -400); cheer.Won(a, table, 0);
             float at = Until(cheer, table, 9, () => { Assert.IsTrue(table.Bets.Toss.Landed); Assert.IsTrue(table.Bets.Won(seat)); });
             Assert.That(at, Is.InRange(TableThrow.Land - .1f, HallCheer.Latest - .5f), "beklemeden zar durunca");
@@ -180,9 +180,9 @@ namespace Casino.Tests
 
         [Test] public void Slot_waits_for_the_reels()
         {
-            var bank = Put("slot", 0, 0); var a = Person(Role.Guest, bank.seats.First(s => s.spec.kind == SeatKind.Slot)); var cheer = new HallCheer();
-            Assert.Greater(bank.Screens.Count, 0); Assert.GreaterOrEqual(HallCheer.Machine, ScreenArt.End(new SlotRound()), "üçüncü makara durmuş olur");
-            cheer.Won(a, bank, 0); Assert.That(Until(cheer, bank, 9), Is.InRange(HallCheer.Machine - .1f, HallCheer.Machine + .15f));
+            var bank = Put("slot", 0, 0); var a = Person(Role.Guest, bank.seats.First(s => s.spec.kind == SeatKind.Slot)); var cheer = new HallCheer(); var round = MachineGames.Reels(9, new System.Random(2));
+            cheer.Won(a, bank, 0); bank.Screens[bank.seats.IndexOf(a.seat)].Play(round); // ekran eli tepkiden sonra alır (Machines.Order)
+            Assert.That(Until(cheer, bank, 9), Is.InRange(ScreenArt.End(round) - .1f, ScreenArt.End(round) + .15f), "üçüncü makara durunca");
         }
 
         [Test] public void Wins_in_the_same_throw_are_one_cheer()
