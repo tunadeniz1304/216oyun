@@ -68,6 +68,11 @@ namespace Casino
             return l;
         }
 
+        /// Salonun yarısı kumarbazdır: ceketi beş koyu tondan gelir ki kalabalık tek renk olmasın. Tipi altın zinciri belli eder.
+        public static readonly Pal[] GamblerJackets = { Pal.Purple, Pal.RedDark, Pal.Navy, Pal.GreenDark, Pal.Black };
+        /// Esnafın yeleği. Tipi kasketi belli eder.
+        public static readonly Pal[] LocalVests = { Pal.WoodMid, Pal.WoodDark, Pal.BeigeDark, Pal.Gray, Pal.GreenDark };
+
         /// Müşteri tipi: sıradan misafirin üstüne tipin işareti. Hileci ve sivil polis yalnız ipucuyla ayrılır,
         /// bu yüzden onlarda ek Random çağrısı yoktur.
         public static Look For(GuestType t)
@@ -76,14 +81,14 @@ namespace Casino
             switch (t)
             {
                 case GuestType.Local:
-                    l.top = Pal.WoodMid; l.accent = Pal.Cream; l.bottom = Pal.DarkGray; l.jacket = false; l.sleeves = true; l.skirt = false;
+                    l.top = Pick(LocalVests); l.accent = Pal.Cream; l.bottom = Pal.DarkGray; l.jacket = false; l.sleeves = true; l.skirt = false;
                     l.hat = Hat.Cap; l.gear = Gear.Vest; l.style = Pick(Hair.Short, Hair.Side); l.mustache = Random.value < .7f;
                     break;
                 case GuestType.Tourist:
                     l.top = Pick(Pal.Yellow, Pal.Orange, Pal.Pink, Pal.Teal); l.bottom = Pal.Beige; l.jacket = false; l.sleeves = false; l.gear = Gear.Camera;
                     break;
                 case GuestType.Gambler:
-                    l.top = Pal.Purple; l.bottom = Pal.Black; l.accent = Pal.Black; l.jacket = true; l.sleeves = true; l.gear = Gear.Chain;
+                    l.top = Pick(GamblerJackets); l.bottom = Pal.Black; l.accent = Pal.Black; l.jacket = true; l.sleeves = true; l.gear = Gear.Chain;
                     break;
                 case GuestType.Cheat: l.gear = Gear.SleeveCard; break;
                 case GuestType.Undercover: l.gear = Gear.Earpiece; break;
