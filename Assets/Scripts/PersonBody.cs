@@ -6,7 +6,7 @@ namespace Casino
     public enum Act { Idle, Walk, Sit, PlayTable, PlaySlot, Drink, Deal, Tend, Piano, Sing, Cheer, Look, Serve, Note, Fight, Sad, Fix, Sweep, Post }
 
     /// Eklemli gövde ve prosedürel animasyon. Her kare hedef pozu hesaplar ve ona yumuşakça geçer.
-    public class PersonBody : MonoBehaviour
+    public partial class PersonBody : MonoBehaviour
     {
         public Look look; public Act act; public float walkSpeed; public Vector3? lookAt; public float seatHeight = .45f;
         /// Ara sahne oyuncusu: oyun dururken de hareket eder.
@@ -42,7 +42,7 @@ namespace Casino
             headFilter = hgo.GetComponent<MeshFilter>(); headRenderer = hgo.GetComponent<MeshRenderer>();
             Skin(shL, "uarm", k => PersonMesh.UpperArm(k, l), limb); Skin(shR, "uarm", k => PersonMesh.UpperArm(k, l), limb); Skin(elL, "farm", k => PersonMesh.Forearm(k, l), limb); Skin(elR, "farm", k => PersonMesh.Forearm(k, l), limb);
             Skin(legL, "thigh", k => PersonMesh.Thigh(k, l), limb); Skin(legR, "thigh", k => PersonMesh.Thigh(k, l), limb); Skin(knL, "shin", k => PersonMesh.Shin(k, l), limb); Skin(knR, "shin", k => PersonMesh.Shin(k, l), limb);
-            if (l.role == Role.Waiter) { var (m, s) = PersonMesh.Get("tray", PersonMesh.Tray); tray = Mats.Spawn("Tray", m, s, transform).transform; }
+            if (l.role == Role.Waiter && GameMode.HouseEdge) MakeTray(); else if (l.role == Role.Waiter) { var (m, s) = PersonMesh.Get("tray", PersonMesh.Tray); tray = Mats.Spawn("Tray", m, s, transform).transform; }
             if (l.role == Role.Inspector) { var (m, s) = PersonMesh.Get("notebook", PersonMesh.Notebook); tray = Mats.Spawn("Notebook", m, s, transform).transform; }
             if (l.role == Role.Janitor) Hold("Broom", PersonMesh.Broom);
             if (l.role == Role.Technician) Hold("Wrench", PersonMesh.Wrench);
@@ -142,11 +142,12 @@ namespace Casino
             if (act == Act.Sad) { o.head = new Vector3(26, slow * 6, 0); o.torso.x = 12; o.shL.x = seated ? -30 : 4; o.shR.x = seated ? -30 : 4; }
             if (act == Act.Fight) { float a = Bump(Repeat(cyc, .9f), 0, .12f, .2f, .4f), b = Bump(Repeat(cyc + .45f, .9f), 0, .12f, .2f, .4f); o.torso = new Vector3(8 + a * 8 + b * 8, (b - a) * 16, 0); o.shL = new Vector3(Lerp(-58, -96, a), 8, 0); o.shR = new Vector3(Lerp(-58, -96, b), -8, 0); o.elL.x = Lerp(-104, -8, a); o.elR.x = Lerp(-104, -8, b); o.legL.x = -14; o.legR.x = 14; o.y = Abs(Sin(t * 7)) * .02f; }
             if (look.role == Role.Inspector) { o.shL = new Vector3(-38, 14, -4); o.elL = new Vector3(-74, 0, 0); if (act == Act.Note) { o.shR = new Vector3(-46, -26 + Sin(t * 11) * 4, 0); o.elR = new Vector3(-72 + Sin(t * 13) * 5, 0, 0); float u = Bump(Repeat(cyc, 3.4f), 1.6f, 1.9f, 2.8f, 3.1f); o.head = new Vector3(Lerp(24, 2, u), Lerp(-6, slow * 26, u), 0); } }
-            if (look.role == Role.Accountant && act is not Act.Cheer) { o.shL = new Vector3(-36, 12, -6); o.elL = new Vector3(-68, 0, 0); }
+            if (look.role == Role.Accountant && act is not Act.Cheer) { o.shL = new Vector3(-36, 12, -6); o.elL = new Vector3(-68, 0, 0); if (act == Act.Note) CountBoxes(ref o, cyc); }
             if (look.role == Role.Janitor && act is not (Act.Cheer or Act.Sweep)) { o.shR = new Vector3(2, 0, 9); o.elR = new Vector3(-10, 0, 0); }
             if (look.role == Role.Technician && act is Act.Idle or Act.Look) { o.shR = new Vector3(-8, 0, 9); o.elR = new Vector3(-38, 0, 0); }
             if (look.role == Role.Waiter && act is not Act.Cheer) { o.shL = new Vector3(-34, 0, -10); o.elL = new Vector3(-62, 0, 0); if (act == Act.Serve) { } }
             if (look.role == Role.Guard && act is Act.Idle or Act.Look && look.role == Role.Guard) { o.shL = new Vector3(18, 0, -14); o.shR = new Vector3(18, 0, 14); o.elL = new Vector3(-38, 0, 46); o.elR = new Vector3(-38, 0, -46); }
+            AddGesture(ref o, cyc);
             // yaşlı hafif öne eğiktir: başı kalkık, elleri yerinde kalır. Otururken daha az, masaya girmesin
             if (look.Elder) { float b = sit || seated ? 5 : 11; o.torso.x += b; o.head.x -= b; o.shL.x -= b; o.shR.x -= b; }
             return o;
@@ -162,7 +163,7 @@ namespace Casino
             Act.Cheer => MoodFace.Happy,
             Act.Sad => MoodFace.Sad,
             Act.Fight => MoodFace.Angry,
-            _ => MoodFace.Neutral
+            _ => FaceOf(gesture) ?? MoodFace.Neutral
         };
 
         /// İfade değişince baş mesh'ini önbellekten değiştirir.
@@ -184,7 +185,7 @@ namespace Casino
         {
             hips.localPosition = new Vector3(0, .42f + cur.y, cur.z); hips.localEulerAngles = cur.hips; torso.localEulerAngles = cur.torso; head.localEulerAngles = cur.head; shL.localEulerAngles = cur.shL; shR.localEulerAngles = cur.shR; elL.localEulerAngles = cur.elL; elR.localEulerAngles = cur.elR; legL.localEulerAngles = cur.legL; legR.localEulerAngles = cur.legR; knL.localEulerAngles = cur.knL; knR.localEulerAngles = cur.knR;
             float headScale = World.I.data.people.head * (look.build == Build.None && GameMode.HouseEdge && look.role.IsStaff() ? .87f : 1f);
-            head.localScale = Vector3.one * headScale; UpdateFace(); PlaceItem();
+            head.localScale = Vector3.one * headScale; UpdateFace(); PlaceItem(); PlaceGlass();
         }
 
         /// Yürüyüş fazı gerçek adım boyuna bağlıdır; ayaklar yerde kaymaz.
@@ -192,7 +193,7 @@ namespace Casino
 
         void LateUpdate()
         {
-            float dt = real ? Min(Time.unscaledDeltaTime, .05f) : Sim.Dt; t += dt; var g = Target(); float k = 1 - Exp(-(act == Act.Walk ? 18 : 9) * Max(dt, 0)); if (dt <= 0) return;
+            float dt = real ? Min(Time.unscaledDeltaTime, .05f) : Sim.Dt; t += dt; if (dt > 0) Advance(dt); var g = Target(); float k = 1 - Exp(-(act == Act.Walk ? 18 : 9) * Max(dt, 0)); if (dt <= 0) return;
             cur.y = Lerp(cur.y, g.y, k); cur.z = Lerp(cur.z, g.z, k); void L(ref Vector3 a, Vector3 b) => a = Vector3.Lerp(a, b, k);
             L(ref cur.hips, g.hips); L(ref cur.torso, g.torso); L(ref cur.head, g.head); L(ref cur.shL, g.shL); L(ref cur.shR, g.shR); L(ref cur.elL, g.elL); L(ref cur.elR, g.elR); L(ref cur.legL, g.legL); L(ref cur.legR, g.legR); L(ref cur.knL, g.knL); L(ref cur.knR, g.knR);
             Apply();
