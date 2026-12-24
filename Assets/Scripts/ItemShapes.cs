@@ -67,12 +67,57 @@ namespace Casino
         static Vector2[] Shift(this Vector2[] p, float x, float y, float z, MeshKit k) { k.Push(V(x, y, z)); return p; }
         static void EndShift(MeshKit k) => k.Pop();
 
-        static void Bottle(MeshKit k, float x, float y, float z, Pal c, float s = 1)
+        /// kind: 0 düz, 1 kısa ve geniş, 2 uzun boyunlu, 3 köşeli sürahi. gold: altın kapak (kumarhane).
+        static void Bottle(MeshKit k, float x, float y, float z, Pal c, float s = 1, int kind = 0, bool gold = false)
         {
-            k.Push(V(x, y, z), 0, s);
-            k.Lathe(new[] { P(0, 0), P(.036f, 0), P(.038f, .01f), P(.038f, .14f), P(.014f, .19f), P(.014f, .25f), P(0, .25f) }, 10, (i, _) => i == 5 ? Pal.Gold : c);
-            k.Lathe(new[] { P(.039f, .05f), P(.039f, .11f) }, 10, Pal.Cream); k.Pop();
+            k.Push(V(x, y, z), 0, s); float top;
+            switch (kind)
+            {
+                case 1:
+                    k.Lathe(new[] { P(0, 0), P(.047f, 0), P(.051f, .012f), P(.05f, .075f), P(.034f, .112f), P(.016f, .13f), P(.016f, .155f), P(0, .155f) }, 12, c);
+                    k.Lathe(new[] { P(.0515f, .026f), P(.0515f, .064f) }, 12, Pal.White); top = .155f; break;
+                case 2:
+                    k.Lathe(new[] { P(0, 0), P(.028f, 0), P(.031f, .01f), P(.031f, .12f), P(.012f, .172f), P(.011f, .275f), P(0, .275f) }, 10, c);
+                    k.Lathe(new[] { P(.032f, .035f), P(.032f, .085f) }, 10, Pal.Cream); top = .275f; break;
+                case 3:
+                    k.Box(V(0, .058f, 0), V(.082f, .116f, .082f), c, .012f); k.Lathe(new[] { P(.028f, .114f), P(.015f, .13f), P(.017f, .158f), P(0, .158f) }, 8, c);
+                    k.Box(V(0, .055f, -.0415f), V(.044f, .044f, .004f), Pal.Cream, .001f); top = .158f; break;
+                default:
+                    k.Lathe(new[] { P(0, 0), P(.036f, 0), P(.038f, .01f), P(.038f, .14f), P(.014f, .19f), P(.014f, .25f), P(0, .25f) }, 10, (i, _) => i == 5 ? Pal.Gold : c);
+                    k.Lathe(new[] { P(.039f, .05f), P(.039f, .11f) }, 10, Pal.Cream); top = .25f; break;
+            }
+            if (kind == 3) k.Ellipsoid(V(0, top + .016f, 0), Vector3.one * .023f, gold ? Pal.Gold : Pal.MirrorBlue, 8, 6);
+            else if (gold || kind > 0) k.Lathe(new[] { P(.019f, top - .028f), P(.019f, top + .006f), P(0, top + .006f) }, 8, gold ? Pal.Gold : kind == 1 ? Pal.WoodDark : Pal.Black);
+            k.Pop();
         }
+
+        /// Boş viski bardağı: camı saydam, dibi ve ağzı açık renk ki uzaktan da seçilsin.
+        static void Tumbler(MeshKit k, float x, float y, float z)
+        {
+            k.Push(V(x, y, z)); k.Lathe(new[] { P(.025f, 0), P(.025f, .012f), P(0, .012f) }, 10, Pal.LightGray); k.Lathe(new[] { P(.03f, .076f), P(.034f, .08f), P(.031f, .082f) }, 10, Pal.White);
+            var old = k.S; k.S = Sub.Glass; k.Lathe(new[] { P(.026f, 0), P(.032f, .08f) }, 10, Pal.White); k.S = old; k.Pop();
+        }
+        /// Ayaklı kadeh.
+        static void Goblet(MeshKit k, float x, float y, float z)
+        {
+            k.Push(V(x, y, z)); k.Lathe(new[] { P(.026f, 0), P(.026f, .005f), P(.005f, .01f), P(.004f, .07f), P(.018f, .08f), P(0, .08f) }, 10, Pal.LightGray); k.Lathe(new[] { P(.026f, .143f), P(.029f, .147f), P(.026f, .149f) }, 10, Pal.White);
+            var old = k.S; k.S = Sub.Glass; k.Lathe(new[] { P(.012f, .078f), P(.03f, .1f), P(.027f, .147f) }, 10, Pal.White); k.S = old; k.Pop();
+        }
+        static void IceBucket(MeshKit k, float x, float y, float z, Pal metal)
+        {
+            k.Push(V(x, y, z)); k.Lathe(new[] { P(0, 0), P(.045f, 0), P(.05f, .008f), P(.062f, .11f), P(.067f, .114f), P(.062f, .118f), P(.056f, .1f), P(0, .1f) }, 16, metal);
+            for (int i = 0; i < 5; i++) { k.Push(V(Sin(i * 1.26f) * .03f, .108f + i % 2 * .008f, Cos(i * 1.26f) * .03f), i * 37); k.Box(Vector3.zero, V(.028f, .026f, .028f), i % 2 == 0 ? Pal.White : Pal.MirrorBlue, .004f); k.Pop(); }
+            for (int e = -1; e <= 1; e += 2) k.Ellipsoid(V(e * .063f, .085f, 0), V(.01f, .014f, .014f), metal, 6, 4); k.Pop();
+        }
+        /// Katlanmış havlu, ortasında renkli şerit.
+        static void Towel(MeshKit k, float x, float y, float z, Pal stripe)
+        {
+            for (int i = 0; i < 2; i++) k.Box(V(x + i * .004f, y + .014f + i * .026f, z), V(.13f, .026f, .1f), Pal.White, .01f); k.Box(V(x + .004f, y + .0405f, z), V(.024f, .028f, .103f), stripe, .01f);
+        }
+
+        /// Modeli bulunduğu yere göre değişen eşya: içki rafı kumarhanede aynalı ve altın kapaklıdır. Ayrı ürün değildir, fiyatı ve etkisi aynı. Model önbelleğinin anahtarına eklenir.
+        public static string Local(ItemData d) => d.type == "barshelf" && InCasino ? "|casino" : "";
+        static bool InCasino => GameMode.HouseEdge && Tycoon.Game.I?.Venue is { } v && v.hall.room.look == Tycoon.CasinoVenue.Look;
 
         /// Kumaş yüzeyli masa gövdesi: ayak, etek, yastıklı kenar, çuha.
         static void TableBody(MeshKit k, Vector2[] o, Vector2[] foot, Pal felt, Pal wood, Pal rail, float railW)
@@ -275,7 +320,7 @@ namespace Casino
             k.Box(V(0, .05f, .1f), V(L - .02f, .1f, .5f), Pal.WoodBlack, .015f); int p = Max(2, RoundToInt(L / .6f));
             for (int i = 0; i < p; i++) { float x = (i - (p - 1) / 2f) * (L - .12f) / p; k.Box(V(x, .43f, -.135f), V((L - .12f) / p - .08f, .5f, .02f), s.A, .012f); }
             k.Rod(V(-L / 2 + .05f, .16f, -.22f), V(L / 2 - .05f, .16f, -.22f), .018f, Pal.Gold); for (int i = 0; i <= p; i++) { float x = -L / 2 + .1f + i * (L - .2f) / p; k.Rod(V(x, .16f, -.22f), V(x, .13f, -.13f), .012f, Pal.Gold, 6); }
-            Pal[] bc = { Pal.GreenDark, Pal.Orange, Pal.RedDark, Pal.Teal }; for (int i = 0; i < 3; i++) Bottle(k, -L / 2 + .22f + i * .1f, h, .24f, bc[i]);
+            Pal[] bc = { Pal.GreenDark, Pal.Orange, Pal.RedDark, Pal.Teal }; for (int i = 0; i < 3; i++) Bottle(k, -L / 2 + .22f + i * .11f, h, .24f, bc[i], 1, i + 1);
             k.Cylinder(V(L * .22f, h, .2f), .05f, .02f, Pal.Gold); k.Rod(V(L * .22f, h, .2f), V(L * .22f, h + .2f, .2f), .02f, Pal.Gold); k.Rod(V(L * .22f, h + .19f, .2f), V(L * .22f, h + .19f, .08f), .014f, Pal.Gold, 6); k.Rod(V(L * .22f, h + .2f, .2f), V(L * .22f, h + .31f, .23f), .016f, Pal.Red, 6);
             int max = Max(1, FloorToInt(L / .5f)), n = s.SeatCount(FloorToInt(L / .72f), max);
             for (int i = 0; i < n; i++) { float x = (i - (n - 1) / 2f) * L / n; Stool(k, V(x, 0, -.52f), 0, s.A, .56f); s.Seat(V(x, 0, -.52f), 0, .57f, SeatKind.Bar); if (i % 2 == 0) Glass(k, x + .08f, h, -.1f, i % 4 == 0 ? Pal.Orange : Pal.Red); }
@@ -287,14 +332,48 @@ namespace Casino
             var k = s.k; float L = s.L; k.Box(V(0, 1f, .13f), V(L, 2f, .06f), s.B, .015f); k.Box(V(0, .4f, 0), V(L, .8f, .32f), s.B, .02f); k.Box(V(0, .82f, -.01f), V(L + .04f, .04f, .36f), Pal.WoodBlack, .01f); k.Box(V(0, 2.02f, .02f), V(L + .06f, .08f, .3f), s.B, .02f);
             for (int e = -1; e <= 1; e += 2) k.Box(V(e * (L / 2 - .03f), 1.4f, .02f), V(.06f, 1.2f, .26f), s.B, .012f);
             for (int e = -1; e <= 1; e += 2) k.Box(V(e * L / 4, .42f, -.165f), V(L / 2 - .1f, .6f, .02f), Pal.WoodMid, .012f);
-            Pal[] c = { Pal.GreenDark, Pal.Orange, Pal.RedDark, Pal.Teal, Pal.Yellow, Pal.Navy, Pal.Purple }; int n = FloorToInt((L - .2f) / .11f);
+            bool gold = InCasino;
+            if (gold)
+            {
+                k.Box(V(0, 1.41f, .095f), V(L - .14f, 1.1f, .012f), Pal.MirrorBlue, .003f); // ayna
+                for (int e = -1; e <= 1; e += 2) k.Box(V(e * (L / 2 - .064f), 1.41f, .085f), V(.018f, 1.12f, .016f), Pal.Gold, .004f);
+                k.Box(V(0, 2.02f, -.133f), V(L + .064f, .03f, .012f), Pal.Gold, .004f);
+            }
+            Pal[] c = { Pal.GreenDark, Pal.Orange, Pal.RedDark, Pal.Teal, Pal.Yellow, Pal.Navy, Pal.Purple };
             for (int r = 0; r < 3; r++)
             {
-                float y = .84f + r * .38f; if (r > 0) k.Box(V(0, y - .01f, .02f), V(L - .1f, .025f, .22f), Pal.WoodLight, .006f);
-                k.S = Sub.Glow; k.Box(V(0, y + .33f, .095f), V(L - .14f, .012f, .01f), Pal.GlowWarm, .002f); k.S = Sub.Palette;
-                for (int i = 0; i < n; i++) if ((i * 7 + r * 3) % 6 != 0) Bottle(k, (i - (n - 1) / 2f) * .11f, y, .02f, c[(i * 3 + r * 2) % 7], .95f + (i * 5 % 3) * .08f);
+                float y = .84f + r * .38f, end = L / 2 - .1f; if (r > 0) k.Box(V(0, y - .01f, .02f), V(L - .1f, .025f, .22f), Pal.WoodLight, .006f);
+                if (r > 0 && gold) k.Box(V(0, y - .01f, -.094f), V(L - .1f, .029f, .01f), Pal.Gold, .003f);
+                k.S = Sub.Glow; k.Box(V(0, y + .33f, gold ? .078f : .095f), V(L - .14f, .012f, .01f), Pal.GlowWarm, .002f); k.S = Sub.Palette;
+                if (r == 0) { BarGlasses(k, -end, end, y, gold); continue; }
+                // aynı biçimden iki ya da üç şişe yan yana, sonra bir boşluk
+                float x = -end;
+                for (int g = r; ; g++)
+                {
+                    int kind = (g * 3 + r) % 4, count = 2 + (g + r) % 2; float step = kind == 1 ? .115f : kind == 3 ? .1f : kind == 2 ? .078f : .09f;
+                    if (x + count * step > end + .02f) { if (x + step <= end + .02f) Bottle(k, x + step / 2, y, .02f, c[(g * 3 + r) % 7], 1, 2, gold); break; }
+                    for (int i = 0; i < count; i++) Bottle(k, x + (i + .5f) * step, y, .02f + (i % 2) * .025f, c[(g * 3 + r * 2 + i / 2 * 2) % 7], .97f + (g * 5 + i) % 3 * .05f, kind, gold);
+                    x += count * step + .045f;
+                }
             }
             s.Light(V(0, 1.4f, -.35f), Pal.GlowWarm, 2.4f, 1.2f); s.Foot(L + .04f, .36f); s.o.height = 2.05f;
+        }
+
+        /// Rafın altı: bardaklar öbek öbek, aralarında buzluk ve havlu.
+        static void BarGlasses(MeshKit k, float from, float to, float y, bool gold)
+        {
+            const float wide = .27f; int n = Max(1, FloorToInt((to - from + .06f) / wide));
+            for (int i = 0; i < n; i++)
+            {
+                float x = from + (to - from) * (i + .5f) / n;
+                switch (i % 4)
+                {
+                    case 0: for (int a = 0; a < 6; a++) Tumbler(k, x + (a % 3 - 1) * .072f, y, .055f - a / 3 * .078f); break;
+                    case 1: IceBucket(k, x - .03f, y, .01f, gold ? Pal.Gold : Pal.Steel); Tumbler(k, x + .075f, y, -.02f); break;
+                    case 2: for (int a = 0; a < 5; a++) Goblet(k, x + (a - 2) * .056f, y, a % 2 == 0 ? .05f : -.025f); break;
+                    default: Towel(k, x - .02f, y, .02f, gold ? Pal.Gold : Pal.RedDark); break;
+                }
+            }
         }
 
         public static void Cashier(Shape s)

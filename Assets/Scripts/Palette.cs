@@ -18,7 +18,8 @@ namespace Casino
         GlowWarm, GlowRed, GlowBlue, GlowPink, GlowGreen, GlowWhite,
         Brick, BrickDark, Plaster, PlasterDark, Asphalt, RoadLine, Curb, Zinc, Iron, CarBlue,
         WallViolet, WallMidnight, WallMagenta, GlowPurple, // gece kulübü
-        WallVelvet, WallIvory, // kumarhane; yeni renk hep sona eklenir
+        WallVelvet, WallIvory, // kumarhane
+        Copper, // semaver; yeni renk hep sona eklenir, sonra Casino > Kurulumu Yenile
         Count
     }
 
@@ -46,7 +47,7 @@ namespace Casino
             (Pal.GlowWarm,"#FFDC96",0,0),(Pal.GlowRed,"#FF5550",0,0),(Pal.GlowBlue,"#62C8FF",0,0),(Pal.GlowPink,"#FF7FB4",0,0),(Pal.GlowGreen,"#7DF29B",0,0),(Pal.GlowWhite,"#FFF6E2",0,0),
             (Pal.Brick,"#A65C44",0,.1f),(Pal.BrickDark,"#83473A",0,.1f),(Pal.Plaster,"#D8CBB2",0,.08f),(Pal.PlasterDark,"#B9A98E",0,.08f),(Pal.Asphalt,"#3A4350",0,.15f),(Pal.RoadLine,"#C8BE9C",0,.1f),(Pal.Curb,"#8D939C",0,.12f),(Pal.Zinc,"#BCC5CA",.25f,.6f),(Pal.Iron,"#33353D",.15f,.4f),(Pal.CarBlue,"#2C4F8E",.1f,.6f),
             (Pal.WallViolet,"#4B2F7C",0,.12f),(Pal.WallMidnight,"#262440",0,.12f),(Pal.WallMagenta,"#8A2E6E",0,.12f),(Pal.GlowPurple,"#A65BFF",0,0),
-            (Pal.WallVelvet,"#6E1427",0,.12f),(Pal.WallIvory,"#E9D5A4",0,.12f),
+            (Pal.WallVelvet,"#6E1427",0,.12f),(Pal.WallIvory,"#E9D5A4",0,.12f),(Pal.Copper,"#C0693A",.25f,.6f),
         };
 
         static Color[] cols;

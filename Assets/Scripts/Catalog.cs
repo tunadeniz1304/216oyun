@@ -104,7 +104,7 @@ namespace Casino
         static readonly Dictionary<string, Built> cache = new();
         public static Built Build(ItemData d)
         {
-            string key = d.ShapeKey;
+            string key = d.ShapeKey + Shapes.Local(d);
             if (cache.TryGetValue(key, out var b) && b.mesh) return b;
             var def = Get(d.type); b = new Built();
             var s = new Shape { k = b.kit, o = b, d = d, def = def, A = Pick(def.a, d.colA), B = Pick(def.b, d.colB) };
