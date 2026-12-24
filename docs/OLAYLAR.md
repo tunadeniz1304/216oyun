@@ -1,9 +1,9 @@
-# Olaylar: 43 olay, 9 grup
+# Olaylar: 44 olay, 9 grup
 
 22 Aralık 2026. Ekibin seçtiği son liste. 7 olay rafa kalktı, onlar en altta.
 
 - **Anlık olay** (12 tane): gece oynarken ikon çıkar, tıklarsınız.
-- **Kart** (31 tane): oyun durur, seçeneklerden birini seçersiniz. Dökümana göre gecede 0-2 kart çıkar.
+- **Kart** (32 tane): oyun durur, seçeneklerden birini seçersiniz. Dökümana göre gecede 0-2 kart çıkar.
 - **✓** işareti: benzeri şu anki oyunda ya da 7 Gece modunda var (11 tane).
 
 Hangi grubun hangi işte yapılacağı [ISLER.md](ISLER.md) dosyasında.
@@ -118,7 +118,7 @@ Sonraki karşılaşmalar ve bütün diğer olaylar rastgele gelir.
 
 **Nasıl denetlersiniz:** Tefeciden borç alıp ödemeyin: adamları gelmeli. Fedai yokken “diren” seçilememeli.
 
-## 8. Rakipler (6 olay)
+## 8. Rakipler (7 olay)
 
 Önce hazır olması gerekenler: sıralama, 3 rakip mekân.
 
@@ -128,8 +128,9 @@ Sonraki karşılaşmalar ve bütün diğer olaylar rastgele gelir.
 | 8.2 | Rakip “orası hileli” diyor | Kart | 2. mekândan | Hakkınızda yalan söylenti yayılır. | Gazeteye ilan ver / karşı söylenti çıkar / görmezden gel. | - |
 | 8.3 | Rakip en iyi krupiyeni istiyor | Kart | 2. mekândan | Rakip, çalışanınıza daha çok para teklif eder. | Karşı teklif yap / bırak gitsin / tehdit et (ısı artar). | - |
 | 8.4 | Haftanın iddiası | Kart | 1. mekândan | Rakip patron telefon eder: “Bu hafta kim daha çok kazanacak?” | Kabul et (kazanan para ve itibar alır) / geç. | Dökümanda yoktu, ek öneriydi. |
-| 8.5 | Rakip müşterini çekiyor | Kart | 1. mekândan | Liman Kahvesi bedava çay dağıtıyor. | Sen de ikram et / görmezden gel (o gece müşteri azalır). | Dökümanda yoktu, ek öneriydi. |
+| 8.5 | Rakip müşterini çekiyor | Kart | Yalnız 1. ve 2. mekân | Liman Kahvesi bedava çay dağıtıyor. | Sen de ikram et / görmezden gel (o gece müşteri azalır). | Dökümanda yoktu, ek öneriydi. |
 | 8.6 | Rakibi polis bastı | Kart | 1. mekândan | Rakibin müşterileri size yönelir ama polis de semttedir. | Kapıyı aç (çok müşteri, ısı artar) / bu gece sakin çalış. | Dökümanda yoktu, ek öneriydi. |
+| 8.7 | Rakibin gösteri gecesi | Kart | 3. mekândan | Altın Saray ünlü bir şarkıcı çıkarıyor. | Sen de gösteri yap / görmezden gel (o gece müşteri azalır). | Bedava çayın kumarhanedeki karşılığı (#424). |
 
 **Nasıl denetlersiniz:** İddiayı kazanın ve kaybedin: sıralama ve itibar değişmeli.
 

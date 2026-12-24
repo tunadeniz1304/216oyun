@@ -42,6 +42,8 @@ namespace Casino.Tycoon
         public const float EnviedWeight = 1.5f;
         // 8.1 fiyat kırma
         public static readonly int[] Cut = { 60, 150, 400 }, Advertise = { 150, 400, 1000 };
+        /// Fiyat indirilen gece: gelen müşteri ve bütün oyunların kasa payı.
+        public const float CutDemand = 1.1f, CutEdge = .95f;
         public const int AdvertNights = 3, SabotageHeat = 10;
         public const float AdvertDemand = 1.15f, AdvertAppeal = -2, SabotageReputation = -8, SabotageAppeal = -3;
         // 8.2 "orası hileli"
@@ -53,9 +55,13 @@ namespace Casino.Tycoon
         // 8.4 haftanın iddiası
         public static readonly int[] Stake = { 200, 600, 1500 };
         public const int BetWon = 4, BetLost = -3;
-        // 8.5 bedava çay
-        public static readonly int[] Treat = { 40, 100, 250 };
+        // 8.5 bedava çay: küçük kahve kumarhanenin müşterisini çekemez, son mekânı 2
+        public const int TeaUntil = 2;
+        public static readonly int[] Treat = { 40, 100 };
         public const float TeaDemand = .75f;
+        // 8.7 gösteri gecesi: çayın 3. mekândaki karşılığı
+        public const int ShowTier = 3, ShowCost = 1200;
+        public const float ShowDemand = .8f;
         // 8.6 rakibe baskın
         public const float RaidReputation = -8, RaidGuests = .5f, CrowdDemand = 1.4f;
         public const int CrowdHeat = 10;
@@ -111,10 +117,13 @@ namespace Casino.Tycoon
             public bool news;
             public Bet bet = new();
             /// Kartların süreli etkileri: etkinin (son) gecesi, 0: yok.
-            public int advertsUntil, teaNight, crowdNight, raidNight;
+            public int advertsUntil, teaNight, crowdNight, raidNight, cutNight, showNight;
             /// raidNight gecesi basılan rakip.
             public string raided;
         }
+
+        /// Bu gece bütün oyunların kasa payı kaçla çarpılır? Gecenin planı okur (NightShift).
+        public static readonly Mod EdgeTimes = new("House edge", 1);
 
         /// Sıralamada bizim satırımızın anahtarı.
         public const string Us = "us";
@@ -175,7 +184,7 @@ namespace Casino.Tycoon
         /// Kart etkileri eski mekânda kalır, iddia sürer.
         public override void MovedIn()
         {
-            Data.advertsUntil = Data.teaNight = Data.crowdNight = Data.raidNight = 0;
+            Data.advertsUntil = Data.teaNight = Data.crowdNight = Data.raidNight = Data.cutNight = Data.showNight = 0;
             Compare();
         }
 
@@ -256,6 +265,10 @@ namespace Casino.Tycoon
             if (Data.advertsUntil >= G.Night) m.Times(Mod.Demand, RivalNumbers.AdvertDemand, "Adverts");
             if (Data.teaNight == G.Night) m.Times(Mod.Demand, RivalNumbers.TeaDemand, "Free tea next door");
             if (Data.crowdNight == G.Night) m.Times(Mod.Demand, RivalNumbers.CrowdDemand, "Police at the rival");
+            if (Data.showNight == G.Night) m.Times(Mod.Demand, RivalNumbers.ShowDemand, "Show at the rival");
+            if (Data.cutNight != G.Night) return;
+            m.Times(Mod.Demand, RivalNumbers.CutDemand, "Lower prices");
+            m.Times(EdgeTimes, RivalNumbers.CutEdge, "Lower prices");
         }
 
         // ---------- kartların dokunduğu ----------
