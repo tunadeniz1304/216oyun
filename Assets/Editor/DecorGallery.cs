@@ -19,6 +19,8 @@ namespace Casino.EditorTools
         static World W => World.I;
         static VisualElement Side => Root.Q(className: "side");
         static VisualElement ButtonOf(VisualElement from, string text) => from.Query<Label>().ToList().Find(l => l.text.StartsWith(text))?.parent;
+        /// Ekranın üstündeki ipucunda bugüne kadar verilen para doğru yazıyor mu?
+        static void SaysSpent(string when) { string want = Decorating.Spent; Check(want.EndsWith(Lang.Money(W.data.decor)) && Root.Q(className: "hint").Query<Label>().ToList().Exists(l => l.text.EndsWith(want)), $"{when}: ipucunda \"{want}\" yok"); }
         static Ray At(Vector3 p) { var c = IsoCamera.I.cam; var s = c.WorldToScreenPoint(p); return c.ScreenPointToRay(s); }
 
         /// Basar, sürükler, bırakır.
@@ -34,6 +36,7 @@ namespace Casino.EditorTools
             int cash = G.Cash;
             Decorating.Aim(At(b), false, false, false);
             yield return 2;
+            SaysSpent(shot);
             Check(G.Cash < cash && text.StartsWith(Lang.Money(cash - G.Cash) + " for"), $"{shot}: yazan \"{text}\", ödenen {cash - G.Cash}");
         }
 
@@ -69,6 +72,7 @@ namespace Casino.EditorTools
                 Click(ButtonOf(Root.Q(className: "bl"), "Hall"));
                 yield return Quiet;
                 Shot($"decor_{tier}_bare");
+                Check(ButtonOf(Side, "Wall wood") == null, "Wall wood House Edge'de duruyor");
                 G.Find<Renovation>().DoAll();
                 G.Find<Rooms>().OpenAll();
                 Click(ButtonOf(Root.Q(className: "bl"), "Hall"));
@@ -104,6 +108,7 @@ namespace Casino.EditorTools
                 W.Undo();
                 yield return 5;
                 Check(G.Cash == cash, "geri al parayı vermedi");
+                SaysSpent("geri alınca");
                 W.Redo();
                 yield return 5;
                 Decorating.Stop();
@@ -134,6 +139,7 @@ namespace Casino.EditorTools
             Click(ButtonOf(Root.Q(className: "bl"), "Salon"));
             yield return Quiet;
             Shot("decor_free");
+            Check(ButtonOf(Side, "Duvar ahşabı") != null, "Serbest Mod'da duvar ahşabı yok");
             Check(Side.Query(className: "opt").ToList().Count == 8 && Side.Q(className: "decor-btn") == null, "Serbest Mod'un salon paneli değişti");
         }
     }
