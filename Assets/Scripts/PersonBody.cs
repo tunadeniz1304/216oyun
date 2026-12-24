@@ -15,22 +15,31 @@ namespace Casino
         struct Pose { public float y, z; public Vector3 hips, torso, head, shL, shR, elL, elR, legL, legR, knL, knR; }
         Pose cur;
 
+        /// Gövde tipinin ölçüleri: gövde, kol ile bacak, baş. Yalnız modeller ölçeklenir, eklemler değil:
+        /// kıyafet, takı ve şapka gövdeyle birlikte genişler; boy, oturuş ve elin uzandığı yer aynı kalır.
+        static (Vector3 trunk, Vector3 limb, Vector3 head) Shape(Build b) => b switch
+        {
+            Build.Thin => (new(.76f, 1, .8f), new(.78f, 1, .78f), new(.95f, 1.02f, .96f)),
+            Build.Wide => (new(1.3f, 1, 1.38f), new(1.22f, 1, 1.22f), new(1.06f, .99f, 1.05f)),
+            _ => (Vector3.one, Vector3.one, Vector3.one)
+        };
+
         public void Init(Look l)
         {
-            look = l; seed = Random.value * 100; string tone = l.Key;
+            look = l; var (trunk, limb, skull) = Shape(l.build); float wide = trunk.x; seed = Random.value * 100; string tone = l.Key;
             Transform J(string n, Transform p, Vector3 at) { var g = new GameObject(n).transform; g.SetParent(p, false); g.localPosition = at; return g; }
-            void Skin(Transform j, string part, System.Action<MeshKit> make) { var (m, s) = PersonMesh.Get(part + tone, make); Mats.Spawn(part, m, s, j); }
+            void Skin(Transform j, string part, System.Action<MeshKit> make, Vector3 size) { var (m, s) = PersonMesh.Get(part + tone, make); Mats.Spawn(part, m, s, j).transform.localScale = size; }
             rig = J("Rig", transform, Vector3.zero); hips = J("Hips", rig, new Vector3(0, .42f, 0)); torso = J("Torso", hips, Vector3.zero); head = J("Head", torso, new Vector3(0, .4f, 0));
-            shL = J("ShL", torso, new Vector3(-.158f, .3f, 0)); shR = J("ShR", torso, new Vector3(.158f, .3f, 0)); elL = J("ElL", shL, new Vector3(0, -.155f, 0)); elR = J("ElR", shR, new Vector3(0, -.155f, 0));
-            legL = J("LegL", hips, new Vector3(-.07f, -.01f, 0)); legR = J("LegR", hips, new Vector3(.07f, -.01f, 0)); knL = J("KnL", legL, new Vector3(0, -.2f, 0)); knR = J("KnR", legR, new Vector3(0, -.2f, 0));
-            Skin(torso, "torso", k => PersonMesh.Torso(k, l)); Skin(head, "head", k => PersonMesh.Head(k, l)); Skin(shL, "uarm", k => PersonMesh.UpperArm(k, l)); Skin(shR, "uarm", k => PersonMesh.UpperArm(k, l)); Skin(elL, "farm", k => PersonMesh.Forearm(k, l)); Skin(elR, "farm", k => PersonMesh.Forearm(k, l));
-            Skin(legL, "thigh", k => PersonMesh.Thigh(k, l)); Skin(legR, "thigh", k => PersonMesh.Thigh(k, l)); Skin(knL, "shin", k => PersonMesh.Shin(k, l)); Skin(knR, "shin", k => PersonMesh.Shin(k, l));
+            shL = J("ShL", torso, new Vector3(-.158f * wide, .3f, 0)); shR = J("ShR", torso, new Vector3(.158f * wide, .3f, 0)); elL = J("ElL", shL, new Vector3(0, -.155f, 0)); elR = J("ElR", shR, new Vector3(0, -.155f, 0));
+            legL = J("LegL", hips, new Vector3(-.07f * wide, -.01f, 0)); legR = J("LegR", hips, new Vector3(.07f * wide, -.01f, 0)); knL = J("KnL", legL, new Vector3(0, -.2f, 0)); knR = J("KnR", legR, new Vector3(0, -.2f, 0));
+            Skin(torso, "torso", k => PersonMesh.Torso(k, l), trunk); Skin(head, "head", k => PersonMesh.Head(k, l), skull); Skin(shL, "uarm", k => PersonMesh.UpperArm(k, l), limb); Skin(shR, "uarm", k => PersonMesh.UpperArm(k, l), limb); Skin(elL, "farm", k => PersonMesh.Forearm(k, l), limb); Skin(elR, "farm", k => PersonMesh.Forearm(k, l), limb);
+            Skin(legL, "thigh", k => PersonMesh.Thigh(k, l), limb); Skin(legR, "thigh", k => PersonMesh.Thigh(k, l), limb); Skin(knL, "shin", k => PersonMesh.Shin(k, l), limb); Skin(knR, "shin", k => PersonMesh.Shin(k, l), limb);
             if (l.role == Role.Waiter) { var (m, s) = PersonMesh.Get("tray", PersonMesh.Tray); tray = Mats.Spawn("Tray", m, s, transform).transform; }
             if (l.role == Role.Inspector) { var (m, s) = PersonMesh.Get("notebook", PersonMesh.Notebook); tray = Mats.Spawn("Notebook", m, s, transform).transform; }
             if (l.role == Role.Janitor) Hold("Broom", PersonMesh.Broom);
             if (l.role == Role.Technician) Hold("Wrench", PersonMesh.Wrench);
             if (l.role == Role.Accountant) Hold("Ledger", PersonMesh.Ledger);
-            if (l.Has(Gear.SleeveCard)) { var (m, s) = PersonMesh.Get("card", PersonMesh.SleeveCard); Mats.Spawn("Card", m, s, elL); }
+            if (l.Has(Gear.SleeveCard)) { var (m, s) = PersonMesh.Get("card", PersonMesh.SleeveCard); Mats.Spawn("Card", m, s, elL).transform.localScale = limb; }
             cur = Target(); t = seed;
         }
 
@@ -123,6 +132,8 @@ namespace Casino
             if (look.role == Role.Technician && act is Act.Idle or Act.Look) { o.shR = new Vector3(-8, 0, 9); o.elR = new Vector3(-38, 0, 0); }
             if (look.role == Role.Waiter && act is not Act.Cheer) { o.shL = new Vector3(-34, 0, -10); o.elL = new Vector3(-62, 0, 0); if (act == Act.Serve) { } }
             if (look.role == Role.Guard && act is Act.Idle or Act.Look && look.role == Role.Guard) { o.shL = new Vector3(18, 0, -14); o.shR = new Vector3(18, 0, 14); o.elL = new Vector3(-38, 0, 46); o.elR = new Vector3(-38, 0, -46); }
+            // yaşlı hafif öne eğiktir: başı kalkık, elleri yerinde kalır. Otururken daha az, masaya girmesin
+            if (look.Elder) { float b = sit || seated ? 5 : 11; o.torso.x += b; o.head.x -= b; o.shL.x -= b; o.shR.x -= b; }
             return o;
         }
         public bool seated;
