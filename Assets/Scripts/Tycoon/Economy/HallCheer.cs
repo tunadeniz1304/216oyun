@@ -19,7 +19,10 @@ namespace Casino.Tycoon
         /// Makinenin ekranı sonucu bu kadar saniyede gösterir (ScreenArt.End, slotta üç makara). Sonuç görünmezse tepki en geç bu kadar bekler.
         public const float Machine = 1.1f, Latest = 5.5f;
 
-        class Win { public Agent who; public PlacedItem item; public int seat; public float at; }
+        /// Küçük kazanç ve kaybın kısa hareketi, saniye.
+        public const float SmallSeconds = 1.3f;
+
+        class Win { public Agent who; public PlacedItem item; public int seat; public float at; public bool small, won = true, strong; }
         readonly List<Win> waiting = new();
         /// Kazananın sevinci başladı: başındaki simge ve ses.
         public System.Action<Agent> Started;
@@ -41,9 +44,18 @@ namespace Casino.Tycoon
         public void Won(Agent a, PlacedItem item, float now)
         {
             Wins++;
+            waiting.RemoveAll(w => w.who == a && w.small);
             if (waiting.Exists(w => w.who == a)) return; // aynı atışta görünecek
             waiting.Add(new Win { who = a, item = item, seat = Playing(a, item) ? item.seats.IndexOf(a.seat) : -1, at = now });
             Tick(now);
+        }
+
+        /// Sıradan el: yalnız oynayanın kısa tepkisi, salon dönmez. strong: arada bir gelen kollar havada sevinç ya da parası bitenin üzüntüsü.
+        public void Small(Agent a, PlacedItem item, bool won, bool strong, float now)
+        {
+            if (!Playing(a, item) || waiting.Exists(w => w.who == a && !w.small)) return;
+            waiting.RemoveAll(w => w.who == a);
+            waiting.Add(new Win { who = a, item = item, seat = item.seats.IndexOf(a.seat), at = now, small = true, won = won, strong = strong });
         }
 
         /// Sonucu görünen kazançların tepkisini başlatır.
@@ -55,6 +67,12 @@ namespace Casino.Tycoon
                 if (w.who && Playing(w.who, w.item) && !Shown(w, now - w.at) && now - w.at < Latest) continue;
                 waiting.RemoveAt(i--);
                 if (!w.who || w.who.wantsOut) continue;
+                if (w.small)
+                {
+                    if (!Playing(w.who, w.item) || !Shown(w, now - w.at)) continue; // sonucu görünmediyse tepki de yok
+                    if (w.strong) w.who.React(w.won); else w.who.body.Play(w.won ? Gesture.Win : Gesture.Lose, SmallSeconds);
+                    continue;
+                }
                 Started?.Invoke(w.who);
                 React(w.who, w.item, now);
             }
@@ -64,7 +82,7 @@ namespace Casino.Tycoon
         static bool Shown(Win w, float passed)
         {
             if (w.item.Ball != null) return !w.item.Ball.Spinning;
-            if (w.item.Bets?.Toss is { } toss) return toss.Landed && w.item.Bets.InHand(w.seat) && w.item.Bets.Won(w.seat);
+            if (w.item.Bets?.Toss is { } toss) return toss.Landed && w.item.Bets.InHand(w.seat) && w.item.Bets.Won(w.seat) == w.won;
             return passed >= (w.item.Screens.Count > 0 ? Machine : 0);
         }
 
