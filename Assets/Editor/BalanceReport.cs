@@ -104,7 +104,8 @@ namespace Casino.EditorTools
             Row("Baskınla biten", Share(all.Count(r => r.ending == Police.Ending), n));
             Row("Hacizle biten (iflas)", Share(all.Count(r => r.ending == Debt.Ending), n));
             Row("Oyun başına baskın", all.Average(r => r.raids).ToString("0.0", us));
-            for (int v = 1; v <= 3; v++) { int nights = all.Sum(r => r.at[v]); Row($"Gece başına kâr, {v}. mekân", nights == 0 ? "-" : "$" + N(all.Sum(r => (long)r.profit[v]) / (double)nights)); }
+            for (int v = 1; v <= 3; v++) { int nights = all.Sum(r => r.at[v]); Row($"Gece başına kâr, {v}. mekân", nights == 0 ? "-" : "$" + N(all.Sum(r => (long)r.profit[v]) / (double)nights));
+                if (nights > 0) Row($"Gece başına müşteri, {v}. mekân", $"{N(all.Sum(r => r.guests[v]) / (double)nights)} (Appeal {N(all.Sum(r => (double)r.appeal[v]) / nights)})"); }
             int casino = all.Sum(r => r.at[3]), whales = all.Sum(r => r.whales);
             if (casino > 0)
             {
