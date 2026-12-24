@@ -24,6 +24,9 @@ namespace Casino.Tycoon
         public float PaysAt(int boxes) => boxes == 0 ? 1 : (float)(back / MachineGames.Clear(boxes));
     }
 
+    /// stops: ortadaki çizgide duran üç sembol (ScreenArt.Symbols sırası). Kazanan elde üçü aynıdır.
+    public class SlotRound : MachineRound { public int[] stops; }
+
     public enum PokerHand { Nothing, Jacks, TwoPair, Three, Straight, Flush, FullHouse, Four, StraightFlush, Royal }
 
     /// Kart: sıra × 4 + renk. Sıra 0 = 2, 12 = as. held: tutulan kartların bitleri.
@@ -54,6 +57,18 @@ namespace Casino.Tycoon
         {
             double p = dice.NextDouble();
             return p < .6 ? careful : p < .9 ? usual : bold;
+        }
+
+        // ---------- slot ----------
+        public const int Symbols = 6;
+        /// Slotun eli hesapta kazanç tablosuyla oynanır (HouseEdge); burada yalnız makaralarda görünecek semboller seçilir. Büyük kazanç yedidir.
+        public static SlotRound Reels(float pays, Random dice)
+        {
+            var r = new SlotRound { pays = pays, stops = new int[3] };
+            int same = pays > 10 ? 0 : pays > 4 ? 1 + dice.Next(2) : 3 + dice.Next(3);
+            do for (int i = 0; i < 3; i++) r.stops[i] = r.Won ? same : dice.Next(Symbols);
+            while (!r.Won && r.stops[0] == r.stops[1] && r.stops[1] == r.stops[2]);
+            return r;
         }
 
         // ---------- roket ----------
@@ -228,7 +243,7 @@ namespace Casino.Tycoon
 
     // ---------- gece ----------
 
-    /// Roket, mayın ve video poker: gece oynanan elleri makinelerin ekranında gösterir. Makineyi yalnız müşteri oynar.
+    /// Roket, mayın, video poker ve slot: gece oynanan elleri makinelerin ekranında gösterir. Makineyi yalnız müşteri oynar.
     /// Hesap yukarıda, modeller MachineShapes.cs içinde, fiyatlar ItemStats'ta.
     public class Machines : GameSystem
     {
@@ -236,9 +251,10 @@ namespace Casino.Tycoon
         public override int Order => 20;
         public static readonly string[] Keys = { "rocket", "mines", "videopoker" };
         NightSim Sim => G.Find<NightShift>()?.Sim;
-        float look;
+        float look; readonly Random reels = new(); // yalnız görüntünün zarı, hesaba karışmaz
 
-        static MachineScreen ScreenOf(int id) => World.I && World.I.items.TryGetValue(id, out var p) && p ? p.Screen : null;
+        static PlacedItem Item(int id) => World.I && World.I.items.TryGetValue(id, out var p) && p ? p : null;
+        static void Light(int id, bool on) { if (Item(id) is { } p) foreach (var s in p.Screens) s.On = on; }
 
         /// Hesap müşteri daha yürürken de el oynatabilir; ekran yalnız başında biri otururken oynar.
         static bool Taken(PlacedItem p) { foreach (var s in p.seats) if (s.user && s.user.Seated) return true; return false; }
@@ -250,7 +266,12 @@ namespace Casino.Tycoon
         }
         void Show(Guest g, GameTable t, int gain)
         {
-            if (!G.Skipping && ScreenOf(t.id) is { } s && Taken(World.I.items[t.id])) s.Play(MachineGames.Last);
+            if (G.Skipping || Item(t.id) is not { } p || p.Screens.Count == 0) return;
+            if (p.Screen) { if (Taken(p)) p.Screen.Play(MachineGames.Last); return; }
+            // slot sırası: el, müşterinin oturduğu makinede döner
+            if (G.Find<NightFloor>()?.BodyOf(g) is not { } a || !a.Seated || a.seat?.item != p) return;
+            int bet = Math.Min(g.bet, g.wallet + gain), at = p.seats.IndexOf(a.seat);
+            if (at < p.Screens.Count) p.Screens[at].Play(MachineGames.Reels(gain < 0 && bet > 0 ? 1 - gain / (float)bet : 0, reels));
         }
 
         /// Bozulan ya da kapatılan makinenin ekranı kararır.
@@ -258,7 +279,7 @@ namespace Casino.Tycoon
         {
             if (Sim == null || G.Skipping || (look -= dt) > 0) return;
             look = .5f;
-            foreach (var t in Sim.Plan.tables) if (ScreenOf(t.id) is { } s) s.On = t.open;
+            foreach (var t in Sim.Plan.tables) Light(t.id, t.open);
         }
         public override void NightEnd(NightReport report)
         {
@@ -276,13 +297,14 @@ namespace Casino.Tycoon
         void Lights()
         {
             if (G.Venue == null) return;
-            foreach (var d in G.Venue.hall.items) if (ScreenOf(d.id) is { } s) s.On = G.OutOfUse(d) == null;
+            foreach (var d in G.Venue.hall.items) Light(d.id, G.OutOfUse(d) == null);
         }
 
         // ---------- deneme ----------
         /// Ekranda denemek için, bu makinenin ayarıyla kazanılan ya da kaybedilen bir el. Kasaya yazılmaz.
         public static MachineRound Sample(ItemData d, bool won, Random dice)
         {
+            if (d.type == "slot") return MachineGames.Reels(won ? HouseEdge.Of("slot").wins[dice.Next(3)].pays + 1 : 0, dice);
             do HouseEdge.Deal(HouseEdge.Of(d.type), 10, HouseEdge.Edge(d), dice); while (MachineGames.Last.Won != won);
             return MachineGames.Last;
         }
@@ -301,7 +323,7 @@ namespace Casino.Tycoon
         {
             var dice = new Random();
             bool any = false;
-            foreach (var p in World.I.items.Values) if (p.Screen) { any = true; p.Screen.Play(Sample(p.data, won, dice)); }
+            foreach (var p in World.I.items.Values) foreach (var s in p.Screens) { any = true; s.Play(Sample(p.data, won, dice)); }
             if (!any) Hud.I.Toast("Place a machine first");
         }
     }

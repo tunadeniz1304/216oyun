@@ -42,6 +42,8 @@ namespace Casino
         readonly List<Light> lights = new();
         /// Roket, mayın ve video pokerin canlı ekranı. Başka eşyada null.
         public MachineScreen Screen { get; private set; }
+        /// Eşyadaki bütün canlı ekranlar. Slot sırasında her makinenin ekranı, sandalyelerin sırasıyla (yalnız House Edge).
+        public readonly List<MachineScreen> Screens = new();
 
         public Obb Footprint => FootprintOf(data, built);
         public static Obb FootprintOf(ItemData d, Built b) => Obb.Of(new Vector2(d.x, d.z), d.rot, b.footC * d.scale, b.footS * d.scale);
@@ -70,9 +72,9 @@ namespace Casino
         {
             shape = Key(d); built = Catalog.Build(d); var places = NoStaff(d) ? built.seats.FindAll(s => s.kind != SeatKind.Bartender) : built.seats;
             if (visual) Destroy(visual.gameObject);
-            visual = new GameObject("Model").transform; visual.SetParent(transform, false); lights.Clear(); wheel = hour = minute = flip = fortune = door = die[0] = die[1] = null; DoorOpen = 0; Screen = null; off = false;
+            visual = new GameObject("Model").transform; visual.SetParent(transform, false); lights.Clear(); wheel = hour = minute = flip = fortune = door = die[0] = die[1] = null; DoorOpen = 0; Screen = null; Screens.Clear(); off = false;
             var body = Mats.Spawn(d.type, built.mesh, built.subs, visual);
-            foreach (var (kind, mesh, subs, p) in built.partMeshes) { if (GameMode.HouseEdge ? kind == Tycoon.TableBets.Still : Tycoon.TableBets.IsLive(kind)) continue; var t = Mats.Spawn(kind, mesh, subs, visual, p).transform; if (kind == "wheel") wheel = t; else if (kind == "hour") hour = t; else if (kind == "minute") minute = t; else if (kind == "flip") { flip = t; flipAt = p; } else if (kind == "fortune") fortune = t; else if (kind == "door") door = t; else if (kind == "die0") { die[0] = t; dieAt[0] = p; } else if (kind == "die1") { die[1] = t; dieAt[1] = p; } else if (kind == "screen") { Screen = t.gameObject.AddComponent<MachineScreen>(); Screen.type = d.type; } }
+            foreach (var (kind, mesh, subs, p) in built.partMeshes) { if (GameMode.HouseEdge ? kind == Tycoon.TableBets.Still : Tycoon.TableBets.IsLive(kind)) continue; var t = Mats.Spawn(kind, mesh, subs, visual, p).transform; if (kind == "wheel") wheel = t; else if (kind == "hour") hour = t; else if (kind == "minute") minute = t; else if (kind == "flip") { flip = t; flipAt = p; } else if (kind == "fortune") fortune = t; else if (kind == "door") door = t; else if (kind == "die0") { die[0] = t; dieAt[0] = p; } else if (kind == "die1") { die[1] = t; dieAt[1] = p; } else if (kind == "screen") { Screen = t.gameObject.AddComponent<MachineScreen>(); Screen.type = d.type; Screens.Add(Screen); } else if (kind == MachineScreen.Reels(Screens.Count)) { var r = t.gameObject.AddComponent<MachineScreen>(); r.type = d.type; r.look = d.variant == 4 ? Screens.Count % 4 : d.variant; Screens.Add(r); } }
             Ball = null; if (wheel && visual.Find("ball") is { } ball) { if (GameMode.HouseEdge) Ball = new Tycoon.RouletteBall(wheel, ball, d.id); else ball.SetParent(wheel, true); } // eski modlarda top çarkla döner
             Bets = GameMode.HouseEdge ? Tycoon.TableBets.Of(visual, built, d.id) : null;
             foreach (var l in built.lights) Mats.AddLight(visual, l);
