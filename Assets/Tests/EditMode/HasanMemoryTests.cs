@@ -42,6 +42,7 @@ namespace Casino.Tests
 
         void Answer(string key) { events.Pick(key); Assert.IsNotNull(events.Card.result, key + " seçilemedi"); events.Continue(); }
         void Hire() { Line("6.1"); Answer("job"); Assert.IsNotNull(Hasan); }
+        bool Offered(string key) => events.Card.choices.Exists(c => c.key == key);
         string WhyNot(string key) => events.Card.choices.Single(c => c.key == key).why;
 
         /// Kaydeder, başka bir oyunda açar.
@@ -77,10 +78,10 @@ namespace Casino.Tests
             Open(); Hire();
             int cash = g.Cash;
             Line("10.2");
-            Assert.AreEqual("He works here now", WhyNot("chair"));
+            Assert.IsFalse(Offered("chair"));
             Assert.IsNull(WhyNot("listen")); Assert.IsFalse(events.Card.stuck);
             events.Pick("chair");
-            Assert.IsNull(events.Card.result, "kapalı seçenek seçildi"); Assert.AreEqual(cash, g.Cash);
+            Assert.IsNull(events.Card.result, "olmayan seçenek seçildi"); Assert.AreEqual(cash, g.Cash);
             Answer("listen");
         }
 
@@ -107,7 +108,7 @@ namespace Casino.Tests
         [Test] public void Hired_again_he_works_and_fired_again_he_remembers()
         {
             Open(); Hire(); staff.Fire(Hasan); Hire();
-            Line("10.2"); Assert.AreEqual("He works here now", WhyNot("chair")); Answer("listen");
+            Line("10.2"); Assert.IsFalse(Offered("chair")); Answer("listen");
             g.SkipNight(); g.NextDay();
             Assert.IsNotNull(Hasan);
             staff.Fire(Hasan);
@@ -166,7 +167,7 @@ namespace Casino.Tests
         [Test] public void Saved_between_hiring_and_firing()
         {
             Open(); Hire(); Reload();
-            Line("10.2"); Assert.AreEqual("He works here now", WhyNot("chair")); Answer("listen");
+            Line("10.2"); Assert.IsFalse(Offered("chair")); Answer("listen");
             g.SkipNight(); g.NextDay(); // 10.2'nin gecesinde 6.1 gelmez
             staff.Fire(Hasan);
             Reload();
@@ -190,7 +191,7 @@ namespace Casino.Tests
         [Test] public void An_old_save_where_he_works_learns_it_on_opening()
         {
             Open(); Hire(); Reload(WithoutField);
-            Line("10.2"); Assert.AreEqual("He works here now", WhyNot("chair")); Answer("listen");
+            Line("10.2"); Assert.IsFalse(Offered("chair")); Answer("listen");
             g.SkipNight(); g.NextDay(); // 10.2'nin gecesinde 6.1 gelmez
             staff.Fire(Hasan);
             StringAssert.Contains(LetGo, Line("6.1"));

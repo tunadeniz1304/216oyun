@@ -199,7 +199,7 @@ namespace Casino.Tests
         {
             Scene(); staff.HireHasan(); int bodies = crowd.all.Count;
             Assert.IsNull(events.Try("10.2")); Assert.AreEqual(bodies, crowd.all.Count);
-            foreach (var key in new[] { "chair", "play" }) Assert.AreEqual("He works here now", events.Card.choices.Single(c => c.key == key).why); // #497
+            Assert.AreEqual("He works here now", events.Card.choices.Single(c => c.key == "play").why); Assert.IsFalse(events.Card.choices.Exists(c => c.key == "chair"), "sandalye önerildi"); // #497
             Answer("listen"); Assert.AreEqual(1, staff.All.Count(w => w.who == Worker.Hasan));
         }
 
