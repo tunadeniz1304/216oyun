@@ -122,8 +122,8 @@ namespace Casino.Tests
         [Test] public void High_heat_warns_and_keeps_the_total()
         {
             Day(); Table(); string total = Lang.Money(costs.RentDue + costs.WagesDue + costs.PowerDue);
-            g.Set(Stat.Heat, 69, "test"); StringAssert.StartsWith("Rent ", Line());
-            g.Set(Stat.Heat, 70, "test"); Assert.AreEqual($"The police may raid tonight. Costs {total}", Line());
+            g.Core.night = PoliceNumbers.SafeNights + 1; g.Set(Stat.Heat, 69, "test"); StringAssert.StartsWith("Rent ", Line());
+            g.Set(Stat.Heat, 70, "test"); Assert.AreEqual($"Raid risk 8% tonight. Costs {total}", Line());
             Assert.IsNull(g.AskFirst()); Assert.IsTrue(g.PressOpen(), "baskın uyarısı soru sormaz");
         }
         [Test] public void The_empty_till_comes_before_the_raid() { Day(); Table(); g.Set(Stat.Heat, 90, "test"); g.Set(Stat.Cash, 0, "test"); Assert.AreEqual(NoCash, Line()); }

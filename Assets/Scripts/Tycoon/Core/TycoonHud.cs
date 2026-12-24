@@ -113,7 +113,7 @@ namespace Casino.Tycoon
             gauge.RegisterCallback<PointerEnterEvent>(_ =>
             {
                 const float wide = 380; Rect at = layer.WorldToLocal(gauge.worldBound), bar = layer.WorldToLocal(gauge.parent.worldBound);
-                tip.Q<Label>().text = text; tip.style.width = wide; tip.style.left = Mathf.Clamp(at.center.x - wide / 2, bar.xMin, bar.xMax - wide); tip.style.top = bar.yMax + 8; tip.BringToFront(); Show(tip, true);
+                tip.Q<Label>().text = stat == Stat.Heat && G != null ? text + RaidRisk.Tip(G) : text; tip.style.width = wide; tip.style.left = Mathf.Clamp(at.center.x - wide / 2, bar.xMin, bar.xMax - wide); tip.style.top = bar.yMax + 8; tip.BringToFront(); Show(tip, true);
             });
             gauge.RegisterCallback<PointerLeaveEvent>(_ => HideTip());
         }
@@ -155,14 +155,23 @@ namespace Casino.Tycoon
 
         /// Isı göstergesi bu sayıda ve üstündeyken kapı düğmesi baskını hatırlatır (#501).
         public const int RaidHeat = 70;
+        /// Kasa kaçışa yetmiyorsa daha erken, kenar ışığıyla birlikte uyarır (#539).
+        const float TrappedHeat = HeatLight.From;
         public enum DoorLook { Ready, Warn, Ask, Shut }
-        /// Kapı düğmesinin tek satırı: kapalıysa nedeni, sorulacaksa soru, ısı yüksekse baskın, yoksa bu gecenin gideri. Uyarılar üst üste yazılmaz.
+        /// Kapı düğmesinin tek satırı: kapalıysa nedeni, sorulacaksa soru, ısı yüksekse baskın, kasa büyük bir kazanca yetmiyorsa o, yoksa bu gecenin gideri. Uyarılar üst üste yazılmaz.
         public static (string text, DoorLook look) DoorLine(Game g)
         {
             if (g.WhyClosed() is { } why) return (why, DoorLook.Shut);
             if (g.AskFirst() is { } ask) return g.Asked ? (ask + ". Click again", DoorLook.Ask) : (ask, DoorLook.Warn);
             if (g.Find<Costs>() is not { } costs) return ("Ready for the night", DoorLook.Ready);
-            return Mathf.RoundToInt(g.Get(Stat.Heat)) >= RaidHeat ? ($"The police may raid tonight. Costs {Lang.Money(costs.Tonight)}", DoorLook.Warn) : (costs.Bill, DoorLook.Ready);
+            int heat = Mathf.RoundToInt(g.Get(Stat.Heat));
+            if (RaidRisk.Chance(g) > 0)
+            {
+                if (heat >= TrappedHeat && RaidRisk.Trapped(g)) return ($"Raid risk {RaidRisk.Percent(g)}. A bribe costs {Lang.Money(RaidRisk.Bribe(g))}, you have {Lang.Money(g.Cash)}", DoorLook.Warn);
+                if (heat >= RaidHeat) return ($"Raid risk {RaidRisk.Percent(g)} tonight. Costs {Lang.Money(costs.Tonight)}", DoorLook.Warn);
+            }
+            if (g.Cash < costs.BiggestWin) return ($"Your cash cannot cover a {Lang.Money(costs.BiggestWin)} win. Costs {Lang.Money(costs.Tonight)}", DoorLook.Warn);
+            return (costs.Bill, DoorLook.Ready);
         }
         void Door()
         {

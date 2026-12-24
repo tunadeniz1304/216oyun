@@ -84,10 +84,10 @@ namespace Casino.Tests
         [Test] public void Costs_are_in_the_profit_of_the_night() { Day(); Night(); Assert.AreEqual(-(CostNumbers.Rent[0] + StaffTuning.ApprenticeWage), g.Core.career.profit); }
 
         // ---------- ödenmeyen maaş ----------
-        [Test] public void Without_the_money_nobody_is_paid_and_loyalty_drops()
+        [Test] public void One_dollar_short_pays_what_is_left_and_loyalty_drops()
         {
             Day(); g.Set(Stat.Cash, CostNumbers.Rent[0] + StaffTuning.ApprenticeWage - 1, "test"); int loyal = staff.All[0].loyalty; Night();
-            Assert.AreEqual(0, Line(g.Report, "Wages")); Assert.AreEqual(loyal - 1, staff.All[0].loyalty); Assert.AreEqual(StaffTuning.ApprenticeWage - 1, g.Cash); Assert.AreEqual(1, g.Report.notes.Count); StringAssert.Contains("not paid", g.Report.notes[0]);
+            Assert.AreEqual(1 - StaffTuning.ApprenticeWage, Line(g.Report, "Wages")); Assert.AreEqual(loyal - 1, staff.All[0].loyalty); Assert.AreEqual(0, g.Cash); Assert.AreEqual(1, g.Report.notes.Count); StringAssert.Contains("not paid", g.Report.notes[0]);
         }
         [Test] public void The_last_dollar_still_pays_the_wages() { Day(); g.Set(Stat.Cash, CostNumbers.Rent[0] + StaffTuning.ApprenticeWage, "test"); Night(); Assert.AreEqual(0, g.Cash); Assert.IsEmpty(g.Report.notes); }
         [Test] public void Rent_is_due_even_from_an_empty_till() { Day(); g.Set(Stat.Cash, 5, "test"); Night(); Assert.AreEqual(5 - CostNumbers.Rent[0], g.Cash); }
