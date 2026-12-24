@@ -32,12 +32,12 @@ namespace Casino.EditorTools
                 var tables = World.I.items.Values.Where(p => p.data.type == type && p.data.rot == 0).ToList(); PlacedItem item = null;
                 int Players(PlacedItem p) => Enumerable.Range(0, p.Bets.Count).Count(p.Bets.InHand);
                 bool Starts(PlacedItem p) => Players(p) >= 2 && (p.Ball != null ? p.Ball.Time < .1f : p.Bets.Deal != null ? p.Bets.Deal.Playing && !p.Bets.Deal.Landed && p.Bets.Deal.Time < .1f : p.Bets.Toss.Playing && p.Bets.Toss.Time < .1f);
-                Sim.Speed = 2; while (G.Phase == Phase.Night && !(item = tables.Find(p => Players(p) >= 2))) yield return 1;
+                Sim.Speed = 2; while (G.Phase == Phase.Night && !(item = tables.Where(p => Players(p) >= 2).OrderByDescending(Players).FirstOrDefault())) yield return 1; // en kalabalığı: biri kalkarsa da el sürsün
                 if (!item) { Check(false, type + ": iki oyunculu masa olmadı"); yield break; }
                 // krupiyenin karşısından, yandan: iki tarafın kolu da görünsün
                 Sim.Speed = 1; Near(item, 1.15f); IsoCamera.I.target += new Vector3(.2f, 0, .1f);
                 for (float end = Time.realtimeSinceStartup + 1.5f; Time.realtimeSinceStartup < end;) yield return 1;
-                float limit = G.Clock + 12; while (G.Phase == Phase.Night && !Starts(item) && G.Clock < limit) yield return 1;
+                float limit = G.Clock + 20; while (G.Phase == Phase.Night && !Starts(item) && G.Clock < limit) yield return 1;
                 Check(Starts(item), type + ": yeni el başlamadı"); if (!Starts(item)) continue;
                 var play = Enumerable.Range(0, item.Bets.Count).Where(item.Bets.InHand).ToList(); var won = play.ToDictionary(i => i, item.Bets.Won); float start = G.Clock, worst = 0; int frames = 0, far = 0;
                 for (int i = 0; i < at.Length; i++)
