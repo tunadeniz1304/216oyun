@@ -82,9 +82,14 @@ namespace Casino
         /// Eşyanın yeni hâli. Yıpranması ve bozukluğu salondakinden gelir: çevirmek, taşımak ya da boyamak ne tamir eder ne eskitir.
         public void Replace(ItemData d, bool remember = true)
         {
-            int k = data.items.FindIndex(i => i.id == d.id); if (k < 0) return; if (remember) Remember(); d = d.Clone(); d.wear = data.items[k].wear; d.broken = data.items[k].broken; data.items[k] = d; Place(d, true);
+            int k = data.items.FindIndex(i => i.id == d.id); if (k < 0) return; if (remember) Remember(); Swap(d, k); Commit();
+        }
+        /// Birçok eşyanın yeni hâli birden: tek geri alma adımı, salon bir kez tazelenir.
+        public void ReplaceAll(List<ItemData> all) { Remember(); foreach (var d in all) { int k = data.items.FindIndex(i => i.id == d.id); if (k >= 0) Swap(d, k); } Commit(); }
+        void Swap(ItemData d, int k)
+        {
+            d = d.Clone(); d.wear = data.items[k].wear; d.broken = data.items[k].broken; data.items[k] = d; Place(d, true);
             if (Catalog.Get(d.type).partition) for (int j = 0; j < data.items.Count; j++) { var c = data.items[j]; if (c.host == d.id && Catalog.Get(c.type).wall) { float lim = d.len * d.scale / 2 - WallHalf(c).x; c.u = lim < 0 ? 0 : Mathf.Clamp(c.u, -lim, lim); } }
-            Commit();
         }
 
         public void Remove(int id)

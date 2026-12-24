@@ -122,6 +122,7 @@ namespace Casino
             var (soft, hard) = Economy.Rule(d.type); if (Story.Rise && soft != "") { Options("Masa kuralı", new[] { "Cömert", "Sert" }, d.rule, i => { B.Edit(x => x.rule = i, "rule"); Refresh(); }); side.Add(Text(d.rule == 0 ? soft : hard, "rule-say")); }
             if (sized && !def.partition) Stepper("Genel boy", d.scale, .7f, 1.5f, .05f, Pct, v => B.Edit(x => x.scale = v, "scale")); if (def.wall) Stepper("Yerden yükseklik", d.h, .2f, 2.7f, .05f, M, v => B.Edit(x => x.h = v, "h"));
             if (def.variants != null) Options(def.variantLabel, def.variants, d.variant, i => { B.Edit(x => x.variant = i, "var"); }); bool mixed = def.key == "slot" && d.variant == 4; if (def.a != null && !mixed) Swatches(def.a.label, def.a.options, d.colA, i => B.Edit(x => x.colA = i, "a")); if (def.b != null) Swatches(def.b.label, def.b.options, d.colB, i => B.Edit(x => x.colB = i, "b"));
+            if (B.HasTwins) { string to = "all " + Tycoon.ItemNames.Plural(d); var all = Btn(null, "Apply to " + to, () => { if (B.ApplyToAll() > 0) Toast("Applied to " + to, true); }, null, "decor-btn apply-all"); all.EnableInClassList("off", B.Twins().Count == 0); side.Add(all); }
         }
 
         void RoomPanel()

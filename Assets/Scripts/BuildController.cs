@@ -61,6 +61,19 @@ namespace Casino
         const string NoMoney = "Kasada bu kadar para yok"; string lastKey; float lastTime;
         public void RememberFor(string key) { if (key != lastKey || Time.unscaledTime - lastTime > 1.2f) W.Remember(); lastKey = key; lastTime = Time.unscaledTime; }
 
+        // ---------- aynı türün hepsi (#440) ----------
+        /// Seçilinin rengi ve kuralı aynı türün hepsine verilebilir mi? Yalnız House Edge'de, gündüz, salonda eşi varken.
+        public bool HasTwins => GameMode.HouseEdge && GameMode.Building && mode == Mode.Idle && selected && (selected.def.a != null || selected.def.b != null || Tycoon.HouseEdge.Of(selected.data.type) != null) && W.data.items.Exists(i => i.type == selected.data.type && i.id != selected.data.id);
+        /// Seçiliye uymayan eşlerin yeni hâlleri. Hepsi uyuyorsa boş.
+        public List<ItemData> Twins()
+        {
+            var all = new List<ItemData>(); if (!HasTwins) return all; var d = selected.data; bool mixed = d.type == "slot" && d.variant == 4; // karışık slotun rengi yok
+            foreach (var i in W.data.items) { if (i.type != d.type || i.id == d.id) continue; var n = i.Clone(); if (!mixed) n.colA = d.colA; n.colB = d.colB; Tycoon.HouseEdge.CopyRule(d, n); if (!n.Same(i)) all.Add(n); }
+            return all;
+        }
+        /// Rengin ve kuralın bedeli yoktur, yer de değişmez: Edit'teki para ve sığma soruları burada sorulmaz. Tek geri alma adımıdır. Değişen eşya sayısı döner.
+        public int ApplyToAll() { var all = Twins(); if (all.Count == 0) return 0; W.ReplaceAll(all); lastKey = null; last[selected.data.type] = selected.data.Clone(); return all.Count; }
+
         public void BeginMove(bool drag) { if (!GameMode.Building || !selected || mode != Mode.Idle) return; if (selected.def.wall && W.WallsDown) W.ToggleWalls(); original = selected.data.Clone(); ghost = selected; ghost.SetPickable(false); moveByDrag = drag; mode = Mode.Move; if (!drag) grabOffset = Vector2.zero; Sfx.Play("lift"); SelectionChanged?.Invoke(); }
         public void Duplicate() { if (!GameMode.Building || !selected || mode != Mode.Idle) return; if (Kept(Tycoon.Trophies.Only)) return; var d = selected.data.Clone(); d.id = 0; if (Refused(d)) return; Select(null); if (Catalog.Get(d.type).wall && W.WallsDown) W.ToggleWalls(); StartGhost(d); }
         public void Delete() { if (mode == Mode.Place) { Cancel(); return; } if (!selected || !GameMode.Building || Kept(Tycoon.Trophies.Stays)) return; if (mode == Mode.Move) Cancel(); int id = selected.data.id; Select(null); W.Remove(id); Sfx.Play("remove"); }
