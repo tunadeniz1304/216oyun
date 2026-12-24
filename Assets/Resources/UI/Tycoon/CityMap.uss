@@ -18,7 +18,7 @@
 .map-stats { flex-direction: row; align-items: center; margin-left: 10px; padding: 6px 8px; }
 .map-stat { align-items: center; padding: 0 18px; }
 .map-stat .meter { align-self: stretch; }
-.map-small { font-size: 17px; margin: 0; padding: 0; color: #4F6072; }
+.map-small { font-size: 18px; margin: 0; padding: 0; color: #4F6072; }
 .map-number { font-size: 25px; margin: 0; padding: 0; color: #1F2D3B; }
 .btn.map-back { position: absolute; left: 20px; top: 112px; margin: 0; padding: 10px 18px 10px 12px; }
 .map-back .btn-text { font-size: 19px; }
@@ -30,7 +30,7 @@
 .map-sign { flex-direction: row; align-items: center; padding: 7px 14px 8px 10px; border-radius: 11px; border-width: 2px; }
 .map-sign .map-words { margin-left: 9px; }
 .map-name { font-size: 20px; margin: 0; padding: 0; color: #FFFFFF; }
-.map-state { font-size: 17px; margin: 0; padding: 0; color: #FFFFFF; }
+.map-state { font-size: 18px; margin: 0; padding: 0; color: #FFFFFF; }
 .map-pin.on .map-sign { border-color: #FFFFFF; border-width: 3px; }
 
 .sale .map-sign, .sale .map-tail { background-color: #2F8F58; color: #FFFFFF; }
@@ -53,7 +53,7 @@
 /* sağdaki kart */
 .map-card { position: absolute; right: 20px; top: 18px; width: 420px; padding: 18px 22px 20px 22px; }
 .map-row { flex-direction: row; align-items: center; justify-content: space-between; }
-.map-tag { font-size: 17px; margin: 0; padding: 3px 11px; border-radius: 8px; color: #FFFFFF; }
+.map-tag { font-size: 18px; margin: 0; padding: 3px 11px; border-radius: 8px; color: #FFFFFF; }
 .map-tag.sale { background-color: #2F8F58; }
 .map-tag.locked { background-color: #4A5B6C; }
 .map-tag.mine { background-color: #2E4257; }

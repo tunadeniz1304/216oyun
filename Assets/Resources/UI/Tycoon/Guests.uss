@@ -1,4 +1,4 @@
 .guest-card { width: 250px; }
 .guest-line { flex-direction: row; justify-content: space-between; margin-top: 6px; }
-.guest-key { font-size: 16px; margin: 0; padding: 0; }
+.guest-key { font-size: 18px; margin: 0; padding: 0; }
 .guest-out { margin-top: 10px; justify-content: center; }

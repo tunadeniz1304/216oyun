@@ -61,6 +61,7 @@ namespace Casino.Tycoon
         {
             if (Game.I != game) { layer.RemoveFromHierarchy(); Destroy(gameObject); return; }
             panel.EnableInClassList("slim", Hud.I.SideOpen); // yanda eşya paneli varken yalnız çubuk kalır
+            if (!Hud.I.SideOpen) Shorten();
             if (Time.unscaledTime >= nextLook)
             {
                 nextLook = Time.unscaledTime + .1f;
@@ -70,6 +71,17 @@ namespace Casino.Tycoon
         }
 
         // ---------- köşe paneli ----------
+        int shown = -1;
+        float whole; // hedef listesi açıkken panelin boyu
+        /// Borç gibi başka kutular da varken sütun dükkâna değecekse hedef listesi çekilir, yer açılınca geri gelir.
+        void Shorten()
+        {
+            bool brief = panel.ClassListContains("brief");
+            if (!brief) whole = panel.layout.height;
+            float rest = panel.parent.layout.height - panel.layout.height;
+            panel.EnableInClassList("brief", panel.parent.layout.yMin + whole + rest > Hud.I.DockTop);
+        }
+
         /// Yalnız yazan bir şey değişince yeniden çizer, düğme tıklanırken yerinde kalsın.
         void Draw()
         {
@@ -83,6 +95,7 @@ namespace Casino.Tycoon
             foreach (var g in open) now += $"|{g.key} {goals.Progress(g.key)}";
             if (now == drawn || game.Venue == null) return;
             drawn = now;
+            if (shown != open.Count) { shown = open.Count; panel.RemoveFromClassList("brief"); } // boyu değişti, yeniden ölçülsün
 
             panel.Clear();
             panel.EnableInClassList("ready", check?.Ok == true);
