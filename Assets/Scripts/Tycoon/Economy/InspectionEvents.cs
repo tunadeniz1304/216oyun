@@ -29,7 +29,7 @@ namespace Casino.Tycoon
         {
             if (key == "pay")
             {
-                G.Add(Stat.Heat, -PoliceNumbers.BribeHeat(G.Venue.tier, Goals.Has(VenueDefs.FiveQuietNights)), "Haydar looks away");
+                G.Add(Stat.Heat, -PoliceNumbers.BribeHeat(G), "Haydar looks away");
                 Police.Rumour(PoliceNumbers.RumourPaid);
             }
             else if (key == "close")
@@ -73,7 +73,7 @@ namespace Casino.Tycoon
             if (key != "bribe") return Outcome.Done;
             if (G.Dice("tax bribe").NextDouble() < PoliceNumbers.TaxBribeChance)
             {
-                G.Add(Stat.Heat, PoliceNumbers.TaxBribeHeat, "Bribed the inspector");
+                if (!PoliceNumbers.Hides(G)) G.Add(Stat.Heat, PoliceNumbers.TaxBribeHeat, "Bribed the inspector");
                 return Outcome.Done;
             }
             G.Add(Stat.Cash, Cost("bribe") - Fine, Text.title); // zarfı geri iter, cezayı keser

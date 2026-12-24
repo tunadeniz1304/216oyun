@@ -44,7 +44,7 @@ namespace Casino.Tycoon
             Role.Bartender => "opens the bar and sells drinks.",
             Role.Doorman => "turns away cheats and undercover police.",
             Role.Manager => "keeps your old venue open and earning.",
-            Role.Accountant => "lowers rent and electricity.",
+            Role.Accountant => $"lowers rent and electricity. Paying Haydar lowers Heat {Percent(PoliceNumbers.HiddenBribe - 1)} more.",
             _ => "draws guests to your stage."
         };
 
