@@ -77,7 +77,7 @@ namespace Casino.Tycoon
                 "The two are pulled apart before anything breaks.",
                 "Nobody stops it. Now the whole table is in it."),
             Card("1.3", "Fight at the table", Speaker.Staff,
-                Says("It got away from us. Chairs are flying and table two is on its side.",
+                Says("It got away from us. Chairs are flying and half the room is in it.",
                      "Boss, they are at it again. I can hear glass.",
                      "Another brawl. One man is using the chip tray as a shield."),
                 Opt("police", "Call the police", "The police take both men away. They have a good look around on the way out."),

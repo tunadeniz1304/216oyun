@@ -7,7 +7,7 @@ namespace Casino.Tycoon
     public static class HallTuning
     {
         // 1.1 sarhoş
-        public const float DrunkSeconds = 18, DrunkChance = .35f, DrunkStay = 30;
+        public const float DrunkSeconds = 18, DrunkChance = .25f, DrunkStay = 30;
         // 1.2 kavga: ihtimal müşteriyle artar, güvenlikle azalır (BALANCE)
         public const float FightSeconds = 20, FightWork = 1.5f;
         public const float FightBase = .06f, FightPerGuest = .001f, FightPerSecurity = .002f, FightLeast = .01f, FightMost = .25f;
@@ -18,6 +18,8 @@ namespace Casino.Tycoon
         // 1.4 kuyruk: sabır ve bekleme süreleri saniye
         public const float QueueSeconds = 14, ExtraWait = 25;
         public const int QueueLeast = 3, QueuePerNight = 2, QueueReputation = 2;
+        /// Kapıya bakacak kimse yokken birikmenin simge olma ihtimali; kumarhanede yarısı (#435, #552). Ötekiler sessizce dağılır.
+        public const float QueueShown = .5f, QueueShownCasino = .25f;
         /// Kapıdan başlayan bekleme yerleri (x: kapıya doğru, y: duvar boyunca). Hepsi kapı sahanlığında:
         /// sahanlığın dışında zemin yok, sokakta da araba yolu var.
         public static readonly Vector2[] Line = { new(0, 0), new(0, -.55f), new(0, .55f), new(.5f, 0), new(.5f, -.55f), new(.5f, .55f) };
@@ -167,6 +169,7 @@ namespace Casino.Tycoon
         {
             if (Sim == null) return;
             foreach (var g in Sim.Inside) g.mood = Mathf.Max(0, g.mood - HallTuning.BrawlMood);
+            if (owner.Find(GrowsInto) is CardEvent { Unspoken: true }) Release(); // kartı soracak kimse yok: kavga kendi biter
         }
 
         public override void NightEnd(NightReport report)
@@ -181,6 +184,7 @@ namespace Casino.Tycoon
     {
         public override string Id => "1.3";
         public override float Weight => 0;
+        public override bool Prepare() => !Unspoken;
 
         public override int Cost(string key) =>
             key == "pay" ? HallTuning.Damage[Mathf.Clamp(G.Venue.tier, 1, HallTuning.Damage.Length) - 1] : 0;
@@ -204,7 +208,8 @@ namespace Casino.Tycoon
         public override Ico Icon => Ico.Queue;
         public override float Seconds => HallTuning.QueueSeconds;
         public override Role[] Helpers => new[] { Role.Waiter, Role.Doorman, Role.Manager };
-        public override Role[] Duty => new[] { Role.Doorman, Role.Manager };
+        /// Garson en sonda: kapıya bakan biri varsa içki servisi bölünmesin (#552).
+        public override Role[] Duty => new[] { Role.Doorman, Role.Manager, Role.Waiter };
         public override float IconHeight => 1.9f;
 
         NightSim Sim => G.Find<NightShift>()?.Sim;
@@ -214,8 +219,8 @@ namespace Casino.Tycoon
         public override void Watch()
         {
             if (tonight >= HallTuning.QueuePerNight || Waiting.Count < HallTuning.QueueLeast) return;
-            // kumarhanede kapıya bakacak görevli yoksa birikmelerin yarısı simge olmaz (#435)
-            if (G.Venue?.tier >= 3 && !(G.Find<Staff>() is { } staff && System.Array.Exists(Duty, staff.Has)) && G.Dice("queue " + tonight).NextDouble() < .5)
+            float shown = G.Venue?.tier >= 3 ? HallTuning.QueueShownCasino : HallTuning.QueueShown;
+            if (!(G.Find<Staff>() is { } staff && System.Array.Exists(Duty, staff.Has)) && G.Dice("queue " + tonight).NextDouble() >= shown)
             {
                 tonight++;
                 return;
