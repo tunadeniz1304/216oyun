@@ -188,8 +188,8 @@ namespace Casino.Tests
         [Test] public void Rival_events_wait_for_the_second_venue()
         {
             var all = Cards();
-            foreach (var id in new[] { "8.1", "8.2", "8.3" }) Assert.AreEqual(2, all.Find(id).MinTier, id);
-            foreach (var id in new[] { "8.4", "8.5", "8.6" }) Assert.AreEqual(1, all.Find(id).MinTier, id);
+            foreach (var id in new[] { "8.1", "8.2", "8.3", "8.6" }) Assert.AreEqual(2, all.Find(id).MinTier, id);
+            foreach (var id in new[] { "8.4", "8.5" }) Assert.AreEqual(1, all.Find(id).MinTier, id);
             foreach (var id in new[] { "8.1", "8.2", "8.3", "8.5", "8.6" }) Assert.IsTrue(((CardEvent)all.Find(id)).Morning, id);
         }
 
@@ -339,10 +339,73 @@ namespace Casino.Tests
             Assert.IsNull(Line("Show at the rival"));
         }
 
+        /// Gecenin gerçek planı: karşılık veren müşterisini korur, görmezden gelen kaybeder. Kayıp düğmede yazar.
+        [TestCase(1, "8.5", "treat", RivalNumbers.TeaDemand, "25%")]
+        [TestCase(2, "8.5", "treat", RivalNumbers.TeaDemand, "25%")]
+        [TestCase(3, "8.7", "show", RivalNumbers.ShowDemand, "20%")]
+        public void Paying_to_answer_the_rival_keeps_our_guests(int tier, string id, string answer, float left, string loss)
+        {
+            int Guests(string key)
+            {
+                events = Cards();
+                var shift = new NightShift();
+                g = Make.Map(events, new Rivals(), shift);
+                g.MoveIn(Make.Room(tier), 0);
+                g.Set(Stat.Cash, 5000, "test");
+                g.Set(Stat.Reputation, 60, "test");
+                for (int i = 0; i < 12; i++) { var d = Catalog.Get("roulette").NewData(); d.id = 100 + i; g.Venue.hall.items.Add(d); }
+                if (key != null)
+                {
+                    Show(id);
+                    Assert.AreEqual($"Ignore it ({loss} fewer guests tonight)", Choice("ignore").label);
+                    Answer(key);
+                }
+                int guests = shift.Plan().guests;
+                Game.Close();
+                return guests;
+            }
+            int usual = Guests(null);
+            Assert.AreEqual(usual, Guests(answer));
+            Assert.AreEqual(usual * left, Guests("ignore"), 1.01f);
+            Assert.Less(Guests("ignore"), usual);
+        }
+
         // ---------- 8.6 rakibe baskın ----------
+        /// Tek kart budur: 40 gecede 1. mekânda hiç gelmez, 2. mekânda gelir.
+        [TestCase(1, false)] [TestCase(2, true)]
+        public void The_police_never_raid_a_rival_while_we_are_in_the_back_room(int tier, bool comes)
+        {
+            events = new Events(new RivalRaidEvent());
+            rivals = new Rivals();
+            g = Make.Map(events, rivals);
+            g.MoveIn(Make.Room(tier), 0);
+            bool came = false;
+            for (int i = 0; i < 40; i++)
+            {
+                came |= events.Data.waiting.Contains("8.6") || events.Card != null;
+                while (events.Card != null) { if (events.Card.result == null) events.Pick("quiet"); events.Continue(); }
+                g.SkipNight(); g.NextDay();
+                came |= events.Data.waiting.Contains("8.6") || events.Card != null;
+            }
+            Assert.AreEqual(comes, came);
+        }
+
+        [Test] public void The_raided_rival_is_the_one_closest_to_us()
+        {
+            foreach (var d in new[] { District.Harbor, District.Market, District.Coast })
+            {
+                Open(2);
+                rivals.Data.ourDays.Clear();
+                rivals.Data.ourDays.Add(Of(d).Week);
+                Show("8.6");
+                Assert.AreEqual(d, Rivals.DistrictOf(rivals.Data.raided));
+                Game.Close();
+            }
+        }
+
         RivalState Raid(string answer)
         {
-            Open(1);
+            Open(2);
             var before = new[] { Of(District.Harbor), Of(District.Market), Of(District.Coast) }.ToDictionary(r => r.key, r => r.reputation);
             Show("8.6");
             var raided = Of(Rivals.DistrictOf(rivals.Data.raided));

@@ -30,13 +30,20 @@ namespace Casino.Tycoon
         /// İtibar arttıkça pazarlık daha çok tutar.
         public static float HaggleChance(float reputation) => Mathf.Min(DebtNumbers.HaggleMost, DebtNumbers.Haggle + reputation * DebtNumbers.HagglePerReputation);
 
-        public override string Fill(string text) => text.Replace("{cost}", Lang.Money(Price)).Replace("{odds}", Odds(HaggleChance(G.Get(Stat.Reputation))));
+        /// Pazarlık tutarsa ödenen.
+        int Deal => Asked / 2;
+
+        public override string Fill(string text)
+        {
+            if (text == Text.Option("haggle").label) text += $" to pay {Lang.Money(Deal)}";
+            return text.Replace("{cost}", Lang.Money(Price)).Replace("{odds}", Odds(HaggleChance(G.Get(Stat.Reputation))));
+        }
         public override int Cost(string key) => key == "pay" ? Price : 0;
         public override bool OnCredit(string key) => key == "pay" && angry;
 
         public override string WhyNot(string key) => key switch
         {
-            "haggle" when G.Cash < Asked / 2 => "Not enough cash",
+            "haggle" when G.Cash < Deal => "Not enough cash",
             "resist" when Guard == null => "",
             _ => null
         };
@@ -50,7 +57,7 @@ namespace Casino.Tycoon
                     angry = true;
                     return Outcome.Again;
                 }
-                G.Add(Stat.Cash, -(Asked / 2), Text.title);
+                G.Add(Stat.Cash, -Deal, Text.title);
             }
             else if (key == "resist")
             {
@@ -74,7 +81,10 @@ namespace Casino.Tycoon
         public override bool CanHappen() => Debt != null && Loan.left > 0 && Loan.misses > 0;
         public override bool Prepare() => CanHappen();
 
-        public override string Fill(string text) => text.Replace("{cost}", Lang.Money(Loan.Instalment));
+        /// Ek süre borcu bu kadar büyütür.
+        int Extra => Mathf.RoundToInt(Loan.owed * DebtNumbers.MoreTime);
+
+        public override string Fill(string text) => text == Text.Option("wait").label ? $"{text}, {Lang.Money(Extra)} more debt" : text.Replace("{cost}", Lang.Money(Loan.Instalment));
         public override int Cost(string key) => key == "pay" ? Loan.Instalment : 0;
         public override string WhyNot(string key) => key == "bouncer" && G.Find<Staff>()?.Has(Role.Guard) != true ? "" : null;
 
@@ -90,7 +100,7 @@ namespace Casino.Tycoon
 
             // ertelemek de kovmak da kaçanları silmez: erteleme sonsuza gitmez
             Loan.grace = true;
-            if (key == "wait") Loan.owed += Mathf.RoundToInt(Loan.owed * DebtNumbers.MoreTime);
+            if (key == "wait") Loan.owed += Extra;
             else
             {
                 G.Add(Stat.Heat, DebtNumbers.BrawlHeat, "Brawl at the door");

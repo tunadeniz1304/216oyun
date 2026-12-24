@@ -15,7 +15,7 @@
 
 .rp-part { font-size: 18px; color: #8A6A2B; margin: 12px 0 0 0; padding: 0; }
 .rp-row { flex-direction: row; align-items: center; height: 34px; flex-shrink: 0; border-bottom-width: 1px; border-color: #DDD3BC; }
-.rp-row.none { color: #A39A87; }
+.rp-row.none { color: #6B6254; }
 .rp-name { font-size: 18px; margin: 0; padding: 0; flex-grow: 1; }
 .rp-num { font-size: 19px; margin: 0; padding: 0; }
 .rp-num.neg { color: #A32D3B; }

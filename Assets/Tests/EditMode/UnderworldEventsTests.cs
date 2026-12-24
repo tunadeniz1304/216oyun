@@ -152,7 +152,7 @@ namespace Casino.Tests
                 g.Core.seed = seed;
                 g.Set(Stat.Reputation, 0, "test");
                 events.Try("7.1");
-                Assert.AreEqual("Bargain, 20% chance", Choice("haggle").label); Assert.AreEqual("Not enough cash", Choice("pay").why);
+                Assert.AreEqual("Bargain, 20% chance to pay $75", Choice("haggle").label); Assert.AreEqual("Not enough cash", Choice("pay").why);
                 events.Pick("haggle");
                 if (events.Card.result != null) continue;
                 Assert.IsFalse(events.Card.stuck);
