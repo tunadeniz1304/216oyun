@@ -15,6 +15,7 @@ namespace Casino.Tycoon
         bool hiring, picking;
         Role role = Role.Dealer;
         int confirmFire, pickFor; // işten çıkarma onayı ve masa listesi açık olan kişi
+        int trainFor; // eğitim onayı açık olan kişi
 
         Staff S => G.Find<Staff>();
 
@@ -29,7 +30,7 @@ namespace Casino.Tycoon
         void Open(bool hire)
         {
             hiring = hire;
-            confirmFire = pickFor = 0;
+            confirmFire = pickFor = trainFor = 0;
             hud.Window("Staff", p =>
             {
                 window = TycoonHud.Box("staff-body", p, true);
@@ -68,14 +69,14 @@ namespace Casino.Tycoon
         void Show(bool hire)
         {
             hiring = hire;
-            confirmFire = pickFor = 0;
+            confirmFire = pickFor = trainFor = 0;
             Redraw();
         }
 
         /// Boştaki krupiyeleri oturtur, açık kalan masa varsa kaç tane olduğunu söyler.
         void Fill()
         {
-            confirmFire = pickFor = 0;
+            confirmFire = pickFor = trainFor = 0;
             int seated = S.FillTables(), left = S.EmptyTables().Count;
             if (seated == 0) Sfx.Play("no");
             Hud.I.Toast(left == 0 ? "Every table has a dealer" : left == 1 ? "1 table still needs a dealer" : $"{left} tables still need a dealer", seated > 0);
@@ -120,25 +121,47 @@ namespace Casino.Tycoon
 
             var place = TycoonHud.Box("staff-place", row);
             if (w.Role == Role.Dealer)
-                place.Add(Button(TableName(w.table) ?? "No table", () => { pickFor = pickFor == w.id ? 0 : w.id; confirmFire = 0; Redraw(); }, pickFor == w.id ? "on wide" : "wide"));
+                place.Add(Button(TableName(w.table) ?? "No table", () => { pickFor = pickFor == w.id ? 0 : w.id; confirmFire = 0; trainFor = 0; Redraw(); }, pickFor == w.id ? "on wide" : "wide"));
+
+            if (w.skill < StaffTuning.MaxLevel)
+                row.Add(Button("Train", () => { trainFor = trainFor == w.id ? 0 : w.id; confirmFire = pickFor = 0; Redraw(); }, trainFor == w.id ? "on train" : "train"));
 
             row.Add(Button(confirmFire == w.id ? "Sure?" : "Fire", () =>
             {
+                trainFor = 0;
                 if (confirmFire == w.id) { confirmFire = 0; S.Fire(w); return; }
                 confirmFire = w.id;
                 pickFor = 0;
                 Redraw();
             }, confirmFire == w.id ? "danger sure fire" : "danger fire"));
 
-            if (pickFor != w.id) return;
-            var options = TycoonHud.Box("staff-options", list);
-            foreach (var d in S.Tables())
+            if (pickFor == w.id)
             {
-                var other = S.DealerOf(d.id);
-                string label = TableName(d.id) + (other != null && other != w ? $" ({other.name})" : "");
-                options.Add(Button(label, () => { pickFor = 0; S.Assign(w, d.id); }, w.table == d.id ? "on" : null));
+                var options = TycoonHud.Box("staff-options", list);
+                foreach (var d in S.Tables())
+                {
+                    var other = S.DealerOf(d.id);
+                    string label = TableName(d.id) + (other != null && other != w ? $" ({other.name})" : "");
+                    options.Add(Button(label, () => { pickFor = 0; S.Assign(w, d.id); }, w.table == d.id ? "on" : null));
+                }
+                options.Add(Button("No table", () => { pickFor = 0; S.Assign(w, 0); }, null));
             }
-            options.Add(Button("No table", () => { pickFor = 0; S.Assign(w, 0); }, null));
+            if (trainFor == w.id && w.skill < StaffTuning.MaxLevel)
+            {
+                var bar = TycoonHud.Box("staff-train", list);
+                int price = Staff.TrainPrice(w), next = Staff.NextWage(w);
+                string why = S.WhyNotTrain(w);
+                bar.Add(Hud.Text($"Skill {w.skill} to {w.skill + 1} · Wage {Lang.Money(w.wage)} to {Lang.Money(next)} a night", "staff-train-info"));
+                var go = Button($"Train {Lang.Money(price)}", () =>
+                {
+                    if (S.WhyNotTrain(w) is { } reason) { Sfx.Play("no"); Hud.I.Toast(reason); return; }
+                    trainFor = 0;
+                    if (S.Train(w)) Hud.I.Toast($"{w.name} reached skill {w.skill}", true);
+                }, "train-go");
+                go.EnableInClassList("off", why != null);
+                bar.Add(go);
+                bar.Add(Button("Cancel", () => { trainFor = 0; Redraw(); }, null));
+            }
         }
 
         void HireTab()
@@ -166,9 +189,9 @@ namespace Casino.Tycoon
             job.Add(Hud.Text(StaffTuning.About(role), "staff-about"));
             job.Add(Hud.Text(StaffTuning.Gain(role), "staff-gain"));
 
-            bool shut = S.WhyLocked(role) != null;
             var cards = TycoonHud.Box("staff-cards", window);
             var pool = S.Pool(role);
+            if (pool.Count == 0) cards.Add(Hud.Text("No candidates left today.", "staff-empty"));
             for (int i = 0; i < pool.Count; i++)
             {
                 int index = i;
@@ -181,13 +204,15 @@ namespace Casino.Tycoon
                 Dots(card, "Loyalty", w.loyalty);
                 if (StaffTuning.CardNote(w.Role, w.skill) is { } note) card.Add(Hud.Text(note, "staff-card-note"));
                 card.Add(Hud.Text($"{Lang.Money(w.wage)} a night", "staff-card-pay"));
-                var hire = Button("Hire", () =>
+                int fee = S.HireFee(w);
+                string whyHire = S.WhyCannotHire(role, index);
+                var hire = Button(fee > 0 ? $"Hire {Lang.Money(fee)}" : "Hire (free)", () =>
                 {
-                    if (S.WhyLocked(role) is { } why) { Sfx.Play("no"); Hud.I.Toast(why); return; }
+                    if (S.WhyCannotHire(role, index) is { } why) { Sfx.Play("no"); Hud.I.Toast(why); return; }
                     var hired = S.Hire(role, index);
                     if (hired != null) Hud.I.Toast(TableName(hired.table) is { } at ? $"{hired.name} joins the team at {at}" : $"{hired.name} joins the team", true);
                 }, "hire");
-                hire.EnableInClassList("off", shut);
+                hire.EnableInClassList("off", whyHire != null);
                 card.Add(hire);
             }
 
@@ -307,6 +332,14 @@ namespace Casino.Tycoon
             m.Button("Loyalty +1 (all)", () => { foreach (var w in S.All) S.AddLoyalty(w, 1); });
             m.Button("Unpaid night", () => { var gone = S.Unpaid(); Hud.I.Toast(gone == null ? "Nobody left" : $"{gone.name} quit", true); });
             m.Button("Hire every role", () => { foreach (var r in StaffTuning.Roles) S.ForceHire(r); });
+            m.Button("Train first worker", () =>
+            {
+                Worker target = null;
+                foreach (var w in S.All) if (w.skill < StaffTuning.MaxLevel) { target = w; break; }
+                if (target == null) { Hud.I.Toast("Everyone is at max skill"); return; }
+                if (S.WhyNotTrain(target) is { } why) { Hud.I.Toast(why); return; }
+                if (S.Train(target)) Hud.I.Toast($"{target.name} reached skill {target.skill} ({Lang.Money(target.wage)} a night)", true);
+            });
         }
     }
 }

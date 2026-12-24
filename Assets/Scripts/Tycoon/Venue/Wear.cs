@@ -113,7 +113,8 @@ namespace Casino.Tycoon
         internal void Fix(ItemData d) => VenueStats.DuringNight(G, () => Mend(d));
 
         // ---------- teknisyen ----------
-        bool HasTechnician => G.Find<Staff>()?.Has(Role.Technician) == true;
+        /// En az bir gece çalışmış teknisyen var mı? Gündüz yeni alınan bütün salonu bedava tamir edemesin (#546).
+        bool HasTechnician => G.Find<Staff>()?.HasSettled(Role.Technician) == true;
 
         /// Teknisyen kalan bozuklara kapılar açılmadan bakar. Tamir ettiklerini döndürür.
         List<ItemData> RepairsLeft()
@@ -188,7 +189,7 @@ namespace Casino.Tycoon
         public override void NightStart()
         {
             planned.Clear();
-            RepairsLeft(); // gündüz işe alınan teknisyen de yetişsin
+            RepairsLeft(); // en az bir gece çalışmış teknisyen kalan bozuklara bakar
             if (G.Skipping || Hall == null) return; // atlanan gecede kimse bakamaz: arıza çıkmaz, yalnız yıpranır
             foreach (var d in Hall.items)
             {
