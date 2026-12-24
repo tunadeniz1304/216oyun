@@ -19,7 +19,13 @@ namespace Casino
     {
         public ItemData data; public ItemDef def; public Built built; public float earned;
         public readonly List<Seat> seats = new();
-        Transform visual; MeshCollider col; string shape; float pop = 1, yawLag; Transform wheel, hour, minute, flip, fortune; readonly Transform[] die = new Transform[2]; readonly Vector3[] dieAt = new Vector3[2]; float toss = 9, tossGap = 3, turn, spinV; Quaternion rollA, rollB; Vector3 flipAt; float wheelSpeed = 120;
+        Transform visual; MeshCollider col; string shape; float pop = 1, yawLag; Transform wheel, hour, minute, flip, fortune; readonly Transform[] die = new Transform[2]; readonly Vector3[] dieAt = new Vector3[2]; float toss = 9, tossGap = 3, turn, spinV; Quaternion rollA, rollB; Vector3 flipAt; float wheelSpeed = 120, minutes = -1;
+        /// Rulet çarkı ve topu. Başka eşyada ve eski modlarda null.
+        public Tycoon.RouletteBall Ball { get; private set; }
+        /// Bu masada bir el oynandı (NightFloor).
+        public void Hand() => Ball?.Throw(Random.Range(0, Tycoon.RouletteBall.Pockets));
+        /// Duvar saatinin gösterdiği dakika, gün başından. Saat değilse ya da eski moddaysa -1.
+        public float ClockShows => hour && GameMode.HouseEdge ? minutes : -1;
         readonly List<Light> lights = new();
         /// Roket, mayın ve video pokerin canlı ekranı. Başka eşyada null.
         public MachineScreen Screen { get; private set; }
@@ -54,6 +60,7 @@ namespace Casino
             visual = new GameObject("Model").transform; visual.SetParent(transform, false); lights.Clear(); wheel = hour = minute = flip = fortune = die[0] = die[1] = null; Screen = null; off = false;
             var body = Mats.Spawn(d.type, built.mesh, built.subs, visual);
             foreach (var (kind, mesh, subs, p) in built.partMeshes) { var t = Mats.Spawn(kind, mesh, subs, visual, p).transform; if (kind == "wheel") wheel = t; else if (kind == "hour") hour = t; else if (kind == "minute") minute = t; else if (kind == "flip") { flip = t; flipAt = p; } else if (kind == "fortune") fortune = t; else if (kind == "die0") { die[0] = t; dieAt[0] = p; } else if (kind == "die1") { die[1] = t; dieAt[1] = p; } else if (kind == "screen") { Screen = t.gameObject.AddComponent<MachineScreen>(); Screen.type = d.type; } }
+            Ball = null; if (wheel && visual.Find("ball") is { } ball) { if (GameMode.HouseEdge) Ball = new Tycoon.RouletteBall(wheel, ball, d.id); else ball.SetParent(wheel, true); } // eski modlarda top çarkla döner
             foreach (var l in built.lights) Mats.AddLight(visual, l);
             visual.GetComponentsInChildren(lights);
             if (!col) col = gameObject.AddComponent<MeshCollider>(); col.sharedMesh = built.mesh;
@@ -97,9 +104,10 @@ namespace Casino
             pop = Mathf.MoveTowards(pop, 1, Time.deltaTime * 3.2f); yawLag = Mathf.Lerp(yawLag, 0, 1 - Mathf.Exp(-16 * Time.deltaTime));
             float t = pop, k = t >= 1 ? 1 : 1 + 1.9f * Mathf.Pow(t - 1, 3) + .9f * Mathf.Pow(t - 1, 2); k = Mathf.Lerp(.7f, 1, k);
             visual.localScale = new Vector3(Mathf.Lerp(1, 2 - k, .4f), k, Mathf.Lerp(1, 2 - k, .4f)); if (!def.wall) visual.localRotation = Quaternion.Euler(0, yawLag, 0);
-            if (wheel) { wheelSpeed = Mathf.Lerp(wheelSpeed, 60 + 260 * Mathf.PerlinNoise(Sim.Clock * .15f, data.id), .02f); wheel.Rotate(0, wheelSpeed * Sim.Dt, 0); }
+            if (Ball != null) Ball.Step(Sim.Dt, Crowd.I && Crowd.I.HasPlayers(this) && !GameMode.Dark); else if (wheel) { wheelSpeed = Mathf.Lerp(wheelSpeed, 60 + 260 * Mathf.PerlinNoise(Sim.Clock * .15f, data.id), .02f); wheel.Rotate(0, wheelSpeed * Sim.Dt, 0); }
             if (flip || die[0] || fortune) Play();
-            if (hour) { var n = System.DateTime.Now; minute.localRotation = Quaternion.Euler(0, 0, -(n.Minute * 6 + n.Second * .1f)); hour.localRotation = Quaternion.Euler(0, 0, -(n.Hour % 12 * 30 + n.Minute * .5f)); }
+            if (hour && GameMode.HouseEdge) { float now = Tycoon.Game.I.Minutes; minutes = Mathf.Abs(now - minutes) > 30 ? now : Mathf.MoveTowards(minutes, now, Time.deltaTime * 30); minute.localRotation = Quaternion.Euler(0, 0, -minutes % 60 * 6); hour.localRotation = Quaternion.Euler(0, 0, -minutes % 720 * .5f); }
+            else if (hour) { var n = System.DateTime.Now; minute.localRotation = Quaternion.Euler(0, 0, -(n.Minute * 6 + n.Second * .1f)); hour.localRotation = Quaternion.Euler(0, 0, -(n.Hour % 12 * 30 + n.Minute * .5f)); }
         }
     }
 }
