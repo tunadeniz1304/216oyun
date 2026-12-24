@@ -48,7 +48,7 @@ namespace Casino.EditorTools
                         foreach (var s in item.seats) if (s.user && s.user.Using && s.user.TryGetComponent(out HandReach h) && h.enabled) { float off = (h.Palm - h.Point).magnitude; frames++; if (off > .2f) far++; worst = Mathf.Max(worst, off); }
                     }
                     PlayGallery.Shot($"hands_{type}_{i}");
-                    if (item.Bets.Deal is { Landed: true } d && at[i] < TableCards.Seconds) foreach (int p in play) Check(!won[p] || d.Sum(p) > d.DealerSum, $"blackjack: kazanan {d.Sum(p)}, krupiye {d.DealerSum}");
+                    if (item.Bets.Deal is { Landed: true, Playing: true } d) foreach (int p in play) Check(!won[p] || d.Sum(p) > d.DealerSum, $"blackjack: kazanan {d.Sum(p)}, krupiye {d.DealerSum}");
                 }
                 Debug.Log($"ELLER {type}: {play.Count} oyuncu, {won.Values.Count(x => x)} kazanan, avuç en çok {worst:0.00} m uzakta, {far}/{frames} karede 20 cm'den uzak");
                 Check(frames > 0 && far < frames * .15f, type + ": eller yerinde değil");

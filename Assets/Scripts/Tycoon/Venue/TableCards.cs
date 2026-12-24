@@ -53,11 +53,11 @@ namespace Casino.Tycoon
         /// Masada kart yoksa null.
         public static TableCards Of(Transform visual, Built b, int seats) => visual.Find(TableBets.Dealer + 0) ? new TableCards(visual, b, seats) : null;
 
-        /// shoe: kartların elden çıktığı yer. Kutu krupiyenin kolundan uzaksa, kutuya uzanan elin olduğu nokta.
+        /// shoe: kartların elden çıktığı yer. Kutu krupiyenin kolundan uzaktır: eli kutudan yana, çuhanın üstünde durur.
         TableCards(Transform visual, Built b, int count)
         {
             var stand = b.seats.Find(s => s.kind == SeatKind.Dealer);
-            (bank, shoe) = (b.bank, HandReach.Near(stand.pos, b.shoe, HandReach.Standing * .8f));
+            (bank, shoe) = (b.bank, new Vector3(stand.pos.x + Mathf.Clamp(b.shoe.x - stand.pos.x, -.3f, .3f), b.shoe.y, Mathf.Min(b.shoe.z, stand.pos.z - .44f)));
             for (int i = 0; i < Faces; i++) if (visual.Find(Face(i)) is { } f) { faces[i] = f.TryGetComponent(out MeshFilter m) ? m.sharedMesh : null; TableBets.Set(f, false); }
             Pair Of(string a, string c, float yaw) => new()
             {
