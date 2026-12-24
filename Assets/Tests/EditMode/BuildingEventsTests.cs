@@ -199,7 +199,7 @@ namespace Casino.Tests
         [Test] public void The_buttons_say_the_chance()
         {
             Open(2); g.Set(Stat.Reputation, 60, "test"); Card("2.8"); string Label(string key) => events.Card.choices.Single(c => c.key == key).label;
-            Assert.AreEqual("Accept the new rent", Label("accept")); Assert.AreEqual("Bargain, 60% chance", Label("haggle")); Assert.AreEqual("Offer to buy the building for $6,000, 50% chance", Label("buy"));
+            Assert.AreEqual("Accept the new rent", Label("accept")); Assert.AreEqual("Bargain, 60% chance. If it fails, rent +30%", Label("haggle")); Assert.AreEqual("Offer to buy the building for $6,000, 50% chance. If it fails, rent +20%", Label("buy"));
         }
         [Test] public void Three_lost_bargains_reach_the_limit_and_stay_in_the_save()
         {
