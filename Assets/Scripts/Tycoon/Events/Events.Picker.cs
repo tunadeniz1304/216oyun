@@ -27,6 +27,11 @@ namespace Casino.Tycoon
         public static float Rare(int times) => times switch { 0 => 3, 1 => 1.5f, _ => 1 };
         float Share(CardEvent c) => c.Weight * Rare(TimesSeen(c.Id));
 
+        /// Aynı kart her gelişinde bir sonrakini geciktirir: ikinci bekleyiş iki, üçüncüsü üç katıdır (#552).
+        /// gap: ilk bekleyiş, gece. Hiç gelmediyse beklemez.
+        public bool Rested(string id, int gap) =>
+            Data.seen.Find(s => s.id == id) is not { } seen || seen.night != G.Night && G.Night - seen.night >= gap * Mathf.Max(1, seen.times);
+
         /// Bu gece gelecek kartlar: saniye ve numara. id null: anı gelince seçilir.
         readonly List<(float at, string id)> planned = new();
         System.Random pickDice;
@@ -80,13 +85,11 @@ namespace Casino.Tycoon
         bool Eligible(CardEvent c)
         {
             if (c.Weight <= 0 || (G.Venue?.tier ?? 0) < c.MinTier) return false;
-            if (EventCalendar.OnlyFixed(c.Id)) return false;
+            if (EventCalendar.OnlyFixed(c.Id) || c.Unspoken) return false;
             int first = EventCalendar.FirstNight(c.Id);
             if (first > 0 && G.Night <= first) return false;
             if (Data.waiting.Contains(c.Id) || Card?.what == c || queue.Contains(c)) return false;
-            var seen = Data.seen.Find(s => s.id == c.Id);
-            if (seen != null && (seen.night == G.Night || G.Night - seen.night < c.Cooldown)) return false;
-            return c.CanHappen();
+            return Rested(c.Id, c.Cooldown) && c.CanHappen();
         }
 
         void PlanNight()

@@ -34,7 +34,7 @@ namespace Casino.Tests
         void Clear()
         {
             var events = g.Find<Events>();
-            while (events.Card is { } card)
+            for (events.Step(); events.Card is { } card; events.Step()) // sabah bekleyen kart da cevaplansın
             {
                 if (card.result == null && card.choices.LastOrDefault(c => c.why == null) is { } open) events.Pick(open.key);
                 events.Continue();

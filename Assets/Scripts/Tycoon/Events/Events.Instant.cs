@@ -77,7 +77,8 @@ namespace Casino.Tycoon
 
             if (!Crowd.I || !World.I)
             {
-                if (System.Array.Exists(duty, staff.Has)) Finish(e);
+                e.Quiet = System.Array.Exists(duty, staff.Has);
+                if (e.Quiet) Finish(e);
                 return;
             }
             e.Quiet = true;

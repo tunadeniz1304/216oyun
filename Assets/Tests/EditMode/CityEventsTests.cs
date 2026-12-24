@@ -153,9 +153,9 @@ namespace Casino.Tests
         {
             var guard = Lesson(tier);
             StringAssert.Contains(Lang.Money(price), events.Card.line);
-            int cash = g.Cash, other = staff.All[0].skill;
+            int cash = g.Cash, other = staff.All[0].skill, before = guard.wage;
             events.Pick("pay");
-            Assert.AreEqual($"{guard.name}, Bouncer, skill 2", events.Card.choices.Single(c => c.key == Key(guard)).label);
+            Assert.AreEqual($"{guard.name}, Bouncer: skill 2 to 3, wage {Lang.Money(before)} to $65", events.Card.choices.Single(c => c.key == Key(guard)).label);
             Assert.IsTrue(events.Card.choices.Where(c => c.key != "back").All(c => c.cost == price));
             events.Pick(Key(guard));
             Assert.AreEqual(3, guard.skill);
@@ -279,14 +279,12 @@ namespace Casino.Tests
             CollectionAssert.AreEqual(before.Select(l => l - 1), staff.All.Select(w => w.loyalty).ToArray());
         }
 
-        [Test] public void A_holiday_without_staff_costs_nothing()
+        [Test] public void A_holiday_without_staff_asks_nothing()
         {
             Open(cash: 0);
             staff.Fire(staff.All[0]);
-            Assert.IsNull(events.Try("9.4"));
-            Assert.AreEqual(0, events.Card.choices.Single(c => c.key == "pay").cost);
-            Answer("pay");
-            Assert.AreEqual(0, g.Cash);
+            Assert.IsNotNull(events.Try("9.4"), "fazla maaşı isteyecek kimse yok");
+            Assert.IsNull(events.Card);
         }
 
         // ---------- 9.6 yeni otel ----------

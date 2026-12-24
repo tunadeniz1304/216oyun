@@ -22,7 +22,7 @@ Ekip kararı: ana olaylar sabit, gerisi rastgele. İlk karşılaşmalar şu gece
 | 12, 15, 18 | Kahvehanenin hikâyesi, yalnız ilk mekândaysanız |
 | 30 ve 60 | Bayram ve yılbaşı gecesi |
 
-Sonraki karşılaşmalar ve bütün diğer olaylar rastgele gelir.
+Sonraki karşılaşmalar ve bütün diğer olaylar rastgele gelir. Aynı kart her gelişinde bir sonrakini geciktirir: ikinci bekleyiş ilkinin iki, üçüncüsü üç katıdır. Haftanın iddiası buna girmez. Personelin ağzından konuşan kart, çalışan yoksa gelmez.
 
 ## 1. Salon krizleri (5 olay)
 
@@ -33,7 +33,7 @@ Sonraki karşılaşmalar ve bütün diğer olaylar rastgele gelir.
 | 1.1 | Sarhoş müşteri ✓ | Anlık | 1. mekândan | İçkiyi fazla kaçıran biri taşkınlık yapar. | Tıklayın, garson ya da fedai gider. Bırakırsanız kavga çıkar. | - |
 | 1.2 | Kavga başlıyor ✓ | Anlık | 1. mekândan | Sarhoş, çok kaybeden ya da yakalanan hileci kavga çıkarır. | Fedai gider, fedai yoksa siz ayırırsınız. 20 saniye bakmazsanız büyür. | - |
 | 1.3 | Masada kavga | Kart | 1. mekândan | Zamanında durdurulmayan kavga masayı dağıtır. | Polisi ara (ısı artar) / hasarı öde, barıştır / ikisini de yasakla (itibar düşer). | - |
-| 1.4 | Kapıda kuyruk | Anlık | 1. mekândan | Salon dolu, kapıda bekleyenler var. | Kapı görevlisi ya da müdür boştaysa simge çıkmadan halleder, yoksa bara yönlendirin. Bırakırsanız giderler, itibar düşer. Kumarhanede görevli yoksa simge yarı sıklıkta gelir. | “Boş masa aç” seçeneği kalktı, çünkü gece eşya konmuyor. |
+| 1.4 | Kapıda kuyruk | Anlık | 1. mekândan | Salon dolu, kapıda bekleyenler var. | Kapı görevlisi, müdür ya da garson boştaysa simge çıkmadan halleder, yoksa bara yönlendirin. Bırakırsanız giderler, itibar düşer. Üçü de yoksa birikmelerin yarısı simge olur, kumarhanede dörtte biri. | “Boş masa aç” seçeneği kalktı, çünkü gece eşya konmuyor. |
 | 1.5 | Kirlilik | Anlık | 1. mekândan | Kalabalık gecede yerde çöp birikir. | Temizlikçi ya da müdür boştaysa simge çıkmadan toplar, yoksa tıklarsınız. Bırakırsanız konfor düşer. Kumarhanede yarı sıklıkta. | - |
 
 **Nasıl denetlersiniz:** Bir sarhoşu bilerek bekletin: önce kavgaya, sonra karta dönüşmeli. Fedai alınca kavgayı kendisi ayırmalı.
@@ -72,7 +72,7 @@ Sonraki karşılaşmalar ve bütün diğer olaylar rastgele gelir.
 
 | No | Olay | Tür | Nereden | Ne olur | Siz ne yaparsınız | Dökümandan farkı |
 | --- | --- | --- | --- | --- | --- | --- |
-| 4.1 | Hileci şüphesi ✓ | Anlık | 2. mekândan | Kamera ya da güvenlik bir müşteriyi işaretler. | Tıklayın, yakalayın: çaldığını geri alırsınız, kapı dışarı edilir. Bırakırsanız masadan para çalar. | “Hileci yakalandı” kartı kalktı, sonucu buraya yazıldı. |
+| 4.1 | Hileci şüphesi ✓ | Anlık | 2. mekândan | Kamera ya da güvenlik bir müşteriyi işaretler. | Fedai boştaysa simge çıkmadan yakalar. Yoksa tıklayın, yakalayın: çaldığını geri alırsınız, kapı dışarı edilir. Bırakırsanız masadan para çalar. | “Hileci yakalandı” kartı kalktı, sonucu buraya yazıldı. |
 | 4.3 | Soygun girişimi | Anlık | 1. mekândan | Kasada çok para, güvenlik zayıfken soyguncu gelir. | Güvenlik engelleme **şansını** artırır, hiçbir zaman tam engellemez. Engellenemezse paranın %30'u gider, çelik kasa varsa yarısı. | Ekip notu: şans faktörü. |
 
 **Nasıl denetlersiniz:** Hileciyi bekletin: masadan para eksilmeli. Soygunu deneme menüsünden 10 kez çağırın: fedai varken çoğu engellenmeli ama hepsi değil.
@@ -143,8 +143,8 @@ Sonraki karşılaşmalar ve bütün diğer olaylar rastgele gelir.
 | --- | --- | --- | --- | --- | --- | --- |
 | 9.1 | Derbi gecesi ✓ | Kart | 1. mekândan | Herkes maçı izliyor, müşteri azalır. | Dev ekran kirala (müşteri normale döner) / boş geceye razı ol. | - |
 | 9.2 | Gazeteci soru soruyor | Kart | 2. mekândan | Bir muhabir mekânı merak eder. | Röportaj ver (müşteri ve ısı artar) / sustur / kapıyı göster. | - |
-| 9.3 | Kara Necmi'nin dersi | Kart | 1. mekândan | Necmi para karşılığı bir şey öğretir. | Öde / reddet. | Yetenek puanı yerine, seçtiğiniz bir çalışanın yeteneği +1 olsun. |
-| 9.4 | Bayram ve yılbaşı gecesi | Kart | Her mekânda | Müşteri iki katına çıkar, personel ek ücret ister. | Öde / ödeme (sadakat düşer). | - |
+| 9.3 | Kara Necmi'nin dersi | Kart | 1. mekândan | Necmi para karşılığı bir şey öğretir. | Öde (yetenek ve gecelik maaş kalıcı artar, yeni maaş seçmeden önce yazar) / reddet. | Yetenek puanı yerine, seçtiğiniz bir çalışanın yeteneği +1 olsun. |
+| 9.4 | Bayram ve yılbaşı gecesi | Kart | Her mekânda, çalışan varsa | Müşteri iki katına çıkar, personel ek ücret ister. | Öde / ödeme (sadakat düşer). | - |
 | 9.6 | Yeni otel turist getiriyor | Kart | 3. mekânda | Yakına büyük bir otel açılır. | Otelle anlaş (komisyon) / ücretsiz servis koy. | - |
 
 **Nasıl denetlersiniz:** Takvimdeki geceye gelin: derbi gecesi salon boşalmalı, bayramda dolmalı.
