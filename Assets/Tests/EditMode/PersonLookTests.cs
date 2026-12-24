@@ -47,6 +47,69 @@ namespace Casino.Tests
             }
         }
 
+        /// Salon tek renk olmasın (#423): her ton gelir, hiçbiri ağır basmaz; tipin işareti değişmez.
+        [Test]
+        public void GamblersAndLocalsComeInSeveralColours()
+        {
+            Assert.AreEqual(5, Look.GamblerJackets.Distinct().Count());
+            foreach (var (type, tones) in new[] { (GuestType.Gambler, Look.GamblerJackets), (GuestType.Local, Look.LocalVests) })
+            {
+                Random.InitState(423);
+                var seen = new Dictionary<Pal, int>();
+                for (int i = 0; i < 1000; i++)
+                {
+                    var l = Look.For(type);
+                    seen[l.top] = seen.GetValueOrDefault(l.top) + 1;
+                    if (type == GuestType.Gambler ? !l.jacket || l.gear != Gear.Chain || l.bottom != Pal.Black : l.jacket || l.gear != Gear.Vest || l.hat != Hat.Cap) Assert.Fail($"{type} işaretini kaybetti: {l.Key}");
+                }
+                CollectionAssert.AreEquivalent(tones, seen.Keys);
+                Assert.Less(seen.Values.Max(), 1000 * 1.4f / tones.Length, type.ToString());
+            }
+        }
+
+        [Test]
+        public void RichGuestsStillWearASuit()
+        {
+            for (int seed = 0; seed < 30; seed++)
+            {
+                Random.InitState(seed);
+                var l = Casino.Tycoon.VipRoom.Dress();
+                Assert.IsTrue(l.top is Pal.Black or Pal.Navy && l.bottom == l.top && l.Has(Gear.Tie), l.Key);
+            }
+        }
+
+        [Test]
+        public void AStrangerOnACardAlwaysLooksTheSame()
+        {
+            var first = Casino.Tycoon.EventFaces.Of(Casino.Tycoon.Speaker.Stranger);
+            for (int i = 0; i < 20; i++) { Random.InitState(i); Assert.AreEqual(first, Casino.Tycoon.EventFaces.Of(Casino.Tycoon.Speaker.Stranger)); }
+        }
+
+        /// Portre çekildikten sonra salonun ışığı olduğu gibi kalır.
+        [Test]
+        public void ThePortraitLightLeavesTheHallAsItWas()
+        {
+            var old = (UnityEngine.RenderSettings.sun, UnityEngine.RenderSettings.ambientMode, UnityEngine.RenderSettings.ambientSkyColor, UnityEngine.RenderSettings.ambientEquatorColor, UnityEngine.RenderSettings.ambientGroundColor);
+            var key = new UnityEngine.GameObject("TestKey").AddComponent<UnityEngine.Light>();
+            try
+            {
+                key.type = UnityEngine.LightType.Directional;
+                foreach (bool on in new[] { true, false })
+                {
+                    key.enabled = on; UnityEngine.RenderSettings.sun = key; UnityEngine.RenderSettings.ambientSkyColor = UnityEngine.Color.magenta;
+                    int lights = UnityEngine.Resources.FindObjectsOfTypeAll<UnityEngine.Light>().Length;
+                    using (new Casino.Tycoon.Portraits.Studio()) { Assert.IsFalse(key.enabled); Assert.AreNotEqual(UnityEngine.Color.magenta, UnityEngine.RenderSettings.ambientSkyColor); }
+                    Assert.AreEqual(on, key.enabled); Assert.AreEqual(UnityEngine.Color.magenta, UnityEngine.RenderSettings.ambientSkyColor);
+                    Assert.AreEqual(lights, UnityEngine.Resources.FindObjectsOfTypeAll<UnityEngine.Light>().Length, "ışık geride kaldı");
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(key.gameObject);
+                (UnityEngine.RenderSettings.sun, UnityEngine.RenderSettings.ambientMode, UnityEngine.RenderSettings.ambientSkyColor, UnityEngine.RenderSettings.ambientEquatorColor, UnityEngine.RenderSettings.ambientGroundColor) = old;
+            }
+        }
+
         [Test]
         public void HiddenGuestsLookOrdinary()
         {
