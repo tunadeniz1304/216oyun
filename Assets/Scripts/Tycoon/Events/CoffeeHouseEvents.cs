@@ -74,7 +74,8 @@ namespace Casino.Tycoon
         public override void Shown() { if (Memory is { Hired: false }) Memory.Visit(); }
 
         public override int Cost(string key) => key == "chair" ? CoffeeHouseTuning.Chair : 0;
-        public override string WhyNot(string key) => key != "play" ? null : Memory == null ? "Not possible now" : Memory.Hired ? "He works here now" : null;
+        /// Çalışana ne sandalye satılır ne masa açılır, yalnız dinlenir.
+        public override string WhyNot(string key) => key == "listen" ? null : Memory is { Hired: true } ? "He works here now" : key == "play" && Memory == null ? "Not possible now" : null;
 
         public override Outcome Choose(string key)
         {
