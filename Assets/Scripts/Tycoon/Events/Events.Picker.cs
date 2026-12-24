@@ -9,6 +9,24 @@ namespace Casino.Tycoon
     {
         const float FixedAt = 8, First = 14, Last = 62, Gap = 12;
 
+        // ---------- sıklık (#499, ölçümü BalanceReport'ta) ----------
+        /// Bu geceden sonra daha çok kart gelir: oyunun sonu boş geçmesin.
+        public const int LateFrom = Tuning.Nights - 15;
+        /// Hiç kartsız gece ve en çok tek kartlı gece ihtimali; kalanı iki kart.
+        const double None = .3, One = .75, LateNone = .1, LateOne = .5;
+
+        /// Bu gece kaç rastgele kart? r: 0 ile 1 arası zar.
+        public static int CardsOn(int night, double r)
+        {
+            if (night <= 2) return 0; // ilk iki gece rastgele kart yok
+            bool late = night > LateFrom;
+            return r < (late ? LateNone : None) ? 0 : r < (late ? LateOne : One) ? 1 : 2;
+        }
+
+        /// Az görülen kart öne geçer: hiç gelmemişin payı üç, bir kez gelmişin bir buçuk katıdır.
+        public static float Rare(int times) => times switch { 0 => 3, 1 => 1.5f, _ => 1 };
+        float Share(CardEvent c) => c.Weight * Rare(TimesSeen(c.Id));
+
         /// Bu gece gelecek kartlar: saniye ve numara. id null: anı gelince seçilir.
         readonly List<(float at, string id)> planned = new();
         System.Random pickDice;
@@ -22,12 +40,7 @@ namespace Casino.Tycoon
             if (fix != null && fix.Morning) Data.waiting.Add(fix.Id);
 
             var dice = G.Dice("cards");
-            int count = 0;
-            if (G.Night > 2) // ilk iki gece rastgele kart yok
-            {
-                double r = dice.NextDouble();
-                count = r < .3 ? 0 : r < .75 ? 1 : 2;
-            }
+            int count = CardsOn(G.Night, dice.NextDouble());
             if (fix != null) count = Mathf.Min(count, 1);
 
             for (int i = 0; i < count; i++)
@@ -51,14 +64,14 @@ namespace Casino.Tycoon
             {
                 if (e is not CardEvent c || !Eligible(c) || !also(c)) continue;
                 fit.Add(c);
-                total += c.Weight;
+                total += Share(c);
             }
             if (fit.Count == 0) return null;
 
             double at = dice.NextDouble() * total;
             foreach (var c in fit)
             {
-                at -= c.Weight;
+                at -= Share(c);
                 if (at < 0) return c;
             }
             return fit[^1];

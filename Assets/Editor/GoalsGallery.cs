@@ -55,6 +55,7 @@ namespace Casino.EditorTools
             G.Set(Stat.Cash, 2600, "Test");
             Click(MenuButton("Venue"));
             yield return 5;
+            Click(Root.Query(className: "vs-buy").ToList()[0]); yield return 3; // ilk basış sorar
             Click(Root.Query(className: "vs-buy").ToList()[0]);
             yield return Quiet;
             Look("3_window");

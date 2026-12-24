@@ -25,6 +25,7 @@
 .btn.vs-buy { height: 46px; width: 178px; margin: 0; background-color: #2F8F58; border-color: #5DB982; border-bottom-color: #1D5E39; color: #FFFFFF; }
 .vs-buy .hint-text { font-size: 20px; }
 .btn.vs-buy:hover { background-color: #37A265; border-color: #7CCB9B; }
+.btn.vs-buy.ask { background-color: #C77B1E; border-color: #E8A54E; border-bottom-color: #8A5210; }
 .btn.vs-buy.off { opacity: 1; background-color: #8694A2; border-color: #A9B4BE; border-bottom-color: #5B6B7B; }
 
 .vs-note { font-size: 18px; margin: 0 2px; padding: 0; color: #4F6072; white-space: normal; }

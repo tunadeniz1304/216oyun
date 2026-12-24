@@ -193,6 +193,9 @@ namespace Casino.EditorTools
             Check(W.data.items.Any(i => i.type == "hilo"), "son masa da satıldı");
             Click(Window?.Q(className: "x"));
             yield return 5;
+            Click(Root.Q(className: "open")); // kasa boş: ilk tık sorar (#501)
+            yield return 5;
+            Check(G.Phase == Phase.Day && G.Asked, "boş kasayla sormadan açıldı");
             Click(Root.Q(className: "open"));
             yield return 5;
             Check(G.Phase == Phase.Night, "eksi kasayla oyun kilitlendi: " + G.WhyClosed());
