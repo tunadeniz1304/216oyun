@@ -10,7 +10,7 @@ namespace Casino.Tycoon
     public partial class Rooms
     {
         /// Öneri, #450'de ölçülecek: fiyat, bir gecelik kârın on katı civarı; kaç metre uzar (tam sayı: zemin kareleri kaymasın).
-        public const int WiderPrice = 100000, WiderVenue = 3;
+        public const int WiderPrice = 80000, WiderVenue = 3;
         public const float WiderBy = 6;
         /// LayoutData.works'teki adı. Kasadan çıkan paranın adı ve kartın başlığı da budur.
         const string WiderKey = "Wider";

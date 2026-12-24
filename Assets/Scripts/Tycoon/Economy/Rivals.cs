@@ -13,7 +13,7 @@ namespace Casino.Tycoon
         /// her mekânda iyi kurulmuş salonun ölçülen haftalık kârının biraz altında.
         public static readonly float[] Reputation = { 40, 55, 70 }, Appeal = { 8, 14, 16 };
         /// Öneri: bir müşterinin bıraktığı para ve gecelik sabit gider, mahalleye göre.
-        public static readonly int[] Spend = { 20, 95, 165 }, Fixed = { 90, 1200, 4200 };
+        public static readonly int[] Spend = { 20, 95, 215 }, Fixed = { 90, 1200, 4200 };
 
         // ---------- pazar (öneri) ----------
         /// Hiçbir yere gitmeyen müşteri, oradaki rakibin başlangıçtaki çekim gücünün katı. Havuz = rakip + dışarıda kalan.

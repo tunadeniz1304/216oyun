@@ -103,6 +103,7 @@ namespace Casino.EditorTools
             Row("60 geceyi bitiren", Share(all.Count(r => r.Finished), n));
             Row("Baskınla biten", Share(all.Count(r => r.ending == Police.Ending), n));
             Row("Hacizle biten (iflas)", Share(all.Count(r => r.ending == Debt.Ending), n));
+            Row("Oyun başına erken kapatılan gece", all.Average(r => r.early).ToString("0.0", us));
             Row("Oyun başına baskın", all.Average(r => r.raids).ToString("0.0", us));
             // salondaki simgeler; aynı üç küçük iş: kuyruk (1.4), çöp (1.5), hileci (4.1)
             string Count(int tier, int per, params string[] ids) => (all.Sum(r => r.icons.Where(x => (tier == 0 || x.Key[0] == '0' + tier) && (ids.Length == 0 || ids.Contains(x.Key[2..]))).Sum(x => x.Value)) / (double)per).ToString("0.00", us);
@@ -115,6 +116,10 @@ namespace Casino.EditorTools
             {
                 Row("Kumarhanede sahneli gece", Share(all.Sum(r => r.shows), casino));
                 Row("Kumarhanede balinalı gece", Share(whales, casino) + (whales > 0 ? $", balina başına kasaya ${N(all.Sum(r => (long)r.whaleTake) / (double)whales)}" : ""));
+                int stars = all.Sum(r => r.stars); var wide = all.Where(r => r.wider > 0).Select(r => r.wider).ToList();
+                Row("Ünlü şarkıcı, oyun başına", (stars / (double)n).ToString("0.0", us) + (stars > 0 ? $", gecesi başına bilet ${N(all.Sum(r => (long)r.tickets) / (double)stars)}" : ""));
+                Row("Salonu genişleten", Share(wide.Count, n) + (wide.Count > 0 ? $", ortanca gece {N(Pick(wide, .5))}" : ""));
+                foreach (var key in new[] { Goals.StayFirst, Goals.ThreeWhales, Goals.EveryRoom }) Row("Hedef: " + Goals.Of(key).text, Share(all.Count(r => r.goals.Contains(key)), n));
             }
             Row("Son kasa, ortanca (%10-%90)", $"${N(Pick(all.Select(r => r.cash), .5))} (${N(Pick(all.Select(r => r.cash), .1))} - ${N(Pick(all.Select(r => r.cash), .9))})");
             Row("Bittiği gece, ortanca", N(Pick(all.Select(r => r.nights), .5)));
