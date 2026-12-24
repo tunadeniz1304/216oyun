@@ -14,7 +14,11 @@ namespace Casino.Tycoon
         int decor; // zemine ve duvara verilen, kasadan düşülmüş para
         LayoutData Hall => G.Venue?.hall;
 
-        public override void Loaded() => Count();
+        public override void Loaded()
+        {
+            if (Hall != null) Trophies.Repair(Hall); // eski kayıt; deftere yazılmadan önce
+            Count();
+        }
         public override void MovedIn() => Count();
         /// Gece başlayınca bugün alınanlar eskir: satınca artık yarısı geri gelir.
         public override void NightStart() { if (Hall == null) return; Economy.Age(Hall); Count(); }
@@ -28,7 +32,7 @@ namespace Casino.Tycoon
         public void Settle()
         {
             if (Hall == null) return; if (Hall.decor != decor) { int was = decor; decor = Hall.decor; G.Add(Stat.Cash, was - decor, "Floor and walls"); } var seen = new HashSet<int>();
-            foreach (var i in Hall.items) { seen.Add(i.id); float now = Economy.Worth(i), was = known.TryGetValue(i.id, out var k) ? k.worth : 0; if (now != was) { known[i.id] = (now, i.type); Pay(was - now, i.type); } }
+            foreach (var i in Hall.items) { if (!seen.Add(i.id)) continue; /* aynı numara iki kez sayılmaz */ float now = Economy.Worth(i), was = known.TryGetValue(i.id, out var k) ? k.worth : 0; if (now != was) { known[i.id] = (now, i.type); Pay(was - now, i.type); } }
             foreach (var id in new List<int>(known.Keys)) if (!seen.Contains(id)) { var k = known[id]; known.Remove(id); Pay(k.worth, k.type); }
         }
         void Pay(float amount, string type) => G.Add(Stat.Cash, amount, Lang.T(Catalog.Get(type).name));
