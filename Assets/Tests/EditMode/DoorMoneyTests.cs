@@ -130,11 +130,13 @@ namespace Casino.Tests
         }
 
         // ---------- eksik maaş ----------
-        [TestCase(-1)] [TestCase(-100)] [TestCase(0)]
+        [TestCase(-1)] [TestCase(-100)] [TestCase(0)] [Repeat(20)]
         public void Wages_take_what_is_left_in_the_till(int beside)
         {
             Day(1); staff.ForceHire(Role.Guard); staff.ForceHire(Role.Waiter);
+            foreach (var w in staff.All) w.wage = 60; // adayların maaşı zarla gelir, burada belli olsun
             int due = staff.Wages, left = due + beside;
+            Assert.AreEqual(180, due);
             foreach (var w in staff.All) w.loyalty = 5;
             g.Set(Stat.Cash, CostNumbers.Rent[0] + left, "test");
             g.SkipNight();
