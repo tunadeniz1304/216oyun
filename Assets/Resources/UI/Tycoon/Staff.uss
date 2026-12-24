@@ -68,6 +68,6 @@
 .staff-seat { flex-direction: row; justify-content: space-between; align-items: center; margin-top: 4px; }
 .staff-seat-name { font-size: 18px; margin: 0; padding: 0; color: #1F2D3B; flex-shrink: 1; }
 .staff-seat-closed { font-size: 18px; margin: 0; padding: 0; color: #A32D3B; flex-shrink: 1; }
-.btn.staff-btn.small { margin: 0; padding: 0 10px; height: 34px; }
+.btn.staff-btn.small { margin: 0; padding: 0 10px; height: 38px; }
 .staff-picks { margin-top: 6px; }
 .btn.staff-btn.pick { margin: 0 0 4px 0; }

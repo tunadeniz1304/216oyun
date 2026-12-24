@@ -8,7 +8,7 @@
 
 .fn-note { position: absolute; flex-direction: row; align-items: center; padding: 0 6px 0 0; color: #5B6B7B; }
 .fn-note-text { font-size: 18px; margin: 0 0 0 7px; padding: 0; color: #4A5A6A; }
-.btn.fn-later, .btn.fn-later:hover { translate: 0 0; background-color: #B4C2CB; border-color: #C3CED6; border-bottom-color: #94A4B0; color: #64737F; }
+.btn.fn-later, .btn.fn-later:hover { translate: 0 0; background-color: #B4C2CB; border-color: #B4C2CB; border-bottom-color: #94A4B0; color: #3C4954; opacity: 1; }
 
 /* Yeni mekânın rehberi: kaçıncı adım ve atlama. */
 .fn-foot { flex-direction: row; align-items: center; justify-content: space-between; margin-top: 8px; }

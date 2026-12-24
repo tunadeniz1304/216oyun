@@ -13,7 +13,7 @@
 .rp-side { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin-left: 46px; }
 .rp-list { flex-shrink: 1; }
 
-.rp-part { font-size: 18px; color: #8A6A2B; margin: 12px 0 0 0; padding: 0; }
+.rp-part { font-size: 18px; color: #7A5C22; margin: 12px 0 0 0; padding: 0; }
 .rp-row { flex-direction: row; align-items: center; height: 34px; flex-shrink: 0; border-bottom-width: 1px; border-color: #DDD3BC; }
 .rp-row.none { color: #6B6254; }
 .rp-name { font-size: 18px; margin: 0; padding: 0; flex-grow: 1; }
@@ -30,7 +30,7 @@
 .rp-say { flex-direction: row; align-items: center; margin: 10px 0 8px 0; flex-shrink: 0; }
 .rp-face { width: 104px; height: 104px; border-radius: 12px; flex-shrink: 0; background-color: #C9BFA8; }
 .rp-words { margin-left: 18px; flex-shrink: 1; }
-.rp-who { font-size: 18px; color: #8A6A2B; margin: 0; padding: 0; }
+.rp-who { font-size: 18px; color: #7A5C22; margin: 0; padding: 0; }
 .rp-line { font-size: 21px; margin: 4px 0 0 0; padding: 0; white-space: normal; }
 .rp-note { font-size: 18px; margin: 0 0 4px 0; padding: 0; color: #A32D3B; white-space: normal; }
 .rp-note.good { color: #2F6B45; }
@@ -43,12 +43,12 @@
 .rp-foot { flex-direction: row; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 14px; }
 .btn.paper-btn.rp-next { flex-shrink: 0; margin-top: 0; }
 .rp-week { flex-direction: row; align-items: center; flex-grow: 1; flex-shrink: 1; margin-right: 40px; }
-.rp-week-name { width: 118px; flex-shrink: 0; font-size: 18px; margin: 0 14px 0 0; padding: 0; color: #8A6A2B; white-space: normal; }
+.rp-week-name { width: 118px; flex-shrink: 0; font-size: 18px; margin: 0 14px 0 0; padding: 0; color: #7A5C22; white-space: normal; }
 .rp-days { flex-direction: row; flex-grow: 1; height: 86px; }
 .rp-day { flex-grow: 1; flex-basis: 0; justify-content: space-between; align-items: center; }
 .rp-day-sum { font-size: 18px; margin: 0; padding: 0; color: #6B6254; }
 .rp-day-sum.neg { color: #A32D3B; }
-.rp-day-no { font-size: 18px; margin: 0; padding: 0; color: #A39A87; }
+.rp-day-no { font-size: 18px; margin: 0; padding: 0; color: #6B6254; }
 .rp-day.last .rp-day-sum { font-size: 18px; color: #2F6B45; }
 .rp-day.last .rp-day-sum.neg { color: #A32D3B; }
 
