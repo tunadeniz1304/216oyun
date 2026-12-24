@@ -11,14 +11,25 @@ namespace Casino.Tycoon
         /// Öneri: mekânın kendi kirası, bir gecede. MASTER'daki $100'ı DECISIONS D-03 geçersiz saydı, yerine sayı yazılmadı.
         /// 1. mekân ölçülerek seçildi: tek Hi-Lo ve çırakla ilk gecenin ortanca kârı D-03'teki $20-60 arasında kalıyor. Hepsi #343 ve #391'de bot ile ayarlandı (docs/DENGE.md).
         public static readonly int[] Rent = { 110, 200, 1000 };
+
+        /// Kapı uyarısında sayılan büyük kazanç, bahsin kaç katı? Tablodan oynanan oyunlarda tablonun en büyüğü.
+        /// Kendi kuralıyla oynananlarda: roket en geç 10 katta durdurulur, mayında en çok 8 kutu açılır.
+        /// Video pokerde dörtlü (25). Royal (800) kırk bin elde bir gelir, sayılsaydı uyarı hiç kalkmazdı.
+        public static int BigPay(HouseEdge.GameInfo game) => game.key switch
+        {
+            "videopoker" => MachineGames.Pays(PokerHand.Four, 0),
+            "rocket" => 10,
+            "mines" => 9,
+            _ => game.wins.Max(w => w.pays)
+        };
     }
 
     /// Gece sonunun giderleri: kira, elektrik ve maaş. Bakım fonunu Wear, rüşvet ve haracı olaylar kendisi yazar; rapor hepsini beş satırda toplar.
-    /// Kasa maaşlara yetmezse kimseye ödenmez. Kasa eksideyse sabah satacak bir şey varken kapılar açılmaz.
+    /// Kasa maaşlara yetmezse kasada kalan kadarı ödenir, yine de herkes küser. Kasa eksideyse sabah satacak bir şey varken kapılar açılmaz.
     public class Costs : GameSystem
     {
         public const string Rent = "Rent", Wages = "Wages", Power = "Electricity";
-        /// Ödenmeyen maaşın rapordaki cümlesi bununla başlar.
+        /// Eksik ödenen maaşın rapordaki cümlesi de bununla başlar.
         public const string NotPaid = "Wages were not paid";
 
         /// Oda kirasından (Rooms), bakım fonundan (Wear) ve olaylardan (Events) sonra: maaşa kalan para belli olsun.
@@ -67,31 +78,40 @@ namespace Casino.Tycoon
 
         public int WagesDue => People?.Wages ?? 0;
 
-        /// Kapı düğmesindeki tek satır: gece sonunda kasadan düşecek kira, maaş ve elektrik (#501).
+        /// Seçilen bakım fonu (Wear). Gece çıkan arızanın parası önceden bilinmez.
+        public int UpkeepDue => G.Find<Wear>()?.FundTonight ?? 0;
+        string Hotel => G.Find<CityNights>()?.Data.hotel;
+        /// Otel servisinin gecelik parası (9.6). Otelin payı gecenin kazancına bağlıdır, önceden bilinmez.
+        public int DealsDue => Hotel == CityNights.Shuttle ? CityTuning.Shuttle : 0;
+
+        /// Kapı düğmesindeki tek satır: gece sonunda kasadan düşecekler, raporun beş gideri (#501, #539). Fon ve anlaşma yoksa yazılmaz.
         public string Bill
         {
             get
             {
-                int rent = RentDue, wages = WagesDue, power = PowerDue;
-                return $"Rent {Lang.Money(rent)} + wages {Lang.Money(wages)} + electricity {Lang.Money(power)} = {Lang.Money(rent + wages + power)}";
+                int upkeep = UpkeepDue, deals = DealsDue;
+                return $"Rent {Lang.Money(RentDue)} + wages {Lang.Money(WagesDue)} + electricity {Lang.Money(PowerDue)}"
+                    + (upkeep > 0 ? $" + upkeep {Lang.Money(upkeep)}" : "") + (deals > 0 ? $" + deals {Lang.Money(deals)}" : "")
+                    + $" = {Lang.Money(Tonight)}" + (Hotel == CityNights.Deal ? " + hotel's share" : "");
             }
         }
-        public int Tonight => RentDue + WagesDue + PowerDue;
+        public int Tonight => RentDue + WagesDue + PowerDue + UpkeepDue + DealsDue;
 
         // ---------- kasa kazananı öder mi? ----------
         /// Bu gece bir masaya konabilecek en büyük bahis: gelenlerin en zengininin cebi × oyunun bahis payı. Açık oyun yoksa 0.
         /// Balina sayılmaz: ödenemeyen kazancını 6.4 kartı sorar.
-        public int BiggestBet
+        public int BiggestBet => Biggest(_ => 1);
+        /// Bu gece kasadan bir elde çıkabilecek büyük ödeme: en büyük bahis × oyunun büyük kazancı. Açık oyun yoksa 0.
+        public int BiggestWin => Biggest(CostNumbers.BigPay);
+
+        int Biggest(System.Func<HouseEdge.GameInfo, int> pays)
         {
-            get
-            {
-                if (Hall == null) return 0;
-                float rich = 0, most = 0;
-                foreach (var t in NightNumbers.Types) if (NightNumbers.Share(t, G.Venue.tier) > 0) rich = Mathf.Max(rich, t.maxBudget * t.risk);
-                foreach (var d in Hall.items)
-                    if (HouseEdge.Of(d.type) is { } game && G.OutOfUse(d) == null) most = Mathf.Max(most, game.stake * (VipRoom.Holds(d) ? NightNumbers.VipPocket : 1));
-                return Mathf.CeilToInt(rich * most * NightNumbers.Pocket(G.Venue.tier, G.Get(Stat.Trust)));
-            }
+            if (Hall == null) return 0;
+            float rich = 0, most = 0;
+            foreach (var t in NightNumbers.Types) if (NightNumbers.Share(t, G.Venue.tier) > 0) rich = Mathf.Max(rich, t.maxBudget * t.risk);
+            foreach (var d in Hall.items)
+                if (HouseEdge.Of(d.type) is { } game && G.OutOfUse(d) == null) most = Mathf.Max(most, game.stake * pays(game) * (VipRoom.Holds(d) ? NightNumbers.VipPocket : 1));
+            return Mathf.CeilToInt(rich * most * NightNumbers.Pocket(G.Venue.tier, G.Get(Stat.Trust)));
         }
 
         /// Kasa bu gecenin en büyük bahsini bire bir bile ödeyemiyorsa kapı bir kere sorar, ikinci tık açar.
@@ -112,13 +132,12 @@ namespace Casino.Tycoon
         {
             int due = WagesDue;
             if (due <= 0) return;
-            if (G.Cash >= due)
-            {
-                G.Add(Stat.Cash, -due, Wages);
-                return;
-            }
+            // kasa bir dolar eksik diye bütün maaşlar bedavaya gelmesin: ne varsa verilir
+            int paid = Mathf.Clamp(Mathf.FloorToInt(G.Cash), 0, due);
+            if (paid > 0) G.Add(Stat.Cash, -paid, Wages);
+            if (paid == due) return;
             var gone = People.Unpaid();
-            report.notes.Add(NotPaid + ". Your people are less loyal.");
+            report.notes.Add(NotPaid + (paid > 0 ? " in full" : "") + ". Your people are less loyal.");
             if (gone != null) report.notes.Add($"{gone.name} quit.");
         }
 
@@ -169,7 +188,8 @@ namespace Casino.Tycoon
 
         public override void Dev(DevMenu m)
         {
-            m.Row("Costs tonight", () => $"{Lang.Money(RentDue)} + {Lang.Money(PowerDue)} + {Lang.Money(WagesDue)}");
+            m.Row("Costs tonight", () => $"{Lang.Money(RentDue)} + {Lang.Money(PowerDue)} + {Lang.Money(WagesDue)} + {Lang.Money(UpkeepDue)} + {Lang.Money(DealsDue)}");
+            m.Row("Biggest bet and win", () => $"{Lang.Money(BiggestBet)}, {Lang.Money(BiggestWin)}");
             m.Button("Cash below zero (−$500)", () => G.Set(Stat.Cash, -500, "Dev menu"));
         }
     }

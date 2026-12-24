@@ -52,9 +52,23 @@ namespace Casino.EditorTools
             Click(HelpGallery.Help); yield return 5;
 
             // ---------- baskın uyarısı ----------
-            G.Set(Stat.Heat, 72, "Test"); yield return 15;
-            Check(Line.StartsWith("The police may raid tonight"), $"baskın uyarısı: {Line}");
+            int night = G.Night;
+            G.Core.night = PoliceNumbers.SafeNights + 1; // ilk gecelerde baskın yok
+            G.Set(Stat.Cash, 5000, "Test"); G.Set(Stat.Heat, 72, "Test"); yield return 15;
+            Check(Line.StartsWith("Raid risk 8% tonight. Costs $"), $"baskın uyarısı: {Line}");
             for (var e = All("raid"); e.MoveNext();) yield return e.Current;
+            G.Set(Stat.Cash, 250, "Test"); yield return 15;
+            Check(Line == "Raid risk 8%. A bribe costs $300, you have $250", $"kaçış parası yok: {Line}");
+            for (var e = All("trapped"); e.MoveNext();) yield return e.Current;
+            var gauge = Root.Q("gauge Heat");
+            using (var over = PointerEnterEvent.GetPooled()) { over.target = gauge; gauge.SendEvent(over); }
+            yield return 5;
+            Check(Root.Q<Label>(className: "he-tip-text").text.Contains("Raid risk tonight: 8%"), "ısı ipucunda şans yok");
+            for (var e = All("heat_tip"); e.MoveNext();) yield return e.Current;
+            using (var leave = PointerLeaveEvent.GetPooled()) { leave.target = gauge; gauge.SendEvent(leave); }
+            G.Core.night = night; G.Set(Stat.Heat, 0, "Test"); G.Set(Stat.Cash, 300, "Test"); yield return 15;
+            Check(Line.StartsWith("Your cash cannot cover a $"), $"büyük kazanç: {Line}");
+            for (var e = All("win"); e.MoveNext();) yield return e.Current;
 
             // ---------- boş kasa: önce sorar, sonra açar ----------
             G.Set(Stat.Cash, 0, "Test"); yield return 15;
@@ -81,10 +95,11 @@ namespace Casino.EditorTools
             if (IntroStage.I) IntroStage.I.End();
             G.Find<FirstNight>().Again(false);
             CasinoVenue.Furnish(G);
+            G.Find<Wear>().SetFund(2); G.Find<CityNights>().Data.hotel = CityNights.Shuttle; // beş gider de yazsın
             G.Set(Stat.Cash, 150000, "Test"); G.Set(Stat.Heat, 0, "Test"); yield return 200;
             string said = Line;
             Debug.Log("KAPI kumarhane: " + said);
-            Check(said.StartsWith("Rent $"), $"kumarhane: {said}");
+            Check(said.StartsWith("Rent $") && said.Contains(" + upkeep $") && said.Contains(" + deals $200 = $"), $"kumarhane: {said}");
             for (var e = All("casino"); e.MoveNext();) yield return e.Current;
             Back(); EditorApplication.quitting -= Back;
         }

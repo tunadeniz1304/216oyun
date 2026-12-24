@@ -23,6 +23,23 @@ namespace Casino.Tycoon
             m.Row("Police light", () => $"{Strength(G.Get(Stat.Heat)) * 100:0}%", ("60", () => G.Set(Stat.Heat, 60, "Dev menu")), ("80", () => G.Set(Stat.Heat, 80, "Dev menu")), ("100", () => G.Set(Stat.Heat, 100, "Dev menu")));
     }
 
+    /// Bu gece baskın gelirse ne olur? Kapı düğmesi ve ısı göstergesi buradan yazar (#539).
+    public static class RaidRisk
+    {
+        /// Bu gecenin baskın şansı. İlk gecelerde ve bu gece baskın atlatıldıysa 0.
+        public static float Chance(Game g) =>
+            g.Venue == null || g.Night <= PoliceNumbers.SafeNights || g.Find<Police>()?.Raided == true ? 0 : PoliceNumbers.RaidChance(g.Get(Stat.Heat));
+        public static int Bribe(Game g) => PoliceNumbers.Bribe(g.Venue.tier, g.Get(Stat.Heat));
+        public static int Lawyer(Game g) => StaffEventTuning.ByTier(PoliceNumbers.Lawyer, g.Venue.tier);
+        /// Kasa rüşvete bile yetmiyor, gizli çıkış da yok: baskın oyunu bitirir.
+        public static bool Trapped(Game g) => g.Cash < Bribe(g) && g.Find<Police>()?.HasDoor != true;
+
+        public static string Percent(Game g) => $"{Chance(g) * 100:0}%";
+        /// Isı göstergesinin ipucuna eklenen sayılar. Tehlike yoksa boş.
+        public static string Tip(Game g) => Chance(g) <= 0 ? "" :
+            $" Raid risk tonight: {Percent(g)}. A bribe costs {Lang.Money(Bribe(g))}, a lawyer {Lang.Money(Lawyer(g))}." + (Trapped(g) ? " You cannot pay either." : "");
+    }
+
     public class HeatLightView : MonoBehaviour
     {
         static readonly Color Red = new(1, .12f, .16f), Blue = new(.16f, .36f, 1);
