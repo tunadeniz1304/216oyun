@@ -257,10 +257,10 @@ namespace Casino.EditorTools
         }
         static IEnumerator Fit()
         {
-            Cam.Zoom(.4f); yield return 40;
+            Cam.Zoom(.4f); for (float end = Time.realtimeSinceStartup + 1.5f; Time.realtimeSinceStartup < end;) yield return 1; // kamera kareyle değil süreyle yerleşir
             float size = Cam.cam.orthographicSize;
             for (var e = Tap(Key.F); e.MoveNext();) yield return e.Current;
-            yield return 40;
+            for (float end = Time.realtimeSinceStartup + 1.5f; Time.realtimeSinceStartup < end;) yield return 1;
             Check(Cam.cam.orthographicSize > size * 1.5f, $"F salonu sığdırmadı: {size} {Cam.cam.orthographicSize}");
         }
     }
