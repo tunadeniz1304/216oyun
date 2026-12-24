@@ -278,7 +278,7 @@ Yerleştirilen her eşya mekanın beş değerinden birini veya birkaçını değ
 | Konfor | Müşteri memnuniyeti ve kalma süresi | Koltuk, klima, tuvalet, bar, garson, tadilat |
 | Kapasite | Aynı anda oynayabilecek müşteri | Masa, makine, yeni oda |
 | Güvenlik | Hileci, kavga ve soygunları azaltır | Fedai, kamera, kasa odası, kapı görevlisi |
-| Gizlilik | Isı artışını yavaşlatır | Paravan işletmenin kalitesi, gizli giriş, gözcü |
+| Gizlilik | Isı artışını yavaşlatır | Paravan işletmenin kalitesi, gizli giriş |
 
 Cazibe ile gizlilik birbirine ters çalışır: parlak neon tabela müşteri çeker ama polisin de dikkatini çeker.
 
