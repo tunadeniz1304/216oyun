@@ -54,6 +54,14 @@ namespace Casino.Tycoon
             }
         }
 
+        /// Ayarlar'daki eksi ve artı. Üst düğmeyle kapatılan ses artıyla eski yüksekliğine döner;
+        /// eksiyle sıfıra inildiyse son yükseklik zaten 1'dir, artı yine %10 yapar.
+        public static void Step(int by)
+        {
+            if (by > 0 && Muted) Muted = false;
+            else Sound += by;
+        }
+
         // ---------- yazı boyu ----------
         static TextSize text;
         public static TextSize Text

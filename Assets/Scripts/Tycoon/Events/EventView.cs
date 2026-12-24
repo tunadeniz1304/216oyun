@@ -11,17 +11,18 @@ namespace Casino.Tycoon
     {
         class Pin
         {
-            public VisualElement root, button;
+            public VisualElement root, button, hint;
         }
 
         Events events;
         Game game;
-        VisualElement layer, icons, dim;
+        VisualElement layer, icons, dim, stats;
         bool dirty = true;
         int speed; // kart açıkken 1/2/3 ve boşluk tuşu hızı değiştirmesin
 
         readonly Dictionary<Live, Pin> pins = new();
         readonly List<Live> gone = new();
+        readonly List<Vector2> taken = new(); // bu karede ikonların durduğu yerler
 
         public static void Attach(TycoonHud hud, Events events, Game game)
         {
@@ -106,7 +107,7 @@ namespace Casino.Tycoon
                 var tags = TycoonHud.Box("ev-changes", body);
                 foreach (var c in open.changes)
                 {
-                    var tag = Hud.Text(c.ToString(), "ev-change");
+                    var tag = Hud.Text(StatNames.Say(c), "ev-change");
                     tag.AddToClassList(c.Good ? "good" : "bad");
                     tags.Add(tag);
                 }
@@ -174,6 +175,35 @@ namespace Casino.Tycoon
         }
 
         // ---------- salondaki ikonlar ----------
+        /// İkonun yarı eni, boyu, kenarla arası ve altında ipucunun ve alt düğmelerin sığacağı yer (Events.uss: ev-pin, ev-hint).
+        const float PinHalf = 28, PinTall = 56, Edge = 12, HintRoom = 100, HintHalf = 130;
+
+        /// İkonun durabileceği en yakın yer: üst çubuğun altında, ekranın içinde. at: ikonun alt ucu. bar: üst çubuğun alt kenarı.
+        public static Vector2 Inside(Vector2 at, Vector2 size, float bar) => new(
+            Mathf.Clamp(at.x, PinHalf + Edge, Mathf.Max(PinHalf + Edge, size.x - PinHalf - Edge)),
+            Mathf.Clamp(at.y, bar + Edge + PinTall, Mathf.Max(bar + Edge + PinTall, size.y - HintRoom)));
+
+        static readonly Vector2[] Ways = { Vector2.up, Vector2.right, Vector2.down, Vector2.left };
+
+        /// Kenara çekilen ikonlar üst üste binmesin, hepsine basılabilsin: yeri doluysa yanındaki ilk boş yere geçer.
+        public static Vector2 Apart(Vector2 at, List<Vector2> taken, Vector2 size, float bar)
+        {
+            const float step = PinTall + 8;
+            bool Free(Vector2 p) => !taken.Exists(t => Mathf.Abs(t.x - p.x) < PinTall && Mathf.Abs(t.y - p.y) < PinTall);
+            if (Free(at)) return at;
+            for (int far = 1; far <= 8; far++)
+                foreach (var way in Ways)
+                    if (Inside(at + way * (step * far), size, bar) is var p && Free(p)) return p;
+            return at;
+        }
+
+        /// Üst çubuğun alt kenarı, bu katmanın ölçüsünde.
+        float BarBottom()
+        {
+            stats ??= layer.parent?.Q(className: "he-stat")?.parent;
+            return stats is { panel: not null } ? layer.WorldToLocal(stats.worldBound).yMax : 0;
+        }
+
         void DrawPins()
         {
             gone.Clear();
@@ -187,14 +217,22 @@ namespace Casino.Tycoon
 
             var cam = IsoCamera.I.cam;
             var size = layer.layout.size;
+            float bar = BarBottom();
+            taken.Clear();
             foreach (var e in events.Lives)
             {
                 if (e.Quiet) continue; // görevlisi hallediyor
                 if (!pins.TryGetValue(e, out var pin)) pins[e] = pin = NewPin(e);
 
                 var view = cam.WorldToViewportPoint(e.At + Vector3.up * Height(e));
-                pin.root.style.left = view.x * size.x;
-                pin.root.style.top = (1 - view.y) * size.y;
+                var spot = new Vector2(view.x * size.x, (1 - view.y) * size.y);
+                var at = Inside(spot, size, bar);
+                if (at != spot) at = Apart(at, taken, size, bar); // salondaki yerinde duran ikon yerinden oynamaz
+                taken.Add(at);
+                pin.root.style.left = at.x;
+                pin.root.style.top = at.y;
+                // kenardaki ikonun ipucu da ekranda kalsın
+                pin.hint.style.left = Mathf.Clamp(-HintHalf, Edge - at.x, Mathf.Max(Edge - at.x, size.x - Edge - 2 * HintHalf - at.x));
                 // kapanışta süre işlemez ve herkes çıkar: ikon boş yere asılı kalmasın
                 pin.root.style.display = game.Phase == Phase.Night ? DisplayStyle.Flex : DisplayStyle.None;
                 pin.button.EnableInClassList("busy", e.helper);
@@ -225,6 +263,7 @@ namespace Casino.Tycoon
 
             var hint = Hud.Text(e.what.Text.hint, "ev-hint");
             pin.root.Add(hint);
+            pin.hint = hint;
             pin.button.RegisterCallback<PointerEnterEvent>(_ => hint.AddToClassList("show"));
             pin.button.RegisterCallback<PointerLeaveEvent>(_ => hint.RemoveFromClassList("show"));
             pin.button.RegisterCallback<ClickEvent>(_ =>

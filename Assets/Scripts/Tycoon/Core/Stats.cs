@@ -1,7 +1,27 @@
+using System.Collections.Generic;
+using System.Linq;
+
 namespace Casino.Tycoon
 {
     /// Üst çubuktaki beş gösterge. Yalnız Game.I.Add ile değişir.
     public enum Stat { Cash, Reputation, Heat, Satisfaction, Trust }
+
+    /// Göstergenin ekrandaki adı her yerde aynıdır: Trust tek başına değil "Customer trust" yazılır.
+    public static class StatNames
+    {
+        public static string Of(Stat s) => s == Stat.Trust ? "Customer trust" : s.ToString();
+
+        /// "Customer trust +4"
+        public static string Say(StatChange c) => Of(c.stat) + c.ToString()[c.Name.Length..];
+
+        /// Tek cümle: "Customer trust −2, reputation −1." Değişen yoksa boş.
+        public static string Say(List<StatChange> list)
+        {
+            if (list.Count == 0) return "";
+            string text = string.Join(", ", list.Select(Say)).ToLowerInvariant();
+            return char.ToUpperInvariant(text[0]) + text[1..] + ".";
+        }
+    }
 
     public enum TrustLevel { Low, Medium, High }
 
