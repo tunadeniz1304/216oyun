@@ -60,9 +60,9 @@ namespace Casino.EditorTools
                 if (tier == 1)
                 {
                     for (var e = Close("tea", "tea", 1.05f, .75f); e.MoveNext();) yield return e.Current;
-                    IsoCamera.I.Turn(1);
-                    for (var e = Close("tea", "tea_turn", 1.05f, .75f); e.MoveNext();) yield return e.Current;
                     IsoCamera.I.Turn(-1);
+                    for (var e = Close("tea", "tea_turn", 1.05f, .75f); e.MoveNext();) yield return e.Current;
+                    IsoCamera.I.Turn(1);
                 }
                 for (var e = Close("barshelf", "shelf_" + tier, 1.25f, 1.15f); e.MoveNext();) yield return e.Current;
                 for (var e = Close("bar", "counter_" + tier, 1.7f, .7f); e.MoveNext();) yield return e.Current;
