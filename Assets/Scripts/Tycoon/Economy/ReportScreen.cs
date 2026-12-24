@@ -15,6 +15,8 @@ namespace Casino.Tycoon
     {
         public const string Upkeep = "Upkeep", Deals = "Deals";
         static readonly string[] five = { Costs.Rent, Costs.Wages, Costs.Power, Upkeep, Deals };
+        const string Walls = "Floor and walls", Works = "Renovations", RoomsBought = "Rooms", Items = "Items", Repairs = "Repairs", Sold = "Sold", Other = "Other";
+        static readonly string[] byDay = { Walls, Works, RoomsBought, Items, Repairs, Sold, Other };
 
         public readonly List<ReportRow> income = new(), costs = new(), events = new(), loans = new();
         /// Eski mekânların net kazancı, mekân başına bir satır (#333).
@@ -23,6 +25,12 @@ namespace Casino.Tycoon
         public readonly int shopping, total;
         /// Alınan ve geri ödenen anapara: kazanç da gider de değil.
         public readonly int principal;
+        /// Gündüz alışverişinin dökümü (#504). Toplamı shopping + repairs eder.
+        public readonly List<ReportRow> day = new();
+        /// Gündüz ödenen tamir. Hesapta Upkeep'te kalır, raporda gündüz bölümünde yazılır.
+        public readonly int repairs;
+        /// Gider satırında yazılacak tutar: gündüz bölümünde yazılan tamir ikinci kez görünmez.
+        public int Shown(ReportRow cost) => cost.name == Upkeep ? cost.amount - repairs : cost.amount;
 
         /// Alışveriş ve anapara dışında bu gece ne kaldı?
         public int Night => total - shopping - principal;
@@ -30,6 +38,7 @@ namespace Casino.Tycoon
         public ReportSheet(NightReport r)
         {
             foreach (var name in five) costs.Add(new ReportRow { name = name });
+            foreach (var name in byDay) day.Add(new ReportRow { name = name });
             foreach (var l in r.lines)
             {
                 if (l.stat != Stat.Cash) continue;
@@ -41,14 +50,25 @@ namespace Casino.Tycoon
                     if (l.why != Debt.Interest) principal += amount;
                 }
                 else if (!l.day && places.Contains(l.why)) Put(venues, l.why, amount);
-                else if (CostOf(l.why) is { } cost) Put(costs, cost, amount);
+                else if (CostOf(l.why) is { } cost)
+                {
+                    Put(costs, cost, amount);
+                    if (!l.day || l.why != Repairs) continue;
+                    repairs += amount;
+                    Put(day, Repairs, amount);
+                }
                 else if (titles.ContainsKey(l.why) || l.why == "Opening advance") Put(events, l.why, amount);
-                else if (l.day || l.why == "The building") shopping += amount; // bina gece gelen kartla da alınabiliyor
+                else if (l.day || l.why == "The building") // bina gece gelen kartla da alınabiliyor
+                {
+                    shopping += amount;
+                    Put(day, DayRow(l.why, amount), amount);
+                }
                 else Put(IsIncome(l.why) ? income : events, l.why, amount);
             }
             income.RemoveAll(x => x.amount == 0);
             events.RemoveAll(x => x.amount == 0);
             loans.RemoveAll(x => x.amount == 0);
+            day.RemoveAll(x => x.amount == 0);
         }
 
         static void Put(List<ReportRow> rows, string name, int amount)
@@ -61,6 +81,17 @@ namespace Casino.Tycoon
         /// Olay adı → numarası.
         static readonly Dictionary<string, string> titles = EventTexts.All.ToDictionary(t => t.title, t => t.id);
         static bool IsIncome(string why) => why is "Drinks" or StarNight.Tickets || HouseEdge.Games.Any(g => g.name == why);
+
+        /// Gündüz satırlarından hangisi? Aynı adlı eşyanın alışı ve satışı defterde tek satırdır, neti nereye düşerse oraya yazılır.
+        static string DayRow(string why, int amount)
+        {
+            if (why == Walls) return Walls;
+            if (VenueNumbers.Renovations.Any(r => r.name == why)) return Works;
+            if (why == Rooms.WiderName || RoomDefs.All.Any(r => r.name == why) || VenueDefs.All.Any(v => RoomDefs.FrontOf(v.tier)?.name == why)) return RoomsBought;
+            if (why.StartsWith("Sold the ")) return Sold; // eski mekân (OldVenues)
+            if (Catalog.All.Any(d => Lang.T(d.name) == why)) return amount > 0 ? Sold : Items;
+            return Other; // mekân, bina, iş ilanı ve tanınmayan adlar
+        }
 
         /// Beş giderden hangisi? Hiçbiri değilse null.
         static string CostOf(string why)
@@ -324,7 +355,7 @@ namespace Casino.Tycoon
             list.Add(Hud.Text("Costs", "rp-part"));
             foreach (var x in s.costs)
             {
-                Row(list, x.name, x.amount);
+                Row(list, x.name, s.Shown(x));
                 if (x.name == Costs.Power && r.power.Count > 0)
                     list.Add(Hud.Text(PowerNote(r), "rp-why"));
             }
@@ -339,11 +370,7 @@ namespace Casino.Tycoon
                 list.Add(Hud.Text("Loans", "rp-part"));
                 foreach (var x in s.loans) Row(list, x.name, x.amount);
             }
-            if (s.shopping != 0)
-            {
-                list.Add(Hud.Text("By day", "rp-part"));
-                Row(list, "Bought and sold", s.shopping);
-            }
+            ByDay(list, s);
 
             var sum = TycoonHud.Box("rp-sum", col);
             var till = TycoonHud.Box("rp-till", sum);
@@ -352,6 +379,14 @@ namespace Casino.Tycoon
             var change = Hud.Text(Signed(s.total), "rp-total");
             change.EnableInClassList("neg", s.total < 0);
             sum.Add(change);
+        }
+
+        /// Gündüz ne alındı, ne satıldı? Sıfır satır yazılmaz, hiçbiri yoksa başlık da yazılmaz.
+        public static void ByDay(VisualElement list, ReportSheet s)
+        {
+            if (s.day.Count == 0) return;
+            list.Add(Hud.Text("By day", "rp-part"));
+            foreach (var x in s.day) Row(list, x.name, x.amount);
         }
 
         /// En çok yakan üç eşya: "Air conditioner x3 $75, Neon sign $10".
