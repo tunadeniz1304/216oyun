@@ -62,16 +62,18 @@ namespace Casino
         public void RememberFor(string key) { if (key != lastKey || Time.unscaledTime - lastTime > 1.2f) W.Remember(); lastKey = key; lastTime = Time.unscaledTime; }
 
         // ---------- aynı türün hepsi (#440) ----------
-        /// Seçilinin rengi ve kuralı aynı türün hepsine verilebilir mi? Yalnız House Edge'de, gündüz, salonda eşi varken.
-        public bool HasTwins => GameMode.HouseEdge && GameMode.Building && mode == Mode.Idle && selected && (selected.def.a != null || selected.def.b != null || Tycoon.HouseEdge.Of(selected.data.type) != null) && W.data.items.Exists(i => i.type == selected.data.type && i.id != selected.data.id);
+        /// Hepsine verilen seçenek: neonun yazısı, tablonun resmi, halının biçimi. Lavabo klozet olmasın, kamera dönmesin diye öbür seçenekler kopyalanmaz.
+        static bool Shared(ItemDef d) => d.variantLabel is "Yazı" or "Resim" or "Biçim";
+        /// Seçilinin rengi, kuralı ve yazısı ya da resmi aynı türün hepsine verilebilir mi? Yalnız House Edge'de, gündüz, salonda eşi varken.
+        public bool HasTwins => GameMode.HouseEdge && GameMode.Building && mode == Mode.Idle && selected && (selected.def.a != null || selected.def.b != null || Shared(selected.def) || Tycoon.HouseEdge.Of(selected.data.type) != null) && W.data.items.Exists(i => i.type == selected.data.type && i.id != selected.data.id);
         /// Seçiliye uymayan eşlerin yeni hâlleri. Hepsi uyuyorsa boş.
         public List<ItemData> Twins()
         {
             var all = new List<ItemData>(); if (!HasTwins) return all; var d = selected.data; bool mixed = d.type == "slot" && d.variant == 4; // karışık slotun rengi yok
-            foreach (var i in W.data.items) { if (i.type != d.type || i.id == d.id) continue; var n = i.Clone(); if (!mixed) n.colA = d.colA; n.colB = d.colB; Tycoon.HouseEdge.CopyRule(d, n); if (!n.Same(i)) all.Add(n); }
+            foreach (var i in W.data.items) { if (i.type != d.type || i.id == d.id) continue; var n = i.Clone(); if (!mixed) n.colA = d.colA; n.colB = d.colB; if (Shared(selected.def)) n.variant = d.variant; Tycoon.HouseEdge.CopyRule(d, n); if (!n.Same(i)) all.Add(n); }
             return all;
         }
-        /// Rengin ve kuralın bedeli yoktur, yer de değişmez: Edit'teki para ve sığma soruları burada sorulmaz. Tek geri alma adımıdır. Değişen eşya sayısı döner.
+        /// Bunların bedeli yoktur, yer ve boy da değişmez: Edit'teki para ve sığma soruları burada sorulmaz. Tek geri alma adımıdır. Değişen eşya sayısı döner.
         public int ApplyToAll() { var all = Twins(); if (all.Count == 0) return 0; W.ReplaceAll(all); lastKey = null; last[selected.data.type] = selected.data.Clone(); return all.Count; }
 
         public void BeginMove(bool drag) { if (!GameMode.Building || !selected || mode != Mode.Idle) return; if (selected.def.wall && W.WallsDown) W.ToggleWalls(); original = selected.data.Clone(); ghost = selected; ghost.SetPickable(false); moveByDrag = drag; mode = Mode.Move; if (!drag) grabOffset = Vector2.zero; Sfx.Play("lift"); SelectionChanged?.Invoke(); }
