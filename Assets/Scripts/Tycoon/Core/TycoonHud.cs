@@ -77,6 +77,8 @@ namespace Casino.Tycoon
             if (windowOf == name) { CloseWindow(); return; } CloseWindow(); windowOf = name; var back = Page("he-dim"); back.name = "window"; var p = Box("panel he-window", back, true); if (uss != null) AddStyle(p, uss);
             var h = Box("side-head", p); h.Add(Hud.Text(name, "side-title")); var x = Box("x", h, true); x.Add(new Icon(Ico.Close, 18)); x.RegisterCallback<ClickEvent>(_ => { Sfx.Play("click"); CloseWindow(); }); fill(p);
         }
+        /// Pencere gibi açılır kapanır (Esc de kapatır), ama çerçevesini isteyen çizer: gündüz açılan gece raporu kâğıttır.
+        public void Sheet(string name, Action<VisualElement> fill) { if (windowOf == name) { CloseWindow(); return; } CloseWindow(); windowOf = name; var back = Page("he-dim"); back.name = "window"; fill(back); }
         public void CloseWindow() { if (windowOf == null) return; windowOf = null; ClearPage(); }
 
         public bool WindowOpen => windowOf != null;

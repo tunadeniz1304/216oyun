@@ -184,9 +184,37 @@ namespace Casino.Tycoon
         static readonly (Stat stat, string name)[] gauges =
             { (Stat.Reputation, "Reputation"), (Stat.Heat, "Heat"), (Stat.Satisfaction, "Satisfaction"), (Stat.Trust, "Customer trust") };
 
+        public const string Title = "Last night";
+
+        /// Sol menüdeki düğme: dünkü raporu gündüz de açar. Gün ilerlemez.
+        public override void BuildUI(TycoonHud hud)
+        {
+            VisualElement button = null;
+            button = hud.MenuButton(Ico.Book, Title, () =>
+            {
+                if (G.Report is not { } r) { Sfx.Play("no"); Hud.I.Toast("No night to look back on yet"); return; }
+                Sfx.Play("paper");
+                hud.Sheet(Title, page => Draw(page, r, "Close", hud.CloseWindow));
+            });
+            void Look() => button.EnableInClassList("off", G.Report == null);
+            G.PhaseChanged += Look;
+            Look();
+        }
+
+        public override void Dev(DevMenu m) => m.Row("Profit, last nights", () => G.Core.week.Count == 0 ? "-" : string.Join(", ", G.Core.week.Select(p => Lang.Money(p))));
+
         public override bool DrawPage(Phase phase, VisualElement page)
         {
             if (phase != Phase.Report || G.Report is not { } r) return false;
+            Draw(page, r, "Next day", G.NextDay);
+            return true;
+        }
+
+        /// Rapor hangi mekânın gecesi? Taşınılan sabah dün gece hâlâ eskisinindir.
+        VenueData PlaceOf(NightReport r) => G.Core.past.FindLast(v => v.moved <= r.night && r.night < v.left) ?? G.Venue;
+
+        void Draw(VisualElement page, NightReport r, string next, System.Action act)
+        {
             var sheet = new ReportSheet(r);
             page.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/Report"));
 
@@ -197,7 +225,7 @@ namespace Casino.Tycoon
 
             var head = TycoonHud.Box("rp-head", body);
             head.Add(Hud.Text($"Night {r.night}", "rp-title"));
-            head.Add(Hud.Text(G.Venue?.name ?? "", "rp-place"));
+            head.Add(Hud.Text(PlaceOf(r)?.name ?? "", "rp-place"));
 
             var cols = TycoonHud.Box("rp-cols", body);
             Money(TycoonHud.Box("rp-money", cols), sheet, r);
@@ -206,8 +234,9 @@ namespace Casino.Tycoon
             Gauges(side, r);
             Solved(side, r);
 
-            body.Add(Hud.Btn(null, "Next day", G.NextDay, null, "paper-btn rp-next"));
-            return true;
+            var foot = TycoonHud.Box("rp-foot", body);
+            if (G.Core.week.Count > 1) foot.Add(new WeekLine(G.Core.week, r.night));
+            foot.Add(Hud.Btn(null, next, act, null, "paper-btn rp-next"));
         }
 
         void Money(VisualElement col, ReportSheet s, NightReport r)
@@ -291,7 +320,7 @@ namespace Casino.Tycoon
             TycoonHud.Box("rp-face", box).style.backgroundImage = Portraits.Of("event " + look.Key, () => look);
             var text = TycoonHud.Box("rp-words", box);
             text.Add(Hud.Text(EventTexts.Name(Speaker.Necmi), "rp-who"));
-            text.Add(Hud.Text(Necmi.About(r, G.Venue?.tier ?? 1), "rp-line"));
+            text.Add(Hud.Text(Necmi.About(r, PlaceOf(r)?.tier ?? 1), "rp-line"));
             foreach (var note in r.notes) col.Add(Hud.Text(note, "rp-note"));
             foreach (var note in r.good)
             {
