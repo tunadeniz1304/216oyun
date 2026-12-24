@@ -151,6 +151,48 @@ namespace Casino.Tests
                 }
         }
 
+        // ---------- yüz ve el ----------
+        static Vector3[] Paint(Action<MeshKit, Look> part, Look l, Pal color)
+        {
+            var kit = new MeshKit(); part(kit, l); var m = kit.ToMesh("test", out _); var uv = m.uv; var c = Palette.UV(color);
+            var v = m.vertices.Where((_, i) => (uv[i] - c).sqrMagnitude < 1e-9f).ToArray(); Object.DestroyImmediate(m); return v;
+        }
+        static Vector3 Extent(Vector3[] v) => new(v.Max(p => p.x) - v.Min(p => p.x), v.Max(p => p.y) - v.Min(p => p.y), v.Max(p => p.z) - v.Min(p => p.z));
+
+        [Test] public void Mouth_brows_and_hands_are_easier_to_see_in_the_crowd()
+        {
+            var old = new Look { skin = Pal.Skin2, hair = Pal.Hair1, style = Hair.Bald, top = Pal.Teal, bottom = Pal.Navy, shoe = Pal.Black, accent = Pal.White, sleeves = true }; var now = old; now.build = Build.Normal;
+            Vector3 a = Extent(Paint(PersonMesh.Head, old, Pal.RedDark)), b = Extent(Paint(PersonMesh.Head, now, Pal.RedDark)); Assert.Greater(b.x, a.x * 1.25f, "ağız"); Assert.Greater(b.y, a.y * 1.25f, "ağız");
+            foreach (var v in Paint(PersonMesh.Head, now, Pal.RedDark)) { var q = v - new Vector3(0, .2f, 0); float r = new Vector3(q.x / .205f, q.y / .2f, q.z / .19f).magnitude; Assert.That(r, Is.InRange(.93f, 1.09f), "ağız yüzden kopuk ya da içine gömülü"); }
+            Vector3[] Brow(Look l) => Paint(PersonMesh.Head, l, Pal.Hair2).Where(v => v.x > 0).ToArray();
+            a = Extent(Brow(old)); b = Extent(Brow(now)); Assert.Greater(b.x, a.x * 1.1f, "kaş"); Assert.Greater(b.y, a.y * 1.25f, "kaş"); Assert.Greater(Brow(now).Min(v => v.y), .226f, "kaş gözlüğe girmesin");
+            a = Extent(Paint(PersonMesh.Forearm, old, Pal.Skin2)); b = Extent(Paint(PersonMesh.Forearm, now, Pal.Skin2)); Assert.Greater(b.x, a.x * 1.15f, "el"); Assert.Greater(b.z, a.z * 1.15f, "el");
+        }
+
+        /// Hilecinin kartı kalabalığın büyük elinde de görünür.
+        [Test] public void The_card_in_the_sleeve_is_not_swallowed_by_the_hand([ValueSource(nameof(Builds))] Build build)
+        {
+            var p = Body(Guest(2, build, GuestType.Cheat)); var card = Joint(p, "ElL").Find("Card"); var arm = Joint(p, "ElL").Find("farm");
+            Vector3[] In(Transform t) => t.GetComponent<MeshFilter>().sharedMesh.vertices.Select(v => t.localPosition + Vector3.Scale(v, t.localScale)).ToArray();
+            var hand = In(arm); int free = 0, all = 0;
+            foreach (var v in In(card)) { all++; float front = hand.Where(h => Mathf.Abs(h.x - v.x) < .012f && Mathf.Abs(h.y - v.y) < .012f).Select(h => h.z).DefaultIfEmpty(-1).Max(); if (v.z > front) free++; }
+            Assert.Greater(free, all * .5f);
+        }
+
+        /// Adı olan karakterlerin modeli bir nokta bile değişmez. Sayılar #443'ten önceki modellerden alındı.
+        [Test] public void Known_characters_are_exactly_as_before()
+        {
+            Open(); var parts = new Action<MeshKit, Look>[] { PersonMesh.Head, PersonMesh.Torso, PersonMesh.UpperArm, PersonMesh.Forearm, PersonMesh.Thigh, PersonMesh.Shin };
+            string Print(Who w)
+            {
+                double sum = 0; int n = 0;
+                foreach (var part in parts) { var kit = new MeshKit(); part(kit, Look.Of(w)); var m = kit.ToMesh("test", out _); foreach (var v in m.vertices) { sum += v.x * 3.1 + v.y * 7.7 + v.z * 13.3; n++; } Object.DestroyImmediate(m); }
+                foreach (var f in Body(Look.Of(w)).GetComponentsInChildren<MeshFilter>()) Assert.AreEqual(Vector3.one, f.transform.localScale, w.ToString());
+                return $"{w} {n} {sum.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}";
+            }
+            Assert.AreEqual("Necmi 19566 36590.9, Haydar 19548 37640.1, Riza 14760 24335.3, Hasan 19134 35533.4", string.Join(", ", new[] { Who.Necmi, Who.Haydar, Who.Riza, Who.Hasan }.Select(Print)));
+        }
+
         // ---------- salonda ----------
         [Test] public void Every_build_comes_through_the_door_sits_and_leaves([ValueSource(nameof(Builds))] Build build)
         {
