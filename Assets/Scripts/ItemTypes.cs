@@ -4,7 +4,8 @@ using UnityEngine;
 
 namespace Casino
 {
-    public enum SeatKind { Table, Slot, Lounge, Bar, Stand, Dealer, Cashier, Bartender, Pianist, Singer }
+    /// Stall: tuvalet kabini. Kimse vakit geçirmek için seçmez, yalnız RoomVisits gönderir.
+    public enum SeatKind { Table, Slot, Lounge, Bar, Stand, Dealer, Cashier, Bartender, Pianist, Singer, Stall }
 
     /// Bir eşyanın kaydedilen hali. Oyundaki her şey bu birkaç sayıdan yeniden üretilir.
     [Serializable]
@@ -70,6 +71,8 @@ namespace Casino
         public MeshKit kit = new();
         public Mesh mesh; public int[] subs;
         public List<PartSpec> parts = new();
+        /// Oynanan masada (TableBets): kasanın fişleri, kart kutusu, bahis konan örtü (x, z; bahis yeri sabitse boş).
+        public Vector3 bank, shoe; public Rect layout;
         public List<(string kind, Mesh mesh, int[] subs, Vector3 pos)> partMeshes = new();
         public List<LightSpec> lights = new();
         public List<SeatSpec> seats = new();
