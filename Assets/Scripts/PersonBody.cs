@@ -12,27 +12,35 @@ namespace Casino
         /// Ara sahne oyuncusu: oyun dururken de hareket eder.
         public bool real;
         Transform rig, hips, torso, head, shL, shR, elL, elR, legL, legR, knL, knR, tray; float phase, t, seed; float leanVel;
+        MeshFilter headFilter; MeshRenderer headRenderer; MoodFace shownFace;
+        /// Şu an baştaki yüz ifadesi.
+        public MoodFace CurrentFace => shownFace;
         struct Pose { public float y, z; public Vector3 hips, torso, head, shL, shR, elL, elR, legL, legR, knL, knR; }
         Pose cur;
 
         /// Gövde tipinin ölçüleri: gövde, kol ile bacak, baş. Yalnız modeller ölçeklenir, eklemler değil:
         /// kıyafet, takı ve şapka gövdeyle birlikte genişler; boy, oturuş ve elin uzandığı yer aynı kalır.
+        /// House Edge kalabalığında baş %10-15 daha küçüktür.
         static (Vector3 trunk, Vector3 limb, Vector3 head) Shape(Build b) => b switch
         {
-            Build.Thin => (new(.76f, 1, .8f), new(.78f, 1, .78f), new(.95f, 1.02f, .96f)),
-            Build.Wide => (new(1.3f, 1, 1.38f), new(1.22f, 1, 1.22f), new(1.06f, .99f, 1.05f)),
+            Build.Thin => (new(.76f, 1, .8f), new(.78f, 1, .78f), new(.84f, .88f, .84f)),
+            Build.Normal => (Vector3.one, Vector3.one, new(.87f, .88f, .87f)),
+            Build.Wide => (new(1.3f, 1, 1.38f), new(1.22f, 1, 1.22f), new(.90f, .86f, .90f)),
             _ => (Vector3.one, Vector3.one, Vector3.one)
         };
 
         public void Init(Look l)
         {
-            look = l; var (trunk, limb, skull) = Shape(l.build); float wide = trunk.x; seed = Random.value * 100; string tone = l.Key;
+            look = l; var (trunk, limb, skull) = Shape(l.build); float wide = trunk.x; seed = Random.value * 100; string tone = l.Key; shownFace = MoodFace.Neutral;
             Transform J(string n, Transform p, Vector3 at) { var g = new GameObject(n).transform; g.SetParent(p, false); g.localPosition = at; return g; }
-            void Skin(Transform j, string part, System.Action<MeshKit> make, Vector3 size) { var (m, s) = PersonMesh.Get(part + tone, make); Mats.Spawn(part, m, s, j).transform.localScale = size; }
+            GameObject Skin(Transform j, string part, System.Action<MeshKit> make, Vector3 size) { var (m, s) = PersonMesh.Get(part + tone, make); var go = Mats.Spawn(part, m, s, j); go.transform.localScale = size; return go; }
             rig = J("Rig", transform, Vector3.zero); hips = J("Hips", rig, new Vector3(0, .42f, 0)); torso = J("Torso", hips, Vector3.zero); head = J("Head", torso, new Vector3(0, .4f, 0));
             shL = J("ShL", torso, new Vector3(-.158f * wide, .3f, 0)); shR = J("ShR", torso, new Vector3(.158f * wide, .3f, 0)); elL = J("ElL", shL, new Vector3(0, -.155f, 0)); elR = J("ElR", shR, new Vector3(0, -.155f, 0));
             legL = J("LegL", hips, new Vector3(-.07f * wide, -.01f, 0)); legR = J("LegR", hips, new Vector3(.07f * wide, -.01f, 0)); knL = J("KnL", legL, new Vector3(0, -.2f, 0)); knR = J("KnR", legR, new Vector3(0, -.2f, 0));
-            Skin(torso, "torso", k => PersonMesh.Torso(k, l), trunk); Skin(head, "head", k => PersonMesh.Head(k, l), skull); Skin(shL, "uarm", k => PersonMesh.UpperArm(k, l), limb); Skin(shR, "uarm", k => PersonMesh.UpperArm(k, l), limb); Skin(elL, "farm", k => PersonMesh.Forearm(k, l), limb); Skin(elR, "farm", k => PersonMesh.Forearm(k, l), limb);
+            Skin(torso, "torso", k => PersonMesh.Torso(k, l), trunk);
+            var hgo = Skin(head, "head", k => PersonMesh.Head(k, l, MoodFace.Neutral), skull);
+            headFilter = hgo.GetComponent<MeshFilter>(); headRenderer = hgo.GetComponent<MeshRenderer>();
+            Skin(shL, "uarm", k => PersonMesh.UpperArm(k, l), limb); Skin(shR, "uarm", k => PersonMesh.UpperArm(k, l), limb); Skin(elL, "farm", k => PersonMesh.Forearm(k, l), limb); Skin(elR, "farm", k => PersonMesh.Forearm(k, l), limb);
             Skin(legL, "thigh", k => PersonMesh.Thigh(k, l), limb); Skin(legR, "thigh", k => PersonMesh.Thigh(k, l), limb); Skin(knL, "shin", k => PersonMesh.Shin(k, l), limb); Skin(knR, "shin", k => PersonMesh.Shin(k, l), limb);
             if (l.role == Role.Waiter) { var (m, s) = PersonMesh.Get("tray", PersonMesh.Tray); tray = Mats.Spawn("Tray", m, s, transform).transform; }
             if (l.role == Role.Inspector) { var (m, s) = PersonMesh.Get("notebook", PersonMesh.Notebook); tray = Mats.Spawn("Notebook", m, s, transform).transform; }
@@ -78,7 +86,14 @@ namespace Casino
             var o = new Pose(); var s = World.I.data.people; float br = Sin(t * 2.1f + seed), slow = Sin(t * .6f + seed * 3), cyc = Repeat(t + seed, 1000);
             o.torso = new Vector3(br * .8f, slow * 2, 0); o.head = new Vector3(-br * 1.2f, slow * 9, slow * 1.5f); o.shL = new Vector3(2 + br, 0, -7); o.shR = new Vector3(2 + br, 0, 7); o.elL = o.elR = new Vector3(-10, 0, 0);
             bool sit = act is Act.Sit or Act.PlaySlot or Act.Drink or Act.Piano || (act is Act.Cheer or Act.PlayTable && seated);
-            if (sit) { o.y = seatHeight + .07f - .42f; o.legL = new Vector3(-84, -7, 0); o.legR = new Vector3(-84, 7, 0); o.knL = new Vector3(78 + slow * 4, 0, 0); o.knR = new Vector3(78 - slow * 5, 0, 0); o.z = -.02f; }
+            if (sit)
+            {
+                // Otururken gövde sandalyeye gömülmesin; masa ve tezgâhta öne yaklaşır
+                o.y = seatHeight + .085f - .42f;
+                o.legL = new Vector3(-84, -7, 0); o.legR = new Vector3(-84, 7, 0);
+                o.knL = new Vector3(78 + slow * 4, 0, 0); o.knR = new Vector3(78 - slow * 5, 0, 0);
+                o.z = act is Act.PlayTable or Act.PlaySlot or Act.Drink ? .045f : .015f;
+            }
             switch (act)
             {
                 case Act.Walk or Act.Serve:
@@ -87,10 +102,10 @@ namespace Casino
                         o.y = (Abs(cs) * .034f - .008f) * s.bounce * k; o.hips = new Vector3(0, sn * 5, cs * 2.2f * s.bounce); o.torso = new Vector3(4 + leanVel, -sn * 7 * s.arms, -cs * 2.4f * s.bounce); o.head = new Vector3(-3, sn * 3, cs * 1.2f);
                         o.shL = new Vector3(sn * 30 * s.arms * k, 0, -8); o.shR = new Vector3(-sn * 30 * s.arms * k, 0, 8); o.elL.x = -18 - Max(0, -sn) * 22 * s.arms; o.elR.x = -18 - Max(0, sn) * 22 * s.arms; break;
                     }
-                case Act.Sit: { float g = Bump(Repeat(cyc, 9), 5, 5.6f, 7.6f, 8.2f); o.shL.x = -28; o.shR.x = -28 - g * 40; o.elL.x = -38; o.elR.x = -38 - g * 50; o.torso.x -= 3; o.head.y = Sin(t * .45f + seed) * 28; break; }
-                case Act.PlayTable: { float g = Bump(Repeat(cyc, 6.5f), 0, .5f, 1.1f, 1.7f), h = Bump(Repeat(cyc + 3, 8), 0, .4f, 2, 2.6f); o.torso.x = 7 + g * 11; o.shL.x = -46; o.elL.x = -46; o.shR.x = Lerp(-46, -88, g); o.elR.x = Lerp(-46, -8, g); o.shR.y = -8 * g; o.head = new Vector3(10 + g * 4, slow * 12, 0); if (h > 0) { o.shL.x = Lerp(o.shL.x, -60, h); o.elL.x = Lerp(o.elL.x, -118, h); } break; }
-                case Act.PlaySlot: { float g = Bump(Repeat(cyc, 4.6f), 0, .35f, .6f, 1.05f), b = Bump(Repeat(cyc, 4.6f), 1.8f, 2, 2.1f, 2.3f) + Bump(Repeat(cyc, 4.6f), 2.6f, 2.8f, 2.9f, 3.1f); o.torso = new Vector3(5 + g * 5, g * 12, 0); o.shR = new Vector3(Lerp(-42, -128 + 60 * Bump(Repeat(cyc, 4.6f), .35f, .6f, .6f, 1.1f), g), 0, 12 * g + 6); o.elR.x = Lerp(-40, -6, g); o.shL.x = -52 - b * 8; o.elL.x = -34 + b * 14; o.head = new Vector3(1 + slow * 3, 0, 0); break; }
-                case Act.Drink: { float g = Bump(Repeat(cyc, 7), 0, .7f, 1.7f, 2.3f); o.torso.x = 6 - g * 6; o.shL.x = -42; o.elL.x = -56; o.shR.x = Lerp(-44, -66, g); o.elR.x = Lerp(-50, -122, g); o.head = new Vector3(4 - g * 16, slow * 24 * (1 - g), 0); break; }
+                case Act.Sit: { float g = Bump(Repeat(cyc, 9), 5, 5.6f, 7.6f, 8.2f); o.shL.x = -34; o.shR.x = -34 - g * 38; o.elL.x = -46; o.elR.x = -46 - g * 46; o.torso.x -= 1; o.head.y = Sin(t * .45f + seed) * 28; break; }
+                case Act.PlayTable: { float g = Bump(Repeat(cyc, 6.5f), 0, .5f, 1.1f, 1.7f), h = Bump(Repeat(cyc + 3, 8), 0, .4f, 2, 2.6f); o.torso.x = 12 + g * 8; o.shL = new Vector3(-56, 10, -4); o.elL.x = -56; o.shR = new Vector3(Lerp(-56, -86, g), -10 * g, 4); o.elR.x = Lerp(-54, -18, g); o.head = new Vector3(11 + g * 4, slow * 12, 0); if (h > 0) { o.shL.x = Lerp(o.shL.x, -64, h); o.elL.x = Lerp(o.elL.x, -112, h); } break; }
+                case Act.PlaySlot: { float g = Bump(Repeat(cyc, 4.6f), 0, .35f, .6f, 1.05f), b = Bump(Repeat(cyc, 4.6f), 1.8f, 2, 2.1f, 2.3f) + Bump(Repeat(cyc, 4.6f), 2.6f, 2.8f, 2.9f, 3.1f); o.torso = new Vector3(8 + g * 5, g * 12, 0); o.shR = new Vector3(Lerp(-52, -124 + 58 * Bump(Repeat(cyc, 4.6f), .35f, .6f, .6f, 1.1f), g), 0, 10 * g + 6); o.elR.x = Lerp(-46, -10, g); o.shL = new Vector3(-58 - b * 8, 8, -4); o.elL.x = -42 + b * 12; o.head = new Vector3(2 + slow * 3, 0, 0); break; }
+                case Act.Drink: { float g = Bump(Repeat(cyc, 7), 0, .7f, 1.7f, 2.3f); o.torso.x = 9 - g * 6; o.shL = new Vector3(-52, 12, -4); o.elL.x = -62; o.shR = new Vector3(Lerp(-52, -74, g), -6 * g, 4); o.elR.x = Lerp(-54, -118, g); o.head = new Vector3(5 - g * 15, slow * 24 * (1 - g), 0); break; }
                 case Act.Deal: { float p = Repeat(cyc, 5.5f), g = Bump(p, 0, .25f, .4f, .7f) + Bump(p, .8f, 1.05f, 1.2f, 1.5f) + Bump(p, 1.6f, 1.85f, 2, 2.3f), side = p < .75f ? -1 : p < 1.55f ? 0 : 1; o.torso = new Vector3(9 + g * 6, side * 12 * g, 0); o.shL.x = -46; o.elL.x = -52; o.shR = new Vector3(Lerp(-44, -80, g), side * 18 * g, 5); o.elR.x = Lerp(-60, -10, g); o.head = new Vector3(12, side * 16 * g + slow * 6, 0); break; }
                 case Act.Tend: { float g = Sin(t * 7) * Bump(Repeat(cyc, 8), 1, 1.5f, 4, 4.6f); o.torso.x = 6; o.shL.x = -48; o.elL.x = -60; o.shR = new Vector3(-46 + g * 5, g * 16, 5); o.elR.x = -58 + g * 10; o.head = new Vector3(9, slow * 16, 0); break; }
                 case Act.Piano: { float a = Sin(t * 8.3f), b = Sin(t * 6.1f + 1); o.torso = new Vector3(6 + slow * 3, slow * 6, slow * 3); o.shL = new Vector3(-48 + a * 6, slow * -12, -6); o.shR = new Vector3(-48 + b * 6, slow * 12, 6); o.elL.x = -40 - a * 10; o.elR.x = -40 - b * 10; o.head = new Vector3(6 + Sin(t * 4) * 5, slow * 10, slow * 6); break; }
@@ -141,10 +156,35 @@ namespace Casino
         /// Verilen andaki hedef pozu geçişsiz uygular (galeri ve testler).
         public void PoseAt(float time) { t = time; cur = Target(); Apply(); }
 
+        /// Hareketin gerektirdiği yüz ifadesi: sevinç, üzüntü, öfke ya da normal.
+        MoodFace WantedFace() => act switch
+        {
+            Act.Cheer => MoodFace.Happy,
+            Act.Sad => MoodFace.Sad,
+            Act.Fight => MoodFace.Angry,
+            _ => MoodFace.Neutral
+        };
+
+        /// İfade değişince baş mesh'ini önbellekten değiştirir.
+        void UpdateFace()
+        {
+            if (!headFilter || !headRenderer) return;
+            var want = WantedFace();
+            if (want == shownFace) return;
+            shownFace = want;
+            string key = want == MoodFace.Neutral ? "head" + look.Key : $"head|{want}|{look.Key}";
+            var (m, s) = PersonMesh.Get(key, k => PersonMesh.Head(k, look, want));
+            headFilter.sharedMesh = m;
+            var mats = new Material[s.Length];
+            for (int i = 0; i < s.Length; i++) mats[i] = Mats.Of((Sub)s[i]);
+            headRenderer.sharedMaterials = mats;
+        }
+
         void Apply()
         {
             hips.localPosition = new Vector3(0, .42f + cur.y, cur.z); hips.localEulerAngles = cur.hips; torso.localEulerAngles = cur.torso; head.localEulerAngles = cur.head; shL.localEulerAngles = cur.shL; shR.localEulerAngles = cur.shR; elL.localEulerAngles = cur.elL; elR.localEulerAngles = cur.elR; legL.localEulerAngles = cur.legL; legR.localEulerAngles = cur.legR; knL.localEulerAngles = cur.knL; knR.localEulerAngles = cur.knR;
-            head.localScale = Vector3.one * World.I.data.people.head; PlaceItem();
+            float headScale = World.I.data.people.head * (look.build == Build.None && GameMode.HouseEdge && look.role.IsStaff() ? .87f : 1f);
+            head.localScale = Vector3.one * headScale; UpdateFace(); PlaceItem();
         }
 
         /// Yürüyüş fazı gerçek adım boyuna bağlıdır; ayaklar yerde kaymaz.
