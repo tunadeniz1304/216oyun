@@ -17,7 +17,7 @@
 .he-slot { flex-direction: row; align-items: flex-end; }
 .he-slot .he-panel { margin-right: 10px; }
 .open.he-shut { background-color: #5B6B7B; border-color: #8694A2; border-bottom-color: #3A4754; }
-.open.he-ask { background-color: #C77B1E; border-color: #E2A24E; border-bottom-color: #8A5412; }
+.open.he-ask { background-color: #985A0C; border-color: #E2A24E; border-bottom-color: #8A5412; }
 .open.he-ask .open-sub { color: #FFF1DC; }
 
 .scrim.he-dim { background-color: rgba(10, 16, 24, 0.72); }

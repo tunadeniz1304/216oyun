@@ -156,6 +156,7 @@ namespace Casino.Tests
         {
             foreach (var text in new[] { ".open.he-ready .open-sub", ".open.he-ready .open-sub.he-warn" })
                 foreach (var back in new[] { ".open.he-ready", ".open.he-ready:hover" }) yield return new TestCaseData("Hud.uss", text, back);
+            yield return new TestCaseData("Tycoon/Core.uss", ".open.he-ask .open-sub", ".open.he-ask");
             yield return new TestCaseData("Tycoon/CityMap.uss", ".map-state", ".sale .map-sign");
             yield return new TestCaseData("Tycoon/CityMap.uss", ".map-tag", ".map-tag.sale");
             foreach (var back in new[] { ".btn.map-buy", ".btn.map-buy:hover" }) yield return new TestCaseData("Tycoon/CityMap.uss", ".btn.map-buy", back);
