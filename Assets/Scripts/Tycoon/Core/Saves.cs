@@ -27,6 +27,8 @@ namespace Casino.Tycoon
     public class CoreData
     {
         public int night = 1, startedDay, seed; public string phase, ending; public bool endless;
+        /// İkinci şans kullanıldı: bir oyunda bir kez (Saves.SecondChance).
+        public bool retried;
         public float[] stats = new float[5];
         public VenueData venue = new();
         /// Taşınınca arkada kalan mekânlar, ilk alınandan başlayarak (Moving).
@@ -39,7 +41,8 @@ namespace Casino.Tycoon
 
     [Serializable] public class SaveFile { public int version; public CoreData core; public List<SystemSave> systems = new(); }
 
-    /// House Edge'in tek kayıt dosyası. Yazarken bir önceki hâli yedekte kalır; dosya bozulursa oradan açılır.
+    /// House Edge'in kayıt dosyası. Yazarken bir önceki hâli yedekte kalır; dosya bozulursa oradan açılır.
+    /// Yanında bir dosya daha durur: şimdiki mekâna girilen sabah. Kaybeden oyuncu bir kez oraya döner.
     public static class Saves
     {
         public const int Version = 1;
@@ -48,15 +51,20 @@ namespace Casino.Tycoon
         public static string Dir;
         public static string FilePath => Path.Combine(Dir ?? Application.persistentDataPath, "house-edge.json");
         static string Backup => FilePath + ".bak";
+        public static string MorningPath => Path.Combine(Dir ?? Application.persistentDataPath, "house-edge-morning.json");
         public static bool Exists => File.Exists(FilePath) || File.Exists(Backup);
 
-        public static void Write(SaveFile f)
+        public static void Write(SaveFile f) => Write(f, FilePath, Backup);
+        /// Mekâna girilen sabah. Asıl kayda dokunmaz, her taşınmada yenilenir.
+        public static void WriteMorning(SaveFile f) => Write(f, MorningPath, null);
+
+        static void Write(SaveFile f, string path, string backup)
         {
             f.version = Version;
             try
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(FilePath)); string tmp = FilePath + ".tmp"; File.WriteAllText(tmp, JsonUtility.ToJson(f));
-                if (File.Exists(FilePath)) File.Replace(tmp, FilePath, Backup); else File.Move(tmp, FilePath);
+                Directory.CreateDirectory(Path.GetDirectoryName(path)); string tmp = path + ".tmp"; File.WriteAllText(tmp, JsonUtility.ToJson(f));
+                if (File.Exists(path)) File.Replace(tmp, path, backup); else File.Move(tmp, path);
             }
             catch (Exception e) { Debug.LogWarning("Oyun kaydedilemedi: " + e.Message); }
         }
@@ -73,6 +81,19 @@ namespace Casino.Tycoon
             }
             problem = "The save file could not be read."; return null;
         }
+
+        // ---------- ikinci şans ----------
+        /// Kaybedilen oyunun dönebileceği sabah. Kazanılan, hakkını kullanmış ya da ayrı kaydı olmayan oyunda null.
+        /// Dosya başka bir oyundan ya da önceki mekândan kalmış olabilir: tohum, mekân ve taşınılan gece tutmalı.
+        public static SaveFile SecondChance(CoreData lost)
+        {
+            if (string.IsNullOrEmpty(lost.ending) || lost.ending == Game.NightsDone || lost.retried) return null;
+            var f = Parse(MorningPath); if (f == null || f.version > Version || f.core.retried) return null;
+            return f.core.seed == lost.seed && f.core.venue.tier == lost.venue.tier && f.core.venue.moved == lost.venue.moved ? f : null;
+        }
+
+        /// Hakkı harcar: o sabah asıl kayıt olur. İşaret iki dosyaya da yazılır, kapatıp açınca hak geri gelmez.
+        public static void UseChance(SaveFile f) { f.core.retried = true; Write(f); WriteMorning(f); }
 
         static SaveFile Parse(string path)
         {
