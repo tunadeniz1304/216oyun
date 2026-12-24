@@ -211,7 +211,7 @@ namespace Casino.EditorTools
         }
 
         static VisualElement Choice(string text) =>
-            Root.Query(className: "ev-choice").ToList().Find(b => b.Q<Label>(className: "ev-choice-text").text == text);
+            Root.Query(className: "ev-choice").ToList().Find(b => b.Q<Label>(className: "ev-choice-text").text.StartsWith(text)); // düğmede bedel de yazabilir
 
         static void LookAt(Guest g)
         {
