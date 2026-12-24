@@ -117,7 +117,7 @@ namespace Casino.Tests
             for (int n = 10; n < 22; n++) { said.Add(s.Words(Hot(n))); topics.Add(s.Data.topic); }
             CollectionAssert.AreEqual(new[] { "hot", "hot", "good", "hot", "hot" }, topics.Take(5)); Assert.IsTrue(said.Zip(said.Skip(1), (a, b) => a != b).All(x => x));
             for (int i = 2; i < topics.Count; i++) Assert.IsFalse(topics[i] == topics[i - 1] && topics[i] == topics[i - 2], string.Join(" ", topics));
-            Assert.GreaterOrEqual(said.Take(8).Distinct().Count(), 7, "aynı cümle hemen dönmesin");
+            Assert.AreEqual(8, said.Take(8).Distinct().Count(), "altı ısı, iki kazanç cümlesi: bitmeden başa dönmez");
         }
         /// Bütün hâller: hiçbir konu üç gece sürmez, her gece söyleyecek ikinci bir konu vardır.
         [Test] public void No_topic_lasts_three_nights()
@@ -141,6 +141,11 @@ namespace Casino.Tests
         [Test] public void A_skipped_night_counts_too()
         {
             var s = Screen(); for (int n = 1; n <= 6; n++) { g.SkipNight(); Assert.AreEqual(n, s.Data.night); g.NextDay(); }
+        }
+        [Test] public void Every_game_can_start_with_another_line()
+        {
+            var first = new HashSet<string>(); for (int seed = 0; seed < 6; seed++) { var s = Screen(); g.Core.seed = seed; first.Add(s.Words(Hot(10))); } Assert.AreEqual(6, first.Count);
+            var last = Screen(); g.Core.seed = int.MaxValue; Assert.IsNotEmpty(last.Words(Hot(10)));
         }
         [Test] public void Heat_has_six_lines_and_one_names_the_button()
         {

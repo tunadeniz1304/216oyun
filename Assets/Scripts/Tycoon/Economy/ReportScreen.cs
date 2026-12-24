@@ -116,7 +116,8 @@ namespace Casino.Tycoon
         const int Good = 400;
         const float Hot = 60, Sour = 35, Happy = 70;
 
-        public static string Line(string topic, int night) => lines.TryGetValue(topic, out var all) ? all[night % all.Length] : Line(Chat, night);
+        /// Konunun n. cümlesi, bitince başa döner.
+        public static string Line(string topic, int n) => lines.TryGetValue(topic, out var all) ? all[n % all.Length] : Line(Chat, n);
 
         /// O gecenin en önemli konusu.
         public static string About(NightReport r, int tier) => Line(Topics(r, tier)[0], r.night);
@@ -170,8 +171,11 @@ namespace Casino.Tycoon
     /// Gece raporu: Kara Necmi'nin defteri. Solda para, sağda sözü, göstergeler ve ilgilenilen olaylar.
     public class ReportScreen : GameSystem<ReportScreen.Save>
     {
-        /// Necmi'nin son konusu: hangi gece söyledi, kaç gecedir üst üste aynı konu.
-        [System.Serializable] public class Save { public string topic = ""; public int night, times; }
+        /// Bir konunun kaç kere açıldığı.
+        [System.Serializable] public class Told { public string topic; public int n; }
+
+        /// Necmi'nin son konusu: hangi gece söyledi, konunun kaçıncı cümlesiydi, kaç gecedir üst üste aynı konu.
+        [System.Serializable] public class Save { public string topic = ""; public int night, line, times; public List<Told> told = new(); }
 
         // ---------- çözülen olaylar ----------
         Events watched;
@@ -264,8 +268,13 @@ namespace Casino.Tycoon
                 bool row = Data.night == r.night - 1;
                 string topic = Necmi.Next(r, PlaceOf(r)?.tier ?? 1, Data.topic, row ? Data.times : 0);
                 (Data.times, Data.topic, Data.night) = (row && topic == Data.topic ? Data.times + 1 : 1, topic, r.night);
+
+                // konunun cümleleri sırayla gelir, bitmeden başa dönmez; hangisinden başlandığı oyundan oyuna değişir
+                var told = Data.told.Find(t => t.topic == topic);
+                if (told == null) Data.told.Add(told = new Told { topic = topic });
+                Data.line = G.Core.seed % 60 + told.n++;
             }
-            return Necmi.Line(Data.topic, r.night);
+            return Necmi.Line(Data.topic, Data.line);
         }
 
         /// Rapor hangi mekânın gecesi? Taşınılan sabah dün gece hâlâ eskisinindir.
