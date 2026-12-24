@@ -1,0 +1,126 @@
+using System;
+using System.Linq;
+using Casino.Tycoon;
+using NUnit.Framework;
+using UnityEngine;
+using Object = UnityEngine.Object;
+using Random = UnityEngine.Random;
+
+namespace Casino.Tests
+{
+    /// Kalabalığın gövde tipleri (#443).
+    public class PersonBuildTests
+    {
+        static readonly Build[] Builds = { Build.Thin, Build.Normal, Build.Wide };
+        static readonly GuestType[] Types = (GuestType[])Enum.GetValues(typeof(GuestType));
+        World oldWorld; Crowd oldCrowd; World world; Crowd crowd; Random.State dice;
+
+        [SetUp] public void Up()
+        {
+            Game.Close(); dice = Random.state; oldWorld = World.I; oldCrowd = Crowd.I;
+            world = World.I = new GameObject("TestWorld").AddComponent<World>();
+            crowd = Crowd.I = new GameObject("TestCrowd").AddComponent<Crowd>();
+        }
+
+        [TearDown] public void Down()
+        {
+            Game.Close(); Random.state = dice;
+            Object.DestroyImmediate(crowd.gameObject); Object.DestroyImmediate(world.gameObject);
+            World.I = oldWorld; Crowd.I = oldCrowd;
+        }
+
+        void Open()
+        {
+            var g = Make.Day(new Staff());
+            world.data = g.Venue.hall; world.data.room.w = 14; world.data.room.d = 12; Rebuild();
+        }
+        void Rebuild() => world.nav.Rebuild(world.data.room, world.items.Values.SelectMany(p => p.NavBlocks()));
+        PlacedItem Put(string type, int id, float x, float z)
+        {
+            var d = Catalog.Get(type).NewData(); d.id = id; d.x = x; d.z = z; world.data.items.Add(d);
+            var p = new GameObject(type).AddComponent<PlacedItem>(); p.transform.SetParent(world.transform);
+            var (pos, rot) = world.Pose(d); p.Set(d, pos, rot, false); world.items[id] = p; Rebuild(); return p;
+        }
+        static Look Guest(int seed, Build b, GuestType t = GuestType.None) { Random.InitState(seed); var l = Look.For(t); l.build = b; return l; }
+        PersonBody Body(Look l) { var b = new GameObject("Body").AddComponent<PersonBody>(); b.transform.SetParent(crowd.transform); b.Init(l); b.PoseAt(0); return b; }
+        static Transform Joint(PersonBody b, string name) => b.GetComponentsInChildren<Transform>().First(t => t.name == name);
+        /// Eklemdeki modelin kendi eksenlerinde eni ve derinliği.
+        static Vector3 Size(PersonBody b, string joint, string part) { var m = Joint(b, joint).Find(part); return Vector3.Scale(m.GetComponent<MeshFilter>().sharedMesh.bounds.size, m.localScale); }
+
+        // ---------- kim hangi gövdede ----------
+        [Test] public void House_edge_guests_come_in_three_builds_and_nothing_else_changes()
+        {
+            foreach (var t in Types)
+            {
+                var seen = new int[4];
+                for (int i = 0; i < 300; i++)
+                {
+                    Game.Close(); Random.InitState(i); var old = Look.For(t); float next = Random.value;
+                    Make.Map(); Random.InitState(i); var now = Look.For(t);
+                    Assert.AreEqual(next, Random.value, "gövde fazladan zar attı");
+                    seen[(int)now.build]++; now.build = Build.None; Assert.AreEqual(old, now);
+                }
+                Assert.AreEqual(0, seen[0], t.ToString()); foreach (var b in Builds) Assert.Greater(seen[(int)b], 50, $"{t} {b}");
+            }
+        }
+
+        [Test] public void Old_modes_staff_and_known_characters_keep_the_old_body([Values] bool houseEdge)
+        {
+            if (houseEdge) Open();
+            foreach (Who w in Enum.GetValues(typeof(Who))) Assert.AreEqual(Build.None, Look.Of(w).build, w.ToString());
+            foreach (Face f in Enum.GetValues(typeof(Face))) Assert.AreEqual(Build.None, Look.Of(f).build, f.ToString());
+            foreach (Speaker s in Enum.GetValues(typeof(Speaker))) Assert.AreEqual(Build.None, EventFaces.Of(s).build, s.ToString());
+            for (int i = 0; i < 40; i++)
+            {
+                foreach (Role r in Enum.GetValues(typeof(Role))) if (r != Role.Guest) Assert.AreEqual(Build.None, Look.For(r).build, r.ToString());
+                if (!houseEdge) foreach (var t in Types) Assert.AreEqual(Build.None, Look.For(t).build, t.ToString());
+            }
+        }
+
+        // ---------- ölçüler ----------
+        [Test] public void Builds_differ_in_width_but_not_in_leg_or_body_length()
+        {
+            foreach (var t in Types)
+            {
+                var (thin, normal, wide, old) = (Body(Guest(4, Build.Thin, t)), Body(Guest(4, Build.Normal, t)), Body(Guest(4, Build.Wide, t)), Body(Guest(4, Build.None, t)));
+                foreach (var (joint, part) in new[] { ("Torso", "torso"), ("ShL", "uarm"), ("ShR", "uarm"), ("LegL", "thigh"), ("KnR", "shin") })
+                {
+                    Vector3 a = Size(thin, joint, part), b = Size(normal, joint, part), c = Size(wide, joint, part), o = Size(old, joint, part);
+                    Assert.Less(a.x, b.x * .92f, $"{t} {part}"); Assert.Greater(c.x, b.x * 1.08f, $"{t} {part}"); Assert.Greater(c.z, b.z * 1.08f, $"{t} {part}");
+                    Assert.AreEqual(b.y, a.y, 1e-4f); Assert.AreEqual(b.y, c.y, 1e-4f); Assert.AreEqual(o, b, $"{t} {part}: normal gövde eskisiyle aynı");
+                }
+                Assert.Greater(Size(wide, "Torso", "torso").x, Size(thin, "Torso", "torso").x * 1.35f);
+                Assert.AreEqual(Joint(old, "Head").position, Joint(wide, "Head").position); Assert.AreEqual(Joint(old, "KnL").position.y, Joint(thin, "KnL").position.y, 1e-3f);
+            }
+        }
+
+        /// Omuz gövdeye göre hep aynı yerdedir: kol ne içine gömülür ne de havada durur. Bacak bacağa değmez.
+        [Test] public void Arms_and_legs_stay_attached_to_every_build()
+        {
+            foreach (var b in Builds)
+            {
+                var p = Body(Guest(1, b, GuestType.Local)); float half = Size(p, "Torso", "torso").x / 2, arm = Size(p, "ShR", "uarm").x / 2, leg = Size(p, "LegR", "thigh").x / 2;
+                float x = Joint(p, "ShR").localPosition.x, hip = Joint(p, "LegR").localPosition.x;
+                Assert.AreEqual(-x, Joint(p, "ShL").localPosition.x, 1e-5f);
+                Assert.Less(x - arm, half, $"{b}: kol gövdeden kopuk"); Assert.Greater(x + arm, half + .02f, $"{b}: kol gövdenin içinde");
+                Assert.Greater(hip, leg, $"{b}: bacaklar iç içe"); Assert.Less(hip + leg, half + .02f, $"{b}: bacak gövdeden taşıyor");
+            }
+        }
+
+        // ---------- salonda ----------
+        [Test] public void Every_build_comes_through_the_door_sits_and_leaves([ValueSource(nameof(Builds))] Build build)
+        {
+            Open(); var seats = new[] { Put("slot", 1, 2, 3).seats[0], Put("bar", 2, 2, -3).seats.First(s => !s.IsStaff) };
+            foreach (var seat in seats)
+            {
+                Random.InitState(8); var a = new GameObject("Guest").AddComponent<Agent>(); a.transform.SetParent(crowd.transform);
+                a.Init(Role.Guest, crowd.DoorOutside, false, Guest(8, build)); a.brain = x => { if (x.seat == null) x.GoToSeat(seat); }; crowd.all.Add(a);
+                bool walked = false; for (int i = 0; i < 1200 && !a.Seated; i++) { a.Step(.05f); walked |= a.body.act == Act.Walk; }
+                Assert.IsTrue(walked && a.Seated, $"{build} {seat.item.data.type}: oturamadı ({a.StateName})");
+                a.body.PoseAt(3); Assert.AreEqual(seat.Height + .07f * a.transform.localScale.y, Joint(a.body, "Hips").position.y, .03f, "kalça iskemlede değil");
+                a.SendOut(); for (int i = 0; i < 1200 && a.StateName != "Exit"; i++) a.Step(.05f);
+                Assert.AreEqual("Exit", a.StateName); crowd.all.Remove(a); Object.DestroyImmediate(a.gameObject);
+            }
+        }
+    }
+}

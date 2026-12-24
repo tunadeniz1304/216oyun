@@ -32,6 +32,7 @@ namespace Casino.Tycoon
                 _ => Look.For(Role.Guest)
             };
             Random.state = before;
+            look.build = Build.None; // karttaki yüzler eski modelde kalır
             return look;
         }
     }

@@ -22,13 +22,15 @@ namespace Casino
     [System.Flags]
     public enum Gear { None = 0, Apron = 1, ToolBelt = 2, Camera = 4, Chain = 8, SleeveCard = 16, Earpiece = 32, Buttons = 64, Badge = 128, Keys = 256, PressCard = 512, Vest = 1024, Tie = 2048 }
     public enum Hair { Short, Side, Bob, Long, Bun, Pony, Afro, Curly, Bald }
+    /// Gövde tipi. None: eski tek gövde (eski modlar, personel, adı olan karakterler). Diğerleri House Edge kalabalığı.
+    public enum Build { None, Thin, Normal, Wide }
 
     public struct Look
     {
         public Role role; public Pal skin, hair, top, bottom, shoe, accent; public Hair style; public bool jacket, skirt, sleeves, beard, glasses, mustache; public Hat hat;
-        public GuestType guest; public Gear gear;
+        public GuestType guest; public Gear gear; public Build build;
         /// Model önbelleğinin anahtarı: görünüşü değiştiren her alan burada olmalı.
-        public string Key => $"{role}|{skin}|{hair}|{style}|{top}|{bottom}|{accent}|{shoe}|{jacket}|{skirt}|{sleeves}|{beard}|{glasses}|{mustache}|{hat}|{guest}|{gear}";
+        public string Key => $"{role}|{skin}|{hair}|{style}|{top}|{bottom}|{accent}|{shoe}|{jacket}|{skirt}|{sleeves}|{beard}|{glasses}|{mustache}|{hat}|{guest}|{gear}|{build}";
         public bool Has(Gear g) => (gear & g) != 0;
 
         /// Hikâye karakterlerinin sabit görünümü.
@@ -99,6 +101,13 @@ namespace Casino
             return l;
         }
 
+        /// Gövdeyi görünüşün kendisi seçer (FNV özeti): fazladan zar atılmaz, aynı kişi hep aynı gövdeyle gelir.
+        static Build BuildOf(Look l)
+        {
+            uint h = 2166136261; foreach (char c in l.Key) h = (h ^ c) * 16777619; h ^= h >> 15;
+            return (h % 10) switch { < 3 => Build.Thin, < 7 => Build.Normal, _ => Build.Wide };
+        }
+
         static T Pick<T>(params T[] a) => a[Random.Range(0, a.Length)];
         public static Look For(Role r)
         {
@@ -127,6 +136,7 @@ namespace Casino
                 case Role.Brawler: l.top = Pal.Charcoal; l.bottom = Pal.Black; l.accent = Pal.RedDark; l.jacket = true; l.style = Hair.Bald; l.beard = true; break;
                 case Role.Singer: l.top = Pal.Red; l.bottom = Pal.Red; l.skirt = true; l.sleeves = false; l.style = Pick(Hair.Long, Hair.Bob, Hair.Bun); l.beard = false; break;
             }
+            if (r == Role.Guest && GameMode.HouseEdge) l.build = BuildOf(l);
             return l;
         }
     }
