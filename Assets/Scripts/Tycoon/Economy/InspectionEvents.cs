@@ -61,7 +61,10 @@ namespace Casino.Tycoon
 
         public override string WhyNot(string key) => key == "books" && G.Find<Staff>()?.Has(Role.Accountant) != true ? "" : null;
 
-        public override string Fill(string text) => text.Replace("{odds}", Odds(PoliceNumbers.TaxBribeChance));
+        /// Ön yüz odası varsa adı ("the coffee house"), yoksa "this place".
+        string FrontName => Rooms.Has(RoomKind.Front) ? $"the {Rooms.InText(RoomKind.Front)}" : "this place";
+
+        public override string Fill(string text) => text.Replace("{odds}", Odds(PoliceNumbers.TaxBribeChance)).Replace("{name}", FrontName);
         /// Ceza kaçmaz: parası yetmeyenin kasası eksiye düşer (#402).
         public override bool OnCredit(string key) => key == "fine";
 
