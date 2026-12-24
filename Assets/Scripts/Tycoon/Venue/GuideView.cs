@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 
 namespace Casino.Tycoon
 {
-    /// Yönlendirmenin ekranı: her adımda tek ok ve tek cümle. Kapalı menü düğmelerini soluklaştırır,
+    /// İki rehberin de ekranı (ilk gece ve yeni mekânın ilk günü): her adımda tek ok ve tek cümle. Kapalı menü düğmelerini soluklaştırır,
     /// pasif "Open the doors" düğmesine basılınca oyuncuyu eksik olan yere götürür.
     /// Başkasının paneline eleman eklemez; düğmelerini bulup üstünü gösterir. Bulamazsa cümle oksuz görünür, oyun yine oynanır.
     [DefaultExecutionOrder(66)]
@@ -27,8 +27,8 @@ namespace Casino.Tycoon
         FirstNight first;
         Game game;
         TycoonHud hud;
-        VisualElement root, layer, say, arrow, ring, note, side, open;
-        Label words;
+        VisualElement root, layer, say, arrow, ring, note, side, open, foot, skip;
+        Label words, count;
         Cue cue;
         Side facing;
         Rect lastTarget;
@@ -72,6 +72,9 @@ namespace Casino.Tycoon
             arrow.generateVisualContent += DrawArrow;
             say = TycoonHud.Box("fn-say", layer);
             say.Add(words = Hud.Text("", "fn-words"));
+            foot = TycoonHud.Box("fn-foot", say); // yalnız yeni mekânın rehberinde
+            foot.Add(count = Hud.Text("", "fn-count"));
+            foot.Add(skip = Hud.Btn(null, "Skip guide", first.EndTour, null, "fn-skip"));
             Hide();
         }
         static StyleSheet Sheet => Resources.Load<StyleSheet>("UI/Tycoon/FirstNight");
@@ -85,10 +88,11 @@ namespace Casino.Tycoon
             Wire();
             Shut();
 
-            bool free = game.Phase == Phase.Day && first.Guiding && !VenueIntro.Playing && !Narrator.Busy && game.Find<Events>()?.Card == null && !(StoryUI.I && StoryUI.I.Talking);
+            bool free = game.Phase == Phase.Day && (first.Guiding || first.Touring) && !VenueIntro.Playing && !Narrator.Busy && game.Find<Events>()?.Card == null && !(StoryUI.I && StoryUI.I.Talking);
             if (free && first.Advance() is > 0 and var gift) Hud.I.Toast($"The coffee house lends a hand: {Lang.Money(gift)}", true);
-            Note(free);
-            cue = free ? Now() : null;
+            Note(free && first.Guiding);
+            cue = !free ? null : first.Guiding ? Now() : Tour();
+            Foot();
             if (cue == null) { Hide(); return; }
             Point();
         }
@@ -185,15 +189,7 @@ namespace Casino.Tycoon
                     return Say("Buy your first game table.", Card(first.Cheapest?.key));
 
                 case GuideStep.Dealer:
-                    var d = B.selected && HouseEdge.Of(B.selected.data.type) != null && game.OutOfUse(B.selected.data) != null ? B.selected.data : null;
-                    if (d == null) return first.Problem is { } p && W.items.TryGetValue(p.id, out var table) ? Say("Click your table.", table) : null;
-                    var picks = root.Q(className: "staff-picks");
-                    if (picks == null) return Say("Give this table a dealer.", root.Q(className: "staff-seat")?.Q(className: "btn"));
-                    var dealers = Dealers();
-                    if (dealers.Count == 0) return Say("Hire a dealer for this table.", picks.Q(className: "pick"));
-                    var w = dealers.Find(x => x.apprentice) ?? dealers[0];
-                    var pick = picks.Query(className: "pick").ToList().Find(b => b.Q<Label>()?.text.StartsWith(w.name) == true) ?? picks.Q(className: "pick");
-                    return Say(w.apprentice ? $"Pick {w.name}, your apprentice." : $"Pick {w.name}, your dealer.", pick);
+                    return GiveDealer(B.selected && HouseEdge.Of(B.selected.data.type) != null && game.OutOfUse(B.selected.data) != null, first.Problem);
 
                 case GuideStep.Reach:
                     return first.Problem is { } far && W.items.TryGetValue(far.id, out var stuck) ? Say("Drag this table to where guests can reach it.", stuck) : null;
@@ -202,6 +198,114 @@ namespace Casino.Tycoon
                     return game.WhyClosed() == null ? Say("Start your first night.", open) : null;
             }
             return null;
+        }
+
+        /// Masaya krupiye verme. ready: krupiye isteyen masa zaten seçili; değilse table gösterilir.
+        Cue GiveDealer(bool ready, ItemData table)
+        {
+            if (!ready) return table != null && W.items.TryGetValue(table.id, out var item) ? Say("Click your table.", item) : null;
+            var picks = root.Q(className: "staff-picks");
+            if (picks == null) return Say("Give this table a dealer.", root.Q(className: "staff-seat")?.Q(className: "btn"));
+            var dealers = Dealers();
+            if (dealers.Count == 0) return Say("Hire a dealer for this table.", picks.Q(className: "pick"));
+            // önce boştaki: yeni mekânda öteki masanın krupiyesi yerinden kalkmasın
+            var w = dealers.Find(x => x.apprentice && x.table == 0) ?? dealers.Find(x => x.table == 0) ?? dealers.Find(x => x.apprentice) ?? dealers[0];
+            var pick = picks.Query(className: "pick").ToList().Find(b => b.Q<Label>()?.text.StartsWith(w.name) == true) ?? picks.Q(className: "pick");
+            return Say(w.apprentice ? $"Pick {w.name}, your apprentice." : $"Pick {w.name}, your dealer.", pick);
+        }
+
+        // ---------- yeni mekânın ilk günü ----------
+        TourStep step;
+        RoomDef room;
+        int stepAt = -99;
+        VisualElement finished; // içinde bir adımı bitirdiği, daha açık duran pencere
+
+        /// Adım her karede değil arada bir aranır: oda ve tadilat şartlarına bakmak pahalı.
+        void FindStep()
+        {
+            if (Time.frameCount - stepAt < 8 && !first.Did(step)) return;
+            stepAt = Time.frameCount;
+            var was = step;
+            step = first.Tour;
+            if (step != was && first.Did(was) && root.Q("window") is { } window && NameOf(window) == WindowOf(was)) finished = window;
+            room = step == TourStep.Room ? first.FirstRoom : step == TourStep.Stage ? Rooms.Def(RoomKind.Stage) : null;
+        }
+
+        /// Hiçbir şey kapalı değildir: oyuncu başka bir işle uğraşırken susar.
+        Cue Tour()
+        {
+            FindStep();
+            if (B.mode == BuildController.Mode.Move || Decorating.On) return null;
+            if (root.Q("window") is { } window) return InWindow(window, NameOf(window));
+            if (B.mode == BuildController.Mode.Place)
+                return step == TourStep.Table && Staff.NeedsDealer(B.ghost.data) || step == TourStep.Machine && B.ghost.data.type == FirstNight.Machine
+                    ? new Cue { text = "Click the floor to put it down.", area = Spot(B.ghost.data) } : null;
+
+            switch (step)
+            {
+                case TourStep.Table:
+                    if (first.NoDealer is not { } table) return InShop(first.Cheapest, 0, "Start with a game table.");
+                    return GiveDealer(B.selected && Staff.NeedsDealer(B.selected.data) && game.Find<Staff>().DealerOf(B.selected.data.id) == null, table);
+                case TourStep.Machine: return InShop(Catalog.Get(FirstNight.Machine), 1, "New here: video poker. It needs no dealer.");
+                case TourStep.Wiring: return Say("The old wiring runs only 2 machines. Open Venue.", Menu("Venue"));
+                case TourStep.Room: return Say("Now add your first room. Open Rooms.", Menu("Rooms"));
+                case TourStep.Stage: return Say("New here: a stage. Open Rooms.", Menu("Rooms"));
+                case TourStep.Singer: return Say("Your stage needs a singer. Open Staff.", Menu("Staff"));
+                case TourStep.Rest:
+                    if (first.NeedsLoan) return Say("Not enough cash to start? Open Loans.", Menu("Loans"));
+                    return game.WhyClosed() == null ? Say("The rest can wait until you have more cash.", open) : null;
+                case TourStep.Done:
+                    return game.WhyClosed() != null ? null : Say(game.Venue.tier == 3 ? "All set. Later, a VIP room can bring whales." : "All set. Open the doors when you are ready.", open);
+            }
+            return null;
+        }
+
+        Cue InShop(ItemDef item, int tab, string text)
+        {
+            if (!Hud.I.DrawerOpen) return Say("Open the shop.", ItemsButton);
+            if (Card(item?.key) is { } card) return Say(text, card);
+            string name = Lang.T(Catalog.Categories[tab]);
+            return Say($"Look under {name}.", root.Q(className: "drawer")?.Query<Label>(className: "tab").ToList().Find(t => t.text == name));
+        }
+
+        /// Adımın penceresi açıksa içindeki düğme, biten adımınki açıksa kapatma işareti. Başka pencerede susar.
+        Cue InWindow(VisualElement window, string name)
+        {
+            switch (step)
+            {
+                case TourStep.Table when name == "Staff" && Dealers().Count == 0 && window.Q(className: "staff-cards") is { } people:
+                    return Say("Hire a dealer for your table.", people);
+                case TourStep.Wiring when name == "Venue":
+                    return Say("Buy the new wiring.", CardOf(window, "vs-work", "vs-name", Renovation.Of(RenovationKind.Electricity).name)); // kartın tamamı: cümle etkisini anlatan yazıyı örtmesin
+                case TourStep.Room or TourStep.Stage when name == "Rooms":
+                    var card = room != null ? CardOf(window, "rooms-card", "rooms-name", room.name) : null;
+                    if ((step == TourStep.Room ? window : card)?.Q(className: "ask") is { } sure) return Say("Click again to buy it.", sure);
+                    return Say(step == TourStep.Stage ? "Buy the stage." : "Pick a room. This one is the cheapest.", card?.Query(className: "rooms-buy").ToList().Find(b => !b.ClassListContains("off")));
+                case TourStep.Singer when name == "Staff":
+                    var role = CardOf(window, "staff-role-btn", "staff-role-name", StaffTuning.Title(Role.Singer));
+                    if (role == null) return Say("Look for new people.", window.Q(className: "staff-tabs")?.Query(className: "tab").ToList()[1]);
+                    return role.ClassListContains("on") ? Say("Hire a singer.", window.Q(className: "staff-cards")) : Say($"Choose {StaffTuning.Title(Role.Singer)}.", role);
+            }
+            return window == finished ? Say("Close this to go on.", window.Q(className: "x")) : null;
+        }
+        static string NameOf(VisualElement window) => window.Q<Label>(className: "side-title")?.text;
+        static string WindowOf(TourStep s) => s switch { TourStep.Wiring => "Venue", TourStep.Room or TourStep.Stage => "Rooms", TourStep.Table or TourStep.Singer => "Staff", _ => null };
+
+        /// Başlığında bu ad yazan kart.
+        static VisualElement CardOf(VisualElement window, string card, string label, string name) =>
+            window.Query(className: card).ToList().Find(c => c.Q<Label>(className: label)?.text == name);
+        VisualElement Menu(string name) => Seen(side?.Children().FirstOrDefault(b => b.Q<Label>()?.text == name));
+
+        /// Cümlenin altı: kaçıncı adım ve atlama düğmesi. İlk gecede yoktur, o rehber atlanmaz.
+        void Foot()
+        {
+            bool tour = cue != null && !first.Guiding;
+            foot.style.display = tour ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!tour) return;
+            var steps = FirstNight.StepsOf(game.Venue.tier);
+            int at = Array.IndexOf(steps, step);
+            count.text = at < 0 ? "" : $"{at + 1} of {steps.Length}";
+            skip.Q<Label>().text = at < 0 ? "Close guide" : "Skip guide";
         }
 
         List<Worker> Dealers() => game.Find<Staff>()?.All.Where(w => w.Role == Role.Dealer).ToList() ?? new List<Worker>();
@@ -354,16 +458,21 @@ namespace Casino.Tycoon
             return new Vector2(v.x * layer.layout.width, (1 - v.y) * layer.layout.height);
         }
 
+        /// Biten hedefin kartı (GoalsView) cümlenin önünde çizilir: altında kalan okunmaz.
+        const string GoalCard = "goal-card";
         static readonly string[] Solid = { "panel", "open", "card", "btn", "hint-in" };
 
         /// Cümlenin ve okun üstüne gelmemesi gereken öğeler: paneller, düğmeler ve bütün yazılar. Gösterilen düğmenin içinde durduğu panel sayılmaz.
         List<Rect> Solids()
         {
             var list = new List<Rect>();
-            foreach (var e in root.Query().Where(e => e != words && (e is Label || Array.Exists(Solid, e.ClassListContains))).ToList())
+            foreach (var e in root.Query().Where(e => !say.Contains(e) && (e is Label || Array.Exists(Solid, e.ClassListContains))).ToList())
             {
                 if (e == cue.at || Seen(e) == null || cue.at != null && (e.Contains(cue.at) || cue.at.Contains(e))) continue;
-                if (Shown(e)) list.Add(layer.WorldToLocal(e.worldBound));
+                if (!Shown(e)) continue;
+                // yeni mekânda her şey açıktır, oyuncu başka düğmeye de basar: düğmenin üstü boş panelden çok daha pahalı
+                int times = first.Guiding ? 1 : e.ClassListContains("btn") || e.ClassListContains(GoalCard) ? 10 : e.ClassListContains("card") ? 3 : 1;
+                while (times-- > 0) list.Add(layer.WorldToLocal(e.worldBound));
             }
             return list;
         }

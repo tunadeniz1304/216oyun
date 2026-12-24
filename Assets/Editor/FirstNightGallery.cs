@@ -12,7 +12,7 @@ using static Casino.EditorTools.PlayGallery;
 
 namespace Casino.EditorTools
 {
-    /// Oyunu gerçekten açar, mekânı alır, ara sahneyi izler ve ilk geceyi yalnız okun gösterdiği yerlere basarak açar.
+    /// İlk gece ve yeni mekân rehberleri. Oyunu gerçekten açar, mekânı alır, ara sahneyi izler ve ilk geceyi yalnız okun gösterdiği yerlere basarak açar.
     /// Her adımı Builds/first_*.png olarak çeker. Okun gösterdiğinin ve başka düğmelerin üstü kapanıyorsa söyler.
     public static class FirstNightGallery
     {
@@ -186,6 +186,103 @@ namespace Casino.EditorTools
             GameRunner.I.BackToHouseEdge(); yield return 4;
         }
 
+        // ---------- yeni mekânın ilk günü ----------
+        [MenuItem("Casino/Yeni Mekân Rehberi Galerisi")]
+        public static void Tours() => PlayGallery.Run("MEKAN REHBERI", WalkTours);
+
+        /// Kulübün ve kumarhanenin rehberini yalnız okun gösterdiği yerlere basarak bitirir, sonra atlar.
+        static IEnumerator WalkTours()
+        {
+            Devices();
+            foreach (var (tier, name) in new[] { (2, "club"), (3, "casino") })
+            {
+                for (var a = Arrive(tier, 9000, tier == 2); a.MoveNext();) yield return a.Current; // kumarhaneye boştaki krupiye gelmez
+                for (var t = Tour("tour_" + name); t.MoveNext();) yield return t.Current;
+
+                // atlama: düğme gerçekten farenin altında ve kayıttan sonra da geri gelmiyor
+                for (var a = Arrive(tier, 9000, false); a.MoveNext();) yield return a.Current;
+                yield return 30;
+                Check(Guide.Sentence != null, name + ": rehber başlamadı");
+                var skip = Root.Q(className: "fn-skip");
+                Check(Root.panel.Pick(skip.worldBound.center) is { } top && (top == skip || skip.Contains(top)), name + ": atlama düğmesine basılamıyor");
+                Click(skip); yield return 20;
+                Check(Guide.Sentence == null && First.Tour == TourStep.None, name + ": atlanmadı");
+                Shot($"tour_{name}_skipped");
+                GameRunner.I.ToMenu(); yield return 5;
+                GameRunner.I.Continue(); yield return 40;
+                Check(G.Venue.tier == tier && Guide.Sentence == null, name + ": atlanan rehber kayıttan sonra döndü");
+                Check(!MenuButton("Staff").ClassListContains("fn-later"), name + ": menü kapalı");
+            }
+
+            // başka işle uğraşırken susar, başka sekmedeyken sekmeyi gösterir
+            for (var a = Arrive(3, 9000, false); a.MoveNext();) yield return a.Current;
+            Click(MenuButton("Ranking")); yield return 20;
+            Check(Guide.Sentence == null, "ilgisiz pencerede konuştu");
+            Click(Root.Q("window").Q(className: "x")); yield return 20;
+            Click(Root.Query(className: "tab").ToList().Find(t => t is Label { text: "Tables" })); yield return 30;
+            Shot("tour_other_tab"); Look("başka sekme");
+
+            // parasız: kulüpte masaya, odaya yetmeyen para
+            for (var a = Arrive(2, 0, false); a.MoveNext();) yield return a.Current;
+            yield return 30;
+            Shot("tour_no_cash"); Look("parasız");
+            Check(First.Tour == TourStep.Rest && Guide.Sentence.Contains("Loans"), "parasız oyuncuya borç gösterilmedi: " + Guide.Sentence);
+            G.Set(Stat.Cash, 1000, "Test");
+            for (var t = Tour("tour_poor"); t.MoveNext();) yield return t.Current;
+
+            // F1 düğmeleri
+            foreach (var (label, step) in new[] { ("First day guide: nightclub", TourStep.Table), ("First day guide: casino", TourStep.Machine) })
+            {
+                GameRunner.I.ToMenu(); yield return 5;
+                GameRunner.I.StartNew(); yield return 10;
+                var menu = Object.FindFirstObjectByType<DevMenu>();
+                menu.Toggle(); yield return 3;
+                Click(Root.Query(className: "he-dev-btn").ToList().Find(b => b.Q<Label>().text == label)); yield return 5;
+                IntroStage.I.End(); yield return 40;
+                Check(First.Tour == step && Guide.Sentence != null, label + " çalışmadı: " + First.Tour);
+            }
+            Shot("tour_f1");
+        }
+
+        /// O mekâna haritadan yeni taşınılmış ilk gün, ara sahne geçilmiş.
+        static IEnumerator Arrive(int tier, int cash, bool people)
+        {
+            if (G != null) { GameRunner.I.ToMenu(); yield return 5; }
+            GameRunner.I.StartNew(); yield return 10;
+            Check(G.Find<Moving>().Jump(tier - 1) == null, "önceki mekâna gidilemedi"); yield return 3;
+            IntroStage.I.End(); yield return 3;
+            G.OpenMap();
+            G.Find<Goals>().ReadyForNext();
+            Check(G.Find<CityMap>().Buy(VenueDefs.Of(tier), people ? G.Find<Staff>().All : null), "mekân alınamadı"); yield return 3;
+            IntroStage.I.End();
+            G.Set(Stat.Cash, cash, "Test");
+            for (var w = Quiet(); w.MoveNext();) yield return w.Current;
+        }
+
+        /// Okun gösterdiği yerlere basa basa gece açılana kadar gider.
+        static IEnumerator Tour(string file)
+        {
+            var said = new List<string>();
+            for (int i = 1; i < 25 && G.Phase == Phase.Day; i++)
+            {
+                float wait = 0;
+                while (Guide.Sentence == null && wait++ < 200) yield return 1;
+                yield return 30;
+                if (Guide.Sentence == null) { Problems.Add($"{file}: rehber sustu, adım {First.Tour}"); break; }
+                said.Add(Guide.Sentence);
+                Shot($"{file}_{i:00}");
+                Look($"{file} {i}: {Guide.Sentence}");
+                foreach (var (w, h) in new[] { (1024, 768), (1680, 720) }) { Size(w, h); yield return 25; Look($"{file} {i} {w}x{h}: {Guide.Sentence}"); if (w == 1024) Shot($"{file}_{i:00}_4x3"); }
+                Size(1280, 720); yield return 25;
+                for (var press = Press(); press.MoveNext();) yield return press.Current;
+                yield return 12;
+            }
+            Debug.Log($"MEKAN REHBERI {file}: " + string.Join(" > ", said));
+            Check(G.Phase == Phase.Night, $"{file}: oku izleyerek gece açılamadı: {G.Phase}, {First.Tour}, {G.WhyClosed()}");
+            yield return 20;
+            Check(Guide.Sentence == null, file + ": gece rehber kaldı");
+        }
+
         static IEnumerator New()
         {
             if (G != null) { GameRunner.I.ToMenu(); yield return 5; }
@@ -224,7 +321,9 @@ namespace Casino.EditorTools
             Rect r = Guide.Target;
             var at = new Vector2(Mathf.Clamp(Guide.Tip.x, r.xMin + 6, r.xMax - 6), Mathf.Clamp(Guide.Tip.y, r.yMin + 6, r.yMax - 6));
             var hit = Root.panel.Pick(at);
-            if (hit != null) { Click(hit); yield return 6; yield break; }
+            bool people = Root.Q(className: "staff-cards") is { } cards && cards.worldBound.Contains(r.center);
+            // kart gösteriliyorsa oyuncu içindeki düğmeye basar
+            if (hit != null) { Click(hit.Q(className: "vs-buy") ?? (people ? Root.Q(className: "hire") : hit)); yield return 6; yield break; }
 
             var px = Pixel(r.center);
             Send(px, false); yield return 6;
@@ -262,7 +361,7 @@ namespace Casino.EditorTools
             Check(l.MeasureTextSize(l.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x <= l.contentRect.width + 1, $"{when}: cümle kesiliyor");
             Check(Root.Query(className: "fn-say").ToList().Count(e => e.resolvedStyle.display == DisplayStyle.Flex) == 1, $"{when}: birden çok cümle var");
             foreach (var b in Root.Query(className: "btn").ToList().Concat(Root.Query(className: "open").ToList()))
-                if (b.resolvedStyle.display == DisplayStyle.Flex && Root.panel.Pick(b.worldBound.center) is { } top && (top == b || b.Contains(top)) && b.worldBound.Overlaps(box))
+                if (!say.Contains(b) && b.resolvedStyle.display == DisplayStyle.Flex && Root.panel.Pick(b.worldBound.center) is { } top && (top == b || b.Contains(top)) && b.worldBound.Overlaps(box))
                     Debug.Log($"ILK GECE {when}: cümle bir düğmenin üstünde duruyor: {b.Q<Label>()?.text}");
         }
     }

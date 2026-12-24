@@ -77,6 +77,7 @@ namespace Casino.Tycoon
                 G.Find<Goals>()?.ReadyForNext();
                 if (!map.Buy(VenueDefs.Of((G.Venue?.tier ?? 0) + 1), G.Find<Staff>()?.All)) return "Not enough cash";
             }
+            G.Find<FirstNight>()?.EndTour(); // rehberi isteyen onu FirstNight düğmesinden açar
             G.Add(Stat.Cash, 5000, "Dev menu");
             return null;
         }

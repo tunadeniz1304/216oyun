@@ -488,6 +488,17 @@ old.Sell(v); old.Hire(v, manager); old.Dismiss(v);   // yalnız gündüz ya da h
 - Yıpranma, olaylar ve rakipler eski mekâna karışmaz.
 - Sayıların hepsi `OldVenues.cs` başındaki `OldVenueNumbers` içinde. F1: müdür tut, çıkar, üç zararlı gece.
 
+**Yeni mekânın ilk günü rehberi** (#438): kuralları `FirstNight.Tour`, ekranı `GuideView.Tour`. İlk gecenin rehberinden farkı: hiçbir harcamayı kapatmaz ve "Skip guide" ile atlanır.
+
+| Mekân | Adımlar |
+| --- | --- |
+| 2 | Krupiyeli bir masa, elektrik tadilatı, ilk oda |
+| 3 | Video poker, sahne, şarkıcı |
+
+- Adım salona bakarak bulunur: önceden yapılan sorulmaz, parası yetmeyen atlanır, para gelince döner. Hiç oyunu ve parası olmayana "Loans" gösterilir.
+- Kayıtta yalnız `Save.tour` durur (rehberi süren mekân). Haritadan taşınınca yazılır; atlanınca ve kapılar açılınca 0 olur. Alanı olmayan eski kayıtta rehber çıkmaz.
+- F1: **FirstNight** altında "First day guide: nightclub" ve "casino". Moving'in taşıma düğmeleri rehbersizdir. Resimler: **Casino > Yeni Mekân Rehberi Galerisi**.
+
 **Yeni bir mekân görünüşü** (örnek `CasinoVenue.cs` ve `CasinoShell.cs`, #338):
 
 - `<Mekân>Venue.cs`: `Look`, ölçü, `Hall()`, `Upgrade` (eski kayıttaki yer tutucu salonu bir kere çevirir, `Moving.Loaded` çağırır) ve deneme eşyası. Ortak kısmı `VenueKit` yapar. `VenueDefs` satırında `hall` ve `newFloor`.

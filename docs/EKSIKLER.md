@@ -31,7 +31,7 @@ Heat, Satisfaction ve Customer Trust ekranda hep duruyor ama ne oldukları yazm�
 2. mekânda yeni odalar, rulet, blackjack, makineler, VIP ve müdür birlikte açılıyor. Oda kartlarında kısa ipuçları var ama sırayı gösteren yok.
 
 **Öneri:** Yeni mekânın ilk gününde iki üç adımlık kısa rehber.
-**Yer:** `Venue/FirstNight.cs`, `Venue/GuideView.cs`.
+**Yer:** `Venue/FirstNight.cs`, `Venue/GuideView.cs`. **Yapıldı (#438):** iki mekânda üç adım, atlanabilir. Gerçek oyuncuyla denenmedi.
 
 ## Karşılığı olmayan seçimler
 
