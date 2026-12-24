@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Casino.Tycoon
 {
     /// Salonun sesi: oynanan eller, kapıdan giren, bardak, kasa, süren kavga ve kalabalığın uğultusu. Hesaba karışmaz, yalnız dinler.
-    /// Tek tek sesler SoundKit içinde, olayların sesi EventSounds içinde. Müzik yok (KARARLAR 38).
+    /// Tek tek sesler SoundKit içinde, olayların sesi EventSounds içinde, insanların hareketlerininki PeopleSounds içinde. Müzik yok (KARARLAR 38).
     public class HallSounds : GameSystem
     {
         /// Müşterinin eli oynanınca: ses, yükseklik, perde.
@@ -35,6 +35,7 @@ namespace Casino.Tycoon
         public override void NightStart()
         {
             punch = 0;
+            if (hum) hum.people.Clear();
             if (!hum || G.Find<NightShift>()?.Sim is not { } sim) return;
             sim.Arrived += _ => { if (!Quiet) At("entry", Crowd.I.DoorInside, .6f); };
             sim.Played += (_, table, _) =>
@@ -81,6 +82,9 @@ namespace Casino.Tycoon
         /// En kalabalık salonun yüksekliği. Olay sesleri üstünde duyulsun diye düşük.
         const float Most = .3f;
 
+        /// Hareketlerin sesi: gece ve kapanışta. Kapanışta GameSystem.Tick çağrılmadığı için buradan yürür.
+        internal readonly PeopleSounds people = new();
+
         Game game;
         AudioSource few, many;
         string later;
@@ -125,6 +129,7 @@ namespace Casino.Tycoon
         {
             if (Game.I != game) { Destroy(gameObject); return; }
             if (later != null && Time.unscaledTime >= laterAt) { Sfx.Play(later); later = null; }
+            if (game.Phase is Phase.Night or Phase.Closing && !game.Skipping && !game.LightsOff && Sim.Dt > 0) people.Step(game, Time.unscaledTime);
             if (!few) few = Loop(0);
             if (!many) many = Loop(1);
             if (!few || !many) return;

@@ -1,0 +1,151 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using Random = UnityEngine.Random;
+
+namespace Casino.Tycoon
+{
+    /// İnsanların hareketlerinin sesi (#561): oturup kalkan, tuvalete giren ve kapıdan çıkan müşteri, sahnedekiler, çalışanların görünen işi.
+    /// Kimseye karışmaz, dışarıdan bakar: ne yaptıkları Agent'tan okunur. Müzik yok (KARARLAR 38): piyano arada tek bir akora dokunur.
+    public sealed class PeopleSounds
+    {
+        /// Aynı ses en az gap, en çok gap + more saniye sonra yeniden duyulur. Gerçek saniyedir: hız düğmesi sesleri sıklaştırmaz.
+        static readonly Dictionary<string, (float gap, float more, float loud)> rules = new()
+        {
+            // müşteri
+            ["sit"] = (2.2f, 1, .24f), ["stand"] = (2.2f, 1, .22f), ["leave"] = (2.4f, .6f, .5f),
+            ["cabin"] = (1.6f, 0, .4f), ["flush"] = (5, 2, .4f), ["tap"] = (4, 2, .34f),
+            // sahne
+            ["piano"] = (6, 4, .5f), ["mic"] = (17, 9, .4f), ["murmur"] = (9, 5, .4f),
+            // çalışan
+            ["sweep"] = (2.4f, .8f, .36f), ["wrench"] = (2.6f, 1.4f, .4f), ["shaker"] = (6, 4, .4f), ["tray"] = (1.8f, .6f, .42f),
+        };
+        public static IEnumerable<string> All => rules.Keys;
+        public static float Gap(string sound) => rules[sound].gap;
+
+        /// Bütün bu sesler arasında en az bu kadar saniye geçer.
+        public const float Breath = .4f;
+        /// Bir kez olan ses (kapı, sifon) o anda sıra oyunun seslerindeyse en çok bu kadar bekler, sonra kaçar.
+        public const float Patience = .5f;
+        /// Çıkan müşteri kapıya bu kadar yaklaşınca kapı sesi gelir.
+        const float AtDoor = .4f;
+        /// Akor her seferinde bunlardan biri kadar kayar; sırası zar, ezgi çıkmaz.
+        static readonly float[] chords = { 1, .891f, 1.122f, .749f };
+
+        /// Bir insanın son bakıştaki hâli.
+        class Seen { public bool used, left, washed; public SeatKind kind; public float height; public int glasses; }
+        readonly Dictionary<Agent, Seen> seen = new();
+        readonly List<Agent> gone = new();
+        /// Bu karede duyulmak isteyenler: her ses için kameraya en yakın olan.
+        readonly Dictionary<string, (Vector3 at, float near, bool once)> asked = new();
+        /// Sırasını bekleyen tek seferlik sesler: nerede, ne zamana kadar.
+        readonly Dictionary<string, (Vector3 at, float until)> late = new();
+        readonly List<string> order = new();
+        readonly Dictionary<string, float> next = new();
+        float free, clock;
+
+        /// Sesi çalar; duyulmadıysa false (uzakta ya da sıra oyunun seslerinde). Testler kendi kulağını takar.
+        public Func<string, Vector3, float, float, bool> speaker = (sound, at, loud, pitch) => Sfx.Soft(sound, at, loud, pitch, sound == "piano");
+        public Func<Vector3, float> near = Sfx.Near;
+
+        public void Clear() { seen.Clear(); next.Clear(); late.Clear(); free = 0; }
+
+        bool Ready(string sound, float now) => now >= next.GetValueOrDefault(sound);
+
+        /// once: bir kez olur, kaçarsa kaçar (oturma, kapı). Değilse sürüyor demektir, sırası gelince duyulur.
+        void Ask(string sound, Vector3 at, bool once)
+        {
+            float d = near(at);
+            if (d <= 0 || asked.TryGetValue(sound, out var a) && a.near >= d) return;
+            asked[sound] = (at, d, once);
+            if (once) late[sound] = (at, clock + Patience);
+        }
+
+        /// Her kare. now: gerçek saniye.
+        public void Step(Game g, float now)
+        {
+            if (Crowd.I is not { } crowd || !World.I) return;
+            clock = now;
+            asked.Clear();
+            foreach (var (sound, w) in late) if (w.until >= now) asked[sound] = (w.at, near(w.at), true);
+            var toilet = Rooms.Area(RoomKind.Toilet);
+            bool guests = false;
+            foreach (var a in crowd.all)
+            {
+                if (!a) continue;
+                if (!seen.TryGetValue(a, out var s)) seen[a] = s = new Seen { used = a.Using, left = a.wantsOut && AtTheDoor(a), glasses = a.body.TrayGlasses };
+                if (a.worker == null) { guests |= a.role == Role.Guest; Guest(a, s, toilet); }
+                else Work(a, s);
+                s.used = a.Using;
+                if (s.used) (s.kind, s.height) = (a.seat.spec.kind, a.seat.spec.height);
+            }
+            if (!guests) asked.Remove("shaker"); // boş salonda kimseye içki hazırlanmaz
+            if (Ready("murmur", now) && Rooms.Area(RoomKind.Stage) is { } stage && g.Find<RoomVisits>()?.Watching > 1) Ask("murmur", new Vector3(stage.center.x, 0, stage.center.y), false);
+            Speak(now);
+
+            if (seen.Count <= crowd.all.Count + 20) return;
+            foreach (var a in seen.Keys) if (!a) gone.Add(a);
+            foreach (var a in gone) seen.Remove(a);
+            gone.Clear();
+        }
+
+        static bool AtTheDoor(Agent a) => (a.Pos - Crowd.I.DoorInside).sqrMagnitude < AtDoor * AtDoor;
+
+        void Guest(Agent a, Seen s, Rect? toilet)
+        {
+            var at = a.transform.position;
+            if (a.Using != s.used)
+            {
+                var (kind, height) = a.Using ? (a.seat.spec.kind, a.seat.spec.height) : (s.kind, s.height);
+                if (kind == SeatKind.Stall) Ask(a.Using ? "cabin" : "flush", at, true);
+                else if (height > .1f) Ask(a.Using ? "sit" : "stand", at, true); // ayakta oynanan yerde sandalye yok
+            }
+            if (!s.left && a.wantsOut && AtTheDoor(a)) { s.left = true; Ask("leave", at, true); }
+
+            bool washing = toilet is { } r && r.Contains(a.Pos) && !a.Using && a.seat == null && a.body.act != Act.Walk && AtSink(a.Pos);
+            if (washing && !s.washed) Ask("tap", at, true);
+            s.washed = washing;
+        }
+
+        /// Lavabonun kabini, yani oturma yeri yoktur.
+        static bool AtSink(Vector2 p)
+        {
+            foreach (var i in World.I.items.Values)
+                if (i && i.data.type == "wc" && i.seats.Count == 0 && (p - new Vector2(i.data.x, i.data.z)).sqrMagnitude < 1) return true;
+            return false;
+        }
+
+        void Work(Agent a, Seen s)
+        {
+            var at = a.transform.position;
+            if (a.Using)
+            {
+                if (a.seat.spec.kind switch { SeatKind.Pianist => "piano", SeatKind.Singer => "mic", SeatKind.Bartender => "shaker", _ => null } is { } sound) Ask(sound, at, false);
+            }
+            else if (a.body.act == Act.Sweep) Ask("sweep", at, false);
+            else if (a.body.act == Act.Fix) Ask("wrench", at, false);
+
+            int glasses = a.role == Role.Waiter ? a.body.TrayGlasses : 0; // tepsiden bardak alındı ya da tepsi barda doldu
+            if (glasses != s.glasses) Ask("tray", at, true);
+            s.glasses = glasses;
+        }
+
+        /// Bir karede en çok bir ses: önce kaçacak olan, sonra en uzun süredir susan.
+        void Speak(float now)
+        {
+            if (now < free || asked.Count == 0) return;
+            order.Clear();
+            foreach (var sound in asked.Keys) if (Ready(sound, now)) order.Add(sound);
+            order.Sort((x, y) => asked[x].once != asked[y].once ? asked[x].once ? -1 : 1 : next.GetValueOrDefault(x).CompareTo(next.GetValueOrDefault(y)));
+            foreach (var sound in order)
+            {
+                var (gap, more, loud) = rules[sound];
+                if (!speaker(sound, asked[sound].at, loud, sound == "piano" ? chords[Random.Range(0, chords.Length)] : 1)) continue;
+                next[sound] = now + gap + Random.Range(0, more);
+                free = now + Breath;
+                late.Remove(sound);
+                return;
+            }
+        }
+    }
+}
