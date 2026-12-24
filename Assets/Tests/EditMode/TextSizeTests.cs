@@ -51,10 +51,21 @@ namespace Casino.Tests
         [Test] public void Large_text_is_larger_and_only_in_House_Edge()
         {
             Settings.Text = TextSize.Normal;
-            Assert.AreEqual(1, Settings.TextScale(true));
+            Assert.AreEqual(1, Settings.TextScale(true, 1920));
             Settings.Text = TextSize.Large;
-            Assert.Greater(Settings.TextScale(true), 1.1f);
-            Assert.AreEqual(1, Settings.TextScale(false), "eski modların ekranı büyümez");
+            Assert.Greater(Settings.TextScale(true, 1920), 1.1f);
+            Assert.AreEqual(1, Settings.TextScale(false, 1920), "eski modların ekranı büyümez");
+        }
+
+        [Test] public void Large_text_leaves_room_for_the_widest_window_on_a_narrow_screen()
+        {
+            Settings.Text = TextSize.Large;
+            foreach (float wide in new[] { 1200f, 1500, 1663, 1920, 2500 }) // 1663: 4:3 ekran
+            {
+                float scale = Settings.TextScale(true, wide);
+                Assert.GreaterOrEqual(scale, 1);
+                Assert.IsTrue(scale == 1 || wide / scale >= 1500, $"{wide}: {scale}");
+            }
         }
     }
 }

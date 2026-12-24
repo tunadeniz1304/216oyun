@@ -25,7 +25,6 @@ namespace Casino.Tycoon
             I = this;
             doc = GetComponent<UIDocument>();
             doc.panelSettings = Instantiate(doc.panelSettings); // yazı boyu kopyada değişir, proje dosyası aynı kalır
-            FitText();
         }
         void Start()
         {
@@ -72,8 +71,11 @@ namespace Casino.Tycoon
 
         void FitText()
         {
-            float scale = Settings.TextScale(Lang.English); // eski modlar Türkçedir
-            if (doc.panelSettings.scale != scale) doc.panelSettings.scale = scale;
+            var now = doc.panelSettings;
+            float wide = doc.rootVisualElement?.layout.width * now.scale ?? 0;
+            if (!(wide > 0)) return; // ekran henüz ölçülmedi
+            float scale = Settings.TextScale(Lang.English, wide); // eski modlar Türkçedir
+            if (Mathf.Abs(now.scale - scale) > .002f) now.scale = scale;
         }
 
         void Update()

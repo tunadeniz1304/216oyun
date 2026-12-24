@@ -40,7 +40,8 @@
 .side { position: absolute; right: 20px; top: 104px; width: 326px; padding: 14px 16px 16px 16px; }
 .decor-note { font-size: 18px; color: #9A5A14; white-space: normal; margin: 8px 0 4px 0; padding: 0; }
 .decor-btn { margin: 0 0 6px 0; padding: 0 10px; height: 36px; justify-content: center; }
-.apply-all { margin-top: 10px; font-size: 18px; }
+.apply-all { margin-top: 10px; height: auto; min-height: 36px; padding: 4px 10px; }
+.apply-all .hint-text { white-space: normal; -unity-text-align: middle-center; }
 .side-scroll { flex-shrink: 1; }
 .side-head { flex-direction: row; justify-content: space-between; align-items: center; margin-bottom: 6px; }
 .side-title { font-size: 21px; margin: 0; padding: 0; }
@@ -99,10 +100,10 @@
 .stat-name.alarm { color: #A32D3B; }
 .card-price { position: absolute; right: 6px; top: 6px; background-color: #22303F; color: #FFFFFF; font-size: 18px; border-radius: 6px; padding: 2px 7px; margin: 0; }
 /* House Edge kartı: adın altında eşyanın etkisi; kartın boyu eskisi gibi kalır */
-.card.fx { width: 208px; }
-.card.fx .card-pic { height: 90px; }
+.card.fx { width: 216px; }
+.card.fx .card-pic { height: 87px; }
 .card.fx .card-name { padding: 4px 2px 0 2px; }
-.card-fx { font-size: 18px; height: 22px; -unity-text-align: upper-center; margin: 0; padding: 1px 0 0 0; color: #1D6B40; }
+.card-fx { font-size: 18px; height: 25px; -unity-text-align: upper-center; margin: 0; padding: 1px 0 0 0; color: #1D6B40; }
 .card.poor { opacity: 0.45; }
 .price-row { flex-direction: row; justify-content: space-between; margin-top: 4px; font-size: 18px; }
 

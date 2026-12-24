@@ -62,7 +62,9 @@ namespace Casino.Tycoon
             set { text = value; PlayerPrefs.SetInt(TextKey, (int)value); }
         }
         /// Büyük yazıda kutular da yazıyla birlikte büyür, yazı kutusundan taşmaz. Eski modların ekranı hep aynı boydadır.
-        public static float TextScale(bool houseEdge) => houseEdge && text == TextSize.Large ? 1.15f : 1;
+        /// wide: ekranın eni, büyütülmeden önceki arayüz birimiyle. Dar ekranda en geniş pencere sığana kadar büyür.
+        public static float TextScale(bool houseEdge, float wide) => houseEdge && text == TextSize.Large ? Mathf.Clamp(wide / WidestWindow, 1, 1.15f) : 1;
+        const float WidestWindow = 1520;
 
         // ---------- ekran ----------
         // Ekran biçimini ve ölçüsünü Unity kendisi hatırlar. Burada yalnız tam ekrandan dönülecek pencere ölçüsü tutulur.
