@@ -154,10 +154,9 @@ namespace Casino.Tests
             var sink = sinks[0];
             Assert.Less(cabins[1].data.z, wall.data.z, "bölme üstteki kabin ile lavabo arasında");
             Assert.Less(wall.data.z, sink.data.z, "bölme lavabodan önce");
-            Assert.AreEqual(4, wall.data.colA, "bölme duvarı tuvalet renginde (WallTeal)");
-            Assert.AreEqual(5, wall.data.colB, "bölme ahşabı tuvalet ahşabında (WoodWhite)");
-            Assert.AreEqual(Pal.WallTeal, Palette.Walls[wall.data.colA]);
-            Assert.AreEqual(Pal.WoodWhite, Palette.Woods[wall.data.colB]);
+            // bölme, tuvaletin o mekândaki görünüşüne uyar (#554, #555)
+            Assert.AreEqual(tier == 2 ? Pal.WallCharcoal : Pal.WallCream, Palette.Walls[wall.data.colA]);
+            Assert.AreEqual(tier == 2 ? Pal.WoodBlack : Pal.WoodDark, Palette.Woods[wall.data.colB]);
         }
 
         [TestCase(2)]

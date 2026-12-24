@@ -25,7 +25,8 @@ namespace Casino.Tycoon
         public static void Upgrade(VenueData v) { if (v.tier == 3) VenueKit.Upgrade(v, Hall(), Carpet); }
 
         // ---------- deneme ----------
-        /// Salonda dokuz oyunun hepsi. F1 menüsü ve CasinoGallery kullanır.
+        /// Salonda dokuz oyunun hepsi; kapının bir yanında kasa bankosu ve çip vitrini, öbür yanında halılı dinlenme köşesi, köşelerde mermer sütunlar (#555).
+        /// F1 menüsü ve CasinoGallery kullanır.
         static readonly (string type, float x, float z, float rot, float len)[] Crowded =
         {
             ("slot", -9.4f, 6.4f, 0, 7), ("slot", -3.8f, 6.4f, 0, 7), ("rocket", 0f, 6.4f, 0, 0), ("rocket", 1.1f, 6.4f, 0, 0), ("mines", 2.2f, 6.4f, 0, 0), ("mines", 3.3f, 6.4f, 0, 0),
@@ -35,6 +36,10 @@ namespace Casino.Tycoon
             ("blackjack", -8.2f, -.1f, 0, 3), ("blackjack", -3f, -.1f, 0, 3), ("blackjack", 2.2f, -.1f, 0, 3), ("blackjack", 7.4f, -.1f, 0, 3),
             ("roulette", -8.2f, -3.6f, 0, 4), ("barbut", -3f, -3.6f, 0, 3), ("hilo", 2.2f, -3.6f, 0, 2.4f), ("roulette", 7.4f, -3.6f, 0, 4),
             ("barbut", 11.8f, .6f, 90, 2.4f), ("hilo", 11.8f, -3f, 90, 2.2f),
+            ("cashier", -12.5f, 3.6f, 270, 0), ("chips", -13f, 6.3f, 270, 0),
+            ("rug", -11.9f, -4f, 90, 0), ("sofa", -13f, -4f, 270, 0), ("coffee", -11.95f, -4f, 90, 0), ("armchair", -10.95f, -3.4f, 90, 0), ("armchair", -10.95f, -4.6f, 90, 0),
+            ("plant", -13.1f, -2.4f, 0, 0), ("plant", -13.1f, -5.6f, 0, 0), ("chandelier", -5.6f, 1.5f, 0, 0), ("chandelier", 4.8f, 1.5f, 0, 0),
+            ("column", -5.6f, -1.9f, 0, 0), ("column", -.4f, -1.9f, 0, 0), ("column", 4.8f, -1.9f, 0, 0), ("rope", -10.9f, 1.4f, 0, 0),
         };
 
         /// Odaların eşyası. x ve z odanın sol ön köşesinden. Sahne kendi eşyasıyla gelir (StageRoom).
@@ -44,7 +49,7 @@ namespace Casino.Tycoon
             (RoomKind.Vip, "blackjack", 1.45f, 1.6f, 180, 2.2f, 0), (RoomKind.Vip, "roulette", 4.05f, 1.6f, 180, 2.4f, 0),
             (RoomKind.Bar, "bar", 2.05f, 1.7f, 90, 2.8f, 0), (RoomKind.Bar, "barshelf", 3.43f, 1.7f, 90, 2.4f, 0),
             (RoomKind.SlotHall, "slot", .7f, 1.6f, 270, 4, 4), (RoomKind.SlotHall, "slot", 4.3f, 1.6f, 90, 4, 4),
-            (RoomKind.Vault, "safe", .45f, .5f, 270, 0, 0),
+            (RoomKind.Vault, "safe", .62f, .85f, 0, 0, 0), // kapısı kameraya bakar; kiralık kasaların önü muhasebecinin
         };
 
         /// Boş kumarhaneyi doldurur (VenueKit.Furnish). Konamayan eşya sayısını döner. rooms false: odasız, yalnız salon.
@@ -52,15 +57,18 @@ namespace Casino.Tycoon
         {
             int left = VenueKit.Furnish(g, Crowded, InRooms, rooms);
             left += AddToiletDivider(g, 1.62f, 2.18f, 1.15f);
+            // dört kamera: kasa bankosu, makineler, masalar ve sağ duvar
+            left += VenueColours.Hang(g, "camera", -1, -12.6f, 2) + VenueColours.Hang(g, "camera", -1, -.8f) + VenueColours.Hang(g, "camera", -1, 12.4f, 1) + VenueColours.Hang(g, "camera", -2, -2f);
+            VenueColours.DressAll();
             return left;
         }
 
-        /// Kabinlerle lavabo arasına tuvaletin teal/beyaz renklerinde ara bölme koyar.
+        /// Kabinlerle lavabo arasına kumarhane tuvaletinin fildişi ve koyu ahşabında (#554) ara bölme koyar.
         static int AddToiletDivider(Game g, float x, float z, float len)
         {
             if (!World.I || Rooms.Area(RoomKind.Toilet) is not { } area) return 0;
             var d = Catalog.Get("wall").NewData();
-            (d.x, d.z, d.rot, d.len, d.colA, d.colB) = (area.xMin + x, area.yMin + z, 0, len, 4, 5); // Pal.WallTeal, Pal.WoodWhite
+            (d.x, d.z, d.rot, d.len, d.colA, d.colB) = (area.xMin + x, area.yMin + z, 0, len, 6, 0); // Pal.WallCream, Pal.WoodDark
             World.I.ClampToRoom(d);
             if (!World.I.CanPlace(d, out _)) return 1;
             g.Add(Stat.Cash, ItemStats.Price(d), "Dev menu");

@@ -94,6 +94,11 @@ namespace Casino.Tycoon
             Row("rocket", 1200, 20, 2, appeal: 4, breaks: true),
             Row("mines", 1000, 15, 2, appeal: 3, breaks: true),
             Row("videopoker", 700, 15, 3, appeal: 2, breaks: true),
+
+            // ---------- gece kulübünün eşyaları (#555): başlangıç önerisi ----------
+            Row("dancepad", 800, 10, 2, appeal: 5),
+            Row("dj", 900, 10, 2, appeal: 5),
+            Row("loca", 500, 0, 2, comfort: 5),
         };
 
         static ItemStat Row(string key, int price, int nightly, int venue, float appeal = 0, float comfort = 0, float security = 0, float privacy = 0, bool breaks = false) =>
