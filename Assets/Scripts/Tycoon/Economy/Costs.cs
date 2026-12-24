@@ -84,15 +84,15 @@ namespace Casino.Tycoon
         /// Otel servisinin gecelik parası (9.6). Otelin payı gecenin kazancına bağlıdır, önceden bilinmez.
         public int DealsDue => Hotel == CityNights.Shuttle ? CityTuning.Shuttle : 0;
 
-        /// Kapı düğmesindeki tek satır: gece sonunda kasadan düşecekler, raporun beş gideri (#501, #539). Fon ve anlaşma yoksa yazılmaz.
+        /// Kapı düğmesindeki tek satır: gece sonunda kasadan düşecekler, raporun beş gideri (#501, #539).
+        /// Düğme iki köşe kutusunun arasına sığmalı: fon ya da servis varsa son üçü "other" diye toplanır. Otelin payı önceden bilinmediği için adı yazılır.
         public string Bill
         {
             get
             {
-                int upkeep = UpkeepDue, deals = DealsDue;
-                return $"Rent {Lang.Money(RentDue)} + wages {Lang.Money(WagesDue)} + electricity {Lang.Money(PowerDue)}"
-                    + (upkeep > 0 ? $" + upkeep {Lang.Money(upkeep)}" : "") + (deals > 0 ? $" + deals {Lang.Money(deals)}" : "")
-                    + $" = {Lang.Money(Tonight)}" + (Hotel == CityNights.Deal ? " + hotel's share" : "");
+                if (Hotel == CityNights.Deal) return $"Costs tonight: {Lang.Money(Tonight)} and the hotel's share";
+                int more = UpkeepDue + DealsDue;
+                return $"Rent {Lang.Money(RentDue)} + wages {Lang.Money(WagesDue)} + {(more > 0 ? "other" : "electricity")} {Lang.Money(PowerDue + more)} = {Lang.Money(Tonight)}";
             }
         }
         public int Tonight => RentDue + WagesDue + PowerDue + UpkeepDue + DealsDue;

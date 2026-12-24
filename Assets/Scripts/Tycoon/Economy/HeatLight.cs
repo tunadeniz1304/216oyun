@@ -31,8 +31,8 @@ namespace Casino.Tycoon
             g.Venue == null || g.Night <= PoliceNumbers.SafeNights || g.Find<Police>()?.Raided == true ? 0 : PoliceNumbers.RaidChance(g.Get(Stat.Heat));
         public static int Bribe(Game g) => PoliceNumbers.Bribe(g.Venue.tier, g.Get(Stat.Heat));
         public static int Lawyer(Game g) => StaffEventTuning.ByTier(PoliceNumbers.Lawyer, g.Venue.tier);
-        /// Kasa rüşvete bile yetmiyor, gizli çıkış da yok: baskın oyunu bitirir.
-        public static bool Trapped(Game g) => g.Cash < Bribe(g) && g.Find<Police>()?.HasDoor != true;
+        /// Kasa rüşvete bile yetmiyor: baskın oyunu bitirebilir. Gizli giriş her zaman kurtarmaz, o yüzden varken de sayılır.
+        public static bool Trapped(Game g) => g.Cash < Bribe(g);
 
         public static string Percent(Game g) => $"{Chance(g) * 100:0}%";
         /// Isı göstergesinin ipucuna eklenen sayılar. Tehlike yoksa boş.

@@ -99,8 +99,14 @@ namespace Casino.EditorTools
             G.Set(Stat.Cash, 150000, "Test"); G.Set(Stat.Heat, 0, "Test"); yield return 200;
             string said = Line;
             Debug.Log("KAPI kumarhane: " + said);
-            Check(said.StartsWith("Rent $") && said.Contains(" + upkeep $") && said.Contains(" + deals $200 = $"), $"kumarhane: {said}");
+            Check(said.StartsWith("Rent $") && said.Contains(" + other $"), $"kumarhane: {said}");
             for (var e = All("casino"); e.MoveNext();) yield return e.Current;
+            G.Find<CityNights>().Data.hotel = CityNights.Deal; yield return 60;
+            Check(Line.EndsWith(" and the hotel's share"), $"otelin payı: {Line}");
+            for (var e = All("hotel"); e.MoveNext();) yield return e.Current;
+            G.Set(Stat.Cash, 8932, "Test"); G.Set(Stat.Heat, 87, "Test"); G.Core.night = 46; yield return 60;
+            Check(Line == "Raid risk 18%. A bribe costs $12,000, you have $8,932", $"kumarhanede kaçış parası yok: {Line}");
+            for (var e = All("casino_trapped"); e.MoveNext();) yield return e.Current;
             Back(); EditorApplication.quitting -= Back;
         }
 

@@ -39,11 +39,9 @@ namespace Casino.Tests
             int upkeep = Paid(r, "Maintenance"), deals = Paid(r, CityNights.HotelVan);
             Assert.AreEqual(fund > 0, upkeep > 0);
             Assert.AreEqual(shuttle ? CityTuning.Shuttle : 0, deals);
-            int all = Paid(r, Costs.Rent) + Paid(r, Costs.Wages) + Paid(r, Costs.Power) + upkeep + deals;
+            int rent = Paid(r, Costs.Rent), wages = Paid(r, Costs.Wages), rest = Paid(r, Costs.Power) + upkeep + deals, all = rent + wages + rest;
             Assert.AreEqual(all, tonight);
-            StringAssert.EndsWith($" = {Lang.Money(all)}", line);
-            Assert.AreEqual(fund > 0, line.Contains($"upkeep {Lang.Money(upkeep)}"));
-            Assert.AreEqual(shuttle, line.Contains($"deals {Lang.Money(deals)}"));
+            Assert.AreEqual($"Rent {Lang.Money(rent)} + wages {Lang.Money(wages)} + {(fund > 0 || shuttle ? "other" : "electricity")} {Lang.Money(rest)} = {Lang.Money(all)}", line);
 
             var sheet = new ReportSheet(r);
             Assert.AreEqual(-all, sheet.costs.Sum(c => c.amount), "raporun beş gideri");
@@ -53,7 +51,7 @@ namespace Casino.Tests
         {
             Day(2, new CityNights()); Table();
             g.Find<CityNights>().Data.hotel = CityNights.Deal;
-            StringAssert.EndsWith($"{Lang.Money(costs.Tonight)} + hotel's share", Line());
+            Assert.AreEqual($"Costs tonight: {Lang.Money(costs.Tonight)} and the hotel's share", Line());
         }
 
         // ---------- büyük kazanç ----------
@@ -121,7 +119,7 @@ namespace Casino.Tests
             g.Set(Stat.Cash, 10, "test");
             Assert.IsTrue(RaidRisk.Trapped(g));
             g.Find<Police>().TestDoor = true;
-            Assert.IsFalse(RaidRisk.Trapped(g), "gizli çıkış var");
+            Assert.IsTrue(RaidRisk.Trapped(g), "gizli çıkış her zaman tutmaz");
         }
 
         [Test] public void The_first_nights_have_no_raid_to_warn_about()
