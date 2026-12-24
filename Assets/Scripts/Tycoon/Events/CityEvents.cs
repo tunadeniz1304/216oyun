@@ -166,8 +166,8 @@ namespace Casino.Tycoon
             ? $"{text}. Skill and wage go up for good" : text.Replace("{cost}", Lang.Money(Price));
         public override int Cost(string key) => key == "pay" ? Price : 0;
 
-        /// Dersten sonraki gecelik maaş; Staff.AddSkill ile aynı kural. Çırağın maaşı değişmez.
-        static int WageAfter(Worker w) => w.apprentice ? w.wage : StaffTuning.Wage(w.Role, w.skill + 1) + w.raise;
+        /// Dersten sonraki gecelik maaş; kuralı Staff yazar, çırak da onunla zam alır (#546).
+        static int WageAfter(Worker w) => Tycoon.Staff.NextWage(w);
         static string Pay(Worker w) => WageAfter(w) is var after && after == w.wage
             ? $"wage stays {Lang.Money(after)}" : $"wage {Lang.Money(w.wage)} to {Lang.Money(after)}";
 
