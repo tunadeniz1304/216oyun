@@ -54,6 +54,8 @@ namespace Casino.Tycoon
         public VenueData Venue => Core.venue != null && Core.venue.tier > 0 ? Core.venue : null;
         /// Son gecenin raporu. İlk gece bitene kadar null.
         public NightReport Report => Core.report != null && Core.report.night > 0 ? Core.report : null;
+        /// Raporun altındaki çizgide kaç gece görünür?
+        public const int WeekNights = 7;
         /// Oyunun neden bittiği. NightsDone ise oyuncu devam edebilir.
         public string Ending => string.IsNullOrEmpty(Core.ending) ? null : Core.ending;
         public const string NightsDone = "nights";
@@ -125,6 +127,7 @@ namespace Casino.Tycoon
         {
             if (Phase == Phase.Night) Go(Phase.Closing); var r = Core.today; foreach (var s in Systems) { s.NightEnd(r); if (Phase == Phase.Over) return; }
             int profit = r.Profit; var c = Core.career; c.profit += profit; if (c.bestNightNo == 0 || profit > c.bestNight) { c.bestNight = profit; c.bestNightNo = Night; }
+            Core.week.Add(profit); if (Core.week.Count > WeekNights) Core.week.RemoveAt(0);
             r.end = (float[])Core.stats.Clone(); Core.report = r; Core.today = NewPage(Night + 1); Go(Phase.Report); Save();
         }
         NightReport NewPage(int night) => new() { night = night, start = (float[])Core.stats.Clone() };
@@ -200,7 +203,8 @@ namespace Casino.Tycoon
 
         public void Load(SaveFile f)
         {
-            Core = f.core; unknown.Clear(); unknown.AddRange(f.systems); foreach (var s in Systems) { var d = unknown.Find(x => x.id == s.Id); if (d != null) { s.LoadJson(d.json); unknown.Remove(d); } else { s.ResetData(); s.NewGame(); } }
+            Core = f.core; if (Core.week.Count == 0 && Report is { } last) Core.week.Add(last.Profit); // eski kayıtta liste yok
+            unknown.Clear(); unknown.AddRange(f.systems); foreach (var s in Systems) { var d = unknown.Find(x => x.id == s.Id); if (d != null) { s.LoadJson(d.json); unknown.Remove(d); } else { s.ResetData(); s.NewGame(); } }
             var p = Enum.TryParse<Phase>(Core.phase, out var q) ? q : Phase.Day; if (Venue == null) p = Phase.Map; else if (p is Phase.Map or Phase.Night or Phase.Closing) p = Phase.Day; foreach (var s in Systems) s.Loaded(); Go(p);
         }
 
