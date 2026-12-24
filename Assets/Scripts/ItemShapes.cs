@@ -90,7 +90,7 @@ namespace Casino
             w.Lathe(new[] { P(.3f, .012f), P(.29f, .03f), P(.2f, .008f), P(.17f, .02f), P(.05f, .045f), P(.03f, .05f), P(.022f, .1f), P(.034f, .115f), P(.02f, .135f), P(0, .137f) }, 36,
                 (i, a) => i == 1 ? (a < .18f ? Pal.FeltGreen : (int)(a / (2 * PI) * 36) % 2 == 0 ? Pal.WheelRed : Pal.WheelBlack) : i == 0 || i > 3 ? Pal.Gold : Pal.WoodMid, 1, 1, 60);
             for (int i = 0; i < 4; i++) { float a = i * PI / 2; w.Rod(V(Sin(a) * .02f, .08f, Cos(a) * .02f), V(Sin(a) * .085f, .085f, Cos(a) * .085f), .008f, Pal.Gold, 6); }
-            w.Ellipsoid(V(.24f, .035f, .05f), Vector3.one * .014f, Pal.White, 8, 6);
+            s.Part("ball", V(wx, y + .035f, 0) + V(.24f, .035f, .05f)).Ellipsoid(Vector3.zero, Vector3.one * .014f, Pal.White, 8, 6); // çarktan ayrı döner (RouletteBall)
             float x0 = wx + .46f, x1 = L / 2 - .2f, lw = x1 - x0, ld = Min(W - .42f, lw * .56f);
             k.Decal("roulette", (x0 + x1) / 2, y + .002f, -.04f, lw, ld);
             for (int i = 0; i < 6; i++) Chips(k, wx + .36f + i % 3 * .075f, y, W / 2 - .19f - i / 3 * .075f, 3 + i * 5 % 7, ChipCols[i]);

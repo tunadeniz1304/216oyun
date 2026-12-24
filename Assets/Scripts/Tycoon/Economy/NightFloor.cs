@@ -55,7 +55,7 @@ namespace Casino.Tycoon
 
         void Played(Guest g, GameTable t, int gain)
         {
-            if (Hidden) return; var item = Item(t.id); if (item) { item.earned += gain; Show(item, gain); } if (BodyOf(g) is not { } a) return; a.Stay(HouseEdge.Of(t.type).pace); if (item) G.Played(a, item);
+            if (Hidden) return; var item = Item(t.id); if (item) { item.earned += gain; Show(item, gain); item.Hand(); } if (BodyOf(g) is not { } a) return; a.Stay(HouseEdge.Of(t.type).pace); if (item) G.Played(a, item);
             if (gain <= -g.bet * NightNumbers.BigWin) { a.React(true); Icon(a, Ico.Coin); Sfx.Play("win"); } else if (gain < 0 && Random.value < .15f) a.React(true); else if (gain > 0 && g.wallet < g.bet * 2) a.React(false);
         }
         /// Küçük kazançlar birikip görünür: ekrandaki sayıların toplamı kasaya girenle aynı kalır.
