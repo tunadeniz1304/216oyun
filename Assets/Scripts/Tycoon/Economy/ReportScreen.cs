@@ -211,7 +211,7 @@ namespace Casino.Tycoon
         }
 
         /// Rapor hangi mekânın gecesi? Taşınılan sabah dün gece hâlâ eskisinindir.
-        VenueData PlaceOf(NightReport r) => G.Core.past.FindLast(v => v.moved <= r.night && r.night < v.left) ?? G.Venue;
+        public VenueData PlaceOf(NightReport r) => G.Core.past.FindLast(v => v.moved <= r.night && r.night < v.left) ?? G.Venue;
 
         void Draw(VisualElement page, NightReport r, string next, System.Action act)
         {

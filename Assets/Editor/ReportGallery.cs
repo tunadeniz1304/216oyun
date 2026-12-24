@@ -41,7 +41,7 @@ namespace Casino.EditorTools
             Check(LastNight.ClassListContains("off"), "ilk geceden önce Last night açık görünüyor");
             Click(LastNight);
             yield return 5;
-            Check(Book == null && Toast.Contains("No night"), "ilk geceden önce rapor açıldı: " + Toast);
+            Check(Book == null && Toast is "Opens after your first night" or "No night to look back on yet", "ilk geceden önce rapor açıldı ya da nedeni yazmadı: " + Toast); // ilk gece rehberi menüyü kendisi de kilitler
             Shot("0_no_night_yet");
 
             // ---------- ilk gece ----------

@@ -3,7 +3,6 @@ using System.Linq;
 using Casino.Tycoon;
 using NUnit.Framework;
 using UnityEngine;
-using UnityEngine.UIElements;
 
 namespace Casino.Tests
 {
@@ -167,7 +166,7 @@ namespace Casino.Tests
 
         [Test] public void After_moving_last_night_still_belongs_to_the_old_place()
         {
-            var page = new VisualElement(); string Place() { page.Clear(); Assert.IsTrue(g.Systems.OfType<ReportScreen>().Single().DrawPage(Phase.Report, page)); return page.Q<Label>(className: "rp-place").text; }
+            string Place() => g.Find<ReportScreen>().PlaceOf(g.Report).name;
             Open(); g.Venue.name = "Old"; g.SkipNight(); g.NextDay(); Assert.AreEqual("Old", Place());
             g.OpenMap(); var next = Make.Room(2); next.name = "New"; Assert.IsTrue(g.MoveIn(next, 0)); Assert.AreEqual("Old", Place());
             g.SkipNight(); Assert.AreEqual("New", Place()); g.NextDay(); Assert.AreEqual("New", Place());
