@@ -41,7 +41,7 @@ namespace Casino.Tycoon
             var sum = TycoonHud.Box("rooms-sum", left);
             Row(sum, "Rooms", $"{Hall.rooms.Count} / {Limit}");
             Row(sum, "Free space", $"{RoomOrder.Free(Hall):0.0} of {Hall.room.w:0.0} m");
-            Row(sum, "Room rent", $"{Lang.Money(Due)} a night");
+            Row(sum, "Room rent", NoRent ? "$0, building owned" : $"{Lang.Money(Due)} a night");
             if (PaidTotal > 0) Row(sum, "Paid in total", Lang.Money(PaidTotal));
             if (Has(RoomKind.Vip) && G.Find<NightShift>() is { } night) Row(sum, "VIP guests tonight", night.Plan().vips.ToString());
 
@@ -97,7 +97,7 @@ namespace Casino.Tycoon
                 bool ask = whys[i] == null && Asked(r, width);
                 string label = sizes.Length == 1 ? "Buy for" : i == 0 ? "Small" : "Large";
                 var buy = Hud.Btn(null, $"{label} {Lang.Money(PriceOf(r, width))}" + (ask ? "?" : ""), () => Click(r, width), null, "rooms-buy" + (sizes.Length > 1 ? " two" : ""));
-                buy.Add(Hud.Text((width > 0 ? $"{width:0.0} m, " : "") + $"+{Lang.Money(RentOf(r, width))} a night", "rooms-buy-rent"));
+                buy.Add(Hud.Text((width > 0 ? $"{width:0.0} m, " : "") + (NoRent ? "$0 rent" : $"+{Lang.Money(DueOf(RentOf(r, width)))} a night"), "rooms-buy-rent"));
                 buy.EnableInClassList("off", whys[i] != null);
                 buy.EnableInClassList("ask", ask);
                 buy.RegisterCallback<PointerEnterEvent>(_ => { hoverSize = width; plan.MarkDirtyRepaint(); });
@@ -151,7 +151,7 @@ namespace Casino.Tycoon
             var zone = Hall.rooms.Find(z => z.room == r.kind.ToString());
             var money = Wide ? TycoonHud.Box("rooms-money", side) : side;
             if (Paid(r.kind) is { } paid) money.Add(Hud.Text($"Paid {Lang.Money(paid)}", "rooms-about"));
-            money.Add(Hud.Text($"+{Lang.Money(zone != null ? RentOf(zone, Tier) : r.rent)} rent a night", "rooms-rent"));
+            money.Add(Hud.Text(NoRent ? "$0 rent, owned" : $"+{Lang.Money(DueOf(zone != null ? RentOf(zone, Tier) : r.rent))} rent a night", "rooms-rent"));
             var row = TycoonHud.Box("rooms-own", side);
             row.Add(Hud.Text("Yours", "rooms-mine"));
             if (zone == null || WhyNotSwap(r.kind, -1) == "" && WhyNotSwap(r.kind, 1) == "") return;

@@ -14,7 +14,7 @@ namespace Casino.Tycoon
         readonly VisualElement layer;
         readonly List<Worker> coming = new();
         readonly VisualElement list;
-        readonly Label sums;
+        readonly Label sums, rent;
 
         Staff People => g.Find<Staff>();
 
@@ -51,17 +51,20 @@ namespace Casino.Tycoon
             foreach (var s in g.Systems) s.MovePanel(to, p);
 
             var after = TycoonHud.Box("move-after", p);
-            void Cell(string name, string was, string now)
+            Label Cell(string name, string was, string now)
             {
                 var c = TycoonHud.Box("move-cell", after);
                 c.Add(Hud.Text(name, "move-key"));
-                c.Add(Hud.Text($"{was}  →  {now}", "move-value"));
+                var value = Hud.Text($"{was}  →  {now}", "move-value");
+                c.Add(value);
+                return value;
             }
             float rep = g.Get(Stat.Reputation), heat = g.Get(Stat.Heat);
             int left = g.Cash - to.price;
             Cell("CASH", Lang.Money(g.Cash), Lang.Money(left));
             Cell("REPUTATION", rep.ToString("0"), MoveNumbers.ReputationAfter(rep).ToString("0"));
             Cell("HEAT", heat.ToString("0"), MoveNumbers.HeatAfter(heat).ToString("0"));
+            rent = Cell("RENT A NIGHT", "", ""); // kimin geldiğine göre değişir: Fill yazar
 
             // yeni mekân boştur, bedeli de kasanın hepsi olabilir: ilk masaya para kalmadığını önceden söyle
             if (g.Find<FirstNight>()?.Cheapest is { } table && Economy.Price(table.NewData()) is var price && left < price)
@@ -100,8 +103,17 @@ namespace Casino.Tycoon
             int wages = 0, all = People?.All.Count ?? 0;
             foreach (var w in coming) wages += w.wage;
             sums.text = $"{coming.Count} of {all} come, wages {Lang.Money(wages)} a night";
+            rent.text = $"{Lang.Money(g.Find<Costs>()?.RentDue ?? CityMap.BaseRent(VenueDefs.Of(g.Venue.tier)))}  →  {Lang.Money(FirstRent(to, coming))}";
             if (all == 0) list.Add(Hud.Text("Nobody works for you now.", "staff-empty"));
             else foreach (var w in StaffPanel.InOrder(People.All)) Row(w);
+        }
+
+        /// Yeni mekânın ilk gecesinde ödenecek kira. Orada daha oda yoktur; indirim yalnız muhasebeci de gelirse sürer.
+        public static int FirstRent(VenueDef to, IEnumerable<Worker> coming)
+        {
+            float rent = CityMap.BaseRent(to);
+            foreach (var w in coming) if (w.Role == Role.Accountant) rent *= 1 - StaffTuning.AccountantCosts * w.skill;
+            return Mathf.RoundToInt(rent);
         }
 
         void Row(Worker w)

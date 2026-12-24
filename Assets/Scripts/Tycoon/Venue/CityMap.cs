@@ -268,6 +268,7 @@ namespace Casino.Tycoon
             card.Add(Hud.Text(v.about + " " + VenueDefs.About(v.district), "map-say"));
             if (v.tier == Tier && v.title != null) Row("Your title", G.Find<Goals>()?.Title ?? v.title);
             Row("Price", Lang.Money(v.price));
+            if (v.tier >= Tier) Row("Rent", RentText(v));
             Row("Rooms", $"Up to {v.rooms}");
             if (Moving.PastOf(v.tier) is { } past) Row("Left there", $"{Count(past.hall.items.Count, "item", "items")}, {Count(past.people.Count, "person", "people")}");
 
@@ -284,6 +285,14 @@ namespace Casino.Tycoon
             card.Add(Hud.Text("What you need", "map-group"));
             foreach (var t in check.terms) Term(v, t);
         }
+
+        /// Mekânın kendi gecelik kirası; odalarınki üstüne biner.
+        public static int BaseRent(VenueDef v) => CostNumbers.Rent[Mathf.Clamp(v.tier, 1, 3) - 1];
+
+        /// Oturulan mekânda bu gece gerçekten ödenecek kira: odalar, ev sahibinin zammı ve muhasebecinin indirimi içinde.
+        string RentText(VenueDef v) =>
+            v.tier != Tier || G.Find<Costs>() is not { } costs ? $"{Lang.Money(BaseRent(v))} a night" :
+            G.Value(Building.RentTimes) == 0 ? "$0, building owned" : $"{Lang.Money(costs.RentDue)} a night";
 
         static string Count(int n, string one, string many) => $"{n} {(n == 1 ? one : many)}";
 
