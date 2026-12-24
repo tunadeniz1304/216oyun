@@ -31,7 +31,8 @@ namespace Casino.Tycoon
 
         public override Outcome Choose(string key)
         {
-            if (key == "advertise")
+            if (key == "cut") Rivals.Data.cutNight = G.Night;
+            else if (key == "advertise")
             {
                 Rivals.Data.advertsUntil = G.Night + RivalNumbers.AdvertNights - 1;
                 Rivals.Hit(District.Market, 0, RivalNumbers.AdvertAppeal);
@@ -163,12 +164,30 @@ namespace Casino.Tycoon
     {
         public override string Id => "8.5";
         public override bool Morning => true;
+        public override bool CanHappen() => base.CanHappen() && G.Venue.tier <= RivalNumbers.TeaUntil;
 
         public override int Cost(string key) => key == "treat" ? Price(RivalNumbers.Treat) : 0;
 
         public override Outcome Choose(string key)
         {
             if (key == "ignore") Rivals.Data.teaNight = G.Night;
+            return Outcome.Done;
+        }
+    }
+
+    /// 8.7 Altın Saray gösteri gecesi yapıyor: bedava çayın kumarhanedeki karşılığı.
+    public class RivalShowEvent : RivalCard
+    {
+        public override string Id => "8.7";
+        public override int MinTier => RivalNumbers.ShowTier;
+        public override bool Morning => true;
+        public override bool CanHappen() => base.CanHappen() && G.Venue.tier >= MinTier;
+
+        public override int Cost(string key) => key == "show" ? RivalNumbers.ShowCost : 0;
+
+        public override Outcome Choose(string key)
+        {
+            if (key == "ignore") Rivals.Data.showNight = G.Night;
             return Outcome.Done;
         }
     }
