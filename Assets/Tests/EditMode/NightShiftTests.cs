@@ -34,6 +34,31 @@ namespace Casino.Tests
 
         [Test] public void The_report_says_why() { var g = Hall(3, "barbut", 1); Make.PlayNight(g); var r = g.Report; foreach (var s in new[] { Stat.Satisfaction, Stat.Trust }) Assert.IsTrue(r.lines.Any(l => l.stat == s && l.why == "High house edge"), s.ToString()); }
         [Test] public void Satisfaction_shows_how_tonights_guests_felt() { var g = Hall(3, "hilo", 1); Make.PlayNight(g); Assert.AreEqual(g.Find<NightShift>().Sim.Mood, g.Get(Stat.Satisfaction), .06f); }
+        /// Gösterge gece içinde iner ve gece sonunda zıplamaz (#446).
+        [Test] public void A_bad_night_shows_on_the_gauge_while_it_lasts()
+        {
+            var g = Hall(3, "barbut", 1); g.OpenNight(); var sim = g.Find<NightShift>().Sim;
+            for (int i = 0; i < 1200 && g.Phase == Phase.Night; i++) g.Tick(.05f); float late = g.Get(Stat.Satisfaction); Assert.AreEqual(Phase.Night, g.Phase); Assert.Less(late, 45);
+            foreach (var x in sim.Inside) x.mood = 0; for (int i = 0; i < 25; i++) g.Tick(.05f); Assert.Less(g.Get(Stat.Satisfaction), late, "kavga hemen görünür");
+            while (g.Phase != Phase.Report) g.Tick(.05f); Assert.AreEqual(sim.Mood, g.Get(Stat.Satisfaction), .06f);
+            Assert.AreEqual(g.Get(Stat.Satisfaction) - g.Report.Start(Stat.Satisfaction), g.Report.Total(Stat.Satisfaction), .01f); Assert.AreEqual(1, g.Report.lines.Count(l => l.stat == Stat.Satisfaction && !l.day), "raporda tek neden");
+        }
+        [TestCase(true)] [TestCase(false)] public void What_a_card_took_is_still_gone_in_the_morning(bool day)
+        {
+            float Joy(float card, int nights)
+            {
+                var g = Hall(3, "hilo", 1); if (day) g.Add(Stat.Satisfaction, card, "Brawl at the door"); g.OpenNight(); for (int i = 0; i < 400; i++) g.Tick(.05f);
+                if (!day) { float now = g.Get(Stat.Satisfaction); g.Add(Stat.Satisfaction, card, "Brawl at the door"); for (int i = 0; i < 25; i++) g.Tick(.05f); Assert.Less(g.Get(Stat.Satisfaction), now + card + 4, "geri zıplamaz"); }
+                while (g.Phase != Phase.Report) g.Tick(.05f); g.NextDay(); if (nights > 1) { g.SkipNight(); g.NextDay(); } return g.Get(Stat.Satisfaction);
+            }
+            Assert.AreEqual(Joy(-.001f, 1) - 8, Joy(-8, 1), .11f); Assert.AreEqual(Joy(-.001f, 2), Joy(-8, 2), 4, "bir gece sonra unutulur");
+        }
+        [Test] public void Happy_guests_bring_more_the_next_night_and_unhappy_ones_fewer()
+        {
+            int Come(float joy) { var g = Hall(3, "hilo", 1); for (int i = 0; i < 3; i++) Put(g, "roulette"); g.SkipNight(); g.NextDay(); g.Set(Stat.Reputation, 60, "test"); g.Set(Stat.Satisfaction, joy, "test"); return g.Find<NightShift>().Plan().guests; }
+            int usual = Come(75); Assert.AreEqual(usual * .9f, Come(50), 1); Assert.AreEqual(usual * 1.1f, Come(85), 1); Assert.Less(Come(50), usual); Assert.Greater(Come(85), usual); Assert.AreEqual(usual, Come(NightNumbers.JoyLow)); Assert.AreEqual(usual, Come(NightNumbers.JoyHigh));
+            var first = Hall(3, "hilo", 1); Assert.AreEqual(1, first.Value(Mod.Demand), "ilk geceden önce soracak kimse yok");
+        }
         [Test] public void A_night_without_guests_changes_nothing() { var g = Make.Day(new NightShift()); Make.PlayNight(g); Assert.AreEqual(1500, g.Cash); Assert.AreEqual(20, g.Get(Stat.Reputation)); Assert.AreEqual(50, g.Get(Stat.Satisfaction)); Assert.AreEqual(50, g.Get(Stat.Trust)); }
 
         [Test] public void Nobody_plays_in_the_dark()
