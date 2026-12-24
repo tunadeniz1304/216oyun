@@ -43,14 +43,14 @@ namespace Casino.Tests
         [Test] public void Unknown_names_are_not_lost()
         {
             var s = Day(("Job ad", -50), ("Back room", -1500), ("Something new", -7), ("Bar counter", -900));
-            Assert.AreEqual("Items -900, Other -1557", Rows(s));
+            Assert.AreEqual("Venue -1500, Items -900, Other -57", Rows(s));
             Assert.AreEqual(s.shopping, Sum(s));
         }
 
         [Test] public void The_building_bought_at_night_is_there_too()
         {
             var s = new ReportSheet(Page(("The building", -9000, false), ("Hi-Lo", 500, false)));
-            Assert.AreEqual("Other -9000", Rows(s));
+            Assert.AreEqual("Venue -9000", Rows(s));
             Assert.AreEqual(s.shopping, Sum(s));
         }
 

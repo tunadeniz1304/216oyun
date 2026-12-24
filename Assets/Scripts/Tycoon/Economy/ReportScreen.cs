@@ -15,8 +15,8 @@ namespace Casino.Tycoon
     {
         public const string Upkeep = "Upkeep", Deals = "Deals";
         static readonly string[] five = { Costs.Rent, Costs.Wages, Costs.Power, Upkeep, Deals };
-        const string Walls = "Floor and walls", Works = "Renovations", RoomsBought = "Rooms", Items = "Items", Repairs = "Repairs", Sold = "Sold", Other = "Other";
-        static readonly string[] byDay = { Walls, Works, RoomsBought, Items, Repairs, Sold, Other };
+        const string Place = "Venue", Walls = "Floor and walls", Works = "Renovations", RoomsBought = "Rooms", Items = "Items", Repairs = "Repairs", Sold = "Sold", Other = "Other";
+        static readonly string[] byDay = { Place, Walls, Works, RoomsBought, Items, Repairs, Sold, Other };
 
         public readonly List<ReportRow> income = new(), costs = new(), events = new(), loans = new();
         /// Eski mekânların net kazancı, mekân başına bir satır (#333).
@@ -88,9 +88,10 @@ namespace Casino.Tycoon
             if (why == Walls) return Walls;
             if (VenueNumbers.Renovations.Any(r => r.name == why)) return Works;
             if (why == Rooms.WiderName || RoomDefs.All.Any(r => r.name == why) || VenueDefs.All.Any(v => RoomDefs.FrontOf(v.tier)?.name == why)) return RoomsBought;
+            if (why == "The building" || VenueDefs.All.Any(v => v.name == why)) return Place;
             if (why.StartsWith("Sold the ")) return Sold; // eski mekân (OldVenues)
             if (Catalog.All.Any(d => Lang.T(d.name) == why)) return amount > 0 ? Sold : Items;
-            return Other; // mekân, bina, iş ilanı ve tanınmayan adlar
+            return Other; // iş ilanı ve tanınmayan adlar
         }
 
         /// Beş giderden hangisi? Hiçbiri değilse null.
