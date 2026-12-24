@@ -55,6 +55,8 @@ namespace Casino.Tycoon
                 foreach (var w in staff.All) if (w.Role == Role.Dealer && w.table == 0) free ??= w;
                 staff.Assign(free ?? staff.ForceHire(Role.Dealer), d.id);
             }
+            // Çay ocağına çaycıyı ve tepsiyi kuran sistem tazelenir.
+            g.Find<TeaService>()?.Sync();
             return left;
         }
     }
