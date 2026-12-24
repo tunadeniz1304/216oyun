@@ -440,10 +440,10 @@ namespace Casino.Tests
             map.Select(CityDrawing.Place.BackRoom);
             var button = map.Card.Q(className: "old-sell");
             int cash = g.Cash;
-            OldVenuesView.Press(button, old, Past);
+            OldVenuesView.Press(button, () => old.Sell(Past));
             Assert.AreEqual("Sure? Sell for $900", button.Q<Label>().text);
             Assert.AreEqual((cash, 1), (g.Cash, g.Core.past.Count));
-            OldVenuesView.Press(button, old, Past);
+            OldVenuesView.Press(button, () => old.Sell(Past));
             Assert.AreEqual(cash + 900, g.Cash);
             CollectionAssert.IsEmpty(g.Core.past);
         }

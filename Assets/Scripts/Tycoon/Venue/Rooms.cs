@@ -311,8 +311,12 @@ namespace Casino.Tycoon
         {
             if (Due > 0) G.Add(Stat.Cash, -Due, "Rent");
         }
-        /// Bu gece ödenecek oda kirası: ev sahibinin zammı (2.8) odaların kirasına da işler.
-        int Due => Mathf.RoundToInt(Rent * G.Value(Building.RentTimes));
+        /// Bu gece ödenecek oda kirası: ev sahibinin zammı (2.8) ve muhasebecinin indirimi odaların kirasına da işler.
+        int Due => DueOf(Rent);
+        /// Tablodaki kiranın bu gece kasadan düşecek hâli. Costs.RentDue ile aynı çarpanlar.
+        public int DueOf(int rent) => Mathf.RoundToInt(rent * G.Value(Building.RentTimes) * G.Value(Mod.Costs));
+        /// Bina satın alındı: ne mekân ne oda kira öder.
+        public bool NoRent => G.Value(Building.RentTimes) == 0;
 
         // ---------- deneme ----------
         /// Bu mekânın bütün odalarını bedava açar.
@@ -333,6 +337,7 @@ namespace Casino.Tycoon
             m.Button("Add every room", OpenAll);
             if (SellsWider && !IsWide) m.Button("Make the hall wider", () => { if (G.Phase == Phase.Day && G.Cash < WiderPrice) G.Set(Stat.Cash, WiderPrice, "Dev menu"); if (!BuyWider()) Hud.I.Toast(WhyNotWider()); });
             m.Row("Room rent", () => Lang.Money(Due));
+            m.Button("Own the building (no rent)", () => G.Find<Building>()?.BuyBuilding());
         }
     }
 
