@@ -38,7 +38,7 @@ namespace Casino.Tests
             g.MoveIn(Make.Room(tier), 0);
             for (int i = 0; i < slots; i++) Add("slot");
             if (bar) { Add("bar"); staff.ForceHire(Role.Bartender); }
-            if (camera) Add("camera");
+            if (camera) Add("camera").host = -1; // arka duvarın ortası, slotları görür
             g.Set(Stat.Cash, 50000, "test");
         }
 
@@ -193,7 +193,7 @@ namespace Casino.Tests
         {
             cheats = 20;
             Hall();
-            Add("camera").broken = true;
+            var dead = Add("camera"); dead.host = -1; dead.broken = true;
             Open();
             Assert.AreEqual(0, Flags());
         }

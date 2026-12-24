@@ -127,14 +127,20 @@ namespace Casino.EditorTools
         static bool OnWall(LayoutData l, ItemData d)
         {
             var h = World.WallHalf(d);
+            bool zone = Zones.Radius(d.type) > 0; // klima ve kamera en çok masayı kapsayan yere, ötekiler ilk boş yere (#447)
+            (int host, float u, int tables) best = (0, 0, -1);
             foreach (int host in new[] { -1, -2 })
                 foreach (var (a, b) in HallPlan.Spans(l, -host - 1))
                     for (float u = a + h.x; u <= b - h.x; u += .25f)
                     {
                         (d.host, d.u) = (host, u);
-                        if (!l.items.Exists(i => Catalog.Get(i.type).wall && i.host == host && Near(i, d, h))) return true;
+                        if (l.items.Exists(i => Catalog.Get(i.type).wall && i.host == host && Near(i, d, h))) continue;
+                        if (!zone) return true;
+                        int tables = Zones.Reached(l, d).Count;
+                        if (tables > best.tables) best = (host, u, tables);
                     }
-            return false;
+            (d.host, d.u) = (best.host, best.u);
+            return best.tables >= 0;
         }
         static bool Near(ItemData i, ItemData d, Vector2 h)
         {

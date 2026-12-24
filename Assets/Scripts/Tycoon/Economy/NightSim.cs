@@ -21,6 +21,8 @@ namespace Casino.Tycoon
         public int id, seats, skill = NightNumbers.DealerSkill; public string type; public float edge; public bool open = true;
         /// VIP odadaki masa: yalnız zengin müşteri oturur.
         public bool vip;
+        /// Yakındaki klima ve kanepenin burada oynayanın keyfine kattığı (Zones).
+        public float near;
         /// Bu geceki kazanç, el sayısı ve oynanan para.
         public int take, hands, bets; public readonly List<Guest> players = new(); double behind, last;
         /// Usta krupiye daha hızlı oynatır; makinede ve çarkta krupiye yoktur.
@@ -139,7 +141,7 @@ namespace Casino.Tycoon
             var t = g.table; var game = HouseEdge.Of(t.type); g.next = game.pace * (.8f + (float)dice.NextDouble() * .4f) / t.Speed; int bet = Math.Min(g.bet, g.wallet), gain = t.Hand(bet, dice);
             if (gain < 0 && Till != null && -gain > Till()) { t.Cancel(bet, gain); if (Owe?.Invoke(g, -gain) == true) { g.hands++; return; } Unpaid++; g.mood = NightNumbers.MoodNotPaid; NotPaid?.Invoke(g, -gain); Go(g, Leave.NotPaid); return; }
             g.wallet -= gain; g.hands++; Take += gain; if (gain <= -bet * NightNumbers.BigWin) BigWins++; g.edgeMood = NightNumbers.EdgeMood(g.Type, t.edge);
-            float want = Math.Clamp(Base + g.edgeMood, 0, 100); g.mood += (want - g.mood) * .35f; Played?.Invoke(g, t, gain);
+            float want = Math.Clamp(Base + t.near + g.edgeMood, 0, 100); g.mood += (want - g.mood) * .35f; Played?.Invoke(g, t, gain);
             if (g.why != Leave.None) return; if (g.wallet < 2) Go(g, Leave.Broke); else if (g.mood < NightNumbers.MoodLeave) Go(g, Leave.Angry);
         }
 

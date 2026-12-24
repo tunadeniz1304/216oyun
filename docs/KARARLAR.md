@@ -140,6 +140,7 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 
 ## Kararların sonuçları (böyle uygulanacak, itirazı olan yazsın)
 
+- **Eşyanın yeri önemlidir** (#447). MASTER bütün değerleri mekân toplamı sayıyordu; toplam duruyor, üstüne yer eklendi. Müşterinin girmediği odadaki (kasa odası, gizli giriş) süs ve konfor sayılmaz. Klima 4,5 m, kanepe 3 m çevresindeki masalarda keyfi 4 ve 3 puan artırır; aynısının ikincisi eklemez. Kamera 7 m içinde gördüğünü korur: hileciyi yalnız gördüğü masada işaretler, krupiyeyi yalnız gördüğü masada kanıtlar, soygunu paranın durduğu yeri görüyorsa zorlaştırır. Alanlar duvardan geçmez. Başka eşyanın alanı yoktur.
 - **Dayanıklılık kalitesiz çalışır.** Her eşyanın tek kalitesi olur, her gece biraz yıpranır.
 - **Müşteri güveni hilesiz çalışır.** Yüksek ev avantajı, ödenmeyen büyük kazanç ve Hasan Amca'yı sömürmek düşürür; adil masa ve ödenen kazanç artırır.
 - **Isı hilesiz çalışır.** Mekânın büyüklüğü, yüksek kâr, kavga ve mahalle artırır.

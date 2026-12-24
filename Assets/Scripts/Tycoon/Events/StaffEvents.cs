@@ -32,8 +32,8 @@ namespace Casino.Tycoon
     {
         [Serializable] public class Save { public int partsUntil; }
 
-        /// Salonda çalışan bir güvenlik kamerası var mı? Bozuk kamera kanıt çekmez.
-        public bool HasCamera => G.Venue != null && G.Venue.hall.items.Exists(i => i.type == "camera" && G.OutOfUse(i) == null);
+        /// Çalışan bir kamera bu krupiyenin masasını görüyor mu? Bozuk kamera kanıt çekmez.
+        public bool Filmed(Worker w) => Zones.Sees(G, w.table);
 
         /// Bu gece çalacaklar: saniye ve kişi.
         readonly List<(float at, Worker who)> planned = new();
@@ -168,7 +168,7 @@ namespace Casino.Tycoon
 
         public override string Fill(string text) => text.Replace("{name}", who.name)
             + (text == Text.Option("raise").label ? RaiseEvent.RaiseNote(who.wage) : "");
-        public override string WhyNot(string key) => key == "police" && !Trouble.HasCamera ? "" : null;
+        public override string WhyNot(string key) => key == "police" && !Trouble.Filmed(who) ? "" : null;
 
         public override Outcome Choose(string key)
         {

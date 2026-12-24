@@ -217,7 +217,6 @@ namespace Casino.Tycoon
     public class RobberyEvent : InstantEvent
     {
         static readonly Role[] guard = { Role.Guard };
-        static readonly string[] tills = { "safe", "cashier", "register", "bar" };
         static readonly (string solved, string missed) shared;
         static RobberyEvent() { var t = EventTexts.Get("4.3"); shared = (t.solved, t.missed); }
 
@@ -233,9 +232,9 @@ namespace Casino.Tycoon
 
         static bool Works(Game g, string type) => g.Venue != null && g.Venue.hall.items.Exists(i => i.type == type && g.OutOfUse(i) == null);
 
-        /// Şu anki engelleme şansı.
+        /// Şu anki engelleme şansı. Kamera, paranın durduğu yeri görüyorsa sayılır.
         public static float Block(Game g) =>
-            PoliceNumbers.BlockChance(g.Find<Staff>()?.Count(Role.Guard) ?? 0, Works(g, "camera"), g.Find<Police>()?.HasVault == true);
+            PoliceNumbers.BlockChance(g.Find<Staff>()?.Count(Role.Guard) ?? 0, Zones.SeesCash(g), g.Find<Police>()?.HasVault == true);
 
         int Loss => Mathf.RoundToInt(Mathf.Max(0, G.Cash) * PoliceNumbers.RobberyShare * (Works(G, "safe") ? PoliceNumbers.SafeShare : 1));
 
@@ -267,7 +266,7 @@ namespace Casino.Tycoon
         /// Paranın durduğu yer: kasa, banko, yazar kasa ya da bar.
         static PlacedItem Till()
         {
-            foreach (var type in tills)
+            foreach (var type in Zones.Tills)
                 foreach (var it in World.I.items.Values)
                     if (it.data.type == type) return it;
             return null;
