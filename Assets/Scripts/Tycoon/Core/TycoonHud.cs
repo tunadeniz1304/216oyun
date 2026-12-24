@@ -77,6 +77,8 @@ namespace Casino.Tycoon
             if (windowOf == name) { CloseWindow(); return; } CloseWindow(); windowOf = name; var back = Page("he-dim"); back.name = "window"; var p = Box("panel he-window", back, true); if (uss != null) AddStyle(p, uss);
             var h = Box("side-head", p); h.Add(Hud.Text(name, "side-title")); var x = Box("x", h, true); x.Add(new Icon(Ico.Close, 18)); x.RegisterCallback<ClickEvent>(_ => { Sfx.Play("click"); CloseWindow(); }); fill(p);
         }
+        /// Pencere gibi açılır kapanır (Esc de kapatır), ama çerçevesini isteyen çizer: gündüz açılan gece raporu kâğıttır.
+        public void Sheet(string name, Action<VisualElement> fill) { if (windowOf == name) { CloseWindow(); return; } CloseWindow(); windowOf = name; var back = Page("he-dim"); back.name = "window"; fill(back); }
         public void CloseWindow() { if (windowOf == null) return; windowOf = null; ClearPage(); }
 
         public bool WindowOpen => windowOf != null;
@@ -91,7 +93,7 @@ namespace Casino.Tycoon
         // ---------- oyun açılınca ----------
         internal void BeginGame(Game g)
         {
-            EndGame(); HideMenu(); Bar(); menu = Box("he-side", layer); right = Box("he-right", layer); var row = Box("bottom-mid he-bottom", layer); bottom = Box("he-slot", row); OpenButton(row); g.Changed += (_, _, _) => Values(); foreach (var s in g.Systems) s.BuildUI(this);
+            EndGame(); HideMenu(); Bar(); menu = Box("he-side", layer); right = Box("he-right", layer); var row = Box("bottom-mid he-bottom", layer); bottom = Box("he-slot", row); OpenButton(row); g.Changed += (stat, amount, _) => { Values(); Flash(stat, amount); }; foreach (var s in g.Systems) s.BuildUI(this);
         }
         internal void EndGame() { layer.Clear(); timed.Clear(); scrim = title = top = tip = open = null; windowOf = null; }
 
@@ -115,6 +117,17 @@ namespace Casino.Tycoon
             });
             gauge.RegisterCallback<PointerLeaveEvent>(_ => HideTip());
         }
+        readonly Dictionary<Stat, IVisualElementScheduledItem> flashes = new();
+        /// Gösterge bir an parlar. Gecenin küçük damlaları ve masaların kazancı saymaz: yoksa çubuk hiç durmazdı.
+        void Flash(Stat stat, float amount)
+        {
+            if (top == null || G == null || G.Skipping || Mathf.Abs(amount) < 1 || stat == Stat.Cash && G.Phase != Phase.Day && G.Find<Events>()?.Card == null) return;
+            var gauge = stat == Stat.Cash ? cash.parent : ValueOf(stat).parent; bool good = new StatChange { stat = stat, amount = amount > 0 ? 1 : -1 }.Good;
+            gauge.EnableInClassList("flash-good", good); gauge.EnableInClassList("flash-bad", !good);
+            if (flashes.TryGetValue(stat, out var old)) old.Pause();
+            flashes[stat] = gauge.schedule.Execute(() => { gauge.RemoveFromClassList("flash-good"); gauge.RemoveFromClassList("flash-bad"); }); flashes[stat].ExecuteLater(FlashTime);
+        }
+        const long FlashTime = 1200;
         void HideTip() { if (tip != null) Show(tip, false); }
         void OpenButton(VisualElement row)
         {

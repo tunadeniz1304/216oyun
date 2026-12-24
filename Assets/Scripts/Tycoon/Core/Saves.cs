@@ -32,6 +32,8 @@ namespace Casino.Tycoon
         /// Taşınınca arkada kalan mekânlar, ilk alınandan başlayarak (Moving).
         public List<VenueData> past = new();
         public NightReport today = new(), report = new();
+        /// Son gecelerin kârı, en çok Game.WeekNights tane. Sonuncusu report'un gecesidir.
+        public List<int> week = new();
         public Career career = new();
     }
 

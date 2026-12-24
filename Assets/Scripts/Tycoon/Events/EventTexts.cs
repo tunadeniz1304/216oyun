@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-// 44 olayın İngilizce yazıları (docs/OLAYLAR.md). Yalnız veri: etki, fiyat ve olasılık burada yok.
+// 47 olayın İngilizce yazıları (docs/OLAYLAR.md). Yalnız veri: etki, fiyat ve olasılık burada yok.
 //
 //   var e = EventTexts.Get("3.1");
 //   string line = e.Intro(times).Replace("{name}", worker);      // times: bu kart daha önce kaç kez çıktı
@@ -181,9 +181,13 @@ namespace Casino.Tycoon
                 "The officer finishes a drink and leaves with nothing to report.",
                 "The officer saw the trouble, and the station will hear all about it."),
             Card("5.3", "Raid rumour", Speaker.Necmi,
-                Says("A little bird at the station says tonight might be the night. Birds are often right, boss.",
-                     "Boss, the tea boy at the police station is nervous. So am I.",
-                     "I hear boots are being polished. Think before the night gets any longer."),
+                // şansa göre üç düzey, düzey başına iki cümle (RumourEvent.Intro)
+                Says("Somebody said the word raid near the station. Probably nothing, boss.",
+                     "A little bird at the station says tonight could be the night. Now and then the bird is right, boss.",
+                     "They are coming, boss. I am sure.",
+                     "The tea boy at the station heard our name today. He hears something every week, boss.",
+                     "The tea boy at the police station is nervous, boss. I would not swear to it, but I would watch the door.",
+                     "Boots are polished and the cars are warm, boss. In your place I would not be here tonight."),
                 Opt("close", "Close early", "You send everyone home early and lock up with half the cash."),
                 Opt("pay", "Pay Haydar", "Haydar takes the money and says he will remember your kindness."),
                 Opt("risk", "Take the risk", "You leave the lights on. Every knock makes the room jump.")),
@@ -354,6 +358,26 @@ namespace Casino.Tycoon
                 Says("We have just opened nearby, with many guests and empty evenings. Shall we help each other?"),
                 Opt("deal", "Give the hotel a share", "The hotel sends guests your way and takes its share."),
                 Opt("shuttle", "Free shuttle, {cost} a night", "Your little van waits at the hotel steps, and it costs the guests nothing.")),
+
+            // 10. Kahvehanenin hikâyesi: yalnız ilk mekânda, sırayla. Hangi cümlenin söyleneceğini önceki seçim belirler
+            Card("10.1", "The photo in the wall", Speaker.Necmi,
+                Says("Boss, this photo fell out of the wall. It is our coffee house, years ago, and the owner is Hasan Amca."),
+                Opt("hang", "Hang it by the door", "It hangs by the door now. Old neighbours stop to look, and some of them stay."),
+                Opt("keep", "Keep it for Hasan Amca", "Necmi wraps it in paper. When Hasan Amca comes in, he will get it back."),
+                Opt("sell", "Sell the silver frame", "The frame brings a few dollars. Necmi puts the photo in his own pocket.")),
+            Card("10.2", "The man in the photo", Speaker.Hasan,
+                Says("Necmi showed me the photo. This place was mine, until I lost it in one night at a card table.",
+                     "That is me on your wall. This place was mine, until I lost it in one night at a card table.",
+                     "You kept this for me? This place was mine, until I lost it in one night at a card table."),
+                Opt("chair", "Give him his own chair", "He drinks his tea there now, far from the tables. Rıza won this place, he says, and still has the paper."),
+                Opt("listen", "Hear him out", "He talks until the tea is cold. Rıza won this place that night, he says, and still has the paper."),
+                Opt("play", "The tables are open", "He looks at the photo, then sits down to play. Rıza still has the paper, he says to nobody.")),
+            Card("10.3", "The old paper", Speaker.Riza,
+                Says("I won this coffee house from Hasan in one night. The old paper is no use to me, so take it for {cost}.",
+                     "You gave Hasan a chair, I hear. I won this place from him, and the old paper is yours for {cost}."),
+                Opt("give", "Give it to Hasan Amca", "Hasan Amca reads it twice and folds it away. By morning every shop on the street has heard."),
+                Opt("frame", "Hang it on your wall", "It hangs where everyone can see it, stamped and signed. Guests feel at home in a place with a past."),
+                Opt("leave", "Let him keep it", "Rıza folds it back into his coat. He is a patient man, he says.")),
         };
 
         static readonly Dictionary<string, EventText> byId = all.ToDictionary(e => e.id);

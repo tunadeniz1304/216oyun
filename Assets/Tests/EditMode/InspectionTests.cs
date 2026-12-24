@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Casino.Tycoon;
 using NUnit.Framework;
@@ -161,7 +162,7 @@ namespace Casino.Tests
             Assert.AreEqual(price, Option("pay").cost);
             events.Pick("pay");
             Assert.AreEqual(cash - price, g.Cash);
-            Assert.AreEqual(heat - PoliceNumbers.BribeHeat(price), g.Get(Stat.Heat), .001f);
+            Assert.AreEqual(heat - PoliceNumbers.BribeHeat(2), g.Get(Stat.Heat), .001f);
             // ısı 80'de %18'in çeyreği
             Assert.That(Raids("pay"), Is.InRange(12, 45));
         }
@@ -174,7 +175,21 @@ namespace Casino.Tests
             Night();
             Rumour();
             events.Pick("pay");
-            Assert.AreEqual(90 - PoliceNumbers.BribeHeat(PoliceNumbers.Haydar[1], true), g.Get(Stat.Heat), .001f);
+            Assert.AreEqual(90 - PoliceNumbers.BribeHeat(2, true), g.Get(Stat.Heat), .001f);
+        }
+
+        /// Necmi tehlike kadar kesin konuşur (#445).
+        [Test] public void The_rumour_sounds_as_sure_as_the_danger_is()
+        {
+            var said = new List<string>();
+            foreach (var (heat, level) in new[] { (30, 0), (59, 0), (70, 1), (90, 1), (100, 2) })
+            {
+                Assert.AreEqual(level, PoliceNumbers.RumourLevel(heat), $"ısı {heat}");
+                Open(heat: heat); Night(); Rumour(); string first = events.Card.line; Answer("risk");
+                Assert.AreEqual(events.Find("5.3").Text.intros[level], first);
+                Rumour(); Assert.AreNotEqual(first, events.Card.line, "ikinci gelişinde başka cümle"); said.Add(first); said.Add(events.Card.line); Sim.Hold = false; Game.Close();
+            }
+            Assert.AreEqual(6, said.Distinct().Count()); StringAssert.Contains("Probably nothing", said[0]); StringAssert.Contains("I am sure", said[^2]);
         }
 
         [Test] public void A_rumour_never_follows_a_raid()

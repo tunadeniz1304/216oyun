@@ -166,7 +166,8 @@ namespace Casino.Tycoon
             else taken = Trouble.Steal(who);
         }
 
-        public override string Fill(string text) => text.Replace("{name}", who.name);
+        public override string Fill(string text) => text.Replace("{name}", who.name)
+            + (text == Text.Option("raise").label ? RaiseEvent.RaiseNote(who.wage) : "");
         public override string WhyNot(string key) => key == "police" && !Trouble.HasCamera ? "" : null;
 
         public override Outcome Choose(string key)

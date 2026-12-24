@@ -76,70 +76,110 @@ namespace Casino.Tycoon
         }
     }
 
-    /// Kara Necmi'nin geceye tek cümlesi: en önemli şeyi söyler. Aynı durum üst üste gelirse sözü değişir.
+    /// Kara Necmi'nin geceye tek cümlesi. Konular önem sırasıyla dizilir, en önemlisi söylenir; hangisinin söylendiğini ReportScreen hatırlar.
     public static class Necmi
     {
-        static readonly string[]
-            unpaid = { "You kept your people and not their wages. They can count, you know.", "A hungry dealer looks at the till too often. Pay them first." },
-            late = { "You missed a payment. People who lend money have very good memories.", "A debt does not sleep. Pay it before somebody comes for your tables." },
-            broke = { "The till is below zero. Sell something before it sells you.", "I have seen empty tills before. A table pays, a lamp does not. Choose well." },
-            first = { "First night done. The roof held, and so did you.", "So the doors opened. The rest is only repeating it." },
-            empty = { "All night I listened to the clock. It has a nice voice.", "No guests, no trouble, no money. Buy a table people want to sit at." },
-            hot = { "People in uniform are asking about you. Be boring for a while.", "I counted three police cars tonight. I stopped counting after that.", "Too much noise about this place. A quiet night is also worth money." },
-            sour = { "They left poor and angry. Poor is fine, angry is not.", "Nobody smiled on the way out. Look at your rules, and at your chairs." },
-            cards = { "The cards went against the house. It happens. Do not chase them.", "Tonight the guests were lucky. Luck goes home, the house stays." },
-            rent = { "You worked all night for the landlord.", "The walls earned more than you did. Fill them with players." },
-            wages = { "More staff than guests. Count them again.", "Good people cost money. Too many good people cost everything." },
-            power = { "The meter was the fastest wheel in the room.", "Everything hums and blinks. Ask yourself what it brings in." },
-            upkeep = { "Old things ask for money every night. So do I, but I ask nicely.", "Fix it early or pay for it late. You paid for it late." },
-            deals = { "Everyone had a hand out tonight, and you filled them all.", "Paying people to look away is still a bill. Add it up." },
-            star = { "You paid a fortune for one song. I must admit, I hummed it home.", "Fame costs more than whisky, and it is gone by morning." },
-            trouble = { "Trouble has a price, and tonight you paid it.", "The tables did their job. The rest of the night did not." },
-            good = { "A good night. Count it twice, then hide it.", "Now that is a till. Do not let it make you brave.", "I have waited years to see a drawer this full." },
-            calm = { "A little more than coffee money. That is how it starts.", "Nothing broke and nobody cried. I call that a good night.", "Slow and steady. The house always has time." };
+        /// Aynı konu en çok bu kadar gece üst üste gelir, sonra sıradaki konu.
+        public const int InARow = 2;
+        /// Her gece söylenebilen söz: geceyle ilgili bir şey iddia etmez.
+        const string Chat = "chat";
 
-        public static readonly string[] All = new[] { unpaid, late, broke, first, empty, hot, sour, cards, rent, wages, power, upkeep, deals, star, trouble, good, calm }.SelectMany(x => x).ToArray();
+        static readonly Dictionary<string, string[]> lines = new()
+        {
+            ["unpaid"] = new[] { "You kept your people and not their wages. They can count, you know.", "A hungry dealer looks at the till too often. Pay them first." },
+            ["late"] = new[] { "You missed a payment. People who lend money have very good memories.", "A debt does not sleep. Pay it before somebody comes for your tables." },
+            ["broke"] = new[] { "The till is below zero. Sell something before it sells you.", "I have seen empty tills before. A table pays, a lamp does not. Choose well." },
+            ["first"] = new[] { "First night done. The roof held, and so did you.", "So the doors opened. The rest is only repeating it." },
+            ["hot"] = new[]
+            {
+                "People in uniform are asking about you. Be boring for a while.", "Close early one night. You earn less, and the police lose interest faster.",
+                "I counted three police cars tonight. I stopped counting after that.", "The louder the front door, the more uniforms. Spend something on privacy.",
+                "Too much noise about this place. A quiet night is also worth money.", "Haydar has a price and a short memory. Remember both when it gets this hot."
+            },
+            ["empty"] = new[] { "All night I listened to the clock. It has a nice voice.", "No guests, no trouble, no money. Buy a table people want to sit at." },
+            ["sour"] = new[] { "They left poor and angry. Poor is fine, angry is not.", "Nobody smiled on the way out. Look at your rules, and at your chairs." },
+            ["cards"] = new[] { "The cards went against the house. It happens. Do not chase them.", "Tonight the guests were lucky. Luck goes home, the house stays." },
+            ["rent"] = new[] { "You worked all night for the landlord.", "The walls earned more than you did. Fill them with players." },
+            ["wages"] = new[] { "More staff than guests. Count them again.", "Good people cost money. Too many good people cost everything." },
+            ["power"] = new[] { "The meter was the fastest wheel in the room.", "Everything hums and blinks. Ask yourself what it brings in." },
+            ["upkeep"] = new[] { "Old things ask for money every night. So do I, but I ask nicely.", "Fix it early or pay for it late. You paid for it late." },
+            ["deals"] = new[] { "Everyone had a hand out tonight, and you filled them all.", "Paying people to look away is still a bill. Add it up." },
+            ["star"] = new[] { "You paid a fortune for one song. I must admit, I hummed it home.", "Fame costs more than whisky, and it is gone by morning." },
+            ["trouble"] = new[] { "Trouble has a price, and tonight you paid it.", "The tables did their job. The rest of the night did not." },
+            ["good"] = new[] { "A good night. Count it twice, then hide it.", "Now that is a till. Do not let it make you brave.", "I have waited years to see a drawer this full." },
+            ["calm"] = new[] { "A little more than coffee money. That is how it starts.", "Nothing broke and nobody cried. I call that a good night.", "Slow and steady. The house always has time." },
+            ["happy"] = new[] { "They lost their money and thanked you for it. Never ask why, just keep it up.", "I saw people smile on the way out. They will be back, and so will their money." },
+            [Chat] = new[] { "Luck visits everybody. It only lives with the house.", "My coffee was warm tonight. At my age I write that down too.", "Every night ends the same way, boss. I turn off the lights and you count." }
+        };
+
+        public static readonly string[] All = lines.Values.SelectMany(x => x).ToArray();
 
         /// Bu kadar kâr iyi gecedir, mekân başına.
         const int Good = 400;
-        const float Hot = 60, Sour = 35;
+        const float Hot = 60, Sour = 35, Happy = 70;
 
-        public static string About(NightReport r, int tier)
+        /// Konunun n. cümlesi, bitince başa döner.
+        public static string Line(string topic, int n) => lines.TryGetValue(topic, out var all) ? all[n % all.Length] : Line(Chat, n);
+
+        /// O gecenin en önemli konusu.
+        public static string About(NightReport r, int tier) => Line(Topics(r, tier)[0], r.night);
+
+        /// Bu gece söylenecek konu. before: son söylenen konu, times: kaç gecedir üst üste söylendiği.
+        public static string Next(NightReport r, int tier, string before, int times)
         {
-            var lines = Pick(r, new ReportSheet(r), tier);
-            return lines[r.night % lines.Length];
+            var all = Topics(r, tier);
+            return times >= InARow && all[0] == before ? all[1] : all[0];
         }
 
-        static string[] Pick(NightReport r, ReportSheet s, int tier)
+        /// Bu geceye uyan konular, en önemlisi başta. Sonunda hep Chat vardır: en az iki konu olur.
+        public static List<string> Topics(NightReport r, int tier)
         {
-            if (r.notes.Exists(n => n.StartsWith(Costs.NotPaid))) return unpaid;
-            if (r.notes.Exists(n => n.StartsWith(Debt.MissedNote))) return late;
-            if (r.End(Stat.Cash) < 0) return broke;
-            if (r.night <= 1) return first;
-            if (r.End(Stat.Heat) >= Hot) return hot;
-            if (s.income.Count == 0) return empty;
-            if (r.End(Stat.Satisfaction) < Sour) return sour;
-            if (s.Night >= Good * tier) return good;
-            if (s.Night >= 0) return calm;
-            if (s.income.Sum(x => x.amount) < 0) return cards;
+            var s = new ReportSheet(r);
+            var all = new List<string>();
+            void Say(bool fits, string topic) { if (fits) all.Add(topic); }
+
+            Say(r.notes.Exists(n => n.StartsWith(Costs.NotPaid)), "unpaid");
+            Say(r.notes.Exists(n => n.StartsWith(Debt.MissedNote)), "late");
+            Say(r.End(Stat.Cash) < 0, "broke");
+            Say(r.night <= 1, "first");
+            Say(r.End(Stat.Heat) >= Hot, "hot");
+            Say(s.income.Count == 0, "empty");
+            Say(r.End(Stat.Satisfaction) < Sour, "sour");
+            all.Add(Money(s, tier));
+            Say(r.End(Stat.Satisfaction) >= Happy && s.income.Count > 0, "happy");
+            all.Add(Chat);
+            return all;
+        }
+
+        static string Money(ReportSheet s, int tier)
+        {
+            if (s.Night >= Good * tier) return "good";
+            if (s.Night >= 0) return "calm";
+            if (s.income.Sum(x => x.amount) < 0) return "cards";
 
             var worst = s.costs.Concat(s.events).Concat(s.venues).OrderBy(x => x.amount).First();
             return worst.name switch
             {
-                Costs.Rent => rent,
-                Costs.Wages => wages,
-                Costs.Power => power,
-                ReportSheet.Upkeep => upkeep,
-                ReportSheet.Deals => deals,
-                StarNight.Fee => star,
-                _ => trouble
+                Costs.Rent => "rent",
+                Costs.Wages => "wages",
+                Costs.Power => "power",
+                ReportSheet.Upkeep => "upkeep",
+                ReportSheet.Deals => "deals",
+                StarNight.Fee => "star",
+                _ => "trouble"
             };
         }
     }
 
     /// Gece raporu: Kara Necmi'nin defteri. Solda para, sağda sözü, göstergeler ve ilgilenilen olaylar.
-    public class ReportScreen : GameSystem
+    public class ReportScreen : GameSystem<ReportScreen.Save>
     {
+        /// Bir konunun kaç kere açıldığı.
+        [System.Serializable] public class Told { public string topic; public int n; }
+
+        /// Necmi'nin son konusu: hangi gece söyledi, konunun kaçıncı cümlesiydi, kaç gecedir üst üste aynı konu.
+        [System.Serializable] public class Save { public string topic = ""; public int night, line, times; public List<Told> told = new(); }
+
         // ---------- çözülen olaylar ----------
         Events watched;
         OpenCard card; // sonucu deftere yazılmış ya da hâlâ soran kart
@@ -151,11 +191,17 @@ namespace Casino.Tycoon
 
         void Watch()
         {
+            // ekran çizilmese de (atlanan gece) her gecenin konusu sırayla seçilsin
+            G.PhaseChanged -= Speak;
+            G.PhaseChanged += Speak;
+
             var events = G.Find<Events>();
             if (events == null || events == watched) return;
             watched = events;
             events.Changed += Look;
         }
+
+        void Speak() { if (G.Phase == Phase.Report && G.Report is { } r) Words(r); }
 
         void Look()
         {
@@ -187,9 +233,58 @@ namespace Casino.Tycoon
         static readonly (Stat stat, string name)[] gauges =
             { (Stat.Reputation, "Reputation"), (Stat.Heat, "Heat"), (Stat.Satisfaction, "Satisfaction"), (Stat.Trust, "Customer trust") };
 
+        public const string Title = "Last night";
+
+        /// Sol menüdeki düğme: dünkü raporu gündüz de açar. Gün ilerlemez.
+        public override void BuildUI(TycoonHud hud)
+        {
+            VisualElement button = null;
+            button = hud.MenuButton(Ico.Book, Title, () =>
+            {
+                if (G.Report is not { } r) { Sfx.Play("no"); Hud.I.Toast("No night to look back on yet"); return; }
+                Sfx.Play("paper");
+                hud.Sheet(Title, page => Draw(page, r, "Close", hud.CloseWindow));
+            });
+            void Look() => button.EnableInClassList("off", G.Report == null);
+            G.PhaseChanged += Look;
+            Look();
+        }
+
+        public override void Dev(DevMenu m)
+        {
+            m.Row("Profit, last nights", () => G.Core.week.Count == 0 ? "-" : string.Join(", ", G.Core.week.Select(p => Lang.Money(p))));
+            m.Row("Necmi talks about", () => Data.topic == "" ? "-" : $"{Data.topic}, {Data.times} in a row");
+        }
+
         public override bool DrawPage(Phase phase, VisualElement page)
         {
             if (phase != Phase.Report || G.Report is not { } r) return false;
+            Draw(page, r, "Next day", G.NextDay);
+            return true;
+        }
+
+        /// Necmi'nin bu rapordaki sözü. Bir kere seçilir: rapor yeniden açılınca da kayıttan sonra da aynı kalır.
+        public string Words(NightReport r)
+        {
+            if (Data.night != r.night)
+            {
+                bool row = Data.night == r.night - 1;
+                string topic = Necmi.Next(r, PlaceOf(r)?.tier ?? 1, Data.topic, row ? Data.times : 0);
+                (Data.times, Data.topic, Data.night) = (row && topic == Data.topic ? Data.times + 1 : 1, topic, r.night);
+
+                // konunun cümleleri sırayla gelir, bitmeden başa dönmez; hangisinden başlandığı oyundan oyuna değişir
+                var told = Data.told.Find(t => t.topic == topic);
+                if (told == null) Data.told.Add(told = new Told { topic = topic });
+                Data.line = G.Core.seed % 60 + told.n++;
+            }
+            return Necmi.Line(Data.topic, Data.line);
+        }
+
+        /// Rapor hangi mekânın gecesi? Taşınılan sabah dün gece hâlâ eskisinindir.
+        public VenueData PlaceOf(NightReport r) => G.Core.past.FindLast(v => v.moved <= r.night && r.night < v.left) ?? G.Venue;
+
+        void Draw(VisualElement page, NightReport r, string next, System.Action act)
+        {
             var sheet = new ReportSheet(r);
             page.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/Report"));
 
@@ -200,7 +295,7 @@ namespace Casino.Tycoon
 
             var head = TycoonHud.Box("rp-head", body);
             head.Add(Hud.Text($"Night {r.night}", "rp-title"));
-            head.Add(Hud.Text(G.Venue?.name ?? "", "rp-place"));
+            head.Add(Hud.Text(PlaceOf(r)?.name ?? "", "rp-place"));
 
             var cols = TycoonHud.Box("rp-cols", body);
             Money(TycoonHud.Box("rp-money", cols), sheet, r);
@@ -209,8 +304,9 @@ namespace Casino.Tycoon
             Gauges(side, r);
             Solved(side, r);
 
-            body.Add(Hud.Btn(null, "Next day", G.NextDay, null, "paper-btn rp-next"));
-            return true;
+            var foot = TycoonHud.Box("rp-foot", body);
+            if (G.Core.week.Count > 1) foot.Add(new WeekLine(G.Core.week, r.night));
+            foot.Add(Hud.Btn(null, next, act, null, "paper-btn rp-next"));
         }
 
         void Money(VisualElement col, ReportSheet s, NightReport r)
@@ -294,7 +390,7 @@ namespace Casino.Tycoon
             TycoonHud.Box("rp-face", box).style.backgroundImage = Portraits.Of("event " + look.Key, () => look);
             var text = TycoonHud.Box("rp-words", box);
             text.Add(Hud.Text(EventTexts.Name(Speaker.Necmi), "rp-who"));
-            text.Add(Hud.Text(Necmi.About(r, G.Venue?.tier ?? 1), "rp-line"));
+            text.Add(Hud.Text(Words(r), "rp-line"));
             foreach (var note in r.notes) col.Add(Hud.Text(note, "rp-note"));
             foreach (var note in r.good)
             {

@@ -7,6 +7,11 @@
 .ev-who { font-size: 17px; color: #8A6A2B; margin: 0; padding: 0; }
 .ev-title { font-size: 14px; color: #7B8894; margin: 1px 0 0 0; padding: 0; }
 .ev-line { font-size: 23px; color: #1F2D3B; margin: 10px 0 4px 0; padding: 0; white-space: normal; }
+/* seçimin değiştirdiği göstergeler */
+.ev-changes { flex-direction: row; flex-wrap: wrap; margin-top: 4px; }
+.ev-change { font-size: 17px; margin: 0 8px 4px 0; padding: 3px 10px; border-radius: 7px; }
+.ev-change.good { background-color: #D5EEDF; color: #1D6B40; }
+.ev-change.bad { background-color: #F8DADD; color: #A32D3B; }
 .ev-opts { align-items: stretch; margin-top: 10px; }
 .ev-people { max-height: 270px; }
 

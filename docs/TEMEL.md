@@ -561,9 +561,9 @@ Bu ikisi örnek, sayıları ve etkileri kendi işinde belirle. Depoda çalışan
 
 - Göstergeler yine yalnız `G.Add` ile değişir. Kartta seçilen seçeneğe `Choose` bakar ve `Outcome` döner: `Done`, `Failed` (tutmadı yazısı), `Again` (kalanlar yeniden sorulur), `Later` (yazı yok, sonucu sonra).
 - Olayın **kaydedilecek verisi** varsa (borç, günler sonra gelen sonuç) onu ayrı bir `GameSystem<T>` yaz; olay sınıfı kayda girmez.
-- Sabit geceler `EventCalendar` içinde.
+- Sabit geceler ve kahvehanenin sıralı hikâyesi (`StoryOn`, 10. grup) `EventCalendar` içinde.
 - Başka bir sistemden başlatmak: `G.Find<Events>().Start("2.1")` (anlık), `.Open("6.4")` (kart).
-- Denemek: **F1** menüsünde 44 olayın düğmesi var; yazılmayanlar "Not made yet" der.
+- Denemek: **F1** menüsünde 47 olayın düğmesi var; yazılmayanlar "Not made yet" der.
 
 ## Borç
 

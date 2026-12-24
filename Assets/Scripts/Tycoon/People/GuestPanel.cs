@@ -75,9 +75,10 @@ namespace Casino.Tycoon
         void ThrowOut(Guest g)
         {
             if (g.why != Leave.None || G.Find<HiddenGuests>() is not { } hidden) return;
-            bool cheat = hidden.ThrowOut(g);
+            bool cheat = false;
+            var lost = StatChanges.During(G, () => cheat = hidden.ThrowOut(g));
             Hide();
-            if (Hud.I) Hud.I.Toast(cheat ? "It was a cheat. The money is back." : "Wrong guest. People will talk.", cheat);
+            if (Hud.I) Hud.I.Toast(cheat ? "It was a cheat. The money is back." : ("Wrong guest. " + StatChanges.Sentence(lost)).TrimEnd(), cheat);
         }
 
         void Hide()
