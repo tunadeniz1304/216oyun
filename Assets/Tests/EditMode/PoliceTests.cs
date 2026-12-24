@@ -219,11 +219,11 @@ namespace Casino.Tests
         [Test] public void Without_a_raid_a_skipped_night_ends() { Open(heat: 0); Assert.IsTrue(g.SkipNight()); Assert.AreEqual(Phase.Report, g.Phase); }
 
         // ---------- 5.1 komiser ----------
-        [TestCase(1)] [TestCase(2)] [TestCase(3)] public void Paying_Haydar_cools_the_place_down(int tier)
+        [TestCase(1, 5)] [TestCase(2, 10)] [TestCase(3, 20)] public void Paying_Haydar_cools_the_place_down(int tier, int cooler)
         {
             Open(tier); Assert.IsNull(events.Try("5.1")); int price = Option("pay").cost;
             Assert.AreEqual(PoliceNumbers.Haydar[tier - 1], price); StringAssert.Contains(Lang.Money(price), events.Card.line);
-            events.Pick("pay"); Assert.AreEqual(4000 - price, g.Cash); Assert.AreEqual(50 - price / 200 * 5, g.Get(Stat.Heat)); // her $200, 5 ısı
+            events.Pick("pay"); Assert.AreEqual(4000 - price, g.Cash); Assert.AreEqual(50 - cooler, g.Get(Stat.Heat)); // bedel artsa da etkisi aynı (#439)
         }
         [Test] public void Refusing_him_brings_heat_and_trust()
         {

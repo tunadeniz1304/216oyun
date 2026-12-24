@@ -26,7 +26,7 @@ namespace Casino.Tycoon
         {
             if (key == "pay")
             {
-                G.Add(Stat.Heat, -PoliceNumbers.BribeHeat(Price, Goals.Has(VenueDefs.FiveQuietNights)), "Haydar looks away");
+                G.Add(Stat.Heat, -PoliceNumbers.BribeHeat(G.Venue.tier, Goals.Has(VenueDefs.FiveQuietNights)), "Haydar looks away");
                 Police.Rumour(PoliceNumbers.RumourPaid);
             }
             else if (key == "close")

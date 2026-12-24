@@ -12,6 +12,9 @@ namespace Casino.Tycoon
         /// Zam miktarı. 3.2 de aynı zammı verir.
         public static int RaiseOf(int wage) => Mathf.Max(LeastRaise, Mathf.RoundToInt(wage * RaiseShare));
 
+        /// Düğme yazısının sonu: " (+$7 a night)".
+        public static string RaiseNote(int wage) => $" (+{Lang.Money(RaiseOf(wage))} a night)";
+
         public override string Id => "3.1";
         Staff Staff => G.Find<Staff>();
         bool Old(Worker w) => G.Night - w.hired >= Waited;
@@ -36,7 +39,11 @@ namespace Casino.Tycoon
 
         public override string SpeakerName => who.name;
         public override Look MakeFace() => who.MakeLook();
-        public override string Fill(string text) => text.Replace("{name}", who.name);
+        public override string Fill(string text)
+        {
+            string raise = text == Text.Option("accept").label ? RaiseNote(who.wage) : ""; // tutar düğmenin üstünde yazsın
+            return text.Replace("{name}", who.name) + raise;
+        }
         public override int Cost(string key) => key == "bonus" ? who.wage * BonusNights : 0;
 
         public override Outcome Choose(string key)
