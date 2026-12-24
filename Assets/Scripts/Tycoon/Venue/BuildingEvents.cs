@@ -13,9 +13,10 @@ namespace Casino.Tycoon
         public const int WheelTrust = 5;
         // 2.5 tesisat: eski borularla ihtimal iki katıdır (VenueNumbers.BurstsWithOldPipes)
         public const float PipeChance = .04f, PipeSeconds = 25;
-        public static readonly int[] Plumber = { 80, 160, 320 };
+        // Bedeller üç mekânın gecelik kârıyla orantılı (#547).
+        public static readonly int[] Plumber = { 50, 300, 1200 };
         // 2.6 komşu
-        public static readonly int[] Soundproofing = { 400, 800, 1600 }, Gift = { 60, 200, 700 };
+        public static readonly int[] Soundproofing = { 200, 1200, 4800 }, Gift = { 50, 300, 1200 };
         public const int GiftNights = 7, NoiseHeat = 8;
         // 2.8 kira
         public const float RaiseShare = .2f;

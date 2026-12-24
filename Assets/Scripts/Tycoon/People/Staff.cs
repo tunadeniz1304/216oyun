@@ -63,6 +63,9 @@ namespace Casino.Tycoon
         /// Çalışanın sadakati değişti: kişi ve gerçek fark.
         public event Action<Worker, int> LoyaltyChanged;
 
+        int Tier => G.Venue?.tier ?? 1;
+        static int CurrentTier => Game.I?.Venue?.tier ?? 1;
+
         public IReadOnlyList<Worker> All => Data.workers;
         public bool Has(Role r) => Count(r) > 0;
         /// En az bir gece çalışmış (bugün işe alınmamış) bu rolde çalışan var mı?
@@ -119,6 +122,7 @@ namespace Casino.Tycoon
         public override void MovedIn()
         {
             Data.pools.Clear(); // adaylar yeniden çekilir
+            foreach (var w in Data.workers) w.wage = WageFor(w, w.skill, Tier);
             GiveApprentice();
             Changed?.Invoke();
         }
@@ -135,7 +139,7 @@ namespace Casino.Tycoon
             if (Data.gotApprentice || G.Venue == null) return;
             var w = NewWorker(Role.Dealer, 1);
             w.apprentice = true;
-            w.wage = StaffTuning.ApprenticeWage;
+            w.wage = StaffTuning.ApprenticeWageOf(Tier);
             w.loyalty = StaffTuning.ApprenticeLoyalty;
             w.hired = G.Night;
             Data.workers.Add(w);
@@ -180,7 +184,7 @@ namespace Casino.Tycoon
         Worker NewWorker(Role r, int skill)
         {
             var dice = G.Dice("hire" + Data.nextId);
-            var w = new Worker { id = Data.nextId++, role = r.ToString(), skill = skill, wage = StaffTuning.Wage(r, skill), pianist = r == Role.Singer && NeedsPianist };
+            var w = new Worker { id = Data.nextId++, role = r.ToString(), skill = skill, wage = StaffTuning.Wage(r, skill, Tier), pianist = r == Role.Singer && NeedsPianist };
             w.loyalty = dice.Next(StaffTuning.HireLoyaltyMin, StaffTuning.HireLoyaltyMax + 1);
             w.look = dice.Next();
             w.name = FreeName(dice);
@@ -205,8 +209,9 @@ namespace Casino.Tycoon
         /// Yeni adaylar. Para yetmezse hiçbir şey değişmez.
         public bool Refresh(Role r)
         {
-            if (G.Cash < StaffTuning.RefreshPrice) return false;
-            G.Add(Stat.Cash, -StaffTuning.RefreshPrice, "Job ad");
+            int price = StaffTuning.RefreshPriceOf(Tier);
+            if (G.Cash < price) return false;
+            G.Add(Stat.Cash, -price, "Job ad");
             var pool = PoolOf(r);
             pool.list.Clear();
             pool.filled = false;
@@ -230,7 +235,7 @@ namespace Casino.Tycoon
         }
 
         /// İşe alım bedeli. Hiç krupiye yokken ilk krupiye bedavadır: parasız oyuncu kilitlenmez.
-        public int HireFee(Worker w) => w == null || w.Role == Role.Dealer && Count(Role.Dealer) == 0 ? 0 : StaffTuning.HireFee(w.Role, w.skill);
+        public int HireFee(Worker w) => w == null || w.Role == Role.Dealer && Count(Role.Dealer) == 0 ? 0 : StaffTuning.HireFee(w.Role, w.skill, Tier);
 
         /// null: bu aday işe alınabilir.
         public string WhyCannotHire(Role r, int index)
@@ -377,14 +382,15 @@ namespace Casino.Tycoon
         }
 
         /// Çalışanın verilen yetenekteki gecelik maaşı. Çırak 1. yetenekte indirimli başlar, geliştikçe diğerleriyle eşitlenir.
-        public static int WageFor(Worker w, int skill) =>
-            (w.apprentice && skill <= 1 ? StaffTuning.ApprenticeWage : StaffTuning.Wage(w.Role, skill)) + w.raise;
+        public static int WageFor(Worker w, int skill) => WageFor(w, skill, CurrentTier);
+        public static int WageFor(Worker w, int skill, int tier) =>
+            (w.apprentice && skill <= 1 ? StaffTuning.ApprenticeWageOf(tier) : StaffTuning.Wage(w.Role, skill, tier)) + w.raise;
 
         /// Bir üst yetenekteki gecelik maaş.
         public static int NextWage(Worker w) => w.skill >= StaffTuning.MaxLevel ? w.wage : WageFor(w, w.skill + 1);
 
         /// Bir yetenek puanı eğitimin bedeli.
-        public static int TrainPrice(Worker w) => StaffTuning.TrainPrice(w.Role, w.skill);
+        public static int TrainPrice(Worker w) => StaffTuning.TrainPrice(w.Role, w.skill, CurrentTier);
 
         /// null: çalışan bugün eğitilebilir.
         public string WhyNotTrain(Worker w)

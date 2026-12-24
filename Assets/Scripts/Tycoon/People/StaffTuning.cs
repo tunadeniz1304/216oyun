@@ -9,6 +9,11 @@ namespace Casino.Tycoon
         public static readonly Role[] Roles = { Role.Dealer, Role.Guard, Role.Waiter, Role.Janitor, Role.Technician, Role.Bartender, Role.Doorman, Role.Manager, Role.Accountant, Role.Singer };
 
         public const int Candidates = 3, RefreshPrice = 20, MaxLevel = 5;
+        /// Mekâna göre yeni aday ilanı bedeli (#547).
+        public static readonly int[] RefreshPrices = { 20, 100, 400 };
+        public static int RefreshPriceOf(int tier) => StaffEventTuning.ByTier(RefreshPrices, tier);
+        /// 1. mekândan gelen rollerin mekân basamağına göre maaş çarpanı (#547).
+        public static readonly float[] WageScale = { 1f, 2f, 4f };
         public const int ApprenticeWage = 15, ApprenticeLoyalty = 5;
         public const int HireLoyaltyMin = 2, HireLoyaltyMax = 4;
         public const float QuitChance = .5f;
@@ -93,18 +98,37 @@ namespace Casino.Tycoon
             _ => (150, 400)
         };
 
-        /// Bir gecelik maaş: yetenekle doğrusal artar.
-        public static int Wage(Role r, int skill)
+        /// Rolün verilen mekândaki maaş çarpanı. 2. ve 3. mekânda açılan uzman roller kendi basamağından büyür.
+        public static float WageScaleOf(Role r, int tier)
+        {
+            int i = Mathf.Clamp(tier, 1, 3) - 1;
+            return r switch
+            {
+                Role.Accountant => i == 0 ? 1f : i == 1 ? 1.5f : 3.5f,
+                Role.Manager => i < 2 ? 1f : 2f,
+                Role.Singer => i < 2 ? 1f : 1.5f,
+                _ => WageScale[i]
+            };
+        }
+
+        /// Çırağın verilen mekândaki 1. yetenek maaşı.
+        public static int ApprenticeWageOf(int tier) => Mathf.RoundToInt(ApprenticeWage * WageScaleOf(Role.Dealer, tier));
+
+        /// Bir gecelik maaş: yetenekle doğrusal artar, mekân basamağıyla ölçeklenir.
+        public static int Wage(Role r, int skill) => Wage(r, skill, 1);
+        public static int Wage(Role r, int skill, int tier)
         {
             var (min, max) = Range(r);
-            return Mathf.RoundToInt(Mathf.Lerp(min, max, (skill - 1f) / (MaxLevel - 1)));
+            return Mathf.RoundToInt(Mathf.Lerp(min, max, (skill - 1f) / (MaxLevel - 1)) * WageScaleOf(r, tier));
         }
 
         /// İşe alımda peşin ödenen başlangıç bedeli: yarım gecelik maaş, en az HireFeeMin.
-        public static int HireFee(Role r, int skill) => Mathf.Max(HireFeeMin, Mathf.RoundToInt(Wage(r, skill) * HireFeeShare));
+        public static int HireFee(Role r, int skill) => HireFee(r, skill, 1);
+        public static int HireFee(Role r, int skill, int tier) => Mathf.Max(HireFeeMin, Mathf.RoundToInt(Wage(r, skill, tier) * HireFeeShare));
 
         /// Bir çalışanı bir yetenek puanı eğitmenin bedeli.
-        public static int TrainPrice(Role r, int skill) => skill >= MaxLevel ? 0 : Wage(r, skill + 1) * TrainNights;
+        public static int TrainPrice(Role r, int skill) => TrainPrice(r, skill, 1);
+        public static int TrainPrice(Role r, int skill, int tier) => skill >= MaxLevel ? 0 : Wage(r, skill + 1, tier) * TrainNights;
 
         /// En çok kaç kişi. Barmen salondaki bar sayısıyla sınırlı, krupiye sınırsız.
         public static int Max(Role r) => r switch

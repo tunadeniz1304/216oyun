@@ -31,7 +31,7 @@ namespace Casino.Tests
         void Go(int tier)
         {
             Assert.IsNull(g.Find<Moving>().Jump(tier));
-            g.Set(Stat.Cash, 40000, "test");
+            g.Set(Stat.Cash, tier == 3 ? 80000 : 40000, "test");
         }
         void Casino() { New(); Go(3); }
         void Water() => Assert.IsTrue(g.Find<Renovation>().Buy(Renovation.Of(RenovationKind.Water)));
@@ -117,7 +117,7 @@ namespace Casino.Tests
             Assert.AreEqual(7, Rooms.Limit);
             Assert.AreEqual(9, Three.rooms, "ana salon, ön yüz ve yedi oda");
             var front = Rooms.Def(RoomKind.Front);
-            Assert.AreEqual(("Hotel front", 3000, 50, true), (front.name, front.price, front.rent, front.outside));
+            Assert.AreEqual(("Hotel front", 9000, 200, true), (front.name, front.price, front.rent, front.outside));
             Water();
             float privacy = Total("Privacy");
             Buy(RoomKind.Front);
@@ -128,7 +128,7 @@ namespace Casino.Tests
             Assert.AreEqual(hall.xMin, lots[0].xMin, .001f);
             Assert.AreEqual(hall.xMax, lots[^1].xMax, .001f, "yedi oda ön kenarı tam doldurur");
             for (int i = 1; i < lots.Length; i++) Assert.AreEqual(HallPlan.Wall, lots[i].xMin - lots[i - 1].xMax, .001f);
-            Assert.AreEqual(15 + 200 + 40 + 120 + 80 + 30 + 20 + 50, Rooms.Rent);
+            Assert.AreEqual(120 + 600 + 320 + 350 + 240 + 90 + 60 + 200, Rooms.Rent);
             foreach (var r in Rooms.OnSale) Assert.AreEqual("Already yours", Shop.WhyNot(r));
         }
 
