@@ -115,9 +115,7 @@ namespace Casino.Tycoon
         bool Asks(Worker w)
         {
             var events = G.Find<Events>();
-            if (events == null || Caught != null) return false;
-            var seen = events.Data.seen.Find(s => s.id == "3.2");
-            if (seen != null && G.Night - seen.night < StaffEventTuning.CardGap) return false;
+            if (events == null || Caught != null || !events.Rested("3.2", StaffEventTuning.CardGap)) return false;
 
             Caught = w;
             if (events.Open("3.2")) return true;

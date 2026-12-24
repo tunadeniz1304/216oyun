@@ -98,7 +98,7 @@ namespace Casino.Tycoon
         CityNights City => G.Find<CityNights>();
 
         /// Çalışan televizyon varsa maç onda izlenir, gece normaldir.
-        public override bool CanHappen() => City != null && !City.HasTv;
+        public override bool CanHappen() => City != null && !City.HasTv && !Unspoken;
         public override bool Prepare() => CanHappen();
 
         public override void Shown() => City.Data.derby = G.Night;
@@ -162,11 +162,18 @@ namespace Casino.Tycoon
 
         public override bool CanHappen() => Learners().Count > 0;
         public override bool Prepare() => CanHappen();
-        public override string Fill(string text) => text.Replace("{cost}", Lang.Money(Price));
+        public override string Fill(string text) => text == Text.Option("pay").label
+            ? $"{text}. Skill and wage go up for good" : text.Replace("{cost}", Lang.Money(Price));
         public override int Cost(string key) => key == "pay" ? Price : 0;
 
+        /// Dersten sonraki gecelik maaş; Staff.AddSkill ile aynı kural. Çırağın maaşı değişmez.
+        static int WageAfter(Worker w) => w.apprentice ? w.wage : StaffTuning.Wage(w.Role, w.skill + 1) + w.raise;
+        static string Pay(Worker w) => WageAfter(w) is var after && after == w.wage
+            ? $"wage stays {Lang.Money(after)}" : $"wage {Lang.Money(w.wage)} to {Lang.Money(after)}";
+
+        /// Kişi seçilmeden önce yeni yeteneği ve yeni maaşı da yazar.
         public override List<(string key, string label)> Ask(string key) => key != "pay" ? null :
-            Learners().ConvertAll(w => (w.id.ToString(), $"{w.name}, {StaffTuning.Title(w)}, skill {w.skill}"));
+            Learners().ConvertAll(w => (w.id.ToString(), $"{w.name}, {StaffTuning.Title(w)}: skill {w.skill} to {w.skill + 1}, {Pay(w)}"));
 
         /// key: "refuse" ya da seçilen kişinin numarası.
         public override Outcome Choose(string key)
@@ -186,7 +193,8 @@ namespace Casino.Tycoon
         CityNights City => G.Find<CityNights>();
         Staff Staff => G.Find<Staff>();
 
-        public override bool Prepare() => City != null;
+        /// Fazla maaşı isteyen personeldir: çalışan yoksa kart gelmez.
+        public override bool Prepare() => City != null && !Unspoken;
 
         public override void Shown() => City.Data.holiday = G.Night;
 

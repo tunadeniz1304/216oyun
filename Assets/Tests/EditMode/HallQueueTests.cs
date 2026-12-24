@@ -51,6 +51,8 @@ namespace Casino.Tests
                 world.data = g.Venue.hall; world.data.room.w = 14; world.data.room.d = 12;
                 world.nav.Rebuild(world.data.room, world.items.Values.SelectMany(p => p.NavBlocks()));
             }
+            // kapıya bakan yokken birikmelerin yarısı simge olmaz (#552): ilkinin simge olduğu bir tohum
+            for (g.Core.seed = 1; g.Dice("queue 0").NextDouble() >= HallTuning.QueueShownCasino; g.Core.seed++) { }
             Assert.IsTrue(g.OpenNight(), g.WhyClosed());
             Seats(0);
         }
@@ -171,14 +173,13 @@ namespace Casino.Tests
 
         [TestCase(Role.Doorman)]
         [TestCase(Role.Manager)]
+        [TestCase(Role.Waiter)] // #552
         public void A_free_owner_takes_the_queue_without_an_icon(Role role)
         {
             var live = QueueWith(role);
             Assert.IsTrue(live.Quiet, "simge çıkmaz");
             Assert.AreEqual(role, live.helper.role);
         }
-
-        [Test] public void A_waiter_does_not_hide_the_queue() => Assert.IsFalse(QueueWith(Role.Waiter).Quiet);
 
         /// 20 gecede kaç kuyruk simgesi çıktı.
         int QueueIcons(int tier)
@@ -201,7 +202,7 @@ namespace Casino.Tests
             int before = QueueIcons(2);
             Game.Close();
             int casino = QueueIcons(3);
-            Assert.GreaterOrEqual(before, 20);
+            Assert.That(before, Is.InRange(12, 28), "iki birikmeden biri");
             Assert.That(casino, Is.InRange(before / 4, before * 3 / 4), $"kulüp {before}, kumarhane {casino}");
         }
     }
