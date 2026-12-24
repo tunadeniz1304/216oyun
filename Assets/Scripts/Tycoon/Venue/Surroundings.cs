@@ -26,6 +26,7 @@ namespace Casino.Tycoon
         readonly List<Light> lamps = new();
         readonly List<(Material mat, float share)> faded = new();
         Material glow;
+        StreetLife life;
         Color glowColor;
         string key;
         float night;
@@ -54,6 +55,7 @@ namespace Casino.Tycoon
             faded.Clear();
             lamps.Clear();
             root = null;
+            life = null;
             glow = null;
             key = null;
         }
@@ -66,10 +68,12 @@ namespace Casino.Tycoon
             root.transform.SetParent(transform, false);
             glow = Instantiate(Resources.Load<Material>("Mats/Glow"));
             glowColor = glow.GetColor(Base);
-            Spawn("Ground", site.ground, Ground);
-            Spawn("Props", site.props, Props);
+            Material ground = Faded(Ground), props = Faded(Props);
+            Spawn("Ground", site.ground, ground);
+            Spawn("Props", site.props, props);
             var far = Faded(Tall);
             for (int i = 0; i < 4; i++) tall[i] = site.tall[i].Empty ? null : Spawn("Tall" + i, site.tall[i], far);
+            life = StreetLife.Of(root, site, ground, props, glow, System.Array.ConvertAll(tall, t => t ? t.transform : null));
             foreach (var at in site.lamps)
             {
                 var l = new GameObject("Lamp").AddComponent<Light>();
@@ -90,7 +94,6 @@ namespace Casino.Tycoon
             faded.Add((m, share));
             return m;
         }
-        void Spawn(string name, MeshKit kit, float share) => Spawn(name, kit, Faded(share));
         GameObject Spawn(string name, MeshKit kit, Material m)
         {
             var g = Mats.Spawn(name, kit, root.transform, default, false);
@@ -113,7 +116,9 @@ namespace Casino.Tycoon
                 m.SetColor(Base, new Color(g, g, g));
                 m.SetColor(Emission, bg * (1 - share));
             }
-            glow.SetColor(Base, glowColor * (Glow * Mathf.Lerp(GlowByDay, 1, night)));
+            var lit = glowColor * (Glow * Mathf.Lerp(GlowByDay, 1, night));
+            glow.SetColor(Base, lit);
+            if (life) life.Light(lit, night);
             foreach (var l in lamps) l.intensity = 4 * night;
             for (int i = 0; i < 4; i++) if (tall[i]) tall[i].SetActive(W.room.IsHigh(i));
         }

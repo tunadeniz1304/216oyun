@@ -41,7 +41,7 @@ namespace Casino
                     if (fix != null && hi && i == 0) WornParts.Wires(kit, -e, e, fix.power, old); if (fix != null && hi && i == 1) WornParts.Pipes(kit, -e, e, fix.water, old);
                     var g = Mats.Spawn((hi ? "High" : "Low") + i, kit, root.transform, pos); g.transform.localRotation = rot; (hi ? high : low)[i] = g; if (club && !(grown && i == 2)) ClubShell.Neon(g.transform, i, e, hi); if (casino && !(grown && i == 2)) CasinoShell.Glow(g.transform, i, e, hi, fix);
                 }
-                if (door) { var kit = new MeshKit(); if (old) OldDoor(kit, fix); else if (club) ClubShell.Door(kit, fix); else Door(kit, fix); if (club && fix is { front: true }) Shapes.ClubFront(kit, T); else if (casino && fix is { front: true }) Shapes.HotelFront(kit, T); else if (fix is { paint: true }) Shapes.DoorSign(kit, old ? 2.31f : 2.35f, T / 2, old); var g = Mats.Spawn("Door", kit, root.transform, pos); g.transform.localRotation = rot; if (club) ClubShell.DoorNeon(g.transform, fix is { front: true }); if (casino) CasinoShell.DoorGlow(g.transform, fix); }
+                if (door) { var kit = new MeshKit(); bool moves = GameMode.HouseEdge; /* eski modlarda kanatlar açık durur */ if (old) OldDoor(kit, fix, !moves); else if (club) ClubShell.Door(kit, fix, !moves); else Door(kit, fix, !moves); if (club && fix is { front: true }) Shapes.ClubFront(kit, T); else if (casino && fix is { front: true }) Shapes.HotelFront(kit, T); else if (fix is { paint: true }) Shapes.DoorSign(kit, old ? 2.31f : 2.35f, T / 2, old); var g = Mats.Spawn("Door", kit, root.transform, pos); g.transform.localRotation = rot; if (moves) Tycoon.DoorLeaves.Hang(g.transform, (leaf, side) => { if (old) OldLeaf(leaf, side, fix); else if (club) ClubShell.Leaf(leaf, side, fix); else Leaf(leaf, side); }); if (club) ClubShell.DoorNeon(g.transform, fix is { front: true }); if (casino) CasinoShell.DoorGlow(g.transform, fix); }
             }
             if (grown) RoomParts.Inner(root.transform, l); if (club) ClubShell.Lights(root.transform, l); if (casino) CasinoShell.Lights(root.transform, l);
             Refresh(World.I.WallsDown);
@@ -67,15 +67,16 @@ namespace Casino
             k.Box(new Vector3(0, (y0 + h) / 2, .005f), new Vector3(w, h - y0, .02f), wall, .002f); k.Box(new Vector3(0, h - .06f, -.012f), new Vector3(w, .07f, .04f), Pal.Gold, .01f);
         }
 
-        internal static void Door(MeshKit k, HallState fix)
+        internal static void Door(MeshKit k, HallState fix, bool leaves = true)
         {
             Pal frame = fix is { paint: false } ? Pal.WoodDark : Pal.Gold; float w = World.DoorWidth, h = 2.2f, z = T / 2; for (int e = -1; e <= 1; e += 2) k.Box(new Vector3(e * (w / 2 + .04f), h / 2, z), new Vector3(.14f, h, T + .08f), frame, .02f); k.Box(new Vector3(0, h + .06f, z), new Vector3(w + .24f, .14f, T + .1f), frame, .02f);
-            // kapı kanatları içeri doğru açık durur
-            for (int e = -1; e <= 1; e += 2)
-            {
-                k.Push(new Vector3(e * (w / 2 - .03f), 0, 0), Quaternion.Euler(0, e * 82, 0)); float s = -e * .42f; k.Box(new Vector3(s, .1f, 0), new Vector3(.82f, .16f, .05f), Pal.GoldDark, .012f); k.Box(new Vector3(s, h - .09f, 0), new Vector3(.82f, .12f, .05f), Pal.GoldDark, .012f); foreach (float q in new[] { -.38f, .38f }) k.Box(new Vector3(s + q, h / 2, 0), new Vector3(.07f, h - .06f, .05f), Pal.GoldDark, .012f);
-                k.GlassPane(new Vector3(s, h / 2, .003f), new Vector3(.7f, 0, 0), new Vector3(0, h - .3f, 0)); k.GlassPane(new Vector3(s, h / 2, -.003f), new Vector3(-.7f, 0, 0), new Vector3(0, h - .3f, 0)); foreach (float q in new[] { -.05f, .05f }) k.Rod(new Vector3(s - e * .28f, .85f, q), new Vector3(s - e * .28f, 1.25f, q), .016f, Pal.Gold, 6); k.Pop();
-            }
+            if (leaves) for (int e = -1; e <= 1; e += 2) { k.Push(new Vector3(e * (w / 2 - .03f), 0, 0), Quaternion.Euler(0, e * 82, 0)); Leaf(k, e); k.Pop(); }
+        }
+        /// Camlı kanat. Menteşesi başlangıçta, e yanından ortaya uzanır.
+        static void Leaf(MeshKit k, int e)
+        {
+            const float h = 2.2f; float s = -e * .42f; k.Box(new Vector3(s, .1f, 0), new Vector3(.82f, .16f, .05f), Pal.GoldDark, .012f); k.Box(new Vector3(s, h - .09f, 0), new Vector3(.82f, .12f, .05f), Pal.GoldDark, .012f); foreach (float q in new[] { -.38f, .38f }) k.Box(new Vector3(s + q, h / 2, 0), new Vector3(.07f, h - .06f, .05f), Pal.GoldDark, .012f);
+            k.GlassPane(new Vector3(s, h / 2, .003f), new Vector3(.7f, 0, 0), new Vector3(0, h - .3f, 0)); k.GlassPane(new Vector3(s, h / 2, -.003f), new Vector3(-.7f, 0, 0), new Vector3(0, h - .3f, 0)); foreach (float q in new[] { -.05f, .05f }) k.Rod(new Vector3(s - e * .28f, .85f, q), new Vector3(s - e * .28f, 1.25f, q), .016f, Pal.Gold, 6);
         }
 
         // ---------- arka oda ----------
@@ -116,11 +117,15 @@ namespace Casino
         {
             const float y = 2.32f, w = .95f, h = .5f; k.Box(new Vector3(x, y, -.002f), new Vector3(w + .16f, h + .16f, .05f), Pal.WoodBlack, .008f); var s = k.S; k.S = Sub.Glow; k.Box(new Vector3(x, y, -.022f), new Vector3(w, h, .02f), Pal.MirrorBlue, .002f); k.S = s; k.Box(new Vector3(x, y - h / 2 - .1f, -.05f), new Vector3(w + .24f, .04f, .12f), Pal.PlasterDark, .008f); for (int i = -2; i <= 2; i++) k.Rod(new Vector3(x + i * w / 5, y - h / 2, -.05f), new Vector3(x + i * w / 5, y + h / 2, -.05f), .014f, Pal.Iron, 6); k.Rod(new Vector3(x - w / 2, y, -.055f), new Vector3(x + w / 2, y, -.055f), .012f, Pal.Iron, 6);
         }
-        static void OldDoor(MeshKit k, HallState fix)
+        static void OldDoor(MeshKit k, HallState fix, bool leaves = true)
+        {
+            float w = World.DoorWidth, h = 2.2f, z = T / 2; for (int e = -1; e <= 1; e += 2) k.Box(new Vector3(e * (w / 2 + .03f), h / 2, z), new Vector3(.12f, h, T + .05f), Pal.WoodBlack, .012f); k.Box(new Vector3(0, h + .05f, z), new Vector3(w + .2f, .12f, T + .06f), Pal.WoodBlack, .012f);
+            if (leaves) for (int e = -1; e <= 1; e += 2) { k.Push(new Vector3(e * (w / 2 - .03f), 0, 0), Quaternion.Euler(0, e * 84, 0)); OldLeaf(k, e, fix); k.Pop(); }
+        }
+        static void OldLeaf(MeshKit k, int e, HallState fix)
         {
             bool bare = fix is { paint: false }; Pal one = bare ? Pal.SlabBrown : Pal.GreenDark, two = bare ? Pal.Leather : Pal.LeafDark, bar = bare ? Pal.LeatherDark : Pal.GreenDark;
-            float w = World.DoorWidth, h = 2.2f, z = T / 2; for (int e = -1; e <= 1; e += 2) k.Box(new Vector3(e * (w / 2 + .03f), h / 2, z), new Vector3(.12f, h, T + .05f), Pal.WoodBlack, .012f); k.Box(new Vector3(0, h + .05f, z), new Vector3(w + .2f, .12f, T + .06f), Pal.WoodBlack, .012f);
-            for (int e = -1; e <= 1; e += 2) { k.Push(new Vector3(e * (w / 2 - .03f), 0, 0), Quaternion.Euler(0, e * 84, 0)); float s = -e * .42f; for (int i = 0; i < 5; i++) k.Box(new Vector3(s - .34f + i * .17f, h / 2, 0), new Vector3(.162f, h - .04f, .045f), i % 2 == 0 ? one : two, .006f); foreach (float y in new[] { .3f, 1.1f, 1.9f }) k.Box(new Vector3(s, y, 0), new Vector3(.84f, .12f, .075f), bar, .01f); k.Box(new Vector3(s - e * .28f, 1.05f, 0), new Vector3(.05f, .16f, .13f), Pal.Iron, .01f); if (e > 0) k.Box(new Vector3(s, 1.62f, 0), new Vector3(.2f, .08f, .09f), Pal.Iron, .008f); k.Pop(); }
+            const float h = 2.2f; float s = -e * .42f; for (int i = 0; i < 5; i++) k.Box(new Vector3(s - .34f + i * .17f, h / 2, 0), new Vector3(.162f, h - .04f, .045f), i % 2 == 0 ? one : two, .006f); foreach (float y in new[] { .3f, 1.1f, 1.9f }) k.Box(new Vector3(s, y, 0), new Vector3(.84f, .12f, .075f), bar, .01f); k.Box(new Vector3(s - e * .28f, 1.05f, 0), new Vector3(.05f, .16f, .13f), Pal.Iron, .01f); if (e > 0) k.Box(new Vector3(s, 1.62f, 0), new Vector3(.2f, .08f, .09f), Pal.Iron, .008f);
         }
 
         public bool IsHigh(int wall) { var n = Quaternion.Euler(0, wall * 90, 0) * Vector3.forward; return Vector3.Dot(n, Quaternion.Euler(0, CamYaw, 0) * Vector3.forward) > .15f; }
