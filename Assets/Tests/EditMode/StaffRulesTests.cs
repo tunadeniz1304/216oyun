@@ -61,7 +61,7 @@ namespace Casino.Tests
 
         [Test] public void Locked_roles_say_why()
         {
-            var safe = new Probe(); var g = Day(out var s, safe);
+            var safe = new Probe(); var g = Day(out var s, safe); g.Set(Stat.Cash, 10000, "Test");
             Assert.IsNull(s.WhyLocked(Role.Dealer));
             Assert.AreEqual("Needs a bar", s.WhyLocked(Role.Bartender)); Assert.IsNull(s.Hire(Role.Bartender, 0));
             Put(g, "bar", 1); Assert.IsNull(s.WhyLocked(Role.Bartender)); Assert.IsNotNull(s.Hire(Role.Bartender, 0)); Assert.AreEqual("You have enough", s.WhyLocked(Role.Bartender));
@@ -71,19 +71,23 @@ namespace Casino.Tests
             SecondVenue(g); Assert.IsNull(s.WhyLocked(Role.Doorman)); Assert.IsNull(s.WhyLocked(Role.Manager));
             foreach (var (role, max) in new[] { (Role.Guard, 6), (Role.Waiter, 6), (Role.Janitor, 4), (Role.Technician, 3), (Role.Doorman, 2), (Role.Manager, 2) })
             {
-                for (int i = 0; i < max; i++) Assert.IsNotNull(s.Hire(role, 0), role.ToString());
+                for (int i = 0; i < max; i++)
+                {
+                    if (s.Pool(role).Count == 0) Assert.IsTrue(s.Refresh(role), role.ToString());
+                    Assert.IsNotNull(s.Hire(role, 0), role.ToString());
+                }
                 Assert.AreEqual("You have enough", s.WhyLocked(role)); Assert.IsNull(s.Hire(role, 0));
                 Assert.AreEqual(max, s.Count(role));
             }
         }
 
-        [Test] public void Hiring_is_free_and_the_candidate_is_replaced()
+        [Test] public void Hiring_takes_a_fee_and_does_not_replace_the_candidate()
         {
-            var g = Day(out var s); int cash = g.Cash; var taken = s.Pool(Role.Guard)[1];
+            var g = Day(out var s); int cash = g.Cash; var taken = s.Pool(Role.Guard)[1]; int fee = s.HireFee(taken);
             var w = s.Hire(Role.Guard, 1);
-            Assert.AreSame(taken, w); Assert.AreEqual(cash, g.Cash); Assert.AreEqual(1, w.hired);
-            Assert.AreEqual(3, s.Pool(Role.Guard).Count); CollectionAssert.DoesNotContain(s.Pool(Role.Guard), w);
-            Assert.AreEqual(3, s.Pool(Role.Guard).Select(x => x.skill).Distinct().Count());
+            Assert.AreSame(taken, w); Assert.AreEqual(cash - fee, g.Cash); Assert.AreEqual(1, w.hired);
+            Assert.AreEqual(2, s.Pool(Role.Guard).Count); CollectionAssert.DoesNotContain(s.Pool(Role.Guard), w);
+            Assert.AreEqual(2, s.Pool(Role.Guard).Select(x => x.skill).Distinct().Count());
             Assert.IsNull(s.Hire(Role.Guard, 7));
         }
 
@@ -244,8 +248,8 @@ namespace Casino.Tests
             Day(out var s); var w = s.Hire(Role.Guard, 0);
             s.AddLoyalty(w, 10); Assert.AreEqual(5, w.loyalty); s.AddLoyalty(w, -10); Assert.AreEqual(1, w.loyalty);
             s.AddSkill(w, 10); Assert.AreEqual(5, w.skill); Assert.AreEqual(90, w.wage); s.AddSkill(w, -10); Assert.AreEqual(1, w.skill); Assert.AreEqual(40, w.wage);
-            s.AddSkill(s.All[0], 2); Assert.AreEqual(15, s.All[0].wage, "çırağın maaşı sabit");
-            Assert.AreEqual(15 + 40, s.Wages);
+            s.AddSkill(s.All[0], 2); Assert.AreEqual(StaffTuning.Wage(Role.Dealer, 3), s.All[0].wage, "çırak geliştikçe maaşı diğerleriyle eşitlenir");
+            Assert.AreEqual(StaffTuning.Wage(Role.Dealer, 3) + 40, s.Wages);
         }
 
         [Test] public void An_unpaid_night_costs_loyalty_and_sometimes_a_person()
@@ -289,8 +293,12 @@ namespace Casino.Tests
         [Test] public void Names_are_never_repeated()
         {
             Assert.GreaterOrEqual(StaffTuning.Names.Distinct().Count(), 24);
-            var g = Day(out var s);
-            for (int i = 0; i < 60; i++) s.Hire(Role.Dealer, i % 3);
+            var g = Day(out var s); g.Set(Stat.Cash, 50000, "Test");
+            for (int i = 0; i < 60; i++)
+            {
+                if (s.Pool(Role.Dealer).Count == 0) s.Refresh(Role.Dealer);
+                s.Hire(Role.Dealer, 0);
+            }
             foreach (var r in Hireable) s.Pool(r);
             for (int i = 0; i < 10; i++) s.Refresh(Hireable[i]);
             var names = s.All.Select(w => w.name).Concat(Hireable.SelectMany(r => s.Pool(r)).Select(w => w.name)).ToList();

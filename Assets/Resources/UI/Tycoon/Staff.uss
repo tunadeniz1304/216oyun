@@ -14,7 +14,7 @@
 .staff-empty { font-size: 18px; color: #5B6B7B; margin: 24px 0; padding: 0; -unity-text-align: middle-center; }
 .staff-row { flex-direction: row; align-items: center; min-height: 68px; flex-shrink: 0; border-top-width: 1px; border-color: #CFD6DD; }
 .staff-face { width: 56px; height: 56px; border-radius: 10px; flex-shrink: 0; }
-.staff-who { width: 190px; margin-left: 12px; }
+.staff-who { width: 176px; margin-left: 12px; }
 .staff-name { font-size: 19px; margin: 0; padding: 0; color: #1F2D3B; }
 .staff-role { font-size: 18px; margin: 0; padding: 0; color: #5B6B7B; }
 .staff-stat { width: 108px; align-items: flex-start; }
@@ -23,12 +23,16 @@
 .staff-dot { width: 12px; height: 12px; border-radius: 6px; margin-right: 4px; background-color: #CBD3DB; }
 .staff-dot.full { background-color: #2E4257; }
 .staff-pay { width: 70px; font-size: 20px; margin: 0; padding: 0; color: #1F2D3B; }
-.staff-place { width: 240px; }
-.btn.staff-btn.wide { width: 228px; height: 38px; padding: 0 10px; }
+.staff-place { width: 184px; }
+.btn.staff-btn.wide { width: 176px; height: 38px; padding: 0 10px; }
+.btn.staff-btn.train { width: 78px; height: 38px; padding: 0 10px; }
 .btn.staff-btn.fire { width: 84px; height: 38px; padding: 0 10px; margin: 0 0 0 auto; }
 .btn.staff-btn.sure { background-color: #A32D3B; border-color: #A32D3B; border-bottom-color: #6E1C27; color: #FFFFFF; }
 .staff-options { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; flex-shrink: 0; padding: 4px 0 8px 0; }
 .staff-options .btn { margin: 0 0 6px 6px; }
+.staff-train { flex-direction: row; align-items: center; justify-content: flex-end; flex-wrap: wrap; margin-right: 8px; padding: 6px 0 10px 0; }
+.staff-train-info { font-size: 18px; color: #1F2D3B; margin: 0 12px 0 0; padding: 0; white-space: normal; flex-shrink: 1; }
+.btn.staff-btn.train-go { height: 38px; padding: 0 14px; }
 
 /* Hire */
 .staff-roles { flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
@@ -44,8 +48,8 @@
 .staff-role-btn.on .staff-role-name { color: #FFFFFF; }
 .staff-role-btn.on .staff-role-why { color: #C9D4DF; }
 .staff-job { align-items: center; margin: 4px 0; }
-.staff-about { font-size: 19px; margin: 0; padding: 0; color: #1F2D3B; }
-.staff-gain { font-size: 18px; margin: 2px 0 0 0; padding: 0; color: #5B6B7B; }
+.staff-about { font-size: 19px; margin: 0; padding: 0; color: #1F2D3B; white-space: normal; -unity-text-align: middle-center; }
+.staff-gain { font-size: 18px; margin: 2px 0 0 0; padding: 0; color: #5B6B7B; white-space: normal; -unity-text-align: middle-center; }
 .staff-cards { flex-direction: row; justify-content: space-between; margin-top: 6px; }
 .staff-card { width: 304px; align-items: center; padding: 14px; border-radius: 12px; border-width: 2px; border-color: #DCE2E8; background-color: #FAFBFC; }
 .staff-face-big { width: 120px; height: 120px; border-radius: 12px; margin-bottom: 6px; }

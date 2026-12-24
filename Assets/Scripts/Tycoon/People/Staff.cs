@@ -54,15 +54,19 @@ namespace Casino.Tycoon
             public List<Candidates> pools = new();
         }
 
-        [Serializable] public class Candidates { public string role; public List<Worker> list = new(); }
+        [Serializable] public class Candidates { public string role; public List<Worker> list = new(); public bool filled; }
 
         /// Kasa odası (Rooms yazar): değeri 0'dan büyükse vardır.
         public static readonly Mod SafeRoom = new("Safe room");
 
         public event Action Changed;
+        /// Çalışanın sadakati değişti: kişi ve gerçek fark.
+        public event Action<Worker, int> LoyaltyChanged;
 
         public IReadOnlyList<Worker> All => Data.workers;
         public bool Has(Role r) => Count(r) > 0;
+        /// En az bir gece çalışmış (bugün işe alınmamış) bu rolde çalışan var mı?
+        public bool HasSettled(Role r) => Data.workers.Exists(w => w.Role == r && w.hired < G.Night);
         /// Bu kişi hâlâ çalışıyor mu?
         public bool Holds(Worker w) => Data.workers.Contains(w);
 
@@ -143,11 +147,23 @@ namespace Casino.Tycoon
 
         Candidates PoolOf(Role r)
         {
-            var pool = Data.pools.Find(p => p.role == r.ToString());
-            if (pool == null) Data.pools.Add(pool = new Candidates { role = r.ToString() });
-            if (r == Role.Singer) pool.list.RemoveAll(w => w.pianist != NeedsPianist); // şarkıcı varsa adaylar piyanisttir
-            while (pool.list.Count < StaffTuning.Candidates) pool.list.Add(NewWorker(r, FreeSkill(pool)));
+            string key = r == Role.Singer && NeedsPianist ? "Pianist" : r.ToString();
+            var pool = Data.pools.Find(p => p.role == key);
+            if (pool == null)
+            {
+                pool = new Candidates { role = key };
+                Data.pools.Add(pool);
+                Refill(pool, r);
+            }
+            else if (!pool.filled && pool.list.Count < StaffTuning.Candidates) Refill(pool, r);
             return pool;
+        }
+
+        void Refill(Candidates pool, Role r)
+        {
+            if (r == Role.Singer) pool.list.RemoveAll(w => w.pianist != NeedsPianist);
+            while (pool.list.Count < StaffTuning.Candidates) pool.list.Add(NewWorker(r, FreeSkill(pool)));
+            pool.filled = true;
         }
 
         /// Sahnede şarkıcı var, piyanist aranıyor.
@@ -191,8 +207,10 @@ namespace Casino.Tycoon
         {
             if (G.Cash < StaffTuning.RefreshPrice) return false;
             G.Add(Stat.Cash, -StaffTuning.RefreshPrice, "Job ad");
-            PoolOf(r).list.Clear();
-            PoolOf(r); // boşalan havuz yeniden dolar
+            var pool = PoolOf(r);
+            pool.list.Clear();
+            pool.filled = false;
+            Refill(pool, r);
             Changed?.Invoke();
             return true;
         }
@@ -211,11 +229,39 @@ namespace Casino.Tycoon
             return Count(r) >= max ? "You have enough" : null;
         }
 
-        /// İşe alma ücretsizdir. Alınamıyorsa null. Yeni krupiye boş masa varsa hemen oturur.
-        public Worker Hire(Role r, int index) => WhyLocked(r) == null ? Take(r, index, true) : null;
+        /// İşe alım bedeli. Hiç krupiye yokken ilk krupiye bedavadır: parasız oyuncu kilitlenmez.
+        public int HireFee(Worker w) => w == null || w.Role == Role.Dealer && Count(Role.Dealer) == 0 ? 0 : StaffTuning.HireFee(w.Role, w.skill);
 
-        /// Kilitleri yok sayar, kimseyi masaya oturtmaz; F1 menüsü ve testler için.
-        public Worker ForceHire(Role r) => Take(r, 0);
+        /// null: bu aday işe alınabilir.
+        public string WhyCannotHire(Role r, int index)
+        {
+            if (WhyLocked(r) is { } why) return why;
+            var pool = PoolOf(r);
+            if (index < 0 || index >= pool.list.Count) return "No candidate";
+            int fee = HireFee(pool.list[index]);
+            return fee > 0 && G.Cash < fee ? "Not enough cash" : null;
+        }
+
+        /// Başlangıç bedelini ödeyerek adayı işe alır. Alınamıyorsa null. Yeni krupiye boş masa varsa hemen oturur.
+        public Worker Hire(Role r, int index)
+        {
+            if (WhyCannotHire(r, index) != null) return null;
+            int fee = HireFee(PoolOf(r).list[index]);
+            if (fee > 0) G.Add(Stat.Cash, -fee, "Hiring fee");
+            return Take(r, index, true);
+        }
+
+        /// Kilitleri ve bedeli yok sayar, kimseyi masaya oturtmaz; F1 menüsü ve testler için.
+        public Worker ForceHire(Role r)
+        {
+            var pool = PoolOf(r);
+            if (pool.list.Count > 0) return Take(r, 0);
+            var w = NewWorker(r, G.Dice("skill" + Data.nextId).Next(1, StaffTuning.MaxLevel + 1));
+            w.hired = G.Night;
+            Data.workers.Add(w);
+            Changed?.Invoke();
+            return w;
+        }
 
         /// Hasan Amca garson olarak işe girer. Garson alınamıyorsa null.
         public Worker HireHasan()
@@ -240,14 +286,24 @@ namespace Casino.Tycoon
             w.hired = G.Night;
             if (seat && r == Role.Dealer && EmptyTables() is { Count: > 0 } empty) w.table = empty[0].id;
             Data.workers.Add(w);
-            pool.list.Insert(index, NewWorker(r, FreeSkill(pool)));
             Changed?.Invoke();
             return w;
         }
 
         public void Fire(Worker w)
         {
-            if (Data.workers.Remove(w)) Changed?.Invoke();
+            if (!Data.workers.Remove(w)) return;
+            // Son krupiye aynı gün kovulup havuz boşaldıysa aynı kişi geri konur: yeni aday üretmeden kilitlenme önlenir.
+            if (!w.apprentice && w.hired == G.Night && w.Role == Role.Dealer && Count(Role.Dealer) == 0)
+            {
+                var pool = PoolOf(Role.Dealer);
+                if (pool.list.Count == 0)
+                {
+                    w.table = 0;
+                    pool.list.Add(w);
+                }
+            }
+            Changed?.Invoke();
         }
 
         /// itemId 0: masadan al. Masadaki eski krupiye boşa çıkar.
@@ -313,14 +369,47 @@ namespace Casino.Tycoon
         // ---------- sadakat ve yetenek ----------
         public void AddLoyalty(Worker w, int by)
         {
+            int before = w.loyalty;
             w.loyalty = Mathf.Clamp(w.loyalty + by, 1, StaffTuning.MaxLevel);
+            int diff = w.loyalty - before;
+            if (diff != 0) LoyaltyChanged?.Invoke(w, diff);
             Changed?.Invoke();
+        }
+
+        /// Çalışanın verilen yetenekteki gecelik maaşı. Çırak 1. yetenekte indirimli başlar, geliştikçe diğerleriyle eşitlenir.
+        public static int WageFor(Worker w, int skill) =>
+            (w.apprentice && skill <= 1 ? StaffTuning.ApprenticeWage : StaffTuning.Wage(w.Role, skill)) + w.raise;
+
+        /// Bir üst yetenekteki gecelik maaş.
+        public static int NextWage(Worker w) => w.skill >= StaffTuning.MaxLevel ? w.wage : WageFor(w, w.skill + 1);
+
+        /// Bir yetenek puanı eğitimin bedeli.
+        public static int TrainPrice(Worker w) => StaffTuning.TrainPrice(w.Role, w.skill);
+
+        /// null: çalışan bugün eğitilebilir.
+        public string WhyNotTrain(Worker w)
+        {
+            if (w == null || !Holds(w)) return "Not on your team";
+            if (G.Phase != Phase.Day) return "Only by day";
+            if (G.Find<FirstNight>()?.Guiding == true) return FirstNight.Later;
+            if (w.skill >= StaffTuning.MaxLevel) return "Already at max skill";
+            int price = TrainPrice(w);
+            return G.Cash < price ? $"{Lang.Money(price - G.Cash)} short" : null;
+        }
+
+        /// Çalışanı eğitir: bedeli kasadan düşer, yeteneği ve maaşı artar.
+        public bool Train(Worker w)
+        {
+            if (WhyNotTrain(w) != null) return false;
+            G.Add(Stat.Cash, -TrainPrice(w), "Staff training");
+            AddSkill(w, 1);
+            return true;
         }
 
         public void AddSkill(Worker w, int by)
         {
             w.skill = Mathf.Clamp(w.skill + by, 1, StaffTuning.MaxLevel);
-            if (!w.apprentice) w.wage = StaffTuning.Wage(w.Role, w.skill) + w.raise;
+            w.wage = WageFor(w, w.skill);
             Changed?.Invoke();
         }
 
