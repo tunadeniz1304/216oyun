@@ -111,20 +111,5 @@ namespace Casino.Tests
             foreach (var line in card.intros) StringAssert.Contains("tonight", line);
             foreach (var option in card.options) StringAssert.Contains("tonight", option.result.ToLowerInvariant());
         }
-
-        [Test, Explicit] public void OLCUM()
-        {
-            foreach (int tier in new[] { 1, 2, 3 }) foreach (int rep in new[] { 30, 60 })
-            {
-                double[] gain = new double[2]; int[] guests = new int[2]; const int n = 12;
-                for (int seed = 0; seed < n; seed++) for (int ad = 0; ad < 2; ad++)
-                {
-                    Open(tier, tier == 1 ? 3 : tier == 2 ? 7 : 14, 900 + seed); g.Set(Stat.Reputation, rep, "test");
-                    if (ad == 1) Rivals.Data.campaignNight = g.Night;
-                    guests[ad] += g.Find<NightShift>().Plan().guests; Night(); gain[ad] += g.Report.Profit; Game.Close(); Sim.Hold = false;
-                }
-                Debug.Log($"OLCUM m{tier} itibar {rep}: müşteri {guests[0] / (float)n:0.0} -> {guests[1] / (float)n:0.0}, kâr {gain[0] / n:0} -> {gain[1] / n:0}, fark {(gain[1] - gain[0]) / n:0}, bedel {RivalNumbers.Campaign[tier - 1]}");
-            }
-        }
     }
 }

@@ -157,6 +157,34 @@ namespace Casino.EditorTools
             Close();
             yield return 5;
 
+            // ---------- bir gecelik reklam (#548) ----------
+            G.Set(Stat.Cash, 2000, "Test");
+            Close(); Click(MenuButton("Ranking"));
+            yield return Quiet;
+            Shot("10b_adverts");
+            Fits(Window, "10b_adverts");
+            Check(Has("No free seats for more guests"), "dolu salonda neden yazmıyor");
+            Close();
+            Put("hilo", 1.4f, 1.2f); // yeni masa: boş koltuk var
+            Staff.Assign(Staff.ForceHire(Role.Dealer), W.data.items.Last(i => i.type == "hilo").id);
+            G.Set(Stat.Reputation, 0, "Test"); // salon kendiliğinden dolmasın
+            yield return 5;
+            Click(MenuButton("Ranking"));
+            yield return Quiet;
+            var (now, then) = Rivals.CampaignGuests();
+            Check(then > now && Rivals.WhyNoCampaign() == null && Has($"About {then} guests tonight instead of {now}. Heat +{RivalNumbers.CampaignHeat}."), $"reklamın karşılığı yazmıyor: {now} → {then}, {Rivals.WhyNoCampaign()}");
+            Shot("10c_adverts_for_sale");
+            Fits(Window, "10c_adverts_for_sale");
+            int before = G.Cash;
+            Click(Window.Query(className: "rank-next").ToList().LastOrDefault());
+            yield return Quiet;
+            Check(G.Cash == before - Rivals.CampaignCost && Rivals.Advertised && Has("Your adverts are out tonight"), "reklam düğmesi yanlış çalıştı");
+            Shot("10d_adverts_out");
+            Fits(Window, "10d_adverts_out");
+            var text = Settings.Text; Settings.Text = TextSize.Large; yield return Quiet; Shot("10e_adverts_large"); Fits(Window, "10e_adverts_large"); Settings.Text = text; yield return 5;
+            Close();
+            yield return 5;
+
             // ---------- öteki kartlar ----------
             G.Set(Stat.Cash, 3000, "Test");
             var dealer = Staff.ForceHire(Role.Dealer);

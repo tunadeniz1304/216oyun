@@ -46,8 +46,8 @@ namespace Casino.Tycoon
         public const float CutDemand = 1.1f, CutEdge = .95f;
         public const int AdvertNights = 3, SabotageHeat = 10;
         public const float AdvertDemand = 1.15f, AdvertAppeal = -2, SabotageReputation = -8, SabotageAppeal = -3;
-        // oyuncunun kendi başlattığı reklam (#548): yalnız bu gece, müşteri artışı 8.1'deki kadar. Gecesi 8.1'den pahalı: istenince hazır.
-        public static readonly int[] Campaign = { 100, 250, 600 };
+        // oyuncunun kendi başlattığı reklam (#548): yalnız bu gece, müşteri artışı 8.1'deki kadar. Bedeli gecenin getirisine göre: koltuk boşken fazladan gelen yaklaşık $90, $240 ve $420 bırakır.
+        public static readonly int[] Campaign = { 50, 150, 350 };
         public const int CampaignHeat = 3;
         // 8.2 "orası hileli"
         public static readonly int[] Notice = { 80, 200, 500 };
