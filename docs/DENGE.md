@@ -4,7 +4,44 @@ Dört bot, oyunu ekransız ama gerçek kurallarla oynadı: her biri 200 oyun, oy
 
 **Ölçülen sürüm:** `a895796` (24 Aralık 2026). İçinde main `b995988` var. Sonradan gelenler bu tabloda yoktur.
 
-## Önce ve sonra: dengeli bot
+## Temkinli ve açgözlü oyuncu (#500)
+
+**Ölçülen sürüm:** `7cc5351` (24 Aralık 2026), bot başına 100 oyun. "Önce" aynı günün [#499](https://github.com/tunadeniz1304/216oyun/issues/499) ölçümüdür (100 oyun, aynı tohumlar). Aşağıdaki bölümler daha eski, 200 oyunluk #450 ölçümüdür; temkinli botun oradaki sütunu eski oynayışıdır.
+
+| | Temkinli, önce | Temkinli, sonra | Dengeli, önce | Dengeli, sonra | Açgözlü, önce | Açgözlü, sonra |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2. mekâna geçen | %61 | **%98** | %96 | %96 | %99 | %99 |
+| 2. mekâna geçiş, ortanca gece | 50 | **25** | 24 | 24 | 22 | 22 |
+| 3. mekâna geçen | %35 | **%90** | %87 | %87 | %35 | %36 |
+| 3. mekâna geçiş, ortanca gece | - | 44 | 43 | 43 | - | - |
+| 60 geceyi bitiren | %97 | %95 | %90 | %90 | %36 | %43 |
+| Baskınla biten | %3 | %4 | %9 | %9 | %64 | **%57** |
+| Hacizle biten (iflas) | %0 | %1 | %1 | %1 | %0 | %0 |
+| Gece başına kâr, 1. mekân | $160 | $469 | $471 | $471 | $500 | $500 |
+| Son kasa, ortanca | $8.487 | $53.394 | $70.094 | $82.551 | $3.922 | $5.221 |
+
+**Oyunun hiçbir sayısı değişmedi, temkinli botun oynayışı değişti.** Dengeli ve açgözlünün farkı arada main'e giren işlerden ve şanstan gelir.
+
+- **Neden yavaştı?** İlk gecenin sonunda kasada yaklaşık $1.150 olur, ikinci masa (barbut) $900'dır. Bot yaklaşık $390 yedek tuttuğu için masayı kıl payı alamıyor, gecede $30 dolayında kazanan tek masayla haftalarca bekliyordu.
+- **Ne değişti?** Dört masası olana kadar yalnız bir gecelik gideri (ve gerekiyorsa baskın parasını) yedekte tutuyor. Banka sınırının yarısına kadar borç alabiliyor, tefeciye gitmiyor. Yeni mekânı fiyatının %50 değil %25 fazlası birikince alıyor.
+- **Borç almayan temkinli oyuncu yavaş kalır.** Yalnız masa kuralıyla, borçsuz, 30. geceye kadar oyunların yarısından azı geçti. İlk mekânda büyümenin yolu bankadan geçiyor; oyuncuya bunu hissettirmek gerekir.
+
+### Kulübün fiyatı neden inmedi?
+
+Fiyatı düşürmek denendi, geçişi biraz hızlandırdı ama oyunu zorlaştırdı: ucuza geçen oyuncu kulübe daha az parayla varıyor ve ilk baskında rüşvet veremiyor. Dengeli bot, 100'er oyun:
+
+| Kulübün fiyatı | Ortanca gece | Baskınla biten (hedef en çok %10) |
+| --- | --- | --- |
+| **$6.000** | 24 | %9 |
+| $5.000 | 22 | %15 |
+| $4.000 | 22 | %15 |
+| $3.500 | 22 | %25 |
+
+İtibar şartını 45'ten 40'a indirmek de fark etmedi: oyuncuyu bekleten itibar değil para.
+
+Açgözlü botun yarıdan çoğu baskınla bitiyor, neredeyse hepsi 2. mekânda. Isıyı umursamamanın ve parasız gezmenin bedeli budur; bu işte değiştirilmedi.
+
+## Önce ve sonra: dengeli bot (#450)
 
 "Önce" [#391](https://github.com/tunadeniz1304/216oyun/issues/391) ölçümüdür (`1c202cc`): inceleme işlerinden önceki kurallar ve eski bot. Yani fark hem yeni kurallardan, hem yeni bottan, hem aşağıdaki sayılardan gelir.
 
@@ -23,7 +60,7 @@ Dört bot, oyunu ekransız ama gerçek kurallarla oynadı: her biri 200 oyun, oy
 
 Kasanın %10-%90 aralığı $7.389-$190.926: para biriktiren oyun hâlâ var, ama ortancası artık harcayacak yer buluyor.
 
-## Sonuç
+## Sonuç (#450)
 
 | | Temkinli | Dengeli | Açgözlü | Dikkatsiz |
 | --- | --- | --- | --- | --- |
@@ -59,12 +96,13 @@ Kumarhanenin yeni hedefleri, dengeli bot: 7 gece birinci kalan %69, 3 balina ağ
 
 | Hedef | Durum |
 | --- | --- |
-| Dengeli bot 2. mekâna 15-25. gecede geçer | Tutuyor ama tam sınırda: ortanca 25 |
+| Dengeli bot 2. mekâna 15-25. gecede geçer | Tutuyor ama tam sınırda: ortanca 25 (#500 ölçümünde 24) |
+| Temkinli bot 2. mekâna 15-25. gecede geçer (#500) | Tutuyor ama tam sınırda: ortanca 25 |
 | Dengeli bot 3. mekâna 35-45. gecede geçer | Tutuyor: ortanca 42 |
 | Dengeli oyunun en çok %10'u baskınla biter | Tutuyor: %7. Taşınırken baskın parasını ayırmak şart, aşağıda |
 | Dengeli botun son kasası eskisinden belirgin az | Tutuyor: $128.584'ten $79.405'e |
 | Dikkatsiz bot çoğunlukla kaybeder | Tutuyor ama sert: 200 oyunun hepsini kaybetti, ortanca 11. gecede |
-| Temkinli bot nadiren kaybeder | Tutuyor: %3. Bedeli yavaşlık, %37'si 2. mekânı hiç göremiyor |
+| Temkinli bot nadiren kaybeder | Tutuyor: %4 (#500 ölçümü) |
 | Tek kazanan yol olmasın | Tutuyor: hiçbir mekânda tek masa türü karışık salonu açıkça geçmiyor, aşağıda |
 
 **60 geceyi elle oynama daha yapılmadı.** Yukarıdakilerin hepsi bot sonucudur.
@@ -201,7 +239,7 @@ Sayılar her sistemin kendi dosyasındadır, ortak bir dosya yoktur (`Assets/Scr
 
 | Bot | Nasıl oynar |
 | --- | --- |
-| Temkinli | Kasada pay ve baskın parası bırakır, ısı 60 olunca erken kapatır, borç almaz, adil ve dikkatli kartları seçer, iki fedai tutar, VIP masasını balinaya göre kurar |
+| Temkinli | Kasada pay ve baskın parası bırakır, ısı 60 olunca erken kapatır, bankadan küçük borç alır ama tefeciye gitmez, adil ve dikkatli kartları seçer, iki fedai tutar, VIP masasını balinaya göre kurar |
 | Dengeli | Büyük alışverişin eksiğini bankadan tamamlar, baskın parasını ayırır (taşınırken de), ısı 80 olunca erken kapatır, adil ve cömert kartları seçer, VIP masasını balinaya göre kurar |
 | Açgözlü | Kasa payını yükseltir (balina bu yüzden hiç gelmez), borçla hızlı büyür, açgözlü ve gözü kara kartları seçer |
 | Dikkatsiz | Kartı okumadan seçer, rastgele alır, tefeciden borçlanır, gece ikonlarının çoğunu kaçırır |
