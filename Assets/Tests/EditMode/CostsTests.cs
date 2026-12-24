@@ -3,6 +3,7 @@ using System.Linq;
 using Casino.Tycoon;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace Casino.Tests
 {
@@ -45,6 +46,33 @@ namespace Casino.Tests
             Day(); g.Set(Stat.Cash, 9000, "test"); var a = Put("aircon"); var j = Put("jukebox"); Put("chair"); int both = ItemStats.Nightly(a) + ItemStats.Nightly(j); Assert.AreEqual(35, both); Assert.AreEqual(both, costs.PowerDue);
             Night(); Assert.AreEqual(-both, Line(g.Report, "Electricity"));
             Game.Close(); Day(1, new Wear()); g.Set(Stat.Cash, 9000, "test"); Put("aircon").broken = true; Put("jukebox"); Assert.AreEqual(10, costs.PowerDue);
+        }
+
+        // ---------- #434: alırken görünen gider ----------
+        static List<string> Panel(Game g, ItemData d) { var p = new VisualElement(); foreach (var s in g.Systems) s.ItemPanel(d, p); return p.Query<Label>().ToList().Select(l => l.text).ToList(); }
+
+        [TestCase("aircon")] [TestCase("neon")] [TestCase("slot")]
+        public void The_panel_and_the_report_say_the_same_cost(string type)
+        {
+            foreach (float times in new[] { 1f, .8f })
+            {
+                Day(3, new VenueStats(), new Probe { mods = m => m.Times(Mod.Costs, times, "test") }); g.Set(Stat.Cash, 9000, "test"); var d = Put(type); int due = Mathf.RoundToInt(ItemStats.Nightly(d) * times);
+                CollectionAssert.Contains(Panel(g, d), $"Running cost: {Lang.Money(due)} a night"); Night(); Assert.AreEqual(-due, Line(g.Report, "Electricity")); Game.Close();
+            }
+        }
+        [Test] public void An_item_without_a_cost_has_no_line() { Day(1, new VenueStats()); foreach (var t in new[] { "chair", "hilo", "plant" }) Assert.IsFalse(Panel(g, Catalog.Get(t).NewData()).Exists(x => x.StartsWith("Running cost")), t); }
+        [Test] public void The_report_keeps_who_used_the_most_power()
+        {
+            Day(); g.Set(Stat.Cash, 9000, "test"); foreach (var t in new[] { "radio", "jukebox", "aircon", "aircon", "neon", "chair" }) Put(t); Night();
+            CollectionAssert.AreEqual(new[] { "aircon", "jukebox", "neon", "radio" }, g.Report.power.Select(x => x.type)); Assert.AreEqual(2, g.Report.power[0].count); Assert.AreEqual(50, g.Report.power[0].amount);
+            Assert.AreEqual(-g.Report.power.Sum(x => x.amount), Line(g.Report, "Electricity"));
+            string N(string t) => Lang.T(Catalog.Get(t).name); Assert.AreEqual($"{N("aircon")} x2 $50, {N("jukebox")} $10, {N("neon")} $10", ReportScreen.PowerNote(g.Report));
+            Assert.AreEqual(4, JsonUtility.FromJson<NightReport>(JsonUtility.ToJson(g.Report)).power.Count); Assert.AreEqual(0, JsonUtility.FromJson<NightReport>("{}").power.Count, "eski kayıt");
+        }
+        [Test] public void Shop_cards_say_what_an_item_brings()
+        {
+            Day(1, new VenueStats()); Assert.AreEqual("Comfort +6", VenueStats.Effects(Catalog.Get("aircon").NewData())); Assert.AreEqual("Appeal +6, Privacy −4", VenueStats.Effects(Catalog.Get("neon").NewData())); Assert.AreEqual("", VenueStats.Effects(Catalog.Get("safe").NewData()));
+            g.Set(Stat.Cash, 9000, "test"); Put("neon"); Assert.AreEqual("Appeal +3, Privacy −4", VenueStats.Effects(Catalog.Get("neon").NewData()), "ikinci neon yarım Appeal verir (#431)");
         }
 
         [Test] public void An_accountant_lowers_rent_and_electricity_but_not_wages()

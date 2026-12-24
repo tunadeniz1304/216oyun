@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Casino.Tycoon
@@ -42,6 +43,28 @@ namespace Casino.Tycoon
             }
         }
 
+        /// Bu eşya çalıştığı bir gecede ne kadar yakar? Muhasebecinin indirimi içinde. Yakmıyorsa 0.
+        public int PowerOf(ItemData d) => Mathf.RoundToInt(ItemStats.Nightly(d) * G.Value(Mod.Costs));
+
+        /// Bu gece yakanlar türlerine göre, çoktan aza.
+        public List<PowerLine> PowerUsers()
+        {
+            var list = new List<PowerLine>();
+            if (Hall == null) return list;
+            foreach (var d in Hall.items)
+            {
+                int amount = G.OutOfUse(d) == null ? ItemStats.Nightly(d) : 0;
+                if (amount <= 0) continue;
+                var line = list.Find(x => x.type == d.type);
+                if (line == null) list.Add(line = new PowerLine { type = d.type });
+                line.count++;
+                line.amount += amount;
+            }
+            float times = G.Value(Mod.Costs);
+            foreach (var x in list) x.amount = Mathf.RoundToInt(x.amount * times);
+            return list.OrderByDescending(x => x.amount).ToList();
+        }
+
         public int WagesDue => People?.Wages ?? 0;
 
         public override void NightEnd(NightReport report)
@@ -51,6 +74,7 @@ namespace Casino.Tycoon
             foreach (var l in report.lines) if (l.stat == Stat.Cash && !l.day && l.why == Rent) paid -= l.amount;
             G.Add(Stat.Cash, paid - RentDue, Rent);
             G.Add(Stat.Cash, -PowerDue, Power);
+            report.power = PowerUsers();
             PayWages(report);
         }
 

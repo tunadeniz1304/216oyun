@@ -27,6 +27,13 @@ namespace Casino.Tycoon
         };
         static readonly Mod[] FromItems = { Mod.Appeal, Mod.Comfort, Mod.Security, Mod.Privacy };
 
+        /// Eşyanın mekâna kattıkları: "Appeal +6, Privacy −4". Katkısı yoksa boş. Dükkân kartında ve eşya panelinde yazar.
+        /// Mekânda eşi olan süsün Appeal'ı azalmış haliyle yazar (Share).
+        public static string Effects(ItemData d) => Game.I?.Find<VenueStats>()?.Gives(d) ?? "";
+        string Gives(ItemData d) => string.Join(", ", FromItems
+            .Select(m => (m, n: m != Mod.Appeal ? Adds(d, m) : HouseEdge.Of(d.type) != null ? NightNumbers.GameAppeal : Share(d)))
+            .Where(x => x.n != 0).Select(x => $"{x.m.Name} {Signed(x.n)}"));
+
         // ---------- katkılar ----------
         public override void Mods(ModSheet m)
         {
@@ -103,7 +110,7 @@ namespace Casino.Tycoon
             return text;
         }
 
-        static string Name(string type, int n) => Lang.T(Catalog.Get(type).name) + (n > 1 ? " x" + n : "");
+        internal static string Name(string type, int n) => Lang.T(Catalog.Get(type).name) + (n > 1 ? " x" + n : "");
 
         // ---------- toplamlar ----------
         /// Gecenin hesabının bugün kullanacağı sayı.

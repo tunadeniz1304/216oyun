@@ -41,7 +41,7 @@ namespace Casino.EditorTools
             G.SkipNight();
             yield return Quiet;
             Fits("1_first_night");
-            Check(Rows("Rent") == "-$50" && Rows("Wages") == "-$15" && Rows("Deals") == "–", $"giderler: {Rows("Rent")}, {Rows("Wages")}, {Rows("Deals")}");
+            Check(Rows("Rent") == "-" + Lang.Money(CostNumbers.Rent[0]) && Rows("Wages") == "-$15" && Rows("Deals") == "–", $"giderler: {Rows("Rent")}, {Rows("Wages")}, {Rows("Deals")}");
 
             // ---------- rapordayken kapatıp açınca aynı sayfa ----------
             string line = Book.Q<Label>(className: "rp-line").text, total = Total;
@@ -62,6 +62,27 @@ namespace Casino.EditorTools
             Check(ItemShop.FindSpot(W, cool), "klima için yer yok");
             W.Add(cool);
             Staff.ForceHire(Role.Guard);
+
+            // ---------- dükkân kartında etki, panelde gecelik gider (#434) ----------
+            foreach (var tab in new[] { "Tables", "Seating", "Decor", "Wall decor", "Equipment" })
+            {
+                Click(Root.Query(className: "tab").ToList().Find(t => ((Label)t).text == tab));
+                yield return Quiet;
+                Shot("2_shop_" + tab.ToLowerInvariant().Replace(' ', '_'));
+                foreach (var l in Root.Query(className: "card-fx").ToList().Cast<Label>())
+                    if (l.MeasureTextSize(l.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x > l.contentRect.width + 1) Problems.Add($"{tab}: kartta '{l.text}' sığmıyor");
+            }
+            Check(Root.Query(className: "card-fx").ToList().Any(l => ((Label)l).text == "Comfort +6"), "klima kartında etkisi yazmıyor");
+            string Box() => Root.Query(className: "card").ToList().Find(c => (string)c.userData == "jukebox")?.Q<Label>(className: "card-fx").text;
+            Click(Root.Query(className: "tab").ToList().Find(t => ((Label)t).text == "Decor"));
+            yield return 5;
+            Check(Box() == "Appeal +1.5, Comfort +2", "ikinci müzik kutusunun kartı azalmış Appeal'ı yazmıyor: " + Box());
+            BuildController.I.Select(W.items.Values.First(i => i.data.type == "aircon"));
+            yield return Quiet;
+            Shot("2_item_cost");
+            Check(Root.Q<Label>(className: "vs-cost")?.text == "Running cost: $25 a night", "klimanın gecelik gideri yazmıyor");
+            BuildController.I.Select(null);
+            yield return 5;
             Click(Root.Q(className: "bl")?.Q(className: "btn")); // dükkânı kapat
             Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed());
             yield return 60;
@@ -77,6 +98,7 @@ namespace Casino.EditorTools
             Fits("2_busy_night");
             Check(G.Report.solved.Contains("Litter on the floor") && G.Report.solved.Contains("Noise complaint"), "çözülen olaylar yok: " + string.Join(", ", G.Report.solved));
             Check(Rows("Electricity") == "-$35" && Rows("Noise complaint") != null, $"elektrik {Rows("Electricity")}");
+            Check(Book.Query<Label>(className: "rp-why").ToList().Any(l => l.text == "Air conditioner $25, Jukebox $10"), "elektriği kimin yaktığı yazmıyor");
 
             // ---------- en kalabalık rapor, iki ekran boyunda ----------
             G.NextDay();
