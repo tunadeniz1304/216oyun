@@ -114,8 +114,10 @@ namespace Casino.Tests
         public void An_ordinary_hand_gets_a_short_reaction_when_the_reels_stop(bool won, Gesture move, MoodFace face)
         {
             var (item, a) = Player("slot"); var cheer = new HallCheer();
-            cheer.Small(a, item, won, false, 0); cheer.Tick(HallCheer.Machine - .1f); Assert.AreEqual(Gesture.None, a.body.Doing, "sonuç daha görünmedi");
-            cheer.Tick(HallCheer.Machine + .1f); Assert.AreEqual(move, a.body.Doing);
+            var screen = item.Screens[item.seats.IndexOf(a.seat)]; var round = MachineGames.Reels(won ? 2 : 0, new System.Random(2)); float end = ScreenArt.End(round);
+            cheer.Small(a, item, won, false, 0); screen.Play(round); // ekran eli tepkiden sonra alır (Machines.Order)
+            screen.Step(end - .1f); cheer.Tick(end - .1f); Assert.AreEqual(Gesture.None, a.body.Doing, "sonuç daha görünmedi");
+            screen.Step(.2f); cheer.Tick(end + .1f); Assert.AreEqual(move, a.body.Doing);
             a.body.PoseAt(0); Assert.AreEqual(face, a.body.CurrentFace);
             Assert.AreEqual(0, cheer.Wins); Assert.AreEqual(0, cheer.Noticed, "salon dönmez");
             a.body.Advance(HallCheer.SmallSeconds + .01f); a.body.PoseAt(0); Assert.AreEqual(MoodFace.Neutral, a.body.CurrentFace);
@@ -132,8 +134,8 @@ namespace Casino.Tests
         [TestCase("hilo"), TestCase("barbut")] public void The_loser_waits_for_the_throw(string type)
         {
             var (item, a) = Player(type); var cheer = new HallCheer(); int seat = item.seats.IndexOf(a.seat); var taken = item.seats.Select(s => !s.IsStaff && s.user).ToList();
-            item.Bets.Step(.05f, taken, true); item.Hand(); item.Bets.Played(seat, 20); cheer.Small(a, item, false, false, 0);
-            float t = 0; for (; t < 9 && a.body.Doing == Gesture.None; t += .05f) { item.Bets.Step(.05f, taken, true); cheer.Tick(t); }
+            item.Bets.Step(.05f, taken); item.Hand(); item.Bets.Played(seat, 20); cheer.Small(a, item, false, false, 0);
+            float t = 0; for (; t < 9 && a.body.Doing == Gesture.None; t += .05f) { item.Bets.Step(.05f, taken); cheer.Tick(t); }
             Assert.AreEqual(Gesture.Lose, a.body.Doing); Assert.IsTrue(item.Bets.Toss.Landed); Assert.That(t, Is.InRange(TableThrow.Land - .1f, HallCheer.Latest));
         }
 

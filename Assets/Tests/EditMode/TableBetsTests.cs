@@ -8,7 +8,9 @@ namespace Casino.Tests
     /// Oyuncuların önündeki fiş ve kartlar (#441).
     public class TableBetsTests
     {
-        GameObject root; TableBets b; Built built; bool[] taken;
+        GameObject root; TableBets b; RouletteBall ball; Built built; bool[] taken;
+        /// Blackjack'te bir elin ödemesiyle birlikte süresi.
+        const float Hand = TableCards.Seconds + TableBets.Seconds + .1f;
 
         [TearDown] public void Down() { if (root) Object.DestroyImmediate(root); }
 
@@ -16,9 +18,9 @@ namespace Casino.Tests
         {
             built = Catalog.Build(Catalog.Get(type).NewData()); root = new GameObject(type);
             foreach (var p in built.partMeshes) { var g = new GameObject(p.kind); g.transform.SetParent(root.transform, false); g.transform.localPosition = p.pos; }
-            b = TableBets.Of(root.transform, built, 3); taken = new bool[b.Count];
+            ball = Part("wheel") ? new RouletteBall(Part("wheel"), Part("ball"), 3) : null; b = TableBets.Of(root.transform, built, 3, ball); taken = new bool[b.Count];
         }
-        void Run(float seconds, bool ready = true, float dt = .02f) { for (float t = 0; t < seconds; t += dt) b.Step(dt, taken, ready); }
+        void Run(float seconds, float dt = .02f) { for (float t = 0; t < seconds; t += dt) { ball?.Step(dt, true); b.Step(dt, taken); } }
         Transform Part(string name) => root.transform.Find(name);
         bool On(string name) => Part(name).gameObject.activeSelf;
         int LiveOn => root.transform.Cast<Transform>().Count(t => TableBets.IsLive(t.name) && t.gameObject.activeSelf);
@@ -38,49 +40,62 @@ namespace Casino.Tests
         {
             Table(type); Assert.AreEqual(0, LiveOn); Run(3); Assert.AreEqual(0, LiveOn);
             taken[1] = true; Run(.1f); Assert.IsTrue(On(TableBets.Stack(1)) && On(TableBets.Bet(1))); Assert.IsFalse(On(TableBets.Stack(0)) || On(TableBets.Bet(0)));
-            b.Played(1, 5); Run(.3f); taken[1] = false; Run(.02f); Assert.AreEqual(0, LiveOn, "kalkınca hemen kaybolur"); Run(3); Assert.AreEqual(0, LiveOn);
+            taken[1] = false; Run(.02f); Assert.AreEqual(0, LiveOn, "el oynamadan kalkınca hemen kaybolur");
+            taken[1] = true; Run(.1f); b.Played(1, 5); Run(.7f); taken[1] = false; Run(.02f); Assert.IsFalse(On(TableBets.Stack(1))); Assert.IsTrue(On(TableBets.Bet(1)), "bahsi elin sonunu bekler"); Run(8); Assert.AreEqual(0, LiveOn);
         }
 
         [Test] public void The_winner_gains_chips_and_the_loser_loses_them()
         {
             Table("blackjack"); taken[0] = taken[1] = true; Run(.1f); int a = b.Chips(0), c = b.Chips(1); float high = Part(TableBets.Stack(0)).localPosition.y;
-            b.Played(0, -20); b.Played(1, 20); Run(TableBets.Seconds + .1f);
+            b.Played(0, -20); b.Played(1, 20); Run(TableCards.Land); Assert.AreEqual((a, c), (b.Chips(0), b.Chips(1)), "sonuç görünmeden ödenmez"); Run(Hand - TableCards.Land);
             Assert.Greater(b.Chips(0), a); Assert.Less(b.Chips(1), c); Assert.Greater(Part(TableBets.Stack(0)).localPosition.y, high, "yığın yükseldi"); Assert.IsTrue(On(TableBets.Bet(0)) && On(TableBets.Bet(1)), "yeni bahis");
         }
 
         [Test] public void The_stack_never_runs_out_or_grows_past_its_model()
         {
             Table("blackjack"); taken[0] = taken[1] = true; Run(.1f);
-            for (int i = 0; i < 15; i++) { b.Played(0, -9); b.Played(1, 9); Run(TableBets.Rest + .1f); }
+            for (int i = 0; i < 15; i++) { b.Played(0, -9); b.Played(1, 9); Run(TableCards.Seconds + TableCards.Rest + .1f); }
             Assert.AreEqual(TableBets.Most, b.Chips(0)); Assert.AreEqual(TableBets.Least, b.Chips(1));
         }
 
-        [Test] public void Cards_change_with_every_hand_and_come_back_to_their_place()
+        [Test] public void Cards_are_dealt_for_the_hand_and_lie_in_their_place()
         {
-            Table("blackjack"); taken[2] = true; Run(.1f); int hand = b.HandOf(2); Assert.IsTrue(On(TableBets.Cards(2, hand))); Assert.IsFalse(On(TableBets.Cards(2, 1 - hand)));
-            b.Played(2, 5); Run(TableBets.Seconds + .1f); Assert.AreEqual(1 - hand, b.HandOf(2)); Assert.IsFalse(On(TableBets.Cards(2, hand)));
-            var at = built.partMeshes.Find(p => p.kind == TableBets.Cards(2, 1 - hand)).pos; Assert.Less((Part(TableBets.Cards(2, 1 - hand)).localPosition - at).magnitude, .001f);
+            Table("blackjack"); taken[2] = true; Run(.1f); Assert.IsFalse(On(TableBets.Cards(2, 0)) || On(TableBets.Dealer + 0), "el başlamadan kart yok");
+            for (int hand = 0; hand < 3; hand++)
+            {
+                b.Played(2, 5); Run(TableCards.Land + .05f);
+                for (int c = 0; c < 2; c++) foreach (var name in new[] { TableBets.Cards(2, c), TableBets.Dealer + c })
+                {
+                    Assert.IsTrue(On(name)); Assert.Less((Part(name).localPosition - built.partMeshes.Find(p => p.kind == name).pos).magnitude, .001f); Assert.Greater((Part(name).localRotation * Vector3.up).y, .999f, "yüzü açık");
+                }
+                Assert.IsFalse(On(TableBets.Cards(0, 0)), "oynamayana kart gelmez"); Run(TableCards.Seconds + TableCards.Rest);
+            }
+            Assert.IsFalse(Enumerable.Range(0, TableCards.Faces).Any(f => On(TableCards.Face(f))), "yüzlerin modelleri görünmez");
         }
 
-        [Test] public void Hands_played_during_a_move_count_together()
+        [Test] public void Hands_played_during_a_hand_wait_for_the_next()
         {
-            Table("blackjack"); taken[0] = true; Run(.1f); int n = b.Chips(0); b.Played(0, 5); Run(.2f); b.Played(0, 5); b.Played(0, -30); Run(1); Assert.AreEqual(n - 1, b.Chips(0)); Assert.IsFalse(b.Moving(0));
-            Run(TableBets.Rest); Assert.AreEqual(n + 1, b.Chips(0), "ikisinin toplamı kazanç");
+            Table("blackjack"); taken[0] = true; Run(.1f); int n = b.Chips(0); b.Played(0, 5); Run(.2f); b.Played(0, 5); b.Played(0, -30); Run(Hand - .2f); Assert.AreEqual(n - 1, b.Chips(0)); Assert.IsFalse(b.Moving(0));
+            Run(Hand); Assert.AreEqual(n + 1, b.Chips(0), "ikisinin toplamı kazanç");
         }
 
         [Test] public void Roulette_waits_for_the_ball_and_bets_on_the_cloth()
         {
-            Table("roulette"); taken[0] = true; Run(.1f, false); int n = b.Chips(0); b.Played(0, -9); Run(2, false); Assert.AreEqual(n, b.Chips(0), "top dönüyor"); Assert.IsFalse(b.Moving(0));
-            Run(TableBets.Seconds + .1f); Assert.Greater(b.Chips(0), n);
-            for (int i = 0; i < 20; i++) { b.Played(0, 1); Run(TableBets.Rest + .1f); var p = Part(TableBets.Bet(0)).localPosition; Assert.IsTrue(built.layout.Contains(new Vector2(p.x, p.z)), $"{p}"); }
+            Table("roulette"); taken[0] = true; Run(.1f); var line = Part(TableBets.Bet(0)).localPosition; int n = b.Chips(0);
+            for (int i = 0; i < 20; i++)
+            {
+                bool wins = i % 3 == 0; n = b.Chips(0); ball.Throw(5); b.Played(0, wins ? -9 : 9); Run(2.6f); Assert.IsTrue(ball.Spinning && b.InHand(0)); Assert.AreEqual(n, b.Chips(0), "top dönüyor");
+                var p = Part(TableBets.Bet(0)).localPosition; if (!wins || ball.Number != 0) Assert.IsTrue(built.layout.Contains(new Vector2(p.x, p.z)), $"{p}");
+                Run(TableBets.Seconds + .6f); Assert.AreEqual(Mathf.Clamp(n + (wins ? 2 : -1), TableBets.Least, TableBets.Most), b.Chips(0)); Assert.Less((Part(TableBets.Bet(0)).localPosition - line).magnitude, .001f, "yeni bahis önünde"); Run(1);
+            }
         }
 
         /// 3x hızda ve takılan karede de aynı yere varır; duraklatınca kımıldamaz.
         [TestCase(.5f)] [TestCase(.15f)] [TestCase(.004f)] public void Speed_and_pause_do_not_break_it(float dt)
         {
-            Table("blackjack"); taken[0] = true; Run(.1f); int n = b.Chips(0), hand = b.HandOf(0); b.Played(0, -9); b.Step(dt, taken, true); var bet = Part(TableBets.Bet(0)); var at = bet.localPosition;
-            for (int i = 0; i < 50; i++) b.Step(0, taken, true); Assert.AreEqual(at, bet.localPosition);
-            Run(2, true, dt); Assert.AreEqual(n + 2, b.Chips(0)); Assert.AreEqual(1 - hand, b.HandOf(0));
+            Table("blackjack"); taken[0] = true; Run(.1f); int n = b.Chips(0); b.Played(0, -9); b.Step(dt, taken); var bet = Part(TableBets.Bet(0)); var at = bet.localPosition;
+            for (int i = 0; i < 50; i++) b.Step(0, taken); Assert.AreEqual(at, bet.localPosition);
+            Run(4, dt); Assert.AreEqual(n + 2, b.Chips(0)); Assert.Greater(b.Deal.Sum(0), b.Deal.DealerSum);
             Assert.Less((bet.localPosition - built.partMeshes.Find(p => p.kind == TableBets.Bet(0)).pos).magnitude, .001f);
         }
 
