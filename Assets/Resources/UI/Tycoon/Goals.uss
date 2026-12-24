@@ -15,8 +15,9 @@
 .goals-term.done .goals-now { color: #2B7D4D; }
 
 .goals-ready { font-size: 18px; margin: 10px 0 0 0; padding: 0; color: #2B7D4D; }
-.btn.goals-buy { margin: 12px 0 0 0; background-color: #2F8F58; border-color: #5DB982; border-bottom-color: #1D5E39; color: #FFFFFF; }
-.btn.goals-buy:hover { background-color: #37A265; border-color: #7CCB9B; }
+.btn.goals-buy { margin: 12px 0 0 0; background-color: #26794A; border-color: #5DB982; border-bottom-color: #1D5E39; color: #FFFFFF; }
+.btn.goals-buy:hover { background-color: #2A8450; border-color: #7CCB9B; }
+.btn.goals-buy.off, .btn.goals-buy.off:hover { opacity: 1; background-color: #66758A; border-color: #A9B4BE; border-bottom-color: #4A5A6A; }
 
 .goals-list { margin-top: 12px; padding-top: 9px; border-top-width: 2px; border-color: #CFD6DD; }
 .goals-goal { flex-direction: row; margin-top: 6px; color: #C08A22; }
