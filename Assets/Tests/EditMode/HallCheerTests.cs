@@ -90,6 +90,16 @@ namespace Casino.Tests
             Assert.AreEqual("StandUp", other.StateName, "kısa sevinç bekletmez");
         }
 
+        [Test] public void Winner_called_away_gets_up_after_the_cheer()
+        {
+            // RoomVisits: çıkmadan önce tuvalete ya da bara uğrayan
+            var table = Put("hilo", 0, 0); var a = Fill(table).First(x => x.role == Role.Guest); a.Stay(1000); int asked = 0;
+            a.Celebrate(2.5f); a.Step(.05f); a.SendOut(); a.wantsOut = false; a.brain = x => { asked++; x.Halt(Act.Idle, 99); }; a.StandUp();
+            float t = .05f; for (; t < 10 && a.StateName == "Use"; t += .05f) { Assert.AreEqual(Act.Cheer, a.body.act); Assert.AreEqual(0, asked); a.Step(.05f); }
+            Assert.That(t, Is.InRange(2.3f, 2.8f)); for (int i = 0; i < 20; i++) a.Step(.05f); Assert.AreEqual(1, asked, "sonra gideceği yeri sorar");
+            var other = Fill(Put("hilo", 5, 0)).First(x => x.role == Role.Guest); other.StandUp(); Assert.AreEqual("StandUp", other.StateName, "sevinmeyen hemen kalkar");
+        }
+
         // ---------- bakanlar ----------
         [Test] public void Dealer_and_nearest_guests_look()
         {
