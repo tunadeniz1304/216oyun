@@ -255,35 +255,20 @@ namespace Casino.Tests
 
         // ---------- 5.5 vergi müfettişi ----------
         [Test]
-        public void Tax_inspector_names_the_front_room_or_this_place()
+        public void Tax_inspector_names_the_business_and_not_the_front_room()
         {
             foreach (int tier in new[] { 2, 3 })
-            {
-                string front = tier == 2 ? "club front" : "hotel front";
-                string[] none = TaxOpenings(tier, false);
-                for (int i = 0; i < 2; i++)
+                foreach (bool front in new[] { false, true })
                 {
-                    string lower = none[i].ToLowerInvariant();
-                    StringAssert.Contains("the books of this place", lower);
-                    StringAssert.DoesNotContain("front shop", lower);
-                    StringAssert.DoesNotContain("out front", lower);
-                    StringAssert.DoesNotContain("{name}", lower);
+                    string[] said = TaxOpenings(tier, front);
+                    for (int i = 0; i < 2; i++)
+                    {
+                        StringAssert.Contains(tier == 2 ? "the books of the nightclub" : "the books of the seaside hotel", said[i].ToLowerInvariant());
+                        StringAssert.DoesNotContain("front", said[i].ToLowerInvariant());
+                        StringAssert.DoesNotContain("{name}", said[i]);
+                    }
+                    Assert.AreEqual("A routine visit. I brought my own pencil and plenty of time.", said[2]);
                 }
-                Assert.AreEqual("A routine visit. I brought my own pencil and plenty of time.", none[2]);
-                StringAssert.DoesNotContain("{name}", none[2]);
-                StringAssert.DoesNotContain("front shop", none[2].ToLowerInvariant());
-
-                string[] withFront = TaxOpenings(tier, true);
-                for (int i = 0; i < 2; i++)
-                {
-                    string lower = withFront[i].ToLowerInvariant();
-                    StringAssert.Contains($"the books of the {front}", lower);
-                    StringAssert.DoesNotContain("{name}", lower);
-                }
-                Assert.AreEqual("A routine visit. I brought my own pencil and plenty of time.", withFront[2]);
-                StringAssert.DoesNotContain("{name}", withFront[2]);
-                StringAssert.DoesNotContain("front shop", withFront[2].ToLowerInvariant());
-            }
         }
 
         // ---------- 5.3 baskın söylentisi ----------

@@ -26,9 +26,10 @@ namespace Casino.Tycoon
     /// Bu gece baskın gelirse ne olur? Kapı düğmesi ve ısı göstergesi buradan yazar (#539).
     public static class RaidRisk
     {
-        /// Bu gecenin baskın şansı. İlk gecelerde ve bu gece baskın atlatıldıysa 0.
+        /// Bu gecenin baskın şansı, söylentinin çarpanıyla (5.3). İlk gecelerde ve bu gece baskın atlatıldıysa 0.
         public static float Chance(Game g) =>
-            g.Venue == null || g.Night <= PoliceNumbers.SafeNights || g.Find<Police>()?.Raided == true ? 0 : PoliceNumbers.RaidChance(g.Get(Stat.Heat));
+            g.Venue == null || g.Night <= PoliceNumbers.SafeNights || g.Find<Police>()?.Raided == true ? 0 :
+            Mathf.Min(1, PoliceNumbers.RaidChance(g.Get(Stat.Heat)) * (g.Find<Police>()?.Rumoured ?? 1));
         public static int Bribe(Game g) => PoliceNumbers.Bribe(g.Venue.tier, g.Get(Stat.Heat));
         public static int Lawyer(Game g) => StaffEventTuning.ByTier(PoliceNumbers.Lawyer, g.Venue.tier);
         /// Kasa rüşvete bile yetmiyor: baskın oyunu bitirebilir. Gizli giriş her zaman kurtarmaz, o yüzden varken de sayılır.

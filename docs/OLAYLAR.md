@@ -47,7 +47,7 @@ Sonraki karşılaşmalar ve bütün diğer olaylar rastgele gelir. Aynı kart he
 | 2.1 | Makine arızası | Anlık | 1. mekândan | Yıpranan makine durur, üstünde anahtar çıkar. | Tıklayın, fiyatının beşte birine tamir edin. Teknisyen varsa kendisi yapar. Bırakırsanız gece boyu kapalı kalır. | - |
 | 2.2 | Rulet çarkı kaydı | Anlık | 2. mekândan | Yıpranan rulet çarkı kayar, masada sarı uyarı çıkar. | Tıklayın, kalibre edin. Bırakırsanız müşteriler fark eder, güven düşer. | “Çark bir sayıyı fazla getiriyor” kartı kalktı, sonucu buraya yazıldı. |
 | 2.5 | Tesisat patlaması | Anlık | 1. mekândan | Bir odayı su basar. | Acil tamirci çağırın. Bırakırsanız oda gece boyu kapalı kalır. Su tesisatı tadilatı bu ihtimali azaltır. | - |
-| 2.6 | Komşular gürültüden şikâyetçi | Kart | 1. mekândan | Üst kattakiler kapıya dayanır. | Ses yalıtımı al / hediye gönder / görmezden gel (ısı artar). | - |
+| 2.6 | Komşular gürültüden şikâyetçi | Kart | 1. mekândan | Üst kattakiler kapıya dayanır; 3. mekânda otelin müşterisi. | Ses yalıtımı al / hediye gönder / görmezden gel (ısı artar). | - |
 | 2.8 | Bina sahibi kirayı artırıyor | Kart | 2. mekândan | İşler iyi gidince ev sahibi zam ister. | Kabul et / pazarlık et / binayı satın almayı teklif et. | Pazarlık Karizma puanına bağlıydı, artık itibara bağlı olsun. |
 
 **Nasıl denetlersiniz:** Bir makineyi eskitin: durmalı ve anahtar çıkmalı. Teknisyen alınca kendisi tamir etmeli.
