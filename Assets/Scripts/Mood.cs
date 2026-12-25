@@ -5,10 +5,12 @@ namespace Casino
     /// Gündüz, gece ve ışıkların söndüğü an arasında yumuşak geçiş.
     public class Mood : MonoBehaviour
     {
-        public static Mood I; public bool day, dark, dim, club, casino; float k, n = 1, a, b, c; Light key; Camera cam; bool lampsOn = true; Color glow, screen;
+        public static Mood I; public bool day, dark, dim, club, casino; float k, n = 1, a, b, c; Light key; Camera cam; bool lampsOn = true; Color glow, screen; Vector3 hue = Vector3.one, lamp = Vector3.one; static Vector3 Rgb(Color x) => new(x.r, x.g, x.b); static Color By(Color x, Vector3 t) => new(x.r * t.x, x.g * t.y, x.b * t.z, x.a);
         static readonly Color NightBg = new(.165f, .255f, .333f), DayBg = new(.36f, .55f, .62f), AlleyBg = new(.115f, .16f, .235f), DarkBg = new(.035f, .05f, .09f), NightKey = new(1, .941f, .847f), DayKey = new(1, .97f, .9f), MoonKey = new(.5f, .66f, 1), ClubBg = new(.12f, .075f, .2f), ClubKey = new(.86f, .76f, 1), CasinoBg = new(.13f, .04f, .065f), CasinoKey = new(1, .87f, .66f);
         /// Gece kulübünün neonu ya da kumarhanenin aplikleri ne kadar yanıyor, 0-1. Gündüz ve ışıklar kapalıyken 0.
         public float Neon => Mathf.Max(b, c) * n;
+        /// Lambaların seçilen renge ne kadar yaklaştığı: neon tabelanın kendi rengi okunmalı.
+        const float LampShare = .3f;
         void Awake() { I = this; key = RenderSettings.sun; if (!key) { var g = GameObject.Find("Key Light"); if (g) key = g.GetComponent<Light>(); } glow = Mats.Of(Sub.Glow).GetColor("_BaseColor"); screen = Mats.Of(Sub.Screen).GetColor("_BaseColor"); }
         void Update()
         {
@@ -20,8 +22,12 @@ namespace Casino
             if (u > 0) { bg = Color.Lerp(bg, ClubBg, u); kc = Color.Lerp(kc, ClubKey, u); ki = Mathf.Lerp(ki, .85f, u); sky = Color.Lerp(sky, new Color(.56f, .47f, .76f), u); mid = Color.Lerp(mid, new Color(.46f, .36f, .6f), u); low = Color.Lerp(low, new Color(.3f, .2f, .4f), u); }
             // kumarhane geceleri sıcak altın: arka plan koyu bordo, anahtar ışık kulüpten güçlü
             if (w > 0) { bg = Color.Lerp(bg, CasinoBg, w); kc = Color.Lerp(kc, CasinoKey, w); ki = Mathf.Lerp(ki, .95f, w); sky = Color.Lerp(sky, new Color(.7f, .54f, .5f), w); mid = Color.Lerp(mid, new Color(.56f, .38f, .34f), w); low = Color.Lerp(low, new Color(.38f, .2f, .18f), w); }
+            // oyuncunun seçtiği salon ışığı (#683): küçük bir çarpan. Gündüz üçte biri kadar, ışıklar kapalıyken hiç.
+            var pick = Tycoon.Branding.At(Tycoon.Branding.Lights, Tycoon.Branding.Current.light); float turn = dt * .5f, much = Mathf.Lerp(1, .33f, e); bool turning = lamp != Rgb(pick.lamp); hue = Vector3.MoveTowards(hue, Rgb(pick.key), turn); lamp = Vector3.MoveTowards(lamp, Rgb(pick.lamp), turn);
+            if (hue != Vector3.one) { var by = Vector3.Lerp(Vector3.one, hue, much); kc = By(kc, by); sky = By(sky, by); mid = By(mid, by); }
+            var lit = By(glow, Vector3.Lerp(Vector3.one, lamp, LampShare));
             cam.backgroundColor = Color.Lerp(DarkBg, bg, n); key.color = Color.Lerp(MoonKey, kc, n); key.intensity = Mathf.Lerp(.2f, ki, n); RenderSettings.ambientSkyColor = Color.Lerp(new Color(.13f, .17f, .3f), sky, n); RenderSettings.ambientEquatorColor = Color.Lerp(new Color(.09f, .11f, .2f), mid, n); RenderSettings.ambientGroundColor = Color.Lerp(new Color(.05f, .05f, .1f), low, n);
-            if (n < 1 || !lampsOn) { Mats.Of(Sub.Glow).SetColor("_BaseColor", Color.Lerp(glow * .3f, glow, n)); Mats.Of(Sub.Screen).SetColor("_BaseColor", Color.Lerp(screen * .1f, screen, n)); }
+            if (n < 1 || !lampsOn || turning) { Mats.Of(Sub.Glow).SetColor("_BaseColor", Color.Lerp(lit * .3f, lit, n)); Mats.Of(Sub.Screen).SetColor("_BaseColor", Color.Lerp(screen * .1f, screen, n)); }
             bool on = n > .5f; if (on != lampsOn || !on) { lampsOn = on; foreach (var p in World.I.items.Values) p.Lamps(on); }
         }
     }

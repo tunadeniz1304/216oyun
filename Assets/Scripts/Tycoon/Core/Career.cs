@@ -467,7 +467,7 @@ namespace Casino.Tycoon
             string now = g.Ending switch { Police.Ending => "Sealed", Debt.Ending => "Seized", _ => "Your place" };
             for (int tier = 1; tier <= 3; tier++)
             {
-                if (g.Venue?.tier == tier) venues.Add((g.Venue.name, now));
+                if (g.Venue?.tier == tier) venues.Add((g.Venue.Shown, now));
                 else if (old?.Status(tier) is { } status) venues.Add((VenueDefs.Of(tier).name, status));
                 else if (g.Core.past.Exists(v => v.tier == tier)) venues.Add((VenueDefs.Of(tier).name, "Closed"));
             }

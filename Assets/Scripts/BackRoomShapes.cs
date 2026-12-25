@@ -20,7 +20,7 @@ namespace Casino
             var k = s.k; float L = s.L, W = s.W, y = Felt; PlainTable(k, L, W, s.A, s.B);
             float w = Min(L - .22f, (W - .3f) * 2), dp = w / 2, z0 = -.05f; k.Decal("hilo", 0, y + .002f, z0, w, dp); float cz = z0 - .05f * dp, cs = Min(1.9f, dp * 2.1f);
             var f = s.Part("flip", V(0, y + .006f, cz)); f.Box(Vector3.zero, V(.075f * cs, .006f, .11f * cs), Pal.White, .001f); f.Decal("card2", 0, .0045f, 0, .07f * cs, .104f * cs); f.Print("cardback", V(0, -.0045f, 0), V(-.07f * cs, 0, 0), V(0, 0, .104f * cs), Vector3.down);
-            float bz = W / 2 - .19f; k.Box(V(-.2f, y + .025f, bz), V(.1f, .05f, .14f), Pal.White, .004f); k.Decal("cardback", -.2f, y + .0515f, bz, .09f, .13f); for (int i = 0; i < 4; i++) Chips(k, .08f + i * .085f, y, bz, 3 + i * 3 % 5, ChipCols[i]);
+            float bz = W / 2 - .19f; k.Box(V(-.2f, y + .025f, bz), V(.1f, .05f, .14f), Pal.White, .004f); k.Decal("cardback", -.2f, y + .0515f, bz, .09f, .13f); BackMark(k, -.2f, y + .0518f, bz); for (int i = 0; i < 4; i++) Chips(k, .08f + i * .085f, y, bz, 3 + i * 3 % 5, HouseChip(ChipCols[i]));
             var still = s.Part(Tycoon.TableBets.Still, Vector3.zero); // eski modların hiç değişmeyen fişleri; House Edge'de oyuncularınki, açılan kart ve yanan yer (TableBets)
             for (int i = 0; i < 2; i++) { Chips(still, -w * .33f + i * .08f, y + .002f, z0 - dp * .3f, 2 + i * 2, ChipCols[i + 1]); Chips(still, w * .3f + i * .08f, y + .002f, z0 - dp * .28f, 3 - i, ChipCols[4 - i]); }
             foreach (int c in Tycoon.TableThrow.Cards) HiLoCard(s.Part(Tycoon.TableThrow.Card(c), V(.0375f * cs + .006f, y + .006f, cz)), c, cs);
@@ -78,7 +78,7 @@ namespace Casino
             for (int a = -1; a <= 1; a += 2) k.Rod(V(a * (L / 2 - .1f), .1f, -W / 2 + .12f), V(a * (L / 2 - .1f), y - .22f, W / 2 - .12f), .022f, Pal.WoodDark, 6);
             float w = Min(L - .3f, (W - .24f) * 2), dp = w / 2; k.Decal("barbut", 0, y + .003f, 0, w, dp); for (int i = 0; i < 2; i++) Die(s.Part("die" + i, V(-.12f + i * .15f, y + .038f, .02f - i * .05f)), Tycoon.TableThrow.DieHalf);
             var still = s.Part(Tycoon.TableBets.Still, Vector3.zero); // örtüdeki fişler: eski modlarda hep aynı, House Edge'de oyuncularınki kenarda durur (TableBets)
-            for (int i = 0; i < 6; i++) Chips(still, -w * .42f + i * w * .15f, y + .003f, (i % 2 == 0 ? -1 : 1) * dp * .33f, 1 + i * 3 % 4, ChipCols[i]); for (int i = 0; i < 5; i++) Chips(k, -.2f + i * .09f, rim + .022f, W / 2 - t / 2, 2 + i % 3, ChipCols[(i + 2) % 6]);
+            for (int i = 0; i < 6; i++) Chips(still, -w * .42f + i * w * .15f, y + .003f, (i % 2 == 0 ? -1 : 1) * dp * .33f, 1 + i * 3 % 4, ChipCols[i]); for (int i = 0; i < 5; i++) Chips(k, -.2f + i * .09f, rim + .022f, W / 2 - t / 2, 2 + i % 3, HouseChip(ChipCols[(i + 2) % 6]));
             s.o.layout = new Rect(-w / 2, -dp / 2, w, dp); s.o.bank = V(-.02f, rim + .03f, W / 2 - t / 2); Mark(s, Tycoon.TableThrow.Mark, Tycoon.TableThrow.Side(s.o.layout, true, -1), y + .005f); Mark(s, Tycoon.TableThrow.SevenMark, Tycoon.TableThrow.Field(s.o.layout, true, 7), y + .005f);
             int front = Max(2, FloorToInt((L - .2f) / .52f)), nS = s.SeatCount(front + 2, front + 2); const float edge = .035f; float ry = rim + .022f; // fişler ahşap kenarın üstünde: çuhada dursa kenarın arkasında kalırdı
             for (int i = 0; i < nS; i++)

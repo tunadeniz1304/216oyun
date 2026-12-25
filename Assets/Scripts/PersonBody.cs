@@ -11,7 +11,7 @@ namespace Casino
         public Look look; public Act act; public float walkSpeed; public Vector3? lookAt; public float seatHeight = .45f;
         /// Ara sahne oyuncusu: oyun dururken de hareket eder.
         public bool real;
-        Transform rig, hips, torso, head, shL, shR, elL, elR, legL, legR, knL, knR, tray; float phase, t, seed; float leanVel;
+        internal Transform torso; Transform rig, hips, head, shL, shR, elL, elR, legL, legR, knL, knR, tray; float phase, t, seed; float leanVel;
         MeshFilter headFilter; MeshRenderer headRenderer; MoodFace shownFace;
         /// Şu an baştaki yüz ifadesi.
         public MoodFace CurrentFace => shownFace;
@@ -48,7 +48,7 @@ namespace Casino
             if (l.role == Role.Technician) Hold("Wrench", PersonMesh.Wrench);
             if (l.role == Role.Accountant) Hold("Ledger", PersonMesh.Ledger);
             if (l.Has(Gear.SleeveCard)) { var (m, s) = PersonMesh.Get("card", PersonMesh.SleeveCard); Mats.Spawn("Card", m, s, elL).transform.localScale = limb; }
-            cur = Target(); t = seed;
+            cur = Target(); t = seed; Tycoon.Branding.Badge(this);
         }
 
         /// Elde taşınan eşya; yeri her karede PlaceItem ile ele göre ayarlanır.

@@ -85,6 +85,7 @@ namespace Casino
         static void Chips(MeshKit k, float x, float y, float z, int count, Pal c)
         {
             for (int i = 0; i < count; i++) k.Cylinder(V(x + (i % 2) * .002f, y + i * .013f, z), .032f, .012f, i % 4 == 3 ? Pal.White : c, 10, .003f);
+            if (count > 0 && Tycoon.Branding.Current.emblem is > 0 and var mark) { k.Push(V(x + (count - 1) % 2 * .002f, y + (count - 1) * .013f + .012f, z)); EmblemPart(k, mark, .021f, .0008f, (count - 1) % 4 == 3 ? Pal.RedDark : Pal.White, 8); k.Pop(); }
         }
 
         /// Bir oyuncunun yığını ve bahsi. Parçalar kendi yerinde durur, TableBets oynatır.
@@ -96,14 +97,14 @@ namespace Casino
 
         static void Card(MeshKit k, float x, float y, float z, float yaw, int face)
         {
-            k.Push(V(x, y, z), yaw); k.Box(V(0, .003f, 0), V(.075f, .005f, .11f), Pal.White, .001f); k.Decal(face < 0 ? "cardback" : "card" + face % 4, 0, .0065f, 0, .07f, .105f); k.Pop();
+            k.Push(V(x, y, z), yaw); k.Box(V(0, .003f, 0), V(.075f, .005f, .11f), Pal.White, .001f); k.Decal(face < 0 ? "cardback" : "card" + face % 4, 0, .0065f, 0, .07f, .105f); if (face < 0) BackMark(k, 0, .0068f, 0); k.Pop();
         }
 
         /// Dağıtılan tek kart, ortasından döner: üstü yüz, altı sırt. Yönünü ve yüzünü TableCards verir.
         static void LiveCard(Shape s, string kind, Vector3 at, int face)
         {
             var k = s.Part(kind, at); k.Box(Vector3.zero, V(.075f, .005f, .11f), Pal.White, .001f); k.Decal("card" + face, 0, .0035f, 0, .07f, .105f);
-            k.Print("cardback", V(0, -.0035f, 0), V(-.07f, 0, 0), V(0, 0, .105f), Vector3.down);
+            k.Print("cardback", V(0, -.0035f, 0), V(-.07f, 0, 0), V(0, 0, .105f), Vector3.down); BackMark(k, 0, -.0038f, 0, true);
         }
 
         static void Glass(MeshKit k, float x, float y, float z, Pal drink)
@@ -174,7 +175,7 @@ namespace Casino
         }
 
         /// Modeli bulunduğu yere göre değişen eşya: içki rafı kumarhanede aynalı ve altın kapaklıdır. Ayrı ürün değildir, fiyatı ve etkisi aynı. Slot sırasının üç gövdesi ve kasa bankosunun her gişesine bir kasiyer yalnız House Edge'dedir. Model önbelleğinin anahtarına eklenir.
-        public static string Local(ItemData d) => d.type == "barshelf" && InCasino ? "|casino" : d.type is "slot" or "cashier" or "bar" or "piano" or "mic" && GameMode.HouseEdge ? "|he" + SlotStart(d) : d.type == "wc" ? WashKey : d.type == Tycoon.Trophies.Board ? "|" + Tycoon.Badges.Mask(Tycoon.Game.I) : ScreenLook(d) is > 0 and var screen ? "|screen" + screen : Look(d) is > 0 and var look ? "|look" + look : "";
+        public static string Local(ItemData d) => (d.type == "barshelf" && InCasino ? "|casino" : d.type is "slot" or "cashier" or "bar" or "piano" or "mic" && GameMode.HouseEdge ? "|he" + SlotStart(d) : d.type == "wc" ? WashKey : d.type == Tycoon.Trophies.Board ? "|" + Tycoon.Badges.Mask(Tycoon.Game.I) : ScreenLook(d) is > 0 and var screen ? "|screen" + screen : Look(d) is > 0 and var look ? "|look" + look : "") + Tycoon.Branding.ItemKey(d);
 
         /// Yan yana duran aynı eşyalar birebir kopya görünmesin (#553): süs, ayak, koltuk biçimi ve fiş yığını üç çeşittir. Ölçü, oturma yeri ve fiyat aynıdır.
         /// Çeşit eşyanın salondaki numarasından gelir: kayıttan açılınca, taşıyınca ve geri alınca değişmez, art arda alınanlar farklı olur.
@@ -240,7 +241,7 @@ namespace Casino
             s.Part("ball", V(wx, y + .035f, 0) + V(.24f, .035f, .05f)).Ellipsoid(Vector3.zero, Vector3.one * .014f, Pal.White, 8, 6); // çarktan ayrı döner (RouletteBall)
             float x0 = wx + .46f, x1 = L / 2 - .2f, lw = x1 - x0, ld = Min(W - .42f, lw * .56f);
             k.Decal("roulette", (x0 + x1) / 2, y + .002f, -.04f, lw, ld);
-            for (int i = 0; i < 6; i++) Chips(k, wx + .36f + i % 3 * .075f, y, W / 2 - .19f - i / 3 * .075f, 3 + (i * 5 + look * 3) % 7, ChipCols[(i + look * 2) % 6]);
+            for (int i = 0; i < 6; i++) Chips(k, wx + .36f + i % 3 * .075f, y, W / 2 - .19f - i / 3 * .075f, 3 + (i * 5 + look * 3) % 7, HouseChip(ChipCols[(i + look * 2) % 6]));
             var still = s.Part(Tycoon.TableBets.Still, Vector3.zero); // eski modların hiç değişmeyen fişleri; House Edge'de oyuncularınki (TableBets)
             for (int i = 0; i < 5; i++) Chips(still, x0 + lw * (.15f + .17f * i), y + .002f, -.04f + ld * (.3f - (i * 7 % 5) * .13f), 1 + i % 3, ChipCols[(i * 2 + 1) % 6]);
             int max = Max(1, FloorToInt((L - .95f) / .5f)) + 1, n = s.SeatCount(FloorToInt((L - .8f) / .62f), max);
@@ -261,7 +262,7 @@ namespace Casino
             k.Decal("blackjack", 0, y + .002f, -W * .1f, L * .82f, L * .41f);
             // fiş tepsisi, kart kutusu, ekran
             k.Box(V(0, y + .015f, back - .17f), V(.5f, .03f, .14f), Pal.Charcoal, .008f);
-            for (int i = 0; i < 6; i++) { k.Push(V(-.2f + i * .08f, y + .035f, back - .22f), Quaternion.Euler(90, 0, 0)); k.Cylinder(Vector3.zero, .03f, .1f - (i + look) % 3 * .02f, ChipCols[(i + look * 2) % 6], 10, .004f); k.Pop(); }
+            for (int i = 0; i < 6; i++) { k.Push(V(-.2f + i * .08f, y + .035f, back - .22f), Quaternion.Euler(90, 0, 0)); k.Cylinder(Vector3.zero, .03f, .1f - (i + look) % 3 * .02f, HouseChip(ChipCols[(i + look * 2) % 6]), 10, .004f); k.Pop(); }
             k.Push(V(-L * .36f, y, back - .2f), 25); k.Box(V(0, .05f, 0), V(.13f, .1f, .2f), Pal.Black, .015f); k.Box(V(0, .04f, -.11f), V(.09f, .05f, .02f), Pal.White, .004f); k.Pop();
             k.Push(V(L * .36f, y, back - .16f), Quaternion.Euler(0, -25, 0)); k.Box(V(0, .02f, 0), V(.08f, .04f, .06f), Pal.DarkGray); k.Push(V(0, .14f, 0), Quaternion.Euler(12, 0, 0)); k.Box(Vector3.zero, V(.2f, .16f, .02f), Pal.Charcoal, .008f); k.Print("belly0", V(0, 0, -.0115f), V(.17f, 0, 0), V(0, .13f, 0), Vector3.back, Sub.Screen); k.Pop(); k.Pop();
             // eski modlarda kart ve fişler hep aynı durur; House Edge'de oyuncularla gelir gider (TableBets)
@@ -296,7 +297,7 @@ namespace Casino
             var still = s.Part(Tycoon.TableBets.Still, Vector3.zero);
             for (int i = 0; i < 5; i++) { Card(still, -.2f + i * .1f, y + .003f, -.02f, 0, i < 4 ? i : -1); LiveCard(s, Tycoon.TablePoker.Board(i), V(-.2f + i * .1f, y + .006f, -.02f), 0); }
             for (int f = 0; f < Tycoon.TableCards.Faces; f++) LiveCard(s, Tycoon.TableCards.Face(f), V(0, y, 0), f);
-            var deck = s.Part(Tycoon.TablePoker.Deck, V(-.268f, y, W / 2 - .25f)); deck.Box(V(0, .015f, 0), V(.075f, .03f, .11f), Pal.White, .002f); deck.Decal("cardback", 0, .0315f, 0, .07f, .105f);
+            var deck = s.Part(Tycoon.TablePoker.Deck, V(-.268f, y, W / 2 - .25f)); deck.Box(V(0, .015f, 0), V(.075f, .03f, .11f), Pal.White, .002f); deck.Decal("cardback", 0, .0315f, 0, .07f, .105f); BackMark(deck, 0, .0318f, 0);
             s.o.bank = V(0, y + .035f, W / 2 - .27f); s.o.shoe = V(-.268f, y + .035f, W / 2 - .25f);
             for (int i = 0; i < 9; i++) Chips(still, -.22f + i % 5 * .08f + (i / 5) * .03f, y + .003f, -.19f - i / 5 * .07f, 2 + i * 3 % 6, ChipCols[i % 6]);
             k.Box(V(0, y + .015f, W / 2 - .23f), V(.42f, .03f, .11f), Pal.Charcoal, .008f);
@@ -489,7 +490,7 @@ namespace Casino
             var k = s.k; float L = s.L, W = s.W;
             k.Slab(MeshKit.RoundRect(L, W, .08f), .26f, .32f, s.B); k.Slab(MeshKit.RoundRect(L - .12f, W - .12f, .05f), .318f, .326f, s.A, .002f);
             for (int x = -1; x <= 1; x += 2) for (int z = -1; z <= 1; z += 2) k.Rod(V(x * (L / 2 - .07f), 0, z * (W / 2 - .07f)), V(x * (L / 2 - .1f), .27f, z * (W / 2 - .1f)), .022f, s.B, 8);
-            Glass(k, -L * .25f, .326f, 0, Pal.Orange); Chips(k, L * .2f, .326f, .05f, 5, Pal.Red); Chips(k, L * .2f + .07f, .326f, -.02f, 3, Pal.Blue); Card(k, 0, .327f, -.04f, 20, 0);
+            Glass(k, -L * .25f, .326f, 0, Pal.Orange); Chips(k, L * .2f, .326f, .05f, 5, HouseChip(Pal.Red)); Chips(k, L * .2f + .07f, .326f, -.02f, 3, HouseChip(Pal.Blue)); Card(k, 0, .327f, -.04f, 20, 0);
             s.Foot(L, W); s.o.height = .45f;
         }
 
@@ -620,7 +621,7 @@ namespace Casino
                 float o = open[w];
                 var arc = new Vector3[11]; for (int i = 0; i < 11; i++) { float a = PI * i / 10; arc[i] = V(o - Cos(a) * .25f, y0 + .06f + Sin(a) * .22f, 0); } k.Tube(arc, .018f, Pal.Gold);
                 k.Rod(V(o - .25f, y0, 0), V(o - .25f, y0 + .07f, 0), .018f, Pal.Gold); k.Rod(V(o + .25f, y0, 0), V(o + .25f, y0 + .07f, 0), .018f, Pal.Gold);
-                Chips(k, o + .12f, y0, -.17f, 6, Pal.Red); Chips(k, o + .19f, y0, -.15f, 4, Pal.Blue);
+                Chips(k, o + .12f, y0, -.17f, 6, HouseChip(Pal.Red)); Chips(k, o + .19f, y0, -.15f, 4, HouseChip(Pal.Blue));
                 if (GameMode.HouseEdge || w % 2 == 0) s.Seat(V(o, 0, .42f), 180, 0, SeatKind.Cashier); s.Seat(V(o, 0, -.6f), 0, 0, SeatKind.Stand);
             }
             // güvenlik camı: pencere kemerlerinin üstünden korkuluğa kadar, parmaklığın önünde
@@ -803,7 +804,7 @@ namespace Casino
         public static void ChipStand(Shape s)
         {
             var k = s.k; k.Box(V(0, .28f, 0), V(.9f, .5f, .4f), s.B, .02f); k.Box(V(0, .03f, 0), V(.94f, .06f, .44f), Pal.WoodBlack, .01f); k.Box(V(0, .545f, 0), V(.96f, .04f, .46f), Pal.WoodMid, .012f); for (int e = -1; e <= 1; e += 2) k.Box(V(e * .215f, .3f, -.2f), V(.36f, .34f, .02f), Pal.WoodMid, .01f);
-            for (int i = 0; i < 24; i++) Chips(k, -.36f + i % 8 * .1f + (i / 8 % 2) * .03f, .565f, -.12f + i / 8 * .11f, 4 + i * 7 % 8, ChipCols[i * 5 % 6]);
+            for (int i = 0; i < 24; i++) Chips(k, -.36f + i % 8 * .1f + (i / 8 % 2) * .03f, .565f, -.12f + i / 8 * .11f, 4 + i * 7 % 8, HouseChip(ChipCols[i * 5 % 6]));
             // cam kapak: pirinç kenarlı, önünde kilidi
             const float y0 = .567f, y1 = .742f; k.S = Sub.Glass; k.Box(V(0, (y0 + y1) / 2, 0), V(.9f, y1 - y0, .4f), Pal.GlassClear, .006f); k.S = Sub.Palette;
             for (int x = -1; x <= 1; x += 2) { k.Rod(V(x * .45f, y1, -.2f), V(x * .45f, y1, .2f), .008f, Pal.Gold, 6); k.Rod(V(-.45f, y1, x * .2f), V(.45f, y1, x * .2f), .008f, Pal.Gold, 6); k.Rod(V(-.45f, y0 + .004f, x * .2f), V(.45f, y0 + .004f, x * .2f), .008f, Pal.Gold, 6); for (int z = -1; z <= 1; z += 2) k.Rod(V(x * .45f, y0, z * .2f), V(x * .45f, y1, z * .2f), .008f, Pal.Gold, 6); }
