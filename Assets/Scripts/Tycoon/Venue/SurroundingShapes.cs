@@ -90,9 +90,9 @@ namespace Casino.Tycoon
                 Waves(s.waves[i], near + 1, s.right + 13, -end + 2, edge - 1.5f, -.612f, 5, 11 + i);
                 Waves(s.waves[i], shore + 1, east - 2.5f, basin + .8f, sea - .6f, -.612f, 4, 21 + i);
             }
-            s.walks.Add((new Vector2(far - .55f, edge + 3), new Vector2(far - .55f, 17)));
+            s.walks.Add((new Vector2(far - .4f, edge + 3), new Vector2(far - .4f, 17)));
             s.walks.Add((new Vector2(shore + 1, basin - .85f), new Vector2(east - 1, basin - .85f)));
-            s.walks.Add((new Vector2(far - 1.15f, 18), new Vector2(far - 1.15f, edge + 4)));
+            s.walks.Add((new Vector2(far - .9f, 18), new Vector2(far - .9f, edge + 4)));
             Glints(s, quay - 9, quay - .8f, -6, 14, -.6f, 16); Glints(s, s.left, s.right + 10, edge - 7, edge - .8f, -.6f, 20); // fenerin ve lambaların ışığı
             s.gulls.Add((V(quay - 4.5f, 5.2f, edge + 5), 3.6f)); s.gulls.Add((V(s.right + 9, 6.4f, basin + 3), 4.4f)); s.gulls.Add((V(s.left + 3, 4.6f, edge - 7), 3));
 
