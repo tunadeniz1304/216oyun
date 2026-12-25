@@ -92,6 +92,7 @@ Kuralı ekip koydu. Sayılar başlangıç değeridir, oynadıkça ayarlanacak.
 - **Borç 1 dakika içinde kapatılırsa faiz alınmaz** (#420). Gerçek süredir, oyun duraklayınca durur (`DebtNumbers.FreeSeconds`). İlk taksitle birlikte biter. Tefeciden borç ikinci tıkta alınır.
 - **Rakip hamleleri** (#424): "Cut your prices too" o gece %10 fazla müşteri getirir, bütün oyunların kasa payı %5 azalır (%5,0 pay %4,75 olur). Bedava çay yalnız ilk iki mekânda gelir; kumarhanede yerine Altın Saray'ın gösteri gecesi gelir: karşılık verilmezse o gece %20 az müşteri, karşılığı $1.200.
 - **"Close early" düğmesi** (#432): 02:00'den önce kapatılan gecede mekânın ısısı eklenmez, ısı 3 düşer; kârın ısısı kalır. İlk gecede yoktur, polis kapıdayken ve soygun sürerken çalışmaz.
+- **Baskın söylentisi kartındaki "Close early" de aynı kurala uyar** (#642): kapatılamıyorsa nedeni kartta yazar.
 - Soygunu engelleme şansı: güvenlik yoksa %10. Her fedai +%25, kamera +%10, kasa odası +%10. En fazla %85.
 
 ## Şimdilik uygun bulunan başlangıç değerleri
@@ -151,9 +152,12 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 - **Turist kafileleri 2. mekânla açılır.** MASTER'da "itibar 50" hedefinin ödülüydü, o hedef kalktı.
 - **Balina haberi gece sonunda çıkar** (#644): balina oynayıp memnun ayrıldıysa. Küstüyse haber sonraki memnun balinanındır.
 - **Pazarlık itibara bağlıdır.** MASTER'da Karizma puanına bağlıydı. Tutmazsa bedeli vardır (#418): ev sahibi %20 yerine %30 zam yapar, çete harcı yarısı kadar artırır.
+- **Zam uzun, bonus kısa vadelidir** (#645). Zam her gece ödenir, sadakati 1 artırır ve ilk seferde 10 gece yeni istek gelmez. Bonus bir kez 2 gecelik maaştır, sadakat vermez, 6 gece sonra yeniden istenebilir. Hasan Amca'yı işe almak güveni yalnız ilk seferde artırır.
 - **Vergi müfettişine rüşvet %70 tutar** (#418). Tutmazsa rüşvet geri gelir, ceza ve 8 ısı kalır. Parası olmayana da ceza kesilir, kasa eksiye düşer (#402).
 - **Haydar’ın ısı indirimi mekâna bağlıdır, ödenen paraya değil** (#439). BALANCE her $200’a 5 ısı diyordu. Rüşvet ve harç 2. ve 3. mekânda gecelik kârın yaklaşık beşte biri olsun diye arttı, ısı indirimi 5, 10 ve 20 kaldı.
 - **Muhasebeci rüşveti gizler** (#403). Haydar'a ödenen ısıyı %20 fazla düşürür, vergi müfettişinin aldığı rüşvet ısı getirmez. Baskındaki rüşvetin şansı değişmez.
+- **8.2 söylentisini bulunduğumuz mahallenin rakibi çıkarır** (#643): 2. mekânda Kadife Kulüp, 3. mekânda Altın Saray. Karşı söylenti de onu vurur.
+- **Borcu erken kapatmak da zamanında ödemedir** (#640). Banka borcunu gündüz tümüyle kapatmak kredi notunu 2 artırır, günde bir kez sayılır.
 - **Kumarhanenin salonu bir kez genişler** (#449): $80,000, 6 m. Rakibin mekânı satın alınmaz. Fiyat #450’de ölçülüp $100,000’dan indirildi: bir gecelik kârın yaklaşık yedi katı.
 - **Elektrik tesisatı tadilatı yine işe yarar.** Kesinti kalktı ama MASTER'a göre bu tadilat olmadan en fazla 2 makine konabiliyor.
 - **Karakterler kalır.** Kara Necmi, Komiser Haydar, Tefeci Rıza ve Hasan Amca hikâye olmadan, olaylarda görünür. MASTER da böyle. İlk mekânın ikinci yarısındaki üç kahvehane kartı da (#426) olaydır, ayrı bir hikâye modu değildir.

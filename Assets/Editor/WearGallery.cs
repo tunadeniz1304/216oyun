@@ -87,7 +87,7 @@ namespace Casino.EditorTools
             Fits("fund_1_none", "he-window");
             Click(Root.Query(className: "wear-fund-opt").ToList()[2]);
             yield return 20;
-            Check(Wear.Level == 2 && Wear.FundTonight == 5, $"fon ayarlanmadı: {Wear.Level}, {Wear.FundTonight}");
+            Check(Wear.Level == 2 && Wear.FundTonight == 7, $"fon ayarlanmadı: {Wear.Level}, {Wear.FundTonight}");
             Shot("fund_2_full");
             Fits("fund_2_full", "he-window");
             // teknisyenler ve yedek parça gelince kutu büyüyüp üstündeki satırları ezmesin (#417)
@@ -156,7 +156,7 @@ namespace Casino.EditorTools
 
             // ---------- teknisyen ----------
             var tech = G.Find<Staff>().ForceHire(Role.Technician);
-            tech.skill = 2;
+            tech.skill = 2; tech.hired = G.Night - 1; // yeni alınan ilk gününde tamire çıkmaz (#546)
             yield return 100;
             Check(G.OpenNight(), "gece açılmadı");
             Check(!Item("jukebox").broken, "teknisyen kapılar açılmadan tamir etmedi");

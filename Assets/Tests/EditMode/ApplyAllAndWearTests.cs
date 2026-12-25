@@ -289,17 +289,15 @@ namespace Casino.Tests
             }
         }
 
-        [TestCase("slot", 1)]
-        [TestCase("slot", 3)]
-        [TestCase("aircon", 0)]
-        [TestCase("jukebox", 0)]
-        [TestCase("roulette", 0)]
-        public void Maintenance_fund_saves_money_over_manual_repair_at_every_level(string type, int len)
+        /// Dolu bir salonda on gecenin fonu ve sonundaki toplu tamir: Basic en ucuzu, Full biraz pahalısı, fonsuz en pahalısı (#638).
+        [TestCase(1, "aircon", "neon", "jukebox")]
+        [TestCase(2, "slot", "slot", "roulette", "aircon")]
+        [TestCase(3, "roulette", "roulette", "slot", "rocket", "aircon")]
+        public void Basic_is_the_cheapest_fund_and_full_still_beats_none(int tier, params string[] types)
         {
             int TotalOverTenNights(int level)
             {
-                SetupHall(2, new[] { type });
-                if (len > 0) It(1).len = len;
+                SetupHall(tier, types);
                 var wear = g.Find<Wear>();
                 wear.SetFund(level);
                 int fundPaid = 0;
@@ -309,15 +307,13 @@ namespace Casino.Tests
                     g.SkipNight();
                     g.NextDay();
                 }
-                return fundPaid + Wear.RepairPrice(It(1));
+                return fundPaid + wear.RepairAllPrice();
             }
 
-            int none = TotalOverTenNights(0);
-            int basic = TotalOverTenNights(1);
-            int full = TotalOverTenNights(2);
-            Assert.Less(basic, none, $"{type}: Basic ({basic}) None'dan ({none}) ucuz olmalı");
-            Assert.LessOrEqual(full, basic, $"{type}: Full ({full}) Basic'ten ({basic}) pahalı olmamalı");
-            Assert.Less(full, none, $"{type}: Full ({full}) None'dan ({none}) ucuz olmalı");
+            int none = TotalOverTenNights(0), basic = TotalOverTenNights(1), full = TotalOverTenNights(2);
+            Assert.Less(basic, full, $"Basic ({basic}) Full'dan ({full}) ucuz olmalı");
+            Assert.Less(full, none, $"Full ({full}) fonsuzdan ({none}) ucuz olmalı");
+            Assert.Less(WearNumbers.Fund[2].times, WearNumbers.Fund[1].times, "Full daha çok korur");
         }
     }
 }
