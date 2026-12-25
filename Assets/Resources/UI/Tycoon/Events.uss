@@ -79,3 +79,5 @@
 .ev-strip-row.urgent .ev-strip-fill { background-color: #F26B7A; }
 .ev-strip-row.busy { background-color: #26313C; border-color: #506274; color: #D8E1EA; }
 .ev-strip-row.busy .ev-strip-fill { background-color: #6E8196; }
+
+.ev-pin.ev-officer { left: -13px; top: -26px; width: 26px; height: 26px; border-radius: 13px; background-color: #1A2634; color: #FFD268; }

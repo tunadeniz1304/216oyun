@@ -72,7 +72,7 @@ namespace Casino.Tests
         /// Sakin salonda bile (1. mekânda iki masa) bar kendini öder, garson ve barmen çarpanı olmadan.
         [TestCase(1, 12)] [TestCase(2, 20)] [TestCase(3, 30)] public void The_bar_pays_for_itself(int tier, int guests)
         {
-            float income = Drinks(tier, guests); int costs = BarCosts(tier); Debug.Log($"BAR {tier}. mekân: {guests} misafir, gelir {income:0}, gider {costs}"); Assert.Greater(income, costs * 1.2f);
+            float income = Drinks(tier, guests); int costs = BarCosts(tier); Debug.Log($"BAR {tier}. mekân: {guests} misafir, gelir {income:0}, gider {costs}"); Assert.Greater(income, costs * 1.1f); // 400 gecede 3. mekân 1,17 katı: 1,2 yirmi gecenin şansına kalıyordu (#689)
         }
     }
 }

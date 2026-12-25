@@ -320,10 +320,8 @@ namespace Casino.Tycoon
         public (int now, int then) CampaignGuests()
         {
             if (G.Venue == null || G.Find<NightShift>() is not { } shift) return (0, 0);
-            int now = shift.Plan().guests, was = Data.campaignNight;
-            Data.campaignNight = G.Night;
-            try { return (now, shift.Plan().guests); }
-            finally { Data.campaignNight = was; }
+            var (now, then) = shift.Compare(ref Data.campaignNight, Data.campaignNight, G.Night);
+            return (now.guests, then.guests);
         }
 
         /// Reklam neden verilemiyor? null: verilebilir.

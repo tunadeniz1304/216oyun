@@ -171,8 +171,8 @@ namespace Casino.EditorTools
             var badge = Badge;
             Check(badge != null, "rozet yok");
             if (badge == null) yield break;
-            var pin = Pin(badge);
-            Check(pin != null, "rozet ikonu yok");
+            var pin = Root.Q(className: "ev-officer");
+            Check(pin != null && Mathf.Abs(pin.layout.width - 26) < 1, "küçük rozet yok");
             var hint = pin?.parent.Q<Label>(className: "ev-hint");
             hint?.AddToClassList("show");
             yield return Quiet;

@@ -150,7 +150,7 @@ namespace Casino.Tycoon
             if (urgent) body.Add(Hud.Text("URGENT", "ev-urgent"));
             if (open.what.Phone) body.Add(Hud.Text("ON THE PHONE", "ph-call"));
             body.Add(Hud.Text(open.what.SpeakerName, "ev-who"));
-            body.Add(Hud.Text(open.what.Text.title, "ev-title"));
+            body.Add(Hud.Text(EventTexts.At(game.Venue.tier, open.what.Text.title), "ev-title"));
             body.Add(Hud.Text(open.result ?? open.line, "ev-line"));
             var options = TycoonHud.Box("ev-opts", body);
             var scroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
@@ -365,6 +365,16 @@ namespace Casino.Tycoon
 
                 var view = cam.WorldToViewportPoint(e.At + Vector3.up * Height(e));
                 var spot = new Vector2(view.x * size.x, (1 - view.y) * size.y);
+                if (e.what is OfficerEvent)
+                {
+                    var at = Inside(spot, Room(spot.x, size), bar);
+                    pin.root.style.left = at.x;
+                    pin.root.style.top = at.y;
+                    pin.hint.text = e.what.Hint(e);
+                    pin.hint.style.left = Mathf.Clamp(-HintHalf, Edge - at.x, size.x - Edge - 2 * HintHalf - at.x);
+                    pin.root.style.display = game.Phase == Phase.Night ? DisplayStyle.Flex : DisplayStyle.None;
+                    continue;
+                }
                 int index = lives.Count;
                 lives.Add(e);
                 entries.Add(new FloorSigns.PinEntry
@@ -538,8 +548,13 @@ namespace Casino.Tycoon
             var pin = new Pin { root = TycoonHud.Box("ev-anchor", icons), kind = FloorSigns.KindOf(e.what) };
             pin.root.style.display = DisplayStyle.None; // küme lideri olunca DrawPins gösterir
             pin.button = TycoonHud.Box("ev-pin", pin.root, true);
-            pin.button.Add(new Icon(e.what.Icon, 30));
-            pin.button.generateVisualContent += c => FloorSigns.DrawFrame(c, pin.button.contentRect, pin.kind, pin.timerRatio, pin.urgent, pin.hasTimer, pin.busy);
+            if (e.what is OfficerEvent)
+            {
+                pin.button.AddToClassList("ev-officer");
+                pin.button.Add(new Icon(e.what.Icon, 26));
+            }
+            else pin.button.Add(new Icon(e.what.Icon, 30));
+            if (e.what is not OfficerEvent) pin.button.generateVisualContent += c => FloorSigns.DrawFrame(c, pin.button.contentRect, pin.kind, pin.timerRatio, pin.urgent, pin.hasTimer, pin.busy);
 
             pin.count = Hud.Text("", "ev-count");
             pin.count.pickingMode = PickingMode.Ignore;
@@ -590,7 +605,7 @@ namespace Casino.Tycoon
                 for (int i = 0; i < lives.Count; i++)
                 {
                     var e = lives[i];
-                    if (e == null || e.Quiet) continue;
+                    if (e == null || e.Quiet || e.what is OfficerEvent) continue;
                     open.Add(e);
                 }
             }

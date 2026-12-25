@@ -38,6 +38,9 @@ namespace Casino.Tycoon
         /// Açılış haberi her mekânda ayrı yazıdır.
         public static string Opening(int tier) => "opening-" + tier;
 
+        public static string QuietOpening(int tier) => "opening-quiet-" + tier;
+        public static string Opening(int tier, int guests) => NightNumbers.BusyOpening(tier, guests) ? Opening(tier) : QuietOpening(tier);
+
         static NewsStory Story(string key, Ink ink, int rank, params (string head, string text)[] runs) => new() { key = key, ink = ink, rank = rank, runs = runs };
 
         public static readonly NewsStory[] All =
@@ -49,6 +52,12 @@ namespace Casino.Tycoon
                 ("New nightclub wakes the Market", "An empty warehouse is now the loudest building in the Market. The queue reached the corner before midnight, and the neighbours reached for their earplugs.")),
             Story(Opening(3), Ink.Always, 100,
                 ("Casino opens under the seaside hotel", "Long black cars filled the coast road until three in the morning. Hotel guests complained about the noise, then went downstairs to join it.")),
+            Story(QuietOpening(1), Ink.Always, 100,
+                ("A quiet start behind the coffee house", "The back room opened last night. Out front, the loudest sound was still a spoon tapping a tea glass.")),
+            Story(QuietOpening(2), Ink.Always, 100,
+                ("New nightclub lets the Market sleep", "The lights came on at the old warehouse. The neighbours had bought earplugs for opening night. They kept the receipt.")),
+            Story(QuietOpening(3), Ink.Always, 100,
+                ("A quiet bet under the hotel", "A casino opened in the hotel basement last night. The desk upstairs took more calls about breakfast than about the new tables.")),
             Story(NumberOne, Ink.Sure, 95,
                 ("The harbor has a new king", "It began in the back room of a coffee house. This week it earned more than any other house in the city. The rivals have sent flowers, and nobody has dared to read the cards.")),
             Story(Whale, Ink.Sure, 80,

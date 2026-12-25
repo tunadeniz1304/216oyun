@@ -63,7 +63,7 @@ namespace Casino.EditorTools
             G.Find<Events>().Data.nightCards = 0;
             for (var e = Tap(Key.Enter); e.MoveNext();) yield return e.Current; // raporu klavyeyle kapat
             Events.Data.waiting.Add("9.3");
-            Check(G.Phase == Phase.Day && Paper != null && Press.Fresh?.key == NewsTexts.Opening(1), "açılış ertesi sabah gazetede yok");
+            Check(G.Phase == Phase.Day && Paper != null && Press.Fresh?.key == NewsTexts.Opening(1, G.Find<NightShift>().Sim.Guests.Count), "açılış ertesi sabah gazetede yok");
             for (var e = Wait(.8f); e.MoveNext();) yield return e.Current;
             Check(Events.Card == null, "gazete açıkken kart geldi");
             for (var e = See("paper_opening"); e.MoveNext();) yield return e.Current;
