@@ -7,9 +7,10 @@ namespace Casino.Tycoon
     /// Personel olaylarının (OLAYLAR.md 3. grup) bütün sayıları.
     public static class StaffEventTuning
     {
-        // hırsızlık: yalnız sadakati düşük, masada duran ve yeni gelmemiş krupiye
+        // hırsızlık: masada duran ve yeni gelmemiş krupiye
         public const int ThiefLoyalty = 2, Settled = 2;
-        public const float ChanceAtOne = .45f, ChanceAtTwo = .2f;
+        static readonly float[] Theft = { .45f, .20f, .08f, .02f, 0f };
+        public static float TheftChance(int loyalty) => Theft[Mathf.Clamp(loyalty, 1, Theft.Length) - 1];
         public const float TheftFrom = 10, TheftUntil = 60;           // gecenin saniyesi
         public const float LeastShare = .5f, MostShare = 1;           // maaşın payı
         // 3.2 kasadan çekme
@@ -53,7 +54,7 @@ namespace Casino.Tycoon
 
         public bool CanSteal(Worker w)
         {
-            if (w.Role != Role.Dealer || w.loyalty > StaffEventTuning.ThiefLoyalty) return false;
+            if (w.Role != Role.Dealer || StaffEventTuning.TheftChance(w.loyalty) == 0) return false;
             if (G.Night - w.hired < StaffEventTuning.Settled || w.table == 0) return false;
             var table = G.Venue?.hall.items.Find(i => i.id == w.table);
             return table != null && G.OutOfUse(table) == null;
@@ -92,7 +93,7 @@ namespace Casino.Tycoon
             {
                 if (!CanSteal(w)) continue;
                 var dice = G.Dice("theft" + w.id);
-                if (dice.NextDouble() >= (w.loyalty <= 1 ? StaffEventTuning.ChanceAtOne : StaffEventTuning.ChanceAtTwo)) continue;
+                if (dice.NextDouble() >= StaffEventTuning.TheftChance(w.loyalty)) continue;
                 planned.Add((Mathf.Lerp(StaffEventTuning.TheftFrom, StaffEventTuning.TheftUntil, (float)dice.NextDouble()), w));
             }
         }
@@ -210,12 +211,14 @@ namespace Casino.Tycoon
         StaffTrouble Trouble => G.Find<StaffTrouble>();
         NightSim Sim => G.Find<NightShift>()?.Sim;
 
+        bool CanPartner(Worker w) => w.loyalty <= StaffEventTuning.ThiefLoyalty && Trouble.CanSteal(w);
+
         /// Ortaksız anlaşma olmaz: krupiyenin masasında o an oturan biri de olmalı.
         public override bool CanHappen()
         {
             if (Staff == null || Trouble == null || G.Cash <= 0) return false;
             foreach (var w in Staff.All)
-                if (Trouble.CanSteal(w) && HasGuest(w)) return true;
+                if (CanPartner(w) && HasGuest(w)) return true;
             return false;
         }
 
@@ -231,7 +234,7 @@ namespace Casino.Tycoon
             foreach (var w in Staff.All)
             {
                 if (w.Role != Role.Dealer || !HasGuest(w)) continue;
-                bool can = Trouble.CanSteal(w), had = who != null && Trouble.CanSteal(who);
+                bool can = CanPartner(w), had = who != null && CanPartner(who);
                 if (who == null || can && !had || can == had && w.loyalty < who.loyalty) who = w;
             }
             if (who == null) return false;
