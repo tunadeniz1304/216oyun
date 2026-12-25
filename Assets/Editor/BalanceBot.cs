@@ -301,11 +301,12 @@ namespace Casino.EditorTools
             // önce salon ve odalar: şarkıcı ve gala artan parayla tutulur; ısı yüksekken gala tercih edilir
             var star = g.Find<StarNight>();
             var late = g.Find<LateGoals>();
-            bool canGala = late != null && (Rooms.Has(RoomKind.Stage) || g.Night >= LateGoalNumbers.OpenNight) && late.WhyNotGala() == null && LateGoalNumbers.GalaFee <= (g.Cash - Reserve) * style.star;
+            bool canGala = late != null && (Rooms.Has(RoomKind.Stage) || g.Night >= LateGoalNumbers.OpenNight) && late.WhyNotGala() == null && late.GalaFee <= (g.Cash - Reserve) * style.star;
+            bool grand = canGala && late.WhyNotGala(true) == null && late.FeeOf(true) <= (g.Cash - Reserve) * style.star;
             bool galaFirst = g.Get(Stat.Heat) >= 40;
-            if (galaFirst && style.star > 0 && canGala) late.BookGala();
+            if (galaFirst && style.star > 0 && canGala) late.BookGala(grand);
             if (style.star > 0 && late?.GalaBooked != true && star.WhyNot() == null && StarNumbers.Fee <= (g.Cash - Reserve) * style.star) star.Book();
-            if (!galaFirst && style.star > 0 && !star.Booked && canGala) late.BookGala();
+            if (!galaFirst && style.star > 0 && !star.Booked && canGala) late.BookGala(grand);
         }
 
         /// Kasa ekside: önce banka, olmazsa satış.

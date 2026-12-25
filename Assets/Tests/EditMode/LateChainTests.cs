@@ -52,6 +52,7 @@ namespace Casino.Tests
         [Test] public void The_last_fifteen_nights_open_the_chain_for_everyone()
         {
             Casino();
+            g.Venue.moved = LateGoalNumbers.OpenNight - 1; // yeni taşınmış: kumarhanede geçen geceler açmasın (#650)
             g.Core.night = LateGoalNumbers.OpenNight - 1; Assert.IsFalse(Late.Active);
             g.Core.night = LateGoalNumbers.OpenNight; Assert.IsTrue(Late.Active);
             Assert.AreEqual(Tuning.Nights - 15, LateGoalNumbers.OpenNight);
@@ -92,6 +93,7 @@ namespace Casino.Tests
             Casino();
             g.Core.night = LateGoalNumbers.OpenNight;
             for (int i = 0; i < 6; i++) Assert.IsTrue(Late.ForceStep()); // bir gecede bitmeyecek kadar büyük hedef
+            Late.Data.galaHalf = false; // tam ücretli gala (#650)
             int step = Late.Step;
             Assert.IsTrue(Late.BookGala());
             Night();

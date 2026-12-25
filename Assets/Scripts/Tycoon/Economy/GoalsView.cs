@@ -19,8 +19,8 @@ namespace Casino.Tycoon
         VisualElement panel, layer, card;
         Label what, gift;
         readonly Queue<Goal> waiting = new();
-        float until, nextLook;
-        string drawn;
+        float until, nextLook, nextGuess;
+        string drawn, guess;
 
         /// Kutlama kartı ekranda mı?
         public bool Celebrating => card.ClassListContains("show");
@@ -96,7 +96,7 @@ namespace Casino.Tycoon
             int galaFee = late?.GalaFee ?? LateGoalNumbers.GalaFee;
             bool canAffordGala = game.Cash >= galaFee;
 
-            string now = $"{goals.Title}|{game.Phase}|{game.Night}|{nothingLeft}|{lateGoal?.key}|{finalGoal?.key}|{late?.Earned}|{late?.FinalProgress}|{late?.CanShowGala}|{late?.GalaBooked}|{late?.GalaWait}|{galaFee}|{late?.IsClub}|{canAffordGala}";
+            string now = $"{goals.Title}|{game.Phase}|{game.Night}|{nothingLeft}|{lateGoal?.key}|{finalGoal?.key}|{late?.Earned}|{late?.FinalProgress}|{late?.CanShowGala}|{late?.GalaBooked}|{late?.GalaWait}|{galaFee}|{late?.IsClub}|{canAffordGala}|{late?.SellsGrand}|{late?.GalaAsked()}|{late?.GalaAsked(true)}|{Guess(late)}";
             if (check != null) foreach (var t in check.terms) now += $"|{t.need} {t.now} {t.done}";
             foreach (var g in open) now += $"|{g.key} {goals.Progress(g.key)}";
             if (now == drawn || game.Venue == null) return;
@@ -145,6 +145,15 @@ namespace Casino.Tycoon
                 list.Add(Hud.Text("Every goal is done.", "goals-reward"));
             }
             if (showGala) Gala(list, late);
+        }
+
+        /// Galanın tahmini ve neden tutulamadığı. Bütün salona bakar, o yüzden saniyede bir.
+        string Guess(LateGoals late)
+        {
+            if (late == null || !late.CanShowGala || late.GalaBooked || late.GalaWait > 0 || game.Phase != Phase.Day) return guess = null;
+            if (guess != null && Time.unscaledTime < nextGuess) return guess;
+            nextGuess = Time.unscaledTime + 1;
+            return guess = $"{late.WhyNotGala()} {late.GalaGuess()} {(late.SellsGrand ? late.WhyNotGala(true) + late.GalaGuess(true) : "")}";
         }
 
         static string Reward(Goal g) => "Reward: " + g.reward;
@@ -221,17 +230,36 @@ namespace Casino.Tycoon
                 }
                 else
                 {
-                    string why = late.WhyNotGala();
-                    var btn = Hud.Btn(Ico.Star, late.IsClub ? $"Host club gala ({Lang.Money(late.GalaFee)})" : $"Host gala ({Lang.Money(late.GalaFee)})", () =>
+                    Host(list, late, false);
+                    // bir gala veren getirisini biliyor: büyük galayla birlikte sütun ekrana sığsın
+                    if (!late.SellsGrand) list.Add(Hud.Text(late.GalaAboutText, "goals-reward"));
+                    else
                     {
-                        if (late.BookGala()) { Sfx.Play("click"); Hud.I.Toast($"{late.GalaTitle} booked", true); drawn = null; Draw(); }
-                        else { Sfx.Play("no"); if (late.WhyNotGala() is { } w) Hud.I.Toast(w); }
-                    }, null, "goals-buy");
-                    btn.EnableInClassList("off", why != null);
-                    list.Add(btn);
-                    list.Add(Hud.Text(late.GalaAboutText, "goals-reward"));
+                        Host(list, late, true);
+                        if (late.WhyNotGala(true) == null) list.Add(Hud.Text(LateGoals.GrandAbout, "goals-reward"));
+                    }
                 }
             }
+        }
+
+        /// Gala düğmesi (#650): ilk basış sorar, ikincisi öder. Altında beklenen kapı parası ya da eksik olan yazar.
+        void Host(VisualElement list, LateGoals late, bool grand)
+        {
+            string name = grand ? "grand gala" : late.IsClub ? "club gala" : "gala", fee = Lang.Money(late.FeeOf(grand));
+            string why = late.WhyNotGala(grand);
+            bool ask = late.GalaAsked(grand);
+            var btn = Hud.Btn(ask ? null : Ico.Star, ask ? $"Sure? Host {name} {fee}" : $"Host {name} ({fee})", () =>
+            {
+                if (late.WhyNotGala(grand) is { } w) { Sfx.Play("no"); Hud.I.Toast(w); }
+                else if (late.PressGala(grand)) { Sfx.Play("cash"); Hud.I.Toast($"{late.GalaTitle} booked", true); }
+                else Sfx.Play("click");
+                drawn = null;
+                Draw();
+            }, null, "goals-buy");
+            btn.EnableInClassList("off", why != null);
+            btn.EnableInClassList("ask", ask);
+            list.Add(btn);
+            list.Add(Hud.Text(why ?? late.GalaGuess(grand), "goals-guess"));
         }
 
         // ---------- kutlama ----------

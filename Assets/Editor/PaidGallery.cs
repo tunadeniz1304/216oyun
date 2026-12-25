@@ -96,7 +96,7 @@ namespace Casino.EditorTools
                 {
                     var wider = Root.Q(className: "rooms-wider");
                     Click(wider.Q(className: "rooms-buy")); yield return 3; Click(Root.Q(className: "rooms-wider").Q(className: "rooms-buy")); yield return 3;
-                    Check(Rooms.IsWide && Says("Paid $80,000"), "salon genişlemedi ya da bedeli yazmıyor");
+                    Check(Rooms.IsWide && Says("Paid " + Lang.Money(Rooms.WiderPrice)), "salon genişlemedi ya da bedeli yazmıyor");
                 }
                 Check(Says(Lang.Money(cash - G.Cash)) && Says("Paid in total"), $"{tier}: oda toplamı yazmıyor");
                 for (var e = Look($"{tier}_rooms_all"); e.MoveNext();) yield return e.Current;

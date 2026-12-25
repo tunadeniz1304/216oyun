@@ -165,6 +165,10 @@ namespace Casino.EditorTools
             int plain = Plan();
             Click(BookButton);
             yield return 10;
+            Check(!star.Booked && G.Cash == 60000 && BookButton.Q<Label>().text == "Sure? Book for $30,000", "ilk basış sormadı: " + BookButton.Q<Label>().text);
+            Shot("star_ask"); Fits("star_ask");
+            Click(BookButton);
+            yield return 5;
             Check(star.Booked && G.Cash == 60000 - StarNumbers.Fee, $"tutulmadı: {G.Cash}");
             Shot("star_booked");
             TycoonHud.I.CloseWindow();

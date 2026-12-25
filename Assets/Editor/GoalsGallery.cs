@@ -199,9 +199,50 @@ namespace Casino.EditorTools
             for (var e = Both("11_late"); e.MoveNext();) yield return e.Current;
             Check(!Panel.ClassListContains("brief") && Shown(Panel.Q(className: "goals-list")), "geç hedefle liste sığmadı, gizlendi");
             Check(Texts(Panel).Contains(LateGoals.GalaAbout), "galanın getirisi yazmıyor");
+            // ---------- gala önce sorar, boş salonda açılmaz; büyük gala (#650) ----------
+            var late = G.Find<LateGoals>();
+            Check(Texts(Panel).Any(t => t.StartsWith($"Needs {LateGoalNumbers.GalaGames} working games")), "boş salonda gala açık: " + late.WhyNotGala());
+            Click(GalaButton);
+            yield return 6;
+            Check(!late.GalaBooked && !late.GalaAsked() && G.Cash == 90000, "boş salonda gala soruldu ya da tutuldu");
+            foreach (var x in new[] { -5f, 5 }) foreach (var z in new[] { -2.5f, 2.5f }) Put("hilo", x, z);
+            var tables = W.items.Values.Where(t => t.data.type == "hilo").ToArray();
+            var dealers = tables.Select(_ => Staff.ForceHire(Role.Dealer)).ToArray();
+            for (int i = 0; i < tables.Length; i++) Staff.Assign(dealers[i], tables[i].data.id);
+            G.Set(Stat.Cash, 90000, "Test");
+            yield return 90; // tahmin saniyede bir yenilenir
+            Check(late.WhyNotGala() == null && Texts(Panel).Contains(late.GalaGuess()), "beklenen kapı parası yazmıyor: " + late.WhyNotGala());
+            Click(GalaButton);
+            for (var e = Both("11_gala_ask"); e.MoveNext();) yield return e.Current;
+            Check(!late.GalaBooked && G.Cash == 90000 && Texts(Panel).Contains("Sure? Host gala $30,000"), "ilk basış sormadı");
+            Click(GalaButton);
+            yield return 6;
+            Check(late.GalaBooked && G.Cash == 60000, "ikinci basış tutmadı");
+            Click(GalaButton); // aynı yerde şimdi Cancel var
+            yield return 6;
+            Check(!late.GalaBooked && G.Cash == 90000, "Cancel tek basışta geri vermedi");
+            (late.Data.galas, late.Data.galaHalf) = (1, true);
+            G.Set(Stat.Cash, 180000, "Test");
+            int night = G.Night;
+            G.Core.night = LateGoalNumbers.OpenNight; // en uzun sütun: 60. gece hedefi de var
+            yield return 90;
+            for (var e = Both("11_gala_grand"); e.MoveNext();) yield return e.Current;
+            Check(!Panel.ClassListContains("brief") && Texts(Panel).Contains("Host grand gala ($75,000)") && Texts(Panel).Contains("Host gala ($15,000)"), "büyük gala ya da yarı fiyat görünmüyor: " + string.Join(", ", Texts(Panel)));
+            Click(Panel.Query(className: "goals-buy").ToList().Last());
+            yield return 20;
+            Check(!late.GalaBooked && Texts(Panel).Contains("Sure? Host grand gala $75,000"), "büyük gala sormadı");
+            PlayGallery.Shot("goals_11_grand_ask");
+            Click(Panel.Query(className: "goals-buy").ToList().Last());
+            yield return 6;
+            Check(late.GalaBooked && late.Data.galaGrand && late.CancelGala() && !late.GalaBooked, "büyük gala tutulmadı ya da iptal olmadı");
+            G.Core.night = night;
+            (late.Data.galas, late.Data.galaHalf) = (0, false);
+            foreach (var d in dealers) Staff.Fire(d);
+            foreach (var t in tables) { BuildController.I.Select(t); BuildController.I.Delete(); }
+            G.Set(Stat.Cash, 90000, "Test");
             Check(G.Find<Debt>().Borrow(Lender.Bank, G.Find<Debt>().Offers(Lender.Bank)[0]), "borç alınamadı");
             G.Find<LateGoals>().ForceStep();
-            for (var e = Party("Earn $20,000 profit"); e.MoveNext();) yield return e.Current;
+            for (var e = Party(LateGoals.GoalOf(0).text); e.MoveNext();) yield return e.Current;
             Look("11_late_card_debt");
             Check(Root.Query(className: "he-panel").ToList().Count(p => Shown(p)) >= 2, "borç kutusu görünmüyor");
             for (var e = Over(); e.MoveNext();) yield return e.Current;
@@ -284,6 +325,8 @@ namespace Casino.EditorTools
             Size(1280, 720);
             yield return Quiet;
         }
+
+        static VisualElement GalaButton => Panel.Query(className: "goals-buy").ToList().First(b => b.Q<Label>().text.Contains("gala"));
 
         static DevMenu Dev => Object.FindAnyObjectByType<DevMenu>();
         static VisualElement DevButton(string text)

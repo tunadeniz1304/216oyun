@@ -86,7 +86,7 @@
 .staff-star-who { flex-grow: 1; flex-shrink: 1; margin-left: 12px; }
 .staff-star-who .staff-role { white-space: normal; }
 .staff-star-pay { font-size: 18px; margin: 0 14px; padding: 0; color: #1F2D3B; }
-.btn.staff-btn.book { width: 200px; height: 40px; margin: 0; padding: 0 10px; }
+.btn.staff-btn.book { width: 246px; flex-shrink: 0; height: 40px; margin: 0; padding: 0 10px; }
 
 /* masanın paneli */
 .staff-seat { flex-direction: row; justify-content: space-between; align-items: center; margin-top: 4px; }
