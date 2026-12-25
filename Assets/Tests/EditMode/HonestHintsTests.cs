@@ -18,7 +18,7 @@ namespace Casino.Tests
         void Rumour(float heat, int tier = 2)
         {
             Game.Close(); Sim.Hold = false;
-            events = new Events(new RumourEvent()); police = new Police();
+            events = new Events(new RumourEvent(), new RaidEvent()); police = new Police();
             g = Make.Map(events, police, new Staff()); g.Core.seed = 7; g.MoveIn(Make.Room(tier), 0); g.Core.night = 10;
             g.Set(Stat.Cash, 200000, "test"); g.Set(Stat.Heat, heat, "test"); Assert.IsTrue(g.OpenNight(), g.WhyClosed());
         }
