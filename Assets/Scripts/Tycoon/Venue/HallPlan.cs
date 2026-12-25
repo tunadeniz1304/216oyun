@@ -8,13 +8,18 @@ namespace Casino
     /// Bina hep tek dikdörtgendir; odaların doldurmadığı yer kapalı kalır.
     public static class HallPlan
     {
-        /// İç duvarın kalınlığı (NavGrid'in bir karesi), odanın derinliği, salona açılan kapısının genişliği.
+        /// İç duvarın kalınlığı (NavGrid'in bir karesi), odanın parselsiz derinliği, salona açılan kapısının genişliği.
         public const float Wall = .2f, Depth = 4, Doorway = 1.2f;
         /// Kapının iki yanında boş kalan yer: bir kişi yanından geçebilsin.
         public const float Clear = .5f;
         /// Ön yüzün sokağa bakan vitrini, sol duvarın (3) o odaya düşen parçasının ortasında.
         public const float Shop = 2.4f;
         const float Tiny = .01f;
+
+        /// Odaları derinleştiren iki parselin LayoutData.works'teki adları (#684).
+        public const string DeeperKey = "Deeper", YardKey = "Yard";
+        /// Bu binada odaların derinliği: 4, parsellerle 6 ya da 8 m. Bütün odalar aynı derinliktedir, bina dikdörtgen kalır.
+        public static float DepthOf(LayoutData l) => Depth + (l.works.Contains(DeeperKey) ? Tycoon.Rooms.DeeperBy : 0) + (l.works.Contains(YardKey) ? Tycoon.Rooms.DeeperBy : 0);
 
         public static Rect Hall(LayoutData l) => new(-l.room.w / 2, -l.room.d / 2, l.room.w, l.room.d);
         public static Rect Of(RoomZone z) => new(z.x - z.w / 2, z.z - z.d / 2, z.w, z.d);

@@ -5,18 +5,22 @@ using UnityEngine;
 
 namespace Casino.Tycoon
 {
-    /// Salonu genişletme (#449): kumarhanede bir kez. Salon sokaktan uzak uçtan uzar; kapı, sokak, eşyalar ve odalar birbirine göre yerinde kalır.
+    /// Salonu yandaki dükkâna uzatma (#449, her mekânda #684): mekân başına bir kez. Salon sokaktan uzak uçtan uzar; kapı, sokak, eşyalar ve odalar birbirine göre yerinde kalır.
     /// Dünyanın sıfırı salonun ortasıdır. O yüzden uzayan salonda her şey yarım boy sola yazılır, ekranda ise yalnız sağdaki duvar uzaklaşmış görünür.
     public partial class Rooms
     {
-        /// Fiyat #650'de indirildi: ortanca oyuncunun son kasası da yetsin; kaç metre uzar (tam sayı: zemin kareleri kaymasın).
-        public const int WiderPrice = 60000, WiderVenue = 3;
+        /// Kumarhanedeki bedel ve uzunluk. Fiyat #650'de indirildi: ortanca oyuncunun son kasası da yetsin. Öteki mekânların bedeli Parcels'ta.
+        public const int WiderPrice = 60000;
         public const float WiderBy = 6;
+        /// Kaç metre uzar. Çift sayı: yarısı da tam olsun, zemin kareleri kaymasın. Arka oda 9 m, 6 m eklemek onu kulüpten geniş gösterirdi.
+        public static float WiderByOf(int tier) => tier == 1 ? 4 : WiderBy;
         /// LayoutData.works'teki adı. Kasadan çıkan paranın adı ve kartın başlığı da budur.
         const string WiderKey = "Wider";
-        public const string WiderName = "Wider hall";
+        public const string WiderName = "Shop next door", OldWiderName = "Wider hall";
+        /// #684'ten beri alınan genişlemenin kirası vardır. Önce alınmış olanda bu ad yoktur, kirasız kalır.
+        const string WiderRentKey = "WiderRent";
 
-        public static bool SellsWider => Hall != null && Tier == WiderVenue;
+        public static bool SellsWider => Hall != null && Tier > 0;
         public static bool IsWide => Hall != null && Hall.works.Contains(WiderKey);
 
         bool askedWider;
@@ -29,7 +33,8 @@ namespace Casino.Tycoon
             if (IsWide) return "Already yours";
             if (G.Phase != Phase.Day) return "Only by day";
             if (G.Find<FirstNight>()?.Guiding == true) return FirstNight.Later;
-            if (G.Cash < WiderPrice) return $"{Lang.Money(WiderPrice - G.Cash)} short";
+            int price = PriceOf(ParcelOf(Parcel.Shop), Tier);
+            if (G.Cash < price) return $"{Lang.Money(price - G.Cash)} short";
             return FarWallFree(Hall) ? null : "Take down what hangs on the far wall of the last room";
         }
 
@@ -50,28 +55,30 @@ namespace Casino.Tycoon
         public bool BuyWider()
         {
             if (WhyNotWider() != null) return false;
-            Data.Add(WiderKey, WiderPrice);
-            G.Add(Stat.Cash, -WiderPrice, WiderName);
+            int price = PriceOf(ParcelOf(Parcel.Shop), Tier);
+            float by = WiderByOf(Tier);
+            Data.Add(WiderKey, price);
+            G.Add(Stat.Cash, -price, WiderName);
             if (BuildController.I) { BuildController.I.Cancel(); BuildController.I.Select(null); }
             if (World.I && World.I.data == Hall)
             {
                 Litter.Clear();
-                World.I.Extend(Widen, FarWallFree);
+                World.I.Extend(l => Widen(l, by), FarWallFree);
                 if (Crowd.I) Crowd.I.Clear(); // gündüz salonda gezen personel eski yerinde kalmasın, hemen yeniden gelir
                 if (IsoCamera.I) IsoCamera.I.Frame();
             }
-            else Widen(Hall);
+            else Widen(Hall, by);
             G.Find<Goals>()?.Look();
             return true;
         }
 
-        static void Widen(LayoutData l)
+        static void Widen(LayoutData l, float by)
         {
-            const float half = WiderBy / 2;
+            float half = by / 2;
             var h = HallPlan.Hall(l);
 
             // boyalı parçalar yerlerinde kalsın: uzayan duvarın parçaları yeniden bölünür, herkes altındaki eski rengi alır
-            static bool Long(string room, int wall) => room == "" && wall is 0 or 2;
+            bool Long(string room, int wall) => room == "" && wall is 0 or 2;
             var old = new List<(int wall, float x, float width, int color)>();
             foreach (var s in Decor.Walls(l))
                 if (Long(s.room, s.wall) && l.paints.Find(p => p.room == "" && p.wall == s.wall && p.i == s.i) is { } p) old.Add((s.wall, s.at.x - half, s.width, p.color));
@@ -92,8 +99,9 @@ namespace Casino.Tycoon
                 else if (d.host == -3) d.u += half; // ön duvarın ekseni ters
             }
 
-            l.room.w += WiderBy;
+            l.room.w += by;
             l.works.Add(WiderKey);
+            l.works.Add(WiderRentKey);
             foreach (var s in Decor.Walls(l))
                 if (Long(s.room, s.wall) && old.Any(o => o.wall == s.wall && Mathf.Abs(o.x - s.at.x) <= o.width / 2))
                     l.paints.Add(new WallPaint { wall = s.wall, i = s.i, color = old.First(o => o.wall == s.wall && Mathf.Abs(o.x - s.at.x) <= o.width / 2).color });

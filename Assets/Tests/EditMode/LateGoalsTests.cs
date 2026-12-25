@@ -243,6 +243,9 @@ namespace Casino.Tests
             Assert.IsFalse(LateGoals.NothingLeftToBuy(g), "salon genişletme eksik");
 
             Assert.IsTrue(g.Find<Rooms>().BuyWider());
+            Assert.IsTrue(g.Find<Rooms>().Buy(Parcel.Deeper)); Assert.IsTrue(g.Find<Rooms>().Buy(Parcel.Yard));
+            Assert.IsFalse(LateGoals.NothingLeftToBuy(g), "oda basamakları eksik");
+            while (g.Find<Rooms>().RaiseAll()) { }
             Assert.IsTrue(LateGoals.NothingLeftToBuy(g));
         }
 

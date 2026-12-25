@@ -157,7 +157,7 @@ namespace Casino.Tycoon
         /// Eşyaların ve odaların şu anki konforu. Yalnız farkı kullanılır: temizlikçi ve tadilat gece içinde değişmez.
         static float ComfortNow(Game g)
         {
-            int sum = 0;
+            float sum = Rooms.StepComfort;
             foreach (var (room, mod, amount) in VenueNumbers.Rooms(g.Venue.tier)) if (mod == Mod.Comfort && Rooms.Has(room) && !Building.IsFlooded(room)) sum += amount;
             foreach (var d in g.Venue.hall.items) if (ItemStats.Of(d.type)?.comfort != 0 && g.OutOfUse(d) == null) sum += Adds(d, Mod.Comfort);
             return sum;
