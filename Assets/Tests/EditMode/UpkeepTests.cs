@@ -16,7 +16,6 @@ namespace Casino.Tests
         [SetUp] public void Up()
         {
             (oldWorld, oldCrowd, oldBuild) = (World.I, Crowd.I, BuildController.I);
-            LogAssert.ignoreFailingMessages = true; // EditMode'da Destroy hata yazar
             world = World.I = new GameObject("TestWorld").AddComponent<World>();
             world.room = new GameObject("Room").AddComponent<RoomView>(); world.room.transform.SetParent(world.transform);
             crowd = Crowd.I = new GameObject("TestCrowd").AddComponent<Crowd>();
@@ -31,6 +30,7 @@ namespace Casino.Tests
 
         void Open(params string[] types)
         {
+            LogAssert.ignoreFailingMessages = true; // EditMode'da Destroy hata yazar
             wear = new Wear(); events = new Events(new BreakdownEvent(), new DriftEvent());
             g = Game.Open(new ItemShop(), new Shop(), new TableWarnings(), wear, new Renovation(), new Staff(), events);
             g.NewGame();
