@@ -45,8 +45,12 @@ namespace Casino.Tycoon
         public const int DoorReputation = 5;                                   // BALANCE
         /// Gecelik kârın ~2 katı (docs/DENGE.md dengeli bot: $559 / $2.788 / $10.996, #652); rüşvet bunun 1/3'ü ya da ısı 80+ iken 1/2'si (#414, #494).
         public static readonly int[] Lawyer = { 1200, 5400, 24000 };            // mekâna göre sabit
-        /// BALANCE bunu gizli giriş için verir. Öneri: hangi yolla kurtulursa kurtulsun ısı buna iner, yoksa ertesi gece yine aynı şans.
+        /// BALANCE bunu gizli giriş için verir. Öneri: rüşvetle ya da gizli çıkışla kurtulunca ısı buna iner, yoksa ertesi gece yine aynı şans.
         public const float HeatAfterRaid = 60;
+        /// Öneri (#688): avukat dosyayı da kapatır, ısı daha çok düşer. Pahalı ama kesin yolun bir üstünlüğü daha olsun.
+        public const float HeatAfterLawyer = 40;
+        /// Öneri (#688): tutmayan her deneme (rüşvet, gizli çıkış) itibar götürür ve baskından sonra kalan ısıyı artırır. Eskiden denemek bedavaydı.
+        public const int FailedReputation = 5, FailedHeat = 10;
 
         // ---------- 5.1 komiser ----------
         public static readonly int[] Haydar = { 120, 550, 2400 };              // mekâna göre; üç mekânda da gecelik kârın yaklaşık beşte biri (#439, #547)
@@ -83,9 +87,11 @@ namespace Casino.Tycoon
         public static float BlockChance(int guards, bool camera, bool vault) =>
             Mathf.Min(BlockMost, BlockBase + guards * BlockPerGuard + (camera ? BlockPerRoom : 0) + (vault ? BlockPerRoom : 0));
         public const float RobberyShare = .3f, SafeShare = .5f;                // çelik kasa kaybı yarıya indirir
-        public const int RobberyCash = 1000;                                   // BALANCE: kasada bundan azı varken gelmez
+        /// BALANCE kasada bundan azı varken gelmez diyordu. Keskin sınır kasayı bilerek altına indirtiyordu (#688): artık sınırın altında şans parayla birlikte azalır.
+        public const int RobberyCash = 1000;
         /// Öneri: bir gecede soyguncu gelme şansı. Güvenlik caydırır ama hiç bitirmez.
         public static float RobberyChance(float security) => Mathf.Clamp(.1f - security * .003f, .02f, .1f);
+        public static float RobberyChance(float security, float cash) => RobberyChance(security) * Mathf.Clamp01(cash / RobberyCash);
         public const float RobberySeconds = 18, RobberyWork = 1.5f;
 
         // ---------- devriye: yalnız 1. mekân ----------

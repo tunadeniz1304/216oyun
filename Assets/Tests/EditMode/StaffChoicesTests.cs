@@ -182,13 +182,15 @@ namespace Casino.Tests
         /// 6.1'de iş verir, güvendeki farkı döner.
         float Hire()
         {
-            float before = g.Get(Stat.Trust);
             Assert.IsNull(events.Try("6.1"));
-            int promised = events.Card.choices.Single(c => c.key == "job").effects.Where(c => c.stat == Stat.Trust).Sum(c => c.amount);
+            bool promised = events.Card.choices.Single(c => c.key == "job").note.Contains("Customer trust +");
             Pick("job"); events.Continue();
             Assert.IsNotNull(Hasan);
-            Assert.AreEqual(promised, g.Get(Stat.Trust) - before);
-            return g.Get(Stat.Trust) - before;
+            g.SkipNight(); // güven ilk gecesinin sonunda gelir (#688)
+            float got = g.Report.lines.Where(l => l.stat == Stat.Trust && l.why == "Hasan Amca works here").Sum(l => l.amount);
+            Assert.AreEqual(promised ? HasanTuning.JobTrust : 0, got);
+            g.NextDay();
+            return got;
         }
 
         void Reload(System.Func<string, string> change = null)

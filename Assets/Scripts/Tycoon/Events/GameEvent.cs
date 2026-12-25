@@ -62,12 +62,13 @@ namespace Casino.Tycoon
             r.lines.Exists(l => !l.day && l.stat == Stat.Cash && System.Array.Exists(HouseEdge.Games, game => game.name == l.why));
 
         // Plan kendi zarını kurar. Gerçek çarpanları, açık masaları ve koltuk sınırını iki kez aynı yoldan hesapla.
+        protected const string FullAnyway = "Your room is full either way";
         protected string Forecast<T>(ref T field, T without, T withOption, float factor)
         {
             if (G.Phase != Phase.Day || G.Find<NightShift>() is not { } shift)
                 return (factor >= 1 ? "+" : "-") + Odds(System.Math.Abs(factor - 1)) + " guests tonight";
             var (before, after) = shift.Compare(ref field, without, withOption);
-            return before.guests == after.guests ? "Your room is full either way" : $"About {after.guests} guests tonight instead of {before.guests}";
+            return before.guests == after.guests ? FullAnyway : $"About {after.guests} guests tonight instead of {before.guests}";
         }
 
         public virtual float Weight => 1;

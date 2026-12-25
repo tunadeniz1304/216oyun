@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Casino.Tycoon
@@ -15,8 +16,12 @@ namespace Casino.Tycoon
         public const float LeastShare = .5f, MostShare = 1;           // maaşın payı
         // 3.2 kasadan çekme
         public const int CardGap = 3, RaiseLoyalty = 2;
+        /// Öneri (#688): parayı geri almanın bedeli. Polis kaseti izlerken salonu da görür.
+        public const int TapeHeat = 6;
         // 3.3 ortak krupiye: ikisi birlikte bu kadar katını alır
         public const int PartnerTimes = 2;
+        /// Öneri (#688): ikisi de kapı dışarı edilince sadakatsiz öbür krupiyeler ders alır; yalnız uyarılan krupiye ise gücenir.
+        public const int LessonLoyalty = 1, WarnedLoyalty = -1;
         // 3.4 hırpalayan fedai
         public static readonly int[] Doctor = { 70, 325, 1400 };      // mekâna göre, gecelik kârın ~%12'si (#652)
         public const int RoughReputation = 4, RoughHeat = 6;
@@ -148,7 +153,7 @@ namespace Casino.Tycoon
         {
             "raise" => new[] { Loyalty(who, StaffEventTuning.RaiseLoyalty) },
             "ignore" => new[] { Loyalty(who, IgnoreLoyalty) },
-            "police" => new[] { Change(Stat.Cash, taken) },
+            "police" => new[] { Change(Stat.Cash, taken), Change(Stat.Heat, StaffEventTuning.TapeHeat) },
             _ => None
         };
         public override string Note(string key) => key == "raise" ? RaiseEvent.RaiseNote(who.wage) : key == "police" ? "Dealer fired" : null;
@@ -199,7 +204,11 @@ namespace Casino.Tycoon
             else if (key == "ignore") Staff.AddLoyalty(who, IgnoreLoyalty);
             else
             {
-                if (key == "police") G.Add(Stat.Cash, taken, "Recovered cash");
+                if (key == "police")
+                {
+                    G.Add(Stat.Cash, taken, "Recovered cash");
+                    G.Add(Stat.Heat, StaffEventTuning.TapeHeat, "Police saw the tape");
+                }
                 Staff.Fire(who);
             }
             return Outcome.Done;
@@ -258,11 +267,24 @@ namespace Casino.Tycoon
         public override void Shown() => taken = Trouble.Steal(who, StaffEventTuning.PartnerTimes);
         public override string Fill(string text) => text.Replace("{name}", who.name).Replace("{cost}", Lang.Money(taken));
 
-        /// "warn": krupiye aynı sadakatle kalır, yine yapabilir.
+        /// Kovulan krupiyeyi görüp kendine çekidüzen verecek olanlar: çalabilecek kadar sadakatsiz öbür krupiyeler.
+        List<Worker> Watching => Staff.All.Where(w => w != who && w.Role == Role.Dealer && w.loyalty <= StaffEventTuning.ThiefLoyalty).ToList();
+
+        public override StatChange[] Effects(string key) =>
+            key == "warn" ? new[] { Loyalty(who, StaffEventTuning.WarnedLoyalty) }
+            : Watching.Count > 0 ? new[] { new StatChange { stat = (Stat)(-1), label = "Disloyal dealers' loyalty", amount = StaffEventTuning.LessonLoyalty } } : None;
+        public override string Note(string key) => key == "both" ? "Dealer fired" : "Can do it again";
+
+        /// "warn": krupiye gücenmiş olarak kalır, yine yapabilir.
         public override Outcome Choose(string key)
         {
             Sim.SendAway(friend);
-            if (key == "both") Staff.Fire(who);
+            if (key == "both")
+            {
+                foreach (var w in Watching) Staff.AddLoyalty(w, StaffEventTuning.LessonLoyalty);
+                Staff.Fire(who);
+            }
+            else Staff.AddLoyalty(who, StaffEventTuning.WarnedLoyalty);
             return Outcome.Done;
         }
     }

@@ -170,7 +170,7 @@ namespace Casino.Tests
 
             // olaylar sürer
             var staff = g.Find<Staff>(); foreach (var d in g.Venue.hall.items) if (Staff.NeedsDealer(d)) staff.Assign(staff.ForceHire(Role.Dealer), d.id);
-            events = g.Find<Events>(); int seen = events.Data.seen.Sum(s => s.times); for (int n = 61; n < 68; n++) { for (int i = 0; i < 5; i++) { events.Step(); Clear(events); } g.Set(Stat.Cash, 20000, "test"); Assert.AreEqual(n, g.Night); Assert.IsTrue(g.OpenNight(), $"gece {n}: {g.WhyClosed()}"); for (int i = 0; i < 1000 && g.Phase == Phase.Night; i++) { Clear(events); g.Tick(.1f); g.Set(Stat.Heat, 0, "test"); } Assert.AreEqual(Phase.Report, g.Phase); g.NextDay(); }
+            events = g.Find<Events>(); int seen = events.Data.seen.Sum(s => s.times); for (int n = 61; n < 68; n++) { for (int i = 0; i < 5; i++) { events.Step(); Clear(events); } g.Set(Stat.Cash, 20000, "test"); foreach (var d in g.Venue.hall.items) if (Staff.NeedsDealer(d) && staff.DealerOf(d.id) == null) staff.Assign(staff.ForceHire(Role.Dealer), d.id); /* kartın ilk seçeneği krupiyeyi kovmuş olabilir */ Assert.AreEqual(n, g.Night); Assert.IsTrue(g.OpenNight(), $"gece {n}: {g.WhyClosed()}"); for (int i = 0; i < 1000 && g.Phase == Phase.Night; i++) { Clear(events); g.Tick(.1f); g.Set(Stat.Heat, 0, "test"); } Assert.AreEqual(Phase.Report, g.Phase); g.NextDay(); }
             Assert.Greater(events.Data.seen.Sum(s => s.times), seen + 2); Assert.AreEqual(Phase.Day, g.Phase);
         }
         [Test] public void A_save_from_before_this_book_opens()

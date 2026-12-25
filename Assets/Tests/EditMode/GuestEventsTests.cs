@@ -298,9 +298,9 @@ namespace Casino.Tests
             EmptySafe();
             int cash = g.Cash;
             Answer("instalments");
-            Assert.AreEqual(cash - 475, g.Cash);
+            Assert.AreEqual(cash - 547, g.Cash, "1.900 dolar %15 fazlasıyla dörtte bir (#688)");
             g.CloseEarly(); g.SkipNight();
-            Assert.AreEqual(475, Paid(title), "bu gece yalnız ilk parça");
+            Assert.AreEqual(547, Paid(title), "bu gece yalnız ilk parça");
             g.NextDay();
 
             var file = JsonUtility.FromJson<SaveFile>(JsonUtility.ToJson(g.ToSave()));
@@ -312,7 +312,7 @@ namespace Casino.Tests
             {
                 g.Set(Stat.Cash, 5000, "test");
                 g.SkipNight();
-                Assert.AreEqual(475, Paid(title), "gece " + i);
+                Assert.AreEqual(i < 2 ? 547 : 544, Paid(title), "gece " + i);
                 g.NextDay();
             }
             Assert.IsEmpty(special.Data.owed);

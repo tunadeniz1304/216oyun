@@ -272,7 +272,7 @@ namespace Casino.Tests
             events.Pick(key);
             Assert.AreEqual(Leave.SentAway, guest.why);
             Assert.AreEqual(key == "warn", staff.All.Contains(w));
-            Assert.AreEqual(2, w.loyalty);
+            Assert.AreEqual(key == "warn" ? 1 : 2, w.loyalty, "uyarılan gücenir (#688)");
         }
 
         [Test] public void A_warned_dealer_stays_and_can_do_it_again()

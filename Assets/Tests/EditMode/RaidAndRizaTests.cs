@@ -26,7 +26,7 @@ namespace Casino.Tests
             Assert.IsTrue(g.OpenNight());
             Assert.IsNull(events.Try("5.4"));
             Assert.AreEqual(.8f, Choice("backdoor").chance);
-            Assert.AreEqual("Pay or lose", Choice("backdoor").failNote);
+            Assert.AreEqual("Heat +10 after the raid. Pay or lose", Choice("backdoor").failNote);
             int bribe = UnityEngine.Mathf.RoundToInt(PoliceNumbers.BribeChance(90) * 100);
             Assert.AreNotEqual(80, bribe, "iki şans karışmasın");
             Assert.AreEqual(bribe, System.Math.Round(Choice("bribe").chance.Value * 100));

@@ -132,7 +132,7 @@ namespace Casino.Tests
             Assert.AreEqual(2, w.skill);
             Assert.AreEqual(5, w.loyalty);
             Assert.AreEqual(StaffTuning.Wage(Role.Waiter, 2), w.wage);
-            Assert.AreEqual(54, g.Get(Stat.Trust));
+            Assert.AreEqual(50, g.Get(Stat.Trust), "güven ilk gecesinin sonunda gelir (#688)");
             Assert.AreEqual(1000, g.Cash);
         }
 

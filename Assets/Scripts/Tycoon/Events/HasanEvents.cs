@@ -26,7 +26,8 @@ namespace Casino.Tycoon
         /// Son seçim ("play", "refuse", "job") ve birikimini kaç kere oynadığı.
         /// work: Here, LetGo ya da boş (hiç çalışmadı, kendisi ayrıldı, eski mekânda kaldı).
         /// worked: bir kere işe girdi, güveni bir daha artırmaz (#645).
-        [Serializable] public class Save { public string last = ""; public int plays; public string work = ""; public bool worked; }
+        /// promised: işe girdi, ilk gecesinin sonunu bekliyor. early: o geceyi bitirmeden çıkarıldı, güveni daha kazandırmadı (#688).
+        [Serializable] public class Save { public string last = ""; public int plays; public string work = ""; public bool worked, promised, early; }
 
         const string Here = "here", LetGo = "fired";
 
@@ -56,7 +57,7 @@ namespace Casino.Tycoon
         public override void Loaded()
         {
             if (Hired) Data.work = Here;
-            Data.worked |= Data.work != "" || Data.last == "job" || G.Find<Staff>()?.Data.hasan?.who == Worker.Hasan || G.Core.past.Exists(v => v.people.Exists(w => w.who == Worker.Hasan));
+            if (!Data.promised && !Data.early) Data.worked |= Data.work != "" || Data.last == "job" || G.Find<Staff>()?.Data.hasan?.who == Worker.Hasan || G.Core.past.Exists(v => v.people.Exists(w => w.who == Worker.Hasan));
         }
 
         public override void DayStart() => Forget();
@@ -68,6 +69,15 @@ namespace Casino.Tycoon
         {
             body = null;
             Forget();
+        }
+
+        /// Güven, işe alınınca değil ilk gecesini çalışınca gelir: aynı gün alıp kovan bir şey kazanmasın (#688).
+        void FirstNight()
+        {
+            if (!Data.promised) return;
+            Data.promised = false;
+            (Data.worked, Data.early) = (Hired, !Hired);
+            if (Hired) G.Add(Stat.Trust, HasanTuning.JobTrust, "Hasan Amca works here");
         }
 
         /// Kart açılınca kapıdan girer. Salon yoksa hiçbir şey olmaz.
@@ -145,6 +155,7 @@ namespace Casino.Tycoon
         public override void NightEnd(NightReport report)
         {
             Notice();
+            FirstNight();
             if (body) body.SendOut();
             body = null;
         }
@@ -178,10 +189,10 @@ namespace Casino.Tycoon
 
         /// İşi ve maaşı teklif etmeden önce yazsın.
         public override string Note(string key) => key == "job" ?
-            $"Waiter, {Lang.Money(Staff?.HasanWage ?? StaffTuning.Wage(Role.Waiter, HasanTuning.Skill, G.Venue?.tier ?? 1))} a night. Customer trust only on first hire" : null;
+            $"Waiter, {Lang.Money(Staff?.HasanWage ?? StaffTuning.Wage(Role.Waiter, HasanTuning.Skill, G.Venue?.tier ?? 1))} a night." + (Memory.Data.worked ? "" : $" Customer trust +{HasanTuning.JobTrust} after his first night") : null;
         public override StatChange[] Effects(string key)
         {
-            if (key == "job") return Memory.Data.worked ? None : new[] { Change(Stat.Trust, HasanTuning.JobTrust) };
+            if (key == "job") return None; // güveni ilk gecesinin sonunda gelir, notta yazar
             if (key == "refuse") return new[] { Change(Stat.Trust, HasanTuning.SentHomeTrust) };
             var (money, trust) = Memory.Loss();
             return new[] { Change(Stat.Cash, money), Change(Stat.Trust, -trust) };
@@ -202,8 +213,7 @@ namespace Casino.Tycoon
             else
             {
                 Staff.HireHasan();
-                if (!past.worked) G.Add(Stat.Trust, HasanTuning.JobTrust, "Hasan Amca works here"); // kov, yeniden al döngüsü güven getirmesin
-                past.worked = true;
+                past.promised = !past.worked; // kov, yeniden al döngüsü güven getirmesin
             }
             past.last = key;
             Memory.Answer(key);

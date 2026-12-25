@@ -36,7 +36,7 @@ namespace Casino.Tycoon
             ("5.3", "close", Trait.Careful), ("5.3", "pay", Trait.Careful), ("5.3", "risk", Trait.Bold),
             ("5.5", "books", Trait.Fair), ("5.5", "fine", Trait.Fair), ("5.5", "bribe", Trait.Greedy),
             ("6.1", "play", Trait.Greedy), ("6.1", "refuse", Trait.Fair), ("6.1", "job", Trait.Generous),
-            ("6.4", "borrow", Trait.Fair), ("6.4", "broken", Trait.Greedy), ("6.4", "instalments", Trait.Careful),
+            ("6.4", "pay", Trait.Fair), ("6.4", "borrow", Trait.Fair), ("6.4", "broken", Trait.Greedy), ("6.4", "instalments", Trait.Careful),
             ("6.5", "vip", Trait.Generous), ("6.5", "leak", Trait.Greedy), ("6.5", "normal", Trait.Fair),
             ("6.6", "accept", Trait.Bold), ("6.6", "refuse", Trait.Careful),
             ("6.7", "discount", Trait.Generous), ("6.7", "edge", Trait.Greedy),

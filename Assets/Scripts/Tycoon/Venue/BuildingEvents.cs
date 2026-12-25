@@ -28,7 +28,8 @@ namespace Casino.Tycoon
         /// Pazarlığın tutma ihtimali itibarın yüzdesidir, bu sınırlar içinde.
         public const float HaggleLeast = .1f, HaggleMost = .9f;
         public static readonly int[] BuildingPrice = { 1500, 6000, 15000 };
-        public const float SellChance = .5f;
+        /// Öneri (#688): ev sahibi binayı adı iyi olana satar. İtibar 50'de %35, 100'de %60. Eskiden hep %50 idi, pazarlıktan her zaman iyiydi.
+        public static float SellChance(float reputation) => Mathf.Clamp(.1f + reputation / 200, .1f, .6f);
 
         public static int ByTier(int[] list, int tier) => list[Mathf.Clamp(tier, 1, list.Length) - 1];
     }
@@ -290,7 +291,7 @@ namespace Casino.Tycoon
             Array.Exists(Text.options, o => o.label == text) ? text : EventTexts.At(G.Venue.tier, text) + more;
         public override float? Chance(string key) => key switch
         {
-            "buy" => BuildingNumbers.SellChance,
+            "buy" => BuildingNumbers.SellChance(G.Get(Stat.Reputation)),
             "haggle" => HaggleChance(G.Get(Stat.Reputation)),
             _ => null
         };
@@ -312,7 +313,7 @@ namespace Casino.Tycoon
         {
             more = "";
             if (key == "haggle" && G.Dice("rent").NextDouble() < HaggleChance(G.Get(Stat.Reputation))) return Outcome.Done;
-            if (key == "buy" && G.Dice("building").NextDouble() < BuildingNumbers.SellChance)
+            if (key == "buy" && G.Dice("building").NextDouble() < BuildingNumbers.SellChance(G.Get(Stat.Reputation)))
             {
                 G.Add(Stat.Cash, -Price, "The building");
                 Building?.BuyBuilding();

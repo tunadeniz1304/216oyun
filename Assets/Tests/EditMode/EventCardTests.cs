@@ -53,6 +53,7 @@ namespace Casino.Tests
             foreach (var stat in new[] { Stat.Trust, Stat.Satisfaction, Stat.Reputation }) g.Set(stat, 50, "test");
             g.Set(Stat.Heat, 70, "test");
             g.Set(Stat.Cash, cash, "test");
+            if (id == "9.1") g.Set(Stat.Reputation, 0, "test"); // salon dolu olursa ekran satılmaz (#688)
             if (card.Morning) return;
             Assert.IsTrue(g.OpenNight(), g.WhyClosed());
             var sim = shift.Sim;

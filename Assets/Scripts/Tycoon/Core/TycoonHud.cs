@@ -285,7 +285,7 @@ namespace Casino.Tycoon
             gauge.pickingMode = PickingMode.Position; gauge.name = "gauge " + stat;
             gauge.RegisterCallback<PointerEnterEvent>(_ =>
             {
-                ShowTip(gauge, stat == Stat.Heat && G != null ? text + RaidRisk.Tip(G) : text);
+                ShowTip(gauge, G == null ? text : stat == Stat.Heat ? text + RaidRisk.Tip(G) : stat == Stat.Cash && RobberyEvent.RiskLine(G) is { Length: > 0 } risk ? $"{text} {risk}" : text);
             });
             gauge.RegisterCallback<PointerLeaveEvent>(_ => HideTip());
         }
