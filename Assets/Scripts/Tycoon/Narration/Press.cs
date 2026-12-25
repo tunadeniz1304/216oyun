@@ -70,7 +70,13 @@ namespace Casino.Tycoon
 
         public override void NightEnd(NightReport report)
         {
-            if (G.Venue.opened == G.Night) Tell(NewsTexts.Opening(G.Venue.tier));
+            if (G.Venue.opened == G.Night)
+            {
+                int tier = G.Venue.tier;
+                string story = NewsTexts.Opening(tier, G.Find<NightShift>()?.Sim?.Guests.Count ?? 0);
+                PressPhoto.Opening(tier, story);
+                Tell(story);
+            }
             if (G.CountOf(Police.Counter) > raids) Tell(NewsTexts.Raid);
             if (report.lines.Exists(l => l.why == "Robbery")) Tell(NewsTexts.Robbery);
             if (G.Find<Events>()?.Data.seen.Exists(s => s.id == "1.3" && s.night == G.Night) == true) Tell(NewsTexts.Brawl);

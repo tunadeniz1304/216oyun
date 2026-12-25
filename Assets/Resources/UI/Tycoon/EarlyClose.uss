@@ -6,3 +6,10 @@
 .early .early-ask:hover { background-color: #D68A2C; border-color: #F0B563; }
 .early .early-shut { opacity: 0.6; }
 .early.early-none > * { display: none; }
+
+.night-moves { align-items: stretch; background-color: #EDF0F4; border-radius: 10px; padding: 3px 4px; }
+.night-moves .rig-name { font-size: 14px; margin: 0 6px; -unity-font-style: bold; color: #22303F; }
+.night-moves .rig-state { font-size: 14px; opacity: 1; }
+.night-moves .move-row { padding: 4px 6px; margin: 1px 0; border-bottom-width: 2px; }
+.night-moves .move-used { background-color: #DCE2E8; color: #526070; }
+.night-moves .move-time { position: absolute; left: 0; bottom: 0; height: 3px; background-color: #2F8F58; }

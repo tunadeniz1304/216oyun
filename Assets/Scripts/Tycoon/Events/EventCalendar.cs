@@ -25,16 +25,16 @@ namespace Casino.Tycoon
         public static bool OnlyFixed(string id) => id is "8.4" or "9.4" || Array.IndexOf(Story, id) >= 0;
 
         // ---------- kahvehanenin hikâyesi (#426) ----------
-        /// İlk mekânın ikinci yarısı boş kalmasın: üç kart, sırayla.
+        /// Üç kart her mekânda sırayla gelir.
         public static readonly string[] Story = { "10.1", "10.2", "10.3" };
         /// İlk kart bu geceden önce gelmez, sonrakiler öncekinden bu kadar gece sonra gelir: 12, 15, 18.
         public const int StoryFirst = 12, StoryGap = 3;
 
-        /// Bu gece sıradaki hikâye kartı, yoksa null. Taşınan oyuncuda kalanı gelmez; sabit olayın gecesine denk gelirse bir gece kayar.
+        /// Bu gece sıradaki hikâye kartı, yoksa null. Sabit olayın gecesine denk gelirse bir gece kayar.
         /// seen: kartın geldiği gece, 0: gelmedi.
         public static string StoryOn(int night, int tier, Func<string, int> seen)
         {
-            if (tier != 1 || night < StoryFirst || Fixed(night) != null) return null;
+            if (tier < 1 || night < StoryFirst || Fixed(night) != null) return null;
             int before = 0;
             foreach (var id in Story)
             {

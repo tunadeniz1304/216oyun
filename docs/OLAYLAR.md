@@ -151,15 +151,15 @@ Sonraki karşılaşmalar ve bütün diğer olaylar rastgele gelir. Aynı kart he
 
 ## 10. Kahvehanenin hikâyesi (3 olay)
 
-İlk mekânın ikinci yarısında yeni bir şey çıkmıyordu, bu üç kart orası için. Sırayla gelirler, her biri bir kere: ilki 12. gecede, sonrakiler öncekinden 3 gece sonra. Sabit olayı olan geceye denk gelen kart bir gece kayar. Taşınan oyuncuda kalanı gelmez, son seçimin sonucu ise taşınınca da sürer.
+İlk mekânın ikinci yarısında yeni bir şey çıkmıyordu, bu üç kart oradan başlar. Sırayla gelirler, her biri bir kere: ilki 12. gecede, sonrakiler öncekinden 3 gece sonra. Sabit olayı olan geceye denk gelen kart bir gece kayar. Taşınan oyuncuya kalanı yeni mekânda, oraya uygun sözlerle gelir (#689). Son seçimin sonucu oyun sonuna kadar sürer.
 
 Arka oda bir kahvehanenin arkasındadır. Kahvehane eskiden Hasan Amca'nındı, onu bir gecede kâğıt masasında Rıza'ya kaybetti.
 
 | No | Olay | Tür | Nereden | Ne olur | Siz ne yaparsınız | Dökümandan farkı |
 | --- | --- | --- | --- | --- | --- | --- |
-| 10.1 | Duvardan çıkan fotoğraf | Kart | Yalnız 1. mekânda | Necmi duvarın içinde eski bir fotoğraf bulur: kahvehanenin sahibi Hasan Amca'ymış. | Kapının yanına as (itibar) / Hasan Amca'ya sakla (güven) / çerçeveyi sat (biraz para). | Dökümanda yoktu |
-| 10.2 | Fotoğraftaki adam | Kart | Yalnız 1. mekânda | Hasan Amca burayı nasıl kaybettiğini anlatır. | Ona bir sandalye ayır (para gider, güven artar) / dinle / masaya buyur et (6.1'deki gibi: para gelir, güven düşer). | Dökümanda yoktu |
-| 10.3 | Eski kâğıt | Kart | Yalnız 1. mekânda | Rıza kahvehanenin eski kâğıdını $300'a satar. | Hasan Amca'ya ver (oyun sonuna kadar %15 daha çok esnaf) / duvarına as (oyun sonuna kadar konfor +3) / Rıza'da kalsın. | Dökümanda yoktu |
+| 10.1 | Duvardan çıkan fotoğraf | Kart | Her mekânda, 12. geceden | Necmi duvarın içinde eski bir fotoğraf bulur: kahvehanenin sahibi Hasan Amca'ymış. | Kapının yanına as (itibar) / Hasan Amca'ya sakla (güven) / çerçeveyi sat (biraz para). | Dökümanda yoktu |
+| 10.2 | Fotoğraftaki adam | Kart | Her mekânda, 10.1'den 3 gece sonra | Hasan Amca burayı nasıl kaybettiğini anlatır. | Ona bir sandalye ayır (para gider, güven artar) / dinle / masaya buyur et (6.1'deki gibi: para gelir, güven düşer). | Dökümanda yoktu |
+| 10.3 | Eski kâğıt | Kart | Her mekânda, 10.2'den 3 gece sonra | Rıza kahvehanenin eski kâğıdını $300'a satar. | Hasan Amca'ya ver (oyun sonuna kadar %15 daha çok esnaf) / duvarına as (oyun sonuna kadar konfor +3) / Rıza'da kalsın. | Dökümanda yoktu |
 
 ## Rafta: şimdilik yok, sonra dönülebilir
 

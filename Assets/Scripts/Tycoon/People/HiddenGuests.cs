@@ -18,7 +18,8 @@ namespace Casino.Tycoon
         /// İlk elden kaç saniye sonra işaretlenir: kamera oynadığı masayı görüyorsa kesin, kapı görevlisi yetenek puanı başına şansla. Öneri.
         public const float CameraSeconds = 5, DoormanSeconds = 10, DoormanSpots = .15f;
         /// Salona yerleşen sivil polisi en iyi kapı görevlisi, yetenek puanı başına bu şansla tanır (5.2). Öneri.
-        public const float DoormanKnowsCop = .2f;
+        public const float DoormanKnowsCop = .2f, KnowCap = .7f;
+        public static float KnowChance(int skill) => Mathf.Min(KnowCap, DoormanKnowsCop * skill);
         /// Sivil polis, sarhoş ve kavga ara vermeden bu kadar bakımsız kalırsa görür. Simgeler 18-20 saniye durur: oyuncunun görüp
         /// yetişecek vakti olsun, beklemenin de bedeli kalsın (#602). Öneri.
         public const float SeeSeconds = 12;
@@ -177,7 +178,7 @@ namespace Casino.Tycoon
             {
                 if (g.kind != GuestType.Undercover || sim.Time - g.arrive < NightNumbers.WalkTime || !looked.Add(g)) continue;
                 int best = G.Find<Staff>()?.Best(Role.Doorman) ?? 0;
-                if (G.Dice("know " + g.no).NextDouble() < HiddenNumbers.DoormanKnowsCop * best) known.Add(g);
+                if (G.Dice("know " + g.no).NextDouble() < HiddenNumbers.KnowChance(best)) known.Add(g);
             }
         }
 
