@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Linq;
 using UnityEngine;
 
@@ -18,8 +19,37 @@ namespace Casino.Tycoon
         public const float GalaDemand = 1.35f, GalaDrinks = 1.5f, GalaHeatTimes = .7f, GalaWhaleAt = 12f;
         public const int GalaAppeal = 10, GalaVips = 4, GalaReputation = 6, GalaHeatDrop = 8;
 
-        public static int Target(int step) => FirstTarget + step * StepBase + step * (step + 1) / 2 * StepGrow;
-        public static int Bonus(int step) => FirstBonus + step * BonusStep;
+        // 2. mekân (kulüp) hedef ve gala sayıları
+        public const int MinTier = 2;
+        public const int ClubOpenNight = 35;
+        public const int ClubFirstTarget = 4500, ClubStepBase = 1200, ClubStepGrow = 150;
+        public const int ClubFirstBonus = 1200, ClubBonusStep = 300, ClubReputation = 2, ClubHeatDrop = 6;
+        public const int FinalClubBonus = 4000, FinalClubReputation = 4;
+        public const int FinalCasinoBonus = 15000, FinalCasinoReputation = 5;
+        public const int ClubGalaFee = 6000, ClubGalaCover = 45;
+        public const float ClubGalaDemand = 1.35f, ClubGalaDrinks = 1.5f, ClubGalaHeatTimes = .7f;
+        public const int ClubGalaAppeal = 6, ClubGalaVips = 2, ClubGalaReputation = 4, ClubGalaHeatDrop = 6;
+
+        public static int Target(int step) => Target(step, Tier);
+        public static int Target(int step, int tier) => tier < Tier
+            ? ClubFirstTarget + step * ClubStepBase + step * (step + 1) / 2 * ClubStepGrow
+            : FirstTarget + step * StepBase + step * (step + 1) / 2 * StepGrow;
+        public static int Bonus(int step) => Bonus(step, Tier);
+        public static int Bonus(int step, int tier) => tier < Tier
+            ? ClubFirstBonus + step * ClubBonusStep
+            : FirstBonus + step * BonusStep;
+
+        public static int GalaFeeFor(int tier) => tier < Tier ? ClubGalaFee : GalaFee;
+        public static int GalaCoverFor(int tier) => tier < Tier ? ClubGalaCover : GalaCover;
+        public static float GalaDemandFor(int tier) => tier < Tier ? ClubGalaDemand : GalaDemand;
+        public static float GalaDrinksFor(int tier) => tier < Tier ? ClubGalaDrinks : GalaDrinks;
+        public static float GalaHeatTimesFor(int tier) => tier < Tier ? ClubGalaHeatTimes : GalaHeatTimes;
+        public static int GalaAppealFor(int tier) => tier < Tier ? ClubGalaAppeal : GalaAppeal;
+        public static int GalaVipsFor(int tier) => tier < Tier ? ClubGalaVips : GalaVips;
+        public static int GalaReputationFor(int tier) => tier < Tier ? ClubGalaReputation : GalaReputation;
+        public static int GalaHeatDropFor(int tier) => tier < Tier ? ClubGalaHeatDrop : GalaHeatDrop;
+        public static int FinalBonusFor(int tier) => tier < Tier ? FinalClubBonus : FinalCasinoBonus;
+        public static int FinalReputationFor(int tier) => tier < Tier ? FinalClubReputation : FinalCasinoReputation;
     }
 
     // Kumarhanede şehrin birincisi olunca ya da son 15 gecede açılan, büyüyerek tekrarlanan hedefler ve gala gecesi
@@ -31,39 +61,85 @@ namespace Casino.Tycoon
             public int step;
             public int earned;
             public int galaNight;
+            public int clubStep;
+            public int clubEarned;
+            public bool finalDone;
+            public int galaPaid;
         }
 
-        public const string GalaName = "Gala night", GalaCoverName = "Gala entry";
+        public const string GalaName = "Gala night", GalaCoverName = "Gala entry", ClubNightName = "Club gala", FinalKey = "final-run", FinalReason = "60-night run";
 
         /// Gala düğmesinin altında yazan: ücretin karşılığı.
         public static readonly string GalaAbout =
-            $"Each guest pays ${LateGoalNumbers.GalaCover} to enter. {(LateGoalNumbers.GalaDemand - 1) * 100:0}% more guests, {LateGoalNumbers.GalaVips} more VIPs, drinks earn {(LateGoalNumbers.GalaDrinks - 1) * 100:0}% more. " +
-            $"Reputation +{LateGoalNumbers.GalaReputation}, heat -{LateGoalNumbers.GalaHeatDrop}.";
+            $"${LateGoalNumbers.GalaCover} entry, {(LateGoalNumbers.GalaDemand - 1) * 100:0}% more guests, {LateGoalNumbers.GalaVips} more VIPs, drinks {(LateGoalNumbers.GalaDrinks - 1) * 100:0}% more. " +
+            $"Appeal +{LateGoalNumbers.GalaAppeal}, Reputation +{LateGoalNumbers.GalaReputation}, heat -{LateGoalNumbers.GalaHeatDrop}, heat gain x{LateGoalNumbers.GalaHeatTimes.ToString("0.#", CultureInfo.InvariantCulture)}. " +
+            $"Whale visits if a VIP table ({NightNumbers.Of(GuestType.Whale).tolerance:0}% edge or less) is open.";
+
+        /// Kulüp galası: balina sözü vermez.
+        public static readonly string ClubGalaAbout =
+            $"${LateGoalNumbers.ClubGalaCover} entry, {(LateGoalNumbers.ClubGalaDemand - 1) * 100:0}% more guests, {LateGoalNumbers.ClubGalaVips} more VIPs, drinks {(LateGoalNumbers.ClubGalaDrinks - 1) * 100:0}% more. " +
+            $"Appeal +{LateGoalNumbers.ClubGalaAppeal}, Reputation +{LateGoalNumbers.ClubGalaReputation}, heat -{LateGoalNumbers.ClubGalaHeatDrop}, heat gain x{LateGoalNumbers.ClubGalaHeatTimes.ToString("0.#", CultureInfo.InvariantCulture)}.";
 
         public static string MilestoneReason(int step) => $"House milestone {step + 1}";
+        public static string ClubMilestoneReason(int step) => $"Club milestone {step + 1}";
 
         public override int Order => 70;
 
         public event Action<Goal> Reached;
 
         bool wasActive, galaPlayed, galaWhaleSent;
+        int galaTier;
 
-        public bool Active => G.Venue != null && G.Venue.tier >= LateGoalNumbers.Tier &&
-            (G.Night >= LateGoalNumbers.OpenNight || G.Find<Goals>() is not { } goals || goals.IsDone(Goals.NumberOne) || goals.Open.Count == 0);
-        public int Step => Data.step;
-        public int Earned => Data.earned;
-        public int Target => LateGoalNumbers.Target(Data.step);
-        public int Percent => Target > 0 ? Mathf.Clamp(Mathf.FloorToInt(100f * Data.earned / Target), 0, 99) : 0;
-        public string Progress => $"{Lang.Money(Data.earned)} / {Lang.Money(Target)}";
-        public Goal Current => Active ? GoalOf(Data.step) : null;
+        int CurrentTier => G.Venue?.tier ?? 0;
+        public bool IsClub => CurrentTier == LateGoalNumbers.MinTier;
 
-        public static Goal GoalOf(int step) => new()
+        public bool Active
+        {
+            get
+            {
+                if (G.Venue == null || G.Venue.tier < LateGoalNumbers.MinTier) return false;
+                var goals = G.Find<Goals>();
+                return goals != null ? goals.AllowsLateGoals(G.Venue.tier, G.Night) : G.Venue.tier >= LateGoalNumbers.Tier || G.Night >= LateGoalNumbers.ClubOpenNight;
+            }
+        }
+        public int Step => Data.step + Data.clubStep;
+        public int TierStep => IsClub ? Data.clubStep : Data.step;
+        public int Earned => IsClub ? Data.clubEarned : Data.earned;
+        public int Target => LateGoalNumbers.Target(TierStep, CurrentTier >= LateGoalNumbers.MinTier ? CurrentTier : LateGoalNumbers.Tier);
+        public int Percent => Target > 0 ? Mathf.Clamp(Mathf.FloorToInt(100f * Earned / Target), 0, 99) : 0;
+        public string Progress => $"{Lang.Money(Earned)} / {Lang.Money(Target)}";
+        public Goal Current => Active ? GoalOf(TierStep, CurrentTier) : null;
+        public bool FinalActive => G.Venue != null && G.Venue.tier >= LateGoalNumbers.MinTier && G.Night >= LateGoalNumbers.OpenNight && G.Night <= Tuning.Nights && !Data.finalDone && !G.Core.endless;
+        public Goal FinalGoal => FinalActive ? FinalGoalOf(CurrentTier) : null;
+        public string FinalProgress => $"{Mathf.Min(G.Night, Tuning.Nights)} / {Tuning.Nights}";
+
+        public static Goal GoalOf(int step) => GoalOf(step, LateGoalNumbers.Tier);
+
+        public static Goal GoalOf(int step, int tier) => tier < LateGoalNumbers.Tier ? new()
+        {
+            key = $"club-late-{step + 1}",
+            tier = LateGoalNumbers.MinTier,
+            text = $"Earn {Lang.Money(LateGoalNumbers.Target(step, LateGoalNumbers.MinTier))} profit",
+            reward = $"{Lang.Money(LateGoalNumbers.Bonus(step, LateGoalNumbers.MinTier))}, reputation +{LateGoalNumbers.ClubReputation}, heat -{LateGoalNumbers.ClubHeatDrop}"
+        } : new()
         {
             key = $"late-{step + 1}",
             tier = LateGoalNumbers.Tier,
-            text = $"Earn {Lang.Money(LateGoalNumbers.Target(step))} profit",
-            reward = $"{Lang.Money(LateGoalNumbers.Bonus(step))}, heat -{LateGoalNumbers.HeatDrop}"
+            text = $"Earn {Lang.Money(LateGoalNumbers.Target(step, LateGoalNumbers.Tier))} profit",
+            reward = $"{Lang.Money(LateGoalNumbers.Bonus(step, LateGoalNumbers.Tier))}, heat -{LateGoalNumbers.HeatDrop}"
         };
+
+        public static Goal FinalGoalOf(int tier)
+        {
+            tier = Mathf.Max(tier, LateGoalNumbers.MinTier);
+            return new()
+            {
+                key = FinalKey,
+                tier = tier,
+                text = $"Reach night {Tuning.Nights}",
+                reward = $"{Lang.Money(LateGoalNumbers.FinalBonusFor(tier))}, reputation +{LateGoalNumbers.FinalReputationFor(tier)}"
+            };
+        }
 
         public static bool NothingLeftToBuy(Game g)
         {
@@ -75,32 +151,39 @@ namespace Casino.Tycoon
             return true;
         }
 
-        public bool CanShowGala => G.Venue != null && G.Venue.tier >= LateGoalNumbers.Tier;
+        public bool CanShowGala => G.Venue != null && (G.Venue.tier >= LateGoalNumbers.Tier || G.Venue.tier >= LateGoalNumbers.MinTier && Active);
+        public int GalaFee => LateGoalNumbers.GalaFeeFor(CurrentTier >= LateGoalNumbers.MinTier ? CurrentTier : LateGoalNumbers.Tier);
+        public string GalaTitle => IsClub ? ClubNightName : GalaName;
+        public string GalaAboutText => IsClub ? ClubGalaAbout : GalaAbout;
         public bool GalaBooked => CanShowGala && Data.galaNight == G.Night;
         public int GalaWait => Data.galaNight > 0 ? Mathf.Max(0, Data.galaNight + LateGoalNumbers.GalaRest + 1 - G.Night) : 0;
 
         public string WhyNotGala()
         {
             if (GalaBooked) return "Already booked for tonight";
-            if (!CanShowGala) return $"Opens at venue {LateGoalNumbers.Tier}";
+            if (!CanShowGala) return CurrentTier == LateGoalNumbers.MinTier ? "Finish 5 quiet nights first" : $"Opens at venue {LateGoalNumbers.MinTier}";
             if (G.Phase != Phase.Day) return "Only by day";
             if (GalaWait > 0) return GalaWait == 1 ? "Ready tomorrow" : $"Ready in {GalaWait} nights";
-            return G.Cash < LateGoalNumbers.GalaFee ? "Not enough cash" : null;
+            return G.Cash < GalaFee ? "Not enough cash" : null;
         }
 
         public bool BookGala()
         {
             if (WhyNotGala() != null) return false;
+            int fee = GalaFee;
             Data.galaNight = G.Night;
-            G.Add(Stat.Cash, -LateGoalNumbers.GalaFee, GalaName);
+            Data.galaPaid = fee;
+            G.Add(Stat.Cash, -fee, GalaName);
             return true;
         }
 
         public bool CancelGala()
         {
             if (!GalaBooked || G.Phase is not (Phase.Day or Phase.Map)) return false;
+            int refund = Data.galaPaid > 0 ? Data.galaPaid : GalaFee;
             Data.galaNight = 0;
-            G.Add(Stat.Cash, LateGoalNumbers.GalaFee, GalaName);
+            Data.galaPaid = 0;
+            G.Add(Stat.Cash, refund, GalaName);
             return true;
         }
 
@@ -109,24 +192,30 @@ namespace Casino.Tycoon
         public override void Mods(ModSheet m)
         {
             if (!GalaBooked) return;
-            m.Times(Mod.Demand, LateGoalNumbers.GalaDemand, GalaName);
-            m.Add(VipRoom.Guests, LateGoalNumbers.GalaVips, GalaName);
-            m.Times(Mod.DrinkIncome, LateGoalNumbers.GalaDrinks, GalaName);
-            m.Add(Mod.Appeal, LateGoalNumbers.GalaAppeal, GalaName);
-            m.Times(Mod.HeatGain, LateGoalNumbers.GalaHeatTimes, GalaName);
+            int tier = CurrentTier;
+            m.Times(Mod.Demand, LateGoalNumbers.GalaDemandFor(tier), GalaName);
+            m.Add(VipRoom.Guests, LateGoalNumbers.GalaVipsFor(tier), GalaName);
+            m.Times(Mod.DrinkIncome, LateGoalNumbers.GalaDrinksFor(tier), GalaName);
+            m.Add(Mod.Appeal, LateGoalNumbers.GalaAppealFor(tier), GalaName);
+            m.Times(Mod.HeatGain, LateGoalNumbers.GalaHeatTimesFor(tier), GalaName);
         }
 
         public override void NightStart()
         {
             wasActive = Active;
             galaPlayed = GalaBooked;
+            galaTier = CurrentTier;
             galaWhaleSent = false;
-            if (galaPlayed && !G.Skipping && Hud.I) Hud.I.Toast("Gala night begins", true);
+            if (galaPlayed)
+            {
+                Data.galaPaid = 0;
+                if (!G.Skipping && Hud.I) Hud.I.Toast(galaTier < LateGoalNumbers.Tier ? "Club gala begins" : "Gala night begins", true);
+            }
         }
 
         public override void Tick(float dt)
         {
-            if (!galaPlayed || galaWhaleSent || G.Find<NightShift>()?.Sim is not { } sim || sim.Time < LateGoalNumbers.GalaWhaleAt) return;
+            if (!galaPlayed || galaTier < LateGoalNumbers.Tier || galaWhaleSent || G.Find<NightShift>()?.Sim is not { } sim || sim.Time < LateGoalNumbers.GalaWhaleAt) return;
             galaWhaleSent = true;
             if (G.Find<Whales>() is { Here: null } whales && sim.Plan.tables.Any(t => Whales.Likes(t) && t.HasSeat)) whales.Enter();
         }
@@ -134,38 +223,76 @@ namespace Casino.Tycoon
         public override void NightEnd(NightReport report)
         {
             bool hadGala = galaPlayed;
+            int playedGalaTier = galaTier;
             galaPlayed = false;
             if (hadGala)
             {
                 int guests = G.Find<NightShift>()?.Sim?.Guests.Count ?? 0;
-                if (guests > 0) G.Add(Stat.Cash, guests * LateGoalNumbers.GalaCover, GalaCoverName);
-                G.Add(Stat.Reputation, LateGoalNumbers.GalaReputation, GalaName);
-                G.Add(Stat.Heat, -LateGoalNumbers.GalaHeatDrop, GalaName);
-                report.good.Add($"Gala night drew {guests} guests.");
+                if (guests > 0) G.Add(Stat.Cash, guests * LateGoalNumbers.GalaCoverFor(playedGalaTier), GalaCoverName);
+                G.Add(Stat.Reputation, LateGoalNumbers.GalaReputationFor(playedGalaTier), GalaName);
+                G.Add(Stat.Heat, -LateGoalNumbers.GalaHeatDropFor(playedGalaTier), GalaName);
+                string title = playedGalaTier < LateGoalNumbers.Tier ? ClubNightName : GalaName;
+                report.good.Add($"{title} drew {guests} guests.");
             }
-            if (!wasActive || G.Venue == null || G.Venue.tier < LateGoalNumbers.Tier) return;
-            // gala ücreti gündüz kasadan çıktı, gecenin kârında yok: hedeften bir daha düşülmez
-            if (report.Profit > 0) RecordProfit(report.Profit);
+            if (wasActive && G.Venue != null && G.Venue.tier >= LateGoalNumbers.MinTier)
+            {
+                // gala ücreti gündüz kasadan çıktı, gecenin kârında yok: hedeften bir daha düşülmez
+                if (report.Profit > 0) RecordProfit(report.Profit);
+            }
+            if (G.Venue != null && G.Venue.tier >= LateGoalNumbers.MinTier && G.Night >= Tuning.Nights && !Data.finalDone && !G.Core.endless)
+                CompleteFinal(G.Venue.tier);
         }
 
         void RecordProfit(int amount)
         {
-            Data.earned += amount;
-            if (Data.earned >= Target) CompleteCurrent();
+            if (IsClub) Data.clubEarned += amount;
+            else Data.earned += amount;
+            if (Earned >= Target) CompleteCurrent();
         }
 
         void CompleteCurrent()
         {
-            var done = GoalOf(Data.step);
-            int step = Data.step;
-            int bonus = LateGoalNumbers.Bonus(step);
-            string why = MilestoneReason(step);
+            int tier = CurrentTier;
+            var done = GoalOf(TierStep, tier);
+            if (tier < LateGoalNumbers.Tier)
+            {
+                int step = Data.clubStep;
+                int bonus = LateGoalNumbers.Bonus(step, LateGoalNumbers.MinTier);
+                string why = ClubMilestoneReason(step);
+                Data.clubStep++;
+                Data.clubEarned = 0;
+                G.Add(Stat.Cash, bonus, why);
+                G.Add(Stat.Reputation, LateGoalNumbers.ClubReputation, why);
+                G.Add(Stat.Heat, -LateGoalNumbers.ClubHeatDrop, why);
+                G.Core.today.solved.Add("Goal: " + done.text);
+                G.Core.today.good.Add($"Club milestone {step + 1} done: +{Lang.Money(bonus)}, reputation +{LateGoalNumbers.ClubReputation}, heat -{LateGoalNumbers.ClubHeatDrop}.");
+                G.Find<Goals>()?.Announce(done);
+                Reached?.Invoke(done);
+                return;
+            }
+            int houseStep = Data.step;
+            int houseBonus = LateGoalNumbers.Bonus(houseStep, LateGoalNumbers.Tier);
+            string houseWhy = MilestoneReason(houseStep);
             Data.step++;
             Data.earned = 0;
-            G.Add(Stat.Cash, bonus, why);
-            G.Add(Stat.Heat, -LateGoalNumbers.HeatDrop, why);
+            G.Add(Stat.Cash, houseBonus, houseWhy);
+            G.Add(Stat.Heat, -LateGoalNumbers.HeatDrop, houseWhy);
             G.Core.today.solved.Add("Goal: " + done.text);
-            G.Core.today.good.Add($"Milestone {step + 1} done: +{Lang.Money(bonus)} and heat -{LateGoalNumbers.HeatDrop}.");
+            G.Core.today.good.Add($"Milestone {houseStep + 1} done: +{Lang.Money(houseBonus)} and heat -{LateGoalNumbers.HeatDrop}.");
+            G.Find<Goals>()?.Announce(done);
+            Reached?.Invoke(done);
+        }
+
+        void CompleteFinal(int tier)
+        {
+            Data.finalDone = true;
+            var done = FinalGoalOf(tier);
+            int bonus = LateGoalNumbers.FinalBonusFor(tier);
+            int rep = LateGoalNumbers.FinalReputationFor(tier);
+            G.Add(Stat.Cash, bonus, FinalReason);
+            G.Add(Stat.Reputation, rep, FinalReason);
+            G.Core.today.solved.Add("Goal: " + done.text);
+            G.Core.today.good.Add($"60-night run complete: +{Lang.Money(bonus)}, reputation +{rep}.");
             G.Find<Goals>()?.Announce(done);
             Reached?.Invoke(done);
         }
@@ -180,17 +307,18 @@ namespace Casino.Tycoon
         // F1 menüsünden gala planlama
         public string BookGalaNow()
         {
-            if (!CanShowGala) return $"Opens at venue {LateGoalNumbers.Tier}";
+            if (!CanShowGala) return WhyNotGala();
             if (!GalaBooked) Data.galaNight = 0;
-            if (G.Cash < LateGoalNumbers.GalaFee) G.Add(Stat.Cash, LateGoalNumbers.GalaFee, "Dev menu");
+            if (G.Cash < GalaFee) G.Add(Stat.Cash, GalaFee, "Dev menu");
             return BookGala() ? null : WhyNotGala();
         }
 
         public override void Dev(DevMenu m)
         {
-            m.Row("Late goal", () => Active ? $"{Current.text} ({Progress})" : $"Opens when you are number one or on night {LateGoalNumbers.OpenNight}");
-            m.Button("Finish late goal", () => { if (!ForceStep() && Hud.I) Hud.I.Toast("Be number one in the city first"); });
-            m.Button("Gala night tonight", () => { m.Toggle(); if (Hud.I) Hud.I.Toast(BookGalaNow() ?? "Gala night booked", GalaBooked); else BookGalaNow(); });
+            m.Row("Late goal", () => Active ? $"{Current.text} ({Progress})" : IsClub ? $"Opens after 5 quiet nights or on night {LateGoalNumbers.ClubOpenNight}" : $"Opens when you are number one or on night {LateGoalNumbers.OpenNight}");
+            m.Row("Final stretch", () => FinalActive ? $"{FinalGoal.text} ({FinalProgress})" : Data.finalDone ? "Done" : $"Opens on night {LateGoalNumbers.OpenNight}");
+            m.Button("Finish late goal", () => { if (!ForceStep() && Hud.I) Hud.I.Toast("Late goals are not open yet"); });
+            m.Button("Gala night tonight", () => { m.Toggle(); if (Hud.I) Hud.I.Toast(BookGalaNow() ?? $"{GalaTitle} booked", GalaBooked); else BookGalaNow(); });
             m.Button("Gala night can run again", () => { if (!GalaBooked) Data.galaNight = 0; });
             m.Row("Gala night", () => GalaBooked ? "Tonight" : GalaWait > 0 ? $"Ready in {GalaWait} nights" : "Ready");
         }

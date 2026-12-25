@@ -7,13 +7,13 @@ namespace Casino.Tests
     /// Son 15 gecenin hedefleri (#543): ne zaman açılır, galanın ücreti hedefe nasıl yansır, galanın getirisi ne yazar.
     public class LateChainTests
     {
-        World oldWorld; Crowd oldCrowd;
+        World oldWorld; Crowd oldCrowd; UnityEngine.Random.State oldRandom;
         Game g;
         Goals Goals => g.Find<Goals>();
         LateGoals Late => g.Find<LateGoals>();
 
-        [SetUp] public void Up() { (oldWorld, oldCrowd) = (World.I, Crowd.I); World.I = null; Crowd.I = null; }
-        [TearDown] public void Down() { Game.Close(); Sim.Hold = false; (World.I, Crowd.I) = (oldWorld, oldCrowd); }
+        [SetUp] public void Up() { (oldWorld, oldCrowd) = (World.I, Crowd.I); oldRandom = UnityEngine.Random.state; World.I = null; Crowd.I = null; }
+        [TearDown] public void Down() { Game.Close(); Sim.Hold = false; (World.I, Crowd.I) = (oldWorld, oldCrowd); UnityEngine.Random.state = oldRandom; }
 
         void Casino()
         {
@@ -59,9 +59,15 @@ namespace Casino.Tests
 
         [Test] public void Smaller_venues_never_see_it()
         {
-            g = Game.Open(Game.FindSystems()); g.NewGame(1); g.MoveIn(VenueDefs.Of(2).Make(), 0);
+            g = Game.Open(Game.FindSystems()); g.NewGame(1); g.MoveIn(VenueDefs.Of(1).Make(), 0);
             g.Core.night = Tuning.Nights;
-            Assert.IsFalse(Late.Active);
+            Assert.IsFalse(Late.Active, "1. mekân 60. gecede bile geç hedef açmaz");
+
+            g.OpenMap(); g.MoveIn(VenueDefs.Of(2).Make(), 0);
+            g.Core.night = LateGoalNumbers.ClubOpenNight - 1;
+            Assert.IsFalse(Late.Active, "2. mekân 5 sessiz gece ve orta oyun öncesi açılmaz");
+            g.Core.night = LateGoalNumbers.OpenNight;
+            Assert.IsTrue(Late.Active, "2. mekân son 15 gecede geç hedef zincirini açar");
         }
 
         /// Kumarhanede gecelik kâr ortancası 11.636 dolar (docs/DENGE.md): son 15 gecede en az dört ödül, iki ödül arası en çok dört gece.
@@ -98,7 +104,8 @@ namespace Casino.Tests
 
         [Test] public void The_gala_text_says_every_number()
         {
-            foreach (var part in new[] { "$120", "35% more guests", "4 more VIPs", "50% more", "Reputation +6", "heat -8" }) StringAssert.Contains(part, LateGoals.GalaAbout);
+            foreach (var part in new[] { "$120", "35% more guests", "4 more VIPs", "50% more", "Appeal +10", "Reputation +6", "heat -8", "heat gain x0.7", "Whale", "VIP table", "5% edge or less" })
+                StringAssert.Contains(part, LateGoals.GalaAbout);
             Assert.IsFalse(LangCheck.IsTurkish(LateGoals.GalaAbout));
         }
     }
