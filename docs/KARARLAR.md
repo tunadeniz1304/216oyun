@@ -159,6 +159,8 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 - **Haydar’ın ısı indirimi mekâna bağlıdır, ödenen paraya değil** (#439). BALANCE her $200’a 5 ısı diyordu. Rüşvet ve harç 2. ve 3. mekânda gecelik kârın yaklaşık beşte biri olsun diye arttı, ısı indirimi 5, 10 ve 20 kaldı.
 - **Muhasebeci rüşveti gizler** (#403). Haydar'a ödenen ısıyı %20 fazla düşürür, vergi müfettişinin aldığı rüşvet ısı getirmez. Baskındaki rüşvetin şansı değişmez.
 - **8.2 söylentisini bulunduğumuz mahallenin rakibi çıkarır** (#643): 2. mekânda Kadife Kulüp, 3. mekânda Altın Saray. Karşı söylenti de onu vurur.
+- **Yeni oyunda üç zorluk var** (#671): Quiet street, Harbor, Hot summer. Yalnız gecelik ısı artışı ve kira değişir; başlangıç parası, hedefler ve kartlarda yazan ısı aynıdır. Oyun başlayınca değiştirilemez, eski kayıtlar Harbor sayılır.
+- **Demo arka odadır** (#671): gece kulübünün şartları dolunca haritada biter. Yalnız demo derlemesinde açıktır, kaydı tam oyunda sürer.
 - **Borcu erken kapatmak da zamanında ödemedir** (#640). Banka borcunu gündüz tümüyle kapatmak kredi notunu 2 artırır, günde bir kez sayılır.
 - **Kumarhanenin salonu bir kez genişler** (#449): $60,000, 6 m. Rakibin mekânı satın alınmaz. Fiyat #450’de $100,000’dan $80,000’a, #650’de ortanca oyuncunun da yetişmesi için $60,000’a indirildi.
 - **Elektrik tesisatı tadilatı yine işe yarar.** Kesinti kalktı ama MASTER'a göre bu tadilat olmadan en fazla 2 makine konabiliyor.

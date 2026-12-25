@@ -193,6 +193,20 @@ On biri geliyor. 2.2 (takılan çark) 500 oyunun hiçbirinde çıkmadı: botlar 
 - **2.1 çok seyrek, 2.2 hiç yok:** botlar eşyayı bozulmadan onarıyor. Onarmayan oyuncunun ne kadar gördüğü bu ölçümden çıkmaz.
 - **Açgözlünün son kasası 2,4 katına çıktı** ($108.488 → $257.656). Oyunlarının dörtte biri yine baskınla bitiyor. Hedefi olmadığı için dokunulmadı.
 
+## Üç zorluk (#671)
+
+Dengeli bot, zorluk başına 40 oyun, aynı tohumlar 0-39 (25 Aralık 2026). Çarpanlar `Difficulty.cs` içinde.
+
+| | Quiet street | Harbor | Hot summer |
+| --- | --- | --- | --- |
+| Çarpanlar | ısı 0,7 | 1 | ısı 1,4, kira 1,25 |
+| 60 geceyi bitiren | 40 / 40 | 38 / 40 | 29 / 40 |
+| Baskınla biten | 0 | 2 | 10 |
+| 3. mekâna geçen, ortanca gece | 40, 31. gece | 38, 33. gece | 24, 42. gece |
+| Son kasa, ortanca | $322.780 | $129.102 | $27.518 |
+
+2. mekâna üçünde de ortanca 20. gecede geçiliyor: zorluk asıl kulüpten sonra hissediliyor.
+
 ## Borçsuz temkinli oyuncu ve bot ölçümü (#562)
 
 **Ölçülen sürüm:** `d059256` üstüne #562 ayarı (25 Aralık 2026), bot başına 100 oyun, aynı tohumlar 0-99. "Önce" [#543](https://github.com/tunadeniz1304/216oyun/issues/543) geç hedefler/gala ve [#547](https://github.com/tunadeniz1304/216oyun/issues/547) oda/personel/ceza ölçeğinden sonra, #562 ayarından önceki ölçümdür. Aşağıdaki #500 ve daha eski bölümler önceki ölçümlerdir.
