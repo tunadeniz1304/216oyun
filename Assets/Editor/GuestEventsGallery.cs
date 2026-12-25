@@ -25,6 +25,89 @@ namespace Casino.EditorTools
         [MenuItem("Casino/Özel Müşteriler Galerisi")]
         public static void Run() => PlayGallery.Run("OZEL", Walk);
 
+        /// Taksit ve senet kutusu, balinanın 6.4'ü ve 6.7 iki yazı boyunda (#644). Resimleri Builds/special_9_*.png.
+        [MenuItem("Casino/Taksit ve Senet Galerisi")]
+        public static void Debts()
+        {
+            var text = Settings.Text; // oyuncunun ayarı
+            EditorApplication.quitting += () => Settings.Text = text;
+            TextFit.Forget();
+            PlayGallery.Run("TAKSIT", DebtWalk);
+        }
+
+        static IEnumerator DebtWalk()
+        {
+            KeepCard = KeepStory = true;
+            GameRunner.I.StartNew();
+            yield return 5;
+            Check(G.Find<Moving>().Jump(3) == null && G.Venue.tier == 3, "kumarhaneye geçilemedi");
+            IntroStage.I.End();
+            G.Set(Stat.Cash, 300000, "Test");
+            yield return 2;
+            Check(CasinoVenue.Furnish(G) == 0, "eşyaların hepsi sığmadı");
+            G.Set(Stat.Trust, 60, "Test");
+            yield return Quiet;
+            Check(NotesBox() == null, "borç yokken kutu var");
+
+            // ---------- yalnız taksit, sonra senetlerle ve borçlarla ----------
+            Special.PayLater(null, 5000, 1250);
+            for (var e = Sizes("9_owed"); e.MoveNext();) yield return e.Current;
+            Check(Boxed("Big win owed") && !Boxed("Signed notes") && Boxed("$1,250 on night 2") && Boxed("$3,750 left, until night 4"), "taksit kutuda yok");
+            Special.Sign(375);
+            Special.Sign(1200);
+            for (var e = Sizes("9_owed_notes"); e.MoveNext();) yield return e.Current;
+            Check(Boxed("Big win owed") && Boxed("Signed notes") && Boxed("$375 on night"), "ikisi birlikte görünmüyor");
+            Special.PayLater(null, 23000, 5750);
+            Check(G.Find<Debt>().Borrow(Lender.Bank, G.Find<Debt>().Offers(Lender.Bank)[0]) && G.Find<Debt>().Borrow(Lender.Shark, G.Find<Debt>().Offers(Lender.Shark)[0]), "borç alınamadı");
+            for (var e = Sizes("9_all_day"); e.MoveNext();) yield return e.Current;
+
+            // ---------- balinanın 6.4'ü ve 6.7 ----------
+            for (var e = Open(); e.MoveNext();) yield return e.Current;
+            for (var e = Sizes("9_all_night"); e.MoveNext();) yield return e.Current;
+            var whale = G.Find<Whales>().Here ?? G.Find<Whales>().Enter();
+            Clear();
+            Check(whale != null && ((EmptySafeEvent)Events.Find("6.4")).Ask(whale, 14000), "balinanın kartı açılmadı");
+            for (var e = Sizes("9_table"); e.MoveNext();) yield return e.Current;
+            Check(Choice("Say the dealer miscounted") != null, "masada krupiye denmiyor");
+            Events.Pick("instalments");
+            for (var e = Sizes("9_table_result"); e.MoveNext();) yield return e.Current;
+            Events.Continue();
+            Clear();
+            Check(Events.Try("6.7") == null, "6.7 açılmadı");
+            for (var e = Sizes("9_coach"); e.MoveNext();) yield return e.Current;
+            Events.Pick("edge");
+            for (var e = Sizes("9_coach_result"); e.MoveNext();) yield return e.Current;
+            Events.Continue();
+
+            // ---------- rapor: ödenen ve ödenemeyen taksit ----------
+            for (var e = End(); e.MoveNext();) yield return e.Current;
+            G.NextDay();
+            yield return Quiet;
+            if (PaperView.I) PaperView.I.Close();
+            for (var e = Open(); e.MoveNext();) yield return e.Current;
+            Special.Data.owed.Add(new SpecialGuests.Payment { left = 3000000, part = 1000000, from = G.Night }); // kasa buna yetmez
+            for (var e = End(); e.MoveNext();) yield return e.Current;
+            yield return Quiet * 2;
+            Check(G.Report.good.Any(x => x.StartsWith("The big winner got $")) && G.Report.notes.Any(x => x.StartsWith("You could not pay the big winner")), "ödenen ve ödenemeyen taksit raporda yok");
+            for (var e = Sizes("9_report"); e.MoveNext();) yield return e.Current;
+        }
+
+        static bool Boxed(string text) => NotesBox()?.Query<Label>().ToList().Any(l => l.text.StartsWith(text)) == true;
+
+        /// Aynı ekran iki yazı boyunda çekilir; taşan yazıya, karta ve kutulara bakılır.
+        static IEnumerator Sizes(string name)
+        {
+            foreach (var (size, tail) in new[] { (TextSize.Large, "_large"), (TextSize.Normal, "") })
+            {
+                Settings.Text = size;
+                yield return Quiet;
+                Fits(name + tail);
+                if (Events.Card != null) Card(name + tail);
+                TextFit.Look(Root, name + tail);
+                Shot(name + tail);
+            }
+        }
+
         static IEnumerator Walk()
         {
             KeepCard = KeepStory = true;
@@ -141,7 +224,7 @@ namespace Casino.EditorTools
             for (var e = End(); e.MoveNext();) yield return e.Current;
             yield return Quiet * 2;
             Check(G.Report.notes.Count + G.Report.good.Count >= 1, "senedin sonucu raporda yok");
-            Check(NotesBox() == null, "günü gelen senedin kutusu kaldı");
+            Check(!Boxed("Signed notes") && Boxed("Big win owed"), "günü gelen senet kutuda kaldı ya da taksit kutudan düştü");
             Shot("6_report");
             G.NextDay();
             yield return Quiet * 6;

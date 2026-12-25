@@ -39,7 +39,7 @@ namespace Casino.Tycoon
     /// Özel müşterilerden geceler sonrasına kalanlar: jackpot taksitleri, senetler, ünlünün getirdiği kalabalık.
     public class SpecialGuests : GameSystem<SpecialGuests.Save>
     {
-        /// Jackpot kazananına kalan borç. from: sıradaki taksidin başladığı gece.
+        /// Jackpot kazananına kalan borç. from: sıradaki taksidin gecesi (eski kayıtta ilk taksidinki, geçmişte kalabilir).
         [Serializable] public class Payment { public int left, part, from; }
         /// Müşterinin imzaladığı senet. due: belli olacağı gece. chance: kartta yazan ödenme ihtimali, eski kayıtta 0.
         [Serializable] public class Note { public int amount, due; public float chance; }
@@ -147,6 +147,7 @@ namespace Casino.Tycoon
         public void PayLater(Guest who, int amount, int part)
         {
             Data.owed.Add(new Payment { left = amount - part, part = part, from = G.Night + 1 });
+            Show();
             Leaves(who, part);
         }
 
@@ -163,33 +164,56 @@ namespace Casino.Tycoon
             if (Hud.I) Hud.I.Toast($"Signed note: {Lang.Money(amount)} is due on night {note.due}", true);
         }
 
-        // ---------- bekleyen senetlerin kutusu ----------
+        // ---------- bekleyen taksitlerin ve senetlerin kutusu ----------
         TycoonHud hud;
         VisualElement panel;
 
         public override void BuildUI(TycoonHud hud) => this.hud = hud;
         public override void NewGame() => Show();
         public override void Loaded() => Show();
+        public override void DayStart() => Show();
 
         /// Bekleyen senetler, günü en yakın olandan başlar: tutar ve gece, altında ihtimal.
         public IEnumerable<(string what, string odds)> Waiting => Data.notes.OrderBy(n => n.due)
             .Select(n => ($"{Lang.Money(n.amount)} on night {n.due}", $"{Mathf.RoundToInt(ChanceOf(n) * 100)}% chance"));
 
-        /// Sağda, borç kutusunun biçiminde. Senet yoksa kalkar.
+        /// Büyük kazananlara kalan borç (6.4): sıradaki ödeme ve gecesi, altında kalan tutar ve son gece. Birden çok kazanan tek satırda toplanır, kutu uzamasın.
+        public IEnumerable<(string what, string left)> Owing
+        {
+            get
+            {
+                if (Data.owed.Count == 0) yield break;
+                int From(Payment p) => Mathf.Max(p.from, G.Night);
+                int next = Data.owed.Min(From), last = Data.owed.Max(p => From(p) + Mathf.CeilToInt(p.left / (float)p.part) - 1);
+                yield return ($"{Lang.Money(Data.owed.Where(p => From(p) == next).Sum(p => Mathf.Min(p.part, p.left)))} on night {next}",
+                    $"{Lang.Money(Data.owed.Sum(p => p.left))} left, until night {last}");
+            }
+        }
+
+        /// Sağda, borç kutusunun biçiminde: önce ödeyeceklerimiz, sonra bize gelecekler. İkisi de yoksa kalkar.
         void Show()
         {
             if (hud == null) return;
             if (panel != null) hud.Drop(panel);
             panel = null;
-            if (Data.notes.Count == 0) return;
+            if (Data.notes.Count == 0 && Data.owed.Count == 0) return;
             panel = hud.Panel("Notes", Slot.Right, When.Always, "Debt");
             panel.AddToClassList("debt");
-            panel.Add(Hud.Text("Signed notes", "debt-title"));
-            foreach (var (what, odds) in Waiting)
+            List("Big win owed", Owing);
+            List("Signed notes", Waiting);
+        }
+
+        void List(string title, IEnumerable<(string what, string more)> rows)
+        {
+            if (!rows.Any()) return;
+            var head = Hud.Text(title, "debt-title");
+            if (panel.childCount > 0) head.style.marginTop = 6; // ikinci başlık üstteki satıra yapışmasın
+            panel.Add(head);
+            foreach (var (what, more) in rows)
             {
                 var box = TycoonHud.Box("debt-loan", panel);
                 box.Add(Hud.Text(what, "debt-next"));
-                box.Add(Hud.Text(odds, "debt-left"));
+                box.Add(Hud.Text(more, "debt-left"));
             }
         }
 
@@ -225,16 +249,20 @@ namespace Casino.Tycoon
             {
                 if (p.from > G.Night) continue;
                 int part = Mathf.Min(p.part, p.left);
+                p.from = G.Night + 1;
                 if (G.Cash >= part)
                 {
                     G.Add(Stat.Cash, -part, why);
                     if ((p.left -= part) <= 0) Data.owed.Remove(p);
+                    report.good.Add(p.left > 0 ? $"The big winner got {Lang.Money(part)}. {Lang.Money(p.left)} is still owed."
+                        : $"The big winner got the last {Lang.Money(part)}. Nothing more is owed.");
                     continue;
                 }
                 G.Add(Stat.Trust, -SpecialTuning.LateTrust, why);
                 G.Add(Stat.Reputation, -SpecialTuning.LateReputation, why);
-                report.notes.Add($"The big winner is still waiting for {Lang.Money(p.left)}.");
+                report.notes.Add($"You could not pay the big winner {Lang.Money(part)} (-{SpecialTuning.LateTrust} trust, -{SpecialTuning.LateReputation} reputation). {Lang.Money(p.left)} is still owed.");
             }
+            Show();
         }
 
         // ---------- deneme ----------
@@ -422,7 +450,9 @@ namespace Casino.Tycoon
             // borcun ve taksidin tamamı seçmeden önce yazar (#495)
             if (text == Text.Option("borrow").label) return $"{text}: {Lang.Money(Debt.PerNight(Lender.Shark, Owed))} a night for {Debt.Nights(Lender.Shark)} nights, {Lang.Money(Debt.Total(Lender.Shark, Owed))} in total";
             if (text == Text.Option("instalments").label) return $"{text}: now and {NightsLeft(Owed)} more nights, {Lang.Money(Owed)} in total";
-            return (Whale ? text.Replace("machine", "table") : text).Replace("{cost}", Lang.Money(Owed));
+            // balina masada kazanır: orada makine yok, krupiye var (#644)
+            if (Whale && text == Text.Option("broken").label) return "Say the dealer miscounted";
+            return text.Replace("{cost}", Lang.Money(Owed));
         }
         public override int Cost(string key) => key == "instalments" ? Part : 0;
         public override string WhyNot(string key) =>
@@ -555,7 +585,7 @@ namespace Casino.Tycoon
         }
     }
 
-    /// 6.7 Turist kafilesi: altı ile sekiz turist birlikte girer. Kasa payı yükseltilirse bütün masalarda, yalnız bu gece.
+    /// 6.7 Turist kafilesi: altı ile sekiz turist birlikte girer. Kasa payı yükseltilirse bütün oyunlarda (makinelerde de), yalnız bu gece.
     public class CoachEvent : CardEvent
     {
         bool raised;
@@ -575,13 +605,14 @@ namespace Casino.Tycoon
         /// Kasa payı artışı ve gece sonundaki itibar cezası seçmeden önce ve sonuçta açıkça yazsın.
         public override string Fill(string text)
         {
-            string edge = EdgePanel.Percent(SpecialTuning.EdgeUp);
+            // paya eklenir, payla çarpılmaz: yüzde değil puan (#644)
+            string points = (SpecialTuning.EdgeUp * 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " points";
             if (text == Text.Option("discount").label)
                 return $"{text} (+{SpecialTuning.GroupReputation} reputation)";
             if (text == Text.Option("edge").label)
-                return $"{text} (+{edge} house edge tonight, -{SpecialTuning.EdgeReputation} reputation)";
+                return $"{text} (+{points} on all games tonight, machines too, -{SpecialTuning.EdgeReputation} reputation)";
             if (text == Text.Option("edge").result)
-                return $"Every table keeps +{edge} more tonight. At closing, tourists take the story home (-{SpecialTuning.EdgeReputation} reputation).";
+                return $"Every game keeps {points} more tonight, machines too. At closing, tourists take the story home (-{SpecialTuning.EdgeReputation} reputation).";
             return text;
         }
 
