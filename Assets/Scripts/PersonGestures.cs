@@ -45,8 +45,16 @@ namespace Casino
         static void Plate(MeshKit k) => k.Lathe(new Vector2[] { new(0, 0), new(.15f, 0), new(.165f, .018f), new(.155f, .018f), new(.145f, .008f), new(0, .008f) }, 22, Pal.Steel);
         static GameObject Glass(int color, Transform parent)
         {
-            var (m, s) = PersonMesh.Get("glass" + color, k => k.Cylinder(Vector3.zero, .024f, .07f, Drinks[color], 10, .005f));
+            var (m, s) = PersonMesh.Get("glass" + color, k => Tumbler(k, Drinks[color]));
             return Mats.Spawn("Glass", m, s, parent);
+        }
+        /// Bardaki viski bardağının dolusu (#648): dibi ve ağzı açık renk, gövdesi saydam, içki dolu yerinde kendi rengiyle parlar, üstü saydam cam.
+        static void Tumbler(MeshKit k, Pal drink)
+        {
+            k.Lathe(new Vector2[] { new(0, 0), new(.023f, 0), new(.0235f, .007f), new(0, .007f) }, 12, Pal.GlassClear);
+            k.Lathe(new Vector2[] { new(0, .007f), new(.0232f, .007f), new(.0252f, .044f), new(0, .044f) }, 12, Palette.Bottle(drink));
+            k.Lathe(new Vector2[] { new(.0255f, .067f), new(.0275f, .0685f), new(.0255f, .07f) }, 12, Pal.GlassClear);
+            k.S = Sub.Glass; k.Lathe(new Vector2[] { new(.0253f, .044f), new(.0268f, .068f) }, 12, Pal.White);
         }
 
         public void FillTray() { foreach (var g in onTray) if (g) g.SetActive(true); lifted = -1; }
