@@ -49,6 +49,10 @@ namespace Casino.EditorTools
             }
 
             // ---------- kapalı reklam düğmesi ----------
+            var hilo = Catalog.Get("hilo").NewData(); (hilo.x, hilo.z) = (-1.6f, 1.2f); World.I.ClampToRoom(hilo); World.I.Add(hilo); yield return 5;
+            var first = G.Find<Staff>(); first.Assign(first.All[0], World.I.data.items.Last(i => i.type == "hilo").id);
+            G.SkipNight(); yield return 20; G.NextDay(); yield return 10; // Ranking ilk geceden sonra açılır
+            G.Set(Stat.Cash, 0, "Test"); yield return 200; // parası yetmeyenin düğmesi kapalıdır
             Click(MenuButton("Ranking")); yield return 5;
             foreach (var (w, h) in Sizes)
             {
@@ -89,7 +93,7 @@ namespace Casino.EditorTools
             G.Set(Stat.Reputation, 90, "Test");
             Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed());
             while (G.Clock < 25 && G.Phase == Phase.Night) yield return 1;
-            Hud.I.SetSpeed(2);
+            Hud.I.SetSpeed(1);
             foreach (var (w, h) in Sizes)
             {
                 Size(w, h);
@@ -106,9 +110,9 @@ namespace Casino.EditorTools
         static IEnumerator Night(string name)
         {
             int pinned = 0, texts = 0, toasts = 0, high = 0, twoPins = 0, onToast = 0, twoTexts = 0, textOnPin = 0, most = -1;
-            for (int i = 0; i < 700 && G.Phase == Phase.Night; i++)
+            for (int i = 0; i < 300 && G.Phase == Phase.Night; i++)
             {
-                if (i % 200 == 0) Hud.I.Toast(i % 400 == 0 ? "A whale walks in." : "The whale leaves happy.", true);
+                if (i % 150 == 0) Hud.I.Toast(i % 300 == 0 ? "A whale walks in." : "The whale leaves happy.", true);
                 if (i % 25 == 0 && Crowd.I.all.Where(a => a && a.role == Role.Guest).ToList() is { Count: > 0 } who) StoryUI.I.Bubble(who[i / 25 * 7 % who.Count].transform, 1.62f, i % 50 == 0 ? Ico.Glass : Ico.Coin, 3);
                 float bar = Root.Q(className: "he-stat").parent.worldBound.yMax;
                 var toast = Hud.I.ToastBox; bool shown = Root.Q(className: "toast").resolvedStyle.opacity > .3f;

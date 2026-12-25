@@ -125,7 +125,7 @@ namespace Casino
         }
         public void ClearFx() { if (ui == null) return; foreach (var p in pins) p.e.RemoveFromHierarchy(); pins.Clear(); foreach (var f in floats) f.e.RemoveFromHierarchy(); floats.Clear(); gains.Clear(); foreach (var b in badges) b.e.RemoveFromHierarchy(); badges.Clear(); hover = null; CloseCard(); Show(meter, false); Show(tag, false); ClearTalk(); }
 
-        Vector2 At(Vector3 w) { var sp = IsoCamera.I.cam.WorldToScreenPoint(w); return RuntimePanelUtils.ScreenToPanel(ui.panel, new Vector2(sp.x, Screen.height - sp.y)); }
+        Vector2 At(Vector3 w) { var cam = IsoCamera.I.cam; var sp = cam.WorldToScreenPoint(w); return RuntimePanelUtils.ScreenToPanel(ui.panel, new Vector2(sp.x, cam.pixelHeight - sp.y)); }
         void Put(VisualElement e, Vector3 w) { var p = At(w); e.style.left = p.x; e.style.top = p.y; }
 
         // ---------- House Edge: üst çubuğun altında kalan işaretler (#590) ----------
