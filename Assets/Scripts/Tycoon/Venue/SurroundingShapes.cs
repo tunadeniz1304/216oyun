@@ -34,11 +34,11 @@ namespace Casino.Tycoon
         /// Tabelaların sırayla yanan iki ampul takımı. İlk sayı tall ile aynı: tabela durduğu yapıyla birlikte gizlenir.
         public readonly MeshKit[,] signs = { { new(), new() }, { new(), new() }, { new(), new() }, { new(), new() } };
 
-        public Site(RoomData r)
+        public Site(RoomData r, float deep = HallPlan.Depth)
         {
             const float t = RoomView.T;
             left = -r.w / 2 - t; right = r.w / 2 + t; back = r.d / 2 + t;
-            front = -r.d / 2 - HallPlan.Wall - HallPlan.Depth - t; // oda alınmasa da yeri ayrılır, sonra çevre kaymasın
+            front = -r.d / 2 - HallPlan.Wall - deep - t; // oda alınmasa da yeri ayrılır, sonra çevre kaymasın
         }
         public float Mid => (front + back) / 2;
     }

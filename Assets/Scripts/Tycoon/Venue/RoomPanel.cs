@@ -12,7 +12,9 @@ namespace Casino.Tycoon
         RoomKind? hover; // planda parlayan oda
         RoomKind? selected; // kartı ve planda seçili oda
         readonly Dictionary<RoomKind, VisualElement> cardOf = new();
-        bool hoverWider; // genişletme düğmesinin üstünde: planda salonun uzayacağı yer görünür
+        Parcel? hoverParcel; // parsel kartının üstünde: planda binanın büyüyeceği yer görünür
+        float MoreWide => hoverParcel == Parcel.Shop && !IsWide ? WiderByOf(Tier) : 0;
+        float MoreDeep => hoverParcel is Parcel.Deeper or Parcel.Yard && !Owns(hoverParcel.Value) ? DeeperBy : 0;
         float hoverSize; // alınmamış odanın üstünde durulan boyu: planda açılacağı yer görünür
 
         public static string FreeSpaceText(LayoutData hall) => $"{Lang.Dec(RoomOrder.Free(hall), "0.0")} of {Lang.Dec(hall.room.w, "0.0")} m";
@@ -23,7 +25,7 @@ namespace Casino.Tycoon
             var b = hud.MenuButton(Ico.Room, "Rooms", () => hud.Window("Rooms", p =>
             {
                 hover = null;
-                hoverWider = false;
+                hoverParcel = null;
                 selected = null;
                 cardOf.Clear();
                 Forget();
@@ -47,9 +49,9 @@ namespace Casino.Tycoon
             left.Add(plan);
             plan.AddToClassList("rooms-plan");
             plan.Add(Hud.Text("Main hall", "rooms-hall"));
-            plan.RegisterCallback<PointerMoveEvent>(e => { hover = PlanHit(Hall, OnSale, plan.contentRect, e.localPosition, hoverWider && !IsWide); plan.MarkDirtyRepaint(); });
+            plan.RegisterCallback<PointerMoveEvent>(e => { hover = PlanHit(Hall, OnSale, plan.contentRect, e.localPosition, MoreWide, MoreDeep); plan.MarkDirtyRepaint(); });
             plan.RegisterCallback<PointerLeaveEvent>(_ => { hover = null; plan.MarkDirtyRepaint(); });
-            plan.RegisterCallback<ClickEvent>(e => { if (PlanHit(Hall, OnSale, plan.contentRect, e.localPosition, hoverWider && !IsWide) is { } hit) { Select(hit, plan); Sfx.Play("click"); } });
+            plan.RegisterCallback<ClickEvent>(e => { if (PlanHit(Hall, OnSale, plan.contentRect, e.localPosition, MoreWide, MoreDeep) is { } hit) { Select(hit, plan); Sfx.Play("click"); } });
             var sum = TycoonHud.Box("rooms-sum", left);
             Row(sum, "Rooms", $"{Hall.rooms.Count} / {Limit}");
             Row(sum, "Free space", FreeSpaceText(Hall));
@@ -57,7 +59,7 @@ namespace Casino.Tycoon
             if (PaidTotal > 0) Row(sum, "Paid in total", Lang.Money(PaidTotal));
             if (Has(RoomKind.Vip) && G.Find<NightShift>() is { } night) Row(sum, "VIP guests tonight", night.Plan().vips.ToString());
 
-            if (SellsWider) WiderCard(left, plan);
+            if (Tier > 0) foreach (var p in Parcels) ParcelCard(left, p, plan);
 
             var list = TycoonHud.Box("rooms-list", body);
             var cards = TycoonHud.Box("rooms-cards", list);
@@ -104,7 +106,11 @@ namespace Casino.Tycoon
             glyph.style.color = Color.white;
             chip.Add(glyph);
             head.Add(Hud.Text(r.name, "rooms-name"));
+            if (mine) StarRow(head, r.kind);
             text.Add(Hud.Text(r.about + VenueStats.Gain(r.kind), "rooms-about"));
+            var (near, good) = Neighbour(r.kind);
+            if (near != null) { var line = Hud.Text(near, "rooms-near"); if (good != null) line.AddToClassList(good.Value ? "good" : "bad"); text.Add(line); }
+            if (mine) StepRow(text, r);
 
             var side = TycoonHud.Box("rooms-side", Wide ? text : card);
             if (mine) { Mine(side, r); return; }
@@ -131,38 +137,98 @@ namespace Casino.Tycoon
             if (why != null) (Wide ? text : side).Add(Hud.Text(why, "rooms-why"));
         }
 
-        /// Planın altındaki kart: salonu bir kez genişletir.
-        void WiderCard(VisualElement left, VisualElement plan)
+        /// Planın altındaki kartlar: binanın büyüdüğü üç yer.
+        void ParcelCard(VisualElement left, ParcelDef p, VisualElement plan)
         {
-            var card = TycoonHud.Box("rooms-wider" + (IsWide ? " mine" : ""), left, true);
+            bool mine = Owns(p.kind);
+            var card = TycoonHud.Box("rooms-wider" + (mine ? " mine" : ""), left, true);
+            card.name = "parcel-" + p.kind;
             var text = TycoonHud.Box("rooms-wider-text", card);
-            text.Add(Hud.Text(WiderName, "rooms-name"));
-            text.Add(Hud.Text($"{Lang.Dec(WiderBy, "0")} m more floor at the far end.", "rooms-about"));
-            if (IsWide)
+            text.Add(Hud.Text(p.name, "rooms-name"));
+            text.Add(Hud.Text(AboutOf(p.kind, Tier), "rooms-about"));
+            if (mine)
             {
-                if (Data.Of(WiderKey) is { } paid) text.Add(Hud.Text($"Paid {Lang.Money(paid)}", "rooms-about"));
+                if (Data.Of(p.key) is { } paid) text.Add(Hud.Text($"Paid {Lang.Money(paid)}", "rooms-about"));
                 card.Add(Hud.Text("Yours", "rooms-mine"));
                 return;
             }
 
-            card.RegisterCallback<PointerEnterEvent>(_ => { hoverWider = true; plan.MarkDirtyRepaint(); });
-            card.RegisterCallback<PointerLeaveEvent>(_ => { hoverWider = false; plan.MarkDirtyRepaint(); });
-            string why = WhyNotWider();
-            var buy = Hud.Btn(null, Lang.Money(WiderPrice) + (AskedWider ? "?" : ""), ClickWider, null, "rooms-buy");
+            card.RegisterCallback<PointerEnterEvent>(_ => { hoverParcel = p.kind; plan.MarkDirtyRepaint(); });
+            card.RegisterCallback<PointerLeaveEvent>(_ => { hoverParcel = null; plan.MarkDirtyRepaint(); });
+            string why = WhyNot(p.kind);
+            bool ask = Asked(p.kind);
+            var buy = Hud.Btn(null, Lang.Money(PriceOf(p, Tier)) + (ask ? "?" : ""), () => Click(p), null, "rooms-buy");
+            buy.Add(Hud.Text(NoRent ? "$0 rent" : $"+{Lang.Money(DueOf(RentOf(p, Tier)))} a night", "rooms-buy-rent"));
             buy.EnableInClassList("off", why != null);
-            buy.EnableInClassList("ask", AskedWider);
+            buy.EnableInClassList("ask", ask);
             card.Add(buy);
-            if (AskedWider) why = "This cannot be undone";
+            if (ask) why = "This cannot be undone";
             if (why != null) text.Add(Hud.Text(why, "rooms-why"));
         }
 
-        void ClickWider()
+        /// Parselin ne getirdiği, tek cümle.
+        public static string AboutOf(Parcel p, int tier) => p switch
         {
-            if (WhyNotWider() is { } why) { Sfx.Play("no"); Hud.I.Toast(why); return; }
-            if (!PressWider()) { Fill(); return; }
-            hoverWider = false;
+            Parcel.Deeper => $"Every room grows from {HallPlan.Depth:0} m to {HallPlan.Depth + DeeperBy:0} m deep.",
+            Parcel.Yard => $"Every room grows to {HallPlan.Depth + DeeperBy * 2:0} m deep.",
+            _ => $"{Lang.Dec(WiderByOf(tier), "0")} m more floor at the far end."
+        };
+
+        void Click(ParcelDef p)
+        {
+            if (WhyNot(p.kind) is { } why) { Sfx.Play("no"); Hud.I.Toast(why); return; }
+            if (!Press(p.kind)) { Fill(); return; }
+            hoverParcel = null;
             Sfx.Play("place");
-            Hud.I.Toast("The hall is wider. Put something in it.", true);
+            Hud.I.Toast(p.kind == Parcel.Shop ? "The hall is wider. Put something in it." : "The rooms are deeper. Put something in them.", true);
+            Fill();
+        }
+
+        /// Alınmış odanın yıldızları, adının yanında.
+        static void StarRow(VisualElement head, RoomKind kind)
+        {
+            int stars = Stars(kind);
+            if (stars == 0) return;
+            var row = TycoonHud.Box("rooms-stars", head, true);
+            row.name = "stars-" + stars;
+            row.tooltip = "Size, items, care and level";
+            for (int i = 0; i < MaxStars; i++)
+            {
+                var star = new Icon(Ico.Star, 22);
+                star.AddToClassList(i < stars ? "rooms-star" : "rooms-star-off");
+                row.Add(star);
+            }
+        }
+
+        /// Alınmış odanın basamağı: neresinde, sıradaki ne getirir, kaça.
+        void StepRow(VisualElement text, RoomDef r)
+        {
+            int level = LevelOf(r.kind);
+            if (StepTo(r.kind, 2) == null || level == 0) return;
+            var box = TycoonHud.Box("rooms-step", text);
+            var words = TycoonHud.Box("rooms-step-text", box);
+            var next = NextStep(r.kind);
+            words.Add(Hud.Text($"Level {level} of {TopLevel}" + (next != null ? $". Next: {next.name}" : $": {StepTo(r.kind, level).name}"), "rooms-step-name"));
+            words.Add(Hud.Text(next != null ? next.about : StepTo(r.kind, 2).about + " " + StepTo(r.kind, 3).about, "rooms-about"));
+            if (next == null) return;
+            string why = WhyNotStep(r.kind);
+            bool ask = AskedStep(r.kind);
+            if (why != null) words.Add(Hud.Text(why, "rooms-why"));
+            var up = Hud.Btn(null, Lang.Money(StepPriceOf(r.kind)) + (ask ? "?" : ""), () => Raise(r), null, "rooms-buy");
+            up.AddToClassList("rooms-up");
+            up.Add(Hud.Text(NoRent ? "$0 rent" : $"+{Lang.Money(DueOf(StepRentOf(r.kind)))} a night", "rooms-buy-rent"));
+            up.EnableInClassList("off", why != null);
+            up.EnableInClassList("ask", ask);
+            box.Add(up);
+        }
+
+        void Raise(RoomDef r)
+        {
+            if (WhyNotStep(r.kind) is { } why) { Sfx.Play("no"); Hud.I.Toast(why); return; }
+            string name = NextStep(r.kind).name;
+            if (!PressStep(r.kind)) { Fill(); return; }
+            Sfx.Play("place");
+            Hud.I.Toast($"{name} is ready", true);
             Fill();
         }
 
@@ -172,12 +238,14 @@ namespace Casino.Tycoon
             var zone = Hall.rooms.Find(z => z.room == r.kind.ToString());
             var money = Wide ? TycoonHud.Box("rooms-money", side) : side;
             if (Paid(r.kind) is { } paid) money.Add(Hud.Text($"Paid {Lang.Money(paid)}", "rooms-about"));
-            money.Add(Hud.Text(NoRent ? "$0 rent, owned" : $"+{Lang.Money(DueOf(zone != null ? RentOf(zone, Tier) : r.rent))} rent a night", "rooms-rent"));
+            string rent = Lang.Money(DueOf(zone != null ? RentOf(zone, Tier) : r.rent));
+            money.Add(Hud.Text(NoRent ? "$0 rent, owned" : Wide ? $"Rent {rent}" : $"+{rent} rent a night", "rooms-rent")); // iki sütunda yer dar
             var row = TycoonHud.Box("rooms-own", side);
             row.Add(Hud.Text("Yours", "rooms-mine"));
             if (r.kind is RoomKind.Bar or RoomKind.Vault or RoomKind.Stage)
                 row.Add(Hud.Btn(Ico.People, "Staff", () => { TycoonHud.I.CloseWindow(); TycoonHud.I.Press("Staff"); }, null, "rooms-role"));
             if (zone == null || WhyNotSwap(r.kind, -1) == "" && WhyNotSwap(r.kind, 1) == "") return;
+            var arrows = TycoonHud.Box("rooms-arrows", row); // satır bölünürse iki ok birlikte iner
             foreach (int to in new[] { -1, 1 })
             {
                 string why = WhyNotSwap(r.kind, to);
@@ -185,7 +253,7 @@ namespace Casino.Tycoon
                 arrow.name = to < 0 ? "swap-left" : "swap-right";
                 arrow.Add(new Drawing(20, (p, box) => Arrow(p, box, to)));
                 arrow.EnableInClassList("off", why != null);
-                row.Add(arrow);
+                arrows.Add(arrow);
             }
         }
 
@@ -237,11 +305,11 @@ namespace Casino.Tycoon
         static readonly Color Ink = new(.18f, .26f, .34f), Paper = new(.98f, .985f, .99f), Street = new(.78f, .81f, .84f), Empty = new(.87f, .89f, .91f);
 
         /// Planın ölçeği ve kayması: çizim de tıklama da aynı sayıları kullanır.
-        static (float s, float x0, float y0, Rect h) PlanTransform(LayoutData hall, Rect box, float more)
+        static (float s, float x0, float y0, Rect h) PlanTransform(LayoutData hall, Rect box, float more, float deeper = 0)
         {
             var h = HallPlan.Hall(hall);
             const float road = 1.6f, pad = .35f;
-            float bottom = h.yMin - HallPlan.Wall - HallPlan.Depth;
+            float bottom = h.yMin - HallPlan.Wall - HallPlan.DepthOf(hall) - deeper;
             float s = Mathf.Min(box.width / (h.width + more + road + pad * 2), box.height / (h.yMax - bottom + pad * 2));
             float x0 = (box.width - (h.width + more + road + pad * 2) * s) / 2 + (road + pad) * s;
             float y0 = (box.height - (h.yMax - bottom + pad * 2) * s) / 2 + pad * s;
@@ -261,10 +329,10 @@ namespace Casino.Tycoon
         }
 
         /// Planda tıklanan noktadaki oda: alınmış odalar, ön yüz ve alınmamış odaların açılacağı yer.
-        public static RoomKind? PlanHit(LayoutData hall, IEnumerable<RoomDef> onSale, Rect box, Vector2 localPos, bool widerPreview = false)
+        public static RoomKind? PlanHit(LayoutData hall, IEnumerable<RoomDef> onSale, Rect box, Vector2 localPos, float wider = 0, float deeper = 0)
         {
             if (hall == null || onSale == null) return null;
-            var (s, x0, y0, h) = PlanTransform(hall, box, widerPreview ? WiderBy : 0);
+            var (s, x0, y0, h) = PlanTransform(hall, box, wider, deeper);
             if (s <= 0) return null;
             var world = new Vector2(h.xMin + (localPos.x - x0) / s, h.yMax - (localPos.y - y0) / s);
             foreach (var z in hall.rooms)
@@ -287,10 +355,10 @@ namespace Casino.Tycoon
         /// Kuşbakışı plan: sokak solda, kapı sol duvarda, odalar altta. Renkler kartlardakiyle aynı, alınmamış yer soluk.
         void Plan(Painter2D p, Rect box)
         {
-            float more = hoverWider && !IsWide ? WiderBy : 0;
-            var (s, x0, y0, h) = PlanTransform(Hall, box, more);
+            float more = MoreWide, deeper = MoreDeep;
+            var (s, x0, y0, h) = PlanTransform(Hall, box, more, deeper);
             const float road = 1.6f, pad = .35f;
-            float bottom = h.yMin - HallPlan.Wall - HallPlan.Depth;
+            float bottom = h.yMin - HallPlan.Wall - HallPlan.DepthOf(Hall);
             Vector2 At(float x, float z) => new(x0 + (x - h.xMin) * s, y0 + (h.yMax - z) * s);
 
             void Path(params Vector2[] a)
@@ -319,6 +387,12 @@ namespace Casino.Tycoon
                 var far = new Rect(h.xMax, h.yMin, more, h.height);
                 Fill(far, Color.Lerp(Empty, Palette.Get(Pal.Gold), .5f));
                 Frame(far, Ink, 3);
+            }
+            if (deeper > 0)
+            {
+                var back = Rect.MinMaxRect(h.xMin, bottom - deeper, h.xMax, bottom);
+                Fill(back, Color.Lerp(Empty, Palette.Get(Pal.Gold), .5f));
+                Frame(back, Ink, 3);
             }
             Fill(h, Paper);
             // boş kalan ön kenar, üstünde alınanlar; alınmamış oda yalnız kartının üstündeyken ya da seçiliyken, açılacağı yerde görünür

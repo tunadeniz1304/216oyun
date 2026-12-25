@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Casino.Tests
 {
-    /// Kumarhanenin salonu bir kez genişler (#449). Ekransız.
+    /// Salon komşu dükkâna bir kez uzar (#449, her mekânda #684). Ekransız.
     public class WiderHallTests
     {
         Game g;
@@ -43,10 +43,17 @@ namespace Casino.Tests
             Shop.PressWider(); Assert.IsFalse(Shop.Asked(Rooms.Def(RoomKind.Bar))); Assert.IsFalse(Rooms.IsWide);
         }
 
-        [Test] public void It_is_only_for_the_casino_and_only_with_the_money()
+        [TestCase(1)] [TestCase(2)] [TestCase(3)]
+        public void Every_venue_sells_it_at_its_own_price(int tier)
         {
-            Open(2); Assert.IsFalse(Rooms.SellsWider); Assert.IsFalse(Shop.BuyWider());
-            Game.Close(); Open(3, Rooms.WiderPrice - 40); Assert.AreEqual("$40 short", Shop.WhyNotWider()); Assert.IsFalse(Shop.BuyWider());
+            Open(tier); var p = Rooms.ParcelOf(Parcel.Shop); float w = Hall.room.w; int rent = Rooms.Rent;
+            Assert.IsTrue(Rooms.SellsWider); Assert.IsTrue(Shop.BuyWider());
+            Assert.AreEqual(200000 - Rooms.PriceOf(p, tier), g.Cash); Assert.AreEqual(w + Rooms.WiderByOf(tier), Hall.room.w); Assert.AreEqual(rent + Rooms.RentOf(p, tier), Rooms.Rent);
+        }
+
+        [Test] public void It_needs_the_money_and_the_day()
+        {
+            Open(3, Rooms.WiderPrice - 40); Assert.AreEqual("$40 short", Shop.WhyNotWider()); Assert.IsFalse(Shop.BuyWider());
             g.Set(Stat.Cash, Rooms.WiderPrice, "test"); g.OpenNight(); Assert.AreEqual("Only by day", Shop.WhyNotWider());
         }
 

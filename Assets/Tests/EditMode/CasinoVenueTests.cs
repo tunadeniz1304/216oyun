@@ -15,7 +15,7 @@ namespace Casino.Tests
         Game g;
         [TearDown] public void Down() { Game.Close(); Sim.Hold = false; }
 
-        static readonly RoomKind[] Seven = { RoomKind.Toilet, RoomKind.Vip, RoomKind.Bar, RoomKind.Stage, RoomKind.SlotHall, RoomKind.Vault, RoomKind.SecretEntrance };
+        static readonly RoomKind[] Seven = { RoomKind.Vip, RoomKind.Bar, RoomKind.Toilet, RoomKind.Stage, RoomKind.SlotHall, RoomKind.Vault, RoomKind.SecretEntrance };
         static VenueDef Three => VenueDefs.Of(3);
         Rooms Shop => g.Find<Rooms>();
         CityMap Map => g.Find<CityMap>();

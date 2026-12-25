@@ -99,7 +99,7 @@ namespace Casino.Tycoon
         {
             if (why == Walls) return Walls;
             if (VenueNumbers.Renovations.Any(r => r.name == why)) return Works;
-            if (why == Rooms.WiderName || RoomDefs.All.Any(r => r.name == why) || VenueDefs.All.Any(v => RoomDefs.FrontOf(v.tier)?.name == why)) return RoomsBought;
+            if (why == Rooms.OldWiderName || Rooms.Parcels.Any(p => p.name == why) || RoomDefs.All.Any(r => r.name == why) || VenueDefs.All.Any(v => RoomDefs.FrontOf(v.tier)?.name == why)) return RoomsBought;
             if (why == "The building" || VenueDefs.All.Any(v => v.name == why)) return Place;
             if (why.StartsWith("Sold the ")) return Sold; // eski mekân (OldVenues)
             if (Catalog.All.Any(d => Lang.T(d.name) == why)) return amount > 0 ? Sold : Items;

@@ -44,8 +44,9 @@ namespace Casino.Tycoon
             bool want = Wanted;
             if (!want) { if (root) Clear(); return; }
             var r = W.data.room;
-            string now = $"{Game.I.Venue.tier} {r.w} {r.d}";
-            if (now != key) { Clear(); key = now; Build(VenueDefs.Of(Game.I.Venue.tier).district, r); }
+            float deep = HallPlan.DepthOf(W.data);
+            string now = $"{Game.I.Venue.tier} {r.w} {r.d} {deep}";
+            if (now != key) { Clear(); key = now; Build(VenueDefs.Of(Game.I.Venue.tier).district, r, deep); }
             Show();
         }
 
@@ -62,9 +63,9 @@ namespace Casino.Tycoon
             key = null;
         }
 
-        void Build(District d, RoomData r)
+        void Build(District d, RoomData r, float deep)
         {
-            var site = new Site(r);
+            var site = new Site(r, deep);
             SurroundingShapes.Build(d, site);
             root = new GameObject("Surroundings");
             root.transform.SetParent(transform, false);

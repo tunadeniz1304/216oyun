@@ -30,7 +30,7 @@
 .rooms-buy .hint-text { font-size: 20px; }
 .rooms-buy-rent { font-size: 18px; margin: 0; padding: 0; color: #FFFFFF; }
 .btn.rooms-buy.two { margin: 3px 0; }
-.rooms-own { flex-direction: row; align-items: center; }
+.rooms-own { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; }
 .btn.rooms-role { height: 32px; margin: 0 0 0 8px; padding: 0 8px; font-size: 18px; }
 .btn.rooms-role .btn-text { margin: 0 2px 0 4px; font-size: 18px; }
 .btn.rooms-swap { width: 44px; height: 36px; margin: 0 0 0 8px; padding: 0; }
@@ -54,12 +54,28 @@
 .wide .rooms-why { margin: 3px 0 0 0; -unity-text-align: upper-right; }
 .wide .btn.rooms-buy { height: 56px; margin: 6px 0 0 0; }
 .wide .btn.rooms-buy.two { width: 210px; }
-.wide .rooms-own { margin-top: 7px; }
+.rooms-arrows { flex-direction: row; }
+.rooms-own > * { margin-top: 3px; margin-bottom: 3px; }
+.wide .rooms-own { flex-wrap: nowrap; margin-top: 4px; }
 .wide .rooms-note { margin-top: 18px; }
 
 /* salonu genişletme kartı, planın altında */
 .rooms-wider { flex-direction: row; align-items: center; justify-content: space-between; margin-top: 12px; padding: 10px 14px; border-radius: 12px; border-width: 2px; border-color: #DCE2E8; background-color: #FAFBFC; }
 .rooms-wider.mine { border-color: #8CC9A4; }
 .rooms-wider-text { flex-grow: 1; flex-basis: 0; margin-right: 10px; }
-.wide .rooms-wider .btn.rooms-buy { width: 150px; margin: 0; }
+.rooms-wider .btn.rooms-buy, .wide .rooms-wider .btn.rooms-buy { width: 146px; margin: 0; flex-shrink: 0; }
+.rooms-wider .rooms-name { font-size: 22px; white-space: normal; }
 .wide .rooms-wider .rooms-why { -unity-text-align: upper-left; }
+
+/* ---------- yıldız, komşu ve basamak (#684) ---------- */
+.rooms-stars { flex-direction: row; margin-left: 12px; }
+.rooms-star { color: #C98A12; }
+.rooms-star-off { opacity: .22; }
+.rooms-near { font-size: 18px; margin: 4px 0 0 0; padding: 0; color: #4F6072; white-space: normal; }
+.rooms-near.good { color: #1F6E41; }
+.rooms-near.bad { color: #A32D3B; }
+.rooms-step { flex-direction: row; align-items: center; margin-top: 8px; padding: 8px 10px; border-radius: 10px; background-color: #EEF2F5; }
+.rooms-step-text { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin-right: 10px; }
+.rooms-step-name { font-size: 19px; margin: 0; padding: 0; color: #1F2D3B; white-space: normal; }
+.rooms-step .rooms-why, .wide .rooms-step .rooms-why { -unity-text-align: upper-left; }
+.btn.rooms-buy.rooms-up, .wide .btn.rooms-buy.rooms-up { width: 140px; margin: 0; flex-shrink: 0; }

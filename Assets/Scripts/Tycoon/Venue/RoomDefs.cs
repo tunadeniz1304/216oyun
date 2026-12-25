@@ -137,7 +137,7 @@ namespace Casino.Tycoon
         {
             1 => new RoomLot[] { new(RoomKind.Front, 2.8f), new(RoomKind.Toilet, 2.2f, 2, 2.8f), new(RoomKind.Bar, 3.6f, 3, 3.8f) }, // toplam 9 m
             2 => new RoomLot[] { new(RoomKind.Toilet, 2, 2, 2.8f), new(RoomKind.Bar, 3.6f, 3, 4.4f), new(RoomKind.SlotHall, 4.4f, 3.6f, 5.4f), new(RoomKind.Vault, 2), new(RoomKind.Vip, 5.2f, 4, 6.4f), new(RoomKind.SecretEntrance, 1.8f) }, // toplam 20 m
-            3 => new RoomLot[] { new(RoomKind.Toilet, 2.2f, 2, 3), new(RoomKind.Vip, 5.4f, 4.4f, 6.8f), new(RoomKind.Bar, 3.6f, 3, 4.6f), new(RoomKind.Stage, 5.6f, 4.6f, 6.4f), new(RoomKind.SlotHall, 5, 4, 6), new(RoomKind.Vault, 2.2f), new(RoomKind.SecretEntrance, 1.8f) }, // toplam 27 m; VIP kapıya yakın
+            3 => new RoomLot[] { new(RoomKind.Vip, 5.4f, 4.4f, 6.8f), new(RoomKind.Bar, 3.6f, 3, 4.6f), new(RoomKind.Toilet, 2.2f, 2, 3), new(RoomKind.Stage, 5.6f, 4.6f, 6.4f), new(RoomKind.SlotHall, 5, 4, 6), new(RoomKind.Vault, 2.2f), new(RoomKind.SecretEntrance, 1.8f) }, // toplam 27 m; VIP kapıya yakın, tuvalet ondan uzak (Rooms.Neighbour)
             _ => Array.Empty<RoomLot>()
         };
 
