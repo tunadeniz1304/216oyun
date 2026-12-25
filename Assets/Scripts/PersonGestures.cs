@@ -3,8 +3,8 @@ using static UnityEngine.Mathf;
 
 namespace Casino
 {
-    /// Kısa hareketler: küçük kazanç, küçük kayıp, bardağı uzatma, kapıda durdurma.
-    public enum Gesture { None, Win, Lose, Give, Stop }
+    /// Kısa hareketler: küçük kazanç, küçük kayıp, bardağı uzatma ve alma, kapıda durdurma, kavgayı ayırma, içki hazırlama.
+    public enum Gesture { None, Win, Lose, Give, Stop, Take, Part, Mix }
 
     /// Yapılan işin (Act) üstüne binen kısa hareketler ve elden ele geçen bardak (#558, yalnız House Edge). Yalnız görüntüdür.
     public partial class PersonBody
@@ -65,6 +65,7 @@ namespace Casino
         {
             if (lifted < 0) return;
             guest.GiveGlass(GlassSeconds, lifted);
+            guest.PassFrom(this, .3f);
             lifted = -1;
         }
 
@@ -87,8 +88,11 @@ namespace Casino
         /// Süreleri ilerletir. Oyun dururken çağrılmaz.
         public void Advance(float dt)
         {
-            glassLeft = Max(0, glassLeft - dt);
-            if (gesture == Gesture.None || (gestureAt += dt) < gestureFor) return;
+            glassLeft = Max(0, glassLeft - dt); passAt += dt;
+            if (gesture == Gesture.None) return;
+            gestureAt += dt;
+            if (gesture == Gesture.Mix && gestureAt >= ServeAt) { Serve(); return; }
+            if (gestureAt < gestureFor) return;
             if (gesture == Gesture.Give) PutBack(); // sipariş yarıda düştü
             gesture = Gesture.None;
         }
@@ -125,8 +129,12 @@ namespace Casino
                     {
                         float reach = SmoothStep(0, 1, (p - .2f) / .3f);
                         To(ref o.shR, Lerp(-44, -76, reach), Lerp(-40, 0, reach), 4, k); To(ref o.elR, Lerp(-82, -14, reach), 0, 0, k);
-                        o.torso.x += 9 * reach * k; o.head.x += 8 * k; break;
+                        o.torso.x += 9 * reach * k; o.head.x += 8 * k;
+                        if (Meeting() is { } at) Reach(ref o, true, at, reach * k);
+                        break;
                     }
+                case Gesture.Take: TakeGlass(ref o); break;
+                case Gesture.Part: PartFight(ref o, k); break;
                 // eliyle durdurur, sonra dışarıyı gösterir
                 case Gesture.Stop:
                     {
@@ -149,6 +157,7 @@ namespace Casino
         /// Garsonun uzattığı ve müşterinin içtiği bardak elde durur, hep dik kalır, içerken ağza eğilir.
         void PlaceGlass()
         {
+            if (look.role == Role.Bartender) { PlaceBar(); return; }
             bool giving = lifted >= 0 && gesture == Gesture.Give;
             bool holds = GameMode.HouseEdge && act != Act.Fight && !look.role.IsStaff() && (HasGlass || act == Act.Drink);
             if (giving) Show(lifted);
@@ -156,11 +165,22 @@ namespace Casino
             if (!glass) return;
             if (glass.gameObject.activeSelf != (giving || holds)) glass.gameObject.SetActive(giving || holds);
             if (!giving && !holds) return;
-            var hand = giving || act == Act.Drink ? elR : elL;
+            var hand = GlassHand;
             glass.rotation = transform.rotation * Quaternion.Euler(giving ? 0 : -38 * sip, 0, 0);
             glass.localScale = Vector3.one * 1.3f;
-            glass.position = hand.TransformPoint(new Vector3(0, -.175f, .012f)) + transform.TransformVector(new Vector3(0, 0, .03f)) - glass.TransformVector(new Vector3(0, .035f, 0));
+            var at = InHand(hand);
+            if (giver && passAt < passFor)
+            {
+                var from = giver.HandedFrom; at = Vector3.Lerp(from, at, SmoothStep(0, 1, passAt / passFor));
+                if (giver.look.role == Role.Bartender) at.y = Max(at.y, from.y); // tezgâhın üstünde kayar
+            }
+            else giver = null;
+            glass.position = at;
         }
+
+        Vector3 InHand(Transform hand) => hand.TransformPoint(Palm) + transform.TransformVector(new Vector3(0, 0, .03f)) - glass.TransformVector(new Vector3(0, .035f, 0));
+        /// Verdiği bardağın elinden çıktığı yer: barmende tezgâh, garsonda sağ el.
+        Vector3 HandedFrom => !glass ? transform.position : look.role == Role.Bartender ? glass.position : InHand(elR);
 
         static MoodFace? FaceOf(Gesture g) => g switch { Gesture.Win => MoodFace.Happy, Gesture.Lose => MoodFace.Sad, _ => null };
     }

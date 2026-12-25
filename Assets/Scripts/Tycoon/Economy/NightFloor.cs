@@ -30,9 +30,9 @@ namespace Casino.Tycoon
 
         public override void NightStart()
         {
-            bodies.Clear(); unseen.Clear(); Cheer.Clear(); Cheer.Started = Cheered; if (Sim == null) return; Sim.Arrived += Arrived; Sim.Seated += Seated; Sim.Played += Played; Sim.Drank += Drank; Sim.NotPaid += NotPaid; Sim.Left += Left;
+            bodies.Clear(); unseen.Clear(); pours.Clear(); Cheer.Clear(); Cheer.Started = Cheered; if (Sim == null) return; Sim.Arrived += Arrived; Sim.Seated += Seated; Sim.Played += Played; Sim.Drank += Drank; Sim.NotPaid += NotPaid; Sim.Left += Left;
         }
-        public override void NightEnd(NightReport report) { bodies.Clear(); unseen.Clear(); Cheer.Clear(); }
+        public override void NightEnd(NightReport report) { bodies.Clear(); unseen.Clear(); pours.Clear(); Cheer.Clear(); }
 
         bool Hidden => !Stage || G.Skipping;
         void Arrived(Guest g) { if (Hidden) return; var a = C.Send(Role.Guest); a.brain = x => Think(x, g); a.hurry = 1.35f; bodies[g] = a; }
@@ -61,11 +61,28 @@ namespace Casino.Tycoon
             if (gain <= -g.bet * NightNumbers.BigWin) Cheer.Won(a, item, G.Clock); else if (gain < 0) Cheer.Small(a, item, true, Random.value < .15f, G.Clock); else if (gain > 0 && (g.wallet < g.bet * 2 || g.hands % 2 == 0)) Cheer.Small(a, item, false, g.wallet < g.bet * 2, G.Clock);
         }
         static void Cheered(Agent a) { Icon(a, Ico.Coin); Sfx.Play("win"); }
-        public override void Tick(float dt) { if (!Hidden) Cheer.Tick(G.Clock); }
+        public override void Tick(float dt) { if (Hidden) return; Cheer.Tick(G.Clock); NextPour(); }
         /// Küçük kazançlar birikip görünür: ekrandaki sayıların toplamı kasaya girenle aynı kalır.
         void Show(PlacedItem item, int gain) { int sum = unseen.GetValueOrDefault(item.data.id) + gain; if (Mathf.Abs(sum) < 20) { unseen[item.data.id] = sum; return; } unseen[item.data.id] = 0; StoryUI.I.Gain(item, sum); }
 
-        void Drank(Guest g, int pay) { if (Hidden) return; if (BodyOf(g) is { } a) { Icon(a, Ico.Glass); a.body.GiveGlass(PersonBody.GlassSeconds, a.body.HasGlass ? -1 : g.no % PersonBody.FullTray); } foreach (var p in W.items.Values) if (p.data.type == "bar") { Show(p, pay); return; } }
+        void Drank(Guest g, int pay) { if (Hidden) return; if (BodyOf(g) is { } a) { Icon(a, Ico.Glass); if (a.body.HasGlass || !Pour(g)) a.body.GiveGlass(PersonBody.GlassSeconds, a.body.HasGlass ? -1 : g.no % PersonBody.FullTray); } foreach (var p in W.items.Values) if (p.data.type == "bar") { Show(p, pay); return; } }
+        /// Garsonsuz satılan içkiyi barmen hazırlar; barda oturana tezgâhtan kaydırır. false: hazırlayacak kimse yok ya da sıra uzun, bardak hemen gelir.
+        readonly List<Guest> pours = new(); const int LongestQueue = 2;
+        bool Pour(Guest g)
+        {
+            if (!StaffFloor.Barman() || pours.Count >= LongestQueue) return false;
+            pours.Add(g); NextPour(); return true;
+        }
+        void NextPour()
+        {
+            if (pours.Count == 0 || StaffFloor.Barman() is not { } b || !b || b.body.Mixing) return;
+            var g = pours[0]; pours.RemoveAt(0); if (BodyOf(g) is not { } a || a.wantsOut) return;
+            b.body.Mix(g.no % PersonBody.FullTray, () =>
+            {
+                if (BodyOf(g) != a || !a || a.wantsOut) return;
+                if (a.Using && a.seat.item == b.seat?.item) b.body.SlideTo(a.body); else a.body.GiveGlass(PersonBody.GlassSeconds, g.no % PersonBody.FullTray);
+            });
+        }
         void NotPaid(Guest g, int owed) { if (!Hidden && BodyOf(g) is { } a) { Icon(a, Ico.Bang); Sfx.Play("no"); } }
         void Left(Guest g)
         {
@@ -76,6 +93,7 @@ namespace Casino.Tycoon
         /// Oynayanlardan biri büyük kazanmış gibi yapar, para değişmez.
         public override void Dev(DevMenu m)
         {
+            m.Button("Order at the bar", () => { foreach (var g in bodies.Keys) if (g.why == Leave.None && Pour(g)) break; });
             m.Row("Big wins tonight", () => $"{Cheer.Wins}, hall looked {Cheer.Noticed}", ("Big win", () =>
         {
             var playing = new List<Agent>(); foreach (var b in bodies.Values) if (b && b.Using && IsPlay(b.seat)) playing.Add(b);

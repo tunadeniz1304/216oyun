@@ -71,9 +71,12 @@ namespace Casino
             if (role is Role.Guest or Role.Rich && !Rejoicing && (up || timer <= 0 || wantsOut && !cashing) && !Lingering) StandUp();
         }
 
+        /// Bar tezgâhının üstü (ItemShapes.Bar).
+        const float BarTop = .82f;
         void SetUseAct()
         {
             body.seated = seat.spec.height > .1f; body.seatHeight = seat.Height / Mathf.Max(.3f, transform.localScale.y);
+            body.counter = seat.spec.kind == SeatKind.Bartender && seat.item.data.type == "bar" ? BarTop * seat.item.data.scale : 0;
             body.act = seat.spec.kind switch { SeatKind.Table => Act.PlayTable, SeatKind.Slot => Act.PlaySlot, SeatKind.Bar => Act.Drink, SeatKind.Lounge => Act.Sit, SeatKind.Dealer => Act.Deal, SeatKind.Cashier or SeatKind.Bartender => Act.Tend, SeatKind.Pianist => Act.Piano, SeatKind.Singer => Act.Sing, _ => Act.Look };
         }
 
