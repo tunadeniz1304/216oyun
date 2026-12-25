@@ -68,7 +68,7 @@ namespace Casino.Tycoon
         public const float KindPerPoint = 1.5f, KindMost = 8, ComfortPerPoint = .25f, ComfortMost = 12;
         /// Müşterinin keyfini artırmaya devam eden en çok Comfort; mekâna göre değişmez.
         public const int ComfortCeiling = (int)(ComfortMost / ComfortPerPoint);
-        /// Kasa payının keyfe etkisi: hoşgörünün altındaysa artı, üstündeyse hızla eksi.
+        /// Kasa payının keyfe etkisi: hoşgörünün altındaysa artı, üstündeyse hızla eksi. Masanın hissedilen payı verilir (GameTable.Felt).
         public static float EdgeMood(GuestRow t, float edge) { float room = t.tolerance - edge * 100; return room >= 0 ? Math.Min(room * KindPerPoint, KindMost) : room * t.dislike; }
 
         /// Dün gecenin memnuniyeti bu gecenin müşterisini değiştirir (#446). Botlarla ölçüldü: sıradan gece 74-76, kasa payı yüksek salon 49-67.
@@ -89,6 +89,9 @@ namespace Casino.Tycoon
 
         // ---------- içki ----------
         public const int DrinkMin = 8, DrinkMax = 18;
+        /// İçkinin fiyatı mahalleyle büyür (#603): kira ve barmen maaşı büyürken bar geride kalmasın. $8-18, $12-27, $16-36.
+        static readonly float[] DrinkPrices = { 1, 1.5f, 2 };
+        public static float DrinkPrice(int tier) => DrinkPrices[At(tier)];
 
         // ---------- gece sonu ----------
         public const float ReputationStep = 8.5f, TrustPerPoint = .2f, TrustMost = 3, TrustBigWin = .5f, TrustBigWinMost = 1, TrustNotPaid = 4, TrustNotPaidMost = 16;

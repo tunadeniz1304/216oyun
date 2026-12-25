@@ -19,6 +19,9 @@ namespace Casino.Tycoon
             return no.Count == 0 ? "Everyone is fine with this" : no.Count == all ? "Too much for everyone" : "Too much for " + string.Join(" and ", no);
         }
 
+        /// Panelin son satırı: kasaya ne kalır, kim fazla bulur.
+        public static string Say(ItemData d, int tier) { float edge = HouseEdge.Edge(d); return $"House keeps {Percent(edge)}. {WhoMinds(HouseEdge.Felt(d.type, edge), tier)}{(edge > 0 ? "" : ", but it earns nothing")}."; }
+
         // ---------- gündüz ----------
         public override void ItemPanel(ItemData d, VisualElement panel)
         {
@@ -37,7 +40,7 @@ namespace Casino.Tycoon
                 box.Add(Hud.Text("House rule", "group")); int on = HouseEdge.RuleOf(d);
                 for (int i = 0; i < game.rules.Length; i++) { int k = i; var o = TycoonHud.Box("opt edge-rule" + (i == on ? " on" : ""), box, true); o.Add(Hud.Text(game.rules[i].name, "edge-name")); o.Add(Hud.Text(Percent(game.rules[i].edge), "edge-name")); o.RegisterCallback<ClickEvent>(_ => { Sfx.Play("click"); Set(x => HouseEdge.SetRule(x, k)); }); }
             }
-            float edge = HouseEdge.Edge(d); box.Add(Hud.Text($"House keeps {Percent(edge)}. {WhoMinds(edge, G.Venue?.tier ?? 1)}.", "edge-say"));
+            box.Add(Hud.Text(Say(d, G.Venue?.tier ?? 1), "edge-say"));
         }
 
         // ---------- gece ----------
