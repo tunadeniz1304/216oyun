@@ -68,7 +68,7 @@ namespace Casino.Tests
             var page = new VisualElement();
             MoveView.Open(page, map, VenueDefs.Of(2));
             string note = "The nightclub starts empty. Your items and rooms do not come with you.";
-            if (loan) note += $" The cheapest table costs {Lang.Money(Economy.Price(g.Find<FirstNight>().Cheapest.NewData()))}, so you will need a loan.";
+            if (loan) note += $" The cheapest table costs {Lang.Money(ItemStats.CheapestTable(2))}, so you will need a loan.";
             Assert.AreEqual(note, page.Q<Label>(className: "move-note")?.text);
         }
 

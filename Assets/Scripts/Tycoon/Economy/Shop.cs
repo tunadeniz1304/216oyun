@@ -16,7 +16,7 @@ namespace Casino.Tycoon
 
         public override void Loaded()
         {
-            if (Hall != null) Trophies.Repair(Hall); // eski kayıt; deftere yazılmadan önce
+            if (Hall != null) { Trophies.Repair(Hall); foreach (var i in Hall.items) ItemStats.Reprice(i); } // eski kayıt; deftere yazılmadan önce
             Count();
         }
         public override void MovedIn() => Count();

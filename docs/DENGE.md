@@ -1,6 +1,57 @@
 # Denge ölçümü
 
-Beş bot, oyunu ekransız ama gerçek kurallarla oynadı; ölçümler 100 ya da 200 oyun, oyun başına 60 gece. İlk ayar [#343](https://github.com/tunadeniz1304/216oyun/issues/343), ikincisi [#391](https://github.com/tunadeniz1304/216oyun/issues/391), üçüncüsü [#450](https://github.com/tunadeniz1304/216oyun/issues/450), son ayar [#562](https://github.com/tunadeniz1304/216oyun/issues/562). Son ölçüm [#652](https://github.com/tunadeniz1304/216oyun/issues/652). Botlar erken kapatmayı, ünlü şarkıcıyı, salon genişletmeyi, kumarhanenin yeni hedeflerini, geç hedefleri ve gala gecesini de oynuyor.
+Beş bot, oyunu ekransız ama gerçek kurallarla oynadı; ölçümler 100 ya da 200 oyun, oyun başına 60 gece. İlk ayar [#343](https://github.com/tunadeniz1304/216oyun/issues/343), ikincisi [#391](https://github.com/tunadeniz1304/216oyun/issues/391), üçüncüsü [#450](https://github.com/tunadeniz1304/216oyun/issues/450), son ayar [#562](https://github.com/tunadeniz1304/216oyun/issues/562). [#652](https://github.com/tunadeniz1304/216oyun/issues/652) ölçümünden sonra son ayar [#685](https://github.com/tunadeniz1304/216oyun/issues/685). Botlar erken kapatmayı, ünlü şarkıcıyı, salon genişletmeyi, kumarhanenin yeni hedeflerini, geç hedefleri ve gala gecesini de oynuyor.
+
+## Kumarhane fiyatları, oda ve tadilat puanları (#685)
+
+**Ölçülen sürüm:** "Önce" `d053991f`, "Sonra" `f7b48509` (26 Aralık 2026). Bot başına 100 oyun, tohumlar 0-99. Botların oynayışı değişmedi.
+
+### Neden
+
+Eşit koşulda (salonda tek masa, kapıda yeri dolduracak müşteri, krupiye maaşı düşülmüş; `VenuePriceTests`) masaların bedelini kaç gecede çıkardığı:
+
+| Kumarhanede | Önce | Sonra |
+| --- | --- | --- |
+| Hi-Lo | $400, 1,9 gece | $800, 3,9 gece |
+| Barbut | $600, 1,0 gece | $1.500, 2,6 gece |
+| Çarkıfelek | $1.000, 1,8 gece | $1.500, 2,7 gece |
+| Blackjack | $1.500, 3,5 gece | aynı |
+| Poker | $4.000, 6,2 gece | aynı |
+| Rulet | $3.000, 15,9 gece | $2.250, 12,0 gece |
+
+Rulet tek başına zayıf görünür ama turistler, VIP oda ve balina onu seçer: botların gerçek oyununda 3,1 yerine 2,3 gecede çıkarıyor. Orada artık krupiyeli bütün masalar 2-3 gece arasında; önce barbut 0,9, Hi-Lo 1,1 geceydi.
+
+### Önce ve sonra
+
+| Ölçü | Borçsuz temkinli | Temkinli | Dengeli | Açgözlü |
+| --- | --- | --- | --- | --- |
+| 2. mekâna geçen | %98, gece 24 → %98, gece 24 | %100, gece 19 → %100, gece 19 | %100, gece 20 → %100, gece 20 | %99, gece 21 → %99, gece 21 |
+| 3. mekâna geçen | %89, gece 41 → %89, gece 41 | %100, gece 35 → %100, gece 35 | %98, gece 35 → %98, gece 35 | %76, gece 46 → %71, gece 48 |
+| Şehrin bir numarası olan | %65, gece 42 → %63, gece 42 | %90, gece 42 → %88, gece 42 | %86, gece 42 → %83, gece 42 | %73, gece 49 → %67, gece 49 |
+| 60 geceyi bitiren | %99 → %98 | %97 → %98 | %95 → %97 | %78 → %75 |
+| Baskınla biten | %1 → %2 | %3 → %2 | %5 → %3 | %22 → %25 |
+| Gece başına kâr, 1. mekân | $407 → $407 | $582 → $582 | $568 → $568 | $787 → $787 |
+| Gece başına kâr, 2. mekân | $2.329 → $2.328 | $2.797 → $2.797 | $2.846 → $2.846 | $7.428 → $7.150 |
+| Gece başına kâr, 3. mekân | $8.220 → $8.668 | $11.134 → $11.624 | $10.485 → $10.019 | $16.840 → $17.255 |
+| Gece başına müşteri, 2. mekân | 45 → 45 | 46 → 46 | 48 → 48 | 40 → 40 |
+| Gece başına müşteri, 3. mekân | 79 → 68 | 100 → 90 | 93 → 79 | 103 → 107 |
+| Salonu genişleten | %24, gece 56 → %23, gece 56 | %57, gece 54 → %51, gece 53 | %43, gece 52 → %39, gece 51 | %73, gece 49 → %68, gece 50 |
+| Son kasa, ortanca (%10-%90) | $57.245 → $52.922 | $104.724 → $109.364 | $87.859 → $69.309 | $175.018 → $161.314 |
+| Sonda itibar / ısı / güven | 97 / 49 / 87 → 96 / 53 / 86 | 99 / 61 / 90 → 99 / 61 / 92 | 99 / 63 / 91 → 96 / 65 / 90 | 61 / 76 / 6 → 64 / 77 / 7 |
+
+- **Hedefler:** borçsuz temkinli 2. mekâna 24. gecede geçiyor ve oyunların %89'unda kumarhaneye ulaşıyor, ikisi de aynı kaldı. Dengeli botta baskınla biten oyun %3, sınır %10. Açgözlünün %25'i baskınla bitiyor, bant %20-35.
+- **Tutmayan hedef:** açgözlünün son kasası dengelininkinin 2,3 katı, sınır 2. Önce 2,0 katıydı, yani zaten sınırdaydı. Dengelinin gecelik kârı kumarhanede %4 düştü, son kasası daha çok. Bu sayı oyundan oyuna çok oynuyor, sonraki denge işinde yine bakılmalı.
+- **Çeşit:** botlar kumarhanede barbutu neredeyse bıraktı, yerine rulet ve blackjack koyuyor.
+
+### Denenip bırakılanlar
+
+İlki 100, ötekiler aynı tohumlarla 60 oyun.
+
+| Deneme | Sonuç |
+| --- | --- |
+| Ucuz oyunlar 2. mekânda da pahalı (orada Hi-Lo $800, barbut $1.500; kumarhanede $1.200 ve $2.400) | Borçsuz temkinli kumarhaneye %89 yerine %39 oyunda ulaştı, temkinli %100 yerine %68. Taşınanın kasası boştur, ilk masalarını bunlarla kurar. |
+| Yalnız kumarhanede pahalı, rulet aynı ($800-1.200, $1.500-2.400) | Kumarhanede gecelik kâr %8-15 düştü. Daha yumuşağı ($600, $1.200) da kurtarmadı. |
+| Yalnız yeni oda ve tadilat puanları, fiyatlar aynı | Fark yok: puan dengeyi bozmuyor. |
 
 ## 5. tur sonrası son ölçüm (#652)
 

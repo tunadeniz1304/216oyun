@@ -68,6 +68,12 @@ namespace Casino.Tycoon
         /// İndirimsiz bedel: mekân büyüdükçe artar.
         public int FullPrice(RenovationDef r) => VenueNumbers.RenovationPrice(r, G.Venue?.tier ?? 1);
         public int Price(RenovationDef r) => Mathf.RoundToInt(FullPrice(r) * G.Value(PriceTimes));
+        /// Bu mekânda kattığı puanlar.
+        public (int appeal, int comfort) Gives(RenovationDef r)
+        {
+            int tier = G.Venue?.tier ?? 1;
+            return (VenueNumbers.RenovationPoints(r.appeal, tier), VenueNumbers.RenovationPoints(r.comfort, tier));
+        }
 
         /// Neden yapılamıyor? Yapılabiliyorsa null.
         public string WhyNot(RenovationDef r)
@@ -142,8 +148,9 @@ namespace Casino.Tycoon
             foreach (var r in VenueNumbers.Renovations)
             {
                 if (!Has(r.kind)) continue;
-                m.Add(Mod.Appeal, r.appeal, r.name);
-                m.Add(Mod.Comfort, r.comfort, r.name);
+                var (appeal, comfort) = Gives(r);
+                m.Add(Mod.Appeal, appeal, r.name);
+                m.Add(Mod.Comfort, comfort, r.name);
             }
             if (!Has(RenovationKind.Water)) m.Times(PipeBurst, VenueNumbers.BurstsWithOldPipes, "Old pipes");
             if (Has(RenovationKind.Walls)) m.Times(Complaints, VenueNumbers.ComplaintsWithNewWalls, Of(RenovationKind.Walls).name);
@@ -214,6 +221,7 @@ namespace Casino.Tycoon
         {
             m.Button("Do every renovation", DoAll);
             m.Button("Back to the old building", () => { if (G.Phase != Phase.Day) return; Hall.works.Clear(); Data.lines.Clear(); Hall.room.floor = VenueDefs.Of(G.Venue.tier).hall().room.floor; WaterForToilet(); Redraw(); });
+            m.Row("Renovation points", () => string.Join(", ", System.Linq.Enumerable.Select(System.Linq.Enumerable.Where(VenueNumbers.Renovations, r => r.appeal + r.comfort > 0), r => $"{r.name} +{Gives(r).appeal + Gives(r).comfort}")));
             m.Row("Renovation price scale", () => $"x{Lang.Dec(VenueNumbers.RenovationScale[Mathf.Clamp(G.Venue?.tier ?? 1, 1, 3) - 1], "0.#")}");
             m.Row("Pipe bursts", () => "x" + G.Value(PipeBurst).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
             m.Row("Neighbour complaints", () => "x" + G.Value(Complaints).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));

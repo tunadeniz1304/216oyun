@@ -9,7 +9,7 @@ namespace Casino.Tycoon
         public RenovationKind kind;
         /// about: oyuncunun okuduğu etki. Puanı olanların puanı karta kendiliğinden yazılır.
         public string name, about = "";
-        /// price: 1. mekândaki bedel. Ötekilerde VenueNumbers.RenovationPrice.
+        /// price: 1. mekândaki bedel, appeal ve comfort oradaki puan. Ötekilerde VenueNumbers.RenovationPrice ve RenovationPoints.
         public int price, appeal, comfort;
     }
 
@@ -31,6 +31,9 @@ namespace Casino.Tycoon
         public static readonly float[] RenovationScale = { 1, 4, 8 };
         /// Tadilatın bu mekândaki bedeli, indirimsiz.
         public static int RenovationPrice(RenovationDef r, int tier) => UnityEngine.Mathf.RoundToInt(r.price * RenovationScale[System.Math.Clamp(tier, 1, 3) - 1]);
+        /// Tadilatın puanı da mekânla büyür (#685): bedel 4 ve 8 kat artarken puan sabitti, kumarhanede aynı puan eşyadan sekiz kat pahalıya geliyordu.
+        public static readonly int[] PointScale = { 1, 2, 3 };
+        public static int RenovationPoints(int points, int tier) => points * PointScale[System.Math.Clamp(tier, 1, 3) - 1];
         /// Zemin ve duvar birim fiyatının 1., 2. ve 3. mekândaki katı (#682): tadilat ölçeğiyle paralel büyür.
         public static readonly float[] DecorScale = { 1, 4, 8 };
         public static float DecorScaleOf(int tier) => DecorScale[System.Math.Clamp(tier, 1, 3) - 1];
@@ -52,19 +55,22 @@ namespace Casino.Tycoon
         public static readonly int[] FrontPrivacy = { 5, 10, 15 };
         /// Öneri, BALANCE bölüm 5. Barın konforu tezgâhtan (ItemStats), içkisi barmenden gelir; burada yeniden sayılmaz.
         /// VIP odanın puanı yok: getirdiği zengin müşteridir (NightNumbers.VipGuests).
-        static readonly (RoomKind room, Mod mod, int amount)[] rooms =
+        /// 1., 2. ve 3. mekândaki puan. Tuvalet ile slot salonununki fiyatlarıyla birlikte büyür (#685): eşyayla da alınabilen puan, mekân büyüdükçe kat kat pahalıya gelmesin.
+        /// Kasanın, gizli girişin ve sahnenin puanını veren başka bir şey yok, onlar sabit.
+        static readonly (RoomKind room, Mod mod, int[] amount)[] rooms =
         {
-            (RoomKind.Toilet, Mod.Comfort, 4),
-            (RoomKind.SlotHall, Mod.Appeal, 3),
-            (RoomKind.Vault, Mod.Security, 5),
-            (RoomKind.SecretEntrance, Mod.Privacy, 8),
-            (RoomKind.Stage, Mod.Appeal, 10),
+            (RoomKind.Toilet, Mod.Comfort, new[] { 4, 8, 12 }),
+            (RoomKind.SlotHall, Mod.Appeal, new[] { 3, 5, 10 }),
+            (RoomKind.Vault, Mod.Security, new[] { 5, 5, 5 }),
+            (RoomKind.SecretEntrance, Mod.Privacy, new[] { 8, 8, 8 }),
+            (RoomKind.Stage, Mod.Appeal, new[] { 10, 10, 10 }),
         };
         /// O mekânda bir odanın kattıkları.
         public static System.Collections.Generic.IEnumerable<(RoomKind room, Mod mod, int amount)> Rooms(int tier)
         {
-            yield return (RoomKind.Front, Mod.Privacy, FrontPrivacy[System.Math.Clamp(tier, 1, 3) - 1]);
-            foreach (var r in rooms) yield return r;
+            int at = System.Math.Clamp(tier, 1, 3) - 1;
+            yield return (RoomKind.Front, Mod.Privacy, FrontPrivacy[at]);
+            foreach (var r in rooms) yield return (r.room, r.mod, r.amount[at]);
         }
     }
 }

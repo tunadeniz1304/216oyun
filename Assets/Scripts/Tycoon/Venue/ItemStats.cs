@@ -12,6 +12,8 @@ namespace Casino.Tycoon
         public bool breaks;
         /// Hangi mekândan itibaren satılır. 0: dükkânda yok.
         public int venue;
+        /// Kumarhanedeki fiyatının öteki mekânlardakine katı (#685).
+        public float casino = 1;
     }
 
     /// Eşya tablosu: fiyat, gecelik gider, cazibe, konfor, güvenlik, gizlilik, bozulma, mekân. Denge işi (#343) yalnız burayı ayarlar.
@@ -22,11 +24,13 @@ namespace Casino.Tycoon
         {
             // ---------- MASTER "Eşya kataloğu" ----------
             // Masaların buradaki cazibesi hesaba girmez: açık her oyunu NightNumbers.GameAppeal sayar (bkz. VenueStats.Adds).
-            Row("hilo", 400, 0, 1, appeal: 2),
-            Row("barbut", 600, 0, 1, appeal: 2), // borçsuz temkinli oyuncu 2. günde kredi çekmeden alabilsin (#562)
+            // Kumarhanede üç ucuz oyun pahalanır, rulet ucuzlar (#685): fiyat sabitken orada barbut bir gecede, rulet üç gecede bedelini çıkarıyordu, pahalı masanın karşılığı kalmıyordu.
+            // 2. mekânda ucuz kalırlar: taşınan oyuncunun kasası boştur, ilk masalarını bunlarla kurar. Barbut orada 1.500 dolarken borçsuz temkinlinin kumarhaneye geçişi %89'dan %39'a indi (docs/DENGE.md).
+            Row("hilo", 400, 0, 1, appeal: 2, casino: 2),
+            Row("barbut", 600, 0, 1, appeal: 2, casino: 2.5f), // borçsuz temkinli oyuncu 2. günde kredi çekmeden alabilsin (#562)
             Row("slot", 800, 15, 2, appeal: 2, breaks: true), // bir makinenin sayıları, sıradaki makine kadar katlanır
-            Row("fortune", 1000, 5, 2, appeal: 3, breaks: true),
-            Row("roulette", 3000, 0, 2, appeal: 6, breaks: true),
+            Row("fortune", 1000, 5, 2, appeal: 3, breaks: true, casino: 1.5f),
+            Row("roulette", 3000, 0, 2, appeal: 6, breaks: true, casino: .75f),
             Row("blackjack", 1500, 0, 2, appeal: 4),
             Row("poker", 4000, 0, 3, appeal: 7),
             Row("bar", 900, 10, 1, comfort: 5),
@@ -103,8 +107,8 @@ namespace Casino.Tycoon
             Row("loca", 500, 0, 2, comfort: 5),
         };
 
-        static ItemStat Row(string key, int price, int nightly, int venue, float appeal = 0, float comfort = 0, float security = 0, float privacy = 0, bool breaks = false) =>
-            new() { key = key, price = price, nightly = nightly, venue = venue, appeal = appeal, comfort = comfort, security = security, privacy = privacy, breaks = breaks };
+        static ItemStat Row(string key, int price, int nightly, int venue, float appeal = 0, float comfort = 0, float security = 0, float privacy = 0, bool breaks = false, float casino = 1) =>
+            new() { key = key, price = price, nightly = nightly, venue = venue, appeal = appeal, comfort = comfort, security = security, privacy = privacy, breaks = breaks, casino = casino };
 
         static readonly Dictionary<string, ItemStat> map = All.ToDictionary(r => r.key);
         /// Tabloda yoksa null.
@@ -113,8 +117,16 @@ namespace Casino.Tycoon
         /// Tablodaki sayı kaç kere sayılır? Slot sırasında makine sayısı, başka her eşyada 1: boy fiyatı ve etkiyi değiştirmez (#411).
         static float Units(ItemData d) => d.type == "slot" ? d.len : 1;
 
-        /// Dükkân fiyatı, 5 dolara yuvarlanır.
-        public static int Price(ItemData d) => Of(d.type) is { } r ? Mathf.RoundToInt(r.price * Units(d) / 5) * 5 : 0;
+        /// Bulunduğumuz mekândaki dükkân fiyatı, 5 dolara yuvarlanır.
+        public static int Price(ItemData d) => Price(d, Game.I?.Venue?.tier ?? 1);
+        public static int Price(ItemData d, int tier) => Of(d.type) is { } r ? Mathf.RoundToInt(r.price * (tier >= 3 ? r.casino : 1) * Units(d) / 5) * 5 : 0;
+        /// O mekânda satılan, krupiyeli en ucuz oyunun fiyatı.
+        public static int CheapestTable(int tier) => HouseEdge.Games.Where(x => HouseEdge.NeedsDealer(x.key) && Of(x.key) is { venue: > 0 } r && r.venue <= tier).Min(x => Price(Catalog.Get(x.key).NewData(), tier));
+        /// Kumarhanede fiyatı sonradan değişen eşya, eski kayıtta ilk fiyatıyla defterdedir (Economy.Worth). Satış değeri değişmesin diye defter yeni fiyata geçer.
+        public static void Reprice(ItemData d)
+        {
+            if (d.basis > 0 && d.basis == Price(d, 1)) d.basis = Price(d);
+        }
         /// Bir gecelik gideri.
         public static int Nightly(ItemData d) => Of(d.type) is { } r ? Mathf.RoundToInt(r.nightly * Units(d)) : 0;
         /// Cazibe, konfor, güvenlik ya da gizliliğe katkısı. Tam sayıya yuvarlanır; etkisi olan eşya en az 1 verir.

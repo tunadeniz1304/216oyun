@@ -111,7 +111,7 @@ namespace Casino.Tycoon
         {
             if (v == null) return 0;
             float value = VenueDefs.Of(v.tier)?.price ?? 0;
-            foreach (var d in v.hall.items) value += Economy.Price(d);
+            foreach (var d in v.hall.items) value += ItemStats.Of(d.type) != null ? ItemStats.Price(d, v.tier) : Economy.Price(d);
             return Mathf.RoundToInt(value);
         }
 
