@@ -29,8 +29,8 @@ namespace Casino.Tests
         [TestCase(Rent, Buy + ":hover")]
         [TestCase(Rent, Buy + ".ask")]
         [TestCase(Rent, Buy + ".off")]
-        [TestCase("Tycoon/Goals.uss|.goals-term.done .goals-key", Panel)]
-        [TestCase("Tycoon/Goals.uss|.goals-term.done .goals-now", Panel)]
+        [TestCase("Tycoon/Goals.uss|.goals-name", Panel)]
+        [TestCase("Tycoon/Goals.uss|.goals-now", Panel)]
         [TestCase("Tycoon/Goals.uss|.goals-ready", Panel)]
         [TestCase("Tycoon/Goals.uss|.goal-gift", "Tycoon/Goals.uss|.goal-card")]
         public void Text_can_be_read(string text, string back) => new ContrastTests().Text_stands_out_from_its_background(text, back);

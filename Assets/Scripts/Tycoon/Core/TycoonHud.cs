@@ -62,7 +62,7 @@ namespace Casino.Tycoon
         void Awake() { I = this; gameObject.AddComponent<PauseMenu>(); }
         void Start()
         {
-            var doc = GetComponent<UIDocument>().rootVisualElement; layer = Box("root", null); layer.styleSheets.Add(Resources.Load<StyleSheet>("UI/Hud")); layer.style.unityFontDefinition = FontDefinition.FromFont(Resources.Load<Font>("UI/Inter-SemiBold")); AddStyle(layer, "Core");
+            var doc = GetComponent<UIDocument>().rootVisualElement; layer = Box("root", null); layer.styleSheets.Add(Resources.Load<StyleSheet>("UI/Hud")); layer.style.unityFontDefinition = FontDefinition.FromFont(Resources.Load<Font>("UI/Inter-SemiBold")); AddStyle(layer, "Core"); Hints();
             doc.Insert(Mathf.Min(2, doc.childCount), layer); // salon arayüzünün üstünde, konuşma kartlarının altında
             front = Box("root", null); front.styleSheets.Add(Resources.Load<StyleSheet>("UI/Hud")); front.style.unityFontDefinition = layer.style.unityFontDefinition; doc.Insert(doc.IndexOf(layer) + 1, front);
         }
@@ -296,11 +296,34 @@ namespace Casino.Tycoon
             const float wide = 380;
             Rect at = layer.WorldToLocal(gauge.worldBound), bar = layer.WorldToLocal(gauge.parent.worldBound);
             tip.Q<Label>().text = text;
-            tip.style.width = wide;
+            tip.style.width = wide; tip.style.right = StyleKeyword.Auto; tip.style.bottom = StyleKeyword.Auto; hinted = null;
             tip.style.left = Mathf.Clamp(at.center.x - wide / 2, bar.xMin, Mathf.Max(bar.xMin, bar.xMax - wide));
             tip.style.top = bar.yMax + 8;
             tip.BringToFront();
             Show(tip, true);
+        }
+
+        // ---------- tooltip ----------
+        VisualElement hinted; // ipucu açık olan eleman
+        /// Unity tooltip'i yalnız editörde gösterir, oyunda burası gösterir (#678).
+        void Hints()
+        {
+            layer.RegisterCallback<PointerOverEvent>(e => { for (var v = e.target as VisualElement; v != null && v != layer; v = v.parent) if (!string.IsNullOrEmpty(v.tooltip)) { Hint(v); return; } });
+            layer.RegisterCallback<PointerOutEvent>(_ => Unhint());
+            layer.schedule.Execute(() => { if (hinted is { panel: null }) Unhint(); }).Every(200); // altındaki pencere kapandı ya da yeniden çizildi
+        }
+        void Unhint() { if (hinted == null) return; hinted = null; HideTip(); }
+        /// Elemanın altında, ekranın alt yarısındaysa üstünde; ekranın dışına taşmaz.
+        void Hint(VisualElement v)
+        {
+            if (tip == null) return;
+            Rect at = layer.WorldToLocal(v.worldBound), all = layer.layout;
+            bool right = at.center.x > all.width / 2, low = at.center.y > all.height / 2;
+            tip.Q<Label>().text = v.tooltip;
+            tip.style.width = StyleKeyword.Auto; tip.style.maxWidth = 380;
+            tip.style.left = right ? StyleKeyword.Auto : at.xMin; tip.style.right = right ? all.width - at.xMax : StyleKeyword.Auto;
+            tip.style.top = low ? StyleKeyword.Auto : at.yMax + 8; tip.style.bottom = low ? all.height - at.yMin + 8 : StyleKeyword.Auto;
+            tip.BringToFront(); Show(tip, true); hinted = v;
         }
 
         readonly Dictionary<Stat, IVisualElementScheduledItem> flashes = new();
@@ -465,7 +488,17 @@ namespace Casino.Tycoon
         public static (string text, DoorLook look) DoorLine(Game g)
         {
             if (g.WhyClosed() is { } why) return (why, DoorLook.Shut);
-            if (g.AskFirst() is { } ask) return g.Asked ? (ask + ". Click again", DoorLook.Ask) : (ask, DoorLook.Warn);
+            if (g.AskFirst() is { } ask)
+            {
+                bool asked = g.Asked;
+                string end = asked ? ". Click again" : "";
+                if (g.Find<Costs>() is { } bill && ask == bill.AskFirst())
+                {
+                    string more = $". Costs {Lang.Money(bill.Tonight)}";
+                    if (ask.Length + more.Length + end.Length <= 62) ask += more;
+                }
+                return (ask + end, asked ? DoorLook.Ask : DoorLook.Warn);
+            }
             if (g.Find<Costs>() is not { } costs) return ("Ready for the night", DoorLook.Ready);
             int heat = Mathf.RoundToInt(g.Get(Stat.Heat));
             if (RaidRisk.Chance(g) > 0)
@@ -473,7 +506,8 @@ namespace Casino.Tycoon
                 if (heat >= TrappedHeat && RaidRisk.Trapped(g)) return ($"Raid risk {RaidRisk.Percent(g)}. A bribe costs {Lang.Money(RaidRisk.Bribe(g))}, you have {Lang.Money(g.Cash)}", DoorLook.Warn);
                 if (heat >= RaidHeat) return ($"Raid risk {RaidRisk.Percent(g)} tonight. Costs {Lang.Money(costs.Tonight)}", DoorLook.Warn);
             }
-            if (g.Cash < costs.BiggestWin) return ($"Your cash cannot cover a {Lang.Money(costs.BiggestWin)} win. Costs {Lang.Money(costs.Tonight)}", DoorLook.Warn);
+            int win = costs.BiggestWin;
+            if (g.Cash < win) return ($"Low cash: biggest win {Lang.Money(win)}, you have {Lang.Money(g.Cash)}. Costs {Lang.Money(costs.Tonight)}", DoorLook.Warn);
             return (costs.Bill, DoorLook.Ready);
         }
         void Door()

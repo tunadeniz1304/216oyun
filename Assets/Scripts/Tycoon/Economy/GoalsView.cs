@@ -19,7 +19,7 @@ namespace Casino.Tycoon
         VisualElement panel, layer, card;
         Label what, gift;
         readonly Queue<Goal> waiting = new();
-        float until, nextLook, nextGuess;
+        float remaining, nextLook, nextGuess;
         string drawn, guess;
 
         /// Kutlama kartı ekranda mı?
@@ -60,7 +60,7 @@ namespace Casino.Tycoon
         void Update()
         {
             if (Game.I != game) { layer.RemoveFromHierarchy(); Destroy(gameObject); return; }
-            panel.EnableInClassList("slim", Hud.I.SideOpen); // yanda eşya paneli varken yalnız çubuk kalır
+            panel.EnableInClassList("slim", Hud.I.SideOpen); // yanda eşya paneli varken yalnız ad ve damgalar kalır
             if (!Hud.I.SideOpen) Shorten();
             if (Time.unscaledTime >= nextLook)
             {
@@ -71,7 +71,7 @@ namespace Casino.Tycoon
         }
 
         // ---------- köşe paneli ----------
-        int shown = -1;
+        (int count, DailyOrder.Choice? choice) shown = (-1, null);
         float whole; // hedef listesi açıkken panelin boyu
         /// Borç gibi başka kutular da varken sütun dükkâna değecekse hedef listesi çekilir, yer açılınca geri gelir.
         void Shorten()
@@ -100,26 +100,24 @@ namespace Casino.Tycoon
             if (check != null) foreach (var t in check.terms) now += $"|{t.need} {t.now} {t.done}";
             foreach (var g in open) now += $"|{g.key} {goals.Progress(g.key)}";
             if (check?.demo == true) now += "|demo";
+            var order = game.Find<DailyOrder>();
+            bool today = order?.Visible == true;
+            if (today) now += $"|{order.Sentence}|{order.Data.choice}|{order.Progress}";
             if (now == drawn || game.Venue == null) return;
             drawn = now;
             int count = open.Count + (lateGoal != null ? 1 : 0) + (finalGoal != null ? 1 : 0);
-            if (shown != count) { shown = count; panel.RemoveFromClassList("brief"); } // boyu değişti, yeniden ölçülsün
+            DailyOrder.Choice? choice = today ? order.Data.choice : null;
+            if (shown != (count, choice)) { shown = (count, choice); panel.RemoveFromClassList("brief"); } // boyu değişti, yeniden ölçülsün
 
             panel.Clear();
             panel.EnableInClassList("ready", check?.Ok == true);
-            panel.Add(Hud.Text(next != null ? "NEXT VENUE" : "YOUR TITLE", "goals-head"));
-            panel.Add(Hud.Text(next?.name ?? goals.Title, "goals-name"));
+            if (next == null) panel.Add(Hud.Text("YOUR TITLE", "goals-head"));
+            var row = TycoonHud.Box("goals-row", panel);
+            row.Add(Hud.Text(next?.name ?? goals.Title, "goals-name"));
+            if (check != null) foreach (var t in check.terms) Stamp(row, t);
+            if (today) Today(order);
+            if (check != null && (check.Ok || check.DemoEnds)) Ready(map, check.DemoEnds);
             if (next == null && nothingLeft) panel.Add(Hud.Text("Nothing left to buy.", "goals-reward"));
-
-            // sıradaki mekânı açmak da bir hedef: çubuğu ve ödülü yukarıda durur
-            var opening = System.Array.Find(Goals.All, g => g.title != null && next != null && g.title == next.title);
-            if (opening != null) panel.Add(Hud.Text(Reward(opening), "goals-reward"));
-            if (check != null)
-            {
-                var terms = TycoonHud.Box("goals-terms", panel);
-                foreach (var t in check.terms) Term(terms, t);
-                if (check.Ok || check.DemoEnds) Ready(map, check.DemoEnds);
-            }
 
             bool showGala = late != null && late.CanShowGala;
             if (open.Count == 0 && lateGoal == null && finalGoal == null && !showGala)
@@ -159,14 +157,27 @@ namespace Casino.Tycoon
 
         static string Reward(Goal g) => "Reward: " + g.reward;
 
-        static void Term(VisualElement list, BuyTerm t)
+        public static void Stamp(VisualElement row, BuyTerm t)
         {
-            var box = TycoonHud.Box("goals-term" + (t.done ? " done" : ""), list);
-            var row = TycoonHud.Box("goals-row", box);
-            if (t.done) row.Add(new Icon(Ico.Check, 17));
-            row.Add(Hud.Text(t.need.ToString(), "goals-key"));
-            row.Add(Hud.Text(t.now, "goals-now"));
-            TycoonHud.Box("meter-fill " + (t.done ? "good" : "gold"), TycoonHud.Box("meter", box)).style.width = Length.Percent(t.progress * 100);
+            var stamp = TycoonHud.Box("goals-stamp", row, true);
+            stamp.EnableInClassList("done", t.done);
+            stamp.tooltip = $"{t.need} {t.now}";
+            TycoonHud.Box("goals-fill", stamp).style.height = Length.Percent(t.progress * 100);
+            stamp.Add(new Icon(t.need switch { Need.Goals => Ico.Check, Need.Reputation => Ico.Star, _ => Ico.Coin }, 18));
+        }
+
+        void Today(DailyOrder order)
+        {
+            var box = TycoonHud.Box("goals-today", panel);
+            var head = TycoonHud.Box("goals-row", box);
+            head.Add(Hud.Text("TODAY", "goals-head"));
+            bool ask = order.Data.choice == DailyOrder.Choice.Pending;
+            head.Add(Hud.Text(ask ? "Reward: " + order.Reward : order.Progress, "goals-now"));
+            box.Add(Hud.Text(order.Sentence, "goals-text"));
+            if (!ask) return;
+            var buttons = TycoonHud.Box("goals-row", box);
+            buttons.Add(Hud.Btn(null, "Accept", () => order.Answer(true), null, "goals-answer"));
+            buttons.Add(Hud.Btn(null, "No thanks", () => order.Answer(false), null, "goals-answer"));
         }
 
         void Ready(CityMap map, bool demoEnds)
@@ -266,22 +277,30 @@ namespace Casino.Tycoon
         }
 
         // ---------- kutlama ----------
+        public static bool AdvanceCard(bool help, bool paused, bool busy, float dt, ref float left)
+        {
+            if (help || paused || busy) return false;
+            left = Mathf.Max(0, left - dt);
+            return true;
+        }
+
         /// Oyuncu salona bakabiliyorken gösterir: açılış sahnesi, olay kartı, açık pencere, harita ve rapor bitene kadar sırada bekler.
         void Celebrate()
         {
-            bool free = !GameMode.FullScreen && !TycoonHud.I.WindowOpen && !VenueIntro.Playing && !Narrator.Busy && game.Find<Events>()?.Card == null;
+            bool busy = GameMode.FullScreen || TycoonHud.I.WindowOpen || VenueIntro.Playing || Narrator.Busy || game.Find<Events>()?.Card != null;
+            bool free = AdvanceCard(Hud.I.HelpOpen, PauseMenu.On, busy, Time.unscaledDeltaTime, ref remaining);
             layer.style.display = free ? DisplayStyle.Flex : DisplayStyle.None;
-            if (!free) { until += Time.unscaledDeltaTime; return; } // araya giren kart süreyi yemesin
+            if (!free) return;
             Trophies.Hang(game);
             Place();
-            if (Celebrating) { if (Time.unscaledTime >= until) { card.RemoveFromClassList("show"); until = Time.unscaledTime + Gap; } return; }
-            if (waiting.Count == 0 || Time.unscaledTime < until) return;
+            if (Celebrating) { if (remaining <= 0) { card.RemoveFromClassList("show"); remaining = Gap; } return; }
+            if (waiting.Count == 0 || remaining > 0) return;
 
             var g = waiting.Dequeue();
             what.text = g.text;
             gift.text = Reward(g);
             card.AddToClassList("show");
-            until = Time.unscaledTime + Shows;
+            remaining = Shows;
             Sfx.Play("win");
         }
 

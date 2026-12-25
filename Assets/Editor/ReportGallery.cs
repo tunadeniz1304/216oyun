@@ -225,8 +225,14 @@ namespace Casino.EditorTools
             Click(Root.Q(className: "short").Q(className: "btn"));
             yield return 5;
             int before = G.Cash, worth = Costs.SalePrice(Costs.ForSale[0]), count = W.data.items.Count;
-            Click(Window.Q(className: "short-list").Q(className: "btn"));
+            var sell = Window.Q(className: "short-list").Q(className: "btn");
+            string sold = ItemNames.InText(Costs.ForSale[0]);
+            Click(sell);
+            yield return 5;
+            Check(G.Cash == before && sell.ClassListContains("ask") && sell.Q<Label>().text == $"Sure? Sell for {Lang.Money(worth)}", "satış sormadı");
+            Click(sell);
             yield return 10;
+            Check(Toast.Contains(sold), $"satılan eşya yazmadı: {Toast}");
             Check(G.Cash == before + worth && W.data.items.Count == count - 1, $"satış: {before} + {worth} → {G.Cash}");
             Check(G.Cash < 0 || Window == null && Root.Q(className: "short") == null, "kasa düzelince pencere kapanmadı");
 

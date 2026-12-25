@@ -64,7 +64,7 @@ namespace Casino.Tests
             g.Set(Stat.Cash, cash, "test");
             Assert.Less(bet, cash);
             Assert.IsNull(g.AskFirst(), "yalnız uyarır, ikinci tık istemez");
-            Assert.AreEqual(($"Your cash cannot cover a {Lang.Money(win)} win. Costs {Lang.Money(costs.Tonight)}", TycoonHud.DoorLook.Warn), TycoonHud.DoorLine(g));
+            Assert.AreEqual(($"Low cash: biggest win {Lang.Money(win)}, you have {Lang.Money(cash)}. Costs {Lang.Money(costs.Tonight)}", TycoonHud.DoorLook.Warn), TycoonHud.DoorLine(g));
             g.Set(Stat.Cash, win, "test");
             Assert.AreEqual(costs.Bill, Line());
         }
