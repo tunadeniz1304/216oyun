@@ -165,12 +165,15 @@ namespace Casino.Tests
             Run(14);
             Assert.IsNull(events.Try("6.6"));
             var accept = events.Card.choices.Single(c => c.key == "accept");
-            Assert.AreEqual("Take the signed note: $375 back in 2 to 4 nights, 72% chance", accept.label);
+            Assert.AreEqual("Take the signed note", accept.label);
+            Assert.AreEqual("$375 back in 2 to 4 nights", accept.note);
+            Assert.AreEqual(72, UnityEngine.Mathf.RoundToInt(accept.chance.Value * 100));
             Assert.AreEqual(250, accept.cost);
 
             events.Pick("accept");
             var note = special.Data.notes.Single();
             Assert.AreEqual(375, note.amount);
+            Assert.AreEqual(accept.chance.Value, note.chance);
             Assert.That(note.due - g.Night, Is.InRange(2, 4));
             CollectionAssert.AreEqual(new[] { ($"$375 on night {note.due}", "72% chance") }, special.Waiting);
         }

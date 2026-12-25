@@ -41,18 +41,20 @@ namespace Casino.Tests
         {
             string id = pick.Split(' ')[0], key = pick.Split(' ')[1];
             Show(tier, id);
-            string label = events.Card.choices.Find(c => c.key == key).label;
+            var choice = events.Card.choices.Find(c => c.key == key);
+            string label = choice.note ?? "";
+            int Amount(Stat stat) => choice.effects.Where(c => c.stat == stat).Sum(c => c.amount);
             var target = id == "8.6" ? Rivals.DistrictOf(rivals.Data.raided) : VenueDefs.Of(tier).district;
             float reputation = g.Get(Stat.Reputation), heat = g.Get(Stat.Heat), trust = g.Get(Stat.Trust), demand = g.Value(Mod.Demand), edge = g.Value(Rivals.EdgeTimes);
             var before = all.Select(d => (rivals.Of(d).reputation, rivals.Of(d).appeal)).ToArray();
 
             events.Pick(key);
 
-            Assert.AreEqual(g.Get(Stat.Heat) - heat, Said(label, @"([+-]\d+) heat"), .001f, "ısı: " + label);
-            Assert.AreEqual(g.Get(Stat.Reputation) - reputation, Said(label, @"([+-]\d+) reputation"), .001f, "itibar: " + label);
-            Assert.AreEqual(g.Get(Stat.Trust) - trust, Said(label, @"([+-]\d+) customer trust"), .001f, "güven: " + label);
+            Assert.AreEqual(g.Get(Stat.Heat) - heat, Amount(Stat.Heat), .001f, "ısı: " + label);
+            Assert.AreEqual(g.Get(Stat.Reputation) - reputation, Amount(Stat.Reputation), .001f, "itibar: " + label);
+            Assert.AreEqual(g.Get(Stat.Trust) - trust, Amount(Stat.Trust), .001f, "güven: " + label);
             Assert.AreEqual((g.Value(Mod.Demand) / demand - 1) * 100, Said(label, @"([+-]\d+)% guests"), .01f, "müşteri: " + label);
-            Assert.AreEqual((1 - g.Value(Rivals.EdgeTimes) / edge) * 100, Said(label, @"tables keep (\d+)% less"), .01f, "kasa payı: " + label);
+            Assert.AreEqual((1 - g.Value(Rivals.EdgeTimes) / edge) * 100, Said(label, @"Tables keep (\d+)% less"), .01f, "kasa payı: " + label);
             for (int i = 0; i < all.Length; i++)
             {
                 bool hit = all[i] == target;

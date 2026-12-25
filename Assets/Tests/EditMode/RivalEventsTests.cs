@@ -155,7 +155,7 @@ namespace Casino.Tests
             int wage = best.wage, loyalty = best.loyalty, raise = Mathf.RoundToInt(wage * .2f);
             Show("8.3");
             StringAssert.Contains(best.name, events.Card.line);
-            Assert.AreEqual($"Make a better offer (+{Lang.Money(raise)} a night)", Choice("counter").label);
+            Assert.AreEqual($"+{Lang.Money(raise)} a night", Choice("counter").note);
             events.Pick("counter");
             StringAssert.Contains(best.name, events.Card.result);
             Assert.AreEqual(wage + raise, best.wage);
@@ -215,7 +215,7 @@ namespace Casino.Tests
             Assert.IsTrue(g.OpenNight(), g.WhyClosed());
             for (int i = 0; i < 400 && events.Card == null; i++) g.Tick(.05f);
             Assert.AreEqual("8.4", events.Card?.what.Id);
-            Assert.AreEqual($"Take the bet ({Lang.Money(RivalNumbers.Stake[tier - 1])})", Choice("accept").label);
+            StringAssert.Contains(Lang.Money(RivalNumbers.Stake[tier - 1]), Choice("accept").note);
             int cash = g.Cash;
             events.Pick("accept");
             Assert.IsNull(events.Card);
@@ -358,8 +358,14 @@ namespace Casino.Tests
                 if (key != null)
                 {
                     Show(id);
-                    Assert.AreEqual($"Ignore it ({loss} fewer guests tonight)", Choice("ignore").label);
+                    int before = shift.Plan().guests;
+                    string forecast = Choice("ignore").note;
                     Answer(key);
+                    if (key == "ignore")
+                    {
+                        Assert.AreEqual($"About {shift.Plan().guests} guests tonight instead of {before}", forecast);
+                        Assert.AreEqual(loss, $"{(1 - left) * 100:0}%");
+                    }
                 }
                 int guests = shift.Plan().guests;
                 Game.Close();

@@ -47,7 +47,7 @@ namespace Casino.Tests
         [Test] public void A_choice_that_changes_no_gauge_has_no_tags()
         {
             Assert.IsNull(events.Try("3.1"));
-            StringAssert.IsMatch(@"^.+ \(\+\$\d+ .+\)$", events.Card.choices[0].label);
+            StringAssert.IsMatch(@"^\+\$\d+ a night", events.Card.choices[0].note);
             events.Pick("accept");
             Assert.IsEmpty(events.Card.changes);
         }

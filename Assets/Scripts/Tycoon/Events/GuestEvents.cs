@@ -420,6 +420,13 @@ namespace Casino.Tycoon
         int owed;
 
         public override string Id => "6.4";
+        public override string Default => "broken";
+        public override StatChange[] Effects(string key) => key switch
+        {
+            "borrow" => new[] { Change(Stat.Trust, SpecialTuning.PaidTrust), Change(Stat.Reputation, SpecialTuning.PaidReputation) },
+            "broken" => new[] { Change(Stat.Trust, -SpecialTuning.BrokenTrust), Change(Stat.Reputation, -SpecialTuning.BrokenReputation) },
+            _ => None
+        };
         public override int MinTier => 2;
         public override float Weight => 0;
 
@@ -445,12 +452,15 @@ namespace Casino.Tycoon
 
         public override bool Prepare() => Special != null && G.Venue != null;
         public override string Intro(int times) => Whale ? Whales.EmptySafe : base.Intro(times);
+        public override string Note(string key) => key switch
+        {
+            "borrow" => $"{Lang.Money(Debt.PerNight(Lender.Shark, Owed))} a night for {Debt.Nights(Lender.Shark)} nights, {Lang.Money(Debt.Total(Lender.Shark, Owed))} in total",
+            "instalments" => $"Now and {NightsLeft(Owed)} more nights, {Lang.Money(Owed)} in total. If late: Customer trust -{SpecialTuning.LateTrust}, Reputation -{SpecialTuning.LateReputation}",
+            _ => null
+        };
+
         public override string Fill(string text)
         {
-            // borcun ve taksidin tamamı seçmeden önce yazar (#495)
-            if (text == Text.Option("borrow").label) return $"{text}: {Lang.Money(Debt.PerNight(Lender.Shark, Owed))} a night for {Debt.Nights(Lender.Shark)} nights, {Lang.Money(Debt.Total(Lender.Shark, Owed))} in total";
-            if (text == Text.Option("instalments").label) return $"{text}: now and {NightsLeft(Owed)} more nights, {Lang.Money(Owed)} in total";
-            // balina masada kazanır: orada makine yok, krupiye var (#644)
             if (Whale && text == Text.Option("broken").label) return "Say the dealer miscounted";
             return text.Replace("{cost}", Lang.Money(Owed));
         }
@@ -489,6 +499,19 @@ namespace Casino.Tycoon
     public class StarEvent : CardEvent
     {
         public override string Id => "6.5";
+        public override string Default => "normal";
+        public override StatChange[] Effects(string key) => key switch
+        {
+            "vip" => new[] { Change(Stat.Reputation, SpecialTuning.TreatReputation) },
+            "leak" => new[] { Change(Stat.Heat, SpecialTuning.LeakHeat) },
+            _ => None
+        };
+        public override string Note(string key) => key switch
+        {
+            "vip" => $"+{Odds(SpecialTuning.TreatDemand - 1)} guests, next {SpecialTuning.TreatNights} nights",
+            "leak" => $"+{Odds(SpecialTuning.LeakDemand - 1)} guests, next {SpecialTuning.LeakNights} nights",
+            _ => null
+        };
         public override int MinTier => 2;
         public override int Cooldown => 8;
         public override float Weight => SpecialGuests.Often;
@@ -507,12 +530,8 @@ namespace Casino.Tycoon
         /// Süreli müşteri artışı, itibar ve ısı etkisi seçmeden önce ve sonuçta açıkça yazsın.
         public override string Fill(string text)
         {
-            if (text == Text.Option("vip").label)
-                return $"{text} (+{Odds(SpecialTuning.TreatDemand - 1)} guests, next {SpecialTuning.TreatNights} nights, +{SpecialTuning.TreatReputation} reputation)";
             if (text == Text.Option("vip").result)
                 return $"You spare no expense. Word spreads fast: +{Odds(SpecialTuning.TreatDemand - 1)} guests for the next {SpecialTuning.TreatNights} nights.";
-            if (text == Text.Option("leak").label)
-                return $"{text} (+{Odds(SpecialTuning.LeakDemand - 1)} guests, next {SpecialTuning.LeakNights} nights, +{SpecialTuning.LeakHeat} heat)";
             if (text == Text.Option("leak").result)
                 return $"The photo is in the paper. Expect +{Odds(SpecialTuning.LeakDemand - 1)} guests for the next {SpecialTuning.LeakNights} nights, and curious police.";
             return text;
@@ -542,6 +561,7 @@ namespace Casino.Tycoon
         Guest who;
 
         public override string Id => "6.6";
+        public override string Default => "refuse";
         public override int MinTier => 2;
 
         SpecialGuests Special => G.Find<SpecialGuests>();
@@ -568,8 +588,10 @@ namespace Casino.Tycoon
         int Owed => Mathf.RoundToInt(Loan * SpecialTuning.Interest);
 
         /// Ne kadar, ne zaman ve hangi ihtimalle döneceği imzadan önce yazsın.
-        public override string Fill(string text) => text != Text.Option("accept").label ? text :
-            $"{text}: {Lang.Money(Owed)} back in {SpecialTuning.DueSoonest} to {SpecialTuning.DueLatest} nights, {Odds(Special.PayBack)} chance";
+        public override float? Chance(string key) => key == "accept" ? Special.PayBack : null;
+        public override string Note(string key) => key == "accept"
+            ? $"{Lang.Money(Owed)} back in {SpecialTuning.DueSoonest} to {SpecialTuning.DueLatest} nights" : "Guest leaves";
+        public override string FailNote(string key) => key == "accept" ? "No repayment" : null;
 
         public override Outcome Choose(string key)
         {
@@ -591,6 +613,10 @@ namespace Casino.Tycoon
         bool raised;
 
         public override string Id => "6.7";
+        public override string Default => "edge";
+        public override StatChange[] Effects(string key) => key == "discount" ? new[] { Change(Stat.Reputation, SpecialTuning.GroupReputation) } : None;
+        public override string Note(string key) => $"{SpecialTuning.GroupLeast} to {SpecialTuning.GroupMost} tourists" +
+            (key == "edge" ? $". +{Points} on all games tonight, machines too. Reputation -{SpecialTuning.EdgeReputation} at closing" : "");
         public override int MinTier => 2;
 
         SpecialGuests Special => G.Find<SpecialGuests>();
@@ -603,16 +629,11 @@ namespace Casino.Tycoon
         public override int Cost(string key) => key == "discount" ? StaffEventTuning.ByTier(SpecialTuning.Discount, G.Venue.tier) : 0;
 
         /// Kasa payı artışı ve gece sonundaki itibar cezası seçmeden önce ve sonuçta açıkça yazsın.
+        static string Points => (SpecialTuning.EdgeUp * 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " points";
         public override string Fill(string text)
         {
-            // paya eklenir, payla çarpılmaz: yüzde değil puan (#644)
-            string points = (SpecialTuning.EdgeUp * 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " points";
-            if (text == Text.Option("discount").label)
-                return $"{text} (+{SpecialTuning.GroupReputation} reputation)";
-            if (text == Text.Option("edge").label)
-                return $"{text} (+{points} on all games tonight, machines too, -{SpecialTuning.EdgeReputation} reputation)";
             if (text == Text.Option("edge").result)
-                return $"Every game keeps {points} more tonight, machines too. At closing, tourists take the story home (-{SpecialTuning.EdgeReputation} reputation).";
+                return $"Every game keeps {Points} more tonight, machines too. At closing, tourists take the story home (-{SpecialTuning.EdgeReputation} reputation).";
             return text;
         }
 

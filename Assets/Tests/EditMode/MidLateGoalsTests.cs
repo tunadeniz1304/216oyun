@@ -331,11 +331,11 @@ namespace Casino.Tests
         [Test]
         public void Gala_and_club_gala_descriptions_list_every_effect_in_English()
         {
-            foreach (var part in new[] { "$120", "35% more guests", "4 more VIPs", "50% more", "Appeal +10", "Reputation +6", "heat -8", "heat gain x0.7", "Whale", "VIP table", "5% edge or less" })
+            foreach (var part in new[] { "$120", "35% more guests", "VIPs need a VIP room", "50% more", "Appeal +10", "Reputation +6", "heat -8", "heat gain x0.7", "Whale", "VIP table", "5% edge or less" })
                 StringAssert.Contains(part, LateGoals.GalaAbout);
             Assert.IsFalse(LangCheck.IsTurkish(LateGoals.GalaAbout));
 
-            foreach (var part in new[] { "$45", "35% more guests", "2 more VIPs", "50% more", "Appeal +6", "Reputation +4", "heat -6", "heat gain x0.7" })
+            foreach (var part in new[] { "$45", "35% more guests", "VIPs need a VIP room", "50% more", "Appeal +6", "Reputation +4", "heat -6", "heat gain x0.7" })
                 StringAssert.Contains(part, LateGoals.ClubGalaAbout);
             StringAssert.DoesNotContain("Whale", LateGoals.ClubGalaAbout);
             Assert.IsFalse(LangCheck.IsTurkish(LateGoals.ClubGalaAbout));

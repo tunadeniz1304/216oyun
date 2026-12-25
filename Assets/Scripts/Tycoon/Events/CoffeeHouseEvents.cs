@@ -40,6 +40,7 @@ namespace Casino.Tycoon
     /// Hikâyenin kartı: yalnız ilk mekânda ve sırası gelince (EventCalendar.StoryOn), rastgele gelmez.
     public abstract class CoffeeHouseCard : CardEvent
     {
+        public override string Note(string key) => key == "leave" ? null : "?";
         protected CoffeeHouse House => G.Find<CoffeeHouse>();
         public override bool CanHappen() => House != null && G.Venue?.tier == 1;
         public override bool Prepare() => CanHappen();
@@ -49,6 +50,7 @@ namespace Casino.Tycoon
     public class OldPhotoEvent : CoffeeHouseCard
     {
         public override string Id => "10.1";
+        public override string Default => "keep";
 
         public override Outcome Choose(string key)
         {
@@ -64,6 +66,7 @@ namespace Casino.Tycoon
     public class ManInPhotoEvent : CoffeeHouseCard
     {
         public override string Id => "10.2";
+        public override string Default => "listen";
 
         HasanMemory Memory => G.Find<HasanMemory>();
 
@@ -92,6 +95,7 @@ namespace Casino.Tycoon
     public class OldPaperEvent : CoffeeHouseCard
     {
         public override string Id => "10.3";
+        public override string Default => "leave";
 
         /// Hasan Amca'ya sandalye verildiyse Rıza duymuştur.
         public override string Intro(int times) => Text.intros[House.Data.visit == "chair" ? 1 : 0];

@@ -228,18 +228,27 @@ namespace Casino.Tycoon
     public class NoiseEvent : CardEvent
     {
         public override string Id => "2.6";
+        public override string Default => "ignore";
+        public override StatChange[] Effects(string key) => key == "ignore" ? new[] { Change(Stat.Heat, BuildingNumbers.NoiseHeat) } : None;
+        public override string Note(string key) => key switch
+        {
+            "gift" => $"No complaints for {BuildingNumbers.GiftNights} nights",
+            "soundproof" => "No more noise complaints here",
+            _ => null
+        };
         public override float Weight => G.Value(Renovation.Complaints);
 
         Building Building => G.Find<Building>();
 
-        public override bool CanHappen() => Building is { Calm: false };
+        public override bool CanHappen() => Building is { Calm: false } && G.Phase == Phase.Night &&
+            G.Find<NightShift>()?.Sim is { } sim && (sim.Inside.Count > 0 || sim.Plan.tables.Exists(t => t.hands > 0));
 
         public override int Cost(string key) =>
             key == "soundproof" ? BuildingNumbers.ByTier(BuildingNumbers.Soundproofing, G.Venue.tier) :
             key == "gift" ? BuildingNumbers.ByTier(BuildingNumbers.Gift, G.Venue.tier) : 0;
 
         /// Hediye geçicidir: ne kadar sürdüğü seçmeden önce yazsın.
-        public override string Fill(string text) => text == Text.Option("gift").label ? $"{text}, no complaints for {BuildingNumbers.GiftNights} nights" : EventTexts.At(G.Venue.tier, text);
+        public override string Fill(string text) => EventTexts.At(G.Venue.tier, text);
         /// Bodrumun üstünde komşu değil otelin müşterisi var.
         public override string SpeakerName => G.Venue.tier >= 3 ? "The hotel guest" : base.SpeakerName;
         public override Look MakeFace() => G.Venue.tier >= 3 ? EventFaces.HotelGuest : base.MakeFace();
@@ -261,6 +270,7 @@ namespace Casino.Tycoon
     public class RentEvent : CardEvent
     {
         public override string Id => "2.8";
+        public override string Default => "accept";
         public override int MinTier => 2;
         public override int Cooldown => BuildingNumbers.RentCooldown;
 
@@ -277,16 +287,23 @@ namespace Casino.Tycoon
         string more = "";
         public override void Shown() => more = $" I want {Odds(BuildingNumbers.RaiseShare)} more.";
         public override string Fill(string text) =>
-            text == Text.Option("buy").label ? $"{text} for {Lang.Money(Price)}, {Odds(BuildingNumbers.SellChance)} chance{IfNot("buy")}" :
-            text == Text.Option("haggle").label ? text.Replace("{odds}", Odds(HaggleChance(G.Get(Stat.Reputation)))) + IfNot("haggle") :
             Array.Exists(Text.options, o => o.label == text) ? text : EventTexts.At(G.Venue.tier, text) + more;
-
-        /// Seçeneğin getirdiği zam: tutmayan pazarlığınki daha büyük.
+        public override float? Chance(string key) => key switch
+        {
+            "buy" => BuildingNumbers.SellChance,
+            "haggle" => HaggleChance(G.Get(Stat.Reputation)),
+            _ => null
+        };
+        public override StatChange[] Effects(string key) => key == "buy" ? new[] { Change(Stat.Cash, -Price) } : None;
+        public override string Note(string key) => key switch
+        {
+            "buy" => "No more rent here",
+            "haggle" => "Rent stays the same",
+            _ => $"Rent +{Odds(RaiseOf(key))}"
+        };
+        public override string FailNote(string key) => key == "accept" ? null : $"Rent +{Odds(RaiseOf(key))}";
         static float RaiseOf(string key) => key == "haggle" ? BuildingNumbers.HardRaiseShare : BuildingNumbers.RaiseShare;
         /// Teklif tutmazsa ne olacağı seçmeden önce de okunur (#496).
-        static string IfNot(string key) => $". If it fails, rent +{Odds(RaiseOf(key))}";
-
-        /// Bedel düğmede değil yazıda durur: teklif reddedilirse para hiç çıkmaz.
         public override string WhyNot(string key) => key == "buy" && G.Cash < Price ? "Not enough cash" : null;
 
         public static float HaggleChance(float reputation) => Mathf.Clamp(reputation / 100, BuildingNumbers.HaggleLeast, BuildingNumbers.HaggleMost);

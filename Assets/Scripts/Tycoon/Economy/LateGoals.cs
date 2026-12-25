@@ -83,20 +83,35 @@ namespace Casino.Tycoon
 
         public const string GalaName = "Gala night", GalaCoverName = "Gala entry", ClubNightName = "Club gala", GrandName = "Grand gala", FinalKey = "final-run", FinalReason = "60-night run";
 
+        static string VipForecast(int extra)
+        {
+            var g = Game.I;
+            if (g?.Venue == null || !Rooms.Has(RoomKind.Vip)) return "VIPs need a VIP room";
+            int seats = 0;
+            if (g.Find<NightShift>() is { } shift)
+                foreach (var table in shift.Plan().tables)
+                    if (table.vip && table.open) seats += table.seats;
+            float want = g.Value(VipRoom.Guests), reputation = g.Get(Stat.Reputation);
+            if (g.Find<LateGoals>() is { GalaBooked: true } late)
+                want -= LateGoalNumbers.GalaVipsFor(g.Venue.tier, late.Data.galaGrand);
+            int more = NightNumbers.Vips(want + extra, reputation, seats) - NightNumbers.Vips(want, reputation, seats);
+            return more == 0 ? "your VIP seats are full" : $"about {more} more VIPs";
+        }
+
         /// Gala düğmesinin altında yazan: ücretin karşılığı.
-        public static readonly string GalaAbout =
-            $"${LateGoalNumbers.GalaCover} entry, {(LateGoalNumbers.GalaDemand - 1) * 100:0}% more guests, {LateGoalNumbers.GalaVips} more VIPs, drinks {(LateGoalNumbers.GalaDrinks - 1) * 100:0}% more. " +
+        public static string GalaAbout =>
+            $"${LateGoalNumbers.GalaCover} entry, {(LateGoalNumbers.GalaDemand - 1) * 100:0}% more guests, {VipForecast(LateGoalNumbers.GalaVips)}, drinks {(LateGoalNumbers.GalaDrinks - 1) * 100:0}% more. " +
             $"Appeal +{LateGoalNumbers.GalaAppeal}, Reputation +{LateGoalNumbers.GalaReputation}, heat -{LateGoalNumbers.GalaHeatDrop}, heat gain x{LateGoalNumbers.GalaHeatTimes.ToString("0.#", CultureInfo.InvariantCulture)}. " +
             $"Whale visits if a VIP table (guests feel {NightNumbers.Of(GuestType.Whale).tolerance:0}% edge or less) is open.";
 
         /// Kulüp galası: balina sözü vermez.
-        public static readonly string ClubGalaAbout =
-            $"${LateGoalNumbers.ClubGalaCover} entry, {(LateGoalNumbers.ClubGalaDemand - 1) * 100:0}% more guests, {LateGoalNumbers.ClubGalaVips} more VIPs, drinks {(LateGoalNumbers.ClubGalaDrinks - 1) * 100:0}% more. " +
+        public static string ClubGalaAbout =>
+            $"${LateGoalNumbers.ClubGalaCover} entry, {(LateGoalNumbers.ClubGalaDemand - 1) * 100:0}% more guests, {VipForecast(LateGoalNumbers.ClubGalaVips)}, drinks {(LateGoalNumbers.ClubGalaDrinks - 1) * 100:0}% more. " +
             $"Appeal +{LateGoalNumbers.ClubGalaAppeal}, Reputation +{LateGoalNumbers.ClubGalaReputation}, heat -{LateGoalNumbers.ClubGalaHeatDrop}, heat gain x{LateGoalNumbers.ClubGalaHeatTimes.ToString("0.#", CultureInfo.InvariantCulture)}.";
 
         /// Büyük gala: yalnız paranın karşılığı, balina şartı öteki açıklamada yazar.
-        public static readonly string GrandAbout =
-            $"${LateGoalNumbers.GrandCover} entry, {(LateGoalNumbers.GrandDemand - 1) * 100:0}% more guests, {LateGoalNumbers.GrandVips} more VIPs. " +
+        public static string GrandAbout =>
+            $"${LateGoalNumbers.GrandCover} entry, {(LateGoalNumbers.GrandDemand - 1) * 100:0}% more guests, {VipForecast(LateGoalNumbers.GrandVips)}. " +
             $"Reputation +{LateGoalNumbers.GrandReputation}, heat -{LateGoalNumbers.GrandHeatDrop}, heat gain x{LateGoalNumbers.GrandHeatTimes.ToString("0.#", CultureInfo.InvariantCulture)}.";
 
         public static string MilestoneReason(int step) => $"House milestone {step + 1}";

@@ -38,9 +38,46 @@ namespace Casino.Tycoon
         public virtual void NightEnd(NightReport report) { }
     }
 
+    public enum Urgency { Normal, Urgent }
+
     /// Oyunu durdurup seçenek soran olay.
     public abstract class CardEvent : GameEvent
     {
+        public virtual Urgency Urgency => Urgency.Normal;
+        public virtual string Default => null;
+        // Peşin bedel Cost'ta. Başarısızlıkta kasanın net değişimi FailEffects'te.
+        protected static readonly StatChange[] None = System.Array.Empty<StatChange>();
+        protected static StatChange Change(Stat stat, float amount) =>
+            new() { stat = stat, amount = (int)System.Math.Round(amount, System.MidpointRounding.AwayFromZero) };
+        protected static StatChange Loyalty(Worker w, int amount) =>
+            new() { stat = (Stat)(-1), label = $"{w?.name ?? "Bouncer"} loyalty", amount = amount };
+        public virtual StatChange[] Effects(string key) => None;
+        public virtual StatChange[] FailEffects(string key) => None;
+        public virtual float? Chance(string key) => null;
+        public virtual string Note(string key) => null;
+        public virtual string FailNote(string key) => null;
+
+        protected bool GuestsToday => G.Phase == Phase.Night && G.Find<NightShift>()?.Sim?.Guests.Count > 0;
+        protected bool PlayedLastNight => G.Report is { } r && r.night >= G.Venue.moved &&
+            r.lines.Exists(l => !l.day && l.stat == Stat.Cash && System.Array.Exists(HouseEdge.Games, game => game.name == l.why));
+
+        // Plan kendi zarını kurar. Gerçek çarpanları, açık masaları ve koltuk sınırını iki kez aynı yoldan hesapla.
+        protected string Forecast<T>(ref T field, T without, T withOption, float factor)
+        {
+            if (G.Phase != Phase.Day || G.Find<NightShift>() is not { } shift)
+                return (factor >= 1 ? "+" : "-") + Odds(System.Math.Abs(factor - 1)) + " guests tonight";
+            var saved = field;
+            try
+            {
+                field = without;
+                int before = shift.Plan().guests;
+                field = withOption;
+                int after = shift.Plan().guests;
+                return before == after ? "Your room is full either way" : $"About {after} guests tonight instead of {before}";
+            }
+            finally { field = saved; }
+        }
+
         public virtual float Weight => 1;
         /// true: gündüz, kapılar açılmadan sorulur (o geceki müşteriyi etkileyenler).
         public virtual bool Morning => false;
@@ -64,7 +101,7 @@ namespace Casino.Tycoon
         public virtual string WhyNot(string key) => null;
         /// true: parası yetmese de seçilir, kasa eksiye düşer. Kaçışı olmayan borç için: vergi cezası, kızdırılan çete.
         public virtual bool OnCredit(string key) => false;
-        /// Düğmedeki şans: "60%". Yazıda {odds} durur.
+        /// Yüzdeyi tam sayı göster.
         protected static string Odds(float chance) => UnityEngine.Mathf.RoundToInt(chance * 100) + "%";
         /// Bu seçenek önce bir kişi sorar: anahtar ve düğme yazısı. null: sormaz. Bedel kişi seçilince ödenir,
         /// Choose kişinin anahtarıyla çağrılır, sonuç yazısı soran seçeneğinkidir.
