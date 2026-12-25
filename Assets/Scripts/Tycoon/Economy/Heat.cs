@@ -13,7 +13,7 @@ namespace Casino.Tycoon
         /// Sınır, ayarı değiştirilmemiş oyunların hepsinin üstündedir: yalnız payı bilerek yükselten öder.
         public const float UnfairFrom = .1f;
         /// Puan başına, mekâna göre. Arka odada kimsenin umurunda değildir: orada itibar düşseydi oyuncu 2. mekâna hiç geçemezdi (#652'de ölçüldü).
-        public static readonly float[] UnfairHeat = { 0, .5f, 1 }, UnfairReputation = { 0, .1f, .5f };
+        public static readonly float[] UnfairHeat = { 0, .3f, .5f }, UnfairReputation = { 0, .25f, 1 };
         public const string Unfair = "Unfair games";
         /// Sınırın kaç puan üstünde? .14 pay: 4.
         public static float UnfairPoints(float edge) => Mathf.Max(0, (edge - UnfairFrom) * 100);
