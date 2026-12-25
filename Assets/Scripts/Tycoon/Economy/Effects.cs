@@ -185,7 +185,8 @@ namespace Casino.Tycoon
         /// Son saniyelerde üstünde en çok para dönen masa ya da makine; yoksa 0.
         public int HotTable { get; private set; }
         readonly Dictionary<int, int> played = new();
-        MeshRenderer glow;
+        Transform glow;
+        const int Layers = 5;
 
         void PickHot()
         {
@@ -207,17 +208,24 @@ namespace Casino.Tycoon
             if (!on) { if (glow) glow.gameObject.SetActive(false); return; }
             if (!glow)
             {
-                glow = Flat("HotTable", W.transform);
-                glow.GetComponent<MeshFilter>().sharedMesh = WinSpark.Flat;
-                Paint(glow, new Color(1, .72f, .24f, .34f));
+                glow = new GameObject("HotTable").transform;
+                glow.SetParent(W.transform, false);
+                for (int i = 0; i < Layers; i++) // iç içe daireler: kenarı yumuşak kalır
+                {
+                    var r = Flat("Light", glow);
+                    r.GetComponent<MeshFilter>().sharedMesh = WinSpark.Flat;
+                    r.transform.localPosition = Vector3.up * (i * .002f);
+                    r.transform.localScale = Vector3.one * (1 - i * .11f);
+                    Paint(r, new Color(1, .72f, .24f, .075f));
+                }
             }
             // odanın içinde kalır: ışık duvardan sokağa taşmaz
             var o = W.items[HotTable].Footprint;
             var room = HallPlan.At(W.data, o.c);
             Vector2 far = o.Extents + Vector2.one * Spill, low = Vector2.Max(o.c - far, room.min), high = Vector2.Min(o.c + far, room.max);
             glow.gameObject.SetActive(true);
-            glow.transform.position = new Vector3((low.x + high.x) / 2, .02f, (low.y + high.y) / 2);
-            glow.transform.localScale = new Vector3((high.x - low.x) / 2, 1, (high.y - low.y) / 2);
+            glow.position = new Vector3((low.x + high.x) / 2, .02f, (low.y + high.y) / 2);
+            glow.localScale = new Vector3((high.x - low.x) / 2, 1, (high.y - low.y) / 2);
         }
 
         // ---------- deneme ----------
