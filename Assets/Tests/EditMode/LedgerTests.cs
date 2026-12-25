@@ -129,6 +129,8 @@ namespace Casino.Tests
         {
             Assert.IsNull(GuestMind.Complaint(One(), 0));
             Assert.IsNull(GuestMind.Complaint(One(76, 6), 10));
+            Assert.IsNull(GuestMind.Complaint(One(63, -5), 0), "payı biraz yüksek buluyor ama mutlu");
+            Assert.AreEqual("Happy", GuestPanel.MoodWord(GuestMind.Happy));
             Assert.IsNull(GuestMind.Complaint(One(20, -20, Leave.SentAway), 0), "kapıya konan");
             Assert.IsNull(GuestMind.Complaint(One(20, -20, Leave.Done, GuestType.Cheat), 0), "hileci kendini ele vermez");
         }
@@ -138,7 +140,7 @@ namespace Casino.Tests
             Assert.AreEqual("You did not pay my win", GuestMind.Complaint(One(NightNumbers.MoodNotPaid, -10, Leave.NotPaid), 0));
             Assert.AreEqual("I found no free seat", GuestMind.Complaint(One(NightNumbers.MoodNoSeat, 0, Leave.NoSeat), 0));
             Assert.AreEqual("The house edge is too high", GuestMind.Complaint(One(50, -18), 0));
-            Assert.AreEqual("This room is not comfortable", GuestMind.Complaint(One(60, 0), -30));
+            Assert.AreEqual("This room is not comfortable", GuestMind.Complaint(One(59, 0), -30));
             Assert.AreEqual("A fight spoiled my night", GuestMind.Complaint(One(40, 0), 0));
         }
 

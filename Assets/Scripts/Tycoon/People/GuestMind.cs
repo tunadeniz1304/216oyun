@@ -17,6 +17,8 @@ namespace Casino.Tycoon
     {
         /// Bu kadardan küçük etki yazılmaz; şikâyet için de en az bu kadar keyif kaçmalı.
         public const float Least = 2;
+        /// Panelde "Happy" yazan müşteri (GuestPanel.MoodWord) şikâyet etmez.
+        public const float Happy = 60;
 
         /// En etkilisi başta. Keyfi kaçmış müşteride önce kaçıranlar gelir. comfort: gecenin konforu (NightPlan.comfort).
         public static List<GuestReason> Of(Guest g, float comfort)
@@ -42,7 +44,7 @@ namespace Casino.Tycoon
             float calm = NightNumbers.MoodStart + room, least = Math.Min(calm, calm + g.edgeMood + table);
             if (all.All(r => r.points > NightNumbers.MoodNoSeat - NightNumbers.MoodStart)) Add(null, "Upset by a fight", Math.Min(0, g.mood - least), "A fight spoiled my night");
 
-            bool sad = g.mood < 60;
+            bool sad = g.mood < Happy;
             all = all.OrderBy(r => sad && r.points > 0).ThenByDescending(r => Math.Abs(r.points)).ToList();
             if (sad && room is >= 0 and < Least) all.Insert(all.TakeWhile(r => r.points < 0).Count(), new GuestReason("Little comfort here", 0));
             return all;
@@ -52,7 +54,7 @@ namespace Casino.Tycoon
         /// Kapıdan çıkarken ne der? Memnunsa, kapıya sen koyduysan ya da kendini gizliyorsa null.
         public static string Complaint(Guest g, float comfort)
         {
-            if (g.why == Leave.SentAway || g.kind is GuestType.Cheat or GuestType.Undercover) return null;
+            if (g.mood >= Happy || g.why == Leave.SentAway || g.kind is GuestType.Cheat or GuestType.Undercover) return null;
             var worst = Of(g, comfort).Where(r => r.complaint != null).OrderBy(r => r.points).ToList();
             return worst.Count > 0 ? worst[0].complaint : null;
         }

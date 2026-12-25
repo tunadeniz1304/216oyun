@@ -128,8 +128,8 @@ namespace Casino.EditorTools
                 Shot("2_guest");
                 Check(Reasons().Length > 0, "müşterinin keyfinin nedeni yazmıyor");
                 Hud.I.SetSpeed(0); // sonraki el keyfi yeniden hesaplamasın
-                (seated.edgeMood, seated.mood) = (-20, 45);
-                for (int i = 0; i < 600 && Reasons().FirstOrDefault() != "House edge feels high"; i++) yield return 1; // kart 0,2 saniyede bir yenilenir
+                (seated.edgeMood, seated.mood) = (-30, 35);
+                for (int i = 0; i < 600 && !Root.Query<Label>(className: "guest-key").ToList().Any(l => l.text == "Unhappy"); i++) yield return 1; // kart 0,2 saniyede bir yenilenir
                 Shot("2_guest_sad");
                 Check(Reasons().FirstOrDefault() == "House edge feels high", "mutsuz müşteride kasa payı yazmıyor: " + string.Join(", ", Reasons()));
                 Hud.I.SetSpeed(1);
