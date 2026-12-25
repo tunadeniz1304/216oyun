@@ -106,7 +106,7 @@ namespace Casino.Tycoon
             int rent = CostNumbers.Rent[Mathf.Clamp(v.tier, 1, 3) - 1];
             foreach (var zone in v.hall.rooms) rent += Rooms.RentOf(zone, v.tier);
             if (v.hall.works.Contains(nameof(RoomKind.Front)) && RoomDefs.FrontOf(v.tier) is { outside: true } front) rent += front.rent; // odası olmayan ön yüz (#332)
-            int sum = Mathf.RoundToInt(rent * (G.Find<Building>()?.RentTimesOf(v.tier) ?? 1));
+            int sum = Mathf.RoundToInt(rent * (G.Find<Building>()?.RentTimesOf(v.tier) ?? 1) * Difficulty.Of(G.Core).rent);
             if (manager == null) return sum;
 
             sum += WageAt(v, manager);
@@ -261,7 +261,7 @@ namespace Casino.Tycoon
                 heat += PoliceNumbers.Venue[v.tier - 1] * PoliceNumbers.Of(district) * OldVenueNumbers.HeatShare;
                 if (G.Cash < 0) Unhappy(v, manager, report);
             }
-            HeatTonight = Mathf.Round(heat * 10) / 10;
+            HeatTonight = Mathf.Round(heat * Difficulty.Of(G.Core).heat * 10) / 10;
         }
 
         /// Kasa ekside: müdür küser, zaten en küskünse ayrılır.

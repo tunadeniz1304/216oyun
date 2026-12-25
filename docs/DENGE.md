@@ -1,8 +1,122 @@
 # Denge ölçümü
 
-Beş bot, oyunu ekransız ama gerçek kurallarla oynadı; ölçümler 100 ya da 200 oyun, oyun başına 60 gece. İlk ayar [#343](https://github.com/tunadeniz1304/216oyun/issues/343), ikincisi [#391](https://github.com/tunadeniz1304/216oyun/issues/391), üçüncüsü [#450](https://github.com/tunadeniz1304/216oyun/issues/450), son ayar [#562](https://github.com/tunadeniz1304/216oyun/issues/562). Son ölçüm [#612](https://github.com/tunadeniz1304/216oyun/issues/612). Botlar erken kapatmayı, ünlü şarkıcıyı, salon genişletmeyi, kumarhanenin yeni hedeflerini, geç hedefleri ve gala gecesini de oynuyor.
+Beş bot, oyunu ekransız ama gerçek kurallarla oynadı; ölçümler 100 ya da 200 oyun, oyun başına 60 gece. İlk ayar [#343](https://github.com/tunadeniz1304/216oyun/issues/343), ikincisi [#391](https://github.com/tunadeniz1304/216oyun/issues/391), üçüncüsü [#450](https://github.com/tunadeniz1304/216oyun/issues/450), son ayar [#562](https://github.com/tunadeniz1304/216oyun/issues/562). Son ölçüm [#652](https://github.com/tunadeniz1304/216oyun/issues/652). Botlar erken kapatmayı, ünlü şarkıcıyı, salon genişletmeyi, kumarhanenin yeni hedeflerini, geç hedefleri ve gala gecesini de oynuyor.
 
-## 4. tur sonrası son ölçüm (#612)
+## 5. tur sonrası son ölçüm (#652)
+
+**Ölçülen sürüm:** "Önce" `269877ac`, 5. turun ([#636](https://github.com/tunadeniz1304/216oyun/issues/636)) bütün ekonomi, hedef ve olay işleri içinde. "Sonra" `637584d8`, üstüne [#652](https://github.com/tunadeniz1304/216oyun/issues/652) ayarı (25 Aralık 2026). Bot başına 100 oyun, tohumlar 0-99. Botların oynayışı değişmedi.
+
+### Değişen sayılar (#652)
+
+- **Haksız oyunun bedeli (yeni kural, `Heat.cs`):** o gece oynanan ellerin ortalama kasa payı %10'u geçerse her puanı ısı getirir, itibar götürür. 2. mekânda 0,3 ısı ve 0,25 itibar, kumarhanede 0,5 ısı ve 1 itibar; 1. mekânda bedeli yok. Hiçbir oyunun ilk ayarı sınırı geçmez, gece raporu nedenini yazar.
+- **Kart bedelleri ve ödülleri:** hepsi dengeli botun gecelik kârına göre yeniden yazıldı. Her birinin gecelik kâra oranı üç mekân arasında en çok 1,15 kat oynar (`PoliceTaxCardsTests`).
+
+| Bedel ya da ödül | Eski (1./2./3. mekân) | Yeni | Gecelik kârın yaklaşık payı |
+| --- | --- | --- | --- |
+| Avukat | $900 / $6.000 / $24.000 | $1.200 / $5.400 / $24.000 | 2 katı |
+| Haydar, vergi cezası | $100 / $600 / $2.400 | $120 / $550 / $2.400 | %21 |
+| Haraç | $150 / $600 / $2.500 | $120 / $570 / $2.500 | %21 |
+| Kavga hasarı | $40 / $250 / $1.000 | $50 / $230 / $1.000 | %9 |
+| Doktor | $60 / $350 / $1.400 | $70 / $325 / $1.400 | %12 |
+| Yedek parça | $75 / $450 / $1.800 | $90 / $420 / $1.800 | %16 |
+| Tesisatçı, komşuya hediye | $50 / $300 / $1.200 | $60 / $270 / $1.200 | %10 |
+| Ses yalıtımı | $200 / $1.200 / $4.800 | $230 / $1.100 / $4.800 | %41 |
+| Büyük ikramiye | $600 / $1.500 / $5.000 | $400 / $1.900 / $8.500 | %72 |
+| Ünlüye ikram | $150 / $400 / $1.000 | $90 / $400 / $1.800 | %16 |
+| Senet | $100 / $250 / $800 | $50 / $250 / $1.100 | %9 |
+| Kafile indirimi | $60 / $150 / $450 | $35 / $160 / $700 | %6 |
+| Hasan Amca'nın parası | $60 / $120 / $200 | $40 / $190 / $850 | %7 |
+| Fiyat kırma, derbi ekranı | $50 / $300 / $1.200 | $60 / $270 / $1.200 | %10 |
+| Rakibe karşı reklam | $200 / $1.200 / $4.800 | $240 / $1.100 / $4.800 | %42 |
+| Günlük kampanya, gazeteciyi susturma | $100 / $600 / $2.400 | $120 / $550 / $2.400 | %21 |
+| "Orası hileli" ilanı | $60 / $350 / $1.400 | $70 / $325 / $1.400 | %12 |
+| Haftanın iddiası | $150 / $900 / $3.600 | $180 / $820 / $3.600 | %31 |
+| Bedava çay (1. ve 2. mekân) | $40 / $250 | $55 / $270 | %10 |
+
+### Hedefler
+
+| Hedef | Önce | Sonra | |
+| --- | --- | --- | --- |
+| Borçsuz temkinli 2. mekâna 15-25. gecede geçer (ortanca) | 24 | 24 | tuttu, üst sınıra yakın |
+| Borçsuz temkinli 3. mekâna en az %80 geçer | %93 | %87 | tuttu |
+| Dengeli botta baskınla biten oyun en çok %10 | %4 | %1 | tuttu |
+| Açgözlünün son kasası (ortanca) dengelininkinin 1-2 katı (yeni) | 3,1 katı | 1,6 katı | tuttu |
+| Açgözlünün %20-35'i baskınla biter (yeni) | %28 | %24 | tuttu |
+
+Açgözlü bandının anlamı: yüksek pay hâlâ daha çok kazandırır ama oyunların yaklaşık dörtte biri baskınla biter. Kazancı 2 katı geçerse adil oynamanın anlamı kalmaz, dengelinin altına inerse riski göze almanın.
+
+### Önce ve sonra
+
+Her hücre: önce → sonra.
+
+| Ölçü | Borçsuz temkinli | Temkinli | Dengeli | Açgözlü | Dikkatsiz |
+| --- | --- | --- | --- | --- | --- |
+| 2. mekâna geçen | %100 → %99 | %100 → %100 | %99 → %100 | %100 → %99 | %6 → %5 |
+| 2. mekâna geçiş, ortanca gece | 24 → 24 | 20 → 19 | 20 → 20 | 21 → 21 | - |
+| 2. mekâna geçiş, sonra (%10-%90) | 16-45 | 16-26 | 15-29 | 16-27 | 22-57 |
+| 3. mekâna geçen | %93 → %87 | %97 → %98 | %93 → %95 | %80 → %72 | %0 → %0 |
+| 3. mekâna geçiş, ortanca gece | 41 → 42 | 35 → 34 | 35 → 36 | 39 → 49 | - |
+| 3. mekâna geçiş, sonra (%10-%90) | 30-50 | 27-42 | 28-46 | 36-52 | - |
+| Şehrin bir numarası olan | %73 → %68 | %83 → %90 | %80 → %87 | %74 → %68 | %0 → %0 |
+| 60 geceyi bitiren | %98 → %96 | %98 → %99 | %96 → %99 | %72 → %76 | %1 → %1 |
+| Baskınla biten | %2 → %4 | %2 → %1 | %4 → %1 | %28 → %24 | %72 → %71 |
+| Baskınla biten, sonra (1./2./3. mekân) | %0/%1/%3 | %0/%0/%1 | %0/%0/%1 | %1/%22/%1 | %67/%4/%0 |
+| Hacizle biten (iflas) | %0 → %0 | %0 → %0 | %0 → %0 | %0 → %0 | %27 → %28 |
+| Oyun başına erken kapatılan gece | 4,8 → 4,9 | 7,0 → 7,2 | 8,3 → 8,6 | 0,0 → 0,0 | 0,0 → 0,0 |
+| Oyun başına baskın | 0,7 → 0,6 | 1,2 → 1,0 | 1,5 → 1,7 | 5,1 → 5,6 | 1,2 → 1,0 |
+| Gece başına kâr, 1. mekân | $423 → $390 | $587 → $589 | $568 → $559 | $782 → $786 | $72 → $51 |
+| Gece başına kâr, 2. mekân | $2.458 → $2.400 | $2.710 → $2.915 | $2.691 → $2.788 | $7.721 → $7.196 | -$121 → $7 |
+| Gece başına kâr, 3. mekân | $7.788 → $8.184 | $10.612 → $11.868 | $12.109 → $10.996 | $23.701 → $16.482 | - |
+| Kumarhanede sahneli gece | %16 → %18 | %29 → %35 | %34 → %29 | %92 → %92 | - |
+| Kumarhanede balinalı gece | %14 → %15 | %29 → %33 | %30 → %28 | %0 → %0 | - |
+| Ünlü şarkıcı, oyun başına | 0,3 → 0,4 | 0,7 → 0,8 | 0,9 → 0,8 | 2,4 → 1,9 | - |
+| Gala, son 15 gece (yapan) | %72 → %69 | %77 → %81 | %74 → %79 | %72 → %76 | - |
+| Geç hedef, son 15 gece (açılan) | %100 → %98 | %100 → %100 | %98 → %100 | %72 → %76 | - |
+| Geç hedef, son 15 gece (bitiren) | %97 → %93 | %100 → %100 | %95 → %100 | %72 → %76 | - |
+| Salonu genişleten | %23 → %22 | %48 → %59 | %51 → %46 | %72 → %69 | - |
+| Son kasa, ortanca | $54.849 → $57.598 | $93.967 → $125.953 | $95.297 → $95.406 | $295.334 → $151.333 | $84 → $68 |
+| Son kasa, sonra (%10-%90) | $16.454 - $198.702 | $44.308 - $345.152 | $32.632 - $379.284 | $2.173 - $304.985 | -$79 - $432 |
+| Sonda itibar / ısı / güven, sonra | 97 / 51 / 85 | 100 / 61 / 94 | 99 / 63 / 92 | 61 / 77 / 8 | 33 / 87 / 20 |
+
+### 12 anlık olay
+
+Oyun başına salonda çıkan simge, "sonra" ölçümü. Personelin çözdüğü iş sayılmaz.
+
+| Olay | Borçsuz temkinli | Temkinli | Dengeli | Açgözlü | Dikkatsiz |
+| --- | --- | --- | --- | --- | --- |
+| 1.1 sarhoş | 1,39 | 3,32 | 3,48 | 6,65 | 0,12 |
+| 1.2 kavga | 4,04 | 4,51 | 6,08 | 5,85 | 0,69 |
+| 1.4 kuyruk | 3,28 | 7,79 | 8,93 | 0,07 | 0,00 |
+| 1.5 çöp | 7,10 | 5,37 | 5,75 | 12,38 | 0,85 |
+| 2.1 bozuk makine | 0,19 | 0,33 | 0,42 | 1,85 | 0,19 |
+| 2.2 takılan çark | 0,48 | 1,52 | 1,27 | 0,68 | 0,00 |
+| 2.5 patlayan boru | 1,70 | 2,85 | 2,75 | 3,14 | 0,15 |
+| 4.1 hileci | 0,00 | 0,02 | 0,61 | 0,00 | 0,00 |
+| 4.3 soygun | 2,10 | 1,79 | 3,37 | 4,23 | 0,24 |
+| 5.2 tanınan polis | 13,54 | 20,88 | 0,00 | 0,00 | 0,00 |
+| 6.2 kapıda VIP | 2,55 | 8,59 | 6,66 | 8,40 | 0,00 |
+| 6.3 büyük ikramiye | 0,14 | 0,36 | 0,35 | 2,67 | 0,00 |
+
+On ikisi de geliyor. #612'de 2.1 neredeyse, 2.2 hiç çıkmıyordu; 5. turun işlerinden sonra ikisi de görünüyor.
+
+### 6.4 "Big win, little cash"
+
+| 6.4 kartı | Borçsuz temkinli | Temkinli | Dengeli | Açgözlü | Dikkatsiz |
+| --- | --- | --- | --- | --- | --- |
+| Geldiği oyun | %2 → %1 | %14 → %9 | %3 → %3 | %5 → %5 | %0 → %0 |
+| Şartı tutan oyun | %100 → %99 | %100 → %100 | %99 → %100 | %100 → %99 | %6 → %5 |
+| Oyun başına kaç kez | 0,03 → 0,01 | 0,20 → 0,12 | 0,05 → 0,04 | 0,06 → 0,05 | 0,00 → 0,00 |
+
+### Göze çarpanlar
+
+- **Açgözlünün kaybı kumarhanede:** 3. mekânda gecelik kârı $23.701'den $16.482'ye indi, sondaki itibarı 84'ten 61'e. 2. mekândaki kârı ($7.196) hâlâ dengelininkinin 2,6 katı; onu orada baskın durduruyor (%22).
+- **Cezanın sertliği ölçülerek seçildi:** aynı itibar kaybı 1. mekânda da işleyince açgözlü bot 2. mekâna geçemedi (40 oyunda %30, daha sert ayarda %0). O yüzden ilk mekânda bedeli yok.
+- **Borçsuz temkinli yine sınıra yakın:** 24. gece, üst sınır 25. 3. mekâna geçişi %93'ten %87'ye indi. 1. mekânı zorlaştıran her değişiklikten sonra bu bot yeniden ölçülmeli.
+- **Dengelinin son kasası arttı:** #612'de $72.534 idi, şimdi $95.406. Artış #652 ayarından önce de vardı ($95.297). #450'nin "kasa eskisinden az olsun" hedefi böylece tutmuyor; bu işte dokunulmadı.
+- **6.4 seyrek:** şart neredeyse her oyunda tutuyor ama kart oyunların en çok %9'unda geliyor.
+- **Şansın payı var:** tohumlar aynı olsa da bir bedel değişince oyunun devamı da değişir. Küçük farklar (birkaç puan) ayarın etkisi sayılmamalı.
+
+## 4. tur sonrası ölçüm (#612)
 
 **Ölçülen sürüm:** `8df7b70` (25 Aralık 2026), bot başına 100 oyun, tohumlar 0-99. 4. turun ([#589](https://github.com/tunadeniz1304/216oyun/issues/589)) ekonomi, hedef, personel, bar, tadilat ve reklam işleri içinde. Kumarhanenin poker masası (#611) da ölçümde. "Önce", aynı tohumlarla alttaki #562 ölçümünün "Sonra" tablosudur.
 
@@ -78,6 +192,22 @@ On biri geliyor. 2.2 (takılan çark) 500 oyunun hiçbirinde çıkmadı: botlar 
 - **Gala borçsuz oyuncuya uzak:** galayı son 15 gecede oyunların %12'sinde yapıyor. Geç hedefler ise her oyunda açılıyor.
 - **2.1 çok seyrek, 2.2 hiç yok:** botlar eşyayı bozulmadan onarıyor. Onarmayan oyuncunun ne kadar gördüğü bu ölçümden çıkmaz.
 - **Açgözlünün son kasası 2,4 katına çıktı** ($108.488 → $257.656). Oyunlarının dörtte biri yine baskınla bitiyor. Hedefi olmadığı için dokunulmadı.
+
+## Üç zorluk (#671)
+
+Dengeli bot, zorluk başına 40 oyun, aynı tohumlar 0-39 (25 Aralık 2026). Çarpanlar `Difficulty.cs` içinde.
+
+| | Quiet street | Harbor | Hot summer |
+| --- | --- | --- | --- |
+| Çarpanlar | ısı 0,7 | 1 | ısı 1,4, kira 1,25 |
+| 60 geceyi bitiren | 40 / 40 | 38 / 40 | 29 / 40 |
+| Baskınla biten | 0 | 2 | 10 |
+| 3. mekâna geçen, ortanca gece | 40, 31. gece | 38, 33. gece | 24, 42. gece |
+| Son kasa, ortanca | $322.780 | $129.102 | $27.518 |
+
+2. mekâna üçünde de ortanca 20. gecede geçiliyor: zorluk asıl kulüpten sonra hissediliyor.
+
+Bu tablo #652'den (haksız oyun cezası ve güncel kart bedelleri) önceki kodla ölçüldü; #652'den sonra yeniden ölçülmedi. #652'nin ölçümü Harbor zorluğundadır.
 
 ## Borçsuz temkinli oyuncu ve bot ölçümü (#562)
 
@@ -234,12 +364,14 @@ Kumarhanenin yeni hedefleri, dengeli bot: 7 gece birinci kalan %69, 3 balina ağ
 
 | Hedef | Durum |
 | --- | --- |
-| Dengeli bot 2. mekâna 15-25. gecede geçer | Tutuyor: ortanca 20 (#562) |
-| Temkinli bot 2. mekâna 15-25. gecede geçer | Tutuyor: ortanca 19 (#562) |
-| Borçsuz temkinli bot 2. mekâna 15-25. gecede geçer | Tutuyor ama sınırda: ortanca 24 (#562) |
-| Dengeli bot 3. mekâna 35-45. gecede geçer | Tutuyor: ortanca 38 (#562) |
-| Dengeli oyunun en çok %10'u baskınla biter | Tutuyor: %8 (1./2./3. mekân: %1/%1/%6) |
-| Dengeli botun son kasası eskisinden belirgin az | Tutuyor: ortanca $46.168 (önceki ölçüm $82.551) |
+| Dengeli bot 2. mekâna 15-25. gecede geçer | Tutuyor: ortanca 20 (#652) |
+| Temkinli bot 2. mekâna 15-25. gecede geçer | Tutuyor: ortanca 19 (#652) |
+| Borçsuz temkinli bot 2. mekâna 15-25. gecede geçer | Tutuyor ama sınırda: ortanca 24 (#652) |
+| Dengeli bot 3. mekâna 35-45. gecede geçer | Tutuyor: ortanca 36 (#652) |
+| Dengeli oyunun en çok %10'u baskınla biter | Tutuyor: %1 (1./2./3. mekân: %0/%0/%1, #652) |
+| Açgözlünün son kasası (ortanca) dengelininkinin 1-2 katı | Tutuyor: 1,6 katı, $151.333 ve $95.406 (#652) |
+| Açgözlünün %20-35'i baskınla biter | Tutuyor: %24 (#652) |
+| Dengeli botun son kasası eskisinden belirgin az | **Artık tutmuyor:** ortanca $95.406 (#652); hedef yazılırken $82.551 idi. #652 ayarından önce de $95.297 idi, artış 5. turun işlerinden geliyor |
 | Son 15 gecede geç hedefler açılıyor ve bitiyor | Tutuyor: Dengeli'de %91 açılıp %76 bitiyor (oyun başına toplam 3,2); borçsuz temkinli %81 / %37, Temkinli %99 / %72, Açgözlü %70 / %67 |
 | Son 15 gecede gala gecesi yapılıyor | Tutuyor: Dengeli'nin %40'ı gala yapıyor (oyun başına 0,8); Açgözlü %69 (1,7), Temkinli %18 (0,3), borçsuz temkinli %4 (0,1) |
 | Dikkatsiz bot çoğunlukla kaybeder | Tutuyor: 60 geceyi bitiren %2, %77'si baskınla, %21'i iflasla biter |

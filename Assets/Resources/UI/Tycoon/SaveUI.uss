@@ -38,3 +38,11 @@
 .sv-picker-time { font-size: 18px; color: #5B6B7B; margin: 2px 0 0 0; padding: 0; white-space: normal; }
 .sv-picker-warn { font-size: 18px; color: #A32D3B; margin: 4px 0 0 0; padding: 0; white-space: normal; }
 .sv-pick-btn { min-width: 150px; flex-shrink: 0; margin: 0; padding: 9px 16px; }
+
+/* yeni oyunun zorluğu */
+.sv-level { flex-direction: row; align-items: center; background-color: #FFFFFF; border-width: 2px; border-color: #D8DFE6; border-radius: 11px; padding: 12px 16px; margin-bottom: 10px; }
+.sv-level.main { border-color: #5DB982; }
+.sv-level:hover { background-color: #EAF1F7; border-color: #8FA6BC; }
+.sv-level-name { font-size: 22px; color: #1F2D3B; margin: 0; padding: 0; }
+.sv-level-say { font-size: 18px; color: #4F6072; margin: 2px 0 0 0; padding: 0; white-space: normal; }
+.sv-level-effect { font-size: 18px; color: #22303F; width: 220px; flex-shrink: 0; margin: 0; padding: 0; white-space: normal; -unity-text-align: middle-right; }

@@ -58,7 +58,7 @@ namespace Casino.EditorTools
             Check(Line.StartsWith("Raid risk 8% tonight. Costs $"), $"baskın uyarısı: {Line}");
             for (var e = All("raid"); e.MoveNext();) yield return e.Current;
             G.Set(Stat.Cash, 250, "Test"); yield return 15;
-            Check(Line == "Raid risk 8%. A bribe costs $300, you have $250", $"kaçış parası yok: {Line}");
+            Check(Line == "Raid risk 8%. A bribe costs $400, you have $250", $"kaçış parası yok: {Line}");
             for (var e = All("trapped"); e.MoveNext();) yield return e.Current;
             var gauge = Root.Q("gauge Heat");
             using (var over = PointerEnterEvent.GetPooled()) { over.target = gauge; gauge.SendEvent(over); }

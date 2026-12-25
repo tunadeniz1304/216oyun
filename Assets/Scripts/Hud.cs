@@ -42,7 +42,7 @@ namespace Casino
 
         // ---------- yapı taşları ----------
         VisualElement Panel(string cls, VisualElement parent = null) { var e = new VisualElement(); e.AddToClassList("panel"); e.AddToClassList(cls); (parent ?? root).Add(e); return e; }
-        public static Label Text(string t, string cls) { var l = new Label(Lang.T(t)) { pickingMode = PickingMode.Ignore }; l.AddToClassList(cls); return l; }
+        public static Label Text(string t, string cls) { var l = new Label(Lang.T(t)) { pickingMode = PickingMode.Ignore }; foreach (var c in cls.Split(' ')) l.AddToClassList(c); return l; }
         public static VisualElement Btn(Ico? icon, string text, Action act, string tip = null, string cls = null) { var b = new VisualElement { tooltip = Lang.T(tip) }; b.AddToClassList("btn"); if (cls != null) foreach (var c in cls.Split(' ')) b.AddToClassList(c); if (icon is { } i) b.Add(new Icon(i)); if (text != null) b.Add(Text(text, icon == null ? "hint-text" : "btn-text")); Click(b, () => { Sfx.Play("click"); act(); }); return b; }
         static void Click(VisualElement e, Action act) => e.RegisterCallback<ClickEvent>(_ => act());
 
