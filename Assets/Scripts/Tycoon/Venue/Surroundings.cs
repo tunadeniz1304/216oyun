@@ -13,9 +13,11 @@ namespace Casino.Tycoon
         public static bool Off;
 
         /// Parçaların ne kadarı kendi rengi: zemin, alçak eşya, arkadaki yapılar, ışıklar. Kalanı arka plan.
-        const float Ground = .46f, Props = .66f, Tall = .36f, Glow = .5f;
+        const float Sea = .5f, Ground = .46f, Props = .66f, Tall = .36f, Glow = .5f;
         /// Gece arka plan koyudur, aynı pay fazla parlak kalır: payların bu kadarı kullanılır.
         const float ByNight = .55f;
+        /// Su gece de kendi mavisidir: kulübün ve kumarhanenin kararan arka planı dünyanın kenarı gibi görünmesin (#692).
+        const float SeaByNight = .95f;
         /// Yanan camlar ve lambalar gündüz bu kadar parlar.
         const float GlowByDay = .45f;
 
@@ -24,7 +26,7 @@ namespace Casino.Tycoon
         GameObject root;
         readonly GameObject[] tall = new GameObject[4];
         readonly List<Light> lamps = new();
-        readonly List<(Material mat, float share)> faded = new();
+        readonly List<(Material mat, float share, float night)> faded = new();
         Material glow;
         StreetLife life;
         Color glowColor;
@@ -50,7 +52,7 @@ namespace Casino.Tycoon
         void Clear()
         {
             if (root) Destroy(root);
-            foreach (var (m, _) in faded) Destroy(m);
+            foreach (var (m, _, _) in faded) Destroy(m);
             if (glow) Destroy(glow);
             faded.Clear();
             lamps.Clear();
@@ -70,6 +72,7 @@ namespace Casino.Tycoon
             glowColor = glow.GetColor(Base);
             Material ground = Faded(Ground), props = Faded(Props);
             Spawn("Ground", site.ground, ground);
+            Spawn("Water", site.water, Faded(Sea, SeaByNight));
             Spawn("Props", site.props, props);
             var far = Faded(Tall);
             for (int i = 0; i < 4; i++) tall[i] = site.tall[i].Empty ? null : Spawn("Tall" + i, site.tall[i], far);
@@ -89,10 +92,10 @@ namespace Casino.Tycoon
         }
 
         /// Backdrop.mat, Palette'in ışıması açık hâli (CasinoSetup üretir): kendi rengi share kadar kısılır, eksiği arka planın rengi ışıma olarak tamamlar.
-        Material Faded(float share)
+        Material Faded(float share, float night = ByNight)
         {
             var m = Instantiate(Resources.Load<Material>("Mats/Backdrop"));
-            faded.Add((m, share));
+            faded.Add((m, share, night));
             return m;
         }
         GameObject Spawn(string name, MeshKit kit, Material m)
@@ -111,9 +114,9 @@ namespace Casino.Tycoon
             if (!IsoCamera.I) return;
             var bg = IsoCamera.I.cam.backgroundColor.linear;
             night = Mathf.MoveTowards(night, Mood.I && !Mood.I.day ? 1 : 0, Time.unscaledDeltaTime * .9f);
-            foreach (var (m, day) in faded)
+            foreach (var (m, day, dark) in faded)
             {
-                float share = day * Mathf.Lerp(1, ByNight, night), g = Mathf.LinearToGammaSpace(share);
+                float share = day * Mathf.Lerp(1, dark, night), g = Mathf.LinearToGammaSpace(share);
                 m.SetColor(Base, new Color(g, g, g));
                 m.SetColor(Emission, bg * (1 - share));
             }

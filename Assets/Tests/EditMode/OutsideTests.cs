@@ -83,9 +83,8 @@ namespace Casino.Tests
             return StreetLife.Of(root, s, m, m, Resources.Load<Material>("Mats/Glow"), walls);
         }
 
-        [Test] public void Market_and_coast_move_and_the_harbour_is_left_to_the_street()
+        [Test] public void Market_and_coast_move()
         {
-            Assert.IsNull(Life(District.Harbor));
             foreach (var d in new[] { District.Market, District.Coast })
             {
                 var life = Life(d); Assert.AreEqual(1, life.Cars, "ilk araba hemen yolda"); var was = life.Places().ToArray(); life.Step(.05f); var far = new float[was.Length]; for (int i = 0; i < 20; i++) { life.Step(.05f); int n = 0; foreach (var at in life.Places()) { far[n] = Mathf.Max(far[n], (at - was[n]).magnitude); n++; } } // yolun sonundan dönen yaya başladığı yere yakın bitirebilir: en uzağına bakılır
