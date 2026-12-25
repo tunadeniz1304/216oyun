@@ -98,7 +98,7 @@ namespace Casino.Tycoon
         static string CostOf(string why)
         {
             if (why is Costs.Rent or Costs.Wages or Costs.Power) return why;
-            if (why == StarNight.Fee) return why; // yalnız tutulduğu gece, kendi satırında
+            if (why is StarNight.Fee or LateGoals.GalaName or NightReport.Adverts) return why; // yalnız ödendiği gece, kendi satırında
             if (why is "Maintenance" or "Repairs") return Upkeep;
             if (why is CityNights.HotelCut or CityNights.HotelVan) return Deals; // her gece ödenir (9.6)
             if (!titles.TryGetValue(why, out var id)) return null;
@@ -137,6 +137,7 @@ namespace Casino.Tycoon
             ["upkeep"] = new[] { "Old things ask for money every night. So do I, but I ask nicely.", "Fix it early or pay for it late. You paid for it late." },
             ["deals"] = new[] { "Everyone had a hand out tonight, and you filled them all.", "Paying people to look away is still a bill. Add it up." },
             ["star"] = new[] { "You paid a fortune for one song. I must admit, I hummed it home.", "Fame costs more than whisky, and it is gone by morning." },
+            ["crowd"] = new[] { "You paid to fill the room, and the room did not pay you back.", "A crowd you buy goes home at dawn. The bill stays here." },
             ["trouble"] = new[] { "Trouble has a price, and tonight you paid it.", "The tables did their job. The rest of the night did not." },
             ["good"] = new[] { "A good night. Count it twice, then hide it.", "Now that is a till. Do not let it make you brave.", "I have waited years to see a drawer this full." },
             ["calm"] = new[] { "A little more than coffee money. That is how it starts.", "Nothing broke and nobody cried. I call that a good night.", "Slow and steady. The house always has time." },
@@ -198,6 +199,7 @@ namespace Casino.Tycoon
                 ReportSheet.Upkeep => "upkeep",
                 ReportSheet.Deals => "deals",
                 StarNight.Fee => "star",
+                LateGoals.GalaName or NightReport.Adverts => "crowd",
                 _ => "trouble"
             };
         }

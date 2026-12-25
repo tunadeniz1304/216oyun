@@ -140,7 +140,6 @@ namespace Casino.Tycoon
                 ListPeople();
                 return;
             }
-            bool any = false;
 
             foreach (var o in e.Text.options)
             {
@@ -150,11 +149,10 @@ namespace Casino.Tycoon
                 else if (e.WhyNot(o.key) is { } why) c.why = why != "" ? why : o.needs ?? "Not possible now";
                 else if (c.cost > 0 && c.cost > G.Cash && !e.OnCredit(o.key)) c.why = "Not enough cash";
 
-                if (c.why == null) any = true;
                 Card.choices.Add(c);
             }
-            Card.stuck = !any;
             if (Given(e) is { } given) Keep(given.key);
+            Card.stuck = !Card.choices.Exists(c => c.why == null); // en sonda: açık seçenek kalmayan kart her zaman bırakılabilir (#596)
         }
 
         // ---------- gece verilen cevap ----------
