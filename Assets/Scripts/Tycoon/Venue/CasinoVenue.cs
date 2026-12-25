@@ -25,18 +25,18 @@ namespace Casino.Tycoon
         public static void Upgrade(VenueData v) { if (v.tier == 3) VenueKit.Upgrade(v, Hall(), Carpet); }
 
         // ---------- deneme ----------
-        /// Salonda on oyunun hepsi; kapının bir yanında kasa bankosu ve çip vitrini, öbür yanında halılı dinlenme köşesi, köşelerde mermer sütunlar (#555).
+        /// Salonda on oyunun hepsi; kapının bir yanında çip vitrini ve otelin sundurması örtmesin diye ondan uzakta kasa bankosu (#647), öbür yanında halılı dinlenme köşesi, köşelerde mermer sütunlar (#555).
         /// F1 menüsü ve CasinoGallery kullanır.
         static readonly (string type, float x, float z, float rot, float len)[] Crowded =
         {
-            ("slot", -9.4f, 6.4f, 0, 7), ("slot", -3.8f, 6.4f, 0, 7), ("rocket", 0f, 6.4f, 0, 0), ("rocket", 1.1f, 6.4f, 0, 0), ("mines", 2.2f, 6.4f, 0, 0), ("mines", 3.3f, 6.4f, 0, 0),
+            ("slot", -9.05f, 6.4f, 0, 7), ("slot", -3.45f, 6.4f, 0, 7), ("rocket", 0f, 6.4f, 0, 0), ("rocket", 1.1f, 6.4f, 0, 0), ("mines", 2.2f, 6.4f, 0, 0), ("mines", 3.3f, 6.4f, 0, 0),
             ("videopoker", 4.8f, 6.4f, 0, 0), ("videopoker", 5.9f, 6.4f, 0, 0), ("videopoker", 7f, 6.4f, 0, 0), ("videopoker", 8.1f, 6.4f, 0, 0), ("videopoker", 9.2f, 6.4f, 0, 0),
             ("fortune", 12.3f, 4.2f, 90, 0),
             ("roulette", -8.2f, 3.2f, 0, 4), ("roulette", -3f, 3.2f, 0, 4), ("roulette", 2.2f, 3.2f, 0, 4), ("roulette", 7.4f, 3.2f, 0, 4),
             ("blackjack", -8.2f, -.1f, 0, 3), ("blackjack", -3f, -.1f, 0, 3), ("blackjack", 2.2f, -.1f, 0, 3), ("blackjack", 7.4f, -.1f, 0, 3),
             ("roulette", -8.2f, -3.6f, 0, 4), ("barbut", -3f, -3.6f, 0, 3), ("hilo", 2.2f, -3.6f, 0, 2.4f), ("poker", 7.4f, -3.6f, 0, 0),
             ("barbut", 11.8f, .6f, 90, 2.4f), ("hilo", 11.8f, -3f, 90, 2.2f),
-            ("cashier", -12.5f, 3.6f, 270, 0), ("chips", -13f, 6.3f, 270, 0),
+            ("cashier", -12.5f, 4.5f, 270, 0), ("chips", -13f, 2.05f, 270, 0),
             ("rug", -11.9f, -4f, 90, 0), ("sofa", -13f, -4f, 270, 0), ("coffee", -11.95f, -4f, 90, 0), ("armchair", -10.95f, -3.4f, 90, 0), ("armchair", -10.95f, -4.6f, 90, 0),
             ("plant", -13.1f, -2.4f, 0, 0), ("plant", -13.1f, -5.6f, 0, 0), ("chandelier", -5.6f, 1.5f, 0, 0), ("chandelier", 4.8f, 1.5f, 0, 0),
             ("column", -5.6f, -1.9f, 0, 0), ("column", -.4f, -1.9f, 0, 0), ("column", 4.8f, -1.9f, 0, 0), ("rope", -10.9f, 1.4f, 0, 0),

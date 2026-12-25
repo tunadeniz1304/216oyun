@@ -45,6 +45,57 @@ namespace Casino.EditorTools
             for (var e = Near("look_night"); e.MoveNext();) yield return e.Current;
         }
 
+        /// Kasa bankosu, kasiyerleri ve yan yana slot sıraları: önce kumarhane, sonra kulüp (#647).
+        public static void Cage() => PlayGallery.Run("KUMARHANE KASA", CageOnly);
+
+        static IEnumerator CageOnly()
+        {
+            for (var e = ToTheCasino(); e.MoveNext();) yield return e.Current;
+            G.Find<Rooms>().OpenAll();
+            Check(CasinoVenue.Furnish(G) == 0, "eşyaların hepsi sığmadı");
+            for (var e = Night(); e.MoveNext();) yield return e.Current;
+            Root.style.display = DisplayStyle.None;
+            var bank = W.items.Values.First(i => i.data.type == "cashier");
+            // müşteri gece bankoya uğramadan çıkıyor (SendOut): resim için oturanlardan her gişeye biri konur
+            var windows = bank.seats.Where(s => s.spec.kind == SeatKind.Stand).ToList();
+            var guests = Crowd.I.all.Where(a => a.role == Role.Guest && a.Seated).Take(windows.Count).ToList();
+            for (int i = 0; i < guests.Count; i++) { guests[i].seat.user = null; guests[i].StartAt(windows[i]); }
+            yield return 30;
+            Hud.I.SetSpeed(0);
+            foreach (var w in windows) Check(bank.seats.Any(s => s.spec.kind == SeatKind.Cashier && s.user && s.user.Using && s.spec.pos.x == w.spec.pos.x), $"{w.spec.pos.x:0.0} gişesinde kasiyer yok");
+            foreach (var s in bank.seats) Debug.Log($"KUMARHANE KASA koltuk {s.spec.kind} x {s.spec.pos.x:0.0}: {(s.user ? s.user.role + " " + s.user.StateName : "boş")}");
+            for (int turn = 0; turn < 4; turn++)
+            {
+                yield return At(Ground(bank.transform.position + Vector3.up * .9f), 1.9f);
+                Shot("cage_" + turn);
+                IsoCamera.I.Turn(1);
+            }
+            yield return At(Ground(bank.transform.position + Vector3.up * .9f), 5.5f);
+            Shot("cage_far");
+            yield return At(Ground(new Vector3(-6.6f, .8f, 6.4f)), 3.3f);
+            Shot("cage_slots");
+            IsoCamera.I.Frame();
+            yield return Quiet;
+            Shot("cage_full");
+            Hud.I.SetSpeed(1);
+
+            GameRunner.I.StartNew();
+            yield return 5;
+            Check(G.Find<Moving>().Jump(2) == null, "kulübe geçilemedi");
+            IntroStage.I.End();
+            Hud.I.SetSpeed(1);
+            G.Set(Stat.Cash, 80000, "Test");
+            yield return 5;
+            Check(ClubVenue.Furnish(G) == 0, "kulüp sığmadı");
+            for (var e = Night(); e.MoveNext();) yield return e.Current;
+            yield return At(Ground(new Vector3(-.3f, .8f, 5.4f)), 6);
+            Shot("cage_club");
+            foreach (float x in new[] { -7.2f, 6.7f }) { yield return At(Ground(new Vector3(x, .8f, 5.4f)), 2.4f); Shot("cage_club" + (x < 0 ? "_left" : "_right")); }
+            Root.style.display = DisplayStyle.Flex;
+        }
+        /// Havadaki noktanın kamerada üstüne düştüğü zemin: kamera zemindeki bir noktaya bakar.
+        static Vector3 Ground(Vector3 at) { var f = Quaternion.Euler(IsoCamera.Pitch, IsoCamera.I.Yaw, 0) * Vector3.forward; return at - f * (at.y / f.y); }
+
         /// Dolu gecenin kare süresi, baskın ve tünelden kaçış.
         public static void Raid() => PlayGallery.Run("KUMARHANE BASKIN", RaidOnly);
 
