@@ -65,7 +65,7 @@ namespace Casino.Tycoon
         {
             m.Button("Place the new items", () => { if (!GameMode.Building) { Hud.I.Toast("Only by day"); return; } int left = 0; foreach (var def in Catalog.All) if (def.houseEdge && !Gift(def)) left++; if (left > 0) Hud.I.Toast($"No room for {left} of them"); });
             m.Button("Place a poker table", () => { m.Toggle(); if (TryPoker() is { } why) Hud.I.Toast(why); });
-            m.Row("Prices here", () => string.Join(", ", HouseEdge.Games.Where(x => ItemStats.Of(x.key) is { } r && r.club + r.casino > 2).Select(x => $"{x.name} {Lang.Money(ItemStats.Price(Catalog.Get(x.key).NewData()))}")));
+            m.Row("Prices here", () => string.Join(", ", HouseEdge.Games.Where(x => ItemStats.Of(x.key) is { } r && r.casino > 1).Select(x => $"{x.name} {Lang.Money(ItemStats.Price(Catalog.Get(x.key).NewData()))}")));
             m.Button("Drop litter", () => Litter.Drop(Random.Range(0, Litter.Kinds))); m.Button("Clean the floor", Litter.Clear);
         }
 

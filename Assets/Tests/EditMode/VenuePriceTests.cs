@@ -47,22 +47,28 @@ namespace Casino.Tests
             Assert.Less(Price("hilo", 1) + Price("barbut", 1), 1500, "başlangıç parası ikisine yeter");
         }
 
-        [Test] public void No_table_pays_for_itself_in_two_nights_later_on([Values(2, 3)] int tier)
+        [Test] public void No_casino_table_pays_for_itself_in_two_nights()
         {
-            foreach (var type in new[] { "hilo", "barbut", "fortune", "blackjack" })
+            foreach (var type in new[] { "hilo", "barbut", "fortune", "blackjack", "poker" })
             {
-                float nights = Nights(type, tier);
-                TestContext.Out.WriteLine($"{tier}. mekân {type}: {Price(type, tier):0} dolar, {nights:0.0} gece");
+                float nights = Nights(type, 3);
+                TestContext.Out.WriteLine($"kumarhane {type}: {Price(type, 3):0} dolar, {nights:0.0} gece");
                 Assert.That(nights, Is.InRange(2.1f, 6.5f), type);
             }
+        }
+
+        /// Kulübe taşınanın kasası boştur: ilk masalarını ucuz oyunlarla kurar. Bunlar orada pahalıyken borçsuz bot tek masayla takılıp kalıyordu (docs/DENGE.md).
+        [Test] public void Starter_tables_stay_cheap_until_the_casino()
+        {
+            foreach (var r in ItemStats.All) Assert.AreEqual(Price(r.key, 1), Price(r.key, 2), r.key);
+            Assert.AreEqual(ItemStats.CheapestTable(1), ItemStats.CheapestTable(2));
         }
 
         [Test] public void Prices_only_grow_with_the_venue()
         {
             foreach (var r in ItemStats.All)
             {
-                Assert.That(r.club, Is.GreaterThanOrEqualTo(1), r.key);
-                Assert.That(r.casino, Is.GreaterThanOrEqualTo(r.club), r.key);
+                Assert.That(r.casino, Is.GreaterThanOrEqualTo(1), r.key);
             }
             Assert.Less(Price("barbut", 3), Price("roulette", 3), "ucuz oyun yine ucuz oyundur");
         }
@@ -86,7 +92,7 @@ namespace Casino.Tests
         [Test] public void The_till_pays_and_returns_the_price_of_this_venue([Values(1, 2, 3)] int tier)
         {
             var g = At(tier);
-            int price = new[] { 600, 1500, 2400 }[tier - 1];
+            int price = (int)Price("barbut", tier);
             var d = Put(g, "barbut");
             Assert.AreEqual(20000 - price, g.Cash);
             Assert.AreEqual(price, Costs.SalePrice(d), "aldığı gün tam fiyatına döner");
