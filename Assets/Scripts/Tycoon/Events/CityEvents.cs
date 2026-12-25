@@ -7,10 +7,10 @@ namespace Casino.Tycoon
     public static class CityTuning
     {
         // 9.1 derbi
-        public static readonly int[] Screen = { 50, 300, 1200 };      // mekâna göre
+        public static readonly int[] Screen = { 60, 270, 1200 };      // mekâna göre
         public const float DerbyDemand = .6f;
         // 9.2 gazeteci (öneri)
-        public static readonly int[] Hush = { 100, 600, 2400 };       // mekâna göre, 2. mekândan gelir
+        public static readonly int[] Hush = { 120, 550, 2400 };       // mekâna göre, 2. mekândan gelir
         public const float InterviewDemand = 1.25f;
         public const int InterviewNights = 3, InterviewHeat = 10, DoorReputation = 3;
         // 9.3 Necmi'nin dersi

@@ -17,10 +17,10 @@ namespace Casino.Tycoon
         // 3.3 ortak krupiye: ikisi birlikte bu kadar katını alır
         public const int PartnerTimes = 2;
         // 3.4 hırpalayan fedai
-        public static readonly int[] Doctor = { 60, 350, 1400 };      // mekâna göre, gecelik kârın ~%12'si (#547)
+        public static readonly int[] Doctor = { 70, 325, 1400 };      // mekâna göre, gecelik kârın ~%12'si (#652)
         public const int RoughReputation = 4, RoughHeat = 6;
         // 3.5 avans: yedek parça bu kadar gece arızayı azaltır
-        public static readonly int[] Parts = { 75, 450, 1800 };       // mekâna göre, gecelik kârın ~%16'sı (#547)
+        public static readonly int[] Parts = { 90, 420, 1800 };       // mekâna göre, gecelik kârın ~%15'i (#652)
         public const int PartsNights = 7;
         public const float PartsBreakdown = .5f;
 
