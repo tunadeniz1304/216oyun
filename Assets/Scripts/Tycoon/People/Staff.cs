@@ -52,6 +52,8 @@ namespace Casino.Tycoon
             public bool gotApprentice;
             public List<Worker> workers = new();
             public List<Candidates> pools = new();
+            /// Hasan Amca'nın ayrılırkenki hâli (#593). who boşsa hiç ayrılmadı; eski kayıtta da boştur.
+            public Worker hasan = new();
         }
 
         [Serializable] public class Candidates { public string role; public List<Worker> list = new(); public bool filled; }
@@ -113,6 +115,7 @@ namespace Casino.Tycoon
         /// Seçilmeyen, eski mekânda masasının başında kalır. Gelenin masası yoktur: numarası eski salonun masasıydı.
         public override void MovingOut(VenueData old)
         {
+            Remember(Data.workers.Find(w => w.who == Worker.Hasan));
             old.people.AddRange(Data.workers.FindAll(w => !coming.Contains(w)));
             Data.workers.RemoveAll(w => !coming.Contains(w));
             foreach (var w in Data.workers) w.table = 0;
@@ -129,8 +132,7 @@ namespace Casino.Tycoon
 
         public override void DayStart()
         {
-            Data.pools.Clear();
-            foreach (var r in StaffTuning.Roles) Pool(r);
+            foreach (var r in StaffTuning.Roles) Morning(r);
             Changed?.Invoke();
         }
 
@@ -149,9 +151,11 @@ namespace Casino.Tycoon
         // ---------- adaylar ----------
         public IReadOnlyList<Worker> Pool(Role r) => PoolOf(r).list;
 
+        string KeyOf(Role r) => r == Role.Singer && NeedsPianist ? "Pianist" : r.ToString();
+
         Candidates PoolOf(Role r)
         {
-            string key = r == Role.Singer && NeedsPianist ? "Pianist" : r.ToString();
+            string key = KeyOf(r);
             var pool = Data.pools.Find(p => p.role == key);
             if (pool == null)
             {
@@ -161,6 +165,19 @@ namespace Casino.Tycoon
             }
             else if (!pool.filled && pool.list.Count < StaffTuning.Candidates) Refill(pool, r);
             return pool;
+        }
+
+        /// Sabah boş yerler dolar. Boş yer yoksa yalnız en eski aday gider, yerine yenisi gelir: iyi aday bedavaya her gün aranmasın,
+        /// ama hızlı büyüyen salon da krupiyesiz kalmasın (#593). Hepsini değiştirmek ilan ister.
+        void Morning(Role r)
+        {
+            var old = Data.pools.Find(p => p.role == KeyOf(r));
+            if (old != null)
+            {
+                if (old.list.Count >= StaffTuning.Candidates) old.list.RemoveAt(0);
+                old.filled = false;
+            }
+            Pool(r);
         }
 
         void Refill(Candidates pool, Role r)
@@ -268,14 +285,27 @@ namespace Casino.Tycoon
             return w;
         }
 
-        /// Hasan Amca garson olarak işe girer. Garson alınamıyorsa null.
+        /// Hasan Amca ayrılırken yeteneği, zammı ve sadakati saklanır: dönünce kaldığı yerden sürer (#593).
+        void Remember(Worker w)
+        {
+            if (w?.who == Worker.Hasan) Data.hasan = new Worker { who = w.who, role = w.role, skill = w.skill, loyalty = w.loyalty, raise = w.raise };
+        }
+        Worker OldHasan => Data.hasan?.who == Worker.Hasan ? Data.hasan : null;
+
+        /// Hasan Amca bugün işe girse gecelik maaşı.
+        public int HasanWage => OldHasan is { } old ? WageFor(old, old.skill, Tier) : StaffTuning.Wage(Role.Waiter, HasanTuning.Skill, Tier);
+
+        /// Hasan Amca garson olarak işe girer. Daha önce çalıştıysa kaldığı yerden başlar. Garson alınamıyorsa null.
         public Worker HireHasan()
         {
             if (WhyLocked(Role.Waiter) != null) return null;
-            var w = NewWorker(Role.Waiter, HasanTuning.Skill);
+            var old = OldHasan;
+            var w = NewWorker(Role.Waiter, old?.skill ?? HasanTuning.Skill);
             w.who = Worker.Hasan;
             w.name = "Hasan Amca";
-            w.loyalty = HasanTuning.Loyalty;
+            w.loyalty = old?.loyalty ?? HasanTuning.Loyalty;
+            w.raise = old?.raise ?? 0;
+            w.wage = HasanWage;
             w.hired = G.Night;
             Data.workers.Add(w);
             Changed?.Invoke();
@@ -298,6 +328,7 @@ namespace Casino.Tycoon
         public void Fire(Worker w)
         {
             if (!Data.workers.Remove(w)) return;
+            Remember(w);
             // Son krupiye aynı gün kovulup havuz boşaldıysa aynı kişi geri konur: yeni aday üretmeden kilitlenme önlenir.
             if (!w.apprentice && w.hired == G.Night && w.Role == Role.Dealer && Count(Role.Dealer) == 0)
             {
@@ -409,6 +440,7 @@ namespace Casino.Tycoon
             if (WhyNotTrain(w) != null) return false;
             G.Add(Stat.Cash, -TrainPrice(w), "Staff training");
             AddSkill(w, 1);
+            AddLoyalty(w, StaffTuning.TrainLoyalty);
             return true;
         }
 
@@ -435,7 +467,11 @@ namespace Casino.Tycoon
                 w.loyalty = Mathf.Max(1, w.loyalty - 1);
                 if (least == null || w.loyalty < least.loyalty) least = w;
             }
-            if (least != null && least.loyalty == 1 && G.Dice("quit").NextDouble() < StaffTuning.QuitChance) Data.workers.Remove(least);
+            if (least != null && least.loyalty == 1 && G.Dice("quit").NextDouble() < StaffTuning.QuitChance)
+            {
+                Data.workers.Remove(least);
+                Remember(least);
+            }
             else least = null;
             Changed?.Invoke();
             return least;
