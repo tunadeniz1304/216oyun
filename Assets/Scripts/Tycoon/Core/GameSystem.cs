@@ -32,6 +32,8 @@ namespace Casino.Tycoon
         public virtual void Tick(float dt) { }
         /// Gece bitti, rapor açılmadan önce. Kira, maaş, ısı gibi gece sonu hesapları burada.
         public virtual void NightEnd(NightReport report) { }
+        /// Bütün sistemlerin NightEnd'i bitti: gecenin gelirleri ve giderleri yazıldı, kasa belli. Yalnız kasanın son hâline bakan işler için (#687).
+        public virtual void NightDone(NightReport report) { }
 
         // ---------- sorular ----------
         /// Ortak değerlere katkı: m.Add(Mod.Comfort, 5, "Cleaner").

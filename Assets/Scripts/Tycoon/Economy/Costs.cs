@@ -32,7 +32,7 @@ namespace Casino.Tycoon
         /// Eksik ödenen maaşın rapordaki cümlesi de bununla başlar.
         public const string NotPaid = "Wages were not paid";
 
-        /// Oda kirasından (Rooms), bakım fonundan (Wear) ve olaylardan (Events) sonra: maaşa kalan para belli olsun.
+        /// Bakım fonundan (Wear), olaylardan (Events) ve borç taksidinden (Debt, 38) sonra: maaşa kalan para belli olsun.
         public override int Order => 40;
 
         LayoutData Hall => G.Venue?.hall;
@@ -125,25 +125,38 @@ namespace Casino.Tycoon
 
         public override void NightEnd(NightReport report)
         {
-            // Rooms odaların payını aynı adla az önce yazdı, burası kalanını ekler: raporda tek kira satırı olur
-            float paid = 0;
-            foreach (var l in report.lines) if (l.stat == Stat.Cash && !l.day && l.why == Rent) paid -= l.amount;
-            G.Add(Stat.Cash, paid - RentDue, Rent);
+            // mekânın ve odaların kirası birlikte: oda kirası da borç taksidinden önce kesilmez (#687)
+            G.Add(Stat.Cash, -RentDue, Rent);
             G.Add(Stat.Cash, -PowerDue, Power);
             report.power = PowerUsers();
-            PayWages(report);
+            wagesLeft = wagesTonight = WagesDue;
+            PayWages();
         }
 
-        void PayWages(NightReport report)
+        /// Bu gecenin maaşları ve daha ödenmeyen kısmı. Gece sonunda bir kerede başlar ve biter, kayda girmez.
+        int wagesTonight, wagesLeft;
+
+        /// Kalan maaşa kasada ne varsa verir: kasa bir dolar eksik diye bütün maaşlar bedavaya gelmesin.
+        /// Geç hedef ve bahis ikramiyeleri maaştan sonra gelir, çünkü gecenin kârına bakarlar. Eksik kalan maaş onlar geldikçe tamamlanır (#687).
+        internal void PayWages()
         {
-            int due = WagesDue;
-            if (due <= 0) return;
-            // kasa bir dolar eksik diye bütün maaşlar bedavaya gelmesin: ne varsa verilir
-            int paid = Mathf.Clamp(Mathf.FloorToInt(G.Cash), 0, due);
-            if (paid > 0) G.Add(Stat.Cash, -paid, Wages);
-            if (paid == due) return;
+            int paid = Mathf.Clamp(Mathf.FloorToInt(G.Cash), 0, wagesLeft);
+            if (paid <= 0) return;
+            wagesLeft -= paid;
+            G.Add(Stat.Cash, -paid, Wages);
+        }
+
+        /// Gecenin bütün parası geldi. Maaş hâlâ eksikse çalışanlar şimdi küser.
+        public override void NightDone(NightReport report)
+        {
+            if (lateMoney) G.Add(Stat.Cash, LateMoney, "Dev menu");
+            lateMoney = false;
+            PayWages();
+            bool none = wagesLeft == wagesTonight;
+            if (wagesLeft <= 0) return;
+            wagesLeft = 0;
             var gone = People.Unpaid();
-            report.notes.Add(NotPaid + (paid > 0 ? " in full" : "") + ". Your people are less loyal.");
+            report.notes.Add(NotPaid + (none ? "" : " in full") + ". Your people are less loyal.");
             if (gone != null) report.notes.Add($"{gone.name} quit.");
         }
 
@@ -192,11 +205,15 @@ namespace Casino.Tycoon
         // ---------- ekran ve deneme ----------
         public override void BuildUI(TycoonHud hud) => ShortView.Attach(hud, this, G);
 
+        const int LateMoney = 5000;
+        bool lateMoney;
+
         public override void Dev(DevMenu m)
         {
             m.Row("Costs tonight", () => $"{Lang.Money(RentDue)} + {Lang.Money(PowerDue)} + {Lang.Money(WagesDue)} + {Lang.Money(UpkeepDue)} + {Lang.Money(DealsDue)}");
             m.Row("Biggest bet and win", () => $"{Lang.Money(BiggestBet)}, {Lang.Money(BiggestWin)}");
             m.Button("Cash below zero (−$500)", () => G.Set(Stat.Cash, -500, "Dev menu"));
+            m.Button("A $5,000 bonus after wages tonight", () => lateMoney = true);
         }
     }
 }

@@ -18,7 +18,7 @@ namespace Casino.Tycoon
         string shown;
         /// İkinci tıkı beklenen iş: kimin borcu, almak mı kapatmak mı, kaça. null: yok.
         (Lender l, bool pay, int amount)? asked;
-        readonly Dictionary<Lender, Label> clocks = new();
+        readonly Dictionary<Lender, Label> clocks = new(), dues = new();
 
         public static void Attach(TycoonHud hud, Debt debt, Game game)
         {
@@ -51,9 +51,9 @@ namespace Casino.Tycoon
             foreach (var l in lenders)
             {
                 var loan = debt.Of(l);
-                if (loan.left > 0) now += $"{l} {loan.Instalment} {loan.left} {loan.misses} {loan.grace};";
+                if (loan.left > 0) now += $"{l} {loan.Instalment} {loan.left} {loan.misses} {loan.grace} {ByDay} {loan.Due};";
             }
-            if (now == shown) return;
+            if (now == shown) { Dues(); return; }
             shown = now;
             if (now == "")
             {
@@ -67,6 +67,7 @@ namespace Casino.Tycoon
                 panel.AddToClassList("debt");
             }
             panel.Clear();
+            dues.Clear();
             panel.Add(Hud.Text("You owe", "debt-title"));
             foreach (var l in lenders)
             {
@@ -75,7 +76,23 @@ namespace Casino.Tycoon
                 var box = TycoonHud.Box("debt-loan" + (loan.misses >= DebtNumbers.Misses - 1 ? " late" : ""), panel);
                 box.Add(Hud.Text($"{Name(l)}  {Next(loan)}", "debt-next"));
                 box.Add(Hud.Text($"{loan.left} left, missed {loan.misses} of {DebtNumbers.Misses}", "debt-left"));
+                if (ByDay) box.Add(dues[l] = Hud.Text(DueText(loan), "debt-left debt-due"));
                 if (loan.misses == DebtNumbers.Misses - 1) box.Add(Hud.Text("Miss one more and they take your items.", "debt-warn"));
+            }
+        }
+
+        /// Borç yalnız gündüz kapatılır: gece kutuda kapatma tutarı ve faizsiz süre yazmaz.
+        bool ByDay => game.Phase == Phase.Day;
+
+        /// Kutudaki satır: şimdi kapatmanın bedeli ve faizsiz süre. Süre pencere kapalıyken de akar, o yüzden burada da görünür (#687).
+        public static string DueText(Loan loan) => $"Pay it all: {Lang.Money(loan.Due)}" + (loan.free > 0 ? $", no interest for {Mathf.CeilToInt(loan.free)} s" : "");
+
+        void Dues()
+        {
+            foreach (var (l, text) in dues)
+            {
+                string now = DueText(debt.Of(l));
+                if (text.text != now) text.text = now;
             }
         }
 

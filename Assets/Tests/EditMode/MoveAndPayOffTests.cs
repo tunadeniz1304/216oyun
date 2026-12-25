@@ -79,21 +79,21 @@ namespace Casino.Tests
 
         [TestCase(true)] [TestCase(false)] public void Paying_the_bank_off_raises_the_score(bool free)
         {
-            Day(); Assert.IsTrue(debt.Borrow(Lender.Bank, 400));
-            if (!free) debt.Wait(DebtNumbers.FreeSeconds + 1);
+            Day(); Assert.IsTrue(debt.Borrow(Lender.Bank, 400)); Night(); g.NextDay(); debt.Data.score = DebtNumbers.Score; // bir taksit ödendi (#687)
+            if (free) debt.Data.bank.free = 30;
             Assert.IsTrue(debt.PayOff(Lender.Bank));
             Assert.AreEqual(DebtNumbers.Score + DebtNumbers.OnTime, debt.Data.score);
             CollectionAssert.AreEqual(new[] { PaidOff }, Night().good.Where(n => n.Contains("Credit score")));
         }
 
-        [Test] public void Borrowing_and_paying_back_all_day_raises_it_once()
+        [Test] public void Borrowing_and_paying_back_the_same_day_never_raises_it()
         {
             Day();
             for (int i = 0; i < 5; i++) { Assert.IsTrue(debt.Borrow(Lender.Bank, 400)); Assert.IsTrue(debt.PayOff(Lender.Bank)); }
-            Assert.AreEqual(DebtNumbers.Score + DebtNumbers.OnTime, debt.Data.score);
+            Assert.AreEqual(DebtNumbers.Score, debt.Data.score);
             Night(); g.NextDay();
             Assert.IsTrue(debt.Borrow(Lender.Bank, 400)); Assert.IsTrue(debt.PayOff(Lender.Bank));
-            Assert.AreEqual(DebtNumbers.Score + 2 * DebtNumbers.OnTime, debt.Data.score, "ertesi gün yeniden sayılır");
+            Assert.AreEqual(DebtNumbers.Score, debt.Data.score, "ertesi gün de sayılmaz (#687)");
         }
 
         [Test] public void Paying_Riza_off_does_not_touch_the_score()
