@@ -122,6 +122,23 @@ namespace Casino.Tycoon
             }
         }
 
+        /// Bu mekân basamağının sabit hedefleri bitti mi?
+        public bool TierDone(int tier)
+        {
+            foreach (var g in All) if (g.tier == tier && !IsDone(g.key)) return false;
+            return true;
+        }
+
+        /// Orta/geç oyun hedef zinciri bu mekân ve gecede açık mı?
+        /// 2. mekân: 5 sessiz gece bitince ya da orta/son oyunda (ClubOpenNight+).
+        /// 3. mekân: 1 numara olunca, tüm sabit hedefler bitince ya da son 15 gecede (OpenNight+).
+        public bool AllowsLateGoals(int tier, int night)
+        {
+            if (tier < LateGoalNumbers.MinTier) return false;
+            if (tier < LateGoalNumbers.Tier) return IsDone(VenueDefs.FiveQuietNights) || night >= LateGoalNumbers.ClubOpenNight || Open.Count == 0;
+            return night >= LateGoalNumbers.OpenNight || IsDone(NumberOne) || Open.Count == 0;
+        }
+
         // ---------- bitme ve ödül ----------
         bool Finish(Goal goal)
         {
