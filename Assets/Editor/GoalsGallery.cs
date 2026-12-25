@@ -374,7 +374,7 @@ namespace Casino.EditorTools
                         if (cls == "he-window" && e == Panel) continue; // pencere perdenin önünde, panel arkasında
                         Problems.Add($"{name}: {who} ile {cls} üst üste {b} {o.worldBound}");
                     }
-                foreach (var l in e.Query<Label>().ToList().Where(Shown))
+                foreach (var l in e.Query<Label>().ToList().Where(l => Shown(l) && l.GetFirstAncestorOfType<ScrollView>() == null)) // büyük yazıda liste kayar
                 {
                     var box = l.contentRect;
                     bool wraps = l.resolvedStyle.whiteSpace == WhiteSpace.Normal;

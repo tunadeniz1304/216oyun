@@ -24,3 +24,9 @@
 .he-large .btn.short-borrow, .he-large .short-line { flex-shrink: 0; }
 .he-large .move-list { min-height: 60px; }
 .he-large .move-window .side-title { flex-shrink: 0; }
+
+/* kapı düğmesi iki alt çubuğun arasında kalır: gider satırı uzayınca alt satıra geçer */
+.he-large .he-bottom { left: 92px; }
+.he-large .he-bottom .open { max-width: 440px; padding-top: 3px; padding-bottom: 3px; }
+.he-large .he-bottom .open-text { flex-shrink: 1; }
+.he-large .he-bottom .open-sub { white-space: normal; }
