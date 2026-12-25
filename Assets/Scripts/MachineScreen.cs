@@ -100,11 +100,11 @@ namespace Casino
             _ => new() { at = new Vector3(0, 1.08f, .155f), tilt = 14, w = .54f, h = .38f, bulge = .016f, cols = 48, rows = 34 },
         };
 
-        /// round boşsa bekleyen makinenin resmi. t: elin başından beri geçen saniye.
+        /// round boşsa bekleyen makinenin resmi. t: elin başından beri geçen saniye. look: slotun oyunu; ötekilerde bekleme resminin çeşidi (Shapes.ScreenLook), 0 ilk resim.
         public static void Draw(ScreenCanvas c, string type, MachineRound round, float t, int look = 0)
         {
             c.Clear();
-            if (type == "slot") Slot(c, round as SlotRound, t, look); else if (type == "rocket") Rocket(c, round as RocketRound, t); else if (type == "mines") Mines(c, round as MinesRound, t); else Poker(c, round as PokerRound, t);
+            if (type == "slot") Slot(c, round as SlotRound, t, look); else if (type == "rocket") Rocket(c, round as RocketRound, t, look); else if (type == "mines") Mines(c, round as MinesRound, t, look); else Poker(c, round as PokerRound, t, look);
         }
         public static void Off(ScreenCanvas c) { c.Clear(); c.Box(0, 0, c.Cols, c.Rows, Pal.Black, 0); c.Box(c.Cols / 2f - 1, c.Rows / 2f - .5f, 2, 1, Pal.DarkGray); }
 
@@ -170,9 +170,10 @@ namespace Casino
         static readonly string[] FlameA = { "..yyy..", "..oyo..", "...o..." }, FlameB = { "..yyy..", "...o...", "......." };
         static Pal ShipInk(char c) => c switch { 'r' => Pal.GlowRed, 'w' => Pal.LightGray, 'b' => Pal.GlowBlue, 'g' => Pal.Gray, 'y' => Pal.GlowWarm, _ => Pal.Orange };
 
-        static void Rocket(ScreenCanvas c, RocketRound r, float t)
+        static void Rocket(ScreenCanvas c, RocketRound r, float t, int look)
         {
-            float end = r == null ? 0 : End(r), up = r == null ? 0 : Mathf.Max(0, t - Takeoff);
+            // bekleyen makine: her çeşitte roket başka yükseklikte, yıldızlar başka yerde
+            float end = r == null ? 0 : End(r), up = r == null ? look * .19f : Mathf.Max(0, t - Takeoff);
             bool done = r != null && t >= end, boom = done && !r.Won;
             c.Box(0, 0, c.Cols, c.Rows, Pal.Navy, 0); c.Box(15, 0, c.Cols, c.Rows, Pal.Black, 3);
             // yıldızlar aşağı kayar, pist geride kalır
@@ -215,7 +216,7 @@ namespace Casino
         static readonly string[] Gem = { "..g..", ".wgg.", "ggggg", ".ggg.", "..g.." }, Bomb = { "k.k.k", ".kkk.", "kkwkk", ".kkk.", "k.k.k" };
         static Pal MineInk(char c) => c switch { 'g' => Pal.GlowGreen, 'w' => Pal.LightGray, _ => Pal.Black };
 
-        static void Mines(ScreenCanvas c, MinesRound r, float t)
+        static void Mines(ScreenCanvas c, MinesRound r, float t, int look)
         {
             c.Box(0, 0, c.Cols, c.Rows, Pal.Black, 0);
             float end = r == null ? 0 : End(r); bool done = r != null && t >= end;
@@ -226,7 +227,7 @@ namespace Casino
                 float x = i % 5 * 6 + 2, y = i / 5 * 6 + 2.5f; int turn = r == null ? 99 : System.Array.IndexOf(r.order, i);
                 bool mine = r != null && r.mines[i], hit = boom && turn == r.opened - 1;
                 if (hit) { c.Box(x - .5f, y - .5f, 6, 6, Blink(t - end) ? Pal.GlowRed : Pal.GlowWarm, 1); c.Sprite(Bomb, x, y, 1, MineInk, 3); }
-                else if (turn < open) { c.Box(x, y, 5, 5, Pal.GreenDark); c.Sprite(Gem, x, y, 1, MineInk, 3); }
+                else if (turn < open || r == null && look > 0 && (i * 7 + look * 11) % MachineGames.Boxes < 4) { c.Box(x, y, 5, 5, Pal.GreenDark); c.Sprite(Gem, x, y, 1, MineInk, 3); }
                 else if (done && mine) c.Sprite(Bomb, x, y, 1, k => k == 'w' ? Pal.LightGray : Pal.Red, 3);
                 else { c.Box(x, y, 5, 5, Pal.Blue); c.Box(x, y, 5, 1, Pal.CarBlue, 2); c.Box(x + 4, y, 1, 5, Pal.CarBlue, 2); }
             }
@@ -247,10 +248,15 @@ namespace Casino
         };
         static readonly string[] HandText = { "TRY AGAIN", "JACKS OR BETTER", "TWO PAIR", "THREE OF A KIND", "STRAIGHT", "FLUSH", "FULL HOUSE", "FOUR OF A KIND", "STRAIGHT FLUSH", "ROYAL FLUSH" };
 
-        static void Poker(ScreenCanvas c, PokerRound r, float t)
+        /// Bekleyen makinenin gösterdiği eller: sayı, sonra tür (c sinek, d karo, h kupa, s maça).
+        static readonly int[][] Shown = System.Array.ConvertAll(new[] { "As Ks Qs Js Ts", "7c 7d 7h Ks Kh", "9h Tc Jd Qs Kh", "Ac Ad 8s 8h 3c", "2d 5d 8d Jd Kd", "Qs Qh Qd Qc 4h" },
+            hand => System.Array.ConvertAll(hand.Split(' '), x => Ranks.IndexOf(x[0] == 'T' ? PixelFont.Ten : x[0]) << 2 | "cdhs".IndexOf(x[1])));
+
+        static void Poker(ScreenCanvas c, PokerRound r, float t, int look)
         {
             c.Box(0, 0, c.Cols, c.Rows, Pal.CarBlue, 0);
             float end = r == null ? 0 : End(r); bool done = r != null && t >= end;
+            var shown = r == null && look > 0 ? Shown[look % Shown.Length] : null;
             // üstte ödeme tablosu
             c.Box(0, 26, c.Cols, 8, Pal.Navy, 1);
             for (int i = 0; i < 6; i++) { float y = 27 + i % 3 * 2, x = i < 3 ? 3 : 25; c.Box(x, y, 11 - i % 3 * 2, 1, Pal.Yellow, 2); c.Box(x + 15, y, 5, 1, Pal.Yellow, 2); }
@@ -258,10 +264,10 @@ namespace Casino
             {
                 float x = 2 + i * 9; bool held = r != null && (r.held >> i & 1) == 1;
                 bool second = !held && t >= PokerDraw; float from = second ? PokerDraw + .08f + Turn(r, i) * CardGap : .08f + i * CardGap;
-                bool face = r != null && t >= from;
+                bool face = shown != null || r != null && t >= from;
                 if (held && t > .7f) c.Box(x, 23, 8, 1.5f, Pal.GlowWarm, 2);
                 if (!face) { c.Box(x, 9, 8, 13, Pal.LightGray, 2); c.Box(x + 1, 10, 6, 11, Pal.Red, 3); c.Box(x + 2.5f, 12.5f, 3, 6, Pal.Yellow, 4); continue; }
-                int card = second ? r.final[i] : r.dealt[i], suit = card & 3; var ink = suit is 1 or 2 ? Pal.Red : Pal.Black;
+                int card = shown != null ? shown[i] : second ? r.final[i] : r.dealt[i], suit = card & 3; var ink = suit is 1 or 2 ? Pal.Red : Pal.Black;
                 c.Box(x, 9, 8, 13, Pal.LightGray, 2);
                 var rank = PixelFont.Of(Ranks[card >> 2]); c.Sprite(rank, x + 1, 16, 1, _ => ink, 3); c.Sprite(SuitArt[suit], x + 2, 10, 1, _ => ink, 3);
             }

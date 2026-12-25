@@ -29,6 +29,16 @@ namespace Casino.Tycoon
             ["rug"] = (2, Gold), ["rope"] = (0, 0), ["column"] = (0, 0), ["lamp"] = (0, Gold), ["sconce"] = (0, Gold), ["chandelier"] = (0, Gold), ["painting"] = (0, Gold), ["mirror"] = (0, Gold), ["drape"] = (0, Gold),
         };
 
+        /// Hazır düzende yan yana duran makineler birebir kopya olmasın (#605): aynı türün her makinesi sıradaki rengi alır, bitince başa döner.
+        static readonly Dictionary<string, (int a, int b)[]> clubRow = new()
+        {
+            ["rocket"] = new[] { (3, BlackWood), (4, BlackWood), (5, BlackWood) }, ["mines"] = new[] { (1, 0), (4, 0), (2, 0) }, ["videopoker"] = new[] { (3, 0), (1, 0), (4, 0) },
+        };
+        static readonly Dictionary<string, (int a, int b)[]> casinoRow = new()
+        {
+            ["rocket"] = new[] { (0, RedWood), (4, 0), (2, BlackWood) }, ["mines"] = new[] { (3, 0), (0, 0), (1, 0), (2, 0) }, ["videopoker"] = new[] { (0, 0), (1, 0), (2, 0), (4, 0), (3, 0) },
+        };
+
         /// Eşyaların şu anki rengi: 2 kulüp, 3 kumarhane, 1 kahvehane, menü ve eski modlar.
         public static int Look => GameMode.HouseEdge && Game.I?.Venue is { tier: 2 or 3 } v ? v.tier : 1;
 
@@ -43,13 +53,28 @@ namespace Casino.Tycoon
             return d;
         }
 
+        /// Hazır düzendeki eşya. seen: aynı türden kaç makine boyandı? Oyuncunun rengini seçtiği makine olduğu gibi kalır.
+        static ItemData DressRow(ItemData d, Dictionary<string, int> seen)
+        {
+            var rows = Look switch { 2 => clubRow, 3 => casinoRow, _ => null };
+            if (rows == null || !rows.TryGetValue(d.type, out var row)) return Dress(d);
+            seen.TryGetValue(d.type, out int n);
+            seen[d.type] = n + 1;
+            var def = Catalog.Get(d.type);
+            if (d.colA != def.a.def || def.b != null && d.colB != def.b.def) return d;
+            d.colA = row[n % row.Length].a;
+            if (def.b != null) d.colB = row[n % row.Length].b;
+            return d;
+        }
+
         /// Hazır düzenin (VenueKit.Furnish) koyduğu eşyaları mekânın rengine boyar.
         public static void DressAll()
         {
             if (!World.I) return;
             var items = World.I.data.items;
-            if (!Application.isPlaying) { foreach (var d in items) Dress(d); return; } // testte model yeniden kurulamaz, rengi yeter
-            World.I.ReplaceAll(items.Select(d => (old: d, now: Dress(d.Clone()))).Where(x => !x.now.Same(x.old)).Select(x => x.now).ToList());
+            var seen = new Dictionary<string, int>();
+            if (!Application.isPlaying) { foreach (var d in items) DressRow(d, seen); return; } // testte model yeniden kurulamaz, rengi yeter
+            World.I.ReplaceAll(items.Select(d => (old: d, now: DressRow(d.Clone(), seen))).Where(x => !x.now.Same(x.old)).Select(x => x.now).ToList());
         }
 
         /// Hazır düzene duvar eşyası asar. host: -1 arka, -2 sağ, -3 ön, -4 kapı duvarı; u: duvarın ortasından. Konamadıysa 1.

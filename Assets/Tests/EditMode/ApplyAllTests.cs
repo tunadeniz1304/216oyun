@@ -78,7 +78,7 @@ namespace Casino.Tests
             Hall("roulette", "roulette", "blackjack");
             var two = It(2); (two.rot, two.wear, two.broken, two.variant) = (90, 40, true, 1);
             Paint(1, 2, 4); Rule(1, 1);
-            var want = It(2).Clone(); (want.colA, want.colB) = (2, 4); HouseEdge.SetRule(want, 1);
+            var want = It(2).Clone(); (want.colA, want.colB, want.variant) = (2, 4, It(1).variant); HouseEdge.SetRule(want, 1);
             string card = JsonUtility.ToJson(It(3));
             Assert.AreEqual(1, build.ApplyToAll());
             Assert.AreEqual(JsonUtility.ToJson(want), JsonUtility.ToJson(It(2)));
