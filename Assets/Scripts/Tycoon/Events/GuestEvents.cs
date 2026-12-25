@@ -260,7 +260,7 @@ namespace Casino.Tycoon
                 }
                 G.Add(Stat.Trust, -SpecialTuning.LateTrust, why);
                 G.Add(Stat.Reputation, -SpecialTuning.LateReputation, why);
-                report.notes.Add($"You could not pay the big winner {Lang.Money(part)} (-{SpecialTuning.LateTrust} trust, -{SpecialTuning.LateReputation} reputation). {Lang.Money(p.left)} is still owed.");
+                report.notes.Add($"You could not pay the big winner {Lang.Money(part)} ({StatNames.Of(Stat.Trust)} -{SpecialTuning.LateTrust}, reputation -{SpecialTuning.LateReputation}). {Lang.Money(p.left)} is still owed.");
             }
             Show();
         }

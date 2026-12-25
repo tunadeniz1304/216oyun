@@ -1,11 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Casino.Tycoon
 {
-    /// Gece müşteriye tıklayınca kısa bilgi: tipi, keyfi, kazancı.
+    /// Gece müşteriye tıklayınca kısa bilgi: tipi, keyfi ve nedenleri, kazancı.
     public class GuestPanel : GameSystem
     {
         TycoonHud hud;
@@ -28,6 +29,9 @@ namespace Casino.Tycoon
         public static string TitleOf(Guest g) => g.vip && g.kind != GuestType.Whale ? "VIP guest" : Title(g.kind);
         public static string MoodWord(float mood) => mood >= 60 ? "Happy" : mood >= 40 ? "Okay" : "Unhappy";
         public static string Winnings(int net) => (net > 0 ? "+" : "") + Lang.Money(net);
+        /// Keyfe etkisi: "+8", "-12". Etkisi olmayan nedenin sayısı yazılmaz.
+        public static string Points(float p) => Mathf.RoundToInt(p) is var n && n != 0 ? n.ToString("+0;-0") : "";
+        const int Reasons = 2;
         /// Müşteri çıkarmak 2. mekânda açılır: hileci ilk orada gelir.
         public static bool CanThrowOut(int tier) => tier >= 2;
 
@@ -64,6 +68,29 @@ namespace Casino.Tycoon
                 live.Add((label, value));
             }
             Row("Mood", () => MoodWord(g.mood));
+            // keyfin en etkili iki nedeni: boş kalan satır yer kaplamaz
+            var why = Enumerable.Range(0, Reasons).Select(_ =>
+            {
+                var row = TycoonHud.Box("guest-line guest-why", card);
+                Label text = Hud.Text("", "guest-reason"), points = Hud.Text("", "guest-reason");
+                row.Add(text);
+                row.Add(points);
+                return (row, text, points);
+            }).ToArray();
+            void Explain()
+            {
+                var all = GuestMind.Of(g, G.Find<NightShift>()?.Sim?.Plan.comfort ?? 0);
+                for (int i = 0; i < why.Length; i++)
+                {
+                    var (row, text, points) = why[i];
+                    row.style.display = i < all.Count ? DisplayStyle.Flex : DisplayStyle.None;
+                    if (i >= all.Count) continue;
+                    text.text = all[i].text;
+                    points.text = Points(all[i].points);
+                    row.EnableInClassList("bad", all[i].points <= 0);
+                }
+            }
+            Explain();
             Row("Winnings", () => Winnings(g.Net));
             if (CanThrowOut(G.Venue.tier)) card.Add(Hud.Btn(null, officer ? "Show out" : "Throw out", () => ThrowOut(g), null, "guest-out"));
             card.schedule.Execute(() =>
@@ -72,6 +99,7 @@ namespace Casino.Tycoon
                 if (g.why != Leave.None || !G.Find<NightFloor>().BodyOf(g)) { Hide(); return; }
                 if (Officer(g) != officer) { Hide(); Show(g); return; } // kart açıkken tanındı
                 foreach (var (label, value) in live) label.text = value();
+                Explain();
             }).Every(200);
         }
 

@@ -1,13 +1,14 @@
-/* Sabah gazetesi (PaperView). Bütün yazılar gerçek yazı. */
+/* Sabah gazetesi (PaperView), 80'lerin bulvar gazetesi gibi: kırmızı künye, noktalı baskı fotoğraf, sararmış kâğıt (#676). Bütün yazılar gerçek yazı. */
 
 .np-dim { position: absolute; left: 0; right: 0; top: 0; bottom: 0; align-items: center; justify-content: center; background-color: rgba(10, 16, 24, 0.78); }
-.np { width: 820px; padding: 24px 40px 28px 40px; background-color: #F5EFDF; color: #2A2622; border-radius: 3px; scale: 0.2 0.2; rotate: -380deg; opacity: 0; transition-property: scale, rotate, opacity; transition-duration: 0.5s, 0.5s, 0.2s; transition-timing-function: ease-out; }
+.np { width: 820px; padding: 24px 40px 28px 40px; background-color: #EFE4C8; background-image: resource("UI/Tycoon/OldPaper"); background-repeat: repeat repeat; background-size: 512px 512px; color: #2A2622; border-radius: 2px; scale: 0.2 0.2; rotate: -380deg; opacity: 0; transition-property: scale, rotate, opacity; transition-duration: 0.5s, 0.5s, 0.2s; transition-timing-function: ease-out; }
 .np.show { scale: 1 1; rotate: -0.8deg; opacity: 1; }
-.np-mast { font-size: 50px; letter-spacing: 6px; margin: 0; padding: 0; -unity-text-align: middle-center; }
-.np-rule { flex-direction: row; justify-content: space-between; margin: 6px 0 12px 0; padding: 4px 2px; border-top-width: 3px; border-bottom-width: 1px; border-color: #2A2622; }
+.np-mast { font-size: 54px; letter-spacing: 3px; margin: 0; padding: 2px 0 6px 0; -unity-text-align: middle-center; color: #F7EFDA; background-color: #A8281F; -unity-font-definition: resource("UI/Bitter-Bold"); }
+.np-rule { flex-direction: row; justify-content: space-between; margin: 6px 0 12px 0; padding: 4px 2px; border-top-width: 1px; border-bottom-width: 4px; border-color: #2A2622; }
 .np-small { font-size: 18px; margin: 0; padding: 0; color: #5B5346; }
-.np-head { font-size: 44px; margin: 0 0 12px 0; padding: 0; white-space: normal; -unity-text-align: middle-center; }
-.np-photo { height: 390px; background-color: #D9CFB8; border-width: 1px; border-color: #2A2622; -unity-background-scale-mode: scale-and-crop; }
+.np-head { -unity-font-definition: resource("UI/Bitter-Bold"); font-size: 46px; margin: 0 0 12px 0; padding: 0; white-space: normal; -unity-text-align: middle-center; }
+.np-photo { height: 390px; background-color: #D9CFB8; border-width: 1px; border-color: #2A2622; -unity-background-scale-mode: scale-and-crop; -unity-background-image-tint-color: #F0DDB4; }
+.np-dots { flex-grow: 1; background-image: resource("UI/Tycoon/PrintDots"); background-repeat: repeat repeat; background-size: 64px 64px; }
 .np-text { font-size: 22px; margin: 14px 0 0 0; padding: 0; white-space: normal; }
 .btn.np-next { align-self: center; margin: 18px 0 0 0; padding: 10px 44px; background-color: #2A2622; border-color: #2A2622; border-bottom-color: #000000; }
 .btn.np-next:hover { background-color: #433C35; }

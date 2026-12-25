@@ -95,7 +95,7 @@ namespace Casino.Tests
             g.Set(Stat.Cash, 100, "test");
             g.Set(Stat.Trust, 50, "test");
             g.SkipNight();
-            CollectionAssert.Contains(g.Report.notes, $"You could not pay the big winner $375 (-{SpecialTuning.LateTrust} trust, -{SpecialTuning.LateReputation} reputation). $1,125 is still owed.");
+            CollectionAssert.Contains(g.Report.notes, $"You could not pay the big winner $375 (Customer trust -{SpecialTuning.LateTrust}, reputation -{SpecialTuning.LateReputation}). $1,125 is still owed.");
             CollectionAssert.AreEqual(new[] { ($"$375 on night {g.Night + 1}", $"$1,125 left, until night {g.Night + 3}") }, special.Owing);
         }
 
