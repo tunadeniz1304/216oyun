@@ -71,14 +71,14 @@ namespace Casino.EditorTools
                 TycoonHud.I.CloseWindow();
                 foreach (var p in W.items.Values) if (!W.CanPlace(p.data, out var why, false)) Problems.Add($"{tier}: {p.data.type} artık duramıyor: {why}");
                 IsoCamera.I.Frame(); yield return Quiet; Shot($"grow_t{tier}_7_after");
-                Root.style.display = DisplayStyle.None;
+                bool texts = CheckText; CheckText = false; Root.style.display = DisplayStyle.None; // gizli yazı ölçülmez
                 foreach (var r in Rooms.Owned.ToList())
                 {
                     if (Rooms.Area(r.kind) == null) continue;
                     Near(r.kind, 2.6f); yield return Quiet; Shot($"grow_t{tier}_8_{r.kind.ToString().ToLowerInvariant()}");
                 }
                 IsoCamera.I.Turn(2); Near(RoomKind.Bar, 2.6f); yield return Quiet; Shot($"grow_t{tier}_8_bar_back"); IsoCamera.I.Turn(2); yield return Quiet;
-                Root.style.display = DisplayStyle.Flex;
+                Root.style.display = DisplayStyle.Flex; CheckText = texts;
 
                 // ---------- gece ve kayıttan devam ----------
                 G.Find<Events>().Data.waiting.Clear();
