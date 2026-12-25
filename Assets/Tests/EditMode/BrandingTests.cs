@@ -194,16 +194,18 @@ namespace Casino.Tests
             var table = Catalog.Get("blackjack").NewData();
             var plant = Catalog.Get("plant").NewData();
             string plainKey = Shapes.Local(table), plantKey = Shapes.Local(plant);
-            int before = Catalog.Build(table).mesh.vertexCount;
+            int Points() => Catalog.Build(table).partMeshes.Sum(p => p.mesh.vertexCount);
+            int before = Points();
             Branding.Set(s => { s.emblem = 1; s.chips = 2; });
             Assert.AreNotEqual(plainKey, Shapes.Local(table), "model önbelleği yenilenir");
             Assert.AreEqual(plantKey, Shapes.Local(plant), "fişsiz eşya aynı kalır");
-            Assert.Greater(Catalog.Build(table).mesh.vertexCount, before);
+            Assert.Greater(Points(), before);
         }
 
         [Test] public void Staff_with_a_vest_wear_the_badge()
         {
             Open();
+            Hall();
             PersonBody Body(Role r) { var b = new GameObject("p").AddComponent<PersonBody>(); b.Init(Look.For(r)); return b; }
             var none = Body(Role.Dealer);
             Assert.IsNull(none.transform.Find("Rig/Hips/Torso/Badge"));
@@ -240,6 +242,11 @@ namespace Casino.Tests
             Assert.AreEqual(next, Random.value, "süs oyunun zarlarını kaydırmaz");
             q.Tick(1);
             Assert.AreEqual(0, q.Count, "gündüz kimse yok");
+            var table = Catalog.Get("hilo").NewData();
+            table.id = g.Venue.hall.nextId++;
+            g.Venue.hall.items.Add(table);
+            var staff = g.Find<Staff>();
+            staff.Assign(staff.ForceHire(Role.Dealer), table.id);
             Assert.IsTrue(g.OpenNight(), g.WhyClosed());
             q.Tick(1);
             Assert.AreEqual(FrontQueue.Most, q.Count);

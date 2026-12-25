@@ -262,7 +262,7 @@ namespace Casino
             k.Decal("blackjack", 0, y + .002f, -W * .1f, L * .82f, L * .41f);
             // fiş tepsisi, kart kutusu, ekran
             k.Box(V(0, y + .015f, back - .17f), V(.5f, .03f, .14f), Pal.Charcoal, .008f);
-            for (int i = 0; i < 6; i++) { k.Push(V(-.2f + i * .08f, y + .035f, back - .22f), Quaternion.Euler(90, 0, 0)); k.Cylinder(Vector3.zero, .03f, .1f - (i + look) % 3 * .02f, ChipCols[(i + look * 2) % 6], 10, .004f); k.Pop(); }
+            for (int i = 0; i < 6; i++) { k.Push(V(-.2f + i * .08f, y + .035f, back - .22f), Quaternion.Euler(90, 0, 0)); k.Cylinder(Vector3.zero, .03f, .1f - (i + look) % 3 * .02f, HouseChip(ChipCols[(i + look * 2) % 6]), 10, .004f); k.Pop(); }
             k.Push(V(-L * .36f, y, back - .2f), 25); k.Box(V(0, .05f, 0), V(.13f, .1f, .2f), Pal.Black, .015f); k.Box(V(0, .04f, -.11f), V(.09f, .05f, .02f), Pal.White, .004f); k.Pop();
             k.Push(V(L * .36f, y, back - .16f), Quaternion.Euler(0, -25, 0)); k.Box(V(0, .02f, 0), V(.08f, .04f, .06f), Pal.DarkGray); k.Push(V(0, .14f, 0), Quaternion.Euler(12, 0, 0)); k.Box(Vector3.zero, V(.2f, .16f, .02f), Pal.Charcoal, .008f); k.Print("belly0", V(0, 0, -.0115f), V(.17f, 0, 0), V(0, .13f, 0), Vector3.back, Sub.Screen); k.Pop(); k.Pop();
             // eski modlarda kart ve fişler hep aynı durur; House Edge'de oyuncularla gelir gider (TableBets)
