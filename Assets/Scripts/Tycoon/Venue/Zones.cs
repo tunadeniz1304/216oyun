@@ -76,8 +76,45 @@ namespace Casino.Tycoon
 
         // ---------- panel ----------
         /// Alanın kapsadığı, işine yarayan eşyalar: masalar, kamerada para da.
-        public static List<ItemData> Reached(LayoutData l, ItemData d) =>
-            l.items.FindAll(i => i.id != d.id && (HouseEdge.Of(i.type) != null || d.type == "camera" && Tills.Contains(i.type)) && Covers(l, d, i));
+        public static List<ItemData> Reached(LayoutData l, ItemData d) => l.items.FindAll(i => i.id != d.id && Wants(d.type, i.type) && Covers(l, d, i));
+        static bool Wants(string type, string other) => HouseEdge.Of(other) != null || type == "camera" && Tills.Contains(other);
+
+        // ---------- satın almadan önce (#675) ----------
+        /// Daha alınmamış eşya nereye konursa en çok işe yarar? fits: orası boş mu. Boş yer yoksa null.
+        public static ItemData Best(LayoutData l, ItemData item, System.Func<ItemData, bool> fits, float step = .5f)
+        {
+            float r = Radius(item.type);
+            if (r <= 0) return null;
+            var targets = l.items.Where(i => Wants(item.type, i.type)).Select(i => HallPlan.Spot(l, i)).Select(p => (p, area: HallPlan.At(l, p))).ToList();
+            ItemData best = null;
+            int most = -1;
+            foreach (var d in Spots(l, item, step))
+            {
+                var at = HallPlan.Spot(l, d);
+                var area = HallPlan.At(l, at);
+                int n = targets.Count(t => (t.p - at).sqrMagnitude <= r * r && t.area == area);
+                if (n <= most || !fits(d)) continue; // yer bakmak pahalı: yalnız daha iyisine bakılır
+                (best, most) = (d, n);
+                if (n == targets.Count) break;
+            }
+            return best;
+        }
+        /// Denenecek yerler: duvar eşyası iki arka duvarda, ötekiler zeminde arkadan öne.
+        static IEnumerable<ItemData> Spots(LayoutData l, ItemData item, float step)
+        {
+            if (Catalog.Get(item.type).wall)
+            {
+                foreach (int host in new[] { -1, -2 })
+                {
+                    float half = (host == -1 ? l.room.w : l.room.d) / 2;
+                    for (float u = -half; u <= half; u += step) { var d = item.Clone(); (d.host, d.u) = (host, u); yield return d; }
+                }
+                yield break;
+            }
+            var all = HallPlan.All(l);
+            for (float z = all.yMax; z >= all.yMin; z -= step)
+                for (float x = all.xMin; x <= all.xMax; x += step) { var d = item.Clone(); (d.x, d.z) = (x, z); yield return d; }
+        }
 
         /// Eşya koyulduğu yerde boşa mı duruyor? Paneldeki cümle o zaman uyarı rengindedir.
         public static bool Wasted(Game g, ItemData d) => g.Venue != null && d.id != 0 && (Useless(d) || Radius(d.type) > 0 && Reached(g.Venue.hall, d).Count == 0);

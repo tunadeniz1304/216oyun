@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
@@ -8,6 +9,56 @@ namespace Casino.Tycoon
     {
         public override float? PriceOf(ItemData d) => ItemStats.Of(d.type) != null ? ItemStats.Price(d) : null;
         public override int? TierOf(ItemDef d) => ItemStats.Of(d.key)?.venue;
+
+        // ---------- dükkân kartı (#675) ----------
+        static int Seats(ItemData d) => Catalog.Build(d).seats.Count(s => s.kind is SeatKind.Table or SeatKind.Slot);
+        static int Running(ItemData d) => Mathf.RoundToInt(Game.I?.Find<Costs>()?.PowerOf(d) ?? ItemStats.Nightly(d));
+        static string Meters(string type) => Zones.Radius(type).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " m";
+        static string Likes(string type) => EdgePanel.WhoLikes(type, Game.I?.Venue?.tier ?? 1);
+
+        /// Karttaki birinci satır: oyunda koltuk ve kasa payı, alanı olan eşyada kaç metreye yettiği. Yoksa boş.
+        public static string Gist(ItemData d)
+        {
+            if (HouseEdge.Of(d.type) != null) return $"{Count(Seats(d), "seat")}, keeps {EdgePanel.Percent(HouseEdge.Edge(d))}";
+            return Zones.Radius(d.type) <= 0 ? "" : (d.type == "camera" ? "Watches " : "Reaches ") + Meters(d.type);
+        }
+        /// Karttaki ikinci satır: gecelik gider ve bozulma. İkisi de yoksa oyunu kimin sevdiği.
+        public static string Burden(ItemData d)
+        {
+            bool breaks = ItemStats.Breaks(d.type);
+            if (Running(d) is > 0 and var cost) return $"{Lang.Money(cost)}/night{(breaks ? ", can break" : "")}";
+            return breaks ? "Can break" : Likes(d.type)?.Replace("Guests who like this: ", "For ") ?? "";
+        }
+        /// Kartın üstüne gelince açılan kutunun satırları: karttakilerin tam cümlesi.
+        public static List<string> Details(ItemData d)
+        {
+            var all = new List<string>();
+            if (HouseEdge.Of(d.type) != null)
+            {
+                if (d.type == "slot") all.Add($"{Count(Mathf.RoundToInt(d.len), "machine")} in a row.");
+                all.Add($"{Count(Seats(d), "seat")}. House keeps {EdgePanel.Percent(HouseEdge.Edge(d))}.");
+                if (Likes(d.type) is { } who) all.Add(who + ".");
+                if (HouseEdge.NeedsDealer(d.type)) all.Add("Needs a dealer.");
+            }
+            if (Running(d) is > 0 and var cost) all.Add($"Running cost: {Lang.Money(cost)} a night.");
+            if (ItemStats.Breaks(d.type)) all.Add("Can break down. Repairs cost money.");
+            if (Zones.Radius(d.type) <= 0) return all;
+            all.Add($"{(d.type == "camera" ? "Watches" : "Reaches")} {Meters(d.type)}. {Zones.Note(Game.I, d)}");
+            if (Preview?.type == d.type) all.Add($"Best free spot: {Count(Zones.Reached(Game.I.Venue.hall, Preview).Count(i => HouseEdge.Of(i.type) != null), "table")}.");
+            else all.Add("No free spot for it now.");
+            return all;
+        }
+        static string Count(int n, string what) => n == 1 ? "1 " + what : $"{n} {what}s";
+
+        /// Üstüne gelinen kartın eşyası, salonda en çok işe yarayacağı yerde. ZoneView alanını çizer. Yoksa null.
+        public static ItemData Preview { get; private set; }
+        /// Fare karta geldi ya da ayrıldı (null).
+        public static void Look(ItemDef def)
+        {
+            Preview = null;
+            if (def == null || Zones.Radius(def.key) <= 0 || Game.I?.Phase != Phase.Day || !World.I || World.I.data == null || World.I.data != Game.I.Venue?.hall) return;
+            Preview = Zones.Best(World.I.data, def.NewData(), d => World.I.CanPlace(d, out _));
+        }
 
         // ---------- deneme ----------
         public override void Dev(DevMenu m)

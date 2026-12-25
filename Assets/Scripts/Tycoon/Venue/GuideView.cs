@@ -19,6 +19,8 @@ namespace Casino.Tycoon
         {
             public string text;
             public VisualElement at;
+            /// Aynı çerçeveye giren ikinci öğe (#675): iki başlangıç masası birlikte gösterilir.
+            public VisualElement also;
             /// Salondaki alanın köşeleri (dünya) ve yüksekliği.
             public Obb? area;
             public float height;
@@ -195,7 +197,9 @@ namespace Casino.Tycoon
                 case GuideStep.Table:
                     if (B.mode == BuildController.Mode.Place) return new Cue { text = "Click the floor to put it down.", area = Spot(B.ghost.data) };
                     if (!Hud.I.DrawerOpen) return Say("Open the shop.", ItemsButton);
-                    return Say("Buy your first game table.", Card(first.Cheapest?.key));
+                    var pick = Say("Buy your first game table.", Card(first.Cheapest?.key));
+                    pick.also = Card(first.Second?.key);
+                    return pick;
 
                 case GuideStep.Dealer:
                     return GiveDealer(B.selected && HouseEdge.Of(B.selected.data.type) != null && game.OutOfUse(B.selected.data) != null, first.Problem);
@@ -394,7 +398,9 @@ namespace Casino.Tycoon
             {
                 nextFit = Time.unscaledTime + .25f;
                 lastTarget = target;
-                var (at, bubble, stem) = Fit(target, size, new Rect(Vector2.zero, layer.layout.size), Solids());
+                // iki kart birlikte çerçeveliyken ok ilkini gösterir, aradaki boşluğu değil
+                var aim = Seen(cue.also) != null ? layer.WorldToLocal(cue.at.worldBound) : target;
+                var (at, bubble, stem) = Fit(aim, size, new Rect(Vector2.zero, layer.layout.size), Solids());
                 facing = at;
                 say.style.left = bubble.x;
                 say.style.top = bubble.y;
@@ -443,6 +449,11 @@ namespace Casino.Tycoon
             {
                 if (Seen(cue.at) == null) return false;
                 r = layer.WorldToLocal(cue.at.worldBound);
+                if (Seen(cue.also) != null)
+                {
+                    var b = layer.WorldToLocal(cue.also.worldBound);
+                    r = Rect.MinMaxRect(Mathf.Min(r.xMin, b.xMin), Mathf.Min(r.yMin, b.yMin), Mathf.Max(r.xMax, b.xMax), Mathf.Max(r.yMax, b.yMax));
+                }
                 return true;
             }
             if (cue.area is not { } area) return false;
