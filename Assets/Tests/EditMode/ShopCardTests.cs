@@ -59,7 +59,7 @@ namespace Casino.Tests
         // ---------- en iyi yer ----------
         static LayoutData Hall(params (string type, float x, float z)[] items)
         {
-            var g = Open(); var l = g.Venue.hall; l.items.Clear(); l.room.w = 12; l.room.d = 10;
+            var l = new LayoutData(); l.room.w = 12; l.room.d = 10;
             foreach (var (type, x, z) in items) { var d = New(type); (d.id, d.x, d.z) = (l.nextId++, x, z); l.items.Add(d); }
             return l;
         }
