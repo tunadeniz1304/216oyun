@@ -273,7 +273,7 @@ namespace Casino
 
         public static void Washroom(Shape s)
         {
-            var k = s.k; var m = WashOf(s.A); Pal w = Pal.White; const float W = .72f;
+            var k = s.k; var m = WashOf(s.A); Pal w = Pal.Porcelain; const float W = .72f;
             if (s.d.variant == 1)
             {
                 float zb = .35f; TileBack(k, W, 1.2f, zb, m);
@@ -283,7 +283,7 @@ namespace Casino
                 var lid = MeshKit.Circle(1, 24); for (int i = 0; i < lid.Length; i++) lid[i] = new Vector2(lid[i].x * .185f, lid[i].y * .175f + .175f); k.Push(V(0, .432f, .135f), Quaternion.Euler(-88, 0, 0)); k.Slab(lid, 0, .025f, m.seat, .008f); k.Pop();
                 k.Box(V(0, .62f, .245f), V(.45f, .38f, .15f), w, .035f); k.Box(V(0, .825f, .24f), V(.48f, .04f, .18f), w, .015f); k.Cylinder(V(0, .843f, .24f), .03f, .014f, m.trim, 12, .004f);
                 // tuvalet kâğıdı ve fırça
-                k.Box(V(.29f, .66f, .315f), V(.1f, .1f, .02f), m.trim, .006f); k.Push(V(.345f, .63f, .265f), Quaternion.Euler(0, 0, 90)); k.Cylinder(Vector3.zero, .055f, .1f, w, 16, .006f); k.Cylinder(V(0, -.004f, 0), .02f, .108f, Pal.WoodLight, 10, .002f); k.Pop(); k.Box(V(.295f, .565f, .212f), V(.095f, .09f, .006f), w, .001f);
+                k.Box(V(.29f, .66f, .315f), V(.1f, .1f, .02f), m.trim, .006f); k.Push(V(.345f, .63f, .265f), Quaternion.Euler(0, 0, 90)); k.Cylinder(Vector3.zero, .055f, .1f, Pal.White, 16, .006f); k.Cylinder(V(0, -.004f, 0), .02f, .108f, Pal.WoodLight, 10, .002f); k.Pop(); k.Box(V(.295f, .565f, .212f), V(.095f, .09f, .006f), Pal.White, .001f);
                 k.Cylinder(V(-.28f, 0, .24f), .055f, .14f, s.A == Pal.White ? Pal.Teal : s.A, 14, .012f); k.Rod(V(-.28f, .12f, .24f), V(-.28f, .36f, .24f), .012f, w, 8);
                 Stall(s); return;
             }
@@ -299,7 +299,7 @@ namespace Casino
             k.Box(V(-.28f, 1.03f, z - .082f), V(.048f, .07f, .01f), Pal.Teal, .003f);
             k.Box(V(-.28f, .94f, z - .058f), V(.022f, .028f, .024f), m.dark, .004f);
             k.Box(V(.28f, 1.03f, z - .055f), V(.11f, .15f, .07f), m.trim, .012f);
-            k.Box(V(.28f, .935f, z - .065f), V(.085f, .055f, .012f), w, .002f);
+            k.Box(V(.28f, .935f, z - .065f), V(.085f, .055f, .012f), Pal.White, .002f);
             // ayna ve üst aydınlatma çubuğu
             k.Push(V(0, 1.24f, z - .035f)); Frame(k, .5f, .48f, .045f, .035f, m.frame); k.Box(V(0, 0, -.012f), V(.42f, .4f, .02f), Pal.MirrorBlue, .004f); k.Push(V(-.06f, .03f, -.0235f), Quaternion.Euler(0, 0, -35)); k.Box(Vector3.zero, V(.035f, .24f, .002f), w, .0005f); k.Box(V(.055f, 0, 0), V(.015f, .18f, .002f), w, .0005f); k.Pop(); k.Pop();
             k.Box(V(0, 1.505f, z - .065f), V(.38f, .032f, .05f), m.frame, .008f);

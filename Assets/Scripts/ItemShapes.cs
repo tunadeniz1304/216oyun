@@ -107,46 +107,57 @@ namespace Casino
 
         static void Glass(MeshKit k, float x, float y, float z, Pal drink)
         {
-            k.Lathe(new[] { P(0, 0), P(.026f, 0), P(.03f, .055f), P(0, .055f) }.Shift(x, y, z, k), 10, drink); EndShift(k);
+            k.Lathe(new[] { P(0, 0), P(.026f, 0), P(.03f, .055f), P(0, .055f) }.Shift(x, y, z, k), 10, Palette.Bottle(drink)); EndShift(k);
             var old = k.S; k.S = Sub.Glass; k.Push(V(x, y, z)); k.Lathe(new[] { P(.028f, 0), P(.036f, .1f) }, 10, Pal.White); k.Pop(); k.S = old;
         }
         static Vector2[] Shift(this Vector2[] p, float x, float y, float z, MeshKit k) { k.Push(V(x, y, z)); return p; }
         static void EndShift(MeshKit k) => k.Pop();
 
+        /// İçki dolu cam: fill yüksekliğine kadar parlak içki, üstü saydam cam.
+        static void Vessel(MeshKit k, Vector2[] pr, float fill, int seg, Pal drink)
+        {
+            int i = 1; while (pr[i].y < fill) i++;
+            var line = P(Lerp(pr[i - 1].x, pr[i].x, InverseLerp(pr[i - 1].y, pr[i].y, fill)), fill);
+            var low = new List<Vector2>(); for (int j = 0; j < i; j++) low.Add(pr[j]); low.Add(line); low.Add(P(0, fill)); k.Lathe(low.ToArray(), seg, drink);
+            var high = new List<Vector2> { line }; for (int j = i; j < pr.Length; j++) high.Add(pr[j]);
+            var old = k.S; k.S = Sub.Glass; k.Lathe(high.ToArray(), seg, Pal.White); k.S = old;
+        }
+
         /// kind: 0 düz, 1 kısa ve geniş, 2 uzun boyunlu, 3 köşeli sürahi. gold: altın kapak (kumarhane).
         static void Bottle(MeshKit k, float x, float y, float z, Pal c, float s = 1, int kind = 0, bool gold = false)
         {
-            k.Push(V(x, y, z), 0, s); float top;
+            k.Push(V(x, y, z), 0, s); float top; c = Palette.Bottle(c);
             switch (kind)
             {
                 case 1:
-                    k.Lathe(new[] { P(0, 0), P(.047f, 0), P(.051f, .012f), P(.05f, .075f), P(.034f, .112f), P(.016f, .13f), P(.016f, .155f), P(0, .155f) }, 12, c);
+                    Vessel(k, new[] { P(0, 0), P(.047f, 0), P(.051f, .012f), P(.05f, .075f), P(.034f, .112f), P(.016f, .13f), P(.016f, .155f) }, .1f, 12, c);
                     k.Lathe(new[] { P(.0515f, .026f), P(.0515f, .064f) }, 12, Pal.White); top = .155f; break;
                 case 2:
-                    k.Lathe(new[] { P(0, 0), P(.028f, 0), P(.031f, .01f), P(.031f, .12f), P(.012f, .172f), P(.011f, .275f), P(0, .275f) }, 10, c);
+                    Vessel(k, new[] { P(0, 0), P(.028f, 0), P(.031f, .01f), P(.031f, .12f), P(.012f, .172f), P(.011f, .275f) }, .155f, 10, c);
                     k.Lathe(new[] { P(.032f, .035f), P(.032f, .085f) }, 10, Pal.Cream); top = .275f; break;
                 case 3:
-                    k.Box(V(0, .058f, 0), V(.082f, .116f, .082f), c, .012f); k.Lathe(new[] { P(.028f, .114f), P(.015f, .13f), P(.017f, .158f), P(0, .158f) }, 8, c);
+                    k.Box(V(0, .043f, 0), V(.07f, .078f, .07f), c, .008f);
+                    var clear = k.S; k.S = Sub.Glass; k.Box(V(0, .058f, 0), V(.082f, .116f, .082f), c, .012f); k.Lathe(new[] { P(.028f, .114f), P(.015f, .13f), P(.017f, .158f), P(0, .158f) }, 8, c); k.S = clear;
                     k.Box(V(0, .055f, -.0415f), V(.044f, .044f, .004f), Pal.Cream, .001f); top = .158f; break;
                 default:
-                    k.Lathe(new[] { P(0, 0), P(.036f, 0), P(.038f, .01f), P(.038f, .14f), P(.014f, .19f), P(.014f, .25f), P(0, .25f) }, 10, (i, _) => i == 5 ? Pal.Gold : c);
+                    Vessel(k, new[] { P(0, 0), P(.036f, 0), P(.038f, .01f), P(.038f, .14f), P(.014f, .19f), P(.014f, .25f) }, .17f, 10, c);
                     k.Lathe(new[] { P(.039f, .05f), P(.039f, .11f) }, 10, Pal.Cream); top = .25f; break;
             }
-            if (kind == 3) k.Ellipsoid(V(0, top + .016f, 0), Vector3.one * .023f, gold ? Pal.Gold : Pal.MirrorBlue, 8, 6);
-            else if (gold || kind > 0) k.Lathe(new[] { P(.019f, top - .028f), P(.019f, top + .006f), P(0, top + .006f) }, 8, gold ? Pal.Gold : kind == 1 ? Pal.WoodDark : Pal.Black);
+            if (kind == 3) k.Ellipsoid(V(0, top + .016f, 0), Vector3.one * .023f, gold ? Pal.Gold : Pal.GlassClear, 8, 6);
+            else k.Lathe(new[] { P(.019f, top - .028f), P(.019f, top + .006f), P(0, top + .006f) }, 8, gold || kind == 0 ? Pal.Gold : kind == 1 ? Pal.WoodDark : Pal.Black);
             k.Pop();
         }
 
         /// Boş viski bardağı: camı saydam, dibi ve ağzı açık renk ki uzaktan da seçilsin.
         static void Tumbler(MeshKit k, float x, float y, float z)
         {
-            k.Push(V(x, y, z)); k.Lathe(new[] { P(.025f, 0), P(.025f, .012f), P(0, .012f) }, 10, Pal.LightGray); k.Lathe(new[] { P(.03f, .076f), P(.034f, .08f), P(.031f, .082f) }, 10, Pal.White);
+            k.Push(V(x, y, z)); k.Lathe(new[] { P(.025f, 0), P(.025f, .012f), P(0, .012f) }, 10, Pal.GlassClear); k.Lathe(new[] { P(.03f, .076f), P(.034f, .08f), P(.031f, .082f) }, 10, Pal.GlassClear);
             var old = k.S; k.S = Sub.Glass; k.Lathe(new[] { P(.026f, 0), P(.032f, .08f) }, 10, Pal.White); k.S = old; k.Pop();
         }
         /// Ayaklı kadeh.
         static void Goblet(MeshKit k, float x, float y, float z)
         {
-            k.Push(V(x, y, z)); k.Lathe(new[] { P(.026f, 0), P(.026f, .005f), P(.005f, .01f), P(.004f, .07f), P(.018f, .08f), P(0, .08f) }, 10, Pal.LightGray); k.Lathe(new[] { P(.026f, .143f), P(.029f, .147f), P(.026f, .149f) }, 10, Pal.White);
+            k.Push(V(x, y, z)); k.Lathe(new[] { P(.026f, 0), P(.026f, .005f), P(.005f, .01f), P(.004f, .07f), P(.018f, .08f), P(0, .08f) }, 10, Pal.GlassClear); k.Lathe(new[] { P(.026f, .143f), P(.029f, .147f), P(.026f, .149f) }, 10, Pal.GlassClear);
             var old = k.S; k.S = Sub.Glass; k.Lathe(new[] { P(.012f, .078f), P(.03f, .1f), P(.027f, .147f) }, 10, Pal.White); k.S = old; k.Pop();
         }
         static void IceBucket(MeshKit k, float x, float y, float z, Pal metal)
@@ -162,7 +173,7 @@ namespace Casino
         }
 
         /// Modeli bulunduğu yere göre değişen eşya: içki rafı kumarhanede aynalı ve altın kapaklıdır. Ayrı ürün değildir, fiyatı ve etkisi aynı. Slot sırasının üç gövdesi yalnız House Edge'dedir. Model önbelleğinin anahtarına eklenir.
-        public static string Local(ItemData d) => d.type == "barshelf" && InCasino ? "|casino" : d.type == "slot" && GameMode.HouseEdge ? "|he" : d.type == "wc" ? WashKey : Look(d) is > 0 and var look ? "|look" + look : "";
+        public static string Local(ItemData d) => d.type == "barshelf" && InCasino ? "|casino" : d.type == "slot" && GameMode.HouseEdge ? "|he" : d.type == "wc" ? WashKey : ScreenLook(d) is > 0 and var screen ? "|screen" + screen : Look(d) is > 0 and var look ? "|look" + look : "";
 
         /// Yan yana duran aynı eşyalar birebir kopya görünmesin (#553): süs, ayak, koltuk biçimi ve fiş yığını üç çeşittir. Ölçü, oturma yeri ve fiyat aynıdır.
         /// Çeşit eşyanın salondaki numarasından gelir: kayıttan açılınca, taşıyınca ve geri alınca değişmez, art arda alınanlar farklı olur.
@@ -170,6 +181,9 @@ namespace Casino
         public const int Looks = 3;
         static readonly HashSet<string> varied = new() { "roulette", "blackjack", "hilo", "fortune", "round", "stool", "chair" };
         public static int Look(ItemData d) => GameMode.HouseEdge && d.id > 0 && varied.Contains(d.type) ? d.id % Looks : 0;
+        /// Yan yana duran roket, mayın ve video poker bekleme ekranında aynı resmi göstermesin (#605): altı resim, makinenin numarasından. Dükkânda, eski modlarda ve id 0'da 0, yani ilk resim.
+        public const int Screens = 6;
+        public static int ScreenLook(ItemData d) => GameMode.HouseEdge && d.id > 0 && d.type is "rocket" or "mines" or "videopoker" ? 1 + d.id % Screens : 0;
         static bool InCasino => GameMode.HouseEdge && Tycoon.Game.I?.Venue is { } v && v.hall.room.look == Tycoon.CasinoVenue.Look;
 
         /// Kumaş yüzeyli masa gövdesi: ayak, etek, yastıklı kenar, çuha.
@@ -189,8 +203,8 @@ namespace Casino
                 k.Loft(foot, new[] { P(.04f, .055f), P(.066f, .062f), P(.07f, .1f), P(.05f, .12f), P(-.02f, .125f) }, other, false, false);
                 foreach (var q in Along(o, .17f)) k.Ellipsoid(V(q.x, Felt, q.y), Vector3.one * .014f, Pal.Gold, 5, 3);
             }
-            k.Loft(foot, new[] { P(.05f, 0), P(.06f, .03f), P(.05f, .06f), P(0, .09f), P(-.03f, .3f), P(.02f, Felt - .12f) }, wood, false, false);
-            k.Loft(o, new[] { P(-.16f, Felt - .16f), P(-.05f, Felt - .13f), P(-.03f, Felt - .1f), P(-.03f, Felt - .02f) }, wood, true, false);
+            k.Loft(foot, new[] { P(.05f, 0), P(.06f, .03f), P(.05f, .06f), P(0, .09f), P(-.03f, .3f), P(.02f, Felt - .12f) }, i => i is 1 or 3 ? Palette.Grain(wood) : wood, false, false);
+            k.Loft(o, new[] { P(-.16f, Felt - .16f), P(-.05f, Felt - .13f), P(-.03f, Felt - .1f), P(-.03f, Felt - .02f) }, i => i == 1 ? Palette.Grain(wood) : wood, true, false);
             k.Loft(o, new[] { P(-.03f, Felt - .035f), P(0, Felt - .02f), P(.005f, Felt + .015f), P(-.015f, Felt + .045f), P(-railW * .5f, Felt + .055f), P(-railW + .015f, Felt + .04f), P(-railW, Felt + .005f), P(-railW, Felt - .01f) }, i => i == 0 ? Pal.Gold : rail, false, false, 80);
             k.Loft(o, new[] { P(-railW + .004f, Felt - .01f), P(-railW + .003f, Felt) }, felt);
         }
@@ -406,23 +420,47 @@ namespace Casino
         // Koltuk ve kanepenin oturan yüzü -z tarafına bakar.
         public static void Sofa(Shape s)
         {
-            var k = s.k; float L = Max(s.L, .8f); int n = Max(1, RoundToInt((L - .3f) / .58f)); float inner = L - .3f;
-            k.Box(V(0, .16f, 0), V(L - .06f, .2f, .68f), s.A, .05f); k.Box(V(0, .4f, .27f), V(L - .1f, .56f, .2f), s.A, .08f);
-            for (int e = -1; e <= 1; e += 2) k.Box(V(e * (L / 2 - .08f), .3f, -.02f), V(.17f, .42f, .7f), s.A, .07f);
+            var k = s.k; float L = Max(s.L, .8f); int n = Max(1, RoundToInt((L - .3f) / .58f)); float inner = L - .3f, one = inner / n; Pal seam = Palette.Seam(s.A), grain = Palette.Grain(s.B);
+            k.Box(V(0, .18f, 0), V(L - .06f, .17f, .68f), s.A, .05f); k.Box(V(0, .4f, .27f), V(L - .1f, .56f, .2f), s.A, .08f); Piping(k, V(0, .4f, .334f), Quaternion.identity, L - .16f, .5f, .06f, seam);
+            // ahşap kasa: altta kuşak, kolçağın üstünde kapak, önünde çıta
+            k.Box(V(0, .1f, 0), V(L - .03f, .035f, .7f), s.B, .01f);
+            for (int e = -1; e <= 1; e += 2)
+            {
+                float x = e * (L / 2 - .08f); k.Box(V(x, .3f, -.01f), V(.17f, .4f, .68f), s.A, .07f); Piping(k, V(x, .3f, -.33f), Quaternion.identity, .13f, .36f, .05f, seam);
+                k.Box(V(x, .508f, -.03f), V(.105f, .03f, .6f), s.B, .012f); k.Box(V(x, .305f, -.352f), V(.05f, .4f, .022f), s.B, .008f); k.Box(V(x, .305f, -.364f), V(.022f, .32f, .006f), grain, .002f);
+            }
             for (int i = 0; i < n; i++)
             {
-                float x = (i - (n - 1) / 2f) * inner / n; k.Box(V(x, .3f, -.07f), V(inner / n - .015f, .14f, .56f), s.A, .05f);
-                k.Push(V(x, .52f, .16f), Quaternion.Euler(10, 0, 0)); k.Box(Vector3.zero, V(inner / n - .03f, .34f, .12f), s.A, .05f); k.Pop();
+                float x = (i - (n - 1) / 2f) * one; k.Box(V(x, .3f, -.07f), V(one - .015f, .14f, .56f), s.A, .05f); Piping(k, V(x, .345f, -.07f), Quaternion.Euler(90, 0, 0), one - .065f, .51f, .05f, seam);
+                k.Push(V(x, .52f, .16f), Quaternion.Euler(10, 0, 0)); k.Box(Vector3.zero, V(one - .03f, .34f, .12f), s.A, .05f); Piping(k, V(0, 0, -.036f), Quaternion.identity, one - .08f, .29f, .04f, seam); Tufts(k, one - .13f, .15f, -.0605f, seam); k.Pop();
                 s.Seat(V(x, 0, -.08f), 180, .38f, SeatKind.Lounge);
             }
-            for (int x = -1; x <= 1; x += 2) for (int z = -1; z <= 1; z += 2) k.Cylinder(V(x * (L / 2 - .1f), 0, z * .27f), .028f, .08f, s.B, 8);
+            for (int x = -1; x <= 1; x += 2) for (int z = -1; z <= 1; z += 2) { k.Lathe(new[] { P(0, 0), P(.021f, 0), P(.024f, .02f), P(.024f, .022f), P(.042f, .07f), P(.042f, .09f) }.Shift(x * (L / 2 - .09f), 0, z * .28f, k), 10, (i, _) => i < 3 ? Pal.Gold : s.B); EndShift(k); }
             s.Foot(L, .74f, 0, 0); s.o.height = .7f;
+        }
+
+        /// Biye: köşeleri yuvarlak dikdörtgen kordon. rot verilmezse -z'ye bakan yüzde durur.
+        static void Piping(MeshKit k, Vector3 at, Quaternion rot, float w, float h, float corner, Pal c)
+        {
+            var o = MeshKit.RoundRect(w, h, corner, 3); var p = new Vector3[o.Length + 1]; for (int i = 0; i < p.Length; i++) p[i] = V(o[i % o.Length].x, o[i % o.Length].y, 0);
+            k.Push(at, rot); k.Tube(p, .0065f, c, 5, false); k.Pop();
+        }
+        /// Kapitone sırt: üstte ve altta düğmeler, aralarında çapraz dikiş. w, h: düğmelerin yayıldığı alan, z: minderin ön yüzü.
+        static void Tufts(MeshKit k, float w, float h, float z, Pal c)
+        {
+            int n = Max(2, RoundToInt(w / .17f)); float gap = w / n;
+            for (int i = 0; i <= n; i++) k.Ellipsoid(V(-w / 2 + i * gap, h / 2, z), V(.013f, .013f, .007f), c, 8, 4);
+            for (int i = 0; i < n; i++)
+            {
+                var low = V(-w / 2 + (i + .5f) * gap, -h / 2, z); k.Ellipsoid(low, V(.013f, .013f, .007f), c, 8, 4);
+                for (int e = -1; e <= 1; e += 2) k.Rod(low, V(low.x + e * gap / 2, h / 2, z), .0028f, c, 4);
+            }
         }
 
         public static void RoundTable(Shape s)
         {
             var k = s.k; float r = s.L / 2, h = .56f;
-            k.Lathe(new[] { P(0, 0), P(r * .55f, 0), P(r * .56f, .02f), P(.06f, .06f), P(.04f, .12f), P(.04f, h - .1f), P(r * .5f, h - .05f), P(r - .02f, h - .045f), P(r, h - .025f), P(r - .015f, h), P(0, h) }, 28, (i, _) => i == 7 ? Pal.Gold : s.B);
+            k.Lathe(new[] { P(0, 0), P(r * .55f, 0), P(r * .56f, .02f), P(.06f, .06f), P(.04f, .12f), P(.04f, h - .1f), P(r * .5f, h - .05f), P(r - .02f, h - .045f), P(r, h - .025f), P(r - .015f, h), P(r * .74f, h), P(r * .66f, h), P(0, h) }, 28, (i, _) => i == 7 ? Pal.Gold : i is 2 or 10 ? Palette.Grain(s.B) : s.B);
             k.Lathe(new[] { P(0, h), P(.05f, h), P(.045f, h + .02f), P(.012f, h + .03f), P(.012f, h + .07f), P(0, h + .07f) }, 12, Pal.Gold);
             k.S = Sub.Glow; k.Lathe(new[] { P(.055f, h + .06f), P(.035f, h + .15f), P(0, h + .15f) }, 12, Pal.GlowWarm); k.S = Sub.Palette;
             s.Light(V(0, h + .3f, 0), Pal.GlowWarm, 2f, 1.1f); Glass(k, r * .5f, h, r * .2f, Pal.Orange); Glass(k, -r * .45f, h, -r * .25f, Pal.Red);
@@ -448,6 +486,7 @@ namespace Casino
             k.Box(V(0, h / 2, .1f), V(L - .06f, h - .04f, .46f), s.B, .02f); k.Slab(MeshKit.RoundRect(L, .66f, .08f).Move(0, .06f), h - .05f, h, Pal.WoodBlack, .012f);
             k.Box(V(0, .05f, .1f), V(L - .02f, .1f, .5f), Pal.WoodBlack, .015f); int p = Max(2, RoundToInt(L / .6f));
             for (int i = 0; i < p; i++) { float x = (i - (p - 1) / 2f) * (L - .12f) / p; k.Box(V(x, .43f, -.135f), V((L - .12f) / p - .08f, .5f, .02f), s.A, .012f); }
+            for (int i = 0; i <= p; i++) k.Box(V((i - p / 2f) * (L - .12f) / p, .43f, -.132f), V(.034f, .62f, .012f), Palette.Grain(s.B), .004f); // panoların arasında açık çıtalar
             k.Rod(V(-L / 2 + .05f, .16f, -.22f), V(L / 2 - .05f, .16f, -.22f), .018f, Pal.Gold); for (int i = 0; i <= p; i++) { float x = -L / 2 + .1f + i * (L - .2f) / p; k.Rod(V(x, .16f, -.22f), V(x, .13f, -.13f), .012f, Pal.Gold, 6); }
             Pal[] bc = { Pal.GreenDark, Pal.Orange, Pal.RedDark, Pal.Teal }; for (int i = 0; i < 3; i++) Bottle(k, -L / 2 + .22f + i * .11f, h, .24f, bc[i], 1, i + 1);
             k.Cylinder(V(L * .22f, h, .2f), .05f, .02f, Pal.Gold); k.Rod(V(L * .22f, h, .2f), V(L * .22f, h + .2f, .2f), .02f, Pal.Gold); k.Rod(V(L * .22f, h + .19f, .2f), V(L * .22f, h + .19f, .08f), .014f, Pal.Gold, 6); k.Rod(V(L * .22f, h + .2f, .2f), V(L * .22f, h + .31f, .23f), .016f, Pal.Red, 6);
@@ -461,6 +500,7 @@ namespace Casino
             var k = s.k; float L = s.L; k.Box(V(0, 1f, .13f), V(L, 2f, .06f), s.B, .015f); k.Box(V(0, .4f, 0), V(L, .8f, .32f), s.B, .02f); k.Box(V(0, .82f, -.01f), V(L + .04f, .04f, .36f), Pal.WoodBlack, .01f); k.Box(V(0, 2.02f, .02f), V(L + .06f, .08f, .3f), s.B, .02f);
             for (int e = -1; e <= 1; e += 2) k.Box(V(e * (L / 2 - .03f), 1.4f, .02f), V(.06f, 1.2f, .26f), s.B, .012f);
             for (int e = -1; e <= 1; e += 2) k.Box(V(e * L / 4, .42f, -.165f), V(L / 2 - .1f, .6f, .02f), Pal.WoodMid, .012f);
+            for (int e = -1; e <= 1; e += 2) k.Box(V(e * L / 4, .42f, -.174f), V(L / 2 - .2f, .5f, .008f), Pal.GrainMid, .003f);
             bool gold = InCasino;
             if (gold)
             {
@@ -468,6 +508,7 @@ namespace Casino
                 for (int e = -1; e <= 1; e += 2) k.Box(V(e * (L / 2 - .064f), 1.41f, .085f), V(.018f, 1.12f, .016f), Pal.Gold, .004f);
                 k.Box(V(0, 2.02f, -.133f), V(L + .064f, .03f, .012f), Pal.Gold, .004f);
             }
+            else { int planks = Max(2, RoundToInt(L / .4f)); float one = (L - .14f) / planks; for (int i = 0; i < planks; i += 2) k.Box(V((i - (planks - 1) / 2f) * one, 1.41f, .098f), V(one - .006f, 1.1f, .008f), Palette.Grain(s.B), .002f); }
             Pal[] c = { Pal.GreenDark, Pal.Orange, Pal.RedDark, Pal.Teal, Pal.Yellow, Pal.Navy, Pal.Purple };
             for (int r = 0; r < 3; r++)
             {
@@ -509,7 +550,7 @@ namespace Casino
         {
             var k = s.k; float L = s.L, h = .84f;
             k.Box(V(0, h / 2, 0), V(L, h, .3f), s.B, .02f); k.Box(V(0, .06f, 0), V(L + .03f, .12f, .34f), Pal.WoodBlack, .015f); k.Box(V(0, h + .02f, -.04f), V(L + .06f, .05f, .46f), Pal.WoodMid, .015f);
-            int p = Max(2, RoundToInt(L / .75f)); for (int i = 0; i < p; i++) { float x = (i - (p - 1) / 2f) * L / p; k.Box(V(x, .46f, -.155f), V(L / p - .14f, .5f, .02f), Pal.WoodMid, .012f); k.Box(V(x, .46f, -.165f), V(L / p - .24f, .38f, .02f), s.B, .01f); }
+            int p = Max(2, RoundToInt(L / .75f)); for (int i = 0; i < p; i++) { float x = (i - (p - 1) / 2f) * L / p; k.Box(V(x, .46f, -.155f), V(L / p - .14f, .5f, .02f), Pal.WoodMid, .012f); k.Box(V(x, .46f, -.165f), V(L / p - .24f, .38f, .02f), Palette.Grain(s.B), .01f); }
             float y0 = h + .04f, y1 = 1.52f; k.Rod(V(-L / 2, y1, 0), V(L / 2, y1, 0), .024f, Pal.Gold); k.Rod(V(-L / 2, y0 + .02f, 0), V(L / 2, y0 + .02f, 0), .016f, Pal.Gold);
             int win = Max(1, RoundToInt(L / 1.4f)); var open = new List<float>(); for (int i = 0; i < win; i++) open.Add((i - (win - 1) / 2f) * L / win);
             int bars = Max(6, RoundToInt(L / .11f)); for (int i = 0; i <= bars; i++) { float x = -L / 2 + i * L / bars; float low = y0; foreach (var o in open) if (Abs(x - o) < .24f) low = y0 + .26f + .0f; k.Rod(V(x, low, 0), V(x, y1, 0), i % 6 == 0 && low == y0 ? .02f : .011f, Pal.Gold, 6); }
