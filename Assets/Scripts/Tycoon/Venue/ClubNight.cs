@@ -70,7 +70,7 @@ namespace Casino.Tycoon
         /// Hep aynı kişi: koyu kısa saç, turkuaz üst.
         static Look Dress => new()
         {
-            role = Role.Pianist, skin = Pal.Skin3, hair = Pal.Hair1, style = Hair.Short, beard = true,
+            role = Role.Doorman, skin = Pal.Skin3, hair = Pal.Hair1, style = Hair.Short, beard = true,
             top = Pal.Teal, bottom = Pal.Black, accent = Pal.White, shoe = Pal.White, sleeves = false,
         };
 

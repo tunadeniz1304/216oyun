@@ -148,7 +148,7 @@ namespace Casino.Tests
             var table = world.data.items.Where(i => i.type == "coffee").ToArray();
             Assert.AreEqual((2, 2), (loca.Length, table.Length));
             Assert.AreNotEqual(loca[0].colA, loca[1].colA);
-            Assert.AreNotEqual(Catalog.Build(loca[0]).mesh.vertexCount, Catalog.Build(loca[1]).mesh.vertexCount, "kırlentlerin dizilişi de farklı");
+            CollectionAssert.AreNotEqual(Catalog.Build(loca[0]).mesh.vertices, Catalog.Build(loca[1]).mesh.vertices, "kırlentlerin dizilişi de farklı");
             Assert.AreNotEqual((table[0].colA, table[0].rot), (table[1].colA, table[1].rot));
         }
     }
