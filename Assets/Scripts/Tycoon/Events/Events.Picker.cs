@@ -32,7 +32,7 @@ namespace Casino.Tycoon
         public bool Rested(string id, int gap) =>
             Data.seen.Find(s => s.id == id) is not { } seen || seen.night != G.Night && G.Night - seen.night >= gap * Mathf.Max(1, seen.times) + seen.rest;
 
-        /// Kartın bir sonraki gelişini bu kadar gece daha geciktirir (3.1'in bonusu, #600). 0: olağan bekleyiş.
+        /// Kartın bir sonraki gelişini bu kadar gece daha geciktirir (3.1'in zammı ve bonusu, #600, #645). 0: olağan bekleyiş.
         internal void RestMore(string id, int nights) { if (Data.seen.Find(s => s.id == id) is { } seen) seen.rest = nights; }
 
         /// Bu gece gelecek kartlar: saniye ve numara. id null: anı gelince seçilir.

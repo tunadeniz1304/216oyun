@@ -55,7 +55,18 @@ namespace Casino.Tycoon
             if (!Data.heard.Exists(h => h.key == key)) Data.heard.Add(new Heard { key = key, venue = G.Venue?.name, rival = rival });
         }
 
-        public override void NightStart() => raids = G.CountOf(Police.Counter);
+        public override void NightStart()
+        {
+            raids = G.CountOf(Police.Counter);
+            if (G.Find<NightShift>()?.Sim is { } sim) sim.Played += (g, _, _) => Photograph(g);
+        }
+
+        /// İlk balinayı Whales çeker. O küsüp gittiyse haber sonraki balinanındır, kare de onun olsun (#644).
+        void Photograph(Guest g)
+        {
+            if (g.kind != GuestType.Whale || G.Skipping || PressPhoto.Has(NewsTexts.Whale) || Data.told.Exists(t => t.key == NewsTexts.Whale)) return;
+            if (G.Find<NightFloor>()?.BodyOf(g) is { } body) PressPhoto.Take(NewsTexts.Whale, body.transform.position, 2.4f);
+        }
 
         public override void NightEnd(NightReport report)
         {
@@ -64,7 +75,11 @@ namespace Casino.Tycoon
             if (report.lines.Exists(l => l.why == "Robbery")) Tell(NewsTexts.Robbery);
             if (G.Find<Events>()?.Data.seen.Exists(s => s.id == "1.3" && s.night == G.Night) == true) Tell(NewsTexts.Brawl);
             if (G.Find<Rivals>() is { } rivals && rivals.Data.raidNight == G.Night) Tell(NewsTexts.RivalRaid, rivals.NameOf(rivals.Data.raided));
+            if (G.Find<NightShift>()?.Sim?.Guests.Exists(HappyWhale) == true) Tell(NewsTexts.Whale);
         }
+
+        /// Haber balinanın oynayıp memnun gittiğini söyler, bu yüzden ilk elde değil gece bitince bakılır (#644). Ölçü Whales.Left'teki.
+        static bool HappyWhale(Guest g) => g.kind == GuestType.Whale && g.hands > 0 && g.mood >= WhaleNumbers.PleasedMood && g.why is Leave.Done or Leave.Closing;
 
         // ---------- hedefler ----------
         Game watched;
@@ -77,7 +92,6 @@ namespace Casino.Tycoon
             goals.Reached += goal =>
             {
                 if (goal.key == Goals.NumberOne) Tell(NewsTexts.NumberOne);
-                else if (goal.key == Goals.FirstWhale) Tell(NewsTexts.Whale);
             };
         }
 

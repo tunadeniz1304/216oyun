@@ -44,18 +44,18 @@ namespace Casino.Tests
         }
         static string Label(Events e, string key) => e.Card.choices.Single(c => c.key == key).label;
 
-        [Test] public void The_bonus_buys_loyalty_and_quiet_nights()
+        [Test] public void The_bonus_buys_quiet_nights()
         {
             var (events, who) = Asked();
             int cash = g.Cash, wage = who.wage;
-            StringAssert.Contains("(loyalty +1, no new request for 10 nights)", Label(events, "bonus"));
+            StringAssert.Contains("(no new request for 6 nights)", Label(events, "bonus"));
             events.Pick("bonus");
-            Assert.AreEqual(3, who.loyalty);
+            Assert.AreEqual(2, who.loyalty, "sadakati zam artırır (#645)");
             Assert.AreEqual(wage, who.wage, "maaş aynı kalır");
             Assert.AreEqual(cash - wage * 2, g.Cash);
-            StringAssert.EndsWith("No new request for 10 nights.", events.Card.result);
+            StringAssert.EndsWith("No new request for 6 nights.", events.Card.result);
             events.Continue();
-            for (int night = 1; night <= 10; night++)
+            for (int night = 1; night <= 6; night++)
             {
                 Assert.IsFalse(events.Rested("3.1", 4), "gece +" + (night - 1));
                 g.SkipNight(); g.NextDay();
@@ -63,10 +63,10 @@ namespace Casino.Tests
             Assert.IsTrue(events.Rested("3.1", 4), "yazan geceden sonra yeniden gelebilir");
         }
 
-        [TestCase("accept")] [TestCase("refuse")] public void Other_answers_wait_as_before(string key)
+        [Test] public void Saying_no_waits_as_before()
         {
             var (events, _) = Asked();
-            events.Pick(key);
+            events.Pick("refuse");
             events.Continue();
             for (int i = 0; i < 4; i++) { Assert.IsFalse(events.Rested("3.1", 4)); g.SkipNight(); g.NextDay(); }
             Assert.IsTrue(events.Rested("3.1", 4));
@@ -80,7 +80,7 @@ namespace Casino.Tests
             var seen = JsonUtility.FromJson<Events.Save>(JsonUtility.ToJson(events.Data)).seen.Single(s => s.id == "3.1");
             Assert.AreEqual(RaiseEvent.BonusRest, seen.rest);
             Assert.IsTrue(events.Open("3.1"), "F1'den yine açılır");
-            StringAssert.Contains("no new request for 14 nights", Label(events, "bonus"), "ikinci gelişte olağan bekleyiş de uzundur");
+            StringAssert.Contains("no new request for 10 nights", Label(events, "bonus"), "ikinci gelişte olağan bekleyiş de uzundur");
             events.Pick("refuse");
             Assert.AreEqual(0, events.Data.seen.Single(s => s.id == "3.1").rest);
         }

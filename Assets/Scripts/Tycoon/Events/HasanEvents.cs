@@ -25,7 +25,8 @@ namespace Casino.Tycoon
     {
         /// Son seçim ("play", "refuse", "job") ve birikimini kaç kere oynadığı.
         /// work: Here, LetGo ya da boş (hiç çalışmadı, kendisi ayrıldı, eski mekânda kaldı).
-        [Serializable] public class Save { public string last = ""; public int plays; public string work = ""; }
+        /// worked: bir kere işe girdi, güveni bir daha artırmaz (#645).
+        [Serializable] public class Save { public string last = ""; public int plays; public string work = ""; public bool worked; }
 
         const string Here = "here", LetGo = "fired";
 
@@ -52,7 +53,11 @@ namespace Casino.Tycoon
         void Forget() { if (!Hired && Data.work == Here) Data.work = ""; }
 
         /// Eski kayıtta alan yoktur, çalışıyorsa buradan öğrenilir. Çalışmıyorsa karar verilmez: rapor ekranındaki kayıtta kendisi gitmiş olabilir.
-        public override void Loaded() { if (Hired) Data.work = Here; }
+        public override void Loaded()
+        {
+            if (Hired) Data.work = Here;
+            Data.worked |= Data.work != "" || Data.last == "job" || G.Find<Staff>()?.Data.hasan?.who == Worker.Hasan || G.Core.past.Exists(v => v.people.Exists(w => w.who == Worker.Hasan));
+        }
 
         public override void DayStart() => Forget();
 
@@ -183,7 +188,8 @@ namespace Casino.Tycoon
             else
             {
                 Staff.HireHasan();
-                G.Add(Stat.Trust, HasanTuning.JobTrust, "Hasan Amca works here");
+                if (!past.worked) G.Add(Stat.Trust, HasanTuning.JobTrust, "Hasan Amca works here"); // kov, yeniden al döngüsü güven getirmesin
+                past.worked = true;
             }
             past.last = key;
             Memory.Answer(key);

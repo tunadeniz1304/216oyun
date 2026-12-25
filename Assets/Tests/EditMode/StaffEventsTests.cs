@@ -104,7 +104,7 @@ namespace Casino.Tests
                 {
                     int got = cash - g.Cash;
                     Assert.That(got, Is.InRange(w.wage / 2, w.wage));
-                    Assert.AreEqual("Missing cash", g.Report.lines.Single(l => l.stat == Stat.Cash).why);
+                    Assert.AreEqual($"Missing cash: {w.name} (Roulette)", g.Report.lines.Single(l => l.stat == Stat.Cash).why); // kartsız gece çalanı söyler (#645)
                     Assert.AreEqual(-got, g.Report.Total(Stat.Cash));
                     return;
                 }

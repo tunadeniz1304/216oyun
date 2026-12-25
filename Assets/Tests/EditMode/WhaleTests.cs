@@ -164,7 +164,7 @@ namespace Casino.Tests
             {
                 Open(seed: seed, edge: .053f);
                 Add(.005f, false, "blackjack", 501);
-                var fair = Add(.05f, true, "hilo", 502);
+                var fair = Add(0, true, "hilo", 502); // "Ties: house wins" %7 hissedilir, balina ona oturmaz (#641)
                 foreach (var t in new[] { "blackjack", "hilo" }) { var d = Catalog.Get(t).NewData(); d.id = t == "hilo" ? 502 : 501; g.Venue.hall.items.Add(d); }
                 var who = whales.Enter();
                 Run(1);
@@ -293,7 +293,7 @@ namespace Casino.Tests
             Assert.That(owed / bet, Is.InRange(1, 8));
             StringAssert.Contains(Lang.Money(owed), events.Card.line);
             StringAssert.Contains("whale", events.Card.line);
-            StringAssert.Contains("table", events.Card.choices.Find(c => c.key == "broken").label);
+            StringAssert.Contains("dealer", events.Card.choices.Find(c => c.key == "broken").label);
             Assert.AreEqual(0, Night.Unpaid, "daha belli değil");
         }
 
@@ -316,7 +316,7 @@ namespace Casino.Tests
             Assert.AreEqual(WhaleNumbers.Reputation, Lines(Whales.Pleased, Stat.Reputation));
         }
 
-        [Test] public void Saying_the_table_was_broken_sends_him_away_angry()
+        [Test] public void Saying_the_dealer_miscounted_sends_him_away_angry()
         {
             var who = CannotPay();
             float trust = Trust, reputation = Reputation;

@@ -45,7 +45,7 @@ Cazibe (Appeal) müşteri sayısını en çok 2,6 katına çıkarıyor. Buna yak
 Müşteri boş masalardan birini rastgele seçiyor, yalnız kasa payına bakıyor. Kimsenin sevdiği oyun yok. Bu yüzden bot kumarhaneyi yan yana aynı rulet masalarıyla doldurabiliyor.
 
 **Öneri:** Her müşteri tipinin sevdiği iki oyun olsun, bulunca daha mutlu oynasın.
-**Yer:** `Economy/NightSim.cs`, `Choose`.
+**Yer:** `Economy/NightSim.cs`, `Choose`. **Yapıldı (#641):** her tipin sevdiği iki oyun var, onu 1,5 kat sık seçiyor ve orada daha keyifli oynuyor. Masa panelinde yazıyor.
 
 ### 5. Isıyı düşürmek oyuncunun elinde değil (S)
 Isı olaysız gecede 3 düşüyor, bir de Komiser Haydar gelirse ödeyerek düşüyor. Kumarhanede her gece 6, her $1.000 kâr için de 1 artıyor. Gizlilik bunu en çok yarıya indiriyor. İlk mekândaki ışık kapatma dışında, ısı yükselince o gece basılacak bir düğme yok.

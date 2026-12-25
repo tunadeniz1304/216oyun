@@ -72,6 +72,61 @@ namespace Casino.EditorTools
             Check(Tags.Length == 0, "zam hiçbir göstergeyi değiştirmez ama etiket çıktı: " + string.Join(", ", Tags));
             Shot("changes_4_no_tags");
             Next();
+
+            // ---------- zam ve bonus, iki yazı boyunda (#645) ----------
+            var staff = G.Find<Staff>();
+            var asker = staff.All[0];
+            asker.name = "Muzaffer 2"; // en uzun adlardan
+            staff.Raise(asker, 300);   // kumarhane boyunda maaş
+            foreach (var key in new[] { "accept", "bonus" })
+            {
+                asker.loyalty = 2;
+                Open("3.1");
+                yield return Quiet;
+                for (var walk = BothSizes("changes_5_" + key); walk.MoveNext();) yield return walk.Current;
+                Events.Pick(key);
+                yield return 10;
+                Check(Tags.Any(t => t.Contains("loyalty")) == (key == "accept"), $"{key}: {string.Join(", ", Tags)}");
+                for (var walk = BothSizes($"changes_5_{key}_result"); walk.MoveNext();) yield return walk.Current;
+                Next();
+                yield return 5;
+            }
+
+            // ---------- kartsız hırsızlık raporda çalanın adıyla ----------
+            var d = Catalog.Get("barbut").NewData(); // adı en uzun masa
+            Check(ItemShop.FindSpot(World.I, d), "masaya yer yok");
+            staff.Assign(asker, World.I.Add(d).data.id);
+            asker.hired = -5;
+            string row = "Missing cash: Muzaffer 2 (Street craps)";
+            for (int i = 0; i < 30; i++)
+            {
+                while (Events.Card != null) { if (Events.Card.result == null) Events.Pick(Events.Card.choices.Last(c => c.why == null).key); Events.Continue(); }
+                asker.loyalty = 1;
+                G.Set(Stat.Cash, 9000, "Test");
+                G.SkipNight();
+                yield return Quiet;
+                if (G.Report.lines.Any(l => l.why == row)) break;
+                G.NextDay();
+                yield return 5;
+            }
+            var name = Root.Query<Label>(className: "rp-name").ToList().Find(l => l.text == row);
+            Check(name != null, "raporda çalanın adı yok");
+            if (name == null) yield break;
+            name.GetFirstAncestorOfType<ScrollView>().ScrollTo(name);
+            for (var walk = BothSizes("changes_6_thief"); walk.MoveNext();) yield return walk.Current;
+        }
+
+        static IEnumerator BothSizes(string file)
+        {
+            var text = Settings.Text;
+            foreach (var size in new[] { TextSize.Large, TextSize.Normal })
+            {
+                Settings.Text = size;
+                yield return 20;
+                TextFit.Look(Root, $"{file}_{size}");
+                Shot($"{file}_{size}".ToLowerInvariant());
+            }
+            Settings.Text = text;
         }
 
         static void Open(string id)
