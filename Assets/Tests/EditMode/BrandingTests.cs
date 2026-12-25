@@ -79,6 +79,8 @@ namespace Casino.Tests
         // ---------- ad ----------
         [TestCase("Lucky Ace", "Lucky Ace")]
         [TestCase("  Kadıköy  7 ", "Kadikoy 7 ")]
+        [TestCase("ıİşŞğĞçÇöÖüÜ", "iIsSgGcCoOuU")]
+        [TestCase("Café", "Cafe")]
         [TestCase("A<b>/|_x", "Abx")]
         [TestCase("Tom & Jo's!", "Tom & Jo's!")]
         [TestCase("ABCDEFGHIJKLMNOP", "ABCDEFGHIJKL")]

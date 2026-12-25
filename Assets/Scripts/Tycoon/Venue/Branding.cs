@@ -53,10 +53,9 @@ namespace Casino.Tycoon
         public static string Clean(string text)
         {
             var b = new StringBuilder();
-            foreach (char raw in text ?? "")
+            // FormD aksanı harften ayırır, tek başına kalan aksan çizilemediği için düşer; noktasız ı ayrılmaz
+            foreach (char c in (text ?? "").Replace('\u0131', 'i').Normalize(NormalizationForm.FormD))
             {
-                int at = "ıİşŞğĞçÇöÖüÜ".IndexOf(raw);
-                char c = at >= 0 ? "iIsSgGcCoOuU"[at] : raw;
                 if (b.Length == NameLength) break;
                 if (c == ' ' ? b.Length > 0 && b[^1] != ' ' : Glyphs.Has(c)) b.Append(c);
             }
