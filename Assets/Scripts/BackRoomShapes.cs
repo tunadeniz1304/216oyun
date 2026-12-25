@@ -99,8 +99,25 @@ namespace Casino
             var old = k.S; k.S = Sub.Glow; for (int i = 0; i < 5; i++) { float a = (i - 2) * 16 * Deg2Rad; if (i != 2) k.Ellipsoid(V(Sin(a) * (R + .11f), cy + Cos(a) * (R + .11f), zw + .05f), Vector3.one * .024f, i % 2 == 0 ? Pal.GlowRed : Pal.GlowWarm, 8, 6); } k.S = old;
             // öndeki bahis tezgâhı
             float zc = -.62f; var o = MeshKit.RoundRect(L, .5f, .1f, 5).Move(0, zc); k.Loft(MeshKit.RoundRect(L - .1f, .4f, .08f, 5).Move(0, zc), new[] { P(0, 0), P(0, .06f), P(-.03f, .07f), P(-.03f, y - .06f) }, i => i == 0 ? Pal.Gold : s.B, false, false); k.Loft(o, new[] { P(-.03f, y - .07f), P(0, y - .05f), P(0, y), P(-.012f, y + .012f), P(-.05f, y + .012f), P(-.055f, y - .002f) }, s.B, true, false); k.Loft(o, new[] { P(-.054f, y - .002f), P(-.055f, y) }, s.A);
-            float bw = Min(L - .24f, 1.5f); k.Decal("bets", 0, y + .003f, zc - .02f, bw, bw / 4); for (int i = 0; i < 4; i++) Chips(k, -bw * .4f + i * bw * .25f, y + .004f, zc + (i % 2 == 0 ? -.05f : .06f), 1 + i * 2 % 4, ChipCols[i]);
-            int max = Max(2, FloorToInt((L - .1f) / .5f)), n = s.SeatCount(max, max); for (int i = 0; i < n; i++) SeatAt(s, V((i - (n - 1) / 2f) * Min(.56f, (L - .3f) / Max(1, n - 1)), 0, zc - .47f), 0, s.FabricOf(), s.d.variant == 1, SeatKind.Table);
+            float bw = Min(L - .24f, 1.5f); k.Decal("bets", 0, y + .003f, zc - .02f, bw, bw / 4);
+            var still = s.Part(Tycoon.TableBets.Still, Vector3.zero); // eski modların sabit fişleri; House Edge'de oyuncuların fişleri, bahisleri ve yanan kutular (TableBets, FortuneWheel)
+            for (int i = 0; i < 4; i++) Chips(still, -bw * .4f + i * bw * .25f, y + .004f, zc + (i % 2 == 0 ? -.05f : .06f), 1 + i * 2 % 4, ChipCols[i]);
+            float bd = bw / 4f; s.o.layout = new Rect(-bw / 2f, zc - .02f - bd / 2f, bw, bd); s.o.bank = V(0, y + .02f, zc + .18f);
+            int max = Max(2, FloorToInt((L - .1f) / .5f)), n = s.SeatCount(max, max);
+            for (int i = 0; i < n; i++)
+            {
+                float sx = (i - (n - 1) / 2f) * Min(.56f, (L - .3f) / Max(1, n - 1));
+                SeatAt(s, V(sx, 0, zc - .47f), 0, s.FabricOf(), s.d.variant == 1, SeatKind.Table);
+                Bets(s, i, V(sx - .04f, y, zc - .195f), V(sx + .04f, y, zc - .195f));
+            }
+            // kazanan dilimi çevreleyen ışık (FortuneWheel yakar): üstte 12 hizasındaki 22.5 derecelik dilim
+            var g = s.Part(Tycoon.FortuneWheel.SliceGlow, V(0, cy, zw - .03f)); g.S = Sub.Glow; const float gz = -.027f;
+            Vector3 Rim(float a, float r) => V(Sin(a) * r, Cos(a) * r, gz);
+            foreach (int e in new[] { -1, 1 }) { float a = e * 11.25f * Deg2Rad; g.Rod(Rim(a, R * .44f), Rim(a, R * .98f), .014f, Pal.GlowWarm, 6); }
+            var outer = new Vector3[6]; for (int i = 0; i <= 5; i++) outer[i] = Rim(Lerp(-11.25f, 11.25f, i / 5f) * Deg2Rad, R * .98f); g.Tube(outer, .018f, Pal.GlowWarm, 8, false);
+            var inner = new Vector3[6]; for (int i = 0; i <= 5; i++) inner[i] = Rim(Lerp(-11.25f, 11.25f, i / 5f) * Deg2Rad, R * .44f); g.Tube(inner, .012f, Pal.GlowWarm, 8, false);
+            g.Ellipsoid(V(0, R + .01f, -.045f), Vector3.one * .032f, Pal.GlowWarm, 10, 8);
+            Mark(s, Tycoon.FortuneWheel.BoxGlow, Tycoon.FortuneWheel.Box(s.o.layout, 0), y + .006f);
             s.Seat(V(L / 2 - .2f, 0, -.08f), 180, 0, SeatKind.Dealer); s.Light(V(0, 1.9f, -.35f), Pal.GlowWarm, 2.6f, 1.2f); s.Foot(L, 2.02f, 0, -.35f); s.o.height = 2.05f;
         }
 

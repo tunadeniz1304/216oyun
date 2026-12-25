@@ -53,11 +53,11 @@ namespace Casino.Tycoon
         /// Masada kart yoksa null.
         public static TableCards Of(Transform visual, Built b, int seats) => visual.Find(TableBets.Dealer + 0) ? new TableCards(visual, b, seats) : null;
 
-        /// shoe: kartların elden çıktığı yer. Kutu krupiyenin kolundan uzaktır: eli kutudan yana, çuhanın üstünde durur.
+        /// shoe: kartların elden çıktığı yer. Kutu krupiyenin erişebileceği uzaklıktadır; geniş masada eli kutunun kenarına kadar uzanır.
         TableCards(Transform visual, Built b, int count)
         {
             var stand = b.seats.Find(s => s.kind == SeatKind.Dealer);
-            (bank, shoe) = (b.bank, new Vector3(stand.pos.x + Mathf.Clamp(b.shoe.x - stand.pos.x, -.3f, .3f), b.shoe.y, Mathf.Min(b.shoe.z, stand.pos.z - .44f)));
+            (bank, shoe) = (b.bank, HandReach.Near(stand.pos, b.shoe, HandReach.Standing * .92f));
             for (int i = 0; i < Faces; i++) if (visual.Find(Face(i)) is { } f) { faces[i] = f.TryGetComponent(out MeshFilter m) ? m.sharedMesh : null; TableBets.Set(f, false); }
             Pair Of(string a, string c, float yaw) => new()
             {
@@ -104,8 +104,9 @@ namespace Casino.Tycoon
             if (t >= Seconds + Rest) return;
             t += dt;
             if (!swept) { if (t < Sweep) { Gather(t / Sweep); return; } Swept(); }
-            float gap = (Dealt - Sweep - Fly) / Mathf.Max(1, order.Count - 1);
-            for (int i = 0; i < order.Count; i++) Bring(order[i].pair, order[i].card, (t - Sweep - i * gap) / Fly);
+            float one = (Dealt - Sweep) / Mathf.Max(1, order.Count);
+            float fly = Mathf.Min(Fly, one);
+            for (int i = 0; i < order.Count; i++) Bring(order[i].pair, order[i].card, (t - Sweep - i * one) / fly);
         }
 
         /// Eski kartlar krupiyeye döner.
@@ -149,8 +150,11 @@ namespace Casino.Tycoon
                     return n > 0 ? sum / n : bank;
                 }
                 if (t >= Dealt - .08f) return dealer.card[1].localPosition;
-                int now = Mathf.Clamp((int)((t - Sweep) / ((Dealt - Sweep - Fly) / Mathf.Max(1, order.Count - 1))), 0, order.Count - 1);
-                return order[now].pair.card[order[now].card].localPosition;
+                if (order.Count == 0) return bank;
+                float one = (Dealt - Sweep) / Mathf.Max(1, order.Count);
+                int now = Mathf.Clamp((int)((t - Sweep) / Mathf.Max(.001f, one)), 0, order.Count - 1);
+                var c = order[now].pair.card[order[now].card];
+                return c.gameObject.activeSelf ? c.localPosition : shoe;
             }
         }
 
