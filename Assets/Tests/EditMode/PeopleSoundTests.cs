@@ -151,15 +151,13 @@ namespace Casino.Tests
             }
         }
 
-        [Test] public void The_barman_shakes_only_when_there_are_guests()
+        [Test] public void The_barman_is_silent_until_a_drink_is_mixed()
         {
             var bar = Put("bar", 0, 0);
             Person(Role.Bartender, new Vector2(2, 2), true).StartAt(bar.seats.First(s => s.spec.kind == SeatKind.Bartender));
-            Step(15);
-            Assert.AreEqual(0, Count("shaker"), "boş salon");
             Person(Role.Guest, new Vector2(3, 3));
             Step(30);
-            Assert.That(Count("shaker"), Is.InRange(3, 6));
+            Assert.IsEmpty(heard, "elini oynatmayan barmenin sesi yok (#695); hazırladığı içkininki SyncedSoundTests içinde");
         }
 
         [Test] public void The_tray_clinks_when_a_glass_is_taken_and_when_it_is_filled()

@@ -21,6 +21,10 @@ namespace Casino.Tycoon
             ("6.1", "knock"), ("6.5", "shutter"), ("6.7", "cheer"), ("7.1", "pound"), ("7.2", "pound"), ("7.3", "knock"),
             ("9.1", "cheer"), ("9.2", "shutter"), ("9.4", "vip"),
             ("10.2", "knock"), ("10.3", "knock"),
+            // eskiden hepsi "talk" ile gelenler (#695): her biri kendi konusunun sesi
+            ("3.1", "ask"), ("3.2", "drawer"), ("3.3", "psst"), ("3.4", "scuffle"), ("3.5", "toolbox"),
+            ("6.4", "coins"), ("6.6", "pen"), ("8.6", "patrol"),
+            ("9.3", "page"), ("9.6", "hotelbell"), ("10.1", "tear"),
         };
 
         /// null: olay kendi sesini çalıyor (5.4 baskının sireni).
