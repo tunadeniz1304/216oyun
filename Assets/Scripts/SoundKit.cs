@@ -262,6 +262,34 @@ namespace Casino
             ("tray", () => // tepside birbirine değen bardaklar
                 new Synth(.45f).Tone(0, .07f, 430, 300, .5f, 55).Tone(0, .26f, 2637, 2637, .45f, 19).Tone(.075f, .24f, 3322, 3322, .35f, 21).Tone(.15f, .26f, 2960, 2960, .28f, 21).Done(.16f)),
 
+            // ---------- kapı, kasa ve küçük tepkiler (#610) ----------
+            ("hinge", () => // iki kanat ağırca döner: alçak menteşe ve hava
+                new Synth(.5f).Hiss(0, .4f, 320, 620, .5f, 5, .06f).Tone(0, .05f, 260, 200, .5f, 70).Tone(.04f, .3f, 215, 290, .16f, 6, Synth.Wave.Saw, .04f).Done(.16f)),
+            ("count", () => // parmakla sayılan banknotlar, sonunda kalem ucu
+            {
+                var s = new Synth(1.05f);
+                for (int i = 0; i < 7; i++) s.Hiss(i * .105f, .06f, 2300, 3600, i % 2 == 0 ? .8f : .6f, 48, .006f);
+                return s.Hiss(.84f, .1f, 4200, 3000, .5f, 26, .01f).Tone(.94f, .03f, 900, 700, .35f, 130).Done(.15f);
+            }),
+            ("halt", () => // iki kısa, tok uyarı: "dur"
+                new Synth(.42f).Tone(0, .13f, 196, 165, .8f, 14, Synth.Wave.Saw, .008f).Hiss(0, .04f, 900, 600, .5f, 70).Tone(.19f, .18f, 165, 131, .8f, 12, Synth.Wave.Saw, .008f).Done(.2f)),
+            ("cheerup", () => // küçük kazanç: iki yumuşak nota, büyük kazancın zilinden kısık
+                new Synth(.38f).Tone(0, .16f, 784, 784, .6f, 16, Synth.Wave.Sine, .005f).Tone(.09f, .27f, 1047, 1047, .6f, 13, Synth.Wave.Sine, .005f).Done(.14f)),
+            ("sigh", () => // verilen nefes
+                new Synth(.55f).Hiss(0, .5f, 900, 420, .8f, 4.5f, .08f, 1.1f).Tone(.02f, .36f, 210, 150, .16f, 6, Synth.Wave.Sine, .05f).Done(.12f)),
+            ("pay", () => // tablaya konan jetonlar ve sayılan iki banknot; kasanın zili yok
+            {
+                var s = new Synth(.55f);
+                for (int i = 0; i < 4; i++) { float f = s.Roll(2500, 3300); s.Tone(i * .055f, .05f, f, f * .94f, .6f, 95).Hiss(i * .055f, .014f, 4200, 3400, .3f, 200); }
+                return s.Hiss(.3f, .07f, 2200, 3600, .6f, 45, .006f).Hiss(.41f, .08f, 2400, 3800, .5f, 42, .006f).Done(.18f);
+            }),
+            ("clap", () => // birkaç kişinin seyrek alkışı
+            {
+                var s = new Synth(.95f, 8);
+                for (int i = 0; i < 11; i++) { float f = s.Roll(1100, 1900); s.Hiss(i * .08f + s.Roll(0, .035f), .05f, f, f * .75f, s.Roll(.5f, .9f), 75, .001f, .9f); }
+                return s.Done(.2f);
+            }),
+
             ("cheer", () => new Synth(1.4f, 6).Hiss(0, 1.4f, 800, 1300, .5f, .9f, .3f).Babble(5, .5f).Done(.3f)),
         };
 

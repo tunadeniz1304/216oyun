@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Casino.Tycoon
 {
-    /// Salonun sesi: oynanan eller, kapıdan giren, bardak, kasa, süren kavga ve kalabalığın uğultusu. Hesaba karışmaz, yalnız dinler.
+    /// Salonun sesi: oynanan eller, bardak, kasa, süren kavga ve kalabalığın uğultusu. Hesaba karışmaz, yalnız dinler.
     /// Tek tek sesler SoundKit içinde, olayların sesi EventSounds içinde, insanların hareketlerininki PeopleSounds içinde. Müzik yok (KARARLAR 38).
     public class HallSounds : GameSystem
     {
@@ -37,7 +37,6 @@ namespace Casino.Tycoon
             punch = 0;
             if (hum) hum.people.Clear();
             if (!hum || G.Find<NightShift>()?.Sim is not { } sim) return;
-            sim.Arrived += _ => { if (!Quiet) At("entry", Crowd.I.DoorInside, .6f); };
             sim.Played += (_, table, _) =>
             {
                 if (!Quiet && games.TryGetValue(table.type, out var s) && World.I.items.TryGetValue(table.id, out var item) && item) Sfx.At(s.sound, item.transform.position, s.loud, s.pitch);
@@ -61,8 +60,6 @@ namespace Casino.Tycoon
                     punch = 2.2f;
                 }
         }
-
-        static void At(string sound, Vector2 p, float loud) => Sfx.At(sound, new Vector3(p.x, 0, p.y), loud);
 
         /// F1: her ses tek düğmeyle dinlenir.
         public override void Dev(DevMenu m)

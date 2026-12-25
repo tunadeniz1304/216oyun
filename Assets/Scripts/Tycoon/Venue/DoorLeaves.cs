@@ -17,6 +17,9 @@ namespace Casino.Tycoon
         float hold;
         bool night;
 
+        /// Kapalı kanatlar kaç kez açılmaya başladı. Sesi PeopleSounds çalar; açık duran kapıdan geçenler saymaz.
+        public static int Openings { get; private set; }
+
         /// Kanatların şu anki açısı.
         public float Angle => angle;
 
@@ -49,6 +52,7 @@ namespace Casino.Tycoon
             float was = angle;
             angle = Mathf.MoveTowards(angle, hold > 0 ? Open : 0, Speed * dt);
             if (angle != was) Turn();
+            if (was == 0 && angle > 0) Openings++;
         }
 
         /// Kapıdan geçen ya da geçmek üzere olan var mı? Dışarıda sırada bekleyen sayılmaz.

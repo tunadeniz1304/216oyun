@@ -70,9 +70,12 @@ namespace Casino.Tycoon
                 if (w.small)
                 {
                     if (!Playing(w.who, w.item) || !Shown(w, now - w.at)) continue; // sonucu görünmediyse tepki de yok
-                    if (w.strong) w.who.React(w.won); else w.who.body.Play(w.won ? Gesture.Win : Gesture.Lose, SmallSeconds);
+                    // güçlü tepkide kısa hareket onun altında kalır, görünmez; sesi oradan gelir (PeopleSounds)
+                    w.who.body.Play(w.won ? Gesture.Win : Gesture.Lose, SmallSeconds);
+                    if (w.strong) w.who.React(w.won);
                     continue;
                 }
+                w.who.body.Play(Gesture.None, 0); // büyük kazanç, önceki elin küçük hareketini bitirir
                 Started?.Invoke(w.who);
                 React(w.who, w.item, now);
             }
