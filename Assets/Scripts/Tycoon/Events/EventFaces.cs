@@ -5,6 +5,13 @@ namespace Casino.Tycoon
     /// Kartta konuşanın görünüşü. Aynı konuşan hep aynı yüzle gelir.
     public static class EventFaces
     {
+        /// 3. mekânda 2.6'yı anlatan otel misafiri: bornozu ve pijamasıyla iner, 1. ve 2. mekânın komşusuna benzemez (#642).
+        public static Look HotelGuest => new()
+        {
+            role = Role.Guest, skin = Pal.Skin1, hair = Pal.Hair3, style = Hair.Short, mustache = true,
+            top = Pal.Cream, accent = Pal.Blue, bottom = Pal.Blue, shoe = Pal.White, jacket = true, sleeves = true
+        };
+
         public static Look Of(Speaker s)
         {
             // zarı sabit tohumla atıp geri koyar: oyunun görüntü zarı kaymaz

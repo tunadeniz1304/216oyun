@@ -81,7 +81,7 @@ namespace Casino.Tests
             events.Pick("bonus");
             Assert.AreEqual(cash - 2 * wage, g.Cash);
             Assert.AreEqual(wage, w.wage);
-            Assert.AreEqual(2, w.loyalty, "bonus sadakat da kazandırır (#600)");
+            Assert.AreEqual(1, w.loyalty, "sadakati zam artırır, bonus artırmaz (#645)");
         }
 
         [Test] public void It_comes_only_after_someone_has_worked_three_nights()
