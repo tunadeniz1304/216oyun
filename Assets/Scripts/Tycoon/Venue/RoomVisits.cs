@@ -5,7 +5,7 @@ using Random = UnityEngine.Random;
 
 namespace Casino.Tycoon
 {
-    /// Müşteriler gece bara, tuvalete ve kahvehaneye uğrar, sahnede biri varsa onu seyreder. Yalnız görüntüdür: gecenin hesabına (NightSim) karışmaz.
+    /// Müşteriler gece bara, tuvalete ve kahvehaneye uğrar, sahnede biri varsa onu seyreder, ışıklı pistte sırayla dans eder (#606). Yalnız görüntüdür: gecenin hesabına (NightSim) karışmaz.
     /// Salon yoksa ve gece atlanırken NightFloor'un bedenleri de yoktur, hiçbir şey olmaz.
     public class RoomVisits : GameSystem
     {
@@ -14,12 +14,16 @@ namespace Casino.Tycoon
         // ihtimaller ve saniyeler
         const float DrinkAtBar = .7f, ToiletWhilePlaying = .35f, StopOnTheWayOut = .6f;
         const float WatchWhilePlaying = .5f, WatchStar = .9f, WatchFrom = 7, WatchTo = 26, WatchSeconds = 8;
+        /// Pistte aynı anda en çok kaç kişi, kaç müşteriye bir dansçı, kaç saniye, aralarında kaç metre.
+        const int MostDancers = 5, GuestsPerDancer = 4;
+        const float DanceFrom = 14, DanceTo = 26, DanceSpace = .8f, DanceEdge = .4f;
         const float ToiletFrom = 9, ToiletTo = 22, SitSeconds = 7, ToiletSeconds = 4.5f;
 
         /// Bir müşterinin salondaki hâli. mind: NightFloor'un verdiği akıl; brain ondan farklıysa insanı bir olay almıştır.
-        class Body { public Agent agent; public Action<Agent> mind; public float toiletIn, watchIn; public bool drank; }
+        class Body { public Agent agent; public Action<Agent> mind; public float toiletIn, watchIn; public bool drank; public int danced; }
         /// Süren bir uğrama. Bitince insan next ile eski işine döner.
-        class Visit { public Agent agent; public PlacedItem item; public Action<Agent> mind, next; public bool started; public float left, clapIn = float.MaxValue; }
+        class Visit { public Agent agent; public PlacedItem item; public Action<Agent> mind, next; public bool started; public float left, clapIn = float.MaxValue; public Vector2? dance; }
+        float danceIn;
 
         readonly Dictionary<Guest, Body> bodies = new();
         readonly List<Visit> visits = new();
@@ -30,6 +34,10 @@ namespace Casino.Tycoon
         /// Şu an sahnenin önünde duranlar.
         public int Watching => Rooms.Area(RoomKind.Stage) is { } r ? visits.FindAll(v => v.agent && v.started && r.Contains(v.agent.Pos)).Count : 0;
 
+        /// Şu an pistte dans edenler; yolda olan sayılmaz.
+        public int Dancing => visits.FindAll(Dances).Count;
+        static bool Dances(Visit v) => v.dance != null && v.agent && v.started && v.agent.brain == v.mind && v.agent.StateName == "Think" && v.agent.body.act == Act.Look;
+
         static World W => World.I;
 
         public override void NightStart()
@@ -37,6 +45,7 @@ namespace Casino.Tycoon
             bodies.Clear();
             visits.Clear();
             count.Clear();
+            danceIn = 3;
             if (G.Find<NightShift>()?.Sim is not { } sim) return;
             sim.Arrived += Arrived;
             sim.Drank += Drank;
@@ -88,10 +97,12 @@ namespace Casino.Tycoon
                 if (b.toiletIn <= 0) { b.toiletIn = float.MaxValue; Wash(b.agent, b.mind); }
                 else { b.watchIn = float.MaxValue; Watch(b.agent, b.mind); }
             }
+            if (bodies.Count > 0 && (danceIn -= dt) <= 0) { danceIn = Random.Range(.8f, 2); FillFloor(); }
             for (int i = visits.Count - 1; i >= 0; i--)
             {
                 var v = visits[i];
                 if (!v.agent || v.agent.brain != v.mind) { visits.RemoveAt(i); continue; } // olay araya girdi ya da gece kapandı
+                if (Dances(v) && !v.agent.TryGetComponent<DanceMove>(out _)) DanceMove.Of(v.agent.body, () => v.agent && Dances(v), Random.Range(0, 1000));
                 if (v.started && v.agent.Using && (v.left -= dt) <= 0) v.agent.StandUp();
                 if (v.started && v.agent.StateName == "Think" && (v.clapIn -= dt) <= 0) Clap(v);
             }
@@ -160,6 +171,46 @@ namespace Casino.Tycoon
             return true;
         }
 
+        // ---------- dans ----------
+        /// Pist gece boyunca boş kalmasın: yer açıldıkça boştaki ya da masasındaki müşterilerden biri kalkıp gelir. En az dans etmiş olan önce.
+        void FillFloor()
+        {
+            int now = visits.FindAll(v => v.dance != null).Count;
+            if (now >= Mathf.Min(MostDancers, Mathf.CeilToInt(bodies.Count / (float)GuestsPerDancer))) return;
+            Body best = null;
+            int n = 0;
+            foreach (var (g, b) in bodies)
+            {
+                // VIP masasındaki yerinden kalkmaz, karşılanmayı bekleyen balina kapıda kalır
+                if (g.vip || g.table != null && W.items.TryGetValue(g.table.id, out var t) && VipRoom.Holds(t.data) || !Free(b)) continue;
+                if (best != null && b.danced > best.danced) continue;
+                if (best == null || b.danced < best.danced) n = 0;
+                if (Random.Range(0, ++n) == 0) best = b;
+            }
+            if (best != null && Dance(best.agent, best.mind)) best.danced++;
+        }
+
+        /// Çalışan bir pistte boş yer bulup oraya yollar. Pist yoksa ya da doluysa false.
+        public bool Dance(Agent a, Action<Agent> next)
+        {
+            foreach (var p in W.items.Values)
+            {
+                if (p.data.type != "dancepad" || G.OutOfUse(p.data) != null) continue;
+                var o = p.Footprint;
+                float x = Mathf.Max(0, o.h.x - DanceEdge), y = Mathf.Max(0, o.h.y - DanceEdge);
+                for (int i = 0; i < 12; i++)
+                {
+                    var spot = o.c + o.ax * Random.Range(-x, x) + o.ay * Random.Range(-y, y);
+                    if (!W.nav.IsFree(spot) || !Crowd.I.Clear(spot, DanceSpace, a) || visits.Exists(v => v.dance is { } d && (d - spot).sqrMagnitude < DanceSpace * DanceSpace)) continue;
+                    var centre = o.c + Random.insideUnitCircle * .5f; // yüzler aşağı yukarı ortaya
+                    var v = Go(a, null, null, 0, next, z => z.GoNear(spot, Act.Look, Random.Range(DanceFrom, DanceTo), new Vector3(centre.x, 0, centre.y)));
+                    v.dance = spot;
+                    return true;
+                }
+            }
+            return false;
+        }
+
         static bool Open(Vector2 p) => W.nav.IsFree(p) && Crowd.I.Clear(p, .6f);
 
         /// Lavabonun önü.
@@ -170,7 +221,7 @@ namespace Casino.Tycoon
         }
 
         /// İnsanı işinden kaldırır, go ile yollar; işi bitince ya da gidemezse next.
-        void Go(Agent a, RoomKind room, PlacedItem item, float seconds, Action<Agent> next, Func<Agent, bool> go)
+        Visit Go(Agent a, RoomKind? room, PlacedItem item, float seconds, Action<Agent> next, Func<Agent, bool> go)
         {
             var v = new Visit { agent = a, item = item, next = next, left = seconds };
             v.mind = x =>
@@ -181,11 +232,12 @@ namespace Casino.Tycoon
                 next(x);
             };
             visits.Add(v);
-            count[room] = Count(room) + 1;
+            if (room is { } r) count[r] = Count(r) + 1;
             a.wantsOut = false;
             a.brain = v.mind;
             if (a.Using) a.StandUp();
             else a.Halt(Act.Idle, 0);
+            return v;
         }
 
         public override void Dev(DevMenu m) => m.Row("Room visits", () => string.Join(", ", Array.ConvertAll(Stops, r => $"{r} {Count(r)}")));

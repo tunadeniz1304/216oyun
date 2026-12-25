@@ -88,8 +88,8 @@ namespace Casino.Tests
             Assert.IsNull(Life(District.Harbor));
             foreach (var d in new[] { District.Market, District.Coast })
             {
-                var life = Life(d); Assert.AreEqual(1, life.Cars, "ilk araba hemen yolda"); var was = life.Places().ToArray(); life.Step(.05f); for (int i = 0; i < 20; i++) life.Step(.05f);
-                var now = life.Places().ToArray(); Assert.AreEqual(was.Length, now.Length); Assert.GreaterOrEqual(was.Zip(now, (a, b) => (a - b).magnitude > .1f).Count(x => x), StreetLife.Walkers + 1, d.ToString());
+                var life = Life(d); Assert.AreEqual(1, life.Cars, "ilk araba hemen yolda"); var was = life.Places().ToArray(); life.Step(.05f); var far = new float[was.Length]; for (int i = 0; i < 20; i++) { life.Step(.05f); int n = 0; foreach (var at in life.Places()) { far[n] = Mathf.Max(far[n], (at - was[n]).magnitude); n++; } } // yolun sonundan dönen yaya başladığı yere yakın bitirebilir: en uzağına bakılır
+                var now = life.Places().ToArray(); Assert.AreEqual(was.Length, now.Length); Assert.GreaterOrEqual(far.Count(x => x > .1f), StreetLife.Walkers + 1, d.ToString());
                 Assert.IsEmpty(life.GetComponentsInChildren<Collider>(true), "tıklanmaz"); Assert.IsEmpty(life.GetComponentsInChildren<Agent>(true), "müşteri değildir");
                 Assert.IsTrue(life.GetComponentsInChildren<Transform>().Any(t => t.name == "Sign"), d + ": tabela yok");
                 now = life.Places().ToArray(); life.Step(0); CollectionAssert.AreEqual(now, life.Places().ToArray(), "oyun durunca durur");

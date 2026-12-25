@@ -57,7 +57,24 @@ namespace Casino.Tycoon
             left += VenueColours.Hang(g, "led", -1, -3.35f) + VenueColours.Hang(g, "led", -1, 2.75f) + VenueColours.Hang(g, "neon", -2, 0, 3);
             left += VenueColours.Hang(g, "camera", -1, -9.4f, 2) + VenueColours.Hang(g, "camera", -2, 5.2f, 1);
             VenueColours.DressAll();
+            TellApart();
             return left;
+        }
+
+        // Palette sıraları (VenueColours): kumaş 1 lacivert, çuha 3 mor
+        const int BlueCloth = 1, PurpleFelt = 3;
+
+        /// DJ'in iki yanı ikiz durmasın (#606): sağdaki loca başka kumaşta, önündeki sehpa başka renkte, daha kısa ve ters döner.
+        static void TellApart()
+        {
+            if (!World.I) return;
+            var items = World.I.data.items;
+            if (items.FindLast(i => i.type == "loca") is not { } loca || items.FindLast(i => i.type == "coffee" && i.z > 0) is not { } table) return;
+            var (l, t) = (loca.Clone(), table.Clone());
+            l.colA = BlueCloth;
+            (t.colA, t.rot, t.len) = (PurpleFelt, 180, .8f);
+            if (Application.isPlaying) World.I.ReplaceAll(new() { l, t });
+            else { loca.colA = l.colA; (table.colA, table.rot, table.len) = (t.colA, t.rot, t.len); } // testte model yeniden kurulamaz
         }
 
         /// Kabinlerle lavabo arasına kulüp tuvaletinin koyu renklerinde (#554) ara bölme koyar.
