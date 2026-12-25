@@ -215,6 +215,7 @@ namespace Casino.Tycoon
         public override void NightEnd(NightReport report)
         {
             ForgetCampaign();
+            G.Find<Costs>()?.PayWages(); // geç hedef ikramiyesiyle tamamlanan maaş bu gecenin kârından düşsün
             Keep(Data.ourDays, report.Profit);
             Data.ourGuests = G.Find<NightShift>()?.Sim?.Guests.Count ?? 0;
             var home = Home;

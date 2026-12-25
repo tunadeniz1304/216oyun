@@ -181,11 +181,12 @@ namespace Casino.Tycoon
         {
             var loan = Of(l);
             if (G.Phase != Phase.Day || loan.left == 0 || G.Cash < loan.Due) return false;
+            // hiç taksit ödenmeden kapanan borç nota sayılmaz: alıp aynı gün kapatarak not şişirilmesin (#687)
+            bool carried = loan.left < Nights(l);
             loan.owed = loan.Due;
             Money(l, loan.owed);
             Clear(l);
-            // günde bir kez sayılır: faizsiz sürede alıp kapatarak not şişirilmesin
-            if (l == Lender.Bank && Data.paidOff != G.Night)
+            if (l == Lender.Bank && carried && Data.paidOff != G.Night)
             {
                 Data.paidOff = G.Night;
                 if (Scored(DebtNumbers.OnTime)) G.Core.today.good.Add($"Bank loan paid off. Credit score {Data.score} of 100.");
