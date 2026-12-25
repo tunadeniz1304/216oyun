@@ -202,7 +202,7 @@ namespace Casino.Tests
             CheckThree("8.4 Stake", RivalNumbers.Stake);
             CheckThree("9.1 Screen", CityTuning.Screen);
             CheckThree("9.2 Hush", CityTuning.Hush);
-            CheckThree("9.3 Lesson", CityTuning.Lesson, maxSpread: 1.80f);
+            // 9.3 dersi artık sabit değil, eğitim bedelinden gelir: FairPricesTests
 
             // 8.5 Bedava çay yalnız 1. ve 2. mekânda
             Assert.AreEqual(2, RivalNumbers.Treat.Length);

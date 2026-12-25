@@ -30,7 +30,10 @@ namespace Casino.Tycoon
         /// Aynı kart her gelişinde bir sonrakini geciktirir: ikinci bekleyiş iki, üçüncüsü üç katıdır (#552).
         /// gap: ilk bekleyiş, gece. Hiç gelmediyse beklemez.
         public bool Rested(string id, int gap) =>
-            Data.seen.Find(s => s.id == id) is not { } seen || seen.night != G.Night && G.Night - seen.night >= gap * Mathf.Max(1, seen.times);
+            Data.seen.Find(s => s.id == id) is not { } seen || seen.night != G.Night && G.Night - seen.night >= gap * Mathf.Max(1, seen.times) + seen.rest;
+
+        /// Kartın bir sonraki gelişini bu kadar gece daha geciktirir (3.1'in bonusu, #600). 0: olağan bekleyiş.
+        internal void RestMore(string id, int nights) { if (Data.seen.Find(s => s.id == id) is { } seen) seen.rest = nights; }
 
         /// Bu gece gelecek kartlar: saniye ve numara. id null: anı gelince seçilir.
         readonly List<(float at, string id)> planned = new();

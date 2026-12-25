@@ -14,7 +14,8 @@ namespace Casino.Tycoon
         public const float InterviewDemand = 1.25f;
         public const int InterviewNights = 3, InterviewHeat = 10, DoorReputation = 3;
         // 9.3 Necmi'nin dersi
-        public static readonly int[] Lesson = { 100, 450, 1500 };     // mekâna göre
+        /// Ders, Staff panelindeki eğitimin (Staff.TrainPrice) bu kadarıdır (#600): Necmi biraz ucuzdur ama sadakat kazandırmaz ve her gün gelmez.
+        public const float LessonShare = .8f;
         // 9.4 bayram
         public const float HolidayDemand = 2;
         public const int RefusedLoyalty = 1;
@@ -69,6 +70,9 @@ namespace Casino.Tycoon
             }
         }
 
+        /// Otelin payı, bütün turistlerin kaybettiği paradan: turistlerin yalnız otelden gelen kısmı sayılır.
+        public const float CutOf = (1 - 1 / CityTuning.DealTourists) * CityTuning.HotelShare;
+
         /// Otelin payı ve servisin parası her gece sonunda kasadan çıkar.
         public override void NightEnd(NightReport report)
         {
@@ -76,8 +80,7 @@ namespace Casino.Tycoon
             if (Data.hotel != Deal || G.Find<NightShift>()?.Sim is not { } sim) return;
             int left = 0;
             foreach (var g in sim.Guests) if (g.kind == GuestType.Tourist) left -= g.Net;
-            float sent = 1 - 1 / CityTuning.DealTourists; // turistlerin otelden gelen kısmı
-            int cut = (int)Math.Round(left * sent * CityTuning.HotelShare);
+            int cut = (int)Math.Round(left * CutOf);
             if (cut > 0) G.Add(Stat.Cash, -cut, HotelCut); // turistler kazandıysa otel pay istemez
         }
 
@@ -148,7 +151,8 @@ namespace Casino.Tycoon
         public override bool Morning => true; // ders o gece işe yarar
 
         Staff Staff => G.Find<Staff>();
-        int Price => StaffEventTuning.ByTier(CityTuning.Lesson, G.Venue.tier);
+        /// Kişinin rolüne, yeteneğine ve mekâna göre; en az bir dolar.
+        public static int Price(Worker w) => Math.Max(1, (int)Math.Round(Staff.TrainPrice(w) * CityTuning.LessonShare));
 
         /// Yeteneği en üstte olmayanlar.
         List<Worker> Learners()
@@ -163,8 +167,26 @@ namespace Casino.Tycoon
         public override bool CanHappen() => Learners().Count > 0;
         public override bool Prepare() => CanHappen();
         public override string Fill(string text) => text == Text.Option("pay").label
-            ? $"{text}. Skill and wage go up for good" : text.Replace("{cost}", Lang.Money(Price));
-        public override int Cost(string key) => key == "pay" ? Price : 0;
+            ? $"{text}. Skill and wage go up for good" : text.Replace("{cost}", Prices);
+        /// Cümledeki tutar: herkesinki aynıysa tek sayı, değilse "$76 to $180".
+        string Prices
+        {
+            get
+            {
+                int low = int.MaxValue, high = 0;
+                foreach (var w in Learners()) (low, high) = (Math.Min(low, Price(w)), Math.Max(high, Price(w)));
+                return high == 0 ? "" : low == high ? Lang.Money(low) : $"{Lang.Money(low)} to {Lang.Money(high)}";
+            }
+        }
+        /// İlk düğmede en ucuz ders yazar: parası ona yetmeyen soruyu açamaz. Kişinin bedeli listede, kendi satırında.
+        public override int Cost(string key)
+        {
+            if (key != "pay") return 0;
+            int low = int.MaxValue;
+            foreach (var w in Learners()) low = Math.Min(low, Price(w));
+            return low == int.MaxValue ? 0 : low;
+        }
+        public override int CostFor(string key, string who) => Learners().Find(w => w.id.ToString() == who) is { } w ? Price(w) : Cost(key);
 
         /// Dersten sonraki gecelik maaşı Staff bilir: eğitim düğmesi de aynı sayıyı yazar.
         static string Pay(Worker w) => Staff.NextWage(w) is var after && after == w.wage
@@ -220,7 +242,12 @@ namespace Casino.Tycoon
 
         public override bool CanHappen() => City != null && owner.TimesSeen(Id) == 0;
         public override bool Prepare() => City != null;
-        public override string Fill(string text) => text.Replace("{cost}", Lang.Money(CityTuning.Shuttle));
+        /// Düğmede iki yolun da kaç turist getirdiği ve ne aldığı yazar.
+        public override string Fill(string text) => text.Replace("{cost}", Lang.Money(CityTuning.Shuttle)) + (
+            text == Text.Option("deal").label ? $" (tourists {More(CityTuning.DealTourists)}, it takes {Percent(CityNights.CutOf)} of what they lose)"
+            : text == Text.Option("shuttle").label ? $" (tourists {More(CityTuning.ShuttleTourists)})" : "");
+        static string Percent(float share) => (int)Math.Round(share * 100) + "%";
+        static string More(float times) => "+" + Percent(times - 1);
 
         public override Outcome Choose(string key)
         {

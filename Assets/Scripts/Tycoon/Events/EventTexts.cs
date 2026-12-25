@@ -129,7 +129,7 @@ namespace Casino.Tycoon
                      "A friend of mine earns more for less work. I would like to talk about that."),
                 Opt("accept", "Give the raise", "{name} thanks you and goes back to work standing a little taller."),
                 Opt("refuse", "Say no", "{name} says it is fine. It is clearly not fine."),
-                Opt("bonus", "Pay a one-time bonus", "{name} counts the bonus, nods and lets the subject rest for now.")),
+                Opt("bonus", "Pay a one-time bonus", "{name} counts the bonus, smiles and drops the subject.")),
             Card("3.2", "Missing cash", Speaker.Necmi,
                 Says("Boss, the till is {cost} short. Watch {name}, because those sleeves hold more than arms.",
                      "Money walks, boss. Tonight {cost} walked out with {name}.",
