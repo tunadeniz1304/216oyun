@@ -159,7 +159,7 @@ namespace Casino.EditorTools
             yield return 40;
             Shot("2_jackpot");
             for (var e = Until(() => Line(Stat.Cash, "Jackpot") < 0, 10); e.MoveNext();) yield return e.Current;
-            Check(Line(Stat.Cash, "Jackpot") == -1500, $"jackpot ödenmedi: {Line(Stat.Cash, "Jackpot")}");
+            Check(Line(Stat.Cash, "Jackpot") == -SpecialTuning.Jackpot[1], $"jackpot ödenmedi: {Line(Stat.Cash, "Jackpot")}");
             yield return 5;
             Shot("2_jackpot_paid");
             for (var e = Until(() => Events.Lives.Count(l => l.what is JackpotEvent) == 0, 10); e.MoveNext();) yield return e.Current;
@@ -179,7 +179,7 @@ namespace Casino.EditorTools
             int cash = G.Cash;
             Click(Choice("Borrow from Rıza and pay"));
             yield return 20;
-            Check(G.Cash == cash && G.Find<Debt>().Of(Lender.Shark).principal == 1500, "borç alınıp ödenmedi");
+            Check(G.Cash == cash && G.Find<Debt>().Of(Lender.Shark).principal == SpecialTuning.Jackpot[1], "borç alınıp ödenmedi");
             Card("3_borrowed");
             Shot("3_borrowed");
             Events.Continue();
@@ -187,7 +187,7 @@ namespace Casino.EditorTools
             for (var e = Ask("6.4", "3_owes_already"); e.MoveNext();) yield return e.Current;
             Click(Choice("Pay in instalments"));
             yield return 20;
-            Check(Special.Data.owed.Count == 1 && Special.Data.owed[0].left == 1125, "taksit yazılmadı");
+            Check(Special.Data.owed.Count == 1 && Special.Data.owed[0].left == SpecialTuning.InParts(SpecialTuning.Jackpot[1]) - Special.Data.owed[0].part, "taksit yazılmadı");
             Shot("3_instalments");
             Events.Continue();
 
@@ -267,7 +267,7 @@ namespace Casino.EditorTools
 
             // ---------- kayıttan sürer ----------
             int left = Special.Data.owed.Sum(p => p.left);
-            Check(left == 750, "taksitler gece gece ödenmedi, kalan " + left);
+            Check(left == SpecialTuning.InParts(SpecialTuning.Jackpot[1]) - 2 * Special.Data.owed[0].part, "taksitler gece gece ödenmedi, kalan " + left);
             Clear();
             Special.Sign(375);
             Special.Sign(1200);

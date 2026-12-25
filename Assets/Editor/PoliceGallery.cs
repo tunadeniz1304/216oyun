@@ -105,7 +105,7 @@ namespace Casino.EditorTools
             Shot("4_raid");
             Click(Choice("Hire a lawyer"));
             yield return 20;
-            Check(Events.Card?.result != null && Heat == PoliceNumbers.HeatAfterRaid, $"avukat kurtarmadı, ısı {Heat}");
+            Check(Events.Card?.result != null && Heat == PoliceNumbers.HeatAfterLawyer, $"avukat kurtarmadı, ısı {Heat}");
             Inside("4_raid_lawyer");
             Shot("4_raid_lawyer");
             Events.Continue();

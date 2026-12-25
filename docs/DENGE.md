@@ -1,6 +1,42 @@
 # Denge ölçümü
 
-Beş bot, oyunu ekransız ama gerçek kurallarla oynadı; ölçümler 100 ya da 200 oyun, oyun başına 60 gece. İlk ayar [#343](https://github.com/tunadeniz1304/216oyun/issues/343), ikincisi [#391](https://github.com/tunadeniz1304/216oyun/issues/391), üçüncüsü [#450](https://github.com/tunadeniz1304/216oyun/issues/450), son ayar [#562](https://github.com/tunadeniz1304/216oyun/issues/562). [#652](https://github.com/tunadeniz1304/216oyun/issues/652) ölçümünden sonra son ayar [#685](https://github.com/tunadeniz1304/216oyun/issues/685). Botlar erken kapatmayı, ünlü şarkıcıyı, salon genişletmeyi, kumarhanenin yeni hedeflerini, geç hedefleri ve gala gecesini de oynuyor.
+Beş bot, oyunu ekransız ama gerçek kurallarla oynadı; ölçümler 100 ya da 200 oyun, oyun başına 60 gece. İlk ayar [#343](https://github.com/tunadeniz1304/216oyun/issues/343), ikincisi [#391](https://github.com/tunadeniz1304/216oyun/issues/391), üçüncüsü [#450](https://github.com/tunadeniz1304/216oyun/issues/450), son ayar [#562](https://github.com/tunadeniz1304/216oyun/issues/562). [#652](https://github.com/tunadeniz1304/216oyun/issues/652) ölçümünden sonra [#685](https://github.com/tunadeniz1304/216oyun/issues/685), son ölçüm [#688](https://github.com/tunadeniz1304/216oyun/issues/688). Botlar erken kapatmayı, ünlü şarkıcıyı, salon genişletmeyi, kumarhanenin yeni hedeflerini, geç hedefleri ve gala gecesini de oynuyor.
+
+## Baskın, soygun ve kart bedelleri (#688)
+
+**Ölçülen sürüm:** "Önce" #685 ölçümünün sonrası (`f7b48509`), "Sonra" `cef79e90` (26 Aralık 2026). Bot başına 100 oyun, tohumlar 0-99. Botların oynayışı değişmedi.
+
+| Ölçü | Borçsuz temkinli | Temkinli | Dengeli | Açgözlü |
+| --- | --- | --- | --- | --- |
+| 2. mekâna geçen | %98, gece 24 → %99, gece 24 | %100, gece 19 → %99, gece 19 | %100, gece 20 → %99, gece 20 | %99, gece 21 → %99, gece 21 |
+| 3. mekâna geçen | %89, gece 41 → %86, gece 41 | %100, gece 35 → %98, gece 35 | %98, gece 35 → %96, gece 35 | %71, gece 48 → %55, gece 57 |
+| Şehrin bir numarası olan | %63, gece 42 → %50, gece 42 | %88, gece 42 → %83, gece 42 | %83, gece 42 → %75, gece 35 | %67, gece 49 → %44, gece 49 |
+| 60 geceyi bitiren | %98 → %91 | %98 → %98 | %97 → %95 | %75 → %76 |
+| Baskınla biten | %2 → %9 | %2 → %1 | %3 → %5 | %25 → %24 |
+| Gece başına kâr, 1. mekân | $407 → $414 | $582 → $576 | $568 → $571 | $787 → $774 |
+| Gece başına kâr, 2. mekân | $2.328 → $2.224 | $2.797 → $2.687 | $2.846 → $2.743 | $7.150 → $6.856 |
+| Gece başına kâr, 3. mekân | $8.668 → $7.449 | $11.624 → $10.015 | $10.019 → $10.538 | $17.255 → $17.237 |
+| Gece başına müşteri, 2. mekân | 45 → 42 | 46 → 46 | 48 → 47 | 40 → 41 |
+| Gece başına müşteri, 3. mekân | 68 → 61 | 90 → 80 | 79 → 81 | 107 → 100 |
+| Salonu genişleten | %23, gece 56 → %22, gece 57 | %51, gece 53 → %42, gece 53 | %39, gece 51 → %40, gece 52 | %68, gece 50 → %50, gece 53 |
+| Son kasa, ortanca (%10-%90) | $52.922 → $45.755 | $109.364 → $81.770 | $69.309 → $82.731 | $161.314 → $153.461 |
+| Sonda itibar / ısı / güven | 96 / 53 / 86 → 96 / 54 / 85 | 99 / 61 / 92 → 97 / 63 / 90 | 96 / 65 / 90 → 96 / 66 / 90 | 64 / 77 / 7 → 61 / 75 / 7 |
+
+- **Hedefler:** borçsuz temkinli 2. mekâna 24. gecede geçiyor, oyunların %86'sında kumarhaneye ulaşıyor (en az %80). Dengelide baskınla biten oyun %5 (en çok %10), açgözlüde %24 (%20-35). Açgözlünün son kasası dengelininkinin 1,9 katı: #685'te 2,3'e çıkmıştı, 2 kat sınırı yeniden tutuyor.
+- **Bedeli:** temkinli iki bot kumarhanede gecede %14 daha az kazanıyor. Borçsuz temkinlide baskınla biten oyun %2'den %9'a, şehrin bir numarası olan %63'ten %50'ye geldi. Açgözlü kumarhaneye %71 yerine %55 oyunda ulaşıyor. Sonraki denge işi bunlara bakmalı.
+
+### Hangi kural etkiliyor
+
+Borçsuz temkinli, aynı 60 oyun, her seferinde tek kural kapalı.
+
+| Kural | Kumarhanede gecelik kâr | Şehrin bir numarası | Baskınla biten |
+| --- | --- | --- | --- |
+| Hepsi açık, polise verilen hırsız 6 ısı | $7.269 | %45 | %10 |
+| Polise verilen hırsız ısı getirmiyor | $8.768 | %67 | %5 |
+| Uyarılan krupiye gücenmiyor | $7.316 | %45 | %10 |
+| Baskında tutmayan deneme bedava, avukat da 60'a indiriyor | $7.282 | %45 | %10 |
+
+Kart (3.2) sık geldiği için 6 ısı birikiyordu. 2'ye indirildi: geri gelen para ile o ısının komiserdeki bedeli üç mekânda da birbirine yakın (`FairChoicesTests`).
 
 ## Kumarhane fiyatları, oda ve tadilat puanları (#685)
 

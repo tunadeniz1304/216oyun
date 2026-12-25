@@ -41,11 +41,12 @@ namespace Casino.EditorTools
             Clear();
 
             // ---------- 9.1 derbi ----------
+            G.Set(Stat.Reputation, 0, "Test"); // dolu salona ekran satılmaz (#688)
             for (var e = Ask("9.1", "1_derby"); e.MoveNext();) yield return e.Current;
             int cash = G.Cash;
             Events.Pick("screen");
             yield return 20;
-            Check(cash - G.Cash == 50 && G.Value(Mod.Demand) == 1, $"ekran kiralanmadı: {cash - G.Cash}, {G.Value(Mod.Demand)}");
+            Check(cash - G.Cash == CityTuning.Screen[0] && G.Value(Mod.Demand) == 1, $"ekran kiralanmadı: {cash - G.Cash}, {G.Value(Mod.Demand)}");
             Shot("1_derby_screen");
             Events.Continue();
 
