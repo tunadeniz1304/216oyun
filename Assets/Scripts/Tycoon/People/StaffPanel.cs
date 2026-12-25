@@ -29,7 +29,8 @@ namespace Casino.Tycoon
 
         Staff S => G.Find<Staff>();
 
-        void ResetPrompts() { confirmFire = pickFor = trainFor = confirmHire = 0; confirmRefresh = confirmBulkHire = trainAll = false; trainRole = null; }
+        bool confirmStar; // ünlü şarkıcı 30.000 dolar: önce sorar (#650)
+        void ResetPrompts() { confirmFire = pickFor = trainFor = confirmHire = 0; confirmRefresh = confirmBulkHire = confirmStar = trainAll = false; trainRole = null; }
 
         // Değişikliklere tek sefer bağlanır; toplu eğitim sırasında arada yeniden çizmez.
         void Hook(Staff staff)
@@ -362,7 +363,7 @@ namespace Casino.Tycoon
                     role = r;
                     confirmHire = 0;
                     confirmRefresh = false;
-                    confirmBulkHire = false;
+                    confirmBulkHire = confirmStar = false;
                     Redraw();
                 });
             }
@@ -394,7 +395,7 @@ namespace Casino.Tycoon
                 var hire = Button(hireText, () =>
                 {
                     if (S.WhyCannotHire(role, index) is { } why) { Sfx.Play("no"); Hud.I?.Toast(why); return; }
-                    confirmBulkHire = false;
+                    confirmBulkHire = confirmStar = false;
                     if (confirmHire != w.id) { confirmHire = w.id; confirmRefresh = false; Redraw(); return; }
                     confirmHire = 0;
                     confirmRefresh = false;
@@ -425,8 +426,8 @@ namespace Casino.Tycoon
                     var bulk = Button(label, () =>
                     {
                         if (S.WhyCannotHireDealers() is { } why) { Sfx.Play("no"); Hud.I?.Toast(why); return; }
-                        if (!confirmBulkHire) { confirmBulkHire = true; confirmHire = 0; confirmRefresh = false; Redraw(); return; }
-                        confirmBulkHire = false;
+                        if (!confirmBulkHire) { confirmBulkHire = true; confirmStar = false; confirmHire = 0; confirmRefresh = false; Redraw(); return; }
+                        confirmBulkHire = confirmStar = false;
                         int n = S.HireDealersForEmptyTables();
                         if (n > 0) Hud.I?.Toast(n == 1 ? "Hired 1 dealer for an empty table" : $"Hired {n} dealers for empty tables", true);
                     }, askBulk ? "hire-bulk ask" : "hire-bulk");
@@ -440,7 +441,7 @@ namespace Casino.Tycoon
             var refresh = Button(askRefresh ? $"Sure? Refresh {Lang.Money(refreshPrice)}" : $"New candidates {Lang.Money(refreshPrice)}", () =>
             {
                 if (G.Cash < refreshPrice) { Sfx.Play("no"); Hud.I?.Toast("Not enough cash"); return; }
-                confirmBulkHire = false;
+                confirmBulkHire = confirmStar = false;
                 if (!confirmRefresh) { confirmRefresh = true; confirmHire = 0; Redraw(); return; }
                 confirmRefresh = false;
                 if (!S.Refresh(role)) { Sfx.Play("no"); Hud.I?.Toast("Not enough cash"); Redraw(); }
@@ -463,15 +464,18 @@ namespace Casino.Tycoon
             string why = star.WhyNot();
             bool cancel = star.Booked && G.Phase == Phase.Day;
             row.Add(Hud.Text(star.Booked ? "Sings tonight" : star.Wait > 0 ? why : $"{Lang.Money(StarNumbers.Fee)} for one night", "staff-star-pay"));
-            var button = Button(cancel ? "Cancel" : "Book for tonight", () =>
+            bool ask = confirmStar && !cancel && why == null;
+            var button = Button(cancel ? "Cancel" : ask ? $"Sure? Book for {Lang.Money(StarNumbers.Fee)}" : "Book for tonight", () =>
             {
+                bool sure = confirmStar;
                 confirmHire = 0;
                 confirmRefresh = false;
-                confirmBulkHire = false;
+                confirmBulkHire = confirmStar = false;
+                if (!cancel && !sure && star.WhyNot() == null) { confirmStar = true; Redraw(); return; }
                 if (cancel ? !star.Cancel() : !star.Book()) { Sfx.Play("no"); Hud.I?.Toast(star.WhyNot()); return; }
                 Hud.I?.Toast(cancel ? "Show cancelled, your cash is back" : $"{StarNight.Name} sings tonight", true);
                 Redraw();
-            }, cancel ? "danger book" : "book");
+            }, cancel ? "danger book" : ask ? "book ask" : "book");
             button.EnableInClassList("off", !cancel && why != null);
             row.Add(button);
         }

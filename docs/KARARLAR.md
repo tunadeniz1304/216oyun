@@ -159,7 +159,7 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 - **Muhasebeci rüşveti gizler** (#403). Haydar'a ödenen ısıyı %20 fazla düşürür, vergi müfettişinin aldığı rüşvet ısı getirmez. Baskındaki rüşvetin şansı değişmez.
 - **8.2 söylentisini bulunduğumuz mahallenin rakibi çıkarır** (#643): 2. mekânda Kadife Kulüp, 3. mekânda Altın Saray. Karşı söylenti de onu vurur.
 - **Borcu erken kapatmak da zamanında ödemedir** (#640). Banka borcunu gündüz tümüyle kapatmak kredi notunu 2 artırır, günde bir kez sayılır.
-- **Kumarhanenin salonu bir kez genişler** (#449): $80,000, 6 m. Rakibin mekânı satın alınmaz. Fiyat #450’de ölçülüp $100,000’dan indirildi: bir gecelik kârın yaklaşık yedi katı.
+- **Kumarhanenin salonu bir kez genişler** (#449): $60,000, 6 m. Rakibin mekânı satın alınmaz. Fiyat #450’de $100,000’dan $80,000’a, #650’de ortanca oyuncunun da yetişmesi için $60,000’a indirildi.
 - **Elektrik tesisatı tadilatı yine işe yarar.** Kesinti kalktı ama MASTER'a göre bu tadilat olmadan en fazla 2 makine konabiliyor.
 - **Karakterler kalır.** Kara Necmi, Komiser Haydar, Tefeci Rıza ve Hasan Amca hikâye olmadan, olaylarda görünür. MASTER da böyle. İlk mekânın ikinci yarısındaki üç kahvehane kartı da (#426) olaydır, ayrı bir hikâye modu değildir.
 - **Fiyatlar** MASTER'daki tablolardan başlar, denemeyle ayarlanır. BALANCE sayıları daha önceki karar gereği doğrudan alınmaz.

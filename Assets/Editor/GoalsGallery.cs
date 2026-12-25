@@ -199,9 +199,35 @@ namespace Casino.EditorTools
             for (var e = Both("11_late"); e.MoveNext();) yield return e.Current;
             Check(!Panel.ClassListContains("brief") && Shown(Panel.Q(className: "goals-list")), "geç hedefle liste sığmadı, gizlendi");
             Check(Texts(Panel).Contains(LateGoals.GalaAbout), "galanın getirisi yazmıyor");
+            // ---------- gala önce sorar, boş salonda açılmaz; büyük gala (#650) ----------
+            var late = G.Find<LateGoals>();
+            Check(Texts(Panel).Any(t => t.StartsWith($"Open {LateGoalNumbers.GalaGames} games first")), "boş salonda gala açık: " + late.WhyNotGala());
+            Click(GalaButton);
+            yield return 6;
+            Check(!late.GalaBooked && !late.GalaAsked() && G.Cash == 90000, "boş salonda gala soruldu ya da tutuldu");
+            foreach (var x in new[] { -4f, -2, 0, 2, 4 }) Put("slot", x, 0);
+            G.Set(Stat.Cash, 90000, "Test");
+            yield return 90; // tahmin saniyede bir yenilenir
+            Check(late.WhyNotGala() == null && Texts(Panel).Contains(late.GalaGuess()), "beklenen kapı parası yazmıyor: " + late.WhyNotGala());
+            Click(GalaButton);
+            for (var e = Both("11_gala_ask"); e.MoveNext();) yield return e.Current;
+            Check(!late.GalaBooked && G.Cash == 90000 && Texts(Panel).Contains("Sure? Host gala $30,000"), "ilk basış sormadı");
+            Click(GalaButton);
+            yield return 6;
+            Check(late.GalaBooked && G.Cash == 60000, "ikinci basış tutmadı");
+            Click(GalaButton); // aynı yerde şimdi Cancel var
+            yield return 6;
+            Check(!late.GalaBooked && G.Cash == 90000, "Cancel tek basışta geri vermedi");
+            (late.Data.galas, late.Data.galaHalf) = (1, true);
+            yield return 90;
+            for (var e = Both("11_gala_grand"); e.MoveNext();) yield return e.Current;
+            Check(!Panel.ClassListContains("brief") && Texts(Panel).Contains("Host grand gala ($75,000)") && Texts(Panel).Contains("Host gala ($15,000)"), "büyük gala ya da yarı fiyat görünmüyor: " + string.Join(", ", Texts(Panel)));
+            (late.Data.galas, late.Data.galaHalf) = (0, false);
+            foreach (var t in W.items.Values.Where(t => t.data.type == "slot").ToArray()) { BuildController.I.Select(t); BuildController.I.Delete(); }
+            G.Set(Stat.Cash, 90000, "Test");
             Check(G.Find<Debt>().Borrow(Lender.Bank, G.Find<Debt>().Offers(Lender.Bank)[0]), "borç alınamadı");
             G.Find<LateGoals>().ForceStep();
-            for (var e = Party("Earn $20,000 profit"); e.MoveNext();) yield return e.Current;
+            for (var e = Party(LateGoals.GoalOf(0).text); e.MoveNext();) yield return e.Current;
             Look("11_late_card_debt");
             Check(Root.Query(className: "he-panel").ToList().Count(p => Shown(p)) >= 2, "borç kutusu görünmüyor");
             for (var e = Over(); e.MoveNext();) yield return e.Current;
@@ -284,6 +310,8 @@ namespace Casino.EditorTools
             Size(1280, 720);
             yield return Quiet;
         }
+
+        static VisualElement GalaButton => Panel.Query(className: "goals-buy").ToList().First(b => b.Q<Label>().text.Contains("gala"));
 
         static DevMenu Dev => Object.FindAnyObjectByType<DevMenu>();
         static VisualElement DevButton(string text)

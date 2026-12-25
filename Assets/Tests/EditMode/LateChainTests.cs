@@ -92,6 +92,7 @@ namespace Casino.Tests
             Casino();
             g.Core.night = LateGoalNumbers.OpenNight;
             for (int i = 0; i < 6; i++) Assert.IsTrue(Late.ForceStep()); // bir gecede bitmeyecek kadar büyük hedef
+            Late.Data.galaHalf = false; // tam ücretli gala (#650)
             int step = Late.Step;
             Assert.IsTrue(Late.BookGala());
             Night();
