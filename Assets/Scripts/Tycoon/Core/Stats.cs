@@ -25,6 +25,80 @@ namespace Casino.Tycoon
 
     public enum TrustLevel { Low, Medium, High }
 
+    /// Üst çubuk eşikleri, metin durumları, misafir sayacı ve mekân arayüz teması (#674).
+    /// Bütün eşikler mevcut tek sabit kaynaklarından (RaidRisk, NightNumbers, Tuning) okunur.
+    public static class GaugeInfo
+    {
+        public static float[] HeatThresholds => RaidRisk.Thresholds;
+        public static readonly float[] JoyThresholds = { NightNumbers.JoyLow, NightNumbers.JoyHigh };
+        public static readonly float[] TrustThresholds = { Tuning.TrustLow, Tuning.TrustHigh };
+
+        /// Isı bölgesi: 0 sakin (<30), 1 dikkat (30-59), 2 sıcak (60-79), 3 baskın tehlikesi (80+).
+        public static int HeatZone(float heat) =>
+            heat < PoliceNumbers.RaidWarn ? 0 : heat < PoliceNumbers.RaidHot ? 1 : heat < PoliceNumbers.RaidDanger ? 2 : 3;
+
+        /// Isı durumu yalnız renkle değil yazıyla da söylenir.
+        public static string HeatState(float heat) => HeatZone(heat) switch
+        {
+            0 => "Calm",
+            1 => "Watch",
+            2 => "Hot",
+            _ => "Raid!"
+        };
+
+        /// Memnuniyet bölgesi: 0 düşük (<60), 1 olağan (60-78), 2 yüksek (>78).
+        public static int JoyZone(float joy) => joy < NightNumbers.JoyLow ? 0 : joy > NightNumbers.JoyHigh ? 2 : 1;
+
+        /// Memnuniyet durumu yazısı.
+        public static string JoyState(float joy) => JoyZone(joy) switch
+        {
+            0 => "Low",
+            2 => "Happy",
+            _ => "Okay"
+        };
+
+        /// Güvenin üç parçalı çubuktaki dolu parça sayısı (1-3).
+        public static int TrustSegments(TrustLevel level) => level switch
+        {
+            TrustLevel.Low => 1,
+            TrustLevel.Medium => 2,
+            _ => 3
+        };
+
+        /// Salondaki misafir ve açık oyun koltuğu sayısı (örn. 25 / 36).
+        public static (int inside, int seats) GuestsNow(Game g)
+        {
+            if (g == null || g.Venue == null) return (0, 0);
+            if (g.Phase is Phase.Night or Phase.Closing && g.Find<NightShift>()?.Sim is { } sim)
+            {
+                int inside = 0;
+                foreach (var _ in sim.Inside) inside++;
+                int seats = 0;
+                foreach (var t in sim.Plan.tables) if (t.open) seats += t.seats;
+                return (inside, seats);
+            }
+            int openSeats = g.Find<VenueStats>() is { } vs ? UnityEngine.Mathf.RoundToInt(vs.Total(VenueStats.Five[2])) : 0;
+            return (0, openSeats);
+        }
+
+        /// Mekân kademesine göre arayüz tema sınıfı: 1 kahvehane, 2 kulüp, 3 kumarhane.
+        public static string VenueTheme(int tier) => tier switch
+        {
+            2 => "venue-club",
+            3 => "venue-casino",
+            _ => "venue-coffee"
+        };
+
+        /// Gündüz düğmesinin yerleştirileceği alan: harita, sıralama, dün gece ya da alt çubuk.
+        public static string MenuZoneOf(string text) => text switch
+        {
+            "City map" => "map",
+            "Ranking" => "rank",
+            "Last night" => "last",
+            _ => "dock"
+        };
+    }
+
     /// Oyunun içinde bulunduğu bölüm. Sıra: Map → Day → Night → Closing → Report → Day ...
     public enum Phase
     {

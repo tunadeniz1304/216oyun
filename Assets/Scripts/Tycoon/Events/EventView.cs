@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -19,9 +20,19 @@ namespace Casino.Tycoon
             public List<Live> group = new();
         }
 
+        class StripRow
+        {
+            public VisualElement root, fill;
+            public Icon icon;
+            public Label name, time;
+            public Live live;
+        }
+
         Events events;
         Game game;
-        VisualElement layer, icons, dim, stats;
+        VisualElement layer, icons, dim, stats, strip;
+        Label moreLabel;
+        readonly List<StripRow> stripRows = new();
         bool dirty = true;
         int speed; // kart açıkken 1/2/3 ve boşluk tuşu hızı değiştirmesin
 
@@ -44,6 +55,16 @@ namespace Casino.Tycoon
             layer.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/Events"));
             layer.style.unityFontDefinition = FontDefinition.FromFont(Resources.Load<Font>("UI/Inter-SemiBold"));
             icons = TycoonHud.Box("ev-icons", layer);
+
+            strip = TycoonHud.Box("ev-strip", layer, true);
+            strip.pickingMode = PickingMode.Ignore;
+            strip.style.display = DisplayStyle.None;
+            for (int i = 0; i < EventStrip.MaxRows; i++) stripRows.Add(NewStripRow());
+            moreLabel = Hud.Text("", "ev-strip-more");
+            moreLabel.pickingMode = PickingMode.Ignore;
+            moreLabel.style.display = DisplayStyle.None;
+            strip.Add(moreLabel);
+
             events.Changed += () => dirty = true;
         }
 
@@ -58,7 +79,7 @@ namespace Casino.Tycoon
             if (Game.I != game) { Remove(); return; }
 
             if (!Narrator.Due && !TycoonHud.I.WindowOpen) events.Step(); // önce ara sahne, haciz penceresi ve gazete
-            layer.style.display = GameMode.FullScreen || Narrator.Busy ? DisplayStyle.None : DisplayStyle.Flex;
+            layer.style.display = GameMode.FullScreen || Narrator.Busy || PhotoMode.On ? DisplayStyle.None : DisplayStyle.Flex;
             if (dirty) DrawCard();
             if (events.Card != null)
             {
@@ -67,6 +88,7 @@ namespace Casino.Tycoon
                 if (!PauseMenu.On && !Narrator.Busy) Keys();
             }
             DrawPins();
+            DrawStrip();
         }
 
         /// Oyun kapandı: katman da gider.
@@ -298,6 +320,100 @@ namespace Casino.Tycoon
             }
         }
 
+        // ---------- gece olay şeridi ----------
+        StripRow NewStripRow()
+        {
+            var row = new StripRow { root = TycoonHud.Box("ev-strip-row", strip) };
+            row.root.pickingMode = PickingMode.Position;
+            row.root.style.display = DisplayStyle.None;
+
+            row.icon = new Icon(Ico.Bang, 24);
+            row.icon.AddToClassList("ev-strip-icon");
+            row.icon.pickingMode = PickingMode.Ignore;
+            row.root.Add(row.icon);
+
+            row.name = Hud.Text("", "ev-strip-name");
+            row.name.pickingMode = PickingMode.Ignore;
+            row.root.Add(row.name);
+
+            var bar = TycoonHud.Box("ev-strip-bar", row.root);
+            bar.pickingMode = PickingMode.Ignore;
+            row.fill = TycoonHud.Box("ev-strip-fill", bar);
+            row.fill.pickingMode = PickingMode.Ignore;
+
+            row.time = Hud.Text("", "ev-strip-time");
+            row.time.pickingMode = PickingMode.Ignore;
+            row.root.Add(row.time);
+
+            row.root.RegisterCallback<ClickEvent>(_ =>
+            {
+                Sfx.Play("click");
+                if (IsoCamera.I && row.live != null)
+                {
+                    var at = row.live.At;
+                    IsoCamera.I.target = new Vector3(at.x, 0, at.z);
+                }
+            });
+            return row;
+        }
+
+        void DrawStrip()
+        {
+            var picked = EventStrip.Pick(events.Lives);
+            if (game.Phase != Phase.Night || picked.shown.Count == 0)
+            {
+                strip.style.display = DisplayStyle.None;
+                return;
+            }
+
+            strip.style.display = DisplayStyle.Flex;
+            var slot = layer.parent?.Q(className: "he-slot");
+            float slotHeight = slot != null ? slot.layout.height : 0f;
+            strip.style.bottom = slotHeight > 1f ? slotHeight + 28f : 18f;
+
+            for (int i = 0; i < stripRows.Count; i++)
+            {
+                var row = stripRows[i];
+                if (i >= picked.shown.Count)
+                {
+                    row.root.style.display = DisplayStyle.None;
+                    row.live = null;
+                    continue;
+                }
+
+                var e = picked.shown[i];
+                row.root.style.display = DisplayStyle.Flex;
+                row.live = e;
+
+                row.icon.Kind = e.what.Icon;
+                row.name.text = e.what.Text.title;
+
+                float ratio = Mathf.Clamp01(FloorSigns.RemainingRatio(e.left, e.what.Seconds));
+                row.fill.style.width = Length.Percent(ratio * 100f);
+                row.time.text = EventStrip.TimeText(e);
+
+                var kind = FloorSigns.KindOf(e.what);
+                row.root.EnableInClassList("pin-work", kind == FloorSigns.PinKind.Work);
+                row.root.EnableInClassList("pin-danger", kind == FloorSigns.PinKind.Danger);
+                row.root.EnableInClassList("pin-vip", kind == FloorSigns.PinKind.Vip);
+
+                bool busy = e.helper != null;
+                bool urgent = !busy && FloorSigns.HasTimer(e.what) && e.left <= 5f;
+                row.root.EnableInClassList("urgent", urgent);
+                row.root.EnableInClassList("busy", busy);
+            }
+
+            if (picked.overflow > 0)
+            {
+                moreLabel.text = picked.overflow == 1 ? "+1 more open" : $"+{picked.overflow} more open";
+                moreLabel.style.display = DisplayStyle.Flex;
+            }
+            else
+            {
+                moreLabel.style.display = DisplayStyle.None;
+            }
+        }
+
         bool Contains(Live e)
         {
             foreach (var x in events.Lives)
@@ -353,6 +469,46 @@ namespace Casino.Tycoon
             if (pin.group.Count <= 1) return hint;
             if (string.IsNullOrEmpty(hint)) hint = lead.what.Text.title;
             return (hint ?? "") + $" (+{pin.group.Count - 1} more nearby)";
+        }
+    }
+
+    /// Gece şeridinin sıralaması ve süre metni: saf, test edilebilir kurallar.
+    public static class EventStrip
+    {
+        public const int MaxRows = 3;
+
+        public static (List<Live> shown, int overflow) Pick(IReadOnlyList<Live> lives, int max = MaxRows)
+        {
+            var open = new List<Live>();
+            if (lives != null)
+            {
+                for (int i = 0; i < lives.Count; i++)
+                {
+                    var e = lives[i];
+                    if (e == null || e.Quiet) continue;
+                    open.Add(e);
+                }
+            }
+
+            open.Sort((a, b) =>
+            {
+                int byKind = FloorSigns.Priority(FloorSigns.KindOf(b.what)).CompareTo(FloorSigns.Priority(FloorSigns.KindOf(a.what)));
+                if (byKind != 0) return byKind;
+                int byHelper = (a.helper != null).CompareTo(b.helper != null);
+                if (byHelper != 0) return byHelper;
+                return a.left.CompareTo(b.left);
+            });
+
+            int take = Math.Min(Math.Max(0, max), open.Count);
+            var shown = open.GetRange(0, take);
+            return (shown, Math.Max(0, open.Count - shown.Count));
+        }
+
+        public static string TimeText(Live e)
+        {
+            if (e.helper != null) return "On the way";
+            if (!FloorSigns.HasTimer(e.what)) return "Active";
+            return $"{Mathf.CeilToInt(Mathf.Max(0f, e.left))}s";
         }
     }
 }
