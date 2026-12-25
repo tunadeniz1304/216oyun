@@ -566,17 +566,18 @@ namespace Casino.EditorTools
         static int Seats(ItemData d) => Catalog.Build(d).seats.Count(s => s.kind is SeatKind.Table or SeatKind.Slot);
 
         // ---------- seçenekler ----------
+        /// most: masada hissedilecek en yüksek pay (balina sınırı), HouseEdge.Felt.
         ItemData New(ItemDef def, float most = 1)
         {
             var d = def.NewData();
-            float limit = Mathf.Min(style.edge, most);
             if (HouseEdge.Of(def.key) is { } game)
             {
-                if (game.machine) HouseEdge.SetPayout(d, Mathf.RoundToInt(100 - limit * 100));
+                if (game.machine) HouseEdge.SetPayout(d, Mathf.RoundToInt(100 - Mathf.Min(style.edge, most) * 100));
                 else
                 {
                     int best = 0;
-                    for (int i = 1; i < game.rules.Length; i++) if (game.rules[i].edge <= limit && game.rules[i].edge > game.rules[best].edge || game.rules[best].edge > limit && game.rules[i].edge < game.rules[best].edge) best = i;
+                    bool Ok(int i) => game.rules[i].edge <= style.edge && HouseEdge.Felt(def.key, game.rules[i].edge) <= most + .0001f;
+                    for (int i = 1; i < game.rules.Length; i++) if (Ok(i) && game.rules[i].edge > game.rules[best].edge || !Ok(best) && game.rules[i].edge < game.rules[best].edge) best = i;
                     HouseEdge.SetRule(d, best);
                 }
             }
@@ -754,7 +755,7 @@ namespace Casino.EditorTools
             {
                 // odaya konacak masa: zengin müşteriden en çok kazandıran
                 table = HouseEdge.Games.Where(x => HouseEdge.NeedsDealer(x.key)).Select(x => Catalog.Get(x.key)).Where(OnSale)
-                    .Where(x => HouseEdge.Edge(New(x, most)) <= most + .0001f).OrderByDescending(x => PerGuest(x.key, HouseEdge.Edge(New(x, most)), 1)).First();
+                    .Where(x => HouseEdge.Felt(x.key, HouseEdge.Edge(New(x, most))) <= most + .0001f).OrderByDescending(x => PerGuest(x.key, HouseEdge.Edge(New(x, most)), 1)).First();
                 var d = New(table, most);
                 extra = ItemStats.Price(d);
                 var t = NightNumbers.Of(GuestType.Gambler);

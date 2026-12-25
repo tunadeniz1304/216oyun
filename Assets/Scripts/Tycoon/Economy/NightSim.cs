@@ -137,11 +137,11 @@ namespace Casino.Tycoon
             if ((g.stay -= Step / g.table.stay) <= 0) Go(g, Leave.Done);
         }
 
-        /// Boş yeri olan masalardan biri; payı hoşgörüsünü aşan masa daha az seçilir. VIP masasına yalnız zengin müşteri oturur; orada yer varken başka masaya bakmaz. Balina yalnız beğendiği VIP masasına oturur.
+        /// Boş yeri olan masalardan biri; payı hoşgörüsünü aşan masa daha az, sevdiği oyun daha çok seçilir. VIP masasına yalnız zengin müşteri oturur; orada yer varken başka masaya bakmaz. Balina yalnız beğendiği VIP masasına oturur.
         GameTable Choose(Guest g)
         {
             bool own = g.vip && Plan.tables.Exists(t => t.vip && t.HasSeat);
-            double W(GameTable t) => t.HasSeat && (g.kind == GuestType.Whale ? Whales.Likes(t) : t.vip ? g.vip : !own) ? 1 / (1 + Math.Max(0, t.Felt * 100 - g.Type.tolerance)) : 0; double all = 0; foreach (var t in Plan.tables) all += W(t); if (all <= 0) return null; double p = dice.NextDouble() * all; GameTable last = null;
+            double W(GameTable t) => t.HasSeat && (g.kind == GuestType.Whale ? Whales.Likes(t) : t.vip ? g.vip : !own) ? (g.Type.Likes(t.type) ? NightNumbers.LikedWeight : 1) / (1 + Math.Max(0, t.Felt * 100 - g.Type.tolerance)) : 0; double all = 0; foreach (var t in Plan.tables) all += W(t); if (all <= 0) return null; double p = dice.NextDouble() * all; GameTable last = null;
             foreach (var t in Plan.tables) { double w = W(t); if (w <= 0) continue; last = t; if ((p -= w) < 0) break; } return last;
         }
         static int Bet(Guest g, GameTable t) => Math.Max(2, (int)Math.Round(g.budget * HouseEdge.Of(t.type).stake));
@@ -151,7 +151,7 @@ namespace Casino.Tycoon
             var t = g.table; var game = HouseEdge.Of(t.type); g.next = game.pace * (.8f + (float)dice.NextDouble() * .4f) / t.Speed; int bet = Math.Min(g.bet, g.wallet), gain = t.Hand(bet, dice);
             if (gain < 0 && Till != null && -gain > Till()) { t.Cancel(bet, gain); if (Owe?.Invoke(g, -gain) == true) { g.hands++; return; } Unpaid++; g.mood = NightNumbers.MoodNotPaid; NotPaid?.Invoke(g, -gain); Go(g, Leave.NotPaid); return; }
             g.wallet -= gain; g.hands++; Take += gain; if (gain <= -bet * NightNumbers.BigWin) BigWins++; g.edgeMood = NightNumbers.EdgeMood(g.Type, t.Felt);
-            float want = Math.Clamp(Base + t.near + g.edgeMood, 0, 100); g.mood += (want - g.mood) * .35f; Played?.Invoke(g, t, gain);
+            float want = Math.Clamp(Base + t.near + g.edgeMood + (g.Type.Likes(t.type) ? NightNumbers.LikedMood : 0), 0, 100); g.mood += (want - g.mood) * .35f; Played?.Invoke(g, t, gain);
             if (g.why != Leave.None) return; if (g.wallet < 2) Go(g, Leave.Broke); else if (g.mood < NightNumbers.MoodLeave) Go(g, Leave.Angry);
         }
 

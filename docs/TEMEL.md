@@ -183,7 +183,8 @@ G.Find<NightFloor>().BodyOf(guest);      // salondaki insan, tersi GuestOf(agent
 - `Sim` her gece yenidir. Olaylarına kendi `NightStart` fonksiyonunda bağlan ve `Order` değerin 0'dan büyük olsun.
 - Sayılar iki yerde durur: müşteri ve gece `NightNumbers.cs`, dokuz oyun `HouseEdge.cs`.
 - Yeni oyunun eşya adı `HouseEdge.Games` içindeki `key` ile aynı olmalı. Kendi kuralıyla oynanan makine (roket, mayın, video poker) kuralını `play` ile verir: `Tycoon/Venue/Machines.cs`.
-- Ev avantajı `HouseEdge.Edge(d)` ile okunur, eşyanın `rule` alanına elle yazılmaz.
+- Ev avantajı `HouseEdge.Edge(d)` ile okunur, eşyanın `rule` alanına elle yazılmaz. Müşterinin tepkisi (keyif, seçim, gelen sayısı, balina) hep `HouseEdge.Felt` ile hesaplanır, `Edge` yalnız kasanın kazancıdır.
+- Müşteri tipinin sevdiği iki oyun `NightNumbers.Types` içindeki `likes` alanındadır: o masayı 1,5 kat sık seçer, orada keyfi +4.
 
 ## Gece sonu giderleri ve rapor
 
@@ -392,7 +393,7 @@ Yalnız 3. mekânda, oyunda bir kere, sabah gelir (#389). İki yolun etkisi de o
 ```csharp
 G.Find<Whales>().Here;                   // içerideki balina, yoksa null
 G.Find<Whales>().Chance;                 // bu gece gelme şansı; müşteri güveni "Low" ise 0
-Whales.Likes(table);                     // bu masada oynar mı? VIP masası ve kasa payı en çok %5
+Whales.Likes(table);                     // bu masada oynar mı? VIP masası ve hissedilen pay (HouseEdge.Felt) en çok %5
 sim.Owe = (guest, amount) => true;       // kasa bir kazanca yetmedi, parasını ben öderim; müşteri kalır
 ((EmptySafeEvent)events.Find("6.4")).Ask(guest, amount);   // kazananın parasını oyuncuya sorar
 ```

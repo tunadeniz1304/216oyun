@@ -96,7 +96,7 @@ namespace Casino.Tycoon
             Data.friends = locals > 0 ? (float)happy / locals : 0;
         }
 
-        /// Bu gece oynanan masaların kasa payı bu tipi ne kadar kaçırdı ya da geri getirdi?
+        /// Bu gece oynanan masaların hissedilen payı bu tipi ne kadar kaçırdı ya da geri getirdi?
         static float Toward(float pull, GuestType kind, NightSim sim)
         {
             var row = NightNumbers.Of(kind);
@@ -104,7 +104,7 @@ namespace Casino.Tycoon
             int hands = 0;
             foreach (var t in sim.Plan.tables)
             {
-                mood += NightNumbers.EdgeMood(row, t.edge) * t.hands;
+                mood += NightNumbers.EdgeMood(row, t.Felt) * t.hands;
                 hands += t.hands;
             }
             float target = hands > 0 ? Mathf.Clamp(1 + mood / hands / GuestTuning.PullPerMood, GuestTuning.PullFloor, 1) : 1;
