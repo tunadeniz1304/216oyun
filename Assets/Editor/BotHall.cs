@@ -45,7 +45,7 @@ namespace Casino.EditorTools
         {
             var s = new StringBuilder();
             s.Append(l.room.w).Append('x').Append(l.room.d).Append(d.type).Append(d.len).Append(room);
-            foreach (var z in l.rooms) s.Append('|').Append(z.room).Append(z.door);
+            foreach (var z in l.rooms) s.Append('|').Append(z.room).Append(z.door).Append('x').Append(z.d);
             foreach (var i in l.items) s.Append('|').Append(i.type).Append(i.len).Append(',').Append(i.x).Append(',').Append(i.z).Append(',').Append(i.rot).Append(',').Append(i.host).Append(',').Append(i.u);
             return s.ToString();
         }
