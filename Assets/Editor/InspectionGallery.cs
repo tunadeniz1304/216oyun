@@ -188,7 +188,7 @@ namespace Casino.EditorTools
                 G.Click(body);
                 yield return 6;
                 var guest = Root.Q(className: "guest-card");
-                Check(guest?.Q<Label>(className: "side-title")?.text == "Guest", "müşteri kartı açılmadı");
+                Check(guest?.Q<Label>(className: "side-title")?.text == "Undercover officer", "polisin kartı açılmadı");
                 Look("11_guest_card", guest);
                 G.Click(body);
                 yield return 3;

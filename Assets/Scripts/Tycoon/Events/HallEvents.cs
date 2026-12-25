@@ -6,8 +6,8 @@ namespace Casino.Tycoon
     /// Salon krizlerinin (OLAYLAR.md 1. grup) bütün sayıları.
     public static class HallTuning
     {
-        // 1.1 sarhoş
-        public const float DrunkSeconds = 18, DrunkChance = .25f, DrunkStay = 30;
+        // 1.1 sarhoş: bar açıkken kabaca yedi gecede bir (#602). Dörtte birken 60 gecede 12-13 kez çıkıyordu
+        public const float DrunkSeconds = 18, DrunkChance = .15f, DrunkStay = 30;
         // 1.2 kavga: ihtimal müşteriyle artar, güvenlikle azalır (BALANCE)
         public const float FightSeconds = 20, FightWork = 1.5f;
         public const float FightBase = .06f, FightPerGuest = .001f, FightPerSecurity = .002f, FightLeast = .01f, FightMost = .25f;

@@ -19,8 +19,9 @@ namespace Casino.Tycoon
         public const float CameraSeconds = 5, DoormanSeconds = 10, DoormanSpots = .15f;
         /// Salona yerleşen sivil polisi en iyi kapı görevlisi, yetenek puanı başına bu şansla tanır (5.2). Öneri.
         public const float DoormanKnowsCop = .2f;
-        /// Sivil polis, sarhoş ve kavga toplam bu kadar sürerse görür ("hemen çözün"). Öneri.
-        public const float SeeSeconds = 5;
+        /// Sivil polis, sarhoş ve kavga ara vermeden bu kadar bakımsız kalırsa görür. Simgeler 18-20 saniye durur: oyuncunun görüp
+        /// yetişecek vakti olsun, beklemenin de bedeli kalsın (#602). Öneri.
+        public const float SeeSeconds = 12;
         public const int SeenHeat = 15;
         /// Yanlış kişiyi çıkarmanın bedeli. Öneri.
         public const int WrongTrust = 2, WrongReputation = 1;
@@ -59,6 +60,9 @@ namespace Casino.Tycoon
         public Guest Cop => Sim?.Inside.Find(g => g.kind == GuestType.Undercover);
         /// Kapı görevlisinin tanıdığı polisler; gitmiş olanlar da durur.
         public IReadOnlyList<Guest> Known => known;
+        /// Oyuncu bunun polis olduğunu biliyor mu? Kapı görevlisi tanıdı ya da üstünde rozet duruyor.
+        public bool Recognised(Guest g) => g.kind == GuestType.Undercover &&
+            (known.Contains(g) || G.Find<Events>()?.Lives.Any(l => l.what.Id == "5.2" && l.guest == g) == true);
         /// Polis olayı gördü.
         public event Action<Guest> Saw;
 
@@ -198,8 +202,10 @@ namespace Casino.Tycoon
                 trouble = 0;
                 return;
             }
-            var lives = G.Find<Events>()?.Lives;
-            if (lives == null || !lives.Any(l => l.what.Id is "1.1" or "1.2" && l.guest != cop)) return;
+            // yardım yoldaysa süre durur, ortalık yatışınca baştan başlar
+            var open = G.Find<Events>()?.Lives.Where(l => l.what.Id is "1.1" or "1.2" && l.guest != cop).ToList();
+            if (open == null || open.Count == 0) trouble = 0;
+            if (open == null || open.All(l => l.helper)) return;
             if ((trouble += dt) < HiddenNumbers.SeeSeconds) return;
 
             seen = true;
@@ -224,13 +230,13 @@ namespace Casino.Tycoon
             g.wallet = Mathf.Max(1, g.wallet - back);
         }
 
-        /// Müşteriyi kapı dışarı eder. true: hileciymiş.
+        /// Müşteriyi kapı dışarı eder. true: hileciymiş. Tanınan polis yanlış kişi değildir, bedelsiz uğurlanır (#602); tanınmayanınki kendini ele vermesin diye öbürleriyle aynı.
         public bool ThrowOut(Guest g)
         {
             if (Sim is not { } sim || g.why != Leave.None) return false;
             bool cheat = g.kind == GuestType.Cheat;
             if (cheat) Catch(g);
-            else
+            else if (!Recognised(g))
             {
                 G.Add(Stat.Trust, -HiddenNumbers.WrongTrust, Wrong);
                 G.Add(Stat.Reputation, -HiddenNumbers.WrongReputation, Wrong);
