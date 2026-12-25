@@ -16,7 +16,6 @@ namespace Casino.Tests
         Crowd oldCrowd, crowd;
         Game g;
         PeopleSounds people;
-        Action<Vector3> oldCreak;
         readonly List<(string sound, float at)> heard = new();
         float now;
 
@@ -25,7 +24,7 @@ namespace Casino.Tests
             Game.Close();
             GameMode.OldMenu = false;
             StaffFloor.DropErrands();
-            (oldWorld, oldCrowd, oldCreak) = (World.I, Crowd.I, DoorLeaves.creak);
+            (oldWorld, oldCrowd) = (World.I, Crowd.I);
             world = World.I = new GameObject("TestWorld").AddComponent<World>();
             crowd = Crowd.I = new GameObject("TestCrowd").AddComponent<Crowd>();
             g = Make.Map(new Staff(), new Rooms());
@@ -43,7 +42,6 @@ namespace Casino.Tests
         {
             Game.Close();
             StaffFloor.DropErrands();
-            DoorLeaves.creak = oldCreak;
             Object.DestroyImmediate(crowd.gameObject);
             Object.DestroyImmediate(world.gameObject);
             (World.I, Crowd.I) = (oldWorld, oldCrowd);
@@ -115,24 +113,22 @@ namespace Casino.Tests
 
         [Test] public void The_door_creaks_once_each_time_it_opens()
         {
-            int creaks = 0;
-            DoorLeaves.creak = _ => creaks++;
             world.data.room.look = 1;
             var shell = new GameObject("Shell").AddComponent<RoomView>();
             shell.Build(world.data);
             var d = shell.GetComponentInChildren<DoorLeaves>();
-            void Run(float seconds) { for (float t = 0; t < seconds; t += .05f) d.Step(.05f); }
-            Run(4);
-            creaks = 0;
+            void Run(float seconds) { for (float t = 0; t < seconds; t += .05f) { d.Step(.05f); Listen(.05f); } }
+            Run(8);
+            heard.Clear();
             var a = Person(Role.Guest, crowd.DoorOutside);
             Run(3);
-            Assert.AreEqual(1, creaks, "açık duran kapı susar");
+            Assert.AreEqual(1, Count("hinge"), "açık duran kapı susar");
             crowd.all.Remove(a);
-            Run(3);
-            Assert.AreEqual((1, 0f), (creaks, d.Angle), "kapanırken ses yok");
+            Run(5);
+            Assert.AreEqual((1, 0f), (Count("hinge"), d.Angle), "kapanırken ses yok");
             crowd.all.Add(a);
             Run(1);
-            Assert.AreEqual(2, creaks);
+            Assert.AreEqual(2, Count("hinge"));
             Object.DestroyImmediate(shell.gameObject);
         }
 
@@ -145,7 +141,7 @@ namespace Casino.Tests
             Assert.IsEmpty(heard);
             a.body.act = Act.Note;
             Listen(30);
-            Assert.That(Count("count"), Is.InRange(4, 8));
+            Assert.That(Count("count"), Is.InRange(3, 7));
         }
 
         [Test] public void The_doorman_is_heard_once_when_he_stops_somebody()
@@ -198,17 +194,17 @@ namespace Casino.Tests
             a.wantsOut = true;
             a.StandUp();
             Listen(3);
-            Assert.AreEqual(1, Count("cash"));
+            Assert.AreEqual(1, Count("pay"));
         }
 
         [Test] public void Every_new_sound_exists_and_has_a_pause()
         {
-            foreach (var s in new[] { "entry", "cash", "cheerup", "sigh", "clap", "count", "halt" })
+            foreach (var s in new[] { "entry", "hinge", "pay", "cheerup", "sigh", "clap", "count", "halt" })
             {
                 CollectionAssert.Contains(PeopleSounds.All, s);
                 Assert.GreaterOrEqual(PeopleSounds.Gap(s), 1.5f, s);
             }
-            foreach (var s in PeopleSounds.All.Append("hinge")) Assert.IsTrue(SoundKit.All.Any(x => x.name == s), s);
+            foreach (var s in PeopleSounds.All) Assert.IsTrue(SoundKit.All.Any(x => x.name == s), s);
         }
     }
 }

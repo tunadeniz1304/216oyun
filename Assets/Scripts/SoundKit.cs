@@ -277,6 +277,12 @@ namespace Casino
                 new Synth(.38f).Tone(0, .16f, 784, 784, .6f, 16, Synth.Wave.Sine, .005f).Tone(.09f, .27f, 1047, 1047, .6f, 13, Synth.Wave.Sine, .005f).Done(.14f)),
             ("sigh", () => // verilen nefes
                 new Synth(.55f).Hiss(0, .5f, 900, 420, .8f, 4.5f, .08f, 1.1f).Tone(.02f, .36f, 210, 150, .16f, 6, Synth.Wave.Sine, .05f).Done(.12f)),
+            ("pay", () => // tablaya konan jetonlar ve sayılan iki banknot; kasanın zili yok
+            {
+                var s = new Synth(.55f);
+                for (int i = 0; i < 4; i++) { float f = s.Roll(2500, 3300); s.Tone(i * .055f, .05f, f, f * .94f, .6f, 95).Hiss(i * .055f, .014f, 4200, 3400, .3f, 200); }
+                return s.Hiss(.3f, .07f, 2200, 3600, .6f, 45, .006f).Hiss(.41f, .08f, 2400, 3800, .5f, 42, .006f).Done(.18f);
+            }),
             ("clap", () => // birkaç kişinin seyrek alkışı
             {
                 var s = new Synth(.95f, 8);

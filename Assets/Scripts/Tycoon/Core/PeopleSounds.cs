@@ -14,14 +14,14 @@ namespace Casino.Tycoon
         {
             // müşteri
             ["sit"] = (2.2f, 1, .24f), ["stand"] = (2.2f, 1, .22f), ["leave"] = (2.4f, .6f, .5f),
-            ["entry"] = (1.5f, .5f, .5f), ["cash"] = (3, 1, .26f), // eşikten giren, kasadan parasını alan (#610)
-            ["cheerup"] = (3.5f, 2, .22f), ["sigh"] = (4.5f, 2.5f, .22f), // küçük kazanç ve kayıp
+            ["entry"] = (2, .6f, .5f), ["hinge"] = (3, 1, .4f), ["pay"] = (3, 1, .5f), // eşikten giren, açılan kanat, kasadan parasını alan (#610)
+            ["cheerup"] = (7, 5, .3f), ["sigh"] = (8, 5, .34f), // küçük kazanç ve kayıp: kalabalıkta her elde değil, arada bir
             ["cabin"] = (1.6f, 0, .4f), ["flush"] = (5, 2, .4f), ["tap"] = (4, 2, .34f),
             // sahne
             ["piano"] = (6, 4, .5f), ["mic"] = (17, 9, .4f), ["murmur"] = (9, 5, .4f), ["clap"] = (1.5f, 1, .34f),
             // çalışan
             ["sweep"] = (2.4f, .8f, .36f), ["wrench"] = (2.6f, 1.4f, .4f), ["shaker"] = (6, 4, .4f), ["tray"] = (1.8f, .6f, .42f),
-            ["count"] = (4, 2.5f, .34f), ["halt"] = (2, 0, .5f), // muhasebecinin sayımı, kapıcının durdurması
+            ["count"] = (5, 3, .4f), ["halt"] = (2, 0, .5f), // muhasebecinin sayımı, kapıcının durdurması
         };
         public static IEnumerable<string> All => rules.Keys;
         public static float Gap(string sound) => rules[sound].gap;
@@ -46,12 +46,13 @@ namespace Casino.Tycoon
         readonly List<string> order = new();
         readonly Dictionary<string, float> next = new();
         float free, clock;
+        int opened = DoorLeaves.Openings; // kapının en son bilinen açılışı
 
         /// Sesi çalar; duyulmadıysa false (uzakta ya da sıra oyunun seslerinde). Testler kendi kulağını takar.
         public Func<string, Vector3, float, float, bool> speaker = (sound, at, loud, pitch) => Sfx.Soft(sound, at, loud, pitch, sound == "piano");
         public Func<Vector3, float> near = Sfx.Near;
 
-        public void Clear() { seen.Clear(); next.Clear(); late.Clear(); free = 0; }
+        public void Clear() { seen.Clear(); next.Clear(); late.Clear(); free = 0; opened = DoorLeaves.Openings; }
 
         bool Ready(string sound, float now) => now >= next.GetValueOrDefault(sound);
 
@@ -73,6 +74,7 @@ namespace Casino.Tycoon
             foreach (var (sound, w) in late) if (w.until >= now) asked[sound] = (w.at, near(w.at), true);
             var toilet = Rooms.Area(RoomKind.Toilet);
             bool guests = false;
+            if (opened != DoorLeaves.Openings) { opened = DoorLeaves.Openings; Ask("hinge", new Vector3(crowd.DoorInside.x, 0, crowd.DoorInside.y), true); }
             foreach (var a in crowd.all)
             {
                 if (!a) continue;
@@ -107,7 +109,7 @@ namespace Casino.Tycoon
             if (a.Using != s.used)
             {
                 var (kind, height) = a.Using ? (a.seat.spec.kind, a.seat.spec.height) : (s.kind, s.height);
-                if (kind == SeatKind.Stand) { if (!a.Using && a.wantsOut) Ask("cash", at, true); } // bankodan parasını alıp ayrıldı
+                if (kind == SeatKind.Stand) { if (!a.Using && a.wantsOut) Ask("pay", at, true); } // bankodan parasını alıp ayrıldı
                 else if (kind == SeatKind.Stall) Ask(a.Using ? "cabin" : "flush", at, true);
                 else if (height > .1f) Ask(a.Using ? "sit" : "stand", at, true); // ayakta oynanan yerde sandalye yok
             }

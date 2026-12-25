@@ -20,7 +20,7 @@ namespace Casino.EditorTools
         static readonly List<(string sound, float at)> heard = new();
         static void Hear(string sound) => heard.Add((sound, Time.unscaledTime));
         static int Count(string sound) => heard.Count(h => h.sound == sound);
-        static bool Small(string sound) => PeopleSounds.All.Contains(sound);
+        static bool Small(string sound) => PeopleSounds.All.Contains(sound) && sound != "entry"; // zil eskiden de salonun sesiydi (#610)
 
         static IEnumerator Walk()
         {
@@ -47,6 +47,7 @@ namespace Casino.EditorTools
                 Check(!heard.Any(h => Small(h.sound)), "gündüz hareket sesi var: " + Counts());
 
                 // ---------- dolu gece: kamera salonun ortasında ----------
+                int opened = DoorLeaves.Openings;
                 Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed());
                 // önce kapı: zil ve kanat, kimse eşiği geçmeden zil yok (#610)
                 (IsoCamera.I.target, IsoCamera.I.size) = (new Vector3(Crowd.I.DoorInside.x, 0, Crowd.I.DoorInside.y), 4);
@@ -57,9 +58,9 @@ namespace Casino.EditorTools
                     if (Count("entry") > 0 && !rang) { rang = true; Check(Crowd.I.all.Any(a => a && a.role == Role.Guest && a.Pos.x >= -W.data.room.w / 2), tier + ": zil çaldı, içeride kimse yok"); }
                     yield return 1;
                 }
-                Debug.Log($"HAREKET {tier}. mekân, kapı: {Counts()}");
+                Debug.Log($"HAREKET {tier}. mekân, kapı {DoorLeaves.Openings - opened} kez açıldı: {Counts()}");
                 Check(Count("entry") > 0, tier + ": giren duyulmadı");
-                Check(Count("hinge") > 0, tier + ": kapı kanadı duyulmadı");
+                Check(Count("hinge") > 0 || DoorLeaves.Openings == opened, tier + ": kapı kanadı duyulmadı"); // geceye açık giren kapı kapanana kadar susar
                 for (var e = Listen(tier, "salon", Vector3.zero, 6, 12); e.MoveNext();) yield return e.Current;
                 foreach (var game in G.Find<NightShift>().Sim.Plan.tables.Where(t => t.hands > 3).Select(t => t.type).Distinct())
                     Check(heard.Any(h => h.sound == HallSounds.SoundOf(game)), $"{tier}: {game} hareket sesleri yüzünden duyulmadı");
