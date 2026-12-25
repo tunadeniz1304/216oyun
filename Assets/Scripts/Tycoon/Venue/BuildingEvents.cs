@@ -242,6 +242,7 @@ namespace Casino.Tycoon
         public override string Fill(string text) => text == Text.Option("gift").label ? $"{text}, no complaints for {BuildingNumbers.GiftNights} nights" : EventTexts.At(G.Venue.tier, text);
         /// Bodrumun üstünde komşu değil otelin müşterisi var.
         public override string SpeakerName => G.Venue.tier >= 3 ? "The hotel guest" : base.SpeakerName;
+        public override Look MakeFace() => G.Venue.tier >= 3 ? EventFaces.HotelGuest : base.MakeFace();
 
         public override string WhyNot(string key) => key == "soundproof" && Building?.Soundproof == true ? "Already done" : null;
 
@@ -278,7 +279,7 @@ namespace Casino.Tycoon
         public override string Fill(string text) =>
             text == Text.Option("buy").label ? $"{text} for {Lang.Money(Price)}, {Odds(BuildingNumbers.SellChance)} chance{IfNot("buy")}" :
             text == Text.Option("haggle").label ? text.Replace("{odds}", Odds(HaggleChance(G.Get(Stat.Reputation)))) + IfNot("haggle") :
-            Array.Exists(Text.options, o => o.label == text) ? text : text + more;
+            Array.Exists(Text.options, o => o.label == text) ? text : EventTexts.At(G.Venue.tier, text) + more;
 
         /// Seçeneğin getirdiği zam: tutmayan pazarlığınki daha büyük.
         static float RaiseOf(string key) => key == "haggle" ? BuildingNumbers.HardRaiseShare : BuildingNumbers.RaiseShare;

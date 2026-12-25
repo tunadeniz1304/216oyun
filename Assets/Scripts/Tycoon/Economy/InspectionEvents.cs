@@ -21,7 +21,22 @@ namespace Casino.Tycoon
         public override string Intro(int times) => Text.intros[PoliceNumbers.RumourLevel(G.Get(Stat.Heat)) + 3 * (times % 2)];
 
         /// Haber gerçektir: kart gelince şans artar.
-        public override void Shown() => Police.Rumour(PoliceNumbers.RumourTimes);
+        public override void Shown()
+        {
+            Police.Rumour(PoliceNumbers.RumourTimes);
+            refused = null;
+            owner.Changed -= Recheck;
+            owner.Changed += Recheck;
+        }
+        /// Kart açıkken soygun başlarsa düğme de kapanır.
+        void Recheck() { if (owner.Card?.what == this) owner.Recheck(); }
+
+        /// Gecedeki "Close early" düğmesiyle aynı kural: soygun ya da baskın sürerken kapatmak cezayı silerdi (#642).
+        public override string WhyNot(string key) => key == "close" ? G.Find<EarlyClose>()?.WhyNot() : null;
+
+        /// Seçildiği an kapatılamadıysa nedeni.
+        string refused;
+        public override string Fill(string text) => refused != null && text == Text.Option("close").result ? $"The doors stay open. {refused}." : text;
 
         public override int Cost(string key) => key == "pay" ? Price : 0;
 
@@ -34,6 +49,8 @@ namespace Casino.Tycoon
             }
             else if (key == "close")
             {
+                refused = WhyNot(key); // kart açıldıktan sonra değişmiş olabilir
+                if (refused != null) return Outcome.Again;
                 Police.Rumour(0);
                 owner.DropQueue(); // kapanan gecede sıradaki kart gelmez
                 G.CloseEarly();
@@ -86,5 +103,8 @@ namespace Casino.Tycoon
     {
         /// Sırada bekleyen kartları atar; açık kart kalır. Gece erken kapanırken (5.3).
         internal void DropQueue() => queue.Clear();
+
+        /// Cevap bekleyen kartın seçeneklerine yeniden bakar.
+        internal void Recheck() { if (Card is { result: null }) Refresh(); }
     }
 }

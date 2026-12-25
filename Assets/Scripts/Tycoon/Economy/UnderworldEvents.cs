@@ -93,7 +93,7 @@ namespace Casino.Tycoon
 
         /// Neden geldikleri: geciken taksit mi, bu geceninki mi?
         public override string Intro(int times) => base.Intro(times) + (Loan.misses > 0 ? " It is late." : " It is due tonight.");
-        public override string Fill(string text) => text == Text.Option("wait").label ? $"{text}, {Lang.Money(Extra)} more debt" : text.Replace("{cost}", Lang.Money(Loan.Instalment));
+        public override string Fill(string text) => text == Text.Option("wait").label ? $"{text}, {Lang.Money(Extra)} more debt" : EventTexts.At(G.Venue.tier, text).Replace("{cost}", Lang.Money(Loan.Instalment));
         public override int Cost(string key) => key == "pay" ? Loan.Instalment : 0;
         public override string WhyNot(string key) => key == "bouncer" && G.Find<Staff>()?.Has(Role.Guard) != true ? "" : null;
 
