@@ -8,9 +8,11 @@ namespace Casino.Tycoon
     /// Kazanç, keyif ve kameranın görmediği yerler. Üç şekil bütün masalarda ortaktır.
     public class HeatMap : MonoBehaviour
     {
-        static readonly Color Green = new(.12f, .8f, .34f), Red = new(1, .16f, .1f), Yellow = new(1, .76f, .08f);
+        static readonly Color Green = new(.12f, .8f, .34f), Red = new(1, .16f, .1f), Yellow = new(1, .85f, .1f);
         static readonly int Tint = Shader.PropertyToID("_BaseColor");
         readonly Dictionary<int, (bool game, int? take, int mood, bool blind)> values = new();
+        readonly List<MeshRenderer> pool = new();
+        int used;
         MaterialPropertyBlock paint;
         Mesh tile, disc, stripes;
         VisualElement legend, menu;
@@ -71,6 +73,8 @@ namespace Casino.Tycoon
             legend.RemoveFromHierarchy(); tip.RemoveFromHierarchy();
             legend = menu = null; tip = null; venue = null;
             values.Clear();
+            foreach (var r in pool) if (r) Destroy(r.gameObject);
+            pool.Clear();
             Destroy(tile); Destroy(stripes); Destroy(disc);
         }
 
@@ -83,7 +87,8 @@ namespace Casino.Tycoon
             if (show && Keyboard.current != null && Keyboard.current.hKey.wasPressedThisFrame) Toggle();
             if (legend == null) return;
             legend.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
-            if (!show) { tip.style.display = DisplayStyle.None; hovered = 0; return; }
+            foreach (var r in pool) r.enabled = show;
+            if (!show) { version = -1; tip.style.display = DisplayStyle.None; hovered = 0; return; }
             if (menu != null && menu.layout.width > 0) legend.style.left = menu.layout.xMax + 12;
             var w = World.I;
             if (version != w.NavVersion || phase != g.Phase || Time.unscaledTime >= next)
@@ -99,10 +104,10 @@ namespace Casino.Tycoon
                     values[d.id] = (game, value.take, value.mood, value.blind);
                     peak = Mathf.Max(peak, Mathf.Abs(value.take ?? 0));
                 }
-                hovered = 0;
+                hovered = used = 0;
+                foreach (var (id, v) in values) if (w.items.TryGetValue(id, out var p)) Draw(p, v.game, v.take, v.mood, v.blind);
+                for (int i = pool.Count - 1; i >= used; i--) { Destroy(pool[i].gameObject); pool.RemoveAt(i); }
             }
-            foreach (var entry in values)
-                if (w.items.TryGetValue(entry.Key, out var p)) Draw(p, entry.Value.game, entry.Value.take, entry.Value.mood, entry.Value.blind);
             Hover();
         }
 
@@ -146,15 +151,27 @@ namespace Casino.Tycoon
             {
                 color.a = alpha;
                 paint.SetColor(Tint, color);
-                var matrix = Matrix4x4.TRS(pos + Vector3.up * height, p.transform.rotation, extent);
-                Graphics.DrawMesh(mesh, matrix, Mats.Overlay, 0, IsoCamera.I.cam, 0, paint, UnityEngine.Rendering.ShadowCastingMode.Off, false);
+                if (used == pool.Count)
+                {
+                    var made = new GameObject("Heat", typeof(MeshFilter)).AddComponent<MeshRenderer>();
+                    made.transform.SetParent(World.I.transform, false);
+                    made.sharedMaterial = Mats.Overlay;
+                    made.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    made.receiveShadows = false;
+                    pool.Add(made);
+                }
+                var r = pool[used++];
+                r.GetComponent<MeshFilter>().sharedMesh = mesh;
+                r.transform.SetPositionAndRotation(pos + Vector3.up * height, p.transform.rotation);
+                r.transform.localScale = extent;
+                r.SetPropertyBlock(paint);
             }
             if (mood is > 0 and <= 60)
             {
                 var color = Color.Lerp(Yellow, Red, (60 - mood) / 35f);
-                Paint(disc, .035f, Vector3.one, color, .09f);
-                Paint(disc, .037f, Vector3.one * .88f, color, .11f);
-                Paint(disc, .039f, Vector3.one * .74f, color, .14f);
+                Paint(disc, .035f, Vector3.one, color, .3f);
+                Paint(disc, .037f, Vector3.one * .88f, color, .2f);
+                Paint(disc, .039f, Vector3.one * .74f, color, .2f);
             }
             if (game)
             {
@@ -191,7 +208,7 @@ namespace Casino.Tycoon
             for (int i = 0; i < n; i++)
             {
                 float a = i * 2 * Mathf.PI / n;
-                points[i + 1] = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * 1.6f;
+                points[i + 1] = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * 1.9f;
                 triangles[3 * i + 1] = (i + 1) % n + 1;
                 triangles[3 * i + 2] = i + 1;
             }
