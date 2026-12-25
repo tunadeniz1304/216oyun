@@ -30,7 +30,8 @@ namespace Casino.Tycoon
     /// Olayların kuralları. Ekransız çalışır; ekranı EventView gösterir.
     public partial class Events : GameSystem<Events.Save>
     {
-        [Serializable] public class Seen { public string id; public int times, night; }
+        /// rest: olağan bekleyişe eklenen gece (RestMore).
+        [Serializable] public class Seen { public string id; public int times, night, rest; }
 
         /// Gece kartında verilen bir cevap. who: kişi soran seçenekte seçilen kişi.
         [Serializable] public class NightPick { public int night; public string id, key, who; }
@@ -189,13 +190,15 @@ namespace Casino.Tycoon
             });
         }
 
-        /// "Kim?" sorusunun seçenekleri: hepsinin bedeli aynı, sonda bedelsiz "Back".
+        /// "Kim?" sorusunun seçenekleri: her birinin kendi bedeli, sonda bedelsiz "Back".
         void ListPeople()
         {
             var e = Card.what;
-            int cost = e.Cost(Card.asking);
             foreach (var (key, label) in e.Ask(Card.asking))
+            {
+                int cost = e.CostFor(Card.asking, key);
                 Card.choices.Add(new Choice { key = key, label = label, cost = cost, why = cost > 0 && cost > G.Cash ? "Not enough cash" : null });
+            }
             Card.choices.Add(new Choice { key = Back, label = "Back" });
             Card.stuck = false;
             if (Given(e) is { } given && given.key == Card.asking) Keep(given.who);

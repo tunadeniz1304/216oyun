@@ -148,16 +148,17 @@ namespace Casino.Tests
             return guard;
         }
 
-        [TestCase(1, 100)] [TestCase(2, 450)] [TestCase(3, 1500)]
-        public void The_lesson_raises_the_chosen_worker(int tier, int price)
+        [TestCase(1)] [TestCase(2)] [TestCase(3)]
+        public void The_lesson_raises_the_chosen_worker(int tier)
         {
             var guard = Lesson(tier);
+            int price = LessonEvent.Price(guard);
             StringAssert.Contains(Lang.Money(price), events.Card.line);
             int cash = g.Cash, other = staff.All[0].skill, before = guard.wage;
             int after = StaffTuning.Wage(Role.Guard, 3, tier);
             events.Pick("pay");
             Assert.AreEqual($"{guard.name}, Bouncer: skill 2 to 3, wage {Lang.Money(before)} to {Lang.Money(after)}", events.Card.choices.Single(c => c.key == Key(guard)).label);
-            Assert.IsTrue(events.Card.choices.Where(c => c.key != "back").All(c => c.cost == price));
+            Assert.AreEqual(price, events.Card.choices.Single(c => c.key == Key(guard)).cost);
             events.Pick(Key(guard));
             Assert.AreEqual(3, guard.skill);
             Assert.AreEqual(StaffTuning.Wage(Role.Guard, 3, tier), guard.wage);
@@ -212,7 +213,9 @@ namespace Casino.Tests
 
         [Test] public void Not_enough_cash_closes_the_lesson()
         {
-            Lesson(cash: CityTuning.Lesson[0] - 1);
+            Open();
+            g.Set(Stat.Cash, LessonEvent.Price(staff.All[0]) - 1, "test");
+            Assert.IsNull(events.Try("9.3"));
             Assert.AreEqual("Not enough cash", events.Card.choices.Single(c => c.key == "pay").why);
             events.Pick("pay");
             CollectionAssert.AreEqual(new[] { "pay", "refuse" }, Offered);
