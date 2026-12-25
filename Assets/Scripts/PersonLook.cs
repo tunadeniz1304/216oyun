@@ -350,7 +350,8 @@ namespace Casino
             float vol = l.style switch { Hair.Afro => 1.14f, Hair.Curly => 1.115f, Hair.Bob or Hair.Long => 1.12f, _ => 1.085f }; if (cap) vol = 1.05f;
             float back = l.style switch { Hair.Bob or Hair.Long => -72, Hair.Afro => -35, Hair.Curly => -45, Hair.Bun or Hair.Pony => -38, _ => -34 };
             float Line(float yaw) { float a = Abs(yaw); float front = l.style switch { Hair.Side => 30 + yaw * .32f * (a < 60 ? 1 : 60 / a), Hair.Bob => 20, Hair.Long => 40 - 16 * Smooth(0, 45, a), Hair.Bun or Hair.Pony => 38, Hair.Curly => 24 + 5 * Sin(yaw * .16f), Hair.Afro => 26, _ => 33 + 4 * Sin(yaw * .12f + 1) }; return Lerp(front, back, Smooth(l.style is Hair.Bob or Hair.Long ? 42 : 62, l.style is Hair.Bob or Hair.Long ? 66 : 100, a)); }
-            k.Ellipsoid(c + V(0, .004f, -.006f), r, (_, _) => l.hair, (y, p) => { float t = Smooth(-7, 7, p - Line(y)), v = vol; if (l.style is Hair.Curly or Hair.Afro) v += .016f * Sin(y * .21f) * Sin(p * .26f); if (l.style == Hair.Side) v += .04f * Smooth(10, 80, p); return Lerp(.86f, v, t); }, 36, 26);
+            bool under = l.hat == Hat.Cap && l.build != Build.None; // kalabalığın kasketi (#648): saç kenardan görünür, kubbenin altında başın içinde kalır
+            k.Ellipsoid(c + V(0, .004f, -.006f), r, (_, _) => l.hair, (y, p) => { float t = Smooth(-7, 7, p - Line(y)) * (under ? Smooth(58, 36, p) : 1), v = vol; if (l.style is Hair.Curly or Hair.Afro) v += .016f * Sin(y * .21f) * Sin(p * .26f); if (l.style == Hair.Side) v += .04f * Smooth(10, 80, p); return Lerp(.86f, v, t); }, 36, 26);
             if (l.build == Build.None)
             {
                 if (l.style == Hair.Bun && (l.hat < Hat.Hard || l.hat == Hat.Visor)) k.Ellipsoid(V(0, .4f, -.06f), Vector3.one * .08f, l.hair, 14, 10);
@@ -396,7 +397,7 @@ namespace Casino
                         k.Pop();
                     }
                     break;
-                case Hair.Bun when l.hat < Hat.Hard || l.hat == Hat.Visor:
+                case Hair.Bun when !under && (l.hat < Hat.Hard || l.hat == Hat.Visor):
                     // Yüksek topuz + dekoratif toka halkası
                     k.Ellipsoid(V(0, .435f, -.055f), V(.095f, .088f, .092f), l.hair, 16, 12);
                     k.Cylinder(V(0, .372f, -.052f), .078f, .022f, l.accent == l.hair ? Pal.Gold : l.accent, 14, .006f);

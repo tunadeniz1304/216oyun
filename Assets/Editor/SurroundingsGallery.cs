@@ -94,7 +94,7 @@ namespace Casino.EditorTools
             IsoCamera.I.Frame();
             yield return Quiet;
             Shot(name);
-            for (int i = 1; i < 4; i++) { IsoCamera.I.Turn(1); yield return Quiet; Shot($"{name}_turn{i}"); }
+            for (int i = 1; i < 4; i++) { IsoCamera.I.Turn(1); yield return Quiet; Shot($"{name}_turn{i}"); if (i == 2) { IsoCamera.I.Zoom(1.7f); yield return Quiet; Shot($"{name}_turn2_wide"); IsoCamera.I.Frame(); } }
             IsoCamera.I.Turn(1);
             IsoCamera.I.Zoom(1.7f);
             yield return Quiet;
