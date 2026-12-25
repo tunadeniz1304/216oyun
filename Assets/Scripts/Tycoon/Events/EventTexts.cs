@@ -359,7 +359,7 @@ namespace Casino.Tycoon
                 Opt("deal", "Give the hotel a share", "The hotel sends guests your way and takes its share."),
                 Opt("shuttle", "Free shuttle", "Your little van waits at the hotel steps, and it costs the guests nothing.")),
 
-            // 10. Kahvehanenin hikâyesi: yalnız ilk mekânda, sırayla. Hangi cümlenin söyleneceğini önceki seçim belirler
+            // 10. Kahvehanenin hikâyesi: her mekânda sırayla. Hangi cümlenin söyleneceğini önceki seçim belirler
             Card("10.1", "The photo in the wall", Speaker.Necmi,
                 Says("Boss, this photo fell out of the wall. It is our coffee house, years ago, and the owner is Hasan Amca."),
                 Opt("hang", "Hang it by the door", "It hangs by the door now. Old neighbours stop to look, and some of them stay."),
@@ -409,7 +409,19 @@ namespace Casino.Tycoon
         };
         public static IReadOnlyDictionary<string, string> Basement => basement;
         /// Kart cümlesinin o mekânda söylenen hâli.
-        public static string At(int tier, string text) => tier >= 3 && basement.TryGetValue(text, out var there) ? there : text;
+        public static string At(int tier, string text)
+        {
+            if (tier >= 3 && basement.TryGetValue(text, out var there)) return there;
+            if (tier < 2) return text;
+            return text switch
+            {
+                "The photo in the wall" => "The old photo",
+                "Boss, this photo fell out of the wall. It is our coffee house, years ago, and the owner is Hasan Amca." =>
+                    "Boss, this photo came with us from the old coffee house. Look who owned it. Hasan Amca.",
+                _ => text.Replace("This place was mine", "That coffee house was mine")
+                    .Replace("won this place", "won the coffee house").Replace("won this coffee house", "won the coffee house")
+            };
+        }
 
         public static EventText Get(string id) => byId.TryGetValue(id, out var e) ? e : throw new KeyNotFoundException(id);
 

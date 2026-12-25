@@ -192,3 +192,10 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 - Kişi seçimi süreyi yenilemez. Yeniden sorulunca en az 20 saniye kalır, sonuç 20 saniyede kapanır.
 - Baskın, çete ve gecikmiş borç kartları kırmızı çerçeve ve URGENT yazısıyla gösterilir.
 - Bedeller, etkiler ve başarısızlık sonuçları seçimden önce yazılır. Üç kahvehane kartında bedel görünür, sürprizler soru işaretiyle saklanır.
+
+## Gece hamleleri ve afiş (#689)
+- Gecede birer kez üç hamle: ikram (müşteri başına para, keyif +12), yüksek limit (15 saniye bahis x1,5), sakin saat (15 saniye bahis x0,6, sonunda ısı −4). İlk gece yoktur, gece eşya konmaz.
+- Afiş kapı açılmadan seçilir, seçilmezse etkisi yoktur. Aynısı üst üste asılırsa etkisi yarıya, sonra çeyreğe iner.
+- Kahvehanenin üç kartı taşınan oyuncuya da gelir.
+- Gecede en çok bir sivil polis gelir. Kapıcı onu en çok %70 ihtimalle tanır, işareti küçüktür.
+- Açılış sahnesi ve gazete o geceki müşteri sayısına bakar.

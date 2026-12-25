@@ -29,7 +29,7 @@ namespace Casino.Tests
             Open();
             Assert.IsNull(press.Fresh, "ilk gün gazete yok");
             Pass();
-            Assert.AreEqual(NewsTexts.Opening(1), press.Fresh?.key);
+            Assert.AreEqual(NewsTexts.QuietOpening(1), press.Fresh?.key);
             Assert.AreEqual(2, press.Fresh.morning);
             press.Read();
             Pass();
@@ -45,7 +45,7 @@ namespace Casino.Tests
                 g.OpenMap();
                 Assert.IsTrue(g.MoveIn(new VenueData { tier = tier, name = VenueDefs.Of(tier).name, hall = new LayoutData() }, 0));
                 Pass();
-                Assert.AreEqual(NewsTexts.Opening(tier), press.Fresh?.key);
+                Assert.AreEqual(NewsTexts.QuietOpening(tier), press.Fresh?.key);
             }
         }
 
@@ -99,7 +99,7 @@ namespace Casino.Tests
         {
             Open(n => { if (n == 1) press.Tell(NewsTexts.Interview); });
             Pass();
-            Assert.AreEqual(NewsTexts.Opening(1), press.Fresh?.key);
+            Assert.AreEqual(NewsTexts.QuietOpening(1), press.Fresh?.key);
             Pass();
             Assert.AreEqual(NewsTexts.Interview, press.Fresh?.key);
         }
@@ -182,7 +182,7 @@ namespace Casino.Tests
                     for (int i = 0; i < 1500 && g.Phase == Phase.Night; i++) { Answer(); g.Tick(.1f); }
                     Assert.AreEqual(Phase.Report, g.Phase, $"tohum {seed} gece {night}");
                     g.NextDay();
-                    if (night == 1) Assert.AreEqual(NewsTexts.Opening(1), press.Fresh?.key);
+                    if (night == 1) Assert.AreEqual(NewsTexts.Opening(1, g.Find<NightShift>().Sim.Guests.Count), press.Fresh?.key);
                 }
                 Assert.LessOrEqual(press.Printed.Count, 4, $"tohum {seed}: {string.Join(", ", press.Printed)}");
 
