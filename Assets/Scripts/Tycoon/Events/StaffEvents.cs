@@ -16,8 +16,9 @@ namespace Casino.Tycoon
         public const float LeastShare = .5f, MostShare = 1;           // maaşın payı
         // 3.2 kasadan çekme
         public const int CardGap = 3, RaiseLoyalty = 2;
-        /// Öneri (#688): parayı geri almanın bedeli. Polis kaseti izlerken salonu da görür.
-        public const int TapeHeat = 6;
+        /// Öneri (#688): parayı geri almanın bedeli. Polis kaseti izlerken salonu da görür. Komisere ödenen parayla ölçülünce aşağı yukarı geri gelen kadar eder.
+        /// 6 iken kart sık geldiği için ısı birikiyordu: borçsuz temkinlinin kumarhane kârı %20'den çok düştü (docs/DENGE.md).
+        public const int TapeHeat = 2;
         // 3.3 ortak krupiye: ikisi birlikte bu kadar katını alır
         public const int PartnerTimes = 2;
         /// Öneri (#688): ikisi de kapı dışarı edilince sadakatsiz öbür krupiyeler ders alır; yalnız uyarılan krupiye ise gücenir.

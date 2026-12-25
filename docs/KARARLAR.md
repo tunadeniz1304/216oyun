@@ -198,7 +198,7 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 Hiçbir seçenek ötekini her bakımdan geçmesin diye. Sayılar başlangıç önerisidir.
 - **6.4 büyük kazanç:** taksit %15 pahalıdır, Rıza'dan borç daha pahalı ama güven ve itibar kazandırır. Kasa yetiyorsa hepsi hemen ödenebilir.
 - **8.2 söylenti:** karşı söylenti rakibi vurur, bizden 4 itibar ve 2 güven götürür. Susmak yalnız 5 güven götürür.
-- **3.2 kasa eksik:** hırsızı polise vermek parayı geri getirir, 6 ısı da getirir.
+- **3.2 kasa eksik:** hırsızı polise vermek parayı geri getirir, 2 ısı da getirir.
 - **3.3 ortak krupiye:** ikisini de kovmak sadakatsiz öbür krupiyelerin sadakatini 1 artırır. Uyarılan krupiyeninki 1 düşer.
 - **9.4 bayram:** prim gecelik maaşların yarısıdır. Reddetmek herkesin sadakatini 1 düşürür.
 - **9.1 derbi:** salon ekransız da doluysa ekran satılmaz, nedeni yazar.

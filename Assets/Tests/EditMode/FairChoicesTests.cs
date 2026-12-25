@@ -204,6 +204,15 @@ namespace Casino.Tests
             Assert.AreEqual((1, 1), (who.loyalty, other.loyalty));
         }
 
+        /// Geri gelen para ile ısının komiserdeki bedeli birbirine yakın: ne hep doğru ne hep yanlış.
+        [Test] public void The_tape_brings_about_as_much_as_it_costs([Values(1, 2, 3)] int tier)
+        {
+            float back = StaffTuning.Wage(Role.Dealer, 3, tier) * (StaffEventTuning.LeastShare + StaffEventTuning.MostShare) / 2;
+            float heat = StaffEventTuning.TapeHeat * StaffEventTuning.ByTier(PoliceNumbers.Haydar, tier) / PoliceNumbers.BribeHeat(tier);
+            TestContext.Out.WriteLine($"{tier}. mekân: geri gelen {back:0} dolar, ısının bedeli {heat:0} dolar");
+            Assert.That(heat / back, Is.InRange(.4f, 2.5f));
+        }
+
         // ---------- 9.1, 9.4, 2.8 ----------
         [Test] public void A_screen_for_a_full_room_is_not_for_sale()
         {
