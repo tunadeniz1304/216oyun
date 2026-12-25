@@ -37,6 +37,7 @@ namespace Casino.Tests
             ("rocket", Glow, Wood, ""), ("mines", "GreenDark,Navy,Charcoal,RedDark,Teal", "", ""), ("videopoker", "RedDark,Navy,GreenDark,Purple,Charcoal", "", ""), // #330
             ("trophycup", "", "", ""), ("trophywhale", "", "", ""), ("trophykey", "", "", ""), // #421
             ("dancepad", Glow, "", ""), ("dj", Glow, "", ""), ("loca", Cloth, Wood, ""), // #555
+            ("badgeboard", "", "", ""), // #672
         };
 
         static string Join(Swatch s) => s == null ? "" : string.Join(",", s.options); static string Join(string[] v) => v == null ? "" : string.Join(",", v);

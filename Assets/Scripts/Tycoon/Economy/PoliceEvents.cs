@@ -154,6 +154,11 @@ namespace Casino.Tycoon
         public override string Id => "5.4";
         public override float Weight => 0; // zarını Police atar
 
+        /// Haydar önceki cevabı hatırlar (#672).
+        public const string PaidIntro = "Your envelopes were always kind, my friend, but tonight I bring company. Please, nobody stand up.",
+            RefusedIntro = "You told me no once, my friend. Tonight I bring company. Please, nobody stand up.";
+        public override string Intro(int times) => G.Find<CareerBook>()?.Data.haydar switch { CareerBook.Paid => PaidIntro, CareerBook.Refused => RefusedIntro, _ => Text.Intro(times) };
+
         Police Police => G.Find<Police>();
 
         public override bool Prepare() => Police != null && G.Phase == Phase.Night;
@@ -202,6 +207,11 @@ namespace Casino.Tycoon
     {
         public override string Id => "5.1";
         public override int Cooldown => 6;
+
+        /// Bir gelişinde önceki cevabı anar, ötekinde her zamanki gibi konuşur (#672).
+        public const string PaidIntro = "Last time you were kind, my friend, and I slept well. {cost} would buy me another good night.",
+            RefusedIntro = "Last time you said no, my friend, and I have a good memory. {cost} would help me forget.";
+        public override string Intro(int times) => (times % 2 == 0 ? null : G.Find<CareerBook>()?.Data.haydar) switch { CareerBook.Paid => PaidIntro, CareerBook.Refused => RefusedIntro, _ => Text.Intro(times) };
 
         int Price => StaffEventTuning.ByTier(PoliceNumbers.Haydar, G.Venue.tier);
 

@@ -10,3 +10,42 @@
 .btn.paper-btn.cr-menu { background-color: #F3E9CF; color: #2A2622; border-bottom-color: #2A2622; }
 .btn.paper-btn.cr-menu:hover { background-color: #EADFC6; }
 .career-window { width: 1160px; max-width: 94%; max-height: 92%; }
+
+/* Sayfalar ve süzgeçler (#672) */
+.cr-tabs { flex-direction: row; flex-shrink: 0; margin-top: 10px; }
+.cr-page { flex-shrink: 1; margin-top: 4px; }
+.btn.cr-tab { height: 34px; padding: 0 14px; margin: 0 6px 0 0; background-color: rgba(42,38,34,0.07); border-width: 0; border-radius: 7px; color: #2A2622; font-size: 18px; }
+.btn.cr-tab:hover { background-color: rgba(42,38,34,0.15); }
+.btn.cr-tab.on { background-color: #2A2622; color: #F3E9CF; }
+.cr-filters { flex-direction: row; justify-content: space-between; flex-shrink: 0; margin: 12px 0 12px 0; }
+.cr-group { flex-direction: row; }
+
+/* Gecelerin çizgisi. .cr-plot'un yüksekliği NightGraph.Height ile aynıdır. */
+.cr-graph { height: 262px; flex-shrink: 0; margin-top: 8px; }
+.cr-axis { position: absolute; left: 0; width: 82px; font-size: 18px; margin: 0; padding: 0; height: 18px; color: #5E5648; -unity-text-align: middle-right; }
+.cr-plot { position: absolute; left: 92px; right: 8px; top: 0; height: 224px; }
+.cr-days { position: absolute; left: 0; right: 0; top: 0; bottom: 0; flex-direction: row; }
+.cr-day { flex-grow: 1; flex-basis: 0; }
+.cr-day:hover { background-color: rgba(42,38,34,0.12); }
+.cr-night { position: absolute; bottom: -28px; width: 60px; margin: 0 0 0 -30px; padding: 0; font-size: 18px; color: #5E5648; -unity-text-align: middle-center; }
+.cr-place { position: absolute; top: -8px; margin: 0 0 0 8px; padding: 0; font-size: 18px; color: #2A2622; -unity-font-definition: resource("UI/Bitter-Bold"); }
+.cr-marks { flex-direction: row; align-items: center; flex-shrink: 0; height: 24px; margin: 4px 0 0 92px; }
+.cr-mark-name { font-size: 18px; margin: 0 26px 0 0; padding: 0; color: #5E5648; }
+.cr-raid { width: 12px; height: 12px; border-radius: 6px; margin-right: 8px; background-color: #C0332E; }
+.cr-moved { width: 3px; height: 18px; margin-right: 8px; background-color: #7A7264; }
+.cr-figures { flex-direction: row; justify-content: space-between; flex-shrink: 0; margin-top: 10px; padding-top: 10px; border-top-width: 1px; border-color: #A9BE9C; }
+.cr-figure { flex-grow: 1; flex-basis: 0; }
+.cr-figure-name { font-size: 18px; margin: 0; padding: 0; color: #5E5648; }
+.cr-figure-value { font-size: 28px; margin: 0; padding: 0; color: #1C6664; -unity-font-definition: resource("UI/Bitter-Bold"); }
+.cr-figure-value.neg { color: #A32D3B; }
+
+/* Rozetler */
+.cr-badges { flex-direction: row; flex-wrap: wrap; flex-shrink: 0; justify-content: space-between; margin-top: 10px; }
+.cr-badge { flex-direction: row; align-items: center; width: 32.4%; height: 88px; margin-bottom: 10px; padding: 0 12px; border-radius: 10px; border-width: 1px; border-color: rgba(42,38,34,0.22); }
+.cr-badge.earned { background-color: rgba(255,255,255,0.5); border-color: #B08A2E; }
+.cr-medal { width: 56px; height: 56px; border-radius: 28px; flex-shrink: 0; align-items: center; justify-content: center; border-width: 4px; border-color: #C9BFA8; background-color: #DDD3B8; }
+.cr-badge.earned .cr-medal { border-color: #D8A93A; }
+.cr-badge-words { margin-left: 12px; flex-shrink: 1; }
+.cr-badge-name { font-size: 20px; margin: 0; padding: 0; color: #5E5648; -unity-font-definition: resource("UI/Bitter-Bold"); }
+.cr-badge.earned .cr-badge-name { color: #2A2622; }
+.cr-badge-how { font-size: 18px; margin: 0; padding: 0; color: #5E5648; white-space: normal; }
