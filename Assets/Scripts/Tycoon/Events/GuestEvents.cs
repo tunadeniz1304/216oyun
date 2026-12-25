@@ -16,7 +16,10 @@ namespace Casino.Tycoon
         public static readonly int[] Jackpot = { 600, 1500, 5000 };   // mekâna göre
         public const float JackpotPerSlot = .01f, JackpotMost = .12f, PayAfter = 1.5f, LightSeconds = 6, WinnerStay = 4;
         public const int PaidTrust = 3, PaidReputation = 2;
-        // 6.4 kasa yetmiyor
+        // 6.4 kasa yetmiyor: kasa jackpotun bu kadarına bile yetmiyorsa dar sayılır
+        public const float EmptySafeMargin = 1.5f;
+        /// Bu jackpot için kasa ne zaman dar sayılır?
+        public static int EmptySafeLimit(int amount) => Mathf.CeilToInt(amount * EmptySafeMargin);
         public const int Parts = 4, BrokenTrust = 10, BrokenReputation = 8, LateTrust = 3, LateReputation = 1;
         // 6.5 ünlü
         public static readonly int[] Treat = { 150, 400, 1000 };      // mekâna göre
@@ -244,6 +247,7 @@ namespace Casino.Tycoon
                 foreach (var n in Data.notes) n.due = G.Night;
                 Show();
             });
+            m.Row("Jackpot cash limit", () => G.Venue != null ? Lang.Money(SpecialTuning.EmptySafeLimit(JackpotAmount)) : "-");
         }
     }
 
@@ -342,8 +346,8 @@ namespace Casino.Tycoon
             {
                 if (e.age < SpecialTuning.PayAfter || owner.Card != null) return false; // ödenmeden kalkmaz
                 int amount = Special.JackpotAmount;
-                // kasa yetmiyor: sonucu 6.4 söyler. paid boş kalır, jackpot ödendi diye ne yazılır ne raporda çözülmüş sayılır (#549)
-                if (G.Cash < amount && owner.Find("6.4") is EmptySafeEvent card && card.Ask(e.guest, amount)) return true;
+                // kasa yetmiyorsa veya dar sayılıyorsa: sonucu 6.4 söyler. paid boş kalır, jackpot ödendi diye ne yazılır ne raporda çözülmüş sayılır (#549)
+                if (G.Cash < SpecialTuning.EmptySafeLimit(amount) && owner.Find("6.4") is EmptySafeEvent card && card.Ask(e.guest, amount)) return true;
                 e.paid = true;
                 Special.PayWinner(e.guest, amount);
                 if (World.I && World.I.items.TryGetValue(e.item, out var item) && item) StoryUI.I.Gain(item, -amount);
@@ -470,6 +474,20 @@ namespace Casino.Tycoon
             !Rooms.Has(RoomKind.Vip) ? "Needs a VIP room" :
             Special.Sim != null ? "No free seat in the VIP room" : null;
 
+        /// Süreli müşteri artışı, itibar ve ısı etkisi seçmeden önce ve sonuçta açıkça yazsın.
+        public override string Fill(string text)
+        {
+            if (text == Text.Option("vip").label)
+                return $"{text} (+{Odds(SpecialTuning.TreatDemand - 1)} guests, next {SpecialTuning.TreatNights} nights, +{SpecialTuning.TreatReputation} reputation)";
+            if (text == Text.Option("vip").result)
+                return $"You spare no expense. Word spreads fast: +{Odds(SpecialTuning.TreatDemand - 1)} guests for the next {SpecialTuning.TreatNights} nights.";
+            if (text == Text.Option("leak").label)
+                return $"{text} (+{Odds(SpecialTuning.LeakDemand - 1)} guests, next {SpecialTuning.LeakNights} nights, +{SpecialTuning.LeakHeat} heat)";
+            if (text == Text.Option("leak").result)
+                return $"The photo is in the paper. Expect +{Odds(SpecialTuning.LeakDemand - 1)} guests for the next {SpecialTuning.LeakNights} nights, and curious police.";
+            return text;
+        }
+
         public override Outcome Choose(string key)
         {
             if (key == "vip")
@@ -553,6 +571,19 @@ namespace Casino.Tycoon
         public override bool Prepare() => Special?.Sim != null;
 
         public override int Cost(string key) => key == "discount" ? StaffEventTuning.ByTier(SpecialTuning.Discount, G.Venue.tier) : 0;
+
+        /// Kasa payı artışı ve gece sonundaki itibar cezası seçmeden önce ve sonuçta açıkça yazsın.
+        public override string Fill(string text)
+        {
+            string edge = EdgePanel.Percent(SpecialTuning.EdgeUp);
+            if (text == Text.Option("discount").label)
+                return $"{text} (+{SpecialTuning.GroupReputation} reputation)";
+            if (text == Text.Option("edge").label)
+                return $"{text} (+{edge} house edge tonight, -{SpecialTuning.EdgeReputation} reputation)";
+            if (text == Text.Option("edge").result)
+                return $"Every table keeps +{edge} more tonight. At closing, tourists take the story home (-{SpecialTuning.EdgeReputation} reputation).";
+            return text;
+        }
 
         public override Outcome Choose(string key)
         {

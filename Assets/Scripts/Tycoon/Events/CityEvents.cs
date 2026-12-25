@@ -122,6 +122,16 @@ namespace Casino.Tycoon
 
         public override int Cost(string key) => key == "silence" ? StaffEventTuning.ByTier(CityTuning.Hush, G.Venue.tier) : 0;
 
+        /// Röportajın süresi, müşteri artışı ve ısı etkisi seçmeden önce ve sonuçta açıkça yazsın.
+        public override string Fill(string text)
+        {
+            if (text == Text.Option("interview").label)
+                return $"{text} (+{Odds(CityTuning.InterviewDemand - 1)} guests, next {CityTuning.InterviewNights} nights, +{CityTuning.InterviewHeat} heat)";
+            if (text == Text.Option("interview").result)
+                return $"The story runs with your photo. Expect +{Odds(CityTuning.InterviewDemand - 1)} guests for the next {CityTuning.InterviewNights} nights, and the police read it too.";
+            return text;
+        }
+
         public override Outcome Choose(string key)
         {
             var press = G.Find<Press>();
