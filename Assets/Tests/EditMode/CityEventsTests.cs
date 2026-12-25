@@ -157,7 +157,7 @@ namespace Casino.Tests
             int cash = g.Cash, other = staff.All[0].skill, before = guard.wage;
             int after = StaffTuning.Wage(Role.Guard, 3, tier);
             events.Pick("pay");
-            Assert.AreEqual($"{guard.name}, Bouncer: skill 2 to 3, wage {Lang.Money(before)} to {Lang.Money(after)}", events.Card.choices.Single(c => c.key == Key(guard)).label);
+            Assert.AreEqual($"{guard.name}, Bouncer: skill 2 to 3, wage {Lang.Money(before)} to {Lang.Money(after)}, no loyalty gain", events.Card.choices.Single(c => c.key == Key(guard)).label);
             Assert.AreEqual(price, events.Card.choices.Single(c => c.key == Key(guard)).cost);
             events.Pick(Key(guard));
             Assert.AreEqual(3, guard.skill);
