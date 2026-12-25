@@ -22,7 +22,7 @@ namespace Casino.Tycoon
         /// Küçük kazanç ve kaybın kısa hareketi, saniye.
         public const float SmallSeconds = 1.3f;
 
-        class Win { public Agent who; public PlacedItem item; public int seat; public float at; public bool small, won = true, strong; }
+        class Win { public Agent who; public PlacedItem item; public int seat, hand; public float at; public bool small, won = true, strong; }
         readonly List<Win> waiting = new();
         /// Kazananın sevinci başladı: başındaki simge ve ses.
         public System.Action<Agent> Started;
@@ -44,19 +44,27 @@ namespace Casino.Tycoon
         public void Won(Agent a, PlacedItem item, float now)
         {
             Wins++;
-            waiting.RemoveAll(w => w.who == a && w.small);
-            if (waiting.Exists(w => w.who == a)) return; // aynı atışta görünecek
-            waiting.Add(new Win { who = a, item = item, seat = Playing(a, item) ? item.seats.IndexOf(a.seat) : -1, at = now });
+            int seat = Playing(a, item) ? item.seats.IndexOf(a.seat) : -1, hand = Due(item, seat);
+            waiting.RemoveAll(w => w.who == a && w.small && w.hand == hand);
+            if (waiting.Exists(w => w.who == a && w.hand == hand)) return; // aynı atışta görünecek
+            waiting.Add(new Win { who = a, item = item, seat = seat, hand = hand, at = now });
             Tick(now);
         }
 
         /// Sıradan el: yalnız oynayanın kısa tepkisi, salon dönmez. strong: arada bir gelen kollar havada sevinç ya da parası bitenin üzüntüsü.
         public void Small(Agent a, PlacedItem item, bool won, bool strong, float now)
         {
-            if (!Playing(a, item) || waiting.Exists(w => w.who == a && !w.small)) return;
-            waiting.RemoveAll(w => w.who == a);
-            waiting.Add(new Win { who = a, item = item, seat = item.seats.IndexOf(a.seat), at = now, small = true, won = won, strong = strong });
+            if (!Playing(a, item)) return;
+            int seat = item.seats.IndexOf(a.seat), hand = Due(item, seat);
+            if (waiting.Exists(w => w.who == a && !w.small && w.hand == hand)) return;
+            // yalnız aynı elde görünecek olanın yerine geçer: masada sırasını bekleyen önceki elin tepkisi silinmez (#694)
+            waiting.RemoveAll(w => w.who == a && w.hand == hand);
+            waiting.Add(new Win { who = a, item = item, seat = seat, hand = hand, at = now, small = true, won = won, strong = strong });
         }
+        /// Sonuç masanın hangi elinde görünecek? Makinede hep 0.
+        static int Due(PlacedItem item, int seat) => item && item.Bets != null && seat >= 0 && seat < item.Bets.Count ? item.Bets.Due(seat) : 0;
+        /// Masada birkaç sonuç tek elde toplanır: tepki, görünen elin sonucudur.
+        static bool Saw(Win w) => w.item.Bets != null && w.seat < w.item.Bets.Count ? w.item.Bets.Won(w.seat) : w.won;
 
         /// Sonucu görünen kazançların tepkisini başlatır.
         public void Tick(float now)
@@ -71,8 +79,11 @@ namespace Casino.Tycoon
                 {
                     if (!Playing(w.who, w.item) || !Shown(w, now - w.at)) continue; // sonucu görünmediyse tepki de yok
                     // güçlü tepkide kısa hareket onun altında kalır, görünmez; sesi oradan gelir (PeopleSounds)
-                    w.who.body.Play(w.won ? Gesture.Win : Gesture.Lose, SmallSeconds);
-                    if (w.strong) w.who.React(w.won);
+                    bool won = Saw(w);
+                    w.who.body.Play(won ? Gesture.Win : Gesture.Lose, SmallSeconds);
+                    if (!w.strong || won != w.won) continue;
+                    w.who.React(won);
+                    if (won && !Effects.Fewer) Effects.Show(Spark.Star, w.who.transform.position + Vector3.up * 1.5f);
                     continue;
                 }
                 w.who.body.Play(Gesture.None, 0); // büyük kazanç, önceki elin küçük hareketini bitirir
@@ -83,7 +94,7 @@ namespace Casino.Tycoon
 
         static bool Playing(Agent a, PlacedItem item) => item && a.Using && a.seat.item == item;
         /// Top düştü, kart açıldı, zar durdu ya da makinenin ekranı sonucu gösterdi mi?
-        static bool Shown(Win w, float passed) => w.item.Told(w.seat, passed);
+        static bool Shown(Win w, float passed) => w.item.Told(w.seat, passed, w.hand);
 
         /// Kazanan sevinir. Çevresi de tepki verdiyse true. Daha masaya varmamış olan yalnız simgesini alır.
         public bool React(Agent a, PlacedItem item, float now)
