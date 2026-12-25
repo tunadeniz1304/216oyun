@@ -41,6 +41,23 @@ namespace Casino.EditorTools
                 yield return 90;
                 Shot(tier + "_0_plain");
 
+                // ---------- F1 ----------
+                if (tier == 1)
+                {
+                    var dev = Object.FindFirstObjectByType<DevMenu>();
+                    dev.Toggle();
+                    yield return 3;
+                    VisualElement Row(string text) => Root.Q(className: "he-dev").Query<Label>().ToList().Find(l => l.text == text);
+                    Click(Row("Sample").parent);
+                    Check(Branding.Current.emblem == 5 && G.Venue.Shown == "Lucky Ace", "F1 Sample çalışmadı");
+                    Click(Row("Next light").parent);
+                    Check(Branding.Current.light == 2, "F1 Next light çalışmadı");
+                    Click(Root.Q(className: "he-dev").Query<Label>().ToList().Find(l => l.text == "House style").parent.Query<Label>().ToList().Find(l => l.text == "Reset").parent);
+                    Check(Branding.ShellKey == "" && Branding.Current.light == 0, "F1 Reset çalışmadı");
+                    dev.Toggle();
+                    yield return 3;
+                }
+
                 // ---------- pencere ----------
                 Click(MenuButton("Venue"));
                 yield return 5;
@@ -57,6 +74,15 @@ namespace Casino.EditorTools
                 yield return 5;
                 CheckText = true;
                 Shot(tier + "_1_panel");
+                if (tier == 3)
+                {
+                    var before = Settings.Text;
+                    Settings.Text = TextSize.Large;
+                    yield return 20;
+                    Shot(tier + "_1_panel_large");
+                    Settings.Text = before;
+                    yield return 20;
+                }
                 CheckText = false;
                 TycoonHud.I.CloseWindow();
                 yield return 90;
