@@ -17,7 +17,7 @@ namespace Casino
             foreach (var (name, make) in SoundKit.All) { var d = make(); var c = clips[name] = AudioClip.Create(name, d.Length, 1, Synth.Hz, false); c.SetData(d, 0); }
             for (int i = 0; i < places.Length; i++) { places[i] = gameObject.AddComponent<AudioSource>(); places[i].spatialBlend = 0; }
             for (int i = 0; i < hands.Length; i++) { hands[i] = gameObject.AddComponent<AudioSource>(); hands[i].spatialBlend = 0; }
-            foreach (var g in Recorded()) takes[g.Key] = g.ToArray();
+            foreach (var g in Recorded()) { takes[g.Key] = g.ToArray(); foreach (var c in g) c.LoadAudioData(); } // ilk çalışta diskten beklenmesin
             clips["place"] = Make(.16f, (t, r) => Mathf.Sin(2 * Mathf.PI * (170 - 500 * t) * t) * Mathf.Exp(-t * 26) + r * .25f * Mathf.Exp(-t * 90));
             clips["turn"] = Make(.06f, (t, r) => (Mathf.Sin(2 * Mathf.PI * 640 * t) * .4f + r * .2f) * Mathf.Exp(-t * 80)); clips["lift"] = Make(.12f, (t, _) => Mathf.Sin(2 * Mathf.PI * (260 + 1500 * t) * t) * .4f * Mathf.Exp(-t * 24)); clips["remove"] = Make(.2f, (t, r) => Mathf.Sin(2 * Mathf.PI * (330 - 800 * t) * t) * .5f * Mathf.Exp(-t * 16) + r * .12f * Mathf.Exp(-t * 30));
             float Bell(float t, float f) => Mathf.Sin(2 * Mathf.PI * f * t) * Mathf.Exp(-t * 7) * .3f + Mathf.Sin(2 * Mathf.PI * f * 2.76f * t) * Mathf.Exp(-t * 14) * .12f;

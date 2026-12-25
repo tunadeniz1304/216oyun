@@ -33,7 +33,7 @@ namespace Casino.Tycoon
         public static float Gap(string sound) => rules[sound].gap;
 
         /// Bütün bu sesler arasında en az bu kadar saniye geçer.
-        public const float Breath = .4f;
+        public const float Breath = .5f;
         /// Bir kez olan ses (kapı, sifon) o anda sıra oyunun seslerindeyse en çok bu kadar bekler, sonra kaçar.
         public const float Patience = .5f;
         /// Çıkan müşteri kapıya bu kadar yaklaşınca kapı sesi gelir.

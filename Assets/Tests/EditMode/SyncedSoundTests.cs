@@ -384,8 +384,18 @@ namespace Casino.Tests
             {
                 Assert.IsTrue(SoundKit.All.Any(s => s.name == take.Key), take.Key + " adında ses yok");
                 StringAssert.Contains($"`{take.Key}`", credits, take.Key + " CREDITS.md içinde yazmıyor");
-                foreach (var c in take) Assert.That(c.length, Is.InRange(.03f, 3), c.name);
+                foreach (var c in take)
+                {
+                    Assert.That(c.length, Is.InRange(.03f, 3), c.name);
+                    Assert.IsTrue(c.preloadAudioData, c.name + " önden yüklenmeli: ilk çalışta gecikir");
+                    var d = new float[c.samples * c.channels];
+                    Assert.IsTrue(c.GetData(d, 0), c.name);
+                    float peak = d.Max(Math.Abs);
+                    Assert.That(peak, Is.InRange(.1f, .7f), c.name + " yüksekliği");
+                    Assert.Less(Array.FindIndex(d, x => Math.Abs(x) > peak * .1f) / (float)(c.frequency * c.channels), .03f, c.name + " geç başlıyor: ses hareketin gerisinde kalır");
+                }
             }
+            CollectionAssert.IsSubsetOf(new[] { "deal", "flip", "card", "chips", "dice" }, Sfx.Recorded().Select(t => t.Key), "kart, fiş ve zar kayıttan çalar");
         }
     }
 }

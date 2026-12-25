@@ -660,7 +660,7 @@ Sfx.Duck(1.5f);                               // önemli ses çalarken salon kı
 - **Yeni makinenin sesi:** `HallSounds.games` içinde bir satır, hesap eli oynayınca çalar.
 - **Masanın sesi hesaptan değil görünen elden gelir** (#695): masa o anda `Say("flip")` der (`TableRound`), `TableSounds` çalar. Kameraya en yakın masanın bütün sesleri, ötekilerin yalnız ana sesi (`main`) duyulur.
 - **Çalışanın anlık hareketi** (içki çalkalama, kavgaya girme, para uzatma) `PeopleSounds.moments` içinde, sırasını bekleyebilen sesler `rules` içinde.
-- **Kayıtlı ses:** `Assets/Resources/Audio/` içine sesin adıyla konur (`flip_1.ogg`, `flip_2.ogg` aynı sesin iki çekimi), kodla üretilenin yerine kendiliğinden çalar. Adı ve kaynağı `CREDITS.md`'ye yazılmazsa `SyncedSoundTests` kızar.
+- **Kayıtlı ses:** `Assets/Resources/Audio/` içine sesin adıyla konur (`flip_1.ogg`, `flip_2.ogg` aynı sesin iki çekimi), kodla üretilenin yerine kendiliğinden çalar. Adı ve kaynağı `CREDITS.md`'ye yazılmazsa `SyncedSoundTests` kızar. Şimdiki kart, fiş ve zar kayıtlarını `Tools/make_sounds.py` hazırlar: baştaki sessizliği keser, yüksekliği eşitler.
 - **Uğultu** (`HallHum`) içerideki müşteriye göre artar, ışıklar kapanınca susar.
 - **Isı ışığı** (`HeatLight`): ısı 60'tan sonra ekranın kenarında kırmızı ve mavi. Bütün panellerin arkasındadır.
 - F1: **HallSounds** altında her sesin düğmesi, **HeatLight** altında ısı 60, 80, 100. Kulakla dinlemek için **Casino > Sesleri Dosyaya Yaz**.

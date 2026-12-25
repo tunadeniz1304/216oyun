@@ -25,6 +25,12 @@ namespace Casino.EditorTools
             string dir = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Builds", "sounds");
             Directory.CreateDirectory(dir);
             foreach (var (name, make) in SoundKit.All) Wav(Path.Combine(dir, name + ".wav"), make());
+            foreach (var c in Sfx.Recorded().SelectMany(t => t)) // kaydı olan ses oyunda bunlardan biridir
+            {
+                var d = new float[c.samples];
+                c.GetData(d, 0);
+                Wav(Path.Combine(dir, c.name + ".wav"), d);
+            }
             Wav(Path.Combine(dir, "hum_few.wav"), SoundKit.Hum(false));
             Wav(Path.Combine(dir, "hum_many.wav"), SoundKit.Hum(true));
             Debug.Log("Sesler: " + dir);
