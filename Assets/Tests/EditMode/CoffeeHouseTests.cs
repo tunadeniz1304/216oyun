@@ -132,7 +132,7 @@ namespace Casino.Tests
             Assert.AreEqual((5000 + cash, 50f + trust, 30f + reputation, key), (g.Cash, g.Get(Stat.Trust), g.Get(Stat.Reputation), house.Data.photo));
         }
 
-        [TestCase("chair", -60, 4)] [TestCase("listen", 0, 1)] [TestCase("play", 60, -4)]
+        [TestCase("chair", -60, 4)] [TestCase("listen", 0, 1)] [TestCase("play", 40, -4)]
         public void What_the_owner_is_told(string key, int cash, int trust)
         {
             Open(); Come("10.2", key);

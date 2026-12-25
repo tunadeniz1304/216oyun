@@ -9,7 +9,7 @@ namespace Casino.Tests
     public class VenueScalingTests
     {
         /// docs/DENGE.md dengeli bot gecelik kârı (1., 2. ve 3. mekân).
-        static readonly float[] NightlyProfit = { 455f, 2874f, 11636f };
+        static readonly float[] NightlyProfit = { 559f, 2788f, 10996f };
 
         World oldWorld;
         Crowd oldCrowd;
@@ -65,7 +65,7 @@ namespace Casino.Tests
             Assert.AreEqual((15000, 600), (RoomDefs.PriceAt(vip, 3), RoomDefs.RentAt(vip, 3)));
             Assert.AreEqual((9500, 350), (RoomDefs.PriceAt(stage, 3), RoomDefs.RentAt(stage, 3)));
 
-            // Toplam oda kirası / gecelik kâr her mekânda %12-%22 arasında
+            // Toplam oda kirası / gecelik kâr her mekânda %11-%22 arasında (1. mekânın kârı arttı, kirası aynı: #652)
             for (int tier = 1; tier <= 3; tier++)
             {
                 var g = Venue(tier);
@@ -78,8 +78,8 @@ namespace Casino.Tests
                 float rentRatio = totalRent / NightlyProfit[tier - 1];
                 float priceNights = totalPrice / NightlyProfit[tier - 1];
                 TestContext.Out.WriteLine($"Rooms T{tier}: price=${totalPrice} ({priceNights:0.0} nights), rent=${totalRent} ({rentRatio * 100:0.0}%)");
-                Assert.That(rentRatio, Is.InRange(.12f, .22f), $"T{tier} oda kirası / kâr");
-                Assert.That(priceNights, Is.InRange(4.5f, 7.5f), $"T{tier} toplam oda bedeli / kâr");
+                Assert.That(rentRatio, Is.InRange(.11f, .22f), $"T{tier} oda kirası / kâr");
+                Assert.That(priceNights, Is.InRange(4f, 7.5f), $"T{tier} toplam oda bedeli / kâr");
                 Game.Close();
             }
 

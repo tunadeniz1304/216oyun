@@ -69,7 +69,7 @@ namespace Casino.Tests
             Assert.AreEqual("Derby night", g.Explain(Mod.Demand).Single().why);
         }
 
-        [TestCase(1, 50)] [TestCase(2, 300)] [TestCase(3, 1200)]
+        [TestCase(1, 60)] [TestCase(2, 270)] [TestCase(3, 1200)]
         public void A_rented_screen_brings_them_back(int tier, int price)
         {
             Open(tier);

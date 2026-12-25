@@ -29,7 +29,7 @@ namespace Casino.Tycoon
 
         // ---------- 7.1 harç (öneri) ----------
         /// Mekâna göre. 2. ve 3. mekânda gecelik kârın yaklaşık beşte biri (#439).
-        public static readonly int[] Protection = { 150, 600, 2500 };
+        public static readonly int[] Protection = { 120, 570, 2500 };
         public const float Haggle = .2f, HagglePerReputation = .007f, HaggleMost = .9f;
         /// Pazarlık tutmazsa harç bu kadar artar (#418).
         public const float HaggleFine = .5f;
