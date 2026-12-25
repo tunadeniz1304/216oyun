@@ -121,7 +121,7 @@ namespace Casino.Tests
         {
             var g = One(80, 5, Leave.None); g.table = new GameTable { type = "hilo", near = 4 };
             CollectionAssert.AreEqual(new[] { "Comfortable room", "Fair house edge" }, GuestMind.Of(g, 40).Take(2).Select(r => r.text));
-            g = One(45, -15, Leave.None); g.table = new GameTable { type = "hilo", near = 4 };
+            g = One(57, -20, Leave.None); g.table = new GameTable { type = "hilo", near = 4 };
             CollectionAssert.AreEqual(new[] { "House edge feels high", "Little comfort here" }, GuestMind.Of(g, 0).Take(2).Select(r => r.text));
         }
 
