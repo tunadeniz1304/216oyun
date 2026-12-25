@@ -88,7 +88,7 @@ namespace Casino.Tycoon
             side.Add(buy);
             if (ask) why = "This cannot be undone";
             if (why != null) side.Add(Hud.Text(why, "vs-why"));
-            else if (price < r.price) Under($"Was {Lang.Money(r.price)}");
+            else if (price < works.FullPrice(r)) Under($"Was {Lang.Money(works.FullPrice(r))}");
 
             void Under(string words)
             {

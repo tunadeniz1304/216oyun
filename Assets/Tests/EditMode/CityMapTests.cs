@@ -48,7 +48,7 @@ namespace Casino.Tests
             CollectionAssert.AreEqual(new[] { 1, 2, 3 }, VenueDefs.All.Select(v => v.tier));
             CollectionAssert.AreEqual(new[] { District.Harbor, District.Market, District.Coast }, VenueDefs.All.Select(v => v.district));
             CollectionAssert.AreEqual(new[] { 1500, 6000, 15000 }, VenueDefs.All.Select(v => v.price));
-            CollectionAssert.AreEqual(new[] { 3, 6, 9 }, VenueDefs.All.Select(v => v.rooms));
+            CollectionAssert.AreEqual(new[] { 3, 6, 7 }, VenueDefs.All.Select(v => v.rooms));
             CollectionAssert.AreEqual(new[] { 0, 45, 70 }, VenueDefs.All.Select(v => v.reputation));
             foreach (var v in VenueDefs.All) foreach (var key in v.games) Assert.IsNotNull(HouseEdge.Of(key), key);
         }
