@@ -88,7 +88,7 @@ namespace Casino.Tests
             Assert.IsTrue(a.body.Mix(1, () => done++)); Assert.IsFalse(a.body.Mix(2), "aynı anda tek içki");
             for (float t = 0; t < PersonBody.MixSeconds; t += .05f) { a.body.Advance(.05f); a.body.PoseAt(t); }
             Assert.AreEqual(1, done); Assert.IsFalse(a.body.Mixing); Assert.IsTrue(a.body.GlassShown, "bardak tezgâhta");
-            Assert.AreEqual(.82f, a.body.GlassAt.y, .02f, "tezgâhın üstünde");
+            Assert.AreEqual(Shapes.BarTop, a.body.GlassAt.y, .02f, "tezgâhın üstünde");
             Assert.IsTrue(a.seat.item.Footprint.Contains(new Vector2(a.body.GlassAt.x, a.body.GlassAt.z)));
         }
 

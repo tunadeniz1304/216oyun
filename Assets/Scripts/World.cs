@@ -141,7 +141,7 @@ namespace Casino
         public bool HostFrame(ItemData d, out Vector3 pos, out Quaternion rot, out float length, out float height)
         {
             if (d.host < 0) { int w = -d.host - 1; (pos, rot) = WallFrame(w); length = WallLength(w); height = WallH; return true; }
-            pos = default; rot = Quaternion.identity; length = height = 0; if (!items.TryGetValue(d.host, out var p)) return false;
+            pos = default; rot = Quaternion.identity; length = height = 0; if (!items.TryGetValue(d.host, out var p) || Shapes.IsLow(p.data)) return false;
             rot = Quaternion.Euler(0, p.data.rot + (d.side == 1 ? 180 : 0), 0); pos = new Vector3(p.data.x, 0, p.data.z) + rot * new Vector3(0, 0, -(d.type == "pilaster" ? .06f : .075f) * p.data.scale); length = p.data.len * p.data.scale; height = Shapes.PartitionH * p.data.scale; return true;
         }
 

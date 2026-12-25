@@ -291,6 +291,23 @@ namespace Casino
             foreach (int i in tris) tri[(int)S].Add(o + i);
         }
 
+        /// Blender'da kurulmuş model. colour: dosyadaki renk adının Palette rengi. Glow ile başlayanlar geceleri parlar.
+        public void Model(ModelFile m, Func<string, Pal> colour)
+        {
+            var own = new Dictionary<(int point, int slot), int>();
+            var uvs = Array.ConvertAll(m.slots, s => Palette.UV(colour(s))); var subs = Array.ConvertAll(m.slots, s => s.StartsWith("Glow") ? Sub.Glow : S);
+            for (int i = 0; i < m.corners.Length; i++)
+            {
+                int p = m.corners[i], c = m.colours[i / 3];
+                if (!own.TryGetValue((p, c), out int at))
+                {
+                    own[(p, c)] = at = v.Count;
+                    v.Add(M.MultiplyPoint3x4(m.points[p])); n.Add(M.MultiplyVector(m.normals[p]).normalized); uv.Add(uvs[c]);
+                }
+                tri[(int)subs[c]].Add(at);
+            }
+        }
+
         // ---------- dış hatlar ----------
 
         public static Vector2[] RoundRect(float w, float d, float r, int seg = 6)
