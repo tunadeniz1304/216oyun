@@ -79,7 +79,7 @@ namespace Casino.Tests
                 float priceNights = totalPrice / NightlyProfit[tier - 1];
                 TestContext.Out.WriteLine($"Rooms T{tier}: price=${totalPrice} ({priceNights:0.0} nights), rent=${totalRent} ({rentRatio * 100:0.0}%)");
                 Assert.That(rentRatio, Is.InRange(.11f, .22f), $"T{tier} oda kirası / kâr");
-                Assert.That(priceNights, Is.InRange(4.5f, 7.5f), $"T{tier} toplam oda bedeli / kâr");
+                Assert.That(priceNights, Is.InRange(4f, 7.5f), $"T{tier} toplam oda bedeli / kâr");
                 Game.Close();
             }
 

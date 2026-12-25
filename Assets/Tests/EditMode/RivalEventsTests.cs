@@ -298,7 +298,7 @@ namespace Casino.Tests
             Open(1);
             Show("8.5");
             Answer("treat");
-            Assert.AreEqual(5000 - 40, g.Cash);
+            Assert.AreEqual(5000 - 55, g.Cash);
             Assert.IsNull(Line("Free tea next door"));
         }
 

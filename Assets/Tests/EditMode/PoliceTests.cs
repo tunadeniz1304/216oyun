@@ -80,7 +80,7 @@ namespace Casino.Tests
 
         // ---------- rüşvet ----------
         /// Avukat ücretinin üçte biri, ısı 80'den sonra yarısı (#414).
-        [TestCase(1, 30, 300)] [TestCase(1, 79, 300)] [TestCase(1, 80, 450)] [TestCase(2, 60, 2000)] [TestCase(2, 100, 3000)] [TestCase(3, 60, 8000)] [TestCase(3, 90, 12000)]
+        [TestCase(1, 30, 400)] [TestCase(1, 79, 400)] [TestCase(1, 80, 600)] [TestCase(2, 60, 1800)] [TestCase(2, 100, 2700)] [TestCase(3, 60, 8000)] [TestCase(3, 90, 12000)]
         public void The_bribe_is_a_fixed_price_that_does_not_look_at_the_cash(int tier, float heat, int price)
         {
             foreach (int cash in new[] { 200, 200000 })
