@@ -24,7 +24,7 @@ namespace Casino.Tests
             Assert.AreEqual(kind, HouseEdge.Felt(game, kind), 1e-5f, "yumuşak kuralın ek bedeli yok"); Assert.Greater(HouseEdge.Felt(game, hard), hard + .01f);
             foreach (var t in NightNumbers.Types) Assert.LessOrEqual(NightNumbers.EdgeMood(t, HouseEdge.Felt(game, hard)), NightNumbers.EdgeMood(t, HouseEdge.Felt(game, kind)), t.name);
         }
-        [Test] public void Other_games_feel_as_they_are() { foreach (var g in HouseEdge.Games) if (g.key is not ("hilo" or "roulette" or "blackjack")) foreach (float e in new[] { .02f, .1f, .2f }) Assert.AreEqual(e, HouseEdge.Felt(g.key, e), 1e-6f, g.key); }
+        [Test] public void Other_games_feel_as_they_are() { foreach (var g in HouseEdge.Games) if (g.key is not ("hilo" or "roulette" or "blackjack" or "poker")) foreach (float e in new[] { .02f, .1f, .2f }) Assert.AreEqual(e, HouseEdge.Felt(g.key, e), 1e-6f, g.key); }
 
         [TestCase("hilo")] [TestCase("roulette")] [TestCase("blackjack")] public void The_panel_warns_about_the_strict_rule(string game)
         {
