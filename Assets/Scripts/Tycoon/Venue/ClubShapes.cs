@@ -29,10 +29,24 @@ namespace Casino
             s.Foot(L, W); s.o.nav = new List<Rect>(); s.o.height = h; // halı gibi: üstünde yürünür
         }
 
-        /// Neonlu masa, iki pikap, mikser, dizüstü, arkada ışıklı seviye panosu, iki yanda hoparlör kulesi.
+        /// DJ'in durduğu basamağın üstü, eşyanın ölçüsünde. Masayla pano arasındadır (#606).
+        public static readonly Vector3 DJSpot = new(0, .3f, .1f);
+
+        /// Kulaklık: başın iki yanında yastıklar, tepeden geçen bant. Ölçüsü PersonMesh.Head'e göre, başın çocuğu olarak konur.
+        public static void Headphones(MeshKit k)
+        {
+            var band = new List<Vector3>(); for (int i = 0; i <= 12; i++) { float a = (-90 + i * 15) * Deg2Rad; band.Add(V(Sin(a) * .222f, .2f + Cos(a) * .222f, 0)); }
+            k.Tube(band.ToArray(), .017f, Pal.Black, 6);
+            for (int e = -1; e <= 1; e += 2) { k.Ellipsoid(V(e * .215f, .185f, 0), V(.034f, .066f, .06f), Pal.Black, 12, 8); k.S = Sub.Glow; k.Ellipsoid(V(e * .242f, .185f, 0), V(.012f, .036f, .034f), Pal.GlowPink, 10, 6); k.S = Sub.Palette; }
+        }
+
+        /// Neonlu masa, iki pikap ve mikser; arkasında DJ'in basamağı ve ışıklı seviye panosu, iki yanda hoparlör kulesi. Arka kenarı duvara yaslanır.
         public static void DJ(Shape s)
         {
             var k = s.k; const float w = 1.76f, h = .98f;
+            // DJ masanın arkasında, basamağın üstünde durur
+            k.Box(V(0, DJSpot.y / 2, .1f), V(w - .16f, DJSpot.y, .42f), Pal.Black, .012f);
+            k.Push(V(0, 0, -.45f));
             // masa
             k.Box(V(0, .04f, 0), V(w - .1f, .08f, .56f), Pal.Black, .012f); k.Box(V(0, h / 2 + .03f, 0), V(w, h - .06f, .62f), Pal.Charcoal, .03f); k.Box(V(0, h, 0), V(w + .08f, .05f, .7f), Pal.Black, .016f);
             k.Box(V(0, h / 2, -.315f), V(w - .16f, h - .24f, .02f), Pal.Black, .006f);
@@ -51,16 +65,17 @@ namespace Casino
             k.Push(V(0, h + .025f, -.06f)); k.Box(V(0, .035f, 0), V(.34f, .07f, .4f), Pal.Black, .012f);
             for (int x = 0; x < 3; x++) for (int z = 0; z < 2; z++) k.Cylinder(V(-.1f + x * .1f, .07f, .04f + z * .08f), .018f, .02f, Pal.LightGray, 8, .004f);
             for (int x = 0; x < 3; x++) { k.Box(V(-.1f + x * .1f, .072f, -.09f), V(.012f, .006f, .12f), Pal.DarkGray, .002f); k.Box(V(-.1f + x * .1f, .082f, -.12f + x * .03f), V(.034f, .02f, .02f), Pal.White, .004f); } k.Pop();
-            // seviye panosu: masanın arka kenarında yükselir
-            k.Box(V(0, h + .5f, .29f), V(w - .1f, .92f, .05f), Pal.Black, .014f); k.S = Sub.Glow; const int bars = 13;
+            k.Pop();
+            // seviye panosu: DJ'in arkasında yerden yükselir, ışığı başının üstünde ve iki yanında görünür
+            k.Box(V(0, (h + 1.12f) / 2, .355f), V(w - .1f, h + 1.12f, .05f), Pal.Black, .014f); k.S = Sub.Glow; const int bars = 13;
             for (int i = 0; i < bars; i++)
             {
                 int tall = 2 + (i * 7 + i * i) % 6; float x = (i - (bars - 1) / 2f) * (w - .3f) / (bars - 1);
-                for (int q = 0; q < tall; q++) k.Box(V(x, h + .15f + q * .105f, .262f), V(.082f, .075f, .012f), q > 5 ? Pal.GlowRed : q > 3 ? s.A : q > 1 ? Pal.GlowPurple : Pal.GlowBlue, .004f);
+                for (int q = 0; q < tall; q++) k.Box(V(x, h + .3f + q * .105f, .327f), V(.082f, .075f, .012f), q > 5 ? Pal.GlowRed : q > 3 ? s.A : q > 1 ? Pal.GlowPurple : Pal.GlowBlue, .004f);
             }
             k.S = Sub.Palette;
             for (int e = -1; e <= 1; e += 2) SpeakerTower(k, V(e * 1.24f, 0, .02f), s.A);
-            s.Light(V(0, 1.5f, -.7f), s.A, 3.6f, 2.4f); s.Foot(3.04f, .8f, 0, 0); s.o.height = 1.95f;
+            s.Light(V(0, 1.7f, -1f), s.A, 3.6f, 2.4f); s.Foot(3.04f, 1.22f, 0, -.21f); s.o.height = 2.1f; // arka kenar eskisiyle aynı: kayıtlı kabin duvara girmez
         }
 
         /// Üst üste iki kabin: altta büyük bas, üstte orta ve tiz. Ön -z.
@@ -90,6 +105,10 @@ namespace Casino
                 k.Box(V(e * (L / 2 - .06f), .46f, .02f), V(.12f, .72f, .84f), s.B, .03f); k.Box(V(e * (L / 2 - .13f), .46f, .0f), V(.08f, .56f, .74f), s.A, .035f); k.Box(V(e * (L / 2 - .08f), .83f, .02f), V(.17f, .05f, .84f), Pal.Black, .016f);
             }
             for (int i = 0; i < cushions; i++) { float x = (i - (cushions - 1) / 2f) * inner / cushions; k.Box(V(x, .28f, -.06f), V(inner / cushions - .014f, .2f, .68f), s.A, .055f); s.Seat(V(x, 0, -.08f), 180, .38f, SeatKind.Lounge); }
+            // kırlentler: rengi ve dizilişi kumaşın renginden gelir, iki renk loca birbirinin kopyası olmaz (#606)
+            var (one, two) = (s.d.colA % 3) switch { 0 => (Pal.Pink, Pal.Cream), 1 => (Pal.Gold, Pal.Teal), _ => (Pal.Orange, Pal.White) };
+            float[] spots = (s.d.colA % 3) switch { 0 => new[] { -.86f, -.6f, .84f }, 1 => new[] { -.84f, .58f, .85f }, _ => new[] { -.3f, .3f } };
+            for (int i = 0; i < spots.Length; i++) { k.Push(V(spots[i], .52f, .2f), Quaternion.Euler(-16, 0, i % 2 == 0 ? 12 : -9)); k.Box(Vector3.zero, V(.27f, .27f, .1f), i % 2 == 0 ? one : two, .045f); k.Pop(); }
             k.S = Sub.Glow; k.Tube(new[] { V(-L / 2 + .06f, 1.075f, back + .05f), V(L / 2 - .06f, 1.075f, back + .05f) }, .018f, Pal.GlowPurple, 6); k.S = Sub.Palette;
             s.Foot(L, .92f, 0, .02f); s.o.height = 1.1f;
         }
