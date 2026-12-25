@@ -28,9 +28,9 @@ namespace Casino.Tycoon
             var text = TycoonHud.Box("wear-text", box);
             var head = TycoonHud.Box("wear-head", text);
             head.Add(Hud.Text(tight && worn ? State(d, broken, worn) : "Durability", "wear-name"));
-            head.Add(Hud.Text(left + "%", "wear-value"));
+            head.Add(Hud.Text(broken ? Broken : left + "%", "wear-value")); // yeni eşya da durabilir: "100%" ile "Broken" yan yana yazmasın (#680)
             var bar = TycoonHud.Box("wear-bar", text);
-            TycoonHud.Box("wear-fill", bar).style.width = Length.Percent(left);
+            TycoonHud.Box("wear-fill", bar).style.width = Length.Percent(broken ? 0 : left);
             TycoonHud.Box("wear-edge", bar).style.left = Length.Percent(WearNumbers.BreaksUnder); // arızanın başladığı yer
             if (!tight) text.Add(Hud.Text(State(d, broken, worn), "wear-say"));
 
@@ -44,7 +44,7 @@ namespace Casino.Tycoon
 
         string State(ItemData d, bool broken, bool worn)
         {
-            if (broken) return HasTechnician ? "Broken. Your technician will repair it." : "Broken. Out of use until repaired.";
+            if (broken) return HasTechnician ? "Your technician will repair it." : "Out of use until repaired.";
             if (!worn) return $"Loses {NightlyWear}% every night. Breaks down often below {WearNumbers.BreaksUnder}%.";
             string chance = Mathf.RoundToInt(Chance(d) * 100) + "%";
             return IsWheel(d) ? $"Drift: {chance}" : $"Can break down tonight: {chance}";
@@ -106,15 +106,15 @@ namespace Casino.Tycoon
             return 0;
         }
 
-        /// Mekân penceresinin altında toplu tamir çubuğu: yerleşmiş teknisyen yokken bozuk veya yıpranmış eşyaları tek seferde onarır.
+        /// Mekân penceresinin altında toplu tamir çubuğu: Repairable() listesini tek seferde onarır. Teknisyen varken yıpranmışlar için durur (#680).
         public void RepairBar(VisualElement bar)
         {
             if (bar == null) return;
             lastRepairBar = bar;
             bar.Clear();
             if (!bar.styleSheets.Contains(Resources.Load<StyleSheet>(Uss))) bar.styleSheets.Add(Resources.Load<StyleSheet>(Uss));
-            var list = HasTechnician ? null : Repairable();
-            if (list == null || list.Count == 0)
+            var list = Repairable();
+            if (list.Count == 0)
             {
                 ForgetAll();
                 bar.style.display = DisplayStyle.None;

@@ -235,7 +235,7 @@ namespace Casino.Tests
             Assert.AreEqual(0, wear.RepairAll());
         }
 
-        [Test] public void Repair_bar_ui_shows_total_confirms_and_hides_with_settled_technician()
+        [Test] public void Repair_bar_ui_shows_total_confirms_and_stays_with_settled_technician()
         {
             SetupHall(2, new[] { "aircon", "jukebox" });
             var wear = g.Find<Wear>();
@@ -263,7 +263,7 @@ namespace Casino.Tests
             Assert.AreEqual(DisplayStyle.None, bar.style.display.value);
             Assert.IsEmpty(wear.Repairable());
 
-            // bugün yeni alınan (yerleşmemiş) teknisyen varken çubuk görünür, yerleşince gizlenir
+            // bugün yeni alınan (yerleşmemiş) teknisyen varken bozuklar da çubukta; yerleşince yalnız yıpranmışlar kalır (#680)
             var tech = staff.ForceHire(Role.Technician);
             It(1).broken = true;
             It(2).wear = 40;
@@ -272,7 +272,14 @@ namespace Casino.Tests
 
             tech.hired = g.Night - 1;
             wear.RepairBar(bar);
-            Assert.AreEqual(DisplayStyle.None, bar.style.display.value, "yerleşmiş teknisyen varken toplu tamir çubuğu gizli");
+            Assert.AreEqual(DisplayStyle.Flex, bar.style.display.value, "yıpranmış eşya varken çubuk teknisyenle de durur");
+            Assert.AreEqual("1 worn item", bar.Q<Label>(className: "wear-repair-info").text, "bozuğu teknisyen onarır");
+            int before = g.Cash; price = Wear.RepairPrice(It(2));
+            for (int i = 0; i < 2; i++) ((Action)bar.Q(className: "wear-repair-all").userData)();
+            Assert.AreEqual(before - price, g.Cash, "yalnız yıpranmışın bedeli ödendi");
+            Assert.AreEqual(100, Wear.Durability(It(2)));
+            Assert.IsTrue(Wear.IsBroken(It(1)), "bozuk teknisyene kalır");
+            Assert.AreEqual(DisplayStyle.None, bar.style.display.value, "yalnız bozuk kaldı, çubuk gizli");
         }
 
         // ---------- 4. Bakım fonu maliyeti ----------
