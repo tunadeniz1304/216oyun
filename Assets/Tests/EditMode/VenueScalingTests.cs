@@ -9,7 +9,7 @@ namespace Casino.Tests
     public class VenueScalingTests
     {
         /// docs/DENGE.md dengeli bot gecelik kârı (1., 2. ve 3. mekân).
-        static readonly float[] NightlyProfit = { 455f, 2874f, 11636f };
+        static readonly float[] NightlyProfit = { 568f, 2691f, 12109f };
 
         World oldWorld;
         Crowd oldCrowd;
