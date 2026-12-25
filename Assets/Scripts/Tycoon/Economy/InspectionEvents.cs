@@ -8,6 +8,11 @@ namespace Casino.Tycoon
     public class RumourEvent : CardEvent
     {
         public override string Id => "5.3";
+        public override string Default => "risk";
+        public override StatChange[] Effects(string key) => key == "pay" ? new[] { Change(Stat.Heat, -PoliceNumbers.BribeHeat(G)) } : None;
+        public override string Note(string key) => key == "close" ? "End the night. No raid" :
+            G.Night <= PoliceNumbers.SafeNights ? "No raid tonight" :
+            $"Raid risk x{(key == "pay" ? PoliceNumbers.RumourPaid : PoliceNumbers.RumourTimes).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}";
         public override int MinTier => 2;
         public override int Cooldown => 6;
 
@@ -63,6 +68,15 @@ namespace Casino.Tycoon
     public class TaxEvent : CardEvent
     {
         public override string Id => "5.5";
+        public override string Default => "books";
+        public override bool CanHappen() => PlayedLastNight || G.Report is { Profit: > 0 } r && r.night >= G.Venue.moved;
+        public override float? Chance(string key) => key == "bribe" ? PoliceNumbers.TaxBribeChance : null;
+        public override string Note(string key) => key == "bribe" ? "No extra Heat with an accountant" : null;
+        public override StatChange[] Effects(string key) => key == "bribe" && !PoliceNumbers.Hides(G)
+            ? new[] { Change(Stat.Heat, PoliceNumbers.TaxBribeHeat) } : None;
+        public override StatChange[] FailEffects(string key) => key == "bribe"
+            ? new[] { Change(Stat.Cash, -Fine), Change(Stat.Heat, PoliceNumbers.TaxRefusedHeat) } : None;
+        public override string FailNote(string key) => key == "bribe" ? "Fine replaces bribe" : null;
         public override int MinTier => 2;
         public override int Cooldown => 10;
         public override bool Morning => true;
@@ -81,7 +95,7 @@ namespace Casino.Tycoon
         /// Defteri istenen yasal işletme: kapıdaki tabelanın sahibi (VenueDefs.about). Cephenin oda adı işletme adı değildir (#597).
         string Business => G.Venue.tier >= 3 ? "the seaside hotel" : "the nightclub";
 
-        public override string Fill(string text) => text.Replace("{odds}", Odds(PoliceNumbers.TaxBribeChance)).Replace("{name}", Business);
+        public override string Fill(string text) => text.Replace("{name}", Business);
         /// Ceza kaçmaz: parası yetmeyenin kasası eksiye düşer (#402).
         public override bool OnCredit(string key) => key == "fine";
 

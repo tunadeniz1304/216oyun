@@ -107,7 +107,7 @@ namespace Casino.Tests
         {
             var events = new Events(new HasanEvent());
             var g = Day(out var s, events, new HasanMemory());
-            string Offer() => events.Find("6.1") is HasanEvent e ? e.Fill(e.Text.Option("job").label) : "";
+            string Offer() => events.Find("6.1") is HasanEvent e ? e.Note("job") : "";
             StringAssert.Contains(Lang.Money(StaffTuning.Wage(Role.Waiter, 2)), Offer());
 
             var w = s.HireHasan();

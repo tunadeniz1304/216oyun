@@ -22,7 +22,7 @@ namespace Casino.Tests
             g.MoveIn(Make.Room(tier), 0);
             g.Set(Stat.Cash, cash, "test");
         }
-        string Label(string key) => events.Card.choices.Single(c => c.key == key).label;
+        string Label(string key) => events.Card.choices.Single(c => c.key == key).note;
         /// Yazıdaki paralar, sırayla.
         static int[] Money(string text) => Regex.Matches(text, @"\$([\d,]+)").Select(m => int.Parse(m.Groups[1].Value.Replace(",", ""))).ToArray();
         void Night() { g.SkipNight(); if (g.Phase == Phase.Report) g.NextDay(); }
@@ -35,8 +35,9 @@ namespace Casino.Tests
             {
                 Open(tier, 9000, seed);
                 events.Try("7.1");
-                StringAssert.Contains("% chance", Label("haggle"));
-                int said = Money(Label("haggle")).Single();
+                var haggle = events.Card.choices.Single(c => c.key == "haggle");
+                Assert.AreEqual(GangEvent.HaggleChance(g.Get(Stat.Reputation)), haggle.chance);
+                int said = -haggle.effects.Single(c => c.stat == Stat.Cash).amount;
                 events.Pick("haggle");
                 if (events.Card.result == null) continue;
                 Assert.AreEqual(9000 - said, g.Cash);

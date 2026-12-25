@@ -25,11 +25,11 @@ namespace Casino.Tests
             g.Set(Stat.Cash, 50000, "test"); g.Set(Stat.Heat, 90, "test");
             Assert.IsTrue(g.OpenNight());
             Assert.IsNull(events.Try("5.4"));
-            StringAssert.Contains("80% chance", Choice("backdoor").label);
-            StringAssert.Contains("If it fails, pay or lose", Choice("backdoor").label);
+            Assert.AreEqual(.8f, Choice("backdoor").chance);
+            Assert.AreEqual("Pay or lose", Choice("backdoor").failNote);
             int bribe = UnityEngine.Mathf.RoundToInt(PoliceNumbers.BribeChance(90) * 100);
             Assert.AreNotEqual(80, bribe, "iki şans karışmasın");
-            StringAssert.Contains($"{bribe}% chance", Choice("bribe").label);
+            Assert.AreEqual(bribe, System.Math.Round(Choice("bribe").chance.Value * 100));
             foreach (var c in events.Card.choices) StringAssert.DoesNotContain("{", c.label);
         }
 

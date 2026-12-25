@@ -31,7 +31,8 @@ namespace Casino.Tycoon
         Events events;
         Game game;
         VisualElement layer, icons, dim, stats, strip;
-        Label moreLabel;
+        Label moreLabel, seconds;
+        VisualElement timerFill;
         readonly List<StripRow> stripRows = new();
         bool dirty = true;
         Choice firstChoice;
@@ -88,7 +89,14 @@ namespace Casino.Tycoon
             {
                 Sim.Hold = true;
                 if (Sim.Speed != speed) Hud.I.SetSpeed(speed);
-                if (!PauseMenu.On && !Narrator.Busy) Keys();
+                if (Application.isFocused && !PauseMenu.On && !Hud.I.HelpOpen && !Narrator.Busy &&
+                    !GameMode.FullScreen && !TycoonHud.I.Blocks && !TycoonHud.I.WindowOpen &&
+                    layer.parent.Q(className: "he-dev") == null)
+                {
+                    Keys();
+                    if (!dirty) events.Wait(Time.unscaledDeltaTime);
+                }
+                if (!dirty) DrawTime();
             }
             DrawPins();
             DrawStrip();
@@ -127,45 +135,101 @@ namespace Casino.Tycoon
             dim = TycoonHud.Box("ev-dim", layer, true);
             var card = TycoonHud.Box("panel ev-card", dim, true);
 
+            bool urgent = open.result == null && open.what.Urgency == Urgency.Urgent;
+            card.EnableInClassList("urgent", urgent);
+            timerFill = TycoonHud.Box("ev-time-fill", TycoonHud.Box("ev-time", card));
+            card.Add(seconds = Hud.Text("", "ev-seconds"));
+            DrawTime();
+
             var look = open.what.MakeFace();
             if (open.what.Phone) PhoneView.Add(card, look, !wasOpen);
             else TycoonHud.Box("ev-face", card).style.backgroundImage = Portraits.Of("event " + look.Key, () => look);
 
             var body = TycoonHud.Box("ev-body", card);
+            if (!open.what.Phone) body.AddToClassList("portrait");
+            if (urgent) body.Add(Hud.Text("URGENT", "ev-urgent"));
             if (open.what.Phone) body.Add(Hud.Text("ON THE PHONE", "ph-call"));
             body.Add(Hud.Text(open.what.SpeakerName, "ev-who"));
             body.Add(Hud.Text(open.what.Text.title, "ev-title"));
             body.Add(Hud.Text(open.result ?? open.line, "ev-line"));
-            if (open.changes.Count > 0)
-            {
-                var tags = TycoonHud.Box("ev-changes", body);
-                foreach (var c in open.changes)
-                {
-                    var tag = Hud.Text(StatNames.Say(c), "ev-change");
-                    tag.AddToClassList(c.Good ? "good" : "bad");
-                    tags.Add(tag);
-                }
-            }
-
             var options = TycoonHud.Box("ev-opts", body);
+            var scroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            scroll.AddToClassList("ev-list");
+            if (open.asking != null) scroll.AddToClassList("ev-people");
+            if (open.result == null || open.changes.Count > 0) options.Add(scroll);
+            var list = scroll.contentContainer;
             if (open.result != null)
             {
+                foreach (var c in open.changes) ResultRow(list, c);
                 options.Add(Hud.Btn(null, "Continue", events.Continue, null, "ev-next"));
                 return;
             }
 
-            // kişi listesi uzayabilir: kişiler kayan listede, "Back" altında hep görünür
-            VisualElement list = options;
-            if (open.asking != null)
-            {
-                var scroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
-                scroll.AddToClassList("ev-people");
-                options.Add(scroll);
-                list = scroll.contentContainer;
-            }
             for (int i = 0; i < open.choices.Count; i++)
                 ChoiceButton(open.choices[i].key == Events.Back && open.asking != null ? options : list, i + 1, open.choices[i]);
-            if (open.stuck) options.Add(Hud.Btn(null, "Let it go", events.Continue, null, "ev-next"));
+            if (open.stuck) options.Add(Hud.Btn(null, open.what is RaidEvent ? "Game over" : "Let it go", events.Continue, null, "ev-next"));
+        }
+
+        void DrawTime()
+        {
+            float left = events.Remaining;
+            float total = events.Card.result == null ? Events.QuestionTime : Events.ResultTime;
+            timerFill.style.width = Length.Percent(100 * Mathf.Clamp01(left / total));
+            seconds.text = Mathf.CeilToInt(left).ToString();
+            seconds.EnableInClassList("low", left <= 10);
+            timerFill.EnableInClassList("low", left <= 10);
+        }
+
+        void ResultRow(VisualElement list, StatChange c)
+        {
+            if (c.label == null)
+            {
+                int now = (int)Math.Round(game.Get(c.stat), MidpointRounding.AwayFromZero);
+                Row(StatNames.Of(c.stat), now);
+            }
+            else
+            {
+                foreach (var w in game.Find<Staff>().All)
+                    if (c.label == "All staff loyalty" || c.label == $"{w.name} loyalty") Row($"{w.name} loyalty", w.loyalty);
+            }
+
+            void Row(string name, int now)
+            {
+                var row = TycoonHud.Box("ev-result", list);
+                var icon = c.stat switch
+                {
+                    Stat.Cash => Ico.Coin, Stat.Heat => Ico.Heat, Stat.Reputation => Ico.Star,
+                    Stat.Satisfaction => Ico.Heart, Stat.Trust => Ico.Shield, _ => Ico.People
+                };
+                row.Add(new Icon(icon));
+                row.Add(Hud.Text(name, "ev-stat"));
+                string Value(int v) => c.stat == Stat.Cash ? Lang.Money(v) : v.ToString();
+                row.Add(Hud.Text($"{Value(now - c.amount)} → {Value(now)}", "ev-values"));
+                Tag(row, c.ToString()[(c.Name.Length + 1)..], c.Good, "ev-change");
+            }
+        }
+
+        static void Tag(VisualElement row, string text, bool? good = null, string styleName = "ev-tag")
+        {
+            var tag = Hud.Text(text, styleName);
+            if (good.HasValue) tag.AddToClassList(good.Value ? "good" : "bad");
+            row.Add(tag);
+        }
+
+        static void Ring(VisualElement button, float chance)
+        {
+            var ring = TycoonHud.Box("ev-ring", button);
+            ring.Add(Hud.Text($"{Mathf.RoundToInt(chance * 100)}%", "ev-percent"));
+            ring.generateVisualContent += ctx =>
+            {
+                var p = ctx.painter2D;
+                var center = ring.contentRect.center;
+                p.lineWidth = 5;
+                p.strokeColor = new Color32(198, 209, 220, 255);
+                p.BeginPath(); p.Arc(center, center.x - 3, 0, 360); p.Stroke();
+                p.strokeColor = new Color32(28, 112, 85, 255);
+                p.BeginPath(); p.Arc(center, center.x - 3, -90, -90 + 360 * chance); p.Stroke();
+            };
         }
 
         void ChoiceButton(VisualElement parent, int number, Choice c)
@@ -180,9 +244,33 @@ namespace Casino.Tycoon
             parent.Add(button);
 
             button.Add(Hud.Text(number <= 4 ? number.ToString() : "", "ev-key")); // klavyede yalnız 1-4
-            button.Add(Hud.Text(c.label, "ev-choice-text"));
-            if (c.cost > 0) button.Add(Hud.Text(Lang.Money(c.cost), "ev-cost"));
-            if (c.why != null) parent.Add(Hud.Text(c.why, "ev-why"));
+            var center = TycoonHud.Box("ev-center", button);
+            var heading = TycoonHud.Box("ev-heading", center);
+            heading.Add(Hud.Text(c.label, "ev-choice-text"));
+            if (events.TimeoutChoice == c)
+                heading.Add(Hud.Text("If time runs out", "ev-default"));
+
+            int cash = -c.cost;
+            var tags = TycoonHud.Box("ev-changes", center);
+            foreach (var effect in c.effects)
+                if (effect.stat == Stat.Cash) cash += effect.amount;
+                else Tag(tags, StatNames.Say(effect), effect.Good);
+            if (!string.IsNullOrEmpty(c.note)) Tag(tags, c.note);
+            if (c.failNote != null || c.failEffects.Length > 0)
+            {
+                var fail = TycoonHud.Box("ev-changes", center);
+                fail.Add(Hud.Text("If it fails:", "ev-fail"));
+                foreach (var effect in c.failEffects) Tag(fail, StatNames.Say(effect), effect.Good);
+                if (c.failNote != null) Tag(fail, c.failNote);
+            }
+            if (c.why != null)
+            {
+                var reason = TycoonHud.Box("ev-heading", center);
+                reason.Add(new Icon(Ico.Lock, 20));
+                reason.Add(Hud.Text(c.why, "ev-why"));
+            }
+            if (cash != 0) Tag(button, (cash > 0 ? "+" : "") + Lang.Money(cash), cash > 0, "ev-cost");
+            if (c.chance is float chance) Ring(button, chance);
         }
 
         /// 1-4 seçer, Enter devam eder.

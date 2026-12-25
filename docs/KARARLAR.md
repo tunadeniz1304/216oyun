@@ -177,3 +177,9 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 ## Şimdilik önemli değil denenler
 
 39 görev dağılımı, 41 dışarıdan deneme, 42 rapor, 43 hocanın cevabı, 44 asla kesilmeyecek 3 şey.
+
+## Olay kartları (#686)
+- Karar süresi 45 saniye. Süre dolunca işaretli seçenek, kapalıysa önce ücretsiz, sonra en ucuz açık seçenek uygulanır.
+- Kişi seçimi süreyi yenilemez. Yeniden sorulunca en az 20 saniye kalır, sonuç 20 saniyede kapanır.
+- Baskın, çete ve gecikmiş borç kartları kırmızı çerçeve ve URGENT yazısıyla gösterilir.
+- Bedeller, etkiler ve başarısızlık sonuçları seçimden önce yazılır. Üç kahvehane kartında bedel görünür, sürprizler soru işaretiyle saklanır.

@@ -152,6 +152,29 @@ namespace Casino.Tycoon
     public class RaidEvent : CardEvent
     {
         public override string Id => "5.4";
+        public override string Default => "backdoor";
+        public override Urgency Urgency => Urgency.Urgent;
+        public override float? Chance(string key) => key switch
+        {
+            "bribe" => PoliceNumbers.BribeChance(G.Get(Stat.Heat)),
+            "backdoor" => PoliceNumbers.DoorChance,
+            _ => null
+        };
+        public override string FailNote(string key) => key switch
+        {
+            "bribe" => "Money returned. Escape another way or lose",
+            "backdoor" => "Pay or lose",
+            _ => null
+        };
+        public override string Note(string key) => $"Heat drops to {PoliceNumbers.HeatAfterRaid} if higher";
+        public override StatChange[] Effects(string key)
+        {
+            var changes = new System.Collections.Generic.List<StatChange>();
+            if (key == "backdoor") changes.Add(Change(Stat.Reputation, -PoliceNumbers.DoorReputation));
+            if (G.Get(Stat.Heat) > PoliceNumbers.HeatAfterRaid)
+                changes.Add(Change(Stat.Heat, PoliceNumbers.HeatAfterRaid - G.Get(Stat.Heat)));
+            return changes.ToArray();
+        }
         public override float Weight => 0; // zarını Police atar
 
         /// Haydar önceki cevabı hatırlar (#672).
@@ -172,9 +195,7 @@ namespace Casino.Tycoon
         };
 
         /// Rüşvetin ve gizli çıkışın şansı seçmeden önce yazar. Çıkış tutmazsa geriye yalnız paralı yollar kalır, onlar da yoksa oyun biter.
-        public override string Fill(string text) => text == Text.Option("backdoor").label
-            ? $"{text}, {Odds(PoliceNumbers.DoorChance)} chance. If it fails, pay or lose"
-            : EventTexts.At(G.Venue.tier, text).Replace("{odds}", Odds(PoliceNumbers.BribeChance(G.Get(Stat.Heat))));
+        public override string Fill(string text) => EventTexts.At(G.Venue.tier, text);
 
         public override string WhyNot(string key) => key == "backdoor" && !Police.HasDoor ? "" : null;
 
@@ -206,6 +227,11 @@ namespace Casino.Tycoon
     public class CommissionerEvent : CardEvent
     {
         public override string Id => "5.1";
+        public override string Default => "refuse";
+        public override bool CanHappen() => GuestsToday;
+        public override StatChange[] Effects(string key) => key == "pay"
+            ? new[] { Change(Stat.Heat, -PoliceNumbers.BribeHeat(G)) }
+            : new[] { Change(Stat.Heat, PoliceNumbers.RefuseHeat), Change(Stat.Trust, PoliceNumbers.RefuseTrust) };
         public override int Cooldown => 6;
 
         /// Bir gelişinde önceki cevabı anar, ötekinde her zamanki gibi konuşur (#672).

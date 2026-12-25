@@ -30,7 +30,7 @@ namespace Casino.Tests
             staff.Fire(staff.All[0]); // hediye çırak
         }
 
-        string Label(string key) => events.Card.choices.Single(c => c.key == key).label;
+        string Label(string key) => events.Card.choices.Single(c => c.key == key).note;
         void Pick(string key) { events.Pick(key); Assert.IsNotNull(events.Card.result, key + " seçilemedi"); }
 
         // ---------- 3.1 ----------
@@ -47,8 +47,9 @@ namespace Casino.Tests
         [Test] public void Both_buttons_say_what_they_do()
         {
             var who = Asks();
-            Assert.AreEqual($"Give the raise (+{Lang.Money(RaiseEvent.RaiseOf(who.wage))} a night, loyalty +1, no new request for 10 nights)", Label("accept"));
-            Assert.AreEqual("Pay a one-time bonus (no new request for 6 nights)", Label("bonus"));
+            Assert.AreEqual(1, events.Card.choices.Single(c => c.key == "accept").effects.Single().amount);
+            Assert.AreEqual($"+{Lang.Money(RaiseEvent.RaiseOf(who.wage))} a night, no new request for 10 nights", Label("accept"));
+            Assert.AreEqual("No new request for 6 nights", Label("bonus"));
         }
 
         [TestCase("accept", 1, 10)] [TestCase("bonus", 0, 6)] [TestCase("refuse", -1, 4)]
@@ -76,15 +77,15 @@ namespace Casino.Tests
             Pick("accept"); events.Continue();
             Assert.IsTrue(events.Open("3.1"));
             StringAssert.Contains("no new request for 14 nights", Label("accept"));
-            StringAssert.Contains("no new request for 10 nights", Label("bonus"));
+            StringAssert.Contains("No new request for 10 nights", Label("bonus"));
             Pick("refuse");
             Assert.AreEqual(0, events.Data.seen.Single(s => s.id == "3.1").rest);
         }
 
-        [Test] public void A_fully_loyal_worker_is_not_promised_more()
+        [Test] public void A_raise_shows_the_nominal_change_even_at_the_cap()
         {
             Asks(StaffTuning.MaxLevel);
-            StringAssert.DoesNotContain("loyalty", Label("accept"));
+            Assert.AreEqual(1, events.Card.choices.Single(c => c.key == "accept").effects.Single().amount);
             StringAssert.DoesNotContain("loyalty", Label("bonus"));
         }
 
@@ -183,9 +184,10 @@ namespace Casino.Tests
         {
             float before = g.Get(Stat.Trust);
             Assert.IsNull(events.Try("6.1"));
-            StringAssert.DoesNotContain("trust", Label("job").ToLowerInvariant());
+            int promised = events.Card.choices.Single(c => c.key == "job").effects.Where(c => c.stat == Stat.Trust).Sum(c => c.amount);
             Pick("job"); events.Continue();
             Assert.IsNotNull(Hasan);
+            Assert.AreEqual(promised, g.Get(Stat.Trust) - before);
             return g.Get(Stat.Trust) - before;
         }
 

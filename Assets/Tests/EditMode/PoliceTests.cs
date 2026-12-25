@@ -93,7 +93,7 @@ namespace Casino.Tests
             Open(tier, cash: price); Raid(heat); Assert.IsNull(Option("bribe").why, "tam parası varken açık");
         }
         [TestCase(50, "90%")] [TestCase(70, "70%")] [TestCase(90, "50%")]
-        public void The_button_says_how_often_the_bribe_works(float heat, string chance) { Open(); Raid(heat); Assert.AreEqual($"Offer a bribe, {chance} chance", Option("bribe").label); }
+        public void The_button_says_how_often_the_bribe_works(float heat, string chance) { Open(); Raid(heat); Assert.AreEqual(chance, $"{Option("bribe").chance.Value * 100:0}%"); }
 
         [Test] public void An_accepted_bribe_is_paid_and_ends_the_raid()
         {

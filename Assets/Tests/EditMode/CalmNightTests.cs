@@ -162,13 +162,13 @@ namespace Casino.Tests
             {
                 if (w.skill >= StaffTuning.MaxLevel) w.skill = 4;
                 Assert.IsNull(events.Try("9.3"));
-                StringAssert.EndsWith("Skill and wage go up for good, no loyalty gain", events.Card.choices.Single(c => c.key == "pay").label);
+                StringAssert.EndsWith("Skill and wage go up for good, no loyalty gain", events.Card.choices.Single(c => c.key == "pay").note);
                 events.Pick("pay");
-                string label = events.Card.choices.Single(c => c.key == w.id.ToString()).label;
+                string label = events.Card.choices.Single(c => c.key == w.id.ToString()).note;
                 int before = w.wage, skill = w.skill;
                 events.Pick(w.id.ToString());
                 events.Continue();
-                StringAssert.Contains($"skill {skill} to {w.skill}", label);
+                StringAssert.Contains($"Skill {skill} to {w.skill}", label);
                 StringAssert.EndsWith((before == w.wage ? $"wage stays {Lang.Money(w.wage)}" : $"wage {Lang.Money(before)} to {Lang.Money(w.wage)}") + ", no loyalty gain", label);
             }
         }

@@ -101,10 +101,10 @@ namespace Casino.Tests
             Run(10);
             Assert.IsNull(events.Try("6.7"));
 
-            string edgeLabel = Option("edge").label;
+            string edgeLabel = Option("edge").note;
             StringAssert.Contains("+2.5 points", edgeLabel);
-            StringAssert.Contains("-6 reputation", edgeLabel);
-            StringAssert.Contains("+2 reputation", Option("discount").label);
+            StringAssert.Contains("Reputation -6 at closing", edgeLabel);
+            Assert.AreEqual(2, Option("discount").effects.Single(c => c.stat == Stat.Reputation).amount);
 
             float[] before = Night.Plan.tables.Select(t => t.edge).ToArray();
             events.Pick("edge");
@@ -127,10 +127,10 @@ namespace Casino.Tests
             Open(vip: 2);
             Run(1);
             Assert.IsNull(events.Try("6.5"));
-            string vipLabel = Option("vip").label;
+            string vipLabel = Option("vip").note;
             StringAssert.Contains("+35%", vipLabel);
             StringAssert.Contains("next 3 nights", vipLabel);
-            StringAssert.Contains("+2 reputation", vipLabel);
+            Assert.AreEqual(2, Option("vip").effects.Single(c => c.stat == Stat.Reputation).amount);
             Assert.IsNull(Option("vip").why);
 
             events.Pick("vip");
@@ -152,10 +152,10 @@ namespace Casino.Tests
             float heatBefore = g.Get(Stat.Heat);
             Assert.IsNull(events.Try("6.5"));
             Assert.AreEqual("Needs a VIP room", Option("vip").why);
-            string leakLabel = Option("leak").label;
+            string leakLabel = Option("leak").note;
             StringAssert.Contains("+25%", leakLabel);
             StringAssert.Contains("next 2 nights", leakLabel);
-            StringAssert.Contains("+12 heat", leakLabel);
+            Assert.AreEqual(12, Option("leak").effects.Single(c => c.stat == Stat.Heat).amount);
 
             events.Pick("leak");
             StringAssert.Contains("+25%", events.Card.result);
@@ -179,10 +179,10 @@ namespace Casino.Tests
             float heatBefore = g.Get(Stat.Heat);
             Assert.IsNull(events.Try("9.2"));
 
-            string label = Option("interview").label;
+            string label = Option("interview").note;
             StringAssert.Contains("+25%", label);
             StringAssert.Contains("next 3 nights", label);
-            StringAssert.Contains("+10 heat", label);
+            Assert.AreEqual(10, Option("interview").effects.Single(c => c.stat == Stat.Heat).amount);
 
             events.Pick("interview");
             StringAssert.Contains("+25%", events.Card.result);

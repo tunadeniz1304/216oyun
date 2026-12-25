@@ -16,10 +16,20 @@ namespace Casino.Tycoon
         /// Zam miktarı. 3.2 de aynı zammı verir.
         public static int RaiseOf(int wage) => Mathf.Max(LeastRaise, Mathf.RoundToInt(wage * RaiseShare));
 
-        /// Düğme yazısının sonu: " (+$7 a night)".
-        public static string RaiseNote(int wage) => $" (+{Lang.Money(RaiseOf(wage))} a night)";
+        /// Gecelik ücret farkı.
+        public static string RaiseNote(int wage) => $"+{Lang.Money(RaiseOf(wage))} a night";
 
         public override string Id => "3.1";
+        public override string Default => "refuse";
+        const int LoyaltyStep = 1;
+        public override StatChange[] Effects(string key) => key == "bonus" ? None :
+            new[] { Loyalty(who, key == "accept" ? LoyaltyStep : -LoyaltyStep) };
+        public override string Note(string key) => key switch
+        {
+            "accept" => $"{RaiseNote(who.wage)}, no new request for {Quiet(RaiseRest)} nights",
+            "bonus" => $"No new request for {Quiet(BonusRest)} nights",
+            _ => null
+        };
         Staff Staff => G.Find<Staff>();
         bool Old(Worker w) => G.Night - w.hired >= Waited;
 
@@ -46,10 +56,7 @@ namespace Casino.Tycoon
         public override string Fill(string text)
         {
             var (raise, bonus) = (Text.Option("accept"), Text.Option("bonus"));
-            // iki düğme de etkisini seçimden önce yazsın
-            string note = text == raise.label ? $" (+{Lang.Money(RaiseOf(who.wage))} a night, {(who.loyalty < StaffTuning.MaxLevel ? "loyalty +1, " : "")}no new request for {Quiet(RaiseRest)} nights)"
-                : text == bonus.label ? $" (no new request for {Quiet(BonusRest)} nights)"
-                : text == raise.result ? $" No new request for {Quiet(RaiseRest)} nights."
+            string note = text == raise.result ? $" No new request for {Quiet(RaiseRest)} nights."
                 : text == bonus.result ? $" No new request for {Quiet(BonusRest)} nights." : "";
             return text.Replace("{name}", who.name) + note;
         }
@@ -63,10 +70,10 @@ namespace Casino.Tycoon
             if (key == "accept")
             {
                 Staff.Raise(who, RaiseOf(who.wage));
-                Staff.AddLoyalty(who, 1);
+                Staff.AddLoyalty(who, LoyaltyStep);
                 owner.RestMore(Id, RaiseRest);
             }
-            else if (key == "refuse") Staff.AddLoyalty(who, -1);
+            else if (key == "refuse") Staff.AddLoyalty(who, -LoyaltyStep);
             else if (key == "bonus") owner.RestMore(Id, BonusRest);
             return Outcome.Done;
         }
