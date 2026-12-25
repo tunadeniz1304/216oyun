@@ -101,13 +101,14 @@ namespace Casino.EditorTools
             int sent = Line.Send(18), most = 0; // yarıdan çoğu önce bara, tuvalete ya da sahneye uğrar
             bool paid = false;
             float close = float.MaxValue;
+            float again = G.Clock + 12;
             for (float until = G.Clock + 40; G.Clock < until && !(lined && paid && Line.Served >= 4) && G.Phase == Phase.Night;)
             {
                 Clear();
                 most = Mathf.Max(most, Line.Waiting);
                 int still = spots.Count(p => Crowd.I.all.Exists(a => a && a.HasChips && a.StateName == "Think" && (a.Pos - p).sqrMagnitude < .05f));
                 stood = Mathf.Max(stood, still);
-                if (!lined && Line.Waiting == 0 && G.Clock > until - 28) { int more = Line.Send(8); sent += more; if (more > 0) until = Mathf.Max(until, G.Clock + 12); } // gişeler hızlı boşaldıysa ikinci grup
+                if (!lined && Line.Waiting == 0 && G.Clock > again) { again = G.Clock + 10; sent += Line.Send(8); } // gişeler hızlı boşaldıysa bir grup daha
                 if (!lined && still >= 3) { lined = true; Shot("5_line"); }
                 var teller = Crowd.I.all.Find(a => a && a.role == Role.Cashier && a.body.Doing == Gesture.Pay);
                 if (!paid && teller && teller.body.NotesShown) { paid = true; for (var e = Wait(.75f); e.MoveNext();) yield return e.Current; Shot("6_pay"); }

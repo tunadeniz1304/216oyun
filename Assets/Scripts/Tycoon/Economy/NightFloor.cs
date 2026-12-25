@@ -50,7 +50,11 @@ namespace Casino.Tycoon
         static bool FreeSpot(out Vector2 spot)
         {
             int region = W.nav.Region(C.DoorInside);
-            for (int i = 0; i < 8; i++) if (!W.nav.RandomFree(region, out spot) || !StageRoom.InFront(W.data, spot)) return W.nav.IsFree(spot);
+            for (int i = 0; i < 8; i++)
+            {
+                if (!W.nav.RandomFree(region, out spot)) return false;
+                if (!StageRoom.InFront(W.data, spot)) return true;
+            }
             spot = default; return false;
         }
         static Seat Free(PlacedItem p, Agent a) { Seat best = null; float near = float.MaxValue; foreach (var s in p.seats) if (IsPlay(s) && !s.user && Agent.Reachable(s) && (s.Pos - a.transform.position).sqrMagnitude is var d && d < near) { near = d; best = s; } return best; }
