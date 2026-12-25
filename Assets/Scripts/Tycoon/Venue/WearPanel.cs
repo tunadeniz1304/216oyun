@@ -45,7 +45,7 @@ namespace Casino.Tycoon
         string State(ItemData d, bool broken, bool worn)
         {
             if (broken) return HasTechnician ? "Broken. Your technician will repair it." : "Broken. Out of use until repaired.";
-            if (!worn) return $"Loses {NightlyWear}% every night. Can break down below {WearNumbers.BreaksUnder}%.";
+            if (!worn) return $"Loses {NightlyWear}% every night. Breaks down often below {WearNumbers.BreaksUnder}%.";
             string chance = Mathf.RoundToInt(Chance(d) * 100) + "%";
             return IsWheel(d) ? $"Drift: {chance}" : $"Can break down tonight: {chance}";
         }
@@ -72,10 +72,20 @@ namespace Casino.Tycoon
                 Sfx.Play("click");
                 button.AddToClassList("ask");
                 button.Q<Label>().text = $"Pay {Lang.Money(RepairPrice(d))}?";
+                var box = button.parent;
+                if (box.Q(className: "wear-undo") == null) box.parent.Insert(box.parent.IndexOf(box) + 1, Warning());
                 return;
             }
             Sfx.Play("place");
             Hud.I.Toast($"The {ItemNames.InText(d)} is like new", true);
+        }
+
+        /// Tadilat ve oda sorularındaki uyarının aynısı (#638).
+        static Label Warning()
+        {
+            var l = Hud.Text("This cannot be undone", "wear-undo");
+            l.styleSheets.Add(Resources.Load<StyleSheet>(Uss));
+            return l;
         }
 
         /// Toplu tamir geri alınmaz: ilk basış toplam bedeliyle sorar, ikinci basış öder. Sayı ya da bedel değiştiyse yeniden sorar.
@@ -118,6 +128,7 @@ namespace Casino.Tycoon
             bar.Add(Hud.Text(info, "wear-repair-info"));
 
             bool ask = AskedAll;
+            if (ask) bar.Add(Warning());
             string why = WhyNotRepairAll();
             System.Action act = () => ClickAll(bar);
             var btn = Hud.Btn(Ico.Wrench, ask ? $"Pay {Lang.Money(price)}?" : $"Repair all ({Lang.Money(price)})", act, null, "wear-repair wear-repair-all");
@@ -150,7 +161,7 @@ namespace Casino.Tycoon
             if (!row.styleSheets.Contains(Resources.Load<StyleSheet>(Uss))) row.styleSheets.Add(Resources.Load<StyleSheet>(Uss));
             var text = TycoonHud.Box("wear-fund-text", row);
             text.Add(Hud.Text("Maintenance fund", "wear-fund-name"));
-            text.Add(Hud.Text("Paid every night. Less wear, fewer breakdowns.", "wear-fund-about"));
+            text.Add(Hud.Text("Paid nightly for fewer breakdowns.", "wear-fund-about"));
 
             var options = TycoonHud.Box("wear-fund-opts", row);
             for (int i = 0; i < WearNumbers.Fund.Length; i++)
