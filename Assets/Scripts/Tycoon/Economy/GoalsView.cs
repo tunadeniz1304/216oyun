@@ -325,7 +325,9 @@ namespace Casino.Tycoon
             if (!(wide > 1)) return;
             card.style.left = Mathf.Round((layer.layout.width - wide) / 2);
             // seçili eşyanın düğmeleri oradaysa onların altına iner
-            float top = CardTop;
+            float top = CardTop, tall = card.layout.height;
+            var shop = layer.parent.Q(className: "drawer");
+            float floor = shop != null && shop.resolvedStyle.display != DisplayStyle.None ? layer.WorldToLocal(shop.worldBound).yMin : float.MaxValue; // dükkânın üst kenarı
             var tools = layer.parent.Q(className: "float");
             if (tools != null && tools.resolvedStyle.display != DisplayStyle.None)
             {
@@ -333,12 +335,22 @@ namespace Casino.Tycoon
                 if (at.Overlaps(new Rect(card.style.left.value.value, CardTop - CardGap, wide, card.layout.height + 2 * CardGap)))
                 {
                     top = at.yMax + CardGap;
-                    // büyük yazıda altta dükkân vardır: kart ona binecekse düğmelerin üstüne çıkar (#670)
-                    float above = at.yMin - CardGap - card.layout.height;
-                    var shop = layer.parent.Q(className: "drawer");
-                    if (above >= LeastTop && shop != null && shop.resolvedStyle.display != DisplayStyle.None && top + card.layout.height > layer.WorldToLocal(shop.worldBound).yMin) top = above;
+                    // büyük yazıda altta dükkân vardır: kart ona binecekse düğmelerin üstüne, orada tuş ipuçları varsa soluna geçer (#670)
+                    if (top + tall > floor)
+                    {
+                        float above = at.yMin - CardGap - tall, beside = at.xMin - CardGap - wide;
+                        var hint = layer.parent.Q(className: "hint-in");
+                        float least = hint != null && hint.resolvedStyle.display != DisplayStyle.None && hint.layout.height > 1 ? layer.WorldToLocal(hint.worldBound).yMax + CardGap : LeastTop;
+                        if (above < least && beside >= LeastLeft)
+                        {
+                            top = least;
+                            card.style.left = Mathf.Round(beside);
+                        }
+                        else if (above >= LeastTop) top = above;
+                    }
                 }
             }
+            if (top + tall > floor) top = Mathf.Max(LeastTop, floor - CardGap - tall); // çok geniş ekranda dükkân yükselir
             card.style.top = top;
             // büyük yazıda kapı düğmesi ortaya yaklaşır: kart ona binecekse sola kayar (#670)
             var door = Settings.Text == TextSize.Large ? layer.parent.Q(className: "he-actions") : null;
@@ -346,6 +358,6 @@ namespace Casino.Tycoon
             var doorAt = layer.WorldToLocal(door.worldBound);
             if (doorAt.Overlaps(new Rect(card.style.left.value.value, top, wide + CardGap, card.layout.height))) card.style.left = Mathf.Max(CardGap, Mathf.Round(doorAt.xMin - CardGap - wide));
         }
-        const float CardTop = 206, CardGap = 10, LeastTop = 104;
+        const float CardTop = 206, CardGap = 10, LeastTop = 104, LeastLeft = 200;
     }
 }

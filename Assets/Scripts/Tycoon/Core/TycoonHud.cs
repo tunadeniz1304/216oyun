@@ -536,11 +536,13 @@ namespace Casino.Tycoon
                 actions.style.bottom = lift;
                 actions.style.right = large || Hud.I && Hud.I.SideOpen ? 366f : 20f; // büyük yazıda hep hedef panelinin yanında durur
             }
-            if (dock != null) dock.style.bottom = large && menu != null ? lift + menu.layout.height + 6f : StyleKeyword.Null;
             if (dock != null && large)
             {
-                // yönetim düğmeleri solda, haritanın üstünde alt alta
-                dock.style.left = 20f;
+                // yönetim düğmeleri solda, haritanın üstünde alt alta; üst çubuğa kadar sığmıyorsa haritanın yanında
+                float over = lift + menu.layout.height + 6f;
+                bool fits = layer.layout.height - over - dock.layout.height > top.layout.yMax;
+                dock.style.bottom = fits ? over : lift;
+                dock.style.left = fits ? 20f : 20f + menu.layout.width + 8f;
                 dock.style.width = StyleKeyword.Auto;
             }
             else if (dock != null && layer.parent.Q(className: "bl") is { } bl && layer.parent.Q(className: "br") is { } br && bl.layout.width > 1 && br.layout.width > 1)
@@ -548,6 +550,7 @@ namespace Casino.Tycoon
                 float leftEdge = bl.layout.xMax + 10f;
                 float rightEdge = br.layout.xMin - 10f;
                 float avail = Mathf.Max(0f, rightEdge - leftEdge);
+                dock.style.bottom = StyleKeyword.Null;
                 dock.style.left = leftEdge;
                 dock.style.width = avail;
             }
