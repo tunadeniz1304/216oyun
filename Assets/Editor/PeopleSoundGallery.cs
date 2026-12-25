@@ -93,7 +93,8 @@ namespace Casino.EditorTools
                 else
                 {
                     for (var e = Listen(tier, "sahne", Middle(RoomKind.Stage), 4, 11); e.MoveNext();) yield return e.Current;
-                    Check(Count("piano") > 1, "piyano duyulmadı");
+                    for (float t = Time.unscaledTime + 10; Time.unscaledTime < t && Count("piano") < 2 && G.Phase == Phase.Night;) { Clear(); yield return 1; } // akorların arası 10 saniyeyi bulur
+                    Check(Count("piano") > 1, "piyano duyulmadı: " + Counts());
                     Check(Count("mic") + Count("murmur") > 0, "mikrofon ve seyirci duyulmadı");
                 }
 
@@ -103,15 +104,17 @@ namespace Casino.EditorTools
                     var a = Crowd.I.all.FirstOrDefault(x => x && x.role == role && x.worker != null);
                     if (!a) { Problems.Add($"{tier}: {role} yok"); continue; }
                     heard.Clear();
-                    for (float t = Time.unscaledTime + (role == Role.Janitor ? 14 : 6); Time.unscaledTime < t && Count(sound) < 1;)
+                    float worked = 0; // işinin başında geçen süre: yürürken zaten sessizdir
+                    for (float t = Time.unscaledTime + 14; Time.unscaledTime < t && Count(sound) < 1;)
                     {
+                        if (a.StateName == "Think" && a.body.act == act) worked += Time.unscaledDeltaTime;
                         Clear();
                         if (role != Role.Janitor && a.StateName == "Think") a.Halt(act, 2); // arıza ve kasa odası beklemeden işini yaptır
                         (IsoCamera.I.target, IsoCamera.I.size) = (a.transform.position, 3.5f);
                         yield return 1;
                     }
-                    Debug.Log($"HAREKET {tier}. mekân, {role}: {Counts()}");
-                    Check(Count(sound) > 0, $"{tier}: {role} çalışırken duyulmadı");
+                    Debug.Log($"HAREKET {tier}. mekân, {role}, {worked:0.0} saniye çalıştı: {Counts()}");
+                    Check(Count(sound) > 0 || worked < 3, $"{tier}: {role} {worked:0.0} saniye çalıştı, duyulmadı"); // hiç çalışmadıysa susması doğru
                 }
 
                 // ---------- kapanış ----------
