@@ -98,11 +98,13 @@ namespace Casino.Tycoon
         {
             if (Hidden || Sim == null) return;
             Rings();
+            if ((next -= dt) <= 0)
+            {
+                next = HotEvery;
+                Look(); // gece tamir edilen makine ve eğitilen çalışan salonu değiştirmez
+                PickHot();
+            }
             Glow();
-            if ((next -= dt) > 0) return;
-            next = HotEvery;
-            Look(); // gece tamir edilen makine ve eğitilen çalışan salonu değiştirmez
-            PickHot();
         }
 
         // ---------- sabır halkası ----------
@@ -196,6 +198,8 @@ namespace Casino.Tycoon
                 if (t.open && t.players.Count >= HotPlayers && bets > most) (HotTable, most) = (t.id, bets);
             }
         }
+        /// Işığın masanın kenarından taşan payı, metre.
+        const float Spill = .9f;
         /// Masanın altından taşan sıcak ışık.
         void Glow()
         {
@@ -207,11 +211,13 @@ namespace Casino.Tycoon
                 glow.GetComponent<MeshFilter>().sharedMesh = WinSpark.Flat;
                 Paint(glow, new Color(1, .72f, .24f, .34f));
             }
+            // odanın içinde kalır: ışık duvardan sokağa taşmaz
             var o = W.items[HotTable].Footprint;
+            var room = HallPlan.At(W.data, o.c);
+            Vector2 far = o.Extents + Vector2.one * Spill, low = Vector2.Max(o.c - far, room.min), high = Vector2.Min(o.c + far, room.max);
             glow.gameObject.SetActive(true);
-            glow.transform.position = new Vector3(o.c.x, .02f, o.c.y);
-            glow.transform.rotation = Quaternion.Euler(0, W.items[HotTable].transform.eulerAngles.y, 0);
-            glow.transform.localScale = new Vector3(o.h.x + .9f, 1, o.h.y + .9f);
+            glow.transform.position = new Vector3((low.x + high.x) / 2, .02f, (low.y + high.y) / 2);
+            glow.transform.localScale = new Vector3((high.x - low.x) / 2, 1, (high.y - low.y) / 2);
         }
 
         // ---------- deneme ----------

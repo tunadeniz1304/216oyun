@@ -43,8 +43,8 @@ namespace Casino.EditorTools
             var staff = G.Find<Staff>();
             foreach (var d in W.data.items.Where(d => HouseEdge.NeedsDealer(d.type)).ToList()) staff.Assign(staff.ForceHire(Role.Dealer), d.id);
             yield return 60;
-            Look(1.6f, 0, 7);
-            yield return 5;
+            Look(0, 0, 2.6f);
+            yield return 300; // hedef kutusu çekilsin
 
             // ---------- gündüz: çeşitler yan yana ----------
             WinSpark.HideAll();
@@ -55,8 +55,7 @@ namespace Casino.EditorTools
                 WinSpark.HideAll();
                 WinSpark.Show(k, new Vector3(0, .8f, 0));
                 Check(WinSpark.Flying is > 0 and <= WinSpark.Most, $"{k}: {WinSpark.Flying} parça");
-                yield return 14;
-                Look(0, 0, 2.6f);
+                yield return 18;
                 Shot($"1_{i++}_{k}");
             }
             WinSpark.HideAll();
@@ -71,6 +70,7 @@ namespace Casino.EditorTools
             yield return 30;
             Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed());
             Look(0, 0, 7.5f);
+            Sim.Bring(GuestType.Local, 16, gap: .2f); // sandalyeden çok misafir
             int naturals = 0, most = 0, small = 0;
             bool ring = false, hot = false;
             Sim.Played += (_, t, gain) => { if (t.type == "blackjack" && gain < 0 && HouseEdge.Big(t.type, -gain * 3 / 4, gain)) naturals++; };
@@ -84,7 +84,7 @@ namespace Casino.EditorTools
                     Hud.I.SetSpeed(0);
                     ring = true;
                     Look(Floor.BodyOf(g0).Pos2.x, Floor.BodyOf(g0).Pos2.y, 3);
-                    yield return 5;
+                    yield return 40;
                     Shot("2_patience");
                     Look(0, 0, 7.5f);
                     Hud.I.SetSpeed(2);
@@ -93,8 +93,11 @@ namespace Casino.EditorTools
                 {
                     Hud.I.SetSpeed(0);
                     hot = true;
-                    yield return 5;
+                    var on = W.items[Effects.HotTable].Footprint.c;
+                    Look(on.x, on.y, 3);
+                    yield return 40;
                     Shot("3_hot_table");
+                    Look(0, 0, 7.5f);
                     Hud.I.SetSpeed(2);
                 }
                 yield return 1;

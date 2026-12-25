@@ -25,7 +25,7 @@ namespace Casino.Tycoon
             [Spark.Clean] = new() { pieces = 5, seconds = .9f, up = .7f, pull = .4f, far = .7f, light = new Color(.55f, .85f, 1) },
             [Spark.Repair] = new() { pieces = 6, seconds = .8f, up = 2.2f, pull = 3.2f, far = .8f, light = new Color(1, .6f, .25f) },
             [Spark.Buy] = new() { pieces = 4, seconds = .8f, up = 1.1f, pull = 1.4f, far = .6f, light = new Color(1, .95f, .8f) },
-            [Spark.Level] = new() { pieces = 5, seconds = 1.3f, up = 1.2f, pull = .4f, far = .4f, light = new Color(.5f, 1, .6f) },
+            [Spark.Level] = new() { pieces = 5, seconds = 1.3f, up = 1.2f, pull = .4f, far = .7f, light = new Color(.5f, 1, .6f) },
             [Spark.Room] = new() { pieces = 8, seconds = 1.5f, up = 2, pull = 1.3f, far = 1, glow = .13f, light = new Color(1, .9f, .6f) },
         };
 
@@ -141,11 +141,13 @@ namespace Casino.Tycoon
         void Place()
         {
             float end = Mathf.Clamp01((look.seconds - t) / .3f);
+            bool star = kind is Spark.Star or Spark.Level or Spark.Room; // yıldızın yüzü hep ekrana bakar, yoksa çizgi gibi görünür
+            var facing = star && IsoCamera.I ? IsoCamera.I.transform.rotation * Quaternion.Euler(-90, 0, 0) : Quaternion.identity;
             for (int i = 0; i < count; i++)
             {
                 float y = push[i].y * t - look.pull * t * t; // çıktığı yere dönünce kaybolur
                 parts[i].localPosition = new Vector3(push[i].x * t, Mathf.Max(0, y), push[i].z * t);
-                parts[i].localRotation = Quaternion.Euler(spin[i] * t);
+                parts[i].localRotation = star ? facing * Quaternion.Euler(0, spin[i].y + 90 * t, 0) : Quaternion.Euler(spin[i] * t);
                 parts[i].localScale = Vector3.one * (Mathf.Clamp01(y / .12f) * end);
             }
             if (look.glow <= 0) return;
