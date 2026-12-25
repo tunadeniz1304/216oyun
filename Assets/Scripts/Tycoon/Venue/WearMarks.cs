@@ -110,7 +110,14 @@ namespace Casino.Tycoon
                 if (!broken && !(day && Wear.Durability(d) < WearNumbers.BreaksUnder) || live.Contains(d.id) || !World.I.items.TryGetValue(d.id, out var p) || !p) continue;
                 goneItems.Remove(d.id);
                 if (!marks.TryGetValue(d.id, out var mark)) marks[d.id] = mark = NewMark(d.id);
+                bool wasWorn = mark.ClassListContains("worn");
                 mark.EnableInClassList("worn", !broken);
+                mark.EnableInClassList("pin-danger", broken);
+                mark.EnableInClassList("pin-work", !broken);
+                if (wasWorn != !broken) mark.MarkDirtyRepaint();
+                float ortho = IsoCamera.I && IsoCamera.I.cam ? IsoCamera.I.cam.orthographicSize : 8.2f;
+                float sc = FloorSigns.WearScaleFor(broken, ortho);
+                mark.parent.style.scale = new Scale(new Vector2(sc, sc));
                 Put(mark.parent, Top(p));
                 mark.pickingMode = day ? PickingMode.Position : PickingMode.Ignore; // gece tamir edilmez
             }
@@ -124,7 +131,8 @@ namespace Casino.Tycoon
         VisualElement NewMark(int id)
         {
             var mark = TycoonHud.Box("wear-mark", TycoonHud.Box("wear-anchor", layer), true);
-            mark.Add(new Icon(Ico.Wrench, 22));
+            mark.Add(new Icon(Ico.Wrench, 24));
+            mark.generateVisualContent += c => FloorSigns.DrawWearFrame(c, mark.contentRect, !mark.ClassListContains("worn"));
             mark.RegisterCallback<ClickEvent>(_ =>
             {
                 if (!GameMode.Building || !World.I.items.TryGetValue(id, out var p)) return;
