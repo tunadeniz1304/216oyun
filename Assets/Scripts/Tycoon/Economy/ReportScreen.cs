@@ -345,6 +345,8 @@ namespace Casino.Tycoon
             page.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/Report"));
 
             var book = TycoonHud.Box("rp", page, true);
+            int tier = PlaceOf(r)?.tier ?? 1;
+            book.AddToClassList(tier == 2 ? "venue-club" : tier == 3 ? "venue-casino" : "venue-coffee");
             var holes = TycoonHud.Box("rp-holes", book);
             for (int i = 0; i < 11; i++) TycoonHud.Box("rp-hole", holes);
             var body = TycoonHud.Box("rp-body", book);

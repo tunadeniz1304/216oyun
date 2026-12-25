@@ -11,14 +11,23 @@ namespace Casino.Tycoon
     /// Panelin ya da düğmenin ne zaman göründüğü.
     public enum When { Always, Day, Night }
 
-    /// House Edge arayüzünün iskeleti: üst çubuk, sol menü, panel yerleri ve tam ekran sayfalar.
+    /// House Edge arayüzünün iskeleti: üst çubuk, dağıtılmış gündüz menüsü, panel yerleri ve tam ekran sayfalar.
     /// Her sistem kendi panelini BuildUI içinde ekler ve kendi stilini Resources/UI/Tycoon/Ad.uss dosyasına yazar.
     [DefaultExecutionOrder(60)]
     public class TycoonHud : MonoBehaviour
     {
         public static TycoonHud I;
-        VisualElement layer, front, top, tip, menu, right, bottom, scrim, open, title, meterRep, meterHeat, meterJoy; Label nightName, night, cash, rep, heat, joy, trust, openSub; float cashShown; string windowOf;
+        VisualElement layer, front, top, tip, menu, rankBox, mapBox, dock, actions, lastBox, right, bottom, scrim, open, title;
+        VisualElement meterNight, meterRep, meterHeat, meterJoy, meterGuests;
+        VisualElement[] trustSegs;
+        FaceGlyph joyFace;
+        ScaleGlyph trustScale;
+        Label nightName, night, cash, rep, heat, heatState, joy, joyState, trust, guests, openSub;
+        float cashShown;
+        string windowOf, themeClass;
+        int cachedSeats, cachedInside;
         readonly List<(VisualElement e, When when)> timed = new();
+        readonly Dictionary<string, Label> badges = new();
         static Game G => Game.I;
 
         /// Göstergeler ne anlatıyor? Üzerine gelince ve "?" yardımında aynı cümle durur, kurallar değişince burası da değişir.
@@ -34,6 +43,7 @@ namespace Casino.Tycoon
         public static readonly (string, string)[] HelpKeys =
         {
             ("Space", "Pause or go on"), ("Esc", "Menu and settings"), ("1 / 2 / 3", "Speed"), ("L", "Turn off the lights at night, only in the first venue"),
+            ("P", "Photo mode"),
             ("Delete", "Sell the item"), ("Q / E", "Rotate the item"), ("Shift + Q / E", "Rotate it a little"), ("Shift + click", "Place several"), ("Ctrl + D", "Copy the item"), ("Ctrl + Z", "Undo"), ("Ctrl + Y", "Redo"), ("G", "Snap to grid, on or off"),
             ("V", "Lower or raise the walls"), ("Z / X", "Turn the camera"), ("F", "Fit the hall on the screen"), ("W A S D", "Move the camera, or use the arrow keys"), ("Right drag, wheel", "Move and zoom the camera")
         };
@@ -58,8 +68,13 @@ namespace Casino.Tycoon
         }
 
         // ---------- sistemlerin kullandıkları ----------
+        /// Ana arayüz katmanı: rehber ve fotoğraf modu buradan erişir.
+        public VisualElement Layer => layer;
         /// Pencerelerin ve koyu örtünün hemen önündeki katman. Kısa bildirim burada durur (#637).
         public VisualElement Front => front;
+        /// Fotoğraf modunda bütün oyun arayüzünü gizler ya da geri açar.
+        public void SetPhotoHidden(bool hide) { if (layer != null) Show(layer, !hide); if (front != null) Show(front, !hide); }
+
         /// Yeni panel açar. uss: Resources/UI/Tycoon içindeki dosyanın adı.
         public VisualElement Panel(string name, Slot slot, When when = When.Always, string uss = null)
         {
@@ -67,8 +82,40 @@ namespace Casino.Tycoon
         }
         /// Panelle işin bitti, kaldır.
         public void Drop(VisualElement p) { timed.RemoveAll(t => t.e == p); p.RemoveFromHierarchy(); }
-        /// Sol menüye düğme ekler: hud.MenuButton(Ico.People, "Staff", OpenStaff)
-        public VisualElement MenuButton(Ico icon, string text, Action act, When when = When.Day) { acts[text] = act; var b = Hud.Btn(icon, text, act, null, "he-menu"); menu.Add(b); timed.Add((b, when)); ShowTimed(); return b; }
+
+        /// Gündüz menüsü düğmesi: kullanım sıklığına göre dört alana dağıtılır (#674).
+        /// Çocuk 0 ikon, çocuk 1 metin etiketi kalır (CityMap, RoomPanel ve galeriler buna bakar).
+        public VisualElement MenuButton(Ico icon, string text, Action act, When when = When.Day)
+        {
+            acts[text] = act;
+            string zone = GaugeInfo.MenuZoneOf(text);
+            string extra = zone switch
+            {
+                "map" => "he-menu he-map-btn",
+                "rank" => "he-menu he-rank-btn",
+                "last" => "he-menu he-last-btn",
+                _ => "he-menu he-dock-btn"
+            };
+            var b = Hud.Btn(icon, text, act, null, extra);
+            VisualElement host = zone switch
+            {
+                "map" => mapBox,
+                "rank" => rankBox,
+                "last" => lastBox,
+                _ => dock
+            };
+            if (zone == "dock")
+            {
+                var badge = Hud.Text("", "he-badge");
+                Show(badge, false);
+                b.Add(badge);
+                badges[text] = badge;
+            }
+            host.Add(b);
+            timed.Add((b, when));
+            ShowTimed();
+            return b;
+        }
 
         readonly Dictionary<string, Action> acts = new();
         /// Menüdeki düğmeye basılmış gibi: başka bir panel o pencereyi böyle açar.
@@ -86,8 +133,8 @@ namespace Casino.Tycoon
 
         public bool WindowOpen => windowOf != null;
 
-        /// Menü, sayfa ya da pencere açıkken salon tuşları çalışmaz.
-        public bool Blocks => title != null || scrim != null || PauseMenu.On || Narrator.Busy || SaveUI.ModalOpen;
+        /// Menü, sayfa, fotoğraf modu ya da pencere açıkken salon tuşları çalışmaz.
+        public bool Blocks => title != null || scrim != null || PauseMenu.On || Narrator.Busy || SaveUI.ModalOpen || PhotoMode.On;
 
         public static VisualElement Box(string cls, VisualElement parent, bool pick = false) { var e = new VisualElement { pickingMode = pick ? PickingMode.Position : PickingMode.Ignore }; foreach (var c in cls.Split(' ')) e.AddToClassList(c); parent?.Add(e); return e; }
         static void Show(VisualElement e, bool on) => e.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
@@ -96,36 +143,172 @@ namespace Casino.Tycoon
         // ---------- oyun açılınca ----------
         internal void BeginGame(Game g)
         {
-            EndGame(); HideMenu(); Bar(); menu = Box("he-side", layer); right = Box("he-right", layer); var row = Box("bottom-mid he-bottom", layer); bottom = Box("he-slot", row); OpenButton(row); g.Changed += (stat, amount, _) => { Values(); Flash(stat, amount); }; foreach (var s in g.Systems) s.BuildUI(this);
-        }
-        internal void EndGame() { layer.Clear(); timed.Clear(); scrim = title = top = tip = open = null; windowOf = null; }
+            EndGame(); HideMenu(); Bar();
+            // Sol alt: üstte sıralama, altında büyük şehir haritası kartı.
+            menu = Box("he-side", layer);
+            rankBox = Box("he-rank-slot", menu);
+            mapBox = Box("he-map-slot", menu);
+            // Alt orta: Rooms / Staff / Venue / Loans / Career rozetli gündüz çubuğu.
+            dock = Box("he-dock", layer);
+            right = Box("he-right", layer);
+            // Alt alan: sağ altta Last night + Open the doors, gece alt ortada Slot.Bottom panelleri.
+            var row = Box("he-bottom", layer);
+            bottom = Box("he-slot", row);
+            actions = Box("he-actions", row);
+            lastBox = Box("he-last-slot", actions);
+            OpenButton(actions);
 
+            ApplyVenueTheme(g.Venue?.tier ?? 1);
+            g.Changed += (stat, amount, _) => { Values(); UpdateBadges(); Flash(stat, amount); };
+            foreach (var s in g.Systems) s.BuildUI(this);
+            UpdateBadges();
+        }
+        internal void EndGame()
+        {
+            layer.Clear(); timed.Clear(); badges.Clear();
+            scrim = title = top = tip = open = menu = rankBox = mapBox = dock = actions = lastBox = right = bottom = null;
+            meterNight = meterRep = meterHeat = meterJoy = meterGuests = null; trustSegs = null; joyFace = null; trustScale = null;
+            windowOf = null;
+            ClearVenueTheme();
+        }
+
+        void ClearVenueTheme()
+        {
+            if (layer == null || themeClass == null) return;
+            layer.RemoveFromClassList(themeClass);
+            themeClass = null;
+        }
+
+        void ApplyVenueTheme(int tier)
+        {
+            if (layer == null) return;
+            string next = GaugeInfo.VenueTheme(tier);
+            if (next == themeClass) return;
+            ClearVenueTheme();
+            themeClass = next;
+            layer.AddToClassList(themeClass);
+        }
+
+        // ---------- üst çubuk ----------
         void Bar()
         {
-            top = Box("topbar", layer); var p = Box("panel stats", top, true); Label Stat(string name, out Label value, bool last = false) { var s = Box("stat he-stat" + (last ? " last" : ""), p); var n = Hud.Text(name, "stat-name"); s.Add(n); s.Add(value = Hud.Text("", "stat-value")); return n; }
-            VisualElement Meter(Label under, string cls) => Box("meter-fill " + cls, Box("meter", under.parent));
-            nightName = Stat("NIGHT", out night); Stat("CASH", out cash); Stat("REPUTATION", out rep); meterRep = Meter(rep, "gold"); Stat("HEAT", out heat); meterHeat = Meter(heat, "bad"); Stat("SATISFACTION", out joy); meterJoy = Meter(joy, "good"); Stat("CUSTOMER TRUST", out trust, true);
+            top = Box("topbar", layer);
+            var p = Box("panel stats he-topbar", top, true);
+
+            VisualElement StatBox(string name, VisualElement icon, out Label nameLabel, out Label valueLabel, out Label stateLabel, bool withState = false, bool last = false)
+            {
+                var s = Box("stat he-stat" + (last ? " last" : ""), p);
+                var head = Box("he-stat-head", s);
+                if (icon != null) { icon.AddToClassList("he-gauge-ico"); head.Add(icon); }
+                nameLabel = Hud.Text(name, "stat-name");
+                head.Add(nameLabel);
+                var valRow = Box("he-stat-row", s);
+                valueLabel = Hud.Text("", "stat-value");
+                valRow.Add(valueLabel);
+                stateLabel = null;
+                if (withState) { stateLabel = Hud.Text("", "he-state"); valRow.Add(stateLabel); }
+                return s;
+            }
+
+            VisualElement PlainMeter(VisualElement parent, string cls) => Box("meter-fill " + cls, Box("meter", parent));
+
+            VisualElement ZonedMeter(VisualElement parent, float[] thresholds, string[] zoneClasses, string fillCls)
+            {
+                var track = Box("meter he-zoned", parent);
+                var bg = Box("he-zones", track);
+                float prev = 0;
+                for (int i = 0; i < zoneClasses.Length; i++)
+                {
+                    float end = i < thresholds.Length ? thresholds[i] : 100f;
+                    var z = Box("he-zone " + zoneClasses[i], bg);
+                    z.style.left = Length.Percent(prev);
+                    z.style.width = Length.Percent(Mathf.Max(0, end - prev));
+                    prev = end;
+                }
+                var fill = Box("meter-fill " + fillCls, track);
+                foreach (float t in thresholds)
+                {
+                    var tick = Box("he-tick", track);
+                    tick.style.left = Length.Percent(t);
+                }
+                return fill;
+            }
+
+            // 1. NIGHT (ay + ilerleme çubuğu)
+            var nightBox = StatBox("NIGHT", new Icon(Ico.Moon, 20), out nightName, out night, out _);
+            meterNight = PlainMeter(nightBox, "gold");
+
+            // 2. CASH (fiş yığını / sikke)
+            StatBox("CASH", new Icon(Ico.Coin, 20), out _, out cash, out _);
+
+            // 3. REPUTATION (yıldız)
+            var repBox = StatBox("REPUTATION", new Icon(Ico.Star, 20), out _, out rep, out _);
+            meterRep = PlainMeter(repBox, "gold");
+
+            // 4. HEAT (çalar + 30/60/80 bölgeli çubuk + metin durumu)
+            var heatBox = StatBox("HEAT", new Icon(Ico.Alarm, 20), out _, out heat, out heatState, withState: true);
+            meterHeat = ZonedMeter(heatBox, GaugeInfo.HeatThresholds, new[] { "hz0", "hz1", "hz2", "hz3" }, "bad");
+
+            // 5. SATISFACTION (3 yüz + 60/78 bölgeli çubuk + metin durumu)
+            joyFace = new FaceGlyph(20);
+            var joyBox = StatBox("SATISFACTION", joyFace, out _, out joy, out joyState, withState: true);
+            meterJoy = ZonedMeter(joyBox, GaugeInfo.JoyThresholds, new[] { "jz0", "jz1", "jz2" }, "good");
+
+            // 6. CUSTOMER TRUST (terazi + 3 parçalı çubuk)
+            trustScale = new ScaleGlyph(20);
+            var trustBox = StatBox("CUSTOMER TRUST", trustScale, out _, out trust, out _);
+            var segRow = Box("he-trust-segs", trustBox);
+            trustSegs = new VisualElement[3];
+            for (int i = 0; i < 3; i++) trustSegs[i] = Box("he-trust-seg", segRow);
+
+            // 7. GUESTS (misafir / koltuk sayacı)
+            var guestsBox = StatBox("GUESTS", new Icon(Ico.Guest, 20), out _, out guests, out _, last: true);
+            meterGuests = PlainMeter(guestsBox, "good");
+
             tip = Box("he-tip", layer); tip.Add(Hud.Text("", "he-tip-text")); HideTip();
-            foreach (var (stat, name, about) in Gauges) Explain(ValueOf(stat).parent, stat, $"{name}: {about}");
+            foreach (var (stat, name, about) in Gauges) Explain(GaugeBoxOf(stat), stat, $"{name}: {about}");
+            ExplainCustom(guestsBox, "gauge Guests", "Guests: people inside tonight and open game seats. More seats let more guests play.");
         }
+
         Label ValueOf(Stat stat) => stat switch { Stat.Reputation => rep, Stat.Heat => heat, Stat.Satisfaction => joy, _ => trust };
+        VisualElement GaugeBoxOf(Stat stat) => stat == Stat.Cash ? cash.parent.parent : ValueOf(stat).parent.parent;
+
         /// Fare göstergenin üzerindeyken altında tek cümle durur.
         void Explain(VisualElement gauge, Stat stat, string text)
         {
             gauge.pickingMode = PickingMode.Position; gauge.name = "gauge " + stat;
             gauge.RegisterCallback<PointerEnterEvent>(_ =>
             {
-                const float wide = 380; Rect at = layer.WorldToLocal(gauge.worldBound), bar = layer.WorldToLocal(gauge.parent.worldBound);
-                tip.Q<Label>().text = stat == Stat.Heat && G != null ? text + RaidRisk.Tip(G) : text; tip.style.width = wide; tip.style.left = Mathf.Clamp(at.center.x - wide / 2, bar.xMin, bar.xMax - wide); tip.style.top = bar.yMax + 8; tip.BringToFront(); Show(tip, true);
+                ShowTip(gauge, stat == Stat.Heat && G != null ? text + RaidRisk.Tip(G) : text);
             });
             gauge.RegisterCallback<PointerLeaveEvent>(_ => HideTip());
         }
+
+        void ExplainCustom(VisualElement gauge, string name, string text)
+        {
+            gauge.pickingMode = PickingMode.Position; gauge.name = name;
+            gauge.RegisterCallback<PointerEnterEvent>(_ => ShowTip(gauge, text));
+            gauge.RegisterCallback<PointerLeaveEvent>(_ => HideTip());
+        }
+
+        void ShowTip(VisualElement gauge, string text)
+        {
+            const float wide = 380;
+            Rect at = layer.WorldToLocal(gauge.worldBound), bar = layer.WorldToLocal(gauge.parent.worldBound);
+            tip.Q<Label>().text = text;
+            tip.style.width = wide;
+            tip.style.left = Mathf.Clamp(at.center.x - wide / 2, bar.xMin, Mathf.Max(bar.xMin, bar.xMax - wide));
+            tip.style.top = bar.yMax + 8;
+            tip.BringToFront();
+            Show(tip, true);
+        }
+
         readonly Dictionary<Stat, IVisualElementScheduledItem> flashes = new();
         /// Gösterge bir an parlar. Gecenin küçük damlaları ve masaların kazancı saymaz: yoksa çubuk hiç durmazdı.
         void Flash(Stat stat, float amount)
         {
             if (top == null || G == null || G.Skipping || Mathf.Abs(amount) < 1 || stat == Stat.Cash && G.Phase != Phase.Day && G.Find<Events>()?.Card == null) return;
-            var gauge = stat == Stat.Cash ? cash.parent : ValueOf(stat).parent; bool good = new StatChange { stat = stat, amount = amount > 0 ? 1 : -1 }.Good;
+            var gauge = GaugeBoxOf(stat); bool good = new StatChange { stat = stat, amount = amount > 0 ? 1 : -1 }.Good;
             gauge.EnableInClassList("flash-good", good); gauge.EnableInClassList("flash-bad", !good);
             if (flashes.TryGetValue(stat, out var old)) old.Pause();
             flashes[stat] = gauge.schedule.Execute(() => { gauge.RemoveFromClassList("flash-good"); gauge.RemoveFromClassList("flash-bad"); }); flashes[stat].ExecuteLater(FlashTime);
@@ -134,21 +317,138 @@ namespace Casino.Tycoon
         /// Sağ üst köşedeki düğmelerin kapladığı en: kutu, kenar boşluğu ve ara.
         const float CornerWide = 350;
         void HideTip() { if (tip != null) Show(tip, false); }
-        void OpenButton(VisualElement row)
+
+        void OpenButton(VisualElement host)
         {
-            open = Box("open he-ready", row, true); open.Add(new Icon(Ico.Door, 30)); var t = Box("open-text", open); t.Add(Hud.Text("Open the doors", "open-title")); t.Add(openSub = Hud.Text("", "open-sub"));
+            open = Box("open he-ready", host, true); open.Add(new Icon(Ico.Door, 30)); var t = Box("open-text", open); t.Add(Hud.Text("Open the doors", "open-title")); t.Add(openSub = Hud.Text("", "open-sub"));
             open.RegisterCallback<ClickEvent>(_ => { if (G.WhyClosed() is { } why) { Sfx.Play("no"); Hud.I.Toast(why); } else if (!G.PressOpen()) { Sfx.Play("click"); Door(); } });
         }
 
         void Values()
         {
-            if (top == null || G == null) return; rep.text = G.Get(Stat.Reputation).ToString("0"); heat.text = G.Get(Stat.Heat).ToString("0"); joy.text = G.Get(Stat.Satisfaction).ToString("0"); trust.text = G.Trust.ToString();
-            meterRep.style.width = Length.Percent(G.Get(Stat.Reputation)); meterHeat.style.width = Length.Percent(G.Get(Stat.Heat)); meterJoy.style.width = Length.Percent(G.Get(Stat.Satisfaction)); trust.EnableInClassList("he-low", G.Trust == TrustLevel.Low);
+            if (top == null || G == null) return;
+            float repVal = G.Get(Stat.Reputation), heatVal = G.Get(Stat.Heat), joyVal = G.Get(Stat.Satisfaction);
+
+            rep.text = repVal.ToString("0");
+            meterRep.style.width = Length.Percent(repVal);
+
+            // Heat: sayı + durum yazısı + bölge rengi
+            int hz = GaugeInfo.HeatZone(heatVal);
+            heat.text = heatVal.ToString("0");
+            heatState.text = GaugeInfo.HeatState(heatVal);
+            heatState.EnableInClassList("he-low", hz >= 2);
+            meterHeat.style.width = Length.Percent(heatVal);
+            for (int i = 0; i < 4; i++) meterHeat.EnableInClassList("hz" + i, hz == i);
+
+            // Satisfaction: 3 yüz + sayı + durum yazısı + bölge rengi
+            int jz = GaugeInfo.JoyZone(joyVal);
+            joy.text = joyVal.ToString("0");
+            joyState.text = GaugeInfo.JoyState(joyVal);
+            joyState.EnableInClassList("he-low", jz == 0);
+            meterJoy.style.width = Length.Percent(joyVal);
+            for (int i = 0; i < 3; i++) meterJoy.EnableInClassList("jz" + i, jz == i);
+            joyFace?.SetMood(jz);
+
+            // Customer trust: terazi + 3 parça
+            var tl = G.Trust;
+            trust.text = tl.ToString();
+            trust.EnableInClassList("he-low", tl == TrustLevel.Low);
+            trustScale?.SetLevel(tl);
+            int segs = GaugeInfo.TrustSegments(tl);
+            if (trustSegs != null)
+                for (int i = 0; i < trustSegs.Length; i++)
+                {
+                    bool on = i < segs;
+                    trustSegs[i].EnableInClassList("on", on);
+                    trustSegs[i].EnableInClassList("low", on && tl == TrustLevel.Low);
+                    trustSegs[i].EnableInClassList("mid", on && tl == TrustLevel.Medium);
+                    trustSegs[i].EnableInClassList("high", on && tl == TrustLevel.High);
+                }
+
+            UpdateGuests();
+        }
+
+        void UpdateGuests()
+        {
+            if (guests == null || G == null) return;
+            (cachedInside, cachedSeats) = GaugeInfo.GuestsNow(G);
+            guests.text = $"{cachedInside}/{cachedSeats}";
+            float pct = cachedSeats > 0 ? Mathf.Clamp01((float)cachedInside / cachedSeats) * 100f : 0f;
+            meterGuests.style.width = Length.Percent(pct);
+            meterGuests.EnableInClassList("gold", cachedSeats > 0 && cachedInside >= cachedSeats);
+            meterGuests.EnableInClassList("good", cachedSeats == 0 || cachedInside < cachedSeats);
+        }
+
+        /// Alt çubuktaki yönetim düğmelerinin canlı rozetlerini günceller.
+        void UpdateBadges()
+        {
+            if (G == null || G.Venue == null || badges.Count == 0) return;
+
+            void SetBadge(string key, string text, string kind = null)
+            {
+                if (!badges.TryGetValue(key, out var b) || b == null) return;
+                bool show = !string.IsNullOrEmpty(text);
+                Show(b, show);
+                if (!show) return;
+                b.text = text;
+                b.EnableInClassList("warn", kind == "warn");
+                b.EnableInClassList("good", kind == "good");
+            }
+
+            if (G.Find<Staff>() is { } staff)
+            {
+                int empty = staff.EmptyTables().Count;
+                if (empty > 0) SetBadge("Staff", empty.ToString(), "warn");
+                else if (staff.All.Count > 0) SetBadge("Staff", staff.All.Count.ToString());
+                else SetBadge("Staff", null);
+            }
+
+            if (G.Find<Rooms>() is { } rooms)
+            {
+                int owned = G.Venue.hall.rooms.Count, limit = Rooms.Limit;
+                bool canBuy = false;
+                foreach (var r in Rooms.OnSale)
+                {
+                    if (Rooms.Has(r.kind)) continue;
+                    var sizes = r.outside ? new float[] { 0 } : Rooms.Sizes(r.kind);
+                    foreach (float w in sizes) if (rooms.WhyNot(r, w) == null) { canBuy = true; break; }
+                    if (canBuy) break;
+                }
+                SetBadge("Rooms", limit > 0 ? $"{owned}/{limit}" : null, canBuy ? "good" : null);
+            }
+
+            int broken = 0;
+            foreach (var d in G.Venue.hall.items) if (Wear.IsBroken(d)) broken++;
+            if (broken > 0) SetBadge("Venue", broken.ToString(), "warn");
+            else if (G.Find<Renovation>() is { } reno)
+            {
+                int ready = 0;
+                foreach (var r in VenueNumbers.Renovations) if (!Renovation.Has(r.kind) && reno.WhyNot(r) == null) ready++;
+                SetBadge("Venue", ready > 0 ? ready.ToString() : null, ready > 0 ? "good" : null);
+            }
+            else SetBadge("Venue", null);
+
+            if (G.Find<Debt>() is { } debt)
+            {
+                var bank = debt.Of(Lender.Bank);
+                var shark = debt.Of(Lender.Shark);
+                int count = (bank.left > 0 ? 1 : 0) + (shark.left > 0 ? 1 : 0);
+                bool missed = bank.misses > 0 || shark.misses > 0;
+                SetBadge("Loans", count > 0 ? count.ToString() : null, missed ? "warn" : null);
+            }
         }
 
         internal void PhaseChanged()
         {
-            ClearPage(); HideTip(); windowOf = null; cashShown = G.Cash; Values(); ShowTimed(); Show(top, G.Phase is not (Phase.Report or Phase.Over)); Show(open, G.Phase == Phase.Day); open.parent.style.translate = new Translate(0, 0); if (!GameMode.FullScreen) return;
+            ClearPage(); HideTip(); windowOf = null; cashShown = G.Cash;
+            ApplyVenueTheme(G.Venue?.tier ?? 1);
+            Values(); UpdateBadges(); ShowTimed();
+            Show(top, G.Phase is not (Phase.Report or Phase.Over));
+            Show(open, G.Phase == Phase.Day);
+            Show(menu, G.Phase == Phase.Day && !GameMode.FullScreen);
+            Show(dock, G.Phase == Phase.Day && !GameMode.FullScreen);
+            Show(actions, G.Phase == Phase.Day && !GameMode.FullScreen);
+            if (!GameMode.FullScreen) return;
             var page = Page("he-dim"); foreach (var s in G.Systems) if (s.DrawPage(G.Phase, page)) return;
             if (G.Phase == Phase.Map) CorePages.Map(page); else if (G.Phase == Phase.Report) CorePages.Report(page, G.Report); else CorePages.Over(page);
         }
@@ -179,24 +479,65 @@ namespace Casino.Tycoon
         void Door()
         {
             var (text, look) = DoorLine(G); openSub.text = text; openSub.EnableInClassList("he-warn", look == DoorLook.Warn);
-            open.EnableInClassList("he-ready", look is DoorLook.Ready or DoorLook.Warn); open.EnableInClassList("he-ask", look == DoorLook.Ask); open.EnableInClassList("he-shut", look == DoorLook.Shut); Aside();
+            open.EnableInClassList("he-ready", look is DoorLook.Ready or DoorLook.Warn); open.EnableInClassList("he-ask", look == DoorLook.Ask); open.EnableInClassList("he-shut", look == DoorLook.Shut); LayoutZones();
         }
-        /// Satır uzunsa ya da yazı büyükse düğme iki köşe kutusunun arasına kayar. İlk gecenin rehberi sağında durduğu için o gün sola yaslanır.
-        void Aside()
+
+        /// Dağıtılmış gündüz bölgelerini dükkân çekmecesine, yan panele ve köşe kutularına değmeyecek biçimde hizalar (#674).
+        void LayoutZones()
         {
-            if (layer.parent.Q(className: "bl") is not { } l || layer.parent.Q(className: "br") is not { } r || !(open.layout.width > 0)) return;
-            const float gap = 12; float least = l.layout.xMax + gap - open.layout.xMin, most = r.layout.xMin - gap - open.layout.xMax;
-            float to = least > most ? (least + most) / 2 : G.Find<FirstNight>()?.Guiding == true ? Mathf.Min(least, 0) : Mathf.Clamp(0, least, most);
-            open.parent.style.translate = new Translate(to, 0);
+            if (layer == null || layer.parent == null || !(layer.layout.height > 1)) return;
+            float dockTop = Hud.I ? Hud.I.DockTop : 0f;
+            float lift = dockTop > 1 ? Mathf.Max(98f, layer.layout.height - dockTop + 12f) : 98f;
+
+            if (menu != null) menu.style.bottom = lift;
+            if (actions != null)
+            {
+                actions.style.bottom = lift;
+                actions.style.right = Hud.I && Hud.I.SideOpen ? 366f : 20f;
+            }
+            if (dock != null && layer.parent.Q(className: "bl") is { } bl && layer.parent.Q(className: "br") is { } br && bl.layout.width > 1 && br.layout.width > 1)
+            {
+                float leftEdge = bl.layout.xMax + 10f;
+                float rightEdge = br.layout.xMin - 10f;
+                float avail = Mathf.Max(0f, rightEdge - leftEdge);
+                dock.style.left = leftEdge;
+                dock.style.width = avail;
+            }
         }
 
         void Update()
         {
-            if (G == null || top == null) return; float c = G.Cash; cashShown = Mathf.Abs(c - cashShown) < 1 ? c : Mathf.Lerp(cashShown, c, 1 - Mathf.Exp(-9 * Time.unscaledDeltaTime)); cash.text = Lang.Money(cashShown); cash.EnableInClassList("he-low", cashShown < 0);
-            bool dark = G.Phase is Phase.Night or Phase.Closing; nightName.text = dark ? $"NIGHT {G.Night}" : "NIGHT"; night.text = dark ? G.ClockText : G.Core.endless ? $"{G.Night}" : $"{G.Night} / {Tuning.Nights}"; right.style.right = Hud.I.SideOpen ? 366 : 20; Show(right, !Hud.I.HelpOpen); // yardım penceresinin üstüne binmesin
-            float crowd = top[0].layout.width + 2 * CornerWide - top.layout.width; top.style.paddingRight = crowd > 0 ? Mathf.Min(crowd, CornerWide) : 0; // dar ekranda ya da büyük yazıda çubuk köşe düğmelerine değmeden sola kayar
-            if (G.Phase == Phase.Day && Time.frameCount % 10 == 0) Door();
-            var kb = Keyboard.current; if (kb == null || PauseMenu.On || Narrator.Busy) return; if (G.Phase == Phase.Report && kb.enterKey.wasPressedThisFrame) G.NextDay(); else if (windowOf != null && kb.escapeKey.wasPressedThisFrame) CloseWindow();
+            if (G == null || top == null) return;
+            ApplyVenueTheme(G.Venue?.tier ?? 1);
+            float c = G.Cash; cashShown = Mathf.Abs(c - cashShown) < 1 ? c : Mathf.Lerp(cashShown, c, 1 - Mathf.Exp(-9 * Time.unscaledDeltaTime)); cash.text = Lang.Money(cashShown); cash.EnableInClassList("he-low", cashShown < 0);
+            bool dark = G.Phase is Phase.Night or Phase.Closing;
+            nightName.text = dark ? $"NIGHT {G.Night}" : "NIGHT";
+            night.text = dark ? G.ClockText : G.Core.endless ? $"{G.Night}" : $"{G.Night} / {Tuning.Nights}";
+            if (meterNight != null)
+            {
+                float nightPct = dark ? Mathf.Clamp01(G.Clock / Tuning.NightLength) * 100f : G.Core.endless ? 100f : Mathf.Clamp01((float)G.Night / Tuning.Nights) * 100f;
+                meterNight.style.width = Length.Percent(nightPct);
+            }
+
+            right.style.right = Hud.I.SideOpen ? 366 : 20;
+            Show(right, !Hud.I.HelpOpen); // yardım penceresinin üstüne binmesin
+            float corner = Hud.I ? Hud.I.TopRightWidth : CornerWide;
+            float crowd = top[0].layout.width + 2 * corner - top.layout.width;
+            top.style.paddingRight = crowd > 0 ? Mathf.Min(crowd, corner) : 0; // dar ekranda ya da büyük yazıda çubuk köşe düğmelerine değmeden sola kayar
+
+            if (G.Phase == Phase.Day)
+            {
+                LayoutZones();
+                if (Time.frameCount % 10 == 0) { Door(); UpdateBadges(); UpdateGuests(); }
+            }
+            else if (dark && Time.frameCount % 12 == 0)
+            {
+                UpdateGuests();
+            }
+
+            var kb = Keyboard.current; if (kb == null || PauseMenu.On || Narrator.Busy || PhotoMode.On) return;
+            if (G.Phase == Phase.Report && kb.enterKey.wasPressedThisFrame) G.NextDay();
+            else if (windowOf != null && kb.escapeKey.wasPressedThisFrame) CloseWindow();
         }
 
         // ---------- ana menü ----------
@@ -213,6 +554,75 @@ namespace Casino.Tycoon
 #else
             Application.Quit();
 #endif
+        }
+
+        // ---------- özel gösterge çizimleri (Icon enum'una dokunmadan) ----------
+        /// Memnuniyet için üç yüz: üzgün (<60), düz (60-78), gülen (>78).
+        class FaceGlyph : VisualElement
+        {
+            int mood = 1;
+            public FaceGlyph(float size)
+            {
+                pickingMode = PickingMode.Ignore;
+                style.width = style.height = size;
+                style.flexShrink = 0;
+                generateVisualContent += Draw;
+            }
+            public void SetMood(int m) { if (mood == m) return; mood = m; MarkDirtyRepaint(); }
+            void Draw(MeshGenerationContext c)
+            {
+                var p = c.painter2D;
+                float s = contentRect.width / 24f;
+                Vector2 V(float x, float y) => new(x * s, y * s);
+                Color face = mood == 0 ? new Color32(0xD9, 0x4A, 0x56, 0xFF) : mood == 2 ? new Color32(0x2F, 0x9E, 0x60, 0xFF) : new Color32(0xD6, 0x99, 0x29, 0xFF);
+                Color ink = new Color32(0x1B, 0x24, 0x2E, 0xFF);
+                p.fillColor = face; p.BeginPath(); p.Arc(V(12, 12), 10f * s, 0, 360); p.Fill();
+                p.strokeColor = ink; p.fillColor = ink; p.lineWidth = 1.9f * s; p.lineCap = LineCap.Round;
+                p.BeginPath(); p.Arc(V(8.5f, 9.5f), 1.45f * s, 0, 360); p.Fill();
+                p.BeginPath(); p.Arc(V(15.5f, 9.5f), 1.45f * s, 0, 360); p.Fill();
+                p.BeginPath();
+                if (mood == 0) p.Arc(V(12, 18.6f), 4.2f * s, 212, 328);
+                else if (mood == 2) p.Arc(V(12, 13.4f), 4.4f * s, 25, 155);
+                else { p.MoveTo(V(8.2f, 15.6f)); p.LineTo(V(15.8f, 15.6f)); }
+                p.Stroke();
+            }
+        }
+
+        /// Müşteri güveni için terazi: düşükte sola eğik kırmızı, ortada düz, yüksekte altın.
+        class ScaleGlyph : VisualElement
+        {
+            TrustLevel level = TrustLevel.Medium;
+            public ScaleGlyph(float size)
+            {
+                pickingMode = PickingMode.Ignore;
+                style.width = style.height = size;
+                style.flexShrink = 0;
+                generateVisualContent += Draw;
+            }
+            public void SetLevel(TrustLevel l) { if (level == l) return; level = l; MarkDirtyRepaint(); }
+            void Draw(MeshGenerationContext c)
+            {
+                var p = c.painter2D;
+                float s = contentRect.width / 24f;
+                Vector2 V(float x, float y) => new(x * s, y * s);
+                Color col = level == TrustLevel.Low ? new Color32(0xD9, 0x4A, 0x56, 0xFF)
+                    : level == TrustLevel.High ? new Color32(0xE0, 0xA8, 0x32, 0xFF)
+                    : resolvedStyle.color;
+                p.strokeColor = col; p.fillColor = col; p.lineWidth = 2.1f * s; p.lineCap = LineCap.Round; p.lineJoin = LineJoin.Round;
+                float tilt = level == TrustLevel.Low ? 2.2f : 0f;
+                // direk ve taban
+                p.BeginPath(); p.MoveTo(V(12, 4)); p.LineTo(V(12, 20)); p.Stroke();
+                p.BeginPath(); p.MoveTo(V(7, 20)); p.LineTo(V(17, 20)); p.Stroke();
+                // kol
+                p.BeginPath(); p.MoveTo(V(4.5f, 7.5f + tilt)); p.LineTo(V(19.5f, 7.5f - tilt)); p.Stroke();
+                // sol ve sağ kefeler
+                void Pan(float x, float y)
+                {
+                    p.BeginPath(); p.MoveTo(V(x, y)); p.LineTo(V(x - 2.6f, y + 5.2f)); p.LineTo(V(x + 2.6f, y + 5.2f)); p.ClosePath(); p.Stroke();
+                }
+                Pan(5.2f, 7.5f + tilt);
+                Pan(18.8f, 7.5f - tilt);
+            }
         }
     }
 }

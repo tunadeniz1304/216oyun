@@ -26,6 +26,8 @@ namespace Casino.Tycoon
     /// Bu gece baskın gelirse ne olur? Kapı düğmesi ve ısı göstergesi buradan yazar (#539).
     public static class RaidRisk
     {
+        /// Isı çubuğundaki baskın eşik çizgileri (30 / 60 / 80), tek kaynaktan gelir (#674).
+        public static float[] Thresholds => PoliceNumbers.RaidThresholds;
         /// Bu gecenin baskın şansı, söylentinin çarpanıyla (5.3). İlk gecelerde ve bu gece baskın atlatıldıysa 0.
         public static float Chance(Game g) =>
             g.Venue == null || g.Night <= PoliceNumbers.SafeNights || g.Find<Police>()?.Raided == true ? 0 :

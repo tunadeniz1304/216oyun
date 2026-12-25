@@ -67,7 +67,7 @@ namespace Casino.Tycoon
         }
 
         /// Esc'i bekleyen başka bir şey var mı? Varsa önce o kapanır.
-        static bool EscTaken => VenueIntro.Playing || Narrator.Busy || TycoonHud.I.WindowOpen || Hud.I.HelpOpen || Hud.I.SideOpen || BuildController.I.mode != BuildController.Mode.Idle || BuildController.I.selected;
+        static bool EscTaken => VenueIntro.Playing || Narrator.Busy || TycoonHud.I.WindowOpen || Hud.I.HelpOpen || Hud.I.SideOpen || BuildController.I.mode != BuildController.Mode.Idle || BuildController.I.selected || PhotoMode.On;
 
         void FitText()
         {
