@@ -125,10 +125,10 @@ namespace Casino.Tests
             Put("aircon"); Put("neon"); Put("jukebox"); Put("sofa"); // bozulanlar 2100
             int cash = g.Cash;
             Pass(1); Assert.AreEqual(cash, g.Cash);
-            wear.SetFund(2); Assert.AreEqual(10, wear.FundTonight, "2100'ün binde beşi");
-            Pass(1); Assert.AreEqual(cash - 10, g.Cash);
+            wear.SetFund(2); Assert.AreEqual(5, wear.FundTonight, "2100'ün on binde yirmi beşi");
+            Pass(1); Assert.AreEqual(cash - 5, g.Cash);
             Assert.AreEqual("Maintenance", g.Report.lines.Single(l => l.stat == Stat.Cash).why);
-            wear.SetFund(1); Assert.AreEqual(5, wear.FundTonight);
+            wear.SetFund(1); Assert.AreEqual(3, wear.FundTonight);
             g.Venue.hall.items.Clear(); Assert.AreEqual(0, wear.FundTonight, "bozulacak bir şey yok");
             g.OpenNight(); Assert.AreEqual("Only by day", wear.SetFund(0)); Assert.AreEqual(1, wear.Level);
         }

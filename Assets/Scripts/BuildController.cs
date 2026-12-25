@@ -62,8 +62,8 @@ namespace Casino
         public void RememberFor(string key) { if (key != lastKey || Time.unscaledTime - lastTime > 1.2f) W.Remember(); lastKey = key; lastTime = Time.unscaledTime; }
 
         // ---------- aynı türün hepsi (#440) ----------
-        /// Hepsine verilen seçenek: neonun yazısı, tablonun resmi, halının biçimi, slotun oyunu. Lavabo klozet olmasın, kamera dönmesin diye öbür seçenekler kopyalanmaz.
-        static bool Shared(ItemDef d) => d.variantLabel is "Yazı" or "Resim" or "Biçim" or "Oyun";
+        /// Hepsine verilen seçenek: yazı, resim, biçim, oyun, masanın oturması ile bitki ve kasanın türü. Lavabo klozet olmasın, kamera dönmesin diye onlar kopyalanmaz.
+        static bool Shared(ItemDef d) => d.key is not ("wc" or "camera") && d.variantLabel is "Yazı" or "Resim" or "Biçim" or "Oyun" or "Oturma" or "Tür";
         /// Seçilinin rengi, kuralı ve yazısı ya da resmi aynı türün hepsine verilebilir mi? Yalnız House Edge'de, gündüz, salonda eşi varken.
         public bool HasTwins => GameMode.HouseEdge && GameMode.Building && mode == Mode.Idle && selected && (selected.def.a != null || selected.def.b != null || Shared(selected.def) || Tycoon.HouseEdge.Of(selected.data.type) != null) && W.data.items.Exists(i => i.type == selected.data.type && i.id != selected.data.id);
         /// Seçiliye uymayan eşlerin yeni hâlleri. Hepsi uyuyorsa boş.
@@ -78,13 +78,13 @@ namespace Casino
 
         public void BeginMove(bool drag) { if (!GameMode.Building || !selected || mode != Mode.Idle) return; if (selected.def.wall && W.WallsDown) W.ToggleWalls(); original = selected.data.Clone(); ghost = selected; ghost.SetPickable(false); moveByDrag = drag; mode = Mode.Move; if (!drag) grabOffset = Vector2.zero; Sfx.Play("lift"); SelectionChanged?.Invoke(); }
         public void Duplicate() { if (!GameMode.Building || !selected || mode != Mode.Idle) return; if (Kept(Tycoon.Trophies.Only)) return; var d = selected.data.Clone(); d.id = 0; if (Refused(d)) return; Select(null); if (Catalog.Get(d.type).wall && W.WallsDown) W.ToggleWalls(); StartGhost(d); }
-        public void Delete() { if (mode == Mode.Place) { Cancel(); return; } if (!selected || !GameMode.Building || Kept(Tycoon.Trophies.Stays)) return; if (mode == Mode.Move) Cancel(); int id = selected.data.id; Select(null); W.Remove(id); Sfx.Play("remove"); }
+        public void Delete() { if (mode == Mode.Place) { Cancel(); return; } if (!selected || !GameMode.Building || Kept(Tycoon.Trophies.Stays)) return; if (Tycoon.TableWarnings.WhyNotDelete(selected.data, W.data) is { } why) { Sfx.Play("no"); if (Hud.I) Hud.I.Toast(why); return; } if (mode == Mode.Move) Cancel(); int id = selected.data.id; Select(null); W.Remove(id); Sfx.Play("remove"); }
 
         public void Cancel()
         {
             Tycoon.Decorating.Stop();
             if (mode == Mode.Place) { Destroy(ghost.gameObject); } else if (mode == Mode.Move) { var (p, r) = W.Pose(original); ghost.Set(Home(original), p, r, false); ghost.SetPickable(true); W.Repose(); }
-            ghost = null; mode = Mode.Idle; problem = null; mark.Hide(); SelectionChanged?.Invoke();
+            ghost = null; mode = Mode.Idle; problem = null; if (mark) mark.Hide(); SelectionChanged?.Invoke();
         }
 
         /// House Edge'de eşya salondaki kaydına geri bağlanır, kopyasına değil: gece yaşlanan ya da bozulan kayıttır. Eski modlarda eskisi gibi.
