@@ -1,0 +1,6 @@
+.heat-legend { position: absolute; top: 104px; left: 212px; padding: 9px 13px; }
+.heat-row { flex-direction: row; align-items: center; }
+.heat-swatch { width: 16px; height: 16px; margin-right: 8px; border-radius: 3px; }
+.heat-title, .heat-text, .heat-tip { font-size: 18px; margin: 0; padding: 0; color: #22303F; }
+.heat-title { margin-bottom: 5px; -unity-font-style: bold; }
+.heat-tip { position: absolute; padding: 5px 10px; }

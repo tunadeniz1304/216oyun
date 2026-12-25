@@ -34,6 +34,9 @@ namespace Casino.Tycoon
         Label moreLabel;
         readonly List<StripRow> stripRows = new();
         bool dirty = true;
+        Choice firstChoice;
+        float shownAt;
+        public static bool MayAnswer(float shownAt, float now) => now >= shownAt + .5f;
         int speed; // kart açıkken 1/2/3 ve boşluk tuşu hızı değiştirmesin
 
         readonly Dictionary<Live, Pin> pins = new();
@@ -109,6 +112,10 @@ namespace Casino.Tycoon
 
             var open = events.Card;
             if (open == null) return;
+            // Kişi listesine geçince de seçenekler yeniden kurulur.
+            var first = open.choices.Count > 0 ? open.choices[0] : null;
+            if (!wasOpen || first != firstChoice) shownAt = Time.unscaledTime;
+            firstChoice = first;
             if (!wasOpen)
             {
                 speed = Sim.Speed;
@@ -191,6 +198,7 @@ namespace Casino.Tycoon
                 return;
             }
 
+            if (!MayAnswer(shownAt, Time.unscaledTime)) return;
             var digits = new[] { kb.digit1Key, kb.digit2Key, kb.digit3Key, kb.digit4Key };
             for (int i = 0; i < digits.Length && i < open.choices.Count; i++)
             {

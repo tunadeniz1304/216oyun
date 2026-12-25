@@ -43,7 +43,7 @@ namespace Casino.Tycoon
         public static readonly (string, string)[] HelpKeys =
         {
             ("Space", "Pause or go on"), ("Esc", "Menu and settings"), ("1 / 2 / 3", "Speed"), ("L", "Turn off the lights at night, only in the first venue"),
-            ("P", "Photo mode"),
+            ("P", "Photo mode"), ("H", "Heat map: earnings, bored guests, camera gaps"), ("Drag on the floor", "Select several items"),
             ("Delete", "Sell the item"), ("Q / E", "Rotate the item"), ("Shift + Q / E", "Rotate it a little"), ("Shift + click", "Place several"), ("Ctrl + D", "Copy the item"), ("Ctrl + Z", "Undo"), ("Ctrl + Y", "Redo"), ("G", "Snap to grid, on or off"),
             ("V", "Lower or raise the walls"), ("Z / X", "Turn the camera"), ("F", "Fit the hall on the screen"), ("W A S D", "Move the camera, or use the arrow keys"), ("Right drag, wheel", "Move and zoom the camera")
         };
