@@ -9,6 +9,12 @@ namespace Casino.Tycoon
         // ---------- ısı: BALANCE bölüm 7 ----------
         public static readonly float[] Venue = { 2, 4, 6 };                    // mekâna göre, bir gecede
         public const float ProfitStep = 1000, CalmNight = 3;                   // her $1.000 kâra 1 ısı; sakin gece −3
+        /// Haksız oyun (#652): o gece oynanan ellerin ortalama kasa payı bu sınırı geçerse her puanı ısı getirir, itibar götürür.
+        /// Sınır, ayarı değiştirilmemiş oyunların hepsinin üstündedir: yalnız payı bilerek yükselten öder.
+        public const float UnfairFrom = .1f, UnfairHeat = 1, UnfairReputation = .4f;
+        public const string Unfair = "Unfair games";
+        /// Sınırın kaç puan üstünde? .14 pay: 4.
+        public static float UnfairPoints(float edge) => Mathf.Max(0, (edge - UnfairFrom) * 100);
         /// Öneri (#432), mekâna göre: gizlilik puanı başına ne kadar, en çok ne kadar keser.
         /// Kumarhanenin puanı küçük: bina ve ön cephe 35 veriyor, gizli girişin 8'i de tavanın altında kalsın.
         public static readonly float[] PrivacyCut = { .02f, .02f, .016f }, PrivacyMost = { .5f, .6f, .7f };
@@ -99,13 +105,30 @@ namespace Casino.Tycoon
             var venue = VenueDefs.Of(G.Venue.tier);
             float slow = PoliceNumbers.Unseen(venue.tier, G.Value(Mod.Privacy)) * G.Value(Mod.HeatGain);
             // ısı 100'deyken kavganın ısısı rapora yazılmaz, o yüzden sayacına da bakılır
+            float unfair = Tenth(PoliceNumbers.UnfairPoints(PlayedEdge)); // sakin geceyi bozmaz: kavga ya da olay değil
             bool calm = fights == G.CountOf("fights") && !report.lines.Exists(l => l.stat == Stat.Heat && !l.day && l.amount > 0);
 
             G.Add(Stat.Heat, G.Find<OldVenues>()?.HeatTonight ?? 0, "Old venue"); // sakin gece sorulduktan sonra: onu bozmaz
             if (!G.ClosedEarly) G.Add(Stat.Heat, Tenth(PoliceNumbers.Venue[venue.tier - 1] * PoliceNumbers.Of(venue.district) * slow), "Police interest");
             G.Add(Stat.Heat, Tenth(Mathf.Max(0, report.Profit) / PoliceNumbers.ProfitStep * slow), "Big profit");
+            if (unfair > 0)
+            {
+                G.Add(Stat.Heat, Tenth(unfair * PoliceNumbers.UnfairHeat), PoliceNumbers.Unfair);
+                G.Add(Stat.Reputation, -Tenth(unfair * PoliceNumbers.UnfairReputation), PoliceNumbers.Unfair);
+                report.notes.Add($"Word is out that your games are unfair. The house kept {EdgePanel.Percent(PlayedEdge)} of the bets, people accept {EdgePanel.Percent(PoliceNumbers.UnfairFrom)}.");
+            }
             // erken kapatılan gece olay çıksa da sakin sayılır
             if (calm || G.ClosedEarly) G.Add(Stat.Heat, -PoliceNumbers.CalmNight, G.ClosedEarly ? "Closed early" : "Calm night");
+        }
+        /// Bu gece oynanan ellerin ortalama kasa payı. Boş duran masa sayılmaz.
+        public float PlayedEdge
+        {
+            get
+            {
+                float edge = 0; int hands = 0;
+                if (G.Find<NightShift>()?.Sim is { } sim) foreach (var t in sim.Plan.tables) { edge += t.edge * t.hands; hands += t.hands; }
+                return hands > 0 ? edge / hands : 0;
+            }
         }
         static float Tenth(float v) => Mathf.Round(v * 10) / 10;
     }
