@@ -702,7 +702,7 @@ namespace Casino.EditorTools
             if (!style.grows || Next != null) return;
             int free = g.Cash - Reserve;
             var rooms = g.Find<Rooms>();
-            if (Rooms.WiderPrice <= free && rooms.WhyNotWider() == null)
+            if (Tier == 3 && Rooms.WiderPrice <= free && rooms.WhyNotWider() == null)
                 list.Add(new Deal { price = Rooms.WiderPrice, must = true, buy = () => { if (!rooms.BuyWider()) return false; Forget(); result.wider = g.Night; return true; } });
         }
         /// Son mekânda bu bedel boştaki paranın yanında küçük mü?

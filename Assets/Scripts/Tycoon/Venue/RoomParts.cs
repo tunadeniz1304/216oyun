@@ -97,6 +97,8 @@ namespace Casino
                 if (def.kind is RoomKind.Vip or RoomKind.Stage) Shapes.DoorDrapes(k, HallPlan.Doorway, def.kind == RoomKind.Vip);
                 k.Pop();
                 Fixtures(k, z, def.kind);
+                Shapes.RoomLevel(k, z, def.kind, Tycoon.Rooms.LevelOf(z));
+                RoomStars.Build(root, z, def.kind);
                 if (def.kind == RoomKind.SlotHall) SlotNeon(neon, z, casino ? Pal.GlowRed : Pal.GlowPink);
                 if (def.kind == RoomKind.SecretEntrance) HatchView.Build(root, z);
 

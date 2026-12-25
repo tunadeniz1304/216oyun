@@ -171,10 +171,17 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 - **Borcu erken kapatmak da zamanında ödemedir** (#640). Banka borcunu gündüz tümüyle kapatmak kredi notunu 2 artırır, günde bir kez sayılır. En az bir taksidi ödenmiş olmalı: alınıp aynı gün kapatılan borç nota sayılmaz (#687).
 - **Blackjack’te 21 büyük kazançtır** (#694): ilk iki kartı 21 olan, masadaki kurala göre 3’e 2 ya da 6’ya 5 alır; kasanın payı değişmez. Eskiden 2 kat ödenirdi ve büyük kazanç hiç çıkmazdı.
 - **Gece sonu ödeme sırası** (#687): önce borç taksidi, sonra bütün kiralar (mekân ve odalar) ile elektrik, en son maaş. Maaş yetmezse aynı gecenin geç hedef ve bahis ikramiyesiyle tamamlanır, çalışanlar ancak yine eksik kalırsa küser.
-- **Kumarhanenin salonu bir kez genişler** (#449): $60,000, 6 m. Rakibin mekânı satın alınmaz. Fiyat #450’de $100,000’dan $80,000’a, #650’de ortanca oyuncunun da yetişmesi için $60,000’a indirildi.
+- **Salon her mekânda bir kez komşu dükkâna uzar** (#449, #684): $2,500 / $14,000 / $60,000, 4 / 6 / 6 m. #684’ten önce genişletilmiş kumarhane kira ödemez. Rakibin mekânı satın alınmaz. Kumarhanedeki fiyat #450’de $100,000’dan $80,000’a, #650’de ortanca oyuncunun da yetişmesi için $60,000’a indirildi.
 - **Elektrik tesisatı tadilatı yine işe yarar.** Kesinti kalktı ama MASTER'a göre bu tadilat olmadan en fazla 2 makine konabiliyor.
 - **Karakterler kalır.** Kara Necmi, Komiser Haydar, Tefeci Rıza ve Hasan Amca hikâye olmadan, olaylarda görünür. MASTER da böyle. İlk mekânın ikinci yarısındaki üç kahvehane kartı da (#426) olaydır, ayrı bir hikâye modu değildir.
 - **Fiyatlar** MASTER'daki tablolardan başlar, denemeyle ayarlanır. BALANCE sayıları daha önceki karar gereği doğrudan alınmaz.
+
+## Büyüyen odalar (#684)
+- Oda derinliği oda oda seçilmez, bina hep dikdörtgen kalsın diye bütün odalar birlikte derinleşir: 4 m, "Deeper rooms" ile 6 m, "Back yard" ile 8 m. Arka bahçe derin odalardan sonra alınır.
+- Parselin bedeli bir kez ödenir, kirası her gece eklenir. Geri satılmaz.
+- Bar, tuvalet, slot salonu, VIP, sahne, kasa ve gizli giriş üç basamaklıdır. 2. basamak odanın bedelinin %75’i, 3. basamak %150’sidir; her biri odanın kirasına %25 ekler. Etkiler birikir.
+- Yalnız duvarı ortak odalar komşudur. Bar ile sahne yan yanaysa içki geliri %10 artar, tuvalet ile VIP yan yanaysa gecede bir VIP müşteri eksilir.
+- Oda yıldızı (1-5) boydan, eşyadan, bakımdan ve basamaktan gelir. Yalnız bilgidir, gelire karışmaz.
 
 ## Şimdilik önemli değil denenler
 

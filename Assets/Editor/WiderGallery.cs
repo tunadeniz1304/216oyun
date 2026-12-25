@@ -17,7 +17,7 @@ namespace Casino.EditorTools
 
         [MenuItem("Casino/Geniş Salon Galerisi")]
         public static void Run() => PlayGallery.Run("GENIS", Walk);
-        static VisualElement Buy => Root.Q(className: "rooms-wider")?.Q(className: "rooms-buy");
+        static VisualElement Buy => Root.Q("parcel-Shop")?.Q(className: "rooms-buy");
         static void Over(VisualElement e) { using var move = PointerEnterEvent.GetPooled(); move.target = e; e.SendEvent(move); }
         /// Eşyanın kapıya göre yeri: genişleme bunu değiştirmez.
         static Vector2 FromDoor(PlacedItem p) => new(p.transform.position.x + W.data.room.w / 2, p.transform.position.z);
@@ -38,7 +38,7 @@ namespace Casino.EditorTools
             float width = W.data.room.w;
 
             Click(MenuButton("Rooms")); yield return 20;
-            Over(Root.Q(className: "rooms-wider")); yield return 10;
+            Over(Root.Q("parcel-Shop")); yield return 10;
             Shot("wider_2_window");
             var body = Root.Q(className: "he-window").worldBound;
             Check(body.yMax <= Root.worldBound.yMax && body.yMin >= Root.worldBound.yMin, $"pencere taşıyor: {body}");

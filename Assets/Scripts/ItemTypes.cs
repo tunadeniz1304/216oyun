@@ -39,7 +39,7 @@ namespace Casino
     }
 
     /// Salona eklenen bir oda (yalnız House Edge). x, z, w, d duvarların içinde kalan yer, door salona açılan kapının x'i.
-    [Serializable] public class RoomZone { public string room; public float x, z, w, d, door; }
+    [Serializable] public class RoomZone { public string room; public float x, z, w, d, door; public int level; /* 1-3, alanı olmayan eski kayıtta 0: ilk basamak (#684) */ }
 
     /// Salonda ya da bir odada değiştirilmiş zemin karesi ve duvar parçası (yalnız House Edge, Tycoon/Venue/Decor.cs). room: odanın adı, salonda boş.
     [Serializable] public class FloorTile { public string room = ""; public int x, z, floor; }

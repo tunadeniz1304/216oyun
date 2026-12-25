@@ -51,13 +51,13 @@ namespace Casino.Tycoon
             }
         }
 
-        /// Odaların gecelik kirası. Mekânın kendi kirası bunun içinde değil.
+        /// Odaların ve parsellerin gecelik kirası. Mekânın kendi kirası bunun içinde değil.
         public static int Rent
         {
             get
             {
                 int sum = Front?.rent ?? 0;
-                if (Hall != null) foreach (var z in Hall.rooms) sum += RentOf(z, Tier);
+                if (Hall != null) sum += RentOfAll(Hall, Tier);
                 return sum;
             }
         }
@@ -79,12 +79,20 @@ namespace Casino.Tycoon
             int plain = RoomDefs.RentAt(r, tier);
             return Round(plain * Share(r.kind, width, tier), plain, 5);
         }
-        /// Kayıttaki odanın kirası; eski mekân için de sorulur.
-        public static int RentOf(RoomZone z, int tier)
+        /// Bir binanın odalarının ve parsellerinin kirası; ön yüzünki içinde değil.
+        public static int RentOfAll(LayoutData l, int tier)
+        {
+            int sum = ParcelRent(l, tier);
+            foreach (var z in l.rooms) sum += RentOf(z, tier);
+            return sum;
+        }
+        /// Kayıttaki odanın kirası, basamağıyla birlikte; eski mekân için de sorulur.
+        public static int RentOf(RoomZone z, int tier) => RentAt(z, LevelOf(z), tier);
+        static int RentAt(RoomZone z, int level, int tier)
         {
             if (RoomDefs.Of(z) is not { } r) return 0;
             int plain = RoomDefs.RentAt(r, tier);
-            return Round(plain * Share(r.kind, z.w, tier), plain, 5);
+            return Round(plain * Share(r.kind, z.w, tier) * RentTimesAt(level), plain, 5);
         }
         static int Round(float v, int plain, int step) => Mathf.Abs(v - plain) < .5f ? plain : Mathf.Max(step, Mathf.RoundToInt(v / step) * step);
 
@@ -132,7 +140,7 @@ namespace Casino.Tycoon
         (RoomKind room, float width)? asked;
         public bool Asked(RoomDef r) => asked?.room == r.kind;
         public bool Asked(RoomDef r, float width) => asked is { } a && a.room == r.kind && Mathf.Abs(a.width - width) < .01f;
-        public void Forget() { asked = null; askedWider = false; }
+        public void Forget() { asked = null; askedWider = false; askedParcel = null; askedStep = null; }
         /// true: alındı. false: soruldu (Asked) ya da alınamıyor (WhyNot). Öteki boya basınca soru ona geçer.
         public bool Press(RoomDef r, float width = 0)
         {
@@ -164,7 +172,7 @@ namespace Casino.Tycoon
             float at = h.xMin;
             foreach (var lot in Lots)
             {
-                if (lot.room == kind) return at + lot.width > h.xMax + .01f ? null : new Rect(at, h.yMin - HallPlan.Wall - HallPlan.Depth, lot.width, HallPlan.Depth);
+                if (lot.room == kind) return at + lot.width > h.xMax + .01f ? null : new Rect(at, h.yMin - HallPlan.Wall - HallPlan.DepthOf(Hall), lot.width, HallPlan.DepthOf(Hall));
                 at += lot.width + HallPlan.Wall;
             }
             return null;
@@ -179,7 +187,7 @@ namespace Casino.Tycoon
         }
         /// Alınırsa nerede duracak? Planda gösterilir. Yer yoksa null.
         public static Rect? Preview(RoomKind kind, float width) => Find(kind, width) is { } f ? Area(f.spot.left, f.width) : null;
-        static Rect Area(float left, float width) => new(left, HallPlan.Hall(Hall).yMin - HallPlan.Wall - HallPlan.Depth, width, HallPlan.Depth);
+        static Rect Area(float left, float width) => new(left, HallPlan.Hall(Hall).yMin - HallPlan.Wall - HallPlan.DepthOf(Hall), width, HallPlan.DepthOf(Hall));
 
         /// Oda neden alınamıyor? Alınabiliyorsa null. width: oyuncunun seçtiği boy (Sizes); 0: tablodaki ölçü (F1 menüsü, testler).
         public string WhyNot(RoomDef r, float width = 0)
@@ -317,6 +325,7 @@ namespace Casino.Tycoon
         public override void Mods(ModSheet m)
         {
             if (Has(RoomKind.Vault)) m.Add(Staff.SafeRoom, 1, "Vault");
+            LevelMods(m);
         }
 
         // ---------- gece sonu ----------
@@ -341,11 +350,29 @@ namespace Casino.Tycoon
             }
             G.Find<Renovation>()?.WaterForToilet();
         }
+        /// Basamağı olan her odayı bedava bir basamak çıkarır. false: çıkacak oda yok.
+        public bool RaiseAll()
+        {
+            if (Hall == null || G.Phase != Phase.Day) return false;
+            var up = Hall.rooms.FindAll(z => RoomDefs.Of(z) is { } r && NextStep(r.kind) != null).ConvertAll(z => (z.room, to: LevelOf(z) + 1));
+            if (up.Count == 0) return false;
+            void Raise(LayoutData l) { foreach (var (room, to) in up) if (l.rooms.Find(z => z.room == room) is { } z) z.level = to; }
+            if (World.I && World.I.data == Hall) World.I.Extend(Raise);
+            else Raise(Hall);
+            return true;
+        }
 
         public override void Dev(DevMenu m)
         {
             m.Button("Add every room", OpenAll);
-            if (SellsWider && !IsWide) m.Button("Make the hall wider", () => { if (G.Phase == Phase.Day && G.Cash < WiderPrice) G.Set(Stat.Cash, WiderPrice, "Dev menu"); if (!BuyWider()) Hud.I.Toast(WhyNotWider()); });
+            foreach (var p in Parcels)
+            {
+                var parcel = p;
+                if (Tier == 0 || Owns(p.kind)) continue;
+                m.Button(p.name, () => { int price = PriceOf(parcel, Tier); if (G.Phase == Phase.Day && G.Cash < price) G.Set(Stat.Cash, price, "Dev menu"); if (!Buy(parcel.kind)) Hud.I.Toast(WhyNot(parcel.kind)); });
+            }
+            m.Button("Raise every room a level", () => { if (!RaiseAll()) Hud.I.Toast(G.Phase == Phase.Day ? "No room to raise" : "Only by day"); });
+            m.Row("Room stars", () => Hall == null || Hall.rooms.Count == 0 ? "No rooms" : string.Join(", ", Hall.rooms.ConvertAll(z => RoomDefs.Of(z) is { } r ? $"{r.name} {Stars(r.kind)}" : "?")));
             m.Row("Room rent", () => Lang.Money(Due));
             if (Tier > 0) m.Row("Room price scale", () => $"x{Lang.Dec(RoomDefs.PriceScale[Mathf.Clamp(Tier - 1, 0, RoomDefs.PriceScale.Length - 1)], "0.#")}");
             m.Button("Own the building (no rent)", () => G.Find<Building>()?.BuyBuilding());

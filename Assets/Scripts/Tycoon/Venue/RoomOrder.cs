@@ -80,7 +80,7 @@ namespace Casino.Tycoon
                 }
                 foreach (var z in moved) if (Reach(now, z.room) < Reach(was, z.room) * .9f) return NoDoor; // eşyanın arkasında kalan oda
             }
-            return extra is { } e && HallPlan.FindDoor(now, new Rect(e.left, -l.room.d / 2 - HallPlan.Wall - HallPlan.Depth, e.width, HallPlan.Depth)) == null ? NoDoor : null;
+            return extra is { } e && HallPlan.FindDoor(now, new Rect(e.left, -l.room.d / 2 - HallPlan.Wall - HallPlan.DepthOf(l), e.width, HallPlan.DepthOf(l))) == null ? NoDoor : null;
         }
 
         /// Odaları yeni yerlerine taşır. doors: WhyNot'un bulduğu kapılar; null ise kapı odayla birlikte kayar.
