@@ -7,9 +7,11 @@
 .early .early-shut { opacity: 0.6; }
 .early.early-none > * { display: none; }
 
-.night-moves { align-items: stretch; background-color: #EDF0F4; border-radius: 10px; padding: 3px 4px; }
-.night-moves .rig-name { font-size: 14px; margin: 0 6px; -unity-font-style: bold; color: #22303F; }
-.night-moves .rig-state { font-size: 14px; opacity: 1; }
-.night-moves .move-row { padding: 4px 6px; margin: 1px 0; border-bottom-width: 2px; }
-.night-moves .move-used { background-color: #DCE2E8; color: #526070; }
-.night-moves .move-time { position: absolute; left: 0; bottom: 0; height: 3px; background-color: #2F8F58; }
+/* Gece hamleleri: sol alt köşe, gündüz sıralama ve harita düğmelerinin yeri. */
+.panel.he-panel.early.night-corner { position: absolute; left: 20px; bottom: 98px; margin: 0; }
+.night-moves { align-items: stretch; width: 336px; }
+.night-poster { align-self: flex-start; font-size: 18px; margin: 0 0 5px 0; padding: 3px 10px; border-radius: 7px; background-color: #1A2634; color: #F3EBDD; }
+.night-moves .move-row { padding: 5px 10px; margin: 0 0 5px 0; overflow: hidden; }
+.night-moves .rig-state { opacity: 1; color: #485968; }
+.night-moves .move-used { background-color: #DCE2E8; }
+.night-moves .move-time { position: absolute; left: 0; bottom: 0; height: 4px; background-color: #2F8F58; }

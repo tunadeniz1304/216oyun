@@ -79,6 +79,7 @@ namespace Casino.Tycoon
             row.style.marginBottom = 5;
             row.Add(new Icon(Ico.Note, 18));
             var label = Hud.Text("", "rig-name");
+            label.style.marginLeft = 8;
             row.Add(label);
             void Draw()
             {
@@ -97,10 +98,17 @@ namespace Casino.Tycoon
                         card.Add(new Icon(p == Data.tonight ? Ico.Check : Ico.Note, 24));
                         var text = TycoonHud.Box("rig-text", card);
                         text.Add(Hud.Text(Names[(int)p], "rig-name"));
-                        text.Add(Hud.Text(Tags(p), "rig-state"));
-                        text.Add(Hud.Text(Forecast(p), "rig-state"));
-                        if (Strength(p) < 1) text.Add(Hud.Text(Strength(p) == PosterNumbers.Half ?
-                            "Second night in a row: half effect" : "Third night or more: quarter effect", "rig-state"));
+                        void Line(string words)
+                        {
+                            var line = Hud.Text(words, "rig-state");
+                            line.style.opacity = 1;
+                            line.style.color = (UnityEngine.Color)new UnityEngine.Color32(72, 89, 104, 255);
+                            text.Add(line);
+                        }
+                        Line(Tags(p));
+                        Line(Forecast(p));
+                        if (Strength(p) < 1) Line(Strength(p) == PosterNumbers.Half ?
+                            "Second night in a row: half effect" : "Third night or more: quarter effect");
                         card.RegisterCallback<ClickEvent>(_ =>
                         {
                             if (!Pick(p)) return;

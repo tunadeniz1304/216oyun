@@ -87,18 +87,21 @@ namespace Casino.Tycoon
         {
             var panel = hud.Panel("Night moves", Slot.Bottom, When.Night, "EarlyClose");
             panel.AddToClassList("early");
+            panel.AddToClassList("night-corner");
+            hud.DoorActions.parent.Add(panel); // sol alt köşe geceleyin boştur, alttaki sıra dolu
             var box = TycoonHud.Box("night-moves", panel);
-            var poster = Hud.Text("", "rig-name");
+            var poster = Hud.Text("", "night-poster");
             box.Add(poster);
             var rows = new List<Action>();
             void Row(NightMove move, Ico icon, string name, Func<string> detail)
             {
                 var button = TycoonHud.Box("rig move-row", box, true);
-                button.Add(new Icon(icon, 18));
+                button.Add(new Icon(icon, 26));
+                var text = TycoonHud.Box("rig-text", button);
                 var title = Hud.Text(name, "rig-name");
                 var line = Hud.Text("", "rig-state");
-                button.Add(title);
-                button.Add(line);
+                text.Add(title);
+                text.Add(line);
                 var bar = TycoonHud.Box("meter-fill move-time", button);
                 int shown = 0;
                 rows.Add(() =>
@@ -119,9 +122,9 @@ namespace Casino.Tycoon
                     Draw();
                 });
             }
-            Row(NightMove.Round, Ico.Glass, "A round on the house", () => $"{Lang.Money(Cost)} · Mood +{NightMoveNumbers.Mood} · No money back");
-            Row(NightMove.Raise, Ico.Coin, "Raise the limit", () => FormattableString.Invariant($"Bets x{NightMoveNumbers.Raise} · {NightMoveNumbers.Seconds}s · Guests can win bigger too"));
-            Row(NightMove.Quiet, Ico.Moon, "Quiet hour", () => FormattableString.Invariant($"Bets x{NightMoveNumbers.Quiet} · Heat {NightMoveNumbers.Heat} after {NightMoveNumbers.Seconds}s"));
+            Row(NightMove.Round, Ico.Glass, "A round on the house", () => $"{Lang.Money(Cost)}, mood +{NightMoveNumbers.Mood} for all inside");
+            Row(NightMove.Raise, Ico.Coin, "Raise the limit", () => FormattableString.Invariant($"{NightMoveNumbers.Seconds}s bets x{NightMoveNumbers.Raise}, bigger wins too"));
+            Row(NightMove.Quiet, Ico.Moon, "Quiet hour", () => FormattableString.Invariant($"{NightMoveNumbers.Seconds}s bets x{NightMoveNumbers.Quiet}, then Heat {NightMoveNumbers.Heat}"));
             void Draw()
             {
                 bool show = G.Phase == Phase.Night && G.Night > 1;

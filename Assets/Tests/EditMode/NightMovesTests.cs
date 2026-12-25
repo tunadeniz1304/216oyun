@@ -223,7 +223,8 @@ namespace Casino.Tests
             string json = JsonUtility.ToJson(poster.Data);
             var back = JsonUtility.FromJson<NightPoster.Save>(json);
             Assert.AreEqual((Poster.High, Poster.High, 1), (back.tonight, back.last, back.streak));
-            g.MoveIn(Make.Room(2), 0);
+            g.OpenMap();
+            Assert.IsTrue(g.MoveIn(Make.Room(2), 0));
             Assert.AreEqual((Poster.None, Poster.None, 0), (poster.Data.tonight, poster.Data.last, poster.Data.streak));
         }
 
