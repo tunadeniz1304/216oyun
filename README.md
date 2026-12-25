@@ -80,7 +80,7 @@ Eşya yerleştirirken:
 | Ctrl + Z / Ctrl + Y | Geri alır, yineler |
 | G | Izgaraya oturtmayı açar, kapatır |
 
-F1 deneme menüsünü açar: geceyi atlar, istenen olayı çağırır, parayı değiştirir. Geliştirme içindir.
+Ctrl + Shift + F1 deneme menüsünü açar: geceyi atlar, istenen olayı çağırır, parayı değiştirir. Geliştirme içindir. Unity editöründe yalnız F1 de yeter.
 
 ## Geliştirme
 

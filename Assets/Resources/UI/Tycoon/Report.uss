@@ -24,7 +24,7 @@
 /* Gecenin sonucu büyük, yanında mühür, sağda kasa ve gündüz. */
 .rp-top { flex-direction: row; align-items: center; justify-content: space-between; flex-shrink: 0; padding: 10px 0 8px 0; border-bottom-width: 1px; border-color: #A9BE9C; }
 .rp-result { width: 420px; flex-shrink: 0; }
-.rp-top .rp-total { font-size: 58px; margin-top: -6px; }
+.rp-top .rp-total { font-size: 58px; margin-top: 0; }
 .rp-stamp { font-size: 24px; margin: 0; padding: 4px 14px; rotate: -5deg; letter-spacing: 2px; color: #1C6664; border-width: 3px; border-radius: 5px; border-color: #1C6664; opacity: .8; -unity-font-definition: resource("UI/Bitter-Bold"); }
 .rp-stamp.neg { color: #A3322A; border-color: #A3322A; }
 .rp-till { width: 380px; flex-shrink: 0; }

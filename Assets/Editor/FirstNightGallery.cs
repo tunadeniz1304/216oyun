@@ -83,7 +83,7 @@ namespace Casino.EditorTools
             menu.Toggle(); yield return 3;
             Click(Root.Query(className: "he-dev-btn").ToList().Find(b => b.Q<Label>().text == "Play the opening scene")); yield return 5;
             Check(VenueIntro.Playing, "F1 sahneyi oynatmadı");
-            Click(Root.Q(className: "in-stage"));
+            Click(Root.Q(className: "in-stage").Q(className: "sc-skip"));
             while (VenueIntro.Playing) yield return 1;
             yield return 5;
             Whole("F1 sahnesinden sonra");
@@ -116,8 +116,12 @@ namespace Casino.EditorTools
                 var step = First.Step;
                 GameRunner.I.ToMenu(); yield return 5;
                 GameRunner.I.Continue(); yield return 15;
-                // devam ederken açılan özet (#669) salonu kapatır, oyuncu gibi kapatılır
-                if (Root.Q(className: "sv-summary")?.Q(className: "btn") is { } ok) { Click(ok); yield return 5; }
+                if (SaveUI.ModalOpen) // dönüş özeti masanın önünde durur: rehber onu bekler, oyuncu "Got it"e basar (#670)
+                {
+                    Check(Guide.Sentence == null, "rehber dönüş özetinin üstüne çıktı");
+                    Click(Root.Q(className: "sv-summary").Q(className: "btn")); yield return 5;
+                    Check(!SaveUI.ModalOpen, "Got it özeti kapatmadı");
+                }
                 Check(!VenueIntro.Playing && First.Step == step, $"kayıttan sonra {step} yerine {First.Step}");
             }
             Debug.Log($"ILK GECE {file}: " + string.Join(" > ", steps));
@@ -134,7 +138,7 @@ namespace Casino.EditorTools
             while (IntroStage.I.Clock < 1.2f) yield return 1;
             Shot("first_intro_4x3");
             Size(1280, 720);
-            Click(Root.Q(className: "in-stage"));
+            Click(Root.Q(className: "in-stage").Q(className: "sc-skip"));
             float left = 0;
             while (VenueIntro.Playing && left++ < 200) yield return 1;
             Check(!VenueIntro.Playing && ToastSeen && Toast == "New title: Back Room Owner", "sahne tıklayınca geçilmedi ya da unvan söylenmedi");
@@ -344,7 +348,8 @@ namespace Casino.EditorTools
             Send(b, false); yield return 10;
         }
 
-        static Vector2 Pixel(Vector2 at) => new(at.x / Root.layout.width * 1280, (1 - at.y / Root.layout.height) * 720);
+        /// Oyun fareyi kameranın pikseliyle okur; Unity'nin kendi ekranı başka boyda olabilir, resmin boyu da değişebilir (#670).
+        static Vector2 Pixel(Vector2 at) => new(at.x / Root.layout.width * IsoCamera.I.cam.pixelWidth, (1 - at.y / Root.layout.height) * IsoCamera.I.cam.pixelHeight);
         static void Send(Vector2 px, bool down) => InputSystem.QueueStateEvent(mouse, new MouseState { position = px }.WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Left, down));
 
         // ---------- göz ----------

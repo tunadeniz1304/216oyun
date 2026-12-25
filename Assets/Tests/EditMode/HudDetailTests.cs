@@ -49,15 +49,16 @@ namespace Casino.Tests
         }
 
         // ---------- ses ----------
-        [Test] public void Plus_brings_back_the_level_the_top_button_muted()
+        /// Off'tan artı hep %10 yapar (#670); eski yüksekliği yalnız üst köşedeki düğme geri getirir.
+        [Test] public void Plus_from_off_is_ten_percent_and_the_top_button_brings_back_the_old_level()
         {
             Settings.Sound = 10;
             Settings.Muted = true;
             Settings.Step(1);
-            Assert.AreEqual((10, false), (Settings.Sound, Settings.Muted));
+            Assert.AreEqual((1, false), (Settings.Sound, Settings.Muted));
             Settings.Sound = 6;
             Settings.Muted = true;
-            Settings.Step(1);
+            Settings.Muted = false;
             Assert.AreEqual(6, Settings.Sound);
             Settings.Step(1);
             Assert.AreEqual(7, Settings.Sound);

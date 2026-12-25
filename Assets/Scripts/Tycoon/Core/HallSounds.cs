@@ -138,7 +138,7 @@ namespace Casino.Tycoon
             else if (Sim.Dt == 0) want *= .45f; // kart, duraklatma ya da ara sahne
             loud = Mathf.MoveTowards(loud, want, Time.unscaledDeltaTime * (game.LightsOff ? 3 : .7f));
 
-            float all = Sfx.Muted ? 0 : loud * Most;
+            float all = Sfx.Muted ? 0 : loud * Most * Sfx.Level(SoundPart.Crowd);
             few.volume = all * (1 - dense * .6f);
             many.volume = all * dense;
         }

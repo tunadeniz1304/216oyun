@@ -247,7 +247,7 @@ namespace Casino.EditorTools
             G.Find<LateGoals>().ForceStep();
             for (var e = Party(LateGoals.GoalOf(0).text); e.MoveNext();) yield return e.Current;
             Look("11_late_card_debt");
-            Check(Root.Query(className: "he-panel").ToList().Count(p => Shown(p)) >= 2, "borç kutusu görünmüyor");
+            Check(Root.Query(className: "he-panel").ToList().Count(p => Shown(p)) >= (Settings.Text == TextSize.Large && Hud.I.SideOpen ? 1 : 2), "borç kutusu görünmüyor");
             for (var e = Over(); e.MoveNext();) yield return e.Current;
 
             // ---------- birinciden sonraki üç hedef ve kupaları ----------
@@ -351,7 +351,7 @@ namespace Casino.EditorTools
         static List<string> Texts(VisualElement e) => e.Query<Label>().ToList().Select(l => l.text).ToList();
         static bool Shown(VisualElement e)
         {
-            if (e == null || !(e.worldBound.width > 1)) return false;
+            if (e == null || !(e.worldBound.width > 1) || e.resolvedStyle.visibility == Visibility.Hidden) return false;
             for (; e != null; e = e.parent) if (e.resolvedStyle.display == DisplayStyle.None || e.resolvedStyle.opacity < .05f) return false;
             return true;
         }
@@ -362,7 +362,8 @@ namespace Casino.EditorTools
         static void Look(string name)
         {
             PlayGallery.Shot("goals_" + name);
-            Check(Shown(Panel), $"{name}: panel görünmüyor");
+            bool aside = Settings.Text == TextSize.Large && Hud.I.SideOpen; // büyük yazıda eşya paneli açıkken hedef paneli bilerek çekilir (#670)
+            Check(Shown(Panel) || aside, $"{name}: panel görünmüyor");
             foreach (var e in new[] { Panel, Card })
             {
                 if (!Shown(e)) continue;
@@ -377,7 +378,7 @@ namespace Casino.EditorTools
                         if (cls == "he-window" && e == Panel) continue; // pencere perdenin önünde, panel arkasında
                         Problems.Add($"{name}: {who} ile {cls} üst üste {b} {o.worldBound}");
                     }
-                foreach (var l in e.Query<Label>().ToList().Where(Shown))
+                foreach (var l in e.Query<Label>().ToList().Where(l => Shown(l) && l.GetFirstAncestorOfType<ScrollView>() == null)) // büyük yazıda liste kayar
                 {
                     var box = l.contentRect;
                     bool wraps = l.resolvedStyle.whiteSpace == WhiteSpace.Normal;

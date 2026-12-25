@@ -52,6 +52,9 @@ namespace Casino.Tycoon
             words.Add(what = Hud.Text("", "goal-name"));
             words.Add(gift = Hud.Text("", "goal-gift"));
 
+            pane = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            pane.AddToClassList("goals-list");
+
             goals.Reached += waiting.Enqueue;
         }
 
@@ -72,6 +75,7 @@ namespace Casino.Tycoon
 
         // ---------- köşe paneli ----------
         (int count, DailyOrder.Choice? choice) shown = (-1, null);
+        ScrollView pane; // büyük yazıda hedef listesi: sığmayınca gizlenmez, kayar (#670)
         float whole; // hedef listesi açıkken panelin boyu
         /// Borç gibi başka kutular da varken sütun dükkâna değecekse hedef listesi çekilir, yer açılınca geri gelir.
         void Shorten()
@@ -79,6 +83,14 @@ namespace Casino.Tycoon
             bool brief = panel.ClassListContains("brief");
             if (!brief) whole = panel.layout.height;
             float rest = panel.parent.layout.height - panel.layout.height;
+            if (pane.parent == panel)
+            {
+                float others = panel.layout.height - (brief ? 0 : pane.layout.height) + rest, room = Hud.I.DockTop - panel.parent.layout.yMin - others - 8;
+                if (float.IsNaN(room)) return; // henüz ölçülmedi
+                pane.style.maxHeight = Mathf.Max(room, 0);
+                panel.EnableInClassList("brief", room < (brief ? 140 : 90));
+                return;
+            }
             panel.EnableInClassList("brief", panel.parent.layout.yMin + whole + rest > Hud.I.DockTop);
         }
 
@@ -96,7 +108,7 @@ namespace Casino.Tycoon
             int galaFee = late?.GalaFee ?? LateGoalNumbers.GalaFee;
             bool canAffordGala = game.Cash >= galaFee;
 
-            string now = $"{goals.Title}|{game.Phase}|{game.Night}|{nothingLeft}|{lateGoal?.key}|{finalGoal?.key}|{late?.Earned}|{late?.FinalProgress}|{late?.CanShowGala}|{late?.GalaBooked}|{late?.GalaWait}|{galaFee}|{late?.IsClub}|{canAffordGala}|{late?.SellsGrand}|{late?.GalaAsked()}|{late?.GalaAsked(true)}|{Guess(late)}";
+            string now = $"{Settings.Text}|{goals.Title}|{game.Phase}|{game.Night}|{nothingLeft}|{lateGoal?.key}|{finalGoal?.key}|{late?.Earned}|{late?.FinalProgress}|{late?.CanShowGala}|{late?.GalaBooked}|{late?.GalaWait}|{galaFee}|{late?.IsClub}|{canAffordGala}|{late?.SellsGrand}|{late?.GalaAsked()}|{late?.GalaAsked(true)}|{Guess(late)}";
             if (check != null) foreach (var t in check.terms) now += $"|{t.need} {t.now} {t.done}";
             foreach (var g in open) now += $"|{g.key} {goals.Progress(g.key)}";
             if (check?.demo == true) now += "|demo";
@@ -125,7 +137,9 @@ namespace Casino.Tycoon
                 if (next == null) panel.Add(Hud.Text("Every goal is done.", "goals-reward"));
                 return;
             }
-            var list = TycoonHud.Box("goals-list", panel);
+            pane.Clear();
+            if (Settings.Text == TextSize.Large) panel.Add(pane);
+            var list = pane.parent == panel ? pane.contentContainer : TycoonHud.Box("goals-list", panel);
             if (open.Count > 0)
             {
                 list.Add(Hud.Text("GOALS", "goals-head"));
@@ -311,15 +325,39 @@ namespace Casino.Tycoon
             if (!(wide > 1)) return;
             card.style.left = Mathf.Round((layer.layout.width - wide) / 2);
             // seçili eşyanın düğmeleri oradaysa onların altına iner
-            float top = CardTop;
+            float top = CardTop, tall = card.layout.height;
+            var shop = layer.parent.Q(className: "drawer");
+            float floor = shop != null && shop.resolvedStyle.display != DisplayStyle.None ? layer.WorldToLocal(shop.worldBound).yMin : float.MaxValue; // dükkânın üst kenarı
             var tools = layer.parent.Q(className: "float");
             if (tools != null && tools.resolvedStyle.display != DisplayStyle.None)
             {
                 var at = layer.WorldToLocal(tools.worldBound);
-                if (at.Overlaps(new Rect(card.style.left.value.value, CardTop - CardGap, wide, card.layout.height + 2 * CardGap))) top = at.yMax + CardGap;
+                if (at.Overlaps(new Rect(card.style.left.value.value, CardTop - CardGap, wide, card.layout.height + 2 * CardGap)))
+                {
+                    top = at.yMax + CardGap;
+                    // büyük yazıda altta dükkân vardır: kart ona binecekse düğmelerin üstüne, orada tuş ipuçları varsa soluna geçer (#670)
+                    if (top + tall > floor)
+                    {
+                        float above = at.yMin - CardGap - tall, beside = at.xMin - CardGap - wide;
+                        var hint = layer.parent.Q(className: "hint-in");
+                        float least = hint != null && hint.resolvedStyle.display != DisplayStyle.None && hint.layout.height > 1 ? layer.WorldToLocal(hint.worldBound).yMax + CardGap : LeastTop;
+                        if (above < least && beside >= LeastLeft)
+                        {
+                            top = least;
+                            card.style.left = Mathf.Round(beside);
+                        }
+                        else if (above >= LeastTop) top = above;
+                    }
+                }
             }
+            if (top + tall > floor) top = Mathf.Max(LeastTop, floor - CardGap - tall); // çok geniş ekranda dükkân yükselir
             card.style.top = top;
+            // büyük yazıda kapı düğmesi ortaya yaklaşır: kart ona binecekse sola kayar (#670)
+            var door = Settings.Text == TextSize.Large ? layer.parent.Q(className: "he-actions") : null;
+            if (door == null || !(door.layout.width > 1) || door.resolvedStyle.display == DisplayStyle.None) return;
+            var doorAt = layer.WorldToLocal(door.worldBound);
+            if (doorAt.Overlaps(new Rect(card.style.left.value.value, top, wide + CardGap, card.layout.height))) card.style.left = Mathf.Max(CardGap, Mathf.Round(doorAt.xMin - CardGap - wide));
         }
-        const float CardTop = 206, CardGap = 10;
+        const float CardTop = 206, CardGap = 10, LeastTop = 104, LeastLeft = 200;
     }
 }

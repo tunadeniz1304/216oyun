@@ -6,6 +6,9 @@
 .ps-settings { width: 620px; padding: 22px 28px 26px 28px; }
 .ps-row { min-height: 60px; }
 .ps-value { width: 150px; font-size: 19px; margin: 0; padding: 0; color: #1F2D3B; -unity-text-align: middle-center; }
-.btn.ps-choice { width: 116px; height: 42px; margin: 0 0 0 8px; padding: 0; }
+.ps-tabs { margin-bottom: 6px; }
+.ps-list { height: 306px; }
+.btn.ps-choice { width: 126px; height: 42px; margin: 0 0 0 8px; padding: 0; }
+.btn.ps-choice.short { width: 72px; }
 .ps-choice .hint-text { color: #22303F; }
 .ps-choice.on .hint-text { color: #FFFFFF; }

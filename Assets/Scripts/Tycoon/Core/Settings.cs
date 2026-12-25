@@ -5,7 +5,7 @@ namespace Casino.Tycoon
 {
     public enum TextSize { Normal, Large }
 
-    /// Oyuncunun ayarları: ses, pencere ya da tam ekran, çözünürlük, yazı boyu. Oyun kaydına girmez, bilgisayarda durur (PlayerPrefs).
+    /// Oyuncunun ayarları: ses ve bölümleri, pencere ya da tam ekran, çözünürlük, kare sınırı, yanıp sönmeler, yazı boyu, sahnelerin akışı. Oyun kaydına girmez, bilgisayarda durur (PlayerPrefs).
     /// Ekranı SettingsPanel çizer. Yeni ayar: burada bir özellik, orada bir satır.
     public static class Settings
     {
@@ -15,7 +15,8 @@ namespace Casino.Tycoon
         public static readonly Vector2Int Smallest = new(1280, 720);
         static readonly Vector2Int[] Usual = { new(1280, 720), new(1600, 900), new(1920, 1080), new(2560, 1440), new(3840, 2160) };
 
-        const string VolumeKey = "settings.volume", MutedKey = "settings.muted", WidthKey = "settings.window.w", HeightKey = "settings.window.h", TextKey = "settings.text";
+        const string VolumeKey = "settings.volume", MutedKey = "settings.muted", WidthKey = "settings.window.w", HeightKey = "settings.window.h", TextKey = "settings.text",
+            PartKey = "settings.volume.", AwayKey = "settings.away", CalmKey = "settings.calm", FrameKey = "settings.frames", ByHandKey = "settings.byhand";
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         public static void Load()
@@ -23,6 +24,12 @@ namespace Casino.Tycoon
             Volume = PlayerPrefs.GetInt(VolumeKey, Loudest);
             Muted = PlayerPrefs.GetInt(MutedKey, 0) == 1;
             text = PlayerPrefs.GetInt(TextKey, 0) == 1 ? TextSize.Large : TextSize.Normal;
+            foreach (var p in Parts) Sfx.SetLevel(p, PlayerPrefs.GetInt(PartKey + p, Loudest) / (float)Loudest);
+            quietAway = PlayerPrefs.GetInt(AwayKey, 0) == 1;
+            fewerFlashes = PlayerPrefs.GetInt(CalmKey, 0) == 1;
+            byHand = PlayerPrefs.GetInt(ByHandKey, 0) == 1;
+            frames = Allowed(PlayerPrefs.GetInt(FrameKey, UsualFrames));
+            LimitFrames();
         }
 
         // ---------- ses ----------
@@ -31,7 +38,7 @@ namespace Casino.Tycoon
         public static int Volume
         {
             get => volume;
-            private set { volume = Mathf.Clamp(value, 1, Loudest); AudioListener.volume = volume / (float)Loudest; }
+            private set { volume = Mathf.Clamp(value, 1, Loudest); Loud(); }
         }
 
         /// Üst köşedeki ses düğmesi de bunu değiştirir.
@@ -54,13 +61,30 @@ namespace Casino.Tycoon
             }
         }
 
-        /// Ayarlar'daki eksi ve artı. Üst düğmeyle kapatılan ses artıyla eski yüksekliğine döner;
-        /// eksiyle sıfıra inildiyse son yükseklik zaten 1'dir, artı yine %10 yapar.
-        public static void Step(int by)
+        /// Ayarlar'daki eksi ve artı. Off'tan artıya basınca hep %10 olur; eski yüksekliğe üst köşedeki ses düğmesi döndürür (#670).
+        public static void Step(int by) => Sound = Mathf.Clamp(Sound + by, 0, Loudest);
+
+        /// Ayrı ayrı kısılabilen bölümler. Düğme sesleri gibi kalanlar yalnız Everything'e bağlıdır.
+        public static readonly SoundPart[] Parts = { SoundPart.Tables, SoundPart.Crowd, SoundPart.Warnings };
+        /// Bir bölümün yüksekliği, 0-10. Genel sesle çarpılır.
+        public static int Part(SoundPart p) => Mathf.RoundToInt(Sfx.Level(p) * Loudest);
+        public static void SetPart(SoundPart p, int value)
         {
-            if (by > 0 && Muted) Muted = false;
-            else Sound += by;
+            value = Mathf.Clamp(value, 0, Loudest);
+            Sfx.SetLevel(p, value / (float)Loudest);
+            PlayerPrefs.SetInt(PartKey + p, value);
         }
+
+        static bool quietAway, away;
+        /// Başka pencereye geçilince oyun susar.
+        public static bool MuteInBackground
+        {
+            get => quietAway;
+            set { quietAway = value; PlayerPrefs.SetInt(AwayKey, value ? 1 : 0); Loud(); }
+        }
+        /// Oyun penceresi önde mi? PauseMenu haber verir.
+        public static void Focus(bool on) { away = !on; Loud(); }
+        static void Loud() => AudioListener.volume = away && quietAway ? 0 : volume / (float)Loudest;
 
         // ---------- yazı boyu ----------
         static TextSize text;
@@ -70,9 +94,40 @@ namespace Casino.Tycoon
             set { text = value; PlayerPrefs.SetInt(TextKey, (int)value); }
         }
         /// Büyük yazıda kutular da yazıyla birlikte büyür, yazı kutusundan taşmaz. Eski modların ekranı hep aynı boydadır.
-        /// wide: ekranın eni, büyütülmeden önceki arayüz birimiyle. Dar ekranda en geniş pencere sığana kadar büyür.
-        public static float TextScale(bool houseEdge, float wide) => houseEdge && text == TextSize.Large ? Mathf.Clamp(wide / WidestWindow, 1, 1.15f) : 1;
-        const float WidestWindow = 1520;
+        /// Her ekranda aynı oranda büyür; sığmayan pencereleri Large.uss daraltır ve kaydırır (#670).
+        public static float TextScale(bool houseEdge) => houseEdge && text == TextSize.Large ? LargeScale : 1;
+        public const float LargeScale = 1.3f;
+
+        // ---------- oynanış ----------
+        static bool byHand;
+        /// Ara sahnenin replikleri kendiliğinden geçmez, oyuncunun tıklamasını bekler.
+        public static bool ScenesByHand
+        {
+            get => byHand;
+            set { byHand = value; PlayerPrefs.SetInt(ByHandKey, value ? 1 : 0); }
+        }
+
+        // ---------- yanıp sönme ve kare hızı ----------
+        static bool fewerFlashes;
+        /// Isı ışığı hiç yanmaz, polis ışıkları çakmadan sabit durur.
+        public static bool FewerFlashes
+        {
+            get => fewerFlashes;
+            set { fewerFlashes = value; PlayerPrefs.SetInt(CalmKey, value ? 1 : 0); }
+        }
+
+        public static readonly int[] FrameChoices = { 30, 60, 120 };
+        const int UsualFrames = 60;
+        static int frames = UsualFrames;
+        /// Saniyedeki en çok kare. Sınır olmasa bilgisayar boşuna tam güç çalışır.
+        public static int Frames
+        {
+            get => frames;
+            set { frames = Allowed(value); PlayerPrefs.SetInt(FrameKey, frames); LimitFrames(); }
+        }
+        static int Allowed(int n) => System.Array.IndexOf(FrameChoices, n) < 0 ? UsualFrames : n;
+        /// Ekransız koşan galeriler beklemesin diye onlarda sınır yok.
+        static void LimitFrames() { if (!Application.isBatchMode) Application.targetFrameRate = frames; }
 
         // ---------- ekran ----------
         // Ekran biçimini ve ölçüsünü Unity kendisi hatırlar. Burada yalnız tam ekrandan dönülecek pencere ölçüsü tutulur.

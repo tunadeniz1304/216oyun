@@ -40,7 +40,7 @@ namespace Casino.EditorTools
             Settings.Sound = 10;
             Settings.Muted = true;
             Settings.Step(1);
-            Check(Settings.Sound == 10, $"ses eski düzeye dönmedi: {Settings.Sound}");
+            Check(Settings.Sound == 1, $"Off'tan artı %10 yapmadı: {Settings.Sound}");
             Settings.Sound = volume;
             Settings.Muted = muted;
 

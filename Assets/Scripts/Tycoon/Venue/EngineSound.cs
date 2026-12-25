@@ -58,7 +58,7 @@ namespace Casino.Tycoon
         {
             float want = PauseMenu.On || Sim.Dt == 0 ? 0 : Near(transform.position) * share;
             loud = Mathf.MoveTowards(loud, want, Time.unscaledDeltaTime * 1.6f);
-            src.volume = Sfx.Muted ? 0 : loud * Most;
+            src.volume = Sfx.Muted ? 0 : loud * Most * Sfx.Level(SoundPart.Crowd);
             src.pitch = Mathf.Lerp(src.pitch, .8f + Mathf.Clamp(Speed, 0, 6) * .09f, 1 - Mathf.Exp(-3 * Time.unscaledDeltaTime));
         }
     }
