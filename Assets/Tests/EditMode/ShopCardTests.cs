@@ -30,10 +30,10 @@ namespace Casino.Tests
         {
             Open();
             var slot = New("slot");
-            Assert.AreEqual($"{Lang.Money(ItemStats.Nightly(slot))} a night, breaks down", ItemShop.Burden(slot));
-            Assert.AreEqual("$25 a night, breaks down", ItemShop.Burden(New("aircon")));
-            Assert.AreEqual("$10 a night", ItemShop.Burden(New("bar")));
-            Assert.AreEqual("Breaks down", ItemShop.Burden(New("roulette")));
+            Assert.AreEqual($"{Lang.Money(ItemStats.Nightly(slot))}/night, can break", ItemShop.Burden(slot));
+            Assert.AreEqual("$25/night, can break", ItemShop.Burden(New("aircon")));
+            Assert.AreEqual("$10/night", ItemShop.Burden(New("bar")));
+            Assert.AreEqual("Can break", ItemShop.Burden(New("roulette")));
             Assert.AreEqual("", ItemShop.Burden(New("plant")));
         }
 

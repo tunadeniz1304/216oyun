@@ -26,8 +26,8 @@ namespace Casino.Tycoon
         public static string Burden(ItemData d)
         {
             bool breaks = ItemStats.Breaks(d.type);
-            if (Running(d) is > 0 and var cost) return $"{Lang.Money(cost)} a night{(breaks ? ", breaks down" : "")}";
-            return breaks ? "Breaks down" : Likes(d.type)?.Replace("Guests who like this: ", "For ") ?? "";
+            if (Running(d) is > 0 and var cost) return $"{Lang.Money(cost)}/night{(breaks ? ", can break" : "")}";
+            return breaks ? "Can break" : Likes(d.type)?.Replace("Guests who like this: ", "For ") ?? "";
         }
         /// Kartın üstüne gelince açılan kutunun satırları: karttakilerin tam cümlesi.
         public static List<string> Details(ItemData d)

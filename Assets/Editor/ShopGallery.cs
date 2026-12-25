@@ -86,8 +86,10 @@ namespace Casino.EditorTools
             Shot("shop_" + name);
             var d = Drawer.worldBound; var screen = Root.worldBound;
             if (d.xMin < 0 || d.xMax > screen.xMax || Mathf.Abs(d.center.x - screen.center.x) > 2) Problems.Add($"{name}: şerit ortada değil ya da taşıyor {d}");
+            var scroll = Drawer.Q<ScrollView>();
+            if (scroll.horizontalScroller.resolvedStyle.display != DisplayStyle.None && scroll.contentContainer.layout.width <= scroll.contentViewport.layout.width + 1) Problems.Add($"{name}: kartlar sığdığı halde kaydırma çubuğu var");
             foreach (var l in Root.Query<Label>(className: "card-fx").ToList())
-                if (l.MeasureTextSize(l.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x > l.layout.width + 1) Problems.Add($"{name}: '{l.text}' karta sığmıyor");
+                if (l.MeasureTextSize(l.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x > l.layout.width - 4) Problems.Add($"{name}: '{l.text}' karta sığmıyor");
         }
 
         static void Send<T>(VisualElement e) where T : PointerEventBase<T>, new()

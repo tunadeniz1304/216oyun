@@ -12,7 +12,7 @@ namespace Casino
     {
         public static Hud I;
         enum Side { None, Room, People }
-        VisualElement root, drawer, cards, sideBox, side, turnL, turnR, floating, hint, hintIn, toast, help, tip; ScrollView sideScroll; string sideOf; Label toastIn, sGuest, sSeat, sItem, sRoom; Side open; bool drawerOpen = true; string cat = Catalog.Categories[0]; readonly Dictionary<string, Label> tabOf = new(); float toastUntil;
+        VisualElement root, drawer, cards, sideBox, side, turnL, turnR, floating, hint, hintIn, toast, help, tip; ScrollView sideScroll, cardScroll; string sideOf; Label toastIn, sGuest, sSeat, sItem, sRoom; Side open; bool drawerOpen = true; string cat = Catalog.Categories[0]; readonly Dictionary<string, Label> tabOf = new(); float toastUntil;
         VisualElement bItems, bRoom, bPeople, bUndo, bRedo, bWalls, bSnap, bSound, bDoor; readonly List<(VisualElement e, int sp)> speeds = new(); readonly Dictionary<string, VisualElement> pics = new(); string hintKey;
         static World W => World.I; static BuildController B => BuildController.I;
         public bool PointerOverUI { get; private set; } public bool Typing => false; public bool DrawerOpen => DrawerOn;
@@ -74,7 +74,7 @@ namespace Casino
 
         void Drawer()
         {
-            drawer = Panel("drawer"); var tabs = new VisualElement(); tabs.AddToClassList("tabs"); drawer.Add(tabs); var scroll = new ScrollView(ScrollViewMode.Horizontal) { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Auto }; scroll.RegisterCallback<WheelEvent>(e => { scroll.scrollOffset += new Vector2(e.delta.y * 40, 0); e.StopPropagation(); }, TrickleDown.TrickleDown); cards = new VisualElement(); cards.AddToClassList("cards"); scroll.Add(cards); drawer.Add(scroll);
+            drawer = Panel("drawer"); var tabs = new VisualElement(); tabs.AddToClassList("tabs"); drawer.Add(tabs); var scroll = new ScrollView(ScrollViewMode.Horizontal) { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Auto }; scroll.RegisterCallback<WheelEvent>(e => { scroll.scrollOffset += new Vector2(e.delta.y * 40, 0); e.StopPropagation(); }, TrickleDown.TrickleDown); cards = new VisualElement(); cards.AddToClassList("cards"); scroll.Add(cards); drawer.Add(cardScroll = scroll);
             var all = new List<Label>(); foreach (var c in Catalog.Categories) { var t = new Label(Lang.T(c)); t.AddToClassList("tab"); t.EnableInClassList("on", c == cat); all.Add(t); tabOf[c] = t; Click(t, () => { cat = c; foreach (var o in all) o.EnableInClassList("on", o == t); scroll.scrollOffset = Vector2.zero; Sfx.Play("click"); Cards(); }); tabs.Add(t); } Cards();
         }
         readonly Dictionary<Label, Func<string>> effects = new(); // House Edge kartlarındaki etki ve gider yazıları: eşi konunca azalır, salon değişince yenilenir
@@ -117,15 +117,18 @@ namespace Casino
         public static float ToastTop(float top, Rect say, Rect bar) => bar.height > 0 && say.xMin < bar.xMax + 8 && say.xMax > bar.xMin - 8 && top < bar.yMax + 8 && top + say.height > bar.yMin - 8 ? bar.yMax + 8 : top;
         void Fit()
         {
-            if (!GameMode.HouseEdge) { drawer.style.left = drawer.style.width = StyleKeyword.Null; toast.style.top = StyleKeyword.Null; return; }
+            if (!GameMode.HouseEdge) { drawer.style.left = drawer.style.width = StyleKeyword.Null; toast.style.top = StyleKeyword.Null; Bar(true); return; }
             if (drawer.style.display != DisplayStyle.None)
             {
                 float tabs = 0; foreach (var t in tabOf.Values) if (t.style.display != DisplayStyle.None && t.layout.width > 0) tabs = Mathf.Max(tabs, t.layout.xMax);
                 var (left, width) = DrawerSpan(cards.childCount, tabs, root.resolvedStyle.width, SideOpen ? 366 : DrawerEdge); drawer.style.left = left; drawer.style.width = width; drawer.style.right = StyleKeyword.Auto;
+                Bar(cards.childCount * CardStep + DrawerPad > width);
             }
             else if (tip != null) Peek(null, null);
             toast.style.top = ToastTop(ToastRest, root.WorldToLocal(toastIn.worldBound), floating.style.display == DisplayStyle.None ? Rect.zero : floating.layout);
         }
+        /// Kartların hepsi sığıyorsa kaydırma çubuğu hiç çizilmez: şerit daralırken bir an çıkıp öyle kalıyordu.
+        void Bar(bool needed) { var v = needed ? ScrollerVisibility.Auto : ScrollerVisibility.Hidden; if (cardScroll.horizontalScrollerVisibility != v) cardScroll.horizontalScrollerVisibility = v; }
         const float ToastRest = 152;
 
         // ---------- sağ panel ----------
