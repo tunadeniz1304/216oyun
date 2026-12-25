@@ -137,15 +137,15 @@ namespace Casino.Tycoon
             else
             {
                 card.Add(Hud.Text("Hire a manager", "map-group"));
-                void Hire(Worker w, string who)
+                void Hire(Worker w, string who, string sure)
                 {
                     int net = old.EarnedBy(v, w.skill) - old.CostOf(v, w);
-                    card.Add(Hud.Btn(null, $"{who}, skill {w.skill}, {Lang.Money(OldVenues.WageAt(v, w))}: {Signed(net)}", () => old.Hire(v, w), null, "old-btn old-hire"));
+                    card.Add(Twice($"{who}, skill {w.skill}, {Lang.Money(OldVenues.WageAt(v, w))}: {Signed(net)}", "old-hire", () => old.Hire(v, w), sure));
                 }
-                foreach (var w in old.Candidates) Hire(w, w.name);
+                foreach (var w in old.Candidates) Hire(w, w.name, $"Hire {w.name} for {Lang.Money(OldVenues.WageAt(v, w))} a night");
                 if (g.Find<Staff>()?.All is { } people)
                     foreach (var w in new List<Worker>(people))
-                        if (w.Role == Role.Manager) Hire(w, $"Your {w.name}");
+                        if (w.Role == Role.Manager) Hire(w, $"Your {w.name}", $"{w.name} leaves the {Lower(g.Venue)}");
             }
 
             card.Add(Twice(SellText(old, v), "old-sell", () => old.Sell(v)));
@@ -164,11 +164,12 @@ namespace Casino.Tycoon
         // ---------- geri alınamayan düğmeler ----------
         const string Sure = "Sure? ";
 
-        /// Satışın ve müdürü bırakmanın geri dönüşü yok: ilk tıklama sorar, ikincisi yapar.
-        static VisualElement Twice(string text, string cls, Action act)
+        /// Satışın, müdür tutmanın ve bırakmanın geri dönüşü yok: ilk tıklama sorar, ikincisi yapar. sure: sorunun yazısı, yoksa düğmeninki.
+        static VisualElement Twice(string text, string cls, Action act, string sure = null)
         {
             VisualElement b = null;
             b = Hud.Btn(null, text, () => Press(b, act), null, "old-btn " + cls);
+            b.userData = (text, Sure + (sure ?? text));
             return b;
         }
 
@@ -182,8 +183,7 @@ namespace Casino.Tycoon
 
         static void Ask(VisualElement button, bool on)
         {
-            var label = button.Q<Label>();
-            label.text = on ? Sure + label.text : label.text[Sure.Length..];
+            if (button.userData is (string plain, string sure)) button.Q<Label>().text = on ? sure : plain;
             button.EnableInClassList("ask", on);
         }
     }

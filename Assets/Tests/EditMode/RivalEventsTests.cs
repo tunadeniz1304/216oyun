@@ -112,11 +112,11 @@ namespace Casino.Tests
         [Test] public void A_rumour_back_hurts_both()
         {
             Open();
-            float trust = g.Get(Stat.Trust), reputation = Of(District.Coast).reputation;
+            float trust = g.Get(Stat.Trust), reputation = Of(District.Market).reputation;
             Show("8.2");
             Answer("rumour");
             Assert.AreEqual(trust - 2, g.Get(Stat.Trust));
-            Assert.AreEqual(reputation - 6, Of(District.Coast).reputation, .001f);
+            Assert.AreEqual(reputation - 6, Of(District.Market).reputation, .001f);
         }
 
         [Test] public void Ignoring_the_story_costs_the_most()
