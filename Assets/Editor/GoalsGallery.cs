@@ -348,7 +348,7 @@ namespace Casino.EditorTools
         static List<string> Texts(VisualElement e) => e.Query<Label>().ToList().Select(l => l.text).ToList();
         static bool Shown(VisualElement e)
         {
-            if (e == null || !(e.worldBound.width > 1)) return false;
+            if (e == null || !(e.worldBound.width > 1) || e.resolvedStyle.visibility == Visibility.Hidden) return false;
             for (; e != null; e = e.parent) if (e.resolvedStyle.display == DisplayStyle.None || e.resolvedStyle.opacity < .05f) return false;
             return true;
         }
