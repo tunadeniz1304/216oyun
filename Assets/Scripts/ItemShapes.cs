@@ -562,9 +562,29 @@ namespace Casino
                 Chips(k, o + .12f, y0, -.17f, 6, Pal.Red); Chips(k, o + .19f, y0, -.15f, 4, Pal.Blue);
                 if (w % 2 == 0) s.Seat(V(o, 0, .5f), 180, 0, SeatKind.Cashier); s.Seat(V(o, 0, -.6f), 0, 0, SeatKind.Stand);
             }
+            // güvenlik camı: pencere kemerlerinin üstünden korkuluğa kadar, parmaklığın önünde
+            k.S = Sub.Glass; k.Box(V(0, (y0 + .32f + y1) / 2, -.028f), V(L - .08f, y1 - y0 - .34f, .006f), Pal.GlassClear, .002f); k.S = Sub.Palette;
+            foreach (float o in open) TellerDesk(k, o, y0);
             k.Box(V(0, y1 + .17f, 0), V(1f, .3f, .05f), Pal.Gold, .015f); k.Print("cashier", V(0, y1 + .17f, -.027f), V(.94f, 0, 0), V(0, .24f, 0), Vector3.back);
             for (int e = -1; e <= 1; e += 2) k.Rod(V(e * L / 2, y0, 0), V(e * L / 2, y1 + .06f, 0), .035f, Pal.Gold);
             s.Foot(L + .06f, 1.5f, 0, .02f); s.o.nav = new List<Rect> { new(-L / 2, -.25f, L, .45f) }; s.o.height = 1.85f;
+        }
+
+        /// Bir pencerenin tezgâhı: kasiyere bakan yazar kasa, banknot ve bozukluk çekmecesi, camın altından geçen para kabı.
+        static void TellerDesk(MeshKit k, float o, float y)
+        {
+            k.Push(V(o - .36f, y, .1f));
+            k.Box(V(0, .045f, 0), V(.25f, .09f, .17f), Pal.Charcoal, .012f); k.Box(V(0, .03f, .086f), V(.22f, .045f, .008f), Pal.SteelDark, .003f);
+            for (int i = 0; i < 12; i++) k.Box(V(-.075f + i % 4 * .036f, .094f, .055f - i / 4 * .03f), V(.026f, .012f, .02f), i % 4 == 3 ? Pal.Orange : Pal.Cream, .003f);
+            k.Rod(V(0, .08f, -.05f), V(0, .16f, -.05f), .014f, Pal.SteelDark, 6);
+            k.Push(V(0, .2f, -.045f), Quaternion.Euler(-14, 0, 0)); k.Box(Vector3.zero, V(.24f, .15f, .022f), Pal.Black, .008f); k.S = Sub.Glow; k.Box(V(0, 0, .012f), V(.2f, .11f, .004f), Pal.GlowGreen, .001f); k.S = Sub.Palette; k.Pop();
+            k.Pop();
+            k.Push(V(o + .36f, y, .1f));
+            k.Box(V(0, .012f, 0), V(.27f, .024f, .17f), Pal.WoodBlack, .005f);
+            for (int i = 0; i < 4; i++) k.Box(V(-.09f + i * .06f, .024f + (3 + i * 2 % 5) * .004f, .02f), V(.05f, (3 + i * 2 % 5) * .008f, .1f), i % 2 == 0 ? Pal.FeltGreen : Pal.Leaf, .002f);
+            for (int i = 0; i < 4; i++) k.Cylinder(V(-.09f + i * .06f, .024f, -.06f), .02f, .016f + i % 3 * .008f, i % 2 == 0 ? Pal.Gold : Pal.Steel, 10, .002f);
+            k.Pop();
+            k.Box(V(o - .06f, y + .004f, -.03f), V(.2f, .008f, .2f), Pal.Steel, .003f); foreach (float e in new[] { -.1f, .1f }) k.Box(V(o - .06f + e, y + .012f, -.03f), V(.012f, .024f, .2f), Pal.Steel, .003f);
         }
 
         /// Kasa odasında kamera kasanın arkasını ve menteşe yanını görür: dört yüzün dördü de çerçeveli ve perçinlidir.
@@ -708,7 +728,12 @@ namespace Casino
         public static void ChipStand(Shape s)
         {
             var k = s.k; k.Box(V(0, .28f, 0), V(.9f, .5f, .4f), s.B, .02f); k.Box(V(0, .03f, 0), V(.94f, .06f, .44f), Pal.WoodBlack, .01f); k.Box(V(0, .545f, 0), V(.96f, .04f, .46f), Pal.WoodMid, .012f); for (int e = -1; e <= 1; e += 2) k.Box(V(e * .215f, .3f, -.2f), V(.36f, .34f, .02f), Pal.WoodMid, .01f);
-            for (int i = 0; i < 24; i++) Chips(k, -.36f + i % 8 * .1f + (i / 8 % 2) * .03f, .565f, -.12f + i / 8 * .11f, 4 + i * 7 % 8, ChipCols[i * 5 % 6]); s.Foot(.96f, .46f); s.o.height = .75f;
+            for (int i = 0; i < 24; i++) Chips(k, -.36f + i % 8 * .1f + (i / 8 % 2) * .03f, .565f, -.12f + i / 8 * .11f, 4 + i * 7 % 8, ChipCols[i * 5 % 6]);
+            // cam kapak: pirinç kenarlı, önünde kilidi
+            const float y0 = .567f, y1 = .742f; k.S = Sub.Glass; k.Box(V(0, (y0 + y1) / 2, 0), V(.9f, y1 - y0, .4f), Pal.GlassClear, .006f); k.S = Sub.Palette;
+            for (int x = -1; x <= 1; x += 2) { k.Rod(V(x * .45f, y1, -.2f), V(x * .45f, y1, .2f), .008f, Pal.Gold, 6); k.Rod(V(-.45f, y1, x * .2f), V(.45f, y1, x * .2f), .008f, Pal.Gold, 6); k.Rod(V(-.45f, y0 + .004f, x * .2f), V(.45f, y0 + .004f, x * .2f), .008f, Pal.Gold, 6); for (int z = -1; z <= 1; z += 2) k.Rod(V(x * .45f, y0, z * .2f), V(x * .45f, y1, z * .2f), .008f, Pal.Gold, 6); }
+            k.Box(V(0, y0 + .02f, -.207f), V(.05f, .04f, .014f), Pal.Gold, .004f);
+            s.Foot(.96f, .46f); s.o.height = .75f;
         }
 
         public static void Rug(Shape s)

@@ -21,9 +21,9 @@ namespace Casino
             if (W == null || W.items == null) return; spawnIn -= Sim.Dt; if (spawnIn > 0 || Sim.Speed == 0 && warm) return; spawnIn = warm ? .45f : 0;
             var p = W.data.people; count.Clear(); foreach (var it in W.items.Values) foreach (var s in it.seats) if (s.IsStaff && Agent.Reachable(s)) { var r = RoleOf(s.spec.kind); count[r] = count.GetValueOrDefault(r) + 1; }
             count[Role.Guest] = GameMode.GuestTarget(p.guests); count[Role.Waiter] = p.waiters; count[Role.Guard] = p.guards; bool spawned = false;
-            var last = GameMode.HouseEdge ? Role.Guest : Role.Singer; // House Edge personelini StaffFloor getirir
-            for (var r = Role.Guest; r <= last; r++)
+            for (var r = Role.Guest; r <= Role.Singer; r++)
             {
+                if (GameMode.HouseEdge && r is not (Role.Guest or Role.Cashier)) continue; // House Edge personelini StaffFloor getirir; kasiyer işe alınmaz, bankoyla gelir (#607)
                 int want = count.GetValueOrDefault(r), have = Count(r); if (have > want) { for (int i = all.Count - 1; i >= 0 && have > want; i--) if (all[i].role == r && !all[i].wantsOut) { all[i].wantsOut = true; if (r != Role.Guest && all[i].Using) all[i].StandUp(); have--; } }
                 else if (r != Role.Guest || !spawned) { int n = warm ? 1 : Mathf.CeilToInt((want - have) * (r == Role.Guest ? .8f : 1)); for (int i = 0; i < n && have < want; i++, have++) { Spawn(r, !warm); spawned = true; } }
             }
