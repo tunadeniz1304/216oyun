@@ -28,7 +28,7 @@ namespace Casino.EditorTools
             G.Set(Stat.Cash, 300000, "Test"); G.Set(Stat.Reputation, 60, "Test"); G.Set(Stat.Heat, 20, "Test");
             yield return 2;
             Check(CasinoVenue.Furnish(G) == 0, "eşyaların hepsi sığmadı");
-            foreach (var i in W.items.Values.Where(i => i.data.type is "roulette" or "blackjack" or "poker" or "videopoker" or "hilo" or "rocket" or "mines").ToList()) W.Remove(i); // en sert kuralları bile sınırın altında
+            foreach (var i in W.items.Values.Where(i => i.data.type is "roulette" or "blackjack" or "poker" or "videopoker" or "hilo" or "rocket" or "mines").ToList()) W.Remove(i.data.id); // en sert kuralları bile sınırın altında
             var dev = Object.FindAnyObjectByType<DevMenu>();
             dev.Toggle();
             yield return 5;
