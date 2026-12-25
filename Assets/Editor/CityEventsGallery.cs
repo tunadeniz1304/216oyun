@@ -58,6 +58,7 @@ namespace Casino.EditorTools
             // ---------- 9.3 ders ----------
             foreach (var r in new[] { Role.Guard, Role.Waiter, Role.Janitor, Role.Technician, Role.Dealer, Role.Guard, Role.Waiter }) Staff.ForceHire(r);
             var pupil = Staff.All[1];
+            foreach (var w in Staff.All) w.skill = 3; // en üst becerili olan listeye girmez, liste hep dolu olsun
             pupil.skill = 2;
             for (var e = Ask("9.3", "3_lesson"); e.MoveNext();) yield return e.Current;
             cash = G.Cash;
