@@ -280,6 +280,22 @@ namespace Casino.Tests
             Assert.AreEqual(room.xMax, spots[0].x, .001f, "önler önce dolar");
         }
 
+        /// Gezinen müşteri seyircilerin arasında durmaz: o yerler seyredenindir.
+        [Test] public void Strollers_leave_the_front_of_the_stage_free()
+        {
+            Open(3);
+            var zone = world.data.rooms.Find(z => z.Is(RoomKind.Stage));
+            foreach (var p in StageRoom.Spots(zone)) Assert.IsTrue(StageRoom.InFront(world.data, p));
+            Assert.IsFalse(StageRoom.InFront(world.data, crowd.DoorInside));
+            Assert.IsFalse(StageRoom.InFront(world.data, new Vector2(zone.door, HallPlan.Of(zone).yMax + .5f)), "odanın kapısının dışı");
+            var pick = typeof(NightFloor).GetMethod("FreeSpot", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            for (int i = 0; i < 300; i++)
+            {
+                var args = new object[] { null };
+                if ((bool)pick.Invoke(null, args)) Assert.IsFalse(StageRoom.InFront(world.data, (Vector2)args[0]));
+            }
+        }
+
         [Test] public void An_exact_place_is_reached_exactly()
         {
             Open(3);

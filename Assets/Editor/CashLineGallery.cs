@@ -97,10 +97,10 @@ namespace Casino.EditorTools
             yield return 5;
             var spots = CashLine.SpotsOf(desk);
             bool lined = false;
-            int sent = Line.Send(8), most = 0;
+            int sent = Line.Send(18), most = 0; // yarıdan çoğu önce bara, tuvalete ya da sahneye uğrar
             bool paid = false;
             float close = float.MaxValue;
-            for (float t = Time.unscaledTime + 16; Time.unscaledTime < t && G.Phase == Phase.Night;)
+            for (float until = G.Clock + 24; G.Clock < until && !(lined && paid && Line.Served >= 4) && G.Phase == Phase.Night;)
             {
                 Clear();
                 most = Mathf.Max(most, Line.Waiting);
@@ -123,7 +123,7 @@ namespace Casino.EditorTools
             var room = Rooms.Area(RoomKind.Stage).Value;
             Look(new Vector3(room.center.x - .6f, 0, room.center.y), .7f, 2.4f);
             int crowd = 0, touching = 0;
-            for (float t = Time.unscaledTime + 14; Time.unscaledTime < t && G.Phase == Phase.Night;)
+            for (float until = G.Clock + 13; G.Clock < until && G.Phase == Phase.Night;)
             {
                 Clear();
                 var still = Crowd.I.all.Where(a => a && a.role == Role.Guest && a.StateName == "Think" && room.Contains(a.Pos) && a.body.act is Act.Look or Act.Cheer).ToList();

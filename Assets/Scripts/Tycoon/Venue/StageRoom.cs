@@ -101,6 +101,14 @@ namespace Casino.Tycoon
             return list;
         }
 
+        /// p seyircilerin arası mı? Gezinen müşteri orada durmaz, yerler seyredenindir.
+        public static bool InFront(LayoutData l, Vector2 p)
+        {
+            if (l.rooms.Find(z => z.room == nameof(RoomKind.Stage)) is not { } zone) return false;
+            var r = Audience(zone);
+            return r.width > 0 && p.x > r.xMin - .5f && p.x < r.xMax + .5f && p.y > r.yMin - .5f && p.y < r.yMax + .4f;
+        }
+
         /// Yeni alınan odayla gelen takım, salonun sıradaki numaralarıyla. Salona Rooms ekler.
         internal static List<ItemData> Delivery(LayoutData hall, RoomZone z)
         {
