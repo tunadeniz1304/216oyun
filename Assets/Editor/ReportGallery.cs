@@ -48,7 +48,7 @@ namespace Casino.EditorTools
             G.SkipNight();
             yield return Quiet;
             Fits("1_first_night");
-            Check(Rows("Rent") == "-" + Lang.Money(CostNumbers.Rent[0]) && Rows("Wages") == "-$15" && Rows("Deals") == "–", $"giderler: {Rows("Rent")}, {Rows("Wages")}, {Rows("Deals")}");
+            Check(Rows("Rent") == "-" + Lang.Money(CostNumbers.Rent[0]) && Rows("Wages") == "-$15" && Rows("Deals") == null, $"giderler: {Rows("Rent")}, {Rows("Wages")}, {Rows("Deals")}");
 
             // ---------- rapordayken kapatıp açınca aynı sayfa ----------
             string line = Book.Q<Label>(className: "rp-line").text, total = Total;
@@ -115,6 +115,25 @@ namespace Casino.EditorTools
             Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed());
             yield return 60;
             Clear();
+            // ---------- müşterinin keyfi ve nedenleri (#676) ----------
+            Guest seated = null;
+            Hud.I.SetSpeed(3);
+            while (G.Clock < 40 && G.Phase == Phase.Night && seated == null) { Clear(); seated = G.Find<NightShift>().Sim.Inside.FirstOrDefault(x => x.hands > 1 && G.Find<NightFloor>().BodyOf(x)); yield return 1; }
+            Hud.I.SetSpeed(1);
+            Check(seated != null, "masada oynayan müşteri yok");
+            if (seated != null)
+            {
+                G.Find<GuestPanel>().Clicked(G.Find<NightFloor>().BodyOf(seated));
+                yield return 5;
+                Shot("2_guest");
+                Check(Reasons().Length > 0, "müşterinin keyfinin nedeni yazmıyor");
+                Hud.I.SetSpeed(0); // sonraki el keyfi yeniden hesaplamasın
+                (seated.edgeMood, seated.mood) = (-30, 35);
+                for (int i = 0; i < 600 && !Root.Query<Label>(className: "guest-key").ToList().Any(l => l.text == "Unhappy"); i++) yield return 1; // kart 0,2 saniyede bir yenilenir
+                Shot("2_guest_sad");
+                Check(Reasons().FirstOrDefault() == "House edge feels high", "mutsuz müşteride kasa payı yazmıyor: " + string.Join(", ", Reasons()));
+                Hud.I.SetSpeed(1);
+            }
             var litter = Events.Start("1.5");
             Check(litter != null, "çöp olayı başlamadı");
             if (litter != null) Events.Attend(litter);
@@ -143,6 +162,7 @@ namespace Casino.EditorTools
             G.Core.today.notes.Add("Wages were not paid. Your people are less loyal.");
             G.Core.today.notes.Add("Deniz quit.");
             G.Core.week.Clear();
+            G.Core.today.lines.Add(new ReportLine { stat = Stat.Heat, why = "A fifth reason", amount = 1, times = 1 });
             G.Core.week.AddRange(new[] { 480, 12650, -9875, 18240, 0, 104310, 27400 }); // kumarhane boyunda sayılar da sığsın
             G.SkipNight();
             yield return Quiet;
@@ -150,7 +170,7 @@ namespace Casino.EditorTools
             Size(1920, 1080);
             yield return Quiet;
             Fits("3_crowded_1080");
-            Check(Book.Query(className: "rp-day").ToList().Count == Game.WeekNights, "çizgide 7 gece yok");
+            Check(Book.Query(className: "rp-day").ToList().Count == Game.WeekNights, "grafikte 7 gece yok");
             Size(1280, 720);
             yield return 5;
 
@@ -220,10 +240,12 @@ namespace Casino.EditorTools
             }
             var side = Book.Q(className: "rp-side");
             var last = side.Children().Last().worldBound;
-            if (last.yMax > Book.Q(className: "rp-foot").worldBound.yMin + 1) Problems.Add($"{name}: sağ sütun taşıyor {last.yMax:0}");
+            float foot = Book.Q(className: "rp-foot").worldBound.yMin + 1;
+            if (side.worldBound.yMax > foot) Problems.Add($"{name}: sağ sütun taşıyor {side.worldBound.yMax:0}");
+            if (last.yMax > foot && ((ScrollView)side).verticalScroller.highValue <= 0) Problems.Add($"{name}: sağ sütunun sonu görünmüyor {last.yMax:0}");
             foreach (var day in Book.Query(className: "rp-day").ToList())
                 foreach (var l in day.Query<Label>().ToList())
-                    if (l.worldBound.width > day.worldBound.width + 1) Problems.Add($"{name}: çizgide '{l.text}' sığmıyor");
+                    if (l.worldBound.width > day.worldBound.width + 1) Problems.Add($"{name}: grafikte '{l.text}' sığmıyor");
         }
 
         static void Inside(VisualElement e, string name)
@@ -243,6 +265,8 @@ namespace Casino.EditorTools
                 Events.Continue();
             }
         }
+
+        static string[] Reasons() => Root.Query(className: "guest-why").ToList().Where(r => r.resolvedStyle.display == DisplayStyle.Flex).Select(r => r.Q<Label>().text).ToArray();
 
         static ItemData Item(string type) => W.data.items.First(i => i.type == type);
 

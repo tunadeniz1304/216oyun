@@ -202,13 +202,6 @@ namespace Casino.Tests
             Open(); f = Copy(g); g = Game.Open(new ReportScreen()); g.Load(f); Assert.IsEmpty(g.Core.week, "hiç gece oynanmadı");
         }
 
-        [Test] public void The_line_goes_from_the_worst_night_to_the_best()
-        {
-            var at = WeekLine.Points(new[] { 100, -50, 400 }, new Rect(0, 10, 300, 40));
-            Assert.AreEqual(new Vector2(150, 50), at[1]); Assert.AreEqual(new Vector2(250, 10), at[2]); Assert.AreEqual(50, at[0].x); Assert.AreEqual(50 - 40f * 150 / 450, at[0].y, .01f);
-            foreach (var p in WeekLine.Points(new[] { 0, 0 }, new Rect(0, 10, 300, 40))) Assert.AreEqual(30, p.y);
-        }
-
         [Test] public void After_moving_last_night_still_belongs_to_the_old_place()
         {
             string Place() => g.Find<ReportScreen>().PlaceOf(g.Report).name;

@@ -10,6 +10,9 @@ namespace Casino.Tycoon
     /// Aynı türden eşyaların bir gecede yaktığı elektrik.
     [Serializable] public class PowerLine { public string type; public int count, amount; }
 
+    /// Kapıda duyulan bir şikâyet ve kaç müşterinin söylediği.
+    [Serializable] public class HeardLine { public string text; public int count; }
+
     /// Bir günün defteri. Sabahtan gecenin sonuna kadar her değişiklik nedeniyle birlikte buraya yazılır.
     [Serializable]
     public class NightReport
@@ -25,6 +28,8 @@ namespace Casino.Tycoon
         public List<string> notes = new();
         /// Sevindiren kısa cümleler: ödenen senet.
         public List<string> good = new();
+        /// Müşterilerin şikâyetleri, en çok duyulan başta (DoorTalk).
+        public List<HeardLine> heard = new();
 
         public float Start(Stat s) => start[(int)s];
         public float End(Stat s) => end[(int)s];
