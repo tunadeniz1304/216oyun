@@ -184,6 +184,14 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 - Yalnız duvarı ortak odalar komşudur. Bar ile sahne yan yanaysa içki geliri %10 artar, tuvalet ile VIP yan yanaysa gecede bir VIP müşteri eksilir.
 - Oda yıldızı (1-5) boydan, eşyadan, bakımdan ve basamaktan gelir. Yalnız bilgidir, gelire karışmaz.
 
+## Kumarhane fiyatları, oda ve tadilat puanları (#685)
+- Kumarhanede Hi-Lo $800, barbut $1.500, çarkıfelek $1.500, rulet $2.250’dır. 1. ve 2. mekânda fiyatlar değişmedi ($400, $600, $1.000, $3.000). Eskiden kumarhanede barbut bir gecede, rulet üç gecede bedelini çıkarıyordu.
+- **Ucuz masa kulüpte pahalılaştırılmaz:** taşınan oyuncunun kasası boştur, ilk masalarını onlarla kurar. Denendi, borçsuz temkinli botun kumarhaneye geçişi %89’dan %39’a indi.
+- Tuvaletin konforu mekâna göre +4 / +8 / +12, slot salonunun cazibesi 2. mekânda +5, kumarhanede +10’dur. Duvar, zemin ve boya tadilatının puanı 2. mekânda 2, kumarhanede 3 katıdır. Bedeller değişmedi.
+- Kasa odası, gizli giriş ve sahnenin puanı sabit kalır: onu veren başka şey yoktur. Büyük odanın fiyat farkı da kalır, çünkü içine daha çok eşya sığar.
+- Eski kayıttaki masanın satış değeri değişmez.
+- **Eşyayı yerinde üç seviye yükseltmek rafta kaldı.** #685’in isteğiydi ama Karar 22 ile aynı konudur, ekip kararı yoktur.
+
 ## Şimdilik önemli değil denenler
 
 39 görev dağılımı, 41 dışarıdan deneme, 42 rapor, 43 hocanın cevabı, 44 asla kesilmeyecek 3 şey.
