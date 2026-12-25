@@ -27,13 +27,14 @@ namespace Casino.Tycoon
         FirstNight first;
         Game game;
         TycoonHud hud;
-        VisualElement root, layer, say, arrow, ring, note, side, open, foot, skip;
+        VisualElement root, layer, say, arrow, ring, note, open, foot, skip;
         Label words, count;
         Cue cue;
         Side facing;
         Rect lastTarget;
         string lastText;
         float nextFit, leadAt = -9;
+        bool wiredMenu;
 
         static BuildController B => BuildController.I;
         static World W => World.I;
@@ -87,6 +88,8 @@ namespace Casino.Tycoon
             if (Game.I != game) { layer.RemoveFromHierarchy(); Destroy(gameObject); return; }
             Wire();
             Shut();
+            layer.style.display = PhotoMode.On ? DisplayStyle.None : DisplayStyle.Flex;
+            if (PhotoMode.On) return;
 
             bool free = game.Phase == Phase.Day && (first.Guiding || first.Touring) && !VenueIntro.Playing && !Narrator.Busy && game.Find<Events>()?.Card == null && !(StoryUI.I && StoryUI.I.Talking);
             if (free && first.Advance() is > 0 and var gift) Hud.I.Toast($"The coffee house lends a hand: {Lang.Money(gift)}", true);
@@ -97,13 +100,18 @@ namespace Casino.Tycoon
             Point();
         }
 
-        /// Çekirdeğin iki öğesine bağlanır: sol menü ve "Open the doors". İkisi de her oyunda bir kere kurulur.
+        /// Menü katmanına ve "Open the doors" düğmesine bağlanır. İkisi de her oyunda bir kere kurulur.
         void Wire()
         {
-            if (side == null && (side = root.Q(className: "he-side")) != null)
+            if (!wiredMenu)
             {
-                side.styleSheets.Add(Sheet);
-                side.RegisterCallback<ClickEvent>(MenuClicked, TrickleDown.TrickleDown);
+                var menu = TycoonHud.I?.Layer ?? root;
+                if (menu != null)
+                {
+                    wiredMenu = true;
+                    menu.styleSheets.Add(Sheet);
+                    menu.RegisterCallback<ClickEvent>(MenuClicked, TrickleDown.TrickleDown);
+                }
             }
             if (open == null && (open = root.Q(className: "he-bottom")?.Q(className: "open")) != null)
                 open.RegisterCallback<ClickEvent>(_ => { if (game.Phase == Phase.Day && game.WhyClosed() != null) Lead(); });
@@ -113,13 +121,13 @@ namespace Casino.Tycoon
         /// İlk gece açılana kadar menüde yalnız harita açıktır. Yeni bir sistemin düğmesi de kendiliğinden kapalı gelir.
         void Shut()
         {
-            if (side == null) return;
-            foreach (var b in side.Children()) b.EnableInClassList("fn-later", first.Guiding && b.name != CityMap.ButtonName);
+            foreach (var b in root.Query(className: "he-menu").ToList())
+                b.EnableInClassList("fn-later", first.Guiding && b.name != CityMap.ButtonName);
         }
 
         void MenuClicked(ClickEvent e)
         {
-            for (var b = e.target as VisualElement; b != null && b != side; b = b.parent)
+            for (var b = e.target as VisualElement; b != null && b != root; b = b.parent)
             {
                 if (!b.ClassListContains("fn-later")) continue;
                 e.StopImmediatePropagation();
@@ -299,7 +307,7 @@ namespace Casino.Tycoon
         /// Başlığında bu ad yazan kart.
         static VisualElement CardOf(VisualElement window, string card, string label, string name) =>
             window.Query(className: card).ToList().Find(c => c.Q<Label>(className: label)?.text == name);
-        VisualElement Menu(string name) => Seen(side?.Children().FirstOrDefault(b => b.Q<Label>()?.text == name));
+        VisualElement Menu(string name) => Seen(root.Query(className: "he-menu").ToList().FirstOrDefault(b => b.Q<Label>()?.text == name));
 
         /// Cümlenin altı: kaçıncı adım ve atlama düğmesi. İlk gecede yoktur, o rehber atlanmaz.
         void Foot()
