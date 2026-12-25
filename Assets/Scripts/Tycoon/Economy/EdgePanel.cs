@@ -56,22 +56,19 @@ namespace Casino.Tycoon
         static string Signed(int take) => (take > 0 ? "+" : "") + Lang.Money(take);
         void History(VisualElement box, int id)
         {
-            void Line(string text, string detail = null)
-            {
-                var row = TycoonHud.Box("edge-line edge-history", box);
-                row.Add(Hud.Text(text, "edge-key"));
-                if (detail != null) row.Add(Hud.Text(detail, "edge-key"));
-            }
+            void Line(string name, string value) { var row = TycoonHud.Box("edge-line edge-history", box); row.Add(Hud.Text(name, "edge-key")); row.Add(Hud.Text(value, "edge-key")); }
             var book = G.Find<TableBook>()?.Of(id);
-            if (book == null || book.nights.Count == 0) { Line("No nights played yet."); return; }
+            if (book == null || book.nights.Count == 0) { box.Add(Hud.Text("No nights played yet.", "edge-say")); return; }
             var last = book.nights.Last();
             int count = book.nights.Count;
-            Line($"Last night {Signed(last.take)}", count > 1 ? $"Last {count} nights {Signed(book.Total)}" : null);
+            Line("Last night", Signed(last.take));
+            if (count > 1) Line($"Last {count} nights", Signed(book.Total));
+            Line("Seats taken", last.occupancy + "%");
             string why = !string.IsNullOrEmpty(last.closed) ? last.closed + "." :
                 last.occupancy >= 85 ? "Often full. Another table would help." :
                 last.occupancy < 25 ? "Few guests chose it." :
                 last.take < 0 ? "Lucky guests won here." : null;
-            Line($"Seats taken {last.occupancy}%", why);
+            if (why != null) box.Add(Hud.Text(why, "edge-say"));
         }
 
         // ---------- gece ----------
