@@ -27,8 +27,8 @@ namespace Casino.Tycoon
             new() { kind = RenovationKind.Paint, name = "Paint and sign", price = 200, appeal = 3, about = "Fresh colours inside and a sign over the door." },
         };
 
-        /// Tadilat bedelinin 1., 2. ve 3. mekândaki katı (#599): gecelik kârla büyür (docs/DENGE.md), beşi birden her mekânda 2-3,5 gecelik kâr tutar.
-        public static readonly float[] RenovationScale = { 1, 4, 10 };
+        /// Tadilat bedelinin 1., 2. ve 3. mekândaki katı (#599): gecelik kârla büyür (docs/DENGE.md), beşi birden 3,3, 2,6 ve 1,6 gecelik kâr tutar. 3. mekânda 10 kat, temkinli oyuncunun sahneyi açmasını geciktiriyordu.
+        public static readonly float[] RenovationScale = { 1, 4, 8 };
         /// Tadilatın bu mekândaki bedeli, indirimsiz.
         public static int RenovationPrice(RenovationDef r, int tier) => UnityEngine.Mathf.RoundToInt(r.price * RenovationScale[System.Math.Clamp(tier, 1, 3) - 1]);
 

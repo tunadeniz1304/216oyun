@@ -25,7 +25,7 @@ namespace Casino.Tests
         [Test] public void Renovations_cost_about_the_same_nights_in_every_venue([Values(1, 2, 3)] int tier)
         {
             float nights = VenueNumbers.Renovations.Sum(r => VenueNumbers.RenovationPrice(r, tier)) / NightlyProfit[tier - 1];
-            TestContext.Out.WriteLine($"Tadilat T{tier}: {nights:0.0} gece"); Assert.That(nights, Is.InRange(1.8f, 3.5f));
+            TestContext.Out.WriteLine($"Tadilat T{tier}: {nights:0.0} gece"); Assert.That(nights, Is.InRange(1.5f, 3.5f));
         }
 
         [Test] public void The_till_pays_the_price_of_this_venue([Values(1, 2, 3)] int tier)
@@ -37,7 +37,7 @@ namespace Casino.Tests
         [Test] public void The_first_renovation_discount_halves_the_scaled_price()
         {
             var works = new Renovation(); At(3, works, new Probe { mods = m => m.Times(Renovation.PriceTimes, .5f, "First renovation") }); var floor = Renovation.Of(RenovationKind.Floor);
-            Assert.AreEqual(4000, works.FullPrice(floor)); Assert.AreEqual(2000, works.Price(floor));
+            Assert.AreEqual(3200, works.FullPrice(floor)); Assert.AreEqual(1600, works.Price(floor));
         }
 
         /// Haritada yazan sayı gerçekten alınabilen odaların sayısıdır, dıştaki ön yüz ayrıca yazar.
