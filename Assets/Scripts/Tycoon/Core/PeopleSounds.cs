@@ -5,7 +5,7 @@ using Random = UnityEngine.Random;
 
 namespace Casino.Tycoon
 {
-    /// İnsanların hareketlerinin sesi (#561): oturup kalkan, tuvalete giren ve kapıdan çıkan müşteri, sahnedekiler, çalışanların görünen işi.
+    /// İnsanların hareketlerinin sesi (#561): oturup kalkan, tuvalete giren, dans eden ve kapıdan çıkan müşteri, sahnedekiler, DJ, çalışanların görünen işi.
     /// Kimseye karışmaz, dışarıdan bakar: ne yaptıkları Agent'tan okunur. Müzik yok (KARARLAR 38): piyano arada tek bir akora dokunur.
     public sealed class PeopleSounds
     {
@@ -19,6 +19,8 @@ namespace Casino.Tycoon
             ["cabin"] = (1.6f, 0, .4f), ["flush"] = (5, 2, .4f), ["tap"] = (4, 2, .34f),
             // sahne
             ["piano"] = (6, 4, .5f), ["mic"] = (17, 9, .4f), ["murmur"] = (9, 5, .4f), ["clap"] = (1.5f, 1, .34f),
+            // dans pisti ve DJ kabini (#649): aralar uzun ve hep farklı, ritim çıkmaz
+            ["step"] = (3, 3, .3f), ["vinyl"] = (6, 5, .34f),
             // çalışan
             ["sweep"] = (2.4f, .8f, .36f), ["wrench"] = (2.6f, 1.4f, .4f), ["shaker"] = (6, 4, .4f), ["tray"] = (1.8f, .6f, .42f),
             ["count"] = (5, 3, .4f), ["halt"] = (2, 0, .5f), // muhasebecinin sayımı, kapıcının durdurması
@@ -85,6 +87,7 @@ namespace Casino.Tycoon
                 if (s.used) (s.kind, s.height) = (a.seat.spec.kind, a.seat.spec.height);
             }
             if (!guests) asked.Remove("shaker"); // boş salonda kimseye içki hazırlanmaz
+            Dance(g, crowd);
             if (Ready("murmur", now) && Rooms.Area(RoomKind.Stage) is { } stage && g.Find<RoomVisits>()?.Watching > 1) Ask("murmur", new Vector3(stage.center.x, 0, stage.center.y), false);
             Speak(now);
 
@@ -92,6 +95,19 @@ namespace Casino.Tycoon
             foreach (var a in seen.Keys) if (!a) gone.Add(a);
             foreach (var a in gone) seen.Remove(a);
             gone.Clear();
+        }
+
+        /// Pistte kameraya en yakın dansçının yere basan ayağı ve kabinde plağı iten el. Kaçarsa kaçar, sırası gelince sonraki harekette duyulur.
+        void Dance(Game g, Crowd crowd)
+        {
+            DanceMove best = null;
+            float most = 0;
+            foreach (var a in crowd.all)
+                if (a && a.role == Role.Guest && a.TryGetComponent(out DanceMove d) && d.Share > .5f && near(a.transform.position) is var n && n > most) (best, most) = (d, n);
+            if (best && best.Tapped) Ask("step", best.transform.position, false);
+            if (g.Find<ClubNight>() is not { } club) return;
+            foreach (var dj in club.DJs)
+                if (dj && dj.TryGetComponent(out DanceMove d) && d.Tapped) Ask("vinyl", dj.transform.position, false);
         }
 
         static bool AtTheDoor(Agent a) => (a.Pos - Crowd.I.DoorInside).sqrMagnitude < AtDoor * AtDoor;
