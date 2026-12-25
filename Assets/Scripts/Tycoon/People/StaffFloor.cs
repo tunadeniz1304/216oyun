@@ -136,6 +136,11 @@ namespace Casino.Tycoon
                         if (seat.spec.kind == SeatKind.Dealer) return Agent.Reachable(seat) ? seat : null;
                     return null;
                 case Role.Bartender: return Post(a, SeatKind.Bartender, SeatKind.Bartender);
+                case Role.Cashier:
+                    if (a.worker.table == 0 || !W.items.TryGetValue(a.worker.table, out var desk)) return null;
+                    if (a.seat != null && a.seat.item == desk) return a.seat;
+                    foreach (var post in desk.seats) if (post.spec.kind == SeatKind.Cashier && !post.user && Agent.Reachable(post)) return post;
+                    return null;
                 case Role.Singer when !a.worker.pianist && StarNight.Star is { } star && a.worker != star: return null; // mikrofon bu gece ünlünün
                 case Role.Singer: { var kind = a.worker.pianist ? SeatKind.Pianist : SeatKind.Singer; return Post(a, kind, kind); }
                 default: return null;
@@ -182,9 +187,10 @@ namespace Casino.Tycoon
                 case Role.Dealer:
                 case Role.Bartender:
                 case Role.Singer:
+                case Role.Cashier:
                     var seat = SeatFor(s, a);
                     if (seat != null) { if (!a.GoToSeat(seat)) a.Halt(Act.Idle, 2); }
-                    else if (a.worker.Role == Role.Dealer) ByTheDoor(a, Place(s, a), Act.Look, Random(3, 6));
+                    else if (a.worker.Role is Role.Dealer or Role.Cashier) ByTheDoor(a, Place(s, a), Act.Look, Random(3, 6));
                     else Stroll(a, Act.Look, 3, 8);
                     return true;
                 case Role.Doorman:

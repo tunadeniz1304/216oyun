@@ -3,8 +3,8 @@ using static UnityEngine.Mathf;
 
 namespace Casino
 {
-    /// Kısa hareketler: küçük kazanç, küçük kayıp, bardağı uzatma ve alma, kapıda durdurma, kavgayı ayırma, içki hazırlama.
-    public enum Gesture { None, Win, Lose, Give, Stop, Take, Part, Mix }
+    /// Kısa hareketler: küçük kazanç, küçük kayıp, bardağı uzatma ve alma, kapıda durdurma, kavgayı ayırma, içki hazırlama, kasada para verme ve alma.
+    public enum Gesture { None, Win, Lose, Give, Stop, Take, Part, Mix, Pay, Collect }
 
     /// Yapılan işin (Act) üstüne binen kısa hareketler ve elden ele geçen bardak (#558, yalnız House Edge). Yalnız görüntüdür.
     public partial class PersonBody
@@ -143,6 +143,8 @@ namespace Casino
                     }
                 case Gesture.Take: TakeGlass(ref o); break;
                 case Gesture.Part: PartFight(ref o, k); break;
+                case Gesture.Pay: Pay(ref o); break;
+                case Gesture.Collect: Collect(ref o); break;
                 // eliyle durdurur, sonra dışarıyı gösterir
                 case Gesture.Stop:
                     {

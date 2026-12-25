@@ -132,7 +132,7 @@ namespace Casino.Tycoon
 
         public override void DayStart()
         {
-            foreach (var r in StaffTuning.Roles) Morning(r);
+            foreach (var r in StaffTuning.Roles) if (r != Role.Cashier || Desks().Count > 0) Morning(r); // bankosuz salonda kasiyer aranmaz
             Changed?.Invoke();
         }
 
@@ -247,7 +247,8 @@ namespace Casino.Tycoon
             if (r == Role.Bartender && bars == 0) return "Needs a bar";
             if (r == Role.Singer && (hall == null || !hall.items.Exists(i => i.type == "stage"))) return "Needs a stage";
             if (r == Role.Accountant && G.Value(SafeRoom) <= 0) return "Needs a vault";
-            int max = r == Role.Bartender ? bars : StaffTuning.Max(r);
+            if (r == Role.Cashier && Desks().Count == 0) return "Needs a cash desk";
+            int max = r == Role.Bartender ? bars : r == Role.Cashier ? AllWindows() : StaffTuning.Max(r);
             return Count(r) >= max ? "You have enough" : null;
         }
 
@@ -379,6 +380,7 @@ namespace Casino.Tycoon
             pool.list.RemoveAt(index);
             w.hired = G.Night;
             if (seat && r == Role.Dealer && EmptyTables() is { Count: > 0 } empty) w.table = empty[0].id;
+            if (seat && r == Role.Cashier && OpenDesk() is { } desk) w.table = desk.id;
             Data.workers.Add(w);
             Changed?.Invoke();
             return w;
@@ -404,6 +406,7 @@ namespace Casino.Tycoon
         /// itemId 0: masadan al. Masadaki eski krupiye boşa çıkar.
         public void Assign(Worker dealer, int itemId)
         {
+            if (dealer?.Role == Role.Cashier) { SeatAtDesk(dealer, itemId); return; }
             if (dealer == null || dealer.Role != Role.Dealer) return;
             if (itemId != 0) foreach (var w in Data.workers) if (w.table == itemId) w.table = 0;
             dealer.table = itemId;
@@ -547,6 +550,7 @@ namespace Casino.Tycoon
                     case Role.Waiter: m.Times(Mod.DrinkIncome, 1 + StaffTuning.WaiterDrinks * w.skill, why); break;
                     case Role.Bartender: m.Times(Mod.DrinkIncome, 1 + StaffTuning.BartenderDrinks * w.skill, why); break;
                     case Role.Janitor: m.Add(Mod.Comfort, StaffTuning.CleanerComfort + StaffTuning.PerSkill * w.skill, why); break;
+                    case Role.Cashier when AtDesk(w): m.Add(Mod.Comfort, StaffTuning.CashierComfort + StaffTuning.PerSkill * w.skill, why); break;
                     case Role.Guard: m.Add(Mod.Security, StaffTuning.GuardSecurity + StaffTuning.PerSkill * w.skill, why); break;
                     case Role.Doorman: m.Add(Mod.Security, StaffTuning.DoormanSecurity + StaffTuning.PerSkill * w.skill, why); break;
                     case Role.Singer when StageRoom.Ready(w):
