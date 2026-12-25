@@ -22,7 +22,7 @@ namespace Casino.Tycoon
             new() { name = "Appeal", about = "More guests come to your door.", mod = Mod.Appeal },
             new() { name = "Comfort", about = "Guests enjoy the night more.", mod = Mod.Comfort },
             new() { name = "Capacity", about = "How many guests can play at the same time." },
-            new() { name = "Security", about = "Fewer fights and robberies. A camera and a vault help stop a robbery.", mod = Mod.Security },
+            new() { name = "Security", about = "Fewer fights and robberies, and a camera or a vault helps stop a robbery.", mod = Mod.Security },
             new() { name = "Privacy", about = "The police notice you more slowly.", mod = Mod.Privacy },
         };
         static readonly Mod[] FromItems = { Mod.Appeal, Mod.Comfort, Mod.Security, Mod.Privacy };

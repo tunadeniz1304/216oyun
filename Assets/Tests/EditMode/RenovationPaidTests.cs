@@ -49,9 +49,9 @@ namespace Casino.Tests
         [Test] public void The_window_can_tell_what_was_really_paid()
         {
             Open(); Assert.IsNull(Works.Paid(RenovationKind.Walls)); Assert.AreEqual(0, Works.PaidTotal); int cash = g.Cash;
-            Works.Buy(Def(RenovationKind.Walls)); Assert.AreEqual(300, Works.Paid(RenovationKind.Walls));
-            var water = Def(RenovationKind.Water); Assert.AreEqual(water.price / 2, Works.Price(water), "hedef ödülü"); Works.Buy(water);
-            Assert.AreEqual(water.price / 2, Works.Paid(RenovationKind.Water)); Assert.IsNull(Works.Paid(RenovationKind.Paint)); Assert.AreEqual(cash - g.Cash, Works.PaidTotal);
+            Works.Buy(Def(RenovationKind.Walls)); Assert.AreEqual(VenueNumbers.RenovationPrice(Def(RenovationKind.Walls), 2), Works.Paid(RenovationKind.Walls));
+            var water = Def(RenovationKind.Water); Assert.AreEqual(VenueNumbers.RenovationPrice(water, 2) / 2, Works.Price(water), "hedef ödülü"); Works.Buy(water);
+            Assert.AreEqual(VenueNumbers.RenovationPrice(water, 2) / 2, Works.Paid(RenovationKind.Water)); Assert.IsNull(Works.Paid(RenovationKind.Paint)); Assert.AreEqual(cash - g.Cash, Works.PaidTotal);
         }
         [Test] public void Rooms_remember_the_price_of_the_size_that_was_bought()
         {
@@ -71,7 +71,7 @@ namespace Casino.Tests
         [Test] public void Paid_prices_are_saved()
         {
             Open(); Works.Buy(Def(RenovationKind.Walls)); Rooms.Buy(Rooms.Def(RoomKind.Bar)); int works = Works.PaidTotal, rooms = Rooms.PaidTotal; Reload();
-            Assert.AreEqual((works, rooms), (Works.PaidTotal, Rooms.PaidTotal)); Assert.AreEqual(300, Works.Paid(RenovationKind.Walls)); Assert.AreEqual(rooms, Rooms.Paid(RoomKind.Bar));
+            Assert.AreEqual((works, rooms), (Works.PaidTotal, Rooms.PaidTotal)); Assert.AreEqual(VenueNumbers.RenovationPrice(Def(RenovationKind.Walls), 2), Works.Paid(RenovationKind.Walls)); Assert.AreEqual(rooms, Rooms.Paid(RoomKind.Bar));
         }
         [Test] public void In_an_old_save_the_price_is_unknown_and_only_new_ones_are_added_up()
         {
