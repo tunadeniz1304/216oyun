@@ -71,8 +71,11 @@ namespace Casino.Tycoon
             }
         }
 
-        /// Otelin payı, bütün turistlerin kaybettiği paradan: turistlerin yalnız otelden gelen kısmı sayılır.
+        /// Otelin payı, kapıdan gelen turistlerin kaybettiği paradan: turistlerin yalnız otelden gelen kısmı sayılır.
         public const float CutOf = (1 - 1 / CityTuning.DealTourists) * CityTuning.HotelShare;
+
+        /// Gece ortasında bir kartın getirdiği müşteri (6.7 kafilesi): NightSim.Bring numarayı gecenin planından sonrasından verir. Otel onu göndermedi, payı da yok (#646).
+        static bool Extra(NightSim sim, Guest g) => g.no > sim.Plan.guests + sim.Plan.vips;
 
         /// Otelin payı ve servisin parası her gece sonunda kasadan çıkar.
         public override void NightEnd(NightReport report)
@@ -80,7 +83,7 @@ namespace Casino.Tycoon
             if (Data.hotel == Shuttle) G.Add(Stat.Cash, -CityTuning.Shuttle, HotelVan);
             if (Data.hotel != Deal || G.Find<NightShift>()?.Sim is not { } sim) return;
             int left = 0;
-            foreach (var g in sim.Guests) if (g.kind == GuestType.Tourist) left -= g.Net;
+            foreach (var g in sim.Guests) if (g.kind == GuestType.Tourist && !Extra(sim, g)) left -= g.Net;
             int cut = (int)Math.Round(left * CutOf);
             if (cut > 0) G.Add(Stat.Cash, -cut, HotelCut); // turistler kazandıysa otel pay istemez
         }
@@ -178,7 +181,7 @@ namespace Casino.Tycoon
         public override bool CanHappen() => Learners().Count > 0;
         public override bool Prepare() => CanHappen();
         public override string Fill(string text) => text == Text.Option("pay").label
-            ? $"{text}. Skill and wage go up for good" : text.Replace("{cost}", Prices);
+            ? $"{text}. Skill and wage go up for good, no loyalty gain" : text.Replace("{cost}", Prices);
         /// Cümledeki tutar: herkesinki aynıysa tek sayı, değilse "$76 to $180".
         string Prices
         {
@@ -203,9 +206,9 @@ namespace Casino.Tycoon
         static string Pay(Worker w) => Staff.NextWage(w) is var after && after == w.wage
             ? $"wage stays {Lang.Money(after)}" : $"wage {Lang.Money(w.wage)} to {Lang.Money(after)}";
 
-        /// Kişi seçilmeden önce yeni yeteneği ve yeni maaşı da yazar.
+        /// Kişi seçilmeden önce yeni yeteneği ve yeni maaşı da yazar. Staff penceresindeki eğitim sadakat de verir, ders vermez: farkı burada da görünsün (#646).
         public override List<(string key, string label)> Ask(string key) => key != "pay" ? null :
-            Learners().ConvertAll(w => (w.id.ToString(), $"{w.name}, {StaffTuning.Title(w)}: skill {w.skill} to {w.skill + 1}, {Pay(w)}"));
+            Learners().ConvertAll(w => (w.id.ToString(), $"{w.name}, {StaffTuning.Title(w)}: skill {w.skill} to {w.skill + 1}, {Pay(w)}, no loyalty gain"));
 
         /// key: "refuse" ya da seçilen kişinin numarası.
         public override Outcome Choose(string key)

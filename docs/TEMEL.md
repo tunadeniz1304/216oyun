@@ -378,8 +378,8 @@ Yalnız 3. mekânda, oyunda bir kere, sabah gelir (#389). İki yolun etkisi de o
 
 | Seçim | Turist | Bedeli |
 | --- | --- | --- |
-| Pay ver (`deal`) | 2 kat | Otelin gönderdiği turistlerin bıraktığı paranın %40'ı. Turistler kazandıysa pay yok |
-| Servis (`shuttle`) | 1,8 kat | Gecede $200 |
+| Pay ver (`deal`) | 2 kat | Otelin gönderdiği turistlerin bıraktığı paranın %40'ı. Turistler kazandıysa pay yok. 6.7 kafilesi gibi gece ortasında gelenler sayılmaz (#646) |
+| Servis (`shuttle`) | 1,8 kat | Gecede $450 (`CityTuning.Shuttle`) |
 
 - Turistler ötekilerin yerine değil üstüne gelir: tip çarpanıyla birlikte `Mod.Demand` da artar. Salonun yeri dolduysa toplam artmaz, yalnız karışım değişir.
 - İkisi de raporda **Deals** satırına yazılır.
