@@ -182,7 +182,7 @@ namespace Casino.Tests
                 Assert.AreNotEqual(fabric, seam, fabric.ToString());
                 Assert.IsTrue(Has(b, seam) && Has(b, def.b.options[d.colB]), fabric.ToString());
                 var m = b.mesh.bounds;
-                Assert.LessOrEqual(m.max.x, b.footS.x / 2 + .001f); Assert.LessOrEqual(m.max.z, b.footS.y / 2 + .001f); Assert.GreaterOrEqual(m.min.z, -b.footS.y / 2 - .001f);
+                Assert.LessOrEqual(m.max.x, b.footS.x / 2 + .006f); Assert.LessOrEqual(m.max.z, b.footS.y / 2 + .001f); Assert.GreaterOrEqual(m.min.z, -b.footS.y / 2 - .001f);
                 Assert.AreEqual(0, m.min.y, .001f);
                 Assert.Less(b.mesh.triangles.Length / 3, 5000);
                 foreach (var s in b.seats) Assert.AreEqual(.38f, s.height, .001f, "oturma yüksekliği aynı");

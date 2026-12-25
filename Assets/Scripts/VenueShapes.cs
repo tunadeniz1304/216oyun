@@ -289,7 +289,7 @@ namespace Casino
             }
             float z = .24f; TileBack(k, W, 1.52f, z, m);
             // lavabo: ayak, tekne, musluk, sabun, ayna, duvar aksesuarları
-            k.Push(V(0, 0, -.03f)); k.Lathe(new[] { P(0, 0), P(.15f, 0), P(.155f, .03f), P(.09f, .1f), P(.07f, .34f), P(.11f, .54f), P(.24f, .64f), P(.29f, .73f), P(.292f, .775f), P(.27f, .785f), P(.235f, .765f), P(.17f, .69f), P(.04f, .665f), P(0, .665f) }, 28, (i, _) => i == 12 ? Pal.DarkGray : i is 10 or 11 ? Pal.LightGray : w, 1, .84f, 60); k.Pop();
+            k.Push(V(0, 0, -.03f)); k.Lathe(new[] { P(0, 0), P(.15f, 0), P(.155f, .03f), P(.09f, .1f), P(.07f, .34f), P(.11f, .54f), P(.24f, .64f), P(.29f, .73f), P(.292f, .775f), P(.27f, .785f), P(.235f, .765f), P(.17f, .69f), P(.04f, .665f), P(0, .665f) }, 28, (i, _) => i == 12 ? Pal.DarkGray : i is 10 or 11 ? Pal.GlassClear : w, 1, .84f, 60); k.Pop();
             // lavabo altı krom gider borusu ve su vanası
             k.Tube(new[] { V(0, .58f, .02f), V(0, .48f, .06f), V(0, .48f, .21f) }, .02f, m.trim, 8);
             k.Box(V(0, .75f, .15f), V(.5f, .075f, .14f), w, .025f); k.Tube(new[] { V(0, .78f, .16f), V(0, .92f, .16f), V(0, .96f, .13f), V(0, .955f, .06f), V(0, .915f, .035f) }, .017f, m.trim, 8); for (int e = -1; e <= 1; e += 2) { k.Cylinder(V(e * .13f, .785f, .155f), .017f, .05f, m.trim, 10, .004f); k.Cylinder(V(e * .13f, .83f, .155f), .032f, .022f, e < 0 ? Pal.Red : Pal.Blue, 12, .006f); }

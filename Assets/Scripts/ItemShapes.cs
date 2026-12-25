@@ -130,17 +130,17 @@ namespace Casino
             switch (kind)
             {
                 case 1:
-                    Vessel(k, new[] { P(0, 0), P(.047f, 0), P(.051f, .012f), P(.05f, .075f), P(.034f, .112f), P(.016f, .13f), P(.016f, .155f) }, .1f, 12, c);
+                    Vessel(k, new[] { P(0, 0), P(.047f, 0), P(.051f, .012f), P(.05f, .075f), P(.034f, .112f), P(.016f, .13f), P(.016f, .155f) }, .118f, 12, c);
                     k.Lathe(new[] { P(.0515f, .026f), P(.0515f, .064f) }, 12, Pal.White); top = .155f; break;
                 case 2:
-                    Vessel(k, new[] { P(0, 0), P(.028f, 0), P(.031f, .01f), P(.031f, .12f), P(.012f, .172f), P(.011f, .275f) }, .155f, 10, c);
+                    Vessel(k, new[] { P(0, 0), P(.028f, 0), P(.031f, .01f), P(.031f, .12f), P(.012f, .172f), P(.011f, .275f) }, .215f, 10, c);
                     k.Lathe(new[] { P(.032f, .035f), P(.032f, .085f) }, 10, Pal.Cream); top = .275f; break;
                 case 3:
-                    k.Box(V(0, .043f, 0), V(.07f, .078f, .07f), c, .008f);
-                    var clear = k.S; k.S = Sub.Glass; k.Box(V(0, .058f, 0), V(.082f, .116f, .082f), c, .012f); k.Lathe(new[] { P(.028f, .114f), P(.015f, .13f), P(.017f, .158f), P(0, .158f) }, 8, c); k.S = clear;
+                    k.Box(V(0, .039f, 0), V(.082f, .078f, .082f), c, .01f);
+                    var clear = k.S; k.S = Sub.Glass; k.Box(V(0, .096f, 0), V(.082f, .04f, .082f), c, .01f); k.Lathe(new[] { P(.028f, .114f), P(.015f, .13f), P(.017f, .158f), P(0, .158f) }, 8, c); k.S = clear;
                     k.Box(V(0, .055f, -.0415f), V(.044f, .044f, .004f), Pal.Cream, .001f); top = .158f; break;
                 default:
-                    Vessel(k, new[] { P(0, 0), P(.036f, 0), P(.038f, .01f), P(.038f, .14f), P(.014f, .19f), P(.014f, .25f) }, .17f, 10, c);
+                    Vessel(k, new[] { P(0, 0), P(.036f, 0), P(.038f, .01f), P(.038f, .14f), P(.014f, .19f), P(.014f, .25f) }, .2f, 10, c);
                     k.Lathe(new[] { P(.039f, .05f), P(.039f, .11f) }, 10, Pal.Cream); top = .25f; break;
             }
             if (kind == 3) k.Ellipsoid(V(0, top + .016f, 0), Vector3.one * .023f, gold ? Pal.Gold : Pal.GlassClear, 8, 6);
@@ -582,11 +582,12 @@ namespace Casino
                 k.Push(V(0, mid, .04f), yaw); SafeFrame(k, w - .02f, tall - .03f, -d, dk, trim);
                 if (f == 1) { k.Box(V(0, .22f, -d - .006f), V(.3f, .12f, .012f), trim, .004f); k.Box(V(0, .22f, -d - .013f), V(.26f, .085f, .006f), dk, .002f); }
                 else for (int e = -1; e <= 1; e += 2) k.Box(V(e * .12f, 0, -d - .004f), V(.03f, tall - .24f, .012f), dk, .004f);
-                k.Pop();
+                Gleam(k, c, f == 1 ? -.2f : 0, -.1f, -d - .0005f); k.Pop();
             }
             // kapı: kasadan taşan kalın levha, çerçevesi ve içinde gömme pano
             k.Push(V(0, mid, 0)); SafeFrame(k, .76f, tall - .03f, front, dk, trim); k.Pop();
             k.Box(V(0, mid, front - .045f), V(.6f, tall - .15f, .09f), c, .022f); k.Box(V(0, mid, front - .091f), V(.5f, tall - .25f, .012f), dk, .005f); k.Box(V(0, mid, front - .097f), V(.47f, tall - .28f, .012f), c, .005f);
+            k.Push(V(0, mid, 0)); Gleam(k, c, -.13f, -.2f, front - .1035f); k.Pop();
             // çevirme kolu
             k.Push(V(.03f, mid - .06f, front - .1f), Quaternion.Euler(-90, 0, 0)); k.Lathe(new[] { P(0, 0), P(.075f, 0), P(.075f, .012f), P(.04f, .02f), P(.04f, .05f), P(.03f, .066f), P(0, .07f) }, 16, trim);
             Ring(k, V(0, .045f, 0), .15f, .15f, .015f, trim, 24, 8); for (int i = 0; i < 5; i++) { float a = i * 2 * PI / 5; k.Rod(V(0, .045f, 0), V(Sin(a) * .15f, .045f, Cos(a) * .15f), .011f, trim, 6); k.Ellipsoid(V(Sin(a) * .165f, .045f, Cos(a) * .165f), Vector3.one * .02f, Pal.Black, 8, 6); } k.Pop();
@@ -596,6 +597,13 @@ namespace Casino
             // menteşeler yandan da görünür
             for (int i = -1; i <= 1; i++) { float y = mid + i * .36f; k.Cylinder(V(-.365f, y - .08f, front - .045f), .034f, .16f, dk, 12); k.Cylinder(V(-.365f, y - .095f, front - .045f), .022f, .19f, trim, 10); k.Box(V(-.3f, y, front - .07f), V(.13f, .09f, .05f), dk, .01f); }
             s.Foot(.84f, .78f, 0, -.02f); s.o.height = 1.2f;
+        }
+
+        /// Cilalı çelikteki parıltı: eğik iki açık çizgi, aynadakiler gibi. Boyalı kasada yoktur.
+        static void Gleam(MeshKit k, Pal metal, float x, float y, float z)
+        {
+            if (metal is not (Pal.Steel or Pal.SteelDark)) return;
+            k.Push(V(x, y, z), Quaternion.Euler(0, 0, -35)); k.Box(Vector3.zero, V(.036f, .26f, .003f), Pal.SteelBright, .0008f); k.Box(V(.05f, 0, 0), V(.014f, .2f, .003f), Pal.SteelBright, .0008f); k.Pop();
         }
 
         /// Kasanın bir yüzü: dört kalın çıta ve köşelerde perçinler. z: yüzün düzlemi, ön -z.

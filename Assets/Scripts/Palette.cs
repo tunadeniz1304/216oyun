@@ -20,7 +20,7 @@ namespace Casino
         WallViolet, WallMidnight, WallMagenta, GlowPurple, // gece kulübü
         WallVelvet, WallIvory, // kumarhane
         Copper, // semaver
-        BottleGreen, BottleAmber, BottleRed, BottleTeal, BottleYellow, BottleNavy, BottlePurple, GlassClear, Porcelain, // cam ve sır: parlak (#605)
+        BottleGreen, BottleAmber, BottleRed, BottleTeal, BottleYellow, BottleNavy, BottlePurple, GlassClear, Porcelain, SteelBright, // cam, sır ve çelikteki parıltı (#605)
         GrainDark, GrainMid, GrainLight, GrainBlack, GrainWhite, GrainRed, // ahşabın ikinci tonu; yeni renk hep sona eklenir, sonra Casino > Kurulumu Yenile
         Count
     }
@@ -51,7 +51,7 @@ namespace Casino
             (Pal.WallViolet,"#4B2F7C",0,.12f),(Pal.WallMidnight,"#262440",0,.12f),(Pal.WallMagenta,"#8A2E6E",0,.12f),(Pal.GlowPurple,"#A65BFF",0,0),
             (Pal.WallVelvet,"#6E1427",0,.12f),(Pal.WallIvory,"#E9D5A4",0,.12f),(Pal.Copper,"#C0693A",.25f,.6f),
             (Pal.BottleGreen,"#2F6B4A",0,.92f),(Pal.BottleAmber,"#D07A2C",0,.92f),(Pal.BottleRed,"#8E2433",0,.92f),(Pal.BottleTeal,"#3B9AA0",0,.92f),(Pal.BottleYellow,"#E6BC4E",0,.92f),(Pal.BottleNavy,"#2B4170",0,.92f),(Pal.BottlePurple,"#76509C",0,.92f),
-            (Pal.GlassClear,"#D9E8EE",0,.92f),(Pal.Porcelain,"#F6F3EC",0,.88f),
+            (Pal.GlassClear,"#D9E8EE",0,.92f),(Pal.Porcelain,"#F6F3EC",0,.88f),(Pal.SteelBright,"#D2DBE4",.4f,.85f),
             (Pal.GrainDark,"#633A32",0,.35f),(Pal.GrainMid,"#8C583F",0,.35f),(Pal.GrainLight,"#A8724A",0,.35f),(Pal.GrainBlack,"#372D32",0,.4f),(Pal.GrainWhite,"#E1D8C9",0,.35f),(Pal.GrainRed,"#8B3934",0,.4f),
         };
 

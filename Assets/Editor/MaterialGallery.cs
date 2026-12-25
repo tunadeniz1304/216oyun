@@ -42,15 +42,18 @@ namespace Casino.EditorTools
                 IsoCamera.I.Turn(2); // kanepenin yüzü
                 for (var e = Close(name + "lounge_turn", 1.7f, .3f, "sofa", "armchair"); e.MoveNext();) yield return e.Current;
                 IsoCamera.I.Turn(-2);
-                foreach (var (type, size, up) in new[] { ("barshelf", 1.25f, 1.15f), ("bar", 1.6f, .7f), ("safe", 1f, .6f), ("roulette", 1.5f, .4f), ("wc", 1f, .8f) })
+                foreach (var (type, size, up) in new[] { ("barshelf", 1.25f, 1.15f), ("bar", 1.6f, .7f), ("safe", 1f, .6f), ("roulette", 1.5f, .4f) })
                     for (var e = Close(name + type, size, up, type); e.MoveNext();) yield return e.Current;
+                IsoCamera.I.Turn(1); // lavabonun yüzü
+                for (var e = Close(name + "sink", .9f, .7f, "wc"); e.MoveNext();) yield return e.Current;
+                IsoCamera.I.Turn(-1);
             }
         }
 
         /// Verilen türlerin ortasına yaklaşır, arayüzü gizleyip çeker.
         static IEnumerator Close(string name, float size, float up, params string[] types)
         {
-            var all = W.items.Values.Where(p => types.Contains(p.data.type)).ToList();
+            var all = W.items.Values.Where(p => types.Contains(p.data.type) && (p.data.type != "wc" || p.data.variant == 0)).ToList(); // wc: kabin değil, lavabo
             if (all.Count == 0) { Problems.Add(name + ": eşya yok"); yield break; }
             var at = types.Length > 1 || types[0] == "videopoker" ? all.Aggregate(Vector3.zero, (sum, p) => sum + p.transform.position) / all.Count : all[0].transform.position;
             IsoCamera.I.target = new Vector3(at.x, 0, at.z) + Quaternion.Euler(0, IsoCamera.I.Yaw, 0) * Vector3.forward * up;
