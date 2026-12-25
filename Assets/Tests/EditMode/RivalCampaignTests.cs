@@ -229,6 +229,23 @@ namespace Casino.Tests
             Assert.AreEqual(RivalNumbers.EnviedWeight, ((CardEvent)Events.Find("8.3")).Weight, .001f);
         }
 
+        // ---------- 8.2 mahalleye uyar (#643) ----------
+        [TestCase(2, District.Market, Speaker.VelvetBoss)]
+        [TestCase(3, District.Coast, Speaker.PalaceBoss)]
+        public void The_cheat_rumour_comes_from_the_local_rival_and_hits_it_back(int tier, District local, Speaker boss)
+        {
+            OpenCards(tier, 20000, new Events(new CheatRumourEvent()), new Rivals());
+            var all = new[] { District.Harbor, District.Market, District.Coast };
+            var before = all.Select(d => Rivals.Of(d).reputation).ToArray();
+
+            Show("8.2");
+            Assert.AreEqual(EventTexts.Name(boss), Events.Card.what.SpeakerName);
+            Assert.AreEqual(EventFaces.Of(boss).Key, Events.Card.what.MakeFace().Key);
+            Answer("rumour");
+            for (int i = 0; i < all.Length; i++)
+                Assert.AreEqual(before[i] + (all[i] == local ? RivalNumbers.RumourReputation : 0), Rivals.Of(all[i]).reputation, .001f, all[i].ToString());
+        }
+
         // ---------- 8.5 bedava çay yazısı ----------
         [Test] public void Free_tea_in_nightclub_avoids_next_door_wording()
         {

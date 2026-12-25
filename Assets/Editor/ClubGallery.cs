@@ -43,7 +43,7 @@ namespace Casino.EditorTools
             Click(Root.Q(className: "map-buy"));
             yield return Quiet;
             Look("1_pick_no_money");
-            Check(Root.Q(className: "move-note") != null, "masa parası kalmadığı söylenmedi");
+            Check(Root.Q<Label>(className: "move-note")?.text.Contains("need a loan") == true, "masa parası kalmadığı söylenmedi");
             Click(Root.Q(className: "move-back"));
             G.Set(Stat.Cash, 6400, "Test");
             yield return 4;
