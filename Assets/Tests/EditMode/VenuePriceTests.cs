@@ -64,12 +64,10 @@ namespace Casino.Tests
             Assert.AreEqual(ItemStats.CheapestTable(1), ItemStats.CheapestTable(2));
         }
 
-        [Test] public void Prices_only_grow_with_the_venue()
+        [Test] public void The_casino_changes_only_four_prices()
         {
-            foreach (var r in ItemStats.All)
-            {
-                Assert.That(r.casino, Is.GreaterThanOrEqualTo(1), r.key);
-            }
+            CollectionAssert.AreEquivalent(new[] { ("hilo", 800f), ("barbut", 1500f), ("fortune", 1500f), ("roulette", 2250f) },
+                ItemStats.All.Where(r => r.venue > 0 && Price(r.key, 3) != Price(r.key, 1)).Select(r => (r.key, Price(r.key, 3))));
             Assert.Less(Price("barbut", 3), Price("roulette", 3), "ucuz oyun yine ucuz oyundur");
         }
 
@@ -110,7 +108,7 @@ namespace Casino.Tests
             (today.book, today.basis) = (1500, 3000);
             g.Find<Shop>().Loaded();
             Assert.AreEqual(300, Costs.SalePrice(d));
-            Assert.AreEqual(1500, Costs.SalePrice(today));
+            Assert.AreEqual(1500, Costs.SalePrice(today), "ucuzlayan rulet de değer kaybetmez");
             int cash = g.Cash;
             g.Venue.hall.items.Remove(d);
             g.Find<Shop>().Settle();

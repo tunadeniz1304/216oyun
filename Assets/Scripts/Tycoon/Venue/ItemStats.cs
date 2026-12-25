@@ -24,13 +24,13 @@ namespace Casino.Tycoon
         {
             // ---------- MASTER "Eşya kataloğu" ----------
             // Masaların buradaki cazibesi hesaba girmez: açık her oyunu NightNumbers.GameAppeal sayar (bkz. VenueStats.Adds).
-            // Üç ucuz oyun kumarhanede daha pahalıdır (#685): fiyat sabitken orada barbut bir, Hi-Lo iki gecede bedelini çıkarıyor, pahalı masanın karşılığı kalmıyordu.
-            // 2. mekânda ucuz kalırlar: taşınan oyuncunun kasası boştur, ilk masalarını bunlarla kurar. Barbut orada 1.500 dolarken borçsuz temkinlinin kumarhaneye geçişi %89'dan %39'a indi.
-            Row("hilo", 400, 0, 1, appeal: 2, casino: 3),
-            Row("barbut", 600, 0, 1, appeal: 2, casino: 4), // borçsuz temkinli oyuncu 2. günde kredi çekmeden alabilsin (#562)
+            // Kumarhanede üç ucuz oyun pahalanır, rulet ucuzlar (#685): fiyat sabitken orada barbut bir gecede, rulet üç gecede bedelini çıkarıyordu, pahalı masanın karşılığı kalmıyordu.
+            // 2. mekânda ucuz kalırlar: taşınan oyuncunun kasası boştur, ilk masalarını bunlarla kurar. Barbut orada 1.500 dolarken borçsuz temkinlinin kumarhaneye geçişi %89'dan %39'a indi (docs/DENGE.md).
+            Row("hilo", 400, 0, 1, appeal: 2, casino: 2),
+            Row("barbut", 600, 0, 1, appeal: 2, casino: 2.5f), // borçsuz temkinli oyuncu 2. günde kredi çekmeden alabilsin (#562)
             Row("slot", 800, 15, 2, appeal: 2, breaks: true), // bir makinenin sayıları, sıradaki makine kadar katlanır
             Row("fortune", 1000, 5, 2, appeal: 3, breaks: true, casino: 1.5f),
-            Row("roulette", 3000, 0, 2, appeal: 6, breaks: true),
+            Row("roulette", 3000, 0, 2, appeal: 6, breaks: true, casino: .75f),
             Row("blackjack", 1500, 0, 2, appeal: 4),
             Row("poker", 4000, 0, 3, appeal: 7),
             Row("bar", 900, 10, 1, comfort: 5),
@@ -122,7 +122,7 @@ namespace Casino.Tycoon
         public static int Price(ItemData d, int tier) => Of(d.type) is { } r ? Mathf.RoundToInt(r.price * (tier >= 3 ? r.casino : 1) * Units(d) / 5) * 5 : 0;
         /// O mekânda satılan, krupiyeli en ucuz oyunun fiyatı.
         public static int CheapestTable(int tier) => HouseEdge.Games.Where(x => HouseEdge.NeedsDealer(x.key) && Of(x.key) is { venue: > 0 } r && r.venue <= tier).Min(x => Price(Catalog.Get(x.key).NewData(), tier));
-        /// Kumarhanede fiyatı sonradan artan eşya, eski kayıtta ilk fiyatıyla defterdedir (Economy.Worth). Satış değeri değişmesin diye defter yeni fiyata geçer.
+        /// Kumarhanede fiyatı sonradan değişen eşya, eski kayıtta ilk fiyatıyla defterdedir (Economy.Worth). Satış değeri değişmesin diye defter yeni fiyata geçer.
         public static void Reprice(ItemData d)
         {
             if (d.basis > 0 && d.basis == Price(d, 1)) d.basis = Price(d);
