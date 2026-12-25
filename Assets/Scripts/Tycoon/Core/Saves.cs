@@ -16,6 +16,9 @@ namespace Casino.Tycoon
         public int moved, opened, left;
         /// Yalnız bırakılan mekânda dolu: orada kalan personel (Worker.table o salonun eşya numarasıdır) ve oradaki son gecenin raporu (night 0: hiç gece açılmadı).
         public List<Worker> people = new(); public NightReport last = new();
+        /// Oyuncunun verdiği görünüş (#683). name değişmez, mekânı tanır; ekranda Shown yazılır.
+        public HouseStyle style = new();
+        public string Shown => string.IsNullOrEmpty(style?.sign) ? name : style.sign;
     }
 
     [Serializable] public class Counter { public string key; public int n; }
@@ -202,7 +205,7 @@ namespace Casino.Tycoon
             var info = new SlotInfo { slot = slot, file = f, problem = problem, fromBackup = fromBackup };
             if (f?.core != null)
             {
-                info.venueName = f.core.venue != null && f.core.venue.tier > 0 && !string.IsNullOrEmpty(f.core.venue.name) ? f.core.venue.name : "City map";
+                info.venueName = f.core.venue != null && f.core.venue.tier > 0 && !string.IsNullOrEmpty(f.core.venue.name) ? f.core.venue.Shown : "City map";
                 info.night = f.core.night;
                 info.profit = f.core.career?.profit ?? 0;
                 info.autoTime = string.IsNullOrEmpty(f.core.autoSavedAt) ? null : f.core.autoSavedAt;

@@ -222,7 +222,7 @@ namespace Casino.Tycoon
             foreach (var v in VenueDefs.All)
             {
                 var (cls, icon, state) = State(v);
-                Pin(v.place, cls, new Icon(icon, 24), v.name, state);
+                Pin(v.place, cls, new Icon(icon, 24), v.tier == Tier ? G.Venue.Shown : v.name, state);
             }
             foreach (var r in Rivals) Pin(VenueDefs.RivalPlace(r.district), "rival", new Glyph(Glyph.Kind.Flag, 22), r.name, "Rival");
         }
@@ -268,7 +268,7 @@ namespace Casino.Tycoon
         void VenueCard(VenueDef v)
         {
             var (cls, _, state) = State(v);
-            Head(v.district.ToString().ToUpperInvariant(), v.name, cls, cls switch { "mine" => "Your place", "past" => state, "sale" => "For sale", _ => Demo.Locks(v.tier) ? "Full game" : "Locked" });
+            Head(v.district.ToString().ToUpperInvariant(), v.tier == Tier ? G.Venue.Shown : v.name, cls, cls switch { "mine" => "Your place", "past" => state, "sale" => "For sale", _ => Demo.Locks(v.tier) ? "Full game" : "Locked" });
             if (cls == "past" && G.Find<OldVenues>() is { } old && OldVenuesView.Card(old, G, card, v.tier)) return;
             card.Add(Hud.Text(v.about + " " + VenueDefs.About(v.district), "map-say"));
             if (v.tier == Tier && v.title != null) Row("Your title", G.Find<Goals>()?.Title ?? v.title);

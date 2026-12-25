@@ -84,7 +84,7 @@ namespace Casino.Tycoon
             if (legend != null && (venue != g?.Venue || legend.parent == null)) Close();
             if (g == null) return;
             bool show = g.Phase is Phase.Day or Phase.Night && !GameMode.FullScreen && !TycoonHud.I.Blocks && g.Find<Events>()?.Card == null;
-            if (show && Keyboard.current != null && Keyboard.current.hKey.wasPressedThisFrame) Toggle();
+            if (show && !Hud.I.Typing && Keyboard.current != null && Keyboard.current.hKey.wasPressedThisFrame) Toggle();
             if (legend == null) return;
             legend.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
             foreach (var r in pool) r.enabled = show;
