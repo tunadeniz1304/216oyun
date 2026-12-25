@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -5,14 +6,73 @@ namespace Casino
 {
     public enum Ico { Hammer, Room, People, Undo, Redo, Walls, Left, Right, Move, Copy, Trash, Pause, Play, Sound, Mute, Help, Close, Sample, Clear, CamL, CamR, Fit, Seat, Box, Guest, Coin, Heart, Glass, Magnet, Note, Fist, Shield, Moon, Door, Seven, Sad, Out, Check, Bang, Next, Bulb, BulbOff, Tea, Bottle, Lock, Ring, Eye, Heat, Wrench, Drop, Litter, Punch, Badge, Star, Queue, Alarm, Grid, Book }
 
-    /// Vektör olarak çizilen arayüz simgeleri (24x24'lük bir alanda).
+    /// Arayüz simgeleri: 3D PNG'si bulunanlar doku, kalanlar 24x24'lük vektör çizim.
     public class Icon : VisualElement
     {
-        Ico kind; public Ico Kind { get => kind; set { kind = value; MarkDirtyRepaint(); } }
-        public Icon(Ico k, float size = 26) { kind = k; style.width = size; style.height = size; style.flexShrink = 0; pickingMode = PickingMode.Ignore; generateVisualContent += Draw; }
+        // 3D PNG olarak yüklenen ikonlar (Assets/Resources/Icons/<Ad>.png).
+        static readonly HashSet<Ico> Icons3D = new HashSet<Ico>
+        {
+            Ico.Coin, Ico.Star, Ico.Heat, Ico.Heart, Ico.Shield, Ico.Moon, Ico.Guest, Ico.Sad,
+            Ico.Hammer, Ico.Room, Ico.People, Ico.Door, Ico.Book, Ico.Bulb, Ico.BulbOff, Ico.Lock, Ico.Note,
+            Ico.Wrench, Ico.Drop, Ico.Litter, Ico.Bottle, Ico.Punch, Ico.Queue, Ico.Eye, Ico.Alarm, Ico.Badge, Ico.Bang, Ico.Fist,
+            Ico.Glass, Ico.Tea, Ico.Seven, Ico.Ring, Ico.Magnet
+        };
+
+        static readonly Dictionary<Ico, Texture2D> TextureCache = new Dictionary<Ico, Texture2D>();
+
+        public static IReadOnlyCollection<Ico> Set3D => Icons3D;
+        public static bool Is3D(Ico kind) => Icons3D.Contains(kind);
+
+        public static Texture2D TextureOf(Ico kind)
+        {
+            if (!Is3D(kind)) return null;
+            if (TextureCache.TryGetValue(kind, out var tex) && tex != null) return tex;
+            tex = Resources.Load<Texture2D>($"Icons/{kind}");
+            if (tex != null) TextureCache[kind] = tex;
+            return tex;
+        }
+
+        public static void ClearCache() => TextureCache.Clear();
+
+        Ico kind;
+        public Ico Kind { get => kind; set { kind = value; ApplyVisual(); } }
+        public bool Uses3D { get; private set; }
+
+        public Icon(Ico k, float size = 26)
+        {
+            kind = k;
+            style.width = size;
+            style.height = size;
+            style.flexShrink = 0;
+            pickingMode = PickingMode.Ignore;
+            generateVisualContent += Draw;
+            ApplyVisual();
+        }
+
+        public void ApplyVisual()
+        {
+            var tex = TextureOf(kind);
+            Uses3D = tex != null;
+            EnableInClassList("ico-3d", Uses3D);
+            EnableInClassList("ico-line", !Uses3D);
+            if (Uses3D)
+            {
+                style.backgroundImage = new StyleBackground(tex);
+                style.backgroundSize = new BackgroundSize(BackgroundSizeType.Contain);
+                style.backgroundPositionX = new BackgroundPosition(BackgroundPositionKeyword.Center);
+                style.backgroundPositionY = new BackgroundPosition(BackgroundPositionKeyword.Center);
+                style.backgroundRepeat = new BackgroundRepeat(Repeat.NoRepeat, Repeat.NoRepeat);
+            }
+            else
+            {
+                style.backgroundImage = StyleKeyword.None;
+            }
+            MarkDirtyRepaint();
+        }
 
         void Draw(MeshGenerationContext c)
         {
+            if (Uses3D) return;
             var p = c.painter2D; float s = contentRect.width / 24f; var col = resolvedStyle.color; p.strokeColor = col; p.fillColor = col; p.lineWidth = 2.3f * s; p.lineCap = LineCap.Round; p.lineJoin = LineJoin.Round;
             Vector2 V(float x, float y) => new(x * s, y * s);
             void L(params float[] a) { p.BeginPath(); p.MoveTo(V(a[0], a[1])); for (int i = 2; i < a.Length; i += 2) p.LineTo(V(a[i], a[i + 1])); p.Stroke(); }
