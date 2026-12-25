@@ -74,9 +74,10 @@ namespace Casino.EditorTools
             Shot("3_lesson_back");
             Click(Choice("Pay for the lesson"));
             yield return 10;
+            int fee = LessonEvent.Price(pupil); // kişinin kendi bedeli (#600)
             Events.Pick(pupil.id.ToString());
             yield return 20;
-            Check(cash - G.Cash == 120 && pupil.skill == 3, $"ders verilmedi: {cash - G.Cash}, {pupil.skill}");
+            Check(cash - G.Cash == fee && pupil.skill == 3, $"ders verilmedi: {cash - G.Cash}, {pupil.skill}");
             Inside("3_lesson_result");
             Shot("3_lesson_result");
             Events.Continue();
