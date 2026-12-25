@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Casino.Tycoon
 {
-    /// Klima, kanepe ya da kamera koyarken, taşırken ve seçiliyken alanını zeminde gösterir; kapsadığı masaları çerçeveler (Zones).
+    /// Klima, kanepe ya da kamera koyarken, taşırken, seçiliyken ve dükkânda kartının üstüne gelince alanını zeminde gösterir; kapsadığı masaları çerçeveler (Zones).
     public class ZoneView : MonoBehaviour
     {
         static readonly int Col = Shader.PropertyToID("_BaseColor");
@@ -51,6 +51,7 @@ namespace Casino.Tycoon
         {
             var b = BuildController.I;
             if (!b || !GameMode.HouseEdge || Game.I?.Phase != Phase.Day || !World.I || World.I.data == null || Decorating.On) return null;
+            if (b.mode == BuildController.Mode.Idle && ItemShop.Preview is { } look && Hud.I && Hud.I.DrawerOpen) return look; // dükkânda üstüne gelinen kart
             var d = b.mode != BuildController.Mode.Idle ? b.ghost ? b.ghost.data : null : b.selected ? b.selected.data : null;
             if (d == null || Zones.Radius(d.type) <= 0) return null;
             return Catalog.Get(d.type).wall && d.host == 0 ? null : d; // daha duvara değmedi

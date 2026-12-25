@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Casino.Tycoon
@@ -118,6 +119,10 @@ namespace Casino.Tycoon
                 return best;
             }
         }
+
+        /// Parası yeten ikinci oyun: rehber en ucuzuyla birlikte çerçeveler, oyuncu ikisini karşılaştırsın (#675). Yoksa null.
+        public ItemDef Second => Cheapest is { } first ? Catalog.All.Where(d => d != first && HouseEdge.Of(d.key) != null && GameMode.InShop(d) && !GameMode.Locked(d) && Economy.Price(d.NewData()) <= G.Cash)
+            .OrderBy(d => Economy.Price(d.NewData())).FirstOrDefault() : null;
 
         /// Oyuncu masasız ve masa alamayacak kadar parasız kalamaz: eksiği açılış avansı tamamlar (DECISIONS D-30 D).
         /// Harcamalar kapalı olduğu için olağan oyunda gerekmez; olay kartı, eski kayıt gibi yollar için durur. Verilen parayı döner.
