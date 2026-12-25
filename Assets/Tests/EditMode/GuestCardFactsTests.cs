@@ -89,19 +89,20 @@ namespace Casino.Tests
             CollectionAssert.Contains(Solved, "Jackpot");
         }
 
-        /// Kart tam gerektiğinde gelir: kasa bir dolar eksikse her seferinde, tam yetiyorsa hiç.
+        /// Kart tam gerektiğinde gelir: kasa sınırın bir dolar altındaysa her seferinde, sınırdaysa hiç.
         [Test] public void The_card_comes_exactly_when_the_cash_is_too_little()
         {
+            int limit = SpecialTuning.EmptySafeLimit(Amount);
             for (int seed = 0; seed < 12; seed++)
             {
                 Open(seed);
-                HitJackpot(Amount - 1);
+                HitJackpot(limit - 1);
                 Assert.AreEqual("6.4", events.Card?.what.Id, "tohum " + seed);
                 Game.Close();
                 Open(seed);
-                HitJackpot(Amount);
+                HitJackpot(limit);
                 Assert.IsNull(events.Card, "tohum " + seed);
-                Assert.AreEqual(0, g.Cash);
+                Assert.AreEqual(limit - Amount, g.Cash);
                 Game.Close();
             }
         }
