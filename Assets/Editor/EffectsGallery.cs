@@ -115,6 +115,8 @@ namespace Casino.EditorTools
             PauseMenu.I.Close();
             PauseMenu.I.OpenSettings();
             yield return 10;
+            Click(PauseMenu.I.GetComponent<UIDocument>().rootVisualElement.Query<Label>(className: "tab").ToList().Find(t => t.text == "Screen"));
+            yield return 5;
             var row = Rows().FirstOrDefault(r => r.Q<Label>(className: "he-name")?.text == "Fewer effects");
             Check(row != null, "ayarlarda Fewer effects yok");
             Click(row?.Query(className: "ps-choice").Last());

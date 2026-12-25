@@ -239,6 +239,15 @@ namespace Casino.Tycoon
             return stats is { panel: not null } ? layer.WorldToLocal(stats.worldBound).yMax : 0;
         }
 
+        /// Alttaki olay listesinin hizasındaki ikon listenin üstünde kalır, yoksa altına girip tıklanamıyordu (#670).
+        Vector2 Room(float x, Vector2 size)
+        {
+            if (strip.resolvedStyle.display == DisplayStyle.None || !(strip.layout.width > 1)) return size;
+            var at = layer.WorldToLocal(strip.worldBound);
+            if (x > at.xMin - PinHalf && x < at.xMax + PinHalf) size.y = Mathf.Min(size.y, at.yMin - Edge + HintRoom);
+            return size;
+        }
+
         void DrawPins()
         {
             gone.Clear();
@@ -273,7 +282,7 @@ namespace Casino.Tycoon
                 entries.Add(new FloorSigns.PinEntry
                 {
                     index = index,
-                    pos = Inside(spot, size, bar),
+                    pos = Inside(spot, Room(spot.x, size), bar),
                     kind = FloorSigns.KindOf(e.what),
                     left = e.left,
                     title = e.what.Text.title,
@@ -289,7 +298,7 @@ namespace Casino.Tycoon
                 var pin = pins[leadLive];
 
                 // Kenara itilen ya da başka kümeye çok yaklaşan lider boş bir yana kayar; yerinde duran oynamaz.
-                var at = Apart(cluster.pos, taken, size, bar);
+                var at = Apart(cluster.pos, taken, Room(cluster.pos.x, size), bar);
                 taken.Add(at);
                 pin.root.style.left = at.x;
                 pin.root.style.top = at.y;

@@ -19,7 +19,7 @@ namespace Casino.Tycoon
                 hover = null;
                 hoverWider = false;
                 Forget();
-                body = TycoonHud.Box("rooms-body", p, true);
+                body = TycoonHud.Box("rooms-body", TycoonHud.Scroll("rooms-scroll", p), true);
                 Fill();
             }, "Rooms"));
             b.RemoveAt(0);

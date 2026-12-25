@@ -98,17 +98,33 @@ namespace Casino.EditorTools
             for (var e = Watch("seizure_both"); e.MoveNext();) yield return e.Current;
             yield return 40;
 
-            // ---------- tıklayınca ve Esc ile geçilir ----------
+            // ---------- Boşluk durdurur, tıklama ilerletir, Skip geçer (#670) ----------
             Stage.Play(Moments.All[5].make());
             for (var e = Wait(1); e.MoveNext();) yield return e.Current;
-            Click(Root.Q(className: "sc-stage"));
+            int line = Stage.BeatNow;
+            for (var e = Tap(Key.Space); e.MoveNext();) yield return e.Current;
+            for (var e = Wait(5); e.MoveNext();) yield return e.Current;
+            Check(Stage.Playing && Stage.Stopped && Stage.BeatNow == line, "Boşluk sahneyi durdurmadı");
+            Shot("news_paused");
+            for (var e = Tap(Key.Space); e.MoveNext();) yield return e.Current;
+            Click(Root.Q(className: "sc-stage")); yield return 2;
+            Check(Stage.Playing && !Stage.Stopped && Stage.BeatNow == line + 1, "tıklama sıradaki repliğe geçmedi");
+            bool byHand = Settings.ScenesByHand;
+            Settings.ScenesByHand = true;
+            line = Stage.BeatNow;
+            for (var e = Wait(6); e.MoveNext();) yield return e.Current;
+            Check(Stage.Playing && Stage.BeatNow == line, "\"Wait for me\" beklemedi");
+            Settings.ScenesByHand = byHand;
+            Click(Root.Q(className: "sc-stage").Q(className: "sc-skip"));
             for (var e = Wait(.6f); e.MoveNext();) yield return e.Current;
-            Check(!Stage.Playing && !Sim.Scene, "tıklayınca sahne geçilmedi");
+            Check(!Stage.Playing && !Sim.Scene, "Skip sahneyi geçmedi");
             Stage.Play(Moments.All[3].make());
             for (var e = Wait(1); e.MoveNext();) yield return e.Current;
             for (var e = Tap(Key.Escape); e.MoveNext();) yield return e.Current;
+            Check(Stage.Stopped && !PauseMenu.On, "Esc sahneyi durdurmadı ya da menüyü açtı");
+            for (var e = Tap(Key.Enter); e.MoveNext();) yield return e.Current;
             for (var e = Wait(1); e.MoveNext();) yield return e.Current;
-            Check(!Stage.Playing && !PauseMenu.On, "Esc sahneyi geçmedi ya da menüyü açtı");
+            Check(!Stage.Playing && !PauseMenu.On, "Enter sahneyi geçmedi");
 
             // ---------- ilk baskın: önce sahne, sonra soru ----------
             G.Set(Stat.Cash, 20000, "Test");

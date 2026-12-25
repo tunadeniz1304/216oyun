@@ -59,7 +59,7 @@
 
 /* Hire */
 .staff-roles { flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
-.staff-role-btn { width: 180px; height: 56px; margin-bottom: 8px; align-items: center; justify-content: center; border-radius: 10px; border-width: 2px; border-color: #DCE2E8; background-color: #FAFBFC; }
+.staff-role-btn { width: 180px; height: 48px; margin-bottom: 5px; align-items: center; justify-content: center; border-radius: 10px; border-width: 2px; border-color: #DCE2E8; background-color: #FAFBFC; }
 .staff-role-btn:hover { border-color: #B7C3CF; background-color: #FFFFFF; }
 /* kilitli: yalnız zemin soluk, yazı okunur kalır */
 .staff-role-btn.locked { background-color: #DDE3E9; border-color: #DDE3E9; }
