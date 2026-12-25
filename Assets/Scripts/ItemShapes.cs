@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using static UnityEngine.Mathf;
@@ -173,7 +174,7 @@ namespace Casino
         }
 
         /// Modeli bulunduğu yere göre değişen eşya: içki rafı kumarhanede aynalı ve altın kapaklıdır. Ayrı ürün değildir, fiyatı ve etkisi aynı. Slot sırasının üç gövdesi ve kasa bankosunun her gişesine bir kasiyer yalnız House Edge'dedir. Model önbelleğinin anahtarına eklenir.
-        public static string Local(ItemData d) => d.type == "barshelf" && InCasino ? "|casino" : d.type is "slot" or "cashier" or "bar" && GameMode.HouseEdge ? "|he" + SlotStart(d) : d.type == "wc" ? WashKey : ScreenLook(d) is > 0 and var screen ? "|screen" + screen : Look(d) is > 0 and var look ? "|look" + look : "";
+        public static string Local(ItemData d) => d.type == "barshelf" && InCasino ? "|casino" : d.type is "slot" or "cashier" or "bar" or "piano" or "mic" && GameMode.HouseEdge ? "|he" + SlotStart(d) : d.type == "wc" ? WashKey : ScreenLook(d) is > 0 and var screen ? "|screen" + screen : Look(d) is > 0 and var look ? "|look" + look : "";
 
         /// Yan yana duran aynı eşyalar birebir kopya görünmesin (#553): süs, ayak, koltuk biçimi ve fiş yığını üç çeşittir. Ölçü, oturma yeri ve fiyat aynıdır.
         /// Çeşit eşyanın salondaki numarasından gelir: kayıttan açılınca, taşıyınca ve geri alınca değişmez, art arda alınanlar farklı olur.
@@ -746,8 +747,16 @@ namespace Casino
             k.Pop();
         }
 
+        /// Blender modelinin renk adları (Tools/make_stage_props.py): A kumaş, B ahşap, B2 ahşabın bir ton farklısı, ötekiler Palette adı.
+        static Pal ModelColour(Shape s, string name) => name switch { "A" => s.A, "B" => s.B, "B2" => Palette.Grain(s.B), _ => Enum.Parse<Pal>(name) };
+
         public static void Piano(Shape s)
         {
+            if (GameMode.HouseEdge)
+            {
+                s.k.Model(ModelFile.Get("piano"), name => ModelColour(s, name));
+                s.Seat(V(0, 0, -.48f), 0, .4f, SeatKind.Pianist); s.Foot(1.28f, 1.1f, 0, -.13f); s.o.height = 1.19f; return;
+            }
             var k = s.k; Pal c = s.B; k.Box(V(0, .5f, .22f), V(1.2f, 1f, .34f), c, .025f); k.Box(V(0, 1.02f, .21f), V(1.26f, .05f, .4f), c, .015f); k.Box(V(0, .5f, -.07f), V(1.2f, .09f, .3f), c, .02f);
             k.Print("keys", V(0, .5485f, -.12f), V(1.06f, 0, 0), V(0, 0, .15f), Vector3.up); for (int e = -1; e <= 1; e += 2) { k.Box(V(e * .56f, .56f, -.08f), V(.08f, .1f, .3f), c, .02f); k.Box(V(e * .55f, .24f, -.13f), V(.08f, .48f, .09f), c, .02f); }
             k.Push(V(0, .74f, .02f), Quaternion.Euler(12, 0, 0)); k.Box(Vector3.zero, V(.5f, .26f, .015f), Pal.WoodMid, .004f); k.Box(V(-.09f, .01f, -.012f), V(.16f, .2f, .006f), Pal.White, .001f); k.Box(V(.09f, .01f, -.012f), V(.16f, .2f, .006f), Pal.White, .001f); k.Pop();
@@ -757,6 +766,11 @@ namespace Casino
 
         public static void Mic(Shape s)
         {
+            if (GameMode.HouseEdge)
+            {
+                s.k.Model(ModelFile.Get("mic"), name => ModelColour(s, name));
+                s.Seat(V(0, 0, .3f), 180, 0, SeatKind.Singer); s.Foot(.36f, .36f); s.o.height = 1.14f; return;
+            }
             var k = s.k; k.Cylinder(Vector3.zero, .14f, .025f, Pal.Charcoal, 16); k.Rod(V(0, .02f, 0), V(0, .98f, 0), .011f, Pal.Steel, 6); k.Rod(V(0, .97f, 0), V(0, 1.03f, .05f), .014f, Pal.Charcoal, 8); k.Ellipsoid(V(0, 1.045f, .065f), Vector3.one * .034f, Pal.SteelDark, 10, 8);
             s.Seat(V(0, 0, .3f), 180, 0, SeatKind.Singer); s.Foot(.36f, .36f); s.o.height = 1.1f;
         }
