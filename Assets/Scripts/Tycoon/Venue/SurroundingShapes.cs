@@ -135,7 +135,7 @@ namespace Casino.Tycoon
         static void Yard(Site s, Vector3 at, float yaw, float length, float gap, float other)
         {
             var k = s.props;
-            Service(s, at, yaw, length, gap, other);
+            Service(s, at, yaw, length, gap, other, Pal.SlabBrown); // asfalt puslu havada deniz gibi görünüyor
             k.Push(at, yaw);
             int i = 0;
             for (float x = 1.4f; x < length - .5f; x += 2.6f, i++)
@@ -151,7 +151,7 @@ namespace Casino.Tycoon
         {
             var dice = new System.Random(seed); MeshKit g = s.ground, k = s.props;
             g.Push(V(at.x, 0, at.z), yaw); k.Push(at, yaw);
-            Flat(g, -w / 2 + .1f, w / 2 - .1f, -2.1f, 2.1f, OverPave, Pal.Asphalt);
+            Flat(g, -w / 2 + .1f, w / 2 - .1f, -2.1f, 2.1f, OverPave, Pal.SlabBrown);
             foreach (float z in new[] { -2, 0, 2f }) g.Box(V(0, OverPave + .003f, z), V(w - .4f, .01f, .07f), Pal.RoadLine, 0);
             int n = Mathf.Max(1, Mathf.FloorToInt(w / 2.9f));
             for (int i = 0; i < n; i++)
@@ -563,12 +563,12 @@ namespace Casino.Tycoon
         }
 
         /// Parselin servis yolu ve kaldırım taşları; yol köşede öbür parselinkine bağlanır.
-        static void Service(Site s, Vector3 at, float yaw, float length, float gap, float other)
+        static void Service(Site s, Vector3 at, float yaw, float length, float gap, float other, Pal road = Pal.Asphalt)
         {
             var g = s.ground; bool back = yaw == 0;
             float lane = gap - 1.5f, turn = other - 1.5f, x0 = back ? 0 : -turn, x1 = back ? length + LaneIn : length;
             g.Push(at, yaw);
-            Flat(g, x0, x1, LaneIn, lane, OverPave, Pal.Asphalt);
+            Flat(g, x0, x1, LaneIn, lane, OverPave, road);
             Kerb(g, back ? 0 : -LaneIn, x1, LaneIn);
             Kerb(g, x0, back ? length + turn : length, lane);
             for (float x = 1; x < length - .5f; x += 2.2f) g.Box(V(x, OverPave + .003f, (LaneIn + lane) / 2), V(1, .01f, .08f), Pal.RoadLine, 0);
