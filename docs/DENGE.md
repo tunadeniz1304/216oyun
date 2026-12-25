@@ -1,8 +1,85 @@
 # Denge ölçümü
 
-Beş bot, oyunu ekransız ama gerçek kurallarla oynadı; ölçümler 100 ya da 200 oyun, oyun başına 60 gece. İlk ayar [#343](https://github.com/tunadeniz1304/216oyun/issues/343), ikincisi [#391](https://github.com/tunadeniz1304/216oyun/issues/391), üçüncüsü [#450](https://github.com/tunadeniz1304/216oyun/issues/450), son ayar [#562](https://github.com/tunadeniz1304/216oyun/issues/562). Botlar erken kapatmayı, ünlü şarkıcıyı, salon genişletmeyi, kumarhanenin yeni hedeflerini, geç hedefleri ve gala gecesini de oynuyor.
+Beş bot, oyunu ekransız ama gerçek kurallarla oynadı; ölçümler 100 ya da 200 oyun, oyun başına 60 gece. İlk ayar [#343](https://github.com/tunadeniz1304/216oyun/issues/343), ikincisi [#391](https://github.com/tunadeniz1304/216oyun/issues/391), üçüncüsü [#450](https://github.com/tunadeniz1304/216oyun/issues/450), son ayar [#562](https://github.com/tunadeniz1304/216oyun/issues/562). Son ölçüm [#612](https://github.com/tunadeniz1304/216oyun/issues/612). Botlar erken kapatmayı, ünlü şarkıcıyı, salon genişletmeyi, kumarhanenin yeni hedeflerini, geç hedefleri ve gala gecesini de oynuyor.
 
-## Borçsuz temkinli oyuncu ve son bot ölçümü (#562)
+## 4. tur sonrası son ölçüm (#612)
+
+**Ölçülen sürüm:** `8df7b70` (25 Aralık 2026), bot başına 100 oyun, tohumlar 0-99. 4. turun ([#589](https://github.com/tunadeniz1304/216oyun/issues/589)) ekonomi, hedef, personel, bar, tadilat ve reklam işleri içinde. Kumarhanenin poker masası (#611) da ölçümde. "Önce", aynı tohumlarla alttaki #562 ölçümünün "Sonra" tablosudur.
+
+**Değişen tek sayı:** poker masasının bahis payı 0,25'ten 0,12'ye indi (`HouseEdge.cs`). 0,25'te dengeli bot pokerden gecede yaklaşık $2.460, ruletten $926 kazanıyordu; son kasası da $329.518'e çıkmıştı. Poker böyle kumarhanenin kazandıran tek masası oluyordu. 0,12'de poker gecede $1.379, rulet $959. Poker yine en kazançlı masa ama kasayı tek başına şişirmiyor. Botlar aynı kaldı.
+
+İncelemenin 10 oyunluk koşusunda (`6f09b2e`) borçsuz temkinli 2. mekâna 28. gecede geçiyor, 3. mekâna oyunların %60'ında ulaşıyordu. 100 oyunda bu gecikme yok.
+
+### Hedefler
+
+| Hedef | Önce (#562) | Sonra (#612) | |
+| --- | --- | --- | --- |
+| Borçsuz temkinli 2. mekâna 15-25. gecede geçer (ortanca) | 24 | 24 | tuttu, üst sınıra yakın |
+| Borçsuz temkinli 3. mekâna en az %80 geçer | %82 | %88 | tuttu |
+| Dengeli botta baskınla biten oyun en çok %10 | %8 | %3 | tuttu |
+
+### Önce ve sonra
+
+Her hücre: önce → sonra.
+
+| Ölçü | Borçsuz temkinli | Temkinli | Dengeli | Açgözlü | Dikkatsiz |
+| --- | --- | --- | --- | --- | --- |
+| 2. mekâna geçen | %99 → %100 | %100 → %100 | %99 → %100 | %99 → %100 | %3 → %5 |
+| 2. mekâna geçiş, ortanca gece | 24 → 24 | 19 → 19 | 20 → 20 | 21 → 22 | - |
+| 2. mekâna geçiş, sonra (%10-%90) | 17-39 | 16-29 | 16-30 | 20-35 | 22-43 |
+| 3. mekâna geçen | %82 → %88 | %99 → %99 | %93 → %93 | %72 → %77 | %1 → %0 |
+| 3. mekâna geçiş, ortanca gece | 44 → 42 | 36 → 36 | 38 → 37 | 51 → 44 | - |
+| 3. mekâna geçiş, sonra (%10-%90) | 31-54 | 28-47 | 29-46 | 35-50 | - |
+| Şehrin bir numarası olan | %24 → %50 | %53 → %77 | %70 → %73 | %64 → %75 | %0 → %0 |
+| 60 geceyi bitiren | %86 → %93 | %94 → %98 | %92 → %97 | %76 → %75 | %2 → %0 |
+| Baskınla biten | %14 → %7 | %6 → %2 | %8 → %3 | %24 → %25 | %77 → %70 |
+| Baskınla biten, sonra (1./2./3. mekân) | %0/%2/%5 | %0/%0/%2 | %0/%1/%2 | %0/%20/%5 | %65/%5/%0 |
+| Hacizle biten (iflas) | %0 → %0 | %0 → %0 | %0 → %0 | %0 → %0 | %21 → %30 |
+| Oyun başına erken kapatılan gece | 6,7 → 7,0 | 12,2 → 10,3 | 12,5 → 10,8 | 0,0 → 0,0 | 0,0 → 0,0 |
+| Oyun başına baskın | 1,1 → 0,8 | 1,5 → 1,3 | 2,2 → 1,9 | 6,0 → 5,3 | 1,3 → 1,1 |
+| Gece başına kâr, 1. mekân | $397 → $413 | $627 → $568 | $603 → $565 | $750 → $734 | $54 → $49 |
+| Gece başına kâr, 2. mekân | $2.069 → $2.214 | $2.757 → $2.886 | $3.034 → $2.857 | $6.464 → $7.393 | $2.223 → $11 |
+| Gece başına kâr, 3. mekân | $2.426 → $4.641 | $5.225 → $9.768 | $10.242 → $9.735 | $25.196 → $24.509 | -$1.354 → - |
+| Kumarhanede sahneli gece | %2 → %7 | %10 → %25 | %25 → %24 | %85 → %89 | - |
+| Kumarhanede balinalı gece | %1 → %5 | %9 → %22 | %21 → %22 | %0 → %0 | - |
+| Ünlü şarkıcı, oyun başına | 0,0 → 0,1 | 0,2 → 0,6 | 0,6 → 0,5 | 1,4 → 1,8 | - |
+| Gala, son 15 gece (yapan) | %4 → %12 | %18 → %42 | %40 → %42 | %69 → %75 | - |
+| Geç hedef, son 15 gece (açılan) | %81 → %100 | %99 → %100 | %91 → %99 | %70 → %75 | - |
+| Geç hedef, son 15 gece (bitiren) | %37 → %80 | %72 → %91 | %76 → %90 | %67 → %75 | - |
+| Salonu genişleten | %1 → %7 | %14 → %34 | %32 → %35 | %54 → %68 | - |
+| Son kasa, ortanca | $17.856 → $40.860 | $33.222 → $79.008 | $46.168 → $72.534 | $108.488 → $257.656 | $74 → $59 |
+
+Dengeli botun son kasasının %10-%90 aralığı $24.915-$311.682.
+
+### 12 anlık olay
+
+Oyun başına salonda çıkan simge. Personelin çözdüğü iş sayılmaz: ekransız ölçümde simge çıkmadan biter.
+
+| Olay | Borçsuz temkinli | Temkinli | Dengeli | Açgözlü | Dikkatsiz |
+| --- | --- | --- | --- | --- | --- |
+| 1.1 sarhoş | 1,19 | 2,73 | 3,41 | 6,83 | 0,14 |
+| 1.2 kavga | 3,80 | 4,42 | 5,86 | 6,35 | 0,81 |
+| 1.4 kuyruk | 4,41 | 8,29 | 9,58 | 0,19 | 0,00 |
+| 1.5 çöp | 7,08 | 5,76 | 5,91 | 12,08 | 0,91 |
+| 2.1 bozuk makine | 0,02 | 0,00 | 0,00 | 0,00 | 0,04 |
+| 2.2 takılan çark | 0,00 | 0,00 | 0,00 | 0,00 | 0,00 |
+| 2.5 patlayan boru | 1,80 | 2,66 | 2,81 | 3,10 | 0,14 |
+| 4.1 hileci | 0,04 | 0,02 | 0,59 | 0,00 | 0,00 |
+| 4.3 soygun | 2,07 | 1,98 | 3,31 | 4,25 | 0,21 |
+| 5.2 tanınan polis | 9,68 | 15,86 | 0,00 | 0,00 | 0,00 |
+| 6.2 kapıda VIP | 0,79 | 5,73 | 5,43 | 9,67 | 0,00 |
+| 6.3 büyük ikramiye | 0,03 | 0,39 | 0,22 | 2,50 | 0,00 |
+
+On biri geliyor. 2.2 (takılan çark) 500 oyunun hiçbirinde çıkmadı: botlar eşyayı o kadar yıpratmadan onarıyor. 5.2'yi yalnız kapıcı tutan iki bot görüyor.
+
+### Göze çarpanlar
+
+- **Borçsuz temkinli sınıra yakın:** 24. gece, üst sınır 25. 1. mekânı zorlaştıran her değişiklikten sonra bu bot yeniden ölçülmeli.
+- **Gala borçsuz oyuncuya uzak:** galayı son 15 gecede oyunların %12'sinde yapıyor. Geç hedefler ise her oyunda açılıyor.
+- **2.1 çok seyrek, 2.2 hiç yok:** botlar eşyayı bozulmadan onarıyor. Onarmayan oyuncunun ne kadar gördüğü bu ölçümden çıkmaz.
+- **Açgözlünün son kasası 2,4 katına çıktı** ($108.488 → $257.656). Oyunlarının dörtte biri yine baskınla bitiyor. Hedefi olmadığı için dokunulmadı.
+
+## Borçsuz temkinli oyuncu ve bot ölçümü (#562)
 
 **Ölçülen sürüm:** `d059256` üstüne #562 ayarı (25 Aralık 2026), bot başına 100 oyun, aynı tohumlar 0-99. "Önce" [#543](https://github.com/tunadeniz1304/216oyun/issues/543) geç hedefler/gala ve [#547](https://github.com/tunadeniz1304/216oyun/issues/547) oda/personel/ceza ölçeğinden sonra, #562 ayarından önceki ölçümdür. Aşağıdaki #500 ve daha eski bölümler önceki ölçümlerdir.
 
