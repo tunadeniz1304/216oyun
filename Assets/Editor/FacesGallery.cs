@@ -35,7 +35,7 @@ namespace Casino.EditorTools
             Root.style.display = DisplayStyle.None;
             var row = new GameObject("Row").transform;
             var right = Quaternion.Euler(0, IsoCamera.I.transform.eulerAngles.y, 0) * Vector3.right;
-            var shown = new Vector3(0, 0, 30);
+            var shown = new Vector3(-2, 0, -W.data.room.d / 2 - 4.5f); // salonun önü: kamera salonun dışına çok açılamaz
             for (int f = 0; f < PersonMesh.Faces.Length; f++)
                 for (int line = 0; line < 2; line++)
                 {
@@ -91,7 +91,8 @@ namespace Casino.EditorTools
 
         static IEnumerator Near(string name, Vector3 at, float size)
         {
-            (IsoCamera.I.target, IsoCamera.I.size) = (at, size);
+            var f = IsoCamera.I.transform.forward;
+            (IsoCamera.I.target, IsoCamera.I.size) = (at - f * (at.y / f.y), size); // kamera zemindeki bir noktaya bakar
             for (float t = Time.unscaledTime + 1.2f; Time.unscaledTime < t;) yield return 1;
             PlayGallery.Shot("faces_" + name);
         }

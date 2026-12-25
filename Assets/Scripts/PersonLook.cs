@@ -162,8 +162,8 @@ namespace Casino
         }
         public static readonly FaceShape[] Faces =
         {
-            new(0, 0, 1, 0, 0, 1), new(.08f, .01f, 1.1f, .005f, 6, 1.28f), new(-.075f, .015f, 1.5f, -.007f, -8, .8f), new(.03f, .05f, .68f, .009f, 3, 1.12f),
-            new(-.05f, 0, .74f, .011f, -5, .74f), new(.055f, 0, 1.7f, -.006f, 9, 1), new(-.03f, .045f, 1.25f, .007f, -10, 1.36f), new(.09f, .03f, .85f, -.009f, -3, .78f),
+            new(0, 0, 1, 0, 0, 1), new(.08f, .01f, 1.1f, .005f, 2, 1.28f), new(-.075f, .015f, 1.5f, -.007f, -8, .8f), new(.03f, .05f, .68f, .009f, 13, 1.12f),
+            new(-.05f, 0, .74f, .011f, -5, .74f), new(.055f, 0, 1.7f, -.006f, 14, 1), new(-.03f, .045f, 1.25f, .007f, -10, 1.36f), new(.09f, .03f, .85f, -.009f, -3, .78f),
         };
         /// Yüzü görünüşün kendisi seçer (Look.Key'in FNV özeti, gövdeninkinden ayrı): fazladan zar atılmaz, aynı kişi hep aynı yüzle gelir. Eski modlar, personel ve adı olanlar ilk yüzü taşır.
         public static int FaceOf(Look l)

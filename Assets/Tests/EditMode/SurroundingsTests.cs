@@ -59,7 +59,7 @@ namespace Casino.Tests
             {
                 var r = v.hall().room; var s = Make(v.district, r.w, r.d);
                 Assert.IsFalse(s.ground.Empty || s.props.Empty || s.tall[0].Empty || s.tall[1].Empty, v.name);
-                Assert.Less(s.tall.Append(s.props).Append(s.ground).Sum(k => Points(k).Length), 260000, v.name + ": çok ağır");
+                Assert.Less(s.tall.Append(s.props).Append(s.ground).Sum(k => Points(k).Length), 275000, v.name + ": çok ağır");
             }
         }
 

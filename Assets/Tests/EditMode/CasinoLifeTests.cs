@@ -4,6 +4,7 @@ using System.Reflection;
 using Casino.Tycoon;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
 
@@ -29,6 +30,7 @@ namespace Casino.Tests
         }
         [TearDown] public void Down()
         {
+            LogAssert.ignoreFailingMessages = false;
             Game.Close();
             Random.state = dice;
             Object.DestroyImmediate(crowd.gameObject);
@@ -39,6 +41,7 @@ namespace Casino.Tests
         // ---------- kasiyer ----------
         void OpenCasino()
         {
+            LogAssert.ignoreFailingMessages = true; // EditMode'da Destroy hata yazar: gönderilen insan ve değişen eşyanın eski şekli
             g = Game.Open(Game.FindSystems());
             g.NewGame();
             Assert.IsNull(g.Find<Moving>().Jump(3));
