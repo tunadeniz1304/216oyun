@@ -67,7 +67,7 @@ namespace Casino.Tests
         [Test] public void The_gala_and_the_adverts_lower_the_week_and_the_ranking()
         {
             Casino(); Answer(); g.Core.today.lines.Clear();
-            Assert.IsTrue(Late.BookGala(), Late.WhyNotGala()); Assert.IsTrue(Rivals.Campaign(), Rivals.WhyNoCampaign());
+            Assert.IsTrue(Rivals.Campaign(), Rivals.WhyNoCampaign()); Assert.IsTrue(Late.BookGala(), Late.WhyNotGala()); // önce reklam: gala boş yer bırakmıyor
             Night();
             float paid = Line(LateGoals.GalaName) + Line(NightReport.Adverts); Assert.Less(paid, -LateGoalNumbers.GalaFee);
             Assert.AreEqual(AtNight + paid, g.Report.Profit, .01f);
