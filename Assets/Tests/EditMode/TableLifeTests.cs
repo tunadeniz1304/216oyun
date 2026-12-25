@@ -149,10 +149,10 @@ namespace Casino.Tests
         {
             OpenNight("roulette"); var table = world.items[1]; int hands = 0, silent = 0; shift.Sim.Played += (_, _, _) => hands++;
             for (int i = 0; i < 1200 && Taken(table).Count(x => x) < 2; i++) Frame();
-            foreach (var a in crowd.all.Where(a => a.role == Role.Guest).ToList()) { a.brain = x => x.Halt(Act.Idle, 99); if (a.Using) a.StandUp(); else a.Halt(Act.Idle, 99); }
-            for (float t = 0; t < RouletteBall.Seconds + 1; t += .05f) Frame(); // son atış bitsin
+            void Hold() { foreach (var a in crowd.all.Where(a => a.role == Role.Guest).ToList()) { a.brain = x => x.Halt(Act.Idle, 99); if (a.Using) a.StandUp(); else a.Halt(Act.Idle, 99); } }
+            for (float t = 0; t < RouletteBall.Seconds + 1; t += .05f) { Hold(); Frame(); } // oturmak üzere olan da kalksın, son atış bitsin
             hands = 0;
-            for (int i = 0; i < 160 && !Taken(table).Any(x => x); i++) { Frame(); silent++; Assert.IsFalse(table.Ball.Spinning, "boş masada top döndü"); }
+            for (int i = 0; i < 160 && !Taken(table).Any(x => x); i++) { Hold(); Frame(); silent++; Assert.IsFalse(table.Ball.Spinning, "boş masada top döndü"); }
             Assert.Greater(silent, 40); Assert.Greater(hands, 0, "hesap onları oynatmayı sürdürüyor");
         }
 

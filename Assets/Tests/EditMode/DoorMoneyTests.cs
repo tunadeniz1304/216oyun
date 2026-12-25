@@ -78,7 +78,7 @@ namespace Casino.Tests
                 int most = 0;
                 float edge = HouseEdge.Edge(Catalog.Get(game.key).NewData());
                 for (int i = 0; i < 40000; i++) most = Math.Max(most, -HouseEdge.Deal(game, 100, edge, dice));
-                int said = CostNumbers.BigPay(game) * 100;
+                int said = Mathf.RoundToInt(CostNumbers.BigPay(game) * 100);
                 if (game.key == "videopoker") Assert.GreaterOrEqual(most, said / 2, game.key);
                 else { Assert.LessOrEqual(most, said, game.key); Assert.Greater(most, said * .7f, game.key); }
             }
