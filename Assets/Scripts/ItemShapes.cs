@@ -291,8 +291,13 @@ namespace Casino
             TableBody(k, o, MeshKit.RoundRect(L * .55f, W * .5f, W * .24f, 8), s.A, s.B, s.B == Pal.WoodBlack ? Pal.LeatherDark : Pal.Black, .15f);
             k.Loft(MeshKit.RoundRect(L - .75f, W - .75f, (W - .75f) / 2 - .01f, 12), new[] { P(0, y), P(0, y + .003f), P(-.018f, y + .003f) }, Pal.Gold, false, false);
             k.Loft(MeshKit.RoundRect(L - .75f, W - .75f, (W - .75f) / 2 - .01f, 12), new[] { P(-.018f, y), P(-.018f, y + .002f) }, s.A);
-            for (int i = 0; i < 5; i++) Card(k, -.2f + i * .1f, y + .003f, -.02f, 0, i < 4 ? i : -1);
-            for (int i = 0; i < 9; i++) Chips(k, -.22f + i % 5 * .08f + (i / 5) * .03f, y + .003f, -.19f - i / 5 * .07f, 2 + i * 3 % 6, ChipCols[i % 6]);
+            // eski modlarda kartlar ve fişler hep aynı durur; House Edge'de her el yeniden dağıtılır (TableBets, TablePoker)
+            var still = s.Part(Tycoon.TableBets.Still, Vector3.zero);
+            for (int i = 0; i < 5; i++) { Card(still, -.2f + i * .1f, y + .003f, -.02f, 0, i < 4 ? i : -1); LiveCard(s, Tycoon.TablePoker.Board(i), V(-.2f + i * .1f, y + .006f, -.02f), 0); }
+            for (int f = 0; f < Tycoon.TableCards.Faces; f++) LiveCard(s, Tycoon.TableCards.Face(f), V(0, y, 0), f);
+            var deck = s.Part(Tycoon.TablePoker.Deck, V(-.268f, y, W / 2 - .25f)); deck.Box(V(0, .015f, 0), V(.075f, .03f, .11f), Pal.White, .002f); deck.Decal("cardback", 0, .0315f, 0, .07f, .105f);
+            s.o.bank = V(0, y + .035f, W / 2 - .27f); s.o.shoe = V(-.268f, y + .035f, W / 2 - .25f);
+            for (int i = 0; i < 9; i++) Chips(still, -.22f + i % 5 * .08f + (i / 5) * .03f, y + .003f, -.19f - i / 5 * .07f, 2 + i * 3 % 6, ChipCols[i % 6]);
             k.Box(V(0, y + .015f, W / 2 - .23f), V(.42f, .03f, .11f), Pal.Charcoal, .008f);
             for (int i = 0; i < 5; i++) { k.Push(V(-.16f + i * .08f, y + .032f, W / 2 - .27f), Quaternion.Euler(90, 0, 0)); k.Cylinder(Vector3.zero, .028f, .08f, ChipCols[i], 10, .004f); k.Pop(); }
             // koltuklar: çevre boyunca eşit aralık, krupiyenin yeri boş
@@ -311,9 +316,12 @@ namespace Casino
                 float edge = .82f / per; var p = At(Lerp(edge, 1 - edge, n == 1 ? .5f : i / (n - 1f)));
                 var near = new Vector2(Clamp(p.x, -(L - W) / 2, (L - W) / 2), 0); var dir = (p - near).normalized; float yaw = Atan2(-dir.x, -dir.y) * Rad2Deg;
                 SeatAt(s, V(p.x, 0, p.y), yaw, s.FabricOf(), s.d.variant != 1, SeatKind.Table);
-                var q = p - dir * .5f; Card(k, q.x, y + .003f, q.y, yaw + 5, -1); Card(k, q.x + .03f, y + .008f, q.y, yaw - 7, -1);
-                var r = q + new Vector2(-dir.y, dir.x) * .14f; Chips(k, r.x, y, r.y, 3 + i * 2 % 5, ChipCols[(i + 2) % 6]);
+                var q = p - dir * .5f; Card(still, q.x, y + .003f, q.y, yaw + 5, -1); Card(still, q.x + .03f, y + .008f, q.y, yaw - 7, -1);
+                var side = new Vector2(-dir.y, dir.x); var r = q + side * .14f; Chips(still, r.x, y, r.y, 3 + i * 2 % 5, ChipCols[(i + 2) % 6]);
+                var b = q - dir * .1f; Bets(s, i, V(r.x, y, r.y), V(b.x, y, b.y)); // bahis kartların önünde, ortaya doğru
+                for (int h = 0; h < 2; h++) { var at = q - side * ((h * 2 - 1) * .0275f); LiveCard(s, Tycoon.TableBets.Cards(i, h), V(at.x, y + .006f + h * .006f, at.y), 0); }
             }
+            s.o.layout = new Rect(-n * .018f, -.11f, n * .036f, .18f); // pot: ortadaki kartların iki yanında birer sıra fiş
             s.Seat(V(0, 0, W / 2 + .26f), 180, 0, SeatKind.Dealer);
             s.Foot(L + .85f, W + .95f); s.o.height = .85f;
         }

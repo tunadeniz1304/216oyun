@@ -275,7 +275,7 @@ namespace Casino.Tests
             }
 
             var model = item.transform.Find("Model");
-            var wheelTf = model.Find("fortune");
+            var wheelTf = model.Find(FortuneWheel.Part);
             var sliceGlow = model.Find(FortuneWheel.SliceGlow);
             var boxGlow = model.Find(FortuneWheel.BoxGlow);
             Assert.IsNotNull(wheelTf);
