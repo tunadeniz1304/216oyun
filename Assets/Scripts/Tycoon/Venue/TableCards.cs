@@ -7,6 +7,12 @@ namespace Casino.Tycoon
     public abstract class TableRound
     {
         protected float t = float.MaxValue;
+        /// Masada duyulan an: ses ve perdesi (TableBets.Sounded). before: önceki karedeki zaman.
+        public System.Action<string, float> Sounded;
+        protected float before;
+        protected void Say(string sound, float pitch = 1) => Sounded?.Invoke(sound, pitch);
+        /// Elin bu anı bu karede mi geçildi?
+        protected bool Just(float at) => before < at && t >= at;
         protected abstract (float land, float seconds, float rest) Times { get; }
         /// Elin başından beri geçen saniye.
         public float Time => t;
@@ -107,11 +113,13 @@ namespace Casino.Tycoon
         public override void Step(float dt)
         {
             if (t >= Seconds + Rest) return;
-            t += dt;
+            before = t; t += dt;
+            if (before == 0 && dealer.old) Say("gather");
             if (!swept) { if (t < Sweep) { Gather(t / Sweep); return; } Swept(); }
             float one = (Dealt - Sweep) / Mathf.Max(1, order.Count);
             float fly = Mathf.Min(Fly, one);
-            for (int i = 0; i < order.Count; i++) Bring(order[i].pair, order[i].card, (t - Sweep - i * one) / fly);
+            for (int i = 0; i < order.Count; i++) { Bring(order[i].pair, order[i].card, (t - Sweep - i * one) / fly); if (Just(Sweep + i * one)) Say("deal"); }
+            if (order.Count > 0 && Just(Mathf.Lerp(Dealt, Land, .4f))) Say("flip"); // krupiyenin kapalı kartı
         }
 
         /// Eski kartlar krupiyeye döner.
@@ -181,6 +189,8 @@ namespace Casino.Tycoon
         public const float Sweep = .3f, Dealt = .95f, Flop = 1.05f, River = 1.65f, Land = 2.2f, Seconds = 2.85f, Rest = 1.1f;
         /// Bahislerin ortaya sürülmesi: kartlar geldikten sonra.
         const float PushFrom = .6f, Push = .5f, Fly = .26f;
+        /// Kartın geldikten bu kadar sonra yüzü döner.
+        const float Turn = Fly * .45f;
         public const int OnBoard = 5;
         protected override (float, float, float) Times => (Land, Seconds, Rest);
         public override float Pushed => Mathf.Clamp01((t - PushFrom) / Push);
@@ -266,11 +276,16 @@ namespace Casino.Tycoon
         public override void Step(float dt)
         {
             if (t >= Seconds + Rest) return;
-            t += dt;
+            before = t; t += dt;
+            if (before == 0 && board[0].old) Say("gather");
             if (!swept) { if (t < Sweep) { Gather(t / Sweep); return; } Swept(); }
             float one = Gap, fly = Mathf.Min(Fly, one * 2);
-            for (int i = 0; i < order.Count; i++) if (order[i].old) Bring(order[i], (t - Sweep - i * one) / fly, shown ? (t - River - Fly) / (Land - River - Fly) : 0);
+            for (int i = 0; i < order.Count; i++) if (order[i].old) { Bring(order[i], (t - Sweep - i * one) / fly, shown ? (t - River - Fly) / (Land - River - Fly) : 0); if (Just(Sweep + i * one)) Say("deal"); }
             for (int i = 0; i < OnBoard; i++) { float k = (t - Comes(i)) / Fly; Bring(board[i], k, (k - .45f) / .55f); }
+            if (Just(PushFrom)) Say("chips"); // bahisler ortaya
+            if (Just(Comes(0) + Turn)) Say("card"); // üç kart birlikte, sonra birer birer
+            if (Just(Comes(3) + Turn)) Say("flip"); if (Just(Comes(4) + Turn)) Say("flip", .94f);
+            if (shown && Just(River + Fly)) Say("show");
         }
         float Gap => (Dealt - Sweep) / (order.Count + 1);
         /// Ortadaki kartın geldiği an: üçü birlikte, sonra birer birer.

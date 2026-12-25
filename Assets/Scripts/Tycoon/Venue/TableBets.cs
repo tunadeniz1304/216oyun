@@ -34,6 +34,7 @@ namespace Casino.Tycoon
 
         /// Rulette bahsin örtüye sürülme süresi ve topun bu saniyesinden sonra gelen sonuçların sıradaki atışa kalması.
         const float Push = .5f, Closed = 2;
+        bool gripped; // top krupiyenin elindeydi
         readonly List<Place> places = new();
         readonly TableThrow toss; readonly TableCards cards; readonly TablePoker poker; readonly TableRound round; readonly RouletteBall ball; readonly FortuneWheel wheel; readonly Transform ballPart;
         readonly List<int?> results = new(); readonly Vector3 dealer; int shooter = -1;
@@ -48,6 +49,9 @@ namespace Casino.Tycoon
         /// Çarkıfelek. Ötekilerde null.
         public FortuneWheel Wheel => wheel;
         readonly Vector3 bank, shoe; readonly Rect layout; readonly System.Random dice;
+
+        /// Masada bir şey duyuldu: ses ve perdesi. Tam göründüğü anda çağrılır (TableSounds dinler).
+        public System.Action<string, float> Sounded;
 
         /// Masada canlı parça yoksa null.
         public static TableBets Of(Transform visual, Built b, int seed, RouletteBall ball = null) => b.partMeshes.Exists(p => p.kind == Stack(0)) ? new TableBets(visual, b, seed, ball) : null;
@@ -71,8 +75,11 @@ namespace Casino.Tycoon
             }
             toss = TableThrow.Of(visual, shoe, layout, places.Count); cards = TableCards.Of(visual, b, places.Count); poker = TablePoker.Of(visual, b, places.Count);
             wheel = FortuneWheel.Of(visual, layout, places.Count); round = toss != null ? toss : cards != null ? cards : poker != null ? poker : wheel;
+            if (round != null) round.Sounded = (sound, pitch) => Sounded?.Invoke(sound, pitch);
             foreach (var p in places) Clear(p);
         }
+        /// Fişler el değiştirdi: kazanan varsa parlak, hepsi kasanınsa tok.
+        void Paid(bool any, bool won) { if (any) Sounded?.Invoke("chips", won ? 1 : .84f); }
 
         // ---------- sorular (testler ve galeri) ----------
         public int Count => places.Count;
@@ -126,6 +133,8 @@ namespace Casino.Tycoon
         void Spin(float dt)
         {
             if (dt <= 0) return;
+            bool held = ball.Time < RouletteBall.Grab; if (gripped && !held && ball.Spinning) Sounded?.Invoke("wheel", 1); gripped = held; // top elden çıktı
+            bool paid = false, won = false;
             bool waits = places.Exists(p => p.waiting && !p.inHand);
             if (waits && ball.Ready) ball.Throw(0); // gözü hemen aşağıda seçilir
             if (waits && ball.Spinning && !ball.Aimed) ball.Aim(Pocket());
@@ -138,8 +147,9 @@ namespace Casino.Tycoon
                 }
                 if (!p.inHand) continue;
                 p.push += dt;
-                if (ball.Spinning) p.bet.localPosition = Slide(p.betAt, p.from, p.push / Push); else Pay(p);
+                if (ball.Spinning) p.bet.localPosition = Slide(p.betAt, p.from, p.push / Push); else { Pay(p); paid = true; won |= p.won; }
             }
+            Paid(paid, won);
         }
         /// Topun gözü: bekleyenlerin sonucuna uyar. Kazanan yoksa arada bir yeşil gelir, hepsi kasanındır.
         int Pocket()
@@ -180,13 +190,14 @@ namespace Casino.Tycoon
             if (!any) { round.Clear(); return; }
             if (dt <= 0) return;
             if (round.Ready) Begin();
-            bool was = round.Playing; round.Step(dt);
+            bool was = round.Playing, paid = false, won = false; round.Step(dt);
             foreach (var p in places)
             {
                 if (!p.inHand) continue;
                 if (round.Playing) p.bet.localPosition = Slide(p.betAt, p.from, round.Pushed);
-                else if (was) Pay(p);
+                else if (was) { Pay(p); paid = true; won |= p.won; }
             }
+            Paid(paid, won);
         }
         /// Sonuçlar belli, kart ve zar onlara uyar. Zarda ve Hi-Lo'da kazananın bahsi gelen tarafa, kaybedeninki öbür tarafa konur; kazanan yoksa 7 de gelebilir.
         void Begin()
@@ -418,8 +429,10 @@ namespace Casino.Tycoon
         public override void Step(float dt)
         {
             if (t >= Seconds + Rest) return;
-            t += dt; float k = Mathf.Clamp01((t - Push) / (Land - Push));
+            before = t; t += dt; float k = Mathf.Clamp01((t - Push) / (Land - Push));
             if (Dice) for (int i = 0; i < 2; i++) Roll(i, k); else Deal(k);
+            if (Dice) { if (before == 0) Say("rattle"); if (Just(Mathf.Lerp(Push, Land, .2f))) Say("dice"); } // avuçta, sonra ilk sekiş (Roll)
+            else { if (Just(Push)) Say("deal"); if (Just(Mathf.Lerp(Push, Land, .62f))) Say("flip", 1.06f); }
             if (t < Land) return;
             bool on7 = Number == 7; TableBets.Set(mark, !on7); if (seven) TableBets.Set(seven, on7);
             if (!on7) { var f = Side(cloth, Dice, SideOf(Number)).center; mark.localPosition = new Vector3(f.x, high, f.y); }
@@ -545,7 +558,8 @@ namespace Casino.Tycoon
         public override void Step(float dt)
         {
             if (dt <= 0 || t >= Seconds + Rest) return;
-            t += dt;
+            before = t; t += dt;
+            if (Just(Push)) Say("clack"); // çark döndü
             float k = Mathf.Clamp01((t - Push) / (Land - Push));
             float left = 1f - k;
             float ease = 1f - left * left * left;

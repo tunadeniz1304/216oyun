@@ -91,7 +91,7 @@ namespace Casino.Tests
                     if (string.CompareOrdinal(a.Key, b.Key) < 0)
                         Assert.Greater(a.Value.Zip(b.Value, (x, y) => Mathf.Abs(x - y)).Sum(), .5f, $"{a.Key} ve {b.Key} birbirine çok benziyor");
         }
-        static float[] Shape(float[] d)
+        internal static float[] Shape(float[] d)
         {
             // iki basit süzgeç sesi 300 ve 2000 Hz'den böler
             float Keep(float hz) => 1 - Mathf.Exp(-2 * Mathf.PI * hz / Synth.Hz);

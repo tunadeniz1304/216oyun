@@ -70,7 +70,7 @@ namespace Casino
 
         // ---------- barmen ----------
         /// Bir içkinin hazırlanma süresi ve bardağın tezgâha uzatıldığı an (saniye). Öneri.
-        public const float MixSeconds = 3.2f; const float ShakeEnd = 1.5f, PourEnd = 2.2f, ServeAt = 2.75f;
+        public const float MixSeconds = 3.2f; const float ShakeStart = .3f, ShakeEnd = 1.5f, PourEnd = 2.2f, ServeAt = 2.75f;
         /// Başında durduğu tezgâhın üstü (metre). 0: tezgâhta değil.
         [NonSerialized] public float counter;
         /// Tezgâh boyundan yüksek: barmen arkasında alçak bir basamakta durur ki elleri görünsün (metre).
@@ -80,6 +80,8 @@ namespace Casino
         /// Tezgâhının başında, elinde shaker var.
         public bool AtBar => counter > 0 && act == Act.Tend && look.role == Role.Bartender && GameMode.HouseEdge;
         public bool Mixing => gesture == Gesture.Mix;
+        /// Hazırlanan içkinin hangi anı (sesler buradan okunur): 1 çalkalıyor, 2 döküyor, 3 bardağı uzatıyor. 0: hazırlamıyor ya da daha başlamadı.
+        public int MixStep => !Mixing || gestureAt < ShakeStart ? 0 : gestureAt < ShakeEnd ? 1 : gestureAt < PourEnd ? 2 : 3;
         public bool ShakerShown => shaker && shaker.gameObject.activeSelf;
 
         /// İçki hazırlar ve bardağı tezgâha uzatır. done: bardak uzatıldı. Meşgulse ya da tezgâhta değilse false.
@@ -123,7 +125,7 @@ namespace Casino
         /// Shaker sağ elde, tezgâhın üstünde durur; ara ara ve sipariş gelince çalkalar, bardağa döker, bardağı uzatır.
         void TendBar(ref Pose o, float cyc)
         {
-            float idle = Bump(Repeat(cyc, 8), 1, 1.4f, 4.2f, 4.6f), shake = Mixing ? Bump(gestureAt, .3f, .55f, ShakeEnd - .2f, ShakeEnd) : idle * .999f;
+            float idle = Bump(Repeat(cyc, 8), 1, 1.4f, 4.2f, 4.6f), shake = Mixing ? Bump(gestureAt, ShakeStart, .55f, ShakeEnd - .2f, ShakeEnd) : idle * .999f;
             float pour = Mixing ? Bump(gestureAt, ShakeEnd, ShakeEnd + .25f, PourEnd - .15f, PourEnd + .1f) : 0, give = Mixing ? Bump(gestureAt, PourEnd, ServeAt - .1f, ServeAt + .1f, MixSeconds) : 0;
             float lift = StepUp / Max(.3f, transform.lossyScale.y);
             o.z = .08f; o.y = lift; o.torso = new Vector3(3 + give * 12, o.torso.y * .5f, 0);
@@ -165,11 +167,13 @@ namespace Casino
         /// Telefon ve evrak elinde: eski mekânı izliyor.
         public bool OnPhone => look.role == Role.Manager && act == Act.Note && GameMode.HouseEdge;
         public bool PhoneShown => phone && phone.gameObject.activeSelf;
+        /// Telefonu indirmiş, evraka bakıyor.
+        public bool Reading { get; private set; }
 
         /// Bir süre telefonla konuşur, sonra telefonu indirip evraka bakar.
         void CheckOldPlace(ref Pose o, float cyc)
         {
-            float read = Bump(Repeat(cyc, 9), 5, 5.6f, 8.2f, 8.8f), nod = Sin(t * 3.2f) * (1 - read);
+            float read = Bump(Repeat(cyc, 9), 5, 5.6f, 8.2f, 8.8f), nod = Sin(t * 3.2f) * (1 - read); Reading = read > .5f;
             o.torso = new Vector3(2 + read * 5, o.torso.y, 0);
             o.head = Vector3.Lerp(new Vector3(-2 + nod * 5, 8 + Sin(t * .9f) * 10, 5), new Vector3(24, -8, 0), read);
             o.shL = new Vector3(-36, 14, -6); o.elL = new Vector3(-72, 0, 0);

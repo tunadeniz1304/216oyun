@@ -22,14 +22,18 @@ namespace Casino.Tycoon
             // dans pisti ve DJ kabini (#649): aralar uzun ve hep farklı, ritim çıkmaz
             ["step"] = (3, 3, .3f), ["vinyl"] = (6, 5, .34f),
             // çalışan
-            ["sweep"] = (2.4f, .8f, .36f), ["wrench"] = (2.6f, 1.4f, .4f), ["shaker"] = (6, 4, .4f), ["tray"] = (1.8f, .6f, .42f),
+            ["sweep"] = (2.4f, .8f, .36f), ["wrench"] = (2.6f, 1.4f, .4f), ["tray"] = (1.8f, .6f, .42f),
             ["count"] = (5, 3, .4f), ["halt"] = (2, 0, .5f), // muhasebecinin sayımı, kapıcının durdurması
+            ["papers"] = (4, 3, .36f), ["phone"] = (7, 4, .34f), ["notes"] = (6, 5, .3f), // müdürün evrakı ve telefonu, kasiyerin sayımı (#695)
         };
+        /// Sıra beklemeyen sesler: hareketin tam o anında çalar (#695). Barmen çalkalar, döker, bardağı bırakır; fedai kavgaya girer; kasiyer parayı uzatır.
+        static readonly Dictionary<string, float> moments = new() { ["shaker"] = .42f, ["pour"] = .36f, ["glass"] = .42f, ["tussle"] = .55f, ["notes"] = .4f };
+        public static IEnumerable<string> Moments => moments.Keys;
         public static IEnumerable<string> All => rules.Keys;
         public static float Gap(string sound) => rules[sound].gap;
 
         /// Bütün bu sesler arasında en az bu kadar saniye geçer.
-        public const float Breath = .4f;
+        public const float Breath = .5f;
         /// Bir kez olan ses (kapı, sifon) o anda sıra oyunun seslerindeyse en çok bu kadar bekler, sonra kaçar.
         public const float Patience = .5f;
         /// Çıkan müşteri kapıya bu kadar yaklaşınca kapı sesi gelir.
@@ -38,7 +42,7 @@ namespace Casino.Tycoon
         static readonly float[] chords = { 1, .891f, 1.122f, .749f };
 
         /// Bir insanın son bakıştaki hâli.
-        class Seen { public bool used, left, washed, outside; public Gesture gesture; public SeatKind kind; public float height; public int glasses; }
+        class Seen { public bool used, left, washed, outside, reading, phoning; public Gesture gesture; public SeatKind kind; public float height; public int glasses, mix; }
         readonly Dictionary<Agent, Seen> seen = new();
         readonly List<Agent> gone = new();
         /// Bu karede duyulmak isteyenler: her ses için kameraya en yakın olan.
@@ -52,6 +56,13 @@ namespace Casino.Tycoon
 
         /// Sesi çalar; duyulmadıysa false (uzakta ya da sıra oyunun seslerinde). Testler kendi kulağını takar.
         public Func<string, Vector3, float, float, bool> speaker = (sound, at, loud, pitch) => Sfx.Soft(sound, at, loud, pitch, sound == "piano");
+        /// Anlık sesi çalar (moments).
+        public Action<string, Vector3, float> moment = (sound, at, loud) => Sfx.Now(sound, at, loud);
+        void Now(string sound, Vector3 at)
+        {
+            moment(sound, at, moments[sound]);
+            if (rules.TryGetValue(sound, out var r)) next[sound] = clock + r.gap; // aynısı bir de sırayla gelmesin
+        }
         public Func<Vector3, float> near = Sfx.Near;
 
         public void Clear() { seen.Clear(); next.Clear(); late.Clear(); free = 0; opened = DoorLeaves.Openings; }
@@ -75,18 +86,16 @@ namespace Casino.Tycoon
             asked.Clear();
             foreach (var (sound, w) in late) if (w.until >= now) asked[sound] = (w.at, near(w.at), true);
             var toilet = Rooms.Area(RoomKind.Toilet);
-            bool guests = false;
             if (opened != DoorLeaves.Openings) { opened = DoorLeaves.Openings; Ask("hinge", new Vector3(crowd.DoorInside.x, 0, crowd.DoorInside.y), true); }
             foreach (var a in crowd.all)
             {
                 if (!a) continue;
                 if (!seen.TryGetValue(a, out var s)) seen[a] = s = new Seen { used = a.Using, left = a.wantsOut && AtTheDoor(a), glasses = a.body.TrayGlasses, outside = Outside(a), gesture = a.body.Doing };
-                if (a.worker == null) { guests |= a.role == Role.Guest; Guest(a, s, toilet); }
+                if (a.worker == null) Guest(a, s, toilet);
                 else Work(a, s);
                 (s.used, s.gesture) = (a.Using, a.body.Doing);
                 if (s.used) (s.kind, s.height) = (a.seat.spec.kind, a.seat.spec.height);
             }
-            if (!guests) asked.Remove("shaker"); // boş salonda kimseye içki hazırlanmaz
             Dance(g, crowd);
             if (Ready("murmur", now) && Rooms.Area(RoomKind.Stage) is { } stage && g.Find<RoomVisits>()?.Watching > 1) Ask("murmur", new Vector3(stage.center.x, 0, stage.center.y), false);
             Speak(now);
@@ -155,12 +164,25 @@ namespace Casino.Tycoon
             var at = a.transform.position;
             if (a.Using)
             {
-                if (a.seat.spec.kind switch { SeatKind.Pianist => "piano", SeatKind.Singer => "mic", SeatKind.Bartender => "shaker", _ => null } is { } sound) Ask(sound, at, false);
+                if (a.seat.spec.kind switch { SeatKind.Pianist => "piano", SeatKind.Singer => "mic", SeatKind.Cashier => "notes", _ => null } is { } sound) Ask(sound, at, false);
             }
             else if (a.body.act == Act.Sweep) Ask("sweep", at, false);
             else if (a.body.act == Act.Fix) Ask("wrench", at, false);
             else if (a.role == Role.Accountant && a.body.act == Act.Note) Ask("count", at, false);
             if (a.body.Doing == Gesture.Stop && s.gesture != Gesture.Stop) Ask("halt", at, true);
+            if (a.body.Doing == Gesture.Part && s.gesture != Gesture.Part) Now("tussle", at);
+            if (a.body.Doing == Gesture.Pay && s.gesture != Gesture.Pay) Now("notes", at);
+
+            // barmen: çalkalarken, dökerken, bardağı bırakırken
+            int mix = a.body.MixStep;
+            if (mix != s.mix && (mix switch { 1 => "shaker", 2 => "pour", 0 when s.mix == 3 => "glass", _ => null }) is { } drink) Now(drink, at);
+            s.mix = mix;
+
+            // müdür: telefonu kulağına kaldırır, arada indirip evraka bakar
+            bool phoning = a.body.OnPhone, reading = phoning && a.body.Reading;
+            if (reading && !s.reading) Ask("papers", at, true);
+            else if (phoning && !reading && (s.reading || !s.phoning)) Ask("phone", at, true);
+            (s.phoning, s.reading) = (phoning, reading);
 
             int glasses = a.role == Role.Waiter ? a.body.TrayGlasses : 0; // tepsiden bardak alındı ya da tepsi barda doldu
             if (glasses != s.glasses) Ask("tray", at, true);

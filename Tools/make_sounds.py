@@ -1,0 +1,112 @@
+"""Kayıtlı kart, fiş ve zar sesleri (#695): Assets/Resources/Audio içindeki .wav dosyalarını yazar.
+
+Kaynak: Kenney, "Casino Audio" 1.1, CC0, https://kenney.nl/assets/casino-audio
+Paketin zip'ini açıp içindeki Audio klasörünü verin (ogg çözmek için macOS'ta afconvert, başka yerde ffmpeg gerekir):
+
+    python3 Tools/make_sounds.py <paketin Audio klasörü>
+
+Kayıtların başındaki sessizlik kesilir (oyunda ses hareketle aynı anda gelsin), yükseklikleri SoundKit'tekilere eşitlenir.
+Çark sesi pakette yoktur: rulet topu kodla üretilir, çarkıfeleğin dili burada tek fiş vuruşlarından dizilir.
+"""
+import array
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import wave
+
+HZ = 44100
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Assets", "Resources", "Audio")
+
+# ad: (yükseklik, çekimler). Çekim: (başlangıç, ses payı, kaynak, en çok saniye) parçalarının toplamı.
+def one(name, longest=9.0):
+    return [(0, 1, name, longest)]
+
+
+# zarın masadaki üç sekişi TableThrow ile aynı arada: .36 saniye
+def throw(first, second, third):
+    return [(0, 1, first, .34), (.36, .55, second, .3), (.72, .3, third, .3)]
+
+
+# pokerin ortasına gelen üç kart
+def three(a, b, c):
+    return [(0, .85, a, .2), (.075, .9, b, .2), (.15, 1, c, .25)]
+
+
+# çarkıfeleğin dili: 52 çivi, çark yavaşladıkça seyrelir (FortuneWheel: Land - Push = 2.1 saniye)
+def clack(a, b):
+    ticks = 52
+    return [(2.1 * (1 - (1 - i / ticks) ** (1 / 3)), .7 + .3 * (i % 2), a if i % 3 else b, .07) for i in range(ticks)] + [(2.1, 1.3, "chips-stack-1", .12)]
+
+
+SOUNDS = {
+    "deal": (.055, [one(f"card-slide-{i}", .2) for i in (1, 2, 4, 5, 6, 7, 8)]),
+    "flip": (.075, [one(f"card-place-{i}", .26) for i in (1, 2, 3, 4)]),
+    "card": (.085, [three("card-place-1", "card-place-3", "card-place-4"), three("card-place-4", "card-place-1", "card-place-3")]),
+    "show": (.07, [one("card-fan-1", .5), one("card-fan-2", .6)]),
+    "gather": (.05, [one(f"card-shove-{i}", .36) for i in (1, 2, 3)]),
+    "chips": (.07, [one(f"chips-handle-{i}", .34) for i in (1, 3, 4, 6)]),
+    "rattle": (.07, [one(f"dice-shake-{i}", .5) for i in (1, 2, 3)]),
+    "dice": (.11, [throw("dice-throw-1", "die-throw-1", "die-throw-4"), throw("dice-throw-3", "die-throw-4", "die-throw-1"), throw("dice-throw-2", "die-throw-3", "die-throw-4")]),
+    "clack": (.06, [clack("chip-lay-1", "chip-lay-2")]),
+}
+
+
+def read(folder, name, cache={}):
+    """Kaydı tek kanal, 44100 Hz okur; başındaki sessizliği keser, tepesini 1 yapar."""
+    if name in cache:
+        return cache[name]
+    source = os.path.join(folder, name + ".ogg")
+    with tempfile.TemporaryDirectory() as tmp:
+        wav = os.path.join(tmp, "a.wav")
+        if shutil.which("afconvert"):
+            subprocess.run(["afconvert", "-f", "WAVE", "-d", f"LEI16@{HZ}", "-c", "1", source, wav], check=True)
+        else:
+            subprocess.run(["ffmpeg", "-v", "error", "-i", source, "-ac", "1", "-ar", str(HZ), "-c:a", "pcm_s16le", wav], check=True)
+        with wave.open(wav) as w:
+            d = [x / 32768 for x in array.array("h", w.readframes(w.getnframes()))]
+    peak = max(abs(x) for x in d)
+    start = next(i for i, x in enumerate(d) if abs(x) > peak * .1)
+    d = [x / peak for x in d[max(0, start - int(.004 * HZ)):]]
+    cache[name] = d
+    return d
+
+
+def cut(d, longest):
+    """Sonunu tıklatmadan kapatır; sessizliğe indiyse orada biter."""
+    last = len(d) - next(i for i, x in enumerate(reversed(d)) if abs(x) > .02)
+    n = min(len(d), last + int(.02 * HZ), int(longest * HZ))
+    fade = min(n, int(.03 * HZ))
+    return [x * min(1, (i + 1) / 44) * min(1, (n - i - 1) / fade) for i, x in enumerate(d[:n])]
+
+
+def loudness(d):
+    """En gür 50 milisaniyenin ortalama yüksekliği."""
+    k = int(.05 * HZ)
+    return max((sum(x * x for x in d[i:i + k]) / k) ** .5 for i in range(0, max(1, len(d) - k), k // 4))
+
+
+def main(folder):
+    os.makedirs(OUT, exist_ok=True)
+    for name, (level, takes) in SOUNDS.items():
+        for no, parts in enumerate(takes, 1):
+            pieces = [(int(at * HZ), share, cut(read(folder, source), longest)) for at, share, source, longest in parts]
+            d = [0.0] * max(at + len(p) for at, _, p in pieces)
+            for at, share, p in pieces:
+                for i, x in enumerate(p):
+                    d[at + i] += x * share
+            gain = min(level / loudness(d), .6 / max(abs(x) for x in d))
+            data = array.array("h", [int(x * gain * 32767) for x in d])
+            with wave.open(os.path.join(OUT, f"{name}_{no}.wav"), "w") as w:
+                w.setnchannels(1)
+                w.setsampwidth(2)
+                w.setframerate(HZ)
+                w.writeframes(data.tobytes())
+            print(f"{name}_{no}: {len(d) / HZ:.2f} sn, tepe {max(abs(x) for x in d) * gain:.2f}, yükseklik {loudness(d) * gain:.3f}")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        sys.exit(__doc__)
+    main(sys.argv[1])

@@ -4,18 +4,17 @@ using UnityEngine;
 
 namespace Casino.Tycoon
 {
-    /// Salonun sesi: oynanan eller, bardak, kasa, süren kavga ve kalabalığın uğultusu. Hesaba karışmaz, yalnız dinler.
-    /// Tek tek sesler SoundKit içinde, olayların sesi EventSounds içinde, insanların hareketlerininki PeopleSounds içinde. Müzik yok (KARARLAR 38).
+    /// Salonun sesi: makineler, bardak, kasa, süren kavga ve kalabalığın uğultusu. Hesaba karışmaz, yalnız dinler.
+    /// Tek tek sesler SoundKit içinde, olayların sesi EventSounds içinde, insanların hareketlerininki PeopleSounds, masalarınki TableSounds içinde. Müzik yok (KARARLAR 38).
     public class HallSounds : GameSystem
     {
-        /// Müşterinin eli oynanınca: ses, yükseklik, perde.
+        /// Makinede el oynanınca: ses, yükseklik, perde. Masaların sesi görünen elden gelir (TableSounds, #695).
         static readonly Dictionary<string, (string sound, float loud, float pitch)> games = new()
         {
-            ["hilo"] = ("card", .5f, 1), ["blackjack"] = ("card", .5f, 1.12f), ["poker"] = ("card", .5f, .9f), ["barbut"] = ("dice", .55f, 1),
-            ["roulette"] = ("wheel", .5f, 1), ["fortune"] = ("wheel", .55f, .72f),
             ["slot"] = ("slot", .45f, 1), ["videopoker"] = ("beep", .4f, 1), ["mines"] = ("beep", .4f, .75f), ["rocket"] = ("rocket", .4f, 1),
         };
-        public static string SoundOf(string game) => games.TryGetValue(game, out var s) ? s.sound : null;
+        /// Oyunun tanındığı ses: makinede ekranın, masada görünen elin.
+        public static string SoundOf(string game) => games.TryGetValue(game, out var s) ? s.sound : TableSounds.Of(game);
 
         HallHum hum;
         float punch; // süren kavganın sıradaki vuruşu
@@ -43,7 +42,7 @@ namespace Casino.Tycoon
             };
             sim.Drank += (_, _) =>
             {
-                if (Quiet) return;
+                if (Quiet || StaffFloor.Barman()) return; // barmen varsa ses bardağı uzattığı anda gelir (PeopleSounds)
                 foreach (var p in World.I.items.Values) if (p.data.type == "bar") { Sfx.At("glass", p.transform.position, .5f); return; }
             };
         }
@@ -65,6 +64,7 @@ namespace Casino.Tycoon
         public override void Dev(DevMenu m)
         {
             m.Row("Crowd hum", () => hum ? $"{hum.Loud * 100:0}%" : "-");
+            m.Row("Listening to", () => hum && hum.tables.Ear ? $"{hum.tables.Ear.data.type} #{hum.tables.Ear.data.id}" : "no table in view");
             foreach (var (name, _) in SoundKit.All)
             {
                 var sound = name;
@@ -81,6 +81,8 @@ namespace Casino.Tycoon
 
         /// Hareketlerin sesi: gece ve kapanışta. Kapanışta GameSystem.Tick çağrılmadığı için buradan yürür.
         internal readonly PeopleSounds people = new();
+        /// Masaların görünen eli.
+        internal readonly TableSounds tables = new();
 
         Game game;
         AudioSource few, many;
@@ -101,6 +103,7 @@ namespace Casino.Tycoon
         {
             var h = new GameObject("HallHum").AddComponent<HallHum>();
             h.game = game;
+            h.tables.quiet = () => Game.I != game || game.Skipping;
             making ??= new[] { Task.Run(() => SoundKit.Hum(false)), Task.Run(() => SoundKit.Hum(true)) };
             return h;
         }
@@ -126,7 +129,7 @@ namespace Casino.Tycoon
         {
             if (Game.I != game) { Destroy(gameObject); return; }
             if (later != null && Time.unscaledTime >= laterAt) { Sfx.Play(later); later = null; }
-            if (game.Phase is Phase.Night or Phase.Closing && !game.Skipping && !game.LightsOff && Sim.Dt > 0) people.Step(game, Time.unscaledTime);
+            if (game.Phase is Phase.Night or Phase.Closing && !game.Skipping && !game.LightsOff && Sim.Dt > 0) { people.Step(game, Time.unscaledTime); tables.Step(World.I.items.Values); }
             if (!few) few = Loop(0);
             if (!many) many = Loop(1);
             if (!few || !many) return;

@@ -201,6 +201,7 @@ namespace Casino.Tycoon
                 {
                     cupsOnTray = Mathf.Min(TrayCapacity, cupsOnTray + 1);
                     ApplyTray(tea);
+                    if (cupsOnTray % 2 == 1) speaker("pour", tea.transform.position, .26f, 1.18f); // altı bardağa üç dolum sesi
                     refillStep = .55f;
                     if (cupsOnTray >= TrayCapacity) refilling = false;
                 }
@@ -245,6 +246,9 @@ namespace Casino.Tycoon
                 }
             }
         }
+
+        /// Çayın sesi: ses, yer, yükseklik, perde. Hareketle aynı anda çalar (#695). Testler kendi kulağını takar.
+        public Action<string, Vector3, float, float> speaker = (sound, at, loud, pitch) => { if (Application.isPlaying) Sfx.Now(sound, at, loud, pitch); };
 
         static bool Free(GuestRef b) => b.agent && b.agent.brain == b.mind && !b.agent.wantsOut && b.agent.waitAt == null && b.agent.StateName is "Use" or "Think";
 
@@ -318,7 +322,7 @@ namespace Casino.Tycoon
             PositionServedCup(tea, 0f);
             if (cupsOnTray == 0) refillWait = 2.4f;
             if (guest && StoryUI.I) StoryUI.I.Bubble(guest.transform, 1.62f, Ico.Glass, 2.2f);
-            if (Application.isPlaying) Sfx.At("glass", tea.transform.position, .35f);
+            if (guest) speaker("tea", tea.transform.position, .42f, 1); // müşterisiz hazırlanan bardak sessizdir
         }
 
         /// Servis edilen bardağı çaycının elinden müşterinin eline ve ağzına taşır.
