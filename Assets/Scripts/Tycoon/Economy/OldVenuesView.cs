@@ -24,6 +24,8 @@ namespace Casino.Tycoon
         static StyleSheet Style => Resources.Load<StyleSheet>("UI/Tycoon/OldVenues");
         static string Signed(int v) => (v > 0 ? "+" : "") + Lang.Money(v);
         static string Lower(VenueData v) => v.name.ToLowerInvariant();
+        /// Kapalıyken kira işliyor mu? Binası bizimse işlemez.
+        static bool RentDue(OldVenues old, VenueData v) => old.CostOf(v, null) > 0;
         static string SellText(OldVenues old, VenueData v) => $"Sell for {Lang.Money(old.SalePrice(v))}";
 
         // ---------- sabah sorusu ----------
@@ -47,7 +49,7 @@ namespace Casino.Tycoon
             {
                 p.styleSheets.Add(Style);
                 p.AddToClassList("old-window");
-                p.Add(Hud.Text(manager == null ? "Nobody runs it. It stays closed and the rent still runs." :
+                p.Add(Hud.Text(manager == null ? "Nobody runs it. It stays closed" + (RentDue(old, v) ? " and the rent still runs." : ", but no rent is due.") :
                     record.losses >= OldVenueNumbers.Losses ? $"{record.losses} losing nights in a row." :
                     $"{manager.name} runs it without you. Keep it or sell it?", "old-say"));
                 p.Add(Twice(SellText(old, v), "old-sell", () => { old.Sell(v); hud.CloseWindow(); }));
@@ -119,7 +121,8 @@ namespace Casino.Tycoon
             var manager = OldVenues.ManagerOf(v);
             var record = old.Of(tier);
 
-            card.Add(Hud.Text(manager != null ? $"{manager.name} runs it, skill {manager.skill}." : "No manager. Only the rent runs.", "map-say"));
+            card.Add(Hud.Text(manager != null ? $"{manager.name} runs it, skill {manager.skill}." : RentDue(old, v) ? "No manager. Only the rent runs." : "No manager. No rent is due.", "map-say"));
+            if (manager != null) Row(card, "Loyalty", $"{manager.loyalty} of {StaffTuning.MaxLevel}");
             Row(card, "Left there", $"{Count(v.hall.items.Count, "item", "items")}, {Count(v.people.Count, "person", "people")}");
             if (record is { night: > 0 })
             {
