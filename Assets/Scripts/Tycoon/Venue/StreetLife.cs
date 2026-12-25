@@ -5,7 +5,7 @@ using Random = UnityEngine.Random;
 
 namespace Casino.Tycoon
 {
-    /// Çarşının ve sahilin hareketi (#560): yoldan geçen arabalar, kaldırımdaki yayalar, dalgalar, yanıp sönen tabela.
+    /// Çevrenin hareketi (#560, liman #692): yoldan geçen arabalar, kaldırımdaki yayalar, dalgalar, sallanan tekneler, martılar, yanıp sönen tabela.
     /// Surroundings kurar ve onunla gider. Yalnız görüntüdür: çarpışması yok, müşteri değildir, hesaba karışmaz. Bütün sayılar öneri.
     public class StreetLife : MonoBehaviour
     {
@@ -16,6 +16,7 @@ namespace Casino.Tycoon
         const float Blink = .9f, Off = .22f;
 
         class Ride { public Transform t; public readonly List<Transform> wheels = new(); public float s, v, wait; public int lane; public bool dropped; public EngineSound sound; }
+        class Gull { public Transform t, left, right; public Vector3 at; public float r, turn, beat; }
         class Walker { public PersonBody body; public Vector2 a, b; public float s, speed, size; }
 
         Site site;
@@ -24,25 +25,28 @@ namespace Casino.Tycoon
         readonly List<Ride> rides = new();
         readonly List<Walker> walkers = new();
         readonly List<Transform> waves = new();
-        Transform foam, boat, glints;
+        readonly List<(Transform t, Vector3 at, float yaw)> boats = new();
+        readonly List<Gull> gulls = new();
+        Transform foam, glints;
         Material shine;
-        Vector3 boatAt;
-        float next = 3, clock;
+        float next = 3, clock, dusk;
         int lane;
 
         public int Cars => rides.Count;
+        public int Boats => boats.Count;
+        public int Gulls => gulls.Count;
         /// Galeri ve testler: hareketli her parçanın yeri.
         public IEnumerable<Vector3> Places()
         {
             foreach (var r in rides) yield return r.t.position;
             foreach (var w in walkers) yield return w.body.transform.position;
             foreach (var w in waves) yield return w.position;
+            foreach (var g in gulls) yield return g.t.position;
         }
 
-        /// Sokağı olmayan çevrede (liman) null. Parçalar çevrenin soluk malzemesini kullanır.
+        /// Parçalar çevrenin soluk malzemesini kullanır. Limanın yolu Street'indir: burada araba kurulmaz, gündüz oradan araba istenir.
         public static StreetLife Of(GameObject root, Site site, Material ground, Material props, Material glow, Transform[] tall)
         {
-            if (site.road == null) return null;
             var l = root.AddComponent<StreetLife>();
             (l.site, l.paint, l.glow) = (site, props, glow);
             for (int i = 0; i < 2; i++) l.bulbs[i] = Instantiate(glow);
@@ -51,11 +55,13 @@ namespace Casino.Tycoon
             foreach (var w in site.waves) if (!w.Empty) l.waves.Add(l.Put("Waves", w, root.transform, ground, glow));
             if (!site.shine.Empty) l.waves.Add(l.glints = l.Put("Shine", site.shine, root.transform, ground, l.shine));
             if (!site.foam.Empty) l.foam = l.Put("Foam", site.foam, root.transform, ground, glow);
-            if (!site.boat.Empty) { l.boat = l.Put("Boat", site.boat, root.transform, props, glow); l.boat.localPosition = l.boatAt = site.boatAt; }
+            foreach (var (kit, at, yaw) in site.boats) l.boats.Add((l.Put("Boat", kit, root.transform, props, glow), at, yaw));
+            for (int i = 0; i < l.boats.Count; i++) l.Rock(i);
+            foreach (var (at, r) in site.gulls) l.AddGull(at, r);
 
             var dice = Random.state; // süs, oyunun zarlarını kaydırmaz
             for (int i = 0; i < Walkers; i++) l.AddWalker(i);
-            l.AddCar(.42f);
+            if (site.road != null) l.AddCar(.42f);
             Random.state = dice;
             return l;
         }
@@ -168,6 +174,48 @@ namespace Casino.Tycoon
             w.body.transform.localScale = Vector3.one * (w.size * Mathf.Clamp01(Mathf.Min(w.s, all - w.s) / .6f + .05f));
         }
 
+        // ---------- tekneler ve martılar ----------
+        /// Her tekne kendi hızında yalpalar; aynı anda inip kalkmazlar.
+        void Rock(int i)
+        {
+            var (t, at, yaw) = boats[i];
+            float c = clock + i * 1.7f, pace = 1 + i % 3 * .12f;
+            t.localPosition = at + Vector3.up * (Mathf.Sin(c * 1.1f * pace) * .05f);
+            t.localRotation = Quaternion.Euler(0, yaw + Mathf.Sin(c * .35f) * 2, 0) * Quaternion.Euler(Mathf.Sin(c * .9f * pace) * 2.5f, 0, Mathf.Sin(c * 1.2f * pace) * 3.5f);
+        }
+
+        void AddGull(Vector3 at, float r)
+        {
+            var g = new Gull { at = at, r = r, turn = gulls.Count * 2.1f, beat = gulls.Count * 1.3f };
+            var body = new MeshKit();
+            SurroundingShapes.Gull(body);
+            g.t = Put("Gull", body, transform, paint, glow);
+            for (int e = -1; e <= 1; e += 2)
+            {
+                var wing = new MeshKit();
+                SurroundingShapes.GullWing(wing, e);
+                var w = Put("Wing", wing, g.t, paint, glow);
+                w.localPosition = new Vector3(e * .05f, .03f, 0);
+                if (e < 0) g.left = w; else g.right = w;
+            }
+            gulls.Add(g);
+            Fly(g, 0);
+        }
+
+        /// Geniş bir çember çizer: biraz çırpar, sonra süzülür. Hava kararınca ortadan kaybolur.
+        void Fly(Gull g, float dt)
+        {
+            g.turn += dt * 1.9f / g.r;
+            g.beat += dt;
+            float a = g.turn, wide = Mathf.Clamp01(Mathf.Sin(g.beat * .7f) * 2 + .6f);
+            g.t.localPosition = g.at + new Vector3(Mathf.Cos(a) * g.r, Mathf.Sin(a * 1.7f) * .45f, Mathf.Sin(a) * g.r);
+            g.t.localRotation = Quaternion.Euler(0, -a * Mathf.Rad2Deg, 0) * Quaternion.Euler(0, 0, 14);
+            g.t.localScale = Vector3.one * Mathf.Clamp01(1 - dusk * 1.6f);
+            float flap = 8 + Mathf.Sin(g.beat * 11) * 30 * wide;
+            g.left.localRotation = Quaternion.Euler(0, 0, -flap);
+            g.right.localRotation = Quaternion.Euler(0, 0, flap);
+        }
+
         // ---------- hepsi ----------
         void Update() => Step(Sim.Dt);
         /// Bir kare. Testler zamanı buradan ilerletir.
@@ -187,21 +235,30 @@ namespace Casino.Tycoon
                 {
                     var dice = Random.state;
                     Random.InitState((int)(clock * 1000) + 17);
-                    if (rides.Count < MostCars) AddCar();
-                    next = Random.Range(4f, 8f);
+                    if (site.road == null) CallCar(); else if (rides.Count < MostCars) AddCar();
+                    next = site.road == null ? Random.Range(9f, 16f) : Random.Range(4f, 8f);
                     Random.state = dice;
                 }
                 foreach (var w in walkers) Walk(w, dt);
                 for (int i = 0; i < waves.Count; i++) waves[i].localPosition = new Vector3(Mathf.Sin(clock * .5f + i * 2) * .4f, Mathf.Sin(clock * 1.3f + i * 2.1f) * .012f, Mathf.Sin(clock * .8f + i * 2.1f) * .55f);
                 if (foam) foam.localPosition = new Vector3(0, 0, .3f + Mathf.Sin(clock * .9f) * .3f);
-                if (boat) { boat.localPosition = boatAt + Vector3.up * (Mathf.Sin(clock * 1.1f) * .05f); boat.localRotation = Quaternion.Euler(Mathf.Sin(clock * .9f) * 2.5f, 0, Mathf.Sin(clock * 1.2f) * 3.5f); }
+                for (int i = 0; i < boats.Count; i++) Rock(i);
+                foreach (var g in gulls) Fly(g, dt);
             }
+        }
+
+        /// Limanın yolundan sıradan bir araba geçer. Gece yol devriyenindir: yalnız devriyenin daha gelmediği ilk gecelerde.
+        static void CallCar()
+        {
+            if (Game.I is not { } g || !Street.I || Street.I.Busy || !GameMode.HasStreet) return;
+            if (g.Phase == Phase.Day || g.Phase == Phase.Night && g.Night < PoliceNumbers.FirstPatrol) Street.I.Send(false, PoliceNumbers.CarSpeed);
         }
 
         static readonly int Base = Shader.PropertyToID("_BaseColor");
         /// Işıkların rengi: ampuller sırayla yanar, denizdeki yansıma yalnız gece ve titreyerek görünür.
         public void Light(Color now, float night)
         {
+            dusk = night;
             float k = Mathf.SmoothStep(0, 1, Mathf.PingPong(clock / Blink, 1) * 3 - 1);
             bulbs[0].SetColor(Base, now * Mathf.Lerp(Off, 1.5f, k));
             bulbs[1].SetColor(Base, now * Mathf.Lerp(1.5f, Off, k));
