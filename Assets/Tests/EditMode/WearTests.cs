@@ -283,6 +283,18 @@ namespace Casino.Tests
             StringAssert.Contains("Drift: 43%", Text(Panel(Put("roulette", 10))));
         }
 
+        /// Taze eşya da durabilir: panel hem %100 hem bozuk demesin (#680).
+        [Test] public void A_broken_item_never_shows_a_percentage()
+        {
+            Open();
+            var d = Put("jukebox"); d.broken = true;
+            var p = new VisualElement(); wear.ItemPanel(d, p);
+            Assert.AreEqual("Broken", p.Q<Label>(className: "wear-value").text);
+            Assert.AreEqual(0, p.Q(className: "wear-fill").style.width.value.value);
+            Assert.IsFalse(p.Query<Label>().ToList().Any(l => l.text.Contains("%")));
+            Assert.IsNotNull(p.Q(className: "wear-repair"));
+        }
+
         [Test] public void Every_breaking_item_has_a_short_name_for_its_text()
         {
             Open(2);
