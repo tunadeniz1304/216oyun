@@ -96,6 +96,7 @@
 .short-window { width: 640px; }
 .short-body { flex-shrink: 1; }
 .short-line { font-size: 19px; margin: 4px 0 12px 0; padding: 0; white-space: normal; color: #3C4B5A; }
+.btn.short-sell.ask { background-color: #985A0C; border-color: #E2A24E; border-bottom-color: #6E4009; color: #FFFFFF; }
 .short-list { flex-shrink: 1; }
 .short-list .he-row { min-height: 54px; }
 .btn.short-borrow { align-self: flex-start; margin: 0 0 10px 0; }

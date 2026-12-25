@@ -1,0 +1,77 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Casino.Tycoon
+{
+    /// Her masa ve makinenin bu salondaki son yedi gecesi.
+    public class TableBook : GameSystem<TableBook.Save>
+    {
+        [Serializable] public class Save { public List<Book> books = new(); }
+        [Serializable] public class Book
+        {
+            public int id;
+            public string type;
+            public List<Entry> nights = new();
+            public int Total => nights.Sum(n => n.take);
+        }
+        [Serializable] public class Entry
+        {
+            public int night, take, occupancy;
+            public string closed;
+        }
+
+        public override void MovedIn() => Data.books.Clear();
+        public override void Loaded() { Data.books ??= new(); DropSold(); }
+
+        bool InHall(Book b) => G.Venue?.hall.items.Exists(d => d.id == b.id && d.type == b.type) == true;
+        /// Gündüz satılanın kaydı gece sonuna kadar durur: satış geri alınırsa geçmişi de gelsin.
+        void DropSold() => Data.books.RemoveAll(b => !InHall(b));
+
+        public Book Of(int id) => Data.books.Find(b => b.id == id && InHall(b));
+
+        void Record(ItemData d, Entry entry)
+        {
+            var book = Data.books.Find(b => b.id == d.id);
+            if (book == null) Data.books.Add(book = new Book { id = d.id, type = d.type });
+            book.nights.Add(entry);
+            if (book.nights.Count > Game.WeekNights) book.nights.RemoveAt(0);
+        }
+
+        public override void NightEnd(NightReport report)
+        {
+            DropSold();
+            if (G.Find<NightShift>()?.Sim is not { } sim) return;
+            foreach (var t in sim.Plan.tables)
+            {
+                var d = G.Venue.hall.items.Find(x => x.id == t.id && x.type == t.type);
+                if (d == null) continue;
+                Record(d, new Entry { night = G.Night, take = t.take, occupancy = t.Occupancy,
+                    closed = t.open ? null : G.OutOfUse(d) ?? "Closed" });
+            }
+        }
+
+        public override void Dev(DevMenu m)
+        {
+            if (G.Venue == null) return;
+            m.Row("Last 7 nights", () =>
+            {
+                if (!Data.books.Exists(InHall)) return "No nights played yet.";
+                var sorted = Data.books.Where(InHall).OrderBy(b => b.Total).ToList();
+                string Name(Book b) => $"{HouseEdge.Of(b.type).name} #{b.id} {Lang.Money(b.Total)}";
+                return $"Best {Name(sorted.Last())}, worst {Name(sorted.First())}";
+            });
+            m.Button("Fill 7 nights", () =>
+            {
+                Data.books.Clear();
+                foreach (var d in G.Venue.hall.items)
+                {
+                    if (HouseEdge.Of(d.type) == null) continue;
+                    int occupancy = 15 + Data.books.Count % 3 * 38;
+                    for (int i = Game.WeekNights; i > 0; i--)
+                        Record(d, new Entry { night = G.Night - i, take = occupancy * 6 - 160 + i * 10, occupancy = occupancy });
+                }
+            });
+        }
+    }
+}

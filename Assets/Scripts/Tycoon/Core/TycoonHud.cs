@@ -465,7 +465,17 @@ namespace Casino.Tycoon
         public static (string text, DoorLook look) DoorLine(Game g)
         {
             if (g.WhyClosed() is { } why) return (why, DoorLook.Shut);
-            if (g.AskFirst() is { } ask) return g.Asked ? (ask + ". Click again", DoorLook.Ask) : (ask, DoorLook.Warn);
+            if (g.AskFirst() is { } ask)
+            {
+                bool asked = g.Asked;
+                string end = asked ? ". Click again" : "";
+                if (g.Find<Costs>() is { } bill && ask == bill.AskFirst())
+                {
+                    string more = $". Costs {Lang.Money(bill.Tonight)}";
+                    if (ask.Length + more.Length + end.Length <= 62) ask += more;
+                }
+                return (ask + end, asked ? DoorLook.Ask : DoorLook.Warn);
+            }
             if (g.Find<Costs>() is not { } costs) return ("Ready for the night", DoorLook.Ready);
             int heat = Mathf.RoundToInt(g.Get(Stat.Heat));
             if (RaidRisk.Chance(g) > 0)
@@ -473,7 +483,8 @@ namespace Casino.Tycoon
                 if (heat >= TrappedHeat && RaidRisk.Trapped(g)) return ($"Raid risk {RaidRisk.Percent(g)}. A bribe costs {Lang.Money(RaidRisk.Bribe(g))}, you have {Lang.Money(g.Cash)}", DoorLook.Warn);
                 if (heat >= RaidHeat) return ($"Raid risk {RaidRisk.Percent(g)} tonight. Costs {Lang.Money(costs.Tonight)}", DoorLook.Warn);
             }
-            if (g.Cash < costs.BiggestWin) return ($"Your cash cannot cover a {Lang.Money(costs.BiggestWin)} win. Costs {Lang.Money(costs.Tonight)}", DoorLook.Warn);
+            int win = costs.BiggestWin;
+            if (g.Cash < win) return ($"Low cash: biggest win {Lang.Money(win)}, you have {Lang.Money(g.Cash)}. Costs {Lang.Money(costs.Tonight)}", DoorLook.Warn);
             return (costs.Bill, DoorLook.Ready);
         }
         void Door()
