@@ -127,8 +127,9 @@ namespace Casino.Tycoon
             var text = TycoonHud.Box("vs-text", card);
             var head = TycoonHud.Box("vs-line", text);
             head.Add(Hud.Text(r.name, "vs-name"));
-            if (r.appeal != 0) head.Add(Hud.Text($"Appeal {Signed(r.appeal)}", "vs-gain"));
-            if (r.comfort != 0) head.Add(Hud.Text($"Comfort {Signed(r.comfort)}", "vs-gain"));
+            var (appeal, comfort) = works.Gives(r);
+            if (appeal != 0) head.Add(Hud.Text($"Appeal {Signed(appeal)}", "vs-gain"));
+            if (comfort != 0) head.Add(Hud.Text($"Comfort {Signed(comfort)}", "vs-gain"));
             text.Add(Hud.Text(r.about, "vs-about"));
             if (r.kind == RenovationKind.Electricity && Renovation.PowerNote() is { } note) text.Add(Hud.Text(note, "vs-warn"));
 
@@ -165,10 +166,11 @@ namespace Casino.Tycoon
             var row = TycoonHud.Box("vs-work" + (done ? " done" : ""), list, true);
             row.AddToClassList("compact");
             row.Add(Hud.Text(r.name, "vs-name"));
+            var (appeal, comfort) = works.Gives(r);
             string gain = string.Join(" ", new[]
             {
-                r.appeal != 0 ? $"Appeal {Signed(r.appeal)}" : null,
-                r.comfort != 0 ? $"Comfort {Signed(r.comfort)}" : null
+                appeal != 0 ? $"Appeal {Signed(appeal)}" : null,
+                comfort != 0 ? $"Comfort {Signed(comfort)}" : null
             }.Where(s => s != null));
             if (gain.Length > 0) row.Add(Hud.Text(gain, "vs-gain"));
             TycoonHud.Box("vs-spacer", row);

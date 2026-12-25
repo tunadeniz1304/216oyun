@@ -433,7 +433,7 @@ namespace Casino.Tests
             var page = new VisualElement();
             MoveView.Open(page, Map, Two);
             var texts = page.Query<Label>().ToList().Select(l => l.text).ToList();
-            CollectionAssert.IsSubsetOf(new[] { "Move to the nightclub", "Nobody works for you now.", "0 of 0 come, wages $0 a night", "$6,000  →  $0", "45  →  35", "40  →  20", "The nightclub starts empty. Your items and rooms do not come with you. The cheapest table costs $400, so you will need a loan.", "Pay $6,000 and move in" }, texts);
+            CollectionAssert.IsSubsetOf(new[] { "Move to the nightclub", "Nobody works for you now.", "0 of 0 come, wages $0 a night", "$6,000  →  $0", "45  →  35", "40  →  20", "The nightclub starts empty. Your items and rooms do not come with you. The cheapest table costs $800, so you will need a loan.", "Pay $6,000 and move in" }, texts);
             Assert.AreEqual(1, g.Venue.tier, "ekran açmak bir şey almaz");
         }
     }

@@ -74,7 +74,7 @@ namespace Casino.Tests
             var before = VenueStats.Five.ToDictionary(v => v.name, v => Total(v.name));
             Buy(RoomKind.SlotHall, RoomKind.Vault, RoomKind.SecretEntrance, RoomKind.Vip);
             Assert.AreEqual(30000 - 2500 - 2000 - 1800 - 6000, g.Cash);
-            Assert.AreEqual(before["Appeal"] + 3, Total("Appeal"));
+            Assert.AreEqual(before["Appeal"] + 5, Total("Appeal"), "slot salonunun puanı mekânla büyür (#685)");
             Assert.AreEqual(before["Security"] + 5, Total("Security"));
             Assert.AreEqual(before["Privacy"] + 8, Total("Privacy"));
             Assert.AreEqual(before["Capacity"], Total("Capacity"));

@@ -712,7 +712,8 @@ namespace Casino.EditorTools
         {
             var ren = g.Find<Renovation>();
             if (Renovation.Has(r.kind) || ren.WhyNot(r) is { } why && !why.EndsWith("short")) return;
-            float gain = Income(plan, r.appeal) - now + r.comfort * Comfort;
+            var gives = ren.Gives(r);
+            float gain = Income(plan, gives.appeal) - now + gives.comfort * Comfort;
             if (r.kind == RenovationKind.Electricity && Hall.items.Exists(d => g.OutOfUse(d) == Renovation.NoPower)) gain += now * .2f;
             else if (r.kind == RenovationKind.Electricity && Tier > 1) gain += now * .08f;
             bool goal = !style.random && g.CountOf(Renovation.Counter) == 0;
