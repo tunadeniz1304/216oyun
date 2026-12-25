@@ -97,20 +97,23 @@ namespace Casino.EditorTools
             yield return 5;
             var spots = CashLine.SpotsOf(desk);
             bool lined = false;
+            int stood = 0; // aynı anda yerinde duran en çok kişi
             int sent = Line.Send(18), most = 0; // yarıdan çoğu önce bara, tuvalete ya da sahneye uğrar
             bool paid = false;
             float close = float.MaxValue;
-            for (float until = G.Clock + 24; G.Clock < until && !(lined && paid && Line.Served >= 4) && G.Phase == Phase.Night;)
+            for (float until = G.Clock + 40; G.Clock < until && !(lined && paid && Line.Served >= 4) && G.Phase == Phase.Night;)
             {
                 Clear();
                 most = Mathf.Max(most, Line.Waiting);
                 int still = spots.Count(p => Crowd.I.all.Exists(a => a && a.HasChips && a.StateName == "Think" && (a.Pos - p).sqrMagnitude < .05f));
+                stood = Mathf.Max(stood, still);
+                if (!lined && Line.Waiting == 0 && G.Clock > until - 28) { int more = Line.Send(8); sent += more; if (more > 0) until = Mathf.Max(until, G.Clock + 12); } // gişeler hızlı boşaldıysa ikinci grup
                 if (!lined && still >= 3) { lined = true; Shot("5_line"); }
                 var teller = Crowd.I.all.Find(a => a && a.role == Role.Cashier && a.body.Doing == Gesture.Pay);
                 if (!paid && teller && teller.body.NotesShown) { paid = true; for (var e = Wait(.75f); e.MoveNext();) yield return e.Current; Shot("6_pay"); }
                 yield return 1;
             }
-            Debug.Log($"KASA {sent} kişi yollandı, {Line.Served} parasını aldı, en çok {most} bekledi, {Line.Skipped} doğru çıktı");
+            Debug.Log($"KASA {sent} kişi yollandı, {Line.Served} parasını aldı, en çok {most} bekledi, {stood} kişi yan yana durdu, {Line.Skipped} doğru çıktı");
             Check(Line.Served >= 4, "gişeye az kişi geldi: " + Line.Served);
             Check(paid, "kasiyer parayı uzatmadı");
             Check(most >= 2, "kalabalıkta sıra olmadı");
@@ -123,18 +126,26 @@ namespace Casino.EditorTools
             var room = Rooms.Area(RoomKind.Stage).Value;
             Look(new Vector3(room.center.x - .6f, 0, room.center.y), .7f, 2.4f);
             int crowd = 0, touching = 0;
+            var told = new HashSet<(Agent, Agent)>();
             for (float until = G.Clock + 13; G.Clock < until && G.Phase == Phase.Night;)
             {
                 Clear();
                 var still = Crowd.I.all.Where(a => a && a.role == Role.Guest && a.StateName == "Think" && room.Contains(a.Pos) && a.body.act is Act.Look or Act.Cheer).ToList();
                 if (still.Count > crowd) { crowd = still.Count; if (crowd >= 5) Shot("7_stage"); }
-                foreach (var a in still) foreach (var b in still) if (a != b) { close = Mathf.Min(close, (a.Pos - b.Pos).magnitude); if ((a.Pos - b.Pos).magnitude < .45f) touching++; }
+                foreach (var a in still) foreach (var b in still) if (a != b) { close = Mathf.Min(close, (a.Pos - b.Pos).magnitude); if ((a.Pos - b.Pos).magnitude < .45f) { touching++; if (told.Add((a, b))) Debug.Log($"KASA yakın çift {(a.Pos - b.Pos).magnitude:0.00} m: {Who(a)} | {Who(b)}"); } }
                 yield return 1;
             }
             Root.style.display = DisplayStyle.Flex;
             Debug.Log($"KASA sahnenin önünde en çok {crowd} kişi, en yakın iki kişi {close:0.00} m, iç içe kare {touching}");
             Check(crowd >= 3, "sahneyi seyreden az: " + crowd);
             Check(touching == 0, $"seyirciler iç içe: {close:0.00} m");
+        }
+
+        /// Seyirci mi, yeri nerede, ne kadar uzağında?
+        static string Who(Agent a)
+        {
+            var spots = StageRoom.Spots(W.data.rooms.Find(z => z.Is(RoomKind.Stage)));
+            return $"{a.Pos} {a.body.act} çıkıyor {a.wantsOut}, en yakın yer {spots.Min(p => (p - a.Pos).magnitude):0.00} m, akıl {a.brain?.Method.DeclaringType?.Name}.{a.brain?.Method.Name}";
         }
 
         static void Look(Vector3 at, float up, float size) => (IsoCamera.I.target, IsoCamera.I.size) = (new Vector3(at.x, 0, at.z) + Quaternion.Euler(0, IsoCamera.I.Yaw, 0) * Vector3.forward * up, size);

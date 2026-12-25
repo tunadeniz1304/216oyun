@@ -29,8 +29,13 @@ namespace Casino
         }
 
         /// Noktanın kendisine gider, yakınına değil. Yürünemiyorsa false.
-        public bool GoExactly(Vector2 p, Act a, float sec, Vector3? face = null) =>
-            Nav.IsFree(p) && Go(p, () => { body.act = a; timer = sec; if (face is { } f) Face(f); });
+        public bool GoExactly(Vector2 p, Act a, float sec, Vector3? face = null)
+        {
+            if (!Nav.IsFree(p) || !Go(p, () => { body.act = a; timer = sec; if (face is { } f) Face(f); })) return false;
+            if (path.Count > 0) path.RemoveAt(path.Count - 1); // yol karenin ortasında biter, son adım noktanın kendisidir
+            path.Add(p);
+            return true;
+        }
 
         /// Oradaysa durup bekler, değilse gider.
         public bool StandAt(Vector2 p, Act a, float sec, Vector3 face)

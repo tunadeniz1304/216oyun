@@ -300,13 +300,17 @@ namespace Casino.Tests
         {
             Open(3);
             Night();
-            var spot = StageRoom.Spots(world.data.rooms.Find(z => z.Is(RoomKind.Stage))).First(p => world.nav.IsFree(p));
-            var a = Guest(spot + new Vector2(-1, 1), false);
-            a.wantsOut = false;
-            a.brain = x => x.Halt(Act.Look, 60);
-            Assert.IsTrue(a.GoExactly(spot, Act.Look, 60));
-            Walk(8);
-            Assert.Less((a.Pos - spot).magnitude, .1f);
+            // yol karenin ortasında bitseydi 14 santime kadar kayardı
+            Agent a = null;
+            foreach (var spot in StageRoom.Spots(world.data.rooms.Find(z => z.Is(RoomKind.Stage))).Where(p => world.nav.IsFree(p)).Take(6))
+            {
+                a = Guest(spot + new Vector2(-1, 1), false);
+                a.wantsOut = false;
+                a.brain = x => x.Halt(Act.Look, 60);
+                Assert.IsTrue(a.GoExactly(spot, Act.Look, 60));
+                Walk(8);
+                Assert.Less((a.Pos - spot).magnitude, .07f, spot.ToString());
+            }
             Assert.IsFalse(a.GoExactly(new Vector2(500, 500), Act.Look, 1), "yürünmeyen yere gitmez");
         }
     }
