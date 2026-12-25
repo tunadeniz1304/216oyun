@@ -58,3 +58,33 @@
 .vs-cost { font-size: 18px; margin: 0 2px 2px 2px; padding: 0; color: #8A4B12; white-space: normal; }
 .vs-adds { font-size: 18px; margin: 0 2px 2px 2px; padding: 0; color: #1D6B40; white-space: normal; }
 .vs-trouble { font-size: 18px; margin: 4px 0 6px 0; padding: 0; color: #A32D3B; white-space: normal; }
+
+/* "Values" ve "Look" sekmeleri: başlık satırında dururlar, pencere uzamaz (#683) */
+.vs-tabs { flex-direction: row; flex-grow: 1; margin-left: 24px; }
+.btn.vs-tab { height: 38px; margin: 0 8px 0 0; padding: 0 18px; background-color: #E3E9EF; border-color: #B7C3CF; border-bottom-color: #9AA9B8; color: #1F2D3B; }
+.btn.vs-tab .hint-text { font-size: 18px; color: #1F2D3B; }
+.btn.vs-tab:hover { background-color: #D6DEE7; }
+.btn.vs-tab.on { background-color: #2E4257; border-color: #2E4257; border-bottom-color: #1F2D3B; }
+.btn.vs-tab.on .hint-text { color: #FFFFFF; }
+
+.br-col { flex-grow: 1; flex-basis: 0; }
+.br-col.first { margin-right: 20px; }
+.br-card { flex-shrink: 0; margin-bottom: 8px; padding: 10px 14px 12px 14px; border-radius: 12px; background-color: #DCE3EA; }
+.br-row { flex-direction: row; align-items: center; margin-top: 8px; }
+.br-label { width: 92px; flex-shrink: 0; font-size: 18px; margin: 0; padding: 0; color: #3C4B5A; }
+.br-list { flex-direction: row; flex-wrap: wrap; flex-grow: 1; flex-basis: 0; }
+.br-pick { min-width: 42px; height: 42px; margin: 2px 6px 2px 0; align-items: center; justify-content: center; border-radius: 9px; border-width: 3px; border-color: #B7C3CF; background-color: #FAFBFC; }
+.br-emblem { margin-right: 2px; }
+.br-card > .vs-note { margin-top: 8px; }
+.br-pick:hover { border-color: #7C8FA3; }
+.br-pick.on { border-color: #26794A; background-color: #DDF1E4; }
+.br-word { padding: 0 12px; }
+.br-text { font-size: 18px; margin: 0; padding: 0; color: #1F2D3B; }
+.br-none { font-size: 18px; margin: 0 4px; padding: 0; color: #1F2D3B; }
+.br-ink { width: 28px; height: 28px; border-radius: 6px; }
+.br-mark { width: 26px; height: 26px; color: #1F2D3B; }
+.br-preview { height: 62px; margin-top: 10px; border-radius: 9px; border-width: 2px; border-color: #BFA56F; background-color: #1F1D25; }
+.br-field { flex-grow: 1; margin: 0; height: 44px; font-size: 20px; }
+.br-field > .unity-base-text-field__input { margin: 0; padding: 0 12px; border-radius: 9px; border-width: 2px; border-color: #7C8FA3; background-color: #FFFFFF; color: #1F2D3B; }
+.br-field:focus > .unity-base-text-field__input { border-color: #26794A; }
+.br-free { font-size: 18px; margin: 2px 2px 0 2px; padding: 0; color: #1D6B40; white-space: normal; }

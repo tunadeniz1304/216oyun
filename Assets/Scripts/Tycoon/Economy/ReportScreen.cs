@@ -353,7 +353,7 @@ namespace Casino.Tycoon
 
             var head = TycoonHud.Box("rp-head", body);
             head.Add(Hud.Text($"Night {r.night}", "rp-title"));
-            head.Add(Hud.Text(PlaceOf(r)?.name ?? "", "rp-place"));
+            head.Add(Hud.Text(PlaceOf(r)?.Shown ?? "", "rp-place"));
 
             Top(TycoonHud.Box("rp-top", body), sheet, r);
 

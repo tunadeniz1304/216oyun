@@ -75,6 +75,7 @@ namespace Casino.Tycoon
             var far = Faded(Tall);
             for (int i = 0; i < 4; i++) tall[i] = site.tall[i].Empty ? null : Spawn("Tall" + i, site.tall[i], far);
             life = StreetLife.Of(root, site, ground, props, glow, System.Array.ConvertAll(tall, t => t ? t.transform : null));
+            FrontQueue.Of(root, r => StreetLife.Fade(r, props, glow));
             foreach (var at in site.lamps)
             {
                 var l = new GameObject("Lamp").AddComponent<Light>();

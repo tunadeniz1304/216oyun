@@ -56,7 +56,7 @@ namespace Casino.Tycoon
             m.Button("Save venue photo PNG", () =>
             {
                 if (G.Venue == null) { Hud.I?.Toast("Move into a venue first"); return; }
-                var p = PressPhoto.SaveVenuePhoto(G.Venue.name, G.Night, G.Venue.tier);
+                var p = PressPhoto.SaveVenuePhoto(G.Venue.Shown, G.Night, G.Venue.tier);
                 Hud.I?.Toast(p != null ? "Photo saved: " + System.IO.Path.GetFileName(p) : "Could not save photo", p != null);
             });
         }
@@ -122,7 +122,7 @@ namespace Casino.Tycoon
                 frame.EnableInClassList(name, on);
                 stamp.EnableInClassList(name, on);
             }
-            stampText.text = PhotoMode.StampText(venue?.name, game.Night);
+            stampText.text = PhotoMode.StampText(venue?.Shown, game.Night);
         }
 
         void Update()
@@ -172,7 +172,7 @@ namespace Casino.Tycoon
             if (kb.xKey.wasPressedThisFrame) IsoCamera.I?.Turn(1);
             if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)
             {
-                string path = PressPhoto.SaveVenuePhoto(game.Venue?.name, game.Night, game.Venue?.tier ?? 1);
+                string path = PressPhoto.SaveVenuePhoto(game.Venue?.Shown, game.Night, game.Venue?.tier ?? 1);
                 Sfx.Play("click");
                 ShowSaved(path);
             }

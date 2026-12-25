@@ -16,7 +16,7 @@ namespace Casino.Tycoon
 
         public static void Map(VisualElement page)
         {
-            const int price = 1500; var p = Card(page, "City map"); if (G.Venue != null) { Row(p, "Your place", G.Venue.name); Buttons(p).Add(Hud.Btn(Ico.Undo, "Back", G.CloseMap, null, "on")); return; }
+            const int price = 1500; var p = Card(page, "City map"); if (G.Venue != null) { Row(p, "Your place", G.Venue.Shown); Buttons(p).Add(Hud.Btn(Ico.Undo, "Back", G.CloseMap, null, "on")); return; }
             Row(p, "Your cash", Lang.Money(G.Cash)); Row(p, "Back room of a coffee house, Harbor", Lang.Money(price)); Buttons(p).Add(Hud.Btn(Ico.Door, "Buy and move in", () => G.MoveIn(new VenueData { tier = 1, name = "Back room", hall = StoryHall.BackRoom() }, price), null, "on"));
         }
 

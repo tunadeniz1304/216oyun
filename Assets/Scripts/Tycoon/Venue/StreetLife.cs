@@ -68,7 +68,7 @@ namespace Casino.Tycoon
             Fade(g.GetComponent<MeshRenderer>(), mat, light);
             return g.transform;
         }
-        static void Fade(MeshRenderer r, Material mat, Material light)
+        internal static void Fade(MeshRenderer r, Material mat, Material light)
         {
             var all = r.sharedMaterials;
             for (int i = 0; i < all.Length; i++) all[i] = all[i] == Mats.Of(Sub.Glow) ? light : mat;
