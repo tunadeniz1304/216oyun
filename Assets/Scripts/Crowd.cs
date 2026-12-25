@@ -23,7 +23,7 @@ namespace Casino
             count[Role.Guest] = GameMode.GuestTarget(p.guests); count[Role.Waiter] = p.waiters; count[Role.Guard] = p.guards; bool spawned = false;
             for (var r = Role.Guest; r <= Role.Singer; r++)
             {
-                if (GameMode.HouseEdge && r is not (Role.Guest or Role.Cashier)) continue; // House Edge personelini StaffFloor getirir; kasiyer işe alınmaz, bankoyla gelir (#607)
+                if (GameMode.HouseEdge && r != Role.Guest) continue; // House Edge personelini StaffFloor getirir, kasiyer de işe alınır (#693)
                 int want = count.GetValueOrDefault(r), have = Count(r); if (have > want) { for (int i = all.Count - 1; i >= 0 && have > want; i--) if (all[i].role == r && !all[i].wantsOut) { all[i].wantsOut = true; if (r != Role.Guest && all[i].Using) all[i].StandUp(); have--; } }
                 else if (r != Role.Guest || !spawned) { int n = warm ? 1 : Mathf.CeilToInt((want - have) * (r == Role.Guest ? .8f : 1)); for (int i = 0; i < n && have < want; i++, have++) { Spawn(r, !warm); spawned = true; } }
             }

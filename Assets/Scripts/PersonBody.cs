@@ -149,6 +149,7 @@ namespace Casino
             if (look.role == Role.Guard && act is Act.Idle or Act.Look && look.role == Role.Guard) { o.shL = new Vector3(18, 0, -14); o.shR = new Vector3(18, 0, 14); o.elL = new Vector3(-38, 0, 46); o.elR = new Vector3(-38, 0, -46); }
             if (OnPhone) CheckOldPlace(ref o, cyc);
             if (AtBar) TendBar(ref o, cyc);
+            if (AtDesk) CountNotes(ref o, cyc);
             AddGesture(ref o, cyc);
             // yaşlı hafif öne eğiktir: başı kalkık, elleri yerinde kalır. Otururken daha az, masaya girmesin
             if (look.Elder) { float b = sit || seated ? 5 : 11; o.torso.x += b; o.head.x -= b; o.shL.x -= b; o.shR.x -= b; }
@@ -187,7 +188,7 @@ namespace Casino
         {
             hips.localPosition = new Vector3(0, .42f + cur.y, cur.z); hips.localEulerAngles = cur.hips; torso.localEulerAngles = cur.torso; head.localEulerAngles = cur.head; shL.localEulerAngles = cur.shL; shR.localEulerAngles = cur.shR; elL.localEulerAngles = cur.elL; elR.localEulerAngles = cur.elR; legL.localEulerAngles = cur.legL; legR.localEulerAngles = cur.legR; knL.localEulerAngles = cur.knL; knR.localEulerAngles = cur.knR;
             float headScale = World.I.data.people.head * (look.build == Build.None && GameMode.HouseEdge && look.role.IsStaff() ? .87f : 1f);
-            head.localScale = Vector3.one * headScale; UpdateFace(); PlaceItem(); PlaceGlass(); PlacePhone();
+            head.localScale = Vector3.one * headScale; UpdateFace(); PlaceItem(); PlaceGlass(); PlacePhone(); PlaceNotes();
         }
 
         /// Yürüyüş fazı gerçek adım boyuna bağlıdır; ayaklar yerde kaymaz.
