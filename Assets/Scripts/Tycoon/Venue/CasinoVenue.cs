@@ -40,6 +40,7 @@ namespace Casino.Tycoon
             ("rug", -11.9f, -4f, 90, 0), ("sofa", -13f, -4f, 270, 0), ("coffee", -11.95f, -4f, 90, 0), ("armchair", -10.95f, -3.4f, 90, 0), ("armchair", -10.95f, -4.6f, 90, 0),
             ("plant", -13.1f, -2.4f, 0, 0), ("plant", -13.1f, -5.6f, 0, 0), ("chandelier", -5.6f, 1.5f, 0, 0), ("chandelier", 4.8f, 1.5f, 0, 0),
             ("column", -5.6f, -1.9f, 0, 0), ("column", -.4f, -1.9f, 0, 0), ("column", 4.8f, -1.9f, 0, 0), ("rope", -10.9f, 1.4f, 0, 0),
+            ("coats", -11.7f, -1.7f, 0, 1.6f), // girişin sağında vestiyer (#690)
         };
 
         /// Odaların eşyası. x ve z odanın sol ön köşesinden. Sahne kendi eşyasıyla gelir (StageRoom).
@@ -63,12 +64,12 @@ namespace Casino.Tycoon
             return left;
         }
 
-        /// Kabinlerle lavabo arasına kumarhane tuvaletinin fildişi ve koyu ahşabında (#554) ara bölme koyar.
+        /// Kabinlerle lavabo arasına kumarhane tuvaletinin fildişi ve koyu ahşabında (#554) alçak ara bölme koyar.
         static int AddToiletDivider(Game g, float x, float z, float len)
         {
             if (!World.I || Rooms.Area(RoomKind.Toilet) is not { } area) return 0;
             var d = Catalog.Get("wall").NewData();
-            (d.x, d.z, d.rot, d.len, d.colA, d.colB) = (area.xMin + x, area.yMin + z, 0, len, 6, 0); // Pal.WallCream, Pal.WoodDark
+            (d.x, d.z, d.rot, d.len, d.colA, d.colB, d.variant) = (area.xMin + x, area.yMin + z, 0, len, 6, 0, 1); // Pal.WallCream, Pal.WoodDark
             World.I.ClampToRoom(d);
             if (!World.I.CanPlace(d, out _)) return 1;
             g.Add(Stat.Cash, ItemStats.Price(d), "Dev menu");
