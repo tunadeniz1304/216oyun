@@ -58,6 +58,7 @@ namespace Casino.EditorTools
             // ---------- 9.3 ders ----------
             foreach (var r in new[] { Role.Guard, Role.Waiter, Role.Janitor, Role.Technician, Role.Dealer, Role.Guard, Role.Waiter }) Staff.ForceHire(r);
             var pupil = Staff.All[1];
+            foreach (var w in Staff.All) w.skill = 3; // en üst becerili olan listeye girmez, liste hep dolu olsun
             pupil.skill = 2;
             for (var e = Ask("9.3", "3_lesson"); e.MoveNext();) yield return e.Current;
             cash = G.Cash;
@@ -74,9 +75,10 @@ namespace Casino.EditorTools
             Shot("3_lesson_back");
             Click(Choice("Pay for the lesson"));
             yield return 10;
+            int fee = LessonEvent.Price(pupil); // kişinin kendi bedeli (#600)
             Events.Pick(pupil.id.ToString());
             yield return 20;
-            Check(cash - G.Cash == 120 && pupil.skill == 3, $"ders verilmedi: {cash - G.Cash}, {pupil.skill}");
+            Check(cash - G.Cash == fee && pupil.skill == 3, $"ders verilmedi: {cash - G.Cash}, {pupil.skill}");
             Inside("3_lesson_result");
             Shot("3_lesson_result");
             Events.Continue();

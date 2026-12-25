@@ -6,6 +6,8 @@ namespace Casino.Tycoon
     public class RaiseEvent : CardEvent
     {
         const int Waited = 3, LeastRaise = 5, BonusNights = 2;
+        /// Bonus alan konuyu kapatır: kartın olağan bekleyişine bu kadar gece eklenir (#600).
+        public const int BonusRest = 6;
         const float RaiseShare = .2f;
         Worker who;
 
@@ -41,9 +43,15 @@ namespace Casino.Tycoon
         public override Look MakeFace() => who.MakeLook();
         public override string Fill(string text)
         {
-            string raise = text == Text.Option("accept").label ? RaiseNote(who.wage) : ""; // tutar düğmenin üstünde yazsın
-            return text.Replace("{name}", who.name) + raise;
+            var bonus = Text.Option("bonus");
+            string note = text == Text.Option("accept").label ? RaiseNote(who.wage) // tutar düğmenin üstünde yazsın
+                : text == bonus.label ? $" ({(who.loyalty < StaffTuning.MaxLevel ? "loyalty +1, " : "")}no new request for {Quiet} nights)"
+                : text == bonus.result ? $" No new request for {Quiet} nights." : "";
+            return text.Replace("{name}", who.name) + note;
         }
+        /// Bonustan sonra kart en erken kaç gece sonra yeniden gelir?
+        int Quiet => Cooldown * Mathf.Max(1, owner.TimesSeen(Id)) + BonusRest;
+        public override void Shown() => owner.RestMore(Id, 0); // eski bonusun süresi doldu
         public override int Cost(string key) => key == "bonus" ? who.wage * BonusNights : 0;
 
         public override Outcome Choose(string key)
@@ -54,6 +62,11 @@ namespace Casino.Tycoon
                 Staff.AddLoyalty(who, 1);
             }
             else if (key == "refuse") Staff.AddLoyalty(who, -1);
+            else if (key == "bonus")
+            {
+                Staff.AddLoyalty(who, 1);
+                owner.RestMore(Id, BonusRest);
+            }
             return Outcome.Done;
         }
     }
