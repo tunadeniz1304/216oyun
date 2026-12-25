@@ -94,6 +94,8 @@ namespace Casino
             new() { key="dancepad", name="Işıklı Pist", cat="Dekor", houseEdge=true, flat=true, len=Len(2.4f,6f,.6f,4.2f), wid=Wid(2.4f,6f,.6f,3.6f), a=new("Işık",Palette.Glows,3), build=Shapes.DancePad },
             new() { key="dj", name="DJ Kabini", cat="Dekor", houseEdge=true, a=new("Işık",Palette.Glows,3), build=Shapes.DJ },
             new() { key="loca", name="Loca", cat="Oturma", houseEdge=true, a=Fab(3), b=Wood(4), build=Shapes.Loca },
+            // 60 geceyi bitirenin rozet çerçevesi: dükkânda yok, kendisi asılır (Tycoon/Core/Badges.cs)
+            new() { key=Tycoon.Trophies.Board, name="Rozet Çerçevesi", cat="Duvar Süsü", houseEdge=true, wall=true, hDef=1.65f, build=Shapes.BadgeBoard },
         };
 
         /// 7 Gece, Arka Oda ve Serbest Mod yalnız kendi eşyalarını görür: onların listesi ve fiyatları değişmedi.

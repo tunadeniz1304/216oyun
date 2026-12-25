@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace Casino.Tycoon
 {
@@ -83,13 +85,57 @@ namespace Casino.Tycoon
     /// Özet her oyun sonunda açılır (60. gece, baskın, haciz), oyun kayıtta kalır ve özet oradan yeniden görülür.
     public class CareerBook : GameSystem<CareerBook.Save>
     {
-        [Serializable] public class Save { public List<Moment> moments = new(); }
+        [Serializable]
+        public class Save
+        {
+            public List<Moment> moments = new();
+            /// Geçen gecelerin özeti, en eskiden (#672).
+            public List<NightPast> nights = new();
+            /// Kazanılan rozetlerin anahtarları (Badges).
+            public List<string> badges = new();
+            /// Bu alanlar hangi geceden beri tutuluyor? 1: oyunun başından. 0: bu alandan önceki kayıt.
+            public int since;
+            /// Hiç borç alındı mı? riza: tefeciden alındı mı?
+            public bool borrowed, riza;
+            /// Verilen bütün rüşvetler; Haydar'ın aldıkları ve oyuncunun hayır dedikleri.
+            public int bribes, haydarPaid, haydarRefused;
+            /// Haydar'a son verilen cevap: Paid, Refused ya da boş.
+            public string haydar = "";
+        }
 
         public const string Raid = "raid";
         /// Bu mekânda atlatılan ilk baskın: "raid-3".
         public static string RaidIn(int tier) => "raid-" + tier;
         /// Mekânın kapılarını ilk açış: "open-2".
         public static string Opening(int tier) => "open-" + tier;
+
+        // ---------- insanlar ----------
+        public const string Paid = "paid", Refused = "refused";
+        /// Rüşvet sayılan cevaplar. 5.5 vergi müfettişinindir, ötekiler Haydar'ın.
+        static readonly (string card, string option)[] bribes = { ("5.1", "pay"), ("5.3", "pay"), ("5.4", "bribe"), ("5.5", "bribe") };
+
+        /// Defter oyunun ilk gecesinden beri tutuluyor: "hiç" diyen rozetler ancak o zaman bilinir.
+        public bool WholeStory => Data.since == 1;
+
+        void Heard(string card, string option)
+        {
+            if (Array.Exists(bribes, b => b.card == card && b.option == option))
+            {
+                Data.bribes++;
+                if (card == "5.5") return;
+                Data.haydarPaid++;
+                Data.haydar = Paid;
+            }
+            else if (card == "5.1" && option == "refuse") { Data.haydarRefused++; Data.haydar = Refused; }
+        }
+
+        /// Borç aynı gün geri ödense de alınmış sayılır.
+        void Owed(Stat stat, float amount, string why)
+        {
+            if (stat != Stat.Cash || amount <= 0 || why != Debt.BankLoan && why != Debt.SharkLoan) return;
+            Data.borrowed = true;
+            Data.riza |= why == Debt.SharkLoan;
+        }
 
         /// Polis (30) ve borçtan (38) sonra: oyunu bitiren baskın "atlatıldı" diye yazılmasın.
         public override int Order => 70;
@@ -113,6 +159,7 @@ namespace Casino.Tycoon
         void Chose(OpenCard card, string option)
         {
             string id = card.what.Id;
+            Heard(id, option);
             if (CareerNumbers.Of(id, option) is not { } picked) return;
             var open = CareerNumbers.Choices.Where(c => c.card == id);
             // "kim?" sorulurken listede kişiler vardır, kartın kendi seçenekleri değil
@@ -150,12 +197,20 @@ namespace Casino.Tycoon
 
         // ---------- akış ----------
         Game watched;
-        int raids; // gece başlarken gelmiş baskın sayısı
+        int raids, guests; // gece başlarken gelmiş baskın ve müşteri sayısı
+        bool open;         // kapılar açıldı, gece daha deftere yazılmadı
 
         public override void NewGame() => Begin(); // bu sistemden önceki kayıt da buradan gelir
         public override void Loaded() => Begin();
         void Begin()
         {
+            open = false;
+            if (Data.since == 0)
+            {
+                Data.since = G.Night;
+                if (G.Find<Debt>() is { } debt && (debt.Data.bank.owed > 0 || debt.Data.shark.owed > 0)) (Data.borrowed, Data.riza) = (true, debt.Data.shark.owed > 0);
+            }
+            NightLog.FromWeek(Data.nights, G);
             Watch();
             AddButton();
         }
@@ -166,13 +221,51 @@ namespace Casino.Tycoon
             watched = G;
             if (G.Find<Events>() is { } events) events.Picked += Chose;
             if (G.Find<Goals>() is { } goals) goals.Reached += goal => Remember(goal.key, G.Night);
+            G.Changed += Owed;
+            G.PhaseChanged += Turned; // kayıttan önce gelir: gecenin satırı da kayda girer
         }
 
-        public override void DayStart() => AddButton();
+        // ---------- geceler ve rozetler ----------
+        void Turned()
+        {
+            if (Game.I != G) return;
+            if (G.Phase == Phase.Report && G.Report is { } r && r.night == G.Night) Write(r);
+            else if (G.Phase == Phase.Over)
+            {
+                if (open) Write(G.Core.today); // baskın ya da haciz geceyi yarıda bitirdi
+                Award();
+            }
+        }
+
+        void Write(NightReport r)
+        {
+            open = false;
+            NightLog.Write(Data.nights, NightLog.Of(G, r, G.CountOf("guests") - guests, G.CountOf(Police.Counter) > raids));
+        }
+
+        /// Hak edilen rozetleri verir. 60. geceden önce hiç rozet yoktur.
+        public List<Badge> Award()
+        {
+            bool finished = G.Phase == Phase.Over && G.Ending == Game.NightsDone;
+            if (!finished && !G.Core.endless) return new();
+            var won = Badges.New(G, this, finished);
+            foreach (var b in won) Data.badges.Add(b.key);
+            if (won.Count > 0) Redraw();
+            return won;
+        }
+        /// Duvardaki çerçeve yeni madalyayı göstersin.
+        void Redraw() { if (Application.isPlaying && World.I && World.I.data == G.Venue?.hall) World.I.Repose(); }
+
+        public override void DayStart()
+        {
+            AddButton();
+            foreach (var b in Award()) if (Hud.I) Hud.I.Toast("New badge: " + b.name);
+        }
 
         public override void NightStart()
         {
-            raids = G.CountOf(Police.Counter);
+            open = true;
+            (raids, guests) = (G.CountOf(Police.Counter), G.CountOf("guests"));
             if (G.Venue is { } v) Remember(Opening(v.tier), v.opened > 0 ? v.opened : G.Night);
         }
 
@@ -185,25 +278,50 @@ namespace Casino.Tycoon
 
         // ---------- ekran ve deneme ----------
         TycoonHud hud;
-        bool button;
+        bool button, stats;
 
         public override void BuildUI(TycoonHud hud) => this.hud = hud;
 
-        public override bool DrawPage(Phase phase, UnityEngine.UIElements.VisualElement page)
+        public override bool DrawPage(Phase phase, VisualElement page)
         {
             if (phase != Phase.Over) return false;
+            Award(); // ekran bizden önce haberdar olabilir
             CareerPage.Draw(page, new CareerSheet(G), G);
             return true;
         }
 
-        /// 60 geceden sonra özet sol menüde durur, istenince yeniden açılır.
+        /// Gecelerin çizgisi hep açılır, "Last night"ın altında durur. 60 geceden sonra özet de sol menüdedir.
         void AddButton()
         {
-            if (hud == null || button || !G.Core.endless) return;
+            if (hud == null) return;
+            if (!stats)
+            {
+                stats = true;
+                var b = hud.MenuButton(Ico.Grid, "Stats", () => CareerPage.OpenNights(hud, G));
+                if (b.parent.Children().FirstOrDefault(x => x != b && x.Q<Label>()?.text == "Last night") is { } last) b.PlaceInFront(last);
+            }
+            if (button || !G.Core.endless) return;
             button = true;
             hud.MenuButton(Ico.Badge, "Career", Open);
         }
-        void Open() => CareerPage.Open(hud, new CareerSheet(G));
+        void Open() => CareerPage.Open(hud, new CareerSheet(G), G);
+
+        /// F1 menüsü: çizgi denenebilsin diye uydurma geceler. Kâr toplamına ve paraya dokunmaz.
+        public void Invent(int nights)
+        {
+            var dice = new System.Random(672);
+            Data.nights.Clear();
+            int cash = 3000;
+            for (int n = 1; n <= nights; n++)
+            {
+                int tier = n < 20 ? 1 : n < 40 ? 2 : 3, came = new[] { 14, 55, 115 }[tier - 1] + dice.Next(-6, 18);
+                int income = came * new[] { 42, 60, 95 }[tier - 1] + dice.Next(-300, 500) * tier * 2, cost = new[] { 330, 1900, 6400 }[tier - 1] + dice.Next(0, 300) * tier;
+                bool raid = n is 17 or 34 or 51;
+                if (raid) cost += 1500 * tier;
+                cash += income - cost;
+                Data.nights.Add(new NightPast { night = n, tier = tier, income = income, cost = cost, profit = income - cost, cash = cash, guests = came, satisfaction = 55 + dice.Next(0, 30), heat = dice.Next(5, 70), raid = raid });
+            }
+        }
 
         public override void Dev(DevMenu m)
         {
@@ -213,6 +331,12 @@ namespace Casino.Tycoon
                 else JumpTo(Tuning.Nights);
             });
             m.Button("Career so far", () => { if (G.Phase == Phase.Day) Open(); else Hud.I.Toast("Only by day"); });
+            m.Button($"Invent {Tuning.Nights} past nights", () => { Invent(Tuning.Nights); Hud.I.Toast("Open Stats to see them"); });
+            m.Row("Badges", () => $"{Data.badges.Count} of {Badges.All.Length}",
+                ("None", () => { Data.badges.Clear(); Redraw(); }),
+                ("+1", () => { if (Array.Find(Badges.All, b => !Data.badges.Contains(b.key)) is { } next) { Data.badges.Add(next.key); Redraw(); } }),
+                ("All", () => { Data.badges = Badges.All.Select(b => b.key).ToList(); Redraw(); }));
+            m.Row("Haydar remembers", () => Data.haydar == "" ? "Nothing" : $"{Data.haydar}, took {Data.haydarPaid}, refused {Data.haydarRefused}");
             m.Row("Try again", () => G.Core.retried ? "used" : "not used");
             m.Button("Lose to a raid", () => { if (G.Phase == Phase.Day) { m.Toggle(); G.GameOver(Police.Ending); } else Hud.I.Toast("Only by day"); });
             m.Row("Save slot", () => $"Slot {Saves.ActiveSlot}",
@@ -261,7 +385,7 @@ namespace Casino.Tycoon
         public readonly int momentNight;
         public readonly int night, profit;
         public readonly bool lost;
-        public readonly List<(string name, string value)> venues = new(), money = new(), city = new(), numbers = new();
+        public readonly List<(string name, string value)> venues = new(), money = new(), city = new(), numbers = new(), people = new();
 
         public CareerSheet(Game g)
         {
@@ -282,6 +406,7 @@ namespace Casino.Tycoon
             Venues(g);
             Money(g, career);
             City(g);
+            People(g, book);
             numbers.Add(("Guests", Many(g.CountOf("guests"))));
             numbers.Add(("Big wins paid", Many(g.CountOf("big wins"))));
             numbers.Add(("Fights", Many(g.CountOf("fights"))));
@@ -356,6 +481,49 @@ namespace Casino.Tycoon
             if (worth > 0) money.Add((lost ? "Your venues were worth" : "Your venues are worth", Lang.Money(worth)));
             if (g.Find<Debt>() is { } debt && debt.Data.bank.owed + debt.Data.shark.owed is var owed and > 0) money.Add(("Still owed", Lang.Money(owed)));
         }
+
+        /// Oyuncunun yolundan geçenler: Hasan Amca, Rıza, Haydar ve bir rakip. Bilinmeyen yazılmaz.
+        void People(Game g, CareerBook book)
+        {
+            if (Hasan(g) is { } hasan) people.Add(("Hasan Amca", hasan));
+            if (g.Find<Debt>() is { } debt && Riza(debt, book) is { } riza) people.Add(("Rıza", riza));
+            if (book != null && Haydar(book.Data) is { } haydar) people.Add(("Haydar", haydar));
+            if (g.Find<Rivals>() is { } rivals && Rival(rivals) is { } rival) people.Add(rival);
+        }
+
+        static string Hasan(Game g)
+        {
+            var memory = g.Find<HasanMemory>();
+            string paper = g.Find<CoffeeHouse>()?.Data.paper switch { CoffeeHouse.Give => "has his old paper back", CoffeeHouse.Frame => "his paper is on your wall", _ => null };
+            string work = memory == null ? null : memory.Hired ? "works for you" : memory.Fired ? "you let him go" : memory.Data.worked ? "worked for you once" : null;
+            string last = work ?? memory?.Data.last switch { "play" => "played his savings here", "refuse" => "you kept him from playing", _ => null };
+            var both = new[] { last, paper }.Where(x => x != null).ToList();
+            return both.Count == 0 ? null : Capital(string.Join(", ", both));
+        }
+
+        static string Riza(Debt debt, CareerBook book)
+        {
+            if (debt.Data.shark.owed > 0) return $"You still owe him {Lang.Money(debt.Data.shark.owed)}";
+            if (book?.Data.riza == true) return "You paid him back";
+            return book?.WholeStory == true ? "You never took his money" : null;
+        }
+
+        static string Haydar(CareerBook.Save d)
+        {
+            static string Times(int n) => n == 1 ? "once" : n == 2 ? "twice" : n + " times";
+            if (d.haydarPaid > 0 && d.haydarRefused > 0) return $"Paid {Times(d.haydarPaid)}, refused {Times(d.haydarRefused)}";
+            return d.haydarPaid > 0 ? $"You paid him {Times(d.haydarPaid)}" : d.haydarRefused > 0 ? $"You refused him {Times(d.haydarRefused)}" : null;
+        }
+
+        /// İddiaya girilen rakip, yoksa haftalık kazancı bize en yakın olan.
+        static (string, string)? Rival(Rivals r)
+        {
+            if (r.Data.bet is { over: true } bet && !string.IsNullOrEmpty(bet.rival)) return (r.NameOf(bet.rival), bet.won ? $"Lost a {Lang.Money(bet.stake)} bet to you" : $"Won a {Lang.Money(bet.stake)} bet from you");
+            var near = r.Data.list.OrderBy(x => Math.Abs(x.Week - r.OurWeek)).FirstOrDefault();
+            return near == null ? null : (r.NameOf(near.key), near.Week >= r.OurWeek ? "Still earns more than you" : "Earns less than you now");
+        }
+
+        static string Capital(string s) => char.ToUpperInvariant(s[0]) + s[1..];
 
         void City(Game g)
         {
