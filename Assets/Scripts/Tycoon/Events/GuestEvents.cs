@@ -514,7 +514,7 @@ namespace Casino.Tycoon
         };
         public override int MinTier => 2;
         public override int Cooldown => 8;
-        public override float Weight => SpecialGuests.Often;
+        public override float Weight => SpecialGuests.Often * VenueStats.StyleFactor(G);
 
         SpecialGuests Special => G.Find<SpecialGuests>();
 

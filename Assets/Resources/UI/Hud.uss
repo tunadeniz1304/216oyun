@@ -39,7 +39,11 @@
 
 .side { position: absolute; right: 20px; top: 104px; width: 326px; padding: 14px 16px 16px 16px; }
 .decor-note { font-size: 18px; color: #9A5A14; white-space: normal; margin: 8px 0 4px 0; padding: 0; }
+.decor-detail { font-size: 18px; color: #3C4B5A; white-space: normal; margin: 4px 0 6px 0; padding: 0; }
 .decor-btn { margin: 0 0 6px 0; padding: 0 10px; height: 36px; justify-content: center; }
+.btn.whole-venue { background-color: #26794A; border-color: #5DB982; border-bottom-color: #1D5E39; color: #FFFFFF; }
+.btn.whole-venue:hover { background-color: #2A8450; border-color: #7CCB9B; }
+.btn.whole-venue.off { opacity: 1; background-color: #66758A; border-color: #A9B4BE; border-bottom-color: #5B6B7B; }
 .apply-all { margin-top: 10px; height: auto; min-height: 36px; padding: 4px 10px; }
 .apply-all .hint-text { white-space: normal; -unity-text-align: middle-center; }
 .side-scroll { flex-shrink: 1; }
