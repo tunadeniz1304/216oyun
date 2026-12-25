@@ -19,8 +19,31 @@ namespace Casino
             new() { kind = RoomKind.Toilet, floor = 5, paint = Pal.WallMidnight, wood = Pal.WoodBlack },
             new() { kind = RoomKind.Toilet, floor = 9, paint = Pal.WallIvory, wood = Pal.WoodDark },
         };
+        /// VIP odanın sabit mobilya, perde, direk ve lamba renkleri (#691).
+        /// Kulüp: mor-siyah-çelik/neon; kumarhane: kırmızı-altın-fildişi/sıcak ışık.
+        public readonly struct VipPalette
+        {
+            public readonly Pal fabric, fabricDark, body, accent, top, metal, metalBright, glow, pillow, tray;
+            public VipPalette(Pal fabric, Pal fabricDark, Pal body, Pal accent, Pal top, Pal metal, Pal metalBright, Pal glow, Pal pillow, Pal tray) =>
+                (this.fabric, this.fabricDark, this.body, this.accent, this.top, this.metal, this.metalBright, this.glow, this.pillow, this.tray) =
+                (fabric, fabricDark, body, accent, top, metal, metalBright, glow, pillow, tray);
+        }
+
+        public static VipPalette VipLook(int look) => look == ClubVenue.Look
+            ? new VipPalette(Pal.Purple, Pal.WallViolet, Pal.WoodBlack, Pal.WallMagenta, Pal.Black, Pal.Steel, Pal.SteelBright, Pal.GlowPurple, Pal.Pink, Pal.Steel)
+            : new VipPalette(Pal.Red, Pal.RedDark, Pal.WoodRed, Pal.WallVelvet, Pal.WallIvory, Pal.Gold, Pal.Gold, Pal.GlowWarm, Pal.Gold, Pal.Gold);
+
+        /// VIP odanın zemini ve duvarı mekâna göre (#691): kulüpte erik halı, mor duvar ve siyah ahşap; kumarhanede kumarhane halısı, fildişi duvar ve kızıl ahşap.
+        static readonly RoomDef VipClub = new() { kind = RoomKind.Vip, floor = 0, paint = Pal.WallViolet, wood = Pal.WoodBlack };
+        static readonly RoomDef VipCasino = new() { kind = RoomKind.Vip, floor = 11, paint = Pal.WallIvory, wood = Pal.WoodRed };
+
         /// Odanın o mekândaki görünüşü. Yalnız floor, paint ve wood okunur.
-        public static RoomDef Dressed(RoomDef def, int look) => def?.kind == RoomKind.Toilet && look >= 1 && look <= Washrooms.Length ? Washrooms[look - 1] : def;
+        public static RoomDef Dressed(RoomDef def, int look)
+        {
+            if (def?.kind == RoomKind.Toilet && look >= 1 && look <= Washrooms.Length) return Washrooms[look - 1];
+            if (def?.kind == RoomKind.Vip) return look == ClubVenue.Look ? VipClub : look == CasinoVenue.Look ? VipCasino : def;
+            return def;
+        }
 
         public static IEnumerable<(Rect area, bool solid)> Of(RoomZone z)
         {
@@ -77,6 +100,8 @@ namespace Casino
         public static Rect? CountingTable(RoomZone z) { var r = HallPlan.Of(z); return Free(z, Piece.Table, new Rect(r.xMin + .03f, r.yMin + 1.35f, .58f, 1.1f)); }
         /// Güvenlik kamerasının direği, kapının yanındaki sol köşede.
         public static Vector2 Camera(RoomZone z) { var r = HallPlan.Of(z); return new Vector2(r.xMin + .07f, r.yMax - .07f); }
+        /// Sayım masasına tepeden bakan güvenlik kamerasının hedef noktası (#691).
+        public static Vector2 OverheadCamera(RoomZone z) => CountingTable(z) is { } t ? t.center : HallPlan.Of(z).center;
 
         /// VIP odanın kapı duvarı: solda koltuk, sağda içki servisi. Kapının önü ve masalara giden yol açık kalır; dar odada sığmayan konmaz.
         const float DoorSide = .98f;

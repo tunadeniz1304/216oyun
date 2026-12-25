@@ -94,12 +94,13 @@ namespace Casino
 
                 k.Push(new Vector3(z.door, 0, h.yMin - HallPlan.Wall / 2));
                 Shapes.RoomDoor(k, HallPlan.Doorway, HallPlan.Wall, old ? Pal.WoodDark : club ? Frame(def.kind) : Pal.Gold, def.kind);
-                if (def.kind is RoomKind.Vip or RoomKind.Stage) Shapes.DoorDrapes(k, HallPlan.Doorway, def.kind == RoomKind.Vip);
+                if (def.kind is RoomKind.Vip or RoomKind.Stage) Shapes.DoorDrapes(k, HallPlan.Doorway, def.kind == RoomKind.Vip, l.room.look);
                 k.Pop();
-                Fixtures(k, z, def.kind);
+                Fixtures(k, z, def.kind, l.room.look);
                 Shapes.RoomLevel(k, z, def.kind, Tycoon.Rooms.LevelOf(z));
                 RoomStars.Build(root, z, def.kind);
                 if (def.kind == RoomKind.SlotHall) SlotNeon(neon, z, casino ? Pal.GlowRed : Pal.GlowPink);
+                if (def.kind == RoomKind.Vip && club) SlotNeon(neon, z, Pal.GlowPurple);
                 if (def.kind == RoomKind.SecretEntrance) HatchView.Build(root, z);
 
                 if (r.xMin > h.xMin + Edge || !HallPlan.HasShop(z)) continue;
@@ -113,16 +114,20 @@ namespace Casino
         }
 
         /// Kulüpte her odanın kapısı kendi malzemesinden.
-        static Pal Frame(RoomKind kind) => kind switch { RoomKind.Vault => Pal.Steel, RoomKind.SecretEntrance => Pal.WoodDark, RoomKind.Vip or RoomKind.Stage => Pal.Gold, RoomKind.Bar => Pal.RedDark, RoomKind.Toilet => Pal.Steel, _ => Pal.Black };
+        static Pal Frame(RoomKind kind) => kind switch { RoomKind.Vault => Pal.Steel, RoomKind.SecretEntrance => Pal.WoodDark, RoomKind.Vip => Pal.Steel, RoomKind.Stage => Pal.Gold, RoomKind.Bar => Pal.RedDark, RoomKind.Toilet => Pal.Steel, _ => Pal.Black };
 
         /// Odayla gelen sabit parçalar; yerlerini RoomFixtures söyler.
-        static void Fixtures(MeshKit k, RoomZone z, RoomKind kind)
+        static void Fixtures(MeshKit k, RoomZone z, RoomKind kind, int look)
         {
             if (kind == RoomKind.Vault)
             {
                 Shapes.VaultDoor(k, RoomFixtures.DoorLeaf(z, .16f));
                 Shapes.DepositBoxes(k, RoomFixtures.Boxes(z));
-                if (RoomFixtures.CountingTable(z) is { } table) Shapes.CountingTable(k, table);
+                if (RoomFixtures.CountingTable(z) is { } table)
+                {
+                    Shapes.CountingTable(k, table);
+                    Shapes.OverheadCamera(k, table);
+                }
                 Shapes.SecurityCamera(k, RoomFixtures.Camera(z), HallPlan.Of(z).center);
             }
             else if (kind == RoomKind.SecretEntrance)
@@ -132,13 +137,13 @@ namespace Casino
             }
             else if (kind == RoomKind.Vip)
             {
-                if (RoomFixtures.Sofa(z) is { } sofa) Shapes.VipSofa(k, sofa);
-                if (RoomFixtures.Drinks(z) is { } drinks) Shapes.VipDrinks(k, drinks);
+                if (RoomFixtures.Sofa(z) is { } sofa) Shapes.VipSofa(k, sofa, look);
+                if (RoomFixtures.Drinks(z) is { } drinks) Shapes.VipDrinks(k, drinks, look);
                 foreach (int e in new[] { -1, 1 })
                 {
                     var post = RoomFixtures.Post(z, e);
-                    Shapes.GoldPost(k, post, new Vector2(z.door + e * HallPlan.Doorway / 2 - post.x, HallPlan.Of(z).yMax - post.y));
-                    Shapes.GlobeLamp(k, RoomFixtures.Lamp(z, e));
+                    Shapes.GoldPost(k, post, new Vector2(z.door + e * HallPlan.Doorway / 2 - post.x, HallPlan.Of(z).yMax - post.y), look);
+                    Shapes.GlobeLamp(k, RoomFixtures.Lamp(z, e), look);
                 }
             }
         }
