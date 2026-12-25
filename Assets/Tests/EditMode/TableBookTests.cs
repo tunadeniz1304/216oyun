@@ -136,7 +136,7 @@ namespace Casino.Tests
             Assert.AreEqual(1, Book.Of(d.id).nights.Count);
         }
 
-        [TestCase(85, 320, "Often full. Another table would help.")]
+        [TestCase(85, 320, "Often full. Add a table.")]
         [TestCase(24, 320, "Few guests chose it.")]
         [TestCase(64, -320, "Lucky guests won here.")]
         [TestCase(64, 320, "")]

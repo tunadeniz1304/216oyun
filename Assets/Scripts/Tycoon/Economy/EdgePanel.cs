@@ -65,7 +65,7 @@ namespace Casino.Tycoon
             if (count > 1) Line($"Last {count} nights", Signed(book.Total));
             Line("Seats taken", last.occupancy + "%");
             string why = !string.IsNullOrEmpty(last.closed) ? last.closed + "." :
-                last.occupancy >= 85 ? "Often full. Another table would help." :
+                last.occupancy >= 85 ? "Often full. Add a table." :
                 last.occupancy < 25 ? "Few guests chose it." :
                 last.take < 0 ? "Lucky guests won here." : null;
             if (why != null) box.Add(Hud.Text(why, "edge-say"));
