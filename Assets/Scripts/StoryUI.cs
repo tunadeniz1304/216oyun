@@ -13,7 +13,7 @@ namespace Casino
     {
         public static StoryUI I;
         class Line { public Who who; public string text; public (string t, Ico i, Action go)[] opts; public bool whisper; }
-        class Pin { public Transform at; public float y, until; public VisualElement e; }
+        class Pin { public Transform at; public float y, until; public VisualElement e; public Vector2 off; }
         class Float { public Vector3 at; public float t; public Label e; }
 
         VisualElement fx, ui, top, open, rigs, talk, face, opts, modal, cashFill, trustFill, heatFill, nextMark, meter, meterFill, card, envelope, light; PlacedItem cardTable; Icon meterIcon; Label night, nightName, cash, goalName, trustName, envelopeText, strikes, who, line, openSub, tag, cardNet; Action modalGo;
@@ -130,8 +130,8 @@ namespace Casino
 
         // ---------- House Edge: üst çubuğun altında kalan işaretler (#590) ----------
         /// Balonun, işaret ettiği noktanın üstünde kapladığı en ve boy (Hud.uss, .bubble-in) ve çubukla arasındaki boşluk.
-        const float PinWide = 42, PinHigh = 50, BarGap = 8, Dodge = 70;
-        VisualElement bar; readonly List<Rect> pinSpots = new(), textSpots = new(); readonly List<(Float f, Vector2 p)> rising = new();
+        const float PinWide = 42, PinHigh = 50, BarGap = 8, Dodge = 70, Reach = 260;
+        VisualElement bar; readonly List<Rect> pinSpots = new(), textSpots = new(); readonly List<(Float f, Vector2 p)> rising = new(); Rect toastSpot;
         /// İşaretlerin çıkabildiği en üst yer: görünen üst çubuğun altı, çubuk yoksa ekranın kenarı.
         float Ceiling()
         {
@@ -151,15 +151,30 @@ namespace Casino
                 }
                 return r;
             }
-            var all = Slide(want, texts, pins); return all.y - want.y <= Dodge ? all : Slide(want, texts, null);
+            Rect all = Slide(want, texts, pins), hard = Slide(want, texts, null); return all.y - want.y <= Dodge || all.y - hard.y <= Dodge / 2 ? all : hard;
+        }
+        /// Balonun yeri: öbür balonlardan ve bildirimden kaçan en yakın boşluk. last: geçen karedeki kayması, iki eş yer arasında gidip gelmesin (#637).
+        public static Rect Apart(Rect want, List<Rect> taken, float ceiling, float width, Vector2 last)
+        {
+            bool Free(Rect r) { foreach (var o in taken) if (o.Overlaps(r)) return false; return true; }
+            if (Free(want)) return want; var xs = new List<float> { want.x }; var ys = new List<float> { want.y };
+            foreach (var o in taken) if (Mathf.Abs(o.center.y - want.center.y) < Reach && o.xMin - want.xMax < Reach && want.xMin - o.xMax < Reach) { xs.Add(o.xMin - want.width); xs.Add(o.xMax); ys.Add(o.yMin - want.height); ys.Add(o.yMax); }
+            var best = want; float least = float.MaxValue; foreach (var x in xs) foreach (var y in ys)
+            {
+                if (y < ceiling || x < Mathf.Min(0, want.x) || x + want.width > Mathf.Max(width, want.xMax)) continue; var r = new Rect(x, y, want.width, want.height); var off = r.position - want.position;
+                float cost = off.magnitude + (off - last).magnitude * .3f; if (cost < least && Free(r)) { best = r; least = cost; }
+            }
+            return best;
         }
         void PutPin(Pin p, float ceiling)
         {
-            var at = At(p.at.position + Vector3.up * p.y); at.y = Under(ceiling, at.y, PinHigh); p.e.style.left = at.x; p.e.style.top = at.y; pinSpots.Add(new Rect(at.x - PinWide / 2, at.y - PinHigh, PinWide, PinHigh));
+            var at = At(p.at.position + Vector3.up * p.y); at.y = Under(ceiling, at.y, PinHigh); var want = new Rect(at.x - PinWide / 2, at.y - PinHigh, PinWide, PinHigh); var spot = want;
+            if (at.y > 0) { spot = Apart(want, pinSpots, ceiling, ui.resolvedStyle.width, p.off); pinSpots.Add(spot); }
+            p.off = spot.position - want.position; p.e.style.left = spot.center.x; p.e.style.top = spot.yMax;
         }
         void PutTexts(float ceiling)
         {
-            rising.Sort((a, b) => a.p.y.CompareTo(b.p.y)); textSpots.Clear(); foreach (var (f, p) in rising)
+            rising.Sort((a, b) => a.p.y.CompareTo(b.p.y)); textSpots.Clear(); if (toastSpot.height > 0) textSpots.Add(toastSpot); foreach (var (f, p) in rising)
             {
                 float wide = f.e.layout.width, high = f.e.layout.height; if (!(wide > 0)) { f.e.style.opacity = 0; continue; } // ilk karede boyu daha belli değil, yerleşince görünür
                 float bottom = Under(ceiling, p.y, high); var spot = new Rect(p.x - wide / 2, bottom - high, wide, high); if (bottom > 0) { spot = Clear(spot, textSpots, pinSpots); textSpots.Add(spot); }
@@ -172,7 +187,7 @@ namespace Casino
         {
             if (ui?.panel == null) return; float now = Time.unscaledTime; if (cur is { whisper: true } && now > whisperEnd) Next(); if (!GameMode.Playing) return;
             if (Story.On) { float c = S.Cash; cashShown = Mathf.Abs(c - cashShown) < 1 ? c : Mathf.Lerp(cashShown, c, 1 - Mathf.Exp(-9 * Time.unscaledDeltaTime)); cash.text = Economy.Money(cashShown); cash.style.color = cashShown < 0 ? Bad : new Color(.12f, .18f, .23f); cashFill.style.width = Length.Percent(Mathf.Clamp01(cashShown / (Story.Rise ? Economy.RiseDebt : Economy.Goal)) * 100); trustFill.style.width = Length.Percent(S.d.trust); heatFill.style.width = Length.Percent(Mathf.Min(100, S.d.heat)); bool dark = S.phase is Story.Phase.Night or Story.Phase.Closing; nightName.text = dark ? S.d.night + ". GECE" : "GECE"; night.text = dark ? S.ClockText : S.d.night + " / " + Economy.Nights; if (S.phase == Story.Phase.Day) openSub.text = $"~{S.Expected} misafir, gider {Economy.Money(S.NightCost())}"; }
-            bool edge = GameMode.HouseEdge; float ceiling = edge && pins.Count + floats.Count + gains.Count > 0 ? Ceiling() : 0; pinSpots.Clear();
+            bool edge = GameMode.HouseEdge; float ceiling = edge && pins.Count + floats.Count + gains.Count > 0 ? Ceiling() : 0; pinSpots.Clear(); toastSpot = edge && Hud.I ? Hud.I.ToastBox : Rect.zero; if (toastSpot.height > 0) pinSpots.Add(toastSpot);
             for (int i = pins.Count - 1; i >= 0; i--) { var p = pins[i]; if (!p.at || now > p.until) { p.e.RemoveFromHierarchy(); pins.RemoveAt(i); } else if (edge) PutPin(p, ceiling); else Put(p.e, p.at.position + Vector3.up * p.y); }
             for (int i = badges.Count - 1; i >= 0; i--) { var p = badges[i]; if (!p.at) { p.e.RemoveFromHierarchy(); badges.RemoveAt(i); } else Put(p.e, p.at.position + Vector3.up * p.y); }
             due.Clear(); foreach (var g in gains) if (now > g.Value.at) due.Add(g.Key); foreach (var k in due) { Pop(k, gains[k].sum); gains.Remove(k); }

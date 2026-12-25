@@ -133,7 +133,7 @@ namespace Casino.EditorTools
         }
 
         /// Yazının kutusunda en çok görülen renk zemindir, ona en uzak renk yazının dolu yeridir.
-        static float Pixels(Texture2D shot, Rect inside, VisualElement l, float scale)
+        internal static float Pixels(Texture2D shot, Rect inside, VisualElement l, float scale)
         {
             var r = l.LocalToWorld(inside);
             int x0 = Mathf.Max(0, Mathf.CeilToInt(r.xMin * scale)), x1 = Mathf.Min(shot.width, Mathf.FloorToInt(r.xMax * scale)), y0 = Mathf.Max(0, Mathf.CeilToInt(shot.height - r.yMax * scale)), y1 = Mathf.Min(shot.height, Mathf.FloorToInt(shot.height - r.yMin * scale));

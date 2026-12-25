@@ -35,7 +35,7 @@ namespace Casino
         /// Arayüzü baştan kurar. Dil değişince yeniden çağrılır.
         void Build()
         {
-            english = Lang.English; root.Clear(); speeds.Clear(); tabOf.Clear(); pics.Clear(); prices.Clear(); hintKey = null; open = Side.None;
+            english = Lang.English; toast?.RemoveFromHierarchy(); root.Clear(); speeds.Clear(); tabOf.Clear(); pics.Clear(); prices.Clear(); hintKey = null; open = Side.None;
             Top(); Docks(); Drawer(); sideBox = Panel("side"); sideBox.Add(sideScroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden }); sideScroll.AddToClassList("side-scroll"); side = sideScroll.contentContainer; floating = Panel("float"); floating.Add(turnL = Btn(Ico.Left, null, () => B.Rotate(-1), "Sola çevir")); floating.Add(turnR = Btn(Ico.Right, null, () => B.Rotate(1), "Sağa çevir")); floating.Add(Btn(Ico.Move, null, () => B.BeginMove(false), "Taşı")); floating.Add(Btn(Ico.Copy, null, () => B.Duplicate(), "Kopyala")); var del = Btn(Ico.Trash, null, () => B.Delete(), "Sil"); del.AddToClassList("danger"); floating.Add(del);
             hint = new VisualElement { pickingMode = PickingMode.Ignore }; hint.AddToClassList("hint"); hintIn = new VisualElement { pickingMode = PickingMode.Ignore }; hintIn.AddToClassList("hint-in"); hint.Add(hintIn); root.Add(hint); toast = new VisualElement { pickingMode = PickingMode.Ignore }; toast.AddToClassList("toast"); toastIn = new Label { pickingMode = PickingMode.Ignore }; toastIn.AddToClassList("toast-in"); toast.Add(toastIn); root.Add(toast); Help();
         }
@@ -168,7 +168,17 @@ namespace Casino
         }
         public void Relayout() { if (root != null) Refresh(); }
 
-        public void Toast(string t, bool info = false) { toastIn.text = Lang.T(t); toastIn.EnableInClassList("info", info); toast.AddToClassList("show"); toastUntil = Time.unscaledTime + 2.6f; }
+        public void Toast(string t, bool info = false) { PlaceToast(); toastIn.text = Lang.T(t); toastIn.EnableInClassList("info", info); toast.AddToClassList("show"); toastUntil = Time.unscaledTime + 2.6f; }
+
+        /// House Edge'de bildirim açık pencerenin önüne geçer. Eski modlarda yerinde, yardım penceresinin altında kalır.
+        void PlaceToast()
+        {
+            var front = GameMode.HouseEdge && Tycoon.TycoonHud.I ? Tycoon.TycoonHud.I.Front : null;
+            if (toast.parent == (front ?? root)) return;
+            if (front != null) front.Add(toast); else root.Insert(root.IndexOf(help), toast);
+        }
+        /// Görünen bildirim şeridinin ekrandaki yeri, yoksa boş (#637).
+        public Rect ToastBox => toast?.panel != null && (toast.ClassListContains("show") || toast.resolvedStyle.opacity > .01f) && toastIn.worldBound.height > 0 ? toastIn.worldBound : Rect.zero;
 
         void Hints(string key, params string[] kv) { if (hintKey == key) return; hintKey = key; hintIn.Clear(); hint.style.display = kv.Length == 0 ? DisplayStyle.None : DisplayStyle.Flex; for (int i = 0; i < kv.Length; i += 2) { if (kv[i] != "") { var k = Text(kv[i], "key"); if (i == 0) k.AddToClassList("first"); hintIn.Add(k); } hintIn.Add(Text(kv[i + 1], "hint-text")); } }
 
