@@ -11,7 +11,7 @@ namespace Casino.Tycoon
     {
         // Palette sıraları. Çuha: 0 yeşil, 1 mavi, 2 kırmızı, 3 mor, 5 siyah. Kumaş: 0 kırmızı, 2 koyu yeşil, 3 mor, 6 krem.
         // Ahşap: 3 kızıl, 4 siyah. Çerçeve: 0 altın, 1 çelik. Işık: 0 sıcak, 3 pembe, 4 mavi
-        const int BlackWood = 4, RedWood = 3, Gold = 0, Steel = 1;
+        const int DarkWood = 0, BlackWood = 4, RedWood = 3, Gold = 0, Steel = 1;
 
         static readonly Dictionary<string, (int a, int b)> club = new()
         {
@@ -39,6 +39,18 @@ namespace Casino.Tycoon
             ["rocket"] = new[] { (0, RedWood), (4, 0), (2, BlackWood) }, ["mines"] = new[] { (3, 0), (0, 0), (1, 0), (2, 0) }, ["videopoker"] = new[] { (0, 0), (1, 0), (2, 0), (4, 0), (3, 0) },
         };
 
+        /// Hazır düzenin masaları (#690): çuha, ahşap ve oturma (0 ya da 1) sırayla değişir. Kulüpte mor, mavi ve siyah; kumarhanede yeşil, siyah ve lacivert.
+        static readonly Dictionary<string, (int a, int b, int seat)[]> clubTables = new()
+        {
+            ["roulette"] = new[] { (3, BlackWood, 0), (5, BlackWood, 1), (1, BlackWood, 0) }, ["blackjack"] = new[] { (1, BlackWood, 0), (3, BlackWood, 1) },
+            ["hilo"] = new[] { (3, BlackWood, 0), (1, BlackWood, 1) }, ["barbut"] = new[] { (1, BlackWood, 0), (3, BlackWood, 0) }, ["fortune"] = new[] { (3, BlackWood, 0), (1, BlackWood, 1) },
+        };
+        static readonly Dictionary<string, (int a, int b, int seat)[]> casinoTables = new()
+        {
+            ["roulette"] = new[] { (0, RedWood, 0), (5, RedWood, 1), (0, DarkWood, 1), (1, RedWood, 0) }, ["blackjack"] = new[] { (5, RedWood, 1), (0, RedWood, 0), (1, RedWood, 1), (0, DarkWood, 0) },
+            ["hilo"] = new[] { (0, RedWood, 0), (1, DarkWood, 1) }, ["barbut"] = new[] { (0, RedWood, 0), (5, RedWood, 0) }, ["fortune"] = new[] { (2, RedWood, 0), (0, RedWood, 1) },
+        };
+
         /// Eşyaların şu anki rengi: 2 kulüp, 3 kumarhane, 1 kahvehane, menü ve eski modlar.
         public static int Look => GameMode.HouseEdge && Game.I?.Venue is { tier: 2 or 3 } v ? v.tier : 1;
 
@@ -53,9 +65,11 @@ namespace Casino.Tycoon
             return d;
         }
 
-        /// Hazır düzendeki eşya. seen: aynı türden kaç makine boyandı? Oyuncunun rengini seçtiği makine olduğu gibi kalır.
+        /// Hazır düzendeki eşya. seen: aynı türden kaç makine ya da masa boyandı? Oyuncunun rengini seçtiği olduğu gibi kalır.
         static ItemData DressRow(ItemData d, Dictionary<string, int> seen)
         {
+            var tables = Look switch { 2 => clubTables, 3 => casinoTables, _ => null };
+            if (tables != null && tables.TryGetValue(d.type, out var set)) return DressTable(d, set, seen);
             var rows = Look switch { 2 => clubRow, 3 => casinoRow, _ => null };
             if (rows == null || !rows.TryGetValue(d.type, out var row)) return Dress(d);
             seen.TryGetValue(d.type, out int n);
@@ -64,6 +78,19 @@ namespace Casino.Tycoon
             if (d.colA != def.a.def || def.b != null && d.colB != def.b.def) return d;
             d.colA = row[n % row.Length].a;
             if (def.b != null) d.colB = row[n % row.Length].b;
+            return d;
+        }
+
+        /// Oturma biçimi yalnız ilk hâlindeyse değişir. Kapladığı yer ve koltuk sayısı iki biçimde aynıdır.
+        static ItemData DressTable(ItemData d, (int a, int b, int seat)[] set, Dictionary<string, int> seen)
+        {
+            seen.TryGetValue(d.type, out int n);
+            seen[d.type] = n + 1;
+            var def = Catalog.Get(d.type);
+            if (d.colA != def.a.def || d.colB != def.b.def || d.variant != def.variantDef) return d;
+            var (a, b, seat) = set[n % set.Length];
+            (d.colA, d.colB) = (a, b);
+            if (def.variants != null) d.variant = seat;
             return d;
         }
 

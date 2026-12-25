@@ -74,7 +74,7 @@ namespace Casino
         /// Başında durduğu tezgâhın üstü (metre). 0: tezgâhta değil.
         [NonSerialized] public float counter;
         /// Tezgâh boyundan yüksek: barmen arkasında alçak bir basamakta durur ki elleri görünsün (metre).
-        const float StepUp = .14f;
+        static float StepUp => Shapes.BarTop - .68f;
         Transform shaker, step; Action served; float tilt; bool poured;
 
         /// Tezgâhının başında, elinde shaker var.
