@@ -156,7 +156,7 @@ namespace Casino.EditorTools
 
             // ---------- teknisyen ----------
             var tech = G.Find<Staff>().ForceHire(Role.Technician);
-            tech.skill = 2;
+            tech.skill = 2; tech.hired = G.Night - 1; // yeni alınan ilk gününde tamire çıkmaz (#546)
             yield return 100;
             Check(G.OpenNight(), "gece açılmadı");
             Check(!Item("jukebox").broken, "teknisyen kapılar açılmadan tamir etmedi");
