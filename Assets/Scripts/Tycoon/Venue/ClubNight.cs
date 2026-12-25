@@ -18,6 +18,9 @@ namespace Casino.Tycoon
         /// Şu an çalan DJ sayısı.
         public int Playing { get { int n = 0; foreach (var (p, b) in djs) if (p && b) n++; return n; } }
 
+        /// Kabinlerdeki DJ'ler; sesleri PeopleSounds'tan gelir (#649).
+        public Dictionary<PlacedItem, PersonBody>.ValueCollection DJs => djs.Values;
+
         public override void NightStart() { Clear(); open = true; look = 0; }
         public override void NightEnd(NightReport report) => Clear();
         public override void MovingOut(VenueData old) => Clear();

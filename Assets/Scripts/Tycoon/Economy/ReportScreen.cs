@@ -115,6 +115,8 @@ namespace Casino.Tycoon
         public const int InARow = 2;
         /// Her gece söylenebilen söz: geceyle ilgili bir şey iddia etmez.
         const string Chat = "chat";
+        /// "hot" konusunun 2. ve 3. mekândaki cümleleri: orada kapının önünden sokak geçmez, polis arabası görünmez (GameMode.HasStreet, #646). Kayda yine "hot" yazılır.
+        const string HotInside = "hot inside";
 
         static readonly Dictionary<string, string[]> lines = new()
         {
@@ -126,6 +128,12 @@ namespace Casino.Tycoon
             {
                 "People in uniform are asking about you. Be boring for a while.", "Close early one night. You earn less, and the police lose interest faster.",
                 "I counted three police cars tonight. I stopped counting after that.", "The louder the front door, the more uniforms. Spend something on privacy.",
+                "Too much noise about this place. A quiet night is also worth money.", "Haydar has a price and a short memory. Remember both when it gets this hot."
+            },
+            [HotInside] = new[]
+            {
+                "People in uniform are asking about you. Be boring for a while.", "Close early one night. You earn less, and the police lose interest faster.",
+                "Two quiet men played nothing all night and wrote everything down.", "The louder the front door, the more uniforms. Spend something on privacy.",
                 "Too much noise about this place. A quiet night is also worth money.", "Haydar has a price and a short memory. Remember both when it gets this hot."
             },
             ["empty"] = new[] { "All night I listened to the clock. It has a nice voice.", "No guests, no trouble, no money. Buy a table people want to sit at." },
@@ -145,17 +153,18 @@ namespace Casino.Tycoon
             [Chat] = new[] { "Luck visits everybody. It only lives with the house.", "My coffee was warm tonight. At my age I write that down too.", "Every night ends the same way, boss. I turn off the lights and you count." }
         };
 
-        public static readonly string[] All = lines.Values.SelectMany(x => x).ToArray();
+        public static readonly string[] All = lines.Values.SelectMany(x => x).Distinct().ToArray();
 
-        /// Bu kadar kâr iyi gecedir, mekân başına.
-        const int Good = 400;
+        /// Bu kadar kâr iyi gecedir, mekâna göre: dengeli botun gecelik ortalamasının üçte ikisi kadar (docs/DENGE.md, #612: $565, $2.857, $9.735).
+        static readonly int[] Good = { 350, 2000, 6800 };
+        public static int GoodNight(int tier) => Good[System.Math.Clamp(tier, 1, Good.Length) - 1];
         const float Hot = 60, Sour = 35, Happy = 70;
 
         /// Konunun n. cümlesi, bitince başa döner.
-        public static string Line(string topic, int n) => lines.TryGetValue(topic, out var all) ? all[n % all.Length] : Line(Chat, n);
+        public static string Line(string topic, int n, int tier = 1) => lines.TryGetValue(topic == "hot" && tier > 1 ? HotInside : topic, out var all) ? all[n % all.Length] : Line(Chat, n);
 
         /// O gecenin en önemli konusu.
-        public static string About(NightReport r, int tier) => Line(Topics(r, tier)[0], r.night);
+        public static string About(NightReport r, int tier) => Line(Topics(r, tier)[0], r.night, tier);
 
         /// Bu gece söylenecek konu. before: son söylenen konu, times: kaç gecedir üst üste söylendiği.
         public static string Next(NightReport r, int tier, string before, int times)
@@ -186,7 +195,7 @@ namespace Casino.Tycoon
 
         static string Money(ReportSheet s, int tier)
         {
-            if (s.Night >= Good * tier) return "good";
+            if (s.Night >= GoodNight(tier)) return "good";
             if (s.Night >= 0) return "calm";
             if (s.income.Sum(x => x.amount) < 0) return "cards";
 
@@ -311,7 +320,7 @@ namespace Casino.Tycoon
                 if (told == null) Data.told.Add(told = new Told { topic = topic });
                 Data.line = G.Core.seed % 60 + told.n++;
             }
-            return Necmi.Line(Data.topic, Data.line);
+            return Necmi.Line(Data.topic, Data.line, PlaceOf(r)?.tier ?? 1);
         }
 
         /// Rapor hangi mekânın gecesi? Taşınılan sabah dün gece hâlâ eskisinindir.

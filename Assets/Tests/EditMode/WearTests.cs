@@ -72,19 +72,21 @@ namespace Casino.Tests
         }
 
         // ---------- arıza ihtimali ----------
-        [Test] public void The_chance_starts_under_30_and_grows()
+        [Test] public void The_chance_is_small_until_30_and_then_grows()
         {
             Open();
             var d = Put("aircon");
             float Chance(int left) { d.wear = 100 - left; return wear.Chance(d); }
-            foreach (int left in new[] { 100, 60, 31, 30 }) Assert.AreEqual(0, Chance(left), "dayanıklılık " + left);
-            float before = 0;
+            foreach (int left in new[] { 100, 60, 31, 30 }) Assert.AreEqual(0, Chance(left), "ilk geceler, dayanıklılık " + left);
+            g.Core.night = WearNumbers.SmallFromNight;
+            foreach (int left in new[] { 100, 60, 31, 30 }) Assert.AreEqual(WearNumbers.SmallChance, Chance(left), 1e-5f, "dayanıklılık " + left);
+            float before = WearNumbers.SmallChance;
             for (int left = 29; left >= 0; left--) { float c = Chance(left); Assert.Greater(c, before, "dayanıklılık " + left); before = c; }
             Assert.AreEqual(WearNumbers.ChanceAtZero, before, 1e-4f);
             var chair = Put("sofa"); chair.wear = 100; Assert.AreEqual(0, wear.Chance(chair), "koltuk bozulmaz");
         }
 
-        [Test] public void Nothing_breaks_at_30_and_much_breaks_at_zero()
+        [Test] public void Nothing_breaks_in_the_first_nights_above_30_and_much_breaks_at_zero()
         {
             int Broken(int left)
             {
@@ -125,10 +127,10 @@ namespace Casino.Tests
             Put("aircon"); Put("neon"); Put("jukebox"); Put("sofa"); // bozulanlar 2100
             int cash = g.Cash;
             Pass(1); Assert.AreEqual(cash, g.Cash);
-            wear.SetFund(2); Assert.AreEqual(5, wear.FundTonight, "2100'ün on binde yirmi beşi");
-            Pass(1); Assert.AreEqual(cash - 5, g.Cash);
+            wear.SetFund(2); Assert.AreEqual(7, wear.FundTonight, "2100'ün on binde otuz beşi");
+            Pass(1); Assert.AreEqual(cash - 7, g.Cash);
             Assert.AreEqual("Maintenance", g.Report.lines.Single(l => l.stat == Stat.Cash).why);
-            wear.SetFund(1); Assert.AreEqual(3, wear.FundTonight);
+            wear.SetFund(1); Assert.AreEqual(2, wear.FundTonight);
             g.Venue.hall.items.Clear(); Assert.AreEqual(0, wear.FundTonight, "bozulacak bir şey yok");
             g.OpenNight(); Assert.AreEqual("Only by day", wear.SetFund(0)); Assert.AreEqual(1, wear.Level);
         }

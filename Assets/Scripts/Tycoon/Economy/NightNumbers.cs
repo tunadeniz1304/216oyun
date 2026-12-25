@@ -10,21 +10,27 @@ namespace Casino.Tycoon
         public float tolerance, dislike;
         /// 1., 2. ve 3. mekânda gelenler içindeki payı.
         public float[] mix;
+        /// Sevdiği iki oyun (HouseEdge.Games): o masayı daha sık seçer, orada daha keyifli oynar (#641).
+        public string[] likes;
+        public bool Likes(string type) => Array.IndexOf(likes, type) >= 0;
+        /// Hissedilen pay (GameTable.Felt) ona fazla mı gelir? Balina kesindir: sınırının üstündeki masaya hiç oturmaz.
+        public bool Minds(float felt) => felt * 100 > tolerance + (kind == GuestType.Whale ? .01f : .5f);
     }
 
     /// Gecenin bütün sayıları. Denge işi (#343) yalnız bu dosyayı ve HouseEdge.Games tablosunu ayarlar.
     public static class NightNumbers
     {
+        /// Sevilen oyunlar her mekânda en az bir tipi ayrı masaya çeker: Hi-Lo esnafa, barbut kumarbaza, rulet turiste. Oyun türleri öneridir (#641).
         public static readonly GuestRow[] Types =
         {
-            new() { kind = GuestType.Local, name = "Shopkeepers", minBudget = 50, maxBudget = 150, risk = 1, tolerance = 8, dislike = 3.5f, mix = new[] { .35f, .27f, .18f } },
-            new() { kind = GuestType.Tourist, name = "Tourists", minBudget = 100, maxBudget = 300, risk = 1.5f, tolerance = 6, dislike = 5, mix = new[] { .25f, .23f, .26f } },
-            new() { kind = GuestType.Gambler, name = "Gamblers", minBudget = 100, maxBudget = 400, risk = 2, tolerance = 12, dislike = 2.5f, mix = new[] { .40f, .50f, .56f } },
+            new() { kind = GuestType.Local, name = "Shopkeepers", minBudget = 50, maxBudget = 150, risk = 1, tolerance = 8, dislike = 3.5f, mix = new[] { .35f, .27f, .18f }, likes = new[] { "hilo", "slot" } },
+            new() { kind = GuestType.Tourist, name = "Tourists", minBudget = 100, maxBudget = 300, risk = 1.5f, tolerance = 6, dislike = 5, mix = new[] { .25f, .23f, .26f }, likes = new[] { "roulette", "blackjack" } },
+            new() { kind = GuestType.Gambler, name = "Gamblers", minBudget = 100, maxBudget = 400, risk = 2, tolerance = 12, dislike = 2.5f, mix = new[] { .40f, .50f, .56f }, likes = new[] { "barbut", "poker" } },
             // Hileci ve sivil polis 2. mekândan gelir (#334, kuralları HiddenGuests'te; paylar öneri). Balina karışıma girmez: ne zaman geleceğini Whales söyler (#339).
             // Kumarhanede hileci payı yarıya indi (#435): simgesi gecede ikiyi buluyordu.
-            new() { kind = GuestType.Cheat, name = "Cheaters", minBudget = 200, maxBudget = 400, risk = 1, tolerance = 8, dislike = 3, mix = new[] { 0, .05f, .02f } },
-            new() { kind = GuestType.Undercover, name = "Undercover cops", minBudget = 100, maxBudget = 200, risk = .5f, tolerance = 6, dislike = 4, mix = new[] { 0, .02f, .03f } },
-            new() { kind = GuestType.Whale, name = "Whales", minBudget = 2000, maxBudget = 6000, risk = 1.5f, tolerance = 5, dislike = 6, mix = new float[3] },
+            new() { kind = GuestType.Cheat, name = "Cheaters", minBudget = 200, maxBudget = 400, risk = 1, tolerance = 8, dislike = 3, mix = new[] { 0, .05f, .02f }, likes = new[] { "blackjack", "poker" } },
+            new() { kind = GuestType.Undercover, name = "Undercover cops", minBudget = 100, maxBudget = 200, risk = .5f, tolerance = 6, dislike = 4, mix = new[] { 0, .02f, .03f }, likes = new[] { "roulette", "slot" } },
+            new() { kind = GuestType.Whale, name = "Whales", minBudget = 2000, maxBudget = 6000, risk = 1.5f, tolerance = 5, dislike = 6, mix = new float[3], likes = new[] { "roulette", "blackjack" } },
         };
         public static GuestRow Of(GuestType k) => Array.Find(Types, t => t.kind == k);
 
@@ -70,6 +76,9 @@ namespace Casino.Tycoon
         public const int ComfortCeiling = (int)(ComfortMost / ComfortPerPoint);
         /// Kasa payının keyfe etkisi: hoşgörünün altındaysa artı, üstündeyse hızla eksi. Masanın hissedilen payı verilir (GameTable.Felt).
         public static float EdgeMood(GuestRow t, float edge) { float room = t.tolerance - edge * 100; return room >= 0 ? Math.Min(room * KindPerPoint, KindMost) : room * t.dislike; }
+
+        /// Sevdiği oyunu seçme ağırlığı ve orada keyfine eklenen (#641).
+        public const float LikedWeight = 1.5f, LikedMood = 4;
 
         /// Dün gecenin memnuniyeti bu gecenin müşterisini değiştirir (#446). Botlarla ölçüldü: sıradan gece 74-76, kasa payı yüksek salon 49-67.
         /// İkisinin arası ne artı ne eksi: artı yalnız konforlu salonun olsun.

@@ -20,7 +20,7 @@ namespace Casino
         readonly List<string> undo = new(), redo = new();
         float dirtyAt = -1;
         public static string SavePath => GameMode.OldSave("salon.json");
-        public void ClearUndo() { undo.Clear(); redo.Clear(); Changed?.Invoke(); }
+        public void ClearUndo() { UndoStamp++; undo.Clear(); redo.Clear(); Changed?.Invoke(); }
         /// Serbest moddaki salonu yükler.
         public void LoadFree() { LayoutData d = null; if (File.Exists(SavePath)) { try { d = JsonUtility.FromJson<LayoutData>(File.ReadAllText(SavePath)); } catch (Exception e) { Debug.LogWarning("Kayıt okunamadı, örnek salon açılıyor: " + e.Message); } } ClearUndo(); Apply(d ?? SampleHall.Make(), false); dirtyAt = -1; }
 
@@ -40,10 +40,12 @@ namespace Casino
         // ---------- geri alma ----------
         public bool CanUndo => undo.Count > 0; public bool CanRedo => redo.Count > 0;
         string Snap() => JsonUtility.ToJson(data);
+        /// Geri alma listesi her değiştiğinde artar: hızlı ayarlar araya başka hamle girince yeni adım açar (BuildController.RememberFor, #638).
+        public int UndoStamp { get; private set; }
         /// Değişiklikten önce çağrılır.
-        public void Remember() { undo.Add(Snap()); if (undo.Count > 100) undo.RemoveAt(0); redo.Clear(); }
-        public void Undo() { if (!CanUndo) return; redo.Add(Snap()); var s = undo[^1]; undo.RemoveAt(undo.Count - 1); Apply(JsonUtility.FromJson<LayoutData>(s), true); }
-        public void Redo() { if (!CanRedo) return; undo.Add(Snap()); var s = redo[^1]; redo.RemoveAt(redo.Count - 1); Apply(JsonUtility.FromJson<LayoutData>(s), true); }
+        public void Remember() { UndoStamp++; undo.Add(Snap()); if (undo.Count > 100) undo.RemoveAt(0); redo.Clear(); }
+        public void Undo() { if (!CanUndo) return; UndoStamp++; redo.Add(Snap()); var s = undo[^1]; undo.RemoveAt(undo.Count - 1); Apply(JsonUtility.FromJson<LayoutData>(s), true); }
+        public void Redo() { if (!CanRedo) return; UndoStamp++; undo.Add(Snap()); var s = redo[^1]; redo.RemoveAt(redo.Count - 1); Apply(JsonUtility.FromJson<LayoutData>(s), true); }
 
         // ---------- uygulama ----------
         public void Apply(LayoutData d, bool animate)
