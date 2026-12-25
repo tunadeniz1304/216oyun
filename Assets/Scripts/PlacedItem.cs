@@ -31,7 +31,7 @@ namespace Casino
         void Hands()
         {
             for (int i = 0; i < seats.Count; i++)
-                if (seats[i].user is { } u && u && u.Using && u.body.act is Act.PlayTable or Act.Deal && u.body.Doing is not (Gesture.Win or Gesture.Give)) Tycoon.HandReach.To(u, visual.TransformPoint(seats[i].IsStaff ? Bets.DealerHand : Bets.HandOf(i)));
+                if (seats[i].user is { } u && u && u.Using && u.body.act is Act.PlayTable or Act.Deal && u.body.Doing is not (Gesture.Win or Gesture.Lose or Gesture.Give)) Tycoon.HandReach.To(u, visual.TransformPoint(seats[i].IsStaff ? Bets.DealerHand : Bets.HandOf(i)));
         }
         /// Sandalyedekinin son sonucu masada ya da makinenin ekranında görünüyor mu (HallCheer)? passed: elin oynanmasından beri geçen saniye.
         public bool Told(int seat, float passed)
@@ -89,7 +89,7 @@ namespace Casino
             var body = Mats.Spawn(d.type, built.mesh, built.subs, visual);
             foreach (var (kind, mesh, subs, p) in built.partMeshes) { if (GameMode.HouseEdge ? kind == Tycoon.TableBets.Still : Tycoon.TableBets.IsLive(kind)) continue; var t = Mats.Spawn(kind, mesh, subs, visual, p).transform; if (kind == "wheel") wheel = t; else if (kind == "hour") hour = t; else if (kind == "minute") minute = t; else if (kind == "flip") { flip = t; flipAt = p; } else if (kind == "fortune") fortune = t; else if (kind == "door") door = t; else if (kind == "die0") { die[0] = t; dieAt[0] = p; } else if (kind == "die1") { die[1] = t; dieAt[1] = p; } else if (kind == "screen") { Screen = t.gameObject.AddComponent<MachineScreen>(); Screen.type = d.type; Screens.Add(Screen); } else if (kind == MachineScreen.Reels(Screens.Count)) { var r = t.gameObject.AddComponent<MachineScreen>(); r.type = d.type; r.look = d.variant == 4 ? Screens.Count % 4 : d.variant; Screens.Add(r); } }
             Ball = null; if (wheel && visual.Find("ball") is { } ball) { if (GameMode.HouseEdge) Ball = new Tycoon.RouletteBall(wheel, ball, d.id); else ball.SetParent(wheel, true); } // eski modlarda top çarkla döner
-            Bets = GameMode.HouseEdge ? Tycoon.TableBets.Of(visual, built, d.id, Ball) : null; if (Bets?.Toss != null) flip = die[0] = die[1] = null; // kartı ve zarı el oynatır, zamanlayıcı değil
+            Bets = GameMode.HouseEdge ? Tycoon.TableBets.Of(visual, built, d.id, Ball) : null; if (Bets?.Toss != null) flip = die[0] = die[1] = null; if (Bets?.Wheel != null) fortune = null; // kartı, zarı ve çarkı el oynatır, zamanlayıcı değil
             foreach (var l in built.lights) Mats.AddLight(visual, l);
             visual.GetComponentsInChildren(lights);
             if (!col) col = gameObject.AddComponent<MeshCollider>(); col.sharedMesh = built.mesh;
