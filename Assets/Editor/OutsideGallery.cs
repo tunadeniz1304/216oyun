@@ -40,7 +40,7 @@ namespace Casino.EditorTools
                 Look(left, 0, 3); yield return 150;
                 Check(Door.Angle < 1, $"{tier}: gündüz kapı kapalı değil ({Door.Angle:0})"); Shot($"{tier}_door_closed");
 
-                var life = Object.FindAnyObjectByType<StreetLife>(); Check(life == (tier > 1), $"{tier}: hareketli çevre");
+                var life = Object.FindAnyObjectByType<StreetLife>(); Check(life, $"{tier}: hareketli çevre");
                 if (life) for (var e = Film(tier + "_day", life, left); e.MoveNext();) yield return e.Current;
 
                 Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed()); Look(left, 0, 3); yield return 45;
