@@ -173,7 +173,7 @@ namespace Casino.Tycoon
             bool fresh = !Data.pools.Exists(p => p.role == KeyOf(r));
             var pool = PoolOf(r);
             if (fresh) return; // az önce dolduruldu
-            for (int i = 0; i < StaffTuning.MorningCandidates; i++)
+            for (int i = 0; i < StaffTuning.MorningCandidates(r); i++)
             {
                 if (pool.list.Count >= StaffTuning.Candidates) pool.list.RemoveAt(0);
                 pool.list.Add(NewWorker(r, FreeSkill(pool)));

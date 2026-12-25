@@ -59,6 +59,15 @@ namespace Casino.Tests
             Assert.AreEqual(1, s.Pool(Role.Guard).Count, "boşalan havuz birer birer dolar");
         }
 
+        [Test] public void Performers_all_change_each_morning()
+        {
+            var g = Day(out var s);
+            var before = s.Pool(Role.Singer).Select(w => w.id).ToArray();
+            g.SkipNight(); g.NextDay();
+            Assert.AreEqual(3, s.Pool(Role.Singer).Count);
+            CollectionAssert.IsEmpty(s.Pool(Role.Singer).Select(w => w.id).Intersect(before));
+        }
+
         // ---------- muhasebeci ----------
         [TestCase(2)] [TestCase(3)]
         public void A_good_accountant_pays_for_himself_with_every_room_open(int tier)
