@@ -194,7 +194,9 @@ namespace Casino.Tests
             {
                 string about = StaffTuning.About(r), gain = StaffTuning.Gain(r);
                 StringAssert.StartsWith(StaffTuning.Title(r) + ": ", about); StringAssert.EndsWith(".", about);
-                StringAssert.StartsWith("Each skill point: ", gain); StringAssert.IsMatch(@"[+-]?\d+", gain);
+                if (r is Role.Guard or Role.Janitor or Role.Doorman or Role.Manager) StringAssert.Contains("per skill point", gain);
+                else StringAssert.StartsWith("Each skill point: ", gain);
+                StringAssert.IsMatch(@"[+-]?\d+", gain);
                 Assert.IsFalse(LangCheck.IsTurkish(about) || LangCheck.IsTurkish(gain), r.ToString());
                 for (int skill = 1; skill <= StaffTuning.MaxLevel; skill++)
                     Assert.AreEqual(r == Role.Manager || r == Role.Dealer && skill > 3, StaffTuning.CardNote(r, skill) != null, $"{r} {skill}");
@@ -213,8 +215,8 @@ namespace Casino.Tests
                 s.Fire(w);
             }
             Same(Role.Waiter, Mod.DrinkIncome, "Drink income +{0}%", 100); Same(Role.Bartender, Mod.DrinkIncome, "Drink income +{0}%", 100);
-            Same(Role.Janitor, Mod.Comfort, "Comfort +{0}", 1);
-            Same(Role.Guard, Mod.Security, "Security +{0}", 1); Same(Role.Doorman, Mod.Security, "Security +{0}", 1);
+            Same(Role.Janitor, Mod.Comfort, "+{0} per skill point", 1);
+            Same(Role.Guard, Mod.Security, "+{0} per skill point", 1); Same(Role.Doorman, Mod.Security, "+{0} per skill point", 1);
             Same(Role.Accountant, Mod.Costs, "electricity -{0}%", 100); Same(Role.Technician, Mod.Breakdown, "Breakdowns -{0}%", 100);
             Same(Role.Singer, Mod.Appeal, "Appeal +{0}", 1); Same(Role.Singer, Mod.Demand, "guests +{0}%", 100);
         }

@@ -62,10 +62,9 @@ namespace Casino.Tests
             Assert.Less(g.Cash, cash);
         }
 
-        [TestCase(3)] [TestCase(4)] [TestCase(5)]
-        public void A_loyal_dealer_never_steals(int loyalty)
+        [Test] public void A_fully_loyal_dealer_never_steals()
         {
-            Open(loyalty);
+            Open(5);
             int cash = g.Cash;
             Pass(40);
             Assert.AreEqual(cash, g.Cash);

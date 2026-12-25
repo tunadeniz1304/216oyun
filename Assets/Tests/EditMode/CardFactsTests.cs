@@ -66,6 +66,9 @@ namespace Casino.Tests
             Assert.IsFalse(events.Find("3.3").CanHappen(), "daha kimse oturmadı");
             Assert.IsNotNull(Seat(w));
             Assert.IsTrue(events.Find("3.3").CanHappen());
+            w.loyalty = StaffEventTuning.ThiefLoyalty + 1;
+            Assert.IsTrue(trouble.CanSteal(w));
+            Assert.IsFalse(events.Find("3.3").CanHappen());
         }
 
         [Test] public void The_guest_who_is_sent_away_sat_at_that_table()
