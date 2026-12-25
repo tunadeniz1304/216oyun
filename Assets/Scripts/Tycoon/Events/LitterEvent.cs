@@ -11,7 +11,7 @@ namespace Casino.Tycoon
         public override string Id => "1.5";
         public override Ico Icon => Ico.Litter;
         public override float Seconds => 25;
-        public override float Chance => G.Venue?.tier >= 3 ? .15f : .3f; // kumarhanede yarı sıklıkta (#435), hepsi #552'de seyrekleşti
+        public override float Chance => (G.Venue?.tier >= 3 ? .15f : .3f) * G.Value(Decor.LitterTimes); // kumarhanede yarı sıklıkta (#435), hepsi #552'de seyrekleşti; yıkanabilir zemin azaltır (#682)
         public override Role[] Helpers => Duty;
         public override Role[] Duty => new[] { Role.Janitor, Role.Manager };
         public override Act Work => Act.Sweep;

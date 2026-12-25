@@ -126,6 +126,7 @@ namespace Casino.Tycoon
         public override string Id => "9.2";
         public override int MinTier => 2;
         public override int Cooldown => 8;
+        public override float Weight => VenueStats.StyleFactor(G);
 
         public override int Cost(string key) => key == "silence" ? StaffEventTuning.ByTier(CityTuning.Hush, G.Venue.tier) : 0;
 

@@ -9,6 +9,7 @@ namespace Casino.Tycoon
     public partial class VenueStats
     {
         VisualElement body, upkeep, repairs;
+        bool compactWorks;
 
         public override void BuildUI(TycoonHud hud)
         {
@@ -34,11 +35,19 @@ namespace Casino.Tycoon
 
             var left = TycoonHud.Box("vs-values", body);
             foreach (var v in Five) Value(left, v);
+            StyleCard(left);
             left.Add(Hud.Text("Copies of an item add less Appeal. Items out of use add nothing.", "vs-note"));
 
             if (G.Find<Renovation>() is not { } works) return;
             var right = TycoonHud.Box("vs-works", body);
-            foreach (var r in VenueNumbers.Renovations) Work(right, works, r);
+            var head = TycoonHud.Box("vs-works-head", right);
+            head.Add(Hud.Text($"Renovations: {Renovation.Done} / {VenueNumbers.Renovations.Length} done", "vs-works-sum"));
+            head.Add(Hud.Btn(null, compactWorks ? "Details" : "Compact", () => { compactWorks = !compactWorks; Fill(); }, null, "vs-toggle"));
+            foreach (var r in VenueNumbers.Renovations)
+            {
+                if (compactWorks) CompactWork(right, works, r);
+                else Work(right, works, r);
+            }
             string total = works.PaidTotal > 0 ? $"Paid for renovations: {Lang.Money(works.PaidTotal)}. They" : "Renovations";
             right.Add(Hud.Text(total + " stay with the building. The next venue starts with its own.", "vs-note"));
         }
@@ -47,10 +56,37 @@ namespace Casino.Tycoon
         {
             var card = TycoonHud.Box("vs-value", list);
             var head = TycoonHud.Box("vs-head", card);
-            head.Add(Hud.Text(v.name, "vs-name"));
-            head.Add(Hud.Text(Shown(v), "vs-total"));
-            card.Add(Hud.Text(!Full(v) ? v.about : v.mod == Mod.Appeal ? "At the limit: more brings no guests." : "At the limit: more adds nothing.", "vs-about"));
+            var title = TycoonHud.Box("vs-title", head);
+            var badge = TycoonHud.Box("vs-badge", title);
+            badge.AddToClassList(v.badge);
+            badge.Add(new Icon(v.icon, 22));
+            title.Add(Hud.Text(v.name, "vs-name"));
+            var pill = TycoonHud.Box("vs-pill", head);
+            pill.AddToClassList(v.badge);
+            pill.Add(Hud.Text(Shown(v), "vs-total"));
+            card.Add(Hud.Text(!Full(v) ? v.about : v.mod == Mod.Appeal ? "At the limit for normal guests. New decor still raises Style." : "At the limit: more adds nothing.", "vs-about"));
             card.Add(Hud.Text(From(v), "vs-from"));
+        }
+
+        /// Stil kartı: farklı dekor çeşidi ve özel müşteri çarpanı.
+        void StyleCard(VisualElement list)
+        {
+            var (_, kinds) = StyleSummary(G);
+            int stars = StyleStars(G);
+            float factor = StyleFactor(G);
+            var card = TycoonHud.Box("vs-value", list);
+            card.AddToClassList("vs-style-card");
+            var head = TycoonHud.Box("vs-head", card);
+            var title = TycoonHud.Box("vs-title", head);
+            var badge = TycoonHud.Box("vs-badge", title);
+            badge.AddToClassList("style");
+            badge.Add(new Icon(Ico.Star, 22));
+            title.Add(Hud.Text("Style", "vs-name"));
+            var pill = TycoonHud.Box("vs-pill", head);
+            pill.AddToClassList("style");
+            pill.Add(Hud.Text($"{stars} / {MaxStyleStars}", "vs-total"));
+            card.Add(Hud.Text("Diverse decor draws more whales, celebrities and reporters.", "vs-about"));
+            card.Add(Hud.Text(kinds == 0 ? "No decor yet" : $"{kinds} decor types, +{Mathf.RoundToInt((factor - 1) * 100)}% special visits", "vs-from"));
         }
 
         /// En büyük katkılar yazılır, kalanı tek parçada toplanır.
@@ -99,6 +135,35 @@ namespace Casino.Tycoon
                 line.AddToClassList("good");
                 side.Add(line);
             }
+        }
+
+        /// Kompakt tadilat satırı: ad, katkı ve sağda durum ya da alım düğmesi.
+        void CompactWork(VisualElement list, Renovation works, RenovationDef r)
+        {
+            bool done = Renovation.Has(r.kind);
+            string why = done ? null : works.WhyNot(r);
+            var row = TycoonHud.Box("vs-work" + (done ? " done" : ""), list, true);
+            row.AddToClassList("compact");
+            row.Add(Hud.Text(r.name, "vs-name"));
+            string gain = string.Join(" ", new[]
+            {
+                r.appeal != 0 ? $"Appeal {Signed(r.appeal)}" : null,
+                r.comfort != 0 ? $"Comfort {Signed(r.comfort)}" : null
+            }.Where(s => s != null));
+            if (gain.Length > 0) row.Add(Hud.Text(gain, "vs-gain"));
+            TycoonHud.Box("vs-spacer", row);
+            if (done)
+            {
+                row.Add(Hud.Text("Done", "vs-done"));
+                return;
+            }
+            int price = works.Price(r);
+            bool ask = why == null && works.Asked(r);
+            var buy = Hud.Btn(null, $"Buy for {Lang.Money(price)}" + (ask ? "?" : ""), () => Click(works, r), null, "vs-buy");
+            buy.AddToClassList("compact");
+            buy.EnableInClassList("off", why != null);
+            buy.EnableInClassList("ask", ask);
+            row.Add(buy);
         }
 
         /// Seçili eşyanın panelinde, fiyatın altında: her gece ne yakar, mekâna ne katar? İkisi de alınmadan görünsün.

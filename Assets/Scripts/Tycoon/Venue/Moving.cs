@@ -58,7 +58,7 @@ namespace Casino.Tycoon
             if ((G.Venue?.tier ?? 0) < 3) m.Button("Move to the casino", () => { m.Toggle(); if (Jump(3) is { } why) Hud.I.Toast(why); });
             if (G.Venue?.tier == 3) m.Button("Furnish the casino", () => { if (G.Phase != Phase.Day) { Hud.I.Toast("Only by day"); return; } if (CasinoVenue.Furnish(G) is var left && left > 0) Hud.I.Toast($"No room for {left} of them"); });
             foreach (var v in Past) m.Row("Old: " + v.name, () => $"{v.hall.items.Count} items, {v.people.Count} people");
-            m.Row("Frame", () => $"{frame:0.0} ms, {(Crowd.I ? Crowd.I.all.Count : 0)} people");
+            m.Row("Frame", () => $"{Lang.Dec(frame, "0.0")} ms, {(Crowd.I ? Crowd.I.all.Count : 0)} people");
         }
         float frame;
         /// F1'deki kare süresi: kalabalık gecede hız böyle okunur (#337).

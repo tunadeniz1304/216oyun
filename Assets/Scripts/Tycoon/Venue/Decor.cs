@@ -14,15 +14,107 @@ namespace Casino.Tycoon
         public bool Inner => wall >= 10;
     }
 
+    /// Bir zemin ya da duvar boyasının mekâna kattığı değerler. litter: çöp olayının sıklığına çarpanın eksiği.
+    public readonly struct SurfaceEffect
+    {
+        public readonly float appeal, comfort, privacy, litter;
+        public SurfaceEffect(float appeal = 0, float comfort = 0, float privacy = 0, float litter = 0)
+            => (this.appeal, this.comfort, this.privacy, this.litter) = (appeal, comfort, privacy, litter);
+    }
+
     /// Salonun ve odaların kare kare zemini, parça parça duvar rengi (#430): bölme, fiyat, değiştirme ve çizim.
     /// Değişmemiş yer kayıtta durmaz: salonda room.floor ve room.wall, odada RoomDef görünür.
     public static class Decor
     {
         public const int WallPrice = 10;
-        /// Kare başına dolar, Mats.FloorNames sırası.
+        /// Kare başına dolar, Mats.FloorNames sırası. 1. mekânın taban fiyatları.
         static readonly int[] FloorPrices = { 8, 8, 8, 8, 8, 15, 10, 5, 12, 15, 10, 12 };
         public static int FloorPrice(int floor) => FloorPrices[floor];
+        public static int CurrentTier => Game.I?.Venue?.tier ?? 1;
+        public static int WallPriceAt(int tier) => Mathf.RoundToInt(WallPrice * VenueNumbers.DecorScaleOf(tier));
+        public static int FloorPrice(int floor, int tier) => Mathf.RoundToInt(FloorPrices[Mathf.Clamp(floor, 0, FloorPrices.Length - 1)] * VenueNumbers.DecorScaleOf(tier));
+        /// Çöp olayının sıklığı: yıkanabilir zemin bunu azaltır (#682).
+        public static readonly Mod LitterTimes = new("Litter", 1);
         const float Piece = 2, Tile = 1.5f, Tiny = .01f;
+
+        /// İngilizce adlar, Mats.FloorNames sırası.
+        static readonly string[] FloorNames = { "Plum carpet", "Red carpet", "Navy carpet", "Green carpet", "Parquet", "Marble", "Tiles", "Old planks", "Dance floor", "Black marble", "Dark parquet", "Casino carpet" };
+        /// Mats.FloorNames sırası: zemin türlerinin mekâna kattıkları.
+        static readonly SurfaceEffect[] FloorEffects =
+        {
+            new(comfort: 2),
+            new(comfort: 2),
+            new(comfort: 2),
+            new(comfort: 2),
+            new(appeal: 1, comfort: 1),
+            new(appeal: 3, comfort: 1, litter: -.15f),
+            new(comfort: 1, litter: -.25f),
+            new(),
+            new(appeal: 2, comfort: 1),
+            new(appeal: 3, comfort: 1, litter: -.15f),
+            new(appeal: 2, comfort: 1),
+            new(appeal: 2, comfort: 2),
+        };
+        /// İngilizce adlar, Palette.RoomWalls sırası.
+        static readonly string[] WallNames = { "Crimson", "Navy", "Forest", "Plum", "Teal", "Blush", "Cream", "Charcoal", "Violet", "Midnight", "Magenta", "Velvet", "Ivory" };
+        /// Palette.RoomWalls sırası: duvar boyalarının mekâna kattıkları.
+        static readonly SurfaceEffect[] WallEffects =
+        {
+            new(appeal: 2),
+            new(privacy: 2),
+            new(comfort: 1, privacy: 1),
+            new(appeal: 1, privacy: 1),
+            new(comfort: 2),
+            new(comfort: 2),
+            new(appeal: 1, comfort: 1),
+            new(privacy: 2),
+            new(appeal: 2),
+            new(privacy: 2),
+            new(appeal: 2),
+            new(appeal: 2, comfort: 1),
+            new(appeal: 2, comfort: 1),
+        };
+
+        public static SurfaceEffect FloorEffect(int floor) => FloorEffects[Mathf.Clamp(floor, 0, FloorEffects.Length - 1)];
+        public static SurfaceEffect WallEffect(int color) => WallEffects[Mathf.Clamp(color, 0, WallEffects.Length - 1)];
+        public static string WallName(int color) => WallNames[Mathf.Clamp(color, 0, WallNames.Length - 1)];
+        public static string FloorName(int floor) => FloorNames[Mathf.Clamp(floor, 0, FloorNames.Length - 1)];
+        static string Num(float v) => v.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+        static string EffectText(SurfaceEffect e, bool floor)
+        {
+            var parts = new List<string>();
+            if (e.appeal != 0) parts.Add("Appeal +" + Num(e.appeal));
+            if (e.comfort != 0) parts.Add("Comfort +" + Num(e.comfort));
+            if (e.privacy != 0) parts.Add("Privacy +" + Num(e.privacy));
+            string text = string.Join(", ", parts);
+            if (floor && e.litter < 0)
+            {
+                if (text.Length == 0) text = "Easy clean";
+                else if (text.Length + 12 <= 24) text += ", Easy clean";
+            }
+            return text.Length == 0 ? "No bonus" : text;
+        }
+        public static string FloorEffectText(int floor) => EffectText(FloorEffect(floor), true);
+        public static string WallEffectText(int color) => EffectText(WallEffect(color), false);
+        public static string FloorDetail(int floor)
+        {
+            var e = FloorEffect(floor);
+            var parts = new List<string>();
+            if (e.appeal != 0) parts.Add("Appeal +" + Num(e.appeal));
+            if (e.comfort != 0) parts.Add("Comfort +" + Num(e.comfort));
+            if (e.privacy != 0) parts.Add("Privacy +" + Num(e.privacy));
+            if (e.litter < 0) parts.Add($"-{Mathf.RoundToInt(-e.litter * 100)}% litter");
+            return parts.Count == 0 ? "No stat bonus. Basic worn boards." : $"Full floor coverage: {string.Join(", ", parts)}. Scales with covered tiles.";
+        }
+        public static string WallDetail(int color)
+        {
+            var e = WallEffect(color);
+            var parts = new List<string>();
+            if (e.appeal != 0) parts.Add("Appeal +" + Num(e.appeal));
+            if (e.comfort != 0) parts.Add("Comfort +" + Num(e.comfort));
+            if (e.privacy != 0) parts.Add("Privacy +" + Num(e.privacy));
+            return parts.Count == 0 ? "No stat bonus." : $"Full wall coverage: {string.Join(", ", parts)}. Scales with painted walls.";
+        }
 
         // ---------- yerler ----------
         /// Salon ("") ve satın alınmış odalar.
@@ -106,7 +198,7 @@ namespace Casino.Tycoon
 
         // ---------- değiştirme ----------
         /// Kareleri değiştirir ve bedelini döner; zaten öyle olan kare bedavadır. apply false: yalnız hesaplar.
-        public static (int cost, int count) SetFloor(LayoutData l, string room, IEnumerable<Vector2Int> cells, int floor, bool apply)
+        public static (int cost, int count) SetFloor(LayoutData l, string room, IEnumerable<Vector2Int> cells, int floor, bool apply, int tier = 0)
         {
             int count = 0;
             foreach (var c in cells)
@@ -117,11 +209,12 @@ namespace Casino.Tycoon
                 l.tiles.RemoveAll(t => t.room == room && t.x == c.x && t.z == c.y);
                 l.tiles.Add(new FloorTile { room = room, x = c.x, z = c.y, floor = floor });
             }
-            int cost = count * FloorPrice(floor);
+            int t = tier > 0 ? tier : CurrentTier;
+            int cost = count * FloorPrice(floor, t);
             if (apply) l.decor += cost;
             return (cost, count);
         }
-        public static (int cost, int count) SetWalls(LayoutData l, IEnumerable<WallSpot> spots, int color, bool apply)
+        public static (int cost, int count) SetWalls(LayoutData l, IEnumerable<WallSpot> spots, int color, bool apply, int tier = 0)
         {
             int count = 0;
             foreach (var s in spots)
@@ -132,9 +225,77 @@ namespace Casino.Tycoon
                 l.paints.RemoveAll(p => p.room == s.room && p.wall == s.wall && p.i == s.i);
                 l.paints.Add(new WallPaint { room = s.room, wall = s.wall, i = s.i, color = color });
             }
-            int cost = count * WallPrice;
+            int t = tier > 0 ? tier : CurrentTier;
+            int cost = count * WallPriceAt(t);
             if (apply) l.decor += cost;
             return (cost, count);
+        }
+        /// Bütün mekânların zeminini tek renk yapar (#682).
+        public static (int cost, int count) SetAllFloors(LayoutData l, int floor, bool apply, int tier = 0)
+        {
+            int cost = 0, count = 0;
+            foreach (var (room, area) in Areas(l))
+            {
+                var (c, n) = SetFloor(l, room, AllCells(area), floor, apply, tier);
+                cost += c; count += n;
+            }
+            return (cost, count);
+        }
+        /// Kaplama oranına göre zemin ve duvar puanları: tam kaplama tam etki, eksik kaplama orantılı (#682).
+        public static void ApplyMods(LayoutData l, ModSheet m)
+        {
+            if (l == null) return;
+
+            if (l.tiles != null && l.tiles.Count > 0)
+            {
+                var grids = new Dictionary<string, Vector2Int>();
+                int totalCells = 0;
+                foreach (var (room, area) in Areas(l))
+                {
+                    var g = Grid(area);
+                    grids[room] = g;
+                    totalCells += g.x * g.y;
+                }
+                if (totalCells > 0)
+                {
+                    float appeal = 0, comfort = 0, privacy = 0, litter = 0;
+                    foreach (var t in l.tiles)
+                    {
+                        if (t == null || t.room == null || !grids.TryGetValue(t.room, out var g)) continue;
+                        if (t.x < 0 || t.x >= g.x || t.z < 0 || t.z >= g.y) continue;
+                        var e = FloorEffect(t.floor);
+                        appeal += e.appeal; comfort += e.comfort; privacy += e.privacy; litter += e.litter;
+                    }
+                    appeal /= totalCells; comfort /= totalCells; privacy /= totalCells; litter /= totalCells;
+                    float a = Mathf.Round(appeal * 10) / 10, c = Mathf.Round(comfort * 10) / 10, p = Mathf.Round(privacy * 10) / 10;
+                    if (a != 0) m.Add(Mod.Appeal, a, "Flooring");
+                    if (c != 0) m.Add(Mod.Comfort, c, "Flooring");
+                    if (p != 0) m.Add(Mod.Privacy, p, "Flooring");
+                    if (litter < 0) m.Times(LitterTimes, Mathf.Max(.5f, 1 + litter), "Washable floor");
+                }
+            }
+
+            if (l.paints != null && l.paints.Count > 0)
+            {
+                var spots = Walls(l);
+                if (spots.Count > 0)
+                {
+                    var keys = new HashSet<(string room, int wall, int i)>();
+                    foreach (var s in spots) keys.Add((s.room, s.wall, s.i));
+                    float appeal = 0, comfort = 0, privacy = 0;
+                    foreach (var p in l.paints)
+                    {
+                        if (p == null || p.room == null || !keys.Contains((p.room, p.wall, p.i))) continue;
+                        var e = WallEffect(p.color);
+                        appeal += e.appeal; comfort += e.comfort; privacy += e.privacy;
+                    }
+                    appeal /= spots.Count; comfort /= spots.Count; privacy /= spots.Count;
+                    float a = Mathf.Round(appeal * 10) / 10, c = Mathf.Round(comfort * 10) / 10, pr = Mathf.Round(privacy * 10) / 10;
+                    if (a != 0) m.Add(Mod.Appeal, a, "Wall paint");
+                    if (c != 0) m.Add(Mod.Comfort, c, "Wall paint");
+                    if (pr != 0) m.Add(Mod.Privacy, pr, "Wall paint");
+                }
+            }
         }
         public static IEnumerable<Vector2Int> AllCells(Rect area)
         {

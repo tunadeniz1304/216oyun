@@ -2,8 +2,8 @@
 
 .rooms-body { flex-direction: row; width: 1060px; margin-top: 6px; }
 
-.rooms-left { width: 350px; margin-right: 22px; }
-.rooms-plan { height: 440px; border-radius: 12px; background-color: #DCE3EA; }
+.rooms-left { width: 390px; margin-right: 22px; }
+.rooms-plan { height: 470px; border-radius: 12px; background-color: #DCE3EA; }
 .rooms-hall { position: absolute; left: 60px; right: 0; top: 135px; font-size: 20px; margin: 0; padding: 0; color: #4F6072; -unity-text-align: middle-center; }
 .rooms-sum { margin-top: 10px; }
 .rooms-row { flex-direction: row; justify-content: space-between; align-items: center; min-height: 34px; }
@@ -14,8 +14,12 @@
 .rooms-card { flex-direction: row; align-items: stretch; min-height: 138px; margin-bottom: 10px; border-radius: 12px; border-width: 2px; border-color: #DCE2E8; background-color: #FAFBFC; overflow: hidden; }
 .rooms-card:hover { border-color: #B7C3CF; background-color: #FFFFFF; }
 .rooms-card.mine { border-color: #8CC9A4; }
+.rooms-card.selected { border-color: #D9A33C; background-color: #FFF9EC; }
 .rooms-colour { width: 14px; flex-shrink: 0; }
 .rooms-text { flex-grow: 1; flex-basis: 0; padding: 14px 16px; }
+.rooms-head { flex-direction: row; align-items: center; margin-bottom: 4px; }
+.rooms-ico { width: 36px; height: 36px; border-radius: 10px; align-items: center; justify-content: center; margin-right: 10px; flex-shrink: 0; color: #FFFFFF; }
+.rooms-head .rooms-name { margin: 0; }
 .rooms-name { font-size: 24px; margin: 0 0 4px 0; padding: 0; color: #1F2D3B; }
 .rooms-about { font-size: 18px; margin: 0; padding: 0; color: #3C4B5A; white-space: normal; }
 .rooms-side { width: 226px; flex-shrink: 0; padding: 12px 14px; align-items: center; justify-content: center; }
@@ -27,6 +31,8 @@
 .rooms-buy-rent { font-size: 18px; margin: 0; padding: 0; color: #FFFFFF; }
 .btn.rooms-buy.two { margin: 3px 0; }
 .rooms-own { flex-direction: row; align-items: center; }
+.btn.rooms-role { height: 32px; margin: 0 0 0 8px; padding: 0 8px; font-size: 18px; }
+.btn.rooms-role .btn-text { margin: 0 2px 0 4px; font-size: 18px; }
 .btn.rooms-swap { width: 44px; height: 36px; margin: 0 0 0 8px; padding: 0; }
 .btn.rooms-buy:hover { background-color: #2A8450; border-color: #7CCB9B; }
 .btn.rooms-buy.ask { background-color: #A35F10; border-color: #E8A54E; border-bottom-color: #6E4009; }
@@ -36,11 +42,11 @@
 /* Kulüp: yedi kart iki sütunda, plan enine geniş. */
 .panel.he-window { max-width: 1500px; }
 .rooms-body.wide { width: 1430px; }
-.wide .rooms-left { width: 440px; }
-.wide .rooms-plan { height: 344px; }
+.wide .rooms-left { width: 470px; }
+.wide .rooms-plan { height: 390px; }
 .wide .rooms-hall { top: 96px; }
 .wide .rooms-cards { flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
-.wide .rooms-card { width: 478px; min-height: 160px; }
+.wide .rooms-card { width: 462px; min-height: 160px; }
 .wide .rooms-text { padding: 8px 15px; }
 .wide .rooms-side { width: auto; flex-direction: row; justify-content: space-between; padding: 0; margin-top: auto; }
 .wide .rooms-rent { margin: 0; }
