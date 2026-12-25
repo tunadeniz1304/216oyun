@@ -244,7 +244,7 @@ namespace Casino.EditorTools
             G.Find<LateGoals>().ForceStep();
             for (var e = Party(LateGoals.GoalOf(0).text); e.MoveNext();) yield return e.Current;
             Look("11_late_card_debt");
-            Check(Root.Query(className: "he-panel").ToList().Count(p => Shown(p)) >= 2, "borç kutusu görünmüyor");
+            Check(Root.Query(className: "he-panel").ToList().Count(p => Shown(p)) >= (Settings.Text == TextSize.Large && Hud.I.SideOpen ? 1 : 2), "borç kutusu görünmüyor");
             for (var e = Over(); e.MoveNext();) yield return e.Current;
 
             // ---------- birinciden sonraki üç hedef ve kupaları ----------
@@ -359,7 +359,8 @@ namespace Casino.EditorTools
         static void Look(string name)
         {
             PlayGallery.Shot("goals_" + name);
-            Check(Shown(Panel), $"{name}: panel görünmüyor");
+            bool aside = Settings.Text == TextSize.Large && Hud.I.SideOpen; // büyük yazıda eşya paneli açıkken hedef paneli bilerek çekilir (#670)
+            Check(Shown(Panel) || aside, $"{name}: panel görünmüyor");
             foreach (var e in new[] { Panel, Card })
             {
                 if (!Shown(e)) continue;

@@ -495,13 +495,21 @@ namespace Casino.Tycoon
             float dockTop = Hud.I ? Hud.I.DockTop : 0f;
             float lift = dockTop > 1 ? Mathf.Max(98f, layer.layout.height - dockTop + 12f) : 98f;
 
+            bool large = Settings.Text == TextSize.Large; // büyük yazıda alt orta dar kalır, düzen değişir (#670)
             if (menu != null) menu.style.bottom = lift;
             if (actions != null)
             {
                 actions.style.bottom = lift;
-                actions.style.right = Hud.I && Hud.I.SideOpen ? 366f : 20f;
+                actions.style.right = large || Hud.I && Hud.I.SideOpen ? 366f : 20f; // büyük yazıda hep hedef panelinin yanında durur
             }
-            if (dock != null && layer.parent.Q(className: "bl") is { } bl && layer.parent.Q(className: "br") is { } br && bl.layout.width > 1 && br.layout.width > 1)
+            if (dock != null) dock.style.bottom = large && menu != null ? lift + menu.layout.height + 6f : StyleKeyword.Null;
+            if (dock != null && large)
+            {
+                // yönetim düğmeleri solda, haritanın üstünde alt alta
+                dock.style.left = 20f;
+                dock.style.width = StyleKeyword.Auto;
+            }
+            else if (dock != null && layer.parent.Q(className: "bl") is { } bl && layer.parent.Q(className: "br") is { } br && bl.layout.width > 1 && br.layout.width > 1)
             {
                 float leftEdge = bl.layout.xMax + 10f;
                 float rightEdge = br.layout.xMin - 10f;
@@ -528,7 +536,7 @@ namespace Casino.Tycoon
             right.style.right = Hud.I.SideOpen ? 366 : 20;
             Show(right, !Hud.I.HelpOpen); // yardım penceresinin üstüne binmesin
             // büyük yazıda yardım bütün enini kaplar: iki yandaki düğmeler o sırada çekilir (#670)
-            foreach (var side in new[] { menu, actions }) side.style.visibility = Hud.I.HelpOpen && Settings.Text == TextSize.Large ? Visibility.Hidden : StyleKeyword.Null;
+            foreach (var side in new[] { menu, actions, dock }) side.style.visibility = Hud.I.HelpOpen && Settings.Text == TextSize.Large ? Visibility.Hidden : StyleKeyword.Null;
             float corner = Hud.I ? Hud.I.TopRightWidth : CornerWide;
             float crowd = top[0].layout.width + 2 * corner - top.layout.width;
             top.style.paddingRight = crowd > 0 ? Mathf.Min(crowd, corner) : 0; // dar ekranda ya da büyük yazıda çubuk köşe düğmelerine değmeden sola kayar

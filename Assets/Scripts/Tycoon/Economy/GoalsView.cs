@@ -321,6 +321,11 @@ namespace Casino.Tycoon
                 }
             }
             card.style.top = top;
+            // büyük yazıda kapı düğmesi ortaya yaklaşır: kart ona binecekse sola kayar (#670)
+            var door = Settings.Text == TextSize.Large ? layer.parent.Q(className: "he-actions") : null;
+            if (door == null || !(door.layout.width > 1) || door.resolvedStyle.display == DisplayStyle.None) return;
+            var doorAt = layer.WorldToLocal(door.worldBound);
+            if (doorAt.Overlaps(new Rect(card.style.left.value.value, top, wide + CardGap, card.layout.height))) card.style.left = Mathf.Max(CardGap, Mathf.Round(doorAt.xMin - CardGap - wide));
         }
         const float CardTop = 206, CardGap = 10, LeastTop = 104;
     }
