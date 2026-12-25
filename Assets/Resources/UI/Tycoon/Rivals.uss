@@ -15,5 +15,6 @@
 .rank-arrow.down { color: #A32D3B; }
 .rank-note { font-size: 18px; margin: 8px 0 0 0; padding: 0; white-space: normal; color: #3C4B5A; }
 .btn.rank-next { margin: 10px 0 0 0; min-height: 46px; justify-content: center; }
+.btn.rank-next.ask { background-color: #A35F10; border-color: #E8A54E; border-bottom-color: #8A5210; color: #FFFFFF; }
 .rank-adverts { margin-top: 12px; padding: 10px 8px 0 8px; border-top-width: 1px; border-top-color: #C9D1DA; }
 .rank-why { font-size: 18px; margin: 6px 0 0 0; padding: 0; white-space: normal; color: #A32D3B; }
