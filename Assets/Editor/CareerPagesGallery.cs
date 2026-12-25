@@ -47,6 +47,19 @@ namespace Casino.EditorTools
             yield return Quiet;
             Fits(Window, "stats_profit");
             Check(Window.Q("cr-raid") == null && Window.Q(className: "cr-raid") != null && Window.Query(className: "cr-day").ToList().Count == 60, "baskın işareti ya da 60 gece yok");
+            // fare bir gecenin üstüne gelir: kutu açılır, ayrılınca kapanır
+            foreach (int night in new[] { 3, 34, 58 })
+            {
+                var day = Window.Query(className: "cr-day").ToList()[night - 1];
+                using (var e = PointerEnterEvent.GetPooled()) { e.target = day; day.SendEvent(e); }
+                yield return 5;
+                var tip = Window.Q(className: "cr-tip");
+                Check(tip.resolvedStyle.display == DisplayStyle.Flex && tip.Q<Label>().text.StartsWith($"Night {night},"), $"{night}. gecenin kutusu açılmadı: {tip.Q<Label>().text}");
+                Fits(Window, "stats_tip_" + night);
+                using (var e = PointerLeaveEvent.GetPooled()) { e.target = day; day.SendEvent(e); }
+                yield return 3;
+                Check(tip.resolvedStyle.display == DisplayStyle.None, $"{night}. gecenin kutusu kapanmadı");
+            }
             foreach (var name in new[] { "Cash", "Guests" })
             {
                 Click(Tab(Window, name));

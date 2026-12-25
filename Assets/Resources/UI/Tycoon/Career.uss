@@ -29,6 +29,8 @@
 .cr-day:hover { background-color: rgba(42,38,34,0.12); }
 .cr-night { position: absolute; bottom: -28px; width: 60px; margin: 0 0 0 -30px; padding: 0; font-size: 18px; color: #5E5648; -unity-text-align: middle-center; }
 .cr-place { position: absolute; top: -8px; margin: 0 0 0 8px; padding: 0; font-size: 18px; color: #2A2622; -unity-font-definition: resource("UI/Bitter-Bold"); }
+.cr-tip { position: absolute; max-width: 300px; padding: 8px 12px; border-radius: 8px; background-color: #2A2622; }
+.cr-tip-text { font-size: 18px; margin: 0; padding: 0; color: #F3E9CF; white-space: pre; }
 .cr-marks { flex-direction: row; align-items: center; flex-shrink: 0; height: 24px; margin: 4px 0 0 92px; }
 .cr-mark-name { font-size: 18px; margin: 0 26px 0 0; padding: 0; color: #5E5648; }
 .cr-raid { width: 12px; height: 12px; border-radius: 6px; margin-right: 8px; background-color: #C0332E; }

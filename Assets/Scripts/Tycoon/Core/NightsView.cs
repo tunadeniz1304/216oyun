@@ -20,6 +20,8 @@ namespace Casino.Tycoon
         readonly Show show;
         readonly int first, count;
         readonly float low, high, step;
+        /// Farenin altındaki gecenin yazısı. Kendi kutusudur: oyunda başka ipucu göstericisi yok.
+        readonly VisualElement tip;
 
         public NightGraph(List<NightPast> nights, Show show)
         {
@@ -40,6 +42,22 @@ namespace Casino.Tycoon
             plot.generateVisualContent += c => Draw(c.painter2D, plot.contentRect);
             Days(plot);
             Venues(plot);
+            tip = TycoonHud.Box("cr-tip", plot);
+            tip.Add(Hud.Text("", "cr-tip-text"));
+            Point(null);
+        }
+
+        /// Geceyi anlatan kutuyu gösterir, null gizler. Kutu noktanın üstünü örtmez: çizginin boş yarısında durur.
+        public void Point(NightPast n)
+        {
+            tip.style.display = n == null ? DisplayStyle.None : DisplayStyle.Flex;
+            if (n == null) return;
+            tip.Q<Label>().text = Tip(n);
+            float x = X(n.night), y = Has(n) ? Y(Value(n)) : 0;
+            tip.style.left = x < .5f ? Length.Percent(x * 100 + 1.5f) : StyleKeyword.Auto;
+            tip.style.right = x < .5f ? StyleKeyword.Auto : Length.Percent((1 - x) * 100 + 1.5f);
+            tip.style.top = y > Height / 2 ? 24 : StyleKeyword.Auto;
+            tip.style.bottom = y > Height / 2 ? StyleKeyword.Auto : 6;
         }
 
         bool Has(NightPast n) => show == Show.Profit || n.Known;
@@ -58,7 +76,12 @@ namespace Casino.Tycoon
             for (int night = first; night < first + count; night++)
             {
                 var day = TycoonHud.Box("cr-day", days);
-                if (by.TryGetValue(night, out var n)) { day.pickingMode = PickingMode.Position; day.tooltip = Tip(n); }
+                if (by.TryGetValue(night, out var n))
+                {
+                    day.pickingMode = PickingMode.Position;
+                    day.RegisterCallback<PointerEnterEvent>(_ => Point(n));
+                    day.RegisterCallback<PointerLeaveEvent>(_ => Point(null));
+                }
                 if (every > 1 && night % every != 0) continue;
                 var no = Hud.Text(night.ToString(), "cr-night");
                 no.style.left = Length.Percent(X(night) * 100);
@@ -68,9 +91,9 @@ namespace Casino.Tycoon
 
         public static string Tip(NightPast n)
         {
-            string text = $"Night {n.night}, {VenueDefs.Of(n.tier).name.ToLowerInvariant()}: profit {Lang.Money(n.profit)}";
-            if (n.Known) text += $", {n.guests} {(n.guests == 1 ? "guest" : "guests")}, cash {Lang.Money(n.cash)}";
-            return n.raid ? text + ". Police raid" : text;
+            string text = $"Night {n.night}, {VenueDefs.Of(n.tier).name.ToLowerInvariant()}\nProfit {Lang.Money(n.profit)}";
+            if (n.Known) text += $"\nCash {Lang.Money(n.cash)}\n{n.guests} {(n.guests == 1 ? "guest" : "guests")}";
+            return n.raid ? text + "\nPolice raid" : text;
         }
 
         /// Mekânların adı, kendi bölümünün başında. Dar bölümde yazmaz.

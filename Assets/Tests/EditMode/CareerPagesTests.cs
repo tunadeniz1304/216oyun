@@ -150,8 +150,8 @@ namespace Casino.Tests
 
         [Test] public void A_night_says_what_happened()
         {
-            Assert.AreEqual("Night 23, nightclub: profit $1,245, 64 guests, cash $0. Police raid", NightGraph.Tip(Past(23, 1245, 2, 64, true)));
-            StringAssert.Contains("1 guest,", NightGraph.Tip(Past(1, 5, 1, 1)));
+            Assert.AreEqual("Night 23, nightclub\nProfit $1,245\nCash $0\n64 guests\nPolice raid", NightGraph.Tip(Past(23, 1245, 2, 64, true)));
+            StringAssert.EndsWith("\n1 guest", NightGraph.Tip(Past(1, 5, 1, 1)));
         }
 
         // ---------- insanlar ----------
