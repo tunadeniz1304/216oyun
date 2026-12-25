@@ -11,7 +11,9 @@ namespace Casino.Tycoon
         public const float ProfitStep = 1000, CalmNight = 3;                   // her $1.000 kâra 1 ısı; sakin gece −3
         /// Haksız oyun (#652): o gece oynanan ellerin ortalama kasa payı bu sınırı geçerse her puanı ısı getirir, itibar götürür.
         /// Sınır, ayarı değiştirilmemiş oyunların hepsinin üstündedir: yalnız payı bilerek yükselten öder.
-        public const float UnfairFrom = .1f, UnfairHeat = 1, UnfairReputation = .4f;
+        public const float UnfairFrom = .1f;
+        /// Puan başına, mekâna göre. Arka odada kimsenin umurunda değildir: orada itibar düşseydi oyuncu 2. mekâna hiç geçemezdi (#652'de ölçüldü).
+        public static readonly float[] UnfairHeat = { 0, .5f, 1 }, UnfairReputation = { 0, .1f, .5f };
         public const string Unfair = "Unfair games";
         /// Sınırın kaç puan üstünde? .14 pay: 4.
         public static float UnfairPoints(float edge) => Mathf.Max(0, (edge - UnfairFrom) * 100);
@@ -111,10 +113,11 @@ namespace Casino.Tycoon
             G.Add(Stat.Heat, G.Find<OldVenues>()?.HeatTonight ?? 0, "Old venue"); // sakin gece sorulduktan sonra: onu bozmaz
             if (!G.ClosedEarly) G.Add(Stat.Heat, Tenth(PoliceNumbers.Venue[venue.tier - 1] * PoliceNumbers.Of(venue.district) * slow), "Police interest");
             G.Add(Stat.Heat, Tenth(Mathf.Max(0, report.Profit) / PoliceNumbers.ProfitStep * slow), "Big profit");
-            if (unfair > 0)
+            float angry = Tenth(unfair * PoliceNumbers.UnfairHeat[venue.tier - 1]), shame = Tenth(unfair * PoliceNumbers.UnfairReputation[venue.tier - 1]);
+            if (angry > 0 || shame > 0)
             {
-                G.Add(Stat.Heat, Tenth(unfair * PoliceNumbers.UnfairHeat), PoliceNumbers.Unfair);
-                G.Add(Stat.Reputation, -Tenth(unfair * PoliceNumbers.UnfairReputation), PoliceNumbers.Unfair);
+                G.Add(Stat.Heat, angry, PoliceNumbers.Unfair);
+                G.Add(Stat.Reputation, -shame, PoliceNumbers.Unfair);
                 report.notes.Add($"Word is out that your games are unfair. The house kept {EdgePanel.Percent(PlayedEdge)} of the bets, people accept {EdgePanel.Percent(PoliceNumbers.UnfairFrom)}.");
             }
             // erken kapatılan gece olay çıksa da sakin sayılır
