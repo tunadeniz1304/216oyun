@@ -124,7 +124,7 @@ namespace Casino.EditorTools
             var mine = Staff.ForceHire(Role.Manager);
             Click(Pin("Back room"));
             yield return Quiet;
-            Check(Root.Query(className: "old-hire").ToList().Count == 4, "kendi müdürümüz listede yok");
+            Check(Texts(MapCard).Any(t => t.StartsWith($"Your {mine.name}, skill")), "kendi müdürümüz listede yok");
             Shot("6_map_closed_own");
             Fits(MapCard, "6_map_closed_own");
             Click(Root.Query(className: "old-hire").ToList()[0]);

@@ -65,8 +65,9 @@ namespace Casino.Tycoon
         /// Müdür adayları. Mekâna göre ödeyeceği maaş: WageAt.
         public IReadOnlyList<Worker> Candidates => G.Find<Staff>()?.Pool(Role.Manager) ?? Array.Empty<Worker>();
         public static Worker ManagerOf(VenueData v) => v.people.Find(w => w.Role == Role.Manager);
+        /// Müdür işlettiği mekânın maaşını alır, işe alındığı mekânınkini değil (#592).
         public static int WageAt(VenueData v, Worker manager) =>
-            v.tier == 1 ? Mathf.RoundToInt(manager.wage * OldVenueNumbers.FirstVenueWage) : manager.wage;
+            Mathf.RoundToInt(StaffTuning.Wage(Role.Manager, manager.skill, v.tier) * (v.tier == 1 ? OldVenueNumbers.FirstVenueWage : 1));
 
         public OldVenue Of(int tier) => Data.venues.Find(x => x.tier == tier);
         OldVenue Record(VenueData v)
@@ -252,7 +253,7 @@ namespace Casino.Tycoon
                 r.night = G.Night;
                 int net = r.earned - r.cost;
                 G.Add(Stat.Cash, net, v.name);
-                r.losses = manager == null || net < 0 ? r.losses + 1 : 0;
+                r.losses = net < 0 ? r.losses + 1 : 0; // binası bizimse kapalı mekân bir şey yitirmez, sorusu da gelmez (#592)
                 if (r.losses > 0 && r.losses % OldVenueNumbers.Losses == 0) r.ask = true;
                 if (manager == null) continue;
 
@@ -266,7 +267,12 @@ namespace Casino.Tycoon
         /// Kasa ekside: müdür küser, zaten en küskünse ayrılır.
         static void Unhappy(VenueData v, Worker manager, NightReport report)
         {
-            if (manager.loyalty > 1) { manager.loyalty--; return; }
+            if (manager.loyalty > 1)
+            {
+                manager.loyalty--;
+                report.notes.Add($"{manager.name} at the {v.name.ToLowerInvariant()} lost loyalty, now {manager.loyalty} of {StaffTuning.MaxLevel}. The till was empty.");
+                return;
+            }
             v.people.Remove(manager);
             report.notes.Add($"{manager.name} quit. The {v.name.ToLowerInvariant()} is closed.");
         }
