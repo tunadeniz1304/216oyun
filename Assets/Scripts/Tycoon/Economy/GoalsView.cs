@@ -248,7 +248,7 @@ namespace Casino.Tycoon
             string name = grand ? "grand gala" : late.IsClub ? "club gala" : "gala", fee = Lang.Money(late.FeeOf(grand));
             string why = late.WhyNotGala(grand);
             bool ask = late.GalaAsked(grand);
-            var btn = Hud.Btn(Ico.Star, ask ? $"Sure? Host {name} {fee}" : $"Host {name} ({fee})", () =>
+            var btn = Hud.Btn(ask ? null : Ico.Star, ask ? $"Sure? Host {name} {fee}" : $"Host {name} ({fee})", () =>
             {
                 if (late.WhyNotGala(grand) is { } w) { Sfx.Play("no"); Hud.I.Toast(w); }
                 else if (late.PressGala(grand)) { Sfx.Play("cash"); Hud.I.Toast($"{late.GalaTitle} booked", true); }
