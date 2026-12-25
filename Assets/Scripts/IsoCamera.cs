@@ -44,7 +44,7 @@ namespace Casino
                 if ((m.middleButton.wasPressedThisFrame || m.rightButton.wasPressedThisFrame) && !ui) { dragging = true; grab = Ground(m.position.ReadValue(), size); }
                 if (dragging) { if (m.middleButton.isPressed || m.rightButton.isPressed) target += grab - Ground(m.position.ReadValue(), size); else dragging = false; }
             }
-            if (kb != null && !kb.ctrlKey.isPressed && !Tycoon.PauseMenu.On)
+            if (kb != null && !kb.ctrlKey.isPressed && !Tycoon.PauseMenu.On && !(Hud.I && Hud.I.Typing))
             {
                 var d = Vector2.zero; if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) d.x--; if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) d.x++; if (kb.wKey.isPressed || kb.upArrowKey.isPressed) d.y++; if (kb.sKey.isPressed || kb.downArrowKey.isPressed) d.y--;
                 var q = Quaternion.Euler(0, Yaw, 0); target += q * new Vector3(d.x, 0, d.y * 1.6f) * (size * 1.1f * dt);

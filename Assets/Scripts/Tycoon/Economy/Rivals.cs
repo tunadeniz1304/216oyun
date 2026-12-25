@@ -156,7 +156,7 @@ namespace Casino.Tycoon
         public static string Name(District d) => Array.Find(RivalInfo.Waiting, r => r.district == d).name;
         public static District DistrictOf(string key) => (District)Array.IndexOf(keys, key);
         /// Sıralamada yazan ad.
-        public string NameOf(string key) => key == Us ? G.Venue?.name : Name(DistrictOf(key));
+        public string NameOf(string key) => key == Us ? G.Venue?.Shown : Name(DistrictOf(key));
 
         /// Haritadaki güncel sayılar. Sınıfın adıyla aynı olduğu için yalnız arayüzden sorulur.
         IReadOnlyList<RivalInfo> IRivalSource.Rivals => RivalInfo.Waiting.Select(w =>

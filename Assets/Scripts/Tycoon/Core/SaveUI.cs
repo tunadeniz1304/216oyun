@@ -21,7 +21,7 @@ namespace Casino.Tycoon
         public static ReturnSummary Build(Game g)
         {
             int tier = g.Venue?.tier ?? 1;
-            string venue = g.Venue != null ? g.Venue.name : "City map";
+            string venue = g.Venue != null ? g.Venue.Shown : "City map";
             string heading = $"Night {g.Night} / {venue}";
 
             string goalLine;

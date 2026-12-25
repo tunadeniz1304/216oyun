@@ -148,10 +148,14 @@ namespace Casino
         /// Kapının önü: mor halı ve iki yanında kordon. x: dış duvarın dış yüzü.
         public static void Step(MeshKit k, float x) => Step(k, x, Pal.Steel, Pal.WallViolet, Pal.Purple);
         /// post: halının kenarı ve direkler. Kumarhane aynı girişi altın ve kırmızı kurar.
-        internal static void Step(MeshKit k, float x, Pal post, Pal carpet, Pal cord)
+        internal static void Step(MeshKit k, float x, Pal post, Pal carpet, Pal cord, bool rug = true, bool ropes = true)
         {
-            k.Box(V(x - .72f, .006f, 0), V(1.24f, .02f, 2.2f), post, .004f);
-            k.Box(V(x - .72f, .012f, 0), V(1.14f, .02f, 2.1f), carpet, .004f);
+            if (rug)
+            {
+                k.Box(V(x - .72f, .006f, 0), V(1.24f, .02f, 2.2f), post, .004f);
+                k.Box(V(x - .72f, .012f, 0), V(1.14f, .02f, 2.1f), carpet, .004f);
+            }
+            if (!ropes) return;
             foreach (int e in new[] { -1, 1 })
             {
                 foreach (float at in new[] { .3f, 1.3f })

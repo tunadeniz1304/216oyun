@@ -9,12 +9,14 @@ namespace Casino.Tycoon
     public partial class VenueStats
     {
         VisualElement body, upkeep, repairs;
-        bool compactWorks;
+        bool compactWorks, look;
 
         public override void BuildUI(TycoonHud hud)
         {
             hud.MenuButton(Ico.Wrench, "Venue", () => hud.Window("Venue", p =>
             {
+                look = false;
+                Tabs(p[0]);
                 body = TycoonHud.Box("vs-body", TycoonHud.Scroll("vs-scroll", p), true);
                 upkeep = TycoonHud.Box("wear-fund", p, true);
                 repairs = TycoonHud.Box("wear-repair-bar", p, true);
@@ -22,14 +24,32 @@ namespace Casino.Tycoon
                 G.Find<Renovation>()?.Forget();
                 Fill();
             }, "VenueStats"));
-            G.Changed += (_, _, _) => Fill();
+            G.Changed += (_, _, _) => { if (!look) Fill(); }; // görünüş paraya bakmaz, yazılan ad yarım kalmasın
             ZoneView.Attach(hud);
+        }
+
+        /// Pencerenin başlığındaki iki sekme: değerler ile tadilat, mekânın görünüşü (#683).
+        void Tabs(VisualElement head)
+        {
+            var tabs = TycoonHud.Box("vs-tabs", null);
+            head.Insert(1, tabs);
+            VisualElement values = null, looks = null;
+            values = Hud.Btn(null, "Upgrades", () => Show(false), null, "vs-tab");
+            looks = Hud.Btn(null, "Look", () => Show(true), null, "vs-tab");
+            tabs.Add(values);
+            tabs.Add(looks);
+            Mark();
+
+            void Show(bool on) { look = on; Mark(); Fill(); }
+            void Mark() { values.EnableInClassList("on", !look); looks.EnableInClassList("on", look); }
         }
 
         void Fill()
         {
             if (body?.panel == null || G.Venue == null) return;
             body.Clear();
+            upkeep.style.display = repairs.style.display = look ? DisplayStyle.None : DisplayStyle.Flex;
+            if (look) { BrandPanel.Draw(body); return; }
             G.Find<Wear>()?.FundRow(upkeep);
             G.Find<Wear>()?.RepairBar(repairs);
 
