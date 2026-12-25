@@ -17,7 +17,7 @@ namespace Casino.Tycoon
         }
         [Serializable] public class Entry
         {
-            public int night, take, occupancy;
+            public int night, take, occupancy, mood;
             public string closed;
         }
 
@@ -38,6 +38,19 @@ namespace Casino.Tycoon
             if (book.nights.Count > Game.WeekNights) book.nights.RemoveAt(0);
         }
 
+        // Her müşteri masada oynadığı son eldeki keyfiyle bir kez sayılır.
+        readonly Dictionary<int, Dictionary<Guest, float>> moods = new();
+        public override int Order => 1;
+        public override void NightStart()
+        {
+            moods.Clear();
+            if (G.Find<NightShift>()?.Sim is { } sim) sim.Played += (guest, table, _) =>
+            {
+                if (!moods.TryGetValue(table.id, out var at)) moods[table.id] = at = new();
+                at[guest] = guest.mood;
+            };
+        }
+
         public override void NightEnd(NightReport report)
         {
             DropSold();
@@ -47,8 +60,10 @@ namespace Casino.Tycoon
                 var d = G.Venue.hall.items.Find(x => x.id == t.id && x.type == t.type);
                 if (d == null) continue;
                 Record(d, new Entry { night = G.Night, take = t.take, occupancy = t.Occupancy,
+                    mood = moods.TryGetValue(t.id, out var at) ? Math.Max(1, (int)Math.Round(at.Values.Average())) : 0,
                     closed = t.open ? null : G.OutOfUse(d) ?? "Closed" });
             }
+            moods.Clear();
         }
 
         public override void Dev(DevMenu m)
@@ -61,6 +76,7 @@ namespace Casino.Tycoon
                 string Name(Book b) => $"{HouseEdge.Of(b.type).name} #{b.id} {Lang.Money(b.Total)}";
                 return $"Best {Name(sorted.Last())}, worst {Name(sorted.First())}";
             });
+            m.Button("Heat map", () => { if (TycoonHud.I && TycoonHud.I.TryGetComponent<HeatMap>(out var map)) map.Toggle(); });
             m.Button("Fill 7 nights", () =>
             {
                 Data.books.Clear();
@@ -69,7 +85,7 @@ namespace Casino.Tycoon
                     if (HouseEdge.Of(d.type) == null) continue;
                     int occupancy = 15 + Data.books.Count % 3 * 38;
                     for (int i = Game.WeekNights; i > 0; i--)
-                        Record(d, new Entry { night = G.Night - i, take = occupancy * 6 - 160 + i * 10, occupancy = occupancy });
+                        Record(d, new Entry { night = G.Night - i, take = occupancy * 6 - 160 + i * 10, occupancy = occupancy, mood = 20 + occupancy / 2 });
                 }
             });
         }
