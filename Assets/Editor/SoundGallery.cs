@@ -75,7 +75,7 @@ namespace Casino.EditorTools
             Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed());
             while (G.Clock < 32 && G.Phase == Phase.Night) { Clear(); yield return 1; }
             Debug.Log($"SES arka oda, 32 saniye: {Counts}. Müşteri {Crowd.I.Count(Role.Guest)}, uğultu {hum.Loud:0.00}");
-            Check(heard.ContainsKey("card") && heard.ContainsKey("entry"), "kart ya da kapı sesi yok");
+            Check(heard.ContainsKey(HallSounds.SoundOf("hilo")) && heard.ContainsKey("deal") && heard.ContainsKey("entry"), "kart ya da kapı sesi yok");
             Check(hum.Loud > .05f, "gece uğultu yok");
             Check(Volume(hum) > .01f, "uğultu çalmıyor");
             Sfx.Muted = true;
@@ -120,7 +120,7 @@ namespace Casino.EditorTools
             Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed());
             float start = Time.unscaledTime;
             while (G.Clock < 40 && G.Phase == Phase.Night) { Clear(); yield return 1; }
-            int all = heard.Where(x => SoundKit.All.Any(s => s.name == x.Key)).Sum(x => x.Value); // eski jeton sesi ayrı
+            int all = heard.Where(x => SoundKit.All.Any(s => s.name == x.Key) && x.Key != "deal").Sum(x => x.Value); // eski jeton sesi ve dağıtılan kartların hışırtısı ayrı
             Debug.Log($"SES kulüp, 40 saniye: {Counts}. Müşteri {Crowd.I.Count(Role.Guest)}, uğultu {hum.Loud:0.00}, saniyede {all / (Time.unscaledTime - start):0.0} ses");
             foreach (var game in G.Find<NightShift>().Sim.Plan.tables.Where(t => t.hands > 0).Select(t => t.type).Distinct())
                 Check(heard.ContainsKey(HallSounds.SoundOf(game)), game + " sessiz oynandı");

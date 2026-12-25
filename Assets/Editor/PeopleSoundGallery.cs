@@ -75,7 +75,12 @@ namespace Casino.EditorTools
                 if (tier == 2)
                 {
                     for (var e = Listen(tier, "bar", Middle(RoomKind.Bar), 4, 10); e.MoveNext();) yield return e.Current;
-                    Check(Count("shaker") > 0, "barmen duyulmadı");
+                    if (Count("shaker") == 0) // bu arada sipariş gelmediyse galeri verir
+                    {
+                        Check(StaffFloor.Barman() && StaffFloor.Barman().body.Mix(1), "barmen hazırlamadı");
+                        for (var e = Wait(PersonBody.MixSeconds + .3f); e.MoveNext();) yield return e.Current;
+                    }
+                    Check(Count("shaker") > 0 && Count("pour") > 0 && Count("glass") > 0, "barmen duyulmadı: " + Counts());
                 }
                 else
                 {
@@ -125,7 +130,7 @@ namespace Casino.EditorTools
             float start = Time.unscaledTime;
             while (Time.unscaledTime < start + seconds && G.Phase == Phase.Night) { Clear(); yield return 1; }
             float took = Time.unscaledTime - start;
-            int small = heard.Count(h => Small(h.sound)), all = heard.Count(h => SoundKit.All.Any(s => s.name == h.sound)); // eski jeton sesi ayrı
+            int small = heard.Count(h => Small(h.sound)), all = heard.Count(h => SoundKit.All.Any(s => s.name == h.sound) && h.sound != "deal"); // eski jeton sesi ve dağıtılan kartların hışırtısı ayrı
             Debug.Log($"HAREKET {tier}. mekân, {where}, {took:0} saniye, {Crowd.I.Count(Role.Guest)} müşteri: {Counts()}. Saniyede {all / took:0.0} ses, {small / took:0.0} hareket");
             Check(small / took < 1.7f, $"{tier} {where}: hareket sesleri çok sık ({small / took:0.0})");
             Check(all / took < 6.5f, $"{tier} {where}: sesler üst üste biniyor ({all / took:0.0})");
