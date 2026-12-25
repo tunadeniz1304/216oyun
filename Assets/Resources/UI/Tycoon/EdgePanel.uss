@@ -5,4 +5,6 @@
 .edge-say { font-size: 18px; color: #4A5A6A; margin: 3px 0 0 2px; padding: 0; white-space: normal; }
 .edge-card { width: 250px; }
 .edge-line { flex-direction: row; justify-content: space-between; margin-top: 6px; }
+.edge-line.edge-history { flex-wrap: wrap; margin-top: 3px; }
+.edge-history .edge-key { white-space: normal; max-width: 100%; }
 .edge-key { font-size: 18px; margin: 0; padding: 0; }

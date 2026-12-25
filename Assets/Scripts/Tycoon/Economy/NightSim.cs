@@ -35,6 +35,11 @@ namespace Casino.Tycoon
         public float Felt => HouseEdge.Felt(type, edge);
         public bool HasSeat => open && players.Count < seats;
 
+        // Boş geçen adımlar da gecenin ortalamasına girer.
+        int taken, capacity;
+        internal void CountSeats() { taken += players.Count; capacity += seats; }
+        public int Occupancy => capacity > 0 ? (int)Math.Round(100.0 * taken / capacity) : 0;
+
         /// Bir el oynanır, kasanın kazancı döner. Beceriksiz krupiye kasanın payından yedirir.
         public int Hand(int bet, Random dice)
         {
@@ -123,6 +128,7 @@ namespace Casino.Tycoon
         {
             Time += Step; LetIn();
             foreach (var g in Inside.ToArray()) if (g.why == Leave.None) Live(g);
+            foreach (var t in Plan.tables) t.CountSeats();
         }
 
         void LetIn() { while (coming.Count > 0 && coming[0].arrive <= Time) { var g = coming[0]; coming.RemoveAt(0); Guests.Add(g); Inside.Add(g); Arrived?.Invoke(g); } }
