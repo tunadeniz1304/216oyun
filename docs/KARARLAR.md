@@ -150,6 +150,7 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 - **Müdür yoksa eski mekân satılır.** DECISIONS D-12'deki gibi, bedelinin %60'ına.
 - **Maaş ödenmezse sadakat düşer.** MASTER'da moral de düşüyordu, moral rafta.
 - **Turist kafileleri 2. mekânla açılır.** MASTER'da "itibar 50" hedefinin ödülüydü, o hedef kalktı.
+- **Balina haberi gece sonunda çıkar** (#644): balina oynayıp memnun ayrıldıysa. Küstüyse haber sonraki memnun balinanındır.
 - **Pazarlık itibara bağlıdır.** MASTER'da Karizma puanına bağlıydı. Tutmazsa bedeli vardır (#418): ev sahibi %20 yerine %30 zam yapar, çete harcı yarısı kadar artırır.
 - **Zam uzun, bonus kısa vadelidir** (#645). Zam her gece ödenir, sadakati 1 artırır ve ilk seferde 10 gece yeni istek gelmez. Bonus bir kez 2 gecelik maaştır, sadakat vermez, 6 gece sonra yeniden istenebilir. Hasan Amca'yı işe almak güveni yalnız ilk seferde artırır.
 - **Vergi müfettişine rüşvet %70 tutar** (#418). Tutmazsa rüşvet geri gelir, ceza ve 8 ısı kalır. Parası olmayana da ceza kesilir, kasa eksiye düşer (#402).

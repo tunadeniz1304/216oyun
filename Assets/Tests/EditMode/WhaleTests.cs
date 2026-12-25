@@ -293,7 +293,7 @@ namespace Casino.Tests
             Assert.That(owed / bet, Is.InRange(1, 8));
             StringAssert.Contains(Lang.Money(owed), events.Card.line);
             StringAssert.Contains("whale", events.Card.line);
-            StringAssert.Contains("table", events.Card.choices.Find(c => c.key == "broken").label);
+            StringAssert.Contains("dealer", events.Card.choices.Find(c => c.key == "broken").label);
             Assert.AreEqual(0, Night.Unpaid, "daha belli değil");
         }
 
@@ -316,7 +316,7 @@ namespace Casino.Tests
             Assert.AreEqual(WhaleNumbers.Reputation, Lines(Whales.Pleased, Stat.Reputation));
         }
 
-        [Test] public void Saying_the_table_was_broken_sends_him_away_angry()
+        [Test] public void Saying_the_dealer_miscounted_sends_him_away_angry()
         {
             var who = CannotPay();
             float trust = Trust, reputation = Reputation;

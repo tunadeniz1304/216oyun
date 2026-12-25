@@ -253,7 +253,7 @@ namespace Casino.Tycoon
                      "Another week, another coach! My people are hungry for fun, so make me an offer.",
                      "We have seen the harbour and the old tower. Now they want to see your tables."),
                 Opt("discount", "Give a group discount", "The group pours in, cheerful and loud, waving their discount slips."),
-                Opt("edge", "Raise the house edge", "The tables take a bigger cut tonight. The tourists take the story home.")),
+                Opt("edge", "Raise the house edge", "Every game takes a bigger cut tonight. The tourists take the story home.")),
 
             // 7. Yeraltı ve borç
             Card("7.1", "Protection money", Speaker.Gang,
