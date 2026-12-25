@@ -38,8 +38,8 @@ namespace Casino.Tycoon
         /// Kaçıncı saniyede gelecek? -1: bu gece gelmeyecek ya da geldi.
         float due = -1;
 
-        /// Bu masada oynar mı?
-        public static bool Likes(GameTable t) => t.vip && t.edge * 100 <= NightNumbers.Of(GuestType.Whale).tolerance + .01f;
+        /// Bu masada oynar mı? Kasanın gerçek payına değil, kendi hissettiğine bakar (#641).
+        public static bool Likes(GameTable t) => t.vip && !NightNumbers.Of(GuestType.Whale).Minds(t.Felt);
 
         /// Bu gece gelme şansı. Masası olmayan mekâna şansı tutsa da gelmez.
         public float Chance => G.Venue?.tier != WhaleNumbers.Tier || G.Trust == TrustLevel.Low ? 0
@@ -118,7 +118,7 @@ namespace Casino.Tycoon
         public override void ItemPanel(ItemData d, VisualElement panel)
         {
             if (G.Venue?.tier != WhaleNumbers.Tier || !VipRoom.Holds(d)) return;
-            var line = Hud.Text($"A whale sits here if the house keeps {NightNumbers.Of(GuestType.Whale).tolerance}% or less and guests trust you.", "vs-adds");
+            var line = Hud.Text($"A whale sits here if guests feel {NightNumbers.Of(GuestType.Whale).tolerance}% or less and trust you.", "vs-adds");
             line.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/VenueStats"));
             panel.Add(line);
         }

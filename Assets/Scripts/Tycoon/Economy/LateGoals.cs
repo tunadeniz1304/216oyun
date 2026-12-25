@@ -73,7 +73,7 @@ namespace Casino.Tycoon
         public static readonly string GalaAbout =
             $"${LateGoalNumbers.GalaCover} entry, {(LateGoalNumbers.GalaDemand - 1) * 100:0}% more guests, {LateGoalNumbers.GalaVips} more VIPs, drinks {(LateGoalNumbers.GalaDrinks - 1) * 100:0}% more. " +
             $"Appeal +{LateGoalNumbers.GalaAppeal}, Reputation +{LateGoalNumbers.GalaReputation}, heat -{LateGoalNumbers.GalaHeatDrop}, heat gain x{LateGoalNumbers.GalaHeatTimes.ToString("0.#", CultureInfo.InvariantCulture)}. " +
-            $"Whale visits if a VIP table ({NightNumbers.Of(GuestType.Whale).tolerance:0}% edge or less) is open.";
+            $"Whale visits if a VIP table (guests feel {NightNumbers.Of(GuestType.Whale).tolerance:0}% edge or less) is open.";
 
         /// Kulüp galası: balina sözü vermez.
         public static readonly string ClubGalaAbout =

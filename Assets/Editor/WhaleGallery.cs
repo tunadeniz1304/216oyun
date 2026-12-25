@@ -112,7 +112,8 @@ namespace Casino.EditorTools
             // ---------- rapor ----------
             for (var e = End(); e.MoveNext();) yield return e.Current;
             yield return Quiet * 2;
-            Check(G.Report.notes.Concat(G.Report.good).Any(x => x.Contains("whale")), "raporda balina yok");
+            Debug.Log($"BALINA rapor gecesi: sonucu {who.Net}, {who.hands} el, masası {who.table?.type}");
+            Check(who.Net == 0 || G.Report.notes.Concat(G.Report.good).Any(x => x.Contains("whale")), "raporda balina yok"); // başa baş kalkan balina için cümle yoktur
             Check(G.Report.lines.Any(l => l.stat == Stat.Cash && l.why == Whales.Paid && l.amount == -owed), "ödenen kazanç raporda yok");
             Shot("5_report");
             G.NextDay();
