@@ -88,6 +88,19 @@ namespace Casino.Tycoon
             return Rect.MinMaxRect(r.xMin + .35f, r.yMin + .35f, Platform(z).front - .35f, r.yMax - .7f);
         }
 
+        /// Seyircilerin arası, metre.
+        public const float SpotSpace = .62f;
+        /// Seyircinin durduğu yerler, sahneye en yakından: sıralar şaşırtmalıdır, arkadaki öndekinin omzundan bakar.
+        public static List<Vector2> Spots(RoomZone z)
+        {
+            var r = Audience(z);
+            var list = new List<Vector2>();
+            int rows = Mathf.FloorToInt(Mathf.Max(0, r.width) / (SpotSpace * .87f)) + 1;
+            for (int i = 0; i < rows && r.width > 0; i++)
+                for (float y = r.yMin + (i % 2) * SpotSpace / 2; y <= r.yMax + .001f; y += SpotSpace) list.Add(new Vector2(r.xMax - i * SpotSpace * .87f, y));
+            return list;
+        }
+
         /// Yeni alınan odayla gelen takım, salonun sıradaki numaralarıyla. Salona Rooms ekler.
         internal static List<ItemData> Delivery(LayoutData hall, RoomZone z)
         {
