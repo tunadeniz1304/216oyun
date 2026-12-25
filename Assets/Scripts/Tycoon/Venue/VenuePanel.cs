@@ -8,7 +8,7 @@ namespace Casino.Tycoon
     /// Mekân penceresi: solda beş değer, sağda beş tadilat, altta bakım fonu (Wear). Bir tadilat alınınca soldaki sayı hemen değişir.
     public partial class VenueStats
     {
-        VisualElement body, upkeep;
+        VisualElement body, upkeep, repairs;
 
         public override void BuildUI(TycoonHud hud)
         {
@@ -16,6 +16,8 @@ namespace Casino.Tycoon
             {
                 body = TycoonHud.Box("vs-body", p, true);
                 upkeep = TycoonHud.Box("wear-fund", p, true);
+                repairs = TycoonHud.Box("wear-repair-bar", p, true);
+                G.Find<Wear>()?.ForgetAll();
                 G.Find<Renovation>()?.Forget();
                 Fill();
             }, "VenueStats"));
@@ -28,6 +30,7 @@ namespace Casino.Tycoon
             if (body?.panel == null || G.Venue == null) return;
             body.Clear();
             G.Find<Wear>()?.FundRow(upkeep);
+            G.Find<Wear>()?.RepairBar(repairs);
 
             var left = TycoonHud.Box("vs-values", body);
             foreach (var v in Five) Value(left, v);
@@ -116,6 +119,7 @@ namespace Casino.Tycoon
 
         void Click(Renovation works, RenovationDef r)
         {
+            G.Find<Wear>()?.ForgetAll();
             if (works.WhyNot(r) is { } why) { Sfx.Play("no"); Hud.I.Toast(why); return; }
             if (!works.Press(r)) { Fill(); return; }
             Sfx.Play("place");

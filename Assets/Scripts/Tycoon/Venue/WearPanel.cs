@@ -78,6 +78,70 @@ namespace Casino.Tycoon
             Hud.I.Toast($"The {ItemNames.InText(d)} is like new", true);
         }
 
+        /// Toplu tamir geri alınmaz: ilk basış toplam bedeliyle sorar, ikinci basış öder. Sayı ya da bedel değiştiyse yeniden sorar.
+        (int count, int price) askedAll;
+        VisualElement lastRepairBar;
+        public bool AskedAll => askedAll.count > 0 && askedAll == (Repairable().Count, RepairAllPrice());
+        public void ForgetAll() => askedAll = (0, 0);
+        /// > 0: tamir edilen eşya sayısı. 0: soruldu (AskedAll) ya da yapılamıyor (WhyNotRepairAll).
+        public int PressAll()
+        {
+            var list = Repairable();
+            int price = RepairAllPrice();
+            bool sure = list.Count > 0 && askedAll == (list.Count, price);
+            ForgetAll();
+            if (WhyNotRepairAll() != null) return 0;
+            if (sure) return RepairAll();
+            askedAll = (list.Count, price);
+            return 0;
+        }
+
+        /// Mekân penceresinin altında toplu tamir çubuğu: yerleşmiş teknisyen yokken bozuk veya yıpranmış eşyaları tek seferde onarır.
+        public void RepairBar(VisualElement bar)
+        {
+            if (bar == null) return;
+            lastRepairBar = bar;
+            bar.Clear();
+            if (!bar.styleSheets.Contains(Resources.Load<StyleSheet>(Uss))) bar.styleSheets.Add(Resources.Load<StyleSheet>(Uss));
+            var list = HasTechnician ? null : Repairable();
+            if (list == null || list.Count == 0)
+            {
+                ForgetAll();
+                bar.style.display = DisplayStyle.None;
+                return;
+            }
+            bar.style.display = DisplayStyle.Flex;
+            int broken = list.Count(IsBroken), worn = list.Count - broken, price = RepairAllPrice();
+            string info = broken > 0 && worn > 0 ? $"{broken} broken, {worn} worn"
+                : broken > 0 ? (broken == 1 ? "1 broken item" : $"{broken} broken items")
+                : (worn == 1 ? "1 worn item" : $"{worn} worn items");
+            bar.Add(Hud.Text(info, "wear-repair-info"));
+
+            bool ask = AskedAll;
+            string why = WhyNotRepairAll();
+            System.Action act = () => ClickAll(bar);
+            var btn = Hud.Btn(Ico.Wrench, ask ? $"Pay {Lang.Money(price)}?" : $"Repair all ({Lang.Money(price)})", act, null, "wear-repair wear-repair-all");
+            btn.userData = act;
+            btn.EnableInClassList("ask", ask);
+            btn.EnableInClassList("off", why != null);
+            bar.Add(btn);
+        }
+
+        void ClickAll(VisualElement bar)
+        {
+            int done = PressAll();
+            if (done == 0)
+            {
+                if (!AskedAll) { Sfx.Play("no"); Hud.I?.Toast(WhyNotRepairAll() ?? "Not possible now"); return; }
+                Sfx.Play("click");
+                RepairBar(bar);
+                return;
+            }
+            Sfx.Play("place");
+            Hud.I?.Toast(done == 1 ? "Repaired 1 item" : $"Repaired {done} items", true);
+            RepairBar(bar);
+        }
+
         // ---------- bakım fonu ----------
         /// Mekân penceresinin altındaki satır: ne kadar ödeneceği ve arızaya etkisi.
         public void FundRow(VisualElement row)
@@ -100,6 +164,8 @@ namespace Casino.Tycoon
                 o.RegisterCallback<ClickEvent>(_ =>
                 {
                     if (SetFund(level) is { } why) { Sfx.Play("no"); Hud.I.Toast(why); return; }
+                    ForgetAll();
+                    if (lastRepairBar != null) RepairBar(lastRepairBar);
                     Sfx.Play("click");
                     FundRow(row);
                 });

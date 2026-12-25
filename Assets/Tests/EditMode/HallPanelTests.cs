@@ -94,8 +94,8 @@ namespace Casino.Tests
             }
         }
 
-        /// Lavabo klozet olmaz, kamera dönmez, masanın oturması yerinde kalır. Slotun oyunu kopyalanır (#541, ApplyAllTests).
-        [TestCase("wc", 1)] [TestCase("camera", 2)] [TestCase("roulette", 1)] [TestCase("crate", 2)] [TestCase("plant", 1)]
+        /// Lavabo klozet olmaz, kamera dönmez. Bitki/kasa türü ve masanın oturması kopyalanır (#598).
+        [TestCase("wc", 1)] [TestCase("camera", 2)]
         public void Other_options_stay_with_their_item(string type, int variant)
         {
             Hall(type, type);

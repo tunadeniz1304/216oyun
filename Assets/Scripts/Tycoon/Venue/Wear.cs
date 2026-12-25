@@ -26,12 +26,13 @@ namespace Casino.Tycoon
         public const float TechnicianPerSkill = .12f;
         /// Öneri: teknisyenin tamir süresi, 1 ve 5 yetenekle.
         public const float SlowRepair = 5, FastRepair = 2.5f;
-        /// Öneri: bakım fonu. Yavaşlattığı yıpranma, tamir bedelinden ödenen paya yakın tasarruf ettirir: puan başına fiyatın binde ikisi.
+        /// Öneri: bakım fonu. Tekil tamirde puan başına fiyatın %0,20'si ödenir. Fon her seviyede puan başına daha ucuza gelsin diye
+        /// pay, yavaşlattığı yıpranma puanı başına tekil tamirin altında kalır (Basic %0,15, Full %0,125).
         public static readonly FundLevel[] Fund =
         {
             new() { name = "None", share = 0, times = 1, wear = PerNight },
-            new() { name = "Basic", share = .0025f, times = .6f, wear = PerNight - 1 },
-            new() { name = "Full", share = .005f, times = .3f, wear = PerNight - 2 },
+            new() { name = "Basic", share = .0015f, times = .6f, wear = PerNight - 1 },
+            new() { name = "Full", share = .0025f, times = .3f, wear = PerNight - 2 },
         };
     }
 
@@ -101,6 +102,52 @@ namespace Casino.Tycoon
             else Mend(d);
             G.Add(Stat.Cash, -price, "Repairs");
             return true;
+        }
+
+        /// Tamir bekleyen bozuk ya da yıpranmış eşyalar. Yerleşmiş teknisyen bozukları bedava onardığı için o varsa bozuklar hariç tutulur.
+        public List<ItemData> Repairable()
+        {
+            var list = new List<ItemData>();
+            if (Hall == null) return list;
+            bool tech = HasTechnician;
+            foreach (var d in Hall.items)
+            {
+                if (!ItemStats.Breaks(d.type)) continue;
+                bool broken = IsBroken(d);
+                if (broken && tech) continue;
+                if (broken || Durability(d) < 100) list.Add(d);
+            }
+            return list;
+        }
+
+        /// Toplu tamirin toplam bedeli.
+        public int RepairAllPrice() => RepairAllPrice(Repairable());
+        static int RepairAllPrice(List<ItemData> list) { int total = 0; foreach (var d in list) total += RepairPrice(d); return total; }
+
+        /// Gündüz toplu tamir neden yapılamıyor? Yapılabiliyorsa null.
+        public string WhyNotRepairAll()
+        {
+            if (G.Phase != Phase.Day) return "Only by day";
+            if (G.Find<FirstNight>()?.Guiding == true) return FirstNight.Later;
+            var list = Repairable();
+            if (list.Count == 0) return "Nothing to repair";
+            int price = RepairAllPrice(list);
+            return G.Cash < price ? $"{Lang.Money(price - G.Cash)} short" : null;
+        }
+
+        /// Bozuk ve yıpranmış tüm eşyaları tek seferde tamir eder. Geri alma geçmişi korunur, tamir geri alınmaz. Tamir edilen eşya sayısını döner.
+        public int RepairAll()
+        {
+            if (WhyNotRepairAll() != null) return 0;
+            var list = Repairable();
+            int price = RepairAllPrice(list);
+            var ids = new HashSet<int>();
+            foreach (var d in list) ids.Add(d.id);
+            if (BuildController.I) BuildController.I.Cancel();
+            if (World.I && World.I.data == Hall) World.I.Extend(l => { foreach (var old in l.items) if (ids.Contains(old.id)) Mend(old); });
+            else foreach (var d in list) Mend(d);
+            G.Add(Stat.Cash, -price, "Repairs");
+            return list.Count;
         }
 
         static void Mend(ItemData d)
@@ -266,6 +313,7 @@ namespace Casino.Tycoon
             void Set(int left) { if (Hall == null) return; foreach (var d in Hall.items) if (ItemStats.Breaks(d.type)) d.wear = 100 - left; Refresh(); }
             m.Button("Wear everything to 20", () => Set(20));
             m.Button("Everything like new", () => { if (Hall != null) foreach (var d in Hall.items) Mend(d); Refresh(); });
+            m.Button("Repair all", () => { if (WhyNotRepairAll() is { } why) { Hud.I?.Toast(why); return; } int n = RepairAll(); Hud.I?.Toast(n == 1 ? "Repaired 1 item" : $"Repaired {n} items", true); });
             m.Row("Breakdown chance", () => "x" + VenueStats.Number(G.Value(Mod.Breakdown)));
             m.Row("Most worn", () => Worst(d => true) is { } d ? $"{ItemNames.InText(d)} {Durability(d)}%" : "-");
         }
