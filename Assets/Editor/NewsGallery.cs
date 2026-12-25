@@ -93,6 +93,11 @@ namespace Casino.EditorTools
                 yield return 40;
             }
 
+            // ---------- banka ve Rıza aynı sabah gelirse (#591) ----------
+            Stage.Play(Moments.Seizure(new[] { Lender.Bank, Lender.Shark }));
+            for (var e = Watch("seizure_both"); e.MoveNext();) yield return e.Current;
+            yield return 40;
+
             // ---------- tıklayınca ve Esc ile geçilir ----------
             Stage.Play(Moments.All[5].make());
             for (var e = Wait(1); e.MoveNext();) yield return e.Current;
