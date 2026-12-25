@@ -1,0 +1,12 @@
+/* Zemin işaretleri: F1 ikon seti penceresi, örnek çerçeveler ve ikon tablası. */
+
+.fs-scroll { width: 960px; max-height: 660px; flex-shrink: 1; }
+.fs-heading { font-size: 21px; color: #1F2D3B; margin: 14px 0 10px 0; padding: 0; }
+.fs-frames { flex-direction: row; flex-wrap: wrap; align-items: flex-start; }
+.fs-badge { width: 150px; align-items: center; margin: 0 10px 12px 0; }
+.fs-mark { width: 58px; height: 58px; align-items: center; justify-content: center; color: #22303F; overflow: visible; }
+.fs-count { position: absolute; right: -6px; top: -6px; min-width: 26px; height: 26px; padding: 0 5px; margin: 0; border-radius: 13px; background-color: #22303F; color: #FFFFFF; font-size: 18px; -unity-text-align: middle-center; }
+.fs-badge-name { font-size: 18px; color: #22303F; margin: 6px 0 0 0; padding: 0; -unity-text-align: middle-center; }
+.fs-grid { flex-direction: row; flex-wrap: wrap; }
+.fs-icon { width: 104px; align-items: center; margin: 0 8px 10px 0; padding: 10px 4px 8px 4px; border-radius: 10px; border-width: 2px; border-color: #DCE2E8; background-color: #FAFBFC; }
+.fs-icon-name { font-size: 18px; color: #324252; margin: 6px 0 0 0; padding: 0; -unity-text-align: middle-center; white-space: normal; }
