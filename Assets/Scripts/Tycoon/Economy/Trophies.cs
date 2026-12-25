@@ -7,15 +7,18 @@ namespace Casino.Tycoon
     public static class Trophies
     {
         public const string Cup = "trophycup", Whale = "trophywhale", Key = "trophykey";
+        /// Rozet çerçevesi (Badges): hedefin değil, 60 geceyi bitirmenin ödülü.
+        public const string Board = "badgeboard";
         public const string Only = "There is only one of these", Stays = "You earned this. Move it instead.", NoSpace = "Clear some wall for your trophy";
 
-        public static bool Is(string item) => Array.Exists(Goals.All, g => g.trophy == item && item != null);
+        public static bool Is(string item) => item == Board || Array.Exists(Goals.All, g => g.trophy == item && item != null);
 
         /// Sıradaki asılacak kupa, yoksa null.
         public static string Waiting(Game g)
         {
             if (g?.Venue?.hall is not { } hall || g.Find<Goals>() is not { } goals) return null;
             foreach (var x in Goals.All) if (x.trophy != null && goals.IsDone(x.key) && !hall.items.Exists(i => i.type == x.trophy)) return x.trophy;
+            if (g.Find<CareerBook>()?.Data.badges.Count > 0 && !hall.items.Exists(i => i.type == Board)) return Board;
             return null;
         }
 

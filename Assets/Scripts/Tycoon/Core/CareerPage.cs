@@ -21,7 +21,7 @@ namespace Casino.Tycoon
             var reason = Hud.Text(s.reason, "cr-reason");
             reason.EnableInClassList("lost", s.lost);
             body.Add(reason);
-            Fill(body, s);
+            Pages(body, s, g);
 
             var buttons = TycoonHud.Box("cr-buttons", body);
             if (!s.lost) buttons.Add(Hud.Btn(null, "Keep playing", g.KeepPlaying, null, "paper-btn cr-keep"));
@@ -29,13 +29,67 @@ namespace Casino.Tycoon
             buttons.Add(Hud.Btn(null, "Main menu", GameRunner.I.ToMenu, null, "paper-btn cr-menu"));
         }
 
-        public static void Open(TycoonHud hud, CareerSheet s) => hud.Window("Career so far", p =>
+        public static void Open(TycoonHud hud, CareerSheet s, Game g) => hud.Window("Career so far", p =>
         {
             Styles(p);
             p.AddToClassList("career-window");
             p.Add(Hud.Text(s.title, "cr-boss"));
-            Fill(p, s);
+            Pages(p, s, g);
         });
+
+        /// Gecelerin çizgisi tek başına: gündüz sol menüden açılır.
+        public static void OpenNights(TycoonHud hud, Game g) => hud.Window("Stats", p =>
+        {
+            Styles(p);
+            p.AddToClassList("career-window");
+            NightsView.Fill(TycoonHud.Box("cr-page", p), g.Find<CareerBook>().Data.nights);
+        });
+
+        /// Özetin üç sayfası. Rozetler 60 geceyi bitirene verilir, kaybedilen oyunda sayfası yoktur.
+        static void Pages(VisualElement body, CareerSheet s, Game g)
+        {
+            var tabs = TycoonHud.Box("cr-tabs", body);
+            var page = TycoonHud.Box("cr-page", body);
+            var book = g.Find<CareerBook>();
+            void Show(int which)
+            {
+                tabs.Clear();
+                page.Clear();
+                tabs.Add(Tab("Summary", which == 0, () => Show(0)));
+                tabs.Add(Tab("Nights", which == 1, () => Show(1)));
+                if (!s.lost) tabs.Add(Tab($"Badges {book.Data.badges.Count}/{Badges.All.Length}", which == 2, () => Show(2)));
+                if (which == 0) Fill(page, s);
+                else if (which == 1) NightsView.Fill(page, book.Data.nights);
+                else BadgePage(page, book);
+            }
+            if (book != null) Show(0);
+            else Fill(page, s);
+        }
+
+        internal static VisualElement Tab(string name, bool on, System.Action pick)
+        {
+            var b = Hud.Btn(null, name, pick, null, "cr-tab");
+            b.EnableInClassList("on", on);
+            return b;
+        }
+
+        static void BadgePage(VisualElement page, CareerBook book)
+        {
+            page.Add(Hud.Text(book.Data.badges.Count == 0 ? "No badge yet. Another game, another chance." : "Your badges hang in a frame on your wall.", "cr-words"));
+            var grid = TycoonHud.Box("cr-badges", page);
+            foreach (var b in Badges.All)
+            {
+                bool earned = book.Data.badges.Contains(b.key);
+                var card = TycoonHud.Box("cr-badge", grid);
+                card.EnableInClassList("earned", earned);
+                var medal = TycoonHud.Box("cr-medal", card);
+                if (earned) medal.style.backgroundColor = Palette.Get(b.colour);
+                medal.Add(new Icon(earned ? b.icon : Ico.Lock, 30));
+                var words = TycoonHud.Box("cr-badge-words", card);
+                words.Add(Hud.Text(b.name, "cr-badge-name"));
+                words.Add(Hud.Text(b.how, "cr-badge-how"));
+            }
+        }
 
         static void Styles(VisualElement e)
         {
@@ -68,6 +122,7 @@ namespace Casino.Tycoon
             right.Add(Hud.Text("Biggest moment", "rp-part"));
             right.Add(Hud.Text(s.moment, "cr-moment"));
             if (s.momentNight > 0) right.Add(Hud.Text($"Night {s.momentNight}", "rp-why"));
+            Part(right, "People", s.people);
             Part(right, "In numbers", s.numbers);
         }
 
