@@ -228,6 +228,49 @@ namespace Casino.EditorTools
             Fits(Card, "16_card_show sonuç");
         }
 
+        // ---------- etkisi düğmede yazan kartlar (#643) ----------
+        /// 8.1, 8.2, 8.3 ve 8.6: 2. ve 3. mekânda, iki yazı boyunda. Resimler Builds/rival_effects_*.png.
+        [MenuItem("Casino/Rakip Kartları Galerisi")]
+        public static void RunCards() => PlayGallery.Run("RAKIP KART", WalkCards);
+
+        static IEnumerator WalkCards()
+        {
+            CheckText = KeepCard = true;
+            GameRunner.I.StartNew();
+            yield return 10;
+            G.Core.seed = 7;
+            foreach (int tier in new[] { 2, 3 })
+            {
+                Close();
+                Clear();
+                Check(G.Find<Moving>().Jump(tier) is not { } why, $"{tier}. mekâna geçilemedi");
+                while (VenueIntro.Playing) { IntroStage.I.Skip(); yield return 1; }
+                yield return 200; // unvan uyarısı kaybolsun
+                G.Set(Stat.Cash, 50000, "Test");
+                Staff.AddSkill(Staff.ForceHire(Role.Dealer), 4);
+                foreach (var id in new[] { "8.1", "8.2", "8.3", "8.6" })
+                {
+                    Clear();
+                    Close();
+                    yield return 5;
+                    Check(Events.Try(id) == null, id + " açılmadı");
+                    foreach (var size in new[] { TextSize.Normal, TextSize.Large })
+                    {
+                        var old = Settings.Text;
+                        Settings.Text = size;
+                        yield return Quiet;
+                        string shot = $"effects_{tier}_{id.Replace('.', '_')}_{size}".ToLowerInvariant();
+                        Shot(shot);
+                        Fits(Card, shot);
+                        foreach (var l in Card.Query<Label>(className: "ev-choice-text").ToList())
+                            Debug.Log($"RAKIP KART {shot}: {l.contentRect.height / l.resolvedStyle.fontSize:0.0} boy \"{l.text}\"");
+                        Settings.Text = old;
+                    }
+                }
+            }
+            CheckText = false;
+        }
+
         // ---------- yardımcılar ----------
         /// Geceyi ekransız geçer, sabahın kartlarını cevaplar. extra: o gece kasaya fazladan giren para.
         static IEnumerator Night(int extra)
