@@ -389,7 +389,9 @@ namespace Casino.Tycoon
             {
                 nextFit = Time.unscaledTime + .25f;
                 lastTarget = target;
-                var (at, bubble, stem) = Fit(target, size, new Rect(Vector2.zero, layer.layout.size), Solids());
+                // iki kart birlikte çerçeveliyken ok ilkini gösterir, aradaki boşluğu değil
+                var aim = Seen(cue.also) != null ? layer.WorldToLocal(cue.at.worldBound) : target;
+                var (at, bubble, stem) = Fit(aim, size, new Rect(Vector2.zero, layer.layout.size), Solids());
                 facing = at;
                 say.style.left = bubble.x;
                 say.style.top = bubble.y;
