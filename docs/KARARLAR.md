@@ -168,7 +168,8 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 - **8.2 söylentisini bulunduğumuz mahallenin rakibi çıkarır** (#643): 2. mekânda Kadife Kulüp, 3. mekânda Altın Saray. Karşı söylenti de onu vurur.
 - **Yeni oyunda üç zorluk var** (#671): Quiet street, Harbor, Hot summer. Yalnız gecelik ısı artışı ve kira değişir; başlangıç parası, hedefler ve kartlarda yazan ısı aynıdır. Oyun başlayınca değiştirilemez, eski kayıtlar Harbor sayılır.
 - **Demo arka odadır** (#671): gece kulübünün şartları dolunca haritada biter. Yalnız demo derlemesinde açıktır, kaydı tam oyunda sürer.
-- **Borcu erken kapatmak da zamanında ödemedir** (#640). Banka borcunu gündüz tümüyle kapatmak kredi notunu 2 artırır, günde bir kez sayılır.
+- **Borcu erken kapatmak da zamanında ödemedir** (#640). Banka borcunu gündüz tümüyle kapatmak kredi notunu 2 artırır, günde bir kez sayılır. En az bir taksidi ödenmiş olmalı: alınıp aynı gün kapatılan borç nota sayılmaz (#687).
+- **Gece sonu ödeme sırası** (#687): önce borç taksidi, sonra bütün kiralar (mekân ve odalar) ile elektrik, en son maaş. Maaş yetmezse aynı gecenin geç hedef ve bahis ikramiyesiyle tamamlanır, çalışanlar ancak yine eksik kalırsa küser.
 - **Kumarhanenin salonu bir kez genişler** (#449): $60,000, 6 m. Rakibin mekânı satın alınmaz. Fiyat #450’de $100,000’dan $80,000’a, #650’de ortanca oyuncunun da yetişmesi için $60,000’a indirildi.
 - **Elektrik tesisatı tadilatı yine işe yarar.** Kesinti kalktı ama MASTER'a göre bu tadilat olmadan en fazla 2 makine konabiliyor.
 - **Karakterler kalır.** Kara Necmi, Komiser Haydar, Tefeci Rıza ve Hasan Amca hikâye olmadan, olaylarda görünür. MASTER da böyle. İlk mekânın ikinci yarısındaki üç kahvehane kartı da (#426) olaydır, ayrı bir hikâye modu değildir.

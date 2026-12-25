@@ -138,6 +138,18 @@ namespace Casino.EditorTools
             yield return Quiet;
             Shot("4_panel");
             Fits(Panel, "4_panel");
+            // faizsiz süre pencere kapalıyken de kutuda sayar, bitince tutar faizli olur (#687)
+            string Due(int i) => Panel.Query<Label>(className: "debt-due").ToList().ElementAtOrDefault(i)?.text ?? "yok";
+            string before = Due(0);
+            Check(before.Contains("no interest for") && Due(1).Contains("no interest for"), "kutuda faizsiz süre yok: " + before);
+            float wait = Time.realtimeSinceStartup + 1.5f;
+            while (Time.realtimeSinceStartup < wait) yield return 1;
+            Check(Due(0) != before, "kutudaki süre ilerlemedi: " + before);
+            Debt.Wait(60);
+            yield return 5;
+            Check(Due(0) == "Pay it all: " + Lang.Money(Debt.Data.bank.owed), "süre bitti, tutar güncellenmedi: " + Due(0));
+            Shot("4b_panel_interest");
+            Fits(Panel, "4b_panel_interest");
             Click(Root.Q(className: "open"));
             yield return 5;
             Check(G.Phase == Phase.Night, "borç alınca kapılar açılmadı: " + G.WhyClosed());
