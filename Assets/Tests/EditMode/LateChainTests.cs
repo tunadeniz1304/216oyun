@@ -86,7 +86,7 @@ namespace Casino.Tests
         }
 
         // ---------- gala ve hedef ----------
-        /// Ücret kasadan bir kez çıkar, hedefin kârından bir daha düşülmez.
+        /// Ücret kasadan ve gecenin kârından bir kez çıkar, hedeften düşülmez.
         [Test] public void The_gala_fee_is_paid_once_and_not_taken_from_the_goal()
         {
             Casino();
@@ -97,9 +97,9 @@ namespace Casino.Tests
             Night();
             Assert.AreEqual(step, Late.Step);
             Assert.AreEqual(-LateGoalNumbers.GalaFee, g.Report.lines.Where(l => l.why == LateGoals.GalaName && l.stat == Stat.Cash).Sum(l => l.amount), .01f);
-            Assert.Greater(g.Report.Profit, 0);
-            Assert.Less(g.Report.Profit, LateGoalNumbers.GalaFee, "eski hesapta ilerleme sıfırdı");
-            Assert.AreEqual(g.Report.Profit, Late.Earned);
+            Assert.Greater(Late.Earned, 0, "ücret düşülseydi ilerleme sıfırdı");
+            Assert.Less(Late.Earned, LateGoalNumbers.GalaFee);
+            Assert.AreEqual(g.Report.Profit + LateGoalNumbers.GalaFee, Late.Earned, "ücret gecenin kârından bir kez düşer (#596)");
         }
 
         [Test] public void The_gala_text_says_every_number()
