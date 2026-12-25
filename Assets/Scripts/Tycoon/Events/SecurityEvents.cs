@@ -73,6 +73,9 @@ namespace Casino.Tycoon
         HiddenGuests Hidden => G.Find<HiddenGuests>();
         Guest Spotted => Hidden?.Known.FirstOrDefault(g => g.why == Leave.None);
 
+        /// Bu olayı yalnız kapı görevlisi olan görür; ipucu nedenini söyler (#638).
+        public override string Hint(Live e) => G.Find<Staff>()?.Has(Role.Doorman) == true ? "Your doorman knows this undercover officer. Stop any trouble fast." : Text.hint;
+
         /// Zarla değil kapı görevlisiyle gelir.
         public override void Watch()
         {

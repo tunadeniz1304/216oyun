@@ -1,9 +1,10 @@
 /* Mekân penceresi: solda beş değer, sağda beş tadilat. */
 
-.vs-body { flex-direction: row; width: 1130px; margin-top: 4px; }
+/* Tamir çubuğu açılınca gövde ezilip notu fonun altına itmesin (#638): satırlar küçülmez, pencerenin boyu dolu kumarhanede de yeter. */
+.vs-body { flex-shrink: 0; flex-direction: row; width: 1130px; margin-top: 4px; }
 
 .vs-values { width: 440px; margin-right: 20px; }
-.vs-value { flex-shrink: 0; min-height: 116px; margin-bottom: 8px; padding: 9px 16px 8px 16px; border-radius: 12px; background-color: #DCE3EA; }
+.vs-value { flex-shrink: 0; min-height: 116px; margin-bottom: 5px; padding: 9px 16px 8px 16px; border-radius: 12px; background-color: #DCE3EA; }
 .vs-head { flex-direction: row; justify-content: space-between; align-items: center; }
 .vs-name { font-size: 23px; margin: 0; padding: 0; color: #1F2D3B; }
 .vs-total { font-size: 32px; margin: 0; padding: 0; color: #1F2D3B; }
@@ -11,7 +12,7 @@
 .vs-from { font-size: 18px; margin: 4px 0 0 0; padding: 0; color: #4F6072; white-space: normal; }
 
 .vs-works { flex-grow: 1; flex-basis: 0; }
-.vs-work { flex-direction: row; align-items: stretch; flex-shrink: 0; min-height: 116px; margin-bottom: 8px; border-radius: 12px; border-width: 2px; border-color: #DCE2E8; background-color: #FAFBFC; }
+.vs-work { flex-direction: row; align-items: stretch; flex-shrink: 0; min-height: 116px; margin-bottom: 5px; border-radius: 12px; border-width: 2px; border-color: #DCE2E8; background-color: #FAFBFC; }
 .vs-work:hover { border-color: #B7C3CF; background-color: #FFFFFF; }
 .vs-work.done { border-color: #8CC9A4; }
 .vs-text { flex-grow: 1; flex-basis: 0; padding: 10px 0 8px 16px; justify-content: center; }
