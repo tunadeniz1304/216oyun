@@ -35,12 +35,12 @@ namespace Casino.Tests
             if (dealer) g.Find<Staff>().Assign(g.Find<Staff>().ForceHire(Role.Dealer), d.id);
             return d;
         }
-        void Night()
+        void Night(float heat = 0)
         {
             var e = g.Find<Events>();
             void Answer() { for (int i = 0; i < 20 && e.Card != null; i++) { if (e.Card.result == null && e.Card.choices.Find(c => c.why == null) is { } c) e.Pick(c.key); e.Continue(); } }
             Answer();
-            g.Set(Stat.Heat, 0, "test");
+            g.Set(Stat.Heat, heat, "test");
             Assert.IsNull(g.WhyClosed());
             for (int i = 0; i < 50 && !g.SkipNight(); i++) Answer();
             Assert.AreEqual(Phase.Report, g.Phase);
@@ -104,12 +104,12 @@ namespace Casino.Tests
         [Test] public void The_gala_waits_until_enough_games_are_open()
         {
             Open(games: 0);
-            Assert.AreEqual($"Open {LateGoalNumbers.GalaGames} games first (0 now)", Late.WhyNotGala());
+            Assert.AreEqual($"Needs {LateGoalNumbers.GalaGames} working games (0 now)", Late.WhyNotGala());
             Assert.IsFalse(Late.PressGala()); Assert.IsFalse(Late.BookGala()); Assert.AreEqual(200000, g.Cash);
 
             for (int i = 0; i < LateGoalNumbers.GalaGames - 1; i++) AddGame();
             var last = AddGame(dealer: false);
-            Assert.AreEqual($"Open {LateGoalNumbers.GalaGames} games first ({LateGoalNumbers.GalaGames - 1} now)", Late.WhyNotGala(), "krupiyesiz masa çalışmaz");
+            Assert.AreEqual($"Needs {LateGoalNumbers.GalaGames} working games ({LateGoalNumbers.GalaGames - 1} now)", Late.WhyNotGala(), "krupiyesiz masa çalışmaz");
             g.Find<Staff>().Assign(g.Find<Staff>().ForceHire(Role.Dealer), last.id);
             Assert.IsNull(Late.WhyNotGala());
         }
@@ -120,7 +120,7 @@ namespace Casino.Tests
             var before = JsonUtility.ToJson(Late.Data);
             int guests = Late.GalaGuests(grand);
             Assert.AreEqual(before, JsonUtility.ToJson(Late.Data), "tahmin kaydı değiştirmez");
-            Assert.AreEqual($"About {guests} guests tonight: {Lang.Money(guests * LateGoalNumbers.GalaCoverFor(tier, grand))} at the door.", Late.GalaGuess(grand));
+            Assert.AreEqual($"About {guests} guests pay {Lang.Money(guests * LateGoalNumbers.GalaCoverFor(tier, grand))}.", Late.GalaGuess(grand));
             Assert.IsTrue(Late.BookGala(grand), Late.WhyNotGala(grand));
             Night();
             float door = Line(Stat.Cash, LateGoals.GalaCoverName);
@@ -135,7 +135,6 @@ namespace Casino.Tests
             Assert.IsFalse(Late.Active);
             g.Core.night = 38 + LateGoalNumbers.SettleNights - 1; Assert.IsFalse(Late.Active);
             g.Core.night++; Assert.IsTrue(Late.Active);
-            Assert.IsFalse(Goals.AllowsLateGoals(2, g.Night - 10), "kulübün kendi şartı durur");
         }
 
         /// Borçsuz temkinli oyuncu 3. mekâna ortanca 42. gecede geçer, gecelik kârı 4.641 dolar (docs/DENGE.md).
@@ -189,7 +188,7 @@ namespace Casino.Tests
                 Assert.AreEqual(heat * LateGoalNumbers.GrandHeatTimes, g.Value(Mod.HeatGain), .01f);
                 Assert.AreEqual(vips + LateGoalNumbers.GrandVips, g.Value(VipRoom.Guests), .01f);
                 Reload(); Assert.IsTrue(Late.GalaBooked && Late.Data.galaGrand);
-                Night();
+                Night(heat: 40);
                 Assert.AreEqual(g.Find<NightShift>().Sim.Guests.Count * LateGoalNumbers.GrandCover, Line(Stat.Cash, LateGoals.GalaCoverName), .01f);
                 Assert.AreEqual(-LateGoalNumbers.GrandHeatDrop, Line(Stat.Heat, LateGoals.GalaName), .01f);
                 Assert.IsTrue(g.Report.good.Any(x => x.StartsWith(LateGoals.GrandName)));

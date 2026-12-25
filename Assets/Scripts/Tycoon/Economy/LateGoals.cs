@@ -202,7 +202,7 @@ namespace Casino.Tycoon
         public string GalaGuess(bool grand = false)
         {
             int guests = GalaGuests(grand);
-            return $"About {guests} {(guests == 1 ? "guest" : "guests")} tonight: {Lang.Money(guests * LateGoalNumbers.GalaCoverFor(CurrentTier, grand))} at the door.";
+            return $"About {guests} {(guests == 1 ? "guest pays" : "guests pay")} {Lang.Money(guests * LateGoalNumbers.GalaCoverFor(CurrentTier, grand))}.";
         }
 
         public string WhyNotGala(bool grand = false)
@@ -212,7 +212,7 @@ namespace Casino.Tycoon
             if (G.Phase != Phase.Day) return "Only by day";
             if (GalaWait > 0) return GalaWait == 1 ? "Ready tomorrow" : $"Ready in {GalaWait} nights";
             if (grand && !SellsGrand) return "Host a gala first";
-            if (CurrentTier >= LateGoalNumbers.Tier && OpenGames is var games && games < LateGoalNumbers.GalaGames) return $"Open {LateGoalNumbers.GalaGames} games first ({games} now)";
+            if (CurrentTier >= LateGoalNumbers.Tier && OpenGames is var games && games < LateGoalNumbers.GalaGames) return $"Needs {LateGoalNumbers.GalaGames} working games ({games} now)";
             return G.Cash < FeeOf(grand) ? "Not enough cash" : null;
         }
 

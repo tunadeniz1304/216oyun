@@ -201,11 +201,14 @@ namespace Casino.EditorTools
             Check(Texts(Panel).Contains(LateGoals.GalaAbout), "galanın getirisi yazmıyor");
             // ---------- gala önce sorar, boş salonda açılmaz; büyük gala (#650) ----------
             var late = G.Find<LateGoals>();
-            Check(Texts(Panel).Any(t => t.StartsWith($"Open {LateGoalNumbers.GalaGames} games first")), "boş salonda gala açık: " + late.WhyNotGala());
+            Check(Texts(Panel).Any(t => t.StartsWith($"Needs {LateGoalNumbers.GalaGames} working games")), "boş salonda gala açık: " + late.WhyNotGala());
             Click(GalaButton);
             yield return 6;
             Check(!late.GalaBooked && !late.GalaAsked() && G.Cash == 90000, "boş salonda gala soruldu ya da tutuldu");
-            foreach (var x in new[] { -4f, -2, 0, 2, 4 }) Put("slot", x, 0);
+            foreach (var x in new[] { -5f, 5 }) foreach (var z in new[] { -2.5f, 2.5f }) Put("hilo", x, z);
+            var tables = W.items.Values.Where(t => t.data.type == "hilo").ToArray();
+            var dealers = tables.Select(_ => Staff.ForceHire(Role.Dealer)).ToArray();
+            for (int i = 0; i < tables.Length; i++) Staff.Assign(dealers[i], tables[i].data.id);
             G.Set(Stat.Cash, 90000, "Test");
             yield return 90; // tahmin saniyede bir yenilenir
             Check(late.WhyNotGala() == null && Texts(Panel).Contains(late.GalaGuess()), "beklenen kapı parası yazmıyor: " + late.WhyNotGala());
@@ -219,11 +222,23 @@ namespace Casino.EditorTools
             yield return 6;
             Check(!late.GalaBooked && G.Cash == 90000, "Cancel tek basışta geri vermedi");
             (late.Data.galas, late.Data.galaHalf) = (1, true);
+            G.Set(Stat.Cash, 180000, "Test");
+            int night = G.Night;
+            G.Core.night = LateGoalNumbers.OpenNight; // en uzun sütun: 60. gece hedefi de var
             yield return 90;
             for (var e = Both("11_gala_grand"); e.MoveNext();) yield return e.Current;
             Check(!Panel.ClassListContains("brief") && Texts(Panel).Contains("Host grand gala ($75,000)") && Texts(Panel).Contains("Host gala ($15,000)"), "büyük gala ya da yarı fiyat görünmüyor: " + string.Join(", ", Texts(Panel)));
+            Click(Panel.Query(className: "goals-buy").ToList().Last());
+            yield return 20;
+            Check(!late.GalaBooked && Texts(Panel).Contains("Sure? Host grand gala $75,000"), "büyük gala sormadı");
+            PlayGallery.Shot("goals_11_grand_ask");
+            Click(Panel.Query(className: "goals-buy").ToList().Last());
+            yield return 6;
+            Check(late.GalaBooked && late.Data.galaGrand && late.CancelGala() && !late.GalaBooked, "büyük gala tutulmadı ya da iptal olmadı");
+            G.Core.night = night;
             (late.Data.galas, late.Data.galaHalf) = (0, false);
-            foreach (var t in W.items.Values.Where(t => t.data.type == "slot").ToArray()) { BuildController.I.Select(t); BuildController.I.Delete(); }
+            foreach (var d in dealers) Staff.Fire(d);
+            foreach (var t in tables) { BuildController.I.Select(t); BuildController.I.Delete(); }
             G.Set(Stat.Cash, 90000, "Test");
             Check(G.Find<Debt>().Borrow(Lender.Bank, G.Find<Debt>().Offers(Lender.Bank)[0]), "borç alınamadı");
             G.Find<LateGoals>().ForceStep();

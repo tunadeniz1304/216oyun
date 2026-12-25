@@ -231,8 +231,9 @@ namespace Casino.Tycoon
                 else
                 {
                     Host(list, late, false);
-                    list.Add(Hud.Text(late.GalaAboutText, "goals-reward"));
-                    if (late.SellsGrand)
+                    // bir gala veren getirisini biliyor: büyük galayla birlikte sütun ekrana sığsın
+                    if (!late.SellsGrand) list.Add(Hud.Text(late.GalaAboutText, "goals-reward"));
+                    else
                     {
                         Host(list, late, true);
                         if (late.WhyNotGala(true) == null) list.Add(Hud.Text(LateGoals.GrandAbout, "goals-reward"));
@@ -258,7 +259,6 @@ namespace Casino.Tycoon
             btn.EnableInClassList("off", why != null);
             btn.EnableInClassList("ask", ask);
             list.Add(btn);
-            if (!grand && late.HalfPrice) list.Add(Hud.Text("Half price, once.", "goals-reward"));
             list.Add(Hud.Text(why ?? late.GalaGuess(grand), "goals-guess"));
         }
 
