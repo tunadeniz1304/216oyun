@@ -19,7 +19,7 @@ namespace Casino.Tycoon
             public float leash = NightNumbers.Leash;
             /// Seçim yapılmamışsa geçerli kural ya da yüzde.
             public int start;
-            /// En sert kural müşteriye olduğundan bu kadar daha pahalı gelir (#603): gerçek payı küçük oyunda da sertliğin bedeli olsun. 0 = yalnız payın kendisi sayılır.
+            /// En sert kural müşteriye olduğundan bu kadar daha pahalı gelir (#603): gerçek payı küçük oyunda da sertliğin bedeli olsun. Aradaki kural bu ek bedelin payına düşen kadarını taşır: pokerde Low rake'i ayıran budur (#641). 0 = yalnız payın kendisi sayılır.
             public float strict;
             /// Kendi kuralıyla oynanan makine (Tycoon/Venue/Machines.cs): bahis, bu elin kasa payı, makinedeki ayarın kasa payı, zar. Boşsa `wins` geçerli.
             public Func<int, float, float, Random, int> play;
@@ -32,7 +32,7 @@ namespace Casino.Tycoon
             new() { key = "fortune", name = "Wheel of fortune", pace = 2.4f, stake = .11f, start = 0, rules = new Rule[] { new() { name = "Kind wheel", edge = .1f }, new() { name = "Usual wheel", edge = .15f }, new() { name = "Greedy wheel", edge = .2f } }, wins = W((.5f, 1), (.35f, 3), (.15f, 9)) },
             new() { key = "roulette", name = "Roulette", pace = 1.3f, stake = .25f, start = 0, strict = .03f, rules = new Rule[] { new() { name = "One zero", edge = 1 / 37f }, new() { name = "Two zeros", edge = 2 / 38f } }, wins = W((.7f, 1), (.2f, 2), (.1f, 8)) },
             new() { key = "blackjack", name = "Blackjack", pace = 1.2f, stake = .3f, start = 1, strict = .05f, rules = new Rule[] { new() { name = "Pays 3 to 2", edge = .005f }, new() { name = "Pays 6 to 5", edge = .02f } }, wins = W((.9f, 1), (.1f, 2)) },
-            new() { key = "poker", name = "Poker", pace = 2f, stake = .12f, start = 1, rules = new Rule[] { new() { name = "Low rake", edge = .03f }, new() { name = "Standard rake", edge = .05f }, new() { name = "High rake", edge = .08f } }, wins = W((.74f, 1), (.18f, 2), (.08f, 5)) },
+            new() { key = "poker", name = "Poker", pace = 2f, stake = .12f, start = 1, strict = .04f, rules = new Rule[] { new() { name = "Low rake", edge = .03f }, new() { name = "Standard rake", edge = .05f }, new() { name = "High rake", edge = .08f } }, wins = W((.74f, 1), (.18f, 2), (.08f, 5)) },
             new() { key = "videopoker", name = "Video poker", pace = 1.2f, stake = .11f, leash = 60, start = 2, rules = new Rule[] { new() { name = "9/6 pay table", edge = .0047f }, new() { name = "8/5 pay table", edge = .0271f }, new() { name = "6/5 pay table", edge = .0501f } }, play = MachineGames.VideoPoker },
             new() { key = "slot", name = "Slots", machine = true, pace = 1, stake = .09f, minPayout = 85, maxPayout = 95, start = 90, wins = W((.6f, 2), (.3f, 5), (.1f, 20)) },
             new() { key = "rocket", name = "Rocket", machine = true, pace = 1.2f, stake = .14f, minPayout = 92, maxPayout = 97, start = 95, play = MachineGames.Rocket },

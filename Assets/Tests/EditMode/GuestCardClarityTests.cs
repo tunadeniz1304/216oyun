@@ -102,13 +102,13 @@ namespace Casino.Tests
             Assert.IsNull(events.Try("6.7"));
 
             string edgeLabel = Option("edge").label;
-            StringAssert.Contains("+2.5%", edgeLabel);
+            StringAssert.Contains("+2.5 points", edgeLabel);
             StringAssert.Contains("-6 reputation", edgeLabel);
             StringAssert.Contains("+2 reputation", Option("discount").label);
 
             float[] before = Night.Plan.tables.Select(t => t.edge).ToArray();
             events.Pick("edge");
-            StringAssert.Contains("+2.5%", events.Card.result);
+            StringAssert.Contains("2.5 points", events.Card.result);
             StringAssert.Contains("-6 reputation", events.Card.result);
             events.Continue();
 

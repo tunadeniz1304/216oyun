@@ -52,7 +52,7 @@ namespace Casino.Tycoon
             Story(NumberOne, Ink.Sure, 95,
                 ("The harbor has a new king", "It began in the back room of a coffee house. This week it earned more than any other house in the city. The rivals have sent flowers, and nobody has dared to read the cards.")),
             Story(Whale, Ink.Sure, 80,
-                ("Big spender seen at {venue}", "A guest in a cream suit stayed until closing and tipped the doorman more than the doorman earns in a month. Nobody would give us a name.")),
+                ("Big spender seen at {venue}", "A guest in a cream suit played at the private tables and went home happy. Nobody would give us a name.")),
 
             // ---------- söz verilmiş ----------
             Story(Interview, Ink.Sure, 75,

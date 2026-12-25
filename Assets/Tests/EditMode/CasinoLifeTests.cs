@@ -67,14 +67,17 @@ namespace Casino.Tests
             var bank = world.items.Values.Single(i => i.data.type == "cashier");
             crowd.Clear(); // oyun bu salonla açılmış gibi
             Look();
-            var a = Cashiers.Single();
-            Assert.IsNull(a.worker);
-            Assert.AreSame(bank, a.seat.item, "bankosunun arkasında");
-            Assert.AreEqual(SeatKind.Cashier, a.seat.spec.kind);
-            Assert.AreEqual(Act.Tend, a.body.act);
+            Assert.AreEqual(2, Cashiers.Length, "her gişeye bir kasiyer (#647)");
+            foreach (var a in Cashiers)
+            {
+                Assert.IsNull(a.worker);
+                Assert.AreSame(bank, a.seat.item, "bankosunun arkasında");
+                Assert.AreEqual(SeatKind.Cashier, a.seat.spec.kind);
+                Assert.AreEqual(Act.Tend, a.body.act);
+            }
             Assert.AreEqual(crowd.all.Count(x => x.worker != null), g.Find<Staff>().All.Count, "öbür çalışanlar birer kişi");
             for (int i = 0; i < 3; i++) Look();
-            Assert.AreEqual(1, Cashiers.Length, "ikincisi gelmez");
+            Assert.AreEqual(2, Cashiers.Length, "üçüncüsü gelmez");
         }
 
         [Test] public void The_cashier_leaves_with_the_cage()
@@ -83,10 +86,11 @@ namespace Casino.Tests
             CasinoVenue.Furnish(g);
             crowd.Clear();
             Look();
-            var a = Cashiers.Single();
+            var were = Cashiers;
+            Assert.AreEqual(2, were.Length);
             world.Remove(world.items.Values.Single(i => i.data.type == "cashier").data.id);
             Look();
-            Assert.IsTrue(!a || a.wantsOut);
+            Assert.IsTrue(were.All(a => !a || a.wantsOut));
             Assert.IsEmpty(Cashiers);
         }
 

@@ -129,8 +129,8 @@ namespace Casino.Tests
             Assert.AreEqual(1, HouseEdge.RuleOf(d), "varsayılan kural Standard rake");
             Assert.AreEqual(.05f, HouseEdge.Edge(d), 1e-5f);
             StringAssert.Contains("Everyone is fine with this", EdgePanel.Say(Poker(0), 3));
-            StringAssert.Contains("Everyone is fine with this", EdgePanel.Say(Poker(1), 3));
-            StringAssert.Contains("Too much for tourists", EdgePanel.Say(Poker(2), 3));
+            StringAssert.Contains("Too much for tourists.", EdgePanel.Say(Poker(1), 3));
+            StringAssert.Contains("Too much for shopkeepers and tourists.", EdgePanel.Say(Poker(2), 3));
 
             var panel = new VisualElement();
             g.Find<EdgePanel>().ItemPanel(d, panel);
@@ -223,7 +223,7 @@ namespace Casino.Tests
             Assert.AreEqual("Only machines go in the slot hall", Rooms.WhyNotHere("poker", Rooms.Area(RoomKind.SlotHall).Value.center));
 
             Assert.IsTrue(Whales.Likes(new GameTable { type = "poker", vip = true, edge = .03f }));
-            Assert.IsTrue(Whales.Likes(new GameTable { type = "poker", vip = true, edge = .05f }));
+            Assert.IsFalse(Whales.Likes(new GameTable { type = "poker", vip = true, edge = .05f }), "balina yalnız Low rake'e oturur (#641)");
             Assert.IsFalse(Whales.Likes(new GameTable { type = "poker", vip = true, edge = .08f }));
         }
 

@@ -5,7 +5,7 @@ using static UnityEngine.Mathf;
 namespace Casino.Tycoon
 {
     /// Dans eden müşteri ve kabindeki DJ (#606). Pozu PersonBody kurar, bu ondan sonra çalışıp kendi pozuna götürür; bitince beden eski hâline döner.
-    /// Yalnız görüntüdür. Zaman duruyorsa son kare olduğu gibi kalır.
+    /// Yalnız görüntüdür, sesini PeopleSounds dinleyip çalar. Zaman duruyorsa son kare olduğu gibi kalır.
     [DefaultExecutionOrder(55)]
     public class DanceMove : MonoBehaviour
     {
@@ -21,6 +21,9 @@ namespace Casino.Tycoon
 
         /// Dansın bedende ne kadar göründüğü, 0-1.
         public float Share => share;
+
+        /// Son karede duyulabilecek bir hareket oldu mu: dansçının ayağı yere bastı, DJ'in eli plağı itti (#649).
+        public bool Tapped { get; private set; }
 
         /// Beden dans etsin. on yanlış dönünce bırakır ve kendini kaldırır.
         public static DanceMove Of(Component body, Func<bool> on, int first = 0, bool dj = false)
@@ -42,10 +45,13 @@ namespace Casino.Tycoon
 
         public void Step(float dt)
         {
+            Tapped = false;
             if (dt <= 0) return;
+            int was = Moves;
             t += dt;
             share = MoveTowards(share, on != null && on() ? 1 : 0, dt / Blend);
             if (share <= 0) { on = null; if (Application.isPlaying) Destroy(this); return; }
+            Tapped = Moves != was && share > .5f && (!dj || Push > .5f && Raise < .5f);
             var g = Target(); float k = 1 - Exp(-10 * dt);
             void L(ref Vector3 a, Vector3 b) => a = Vector3.Lerp(a, b, k);
             cur.down = Lerp(cur.down, g.down, k);
@@ -61,6 +67,13 @@ namespace Casino.Tycoon
 
         static float Bump(float x, float a, float b, float c, float d) => Clamp01(Min((x - a) / (b - a), (d - x) / (d - c)));
 
+        /// DJ'in plak itişi: gidip gelme hızı. Eli plakta mı ve kolu havada mı, 0-1.
+        const float Scratch = 9;
+        float Push => Bump(Repeat(t, 4), .5f, .8f, 2.2f, 2.6f);
+        float Raise => Bump(Repeat(t + first, 11), 5, 5.5f, 8.4f, 9);
+        /// Baştan beri kaç hareket: ağırlık her vuruşta öteki ayağa geçer, el her yarım salınışta yön değiştirir.
+        int Moves => (int)(dj ? t * Scratch / PI : t * Beat);
+
         Pose Target()
         {
             float w = t * Beat * PI, side = Sin(w), bob = Abs(Cos(w)); // bir yana bir vuruş
@@ -68,7 +81,7 @@ namespace Casino.Tycoon
             if (dj)
             {
                 // sol el pikapta, sağ el plağı oynatır; ara ara kolunu kaldırıp salonu coşturur
-                float up = Bump(Repeat(t + first, 11), 5, 5.5f, 8.4f, 9), scratch = Sin(t * 9) * Bump(Repeat(t, 4), .5f, .8f, 2.2f, 2.6f);
+                float up = Raise, scratch = Sin(t * Scratch) * Push;
                 o.down = bob * .015f; o.hips = new Vector3(0, side * 5, side * 2);
                 o.torso = new Vector3(Lerp(13, 3, up), side * 5, side * 3); o.head = new Vector3(4 + bob * 13 - up * 8, side * 14, 0);
                 o.shL = new Vector3(-58, 4, -14); o.elL = new Vector3(-22 + bob * 5, 0, 0);

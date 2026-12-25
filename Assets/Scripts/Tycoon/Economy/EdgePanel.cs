@@ -11,16 +11,25 @@ namespace Casino.Tycoon
         TycoonHud hud; VisualElement card; int shown;
 
         public static string Percent(float edge) => (edge * 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "%";
-        /// Bu payı fazla bulan müşteriler, tek cümle.
-        public static string WhoMinds(float edge, int tier)
+        /// Bu masaya oturabilenler. VIP masasında zengin kumarbazlar, kumarhanede bir de balinalar oturur. Hileci ve sivil polis kendini ele vermez.
+        static List<GuestRow> Players(int tier, bool vip) => NightNumbers.Types.Where(t => vip ? t.kind == GuestType.Gambler || t.kind == GuestType.Whale && tier == WhaleNumbers.Tier : NightNumbers.Share(t, tier) > 0 && t.kind is not (GuestType.Cheat or GuestType.Undercover)).ToList();
+        static string Name(GuestRow t, bool vip) => vip && t.kind == GuestType.Gambler ? "VIPs" : t.name.ToLowerInvariant();
+        /// Bu hissedilen payı (HouseEdge.Felt) fazla bulan müşteriler, tek cümle.
+        public static string WhoMinds(float felt, int tier, bool vip = false)
         {
-            // hileci ve sivil polis kendini ele vermez
-            var come = NightNumbers.Types.Where(t => NightNumbers.Share(t, tier) > 0 && t.kind is not (GuestType.Cheat or GuestType.Undercover)).ToList(); var no = come.Where(t => edge * 100 > t.tolerance + .5f).Select(t => t.name.ToLowerInvariant()).ToList(); int all = come.Count;
+            var come = Players(tier, vip); var no = come.Where(t => t.Minds(felt)).Select(t => Name(t, vip)).ToList(); int all = come.Count;
             return no.Count == 0 ? "Everyone is fine with this" : no.Count == all ? "Too much for everyone" : "Too much for " + string.Join(" and ", no);
         }
 
-        /// Panelin son satırı: kasaya ne kalır, kim fazla bulur.
-        public static string Say(ItemData d, int tier) { float edge = HouseEdge.Edge(d); return $"House keeps {Percent(edge)}. {WhoMinds(HouseEdge.Felt(d.type, edge), tier)}{(edge > 0 ? "" : ", but it earns nothing")}."; }
+        /// Bu oyunu sevenler. Kimse yoksa null (#641).
+        public static string WhoLikes(string type, int tier, bool vip = false) => Players(tier, vip).Where(t => t.Likes(type)).Select(t => Name(t, vip)).ToList() is { Count: > 0 } who ? "Guests who like this: " + string.Join(" and ", who) : null;
+
+        /// Panelin son satırı: kasaya ne kalır, müşteri ne hisseder, kim fazla bulur. Sert kural müşteriye payından pahalı gelir (HouseEdge.Felt).
+        public static string Say(ItemData d, int tier, bool vip = false)
+        {
+            float edge = HouseEdge.Edge(d), felt = HouseEdge.Felt(d.type, edge); string keeps = Percent(edge), feel = Percent(felt);
+            return $"House keeps {keeps}{(feel == keeps ? "" : $", guests feel {feel}")}. {WhoMinds(felt, tier, vip)}{(edge > 0 ? "" : ", but it earns nothing")}.";
+        }
 
         // ---------- gündüz ----------
         public override void ItemPanel(ItemData d, VisualElement panel)
@@ -40,7 +49,7 @@ namespace Casino.Tycoon
                 box.Add(Hud.Text("House rule", "group")); int on = HouseEdge.RuleOf(d);
                 for (int i = 0; i < game.rules.Length; i++) { int k = i; var o = TycoonHud.Box("opt edge-rule" + (i == on ? " on" : ""), box, true); o.Add(Hud.Text(game.rules[i].name, "edge-name")); o.Add(Hud.Text(Percent(game.rules[i].edge), "edge-name")); o.RegisterCallback<ClickEvent>(_ => { Sfx.Play("click"); Set(x => HouseEdge.SetRule(x, k)); }); }
             }
-            box.Add(Hud.Text(Say(d, G.Venue?.tier ?? 1), "edge-say"));
+            int tier = G.Venue?.tier ?? 1; bool vip = VipRoom.Holds(d); box.Add(Hud.Text(Say(d, tier, vip), "edge-say")); if (WhoLikes(d.type, tier, vip) is { } who) box.Add(Hud.Text(who, "edge-say"));
         }
 
         // ---------- gece ----------
@@ -53,7 +62,7 @@ namespace Casino.Tycoon
             var t = G.Find<NightShift>()?.Sim?.Plan.tables.Find(x => x.id == item.data.id); if (t == null || hud == null) return false; bool same = shown == t.id; Hide(); Sfx.Play("click"); if (same) return true;
             shown = t.id; card = hud.Panel("EdgePanel", Slot.Right, When.Night, "EdgePanel"); card.AddToClassList("edge-card"); card.Add(Hud.Text(HouseEdge.Of(t.type).name, "side-title")); var live = new List<(Label l, System.Func<string> f)>();
             void Row(string name, System.Func<string> f) { var r = TycoonHud.Box("edge-line", card); r.Add(Hud.Text(name, "edge-key")); var l = Hud.Text(f(), "edge-key"); r.Add(l); live.Add((l, f)); }
-            Row("Tonight", () => (t.take > 0 ? "+" : "") + Lang.Money(t.take)); Row("Players", () => t.open ? $"{t.players.Count} / {t.seats}" : G.OutOfUse(item ? item.data : null) ?? "Closed"); Row("House keeps", () => Percent(t.edge)); card.schedule.Execute(() => { foreach (var (l, f) in live) l.text = f(); }).Every(200); return true;
+            Row("Tonight", () => (t.take > 0 ? "+" : "") + Lang.Money(t.take)); Row("Players", () => t.open ? $"{t.players.Count} / {t.seats}" : G.OutOfUse(item ? item.data : null) ?? "Closed"); Row("House keeps", () => Percent(t.edge)); if (Percent(t.Felt) != Percent(t.edge)) Row("Guests feel", () => Percent(t.Felt)); card.schedule.Execute(() => { foreach (var (l, f) in live) l.text = f(); }).Every(200); return true;
         }
     }
 }
