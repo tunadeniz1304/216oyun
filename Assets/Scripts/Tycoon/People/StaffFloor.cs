@@ -25,7 +25,7 @@ namespace Casino.Tycoon
         class Errand
         {
             public Vector2 at; public Act act; public float seconds; public Action done;
-            public bool going; public int night; public Phase phase;
+            public bool going, parting; public int night; public Phase phase;
         }
 
         /// Garsonun misafire içki götürme takibi.
@@ -194,9 +194,14 @@ namespace Casino.Tycoon
                     Stroll(a, Act.Sweep, 3, 6);
                     return true;
                 case Role.Accountant when Vault() is { } boxes:
-                    // kasaların önünde sayım yapar
-                    var spot = new Vector2(boxes.xMin - .35f, Random(boxes.yMin + .3f, boxes.yMax - .2f));
-                    if (!a.GoNear(spot, Act.Note, Random(8, 16), new Vector3(boxes.center.x, 0, spot.y))) Stroll(a, Act.Look, 4, 10);
+                    // kasaların önünde sayım yapar; defteri kameradan görünsün diye yarım döner
+                    var spot = CountingSpot(boxes);
+                    if (!a.GoNear(spot, Act.Note, Random(8, 16), Beside(spot, 1, -1))) Stroll(a, Act.Look, 4, 10);
+                    return true;
+                case Role.Manager:
+                    // eski mekânı telefonla ve evraktan izler, arada salona bir göz atar
+                    if (a.body.act != Act.Note && Desk(a) is { } desk && a.GoNear(desk, Act.Note, Random(10, 16), Beside(desk, -.15f, -1))) return true;
+                    Stroll(a, Act.Look, 3, 6);
                     return true;
                 default:
                     Stroll(a, Act.Look, 4, 10);
@@ -206,6 +211,67 @@ namespace Casino.Tycoon
 
         /// Kasa odasındaki kiralık kasaların yeri. Oda yoksa null.
         static Rect? Vault() => W.data.rooms.Find(z => z.Is(RoomKind.Vault)) is { } z ? RoomFixtures.Boxes(z) : null;
+
+        static Vector3 Beside(Vector2 p, float x, float z) => new(p.x + x, 0, p.y + z);
+
+        /// Kiralık kasaların önünde, önü kapanmayan yerlerden biri. Hepsi kapalıysa en açığı.
+        public static Vector2 CountingSpot(Rect boxes)
+        {
+            Vector2 pick = default; float least = float.MaxValue; int n = 0;
+            for (float y = boxes.yMin + .3f; y <= boxes.yMax - .1f; y += .1f)
+            {
+                var p = new Vector2(boxes.xMin - .4f, y);
+                if (!W.nav.IsFree(p)) continue;
+                float h = Mathf.Max(0, Around(p));
+                if (h < least) { pick = p; least = h; n = 1; }
+                else if (h == least && UnityEngine.Random.Range(0, ++n) == 0) pick = p;
+            }
+            return n > 0 ? pick : new Vector2(boxes.xMin - .4f, boxes.center.y);
+        }
+
+        /// Kapının takı ve gelenler müdürü saklar: bu kadar uzakta durur (metre). Öneri.
+        const float DoorArch = 3;
+        /// Müdürün işini yaptığı yer: kasa bankosunun, çelik kasanın ya da sayım masasının yanı, olmazsa salonda açık bir nokta. Hepsi kameradan görünür. Yoksa null.
+        public static Vector2? Desk(Agent a)
+        {
+            int region = W.nav.Region(a.Pos); var boxes = Vault(); // kiralık kasaların önü muhasebecinin
+            bool Good(Vector2 p) => W.nav.IsFree(p) && !(boxes is { } b && p.x > b.xMin - .9f && p.x < b.xMax && p.y > b.yMin - .4f && p.y < b.yMax + .4f) && W.nav.Region(p) == region && Around(p) <= 0 && (p - C.DoorInside).sqrMagnitude > DoorArch * DoorArch;
+
+            var desks = new List<Obb>(); var seats = new List<Seat>();
+            foreach (var item in W.items.Values) if (item && item.data.type is "cashier" or "safe") { desks.Add(item.Footprint); seats.AddRange(item.seats); }
+            foreach (var z in W.data.rooms) if (z.Is(RoomKind.Vault) && RoomFixtures.CountingTable(z) is { } t) desks.Add(Obb.Of(t.center, 0, Vector2.zero, t.size));
+
+            Vector2? best = null; float near = float.MaxValue;
+            foreach (var r in desks)
+                foreach (var p in new[] { r.c + r.ax * (r.h.x + .4f), r.c - r.ax * (r.h.x + .4f), r.c + r.ay * (r.h.y + .4f), r.c - r.ay * (r.h.y + .4f) })
+                {
+                    float d = (p - a.Pos).sqrMagnitude;
+                    if (d < near && Good(p) && !seats.Exists(s => (new Vector2(s.Pos.x, s.Pos.z) - p).sqrMagnitude < .3f)) (best, near) = (p, d);
+                }
+            for (int i = 0; i < 12 && best == null; i++) if (W.nav.RandomFree(region, out var q) && Good(q)) best = q;
+            return best;
+        }
+
+        /// Varınca bir karış oynasa da görünsün: p'nin çevresindeki en kapalı yer.
+        static float Around(Vector2 p) { const float Slack = .2f; return Mathf.Max(Hidden(p), Mathf.Max(Mathf.Max(Hidden(p + Vector2.up * Slack), Hidden(p - Vector2.up * Slack)), Mathf.Max(Hidden(p + Vector2.right * Slack), Hidden(p - Vector2.right * Slack)))); }
+
+        /// p'de ayakta duranın elleri, kameranın ilk açısında önündeki eşyanın ne kadar altında kalır? 0 ve altı: görünür.
+        public static float Hidden(Vector2 p)
+        {
+            const float Hands = .55f; float worst = -1, rise = Mathf.Tan(IsoCamera.Pitch * Mathf.Deg2Rad);
+            var toCamera = new Vector2(-1, -1).normalized; p += new Vector2(.12f, -.12f); // elleri önündedir, ekranın sağına bakar
+            foreach (var item in W.items.Values)
+            {
+                if (!item || item.built == null || Catalog.Get(item.data.type).wall) continue;
+                float top = item.built.height * item.data.scale; var area = item.Footprint;
+                for (float d = .1f; Hands + d * rise < top; d += .1f)
+                    if (area.Contains(p + toCamera * d)) { worst = Mathf.Max(worst, top - Hands - d * rise); break; }
+            }
+            return worst;
+        }
+
+        /// Tezgâhının başındaki barmen, yoksa null.
+        public static Agent Barman() => C ? C.all.Find(a => a && a.worker != null && a.Using && a.body.AtBar) : null;
 
         static float Random(float min, float max) => UnityEngine.Random.Range(min, max);
 
@@ -272,6 +338,7 @@ namespace Casino.Tycoon
             drinks[waiter] = new DrinkOrder { guest = guest, target = target, serve = serve, at = at, night = Game.I.Night, phase = Game.I.Phase };
             if (waiter.seat != null) { waiter.seat.user = null; waiter.LoseSeat(); }
             else waiter.Halt(Act.Idle, 0);
+            if (Barman() is { } b && b) b.body.Mix(guest.no % PersonBody.FullTray); // sipariş barda da görünür
             return true;
         }
 
@@ -316,12 +383,14 @@ namespace Casino.Tycoon
             {
                 d.giving = true;
                 a.body.LiftGlass(GiveSeconds);
-                a.Halt(Act.Idle, GiveSeconds * .6f);
+                d.target.TurnTo(a.transform.position);
+                d.target.body.TakeFrom(a.body, GiveSeconds);
+                a.Halt(Act.Idle, GiveSeconds * PersonBody.MeetAt);
                 return;
             }
             drinks.Remove(a);
             a.body.HandTo(d.target.body);
-            a.Halt(Act.Idle, GiveSeconds * .4f);
+            a.Halt(Act.Idle, GiveSeconds * (1 - PersonBody.MeetAt));
             d.serve?.Invoke();
         }
 
@@ -334,6 +403,7 @@ namespace Casino.Tycoon
             if (refills.Remove(a, out var spot) && (a.Pos - spot).sqrMagnitude < .09f)
             {
                 a.body.FillTray();
+                if (Barman() is { } b && b) b.body.ClearBar();
                 return false;
             }
             if (a.body.TrayGlasses == PersonBody.FullTray) return false;
@@ -372,15 +442,47 @@ namespace Casino.Tycoon
         }
         public const float StopSeconds = 1.8f;
 
+        /// Çalışan masadaki kavgaya (1.2) mı gönderildi?
+        static bool Brawl(Agent a)
+        {
+            if (Game.I.Find<Events>() is { } events) foreach (var live in events.Lives) if (live.helper == a && live.what.Id == "1.2") return true;
+            return false;
+        }
+        /// Kavga edenlerin arasına girer, kollarını açıp ikisini de geri iter.
+        static void Part(Agent a, Errand e)
+        {
+            var axis = Vector2.right;
+            foreach (var f in C.all)
+            {
+                if (!f || f == a || f.body.act != Act.Fight || (f.Pos - e.at).sqrMagnitude > 1) continue;
+                var away = f.Pos - e.at; away = away.sqrMagnitude < .01f ? Vector2.right : away.normalized; axis = away;
+                bool moved = false;
+                foreach (int turn in new[] { 0, 35, -35, 70, -70 }) // arkası kapalıysa çapraz çekilir
+                {
+                    var side = Quaternion.Euler(0, 0, turn) * away; var to = e.at + new Vector2(side.x, side.y) * PartGap;
+                    if (W.nav.IsFree(to) && f.GoNear(to, Act.Idle, e.seconds + 4, a.transform.position)) { moved = true; break; }
+                }
+                if (!moved) f.Halt(Act.Idle, e.seconds + 4);
+            }
+            var front = new Vector2(axis.y, -axis.x); if (front.x + front.y > 0) front = -front; // yüzü kameraya
+            a.Halt(Act.Idle, e.seconds);
+            a.TurnTo(Beside(a.Pos, front.x, front.y));
+            a.body.Play(Gesture.Part, Mathf.Max(e.seconds, 1.6f));
+        }
+        /// Ayrılanların fedaiye uzaklığı (metre). Öneri.
+        const float PartGap = .62f;
+
         /// Gidiyorsa vardığında işi yapar; süre dolunca Agent yine sorar.
         static void Run(Agent a, Errand e)
         {
             if (!e.going)
             {
-                if (a.GoNear(e.at, e.act, e.seconds)) e.going = true;
+                e.parting = false;
+                if (a.GoNear(e.at, e.act, Brawl(a) ? 0 : e.seconds)) e.going = true;
                 else errands.Remove(a);
             }
             else if ((a.Pos - e.at).sqrMagnitude > .09f) e.going = false; // yolda kaldı, yeniden
+            else if (!e.parting && Brawl(a)) { e.parting = true; Part(a, e); }
             else
             {
                 errands.Remove(a);
