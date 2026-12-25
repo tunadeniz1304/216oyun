@@ -26,7 +26,10 @@ namespace Casino.Tycoon
         public static float Of(District d) => d switch { District.Harbor => 1.5f, District.Coast => .8f, _ => 1 };
 
         // ---------- baskın: KARARLAR "Baskın ve soygun şansı" ----------
-        static readonly (float heat, float raid, float bribe)[] Table = { (100, .35f, .5f), (80, .18f, .5f), (60, .08f, .7f), (30, .03f, .9f), (0, 0, .9f) };
+        /// Baskın riski eşikleri: üst çubuk çizgileri ve risk tablosu aynı sabitleri kullanır (#674).
+        public const float RaidWarn = 30, RaidHot = 60, RaidDanger = 80;
+        public static readonly float[] RaidThresholds = { RaidWarn, RaidHot, RaidDanger };
+        static readonly (float heat, float raid, float bribe)[] Table = { (100, .35f, .5f), (RaidDanger, .18f, .5f), (RaidHot, .08f, .7f), (RaidWarn, .03f, .9f), (0, 0, .9f) };
         static (float heat, float raid, float bribe) Row(float heat) => System.Array.Find(Table, r => heat >= r.heat);
         /// Bir gecede baskın gelme şansı.
         public static float RaidChance(float heat) => Row(heat).raid;

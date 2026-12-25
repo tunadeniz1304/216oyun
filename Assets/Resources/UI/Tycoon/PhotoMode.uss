@@ -1,0 +1,18 @@
+/* Fotoğraf modu: ince çerçeve, mekân damgası, tuş ipucu ve kayıt bildirimi. */
+
+.pm-root { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+.pm-frame { position: absolute; left: 16px; right: 16px; top: 16px; bottom: 16px; border-width: 2px; border-color: #8C6239; }
+.pm-stamp { position: absolute; left: 42px; bottom: 42px; padding: 10px 18px; background-color: #141E2B; border-left-width: 5px; border-color: #8C6239; border-radius: 6px; color: #F5F8FA; }
+.pm-stamp-text { -unity-font-definition: resource("UI/Bitter-Bold"); font-size: 22px; letter-spacing: 1px; color: #F5F8FA; background-color: #141E2B; margin: 0; padding: 0; }
+.pm-hint { position: absolute; left: 50%; bottom: 42px; translate: -50% 0; padding: 9px 18px; background-color: #141E2B; border-width: 1px; border-color: #33475C; border-radius: 20px; color: #F5F8FA; }
+.pm-hint-text { font-size: 18px; color: #F5F8FA; background-color: #141E2B; margin: 0; padding: 0; }
+.pm-saved { position: absolute; left: 50%; top: 42px; translate: -50% 0; padding: 10px 20px; background-color: #141E2B; border-width: 1px; border-color: #3FA46A; border-radius: 10px; color: #F5F8FA; opacity: 0; transition-property: opacity; transition-duration: 0.3s; }
+.pm-saved.show { opacity: 1; }
+.pm-saved-text { font-size: 19px; color: #F5F8FA; background-color: #141E2B; margin: 0; padding: 0; }
+
+.venue-coffee .pm-frame { border-color: #8C6239; }
+.venue-club .pm-frame { border-color: #9B6BFF; }
+.venue-casino .pm-frame { border-color: #D4A23A; }
+.venue-coffee .pm-stamp { border-color: #8C6239; }
+.venue-club .pm-stamp { border-color: #9B6BFF; }
+.venue-casino .pm-stamp { border-color: #D4A23A; }
