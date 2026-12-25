@@ -15,6 +15,7 @@ namespace Casino.Tycoon
         public const string LoyaltyHint = "Low loyalty risks theft or quitting. Unpaid wages lower it.";
 
         bool hiring, picking;
+        readonly List<Worker> shown = new();
         Role role = Role.Dealer;
         int confirmFire, pickFor; // işten çıkarma onayı ve masa listesi açık olan kişi
         int trainFor; // eğitim onayı açık olan kişi
@@ -51,6 +52,7 @@ namespace Casino.Tycoon
         {
             hiring = hire;
             testing = false;
+            shown.Clear();
             ResetPrompts();
             hud.Window("Staff", p =>
             {
@@ -66,6 +68,14 @@ namespace Casino.Tycoon
             var old = window.Q<ScrollView>();
             var offset = old?.scrollOffset ?? default;
             window.Clear();
+
+            if (G.Find<StaffTips>()?.Today is { } tip)
+            {
+                var speaker = S.All[0];
+                var line = TycoonHud.Box("staff-tip", window);
+                Face(line, speaker, "staff-face");
+                line.Add(Hud.Text($"{speaker.name}: {tip}", "staff-bubble"));
+            }
 
             var tabs = TycoonHud.Box("staff-tabs", window);
             tabs.Add(Button("Team", () => Show(false), !hiring ? "on tab" : "tab"));
@@ -84,6 +94,7 @@ namespace Casino.Tycoon
             if (hiring) HireTab();
             else
             {
+                shown.Clear();
                 var list = TeamTab();
                 if (window.panel != null) list.schedule.Execute(() => list.scrollOffset = offset);
             }
@@ -111,6 +122,14 @@ namespace Casino.Tycoon
             list.AddToClassList("staff-list");
 
             window.Add(Hud.Text($"Loyalty: {LoyaltyHint}", "staff-loyalty-note staff-team-loyalty"));
+            if (G.Phase == Phase.Day && G.Cash < S.Wages)
+            {
+                string warning = "You cannot pay tonight's wages. Loyalty will drop.";
+                // Maaştan sonra sadakati 1 olan ilk kişi ayrılabilir.
+                foreach (var w in S.All)
+                    if (w.loyalty <= 2) { warning += $" {w.name} may quit."; break; }
+                window.Add(Hud.Text(warning, "staff-warning staff-unpaid"));
+            }
             if (trainAll && Trainable(S).Count > 0)
             {
                 if (trainRole is { } active && Trainable(S, active).Count == 0) trainRole = null;
@@ -285,8 +304,7 @@ namespace Casino.Tycoon
             who.Add(Hud.Text(w.name, "staff-name"));
             who.Add(Hud.Text(TitleOf(w), "staff-role"));
 
-            Dots(row, "Skill", w.skill);
-            Dots(row, "Loyalty", w.loyalty);
+            Ratings(row, who, w);
             row.Add(Hud.Text(Lang.Money(w.wage), "staff-pay"));
 
             var place = TycoonHud.Box("staff-place", row);
@@ -375,17 +393,24 @@ namespace Casino.Tycoon
 
             var cards = TycoonHud.Box("staff-cards", window);
             var pool = S.Pool(role);
+            bool reveal = cards.panel != null && pool.Count > 0 && !shown.Contains(pool[0]);
+            shown.Clear();
+            shown.AddRange(pool);
             if (pool.Count == 0) cards.Add(Hud.Text("No candidates left today.", "staff-empty"));
             for (int i = 0; i < pool.Count; i++)
             {
                 int index = i;
                 var w = pool[i];
                 var card = TycoonHud.Box("staff-card", cards);
+                if (reveal)
+                {
+                    card.AddToClassList("entering");
+                    card.schedule.Execute(() => card.RemoveFromClassList("entering")).StartingIn(30 + i * 120);
+                }
                 Face(card, w, "staff-face-big");
                 card.Add(Hud.Text(w.name, "staff-name"));
                 if (w.Role == Role.Singer) card.Add(Hud.Text(StaffTuning.Title(w), "staff-role"));
-                Dots(card, "Skill", w.skill);
-                Dots(card, "Loyalty", w.loyalty);
+                Ratings(card, card, w);
                 if (StaffTuning.CardNote(w.Role, w.skill) is { } note) card.Add(Hud.Text(note, "staff-card-note"));
                 card.Add(Hud.Text($"{Lang.Money(w.wage)} a night", "staff-card-pay"));
                 int fee = S.HireFee(w);
@@ -500,14 +525,46 @@ namespace Casino.Tycoon
             return window;
         }
 
-        internal static void Dots(VisualElement parent, string label, int value)
+        static void Ratings(VisualElement card, VisualElement warnings, Worker w)
+        {
+            if (w.skill >= 4) card.AddToClassList($"tier-{w.skill}");
+            Dots(card, "Skill", w.skill);
+            var hearts = Rating(card, "Loyalty", w.loyalty);
+            float risk = w.Role == Role.Dealer ? StaffEventTuning.TheftChance(w.loyalty) : 0;
+            if (risk > 0)
+            {
+                string chance = $"{Mathf.RoundToInt(100 * risk)}% chance each night";
+                hearts.tooltip += $" Theft: {chance}.";
+                if (w.loyalty <= StaffEventTuning.ThiefLoyalty) Warning(warnings, "May steal", chance);
+            }
+            if (w.loyalty == 1) Warning(warnings, "About to quit", "May quit if wages go unpaid");
+        }
+
+        static void Warning(VisualElement parent, string text, string hint)
+        {
+            var label = Hud.Text(text, "staff-warning");
+            label.pickingMode = PickingMode.Position;
+            label.tooltip = hint;
+            parent.Add(label);
+        }
+
+        internal static void Dots(VisualElement parent, string label, int value) => Rating(parent, label, value);
+
+        static VisualElement Rating(VisualElement parent, string label, int value)
         {
             bool loyalty = label == "Loyalty";
             var box = TycoonHud.Box("staff-stat", parent, loyalty);
             if (loyalty) box.tooltip = LoyaltyHint;
             box.Add(Hud.Text(label, "staff-label"));
             var row = TycoonHud.Box("staff-dots", box);
-            for (int i = 0; i < StaffTuning.MaxLevel; i++) TycoonHud.Box(i < value ? "staff-dot full" : "staff-dot", row);
+            for (int i = 0; i < StaffTuning.MaxLevel; i++)
+            {
+                var icon = new Icon(loyalty ? Ico.Heart : Ico.Star, 19);
+                icon.AddToClassList("staff-dot");
+                icon.EnableInClassList("full", i < value);
+                row.Add(icon);
+            }
+            return box;
         }
 
         /// "Blackjack 2"; masa yoksa null.

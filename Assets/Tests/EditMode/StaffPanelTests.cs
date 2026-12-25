@@ -160,7 +160,7 @@ namespace Casino.Tests
             Assert.IsTrue(Labels(hire).Any(t => t.Contains(StaffPanel.LoyaltyHint)), "Hire sekmesinde sadakat açıklaması görünmeli");
             var hireLoyalty = hire.Query(className: "staff-stat").ToList().FirstOrDefault(e => e.Q<Label>(className: "staff-label")?.text == "Loyalty");
             Assert.IsNotNull(hireLoyalty);
-            Assert.AreEqual(StaffPanel.LoyaltyHint, hireLoyalty.tooltip);
+            StringAssert.StartsWith(StaffPanel.LoyaltyHint, hireLoyalty.tooltip);
             CollectionAssert.IsEmpty(LangCheck.In(hire), "Hire sekmesinde Türkçe metin olmamalı");
         }
 
