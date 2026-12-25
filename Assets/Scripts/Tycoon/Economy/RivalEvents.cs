@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Linq;
+using UnityEngine;
 
 namespace Casino.Tycoon
 {
@@ -8,9 +10,13 @@ namespace Casino.Tycoon
     {
         protected Rivals Rivals => G.Find<Rivals>();
         protected int Price(int[] prices) => StaffEventTuning.ByTier(prices, G.Venue.tier);
+        /// Oyuncunun bulunduğu mahalle (mekân yoksa Market).
+        protected District Local => G.Venue != null ? VenueDefs.Of(G.Venue.tier).district : District.Market;
+        /// Oyuncunun mahallesindeki rakibin patronu.
+        protected Speaker LocalBoss => WeekBetEvent.BossOf(Local);
         /// Biz mahallemizdeki rakipten çok kazanıyorsak bu kart daha sık gelir (D-15).
         protected float Envy =>
-            Rivals != null && G.Venue != null && Rivals.OurWeek > Rivals.Of(VenueDefs.Of(G.Venue.tier).district).Week ? RivalNumbers.EnviedWeight : 1;
+            Rivals != null && G.Venue != null && Rivals.OurWeek > Rivals.Of(Local).Week ? RivalNumbers.EnviedWeight : 1;
 
         public override bool CanHappen() => Rivals != null && G.Venue != null;
         /// Karşılık verince ne korunuyor? Görmezden gelmenin kaybı düğmenin üstünde yazar.
@@ -29,8 +35,20 @@ namespace Casino.Tycoon
         public override bool Morning => true;
         public override float Weight => Envy;
 
+        public override string SpeakerName => EventTexts.Name(LocalBoss);
+        public override Look MakeFace() => EventFaces.Of(LocalBoss);
+
         public override int Cost(string key) =>
             key == "cut" ? Price(RivalNumbers.Cut) : key == "advertise" ? Price(RivalNumbers.Advertise) : 0;
+
+        public override string Fill(string text)
+        {
+            bool advert = text == Text.Option("advertise").label;
+            text = text.Replace("{rival}", Rivals.Name(Local));
+            if (!advert) return text;
+            string appeal = Mathf.RoundToInt(RivalNumbers.AdvertAppeal).ToString("+0;-0", CultureInfo.InvariantCulture);
+            return $"{text} ({RivalNumbers.AdvertNights} nights, +{Odds(RivalNumbers.AdvertDemand - 1)} guests, rival appeal {appeal})";
+        }
 
         public override Outcome Choose(string key)
         {
@@ -38,12 +56,12 @@ namespace Casino.Tycoon
             else if (key == "advertise")
             {
                 Rivals.Data.advertsUntil = G.Night + RivalNumbers.AdvertNights - 1;
-                Rivals.Hit(District.Market, 0, RivalNumbers.AdvertAppeal);
+                Rivals.Hit(Local, 0, RivalNumbers.AdvertAppeal);
             }
             else if (key == "sabotage")
             {
                 G.Add(Stat.Heat, RivalNumbers.SabotageHeat, Text.title);
-                Rivals.Hit(District.Market, RivalNumbers.SabotageReputation, RivalNumbers.SabotageAppeal);
+                Rivals.Hit(Local, RivalNumbers.SabotageReputation, RivalNumbers.SabotageAppeal);
             }
             return Outcome.Done;
         }
@@ -101,10 +119,13 @@ namespace Casino.Tycoon
             return base.CanHappen() && who != null;
         }
 
+        public override string SpeakerName => EventTexts.Name(LocalBoss);
+        public override Look MakeFace() => EventFaces.Of(LocalBoss);
+
         public override string Fill(string text)
         {
             bool counter = text == Text.Option("counter").label; // zam düğmenin üstünde yazsın
-            text = text.Replace("{name}", who.name);
+            text = text.Replace("{name}", who.name).Replace("{rival}", Rivals.Name(Local));
             return counter ? $"{text} (+{Lang.Money(RaiseEvent.RaiseOf(who.wage))} a night)" : text;
         }
 
@@ -118,7 +139,7 @@ namespace Casino.Tycoon
             else if (key == "let")
             {
                 Staff.Fire(who);
-                Rivals.Hit(District.Market, 0, RivalNumbers.PoachAppeal);
+                Rivals.Hit(Local, 0, RivalNumbers.PoachAppeal);
             }
             else G.Add(Stat.Heat, RivalNumbers.ThreatHeat, Text.title);
             return Outcome.Done;
@@ -170,7 +191,23 @@ namespace Casino.Tycoon
         public override bool CanHappen() => base.CanHappen() && G.Venue.tier <= RivalNumbers.TeaUntil;
 
         public override int Cost(string key) => key == "treat" ? Price(RivalNumbers.Treat) : 0;
-        public override string Fill(string text) => Loss(text, RivalNumbers.TeaDemand);
+
+        static readonly string[] MarketIntros =
+        {
+            "Evening, old friend, it is free tea down at Liman tonight! Come by the harbor if your room gets lonely.",
+            "Kettle is on at the harbor again, and half your regulars are holding my glasses. Sweet, is it not?",
+            "No hard feelings, kid, I just boil water. Your people head down to the harbor on their own.",
+        };
+
+        public override string Intro(int times) =>
+            G.Venue is { tier: > 1 }
+                ? (times <= 0 ? MarketIntros[0] : MarketIntros[1 + (times - 1) % (MarketIntros.Length - 1)])
+                : base.Intro(times);
+
+        public override string Fill(string text) =>
+            G.Venue is { tier: > 1 } && text == Text.Option("ignore").result
+                ? "Some chairs stay empty while the tea flows down at the harbor."
+                : Loss(text, RivalNumbers.TeaDemand);
 
         public override Outcome Choose(string key)
         {

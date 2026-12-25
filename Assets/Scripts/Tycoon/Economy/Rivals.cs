@@ -40,15 +40,15 @@ namespace Casino.Tycoon
         // ---------- kartlar (öneri), bedeller mekâna göre ----------
         /// Biz mahallemizdeki rakipten çok kazanınca 8.1 ve 8.3 daha sık gelir (D-15).
         public const float EnviedWeight = 1.5f;
-        // 8.1 fiyat kırma
-        public static readonly int[] Cut = { 50, 300, 1200 }, Advertise = { 100, 600, 2400 };
+        // 8.1 fiyat kırma. 8.1 reklamı (3 gece, rakip cazibesi -2, ısı yok) üç mekânda da günlük kampanyanın bedelinin 2 katıdır.
+        public static readonly int[] Cut = { 50, 300, 1200 }, Advertise = { 200, 1200, 4800 };
         /// Fiyat indirilen gece: gelen müşteri ve bütün oyunların kasa payı.
         public const float CutDemand = 1.1f, CutEdge = .95f;
         public const int AdvertNights = 3, SabotageHeat = 10;
         public const float AdvertDemand = 1.15f, AdvertAppeal = -2, SabotageReputation = -8, SabotageAppeal = -3;
-        // oyuncunun kendi başlattığı reklam (#548): yalnız bu gece, müşteri artışı 8.1'deki kadar. Bedeli gecenin getirisine göre: koltuk boşken fazladan gelen yaklaşık $90, $240 ve $420 bırakır.
-        public static readonly int[] Campaign = { 50, 150, 350 };
-        public const int CampaignHeat = 3;
+        // oyuncunun kendi başlattığı reklam (#548): taktiksel bir kaldıraçtır; yalnız bu gece +%15 talep ve +6 ısı verir, her gün kâr bastıran garanti bir makine değildir.
+        public static readonly int[] Campaign = { 100, 600, 2400 };
+        public const int CampaignHeat = 6;
         // 8.2 "orası hileli"
         public static readonly int[] Notice = { 60, 350, 1400 };
         public const float NoticeTrust = 2, RumourTrust = -2, RumourReputation = -6, IgnoreReputation = -5, IgnoreTrust = -4;
@@ -127,6 +127,9 @@ namespace Casino.Tycoon
             public string raided;
             /// Oyuncunun reklam verdiği gece, 0: yok (#548).
             public int campaignNight;
+            /// Aynı gün alınan kampanyada ödenen para ve eklenen ısı: gece açılmadan taşınılırsa iade edilir (#595).
+            public int campaignPaid;
+            public float campaignHeat;
         }
 
         /// Bu gece bütün oyunların kasa payı kaçla çarpılır? Gecenin planı okur (NightShift).
@@ -172,6 +175,7 @@ namespace Casino.Tycoon
         // ---------- akış ----------
         public override void NewGame()
         {
+            ForgetCampaign();
             Data.list.Clear();
             foreach (var w in RivalInfo.Waiting)
                 Data.list.Add(new RivalState { key = keys[(int)w.district], reputation = RivalNumbers.Reputation[(int)w.district], appeal = RivalNumbers.Appeal[(int)w.district] });
@@ -188,15 +192,29 @@ namespace Casino.Tycoon
             Compare();
         }
 
+        public override void Loaded() => ForgetCampaign();
+
+        public override void NightStart()
+        {
+            ForgetCampaign();
+            // Kapılar açılınca bu gecenin kampanyası kullanılmış sayılır, taşınma iadesi kapanır.
+            Data.campaignPaid = 0;
+            Data.campaignHeat = 0;
+        }
+
         /// Kart etkileri eski mekânda kalır, iddia sürer.
         public override void MovedIn()
         {
+            RefundCampaign();
             Data.advertsUntil = Data.teaNight = Data.crowdNight = Data.raidNight = Data.cutNight = Data.showNight = Data.campaignNight = 0;
+            Data.campaignPaid = 0;
+            Data.campaignHeat = 0;
             Compare();
         }
 
         public override void NightEnd(NightReport report)
         {
+            ForgetCampaign();
             Keep(Data.ourDays, report.Profit);
             Data.ourGuests = G.Find<NightShift>()?.Sim?.Guests.Count ?? 0;
             var home = Home;
@@ -269,7 +287,7 @@ namespace Casino.Tycoon
         {
             m.Times(Mod.Demand, Data.demand, "Rivals");
             if (Advertised) m.Times(Mod.Demand, RivalNumbers.AdvertDemand, "Adverts");
-            if (Data.teaNight == G.Night) m.Times(Mod.Demand, RivalNumbers.TeaDemand, "Free tea next door");
+            if (Data.teaNight == G.Night) m.Times(Mod.Demand, RivalNumbers.TeaDemand, G.Venue?.tier == 1 ? "Free tea next door" : "Free tea at Liman");
             if (Data.crowdNight == G.Night) m.Times(Mod.Demand, RivalNumbers.CrowdDemand, "Police at the rival");
             if (Data.showNight == G.Night) m.Times(Mod.Demand, RivalNumbers.ShowDemand, "Show at the rival");
             if (Data.cutNight != G.Night) return;
@@ -278,6 +296,21 @@ namespace Casino.Tycoon
         }
 
         // ---------- reklam (#548) ----------
+        bool askedCampaign;
+        public bool CampaignAsked => askedCampaign && WhyNoCampaign() == null;
+        public void ForgetCampaign() => askedCampaign = false;
+
+        /// İki tık onay: ilk basış sorar (CampaignAsked), ikinci basış kampanyayı açar (#595).
+        public bool PressCampaign()
+        {
+            bool sure = CampaignAsked;
+            ForgetCampaign();
+            if (WhyNoCampaign() != null) return false;
+            if (sure) return Campaign();
+            askedCampaign = true;
+            return false;
+        }
+
         /// Bu gece reklam var mı? 8.1 kartından ya da oyuncudan; ikisi üst üste binmez.
         public bool Advertised => Data.advertsUntil >= G.Night || Data.campaignNight == G.Night;
         public int CampaignCost => G.Venue == null ? 0 : StaffEventTuning.ByTier(RivalNumbers.Campaign, G.Venue.tier);
@@ -305,10 +338,29 @@ namespace Casino.Tycoon
         public bool Campaign()
         {
             if (WhyNoCampaign() != null) return false;
-            G.Add(Stat.Cash, -CampaignCost, "Adverts");
+            ForgetCampaign();
+            int cost = CampaignCost;
+            float beforeHeat = G.Get(Stat.Heat);
+            G.Add(Stat.Cash, -cost, "Adverts");
             G.Add(Stat.Heat, RivalNumbers.CampaignHeat, "Adverts");
             Data.campaignNight = G.Night;
+            Data.campaignPaid = cost;
+            Data.campaignHeat = Mathf.Max(0, G.Get(Stat.Heat) - beforeHeat);
             return true;
+        }
+
+        /// Aynı gün alınan reklam kampanyası gece açılmadan taşınılırsa parasını ve eklenen ısıyı iade eder (#595).
+        public void RefundCampaign()
+        {
+            ForgetCampaign();
+            if (Data.campaignNight != G.Night) return;
+            int paid = Data.campaignPaid;
+            float heat = Data.campaignHeat;
+            Data.campaignNight = 0;
+            Data.campaignPaid = 0;
+            Data.campaignHeat = 0;
+            if (paid > 0) G.Add(Stat.Cash, paid, "Adverts");
+            if (heat > 0) G.Add(Stat.Heat, -heat, "Adverts");
         }
 
         // ---------- kartların dokunduğu ----------

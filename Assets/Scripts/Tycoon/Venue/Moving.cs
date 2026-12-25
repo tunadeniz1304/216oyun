@@ -29,6 +29,7 @@ namespace Casino.Tycoon
         // ---------- akış ----------
         public override void MovingOut(VenueData old)
         {
+            G.Find<Rivals>()?.RefundCampaign();
             float rep = G.Get(Stat.Reputation), heat = G.Get(Stat.Heat);
             G.Set(Stat.Reputation, MoveNumbers.ReputationAfter(rep), "New in this part of town");
             G.Set(Stat.Heat, MoveNumbers.HeatAfter(heat), "New address");

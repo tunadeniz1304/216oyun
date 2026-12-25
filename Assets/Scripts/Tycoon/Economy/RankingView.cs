@@ -74,6 +74,7 @@ namespace Casino.Tycoon
 
         public void Open()
         {
+            rivals.ForgetCampaign();
             hud.Window(Title, Fill, "Rivals");
             if (!rivals.Data.news) return;
             rivals.Data.news = false; // gösterildi: çıkıp dönünce yeniden açılmaz
@@ -123,14 +124,17 @@ namespace Casino.Tycoon
             if (rivals.Advertised) { box.Add(Hud.Text(why, "rank-note")); return; }
             var (now, then) = rivals.CampaignGuests();
             box.Add(Hud.Text(then > now ? $"About {then} guests tonight instead of {now}. Heat +{RivalNumbers.CampaignHeat}." : "More guests come tonight if you have seats for them.", "rank-note"));
-            var button = Hud.Btn(null, $"Put out adverts ({Lang.Money(rivals.CampaignCost)})", () =>
+            bool ask = why == null && rivals.CampaignAsked;
+            var button = Hud.Btn(null, ask ? $"Sure? {Lang.Money(rivals.CampaignCost)}, Heat +{RivalNumbers.CampaignHeat}" : $"Put out adverts ({Lang.Money(rivals.CampaignCost)})", () =>
             {
-                if (!rivals.Campaign()) { Sfx.Play("no"); return; }
-                Sfx.Play("cash");
+                if (rivals.WhyNoCampaign() != null) { rivals.ForgetCampaign(); Sfx.Play("no"); return; }
+                bool bought = rivals.PressCampaign();
+                Sfx.Play(bought ? "cash" : "click");
                 hud.CloseWindow();
                 hud.Window(Title, Fill, "Rivals");
             }, null, "rank-next");
             button.EnableInClassList("off", why != null);
+            button.EnableInClassList("ask", ask);
             box.Add(button);
             if (why != null) box.Add(Hud.Text(why, "rank-why"));
         }
