@@ -52,6 +52,9 @@ namespace Casino.Tycoon
             words.Add(what = Hud.Text("", "goal-name"));
             words.Add(gift = Hud.Text("", "goal-gift"));
 
+            pane = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            pane.AddToClassList("goals-list");
+
             goals.Reached += waiting.Enqueue;
         }
 
@@ -72,6 +75,7 @@ namespace Casino.Tycoon
 
         // ---------- köşe paneli ----------
         int shown = -1;
+        ScrollView pane; // büyük yazıda hedef listesi: sığmayınca gizlenmez, kayar (#670)
         float whole; // hedef listesi açıkken panelin boyu
         /// Borç gibi başka kutular da varken sütun dükkâna değecekse hedef listesi çekilir, yer açılınca geri gelir.
         void Shorten()
@@ -79,6 +83,14 @@ namespace Casino.Tycoon
             bool brief = panel.ClassListContains("brief");
             if (!brief) whole = panel.layout.height;
             float rest = panel.parent.layout.height - panel.layout.height;
+            if (pane.parent == panel)
+            {
+                float others = panel.layout.height - (brief ? 0 : pane.layout.height) + rest, room = Hud.I.DockTop - panel.parent.layout.yMin - others - 8;
+                if (float.IsNaN(room)) return; // henüz ölçülmedi
+                pane.style.maxHeight = Mathf.Max(room, 0);
+                panel.EnableInClassList("brief", room < (brief ? 140 : 90));
+                return;
+            }
             panel.EnableInClassList("brief", panel.parent.layout.yMin + whole + rest > Hud.I.DockTop);
         }
 
@@ -96,7 +108,7 @@ namespace Casino.Tycoon
             int galaFee = late?.GalaFee ?? LateGoalNumbers.GalaFee;
             bool canAffordGala = game.Cash >= galaFee;
 
-            string now = $"{goals.Title}|{game.Phase}|{game.Night}|{nothingLeft}|{lateGoal?.key}|{finalGoal?.key}|{late?.Earned}|{late?.FinalProgress}|{late?.CanShowGala}|{late?.GalaBooked}|{late?.GalaWait}|{galaFee}|{late?.IsClub}|{canAffordGala}|{late?.SellsGrand}|{late?.GalaAsked()}|{late?.GalaAsked(true)}|{Guess(late)}";
+            string now = $"{Settings.Text}|{goals.Title}|{game.Phase}|{game.Night}|{nothingLeft}|{lateGoal?.key}|{finalGoal?.key}|{late?.Earned}|{late?.FinalProgress}|{late?.CanShowGala}|{late?.GalaBooked}|{late?.GalaWait}|{galaFee}|{late?.IsClub}|{canAffordGala}|{late?.SellsGrand}|{late?.GalaAsked()}|{late?.GalaAsked(true)}|{Guess(late)}";
             if (check != null) foreach (var t in check.terms) now += $"|{t.need} {t.now} {t.done}";
             foreach (var g in open) now += $"|{g.key} {goals.Progress(g.key)}";
             if (check?.demo == true) now += "|demo";
@@ -127,7 +139,9 @@ namespace Casino.Tycoon
                 if (next == null) panel.Add(Hud.Text("Every goal is done.", "goals-reward"));
                 return;
             }
-            var list = TycoonHud.Box("goals-list", panel);
+            pane.Clear();
+            if (Settings.Text == TextSize.Large) panel.Add(pane);
+            var list = pane.parent == panel ? pane.contentContainer : TycoonHud.Box("goals-list", panel);
             if (open.Count > 0)
             {
                 list.Add(Hud.Text("GOALS", "goals-head"));

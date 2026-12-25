@@ -5,7 +5,7 @@
 
 /* pencereler: ekranın tamamına yakınını kullanır, başlık ve alt satır ezilmez, orta bölüm kayar */
 .he-large .panel.he-window { max-width: 97%; max-height: 95%; }
-.he-large .he-window .side-head { flex-shrink: 0; }
+.he-large .side-head { flex-shrink: 0; }
 .he-large .vs-scroll { width: 1130px; }
 .he-large .vs-body { width: 1112px; }
 .he-large .wear-fund, .he-large .wear-repair-bar { flex-shrink: 0; }
@@ -17,3 +17,10 @@
 .he-large .help .group { margin: 2px 0; }
 .he-large .help-row { margin-top: 4px; }
 .he-large .help-col { width: 612px; }
+
+/* eşya paneli açıkken hedef özeti üstteki ipucu çubuğuyla çakışır: panel kapanınca geri gelir */
+.he-large .goals.slim { display: none; }
+.he-large .goals .unity-scroll-view__content-container { padding-right: 8px; }
+.he-large .btn.short-borrow, .he-large .short-line { flex-shrink: 0; }
+.he-large .move-list { min-height: 60px; }
+.he-large .move-window .side-title { flex-shrink: 0; }
