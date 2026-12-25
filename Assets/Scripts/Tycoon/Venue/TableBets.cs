@@ -3,10 +3,10 @@ using UnityEngine;
 
 namespace Casino.Tycoon
 {
-    /// Masada oyuncuların önündeki fiş ve kartlar (#441, #507, #557, yalnız House Edge): blackjack, rulet, Hi-Lo ve barbut. Sandalye boşken hiçbiri görünmez.
+    /// Masada oyuncuların önündeki fiş ve kartlar (#441, #507, #557, #651, yalnız House Edge): blackjack, poker, rulet, Hi-Lo, barbut ve çarkıfelek. Sandalye boşken hiçbiri görünmez.
     /// Önce el oynanır, sonuç masada görünür, sonra bahis kazanana ya da kasaya kayar, yığın büyür ya da küçülür, yeni bahis konur.
     /// Eller hesapta saniyede bir oynanır, burada birkaçı tek elde toplanır. Görünen sonuç herkesin gerçek sonucuna uyar:
-    /// Hi-Lo ve barbutta 7'nin altı ya da üstü (TableThrow), blackjack'te kartların toplamı (TableCards), rulette topun düştüğü gözün rengi (RouletteBall).
+    /// Hi-Lo ve barbutta 7'nin altı ya da üstü (TableThrow), blackjack'te kartların toplamı (TableCards), pokerde en iyi el (TablePoker), rulette topun düştüğü gözün rengi (RouletteBall).
     /// Fişe, karta ve topa kimin elinin gideceğini de masa söyler (HandReach). Zamanı dışarıdan alır: hızla hızlanır, duraklatınca durur.
     public class TableBets
     {
@@ -25,17 +25,17 @@ namespace Casino.Tycoon
         public static string Cards(int i, int card) => $"{Live}{i}cards{card}";
         public static bool IsLive(string kind) => kind.StartsWith(Live);
 
-        /// betAt: bahsin yığının yanındaki yeri. from: örtüde sürüldüğü yer.
+        /// betAt: bahsin yığının yanındaki yeri. from: örtüde sürüldüğü yer. goal: kaybedilen bahsin gittiği yer, null ise kasa.
         class Place
         {
-            public Transform stack, bet; public Vector3 seat, stackAt, betAt, from;
+            public Transform stack, bet; public Vector3 seat, stackAt, betAt, from; public Vector3? goal;
             public bool taken, waiting, won, paid, inHand, left; public int count, pending; public float t = Seconds, push;
         }
 
         /// Rulette bahsin örtüye sürülme süresi ve topun bu saniyesinden sonra gelen sonuçların sıradaki atışa kalması.
         const float Push = .5f, Closed = 2;
         readonly List<Place> places = new();
-        readonly TableThrow toss; readonly TableCards cards; readonly TableRound round; readonly RouletteBall ball; readonly FortuneWheel wheel; readonly Transform ballPart;
+        readonly TableThrow toss; readonly TableCards cards; readonly TablePoker poker; readonly TableRound round; readonly RouletteBall ball; readonly FortuneWheel wheel; readonly Transform ballPart;
         readonly List<int?> results = new(); readonly Vector3 dealer; int shooter = -1;
         /// 7 gelirse ya da kart eşitse hepsi kasanın mı (masanın kuralı, HouseEdge). Değilse o sonuç hiç gösterilmez: hesapta kaybeden bahsin hepsini verir.
         public bool SevenToHouse;
@@ -43,6 +43,8 @@ namespace Casino.Tycoon
         public TableThrow Toss => toss;
         /// Blackjack'in kartları. Ötekilerde null.
         public TableCards Deal => cards;
+        /// Pokerin kartları. Ötekilerde null.
+        public TablePoker Poker => poker;
         /// Çarkıfelek. Ötekilerde null.
         public FortuneWheel Wheel => wheel;
         readonly Vector3 bank, shoe; readonly Rect layout; readonly System.Random dice;
@@ -67,8 +69,8 @@ namespace Casino.Tycoon
                 var bet = visual.Find(Bet(i));
                 places.Add(new Place { stack = stack, bet = bet, seat = b.seats[i].pos, stackAt = stack.localPosition, betAt = bet.localPosition });
             }
-            toss = TableThrow.Of(visual, shoe, layout, places.Count); cards = TableCards.Of(visual, b, places.Count);
-            wheel = FortuneWheel.Of(visual, layout, places.Count); round = toss != null ? toss : cards != null ? cards : wheel;
+            toss = TableThrow.Of(visual, shoe, layout, places.Count); cards = TableCards.Of(visual, b, places.Count); poker = TablePoker.Of(visual, b, places.Count);
+            wheel = FortuneWheel.Of(visual, layout, places.Count); round = toss != null ? toss : cards != null ? cards : poker != null ? poker : wheel;
             foreach (var p in places) Clear(p);
         }
 
@@ -161,7 +163,7 @@ namespace Casino.Tycoon
             return at;
         }
 
-        // ---------- blackjack, Hi-Lo ve barbut ----------
+        // ---------- blackjack, poker, Hi-Lo, barbut ve çarkıfelek ----------
         /// Masada bekleyen sonuçların hepsi tek elde görülür.
         void Round(float dt, bool any)
         {
@@ -190,6 +192,10 @@ namespace Casino.Tycoon
             }
             if (n == 0) return;
             if (cards != null) { cards.Deal(results, dice); return; }
+            if (poker != null)
+            {
+                Pot(wins); poker.Deal(results, dice); return;
+            }
             if (wheel != null)
             {
                 int slice = wheel.Pick(dice);
@@ -207,6 +213,16 @@ namespace Casino.Tycoon
             for (int i = 0; i < places.Count; i++) if (places[i] is { inHand: true } p) p.from = toss.Spot(side == 0 ? Coin() : p.won ? side : -side, i);
             toss.Throw(side, places[shooter].stackAt, dice);
         }
+        /// Pokerde bahisler ortada toplanır; kaybedenlerinki sırayla kazananlara gider. Kazanan yoksa krupiye toplar.
+        void Pot(int wins)
+        {
+            int next = 0; for (int i = 0; i < places.Count; i++)
+            {
+                if (places[i] is not { inHand: true } p) continue;
+                (p.from, p.goal) = (poker.Spot(i), null); if (p.won || wins == 0) continue;
+                int nth = next++ % wins; foreach (var o in places) if (o.inHand && o.won && nth-- == 0) { p.goal = o.stackAt; break; }
+            }
+        }
         int Coin() => dice.Next(2) * 2 - 1;
 
         /// Elin sonucu göründü: ödeme başlar.
@@ -222,7 +238,7 @@ namespace Casino.Tycoon
         void Clear(Place p)
         {
             p.taken = p.waiting = p.inHand = p.left = false; p.pending = 0;
-            Set(p.stack, false); Set(p.bet, false); cards?.Hide(places.IndexOf(p));
+            Set(p.stack, false); Set(p.bet, false); round?.Hide(places.IndexOf(p));
         }
         /// Parası biten, el sürerken kalkar: yığını kalkar, bahsi ve kartları elin sonunu bekler.
         static void Leave(Place p) { (p.taken, p.waiting, p.pending, p.left) = (false, false, 0, true); Set(p.stack, false); }
@@ -230,14 +246,15 @@ namespace Casino.Tycoon
         {
             if (p.inHand) return; // el sürüyor
             p.t += dt; float k = p.t / Seconds;
-            if (k >= .4f) Clear(p); else p.bet.localPosition = Slide(p.from, p.won ? p.stackAt : bank, k / .4f);
+            if (k >= .4f) Clear(p); else p.bet.localPosition = Slide(p.from, Goal(p), k / .4f);
         }
 
+        Vector3 Goal(Place p) => p.won ? p.stackAt : p.goal ?? bank;
         void Move(Place p)
         {
             float k = Mathf.Clamp01(p.t / Seconds);
             if (k >= .4f && !p.paid) { p.paid = true; p.count = Mathf.Clamp(p.count + (p.won ? 2 : -1), Least, Most); Height(p); }
-            p.bet.localPosition = k < .4f ? Slide(p.from, p.won ? p.stackAt : bank, k / .4f) : Slide(p.stackAt, p.betAt, (k - .55f) / .35f);
+            p.bet.localPosition = k < .4f ? Slide(p.from, Goal(p), k / .4f) : Slide(p.stackAt, p.betAt, (k - .55f) / .35f);
             Set(p.bet, k < .4f || k >= .55f); // arada fişler yığında ya da kasada
         }
 
@@ -441,6 +458,8 @@ namespace Casino.Tycoon
         public static readonly int[] Slices = { 1, 2, 1, 5, 1, 2, 1, 10, 1, 2, 1, 5, 1, 2, 1, 20 };
         /// Örtüdeki beş bahis kutusunun değerleri.
         public static readonly int[] Values = { 1, 2, 5, 10, 20 };
+        /// Çarkın parçası. Eşyanın türüyle aynı ad olmaz: gövde o adı taşır, arayan çark yerine masayı bulup onu döndürür (#651).
+        public const string Part = "fortunewheel";
         /// Kazanan dilimin ve bahis kutusunun ışık parçaları.
         public const string SliceGlow = TableBets.Live + "wheelglow", BoxGlow = TableBets.Live + "boxglow";
 
@@ -475,12 +494,12 @@ namespace Casino.Tycoon
         }
 
         /// Masada çark ve kazanan dilim ışığı yoksa null.
-        public static FortuneWheel Of(Transform visual, Rect cloth, int seats) => visual.Find("fortune") && visual.Find(SliceGlow) ? new FortuneWheel(visual, cloth, seats) : null;
+        public static FortuneWheel Of(Transform visual, Rect cloth, int seats) => visual.Find(Part) && visual.Find(SliceGlow) ? new FortuneWheel(visual, cloth, seats) : null;
 
         FortuneWheel(Transform visual, Rect cloth, int seats)
         {
             (this.cloth, this.seats) = (cloth, seats);
-            wheel = visual.Find("fortune"); sliceGlow = visual.Find(SliceGlow); boxGlow = visual.Find(BoxGlow);
+            wheel = visual.Find(Part); sliceGlow = visual.Find(SliceGlow); boxGlow = visual.Find(BoxGlow);
             high = boxGlow ? boxGlow.localPosition.y : .666f;
             angle = wheel.localEulerAngles.z;
             Clear();
