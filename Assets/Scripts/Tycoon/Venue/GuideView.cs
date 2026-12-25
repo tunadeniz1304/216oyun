@@ -94,7 +94,7 @@ namespace Casino.Tycoon
             layer.style.display = hidden ? DisplayStyle.None : DisplayStyle.Flex;
             if (hidden) return;
 
-            bool free = game.Phase == Phase.Day && (first.Guiding || first.Touring) && !VenueIntro.Playing && !Narrator.Busy && game.Find<Events>()?.Card == null && !(StoryUI.I && StoryUI.I.Talking);
+            bool free = game.Phase == Phase.Day && (first.Guiding || first.Touring) && !VenueIntro.Playing && !Narrator.Busy && !SaveUI.ModalOpen && game.Find<Events>()?.Card == null && !(StoryUI.I && StoryUI.I.Talking);
             if (free && first.Advance() is > 0 and var gift) Hud.I.Toast($"The coffee house lends a hand: {Lang.Money(gift)}", true);
             Note(free && first.Guiding);
             cue = !free ? null : first.Guiding ? Now() : Tour();

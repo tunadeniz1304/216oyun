@@ -41,13 +41,17 @@ namespace Casino.EditorTools
             Check(!PauseMenu.On, "ana menüde Esc duraklat menüsü açtı");
             Click(Item("Settings")); yield return 5;
             Check(PauseMenu.On, "ana menüden ayarlar açılmadı");
-            for (var e = See("settings"); e.MoveNext();) yield return e.Current;
+            foreach (var name in new[] { "Play", "Screen", "Sound" })
+            {
+                Click(SettingsTab(name)); yield return 3;
+                for (var e = See("settings_" + name.ToLowerInvariant()); e.MoveNext();) yield return e.Current;
+            }
             Settings.Sound = 10; yield return 2;
-            for (int i = 0; i < 10; i++) { Click(Step("Sound", 0)); yield return 2; }
-            Check(Settings.Sound == 0 && Sfx.Muted && Value("Sound") == "Off", $"ses kapanmadı: {Settings.Sound} {Value("Sound")}");
-            Check(Step("Sound", 0).ClassListContains("off"), "ses kapalıyken eksi düğmesi açık");
-            Click(Step("Sound", 1)); yield return 2;
-            Check(Settings.Sound == 1 && !Sfx.Muted && Value("Sound") == "10%", $"ses açılmadı: {Settings.Sound} {Value("Sound")}");
+            for (int i = 0; i < 10; i++) { Click(Step("Everything", 0)); yield return 2; }
+            Check(Settings.Sound == 0 && Sfx.Muted && Value("Everything") == "Off", $"ses kapanmadı: {Settings.Sound} {Value("Everything")}");
+            Check(Step("Everything", 0).ClassListContains("off"), "ses kapalıyken eksi düğmesi açık");
+            Click(Step("Everything", 1)); yield return 2;
+            Check(Settings.Sound == 1 && !Sfx.Muted && Value("Everything") == "10%", $"ses açılmadı: {Settings.Sound} {Value("Everything")}");
             for (var e = Esc(); e.MoveNext();) yield return e.Current;
             Check(!PauseMenu.On && Item("New game") != null, "Esc ayarları kapatmadı");
 
@@ -60,9 +64,12 @@ namespace Casino.EditorTools
             Click(Root.Q(className: "map-buy")); yield return 2;
             Check(VenueIntro.Playing, "ara sahne başlamadı");
             while (VenueIntro.Playing && IntroStage.I.Clock < 7) yield return 1;
-            Scan("intro");
             for (var e = Esc(); e.MoveNext();) yield return e.Current;
-            Check(!PauseMenu.On, "ara sahnede Esc menü açtı");
+            Check(!PauseMenu.On && VenueIntro.Playing, "ara sahnede Esc menü açtı ya da sahneyi geçti");
+            float stopped = IntroStage.I.Clock;
+            for (var e = See("intro"); e.MoveNext();) yield return e.Current;
+            Check(Mathf.Approximately(IntroStage.I.Clock, stopped), "Esc giriş sahnesini durdurmadı");
+            for (var e = Tap(Key.Enter); e.MoveNext();) yield return e.Current;
             while (VenueIntro.Playing) yield return 1;
             yield return 30;
             for (var e = See("first_day"); e.MoveNext();) yield return e.Current;
@@ -222,7 +229,7 @@ namespace Casino.EditorTools
             staff.FillTables();
             Table(); Table();
             Click(Root.Query(className: "staff-role-btn").ToList()[0]); yield return 3;
-            for (int i = 0; i < 2; i++) { Click(Root.Q(className: "hire")); yield return 3; }
+            for (int i = 0; i < 4; i++) { Click(Root.Q(className: "hire")); yield return 3; } // iki krupiye, her biri iki tık (#594)
             Check(staff.EmptyTables().Count == 0, "yeni krupiyeler boş masalara oturmadı");
             foreach (var w in staff.All.Where(w => w.Role == Role.Dealer).ToList()) staff.Assign(w, 0);
             Click(Tab("Team")); yield return 5;
@@ -238,6 +245,7 @@ namespace Casino.EditorTools
 
         // ---------- bulma ve basma ----------
         static VisualElement Item(string text) => Root.Query(className: "menu").ToList().Find(m => m.Q<Label>().text == text);
+        static VisualElement SettingsTab(string text) => Root.Q(className: "ps-tabs").Query(className: "tab").ToList().Find(t => ((Label)t).text == text);
         static VisualElement RowOf(string name) => Root.Q(className: "ps-settings").Query(className: "ps-row").ToList().Find(r => r.Q<Label>(className: "he-name").text == name);
         static VisualElement Step(string row, int i) => RowOf(row).Query(className: "step").ToList()[i];
         static string Value(string row) => RowOf(row).Q<Label>(className: "ps-value").text;
@@ -258,6 +266,9 @@ namespace Casino.EditorTools
             Scan(name + " 720"); TextFit.Look(Root, name + " 720"); Shot($"lang_{name}_720");
             Settings.Text = TextSize.Large; yield return 12;
             TextFit.Look(Root, name + " büyük"); Shot($"lang_{name}_large");
+            Size(1920, 1080); yield return 12;
+            TextFit.Look(Root, name + " büyük 1080");
+            Size(1280, 720);
             Settings.Text = TextSize.Normal; yield return 6;
         }
 

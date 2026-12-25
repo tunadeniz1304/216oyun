@@ -49,7 +49,7 @@ namespace Casino.Tycoon
         static void Pages(VisualElement body, CareerSheet s, Game g)
         {
             var tabs = TycoonHud.Box("cr-tabs", body);
-            var page = TycoonHud.Box("cr-page", body);
+            var page = TycoonHud.Scroll("cr-page", body); // sığmazsa kayar, alttaki düğmelerin altına girmez (#670)
             var book = g.Find<CareerBook>();
             void Show(int which)
             {

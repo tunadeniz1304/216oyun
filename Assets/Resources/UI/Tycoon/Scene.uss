@@ -13,5 +13,7 @@
 .sc-words { margin-left: 26px; flex-shrink: 1; flex-grow: 1; }
 .sc-who { font-size: 20px; margin: 0; padding: 0; color: #D9A33C; }
 .sc-line { font-size: 31px; margin: 4px 0 0 0; padding: 0; color: #F3EBDD; white-space: normal; }
-.sc-skip { position: absolute; right: 36px; top: 32px; font-size: 18px; margin: 0; padding: 0; color: #B9C4CE; }
+.sc-keys { position: absolute; right: 30px; top: 22px; flex-direction: row; }
+.sc-key { font-size: 18px; margin: 0 0 0 10px; padding: 9px 18px; border-radius: 9px; background-color: #22303F; color: #E3EAF0; }
+.sc-key:hover { background-color: #33475C; color: #FFFFFF; }
 .sc-scrap { position: absolute; width: 11px; height: 17px; border-radius: 2px; }

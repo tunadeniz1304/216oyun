@@ -144,13 +144,13 @@ Yeni bir tür gerekirse kendi dosyanda aç: `public static readonly Mod Luck = n
 | Sabah gazetesi, siyah bantlı sahne, telefon | aşağıda "Anlatım" |
 
 - Stilini kendi `.uss` dosyana yaz (`Resources/UI/Tycoon/`). `Hud.uss` ve `Core.uss` ortak, onlara ekleme.
-- **En küçük yazı 18 piksel**, test küçüğünü geçirmez. Sığmazsa yazıyı kısalt. Settings > Text size "Large" iken de bak: ekran %15 dar sayılır. Taşan, kesilen ya da üst üste binen yazıyı **Casino > Dil Galerisi** söyler (`TextFit`).
+- **En küçük yazı 18 piksel**, test küçüğünü geçirmez. Sığmazsa yazıyı kısalt. Settings > Text size "Large" iken de bak: arayüz 1,3 kat büyür, sığmayan pencere `Large.uss` içinde daraltılır ya da `TycoonHud.Scroll` ile kaydırılır (#670). Her galeri `HE_LARGE=1` ortam değişkeniyle büyük yazıda koşar. Taşan, kesilen ya da üst üste binen yazıyı **Casino > Dil Galerisi** söyler (`TextFit`).
 - Yeni yazılar doğrudan İngilizce. Eski Türkçe yazıların İngilizcesi `Lang.Add(("Türkçe", "English"))` ile eklenir.
 - Para yazısı: `Lang.Money(1500)` → `$1,500`.
 - Tabela, afiş ve masa örtüsündeki yazılar resimdir: `Prints.png` Türkçe (eski modlar), `PrintsEN.png` İngilizce. İkisini de `Tools/make_textures.py` üretir, `Mats.cs` dile göre seçer.
 - Türkçe kalan yazıyı `LangScreenTests` ve **Casino > Dil Galerisi** yakalar. O an ekrandakine bakmak için F1: "Look for Turkish on screen". Türkçe özel ad eklersen `LangCheck.Names`'e de yaz.
 - **Duraklat menüsü** (`PauseMenu`) gündüz, gece, harita ve raporda Esc ile açılır. Açıkken `Sim.Dt` 0'dır ve `TycoonHud.I.Blocks` doğrudur. Esc ile kapanan yeni bir şey yazarsan `PauseMenu.EscTaken`'a ekle, yoksa menü de açılır.
-- **Ayarlar** (`Settings`) kayda değil bilgisayara yazılır. Yeni ayar: `Settings`'te bir özellik, `PauseMenu.DrawSettings`'te bir satır.
+- **Ayarlar** (`Settings`) kayda değil bilgisayara yazılır. Yeni ayar: `Settings`'te bir özellik, `PauseMenu`'de sekmesine (Sound, Screen, Play) bir satır (#670).
 
 ## Diğer sorular
 
@@ -647,7 +647,7 @@ SceneStage.I.Play(sahne);                           // sahneler Moments içinde
 
 ## Ses ve ısı ışığı
 
-Sesler dosya değildir, `SoundKit` kodla üretir (eskiler `Sfx.cs` içinde). Müzik yok.
+Sesler dosya değildir, `SoundKit` kodla üretir (eskiler `Sfx.cs` içinde). Müzik yok. Yeni ses `Sfx.cs`'teki ses bölümlerinden birine de yazılır (masalar, kalabalık, uyarılar), oyuncu bölümleri ayrı kısar (#670).
 
 ```csharp
 Sfx.Play("jackpot");                          // arayüz ve olay sesi

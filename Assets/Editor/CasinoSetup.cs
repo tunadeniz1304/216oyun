@@ -80,6 +80,9 @@ namespace Casino.EditorTools
             Directory.CreateDirectory("Assets/Scenes"); EditorSceneManager.SaveScene(sc, ScenePath); EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
         }
 
-        static void Player() { PlayerSettings.productName = "House Edge"; PlayerSettings.companyName = "Casino Projesi"; PlayerSettings.defaultScreenWidth = 1600; PlayerSettings.defaultScreenHeight = 900; PlayerSettings.fullScreenMode = FullScreenMode.Windowed; PlayerSettings.resizableWindow = true; PlayerSettings.runInBackground = true; PlayerSettings.SplashScreen.showUnityLogo = false; }
+        static void Player() { PlayerSettings.productName = "House Edge"; PlayerSettings.companyName = "Casino Projesi"; PlayerSettings.defaultScreenWidth = 1600; PlayerSettings.defaultScreenHeight = 900; PlayerSettings.fullScreenMode = FullScreenMode.Windowed; PlayerSettings.resizableWindow = true; PlayerSettings.runInBackground = true; PlayerSettings.SplashScreen.showUnityLogo = false; Icon(); }
+        /// Oyunun simgesi (#670). Resmi Tools/make_game_icon.py çizer.
+        [MenuItem("Casino/Oyun Simgesini Yaz")]
+        public static void Icon() { var t = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Settings/GameIcon.png"); if (t) PlayerSettings.SetIcons(UnityEditor.Build.NamedBuildTarget.Unknown, new[] { t }, IconKind.Any); AssetDatabase.SaveAssets(); }
     }
 }

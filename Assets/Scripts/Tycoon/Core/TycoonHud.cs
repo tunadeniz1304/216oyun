@@ -137,6 +137,12 @@ namespace Casino.Tycoon
         public bool Blocks => title != null || scrim != null || PauseMenu.On || Narrator.Busy || SaveUI.ModalOpen || PhotoMode.On;
 
         public static VisualElement Box(string cls, VisualElement parent, bool pick = false) { var e = new VisualElement { pickingMode = pick ? PickingMode.Position : PickingMode.Ignore }; foreach (var c in cls.Split(' ')) e.AddToClassList(c); parent?.Add(e); return e; }
+        /// Yalnız sığmadığında kayan bölüm. Büyük yazıda uzun pencereler böyle kaydırılır (#670).
+        public static VisualElement Scroll(string cls, VisualElement parent)
+        {
+            var s = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            s.AddToClassList("he-list"); s.AddToClassList(cls); parent.Add(s); return s.contentContainer;
+        }
         static void Show(VisualElement e, bool on) => e.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
         static void AddStyle(VisualElement e, string uss) { var s = Resources.Load<StyleSheet>("UI/Tycoon/" + uss); if (s) e.styleSheets.Add(s); else Debug.LogWarning($"Resources/UI/Tycoon/{uss}.uss bulunamadı"); }
 
@@ -523,17 +529,28 @@ namespace Casino.Tycoon
             float dockTop = Hud.I ? Hud.I.DockTop : 0f;
             float lift = dockTop > 1 ? Mathf.Max(98f, layer.layout.height - dockTop + 12f) : 98f;
 
+            bool large = Settings.Text == TextSize.Large; // büyük yazıda alt orta dar kalır, düzen değişir (#670)
             if (menu != null) menu.style.bottom = lift;
             if (actions != null)
             {
                 actions.style.bottom = lift;
-                actions.style.right = Hud.I && Hud.I.SideOpen ? 366f : 20f;
+                actions.style.right = large || Hud.I && Hud.I.SideOpen ? 366f : 20f; // büyük yazıda hep hedef panelinin yanında durur
             }
-            if (dock != null && layer.parent.Q(className: "bl") is { } bl && layer.parent.Q(className: "br") is { } br && bl.layout.width > 1 && br.layout.width > 1)
+            if (dock != null && large)
+            {
+                // yönetim düğmeleri solda, haritanın üstünde alt alta; üst çubuğa kadar sığmıyorsa haritanın yanında
+                float over = lift + menu.layout.height + 6f;
+                bool fits = layer.layout.height - over - dock.layout.height > top.layout.yMax;
+                dock.style.bottom = fits ? over : lift;
+                dock.style.left = fits ? 20f : 20f + menu.layout.width + 8f;
+                dock.style.width = StyleKeyword.Auto;
+            }
+            else if (dock != null && layer.parent.Q(className: "bl") is { } bl && layer.parent.Q(className: "br") is { } br && bl.layout.width > 1 && br.layout.width > 1)
             {
                 float leftEdge = bl.layout.xMax + 10f;
                 float rightEdge = br.layout.xMin - 10f;
                 float avail = Mathf.Max(0f, rightEdge - leftEdge);
+                dock.style.bottom = StyleKeyword.Null;
                 dock.style.left = leftEdge;
                 dock.style.width = avail;
             }
@@ -555,6 +572,8 @@ namespace Casino.Tycoon
 
             right.style.right = Hud.I.SideOpen ? 366 : 20;
             Show(right, !Hud.I.HelpOpen); // yardım penceresinin üstüne binmesin
+            // büyük yazıda yardım bütün enini kaplar: iki yandaki düğmeler o sırada çekilir (#670)
+            foreach (var side in new[] { menu, actions, dock }) side.style.visibility = Hud.I.HelpOpen && Settings.Text == TextSize.Large ? Visibility.Hidden : StyleKeyword.Null;
             float corner = Hud.I ? Hud.I.TopRightWidth : CornerWide;
             float crowd = top[0].layout.width + 2 * corner - top.layout.width;
             top.style.paddingRight = crowd > 0 ? Mathf.Min(crowd, corner) : 0; // dar ekranda ya da büyük yazıda çubuk köşe düğmelerine değmeden sola kayar
