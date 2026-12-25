@@ -17,6 +17,9 @@ namespace Casino.Tycoon
         float hold;
         bool night;
 
+        /// Kapalı kanat açılmaya başlayınca kısık menteşe sesi. Üst üste gelenlere açık duran kapı susar. Testler kendi kulağını takar.
+        public static Action<Vector3> creak = at => Sfx.Soft("hinge", at, .34f);
+
         /// Kanatların şu anki açısı.
         public float Angle => angle;
 
@@ -49,6 +52,7 @@ namespace Casino.Tycoon
             float was = angle;
             angle = Mathf.MoveTowards(angle, hold > 0 ? Open : 0, Speed * dt);
             if (angle != was) Turn();
+            if (was == 0 && angle > 0) creak(transform.position);
         }
 
         /// Kapıdan geçen ya da geçmek üzere olan var mı? Dışarıda sırada bekleyen sayılmaz.
