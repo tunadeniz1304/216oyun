@@ -116,6 +116,12 @@ namespace Casino.EditorTools
                 var step = First.Step;
                 GameRunner.I.ToMenu(); yield return 5;
                 GameRunner.I.Continue(); yield return 15;
+                if (SaveUI.ModalOpen) // dönüş özeti masanın önünde durur: rehber onu bekler, oyuncu "Got it"e basar (#670)
+                {
+                    Check(Guide.Sentence == null, "rehber dönüş özetinin üstüne çıktı");
+                    Click(Root.Q(className: "sv-summary").Q(className: "btn")); yield return 5;
+                    Check(!SaveUI.ModalOpen, "Got it özeti kapatmadı");
+                }
                 Check(!VenueIntro.Playing && First.Step == step, $"kayıttan sonra {step} yerine {First.Step}");
             }
             Debug.Log($"ILK GECE {file}: " + string.Join(" > ", steps));

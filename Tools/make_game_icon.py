@@ -1,6 +1,6 @@
 """Oyunun simgesi: kırmızı kumarhane jetonu, yumuşak ışıklı 3B. Assets/Settings/GameIcon.png yazar.
 
-Kullanım: python Tools/make_icon.py   (numpy ve Pillow gerekir)
+Kullanım: python Tools/make_game_icon.py   (numpy ve Pillow gerekir)
 """
 import os
 import numpy as np
