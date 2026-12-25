@@ -395,6 +395,11 @@ namespace Casino.Tycoon
             ["Thick panels go up. Upstairs, the neighbour finally hears nothing."] = "Thick panels go up. In the hotel, the guest finally hears nothing.",
             ["A box of sweets goes upstairs. The door opens just wide enough to take it."] = "A box of sweets goes to the hotel room. The door opens just wide enough to take it.",
             ["The neighbour stops knocking and starts phoning the police."] = "The guest stops knocking and starts phoning the police.",
+            // 2.8
+            ["I walk past every night and see a full room in my building. So the rent goes up."] = "I come down the stairs every night and find a full room in my basement. So the rent goes up.",
+            ["I have been counting your customers from across the street. Let us talk about rent."] = "I have been counting your customers from the hotel lobby. Let us talk about rent.",
+            // 7.2
+            ["Your bouncer meets them at the door, and the pavement turns into a boxing ring."] = "Your bouncer meets them at the door, and the hotel stairs turn into a boxing ring.",
             // 5.4
             ["It is me again, and not for tea. My men are at every window."] = "It is me again, and not for tea. My men are on the stairs.",
             // 7.1

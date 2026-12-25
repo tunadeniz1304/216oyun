@@ -96,7 +96,7 @@ namespace Casino.Tests
         // ---------- 3. mekânın cümleleri ----------
         [Test] public void Every_basement_line_replaces_a_line_that_exists()
         {
-            var said = new[] { "2.6", "5.4", "7.1" }.Select(EventTexts.Get).SelectMany(t => t.intros.Concat(t.options.SelectMany(o => new[] { o.label, o.result, o.fail }))).ToList();
+            var said = new[] { "2.6", "2.8", "5.4", "7.1", "7.2" }.Select(EventTexts.Get).SelectMany(t => t.intros.Concat(t.options.SelectMany(o => new[] { o.label, o.result, o.fail }))).ToList();
             foreach (var (old, there) in EventTexts.Basement.Select(p => (p.Key, p.Value)))
             {
                 CollectionAssert.Contains(said, old); Assert.AreEqual(old, EventTexts.At(1, old)); Assert.AreEqual(old, EventTexts.At(2, old)); Assert.AreEqual(there, EventTexts.At(3, old));
