@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 
 namespace Casino.Tycoon
@@ -123,6 +124,18 @@ namespace Casino.Tycoon
             // erken kapatılan gece olay çıksa da sakin sayılır
             if (calm || G.ClosedEarly) G.Add(Stat.Heat, -PoliceNumbers.CalmNight, G.ClosedEarly ? "Closed early" : "Calm night");
         }
+        public override void Dev(DevMenu m)
+        {
+            if (G.Venue == null) return;
+            m.Button("Make all games unfair", () =>
+            {
+                foreach (var d in G.Venue.hall.items)
+                    if (HouseEdge.Of(d.type) is { } game)
+                        if (game.machine) HouseEdge.SetPayout(d, game.minPayout);
+                        else HouseEdge.SetRule(d, System.Array.FindIndex(game.rules, r => r.edge >= game.rules.Max(x => x.edge)));
+            });
+        }
+
         /// Bu gece oynanan ellerin ortalama kasa payı. Boş duran masa sayılmaz.
         public float PlayedEdge
         {
