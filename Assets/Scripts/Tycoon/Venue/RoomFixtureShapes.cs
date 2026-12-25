@@ -320,7 +320,7 @@ namespace Casino
             }
             var old = k.S; k.S = Sub.Glow;
             for (int i = 0; i < 14; i++) k.Ellipsoid(V((i - 6.5f) * w / 14, y0 - .055f, z + d / 2 - .02f), Vector3.one * .032f, i % 2 == 0 ? Pal.GlowWarm : Pal.GlowWhite, 8, 6);
-            if (Branding.Current is { sign: not "" } named) FrontName(k, V(0, y0 + .2f, z + d / 2 + .025f), 1.95f, named);
+            if (Branding.Current is { sign: not "" } named) FrontName(k, V(0, y0 + .18f, z + d / 2 + .025f), 1.95f, .2f, named);
             else for (int i = 0; i < club.Length; i++)
                 foreach (var line in club[i])
                     k.Tube(System.Array.ConvertAll(line, p => V(-((i - 1.5f) * .36f + (p.x - .5f) * .23f), y0 + .07f + p.y * .26f, z + d / 2 + .025f)), .021f, Pal.GlowPink, 6);
@@ -369,7 +369,7 @@ namespace Casino
             }
             var old = k.S; k.S = Sub.Glow;
             for (int i = 0; i < 12; i++) k.Ellipsoid(V((i - 5.5f) * w / 12, y0 + h - .045f, z + d / 2 + .02f), Vector3.one * .028f, Pal.GlowWarm, 8, 6);
-            if (Branding.Current is { sign: not "" } named) FrontName(k, V(0, y0 + .205f, z + d / 2 + .025f), 2.5f, named);
+            if (Branding.Current is { sign: not "" } named) FrontName(k, V(0, y0 + .2f, z + d / 2 + .025f), 2.5f, .24f, named);
             else for (int i = 0; i < hotel.Length; i++)
                 foreach (var line in hotel[i])
                     k.Tube(System.Array.ConvertAll(line, p => V(-((i - 2) * .36f + (p.x - .5f) * .23f), y0 + .08f + p.y * .25f, z + d / 2 + .025f)), .021f, Pal.GlowWarm, 6);

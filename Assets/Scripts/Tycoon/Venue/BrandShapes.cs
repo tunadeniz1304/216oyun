@@ -153,11 +153,11 @@ namespace Casino
                 k.Pop();
             }
         }
-        /// Ön yüzün saçağındaki ad: "CLUB" ya da "HOTEL" yazısının yerine. at: yazının ortası, z saçağın yüzü.
-        static void FrontName(MeshKit k, Vector3 at, float width, HouseStyle style)
+        /// Ön yüzün saçağındaki ad: "CLUB" ya da "HOTEL" yazısının yerine. at: yazının ortası, z saçağın yüzü. most: harfler saçağın kenarındaki neonun ve ampullerin altında kalsın.
+        static void FrontName(MeshKit k, Vector3 at, float width, float most, HouseStyle style)
         {
             k.Push(at, 180);
-            Letters(k, style.sign, Vector3.zero, width, .32f, style.font, Branding.At(Branding.Neons, style.neon).colour);
+            Letters(k, style.sign, Vector3.zero, width, most, style.font, Branding.At(Branding.Neons, style.neon).colour);
             k.Pop();
         }
 
