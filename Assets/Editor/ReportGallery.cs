@@ -15,6 +15,33 @@ namespace Casino.EditorTools
         [MenuItem("Casino/Rapor Galerisi")]
         public static void Run() => PlayGallery.Run("RAPOR", Walk);
 
+        /// Haksız oyunun rapordaki satırı (#652): F1 düğmesi, kumarhanede bir gece, rapor.
+        public static void Unfair() => PlayGallery.Run("HAKSIZ", UnfairWalk);
+
+        static IEnumerator UnfairWalk()
+        {
+            GameRunner.I.StartNew();
+            yield return 5;
+            KeepCard = true;
+            Check(G.Find<Moving>().Jump(3) == null, "kumarhaneye geçilemedi");
+            IntroStage.I.End();
+            G.Set(Stat.Cash, 300000, "Test"); G.Set(Stat.Reputation, 60, "Test"); G.Set(Stat.Heat, 20, "Test");
+            yield return 2;
+            Check(CasinoVenue.Furnish(G) == 0, "eşyaların hepsi sığmadı");
+            foreach (var i in W.items.Values.Where(i => i.data.type is "roulette" or "blackjack" or "poker" or "videopoker" or "hilo" or "rocket" or "mines").ToList()) W.Remove(i.data.id); // en sert kuralları bile sınırın altında
+            var dev = Object.FindAnyObjectByType<DevMenu>();
+            dev.Toggle();
+            yield return 5;
+            Click(Root.Query(className: "he-dev-btn").ToList().First(b => b.Q<Label>().text == "Harshest house rules"));
+            dev.Toggle();
+            Clear();
+            for (int i = 0; i < 50 && !G.SkipNight(); i++) Clear();
+            yield return Quiet;
+            Fits("unfair");
+            Check(G.Find<Heat>().PlayedEdge > PoliceNumbers.UnfairFrom, $"oyunlar haksız olmadı: {G.Find<Heat>().PlayedEdge}");
+            Check(Book.Query<Label>().ToList().Any(l => l.text.Contains("your games are unfair")), "raporda nedeni yok");
+        }
+
         const int Quiet = 30;
         static Game G => Game.I;
         static World W => World.I;

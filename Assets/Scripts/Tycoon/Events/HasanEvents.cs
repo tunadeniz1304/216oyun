@@ -8,7 +8,7 @@ namespace Casino.Tycoon
     public static class HasanTuning
     {
         // oynarsa: ilk seferki para; her tekrarda azalır, müdavimlerin güveni daha çok sarsılır
-        public static readonly int[] Money = { 60, 120, 200 };        // mekâna göre
+        public static readonly int[] Money = { 40, 190, 850 };         // mekâna göre, gecelik kârın ~%7'si (#652)
         public const float Less = .6f;
         public const int LeastMoney = 10, TrustLost = 4, TrustMore = 2, TrustMost = 10;
         // geri çevrilirse ve işe girerse

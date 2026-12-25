@@ -68,7 +68,7 @@ namespace Casino.Tests
             Assert.IsTrue(debt.Data.shark.grace); Assert.AreEqual(1, debt.Data.shark.misses);
         }
 
-        [TestCase(1, 150)] [TestCase(2, 600)] [TestCase(3, 2500)]
+        [TestCase(1, 120)] [TestCase(2, 570)] [TestCase(3, 2500)]
         public void The_gang_asks_more_of_a_bigger_house(int tier, int price)
         {
             Open(tier);
@@ -115,7 +115,7 @@ namespace Casino.Tests
                     g.Set(Stat.Reputation, reputation, "test");
                     events.Try("7.1");
                     events.Pick("haggle");
-                    if (g.Cash == 5000 - 75) wins++;
+                    if (g.Cash == 5000 - 60) wins++;
                     else Assert.AreEqual(5000, g.Cash);
                 }
                 return wins;
@@ -135,10 +135,10 @@ namespace Casino.Tests
                 events.Pick("haggle");
                 if (events.Card.result != null) continue;
                 Assert.AreEqual("Already tried", Choice("haggle").why); Assert.IsNull(Choice("pay").why);
-                Assert.AreEqual(225, Choice("pay").cost); StringAssert.Contains("$225", events.Card.line);
+                Assert.AreEqual(180, Choice("pay").cost); StringAssert.Contains("$180", events.Card.line);
                 Answer("pay");
-                Assert.AreEqual(5000 - 225, g.Cash);
-                events.Try("7.1"); Assert.AreEqual(150, Choice("pay").cost, "sonraki sefer baştan başlar");
+                Assert.AreEqual(5000 - 180, g.Cash);
+                events.Try("7.1"); Assert.AreEqual(120, Choice("pay").cost, "sonraki sefer baştan başlar");
                 return;
             }
             Assert.Fail("pazarlık hiç tutmadı değil");
@@ -152,12 +152,12 @@ namespace Casino.Tests
                 g.Core.seed = seed;
                 g.Set(Stat.Reputation, 0, "test");
                 events.Try("7.1");
-                Assert.AreEqual("Bargain, 20% chance to pay $75", Choice("haggle").label); Assert.AreEqual("Not enough cash", Choice("pay").why);
+                Assert.AreEqual("Bargain, 20% chance to pay $60", Choice("haggle").label); Assert.AreEqual("Not enough cash", Choice("pay").why);
                 events.Pick("haggle");
                 if (events.Card.result != null) continue;
                 Assert.IsFalse(events.Card.stuck);
                 Answer("pay");
-                Assert.AreEqual(100 - 225, g.Cash);
+                Assert.AreEqual(100 - 180, g.Cash);
                 return;
             }
             Assert.Fail("pazarlık hep tuttu");
@@ -165,7 +165,7 @@ namespace Casino.Tests
 
         [Test] public void You_cannot_bargain_with_less_than_half()
         {
-            Open(1, 74);
+            Open(1, 59);
             events.Try("7.1");
             Assert.AreEqual("Not enough cash", Choice("haggle").why); Assert.AreEqual("Not enough cash", Choice("pay").why);
         }

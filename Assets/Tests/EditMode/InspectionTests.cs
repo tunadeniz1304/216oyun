@@ -267,7 +267,7 @@ namespace Casino.Tests
             Assert.AreEqual(heat, g.Get(Stat.Heat));
         }
 
-        [TestCase(2, 600)] [TestCase(3, 2400)] public void The_fine_is_paid_and_brings_no_heat(int tier, int fine)
+        [TestCase(2, 550)] [TestCase(3, 2400)] public void The_fine_is_paid_and_brings_no_heat(int tier, int fine)
         {
             Open(tier: tier, heat: 50);
             Assert.IsNull(events.Try("5.5"));
@@ -285,12 +285,12 @@ namespace Casino.Tests
             {
                 Open(tier: 2, heat: 50, seed: seed * 31);
                 Assert.IsNull(events.Try("5.5"));
-                Assert.AreEqual("Offer a bribe, 70% chance", Option("bribe").label); Assert.AreEqual(300, Option("bribe").cost);
+                Assert.AreEqual("Offer a bribe, 70% chance", Option("bribe").label); Assert.AreEqual(275, Option("bribe").cost);
                 int cash = g.Cash;
                 events.Pick("bribe");
                 bool ok = events.Card.result == EventTexts.Get("5.5").Option("bribe").result;
                 if (ok) won++; else Assert.AreEqual(EventTexts.Get("5.5").Option("bribe").fail, events.Card.result);
-                Assert.AreEqual(cash - (ok ? 300 : 600), g.Cash);
+                Assert.AreEqual(cash - (ok ? 275 : 550), g.Cash);
                 Assert.AreEqual(50 + (ok ? PoliceNumbers.TaxBribeHeat : PoliceNumbers.TaxRefusedHeat), g.Get(Stat.Heat), .001f);
                 Sim.Hold = false;
             }
@@ -298,15 +298,15 @@ namespace Casino.Tests
         }
 
         /// #402: parası olmayan "Let it go" deyip bedava geçemez.
-        [TestCase(0)] [TestCase(299)] [TestCase(400)] public void Without_the_money_the_fine_is_still_paid(int cash)
+        [TestCase(0)] [TestCase(274)] [TestCase(400)] public void Without_the_money_the_fine_is_still_paid(int cash)
         {
             Open(tier: 2);
             g.Set(Stat.Cash, cash, "test");
             Assert.IsNull(events.Try("5.5"));
-            Assert.IsFalse(events.Card.stuck); Assert.IsNull(Option("fine").why); Assert.AreEqual(cash < 300 ? "Not enough cash" : null, Option("bribe").why);
+            Assert.IsFalse(events.Card.stuck); Assert.IsNull(Option("fine").why); Assert.AreEqual(cash < 275 ? "Not enough cash" : null, Option("bribe").why);
             events.Continue(); Assert.IsNotNull(events.Card, "cevapsız kapanmaz");
             Answer("fine");
-            Assert.AreEqual(cash - 600, g.Cash); Assert.IsNull(events.Card);
+            Assert.AreEqual(cash - 550, g.Cash); Assert.IsNull(events.Card);
         }
 
         // ---------- 5.2 rozet ----------

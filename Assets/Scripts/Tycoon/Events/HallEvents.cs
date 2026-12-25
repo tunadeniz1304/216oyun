@@ -14,7 +14,7 @@ namespace Casino.Tycoon
         public const int FightHeat = 5, FightReputation = 2;
         // 1.3 masada kavga
         public const int BrawlMood = 10, PoliceHeat = 10, BanReputation = 4;
-        public static readonly int[] Damage = { 40, 250, 1000 }; // mekâna göre, gecelik kârın ~%8,7'si (#547)
+        public static readonly int[] Damage = { 50, 230, 1000 }; // mekâna göre, gecelik kârın ~%8,5'i (#652)
         // 1.4 kuyruk: sabır ve bekleme süreleri saniye
         public const float QueueSeconds = 14, ExtraWait = 25;
         public const int QueueLeast = 3, QueuePerNight = 2, QueueReputation = 2;

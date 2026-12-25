@@ -67,7 +67,7 @@ namespace Casino.Tests
             Assert.AreEqual("6.1", events.Card?.what.Id);
         }
 
-        [TestCase(1, 60)] [TestCase(2, 120)] [TestCase(3, 200)]
+        [TestCase(1, 40)] [TestCase(2, 190)] [TestCase(3, 850)]
         public void Letting_him_play_pays_and_costs_trust(int tier, int money)
         {
             Open(tier);
@@ -82,7 +82,7 @@ namespace Casino.Tests
         [Test] public void Each_time_he_has_less_and_it_hurts_more()
         {
             Open();
-            var money = new[] { 60, 36, 22, 13, 10, 10 };
+            var money = new[] { 40, 24, 14, 10, 10, 10 };
             var trust = new[] { 4, 6, 8, 10, 10, 10 };
             for (int i = 0; i < money.Length; i++)
             {
@@ -269,7 +269,7 @@ namespace Casino.Tests
             Assert.IsFalse(events.Card.stuck);
             Assert.IsTrue(events.Card.choices.All(c => c.why == null));
             events.Pick("play");
-            Assert.AreEqual(-40, g.Cash);
+            Assert.AreEqual(-60, g.Cash);
         }
 
         [Test] public void The_job_takes_the_guest_body_away_at_once()
