@@ -22,7 +22,11 @@ namespace Casino.Tycoon
         /// Çerçevelenen eşyalar.
         public int Marked => marks.Count(m => m.gameObject.activeSelf);
 
-        public static ZoneView Attach(Component to) => new GameObject("Zone").AddComponent<ZoneView>().Under(to.transform);
+        public static ZoneView Attach(Component to)
+        {
+            if (to is TycoonHud hud && !hud.GetComponent<HeatMap>()) hud.gameObject.AddComponent<HeatMap>();
+            return new GameObject("Zone").AddComponent<ZoneView>().Under(to.transform);
+        }
         ZoneView Under(Transform t) { transform.SetParent(t, false); return this; }
 
         void Awake()

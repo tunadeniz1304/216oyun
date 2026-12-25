@@ -146,6 +146,8 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 ## Kararların sonuçları (böyle uygulanacak, itirazı olan yazsın)
 
 - **Eşyanın yeri önemlidir** (#447). MASTER bütün değerleri mekân toplamı sayıyordu; toplam duruyor, üstüne yer eklendi. Müşterinin girmediği odadaki (kasa odası, gizli giriş) süs ve konfor sayılmaz. Klima 4,5 m, kanepe 3 m çevresindeki masalarda keyfi 4 ve 3 puan artırır; aynısının ikincisi eklemez. Kanepenin yanında oynayan %10 daha uzun kalır (#404). Kamera 7 m içinde gördüğünü korur: hileciyi yalnız gördüğü masada işaretler, krupiyeyi yalnız gördüğü masada kanıtlar, soygunu paranın durduğu yeri görüyorsa zorlaştırır. Alanlar duvardan geçmez. Başka eşyanın alanı yoktur.
+- **Toplu seçim** (#681). Gündüz boş zeminde sürükleyerek seçilen eşyalar birlikte taşınır, Q/E ile 90° döner. Biri sığmazsa hiçbiri oynamaz. Delete ikinci basışta satar, kupalar ve son çalışan oyun kalır. Her işlem tek adımda geri alınır.
+- **Isı haritası** (#681). H ile açılır ve kapanır. Gündüz son gecenin, gece o anın masa kazancını ve sıkılan müşterileri gösterir. Çalışan kameraların görmediği masalar ve kasalar taralıdır.
 - **Masa defteri** (#677) her masa ve makinenin son 7 gecelik kazancını, doluluğunu ve kapalı kalma nedenini ayrı tutar. Satılanın kaydı silinir, taşınınca defter sıfırlanır.
 - **Dayanıklılık kalitesiz çalışır.** Her eşyanın tek kalitesi olur, her gece biraz yıpranır.
 - **Müşteri güveni hilesiz çalışır.** Yüksek ev avantajı, ödenmeyen büyük kazanç ve Hasan Amca'yı sömürmek düşürür; adil masa ve ödenen kazanç artırır.

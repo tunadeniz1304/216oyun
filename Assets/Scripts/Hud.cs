@@ -181,7 +181,7 @@ namespace Casino
 
         void Refresh()
         {
-            if (root == null || dragBar) return; foreach (var (e, pr) in prices) e.EnableInClassList("poor", pr > GameMode.Cash + .5f); foreach (var (l, say) in effects) l.text = say(); bItems.EnableInClassList("on", drawerOpen); drawer.style.display = DrawerOn && B.mode != BuildController.Mode.Move ? DisplayStyle.Flex : DisplayStyle.None; bUndo.EnableInClassList("off", !W.CanUndo); bRedo.EnableInClassList("off", !W.CanRedo); bWalls.EnableInClassList("on", W.WallsDown); bSnap.EnableInClassList("on", B.snap); var d = B.Current; if (d != null) open = Side.None; bRoom.EnableInClassList("on", open == Side.Room); bPeople.EnableInClassList("on", open == Side.People);
+            if (root == null || dragBar) return; foreach (var (e, pr) in prices) e.EnableInClassList("poor", pr > GameMode.Cash + .5f); foreach (var (l, say) in effects) l.text = say(); bItems.EnableInClassList("on", drawerOpen); drawer.style.display = DrawerOn && B.mode != BuildController.Mode.Move ? DisplayStyle.Flex : DisplayStyle.None; bUndo.EnableInClassList("off", !W.CanUndo); bRedo.EnableInClassList("off", !W.CanRedo); bWalls.EnableInClassList("on", W.WallsDown); bSnap.EnableInClassList("on", B.snap); var d = B.Current; if (d != null || B.GroupCount > 0) open = Side.None; bRoom.EnableInClassList("on", open == Side.Room); bPeople.EnableInClassList("on", open == Side.People);
             foreach (var c in cards.Children()) c.EnableInClassList("on", B.mode == BuildController.Mode.Place && d != null && (string)c.userData == d.type);
             side.Clear(); bool sideOn = d != null || open != Side.None; sideBox.style.display = sideOn ? DisplayStyle.Flex : DisplayStyle.None; string now = d != null ? d.type + d.id : open.ToString(); if (now != sideOf) { sideOf = now; sideScroll.scrollOffset = Vector2.zero; } if (!GameMode.HouseEdge) drawer.style.right = sideOn ? 366 : 20; if (d != null) ItemPanel(d); else if (open == Side.Room) RoomPanel(); else if (open == Side.People) PeoplePanel(); sItem.text = W.data.items.Count.ToString(); sRoom.text = $"{W.data.room.w:0} × {W.data.room.d:0} m";
         }
@@ -253,13 +253,36 @@ namespace Casino
         /// Görünen bildirim şeridinin ekrandaki yeri, yoksa boş (#637).
         public Rect ToastBox => toast?.panel != null && (toast.ClassListContains("show") || toast.resolvedStyle.opacity > .01f) && toastIn.worldBound.height > 0 ? toastIn.worldBound : Rect.zero;
 
+        VisualElement selectionBox;
+        public void SelectionBox(Rect? screen)
+        {
+            if (screen == null) { selectionBox?.RemoveFromHierarchy(); selectionBox = null; return; }
+            if (selectionBox == null) {
+                selectionBox = Tycoon.TycoonHud.Box("selection-box", root);
+                var s = selectionBox.style;
+                s.position = Position.Absolute;
+                s.backgroundColor = new Color(1, .84f, .42f, .12f);
+                s.borderTopWidth = s.borderBottomWidth = s.borderLeftWidth = s.borderRightWidth = 2;
+                s.borderTopColor = s.borderBottomColor = s.borderLeftColor = s.borderRightColor = new Color(1, .84f, .42f);
+            }
+            var r = screen.Value;
+            Vector2 Panel(float x, float y) => root.WorldToLocal(RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(x, Screen.height - y)));
+            var a = Panel(r.xMin, r.yMax); var b = Panel(r.xMax, r.yMin);
+            selectionBox.style.left = a.x; selectionBox.style.top = a.y;
+            selectionBox.style.width = b.x - a.x; selectionBox.style.height = b.y - a.y;
+        }
+
         void Hints(string key, params string[] kv) { if (hintKey == key) return; hintKey = key; hintIn.Clear(); hint.style.display = kv.Length == 0 ? DisplayStyle.None : DisplayStyle.Flex; for (int i = 0; i < kv.Length; i += 2) { if (kv[i] != "") { var k = Text(kv[i], "key"); if (i == 0) k.AddToClassList("first"); hintIn.Add(k); } hintIn.Add(Text(kv[i + 1], "hint-text")); } }
 
         void Update()
         {
             if (root?.panel == null) return; var m = Mouse.current; if (m != null) { var sp = m.position.ReadValue(); var pp = RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(sp.x, Screen.height - sp.y)); PointerOverUI = root.panel.Pick(pp) != null || dragBar; }
             if (Time.unscaledTime > toastUntil) toast.RemoveFromClassList("show"); if (Time.frameCount % 15 == 0) { sGuest.text = Crowd.I.Count(Role.Guest).ToString(); sSeat.text = Crowd.I.SeatedGuests.ToString(); }
-            if (Tycoon.Decorating.On) { string say = $"{Tycoon.Decorating.Text}. {Tycoon.Decorating.Spent}"; Hints("decor" + say, "", say, "Esc", "vazgeç"); } else if (B.mode == BuildController.Mode.Idle) { if (B.selected && !Turns(B.selected.def)) Hints("hang", "Sürükle", "taşı", "Del", "sil"); else if (B.selected) Hints("sel", "Q", "sola", "E", "sağa çevir", "Sürükle", "taşı", "Del", "sil"); else Hints("idle"); } else if (B.problem != null) Hints("bad" + B.problem, "", B.problem, "Q", "sola", "E", "sağa çevir", "Esc", "vazgeç"); else if (B.mode == BuildController.Mode.Place) Hints("place", "Sol tık", "koy", "Q", "sola", "E", "sağa çevir", "Shift + tık", "art arda koy", "Esc", "vazgeç"); else Hints("move", "", "Bırakmak için yer seç", "Q", "sola", "E", "sağa çevir", "Esc", "vazgeç");
+            if (Tycoon.Decorating.On) { string say = $"{Tycoon.Decorating.Text}. {Tycoon.Decorating.Spent}"; Hints("decor" + say, "", say, "Esc", "vazgeç"); }
+            else if (B.GroupCount > 0) {
+                if (B.problem != null) Hints("bad" + B.problem, "", B.problem, "Esc", "Cancel");
+                else Hints("group" + B.GroupCount, "", $"{B.GroupCount} items", "Drag", "move", "Q/E", "rotate", "Del", "sell");
+            } else if (B.mode == BuildController.Mode.Idle) { if (B.selected && !Turns(B.selected.def)) Hints("hang", "Sürükle", "taşı", "Del", "sil"); else if (B.selected) Hints("sel", "Q", "sola", "E", "sağa çevir", "Sürükle", "taşı", "Del", "sil"); else Hints("idle"); } else if (B.problem != null) Hints("bad" + B.problem, "", B.problem, "Q", "sola", "E", "sağa çevir", "Esc", "vazgeç"); else if (B.mode == BuildController.Mode.Place) Hints("place", "Sol tık", "koy", "Q", "sola", "E", "sağa çevir", "Shift + tık", "art arda koy", "Esc", "vazgeç"); else Hints("move", "", "Bırakmak için yer seç", "Q", "sola", "E", "sağa çevir", "Esc", "vazgeç");
         }
 
         void LateUpdate()
