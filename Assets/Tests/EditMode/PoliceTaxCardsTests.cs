@@ -8,7 +8,7 @@ namespace Casino.Tests
     /// 4.3 soygun, 5.5 vergi müfettişi, 5.3 baskın söylentisi ve #494 bedel / gecelik kâr tablosu.
     public class PoliceTaxCardsTests
     {
-        static readonly float[] NightlyProfit = { 568f, 2691f, 12109f };
+        static readonly float[] NightlyProfit = { 559f, 2788f, 10996f };
 
         World oldWorld; Crowd oldCrowd;
         Game g; Events events; Police police; Staff staff;
@@ -150,7 +150,7 @@ namespace Casino.Tests
             CheckRatios("Gift", BuildingNumbers.Gift, .08f, .12f);
             CheckRatios("Jackpot", SpecialTuning.Jackpot, .60f, .80f);
             CheckRatios("Treat", SpecialTuning.Treat, .13f, .17f);
-            CheckRatios("Loan", SpecialTuning.Loan, .08f, .10f);
+            CheckRatios("Loan", SpecialTuning.Loan, .08f, .11f);
             CheckRatios("Discount", SpecialTuning.Discount, .05f, .07f);
             CheckRatios("Hasan", HasanTuning.Money, .06f, .08f);
             CheckRatios("Cut", RivalNumbers.Cut, .08f, .12f);

@@ -39,7 +39,7 @@ namespace Casino.Tycoon
         public const float RaidFrom = 20, RaidTo = 55;                         // öneri: gecenin saniyesi
         public const float DoorChance = .8f;                                   // öneri: gizli çıkış ne kadar tutar
         public const int DoorReputation = 5;                                   // BALANCE
-        /// Gecelik kârın ~2 katı (docs/DENGE.md dengeli bot: $568 / $2.691 / $12.109, #652); rüşvet bunun 1/3'ü ya da ısı 80+ iken 1/2'si (#414, #494).
+        /// Gecelik kârın ~2 katı (docs/DENGE.md dengeli bot: $559 / $2.788 / $10.996, #652); rüşvet bunun 1/3'ü ya da ısı 80+ iken 1/2'si (#414, #494).
         public static readonly int[] Lawyer = { 1200, 5400, 24000 };            // mekâna göre sabit
         /// BALANCE bunu gizli giriş için verir. Öneri: hangi yolla kurtulursa kurtulsun ısı buna iner, yoksa ertesi gece yine aynı şans.
         public const float HeatAfterRaid = 60;
@@ -66,7 +66,7 @@ namespace Casino.Tycoon
         public static int RumourLevel(float heat) => RaidChance(heat) * RumourTimes is var chance && chance < .1f ? 0 : chance < .5f ? 1 : 2;
 
         // ---------- 5.5 vergi müfettişi ----------
-        /// Gecelik kârın ~%20'si (docs/DENGE.md dengeli bot: $568 / $2.691 / $12.109, #652); vergi rüşveti yarısı (#494).
+        /// Gecelik kârın ~%20'si (docs/DENGE.md dengeli bot: $559 / $2.788 / $10.996, #652); vergi rüşveti yarısı (#494).
         public static readonly int[] TaxFine = { 120, 550, 2400 };            // mekâna göre sabit
         public const float TaxBribeShare = .5f;                                // öneri: rüşvet cezanın yarısı
         public const int TaxBribeHeat = 4;                                     // öneri
