@@ -85,11 +85,17 @@ namespace Casino.Tycoon
         }
 
         /// Birikimini oynar: her seferinde daha azı kalmıştır, müdavimlerin güveni daha çok sarsılır.
-        public void Lose()
+        public (int money, int trust) Loss()
         {
             int first = StaffEventTuning.ByTier(HasanTuning.Money, G.Venue.tier);
             int money = Mathf.Max(HasanTuning.LeastMoney, Mathf.RoundToInt(first * Mathf.Pow(HasanTuning.Less, Data.plays)));
             int trust = Mathf.Min(HasanTuning.TrustMost, HasanTuning.TrustLost + HasanTuning.TrustMore * Data.plays);
+            return (money, trust);
+        }
+
+        public void Lose()
+        {
+            var (money, trust) = Loss();
             G.Add(Stat.Cash, money, "Hasan Amca");
             G.Add(Stat.Trust, -trust, "Hasan Amca lost it all");
             Data.plays++;
@@ -148,6 +154,7 @@ namespace Casino.Tycoon
     public class HasanEvent : CardEvent
     {
         public override string Id => "6.1";
+        public override string Default => "refuse";
 
         /// Kovulduysa bunu söyler. EventTexts'teki üç cümle sırayla döndüğü için burada durur.
         public const string FiredIntro = "You let me go, and I understand. My house is very quiet, so may I sit and play a little?";
@@ -170,8 +177,15 @@ namespace Casino.Tycoon
         public override void Shown() => Memory.Visit();
 
         /// İşi ve maaşı teklif etmeden önce yazsın.
-        public override string Fill(string text) => text == Text.Option("job").label ?
-            $"{text} as a waiter, {Lang.Money(Staff?.HasanWage ?? StaffTuning.Wage(Role.Waiter, HasanTuning.Skill, G.Venue?.tier ?? 1))} a night" : text;
+        public override string Note(string key) => key == "job" ?
+            $"Waiter, {Lang.Money(Staff?.HasanWage ?? StaffTuning.Wage(Role.Waiter, HasanTuning.Skill, G.Venue?.tier ?? 1))} a night. Customer trust only on first hire" : null;
+        public override StatChange[] Effects(string key)
+        {
+            if (key == "job") return Memory.Data.worked ? None : new[] { Change(Stat.Trust, HasanTuning.JobTrust) };
+            if (key == "refuse") return new[] { Change(Stat.Trust, HasanTuning.SentHomeTrust) };
+            var (money, trust) = Memory.Loss();
+            return new[] { Change(Stat.Cash, money), Change(Stat.Trust, -trust) };
+        }
 
         public override string WhyNot(string key) =>
             key != "job" ? null : Staff == null ? "" : Staff.WhyLocked(Role.Waiter);

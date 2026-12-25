@@ -16,9 +16,9 @@ namespace Casino.Tests
             var staff = new Staff(); events = new Events(new LessonEvent()); g = Make.Map(staff, events); g.MoveIn(Make.Room(2), 0); g.Set(Stat.Cash, 20000, "test");
             var guard = staff.ForceHire(Role.Guard); guard.skill = 2; float loyalty = guard.loyalty;
             Assert.IsNull(events.Try("9.3"));
-            StringAssert.EndsWith("no loyalty gain", events.Card.choices.Single(c => c.key == "pay").label);
+            StringAssert.EndsWith("no loyalty gain", events.Card.choices.Single(c => c.key == "pay").note);
             events.Pick("pay");
-            foreach (var c in events.Card.choices.Where(c => staff.All.Any(w => w.id.ToString() == c.key))) StringAssert.EndsWith(", no loyalty gain", c.label);
+            foreach (var c in events.Card.choices.Where(c => staff.All.Any(w => w.id.ToString() == c.key))) StringAssert.EndsWith(", no loyalty gain", c.note);
             events.Pick(guard.id.ToString());
             Assert.AreEqual(3, guard.skill); Assert.AreEqual(loyalty, guard.loyalty, "ders sadakat vermez");
         }

@@ -57,6 +57,8 @@ namespace Casino.Tycoon
         /// Otelin turistleri kaç katına çıkardığı, 1: anlaşma yok.
         public float HotelTourists => Data.hotel switch { Deal => CityTuning.DealTourists, Shuttle => CityTuning.ShuttleTourists, _ => 1 };
 
+        public static float Demand(int tier, float times) => 1 + NightNumbers.Share(NightNumbers.Of(GuestType.Tourist), tier) * (times - 1);
+
         public override void Mods(ModSheet m)
         {
             // televizyon karttan sonra alınsa da gece normale döner
@@ -67,7 +69,7 @@ namespace Casino.Tycoon
             {
                 // otelden gelen, başkasının yerine değil onların üstüne gelir: karışımla birlikte toplam da büyür (Guests ile aynı kural)
                 m.Times(Tycoon.Guests.PullOf(GuestType.Tourist), times, "Hotel guests");
-                m.Times(Mod.Demand, 1 + NightNumbers.Share(NightNumbers.Of(GuestType.Tourist), G.Venue.tier) * (times - 1), "Hotel guests");
+                m.Times(Mod.Demand, Demand(G.Venue.tier, times), "Hotel guests");
             }
         }
 
@@ -99,6 +101,10 @@ namespace Casino.Tycoon
     public class DerbyEvent : CardEvent
     {
         public override string Id => "9.1";
+        public override string Default => "accept";
+        public override string Note(string key) => key == "screen"
+            ? Forecast(ref City.Data.screen, 0, G.Night, 1 / CityTuning.DerbyDemand)
+            : Forecast(ref City.Data.derby, 0, G.Night, CityTuning.DerbyDemand);
         public override int Cooldown => 7;
         public override bool Morning => true;
 
@@ -124,6 +130,16 @@ namespace Casino.Tycoon
     public class ReporterEvent : CardEvent
     {
         public override string Id => "9.2";
+        public override string Default => "door";
+        public override bool CanHappen() => GuestsToday;
+        public override StatChange[] Effects(string key) => key switch
+        {
+            "interview" => new[] { Change(Stat.Heat, CityTuning.InterviewHeat) },
+            "door" => new[] { Change(Stat.Reputation, -CityTuning.DoorReputation) },
+            _ => None
+        };
+        public override string Note(string key) => key == "interview"
+            ? $"+{Odds(CityTuning.InterviewDemand - 1)} guests, next {CityTuning.InterviewNights} nights" : null;
         public override int MinTier => 2;
         public override int Cooldown => 8;
 
@@ -132,8 +148,6 @@ namespace Casino.Tycoon
         /// Röportajın süresi, müşteri artışı ve ısı etkisi seçmeden önce ve sonuçta açıkça yazsın.
         public override string Fill(string text)
         {
-            if (text == Text.Option("interview").label)
-                return $"{text} (+{Odds(CityTuning.InterviewDemand - 1)} guests, next {CityTuning.InterviewNights} nights, +{CityTuning.InterviewHeat} heat)";
             if (text == Text.Option("interview").result)
                 return $"The story runs with your photo. Expect +{Odds(CityTuning.InterviewDemand - 1)} guests for the next {CityTuning.InterviewNights} nights, and the police read it too.";
             return text;
@@ -161,6 +175,7 @@ namespace Casino.Tycoon
     public class LessonEvent : CardEvent
     {
         public override string Id => "9.3";
+        public override string Default => "refuse";
         public override int Cooldown => 7;
         public override bool Morning => true; // ders o gece işe yarar
 
@@ -180,9 +195,14 @@ namespace Casino.Tycoon
 
         public override bool CanHappen() => Learners().Count > 0;
         public override bool Prepare() => CanHappen();
-        public override string Fill(string text) => text == Text.Option("pay").label
-            ? $"{text}. Skill and wage go up for good, no loyalty gain" : text.Replace("{cost}", Prices);
-        /// Cümledeki tutar: herkesinki aynıysa tek sayı, değilse "$76 to $180".
+        public override string Fill(string text) => text.Replace("{cost}", Prices);
+        const int Step = 1;
+        public override string Note(string key)
+        {
+            if (key == "pay") return "Skill and wage go up for good, no loyalty gain";
+            var w = Learners().Find(x => x.id.ToString() == key);
+            return w == null ? null : $"Skill {w.skill} to {w.skill + Step}, {Pay(w)}, no loyalty gain";
+        }
         string Prices
         {
             get
@@ -208,13 +228,13 @@ namespace Casino.Tycoon
 
         /// Kişi seçilmeden önce yeni yeteneği ve yeni maaşı da yazar. Staff penceresindeki eğitim sadakat de verir, ders vermez: farkı burada da görünsün (#646).
         public override List<(string key, string label)> Ask(string key) => key != "pay" ? null :
-            Learners().ConvertAll(w => (w.id.ToString(), $"{w.name}, {StaffTuning.Title(w)}: skill {w.skill} to {w.skill + 1}, {Pay(w)}, no loyalty gain"));
+            Learners().ConvertAll(w => (w.id.ToString(), $"{w.name}, {StaffTuning.Title(w)}"));
 
         /// key: "refuse" ya da seçilen kişinin numarası.
         public override Outcome Choose(string key)
         {
             var who = Learners().Find(w => w.id.ToString() == key);
-            if (who != null) Staff.AddSkill(who, 1);
+            if (who != null) Staff.AddSkill(who, Step);
             return Outcome.Done;
         }
     }
@@ -223,6 +243,10 @@ namespace Casino.Tycoon
     public class HolidayEvent : CardEvent
     {
         public override string Id => "9.4";
+        public override string Default => "refuse";
+        public override string Note(string key) => Forecast(ref City.Data.holiday, 0, G.Night, CityTuning.HolidayDemand);
+        public override StatChange[] Effects(string key) => key == "refuse" && Staff != null
+            ? new[] { new StatChange { stat = (Stat)(-1), label = "All staff loyalty", amount = -CityTuning.RefusedLoyalty } } : None;
         public override bool Morning => true;
 
         CityNights City => G.Find<CityNights>();
@@ -247,6 +271,7 @@ namespace Casino.Tycoon
     public class HotelEvent : CardEvent
     {
         public override string Id => "9.6";
+        public override string Default => "deal";
         public override int MinTier => 3;
         /// 3. mekâna geç varan oyuncu da görsün diye öteki kartlardan ağırdır.
         public override float Weight => 2;
@@ -257,9 +282,13 @@ namespace Casino.Tycoon
         public override bool CanHappen() => City != null && owner.TimesSeen(Id) == 0;
         public override bool Prepare() => City != null;
         /// Düğmede iki yolun da kaç turist getirdiği ve ne aldığı yazar.
-        public override string Fill(string text) => text.Replace("{cost}", Lang.Money(CityTuning.Shuttle)) + (
-            text == Text.Option("deal").label ? $" (tourists {More(CityTuning.DealTourists)}, it takes {Percent(CityNights.CutOf)} of what they lose)"
-            : text == Text.Option("shuttle").label ? $" (tourists {More(CityTuning.ShuttleTourists)})" : "");
+        public override string Note(string key)
+        {
+            bool deal = key == CityNights.Deal;
+            float times = deal ? CityTuning.DealTourists : CityTuning.ShuttleTourists;
+            string terms = deal ? $"Hotel takes {Percent(CityNights.CutOf)} of tourist losses" : $"{Lang.Money(CityTuning.Shuttle)} a night";
+            return $"Tourists {More(times)}. {terms}. " + Forecast(ref City.Data.hotel, null, key, CityNights.Demand(G.Venue.tier, times));
+        }
         static string Percent(float share) => (int)Math.Round(share * 100) + "%";
         static string More(float times) => "+" + Percent(times - 1);
 

@@ -45,7 +45,7 @@ namespace Casino.Tests
             return shift.Sim.Inside.Find(x => x.table?.id == w.table);
             bool At(Worker d) => shift.Sim.Inside.Exists(x => x.table?.id == d.table);
         }
-        string Label(string key) => events.Card.choices.Single(c => c.key == key).label;
+        Choice Option(string key) => events.Card.choices.Single(c => c.key == key);
         /// Açık kartın cümlesindeki tutar kasadan eksilenle aynı mı?
         void SaysTheLoss(int before)
         {
@@ -106,7 +106,7 @@ namespace Casino.Tests
                 int cash = g.Cash;
                 Assert.IsNull(events.Try("3.2"));
                 SaysTheLoss(cash);
-                StringAssert.Contains($"get {Lang.Money(cash - g.Cash)} back", Label("police"));
+                Assert.AreEqual(cash - g.Cash, Option("police").effects.Single(c => c.stat == Stat.Cash).amount);
             }
         }
 
@@ -177,7 +177,7 @@ namespace Casino.Tests
             Put(type);
             Assert.AreEqual(comes, events.Find("3.5").CanHappen());
             Assert.AreEqual(comes, events.Try("3.5") == null);
-            if (comes) StringAssert.Contains("50% fewer breakdowns for 7 nights", Label("give"));
+            if (comes) StringAssert.Contains("50% fewer breakdowns for 7 nights", Option("give").note);
         }
 
         /// Kart gece de gündüz de açılsa yedi tam gece sürer.
@@ -201,7 +201,7 @@ namespace Casino.Tests
             Open();
             if (night) Night();
             Assert.IsNull(events.Try("2.6"));
-            Assert.AreEqual("Send a gift, no complaints for 7 nights", Label("gift"));
+            Assert.AreEqual("No complaints for 7 nights", Option("gift").note);
             events.Pick("gift");
             events.Continue();
             Assert.IsTrue(building.Calm, "hemen başlar");
@@ -240,11 +240,11 @@ namespace Casino.Tests
         {
             Open(1);
             Assert.IsNull(events.Try("6.1"));
-            string label = Label("job");
+            string label = Option("job").note;
             events.Pick("job");
             var hasan = staff.All.Single(x => x.who == Worker.Hasan);
             Assert.AreEqual(Role.Waiter, hasan.Role);
-            Assert.AreEqual($"Offer him a job as a waiter, {Lang.Money(hasan.wage)} a night", label);
+            StringAssert.StartsWith($"Waiter, {Lang.Money(hasan.wage)} a night", label);
             Assert.AreEqual("$26", Lang.Money(hasan.wage));
         }
     }

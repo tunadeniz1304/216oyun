@@ -45,7 +45,7 @@ namespace Casino.Tycoon
         {
             var game = HouseEdge.Of(type);
             float keep = HouseEdge.NeedsDealer(type) ? edge * (1 - (5 - skill) * NightNumbers.LossPerSkill) : edge, pull = (float)Math.Clamp(behind / (bet * game.leash), -NightNumbers.LeashMost, NightNumbers.LeashMost);
-            int gain = HouseEdge.Deal(game, bet, keep + pull, dice); last = bet * keep - gain; behind += last; hands++; bets += bet; take += gain; return gain;
+            int gain = HouseEdge.Deal(game, bet, keep + pull, dice, edge); last = bet * keep - gain; behind += last; hands++; bets += bet; take += gain; return gain;
         }
         /// Son el oynanmamış sayılır: kasa ödeyemedi.
         public void Cancel(int bet, int gain) { behind -= last; last = 0; hands--; bets -= bet; take -= gain; }
@@ -156,7 +156,7 @@ namespace Casino.Tycoon
         {
             var t = g.table; var game = HouseEdge.Of(t.type); g.next = game.pace * (.8f + (float)dice.NextDouble() * .4f) / t.Speed; int bet = Math.Min(g.bet, g.wallet), gain = t.Hand(bet, dice);
             if (gain < 0 && Till != null && -gain > Till()) { t.Cancel(bet, gain); if (Owe?.Invoke(g, -gain) == true) { g.hands++; return; } Unpaid++; g.mood = NightNumbers.MoodNotPaid; NotPaid?.Invoke(g, -gain); Go(g, Leave.NotPaid); return; }
-            g.wallet -= gain; g.hands++; Take += gain; if (gain <= -bet * NightNumbers.BigWin) BigWins++; g.edgeMood = NightNumbers.EdgeMood(g.Type, t.Felt);
+            g.wallet -= gain; g.hands++; Take += gain; if (HouseEdge.Big(t.type, bet, gain)) BigWins++; g.edgeMood = NightNumbers.EdgeMood(g.Type, t.Felt);
             float want = Math.Clamp(Base + t.near + g.edgeMood + (g.Type.Likes(t.type) ? NightNumbers.LikedMood : 0), 0, 100); g.mood += (want - g.mood) * .35f; Played?.Invoke(g, t, gain);
             if (g.why != Leave.None) return; if (g.wallet < 2) Go(g, Leave.Broke); else if (g.mood < NightNumbers.MoodLeave) Go(g, Leave.Angry);
         }
@@ -178,6 +178,8 @@ namespace Casino.Tycoon
         /// Olaylar için: müşteri bu kadar saniye bekler; yer aramaz, oynamaz, gitmez.
         public void Keep(Guest g, float seconds) => g.kept = Time + seconds;
         public bool Kept(Guest g) => g.kept > Time;
+        /// Yer bekleyenin sabrının ne kadarı bitti (0-1)? Oynayanda ve bekletilende 0.
+        public float Used(Guest g) => g.table != null || g.why != Leave.None || Kept(g) ? 0 : Math.Clamp(g.waited / NightNumbers.Patience, 0, 1);
 
         /// Olaylar için: fedai kapıya kadar götürdü, polis aldı...
         public void SendAway(Guest g, Leave why = Leave.SentAway) { if (g.why == Leave.None && Inside.Contains(g)) Go(g, why); }

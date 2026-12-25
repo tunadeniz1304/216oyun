@@ -10,6 +10,7 @@ namespace Casino.Tycoon
         public string line;
         /// Seçim yapıldıysa sonuç yazısı; null: hâlâ soruyor.
         public string result;
+        public Outcome outcome;
         public List<Choice> choices = new();
         /// Doluysa bu seçenek "kim?" diye soruyor: choices kişiler ve "Back".
         public string asking;
@@ -25,6 +26,9 @@ namespace Casino.Tycoon
         /// Doluysa seçenek kapalıdır ve nedeni yazar.
         public string why;
         public int cost;
+        public StatChange[] effects = Array.Empty<StatChange>(), failEffects = Array.Empty<StatChange>();
+        public float? chance;
+        public string note, failNote;
     }
 
     /// Olayların kuralları. Ekransız çalışır; ekranı EventView gösterir.
@@ -57,6 +61,9 @@ namespace Casino.Tycoon
         internal readonly DoorQueue Queue = new();
 
         public OpenCard Card { get; private set; }
+        public const float QuestionTime = 45, ResultTime = 20;
+        public float Remaining { get; private set; }
+        public Choice TimeoutChoice { get; private set; }
         public event Action Changed;
         /// Oyuncu bir seçenek seçti: kart ve seçeneğin anahtarı. Tutmayan ve yeniden sorulan seçim sayılmaz.
         public event Action<OpenCard, string> Picked;
@@ -123,6 +130,7 @@ namespace Casino.Tycoon
             seen.times = times + 1;
             seen.night = G.Night;
 
+            Remaining = QuestionTime;
             tried.Clear();
             e.Shown(); // Refresh'ten önce: bedel ve kasa doğru görünsün
             Card = new OpenCard { what = e, line = e.Fill(e.Intro(times)) };
@@ -139,13 +147,19 @@ namespace Casino.Tycoon
             if (Card.asking != null)
             {
                 ListPeople();
+                TimeoutChoice = Card.choices.Find(c => c.key == Back);
                 return;
             }
 
             foreach (var o in e.Text.options)
             {
                 if (e.Hidden(o.key)) continue;
-                var c = new Choice { key = o.key, label = e.Fill(o.label), cost = e.Cost(o.key) };
+                var c = new Choice
+                {
+                    key = o.key, label = e.Fill(o.label), cost = e.Cost(o.key),
+                    effects = e.Effects(o.key), failEffects = e.FailEffects(o.key),
+                    chance = e.Chance(o.key), note = e.Note(o.key), failNote = e.FailNote(o.key)
+                };
                 if (tried.Contains(o.key)) c.why = "Already tried";
                 else if (e.WhyNot(o.key) is { } why) c.why = why != "" ? why : o.needs ?? "Not possible now";
                 else if (c.cost > 0 && c.cost > G.Cash && !e.OnCredit(o.key)) c.why = "Not enough cash";
@@ -153,7 +167,31 @@ namespace Casino.Tycoon
                 Card.choices.Add(c);
             }
             if (Given(e) is { } given) Keep(given.key);
-            Card.stuck = !Card.choices.Exists(c => c.why == null); // en sonda: açık seçenek kalmayan kart her zaman bırakılabilir (#596)
+            TimeoutChoice = Card.choices.Find(c => c.why == null && c.key == e.Default);
+            if (TimeoutChoice == null)
+                foreach (var c in Card.choices)
+                    if (c.why == null && (TimeoutChoice == null || c.cost < TimeoutChoice.cost)) TimeoutChoice = c;
+            Card.stuck = TimeoutChoice == null; // en sonda: açık seçenek kalmayan kart her zaman bırakılabilir (#596)
+        }
+
+        public void Wait(float dt)
+        {
+            if (Card == null || G.Skipping) return;
+            Remaining = Math.Max(0, Remaining - Math.Clamp(dt, 0, .1f));
+            if (Remaining > .001f) return;
+            if (Card.result != null || Card.stuck) { Continue(); return; }
+
+            // Kişi seçilmeden süre biterse ana sorunun cevabı geçerli.
+            if (Card.asking != null) Pick(Back);
+            if (Card.stuck) { Continue(); return; }
+            Pick(TimeoutChoice.key);
+            // Aynı gecenin kaydı yalnız ücretli dersi açık bırakmış olabilir.
+            if (Card?.asking != null && Remaining <= .001f)
+            {
+                var person = Card.choices.Find(c => c.key != Back && c.why == null);
+                if (person != null) Pick(person.key);
+                else { Card.stuck = true; Continue(); }
+            }
         }
 
         // ---------- gece verilen cevap ----------
@@ -164,7 +202,7 @@ namespace Casino.Tycoon
         void Keep(string key)
         {
             if (Card.choices.Find(c => c.key == key)?.why != null || !Card.choices.Exists(c => c.key == key)) return;
-            foreach (var c in Card.choices) if (c.key != key && c.key != Back) c.why ??= Answered;
+            foreach (var c in Card.choices) if (c.key != key && (Card.asking == null || c.key != Back)) c.why ??= Answered;
         }
 
         void Remember(string id, string key, string who)
@@ -197,7 +235,7 @@ namespace Casino.Tycoon
             foreach (var (key, label) in e.Ask(Card.asking))
             {
                 int cost = e.CostFor(Card.asking, key);
-                Card.choices.Add(new Choice { key = key, label = label, cost = cost, why = cost > 0 && cost > G.Cash ? "Not enough cash" : null });
+                Card.choices.Add(new Choice { key = key, label = label, note = e.Note(key), cost = cost, why = cost > 0 && cost > G.Cash ? "Not enough cash" : null });
             }
             Card.choices.Add(new Choice { key = Back, label = "Back" });
             Card.stuck = false;
@@ -225,12 +263,12 @@ namespace Casino.Tycoon
             string asked = card.asking ?? key;
             Remember(e.Id, asked, card.asking == null ? null : key); // sonuçtan önce: seçim geceyi bitirebilir
             var option = e.Text.Option(asked);
-            var outcome = Outcome.Done;
             card.changes = StatChanges.During(G, () =>
             {
                 if (choice.cost > 0) G.Add(Stat.Cash, -choice.cost, e.Text.title);
-                outcome = e.Choose(key);
+                card.outcome = e.Choose(key);
             });
+            var outcome = card.outcome;
             if (outcome != Outcome.Again) Picked?.Invoke(card, asked); // oyunu ya da geceyi bitiren seçim de sayılsın
 
             if (G.Phase == Phase.Over) { Drop(); return; }
@@ -238,6 +276,7 @@ namespace Casino.Tycoon
 
             if (outcome == Outcome.Again)
             {
+                Remaining = Math.Max(Remaining, ResultTime);
                 tried.Add(asked);
                 card.asking = null;
                 card.line = e.Fill(option.fail ?? option.result);
@@ -250,6 +289,7 @@ namespace Casino.Tycoon
             if (outcome == Outcome.Later) Close();
             else
             {
+                Remaining = ResultTime;
                 card.result = e.Fill(outcome == Outcome.Failed ? option.fail ?? option.result : option.result);
                 Changed?.Invoke();
             }
@@ -351,6 +391,7 @@ namespace Casino.Tycoon
 
         public override void Dev(DevMenu m)
         {
+            m.Button("Card timer: 5 seconds left", () => { if (Card != null) Remaining = 5; m.Toggle(); });
             foreach (var t in EventTexts.All)
             {
                 var id = t.id;

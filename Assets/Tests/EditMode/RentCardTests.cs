@@ -31,8 +31,15 @@ namespace Casino.Tests
         {
             Open();
             Assert.AreEqual("Accept the new rent", Label("accept"));
-            Assert.AreEqual("Bargain, 60% chance. If it fails, rent +30%", Label("haggle"));
-            Assert.AreEqual("Offer to buy the building for $6,000, 50% chance. If it fails, rent +20%", Label("buy"));
+            Assert.AreEqual("Bargain", Label("haggle"));
+            var bargain = events.Card.choices.Find(c => c.key == "haggle");
+            Assert.AreEqual(.6f, bargain.chance);
+            Assert.AreEqual("Rent +30%", bargain.failNote);
+            var offer = events.Card.choices.Find(c => c.key == "buy");
+            Assert.AreEqual(-6000, offer.effects[0].amount);
+            Assert.AreEqual(.5f, offer.chance);
+            Assert.AreEqual("Rent +20%", offer.failNote);
+            Assert.AreEqual("Offer to buy the building", Label("buy"));
         }
 
         /// Son zam hakkında da düğmenin ve sonucun dediği kadar artar.
@@ -41,7 +48,7 @@ namespace Casino.Tests
             int failed = 0;
             for (int seed = 0; seed < 40; seed++)
             {
-                Open(seed, raises); string label = Label(key); float before = g.Value(Building.RentTimes);
+                Open(seed, raises); string label = events.Card.choices.Single(c => c.key == key).failNote; float before = g.Value(Building.RentTimes);
                 events.Pick(key);
                 float raise = g.Value(Building.RentTimes) - before;
                 if (raise <= 0) { StringAssert.DoesNotContain("more from now on", events.Card.result); continue; }
@@ -49,7 +56,7 @@ namespace Casino.Tests
                 string percent = Mathf.RoundToInt(raise * 100) + "%";
                 Assert.AreEqual(key == "haggle" ? "30%" : "20%", percent);
                 Assert.AreEqual($"{EventTexts.Get("2.8").Option(key).fail} You pay {percent} more from now on.", events.Card.result);
-                StringAssert.EndsWith($"If it fails, rent +{percent}", label);
+                StringAssert.EndsWith($"Rent +{percent}", label);
             }
             Assert.Greater(failed, 0);
         }

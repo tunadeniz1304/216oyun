@@ -66,15 +66,39 @@ namespace Casino.Tycoon
             if (BodyOf(g) is not { } a) return; if (a.StateName is "Use" or "SitDown") { a.StandUp(); return; } if (a.StateName != "Walk") return; if (a.seat != null) { a.seat.user = null; a.seat = null; } a.Halt(Act.Idle, 0);
         }
 
+        /// Hesap, masasından uzaktaki müşteriyi de oynatır: gecenin parası ekrandan bağımsızdır. O elin görüntüsü olmaz (#694):
+        /// boş masada top dönmez, kazancı da o masada oynayan biri olunca yazılır.
         void Played(Guest g, GameTable t, int gain)
         {
-            if (Hidden) return; var item = Item(t.id); if (item) { item.earned += gain; Show(item, gain); item.Hand(); } if (BodyOf(g) is not { } a) return; if (item && a.Seated && a.seat?.item == item) item.Bets?.Played(item.seats.IndexOf(a.seat), gain); a.Stay(HouseEdge.Of(t.type).pace); if (item) G.Played(a, item);
-            if (gain <= -g.bet * NightNumbers.BigWin) Cheer.Won(a, item, G.Clock); else if (gain < 0) Cheer.Small(a, item, true, Random.value < .15f, G.Clock); else if (gain > 0 && (g.wallet < g.bet * 2 || g.hands % 2 == 0)) Cheer.Small(a, item, false, g.wallet < g.bet * 2, G.Clock);
+            if (Hidden) return;
+            var item = Item(t.id);
+            var a = BodyOf(g);
+            bool here = item && a && a.Using && a.seat.item == item, big = HouseEdge.Big(t.type, g.bet, gain);
+            if (item)
+            {
+                item.earned += gain;
+                Show(item, gain, here);
+                if (here) item.Hand();
+            }
+            if (!a) return;
+            if (here) item.Bets?.Played(item.seats.IndexOf(a.seat), gain, big);
+            a.Stay(HouseEdge.Of(t.type).pace);
+            if (item) G.Played(a, item);
+
+            if (big) { if (here || G.Find<RoomVisits>()?.Away(a) != true) Cheer.Won(a, item, G.Clock); }
+            else if (gain < 0) Cheer.Small(a, item, true, Random.value < .15f, G.Clock);
+            else if (gain > 0 && (g.wallet < g.bet * 2 || g.hands % 2 == 0)) Cheer.Small(a, item, false, g.wallet < g.bet * 2, G.Clock);
         }
         static void Cheered(Agent a) { Icon(a, Ico.Coin); Sfx.Play("win"); }
-        public override void Tick(float dt) { if (Hidden) return; Cheer.Tick(G.Clock); NextPour(); }
+        public override void Tick(float dt)
+        {
+            if (Hidden) return;
+            foreach (var (g, a) in bodies) if (a && a.Using && g.why == Leave.None && g.table != null && a.seat.item == Item(g.table.id)) a.KeepSeat();
+            Cheer.Tick(G.Clock);
+            NextPour();
+        }
         /// Küçük kazançlar birikip görünür: ekrandaki sayıların toplamı kasaya girenle aynı kalır.
-        void Show(PlacedItem item, int gain) { int sum = unseen.GetValueOrDefault(item.data.id) + gain; if (Mathf.Abs(sum) < 20) { unseen[item.data.id] = sum; return; } unseen[item.data.id] = 0; StoryUI.I.Gain(item, sum); }
+        void Show(PlacedItem item, int gain, bool now = true) { int sum = unseen.GetValueOrDefault(item.data.id) + gain; if (!now || Mathf.Abs(sum) < 20) { unseen[item.data.id] = sum; return; } unseen[item.data.id] = 0; StoryUI.I.Gain(item, sum); }
 
         void Drank(Guest g, int pay) { if (Hidden) return; if (BodyOf(g) is { } a) { Icon(a, Ico.Glass); if (a.body.HasGlass || !Pour(g)) a.body.GiveGlass(PersonBody.GlassSeconds, a.body.HasGlass ? -1 : g.no % PersonBody.FullTray); } foreach (var p in W.items.Values) if (p.data.type == "bar") { Show(p, pay); return; } }
         /// Garsonsuz satılan içkiyi barmen hazırlar; barda oturana tezgâhtan kaydırır. false: hazırlayacak kimse yok ya da sıra uzun, bardak hemen gelir.

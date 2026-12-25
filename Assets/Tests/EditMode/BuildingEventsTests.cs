@@ -165,10 +165,10 @@ namespace Casino.Tests
 
         [Test] public void The_neighbour_can_be_ignored_calmed_or_silenced()
         {
-            Open(); var noise = (NoiseEvent)events.Find("2.6"); Assert.IsTrue(noise.CanHappen()); Card("2.6"); float heat = g.Get(Stat.Heat); int cash = g.Cash;
+            Open(); var noise = (NoiseEvent)events.Find("2.6"); Assert.IsFalse(noise.CanHappen()); Night(); shift.Sim.Bring(GuestType.Local, 1); Assert.IsTrue(noise.CanHappen()); Card("2.6"); float heat = g.Get(Stat.Heat); int cash = g.Cash;
             Pick("ignore"); Assert.AreEqual(heat + BuildingNumbers.NoiseHeat, g.Get(Stat.Heat)); Assert.AreEqual(cash, g.Cash); Assert.IsTrue(noise.CanHappen());
             Card("2.6"); Pick("gift"); Assert.AreEqual(cash - BuildingNumbers.Gift[0], g.Cash); Assert.AreEqual(heat + BuildingNumbers.NoiseHeat, g.Get(Stat.Heat)); Assert.IsFalse(noise.CanHappen());
-            for (int i = 0; i <= BuildingNumbers.GiftNights; i++) { Assert.IsFalse(noise.CanHappen()); g.SkipNight(); g.NextDay(); } Assert.IsTrue(noise.CanHappen(), "hediye unutulur"); // kart gece açıldı: o gece ve yedi gece daha
+            for (int i = 0; i <= BuildingNumbers.GiftNights; i++) { Assert.IsFalse(noise.CanHappen()); g.SkipNight(); g.NextDay(); } Night(); shift.Sim.Bring(GuestType.Local, 1); Assert.IsTrue(noise.CanHappen(), "hediye unutulur"); // kart gece açıldı: o gece ve yedi gece daha
             cash = g.Cash; Card("2.6"); Pick("soundproof"); Assert.AreEqual(cash - BuildingNumbers.Soundproofing[0], g.Cash); Assert.IsFalse(noise.CanHappen()); for (int i = 0; i < 20; i++) { g.SkipNight(); g.NextDay(); } Assert.IsFalse(noise.CanHappen(), "yalıtım kalıcı");
             Card("2.6"); Assert.AreEqual("Already done", events.Card.choices.Single(c => c.key == "soundproof").why); Pick("ignore");
         }
@@ -199,7 +199,15 @@ namespace Casino.Tests
         [Test] public void The_buttons_say_the_chance()
         {
             Open(2); g.Set(Stat.Reputation, 60, "test"); Card("2.8"); string Label(string key) => events.Card.choices.Single(c => c.key == key).label;
-            Assert.AreEqual("Accept the new rent", Label("accept")); Assert.AreEqual("Bargain, 60% chance. If it fails, rent +30%", Label("haggle")); Assert.AreEqual("Offer to buy the building for $6,000, 50% chance. If it fails, rent +20%", Label("buy"));
+            Assert.AreEqual("Accept the new rent", Label("accept")); Assert.AreEqual("Bargain", Label("haggle"));
+            var bargain = events.Card.choices.Find(c => c.key == "haggle");
+            Assert.AreEqual(.6f, bargain.chance);
+            Assert.AreEqual("Rent +30%", bargain.failNote);
+            var offer = events.Card.choices.Find(c => c.key == "buy");
+            Assert.AreEqual(-6000, offer.effects[0].amount);
+            Assert.AreEqual(.5f, offer.chance);
+            Assert.AreEqual("Rent +20%", offer.failNote);
+            Assert.AreEqual("Offer to buy the building", Label("buy"));
         }
         [Test] public void Three_lost_bargains_reach_the_limit_and_stay_in_the_save()
         {
@@ -211,7 +219,7 @@ namespace Casino.Tests
             int bought = 0;
             for (int seed = 0; seed < 40; seed++)
             {
-                Open(2, seed); Card("2.8"); var buy = events.Card.choices.Single(c => c.key == "buy"); StringAssert.Contains("for $6,000", buy.label); int cash = g.Cash; events.Pick("buy");
+                Open(2, seed); Card("2.8"); var buy = events.Card.choices.Single(c => c.key == "buy"); Assert.AreEqual(-6000, buy.effects.Single().amount); int cash = g.Cash; events.Pick("buy");
                 if (g.Value(Building.RentTimes) == 0) { bought++; Assert.AreEqual(cash - 6000, g.Cash); StringAssert.EndsWith("You pay no rent here any more.", events.Card.result); Assert.AreEqual("This cannot happen now", Next()); }
                 else { Assert.AreEqual(cash, g.Cash); Assert.AreEqual(1.2f, g.Value(Building.RentTimes), 1e-4f); Assert.IsFalse(g.Core.today.lines.Exists(l => l.why == "The building")); }
             }

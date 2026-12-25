@@ -169,6 +169,7 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 - **Yeni oyunda üç zorluk var** (#671): Quiet street, Harbor, Hot summer. Yalnız gecelik ısı artışı ve kira değişir; başlangıç parası, hedefler ve kartlarda yazan ısı aynıdır. Oyun başlayınca değiştirilemez, eski kayıtlar Harbor sayılır.
 - **Demo arka odadır** (#671): gece kulübünün şartları dolunca haritada biter. Yalnız demo derlemesinde açıktır, kaydı tam oyunda sürer.
 - **Borcu erken kapatmak da zamanında ödemedir** (#640). Banka borcunu gündüz tümüyle kapatmak kredi notunu 2 artırır, günde bir kez sayılır. En az bir taksidi ödenmiş olmalı: alınıp aynı gün kapatılan borç nota sayılmaz (#687).
+- **Blackjack’te 21 büyük kazançtır** (#694): ilk iki kartı 21 olan, masadaki kurala göre 3’e 2 ya da 6’ya 5 alır; kasanın payı değişmez. Eskiden 2 kat ödenirdi ve büyük kazanç hiç çıkmazdı.
 - **Gece sonu ödeme sırası** (#687): önce borç taksidi, sonra bütün kiralar (mekân ve odalar) ile elektrik, en son maaş. Maaş yetmezse aynı gecenin geç hedef ve bahis ikramiyesiyle tamamlanır, çalışanlar ancak yine eksik kalırsa küser.
 - **Kumarhanenin salonu bir kez genişler** (#449): $60,000, 6 m. Rakibin mekânı satın alınmaz. Fiyat #450’de $100,000’dan $80,000’a, #650’de ortanca oyuncunun da yetişmesi için $60,000’a indirildi.
 - **Elektrik tesisatı tadilatı yine işe yarar.** Kesinti kalktı ama MASTER'a göre bu tadilat olmadan en fazla 2 makine konabiliyor.
@@ -178,3 +179,9 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 ## Şimdilik önemli değil denenler
 
 39 görev dağılımı, 41 dışarıdan deneme, 42 rapor, 43 hocanın cevabı, 44 asla kesilmeyecek 3 şey.
+
+## Olay kartları (#686)
+- Karar süresi 45 saniye. Süre dolunca işaretli seçenek, kapalıysa önce ücretsiz, sonra en ucuz açık seçenek uygulanır.
+- Kişi seçimi süreyi yenilemez. Yeniden sorulunca en az 20 saniye kalır, sonuç 20 saniyede kapanır.
+- Baskın, çete ve gecikmiş borç kartları kırmızı çerçeve ve URGENT yazısıyla gösterilir.
+- Bedeller, etkiler ve başarısızlık sonuçları seçimden önce yazılır. Üç kahvehane kartında bedel görünür, sürprizler soru işaretiyle saklanır.
