@@ -8,31 +8,91 @@ namespace Casino.Tycoon
     public class GameRunner : MonoBehaviour
     {
         public static GameRunner I; LayoutData shown;
+        static bool shownReturnSummary;
         static Game G => Game.I; static World W => World.I; static Crowd C => Crowd.I;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void ResetStatics() => shownReturnSummary = false;
 
         void Awake() => I = this;
         void Start() { W.Changed += HallChanged; TycoonHud.I.ShowMenu(); }
 
         // ---------- oyuna giriş ve çıkış ----------
-        public void StartNew() => Begin(null);
-        public void Continue()
+        public void StartNew() => StartNewSlot(Saves.ActiveSlot);
+        public void StartNewSlot(int slot) { Saves.ActiveSlot = slot; Begin(null, false); }
+        public void Continue() => ContinueSlot(Saves.ActiveSlot);
+        public void ContinueSlot(int slot)
         {
-            var f = Saves.Read(out var problem); if (f == null) { Hud.I.Toast(problem ?? "There is no saved game."); TycoonHud.I.ShowMenu(); return; } Begin(f);
+            Saves.ActiveSlot = slot;
+            var f = Saves.ReadSlot(slot, out var problem, out var fromBackup);
+            if (f == null) { Hud.I.Toast(problem ?? "There is no saved game."); TycoonHud.I.ShowMenu(); return; }
+            Begin(f, true);
+            if (fromBackup && problem != null) Hud.I.Toast(problem);
+        }
+
+        /// Pause menüsünden elle kayıt. Gece ve kapanışta yazılmaz.
+        public bool SaveToSlot(int slot, out string error)
+        {
+            if (G == null || G.Phase is Phase.Night or Phase.Closing) { error = "Save is available by day, on the map, or on the report."; return false; }
+            Saves.ActiveSlot = slot;
+            return Saves.TryWrite(slot, G.ToSave(), out error, true);
+        }
+
+        /// Pause menüsünden yuva yükleme. Oturum içi olduğundan dönüş özeti açılmaz.
+        public void LoadSlot(int slot)
+        {
+            Saves.ActiveSlot = slot;
+            var f = Saves.ReadSlot(slot, out var problem, out var fromBackup);
+            if (f == null) { Hud.I.Toast(problem ?? "There is no saved game."); return; }
+            PauseMenu.I?.Close();
+            Begin(f, false);
+            if (fromBackup && problem != null) Hud.I.Toast(problem);
         }
 
         /// Son ekrandaki "Try again": şimdiki mekânın ilk sabahından sürer, bir oyunda bir kez.
-        public void TryAgain() { if (G == null || Saves.SecondChance(G.Core) is not { } f) return; Saves.UseChance(f); Begin(f); }
+        public void TryAgain() { if (G == null || Saves.SecondChance(G.Core) is not { } f) return; Saves.UseChance(f); Begin(f, false); }
 
-        void Begin(SaveFile f)
+        void Begin(SaveFile f, bool fromContinue)
         {
-            Leave(); Lang.English = true; GameMode.OldMenu = false; var g = Game.Open(Game.FindSystems()); g.OnSave = Saves.Write; g.OnMovedIn = Saves.WriteMorning; g.RoomEmpty = RoomEmpty; g.PhaseChanged += PhaseChanged;
-            TycoonHud.I.BeginGame(g); if (f == null) g.NewGame(); else g.Load(f);
+            Leave(); Lang.English = true; GameMode.OldMenu = false;
+            var g = Game.Open(Game.FindSystems());
+            g.OnSave = Saves.Write;
+            g.OnSaveCheck = save => Saves.TryWrite(Saves.ActiveSlot, save, out var err) ? null : err;
+            g.OnMovedIn = Saves.WriteMorning;
+            g.RoomEmpty = RoomEmpty; g.PhaseChanged += PhaseChanged;
+            TycoonHud.I.BeginGame(g);
+            if (f == null) g.NewGame(); else g.Load(f);
+            if (fromContinue && !shownReturnSummary && g.Phase is Phase.Day or Phase.Map)
+            {
+                shownReturnSummary = true;
+                SaveUI.ShowReturnSummary(ReturnSummary.Build(g));
+            }
         }
 
-        /// Kaydeder ve ana menüye döner. Gece çıkılırsa kayıt o akşamda kalır.
-        public void ToMenu() { G?.Save(); Leave(); W.LoadFree(); TycoonHud.I.ShowMenu(); Hud.I.ModeChanged(); IsoCamera.I.Frame(); }
+        /// Kaydedip ana menüye döner. Yazma başarısızsa oturum açık kalır ve false döner.
+        public bool TryToMenu(out string error)
+        {
+            error = null;
+            if (G != null && G.Phase is not (Phase.Night or Phase.Closing) && !G.Save())
+            {
+                error = G.LastSaveError ?? "Could not save the game.";
+                return false;
+            }
+            LeaveToMenu();
+            return true;
+        }
 
-        void Leave() { shown = null; if (Mood.I) Mood.I.club = Mood.I.casino = false; Game.Close(); TycoonHud.I.EndGame(); BuildController.I.Cancel(); BuildController.I.Select(null); StoryUI.I.ClearFx(); C.Clear(); Hud.I.SetSpeed(1); }
+        /// Kaydeder ve ana menüye döner. Gece çıkılırsa kayıt o akşamda kalır; yazma hatasında onay penceresi açar.
+        public void ToMenu()
+        {
+            if (!TryToMenu(out var error)) SaveUI.ShowSaveError(error, ToMenu, ToMenuWithoutSaving);
+        }
+
+        /// Kayıt başarısız olduğunda oyuncunun açıkça seçtiği kaydetmeden çıkış.
+        public void ToMenuWithoutSaving() => LeaveToMenu();
+
+        void LeaveToMenu() { PauseMenu.I?.Close(); SaveUI.CloseOverlay(); Leave(); W.LoadFree(); TycoonHud.I.ShowMenu(); Hud.I.ModeChanged(); IsoCamera.I.Frame(); }
+
+        void Leave() { shown = null; SaveUI.CloseOverlay(); if (Mood.I) Mood.I.club = Mood.I.casino = false; Game.Close(); TycoonHud.I.EndGame(); BuildController.I.Cancel(); BuildController.I.Select(null); StoryUI.I.ClearFx(); C.Clear(); Hud.I.SetSpeed(1); }
 
         // ---------- eski modlar (yalnız F1 menüsünden) ----------
         public void OpenSevenNights() => OpenOldMenu(true);
@@ -45,6 +105,7 @@ namespace Casino.Tycoon
         // ---------- her kare ----------
         void Update()
         {
+            SaveUI.HandleKeys();
             if (G == null) return; if (Mood.I) { Mood.I.day = G.Phase is Phase.Map or Phase.Day; Mood.I.dark = G.LightsOff; Mood.I.dim = GameMode.HasStreet; Mood.I.club = G.Venue?.hall.room.look == ClubVenue.Look; Mood.I.casino = G.Venue?.hall.room.look == CasinoVenue.Look; } G.Tick(Sim.Dt);
         }
         void OnApplicationQuit() => G?.Save();
@@ -60,7 +121,7 @@ namespace Casino.Tycoon
                 case Phase.Day: SendHome(); StoryUI.I.ClearFx(); W.ClearUndo(); if (Sim.Speed == 0) Hud.I.SetSpeed(1); break;
                 case Phase.Night: W.ClearUndo(); if (Sim.Speed == 0) Hud.I.SetSpeed(1); if (!G.Skipping) Sfx.Play("bell"); break;
                 case Phase.Closing: if (G.Skipping) break; foreach (var a in C.all.ToArray()) if (Visitor(a)) { a.SendOut(); a.hurry = 1.8f; } Sfx.Play("bell"); break;
-                case Phase.Report: case Phase.Over: SendHome(); StoryUI.I.ClearFx(); Sfx.Play("paper"); break;
+                case Phase.Report: case Phase.Over: SaveUI.CloseReturnSummary(); SendHome(); StoryUI.I.ClearFx(); Sfx.Play("paper"); break;
             }
             Hud.I.ModeChanged(); StoryUI.I.Sync(); TycoonHud.I.PhaseChanged();
         }

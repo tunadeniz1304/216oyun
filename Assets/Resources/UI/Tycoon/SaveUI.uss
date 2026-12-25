@@ -1,0 +1,40 @@
+/* Kayıt yuvaları, onay pencereleri ve dönüş özeti (SaveUI). En küçük yazı 18px. */
+
+.sv-title-box { width: 1080px; max-width: 94%; margin-bottom: 52px; }
+.sv-logo { font-size: 84px; margin: 0 0 2px 0; }
+.sv-sub { margin: 0 0 20px 0; }
+
+.sv-slots { width: 100%; margin-bottom: 14px; }
+.sv-slot { flex-direction: row; align-items: center; justify-content: space-between; background-color: rgba(20, 30, 43, 0.86); border-width: 2px; border-color: rgba(237, 240, 244, 0.25); border-radius: 12px; padding: 12px 16px; margin-bottom: 10px; }
+.sv-info { flex-grow: 1; flex-shrink: 1; margin-right: 14px; }
+.sv-head { font-size: 20px; color: #F3EBDD; margin: 0; padding: 0; white-space: normal; }
+.sv-time { font-size: 18px; color: #B9C6D4; margin: 2px 0 0 0; padding: 0; white-space: normal; }
+.sv-warn { margin: 4px 0 0 0; white-space: normal; }
+
+.sv-acts { flex-direction: row; align-items: center; flex-shrink: 0; }
+.menu.sv-act { width: auto; min-width: 126px; padding: 9px 14px; margin: 0 0 0 8px; }
+.menu.sv-act .menu-text { font-size: 18px; white-space: nowrap; }
+.menu.sv-del { background-color: rgba(249, 222, 222, 0.94); color: #8A1E2B; }
+.menu.sv-del:hover { background-color: #FFFFFF; }
+
+.sv-foot { flex-direction: row; justify-content: center; margin-top: 4px; }
+.menu.sv-foot-btn { width: 180px; padding: 10px 0; margin: 0 8px; }
+
+.sv-scrim { align-items: center; justify-content: center; }
+.sv-modal { width: 680px; max-width: 92%; padding: 24px 28px 26px 28px; }
+.sv-error { width: 720px; }
+.sv-body { font-size: 19px; color: #22303F; margin: 12px 0 22px 0; padding: 0; white-space: normal; }
+.sv-modal-btns { flex-direction: row; justify-content: space-between; align-items: center; }
+.sv-cancel { min-width: 150px; padding: 10px 22px; }
+.sv-confirm { min-width: 170px; padding: 10px 22px; }
+
+.sv-summary { width: 620px; max-width: 92%; padding: 24px 28px 26px 28px; }
+.sv-summary-line { font-size: 20px; color: #22303F; margin: 10px 0 0 0; padding: 0; white-space: normal; }
+
+.sv-picker { width: 820px; max-width: 92%; padding: 22px 26px 26px 26px; }
+.sv-picker-list { margin-top: 10px; }
+.sv-picker-row { flex-direction: row; align-items: center; justify-content: space-between; background-color: #FFFFFF; border-width: 2px; border-color: #D8DFE6; border-radius: 11px; padding: 12px 14px; margin-bottom: 10px; }
+.sv-picker-head { font-size: 19px; color: #1F2D3B; margin: 0; padding: 0; white-space: normal; }
+.sv-picker-time { font-size: 18px; color: #5B6B7B; margin: 2px 0 0 0; padding: 0; white-space: normal; }
+.sv-picker-warn { font-size: 18px; color: #A32D3B; margin: 4px 0 0 0; padding: 0; white-space: normal; }
+.sv-pick-btn { min-width: 150px; flex-shrink: 0; margin: 0; padding: 9px 16px; }
