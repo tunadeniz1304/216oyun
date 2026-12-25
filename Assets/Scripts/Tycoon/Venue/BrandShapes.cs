@@ -106,10 +106,11 @@ namespace Casino
         /// Personelin göğsündeki rozet. Gövdenin ekseninde: +z öne.
         internal static void Badge(MeshKit k, int kind)
         {
-            k.Push(V(-.066f, .235f, .101f), Quaternion.Euler(0, 180 - 24, 0) * Quaternion.Euler(-90, 0, 0));
-            k.Cylinder(Vector3.zero, .028f, .007f, Pal.White, 16, .002f);
-            k.Push(V(0, .007f, 0));
-            EmblemPart(k, kind, .021f, .004f, Pal.RedDark, 10);
+            k.Push(V(-.07f, .222f, .1f), Quaternion.Euler(0, 180 - 24, 0) * Quaternion.Euler(-90, 0, 0));
+            k.Cylinder(Vector3.zero, .043f, .009f, Pal.Gold, 18, .002f);
+            k.Cylinder(V(0, .007f, 0), .037f, .004f, Pal.White, 18, .001f);
+            k.Push(V(0, .011f, 0));
+            EmblemPart(k, kind, .031f, .004f, Pal.RedDark, 10);
             k.Pop();
             k.Pop();
         }

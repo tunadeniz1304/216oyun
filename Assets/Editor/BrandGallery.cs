@@ -29,7 +29,7 @@ namespace Casino.EditorTools
                 IntroStage.I.End();
                 G.Find<FirstNight>().Again(false);
                 G.Set(Stat.Cash, 90000, "Test");
-                foreach (var type in new[] { "blackjack", "cashier" })
+                foreach (var type in new[] { "blackjack", "cashier", "chips" })
                 {
                     var d = Catalog.Get(type).NewData();
                     if (ItemShop.FindSpot(W, d)) W.Add(d); else Check(false, $"{tier}: {type} için yer yok");
@@ -49,7 +49,7 @@ namespace Casino.EditorTools
                 var field = Root.Q<TextField>("br-name");
                 Check(field != null, "ad kutusu yok");
                 field.value = tier switch { 1 => "Lucky Ace", 2 => "Velvet 54", _ => "Royal & Son" };
-                yield return 40;
+                for (int i = 0; i < 90 && G.Venue.Shown != field.value; i++) yield return 10;
                 Check(G.Venue.Shown == field.value, "ad kaydedilmedi: " + G.Venue.Shown);
                 foreach (var name in tier switch { 1 => new[] { "Spade", "Teal", "Warm", "Green" }, 2 => new[] { "Light bulbs", "Blue", "Star", "Orange", "Purple" }, _ => new[] { "Gold", "Crown", "Pink", "Red" } })
                     Click(Root.Q<VisualElement>(name));
@@ -64,6 +64,8 @@ namespace Casino.EditorTools
                 if (tier > 1)
                 {
                     G.Find<Renovation>().DoAll();
+                    G.Venue.hall.works.Add(nameof(RoomKind.Front));
+                    W.Rebuild();
                     yield return 30;
                     Shot(tier + "_3_renovated");
                 }
@@ -71,6 +73,10 @@ namespace Casino.EditorTools
                 Look(desk.x, desk.z, 1.5f);
                 yield return 90;
                 Shot(tier + "_4_table");
+                var show = W.data.items.First(d => d.type == "chips");
+                Look(show.x, show.z, 1.1f);
+                yield return 90;
+                Shot(tier + "_4_chips");
 
                 // ---------- gece: üç ışık ve kapıdaki sıra ----------
                 G.Set(Stat.Reputation, 100, "Test");
