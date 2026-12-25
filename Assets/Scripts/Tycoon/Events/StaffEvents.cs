@@ -59,15 +59,19 @@ namespace Casino.Tycoon
             return table != null && G.OutOfUse(table) == null;
         }
 
-        /// Kasadan para alır: maaşın bir payı, en çok kasadaki kadar. Alınanı döndürür.
-        public int Steal(Worker w, int times = 1)
+        /// Kasadan para alır: maaşın bir payı, en çok kasadaki kadar. Alınanı döndürür. why: rapordaki satırın adı.
+        public int Steal(Worker w, int times = 1, string why = Missing)
         {
             if (G.Cash <= 0) return 0;
             var share = Mathf.Lerp(StaffEventTuning.LeastShare, StaffEventTuning.MostShare, (float)G.Dice("steal" + w.id).NextDouble());
             int amount = Mathf.Min(Mathf.RoundToInt(w.wage * share) * times, G.Cash);
-            G.Add(Stat.Cash, -amount, "Missing cash");
+            G.Add(Stat.Cash, -amount, why);
             return amount;
         }
+
+        const string Missing = "Missing cash";
+        /// Kartsız hırsızlığın rapordaki adı: "Missing cash: Deniz (Blackjack)". Oyuncu kimin hangi masadan çaldığını buradan öğrenir (#645).
+        string Named(Worker w) => $"{Missing}: {w.name} ({HouseEdge.Of(G.Venue.hall.items.Find(i => i.id == w.table).type).name})";
 
         /// Bekleyen hırsızlığın kartı gösterildi ya da artık gösterilemez.
         public void Forget() => Caught = null;
@@ -105,11 +109,11 @@ namespace Casino.Tycoon
         }
 
         /// Gece içindeki hırsızlık. Yakınlarda sorulmadıysa kart gelir ve para o an, tutarı yazarak eksilir.
-        /// Kart gelemiyorsa hemen eksilir, raporda "Missing cash" yazar.
+        /// Kart gelemiyorsa hemen eksilir, raporda çalanın adı yazar.
         void Theft(Worker w)
         {
             if (Asks(w)) return;
-            Steal(w);
+            Steal(w, why: Named(w));
         }
 
         bool Asks(Worker w)
