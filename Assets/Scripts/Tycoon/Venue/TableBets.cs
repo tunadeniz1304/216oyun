@@ -35,7 +35,7 @@ namespace Casino.Tycoon
         /// Rulette bahsin örtüye sürülme süresi ve topun bu saniyesinden sonra gelen sonuçların sıradaki atışa kalması.
         const float Push = .5f, Closed = 2;
         readonly List<Place> places = new();
-        readonly TableThrow toss; readonly TableCards cards; readonly TableRound round; readonly RouletteBall ball;
+        readonly TableThrow toss; readonly TableCards cards; readonly TableRound round; readonly RouletteBall ball; readonly FortuneWheel wheel; readonly Transform ballPart;
         readonly List<int?> results = new(); readonly Vector3 dealer; int shooter = -1;
         /// 7 gelirse ya da kart eşitse hepsi kasanın mı (masanın kuralı, HouseEdge). Değilse o sonuç hiç gösterilmez: hesapta kaybeden bahsin hepsini verir.
         public bool SevenToHouse;
@@ -43,6 +43,8 @@ namespace Casino.Tycoon
         public TableThrow Toss => toss;
         /// Blackjack'in kartları. Ötekilerde null.
         public TableCards Deal => cards;
+        /// Çarkıfelek. Ötekilerde null.
+        public FortuneWheel Wheel => wheel;
         readonly Vector3 bank, shoe; readonly Rect layout; readonly System.Random dice;
 
         /// Masada canlı parça yoksa null.
@@ -58,13 +60,15 @@ namespace Casino.Tycoon
         TableBets(Transform visual, Built b, int seed, RouletteBall ball)
         {
             (this.ball, bank, shoe, layout, dice) = (ball, b.bank, b.shoe, b.layout, new System.Random(seed));
+            ballPart = visual.Find("ball");
             dealer = Placed(b, b.seats.Find(s => s.kind == SeatKind.Dealer)).pos;
             for (int i = 0; visual.Find(Stack(i)) is { } stack; i++)
             {
                 var bet = visual.Find(Bet(i));
                 places.Add(new Place { stack = stack, bet = bet, seat = b.seats[i].pos, stackAt = stack.localPosition, betAt = bet.localPosition });
             }
-            toss = TableThrow.Of(visual, shoe, layout, places.Count); cards = TableCards.Of(visual, b, places.Count); round = toss != null ? toss : cards;
+            toss = TableThrow.Of(visual, shoe, layout, places.Count); cards = TableCards.Of(visual, b, places.Count);
+            wheel = FortuneWheel.Of(visual, layout, places.Count); round = toss != null ? toss : cards != null ? cards : wheel;
             foreach (var p in places) Clear(p);
         }
 
@@ -186,6 +190,19 @@ namespace Casino.Tycoon
             }
             if (n == 0) return;
             if (cards != null) { cards.Deal(results, dice); return; }
+            if (wheel != null)
+            {
+                int slice = wheel.Pick(dice);
+                int winBox = FortuneWheel.BoxOf(FortuneWheel.Slices[slice]);
+                for (int i = 0; i < places.Count; i++)
+                {
+                    if (places[i] is not { inHand: true } p) continue;
+                    int box = p.won ? winBox : (winBox + 1 + dice.Next(FortuneWheel.Values.Length - 1)) % FortuneWheel.Values.Length;
+                    p.from = wheel.Spot(box, i);
+                }
+                wheel.Spin(slice);
+                return;
+            }
             int side = wins == 0 && SevenToHouse && dice.NextDouble() < toss.Sevens ? 0 : Coin();
             for (int i = 0; i < places.Count; i++) if (places[i] is { inHand: true } p) p.from = toss.Spot(side == 0 ? Coin() : p.won ? side : -side, i);
             toss.Throw(side, places[shooter].stackAt, dice);
@@ -242,7 +259,9 @@ namespace Casino.Tycoon
         {
             get
             {
-                var at = ball != null ? ball.Hand : round?.Hand;
+                Vector3? at = ball != null
+                    ? ball.Hand != null ? ball.Time < RouletteBall.Grab && ballPart ? ballPart.localPosition : ball.Hand : null
+                    : round?.Hand;
                 if (at == null)
                 {
                     var sum = Vector3.zero; int n = 0;
@@ -290,10 +309,10 @@ namespace Casino.Tycoon
         public override bool Landed => Number > 0 && t >= Land;
         /// Bahislerin sürülme payı (0-1).
         public override float Pushed => Mathf.Clamp01(t / Push);
-        /// Hi-Lo'da kart açılana kadar kartta, barbutta zarları atana verirken zarda.
-        public override Vector3? Hand => Dice ? t < Push * .6f ? die[0].localPosition : null : t >= Land ? null : now >= 0 ? cards[now].localPosition : deck;
-        /// Zarı atanın eli: zarları bekler, savurur. Barbut değilse ya da attıysa null.
-        public Vector3? Thrower => !Dice || t is < Push * .4f or > Push + .3f ? null : t < Push ? hold[0] : Vector3.Lerp(hold[0], to[0], (t - Push) / .3f * .4f);
+        /// Hi-Lo'da kart açılana kadar kartta; barbutta krupiye zarı tutmaz, kasanın fişlerini süpürürken uzanır.
+        public override Vector3? Hand => Dice ? null : t >= Land ? null : now >= 0 ? cards[now].localPosition : deck;
+        /// Zarı atanın eli: zarları çuhadan alır, savurur ve bırakana kadar izler. Barbut değilse ya da bıraktıysa null.
+        public Vector3? Thrower => !Dice || t >= Push + .22f ? null : die[0].localPosition;
         /// Herkes kaybettiyse 7 gelme payı: iki zarda sık, kartta seyrek.
         public float Sevens => Dice ? .28f : .1f;
 
@@ -409,6 +428,116 @@ namespace Casino.Tycoon
             if (Dice) { if (Playing) for (int i = 0; i < 2; i++) Settle(i); }
             else foreach (var c in cards) TableBets.Set(c, false);
             now = next = -1; t = float.MaxValue;
+        }
+    }
+
+    /// Çarkıfeleğin dönüşü, kazanan dilimin ve örtüdeki bahis kutusunun ışığı (yalnız House Edge).
+    /// Dilimler [1, 2, 5, 10, 20] değerlerini sırayla taşır; çark en az üç tur atıp kazanan dilimde durur.
+    public class FortuneWheel : TableRound
+    {
+        /// Bahis sürülür (Push), çark durur (Land), sonuç okunur (Seconds), ödeme ve yeni el (Rest).
+        public const float Push = .5f, Land = 2.6f, Seconds = 3.4f, Rest = 1.1f;
+        /// 16 dilimin değerleri: 1, 2, 5, 10, 20.
+        public static readonly int[] Slices = { 1, 2, 1, 5, 1, 2, 1, 10, 1, 2, 1, 5, 1, 2, 1, 20 };
+        /// Örtüdeki beş bahis kutusunun değerleri.
+        public static readonly int[] Values = { 1, 2, 5, 10, 20 };
+        /// Kazanan dilimin ve bahis kutusunun ışık parçaları.
+        public const string SliceGlow = TableBets.Live + "wheelglow", BoxGlow = TableBets.Live + "boxglow";
+
+        readonly Transform wheel, sliceGlow, boxGlow; readonly Rect cloth; readonly float high; readonly int seats;
+        float angle, startAngle, spinDelta;
+        /// Kazanan dilim; henüz oynanmadıysa -1.
+        public int Slice { get; private set; } = -1;
+        /// Kazanan dilimin değeri; yoksa 0.
+        public int Value => Slice >= 0 ? Slices[Slice] : 0;
+        /// Kazanan değerin örtüdeki kutusu; yoksa -1.
+        public int WinBox => Slice >= 0 ? BoxOf(Value) : -1;
+        /// Işıklar yanıyor mu?
+        public bool Lit => sliceGlow && sliceGlow.gameObject.activeSelf;
+        protected override (float, float, float) Times => (Land, Seconds, Rest);
+        public override bool Landed => Slice >= 0 && t >= Land;
+        public override float Pushed => Mathf.Clamp01(t / Push);
+        /// Çarkıfelekte krupiye yok.
+        public override Vector3? Hand => null;
+
+        /// Değerin örtüdeki kutu numarası (0-4).
+        public static int BoxOf(int value) => System.Array.IndexOf(Values, value);
+        /// Dilimin derecesi: 0 en üstteki dilimin ortası.
+        public static float AngleOf(int slice) => Mathf.Repeat(slice * (360f / Slices.Length), 360f);
+        /// Bahis örtüsündeki (bets, 512 x 128) kutu numarasının yeri.
+        public static Rect Box(Rect cloth, int box)
+        {
+            float x0 = cloth.xMin + (8f + box * 99.5f) / 512f * cloth.width;
+            float w = 92f / 512f * cloth.width;
+            float y0 = cloth.yMin + 10f / 128f * cloth.height;
+            float h = 108f / 128f * cloth.height;
+            return new Rect(x0, y0, w, h);
+        }
+
+        /// Masada çark ve kazanan dilim ışığı yoksa null.
+        public static FortuneWheel Of(Transform visual, Rect cloth, int seats) => visual.Find("fortune") && visual.Find(SliceGlow) ? new FortuneWheel(visual, cloth, seats) : null;
+
+        FortuneWheel(Transform visual, Rect cloth, int seats)
+        {
+            (this.cloth, this.seats) = (cloth, seats);
+            wheel = visual.Find("fortune"); sliceGlow = visual.Find(SliceGlow); boxGlow = visual.Find(BoxGlow);
+            high = boxGlow ? boxGlow.localPosition.y : .666f;
+            angle = wheel.localEulerAngles.z;
+            Clear();
+        }
+
+        /// Yeni dilim seçer; aynı dilim arka arkaya gelmesin diye tekrar dener.
+        public int Pick(System.Random dice)
+        {
+            int next;
+            do next = dice.Next(Slices.Length); while (next == Slice);
+            return next;
+        }
+
+        /// Kutu içinde oyuncunun bahsinin duracağı yer: iki sütun, örtünün yüksekliğinde.
+        public Vector3 Spot(int box, int seat)
+        {
+            var r = Box(cloth, box);
+            float u = seat % 2 == 0 ? .28f : .72f;
+            float v = seats <= 2 ? .5f : Mathf.Lerp(.24f, .76f, (seat / 2) / Mathf.Max(1f, (seats - 1) / 2));
+            return new Vector3(Mathf.Lerp(r.xMin, r.xMax, u), high, Mathf.Lerp(r.yMin, r.yMax, v));
+        }
+
+        /// Çarkı kazanan dilime doğru döndürür: en az üç tur, sonra o dilimde durur.
+        public void Spin(int slice)
+        {
+            Dark(); t = 0; Slice = slice;
+            startAngle = Mathf.Repeat(angle, 360f);
+            float target = AngleOf(slice);
+            float rem = Mathf.Repeat(target - startAngle, 360f);
+            spinDelta = 3f * 360f + rem;
+        }
+
+        public override void Step(float dt)
+        {
+            if (dt <= 0 || t >= Seconds + Rest) return;
+            t += dt;
+            float k = Mathf.Clamp01((t - Push) / (Land - Push));
+            float left = 1f - k;
+            float ease = 1f - left * left * left;
+            angle = k >= 1f ? AngleOf(Slice) : startAngle + spinDelta * ease;
+            wheel.localRotation = Quaternion.Euler(0, 0, angle);
+            if (t < Land) return;
+            TableBets.Set(sliceGlow, true);
+            if (boxGlow) { var c = Box(cloth, WinBox).center; boxGlow.localPosition = new Vector3(c.x, high, c.y); TableBets.Set(boxGlow, true); }
+        }
+
+        void Dark()
+        {
+            if (sliceGlow) TableBets.Set(sliceGlow, false);
+            if (boxGlow) TableBets.Set(boxGlow, false);
+        }
+
+        public override void Clear()
+        {
+            Dark();
+            if (Playing && Slice >= 0) { angle = AngleOf(Slice); wheel.localRotation = Quaternion.Euler(0, 0, angle); }
+            Slice = -1; t = float.MaxValue;
         }
     }
 }
