@@ -56,19 +56,19 @@ namespace Casino.Tycoon
             _ => "draws guests to your stage."
         };
 
-        /// Bir yetenek puanının karşılığı. Sayılar kuralların kendisinden gelir, elle yazılmaz.
-        public static string Gain(Role r) => "Each skill point: " + r switch
+        /// Sabit katkı ve yetenek puanının karşılığı. Sayılar kuralların kendisinden gelir, elle yazılmaz.
+        public static string Gain(Role r) => r switch
         {
-            Role.Dealer => $"Table profit +{Percent(NightNumbers.LossPerSkill)}. Above {NightNumbers.DealerSkill}, hands played +{Percent(NightNumbers.HandsPerSkill)}",
-            Role.Guard => $"Security +{PerSkill}",
-            Role.Waiter => $"Drink income +{Percent(WaiterDrinks)}",
-            Role.Janitor => $"Comfort +{PerSkill}",
-            Role.Technician => $"Breakdowns -{Percent(WearNumbers.TechnicianPerSkill)}, faster repairs",
-            Role.Bartender => $"Drink income +{Percent(BartenderDrinks)}",
-            Role.Doorman => $"Security +{PerSkill}, turns away {Percent(HiddenNumbers.TurnAway)} more of them",
-            Role.Manager => $"Old venue income +{Percent(OldVenueNumbers.PerSkill)}",
-            Role.Accountant => $"Rent and electricity -{Percent(AccountantCosts)}",
-            _ => $"Appeal +{ShowNumbers.Appeal(2) - ShowNumbers.Appeal(1)}, guests +{Percent(ShowNumbers.Demand(2) - ShowNumbers.Demand(1))}"
+            Role.Dealer => $"Each skill point: Table profit +{Percent(NightNumbers.LossPerSkill)}. Above {NightNumbers.DealerSkill}, hands played +{Percent(NightNumbers.HandsPerSkill)}",
+            Role.Guard => $"Security +{GuardSecurity}, +{PerSkill} per skill point",
+            Role.Waiter => $"Each skill point: Drink income +{Percent(WaiterDrinks)}",
+            Role.Janitor => $"Comfort +{CleanerComfort}, +{PerSkill} per skill point",
+            Role.Technician => $"Each skill point: Breakdowns -{Percent(WearNumbers.TechnicianPerSkill)}, faster repairs",
+            Role.Bartender => $"Each skill point: Drink income +{Percent(BartenderDrinks)}",
+            Role.Doorman => $"Security +{DoormanSecurity}, +{PerSkill} per skill point. Turns away {Percent(HiddenNumbers.TurnAway)} per skill point",
+            Role.Manager => $"Old venue income {Percent(OldVenueNumbers.Share)}, +{Percent(OldVenueNumbers.PerSkill)} per skill point",
+            Role.Accountant => $"Each skill point: Rent and electricity -{Percent(AccountantCosts)}",
+            _ => $"Each skill point: Appeal +{ShowNumbers.Appeal(2) - ShowNumbers.Appeal(1)}, guests +{Percent(ShowNumbers.Demand(2) - ShowNumbers.Demand(1))}"
         };
 
         /// Adayın kartındaki ek satır: müdürün bulunduğun mekânda işi yok, oyuncu bunu maaşı ödemeden bilsin.
