@@ -16,7 +16,7 @@ namespace Casino.Tycoon
         public override int Order => 40;
 
         // ---------- yazılar ----------
-        /// Hileci ve sivil polis kendini ele vermez.
+        /// Hileci ve tanınmamış sivil polis kendini ele vermez.
         public static string Title(GuestType t) => t switch
         {
             GuestType.Local => "Shopkeeper",
@@ -49,9 +49,11 @@ namespace Casino.Tycoon
         void Show(Guest g)
         {
             shown = g;
+            bool officer = Officer(g);
             card = hud.Panel("GuestPanel", Slot.Right, When.Night, "Guests");
             card.AddToClassList("guest-card");
-            card.Add(Hud.Text(TitleOf(g), "side-title"));
+            card.Add(Hud.Text(officer ? "Undercover officer" : TitleOf(g), "side-title"));
+            if (officer) card.Add(Hud.Text("Stop any trouble fast.", "guest-key"));
             var live = new List<(Label label, Func<string> value)>();
             void Row(string name, Func<string> value)
             {
@@ -63,22 +65,25 @@ namespace Casino.Tycoon
             }
             Row("Mood", () => MoodWord(g.mood));
             Row("Winnings", () => Winnings(g.Net));
-            if (CanThrowOut(G.Venue.tier)) card.Add(Hud.Btn(null, "Throw out", () => ThrowOut(g), null, "guest-out"));
+            if (CanThrowOut(G.Venue.tier)) card.Add(Hud.Btn(null, officer ? "Show out" : "Throw out", () => ThrowOut(g), null, "guest-out"));
             card.schedule.Execute(() =>
             {
                 // gitti ya da salondaki bedeni silindi
                 if (g.why != Leave.None || !G.Find<NightFloor>().BodyOf(g)) { Hide(); return; }
+                if (Officer(g) != officer) { Hide(); Show(g); return; } // kart açıkken tanındı
                 foreach (var (label, value) in live) label.text = value();
             }).Every(200);
         }
 
+        bool Officer(Guest g) => G.Find<HiddenGuests>()?.Recognised(g) == true;
+
         void ThrowOut(Guest g)
         {
             if (g.why != Leave.None || G.Find<HiddenGuests>() is not { } hidden) return;
-            bool cheat = false;
+            bool cheat = false, officer = hidden.Recognised(g);
             var lost = StatChanges.During(G, () => cheat = hidden.ThrowOut(g));
             Hide();
-            if (Hud.I) Hud.I.Toast(cheat ? "It was a cheat. The money is back." : ("Wrong guest. " + StatNames.Say(lost)).TrimEnd(), cheat);
+            if (Hud.I) Hud.I.Toast(cheat ? "It was a cheat. The money is back." : officer ? "The officer leaves with nothing to report." : ("Wrong guest. " + StatNames.Say(lost)).TrimEnd(), cheat || officer);
         }
 
         void Hide()

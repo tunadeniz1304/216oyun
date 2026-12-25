@@ -86,6 +86,12 @@ namespace Casino.EditorTools
         }
 
         // ---------- tablo ----------
+        /// Salonda simgesi çıkan bütün anlık olaylar. Eksik kalırsa BalanceIconsTests söyler.
+        public static readonly (string id, string name)[] Icons =
+        {
+            ("1.1", "sarhoş"), ("1.2", "kavga"), ("1.4", "kuyruk"), ("1.5", "çöp"), ("2.1", "bozuk makine"), ("2.2", "takılan çark"), ("2.5", "patlayan boru"),
+            ("4.1", "hileci"), ("4.3", "soygun"), ("5.2", "tanınan polis"), ("6.2", "kapıda VIP"), ("6.3", "büyük ikramiye"),
+        };
         static double Pick(IEnumerable<int> all, double at) { var l = all.OrderBy(x => x).ToList(); return l.Count == 0 ? double.NaN : l[Math.Min(l.Count - 1, (int)(at * l.Count))]; }
         static string N(double v) => double.IsNaN(v) ? "-" : v.ToString("#,0", us);
         static string Share(int n, int of) => "%" + (100.0 * n / Math.Max(1, of)).ToString("0", us);
@@ -115,6 +121,7 @@ namespace Casino.EditorTools
             // salondaki simgeler; aynı üç küçük iş: kuyruk (1.4), çöp (1.5), hileci (4.1)
             string Count(int tier, int per, params string[] ids) => (all.Sum(r => r.icons.Where(x => (tier == 0 || x.Key[0] == '0' + tier) && (ids.Length == 0 || ids.Contains(x.Key[2..]))).Sum(x => x.Value)) / (double)per).ToString("0.00", us);
             Row("Oyun başına simge", $"{Count(0, n)} (kuyruk {Count(0, n, "1.4")}, çöp {Count(0, n, "1.5")}, hileci {Count(0, n, "4.1")})");
+            foreach (var (id, name) in Icons) Row($"Oyun başına simge, {id} {name}", Count(0, n, id));
             for (int v = 1; v <= 3; v++) if (all.Sum(r => r.at[v]) is var at && at > 0) Row($"Gece başına simge, {v}. mekân", $"kuyruk {Count(v, at, "1.4")}, çöp {Count(v, at, "1.5")}, hileci {Count(v, at, "4.1")}");
             for (int v = 1; v <= 3; v++) { int nights = all.Sum(r => r.at[v]); Row($"Gece başına kâr, {v}. mekân", nights == 0 ? "-" : "$" + N(all.Sum(r => (long)r.profit[v]) / (double)nights));
                 if (nights > 0) Row($"Gece başına müşteri, {v}. mekân", $"{N(all.Sum(r => r.guests[v]) / (double)nights)} (Appeal {N(all.Sum(r => (double)r.appeal[v]) / nights)})"); }
