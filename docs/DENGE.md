@@ -207,6 +207,8 @@ Dengeli bot, zorluk başına 40 oyun, aynı tohumlar 0-39 (25 Aralık 2026). Ça
 
 2. mekâna üçünde de ortanca 20. gecede geçiliyor: zorluk asıl kulüpten sonra hissediliyor.
 
+Bu tablo #652'den (haksız oyun cezası ve güncel kart bedelleri) önceki kodla ölçüldü; #652'den sonra yeniden ölçülmedi. #652'nin ölçümü Harbor zorluğundadır.
+
 ## Borçsuz temkinli oyuncu ve bot ölçümü (#562)
 
 **Ölçülen sürüm:** `d059256` üstüne #562 ayarı (25 Aralık 2026), bot başına 100 oyun, aynı tohumlar 0-99. "Önce" [#543](https://github.com/tunadeniz1304/216oyun/issues/543) geç hedefler/gala ve [#547](https://github.com/tunadeniz1304/216oyun/issues/547) oda/personel/ceza ölçeğinden sonra, #562 ayarından önceki ölçümdür. Aşağıdaki #500 ve daha eski bölümler önceki ölçümlerdir.
