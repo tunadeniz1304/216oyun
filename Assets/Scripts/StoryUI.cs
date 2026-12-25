@@ -161,7 +161,7 @@ namespace Casino
         {
             rising.Sort((a, b) => a.p.y.CompareTo(b.p.y)); textSpots.Clear(); foreach (var (f, p) in rising)
             {
-                float wide = f.e.layout.width, high = f.e.layout.height; if (!(wide > 0)) (wide, high) = (70, 26); // ilk karede daha ölçülmedi
+                float wide = f.e.layout.width, high = f.e.layout.height; if (!(wide > 0)) { f.e.style.opacity = 0; continue; } // ilk karede boyu daha belli değil, yerleşince görünür
                 float bottom = Under(ceiling, p.y, high); var spot = new Rect(p.x - wide / 2, bottom - high, wide, high); if (bottom > 0) { spot = Clear(spot, textSpots, pinSpots); textSpots.Add(spot); }
                 f.e.style.left = p.x; f.e.style.top = spot.yMax;
             }
