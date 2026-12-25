@@ -132,6 +132,8 @@ namespace Casino
         public void TurnTo(Vector3 p) { if (st == St.Think && body.act is (Act.Look or Act.Idle)) { Face(p); timer = Mathf.Max(timer, 1.6f); } }
         /// Çay ısmarlanan misafir biraz daha oturur. Oynanan her el de buraya yazılır: House Edge'de masadan kalkmış olan bununla donup kalmaz (#559).
         public void Stay(float s) { if (st != St.Think || !GameMode.HouseEdge) timer += s; }
+        /// Hesapta hâlâ oynayan masadan kalkmaz: House Edge'de kalkacağı anı süre değil gecenin hesabı söyler (#694).
+        public void KeepSeat() { if (st == St.Use) timer = Mathf.Max(timer, 1); }
         public bool GoToSeat(Seat s) { if (s == null || s.user) return false; GoSeat(s); return seat == s; }
         public bool GoNear(Vector2 p, Act a, float sec, Vector3? face = null) => Nav.Nearest(p, 2.5f, out var q, Mathf.Max(1, Nav.Region(C.DoorInside))) && Go(q, () => { body.act = a; timer = sec; if (face is { } f) Face(f); });
         public void Halt(Act a, float sec) { if (st is St.Walk or St.Think) { path.Clear(); arrive = null; st = St.Think; body.act = a; timer = sec; } }

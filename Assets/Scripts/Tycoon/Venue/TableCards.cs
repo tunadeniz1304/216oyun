@@ -78,15 +78,18 @@ namespace Casino.Tycoon
         public int DealerSum => dealer.old ? dealer.Sum : 0;
 
         /// Yeni el. result: oynamayan null, kazanan 1, kaybeden -1, berabere 0.
+        /// Oyuncunun ilk iki kartı 21: as ve onluk (#694).
+        public const int Natural = 2;
         public void Deal(IReadOnlyList<int?> result, System.Random dice)
         {
             t = 0; order.Clear();
-            Pick(dealer, s => s is 17 or 18 or 20, dice);
+            bool plain = false; foreach (var r in result) plain |= r == 1; // krupiyede 20 varken yalnız 21 kazanır, o da blackjacktir
+            Pick(dealer, s => s is 17 or 18 || s == 20 && !plain, dice);
             int sum = Total(dealer.next.a, dealer.next.b);
             for (int i = 0; i < seats.Length; i++)
             {
                 var p = seats[i]; p.plays = result[i] != null; if (!p.plays) continue;
-                int want = result[i].Value; Pick(p, s => System.Math.Sign(s - sum) == want, dice);
+                int want = result[i].Value; Pick(p, s => want == Natural ? s == 21 : s < 21 && System.Math.Sign(s - sum) == want, dice);
             }
             dealer.plays = true;
             for (int c = 0; c < 2; c++) { foreach (var p in seats) if (p.plays) order.Add((p, c)); order.Add((dealer, c)); }
