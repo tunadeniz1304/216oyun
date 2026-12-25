@@ -124,9 +124,9 @@ namespace Casino.Tests
             Assert.AreEqual(180, StaffTuning.Wage(Role.Guard, 5, 2));
             Assert.AreEqual(360, StaffTuning.Wage(Role.Guard, 5, 3));
 
-            float sixGuardsCasino = StaffTuning.Wage(Role.Guard, 5, 3) * StaffTuning.Max(Role.Guard) / NightlyProfit[2];
-            TestContext.Out.WriteLine($"6 max Guards in Casino: ${StaffTuning.Wage(Role.Guard, 5, 3) * 6} ({sixGuardsCasino * 100:0.0}%)");
-            Assert.GreaterOrEqual(sixGuardsCasino, .15f, "6 fedai kumarhanede kârın yanında erimemeli");
+            float fullGuardsCasino = StaffTuning.Wage(Role.Guard, 5, 3) * StaffTuning.Max(Role.Guard) / NightlyProfit[2];
+            TestContext.Out.WriteLine($"Max Guards in Casino: {fullGuardsCasino * 100:0.0}%");
+            Assert.GreaterOrEqual(fullGuardsCasino, .1f, "dolu fedai kadrosu (#593: 4 kişi) kumarhanede kârın yanında erimemeli");
 
             int acc2 = StaffTuning.Wage(Role.Accountant, 5, 2);
             int acc3 = StaffTuning.Wage(Role.Accountant, 5, 3);

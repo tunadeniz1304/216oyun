@@ -69,7 +69,7 @@ namespace Casino.Tests
             Assert.AreEqual("Needs a vault", s.WhyLocked(Role.Accountant)); safe.mods = m => m.Add(Staff.SafeRoom, 1, "Room"); Assert.IsNull(s.WhyLocked(Role.Accountant));
             Assert.AreEqual("Opens at venue 2", s.WhyLocked(Role.Doorman)); Assert.AreEqual("Opens at venue 2", s.WhyLocked(Role.Manager));
             SecondVenue(g); Assert.IsNull(s.WhyLocked(Role.Doorman)); Assert.IsNull(s.WhyLocked(Role.Manager));
-            foreach (var (role, max) in new[] { (Role.Guard, 6), (Role.Waiter, 6), (Role.Janitor, 4), (Role.Technician, 3), (Role.Doorman, 2), (Role.Manager, 2) })
+            foreach (var (role, max) in new[] { (Role.Guard, 4), (Role.Waiter, 6), (Role.Janitor, 4), (Role.Technician, 3), (Role.Doorman, 2), (Role.Manager, 2) })
             {
                 for (int i = 0; i < max; i++)
                 {

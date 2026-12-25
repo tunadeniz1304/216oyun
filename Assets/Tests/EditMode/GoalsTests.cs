@@ -91,7 +91,7 @@ namespace Casino.Tests
             Reload(); Assert.AreEqual(last.price, works.Price(last)); works.Buy(last); Assert.AreEqual(Def(RenovationKind.Paint).price, works.Price(Def(RenovationKind.Paint)));
             CollectionAssert.IsEmpty(reached);
         }
-        [Test] public void The_half_price_waits_for_the_next_venue() { Start(); works.Buy(Def(RenovationKind.Walls)); g.OpenMap(); g.MoveIn(VenueDefs.Of(2).Make(), 0); Assert.AreEqual(Def(RenovationKind.Floor).price / 2, works.Price(Def(RenovationKind.Floor))); }
+        [Test] public void The_half_price_waits_for_the_next_venue() { Start(); works.Buy(Def(RenovationKind.Walls)); g.OpenMap(); g.MoveIn(VenueDefs.Of(2).Make(), 0); Assert.AreEqual(VenueNumbers.RenovationPrice(Def(RenovationKind.Floor), 2) / 2, works.Price(Def(RenovationKind.Floor))); }
 
         // ---------- 3: ikinci masa ----------
         [Test] public void The_second_table_brings_three_reputation_once()

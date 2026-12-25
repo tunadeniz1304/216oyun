@@ -9,6 +9,7 @@ namespace Casino.Tycoon
         public RenovationKind kind;
         /// about: oyuncunun okuduğu etki. Puanı olanların puanı karta kendiliğinden yazılır.
         public string name, about = "";
+        /// price: 1. mekândaki bedel. Ötekilerde VenueNumbers.RenovationPrice.
         public int price, appeal, comfort;
     }
 
@@ -25,6 +26,11 @@ namespace Casino.Tycoon
             new() { kind = RenovationKind.Water, name = "Plumbing", price = 500, about = "You can build a toilet, and pipes burst less often." },
             new() { kind = RenovationKind.Paint, name = "Paint and sign", price = 200, appeal = 3, about = "Fresh colours inside and a sign over the door." },
         };
+
+        /// Tadilat bedelinin 1., 2. ve 3. mekândaki katı (#599): gecelik kârla büyür (docs/DENGE.md), beşi birden 3,3, 2,6 ve 1,6 gecelik kâr tutar. 3. mekânda 10 kat, temkinli oyuncunun sahneyi açmasını geciktiriyordu.
+        public static readonly float[] RenovationScale = { 1, 4, 8 };
+        /// Tadilatın bu mekândaki bedeli, indirimsiz.
+        public static int RenovationPrice(RenovationDef r, int tier) => UnityEngine.Mathf.RoundToInt(r.price * RenovationScale[System.Math.Clamp(tier, 1, 3) - 1]);
 
         /// Eski tesisatla aynı anda çalışan makine sayısı (MASTER). Yukarıdaki cümlede de yazar.
         public const int MachineLimit = 2;
