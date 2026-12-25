@@ -32,8 +32,16 @@ namespace Casino.Tycoon
         /// Gider satırında yazılacak tutar: gündüz bölümünde yazılan tamir ikinci kez görünmez.
         public int Shown(ReportRow cost) => cost.name == Upkeep ? cost.amount - repairs : cost.amount;
 
-        /// Alışveriş ve anapara dışında bu gece ne kaldı?
+        /// Alışveriş ve anapara dışında bugün ne kaldı?
         public int Night => total - shopping - principal;
+        /// Gündüz gelen para: kart hediyesi, avans. Hesapta olaylarda kalır, raporda gündüz bölümünde yazılır.
+        public readonly List<ReportRow> gifts = new();
+        /// Yalnız gecenin sonucu (#676): defterin büyük sayısı ve üstteki satırların toplamı. Fiş grafiğindeki son sütunla aynıdır.
+        public int Tonight => Night - repairs - gifts.Sum(x => x.amount);
+        /// Gündüz bölümünün toplamı.
+        public int ByDay => shopping + repairs + gifts.Sum(x => x.amount);
+        /// Olay satırında yazılacak tutar: gündüz bölümünde yazılan hediye ikinci kez görünmez.
+        public int ShownEvent(ReportRow e) => e.amount - (gifts.Find(x => x.name == e.name)?.amount ?? 0);
 
         public ReportSheet(NightReport r)
         {
@@ -57,7 +65,11 @@ namespace Casino.Tycoon
                     repairs += amount;
                     Put(day, Repairs, amount);
                 }
-                else if (titles.ContainsKey(l.why) || l.why == "Opening advance") Put(events, l.why, amount);
+                else if (titles.ContainsKey(l.why) || l.why == "Opening advance")
+                {
+                    Put(events, l.why, amount);
+                    if (l.day && amount > 0) Put(gifts, l.why, amount);
+                }
                 else if (l.day || l.why == "The building") // bina gece gelen kartla da alınabiliyor
                 {
                     shopping += amount;
@@ -195,8 +207,8 @@ namespace Casino.Tycoon
 
         static string Money(ReportSheet s, int tier)
         {
-            if (s.Night >= GoodNight(tier)) return "good";
-            if (s.Night >= 0) return "calm";
+            if (s.Tonight >= GoodNight(tier)) return "good";
+            if (s.Tonight >= 0) return "calm";
             if (s.income.Sum(x => x.amount) < 0) return "cards";
 
             var worst = s.costs.Concat(s.events).Concat(s.venues).OrderBy(x => x.amount).First();
@@ -296,6 +308,7 @@ namespace Casino.Tycoon
         public override void Dev(DevMenu m)
         {
             m.Row("Profit, last nights", () => G.Core.week.Count == 0 ? "-" : string.Join(", ", G.Core.week.Select(p => Lang.Money(p))));
+            m.Button("Sample week in the report", () => { G.Core.week.Clear(); G.Core.week.AddRange(new[] { 480, 1265, -975, 1840, 0, 2310, 1100 }); });
             m.Row("Necmi talks about", () => Data.topic == "" ? "-" : $"{Data.topic}, {Data.times} in a row");
         }
 
@@ -340,12 +353,15 @@ namespace Casino.Tycoon
             head.Add(Hud.Text($"Night {r.night}", "rp-title"));
             head.Add(Hud.Text(PlaceOf(r)?.name ?? "", "rp-place"));
 
+            Top(TycoonHud.Box("rp-top", body), sheet, r);
+
             var cols = TycoonHud.Box("rp-cols", body);
             Money(TycoonHud.Box("rp-money", cols), sheet, r);
             var side = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden }; // çok olaylı gecede uzar
             side.AddToClassList("rp-side");
             cols.Add(side);
             Say(side, r);
+            Heard(side, r);
             Gauges(side, r);
             Solved(side, r);
 
@@ -354,60 +370,79 @@ namespace Casino.Tycoon
             foot.Add(Hud.Btn(null, next, act, null, "paper-btn rp-next"));
         }
 
+        /// Defterin başı: gecenin sonucu büyük, gündüz harcaması ve kasa yanında küçük (#676).
+        static void Top(VisualElement top, ReportSheet s, NightReport r)
+        {
+            bool lost = s.Tonight < 0;
+            var night = TycoonHud.Box("rp-result", top);
+            night.Add(Hud.Text(lost ? "Loss of the night" : "Profit of the night", "rp-sum-name"));
+            var sum = Hud.Text(Signed(s.Tonight), "rp-total");
+            sum.EnableInClassList("neg", lost);
+            night.Add(sum);
+
+            var stamp = Hud.Text(lost ? "IN THE RED" : "IN THE BLACK", "rp-stamp");
+            stamp.EnableInClassList("neg", lost);
+            top.Add(stamp);
+
+            var till = TycoonHud.Box("rp-till", top);
+            void Line(string name, string value)
+            {
+                var line = TycoonHud.Box("rp-till-line", till);
+                line.Add(Hud.Text(name, "rp-sum-name"));
+                line.Add(Hud.Text(value, "rp-from"));
+            }
+            Line("Cash", $"{Lang.Money(r.Start(Stat.Cash))}  →  {Lang.Money(r.End(Stat.Cash))}");
+            if (s.ByDay != 0) Line("By day", Signed(s.ByDay));
+            if (s.principal != 0) Line("Loans", Signed(s.principal));
+        }
+
+        /// Önce gece: satırların toplamı üstteki büyük sayıdır. Altında gündüz ve borcun anaparası. Sıfır satır yazılmaz.
         void Money(VisualElement col, ReportSheet s, NightReport r)
         {
             var scroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             scroll.AddToClassList("rp-list");
             col.Add(scroll);
             var list = scroll.contentContainer;
+            var interest = s.loans.Where(x => x.name == Debt.Interest).ToList();
+            int most = Most(s.income.Select(x => x.amount).Concat(s.costs.Select(s.Shown)).Concat(s.events.Select(s.ShownEvent)).Concat(s.venues.Concat(interest).Select(x => x.amount)));
 
             list.Add(Hud.Text("Income", "rp-part"));
-            if (s.income.Count == 0) Row(list, "Nobody played tonight", 0);
-            foreach (var x in s.income) Row(list, x.name, x.amount);
-            list.Add(Hud.Text("Costs", "rp-part"));
+            if (s.income.Count == 0) list.Add(Hud.Text("Nobody played tonight", "rp-why"));
+            foreach (var x in s.income) Row(list, x.name, x.amount, most);
+
+            string worn = G.Find<Wear>()?.ReportLine(r);
+            if (worn != null || interest.Count > 0 || s.costs.Exists(x => s.Shown(x) != 0)) list.Add(Hud.Text("Costs", "rp-part"));
             foreach (var x in s.costs)
             {
-                Row(list, x.name, s.Shown(x));
-                if (x.name == Costs.Power && r.power.Count > 0)
-                    list.Add(Hud.Text(PowerNote(r), "rp-why"));
-                if (x.name == ReportSheet.Upkeep && G.Find<Wear>()?.ReportLine(r) is { } worn)
-                    list.Add(Hud.Text(worn, "rp-why"));
+                Row(list, x.name, s.Shown(x), most);
+                if (x.name == Costs.Power && r.power.Count > 0) list.Add(Hud.Text(PowerNote(r), "rp-why"));
+                if (x.name == ReportSheet.Upkeep && worn != null) list.Add(Hud.Text(worn, "rp-why"));
             }
-            if (s.events.Count > 0)
-            {
-                list.Add(Hud.Text("Events", "rp-part"));
-                foreach (var x in s.events) Row(list, x.name, x.amount);
-            }
-            OldPlaces(list, s, r);
-            if (s.loans.Count > 0)
-            {
-                list.Add(Hud.Text("Loans", "rp-part"));
-                foreach (var x in s.loans) Row(list, x.name, x.amount);
-            }
+            foreach (var x in interest) Row(list, x.name, x.amount, most);
+            if (s.events.Exists(x => s.ShownEvent(x) != 0)) list.Add(Hud.Text("Events", "rp-part"));
+            foreach (var x in s.events) Row(list, x.name, s.ShownEvent(x), most);
+            OldPlaces(list, s, r, most);
             ByDay(list, s);
-
-            var sum = TycoonHud.Box("rp-sum", col);
-            var till = TycoonHud.Box("rp-till", sum);
-            till.Add(Hud.Text("Cash", "rp-sum-name"));
-            till.Add(Hud.Text($"{Lang.Money(r.Start(Stat.Cash))}  →  {Lang.Money(r.End(Stat.Cash))}", "rp-from"));
-            var change = Hud.Text(Signed(s.total), "rp-total");
-            change.EnableInClassList("neg", s.total < 0);
-            sum.Add(change);
+            var debts = s.loans.Except(interest).ToList();
+            if (debts.Count > 0) list.Add(Hud.Text("Loans", "rp-part"));
+            foreach (var x in debts) Row(list, x.name, x.amount, Most(debts.Select(d => d.amount)));
         }
+        static int Most(IEnumerable<int> amounts) => amounts.Select(Mathf.Abs).DefaultIfEmpty(0).Max();
 
-        /// Gündüz ne alındı, ne satıldı? Sıfır satır yazılmaz, hiçbiri yoksa başlık da yazılmaz.
+        /// Gündüz ne alındı, ne satıldı, ne geldi? Sıfır satır yazılmaz, hiçbiri yoksa başlık da yazılmaz.
         public static void ByDay(VisualElement list, ReportSheet s)
         {
-            if (s.day.Count == 0) return;
+            var rows = s.day.Concat(s.gifts).ToList();
+            if (rows.Count == 0) return;
             list.Add(Hud.Text("By day", "rp-part"));
-            foreach (var x in s.day) Row(list, x.name, x.amount);
+            foreach (var x in rows) Row(list, x.name, x.amount, Most(rows.Select(d => d.amount)));
         }
 
         /// En çok yakan üç eşya: "Air conditioner x3 $75, Neon sign $10".
         public static string PowerNote(NightReport r) => string.Join(", ", r.power.Take(PowerShown).Select(p => $"{VenueStats.Name(p.type, p.count)} {Lang.Money(p.amount)}"));
 
         /// Eski mekân başına net, altında küçük kazanç ve gider. Başa baş geçen gecede kasaya satır düşmez, yine yazılır.
-        void OldPlaces(VisualElement list, ReportSheet s, NightReport r)
+        void OldPlaces(VisualElement list, ReportSheet s, NightReport r, int most)
         {
             var rows = new List<(string name, int net, OldVenue detail)>();
             foreach (var v in Moving.Past)
@@ -420,15 +455,23 @@ namespace Casino.Tycoon
             list.Add(Hud.Text("Old venues", "rp-part"));
             foreach (var (name, net, detail) in rows)
             {
-                Row(list, name, net);
+                Row(list, name, net, most, true);
                 if (detail != null) list.Add(Hud.Text($"earned {Lang.Money(detail.earned)}, cost {Lang.Money(detail.cost)}", "rp-why"));
             }
         }
 
-        static void Row(VisualElement list, string name, int amount)
+        /// most: bölümün en büyük tutarı, satırın çubuğu ona göre uzar. Sıfır satır yalnız always ise yazılır (başa baş geçen eski mekân).
+        static void Row(VisualElement list, string name, int amount, int most, bool always = false)
         {
+            if (amount == 0 && !always) return;
             var row = TycoonHud.Box("rp-row" + (amount == 0 ? " none" : ""), list);
             row.Add(Hud.Text(name, "rp-name"));
+            var bar = TycoonHud.Box("rp-bar", row);
+            if (amount != 0)
+            {
+                var fill = TycoonHud.Box("rp-fill" + (amount < 0 ? " neg" : ""), bar);
+                fill.style.width = Length.Percent(Mathf.Max(3, 100f * Mathf.Abs(amount) / most));
+            }
             var value = Hud.Text(amount == 0 ? "–" : Signed(amount), "rp-num");
             value.EnableInClassList("neg", amount < 0);
             row.Add(value);
@@ -451,33 +494,67 @@ namespace Casino.Tycoon
             }
         }
 
+        /// Kapıdan çıkarken en çok duyulan üç şikâyet.
+        static void Heard(VisualElement col, NightReport r)
+        {
+            if (r.heard.Count == 0) return;
+            col.Add(Hud.Text("Heard at the door", "rp-part"));
+            foreach (var h in r.heard.Take(HeardShown))
+            {
+                var row = TycoonHud.Box("rp-row rp-heard", col);
+                row.Add(Hud.Text($"“{h.text}”", "rp-name"));
+                row.Add(Hud.Text(h.count == 1 ? "1 guest" : $"{h.count} guests", "rp-num"));
+            }
+        }
+
         static void Gauges(VisualElement col, NightReport r)
         {
             foreach (var (stat, name) in gauges)
             {
-                var row = TycoonHud.Box("rp-row", col);
+                var row = TycoonHud.Box("rp-row rp-gauge", col);
                 row.Add(Hud.Text(name, "rp-name"));
-                row.Add(Hud.Text($"{r.Start(stat):0}  →  {r.End(stat):0}", "rp-num"));
-                var why = r.lines.Where(l => l.stat == stat && Mathf.Abs(l.amount) >= .05f).OrderByDescending(l => Mathf.Abs(l.amount)).Take(3)
-                    .Select(l => $"{l.why} {l.amount.ToString("+0.#;-0.#", CultureInfo.InvariantCulture)}").ToList();
-                col.Add(Hud.Text(why.Count > 0 ? string.Join(", ", why) : "No change", "rp-why"));
+                row.Add(Hud.Text(Span(r, stat), "rp-num"));
+                var track = TycoonHud.Box("rp-track", col);
+                TycoonHud.Box("rp-now", track).style.width = Length.Percent(Mathf.Clamp(r.End(stat), 0, 100));
+                TycoonHud.Box("rp-was", track).style.left = Length.Percent(Mathf.Clamp(r.Start(stat), 0, 100)); // dünkü yeri
+                col.Add(Hud.Text(Why(r, stat), "rp-why"));
             }
         }
+
+        /// "57 → 64". İki uç aynı sayıya yuvarlanıyor ama değer değiştiyse bir ondalık yazar: "57.4 → 57.1".
+        public static string Span(NightReport r, Stat stat)
+        {
+            float a = r.Start(stat), b = r.End(stat);
+            string Say(float v, string f) => v.ToString(f, CultureInfo.InvariantCulture);
+            string f = Say(a, "0") == Say(b, "0") && Mathf.Abs(a - b) >= Felt ? "0.0" : "0";
+            return $"{Say(a, f)}  →  {Say(b, f)}";
+        }
+
+        /// Göstergeyi en çok oynatan üç neden; sığmayanların sayısı da yazılır.
+        public static string Why(NightReport r, Stat stat)
+        {
+            var all = r.lines.Where(l => l.stat == stat && Mathf.Abs(l.amount) >= Felt).OrderByDescending(l => Mathf.Abs(l.amount)).ToList();
+            if (all.Count == 0) return "No change";
+            string text = string.Join(", ", all.Take(WhyShown).Select(l => $"{l.why} {l.amount.ToString("+0.#;-0.#", CultureInfo.InvariantCulture)}"));
+            return all.Count > WhyShown ? $"{text} and {all.Count - WhyShown} more" : text;
+        }
+        /// Bir ondalıkla görünen en küçük değişim.
+        const float Felt = .05f;
 
         static void Solved(VisualElement col, NightReport r)
         {
             if (r.solved.Count == 0) return;
             col.Add(Hud.Text("Taken care of", "rp-part"));
             var list = TycoonHud.Box("rp-solved", col);
-            foreach (var title in r.solved.Take(Most))
+            foreach (var title in r.solved.Take(SolvedShown))
             {
                 var item = TycoonHud.Box("rp-done", list);
                 item.Add(new Icon(Ico.Check, 18));
                 item.Add(Hud.Text(title, "rp-done-text"));
             }
-            if (r.solved.Count > Most) list.Add(Hud.Text($"and {r.solved.Count - Most} more", "rp-more"));
+            if (r.solved.Count > SolvedShown) list.Add(Hud.Text($"and {r.solved.Count - SolvedShown} more", "rp-more"));
         }
-        const int Most = 6, PowerShown = 3;
+        const int SolvedShown = 6, PowerShown = 3, WhyShown = 3, HeardShown = 3;
 
         static string Signed(float v) => (v > 0 ? "+" : "") + Lang.Money(v);
     }

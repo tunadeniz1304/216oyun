@@ -91,7 +91,9 @@ namespace Casino.Tycoon
             rule.Add(Hud.Text("No. " + page.morning, "np-small"));
             rule.Add(Hud.Text("25 cents", "np-small"));
             sheet.Add(Hud.Text(page.head, "np-head"));
-            TycoonHud.Box("np-photo", sheet).style.backgroundImage = PressPhoto.Shown;
+            var photo = TycoonHud.Box("np-photo", sheet);
+            photo.style.backgroundImage = PressPhoto.Shown;
+            TycoonHud.Box("np-dots", photo); // baskı noktaları
             sheet.Add(Hud.Text(page.text, "np-text"));
             sheet.Add(Hud.Btn(null, "Continue", Close, null, "np-next"));
             sheet.schedule.Execute(() => sheet.AddToClassList("show")).StartingIn(30);

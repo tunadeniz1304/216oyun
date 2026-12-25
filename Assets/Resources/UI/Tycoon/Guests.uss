@@ -1,4 +1,7 @@
-.guest-card { width: 250px; }
+.guest-card { width: 290px; }
 .guest-line { flex-direction: row; justify-content: space-between; margin-top: 6px; }
+.guest-why { margin-top: 2px; }
+.guest-reason { font-size: 18px; margin: 0; padding: 0; white-space: normal; flex-shrink: 1; color: #2F6B45; }
+.guest-why.bad .guest-reason { color: #A32D3B; }
 .guest-key { font-size: 18px; margin: 0; padding: 0; }
 .guest-out { margin-top: 10px; justify-content: center; }
