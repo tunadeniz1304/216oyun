@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 namespace Casino
 {
     /// Eşya koyma, seçme, taşıma ve çevirme.
-    public class BuildController : MonoBehaviour
+    public partial class BuildController : MonoBehaviour
     {
         public static BuildController I;
         public enum Mode { Idle, Place, Move }
@@ -31,12 +31,13 @@ namespace Casino
         bool Kept(string why) { if (!Tycoon.Trophies.Is(selected.data.type)) return false; Sfx.Play("no"); Hud.I.Toast(why); return true; }
         void StartGhost(ItemData d) { d.book = d.basis = 0; d.rig = false; d.wear = 0; d.broken = false; ghost = new GameObject("Ghost").AddComponent<PlacedItem>(); ghost.Set(d, new Vector3(0, -50, 0), Quaternion.identity, false); ghost.SetPickable(false); mode = Mode.Place; SelectionChanged?.Invoke(); }
 
-        public void Select(PlacedItem p) { if (selected == p) return; selected = p; SelectionChanged?.Invoke(); }
+        public void Select(PlacedItem p) { bool hadGroup = GroupActive; ClearGroup(); if (!hadGroup && selected == p) return; selected = p; SelectionChanged?.Invoke(); }
         public ItemData Current => mode == Mode.Place ? ghost.data : selected ? selected.data : null;
 
         /// +1 sağa, -1 sola.
         public void Rotate(int dir, bool fine = false)
         {
+            if (GroupCount > 0) { RotateGroup(dir); return; }
             var d = Current; if (d == null || !GameMode.Building) return; float step = fine ? 15 : Catalog.Get(d.type).wall ? 15 : 45; var n = d.Clone(); n.rot = Mathf.Repeat(Mathf.Round(d.rot / 15) * 15 + dir * step, 360);
             if (GameMode.HouseEdge && Catalog.Get(n.type) is { wall: true } def)
             {
@@ -78,11 +79,12 @@ namespace Casino
         public int ApplyToAll() { var all = Twins(); if (all.Count == 0) return 0; W.ReplaceAll(all); last[selected.data.type] = selected.data.Clone(); return all.Count; }
 
         public void BeginMove(bool drag) { if (!GameMode.Building || !selected || mode != Mode.Idle) return; if (selected.def.wall && W.WallsDown) W.ToggleWalls(); original = selected.data.Clone(); ghost = selected; ghost.SetPickable(false); moveByDrag = drag; mode = Mode.Move; if (!drag) grabOffset = Vector2.zero; Sfx.Play("lift"); SelectionChanged?.Invoke(); }
-        public void Duplicate() { if (!GameMode.Building || !selected || mode != Mode.Idle) return; if (Kept(Tycoon.Trophies.Only)) return; var d = selected.data.Clone(); d.id = 0; if (Refused(d)) return; Select(null); if (Catalog.Get(d.type).wall && W.WallsDown) W.ToggleWalls(); StartGhost(d); }
-        public void Delete() { if (mode == Mode.Place) { Cancel(); return; } if (!selected || !GameMode.Building || Kept(Tycoon.Trophies.Stays)) return; if (Tycoon.TableWarnings.WhyNotDelete(selected.data, W.data) is { } why) { Sfx.Play("no"); if (Hud.I) Hud.I.Toast(why); return; } if (mode == Mode.Move) Cancel(); int id = selected.data.id; Select(null); W.Remove(id); Sfx.Play("remove"); }
+        public void Duplicate() { asking = false; if (!GameMode.Building || !selected || mode != Mode.Idle) return; if (Kept(Tycoon.Trophies.Only)) return; var d = selected.data.Clone(); d.id = 0; if (Refused(d)) return; Select(null); if (Catalog.Get(d.type).wall && W.WallsDown) W.ToggleWalls(); StartGhost(d); }
+        public void Delete() { if (GroupCount > 0) { SellGroup(); return; } if (mode == Mode.Place) { Cancel(); return; } if (!selected || !GameMode.Building || Kept(Tycoon.Trophies.Stays)) return; if (Tycoon.TableWarnings.WhyNotDelete(selected.data, W.data) is { } why) { Sfx.Play("no"); if (Hud.I) Hud.I.Toast(why); return; } if (mode == Mode.Move) Cancel(); int id = selected.data.id; Select(null); W.Remove(id); Sfx.Play("remove"); }
 
         public void Cancel()
         {
+            ClearGroup();
             Tycoon.Decorating.Stop();
             if (mode == Mode.Place) { Destroy(ghost.gameObject); } else if (mode == Mode.Move) { var (p, r) = W.Pose(original); ghost.Set(Home(original), p, r, false); ghost.SetPickable(true); W.Repose(); }
             ghost = null; mode = Mode.Idle; problem = null; if (mark) mark.Hide(); SelectionChanged?.Invoke();
@@ -104,7 +106,10 @@ namespace Casino
         {
             if (Tycoon.VenueIntro.Playing || Tycoon.Narrator.ScenePlaying) { hoverMark.Hide(); return; } // ara sahnede salona dokunulmaz
             var m = Mouse.current; var kb = Keyboard.current; if (m == null || kb == null || W.items == null) return; if (selected == null && !ReferenceEquals(selected, null)) { selected = null; SelectionChanged?.Invoke(); }
-            Keys(kb); bool ui = Hud.I.PointerOverUI; var mp = m.position.ReadValue(); var ray = Cam.ScreenPointToRay(mp); ShowGrid(mode != Mode.Idle && ghost && !ghost.def.wall);
+            if (GroupActive && (!CanGroup || group.Exists(p => !p || !W.items.ContainsKey(p.data.id)))) ClearGroup();
+            if (asking && (m.leftButton.wasPressedThisFrame || m.rightButton.wasPressedThisFrame || m.middleButton.wasPressedThisFrame ||
+                m.scroll.ReadValue() != Vector2.zero || OtherKey(kb))) asking = false;
+            Keys(kb); bool ui = Hud.I.PointerOverUI; var mp = m.position.ReadValue(); var ray = Cam.ScreenPointToRay(mp); ShowGrid(dragGroup || mode != Mode.Idle && ghost && !ghost.def.wall);
             if (Tycoon.Decorating.On) { hoverMark.Hide(); mark.Hide(); Tycoon.Decorating.Step(m, ui, mp, ray); return; }
             if (mode == Mode.Idle) { Idle(m, ui, mp, ray); return; }
             hoverMark.Hide(); if (!ui || moveByDrag) Carry(null, ray); valid = W.CanPlace(ghost.data, out problem) && ghost.data.host != 0 | !ghost.def.wall; if (!valid && problem == null) problem = "Bir duvarın üstüne getir"; if (valid && mode == Mode.Place && !GameMode.Afford(null, ghost.data)) { valid = false; problem = NoMoney; } mark.Show(ghost, valid ? Ok : Bad, .28f);
@@ -116,8 +121,10 @@ namespace Casino
         {
             if (!GameMode.Building) { hoverMark.Hide(); mark.Hide(); if (GameMode.InNight) Night(m, ui, ray); return; }
             PlacedItem over = null; if (!ui && !IsoCamera.I.Dragging && Physics.Raycast(ray, out var hit, 200)) over = hit.collider.GetComponent<PlacedItem>();
+            if (GameMode.HouseEdge && Tycoon.TycoonHud.I && Tycoon.TycoonHud.I.Blocks) { if (GroupActive) Select(null); return; }
+            if (CanGroup && GroupInput(m, ui, mp, ray, over)) return;
             if (over && over != selected && !m.leftButton.isPressed) hoverMark.Show(over, Hover, .06f); else hoverMark.Hide(); if (selected) mark.Show(selected, Sel, .1f); else mark.Hide();
-            if (m.leftButton.wasPressedThisFrame && !ui) { press = over; pressAt = mp; Select(over); if (over && !over.def.wall && Ground(ray, over.transform.position.y, out var g)) grabOffset = new Vector2(over.data.x - g.x, over.data.z - g.z); }
+            if (m.leftButton.wasPressedThisFrame && !ui) { Select(over); press = over; pressAt = mp; if (over && !over.def.wall && Ground(ray, over.transform.position.y, out var g)) grabOffset = new Vector2(over.data.x - g.x, over.data.z - g.z); }
             if (press && m.leftButton.isPressed && (mp - pressAt).sqrMagnitude > 90) { press = null; BeginMove(true); } if (!m.leftButton.isPressed) press = null;
         }
 
@@ -134,13 +141,15 @@ namespace Casino
         {
             if (Tycoon.TycoonHud.I && Tycoon.TycoonHud.I.Blocks || StoryUI.I && StoryUI.I.KeyAdvance(kb)) return; bool build = GameMode.Building; if (Story.InNight && kb.lKey.wasPressedThisFrame) Story.I.ToggleLights(); if (Story.InNight && kb.hKey.wasPressedThisFrame && Story.I.AnyRig) { Story.I.AllHonest(); Sfx.Play("turn"); }
             bool ctrl = kb.ctrlKey.isPressed, shift = kb.shiftKey.isPressed; if (Hud.I.Typing) return;
-            if (ctrl) { if (!build) return; if (kb.zKey.wasPressedThisFrame) { if (mode != Mode.Idle) Cancel(); if (shift) W.Redo(); else W.Undo(); } if (kb.yKey.wasPressedThisFrame) { if (mode != Mode.Idle) Cancel(); W.Redo(); } if (kb.dKey.wasPressedThisFrame) Duplicate(); return; }
-            if (kb.qKey.wasPressedThisFrame) Rotate(-1, shift); if (kb.eKey.wasPressedThisFrame || kb.rKey.wasPressedThisFrame) Rotate(1, shift); if (kb.deleteKey.wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame) Delete(); if (kb.escapeKey.wasPressedThisFrame) { if (mode != Mode.Idle) Cancel(); else if (selected) Select(null); else Hud.I.ClosePanels(); }
-            if (kb.zKey.wasPressedThisFrame) IsoCamera.I.Turn(-1); if (kb.xKey.wasPressedThisFrame) IsoCamera.I.Turn(1); if (kb.vKey.wasPressedThisFrame) W.ToggleWalls(); if (kb.fKey.wasPressedThisFrame) IsoCamera.I.Frame(); if (kb.spaceKey.wasPressedThisFrame) Hud.I.TogglePause(); if (GameMode.HouseEdge) SpeedKeys(kb); if (kb.gKey.wasPressedThisFrame) ToggleSnap();
+            if (ctrl) { if (!build) return; if (kb.zKey.wasPressedThisFrame) { if (mode != Mode.Idle || GroupActive) Cancel(); if (shift) W.Redo(); else W.Undo(); } if (kb.yKey.wasPressedThisFrame) { if (mode != Mode.Idle || GroupActive) Cancel(); W.Redo(); } if (kb.dKey.wasPressedThisFrame) Duplicate(); return; }
+            if (kb.qKey.wasPressedThisFrame) Rotate(-1, shift); if (kb.eKey.wasPressedThisFrame || kb.rKey.wasPressedThisFrame) Rotate(1, shift); if (kb.deleteKey.wasPressedThisFrame || GroupCount == 0 && kb.backspaceKey.wasPressedThisFrame) Delete(); if (kb.escapeKey.wasPressedThisFrame) { if (mode != Mode.Idle) Cancel(); else if (selected || GroupActive) Select(null); else Hud.I.ClosePanels(); }
+            if (kb.zKey.wasPressedThisFrame) IsoCamera.I.Turn(-1); if (kb.xKey.wasPressedThisFrame) IsoCamera.I.Turn(1); if (kb.vKey.wasPressedThisFrame) W.ToggleWalls(); if (kb.fKey.wasPressedThisFrame) IsoCamera.I.Frame(); if (SpeedKeysAllowed) { if (kb.spaceKey.wasPressedThisFrame) Hud.I.TogglePause(); if (GameMode.HouseEdge) SpeedKeys(kb); } if (kb.gKey.wasPressedThisFrame) ToggleSnap();
         }
 
         /// Izgaraya oturtmayı açar ya da kapatır: G tuşu ve House Edge'deki "Snap" düğmesi.
-        public void ToggleSnap() { snap = !snap; Hud.I.Relayout(); Hud.I.Toast(snap ? "Izgaraya oturtma açık" : "Izgaraya oturtma kapalı: serbest yerleştirme", GameMode.HouseEdge); }
+        public void ToggleSnap() { asking = false; snap = !snap; Hud.I.Relayout(); Hud.I.Toast(snap ? "Izgaraya oturtma açık" : "Izgaraya oturtma kapalı: serbest yerleştirme", GameMode.HouseEdge); }
+
+        public static bool SpeedKeysAllowed => Tycoon.Game.I?.Find<Tycoon.Events>()?.Card == null;
 
         static void SpeedKeys(Keyboard kb) { if (kb.digit1Key.wasPressedThisFrame) Hud.I.SetSpeed(1); if (kb.digit2Key.wasPressedThisFrame) Hud.I.SetSpeed(2); if (kb.digit3Key.wasPressedThisFrame) Hud.I.SetSpeed(3); }
 
@@ -149,7 +158,7 @@ namespace Casino
         void Carry(ItemData changed) => Carry(changed, Cam.ScreenPointToRay(Mouse.current != null ? Mouse.current.position.ReadValue() : Vector2.zero));
         void Carry(ItemData changed, Ray ray)
         {
-            var d = changed ?? ghost.data.Clone(); bool rotated = changed != null && changed.rot != ghost.data.rot; float s = snap ? .25f : .01f;
+            var d = changed ?? ghost.data.Clone(); bool rotated = changed != null && changed.rot != ghost.data.rot; float s = snap ? SnapStep : .01f;
             if (ghost.def.wall)
             {
                 if (FindWall(ray, d, out int host, out int side, out float u, out float h)) { var half = World.WallHalf(d); d.host = host; d.side = side; W.HostFrame(d, out _, out _, out _, out float hei); if (snap) { u = Mathf.Round(u / .1f) * .1f; h = Mathf.Abs(h - ghost.def.hDef) < .14f ? ghost.def.hDef : Mathf.Round(h / .05f) * .05f; } d.u = W.ClampU(d, u, half.x); d.h = Mathf.Clamp(h, half.y, Mathf.Max(half.y, hei - half.y)); var (p, r) = W.Pose(d); ghost.Set(d, p, r, false); }
@@ -169,12 +178,18 @@ namespace Casino
             host = bh; side = bs; u = bu; h = bhh; return best < float.MaxValue;
         }
 
+        public const float SnapStep = .25f;
+        public static float GridStep => GameMode.HouseEdge ? SnapStep : .5f;
+        float gridStep;
         void ShowGrid(bool on)
         {
-            var all = HallPlan.All(W.data); if (on && (!grid || gridFor != all))
+            if (GameMode.HouseEdge && !snap) on = false;
+            var all = HallPlan.All(W.data); if (on && (!grid || gridFor != all || gridStep != GridStep))
             {
-                if (grid) Destroy(grid); gridFor = all; var v = new List<Vector3>(); var t = new List<int>(); void Line(float x0, float z0, float x1, float z1) { int o = v.Count; v.Add(new(x0, 0, z0)); v.Add(new(x0, 0, z1)); v.Add(new(x1, 0, z1)); v.Add(new(x1, 0, z0)); t.AddRange(new[] { o, o + 1, o + 2, o, o + 2, o + 3 }); }
-                for (float x = Mathf.Ceil(all.xMin * 2); x <= all.xMax * 2; x++) Line(x / 2 - .006f, all.yMin, x / 2 + .006f, all.yMax); for (float z = Mathf.Ceil(all.yMin * 2); z <= all.yMax * 2; z++) Line(all.xMin, z / 2 - .006f, all.xMax, z / 2 + .006f);
+                if (grid) { Destroy(grid.GetComponent<MeshFilter>().sharedMesh); Destroy(grid); } gridStep = GridStep; gridFor = all; var v = new List<Vector3>(); var t = new List<int>(); void Line(float x0, float z0, float x1, float z1) { int o = v.Count; v.Add(new(x0, 0, z0)); v.Add(new(x0, 0, z1)); v.Add(new(x1, 0, z1)); v.Add(new(x1, 0, z0)); t.AddRange(new[] { o, o + 1, o + 2, o, o + 2, o + 3 }); }
+                float Half(int i) => GameMode.HouseEdge && i % 2 != 0 ? .0035f : .006f;
+                for (int i = Mathf.CeilToInt(all.xMin / gridStep); i * gridStep <= all.xMax; i++) Line(i * gridStep - Half(i), all.yMin, i * gridStep + Half(i), all.yMax);
+                for (int i = Mathf.CeilToInt(all.yMin / gridStep); i * gridStep <= all.yMax; i++) Line(all.xMin, i * gridStep - Half(i), all.xMax, i * gridStep + Half(i));
                 var m = new Mesh(); m.SetVertices(v); m.SetTriangles(t, 0); grid = new GameObject("Grid"); grid.transform.SetParent(transform); grid.transform.position = Vector3.up * .015f; grid.AddComponent<MeshFilter>().sharedMesh = m; var mr = grid.AddComponent<MeshRenderer>(); mr.sharedMaterial = Mats.Overlay; mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; var b = new MaterialPropertyBlock(); b.SetColor("_BaseColor", new Color(1, 1, 1, .13f)); mr.SetPropertyBlock(b);
             }
             if (grid) grid.SetActive(on);

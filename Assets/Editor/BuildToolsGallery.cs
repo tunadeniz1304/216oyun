@@ -1,0 +1,74 @@
+using System.Collections;
+using System.Linq;
+using Casino.Tycoon;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.UIElements;
+using static Casino.EditorTools.PlayGallery;
+
+namespace Casino.EditorTools
+{
+    /// Kutu seçimi, toplu taşıma, ızgara ve ısı haritası (#681). Fare ve H tuşu gerçekten oynatılır. Resimler Builds/tools_*.png.
+    public static class BuildToolsGallery
+    {
+        [MenuItem("Casino/İnşa Araçları Galerisi")]
+        public static void Run() => PlayGallery.Run("ARACLAR", Walk);
+
+        static Game G => Game.I;
+        static BuildController B => BuildController.I;
+        static void Shot(string name) => PlayGallery.Shot("tools_" + name);
+        static bool Says(string part) => Root.Query<Label>().ToList().Any(l => l.text.Contains(part) && l.resolvedStyle.display != DisplayStyle.None);
+
+        static void Aim(Vector2 at, bool down) => InputSystem.QueueStateEvent(Mouse.current, new MouseState { position = at }.WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Left, down));
+        static Vector2 On(Vector3 world) => IsoCamera.I.cam.WorldToScreenPoint(world);
+        static IEnumerator Drag(Vector2 a, Vector2 b, string shot)
+        {
+            Aim(a, false); yield return 3; Aim(a, true); yield return 3;
+            for (int i = 1; i <= 6; i++) { Aim(Vector2.Lerp(a, b, i / 6f), true); yield return 2; }
+            yield return 4; Shot(shot); yield return 4;
+            Aim(b, false); yield return 5;
+        }
+
+        static IEnumerator Walk()
+        {
+            CheckText = true;
+            Size(1920, 1080); yield return 5; // fare oyun penceresinin boyunda ölçülür
+            yield return 10;
+            GameRunner.I.StartNewSlot(1, Level.Harbor); yield return 10;
+            G.Find<CityMap>().Buy(VenueDefs.Of(1)); yield return 3;
+            IntroStage.I.End(); G.Find<FirstNight>().Again(false); G.Find<FirstNight>().EndTour(); yield return 10;
+            G.Set(Stat.Cash, 9000, "test");
+            foreach (var (type, x, z) in new[] { ("hilo", -1.5f, 0f), ("barbut", 1.5f, 0f), ("plant", 0f, -2f) }) { var d = Catalog.Get(type).NewData(); (d.x, d.z) = (x, z); World.I.Add(d); yield return 3; }
+            G.Find<Staff>().FillTables(); Hud.I.SetSpeed(1); yield return 60;
+
+            var ids = World.I.items.Values.Where(p => p.data.type is "hilo" or "barbut" or "plant" && Mathf.Abs(p.data.x) < 2 && p.data.z is 0 or -2).ToList();
+            var points = ids.Select(p => On(p.transform.position)).ToList();
+            var lo = new Vector2(points.Min(p => p.x), points.Min(p => p.y)) - Vector2.one * 45; var hi = new Vector2(points.Max(p => p.x), points.Max(p => p.y)) + Vector2.one * 45;
+            for (var e = Drag(lo, hi, "1_box"); e.MoveNext();) yield return e.Current;
+            Check(B.GroupCount >= 3, $"kutu {B.GroupCount} eşya seçti");
+            yield return 10; Shot("2_group"); yield return 5;
+
+            var table = ids.Find(p => p.data.type == "hilo"); if (B.GroupCount < 3) B.SelectGroup(ids);
+            var from = ids.Select(p => new Vector2(p.data.x, p.data.z)).ToList();
+            var grab = table.transform.position + Vector3.up * .5f;
+            for (var e = Drag(On(grab), On(grab + new Vector3(.5f, 0, .5f)), "3_drag"); e.MoveNext();) yield return e.Current;
+            var step = new Vector2(table.data.x, table.data.z) - from[ids.IndexOf(table)];
+            Check(step.magnitude > .1f, "grup taşınmadı");
+            Check(ids.Select((p, i) => new Vector2(p.data.x, p.data.z) - from[i]).All(v => (v - step).magnitude < .02f), "grup dağıldı");
+            int cash = G.Cash, count = World.I.items.Count;
+            B.SelectGroup(ids.Where(p => p != table)); yield return 3;
+            B.Delete(); yield return 10; Check(G.Cash == cash && World.I.items.Count == count && Says("Press Delete again"), "satış sormadı"); Shot("4_ask"); yield return 5;
+            B.Select(null); yield return 5;
+
+            var book = G.Find<TableBook>();
+            foreach (var p in ids) if (HouseEdge.Of(p.data.type) != null) book.Data.books.Add(new TableBook.Book { id = p.data.id, type = p.data.type, nights = { new TableBook.Entry { night = 1, take = p == table ? 420 : -180, occupancy = 60, mood = p == table ? 72 : 48 } } });
+            InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(Key.H)); yield return 3; InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState()); yield return 20;
+            Check(Says("Heat map"), "H ısı haritasını açmadı");
+            Aim(On(table.transform.position + Vector3.up * .7f), false); yield return 25;
+            Check(Says("+$420"), "üstüne gelince sayı çıkmadı"); Shot("5_heat"); yield return 5;
+            G.OpenNight(); Hud.I.SetSpeed(3); yield return 400; Shot("6_heat_night"); yield return 5;
+        }
+    }
+}
