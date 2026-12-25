@@ -25,7 +25,7 @@ namespace Casino.Tycoon
         public string after;
     }
 
-    /// On hedef, ödülleri ve unvanlar. Her ödül bir kez verilir.
+    /// Sekiz hedef, ödülleri ve unvanlar. Her ödül bir kez verilir.
     /// Başka sistem hedefi Reach ile bitirir, bitmiş mi diye Has ile sorar. Liste kapalıdır: "Rafta" olanlar eklenmez.
     public class Goals : GameSystem<Goals.Save>, IVenueGoals
     {
@@ -43,17 +43,17 @@ namespace Casino.Tycoon
             public int whales;
         }
 
-        public const string OpenClub = "open-nightclub", FirstWhale = "first-whale", OpenCasino = "open-casino", NumberOne = "number-one", StayFirst = "stay-first", ThreeWhales = "three-whales", EveryRoom = "every-room";
+        // Eski kayıtlarda kalan açılış anahtarları.
+        public const string OpenClub = "open-nightclub", OpenCasino = "open-casino";
+        public const string FirstWhale = "first-whale", NumberOne = "number-one", StayFirst = "stay-first", ThreeWhales = "three-whales", EveryRoom = "every-room";
 
-        /// KARARLAR tablosunun sırası. Unvanlar da bu sırayla büyür.
+        /// KARARLAR tablosunun sırası.
         public static readonly Goal[] All =
         {
             new() { key = VenueDefs.FirstRenovation, tier = 1, text = TextOf(VenueDefs.FirstRenovation), reward = "next renovation at half price" },
             new() { key = VenueDefs.SecondTable, tier = 1, text = TextOf(VenueDefs.SecondTable), reward = $"reputation +{GoalNumbers.TableReputation}" },
-            Opening(OpenClub, 2),
             new() { key = VenueDefs.FiveQuietNights, tier = 2, text = TextOf(VenueDefs.FiveQuietNights), reward = "bribes lower more heat" },
             new() { key = FirstWhale, tier = 3, text = "Host your first whale", reward = "VIP events come more often" },
-            Opening(OpenCasino, 3),
             Titled(new() { key = NumberOne, tier = 3, text = "Be number one in the city" }, "King of the Harbor"),
             new() { key = StayFirst, tier = 3, after = NumberOne, text = $"Stay first for {GoalNumbers.FirstNights} nights", reward = "a gold cup on your wall", trophy = Trophies.Cup },
             new() { key = ThreeWhales, tier = 3, after = FirstWhale, text = $"Host {GoalNumbers.Whales} whales", reward = "a gold whale on your wall", trophy = Trophies.Whale },
@@ -65,11 +65,6 @@ namespace Casino.Tycoon
         {
             foreach (var v in VenueDefs.All) foreach (var g in v.goals) if (g.key == key) return g.text;
             return key;
-        }
-        static Goal Opening(string key, int tier)
-        {
-            var v = VenueDefs.Of(tier);
-            return Titled(new() { key = key, tier = tier, text = $"Open the {v.name.ToLowerInvariant()}" }, v.title);
         }
         static Goal Titled(Goal g, string title)
         {
@@ -106,8 +101,7 @@ namespace Casino.Tycoon
             get
             {
                 if (G.Venue == null) return null;
-                for (int i = All.Length - 1; i >= 0; i--) if (All[i].title != null && IsDone(All[i].key)) return All[i].title;
-                return VenueDefs.Of(1).title;
+                return IsDone(NumberOne) ? Of(NumberOne).title : VenueDefs.Of(G.Venue.tier).title;
             }
         }
 
@@ -180,8 +174,6 @@ namespace Casino.Tycoon
             if (G.Venue == null) return;
             if (G.CountOf(Renovation.Counter) > 0) Reach(VenueDefs.FirstRenovation);
             if (G.Venue.hall.items.FindAll(d => HouseEdge.NeedsDealer(d.type)).Count >= GoalNumbers.Tables) Reach(VenueDefs.SecondTable);
-            Reach(OpenClub);
-            Reach(OpenCasino);
             if (Rooms.Left == 0) Reach(EveryRoom);
         }
 
