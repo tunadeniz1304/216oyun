@@ -60,6 +60,8 @@
 .map-tag.past { background-color: #6C7B89; }
 .map-tag.rival { background-color: #8C2F3E; }
 .map-big { font-size: 34px; margin: 2px 0 2px 0; padding: 0; color: #1F2D3B; }
+.map-demo { margin-top: 14px; background-color: #DDF0E4; border-color: #5DB982; }
+.map-demo-title { font-size: 28px; margin: 0 0 4px 0; padding: 0; color: #1D5E39; }
 .map-say { font-size: 18px; margin: 0 0 10px 0; padding: 0; color: #3C4B5A; white-space: normal; }
 .map-row.line { min-height: 42px; border-top-width: 1px; border-color: #CFD6DD; }
 .map-row.line.tight { min-height: 36px; }

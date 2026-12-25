@@ -26,8 +26,13 @@ namespace Casino.Tycoon
     {
         /// Mekân zaten alınmış (şimdiki ya da eski mekân).
         public bool owned;
+        /// Demoda bu mekân satılmaz, şartları yine görünür.
+        public bool demo;
         public readonly List<BuyTerm> terms = new();
-        public bool Ok => !owned && terms.TrueForAll(t => t.done);
+        bool Ready => !owned && terms.TrueForAll(t => t.done);
+        public bool Ok => Ready && !demo;
+        /// Demo burada biter: şartlar doldu ama mekân tam oyunda.
+        public bool DemoEnds => Ready && demo;
         /// Bu mekân o şartı istemiyorsa null.
         public BuyTerm this[Need n] => terms.Find(t => t.need == n);
     }
@@ -41,7 +46,7 @@ namespace Casino.Tycoon
         /// Bu mekân şimdi alınabilir mi? Alınamıyorsa hangi şart eksik?
         public BuyCheck CanBuy(VenueDef v)
         {
-            var c = new BuyCheck { owned = v.tier <= Tier };
+            var c = new BuyCheck { owned = v.tier <= Tier, demo = Demo.Locks(v.tier) };
             if (c.owned) return c;
 
             if (v.tier > Tier + 1)
@@ -226,7 +231,7 @@ namespace Casino.Tycoon
         (string cls, Ico icon, string text) State(VenueDef v) =>
             v.tier == Tier ? ("mine", Ico.Door, "Your place") :
             v.tier < Tier ? ("past", Ico.Out, G.Find<OldVenues>()?.Status(v.tier) ?? "You moved out") :
-            CanBuy(v).Ok ? ("sale", Ico.Coin, "For sale, " + Lang.Money(v.price)) : ("locked", Ico.Lock, "Locked, " + Lang.Money(v.price));
+            CanBuy(v).Ok ? ("sale", Ico.Coin, "For sale, " + Lang.Money(v.price)) : Demo.Locks(v.tier) ? ("locked", Ico.Lock, "Full game") : ("locked", Ico.Lock, "Locked, " + Lang.Money(v.price));
 
         void Pin(CityDrawing.Place at, string cls, VisualElement icon, string name, string state)
         {
@@ -263,7 +268,7 @@ namespace Casino.Tycoon
         void VenueCard(VenueDef v)
         {
             var (cls, _, state) = State(v);
-            Head(v.district.ToString().ToUpperInvariant(), v.name, cls, cls switch { "mine" => "Your place", "past" => state, "sale" => "For sale", _ => "Locked" });
+            Head(v.district.ToString().ToUpperInvariant(), v.name, cls, cls switch { "mine" => "Your place", "past" => state, "sale" => "For sale", _ => Demo.Locks(v.tier) ? "Full game" : "Locked" });
             if (cls == "past" && G.Find<OldVenues>() is { } old && OldVenuesView.Card(old, G, card, v.tier)) return;
             card.Add(Hud.Text(v.about + " " + VenueDefs.About(v.district), "map-say"));
             if (v.tier == Tier && v.title != null) Row("Your title", G.Find<Goals>()?.Title ?? v.title);
@@ -282,12 +287,21 @@ namespace Casino.Tycoon
             if (check.owned) return;
             if (check.Ok) { card.Add(Hud.Btn(Ico.Door, $"Buy for {Lang.Money(v.price)}", () => { if (Tier == 0) Buy(v); else MoveView.Open(view, this, v); }, null, "map-go map-buy")); return; }
 
+            if (check.DemoEnds)
+            {
+                var end = TycoonHud.Box("map-term map-demo", card);
+                end.Add(Hud.Text(Demo.EndTitle, "map-demo-title"));
+                end.Add(Hud.Text(Demo.EndText, "map-say"));
+                if (Demo.StoreUrl.Length > 0) end.Add(Hud.Btn(Ico.Next, "Get the full game", () => Application.OpenURL(Demo.StoreUrl), null, "map-go map-buy"));
+                return;
+            }
+
             card.Add(Hud.Text("What you need", "map-group"));
             foreach (var t in check.terms) Term(v, t);
         }
 
         /// Mekânın kendi gecelik kirası; odalarınki üstüne biner.
-        public static int BaseRent(VenueDef v) => CostNumbers.Rent[Mathf.Clamp(v.tier, 1, 3) - 1];
+        public static int BaseRent(VenueDef v) => Mathf.RoundToInt(CostNumbers.Rent[Mathf.Clamp(v.tier, 1, 3) - 1] * Difficulty.Now.rent);
 
         /// Oturulan mekânda bu gece gerçekten ödenecek kira: odalar, ev sahibinin zammı ve muhasebecinin indirimi içinde.
         string RentText(VenueDef v) =>
