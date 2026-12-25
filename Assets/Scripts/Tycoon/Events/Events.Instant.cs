@@ -20,6 +20,9 @@ namespace Casino.Tycoon
         /// true: sahibi kendisi hallediyor, salonda simge çıkmaz (#435).
         public bool Quiet { get; internal set; }
 
+        /// Oyuncuya ipucunda söylenen bedel. Sonradan artarsa ilk tıklama ödemez, yeni bedeli söyler (#597).
+        public int Told { get; internal set; }
+
         internal float age, retry;
         internal bool paid, hadAgent, hadItem;
 
@@ -60,6 +63,7 @@ namespace Casino.Tycoon
                 e.guest = from.guest;
             }
             if (!what.Prepare() || !what.Place(e)) return null;
+            e.Told = what.Cost(e);
 
             e.hadAgent = e.agent;
             e.hadItem = e.item != 0 && World.I && World.I.items.ContainsKey(e.item);
@@ -96,6 +100,12 @@ namespace Casino.Tycoon
                 if (cost > G.Cash)
                 {
                     if (Hud.I) Hud.I.Toast("Not enough cash");
+                    return;
+                }
+                if (cost > e.Told)
+                {
+                    e.Told = cost; // teknisyen artık gidemiyor
+                    if (Hud.I) Hud.I.Toast($"It costs {Lang.Money(cost)} now. Click again");
                     return;
                 }
                 if (cost > 0) G.Add(Stat.Cash, -cost, e.what.Text.title);

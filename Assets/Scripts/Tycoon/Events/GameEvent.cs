@@ -101,6 +101,8 @@ namespace Casino.Tycoon
         public virtual float WorkSeconds => 2;
         /// Tıklayınca ödenir; personel kendisi yaparsa bedel yoktur.
         public virtual int Cost(Live e) => 0;
+        /// İkonun ipucu. Bedeli olan olay onu da yazar (Live.Told).
+        public virtual string Hint(Live e) => Text.hint;
 
         /// Bakılmazsa aynı yerde başlayan anlık olay ("1.2") ya da açılan kart ("1.3").
         public virtual string GrowsInto => null;

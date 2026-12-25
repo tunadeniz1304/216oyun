@@ -261,7 +261,7 @@ namespace Casino.Tycoon
             pin.button.Add(new Icon(e.what.Icon, 30));
             pin.button.generateVisualContent += c => Ring(c, pin.button, e);
 
-            var hint = Hud.Text(e.what.Text.hint, "ev-hint");
+            var hint = Hud.Text(e.what.Hint(e), "ev-hint");
             pin.root.Add(hint);
             pin.hint = hint;
             pin.button.RegisterCallback<PointerEnterEvent>(_ => hint.AddToClassList("show"));
@@ -270,6 +270,7 @@ namespace Casino.Tycoon
             {
                 Sfx.Play("click");
                 events.Attend(e);
+                hint.text = e.what.Hint(e); // bedel arttıysa yenisi yazsın
             });
 
             EventSounds.Play(e.what);

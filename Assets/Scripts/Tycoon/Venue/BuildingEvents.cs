@@ -160,6 +160,8 @@ namespace Casino.Tycoon
             return true;
         }
 
+        public override string Hint(Live e) => e.Told > 0 ? Text.hint.Replace("Click to repair it.", $"Repair for {Lang.Money(e.Told)}.") : Text.hint;
+
         /// Ortak yazı "a machine" der ve ışıktan söz eder; klimaya, lavaboya uymaz. Aynı anda tek arıza sürdüğü için duranın adı yazılır, gece bitince ortak yazı geri gelir.
         void Say((string hint, string solved, string missed) t) => (Text.hint, Text.solved, Text.missed) = t;
         static readonly (string, string, string) shared;
@@ -215,6 +217,8 @@ namespace Casino.Tycoon
             return true;
         }
 
+        public override string Hint(Live e) => "Water everywhere! " + (e.Told > 0 ? $"Plumber for {Lang.Money(e.Told)}." : "Send your technician.");
+
         public override void Solved(Live e) => Building.Dry();
     }
 
@@ -235,7 +239,9 @@ namespace Casino.Tycoon
             key == "gift" ? BuildingNumbers.ByTier(BuildingNumbers.Gift, G.Venue.tier) : 0;
 
         /// Hediye geçicidir: ne kadar sürdüğü seçmeden önce yazsın.
-        public override string Fill(string text) => text == Text.Option("gift").label ? $"{text}, no complaints for {BuildingNumbers.GiftNights} nights" : text;
+        public override string Fill(string text) => text == Text.Option("gift").label ? $"{text}, no complaints for {BuildingNumbers.GiftNights} nights" : EventTexts.At(G.Venue.tier, text);
+        /// Bodrumun üstünde komşu değil otelin müşterisi var.
+        public override string SpeakerName => G.Venue.tier >= 3 ? "The hotel guest" : base.SpeakerName;
 
         public override string WhyNot(string key) => key == "soundproof" && Building?.Soundproof == true ? "Already done" : null;
 

@@ -385,6 +385,27 @@ namespace Casino.Tycoon
         /// OLAYLAR.md sırasıyla.
         public static IReadOnlyList<EventText> All => all;
 
+        /// 3. mekân otelin bodrumudur: pencere, sokak ve üst kat komşusu yok. Soldaki cümlenin orada söylenen hâli (#597).
+        static readonly Dictionary<string, string> basement = new()
+        {
+            // 2.6
+            ["I live upstairs, and my bed shakes every time someone wins. What will you do about it?"] = "I paid for a quiet hotel room, and my bed shakes every time someone wins. What will you do about it?",
+            ["It is me again, from upstairs. My cat has stopped sleeping."] = "It is me again, from the hotel. My children have stopped sleeping.",
+            ["I am in my slippers on your doorstep. You know what that means."] = "I am in my hotel slippers at your door. You know what that means.",
+            ["Thick panels go up. Upstairs, the neighbour finally hears nothing."] = "Thick panels go up. In the hotel, the guest finally hears nothing.",
+            ["A box of sweets goes upstairs. The door opens just wide enough to take it."] = "A box of sweets goes to the hotel room. The door opens just wide enough to take it.",
+            ["The neighbour stops knocking and starts phoning the police."] = "The guest stops knocking and starts phoning the police.",
+            // 5.4
+            ["It is me again, and not for tea. My men are at every window."] = "It is me again, and not for tea. My men are on the stairs.",
+            // 7.1
+            ["Nice windows. This is our street, and windows here stay whole for {cost}."] = "Nice lamps. This is our coast, and lamps here stay whole for {cost}.",
+            ["Payday, and you know the price: {cost}. We also know where you keep your glass."] = "Payday, and you know the price: {cost}. We also know who sleeps in the hotel.",
+            ["Did you miss us? The street still needs looking after, at {cost}."] = "Did you miss us? The coast still needs looking after, at {cost}.",
+        };
+        public static IReadOnlyDictionary<string, string> Basement => basement;
+        /// Kart cümlesinin o mekânda söylenen hâli.
+        public static string At(int tier, string text) => tier >= 3 && basement.TryGetValue(text, out var there) ? there : text;
+
         public static EventText Get(string id) => byId.TryGetValue(id, out var e) ? e : throw new KeyNotFoundException(id);
 
         /// Kartta görünen İngilizce ad.

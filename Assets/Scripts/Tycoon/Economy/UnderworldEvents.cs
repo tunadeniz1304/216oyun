@@ -36,6 +36,7 @@ namespace Casino.Tycoon
         public override string Fill(string text)
         {
             if (text == Text.Option("haggle").label) text += $" to pay {Lang.Money(Deal)}";
+            text = EventTexts.At(G.Venue.tier, text);
             return text.Replace("{cost}", Lang.Money(Price)).Replace("{odds}", Odds(HaggleChance(G.Get(Stat.Reputation))));
         }
         public override int Cost(string key) => key == "pay" ? Price : 0;

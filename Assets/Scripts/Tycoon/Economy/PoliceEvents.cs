@@ -28,6 +28,8 @@ namespace Casino.Tycoon
         public bool Raided { get; private set; }
         /// Söylenti bu gece bir şeyi değiştirebilir mi? Gündüz de sorulur: kartlar o zaman seçilir.
         public bool CanRumour => !Raided && G.Night > PoliceNumbers.SafeNights && PoliceNumbers.RaidChance(G.Get(Stat.Heat)) > 0;
+        /// Söylentinin bu geceki baskın şansına çarpanı (5.3). Söylenti yoksa 1. Gösterilen risk de bununla çarpılır (#597).
+        public float Rumoured { get; private set; } = 1;
         /// Sokaktaki polis arabası baskının, devriyenin değil. Baskın atlatılınca da araba gidene kadar sürer.
         public bool Coming { get; private set; }
 
@@ -55,6 +57,7 @@ namespace Casino.Tycoon
         public void Rumour(float times)
         {
             if (Raided || G.Night <= PoliceNumbers.SafeNights) return;
+            Rumoured = times;
             if (roll >= PoliceNumbers.RaidChance(G.Get(Stat.Heat)) * times)
             {
                 raidAt = -1;
@@ -113,6 +116,7 @@ namespace Casino.Tycoon
         void Clear()
         {
             raidAt = -1;
+            Rumoured = 1;
             Raiding = Raided = Coming = false;
         }
 
@@ -136,7 +140,7 @@ namespace Casino.Tycoon
         // ---------- F1 ----------
         public override void Dev(DevMenu m)
         {
-            m.Row("Raid chance", () => $"{PoliceNumbers.RaidChance(G.Get(Stat.Heat)) * 100:0}%");
+            m.Row("Raid chance", () => G.Venue == null ? "-" : $"{RaidRisk.Percent(G)} (rumour x{Rumoured.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)})");
             m.Row("Raid tonight", () => raidAt < 0 ? "No" : $"At {raidAt:0} s", ("Now", () => { if (G.Phase == Phase.Night) raidAt = G.Clock; }));
             m.Row("Hidden entrance", () => HasDoor ? "Yes" : "No", ("±", () => TestDoor = !TestDoor));
             m.Row("Vault", () => HasVault ? "Yes" : "No", ("±", () => TestVault = !TestVault));
@@ -165,7 +169,7 @@ namespace Casino.Tycoon
         /// Rüşvetin ve gizli çıkışın şansı seçmeden önce yazar. Çıkış tutmazsa geriye yalnız paralı yollar kalır, onlar da yoksa oyun biter.
         public override string Fill(string text) => text == Text.Option("backdoor").label
             ? $"{text}, {Odds(PoliceNumbers.DoorChance)} chance. If it fails, pay or lose"
-            : text.Replace("{odds}", Odds(PoliceNumbers.BribeChance(G.Get(Stat.Heat))));
+            : EventTexts.At(G.Venue.tier, text).Replace("{odds}", Odds(PoliceNumbers.BribeChance(G.Get(Stat.Heat))));
 
         public override string WhyNot(string key) => key == "backdoor" && !Police.HasDoor ? "" : null;
 
