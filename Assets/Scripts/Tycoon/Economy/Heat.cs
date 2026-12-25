@@ -67,7 +67,9 @@ namespace Casino.Tycoon
 
         // ---------- 4.3 soygun ----------
         /// KARARLAR: güvenlik yoksa %10, her fedai +%25, kamera ve kasa odası +%10, en çok %85.
-        public static float BlockChance(int guards, bool camera, bool vault) => Mathf.Min(.85f, .1f + guards * .25f + (camera ? .1f : 0) + (vault ? .1f : 0));
+        public const float BlockBase = .1f, BlockPerGuard = .25f, BlockPerRoom = .1f, BlockMost = .85f;
+        public static float BlockChance(int guards, bool camera, bool vault) =>
+            Mathf.Min(BlockMost, BlockBase + guards * BlockPerGuard + (camera ? BlockPerRoom : 0) + (vault ? BlockPerRoom : 0));
         public const float RobberyShare = .3f, SafeShare = .5f;                // çelik kasa kaybı yarıya indirir
         public const int RobberyCash = 1000;                                   // BALANCE: kasada bundan azı varken gelmez
         /// Öneri: bir gecede soyguncu gelme şansı. Güvenlik caydırır ama hiç bitirmez.

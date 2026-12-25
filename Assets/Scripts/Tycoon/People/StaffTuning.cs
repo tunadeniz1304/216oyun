@@ -17,7 +17,10 @@ namespace Casino.Tycoon
         public const int ApprenticeWage = 15, ApprenticeLoyalty = 5;
         public const int HireLoyaltyMin = 2, HireLoyaltyMax = 4;
         public const float QuitChance = .5f;
-        public const int HireFeeMin = 20, TrainNights = 5;
+        /// Eğitim (#593): yeni adayın bedelinin iki katı kadar, ama kişi kalır ve sadakati de artar.
+        public const int HireFeeMin = 20, TrainNights = 1, TrainLoyalty = 1;
+        /// Her sabah kaç yeni aday gelir? Yer yoksa en eskisi gider. Hepsini değiştirmek ilan ister (#593).
+        public const int MorningCandidates = 1;
         public const float HireFeeShare = .5f;
 
         // ---------- rollerin etkisi: Staff.Mods ve işe alma ekranı aynı sayıyı okur ----------
@@ -44,14 +47,14 @@ namespace Casino.Tycoon
         public static string About(Role r) => Title(r) + ": " + r switch
         {
             Role.Dealer => "opens one game table.",
-            Role.Guard => "fewer fights and robberies.",
+            Role.Guard => $"fewer fights and robberies. Each one adds {Percent(PoliceNumbers.BlockPerGuard)} to the chance to stop a robber, up to {Percent(PoliceNumbers.BlockMost)}.",
             Role.Waiter => "earns more from drinks when the bar is open.",
             Role.Janitor => "keeps the hall clean, so guests enjoy the night more.",
             Role.Technician => "repairs broken items after their first night and keeps them from breaking.",
             Role.Bartender => "opens the bar and sells drinks.",
             Role.Doorman => "turns away cheats and undercover police.",
             Role.Manager => "keeps your old venue open and earning.",
-            Role.Accountant => $"lowers rent and electricity. Paying Haydar lowers Heat {Percent(PoliceNumbers.HiddenBribe - 1)} more; tax bribes add no Heat.",
+            Role.Accountant => $"lowers rent and electricity a little. The big help is with bribes: paying Haydar lowers Heat {Percent(PoliceNumbers.HiddenBribe - 1)} more, tax bribes add no Heat.",
             _ => "draws guests to your stage."
         };
 
@@ -104,7 +107,7 @@ namespace Casino.Tycoon
             int i = Mathf.Clamp(tier, 1, 3) - 1;
             return r switch
             {
-                Role.Accountant => i == 0 ? 1f : i == 1 ? 1.5f : 3.5f,
+                Role.Accountant => i < 2 ? 1f : 3f, // bütün odalar açıkken indirimi maaşını karşılasın (#593)
                 Role.Manager => i < 2 ? 1f : 2f,
                 Role.Singer => i < 2 ? 1f : 1.5f,
                 _ => WageScale[i]
@@ -133,7 +136,8 @@ namespace Casino.Tycoon
         /// En çok kaç kişi. Barmen salondaki bar sayısıyla sınırlı, krupiye sınırsız.
         public static int Max(Role r) => r switch
         {
-            Role.Guard or Role.Waiter => 6,
+            Role.Waiter => 6,
+            Role.Guard => 4, // üçüncüde soygun tavanı dolar, dördüncü biri meşgulken yetişir (#593)
             Role.Janitor => 4,
             Role.Technician => 3,
             Role.Doorman or Role.Manager or Role.Singer => 2, // sahnede bir şarkıcı, bir piyanist
