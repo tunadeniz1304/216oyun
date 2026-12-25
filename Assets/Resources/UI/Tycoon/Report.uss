@@ -1,22 +1,47 @@
-/* Gece raporu: Kara Necmi'nin defteri. Bütün yazılar gerçek yazı, kâğıt resim değil. */
+/* Gece raporu: Kara Necmi'nin defteri, 80'lerin hesap defteri gibi: sararmış kâğıt, çift kırmızı çizgi, yeşil satırlar, mühür (#676).
+   Başlıklar Bitter, satırlar Inter. Bütün yazılar gerçek yazı, kâğıt dokusu Tools/make_paper.py'den gelir. */
 
-.rp { flex-direction: row; width: 1220px; max-width: 94%; max-height: 92%; background-color: #F5EFDF; border-radius: 6px; color: #2A2622; }
+.rp { flex-direction: row; width: 1220px; max-width: 94%; max-height: 94%; background-color: #F3E9CF; background-image: resource("UI/Tycoon/OldPaper"); background-repeat: repeat repeat; background-size: 512px 512px; border-radius: 6px; color: #2A2622; }
 .rp-holes { width: 58px; flex-shrink: 0; justify-content: space-around; align-items: center; padding: 14px 0; }
+/* çift kırmızı çizginin soldaki */
+.rp-holes { border-right-width: 2px; border-color: #C8665F; }
 .rp-hole { width: 18px; height: 18px; border-radius: 9px; background-color: #1B2530; }
-.rp-body { flex-grow: 1; flex-shrink: 1; border-left-width: 2px; border-color: #D98A86; padding: 24px 40px 26px 34px; }
+.rp-body { flex-grow: 1; flex-shrink: 1; border-left-width: 2px; border-color: #C8665F; margin-left: 5px; padding: 20px 40px 22px 34px; }
 .rp-head { flex-direction: row; align-items: flex-end; justify-content: space-between; padding-bottom: 8px; border-bottom-width: 2px; border-color: #2A2622; flex-shrink: 0; }
-.rp-title { font-size: 34px; margin: 0; padding: 0; }
+.rp-title { font-size: 38px; margin: 0; padding: 0; -unity-font-definition: resource("UI/Bitter-Bold"); }
 .rp-place { font-size: 18px; margin: 0 0 4px 0; padding: 0; color: #6B6254; }
 
-.rp-cols { flex-direction: row; flex-shrink: 1; margin-top: 10px; }
-.rp-money { width: 500px; flex-shrink: 0; }
+/* Gecenin sonucu büyük, yanında mühür, sağda kasa ve gündüz. */
+.rp-top { flex-direction: row; align-items: center; justify-content: space-between; flex-shrink: 0; padding: 10px 0 8px 0; border-bottom-width: 1px; border-color: #A9BE9C; }
+.rp-result { width: 420px; flex-shrink: 0; }
+.rp-top .rp-total { font-size: 58px; margin-top: -6px; }
+.rp-stamp { font-size: 24px; margin: 0; padding: 4px 14px; rotate: -5deg; letter-spacing: 2px; color: #1C6664; border-width: 3px; border-radius: 5px; border-color: #1C6664; opacity: .8; -unity-font-definition: resource("UI/Bitter-Bold"); }
+.rp-stamp.neg { color: #A3322A; border-color: #A3322A; }
+.rp-till { width: 380px; flex-shrink: 0; }
+.rp-till-line { flex-direction: row; justify-content: space-between; margin: 2px 0; }
+
+.rp-cols { flex-direction: row; flex-shrink: 1; margin-top: 4px; }
+.rp-money { width: 540px; flex-shrink: 0; }
 .rp-side { flex-grow: 1; flex-shrink: 1; flex-basis: 0; margin-left: 46px; }
 .rp-list { flex-shrink: 1; }
+/* kaydırma çubuğu sayıların üstüne binmesin */
+.rp-list .unity-scroll-view__content-container, .rp-side .unity-scroll-view__content-container { padding-right: 8px; }
 
-.rp-part { font-size: 18px; color: #7A5C22; margin: 12px 0 0 0; padding: 0; }
-.rp-row { flex-direction: row; align-items: center; height: 34px; flex-shrink: 0; border-bottom-width: 1px; border-color: #DDD3BC; }
+.rp-part { font-size: 20px; color: #7A4E1C; margin: 10px 0 0 0; padding: 0; flex-shrink: 0; -unity-font-definition: resource("UI/Bitter-Bold"); }
+.rp-row { flex-direction: row; align-items: center; height: 34px; flex-shrink: 0; border-bottom-width: 1px; border-color: #BCCBAE; }
 .rp-row.none { color: #6B6254; }
 .rp-name { font-size: 18px; margin: 0; padding: 0; flex-grow: 1; }
+/* Satırın çubuğu: hangi masa taşıdı, hangi gider yedi, sayıyı okumadan görünür. */
+.rp-bar { width: 120px; height: 10px; flex-shrink: 0; margin-left: 10px; }
+.rp-fill { height: 10px; background-color: #1F7A78; border-radius: 2px; }
+.rp-fill.neg { background-color: #B54A2C; }
+.rp-row .rp-num { min-width: 112px; -unity-text-align: middle-right; }
+.rp-heard .rp-name { white-space: normal; flex-shrink: 1; }
+.rp-row.rp-gauge { border-bottom-width: 0; height: 28px; margin-top: 2px; }
+/* Göstergenin çubuğu, koyu çentik dünkü yeri. */
+.rp-track { height: 7px; margin: 1px 0 2px 0; background-color: #D9CFB2; border-radius: 3px; flex-shrink: 0; }
+.rp-now { height: 7px; background-color: #6E8F7F; border-radius: 3px; }
+.rp-was { position: absolute; top: -3px; width: 3px; height: 13px; margin-left: -1px; background-color: #2A2622; }
 .rp-num { font-size: 19px; margin: 0; padding: 0; }
 .rp-num.neg { color: #A32D3B; }
 .rp-why { font-size: 18px; margin: 3px 0 6px 0; padding: 0; color: #6B6254; white-space: normal; }
@@ -24,7 +49,7 @@
 .rp-sum { flex-direction: row; align-items: center; justify-content: space-between; flex-shrink: 0; margin-top: 14px; padding-top: 10px; border-top-width: 2px; border-color: #2A2622; }
 .rp-sum-name { font-size: 18px; margin: 0; padding: 0; }
 .rp-from { font-size: 18px; margin: 0; padding: 0; color: #6B6254; }
-.rp-total { font-size: 34px; margin: 0; padding: 0; color: #2F6B45; }
+.rp-total { font-size: 34px; margin: 0; padding: 0; color: #1C6664; -unity-font-definition: resource("UI/Bitter-Bold"); }
 .rp-total.neg { color: #A32D3B; }
 
 .rp-say { flex-direction: row; align-items: center; margin: 10px 0 8px 0; flex-shrink: 0; }
@@ -39,18 +64,20 @@
 .rp-done { flex-direction: row; align-items: center; margin: 6px 20px 0 0; color: #2F6B45; }
 .rp-done-text { font-size: 18px; margin: 0 0 0 6px; padding: 0; color: #2A2622; }
 .rp-more { font-size: 18px; margin: 6px 0 0 0; padding: 0; color: #6B6254; align-self: center; }
-/* Alt sıra: solda son gecelerin kârı, sağda düğme. İlk gecede çizgi yoktur, düğme ortada durur. */
-.rp-foot { flex-direction: row; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 14px; }
+/* Alt sıra: solda son gecelerin fişleri, sağda düğme. İlk gecede grafik yoktur, düğme ortada durur. */
+.rp-foot { flex-direction: row; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 10px; padding-top: 6px; border-top-width: 1px; border-color: #A9BE9C; }
 .btn.paper-btn.rp-next { flex-shrink: 0; margin-top: 0; }
-.rp-week { flex-direction: row; align-items: center; flex-grow: 1; flex-shrink: 1; margin-right: 40px; }
-.rp-week-name { width: 118px; flex-shrink: 0; font-size: 18px; margin: 0 14px 0 0; padding: 0; color: #7A5C22; white-space: normal; }
-.rp-days { flex-direction: row; flex-grow: 1; height: 86px; }
-.rp-day { flex-grow: 1; flex-basis: 0; justify-content: space-between; align-items: center; }
-.rp-day-sum { font-size: 18px; margin: 0; padding: 0; color: #6B6254; }
+.rp-week { flex-direction: row; align-items: center; flex-grow: 1; flex-shrink: 1; margin-right: 30px; }
+.rp-week-name { width: 142px; flex-shrink: 0; margin: 0 10px 0 0; color: #7A4E1C; }
+.rp-week-title { font-size: 20px; margin: 0; padding: 0; -unity-font-definition: resource("UI/Bitter-Bold"); }
+.rp-week-chip { font-size: 18px; margin: 2px 0 0 0; padding: 0; color: #6B6254; white-space: normal; }
+/* Yüksekliği WeekLine.cs'teki Text + Stack + gece numarası. */
+.rp-days { flex-direction: row; flex-grow: 1; height: 122px; }
+.rp-day { flex-grow: 1; flex-basis: 0; justify-content: flex-end; align-items: center; }
+.rp-day-sum { position: absolute; font-size: 18px; margin: 0; padding: 0; color: #1C6664; }
 .rp-day-sum.neg { color: #A32D3B; }
 .rp-day-no { font-size: 18px; margin: 0; padding: 0; color: #6B6254; }
-.rp-day.last .rp-day-sum { font-size: 18px; color: #2F6B45; }
-.rp-day.last .rp-day-sum.neg { color: #A32D3B; }
+.rp-day.last .rp-day-no { color: #2A2622; }
 
 /* Eksi kasa: sağ üstteki kutu ve satış penceresi. */
 .short { align-items: flex-end; }

@@ -2,11 +2,11 @@
 
 .cr-reason { font-size: 18px; margin: 10px 0 0 0; padding: 0; flex-shrink: 0; color: #2F6B45; }
 .cr-reason.lost { color: #A32D3B; }
-.cr-boss { font-size: 26px; margin: 0; padding: 0; }
+.cr-boss { font-size: 28px; margin: 0; padding: 0; -unity-font-definition: resource("UI/Bitter-Bold"); }
 .cr-words { font-size: 19px; margin: 4px 0 0 0; padding: 0; white-space: normal; }
 .cr-moment { font-size: 21px; margin: 4px 0 0 0; padding: 0; white-space: normal; }
 .cr-buttons { flex-direction: row; justify-content: center; flex-shrink: 0; margin-top: 18px; }
 .btn.paper-btn.cr-keep, .btn.paper-btn.cr-menu { margin: 0 8px; }
-.btn.paper-btn.cr-menu { background-color: #F5EFDF; color: #2A2622; border-bottom-color: #2A2622; }
+.btn.paper-btn.cr-menu { background-color: #F3E9CF; color: #2A2622; border-bottom-color: #2A2622; }
 .btn.paper-btn.cr-menu:hover { background-color: #EADFC6; }
 .career-window { width: 1160px; max-width: 94%; max-height: 92%; }

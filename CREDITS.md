@@ -8,8 +8,10 @@ If a sound file is ever added, it must be CC0. List it here with its name, autho
 ## Font
 Inter (Regular and SemiBold), copyright 2019 The Inter project authors. SIL Open Font License 1.1: http://scripts.sil.org/OFL
 
+Bitter (Bold), copyright 2011 The Bitter Project Authors (https://github.com/solmatas/BitterPro). SIL Open Font License 1.1, full text in `Assets/Resources/UI/Bitter-OFL.txt`. The Bold file is made from the variable font of the same project. Used for the titles of the ledger, the career page and the newspaper.
+
 ## Pictures
-The textures in `Assets/Resources/Tex` are drawn by our own script, `Tools/make_textures.py`.
+The textures in `Assets/Resources/Tex` are drawn by our own script, `Tools/make_textures.py`. The old paper and the print dots in `Assets/Resources/UI/Tycoon` are drawn by `Tools/make_paper.py`.
 
 ## Engine
 Made with Unity 6000.7.0f1 and Unity's own packages (Universal Render Pipeline, Input System).
