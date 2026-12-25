@@ -68,7 +68,7 @@ namespace Casino.Tycoon
     /// Banka ve tefeci borcu, taksit ve haciz. Ekransız çalışır; ekranı LoanView gösterir.
     public class Debt : GameSystem<Debt.Save>
     {
-        [Serializable] public class Save { public Loan bank = new(), shark = new(); public int score = DebtNumbers.Score; }
+        [Serializable] public class Save { public Loan bank = new(), shark = new(); public int score = DebtNumbers.Score, paidOff; }
 
         /// Game.Ending: borca yetmeyen haciz.
         public const string Ending = "debt";
@@ -184,6 +184,12 @@ namespace Casino.Tycoon
             loan.owed = loan.Due;
             Money(l, loan.owed);
             Clear(l);
+            // günde bir kez sayılır: faizsiz sürede alıp kapatarak not şişirilmesin
+            if (l == Lender.Bank && Data.paidOff != G.Night)
+            {
+                Data.paidOff = G.Night;
+                if (Scored(DebtNumbers.OnTime)) G.Core.today.good.Add($"Bank loan paid off. Credit score {Data.score} of 100.");
+            }
             G.Save();
             return true;
         }
