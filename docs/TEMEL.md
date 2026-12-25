@@ -298,7 +298,7 @@ Zones.Hidden(d);                     // müşterinin girmediği odada mı? Appea
 
 ## Yıpranma ve bina
 
-Bozulan eşyalar (`ItemStats` tablosunda `breaks`) her gece yıpranır. Dayanıklılık 30'un altına inince arıza ihtimali başlar.
+Bozulan eşyalar (`ItemStats` tablosunda `breaks`) her gece yıpranır. Dayanıklılık 30'un altına inince arıza ihtimali büyür; üstünde 4. geceden sonra yalnız küçük bir pay kalır (#638).
 
 ```csharp
 Wear.Durability(d);                      // 0-100

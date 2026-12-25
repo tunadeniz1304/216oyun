@@ -58,8 +58,9 @@ namespace Casino
             if (!GameMode.Afford(d, n)) { Hud.I.Toast(NoMoney); SelectionChanged?.Invoke(); return; }
             RememberFor(undoKey + n.id); W.Replace(n, false); last[n.type] = n.Clone();
         }
-        const string NoMoney = "Kasada bu kadar para yok"; string lastKey; float lastTime;
-        public void RememberFor(string key) { if (key != lastKey || Time.unscaledTime - lastTime > 1.2f) W.Remember(); lastKey = key; lastTime = Time.unscaledTime; }
+        const string NoMoney = "Kasada bu kadar para yok"; string lastKey; float lastTime; int lastStamp;
+        /// Aynı ayarın art arda gelen küçük adımları tek geri alma olur. Araya çevirme, taşıma, silme gibi bir hamle girdiyse birleşmez (#638).
+        public void RememberFor(string key) { if (key != lastKey || W.UndoStamp != lastStamp || Time.unscaledTime - lastTime > 1.2f) W.Remember(); lastKey = key; lastStamp = W.UndoStamp; lastTime = Time.unscaledTime; }
 
         // ---------- aynı türün hepsi (#440) ----------
         /// Hepsine verilen seçenek: yazı, resim, biçim, oyun, masanın oturması ile bitki ve kasanın türü. Lavabo klozet olmasın, kamera dönmesin diye onlar kopyalanmaz.
@@ -74,7 +75,7 @@ namespace Casino
             return all;
         }
         /// Bunların bedeli yoktur, yer ve boy da değişmez: Edit'teki para ve sığma soruları burada sorulmaz. Tek geri alma adımıdır. Değişen eşya sayısı döner.
-        public int ApplyToAll() { var all = Twins(); if (all.Count == 0) return 0; W.ReplaceAll(all); lastKey = null; last[selected.data.type] = selected.data.Clone(); return all.Count; }
+        public int ApplyToAll() { var all = Twins(); if (all.Count == 0) return 0; W.ReplaceAll(all); last[selected.data.type] = selected.data.Clone(); return all.Count; }
 
         public void BeginMove(bool drag) { if (!GameMode.Building || !selected || mode != Mode.Idle) return; if (selected.def.wall && W.WallsDown) W.ToggleWalls(); original = selected.data.Clone(); ghost = selected; ghost.SetPickable(false); moveByDrag = drag; mode = Mode.Move; if (!drag) grabOffset = Vector2.zero; Sfx.Play("lift"); SelectionChanged?.Invoke(); }
         public void Duplicate() { if (!GameMode.Building || !selected || mode != Mode.Idle) return; if (Kept(Tycoon.Trophies.Only)) return; var d = selected.data.Clone(); d.id = 0; if (Refused(d)) return; Select(null); if (Catalog.Get(d.type).wall && W.WallsDown) W.ToggleWalls(); StartGhost(d); }

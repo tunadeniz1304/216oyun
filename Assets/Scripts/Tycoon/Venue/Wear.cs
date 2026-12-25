@@ -20,19 +20,24 @@ namespace Casino.Tycoon
         public const float RepairShare = .2f;
         /// Öneri: bir gecede arıza ihtimali, eşiğin hemen altında ve dayanıklılık sıfırken. Arası düz artar.
         public const float ChanceAtEdge = .1f, ChanceAtZero = .6f;
+        /// Eşiğin üstünde de küçük bir pay kalır: düzenli tamir eden oyuncu da ara sıra duran makine ya da kayan çark görsün (#638).
+        /// Çark ayrı tutulur, çünkü salonda makineden çok daha az rulet vardır.
+        public const float SmallChance = .006f, SmallWheelChance = .02f;
+        /// İlk gecelerde bakımlı eşya bozulmaz, oyuncu daha yeni öğreniyor.
+        public const int SmallFromNight = 4;
         /// Öneri: arıza gecenin bu saniyeleri arasında gelir. LastStart'tan sonra yenisi başlamaz: bakmaya vakit kalsın.
         public const float From = 6, Until = 50, LastStart = 55;
         /// Öneri: teknisyenin her yetenek puanı arızayı bu kadar azaltır (3 yetenek x0.64, 5 yetenek x0.4).
         public const float TechnicianPerSkill = .12f;
         /// Öneri: teknisyenin tamir süresi, 1 ve 5 yetenekle.
         public const float SlowRepair = 5, FastRepair = 2.5f;
-        /// Öneri: bakım fonu. Tekil tamirde puan başına fiyatın %0,20'si ödenir. Fon her seviyede puan başına daha ucuza gelsin diye
-        /// pay, yavaşlattığı yıpranma puanı başına tekil tamirin altında kalır (Basic %0,15, Full %0,125).
+        /// Bakım fonu. Tekil tamirde puan başına fiyatın %0,20'si ödenir. Fon ve tamir birlikte bir gecede fiyatın payı olarak:
+        /// None %0,80, Basic %0,70, Full %0,75. Basic en ucuzudur, Full biraz daha pahalıya arızayı yarıya indirir (#638).
         public static readonly FundLevel[] Fund =
         {
             new() { name = "None", share = 0, times = 1, wear = PerNight },
-            new() { name = "Basic", share = .0015f, times = .6f, wear = PerNight - 1 },
-            new() { name = "Full", share = .0025f, times = .3f, wear = PerNight - 2 },
+            new() { name = "Basic", share = .001f, times = .6f, wear = PerNight - 1 },
+            new() { name = "Full", share = .0035f, times = .3f, wear = PerNight - 2 },
         };
     }
 
@@ -65,7 +70,8 @@ namespace Casino.Tycoon
         public float Chance(ItemData d)
         {
             int left = Durability(d);
-            if (left >= WearNumbers.BreaksUnder) return 0;
+            if (!ItemStats.Breaks(d.type)) return 0;
+            if (left >= WearNumbers.BreaksUnder) return G.Night < WearNumbers.SmallFromNight ? 0 : (IsWheel(d) ? WearNumbers.SmallWheelChance : WearNumbers.SmallChance) * G.Value(Mod.Breakdown);
             float worn = (WearNumbers.BreaksUnder - left) / (float)WearNumbers.BreaksUnder;
             return Mathf.Clamp01(Mathf.Lerp(WearNumbers.ChanceAtEdge, WearNumbers.ChanceAtZero, worn) * G.Value(Mod.Breakdown));
         }
@@ -225,8 +231,8 @@ namespace Casino.Tycoon
         }
 
         // ---------- akış ----------
-        /// Bu gece bozulacaklar: saniye ve eşya.
-        readonly List<(float at, int id)> planned = new();
+        /// Bu gece bozulacaklar: saniye, eşya ve kapılar açılırkenki yıpranması.
+        readonly List<(float at, int id, int wear)> planned = new();
         /// Şu an başlatılan arızanın eşyası; olay (2.1, 2.2) yerini buradan öğrenir. F1'den gelen olayda 0.
         internal int Due { get; private set; }
 
@@ -247,7 +253,7 @@ namespace Casino.Tycoon
                 float chance = Chance(d);
                 if (chance <= 0) continue;
                 var dice = G.Dice("wear" + d.id);
-                if (dice.NextDouble() < chance) planned.Add((Mathf.Lerp(WearNumbers.From, WearNumbers.Until, (float)dice.NextDouble()), d.id));
+                if (dice.NextDouble() < chance) planned.Add((Mathf.Lerp(WearNumbers.From, WearNumbers.Until, (float)dice.NextDouble()), d.id, d.wear));
             }
             planned.Sort((a, b) => a.at.CompareTo(b.at));
         }
@@ -261,7 +267,7 @@ namespace Casino.Tycoon
             for (int i = 0; i < planned.Count && planned[i].at <= G.Clock; i++)
             {
                 var d = Hall.items.Find(x => x.id == planned[i].id);
-                if (d == null || G.OutOfUse(d) != null || Durability(d) >= WearNumbers.BreaksUnder) { planned.RemoveAt(i--); continue; } // çalışmayan ve bu gece yenilenen bozulmaz
+                if (d == null || G.OutOfUse(d) != null || d.wear < planned[i].wear) { planned.RemoveAt(i--); continue; } // çalışmayan ve bu gece yenilenen bozulmaz
                 Due = d.id;
                 bool started = events.Start(IsWheel(d) ? "2.2" : "2.1") != null;
                 Due = 0;
