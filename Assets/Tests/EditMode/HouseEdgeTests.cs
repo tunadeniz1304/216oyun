@@ -10,13 +10,13 @@ namespace Casino.Tests
     {
         static ItemData Item(string type) => new() { type = type, id = 1 };
 
-        [Test] public void All_nine_games_are_in_the_table()
+        [Test] public void All_ten_games_are_in_the_table()
         {
-            CollectionAssert.AreEquivalent(new[] { "hilo", "barbut", "slot", "fortune", "roulette", "blackjack", "rocket", "mines", "videopoker" }, HouseEdge.Games.Select(g => g.key));
-            Assert.IsNull(HouseEdge.Of("poker")); Assert.IsNull(HouseEdge.Of("plant"));
+            CollectionAssert.AreEquivalent(new[] { "hilo", "barbut", "slot", "fortune", "roulette", "blackjack", "poker", "rocket", "mines", "videopoker" }, HouseEdge.Games.Select(g => g.key));
+            Assert.IsNotNull(HouseEdge.Of("poker")); Assert.IsNull(HouseEdge.Of("plant"));
         }
 
-        [TestCase("hilo", 0f, .05f)] [TestCase("barbut", .083f, .167f)] [TestCase("fortune", .10f, .20f)] [TestCase("roulette", .027f, .0526f)] [TestCase("blackjack", .005f, .02f)] [TestCase("videopoker", .005f, .05f)]
+        [TestCase("hilo", 0f, .05f)] [TestCase("barbut", .083f, .167f)] [TestCase("fortune", .10f, .20f)] [TestCase("roulette", .027f, .0526f)] [TestCase("blackjack", .005f, .02f)] [TestCase("poker", .03f, .08f)] [TestCase("videopoker", .005f, .05f)]
         public void Tables_have_the_agreed_rules(string key, float low, float high)
         {
             var g = HouseEdge.Of(key); Assert.IsFalse(g.machine); Assert.AreEqual(low, g.rules.Min(r => r.edge), .0005f); Assert.AreEqual(high, g.rules.Max(r => r.edge), .0005f);

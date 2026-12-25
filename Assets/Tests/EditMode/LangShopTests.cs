@@ -21,7 +21,7 @@ namespace Casino.Tests
         static ItemDef D(string k) => Catalog.Get(k);
 
         [Test] public void The_first_venue_sells_two_games() { Make.Day(new Shop()); foreach (var k in new[] { "hilo", "barbut" }) Assert.IsFalse(GameMode.Locked(D(k)), k); foreach (var k in new[] { "slot", "fortune", "roulette", "blackjack" }) { Assert.IsTrue(GameMode.InShop(D(k)), k); Assert.IsTrue(GameMode.Locked(D(k)), k); } }
-        [Test] public void Poker_and_partition_walls_are_not_for_sale() { Make.Day(new Shop()); foreach (var k in new[] { "poker", "wall", "glass", "arch" }) Assert.IsFalse(GameMode.InShop(D(k)), k); }
+        [Test] public void Partition_walls_are_not_for_sale_and_poker_waits_for_the_casino() { Make.Day(new Shop()); foreach (var k in new[] { "wall", "glass", "arch" }) Assert.IsFalse(GameMode.InShop(D(k)), k); Assert.IsTrue(GameMode.InShop(D("poker"))); Assert.IsTrue(GameMode.Locked(D("poker"))); }
         [Test] public void The_old_price_is_used_until_a_system_brings_its_own() { var p = new Probe(); Make.Day(p); var hilo = D("hilo").NewData(); Assert.AreEqual(400, Economy.Price(hilo)); p.price = 420; Assert.AreEqual(420, Economy.Price(hilo)); }
         [Test] public void A_system_can_change_where_an_item_opens() { var p = new Probe { tier = 3 }; Make.Day(p); Assert.IsTrue(GameMode.Locked(D("hilo"))); p.tier = 0; Assert.IsFalse(GameMode.InShop(D("hilo"))); }
         [Test] public void You_cannot_buy_what_you_cannot_pay() { var g = Make.Day(); var barbut = D("barbut").NewData(); Assert.IsTrue(GameMode.Afford(null, barbut)); g.Add(Stat.Cash, -400, "x"); Assert.IsFalse(GameMode.Afford(null, barbut)); }

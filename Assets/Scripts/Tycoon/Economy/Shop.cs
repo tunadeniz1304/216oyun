@@ -7,8 +7,8 @@ namespace Casino.Tycoon
     public class Shop : GameSystem
     {
         public override int Order => 100;
-        /// Poker MASTER'ın dokuz oyunundan biri değil, House Edge'de satılmaz.
-        public override int? TierOf(ItemDef d) => d.key == "poker" ? 0 : Economy.Chapter(d);
+        /// Eşyanın kademesi türünden gelir; poker de diğer eşyalar gibi bölümüne göre satılır.
+        public override int? TierOf(ItemDef d) => Economy.Chapter(d);
 
         readonly Dictionary<int, (float worth, string type)> known = new();
         int decor; // zemine ve duvara verilen, kasadan düşülmüş para

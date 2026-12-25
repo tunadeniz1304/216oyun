@@ -28,6 +28,7 @@ namespace Casino.Tycoon
             Row("fortune", 1000, 5, 2, appeal: 3, breaks: true),
             Row("roulette", 3000, 0, 2, appeal: 6, breaks: true),
             Row("blackjack", 1500, 0, 2, appeal: 4),
+            Row("poker", 4000, 0, 3, appeal: 7),
             Row("bar", 900, 10, 1, comfort: 5),
             Row("aircon", 700, 25, 1, comfort: 6, breaks: true),
             Row("sofa", 400, 0, 1, comfort: 3),
@@ -84,8 +85,8 @@ namespace Casino.Tycoon
             Row("led", 150, 5, 2, appeal: 1),
 
             // ---------- satılmayanlar ----------
-            // Bölmeleri oda işi (#317) koyar ve bedelini oda fiyatından alır. Poker MASTER'ın dokuz oyununda yok.
-            Row("poker", 0, 0, 0), Row("wall", 0, 0, 0), Row("glass", 0, 0, 0), Row("arch", 0, 0, 0),
+            // Bölmeleri oda işi (#317) koyar ve bedelini oda fiyatından alır.
+            Row("wall", 0, 0, 0), Row("glass", 0, 0, 0), Row("arch", 0, 0, 0),
 
             // Hedef ödülleri (Trophies): salona kendileri asılır.
             Row(Trophies.Cup, 0, 0, 0, appeal: 3), Row(Trophies.Whale, 0, 0, 0, appeal: 3), Row(Trophies.Key, 0, 0, 0, appeal: 3),
