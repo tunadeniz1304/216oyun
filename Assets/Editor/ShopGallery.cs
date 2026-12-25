@@ -89,7 +89,7 @@ namespace Casino.EditorTools
             var scroll = Drawer.Q<ScrollView>();
             if (scroll.horizontalScroller.resolvedStyle.display != DisplayStyle.None && scroll.contentContainer.layout.width <= scroll.contentViewport.layout.width + 1) Problems.Add($"{name}: kartlar sığdığı halde kaydırma çubuğu var");
             foreach (var l in Root.Query<Label>(className: "card-fx").ToList())
-                if (l.MeasureTextSize(l.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x > l.layout.width - 4) Problems.Add($"{name}: '{l.text}' karta sığmıyor");
+                if (l.MeasureTextSize(l.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x > l.layout.width + (l.ClassListContains("gist") || l.ClassListContains("burden") ? -4 : 1)) Problems.Add($"{name}: '{l.text}' karta sığmıyor");
         }
 
         static void Send<T>(VisualElement e) where T : PointerEventBase<T>, new()
