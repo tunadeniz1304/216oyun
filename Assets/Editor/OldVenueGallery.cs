@@ -34,6 +34,7 @@ namespace Casino.EditorTools
             for (var e = BackRoom(); e.MoveNext();) yield return e.Current;
             for (var e = ToMoveScreen(2); e.MoveNext();) yield return e.Current;
             Check(Root.Query(className: "old-pick").ToList().Count == 4, "üç aday ve satış yok");
+            Check(Texts(MoveWindow).Any(t => t.Contains("starts empty")), "yeni mekânın boş başladığı yazmıyor");
             Check(Root.Query(className: "old-pick").ToList().Find(p => p.ClassListContains("on"))?.Q<Label>().text == "Sell it", "baştaki seçim satmak değil");
             Shot("1_move");
             Move("1_move");
@@ -127,6 +128,17 @@ namespace Casino.EditorTools
             Check(Texts(MapCard).Any(t => t.StartsWith($"Your {mine.name}, skill")), "kendi müdürümüz listede yok");
             Shot("6_map_closed_own");
             Fits(MapCard, "6_map_closed_own");
+            // müdür tutmak da iki tıklama: kendi müdürümüz için nereden ayrılacağı, aday için maaşı sorulur (#640)
+            Click(Root.Query(className: "old-hire").ToList().Last());
+            yield return Quiet;
+            Check(OldVenues.ManagerOf(room) == null && Texts(MapCard).Contains($"Sure? {mine.name} leaves the nightclub"), "kendi müdürümüz sorulmadı: " + string.Join(", ", Texts(MapCard)));
+            Shot("6_map_sure_own");
+            Fits(MapCard, "6_map_sure_own");
+            Click(Root.Query(className: "old-hire").ToList()[0]);
+            yield return Quiet;
+            Check(OldVenues.ManagerOf(room) == null && Texts(MapCard).Any(t => t.StartsWith("Sure? Hire ")) && !Texts(MapCard).Any(t => t.StartsWith($"Sure? {mine.name}")), "aday sorulmadı");
+            Shot("6_map_sure_hire");
+            Fits(MapCard, "6_map_sure_hire");
             Click(Root.Query(className: "old-hire").ToList()[0]);
             yield return Quiet;
             Check(OldVenues.ManagerOf(room) != null && Texts(MapCard).Contains("Runs without you"), "müdür tutulamadı");

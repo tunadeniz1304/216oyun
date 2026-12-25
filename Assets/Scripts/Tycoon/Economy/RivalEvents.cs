@@ -22,6 +22,10 @@ namespace Casino.Tycoon
         /// Karşılık verince ne korunuyor? Görmezden gelmenin kaybı düğmenin üstünde yazar.
         protected string Loss(string text, float demand) =>
             text == Text.Option("ignore").label ? $"{text} ({Odds(1 - demand)} fewer guests tonight)" : text;
+        /// Düğmedeki işaretli etki: "+10", "-3". Sayı, Choose'un uyguladığı sabitin kendisidir.
+        protected static string Signed(float amount) => Mathf.RoundToInt(amount).ToString("+0;-0", CultureInfo.InvariantCulture);
+        /// "rival appeal -3": bölünmez boşlukla yazılır, satır sonu etkiyi ortadan ayırmasın.
+        protected static string OnRival(string what, float amount) => $"rival\u00A0{what}\u00A0{Signed(amount)}";
         public override bool Prepare() => CanHappen();
         /// Patronlar kapıya gelmez, arar.
         public override bool Phone => true;
@@ -43,11 +47,13 @@ namespace Casino.Tycoon
 
         public override string Fill(string text)
         {
-            bool advert = text == Text.Option("advertise").label;
-            text = text.Replace("{rival}", Rivals.Name(Local));
-            if (!advert) return text;
-            string appeal = Mathf.RoundToInt(RivalNumbers.AdvertAppeal).ToString("+0;-0", CultureInfo.InvariantCulture);
-            return $"{text} ({RivalNumbers.AdvertNights} nights, +{Odds(RivalNumbers.AdvertDemand - 1)} guests, rival appeal {appeal})";
+            if (text == Text.Option("cut").label)
+                return $"{text} (+{Odds(RivalNumbers.CutDemand - 1)} guests tonight, tables keep {Odds(1 - RivalNumbers.CutEdge)} less)";
+            if (text == Text.Option("advertise").label)
+                return $"{text} ({RivalNumbers.AdvertNights} nights, +{Odds(RivalNumbers.AdvertDemand - 1)} guests, {OnRival("appeal", RivalNumbers.AdvertAppeal)})";
+            if (text == Text.Option("sabotage").label)
+                return $"{text} ({Signed(RivalNumbers.SabotageHeat)} heat, {OnRival("reputation", RivalNumbers.SabotageReputation)}, {OnRival("appeal", RivalNumbers.SabotageAppeal)})";
+            return text.Replace("{rival}", Rivals.Name(Local));
         }
 
         public override Outcome Choose(string key)
@@ -67,14 +73,28 @@ namespace Casino.Tycoon
         }
     }
 
-    /// 8.2 Altın Saray "orası hileli" diyor.
+    /// 8.2 Mahallemizdeki rakip "orası hileli" diyor.
     public class CheatRumourEvent : RivalCard
     {
         public override string Id => "8.2";
         public override int MinTier => 2;
         public override bool Morning => true;
 
+        public override string SpeakerName => EventTexts.Name(LocalBoss);
+        public override Look MakeFace() => EventFaces.Of(LocalBoss);
+
         public override int Cost(string key) => key == "notice" ? Price(RivalNumbers.Notice) : 0;
+
+        public override string Fill(string text)
+        {
+            if (text == Text.Option("notice").label)
+                return $"{text} ({Signed(RivalNumbers.NoticeTrust)} customer trust)";
+            if (text == Text.Option("rumour").label)
+                return $"{text} ({Signed(RivalNumbers.RumourTrust)} customer trust, {OnRival("reputation", RivalNumbers.RumourReputation)})";
+            if (text == Text.Option("ignore").label)
+                return $"{text} ({Signed(RivalNumbers.IgnoreReputation)} reputation, {Signed(RivalNumbers.IgnoreTrust)} customer trust)";
+            return text;
+        }
 
         public override Outcome Choose(string key)
         {
@@ -86,7 +106,7 @@ namespace Casino.Tycoon
             else if (key == "rumour")
             {
                 G.Add(Stat.Trust, RivalNumbers.RumourTrust, Text.title);
-                Rivals.Hit(District.Coast, RivalNumbers.RumourReputation);
+                Rivals.Hit(Local, RivalNumbers.RumourReputation);
             }
             else
             {
@@ -124,9 +144,11 @@ namespace Casino.Tycoon
 
         public override string Fill(string text)
         {
-            bool counter = text == Text.Option("counter").label; // zam düğmenin üstünde yazsın
-            text = text.Replace("{name}", who.name).Replace("{rival}", Rivals.Name(Local));
-            return counter ? $"{text} (+{Lang.Money(RaiseEvent.RaiseOf(who.wage))} a night)" : text;
+            if (text == Text.Option("counter").label) // zam düğmenin üstünde yazsın
+                return $"{text} (+{Lang.Money(RaiseEvent.RaiseOf(who.wage))} a night)";
+            if (text == Text.Option("let").label) return $"{text} ({OnRival("appeal", RivalNumbers.PoachAppeal)})";
+            if (text == Text.Option("threaten").label) return $"{text} ({Signed(RivalNumbers.ThreatHeat)} heat)";
+            return text.Replace("{name}", who.name).Replace("{rival}", Rivals.Name(Local));
         }
 
         public override Outcome Choose(string key)
@@ -260,7 +282,10 @@ namespace Casino.Tycoon
             Rivals.Hit(rival, RivalNumbers.RaidReputation);
         }
 
-        public override string Fill(string text) => text.Replace("{rival}", Rivals.Name(rival));
+        public override string Fill(string text) =>
+            text == Text.Option("open").label
+                ? $"{text} (+{Odds(RivalNumbers.CrowdDemand - 1)} guests tonight, {Signed(RivalNumbers.CrowdHeat)} heat)"
+                : text.Replace("{rival}", Rivals.Name(rival));
 
         public override Outcome Choose(string key)
         {
