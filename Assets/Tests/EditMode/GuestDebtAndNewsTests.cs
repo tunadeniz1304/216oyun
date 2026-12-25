@@ -174,7 +174,7 @@ namespace Casino.Tests
             Night.Plan.tables.Add(new GameTable { id = 9, type = "slot", edge = .1f, seats = 1 });
             Assert.IsNull(events.Try("6.7"));
             string points = (SpecialTuning.EdgeUp * 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
-            Assert.AreEqual($"Raise the house edge (+{points} points on all games tonight, machines too, -{SpecialTuning.EdgeReputation} reputation)", Option("edge").label);
+            StringAssert.Contains($"+{points} points on all games tonight, machines too. Reputation -{SpecialTuning.EdgeReputation} at closing", Option("edge").note);
             var before = Night.Plan.tables.Select(t => t.edge + SpecialTuning.EdgeUp).ToArray();
             events.Pick("edge");
             Assert.AreEqual($"Every game keeps {points} points more tonight, machines too. At closing, tourists take the story home (-{SpecialTuning.EdgeReputation} reputation).", events.Card.result);

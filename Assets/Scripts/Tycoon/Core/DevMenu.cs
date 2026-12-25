@@ -6,11 +6,11 @@ using UnityEngine.UIElements;
 
 namespace Casino.Tycoon
 {
-    /// F1: deneme menüsü. Her sistem Dev(m) içinde kendi düğmelerini ekler: m.Button("Raid now", StartRaid).
+    /// Ctrl+Shift+F1: deneme menüsü. Editörde ve deneme derlemesinde yalnız F1 de açar; teslim edilen oyunda tek tuşla açılmaz (#670). Her sistem Dev(m) içinde kendi düğmelerini ekler: m.Button("Raid now", StartRaid).
     [DefaultExecutionOrder(80)]
     public class DevMenu : MonoBehaviour
     {
-        VisualElement layer, panel, list; string group; readonly List<(Label l, Func<string> value)> live = new();
+        VisualElement layer, panel, list; string group; Game of; readonly List<(Label l, Func<string> value)> live = new();
         static Game G => Game.I;
 
         void Start()
@@ -20,14 +20,24 @@ namespace Casino.Tycoon
 
         void Update()
         {
-            if (Keyboard.current != null && Keyboard.current.f1Key.wasPressedThisFrame) Toggle(); if (panel != null) foreach (var (l, value) in live) l.text = value();
+            if (Keyboard.current is { } kb && kb.f1Key.wasPressedThisFrame && Opens(kb.ctrlKey.isPressed && kb.shiftKey.isPressed, Trying)) Toggle();
+            if (panel != null && G != of) Close(); // oyun kapandı ya da değişti: eski değerler okunmasın
+            if (panel != null) foreach (var (l, value) in live) l.text = value();
         }
+        static bool Trying =>
+#if HOUSE_EDGE_TRIAL
+            true;
+#else
+            Application.isEditor;
+#endif
+        /// both: Ctrl ve Shift basılı. trying: editör ya da deneme derlemesi.
+        public static bool Opens(bool both, bool trying) => both || trying;
         public void Toggle() { if (panel != null) Close(); else Open(); }
         void Close() { panel?.RemoveFromHierarchy(); panel = null; live.Clear(); }
 
         void Open()
         {
-            Close(); layer.BringToFront(); panel = TycoonHud.Box("panel he-dev", layer, true); panel.Add(Hud.Text("Dev menu (F1)", "side-title")); var scroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden }; scroll.AddToClassList("he-list"); panel.Add(scroll); list = scroll.contentContainer;
+            Close(); of = G; layer.BringToFront(); panel = TycoonHud.Box("panel he-dev", layer, true); panel.Add(Hud.Text("Dev menu (Ctrl+Shift+F1)", "side-title")); var scroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden }; scroll.AddToClassList("he-list"); panel.Add(scroll); list = scroll.contentContainer;
             if (G != null)
             {
                 group = "Gauges"; foreach (Stat s in Enum.GetValues(typeof(Stat))) { var st = s; float step = s == Stat.Cash ? 500 : 10; Row(s.ToString(), () => s == Stat.Cash ? Lang.Money(G.Cash) : G.Get(st).ToString("0"), ("−", () => G.Add(st, -step, "Dev menu")), ("+", () => G.Add(st, step, "Dev menu"))); }

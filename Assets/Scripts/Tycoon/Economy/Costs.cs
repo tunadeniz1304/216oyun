@@ -15,7 +15,7 @@ namespace Casino.Tycoon
         /// Kapı uyarısında sayılan büyük kazanç, bahsin kaç katı? Tablodan oynanan oyunlarda tablonun en büyüğü.
         /// Kendi kuralıyla oynananlarda: roket en geç 10 katta durdurulur, mayında en çok 8 kutu açılır.
         /// Video pokerde dörtlü (25). Royal (800) kırk bin elde bir gelir, sayılsaydı uyarı hiç kalkmazdı.
-        public static int BigPay(HouseEdge.GameInfo game) => game.key switch
+        public static float BigPay(HouseEdge.GameInfo game) => game.key switch
         {
             "videopoker" => MachineGames.Pays(PokerHand.Four, 0),
             "rocket" => 10,
@@ -104,7 +104,7 @@ namespace Casino.Tycoon
         /// Bu gece kasadan bir elde çıkabilecek büyük ödeme: en büyük bahis × oyunun büyük kazancı. Açık oyun yoksa 0.
         public int BiggestWin => Biggest(CostNumbers.BigPay);
 
-        int Biggest(System.Func<HouseEdge.GameInfo, int> pays)
+        int Biggest(System.Func<HouseEdge.GameInfo, float> pays)
         {
             if (Hall == null) return 0;
             float rich = 0, most = 0;

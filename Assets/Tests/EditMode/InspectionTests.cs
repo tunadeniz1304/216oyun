@@ -285,7 +285,7 @@ namespace Casino.Tests
             {
                 Open(tier: 2, heat: 50, seed: seed * 31);
                 Assert.IsNull(events.Try("5.5"));
-                Assert.AreEqual("Offer a bribe, 70% chance", Option("bribe").label); Assert.AreEqual(275, Option("bribe").cost);
+                Assert.AreEqual(.7f, Option("bribe").chance); Assert.AreEqual(275, Option("bribe").cost);
                 int cash = g.Cash;
                 events.Pick("bribe");
                 bool ok = events.Card.result == EventTexts.Get("5.5").Option("bribe").result;

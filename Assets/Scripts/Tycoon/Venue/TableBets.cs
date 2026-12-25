@@ -29,7 +29,7 @@ namespace Casino.Tycoon
         class Place
         {
             public Transform stack, bet; public Vector3 seat, stackAt, betAt, from; public Vector3? goal;
-            public bool taken, waiting, won, paid, inHand, left; public int count, pending; public float t = Seconds, push;
+            public bool taken, waiting, won, paid, inHand, left, big; public int count, pending, hand; public float t = Seconds, push;
         }
 
         /// Rulette bahsin örtüye sürülme süresi ve topun bu saniyesinden sonra gelen sonuçların sıradaki atışa kalması.
@@ -84,16 +84,26 @@ namespace Casino.Tycoon
         /// Büyük kazancı salon görebilir mi: oynadığı elin sonucu masada görünüyor mu (HallCheer)?
         public bool Told(int seat)
         {
-            var p = places[seat]; if (p.waiting) return false;
+            return Told(seat, Due(seat));
+        }
+        /// Son gelen sonucun masada görüneceği elin sırası: bekleyen sonuç sıradaki eldedir (#694).
+        public int Due(int seat) => places[seat].hand + (places[seat].waiting ? 1 : 0);
+        /// O el masada göründü mü? Ardından gelen elin sonucu beklese de önceki görünmüş sayılır.
+        public bool Told(int seat, int hand)
+        {
+            var p = places[seat]; if (p.hand != hand) return p.hand > hand;
             return ball != null ? !ball.Spinning : !p.inHand || round.Landed;
         }
 
         /// Bir el oynandı. gain: kasanın kazancı, eksiyse oyuncu kazandı.
-        public void Played(int seat, int gain)
+        /// big: büyük kazanç; aynı elde toplanan kayıplar ne olursa olsun masada kazanç görünür, oyuncu kaybettiği ele sevinmesin.
+        public void Played(int seat, int gain, bool big = false)
         {
             if (seat < 0 || seat >= places.Count) return;
-            places[seat].pending += gain; places[seat].waiting = true;
+            var p = places[seat]; p.pending += gain; p.waiting = true; p.big |= big;
         }
+        /// Bekleyen sonuç: 1 kazandı, 0 berabere, -1 kaybetti.
+        static int Result(Place p) => p.big ? 1 : -System.Math.Sign(p.pending);
 
         /// taken: sandalyede oturan var mı.
         public void Step(float dt, IReadOnlyList<bool> taken)
@@ -123,7 +133,7 @@ namespace Casino.Tycoon
             {
                 if (p.waiting && !p.inHand && ball.Aimed && ball.Time < Closed && p.t >= Seconds)
                 {
-                    (p.inHand, p.won, p.pending, p.waiting, p.push) = (true, p.pending < 0, 0, false, 0);
+                    (p.inHand, p.won, p.pending, p.waiting, p.push) = (true, Result(p) > 0, 0, false, 0); p.big = false; p.hand++;
                     p.from = Cell(p, RouletteBall.ColourOf(ball.Number));
                 }
                 if (!p.inHand) continue;
@@ -134,7 +144,7 @@ namespace Casino.Tycoon
         /// Topun gözü: bekleyenlerin sonucuna uyar. Kazanan yoksa arada bir yeşil gelir, hepsi kasanındır.
         int Pocket()
         {
-            bool lost = !places.Exists(p => p.waiting && p.pending < 0);
+            bool lost = !places.Exists(p => p.waiting && Result(p) > 0);
             return lost && dice.Next(12) == 0 ? 0 : dice.Next(1, RouletteBall.Pockets);
         }
         /// Örtüde sayıların yeri (Tools/make_textures.py: 1024 x 512, y aşağı). layout örtünün bahis konan parçasıdır (Shapes.Roulette).
@@ -184,9 +194,9 @@ namespace Casino.Tycoon
             int n = 0, wins = 0; shooter = -1; results.Clear();
             for (int i = 0; i < places.Count; i++)
             {
-                var p = places[i]; results.Add(p.waiting ? -System.Math.Sign(p.pending) : null);
+                var p = places[i]; results.Add(p.waiting ? cards != null && p.big ? TableCards.Natural : Result(p) : null);
                 if (!p.waiting) continue;
-                (p.inHand, p.won, p.pending, p.waiting, p.from) = (true, p.pending < 0, 0, false, p.betAt);
+                (p.inHand, p.won, p.pending, p.waiting, p.from) = (true, Result(p) > 0, 0, false, p.betAt); p.big = false; p.hand++;
                 if (p.won) wins++;
                 if (dice.Next(++n) == 0) shooter = i;
             }
@@ -237,11 +247,11 @@ namespace Casino.Tycoon
         }
         void Clear(Place p)
         {
-            p.taken = p.waiting = p.inHand = p.left = false; p.pending = 0;
+            p.taken = p.waiting = p.inHand = p.left = p.big = false; p.pending = 0;
             Set(p.stack, false); Set(p.bet, false); round?.Hide(places.IndexOf(p));
         }
         /// Parası biten, el sürerken kalkar: yığını kalkar, bahsi ve kartları elin sonunu bekler.
-        static void Leave(Place p) { (p.taken, p.waiting, p.pending, p.left) = (false, false, 0, true); Set(p.stack, false); }
+        static void Leave(Place p) { (p.taken, p.waiting, p.pending, p.left, p.big) = (false, false, 0, true, false); Set(p.stack, false); }
         void Collect(Place p, float dt)
         {
             if (p.inHand) return; // el sürüyor

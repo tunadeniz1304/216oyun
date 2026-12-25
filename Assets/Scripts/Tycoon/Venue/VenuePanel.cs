@@ -15,7 +15,7 @@ namespace Casino.Tycoon
         {
             hud.MenuButton(Ico.Wrench, "Venue", () => hud.Window("Venue", p =>
             {
-                body = TycoonHud.Box("vs-body", p, true);
+                body = TycoonHud.Box("vs-body", TycoonHud.Scroll("vs-scroll", p), true);
                 upkeep = TycoonHud.Box("wear-fund", p, true);
                 repairs = TycoonHud.Box("wear-repair-bar", p, true);
                 G.Find<Wear>()?.ForgetAll();

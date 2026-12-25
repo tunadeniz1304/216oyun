@@ -6,9 +6,10 @@ namespace Casino.Tycoon
     /// Masada kural seçilir, makinede geri ödeme yüzdesi ayarlanır. İkisi de eşyanın `rule` alanında durur, 0 = daha seçilmedi.
     public static class HouseEdge
     {
-        public class Rule { public string name; public float edge; }
+        /// natural: blackjack'te ilk iki kartı 21 olanın aldığı kat. Kazanç tablosunun son satırının yerine geçer. 0 = yok.
+        public class Rule { public string name; public float edge, natural; }
         /// Kazanan bahsin kaç katını alır (pays), oyuncuların ne kadarı buna oynar (share).
-        public class Win { public float share; public int pays; }
+        public class Win { public float share, pays; }
 
         public class GameInfo
         {
@@ -31,14 +32,14 @@ namespace Casino.Tycoon
             new() { key = "barbut", name = "Street craps", pace = 2.5f, stake = .13f, start = 0, rules = new Rule[] { new() { name = "On 7: half back", edge = 1 / 12f }, new() { name = "On 7: house wins", edge = 1 / 6f } }, wins = W((.85f, 1), (.15f, 4)) },
             new() { key = "fortune", name = "Wheel of fortune", pace = 2.4f, stake = .11f, start = 0, rules = new Rule[] { new() { name = "Kind wheel", edge = .1f }, new() { name = "Usual wheel", edge = .15f }, new() { name = "Greedy wheel", edge = .2f } }, wins = W((.5f, 1), (.35f, 3), (.15f, 9)) },
             new() { key = "roulette", name = "Roulette", pace = 1.3f, stake = .25f, start = 0, strict = .03f, rules = new Rule[] { new() { name = "One zero", edge = 1 / 37f }, new() { name = "Two zeros", edge = 2 / 38f } }, wins = W((.7f, 1), (.2f, 2), (.1f, 8)) },
-            new() { key = "blackjack", name = "Blackjack", pace = 1.2f, stake = .3f, start = 1, strict = .05f, rules = new Rule[] { new() { name = "Pays 3 to 2", edge = .005f }, new() { name = "Pays 6 to 5", edge = .02f } }, wins = W((.9f, 1), (.1f, 2)) },
+            new() { key = "blackjack", name = "Blackjack", pace = 1.2f, stake = .3f, start = 1, strict = .05f, rules = new Rule[] { new() { name = "Pays 3 to 2", edge = .005f, natural = 1.5f }, new() { name = "Pays 6 to 5", edge = .02f, natural = 1.2f } }, wins = W((.97f, 1), (.03f, 1.5f)) },
             new() { key = "poker", name = "Poker", pace = 2f, stake = .12f, start = 1, strict = .04f, rules = new Rule[] { new() { name = "Low rake", edge = .03f }, new() { name = "Standard rake", edge = .05f }, new() { name = "High rake", edge = .08f } }, wins = W((.74f, 1), (.18f, 2), (.08f, 5)) },
             new() { key = "videopoker", name = "Video poker", pace = 1.2f, stake = .11f, leash = 60, start = 2, rules = new Rule[] { new() { name = "9/6 pay table", edge = .0047f }, new() { name = "8/5 pay table", edge = .0271f }, new() { name = "6/5 pay table", edge = .0501f } }, play = MachineGames.VideoPoker },
             new() { key = "slot", name = "Slots", machine = true, pace = 1, stake = .09f, minPayout = 85, maxPayout = 95, start = 90, wins = W((.6f, 2), (.3f, 5), (.1f, 20)) },
             new() { key = "rocket", name = "Rocket", machine = true, pace = 1.2f, stake = .14f, minPayout = 92, maxPayout = 97, start = 95, play = MachineGames.Rocket },
             new() { key = "mines", name = "Mines", machine = true, pace = 1.2f, stake = .13f, minPayout = 92, maxPayout = 97, start = 95, play = MachineGames.Minefield },
         };
-        static Win[] W(params (float share, int pays)[] w) => Array.ConvertAll(w, x => new Win { share = x.share, pays = x.pays });
+        static Win[] W(params (float share, float pays)[] w) => Array.ConvertAll(w, x => new Win { share = x.share, pays = x.pays });
 
         /// Oyun değilse null.
         public static GameInfo Of(string type) => Array.Find(Games, g => g.key == type);
@@ -62,12 +63,22 @@ namespace Casino.Tycoon
             return edge + g.strict * Math.Clamp((edge - low) / (high - low), 0, 1);
         }
 
+        /// Büyük kazanç: bahsin en az dört katı, blackjack'te 21'in özel ödemesi (#694).
+        public static bool Big(string type, int bet, int gain) => gain <= -bet * NightNumbers.BigWin || type == "blackjack" && gain < -bet;
+
         /// Tek el. Sonuç kasanın kazancı: kaybeden müşteri +bahis, kazanan müşteri -bahis × kat.
-        public static int Deal(GameInfo g, int bet, float edge, Random dice)
+        /// rule: masadaki kuralın payı. edge ondan şans düzeltmesi ve krupiyenin becerisi kadar ayrılır.
+        public static int Deal(GameInfo g, int bet, float edge, Random dice, float? rule = null)
         {
             if (g.play != null) return g.play(bet, edge, Setting(g, edge), dice);
             double pick = dice.NextDouble(); var w = g.wins[^1]; foreach (var x in g.wins) { if (pick < x.share) { w = x; break; } pick -= x.share; }
-            return dice.NextDouble() < (1 - edge) / (w.pays + 1) ? -bet * w.pays : bet;
+            if (w == g.wins[^1] && Array.Find(g.rules ?? Array.Empty<Rule>(), r => r.edge == Setting(g, rule ?? edge)) is { natural: > 0 } r)
+            {
+                // tam dolara yukarı yuvarlanır; kazanma şansı ödenen paraya göre hesaplanır ki kasanın payı değişmesin
+                int won = (int)Math.Ceiling(bet * r.natural - .001f);
+                return dice.NextDouble() < bet * (1 - edge) / (won + bet) ? -won : bet;
+            }
+            return dice.NextDouble() < (1 - edge) / (w.pays + 1) ? -bet * (int)w.pays : bet;
         }
         /// Bu paya en yakın ayarın payı.
         static float Setting(GameInfo g, float edge)

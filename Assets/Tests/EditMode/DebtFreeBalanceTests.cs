@@ -84,13 +84,13 @@ namespace Casino.Tests
         public void Nodebt_bot_reaches_second_venue_without_stalling()
         {
             int reached = 0;
-            foreach (int seed in new[] { 1, 2, 3 })
+            for (int seed = 1; seed <= 8; seed++)
             {
                 var r = new BotPlayer(BotPlayer.Style("nodebt"), seed, 35).Play();
                 if (r.entered[2] > 0 && r.entered[2] <= 30) reached++;
             }
-            // Tek tohum şansına bağlı kırılganlık olmasın ama 1. mekânda takılmadığı kanıtlansın
-            Assert.GreaterOrEqual(reached, 2);
+            // 24 oyunda dörtte üçü yetişiyor (#686). Üç oyunla ölçmek kart sırasına bağlı kalıyordu: sekizin yarısı aranır
+            Assert.GreaterOrEqual(reached, 4);
         }
 
         [Test]

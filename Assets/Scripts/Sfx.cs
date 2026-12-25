@@ -3,6 +3,9 @@ using UnityEngine;
 
 namespace Casino
 {
+    /// Ayarlardan ayrı kısılan ses bölümleri (#670). Rest: düğmeler gibi yalnız genel sese bağlı olanlar.
+    public enum SoundPart { Rest, Tables, Crowd, Warnings }
+
     /// Dosyasız, kodla üretilen kısa sesler. House Edge'in yeni sesleri SoundKit içinde.
     public class Sfx : MonoBehaviour
     {
@@ -22,11 +25,26 @@ namespace Casino
             clips["ring"] = Make(1.15f, (t, _) => { float u = t < .5f ? t : t - .62f; return u is > 0 and < .5f ? (Mathf.Sin(2 * Mathf.PI * 1180 * t) + .7f * Mathf.Sin(2 * Mathf.PI * 1480 * t)) * .11f * (.55f + .45f * Mathf.Sign(Mathf.Sin(2 * Mathf.PI * 21 * t))) * Mathf.Clamp01(u * 60) * Mathf.Clamp01((.5f - u) * 14) : 0; }); // çevirmeli telefon: iki kısa zil
             clips["no"] = Make(.18f, (t, _) => Mathf.Sign(Mathf.Sin(2 * Mathf.PI * 130 * t)) * .16f * Mathf.Exp(-t * 14)); clips["click"] = Make(.035f, (t, _) => Mathf.Sin(2 * Mathf.PI * 900 * t) * .3f * Mathf.Exp(-t * 120));
         }
+        // ---------- ses bölümleri ----------
+        static readonly Dictionary<string, SoundPart> parts = new(); static readonly float[] levels = { 1, 1, 1, 1 };
+        static Sfx()
+        {
+            void Are(SoundPart p, string names) { foreach (var n in names.Split(' ')) parts[n] = p; }
+            Are(SoundPart.Tables, "card dice wheel slot beep rocket jackpot chip cash win pay count cheerup");
+            Are(SoundPart.Crowd, "glass entry door hiccup queue litter sit stand leave cabin flush tap piano mic murmur sweep wrench shaker tray hinge sigh clap step vinyl cheer engine talk vip");
+            Are(SoundPart.Warnings, "no siren whistle alarm radio halt ring broken wobble water shady fight knock pound shutter");
+        }
+        /// Yeni ses yukarıdaki listelerden birine yazılır; yazılmazsa yalnız genel sese bağlı kalır.
+        public static SoundPart PartOf(string k) => parts.GetValueOrDefault(k);
+        /// 0-1. Uğultu ve motor gibi süren sesler de bununla çarpar.
+        public static float Level(SoundPart p) => levels[(int)p];
+        public static void SetLevel(SoundPart p, float level) => levels[(int)p] = Mathf.Clamp01(level);
+
         static AudioClip Make(float len, System.Func<float, float, float> f) { const int hz = 44100; int n = (int)(len * hz); var d = new float[n]; var rnd = new System.Random(4); for (int i = 0; i < n; i++) d[i] = Mathf.Clamp(f(i / (float)hz, (float)rnd.NextDouble() * 2 - 1), -1, 1); var c = AudioClip.Create("sfx", n, 1, hz, false); c.SetData(d, 0); return c; }
         /// Çalan her sesin adı. Galeri ve testler dinler.
         public static event System.Action<string> Heard;
         public static bool Knows(string k) => I && I.clips.ContainsKey(k);
-        public static void Play(string k) { if (!I || !I.clips.TryGetValue(k, out var c)) return; Heard?.Invoke(k); if (!Muted) I.src.PlayOneShot(c); }
+        public static void Play(string k) { if (!I || !I.clips.TryGetValue(k, out var c)) return; Heard?.Invoke(k); if (!Muted) I.src.PlayOneShot(c, Level(PartOf(k))); }
 
         // ---------- salonun bir yerinden gelen ses ----------
         readonly AudioSource[] places = new AudioSource[8]; readonly Dictionary<string, float> next = new(); int turn; float free, ducked;
@@ -47,7 +65,7 @@ namespace Casino
         static bool Begin(string k, Vector3 at, float loud, float pitch, AudioSource s)
         {
             if (!I.clips.TryGetValue(k, out var c)) return false; float now = Time.unscaledTime; loud *= Near(at) * (I.ducked > now ? .3f : 1); if (loud < .03f) return false;
-            I.next[k] = now + c.length * .5f + .3f; I.free = now + .17f; Heard?.Invoke(k); if (Muted) return true; s.pitch = pitch; s.clip = c; s.volume = loud; s.Play(); return true;
+            I.next[k] = now + c.length * .5f + .3f; I.free = now + .17f; Heard?.Invoke(k); if (Muted) return true; s.pitch = pitch; s.clip = c; s.volume = loud * Level(PartOf(k)); s.Play(); return true;
         }
         /// 0-1. Kamera uzaklaştıkça bütün salon kısılır.
         public static float Near(Vector3 at)

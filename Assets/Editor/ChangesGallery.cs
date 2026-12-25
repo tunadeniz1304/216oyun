@@ -18,7 +18,7 @@ namespace Casino.EditorTools
         const int Quiet = 30;
         static Game G => Game.I;
         static Events Events => G.Find<Events>();
-        static string[] Tags => Root.Query<Label>(className: "ev-change").ToList().Select(l => l.text).ToArray();
+        static string[] Tags => Root.Query(className: "ev-result").ToList().Select(row => row.Q<Label>(className: "ev-stat").text + " " + row.Q<Label>(className: "ev-change").text).ToArray();
         static string Gauge(string stat) => Root.Q("gauge " + stat).Q<Label>(className: "stat-value").text;
         static VisualElement Choice(string text) => Root.Query(className: "ev-choice").ToList().Find(b => b.Q<Label>(className: "ev-choice-text").text.StartsWith(text));
 
@@ -66,7 +66,7 @@ namespace Casino.EditorTools
             Open("3.1");
             yield return Quiet;
             Shot("changes_3_raise");
-            Check(Choice("Give the raise (+$") != null, "zam düğmesinde tutar yok");
+            Check(Choice("Give the raise").Query<Label>(className: "ev-tag").ToList().Any(t => t.text.StartsWith("+$")), "zam düğmesinde tutar yok");
             Click(Choice("Give the raise"));
             yield return 10;
             Check(Tags.Length == 0, "zam hiçbir göstergeyi değiştirmez ama etiket çıktı: " + string.Join(", ", Tags));

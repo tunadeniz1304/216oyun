@@ -26,6 +26,8 @@ namespace Casino.Tycoon
             return world.nav.RandomFree(world.nav.Region(Crowd.I.DoorInside), out e.spot);
         }
 
+        public override void Solved(Live e) => Effects.Show(Spark.Clean, new Vector3(e.spot.x, .05f, e.spot.y));
+
         public override void Missed(Live e)
         {
             G.Add(Stat.Reputation, -1, "Dirty floor");

@@ -36,6 +36,34 @@ namespace Casino.Tycoon
         public bool police;
     }
 
+    /// Sahnelerin köşesindeki yazı ve Skip düğmesi. Mekâna ilk giriş sahnesi de bunu kullanır, tuşlar iki sahnede de aynıdır.
+    public class SceneKeys
+    {
+        public readonly VisualElement box;
+        readonly Label pause;
+
+        public SceneKeys(VisualElement layer, Action stop, Action skip)
+        {
+            box = TycoonHud.Box("sc-keys", layer);
+            box.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/Scene"));
+            box.RegisterCallback<ClickEvent>(e => e.StopPropagation()); // düğmeye basmak sahneyi ayrıca ilerletmesin
+            pause = Key("sc-pause", stop);
+            Key("sc-skip", skip).text = "Skip (Enter)";
+            Show(false, false);
+        }
+        Label Key(string cls, Action act)
+        {
+            var l = Hud.Text("", "sc-key"); // Hud.Text tek sınıf alır
+            l.AddToClassList(cls);
+            l.pickingMode = PickingMode.Position;
+            l.RegisterCallback<ClickEvent>(_ => act());
+            box.Add(l);
+            return l;
+        }
+        /// byHand: sahne tıklamayı bekliyor, oyuncuya söylenir.
+        public void Show(bool stopped, bool byHand) => pause.text = stopped ? "Paused. Go on (Space)" : byHand ? "Click for the next line" : "Pause (Space)";
+    }
+
     /// Sahnedeki biri: müşteri hesabına girmez, sahne bitince gider.
     public class Actor
     {
@@ -97,7 +125,8 @@ namespace Casino.Tycoon
         }
     }
 
-    /// Ara sahneyi oynatır: arayüz çekilir, oyun durur, kamera yaklaşır. Tıklayınca, Esc, Enter ya da boşlukla geçilir;
+    /// Ara sahneyi oynatır: arayüz çekilir, oyun durur, kamera yaklaşır. Boşluk ya da Esc duraklatır, tıklamak sıradaki repliğe geçer,
+    /// köşedeki Skip ya da Enter bütün sahneyi atlar (#670). Ayarlarda "Wait for me" seçiliyse replikler tıklamayı bekler;
     /// nerede kesilirse kesilsin kamera ve arayüz eski hâline döner. Mekâna ilk giriş sahnesi ayrıdır (IntroStage).
     [DefaultExecutionOrder(62)] // salon ve arayüz tuşlarından sonra: sahneyi geçen tuş başka iş yapmasın
     public class SceneStage : MonoBehaviour
@@ -108,7 +137,8 @@ namespace Casino.Tycoon
 
         Game game;
         Moments moments;
-        VisualElement root, layer, tint, top, bottom, talk, face, paperRain, veil, hint;
+        VisualElement root, layer, tint, top, bottom, talk, face, paperRain, veil;
+        SceneKeys keys;
         Label who, line, small, big;
         readonly List<Actor> actors = new();
         readonly List<VisualElement> scraps = new();
@@ -117,7 +147,7 @@ namespace Casino.Tycoon
         Phase phase; // sahnenin başladığı bölüm
         int beat, started; // başladığı kare: raporu kapatan Enter sahneyi de geçmesin
         float clock, since, leaving, back;
-        bool shot;
+        bool shot, stopped;
         Vector3 fromAt, oldAt;
         float fromSize, oldSize;
         int oldQuarter;
@@ -127,6 +157,8 @@ namespace Casino.Tycoon
         /// Oynayan sahnenin adı, yoksa null.
         public string Key => scene?.key;
         public int BeatNow => beat;
+        /// Oyuncu sahneyi duraklattı mı?
+        public bool Stopped => stopped;
         public IReadOnlyList<Actor> Actors => actors;
 
         static World W => World.I;
@@ -149,7 +181,7 @@ namespace Casino.Tycoon
             layer.styleSheets.Add(Resources.Load<StyleSheet>("UI/Hud"));
             layer.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/Scene"));
             layer.style.unityFontDefinition = FontDefinition.FromFont(Resources.Load<Font>("UI/Inter-SemiBold"));
-            layer.RegisterCallback<ClickEvent>(_ => Skip());
+            layer.RegisterCallback<ClickEvent>(_ => Onward());
             tint = TycoonHud.Box("sc-fill", layer);
             paperRain = TycoonHud.Box("sc-fill", layer);
             top = TycoonHud.Box("sc-bar top", layer);
@@ -161,7 +193,7 @@ namespace Casino.Tycoon
             var words = TycoonHud.Box("sc-words", talk);
             words.Add(who = Hud.Text("", "sc-who"));
             words.Add(line = Hud.Text("", "sc-line"));
-            layer.Add(hint = Hud.Text("Click to skip", "sc-skip"));
+            keys = new SceneKeys(layer, Stop, Skip);
             veil = TycoonHud.Box("sc-fill sc-veil", layer);
             layer.style.display = DisplayStyle.None;
         }
@@ -183,6 +215,8 @@ namespace Casino.Tycoon
             beat = -1;
             started = Time.frameCount;
             clock = leaving = back = 0;
+            stopped = false;
+            keys.Show(false, Settings.ScenesByHand);
             Sim.Scene = true;
 
             (oldAt, oldSize, oldQuarter) = (Cam.target, Cam.size, Cam.quarter);
@@ -194,7 +228,7 @@ namespace Casino.Tycoon
             layer.BringToFront();
             layer.style.display = DisplayStyle.Flex;
             layer.pickingMode = PickingMode.Position;
-            top.style.display = bottom.style.display = hint.style.display = DisplayStyle.Flex;
+            top.style.display = bottom.style.display = keys.box.style.display = DisplayStyle.Flex;
             Next();
             Draw(0);
         }
@@ -205,6 +239,24 @@ namespace Casino.Tycoon
             if (!Playing || leaving > 0) return;
             Sfx.Play("click");
             leaving = .001f;
+        }
+
+        /// Duraklatır ya da sürdürür. Yazı ekranda kalır, kamera ve oyuncular durur.
+        public void Stop()
+        {
+            if (!Playing || leaving > 0) return;
+            Sfx.Play("click");
+            stopped = !stopped;
+            keys.Show(stopped, Settings.ScenesByHand);
+        }
+
+        /// Tıklama: duraklatılmışsa sürdürür, yoksa sıradaki repliğe geçer. Son replikte sahne biter.
+        public void Onward()
+        {
+            if (!Playing || leaving > 0) return;
+            if (stopped) { Stop(); return; }
+            Sfx.Play("click");
+            if (beat < scene.beats.Count - 1) Next(); else leaving = .001f;
         }
 
         /// Kararmadan, hemen biter (galeriler).
@@ -261,10 +313,13 @@ namespace Casino.Tycoon
             if (game.Phase != phase) { Finish(); return; } // F1'den gece atlandı
 
             var kb = Keyboard.current;
-            if (Time.frameCount > started && kb != null && (kb.escapeKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame)) Skip();
+            if (Time.frameCount > started && kb != null && kb.enterKey.wasPressedThisFrame) Skip();
+            else if (Time.frameCount > started && kb != null && (kb.escapeKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame)) Stop();
+            if (stopped && leaving <= 0) dt = 0;
             clock += dt;
             since += dt;
             if (leaving > 0) leaving += dt;
+            else if (Settings.ScenesByHand) since = Mathf.Min(since, scene.beats[beat].seconds - .2f); // replik söner sönmez değil, tıklayınca geçer
             else if (since >= scene.beats[beat].seconds)
             {
                 if (beat < scene.beats.Count - 1) Next();
@@ -284,7 +339,7 @@ namespace Casino.Tycoon
             back = Back;
             layer.style.display = DisplayStyle.Flex;
             layer.pickingMode = PickingMode.Ignore;
-            top.style.display = bottom.style.display = hint.style.display = DisplayStyle.None;
+            top.style.display = bottom.style.display = keys.box.style.display = DisplayStyle.None;
             tint.style.opacity = 0;
             veil.style.opacity = 1;
         }
@@ -305,14 +360,16 @@ namespace Casino.Tycoon
 
             var b = scene.beats[beat];
             float words = Mathf.Clamp01(Mathf.Min((since - (beat == 0 ? .3f : .1f)) / .25f, (b.seconds - since) / .2f));
+            if (stopped) words = 1;
             talk.style.opacity = small.style.opacity = big.style.opacity = words;
-            hint.style.opacity = Mathf.Clamp01((clock - .8f) / .4f) * .7f;
+            keys.box.style.opacity = stopped ? 1 : Mathf.Clamp01((clock - .4f) / .3f);
 
             if (scene.police)
             {
                 float turn = Mathf.Repeat(clock * 1.6f, 1);
                 tint.style.backgroundColor = turn < .5f ? new Color(.9f, .1f, .15f) : new Color(.1f, .25f, 1);
                 tint.style.opacity = .16f * Mathf.Abs(Mathf.Sin(turn * 2 * Mathf.PI)) * open;
+                if (Settings.FewerFlashes) (tint.style.backgroundColor, tint.style.opacity) = (new Color(.1f, .25f, 1), .08f * open); // çakmaz
             }
             else tint.style.opacity = 0;
             if (scene.confetti) Rain();

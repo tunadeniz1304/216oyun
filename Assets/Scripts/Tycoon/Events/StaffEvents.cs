@@ -142,6 +142,16 @@ namespace Casino.Tycoon
         int taken;
 
         public override string Id => "3.2";
+        public override string Default => "ignore";
+        const int IgnoreLoyalty = -1;
+        public override StatChange[] Effects(string key) => key switch
+        {
+            "raise" => new[] { Loyalty(who, StaffEventTuning.RaiseLoyalty) },
+            "ignore" => new[] { Loyalty(who, IgnoreLoyalty) },
+            "police" => new[] { Change(Stat.Cash, taken) },
+            _ => None
+        };
+        public override string Note(string key) => key == "raise" ? RaiseEvent.RaiseNote(who.wage) : key == "police" ? "Dealer fired" : null;
         public override float Weight => 0; // yalnız çalınınca ya da F1'den
 
         Staff Staff => G.Find<Staff>();
@@ -175,9 +185,8 @@ namespace Casino.Tycoon
             taken = Trouble.Steal(who);
         }
 
-        public override string Fill(string text) => text.Replace("{name}", who.name).Replace("{cost}", Lang.Money(taken))
-            + (text == Text.Option("raise").label ? RaiseEvent.RaiseNote(who.wage) :
-               text == Text.Option("police").label ? $", get {Lang.Money(taken)} back" : "");
+        public override string Fill(string text) => text.Replace("{name}", who.name).Replace("{cost}", Lang.Money(taken));
+
         public override string WhyNot(string key) => key == "police" && !Trouble.Filmed(who) ? "" : null;
 
         public override Outcome Choose(string key)
@@ -187,7 +196,7 @@ namespace Casino.Tycoon
                 Staff.Raise(who, RaiseEvent.RaiseOf(who.wage));
                 Staff.AddLoyalty(who, StaffEventTuning.RaiseLoyalty);
             }
-            else if (key == "ignore") Staff.AddLoyalty(who, -1);
+            else if (key == "ignore") Staff.AddLoyalty(who, IgnoreLoyalty);
             else
             {
                 if (key == "police") G.Add(Stat.Cash, taken, "Recovered cash");
@@ -205,6 +214,7 @@ namespace Casino.Tycoon
         int taken;
 
         public override string Id => "3.3";
+        public override string Default => "warn";
         public override int MinTier => 2;
 
         Staff Staff => G.Find<Staff>();
@@ -263,6 +273,11 @@ namespace Casino.Tycoon
         Worker who;
 
         public override string Id => "3.4";
+        public override string Default => "back";
+        public override StatChange[] Effects(string key) => key == "back" ? new[]
+        {
+            Change(Stat.Reputation, -StaffEventTuning.RoughReputation), Change(Stat.Heat, StaffEventTuning.RoughHeat)
+        } : None;
         public override int MinTier => 2;
 
         Staff Staff => G.Find<Staff>();
@@ -300,6 +315,7 @@ namespace Casino.Tycoon
         Worker who;
 
         public override string Id => "3.5";
+        public override string Default => "refuse";
         public override int MinTier => 2;
         public override int Cooldown => 7;
 
@@ -324,8 +340,10 @@ namespace Casino.Tycoon
         public override string SpeakerName => who.name;
         public override Look MakeFace() => who.MakeLook();
         /// Ne işe yaradığı ve ne kadar sürdüğü düğmede yazsın.
-        public override string Fill(string text) => text.Replace("{name}", who.name)
-            + (text == Text.Option("give").label ? $", {Odds(1 - StaffEventTuning.PartsBreakdown)} fewer breakdowns for {StaffEventTuning.PartsNights} nights" : "");
+        public override string Fill(string text) => text.Replace("{name}", who.name);
+        public override string Note(string key) => key == "give"
+            ? $"{Odds(1 - StaffEventTuning.PartsBreakdown)} fewer breakdowns for {StaffEventTuning.PartsNights} nights" : null;
+
         public override int Cost(string key) =>
             key == "give" ? StaffEventTuning.ByTier(StaffEventTuning.Parts, G.Venue.tier) : 0;
 

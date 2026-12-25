@@ -59,7 +59,9 @@ namespace Casino.Tycoon
         class Man { public PersonBody body; public Vector3 from, to, tool; public float yaw; public Act act; }
 
         Game game;
-        VisualElement root, layer, dirt, dust, veil, top, bottom, hint;
+        VisualElement root, layer, dirt, dust, veil, top, bottom;
+        SceneKeys keys;
+        bool stopped;
         Label small, big;
         readonly List<Cloud> clouds = new(), puffs = new();
         readonly List<Man> men = new();
@@ -85,7 +87,6 @@ namespace Casino.Tycoon
             layer.styleSheets.Add(Resources.Load<StyleSheet>("UI/Hud"));
             layer.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/VenueIntro"));
             layer.style.unityFontDefinition = FontDefinition.FromFont(Resources.Load<Font>("UI/Inter-SemiBold"));
-            layer.RegisterCallback<ClickEvent>(_ => Skip());
             dirt = TycoonHud.Box("in-fill in-dirt", layer);
             dust = TycoonHud.Box("in-fill", layer);
             veil = TycoonHud.Box("in-fill in-veil", layer);
@@ -93,7 +94,7 @@ namespace Casino.Tycoon
             bottom = TycoonHud.Box("in-bar bottom", layer);
             bottom.Add(small = Hud.Text("", "in-small"));
             bottom.Add(big = Hud.Text("", "in-big"));
-            layer.Add(hint = Hud.Text("Click to skip", "in-skip"));
+            keys = new SceneKeys(layer, Stop, Skip);
 
             var dice = new System.Random(5);
             float R(float a, float b) => a + (float)dice.NextDouble() * (b - a);
@@ -154,8 +155,20 @@ namespace Casino.Tycoon
             layer.style.display = DisplayStyle.Flex;
             layer.pickingMode = PickingMode.Position;
             layer.BringToFront();
+            stopped = false;
+            keys.Show(false, false);
             Sfx.Play("door");
             Draw();
+        }
+
+        /// Duraklatır ya da sürdürür: Boşluk, Esc ya da köşedeki yazı (#670).
+        public void Stop()
+        {
+            if (Venue == null || Clock >= EndAt - FadeOut) return;
+            Sfx.Play("click");
+            stopped = !stopped;
+            keys.Show(stopped, false);
+            if (stopped) keys.box.style.opacity = 1;
         }
 
         /// Sahneyi hemen bitirir. Unvan yazısı görülmediyse kısa bir uyarıyla söylenir.
@@ -164,6 +177,7 @@ namespace Casino.Tycoon
             if (Venue == null || Clock >= EndAt - FadeOut) return;
             var title = Clock < DoneAt + .6f ? Venue.title : null;
             Sfx.Play("click");
+            stopped = false;
             Clean();
             Clock = EndAt - FadeOut;
             if (title != null) Hud.I.Toast("New title: " + title, true);
@@ -242,7 +256,9 @@ namespace Casino.Tycoon
             if (Game.I != game) { layer.RemoveFromHierarchy(); Destroy(gameObject); return; }
             if (Venue == null) return;
             var kb = Keyboard.current;
-            if (kb != null && (kb.escapeKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame)) Skip();
+            if (kb != null && kb.enterKey.wasPressedThisFrame) Skip();
+            else if (kb != null && (kb.escapeKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame)) Stop();
+            if (stopped) return;
             Clock += Mathf.Min(Time.unscaledDeltaTime, .05f);
             if (Clock >= EndAt) { End(); return; }
 
@@ -281,7 +297,7 @@ namespace Casino.Tycoon
             big.text = line;
             big.EnableInClassList("title", head != null);
             small.style.opacity = big.style.opacity = Mathf.Max(Bump(t, .25f, .6f, WorkAt - .3f, WorkAt), Bump(t, WorkAt, WorkAt + .3f, DoneAt - .4f, DoneAt), Bump(t, DoneAt + .25f, DoneAt + .7f, EndAt, EndAt + 1));
-            hint.style.opacity = Bump(t, .5f, .9f, EndAt - 1, EndAt - FadeOut) * .7f;
+            keys.box.style.opacity = Bump(t, .4f, .7f, EndAt - 1, EndAt - FadeOut);
 
             Frame(t);
         }

@@ -183,6 +183,13 @@ namespace Casino.Tycoon
     public class BrawlCard : CardEvent
     {
         public override string Id => "1.3";
+        public override string Default => "ban";
+        public override StatChange[] Effects(string key) => key switch
+        {
+            "police" => new[] { Change(Stat.Heat, HallTuning.PoliceHeat) },
+            "ban" => new[] { Change(Stat.Reputation, -HallTuning.BanReputation) },
+            _ => None
+        };
         public override float Weight => 0;
         public override bool Prepare() => !Unspoken;
 

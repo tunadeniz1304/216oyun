@@ -28,12 +28,15 @@ namespace Casino.Tycoon
         }
         void Start()
         {
+            doc.rootVisualElement.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/Large"));
             layer = TycoonHud.Box("root", doc.rootVisualElement);
             layer.styleSheets.Add(Resources.Load<StyleSheet>("UI/Hud"));
             layer.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/Core"));
             layer.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/Pause"));
             layer.style.unityFontDefinition = FontDefinition.FromFont(Resources.Load<Font>("UI/Inter-SemiBold"));
         }
+
+        void OnApplicationFocus(bool on) => Settings.Focus(on);
 
         // ---------- açma ve kapama ----------
         public void Open()
@@ -72,10 +75,9 @@ namespace Casino.Tycoon
         void FitText()
         {
             var now = doc.panelSettings;
-            float wide = doc.rootVisualElement?.layout.width * now.scale ?? 0;
-            if (!(wide > 0)) return; // ekran henüz ölçülmedi
-            float scale = Settings.TextScale(Lang.English, wide); // eski modlar Türkçedir
+            float scale = Settings.TextScale(Lang.English); // eski modlar Türkçedir
             if (Mathf.Abs(now.scale - scale) > .002f) now.scale = scale;
+            doc.rootVisualElement?.EnableInClassList("he-large", scale > 1); // Large.uss sığmayanı daraltır
         }
 
         void Update()
@@ -160,6 +162,9 @@ namespace Casino.Tycoon
         }
 
         // ---------- ayarlar ----------
+        enum Tab { Sound, Screen, Play }
+        Tab tab;
+
         void DrawSettings()
         {
             settings = true;
@@ -171,23 +176,77 @@ namespace Casino.Tycoon
             x.Add(new Icon(Ico.Close, 18));
             x.RegisterCallback<ClickEvent>(_ => { Sfx.Play("click"); Back(); });
 
-            int sound = Settings.Sound;
-            Stepper(p, "Sound", sound == 0 ? "Off" : sound * 100 / Settings.Loudest + "%", Turn(sound > 0, -1), Turn(sound < Settings.Loudest, 1));
-            System.Action Turn(bool can, int by) => !can ? null : () => { Settings.Step(by); Hud.I.ShowSound(); DrawSettings(); };
+            var tabs = TycoonHud.Box("tabs ps-tabs", p);
+            foreach (Tab t in System.Enum.GetValues(typeof(Tab)))
+            {
+                var to = t;
+                var b = Hud.Text(t.ToString(), "tab");
+                b.EnableInClassList("on", t == tab);
+                b.pickingMode = PickingMode.Position;
+                b.RegisterCallback<ClickEvent>(_ => { Sfx.Play("click"); tab = to; DrawSettings(); });
+                tabs.Add(b);
+            }
 
+            var scroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            scroll.AddToClassList("he-list");
+            scroll.AddToClassList("ps-list"); // sekme değişince pencerenin boyu oynamaz
+            p.Add(scroll);
+            var list = scroll.contentContainer;
+            if (tab == Tab.Sound) SoundTab(list);
+            else if (tab == Tab.Screen) ScreenTab(list);
+            else PlayTab(list);
+
+            TycoonHud.Box("end-row he-buttons", p).Add(Hud.Btn(Ico.Check, "Done", Back, null, "on"));
+        }
+
+        void SoundTab(VisualElement p)
+        {
+            Level("Everything", Settings.Sound, by => { Settings.Step(by); Hud.I.ShowSound(); });
+            Level("Tables & chips", Settings.Part(SoundPart.Tables), by => Part(SoundPart.Tables, by));
+            Level("Crowd & street", Settings.Part(SoundPart.Crowd), by => Part(SoundPart.Crowd, by));
+            Level("Warnings", Settings.Part(SoundPart.Warnings), by => Part(SoundPart.Warnings, by));
+            OnOff(p, "Mute in background", Settings.MuteInBackground, on => Settings.MuteInBackground = on);
+
+            void Level(string name, int now, System.Action<int> step) =>
+                Stepper(p, name, now == 0 ? "Off" : now * 100 / Settings.Loudest + "%", Turn(now > 0, -1, step), Turn(now < Settings.Loudest, 1, step));
+            System.Action Turn(bool can, int by, System.Action<int> step) => !can ? null : () => { step(by); DrawSettings(); };
+            // ayarlanan bölümün kendi sesi çalar: ne kısıldığı duyulur
+            static void Part(SoundPart part, int by) { Settings.SetPart(part, Settings.Part(part) + by); Sfx.Play(part == SoundPart.Tables ? "chip" : part == SoundPart.Crowd ? "glass" : "whistle"); }
+        }
+
+        void ScreenTab(VisualElement p)
+        {
             var row = Row(p, "Screen");
-            row.Add(Hud.Btn(null, "Full screen", () => Settings.FullScreen = true, null, Settings.FullScreen ? "ps-choice on" : "ps-choice"));
-            row.Add(Hud.Btn(null, "Window", () => Settings.FullScreen = false, null, Settings.FullScreen ? "ps-choice" : "ps-choice on"));
+            row.Add(Hud.Btn(null, "Full screen", () => Settings.FullScreen = true, null, Choice(Settings.FullScreen)));
+            row.Add(Hud.Btn(null, "Window", () => Settings.FullScreen = false, null, Choice(!Settings.FullScreen)));
 
             var now = Settings.Size;
             Stepper(p, "Resolution", $"{now.x} × {now.y}", Resize(Settings.Next(-1)), Resize(Settings.Next(1)));
             static System.Action Resize(Vector2Int? to) => to is { } size ? () => Settings.SetSize(size) : null;
 
+            var frames = Row(p, "Frames per second");
+            foreach (int n in Settings.FrameChoices)
+                frames.Add(Hud.Btn(null, n.ToString(), () => { Settings.Frames = n; DrawSettings(); }, null, "short " + Choice(Settings.Frames == n)));
+            OnOff(p, "Fewer flashes", Settings.FewerFlashes, on => Settings.FewerFlashes = on);
+            OnOff(p, "Fewer effects", Effects.Fewer, on => Effects.Fewer = on);
+        }
+
+        void PlayTab(VisualElement p)
+        {
             var text = Row(p, "Text size");
             foreach (TextSize size in System.Enum.GetValues(typeof(TextSize)))
-                text.Add(Hud.Btn(null, size.ToString(), () => { Settings.Text = size; DrawSettings(); }, null, Settings.Text == size ? "ps-choice on" : "ps-choice"));
+                text.Add(Hud.Btn(null, size.ToString(), () => { Settings.Text = size; DrawSettings(); }, null, Choice(Settings.Text == size)));
 
-            TycoonHud.Box("end-row he-buttons", p).Add(Hud.Btn(Ico.Check, "Done", Back, null, "on"));
+            var scenes = Row(p, "Story scenes");
+            scenes.Add(Hud.Btn(null, "Play on", () => { Settings.ScenesByHand = false; DrawSettings(); }, null, Choice(!Settings.ScenesByHand)));
+            scenes.Add(Hud.Btn(null, "Wait for me", () => { Settings.ScenesByHand = true; DrawSettings(); }, null, Choice(Settings.ScenesByHand)));
+        }
+
+        static string Choice(bool on) => on ? "ps-choice on" : "ps-choice";
+        void OnOff(VisualElement p, string name, bool now, System.Action<bool> set)
+        {
+            var r = Row(p, name);
+            foreach (bool on in new[] { false, true }) r.Add(Hud.Btn(null, on ? "On" : "Off", () => { set(on); DrawSettings(); }, null, "short " + Choice(now == on)));
         }
 
         static VisualElement Row(VisualElement p, string name)

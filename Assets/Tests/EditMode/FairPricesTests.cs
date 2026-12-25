@@ -42,13 +42,13 @@ namespace Casino.Tests
             Assert.IsTrue(events.Open("3.1"));
             return (events, who);
         }
-        static string Label(Events e, string key) => e.Card.choices.Single(c => c.key == key).label;
+        static string Label(Events e, string key) => e.Card.choices.Single(c => c.key == key).note;
 
         [Test] public void The_bonus_buys_quiet_nights()
         {
             var (events, who) = Asked();
             int cash = g.Cash, wage = who.wage;
-            StringAssert.Contains("(no new request for 6 nights)", Label(events, "bonus"));
+            StringAssert.Contains("No new request for 6 nights", Label(events, "bonus"));
             events.Pick("bonus");
             Assert.AreEqual(2, who.loyalty, "sadakati zam artırır (#645)");
             Assert.AreEqual(wage, who.wage, "maaş aynı kalır");
@@ -80,7 +80,7 @@ namespace Casino.Tests
             var seen = JsonUtility.FromJson<Events.Save>(JsonUtility.ToJson(events.Data)).seen.Single(s => s.id == "3.1");
             Assert.AreEqual(RaiseEvent.BonusRest, seen.rest);
             Assert.IsTrue(events.Open("3.1"), "F1'den yine açılır");
-            StringAssert.Contains("no new request for 10 nights", Label(events, "bonus"), "ikinci gelişte olağan bekleyiş de uzundur");
+            StringAssert.Contains("No new request for 10 nights", Label(events, "bonus"), "ikinci gelişte olağan bekleyiş de uzundur");
             events.Pick("refuse");
             Assert.AreEqual(0, events.Data.seen.Single(s => s.id == "3.1").rest);
         }
@@ -144,8 +144,8 @@ namespace Casino.Tests
             g = Make.Map(events, new CityNights());
             g.MoveIn(Make.Room(3), 0);
             Assert.IsNull(events.Try("9.6"));
-            Assert.AreEqual("Give the hotel a share (tourists +100%, it takes 20% of what they lose)", Label(events, "deal"));
-            Assert.AreEqual($"Free shuttle, {Lang.Money(CityTuning.Shuttle)} a night (tourists +80%)", Label(events, "shuttle"));
+            StringAssert.Contains("Tourists +100%. Hotel takes 20% of tourist losses", Label(events, "deal"));
+            StringAssert.Contains($"Tourists +80%. {Lang.Money(CityTuning.Shuttle)} a night", Label(events, "shuttle"));
         }
 
         /// Hangi yol daha çok bırakır? Pay seçilmişken geceler oynanır; servis aynı turistlerin %90'ını getirir. Artıysa servis kazandırır.

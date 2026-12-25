@@ -182,7 +182,7 @@ namespace Casino.Tests
 
             OpenCards(2, 10000, new Events(new PriceCutEvent()), new Rivals(), new Staff());
             Show("8.1");
-            string label = Choice("advertise").label;
+            string label = Choice("advertise").note;
             StringAssert.Contains("3 nights", label);
             StringAssert.Contains("+15%", label);
             StringAssert.Contains("-2", label);

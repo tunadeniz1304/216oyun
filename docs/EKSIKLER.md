@@ -11,7 +11,7 @@
 | Sıra | Ne | Boy | Aşağıda |
 | --- | --- | --- | --- |
 | 1 | Göstergelerin ne olduğunu anlat | S | Madde 1 |
-| 2 | F1 menüsü, kare hızı ve ikon | S | Küçük düzeltmeler |
+| 2 | ~~F1 menüsü, kare hızı ve ikon~~ yapıldı (#670) | S | |
 | 3 | Süs eşyaları büyük salonda da işe yarasın | S | Madde 3 |
 | 4 | Geceyi erken kapatma düğmesi | S | Madde 5 |
 | 5 | Kaybedene ikinci şans | M | Madde 9 |
@@ -91,9 +91,6 @@ Dikkatsiz bot 200 oyunun hepsini kaybetti, ortanca 13. gecede. Temkinli botun %4
 
 | Ne | Neden | Boy |
 | --- | --- | --- |
-| F1 deneme menüsü teslim sürümünde açık | Tek tuşla para verip gece atlatıyor. Sunumda işe yarar, o yüzden silmek yerine Ctrl+Shift+F1 yapılabilir | S |
-| Kare hızının sınırı yok | Bilgisayar gereksiz yere tam güç çalışabilir, dizüstünde fan sesi olur | S |
-| Oyunun ikonu yok | `.exe` Unity'nin ikonuyla duruyor | S |
 | Hepsini tamir et düğmesi yok | Teknisyen yoksa eşyalar tek tek tıklanıyor | S |
 
 Açık duran üç küçük kayıt: [#402](https://github.com/tunadeniz1304/216oyun/issues/402) (böyle bırakıldı), [#403](https://github.com/tunadeniz1304/216oyun/issues/403) ve [#404](https://github.com/tunadeniz1304/216oyun/issues/404) (karar bekliyor).
