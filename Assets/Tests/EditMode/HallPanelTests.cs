@@ -59,12 +59,13 @@ namespace Casino.Tests
         [Test] public void Ten_painted_tiles_say_exactly_what_left_the_cash_and_undo_lowers_it()
         {
             Hall();
+            int unit = Decor.FloorPrice(5, 2);
             Assert.AreEqual("Spent so far: " + Lang.Money(0), Decorating.Spent);
             for (int i = 0; i < 10; i++) { int x = i; world.Decorate(l => Decor.SetFloor(l, "", new[] { new Vector2Int(x, 0) }, 5, true)); Settle(); }
-            Assert.AreEqual(150, 500 - g.Cash);
+            Assert.AreEqual(10 * unit, 500 - g.Cash);
             Assert.AreEqual("Spent so far: " + Lang.Money(500 - g.Cash), Decorating.Spent);
             world.Undo(); Settle();
-            Assert.AreEqual(135, 500 - g.Cash);
+            Assert.AreEqual(9 * unit, 500 - g.Cash);
             Assert.AreEqual("Spent so far: " + Lang.Money(500 - g.Cash), Decorating.Spent);
         }
 

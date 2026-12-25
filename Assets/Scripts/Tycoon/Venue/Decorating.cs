@@ -79,13 +79,17 @@ namespace Casino.Tycoon
         static IEnumerable<WallSpot> Spots() => Paintable().Where(s => s.room == room && s.wall == wall && s.i >= Mathf.Min(from.x, to.x) && s.i <= Mathf.Max(from.x, to.x));
 
         // ---------- satın alma ----------
+        public const string WholeVenue = "*";
         static (int cost, int count) Set(LayoutData l, string whole, bool apply)
         {
+            if (whole == WholeVenue) return floor >= 0 ? Decor.SetAllFloors(l, floor, apply) : Decor.SetWalls(l, Paintable().ToList(), color, apply);
             if (whole == null) return floor >= 0 ? Decor.SetFloor(l, room, Cells().ToList(), floor, apply) : Decor.SetWalls(l, Spots().ToList(), color, apply);
             return floor >= 0 ? Decor.SetFloor(l, whole, Decor.AllCells(Decor.Areas(l).First(a => a.room == whole).area), floor, apply) : Decor.SetWalls(l, Paintable().Where(s => s.room == whole).ToList(), color, apply);
         }
         /// Seçili zemin ya da renk bütün odaya kaça gelir?
         public static int WholePrice(string whole) => On ? Set(W.data, whole, false).cost : 0;
+        public static int WholeVenuePrice() => WholePrice(WholeVenue);
+        public static bool BuyWholeVenue() => Buy(WholeVenue);
 
         /// whole null: gösterilen yer. Alınamadıysa hiçbir şey değişmez.
         public static bool Buy(string whole = null)
@@ -144,6 +148,17 @@ namespace Casino.Tycoon
             G.Add(Stat.Cash, Do(W.data, false), "Dev menu");
             W.Decorate(l => Do(l, true));
         }
-        public override void Dev(DevMenu m) => m.Button("Three floors and two wall colors", () => { if (GameMode.Building) Sample(); else Hud.I.Toast("Only by day"); });
+        public override void Dev(DevMenu m)
+        {
+            m.Button("Three floors and two wall colors", () => { if (GameMode.Building) Sample(); else Hud.I.Toast("Only by day"); });
+            m.Row("Decor price scale", () => "x" + VenueNumbers.DecorScaleOf(G.Venue?.tier ?? 1).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture));
+            m.Button("Apply marble floor to whole venue", () =>
+            {
+                if (!GameMode.Building) { Hud.I.Toast("Only by day"); return; }
+                int cost = Decor.SetAllFloors(W.data, 5, false).cost;
+                G.Add(Stat.Cash, cost, "Dev menu");
+                W.Decorate(l => Decor.SetAllFloors(l, 5, true));
+            });
+        }
     }
 }

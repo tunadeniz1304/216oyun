@@ -4,17 +4,38 @@
 .vs-body { flex-shrink: 0; flex-direction: row; width: 1130px; margin-top: 4px; }
 
 .vs-values { width: 440px; margin-right: 20px; }
-.vs-value { flex-shrink: 0; min-height: 116px; margin-bottom: 5px; padding: 9px 16px 8px 16px; border-radius: 12px; background-color: #DCE3EA; }
+.vs-value { flex-shrink: 0; min-height: 98px; margin-bottom: 5px; padding: 7px 14px 7px 14px; border-radius: 12px; background-color: #DCE3EA; }
 .vs-head { flex-direction: row; justify-content: space-between; align-items: center; }
+.vs-title { flex-direction: row; align-items: center; flex-shrink: 1; }
 .vs-name { font-size: 23px; margin: 0; padding: 0; color: #1F2D3B; }
 .vs-total { font-size: 32px; margin: 0; padding: 0; color: #1F2D3B; }
+.vs-badge { width: 34px; height: 34px; flex-shrink: 0; margin-right: 10px; border-radius: 9px; align-items: center; justify-content: center; background-color: #2E4257; color: #FFFFFF; -unity-background-image-tint-color: #FFFFFF; }
+.vs-pill { flex-shrink: 0; flex-direction: row; align-items: center; justify-content: center; min-height: 36px; padding: 2px 12px; border-radius: 10px; background-color: #2E4257; }
+.vs-pill .vs-total { color: #FFFFFF; font-size: 24px; }
+.vs-badge.appeal, .vs-pill.appeal { background-color: #9A5A10; }
+.vs-badge.comfort, .vs-pill.comfort { background-color: #1D6B40; }
+.vs-badge.capacity, .vs-pill.capacity { background-color: #2A5885; }
+.vs-badge.security, .vs-pill.security { background-color: #2E4257; }
+.vs-badge.privacy, .vs-pill.privacy { background-color: #5B3875; }
+.vs-badge.style, .vs-pill.style { background-color: #8C5A0B; }
+.vs-style-card { border-width: 2px; border-color: #BFA56F; }
 .vs-about { font-size: 18px; margin: 0; padding: 0; color: #3C4B5A; white-space: normal; }
 .vs-from { font-size: 18px; margin: 4px 0 0 0; padding: 0; color: #4F6072; white-space: normal; }
 
 .vs-works { flex-grow: 1; flex-basis: 0; }
+.vs-works-head { flex-direction: row; justify-content: space-between; align-items: center; min-height: 38px; margin-bottom: 5px; }
+.vs-works-sum { font-size: 18px; margin: 0; padding: 0; color: #1F2D3B; }
+.btn.vs-toggle { height: 38px; margin: 0; padding: 0 14px; background-color: #E3E9EF; border-color: #B7C3CF; border-bottom-color: #9AA9B8; color: #1F2D3B; }
+.btn.vs-toggle:hover { background-color: #D6DEE7; border-color: #9AA9B8; }
+.btn.vs-toggle .hint-text { font-size: 18px; color: #1F2D3B; }
 .vs-work { flex-direction: row; align-items: stretch; flex-shrink: 0; min-height: 116px; margin-bottom: 5px; border-radius: 12px; border-width: 2px; border-color: #DCE2E8; background-color: #FAFBFC; }
 .vs-work:hover { border-color: #B7C3CF; background-color: #FFFFFF; }
 .vs-work.done { border-color: #8CC9A4; }
+.vs-work.compact { min-height: 56px; align-items: center; padding: 0 10px 0 14px; }
+.vs-work.compact .vs-name { font-size: 20px; }
+.vs-work.compact .vs-gain { font-size: 18px; margin: 0 0 0 8px; padding: 2px 8px; }
+.vs-work.compact .vs-done { font-size: 18px; margin: 0; padding: 4px 16px; }
+.vs-spacer { flex-grow: 1; }
 .vs-text { flex-grow: 1; flex-basis: 0; padding: 10px 0 8px 16px; justify-content: center; }
 .vs-line { flex-direction: row; align-items: center; margin-bottom: 3px; }
 .vs-gain { font-size: 18px; margin: 0 0 0 10px; padding: 2px 10px; border-radius: 8px; background-color: #DDF1E4; color: #1D6B40; }
@@ -28,6 +49,8 @@
 .btn.vs-buy:hover { background-color: #2A8450; border-color: #7CCB9B; }
 .btn.vs-buy.ask { background-color: #A35F10; border-color: #E8A54E; border-bottom-color: #8A5210; }
 .btn.vs-buy.off { opacity: 1; background-color: #66758A; border-color: #A9B4BE; border-bottom-color: #5B6B7B; }
+.btn.vs-buy.compact { width: 168px; height: 40px; margin: 0; }
+.vs-buy.compact .hint-text { font-size: 18px; }
 
 .vs-note { font-size: 18px; margin: 0 2px; padding: 0; color: #4F6072; white-space: normal; }
 

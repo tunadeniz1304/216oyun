@@ -142,6 +142,7 @@ namespace Casino.Tycoon
             ? $"+{Odds(CityTuning.InterviewDemand - 1)} guests, next {CityTuning.InterviewNights} nights" : null;
         public override int MinTier => 2;
         public override int Cooldown => 8;
+        public override float Weight => VenueStats.StyleFactor(G);
 
         public override int Cost(string key) => key == "silence" ? StaffEventTuning.ByTier(CityTuning.Hush, G.Venue.tier) : 0;
 
