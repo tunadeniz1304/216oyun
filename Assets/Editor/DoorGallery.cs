@@ -18,7 +18,7 @@ namespace Casino.EditorTools
         static Game G => Game.I;
         static VisualElement Door => Root.Q(className: "he-bottom").Q(className: "open");
         static string Line => Door.Q<Label>(className: "open-sub").text;
-        const string NoCash = "You have no cash to pay winners";
+        static string NoCash => $"You have no cash to pay winners. Costs {Lang.Money(G.Find<Costs>().Tonight)}";
 
         static IEnumerator Walk()
         {
@@ -67,7 +67,7 @@ namespace Casino.EditorTools
             for (var e = All("heat_tip"); e.MoveNext();) yield return e.Current;
             using (var leave = PointerLeaveEvent.GetPooled()) { leave.target = gauge; gauge.SendEvent(leave); }
             G.Core.night = night; G.Set(Stat.Heat, 0, "Test"); G.Set(Stat.Cash, 300, "Test"); yield return 15;
-            Check(Line.StartsWith("Your cash cannot cover a $"), $"büyük kazanç: {Line}");
+            Check(Line.StartsWith("Low cash: biggest win $") && Line.Contains(", you have $300. Costs $"), $"büyük kazanç: {Line}");
             for (var e = All("win"); e.MoveNext();) yield return e.Current;
 
             // ---------- boş kasa: önce sorar, sonra açar ----------
