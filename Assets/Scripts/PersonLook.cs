@@ -154,12 +154,37 @@ namespace Casino
 
         public static (Mesh mesh, int[] subs) Get(string key, System.Action<MeshKit> make) { if (cache.TryGetValue(key, out var c) && c.Item1) return c; var k = new MeshKit(); make(k); var m = k.ToMesh(key, out var s); return cache[key] = (m, s); }
 
+        /// Kalabalığın yüz oranları (#607): çene ve elmacık genişliği (pay), burun boyu (kat), göz aralığı (metre), kaş eğimi (derece), ağız genişliği (kat). İlki #443'ün yüzü.
+        public readonly struct FaceShape
+        {
+            public readonly float jaw, cheek, nose, gap, brow, mouth;
+            public FaceShape(float jaw, float cheek, float nose, float gap, float brow, float mouth) => (this.jaw, this.cheek, this.nose, this.gap, this.brow, this.mouth) = (jaw, cheek, nose, gap, brow, mouth);
+        }
+        public static readonly FaceShape[] Faces =
+        {
+            new(0, 0, 1, 0, 0, 1), new(.08f, .01f, 1.1f, .005f, 6, 1.28f), new(-.075f, .015f, 1.5f, -.007f, -8, .8f), new(.03f, .05f, .68f, .009f, 3, 1.12f),
+            new(-.05f, 0, .74f, .011f, -5, .74f), new(.055f, 0, 1.7f, -.006f, 9, 1), new(-.03f, .045f, 1.25f, .007f, -10, 1.36f), new(.09f, .03f, .85f, -.009f, -3, .78f),
+        };
+        /// Yüzü görünüşün kendisi seçer (Look.Key'in FNV özeti, gövdeninkinden ayrı): fazladan zar atılmaz, aynı kişi hep aynı yüzle gelir. Eski modlar, personel ve adı olanlar ilk yüzü taşır.
+        public static int FaceOf(Look l)
+        {
+            if (l.build == Build.None || l.role != Role.Guest) return 0;
+            uint h = 2166136261; foreach (char c in l.Key) h = (h ^ c) * 16777619; h = (h ^ h >> 13) * 1540483477; h ^= h >> 16;
+            return (int)(h % (uint)Faces.Length);
+        }
+        /// Çene ve elmacığın başı (sakalı da) yana ne kadar açtığı.
+        static float Widen(FaceShape f, float yaw, float pitch)
+        {
+            float ay = Abs(yaw);
+            return f.jaw * Smooth(6, -28, pitch) * Smooth(22, 58, ay) * Smooth(135, 95, ay) + f.cheek * Smooth(-22, -4, pitch) * Smooth(24, 8, pitch) * Smooth(20, 48, ay) * Smooth(100, 70, ay);
+        }
+
         static float Smooth(float a, float b, float x) { float t = Clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); }
 
         public static void Head(MeshKit k, Look l) => Head(k, l, MoodFace.Neutral);
         public static void Head(MeshKit k, Look l, MoodFace face)
         {
-            var c = V(0, .2f, 0); var r = V(.205f, .2f, .19f);
+            var c = V(0, .2f, 0); var r = V(.205f, .2f, .19f); var shape = Faces[FaceOf(l)];
             bool crowd = l.build != Build.None; Pal brow = l.style == Hair.Bald && !l.Elder ? Pal.Hair2 : l.hair;
             // Eski modlar ve adı olan karakterlerin normal ifadesi birebir korunur.
             if (!crowd && face == MoodFace.Neutral)
@@ -185,7 +210,7 @@ namespace Casino
                     float cheek = Smooth(-12, 4, pitch) * Smooth(20, 6, pitch) * Smooth(20, 44, ay) * Smooth(72, 48, ay);
                     float socket = Smooth(-4, 6, pitch) * Smooth(18, 10, pitch) * Smooth(10, 22, ay) * Smooth(42, 28, ay);
                     float browRidge = Smooth(12, 22, pitch) * Smooth(36, 26, pitch) * Smooth(46, 18, ay);
-                    return 1f - .085f * jawNarrow + .038f * chinOut + .024f * cheek - .022f * socket + .018f * browRidge;
+                    return 1f - .085f * jawNarrow + .038f * chinOut + .024f * cheek - .022f * socket + .018f * browRidge + Widen(shape, yaw, pitch);
                 }, 32, 24);
                 // Kulaklar: dış kepçe ve iç kıvrım
                 for (int e = -1; e <= 1; e += 2)
@@ -194,10 +219,11 @@ namespace Casino
                     k.Ellipsoid(V(e * .206f, .186f, -.002f), V(.011f, .025f, .016f), Pal.Blush, 8, 6);
                 }
                 // Belirgin profil burun: köprü + uç
-                k.Push(V(0, .184f, .191f), Quaternion.Euler(-14, 0, 0)); k.Box(Vector3.zero, V(.022f, .042f, .022f), l.skin, .009f); k.Pop();
-                k.Ellipsoid(V(0, .163f, .201f), V(.02f, .016f, .018f), l.skin, 10, 8);
+                float longer = shape.nose - 1, broad = 1 - longer * .45f; // kısa burun yayvan, uzun burun ince ve sivri
+                k.Push(V(0, .184f - longer * .004f, .191f + longer * .005f), Quaternion.Euler(-14 - longer * 9, 0, 0)); k.Box(Vector3.zero, V(.022f * broad, .042f * (1 + longer * .35f), .022f), l.skin, .009f); k.Pop();
+                k.Ellipsoid(V(0, .163f - longer * .011f, .201f + longer * .017f), V(.02f * broad, .016f, .018f * (1 + longer * .5f)), l.skin, 10, 8);
                 // İfadeye göre değişen göz, kaş, yanak ve ağız
-                FaceParts(k, l, c, r, brow, face);
+                FaceParts(k, l, c, r, brow, face, shape);
             }
             bool cap = l.role == Role.Guard || l.hat is not (Hat.None or Hat.Visor);
             if (l.style != Hair.Bald) HairShell(k, l, c, r, cap);
@@ -210,14 +236,16 @@ namespace Casino
             }
             NewHat(k, l);
             if (l.Has(Gear.Earpiece)) Earpiece(k, l);
-            if (l.beard) k.Ellipsoid(c, r, (_, _) => l.hair, (y, p) => { float t = Smooth(-20, -30, p + 14 * Cos(y * 1.6f * Deg2Rad)) * Smooth(108, 92, Abs(y)); return Lerp(.86f, 1.045f, t); }, 28, 20);
+            if (l.beard) k.Ellipsoid(c, r, (_, _) => l.hair, (y, p) => { float t = Smooth(-20, -30, p + 14 * Cos(y * 1.6f * Deg2Rad)) * Smooth(108, 92, Abs(y)); return Lerp(.86f, 1.045f, t) + t * Widen(shape, y, p); }, 28, 20);
             if (l.role == Role.Guard) { k.Lathe(new[] { P(.2f, .27f), P(.212f, .29f), P(.21f, .335f), P(.25f, .39f), P(.235f, .425f), P(.12f, .445f), P(0, .45f) }, 24, (i, _) => i < 2 ? Pal.Black : Pal.Navy, 1, .97f, 40); k.Push(V(0, .285f, .19f), Quaternion.Euler(14, 0, 0)); k.Slab(MeshKit.RoundRect(.25f, .16f, .075f, 5), -.008f, .008f, Pal.Black, .005f); k.Pop(); k.Ellipsoid(V(0, .365f, .222f), V(.024f, .028f, .01f), Pal.Gold, 10, 8); }
             if (l.glasses || (l.role == Role.Guard && l.hair == Pal.Hair6)) { for (int e = -1; e <= 1; e += 2) { k.Push(V(e * .076f, .198f, .186f), Quaternion.Euler(0, e * 14, 0)); k.Box(Vector3.zero, V(.09f, .056f, .016f), Pal.Black, .008f); k.Pop(); k.Rod(V(e * .118f, .205f, .172f), V(e * .206f, .2f, .02f), .006f, Pal.Black, 5); } k.Rod(V(-.03f, .205f, .196f), V(.03f, .205f, .196f), .006f, Pal.Black, 5); }
         }
 
         /// Göz, kaş, yanak ve ağzı duyguya göre çizer.
-        static void FaceParts(MeshKit k, Look l, Vector3 c, Vector3 r, Pal brow, MoodFace face)
+        static void FaceParts(MeshKit k, Look l, Vector3 c, Vector3 r, Pal brow, MoodFace face, FaceShape shape)
         {
+            // göz aralığı değişince göz yüzün eğrisini izler; duygulu yüzde kaş eğiminin yarısı kalır ki duygu okunsun
+            float gap = shape.gap, back = -gap * .4f, tilt = face == MoodFace.Neutral ? shape.brow : shape.brow * .5f;
             float browY = face switch { MoodFace.Happy => .268f, MoodFace.Sad => .256f, MoodFace.Angry => .236f, _ => .25f };
             float browRoll = face switch { MoodFace.Happy => -14f, MoodFace.Sad => 18f, MoodFace.Angry => -25f, _ => -7f };
             float eyeH = face switch { MoodFace.Happy => .02f, MoodFace.Angry => .019f, _ => .027f };
@@ -225,29 +253,29 @@ namespace Casino
             for (int e = -1; e <= 1; e += 2)
             {
                 // Göz akı, koyu iris ve üst göz kapağı
-                k.Ellipsoid(V(e * .071f, eyeY, .171f), V(.027f, eyeH, .012f), Pal.White, 12, 8);
-                k.Ellipsoid(V(e * .069f, eyeY + (face == MoodFace.Sad ? -.003f : 0f), .18f), V(.016f, eyeH * .82f, .009f), Pal.Eye, 12, 8);
-                k.Ellipsoid(V(e * .064f, eyeY + .008f, .187f), V(.0055f, .0065f, .004f), Pal.White, 8, 6);
+                k.Ellipsoid(V(e * (.071f + gap), eyeY, .171f + back), V(.027f, eyeH, .012f), Pal.White, 12, 8);
+                k.Ellipsoid(V(e * (.069f + gap), eyeY + (face == MoodFace.Sad ? -.003f : 0f), .18f + back), V(.016f, eyeH * .82f, .009f), Pal.Eye, 12, 8);
+                k.Ellipsoid(V(e * (.064f + gap), eyeY + .008f, .187f + back), V(.0055f, .0065f, .004f), Pal.White, 8, 6);
                 // İfadeye göre üst göz kapağı eğimi
                 float lidRoll = face switch { MoodFace.Happy => -10f, MoodFace.Sad => 15f, MoodFace.Angry => -22f, _ => -4f };
-                k.Push(V(e * .071f, eyeY + eyeH * .82f, .177f), Quaternion.Euler(-8, e * 18, e * lidRoll));
+                k.Push(V(e * (.071f + gap), eyeY + eyeH * .82f, .177f + back), Quaternion.Euler(-8, e * 18, e * lidRoll));
                 k.Box(Vector3.zero, V(.056f, .009f, .012f), l.skin, .004f);
                 k.Pop();
                 // Kaş
-                k.Push(V(e * .076f, browY, .177f), Quaternion.Euler(-12, e * 22, e * browRoll));
+                k.Push(V(e * (.076f + gap), browY, .177f + back), Quaternion.Euler(-12, e * 22, e * (browRoll + tilt)));
                 k.Box(Vector3.zero, V(.068f, .021f, .018f), brow, .008f);
                 k.Pop();
                 // Yanak
                 k.Ellipsoid(V(e * .115f, face == MoodFace.Happy ? .156f : .146f, .148f), V(.026f, .016f, .008f), Pal.Blush, 10, 6);
             }
-            Mouth(k, c, r, face);
+            Mouth(k, c, r, face, shape.mouth);
         }
 
         /// Yüzün yüzeyine oturan ağız: ifadeye göre gülümseme, sevinç, somurtma veya öfke.
-        static void Mouth(MeshKit k, Vector3 c, Vector3 r, MoodFace face)
+        static void Mouth(MeshKit k, Vector3 c, Vector3 r, MoodFace face, float wide)
         {
             var path = new Vector3[7];
-            float halfW = face switch { MoodFace.Happy => .046f, MoodFace.Angry => .042f, MoodFace.Sad => .038f, _ => .034f };
+            float halfW = face switch { MoodFace.Happy => .046f, MoodFace.Angry => .042f, MoodFace.Sad => .038f, _ => .034f } * wide;
             float baseY = face switch { MoodFace.Happy => .116f, MoodFace.Sad => .112f, MoodFace.Angry => .114f, _ => .109f };
             float curve = face switch { MoodFace.Happy => .02f, MoodFace.Sad => -.016f, MoodFace.Angry => -.007f, _ => .011f };
             float thick = face switch { MoodFace.Happy => .0085f, MoodFace.Angry => .0085f, _ => .0065f };
@@ -263,7 +291,7 @@ namespace Casino
                 var teeth = new Vector3[5];
                 for (int i = 0; i < 5; i++)
                 {
-                    float u = (i - 2) / 2f, x = u * .03f, y = .124f + .006f * u * u, a = x / r.x, b = (y - c.y) / r.y;
+                    float u = (i - 2) / 2f, x = u * .03f * wide, y = .124f + .006f * u * u, a = x / r.x, b = (y - c.y) / r.y;
                     teeth[i] = V(x, y, r.z * Sqrt(Max(.01f, 1 - a * a - b * b)) + .003f);
                 }
                 k.Tube(teeth, .0045f, Pal.White, 6);
@@ -272,7 +300,7 @@ namespace Casino
             {
                 // Öfkede sıkılı diş çizgisi
                 k.Push(V(0, .112f, .178f), Quaternion.Euler(14, 0, 0));
-                k.Box(Vector3.zero, V(.042f, .007f, .008f), Pal.White, .002f);
+                k.Box(Vector3.zero, V(.042f * wide, .007f, .008f), Pal.White, .002f);
                 k.Pop();
             }
         }
