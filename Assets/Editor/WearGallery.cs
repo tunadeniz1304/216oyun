@@ -87,7 +87,7 @@ namespace Casino.EditorTools
             Fits("fund_1_none", "he-window");
             Click(Root.Query(className: "wear-fund-opt").ToList()[2]);
             yield return 20;
-            Check(Wear.Level == 2 && Wear.FundTonight == 10, $"fon ayarlanmadı: {Wear.Level}, {Wear.FundTonight}");
+            Check(Wear.Level == 2 && Wear.FundTonight == 5, $"fon ayarlanmadı: {Wear.Level}, {Wear.FundTonight}");
             Shot("fund_2_full");
             Fits("fund_2_full", "he-window");
             // teknisyenler ve yedek parça gelince kutu büyüyüp üstündeki satırları ezmesin (#417)

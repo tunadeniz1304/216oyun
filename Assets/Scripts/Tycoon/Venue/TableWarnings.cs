@@ -14,6 +14,20 @@ namespace Casino.Tycoon
         public override string AskFirst() => G.Venue != null && !G.Venue.hall.items.Exists(IsGame) ? "No game tables yet" : null;
         static bool IsGame(ItemData d) => HouseEdge.Of(d.type) != null;
 
+        /// Son çalışan oyun masası/makinesi silinemez: onsuz para kazanılmaz (Costs.IsLastGame kuralı).
+        public const string LastGame = "Keep at least one working game";
+        /// Bu gece oynanabilir mi? Krupiye tutmak bedavadır; bozuk ya da elektriksiz makineyi açmak ise para ister (Costs.Runs ile aynı).
+        static bool Runs(Game g, ItemData d) => HouseEdge.Of(d.type) != null && (Staff.NeedsDealer(d) ? !Wear.IsBroken(d) : g.OutOfUse(d) == null);
+        /// Salondaki tek çalışan oyun bu mu?
+        public static bool IsLastGame(ItemData d, LayoutData hall = null)
+        {
+            if (d == null || Game.I is not { } g) return false;
+            hall ??= g.Venue?.hall;
+            return hall != null && Runs(g, d) && !hall.items.Exists(i => i.id != d.id && Runs(g, i));
+        }
+        /// Silinmesine engel varsa kısa İngilizce neden, yoksa null. Eski modlarda engel yoktur.
+        public static string WhyNotDelete(ItemData d, LayoutData hall = null) => GameMode.HouseEdge && IsLastGame(d, hall) ? LastGame : null;
+
         /// Müşteri bu oyunun hiçbir yerine ulaşamıyorsa uyarı, yoksa null. Salon yoksa bilinmez, null.
         public string Warning(ItemData d)
         {
