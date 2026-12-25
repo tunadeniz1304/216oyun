@@ -128,14 +128,56 @@ namespace Casino
         Vector2 At(Vector3 w) { var sp = IsoCamera.I.cam.WorldToScreenPoint(w); return RuntimePanelUtils.ScreenToPanel(ui.panel, new Vector2(sp.x, Screen.height - sp.y)); }
         void Put(VisualElement e, Vector3 w) { var p = At(w); e.style.left = p.x; e.style.top = p.y; }
 
+        // ---------- House Edge: üst çubuğun altında kalan işaretler (#590) ----------
+        /// Balonun, işaret ettiği noktanın üstünde kapladığı en ve boy (Hud.uss, .bubble-in) ve çubukla arasındaki boşluk.
+        const float PinWide = 42, PinHigh = 50, BarGap = 8, Dodge = 70;
+        VisualElement bar; readonly List<Rect> pinSpots = new(), textSpots = new(); readonly List<(Float f, Vector2 p)> rising = new();
+        /// İşaretlerin çıkabildiği en üst yer: görünen üst çubuğun altı, çubuk yoksa ekranın kenarı.
+        float Ceiling()
+        {
+            if (bar?.panel == null) bar = ui.panel.visualTree.Q(className: "he-stat")?.parent;
+            return bar != null && bar.resolvedStyle.display != DisplayStyle.None && bar.parent.resolvedStyle.display != DisplayStyle.None && bar.worldBound.height > 0 ? bar.worldBound.yMax + BarGap : 0;
+        }
+        /// bottom: işaretin alt kenarı. Ekranın üstünden bütünüyle çıkmış olan orada kalır, yoksa görünmeyen masaların yazıları kenara dizilirdi.
+        public static float Under(float ceiling, float bottom, float high) => bottom <= 0 ? bottom : Mathf.Max(bottom, ceiling + high);
+        /// Gelir yazısının yeri: öbür yazıların altına kayar, yakında boşluk varsa balonlardan da kaçar.
+        public static Rect Clear(Rect want, List<Rect> texts, List<Rect> pins)
+        {
+            static Rect Slide(Rect r, List<Rect> a, List<Rect> b)
+            {
+                for (int turn = 0; turn < 12; turn++)
+                {
+                    float y = r.y; foreach (var o in a) if (o.Overlaps(r)) r.y = o.yMax; if (b != null) foreach (var o in b) if (o.Overlaps(r)) r.y = o.yMax; if (r.y == y) break;
+                }
+                return r;
+            }
+            var all = Slide(want, texts, pins); return all.y - want.y <= Dodge ? all : Slide(want, texts, null);
+        }
+        void PutPin(Pin p, float ceiling)
+        {
+            var at = At(p.at.position + Vector3.up * p.y); at.y = Under(ceiling, at.y, PinHigh); p.e.style.left = at.x; p.e.style.top = at.y; pinSpots.Add(new Rect(at.x - PinWide / 2, at.y - PinHigh, PinWide, PinHigh));
+        }
+        void PutTexts(float ceiling)
+        {
+            rising.Sort((a, b) => a.p.y.CompareTo(b.p.y)); textSpots.Clear(); foreach (var (f, p) in rising)
+            {
+                float wide = f.e.layout.width, high = f.e.layout.height; if (!(wide > 0)) { f.e.style.opacity = 0; continue; } // ilk karede boyu daha belli değil, yerleşince görünür
+                float bottom = Under(ceiling, p.y, high); var spot = new Rect(p.x - wide / 2, bottom - high, wide, high); if (bottom > 0) { spot = Clear(spot, textSpots, pinSpots); textSpots.Add(spot); }
+                f.e.style.left = p.x; f.e.style.top = spot.yMax;
+            }
+            rising.Clear();
+        }
+
         void LateUpdate()
         {
             if (ui?.panel == null) return; float now = Time.unscaledTime; if (cur is { whisper: true } && now > whisperEnd) Next(); if (!GameMode.Playing) return;
             if (Story.On) { float c = S.Cash; cashShown = Mathf.Abs(c - cashShown) < 1 ? c : Mathf.Lerp(cashShown, c, 1 - Mathf.Exp(-9 * Time.unscaledDeltaTime)); cash.text = Economy.Money(cashShown); cash.style.color = cashShown < 0 ? Bad : new Color(.12f, .18f, .23f); cashFill.style.width = Length.Percent(Mathf.Clamp01(cashShown / (Story.Rise ? Economy.RiseDebt : Economy.Goal)) * 100); trustFill.style.width = Length.Percent(S.d.trust); heatFill.style.width = Length.Percent(Mathf.Min(100, S.d.heat)); bool dark = S.phase is Story.Phase.Night or Story.Phase.Closing; nightName.text = dark ? S.d.night + ". GECE" : "GECE"; night.text = dark ? S.ClockText : S.d.night + " / " + Economy.Nights; if (S.phase == Story.Phase.Day) openSub.text = $"~{S.Expected} misafir, gider {Economy.Money(S.NightCost())}"; }
-            for (int i = pins.Count - 1; i >= 0; i--) { var p = pins[i]; if (!p.at || now > p.until) { p.e.RemoveFromHierarchy(); pins.RemoveAt(i); } else Put(p.e, p.at.position + Vector3.up * p.y); }
+            bool edge = GameMode.HouseEdge; float ceiling = edge && pins.Count + floats.Count + gains.Count > 0 ? Ceiling() : 0; pinSpots.Clear();
+            for (int i = pins.Count - 1; i >= 0; i--) { var p = pins[i]; if (!p.at || now > p.until) { p.e.RemoveFromHierarchy(); pins.RemoveAt(i); } else if (edge) PutPin(p, ceiling); else Put(p.e, p.at.position + Vector3.up * p.y); }
             for (int i = badges.Count - 1; i >= 0; i--) { var p = badges[i]; if (!p.at) { p.e.RemoveFromHierarchy(); badges.RemoveAt(i); } else Put(p.e, p.at.position + Vector3.up * p.y); }
             due.Clear(); foreach (var g in gains) if (now > g.Value.at) due.Add(g.Key); foreach (var k in due) { Pop(k, gains[k].sum); gains.Remove(k); }
-            for (int i = floats.Count - 1; i >= 0; i--) { var f = floats[i]; f.t += Time.unscaledDeltaTime / 1.5f; if (f.t >= 1) { f.e.RemoveFromHierarchy(); floats.RemoveAt(i); continue; } Put(f.e, f.at + Vector3.up * (1 - (1 - f.t) * (1 - f.t)) * .7f); f.e.style.opacity = Mathf.Clamp01((1 - f.t) * 3); }
+            for (int i = floats.Count - 1; i >= 0; i--) { var f = floats[i]; f.t += Time.unscaledDeltaTime / 1.5f; if (f.t >= 1) { f.e.RemoveFromHierarchy(); floats.RemoveAt(i); continue; } var up = f.at + Vector3.up * (1 - (1 - f.t) * (1 - f.t)) * .7f; if (edge) rising.Add((f, At(up))); else Put(f.e, up); f.e.style.opacity = Mathf.Clamp01((1 - f.t) * 3); }
+            if (edge) PutTexts(ceiling);
             if (!Story.On) return; // buradan sonrası eski modların kartları
             var (wt, wv, wy) = S.Watch; bool sus = wt && wv > .02f; Show(meter, sus); if (sus) { Put(meter, wt.position + Vector3.up * wy); meter.BringToFront(); meterFill.style.width = Length.Percent(wv * 100); }
             light?.EnableInClassList("alert", !Story.Dark && Street.I.Police && Street.I.Z > -Street.Zone && Street.I.Z < 9 && Mathf.Repeat(now * 2.6f, 1) < .5f);
