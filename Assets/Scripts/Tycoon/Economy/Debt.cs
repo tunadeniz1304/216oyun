@@ -230,10 +230,18 @@ namespace Casino.Tycoon
             loan.misses++;
             loan.free = 0;
             loan.missedAt = G.Night;
-            if (l == Lender.Bank) Data.score = Mathf.Clamp(Data.score + DebtNumbers.Missed, 0, 100);
+            string score = l == Lender.Bank && Scored(DebtNumbers.Missed) ? $" Credit score {Data.score} of 100." : "";
             string who = l == Lender.Bank ? "the bank" : "Rıza";
             report.notes.Add($"{MissedNote}: {who}, {loan.misses} of {DebtNumbers.Misses}."
-                + (loan.misses >= DebtNumbers.Misses ? " They come in the morning." : ""));
+                + (loan.misses >= DebtNumbers.Misses ? " They come in the morning." : "") + score);
+        }
+
+        /// Kredi notu değişir. false: zaten uçtaydı. Yeni not gece raporuna yazılır (#591).
+        bool Scored(int change)
+        {
+            int old = Data.score;
+            Data.score = Mathf.Clamp(old + change, 0, 100);
+            return Data.score != old;
         }
 
         // ---------- akış ----------
@@ -257,7 +265,7 @@ namespace Casino.Tycoon
                 else
                 {
                     Pay(l);
-                    if (l == Lender.Bank) Data.score = Mathf.Clamp(Data.score + DebtNumbers.OnTime, 0, 100);
+                    if (l == Lender.Bank && Scored(DebtNumbers.OnTime)) report.good.Add($"Bank paid on time. Credit score {Data.score} of 100.");
                 }
             }
         }

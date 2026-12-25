@@ -165,8 +165,9 @@ namespace Casino.Tycoon
         /// Eşyalar gitmiştir (Debt): adamlar son sandıkları taşır.
         public static Scene Seizure(IReadOnlyCollection<Lender> came)
         {
-            bool shark = came.Contains(Lender.Shark), bank = came.Contains(Lender.Bank) || !shark;
+            bool shark = came.Contains(Lender.Shark), bank = came.Contains(Lender.Bank) || !shark, both = bank && shark;
             var boss = SceneStage.Free(In + new Vector2(1.7f, 1));
+            var desk = SceneStage.Free(In + new Vector2(1.7f, -1.1f)); // ikisi birden gelince bankacının yeri
             var room = World.I.data.room;
             var men = Look.Of(Face.Gang);
             Look clerk = EventFaces.Of(Speaker.TaxInspector), riza = EventFaces.Of(Speaker.Riza);
@@ -179,6 +180,14 @@ namespace Casino.Tycoon
                 (first.who, first.face) = ("The bank", clerk);
                 (last.who, last.face, last.line) = ("The bank", clerk, "Sign here, please. And here, for the lamp.");
             }
+            var beats = new List<Beat> { first, Says(Speaker.Necmi, "They are taking the good ones first, boss. At least they have taste.", In + new Vector2(.8f, 0), 3.2f), last };
+            if (both)
+            {
+                var paper = Says(Speaker.TaxInspector, "The bank was here first, gentlemen. Sign here, please.", desk, 2.4f);
+                paper.who = "The bank";
+                beats.Insert(2, paper);
+                foreach (var b in beats) b.seconds = 2.9f; // dört parça da kısa kalsın
+            }
             return new Scene
             {
                 key = SeizureScene,
@@ -188,14 +197,15 @@ namespace Casino.Tycoon
                     {
                         var from = SceneStage.Free(new Vector2(room.w * (.05f + .08f * i), (i % 2 == 0 ? 1 : -1) * room.d * .22f));
                         var way = SceneStage.Way(from, In).Append(In).Append(Out).ToList();
-                        var a = s.Add(shark ? men : Look.For(Role.Technician), from, Act.Idle, In);
+                        var a = s.Add(shark && !(both && i % 2 == 1) ? men : Look.For(Role.Technician), from, Act.Idle, In);
                         s.Carry(a, "crate", .62f);
                         // yakındaki önce varır: kapıdan arka arkaya çıkarlar
                         a.Walk(way, Mathf.Clamp(SceneStage.Long(from, way) / (4.5f + i), .7f, 2.6f), Act.Idle, null, .4f + i * .25f);
                     }
                     s.Add(shark ? riza : clerk, boss, Act.Look, Vector2.zero);
+                    if (both) s.Add(clerk, desk, Act.Look, Vector2.zero);
                 },
-                beats = { first, Says(Speaker.Necmi, "They are taking the good ones first, boss. At least they have taste.", In + new Vector2(.8f, 0), 3.2f), last }
+                beats = beats
             };
         }
 
