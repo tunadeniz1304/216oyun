@@ -48,7 +48,7 @@ namespace Casino.Tests
             staff.ForceHire(Role.Janitor);
             if (accountant) staff.ForceHire(Role.Accountant);
             foreach (var w in staff.All) w.loyalty = 3;
-            if (id == "7.2") g.Find<Debt>().BorrowTonight(1000);
+            if (id == "7.2") { g.Find<Debt>().BorrowTonight(1000); g.Find<Debt>().Data.shark.grace = false; } // taksiti bu gece istensin
             g.Find<Police>().TestDoor = true;
             foreach (var stat in new[] { Stat.Trust, Stat.Satisfaction, Stat.Reputation }) g.Set(stat, 50, "test");
             g.Set(Stat.Heat, 70, "test");

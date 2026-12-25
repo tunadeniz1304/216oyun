@@ -16,6 +16,7 @@
 .ev-title { font-size: 18px; color: #5B6B7B; margin: 1px 0 0 0; padding: 0; }
 .ev-line { font-size: 23px; color: #1F2D3B; margin: 10px 0 4px 0; padding: 0; white-space: normal; }
 .ev-who, .ev-title, .ev-line, .ev-urgent, .btn.ev-next { flex-shrink: 0; }
+.ev-who, .ev-title, .ev-urgent, .ev-body > .ph-call { margin-right: 50px; } /* süre yazısının yeri */
 .ev-opts, .ev-list { flex-shrink: 1; min-height: 0; }
 .ev-list { margin-top: 4px; }
 .ev-people { max-height: 270px; }
