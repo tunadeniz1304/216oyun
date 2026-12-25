@@ -58,7 +58,7 @@ namespace Casino.Tests
         }
         Agent[] Cashiers => crowd.all.Where(a => a.role == Role.Cashier && !a.wantsOut).ToArray();
 
-        [Test] public void The_cage_comes_with_a_cashier_who_is_not_on_the_payroll()
+        [Test] public void The_cage_is_run_by_cashiers_on_the_payroll()
         {
             OpenCasino();
             Look();
@@ -70,7 +70,7 @@ namespace Casino.Tests
             Assert.AreEqual(2, Cashiers.Length, "her gişeye bir kasiyer (#647)");
             foreach (var a in Cashiers)
             {
-                Assert.IsNull(a.worker);
+                Assert.AreEqual(bank.data.id, a.worker.table, "işe alınıp atanan kasiyer (#693)");
                 Assert.AreSame(bank, a.seat.item, "bankosunun arkasında");
                 Assert.AreEqual(SeatKind.Cashier, a.seat.spec.kind);
                 Assert.AreEqual(Act.Tend, a.body.act);
@@ -80,7 +80,7 @@ namespace Casino.Tests
             Assert.AreEqual(2, Cashiers.Length, "üçüncüsü gelmez");
         }
 
-        [Test] public void The_cashier_leaves_with_the_cage()
+        [Test] public void When_the_cage_is_sold_the_cashiers_wait_for_another()
         {
             OpenCasino();
             CasinoVenue.Furnish(g);
@@ -90,8 +90,8 @@ namespace Casino.Tests
             Assert.AreEqual(2, were.Length);
             world.Remove(world.items.Values.Single(i => i.data.type == "cashier").data.id);
             Look();
-            Assert.IsTrue(were.All(a => !a || a.wantsOut));
-            Assert.IsEmpty(Cashiers);
+            Assert.IsTrue(were.All(a => a && !a.wantsOut && a.seat == null), "işten çıkmaz, gişesi kalmaz");
+            Assert.AreEqual(2, g.Find<Staff>().Count(Role.Cashier));
         }
 
         static HashSet<Pal> Colours(string type, out Mesh mesh)
