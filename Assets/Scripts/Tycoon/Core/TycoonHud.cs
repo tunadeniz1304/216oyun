@@ -273,6 +273,7 @@ namespace Casino.Tycoon
 
             tip = Box("he-tip", layer); tip.Add(Hud.Text("", "he-tip-text")); HideTip();
             foreach (var (stat, name, about) in Gauges) Explain(GaugeBoxOf(stat), stat, $"{name}: {about}");
+            Explain(GaugeBoxOf(Stat.Cash), Stat.Cash, "Cash: the money in your till. Winners are paid from it, and robbers want it.");
             ExplainCustom(guestsBox, "gauge Guests", "Guests: people inside tonight and open game seats. More seats let more guests play.");
         }
 
@@ -285,7 +286,7 @@ namespace Casino.Tycoon
             gauge.pickingMode = PickingMode.Position; gauge.name = "gauge " + stat;
             gauge.RegisterCallback<PointerEnterEvent>(_ =>
             {
-                ShowTip(gauge, stat == Stat.Heat && G != null ? text + RaidRisk.Tip(G) : text);
+                ShowTip(gauge, G == null ? text : stat == Stat.Heat ? text + RaidRisk.Tip(G) : stat == Stat.Cash && RobberyEvent.RiskLine(G) is { Length: > 0 } risk ? $"{text} {risk}" : text);
             });
             gauge.RegisterCallback<PointerLeaveEvent>(_ => HideTip());
         }

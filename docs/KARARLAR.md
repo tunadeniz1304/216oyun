@@ -89,15 +89,17 @@ Kuralı ekip koydu. Sayılar başlangıç değeridir, oynadıkça ayarlanacak.
 | 100 | %35 | %50 |
 
 - İlk 3 gece baskın gelmez.
-- Rüşvet sabit tutardır, kasadaki paraya bakmaz: o mekânın avukat ücretinin üçte biri, ısı 80 ve üstündeyken yarısı (mekâna göre $400, $1.800, $8.000; 80'den sonra $600, $2.700, $12.000; #652). Kasa yetmezse rüşvet verilemez, tutmayan rüşvetin parası geri gelir. (Eski kural: paranın yarısı. 24 Aralık'ta değişti, #414.)
+- Rüşvet sabit tutardır, kasadaki paraya bakmaz: o mekânın avukat ücretinin ($1.200, $5.400, $24.000) üçte biri, ısı 80 ve üstündeyken yarısı (mekâna göre $400, $1.800, $8.000; 80'den sonra $600, $2.700, $12.000; #652). Kasa yetmezse rüşvet verilemez, tutmayan rüşvetin parası geri gelir. (Eski kural: paranın yarısı. 24 Aralık'ta değişti, #414.)
 - **Haksız oyunun bedeli** (#652): 2. mekândan itibaren, o gece oynanan ellerin ortalama kasa payı %10'u geçerse gece sonunda her puanı 2. mekânda 0,3 ısı getirip 0,25 itibar götürür, kumarhanede 0,5 ısı getirip 1 itibar götürür. Rapor nedenini yazar. Hiçbir oyunun ilk ayarı bu sınırı geçmez.
 - Rüşvet tutmazsa gizli giriş (2. mekândan itibaren) ya da avukat denenebilir. Avukat kesin kurtarır ama pahalıdır. Hiçbiri olmazsa oyun biter.
+- Tutmayan her deneme 5 itibar götürür ve baskından sonraki ısıyı 10 artırır (#688). Kurtulunca ısı 60'a, avukatla 40'a iner. Eskiden denemek bedavaydı, avukatı ilk seçmenin anlamı yoktu.
 - **Usta krupiye daha çok el oynatır** (#433): 3'ün üstündeki her yetenek puanı %8. Acemi yavaşlatmaz. Payı eskisi gibi puan başına %4 korur.
 - **Borç 1 dakika içinde kapatılırsa faiz alınmaz** (#420). Gerçek süredir, oyun duraklayınca durur (`DebtNumbers.FreeSeconds`). İlk taksitle birlikte biter. Tefeciden borç ikinci tıkta alınır.
 - **Rakip hamleleri** (#424): "Cut your prices too" o gece %10 fazla müşteri getirir, bütün oyunların kasa payı %5 azalır (%5,0 pay %4,75 olur). Bedava çay yalnız ilk iki mekânda gelir; kumarhanede yerine Altın Saray'ın gösteri gecesi gelir: karşılık verilmezse o gece %20 az müşteri, karşılığı $1.200.
 - **"Close early" düğmesi** (#432): 02:00'den önce kapatılan gecede mekânın ısısı eklenmez, ısı 3 düşer; kârın ısısı kalır. İlk gecede yoktur, polis kapıdayken ve soygun sürerken çalışmaz.
 - **Baskın söylentisi kartındaki "Close early" de aynı kurala uyar** (#642): kapatılamıyorsa nedeni kartta yazar.
 - Soygunu engelleme şansı: güvenlik yoksa %10. Her fedai +%25, kamera +%10, kasa odası +%10. En fazla %85.
+- Soyguncunun gelme şansı ve götüreceği en çok para Security kartında ve kasa göstergesinde önceden yazar. Kasada $1.000'dan az varken şans parayla birlikte azalır, eskisi gibi birden sıfırlanmaz (#688).
 
 ## Şimdilik uygun bulunan başlangıç değerleri
 
@@ -114,7 +116,7 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 | Konu | Soru | MASTER'da nerede | Geri almak için gereken |
 | --- | --- | --- | --- |
 | Mekânın hile yapması (gizli hile anahtarı, yakalanma riski) | 18 | Hile (rigging) | Masa ve makineye anahtar. Kodun bir kısmı 7 Gece modunda hazır |
-| Ucuz / standart / lüks eşya | 22 | Eşya kataloğu | Eşya başına 3 fiyat ve dayanıklılık |
+| Ucuz / standart / lüks eşya, eşyayı yerinde yükseltmek | 22 | Eşya kataloğu | Eşya başına 3 fiyat ve dayanıklılık. #685'te yerinde 3 seviye önerildi, rafta kaldı |
 | Dekor temaları (Kahvehane, Neon, Las Vegas, Saray) | 24 | Dekor temaları | 5 parçalı set sayımı ve bonus |
 | Moral, yorgunluk, izin | 26 | Personel | Kişi başına iki değer ve izin düğmesi |
 | Gizli özellikler (eli uzun, muhbir, kabadayı...) | 27 | Personel | Aday üretirken özellik ve olayları |
@@ -131,7 +133,7 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 | Olaylar: çark bir sayıyı fazla getiriyor, elektrik kesintisi, ucuz mobilya, hileci yakalandı, işe girmek isteyen polis, çalıntı slotlar, mezat | Form 3 | Olay sistemi | OLAYLAR.md'nin sonunda tek tek duruyor |
 | Jeneratör | Form 3 | Eşya kataloğu | Yalnız elektrik kesintisi için vardı, kesintiyle birlikte döner |
 | Komiserle aylık anlaşma | Form 3 | Polis ve yasa olayları | Karta üçüncü seçenek ve aylık gider |
-| Müzik | 38 | BACKLOG (eski depo) | Mekân başına lisanslı parça |
+| Müzik | 38 | BACKLOG (eski depo) | Mekân başına lisanslı parça. #695'te yeniden soruldu, ekip kararı çıkmadı: ses efektleri eklendi, müzik rafta |
 
 ### Bizim oyunda olup menüden kalkanlar (kodu silinmeyecek)
 
@@ -161,7 +163,7 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 - **Turist kafileleri 2. mekânla açılır.** MASTER'da "itibar 50" hedefinin ödülüydü, o hedef kalktı.
 - **Balina haberi gece sonunda çıkar** (#644): balina oynayıp memnun ayrıldıysa. Küstüyse haber sonraki memnun balinanındır.
 - **Pazarlık itibara bağlıdır.** MASTER'da Karizma puanına bağlıydı. Tutmazsa bedeli vardır (#418): ev sahibi %20 yerine %30 zam yapar, çete harcı yarısı kadar artırır.
-- **Zam uzun, bonus kısa vadelidir** (#645). Zam her gece ödenir, sadakati 1 artırır ve ilk seferde 10 gece yeni istek gelmez. Bonus bir kez 2 gecelik maaştır, sadakat vermez, 6 gece sonra yeniden istenebilir. Hasan Amca'yı işe almak güveni yalnız ilk seferde artırır.
+- **Zam uzun, bonus kısa vadelidir** (#645). Zam her gece ödenir, sadakati 1 artırır ve ilk seferde 10 gece yeni istek gelmez. Bonus bir kez 2 gecelik maaştır, sadakat vermez, 6 gece sonra yeniden istenebilir. Hasan Amca'yı işe almak güveni yalnız ilk seferde, ilk gecesini çalışınca artırır (#688).
 - **Vergi müfettişine rüşvet %70 tutar** (#418). Tutmazsa rüşvet geri gelir, ceza ve 8 ısı kalır. Parası olmayana da ceza kesilir, kasa eksiye düşer (#402).
 - **Haydar’ın ısı indirimi mekâna bağlıdır, ödenen paraya değil** (#439). BALANCE her $200’a 5 ısı diyordu. Rüşvet ve harç 2. ve 3. mekânda gecelik kârın yaklaşık beşte biri olsun diye arttı, ısı indirimi 5, 10 ve 20 kaldı.
 - **Muhasebeci rüşveti gizler** (#403). Haydar'a ödenen ısıyı %20 fazla düşürür, vergi müfettişinin aldığı rüşvet ısı getirmez. Baskındaki rüşvetin şansı değişmez.
@@ -191,6 +193,16 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 - Kasa odası, gizli giriş ve sahnenin puanı sabit kalır: onu veren başka şey yoktur. Büyük odanın fiyat farkı da kalır, çünkü içine daha çok eşya sığar.
 - Eski kayıttaki masanın satış değeri değişmez.
 - **Eşyayı yerinde üç seviye yükseltmek rafta kaldı.** #685’in isteğiydi ama Karar 22 ile aynı konudur, ekip kararı yoktur.
+
+## Kartlarda her seçeneğin bedeli (#688)
+Hiçbir seçenek ötekini her bakımdan geçmesin diye. Sayılar başlangıç önerisidir.
+- **6.4 büyük kazanç:** taksit %15 pahalıdır, Rıza'dan borç daha pahalı ama güven ve itibar kazandırır. Kasa yetiyorsa hepsi hemen ödenebilir.
+- **8.2 söylenti:** karşı söylenti rakibi vurur, bizden 4 itibar ve 2 güven götürür. Susmak yalnız 5 güven götürür.
+- **3.2 kasa eksik:** hırsızı polise vermek parayı geri getirir, 2 ısı da getirir.
+- **3.3 ortak krupiye:** ikisini de kovmak sadakatsiz öbür krupiyelerin sadakatini 1 artırır. Uyarılan krupiyeninki 1 düşer.
+- **9.4 bayram:** prim gecelik maaşların yarısıdır. Reddetmek herkesin sadakatini 1 düşürür.
+- **9.1 derbi:** salon ekransız da doluysa ekran satılmaz, nedeni yazar.
+- **2.8 kira:** binanın satılma şansı itibara bağlıdır (50'de %35, 100'de %60), pazarlık hep daha kolaydır.
 
 ## Şimdilik önemli değil denenler
 

@@ -335,7 +335,7 @@ namespace Casino.Tests
                 CannotPay(seed, false);
                 first = events.Card.choices.Find(c => c.key == "instalments");
             }
-            int owed = ((EmptySafeEvent)events.Card.what).Owed, part = Mathf.CeilToInt(owed / (float)SpecialTuning.Parts), cash = g.Cash;
+            int owed = SpecialTuning.InParts(((EmptySafeEvent)events.Card.what).Owed), part = Mathf.CeilToInt(owed / (float)SpecialTuning.Parts), cash = g.Cash;
             Assert.AreEqual(part, first.cost);
             Answer("instalments");
             Assert.AreEqual(cash - part, g.Cash);

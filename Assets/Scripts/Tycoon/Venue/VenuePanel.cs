@@ -86,6 +86,7 @@ namespace Casino.Tycoon
             pill.Add(Hud.Text(Shown(v), "vs-total"));
             card.Add(Hud.Text(!Full(v) ? v.about : v.mod == Mod.Appeal ? "At the limit for normal guests. New decor still raises Style." : "At the limit: more adds nothing.", "vs-about"));
             card.Add(Hud.Text(From(v), "vs-from"));
+            if (v.mod == Mod.Security && RobberyEvent.RiskLine(G) is { Length: > 0 } risk) card.Add(Hud.Text(risk, "vs-from"));
         }
 
         /// Stil kartı: farklı dekor çeşidi ve özel müşteri çarpanı.

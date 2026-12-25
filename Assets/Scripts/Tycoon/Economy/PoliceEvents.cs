@@ -26,6 +26,8 @@ namespace Casino.Tycoon
         public bool Raiding { get; private set; }
         /// Bu gece baskın oldu (sürüyor ya da atlatıldı).
         public bool Raided { get; private set; }
+        /// Bu baskında tutmayan denemeler: her biri itibar ve ısı bedeli bırakır (#688).
+        public int Failed { get; private set; }
         /// Söylenti bu gece bir şeyi değiştirebilir mi? Gündüz de sorulur: kartlar o zaman seçilir.
         public bool CanRumour => !Raided && G.Night > PoliceNumbers.SafeNights && PoliceNumbers.RaidChance(G.Get(Stat.Heat)) > 0;
         /// Söylentinin bu geceki baskın şansına çarpanı (5.3). Söylenti yoksa 1. Gösterilen risk de bununla çarpılır (#597).
@@ -118,23 +120,38 @@ namespace Casino.Tycoon
             raidAt = -1;
             Rumoured = 1;
             Raiding = Raided = Coming = false;
+            Failed = 0;
         }
 
         // ---------- kart ----------
         internal void Enter()
         {
             Raiding = Raided = true;
+            Failed = 0;
             raidAt = -1; // F1'den geldiyse bu gece ikincisi olmasın
             G.LightsOff = false;
             G.Count(Counter);
             Sfx.Play("siren");
         }
 
-        internal void Escape()
+        /// Rüşvet geri çevrildi ya da çıkış tutuldu: polis de salondakiler de unutmaz.
+        internal void Fail()
+        {
+            Failed++;
+            G.Add(Stat.Reputation, -PoliceNumbers.FailedReputation, "The raid went badly");
+        }
+
+        /// Kurtulunca ısının ineceği yer; zaten altındaysa düşmez.
+        public static float HeatAfter(bool lawyer) => lawyer ? PoliceNumbers.HeatAfterLawyer : PoliceNumbers.HeatAfterRaid;
+        /// Bu yolla kurtulunca kalacak ısı: iner, tutmayan denemeler üstüne eklenir.
+        public float HeatLeft(bool lawyer) => Mathf.Min(100, Mathf.Min(G.Get(Stat.Heat), HeatAfter(lawyer)) + Failed * PoliceNumbers.FailedHeat);
+
+        internal void Escape(bool lawyer = false)
         {
             Raiding = false;
-            float over = G.Get(Stat.Heat) - PoliceNumbers.HeatAfterRaid;
+            float over = G.Get(Stat.Heat) - HeatAfter(lawyer);
             if (over > 0) G.Add(Stat.Heat, -over, "After the raid");
+            if (Failed > 0) G.Add(Stat.Heat, Failed * PoliceNumbers.FailedHeat, "The raid went badly");
         }
 
         // ---------- F1 ----------
@@ -145,10 +162,12 @@ namespace Casino.Tycoon
             m.Row("Hidden entrance", () => HasDoor ? "Yes" : "No", ("±", () => TestDoor = !TestDoor));
             m.Row("Vault", () => HasVault ? "Yes" : "No", ("±", () => TestVault = !TestVault));
             m.Row("Robbery blocked", () => $"{RobberyEvent.Block(G) * 100:0}%");
+            m.Row("Robber tonight", () => G.Venue == null ? "-" : $"{RobberyEvent.Risk(G) * 100:0.#}%, up to {Lang.Money(RobberyEvent.LossOf(G))}");
         }
     }
 
     /// 5.4 Baskın: rüşvet, gizli çıkış ya da avukat. Tutmayan seçenek kapanır, kalanlar yeniden sorulur; hiçbiri kalmazsa oyun biter.
+    /// Rüşvetin parası geri gelir (KARARLAR) ama tutmayan her deneme itibar ve ısı bırakır; avukat ısıyı daha çok düşürür (#688).
     public class RaidEvent : CardEvent
     {
         public override string Id => "5.4";
@@ -162,17 +181,18 @@ namespace Casino.Tycoon
         };
         public override string FailNote(string key) => key switch
         {
-            "bribe" => "Money returned. Escape another way or lose",
-            "backdoor" => "Pay or lose",
+            "bribe" => $"Money returned, heat +{PoliceNumbers.FailedHeat} after the raid. Escape another way or lose",
+            "backdoor" => $"Heat +{PoliceNumbers.FailedHeat} after the raid. Pay or lose",
             _ => null
         };
-        public override string Note(string key) => $"Heat drops to {PoliceNumbers.HeatAfterRaid} if higher";
+        public override StatChange[] FailEffects(string key) => key == "lawyer" ? None : new[] { Change(Stat.Reputation, -PoliceNumbers.FailedReputation) };
+        public override string Note(string key) => $"Heat drops to {Police.HeatAfter(key == "lawyer")} if higher" + (Police.Failed > 0 ? $", then +{Police.Failed * PoliceNumbers.FailedHeat} for what went wrong" : "");
         public override StatChange[] Effects(string key)
         {
             var changes = new System.Collections.Generic.List<StatChange>();
             if (key == "backdoor") changes.Add(Change(Stat.Reputation, -PoliceNumbers.DoorReputation));
-            if (G.Get(Stat.Heat) > PoliceNumbers.HeatAfterRaid)
-                changes.Add(Change(Stat.Heat, PoliceNumbers.HeatAfterRaid - G.Get(Stat.Heat)));
+            float heat = Police.HeatLeft(key == "lawyer") - G.Get(Stat.Heat);
+            if (Mathf.Abs(heat) >= .5f) changes.Add(Change(Stat.Heat, heat));
             return changes.ToArray();
         }
         public override float Weight => 0; // zarını Police atar
@@ -206,16 +226,17 @@ namespace Casino.Tycoon
                 if (!Police.Lucky("raid bribe", PoliceNumbers.BribeChance(G.Get(Stat.Heat))))
                 {
                     G.Add(Stat.Cash, Paid, Text.title); // zarfı geri iter
+                    Police.Fail();
                     return Outcome.Again;
                 }
             }
             else if (key == "backdoor")
             {
-                if (!Police.Lucky("raid door", PoliceNumbers.DoorChance)) return Outcome.Again;
+                if (!Police.Lucky("raid door", PoliceNumbers.DoorChance)) { Police.Fail(); return Outcome.Again; }
                 G.Add(Stat.Reputation, -PoliceNumbers.DoorReputation, "Guests ran from the police");
                 G.Find<SecretExit>()?.Flee();
             }
-            Police.Escape();
+            Police.Escape(key == "lawyer");
             return Outcome.Done;
         }
 
@@ -269,7 +290,7 @@ namespace Casino.Tycoon
         public override Ico Icon => Ico.Alarm;
         public override float IconHeight => 1.9f;
         public override float Seconds => PoliceNumbers.RobberySeconds;
-        public override float Chance => PoliceNumbers.RobberyChance(G.Value(Mod.Security));
+        public override float Chance => PoliceNumbers.RobberyChance(G.Value(Mod.Security), G.Cash);
         public override Role[] Helpers => guard;
         public override float WorkSeconds => PoliceNumbers.RobberyWork;
 
@@ -280,15 +301,22 @@ namespace Casino.Tycoon
             PoliceNumbers.BlockChance(g.Find<Staff>()?.Count(Role.Guard) ?? 0, Zones.SeesCash(g), g.Find<Police>()?.HasVault == true);
         static string OddsText(Game g) => $"{Mathf.RoundToInt(Block(g) * 100)}%";
 
-        int Loss => Mathf.RoundToInt(Mathf.Max(0, G.Cash) * PoliceNumbers.RobberyShare * (Works(G, "safe") ? PoliceNumbers.SafeShare : 1));
+        int Loss => LossOf(G);
+        /// Soyguncu şimdi kaçarsa götüreceği para: kasanın payı, çelik kasa varsa yarısı.
+        public static int LossOf(Game g) => Mathf.RoundToInt(Mathf.Max(0, g.Cash) * PoliceNumbers.RobberyShare * (Works(g, "safe") ? PoliceNumbers.SafeShare : 1));
 
-        /// Kasada çok para varken gelir; baskın gibi ilk geceler sakindir.
-        public override bool CanHappen() => G.Night > PoliceNumbers.SafeNights && G.Cash >= PoliceNumbers.RobberyCash;
+        /// Bu gece soyguncu gelme şansı. İlk gecelerde ve kasa boşken 0. Baskınınki gibi önceden yazar (#688).
+        public static float Risk(Game g) => g.Venue == null || g.Night <= PoliceNumbers.SafeNights ? 0 : PoliceNumbers.RobberyChance(g.Value(Mod.Security), g.Cash);
+        /// "Robber tonight: 7%, takes up to $900." Tehlike yoksa boş.
+        public static string RiskLine(Game g) => Risk(g) < .005f || LossOf(g) <= 0 ? "" : $"Robber tonight: {Mathf.RoundToInt(Risk(g) * 100)}%, takes up to {Lang.Money(LossOf(g))}.";
+
+        /// Kasada para varken gelir, az parada seyrek; baskın gibi ilk geceler sakindir.
+        public override bool CanHappen() => G.Night > PoliceNumbers.SafeNights && G.Cash > 0;
 
         public override bool Place(Live e)
         {
             if (G.Find<Police>() == null || Loss <= 0) return false;
-            Say((shared.hint.Replace("{odds}", OddsText(G)), shared.solved, shared.missed));
+            Say((shared.hint.Replace("{odds}", OddsText(G)).Replace("{loss}", Lang.Money(Loss)), shared.solved, shared.missed));
             if (!World.I || !Crowd.I) return true;
 
             var door = Crowd.I.DoorInside;

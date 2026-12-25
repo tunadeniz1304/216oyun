@@ -256,7 +256,7 @@ namespace Casino.Tests
             OpenRobbery(); Night(); g.SkipNight(); // önceki testten kalmış yazı varsa tazelensin
             var t = EventTexts.Get("4.3");
             var (hint, solved, missed) = (t.hint, t.solved, t.missed);
-            Assert.AreEqual("A robber is after the cash! Stop him ({odds} chance).", hint);
+            Assert.AreEqual("Robber! {odds} to stop him, or he takes up to {loss}.", hint);
 
             RobberyThatFails();
             string changedHint = t.hint, changedSolved = t.solved;

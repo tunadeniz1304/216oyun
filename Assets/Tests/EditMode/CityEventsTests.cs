@@ -258,12 +258,12 @@ namespace Casino.Tests
             Assert.AreEqual(1, g.Value(Mod.Demand));
         }
 
-        [Test] public void Holiday_pay_costs_one_more_wage()
+        [Test] public void Holiday_pay_costs_half_of_the_wages()
         {
             Open();
             staff.ForceHire(Role.Guard);
             events.Try("9.4");
-            int cash = g.Cash, wages = staff.Wages;
+            int cash = g.Cash, wages = (int)System.Math.Round(staff.Wages * CityTuning.HolidayShare);
             Assert.Greater(wages, 0);
             Assert.AreEqual(wages, events.Card.choices.Single(c => c.key == "pay").cost);
             var loyalty = staff.All.Select(w => w.loyalty).ToArray();

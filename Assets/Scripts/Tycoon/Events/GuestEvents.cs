@@ -20,6 +20,9 @@ namespace Casino.Tycoon
         public const float EmptySafeMargin = 1.5f;
         /// Bu jackpot için kasa ne zaman dar sayılır?
         public static int EmptySafeLimit(int amount) => Mathf.CeilToInt(amount * EmptySafeMargin);
+        /// Öneri (#688): taksitli ödemenin farkı. Faizsizken kasayı sınırın altına indiren, ikramiyenin dörtte üçünü bedavaya erteliyordu. Rıza'nın borcu daha pahalı ama güven ve itibar kazandırır.
+        public const float PartsFee = .15f;
+        public static int InParts(int owed) => Mathf.CeilToInt(owed * (1 + PartsFee) - .001f);
         public const int Parts = 4, BrokenTrust = 10, BrokenReputation = 8, LateTrust = 3, LateReputation = 1;
         // 6.5 ünlü
         public static readonly int[] Treat = { 90, 400, 1800 };      // mekâna göre, gecelik kârın ~%15'i (#652)
@@ -128,6 +131,12 @@ namespace Casino.Tycoon
         {
             string why = who is { kind: GuestType.Whale } ? Whales.Paid : EventTexts.Get("6.3").title;
             G.Add(Stat.Cash, -amount, why);
+            Thanks(who, amount);
+        }
+        /// Parasını hemen ve tam alan kazanan herkese anlatır.
+        public void Thanks(Guest who, int amount)
+        {
+            string why = who is { kind: GuestType.Whale } ? Whales.Paid : EventTexts.Get("6.3").title;
             G.Add(Stat.Trust, SpecialTuning.PaidTrust, why);
             G.Add(Stat.Reputation, SpecialTuning.PaidReputation, why);
             Leaves(who, amount);
@@ -144,6 +153,7 @@ namespace Casino.Tycoon
         }
 
         /// İlk parça ödendi, kalanı yarından başlayarak her gece.
+        /// amount: farkıyla birlikte ödenecek toplam, part: şimdi verilen ve her gece verilecek.
         public void PayLater(Guest who, int amount, int part)
         {
             Data.owed.Add(new Payment { left = amount - part, part = part, from = G.Night + 1 });
@@ -423,7 +433,7 @@ namespace Casino.Tycoon
         public override string Default => "broken";
         public override StatChange[] Effects(string key) => key switch
         {
-            "borrow" => new[] { Change(Stat.Trust, SpecialTuning.PaidTrust), Change(Stat.Reputation, SpecialTuning.PaidReputation) },
+            "pay" or "borrow" => new[] { Change(Stat.Trust, SpecialTuning.PaidTrust), Change(Stat.Reputation, SpecialTuning.PaidReputation) },
             "broken" => new[] { Change(Stat.Trust, -SpecialTuning.BrokenTrust), Change(Stat.Reputation, -SpecialTuning.BrokenReputation) },
             _ => None
         };
@@ -436,9 +446,11 @@ namespace Casino.Tycoon
         /// Kazananın alacağı. F1'den açılınca jackpot kadardır.
         public int Owed => owed > 0 ? owed : Special.JackpotAmount;
         static int PartOf(int owed) => Mathf.CeilToInt(owed / (float)SpecialTuning.Parts);
-        int Part => PartOf(Owed);
-        /// İlk parçadan sonra kaç gece daha ödenir.
-        public static int NightsLeft(int owed) => Mathf.CeilToInt(owed / (float)PartOf(owed)) - 1;
+        /// Taksitle ödenecek toplam ve bir taksidi.
+        int Total => SpecialTuning.InParts(Owed);
+        int Part => PartOf(Total);
+        /// İlk parçadan sonra kaç gece daha ödenir. total: farkıyla birlikte.
+        public static int NightsLeft(int total) => Mathf.CeilToInt(total / (float)PartOf(total)) - 1;
 
         /// Kazananın parasını oyuncuya sorar. false: kart şimdi açılamıyor, açık olan başkasınınsa onunki kalır.
         public bool Ask(Guest who, int amount)
@@ -455,7 +467,7 @@ namespace Casino.Tycoon
         public override string Note(string key) => key switch
         {
             "borrow" => $"{Lang.Money(Debt.PerNight(Lender.Shark, Owed))} a night for {Debt.Nights(Lender.Shark)} nights, {Lang.Money(Debt.Total(Lender.Shark, Owed))} in total",
-            "instalments" => $"Now and {NightsLeft(Owed)} more nights, {Lang.Money(Owed)} in total. If late: Customer trust -{SpecialTuning.LateTrust}, Reputation -{SpecialTuning.LateReputation}",
+            "instalments" => $"Now and {NightsLeft(Total)} more nights, {Lang.Money(Total)} in total, {Odds(SpecialTuning.PartsFee)} more. If late: Customer trust -{SpecialTuning.LateTrust}, Reputation -{SpecialTuning.LateReputation}",
             _ => null
         };
 
@@ -464,7 +476,7 @@ namespace Casino.Tycoon
             if (Whale && text == Text.Option("broken").label) return "Say the dealer miscounted";
             return text.Replace("{cost}", Lang.Money(Owed));
         }
-        public override int Cost(string key) => key == "instalments" ? Part : 0;
+        public override int Cost(string key) => key == "instalments" ? Part : key == "pay" ? Owed : 0;
         public override string WhyNot(string key) =>
             key != "borrow" ? null : Debt == null ? "" : Debt.Of(Lender.Shark).left > 0 ? "You still owe Rıza" : null;
 
@@ -475,6 +487,7 @@ namespace Casino.Tycoon
                 Debt.BorrowTonight(Owed);
                 Special.PayWinner(winner, Owed);
             }
+            else if (key == "pay") Special.Thanks(winner, Owed); // parasını kart kesti
             else if (key == "broken")
             {
                 string why = Whale ? "Whale not paid" : "Jackpot not paid";
@@ -486,7 +499,7 @@ namespace Casino.Tycoon
                     Special.Sim?.SendAway(winner, Leave.NotPaid);
                 }
             }
-            else Special.PayLater(winner, Owed, Part);
+            else Special.PayLater(winner, Total, Part);
             Forget();
             return Outcome.Done;
         }

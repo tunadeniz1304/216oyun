@@ -146,7 +146,7 @@ namespace Casino.Tests
             {
                 Open(2, seed: seed * 31); police.TestDoor = true; g.Set(Stat.Reputation, 50, "test"); Raid(90); events.Pick("backdoor");
                 bool saved = events.Card.result != null; if (saved) ok++;
-                Assert.AreEqual(saved ? 50 - PoliceNumbers.DoorReputation : 50, g.Get(Stat.Reputation)); Assert.AreEqual(4000, g.Cash); Sim.Hold = false;
+                Assert.AreEqual(50 - (saved ? PoliceNumbers.DoorReputation : PoliceNumbers.FailedReputation), g.Get(Stat.Reputation)); Assert.AreEqual(4000, g.Cash); Sim.Hold = false;
             }
             Assert.AreEqual(PoliceNumbers.DoorChance, ok / (float)runs, .08f);
         }
@@ -163,7 +163,7 @@ namespace Casino.Tests
         [Test] public void A_lawyer_you_cannot_pay_is_shut() { Open(cash: PoliceNumbers.Lawyer[0] - 1); Raid(50); Assert.AreEqual("Not enough cash", Option("lawyer").why); }
 
         // ---------- sonrası ----------
-        [Test] public void After_a_raid_the_heat_falls() { Open(cash: 20000); Raid(100); events.Pick("lawyer"); Assert.AreEqual(PoliceNumbers.HeatAfterRaid, g.Get(Stat.Heat)); }
+        [Test] public void After_a_raid_the_heat_falls() { Open(cash: 20000); Raid(100); events.Pick("lawyer"); Assert.AreEqual(PoliceNumbers.HeatAfterLawyer, g.Get(Stat.Heat)); }
         [Test] public void A_raid_never_makes_a_cool_place_hotter() { Open(cash: 20000); Raid(35); events.Pick("lawyer"); Assert.AreEqual(35, g.Get(Stat.Heat)); }
         [Test] public void Raids_are_counted_for_the_career() { Open(cash: 20000); Raid(50); Assert.AreEqual(1, g.CountOf(Police.Counter)); }
 
@@ -261,9 +261,9 @@ namespace Casino.Tests
         }
         [Test] public void A_steel_safe_halves_the_loss() { Open(heat: 0); g.Venue.hall.items.Add(new ItemData { id = 5, type = "safe" }); Night(); events.Try("4.3"); for (int i = 0; i < 30; i++) g.Tick(1); Assert.AreEqual(3400, g.Cash); }
         [Test] public void With_an_empty_till_nobody_comes() { Open(cash: 0, heat: 0); Night(); Assert.AreEqual("This cannot happen now", events.Try("4.3")); }
-        [Test] public void Robbers_come_only_for_a_full_till_and_like_weak_security()
+        [Test] public void Robbers_come_less_for_a_thin_till_and_like_weak_security()
         {
-            Open(cash: PoliceNumbers.RobberyCash - 1); var e = (RobberyEvent)events.Find("4.3"); Assert.IsFalse(e.CanHappen()); g.Set(Stat.Cash, PoliceNumbers.RobberyCash, "test"); Assert.IsTrue(e.CanHappen());
+            Open(cash: 0); var e = (RobberyEvent)events.Find("4.3"); Assert.IsFalse(e.CanHappen()); g.Set(Stat.Cash, PoliceNumbers.RobberyCash / 2, "test"); Assert.IsTrue(e.CanHappen()); float thin = e.Chance; g.Set(Stat.Cash, PoliceNumbers.RobberyCash, "test"); Assert.AreEqual(thin * 2, e.Chance, .0001f);
             float alone = e.Chance; staff.ForceHire(Role.Guard); Assert.Less(e.Chance, alone); for (int i = 0; i < 9; i++) staff.ForceHire(Role.Guard); Assert.Greater(e.Chance, 0);
         }
         [Test] public void The_first_three_nights_have_no_robber() { Open(night: 3); Assert.IsFalse(events.Find("4.3").CanHappen()); Open(night: 4); Assert.IsTrue(events.Find("4.3").CanHappen()); }

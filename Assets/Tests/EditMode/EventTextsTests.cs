@@ -27,7 +27,7 @@ namespace Casino.Tests
         public void Shelved_events_are_missing(string id) => Assert.Throws<KeyNotFoundException>(() => EventTexts.Get(id));
 
         [TestCase("1.3", 3)] [TestCase("2.6", 3)] [TestCase("2.8", 3)] [TestCase("3.1", 3)] [TestCase("3.2", 4)] [TestCase("3.3", 2)] [TestCase("3.4", 3)] [TestCase("3.5", 2)]
-        [TestCase("5.1", 2)] [TestCase("5.3", 3)] [TestCase("5.4", 3)] [TestCase("5.5", 3)] [TestCase("6.1", 3)] [TestCase("6.4", 3)] [TestCase("6.5", 3)] [TestCase("6.6", 2)] [TestCase("6.7", 2)]
+        [TestCase("5.1", 2)] [TestCase("5.3", 3)] [TestCase("5.4", 3)] [TestCase("5.5", 3)] [TestCase("6.1", 3)] [TestCase("6.4", 4)] [TestCase("6.5", 3)] [TestCase("6.6", 2)] [TestCase("6.7", 2)]
         [TestCase("7.1", 3)] [TestCase("7.2", 3)] [TestCase("7.3", 2)] [TestCase("8.1", 3)] [TestCase("8.2", 3)] [TestCase("8.3", 3)] [TestCase("8.4", 2)] [TestCase("8.5", 2)] [TestCase("8.6", 2)] [TestCase("8.7", 2)]
         [TestCase("9.1", 2)] [TestCase("9.2", 3)] [TestCase("9.3", 2)] [TestCase("9.4", 2)] [TestCase("9.6", 2)]
         [TestCase("10.1", 3)] [TestCase("10.2", 3)] [TestCase("10.3", 3)]
@@ -80,7 +80,7 @@ namespace Casino.Tests
             Assert.LessOrEqual(Regex.Matches(text, @"[.!?…]+(?=\s|$)").Count, 2, at);
             var rest = Regex.Replace(text, "Kara Necmi|Haydar|Rıza|Hasan Amca|Altın Saray|Kadife Kulüp|Liman Kahvesi|Liman", "");
             Assert.AreEqual(-1, rest.IndexOfAny("çğıöşüÇĞİÖŞÜ".ToCharArray()), at);
-            Assert.IsFalse(Regex.IsMatch(Regex.Replace(text, @"\{(name|rival|cost|odds)\}", ""), @"[{}$0-9'""]"), at);
+            Assert.IsFalse(Regex.IsMatch(Regex.Replace(text, @"\{(name|rival|cost|odds|loss)\}", ""), @"[{}$0-9'""]"), at);
         }
 
         /// Oyuncunun parasının tek adı var: Cash (#415). Necmi kendi ağzıyla konuşabilir, "Steel safe" eşya adıdır.

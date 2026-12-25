@@ -90,8 +90,8 @@ namespace Casino.Tycoon
         public override StatChange[] Effects(string key) => key switch
         {
             "notice" => new[] { Change(Stat.Trust, RivalNumbers.NoticeTrust) },
-            "rumour" => new[] { Change(Stat.Trust, RivalNumbers.RumourTrust) },
-            _ => new[] { Change(Stat.Reputation, RivalNumbers.IgnoreReputation), Change(Stat.Trust, RivalNumbers.IgnoreTrust) }
+            "rumour" => new[] { Change(Stat.Reputation, RivalNumbers.RumourShame), Change(Stat.Trust, RivalNumbers.RumourTrust) },
+            _ => new[] { Change(Stat.Trust, RivalNumbers.IgnoreTrust) }
         };
         public override string Note(string key) => key == "rumour" ? OnRival("reputation", RivalNumbers.RumourReputation) : null;
 
@@ -104,14 +104,11 @@ namespace Casino.Tycoon
             }
             else if (key == "rumour")
             {
+                G.Add(Stat.Reputation, RivalNumbers.RumourShame, Text.title);
                 G.Add(Stat.Trust, RivalNumbers.RumourTrust, Text.title);
                 Rivals.Hit(Local, RivalNumbers.RumourReputation);
             }
-            else
-            {
-                G.Add(Stat.Reputation, RivalNumbers.IgnoreReputation, Text.title);
-                G.Add(Stat.Trust, RivalNumbers.IgnoreTrust, Text.title);
-            }
+            else G.Add(Stat.Trust, RivalNumbers.IgnoreTrust, Text.title);
             return Outcome.Done;
         }
     }

@@ -51,7 +51,8 @@ namespace Casino.Tycoon
         public const int CampaignHeat = 6;
         // 8.2 "orası hileli"
         public static readonly int[] Notice = { 70, 325, 1400 };
-        public const float NoticeTrust = 2, RumourTrust = -2, RumourReputation = -6, IgnoreReputation = -5, IgnoreTrust = -4;
+        /// Karşı söylenti rakibi vurur ama kendi adımızı da kirletir; susmak yalnız güven götürür (#688). Eskiden susmak her bakımdan kötüydü.
+        public const float NoticeTrust = 2, RumourTrust = -2, RumourReputation = -6, RumourShame = -4, IgnoreTrust = -5;
         // 8.3 krupiye ayartma
         public const int PoachSkill = 2, PoachLoyalty = 1, ThreatHeat = 8;
         public const float PoachAppeal = 2;

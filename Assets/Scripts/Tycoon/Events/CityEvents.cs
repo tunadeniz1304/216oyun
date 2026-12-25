@@ -19,6 +19,8 @@ namespace Casino.Tycoon
         // 9.4 bayram
         public const float HolidayDemand = 2;
         public const int RefusedLoyalty = 1;
+        /// Öneri (#688): bayram primi gecelik maaşların bu kadarı. Maaşın tamamıyken ödemek, reddetmenin getireceği hırsızlıktan hep pahalıydı.
+        public const float HolidayShare = .5f;
         // 9.6 yeni otel (öneri): seçim oyun sonuna kadar sürer. Pay, otelin gönderdiği turistlerin bıraktığı paradan.
         // Az turistte pay, çok turistte servis kazandırır. Ölçüm (#600, 350'şer gece): iki yolun eşitlendiği bedel küçük salonda ~$220,
         // dolu salonda ün 40'ta ~$380, 60'ta ~$420, 95'te ~$580. Pay ayrıca turistlerin kazandığı gece hiç kesilmez.
@@ -102,9 +104,19 @@ namespace Casino.Tycoon
     {
         public override string Id => "9.1";
         public override string Default => "accept";
-        public override string Note(string key) => key == "screen"
-            ? Forecast(ref City.Data.screen, 0, G.Night, 1 / CityTuning.DerbyDemand)
-            : Forecast(ref City.Data.derby, 0, G.Night, CityTuning.DerbyDemand);
+        public override string Note(string key) => key != "screen" ? Forecast(ref City.Data.derby, 0, G.Night, CityTuning.DerbyDemand)
+            : Useless ? null : Forecast(ref City.Data.screen, 0, G.Night, 1 / CityTuning.DerbyDemand);
+        /// Salon ekransız da doluysa ekran bir müşteri bile getirmez: parası boşa gitmesin (#688).
+        public override string WhyNot(string key) => key == "screen" && Useless ? FullAnyway : null;
+        bool Useless
+        {
+            get
+            {
+                if (G.Phase != Phase.Day || G.Find<NightShift>() is not { } shift) return false;
+                var (without, with) = shift.Compare(ref City.Data.screen, 0, G.Night);
+                return without.guests > 0 && without.guests == with.guests;
+            }
+        }
         public override int Cooldown => 7;
         public override bool Morning => true;
 
@@ -258,7 +270,7 @@ namespace Casino.Tycoon
 
         public override void Shown() => City.Data.holiday = G.Night;
 
-        public override int Cost(string key) => key == "pay" ? Staff?.Wages ?? 0 : 0;
+        public override int Cost(string key) => key == "pay" ? (int)Math.Round((Staff?.Wages ?? 0) * CityTuning.HolidayShare) : 0;
 
         public override Outcome Choose(string key)
         {
