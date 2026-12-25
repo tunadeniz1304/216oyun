@@ -115,7 +115,13 @@ namespace Casino.Tycoon
         }
 
         /// Kasa bu gecenin en büyük bahsini bire bir bile ödeyemiyorsa kapı bir kere sorar, ikinci tık açar.
-        public override string AskFirst() => G.Venue != null && (G.Cash <= 0 || G.Cash < BiggestBet) ? "You have no cash to pay winners" : null;
+        public override string AskFirst()
+        {
+            if (G.Venue == null) return null;
+            if (G.Cash <= 0) return "You have no cash to pay winners";
+            int bet = BiggestBet;
+            return G.Cash < bet ? $"Only {Lang.Money(G.Cash)} for winners, keep {Lang.Money(bet)}" : null;
+        }
 
         public override void NightEnd(NightReport report)
         {

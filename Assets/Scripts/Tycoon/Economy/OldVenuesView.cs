@@ -165,19 +165,19 @@ namespace Casino.Tycoon
         const string Sure = "Sure? ";
 
         /// Satışın, müdür tutmanın ve bırakmanın geri dönüşü yok: ilk tıklama sorar, ikincisi yapar. sure: sorunun yazısı, yoksa düğmeninki.
-        static VisualElement Twice(string text, string cls, Action act, string sure = null)
+        internal static VisualElement Twice(string text, string cls, Action act, string sure = null, VisualElement group = null)
         {
             VisualElement b = null;
-            b = Hud.Btn(null, text, () => Press(b, act), null, "old-btn " + cls);
+            b = Hud.Btn(null, text, () => Press(b, act, group), null, "old-btn " + cls);
             b.userData = (text, Sure + (sure ?? text));
             return b;
         }
 
         /// Yanındaki düğme sorulmuşsa o eski yazısına döner: aynı anda tek soru açık kalır.
-        public static void Press(VisualElement button, Action act)
+        public static void Press(VisualElement button, Action act, VisualElement group = null)
         {
             if (button.ClassListContains("ask")) { act(); return; }
-            button.parent?.Query(className: "ask").ForEach(other => Ask(other, false));
+            (group ?? button.parent)?.Query(className: "ask").ForEach(other => Ask(other, false));
             Ask(button, true);
         }
 
