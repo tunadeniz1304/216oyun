@@ -72,6 +72,38 @@ namespace Casino.Tests
             Assert.IsTrue(apart, "hepsi birlikte sallanıyor");
         }
 
+        static readonly string[] Models = { "trawler", "skiff", "crane", "lighthouse", "buoy" };
+
+        [Test] public void The_blender_models_are_whole([ValueSource(nameof(Models))] string name)
+        {
+            var m = ModelFile.Get(name); Assert.IsNotNull(m);
+            Assert.IsTrue(m.corners.All(c => c >= 0 && c < m.points.Length)); Assert.IsTrue(m.colours.All(c => c < m.slots.Length));
+            foreach (var s in m.slots) if (s is not ("A" or "B")) Assert.IsTrue(System.Enum.TryParse<Pal>(s, out _), s + " Palette'te yok");
+            int wrong = 0;
+            for (int i = 0; i < m.corners.Length; i += 3)
+            {
+                Vector3 a = m.points[m.corners[i]], b = m.points[m.corners[i + 1]], c = m.points[m.corners[i + 2]];
+                if (Vector3.Dot(Vector3.Cross(b - a, c - a), m.normals[m.corners[i]] + m.normals[m.corners[i + 1]] + m.normals[m.corners[i + 2]]) < 0) wrong++;
+            }
+            Assert.Less(wrong, m.colours.Length / 200f, "ters yüz");
+            Assert.That(m.colours.Length, Is.InRange(500, 14000), "ağırlık");
+        }
+
+        /// Teknelerin direği hiçbir yönden salonun önüne gelmez, gövdesi binaya girmez.
+        [Test] public void Boats_never_hide_the_hall([Values] District d, [Values(0, 9)] int more)
+        {
+            var s = Around(d, more); float slope = Mathf.Tan(IsoCamera.Pitch * Mathf.Deg2Rad);
+            foreach (var (kit, at, yaw) in s.boats) foreach (var v in Points(kit))
+            {
+                var p = at + Quaternion.Euler(0, yaw, 0) * v;
+                for (int turn = 0; turn < 4 && p.y > 0; turn++)
+                {
+                    var hits = p + Quaternion.Euler(0, 45 + turn * 90, 0) * Vector3.forward * (p.y / slope);
+                    Assert.IsFalse(hits.x > s.left && hits.x < s.right && hits.z > s.front && hits.z < s.back, $"{d}: {p}, yön {turn}");
+                }
+            }
+        }
+
         /// Yaya suya da yola da basmaz: ayağının altında kaldırım vardır.
         [Test] public void Walkers_stay_on_the_pavement([Values] bool grown)
         {

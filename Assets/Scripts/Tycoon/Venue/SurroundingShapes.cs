@@ -101,6 +101,7 @@ namespace Casino.Tycoon
             Pier(k, s.left + 5.2f, edge, 180, 5.6f);
             Afloat(s, V(s.left + 8.3f, -.62f, edge - 3.2f), 176, 4.6f, Pal.White, Pal.Red, true);
             Afloat(s, V(s.left + 2.4f, -.62f, edge - 4.6f), 24, 2.5f, Pal.Teal, Pal.WoodLight, false);
+            Buoy(s, V(s.left + 13, -.62f, edge - 8)); Buoy(s, V(quay - 8.5f, -.62f, edge + 14));
             // yolun karşısı: ikinci iskele ve tekne
             Pier(k, quay, edge + 6.4f, 270, 5);
             Afloat(s, V(quay - 3, -.62f, edge + 9), 268, 4.2f, Pal.Navy, Pal.Cream, true);
@@ -121,7 +122,7 @@ namespace Casino.Tycoon
             Depot(s, 0, V(s.right + 11.4f, Pave, z0 + 2.5f), 0, 6.4f, 3.4f, Pal.PlasterDark, 11);
             var b = s.tall[1];
             Depot(s, 1, V(x0 + 2.5f, Pave, s.back + 2.8f), 90, 4.4f, 3, Pal.BrickDark, 6); Depot(s, 1, V(x0 + 2.5f, Pave, s.back - 3), 90, 6.8f, 3.6f, Pal.PlasterDark, 8);
-            Lighthouse(b, V(x0 + 5, Pave, edge + 2.6f));
+            Lighthouse(b, V(x0 + 5, Pave, edge + 2.6f), 90);
             // deponun yanında balıkçı dükkânları
             float shops = s.back - edge - 10.6f; int m = Mathf.Max(1, Mathf.RoundToInt(shops / 3.9f)); var dice = new System.Random(5);
             Pal[] walls = { Pal.WallCream, Pal.WallTeal, Pal.WallBlush }, cloth = { Pal.Navy, Pal.Red, Pal.Teal };
@@ -462,7 +463,7 @@ namespace Casino.Tycoon
                 Umbrella(k, V(x, -.12f, z), cloth[i % 4]); Lounger(k, V(x - .8f, -.12f, z - .2f), 176, cloth[i % 4]); Lounger(k, V(x + .8f, -.12f, z - .1f), 184, cloth[i % 4]);
             }
             for (int i = 0; i < 6; i++) Palm(k, V(s.left - 1 + i * 5.7f, -.12f, sand - 4.4f - i % 3 * .3f), 3.6f + i % 3 * .3f, i * 67);
-            Afloat(s, V(s.right - 4, -.3f, sea - 5), 70, 3.4f, Pal.White, Pal.Blue, false);
+            Afloat(s, V(s.right - 4, -.3f, sea - 5), 70, 3.4f, Pal.White, Pal.Blue, false); Buoy(s, V(s.left + 4, -.3f, sea - 8));
             s.gulls.Add((V(s.left + 2, 5, sea - 5), 4)); s.gulls.Add((V(s.right + 6, 6, sea - 8), 4.6f));
 
             // arkada otel, yanında kanadı
@@ -689,8 +690,8 @@ namespace Casino.Tycoon
             for (int i = 0; i < n; i++)
             {
                 float x = Mathf.Lerp(x0, x1, (float)dice.NextDouble()), z = Mathf.Lerp(z0, z1, (i + (float)dice.NextDouble()) / n), l = .8f + (float)dice.NextDouble() * 1.6f;
-                k.Box(V(x, y, z), V(l, .012f, thick), color, .004f);
-                k.Box(V(x + l * .4f, y, z - .22f), V(l * .6f, .012f, thick * .7f), color, .004f);
+                Crest(k, V(x, y, z), l, thick, color);
+                Crest(k, V(x + l * .4f, y, z - .22f), l * .6f, thick * .7f, color);
             }
         }
 
@@ -722,6 +723,27 @@ namespace Casino.Tycoon
             Boat(k, Vector3.zero, 0, l, hull, trim, cabin);
             s.boats.Add((k, at, yaw));
         }
+        /// Açıkta sallanan, tepesi yanan şamandıra.
+        static void Buoy(Site s, Vector3 at)
+        {
+            var k = new MeshKit();
+            Built(k, "buoy");
+            s.boats.Add((k, at, 0));
+        }
+
+        /// Dalganın sırtı: ortası kalın, uçları incelip geriye kıvrılan ince şerit.
+        static void Crest(MeshKit k, Vector3 at, float l, float thick, Pal p)
+        {
+            const int n = 6;
+            var pts = new List<Vector3>(); var uvs = new List<Vector2>(); var tris = new List<int>();
+            for (int i = 0; i <= n; i++)
+            {
+                float t = i / (float)n * 2 - 1, half = thick * .8f * (1 - t * t);
+                foreach (float e in new[] { -1f, 1 }) { pts.Add(at + V(t * l / 2, .006f, e * half - t * t * l * .09f)); uvs.Add(Palette.UV(p)); }
+                if (i < n) tris.AddRange(new[] { i * 2, i * 2 + 1, i * 2 + 3, i * 2, i * 2 + 3, i * 2 + 2 });
+            }
+            k.Raw(pts, uvs, tris, Vector3.up);
+        }
 
         // ---------- küçük eşyalar ----------
         static void Lamp(MeshKit k, Site s, Vector3 at, int side, bool light)
@@ -749,23 +771,16 @@ namespace Casino.Tycoon
             k.Pop();
         }
 
+        /// Teknenin burnu +z'dedir, y = 0 suyun yüzü. Modeller Blender'da kurulur (Tools/make_harbor_exterior.py): kaptan köşklüsü 4,4 metre, sandal 2,6; boya burada seçilir.
         static void Boat(MeshKit k, Vector3 at, float yaw, float l, Pal hull, Pal trim, bool cabin)
         {
-            float b = l * .36f;
-            Vector2[] o = { new(b / 2, -l / 2), new(b * .52f, l * .1f), new(b * .34f, l * .34f), new(0, l / 2), new(-b * .34f, l * .34f), new(-b * .52f, l * .1f), new(-b / 2, -l / 2) };
-            k.Push(at, yaw);
-            k.Loft(o, new[] { new Vector2(-.24f, -.2f), new(-.03f, .28f), new(0, .42f), new(.03f, .44f), new(.03f, .5f), new(-.06f, .5f), new(-.09f, .34f) }, i => i < 2 ? hull : i < 5 ? trim : Pal.WoodLight, true);
-            if (cabin)
-            {
-                k.Box(V(0, .78f, -l * .1f), V(b * .56f, .9f, l * .28f), Pal.Cream, .05f);
-                k.Box(V(0, 1.27f, -l * .1f), V(b * .66f, .08f, l * .34f), trim, .03f);
-                foreach (float e in new[] { -1f, 1 }) k.Box(V(e * b * .285f, .92f, -l * .1f), V(.02f, .34f, l * .18f), Pal.FeltBlue, .005f);
-                k.Rod(V(0, .4f, l * .16f), V(0, 2.1f, l * .16f), .035f, Pal.WoodDark, 6);
-                k.Rod(V(0, 2, l * .16f), V(0, .52f, l * .46f), .012f, Pal.WoodDark, 4);
-            }
-            else foreach (float z in new[] { -.22f, .1f }) k.Box(V(0, .42f, z * l), V(b * .9f, .05f, .22f), Pal.WoodMid, .012f);
+            k.Push(at, yaw, l / (cabin ? 4.4f : 2.6f));
+            Built(k, cabin ? "trawler" : "skiff", hull, trim);
             k.Pop();
         }
+        /// Blender modeli; A ve B dışındaki adlar doğrudan Palette rengidir.
+        static void Built(MeshKit k, string model, Pal a = default, Pal b = default) =>
+            k.Model(ModelFile.Get(model), n => n == "A" ? a : n == "B" ? b : Enum.Parse<Pal>(n));
 
         /// Martının gövdesi, +z'ye uçar. Kanatları ayrı parçadır (StreetLife çırpar).
         public static void Gull(MeshKit k)
@@ -830,29 +845,10 @@ namespace Casino.Tycoon
             k.Raw(new List<Vector3> { V(-w / 2, h, z), V(0, h + rise, z), V(w / 2, h, z) }, new List<Vector2> { uv, uv, uv }, z < 0 ? new List<int> { 0, 1, 2 } : new List<int> { 0, 2, 1 }, V(0, 0, Mathf.Sign(z)));
         }
 
-        static void Crane(MeshKit k, Vector3 at, float yaw)
-        {
-            k.Push(at, yaw);
-            foreach (float x in new[] { -.9f, .9f }) foreach (float z in new[] { -.9f, .9f }) k.Rod(V(x, 0, z), V(x * .5f, 4.6f, z * .5f), .08f, Pal.Yellow, 6);
-            foreach (float y in new[] { 1.4f, 2.8f, 4.2f }) { float r = .9f - y * .09f; k.Box(V(0, y, -r), V(r * 2, .08f, .08f), Pal.Yellow, .01f); k.Box(V(0, y, r), V(r * 2, .08f, .08f), Pal.Yellow, .01f); k.Box(V(-r, y, 0), V(.08f, .08f, r * 2), Pal.Yellow, .01f); k.Box(V(r, y, 0), V(.08f, .08f, r * 2), Pal.Yellow, .01f); }
-            k.Box(V(0, 5, 0), V(1.5f, 1, 1.3f), Pal.Orange, .05f);
-            k.Rod(V(0, 5.2f, .4f), V(0, 8, 4.2f), .1f, Pal.Yellow, 6); k.Rod(V(0, 6.6f, -.4f), V(0, 8, 4.2f), .025f, Pal.Iron, 4); k.Rod(V(0, 5.4f, -.3f), V(0, 6.6f, -.4f), .07f, Pal.Yellow, 6);
-            k.Rod(V(0, 8, 4.2f), V(0, 3.4f, 4.2f), .02f, Pal.Iron, 4); k.Box(V(0, 3.2f, 4.2f), V(.8f, .5f, .6f), Pal.WoodMid, .02f);
-            k.Pop();
-        }
-
-        static void Lighthouse(MeshKit k, Vector3 at)
-        {
-            k.Push(at);
-            var pr = new Vector2[9];
-            for (int i = 0; i < 8; i++) pr[i + 1] = new Vector2(1 - i * .055f, i * .85f);
-            pr[0] = Vector2.zero;
-            k.Lathe(pr, 18, (i, _) => i % 2 == 0 ? Pal.Red : Pal.White);
-            k.Cylinder(V(0, 5.9f, 0), .85f, .14f, Pal.Iron, 18);
-            var old = k.S; k.S = Sub.Glow; k.Cylinder(V(0, 6.04f, 0), .42f, .8f, Pal.GlowWarm, 14); k.S = old;
-            k.Lathe(new[] { new Vector2(0, 6.84f), new(.62f, 6.84f), new(.06f, 7.4f), new(0, 7.42f) }, 16, Pal.Red);
-            k.Pop();
-        }
+        /// Kolu yerel +z'ye uzanır.
+        static void Crane(MeshKit k, Vector3 at, float yaw) { k.Push(at, yaw); Built(k, "crane"); k.Pop(); }
+        /// Kapısı yerel -z'de.
+        static void Lighthouse(MeshKit k, Vector3 at, float yaw) { k.Push(at, yaw); Built(k, "lighthouse"); k.Pop(); }
 
         static void Planter(MeshKit k, Vector3 at, int seed)
         {

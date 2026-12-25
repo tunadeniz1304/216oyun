@@ -17,7 +17,7 @@ namespace Casino.Tycoon
         /// Gece arka plan koyudur, aynı pay fazla parlak kalır: payların bu kadarı kullanılır.
         const float ByNight = .55f;
         /// Su gece de kendi mavisidir: kulübün ve kumarhanenin kararan arka planı dünyanın kenarı gibi görünmesin (#692).
-        const float SeaByNight = .95f;
+        const float SeaByNight = .7f;
         /// Yanan camlar ve lambalar gündüz bu kadar parlar.
         const float GlowByDay = .45f;
 

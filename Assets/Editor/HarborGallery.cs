@@ -40,6 +40,8 @@ namespace Casino.EditorTools
                     float left = -World.I.data.room.w / 2, front = -World.I.data.room.d / 2;
                     for (var e = Near("day_quay", left - 7, -2, 6); e.MoveNext();) yield return e.Current;
                     for (var e = Near("day_pier", left + 4, front - 4, 5); e.MoveNext();) yield return e.Current;
+                    float back = World.I.data.room.d / 2;
+                    for (var e = Near("day_dock", 4, back + 13, 7); e.MoveNext();) yield return e.Current;
                     Street.I.Clear(); foreach (var p in G.Systems.OfType<Patrol>()) Check(p.Here, "devriye limanda değil");
                     float wait = 0; while (!Street.I.Busy && wait < 40) { wait += Sim.Dt; yield return 1; }
                     Check(Street.I.Busy && !Street.I.Police, "gündüz yoldan araba geçmiyor"); yield return 40; Shot("day_car");
@@ -80,12 +82,12 @@ namespace Casino.EditorTools
 
         static IEnumerator Near(string name, float x, float z, float size)
         {
-            IsoCamera.I.target = new Vector3(x, 0, z); IsoCamera.I.size = size; yield return 70;
+            IsoCamera.I.target = new Vector3(x, 0, z); IsoCamera.I.size = size; Root.visible = false; yield return 70;
             var life = Object.FindAnyObjectByType<StreetLife>(); Check(life, "limanda hareket yok"); if (!life) yield break;
             var was = life.Places().ToArray(); Shot(name + "_0");
             for (float t = 0; t < 1.6f; t += Sim.Dt) yield return 1;
             int moved = was.Zip(life.Places(), (a, b) => (a - b).magnitude > .1f).Count(m => m);
-            Debug.Log($"LİMAN {name}: {life.Boats} tekne, {life.Gulls} martı, {moved}/{was.Length} parça yer değiştirdi"); Check(moved >= StreetLife.Walkers, name + ": kıpırdamıyor"); Shot(name + "_1");
+            Debug.Log($"LİMAN {name}: {life.Boats} tekne, {life.Gulls} martı, {moved}/{was.Length} parça yer değiştirdi"); Check(moved >= StreetLife.Walkers, name + ": kıpırdamıyor"); Shot(name + "_1"); Root.visible = true;
         }
     }
 }
