@@ -66,16 +66,8 @@ namespace Casino.Tycoon
         {
             if (G.Phase != Phase.Day || G.Find<NightShift>() is not { } shift)
                 return (factor >= 1 ? "+" : "-") + Odds(System.Math.Abs(factor - 1)) + " guests tonight";
-            var saved = field;
-            try
-            {
-                field = without;
-                int before = shift.Plan().guests;
-                field = withOption;
-                int after = shift.Plan().guests;
-                return before == after ? "Your room is full either way" : $"About {after} guests tonight instead of {before}";
-            }
-            finally { field = saved; }
+            var (before, after) = shift.Compare(ref field, without, withOption);
+            return before.guests == after.guests ? "Your room is full either way" : $"About {after.guests} guests tonight instead of {before.guests}";
         }
 
         public virtual float Weight => 1;

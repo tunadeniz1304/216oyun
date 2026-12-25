@@ -96,13 +96,13 @@ namespace Casino.EditorTools
             Check(House.Data.paper == CoffeeHouse.Give, "kayıttan sonra unutuldu");
             Morning(); Check(G.Find<Moving>().Jump(2) is null, "kulübe geçilemedi"); yield return 5; IntroStage.I.End();
             Check(Mathf.Approximately(G.Value(Tycoon.Guests.PullOf(GuestType.Local)), CoffeeHouseTuning.Locals), $"kulüpte esnaf çarpanı {G.Value(Tycoon.Guests.PullOf(GuestType.Local))}");
-            Check(Events.Try("10.1") != null, "hikâye kulüpte F1'den açıldı");
+            Check(Events.Try("10.1") == null && Events.Card.line.Contains("old coffee house"), "kulüpte eski fotoğraf gelmedi"); Clear();
 
             // F1: sırayla açılır
             for (var e = Start(); e.MoveNext();) yield return e.Current;
             foreach (var id in EventCalendar.Story) { Check(Events.Try(id) == null, id + " F1'den açılmadı"); yield return 20; Clear(); yield return 5; }
 
-            // ilk karttan sonra taşınan: hikâye biter, geceler sorunsuz geçer
+            // ilk karttan sonra taşınan: hikâye kulüpte sürer
             for (var e = Start(); e.MoveNext();) yield return e.Current;
             for (var e = Night(12, "10.1", "sell", "Hasan Amca"); e.MoveNext();) yield return e.Current;
             Morning(); Check(G.Find<Moving>().Jump(2) is null, "erken taşınılamadı"); yield return 5; IntroStage.I.End();
@@ -112,13 +112,13 @@ namespace Casino.EditorTools
             {
                 Morning();
                 if (!G.OpenNight()) { Problems.Add($"{G.Night}. gece açılmadı: {G.WhyClosed()}"); break; }
-                while (G.Phase == Phase.Night && G.Clock < 12) { if (Events.Card != null) { Check(!EventCalendar.Story.Contains(Events.Card.what.Id), "hikâye kulüpte sürdü"); Clear(); } yield return 1; }
+                while (G.Phase == Phase.Night && G.Clock < 12) { if (Events.Card != null) { if (EventCalendar.Story.Contains(Events.Card.what.Id)) Check(G.Night is 15 or 18, "hikâye yanlış gecede geldi"); Clear(); } yield return 1; }
                 Clear(); G.SkipNight();
                 for (int i = 0; i < 200 && G.Phase != Phase.Report; i++) { Clear(); yield return 1; }
                 if (G.Phase != Phase.Report) { Problems.Add($"{G.Night}. gece bitmedi: {G.Phase}"); break; }
                 G.NextDay(); yield return 5;
             }
-            Check(Events.TimesSeen("10.2") == 0 && House.Data.photo == "sell", "erken taşınanda hikâye sürdü");
+            Check(Events.TimesSeen("10.2") == 1 && Events.TimesSeen("10.3") == 1 && House.Data.photo == "sell", "erken taşınanda hikâye kesildi");
             Hud.I.SetSpeed(1); KeepCard = false;
         }
     }

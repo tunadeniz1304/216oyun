@@ -347,6 +347,7 @@ namespace Casino.Tycoon
         const float CornerWide = 350;
         void HideTip() { if (tip != null) Show(tip, false); }
 
+        public VisualElement DoorActions => actions;
         void OpenButton(VisualElement host)
         {
             open = Box("open he-ready", host, true); open.Add(new Icon(Ico.Door, 30)); var t = Box("open-text", open); t.Add(Hud.Text("Open the doors", "open-title")); t.Add(openSub = Hud.Text("", "open-sub"));

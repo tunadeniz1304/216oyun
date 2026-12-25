@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Casino.Tests
 {
-    /// Kahvehanenin üç kartlık hikâyesi (#426): yalnız ilk mekânda, sırayla, son kartın etkisi kalıcı.
+    /// Kahvehanenin üç kartlık hikâyesi (#426, #689): her mekânda sırayla, son kartın etkisi kalıcı.
     public class CoffeeHouseTests
     {
         World oldWorld; Crowd oldCrowd; World world; Crowd crowd;
@@ -78,7 +78,7 @@ namespace Casino.Tests
             seen["10.1"] = 18; Assert.IsNull(On(20)); Assert.IsNull(On(21)); Assert.AreEqual("10.2", On(22));
             seen["10.2"] = 22; Assert.IsNull(On(24)); Assert.AreEqual("10.3", On(25));
             seen["10.3"] = 25; for (int n = 26; n < 60; n++) Assert.IsNull(On(n));
-            Assert.IsNull(EventCalendar.StoryOn(12, 2, _ => 0)); Assert.IsNull(EventCalendar.StoryOn(12, 0, _ => 0));
+            Assert.AreEqual("10.1", EventCalendar.StoryOn(12, 2, _ => 0)); Assert.IsNull(EventCalendar.StoryOn(12, 0, _ => 0));
         }
 
         [Test] public void A_skipped_night_does_not_lose_the_card()
@@ -100,17 +100,17 @@ namespace Casino.Tests
         }
 
         // ---------- erken taşınan ----------
-        [TestCase(12)] [TestCase(13)] [TestCase(16)] public void Moving_early_ends_the_story_quietly(int leave)
+        [TestCase(12)] [TestCase(13)] [TestCase(16)] public void Moving_early_keeps_the_story_on_schedule(int leave)
         {
             Open(); var came = new List<(int night, string id)>();
             while (g.Night < leave) Play(came);
             g.OpenMap(); Assert.IsTrue(g.MoveIn(Make.Room(2), 0));
             g.Venue.hall.items.Add(new ItemData { id = 1, type = "slot" });
-            int before = came.Count; float demand = g.Value(Mod.Demand);
+            float demand = g.Value(Mod.Demand);
             while (g.Night < 40) Play(came);
-            Assert.AreEqual(before, came.Count, "kalan kartlar gelmez");
+            CollectionAssert.AreEqual(new[] { (12, "10.1"), (15, "10.2"), (18, "10.3") }, came);
             Assert.AreEqual(1, demand);
-            foreach (var id in EventCalendar.Story) Assert.AreEqual("This cannot happen now", events.Try(id));
+            foreach (var id in EventCalendar.Story) Come(id, null);
         }
 
         // ---------- F1 ----------

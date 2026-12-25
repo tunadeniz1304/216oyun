@@ -32,19 +32,41 @@ namespace Casino.Tycoon
                 if (d.type == "bar" && G.OutOfUse(d) == null) p.bar = true; if (HouseEdge.Of(d.type) == null) continue; var t = new GameTable { id = d.id, type = d.type, edge = HouseEdge.Edge(d) * edgeTimes, seats = Seats(d), skill = G.DealerSkill(d) ?? NightNumbers.DealerSkill, open = G.OutOfUse(d) == null, vip = VipRoom.Holds(d), near = Zones.Mood(G, d), stay = Zones.Stay(G, d) }; p.tables.Add(t); if (t.open) { if (t.vip) vip += t.seats; else seats += t.seats; }
             }
             p.show = StarNight.On; int room = p.show ? Mathf.CeilToInt(seats * StarNumbers.Crowd) : seats; // seyirciye masa gerekmez
+            p.capacity = NightNumbers.Capacity(room);
             p.guests = NightNumbers.Demand(p.tier, G.Get(Stat.Reputation), G.Value(Mod.Appeal), G.Value(Mod.Demand), room); p.vips = NightNumbers.Vips(G.Value(VipRoom.Guests), G.Get(Stat.Reputation), vip); return p;
+        }
+
+        // İki plan da kendi zarını kurar. Seçimi olduğu gibi geri koy.
+        public (NightPlan before, NightPlan after) Compare<T>(ref T field, T without, T withOption)
+        {
+            var saved = field;
+            try
+            {
+                field = without;
+                var before = Plan();
+                field = withOption;
+                return (before, Plan());
+            }
+            finally { field = saved; }
         }
 
         // ---------- gece ----------
         public override void NightStart()
         {
-            look = 0; joyBefore = G.Get(Stat.Satisfaction); Sim = new NightSim(Plan()) { Till = () => G.Cash };
+            look = 0; joyBefore = G.Get(Stat.Satisfaction); Sim = new NightSim(Plan()) { Till = () => G.Cash, BetMultiplier = G.Value(NightPoster.Bets) };
             Sim.OrderDrink = (g, pay) => !G.Skipping && StaffFloor.OrderDrink(g, pay, () => Sim.ServeDrink(g, pay));
             Sim.Played += (_, t, gain) => G.Add(Stat.Cash, gain, HouseEdge.Of(t.type).name); Sim.Drank += (_, pay) => G.Add(Stat.Cash, pay, "Drinks");
         }
         public override void Tick(float dt)
         {
-            if (Sim == null || G.LightsOff || G.Find<SecretExit>()?.Running == true) return; if ((look -= dt) <= 0) { look = 1; Look(); Feel(); } Sim.Run(dt);
+            if (Sim == null || G.LightsOff || G.Find<SecretExit>()?.Running == true) return; if ((look -= dt) <= 0) { look = 1; Look(); Feel(); }
+            if (G.Find<NightMoves>() is { Remaining: > 0 } moves && moves.Remaining < dt)
+            {
+                Sim.Run(moves.Remaining);
+                dt -= moves.Remaining;
+                Sim.BetMultiplier = G.Value(NightPoster.Bets);
+            }
+            Sim.Run(dt);
         }
         /// Gece içinde bozulan, kapatılan ya da götürülen masa var mı?
         void Look() { foreach (var t in Sim.Plan.tables) { var d = G.Venue.hall.items.Find(x => x.id == t.id); t.open = d != null && G.OutOfUse(d) == null; } }
