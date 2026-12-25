@@ -146,12 +146,14 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 ## Kararların sonuçları (böyle uygulanacak, itirazı olan yazsın)
 
 - **Eşyanın yeri önemlidir** (#447). MASTER bütün değerleri mekân toplamı sayıyordu; toplam duruyor, üstüne yer eklendi. Müşterinin girmediği odadaki (kasa odası, gizli giriş) süs ve konfor sayılmaz. Klima 4,5 m, kanepe 3 m çevresindeki masalarda keyfi 4 ve 3 puan artırır; aynısının ikincisi eklemez. Kanepenin yanında oynayan %10 daha uzun kalır (#404). Kamera 7 m içinde gördüğünü korur: hileciyi yalnız gördüğü masada işaretler, krupiyeyi yalnız gördüğü masada kanıtlar, soygunu paranın durduğu yeri görüyorsa zorlaştırır. Alanlar duvardan geçmez. Başka eşyanın alanı yoktur.
+- **Toplu seçim** (#681). Gündüz boş zeminde sürükleyerek seçilen eşyalar birlikte taşınır, Q/E ile 90° döner. Biri sığmazsa hiçbiri oynamaz. Delete ikinci basışta satar, kupalar ve son çalışan oyun kalır. Her işlem tek adımda geri alınır.
+- **Isı haritası** (#681). H ile açılır ve kapanır. Gündüz son gecenin, gece o anın masa kazancını ve sıkılan müşterileri gösterir. Çalışan kameraların görmediği masalar ve kasalar taralıdır.
 - **Masa defteri** (#677) her masa ve makinenin son 7 gecelik kazancını, doluluğunu ve kapalı kalma nedenini ayrı tutar. Satılanın kaydı silinir, taşınınca defter sıfırlanır.
 - **Dayanıklılık kalitesiz çalışır.** Her eşyanın tek kalitesi olur, her gece biraz yıpranır.
 - **Müşteri güveni hilesiz çalışır.** Yüksek ev avantajı, ödenmeyen büyük kazanç ve Hasan Amca'yı sömürmek düşürür; adil masa ve ödenen kazanç artırır.
 - **Isı hilesiz çalışır.** Mekânın büyüklüğü, yüksek kâr, kavga ve mahalle artırır.
 - **Müdür 2. mekânla birlikte açılır.** MASTER 3. mekânda açıyor ama eski mekânı işletmesi için daha erken gerekiyor (BALANCE de 2 diyor).
-- **Kasa bankosunun her gişesinde bir kasiyer durur** (#647), maaş almaz. Karışık slot sıraları kaldığı yerden devam eder, görünüş eşyanın numarasından gelir.
+- **Kasa bankosuna kasiyer işe alınır ve atanır** (#693): banko gişesi kadar kasiyer alır, kasiyersiz gişe çalışmaz. Maaşı $20-40 (mekânla büyür), her biri Comfort +1 ve yetenek puanı başına +1 verir. #647’deki ücretsiz kasiyerin yerine geçti; eski kayıtta banko durur, kasiyeri oyuncu alır. Karışık slot sıraları kaldığı yerden devam eder, görünüş eşyanın numarasından gelir.
 - **1. mekânda hedefler erken biter.** Orada yalnız iki hedef kaldı ve ikisi de ilk gecelerde yapılabilir. O yüzden ekranda sıradaki mekânın adı ve üç damga hep görünür: hedefler, itibar ve para.
 - **Müdür yoksa eski mekân satılır.** DECISIONS D-12'deki gibi, bedelinin %60'ına.
 - **Maaş ödenmezse sadakat düşer.** MASTER'da moral de düşüyordu, moral rafta.
@@ -166,7 +168,8 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 - **8.2 söylentisini bulunduğumuz mahallenin rakibi çıkarır** (#643): 2. mekânda Kadife Kulüp, 3. mekânda Altın Saray. Karşı söylenti de onu vurur.
 - **Yeni oyunda üç zorluk var** (#671): Quiet street, Harbor, Hot summer. Yalnız gecelik ısı artışı ve kira değişir; başlangıç parası, hedefler ve kartlarda yazan ısı aynıdır. Oyun başlayınca değiştirilemez, eski kayıtlar Harbor sayılır.
 - **Demo arka odadır** (#671): gece kulübünün şartları dolunca haritada biter. Yalnız demo derlemesinde açıktır, kaydı tam oyunda sürer.
-- **Borcu erken kapatmak da zamanında ödemedir** (#640). Banka borcunu gündüz tümüyle kapatmak kredi notunu 2 artırır, günde bir kez sayılır.
+- **Borcu erken kapatmak da zamanında ödemedir** (#640). Banka borcunu gündüz tümüyle kapatmak kredi notunu 2 artırır, günde bir kez sayılır. En az bir taksidi ödenmiş olmalı: alınıp aynı gün kapatılan borç nota sayılmaz (#687).
+- **Gece sonu ödeme sırası** (#687): önce borç taksidi, sonra bütün kiralar (mekân ve odalar) ile elektrik, en son maaş. Maaş yetmezse aynı gecenin geç hedef ve bahis ikramiyesiyle tamamlanır, çalışanlar ancak yine eksik kalırsa küser.
 - **Kumarhanenin salonu bir kez genişler** (#449): $60,000, 6 m. Rakibin mekânı satın alınmaz. Fiyat #450’de $100,000’dan $80,000’a, #650’de ortanca oyuncunun da yetişmesi için $60,000’a indirildi.
 - **Elektrik tesisatı tadilatı yine işe yarar.** Kesinti kalktı ama MASTER'a göre bu tadilat olmadan en fazla 2 makine konabiliyor.
 - **Karakterler kalır.** Kara Necmi, Komiser Haydar, Tefeci Rıza ve Hasan Amca hikâye olmadan, olaylarda görünür. MASTER da böyle. İlk mekânın ikinci yarısındaki üç kahvehane kartı da (#426) olaydır, ayrı bir hikâye modu değildir.

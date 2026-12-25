@@ -6,7 +6,7 @@ namespace Casino.Tycoon
     public static class StaffTuning
     {
         /// İşe alınabilen roller, ekrandaki sırayla.
-        public static readonly Role[] Roles = { Role.Dealer, Role.Guard, Role.Waiter, Role.Janitor, Role.Technician, Role.Bartender, Role.Doorman, Role.Manager, Role.Accountant, Role.Singer };
+        public static readonly Role[] Roles = { Role.Dealer, Role.Guard, Role.Waiter, Role.Janitor, Role.Technician, Role.Bartender, Role.Doorman, Role.Manager, Role.Accountant, Role.Singer, Role.Cashier };
 
         public const int Candidates = 3, RefreshPrice = 20, MaxLevel = 5;
         /// Mekâna göre yeni aday ilanı bedeli (#547).
@@ -24,7 +24,7 @@ namespace Casino.Tycoon
         // ---------- rollerin etkisi: Staff.Mods ve işe alma ekranı aynı sayıyı okur ----------
         public const float WaiterDrinks = .04f, BartenderDrinks = .1f, AccountantCosts = .03f;
         /// Yetenekten bağımsız pay ve yetenek puanı başına eklenen.
-        public const int CleanerComfort = 2, GuardSecurity = 5, DoormanSecurity = 3, PerSkill = 1;
+        public const int CashierComfort = 1, CleanerComfort = 2, GuardSecurity = 5, DoormanSecurity = 3, PerSkill = 1;
 
         /// Her iki cinsiyete de uyan adlar.
         public static readonly string[] Names =
@@ -53,6 +53,7 @@ namespace Casino.Tycoon
             Role.Doorman => "turns away cheats and undercover police.",
             Role.Manager => "keeps your old venue open and earning.",
             Role.Accountant => $"lowers rent and electricity a little. The big help is with bribes: paying Haydar lowers Heat {Percent(PoliceNumbers.HiddenBribe - 1)} more, tax bribes add no Heat.",
+            Role.Cashier => "pays guests at the cash desk before they leave, one at each window.",
             _ => "draws guests to your stage."
         };
 
@@ -68,6 +69,7 @@ namespace Casino.Tycoon
             Role.Doorman => $"Security +{DoormanSecurity}, +{PerSkill} per skill point. Turns away {Percent(HiddenNumbers.TurnAway)} per skill point",
             Role.Manager => $"Old venue income {Percent(OldVenueNumbers.Share)}, +{Percent(OldVenueNumbers.PerSkill)} per skill point",
             Role.Accountant => $"Each skill point: Rent and electricity -{Percent(AccountantCosts)}",
+            Role.Cashier => $"Comfort +{CashierComfort}, +{PerSkill} per skill point while at a desk",
             _ => $"Each skill point: Appeal +{ShowNumbers.Appeal(2) - ShowNumbers.Appeal(1)}, guests +{Percent(ShowNumbers.Demand(2) - ShowNumbers.Demand(1))}"
         };
 
@@ -96,6 +98,7 @@ namespace Casino.Tycoon
             Role.Doorman => (30, 60),
             Role.Manager => (100, 200),
             Role.Accountant => (60, 120),
+            Role.Cashier => (20, 40),
             _ => (150, 400)
         };
 
@@ -131,7 +134,7 @@ namespace Casino.Tycoon
         public static int TrainPrice(Role r, int skill) => TrainPrice(r, skill, 1);
         public static int TrainPrice(Role r, int skill, int tier) => skill >= MaxLevel ? 0 : Wage(r, skill + 1, tier) * TrainNights;
 
-        /// En çok kaç kişi. Barmen salondaki bar sayısıyla sınırlı, krupiye sınırsız.
+        /// En çok kaç kişi. Barmen salondaki bar, kasiyer gişe sayısıyla sınırlı, krupiye sınırsız.
         public static int Max(Role r) => r switch
         {
             Role.Waiter => 6,

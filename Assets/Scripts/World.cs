@@ -99,6 +99,14 @@ namespace Casino
             Remember(); data.items.RemoveAll(i => i.id == id || (i.host == id && Catalog.Get(i.type).wall)); var gone = new List<int>(); foreach (var k in items.Keys) if (!data.items.Exists(i => i.id == k)) gone.Add(k); foreach (var g in gone) DestroyItem(g); Commit();
         }
 
+        public void RemoveAll(HashSet<int> ids)
+        {
+            Remember();
+            data.items.RemoveAll(i => ids.Contains(i.id));
+            foreach (int id in ids) DestroyItem(id);
+            Commit();
+        }
+
         public void SetRoom(RoomData r, bool remember) { if (remember) Remember(); data.room = r; room.Build(data); Commit(); }
         /// Geri alınmayan bir değişiklik (oda, tadilat, tamir, odaların yer değiştirmesi). Aynısı geri alma listesindeki eski hâllere de
         /// işlenir: önceki eşya hamleleri geri alınır, parası ödenen şey yerinde kalır. Yeni binada duramayan eski hâller (fits) listeden atılır.
@@ -187,9 +195,9 @@ namespace Casino
         }
 
         /// placing false: eşya zaten salonda, yalnız sığıp sığmadığına bakılır. Odası sonradan satışa çıkan eşya yerinde kalabilir.
-        public bool CanPlace(ItemData d, out string why, bool placing = true)
+        public bool CanPlace(ItemData d, out string why, bool placing = true, Dictionary<int, Obb> destinations = null)
         {
-            var def = Catalog.Get(d.type); var b = Catalog.Build(d); why = null;
+            var def = Catalog.Get(d.type); why = null;
             if (def.wall)
             {
                 if (!HostFrame(d, out _, out _, out _, out float hei)) { why = "Bir duvarın üstüne getir"; return false; }
@@ -202,13 +210,15 @@ namespace Casino
                 }
                 return true;
             }
-            var o = PlacedItem.FootprintOf(d, b); var e = o.Extents;
+            var o = destinations != null && destinations.TryGetValue(d.id, out var target) ? target : PlacedItem.FootprintOf(d, Catalog.Build(d)); var e = o.Extents;
             var r = HallPlan.At(data, o.c); if (o.c.x - e.x < r.xMin - .02f || o.c.x + e.x > r.xMax + .02f || o.c.y - e.y < r.yMin - .02f || o.c.y + e.y > r.yMax + .02f) { why = data.rooms.Count > 0 ? "Buraya sığmıyor" : "Salona sığmıyor"; return false; }
             why = placing ? Tycoon.Rooms.WhyNotHere(d.type, o) : HallPlan.OnFixture(data, o) ? "Something is already built in there" : null; if (why != null) return false;
+            // Grup taşınırken öteki üyelerin yalnız yeni yerlerine bakılır.
+            Obb Foot(PlacedItem p) => destinations != null && destinations.TryGetValue(p.data.id, out var at) ? at : p.Footprint;
             if (def.flat)
             {
                 // yere serilen ve tavana asılan eşya masalarla çakışmaz; House Edge'de kendi cinsinin üstüne de konmaz
-                if (GameMode.HouseEdge && Taken(d.type) is { } taken) foreach (var p in items.Values) if (p.data.id != d.id && Taken(p.data.type) == taken && o.Overlaps(p.Footprint, .06f)) { why = taken; return false; }
+                if (GameMode.HouseEdge && Taken(d.type) is { } taken) foreach (var p in items.Values) if (p.data.id != d.id && Taken(p.data.type) == taken && o.Overlaps(Foot(p), .06f)) { why = taken; return false; }
                 return true;
             }
             var door = Obb.Of(new Vector2(-data.room.w / 2 + .45f, 0), 0, Vector2.zero, new Vector2(.9f, DoorWidth)); if (o.Overlaps(door, .02f)) { why = "Giriş kapısını kapatıyor"; return false; }
@@ -216,7 +226,7 @@ namespace Casino
             foreach (var p in items.Values)
             {
                 if (p.def.wall || p.def.flat || p.data.id == d.id || (def.partition && p.def.partition)) continue;
-                if (o.Overlaps(p.Footprint, .06f)) { why = Lang.T("{0} ile çakışıyor", p.def.name); return false; }
+                if (o.Overlaps(Foot(p), .06f)) { why = Lang.T("{0} ile çakışıyor", p.def.name); return false; }
             }
             return true;
         }

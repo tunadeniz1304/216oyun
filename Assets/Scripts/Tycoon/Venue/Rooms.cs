@@ -320,12 +320,7 @@ namespace Casino.Tycoon
         }
 
         // ---------- gece sonu ----------
-        /// Odaların kirası gece sonunda kasadan düşer. #316 mekânın kendi kirasını da "Rent" adıyla yazarsa raporda tek satır olurlar;
-        /// giderlerin hepsini orada toplamak isterse Rooms.Rent'i okuyup buradaki satırı siler.
-        public override void NightEnd(NightReport report)
-        {
-            if (Due > 0) G.Add(Stat.Cash, -Due, "Rent");
-        }
+        // Odaların kirasını mekânınkiyle birlikte Costs keser (Costs.RentDue): ikisi de borç taksidinden sonradır (#687).
         /// Bu gece ödenecek oda kirası: ev sahibinin zammı (2.8) ve muhasebecinin indirimi odaların kirasına da işler.
         int Due => DueOf(Rent);
         /// Tablodaki kiranın bu gece kasadan düşecek hâli. Costs.RentDue ile aynı çarpanlar.

@@ -22,7 +22,7 @@ namespace Casino.Tycoon
         /// Bir müşterinin salondaki hâli. mind: NightFloor'un verdiği akıl; brain ondan farklıysa insanı bir olay almıştır.
         class Body { public Agent agent; public Action<Agent> mind; public float toiletIn, watchIn; public bool drank; public int danced; }
         /// Süren bir uğrama. Bitince insan next ile eski işine döner.
-        class Visit { public Agent agent; public PlacedItem item; public Action<Agent> mind, next; public bool started; public float left, clapIn = float.MaxValue; public Vector2? dance; }
+        class Visit { public Agent agent; public PlacedItem item; public Action<Agent> mind, next; public bool started; public float left, clapIn = float.MaxValue; public Vector2? dance, spot; }
         float danceIn;
 
         readonly Dictionary<Guest, Body> bodies = new();
@@ -159,14 +159,12 @@ namespace Casino.Tycoon
         bool Watch(Agent a, Action<Agent> next)
         {
             if (!StageRoom.On || W.data.rooms.Find(z => z.Is(RoomKind.Stage)) is not { } zone) return false;
-            var room = StageRoom.Audience(zone);
-            if (room.width <= 0) return false;
-            // kimsenin üstünde durmasın
-            Vector2 spot; int tries = 0;
-            do spot = new Vector2(Random.Range(room.xMin, room.xMax), Random.Range(room.yMin, room.yMax)); while (!Open(spot) && ++tries < 6);
-            if (!W.nav.IsFree(spot)) return false;
-            var stage = new Vector3(HallPlan.Of(zone).xMax, 0, room.center.y);
-            Go(a, RoomKind.Stage, null, 0, next, x => x.GoNear(spot, Act.Look, WatchSeconds + Random.Range(0, 6f), stage));
+            // herkesin yeri ayrıdır, yoldaki de yerini tutar (#693). Yer kalmadıysa kimse gelmez
+            var free = StageRoom.Spots(zone).FindAll(p => W.nav.IsFree(p) && !visits.Exists(v => v.agent && v.spot == p));
+            if (free.Count == 0) return false;
+            var spot = free[Random.Range(0, Mathf.Min(3, free.Count))]; // önler önce dolar
+            var stage = new Vector3(HallPlan.Of(zone).xMax, 0, StageRoom.Audience(zone).center.y);
+            Go(a, RoomKind.Stage, null, 0, next, x => x.GoExactly(spot, Act.Look, WatchSeconds + Random.Range(0, 6f), stage)).spot = spot;
             if (Random.value < .35f) visits[^1].clapIn = Random.Range(.5f, 2);
             return true;
         }
@@ -210,8 +208,6 @@ namespace Casino.Tycoon
             }
             return false;
         }
-
-        static bool Open(Vector2 p) => W.nav.IsFree(p) && Crowd.I.Clear(p, .6f);
 
         /// Lavabonun önü.
         static Vector2 InFront(PlacedItem p)
