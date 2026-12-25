@@ -167,17 +167,17 @@ namespace Casino.Tycoon
             return pool;
         }
 
-        /// Sabah birkaç yeni aday gelir, yer yoksa en eskiler gider. Kalanlar bekler: iyi aday bedavaya her gün aranmasın.
+        /// Sabah boş yerler dolar. Boş yer yoksa yalnız en eski aday gider, yerine yenisi gelir: iyi aday bedavaya her gün aranmasın,
+        /// ama hızlı büyüyen salon da krupiyesiz kalmasın (#593). Hepsini değiştirmek ilan ister.
         void Morning(Role r)
         {
-            bool fresh = !Data.pools.Exists(p => p.role == KeyOf(r));
-            var pool = PoolOf(r);
-            if (fresh) return; // az önce dolduruldu
-            for (int i = 0; i < StaffTuning.MorningCandidates(r); i++)
+            var old = Data.pools.Find(p => p.role == KeyOf(r));
+            if (old != null)
             {
-                if (pool.list.Count >= StaffTuning.Candidates) pool.list.RemoveAt(0);
-                pool.list.Add(NewWorker(r, FreeSkill(pool)));
+                if (old.list.Count >= StaffTuning.Candidates) old.list.RemoveAt(0);
+                old.filled = false;
             }
+            Pool(r);
         }
 
         void Refill(Candidates pool, Role r)

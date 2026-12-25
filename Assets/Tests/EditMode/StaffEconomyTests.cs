@@ -42,7 +42,7 @@ namespace Casino.Tests
             Assert.AreEqual(StaffTuning.MaxLevel, w.loyalty);
         }
 
-        [Test] public void Only_one_new_candidate_comes_each_morning()
+        [Test] public void A_full_list_changes_one_candidate_each_morning()
         {
             var g = Day(out var s);
             var before = s.Pool(Role.Guard).Select(w => w.id).ToArray();
@@ -56,16 +56,7 @@ namespace Casino.Tests
             for (int i = 0; i < 3; i++) Assert.IsNotNull(s.Hire(Role.Guard, 0));
             Assert.AreEqual(0, s.Pool(Role.Guard).Count);
             g.SkipNight(); g.NextDay();
-            Assert.AreEqual(1, s.Pool(Role.Guard).Count, "boşalan havuz birer birer dolar");
-        }
-
-        [Test] public void Performers_all_change_each_morning()
-        {
-            var g = Day(out var s);
-            var before = s.Pool(Role.Singer).Select(w => w.id).ToArray();
-            g.SkipNight(); g.NextDay();
-            Assert.AreEqual(3, s.Pool(Role.Singer).Count);
-            CollectionAssert.IsEmpty(s.Pool(Role.Singer).Select(w => w.id).Intersect(before));
+            Assert.AreEqual(3, s.Pool(Role.Guard).Count, "boşalan yerler sabah dolar");
         }
 
         // ---------- muhasebeci ----------

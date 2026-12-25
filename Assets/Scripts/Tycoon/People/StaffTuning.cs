@@ -19,9 +19,6 @@ namespace Casino.Tycoon
         public const float QuitChance = .5f;
         /// Eğitim (#593): yeni adayın bedelinin iki katı kadar, ama kişi kalır ve sadakati de artar.
         public const int HireFeeMin = 20, TrainNights = 1, TrainLoyalty = 1;
-        /// Her sabah kaç yeni aday gelir? Yer yoksa en eskisi gider. Hepsini değiştirmek ilan ister (#593).
-        /// Sanatçılar gezgindir, her sabah hepsi değişir: yavaşlayınca sahne boş kalıyordu (dengeli botta sahneli gece %25'ten %16'ya indi).
-        public static int MorningCandidates(Role r) => r == Role.Singer ? Candidates : 1;
         public const float HireFeeShare = .5f;
 
         // ---------- rollerin etkisi: Staff.Mods ve işe alma ekranı aynı sayıyı okur ----------
