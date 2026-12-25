@@ -228,8 +228,8 @@ namespace Casino.Tests
         [Test] public void The_offer_needs_the_money() { Open(2, cash: 5999); Card("2.8"); Assert.AreEqual("Not enough cash", events.Card.choices.Single(c => c.key == "buy").why); Assert.IsFalse(events.Card.stuck); }
         [Test] public void The_raise_reaches_the_rent_that_is_paid_today()
         {
-            Open(); Rooms(RoomKind.Bar, RoomKind.Toilet); Assert.AreEqual(55, Casino.Tycoon.Rooms.Rent); int cash = g.Cash; g.SkipNight(); Assert.AreEqual(cash - 55, g.Cash); g.NextDay();
-            Card("2.8"); Pick("accept"); cash = g.Cash; g.SkipNight(); Assert.AreEqual(cash - 66, g.Cash); Assert.AreEqual(55, Casino.Tycoon.Rooms.Rent, "tablodaki kira değişmez");
+            Open(); Rooms(RoomKind.Bar, RoomKind.Toilet); Assert.AreEqual(55, Casino.Tycoon.Rooms.Rent); var rooms = g.Find<Rooms>(); Assert.AreEqual(55, rooms.DueOf(Casino.Tycoon.Rooms.Rent)); g.SkipNight(); g.NextDay(); // parayı Costs keser: CostsTests (#687)
+            Card("2.8"); Pick("accept"); Assert.AreEqual(66, rooms.DueOf(Casino.Tycoon.Rooms.Rent)); Assert.AreEqual(55, Casino.Tycoon.Rooms.Rent, "tablodaki kira değişmez");
         }
         [Test] public void Each_building_keeps_its_own_landlord_and_the_save_too()
         {

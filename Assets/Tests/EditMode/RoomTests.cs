@@ -43,16 +43,14 @@ namespace Casino.Tests
             g.Core.venue = VenueDefs.Of(3).Make(); Assert.AreEqual(8, Rooms.OnSale.Count); Assert.AreEqual(7, Rooms.Limit); Assert.AreEqual("Buy the bar room first", Rooms.WhyNotHere("bar", Vector2.zero)); // 2. mekân: ClubRoomTests, 3.: CasinoVenueTests
         }
 
-        [Test] public void A_room_costs_its_price_and_every_night_its_rent()
+        [Test] public void A_room_costs_its_price_and_adds_its_rent()
         {
             var g = Day(out var rooms);
             Assert.AreEqual(0, Rooms.Rent);
             Assert.IsTrue(rooms.Buy(Def(RoomKind.Toilet))); Assert.AreEqual(2400, g.Cash); Assert.AreEqual(15, Rooms.Rent);
             Assert.IsTrue(rooms.Buy(Def(RoomKind.Bar))); Assert.AreEqual(1200, g.Cash); Assert.AreEqual(55, Rooms.Rent);
             Assert.IsTrue(rooms.Buy(Def(RoomKind.Front))); Assert.AreEqual(700, g.Cash); Assert.AreEqual(65, Rooms.Rent);
-            Make.PlayNight(g);
-            Assert.AreEqual(635, g.Cash);
-            var line = g.Report.lines.Single(l => l.why == "Rent"); Assert.AreEqual(-65, line.amount); Assert.IsFalse(line.day);
+            // kirayı mekânınkiyle birlikte Costs keser: CostsTests, PaymentOrderTests
         }
         [Test] public void Without_rooms_there_is_no_rent_line() { var g = Day(out _); Make.PlayNight(g); Assert.AreEqual(3000, g.Cash); Assert.IsFalse(g.Report.lines.Any(l => l.why == "Rent")); }
 
