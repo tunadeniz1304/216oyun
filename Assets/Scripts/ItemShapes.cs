@@ -172,8 +172,8 @@ namespace Casino
             for (int i = 0; i < 2; i++) k.Box(V(x + i * .004f, y + .014f + i * .026f, z), V(.13f, .026f, .1f), Pal.White, .01f); k.Box(V(x + .004f, y + .0405f, z), V(.024f, .028f, .103f), stripe, .01f);
         }
 
-        /// Modeli bulunduğu yere göre değişen eşya: içki rafı kumarhanede aynalı ve altın kapaklıdır. Ayrı ürün değildir, fiyatı ve etkisi aynı. Slot sırasının üç gövdesi yalnız House Edge'dedir. Model önbelleğinin anahtarına eklenir.
-        public static string Local(ItemData d) => d.type == "barshelf" && InCasino ? "|casino" : d.type == "slot" && GameMode.HouseEdge ? "|he" : d.type == "wc" ? WashKey : ScreenLook(d) is > 0 and var screen ? "|screen" + screen : Look(d) is > 0 and var look ? "|look" + look : "";
+        /// Modeli bulunduğu yere göre değişen eşya: içki rafı kumarhanede aynalı ve altın kapaklıdır. Ayrı ürün değildir, fiyatı ve etkisi aynı. Slot sırasının üç gövdesi ve kasa bankosunun her gişesine bir kasiyer yalnız House Edge'dedir. Model önbelleğinin anahtarına eklenir.
+        public static string Local(ItemData d) => d.type == "barshelf" && InCasino ? "|casino" : d.type is "slot" or "cashier" && GameMode.HouseEdge ? "|he" + SlotStart(d) : d.type == "wc" ? WashKey : ScreenLook(d) is > 0 and var screen ? "|screen" + screen : Look(d) is > 0 and var look ? "|look" + look : "";
 
         /// Yan yana duran aynı eşyalar birebir kopya görünmesin (#553): süs, ayak, koltuk biçimi ve fiş yığını üç çeşittir. Ölçü, oturma yeri ve fiyat aynıdır.
         /// Çeşit eşyanın salondaki numarasından gelir: kayıttan açılınca, taşıyınca ve geri alınca değişmez, art arda alınanlar farklı olur.
@@ -326,14 +326,20 @@ namespace Casino
         /// Gövdeler soldan sağa sırayla döner: kuleli, kemerli, düğmeli. Dükkânın sırası üç makinedir (FixedSize), yan yana iki sıra da düzeni sürdürür. Eski modlarda hepsi kulelidir.
         static int SlotBody(int i) => GameMode.HouseEdge ? i % 3 : 0;
 
+        /// Karışık sıra kaçıncı makineden başlar (#647)? Art arda alınan sıralar yedişer kayar: gövdeler üçte, oyunlar dörtte bir döndüğü için on iki sıra boyunca ikiz çıkmaz.
+        /// Look gibi eşyanın numarasından gelir: kayıttan açılınca ve taşıyınca değişmez. Salonun ilk eşyası, dükkân resmi ve eski modlar baştan başlar.
+        static int SlotStart(ItemData d) => GameMode.HouseEdge && d.id > 0 && d.type == "slot" && d.variant == 4 ? (d.id - 1) * 7 % 12 : 0;
+        /// Sıradaki i. makinenin oyunu: rengi, resimleri ve canlı ekranının çerçevesi.
+        public static int SlotGame(ItemData d, int i) => d.variant == 4 ? (SlotStart(d) + i) % 4 : d.variant;
+
         public static void Slots(Shape s)
         {
             int n = RoundToInt(s.L); const float gap = .74f; bool mixed = s.d.variant == 4;
             Pal[] mix = { Pal.Blue, Pal.Purple, Pal.Orange, Pal.Red };
             for (int i = 0; i < n; i++)
             {
-                float x = (i - (n - 1) / 2f) * gap; int v = mixed ? i % 4 : s.d.variant;
-                Slot(s.k, V(x, 0, .25f), mixed ? mix[v] : s.A, v, s.Part(Tycoon.TableBets.Still, V(x, 0, .25f)), SlotBody(i));
+                float x = (i - (n - 1) / 2f) * gap; int v = SlotGame(s.d, i);
+                Slot(s.k, V(x, 0, .25f), mixed ? mix[v] : s.A, v, s.Part(Tycoon.TableBets.Still, V(x, 0, .25f)), SlotBody(SlotStart(s.d) + i));
                 var c = new ScreenCanvas(ScreenArt.Frame("slot")); ScreenArt.Draw(c, "slot", null, 0, v); c.Into(s.Part(MachineScreen.Reels(i), V(x, 0, .25f)));
                 Stool(s.k, V(x, 0, -.5f), 0, Pal.Red, .44f); s.Seat(V(x, 0, -.5f), 0, .45f, SeatKind.Slot);
             }
@@ -560,12 +566,13 @@ namespace Casino
                 var arc = new Vector3[11]; for (int i = 0; i < 11; i++) { float a = PI * i / 10; arc[i] = V(o - Cos(a) * .25f, y0 + .06f + Sin(a) * .22f, 0); } k.Tube(arc, .018f, Pal.Gold);
                 k.Rod(V(o - .25f, y0, 0), V(o - .25f, y0 + .07f, 0), .018f, Pal.Gold); k.Rod(V(o + .25f, y0, 0), V(o + .25f, y0 + .07f, 0), .018f, Pal.Gold);
                 Chips(k, o + .12f, y0, -.17f, 6, Pal.Red); Chips(k, o + .19f, y0, -.15f, 4, Pal.Blue);
-                if (w % 2 == 0) s.Seat(V(o, 0, .5f), 180, 0, SeatKind.Cashier); s.Seat(V(o, 0, -.6f), 0, 0, SeatKind.Stand);
+                if (GameMode.HouseEdge || w % 2 == 0) s.Seat(V(o, 0, .42f), 180, 0, SeatKind.Cashier); s.Seat(V(o, 0, -.6f), 0, 0, SeatKind.Stand);
             }
             // güvenlik camı: pencere kemerlerinin üstünden korkuluğa kadar, parmaklığın önünde
             k.S = Sub.Glass; k.Box(V(0, (y0 + .32f + y1) / 2, -.028f), V(L - .08f, y1 - y0 - .34f, .006f), Pal.GlassClear, .002f); k.S = Sub.Palette;
             foreach (float o in open) TellerDesk(k, o, y0);
-            k.Box(V(0, y1 + .17f, 0), V(1f, .3f, .05f), Pal.Gold, .015f); k.Print("cashier", V(0, y1 + .17f, -.027f), V(.94f, 0, 0), V(0, .24f, 0), Vector3.back);
+            k.Box(V(0, y1 + .17f, 0), V(1f, .3f, .05f), Pal.Gold, .015f);
+            foreach (int e in new[] { -1, 1 }) k.Print("cashier", V(0, y1 + .17f, e * .027f), V(-e * .94f, 0, 0), V(0, .24f, 0), Vector3.forward * e); // kamera bankoyu arkadan görür
             for (int e = -1; e <= 1; e += 2) k.Rod(V(e * L / 2, y0, 0), V(e * L / 2, y1 + .06f, 0), .035f, Pal.Gold);
             s.Foot(L + .06f, 1.5f, 0, .02f); s.o.nav = new List<Rect> { new(-L / 2, -.25f, L, .45f) }; s.o.height = 1.85f;
         }
