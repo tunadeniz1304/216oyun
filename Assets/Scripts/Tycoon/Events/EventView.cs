@@ -11,7 +11,12 @@ namespace Casino.Tycoon
     {
         class Pin
         {
-            public VisualElement root, button, hint;
+            public VisualElement root, button;
+            public Label hint, count;
+            public FloorSigns.PinKind kind;
+            public float timerRatio;
+            public bool urgent, hasTimer, busy;
+            public List<Live> group = new();
         }
 
         Events events;
@@ -219,6 +224,13 @@ namespace Casino.Tycoon
             var size = layer.layout.size;
             float bar = BarBottom();
             taken.Clear();
+
+            // Bu karede görünmeyecek pinler (sessiz olanlar ya da başka kümenin üyesi olanlar) eski yerinde kalmasın.
+            foreach (var pin in pins.Values)
+                pin.root.style.display = DisplayStyle.None;
+
+            var entries = new List<FloorSigns.PinEntry>();
+            var lives = new List<Live>();
             foreach (var e in events.Lives)
             {
                 if (e.Quiet) continue; // görevlisi hallediyor
@@ -226,17 +238,63 @@ namespace Casino.Tycoon
 
                 var view = cam.WorldToViewportPoint(e.At + Vector3.up * Height(e));
                 var spot = new Vector2(view.x * size.x, (1 - view.y) * size.y);
-                var at = Inside(spot, size, bar);
-                if (at != spot) at = Apart(at, taken, size, bar); // salondaki yerinde duran ikon yerinden oynamaz
+                int index = lives.Count;
+                lives.Add(e);
+                entries.Add(new FloorSigns.PinEntry
+                {
+                    index = index,
+                    pos = Inside(spot, size, bar),
+                    kind = FloorSigns.KindOf(e.what),
+                    left = e.left,
+                    title = e.what.Text.title,
+                    hint = e.what.Hint(e),
+                });
+            }
+
+            var clusters = FloorSigns.Cluster(entries);
+            float ortho = IsoCamera.I && IsoCamera.I.cam ? IsoCamera.I.cam.orthographicSize : 8.2f;
+            foreach (var cluster in clusters)
+            {
+                var leadLive = lives[cluster.lead.index];
+                var pin = pins[leadLive];
+
+                // Kenara itilen ya da başka kümeye çok yaklaşan lider boş bir yana kayar; yerinde duran oynamaz.
+                var at = Apart(cluster.pos, taken, size, bar);
                 taken.Add(at);
                 pin.root.style.left = at.x;
                 pin.root.style.top = at.y;
+
+                float sc = FloorSigns.ScaleFor(cluster.lead.kind, ortho);
+                pin.root.style.scale = new Scale(new Vector2(sc, sc));
+
+                pin.kind = cluster.lead.kind;
+                pin.button.EnableInClassList("pin-work", pin.kind == FloorSigns.PinKind.Work);
+                pin.button.EnableInClassList("pin-danger", pin.kind == FloorSigns.PinKind.Danger);
+                pin.button.EnableInClassList("pin-vip", pin.kind == FloorSigns.PinKind.Vip);
+                pin.button.EnableInClassList("pin-cluster", cluster.Count > 1);
+                pin.button.EnableInClassList("busy", leadLive.helper);
+
+                if (cluster.Count > 1)
+                {
+                    pin.count.text = cluster.Count.ToString();
+                    pin.count.style.display = DisplayStyle.Flex;
+                }
+                else pin.count.style.display = DisplayStyle.None;
+
+                pin.group.Clear();
+                foreach (var item in cluster.items) pin.group.Add(lives[item.index]);
+                pin.hint.text = cluster.HintText();
+
+                pin.timerRatio = FloorSigns.RemainingRatio(leadLive.left, leadLive.what.Seconds);
+                pin.urgent = leadLive.left <= 5f;
+                pin.hasTimer = FloorSigns.HasTimer(leadLive.what);
+                pin.busy = leadLive.helper;
+                pin.button.MarkDirtyRepaint();
+
                 // kenardaki ikonun ipucu da ekranda kalsın
                 pin.hint.style.left = Mathf.Clamp(-HintHalf, Edge - at.x, Mathf.Max(Edge - at.x, size.x - Edge - 2 * HintHalf - at.x));
                 // kapanışta süre işlemez ve herkes çıkar: ikon boş yere asılı kalmasın
                 pin.root.style.display = game.Phase == Phase.Night ? DisplayStyle.Flex : DisplayStyle.None;
-                pin.button.EnableInClassList("busy", e.helper);
-                pin.button.MarkDirtyRepaint();
             }
         }
 
@@ -256,10 +314,16 @@ namespace Casino.Tycoon
 
         Pin NewPin(Live e)
         {
-            var pin = new Pin { root = TycoonHud.Box("ev-anchor", icons) };
+            var pin = new Pin { root = TycoonHud.Box("ev-anchor", icons), kind = FloorSigns.KindOf(e.what) };
+            pin.root.style.display = DisplayStyle.None; // küme lideri olunca DrawPins gösterir
             pin.button = TycoonHud.Box("ev-pin", pin.root, true);
             pin.button.Add(new Icon(e.what.Icon, 30));
-            pin.button.generateVisualContent += c => Ring(c, pin.button, e);
+            pin.button.generateVisualContent += c => FloorSigns.DrawFrame(c, pin.button.contentRect, pin.kind, pin.timerRatio, pin.urgent, pin.hasTimer, pin.busy);
+
+            pin.count = Hud.Text("", "ev-count");
+            pin.count.pickingMode = PickingMode.Ignore;
+            pin.count.style.display = DisplayStyle.None;
+            pin.button.Add(pin.count);
 
             var hint = Hud.Text(e.what.Hint(e), "ev-hint");
             pin.root.Add(hint);
@@ -269,28 +333,26 @@ namespace Casino.Tycoon
             pin.button.RegisterCallback<ClickEvent>(_ =>
             {
                 Sfx.Play("click");
-                events.Attend(e);
-                hint.text = e.what.Hint(e); // bedel arttıysa yenisi yazsın
+                Live target = null;
+                foreach (var x in pin.group)
+                    if (!x.helper && x.what.CanAttend) { target = x; break; }
+                events.Attend(target ?? e);
+                pin.hint.text = GroupHint(pin, e); // bedel arttıysa yenisi yazsın
             });
 
             EventSounds.Play(e.what);
             return pin;
         }
 
-        /// Kalan süre: ikonun çevresinde azalan halka, son 5 saniyede kırmızı.
-        static void Ring(MeshGenerationContext c, VisualElement button, Live e)
+        /// Tıklanan kümenin ipucu: en kritik olayın ipucu, kalabalıksa sade bir "daha yakında" eki.
+        static string GroupHint(Pin pin, Live fallback)
         {
-            var p = c.painter2D;
-            var rect = button.contentRect;
-            var center = new Vector2(rect.width / 2, rect.height / 2) + new Vector2(rect.x, rect.y);
-            float part = Mathf.Clamp01(e.left / e.what.Seconds);
-            if (part <= 0) return;
-
-            p.lineWidth = 5;
-            p.strokeColor = e.left <= 5 ? new Color(.78f, .2f, .24f) : new Color(.85f, .62f, .15f);
-            p.BeginPath();
-            p.Arc(center, rect.width / 2 + 1, -90, -90 + 360 * part);
-            p.Stroke();
+            if (pin.group.Count == 0) return fallback.what.Hint(fallback);
+            var lead = pin.group[0];
+            string hint = lead.what.Hint(lead);
+            if (pin.group.Count <= 1) return hint;
+            if (string.IsNullOrEmpty(hint)) hint = lead.what.Text.title;
+            return (hint ?? "") + $" (+{pin.group.Count - 1} more nearby)";
         }
     }
 }
