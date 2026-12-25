@@ -56,7 +56,7 @@ namespace Casino
         {
             var f = ScreenArt.Frame(s.def.key); var k = s.k; k.Push(f.at, f.Rot);
             k.Box(V(0, 0, .05f), V(f.w + edge, f.h + edge, .1f), Pal.Black, .01f); Frame(k, f.w + edge, f.h + edge, edge / 2 + .005f, .034f, bezel); k.Pop();
-            var c = new ScreenCanvas(f); ScreenArt.Draw(c, s.def.key, null, 0); c.Into(s.Part("screen", Vector3.zero));
+            var c = new ScreenCanvas(f); ScreenArt.Draw(c, s.def.key, null, 0, ScreenLook(s.d)); c.Into(s.Part("screen", Vector3.zero));
         }
         static void MachineSeat(Shape s, Pal fabric, float height)
         {
@@ -72,6 +72,7 @@ namespace Casino
             Tube(s, Pal.Charcoal, .1f); k.Push(V(0, 0, MachineZ));
             k.Box(V(0, .03f, .02f), V(.7f, .06f, .56f), Pal.Black, .01f);
             foreach (int e in new[] { -1, 1 }) SidePanel(k, e * .325f, .05f, wood, new(.05f, .3f), new(.05f, -.27f), new(.6f, -.27f), new(.69f, -.4f), new(.78f, -.41f), new(.9f, -.21f), new(1.4f, -.085f), new(1.4f, .3f));
+            foreach (int e in new[] { -1, 1 }) k.Box(V(e * .3515f, .36f, .02f), V(.005f, .5f, .46f), Palette.Grain(wood), .002f); // yan levhada açık pano
             k.Box(V(0, .36f, .02f), V(.6f, .62f, .5f), dark, .01f); k.Box(V(0, .75f, .12f), V(.6f, 1.3f, .32f), dark, .01f);
             // ön kapak: jeton yuvaları ve para kapağı
             k.Box(V(0, .34f, -.238f), V(.34f, .4f, .02f), Pal.Charcoal, .01f); k.Box(V(0, .24f, -.252f), V(.22f, .14f, .012f), Pal.SteelDark, .006f); k.S = Sub.Glow; foreach (int e in new[] { -1, 1 }) k.Box(V(e * .07f, .44f, -.25f), V(.06f, .08f, .012f), Pal.GlowRed, .004f); k.S = Sub.Palette;
@@ -126,11 +127,12 @@ namespace Casino
         /// Cilalı dolap: geniş mavi ekran, ışıklı tutma düğmeleri, arkasında yelpaze gibi açılmış beş dev kart.
         public static void VideoPoker(Shape s)
         {
+            int hand = ScreenLook(s.d); // yan yana makinelerin resimli kartları başka sıradan başlar
             var k = s.k; Pal c = s.A; Tube(s, Pal.Gold, .07f); k.Push(V(0, 0, MachineZ));
             k.Box(V(0, .03f, .02f), V(.68f, .06f, .54f), Pal.Black, .01f); k.Box(V(0, .37f, .05f), V(.64f, .64f, .48f), c, .03f);
             // ön pano: dört kart resmi
             k.Box(V(0, .38f, -.196f), V(.52f, .4f, .02f), Pal.Gold, .008f); k.Box(V(0, .38f, -.206f), V(.48f, .36f, .012f), Pal.Navy, .005f);
-            for (int i = 0; i < 4; i++) BigCard(k, V(-.165f + i * .11f, .38f, -.216f - i * .002f), (1.5f - i) * 9, .125f, i);
+            for (int i = 0; i < 4; i++) BigCard(k, V(-.165f + i * .11f, .38f, -.216f - i * .002f), (1.5f - i) * 9, .125f, i + hand);
             // düğmeler: kartların altında beş tutma, sağda yeşil dağıt
             k.Push(V(0, .76f, -.24f), Quaternion.Euler(-10, 0, 0)); k.Box(Vector3.zero, V(.66f, .06f, .28f), c, .02f); k.Box(V(0, .032f, 0), V(.58f, .01f, .2f), Pal.Black, .004f); k.S = Sub.Glow; for (int i = 0; i < 5; i++) k.Box(V(-.22f + i * .085f, .043f, .02f), V(.064f, .02f, .06f), Pal.GlowWarm, .006f); k.Box(V(.225f, .043f, .005f), V(.09f, .024f, .11f), Pal.GlowGreen, .008f); k.S = Sub.Palette; k.Box(V(-.05f, .04f, -.06f), V(.4f, .008f, .02f), Pal.Gold, .003f); k.Pop();
             // üst gövde
@@ -140,7 +142,7 @@ namespace Casino
             // tabela
             k.Box(V(0, 1.45f, .1f), V(.7f, .27f, .3f), c, .03f); k.Box(V(0, 1.45f, -.053f), V(.64f, .215f, .02f), Pal.Gold, .01f); k.Box(V(0, 1.45f, -.062f), V(.6f, .18f, .02f), Pal.Navy, .008f); NeonText(k, "VIDEO", V(0, 1.504f, -.082f), .26f, .046f, Pal.GlowBlue, .0065f); NeonText(k, "POKER", V(0, 1.421f, -.082f), .42f, .072f, Pal.GlowWarm, .009f);
             // yelpaze
-            for (int i = 0; i < 5; i++) { float a = (2 - i) * 24; BigCard(k, V(-Sin(a * Deg2Rad) * .3f, 1.47f + Cos(a * Deg2Rad) * .3f, .1f - i * .012f), a, .2f, i); }
+            for (int i = 0; i < 5; i++) { float a = (2 - i) * 24; BigCard(k, V(-Sin(a * Deg2Rad) * .3f, 1.47f + Cos(a * Deg2Rad) * .3f, .1f - i * .012f), a, .2f, i + hand); }
             k.Pop();
             s.Light(V(0, 1.45f, -.4f), Pal.GlowWarm, 1.9f, .9f); MachineSeat(s, c == Pal.RedDark ? Pal.Red : c, 1.94f);
         }
