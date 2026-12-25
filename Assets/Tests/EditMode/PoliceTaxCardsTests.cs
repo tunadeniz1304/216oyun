@@ -8,7 +8,7 @@ namespace Casino.Tests
     /// 4.3 soygun, 5.5 vergi müfettişi, 5.3 baskın söylentisi ve #494 bedel / gecelik kâr tablosu.
     public class PoliceTaxCardsTests
     {
-        static readonly float[] NightlyProfit = { 455f, 2874f, 11636f };
+        static readonly float[] NightlyProfit = { 568f, 2691f, 12109f };
 
         World oldWorld; Crowd oldCrowd;
         Game g; Events events; Police police; Staff staff;
@@ -134,6 +134,32 @@ namespace Casino.Tests
             CheckRatios("RaidBribe 60", new[] { PoliceNumbers.Bribe(1, 60), PoliceNumbers.Bribe(2, 60), PoliceNumbers.Bribe(3, 60) }, .60f, .75f);
             CheckRatios("RaidBribe 80", new[] { PoliceNumbers.Bribe(1, 80), PoliceNumbers.Bribe(2, 80), PoliceNumbers.Bribe(3, 80) }, .90f, 1.10f);
             CheckRatios("Lawyer", PoliceNumbers.Lawyer, 1.85f, 2.20f);
+        }
+
+        /// Kartların bedelleri ve ödülleri (#652): mekân büyüdükçe kârın yanında ne erisin ne ezsin.
+        [Test]
+        public void Card_costs_and_rewards_keep_their_share_of_the_nightly_profit()
+        {
+            CheckRatios("Haydar", PoliceNumbers.Haydar, .18f, .25f);
+            CheckRatios("Protection", DebtNumbers.Protection, .18f, .25f);
+            CheckRatios("Damage", HallTuning.Damage, .07f, .10f);
+            CheckRatios("Doctor", StaffEventTuning.Doctor, .10f, .14f);
+            CheckRatios("Parts", StaffEventTuning.Parts, .13f, .17f);
+            CheckRatios("Plumber", BuildingNumbers.Plumber, .08f, .12f);
+            CheckRatios("Soundproofing", BuildingNumbers.Soundproofing, .35f, .45f);
+            CheckRatios("Gift", BuildingNumbers.Gift, .08f, .12f);
+            CheckRatios("Jackpot", SpecialTuning.Jackpot, .60f, .80f);
+            CheckRatios("Treat", SpecialTuning.Treat, .13f, .17f);
+            CheckRatios("Loan", SpecialTuning.Loan, .08f, .10f);
+            CheckRatios("Discount", SpecialTuning.Discount, .05f, .07f);
+            CheckRatios("Hasan", HasanTuning.Money, .06f, .08f);
+            CheckRatios("Cut", RivalNumbers.Cut, .08f, .12f);
+            CheckRatios("Advertise", RivalNumbers.Advertise, .35f, .45f);
+            CheckRatios("Campaign", RivalNumbers.Campaign, .18f, .25f);
+            CheckRatios("Notice", RivalNumbers.Notice, .10f, .14f);
+            CheckRatios("Stake", RivalNumbers.Stake, .27f, .34f);
+            CheckRatios("Screen", CityTuning.Screen, .08f, .12f);
+            CheckRatios("Hush", CityTuning.Hush, .18f, .25f);
         }
 
         [Test]

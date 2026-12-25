@@ -13,7 +13,7 @@ namespace Casino.Tycoon
         public const float DoorSeconds = 18, DoorChance = .6f, AfterWhale = 1.5f;
         public const int WelcomeReputation = 2;
         // 6.3 jackpot: ihtimal çalışan makine başına. Sıra da tek makineler de aynı sayılır (#549)
-        public static readonly int[] Jackpot = { 600, 1500, 5000 };   // mekâna göre
+        public static readonly int[] Jackpot = { 400, 1900, 8500 };   // mekâna göre, gecelik kârın ~%70'i (#652)
         public const float JackpotPerSlot = .01f, JackpotMost = .12f, PayAfter = 1.5f, LightSeconds = 6, WinnerStay = 4;
         public const int PaidTrust = 3, PaidReputation = 2;
         // 6.4 kasa yetmiyor: kasa jackpotun bu kadarına bile yetmiyorsa dar sayılır
@@ -22,17 +22,17 @@ namespace Casino.Tycoon
         public static int EmptySafeLimit(int amount) => Mathf.CeilToInt(amount * EmptySafeMargin);
         public const int Parts = 4, BrokenTrust = 10, BrokenReputation = 8, LateTrust = 3, LateReputation = 1;
         // 6.5 ünlü
-        public static readonly int[] Treat = { 150, 400, 1000 };      // mekâna göre
+        public static readonly int[] Treat = { 90, 400, 1800 };      // mekâna göre, gecelik kârın ~%15'i (#652)
         public const float TreatDemand = 1.35f, LeakDemand = 1.25f;
         public const int TreatNights = 3, TreatReputation = 2, LeakNights = 2, LeakHeat = 12;
         public const float PhotoWait = 10;
         // 6.6 senet: ödenme ihtimali müşteri güveniyle artar
-        public static readonly int[] Loan = { 100, 250, 800 };        // mekâna göre
+        public static readonly int[] Loan = { 50, 250, 1100 };       // mekâna göre, gecelik kârın ~%9'u (#652)
         public const float Interest = 1.5f, PaysBack = .5f, PaysPerTrust = .0045f, NearlyBroke = .4f, LoanStay = 25;
         public const int DueSoonest = 2, DueLatest = 4;
         // 6.7 turist kafilesi
         public const int GroupLeast = 6, GroupMost = 8, GroupReputation = 2, EdgeReputation = 6, FreeSeats = 4;
-        public static readonly int[] Discount = { 60, 150, 450 };     // mekâna göre
+        public static readonly int[] Discount = { 35, 160, 700 };     // mekâna göre, gecelik kârın ~%6'sı (#652)
         public const float GroupGap = .5f, GroupUntil = 60, EdgeUp = .025f;
     }
 

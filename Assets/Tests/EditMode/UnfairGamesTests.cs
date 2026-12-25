@@ -13,10 +13,10 @@ namespace Casino.Tests
         [TearDown] public void Down() { Game.Close(); Sim.Hold = false; (World.I, Crowd.I) = (oldWorld, oldCrowd); UnityEngine.Random.state = oldRandom; }
 
         /// Bir gece barbut oynatır. rule: 0 yumuşak (%8,3), 1 sert (%16,7). idle: krupiyesiz, sert ayarlı boş masa da olsun.
-        static Game Night(int rule, bool idle = false)
+        static Game Night(int rule, bool idle = false, int tier = 3)
         {
             var g = Game.Open(Game.FindSystems()); g.NewGame(652);
-            Assert.IsNull(g.Find<Moving>().Jump(2));
+            Assert.IsNull(g.Find<Moving>().Jump(tier));
             g.Venue.hall.items.RemoveAll(d => HouseEdge.Of(d.type) != null);
             var staff = g.Find<Staff>();
             for (int i = 0; i < (idle ? 4 : 3); i++)
@@ -37,15 +37,17 @@ namespace Casino.Tests
         static float Line(Game g, Stat s) => g.Report.lines.Where(l => l.stat == s && l.why == PoliceNumbers.Unfair).Sum(l => l.amount);
         static bool Told(Game g) => g.Report.notes.Any(n => n.Contains("your games are unfair"));
 
-        [Test] public void Harsh_tables_bring_heat_cost_reputation_and_the_report_says_why()
+        [TestCase(2)] [TestCase(3)] public void Harsh_tables_bring_heat_cost_reputation_and_the_report_says_why(int tier)
         {
-            var g = Night(rule: 1);
+            var g = Night(rule: 1, tier: tier);
             float points = PoliceNumbers.UnfairPoints(1 / 6f);
             Assert.AreEqual(1 / 6f, g.Find<Heat>().PlayedEdge, .01f);
-            Assert.AreEqual(points * PoliceNumbers.UnfairHeat, Line(g, Stat.Heat), .2f);
-            Assert.AreEqual(-points * PoliceNumbers.UnfairReputation, Line(g, Stat.Reputation), .2f);
+            Assert.AreEqual(points * PoliceNumbers.UnfairHeat[tier - 1], Line(g, Stat.Heat), .2f);
+            Assert.AreEqual(-points * PoliceNumbers.UnfairReputation[tier - 1], Line(g, Stat.Reputation), .2f);
             Assert.IsTrue(Told(g)); Assert.IsFalse(g.Report.notes.Any(LangCheck.IsTurkish));
         }
+
+        [Test] public void Nobody_minds_in_the_back_room() { var g = Night(rule: 1, tier: 1); Assert.AreEqual(0, Line(g, Stat.Heat)); Assert.AreEqual(0, Line(g, Stat.Reputation)); Assert.IsFalse(Told(g)); }
 
         [TestCase(false)] [TestCase(true)] public void Soft_tables_pay_nothing_and_an_idle_table_does_not_count(bool idle)
         {

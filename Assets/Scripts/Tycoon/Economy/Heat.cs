@@ -11,7 +11,9 @@ namespace Casino.Tycoon
         public const float ProfitStep = 1000, CalmNight = 3;                   // her $1.000 kâra 1 ısı; sakin gece −3
         /// Haksız oyun (#652): o gece oynanan ellerin ortalama kasa payı bu sınırı geçerse her puanı ısı getirir, itibar götürür.
         /// Sınır, ayarı değiştirilmemiş oyunların hepsinin üstündedir: yalnız payı bilerek yükselten öder.
-        public const float UnfairFrom = .1f, UnfairHeat = 1, UnfairReputation = .4f;
+        public const float UnfairFrom = .1f;
+        /// Puan başına, mekâna göre. Arka odada kimsenin umurunda değildir: orada itibar düşseydi oyuncu 2. mekâna hiç geçemezdi (#652'de ölçüldü).
+        public static readonly float[] UnfairHeat = { 0, .5f, 1 }, UnfairReputation = { 0, .1f, .5f };
         public const string Unfair = "Unfair games";
         /// Sınırın kaç puan üstünde? .14 pay: 4.
         public static float UnfairPoints(float edge) => Mathf.Max(0, (edge - UnfairFrom) * 100);
@@ -37,13 +39,13 @@ namespace Casino.Tycoon
         public const float RaidFrom = 20, RaidTo = 55;                         // öneri: gecenin saniyesi
         public const float DoorChance = .8f;                                   // öneri: gizli çıkış ne kadar tutar
         public const int DoorReputation = 5;                                   // BALANCE
-        /// Gecelik kârın ~2 katı (docs/DENGE.md dengeli bot: $455 / $2.874 / $11.636); rüşvet bunun 1/3'ü ya da ısı 80+ iken 1/2'si (#414, #494).
-        public static readonly int[] Lawyer = { 900, 6000, 24000 };            // mekâna göre sabit
+        /// Gecelik kârın ~2 katı (docs/DENGE.md dengeli bot: $568 / $2.691 / $12.109, #652); rüşvet bunun 1/3'ü ya da ısı 80+ iken 1/2'si (#414, #494).
+        public static readonly int[] Lawyer = { 1200, 5400, 24000 };            // mekâna göre sabit
         /// BALANCE bunu gizli giriş için verir. Öneri: hangi yolla kurtulursa kurtulsun ısı buna iner, yoksa ertesi gece yine aynı şans.
         public const float HeatAfterRaid = 60;
 
         // ---------- 5.1 komiser ----------
-        public static readonly int[] Haydar = { 100, 600, 2400 };              // mekâna göre; üç mekânda da gecelik kârın yaklaşık beşte biri (#439, #547)
+        public static readonly int[] Haydar = { 120, 550, 2400 };              // mekâna göre; üç mekânda da gecelik kârın yaklaşık beşte biri (#439, #547)
         /// Mekâna göre düşen ısı. Ödenen paraya bağlı değildir (#439): bedel artınca etkisi büyümesin.
         static readonly int[] HaydarHeat = { 5, 10, 20 };
         /// BALANCE'taki 5'e 7 oranı: komiserle ara iyiyse ("5 gece baskınsız" hedefinin ödülü) daha çok düşer.
@@ -64,8 +66,8 @@ namespace Casino.Tycoon
         public static int RumourLevel(float heat) => RaidChance(heat) * RumourTimes is var chance && chance < .1f ? 0 : chance < .5f ? 1 : 2;
 
         // ---------- 5.5 vergi müfettişi ----------
-        /// Gecelik kârın ~%21'i (docs/DENGE.md dengeli bot: $455 / $2.874 / $11.636); vergi rüşveti yarısı (#494).
-        public static readonly int[] TaxFine = { 100, 600, 2400 };            // mekâna göre sabit
+        /// Gecelik kârın ~%20'si (docs/DENGE.md dengeli bot: $568 / $2.691 / $12.109, #652); vergi rüşveti yarısı (#494).
+        public static readonly int[] TaxFine = { 120, 550, 2400 };            // mekâna göre sabit
         public const float TaxBribeShare = .5f;                                // öneri: rüşvet cezanın yarısı
         public const int TaxBribeHeat = 4;                                     // öneri
         public const float TaxBribeChance = .7f;                               // öneri (#418): tutmazsa ceza da ısı da gelir
@@ -111,10 +113,11 @@ namespace Casino.Tycoon
             G.Add(Stat.Heat, G.Find<OldVenues>()?.HeatTonight ?? 0, "Old venue"); // sakin gece sorulduktan sonra: onu bozmaz
             if (!G.ClosedEarly) G.Add(Stat.Heat, Tenth(PoliceNumbers.Venue[venue.tier - 1] * PoliceNumbers.Of(venue.district) * slow), "Police interest");
             G.Add(Stat.Heat, Tenth(Mathf.Max(0, report.Profit) / PoliceNumbers.ProfitStep * slow), "Big profit");
-            if (unfair > 0)
+            float angry = Tenth(unfair * PoliceNumbers.UnfairHeat[venue.tier - 1]), shame = Tenth(unfair * PoliceNumbers.UnfairReputation[venue.tier - 1]);
+            if (angry > 0 || shame > 0)
             {
-                G.Add(Stat.Heat, Tenth(unfair * PoliceNumbers.UnfairHeat), PoliceNumbers.Unfair);
-                G.Add(Stat.Reputation, -Tenth(unfair * PoliceNumbers.UnfairReputation), PoliceNumbers.Unfair);
+                G.Add(Stat.Heat, angry, PoliceNumbers.Unfair);
+                G.Add(Stat.Reputation, -shame, PoliceNumbers.Unfair);
                 report.notes.Add($"Word is out that your games are unfair. The house kept {EdgePanel.Percent(PlayedEdge)} of the bets, people accept {EdgePanel.Percent(PoliceNumbers.UnfairFrom)}.");
             }
             // erken kapatılan gece olay çıksa da sakin sayılır
