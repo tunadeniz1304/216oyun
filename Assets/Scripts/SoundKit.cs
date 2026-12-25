@@ -288,11 +288,11 @@ namespace Casino
                 for (float t = .36f, gap = .085f; gap > .016f; t += gap, gap *= .86f) s.Tone(t, .04f, 4100, 4050, .38f, 75);
                 return s.Done(.26f);
             }),
-            ("pen", () => // deftere yazan kalem, altını çizer
+            ("pen", () => // veresiye defteri: üç kısa çizik, sonra basılan mühür
             {
-                var s = new Synth(1.05f);
-                foreach (var (t, len) in new[] { (0f, .09f), (.11f, .07f), (.2f, .12f), (.35f, .08f), (.45f, .1f) }) s.Hiss(t, len, 3300, 4600, .6f, 8, .01f, .45f);
-                return s.Hiss(.64f, .3f, 2900, 3900, .7f, 3, .02f, .4f).Tone(.96f, .03f, 1000, 800, .4f, 130).Done(.2f);
+                var s = new Synth(1f);
+                foreach (var (t, len) in new[] { (0f, .09f), (.12f, .07f), (.22f, .13f) }) s.Hiss(t, len, 3300, 4600, .5f, 9, .01f, .45f);
+                return s.Tone(.56f, .2f, 175, 105, 1, 22).Hiss(.56f, .04f, 1100, 700, .6f, 80).Tone(.8f, .07f, 420, 330, .45f, 60).Done(.3f);
             }),
             ("patrol", () => // uzaktan geçen devriye: iki kısa vın, sonra bir ıslık
             {
@@ -301,8 +301,8 @@ namespace Casino
                 for (int i = 0; i < 9; i++) s.Tone(.95f + i * .045f, .043f, i % 2 == 0 ? 2350 : 2150, i % 2 == 0 ? 2350 : 2150, .5f, 3);
                 return s.Hiss(.95f, .4f, 3000, 2800, .15f, 2, .01f, .4f).Done(.24f);
             }),
-            ("page", () => // defterin kapağı ve ağır ağır çevrilen iki yaprak
-                new Synth(1.05f).Tone(0, .1f, 210, 140, .8f, 40).Hiss(0, .04f, 900, 600, .5f, 80).Hiss(.24f, .26f, 1500, 3300, .6f, 5, .06f, 1.1f).Hiss(.64f, .3f, 1400, 3000, .55f, 5, .07f, 1.1f).Done(.2f)),
+            ("page", () => // defterde ağır ağır çevrilen iki yaprak
+                new Synth(1.3f).Hiss(0, .42f, 520, 1500, .7f, 2.2f, .14f, .8f).Tone(.4f, .05f, 520, 400, .22f, 60).Hiss(.66f, .46f, 480, 1400, .6f, 2.2f, .16f, .8f).Tone(1.1f, .05f, 500, 390, .2f, 60).Done(.2f)),
             ("hotelbell", () => // resepsiyon zili: bir dokunuş
                 new Synth(1.4f).Tone(0, .02f, 3000, 2600, .4f, 200).Tone(0, 1.35f, 2217, 2217, .7f, 3.2f).Tone(0, .9f, 4435, 4435, .28f, 5).Tone(0, .5f, 6650, 6650, .12f, 9).Done(.24f)),
             ("tear", () => // duvardan sökülen eski kâğıt: çatlar, boydan boya yırtılır

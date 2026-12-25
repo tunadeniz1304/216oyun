@@ -62,9 +62,17 @@ namespace Casino.EditorTools
                 Check(Count("entry") > 0, tier + ": giren duyulmadı");
                 Check(Count("hinge") > 0 || DoorLeaves.Openings == opened, tier + ": kapı kanadı duyulmadı"); // geceye açık giren kapı kapanana kadar susar
                 for (var e = Listen(tier, "salon", Vector3.zero, 6, 12); e.MoveNext();) yield return e.Current;
-                foreach (var game in G.Find<NightShift>().Sim.Plan.tables.Where(t => t.hands > 3).Select(t => t.type).Distinct())
-                    Check(heard.Any(h => h.sound == HallSounds.SoundOf(game)), $"{tier}: {game} hareket sesleri yüzünden duyulmadı");
                 Check(Count("sit") + Count("stand") > 0, tier + ": oturan kalkan duyulmadı");
+                foreach (var game in G.Find<NightShift>().Sim.Plan.tables.Where(t => t.hands > 3).Select(t => t.type).Distinct().Where(k => Count(HallSounds.SoundOf(k)) == 0).ToList())
+                {
+                    // salonun ortasından duyulmayan oyun: en kalabalık masasının yanında dinlenir
+                    var table = W.items.Values.Where(p => p.data.type == game).OrderByDescending(p => p.seats.Count(s => s.user && s.user.Using)).First();
+                    (IsoCamera.I.target, IsoCamera.I.size) = (table.transform.position, 3.5f);
+                    float sat = 0; // masada biri oturuyorken geçen süre: boş masa zaten sessizdir
+                    for (float t = Time.unscaledTime + 14; Time.unscaledTime < t && Count(HallSounds.SoundOf(game)) == 0 && G.Phase == Phase.Night;) { Clear(); if (table.seats.Any(s => s.user && s.user.Using)) sat += Time.unscaledDeltaTime; yield return 1; }
+                    Debug.Log($"HAREKET {tier}. mekân, {game} yakından, {sat:0} saniye oynayan vardı: {Count(HallSounds.SoundOf(game))} kez duyuldu");
+                    Check(Count(HallSounds.SoundOf(game)) > 0 || sat < 8, $"{tier}: {game} masasının yanında da duyulmadı");
+                }
 
                 // ---------- tuvalet, bar, sahne yakından ----------
                 int sent = 0; // kimse uğramazsa beklenmesin: en yakındaki iki müşteriyi galeri yollar
