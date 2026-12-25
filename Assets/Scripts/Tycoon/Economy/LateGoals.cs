@@ -236,8 +236,8 @@ namespace Casino.Tycoon
             }
             if (wasActive && G.Venue != null && G.Venue.tier >= LateGoalNumbers.MinTier)
             {
-                // gala ücreti gündüz kasadan çıktı, gecenin kârında yok: hedeften bir daha düşülmez
-                if (report.Profit > 0) RecordProfit(report.Profit);
+                // gala ücreti kasadan ve gecenin kârından düşer, hedeften düşmez
+                if (report.GoalProfit > 0) RecordProfit(report.GoalProfit);
             }
             if (G.Venue != null && G.Venue.tier >= LateGoalNumbers.MinTier && G.Night >= Tuning.Nights && !Data.finalDone && !G.Core.endless)
                 CompleteFinal(G.Venue.tier);

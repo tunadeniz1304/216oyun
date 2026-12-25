@@ -607,6 +607,7 @@ G.Report.Profit;                          // gecenin kârı: anapara sayılmaz, 
 ```
 
 - Kâr soran kod `Total(Stat.Cash, false)` yerine `NightReport.Profit` okur.
+- Gece için gündüz ödenen para da gecenin gideridir (#596): şarkıcı, gala, reklam, borç faizi ve kart bedeli. Yeni bir gider eklenirse `NightReport.ForTonight` ve `ReportSheet.CostOf` ikisi de bilmeli. Geç hedef `GoalProfit` okur: galanın ücreti hedeften düşülmez.
 - Üç kaçan taksitte sabah haciz olur: eşyalar `Shop.Forget` ile bedelsiz gider. Borç kapanmaz ya da son oyun giderse `Debt.Ending`.
 - Sayıların hepsi `Debt.cs` başındaki `DebtNumbers` içinde, yeraltı kartları `UnderworldEvents.cs` içinde.
 

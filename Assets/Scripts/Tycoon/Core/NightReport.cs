@@ -34,17 +34,36 @@ namespace Casino.Tycoon
         public float Total(Stat s, bool day) { float t = 0; foreach (var l in lines) if (l.stat == s && l.day == day) t += l.amount; return t; }
 
         /// Gecenin kârı: gecenin para toplamı, alınan ve ödenen anapara sayılmaz. Faiz giderdir.
-        /// Ünlü şarkıcının ücreti ve borcu gündüz kapatanın faizi (#544) gündüz ödenir ama gecenin gideridir.
+        /// Gündüz ödenen gece giderleri (ForTonight) de düşülür (#544, #596).
         public int Profit
         {
             get
             {
                 float t = 0;
                 foreach (var l in lines)
-                    if (l.stat == Stat.Cash && (!l.day || l.why is StarNight.Fee or Debt.Interest) && l.why != Debt.BankLoan && l.why != Debt.SharkLoan) t += l.amount;
+                    if (l.stat == Stat.Cash && (!l.day || ForTonight(l)) && l.why != Debt.BankLoan && l.why != Debt.SharkLoan) t += l.amount;
                 return Mathf.RoundToInt(t);
             }
         }
+
+        /// Geç hedefin saydığı kâr: galanın ücreti düşülmez, yoksa gala gecesi hedef hiç ilerlemez (#543).
+        public int GoalProfit
+        {
+            get
+            {
+                float fee = 0;
+                foreach (var l in lines) if (l.stat == Stat.Cash && l.day && l.why == LateGoals.GalaName) fee += l.amount;
+                return Profit - Mathf.RoundToInt(fee);
+            }
+        }
+
+        /// Rivals'ın reklam satırı.
+        public const string Adverts = "Adverts";
+        /// Gündüz ödenen ama bu gecenin gideri olan satır: şarkıcı, gala, reklam, borç faizi ve sabah kartının bedeli.
+        /// Kartın gündüz verdiği para kâr sayılmaz.
+        static bool ForTonight(ReportLine l) => l.why is StarNight.Fee or LateGoals.GalaName or Adverts or Debt.Interest || l.amount < 0 && cards.Contains(l.why);
+        static readonly HashSet<string> cards = CardTitles();
+        static HashSet<string> CardTitles() { var all = new HashSet<string>(); foreach (var t in EventTexts.All) if (!t.instant) all.Add(t.title); return all; }
 
         /// Aynı nedenin satırları birleşir. Birbirini götüren satır (al, geri al) silinir.
         internal void Write(Stat s, float amount, string why, bool day)
