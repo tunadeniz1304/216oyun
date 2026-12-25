@@ -50,7 +50,7 @@ namespace Casino.Tycoon
                 if (Text(key) is not { } tip) continue;
                 if (last != null) Data.seen.Remove(last);
                 Data.seen.Add(new Seen { key = key, night = G.Night });
-                Hud.I?.Toast($"{S.All[0].name}: {tip}");
+                Hud.I?.Toast($"{S.All[0].name}: {tip}", key != "wages"); // yalnız maaş uyarısı kırmızı
                 return;
             }
         }
