@@ -58,16 +58,30 @@ namespace Casino.Tycoon
         {
             float road = s.left + RoomView.T - 1.95f - 1.5f, near = road + 1.82f, far = road - 1.82f; // Street.RoadX ile aynı yer
             float edge = s.front - 1.6f, quay = far - 2.6f, end = 23;
+            float east = s.right + 15, basin = s.back + 13.4f, shore = near + 1.5f, sea = Mathf.Max(end, basin + 6); // basin: arkadaki ikinci rıhtımın kenarı
             var g = s.ground;
-            Plate(g, quay - 13, s.right + 15, -end, end, -.62f, Pal.FeltBlue);
-            Plate(g, near, s.right + 15, edge, end, Pave, Pal.PlasterDark);
+            Plate(g, quay - 13, east, -end, sea, -.62f, Pal.FeltBlue);
+            Plate(g, near, east, edge, basin, Pave, Pal.PlasterDark);
+            Plate(g, near, shore, basin, sea, Pave, Pal.PlasterDark); // yolun kaldırımı sürer
             Plate(g, quay, far, edge + 2, end, Pave, Pal.PlasterDark);
-            Seams(g, near, s.right + 15, edge, end, 2.2f, Pal.BeigeDark);
+            Seams(g, near, east, edge, basin, 2.2f, Pal.BeigeDark);
             Seams(g, quay, far, edge + 2, end, 2.2f, Pal.BeigeDark);
-            Lip(g, near, s.right + 15, edge, true);
+            Lip(g, near, east, edge, true);
             Lip(g, edge + 2, end, quay, false);
+            Lip(g, shore, east, basin - .2f, true);
+            Lip(g, basin, sea, shore - .2f, false);
+            // alınacak odaların yeri: üstüne oda kurulur, eşya konmaz; taşı ayrı döşenir ki boş beton durmasın
+            float lotIn = -s.back - .1f, lotOut = s.front - .1f;
+            Flat(g, s.left, s.right, lotOut, lotIn, OverPave, Pal.SlabBrown);
+            for (int i = 0; i * .9f < lotIn - lotOut - .1f; i++)
+                for (float x = s.left + .06f + (i % 2 == 0 ? 0 : -.75f); x < s.right - .1f; x += 1.5f)
+                {
+                    float a = Mathf.Max(x, s.left + .06f), c = Mathf.Min(x + 1.42f, s.right - .06f), z = lotOut + .06f + i * .9f, far2 = Mathf.Min(z + .82f, lotIn - .04f);
+                    if (c - a > .1f && far2 - z > .1f) g.Box(V((a + c) / 2, OverPave + .003f, (z + far2) / 2), V(c - a, .01f, far2 - z), (int)(x * 3 + i * 5) % 4 == 0 ? Pal.Beige : Pal.BeigeDark, 0);
+                }
             Waves(g, quay - 12, quay - 1, -end + 2, end - 2, -.617f, 16, 1);
             Waves(g, near + 1, s.right + 13, -end + 2, edge - 1.5f, -.617f, 12, 2);
+            Waves(g, shore + 1, east - 2.5f, basin + .8f, sea - .6f, -.617f, 9, 5);
 
             var k = s.props;
             // ön kenar: iskele ucu, balıkçı teknesi, sandal
@@ -85,12 +99,184 @@ namespace Casino.Tycoon
             for (float x = near + .8f; x < s.right + 14; x += 3.4f) Bollard(k, V(x, Pave, edge + .35f));
             for (float z = edge + 2.8f; z < end; z += 3.4f) Bollard(k, V(quay + .35f, Pave, z));
 
-            // arkada depolar, vinç ve deniz feneri
-            var a = s.tall[0]; float z0 = s.back + 5.5f;
-            Warehouse(a, V(s.left + 1, Pave, z0 + 2.5f), 0, 6.4f, 5, 3.4f, Pal.Brick); Warehouse(a, V(s.left + 8.2f, Pave, z0 + 2.5f), 0, 6.4f, 5, 3.4f, Pal.BrickDark);
-            Crane(a, V(s.left + 14.6f, Pave, z0 + 3), 200);
-            var b = s.tall[1]; float x0 = s.right + 5.5f;
-            Warehouse(b, V(x0 + 2.5f, Pave, s.back - 3), 90, 6.8f, 5, 3.6f, Pal.PlasterDark); Lighthouse(b, V(x0 + 5, Pave, edge + 2.6f));
+            // arkada depolar, vinç ve deniz feneri; her yapının altında kendi yükü durur, yapı gizlenince o görünür
+            float z0 = s.back + 5.5f, x0 = s.right + 5.5f;
+            Pal[] brick = { Pal.Brick, Pal.BrickDark };
+            int n = Mathf.Max(2, Mathf.RoundToInt((s.right - s.left) / 7.2f));
+            for (int i = 0; i < n; i++) Depot(s, 0, V(s.left + 1 + i * 7.2f, Pave, z0 + 2.5f), 0, 6.4f, 3.4f, brick[i % 2], 3 + i);
+            Crane(s.tall[0], V(s.right + 5.5f, Pave, z0 + 3), 200);
+            Depot(s, 0, V(s.right + 11.4f, Pave, z0 + 2.5f), 0, 6.4f, 3.4f, Pal.PlasterDark, 11);
+            var b = s.tall[1];
+            Depot(s, 1, V(x0 + 2.5f, Pave, s.back + 2.8f), 90, 4.4f, 3, Pal.BrickDark, 6); Depot(s, 1, V(x0 + 2.5f, Pave, s.back - 3), 90, 6.8f, 3.6f, Pal.PlasterDark, 8);
+            Lighthouse(b, V(x0 + 5, Pave, edge + 2.6f));
+            // deponun yanında balıkçı dükkânları
+            float shops = s.back - edge - 10.6f; int m = Mathf.Max(1, Mathf.RoundToInt(shops / 3.9f)); var dice = new System.Random(5);
+            Pal[] walls = { Pal.WallCream, Pal.WallTeal, Pal.WallBlush }, cloth = { Pal.Navy, Pal.Red, Pal.Teal };
+            for (int i = 0; i < m; i++)
+            {
+                float w = shops / m; var at = V(x0 + 2.2f, Pave, s.back - 6.6f - (i + .5f) * w);
+                b.Push(at, 90); House(b, Vector3.zero, w - .06f, 4.4f, 1, walls[i % 3], cloth[i % 3], dice); b.Pop();
+                Cargo(s, at, 90, w, 20 + i);
+            }
+
+            Yard(s, V(s.left, 0, s.back), 0, s.right - s.left, 5.5f, 5.5f);
+            Yard(s, V(s.right, 0, s.back), 90, s.back - edge - 3.2f, 5.5f, 5.5f);
+            Docks(s, near, shore, edge, basin, east);
+        }
+
+        /// Depo ve altındaki yük.
+        static void Depot(Site s, int wall, Vector3 at, float yaw, float w, float h, Pal p, int seed)
+        {
+            Warehouse(s.tall[wall], at, yaw, w, 5, h, p);
+            Cargo(s, at, yaw, w, seed);
+        }
+
+        /// Limanın bir parseli: servis yolu, binanın dibinde alçak yükler. Yerel eksen Lot'unki gibi.
+        static void Yard(Site s, Vector3 at, float yaw, float length, float gap, float other)
+        {
+            var k = s.props;
+            Service(s, at, yaw, length, gap, other);
+            k.Push(at, yaw);
+            int i = 0;
+            for (float x = 1.4f; x < length - .5f; x += 2.6f, i++)
+            {
+                if (i % 3 == 1) Rope(k, V(x, Pave, .86f));
+                else { Pallet(k, V(x, Pave, .86f), 0); for (int e = -1; e <= 1; e++) k.Box(V(x + e * .24f, e == 0 ? .3f : .14f, .86f), V(.44f, .17f, .62f), i % 3 == 0 ? Pal.BeigeDark : Pal.WoodLight, .07f); }
+            }
+            k.Pop();
+        }
+
+        /// Bir yapının altındaki yük sahası: konteyner, sandık, varil ve kereste. Yapının duvarlarını ve çatısını aşmaz.
+        static void Cargo(Site s, Vector3 at, float yaw, float w, int seed)
+        {
+            var dice = new System.Random(seed); MeshKit g = s.ground, k = s.props;
+            g.Push(V(at.x, 0, at.z), yaw); k.Push(at, yaw);
+            Flat(g, -w / 2 + .1f, w / 2 - .1f, -2.1f, 2.1f, OverPave, Pal.Asphalt);
+            foreach (float z in new[] { -2, 0, 2f }) g.Box(V(0, OverPave + .003f, z), V(w - .4f, .01f, .07f), Pal.RoadLine, 0);
+            int n = Mathf.Max(1, Mathf.FloorToInt(w / 2.9f));
+            for (int i = 0; i < n; i++)
+                for (int row = 0; row < 2; row++)
+                {
+                    var c = V((i + .5f - n / 2f) * 2.8f, 0, row * 2 - 1);
+                    switch ((i * 2 + row + seed) % 5)
+                    {
+                        case 1: Pallet(k, c + V(-.6f, 0, 0), 4); Boxed(k, c + V(-.6f, .13f, 0), 6, .8f); Boxed(k, c + V(.45f, 0, -.1f), -8, .7f); Boxed(k, c + V(.4f, .7f, -.1f), 12, .5f); break;
+                        case 3: for (int j = 0; j < 5; j++) Drum(k, c + V(-.8f + j * .36f, 0, j % 2 * .56f - .28f), j % 3 == 0 ? Pal.Navy : Pal.RedDark); break;
+                        default:
+                            Container(k, c, dice.Next(-2, 3), Loads[dice.Next(Loads.Length)]);
+                            if (dice.Next(2) == 0) Container(k, c + V(0, 1.02f, 0), dice.Next(-3, 4), Loads[dice.Next(Loads.Length)]);
+                            break;
+                    }
+                }
+            g.Pop(); k.Pop();
+        }
+
+        /// Yapıların ötesi: tahta çit, arkada ikinci rıhtım ve havuzu, yanda karaya çekilmiş sandallar.
+        static void Docks(Site s, float near, float shore, float edge, float basin, float east)
+        {
+            var k = s.props; float back = s.back + 11, side = s.right + 11.1f, front = edge + 5;
+            Fence(k, V(s.left, Pave, back), 0, east - .4f - s.left);
+            Fence(k, V(side, Pave, s.back + 5), 90, s.back + 5 - front);
+            foreach (float x in new[] { s.left + 4.6f, s.right + 1.5f }) Lamp(k, s, V(x, Pave, s.back + 5), 1, false);
+            Lamp(k, s, V(s.right + 5, Pave, s.Mid + 1), -1, false);
+
+            // servis yolunun köşeleri
+            Pallet(k, V(s.right + .95f, Pave, s.back + .95f), 45); Boxed(k, V(s.right + .95f, Pave + .13f, s.back + .95f), 40, .4f);
+            Pallet(k, V(s.right + 4.75f, Pave, s.back + 4.75f), 0); Boxed(k, V(s.right + 4.75f, Pave + .13f, s.back + 4.75f), 8, .7f);
+
+            // yük boşaltan iki kamyonet, vincin yanında bekleyen yük
+            Parked(k, V(s.left + 3.2f, Pave, s.back + 3), 90, Pal.Cream, true); Parked(k, V(s.right + 3, Pave, s.Mid + 3), 2, Pal.Teal, true);
+            Pallet(k, V(s.right + 5.5f, Pave, s.back + 8.5f), 0); Boxed(k, V(s.right + 5.5f, Pave + .13f, s.back + 8.5f), 5, .8f);
+            Drum(k, V(s.right + 3.6f, Pave, s.back + 7), Pal.RedDark); Drum(k, V(s.right + 3.9f, Pave, s.back + 7.6f), Pal.Navy); Timber(k, V(s.right + 5.6f, Pave, s.back + 6.3f), 0);
+
+            // ikinci rıhtım
+            for (float x = shore + .8f; x < east - .4f; x += 3.4f) Bollard(k, V(x, Pave, basin - .35f));
+            Pier(k, s.left + 3.4f, basin, 0, 4.6f); Pier(k, s.right + 9, basin, 0, 4.6f);
+            Boat(k, V(s.left + 6.7f, -.62f, basin + 1.6f), 88, 4.4f, Pal.White, Pal.Teal, true); Boat(k, V(s.right + 5, -.62f, basin + 1.5f), 274, 2.6f, Pal.RedDark, Pal.WoodLight, false);
+            Boat(k, V(s.right + 12, -.62f, basin + 2.6f), 6, 3.8f, Pal.Navy, Pal.Cream, true);
+            for (float x = s.left + .8f; x < east - 3; x += 5.2f) { Net(k, V(x, Pave, back + .75f), 0); Drum(k, V(x + 2.3f, Pave, back + .6f), Pal.Navy); Boxed(k, V(x + 3, Pave, back + .75f), 9, .6f); }
+
+            // yanda sandallar, ağlar ve kereste
+            int i = 0;
+            for (float z = front + 1; z < s.back + 4.6f; z += 3.1f, i++)
+                if (i % 3 == 0) Hauled(k, V(side + 1.9f, Pave, z), 84, i % 2 == 0 ? Pal.Teal : Pal.RedDark);
+                else if (i % 3 == 1) { Timber(k, V(side + 1.4f, Pave, z), 90); Drum(k, V(side + 2.7f, Pave, z + .4f), Pal.RedDark); Drum(k, V(side + 3.2f, Pave, z - .1f), Pal.Navy); }
+                else { Net(k, V(side + 1.1f, Pave, z), 90); Boxed(k, V(side + 2.6f, Pave, z), 12, .75f); }
+            // fenerin çevresi
+            Timber(k, V(s.right + 6.6f, Pave, edge + 1.6f), 0); Net(k, V(s.right + 13.3f, Pave, edge + 3), 90);
+            Drum(k, V(s.right + 8.6f, Pave, edge + 1.4f), Pal.Navy); Drum(k, V(s.right + 9, Pave, edge + 1.9f), Pal.RedDark);
+        }
+
+        static readonly Pal[] Loads = { Pal.RedDark, Pal.Navy, Pal.Teal, Pal.GreenDark, Pal.Orange };
+
+        /// Küçük yük konteyneri: oluklu yanlar, iki kanatlı kapı.
+        static void Container(MeshKit k, Vector3 at, float yaw, Pal p)
+        {
+            const float l = 2.45f, h = 1, w = 1.05f;
+            k.Push(at, yaw);
+            k.Box(V(0, h / 2, 0), V(l - .06f, h - .04f, w - .06f), p, 0);
+            foreach (float y in new[] { .04f, h - .04f }) foreach (float z in new[] { -w / 2 + .03f, w / 2 - .03f }) k.Box(V(0, y, z), V(l, .08f, .08f), p, 0);
+            foreach (float x in new[] { -l / 2 + .04f, l / 2 - .04f }) foreach (float z in new[] { -w / 2 + .04f, w / 2 - .04f }) k.Box(V(x, h / 2, z), V(.09f, h, .09f), p, 0);
+            for (int i = 0; i < 7; i++) k.Box(V((i - 3) * .32f, h / 2, 0), V(.13f, h - .14f, w - .01f), p, 0);
+            foreach (float z in new[] { -.2f, .2f }) { k.Box(V(l / 2 - .02f, h / 2, z), V(.03f, h - .2f, .36f), p, 0); k.Box(V(l / 2 + .01f, h / 2, z * .45f), V(.03f, h - .24f, .03f), Pal.LightGray, 0); }
+            k.Pop();
+        }
+
+        static void Pallet(MeshKit k, Vector3 at, float yaw)
+        {
+            k.Push(at, yaw);
+            foreach (float x in new[] { -.42f, 0, .42f }) k.Box(V(x, .04f, 0), V(.09f, .08f, .8f), Pal.WoodMid, 0);
+            for (int i = 0; i < 5; i++) k.Box(V(0, .1f, (i - 2) * .175f), V(1, .035f, .13f), Pal.WoodLight, 0);
+            k.Pop();
+        }
+
+        /// Sac varil: Barrel'in sadesi.
+        static void Drum(MeshKit k, Vector3 at, Pal p) { k.Push(at); k.Lathe(new[] { new Vector2(.25f, 0), new(.25f, .27f), new(.27f, .3f), new(.25f, .33f), new(.25f, .72f), new(.22f, .72f), new(.22f, .69f), new(0, .69f) }, 10, p); k.Pop(); }
+
+        /// İstiflenmiş kereste, iki takozun üstünde.
+        static void Timber(MeshKit k, Vector3 at, float yaw)
+        {
+            k.Push(at, yaw);
+            foreach (float x in new[] { -.7f, .7f }) k.Box(V(x, .06f, 0), V(.12f, .12f, .9f), Pal.WoodDark, 0);
+            for (int y = 0; y < 3; y++) for (int i = 0; i < 4 - y; i++) k.Box(V((y * 7 + i * 5) % 4 * .05f - .08f, .21f + y * .185f, (i - (3 - y) / 2f) * .23f), V(2.3f, .17f, .21f), (y + i) % 2 == 0 ? Pal.WoodLight : Pal.WoodMid, 0);
+            k.Pop();
+        }
+
+        /// Kurumaya asılmış balık ağı: iki direk, bir sırık, sarkan ağ ve mantarları.
+        static void Net(MeshKit k, Vector3 at, float yaw)
+        {
+            k.Push(at, yaw);
+            foreach (float x in new[] { -.95f, .95f }) k.Rod(V(x, 0, 0), V(x, 1.15f, 0), .04f, Pal.WoodDark, 5);
+            k.Rod(V(-1.1f, 1.1f, 0), V(1.1f, 1.1f, 0), .03f, Pal.WoodMid, 5);
+            float Hem(float x) => .32f + .16f * Mathf.Cos(x * 3.3f);
+            for (int i = 0; i <= 8; i++) { float x = (i - 4) * .22f; k.Rod(V(x, 1.1f, 0), V(x, Hem(x), .03f), .012f, Pal.Teal, 3); }
+            for (int r = 1; r <= 4; r++)
+            {
+                var row = new Vector3[9];
+                for (int i = 0; i <= 8; i++) { float x = (i - 4) * .22f; row[i] = V(x, Mathf.Lerp(1.1f, Hem(x), r / 4f), .03f); }
+                k.Tube(row, r == 4 ? .02f : .012f, r == 4 ? Pal.BeigeDark : Pal.Teal, 3, false);
+            }
+            for (int i = 0; i < 4; i++) { float x = -.66f + i * .44f; k.Ellipsoid(V(x, Hem(x), .03f), Vector3.one * .055f, Pal.Orange, 6, 4); }
+            k.Pop();
+        }
+
+        /// Karaya çekilmiş sandal, iki sehpanın üstünde.
+        static void Hauled(MeshKit k, Vector3 at, float yaw, Pal hull)
+        {
+            k.Push(at, yaw);
+            foreach (float z in new[] { -.6f, .55f }) { k.Box(V(0, .2f, z), V(.8f, .1f, .12f), Pal.WoodDark, 0); foreach (float x in new[] { -.32f, .32f }) k.Box(V(x, .08f, z), V(.1f, .16f, .12f), Pal.WoodDark, 0); }
+            Boat(k, V(0, .44f, 0), 0, 2.4f, hull, Pal.WoodLight, false);
+            k.Pop();
+        }
+
+        /// Alçak tahta çit; at'tan yerel x boyunca uzar.
+        static void Fence(MeshKit k, Vector3 at, float yaw, float length)
+        {
+            k.Push(at, yaw);
+            foreach (float y in new[] { .3f, .75f }) k.Box(V(length / 2, y, .04f), V(length, .07f, .04f), Pal.WoodDark, 0);
+            int n = Mathf.CeilToInt(length / 2.4f); for (int i = 0; i <= n; i++) k.Box(V(i * length / n, .52f, .07f), V(.12f, 1.04f, .12f), Pal.WoodDark, 0);
+            int p = Mathf.FloorToInt(length / .32f); for (int i = 0; i < p; i++) k.Box(V((i + .5f) * length / p, .5f + i % 3 * .015f, 0), V(.2f, .86f, .035f), i % 4 == 1 ? Pal.WoodLight : Pal.WoodMid, 0);
+            k.Pop();
         }
 
         // ---------- 2. mekân: çarşı ----------
@@ -340,15 +526,10 @@ namespace Casino.Tycoon
             var dice = new System.Random(seed);
             MeshKit g = s.ground, k = s.props;
             bool back = yaw == 0;
-            float lane = gap - 1.5f, end = gap + deep, turn = other - 1.5f; // yol köşede öbür parselinkine bağlanır
-            float x0 = back ? 0 : -turn, x1 = back ? length + LaneIn : length;
+            float end = gap + deep;
+            Service(s, at, yaw, length, gap, other);
             g.Push(at, yaw); k.Push(at, yaw);
 
-            // servis yolu ve kaldırım taşları
-            Flat(g, x0, x1, LaneIn, lane, OverPave, Pal.Asphalt);
-            Kerb(g, back ? 0 : -LaneIn, x1, LaneIn);
-            Kerb(g, x0, back ? length + turn : length, lane);
-            for (float x = 1; x < length - .5f; x += 2.2f) g.Box(V(x, OverPave + .003f, (LaneIn + lane) / 2), V(1, .01f, .08f), Pal.RoadLine, 0);
             // binanın dibinde alçak çalılar
             for (float x = 1.6f; x < length - 1; x += 4.2f) { k.Box(V(x, .06f, .84f), V(1.7f, .22f, .46f), coast ? Pal.WoodWhite : Pal.Brick, 0); k.Box(V(x, .24f, .86f), V(1.54f, .22f, .36f), Pal.LeafDark, .08f); }
 
@@ -379,6 +560,19 @@ namespace Casino.Tycoon
             if (coast && !back) // kanadın bittiği yerde yapı yok, otopark da yok: küçük bahçe
                 { Green(k, V(length - 3, Pave, gap + 3), 2, true); for (int i = 0; i < 2; i++) { Planter(k, V(length - 1.2f, Pave, gap + 2.6f + i * 2.4f), i); Planter(k, V(length - 4.7f, Pave, gap + 2.6f + i * 2.4f), i + 1); } }
             g.Pop(); k.Pop();
+        }
+
+        /// Parselin servis yolu ve kaldırım taşları; yol köşede öbür parselinkine bağlanır.
+        static void Service(Site s, Vector3 at, float yaw, float length, float gap, float other)
+        {
+            var g = s.ground; bool back = yaw == 0;
+            float lane = gap - 1.5f, turn = other - 1.5f, x0 = back ? 0 : -turn, x1 = back ? length + LaneIn : length;
+            g.Push(at, yaw);
+            Flat(g, x0, x1, LaneIn, lane, OverPave, Pal.Asphalt);
+            Kerb(g, back ? 0 : -LaneIn, x1, LaneIn);
+            Kerb(g, x0, back ? length + turn : length, lane);
+            for (float x = 1; x < length - .5f; x += 2.2f) g.Box(V(x, OverPave + .003f, (LaneIn + lane) / 2), V(1, .01f, .08f), Pal.RoadLine, 0);
+            g.Pop();
         }
 
         /// Plate'in kenarı pahsız olanı: bu kadar yerde çok daha az nokta.
