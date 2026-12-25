@@ -25,7 +25,7 @@ namespace Casino.Tycoon
         public static void Upgrade(VenueData v) { if (v.tier == 3) VenueKit.Upgrade(v, Hall(), Carpet); }
 
         // ---------- deneme ----------
-        /// Salonda dokuz oyunun hepsi; kapının bir yanında kasa bankosu ve çip vitrini, öbür yanında halılı dinlenme köşesi, köşelerde mermer sütunlar (#555).
+        /// Salonda on oyunun hepsi; kapının bir yanında kasa bankosu ve çip vitrini, öbür yanında halılı dinlenme köşesi, köşelerde mermer sütunlar (#555).
         /// F1 menüsü ve CasinoGallery kullanır.
         static readonly (string type, float x, float z, float rot, float len)[] Crowded =
         {
@@ -34,7 +34,7 @@ namespace Casino.Tycoon
             ("fortune", 12.3f, 4.2f, 90, 0),
             ("roulette", -8.2f, 3.2f, 0, 4), ("roulette", -3f, 3.2f, 0, 4), ("roulette", 2.2f, 3.2f, 0, 4), ("roulette", 7.4f, 3.2f, 0, 4),
             ("blackjack", -8.2f, -.1f, 0, 3), ("blackjack", -3f, -.1f, 0, 3), ("blackjack", 2.2f, -.1f, 0, 3), ("blackjack", 7.4f, -.1f, 0, 3),
-            ("roulette", -8.2f, -3.6f, 0, 4), ("barbut", -3f, -3.6f, 0, 3), ("hilo", 2.2f, -3.6f, 0, 2.4f), ("roulette", 7.4f, -3.6f, 0, 4),
+            ("roulette", -8.2f, -3.6f, 0, 4), ("barbut", -3f, -3.6f, 0, 3), ("hilo", 2.2f, -3.6f, 0, 2.4f), ("poker", 7.4f, -3.6f, 0, 0),
             ("barbut", 11.8f, .6f, 90, 2.4f), ("hilo", 11.8f, -3f, 90, 2.2f),
             ("cashier", -12.5f, 3.6f, 270, 0), ("chips", -13f, 6.3f, 270, 0),
             ("rug", -11.9f, -4f, 90, 0), ("sofa", -13f, -4f, 270, 0), ("coffee", -11.95f, -4f, 90, 0), ("armchair", -10.95f, -3.4f, 90, 0), ("armchair", -10.95f, -4.6f, 90, 0),

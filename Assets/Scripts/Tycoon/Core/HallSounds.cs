@@ -11,7 +11,7 @@ namespace Casino.Tycoon
         /// Müşterinin eli oynanınca: ses, yükseklik, perde.
         static readonly Dictionary<string, (string sound, float loud, float pitch)> games = new()
         {
-            ["hilo"] = ("card", .5f, 1), ["blackjack"] = ("card", .5f, 1.12f), ["barbut"] = ("dice", .55f, 1),
+            ["hilo"] = ("card", .5f, 1), ["blackjack"] = ("card", .5f, 1.12f), ["poker"] = ("card", .5f, .9f), ["barbut"] = ("dice", .55f, 1),
             ["roulette"] = ("wheel", .5f, 1), ["fortune"] = ("wheel", .55f, .72f),
             ["slot"] = ("slot", .45f, 1), ["videopoker"] = ("beep", .4f, 1), ["mines"] = ("beep", .4f, .75f), ["rocket"] = ("rocket", .4f, 1),
         };
