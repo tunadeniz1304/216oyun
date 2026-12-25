@@ -19,17 +19,19 @@ namespace Casino.Tycoon
             public float leash = NightNumbers.Leash;
             /// Seçim yapılmamışsa geçerli kural ya da yüzde.
             public int start;
+            /// En sert kural müşteriye olduğundan bu kadar daha pahalı gelir (#603): gerçek payı küçük oyunda da sertliğin bedeli olsun. 0 = yalnız payın kendisi sayılır.
+            public float strict;
             /// Kendi kuralıyla oynanan makine (Tycoon/Venue/Machines.cs): bahis, bu elin kasa payı, makinedeki ayarın kasa payı, zar. Boşsa `wins` geçerli.
             public Func<int, float, float, Random, int> play;
         }
 
         public static readonly GameInfo[] Games =
         {
-            new() { key = "hilo", name = "Hi-Lo", pace = 2.4f, stake = .15f, start = 1, rules = new Rule[] { new() { name = "Ties: bet back", edge = 0 }, new() { name = "Ties: house wins", edge = .05f } }, wins = W((.88f, 1), (.12f, 4)) },
+            new() { key = "hilo", name = "Hi-Lo", pace = 2.4f, stake = .15f, start = 1, strict = .02f, rules = new Rule[] { new() { name = "Ties: bet back", edge = 0 }, new() { name = "Ties: house wins", edge = .05f } }, wins = W((.88f, 1), (.12f, 4)) },
             new() { key = "barbut", name = "Street craps", pace = 2.5f, stake = .13f, start = 0, rules = new Rule[] { new() { name = "On 7: half back", edge = 1 / 12f }, new() { name = "On 7: house wins", edge = 1 / 6f } }, wins = W((.85f, 1), (.15f, 4)) },
             new() { key = "fortune", name = "Wheel of fortune", pace = 2.4f, stake = .11f, start = 0, rules = new Rule[] { new() { name = "Kind wheel", edge = .1f }, new() { name = "Usual wheel", edge = .15f }, new() { name = "Greedy wheel", edge = .2f } }, wins = W((.5f, 1), (.35f, 3), (.15f, 9)) },
-            new() { key = "roulette", name = "Roulette", pace = 1.3f, stake = .25f, start = 0, rules = new Rule[] { new() { name = "One zero", edge = 1 / 37f }, new() { name = "Two zeros", edge = 2 / 38f } }, wins = W((.7f, 1), (.2f, 2), (.1f, 8)) },
-            new() { key = "blackjack", name = "Blackjack", pace = 1.2f, stake = .3f, start = 1, rules = new Rule[] { new() { name = "Pays 3 to 2", edge = .005f }, new() { name = "Pays 6 to 5", edge = .02f } }, wins = W((.9f, 1), (.1f, 2)) },
+            new() { key = "roulette", name = "Roulette", pace = 1.3f, stake = .25f, start = 0, strict = .03f, rules = new Rule[] { new() { name = "One zero", edge = 1 / 37f }, new() { name = "Two zeros", edge = 2 / 38f } }, wins = W((.7f, 1), (.2f, 2), (.1f, 8)) },
+            new() { key = "blackjack", name = "Blackjack", pace = 1.2f, stake = .3f, start = 1, strict = .05f, rules = new Rule[] { new() { name = "Pays 3 to 2", edge = .005f }, new() { name = "Pays 6 to 5", edge = .02f } }, wins = W((.9f, 1), (.1f, 2)) },
             new() { key = "videopoker", name = "Video poker", pace = 1.2f, stake = .11f, leash = 60, start = 2, rules = new Rule[] { new() { name = "9/6 pay table", edge = .0047f }, new() { name = "8/5 pay table", edge = .0271f }, new() { name = "6/5 pay table", edge = .0501f } }, play = MachineGames.VideoPoker },
             new() { key = "slot", name = "Slots", machine = true, pace = 1, stake = .09f, minPayout = 85, maxPayout = 95, start = 90, wins = W((.6f, 2), (.3f, 5), (.1f, 20)) },
             new() { key = "rocket", name = "Rocket", machine = true, pace = 1.2f, stake = .14f, minPayout = 92, maxPayout = 97, start = 95, play = MachineGames.Rocket },
@@ -50,6 +52,14 @@ namespace Casino.Tycoon
         public static void CopyRule(ItemData from, ItemData to) { if (Edge(from) != Edge(to)) to.rule = from.rule; }
         /// Kasa payı: 0.05 = yüz dolarlık bahisten ortalama beş dolar kasada kalır.
         public static float Edge(ItemData d) { var g = Of(d.type); return g == null ? 0 : g.machine ? (100 - PayoutOf(d)) / 100f : g.rules[RuleOf(d)].edge; }
+
+        /// Müşterinin hissettiği pay: keyif, güven ve masa seçimi buna bakar, kasanın kazancı değişmez. En yumuşak kuralda gerçek payın aynısı.
+        public static float Felt(string type, float edge)
+        {
+            var g = Of(type); if (g == null || g.strict <= 0) return edge;
+            float low = float.MaxValue, high = 0; foreach (var r in g.rules) { low = Math.Min(low, r.edge); high = Math.Max(high, r.edge); }
+            return edge + g.strict * Math.Clamp((edge - low) / (high - low), 0, 1);
+        }
 
         /// Tek el. Sonuç kasanın kazancı: kaybeden müşteri +bahis, kazanan müşteri -bahis × kat.
         public static int Deal(GameInfo g, int bet, float edge, Random dice)
