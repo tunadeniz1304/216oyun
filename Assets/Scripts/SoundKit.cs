@@ -290,6 +290,12 @@ namespace Casino
                 return s.Done(.2f);
             }),
 
+            // ---------- dans pisti ve DJ kabini (#649): müzik değil, tek tek hareketler ----------
+            ("step", () => // yere basan ayakkabı: tok topuk, ardından yumuşak taban
+                new Synth(.22f).Tone(0, .09f, 160, 95, .8f, 46, Synth.Wave.Sine, .004f).Hiss(0, .05f, 900, 520, .35f, 70, .004f).Hiss(.055f, .07f, 1500, 900, .3f, 50, .008f).Done(.11f)),
+            ("vinyl", () => // elin altında ileri geri kayan plak, sonra mikserin küçük tıkı
+                new Synth(.34f).Hiss(0, .11f, 1100, 2300, .6f, 14, .015f, .6f).Hiss(.11f, .1f, 2100, 1000, .5f, 16, .015f, .6f).Tone(.25f, .03f, 1150, 850, .5f, 130, Synth.Wave.Sine, .003f).Hiss(.25f, .015f, 3000, 2500, .35f, 180, .003f).Done(.1f)),
+
             ("cheer", () => new Synth(1.4f, 6).Hiss(0, 1.4f, 800, 1300, .5f, .9f, .3f).Babble(5, .5f).Done(.3f)),
         };
 
