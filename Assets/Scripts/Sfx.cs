@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Casino
@@ -6,7 +7,7 @@ namespace Casino
     /// Ayarlardan ayrı kısılan ses bölümleri (#670). Rest: düğmeler gibi yalnız genel sese bağlı olanlar.
     public enum SoundPart { Rest, Tables, Crowd, Warnings }
 
-    /// Dosyasız, kodla üretilen kısa sesler. House Edge'in yeni sesleri SoundKit içinde.
+    /// Kısa sesler. Çoğu kodla üretilir: eskiler burada, House Edge'in yenileri SoundKit içinde. Resources/Audio içinde aynı adla kayıt varsa onun yerine o çalar (#695).
     public class Sfx : MonoBehaviour
     {
         static Sfx I; AudioSource src; readonly Dictionary<string, AudioClip> clips = new(); public static bool Muted;
@@ -15,6 +16,8 @@ namespace Casino
             I = this; src = gameObject.AddComponent<AudioSource>(); src.spatialBlend = 0; src.volume = .5f;
             foreach (var (name, make) in SoundKit.All) { var d = make(); var c = clips[name] = AudioClip.Create(name, d.Length, 1, Synth.Hz, false); c.SetData(d, 0); }
             for (int i = 0; i < places.Length; i++) { places[i] = gameObject.AddComponent<AudioSource>(); places[i].spatialBlend = 0; }
+            for (int i = 0; i < hands.Length; i++) { hands[i] = gameObject.AddComponent<AudioSource>(); hands[i].spatialBlend = 0; }
+            foreach (var g in Recorded()) { takes[g.Key] = g.ToArray(); foreach (var c in g) c.LoadAudioData(); } // ilk çalışta diskten beklenmesin
             clips["place"] = Make(.16f, (t, r) => Mathf.Sin(2 * Mathf.PI * (170 - 500 * t) * t) * Mathf.Exp(-t * 26) + r * .25f * Mathf.Exp(-t * 90));
             clips["turn"] = Make(.06f, (t, r) => (Mathf.Sin(2 * Mathf.PI * 640 * t) * .4f + r * .2f) * Mathf.Exp(-t * 80)); clips["lift"] = Make(.12f, (t, _) => Mathf.Sin(2 * Mathf.PI * (260 + 1500 * t) * t) * .4f * Mathf.Exp(-t * 24)); clips["remove"] = Make(.2f, (t, r) => Mathf.Sin(2 * Mathf.PI * (330 - 800 * t) * t) * .5f * Mathf.Exp(-t * 16) + r * .12f * Mathf.Exp(-t * 30));
             float Bell(float t, float f) => Mathf.Sin(2 * Mathf.PI * f * t) * Mathf.Exp(-t * 7) * .3f + Mathf.Sin(2 * Mathf.PI * f * 2.76f * t) * Mathf.Exp(-t * 14) * .12f;
@@ -25,14 +28,20 @@ namespace Casino
             clips["ring"] = Make(1.15f, (t, _) => { float u = t < .5f ? t : t - .62f; return u is > 0 and < .5f ? (Mathf.Sin(2 * Mathf.PI * 1180 * t) + .7f * Mathf.Sin(2 * Mathf.PI * 1480 * t)) * .11f * (.55f + .45f * Mathf.Sign(Mathf.Sin(2 * Mathf.PI * 21 * t))) * Mathf.Clamp01(u * 60) * Mathf.Clamp01((.5f - u) * 14) : 0; }); // çevirmeli telefon: iki kısa zil
             clips["no"] = Make(.18f, (t, _) => Mathf.Sign(Mathf.Sin(2 * Mathf.PI * 130 * t)) * .16f * Mathf.Exp(-t * 14)); clips["click"] = Make(.035f, (t, _) => Mathf.Sin(2 * Mathf.PI * 900 * t) * .3f * Mathf.Exp(-t * 120));
         }
+        // ---------- kayıtlı sesler ----------
+        readonly Dictionary<string, AudioClip[]> takes = new();
+        /// Resources/Audio içindeki kayıtlar, sesin adına göre: "flip_1" ve "flip_2" aynı sesin iki çekimidir, arka arkaya aynısı çalmasın diye. Kaynakları CREDITS.md içinde.
+        public static IEnumerable<IGrouping<string, AudioClip>> Recorded() => Resources.LoadAll<AudioClip>("Audio").OrderBy(c => c.name).GroupBy(c => c.name.Split('_')[0]);
+        AudioClip Clip(string k) => takes.TryGetValue(k, out var t) ? t[Random.Range(0, t.Length)] : clips.GetValueOrDefault(k);
+
         // ---------- ses bölümleri ----------
         static readonly Dictionary<string, SoundPart> parts = new(); static readonly float[] levels = { 1, 1, 1, 1 };
         static Sfx()
         {
             void Are(SoundPart p, string names) { foreach (var n in names.Split(' ')) parts[n] = p; }
-            Are(SoundPart.Tables, "card dice wheel slot beep rocket jackpot chip cash win pay count cheerup");
-            Are(SoundPart.Crowd, "glass entry door hiccup queue litter sit stand leave cabin flush tap piano mic murmur sweep wrench shaker tray hinge sigh clap step vinyl cheer engine talk vip");
-            Are(SoundPart.Warnings, "no siren whistle alarm radio halt ring broken wobble water shady fight knock pound shutter");
+            Are(SoundPart.Tables, "card deal flip show gather dice rattle wheel clack chips slot beep rocket jackpot chip cash win pay count cheerup");
+            Are(SoundPart.Crowd, "glass entry door hiccup queue litter sit stand leave cabin flush tap piano mic murmur sweep wrench shaker pour tea tray papers phone notes tussle hinge sigh clap step vinyl cheer engine talk vip");
+            Are(SoundPart.Warnings, "no siren whistle alarm radio halt ring broken wobble water shady fight knock pound shutter ask drawer psst scuffle toolbox coins pen patrol page hotelbell tear");
         }
         /// Yeni ses yukarıdaki listelerden birine yazılır; yazılmazsa yalnız genel sese bağlı kalır.
         public static SoundPart PartOf(string k) => parts.GetValueOrDefault(k);
@@ -44,7 +53,7 @@ namespace Casino
         /// Çalan her sesin adı. Galeri ve testler dinler.
         public static event System.Action<string> Heard;
         public static bool Knows(string k) => I && I.clips.ContainsKey(k);
-        public static void Play(string k) { if (!I || !I.clips.TryGetValue(k, out var c)) return; Heard?.Invoke(k); if (!Muted) I.src.PlayOneShot(c, Level(PartOf(k))); }
+        public static void Play(string k) { if (!I || I.Clip(k) is not { } c) return; Heard?.Invoke(k); if (!Muted) I.src.PlayOneShot(c, Level(PartOf(k))); }
 
         // ---------- salonun bir yerinden gelen ses ----------
         readonly AudioSource[] places = new AudioSource[8]; readonly Dictionary<string, float> next = new(); int turn; float free, ducked;
@@ -60,11 +69,21 @@ namespace Casino
         {
             if (!I) return false; float now = Time.unscaledTime; if (I.free > now || I.next.GetValueOrDefault(k) > now || I.Voice() is not { } voice) return false; return Begin(k, at, loud, exact ? pitch : pitch * Random.Range(.94f, 1.06f), voice);
         }
+        readonly AudioSource[] hands = new AudioSource[6]; readonly Dictionary<string, float> struck = new();
+        /// Aynı anlık ses en az bu kadar arayla çalar: hızlı dağıtılan kartlar tek hışırtıya dönmesin.
+        const float Strike = .05f;
+        /// Görünen hareketle aynı anda çalan ses (#695): kart, zar, shaker. Sıra beklemez, sıra da bekletmez; kendi hoparlörleri vardır. Duyulmadıysa false.
+        public static bool Now(string k, Vector3 at, float loud, float pitch = 1)
+        {
+            if (!I || I.Clip(k) is not { } c) return false; float now = Time.unscaledTime; loud *= Near(at) * (I.ducked > now ? .3f : 1); if (loud < .02f || now - I.struck.GetValueOrDefault(k, -1) < Strike) return false;
+            AudioSource s = null; foreach (var h in I.hands) if (!h.isPlaying) { s = h; break; } if (!s) return false;
+            I.struck[k] = now; Heard?.Invoke(k); if (Muted) return true; s.pitch = pitch * Random.Range(.95f, 1.05f); s.clip = c; s.volume = loud * Level(PartOf(k)); s.Play(); return true;
+        }
         /// Boşta duran hoparlör; hepsi çalıyorsa null.
         AudioSource Voice() { foreach (var s in places) if (!s.isPlaying) return s; return null; }
         static bool Begin(string k, Vector3 at, float loud, float pitch, AudioSource s)
         {
-            if (!I.clips.TryGetValue(k, out var c)) return false; float now = Time.unscaledTime; loud *= Near(at) * (I.ducked > now ? .3f : 1); if (loud < .03f) return false;
+            if (I.Clip(k) is not { } c) return false; float now = Time.unscaledTime; loud *= Near(at) * (I.ducked > now ? .3f : 1); if (loud < .03f) return false;
             I.next[k] = now + c.length * .5f + .3f; I.free = now + .17f; Heard?.Invoke(k); if (Muted) return true; s.pitch = pitch; s.clip = c; s.volume = loud * Level(PartOf(k)); s.Play(); return true;
         }
         /// 0-1. Kamera uzaklaştıkça bütün salon kısılır.

@@ -102,24 +102,64 @@ namespace Casino
         public static readonly (string name, Func<float[]> make)[] All =
         {
             // ---------- masalar ve makineler ----------
-            ("card", () => // üç kâğıt açılır
+            ("deal", () => // elden kayan tek kart, çuhaya değer
+                new Synth(.2f).Hiss(0, .1f, 2200, 4600, .8f, 26, .012f).Hiss(.085f, .03f, 1500, 1000, .6f, 95).Tone(.085f, .05f, 300, 190, .35f, 70).Done(.2f)),
+            ("flip", () => // tek kart ters çevrilir: kenarı çıtlar, yüzü masaya düşer
+                new Synth(.26f).Hiss(0, .05f, 3000, 5600, .7f, 50, .004f).Hiss(.07f, .02f, 4800, 4200, .8f, 170).Tone(.1f, .06f, 420, 240, .6f, 62).Hiss(.1f, .03f, 1700, 1200, .7f, 100).Done(.28f)),
+            ("show", () => // eller açılır: yelpaze gibi arka arkaya kartlar
+            {
+                var s = new Synth(.5f);
+                for (int i = 0; i < 8; i++) s.Hiss(i * .038f, .035f, 2600 + i * 180, 5000, .5f + i * .05f, 60).Tone(i * .038f + .01f, .02f, 560, 380, .22f, 130);
+                return s.Hiss(.33f, .08f, 1500, 900, .7f, 45).Done(.26f);
+            }),
+            ("gather", () => // kartlar toplanır, desteye vurulur
+                new Synth(.36f).Hiss(0, .2f, 3400, 1500, .7f, 9, .03f).Tone(.22f, .06f, 360, 230, .6f, 60).Hiss(.22f, .03f, 2200, 1600, .5f, 100).Done(.2f)),
+            ("chips", () => // birbirine sürtünen birkaç fiş, sonra yığına oturur
+            {
+                var s = new Synth(.4f);
+                foreach (float t in new[] { 0, .045f, .08f, .135f, .2f }) { float f = s.Roll(2100, 2900); s.Tone(t, .06f, f, f * .97f, .5f, 85).Tone(t, .03f, f * 1.62f, f * 1.6f, .22f, 130).Hiss(t, .012f, 5200, 4400, .3f, 230); }
+                return s.Tone(.255f, .07f, 760, 620, .4f, 62).Done(.24f);
+            }),
+            ("card", () => // pokerin ortasına gelen üç kart
             {
                 var s = new Synth(.34f);
                 for (int i = 0; i < 3; i++) s.Hiss(i * .09f, .05f, 2600, 5200, .9f, 55).Tone(i * .09f + .035f, .03f, 520, 300, .4f, 120);
                 return s.Done(.3f);
             }),
-            ("dice", () => // avuçta tıkırtı, sonra masaya iki vuruş
+            ("rattle", () => // avuçta birbirine vuran zarlar
             {
-                var s = new Synth(.75f);
-                foreach (float t in new[] { 0, .045f, .08f, .13f, .165f, .22f, .26f, .31f, .35f }) { float f = s.Roll(2300, 3600); s.Tone(t, .03f, f, f * .9f, .55f, 190).Hiss(t, .02f, 4200, 3000, .4f, 200); }
-                foreach (float t in new[] { .46f, .59f }) s.Tone(t, .08f, 820, 600, 1, 65).Hiss(t, .03f, 2400, 1600, .5f, 120);
+                var s = new Synth(.46f);
+                foreach (float t in new[] { 0, .045f, .08f, .13f, .165f, .22f, .26f, .31f, .35f, .4f }) { float f = s.Roll(2300, 3600); s.Tone(t, .03f, f, f * .9f, .55f, 190).Hiss(t, .02f, 4200, 3000, .4f, 200); }
+                return s.Done(.24f);
+            }),
+            ("dice", () => // masada seken iki zar: TableThrow'un üç sekişiyle aynı arada (.36 saniye), her seferinde alçalır
+            {
+                var s = new Synth(.92f);
+                for (int i = 0; i < 3; i++)
+                    foreach (float late in new[] { 0, .035f + i * .02f })
+                    {
+                        float t = i * .36f + late, loud = 1 - i * .3f, f = s.Roll(740, 900);
+                        s.Tone(t, .08f, f, f * .74f, loud, 65).Hiss(t, .03f, 2600, 1600, .5f * loud, 120).Tone(t, .02f, 2900, 2500, .25f * loud, 200);
+                    }
                 return s.Done(.34f);
             }),
-            ("wheel", () => // yavaşlayan bilye, sonunda yuvaya düşer
+            ("wheel", () => // rulet topu: kenarda döner, yavaşlar, iki kez sekip göze düşer (RouletteBall'ın süresi)
             {
-                var s = new Synth(1.55f);
-                for (float t = 0, gap = .03f; t < 1.32f; t += gap, gap *= 1.13f) s.Tone(t, .025f, 1750, 1500, .75f, 220).Hiss(t, .012f, 5000, 4500, .3f, 250);
-                return s.Hiss(0, 1.1f, 900, 400, .16f, 2).Tone(1.38f, .1f, 700, 480, .8f, 45).Done(.26f);
+                var s = new Synth(2.95f).Hiss(0, 2.05f, 1500, 620, .3f, .5f, .05f, .5f);
+                for (float t = 0, gap = .055f; t < 1.95f; t += gap, gap *= 1.075f) s.Tone(t, .022f, 1750, 1500, .34f, 230);
+                foreach (var (t, loud) in new[] { (1.99f, 1f), (2.36f, .75f), (2.72f, .55f) }) s.Tone(t, .05f, 1950, 1700, loud, 120).Hiss(t, .015f, 5000, 4400, .4f * loud, 240).Tone(t, .08f, 640, 470, .6f * loud, 60);
+                return s.Done(.26f);
+            }),
+            ("clack", () => // çarkıfeleğin dili: çivilere vurur, çark yavaşladıkça seyrelir (FortuneWheel'in dönüşü)
+            {
+                const int ticks = 52; const float turn = 2.1f; // Land - Push
+                var s = new Synth(2.25f);
+                for (int i = 0; i < ticks; i++)
+                {
+                    float t = turn * (1 - (float)Math.Pow(1 - i / (double)ticks, 1 / 3.0));
+                    s.Tone(t, .028f, 1080, 860, .7f, 150).Hiss(t, .012f, 3200, 2600, .5f, 260);
+                }
+                return s.Tone(turn, .09f, 520, 400, 1, 48).Hiss(turn, .02f, 2600, 2000, .6f, 160).Done(.28f);
             }),
             ("slot", () => // dönen makaralar ve üç duruş
             {
@@ -218,6 +258,60 @@ namespace Casino
                 return s.Done(.55f);
             }),
             ("shutter", () => new Synth(.36f).Hiss(0, .02f, 4200, 4000, 1, 160).Hiss(.09f, .03f, 3000, 2600, .8f, 120).Tone(.1f, .05f, 1200, 800, .3f, 80).Tone(.12f, .22f, 5600, 7600, .07f, 6).Done(.28f)),
+            // ---------- kendi sesi olmayan on bir kart (#695) ----------
+            ("ask", () => // çekingen iki tık, sonra boğazını temizler: zam isteyen çalışan
+                new Synth(.75f).Tone(0, .07f, 430, 340, .7f, 62).Hiss(0, .012f, 1500, 1100, .4f, 190).Tone(.15f, .07f, 440, 345, .6f, 62).Hiss(.15f, .012f, 1500, 1100, .3f, 190)
+                    .Tone(.42f, .11f, 175, 150, .55f, 15, Synth.Wave.Saw, .015f).Tone(.57f, .13f, 160, 128, .5f, 14, Synth.Wave.Saw, .015f).Done(.3f)),
+            ("drawer", () => // kasa çekmecesi: rayında takırdayarak açılır, içi neredeyse boş
+            {
+                var s = new Synth(.9f);
+                for (int i = 0; i < 9; i++) s.Tone(i * .03f, .025f, 880 + i * 45, 820 + i * 45, .6f, 130);
+                s.Tone(.29f, .22f, 740, 730, .9f, 17).Tone(.29f, .18f, 1660, 1650, .45f, 22);
+                foreach (float t in new[] { .5f, .6f, .74f }) { float f = s.Roll(3300, 3900); s.Tone(t, .12f, f, f, .4f, 40); }
+                return s.Done(.3f);
+            }),
+            ("psst", () => // gizlice çağıran: "pst", bir daha
+                new Synth(.8f).Hiss(0, .02f, 1300, 1000, .8f, 160).Hiss(.03f, .26f, 6200, 6800, .9f, 7, .015f, .5f).Hiss(.42f, .02f, 1300, 1000, .7f, 160).Hiss(.45f, .22f, 6000, 6600, .75f, 9, .015f, .5f).Done(.26f)),
+            ("scuffle", () => // itişme: kayan ayaklar, devrilen sandalye, homurtu
+                new Synth(.95f).Hiss(0, .18f, 700, 1500, .8f, 9, .02f, .6f).Hiss(.2f, .16f, 1300, 650, .7f, 10, .02f, .6f).Tone(.05f, .28f, 190, 130, .4f, 6, Synth.Wave.Saw, .03f)
+                    .Tone(.48f, .16f, 145, 82, 1, 26).Hiss(.48f, .05f, 1200, 700, .7f, 70).Tone(.62f, .1f, 175, 120, .6f, 40).Tone(.71f, .08f, 185, 130, .35f, 45).Done(.42f)),
+            ("toolbox", () => // alet çantası: kapağı açılır, anahtarlar birbirine vurur
+            {
+                var s = new Synth(1f).Tone(0, .05f, 900, 700, .6f, 90).Tone(.06f, .22f, 340, 460, .14f, 7, Synth.Wave.Saw, .02f);
+                foreach (float t in new[] { .3f, .37f, .48f, .54f, .68f }) { float f = s.Roll(1500, 2500); s.Tone(t, .24f, f, f, .5f, 20).Tone(t, .16f, f * 2.41f, f * 2.4f, .24f, 30).Hiss(t, .012f, 4200, 3400, .4f, 230); }
+                return s.Done(.28f);
+            }),
+            ("coins", () => // avuçtan tablaya dökülen az sayıda madeni para, sonuncusu döne döne durur
+            {
+                var s = new Synth(1.15f);
+                foreach (float t in new[] { 0, .07f, .13f, .24f }) { float f = s.Roll(3600, 4700); s.Tone(t, .2f, f, f, .55f, 24).Tone(t, .1f, f * 1.51f, f * 1.51f, .25f, 40); }
+                for (float t = .36f, gap = .085f; gap > .016f; t += gap, gap *= .86f) s.Tone(t, .04f, 4100, 4050, .38f, 75);
+                return s.Done(.26f);
+            }),
+            ("pen", () => // veresiye defteri: üç kısa çizik, sonra basılan mühür
+            {
+                var s = new Synth(1f);
+                foreach (var (t, len) in new[] { (0f, .09f), (.12f, .07f), (.22f, .13f) }) s.Hiss(t, len, 3300, 4600, .5f, 9, .01f, .45f);
+                return s.Tone(.56f, .2f, 175, 105, 1, 22).Hiss(.56f, .04f, 1100, 700, .6f, 80).Tone(.8f, .07f, 420, 330, .45f, 60).Done(.3f);
+            }),
+            ("patrol", () => // uzaktan geçen devriye: iki kısa vın, sonra bir ıslık
+            {
+                var s = new Synth(1.5f);
+                foreach (float t in new[] { 0, .42f }) s.Tone(t, .2f, 620, 980, .6f, .8f, Synth.Wave.Sine, .03f).Tone(t + .2f, .2f, 980, 640, .55f, 2, Synth.Wave.Sine, .004f);
+                for (int i = 0; i < 9; i++) s.Tone(.95f + i * .045f, .043f, i % 2 == 0 ? 2350 : 2150, i % 2 == 0 ? 2350 : 2150, .5f, 3);
+                return s.Hiss(.95f, .4f, 3000, 2800, .15f, 2, .01f, .4f).Done(.24f);
+            }),
+            ("page", () => // defterde ağır ağır çevrilen iki yaprak
+                new Synth(1.3f).Hiss(0, .42f, 520, 1500, .7f, 2.2f, .14f, .8f).Tone(.4f, .05f, 520, 400, .22f, 60).Hiss(.66f, .46f, 480, 1400, .6f, 2.2f, .16f, .8f).Tone(1.1f, .05f, 500, 390, .2f, 60).Done(.2f)),
+            ("hotelbell", () => // resepsiyon zili: bir dokunuş
+                new Synth(1.4f).Tone(0, .02f, 3000, 2600, .4f, 200).Tone(0, 1.35f, 2217, 2217, .7f, 3.2f).Tone(0, .9f, 4435, 4435, .28f, 5).Tone(0, .5f, 6650, 6650, .12f, 9).Done(.24f)),
+            ("tear", () => // duvardan sökülen eski kâğıt: çatlar, boydan boya yırtılır
+            {
+                var s = new Synth(.95f).Hiss(.02f, .7f, 1700, 4200, .5f, .8f, .02f, 1.2f);
+                for (int i = 0; i < 26; i++) s.Hiss(s.Roll(0, .7f), .014f, 2600, 4600, .9f, 170);
+                return s.Hiss(.76f, .1f, 1100, 600, .6f, 30).Done(.26f);
+            }),
+
             // ---------- insanların hareketleri (PeopleSounds): kısa ve yumuşak ----------
             ("sit", () => // minder çöker, sandalye hafif esner
                 new Synth(.3f).Hiss(0, .14f, 420, 260, .8f, 20, .005f).Tone(.01f, .1f, 125, 80, .8f, 36).Tone(.09f, .15f, 300, 345, .05f, 9, Synth.Wave.Saw, .02f).Done(.2f)),
@@ -261,6 +355,28 @@ namespace Casino
             }),
             ("tray", () => // tepside birbirine değen bardaklar
                 new Synth(.45f).Tone(0, .07f, 430, 300, .5f, 55).Tone(0, .26f, 2637, 2637, .45f, 19).Tone(.075f, .24f, 3322, 3322, .35f, 21).Tone(.15f, .26f, 2960, 2960, .28f, 21).Done(.16f)),
+
+            // ---------- hareketle aynı anda çalanlar (#695) ----------
+            ("pour", () => // bardağa dökülen içki: dolarken perdesi yükselir
+            {
+                var s = new Synth(.68f).Hiss(0, .6f, 900, 1700, .5f, 1.6f, .04f, .5f);
+                for (int i = 0; i < 11; i++) { float t = i * .05f, f = 420 + i * 48 + s.Roll(-30, 30); s.Tone(t, .055f, f, f * 1.5f, .45f, 30, Synth.Wave.Sine, .008f); }
+                return s.Done(.17f);
+            }),
+            ("tea", () => // demlikten ince belliye çay, tabağa değen bardak
+            {
+                var s = new Synth(.6f).Hiss(0, .4f, 1500, 2600, .5f, 2.4f, .03f, .5f);
+                for (int i = 0; i < 7; i++) { float t = i * .052f, f = 760 + i * 85 + s.Roll(-40, 40); s.Tone(t, .05f, f, f * 1.4f, .4f, 34, Synth.Wave.Sine, .006f); }
+                return s.Tone(.43f, .15f, 2350, 2350, .6f, 32).Tone(.43f, .08f, 3900, 3900, .25f, 50).Tone(.43f, .04f, 700, 560, .3f, 90).Done(.2f);
+            }),
+            ("papers", () => // karıştırılan evrak, masada düzeltilir
+                new Synth(.72f).Hiss(0, .2f, 1900, 3600, .7f, 7, .03f, 1f).Hiss(.23f, .17f, 3300, 1800, .6f, 9, .02f, 1f).Tone(.48f, .05f, 380, 250, .5f, 70).Hiss(.48f, .03f, 1800, 1300, .5f, 100).Tone(.59f, .05f, 380, 250, .4f, 70).Done(.18f)),
+            ("phone", () => // kaldırılan ahize, iki kısa hat sesi
+                new Synth(.7f).Hiss(0, .018f, 2400, 1900, .8f, 170).Tone(0, .05f, 520, 360, .6f, 70).Hiss(.09f, .014f, 3200, 2700, .5f, 200).Tone(.24f, .14f, 425, 425, .32f, 2, Synth.Wave.Sine, .01f).Tone(.46f, .18f, 425, 425, .3f, 6, Synth.Wave.Sine, .01f).Done(.16f)),
+            ("notes", () => // sayılan üç banknot ve tezgâha bırakılan deste
+                new Synth(.56f).Hiss(0, .07f, 2300, 4000, .8f, 40, .006f).Hiss(.12f, .07f, 2500, 4200, .7f, 40, .006f).Hiss(.24f, .08f, 2300, 3900, .75f, 36, .006f).Tone(.4f, .07f, 260, 180, .55f, 55).Hiss(.4f, .04f, 1500, 1000, .5f, 75).Done(.17f)),
+            ("tussle", () => // fedai araya girer: tok iki itiş, sürtünen kumaş
+                new Synth(.62f).Tone(0, .16f, 155, 78, 1, 24).Hiss(0, .07f, 1100, 600, .7f, 48).Hiss(.09f, .16f, 900, 1700, .4f, 11, .02f, .8f).Tone(.26f, .17f, 140, 70, .85f, 23).Hiss(.26f, .07f, 1000, 560, .6f, 48).Done(.36f)),
 
             // ---------- kapı, kasa ve küçük tepkiler (#610) ----------
             ("hinge", () => // iki kanat ağırca döner: alçak menteşe ve hava

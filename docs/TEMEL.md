@@ -647,16 +647,20 @@ SceneStage.I.Play(sahne);                           // sahneler Moments içinde
 
 ## Ses ve ısı ışığı
 
-Sesler dosya değildir, `SoundKit` kodla üretir (eskiler `Sfx.cs` içinde). Müzik yok. Yeni ses `Sfx.cs`'teki ses bölümlerinden birine de yazılır (masalar, kalabalık, uyarılar), oyuncu bölümleri ayrı kısar (#670).
+Sesleri `SoundKit` kodla üretir (eskiler `Sfx.cs` içinde). Müzik yok. Yeni ses `Sfx.cs`'teki ses bölümlerinden birine de yazılır (masalar, kalabalık, uyarılar), oyuncu bölümleri ayrı kısar (#670).
 
 ```csharp
 Sfx.Play("jackpot");                          // arayüz ve olay sesi
 Sfx.At("glass", yer, .5f);                    // salonun bir yerinden: uzaktaki kısık, kalabalıkta seyrek
+Sfx.Now("flip", yer, .4f);                    // görünen hareketle tam aynı anda: sıra beklemez (#695)
 Sfx.Duck(1.5f);                               // önemli ses çalarken salon kısılır
 ```
 
 - **Yeni olayın sesi:** `EventSounds` içinde bir satır. Anlık olayların sesi birbirine benzemesin, `SoundTests` bakar. 6.3 jackpot orada hazır: ikon çıkınca kendiliğinden çalar.
-- **Yeni oyunun sesi:** `HallSounds.games` içinde bir satır.
+- **Yeni makinenin sesi:** `HallSounds.games` içinde bir satır, hesap eli oynayınca çalar.
+- **Masanın sesi hesaptan değil görünen elden gelir** (#695): masa o anda `Say("flip")` der (`TableRound`), `TableSounds` çalar. Kameraya en yakın masanın bütün sesleri, ötekilerin yalnız ana sesi (`main`) duyulur.
+- **Çalışanın anlık hareketi** (içki çalkalama, kavgaya girme, para uzatma) `PeopleSounds.moments` içinde, sırasını bekleyebilen sesler `rules` içinde.
+- **Kayıtlı ses:** `Assets/Resources/Audio/` içine sesin adıyla konur (`flip_1.ogg`, `flip_2.ogg` aynı sesin iki çekimi), kodla üretilenin yerine kendiliğinden çalar. Adı ve kaynağı `CREDITS.md`'ye yazılmazsa `SyncedSoundTests` kızar. Şimdiki kart, fiş ve zar kayıtlarını `Tools/make_sounds.py` hazırlar: baştaki sessizliği keser, yüksekliği eşitler.
 - **Uğultu** (`HallHum`) içerideki müşteriye göre artar, ışıklar kapanınca susar.
 - **Isı ışığı** (`HeatLight`): ısı 60'tan sonra ekranın kenarında kırmızı ve mavi. Bütün panellerin arkasındadır.
 - F1: **HallSounds** altında her sesin düğmesi, **HeatLight** altında ısı 60, 80, 100. Kulakla dinlemek için **Casino > Sesleri Dosyaya Yaz**.
