@@ -26,6 +26,9 @@ namespace Casino
         /// $1,500
         public static string Money(float v) { float r = Mathf.Round(v); return (r < 0 ? "-$" : "$") + Mathf.Abs(r).ToString("#,0", CultureInfo.InvariantCulture); }
 
+        /// Ondalık sayıyı her yerel ayarda noktalı yazar.
+        public static string Dec(float v, string fmt = "0.##") => v.ToString(fmt, CultureInfo.InvariantCulture);
+
         static readonly Dictionary<string, string> Words = new()
         {
             // alt ve üst düğmeler

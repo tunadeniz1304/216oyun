@@ -214,7 +214,7 @@ namespace Casino.Tycoon
         {
             m.Button("Do every renovation", DoAll);
             m.Button("Back to the old building", () => { if (G.Phase != Phase.Day) return; Hall.works.Clear(); Data.lines.Clear(); Hall.room.floor = VenueDefs.Of(G.Venue.tier).hall().room.floor; WaterForToilet(); Redraw(); });
-            m.Row("Renovation price scale", () => $"x{VenueNumbers.RenovationScale[Mathf.Clamp(G.Venue?.tier ?? 1, 1, 3) - 1]:0.#}");
+            m.Row("Renovation price scale", () => $"x{Lang.Dec(VenueNumbers.RenovationScale[Mathf.Clamp(G.Venue?.tier ?? 1, 1, 3) - 1], "0.#")}");
             m.Row("Pipe bursts", () => "x" + G.Value(PipeBurst).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
             m.Row("Neighbour complaints", () => "x" + G.Value(Complaints).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
         }

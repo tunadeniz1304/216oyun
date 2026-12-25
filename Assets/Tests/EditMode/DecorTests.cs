@@ -29,24 +29,24 @@ namespace Casino.Tests
 
         [Test] public void Tiles_cost_money_and_undo_gives_it_back()
         {
-            int cash = g.Cash;
+            int cash = g.Cash, p5 = Decor.FloorPrice(5, 2), p1 = Decor.FloorPrice(1, 2);
             world.Decorate(l => Decor.SetFloor(l, "", Cells(4), 5, true)); Settle();
-            Assert.AreEqual(cash - 60, g.Cash); Assert.AreEqual(5, Decor.FloorAt(L, "", 3, 0)); Assert.AreEqual(L.room.floor, Decor.FloorAt(L, "", 4, 0));
+            Assert.AreEqual(cash - 4 * p5, g.Cash); Assert.AreEqual(5, Decor.FloorAt(L, "", 3, 0)); Assert.AreEqual(L.room.floor, Decor.FloorAt(L, "", 4, 0));
             world.Decorate(l => Decor.SetFloor(l, "", Cells(4), 1, true)); Settle();
-            Assert.AreEqual(cash - 92, g.Cash, "ucuzuyla değiştirmek eskisinin parasını geri vermez");
+            Assert.AreEqual(cash - 4 * p5 - 4 * p1, g.Cash, "ucuzuyla değiştirmek eskisinin parasını geri vermez");
             Assert.AreEqual(4, L.tiles.Count);
-            world.Undo(); Settle(); Assert.AreEqual(cash - 60, g.Cash); world.Undo(); Settle(); Assert.AreEqual(cash, g.Cash); Assert.IsEmpty(L.tiles);
-            world.Redo(); Settle(); Assert.AreEqual(cash - 60, g.Cash);
+            world.Undo(); Settle(); Assert.AreEqual(cash - 4 * p5, g.Cash); world.Undo(); Settle(); Assert.AreEqual(cash, g.Cash); Assert.IsEmpty(L.tiles);
+            world.Redo(); Settle(); Assert.AreEqual(cash - 4 * p5, g.Cash);
         }
         [Test] public void What_already_looks_like_that_is_free()
         {
             Assert.AreEqual((0, 0), Decor.SetFloor(L, "", Cells(3), L.room.floor, false));
-            Decor.SetFloor(L, "", Cells(2), 5, true); Assert.AreEqual((15, 1), Decor.SetFloor(L, "", Cells(3), 5, false)); Assert.AreEqual(2, L.tiles.Count, "fiyat sormak bir şey değiştirmez");
+            Decor.SetFloor(L, "", Cells(2), 5, true); Assert.AreEqual((Decor.FloorPrice(5, 2), 1), Decor.SetFloor(L, "", Cells(3), 5, false)); Assert.AreEqual(2, L.tiles.Count, "fiyat sormak bir şey değiştirmez");
         }
         [Test] public void Wall_pieces_cost_10_each()
         {
             var back = Decor.Walls(L).Where(s => s.wall == 0).ToArray(); Assert.AreEqual(10, back.Length, "20 metrelik duvar");
-            Assert.AreEqual((30, 3), Decor.SetWalls(L, back.Take(3), 1, true)); Assert.AreEqual(Palette.RoomWalls[1], Decor.WallAt(L, back[0])); Assert.AreEqual(Palette.RoomWalls[L.room.wall], Decor.WallAt(L, back[3]));
+            Assert.AreEqual((3 * Decor.WallPriceAt(2), 3), Decor.SetWalls(L, back.Take(3), 1, true)); Assert.AreEqual(Palette.RoomWalls[1], Decor.WallAt(L, back[0])); Assert.AreEqual(Palette.RoomWalls[L.room.wall], Decor.WallAt(L, back[3]));
         }
 
         [Test] public void The_floor_of_an_area_is_one_mesh()
@@ -73,7 +73,7 @@ namespace Casino.Tests
             L.works.Add(nameof(RenovationKind.Paint));
             world.Decorate(l => { Decor.SetFloor(l, "", Cells(3), 5, true); Decor.SetWalls(l, Decor.Walls(l).Take(2), 1, true); }); Settle(); int cash = g.Cash; string key = Decor.Key(L);
             var f = JsonUtility.FromJson<SaveFile>(JsonUtility.ToJson(g.ToSave())); var h = Game.Open(new Shop(), new ItemShop()); h.Load(f); h.Find<Shop>().Settle();
-            Assert.AreEqual(cash, h.Cash); Assert.AreEqual(key, Decor.Key(h.Venue.hall)); Assert.AreEqual(50 + 15, h.Venue.hall.decor);
+            Assert.AreEqual(cash, h.Cash); Assert.AreEqual(key, Decor.Key(h.Venue.hall)); Assert.AreEqual(3 * Decor.FloorPrice(5, 2) + 2 * Decor.WallPriceAt(2), h.Venue.hall.decor);
         }
         [Test] public void An_old_save_opens_with_one_floor_for_free()
         {

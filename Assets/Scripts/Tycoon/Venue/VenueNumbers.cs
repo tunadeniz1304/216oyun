@@ -31,6 +31,9 @@ namespace Casino.Tycoon
         public static readonly float[] RenovationScale = { 1, 4, 8 };
         /// Tadilatın bu mekândaki bedeli, indirimsiz.
         public static int RenovationPrice(RenovationDef r, int tier) => UnityEngine.Mathf.RoundToInt(r.price * RenovationScale[System.Math.Clamp(tier, 1, 3) - 1]);
+        /// Zemin ve duvar birim fiyatının 1., 2. ve 3. mekândaki katı (#682): tadilat ölçeğiyle paralel büyür.
+        public static readonly float[] DecorScale = { 1, 4, 8 };
+        public static float DecorScaleOf(int tier) => DecorScale[System.Math.Clamp(tier, 1, 3) - 1];
 
         /// Eski tesisatla aynı anda çalışan makine sayısı (MASTER). Yukarıdaki cümlede de yazar.
         public const int MachineLimit = 2;

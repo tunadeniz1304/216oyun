@@ -347,7 +347,7 @@ namespace Casino.Tycoon
             m.Button("Add every room", OpenAll);
             if (SellsWider && !IsWide) m.Button("Make the hall wider", () => { if (G.Phase == Phase.Day && G.Cash < WiderPrice) G.Set(Stat.Cash, WiderPrice, "Dev menu"); if (!BuyWider()) Hud.I.Toast(WhyNotWider()); });
             m.Row("Room rent", () => Lang.Money(Due));
-            if (Tier > 0) m.Row("Room price scale", () => $"x{RoomDefs.PriceScale[Mathf.Clamp(Tier - 1, 0, RoomDefs.PriceScale.Length - 1)]:0.#}");
+            if (Tier > 0) m.Row("Room price scale", () => $"x{Lang.Dec(RoomDefs.PriceScale[Mathf.Clamp(Tier - 1, 0, RoomDefs.PriceScale.Length - 1)], "0.#")}");
             m.Button("Own the building (no rent)", () => G.Find<Building>()?.BuyBuilding());
         }
     }

@@ -11,6 +11,9 @@ namespace Casino.Tycoon
         public string name, about;
         /// Ortak değerdeki karşılığı. Kapasitede null: o, açık oyunlardaki yerlerin sayısıdır.
         public Mod mod;
+        /// Paneldeki simge ve renk sınıfı.
+        public Ico icon;
+        public string badge;
     }
 
     /// Mekânın beş değeri. Eşyaların, odaların ve binanın payını ortak değerlere yazar; tadilatınkini Renovation, personelinkini Staff,
@@ -19,11 +22,11 @@ namespace Casino.Tycoon
     {
         public static readonly VenueValue[] Five =
         {
-            new() { name = "Appeal", about = "More guests come to your door.", mod = Mod.Appeal },
-            new() { name = "Comfort", about = "Guests enjoy the night more.", mod = Mod.Comfort },
-            new() { name = "Capacity", about = "How many guests can play at the same time." },
-            new() { name = "Security", about = "Fewer fights and robberies, and a camera or a vault helps stop a robbery.", mod = Mod.Security },
-            new() { name = "Privacy", about = "The police notice you more slowly.", mod = Mod.Privacy },
+            new() { name = "Appeal", about = "More guests come to your door.", mod = Mod.Appeal, icon = Ico.Star, badge = "appeal" },
+            new() { name = "Comfort", about = "Guests enjoy the night more.", mod = Mod.Comfort, icon = Ico.Heart, badge = "comfort" },
+            new() { name = "Capacity", about = "How many guests can play at the same time.", icon = Ico.Seat, badge = "capacity" },
+            new() { name = "Security", about = "Fewer fights and robberies, and a camera or a vault helps stop a robbery.", mod = Mod.Security, icon = Ico.Shield, badge = "security" },
+            new() { name = "Privacy", about = "The police notice you more slowly.", mod = Mod.Privacy, icon = Ico.Eye, badge = "privacy" },
         };
         static readonly Mod[] FromItems = { Mod.Appeal, Mod.Comfort, Mod.Security, Mod.Privacy };
 
@@ -54,6 +57,7 @@ namespace Casino.Tycoon
             }
             foreach (var (type, s) in sum)
                 for (int i = 0; i < FromItems.Length; i++) m.Add(FromItems[i], FromItems[i] == Mod.Appeal ? Copies(s.appeal) : s.add[i], Name(type, s.n));
+            Decor.ApplyMods(G.Venue.hall, m);
         }
 
         /// Çalışan eşyanın bir değere kattığı. Oyunların cazibesini NightShift sayıyor (NightNumbers.GameAppeal), burada yeniden sayılmaz.
@@ -72,6 +76,47 @@ namespace Casino.Tycoon
             return Copies(others.Append(Adds(d, Mod.Appeal))) - Copies(others);
         }
 
+        // ---------- stil yıldızları ----------
+        /// Farklı dekor çeşidi yıldız kazandırır; aynı dekorun kopyaları hızla az katkı verir (#682).
+        public const int MaxStyleStars = 5;
+        static readonly float[] StyleSteps = { 2f, 4f, 7f, 10f, 14f };
+        static readonly float[] StyleMultipliers = { 1f, 1.10f, 1.20f, 1.32f, 1.45f, 1.60f };
+
+        /// Stile sayılan dekor: çalışan ve görünen bir süs eşyası.
+        public static bool IsDecor(ItemData d) => d != null
+            && Catalog.Get(d.type) is { } def && (def.cat == Catalog.Categories[5] || def.cat == Catalog.Categories[6])
+            && ItemStats.Of(d.type) is { } s && (s.appeal > 0 || s.comfort > 0);
+
+        /// Çalışan ve görünen dekorların çeşitlerini sayar; aynı türün her kopyası karesi kadar az puan verir.
+        public static (float score, int kinds) StyleSummary(Game g)
+        {
+            if (g?.Venue?.hall == null) return (0, 0);
+            var counts = new Dictionary<string, int>();
+            foreach (var d in g.Venue.hall.items)
+            {
+                if (!IsDecor(d) || g.OutOfUse(d) != null || Zones.Hidden(d)) continue;
+                counts[d.type] = counts.GetValueOrDefault(d.type) + 1;
+            }
+            float score = 0;
+            foreach (int n in counts.Values)
+                for (int i = 0; i < n; i++) score += 1f / ((i + 1) * (i + 1));
+            return (Mathf.Round(score * 100) / 100f, counts.Count);
+        }
+
+        public static float StyleScore(Game g = null) => StyleSummary(g ?? Game.I).score;
+
+        /// Stil puanı eşikleri kaç tane geçiyorsa o kadar yıldız.
+        public static int StyleStars(Game g = null)
+        {
+            float score = StyleScore(g);
+            int stars = 0;
+            foreach (float step in StyleSteps) if (step <= score) stars++;
+            return stars;
+        }
+
+        /// Özel müşteri sıklığının çarpanı. Dekor yoksa 1: eski denge bozulmaz.
+        public static float StyleFactor(Game g = null) => StyleMultipliers[StyleStars(g)];
+
         // ---------- deneme ----------
         /// Kopyalar ve tavan F1'den denensin: üç neon bedava konur, Venue penceresine bak. Alanı olan üç eşya da öyle: seçince alanı görünür (Zones).
         public override void Dev(DevMenu m)
@@ -84,7 +129,9 @@ namespace Casino.Tycoon
             });
             Gift("Place three neon signs", "neon", "neon", "neon");
             Gift("Place an air conditioner, a sofa and a camera", "aircon", "sofa", "camera");
+            Gift("Place five different decorations", "plant", "painting", "rug", "mirror", "clock");
             m.Row("Tables close to comfort", () => { var tables = Tables(); return $"{tables.Count(t => t.near > 0)} of {tables.Count}"; });
+            m.Row("Style", () => $"{StyleStars(G)} / {MaxStyleStars} stars (x{Number(StyleFactor(G))})");
         }
 
         // ---------- gece sürerken değişenler ----------

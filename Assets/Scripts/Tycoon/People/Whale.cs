@@ -43,7 +43,7 @@ namespace Casino.Tycoon
 
         /// Bu gece gelme şansı. Masası olmayan mekâna şansı tutsa da gelmez.
         public float Chance => G.Venue?.tier != WhaleNumbers.Tier || G.Trust == TrustLevel.Low ? 0
-            : Mathf.Lerp(WhaleNumbers.ChanceLeast, WhaleNumbers.ChanceMost, Mathf.InverseLerp(Tuning.TrustLow, 100, G.Get(Stat.Trust)));
+            : Mathf.Min(.9f, Mathf.Lerp(WhaleNumbers.ChanceLeast, WhaleNumbers.ChanceMost, Mathf.InverseLerp(Tuning.TrustLow, 100, G.Get(Stat.Trust))) * VenueStats.StyleFactor(G));
 
         // ---------- gece ----------
         Guest hosted; // hedefe sayılmış balina
