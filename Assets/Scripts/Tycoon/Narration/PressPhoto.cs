@@ -26,6 +26,13 @@ namespace Casino.Tycoon
             shots[story] = Shoot(at, size);
         }
 
+        // Sahne planı bilir, haber ise gelenleri sayar.
+        public static void Opening(int tier, string story)
+        {
+            string key = NewsTexts.Opening(tier);
+            if (key != story && shots.Remove(key, out var photo)) shots[story] = photo;
+        }
+
         /// Sabah: basılan haberin karesi kalır, sırasını bekleyen haberinki saklanır, gerisi atılır. story null: gazete yok.
         public static void Develop(string story, System.Predicate<string> waits)
         {

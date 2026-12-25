@@ -37,12 +37,13 @@ namespace Casino.Tycoon
             m.Row("Coffee house story", () => Data.photo + Data.visit + Data.paper == "" ? "Not yet" : $"{Data.photo}, {Data.visit}, {Data.paper}".Trim(',', ' '));
     }
 
-    /// Hikâyenin kartı: yalnız ilk mekânda ve sırası gelince (EventCalendar.StoryOn), rastgele gelmez.
+    /// Hikâyenin kartı: her mekânda sırası gelince (EventCalendar.StoryOn), rastgele gelmez.
     public abstract class CoffeeHouseCard : CardEvent
     {
         public override string Note(string key) => key == "leave" ? null : "?";
         protected CoffeeHouse House => G.Find<CoffeeHouse>();
-        public override bool CanHappen() => House != null && G.Venue?.tier == 1;
+        public override bool CanHappen() => House != null && G.Venue != null;
+        public override string Fill(string text) => EventTexts.At(G.Venue.tier, text);
         public override bool Prepare() => CanHappen();
     }
 
@@ -62,7 +63,7 @@ namespace Casino.Tycoon
         }
     }
 
-    /// 10.2 Hasan Amca fotoğrafı görmüştür: burayı bir gecede masada kaybetmiş. Bağımlılık şaka değildir.
+    /// 10.2 Hasan Amca fotoğrafı görmüştür: kahvehaneyi bir gecede masada kaybetmiş. Bağımlılık şaka değildir.
     public class ManInPhotoEvent : CoffeeHouseCard
     {
         public override string Id => "10.2";
@@ -99,7 +100,7 @@ namespace Casino.Tycoon
 
         /// Hasan Amca'ya sandalye verildiyse Rıza duymuştur.
         public override string Intro(int times) => Text.intros[House.Data.visit == "chair" ? 1 : 0];
-        public override string Fill(string text) => text.Replace("{cost}", Lang.Money(CoffeeHouseTuning.Paper));
+        public override string Fill(string text) => base.Fill(text).Replace("{cost}", Lang.Money(CoffeeHouseTuning.Paper));
         public override int Cost(string key) => key == "leave" ? 0 : CoffeeHouseTuning.Paper;
 
         public override Outcome Choose(string key)

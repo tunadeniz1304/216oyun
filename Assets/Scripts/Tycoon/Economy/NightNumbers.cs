@@ -48,10 +48,13 @@ namespace Casino.Tycoon
         static float Drawn(int tier, float appeal) { float a = Math.Min(appeal, AppealCeiling(tier)); return 1 + Math.Min(a, AppealKnee) * AppealStep + Math.Max(0, a - AppealKnee) * AppealBeyond; }
         static int At(int tier) => Math.Clamp(tier, 1, 3) - 1;
 
+        public static int Capacity(int seats) => (int)Math.Ceiling(seats * GuestsPerSeat);
+        public static bool BusyOpening(int tier, int guests) => guests * 2 >= BaseGuests[At(tier)];
+
         /// Bu gece kaç müşteri gelir? Boş yer yoksa ün bir işe yaramaz.
         public static int Demand(int tier, float reputation, float appeal, float times, int seats)
         {
-            double want = BaseGuests[At(tier)] * (.5 + reputation / 100) * Drawn(tier, appeal) * times; return Math.Min((int)Math.Round(want, MidpointRounding.AwayFromZero), (int)Math.Ceiling(seats * GuestsPerSeat));
+            double want = BaseGuests[At(tier)] * (.5 + reputation / 100) * Drawn(tier, appeal) * times; return Math.Min((int)Math.Round(want, MidpointRounding.AwayFromZero), Capacity(seats));
         }
         /// Mahallenin zenginliği. Güvenilen yerde herkes biraz daha büyük oynar.
         public static float Pocket(int tier, float trust) => Wealth[At(tier)] * (.85f + .3f * trust / 100);
@@ -61,7 +64,7 @@ namespace Casino.Tycoon
         /// Öneri: itibar 50 iken bir gecede gelen zengin müşteri ve cebinin aynı mahalledeki kumarbazınkine oranı. Balina (#339) bundan ayrıdır.
         public const float VipGuests = 4, VipPocket = 3;
         /// want: gelmek isteyenler (VipRoom.Guests), seats: VIP odadaki açık yerler. Masası olmayan odaya kimse gelmez.
-        public static int Vips(float want, float reputation, int seats) => Math.Min((int)Math.Round(want * (.5 + reputation / 100), MidpointRounding.AwayFromZero), (int)Math.Ceiling(seats * GuestsPerSeat));
+        public static int Vips(float want, float reputation, int seats) => Math.Min((int)Math.Round(want * (.5 + reputation / 100), MidpointRounding.AwayFromZero), Capacity(seats));
 
         // ---------- gecenin akışı (saniye) ----------
         /// Gelişler gecenin bu kadarlık ilk bölümüne yayılır.

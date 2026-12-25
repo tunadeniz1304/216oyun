@@ -71,7 +71,8 @@ namespace Casino.Tycoon
 
         NightSim Sim => G.Find<NightShift>()?.Sim;
         HiddenGuests Hidden => G.Find<HiddenGuests>();
-        Guest Spotted => Hidden?.Known.FirstOrDefault(g => g.why == Leave.None);
+        Guest marked;
+        Guest Spotted => Hidden?.Known.FirstOrDefault(g => g.why == Leave.None && g != marked);
 
         /// Bu olayı yalnız kapı görevlisi olan görür; ipucu nedenini söyler (#638).
         public override string Hint(Live e) => G.Find<Staff>()?.Has(Role.Doorman) == true ? "Your doorman knows this undercover officer. Stop any trouble fast." : Text.hint;
@@ -88,12 +89,14 @@ namespace Casino.Tycoon
             var who = Spotted;
             if (who == null)
             {
+                if (Sim.Guests.Contains(marked)) return false;
                 // F1'den çağrıldı: denenebilsin diye oturan biri polis olur
                 var seated = Sim.Inside.FindAll(g => g.table != null && !g.vip && g.kind != GuestType.Cheat);
                 if (seated.Count == 0) return false;
                 who = seated[Random.Range(0, seated.Count)];
                 who.kind = GuestType.Undercover;
             }
+            marked = who;
 
             e.guest = who;
             e.agent = G.Find<NightFloor>()?.BodyOf(who);

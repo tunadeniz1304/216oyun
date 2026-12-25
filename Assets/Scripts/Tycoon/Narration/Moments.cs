@@ -78,14 +78,26 @@ namespace Casino.Tycoon
         static Vector2 In => SceneStage.DoorIn;
         static Vector2 Out => SceneStage.DoorOut;
 
-        /// Her mekânda ortak: ışıklar yanar, kapıda sıra vardır, kapılar açılır. Kumarhanede Grand üstüne ekler.
+        // Kuyruk ancak dizideki yerlerin tümü dolarsa kurulur.
+        public static int QueueSize => HallTuning.Line.Length;
+        public static string OpeningLine(int count, bool tables) => count >= QueueSize ?
+            "Look at that queue, boss. And we have not even opened yet." :
+            !tables ? "The sign is up and the doors are open, boss. Now we need some tables." :
+            count == 0 ? "The doors are open, boss. Now we wait." :
+            count == 1 ? "Our first guest, boss. It is a start." : "A small crowd tonight, boss. It is a start.";
+
+        /// Kumarhanede Grand üstüne ekler.
         public static Scene Opening(VenueDef v)
         {
+            var shift = Game.I?.Find<NightShift>();
+            var plan = Game.I?.Phase == Phase.Night ? shift?.Sim?.Plan : Game.I?.Venue != null ? shift?.Plan() : null;
+            int count = plan?.Total ?? 0;
+            bool line = count >= QueueSize;
             bool grand = v.tier == VenueDefs.All.Length;
             var guests = new List<Actor>();
             var title = Title("Opening night", v.name);
             title.begin = _ => { ClubGlow.Flicker(); Sfx.Play("win"); };
-            var queue = Says(Speaker.Necmi, "Look at that queue, boss. And we have not even opened yet.", Out + new Vector2(.7f, 0), 3);
+            var queue = Says(Speaker.Necmi, OpeningLine(count, plan?.tables.Exists(t => t.open) == true), (line ? Out : In) + new Vector2(.7f, 0), 3);
             queue.photo = NewsTexts.Opening(v.tier);
             var open = Says(Speaker.Necmi, "Doors open. Smile at everyone, and count everything twice.", In + new Vector2(1.6f, 0), 3.4f);
             open.begin = s =>
@@ -94,7 +106,7 @@ namespace Casino.Tycoon
                 var r = World.I.data.room;
                 for (int i = 0; i < guests.Count; i++)
                 {
-                    var to = SceneStage.Free(new Vector2(Mathf.Lerp(-r.w * .15f, r.w * .3f, i / 5f), (i % 3 - 1) * r.d * .28f));
+                    var to = SceneStage.Free(new Vector2(Mathf.Lerp(-r.w * .15f, r.w * .3f, i / (QueueSize - 1f)), (i % 3 - 1) * r.d * .28f));
                     guests[i].Walk(SceneStage.Way(In, to).Prepend(In), 1.6f, Act.Look, Vector2.zero, i * .3f);
                 }
             };
@@ -103,18 +115,22 @@ namespace Casino.Tycoon
                 key = OpeningScene(v.tier),
                 cast = s =>
                 {
-                    foreach (var at in HallTuning.Line) guests.Add(s.Add(grand ? VipRoom.Dress() : Look.For(Role.Guest), Out + at, Act.Idle, In));
+                    if (line)
+                        foreach (var at in HallTuning.Line) guests.Add(s.Add(grand ? VipRoom.Dress() : Look.For(Role.Guest), Out + at, Act.Idle, In));
+                    else
+                        for (int i = 0; i < count; i++)
+                            s.Add(Look.For(Role.Guest), SceneStage.Free(In + new Vector2(2 + i % 2, i - 2)), Act.Look, In);
                     // otelin tabelası kapının arkasını örter, Necmi orada biraz öne çıkar
                     s.Add(EventFaces.Of(Speaker.Necmi), SceneStage.Free(In + (grand ? new Vector2(1.5f, 0) : new Vector2(1.3f, 1.1f))), Act.Idle, In);
                 },
                 beats = { title, queue, open }
             };
-            if (grand) Grand(scene);
+            if (grand) Grand(scene, line);
             return scene;
         }
 
         /// Son mekânın açılışı daha büyüktür: konfeti yağar, kıyının eski patronu kapıya kadar gelir.
-        static void Grand(Scene scene)
+        static void Grand(Scene scene, bool line)
         {
             var at = SceneStage.Free(In + new Vector2(2.1f, -1.5f));
             var cast = scene.cast;
@@ -124,7 +140,7 @@ namespace Casino.Tycoon
                 cast(s);
                 s.Add(EventFaces.Of(Speaker.PalaceBoss), at, Act.Idle, In);
             };
-            scene.beats[1].line = "From a coffee house to this, boss. I had to buy a new hat.";
+            if (line) scene.beats[1].line = "From a coffee house to this, boss. I had to buy a new hat.";
             scene.beats.Insert(2, Says(Speaker.PalaceBoss, "So the harbor has come to my coast. Sleep lightly, my dear.", at, 2.4f));
             foreach (var b in scene.beats) b.seconds = 2.9f; // dört parça da kısa kalsın
         }

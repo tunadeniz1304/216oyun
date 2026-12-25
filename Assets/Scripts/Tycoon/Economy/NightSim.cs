@@ -10,7 +10,8 @@ namespace Casino.Tycoon
         /// Tezgâh ve barmen hazır mı? Garson satışı katlar.
         public bool bar; public float drinkTimes = 1;
         /// VIP odaya gelen zengin müşteriler, guests'in üstüne.
-        public int vips;
+        public int vips, capacity;
+        public int Total => guests + vips;
         /// Ünlü şarkıcı gecesi (#427): yer bulamayan sahneyi seyreder, küsmez.
         public bool show;
         /// Tip başına çarpan. Boşsa ya da tip yoksa 1.
@@ -74,6 +75,7 @@ namespace Casino.Tycoon
         /// Zaman hep bu adımlarla işler, bu yüzden hız ve kare sayısı sonucu değiştirmez.
         public const float Step = .25f;
 
+        public float BetMultiplier = 1;
         public readonly NightPlan Plan; public readonly List<Guest> Guests = new(), Inside = new(); public float Time { get; private set; }
         public int Take { get; private set; } public int Drinks { get; private set; } public int Unpaid { get; private set; } public int BigWins { get; private set; }
         /// Gelen müşterilerin ortalama keyfi (0-100). Kimse gelmediyse 0.
@@ -94,9 +96,17 @@ namespace Casino.Tycoon
         public NightSim(NightPlan plan)
         {
             Plan = plan; dice = new Random(plan.seed); float last = Tuning.NightLength * NightNumbers.ArriveUntil, pocket = NightNumbers.Pocket(plan.tier, plan.trust);
+            bool officer = false;
             for (int i = 0; i < plan.guests; i++)
             {
-                var t = Pick(); int budget = (int)Math.Round((t.minBudget + dice.NextDouble() * (t.maxBudget - t.minBudget)) * t.risk * pocket); float R(float a, float b) => a + (float)dice.NextDouble() * (b - a);
+                var t = Pick();
+                if (t.kind == GuestType.Undercover)
+                {
+                    // Fazla polisi mekânda daha sık gelen tipe dağıt.
+                    if (officer) t = NightNumbers.Of(plan.tier == 2 ? GuestType.Local : GuestType.Tourist);
+                    officer = true;
+                }
+                int budget = (int)Math.Round((t.minBudget + dice.NextDouble() * (t.maxBudget - t.minBudget)) * t.risk * pocket); float R(float a, float b) => a + (float)dice.NextDouble() * (b - a);
                 coming.Add(new Guest { no = i + 1, kind = t.kind, budget = budget, wallet = budget, mood = Base, arrive = i == 0 ? 1 : last * (i + R(0, .8f)) / plan.guests, stay = R(NightNumbers.StayMin, NightNumbers.StayMax), thirst = R(8, 30) });
             }
             AddVips(last, pocket);
@@ -154,7 +164,7 @@ namespace Casino.Tycoon
 
         void Hand(Guest g)
         {
-            var t = g.table; var game = HouseEdge.Of(t.type); g.next = game.pace * (.8f + (float)dice.NextDouble() * .4f) / t.Speed; int bet = Math.Min(g.bet, g.wallet), gain = t.Hand(bet, dice);
+            var t = g.table; var game = HouseEdge.Of(t.type); g.next = game.pace * (.8f + (float)dice.NextDouble() * .4f) / t.Speed; int bet = Math.Min(BetMultiplier == 1 ? g.bet : Math.Max(1, (int)Math.Round(g.bet * BetMultiplier)), g.wallet), gain = t.Hand(bet, dice);
             if (gain < 0 && Till != null && -gain > Till()) { t.Cancel(bet, gain); if (Owe?.Invoke(g, -gain) == true) { g.hands++; return; } Unpaid++; g.mood = NightNumbers.MoodNotPaid; NotPaid?.Invoke(g, -gain); Go(g, Leave.NotPaid); return; }
             g.wallet -= gain; g.hands++; Take += gain; if (HouseEdge.Big(t.type, bet, gain)) BigWins++; g.edgeMood = NightNumbers.EdgeMood(g.Type, t.Felt);
             float want = Math.Clamp(Base + t.near + g.edgeMood + (g.Type.Likes(t.type) ? NightNumbers.LikedMood : 0), 0, 100); g.mood += (want - g.mood) * .35f; Played?.Invoke(g, t, gain);
