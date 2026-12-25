@@ -29,7 +29,14 @@ namespace Casino.Tests
         [Test] public void A_system_added_later_starts_fresh_in_an_old_save() { Saved(); var q = new Probe(); Reopen(q); CollectionAssert.AreEqual(new[] { "NewGame", "Loaded" }, q.log); }
         [Test] public void Data_of_a_missing_system_is_not_thrown_away() { var p = new Probe(); var g = Saved(p); p.Data.note = "Berke"; g.Save(); var h = Reopen(); h.OnSave = f => Saves.Write(f); h.Save(); var q = new Probe(); Reopen(q); Assert.AreEqual("Berke", q.Data.note); }
 
-        [Test] public void A_broken_file_falls_back_to_the_previous_one() { var g = Saved(); g.Add(Stat.Cash, -100, "A"); g.Save(); g.Add(Stat.Cash, -100, "B"); g.Save(); File.WriteAllText(Saves.FilePath, "{ yarım"); Assert.AreEqual(1400, Reopen().Cash); }
+        [Test] public void A_broken_file_falls_back_to_the_previous_one()
+        {
+            var g = Saved(); g.Add(Stat.Cash, -100, "A"); g.Save(); g.Add(Stat.Cash, -100, "B"); g.Save();
+            File.WriteAllText(Saves.FilePath, "{ yarım");
+            var f = Saves.Read(out var problem); Assert.IsNotNull(f); Assert.IsNotNull(problem);
+            StringAssert.Contains("night 1", problem.ToLowerInvariant()); StringAssert.Contains(".bak", problem);
+            var h = Game.Open(); h.Load(f); Assert.AreEqual(1400, h.Cash);
+        }
         [Test] public void A_save_from_a_newer_version_is_refused_and_kept() { var g = Saved(); var f = g.ToSave(); f.version = Saves.Version + 1; File.WriteAllText(Saves.FilePath, JsonUtility.ToJson(f)); Assert.IsNull(Saves.Read(out var why)); StringAssert.Contains("newer", why); Assert.IsTrue(File.Exists(Saves.FilePath)); }
         [Test] public void Without_a_file_there_is_nothing_to_continue() { Assert.IsFalse(Saves.Exists); Assert.IsNull(Saves.Read(out var why)); Assert.IsNull(why); }
         [Test] public void The_menu_can_read_the_night_without_loading() { var g = Saved(); g.SkipNight(); g.NextDay(); Assert.AreEqual(2, Saves.Read(out _).core.night); }

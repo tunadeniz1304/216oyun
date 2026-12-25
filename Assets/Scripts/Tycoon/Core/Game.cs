@@ -23,6 +23,10 @@ namespace Casino.Tycoon
         public event Action PhaseChanged; public event Action<Stat, float, string> Changed;
         /// Ekran varsa müşterilerin çıkmasını bekletir. Kayıt da dışarıdan bağlanır.
         public Func<bool> RoomEmpty; public Action<SaveFile> OnSave;
+        /// Kayıt yazma sonucunu döndürür (null: başarılı, dolu: hata metni). Bağlıysa OnSave yerine bu çalışır.
+        public Func<SaveFile, string> OnSaveCheck;
+        /// Son kayıt denemesinin hatası. Başarılıysa null.
+        public string LastSaveError { get; private set; }
         /// Yeni mekânın ilk sabahı, OnSave'den hemen sonra. Kaybeden oyuncu buraya dönebilir (Saves.SecondChance).
         public Action<SaveFile> OnMovedIn;
 
@@ -104,7 +108,7 @@ namespace Casino.Tycoon
         public bool PressOpen() { if (Phase == Phase.Day && !Asked && WhyClosed() == null && AskFirst() is { } why) { asked = why; return false; } return OpenNight(); }
 
         public bool OpenNight() { if (Phase != Phase.Day || WhyClosed() != null) return false; StartNight(); return true; }
-        void StartNight() { Save(); evening = OnSave == null ? null : JsonUtility.ToJson(ToSave()); Clock = 0; LightsOff = ClosedEarly = false; Go(Phase.Night); foreach (var s in Systems) { s.NightStart(); if (Phase != Phase.Night) return; } }
+        void StartNight() { Save(); evening = (OnSave == null && OnSaveCheck == null) ? null : JsonUtility.ToJson(ToSave()); Clock = 0; LightsOff = ClosedEarly = false; Go(Phase.Night); foreach (var s in Systems) { s.NightStart(); if (Phase != Phase.Night) return; } }
 
         /// Her kare çağrılır. dt = 0 ise oyun duraklatılmıştır.
         public void Tick(float dt)
@@ -134,8 +138,18 @@ namespace Casino.Tycoon
         }
         NightReport NewPage(int night) => new() { night = night, start = (float[])Core.stats.Clone() };
 
-        /// Raporu kapatır, sabaha geçer.
-        public void NextDay() { if (Phase != Phase.Report) return; if (Night >= Tuning.Nights && !Core.endless) { GameOver(NightsDone); return; } NextMorning(); }
+        /// Raporu kapatır, sabaha geçer. 60. gecede önce bekleyen haciz çözülür (#669).
+        public void NextDay()
+        {
+            if (Phase != Phase.Report) return;
+            if (Night >= Tuning.Nights && !Core.endless)
+            {
+                if (Find<Debt>() is { } debt && debt.ResolveSeizure() && Ending != null) return;
+                GameOver(NightsDone);
+                return;
+            }
+            NextMorning();
+        }
         void NextMorning() { Core.night++; EnterDay(); }
 
         /// 60. geceden sonra sınırsız devam.
@@ -194,8 +208,13 @@ namespace Casino.Tycoon
         public System.Random Dice(string name) { uint h = 2166136261; foreach (char c in $"{Core.seed}/{Night}/{name}") h = (h ^ c) * 16777619; return new System.Random((int)(h & 0x7fffffff)); }
 
         // ---------- kayıt ----------
-        /// Gece sürerken kayıt alınmaz: oyunu gece kapatan, o akşamdan sürer.
-        public void Save() { if (Phase is Phase.Night or Phase.Closing) return; OnSave?.Invoke(ToSave()); }
+        /// Gece sürerken kayıt alınmaz: oyunu gece kapatan, o akşamdan sürer. Yazma başarısızsa false.
+        public bool Save() { if (Phase is Phase.Night or Phase.Closing) return true; return SaveNow(ToSave()); }
+        bool SaveNow(SaveFile f)
+        {
+            if (OnSaveCheck != null) { LastSaveError = OnSaveCheck(f); return LastSaveError == null; }
+            OnSave?.Invoke(f); LastSaveError = null; return true;
+        }
 
         /// Kapılar açılırken alınan kaydın metni. Kayıt bağlı değilse null.
         string evening;
@@ -204,7 +223,7 @@ namespace Casino.Tycoon
         {
             if (evening == null || Phase is not (Phase.Night or Phase.Closing)) return;
             var f = JsonUtility.FromJson<SaveFile>(evening); var s = f.systems.Find(x => x.id == id); if (s == null) return;
-            s.json = edit(s.json); evening = JsonUtility.ToJson(f); OnSave?.Invoke(f);
+            s.json = edit(s.json); evening = JsonUtility.ToJson(f); SaveNow(f);
         }
 
         public SaveFile ToSave()
