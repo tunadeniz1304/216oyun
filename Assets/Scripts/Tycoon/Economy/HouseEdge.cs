@@ -2,7 +2,7 @@ using System;
 
 namespace Casino.Tycoon
 {
-    /// Dokuz oyunun hesabı: hangi kural kasaya yüz dolarda kaç dolar bırakır, oyuncu ne zaman ne kazanır.
+    /// On oyunun hesabı: hangi kural kasaya yüz dolarda kaç dolar bırakır, oyuncu ne zaman ne kazanır.
     /// Masada kural seçilir, makinede geri ödeme yüzdesi ayarlanır. İkisi de eşyanın `rule` alanında durur, 0 = daha seçilmedi.
     public static class HouseEdge
     {
@@ -32,6 +32,7 @@ namespace Casino.Tycoon
             new() { key = "fortune", name = "Wheel of fortune", pace = 2.4f, stake = .11f, start = 0, rules = new Rule[] { new() { name = "Kind wheel", edge = .1f }, new() { name = "Usual wheel", edge = .15f }, new() { name = "Greedy wheel", edge = .2f } }, wins = W((.5f, 1), (.35f, 3), (.15f, 9)) },
             new() { key = "roulette", name = "Roulette", pace = 1.3f, stake = .25f, start = 0, strict = .03f, rules = new Rule[] { new() { name = "One zero", edge = 1 / 37f }, new() { name = "Two zeros", edge = 2 / 38f } }, wins = W((.7f, 1), (.2f, 2), (.1f, 8)) },
             new() { key = "blackjack", name = "Blackjack", pace = 1.2f, stake = .3f, start = 1, strict = .05f, rules = new Rule[] { new() { name = "Pays 3 to 2", edge = .005f }, new() { name = "Pays 6 to 5", edge = .02f } }, wins = W((.9f, 1), (.1f, 2)) },
+            new() { key = "poker", name = "Poker", pace = 2f, stake = .25f, start = 1, rules = new Rule[] { new() { name = "Low rake", edge = .03f }, new() { name = "Standard rake", edge = .05f }, new() { name = "High rake", edge = .08f } }, wins = W((.74f, 1), (.18f, 2), (.08f, 5)) },
             new() { key = "videopoker", name = "Video poker", pace = 1.2f, stake = .11f, leash = 60, start = 2, rules = new Rule[] { new() { name = "9/6 pay table", edge = .0047f }, new() { name = "8/5 pay table", edge = .0271f }, new() { name = "6/5 pay table", edge = .0501f } }, play = MachineGames.VideoPoker },
             new() { key = "slot", name = "Slots", machine = true, pace = 1, stake = .09f, minPayout = 85, maxPayout = 95, start = 90, wins = W((.6f, 2), (.3f, 5), (.1f, 20)) },
             new() { key = "rocket", name = "Rocket", machine = true, pace = 1.2f, stake = .14f, minPayout = 92, maxPayout = 97, start = 95, play = MachineGames.Rocket },
@@ -42,7 +43,7 @@ namespace Casino.Tycoon
         /// Oyun değilse null.
         public static GameInfo Of(string type) => Array.Find(Games, g => g.key == type);
         /// Krupiye gereken oyunlar. Makinelerin ve çarkın başında kimse durmaz.
-        public static bool NeedsDealer(string type) => type is "hilo" or "barbut" or "roulette" or "blackjack";
+        public static bool NeedsDealer(string type) => type is "hilo" or "barbut" or "roulette" or "blackjack" or "poker";
 
         public static int RuleOf(ItemData d) { var g = Of(d.type); return d.rule <= 0 || d.rule > g.rules.Length ? g.start : d.rule - 1; }
         public static void SetRule(ItemData d, int index) => d.rule = index + 1;

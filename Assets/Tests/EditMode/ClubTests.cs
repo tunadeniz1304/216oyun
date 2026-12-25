@@ -473,10 +473,10 @@ namespace Casino.Tests
 
         static readonly string[] Six = { "slot", "fortune", "roulette", "blackjack", "rocket", "mines" };
 
-        [Test] public void The_shop_sells_the_six_games_and_no_poker()
+        [Test] public void The_shop_sells_the_six_games_and_locks_tier_three_games()
         {
             foreach (var type in Six) { var d = Catalog.Get(type); Assert.IsTrue(GameMode.InShop(d) && !GameMode.Locked(d), type); }
-            Assert.IsFalse(GameMode.InShop(Catalog.Get("poker")));
+            Assert.IsTrue(GameMode.Locked(Catalog.Get("poker")), "3. mekânın oyunu");
             Assert.IsTrue(GameMode.Locked(Catalog.Get("videopoker")), "3. mekânın oyunu");
         }
 
