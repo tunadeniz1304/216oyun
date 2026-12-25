@@ -44,7 +44,18 @@ namespace Casino.Tycoon
             if (g.table == null && Sim.Kept(g)) { if (!a.GoNear(C.DoorInside + BesideDoor, Act.Look, 1, a.transform.position + Vector3.right)) a.Halt(Act.Look, 1); return; }
             if (g.table != null && Item(g.table.id) is { } p && p) { if (Free(p, a) is { } s && a.GoToSeat(s)) return; if (a.GoNear(new Vector2(p.data.x, p.data.z), Act.Look, 1.5f, p.transform.position)) return; }
             else if (Random.value < .5f && Lounge(g) is { } s && a.GoToSeat(s)) return;
-            if (!W.nav.RandomFree(W.nav.Region(C.DoorInside), out var spot) || !a.GoNear(spot, Act.Look, Random.Range(1.5f, 3))) a.Halt(Act.Look, 1);
+            if (!FreeSpot(out var spot) || !a.GoNear(spot, Act.Look, Random.Range(1.5f, 3))) a.Halt(Act.Look, 1);
+        }
+        /// Salonda rastgele bir yer; sahnenin önü seyredenlerindir (#693).
+        static bool FreeSpot(out Vector2 spot)
+        {
+            int region = W.nav.Region(C.DoorInside);
+            for (int i = 0; i < 8; i++)
+            {
+                if (!W.nav.RandomFree(region, out spot)) return false;
+                if (!StageRoom.InFront(W.data, spot)) return true;
+            }
+            spot = default; return false;
         }
         static Seat Free(PlacedItem p, Agent a) { Seat best = null; float near = float.MaxValue; foreach (var s in p.seats) if (IsPlay(s) && !s.user && Agent.Reachable(s) && (s.Pos - a.transform.position).sqrMagnitude is var d && d < near) { near = d; best = s; } return best; }
         static Seat Lounge(Guest g) { Seat pick = null; int n = 0; foreach (var p in W.items.Values) if (VipRoom.MayEnter(g, new Vector2(p.data.x, p.data.z))) foreach (var s in p.seats) if (s.spec.kind is SeatKind.Lounge or SeatKind.Bar && !s.user && Agent.Reachable(s) && Random.Range(0, ++n) == 0) pick = s; return pick; }
@@ -86,7 +97,7 @@ namespace Casino.Tycoon
         void NotPaid(Guest g, int owed) { if (!Hidden && BodyOf(g) is { } a) { Icon(a, Ico.Bang); Sfx.Play("no"); } }
         void Left(Guest g)
         {
-            var a = BodyOf(g); bodies.Remove(g); if (!a) return; a.body.DropGlass(); if (g.why == Leave.Broke) Icon(a, Ico.Sad); else if (g.why is Leave.Angry or Leave.NotPaid) Icon(a, Ico.Fist); else if (g.why == Leave.NoSeat) Icon(a, Ico.Seat); a.SendOut();
+            var a = BodyOf(g); bodies.Remove(g); if (!a) return; a.body.DropGlass(); if (g.why == Leave.Broke) Icon(a, Ico.Sad); else if (g.why is Leave.Angry or Leave.NotPaid) Icon(a, Ico.Fist); else if (g.why == Leave.NoSeat) Icon(a, Ico.Seat); if (g.why == Leave.Done && g.wallet > 0) a.KeepChips(); a.SendOut();
         }
         static void Icon(Agent a, Ico i) => StoryUI.I.Bubble(a.transform, 1.62f, i, 2.4f);
 

@@ -153,7 +153,7 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 - **Müşteri güveni hilesiz çalışır.** Yüksek ev avantajı, ödenmeyen büyük kazanç ve Hasan Amca'yı sömürmek düşürür; adil masa ve ödenen kazanç artırır.
 - **Isı hilesiz çalışır.** Mekânın büyüklüğü, yüksek kâr, kavga ve mahalle artırır.
 - **Müdür 2. mekânla birlikte açılır.** MASTER 3. mekânda açıyor ama eski mekânı işletmesi için daha erken gerekiyor (BALANCE de 2 diyor).
-- **Kasa bankosunun her gişesinde bir kasiyer durur** (#647), maaş almaz. Karışık slot sıraları kaldığı yerden devam eder, görünüş eşyanın numarasından gelir.
+- **Kasa bankosuna kasiyer işe alınır ve atanır** (#693): banko gişesi kadar kasiyer alır, kasiyersiz gişe çalışmaz. Maaşı $20-40 (mekânla büyür), her biri Comfort +1 ve yetenek puanı başına +1 verir. #647’deki ücretsiz kasiyerin yerine geçti; eski kayıtta banko durur, kasiyeri oyuncu alır. Karışık slot sıraları kaldığı yerden devam eder, görünüş eşyanın numarasından gelir.
 - **1. mekânda hedefler erken biter.** Orada yalnız iki hedef kaldı ve ikisi de ilk gecelerde yapılabilir. O yüzden ekranda sıradaki mekânın adı ve üç damga hep görünür: hedefler, itibar ve para.
 - **Müdür yoksa eski mekân satılır.** DECISIONS D-12'deki gibi, bedelinin %60'ına.
 - **Maaş ödenmezse sadakat düşer.** MASTER'da moral de düşüyordu, moral rafta.
