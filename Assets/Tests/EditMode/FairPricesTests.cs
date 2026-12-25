@@ -28,35 +28,6 @@ namespace Casino.Tests
             Object.DestroyImmediate(world.gameObject);
             (World.I, Crowd.I) = (oldWorld, oldCrowd);
         }
-        [TestCase(40, 1f)] [TestCase(60, 1f)] [TestCase(80, 1f)] [TestCase(95, 1f)] [TestCase(40, .4f)] [TestCase(60, .4f)]
-        public void Measure(int fame, float keep)
-        {
-            foreach (string way in new[] { null, "deal", "shuttle" })
-            {
-                Game.Close();
-                g = Game.Open(Game.FindSystems()); g.NewGame(); g.Core.seed = 77;
-                Assert.IsNull(g.Find<Moving>().Jump(3));
-                g.Set(Stat.Cash, 900000, "test");
-                world.Apply(g.Venue.hall, false); world.ClearUndo();
-                world.Changed += () => { if (Game.I != g) return; g.Venue.hall = world.data; g.Find<Shop>().Settle(); };
-                CasinoVenue.Furnish(g);
-                if (keep < 1) { var play = g.Venue.hall.items.Where(i => HouseEdge.Of(i.type) != null).ToList(); foreach (var i in play.Skip((int)(play.Count * keep))) g.Venue.hall.items.Remove(i); g.Find<Shop>().Settle(); }
-                g.Find<CityNights>().Data.hotel = way;
-                var losses = new List<int>(); var wins = new List<float>(); var n = new List<int>(); var all = new List<int>();
-                for (int i = 0; i < 25; i++)
-                {
-                    g.Set(Stat.Reputation, fame, "test"); g.Set(Stat.Heat, 0, "test"); g.Set(Stat.Cash, 900000, "test");
-                    foreach (var w in g.Find<Staff>().All) w.loyalty = 5;
-                    g.SkipNight();
-                    var sim = g.Find<NightShift>().Sim;
-                    losses.Add(-sim.Guests.Where(x => x.kind == GuestType.Tourist).Sum(x => x.Net)); n.Add(sim.Guests.Count(x => x.kind == GuestType.Tourist)); all.Add(sim.Guests.Count);
-                    wins.Add(g.Report.lines.Where(l => l.stat == Stat.Cash && !l.day).Sum(l => l.amount));
-                    if (g.Phase == Phase.Over) break;
-                    g.NextDay();
-                }
-                TestContext.Out.WriteLine($"OLCUM ün {fame} salon {keep}: {way ?? "yok"} | turist {n.Average():0} / {all.Average():0} | turist kaybı {losses.Average():0} (min {losses.Min()} max {losses.Max()}) | gecelik net {wins.Average():0} | {losses.Count} gece");
-            }
-        }
 
         // ---------- 3.1 ----------
         (Events events, Worker who) Asked(int loyalty = 2)
@@ -175,6 +146,48 @@ namespace Casino.Tests
             Assert.IsNull(events.Try("9.6"));
             Assert.AreEqual("Give the hotel a share (tourists +100%, it takes 20% of what they lose)", Label(events, "deal"));
             Assert.AreEqual($"Free shuttle, {Lang.Money(CityTuning.Shuttle)} a night (tourists +80%)", Label(events, "shuttle"));
+        }
+
+        /// Hangi yol daha çok bırakır? Pay seçilmişken geceler oynanır; servis aynı turistlerin %90'ını getirir. Artıysa servis kazandırır.
+        float ShuttleGain(int fame, float tables)
+        {
+            Game.Close();
+            g = Game.Open(Game.FindSystems());
+            g.NewGame();
+            Assert.IsNull(g.Find<Moving>().Jump(3));
+            g.Set(Stat.Cash, 900000, "test");
+            world.Apply(g.Venue.hall, false);
+            world.ClearUndo();
+            world.Changed += () => { if (Game.I != g) return; g.Venue.hall = world.data; g.Find<Shop>().Settle(); }; // GameRunner.HallChanged
+            CasinoVenue.Furnish(g);
+            var games = g.Venue.hall.items.Where(i => HouseEdge.Of(i.type) != null).ToList();
+            foreach (var i in games.Skip((int)(games.Count * tables))) g.Venue.hall.items.Remove(i);
+            g.Find<Shop>().Settle();
+            g.Find<CityNights>().Data.hotel = CityNights.Deal;
+            double loss = 0, cut = 0;
+            const int nights = 150;
+            for (int n = 0; n < nights; n++)
+            {
+                (g.Core.seed, g.Core.night) = (1000 + n, 20);
+                g.Set(Stat.Reputation, fame, "test"); g.Set(Stat.Heat, 0, "test"); g.Set(Stat.Cash, 900000, "test");
+                foreach (var w in g.Find<Staff>().All) w.loyalty = StaffTuning.MaxLevel;
+                foreach (var i in g.Venue.hall.items) (i.wear, i.broken) = (0, false);
+                g.SkipNight();
+                int left = -g.Find<NightShift>().Sim.Guests.Where(x => x.kind == GuestType.Tourist).Sum(x => x.Net);
+                loss += left;
+                cut += Mathf.Max(0, left) * CityNights.CutOf;
+                g.NextDay();
+            }
+            float fewer = 1 - CityTuning.ShuttleTourists / CityTuning.DealTourists;
+            float gain = (float)(cut - loss * fewer) / nights - CityTuning.Shuttle;
+            TestContext.Out.WriteLine($"ün {fame}, masaların {tables:0%}'i: turistler gecede {loss / nights:0} bırakıyor, pay {cut / nights:0}, servisin farkı {gain:0}");
+            return gain;
+        }
+
+        [Test] public void Each_hotel_deal_is_better_for_some_casino()
+        {
+            Assert.Less(ShuttleGain(60, .4f), 0, "küçük salonda pay kazandırır");
+            Assert.Greater(ShuttleGain(100, 1), 0, "dolu ve ünlü salonda servis kazandırır");
         }
     }
 }

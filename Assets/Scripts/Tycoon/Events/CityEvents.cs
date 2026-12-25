@@ -20,9 +20,10 @@ namespace Casino.Tycoon
         public const float HolidayDemand = 2;
         public const int RefusedLoyalty = 1;
         // 9.6 yeni otel (öneri): seçim oyun sonuna kadar sürer. Pay, otelin gönderdiği turistlerin bıraktığı paradan.
-        // Az turistte pay, çok turistte servis kazandırır; sınır otelsiz gecede 15 turist kadar
+        // Az turistte pay, çok turistte servis kazandırır. Ölçüm (#600, 350'şer gece): iki yolun eşitlendiği bedel küçük salonda ~$220,
+        // dolu salonda ün 40'ta ~$380, 60'ta ~$420, 95'te ~$580. Pay ayrıca turistlerin kazandığı gece hiç kesilmez.
         public const float DealTourists = 2, HotelShare = .4f, ShuttleTourists = 1.8f;
-        public const int Shuttle = 200;                               // gecelik
+        public const int Shuttle = 450;                               // gecelik
     }
 
     /// Derbi ve bayram geceleri, röportajın getirdiği müşteri, otelle anlaşma. Kart sınıfları kayda girmediği için etkileri burada durur.
