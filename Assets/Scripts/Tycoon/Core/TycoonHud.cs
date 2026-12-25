@@ -17,8 +17,8 @@ namespace Casino.Tycoon
     public class TycoonHud : MonoBehaviour
     {
         public static TycoonHud I;
-        VisualElement layer, top, tip, menu, right, bottom, scrim, open, title, meterRep, meterHeat, meterJoy; Label nightName, night, cash, rep, heat, joy, trust, openSub; float cashShown; string windowOf;
-        readonly List<(VisualElement e, When when)> timed = new(); static readonly Color Bad = new(.78f, .2f, .24f), Dark = new(.12f, .18f, .23f);
+        VisualElement layer, front, top, tip, menu, right, bottom, scrim, open, title, meterRep, meterHeat, meterJoy; Label nightName, night, cash, rep, heat, joy, trust, openSub; float cashShown; string windowOf;
+        readonly List<(VisualElement e, When when)> timed = new();
         static Game G => Game.I;
 
         /// Göstergeler ne anlatıyor? Üzerine gelince ve "?" yardımında aynı cümle durur, kurallar değişince burası da değişir.
@@ -54,9 +54,12 @@ namespace Casino.Tycoon
         {
             var doc = GetComponent<UIDocument>().rootVisualElement; layer = Box("root", null); layer.styleSheets.Add(Resources.Load<StyleSheet>("UI/Hud")); layer.style.unityFontDefinition = FontDefinition.FromFont(Resources.Load<Font>("UI/Inter-SemiBold")); AddStyle(layer, "Core");
             doc.Insert(Mathf.Min(2, doc.childCount), layer); // salon arayüzünün üstünde, konuşma kartlarının altında
+            front = Box("root", null); front.styleSheets.Add(Resources.Load<StyleSheet>("UI/Hud")); front.style.unityFontDefinition = layer.style.unityFontDefinition; doc.Insert(doc.IndexOf(layer) + 1, front);
         }
 
         // ---------- sistemlerin kullandıkları ----------
+        /// Pencerelerin ve koyu örtünün hemen önündeki katman. Kısa bildirim burada durur (#637).
+        public VisualElement Front => front;
         /// Yeni panel açar. uss: Resources/UI/Tycoon içindeki dosyanın adı.
         public VisualElement Panel(string name, Slot slot, When when = When.Always, string uss = null)
         {
@@ -140,7 +143,7 @@ namespace Casino.Tycoon
         void Values()
         {
             if (top == null || G == null) return; rep.text = G.Get(Stat.Reputation).ToString("0"); heat.text = G.Get(Stat.Heat).ToString("0"); joy.text = G.Get(Stat.Satisfaction).ToString("0"); trust.text = G.Trust.ToString();
-            meterRep.style.width = Length.Percent(G.Get(Stat.Reputation)); meterHeat.style.width = Length.Percent(G.Get(Stat.Heat)); meterJoy.style.width = Length.Percent(G.Get(Stat.Satisfaction)); trust.style.color = G.Trust == TrustLevel.Low ? Bad : Dark;
+            meterRep.style.width = Length.Percent(G.Get(Stat.Reputation)); meterHeat.style.width = Length.Percent(G.Get(Stat.Heat)); meterJoy.style.width = Length.Percent(G.Get(Stat.Satisfaction)); trust.EnableInClassList("he-low", G.Trust == TrustLevel.Low);
         }
 
         internal void PhaseChanged()
@@ -189,7 +192,7 @@ namespace Casino.Tycoon
 
         void Update()
         {
-            if (G == null || top == null) return; float c = G.Cash; cashShown = Mathf.Abs(c - cashShown) < 1 ? c : Mathf.Lerp(cashShown, c, 1 - Mathf.Exp(-9 * Time.unscaledDeltaTime)); cash.text = Lang.Money(cashShown); cash.style.color = cashShown < 0 ? Bad : Dark;
+            if (G == null || top == null) return; float c = G.Cash; cashShown = Mathf.Abs(c - cashShown) < 1 ? c : Mathf.Lerp(cashShown, c, 1 - Mathf.Exp(-9 * Time.unscaledDeltaTime)); cash.text = Lang.Money(cashShown); cash.EnableInClassList("he-low", cashShown < 0);
             bool dark = G.Phase is Phase.Night or Phase.Closing; nightName.text = dark ? $"NIGHT {G.Night}" : "NIGHT"; night.text = dark ? G.ClockText : G.Core.endless ? $"{G.Night}" : $"{G.Night} / {Tuning.Nights}"; right.style.right = Hud.I.SideOpen ? 366 : 20; Show(right, !Hud.I.HelpOpen); // yardım penceresinin üstüne binmesin
             float crowd = top[0].layout.width + 2 * CornerWide - top.layout.width; top.style.paddingRight = crowd > 0 ? Mathf.Min(crowd, CornerWide) : 0; // dar ekranda ya da büyük yazıda çubuk köşe düğmelerine değmeden sola kayar
             if (G.Phase == Phase.Day && Time.frameCount % 10 == 0) Door();
