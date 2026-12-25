@@ -27,6 +27,7 @@ namespace Casino.Tests
         void Table() => staff.Assign(staff.All[0], Put("hilo").id);
         static int Paid(NightReport r, string why) => -Mathf.RoundToInt(r.lines.Where(l => l.stat == Stat.Cash && !l.day && l.why == why).Sum(l => l.amount));
 
+        string Empty => $"{NoCash}. Costs {Lang.Money(costs.Tonight)}";
         string Line() => TycoonHud.DoorLine(g).text;
 
         // ---------- gider ----------
@@ -74,8 +75,8 @@ namespace Casino.Tests
         [Test] public void With_an_empty_till_the_first_click_asks_and_the_second_opens()
         {
             Day(); Table(); g.Set(Stat.Cash, 0, "test");
-            Assert.AreEqual(NoCash, Line()); Assert.IsNull(g.WhyClosed(), "uyarı kapıyı kilitledi");
-            Assert.IsFalse(g.PressOpen()); Assert.AreEqual(Phase.Day, g.Phase); Assert.AreEqual(NoCash + ". Click again", Line());
+            Assert.AreEqual(Empty, Line()); Assert.IsNull(g.WhyClosed(), "uyarı kapıyı kilitledi");
+            Assert.IsFalse(g.PressOpen()); Assert.AreEqual(Phase.Day, g.Phase); Assert.AreEqual(Empty + ". Click again", Line());
             Assert.IsTrue(g.PressOpen()); Assert.AreEqual(Phase.Night, g.Phase);
         }
         [Test] public void Money_makes_the_question_go_away()
@@ -88,7 +89,7 @@ namespace Casino.Tests
         public void The_question_starts_below_the_biggest_bet(int tier)
         {
             Day(tier); Table(); int bet = costs.BiggestBet; Debug.Log($"EN BUYUK BAHIS {tier}. mekân: {bet}"); Assert.Greater(bet, 0);
-            g.Set(Stat.Cash, bet, "test"); Assert.IsNull(g.AskFirst()); g.Set(Stat.Cash, bet - 1, "test"); Assert.AreEqual(NoCash, g.AskFirst());
+            g.Set(Stat.Cash, bet, "test"); Assert.IsNull(g.AskFirst()); g.Set(Stat.Cash, bet - 1, "test"); Assert.AreEqual($"Only {Lang.Money(bet - 1)} for winners, keep {Lang.Money(bet)}", g.AskFirst());
         }
         /// Kural gecenin kendisine uyuyor mu? Kimse en büyük bahisten fazlasını koymaz.
         [Test] public void No_guest_bets_more_than_the_biggest_bet()
@@ -126,7 +127,7 @@ namespace Casino.Tests
             g.Set(Stat.Heat, 70, "test"); Assert.AreEqual($"Raid risk 8% tonight. Costs {total}", Line());
             Assert.IsNull(g.AskFirst()); Assert.IsTrue(g.PressOpen(), "baskın uyarısı soru sormaz");
         }
-        [Test] public void The_empty_till_comes_before_the_raid() { Day(); Table(); g.Set(Stat.Heat, 90, "test"); g.Set(Stat.Cash, 0, "test"); Assert.AreEqual(NoCash, Line()); }
+        [Test] public void The_empty_till_comes_before_the_raid() { Day(); Table(); g.Set(Stat.Heat, 90, "test"); g.Set(Stat.Cash, 0, "test"); Assert.AreEqual(Empty, Line()); }
 
         // ---------- yardım ----------
         [Test] public void Help_lists_the_camera_and_delete_keys()

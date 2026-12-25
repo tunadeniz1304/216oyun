@@ -23,7 +23,7 @@
 | 9 | Yeni mekân | Boş başlar, eşya taşınmaz. Para ve itibar gelir, itibar biraz düşer |
 | 10 | Eski mekân | Müdürle çalışır, gelir getirir |
 | 11 | Rakipler | Baştan sona sıralama ve rekabet, 6 rakip olayı. Aynı müşterileri paylaşırız: biz güçlenince onlar küçülür |
-| 12 | Hedefler | 7 kilometre taşı (aşağıda) |
+| 12 | Hedefler | 8 kilometre taşı (aşağıda) |
 | 13 | Odalar | 9 oda türü |
 | 14 | Tadilat | Tam sistem |
 | 15 | İlk giriş sahnesi | Her mekânda birkaç saniye |
@@ -51,18 +51,21 @@
 | --- | --- | --- | --- |
 | 1 | İlk tadilatı yap | 1 | Sıradaki tadilat yarı fiyatına *(başlangıç önerisi, dökümanda boştu)* |
 | 3 | İkinci oyun masanı koy | 1 | İtibar +3 *(başlangıç önerisi, dökümanda boştu)* |
-| 6 | Gece kulübünü aç | 2 | Unvan: Kulüp Patronu, açılış sahnesi |
 | 7 | 5 gece üst üste baskın yeme | 2 | Komiserle ara düzelir, rüşvet daha etkili olur |
 | 9 | İlk balinayı ağırla | 3 | VIP olayları daha sık gelir |
-| 10 | Kumarhaneyi aç | 3 | Unvan: Kumarhane Baronu |
 | 11 | Şehir sıralamasında 1 numara ol | 3 | Unvan: Liman'ın Kralı, kutlama sahnesi |
 | yeni (#421) | Birinciliği 7 gece koru | 3 | Duvara asılan altın kupa |
 | yeni (#421) | Üç balina ağırla | 3 | Duvara asılan altın balina |
 | yeni (#421) | Sığan bütün odaları aç | 3 | Duvara asılan altın anahtar |
 
+- Gece kulübünü ve kumarhaneyi açmak artık hedef değil. Taşınınca yeni mekânın unvanı gelir. Birinci olan Liman’ın Kralı unvanını korur.
 - Birincilik sayımı birinci olunan geceden sonra başlar, yer kaptırılınca sıfırlanır.
 - Büyük odalar alınınca hepsi sığmayabilir. O yüzden oda hedefi, başka oda sığmadığında da biter; binanın ön yüzü her durumda şarttır.
 - Kupa kendiliğinden asılır, 3 cazibe verir. Satılmaz, kopyalanmaz, silinmez, yalnız yeri değişir.
+
+## Günlük istek (#678)
+
+3. geceden itibaren rehber kapalıysa sabah bir istek gelir. Dünkü tür tekrarlanmaz. Yalnız verisi olan ve salona uyan istekler seçilir. Hedef dünün yaklaşık %110’udur. Kabul edip başarana gece sonunda mekâna göre $50, $220 veya $900 verilir. Kavga çıkmaması ya da her kazancın ödenmesi istenirse ödül 1 itibardır. Atlanan gece de sayılır. Reddetmenin ve başaramamanın cezası yoktur.
 
 ## Sıradaki mekânın şartları
 
@@ -143,12 +146,13 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 ## Kararların sonuçları (böyle uygulanacak, itirazı olan yazsın)
 
 - **Eşyanın yeri önemlidir** (#447). MASTER bütün değerleri mekân toplamı sayıyordu; toplam duruyor, üstüne yer eklendi. Müşterinin girmediği odadaki (kasa odası, gizli giriş) süs ve konfor sayılmaz. Klima 4,5 m, kanepe 3 m çevresindeki masalarda keyfi 4 ve 3 puan artırır; aynısının ikincisi eklemez. Kanepenin yanında oynayan %10 daha uzun kalır (#404). Kamera 7 m içinde gördüğünü korur: hileciyi yalnız gördüğü masada işaretler, krupiyeyi yalnız gördüğü masada kanıtlar, soygunu paranın durduğu yeri görüyorsa zorlaştırır. Alanlar duvardan geçmez. Başka eşyanın alanı yoktur.
+- **Masa defteri** (#677) her masa ve makinenin son 7 gecelik kazancını, doluluğunu ve kapalı kalma nedenini ayrı tutar. Satılanın kaydı silinir, taşınınca defter sıfırlanır.
 - **Dayanıklılık kalitesiz çalışır.** Her eşyanın tek kalitesi olur, her gece biraz yıpranır.
 - **Müşteri güveni hilesiz çalışır.** Yüksek ev avantajı, ödenmeyen büyük kazanç ve Hasan Amca'yı sömürmek düşürür; adil masa ve ödenen kazanç artırır.
 - **Isı hilesiz çalışır.** Mekânın büyüklüğü, yüksek kâr, kavga ve mahalle artırır.
 - **Müdür 2. mekânla birlikte açılır.** MASTER 3. mekânda açıyor ama eski mekânı işletmesi için daha erken gerekiyor (BALANCE de 2 diyor).
 - **Kasa bankosunun her gişesinde bir kasiyer durur** (#647), maaş almaz. Karışık slot sıraları kaldığı yerden devam eder, görünüş eşyanın numarasından gelir.
-- **1. mekânda hedefler erken biter.** Orada yalnız iki hedef kaldı ve ikisi de ilk gecelerde yapılabilir. O yüzden ekranda hep "sıradaki mekân" çubuğu durur: itibar ve para ne kadar yaklaştı.
+- **1. mekânda hedefler erken biter.** Orada yalnız iki hedef kaldı ve ikisi de ilk gecelerde yapılabilir. O yüzden ekranda sıradaki mekânın adı ve üç damga hep görünür: hedefler, itibar ve para.
 - **Müdür yoksa eski mekân satılır.** DECISIONS D-12'deki gibi, bedelinin %60'ına.
 - **Maaş ödenmezse sadakat düşer.** MASTER'da moral de düşüyordu, moral rafta.
 - **Krupiyenin gecelik çalma şansı sadakate göre azalır** (#679). Sadakat 1’den 5’e sırasıyla %45, %20, %8, %2 ve %0.

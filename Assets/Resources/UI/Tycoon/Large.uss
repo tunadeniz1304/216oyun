@@ -34,3 +34,8 @@
 
 .he-large .btn.goals-buy { padding-left: 2px; padding-right: 2px; }
 .he-large .goals-buy .hint-text { white-space: normal; -unity-text-align: middle-center; }
+
+/* bitiş sayfası: iki sütun kayar, altındaki düğmeler yerinde kalır */
+.he-large .cr-page .unity-scroll-view__content-container { padding-right: 10px; }
+.he-large .cr-buttons { margin-top: 8px; }
+.he-large .cr-tabs { flex-shrink: 0; }

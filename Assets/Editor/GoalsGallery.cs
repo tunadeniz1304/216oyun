@@ -37,7 +37,7 @@ namespace Casino.EditorTools
 
             // ---------- ilk gün ve ilk gece ----------
             Look("1_first_day");
-            Check(Texts(Panel).Contains("Nightclub") && Texts(Panel).Contains("20 / 45") && Texts(Panel).Contains("Do your first renovation"), "panel: " + string.Join(", ", Texts(Panel)));
+            Check(Texts(Panel).Contains("Nightclub") && Panel.Query(className: "goals-stamp").ToList().Any(s => s.tooltip == "Reputation 20 / 45") && Texts(Panel).Contains("Do your first renovation"), "panel: " + string.Join(", ", Texts(Panel)));
             Put("hilo", -1.6f, 1.2f);
             Staff.Assign(Staff.All[0], W.data.items.First(i => i.type == "hilo").id);
             Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed());
@@ -130,7 +130,9 @@ namespace Casino.EditorTools
             Check(G.Venue.tier == 2, "kulüp alınamadı");
             while (VenueIntro.Playing && IntroStage.I.Clock < 7) { Check(!GoalsView.I.Celebrating, "kart açılış sahnesinde çıktı"); yield return 1; }
             PlayGallery.Shot("goals_8_title");
-            for (var e = Party("Open the nightclub"); e.MoveNext();) yield return e.Current;
+            while (VenueIntro.Playing) { IntroStage.I.Skip(); yield return 1; }
+            yield return Quiet;
+            Check(!GoalsView.I.Celebrating && Goals.Title == "Club Boss", "taşınınca unvan ya da kutlama yanlış");
             Look("8_club");
             for (var e = Over(); e.MoveNext();) yield return e.Current;
             Click(MenuButton("City map"));
@@ -175,7 +177,8 @@ namespace Casino.EditorTools
             yield return 6;
             Check(G.Find<CityMap>().Open() && G.Find<CityMap>().Buy(VenueDefs.Of(3)), "kumarhane alınamadı");
             while (VenueIntro.Playing) { IntroStage.I.Skip(); yield return 1; }
-            for (var e = Party("Open the casino"); e.MoveNext();) yield return e.Current;
+            yield return Quiet;
+            Check(!GoalsView.I.Celebrating && Goals.Title == "Casino Baron", "taşınınca unvan ya da kutlama yanlış");
             Look("10_casino");
             for (var e = Over(); e.MoveNext();) yield return e.Current;
             DevButton("Ready for the next venue");

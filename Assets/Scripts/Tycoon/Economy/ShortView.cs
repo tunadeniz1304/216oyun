@@ -74,17 +74,19 @@ namespace Casino.Tycoon
             {
                 var row = TycoonHud.Box("he-row", scroll.contentContainer);
                 row.Add(Hud.Text(Catalog.Get(d.type).name, "he-name"));
-                row.Add(Hud.Btn(null, "Sell for " + Lang.Money(Costs.SalePrice(d)), () => Sell(d)));
+                row.Add(SellButton(d, scroll.contentContainer, () => Sell(d)));
             }
         }
+
+        public static VisualElement SellButton(ItemData d, VisualElement list, System.Action sell) =>
+            OldVenuesView.Twice("Sell for " + Lang.Money(Costs.SalePrice(d)), "short-sell", sell, group: list);
 
         void Sell(ItemData d)
         {
             if (!costs.Sell(d)) { Sfx.Play("no"); return; }
             Sfx.Play("chip");
-            if (costs.Short) { Fill(); return; }
-            hud.CloseWindow();
-            Hud.I.Toast("Your cash is above zero again", true);
+            if (costs.Short) Fill(); else hud.CloseWindow();
+            Hud.I.Toast($"Sold the {ItemNames.InText(d)} for {Lang.Money(Costs.SalePrice(d))}", true);
         }
     }
 }

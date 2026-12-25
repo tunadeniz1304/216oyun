@@ -88,8 +88,9 @@ namespace Casino.Tycoon
             if (Game.I != game) { layer.RemoveFromHierarchy(); Destroy(gameObject); return; }
             Wire();
             Shut();
-            layer.style.display = PhotoMode.On ? DisplayStyle.None : DisplayStyle.Flex;
-            if (PhotoMode.On) return;
+            bool hidden = PhotoMode.On || Hud.I.HelpOpen;
+            layer.style.display = hidden ? DisplayStyle.None : DisplayStyle.Flex;
+            if (hidden) return;
 
             bool free = game.Phase == Phase.Day && (first.Guiding || first.Touring) && !VenueIntro.Playing && !Narrator.Busy && !SaveUI.ModalOpen && game.Find<Events>()?.Card == null && !(StoryUI.I && StoryUI.I.Talking);
             if (free && first.Advance() is > 0 and var gift) Hud.I.Toast($"The coffee house lends a hand: {Lang.Money(gift)}", true);

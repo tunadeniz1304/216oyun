@@ -118,7 +118,7 @@ namespace Casino.Tests
             Assert.AreEqual(20, g.Get(Stat.Heat));
             Assert.AreEqual(trust, g.Get(Stat.Trust));
             Assert.AreEqual(Phase.Day, g.Phase);
-            Assert.IsTrue(Goals.Has(Goals.OpenClub));
+            Assert.IsFalse(Goals.Has(Goals.OpenClub));
             Assert.AreEqual("Club Boss", g.Find<Goals>().Title);
         }
         /// Mekân bütün kasayı götürürse oyun kilitlenmez: banka boş kulübe de ilk masanın parasını verir.
