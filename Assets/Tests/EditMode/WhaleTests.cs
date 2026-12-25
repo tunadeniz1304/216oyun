@@ -164,7 +164,7 @@ namespace Casino.Tests
             {
                 Open(seed: seed, edge: .053f);
                 Add(.005f, false, "blackjack", 501);
-                var fair = Add(.05f, true, "hilo", 502);
+                var fair = Add(0, true, "hilo", 502); // "Ties: house wins" %7 hissedilir, balina ona oturmaz (#641)
                 foreach (var t in new[] { "blackjack", "hilo" }) { var d = Catalog.Get(t).NewData(); d.id = t == "hilo" ? 502 : 501; g.Venue.hall.items.Add(d); }
                 var who = whales.Enter();
                 Run(1);
