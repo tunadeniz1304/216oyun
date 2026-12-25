@@ -251,8 +251,28 @@ namespace Casino.Tycoon
             return Count(r) >= max ? "You have enough" : null;
         }
 
-        /// İşe alım bedeli. Hiç krupiye yokken ilk krupiye bedavadır: parasız oyuncu kilitlenmez.
-        public int HireFee(Worker w) => w == null || w.Role == Role.Dealer && Count(Role.Dealer) == 0 ? 0 : StaffTuning.HireFee(w.Role, w.skill, Tier);
+        /// Havuzdaki en ucuz krupiye adayının bedeli; havuz yoksa 1. seviye krupiye bedeli.
+        int CheapestDealerFee()
+        {
+            var pool = Data.pools.Find(p => p.role == KeyOf(Role.Dealer));
+            if (pool == null || pool.list.Count == 0) return StaffTuning.HireFee(Role.Dealer, 1, Tier);
+            int min = int.MaxValue;
+            foreach (var c in pool.list) min = Mathf.Min(min, StaffTuning.HireFee(Role.Dealer, c.skill, Tier));
+            return min;
+        }
+
+        /// Hiç krupiye yokken ve kasa en ucuz krupiyeye (ilk gece rehberinde bu adaya) yetmezken krupiye bedavadır:
+        /// parasız oyuncu kilitlenmez ama parası varken tüm krupiyeleri kovup bedava aday çekme açığı kapanır.
+        bool FreeEmergencyDealer(int fee) => Count(Role.Dealer) == 0 && G != null &&
+            (G.Cash < CheapestDealerFee() || G.Find<FirstNight>()?.Guiding == true && G.Cash < fee);
+
+        /// İşe alım bedeli. Hiç krupiye yokken yalnız kasa yetmiyorsa bedavadır.
+        public int HireFee(Worker w)
+        {
+            if (w == null) return 0;
+            int fee = StaffTuning.HireFee(w.Role, w.skill, Tier);
+            return w.Role == Role.Dealer && FreeEmergencyDealer(fee) ? 0 : fee;
+        }
 
         /// null: bu aday işe alınabilir.
         public string WhyCannotHire(Role r, int index)
@@ -271,6 +291,45 @@ namespace Casino.Tycoon
             int fee = HireFee(PoolOf(r).list[index]);
             if (fee > 0) G.Add(Stat.Cash, -fee, "Hiring fee");
             return Take(r, index, true);
+        }
+
+        /// Boş masalar için toplu 1. seviye krupiye alımının özeti: masa sayısı, toplam başlangıç bedeli ve gecelik toplam maaş.
+        public (int count, int cost, int wages) BulkDealerSummary()
+        {
+            int count = EmptyTables().Count;
+            if (count <= 0) return (0, 0, 0);
+            int fee = StaffTuning.HireFee(Role.Dealer, 1, Tier);
+            bool firstFree = Count(Role.Dealer) == 0 && G != null && G.Cash < fee;
+            int cost = firstFree ? (count - 1) * fee : count * fee;
+            int wages = count * StaffTuning.Wage(Role.Dealer, 1, Tier);
+            return (count, cost, wages);
+        }
+
+        /// Boş masalara toplu krupiye neden alınamaz; alınabilirse null.
+        public string WhyCannotHireDealers()
+        {
+            if (WhyLocked(Role.Dealer) is { } why) return why;
+            var (count, cost, _) = BulkDealerSummary();
+            if (count <= 0) return "No empty tables";
+            return cost > 0 && G.Cash < cost ? "Not enough cash" : null;
+        }
+
+        /// Boş masaların her biri için 1. seviye bir krupiye işe alır ve hemen masasına oturtur; mevcut aday havuzuna dokunmaz.
+        public int HireDealersForEmptyTables()
+        {
+            if (WhyCannotHireDealers() != null) return 0;
+            var empty = EmptyTables();
+            var (_, cost, _) = BulkDealerSummary();
+            if (cost > 0) G.Add(Stat.Cash, -cost, "Hiring fee");
+            foreach (var table in empty)
+            {
+                var w = NewWorker(Role.Dealer, 1);
+                w.hired = G.Night;
+                w.table = table.id;
+                Data.workers.Add(w);
+            }
+            Changed?.Invoke();
+            return empty.Count;
         }
 
         /// Kilitleri ve bedeli yok sayar, kimseyi masaya oturtmaz; F1 menüsü ve testler için.
