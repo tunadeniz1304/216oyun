@@ -112,7 +112,7 @@ On ikisi de geliyor. #612'de 2.1 neredeyse, 2.2 hiç çıkmıyordu; 5. turun iş
 - **Açgözlünün kaybı kumarhanede:** 3. mekânda gecelik kârı $23.701'den $16.482'ye indi, sondaki itibarı 84'ten 61'e. 2. mekândaki kârı ($7.196) hâlâ dengelininkinin 2,6 katı; onu orada baskın durduruyor (%22).
 - **Cezanın sertliği ölçülerek seçildi:** aynı itibar kaybı 1. mekânda da işleyince açgözlü bot 2. mekâna geçemedi (40 oyunda %30, daha sert ayarda %0). O yüzden ilk mekânda bedeli yok.
 - **Borçsuz temkinli yine sınıra yakın:** 24. gece, üst sınır 25. 3. mekâna geçişi %93'ten %87'ye indi. 1. mekânı zorlaştıran her değişiklikten sonra bu bot yeniden ölçülmeli.
-- **Dengelinin son kasası arttı:** #612'de $72.534 idi, şimdi $95.406. Artış #652 ayarından önce de vardı ($95.297). #450'nin "kasa eskisinden az olsun" hedefi böylece tutmuyor; bu işte dokunulmadı.
+- **Dengelinin son kasası arttı:** #612'de $72.534 idi, şimdi $95.406. Artış #652 ayarından önce de vardı ($95.297). #450'nin "kasa eskisinden az olsun" hedefi böylece tutmuyor; bu işte dokunulmadı.
 - **6.4 seyrek:** şart neredeyse her oyunda tutuyor ama kart oyunların en çok %9'unda geliyor.
 - **Şansın payı var:** tohumlar aynı olsa da bir bedel değişince oyunun devamı da değişir. Küçük farklar (birkaç puan) ayarın etkisi sayılmamalı.
 
