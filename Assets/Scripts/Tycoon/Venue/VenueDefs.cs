@@ -11,6 +11,7 @@ namespace Casino.Tycoon
     /// Satın alınabilen bir mekân. Sayılar KARARLAR.md ve MASTER "Mekan basamakları" tablosundan.
     public class VenueDef
     {
+        /// rooms: salona sığan en çok oda, RoomDefs.Lots kadar. Binanın dışındaki ön yüz ayrıca satılır.
         public int tier, price, rooms;
         /// Gereken itibar. 0: itibar sorulmaz.
         public int reputation;
@@ -26,6 +27,9 @@ namespace Casino.Tycoon
         public int newFloor = 4;
         /// İlk girişteki salon. Yeni mekân boş başlar.
         public Func<LayoutData> hall;
+
+        /// Haritadaki oda sayısı: "Up to 7 + hotel front". 1. mekânda ön yüz zaten sayının içindedir.
+        public string RoomsText => $"Up to {rooms}" + (RoomDefs.FrontOf(tier) is { outside: true } front ? " + " + front.name.ToLowerInvariant() : "");
 
         public VenueData Make() => new() { tier = tier, name = name, hall = hall() };
     }
@@ -52,7 +56,7 @@ namespace Casino.Tycoon
             },
             new()
             {
-                tier = 3, name = "Casino", title = "Casino Baron", about = "The basement of a seaside hotel.", district = District.Coast, price = 15000, rooms = 9, reputation = 70,
+                tier = 3, name = "Casino", title = "Casino Baron", about = "The basement of a seaside hotel.", district = District.Coast, price = 15000, rooms = 7, reputation = 70,
                 goals = new VenueGoal[] { new() { key = FiveQuietNights, text = "5 nights in a row without a raid" } },
                 games = new[] { "videopoker" }, extras = new[] { "Stage", "Whales" },
                 place = CityDrawing.Place.Casino, hall = CasinoVenue.Hall, newFloor = CasinoVenue.Carpet,

@@ -269,7 +269,7 @@ namespace Casino.Tycoon
             if (v.tier == Tier && v.title != null) Row("Your title", G.Find<Goals>()?.Title ?? v.title);
             Row("Price", Lang.Money(v.price));
             if (v.tier >= Tier) Row("Rent", RentText(v));
-            Row("Rooms", $"Up to {v.rooms}");
+            Row("Rooms", v.RoomsText);
             if (Moving.PastOf(v.tier) is { } past) Row("Left there", $"{Count(past.hall.items.Count, "item", "items")}, {Count(past.people.Count, "person", "people")}");
 
             card.Add(Hud.Text(v.tier <= Tier ? "Opened here" : "Opens", "map-group"));
