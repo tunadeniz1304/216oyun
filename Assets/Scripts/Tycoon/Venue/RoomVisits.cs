@@ -34,6 +34,9 @@ namespace Casino.Tycoon
         /// Şu an sahnenin önünde duranlar.
         public int Watching => Rooms.Area(RoomKind.Stage) is { } r ? visits.FindAll(v => v.agent && v.started && r.Contains(v.agent.Pos)).Count : 0;
 
+        /// Barda, tuvalette, sahnede ya da pistte mi, yoksa yolunda mı?
+        public bool Away(Agent a) => visits.Exists(v => v.agent == a);
+
         /// Şu an pistte dans edenler; yolda olan sayılmaz.
         public int Dancing => visits.FindAll(Dances).Count;
         static bool Dances(Visit v) => v.dance != null && v.agent && v.started && v.agent.brain == v.mind && v.agent.StateName == "Think" && v.agent.body.act == Act.Look;

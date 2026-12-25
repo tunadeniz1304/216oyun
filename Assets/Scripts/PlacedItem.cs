@@ -34,9 +34,10 @@ namespace Casino
                 if (seats[i].user is { } u && u && u.Using && u.body.act is Act.PlayTable or Act.Deal && u.body.Doing is not (Gesture.Win or Gesture.Lose or Gesture.Give)) Tycoon.HandReach.To(u, visual.TransformPoint(seats[i].IsStaff ? Bets.DealerHand : Bets.HandOf(i)));
         }
         /// Sandalyedekinin son sonucu masada ya da makinenin ekranında görünüyor mu (HallCheer)? passed: elin oynanmasından beri geçen saniye.
-        public bool Told(int seat, float passed)
+        /// hand: sonucun göründüğü el (TableBets.Due); makinede kullanılmaz.
+        public bool Told(int seat, float passed, int hand)
         {
-            if (Bets != null) return seat < 0 || seat >= Bets.Count || Bets.Told(seat);
+            if (Bets != null) return seat < 0 || seat >= Bets.Count || Bets.Told(seat, hand);
             var s = Screen ? Screen : seat >= 0 && seat < Screens.Count ? Screens[seat] : null;
             return !s || passed > 0 && s.Told; // ekran eli bir an sonra alır
         }

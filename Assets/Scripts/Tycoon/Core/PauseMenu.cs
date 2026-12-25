@@ -187,6 +187,10 @@ namespace Casino.Tycoon
             foreach (TextSize size in System.Enum.GetValues(typeof(TextSize)))
                 text.Add(Hud.Btn(null, size.ToString(), () => { Settings.Text = size; DrawSettings(); }, null, Settings.Text == size ? "ps-choice on" : "ps-choice"));
 
+            var effects = Row(p, "Fewer effects");
+            foreach (bool on in new[] { false, true })
+                effects.Add(Hud.Btn(null, on ? "On" : "Off", () => { Effects.Fewer = on; DrawSettings(); }, null, Effects.Fewer == on ? "ps-choice on" : "ps-choice"));
+
             TycoonHud.Box("end-row he-buttons", p).Add(Hud.Btn(Ico.Check, "Done", Back, null, "on"));
         }
 
