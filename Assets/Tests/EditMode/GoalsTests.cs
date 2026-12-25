@@ -64,11 +64,11 @@ namespace Casino.Tests
         static List<string> Texts(VisualElement e) => e.Query<Label>().ToList().Select(l => l.text).ToList();
 
         // ---------- liste ----------
-        [Test] public void There_are_ten_goals_and_nothing_from_the_shelf()
+        [Test] public void There_are_eight_goals_and_nothing_from_the_shelf()
         {
-            CollectionAssert.AreEqual(new[] { Renovate, Table, Goals.OpenClub, Quiet, Goals.FirstWhale, Goals.OpenCasino, Goals.NumberOne, Goals.StayFirst, Goals.ThreeWhales, Goals.EveryRoom }, Goals.All.Select(x => x.key));
-            CollectionAssert.AreEqual(new[] { 1, 1, 2, 2, 3, 3, 3, 3, 3, 3 }, Goals.All.Select(x => x.tier));
-            CollectionAssert.AreEqual(new[] { "Club Boss", "Casino Baron", "King of the Harbor" }, Goals.All.Where(x => x.title != null).Select(x => x.title));
+            CollectionAssert.AreEqual(new[] { Renovate, Table, Quiet, Goals.FirstWhale, Goals.NumberOne, Goals.StayFirst, Goals.ThreeWhales, Goals.EveryRoom }, Goals.All.Select(x => x.key));
+            CollectionAssert.AreEqual(new[] { 1, 1, 2, 3, 3, 3, 3, 3 }, Goals.All.Select(x => x.tier));
+            CollectionAssert.AreEqual(new[] { "King of the Harbor" }, Goals.All.Where(x => x.title != null).Select(x => x.title));
             foreach (var x in Goals.All) { Assert.IsNotEmpty(x.text); Assert.IsNotEmpty(x.reward); Assert.LessOrEqual(x.text.Length, 34, x.text); StringAssert.IsMatch("^[A-Za-z0-9 +]+$", x.text + x.reward); }
             foreach (var v in VenueDefs.All) foreach (var x in v.goals) Assert.AreEqual(x.text, Goals.Of(x.key).text, "haritayla aynı cümle");
         }
@@ -120,7 +120,7 @@ namespace Casino.Tests
                 Assert.AreEqual(title, goals.Title); Assert.AreEqual(title, VenueDefs.Of(tier).title, "açılış sahnesi de aynısını yazar");
                 g.OpenMap();
             }
-            CollectionAssert.AreEqual(new[] { Goals.OpenClub, Goals.OpenCasino }, reached);
+            CollectionAssert.IsEmpty(reached);
             Assert.IsTrue(goals.Reach(Goals.NumberOne)); Assert.AreEqual("King of the Harbor", goals.Title); Assert.IsFalse(goals.Reach(Goals.NumberOne));
             Assert.IsTrue(map.DrawPage(Phase.Map, new VisualElement())); CollectionAssert.IsSubsetOf(new[] { "Your title", "King of the Harbor" }, Texts(map.Card));
             g.CloseMap(); Reload(); Assert.AreEqual("King of the Harbor", goals.Title); CollectionAssert.IsEmpty(reached);
