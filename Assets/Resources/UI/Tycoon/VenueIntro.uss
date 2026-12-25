@@ -12,4 +12,3 @@
 .in-small { font-size: 22px; margin: 0; padding: 0; color: #D9A33C; }
 .in-big { font-size: 32px; margin: 0; padding: 0; color: #F3EBDD; }
 .in-big.title { font-size: 58px; letter-spacing: 2px; }
-.in-skip { position: absolute; right: 36px; bottom: 26px; font-size: 18px; margin: 0; padding: 0; color: #B9C4CE; }

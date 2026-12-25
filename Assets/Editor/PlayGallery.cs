@@ -57,6 +57,7 @@ namespace Casino.EditorTools
             if (more) { wait = walk.Current is int n ? n : 1; return; }
 
             EditorApplication.update -= Step;
+            Settings.Text = before;
             Application.logMessageReceived -= Listen;
             foreach (var p in Problems) Debug.Log($"{title} SORUN {p}");
             Debug.Log(Problems.Count == 0 ? $"{title} OK" : $"{title} {Problems.Count} SORUN");
@@ -83,6 +84,8 @@ namespace Casino.EditorTools
             doc.panelSettings = panel;
             Root = doc.rootVisualElement;
             Size(1280, 720);
+            before = Settings.Text;
+            if (Environment.GetEnvironmentVariable("HE_LARGE") == "1") { Settings.Text = TextSize.Large; CheckText = true; } // her galeri büyük yazıyla da koşar (#670)
             yield return 5;
             for (var e = steps(); e.MoveNext();) yield return e.Current;
         }
@@ -90,6 +93,7 @@ namespace Casino.EditorTools
         // ---------- gezintinin kullandıkları ----------
         public static VisualElement Root { get; private set; }
         static PanelSettings panel;
+        static TextSize before; // oyuncunun yazı boyu, gezinti bitince geri konur
 
         public static void Check(bool ok, string what) { if (!ok) Problems.Add(what); }
 
@@ -136,6 +140,7 @@ namespace Casino.EditorTools
 
         public static void Size(int w, int h)
         {
+            PlayModeWindow.SetCustomRenderingResolution((uint)w, (uint)h, $"Galeri {w}x{h}"); // Screen de resimle aynı boyda olsun: oyun fareyi onunla çevirir (#670)
             ui = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
             hall = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
             panel.targetTexture = ui;

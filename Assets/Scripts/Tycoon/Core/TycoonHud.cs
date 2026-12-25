@@ -90,6 +90,12 @@ namespace Casino.Tycoon
         public bool Blocks => title != null || scrim != null || PauseMenu.On || Narrator.Busy || SaveUI.ModalOpen;
 
         public static VisualElement Box(string cls, VisualElement parent, bool pick = false) { var e = new VisualElement { pickingMode = pick ? PickingMode.Position : PickingMode.Ignore }; foreach (var c in cls.Split(' ')) e.AddToClassList(c); parent?.Add(e); return e; }
+        /// Yalnız sığmadığında kayan bölüm. Büyük yazıda uzun pencereler böyle kaydırılır (#670).
+        public static VisualElement Scroll(string cls, VisualElement parent)
+        {
+            var s = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            s.AddToClassList("he-list"); s.AddToClassList(cls); parent.Add(s); return s.contentContainer;
+        }
         static void Show(VisualElement e, bool on) => e.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
         static void AddStyle(VisualElement e, string uss) { var s = Resources.Load<StyleSheet>("UI/Tycoon/" + uss); if (s) e.styleSheets.Add(s); else Debug.LogWarning($"Resources/UI/Tycoon/{uss}.uss bulunamadı"); }
 
@@ -193,7 +199,7 @@ namespace Casino.Tycoon
         void Update()
         {
             if (G == null || top == null) return; float c = G.Cash; cashShown = Mathf.Abs(c - cashShown) < 1 ? c : Mathf.Lerp(cashShown, c, 1 - Mathf.Exp(-9 * Time.unscaledDeltaTime)); cash.text = Lang.Money(cashShown); cash.EnableInClassList("he-low", cashShown < 0);
-            bool dark = G.Phase is Phase.Night or Phase.Closing; nightName.text = dark ? $"NIGHT {G.Night}" : "NIGHT"; night.text = dark ? G.ClockText : G.Core.endless ? $"{G.Night}" : $"{G.Night} / {Tuning.Nights}"; right.style.right = Hud.I.SideOpen ? 366 : 20; Show(right, !Hud.I.HelpOpen); // yardım penceresinin üstüne binmesin
+            bool dark = G.Phase is Phase.Night or Phase.Closing; nightName.text = dark ? $"NIGHT {G.Night}" : "NIGHT"; night.text = dark ? G.ClockText : G.Core.endless ? $"{G.Night}" : $"{G.Night} / {Tuning.Nights}"; right.style.right = Hud.I.SideOpen ? 366 : 20; Show(right, !Hud.I.HelpOpen); Show(menu, !Hud.I.HelpOpen || Settings.Text == TextSize.Normal); // yardım penceresinin üstüne binmesin
             float crowd = top[0].layout.width + 2 * CornerWide - top.layout.width; top.style.paddingRight = crowd > 0 ? Mathf.Min(crowd, CornerWide) : 0; // dar ekranda ya da büyük yazıda çubuk köşe düğmelerine değmeden sola kayar
             if (G.Phase == Phase.Day && Time.frameCount % 10 == 0) Door();
             var kb = Keyboard.current; if (kb == null || PauseMenu.On || Narrator.Busy) return; if (G.Phase == Phase.Report && kb.enterKey.wasPressedThisFrame) G.NextDay(); else if (windowOf != null && kb.escapeKey.wasPressedThisFrame) CloseWindow();

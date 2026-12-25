@@ -109,7 +109,7 @@ namespace Casino.Tycoon
         {
             if (Game.I != game) { layer.RemoveFromHierarchy(); Destroy(gameObject); return; }
             float heat = game.Get(Stat.Heat);
-            bool show = game.Phase is Phase.Day or Phase.Night or Phase.Closing && !VenueIntro.Playing;
+            bool show = !Settings.FewerFlashes && game.Phase is Phase.Day or Phase.Night or Phase.Closing && !VenueIntro.Playing;
             strength = Mathf.MoveTowards(strength, show ? HeatLight.Strength(heat) : 0, Time.unscaledDeltaTime * .8f);
             layer.style.display = strength > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             if (strength <= 0) return;

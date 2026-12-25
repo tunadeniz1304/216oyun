@@ -176,6 +176,7 @@ namespace Casino.Tycoon
 
         void Update()
         {
+            if (Settings.FewerFlashes) { red.intensity = blue.intensity = 6; return; } // çakmaz, sabit yanar
             bool first = Mathf.Repeat(Time.unscaledTime * 4, 2) < 1;
             red.intensity = first ? 14 : 0;
             blue.intensity = first ? 0 : 14;

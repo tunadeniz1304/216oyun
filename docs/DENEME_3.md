@@ -21,8 +21,8 @@
 | Ne | Durum |
 | --- | --- |
 | Barbut ucuzlayınca iki masa ilk gün birden alınabiliyordu | Düzeltildi (#406): ikinci masa ilk geceden sonra alınıyor |
-| F1 menüsü açıkken oyun kapanırsa menü her karede hata yazıyor (`DevMenu.cs:33`) | Açık. Yalnız F1 kullananı etkiler |
-| İlk Gece galerisi oyun penceresi 1280×720 değilse sahte sorun veriyor | Açık. Oyunu etkilemez |
+| F1 menüsü açıkken oyun kapanırsa menü her karede hata yazıyor (`DevMenu.cs:33`) | Düzeltildi (#670): oyun değişince menü kapanır |
+| İlk Gece galerisi oyun penceresi 1280×720 değilse sahte sorun veriyor | Düzeltildi (#670): galeri ekranı resimle aynı boya getirir |
 
 ## Elle deneme
 

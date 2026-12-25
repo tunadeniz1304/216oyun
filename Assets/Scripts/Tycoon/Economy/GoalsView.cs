@@ -294,10 +294,17 @@ namespace Casino.Tycoon
             if (tools != null && tools.resolvedStyle.display != DisplayStyle.None)
             {
                 var at = layer.WorldToLocal(tools.worldBound);
-                if (at.Overlaps(new Rect(card.style.left.value.value, CardTop - CardGap, wide, card.layout.height + 2 * CardGap))) top = at.yMax + CardGap;
+                if (at.Overlaps(new Rect(card.style.left.value.value, CardTop - CardGap, wide, card.layout.height + 2 * CardGap)))
+                {
+                    top = at.yMax + CardGap;
+                    // büyük yazıda altta dükkân vardır: kart ona binecekse düğmelerin üstüne çıkar (#670)
+                    float above = at.yMin - CardGap - card.layout.height;
+                    var shop = layer.parent.Q(className: "drawer");
+                    if (above >= LeastTop && shop != null && shop.resolvedStyle.display != DisplayStyle.None && top + card.layout.height > layer.WorldToLocal(shop.worldBound).yMin) top = above;
+                }
             }
             card.style.top = top;
         }
-        const float CardTop = 206, CardGap = 10;
+        const float CardTop = 206, CardGap = 10, LeastTop = 104;
     }
 }

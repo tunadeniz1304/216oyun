@@ -1,0 +1,19 @@
+/* Büyük yazı (#670): bütün arayüz 1,3 kat büyür, ekranda 1920 yerine 1477 birim yer kalır.
+   Burada yalnız sığmayanlar daraltılır, alt satıra geçer ya da kaydırılır. PauseMenu kök öğeye he-large sınıfını verir. */
+
+.he-large .btn.he-menu { margin-bottom: 3px; padding-top: 4px; padding-bottom: 4px; }
+
+/* pencereler: ekranın tamamına yakınını kullanır, başlık ve alt satır ezilmez, orta bölüm kayar */
+.he-large .panel.he-window { max-width: 97%; max-height: 95%; }
+.he-large .he-window .side-head { flex-shrink: 0; }
+.he-large .vs-scroll { width: 1130px; }
+.he-large .vs-body { width: 1112px; }
+.he-large .wear-fund, .he-large .wear-repair-bar { flex-shrink: 0; }
+.he-large .rooms-body.wide { width: 1360px; padding-right: 18px; }
+.he-large .wide .rooms-left { width: 350px; }
+
+/* yardım: üstteki ve alttaki çubukların arasına sığar */
+.he-large .help.wide { width: 1300px; padding: 12px 24px; }
+.he-large .help .group { margin: 2px 0; }
+.he-large .help-row { margin-top: 4px; }
+.he-large .help-col { width: 612px; }

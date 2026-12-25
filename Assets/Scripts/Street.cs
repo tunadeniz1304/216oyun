@@ -21,7 +21,7 @@ namespace Casino
             bool want = Wanted; if (road && (!want || forX != RoadX)) { Destroy(road); road = null; Clear(); } if (want && !road) Build(); if (!car) return;
             float dt = Sim.Dt; if (halt > 0) halt -= dt; else z -= speed * dt; if (engine) engine.Speed = halt > 0 ? 0 : speed; car.position = new Vector3(RoadX + (police ? .1f : -.1f), 0, z); if (z < -Len / 2) { Clear(); return; }
             foreach (Transform w in car) if (w.name == "wheel" && halt <= 0) w.Rotate(speed * dt / .19f * Rad2Deg, 0, 0, Space.Self);
-            if (flasher) { bool on = siren || halt > 0; float t = Time.time * 5; red.intensity = on && Repeat(t, 2) < 1 ? 9 : 0; blue.intensity = on && Repeat(t, 2) >= 1 ? 9 : 0; }
+            if (flasher) { bool on = siren || halt > 0; float t = Time.time * 5; bool calm = GameMode.HouseEdge && Tycoon.Settings.FewerFlashes; /* çakmaz, ikisi de kısık yanar */ red.intensity = calm ? on ? 4 : 0 : on && Repeat(t, 2) < 1 ? 9 : 0; blue.intensity = calm ? on ? 4 : 0 : on && Repeat(t, 2) >= 1 ? 9 : 0; }
         }
 
         public void Send(bool cop, float v) { Clear(); police = cop; speed = v; z = Len / 2 - 5; siren = false; halt = 0; car = new GameObject(cop ? "Devriye" : "Araba").transform; car.SetParent(transform); car.position = new Vector3(RoadX, 0, z); Model(); if (GameMode.HouseEdge) engine = Tycoon.EngineSound.On(car, 1); /* yol boyunca, eski modlarda bir kere */ if (cop || !engine) Sfx.Play(cop ? "whistle" : "engine"); }
