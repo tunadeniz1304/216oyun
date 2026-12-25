@@ -13,7 +13,7 @@ namespace Casino
         public static Hud I;
         enum Side { None, Room, People }
         VisualElement root, drawer, cards, sideBox, side, turnL, turnR, floating, hint, hintIn, toast, help, tip; ScrollView sideScroll, cardScroll; string sideOf; Label toastIn, sGuest, sSeat, sItem, sRoom; Side open; bool drawerOpen = true; string cat = Catalog.Categories[0]; readonly Dictionary<string, Label> tabOf = new(); float toastUntil;
-        VisualElement bItems, bRoom, bPeople, bUndo, bRedo, bWalls, bSnap, bSound, bDoor; readonly List<(VisualElement e, int sp)> speeds = new(); readonly Dictionary<string, VisualElement> pics = new(); string hintKey;
+        VisualElement bItems, bRoom, bPeople, bUndo, bRedo, bWalls, bSnap, bSound, bDoor, bPhoto; readonly List<(VisualElement e, int sp)> speeds = new(); readonly Dictionary<string, VisualElement> pics = new(); string hintKey;
         static World W => World.I; static BuildController B => BuildController.I;
         public bool PointerOverUI { get; private set; } public bool Typing => false; public bool DrawerOpen => DrawerOn;
         bool DrawerOn => drawerOpen && GameMode.Building && !(StoryUI.I && StoryUI.I.Talking); static bool InStory => GameMode.Playing;
@@ -22,6 +22,7 @@ namespace Casino
         /// Alttaki dükkânın, kapalıysa köşe düğmelerinin üst kenarı.
         public float DockTop => drawer.style.display == DisplayStyle.None ? dockR.layout.yMin : drawer.layout.yMin;
         public bool HelpOpen => help != null && help.style.display == DisplayStyle.Flex;
+        public float TopRightWidth => topR != null && topR.resolvedStyle.display != DisplayStyle.None && topR.layout.width > 1 ? topR.layout.width + 32f : 350f;
         VisualElement stats, bSample, bClear, bUndoSep, dockL, dockR, topR; readonly Dictionary<VisualElement, float> prices = new();
 
         void Awake() => I = this;
@@ -52,7 +53,35 @@ namespace Casino
             sGuest = Stat("MİSAFİR"); sSeat = Stat("OTURAN"); sItem = Stat("EŞYA"); sRoom = Stat("SALON", true);
             var c = topR = Panel("corner"); c.AddToClassList("tr"); c.Add(bUndo = Btn(Ico.Undo, null, () => { B.Cancel(); W.Undo(); }, "Geri al (Ctrl+Z)", "square")); c.Add(bRedo = Btn(Ico.Redo, null, () => { B.Cancel(); W.Redo(); }, "İleri al (Ctrl+Y)", "square")); var s1 = new VisualElement(); s1.AddToClassList("sep"); c.Add(s1); bUndoSep = s1;
             c.Add(bSample = Btn(Ico.Sample, "Örnek salon", () => { B.Cancel(); B.Select(null); W.Remember(); Crowd.I.Clear(); var l = SampleHall.Make(); W.Apply(l, true); IsoCamera.I.Frame(); Toast("Örnek salon kuruldu. Eskisi için Geri al.", true); })); c.Add(bClear = Btn(Ico.Clear, "Boşalt", () => { B.Cancel(); B.Select(null); W.Remember(); W.Apply(SampleHall.Empty(W.data), true); Toast("Salon boşaltıldı. Geri al ile dönebilirsin.", true); }));
+            bPhoto = Btn(null, null, () => Tycoon.PhotoMode.Toggle(), "Photo mode (P)", "square");
+            var photoIcon = new VisualElement { pickingMode = PickingMode.Ignore };
+            photoIcon.style.width = 26;
+            photoIcon.style.height = 26;
+            photoIcon.generateVisualContent += DrawPhotoIcon;
+            bPhoto.Add(photoIcon);
+            c.Add(bPhoto);
             c.Add(bSound = Btn(Ico.Sound, null, () => { Tycoon.Settings.Muted = !Tycoon.Settings.Muted; ShowSound(); }, "Ses", "square")); ShowSound(); c.Add(Btn(Ico.Help, null, () => { bool show = help.style.display == DisplayStyle.None; if (show) HelpRows(); help.style.display = show ? DisplayStyle.Flex : DisplayStyle.None; }, "Yardım", "square")); c.Add(bDoor = Btn(Ico.Door, null, GoToMenu, "Ana menü", "square"));
+        }
+
+        /// üst çubuktaki fotoğraf makinesi simgesi: gövde, vizör ve mercek.
+        static void DrawPhotoIcon(MeshGenerationContext c)
+        {
+            var p = c.painter2D;
+            float s = c.visualElement.contentRect.width / 24f;
+            var col = new Color32(0x22, 0x30, 0x3F, 255);
+            p.strokeColor = col;
+            p.fillColor = col;
+            p.lineWidth = 2.1f * s;
+            p.lineCap = LineCap.Round;
+            p.lineJoin = LineJoin.Round;
+            Vector2 V(float x, float y) => new(x * s, y * s);
+            // gövde
+            p.BeginPath(); p.MoveTo(V(3.2f, 7.4f)); p.LineTo(V(20.8f, 7.4f)); p.LineTo(V(20.8f, 19.4f)); p.LineTo(V(3.2f, 19.4f)); p.ClosePath(); p.Stroke();
+            // vizör çıkıntısı
+            p.BeginPath(); p.MoveTo(V(8.4f, 4.6f)); p.LineTo(V(15.6f, 4.6f)); p.LineTo(V(17.1f, 7.4f)); p.LineTo(V(6.9f, 7.4f)); p.ClosePath(); p.Fill();
+            // mercek
+            p.BeginPath(); p.Arc(V(12f, 13.4f), 3.9f * s, 0, 360); p.Stroke();
+            p.BeginPath(); p.Arc(V(12f, 13.4f), 1.4f * s, 0, 360); p.Fill();
         }
 
         void Docks()
@@ -207,8 +236,9 @@ namespace Casino
         /// Oyun modu ya da gece/gündüz değişince hangi panellerin görüneceğini ayarlar.
         public void ModeChanged()
         {
-            if (root == null) return; if (english != Lang.English) Build(); static void On(VisualElement e, bool on) => e.style.display = on ? DisplayStyle.Flex : DisplayStyle.None; bool free = !GameMode.HouseEdge && (!Story.I || Story.I.phase == Story.Phase.Off), full = GameMode.FullScreen, build = GameMode.Building; open = Side.None; help.style.display = DisplayStyle.None; On(stats, free); On(topR, !full); On(dockL, !full); On(dockR, !full); foreach (var e in new[] { bUndo, bRedo, bUndoSep }) On(e, build); foreach (var e in new[] { bSample, bClear }) On(e, free); foreach (var e in new[] { bItems, bRoom, bPeople }) On(e, build); if (GameMode.HouseEdge) On(bPeople, false); On(bSnap, GameMode.HouseEdge && build); bDoor.tooltip = GameMode.HouseEdge ? "Pause menu" : Lang.T("Ana menü"); Cards(); Refresh(); IsoCamera.I.Frame();
+            if (root == null) return; if (english != Lang.English) Build(); static void On(VisualElement e, bool on) => e.style.display = on ? DisplayStyle.Flex : DisplayStyle.None; bool free = !GameMode.HouseEdge && (!Story.I || Story.I.phase == Story.Phase.Off), full = GameMode.FullScreen, build = GameMode.Building; open = Side.None; help.style.display = DisplayStyle.None; On(stats, free); On(topR, !full); On(dockL, !full); On(dockR, !full); foreach (var e in new[] { bUndo, bRedo, bUndoSep }) On(e, build); foreach (var e in new[] { bSample, bClear }) On(e, free); foreach (var e in new[] { bItems, bRoom, bPeople }) On(e, build); if (GameMode.HouseEdge) On(bPeople, false); On(bPhoto, GameMode.HouseEdge && !full); On(bSnap, GameMode.HouseEdge && build); bDoor.tooltip = GameMode.HouseEdge ? "Pause menu" : Lang.T("Ana menü"); Cards(); Refresh(); IsoCamera.I.Frame();
         }
+        public void SetPhotoHidden(bool hide) { if (root != null) root.style.display = hide ? DisplayStyle.None : DisplayStyle.Flex; }
         public void Relayout() { if (root != null) Refresh(); }
 
         public void Toast(string t, bool info = false) { PlaceToast(); toastIn.text = Lang.T(t); toastIn.EnableInClassList("info", info); toast.AddToClassList("show"); toastUntil = Time.unscaledTime + 2.6f; }
