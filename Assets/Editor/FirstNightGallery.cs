@@ -116,6 +116,8 @@ namespace Casino.EditorTools
                 var step = First.Step;
                 GameRunner.I.ToMenu(); yield return 5;
                 GameRunner.I.Continue(); yield return 15;
+                // devam ederken açılan özet (#669) salonu kapatır, oyuncu gibi kapatılır
+                if (Root.Q(className: "sv-summary")?.Q(className: "btn") is { } ok) { Click(ok); yield return 5; }
                 Check(!VenueIntro.Playing && First.Step == step, $"kayıttan sonra {step} yerine {First.Step}");
             }
             Debug.Log($"ILK GECE {file}: " + string.Join(" > ", steps));
