@@ -127,7 +127,7 @@ namespace Casino.Tycoon
         public override void Dev(DevMenu m)
         {
             if (G.Venue == null) return;
-            m.Button("Make all games unfair", () =>
+            m.Button("Harshest house rules", () =>
             {
                 foreach (var d in G.Venue.hall.items)
                     if (HouseEdge.Of(d.type) is { } game)

@@ -28,10 +28,11 @@ namespace Casino.EditorTools
             G.Set(Stat.Cash, 300000, "Test"); G.Set(Stat.Reputation, 60, "Test"); G.Set(Stat.Heat, 20, "Test");
             yield return 2;
             Check(CasinoVenue.Furnish(G) == 0, "eşyaların hepsi sığmadı");
+            foreach (var i in W.items.Values.Where(i => i.data.type is "roulette" or "blackjack" or "poker" or "videopoker" or "hilo" or "rocket" or "mines").ToList()) W.Remove(i); // en sert kuralları bile sınırın altında
             var dev = Object.FindAnyObjectByType<DevMenu>();
             dev.Toggle();
             yield return 5;
-            Click(Root.Query(className: "he-dev-btn").ToList().First(b => b.Q<Label>()?.text == "Make all games unfair" || b is TextElement { text: "Make all games unfair" }));
+            Click(Root.Query(className: "he-dev-btn").ToList().First(b => b.Q<Label>().text == "Harshest house rules"));
             dev.Toggle();
             Clear();
             for (int i = 0; i < 50 && !G.SkipNight(); i++) Clear();
