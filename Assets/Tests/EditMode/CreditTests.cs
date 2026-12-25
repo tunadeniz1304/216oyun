@@ -9,14 +9,15 @@ namespace Casino.Tests
     /// İki tıklı onayı Casino > Borç Galerisi dener.
     public class CreditTests
     {
-        Game g; Debt debt; World oldWorld, world;
+        Game g; Debt debt; World oldWorld, world; Crowd oldCrowd, crowd;
 
-        [SetUp] public void Up() => oldWorld = World.I;
+        [SetUp] public void Up() => (oldWorld, oldCrowd) = (World.I, Crowd.I);
         [TearDown] public void Down()
         {
             Game.Close(); Sim.Hold = false;
+            if (crowd) Object.DestroyImmediate(crowd.gameObject);
             if (world) Object.DestroyImmediate(world.gameObject);
-            World.I = oldWorld;
+            (World.I, Crowd.I) = (oldWorld, oldCrowd);
         }
 
         void Day() { debt = new Debt(); g = Make.Day(debt, new Shop(), new ItemShop()); }
@@ -59,7 +60,7 @@ namespace Casino.Tests
         // ---------- haciz sahnesi ----------
         [Test] public void Both_lenders_are_in_the_scene_when_they_come_together()
         {
-            world = World.I = new GameObject("TestWorld").AddComponent<World>();
+            world = World.I = new GameObject("TestWorld").AddComponent<World>(); crowd = Crowd.I = new GameObject("TestCrowd").AddComponent<Crowd>();
             world.room = new GameObject("Room").AddComponent<RoomView>(); world.room.transform.SetParent(world.transform);
             g = Game.Open(Game.FindSystems()); g.NewGame(); g.MoveIn(VenueDefs.Of(1).Make(), 1500); world.Apply(g.Venue.hall, false);
 
