@@ -285,6 +285,9 @@ namespace Casino.Tycoon
         }
 
         // ---------- haciz ----------
+        /// 60. gecenin kapanışında bekleyen haczi işletir (#669).
+        internal bool ResolveSeizure() { Forget(); return Seize(); }
+
         /// Üç taksidi kaçan borçlar için eşyalar alınır. true: bu sabah biri geldi.
         bool Seize()
         {

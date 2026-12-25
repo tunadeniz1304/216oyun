@@ -15,7 +15,7 @@ namespace Casino.Tycoon
 
         VisualElement layer, page;
         UIDocument doc;
-        bool settings, alone; // alone: ayarlar duraklat menüsünden değil, doğrudan açıldı
+        bool settings, subpage, alone; // alone: ayarlar duraklat menüsünden değil, doğrudan açıldı
         (Vector2Int, bool) seen;
 
         static Game G => Game.I;
@@ -53,10 +53,10 @@ namespace Casino.Tycoon
         {
             page?.RemoveFromHierarchy();
             page = null;
-            settings = alone = Sim.Paused = false;
+            settings = subpage = alone = Sim.Paused = false;
         }
         /// Ayarlardan bir önceki yere, menüden oyuna.
-        public void Back() { if (settings && !alone) DrawPause(); else Close(); }
+        public void Back() { if ((settings || subpage) && !alone) DrawPause(); else Close(); }
 
         VisualElement NewPage(string cls)
         {
@@ -91,13 +91,66 @@ namespace Casino.Tycoon
         // ---------- duraklat ----------
         void DrawPause()
         {
-            settings = false;
+            settings = subpage = false;
             var box = TycoonHud.Box("title-box", NewPage("ps-pause"));
             box.Add(Hud.Text("PAUSED", "ps-title"));
             Item(box, "Continue", Close, "main");
+            Item(box, "Save", () => DrawSlotPage(true));
+            Item(box, "Load", () => DrawSlotPage(false));
             Item(box, "Settings", DrawSettings);
-            Item(box, "Main menu", () => { Close(); GameRunner.I.ToMenu(); });
-            if (G.Phase is Phase.Night or Phase.Closing) box.Add(Hud.Text("If you leave now, this night starts over from the evening.", "ps-note"));
+            bool dark = G.Phase is Phase.Night or Phase.Closing;
+            if (dark)
+            {
+                Item(box, "Leave and restart night", DrawLeaveConfirm);
+                box.Add(Hud.Text("If you leave now, this night starts over from the evening.", "ps-note"));
+            }
+            else
+            {
+                Item(box, "Main menu", () =>
+                {
+                    if (GameRunner.I.TryToMenu(out var error)) return;
+                    Close();
+                    SaveUI.ShowSaveError(error, () => GameRunner.I.ToMenu(), GameRunner.I.ToMenuWithoutSaving);
+                });
+            }
+        }
+
+        void DrawSlotPage(bool saving)
+        {
+            subpage = true;
+            var host = NewPage("ps-back");
+            bool canSave = G.Phase is not (Phase.Night or Phase.Closing);
+            SaveUI.DrawSlotPicker(host, saving, canSave, DrawPause, slot =>
+            {
+                if (saving)
+                {
+                    if (GameRunner.I.SaveToSlot(slot, out var error))
+                    {
+                        Hud.I.Toast($"Saved to Slot {slot}", true);
+                        DrawSlotPage(true);
+                    }
+                    else
+                    {
+                        Close();
+                        SaveUI.ShowSaveError(error, () =>
+                        {
+                            if (GameRunner.I.SaveToSlot(slot, out var retryError)) Hud.I.Toast($"Saved to Slot {slot}", true);
+                            else Hud.I.Toast(retryError);
+                        }, () => { });
+                    }
+                }
+                else GameRunner.I.LoadSlot(slot);
+            });
+        }
+
+        void DrawLeaveConfirm()
+        {
+            subpage = true;
+            SaveUI.DrawLeaveNightConfirm(NewPage("ps-back"), G.Night, G.ClockText, Close, () =>
+            {
+                Close();
+                GameRunner.I.ToMenu();
+            });
         }
         static void Item(VisualElement box, string text, System.Action go, string cls = "")
         {

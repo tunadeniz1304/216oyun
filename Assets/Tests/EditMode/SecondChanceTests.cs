@@ -27,7 +27,13 @@ namespace Casino.Tests
             g.OnMovedIn = Saves.WriteMorning; // GameRunner.Begin gibi
             if (f == null) g.NewGame(seed); else g.Load(f);
         }
-        void Reopen() { var f = Saves.Read(out var problem); Assert.IsNull(problem); Open(f); }
+        void Reopen(bool expectBackup = false)
+        {
+            var f = Saves.ReadSlot(Saves.ActiveSlot, out var problem, out var fromBackup);
+            Assert.AreEqual(expectBackup, fromBackup);
+            if (expectBackup) StringAssert.Contains(".bak", problem); else Assert.IsNull(problem);
+            Open(f);
+        }
         void Move(int tier) { if (g.Phase == Phase.Day) g.OpenMap(); g.Set(Stat.Cash, 30000, "test"); Assert.IsTrue(g.MoveIn(VenueDefs.Of(tier).Make(), 6000)); }
         void Put(string type) { var d = Catalog.Get(type).NewData(); d.id = g.Venue.hall.nextId++; g.Venue.hall.items.Add(d); }
         int Count(string type) => g.Venue.hall.items.Count(i => i.type == type);
@@ -130,7 +136,7 @@ namespace Casino.Tests
             LoseInTheClub();
             TryAgain();
             File.WriteAllText(Saves.FilePath, "{ yarım"); // yedekte kaybedilmiş oyun var
-            Reopen();
+            Reopen(expectBackup: true);
             Assert.AreEqual(Phase.Over, g.Phase);
             Assert.IsFalse(Offered);
         }

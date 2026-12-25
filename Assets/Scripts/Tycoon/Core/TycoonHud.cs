@@ -87,7 +87,7 @@ namespace Casino.Tycoon
         public bool WindowOpen => windowOf != null;
 
         /// Menü, sayfa ya da pencere açıkken salon tuşları çalışmaz.
-        public bool Blocks => title != null || scrim != null || PauseMenu.On || Narrator.Busy;
+        public bool Blocks => title != null || scrim != null || PauseMenu.On || Narrator.Busy || SaveUI.ModalOpen;
 
         public static VisualElement Box(string cls, VisualElement parent, bool pick = false) { var e = new VisualElement { pickingMode = pick ? PickingMode.Position : PickingMode.Ignore }; foreach (var c in cls.Split(' ')) e.AddToClassList(c); parent?.Add(e); return e; }
         static void Show(VisualElement e, bool on) => e.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
@@ -202,10 +202,8 @@ namespace Casino.Tycoon
         // ---------- ana menü ----------
         public void ShowMenu()
         {
-            HideMenu(); title = Box("scrim he-title", layer, true); var box = Box("title-box", title); box.Add(Hud.Text("HOUSE EDGE", "he-logo")); box.Add(Hud.Text("A back room, three thousand dollars and a whole city.", "title-line"));
-            Label Item(string text, Action go, string cls = "") { var e = Box("menu " + cls, box, true); var l = Hud.Text(text, "menu-text"); e.Add(l); e.RegisterCallback<ClickEvent>(_ => { Sfx.Play("click"); go(); }); return l; }
-            var save = Saves.Read(out var problem); if (save != null) Item(CareerSheet.MenuLine(save), GameRunner.I.Continue, "main"); bool sure = !Saves.Exists; Label fresh = null;
-            fresh = Item("New game", () => { if (sure) { GameRunner.I.StartNew(); return; } sure = true; fresh.text = "Erase the old save? Yes"; }, save == null ? "main" : ""); Item("Settings", () => PauseMenu.I.OpenSettings()); Item("Quit", Quit); if (problem != null) box.Add(Hud.Text(problem, "he-problem")); title.Add(Hud.Text("This game is fiction and does not encourage real gambling.", "title-note"));
+            HideMenu(); title = Box("scrim he-title", layer, true);
+            SaveUI.DrawMainMenu(title, Quit);
         }
         public void HideMenu() { title?.RemoveFromHierarchy(); title = null; }
         static void Quit()

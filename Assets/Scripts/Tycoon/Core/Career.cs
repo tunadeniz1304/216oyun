@@ -215,6 +215,25 @@ namespace Casino.Tycoon
             m.Button("Career so far", () => { if (G.Phase == Phase.Day) Open(); else Hud.I.Toast("Only by day"); });
             m.Row("Try again", () => G.Core.retried ? "used" : "not used");
             m.Button("Lose to a raid", () => { if (G.Phase == Phase.Day) { m.Toggle(); G.GameOver(Police.Ending); } else Hud.I.Toast("Only by day"); });
+            m.Row("Save slot", () => $"Slot {Saves.ActiveSlot}",
+                ("1", () => Saves.ActiveSlot = 1), ("2", () => Saves.ActiveSlot = 2), ("3", () => Saves.ActiveSlot = 3));
+            m.Row("Save write error", () => Saves.FailWrite != null ? "blocked" : "normal",
+                ("Toggle", () => Saves.FailWrite = Saves.FailWrite == null ? _ => true : null));
+            m.Button("Show return summary", () => { m.Toggle(); SaveUI.ShowReturnSummary(ReturnSummary.Build(G)); });
+            m.Button($"Night {Tuning.Nights} + 3rd missed debt", () =>
+            {
+                if (G.Phase != Phase.Day) { Hud.I.Toast("Only by day"); return; }
+                JumpTo(Tuning.Nights);
+                if (G.Find<Debt>() is { } debt)
+                {
+                    if (debt.Data.shark.left == 0) debt.Borrow(Lender.Shark, debt.Offers(Lender.Shark)[0]);
+                    debt.Data.shark.misses = DebtNumbers.Misses - 1;
+                    debt.Data.shark.grace = false;
+                }
+                G.Set(Stat.Cash, 0, "Dev menu");
+                G.Save();
+                Hud.I.Toast("Skip this night to trigger night 60 seizure", true);
+            });
             foreach (Trait t in Enum.GetValues(typeof(Trait)))
             {
                 var trait = t;
@@ -252,6 +271,8 @@ namespace Casino.Tycoon
             profit = career.profit;
             title = g.Find<Goals>()?.Title ?? VenueDefs.Of(g.Venue?.tier ?? 1).title;
             reason = Reason(g.Ending);
+            if (g.Ending == Game.NightsDone && g.Find<Debt>() is { } seized && seized.TakenToday.Count > 0)
+                reason += $" Creditors took {string.Join(", ", seized.TakenToday)} to settle your debt.";
             lost = g.Ending != null && g.Ending != Game.NightsDone;
 
             (boss, words) = CareerNumbers.Boss(book?.Nature);
