@@ -72,7 +72,7 @@ namespace Casino.Tests
 
         [Test] public void Fair_tables_win_tourists_back()
         {
-            var g = Hall(3, "hilo", 1); Memory(g).tourists = GuestTuning.PullFloor; Memory(g).locals = GuestTuning.PullFloor;
+            var g = Hall(3, "hilo", 0); Memory(g).tourists = GuestTuning.PullFloor; Memory(g).locals = GuestTuning.PullFloor;
             for (int n = 0; n < 5; n++) { if (n > 0) g.NextDay(); g.SkipNight(); }
             Assert.Greater(Memory(g).tourists, .9f); Assert.Greater(Memory(g).locals, .9f);
         }
