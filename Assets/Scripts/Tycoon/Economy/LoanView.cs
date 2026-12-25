@@ -16,8 +16,8 @@ namespace Casino.Tycoon
         TycoonHud hud;
         VisualElement panel, body;
         string shown;
-        /// İkinci tıkı beklenen tefeci borcu. 0: yok.
-        int asked;
+        /// İkinci tıkı beklenen iş: kimin borcu, almak mı kapatmak mı, kaça. null: yok.
+        (Lender l, bool pay, int amount)? asked;
         readonly Dictionary<Lender, Label> clocks = new();
 
         public static void Attach(TycoonHud hud, Debt debt, Game game)
@@ -85,7 +85,7 @@ namespace Casino.Tycoon
         public void Open() => hud.Window(Title, p =>
         {
             p.AddToClassList("loan-window");
-            asked = 0;
+            asked = null;
             body = TycoonHud.Box("loan-cols", p);
             p.Add(Hud.Text($"Miss {DebtNumbers.Misses} payments in a row and they take your items.", "loan-rule"));
             Fill();
@@ -109,16 +109,17 @@ namespace Casino.Tycoon
         {
             col.Add(Hud.Text($"{Debt.Rate(l) * 100:0}% interest, paid back over {Debt.Nights(l)} nights.", "loan-line"));
             col.Add(Hud.Text(l == Lender.Bank ? $"Your limit is {Lang.Money(debt.BankLimit)}. Credit score {debt.Data.score} of 100." : "No questions asked.", "loan-line"));
+            if (l == Lender.Bank) col.Add(Hud.Text(ScoreText, "loan-line"));
             var offers = debt.Offers(l);
             if (debt.WhyNot(l, offers.Length > 0 ? offers[0] : 0) is { } why) col.Add(Hud.Text(why, "loan-why"));
             foreach (var offer in offers)
             {
                 int amount = offer;
                 var button = Hud.Btn(null, null, () => Borrow(l, amount), null, "loan-offer");
-                if (l == Lender.Shark && asked == amount)
+                if (asked == (l, false, amount))
                 {
                     button.AddToClassList("sure");
-                    button.Add(Hud.Text($"Sure? You pay back {Lang.Money(Debt.Total(l, amount))}", "loan-amount"));
+                    button.Add(Hud.Text(l == Lender.Bank ? $"Sure? Borrow {Lang.Money(amount)}" : $"Sure? You pay back {Lang.Money(Debt.Total(l, amount))}", "loan-amount"));
                 }
                 else
                 {
@@ -138,13 +139,19 @@ namespace Casino.Tycoon
             Row(col, "Payments left", loan.left.ToString());
             Row(col, "Next payment", loan.grace ? "Not tonight" : Lang.Money(loan.Instalment));
             Row(col, "Missed", $"{loan.misses} of {DebtNumbers.Misses}");
-            var button = Hud.Btn(null, $"Pay it all, {Lang.Money(loan.Due)}", () => PayOff(l), null, "loan-offer solo");
+            if (l == Lender.Bank) Row(col, "Credit score", $"{debt.Data.score} of 100");
+            bool sure = asked == (l, true, loan.Due);
+            var button = Hud.Btn(null, $"{(sure ? "Sure? Pay" : "Pay it all,")} {Lang.Money(loan.Due)}", () => PayOff(l), null, "loan-offer solo" + (sure ? " sure" : ""));
             button.EnableInClassList("off", game.Cash < loan.Due);
             col.Add(button);
             if (game.Cash < loan.Due) col.Add(Hud.Text($"{Lang.Money(loan.Due - game.Cash)} short", "loan-why"));
+            if (l == Lender.Bank) col.Add(Hud.Text(ScoreText, "loan-line"));
             if (loan.free <= 0) return;
             col.Add(clocks[l] = Hud.Text(FreeText(loan), "loan-free"));
         }
+
+        /// Kredi notunu ne değiştirir, ne işe yarar (#591).
+        public static string ScoreText => $"Each payment on time: score +{DebtNumbers.OnTime}. Each one you miss: {DebtNumbers.Missed}. A higher score raises your limit.";
 
         static string FreeText(Loan loan) => $"No interest if you pay it all in the next {Mathf.CeilToInt(loan.free)} seconds.";
 
@@ -170,21 +177,25 @@ namespace Casino.Tycoon
 
         void Borrow(Lender l, int amount)
         {
-            if (l == Lender.Shark && asked != amount && debt.WhyNot(l, amount) == null)
-            {
-                Sfx.Play("click");
-                asked = amount;
-                Fill();
-                return;
-            }
-            asked = 0;
+            if (debt.WhyNot(l, amount) == null && Ask((l, false, amount))) return;
             if (!debt.Borrow(l, amount)) { Sfx.Play("no"); return; }
             Sfx.Play("chip");
             Fill();
         }
 
+        /// İlk tık sorar, ikincisi yapar. true: şimdi soruldu. Tutar değiştiyse (faizsiz süre bitti) yeniden sorulur.
+        bool Ask((Lender, bool, int) what)
+        {
+            if (asked == what) { asked = null; return false; }
+            Sfx.Play("click");
+            asked = what;
+            Fill();
+            return true;
+        }
+
         void PayOff(Lender l)
         {
+            if (game.Cash >= debt.Of(l).Due && Ask((l, true, debt.Of(l).Due))) return;
             if (!debt.PayOff(l)) { Sfx.Play("no"); return; }
             Sfx.Play("chip");
             Fill();

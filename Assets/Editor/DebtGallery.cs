@@ -80,12 +80,30 @@ namespace Casino.EditorTools
             yield return 5;
             Click(Offers(1)[0]);
             yield return 5;
+            Check(G.Cash == 2000 && Debt.Data.shark.left > 0 && Asked(1) == "Sure? Pay $500", "kapatmak ilk tıkta sormadı: " + Asked(1));
+            Click(Offers(1)[0]);
+            yield return 5;
             Check(G.Cash == 1500 && Debt.Data.shark.left == 0, $"hemen kapatınca kasa {G.Cash}");
+            string first = Offers(0)[0].Q<Label>(className: "loan-amount").text;
             Click(Offers(0)[0]);
             yield return 5;
+            Check(G.Cash == 1500 && Debt.Data.bank.left == 0 && Asked(0) == "Sure? " + first, "banka ilk tıkta sormadı: " + Asked(0));
+            Shot("1d_bank_sure");
+            Fits(Window, "1d_bank_sure");
+            Click(Offers(0)[0]);
+            yield return 5;
+            Check(Debt.Data.bank.left == 7, "ikinci tıkta banka borcu alınmadı");
+            Click(Offers(0)[0]);
+            yield return 5;
+            Check(Asked(0)?.StartsWith("Sure? Pay ") == true, "banka borcunu kapatmak sormadı");
+            Shot("1e_pay_sure");
+            Fits(Window, "1e_pay_sure");
             Debt.Wait(60);
             yield return 5;
             Check(Window.Q(className: "loan-free") == null && G.Cash - Debt.Data.bank.Due < 1500, "dakika bitti, faiz yazmıyor");
+            Check(Asked(0) == null, "tutar değişti, soru eski tutarla kaldı");
+            Click(Offers(0)[0]);
+            yield return 5;
             Click(Offers(0)[0]);
             yield return 5;
             Check(G.Cash < 1500 && Debt.Data.bank.left == 0, $"dakikadan sonra faiz kesilmedi: {G.Cash}");
@@ -110,6 +128,8 @@ namespace Casino.EditorTools
             Check(G.Cash == 200 && Debt.Data.shark.owed == 650, $"tefeciden alınmadı: kasa {G.Cash}");
             Check(Root.Q(className: "short") == null, "eksi kasa kutusu kalkmadı");
             Click(Offers(0).ElementAtOrDefault(1));
+            yield return 5;
+            Click(Offers(0).ElementAtOrDefault(1));
             yield return Quiet;
             Check(Debt.Data.bank.left == 7, "bankadan alınmadı");
             Shot("3_loans_both");
@@ -131,6 +151,7 @@ namespace Casino.EditorTools
             Fits(Book, "5_report_missed");
             Check(Rows("Rıza’s loan") != null && Rows("Bank loan") != null && Rows("Loan interest") != null, "raporda borç satırları yok");
             Check(G.Report.notes.Any(n => n.StartsWith(Debt.MissedNote)) && Debt.Data.shark.misses == 1, "kaçan taksit yazılmadı: " + string.Join(" / ", G.Report.notes));
+            Check(G.Report.good.Contains($"Bank paid on time. Credit score {Debt.Data.score} of 100."), "ödenen taksitin notu raporda yok");
 
             // ---------- sabah Rıza'nın adamları ----------
             Click(Book.Q(className: "rp-next"));
@@ -160,6 +181,8 @@ namespace Casino.EditorTools
             yield return 10;
             Shot("6b_loans_owing");
             Fits(Window, "6b_loans_owing");
+            Click(Offers(0).FirstOrDefault());
+            yield return 5;
             Click(Offers(0).FirstOrDefault());
             yield return 10;
             Check(Debt.Data.bank.left == 0, "banka borcu kapanmadı");
@@ -246,6 +269,8 @@ namespace Casino.EditorTools
         }
 
         // ---------- yardımcılar ----------
+        /// Sütunda onay bekleyen düğmenin yazısı. null: soru yok.
+        static string Asked(int column) => Offers(column).FirstOrDefault(b => b.ClassListContains("sure"))?.Q<Label>()?.text;
         static VisualElement[] Columns() => Root.Query(className: "loan-col").ToList().ToArray();
         static VisualElement[] Offers(int column) => Columns().ElementAtOrDefault(column)?.Query(className: "loan-offer").ToList().ToArray() ?? new VisualElement[0];
         static VisualElement Choice(string text) => Root.Query(className: "ev-choice").ToList().Find(b => b.Q<Label>(className: "ev-choice-text").text.StartsWith(text)); // düğmede şans da yazabilir
