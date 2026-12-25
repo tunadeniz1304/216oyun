@@ -32,6 +32,8 @@ namespace Casino.Tycoon
         public bool retried;
         /// Son otomatik ve elle kayıt zamanı (yyyy-MM-dd HH:mm). Eski kayıtlarda boştur.
         public string autoSavedAt, manualSavedAt;
+        /// Yeni oyunda seçilir. Eski kayıtta yoktur, Harbor sayılır.
+        public Level difficulty;
         public float[] stats = new float[5];
         public VenueData venue = new();
         /// Taşınınca arkada kalan mekânlar, ilk alınandan başlayarak (Moving).

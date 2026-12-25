@@ -66,11 +66,11 @@ namespace Casino.Tycoon
         public string Ending => string.IsNullOrEmpty(Core.ending) ? null : Core.ending;
         public const string NightsDone = "nights";
 
-        public void NewGame() => NewGame(Environment.TickCount & 0x7fffffff);
+        public void NewGame(Level level = Level.Harbor) => NewGame(Environment.TickCount & 0x7fffffff, level);
         /// Aynı tohum, aynı seçimlerle hep aynı oyunu verir (denge botu, #343).
-        public void NewGame(int seed)
+        public void NewGame(int seed, Level level = Level.Harbor)
         {
-            Core = new CoreData { seed = seed, stats = new[] { Tuning.StartCash, Tuning.StartReputation, Tuning.StartHeat, Tuning.StartSatisfaction, Tuning.StartTrust } };
+            Core = new CoreData { seed = seed, difficulty = level, stats = new[] { Tuning.StartCash, Tuning.StartReputation, Tuning.StartHeat, Tuning.StartSatisfaction, Tuning.StartTrust } };
             Core.today = NewPage(1); unknown.Clear(); foreach (var s in Systems) { s.ResetData(); s.NewGame(); } Go(Phase.Map); Save();
         }
 

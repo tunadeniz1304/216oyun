@@ -99,6 +99,7 @@ namespace Casino.Tycoon
             string now = $"{goals.Title}|{game.Phase}|{game.Night}|{nothingLeft}|{lateGoal?.key}|{finalGoal?.key}|{late?.Earned}|{late?.FinalProgress}|{late?.CanShowGala}|{late?.GalaBooked}|{late?.GalaWait}|{galaFee}|{late?.IsClub}|{canAffordGala}|{late?.SellsGrand}|{late?.GalaAsked()}|{late?.GalaAsked(true)}|{Guess(late)}";
             if (check != null) foreach (var t in check.terms) now += $"|{t.need} {t.now} {t.done}";
             foreach (var g in open) now += $"|{g.key} {goals.Progress(g.key)}";
+            if (check?.demo == true) now += "|demo";
             if (now == drawn || game.Venue == null) return;
             drawn = now;
             int count = open.Count + (lateGoal != null ? 1 : 0) + (finalGoal != null ? 1 : 0);
@@ -117,7 +118,7 @@ namespace Casino.Tycoon
             {
                 var terms = TycoonHud.Box("goals-terms", panel);
                 foreach (var t in check.terms) Term(terms, t);
-                if (check.Ok) Ready(map);
+                if (check.Ok || check.DemoEnds) Ready(map, check.DemoEnds);
             }
 
             bool showGala = late != null && late.CanShowGala;
@@ -168,10 +169,12 @@ namespace Casino.Tycoon
             TycoonHud.Box("meter-fill " + (t.done ? "good" : "gold"), TycoonHud.Box("meter", box)).style.width = Length.Percent(t.progress * 100);
         }
 
-        void Ready(CityMap map)
+        void Ready(CityMap map, bool demoEnds)
         {
+            if (demoEnds) panel.Add(Hud.Text(Demo.EndTitle, "goals-ready"));
+            if (demoEnds && game.Phase != Phase.Day) return;
             if (game.Phase != Phase.Day) { panel.Add(Hud.Text("Ready. Buy it in the morning.", "goals-ready")); return; }
-            panel.Add(Hud.Btn(Ico.Door, "Buy it on the map", () => { if (!map.Open()) Sfx.Play("no"); }, null, "goals-buy"));
+            panel.Add(Hud.Btn(Ico.Door, demoEnds ? "See the map" : "Buy it on the map", () => { if (!map.Open()) Sfx.Play("no"); }, null, "goals-buy"));
         }
 
         /// gift: ödülü de yazılsın mı? Geç hedefle birlikte sütun uzamasın diye yazılmaz.
