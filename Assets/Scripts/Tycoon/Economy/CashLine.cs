@@ -83,7 +83,7 @@ namespace Casino.Tycoon
             int place = line.waiting.IndexOf(a);
             if (place == 0 && FreeWindow(at, a.Pos) is { } free) { line.waiting.RemoveAt(0); return Take(a, free); }
             var spots = Spots(at);
-            if (place >= spots.Count || G.Clock - since.GetValueOrDefault(a) > Patience || !a.StandAt(spots[place], Act.Idle, .3f, at.transform.position)) { line.waiting.Remove(a); Skipped++; return false; }
+            if (place >= spots.Count || G.Clock - since.GetValueOrDefault(a) > Patience || !a.StandAt(spots[place], Act.Look, .3f, at.transform.position)) { line.waiting.Remove(a); Skipped++; return false; }
             return true;
         }
 

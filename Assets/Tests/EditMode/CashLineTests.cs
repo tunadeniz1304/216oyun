@@ -213,7 +213,7 @@ namespace Casino.Tests
             Walk(45, () =>
             {
                 most = Mathf.Max(most, line.Waiting);
-                var still = all.Where(a => a && a.HasChips && a.StateName == "Think" && a.body.act == Act.Idle).ToList();
+                var still = all.Where(a => a && a.HasChips && a.StateName == "Think" && a.body.act == Act.Look).ToList();
                 foreach (var a in still) foreach (var b in still) if (a != b && line.Waiting > 1) close = Mathf.Min(close, Settled(a) && Settled(b) ? (a.Pos - b.Pos).magnitude : close);
             });
             Assert.That(most, Is.InRange(2, CashLine.Longest));
