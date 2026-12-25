@@ -18,7 +18,7 @@ namespace Casino.Tycoon
 
         // ---------- oyuna giriş ve çıkış ----------
         public void StartNew() => StartNewSlot(Saves.ActiveSlot);
-        public void StartNewSlot(int slot) { Saves.ActiveSlot = slot; Begin(null, false); }
+        public void StartNewSlot(int slot, Level level = Level.Harbor) { Saves.ActiveSlot = slot; Begin(null, false, level); }
         public void Continue() => ContinueSlot(Saves.ActiveSlot);
         public void ContinueSlot(int slot)
         {
@@ -51,7 +51,7 @@ namespace Casino.Tycoon
         /// Son ekrandaki "Try again": şimdiki mekânın ilk sabahından sürer, bir oyunda bir kez.
         public void TryAgain() { if (G == null || Saves.SecondChance(G.Core) is not { } f) return; Saves.UseChance(f); Begin(f, false); }
 
-        void Begin(SaveFile f, bool fromContinue)
+        void Begin(SaveFile f, bool fromContinue, Level level = Level.Harbor)
         {
             Leave(); Lang.English = true; GameMode.OldMenu = false;
             var g = Game.Open(Game.FindSystems());
@@ -60,7 +60,7 @@ namespace Casino.Tycoon
             g.OnMovedIn = Saves.WriteMorning;
             g.RoomEmpty = RoomEmpty; g.PhaseChanged += PhaseChanged;
             TycoonHud.I.BeginGame(g);
-            if (f == null) g.NewGame(); else g.Load(f);
+            if (f == null) g.NewGame(level); else g.Load(f);
             if (fromContinue && !shownReturnSummary && g.Phase is Phase.Day or Phase.Map)
             {
                 shownReturnSummary = true;

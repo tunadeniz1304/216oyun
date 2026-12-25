@@ -12,6 +12,12 @@ namespace Casino.EditorTools
         /// Deneme derlemesine kendi kendine oynayan bölümü ekler (BuildTrial). Teslim edilen derlemede yoktur.
         const string TrialDefine = "HOUSE_EDGE_TRIAL";
 
+        /// Demo derlemesi: yalnız arka oda (Demo.cs).
+        const string DemoDefine = "HOUSE_EDGE_DEMO";
+
+        [MenuItem("Casino/Windows Demo Derlemesi")]
+        static void DemoMenu() { if (Make("HouseEdge-Demo", DemoDefine)) EditorUtility.RevealInFinder(PathOf("HouseEdge-Demo")); }
+
         [MenuItem("Casino/Windows Derlemesi")]
         static void Menu() { if (Make("HouseEdge-Windows")) EditorUtility.RevealInFinder(PathOf("HouseEdge-Windows")); }
 

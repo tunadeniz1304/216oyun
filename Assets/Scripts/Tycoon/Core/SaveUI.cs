@@ -137,7 +137,7 @@ namespace Casino.Tycoon
                     : $"Slot {s.slot}  ·  Empty";
                 left.Add(Hud.Text(headText, "sv-head"));
                 if (s.HasSave)
-                    left.Add(Hud.Text($"Auto: {s.autoTime ?? "—"}   Manual: {s.manualTime ?? "—"}", "sv-time"));
+                    left.Add(Hud.Text($"{Difficulty.Of(s.file.core).name}  ·  Auto: {s.autoTime ?? "—"}  ·  Manual: {s.manualTime ?? "—"}", "sv-time"));
                 if (s.problem != null)
                     left.Add(Hud.Text(s.problem, "he-problem sv-warn"));
 
@@ -145,7 +145,7 @@ namespace Casino.Tycoon
                 if (s.HasSave)
                 {
                     AddMenuBtn(acts, CareerSheet.MenuLine(s.file), () => GameRunner.I.ContinueSlot(s.slot), "main sv-act");
-                    AddMenuBtn(acts, "New game", () => ShowNewGameConfirm(title, s, () => GameRunner.I.StartNewSlot(s.slot)), "sv-act");
+                    AddMenuBtn(acts, "New game", () => ShowNewGameConfirm(title, s, () => AskDifficulty(title, s.slot)), "sv-act");
                     AddMenuBtn(acts, "Delete", () => ShowDeleteConfirm(title, s, () =>
                     {
                         if (Saves.DeleteSlot(s.slot, out var err)) TycoonHud.I.ShowMenu();
@@ -157,8 +157,8 @@ namespace Casino.Tycoon
                     string mainCls = !anySave && s.slot == 1 ? "main sv-act" : "sv-act";
                     AddMenuBtn(acts, "New game", () =>
                     {
-                        if (s.HasAnyFile) ShowNewGameConfirm(title, s, () => GameRunner.I.StartNewSlot(s.slot));
-                        else GameRunner.I.StartNewSlot(s.slot);
+                        if (s.HasAnyFile) ShowNewGameConfirm(title, s, () => AskDifficulty(title, s.slot));
+                        else AskDifficulty(title, s.slot);
                     }, mainCls);
                     if (s.HasAnyFile)
                     {
@@ -198,6 +198,27 @@ namespace Casino.Tycoon
             var btns = TycoonHud.Box("sv-modal-btns", box);
             btns.Add(Hud.Btn(null, "Cancel", CloseOverlay, null, "on sv-cancel"));
             btns.Add(Hud.Btn(null, "Erase and start new", () => { CloseOverlay(); confirm(); }, null, "danger sv-confirm"));
+        }
+
+        /// Yeni oyunun zorluğu (#671). Eski kayıt ancak burada seçim yapılınca silinir; vazgeçen bir şey kaybetmez. Enter Harbor'ı seçer.
+        static void AskDifficulty(VisualElement host, int slot) => ShowDifficulty(host, level => GameRunner.I.StartNewSlot(slot, level));
+        public static void ShowDifficulty(VisualElement host, Action<Level> pick)
+        {
+            void Choose(Level level) { CloseOverlay(); pick(level); }
+            var box = OpenOverlay(host, "sv-modal sv-levels", () => Choose(Level.Harbor), CloseOverlay);
+            box.Add(Hud.Text("How hard?", "side-title"));
+            box.Add(Hud.Text("You start with the same cash and goals. You cannot change this later.", "sv-body"));
+            foreach (var d in Difficulty.All)
+            {
+                var row = TycoonHud.Box("sv-level" + (d.level == Level.Harbor ? " main" : ""), box, true);
+                var words = TycoonHud.Box("sv-info", row);
+                words.Add(Hud.Text(d.name, "sv-level-name"));
+                words.Add(Hud.Text(d.about, "sv-level-say"));
+                row.Add(Hud.Text(d.effect, "sv-level-effect"));
+                row.RegisterCallback<ClickEvent>(_ => { Sfx.Play("click"); Choose(d.level); });
+            }
+            var btns = TycoonHud.Box("sv-modal-btns", box);
+            btns.Add(Hud.Btn(null, "Cancel", CloseOverlay, null, "sv-cancel"));
         }
 
         public static void ShowDeleteConfirm(VisualElement host, SlotInfo info, Action confirm)
@@ -264,7 +285,7 @@ namespace Casino.Tycoon
                     : $"Slot {s.slot}{active}  ·  Empty";
                 left.Add(Hud.Text(headText, "sv-picker-head"));
                 if (s.HasSave)
-                    left.Add(Hud.Text($"Auto: {s.autoTime ?? "—"}   Manual: {s.manualTime ?? "—"}", "sv-picker-time"));
+                    left.Add(Hud.Text($"{Difficulty.Of(s.file.core).name}  ·  Auto: {s.autoTime ?? "—"}  ·  Manual: {s.manualTime ?? "—"}", "sv-picker-time"));
                 if (s.problem != null)
                     left.Add(Hud.Text(s.problem, "sv-picker-warn"));
 
