@@ -7,14 +7,14 @@
 .goals-reward { font-size: 18px; margin: 0; padding: 0; color: #5B6B7B; white-space: normal; }
 
 .goals-terms { margin-top: 4px; }
-.goals-term { margin-top: 7px; color: #2B7D4D; }
+.goals-term { margin-top: 7px; color: #26794A; }
 .goals-row { flex-direction: row; align-items: center; }
 .goals-key { font-size: 18px; margin: 0; padding: 0; flex-grow: 1; color: #3C4B5A; }
 .goals-now { font-size: 18px; margin: 0; padding: 0; color: #1F2D3B; flex-shrink: 0; }
-.goals-term.done .goals-key { margin-left: 5px; color: #2B7D4D; }
-.goals-term.done .goals-now { color: #2B7D4D; }
+.goals-term.done .goals-key { margin-left: 5px; color: #26794A; }
+.goals-term.done .goals-now { color: #26794A; }
 
-.goals-ready { font-size: 18px; margin: 10px 0 0 0; padding: 0; color: #2B7D4D; }
+.goals-ready { font-size: 18px; margin: 10px 0 0 0; padding: 0; color: #26794A; }
 .btn.goals-buy { margin: 12px 0 0 0; background-color: #26794A; border-color: #5DB982; border-bottom-color: #1D5E39; color: #FFFFFF; }
 .btn.goals-buy:hover { background-color: #2A8450; border-color: #7CCB9B; }
 .btn.goals-buy.off, .btn.goals-buy.off:hover { opacity: 1; background-color: #66758A; border-color: #A9B4BE; border-bottom-color: #4A5A6A; }
@@ -41,4 +41,4 @@
 .goal-words { margin-left: 12px; flex-grow: 1; flex-shrink: 1; }
 .goal-head { font-size: 18px; margin: 0; padding: 0; color: #8A6A2B; }
 .goal-name { font-size: 19px; margin: 0; padding: 0; color: #1F2D3B; white-space: normal; }
-.goal-gift { font-size: 18px; margin: 2px 0 0 0; padding: 0; color: #2B7D4D; white-space: normal; }
+.goal-gift { font-size: 18px; margin: 2px 0 0 0; padding: 0; color: #26794A; white-space: normal; }

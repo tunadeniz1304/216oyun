@@ -20,18 +20,17 @@
 .rooms-about { font-size: 18px; margin: 0; padding: 0; color: #3C4B5A; white-space: normal; }
 .rooms-side { width: 226px; flex-shrink: 0; padding: 12px 14px; align-items: center; justify-content: center; }
 .rooms-rent { font-size: 18px; margin: 0 0 8px 0; padding: 0; color: #3C4B5A; }
-.rooms-mine { font-size: 20px; margin: 0; padding: 5px 20px; border-radius: 9px; background-color: #2F8F58; color: #FFFFFF; }
+.rooms-mine { font-size: 20px; margin: 0; padding: 5px 20px; border-radius: 9px; background-color: #26794A; color: #FFFFFF; }
 .rooms-why { font-size: 18px; margin: 7px 0 0 0; padding: 0; color: #A32D3B; white-space: normal; -unity-text-align: upper-center; }
-.btn.rooms-buy { height: 58px; width: 200px; margin: 0; padding: 0; flex-direction: column; background-color: #2F8F58; border-color: #5DB982; border-bottom-color: #1D5E39; color: #FFFFFF; }
+.btn.rooms-buy { height: 58px; width: 200px; margin: 0; padding: 0; flex-direction: column; background-color: #26794A; border-color: #5DB982; border-bottom-color: #1D5E39; color: #FFFFFF; }
 .rooms-buy .hint-text { font-size: 20px; }
-.rooms-buy-rent { font-size: 18px; margin: 0; padding: 0; color: #E3F2E9; }
-.btn.rooms-buy.off .rooms-buy-rent { color: #EEF1F4; }
+.rooms-buy-rent { font-size: 18px; margin: 0; padding: 0; color: #FFFFFF; }
 .btn.rooms-buy.two { margin: 3px 0; }
 .rooms-own { flex-direction: row; align-items: center; }
 .btn.rooms-swap { width: 44px; height: 36px; margin: 0 0 0 8px; padding: 0; }
-.btn.rooms-buy:hover { background-color: #37A265; border-color: #7CCB9B; }
-.btn.rooms-buy.ask { background-color: #C77B1E; border-color: #E8A54E; border-bottom-color: #8A5210; }
-.btn.rooms-buy.off { opacity: 1; background-color: #8694A2; border-color: #A9B4BE; border-bottom-color: #5B6B7B; }
+.btn.rooms-buy:hover { background-color: #2A8450; border-color: #7CCB9B; }
+.btn.rooms-buy.ask { background-color: #A35F10; border-color: #E8A54E; border-bottom-color: #6E4009; }
+.btn.rooms-buy.off { opacity: 1; background-color: #66758A; border-color: #A9B4BE; border-bottom-color: #4A5A6A; }
 .rooms-note { font-size: 18px; margin: 4px 2px 0 2px; padding: 0; color: #4F6072; white-space: normal; }
 
 /* Kulüp: yedi kart iki sütunda, plan enine geniş. */
