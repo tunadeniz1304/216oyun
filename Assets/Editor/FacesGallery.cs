@@ -35,17 +35,19 @@ namespace Casino.EditorTools
             Root.style.display = DisplayStyle.None;
             var row = new GameObject("Row").transform;
             var right = Quaternion.Euler(0, IsoCamera.I.transform.eulerAngles.y, 0) * Vector3.right;
-            var shown = new Vector3(-2, 0, -W.data.room.d / 2 - 4.5f); // salonun önü: kamera salonun dışına çok açılamaz
+            // salonun ortasında ama kameraya çok yakın: bakış paralel olduğu için boyları değişmez, önlerine eşya girmez
+            var view = IsoCamera.I.transform.rotation;
+            var shown = view * Vector3.back * 12;
             for (int f = 0; f < PersonMesh.Faces.Length; f++)
                 for (int line = 0; line < 2; line++)
                 {
                     var body = new GameObject("Face" + f).AddComponent<PersonBody>();
                     body.transform.SetParent(row);
-                    body.transform.SetPositionAndRotation(shown + right * ((f - 3.5f) * .62f) + Vector3.up * (line * -.95f), Quaternion.Euler(0, IsoCamera.I.transform.eulerAngles.y + 180 + (line == 0 ? 0 : 38), 0));
+                    body.transform.SetPositionAndRotation(shown + right * ((f - 3.5f) * .62f) + view * Vector3.up * (line == 0 ? .1f : -1.35f), Quaternion.Euler(0, IsoCamera.I.transform.eulerAngles.y + 180 + (line == 0 ? 0 : 38), 0));
                     body.Init(With(f));
                     body.PoseAt(0);
                 }
-            for (var e = Near("row", shown + Vector3.up * .75f, 1.45f); e.MoveNext();) yield return e.Current;
+            for (var e = Near("row", Vector3.zero, 1.45f); e.MoveNext();) yield return e.Current;
             Object.Destroy(row.gameObject);
 
             G.Set(Stat.Reputation, 95, "Test");
@@ -91,9 +93,12 @@ namespace Casino.EditorTools
 
         static IEnumerator Near(string name, Vector3 at, float size)
         {
-            var f = IsoCamera.I.transform.forward;
-            (IsoCamera.I.target, IsoCamera.I.size) = (at - f * (at.y / f.y), size); // kamera zemindeki bir noktaya bakar
-            for (float t = Time.unscaledTime + 1.2f; Time.unscaledTime < t;) yield return 1;
+            for (float t = Time.unscaledTime + 1.6f; Time.unscaledTime < t;)
+            {
+                var f = IsoCamera.I.transform.forward; // kamera dönerken değişir
+                (IsoCamera.I.target, IsoCamera.I.size) = (at - f * (at.y / f.y), size); // kamera zemindeki bir noktaya bakar
+                yield return 1;
+            }
             PlayGallery.Shot("faces_" + name);
         }
     }
