@@ -7,7 +7,7 @@ namespace Casino.Tycoon
 {
     public static class NightMoveNumbers
     {
-        public const int Mood = 12, Seconds = 15, Heat = -4, RaiseHeat = 2;
+        public const int Mood = 12, Seconds = 15, Heat = -4, RaiseHeat = 1;
         public const float Raise = 1.5f, Quiet = .6f;
         public static int Round(int tier) => tier switch { 1 => 2, 2 => 4, _ => 6 };
     }
