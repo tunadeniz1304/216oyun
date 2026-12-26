@@ -42,6 +42,22 @@ namespace Casino.Tests
             Assert.AreNotEqual(first, Text(new BotPlayer(BotPlayer.Style(key), 6, Few).Play()));
         }
 
+        /// Bot yeni sistemleri de oynar (#696); kapatılınca oynamaz, yoksa ölçümün öncesi ve sonrası karşılaştırılamaz.
+        [Test] public void The_new_systems_are_played_and_can_be_switched_off()
+        {
+            var r = new BotPlayer(BotPlayer.Style("balanced"), 5, Few).Play();
+            Assert.Greater(r.played.Where(x => Enum.IsDefined(typeof(Poster), x.Key)).Sum(x => x.Value), 0, "afiş");
+            Assert.Greater(r.played.Where(x => Enum.IsDefined(typeof(NightMove), x.Key)).Sum(x => x.Value), 0, "hamle");
+            try
+            {
+                BotPlayer.Off.UnionWith(new[] { "parcels", "steps", "posters", "moves" });
+                r = new BotPlayer(BotPlayer.Style("balanced"), 5, Few).Play();
+                Assert.IsEmpty(r.played);
+                Assert.IsEmpty(r.grown);
+            }
+            finally { BotPlayer.Off.Clear(); }
+        }
+
         [Test] public void The_players_save_is_not_touched()
         {
             Directory.CreateDirectory(dir);
