@@ -125,7 +125,7 @@ namespace Casino.Tycoon
                 });
             }
             Row(NightMove.Round, Ico.Glass, "A round on the house", () => $"{Lang.Money(Cost)}, mood +{NightMoveNumbers.Mood} for all inside");
-            Row(NightMove.Raise, Ico.Coin, "Raise the limit", () => FormattableString.Invariant($"{NightMoveNumbers.Seconds}s bets x{NightMoveNumbers.Raise}, bigger wins too, Heat +{NightMoveNumbers.RaiseHeat}"));
+            Row(NightMove.Raise, Ico.Coin, "Raise the limit", () => FormattableString.Invariant($"{NightMoveNumbers.Seconds}s bets x{NightMoveNumbers.Raise}, wins too, Heat +{NightMoveNumbers.RaiseHeat}"));
             Row(NightMove.Quiet, Ico.Moon, "Quiet hour", () => FormattableString.Invariant($"{NightMoveNumbers.Seconds}s bets x{NightMoveNumbers.Quiet}, then Heat {NightMoveNumbers.Heat}"));
             void Draw()
             {
