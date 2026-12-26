@@ -118,7 +118,7 @@ namespace Casino.Tycoon
             float slow = PoliceNumbers.Unseen(venue.tier, G.Value(Mod.Privacy)) * G.Value(Mod.HeatGain);
             // ısı 100'deyken kavganın ısısı rapora yazılmaz, o yüzden sayacına da bakılır
             float unfair = Tenth(PoliceNumbers.UnfairPoints(PlayedEdge)); // sakin geceyi bozmaz: kavga ya da olay değil
-            bool calm = fights == G.CountOf("fights") && !report.lines.Exists(l => l.stat == Stat.Heat && !l.day && l.amount > 0);
+            bool calm = fights == G.CountOf("fights") && !report.lines.Exists(l => l.stat == Stat.Heat && !l.day && l.amount > 0 && l.why != NightMoves.Raised); // yüksek limit sakin geceyi bozmaz: düğmede yazandan çok ısı getirmesin
 
             G.Add(Stat.Heat, G.Find<OldVenues>()?.HeatTonight ?? 0, "Old venue"); // sakin gece sorulduktan sonra: onu bozmaz
             if (!G.ClosedEarly) G.Add(Stat.Heat, Tenth(PoliceNumbers.Venue[venue.tier - 1] * PoliceNumbers.Of(venue.district) * slow), "Police interest");

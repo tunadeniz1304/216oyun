@@ -7,7 +7,7 @@ namespace Casino.Tycoon
 {
     public static class NightMoveNumbers
     {
-        public const int Mood = 12, Seconds = 15, Heat = -4;
+        public const int Mood = 12, Seconds = 15, Heat = -4, RaiseHeat = 2;
         public const float Raise = 1.5f, Quiet = .6f;
         public static int Round(int tier) => tier switch { 1 => 2, 2 => 4, _ => 6 };
     }
@@ -17,6 +17,7 @@ namespace Casino.Tycoon
     /// Gece başında haklar geri gelir. Süre salonun değil gece saatinin süresidir.
     public class NightMoves : GameSystem
     {
+        public const string Raised = "Raised limit";
         readonly HashSet<NightMove> used = new();
         NightSim sim;
         float normal, until;
@@ -67,6 +68,7 @@ namespace Casino.Tycoon
                 running = move;
                 Remaining = NightMoveNumbers.Seconds;
                 until = G.Clock + Remaining;
+                if (move == NightMove.Raise) G.Add(Stat.Heat, NightMoveNumbers.RaiseHeat, Raised);
                 sim.BetMultiplier = normal * (move == NightMove.Raise ? NightMoveNumbers.Raise : NightMoveNumbers.Quiet);
             }
             return true;
@@ -123,7 +125,7 @@ namespace Casino.Tycoon
                 });
             }
             Row(NightMove.Round, Ico.Glass, "A round on the house", () => $"{Lang.Money(Cost)}, mood +{NightMoveNumbers.Mood} for all inside");
-            Row(NightMove.Raise, Ico.Coin, "Raise the limit", () => FormattableString.Invariant($"{NightMoveNumbers.Seconds}s bets x{NightMoveNumbers.Raise}, bigger wins too"));
+            Row(NightMove.Raise, Ico.Coin, "Raise the limit", () => FormattableString.Invariant($"{NightMoveNumbers.Seconds}s bets x{NightMoveNumbers.Raise}, bigger wins too, Heat +{NightMoveNumbers.RaiseHeat}"));
             Row(NightMove.Quiet, Ico.Moon, "Quiet hour", () => FormattableString.Invariant($"{NightMoveNumbers.Seconds}s bets x{NightMoveNumbers.Quiet}, then Heat {NightMoveNumbers.Heat}"));
             void Draw()
             {
