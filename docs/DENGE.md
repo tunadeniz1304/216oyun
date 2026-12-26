@@ -1,6 +1,71 @@
 # Denge ölçümü
 
-Beş bot, oyunu ekransız ama gerçek kurallarla oynadı; ölçümler 100 ya da 200 oyun, oyun başına 60 gece. İlk ayar [#343](https://github.com/tunadeniz1304/216oyun/issues/343), ikincisi [#391](https://github.com/tunadeniz1304/216oyun/issues/391), üçüncüsü [#450](https://github.com/tunadeniz1304/216oyun/issues/450), son ayar [#562](https://github.com/tunadeniz1304/216oyun/issues/562). [#652](https://github.com/tunadeniz1304/216oyun/issues/652) ölçümünden sonra [#685](https://github.com/tunadeniz1304/216oyun/issues/685), son ölçüm [#688](https://github.com/tunadeniz1304/216oyun/issues/688). Botlar erken kapatmayı, ünlü şarkıcıyı, salon genişletmeyi, kumarhanenin yeni hedeflerini, geç hedefleri ve gala gecesini de oynuyor.
+Beş bot, oyunu ekransız ama gerçek kurallarla oynadı; ölçümler 100 ya da 200 oyun, oyun başına 60 gece. İlk ayar [#343](https://github.com/tunadeniz1304/216oyun/issues/343), ikincisi [#391](https://github.com/tunadeniz1304/216oyun/issues/391), üçüncüsü [#450](https://github.com/tunadeniz1304/216oyun/issues/450), son ayar [#562](https://github.com/tunadeniz1304/216oyun/issues/562). [#652](https://github.com/tunadeniz1304/216oyun/issues/652) ölçümünden sonra [#685](https://github.com/tunadeniz1304/216oyun/issues/685), [#688](https://github.com/tunadeniz1304/216oyun/issues/688) ve son ölçüm [#696](https://github.com/tunadeniz1304/216oyun/issues/696). Botlar erken kapatmayı, ünlü şarkıcıyı, salon genişletmeyi, kumarhanenin yeni hedeflerini, geç hedefleri, gala gecesini, parselleri, oda basamaklarını, afişi ve gece hamlelerini de oynuyor.
+
+## 6. tur sonrası son ölçüm (#696)
+
+**Ölçülen sürüm:** "Önce" #688 ölçümünün sonrası (`cef79e90`), "Sonra" `0e0b1741` (26 Aralık 2026). Bot başına 100 oyun, tohumlar 0-99.
+
+Bu ölçümde **botların oynayışı da değişti**: artık parsel alıyor, oda basamağı açıyor (#684), afiş asıyor ve gece hamlelerini yapıyor (#689). "Önce" bunları hiç oynamayan bottur. Yeni sistemler kapatılınca (`-off`) dengeli bot #688'deki sonucu birebir verdi, yani aradaki fark yalnız yeni sistemlerden ve aşağıdaki ayardan gelir. Dikkatsizin "önce"si de böyle ölçüldü.
+
+### Ayardan önce ne oldu?
+
+Temkinli bot, 20 oyun, tohumlar 0-19, her seferinde tek sistem açık. Sayılar ayardan öncekidir.
+
+| Açık olan | Kumarhanede gecelik kâr | Şehrin bir numarası | Son kasa, ortanca |
+| --- | --- | --- | --- |
+| Hiçbiri | $8.496 | %75 | $63.287 |
+| Parseller | $9.543 | %75 | $66.404 |
+| Oda basamakları | $10.931 | %70 | $80.488 |
+| Afişler | $13.965 | %90 | $214.896 |
+| Gece hamleleri | $18.827 | %100 | $347.650 |
+
+Parsel ve basamak dengeyi bozmuyordu. Afiş ve hamleler bedavaya yakındı: dördü birden açıkken temkinlinin son kasası 100 oyunda $331.221 oldu (#688'de $81.770) ve hiçbir oyun baskınla bitmedi. Bu ilk ölçümlerde bot sakin saati ısı 20'yi geçince yapıyor, afişte içki fiyatının mekânla arttığını bilmiyordu; son ölçümden önce ikisi de düzeltildi.
+
+### Değişen sayılar (#696)
+
+| Sayı | Eski | Yeni | Neden |
+| --- | --- | --- | --- |
+| "Raise the limit" ısısı | 0 | +1, basınca | Bedeli yoktu, her gece basmak hep doğruydu |
+| "High table" bahsi | x1,2 | x1,1 | Dolu salonda müşteri kaybı bahis artışını karşılamıyordu |
+| "Two for one" konforu | +2 | +1 | Etkisi yarılansa da botlar gecelerin yarısından çoğunda onu asıyordu |
+
+- **Yazan bedel gerçek bedeldir:** yüksek limitin ısısı sakin geceyi bozmaz (`Heat.cs`). Bozsaydı gecenin −3'ü de gider, düğmede +1 yazarken 4 ısı gelirdi.
+- **Neden daha pahalı değil?** +2 ısıyla borçsuz temkinlinin şehrin bir numarası olması %38'e, temkinlinin son kasası $58.164'e indi: yeni araçları kullanan bot, kullanmayandan geri kaldı.
+
+### Önce ve sonra
+
+| Ölçü | Borçsuz temkinli | Temkinli | Dengeli | Açgözlü | Dikkatsiz |
+| --- | --- | --- | --- | --- | --- |
+| 2. mekâna geçen | %99, gece 24 → %100, gece 18 | %99, gece 19 → %100, gece 18 | %99, gece 20 → %100, gece 18 | %99, gece 21 → %99, gece 21 | %3 → %3 |
+| 3. mekâna geçen | %86, gece 41 → %94, gece 35 | %98, gece 35 → %97, gece 35 | %96, gece 35 → %98, gece 33 | %55, gece 57 → %39 | %0 → %0 |
+| Şehrin bir numarası olan | %50, gece 42 → %62, gece 35 | %83, gece 42 → %78, gece 35 | %75, gece 35 → %93, gece 35 | %44, gece 49 → %32, gece 56 | %0 → %0 |
+| 60 geceyi bitiren | %91 → %95 | %98 → %96 | %95 → %97 | %76 → %75 | %0 → %0 |
+| Baskınla biten | %9 → %5 | %1 → %4 | %5 → %3 | %24 → %25 | %79 → %64 |
+| Gece başına kâr, 1. mekân | $414 → $557 | $576 → $697 | $571 → $724 | $774 → $925 | $32 → $16 |
+| Gece başına kâr, 2. mekân | $2.224 → $2.755 | $2.687 → $3.042 | $2.743 → $3.622 | $6.856 → $7.528 | -$17 → -$178 |
+| Gece başına kâr, 3. mekân | $7.449 → $8.907 | $10.015 → $11.658 | $10.538 → $15.106 | $17.237 → $17.725 | - |
+| Gece başına müşteri, 2. mekân | 42 → 45 | 46 → 44 | 47 → 50 | 41 → 45 | 6 → 6 |
+| Gece başına müşteri, 3. mekân | 61 → 63 | 80 → 83 | 81 → 102 | 100 → 86 | - |
+| Salonu genişleten | %22, gece 57 → %23, gece 55 | %42, gece 53 → %37, gece 53 | %40, gece 52 → %51, gece 52 | %50, gece 53 → %25, gece 55 | - |
+| Son kasa, ortanca | $45.755 → $65.032 | $81.770 → $89.145 | $82.731 → $100.944 | $153.461 → $122.486 | $92 → $44 |
+| Sonda itibar / ısı / güven | 96 / 54 / 85 → 98 / 49 / 91 | 97 / 63 / 90 → 98 / 49 / 92 | 96 / 66 / 90 → 97 / 56 / 93 | 61 / 75 / 7 → 56 / 78 / 7 | 34 / 86 / 22 → 32 / 86 / 14 |
+
+| Oyun başına | Borçsuz temkinli | Temkinli | Dengeli | Açgözlü | Dikkatsiz |
+| --- | --- | --- | --- | --- | --- |
+| "High table" afişi | 9,4 | 6,1 | 8,4 | 2,5 | 3,1 |
+| "Two for one" afişi | 39,9 | 34,2 | 28,4 | 10,2 | 3,1 |
+| "Neighbours' night" afişi | 2,2 | 5,2 | 5,2 | 31,9 | 3,1 |
+| Limiti yükseltme | 36,2 | 34,6 | 27,4 | 28,3 | 3,5 |
+| Sakin saat | 12,3 | 13,4 | 16,0 | 11,5 | 3,5 |
+| İkram | 0,2 | 0,1 | 0,2 | 4,1 | 3,5 |
+
+- **Tutan hedefler:** borçsuz temkinli 2. mekâna 18. gecede geçiyor (15-25), oyunların %94'ünde kumarhaneye ulaşıyor (en az %80). Dengelide baskınla biten %3 (en çok %10), açgözlüde %25 (%20-35). Açgözlünün son kasası dengelininkinin 1,2 katı (1-2).
+- **#688'in bıraktığı bedeller:** borçsuz temkinlide baskınla biten %9'dan %5'e indi, şehrin bir numarası olan %50'den %62'ye çıktı. Kumarhanedeki gecelik kâr iki temkinlide de yeniden yükseldi. Borç alan temkinli iki sayıda biraz geriledi: baskınla biten %1 → %4, şehrin bir numarası olan %83 → %78.
+- **Tutmayan hedef:** dengeli bot kumarhaneye 33. gecede geçiyor, bant 35-45. Yeni araçlar oyuncuyu iki gece öne aldı.
+- **Açık kalan:** açgözlü kumarhaneye %55 yerine %39 oyunda ulaşıyor. Aynı 60 tohumda dört sistem de kapalıyken %62; basamak ve parsel, afiş ya da hamleler tek başına kapatılınca %37-42. Yani tek bir kural değil, nedeni bulunamadı.
+- **Dikkatsiz** hâlâ her oyunu kaybediyor; baskın azaldı, iflas arttı (%21 → %36).
+- **Botun sınırı:** "Two for one" iki temkinli botta gecelerin yarısından çoğunda asılıyor. Bot afişi tahminine göre seçer, tahmini de kabadır. Oyuncunun bunu fazla iyi bulup bulmadığına elle oynarken bakılmalı.
 
 ## Baskın, soygun ve kart bedelleri (#688)
 
@@ -282,19 +347,20 @@ On biri geliyor. 2.2 (takılan çark) 500 oyunun hiçbirinde çıkmadı: botlar 
 
 ## Üç zorluk (#671)
 
-Dengeli bot, zorluk başına 40 oyun, aynı tohumlar 0-39 (25 Aralık 2026). Çarpanlar `Difficulty.cs` içinde.
+Dengeli bot, zorluk başına 100 oyun, aynı tohumlar 0-99, #696'nın son sayılarıyla (26 Aralık 2026). Çarpanlar `Difficulty.cs` içinde.
 
 | | Quiet street | Harbor | Hot summer |
 | --- | --- | --- | --- |
 | Çarpanlar | ısı 0,7 | 1 | ısı 1,4, kira 1,25 |
-| 60 geceyi bitiren | 40 / 40 | 38 / 40 | 29 / 40 |
-| Baskınla biten | 0 | 2 | 10 |
-| 3. mekâna geçen, ortanca gece | 40, 31. gece | 38, 33. gece | 24, 42. gece |
-| Son kasa, ortanca | $322.780 | $129.102 | $27.518 |
+| 60 geceyi bitiren | %100 | %97 | %84 |
+| Baskınla biten | %0 | %3 | %16 |
+| 2. mekâna geçen | %100, gece 18 | %100, gece 18 | %98, gece 19 |
+| 3. mekâna geçen | %100, gece 30 | %98, gece 33 | %77, gece 43 |
+| Şehrin bir numarası olan | %100, gece 35 | %93, gece 35 | %51, gece 42 |
+| Kumarhanede gecelik kâr | $24.510 | $15.106 | $4.116 |
+| Son kasa, ortanca | $396.430 | $100.944 | $39.019 |
 
-2. mekâna üçünde de ortanca 20. gecede geçiliyor: zorluk asıl kulüpten sonra hissediliyor.
-
-Bu tablo #652'den (haksız oyun cezası ve güncel kart bedelleri) önceki kodla ölçüldü; #652'den sonra yeniden ölçülmedi. #652'nin ölçümü Harbor zorluğundadır.
+2. mekâna üçünde de aşağı yukarı aynı gecede geçiliyor: zorluk asıl kulüpten sonra hissediliyor.
 
 ## Borçsuz temkinli oyuncu ve bot ölçümü (#562)
 
@@ -451,18 +517,18 @@ Kumarhanenin yeni hedefleri, dengeli bot: 7 gece birinci kalan %69, 3 balina ağ
 
 | Hedef | Durum |
 | --- | --- |
-| Dengeli bot 2. mekâna 15-25. gecede geçer | Tutuyor: ortanca 20 (#652) |
-| Temkinli bot 2. mekâna 15-25. gecede geçer | Tutuyor: ortanca 19 (#652) |
-| Borçsuz temkinli bot 2. mekâna 15-25. gecede geçer | Tutuyor ama sınırda: ortanca 24 (#652) |
-| Dengeli bot 3. mekâna 35-45. gecede geçer | Tutuyor: ortanca 36 (#652) |
-| Dengeli oyunun en çok %10'u baskınla biter | Tutuyor: %1 (1./2./3. mekân: %0/%0/%1, #652) |
-| Açgözlünün son kasası (ortanca) dengelininkinin 1-2 katı | Tutuyor: 1,6 katı, $151.333 ve $95.406 (#652) |
-| Açgözlünün %20-35'i baskınla biter | Tutuyor: %24 (#652) |
-| Dengeli botun son kasası eskisinden belirgin az | **Artık tutmuyor:** ortanca $95.406 (#652); hedef yazılırken $82.551 idi. #652 ayarından önce de $95.297 idi, artış 5. turun işlerinden geliyor |
-| Son 15 gecede geç hedefler açılıyor ve bitiyor | Tutuyor: Dengeli'de %91 açılıp %76 bitiyor (oyun başına toplam 3,2); borçsuz temkinli %81 / %37, Temkinli %99 / %72, Açgözlü %70 / %67 |
-| Son 15 gecede gala gecesi yapılıyor | Tutuyor: Dengeli'nin %40'ı gala yapıyor (oyun başına 0,8); Açgözlü %69 (1,7), Temkinli %18 (0,3), borçsuz temkinli %4 (0,1) |
-| Dikkatsiz bot çoğunlukla kaybeder | Tutuyor: 60 geceyi bitiren %2, %77'si baskınla, %21'i iflasla biter |
-| Temkinli bot nadiren kaybeder | Tutuyor: Temkinli'nin %6'sı baskınla biter, iflas %0; borçsuz temkinli %14 baskın, %0 iflas |
+| Dengeli bot 2. mekâna 15-25. gecede geçer | Tutuyor: ortanca 18 (#696) |
+| Temkinli bot 2. mekâna 15-25. gecede geçer | Tutuyor: ortanca 18 (#696) |
+| Borçsuz temkinli bot 2. mekâna 15-25. gecede geçer | Tutuyor: ortanca 18 (#696) |
+| Dengeli bot 3. mekâna 35-45. gecede geçer | **İki gece erken:** ortanca 33 (#696); #688'de 35 idi |
+| Dengeli oyunun en çok %10'u baskınla biter | Tutuyor: %3 (#696) |
+| Açgözlünün son kasası (ortanca) dengelininkinin 1-2 katı | Tutuyor: 1,2 katı, $122.486 ve $100.944 (#696) |
+| Açgözlünün %20-35'i baskınla biter | Tutuyor: %25 (#696) |
+| Dengeli botun son kasası eskisinden belirgin az | **Tutmuyor:** ortanca $100.944 (#696); #652'de $95.406, #688'de $82.731, hedef yazılırken $82.551 idi |
+| Son 15 gecede geç hedefler açılıyor ve bitiyor | Tutuyor (#696): Dengeli'de %98 açılıp %97 bitiyor (oyun başına toplam 11,4); borçsuz temkinli %98 / %88, Temkinli %99 / %96, Açgözlü %77 / %77 |
+| Son 15 gecede gala gecesi yapılıyor | Tutuyor (#696): Dengeli'nin %77'si gala yapıyor (oyun başına 1,6); Açgözlü %77 (2,6), Temkinli %68 (1,2), borçsuz temkinli %61 (1,0) |
+| Dikkatsiz bot çoğunlukla kaybeder | Tutuyor (#696): 60 geceyi bitiren %0, %64'ü baskınla, %36'sı iflasla biter |
+| Temkinli bot nadiren kaybeder | Tutuyor (#696): Temkinli'nin %4'ü, borçsuz temkinlinin %5'i baskınla biter, iflas %0 |
 | Tek kazanan yol olmasın | Tutuyor: hiçbir mekânda tek masa türü karışık salonu açıkça geçmiyor, aşağıda |
 
 **60 geceyi elle oynama daha yapılmadı.** Yukarıdakilerin hepsi bot sonucudur.
@@ -606,6 +672,7 @@ Sayılar her sistemin kendi dosyasındadır, ortak bir dosya yoktur (`Assets/Scr
 | Dikkatsiz | Kartı okumadan seçer, rastgele alır, tefeciden borçlanır, gece ikonlarının çoğunu kaçırır |
 
 - Bot yalnız oyuncunun yapabildiklerini yapar: mekân, oda, eşya, personel, tadilat, ev avantajı, borç, tamir ve bütün kartlar. Yeni oyun, eşya, oda, mekân ve kartı oyunun tablolarından kendisi görür; kart seçimi `CareerNumbers.Choices` tablosundaki huya bakar.
+- Yeni sistemler (#696): afişi o günkü tahminine göre seçer. Kasası yetiyorsa ve ısı erken kapatma sınırının 15 altındaysa limiti yükseltir, sınıra yaklaşınca sakin saat yapar. Parseli yer bulamayan masanın kazancına, basamağı etkisinin kirasına göre alır; kumarhanede boşta para varsa ikisini de alır.
 - Aynı tohum hep aynı oyunu verir. Oyuncunun kaydına ve ayarlarına yazmaz.
 - **Gerçekten farkı:** salonda yürüme yoktur, personel işe hemen yetişir. Devriyenin geçişi sokak kurallarıyla taklit edilir. Süs seçimi kabadır (türünden en çok iki tane). Sonuçlar elle oynanarak doğrulanmadı.
 
@@ -618,5 +685,6 @@ Unity.exe -batchmode -nographics -quit -projectPath . -executeMethod Casino.Edit
 ```
 
 - `-bot careful,nodebt,balanced,greedy,careless`, `-runs 200`, `-first 0` (ilk tohum), `-only barbut` (1. mekânda tek masa türü), `-at 3` (oyun o mekânda başlar, `-only` orada geçerli olur), `-nights 20`, `-diary` (tek oyunun gece gece defteri).
-- Sonuç `Builds/denge/` klasörüne yazılır, depoya girmez. 20 oyun bot başına en çok bir buçuk dakika; 200 oyunun tamamı yaklaşık 30 dakika sürer (dengeli tek başına 13-18). Bir sayıyı denerken `-runs 20` yeter.
+- `-level QuietStreet` ya da `HotSummer` (zorluk), `-off parcels,steps,posters,moves` (botun oynamayacağı yeni sistemler; tek hamle için `round`, `raise`, `quiet`), `-to _ek` (sonuç dosyasının adına ek).
+- Sonuç `Builds/denge/` klasörüne yazılır, depoya girmez. Yeni sistemlerle 20 oyun bot başına 2-4 dakika, 100 oyun 8-21 dakika sürer (iki Unity yan yana çalışırken). Bir sayıyı denerken `-runs 20` yeter.
 - Bot `Assets/Editor/BalanceBot.cs`, eşya yerleştirmesi `BotHall.cs`, tablo `BalanceReport.cs`.
