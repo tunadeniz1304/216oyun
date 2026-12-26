@@ -95,6 +95,18 @@ namespace Casino.Tests
             Assert.IsNull(moves.WhyNot(NightMove.Quiet));
         }
 
+        /// Bedava değildir (#696): basınca ısı gelir, gece raporu nedenini yazar.
+        [Test] public void Raising_the_limit_heats_at_once()
+        {
+            Start();
+            g.OpenNight();
+            Run(10);
+            float heat = g.Get(Stat.Heat);
+            Assert.IsTrue(moves.Use(NightMove.Raise));
+            Assert.AreEqual(heat + NightMoveNumbers.RaiseHeat, g.Get(Stat.Heat), .001f);
+            Assert.AreEqual(NightMoveNumbers.RaiseHeat, g.Core.today.lines.Where(l => l.stat == Stat.Heat && l.why == NightMoves.Raised).Sum(l => l.amount), .001f);
+        }
+
         [TestCase(30, true)] [TestCase(70, false)]
         public void Quiet_hour_cools_the_heat_only_when_it_is_over(float from, bool cools)
         {
@@ -157,7 +169,7 @@ namespace Casino.Tests
             float demand = g.Value(Mod.Demand);
             Assert.IsTrue(poster.Pick(Poster.High));
             Assert.AreEqual(demand * .85f, g.Value(Mod.Demand), .001f);
-            Assert.AreEqual(1.2f, g.Value(NightPoster.Bets), .001f);
+            Assert.AreEqual(1.1f, g.Value(NightPoster.Bets), .001f);
             Assert.AreEqual(1.15f, g.Value(Mod.HeatGain), .001f);
             Assert.IsTrue(poster.Pick(Poster.None));
             Assert.AreEqual(demand, g.Value(Mod.Demand), .001f);
@@ -175,7 +187,7 @@ namespace Casino.Tests
             Assert.AreEqual(1, poster.Strength(Poster.High));
             float comfort = g.Value(Mod.Comfort);
             poster.Pick(Poster.Two);
-            Assert.AreEqual(comfort + 1, g.Value(Mod.Comfort), .001f);
+            Assert.AreEqual(comfort + .5f, g.Value(Mod.Comfort), .001f);
             Assert.AreEqual(.8f, g.Value(Mod.DrinkIncome), .001f);
             StringAssert.Contains("Drink income x0.8", poster.Tags(Poster.Two));
             Night(Poster.Two);
@@ -207,11 +219,11 @@ namespace Casino.Tests
             Start();
             poster.Pick(Poster.High);
             g.OpenNight();
-            Assert.AreEqual(1.2f, shift.Sim.BetMultiplier, .001f);
+            Assert.AreEqual(1.1f, shift.Sim.BetMultiplier, .001f);
             moves.Use(NightMove.Raise);
-            Assert.AreEqual(1.8f, shift.Sim.BetMultiplier, .001f);
+            Assert.AreEqual(1.65f, shift.Sim.BetMultiplier, .001f);
             Run(NightMoveNumbers.Seconds + .2f);
-            Assert.AreEqual(1.2f, shift.Sim.BetMultiplier, .001f);
+            Assert.AreEqual(1.1f, shift.Sim.BetMultiplier, .001f);
         }
 
         [Test] public void The_poster_is_saved_and_a_new_venue_starts_clean()

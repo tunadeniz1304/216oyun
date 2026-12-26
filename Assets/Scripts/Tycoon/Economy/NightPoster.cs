@@ -14,8 +14,8 @@ namespace Casino.Tycoon
         {
             Array.Empty<(Mod, string, float)>(),
             new[] { (Guests.PullOf(GuestType.Local), "Locals", Pull), (Mod.Demand, "Demand", 1.15f), (NightPoster.Bets, "Bets", .9f) },
-            new[] { (Guests.PullOf(GuestType.Gambler), "Gamblers", Pull), (Mod.Demand, "Demand", .85f), (NightPoster.Bets, "Bets", 1.2f), (Mod.HeatGain, "Heat gain", 1.15f) },
-            new[] { (Mod.Demand, "Demand", 1.1f), (Mod.Comfort, "Comfort", 2f), (Mod.DrinkIncome, "Drink income", .6f) }
+            new[] { (Guests.PullOf(GuestType.Gambler), "Gamblers", Pull), (Mod.Demand, "Demand", .85f), (NightPoster.Bets, "Bets", 1.1f), (Mod.HeatGain, "Heat gain", 1.15f) },
+            new[] { (Mod.Demand, "Demand", 1.1f), (Mod.Comfort, "Comfort", 1f), (Mod.DrinkIncome, "Drink income", .6f) }
         };
     }
 

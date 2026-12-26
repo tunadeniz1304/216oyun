@@ -12,7 +12,7 @@ using Debug = UnityEngine.Debug;
 namespace Casino.EditorTools
 {
     /// Denge ölçümü (#343): dört bot 200'er oyun oynar, tablo Builds/denge klasörüne yazılır. Sonuçlar ve nasıl çalıştırılacağı docs/DENGE.md.
-    /// Komut satırı: -executeMethod Casino.EditorTools.BalanceReport.Batch [-bot balanced] [-runs 200] [-first 0] [-only barbut] [-at 1: başladığı ve -only'nin geçerli olduğu mekân] [-nights 60] [-diary: tek oyunun gece gece defteri]
+    /// Komut satırı: -executeMethod Casino.EditorTools.BalanceReport.Batch [-bot balanced] [-runs 200] [-first 0] [-only barbut] [-at 1: başladığı ve -only'nin geçerli olduğu mekân] [-nights 60] [-diary: tek oyunun gece gece defteri] [-level HotSummer] [-off parcels,steps,posters,moves: botun oynamayacağı sistemler] [-to ad: sonuç dosyasının eki]
     public static class BalanceReport
     {
         public const int Runs = 200;
@@ -46,32 +46,35 @@ namespace Casino.EditorTools
             string Arg(string name, string none) => Array.IndexOf(args, name) is var i and >= 0 && i + 1 < args.Length ? args[i + 1] : none;
             int runs = int.Parse(Arg("-runs", Runs.ToString())), first = int.Parse(Arg("-first", "0"));
             int at = int.Parse(Arg("-at", "1")), nights = int.Parse(Arg("-nights", Tuning.Nights.ToString()));
-            string bot = Arg("-bot", null), only = Arg("-only", null);
+            string bot = Arg("-bot", null), only = Arg("-only", null), to = Arg("-to", "");
+            var level = (Level)Enum.Parse(typeof(Level), Arg("-level", nameof(Level.Harbor)));
+            BotPlayer.Off.Clear();
+            BotPlayer.Off.UnionWith(Arg("-off", "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
             foreach (var s in BotPlayer.Styles)
             {
                 if (bot != null && !bot.Split(',').Contains(s.key)) continue;
                 if (Array.IndexOf(args, "-diary") >= 0)
                 {
-                    var player = new BotPlayer(s, first, nights, only) { diary = new StringBuilder() }.StartAt(at);
+                    var player = new BotPlayer(s, first, nights, only) { diary = new StringBuilder(), level = level }.StartAt(at);
                     player.Play();
-                    Write($"{s.key}_{first}.txt", player.diary + $"gündüz {player.dayTime.Elapsed.TotalSeconds:0.0} sn (yer arama {player.findTime.Elapsed.TotalSeconds:0.0}), gece {player.nightTime.Elapsed.TotalSeconds:0.0} sn");
+                    Write($"{s.key}_{first}{to}.txt", player.diary + $"gündüz {player.dayTime.Elapsed.TotalSeconds:0.0} sn (yer arama {player.findTime.Elapsed.TotalSeconds:0.0}), gece {player.nightTime.Elapsed.TotalSeconds:0.0} sn");
                     continue;
                 }
                 var time = Stopwatch.StartNew();
                 var cards = new CardTally();
-                var list = Play(s, runs, first, only, null, at, nights, cards);
-                Write($"{s.key}{(only == null ? "" : "_" + only)}{(at == 1 ? "" : "_" + at)}.md", Table(s, list) + "\n" + cards.Table() + $"\nSüre: {time.Elapsed.TotalSeconds:0} sn\n");
+                var list = Play(s, runs, first, only, null, at, nights, cards, level);
+                Write($"{s.key}{(only == null ? "" : "_" + only)}{(at == 1 ? "" : "_" + at)}{(level == Level.Harbor ? "" : "_" + level)}{to}.md", Table(s, list) + "\n" + cards.Table() + $"\nSüre: {time.Elapsed.TotalSeconds:0} sn\n");
             }
         }
 
         /// Tohumlar first'ten başlar, hep aynıdır. step true dönerse yarıda kesilir ve null döner.
-        public static List<BotResult> Play(BotStyle style, int runs, int first = 0, string only = null, Func<int, bool> step = null, int at = 1, int nights = Tuning.Nights, CardTally cards = null)
+        public static List<BotResult> Play(BotStyle style, int runs, int first = 0, string only = null, Func<int, bool> step = null, int at = 1, int nights = Tuning.Nights, CardTally cards = null, Level level = Level.Harbor)
         {
             var list = new List<BotResult>();
             for (int i = 0; i < runs; i++)
             {
                 if (step?.Invoke(i) == true) return null;
-                var player = new BotPlayer(style, first + i, nights, only).StartAt(at);
+                var player = new BotPlayer(style, first + i, nights, only) { level = level }.StartAt(at);
                 if (cards != null) player.begin += cards.Watch;
                 list.Add(player.Play());
             }
@@ -140,6 +143,10 @@ namespace Casino.EditorTools
                 Row("Salonu genişleten", Share(wide.Count, n) + (wide.Count > 0 ? $", ortanca gece {N(Pick(wide, .5))}" : ""));
                 foreach (var key in new[] { Goals.StayFirst, Goals.ThreeWhales, Goals.EveryRoom }) Row("Hedef: " + Goals.Of(key).text, Share(all.Count(r => r.goals.Contains(key)), n));
             }
+            foreach (var key in all.SelectMany(r => r.grown.Keys).Distinct().OrderBy(k => k, StringComparer.Ordinal))
+                Row($"{key[0]}. mekânda {key[2..]}", $"{Share(all.Count(r => r.grown.ContainsKey(key)), n)}, ortanca gece {N(Pick(all.Where(r => r.grown.ContainsKey(key)).Select(r => r.grown[key]), .5))}");
+            foreach (var key in all.SelectMany(r => r.played.Keys).Distinct().OrderBy(k => k, StringComparer.Ordinal))
+                Row($"Oyun başına {key}", all.Average(r => r.played.GetValueOrDefault(key)).ToString("0.0", us));
             Row("Son kasa, ortanca (%10-%90)", $"${N(Pick(all.Select(r => r.cash), .5))} (${N(Pick(all.Select(r => r.cash), .1))} - ${N(Pick(all.Select(r => r.cash), .9))})");
             Row("Bittiği gece, ortanca", N(Pick(all.Select(r => r.nights), .5)));
             Row("Sonda itibar / ısı / güven", $"{all.Average(r => r.reputation):0} / {all.Average(r => r.heat):0} / {all.Average(r => r.trust):0}");

@@ -71,6 +71,10 @@ namespace Casino.EditorTools
         /// Gala gecesi, gala giriş geliri, toplam geç hedef adımı, son 15 gecedeki geç hedef/gala sayıları ve son 15 gecede geç hedef açılıp açılmadığı.
         public int galas, galaCover, lateSteps, lateLast15, galasLast15;
         public bool lateActive;
+        /// Alınan parsel ve oda basamakları, "basamak/ad" başına alındığı gece (#696).
+        public Dictionary<string, int> grown = new();
+        /// Afiş asılan geceler ve gece hamleleri, ad başına kaç kez.
+        public Dictionary<string, int> played = new();
         public bool Finished => ending == Game.NightsDone;
         public int Profit => profit.Sum();
     }
@@ -88,6 +92,11 @@ namespace Casino.EditorTools
             new() { key = "careless", name = "Dikkatsiz", payback = 1000, edge = 1, attention = .3f, cardShare = 1, loans = true, shark = true, random = true },
         };
         public static BotStyle Style(string key) => Array.Find(Styles, s => s.key == key);
+
+        /// Botun oynamayacağı yeni sistemler: "parcels", "steps", "posters", "moves"; tek hamle için "round", "raise", "quiet". Hepsi kapalıyken bot #688 ölçümündeki gibi oynar.
+        public static readonly HashSet<string> Off = new();
+        /// Oyunun zorluğu.
+        public Level level = Level.Harbor;
 
         const float Dt = NightSim.Step;
         readonly BotStyle style; readonly int seed, last; readonly System.Random mind;
@@ -116,7 +125,7 @@ namespace Casino.EditorTools
             try
             {
                 g = Game.Open(Game.FindSystems());
-                g.NewGame(seed);
+                g.NewGame(seed, level);
                 (staff, events, costs, map) = (g.Find<Staff>(), g.Find<Tycoon.Events>(), g.Find<Costs>(), g.Find<CityMap>());
                 result.seed = seed;
                 if (!map.Buy(VenueDefs.Of(1))) throw new InvalidOperationException("ilk mekân alınamadı");
@@ -194,7 +203,7 @@ namespace Casino.EditorTools
 
         bool Night()
         {
-            seen.Clear(); counted.Clear(); patrols.Clear(); darkUntil = -1;
+            seen.Clear(); counted.Clear(); patrols.Clear(); darkUntil = -1; tried.Clear();
             if (!g.OpenNight()) throw new InvalidOperationException($"gece {g.Night} açılmadı: {g.WhyClosed()}");
             var patrol = g.Find<Patrol>();
             foreach (var (at, cop) in patrol.Plan) if (cop) patrols.Add(at);
@@ -204,7 +213,7 @@ namespace Casino.EditorTools
             {
                 if (i > 2000) throw new InvalidOperationException("gece bitmiyor");
                 Cards();
-                if (g.Phase == Phase.Night) { Icons(); Street(patrol); Early(); }
+                if (g.Phase == Phase.Night) { Icons(); Street(patrol); Moves(sim); Early(); }
                 g.Tick(Dt);
             }
             if (g.Phase != Phase.Report) return false;
@@ -238,6 +247,26 @@ namespace Casino.EditorTools
             }
             return true;
         }
+
+        /// Isı erken kapatma sınırına bu kadar yaklaşınca limit yükselmez, sakin saat başlar.
+        const float Near = 15;
+        readonly HashSet<NightMove> tried = new();
+        /// Gece hamleleri (#689), saniyesi gelince: salon doluyken bahis yükselir, sonra ısı yüksekse sakin saat. Süren hamle kapanıştan önce biter.
+        void Moves(NightSim sim)
+        {
+            if (Off.Contains("moves")) return;
+            var moves = g.Find<NightMoves>();
+            void Use(NightMove move, float from, Func<bool> wanted)
+            {
+                if (Off.Contains(move.ToString().ToLowerInvariant()) || g.Clock < from || g.Clock > from + 8 || tried.Contains(move) || moves.WhyNot(move) != null) return;
+                tried.Add(move);
+                if ((style.random ? Chance(.3f) : wanted() && Chance(style.attention)) && moves.Use(move)) Played(move.ToString());
+            }
+            Use(NightMove.Raise, 32, () => g.Cash >= Kept && g.Get(Stat.Heat) < style.closeHeat - Near); // büyük kazanç da büyür: kasa yetmeli; ısı getirir
+            Use(NightMove.Round, 40, () => g.Get(Stat.Satisfaction) < 60 && moves.Cost * 10 < g.Cash - Kept);
+            Use(NightMove.Quiet, 50, () => g.Get(Stat.Heat) >= style.closeHeat - Near); // geliri keser: yalnız kapatma sınırına yaklaşınca
+        }
+        void Played(string what) => result.played[what] = result.played.GetValueOrDefault(what) + 1;
 
         /// Isı yüksekse kapıları son anda kapatır: gelirin çoğu gelmiş olur, mekânın ısısı yine eklenmez. Parası ödenmiş gösteri yarıda kesilmez.
         void Early()
@@ -307,6 +336,28 @@ namespace Casino.EditorTools
             if (galaFirst && style.star > 0 && canGala) late.BookGala(grand);
             if (style.star > 0 && late?.GalaBooked != true && star.WhyNot() == null && StarNumbers.Fee <= (g.Cash - Reserve) * style.star) star.Book();
             if (!galaFirst && style.star > 0 && !star.Booked && canGala) late.BookGala(grand);
+            Hang();
+        }
+
+        /// Gecenin afişi (#689): her biri asılıp tahmine sorulur, en çok kazandıran kalır. Üst üste asılanın zayıflaması tahminin içindedir.
+        void Hang()
+        {
+            if (Off.Contains("posters")) return;
+            var wall = g.Find<NightPoster>();
+            if (style.random) { var any = (Poster)mind.Next(4); if (wall.Pick(any) && any != Poster.None) Played(any.ToString()); return; }
+            drinkPrice = NightNumbers.DrinkPrice(Tier);
+            var best = Poster.None; float most = float.MinValue, calm = g.Value(Mod.HeatGain), comfort = g.Value(Mod.Comfort);
+            foreach (Poster p in Enum.GetValues(typeof(Poster)))
+            {
+                if (!wall.Pick(p)) break;
+                bets = g.Value(NightPoster.Bets);
+                Look();
+                float worth = now + (g.Value(Mod.Comfort) - comfort) * Comfort;
+                if (g.Value(Mod.HeatGain) > calm && g.Get(Stat.Heat) >= style.heatWorry) continue; // ısı yüksekken ısıtanı asmaz
+                if (worth > most) (best, most) = (p, worth);
+            }
+            (bets, drinkPrice) = (1, 1);
+            if (wall.Pick(best) && best != Poster.None) Played(best.ToString());
         }
 
         /// Kasa ekside: önce banka, olmazsa satış.
@@ -542,6 +593,10 @@ namespace Casino.EditorTools
 
         /// Bugünkü hâl: alışveriş listesi kurulurken bir kere sorulur.
         NightPlan plan; float appealNow, demandNow, budgetNow, now;
+        /// Afişin bahislere katı; yalnız afiş seçilirken 1'den başka.
+        float bets = 1;
+        /// İçkinin mekândaki fiyatı; yalnız afiş ve oda basamağı tartılırken 1'den başka. Alışveriş hesabı eski ölçümlerle aynı kalsın diye bunu bilmez.
+        float drinkPrice = 1;
         void Look()
         {
             plan = g.Find<NightShift>().Plan();
@@ -561,8 +616,8 @@ namespace Casino.EditorTools
             // yer ile çekicilik birbirini bekler: şimdilik işe yaramayan fazlalığa da pay verilmezse bot ikisini de hiç büyütmez
             int least = Mathf.Min(want, room);
             float guests = least + Ahead * (Mathf.Min(Mathf.Max(want, room), least * 1.5f) - least);
-            float drinks = bar || p.bar ? 1.2f * (NightNumbers.DrinkMin + NightNumbers.DrinkMax) / 2 * (bar ? 1.3f : p.drinkTimes) : 0;
-            return guests * (each / seats + drinks);
+            float drinks = bar || p.bar ? 1.2f * (NightNumbers.DrinkMin + NightNumbers.DrinkMax) / 2 * (bar ? 1.3f : p.drinkTimes) * drinkPrice : 0;
+            return guests * (each * bets / seats + drinks);
         }
         static int Seats(ItemData d) => Catalog.Build(d).seats.Count(s => s.kind is SeatKind.Table or SeatKind.Slot);
 
@@ -618,6 +673,7 @@ namespace Casino.EditorTools
         {
             var list = new List<Deal>();
             Look();
+            (tableWaits, machineWaits) = (default, default);
             foreach (var game in HouseEdge.Games)
             {
                 var def = Catalog.Get(game.key);
@@ -627,7 +683,14 @@ namespace Casino.EditorTools
                 // makine odası varsa makine önce oraya
                 RoomKind? room = Rooms.Owned.Find(r => r.games == RoomGames.Machines)?.kind;
                 if (HouseEdge.NeedsDealer(d.type) || room != null && !Fits(d, room)) room = null;
-                if (room == null && !Fits(d)) { Swap(list, d); continue; }
+                if (room == null && !Fits(d))
+                {
+                    float more = Income(plan, 0, d) - now - (HouseEdge.NeedsDealer(d.type) ? StaffTuning.Wage(Role.Dealer, 3, Tier) : 0) - ItemStats.Nightly(d);
+                    if (more > tableWaits.gain) tableWaits = (more, ItemStats.Price(d));
+                    if (Renovation.IsMachine(d.type) && more > machineWaits.gain) machineWaits = (more, ItemStats.Price(d));
+                    Swap(list, d);
+                    continue;
+                }
                 float wage = HouseEdge.NeedsDealer(d.type) ? StaffTuning.Wage(Role.Dealer, 3, Tier) : 0;
                 float gain = Income(plan, 0, d) - now - wage - ItemStats.Nightly(d);
                 // salonda olmayan oyun merak uyandırır: oyuncu aynı masadan dördüncüyü değil, yenisini dener
@@ -636,6 +699,9 @@ namespace Casino.EditorTools
             }
             return list;
         }
+
+        /// Yer bulamayan en iyi oyun ve en iyi makine: gecede katacağı ve fiyatı. Parselin değeri buradan çıkar.
+        (float gain, int price) tableWaits, machineWaits;
 
         /// Salon dolu: en az kazandıran oyun satılır, yerine d konur.
         void Swap(List<Deal> list, ItemData d)
@@ -672,6 +738,8 @@ namespace Casino.EditorTools
             foreach (var r in Rooms.OnSale) Room(list, r);
             Furnish(list);
             Spare(list);
+            foreach (var p in Rooms.Parcels) Parcel(list, p);
+            foreach (var r in Rooms.Owned) Step(list, r);
             return list;
         }
 
@@ -707,6 +775,67 @@ namespace Casino.EditorTools
         }
         /// Son mekânda bu bedel boştaki paranın yanında küçük mü?
         bool Rich(int price) => style.grows && Next == null && price * 5 < g.Cash - Reserve;
+
+        /// Parsel (#684): açılan yere sığacak iki masanın, derin odada bir makinenin kazancı kirasını geçiyorsa. Kumarhanede boşta para varsa da alınır.
+        void Parcel(List<Deal> list, ParcelDef p)
+        {
+            var rooms = g.Find<Rooms>();
+            if (Off.Contains("parcels") || rooms.WhyNot(p.kind) is { } why && !why.EndsWith("short")) return;
+            bool shop = p.kind == Tycoon.Parcel.Shop;
+            var waits = shop ? tableWaits : Rooms.Has(RoomKind.SlotHall) ? machineWaits : default;
+            int price = Rooms.PriceOf(p, Tier), tier = Tier;
+            bool must = !shop && Rich(price); // kumarhanede komşu dükkânı Spare alır
+            if (waits.gain <= 0 && !must && !style.random) return;
+            list.Add(new Deal
+            {
+                price = price + waits.price, gain = waits.gain * (shop ? 2 : 1) - Rooms.RentOf(p, Tier), must = must,
+                buy = () =>
+                {
+                    if (!rooms.Buy(p.kind)) return false;
+                    Forget();
+                    result.grown[$"{tier}/{p.name}"] = g.Night;
+                    if (shop && tier == 3) result.wider = g.Night;
+                    return true;
+                },
+            });
+        }
+
+        /// Odanın sıradaki basamağı (#684): kazancı kirasını geçiyorsa; güvenlik basamağı ısı yükselince; hepsi kumarhanede boşta para varsa.
+        void Step(List<Deal> list, RoomDef r)
+        {
+            var rooms = g.Find<Rooms>();
+            if (Off.Contains("steps") || Rooms.NextStep(r.kind) is not { } step || rooms.WhyNotStep(r.kind) is { } why && !why.EndsWith("short")) return;
+            float gain = -Rooms.StepRentOf(r.kind), appeal = 0, demand = 1;
+            foreach (var (mod, add, times) in step.gives)
+                if (mod == Mod.Appeal) appeal += add;
+                else if (mod == Mod.Demand) demand *= times;
+                else if (mod == Mod.Comfort) gain += add * Comfort;
+                else if (mod == Mod.DrinkIncome) gain += DrinksNow() * (times - 1);
+                else if (mod == VipRoom.Guests && plan.tables.Find(t => t.vip) is { } table)
+                {
+                    var t = NightNumbers.Of(GuestType.Gambler);
+                    gain += add * PerGuest(table.type, table.edge, (t.minBudget + t.maxBudget) / 2f * t.risk * Pocket * NightNumbers.VipPocket);
+                }
+            if (appeal > 0 || demand != 1) gain += Income(plan, appeal, times: demand) - now;
+            int price = Rooms.StepPriceOf(r.kind), tier = Tier, to = Rooms.LevelOf(r.kind) + 1;
+            bool safety = r.kind is RoomKind.Vault or RoomKind.SecretEntrance && !style.random && g.Get(Stat.Heat) >= style.heatWorry && price * 5 < g.Cash - Reserve;
+            list.Add(new Deal
+            {
+                price = price, gain = gain, must = safety || Rich(price),
+                buy = () => { if (!rooms.BuyStep(r.kind)) return false; result.grown[$"{tier}/{r.name} {to}"] = g.Night; return true; },
+            });
+        }
+        /// Bugünkü tahminin içkiden gelen parçası.
+        float DrinksNow()
+        {
+            if (!plan.bar) return 0;
+            drinkPrice = NightNumbers.DrinkPrice(Tier);
+            float wet = Income(plan, 0);
+            plan.bar = false;
+            float dry = Income(plan, 0);
+            (plan.bar, drinkPrice) = (true, 1);
+            return wet - dry;
+        }
 
         void Renovate(List<Deal> list, RenovationDef r)
         {

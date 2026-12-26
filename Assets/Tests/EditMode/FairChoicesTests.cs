@@ -291,7 +291,7 @@ namespace Casino.Tests
         {
             string file = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "docs", "KARARLAR.md");
             Assert.IsTrue(File.Exists(file), file);
-            return File.ReadAllText(file);
+            return File.ReadAllText(file).Replace("\r\n", "\n"); // Windows kopyasında satır sonu farklı olabilir
         }
         static int[] Money(string text) => Regex.Matches(text, @"\$([\d.]+)").Select(m => int.Parse(m.Groups[1].Value.TrimEnd('.').Replace(".", ""), CultureInfo.InvariantCulture)).ToArray();
 

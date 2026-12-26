@@ -32,6 +32,14 @@ namespace Casino.Tests
         public void A_calm_night_adds_the_venue_and_takes_three_away(int tier, float expected) =>
             Assert.AreEqual(expected, Rise(out _, tier), .01f);
 
+        /// Düğmede yazan kadar ısıtır (#696): sakin gecenin −3'ünü de götürseydi gerçek bedeli yazanın dört katı olurdu.
+        [Test] public void Raising_the_limit_keeps_the_night_calm()
+        {
+            float rise = Rise(out var g, 2, night: x => x.Add(Stat.Heat, NightMoveNumbers.RaiseHeat, NightMoves.Raised));
+            Assert.AreEqual(1 + NightMoveNumbers.RaiseHeat, rise, .01f);
+            Assert.AreEqual(-PoliceNumbers.CalmNight, Line(g, "Calm night"), .01f);
+        }
+
         [Test] public void A_fight_night_is_not_calm()
         {
             float rise = Rise(out var g, night: x => { x.Count("fights"); x.Add(Stat.Heat, 5, "Fight"); });
