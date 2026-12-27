@@ -36,7 +36,7 @@ namespace Casino.Tycoon
 
         // ---------- gelen müşteri ----------
         // #562: 1. mekânda tek masa sınırından ilk gece kârı korunur; 2. ve 3. mekânda taban 14/15 kalır, zenginlik #547 giderlerini dengeler.
-        static readonly int[] BaseGuests = { 11, 14, 15 }; static readonly float[] Wealth = { 1.4f, 2.25f, 2.5f };
+        static readonly int[] BaseGuests = { 11, 14, 15 }; static readonly float[] Wealth = { 1.4f, 2.1f, 2.5f }; // #786: 2. mekân 2,25 iken kumarhaneye çok yakındı, gelir bir anda beşe katlanıyordu
         // Appeal mekân büyüdükçe daha çok sayılır (#431): ilk 10 puan müşteriyi %12'şer artırır, 16'ya kadar pay yavaşça %2'ye iner (#740: 13'te birden altıda bire düşüyordu), mekânın tavanına kadar %2 kalır.
         // Sonrası da %12 olsaydı dolu kumarhane müşteriye boğulurdu (docs/DENGE.md, eski AppealMost).
         static readonly int[] AppealCeilings = { 13, 30, 50 };
@@ -95,9 +95,9 @@ namespace Casino.Tycoon
         public static float JoyDemand(float joy) => joy < JoyLow ? JoyFewer : joy > JoyHigh ? JoyMore : 1;
 
         /// Güveni düşük yere daha az müşteri gelir ve adı çıkar (#786). Göstergede "Low" yazdığı anda başlar, güven sıfırken en ağırdır. Öneri.
-        public const float DistrustFewer = .3f;
+        public const float DistrustFewer = .2f;
         /// Gece başına itibar, mekâna göre. Arka odada kimsenin umurunda değildir (PoliceNumbers.UnfairReputation gibi).
-        public static readonly float[] DistrustReputation = { 0, 1, 1.5f };
+        public static readonly float[] DistrustReputation = { 0, .4f, .8f };
         /// 0: güven yeterli, 1: hiç yok.
         public static float Distrust(float trust) => Math.Clamp((Tuning.TrustLow - trust) / Tuning.TrustLow, 0, 1);
         public static float TrustDemand(float trust) => 1 - DistrustFewer * Distrust(trust);
