@@ -3,6 +3,9 @@ using UnityEngine.InputSystem;
 
 namespace Casino
 {
+    /// Kameranın kısa süre baktığı yakın görüntü.
+    public struct CloseView { public Vector3 at; public float yaw, pitch, size; }
+
     /// Sabit açılı izometrik kamera: kaydırma, yakınlaştırma ve 90 derecelik dönüş.
     [RequireComponent(typeof(Camera))]
     public class IsoCamera : MonoBehaviour
@@ -12,6 +15,9 @@ namespace Casino
         Vector3 smooth; float yaw = 45, smoothSize; Vector3 grab; bool dragging; public bool Dragging => dragging;
         public const float Pitch = 32, Dist = 45;
         public float Yaw => 45 + quarter * 90;
+
+        /// 0: oyuncunun görüntüsü, 1: close. Arada açı, yükseklik ve yakınlık birlikte akar; sıfırdan büyükken oyuncu kamerayı oynatamaz (#832).
+        [System.NonSerialized] public float closer; [System.NonSerialized] public CloseView close;
 
         void Awake() { I = this; cam = GetComponent<Camera>(); smoothSize = size; }
 
@@ -38,20 +44,22 @@ namespace Casino
         void LateUpdate()
         {
             var m = Mouse.current; var kb = Keyboard.current; float dt = Time.unscaledDeltaTime; bool ui = Hud.I && Hud.I.PointerOverUI;
-            if (m != null)
+            if (closer > 0) dragging = false;
+            else if (m != null)
             {
                 float w = m.scroll.ReadValue().y; if (Mathf.Abs(w) > .01f && !ui) { var before = Ground(m.position.ReadValue(), size); Zoom(Mathf.Pow(.88f, Mathf.Clamp(w, -3, 3))); target += before - Ground(m.position.ReadValue(), size); }
                 if ((m.middleButton.wasPressedThisFrame || m.rightButton.wasPressedThisFrame) && !ui) { dragging = true; grab = Ground(m.position.ReadValue(), size); }
                 if (dragging) { if (m.middleButton.isPressed || m.rightButton.isPressed) target += grab - Ground(m.position.ReadValue(), size); else dragging = false; }
             }
-            if (kb != null && !kb.ctrlKey.isPressed && !Tycoon.PauseMenu.On && !(Hud.I && Hud.I.Typing))
+            if (closer <= 0 && kb != null && !kb.ctrlKey.isPressed && !Tycoon.PauseMenu.On && !(Hud.I && Hud.I.Typing))
             {
                 var d = Vector2.zero; if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) d.x--; if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) d.x++; if (kb.wKey.isPressed || kb.upArrowKey.isPressed) d.y++; if (kb.sKey.isPressed || kb.downArrowKey.isPressed) d.y--;
                 var q = Quaternion.Euler(0, Yaw, 0); target += q * new Vector3(d.x, 0, d.y * 1.6f) * (size * 1.1f * dt);
             }
             var r = World.I.data.room; target.x = Mathf.Clamp(target.x, -r.w * .7f, r.w * .7f); target.z = Mathf.Clamp(target.z, -r.d * .7f, r.d * .7f); target.y = 0;
             float k = 1 - Mathf.Exp(-14 * dt); smooth = Vector3.Lerp(smooth, target, dragging ? 1 : k); smoothSize = Mathf.Lerp(smoothSize, size, k); yaw = Mathf.Lerp(yaw, Yaw, 1 - Mathf.Exp(-9 * dt));
-            var rot = Quaternion.Euler(Pitch, yaw, 0); transform.SetPositionAndRotation(smooth - rot * Vector3.forward * Dist, rot); cam.orthographicSize = smoothSize;
+            var rot = Quaternion.Euler(Mathf.Lerp(Pitch, close.pitch, closer), Mathf.LerpAngle(yaw, close.yaw, closer), 0);
+            transform.SetPositionAndRotation(Vector3.Lerp(smooth, close.at, closer) - rot * Vector3.forward * Dist, rot); cam.orthographicSize = Mathf.Lerp(smoothSize, close.size, closer);
         }
 
         /// Hedef kamera konumuna göre ekrandaki noktanın zemindeki karşılığı.

@@ -1,0 +1,231 @@
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
+
+namespace Casino.Tycoon
+{
+    /// Balina büyük kazanınca kamera masanın hizasına iner, kısa bir an bakar, geri çıkar (#832). O sırada gece durur, arayüz çekilir;
+    /// masadakiler sevinmeyi sürdürür. Herhangi bir tuş ya da tıklama geçer: kamera o zaman da kayarak döner. Ne zaman ineceğini Whales söyler.
+    [DefaultExecutionOrder(62)] // salon ve arayüz tuşlarından sonra: geçen tuş başka iş yapmasın
+    public class TableLook : MonoBehaviour
+    {
+        /// İniş, bakış ve çıkış, saniye. Tuşla geçilince çıkış kısalır.
+        public const float Down = 1.5f, Stay = 1.8f, Up = 1.5f, Fast = .6f;
+        /// Yakınlık ve bakılan yükseklik: masanın üstü ile oturanın başı birlikte görünür.
+        const float Size = 1.35f, High = .98f;
+        /// Denenen eğimler (alçaktan yükseğe) ve kameranın durduğu yönden sapma. Bundan çok dönerse arka duvarların alçalması gerekirdi.
+        public static readonly float[] Pitches = { 15, 18, 22, 26 }, Turns = { 0, 10, -10, 20, -20, 30, -30, 40, -40 };
+
+        static TableLook now;
+        /// Kamera masada mı? Oyun durur, salona ve düğmelere dokunulmaz.
+        public static bool On => now;
+        /// Altınların ve masadaki ışığın saati: gece dururken de akar.
+        public static float Dt => On ? Mathf.Min(Time.unscaledDeltaTime, .05f) : Sim.Dt;
+
+        Game game; Phase phase; Seat seat;
+        float t, left = -1, from, back; int started; bool landed;
+        VisualElement root, layer;
+        readonly List<PersonBody> live = new();
+        Task<CloseView> search;
+
+        /// a'nın masasına iner. Ekran doluysa (kart, pencere, duraklatma, fotoğraf) inmez.
+        public static bool Go(Agent a)
+        {
+            var g = Game.I;
+            if (On || g == null || g.Phase != Phase.Night || g.Skipping || !IsoCamera.I || !TycoonHud.I || !a || !a.Using || !a.seat.item) return false;
+            if (Sim.Dt <= 0 || PauseMenu.On || Narrator.Busy || VenueIntro.Playing || PhotoMode.On || TycoonHud.I.Blocks || g.Find<Events>()?.Card != null || g.LightsOff) return false;
+            if (BuildController.I.mode != BuildController.Mode.Idle || Hud.I.Typing) return false;
+            new GameObject("TableLook").AddComponent<TableLook>().Begin(g, a);
+            return true;
+        }
+
+        void Begin(Game g, Agent a)
+        {
+            (now, game, phase, seat, started) = (this, g, g.Phase, a.seat, Time.frameCount);
+            BuildController.I.Select(null);
+            Sim.Scene = true;
+            WinSpark.HideAll(); // altınlar ve ışık kamera inince başlar
+            a.body.act = Act.Cheer;
+            foreach (var s in seat.item.seats) if (s.user && s.user.Using && !s.user.body.real) { s.user.body.real = true; live.Add(s.user.body); }
+            search = Best(seat);
+
+            root = TycoonHud.I.GetComponent<UIDocument>().rootVisualElement;
+            layer = TycoonHud.Box("root sc-stage", root, true);
+            layer.styleSheets.Add(Resources.Load<StyleSheet>("UI/Hud"));
+            layer.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/Scene"));
+            layer.style.unityFontDefinition = FontDefinition.FromFont(Resources.Load<Font>("UI/Inter-SemiBold"));
+            layer.RegisterCallback<ClickEvent>(_ => Skip());
+            TycoonHud.Box("sc-keys", layer).Add(Hud.Text("Any key to skip", "sc-key"));
+            Draw();
+        }
+
+        // ---------- hareket ----------
+        /// Kameranın masaya yakınlığı, 0-1: yumuşak iner, durur. left: çıkışın başından beri geçen süre (eksi: çıkmıyor), from: çıkarken bırakılan yer.
+        public static float Near(float t, float left, float from, float back) =>
+            left < 0 ? Mathf.SmoothStep(0, 1, t / Down) : from * (1 - Mathf.SmoothStep(0, 1, left / back));
+
+        float Now => Near(t, left, from, back);
+
+        /// Kamera masaya vardı mı?
+        public static bool Landed => On && now.left < 0 && now.t >= Down;
+        /// Bir tuşla geçilir: kamera olduğu yerden çabucak geri çıkar.
+        public static void Pass() { if (On) now.Skip(); }
+        void Skip() { if (left < 0) Leave(Fast); else back = Mathf.Min(back, Mathf.Max(left + .01f, Fast)); }
+        void Leave(float seconds) => (from, back, left) = (Now, seconds, 0);
+
+        void Update()
+        {
+            if (Game.I != game || game.Phase != phase || !seat.item || !IsoCamera.I) { End(); return; }
+            var (kb, m) = (Keyboard.current, Mouse.current);
+            if (left < 0 && Time.frameCount > started && (kb != null && kb.anyKey.wasPressedThisFrame || m != null && (m.leftButton.wasPressedThisFrame || m.rightButton.wasPressedThisFrame))) Skip();
+            float dt = Dt;
+            if (search != null)
+            {
+                if (!search.IsCompleted) return;
+                if (search.IsFaulted) { Debug.LogException(search.Exception); End(); return; }
+                IsoCamera.I.close = search.Result; search = null;
+            }
+            t += dt;
+            if (left >= 0) { left += dt; if (left >= back) { End(); return; } }
+            else if (t >= Down + Stay) Leave(Up);
+            if (!landed && left < 0 && t >= Down * .85f) { landed = true; WinSpark.Show(HallCheer.Top(seat)); WinGlow.Show(seat); }
+            Draw();
+        }
+
+        void Draw()
+        {
+            float k = IsoCamera.I.closer = Now;
+            foreach (var e in root.Children()) if (e != layer) e.style.opacity = 1 - Mathf.Clamp01(k * 5);
+            layer.style.opacity = Mathf.Clamp01(k * 2 - 1);
+            layer.BringToFront();
+        }
+
+        void End() { Close(); Destroy(gameObject); }
+        void OnDestroy() => Close();
+        /// Kamerayı, saati ve arayüzü geri verir.
+        void Close()
+        {
+            if (now != this) return;
+            now = null;
+            Sim.Scene = false;
+            if (IsoCamera.I) IsoCamera.I.closer = 0;
+            foreach (var b in live) if (b) b.real = false;
+            foreach (var e in root.Children()) if (e != layer) e.style.opacity = StyleKeyword.Null;
+            layer.RemoveFromHierarchy();
+        }
+
+        // ---------- nereden bakılır ----------
+        /// Balina ile masanın arasına bakan en alçak açı. Önünde duran biri, eşya, kapı, direk ya da palmiye görüntüyü kapatıyorsa yana döner ya da biraz yükselir.
+        /// Parçaları burada toplar, açıları arka planda dener: oyun takılmaz, kamera sonuç gelince inmeye başlar.
+        static Task<CloseView> Best(Seat s)
+        {
+            var item = s.item; Vector3 who = s.Pos, table = item.transform.position, at = Vector3.Lerp(who, table, .5f);
+            if ((table - who).magnitude > 1.6f) at = who + (table - who).normalized * .8f; // uzun masada balina kadrajda kalsın
+            at.y = High;
+            // görünmesi gerekenler ve ağırlıkları: balinanın yüzü ve gövdesi, masanın üstü
+            var points = new List<(Vector3 at, float weight)> { (who + Vector3.up * 1.3f, 3), (who + Vector3.up * 1.05f, 2) };
+            float top = Mathf.Min(item.built.height * item.data.scale + .05f, 1.1f); var wide = item.built.mesh.bounds.size;
+            for (int i = 0; i < 15; i++) points.Add((new Vector3(table.x, top, table.z) + item.transform.rotation * new Vector3((i % 5 - 2) * .5f * wide.x, 0, (i / 5 - 1) * wide.z) * (.35f * item.data.scale), .4f));
+
+            var views = new List<(CloseView view, bool[] hidden)>();
+            foreach (float pitch in Pitches)
+                foreach (float turn in Turns)
+                {
+                    var v = new CloseView { at = at, yaw = IsoCamera.I.Yaw + turn, pitch = pitch, size = Size }; var ahead = Quaternion.Euler(pitch, v.yaw, 0) * Vector3.forward;
+                    var hidden = new bool[points.Count];
+                    for (int i = 0; i < hidden.Length; i++) hidden[i] = Behind(points[i].at, ahead, s);
+                    views.Add((v, hidden));
+                }
+            var parts = Fixed(at, IsoCamera.I.Yaw);
+            return Task.Run(() => Pick(views, points, parts));
+        }
+
+        /// p'nin önünde başka bir eşya ya da insan var mı?
+        static bool Behind(Vector3 p, Vector3 ahead, Seat s)
+        {
+            foreach (var h in Physics.RaycastAll(p - ahead * Far, ahead, Far - .1f, ~0, QueryTriggerInteraction.Collide))
+                if (h.collider.GetComponentInParent<PlacedItem>() != s.item && !(s.user && h.collider.transform.IsChildOf(s.user.transform))) return true;
+            return false;
+        }
+
+        /// En az şeyin kapandığı açı. Eşitlikte alçak ve az dönen kazanır.
+        static CloseView Pick(List<(CloseView view, bool[] hidden)> views, List<(Vector3 at, float weight)> points, Vector3[] parts)
+        {
+            CloseView best = default; float least = float.MaxValue;
+            foreach (var (v, hidden) in views)
+            {
+                float bad = (v.pitch - Pitches[0]) * .06f + Mathf.Abs(Mathf.DeltaAngle(views[0].view.yaw, v.yaw)) * .012f + Blocked(points, hidden, parts, v);
+                if (bad < least) (best, least) = (v, bad);
+            }
+            return best;
+        }
+
+        const int Wide = 11, Tall = 4;
+        /// Görünmesi gerekenlerin ne kadarının önünde bir şey var? Kadrajın geri kalanını kapatanlar (palmiye, direk, kapı) az sayılır.
+        /// parts: üçgenler, üçer köşe. Hepsi kameranın düzlemine düşürülür, yalnız altına nokta gelenlere bakılır.
+        public static float Blocked(List<(Vector3 at, float weight)> points, bool[] hidden, Vector3[] parts, CloseView v)
+        {
+            var look = Quaternion.Euler(v.pitch, v.yaw, 0); Vector3 x = look * Vector3.right, y = look * Vector3.up, z = look * Vector3.forward;
+            int n = points.Count + Wide * Tall; var spot = new Vector3[n]; var cut = new bool[n];
+            Vector3 Flat(Vector3 p) { p -= v.at; return new Vector3(Vector3.Dot(p, x), Vector3.Dot(p, y), Vector3.Dot(p, z)); }
+            for (int i = 0; i < n; i++)
+            {
+                int k = i - points.Count;
+                spot[i] = k < 0 ? Flat(points[i].at) : new Vector3((k % Wide - Wide / 2) * .3f, (k / Wide - (Tall - 1) / 2f) * .55f, 0) * v.size;
+                cut[i] = k < 0 && hidden[i];
+            }
+            float side = v.size * 1.8f, up = v.size;
+            for (int i = 0; i < parts.Length; i += 3)
+            {
+                Vector3 a = Flat(parts[i]), b = Flat(parts[i + 1]), c = Flat(parts[i + 2]);
+                float x0 = Mathf.Min(a.x, Mathf.Min(b.x, c.x)), x1 = Mathf.Max(a.x, Mathf.Max(b.x, c.x)); if (x0 > side || x1 < -side) continue;
+                float y0 = Mathf.Min(a.y, Mathf.Min(b.y, c.y)), y1 = Mathf.Max(a.y, Mathf.Max(b.y, c.y)); if (y0 > up || y1 < -up) continue;
+                for (int j = 0; j < n; j++)
+                {
+                    var p = spot[j];
+                    if (cut[j] || p.x < x0 || p.x > x1 || p.y < y0 || p.y > y1) continue;
+                    float area = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y); if (Mathf.Abs(area) < 1e-7f) continue;
+                    float s = ((p.x - a.x) * (c.y - a.y) - (c.x - a.x) * (p.y - a.y)) / area, t = ((b.x - a.x) * (p.y - a.y) - (p.x - a.x) * (b.y - a.y)) / area;
+                    if (s >= 0 && t >= 0 && s + t <= 1 && a.z + s * (b.z - a.z) + t * (c.z - a.z) < p.z - .05f) cut[j] = true;
+                }
+            }
+            float bad = 0;
+            for (int i = 0; i < n; i++) if (cut[i]) bad += i < points.Count ? points[i].weight : .12f;
+            return bad;
+        }
+        const float Far = 12;
+
+        /// Çarpışması olmayan sabit parçaların (duvar, kapı, tabela, direk, palmiye) denenen açılarda masanın önüne düşebilecek üçgenleri.
+        static Vector3[] Fixed(Vector3 at, float yaw)
+        {
+            var list = new List<Vector3>(); var turn = Quaternion.Inverse(Quaternion.Euler(0, yaw, 0));
+            var near = new Bounds(at + Vector3.up * 3, new Vector3(Far * 2, 7.2f, Far * 2)); // yerden .4 m yukarısı
+            // yer: x yana, y yerden, z kameraya doğru. Işınlar uzaklaştıkça yükselir ve açılır.
+            static bool Out(Vector3 a, Vector3 b, Vector3 c)
+            {
+                float z0 = Mathf.Min(a.z, Mathf.Min(b.z, c.z)), z1 = Mathf.Max(a.z, Mathf.Max(b.z, c.z)); if (z1 < -1.6f || z0 > Far) return true;
+                float high = Mathf.Max(a.y, Mathf.Max(b.y, c.y)), low = Mathf.Min(a.y, Mathf.Min(b.y, c.y)), far = Mathf.Max(0, z1 + 1.6f);
+                if (high < Mathf.Max(.35f, Mathf.Max(0, z0) * .2f - .15f) || low > 2.6f + far * .65f) return true;
+                float side = 2.6f + far * .84f;
+                return Mathf.Min(a.x, Mathf.Min(b.x, c.x)) > side || Mathf.Max(a.x, Mathf.Max(b.x, c.x)) < -side;
+            }
+            void Take(Component root)
+            {
+                if (!root) return;
+                foreach (var f in root.GetComponentsInChildren<MeshFilter>())
+                {
+                    if (!f.sharedMesh || !f.sharedMesh.isReadable || f.GetComponentInParent<PlacedItem>() || !f.TryGetComponent(out MeshRenderer r) || !r.enabled || !r.bounds.Intersects(near)) continue;
+                    var own = f.sharedMesh.vertices; var seen = new Vector3[own.Length]; var m = f.transform.localToWorldMatrix;
+                    for (int i = 0; i < own.Length; i++) { own[i] = m.MultiplyPoint3x4(own[i]); var p = turn * (own[i] - at); seen[i] = new Vector3(p.x, own[i].y, -p.z); }
+                    var tri = f.sharedMesh.triangles;
+                    for (int i = 0; i < tri.Length; i += 3)
+                        if (!Out(seen[tri[i]], seen[tri[i + 1]], seen[tri[i + 2]])) { list.Add(own[tri[i]]); list.Add(own[tri[i + 1]]); list.Add(own[tri[i + 2]]); }
+                }
+            }
+            Take(World.I.room); Take(Surroundings.I);
+            return list.ToArray();
+        }
+    }
+}

@@ -5,7 +5,7 @@ namespace Casino.Tycoon
     {
         /// Ekranda ara sahne ya da gazete var: salon, düğmeler ve tuşlar beklesin.
         public static bool Busy => ScenePlaying || PaperView.I && PaperView.I.Open;
-        public static bool ScenePlaying => SceneStage.I && SceneStage.I.Playing;
+        public static bool ScenePlaying => SceneStage.I && SceneStage.I.Playing || TableLook.On;
         /// Ara sahne sırada ya da oynuyor: aynı şeyi anlatan pencere sahneden sonra açılsın.
         public static bool SceneDue => ScenePlaying || Game.I?.Find<Moments>()?.Due == true;
         /// Sabah kartı açılmadan önce bitmesi gerekenler: ara sahne, haciz penceresi, gazete.

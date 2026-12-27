@@ -16,7 +16,7 @@ namespace Casino.Tycoon
         static readonly Vector2Int[] Usual = { new(1280, 720), new(1600, 900), new(1920, 1080), new(2560, 1440), new(3840, 2160) };
 
         const string VolumeKey = "settings.volume", MutedKey = "settings.muted", WidthKey = "settings.window.w", HeightKey = "settings.window.h", TextKey = "settings.text",
-            PartKey = "settings.volume.", AwayKey = "settings.away", CalmKey = "settings.calm", FrameKey = "settings.frames", ByHandKey = "settings.byhand", RainKey = "settings.rain";
+            PartKey = "settings.volume.", AwayKey = "settings.away", CalmKey = "settings.calm", FrameKey = "settings.frames", ByHandKey = "settings.byhand", RainKey = "settings.rain", CloseKey = "settings.closeup";
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         public static void Load()
@@ -29,6 +29,7 @@ namespace Casino.Tycoon
             fewerFlashes = PlayerPrefs.GetInt(CalmKey, 0) == 1;
             lessRain = PlayerPrefs.GetInt(RainKey, 0) == 1;
             byHand = PlayerPrefs.GetInt(ByHandKey, 0) == 1;
+            closeUps = PlayerPrefs.GetInt(CloseKey, 1) == 1;
             frames = Allowed(PlayerPrefs.GetInt(FrameKey, UsualFrames));
             LimitFrames();
         }
@@ -106,6 +107,14 @@ namespace Casino.Tycoon
         {
             get => byHand;
             set { byHand = value; PlayerPrefs.SetInt(ByHandKey, value ? 1 : 0); }
+        }
+
+        static bool closeUps = true;
+        /// Balina büyük kazanınca kamera masaya iner (TableLook).
+        public static bool CloseUps
+        {
+            get => closeUps;
+            set { closeUps = value; PlayerPrefs.SetInt(CloseKey, value ? 1 : 0); }
         }
 
         // ---------- yanıp sönme ve kare hızı ----------
