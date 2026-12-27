@@ -14,7 +14,7 @@ namespace Casino.Tycoon
             // kartlar: toplanır, dağıtılır, tek kart açılır, ortaya üç kart gelir, eller açılır
             ["gather"] = (.26f, false), ["deal"] = (.32f, false), ["flip"] = (.42f, true), ["card"] = (.46f, true), ["show"] = (.4f, false),
             // zarlar, rulet topu, çarkıfelek, fişler
-            ["rattle"] = (.36f, false), ["dice"] = (.52f, true), ["wheel"] = (.48f, true), ["clack"] = (.5f, true), ["chips"] = (.34f, false),
+            ["rattle"] = (.36f, false), ["dice"] = (.52f, true), ["wheel"] = (.48f, true), ["hop"] = (.5f, false), ["clack"] = (.5f, true), ["chips"] = (.34f, false),
         };
         public static IEnumerable<string> All => rules.Keys;
         public static bool Main(string sound) => rules.TryGetValue(sound, out var r) && r.main;
@@ -45,6 +45,8 @@ namespace Casino.Tycoon
 
         /// Kulağın olduğu masa.
         public PlacedItem Ear { get; private set; }
+        /// Kulağın dinlediği rulet topu ve duyulan sıçrayışları.
+        RouletteBall ball; int hops;
 
         /// Her kare: yeni masaları dinlemeye başlar, kulağı en yakın masaya koyar.
         public void Step(IEnumerable<PlacedItem> items)
@@ -60,6 +62,10 @@ namespace Casino.Tycoon
                 if (d > most) (best, most) = (p, d);
             }
             if (!Ear || mine <= 0 || most > mine + Stay) Ear = best;
+            // topun son sıçrayışı yalnız kulağın masasında duyulur (#820); yeni dinlenen masanın eskisi sayılmaz
+            var heard = Ear ? Ear.Ball : null;
+            if (heard != ball) (ball, hops) = (heard, heard?.Hops ?? 0);
+            else if (ball != null && ball.Hops != hops) { hops = ball.Hops; Heard(Ear, "hop", 1); }
         }
 
         void Heard(PlacedItem table, string sound, float pitch)

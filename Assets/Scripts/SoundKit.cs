@@ -145,6 +145,14 @@ namespace Casino
     {
         static readonly float[] major = { 523, 659, 784, 1047, 1319, 1568, 2093 };
 
+        /// Rulet topunun bir göze tok düşüşü.
+        static Synth Drop(Synth s, float t, float loud) =>
+            s.Tone(t, .05f, 1950, 1720, .55f * loud, 115, Synth.Wave.Sine, .001f)
+             .Hiss(t, .015f, 4800, 3900, .25f * loud, 220)
+             .Tone(t, .12f, 560, 360, .6f * loud, 50, Synth.Wave.Sine, .003f)
+             .Tone(t, .14f, 230, 150, .5f * loud, 42, Synth.Wave.Sine, .004f)
+             .Hiss(t, .05f, 900, 600, .2f * loud, 80);
+
         public static readonly (string name, Func<float[]> make)[] All =
         {
             // ---------- masalar ve makineler ----------
@@ -189,23 +197,24 @@ namespace Casino
                     }
                 return s.Done(.34f);
             }),
-            ("wheel", () => // rulet topu: ahşap kanalda yuvarlanma, fildişi çıtlar ve tok hazne düşüşü (RouletteBall'ın süresi)
+            ("wheel", () => // rulet topu: ahşap kanalda yuvarlanma, gitgide seyrekleşen fildişi çıtlar ve komşu göze tok düşüş (RouletteBall.SitAt)
             {
+                const float sit = Tycoon.RouletteBall.SitAt - Tycoon.RouletteBall.Grab;
                 var s = new Synth(2.95f);
                 s.Hiss(0, 2.02f, 170, 110, .45f, .6f, .08f, 1.15f)
                  .Hiss(0, 2.0f, 620, 420, .22f, .8f, .1f, .95f);
-                for (float t = 0, gap = .055f; t < 1.95f; t += gap, gap *= 1.075f)
+                for (float t = 0, gap = .055f; t < sit - .1f; t += gap, gap *= 1.1f)
                 {
                     float f = s.Roll(1850, 2050);
                     s.Tone(t, .024f, f, f * .86f, .34f, 190, Synth.Wave.Sine, .001f).Hiss(t, .01f, 3600, 2900, .13f, 220);
                 }
-                foreach (var (t, loud) in new[] { (1.99f, 1f), (2.36f, .75f), (2.72f, .55f) })
-                    s.Tone(t, .05f, 1950, 1720, .55f * loud, 115, Synth.Wave.Sine, .001f)
-                     .Hiss(t, .015f, 4800, 3900, .25f * loud, 220)
-                     .Tone(t, .12f, 560, 360, .6f * loud, 50, Synth.Wave.Sine, .003f)
-                     .Tone(t, .14f, 230, 150, .5f * loud, 42, Synth.Wave.Sine, .004f)
-                     .Hiss(t, .05f, 900, 600, .2f * loud, 80);
-                return s.Done(.26f);
+                return Drop(s, sit, 1).Done(.26f);
+            }),
+            ("hop", () => // topun son sıçrayışı: bölmeye değip kalkar, bir göz öteye düşer (RouletteBall.JumpAt)
+            {
+                const float fall = Tycoon.RouletteBall.Seconds - Tycoon.RouletteBall.JumpAt;
+                var s = new Synth(.55f).Tone(0, .035f, 2250, 2050, .5f, 150, Synth.Wave.Sine, .001f).Hiss(0, .012f, 5200, 4300, .25f, 230);
+                return Drop(s, fall, .9f).Done(.26f);
             }),
             ("clack", () => // çarkıfeleğin dili: çivilere vurur, çark yavaşladıkça seyrelir (FortuneWheel'in dönüşü)
             {
