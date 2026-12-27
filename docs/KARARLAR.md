@@ -239,3 +239,10 @@ Hiçbir seçenek ötekini her bakımdan geçmesin diye. Sayılar başlangıç ö
 - **Zemin ve duvar** puanı da tadilat gibi mekânla 1, 2, 3 kat olur.
 - **Basamaklar:** barın iki basamağı içkiye %20'şer katar. Kasanın saatli kilidi soyguncunun götürdüğünü %30, gizli girişin gözcüsü baskın rüşvetini %20 azaltır.
 - Oda yıldızı yine yalnız bilgidir, gelire karışmaz.
+
+## Çay ocakçısı (#783): öneri, ekip karar verecek
+
+- **Uygulanan:** Ocakçı çay ocağıyla gelir. Maaş almaz, işe alınmaz, kovulmaz. Personel panelinde ayrı satırda görünür.
+- **Neden:** Çay ocağı ilk mekânda bedava gelir. Ocakçıya maaş koymak en küçük salonun gece kârını düşürür, kayda da yeni bir rol ister.
+- **Başka yol:** Garson gibi maaşlı bir rol yapmak. Ekip bunu isterse ayrı bir iş açılır, maaşı denge botuyla ölçülür.
+- **Durum etiketi:** Gece açıkken herkesin yanında Active, Busy ya da Idle yazar. Gündüz yazmaz.
