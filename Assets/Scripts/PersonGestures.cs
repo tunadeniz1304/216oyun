@@ -27,11 +27,7 @@ namespace Casino
         /// Tepside kalan bardak.
         public int TrayGlasses { get { int n = 0; foreach (var g in onTray) if (g && g.activeSelf) n++; return n; } }
 
-        public void Play(Gesture g, float seconds)
-        {
-            (gesture, gestureAt, gestureFor) = (g, 0, seconds);
-            if (g == Gesture.Stop && figure != null && GameMode.HouseEdge) FindStoppedGuest();
-        }
+        public void Play(Gesture g, float seconds) => (gesture, gestureAt, gestureFor) = (g, 0, seconds);
 
         // ---------- garson ----------
         /// House Edge tepsisi: bardaklar tek tek eksilir.
@@ -190,7 +186,7 @@ namespace Casino
             var sh = right ? shR : shL;
             var el = right ? elR : elL;
             float side = right ? 1 : -1;
-            float spread = Clamp((.19f - Abs(sh.localPosition.x) - Abs(el.localPosition.x)) / el.localPosition.magnitude, 0, .42f);
+            float spread = Clamp((.25f - Abs(sh.localPosition.x) - Abs(el.localPosition.x)) / el.localPosition.magnitude, 0, .6f);
             float roll = side * Asin(spread);
             shoulder = new Vector3(-angle, 0, roll * Rad2Deg);
             elbow = new Vector3(angle - 179, 0, Atan(Cos(angle * Deg2Rad) * Tan(roll)) * Rad2Deg);
@@ -218,7 +214,7 @@ namespace Casino
                 o.y += lift * k;
                 o.torso.x -= 9 * k;
                 To(ref o.head, -9 + 5 * beat, side * 6, side * 4, k);
-                float high = 145 + 29 * beat, low = 65 + 28 * (1 - beat);
+                float high = 160 + 17 * beat, low = 65 + 28 * (1 - beat); // yumruk yüzün önünde değil, başın üstünde
                 Pump(ref o.shL, ref o.elL, false, Lerp(24, full || side < 0 || watching ? high : low, k));
                 Pump(ref o.shR, ref o.elR, true, Lerp(24, full || side > 0 ? high : low, k));
                 askL = askR = HandShape.Fist;

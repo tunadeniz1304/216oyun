@@ -32,15 +32,16 @@ namespace Casino.EditorTools
             Agent door = null, guest = null;
             for (e = MotionFilm.Until(40, () =>
                 (door = Crowd.I.all.Find(a => a.worker?.Role == Role.Doorman && a.StateName == "Think")) &&
-                (guest = Crowd.I.all.Find(a => a.role == Role.Guest && !a.Passing && !a.Using && !a.wantsOut && (a.Pos - Crowd.I.DoorInside).sqrMagnitude < .5f))); e.MoveNext();) yield return e.Current;
+                (guest = Crowd.I.all.Find(a => a.role == Role.Guest && !a.Passing && !a.Using && !a.wantsOut && (a.Pos - Crowd.I.DoorInside).sqrMagnitude < .5f)) && (door.Pos - guest.Pos).magnitude < 2.2f); e.MoveNext();) yield return e.Current;
             Check(door && guest, "kapıda kimse yok");
             if (door && guest)
             {
+                Debug.Log($"TEPKICEKIM kapıcı {door.Pos}, müşteri {guest.Pos}, kapı {Crowd.I.DoorInside}");
                 guest.SendOut();
                 StaffFloor.TurnAway(door.worker, guest);
                 Check(door.body.Doing == Gesture.Stop, "kapıcı durdurmadı");
-                Vector3 mid = (door.transform.position + guest.transform.position) / 2;
-                for (e = MotionFilm.Take("react_door", () => mid, 2.6f); e.MoveNext();) yield return e.Current;
+                Vector3 mid = door.transform.position + Vector3.right * .3f;
+                for (e = MotionFilm.Take("react_door", () => mid, 2.8f, .95f); e.MoveNext();) yield return e.Current;
             }
 
             Hud.I.SetSpeed(3); while (g.Clock < 45 && g.Phase == Phase.Night) yield return 1; Hud.I.SetSpeed(1);
@@ -55,7 +56,7 @@ namespace Casino.EditorTools
                 for (e = MotionFilm.Take($"react_{name}_{move}", () => who ? who.transform.position : default, 1.6f, .95f); e.MoveNext();) yield return e.Current;
             }
 
-            var cheer = g.Find<HallCheer>();
+            var cheer = g.Find<NightFloor>().Cheer;
             foreach (var type in new[] { "slot", "roulette", "barbut" })
             {
                 Agent who = null;

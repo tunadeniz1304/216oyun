@@ -173,22 +173,8 @@ namespace Casino
         }
 
         // ---------- kapıcı ----------
-        public PersonBody StoppedGuest { get; private set; }
-
-        // Kapıdan yeni giren, geri gönderilmiş yolcu. Şeridinden ayrılmaz.
-        void FindStoppedGuest()
-        {
-            StoppedGuest = null;
-            var c = Crowd.I;
-            if (!c) return;
-            float best = 1.5f;
-            foreach (var a in c.all)
-            {
-                if (!a || !a.wantsOut || a.role != Role.Guest || a.Passing || a.Using || !a.body || a.body.figure == null) continue;
-                float d = (a.Pos - c.DoorInside).sqrMagnitude;
-                if (d < best) { best = d; StoppedGuest = a.body; }
-            }
-        }
+        /// Durdurduğu müşteri, avucun yüksekliği ona göre.
+        public PersonBody StoppedGuest { get; internal set; }
 
         void StopGuest(ref Pose o)
         {
@@ -210,7 +196,7 @@ namespace Casino
             askR = HandShape.Flat;
         }
 
-        // Yalnız iskelet yaklaşır. Yol, çarpışma ve kapıdaki bekleme değişmez.
+        // Müşteri gelince gövde en çok bir adım payı öne ya da geri gider, avuç göğsün önünde kalır.
         void PlaceStopHand()
         {
             if (gesture != Gesture.Stop) { StoppedGuest = null; return; }
@@ -222,7 +208,7 @@ namespace Casino
             var target = guest.position - transform.forward * (.18f * guest.lossyScale.y + .055f);
             var d = target - hand.position;
             d.y = 0;
-            rig.position += d * k;
+            if (d.magnitude < .3f) rig.position += d * k;
         }
 
         bool StaffGuestNear(float radius)

@@ -50,7 +50,7 @@ namespace Casino.Tests
         public void Open_palm_stays_in_front_of_the_chest(string door, float ds, string guest, float gs)
         {
             var a = Person(Role.Doorman, door, ds, crowd.DoorInside + new Vector2(.2f, -.9f));
-            var g = Person(Role.Guest, guest, gs, crowd.DoorInside);
+            var g = Person(Role.Guest, guest, gs, a.Pos + new Vector2(StaffFloor.StopGap, 0));
             a.worker = new Worker { role = "Doorman" };
             g.SendOut();
             StaffFloor.TurnAway(a.worker, g);
@@ -58,7 +58,7 @@ namespace Casino.Tests
             a.transform.forward = dir; g.transform.forward = -dir;
             var original = a.transform.position;
             var chest = Joint(g.body, "ShR");
-            for (int i = 1; i <= 35; i++)
+            for (int i = 1; i <= 47; i++)
             {
                 a.body.Advance(.05f); a.body.PoseAt(i * .05f); g.body.PoseAt(i * .05f);
                 Assert.AreEqual(Gesture.Stop, a.body.Doing);
@@ -76,7 +76,7 @@ namespace Casino.Tests
                 Assert.Greater(Vector3.Dot(palm - Joint(a.body, "Hips").position, dir), .10f);
                 Assert.AreEqual(original, a.transform.position);
             }
-            a.body.Advance(.051f); a.body.PoseAt(1.801f);
+            a.body.Advance(.051f); a.body.PoseAt(2.401f);
             Assert.AreEqual(Gesture.None, a.body.Doing);
             Assert.AreEqual(0, a.transform.Find("Rig").localPosition.z, .001f);
         }
