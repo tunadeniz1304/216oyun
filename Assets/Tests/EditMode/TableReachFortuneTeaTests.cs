@@ -328,8 +328,13 @@ namespace Casino.Tests
             handsMethod.Invoke(item, null);
             Assert.IsNull(a.GetComponent<HandReach>(), "Gesture.Lose sürerken HandReach gövdeyi ve başı ezmemeli");
 
-            // Jest bitince normal elde el uzanması yeniden çalışır.
+            // Jest bitince el, bahsini sürerken yeniden uzanır; işi yokken boştadır (#770).
             a.body.Play(Gesture.None, 0f);
+            int at = item.seats.IndexOf(seat);
+            var taken = item.seats.Select(s => s == seat).ToList();
+            for (int i = 0; i < 100; i++) item.Bets.Step(.02f, taken); item.Bets.Played(at, -20);
+            for (int i = 0; i < 400 && !item.Bets.PlayerReach(at); i++) item.Bets.Step(.02f, taken);
+            Assert.IsTrue(item.Bets.PlayerReach(at), "oyuncu bahsini sürmeli");
             handsMethod.Invoke(item, null);
             Assert.IsNotNull(a.GetComponent<HandReach>(), "normal oyunda el masaya uzanmalı");
         }

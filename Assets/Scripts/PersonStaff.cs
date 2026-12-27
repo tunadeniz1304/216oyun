@@ -8,8 +8,12 @@ namespace Casino
     {
         Transform staffCloth; bool staffClothOn; Vector3 staffBroomAt, staffBroomDir; Transform staffPiano;
         float staffBroomLow = .4f, staffBroomHigh = .45f; bool staffBroomSized, broomWiping;
+        Agent techAgent; bool techAgentChecked, techFixing;
+        float techFixStart, techLastT; PlacedItem techTarget; Vector2 techEdge;
         /// Süpürge şu an silme pozunda mı (testler).
         public bool BroomWiping => broomWiping;
+        /// Teknisyenin şu an onardığı eşya (testler ve galeri).
+        public PlacedItem FixTarget => techFixing ? techTarget : null;
 
         /// Çizilmiş kişide gerçek baş eklemi yerinden; eski gövdede genel ölçü.
         Vector3 StaffHeadPoint(in Pose o, Vector3 local)
@@ -316,30 +320,136 @@ namespace Casino
         }
 
         // ---------- teknisyen ----------
-        /// Çömelerek tamirde sağ el işin üstünde küçük bir daire çizer; sol el işi tutar.
-        void StaffTechHands(ref Pose o, float k, bool holdLeft)
+        static Vector2 ClosestOnObb(Obb b, Vector2 p)
+        {
+            Vector2 d = p - b.c;
+            float x = Clamp(Vector2.Dot(d, b.ax), -b.h.x, b.h.x);
+            float y = Clamp(Vector2.Dot(d, b.ay), -b.h.y, b.h.y);
+            return b.c + b.ax * x + b.ay * y;
+        }
+
+        /// Eşyanın gövdesinde from'a en yakın nokta. Sandalyeler sayılmaz: yürüme engelleri yalnız makinenin ve masanın kendisidir.
+        public static Vector2 FixEdge(PlacedItem item, Vector2 from)
+        {
+            if (item.def != null && item.def.wall) return new Vector2(item.transform.position.x, item.transform.position.z);
+            Vector2 best = from; float most = float.MaxValue;
+            foreach (var b in item.NavBlocks())
+            {
+                var at = ClosestOnObb(b, from); float d = (at - from).sqrMagnitude;
+                if (d < most) (best, most) = (at, d);
+            }
+            return best;
+        }
+
+        /// Teknisyenin onardığı eşya: önce aktif olaydan, yoksa yakınındaki bozuk/tamirlik eşyadan.
+        PlacedItem StaffFixItem()
+        {
+            var w = World.I;
+            if (!w || w.items == null || w.items.Count == 0) return null;
+            if (!techAgent && !techAgentChecked) { techAgent = GetComponent<Agent>(); techAgentChecked = true; }
+            var g = Tycoon.Game.I;
+            if (g != null && techAgent && g.Find<Tycoon.Events>() is { } ev)
+            {
+                var lives = ev.Lives;
+                for (int i = 0; i < lives.Count; i++)
+                {
+                    var l = lives[i];
+                    if (l.helper == techAgent && l.item != 0 && w.items.TryGetValue(l.item, out var pi) && pi) return pi;
+                }
+            }
+            Vector2 me = new(transform.position.x, transform.position.z);
+            PlacedItem best = null; float bestD = 2.2f * 2.2f; bool bestBroken = false;
+            foreach (var it in w.items.Values)
+            {
+                if (!it || it.data == null || it.built == null) continue;
+                bool broken = it.data.broken;
+                if (!broken && bestBroken) continue;
+                Vector2 edge = FixEdge(it, me);
+                float d2 = (edge - me).sqrMagnitude;
+                if (d2 > 2.2f * 2.2f) continue;
+                if ((broken && !bestBroken) || d2 < bestD) { bestD = d2; best = it; bestBroken = broken; }
+            }
+            return best;
+        }
+
+        static float StaffFixWorkY(PlacedItem item, float s)
+        {
+            if (!item || item.data == null) return .33f;
+            string k = item.data.type;
+            float wy = k is "roulette" or "blackjack" or "poker" or "hilo" or "barbut" or "fortune" ? .40f
+                : k is "slot" or "videopoker" or "rocket" or "mines" or "jukebox" or "radio" ? .36f
+                : .33f;
+            return Clamp(wy / s, .28f, .44f);
+        }
+
+        /// Çömelerek tamirde sağ el eşyanın ön yüzünde küçük bir daire çizer; sol el işi tutar.
+        void StaffTechHands(ref Pose o, float k, bool holdLeft, float workY, float workZ, bool againstFront)
         {
             float a = t * 6.5f;
-            Vector3 work = new Vector3(.06f + Sin(a) * .015f, .33f, .33f + Cos(a) * .012f);
+            Vector3 work = againstFront
+                ? new Vector3(.06f + Sin(a) * .015f, workY + Cos(a) * .010f, workZ)
+                : new Vector3(.06f + Sin(a) * .015f, workY, workZ + Cos(a) * .012f);
             StaffAim(ref o, true, work, k);
             askR = HandShape.Fist;
             if (holdLeft)
             {
-                StaffAim(ref o, false, new Vector3(-.05f, .31f, .32f), k);
+                StaffAim(ref o, false, new Vector3(-.05f, workY - .02f, workZ - .01f), k);
                 askL = HandShape.Relaxed;
             }
         }
 
         void StaffTechnician(ref Pose o, float cyc)
         {
-            if (act != Act.Fix) return;
-            float cp = Repeat(cyc + 4.1f, 17f);
-            float crouch = Bump(cp, 9.5f, 10.5f, 15.5f, 16.5f);
+            if (act != Act.Fix) { techFixing = false; techTarget = null; return; }
+            bool fresh = !techFixing || t < techLastT - .0005f;
+            if (fresh) techFixStart = t;
+            float dt = techFixing ? Clamp(t - techLastT, 0f, .2f) : 0f;
+            techLastT = t;
+            // eşya ve kenarı tamir başlarken bir kez bulunur: teknisyen de eşya da yerinde durur
+            if (fresh || !techTarget)
+            {
+                techTarget = StaffFixItem();
+                if (techTarget) techEdge = FixEdge(techTarget, new Vector2(transform.position.x, transform.position.z));
+            }
+
+            float s = Max(.3f, transform.lossyScale.y);
+            float crouch = SmoothStep(0f, 1f, Clamp01((t - techFixStart) / .45f));
+            float zHips = .05f, workY = .33f, workZ = .33f;
+            bool againstFront = false;
+
+            if (techTarget)
+            {
+                bool wall = techTarget.def != null && techTarget.def.wall;
+                Vector2 me = new(transform.position.x, transform.position.z);
+                Vector2 toEdge = techEdge - me;
+                float dist = toEdge.magnitude;
+                if (dist < 1e-4f)
+                {
+                    toEdge = new Vector2(techTarget.transform.position.x - me.x, techTarget.transform.position.z - me.y);
+                    dist = toEdge.magnitude;
+                }
+                if (toEdge.sqrMagnitude > 1e-6f)
+                {
+                    float wantYaw = Atan2(toEdge.x, toEdge.y) * Rad2Deg;
+                    if (fresh || dt <= 0f) transform.rotation = Quaternion.Euler(0f, wantYaw, 0f);
+                    else transform.rotation = Quaternion.Euler(0f, LerpAngle(transform.eulerAngles.y, wantYaw, 1f - Exp(-14f * dt)), 0f);
+                }
+                float frontZ = (wall ? Max(dist, .20f) : dist) / s;
+                float handZ = frontZ - .03f / s;
+                zHips = Clamp(handZ - .27f, -.26f, .18f);
+                zHips = Min(zHips, frontZ - .24f);
+                workZ = Clamp(handZ, zHips + .20f, zHips + .31f);
+                workZ = Min(workZ, frontZ - .025f / s);
+                workY = StaffFixWorkY(techTarget, s);
+                againstFront = true;
+            }
+            techFixing = true;
+
             if (crouch > 0f)
             {
                 // Sol diz yerde, sağ ayak önde yere basar; inişte ayaklar yere gömülmesin diye kalça yüksekliği düzeltilir.
                 o.y += (-.185f + .34f * (1f - crouch)) * crouch;
-                o.z += .05f * crouch;
+                o.z += zHips * crouch;
                 o.legL = Vector3.Lerp(o.legL, new Vector3(10f, 0f, 0f), crouch);
                 o.legR = Vector3.Lerp(o.legR, new Vector3(-90f, 0f, 0f), crouch);
                 o.knL = Vector3.Lerp(o.knL, new Vector3(95f, 0f, 0f), crouch);
@@ -355,22 +465,11 @@ namespace Casino
                 Vector3 brow = StaffHeadPoint(o, new Vector3(-.03f, .26f, .16f));
                 StaffAim(ref o, false, brow, wipe);
                 askL = HandShape.Relaxed;
-                if (crouch > .05f) StaffTechHands(ref o, crouch, false);
+                StaffTechHands(ref o, 1f, false, workY, workZ, againstFront);
                 return;
             }
-            float tp = Repeat(cyc + 1.3f, 9f);
-            float tap = Bump(tp, 0f, .4f, 2f, 2.6f);
-            if (tap > 0f && crouch <= .05f)
-            {
-                // anahtarı avucuna vurur
-                float hit = Max(0f, Sin(t * 9f));
-                Vector3 l = new Vector3(-.07f, .62f, .28f);
-                Vector3 r = Vector3.Lerp(new Vector3(-.02f, .72f, .25f), new Vector3(-.02f, .64f, .27f), hit);
-                StaffAim(ref o, false, l, tap); StaffAim(ref o, true, r, tap);
-                askL = HandShape.Flat; askR = HandShape.Fist;
-                return;
-            }
-            if (crouch > .05f) StaffTechHands(ref o, crouch, true);
+            // el çömelmeden önce yerini bulur: inerken eşyaya girmesin
+            StaffTechHands(ref o, 1f, true, workY, workZ, againstFront);
         }
 
         // ---------- kasiyer, muhasebeci ----------
@@ -486,10 +585,16 @@ namespace Casino
             askL = askR = HandShape.Flat;
         }
 
-        // ---------- bez ----------
-        /// Temizlikçinin bezini (yalnız görüntü) sağ eline koyar.
+        // ---------- bez ve tamir anahtarı ----------
+        /// Temizlikçinin bezini ve tamirdeki teknisyenin anahtarını (yalnız görüntü) eline göre yerleştirir.
         void PlaceStaffProp()
         {
+            if (look.role == Role.Technician && act == Act.Fix && figure != null && GameMode.HouseEdge && tray)
+            {
+                // Anahtar eşyanın ön yüzüne paralel döner, içine saplanmaz
+                tray.position = elR.TransformPoint(new Vector3(0f, -.16f, .006f));
+                tray.rotation = transform.rotation * Quaternion.Euler(0f, -86f, 0f) * Quaternion.Euler(Sin(t * 7f) * 35f, 0f, 0f);
+            }
             bool on = staffClothOn && figure != null && GameMode.HouseEdge && look.role == Role.Janitor;
             if (on && !staffCloth)
             {

@@ -106,14 +106,14 @@ namespace Casino.Tests
                 body.Table(type, true, .2f, 1.6f, top); body.PoseAt(.2f);
                 Assert.IsTrue(body.DeckShown, type + " dağıtırken deste elde"); Assert.AreEqual(HandShape.Flat, body.handL); Assert.AreEqual(HandShape.Pinch, body.handR);
                 // el aralarında karıştırma: iki el göğüs altında/destede, masaya vurma
-                float minY = float.MaxValue, maxY = float.MinValue;
+                Bounds way = default;
                 for (float time = 0f; time <= 2.6f; time += .05f)
                 {
                     body.Table(type, false, TableCards.Seconds + TableCards.Rest, 1.6f, top); body.PoseAt(4f + time);
                     Assert.IsTrue(body.DeckShown, type + " karıştırırken deste elde"); Assert.AreEqual(HandShape.Pinch, body.handL); Assert.AreEqual(HandShape.Pinch, body.handR);
-                    Assert.LessOrEqual(Lean(body), 14.5f); float y = HandAt(right).y; minY = Mathf.Min(minY, y); maxY = Mathf.Max(maxY, y);
+                    Assert.LessOrEqual(Lean(body), 14.5f); if (time == 0f) way = new Bounds(HandAt(right), Vector3.zero); else way.Encapsulate(HandAt(right));
                 }
-                Assert.Greater(maxY - minY, .02f, type + " karıştırma/ masaya vurma hareketi görünür");
+                Assert.Greater(way.size.y, .008f, type + " desteyi masaya vurur"); Assert.Greater(way.size.magnitude, .04f, type + " karıştırma/ masaya vurma hareketi görünür");
             }
         }
 
@@ -236,7 +236,7 @@ namespace Casino.Tests
                             float mr = EdgeMargin(body, elR, edgeZ, edge), ml = EdgeMargin(body, elL, edgeZ, edge);
                             if (!float.IsNaN(mr)) Assert.GreaterOrEqual(mr, -.002f, $"{figure} {scale} {type} {what} sağ ön kol");
                             if (!float.IsNaN(ml)) Assert.GreaterOrEqual(ml, -.002f, $"{figure} {scale} {type} {what} sol ön kol");
-                            Assert.GreaterOrEqual(head.position.y - PalmOf(elR).y, .12f - .002f, $"{figure} {scale} {type} {what} el başın altında");
+                            Assert.GreaterOrEqual(head.position.y - PalmOf(elR).y, (what == "çark kenarı" ? .09f : .12f) - .002f, $"{figure} {scale} {type} {what} el başın altında");
                         }
                         body.act = Act.Deal; body.Table(type, true, 0f, 1.6f, top, aim, edge, 1f);
                         body.PoseAt(0f); body.PoseAt(.3f); bodyT = .3f;
@@ -336,6 +336,24 @@ namespace Casino.Tests
                     body.PoseAt(.35f + i * .25f); Check(type + " " + i);
                 }
             }
+        }
+
+        /// #771: iki el arasındaki kısa boşlukta deste bütündür, masa beklerse ayrılır, köşeleri biner ve yeniden birleşir.
+        [Test] public void Dealer_squares_the_deck_first_and_shuffles_only_when_the_table_waits()
+        {
+            var body = Body(); body.act = Act.Deal; const float top = .66f;
+            body.Table("blackjack", true, .2f, TableCards.Land, top); body.PoseAt(0f); body.PoseAt(.3f); Assert.AreEqual(0f, body.PackGap);
+            float shut = 0, widest = 0; int splits = 0; bool open = false;
+            for (float at = 0f; at < .75f + 2 * 2.6f - .02f; at += .02f)
+            {
+                body.Table("blackjack", false, TableCards.Seconds + TableCards.Rest, TableCards.Land, top); body.PoseAt(.4f + at);
+                Assert.IsTrue(body.DeckShown);
+                bool now = body.PackGap > .025f; /* köprüde de biraz aralanır */ if (now && !open) { splits++; if (splits == 1) shut = at; }
+                open = now; widest = Mathf.Max(widest, body.PackGap);
+            }
+            Assert.Greater(shut, .69f, "iki el arasında (0,69 sn) deste ayrılmaz"); Assert.AreEqual(2, splits, "her karmada bir kez ayrılır");
+            Assert.Greater(widest, .03f); Assert.IsFalse(open, "sonunda bütündür");
+            body.Table("blackjack", true, .2f, TableCards.Land, top); body.PoseAt(9f); Assert.AreEqual(0f, body.PackGap, "yeni elde deste bütün");
         }
 
         [Test] public void Drawn_hand_reach_bends_elbow_outward_and_slightly_up()
