@@ -64,6 +64,8 @@ namespace Casino.Tests
             Guest served = null; shift.Sim.Drank += (guest, _) => served = guest;
             for (int i = 0; i < 3000 && waiter.body.Doing != Gesture.Give; i++) Frame();
             Assert.AreEqual(Gesture.Give, waiter.body.Doing, "bardağı uzatıyor");
+            waiter.body.PoseAt(0); Assert.IsFalse(waiter.body.GlassShown, "eli tepsiye varmadan elinde bardak yok"); Assert.AreEqual(PersonBody.FullTray, waiter.body.TrayGlasses);
+            for (int i = 0; i < 40 && waiter.body.GlassWaits; i++) Frame();
             int left = waiter.body.TrayGlasses; Assert.Less(left, PersonBody.FullTray, "tepsiden eksildi");
             waiter.body.PoseAt(0); Assert.IsTrue(waiter.body.GlassShown, "bardak garsonun elinde");
 
@@ -82,6 +84,7 @@ namespace Casino.Tests
         {
             var waiter = OpenWithWaiter();
             for (int i = 0; i < 3000 && waiter.body.Doing != Gesture.Give; i++) Frame();
+            for (int i = 0; i < 40 && waiter.body.GlassWaits; i++) Frame();
             int left = waiter.body.TrayGlasses; StaffFloor.DropErrands();
             for (int i = 0; i < 30; i++) waiter.body.Advance(.05f);
             Assert.AreEqual(left + 1, waiter.body.TrayGlasses); Assert.AreEqual(Gesture.None, waiter.body.Doing);
