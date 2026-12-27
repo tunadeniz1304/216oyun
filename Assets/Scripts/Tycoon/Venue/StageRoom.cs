@@ -15,6 +15,11 @@ namespace Casino.Tycoon
 
         float applause;
 
+        /// Bir şarkıcı ve bir piyanist çalışır, ikinci mikrofon ya da piyano boşa para olur (#779). Eskiden alınmış fazlası yine taşınır.
+        public static string WhyNoMore(LayoutData hall, string type, int id) =>
+            type is "mic" or "piano" && hall != null && !hall.items.Exists(i => i.id == id) && hall.items.Exists(i => i.type == type)
+                ? $"One {(type == "mic" ? "microphone" : "piano")} is enough" : null;
+
         // ---------- gösteri ----------
         /// Bu kişi şimdi sahneye çıkabilir mi? Şarkıcıya mikrofon, piyaniste piyano gerekir; ikisi de platformun üstünde olmalı.
         public static bool Ready(Worker w) => w.Role == Role.Singer && Works(Game.I, w.pianist ? "piano" : "mic");

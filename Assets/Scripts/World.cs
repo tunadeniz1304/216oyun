@@ -212,7 +212,7 @@ namespace Casino
             }
             var o = destinations != null && destinations.TryGetValue(d.id, out var target) ? target : PlacedItem.FootprintOf(d, Catalog.Build(d)); var e = o.Extents;
             var r = HallPlan.At(data, o.c); if (o.c.x - e.x < r.xMin - .02f || o.c.x + e.x > r.xMax + .02f || o.c.y - e.y < r.yMin - .02f || o.c.y + e.y > r.yMax + .02f) { why = data.rooms.Count > 0 ? "Buraya sığmıyor" : "Salona sığmıyor"; return false; }
-            why = placing ? Tycoon.Rooms.WhyNotHere(d.type, o) : HallPlan.OnFixture(data, o) ? "Something is already built in there" : null; if (why != null) return false;
+            why = placing ? Tycoon.Rooms.WhyNotHere(d.type, o, d.id) : HallPlan.OnFixture(data, o) ? "Something is already built in there" : null; if (why != null) return false;
             // Grup taşınırken öteki üyelerin yalnız yeni yerlerine bakılır.
             Obb Foot(PlacedItem p) => destinations != null && destinations.TryGetValue(p.data.id, out var at) ? at : p.Footprint;
             if (def.flat)
