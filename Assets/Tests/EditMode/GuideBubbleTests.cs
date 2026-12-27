@@ -62,5 +62,13 @@ namespace Casino.Tests
             Assert.AreEqual(0, IntroStage.WordsAt(0), .001f);
             for (float t = .6f; t <= IntroStage.EndAt; t += .02f) Assert.AreEqual(1, IntroStage.WordsAt(t), .001f, $"{t:0.00}. saniye");
         }
+
+        /// İlk gün dükkân notu tek kısa satırdır (#896): kutuya sığsın diye satır bölmez ve 24 harfi geçmez.
+        [Test] public void The_shop_note_is_one_short_line()
+        {
+            Assert.AreEqual("More opens after night 1", FirstNight.LaterItems);
+            Assert.IsFalse(FirstNight.LaterItems.Contains('\n'));
+            Assert.LessOrEqual(FirstNight.LaterItems.Length, 24);
+        }
     }
 }
