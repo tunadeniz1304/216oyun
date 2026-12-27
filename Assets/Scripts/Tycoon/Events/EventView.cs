@@ -483,8 +483,8 @@ namespace Casino.Tycoon
 
             strip.style.display = DisplayStyle.Flex;
             var slot = layer.parent?.Q(className: "he-slot");
-            float slotHeight = slot != null ? slot.layout.height : 0f;
-            strip.style.bottom = slotHeight > 1f ? slotHeight + 28f : 18f;
+            // gece düğmelerinin üstünde (#839)
+            strip.style.bottom = slot != null && slot.layout.height > 1f ? slot.parent.layout.height - slot.layout.yMin + 10f : 18f;
 
             for (int i = 0; i < stripRows.Count; i++)
             {

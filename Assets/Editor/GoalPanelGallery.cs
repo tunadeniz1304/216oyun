@@ -73,7 +73,7 @@ namespace Casino.EditorTools
                 var pane = panel.Q<ScrollView>();
                 Check(Shown(panel) && Shown(Root.Q("Debt")), name + " hedef veya borç kutusu yok");
                 Check(Shown(actions.Q(className: "he-last-btn")) && Shown(actions.Q(className: "open")) &&
-                    actions.Query<Label>().ToList().Any(l => Shown(l) && l.text.StartsWith("Poster:")), name + " kapı düğmeleri eksik");
+                    Shown(actions.Q(className: "poster-trigger")), name + " kapı düğmeleri eksik");
                 Check(!panel.worldBound.Overlaps(actions.worldBound), $"{name} üst üste {panel.worldBound} / {actions.worldBound}");
                 Check(Shown(pane) && Shown(pane?.Q(className: "goals-buy")), name + " gala listesi yok");
                 if (!Shown(pane)) continue;

@@ -110,11 +110,9 @@ namespace Casino.Tycoon
         {
             var panel = hud.Panel("Night moves", Slot.Bottom, When.Night, "EarlyClose");
             panel.AddToClassList("early");
-            panel.AddToClassList("night-corner");
-            hud.DoorActions.parent.Add(panel); // sol alt köşe geceleyin boştur, alttaki sıra dolu
-            var box = TycoonHud.Box("night-moves", panel);
             var poster = Hud.Text("", "night-poster");
-            box.Add(poster);
+            panel.Add(poster);
+            var box = TycoonHud.Box("night-moves", panel); // alt ortada, Close early ile yan yana (#839)
             var rows = new List<Action>();
             void Row(NightMove move, Ico icon, string name, Func<string> detail)
             {
@@ -157,7 +155,9 @@ namespace Casino.Tycoon
                 bool show = G.Phase == Phase.Night && G.Night > 1;
                 panel.EnableInClassList("early-none", !show);
                 if (!show) return;
-                poster.text = G.Find<NightPoster>()?.Label;
+                var sign = G.Find<NightPoster>();
+                poster.text = sign?.Label;
+                poster.style.display = sign == null || sign.Data.tonight == Poster.None ? DisplayStyle.None : DisplayStyle.Flex;
                 foreach (var row in rows) row();
             }
             panel.schedule.Execute(Draw).Every(100);

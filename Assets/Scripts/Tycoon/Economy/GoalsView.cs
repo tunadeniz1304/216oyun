@@ -55,6 +55,13 @@ namespace Casino.Tycoon
             pane = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             pane.AddToClassList("goals-list");
 
+            // eşya kartı açıkken hedef kutusunun yerine geçen pinler ve açılan bölüm: pencerelerin altında kalır (#830)
+            var uss = Resources.Load<StyleSheet>("UI/Tycoon/Goals");
+            pins = TycoonHud.Box("goal-pins", null);
+            part = TycoonHud.Box("panel he-panel goals goal-part", null, true);
+            int at = hud.Layer.IndexOf(panel.parent) + 1;
+            foreach (var e in new[] { part, pins }) { e.styleSheets.Add(uss); e.style.display = DisplayStyle.None; hud.Layer.Insert(at, e); }
+
             goals.Reached += waiting.Enqueue;
         }
 
@@ -62,7 +69,7 @@ namespace Casino.Tycoon
 
         void Update()
         {
-            if (Game.I != game) { layer.RemoveFromHierarchy(); Destroy(gameObject); return; }
+            if (Game.I != game) { layer.RemoveFromHierarchy(); pins.RemoveFromHierarchy(); part.RemoveFromHierarchy(); Destroy(gameObject); return; }
             panel.EnableInClassList("slim", Hud.I.SideOpen); // yanda eşya paneli varken yalnız ad ve damgalar kalır
             if (!Hud.I.SideOpen) Shorten();
             if (Time.unscaledTime >= nextLook)
@@ -70,7 +77,100 @@ namespace Casino.Tycoon
                 nextLook = Time.unscaledTime + .1f;
                 Draw();
             }
+            Pins();
             Celebrate();
+        }
+
+        // ---------- pinler (#830) ----------
+        /// Pinlerin altında kalan kartın üst kenarı.
+        public const float CardTopUnderPins = 160;
+        /// Hedef kutusu pine iner mi? Yalnız House Edge'de eşya kartı açıkken.
+        public static bool Pinned(bool houseEdge, bool card) => houseEdge && card;
+
+        /// Hangi pinin bölümü açık: üstüne gelince açılır, ayrılınca kapanır; tıklanan kalır, yeniden tıklanınca kapanır.
+        public class Peek
+        {
+            int hover = -1, held = -1;
+            public int Open => held >= 0 ? held : hover;
+            public void Enter(int i) => hover = i;
+            public void Leave(int i) { if (hover == i) hover = -1; }
+            public void Click(int i) { if (held == i) held = hover = -1; else held = i; }
+            public void Close() => held = hover = -1;
+        }
+
+        VisualElement pins, part;
+        readonly Peek peek = new();
+        int shown = -1;
+
+        void Pins()
+        {
+            bool pinned = Pinned(GameMode.HouseEdge, Hud.I.CardOpen), show = pinned && !Hud.I.HelpOpen;
+            panel.style.display = pinned ? DisplayStyle.None : DisplayStyle.Flex;
+            pins.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!show) peek.Close();
+            if (peek.Open != shown) { shown = peek.Open; FillPart(); }
+            part.style.display = shown >= 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            if (shown >= 0) part.style.maxHeight = Mathf.Max(160, Hud.I.DockTop - 116); // dükkâna binmesin, uzunsa içi kayar
+        }
+
+        /// Tik, yıldız, para: hedef kutusundaki üç damga, büyüğü. Son mekânda şart yoktur, yalnız hedeflerin tiki kalır.
+        public static void Pins(VisualElement row, BuyCheck check, Peek peek)
+        {
+            row.Clear();
+            void Wire(VisualElement pin, Need need)
+            {
+                int i = (int)need;
+                pin.AddToClassList("goal-pin");
+                pin.userData = need;
+                pin.tooltip = ""; // yazı açılan bölümde
+                pin.RegisterCallback<PointerEnterEvent>(_ => peek.Enter(i));
+                pin.RegisterCallback<PointerLeaveEvent>(_ => peek.Leave(i));
+                pin.RegisterCallback<ClickEvent>(_ => { Sfx.Play("click"); peek.Click(i); });
+            }
+            if (check == null)
+            {
+                var pin = TycoonHud.Box("goals-stamp", row, true);
+                pin.Add(new Icon(Ico.Check, 18));
+                Wire(pin, Need.Goals);
+                return;
+            }
+            foreach (var t in check.terms)
+            {
+                if (t.need == Need.Order) continue;
+                Stamp(row, t);
+                Wire(row[row.childCount - 1], t.need);
+            }
+        }
+
+        BuyCheck Check(out VenueDef next)
+        {
+            next = game.Venue == null ? null : VenueDefs.Of(game.Venue.tier + 1);
+            return next == null ? null : game.Find<CityMap>().CanBuy(next);
+        }
+
+        /// Açık pinin bölümü: tikte günlük istek ve hedefler, yıldızda itibar, parada kasa ve alma düğmesi.
+        void FillPart()
+        {
+            part.Clear();
+            if (shown < 0 || game.Venue == null) return;
+            var check = Check(out var next);
+            part.Add(Hud.Text(next?.name ?? goals.Title, "goals-name"));
+            if ((Need)shown == Need.Goals)
+            {
+                var scroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+                scroll.AddToClassList("goals-list");
+                scroll.style.flexShrink = 1;
+                var order = game.Find<DailyOrder>();
+                if (order?.Visible == true) Today(scroll.contentContainer, order);
+                if (!Listing(scroll.contentContainer, next)) scroll.Add(Hud.Text("Every goal is done.", "goals-reward"));
+                part.Add(scroll);
+            }
+            else if (check?[(Need)shown] is { } t)
+            {
+                part.Add(Hud.Text($"{(t.need == Need.Cash ? "Cash" : "Reputation")} {t.now}", "goals-text"));
+                if (t.missing != null) part.Add(Hud.Text(t.missing, "goals-reward"));
+                if (t.need == Need.Cash && (check.Ok || check.DemoEnds)) Ready(part, game.Find<CityMap>(), check.DemoEnds);
+            }
         }
 
         // ---------- köşe paneli ----------
@@ -131,19 +231,26 @@ namespace Casino.Tycoon
             var row = TycoonHud.Box("goals-row", panel);
             row.Add(Hud.Text(next?.name ?? goals.Title, "goals-name"));
             if (check != null) foreach (var t in check.terms) Stamp(row, t);
-            if (today) Today(order);
-            if (check != null && (check.Ok || check.DemoEnds)) Ready(map, check.DemoEnds);
+            if (today) Today(panel, order);
+            if (check != null && (check.Ok || check.DemoEnds)) Ready(panel, map, check.DemoEnds);
             if (next == null && nothingLeft) panel.Add(Hud.Text("Nothing left to buy.", "goals-reward"));
 
-            bool showGala = late != null && late.CanShowGala;
-            if (open.Count == 0 && lateGoal == null && finalGoal == null && !showGala)
-            {
-                if (next == null) panel.Add(Hud.Text("Every goal is done.", "goals-reward"));
-                return;
-            }
             pane.Clear();
-            panel.Add(pane);
-            var list = pane.contentContainer;
+            if (Listing(pane.contentContainer, next)) panel.Add(pane);
+            else if (next == null) panel.Add(Hud.Text("Every goal is done.", "goals-reward"));
+            Pins(pins, check, peek);
+            FillPart();
+        }
+
+        /// Açık hedefler, sıradaki hedef ve gala. Yazacak bir şey yoksa false.
+        bool Listing(VisualElement list, VenueDef next)
+        {
+            var open = goals.Open;
+            var late = game.Find<LateGoals>();
+            var lateGoal = late?.Current;
+            var finalGoal = late?.FinalGoal;
+            bool showGala = late != null && late.CanShowGala;
+            if (open.Count == 0 && lateGoal == null && finalGoal == null && !showGala) return false;
             if (open.Count > 0)
             {
                 list.Add(Hud.Text("GOALS", "goals-head"));
@@ -162,6 +269,7 @@ namespace Casino.Tycoon
                 list.Add(Hud.Text("Every goal is done.", "goals-reward"));
             }
             if (showGala) Gala(list, late);
+            return true;
         }
 
         /// Galanın tahmini ve neden tutulamadığı. Bütün salona bakar, o yüzden saniyede bir.
@@ -184,9 +292,9 @@ namespace Casino.Tycoon
             stamp.Add(new Icon(t.need switch { Need.Goals => Ico.Check, Need.Reputation => Ico.Star, _ => Ico.Coin }, 18));
         }
 
-        void Today(DailyOrder order)
+        void Today(VisualElement host, DailyOrder order)
         {
-            var box = TycoonHud.Box("goals-today", panel);
+            var box = TycoonHud.Box("goals-today", host);
             var head = TycoonHud.Box("goals-row", box);
             head.Add(Hud.Text("TODAY", "goals-head"));
             bool ask = order.Data.choice == DailyOrder.Choice.Pending;
@@ -198,12 +306,12 @@ namespace Casino.Tycoon
             buttons.Add(Hud.Btn(null, "No thanks", () => order.Answer(false), null, "goals-answer"));
         }
 
-        void Ready(CityMap map, bool demoEnds)
+        void Ready(VisualElement host, CityMap map, bool demoEnds)
         {
-            if (demoEnds) panel.Add(Hud.Text(Demo.EndTitle, "goals-ready"));
+            if (demoEnds) host.Add(Hud.Text(Demo.EndTitle, "goals-ready"));
             if (demoEnds && game.Phase != Phase.Day) return;
-            if (game.Phase != Phase.Day) { panel.Add(Hud.Text("Ready. Buy it in the morning.", "goals-ready")); return; }
-            panel.Add(Hud.Btn(Ico.Door, demoEnds ? "See the map" : "Buy it on the map", () => { if (!map.Open()) Sfx.Play("no"); }, null, "goals-buy"));
+            if (game.Phase != Phase.Day) { host.Add(Hud.Text("Ready. Buy it in the morning.", "goals-ready")); return; }
+            host.Add(Hud.Btn(Ico.Door, demoEnds ? "See the map" : "Buy it on the map", () => { if (!map.Open()) Sfx.Play("no"); }, null, "goals-buy"));
         }
 
         /// gift: ödülü de yazılsın mı? Geç hedefle birlikte sütun uzamasın diye yazılmaz.
@@ -328,7 +436,9 @@ namespace Casino.Tycoon
         {
             float wide = card.layout.width;
             if (!(wide > 1)) return;
-            card.style.left = Mathf.Round((layer.layout.width - wide) / 2);
+            float left = (layer.layout.width - wide) / 2;
+            if (shown >= 0 && part.layout.width > 1) left = Mathf.Max(LeastLeft, Mathf.Min(left, layer.WorldToLocal(part.worldBound).xMin - CardGap - wide)); // açık pin bölümünün soluna (#830)
+            card.style.left = Mathf.Round(left);
             // seçili eşyanın düğmeleri oradaysa onların altına iner
             float top = CardTop, tall = card.layout.height;
             var shop = layer.parent.Q(className: "drawer");

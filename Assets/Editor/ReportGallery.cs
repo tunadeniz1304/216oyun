@@ -135,7 +135,7 @@ namespace Casino.EditorTools
             BuildController.I.Select(W.items.Values.First(i => i.data.type == "aircon"));
             yield return Quiet;
             Shot("2_item_cost");
-            Check(Root.Q<Label>(className: "vs-cost")?.text == "Running cost: $25 a night", "klimanın gecelik gideri yazmıyor");
+            Check(Root.Q<Label>(className: "vs-cost") is { } cost && ItemCard.Full(cost) == "Running cost: $25 a night", "klimanın gecelik gideri yazmıyor");
             BuildController.I.Select(null);
             yield return 5;
             Click(Root.Q(className: "bl")?.Q(className: "btn")); // dükkânı kapat

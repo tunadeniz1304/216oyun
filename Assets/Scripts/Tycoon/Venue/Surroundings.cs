@@ -31,6 +31,10 @@ namespace Casino.Tycoon
         readonly GameObject[,] windows = new GameObject[4, 3];
         readonly List<Light> lamps = new();
         readonly List<(Material mat, float share, float night)> faded = new();
+        /// Şafakta su göğün rengini alır; karaya bu toprak rengi düşer, yoksa bütün sokak pembeleşir (#831).
+        static readonly Color DawnLand = new(.3f, .2f, .18f);
+        Material sea, crest;
+        float dawn;
         Material glow;
         StreetLife life;
         Color glowColor;
@@ -78,7 +82,7 @@ namespace Casino.Tycoon
             glowColor = glow.GetColor(Base);
             Material ground = Faded(Ground), props = Faded(Props);
             Spawn("Ground", site.ground, ground);
-            Spawn("Water", site.water, Faded(Sea, SeaByNight));
+            Spawn("Water", site.water, sea = Faded(Sea, SeaByNight));
             Spawn("Props", site.props, props);
             var far = Faded(Tall);
             for (int i = 0; i < 4; i++)
@@ -94,7 +98,7 @@ namespace Casino.Tycoon
                     windows[i, t] = w;
                 }
             }
-            life = StreetLife.Of(root, site, ground, props, glow, System.Array.ConvertAll(tall, t => t ? t.transform : null));
+            life = StreetLife.Of(root, site, crest = Faded(Ground), props, glow, System.Array.ConvertAll(tall, t => t ? t.transform : null));
             FrontQueue.Of(root, r => life.Dress(r));
             Rain.Of(root, site);
             foreach (var at in site.lamps)
@@ -133,18 +137,21 @@ namespace Casino.Tycoon
             if (!IsoCamera.I) return;
             var bg = IsoCamera.I.cam.backgroundColor.linear;
             night = Mathf.MoveTowards(night, Mood.I && !Mood.I.day ? 1 : 0, Time.unscaledDeltaTime * .9f);
+            dawn = Mathf.MoveTowards(dawn, Mood.I ? Mood.I.dawn : 0, Time.unscaledDeltaTime * .9f);
+            var land = Color.Lerp(bg, DawnLand.linear, dawn);
             foreach (var (m, day, dark) in faded)
             {
-                float share = day * Mathf.Lerp(1, dark, night), g = Mathf.LinearToGammaSpace(share);
+                float share = day * Mathf.Lerp(1, dark, night * (1 - .4f * dawn)) * (m == sea ? 1 - .78f * dawn : 1), g = Mathf.LinearToGammaSpace(share);
                 m.SetColor(Base, new Color(g, g, g));
-                m.SetColor(Emission, bg * (1 - share));
+                m.SetColor(Emission, (m == sea ? bg : m == crest ? Color.Lerp(bg, Color.white, .45f * dawn) : land) * (1 - share)); // dalga uçları şafağı yansıtır
             }
             int step = Game.I != null ? Step(Game.I.Get(Stat.Reputation)) : 0;
-            var lit = glowColor * (Glow * Mathf.Lerp(GlowByDay, 1 + step * .06f, night));
+            float lamp = night * (1 - dawn); // sokak lambaları şafakta söner
+            var lit = glowColor * (Glow * Mathf.Lerp(GlowByDay, 1 + step * .06f, lamp));
             glow.SetColor(Base, lit);
-            if (life) life.Light(lit, night);
+            if (life) life.Light(lit, lamp);
             float lampBoost = 1 + step * .14f;
-            foreach (var l in lamps) l.intensity = 4 * night * lampBoost;
+            foreach (var l in lamps) l.intensity = 4 * lamp * lampBoost;
             for (int i = 0; i < 4; i++)
             {
                 if (tall[i]) tall[i].SetActive(W.room.IsHigh(i));

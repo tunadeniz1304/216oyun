@@ -97,7 +97,7 @@ Kuralı ekip koydu. Sayılar başlangıç değeridir, oynadıkça ayarlanacak.
 - **Usta krupiye daha çok el oynatır** (#433): 3'ün üstündeki her yetenek puanı %8. Acemi yavaşlatmaz. Payı eskisi gibi puan başına %4 korur.
 - **Borç 1 dakika içinde kapatılırsa faiz alınmaz** (#420). Gerçek süredir, oyun duraklayınca durur (`DebtNumbers.FreeSeconds`). İlk taksitle birlikte biter. Tefeciden borç ikinci tıkta alınır.
 - **Rakip hamleleri** (#424): "Cut your prices too" o gece %10 fazla müşteri getirir, bütün oyunların kasa payı %5 azalır (%5,0 pay %4,75 olur). Bedava çay yalnız ilk iki mekânda gelir, gece kulübünde çay değil kokteyldir (#742); kumarhanede yerine Altın Saray'ın gösteri gecesi gelir: karşılık verilmezse o gece %20 az müşteri, karşılığı $1.200.
-- **"Close early" düğmesi** (#432): 02:00'den önce kapatılan gecede mekânın ısısı eklenmez, ısı 3 düşer; kârın ısısı kalır. İlk gecede yoktur, polis kapıdayken ve soygun sürerken çalışmaz.
+- **"Close early" düğmesi** (#432): 02:00'den (2. mekândan itibaren ekranda 04:00, #831) önce kapatılan gecede mekânın ısısı eklenmez, ısı 3 düşer; kârın ısısı kalır. İlk gecede yoktur, polis kapıdayken ve soygun sürerken çalışmaz.
 - **Baskın söylentisi kartındaki "Close early" de aynı kurala uyar** (#642): kapatılamıyorsa nedeni kartta yazar.
 - Soygunu engelleme şansı: güvenlik yoksa %10. Her fedai +%25, kamera +%10, kasa odası +%10. En fazla %85.
 - **Soyguncu en çok üç gecelik kâr götürür** (#742): kasanın %30'u, ama mekâna göre en fazla $2.200, $10.900, $45.000. Çelik kasa bunu yarıya indirir.
@@ -364,6 +364,25 @@ Sayılar ve seçimler öneridir.
 - Ödeme birikimden çıkar. Hiç kimse oynamazsa ikramiye ertesi geceye kalır.
 - Her şey kendiliğinden olur. 6.3 Jackpot olayı ayrı kalır.
 
+## Müşterinin ve balinanın huyu (#834)
+Sayılar öneridir (`NatureNumbers`, `WhaleNumbers`).
+- Her müşterinin bir isteği (tipinin sevdiği iki oyundan biri), bir korkusu (fedai, kalabalık, gürültü) ve bir alışkanlığı vardır. Yalnız tıklayınca açılan kartta yazar.
+- İstediği oyunda %8 uzun kalır, öbür sevdiği oyunu %30 az seçer. Korktuğu yerde %10 az kalır, yarısı dolu ya da gürültülü masayı %40 az seçer. Gecenin ortalaması yerinde kalır (kalma süresi 0,98-1,02 kat).
+- Gürültü: makineler ve sahneye, piyanoya, müzik kutusuna, DJ'e 4 metreden yakın masalar. Fedai korkusu salonda fedai çalışıyorsa sayılır.
+- Alışkanlık yalnız görüntüdür: saat başı çay (barı olan mekânda, para yazmaz), hep aynı uç yer, kapıya bakış, kaybedince homurdanma.
+- Hileci ve sivil polis aynı oyunları ister: kart kim olduklarını ele vermez.
+- Her balinada üç huydan biri vardır, üçü birden değil. Yalnız rulet oynayan, adil bir VIP rulet yoksa gelmez (öbür huylardan biri çıkar). Gece yarısından önce kalkan gecenin başında gelir (en geç 12. saniye) ve 23:50'de gider. Bahsi büyüten her kayıpta 1,2 katına, en çok iki katına çıkar, kazanınca başa döner.
+
+## Eşya kartı ve hedef pinleri (#830)
+Görünüm seçimleri öneridir.
+- Öneri: House Edge'de eşya kartı çuha çerçeve ve altın kenar, içi fildişi: paneldeki eski bölümlerin koyu yazıları okunur kalır.
+- Öneri: uzun cümle kartta birkaç sözcüktür, tamamı üstüne gelince çıkar (oyunun ipucu kutusu).
+- Öneri: döndür tek düğmedir ve sağa çevirir; sola Q ya da eşyanın üstündeki oklar. Yapılamayan düğme soluk durur, nedeni üstüne gelince yazar.
+- Sat düğmesi bedeli yazar; ilk basış sorar, ikincisi satar (#731'deki kural).
+- Eşyanın üstündeki düğmeler (taşı, oklar) olduğu gibi kaldı.
+- Eşya seçiliyken hedef kutusu üç pine iner: tik (günlük istek ve hedefler), yıldız (itibar), para (kasa ve alma düğmesi). Üstüne gelince açılır, tıklanınca açık kalır. Son mekânda yalnız tik kalır.
+- Denemek için F1 gerekmez: gündüz bir eşyaya tıklamak yeter.
+
 ## Kendi müziğimiz (#846)
 Sayılar öneridir.
 - Her mekânın klasörü `Assets/Resources/Audio/Music` altındadır: `BackRoom`, `Nightclub`, `Casino`. Şarkıları Tuna seçer, kod değişmeden çalar. Boş klasörde müzik yoktur.
@@ -372,3 +391,17 @@ Sayılar öneridir.
 - Ayarlarda kendi satırı vardır: `Music`.
 - Kaynağı ve izni `KAYNAK.md` içinde yazmayan şarkı testten geçmez.
 - F1: `Music: next song` ve `Music: test songs on/off` (şarkı seçilmeden de dinlemek için iki kısa ezgi).
+
+## Kapanış ve şafak (#831)
+- Gece her mekânda 75 saniyedir. İlk mekânda saat 03:00'te, sonrakilerde 05:30'da kapanır; hesap ve kurallar aynı saniyede işler.
+- Lambalar 2,8 saniyede söner: önce slotlar, sonra masalar ve ötekiler, en son bar. Salona tıklayınca rapora geçilir.
+- Şafak gecenin son 12 saniyesinde söker: gök ve su turuncu pembe, sokak lambaları söner. İlk mekânda ve erken kapatılan gecede yoktur.
+
+## Zaman kapsülü ve OPEN DOORS (#839)
+Seçimler öneridir.
+- Kapı düğmesi bordodur, `OPEN DOORS` yazar. Olağan gecede altında yalnız toplam gider durur (`−$2,085 tonight`), kira, maaş ve elektrik dökümü üstüne gelince çıkar.
+- Baskın, az para ve boş kasa uyarıları kısalmaz. İkinci basış kuralı aynıdır.
+- `Last night` ve `Poster` kapının üstünde küçük simgedir, adları üstüne gelince çıkar. Afiş seçilince adı da yazar.
+- Hız düğmeleri kendi kapsülündedir.
+- Gece hamleleri ve `Close early` alt ortada tek sıradadır. Sığmazsa ikinci sıraya geçer. Seçili afişin adı üstlerinde yazar, afiş yoksa bir şey yazmaz.
+- Kontrol: Casino > Ana Ekran Galerisi, dört çözünürlük ve iki yazı boyunda parçaların birbirine değmediğine bakar.
