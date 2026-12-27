@@ -3,6 +3,7 @@ using UnityEngine;
 namespace Casino.Tycoon
 {
     /// Rulet çarkı ve topu (#422, yalnız House Edge). El oynanınca top çarkın tersine atılır, üç saniyede yavaşlayıp bir göze düşer ve çarkla birlikte döner.
+    /// Son turda top bir önceki göze oturur, bir an oyalanır, sonra tek sıçrayışla kendi gözüne düşer (#820). Atışın süresi ve sonucu değişmez.
     /// Topu krupiye alıp atar (#557): önce çarkın krupiyeye yakın kenarına, eline gelir. Gelen gözün rengi elin sonucuna uyar, onu masa seçer (TableBets.Aim).
     /// Masa boşalınca çark yavaşlayıp durur. Zamanı dışarıdan alır: 3x hızda hızlanır, duraklatınca durur.
     public class RouletteBall
@@ -16,7 +17,11 @@ namespace Casino.Tycoon
         const float Turns = 3 * 360;
         /// Göz: çarkın renkli halkasındaki 36 dilim (Shapes.Roulette). Topun koştuğu kenar, düştüğü göz, atışın ve düşüşün payları.
         public const int Pockets = 36;
-        const float Track = .322f, Pocket = .238f, TrackHigh = .05f, PocketHigh = .033f, Fall = .6f, Low = .88f;
+        const float Track = .322f, Pocket = .238f, TrackHigh = .05f, PocketHigh = .033f, Fall = .6f, Low = .8f;
+        /// Komşu göze oturduğu ve oradan sıçradığı an (atışın payı), sıçrayışın yüksekliği, bir gözün açısı.
+        const float Sit = .82f, Jump = .9f, Hop = .075f, Step1 = 360f / Pockets;
+        /// Topun komşu göze oturduğu ve son sıçrayışa kalktığı saniye, atışın başından.
+        public const float SitAt = Grab + Sit * (Seconds - Grab), JumpAt = Grab + Jump * (Seconds - Grab);
         /// Krupiyenin topu alması (saniye), topu bıraktığı yer (masada, +z'den derece) ve durduğu yer, çarkın ortasından.
         public const float Grab = .28f, Launch = 12, Stand = .22f;
         /// Gözün rengi: yeşil tek gözdür, sonra kırmızı ve siyah sırayla gelir (Shapes.Roulette).
@@ -30,6 +35,8 @@ namespace Casino.Tycoon
         /// Son düştüğü ya da düşeceği göz.
         public int Number { get; private set; }
         public bool Spinning => t < Seconds;
+        /// Şimdiye kadarki son sıçrayışlar, atış başına bir. Sesini TableSounds bununla çalar.
+        public int Hops { get; private set; }
         /// Atıştan beri geçen saniye.
         public float Time => t;
         /// Yeni atış yapılabilir.
@@ -71,7 +78,7 @@ namespace Casino.Tycoon
             if (dt <= 0) return;
             speed = Mathf.MoveTowards(speed, playing || Spinning ? WheelSpeed : 0, Pull * dt);
             turned = Mathf.Repeat(turned + speed * dt, 360);
-            if (t < float.MaxValue) t += dt;
+            if (t < float.MaxValue) { if (t < JumpAt && t + dt >= JumpAt) Hops++; t += dt; }
             if (!flung && t >= Grab) { flung = true; from = Mathf.Repeat(Launch - turned, 360); }
             Place();
         }
@@ -88,11 +95,11 @@ namespace Casino.Tycoon
         /// Atışın k anında (0-1) topun çarka göre açısı, uzaklığı ve yüksekliği. Açı azalır: top çarkın tersine döner.
         public static (float angle, float radius, float height) At(float k, float from, float to)
         {
-            float way = Turns + Mathf.Repeat(from - to, 360), left = 1 - k;
+            // önce bir önceki göze (beside) yavaşlar, orada durur, sonra bir göz öteye sıçrar
+            float beside = to + Step1, way = Turns + Mathf.Repeat(from - beside, 360), left = Mathf.Max(0, 1 - k / Sit), over = Mathf.Clamp01((k - Jump) / (1 - Jump));
             float high = 1 - Mathf.SmoothStep(0, 1, (k - Fall) / (Low - Fall));
-            // göze düşerken iki küçük sekme
-            float hop = k > Fall && k < 1 ? Mathf.Abs(Mathf.Sin((k - Fall) / (1 - Fall) * Mathf.PI * 3)) * (1 - k) * .1f : 0;
-            return (to + way * left * left, Mathf.Lerp(Pocket, Track, high), Mathf.Lerp(PocketHigh, TrackHigh, high) + hop);
+            float hop = 4 * over * (1 - over) * Hop;
+            return (beside + way * left * left - Step1 * over, Mathf.Lerp(Pocket, Track, high), Mathf.Lerp(PocketHigh, TrackHigh, high) + hop);
         }
     }
 }

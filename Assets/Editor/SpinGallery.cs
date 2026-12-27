@@ -80,6 +80,22 @@ namespace Casino.EditorTools
                 while (G.Clock < clockAt + i * .4f) { yield return 1; way += Mathf.DeltaAngle(busy.Ball.Angle, last); last = busy.Ball.Angle; }
                 Shot($"throw_{i}");
             }
+            // son sıçrayış yakından: komşu gözde, havada, kendi gözünde (#820)
+            var eye = (IsoCamera.I.target, IsoCamera.I.size);
+            IsoCamera.I.target = new Vector3(at.x, 0, at.z) + new Vector3(.35f, 0, .35f); IsoCamera.I.size = 1.1f;
+            int hops = busy.Ball.Hops;
+            while (G.Phase == Phase.Night && !(busy.Ball.Spinning && busy.Ball.Time < 1)) yield return 1;
+            int seen = 0; float beside = 0;
+            foreach (float when in new[] { RouletteBall.SitAt + .02f, RouletteBall.JumpAt - .02f, (RouletteBall.JumpAt + RouletteBall.Seconds) / 2, RouletteBall.Seconds + .02f })
+            {
+                while (G.Phase == Phase.Night && busy.Ball.Time < when) yield return 1;
+                if (seen == 0) beside = Mathf.DeltaAngle(busy.Ball.Number * 10 + 5, busy.Ball.Angle);
+                Shot($"hop_{seen++}");
+            }
+            Check(Mathf.Abs(beside - 10) < 1, $"son turda komşu göze oturmadı: {beside:0.0}°");
+            Check(busy.Ball.Hops == hops + 1, $"bir atışta {busy.Ball.Hops - hops} sıçrayış");
+            (IsoCamera.I.target, IsoCamera.I.size) = eye;
+            while (G.Phase == Phase.Night && busy.Ball.Spinning) yield return 1;
             Check(way > 900, $"top çarkın tersine dönmedi: {way:0}°");
             Check(!busy.Ball.Spinning, "üç saniyede düşmedi");
             float pocket = busy.Ball.Number * 10 + 5;
