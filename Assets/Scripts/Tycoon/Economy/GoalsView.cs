@@ -436,7 +436,9 @@ namespace Casino.Tycoon
         {
             float wide = card.layout.width;
             if (!(wide > 1)) return;
-            card.style.left = Mathf.Round((layer.layout.width - wide) / 2);
+            float left = (layer.layout.width - wide) / 2;
+            if (shown >= 0 && part.layout.width > 1) left = Mathf.Max(LeastLeft, Mathf.Min(left, layer.WorldToLocal(part.worldBound).xMin - CardGap - wide)); // açık pin bölümünün soluna (#830)
+            card.style.left = Mathf.Round(left);
             // seçili eşyanın düğmeleri oradaysa onların altına iner
             float top = CardTop, tall = card.layout.height;
             var shop = layer.parent.Q(className: "drawer");
