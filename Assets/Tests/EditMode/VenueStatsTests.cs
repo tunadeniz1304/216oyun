@@ -32,11 +32,11 @@ namespace Casino.Tests
         // ---------- panel = hesap ----------
         [Test] public void The_panel_shows_the_numbers_the_night_uses()
         {
-            var g = Mixed(); var staff = g.Find<Staff>(); int cleaner = staff.Best(Role.Janitor), guard = staff.Best(Role.Guard); var show = VenueStats.Five.ToDictionary(v => v.name, v => g.Find<VenueStats>().Total(v));
+            var g = Mixed(); var staff = g.Find<Staff>(); var cleaner = staff.All.Single(w => w.Role == Role.Janitor); var guard = staff.All.Single(w => w.Role == Role.Guard); var show = VenueStats.Five.ToDictionary(v => v.name, v => g.Find<VenueStats>().Total(v));
             // elle: tadilat, oda, eşya, personel. Masalar cazibeye yalnız NightNumbers.GameAppeal kadar girer
             Assert.AreEqual(4 + 3 + 2 * NightNumbers.GameAppeal + 6 + 1.5f + 3 + 1, show["Appeal"], "Appeal: zemin, boya, açık iki oyun, neon, iki bitki (ikincisi yarım), müzik kutusu, telefon");
-            Assert.AreEqual(5 + 4 + 5 + 2 + 3 + 4 + 2 + cleaner, show["Comfort"], "Comfort: duvar, tuvalet, tezgâh, müzik kutusu, kanepe, lavabo, temizlikçi");
-            Assert.AreEqual(5 + 5 + guard, show["Security"], "Security: kamera, fedai"); Assert.AreEqual(5 + 5 - 4 + 1, show["Privacy"], "Privacy: bina, kahvehane, neon, telefon");
+            Assert.AreEqual(5 + 4 + 5 + 2 + 3 + 4 + (2 + cleaner.skill) * Staff.Pace(cleaner), show["Comfort"], .001f, "Comfort: duvar, tuvalet, tezgâh, müzik kutusu, kanepe, lavabo, temizlikçi");
+            Assert.AreEqual(5 + (5 + guard.skill) * Staff.Pace(guard), show["Security"], .001f, "Security: kamera, fedai"); Assert.AreEqual(5 + 5 - 4 + 1, show["Privacy"], "Privacy: bina, kahvehane, neon, telefon");
 
             var fight = (BrawlEvent)g.Find<Events>().Find("1.2"); Assert.IsTrue(g.OpenNight(), g.WhyClosed()); var plan = g.Find<NightShift>().Sim.Plan;
             Assert.AreEqual(show["Comfort"], plan.comfort); Assert.AreEqual(show["Capacity"], plan.tables.Where(t => t.open).Sum(t => t.seats)); Assert.Greater(show["Capacity"], 0);
@@ -55,7 +55,7 @@ namespace Casino.Tests
         {
             var g = Everything(); float empty = Total(g, "Appeal"); var staff = g.Find<Staff>(); var t = Put(g, "hilo"); Assert.AreEqual(empty, Total(g, "Appeal"), "krupiyesiz masa kapalı"); staff.Assign(staff.All[0], t.id); Assert.AreEqual(empty + NightNumbers.GameAppeal, Total(g, "Appeal")); Put(g, "slot", 2); Assert.AreEqual(empty + 2 * NightNumbers.GameAppeal, Total(g, "Appeal"), "sıra tek oyun sayılır"); Assert.AreEqual("Games", g.Explain(Mod.Appeal).Single().why);
         }
-        [Test] public void The_cleaner_counts_once() { var g = Everything(); float before = Total(g, "Comfort"); var w = g.Find<Staff>().ForceHire(Role.Janitor); Assert.AreEqual(before + 2 + w.skill, Total(g, "Comfort")); Assert.AreEqual("Cleaner", g.Explain(Mod.Comfort).Single().why); var two = g.Find<Staff>().ForceHire(Role.Janitor); Assert.AreEqual(("Cleaner", "+" + (4 + w.skill + two.skill)), g.Find<VenueStats>().Sources(Value("Comfort")).Single(), "iki temizlikçi tek satırda"); }
+        [Test] public void The_cleaner_counts_once() { var g = Everything(); float before = Total(g, "Comfort"); var w = g.Find<Staff>().ForceHire(Role.Janitor); Assert.AreEqual(before + (2 + w.skill) * Staff.Pace(w), Total(g, "Comfort")); Assert.AreEqual("Cleaner", g.Explain(Mod.Comfort).Single().why); var two = g.Find<Staff>().ForceHire(Role.Janitor); Assert.AreEqual(("Cleaner", VenueStats.Signed((2 + w.skill) * Staff.Pace(w) + (2 + two.skill) * Staff.Pace(two))), g.Find<VenueStats>().Sources(Value("Comfort")).Single(), "iki temizlikçi tek satırda"); }
         [Test] public void The_bar_room_itself_gives_no_comfort_the_counter_does() { var g = Everything(); Buy(g, RoomKind.Bar); Assert.AreEqual(0, Total(g, "Comfort")); Put(g, "bar"); Assert.AreEqual(0, Total(g, "Comfort"), "barmensiz tezgâh kapalı"); g.Find<Staff>().ForceHire(Role.Bartender); Assert.AreEqual(5, Total(g, "Comfort")); }
 
         // ---------- çalışmayan eşya ----------

@@ -82,9 +82,9 @@ namespace Casino.Tycoon
 
         public override void NightEnd(NightReport report)
         {
-            if (Sim == null) return; Sim.Close(); int n = Sim.Guests.Count; if (n == 0) return; float mood = Sim.Mood, room = 0; int played = 0, noSeat = 0; var edge = 0f;
-            foreach (var g in Sim.Guests) { if (g.why == Leave.NoSeat) noSeat++; if (g.hands > 0) { played++; edge += g.edgeMood; } } foreach (var t in Sim.Plan.tables) foreach (var g in Sim.Guests) if (t.hands > 0) room += (g.Type.tolerance - t.Felt * 100) * t.hands;
-            int hands = 0; foreach (var t in Sim.Plan.tables) hands += t.hands; room = hands > 0 ? room / hands / n : 0; edge = played > 0 ? edge / played : 0;
+            if (Sim == null) return; Sim.Close(); int n = Sim.Guests.Count; if (n == 0) return; float mood = Sim.Mood; int played = 0, noSeat = 0; var edge = 0f;
+            foreach (var g in Sim.Guests) { if (g.why == Leave.NoSeat) noSeat++; if (g.hands > 0) { played++; edge += g.edgeMood; } }
+            int hands = 0; foreach (var t in Sim.Plan.tables) hands += t.hands; float room = hands > 0 ? (float)(Sim.TrustSum / hands) : 0; edge = played > 0 ? edge / played : 0;
 
             string why = edge < -4 ? "High house edge" : noSeat * 4 > n ? "No free seats" : Sim.Unpaid > 0 && mood < 50 ? "Unpaid wins" : mood >= 60 ? "Happy guests" : "Dull night"; Feel(true); if (report.lines.Find(l => l.stat == Stat.Satisfaction && l.why == Tonight) is { } line) line.why = why;
             float joy = G.Get(Stat.Satisfaction); G.Add(Stat.Reputation, Tenth((joy - 50) / NightNumbers.ReputationStep), joy >= 50 ? "Happy guests" : "Unhappy guests");

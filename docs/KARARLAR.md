@@ -159,6 +159,7 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 - **1. mekânda hedefler erken biter.** Orada yalnız iki hedef kaldı ve ikisi de ilk gecelerde yapılabilir. O yüzden ekranda sıradaki mekânın adı ve üç damga hep görünür: hedefler, itibar ve para.
 - **Müdür yoksa eski mekân satılır.** DECISIONS D-12'deki gibi, bedelinin %60'ına.
 - **Maaş ödenmezse sadakat düşer.** MASTER'da moral de düşüyordu, moral rafta.
+- **Sadakat işin sonucunu etkiler** (27 Aralık 2026, #741). Krupiye dışındaki çalışanlar 1–2 sadakatle %10 daha az, 5 ile %5 daha çok katkı sağlar. 3–4 normaldir. Krupiyenin hızı değişmez.
 - **Krupiyenin gecelik çalma şansı sadakate göre azalır** (#679). Sadakat 1’den 5’e sırasıyla %45, %20, %8, %2 ve %0.
 - **Turist kafileleri 2. mekânla açılır.** MASTER'da "itibar 50" hedefinin ödülüydü, o hedef kalktı.
 - **Balina haberi gece sonunda çıkar** (#644): balina oynayıp memnun ayrıldıysa. Küstüyse haber sonraki memnun balinanındır.
