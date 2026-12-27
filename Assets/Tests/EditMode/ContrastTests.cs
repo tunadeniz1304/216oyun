@@ -50,15 +50,45 @@ namespace Casino.Tests
         public void Small_buttons_are_at_least_24_pixels_at_720p(string rule, string what) =>
             Assert.GreaterOrEqual(float.Parse(Value(rule, what).Replace("px", ""), CultureInfo.InvariantCulture) * 2 / 3, 24);
 
+        /// Yeni arayüzün renkleri (#816): düz değer yerine Tokens.uss'teki ad yazsa da ölçülür.
+        [TestCase("ivory", "baize")] [TestCase("ivory-soft", "baize")] [TestCase("alarm", "baize")] [TestCase("ivory", "baize-light")]
+        [TestCase("ivory", "oxblood")] [TestCase("ivory", "oxblood-light")] [TestCase("ivory-soft", "oxblood")]
+        [TestCase("ink", "ivory")] [TestCase("ink-alarm", "ivory")]
+        public void Token_pairs_are_readable(string text, string back)
+        {
+            float a = Light(Token(text)), b = Light(Token(back));
+            Assert.GreaterOrEqual((Mathf.Max(a, b) + .05f) / (Mathf.Min(a, b) + .05f), Least);
+        }
+
+        /// Kenar çizgisi yazı değildir, 3:1 yeter. Mekâna göre yalnız o değişir.
+        [Test] public void Only_the_thin_edge_changes_with_the_venue()
+        {
+            var edges = new[] { Token("edge"), Value("Tycoon/Tokens.uss|.venue-club", "--edge"), Value("Tycoon/Tokens.uss|.venue-casino", "--edge") };
+            CollectionAssert.AllItemsAreUnique(edges);
+            foreach (var edge in edges) Assert.GreaterOrEqual((Light(edge) + .05f) / (Light(Token("baize")) + .05f), 3, edge);
+            StringAssert.DoesNotContain(".venue-", Sheet("Tycoon/Core.uss"));
+        }
+
+        [Test] public void Every_token_that_is_used_exists()
+        {
+            foreach (var file in Directory.GetFiles(Path.Combine(Application.dataPath, "Resources", "UI"), "*.uss", SearchOption.AllDirectories))
+                foreach (Match m in Regex.Matches(Regex.Replace(File.ReadAllText(file), @"/\*.*?\*/", "", RegexOptions.Singleline), @"var\(--([\w-]+)")) Assert.IsNotEmpty(Token(m.Groups[1].Value), file);
+        }
+
+        static string Token(string name) => Value("Tycoon/Tokens.uss|:root", "--" + name);
+        static string Sheet(string file) => Regex.Replace(File.ReadAllText(Path.Combine(Application.dataPath, "Resources", "UI", file)), @"/\*.*?\*/", "", RegexOptions.Singleline);
+
         static string Value(string rule, string what)
         {
             var at = rule.Split('|');
-            string sheet = Regex.Replace(File.ReadAllText(Path.Combine(Application.dataPath, "Resources", "UI", at[0])), @"/\*.*?\*/", "", RegexOptions.Singleline);
+            string sheet = Sheet(at[0]);
             foreach (Match m in Regex.Matches(sheet, @"([^{}]+)\{([^}]*)\}"))
             {
                 if (System.Array.IndexOf(System.Array.ConvertAll(m.Groups[1].Value.Split(','), n => n.Trim()), at[1]) < 0) continue;
                 var v = Regex.Match(m.Groups[2].Value, $@"(?:^|;)\s*{what}:\s*([^;]+)");
-                if (v.Success) return v.Groups[1].Value.Trim();
+                if (!v.Success) continue;
+                var token = Regex.Match(v.Groups[1].Value.Trim(), @"^var\(--([\w-]+)\)$");
+                return token.Success ? Token(token.Groups[1].Value) : v.Groups[1].Value.Trim();
             }
             Assert.Fail($"{rule} içinde {what} yok");
             return null;
