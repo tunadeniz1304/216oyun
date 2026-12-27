@@ -311,6 +311,24 @@ namespace Casino.Tycoon
             }
         }
 
+        /// Elin başından geçen saniye (rulette topun atılışından, ötekilerde elin başından).
+        public float HandTime => ball != null ? ball.Time : round != null ? round.Time : float.MaxValue;
+        /// El oynanıyor mu?
+        public bool HandPlaying => ball != null ? ball.Spinning : round != null && round.Playing;
+        /// Sonucun masada göründüğü an (elin saniyesi).
+        public float ResultAt => ball != null ? RouletteBall.Seconds : toss != null ? TableThrow.Land : cards != null ? TableCards.Land : poker != null ? TablePoker.Land : wheel != null ? FortuneWheel.Land : 0f;
+        /// Krupiyenin elinin gerçekten gideceği bir iş var mı? (yoksa el boşta, kenarda/destede)
+        public bool DealerReach
+        {
+            get
+            {
+                if (ball != null) return ball.Hand != null;
+                if (round != null && round.Hand != null) return true;
+                foreach (var p in places) if (!p.inHand && !p.won && p.t < Seconds * .4f && (p.taken || p.left)) return true;
+                return false;
+            }
+        }
+
         static void Height(Place p) => p.stack.localPosition = p.stackAt + Vector3.down * ((Most - p.count) * ChipHigh);
         internal static Vector3 Slide(Vector3 a, Vector3 b, float k) { k = Mathf.SmoothStep(0, 1, k); return Vector3.Lerp(a, b, k) + Vector3.up * (Mathf.Sin(k * Mathf.PI) * Hop); }
         internal static void Set(Transform t, bool on) { if (t.gameObject.activeSelf != on) t.gameObject.SetActive(on); }

@@ -107,10 +107,10 @@ namespace Casino.Tests
         }
 
         // ---------- eller ----------
-        /// Fiş elden ele kendi kendine gitmez: yetişebildiği yerde el fişin üstündedir.
+        /// Fiş elden ele kendi kendine gitmez: yakında el fişin üstündedir, uzaktaki hedefe erişim sınırında uzanır.
         [TestCase("hilo")] [TestCase("barbut")] [TestCase("roulette")] [TestCase("blackjack")] public void The_hand_is_on_the_chips_it_moves(string type)
         {
-            Table(type); for (int i = 0; i < taken.Length; i++) taken[i] = true; Run(.1f); int moved = 0, dealt = 0; var dealer = TableBets.Placed(built, built.seats.Find(s => s.kind == SeatKind.Dealer)).pos;
+            Table(type); for (int i = 0; i < taken.Length; i++) taken[i] = true; Run(.1f); int moved = 0, dealt = 0, aimed = 0; var dealer = TableBets.Placed(built, built.seats.Find(s => s.kind == SeatKind.Dealer)).pos;
             for (int hand = 0; hand < 6; hand++)
             {
                 for (int i = 0; i < b.Count; i++) b.Played(i, (i + hand) % 2 == 0 ? 9 : -9);
@@ -121,7 +121,15 @@ namespace Casino.Tests
                     for (int i = 0; i < b.Count; i++)
                     {
                         var seat = built.seats[i].pos; var at = Part(TableBets.Bet(i)).localPosition; var palm = b.HandOf(i); Assert.LessOrEqual(Flat(palm - seat), HandReach.Sitting + .001f, "kolundan uzağa uzanmaz");
-                        if (!Part(TableBets.Bet(i)).gameObject.activeSelf || (at - before[i]).magnitude < .004f || Flat(at - seat) > HandReach.Sitting) continue;
+                        if (!Part(TableBets.Bet(i)).gameObject.activeSelf || (at - before[i]).magnitude < .004f) continue;
+                        var off = new Vector2(at.x - seat.x, at.z - seat.z);
+                        var reach = new Vector2(palm.x - seat.x, palm.z - seat.z);
+                        if (off.magnitude > HandReach.Sitting + .01f && Flat(palm - HandReach.Near(seat, at, HandReach.Sitting)) < .01f && !(type == "barbut" && b.InHand(i)))
+                        {
+                            Assert.AreEqual(HandReach.Sitting, reach.magnitude, .002f, "uzak hedefte el erişim sınırında");
+                            Assert.Greater(Vector2.Dot(reach.normalized, off.normalized), .999f, "avuç hedefin yönünde"); aimed++;
+                        }
+                        if (Flat(at - seat) > HandReach.Sitting) continue;
                         if (!b.InHand(i) && !b.Won(i) && Flat(at - built.partMeshes.Find(p => p.kind == TableBets.Bet(i)).pos) > .08f) continue; // kasaya giden fişi krupiye çeker
                         if (type == "barbut" && b.InHand(i)) continue; // atanın eli zardadır
                         if (Flat(palm - at) < .02f) moved++;
@@ -129,6 +137,8 @@ namespace Casino.Tests
                 }
             }
             Assert.Greater(moved, 30, "oyuncunun eli"); Assert.Greater(dealt, 30, "krupiyenin eli");
+            // Blackjack masası sığdır: bütün bahisler oturanın erişimi içindedir, uzak hedef sayacı 0 kalabilir.
+            if (type != "blackjack") Assert.Greater(aimed, 30, "uzak hedefe erişim sınırında uzanma");
         }
 
         static Agent Dealer()
@@ -137,8 +147,8 @@ namespace Casino.Tests
             var a = new GameObject("Dealer").AddComponent<Agent>(); a.transform.SetParent(World.I.transform); a.Init(Role.Dealer, Vector2.zero, true); a.transform.localScale = Vector3.one; return a;
         }
 
-        /// Gerçek gövde: kol, söylenen noktaya varır; söylenmeyince eski pozuna döner.
-        [TestCase(0, .36f)] [TestCase(-.3f, .3f)] [TestCase(.25f, .42f)] [TestCase(0, .58f)] public void The_arm_really_gets_there(float x, float z)
+        /// Gerçek gövde: yakın hedefe kol 5 cm içinde varır; söylenmeyince eski pozuna döner.
+        [TestCase(0, .36f)] [TestCase(-.3f, .3f)] [TestCase(.25f, .42f)] public void The_arm_really_gets_there(float x, float z)
         {
             var a = Dealer();
             a.body.act = Act.Idle; var arm = a.transform.Find("Rig/Hips/Torso/ShR"); a.body.PoseAt(0); var rest = arm.localRotation;
@@ -146,6 +156,54 @@ namespace Casino.Tests
             Assert.Less((h.Palm - a.transform.TransformPoint(p)).magnitude, .05f, $"avuç {a.transform.InverseTransformPoint(h.Palm)}");
             for (int i = 0; i < 10 && h.enabled; i++) { a.body.PoseAt(0); h.Step(.05f); }
             Assert.IsFalse(h.enabled); a.body.PoseAt(0); Assert.Less(Quaternion.Angle(rest, arm.localRotation), .1f); Assert.AreEqual(1, arm.localScale.x, .001f);
+        }
+
+        /// Uzak hedefe kol erişim sınırında, hedefin yönünde uzanır; gövde masanın kenarında kalır.
+        [TestCase(0, .58f)] [TestCase(0, 1.15f)] public void The_arm_stops_toward_a_far_target_at_its_reach(float x, float z)
+        {
+            var a = Dealer(); a.body.act = Act.Idle;
+            var hips = a.transform.Find("Rig/Hips"); var torso = hips.Find("Torso"); var arm = torso.Find("ShR"); var elbow = arm.Find("ElR"); var uarm = arm.Find("uarm"); var farm = elbow.Find("farm");
+            a.body.PoseAt(0); var restHips = hips.localPosition; float restZ = hips.localPosition.z, restX = hips.localPosition.x, restArmX = arm.localScale.x, uarmBaseY = uarm.localScale.y;
+            var target = a.transform.TransformPoint(new Vector3(x, .72f, z)); HandReach h = null;
+            float upperBase = elbow.localPosition.magnitude;
+            for (int i = 0; i < 20; i++) { a.body.PoseAt(0); h = HandReach.To(a, target); h.Step(.05f); }
+            var to = target - arm.position; var palm = h.Palm - arm.position;
+            Assert.Greater(Vector3.Dot(to.normalized, palm.normalized), .98f, "avuç hedefin yönünde");
+            float reach = (upperBase + .16f) * a.transform.lossyScale.y;
+            Assert.Greater(palm.magnitude, reach * 1.15f, "kol sonuna kadar uzanır");
+            Assert.LessOrEqual(palm.magnitude, reach * 1.18f + .01f, "kol en çok 1.18 kat uzar");
+            Assert.LessOrEqual(hips.localPosition.z - restZ, .07f + .001f, "kalça öne en çok .07 m kayar");
+            Assert.LessOrEqual(Mathf.Abs(hips.localPosition.x - restX), .12f + .001f, "kalça yana en çok .12 m kayar");
+            Assert.LessOrEqual(Mathf.Abs(Mathf.DeltaAngle(0, torso.localEulerAngles.x)), 24.5f, "eğilme en çok 24 derece");
+            Assert.AreEqual(restArmX, arm.localScale.x, .001f, "omuz büyümez"); Assert.AreEqual(uarmBaseY * 1.18f, uarm.localScale.y, .01f, "kol 1.18 kat uzar");
+            Assert.Greater(hips.localPosition.z, restZ, "gövde hedefe doğru hafifçe öne gelir");
+            for (int i = 0; i < 10 && h.enabled; i++) { a.body.PoseAt(0); h.Step(.05f); }
+            Assert.IsFalse(h.enabled); a.body.PoseAt(0); Assert.AreEqual(restHips, hips.localPosition); Assert.AreEqual(1, arm.localScale.x, .001f);
+        }
+
+        /// Hazır çizilmiş krupiye 1.15 m uzaktaki hedefe uzanırken kalça kenarda kalır, omuz büyümez, eğilme 25 dereceyi geçmez.
+        [Test] public void Drawn_dealer_reaches_a_far_target_without_growing_or_leaving_the_edge()
+        {
+            Game.Open(); PersonCast.Off = false;
+            var a = Dealer(); a.body.act = Act.Idle;
+            var hips = a.transform.Find("Rig/Hips"); var torso = hips.Find("Torso"); var arm = torso.Find("ShR"); var elbow = arm.Find("ElR");
+            Assert.IsNull(arm.Find("uarm"), "hazır çizilmiş kişide parça kol yok");
+            a.body.PoseAt(0); float restZ = hips.localPosition.z;
+            var target = a.transform.TransformPoint(new Vector3(0, .72f, 1.15f)); HandReach h = null; float lean = 0;
+            for (int i = 0; i < 20; i++)
+            {
+                a.body.PoseAt(0); h = HandReach.To(a, target); h.Step(.05f);
+                lean = Mathf.Max(lean, Mathf.Abs(Mathf.DeltaAngle(0, torso.localEulerAngles.x)));
+            }
+            var to = target - arm.position; var palm = h.Palm - arm.position;
+            Assert.Greater((h.Palm - target).magnitude, .3f, "hedef kolun erişimi dışında");
+            Assert.Greater(Vector3.Dot(to.normalized, palm.normalized), .95f, "avuç hedefin yönünde");
+            float reach = (elbow.localPosition.magnitude + .16f) * a.transform.lossyScale.y;
+            Assert.AreEqual(reach, palm.magnitude, .02f, "kol gerçek eklem boyuyla sonuna kadar uzanır, esnemez");
+            Assert.LessOrEqual(hips.localPosition.z - restZ, .08f, "kalça kenarda kalır");
+            Assert.LessOrEqual(hips.localPosition.z - restZ, .07f + .001f, "kalça öne en çok .07 m kayar");
+            Assert.AreEqual(1f, arm.localScale.x, .001f, "omuz ölçeği 1 kalır"); Assert.AreEqual(1f, arm.localScale.y, .001f, "omuz ölçeği 1 kalır");
+            Assert.LessOrEqual(lean, 24.5f, "eğilme en çok 24 derece");
         }
 
         [Test] public void A_paused_night_freezes_the_arm()
