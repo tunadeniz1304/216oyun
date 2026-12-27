@@ -145,6 +145,7 @@ namespace Casino.Tycoon
             if (G.Phase is Phase.Over or Phase.Report) Drop();
             if (G.Phase != Phase.Day || G.Skipping || Card != null) return;
 
+            if (G.Find<HouseWay>()?.Asks == true && Open(HouseWay.Card)) return; // yeni mekânın ilk sabahı (#849)
             while (Data.waiting.Count > 0)
             {
                 if (Open(Data.waiting[0])) return;

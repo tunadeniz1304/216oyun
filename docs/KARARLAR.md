@@ -420,3 +420,11 @@ Seçimler öneridir.
 - Salonda gecede bir kez, açık bir masanın kuralı bir kademe sertleşir. Makinede geri ödeme alt sınıra kadar 1 yüzde puanı düşer. Sabah eski ayar geçerlidir.
 - Yalnız yeni hissedilen payı fazla bulan oyuncuların her biri %50 ihtimalle kalkıp yeniden masa arar.
 - Mekâna göre hemen 1, 2 veya 3 ısı eklenir. Haksız oyun hesabında her el oynandığı payla sayılır. Sayılar öneridir.
+
+## Evin tarzı (#849)
+Sayılar ve seçimler öneridir.
+- 2. ve 3. mekânın ilk sabahı Necmi üç kapıdan birini seçtirir. İlk mekânda sorulmaz: ilk sabah zaten öğreticiyle dolu.
+- **High table:** bahisler x1,12, kumarbazlar x1,3; müşteri x0,85. **Full house:** müşteri x1,15, içki geliri x1,5; bahisler x0,95. **Back door:** ısı artışı x0,7, sivil polis x0,5; müşteri x0,95.
+- Tarz mekân başına bir kez, Venue penceresindeki "Change once" ile değişir. Yeni mekânda baştan sorulur. Eski kayıtta kart çıkmaz, tarz aynı pencereden seçilir.
+- Salonun ışığı küçük bir farkla değişir: sıcak altın, aydınlık, loş ve serin. Gemi gecesinde tarz işlemez.
+- F1: "Ask for the house way again".

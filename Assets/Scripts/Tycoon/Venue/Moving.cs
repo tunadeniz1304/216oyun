@@ -86,6 +86,7 @@ namespace Casino.Tycoon
                 if (Demo.Locks((G.Venue?.tier ?? 0) + 1)) return Demo.EndTitle;
                 if (!map.Buy(VenueDefs.Of((G.Venue?.tier ?? 0) + 1), G.Find<Staff>()?.All)) return "Not enough cash";
             }
+            G.Find<HouseWay>()?.Skip();
             G.Find<FirstNight>()?.EndTour(); // rehberi isteyen onu FirstNight düğmesinden açar
             G.Add(Stat.Cash, 5000, "Dev menu");
             return null;

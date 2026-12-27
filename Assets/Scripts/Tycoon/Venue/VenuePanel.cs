@@ -57,6 +57,7 @@ namespace Casino.Tycoon
             var left = TycoonHud.Box("vs-values", body);
             foreach (var v in Five) Value(left, v);
             StyleCard(left);
+            G.Find<HouseWay>()?.Row(left);
             left.Add(Hud.Text("Copies of an item add less Appeal. Items out of use add nothing.", "vs-note"));
 
             if (G.Find<Renovation>() is not { } works) return;

@@ -47,6 +47,23 @@ Beş bot, oyunu ekransız ama gerçek kurallarla oynadı; ölçümler 100 ya da 
 
 Dengelide 2,1 ile kumarhaneye geçiş yine 33. gecedeydi. Elle oynayanın 2. mekândaki erken zenginliği, dolu bar kadrosu düzeldikten sonra yeniden bakılacak bir konu.
 
+## Evin tarzı (#849)
+
+27 Aralık 2026. Bot başına 30 oyun, 60 gece, 2. ve 3. mekânda hep aynı tarz (`-way high`, `full`, `back`).
+
+| Ölçü | Bot | High table | Full house | Back door |
+| --- | --- | --- | --- | --- |
+| Son kasa, ortanca | Temkinli | $169.321 | $70.114 | $168.592 |
+| | Dengeli | $220.437 | $244.874 | $282.775 |
+| | Açgözlü | $179.298 | $197.804 | $140.419 |
+| Gece başına kâr, 2. mekân | Temkinli | $3.787 | $3.086 | $3.694 |
+| | Dengeli | $4.626 | $4.181 | $4.296 |
+| | Açgözlü | $7.668 | $8.472 | $7.347 |
+| 60 geceyi bitiren | Temkinli / dengeli / açgözlü | %93 / %100 / %83 | %90 / %97 / %80 | %100 / %100 / %83 |
+
+- Üç tarz da bitirilebiliyor. Her botta başka tarz önde, hepsinde öne çıkan yok. Full house temkinli oyuncuya zayıf kalıyor: küçük salonu fazla müşteriyi oturtamıyor.
+- İlk sayılarda (High bahis x1,2; Full bahis x0,9, içki x1,3) temkinlide High $233.372, Full $56.309'du; aralık daraltıldı. 30 oyunda uçlar geniştir.
+
 ## Gemi gecesi (#844)
 
 27 Aralık 2026. Bot başına 12 oyun, 30 gece, davete hep "gemi" cevabı (`-boat board`). İyi gece: salon gecelerinin en iyi dörtte birinin başladığı yer.

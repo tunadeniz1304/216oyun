@@ -104,6 +104,8 @@ namespace Casino.EditorTools
         public static readonly HashSet<string> Off = new();
         /// Gemi davetine hep bu cevap verilir ("board", "stay"); null: huyuna göre seçer.
         public static string Boat;
+        /// Evin tarzı hep bu olur ("high", "full", "back"); null: huyuna göre seçer.
+        public static string Way;
         /// Oyunun zorluğu.
         public Level level = Level.Harbor;
 
@@ -194,6 +196,7 @@ namespace Casino.EditorTools
         {
             var open = card.choices.FindAll(c => c.why == null);
             if (Boat != null && card.what is BoatEvent) return open.Find(c => c.key == Boat);
+            if (Way != null && card.what is WayEvent) return open.Find(c => c.key == Way);
             if (card.asking != null) return open[0]; // kim? Listenin başı; yalnız "Back" kaldıysa o
             if (style.random) return open[mind.Next(open.Count)];
             if (card.what is RaidEvent) return open.OrderBy(c => c.key == "backdoor" ? -1 : c.cost).First(); // önce bedava yol, sonra ucuzu
