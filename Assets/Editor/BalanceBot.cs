@@ -78,6 +78,8 @@ namespace Casino.EditorTools
         /// 2. mekânda her gecenin sonunda kumarhane için eksik olan şart başına gece sayısı ve son gecedeki eksikler (#746). "Spare": şartlar tamam, masa ve rüşvet payı yok.
         public Dictionary<string, int> waits = new();
         public string lastWait = "";
+        /// 2. mekânda itibarı sebep sebep değiştiren toplam.
+        public Dictionary<string, float> fame = new();
         public bool Finished => ending == Game.NightsDone;
         public int Profit => profit.Sum();
     }
@@ -131,6 +133,7 @@ namespace Casino.EditorTools
                 g.NewGame(seed, level);
                 (staff, events, costs, map) = (g.Find<Staff>(), g.Find<Tycoon.Events>(), g.Find<Costs>(), g.Find<CityMap>());
                 result.seed = seed;
+                g.Changed += (stat, by, why) => { if (stat == Stat.Reputation && g.Venue?.tier == 2) result.fame[why ?? "-"] = result.fame.GetValueOrDefault(why ?? "-") + by; };
                 if (!map.Buy(VenueDefs.Of(1))) throw new InvalidOperationException("ilk mekân alınamadı");
                 result.entered[1] = 1;
                 begin?.Invoke(g);
