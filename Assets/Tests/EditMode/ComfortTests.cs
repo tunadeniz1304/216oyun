@@ -63,21 +63,22 @@ namespace Casino.Tests
         [TestCase(1)] [TestCase(2)] [TestCase(3)]
         public void The_venue_window_writes_the_limit(int tier)
         {
-            Open(tier);
+            Open(tier); int most = NightNumbers.ComfortCeiling(tier);
             Put("armchair");
-            Assert.AreEqual("3 / 48", stats.Shown(Comfort));
+            Assert.AreEqual($"3 / {most}", stats.Shown(Comfort));
             Assert.IsFalse(stats.Full(Comfort));
-            for (int i = 0; i < 15; i++) Put("armchair");
-            Assert.AreEqual("48 / 48", stats.Shown(Comfort));
+            for (int i = 1; i < most / 3; i++) Put("armchair");
+            for (int i = 0; i < most % 3; i++) Put("stool");
+            Assert.AreEqual($"{most} / {most}", stats.Shown(Comfort));
             Assert.IsTrue(stats.Full(Comfort));
             Put("stool");
-            Assert.AreEqual("49 / 48", stats.Shown(Comfort));
+            Assert.AreEqual($"{most + 1} / {most}", stats.Shown(Comfort));
             foreach (var v in VenueStats.Five.Where(v => v.mod != Mod.Comfort && v.mod != Mod.Appeal)) StringAssert.DoesNotContain("/", stats.Shown(v), v.name);
         }
 
         [Test] public void The_item_panel_warns_before_you_pay_for_nothing()
         {
-            const string full = "Comfort is at its limit of 48. More adds nothing.";
+            const string full = "Comfort is at its limit of 32. More adds nothing.";
             Open();
             CollectionAssert.DoesNotContain(Panel(D("armchair")), full);
             for (int i = 0; i < 16; i++) Put("armchair");
