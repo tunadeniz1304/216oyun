@@ -97,15 +97,15 @@ namespace Casino
         /// Elektriksiz ya da bozuk tahta: top yuvasında, ampuller sönük.
         public void Dark() { Rest(); dark = true; Light(false); }
 
-        public void Show(PlinkoRound r, float t)
+        public void Show(PlinkoRound r, float t, bool steady = false)
         {
             Pose(PlinkoBoard.At(r, t), PlinkoBoard.Spin(r, t), PlinkoBoard.Tilt(t));
             float late = t - PlinkoBoard.End(r); bool won = late >= 0 && r.Won;
             // kazanan kutu yanıp söner, büyük ödülde ampuller de
-            bool on = won && Repeat(late, .3f) < .2f;
+            bool on = won && (steady || Repeat(late, .3f) < .2f);
             if (on && !lit) Make();
             if (lit) { lit.SetActive(on); lit.transform.localPosition = new Vector3(PlinkoBoard.BoxX(r.Box), 0, 0); }
-            Light(!won || r.pays < NightNumbers.BigWin || Repeat(late, .24f) < .14f);
+            Light(steady || !won || r.pays < NightNumbers.BigWin || Repeat(late, .24f) < .14f);
         }
 
         void Pose(Vector3 at, float spin, float tilt)

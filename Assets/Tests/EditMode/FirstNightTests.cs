@@ -430,6 +430,21 @@ namespace Casino.Tests
             Follow("eski kayıt");
         }
 
+        /// Dükkândaki ilk gün notu kısadır ve yalnız ilk geceden önce geçerlidir (#896).
+        [Test] public void The_shop_note_is_short_and_only_for_the_first_night()
+        {
+            Assert.AreEqual("More opens after night 1", FirstNight.LaterItems);
+            Assert.IsFalse(FirstNight.LaterItems.Contains('\n'));
+            Buy1();
+            Assert.IsTrue(First.Guiding);
+            var chair = D("chair").NewData();
+            Assert.AreEqual(FirstNight.Later, FirstNight.WhyNot(null, chair));
+            Follow("ilk gece");
+            g.SkipNight(); g.NextDay();
+            Assert.IsFalse(First.Guiding);
+            Assert.IsNull(FirstNight.WhyNot(null, chair), "ilk geceden sonra notun dediği şey açılmalı");
+        }
+
         [Test] public void The_second_venue_is_not_guided()
         {
             Buy1();
