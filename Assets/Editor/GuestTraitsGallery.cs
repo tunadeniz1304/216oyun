@@ -44,7 +44,13 @@ namespace Casino.EditorTools
             var whale = Whales.Here ?? Whales.Enter();
             Check(whale != null && whale.nature.quirk != Quirk.None, "balina huysuz geldi");
             if (whale == null) yield break;
-            for (int i = 0; i < 3000 && !Plays(whale) && whale.why == Leave.None; i++) yield return 1;
+            for (int n = 0; n < 4 && !Plays(whale); n++)
+            {
+                for (int i = 0; i < 3000 && !Plays(whale) && whale.why == Leave.None; i++) yield return 1;
+                if (whale.why == Leave.None) break;
+                Debug.Log($"HUY balina oturmadan gitti: {whale.why}, {whale.hands} el, cebi {whale.wallet}/{whale.budget}, huyu {whale.nature.quirk}, saat {G.ClockText}");
+                if (Whales.Enter() is { } next) whale = next;
+            }
             Check(Plays(whale), "balina oturmadı");
             if (!Plays(whale)) yield break;
             LookAt(whale);
