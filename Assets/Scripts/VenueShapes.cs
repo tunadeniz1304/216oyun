@@ -69,7 +69,7 @@ namespace Casino
 
         public static void SecurityCamera(Shape s)
         {
-            var k = s.k; float yaw = s.d.variant == 1 ? 38 : s.d.variant == 2 ? -38 : 0; Pal hood = s.A is Pal.Charcoal or Pal.Black ? Pal.LightGray : Pal.Charcoal;
+            var k = s.k; float yaw = Tycoon.Zones.Yaw(s.d.variant); Pal hood = s.A is Pal.Charcoal or Pal.Black ? Pal.LightGray : Pal.Charcoal;
             Facing(k, 0, -.03f, 0); k.Lathe(new[] { P(0, 0), P(.1f, 0), P(.1f, .018f), P(.07f, .035f), P(0, .035f) }, 18, Pal.SteelDark); k.Pop(); k.Rod(V(0, -.03f, -.03f), V(0, -.03f, -.16f), .026f, Pal.SteelDark); k.Ellipsoid(V(0, -.03f, -.17f), Vector3.one * .046f, Pal.Steel, 12, 8);
             // Oyuncu yukarıdan bakar: gövde az eğik, güneşlik koyu ve kısa ki mercek görünsün.
             k.Push(V(0, -.01f, -.17f), Quaternion.Euler(-9, yaw, 0)); k.Box(V(0, .01f, -.15f), V(.2f, .18f, .4f), s.A, .03f); k.Box(V(0, .112f, -.14f), V(.225f, .022f, .43f), hood, .01f); k.Box(V(0, .01f, -.03f), V(.205f, .185f, .05f), hood, .02f);

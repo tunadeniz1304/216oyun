@@ -38,7 +38,9 @@ namespace Casino
         public void Rotate(int dir, bool fine = false)
         {
             if (GroupCount > 0) { RotateGroup(dir); return; }
-            var d = Current; if (d == null || !GameMode.Building) return; float step = fine ? 15 : Catalog.Get(d.type).wall ? 15 : 45; var n = d.Clone(); n.rot = Mathf.Repeat(Mathf.Round(d.rot / 15) * 15 + dir * step, 360);
+            var d = Current; if (d == null || !GameMode.Building) return;
+            if (GameMode.HouseEdge && d.type == "camera") { Sfx.Play("turn"); Edit(x => x.variant = (x.variant + (dir > 0 ? 2 : 1)) % 3, "var"); return; } // kamera duvarda dönmez, baktığı yön değişir (#780)
+            float step = fine ? 15 : Catalog.Get(d.type).wall ? 15 : 45; var n = d.Clone(); n.rot = Mathf.Repeat(Mathf.Round(d.rot / 15) * 15 + dir * step, 360);
             if (GameMode.HouseEdge && Catalog.Get(n.type) is { wall: true } def)
             {
                 n.rot = Tycoon.FixedSize.Tilt(def, n.rot); if (Mathf.Abs(Mathf.DeltaAngle(n.rot, d.rot)) < .01f) { Sfx.Play("no"); return; }

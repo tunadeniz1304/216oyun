@@ -5,11 +5,16 @@ using UnityEngine;
 namespace Casino.Tycoon
 {
     /// Eşyanın yeri (#447). Yalnız klima, kanepe ve kameranın çevresinde bir alanı vardır: ilk ikisi alandaki masaların keyfini artırır, kamera gördüğü yeri korur.
+    /// Kamera yalnız baktığı yönü görür (#780): açısı Arc, yönü eşyanın yön seçeneği.
     /// Mekâna kattıkları (ItemStats) bundan ayrıdır, nereye konursa konsun aynıdır. Bütün sayılar öneri.
     public static class Zones
     {
         /// Alanın yarıçapı, metre. 0: eşyanın alanı yok.
         public static float Radius(string type) => type switch { "aircon" => 4.5f, "sofa" => 3, "camera" => 7, _ => 0 };
+        /// Alanın açısı, derece. 360: her yan.
+        public static float Arc(string type) => type == "camera" ? 100 : 360;
+        /// Kameranın yön seçeneği gövdeyi kaç derece çevirir? Modeli de bununla döner: 0 düz, 1 sola, 2 sağa.
+        public static float Yaw(int variant) => variant switch { 1 => 38, 2 => -38, _ => 0 };
         /// Alandaki masada oynayanın keyfine eklenen puan. Aynı eşyanın ikincisi eklemez, klimayla kanepe birlikte sayılır.
         public static float Mood(string type) => type switch { "aircon" => 4, "sofa" => 3, _ => 0 };
         /// Koltuk takımının yanındaki masada oynayan bu kadar uzun kalır (#404, öneri).
@@ -19,25 +24,57 @@ namespace Casino.Tycoon
         public static readonly string[] Tills = { "safe", "cashier", "register", "bar" };
 
         // ---------- alan ----------
+        /// Asılı eşyanın duvarı kaç derece dönük? Bölmenin iki yüzü vardır.
+        static float Facing(LayoutData l, ItemData d) => d.host < 0 ? (-d.host - 1) * 90 : (l.items.Find(i => i.id == d.host)?.rot ?? 0) + (d.side == 1 ? 180 : 0);
+        /// Alanın çıktığı yer. Bölmedeki kamera asıldığı noktadan ve yüzden bakar.
+        public static Vector2 From(LayoutData l, ItemData d)
+        {
+            var at = HallPlan.Spot(l, d);
+            if (d.type != "camera" || d.host <= 0) return at;
+            float a = Facing(l, d) * Mathf.Deg2Rad;
+            return at + new Vector2(Mathf.Cos(a), -Mathf.Sin(a)) * d.u - new Vector2(Mathf.Sin(a), Mathf.Cos(a)) * .2f;
+        }
+        /// Kameranın baktığı yön, zeminde birim ok.
+        public static Vector2 Look(LayoutData l, ItemData d)
+        {
+            float a = (Facing(l, d) + Yaw(d.variant)) * Mathf.Deg2Rad;
+            return new Vector2(-Mathf.Sin(a), -Mathf.Cos(a));
+        }
+        /// at'taki eşya p'ye uzanıyor mu? Duvara bakmaz.
+        static bool Within(LayoutData l, ItemData d, Vector2 at, Vector2 p)
+        {
+            float r = Radius(d.type), arc = Arc(d.type);
+            var to = p - at;
+            if (to.sqrMagnitude > r * r) return false;
+            return arc >= 360 || to.sqrMagnitude < 1e-4f || Vector2.Angle(Look(l, d), to) <= arc / 2 + .05f;
+        }
+
         /// d'nin alanı p'yi kapsıyor mu? Alan duvardan geçmez: odadaki klima salonu serinletmez.
         public static bool Covers(LayoutData l, ItemData d, Vector2 p)
         {
-            float r = Radius(d.type);
-            if (r <= 0) return false;
-            var at = HallPlan.Spot(l, d);
-            return (p - at).sqrMagnitude <= r * r && HallPlan.At(l, p) == HallPlan.At(l, at);
+            if (Radius(d.type) <= 0) return false;
+            var at = From(l, d);
+            return Within(l, d, at, p) && HallPlan.At(l, p) == HallPlan.At(l, at);
         }
         public static bool Covers(LayoutData l, ItemData d, ItemData other) => Covers(l, d, HallPlan.Spot(l, other));
 
-        /// Zeminde çizilecek sınır: duvarda kesilen çember. İlk nokta merkezdir.
+        /// Zeminde çizilecek sınır: duvarda kesilen çember, kamerada duvarda kesilen koni. İlk nokta merkezdir.
+        /// Koninin ilk ve son yay noktası iki kenarıdır, aralarını merkez kapatır.
         public static List<Vector2> Outline(LayoutData l, ItemData d, int steps = 96)
         {
-            var at = HallPlan.Spot(l, d);
+            var at = From(l, d);
             var area = HallPlan.At(l, at);
             var list = new List<Vector2> { at };
+            float arc = Arc(d.type) * Mathf.Deg2Rad, first = 0, step = arc / steps;
+            if (arc < 2 * Mathf.PI - .001f)
+            {
+                var look = Look(l, d);
+                first = Mathf.Atan2(look.y, look.x) - arc / 2;
+                step = arc / (steps - 1);
+            }
             for (int i = 0; i < steps; i++)
             {
-                float a = i * 2 * Mathf.PI / steps, far = Radius(d.type);
+                float a = first + i * step, far = Radius(d.type);
                 var way = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
                 if (way.x > 1e-4f) far = Mathf.Min(far, (area.xMax - at.x) / way.x); else if (way.x < -1e-4f) far = Mathf.Min(far, (area.xMin - at.x) / way.x);
                 if (way.y > 1e-4f) far = Mathf.Min(far, (area.yMax - at.y) / way.y); else if (way.y < -1e-4f) far = Mathf.Min(far, (area.yMin - at.y) / way.y);
@@ -83,16 +120,15 @@ namespace Casino.Tycoon
         /// Daha alınmamış eşya nereye konursa en çok işe yarar? fits: orası boş mu. Boş yer yoksa null.
         public static ItemData Best(LayoutData l, ItemData item, System.Func<ItemData, bool> fits, float step = .5f)
         {
-            float r = Radius(item.type);
-            if (r <= 0) return null;
+            if (Radius(item.type) <= 0) return null;
             var targets = l.items.Where(i => Wants(item.type, i.type)).Select(i => HallPlan.Spot(l, i)).Select(p => (p, area: HallPlan.At(l, p))).ToList();
             ItemData best = null;
             int most = -1;
             foreach (var d in Spots(l, item, step))
             {
-                var at = HallPlan.Spot(l, d);
+                var at = From(l, d);
                 var area = HallPlan.At(l, at);
-                int n = targets.Count(t => (t.p - at).sqrMagnitude <= r * r && t.area == area);
+                int n = targets.Count(t => t.area == area && Within(l, d, at, t.p));
                 if (n <= most || !fits(d)) continue; // yer bakmak pahalı: yalnız daha iyisine bakılır
                 (best, most) = (d, n);
                 if (n == targets.Count) break;
@@ -137,7 +173,7 @@ namespace Casino.Tycoon
             if (Radius(d.type) <= 0) return null;
             bool camera = d.type == "camera";
             string feel = d.type == "sofa" ? "are happier and stay longer." : "are happier.";
-            if (d.id == 0) return camera ? "Protects only what it sees." : "Guests at tables close to it " + feel;
+            if (d.id == 0) return camera ? "Protects only what it sees. Press R to turn it." : "Guests at tables close to it " + feel;
             var reached = Reached(l, d);
             int tables = reached.Count(i => HouseEdge.Of(i.type) != null);
             string many = tables == 1 ? "1 table" : $"{tables} tables";
