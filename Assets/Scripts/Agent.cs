@@ -205,6 +205,7 @@ namespace Casino
         {
             var d = to - pos; float dist = d.magnitude; var dir = dist > 1e-4f ? d / dist : Vector2.zero; bool edge = GameMode.HouseEdge; var push = edge ? C.Avoid(this, dir) : st is St.Walk or St.Leave ? C.Separation(this, dir) : Vector2.zero; float v = MaxSpeed, want = edge ? v * C.Room(this, dir) : v; lastSpeed = Mathf.MoveTowards(lastSpeed, want, dt * (want < lastSpeed ? 14 : 4));
             var step = dir * Mathf.Min(dist, lastSpeed * dt); var next = pos + step; var side = next + push * dt; if (push != Vector2.zero && edge) next = Pushed(next, push * dt); else if (push != Vector2.zero && Nav.IsFree(side)) next = side;
+            if (edge && !Squeezing && !C.AtDoor(this) && C.Apart(this, next, v * dt) is var fix && fix != Vector2.zero) next = Pushed(next, fix);
             if (edge && !C.AtDoor(this)) Jam(dist - (to - next).magnitude, Mathf.Min(dist, v * dt), dt);
             float moved = (next - pos).magnitude; pos = next; if (dir != Vector2.zero) yaw = Mathf.LerpAngle(yaw, Mathf.Atan2(dir.x, dir.y) * Mathf.Rad2Deg, 1 - Mathf.Exp(-9 * dt)); body.act = role == Role.Waiter ? Act.Serve : Act.Walk; body.seated = false; body.walkSpeed = v; body.Step(moved, lastSpeed < v ? 1 : 0); Apply(dt);
         }

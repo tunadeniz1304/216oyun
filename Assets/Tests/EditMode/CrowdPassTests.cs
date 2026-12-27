@@ -89,6 +89,45 @@ namespace Casino.Tests
             return r;
         }
 
+        /// Eski hâlinde bu ölçü 80 kişide %3,6, boş salonda %2,6 idi.
+        [Test] public void A_packed_club_walks_around_each_other_without_getting_stuck()
+        {
+            Club(); var r = Run(80, 45);
+            Assert.Less(r.inside / r.walked, .012f, "iç içe geçirilen süre"); Assert.Less(r.longest, 1.2f, "kimse kimsenin içinde kalmaz");
+            Assert.AreEqual(0, r.stuck, "sıkışan"); Assert.Less(r.late, .87f, "metre başına saniye; eskiden 0,79"); Assert.Greater(r.trips, 250);
+        }
+        [Test] public void In_an_open_hall_hardly_anyone_touches()
+        {
+            Empty(); var r = Run(80, 45);
+            Assert.Less(r.inside / r.walked, .005f); Assert.AreEqual(0, r.stuck); Assert.Less(r.late, .87f);
+        }
+
+        [Test] public void Someone_crossing_from_the_side_is_not_walked_through()
+        {
+            Empty(); float least = float.MaxValue;
+            for (int n = 0; n < 8; n++)
+            {
+                void Stay(Agent x) => x.Halt(Act.Idle, 9);
+                var a = Walker(new Vector2(-3, 0), Stay); var b = Walker(new Vector2(0, -3 - n * .1f), Stay); a.Step(.0001f); b.Step(.0001f); a.Halt(Act.Idle, 0); b.Halt(Act.Idle, 0);
+                Assert.IsTrue(a.GoNear(new Vector2(3, 0), Act.Look, 9) && b.GoNear(new Vector2(0, 3), Act.Look, 9));
+                for (int i = 0; i < 300; i++) { a.Step(1 / 30f); b.Step(1 / 30f); least = Mathf.Min(least, (a.Pos - b.Pos).magnitude); }
+                Assert.Greater(a.Pos.x, 2.5f); Assert.Greater(b.Pos.y, 2.5f); crowd.all.Clear(); crowd.Clear(); Object.DestroyImmediate(a.gameObject); Object.DestroyImmediate(b.gameObject);
+            }
+            Assert.Greater(least, .3f);
+        }
+
+        /// Tek kişilik geçitte yüz yüze gelen ikisi kilitlenmez.
+        [Test] public void Two_people_in_a_narrow_gap_get_through()
+        {
+            Empty(); world.nav.Rebuild(new Rect(-4, -.25f, 8, .5f), Array.Empty<Obb>());
+            Assert.IsTrue(world.nav.Nearest(new Vector2(-3, 0), 1, out var l)); Assert.IsTrue(world.nav.Nearest(new Vector2(3, 0), 1, out var r));
+            void Stay(Agent x) => x.Halt(Act.Idle, 9);
+            var a = Walker(l, Stay); var b = Walker(r, Stay); a.Step(.0001f); b.Step(.0001f); a.Halt(Act.Idle, 0); b.Halt(Act.Idle, 0);
+            Assert.IsTrue(a.GoNear(r, Act.Look, 9) && b.GoNear(l, Act.Look, 9));
+            for (int i = 0; i < 30 * 14; i++) { a.Step(1 / 30f); b.Step(1 / 30f); }
+            Assert.Less((a.Pos - r).magnitude, .6f); Assert.Less((b.Pos - l).magnitude, .6f);
+        }
+
         [Test, Explicit] public void Report([Values(40, 80)] int people) { Club(); Run(people, 120); }
         [Test, Explicit] public void Report_empty() { Empty(); Run(80, 120); }
     }

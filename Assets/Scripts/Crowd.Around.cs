@@ -60,7 +60,8 @@ namespace Casino
         /// Başka yerde aynı yöne yürüyenin ensesine binmez, yavaşlar ama durmaz.
         public float Room(Agent me, Vector2 dir)
         {
-            Near(me.Pos, around); float room = 1, mine;
+            if (seen != me) Near(me.Pos, around); // Avoid aynı adımda zaten baktıysa komşular hazır
+            seen = null; float room = 1, mine;
             if (!me.Passing || (me.Pos - DoorInside).sqrMagnitude > NearDoor * NearDoor)
             {
                 if (me.hurry > 1.5f || me.Squeezing) return 1; // kapanışta acelesi olan yanından geçer
@@ -91,13 +92,16 @@ namespace Casino
         /// Kapı ağzında sıra kuralı geçer (Room), orada kimse çarpışmayı önceden hesaplamaz.
         public bool AtDoor(Agent a) => a.Passing && (a.Pos - DoorInside).sqrMagnitude < NearDoor * NearDoor;
 
+        /// Komşularına en son bakan: aynı adımda ikinci kez aranmaz.
+        Agent seen;
+
         /// Gövdeler bu kadar yaklaşınca birbirini iter, yollar bu kadar yakından geçecekse baştan yana kayılır (metre); kaç saniye önceden görülür (#769).
         const float Body = .44f, Berth = .52f, Foresee = 1.3f;
 
         /// Salonda yürüyen: çarpışacağını önceden görür ve yana kayar, dibine girdiğinden uzaklaşır, sevdiği hızı böylece pek kaybetmez.
         Vector2 Pass(Agent me, Vector2 dir)
         {
-            Near(me.Pos, around); Vector2 push = default, right = new(dir.y, -dir.x), pace = dir * Mathf.Max(.3f, me.Pace.magnitude);
+            Vector2 push = default, right = new(dir.y, -dir.x), pace = dir * Mathf.Max(.3f, me.Pace.magnitude);
             foreach (var o in around)
             {
                 if (o == me || o.Unborn || o.Using) continue;
@@ -112,13 +116,26 @@ namespace Casino
             return Vector2.ClampMagnitude(push, 1.1f);
         }
 
+        /// Buna rağmen iç içe girenleri ayırır: ikisi de payına düşen kadar geri çekilir, bir karede en çok most metre.
+        public Vector2 Apart(Agent me, Vector2 at, float most)
+        {
+            const float touch = .34f; var fix = Vector2.zero; // around, Avoid'in bu karede baktığı komşulardır
+            foreach (var o in around)
+            {
+                if (o == me || o.Unborn || o.Using) continue;
+                var d = at - o.Pos; float m = d.magnitude; if (m >= touch || m < .001f) continue;
+                fix += d / m * ((touch - m) * (o.Strolling ? .5f : 1));
+            }
+            return Vector2.ClampMagnitude(fix, most);
+        }
+
         /// Dip dibe olanı iter, karşıdan gelene erkenden sağından yol verir, ayakta duranın çevresinden dolaşır.
         public Vector2 Avoid(Agent me, Vector2 dir)
         {
+            Near(me.Pos, around); seen = me;
             if (me.Squeezing) return default;
             if (!AtDoor(me)) return Pass(me, dir);
-            const float close = .5f, far = 1.2f;
-            Near(me.Pos, around); var push = Vector2.zero; var right = new Vector2(dir.y, -dir.x);
+            const float close = .5f, far = 1.2f; var push = Vector2.zero; var right = new Vector2(dir.y, -dir.x);
             foreach (var o in around)
             {
                 if (o == me || o.Unborn || o.Using) continue;
