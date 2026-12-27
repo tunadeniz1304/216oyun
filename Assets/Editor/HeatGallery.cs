@@ -55,7 +55,7 @@ namespace Casino.EditorTools
             yield return Quiet;
             Check(G.OpenNight(), "ikinci gece açılmadı: " + G.WhyClosed());
             yield return Quiet;
-            Check(Visible(Button) && Sub == EarlyClose.CalmText, $"ikinci gecede düğme yok ya da yazısı yanlış: {Sub}");
+            Check(Visible(Button) && Sub == EarlyClose.CalmText(G.Venue.tier), $"ikinci gecede düğme yok ya da yazısı yanlış: {Sub}");
             Shot("heat_button");
 
             G.SkipNight();

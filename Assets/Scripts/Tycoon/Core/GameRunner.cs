@@ -92,7 +92,7 @@ namespace Casino.Tycoon
 
         void LeaveToMenu() { PauseMenu.I?.Close(); SaveUI.CloseOverlay(); Leave(); W.LoadFree(); TycoonHud.I.ShowMenu(); Hud.I.ModeChanged(); IsoCamera.I.Frame(); }
 
-        void Leave() { shown = null; SaveUI.CloseOverlay(); if (Mood.I) Mood.I.club = Mood.I.casino = false; Game.Close(); TycoonHud.I.EndGame(); BuildController.I.Cancel(); BuildController.I.Select(null); StoryUI.I.ClearFx(); C.Clear(); Hud.I.SetSpeed(1); }
+        void Leave() { shown = null; SaveUI.CloseOverlay(); closing.End(); if (Mood.I) { Mood.I.club = Mood.I.casino = false; Mood.I.hush = Mood.I.dawn = 0; } Game.Close(); TycoonHud.I.EndGame(); BuildController.I.Cancel(); BuildController.I.Select(null); StoryUI.I.ClearFx(); C.Clear(); Hud.I.SetSpeed(1); }
 
         // ---------- eski modlar (yalnız F1 menüsünden) ----------
         public void OpenSevenNights() => OpenOldMenu(true);
@@ -106,7 +106,7 @@ namespace Casino.Tycoon
         void Update()
         {
             SaveUI.HandleKeys();
-            if (G == null) return; if (Mood.I) { Mood.I.day = G.Phase is Phase.Map or Phase.Day; Mood.I.dark = G.LightsOff; Mood.I.dim = GameMode.HasStreet; Mood.I.club = G.Venue?.hall.room.look == ClubVenue.Look; Mood.I.casino = G.Venue?.hall.room.look == CasinoVenue.Look; } G.Tick(Sim.Dt);
+            if (G == null) return; if (Mood.I) { Mood.I.day = G.Phase is Phase.Map or Phase.Day; Mood.I.dark = G.LightsOff; Mood.I.dim = GameMode.HasStreet; Mood.I.club = G.Venue?.hall.room.look == ClubVenue.Look; Mood.I.casino = G.Venue?.hall.room.look == CasinoVenue.Look; Mood.I.hush = closing.Hush; Mood.I.dawn = G.Dawn; } if (G.Phase == Phase.Closing) { closing.Step(Sim.Dt); if (Sim.Dt > 0 && UnityEngine.InputSystem.Mouse.current?.leftButton.wasPressedThisFrame == true && !Hud.I.PointerOverUI) closing.Skip(); } G.Tick(Sim.Dt);
         }
         void OnApplicationQuit() => G?.Save();
 
@@ -116,11 +116,12 @@ namespace Casino.Tycoon
         void PhaseChanged()
         {
             BuildController.I.Cancel(); BuildController.I.Select(null); if (G.Venue != null && G.Venue.hall != shown) EnterHall();
+            if (G.Phase is not (Phase.Closing or Phase.Report)) closing.End();
             switch (G.Phase)
             {
                 case Phase.Day: SendHome(); StoryUI.I.ClearFx(); W.ClearUndo(); if (Sim.Speed == 0) Hud.I.SetSpeed(1); break;
                 case Phase.Night: W.ClearUndo(); if (Sim.Speed == 0) Hud.I.SetSpeed(1); if (!G.Skipping) Sfx.Play("bell"); break;
-                case Phase.Closing: if (G.Skipping) break; foreach (var a in C.all.ToArray()) if (Visitor(a)) { a.SendOut(); a.hurry = 1.8f; } Sfx.Play("bell"); break;
+                case Phase.Closing: if (G.Skipping) break; foreach (var a in C.all.ToArray()) if (Visitor(a)) { a.SendOut(); a.hurry = 1.8f; } closing.Begin(W); Sfx.Play("bell"); break;
                 case Phase.Report: case Phase.Over: SaveUI.CloseReturnSummary(); SendHome(); StoryUI.I.ClearFx(); Sfx.Play("paper"); break;
             }
             Hud.I.ModeChanged(); StoryUI.I.Sync(); TycoonHud.I.PhaseChanged();
@@ -129,7 +130,9 @@ namespace Casino.Tycoon
         void EnterHall() { shown = null; C.Clear(); W.Apply(G.Venue.hall, false); int sold = G.Find<FixedSize>()?.Fit(W) ?? 0; W.ClearUndo(); shown = G.Venue.hall = W.data; if (sold > 0) { G.Find<Shop>()?.Settle(); Hud.I.Toast(sold == 1 ? "One item no longer fits, so it was sold" : $"{sold} items no longer fit, so they were sold", true); } IsoCamera.I.Frame(); }
 
         static bool Visitor(Agent a) => a.role is Role.Guest or >= Role.Inspector;
-        static bool RoomEmpty() => !C.all.Any(Visitor);
+        /// Kapanıştaki sönen lambalar (#831). Salona tıklayınca beklemeden rapora geçilir.
+        readonly ClosingLights closing = new();
+        bool RoomEmpty() => closing.Skipped || closing.Done && !C.all.Any(Visitor);
         static void SendHome() { foreach (var a in C.all.ToArray()) if (Visitor(a)) C.Gone(a); }
     }
 }
