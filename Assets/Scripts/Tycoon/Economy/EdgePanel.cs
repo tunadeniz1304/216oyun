@@ -78,6 +78,37 @@ namespace Casino.Tycoon
         }
 
         // ---------- gece ----------
+        public override void Dev(DevMenu m) => m.Button("Give back the rule raise", () => G.Find<NightShift>()?.Sim?.GiveBackRaise());
+
+        public string RaiseText(GameTable t, out bool available) => Raise(t, false, out available);
+        public string TryRaise(GameTable t) => Raise(t, true, out _);
+
+        string Raise(GameTable t, bool apply, out bool available)
+        {
+            available = false;
+            var sim = G.Find<NightShift>()?.Sim;
+            if (G.Phase != Phase.Night || sim == null) return "Only at night";
+            if (sim.RuleRaised) return "Used tonight";
+            if (G.Skipping) return "Skipping the night";
+            if (G.Clock >= Tuning.NightLength || G.Find<SecretExit>()?.Running == true) return "Doors are closing";
+            if (G.Find<Police>()?.Raiding == true) return "The police are here";
+            if (G.Find<Events>()?.Card != null) return "Answer the card first";
+            if (G.LightsOff) return "Turn on the lights first";
+            if (t == null || !t.open || !sim.Plan.tables.Contains(t) ||
+                G.Venue.hall.items.Find(d => d.id == t.id) is not { } item || G.OutOfUse(item) != null) return "Table closed";
+            if (sim.PreviewRaise(t) is not { } next) return "Already the harshest rule";
+            available = true;
+            int heat = RaiseNumbers.Heat(sim.Plan.tier);
+            if (!apply)
+            {
+                string risk = next.count == 0 ? "Nobody here minds" : $"Up to {next.count} may leave the table";
+                return $"Keeps {Percent(t.edge)} → {Percent(next.edge)}. {risk}. Heat +{heat}";
+            }
+            sim.RaiseRule(t, next.setting, next.edge);
+            G.Add(Stat.Heat, heat, "Raised the rule");
+            return null;
+        }
+
         public override void BuildUI(TycoonHud h) => hud = h;
         public override void NightEnd(NightReport report) => Hide();
         void Hide() { if (card != null) hud.Drop(card); card = null; shown = 0; }
@@ -87,9 +118,29 @@ namespace Casino.Tycoon
             var t = G.Find<NightShift>()?.Sim?.Plan.tables.Find(x => x.id == item.data.id); if (t == null || hud == null) return false; bool same = shown == t.id; Hide(); Sfx.Play("click"); if (same) return true;
             shown = t.id; card = hud.Panel("EdgePanel", Slot.Right, When.Night, "EdgePanel"); card.AddToClassList("edge-card"); card.Add(Hud.Text(HouseEdge.Of(t.type).name, "side-title")); var live = new List<(Label l, System.Func<string> f)>();
             void Row(string name, System.Func<string> f, bool explain = false) { var r = TycoonHud.Box("edge-line", card); var n = Hud.Text(name, "edge-key"); Explain(n, explain); r.Add(n); var l = Hud.Text(f(), "edge-key"); r.Add(l); live.Add((l, f)); }
-            Row("Tonight", () => Signed(t.take)); Row("Players", () => t.open ? $"{t.players.Count} / {t.seats}" : G.OutOfUse(item ? item.data : null) ?? "Closed"); Row("House keeps", () => Percent(t.edge)); if (Percent(t.Felt) != Percent(t.edge)) Row("Guests feel", () => Percent(t.Felt), true);
+            Row("Tonight", () => Signed(t.take)); Row("Players", () => t.open ? $"{t.players.Count} / {t.seats}" : G.OutOfUse(item ? item.data : null) ?? "Closed"); Row("House keeps", () => Percent(t.edge));
+            Row("Guests feel", () => Percent(t.Felt), true);
+            var feelRow = live[^1].l.parent;
+            var button = TycoonHud.Box("btn edge-raise", card, true);
+            button.Add(Hud.Text("Raise the rule tonight", "rig-name"));
+            var detail = Hud.Text("", "rig-state");
+            button.Add(detail);
             History(card, t.id);
-            card.schedule.Execute(() => { foreach (var (l, f) in live) l.text = f(); }).Every(200); return true;
+            void Refresh()
+            {
+                foreach (var (l, f) in live) l.text = f();
+                feelRow.style.display = Percent(t.Felt) == Percent(t.edge) ? DisplayStyle.None : DisplayStyle.Flex;
+                detail.text = RaiseText(t, out bool available);
+                button.EnableInClassList("off", !available);
+            }
+            button.RegisterCallback<ClickEvent>(_ =>
+            {
+                if (TryRaise(t) is { } why) { Sfx.Play("no"); Hud.I.Toast(why); }
+                else Sfx.Play("click");
+                Refresh();
+            });
+            Refresh();
+            card.schedule.Execute(Refresh).Every(200); return true;
         }
     }
 

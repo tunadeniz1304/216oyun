@@ -2,6 +2,13 @@ using System;
 
 namespace Casino.Tycoon
 {
+    public static class RaiseNumbers
+    {
+        public const double StandChance = .5;
+        public const int PayoutStep = 1;
+        public static int Heat(int tier) => Math.Clamp(tier, 1, 3);
+    }
+
     /// On bir oyunun hesabı: hangi kural kasaya yüz dolarda kaç dolar bırakır, oyuncu ne zaman ne kazanır.
     /// Masada kural seçilir, makinede geri ödeme yüzdesi ayarlanır. İkisi de eşyanın `rule` alanında durur, 0 = daha seçilmedi.
     public static class HouseEdge
@@ -56,6 +63,19 @@ namespace Casino.Tycoon
         /// Kasa payı: 0.05 = yüz dolarlık bahisten ortalama beş dolar kasada kalır.
         public static float Edge(ItemData d) { var g = Of(d.type); return g == null ? 0 : g.machine ? (100 - PayoutOf(d)) / 100f : g.rules[RuleOf(d)].edge; }
 
+        // Kurallar yumuşaktan serte sıralı. Ayar geceye özgü çarpanları içermez.
+        internal static float? NextRule(string type, float setting)
+        {
+            var game = Of(type);
+            if (!game.machine)
+            {
+                foreach (var rule in game.rules) if (rule.edge > setting) return rule.edge;
+                return null;
+            }
+            int payout = 100 - (int)Math.Round(setting * 100) - RaiseNumbers.PayoutStep;
+            return payout < game.minPayout ? null : (100 - payout) / 100f;
+        }
+
         /// Müşterinin hissettiği pay: keyif, güven ve masa seçimi buna bakar, kasanın kazancı değişmez. En yumuşak kuralda gerçek payın aynısı.
         public static float Felt(string type, float edge)
         {
@@ -69,11 +89,11 @@ namespace Casino.Tycoon
 
         /// Tek el. Sonuç kasanın kazancı: kaybeden müşteri +bahis, kazanan müşteri -bahis × kat.
         /// rule: masadaki kuralın payı. edge ondan şans düzeltmesi ve krupiyenin becerisi kadar ayrılır.
-        public static int Deal(GameInfo g, int bet, float edge, Random dice, float? rule = null)
+        public static int Deal(GameInfo g, int bet, float edge, Random dice, float? rule = null, float? raisedSetting = null)
         {
-            if (g.play != null) return g.play(bet, edge, Setting(g, edge), dice);
+            if (g.play != null) return g.play(bet, edge, raisedSetting ?? Setting(g, edge), dice);
             double pick = dice.NextDouble(); var w = g.wins[^1]; foreach (var x in g.wins) { if (pick < x.share) { w = x; break; } pick -= x.share; }
-            if (w == g.wins[^1] && Array.Find(g.rules ?? Array.Empty<Rule>(), r => r.edge == Setting(g, rule ?? edge)) is { natural: > 0 } r)
+            if (w == g.wins[^1] && Array.Find(g.rules ?? Array.Empty<Rule>(), r => r.edge == (raisedSetting ?? Setting(g, rule ?? edge))) is { natural: > 0 } r)
             {
                 // tam dolara yukarı yuvarlanır; kazanma şansı ödenen paraya göre hesaplanır ki kasanın payı değişmesin
                 int won = (int)Math.Ceiling(bet * r.natural - .001f);

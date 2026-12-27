@@ -156,7 +156,7 @@ namespace Casino.Tycoon
             get
             {
                 float edge = 0; int hands = 0;
-                if (G.Find<NightShift>()?.Sim is { } sim) foreach (var t in sim.Plan.tables) { edge += t.edge * t.hands; hands += t.hands; }
+                if (G.Find<NightShift>()?.Sim is { } sim) foreach (var t in sim.Plan.tables) { edge += t.PlayedEdgeSum; hands += t.hands; }
                 return hands > 0 ? edge / hands : 0;
             }
         }
