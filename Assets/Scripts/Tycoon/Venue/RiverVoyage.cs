@@ -6,7 +6,7 @@ namespace Casino.Tycoon
     /// Gemi önce yana açılır, sonra ilerler; dönüşte önce durur, sonra yanaşır. Böylece iskele çarka hiç çarpmaz.
     public static class RiverVoyage
     {
-        /// Gecenin saatine göre kalkış ve dönüş, saniye. Gece 21:00'de başlar, 03:00'te biter.
+        /// Kalkış ve dönüş, saniye: gecenin üçte birinde ayrılır, kapanışta döner. Yazılan saat ilk mekânın saatidir (Tuning.MinutesOpen).
         public const float Leaves = Tuning.NightLength * 2 / 6, Returns = Tuning.NightLength, Seconds = Returns - Leaves;
         /// Yanaşma ve açılma payı, hızlanma payı (yolun oranı), iskeleden açıldığı uzaklık (metre).
         const float Berth = .12f, Rest = .04f, Ramp = .14f; public const float Away = 4;

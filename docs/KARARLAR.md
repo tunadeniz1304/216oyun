@@ -97,7 +97,7 @@ Kuralı ekip koydu. Sayılar başlangıç değeridir, oynadıkça ayarlanacak.
 - **Usta krupiye daha çok el oynatır** (#433): 3'ün üstündeki her yetenek puanı %8. Acemi yavaşlatmaz. Payı eskisi gibi puan başına %4 korur.
 - **Borç 1 dakika içinde kapatılırsa faiz alınmaz** (#420). Gerçek süredir, oyun duraklayınca durur (`DebtNumbers.FreeSeconds`). İlk taksitle birlikte biter. Tefeciden borç ikinci tıkta alınır.
 - **Rakip hamleleri** (#424): "Cut your prices too" o gece %10 fazla müşteri getirir, bütün oyunların kasa payı %5 azalır (%5,0 pay %4,75 olur). Bedava çay yalnız ilk iki mekânda gelir, gece kulübünde çay değil kokteyldir (#742); kumarhanede yerine Altın Saray'ın gösteri gecesi gelir: karşılık verilmezse o gece %20 az müşteri, karşılığı $1.200.
-- **"Close early" düğmesi** (#432): 02:00'den önce kapatılan gecede mekânın ısısı eklenmez, ısı 3 düşer; kârın ısısı kalır. İlk gecede yoktur, polis kapıdayken ve soygun sürerken çalışmaz.
+- **"Close early" düğmesi** (#432): 02:00'den (2. mekândan itibaren ekranda 04:00, #831) önce kapatılan gecede mekânın ısısı eklenmez, ısı 3 düşer; kârın ısısı kalır. İlk gecede yoktur, polis kapıdayken ve soygun sürerken çalışmaz.
 - **Baskın söylentisi kartındaki "Close early" de aynı kurala uyar** (#642): kapatılamıyorsa nedeni kartta yazar.
 - Soygunu engelleme şansı: güvenlik yoksa %10. Her fedai +%25, kamera +%10, kasa odası +%10. En fazla %85.
 - **Soyguncu en çok üç gecelik kâr götürür** (#742): kasanın %30'u, ama mekâna göre en fazla $2.200, $10.900, $45.000. Çelik kasa bunu yarıya indirir.
@@ -370,3 +370,8 @@ Sayılar öneridir.
 - Ayarlarda kendi satırı vardır: `Music`.
 - Kaynağı ve izni `KAYNAK.md` içinde yazmayan şarkı testten geçmez.
 - F1: `Music: next song` ve `Music: test songs on/off` (şarkı seçilmeden de dinlemek için iki kısa ezgi).
+
+## Kapanış ve şafak (#831)
+- Gece her mekânda 75 saniyedir. İlk mekânda saat 03:00'te, sonrakilerde 05:30'da kapanır; hesap ve kurallar aynı saniyede işler.
+- Lambalar 2,8 saniyede söner: önce slotlar, sonra masalar ve ötekiler, en son bar. Salona tıklayınca rapora geçilir.
+- Şafak gecenin son 12 saniyesinde söker: gök ve su turuncu pembe, sokak lambaları söner. İlk mekânda ve erken kapatılan gecede yoktur.
