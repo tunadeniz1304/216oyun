@@ -155,6 +155,8 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 - **Masa defteri** (#677) her masa ve makinenin son 7 gecelik kazancını, doluluğunu ve kapalı kalma nedenini ayrı tutar. Satılanın kaydı silinir, taşınınca defter sıfırlanır.
 - **Dayanıklılık kalitesiz çalışır.** Her eşyanın tek kalitesi olur, her gece biraz yıpranır.
 - **Müşteri güveni hilesiz çalışır.** Yüksek ev avantajı, ödenmeyen büyük kazanç ve Hasan Amca'yı sömürmek düşürür; adil masa ve ödenen kazanç artırır.
+- **Düşük güvenin bedeli** (#786, öneri): güven 34'ün altına inince ("Low") gelen müşteri azalır, sıfırda beşte biri gelmez. İtibar da her gece düşer: 2. mekânda en çok 0,4, kumarhanede en çok 0,8. Arka odada itibara dokunmaz.
+- **Bar çalışanlarının payı toplanır** (#786): garson yetenek başına %4, barmen %10 ekler, birbirinin üstüne çarpılmaz. Hepsi birlikte en çok %150. Barın basamakları, sahne yanı ve afişler bunun üstüne yine çarpılır.
 - **Isı hilesiz çalışır.** Mekânın büyüklüğü, yüksek kâr, kavga ve mahalle artırır.
 - **Müdür 2. mekânla birlikte açılır.** MASTER 3. mekânda açıyor ama eski mekânı işletmesi için daha erken gerekiyor (BALANCE de 2 diyor).
 - **Kasa bankosuna kasiyer işe alınır ve atanır** (#693): banko gişesi kadar kasiyer alır, kasiyersiz gişe çalışmaz. Maaşı $20-40 (mekânla büyür), her biri Comfort +1 ve yetenek puanı başına +1 verir. #647’deki ücretsiz kasiyerin yerine geçti; eski kayıtta banko durur, kasiyeri oyuncu alır. Karışık slot sıraları kaldığı yerden devam eder, görünüş eşyanın numarasından gelir.
