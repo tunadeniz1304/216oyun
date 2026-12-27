@@ -78,7 +78,7 @@ namespace Casino.EditorTools
             Size(1280, 720); yield return 20;
 
             // ---------- Snap düğmesi ----------
-            var snap = Root.Q(className: "bl").Query(className: "btn").ToList().Find(b => b.Q<Label>()?.text == "Snap");
+            var snap = Root.Q(className: "br").Query(className: "btn").ToList().Find(b => b.tooltip == "Snap (G)");
             Check(snap != null && snap.resolvedStyle.display == DisplayStyle.Flex && snap.ClassListContains("on") && B.snap, "Snap düğmesi yok ya da açık başlamadı");
             Click(snap); yield return 5;
             Check(!B.snap && !snap.ClassListContains("on"), "Snap düğmesi kapatmadı");

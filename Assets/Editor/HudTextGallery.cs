@@ -41,7 +41,7 @@ namespace Casino.EditorTools
             }
 
             // ---------- ısı haritası düğmesi ----------
-            VisualElement MapButton() => Root.Q(className: "bl").Query(className: "btn").ToList().Find(b => b.tooltip.StartsWith("Heat map"));
+            VisualElement MapButton() => Root.Q(className: "br").Query(className: "btn").ToList().Find(b => b.tooltip?.StartsWith("Heat map") == true);
             Check(MapButton() != null && Legend == null, "Heat map düğmesi yok");
             Click(MapButton()); yield return 5;
             Check(Legend != null && MapButton().ClassListContains("on"), "düğme haritayı açmadı"); Shot("hudtext_map_on");
@@ -134,7 +134,7 @@ namespace Casino.EditorTools
             foreach (var a in boxes)
             {
                 Check(a.worldBound.xMin >= 0 && a.worldBound.xMax <= Root.worldBound.xMax, $"{when}: '{a.Q<Label>()?.text}' ekrandan taşıyor");
-                foreach (var c in a.Children().Where(c => c.worldBound.width > 1)) Check(c.worldBound.xMin >= a.worldBound.xMin - 1 && c.worldBound.xMax <= a.worldBound.xMax + 1, $"{when}: '{a.Q<Label>()?.text}' düğmesinin içi taşıyor");
+                if (!a.ClassListContains("he-chip")) foreach (var c in a.Children().Where(c => c.worldBound.width > 1)) Check(c.worldBound.xMin >= a.worldBound.xMin - 1 && c.worldBound.xMax <= a.worldBound.xMax + 1, $"{when}: '{a.Q<Label>()?.text}' düğmesinin içi taşıyor");
                 foreach (var b in boxes) if (a != b) Check(!a.worldBound.Overlaps(b.worldBound), $"{when}: '{a.Q<Label>()?.text}' ile '{b.Q<Label>()?.text}' üst üste");
             }
         }

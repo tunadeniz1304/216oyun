@@ -282,8 +282,8 @@ namespace Casino.Tycoon
         {
             if (!Hud.I.DrawerOpen) return Say("Open the shop.", ItemsButton);
             if (Card(item?.key) is { } card) return Say(text, card);
-            string name = Lang.T(Catalog.Categories[tab]);
-            return Say($"Look under {name}.", root.Q(className: "drawer")?.Query<Label>(className: "tab").ToList().Find(t => t.text == name));
+            var chip = Hud.I.TabOf(Catalog.Categories[tab]);
+            return Say($"Look under {chip.tooltip}.", chip);
         }
 
         /// Adımın penceresi açıksa içindeki düğme, biten adımınki açıksa kapatma işareti. Başka pencerede susar.
