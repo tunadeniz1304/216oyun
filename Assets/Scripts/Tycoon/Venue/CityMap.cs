@@ -199,7 +199,7 @@ namespace Casino.Tycoon
 
         // ---------- ekran ----------
         /// Sol menüdeki düğmenin adı: ilk gece açılana kadar yalnız o açık kalır (GuideView).
-        public const string ButtonName = "city-map";
+        public const string ButtonName = "City map";
         VisualElement view, stage, card, stats, pins;
         public VisualElement Card => card;
         Layer ground, ring, city;
@@ -209,10 +209,7 @@ namespace Casino.Tycoon
 
         public override void BuildUI(TycoonHud hud)
         {
-            var b = hud.MenuButton(Ico.Out, "City map", () => { if (Open()) return; Sfx.Play("no"); Hud.I.Toast("Answer the card first"); });
-            b.name = ButtonName;
-            b.RemoveAt(0);
-            b.Insert(0, new Glyph(Glyph.Kind.Map, 26));
+            hud.MenuButton(Ico.Map, ButtonName, () => { if (Open()) return; Sfx.Play("no"); Hud.I.Toast("Answer the card first"); });
             G.Changed += (_, _, _) => Refresh();
             if (G.Find<Goals>() is { } goals) goals.Reached += _ => Refresh();
             if (G.Find<OldVenues>() is { } old) old.Changed += Refresh;

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -17,7 +18,7 @@ namespace Casino.Tycoon
     public class TycoonHud : MonoBehaviour
     {
         public static TycoonHud I;
-        VisualElement layer, front, top, tip, menu, rankBox, mapBox, dock, actions, lastBox, right, bottom, scrim, open, title;
+        VisualElement layer, front, top, tip, menu, actions, lastBox, right, bottom, scrim, open, title;
         VisualElement[] heatParts;
         FaceGlyph joyFace;
         ScaleGlyph trustScale;
@@ -82,35 +83,23 @@ namespace Casino.Tycoon
         /// Panelle işin bitti, kaldır.
         public void Drop(VisualElement p) { timed.RemoveAll(t => t.e == p); p.RemoveFromHierarchy(); }
 
-        /// Gündüz menüsü düğmesi: kullanım sıklığına göre dört alana dağıtılır (#674).
-        /// Çocuk 0 ikon, çocuk 1 metin etiketi kalır (CityMap, RoomPanel ve galeriler buna bakar).
+        /// Gündüz menüsü düğmesi. Soldaki rayda casino-chip olur (#828), "Last night" sağ altta kalır.
+        /// Düğmeyi arayan `name`e bakar: chip'in altında yazan ad kısadır.
         public VisualElement MenuButton(Ico icon, string text, Action act, When when = When.Day)
         {
             acts[text] = act;
-            string zone = GaugeInfo.MenuZoneOf(text);
-            string extra = zone switch
+            bool rail = text != "Last night";
+            var b = Hud.Btn(icon, GaugeInfo.RailName(text), act, null, rail ? "he-menu he-chip" : "he-menu he-last-btn");
+            b.name = text;
+            if (rail)
             {
-                "map" => "he-menu he-map-btn",
-                "rank" => "he-menu he-rank-btn",
-                "last" => "he-menu he-last-btn",
-                _ => "he-menu he-dock-btn"
-            };
-            var b = Hud.Btn(icon, text, act, null, extra);
-            VisualElement host = zone switch
-            {
-                "map" => mapBox,
-                "rank" => rankBox,
-                "last" => lastBox,
-                _ => dock
-            };
-            if (zone == "dock")
-            {
-                var badge = Hud.Text("", "he-badge");
-                Show(badge, false);
-                b.Add(badge);
-                badges[text] = badge;
+                var ico = b.Q<Icon>(); ico.style.width = ico.style.height = StyleKeyword.Null; ico.AddToClassList("he-chip-ico");
+                b.Add(badges[text] = Hud.Text("", "he-badge")); Show(badges[text], false);
+                int place = GaugeInfo.RailPlace(text), at = 0;
+                while (at < menu.childCount && GaugeInfo.RailPlace(menu[at].name) <= place) at++;
+                menu.Insert(at, b);
             }
-            host.Add(b);
+            else lastBox.Add(b);
             timed.Add((b, when));
             ShowTimed();
             return b;
@@ -163,12 +152,7 @@ namespace Casino.Tycoon
         internal void BeginGame(Game g)
         {
             EndGame(); HideMenu(); Bar();
-            // Sol alt: üstte sıralama, altında büyük şehir haritası kartı.
-            menu = Box("he-side", layer);
-            rankBox = Box("he-rank-slot", menu);
-            mapBox = Box("he-map-slot", menu);
-            // Alt orta: Rooms / Staff / Venue / Loans / Career rozetli gündüz çubuğu.
-            dock = Box("he-dock", layer);
+            menu = Box("he-side", layer); // solda casino-chip rayı
             right = Box("he-right", layer);
             // Alt alan: sağ altta Last night + Open the doors, gece alt ortada Slot.Bottom panelleri.
             var row = Box("he-bottom", layer);
@@ -185,7 +169,7 @@ namespace Casino.Tycoon
         internal void EndGame()
         {
             layer.Clear(); timed.Clear(); badges.Clear();
-            scrim = title = top = tip = open = menu = rankBox = mapBox = dock = actions = lastBox = right = bottom = null;
+            scrim = title = top = tip = open = menu = actions = lastBox = right = bottom = null;
             heatParts = null; joyFace = null; trustScale = null;
             windowOf = null;
             ClearVenueTheme();
@@ -430,7 +414,6 @@ namespace Casino.Tycoon
             Show(top, G.Phase is not (Phase.Report or Phase.Over));
             Show(open, G.Phase == Phase.Day);
             Show(menu, G.Phase == Phase.Day && !GameMode.FullScreen);
-            Show(dock, G.Phase == Phase.Day && !GameMode.FullScreen);
             Show(actions, G.Phase == Phase.Day && !GameMode.FullScreen);
             if (!GameMode.FullScreen) return;
             var page = Page("he-dim"); foreach (var s in G.Systems) if (s.DrawPage(G.Phase, page)) return;
@@ -477,6 +460,8 @@ namespace Casino.Tycoon
             open.EnableInClassList("he-ready", look is DoorLook.Ready or DoorLook.Warn); open.EnableInClassList("he-ask", look == DoorLook.Ask); open.EnableInClassList("he-shut", look == DoorLook.Shut); LayoutZones();
         }
 
+        /// Rayın üstünde ve altında kalan yer (Core.uss, .he-side) ve bir chip'in boyu. Sığmazsa chip'ler küçülür.
+        const float RailTop = 80, RailBottom = 100, RailStep = 86;
         /// Dağıtılmış gündüz bölgelerini dükkân çekmecesine, yan panele ve köşe kutularına değmeyecek biçimde hizalar (#674).
         void LayoutZones()
         {
@@ -485,31 +470,15 @@ namespace Casino.Tycoon
             float lift = dockTop > 1 ? Mathf.Max(98f, layer.layout.height - dockTop + 12f) : 98f;
 
             bool large = Settings.Text == TextSize.Large; // büyük yazıda alt orta dar kalır, düzen değişir (#670)
-            if (menu != null) menu.style.bottom = lift;
+            if (menu != null)
+            {
+                int chips = menu.Children().Count(b => b.style.display != DisplayStyle.None);
+                menu.EnableInClassList("he-tight", (layer.layout.height - RailTop - RailBottom) / Mathf.Max(1, chips) < RailStep);
+            }
             if (actions != null)
             {
                 actions.style.bottom = lift;
                 actions.style.right = large || Hud.I && Hud.I.SideOpen ? 366f : 20f; // büyük yazıda hep hedef panelinin yanında durur
-            }
-            if (dock != null && large)
-            {
-                dock.RemoveFromClassList("he-tight");
-                // yönetim düğmeleri solda, haritanın üstünde alt alta; üst çubuğa kadar sığmıyorsa haritanın yanında
-                float over = lift + menu.layout.height + 6f;
-                bool fits = layer.layout.height - over - dock.layout.height > top.layout.yMax;
-                dock.style.bottom = fits ? over : lift;
-                dock.style.left = fits ? 20f : 20f + menu.layout.width + 8f;
-                dock.style.width = StyleKeyword.Auto;
-            }
-            else if (dock != null && layer.parent.Q(className: "bl") is { } bl && layer.parent.Q(className: "br") is { } br && bl.layout.width > 1 && br.layout.width > 1)
-            {
-                float leftEdge = bl.layout.xMax + 10f;
-                float rightEdge = br.layout.xMin - 10f;
-                float avail = Mathf.Max(0f, rightEdge - leftEdge);
-                dock.style.bottom = StyleKeyword.Null;
-                dock.style.left = leftEdge;
-                dock.style.width = avail;
-                dock.EnableInClassList("he-tight", avail < 760f); // 4:3 ekranda düğmelerin boşlukları daralır, yazıları sığar (#729)
             }
         }
 
@@ -525,7 +494,7 @@ namespace Casino.Tycoon
             right.style.right = Hud.I.SideOpen ? 366 : 20;
             Show(right, !Hud.I.HelpOpen); // yardım penceresinin üstüne binmesin
             // büyük yazıda yardım bütün enini kaplar: iki yandaki düğmeler o sırada çekilir (#670)
-            foreach (var side in new[] { menu, actions, dock }) side.style.visibility = Hud.I.HelpOpen && Settings.Text == TextSize.Large ? Visibility.Hidden : StyleKeyword.Null;
+            foreach (var side in new[] { menu, actions }) side.style.visibility = Hud.I.HelpOpen && Settings.Text == TextSize.Large ? Visibility.Hidden : StyleKeyword.Null;
             float corner = Hud.I ? Hud.I.TopRightWidth : CornerWide;
             top.EnableInClassList("he-tight", Settings.Text == TextSize.Large && top.layout.width - corner < TightBar);
             float crowd = top[0].layout.width + 2 * corner - top.layout.width;

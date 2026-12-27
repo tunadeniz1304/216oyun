@@ -127,10 +127,10 @@ namespace Casino.EditorTools
             move.target = e; e.SendEvent(move);
         }
 
-        /// Alt çubuktaki düğmeler birbirine ve sağdaki kutuya değmiyor mu?
+        /// Raydaki chip'ler birbirine ve alttaki kutulara değmiyor mu?
         static void Dock(string when)
         {
-            var boxes = Root.Query(className: "he-dock-btn").ToList().Where(b => b.worldBound.width > 1).Append(Root.Q(className: "bl")).Append(Root.Q(className: "br")).ToList();
+            var boxes = Root.Query(className: "he-chip").ToList().Where(b => b.worldBound.width > 1).Append(Root.Q(className: "bl")).Append(Root.Q(className: "br")).ToList();
             foreach (var a in boxes)
             {
                 Check(a.worldBound.xMin >= 0 && a.worldBound.xMax <= Root.worldBound.xMax, $"{when}: '{a.Q<Label>()?.text}' ekrandan taşıyor");

@@ -312,7 +312,7 @@ namespace Casino.Tycoon
         /// Başlığında bu ad yazan kart.
         static VisualElement CardOf(VisualElement window, string card, string label, string name) =>
             window.Query(className: card).ToList().Find(c => c.Q<Label>(className: label)?.text == name);
-        VisualElement Menu(string name) => Seen(root.Query(className: "he-menu").ToList().FirstOrDefault(b => b.Q<Label>()?.text == name));
+        VisualElement Menu(string name) => Seen(root.Query(className: "he-menu").ToList().FirstOrDefault(b => b.name == name));
 
         /// Cümlenin altı: kaçıncı adım ve atlama düğmesi. İlk gecede yoktur, o rehber atlanmaz.
         void Foot()
