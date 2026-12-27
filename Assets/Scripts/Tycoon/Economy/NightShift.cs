@@ -17,6 +17,7 @@ namespace Casino.Tycoon
             int n = 0; if (G.Venue != null) foreach (var d in G.Venue.hall.items) if (HouseEdge.Of(d.type) != null && G.OutOfUse(d) == null) n++; m.Add(Mod.Appeal, n * NightNumbers.GameAppeal, "Games");
             // dün gecenin keyfi: ilk geceden önce soracak kimse yok. Gece planı kapılar açılırken kurulur, gece içinde değişen keyif yarını etkiler.
             if (G.Report != null) { float times = NightNumbers.JoyDemand(G.Get(Stat.Satisfaction)); m.Times(Mod.Demand, times, times > 1 ? "Happy guests" : "Unhappy guests"); }
+            m.Times(Mod.Demand, NightNumbers.TrustDemand(G.Get(Stat.Trust)), "Low customer trust");
         }
 
         // ---------- plan ----------
@@ -91,6 +92,8 @@ namespace Casino.Tycoon
             float joy = G.Get(Stat.Satisfaction); G.Add(Stat.Reputation, Tenth((joy - 50) / NightNumbers.ReputationStep), joy >= 50 ? "Happy guests" : "Unhappy guests");
             if (hands > 0) G.Add(Stat.Trust, Tenth(Math.Clamp(room * NightNumbers.TrustPerPoint, -NightNumbers.TrustMost, NightNumbers.TrustMost)), room >= 0 ? "Fair tables" : "High house edge");
             if (Sim.BigWins > 0) G.Add(Stat.Trust, Math.Min(Sim.BigWins * NightNumbers.TrustBigWin, NightNumbers.TrustBigWinMost), "Big wins paid"); if (Sim.Unpaid > 0) G.Add(Stat.Trust, -Math.Min(Sim.Unpaid * NightNumbers.TrustNotPaid, NightNumbers.TrustNotPaidMost), "Unpaid wins");
+            float shame = Tenth(NightNumbers.DistrustReputation[Math.Clamp(G.Venue.tier, 1, 3) - 1] * NightNumbers.Distrust(G.Get(Stat.Trust)));
+            if (shame > 0) G.Add(Stat.Reputation, -shame, "Low customer trust");
             G.Count("guests", n); G.Count("big wins", Sim.BigWins);
         }
         static float Tenth(float v) => Mathf.Round(v * 10) / 10;

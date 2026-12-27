@@ -426,6 +426,7 @@ namespace Casino.Tycoon
             var job = TycoonHud.Box("staff-job", window);
             job.Add(Hud.Text(StaffTuning.About(role), "staff-about"));
             job.Add(Hud.Text(StaffTuning.Gain(role), "staff-gain"));
+            if (role is Role.Waiter or Role.Bartender) job.Add(Hud.Text(S.BarNote, "staff-gain"));
             job.Add(Hud.Text($"Loyalty: {LoyaltyHint}", "staff-loyalty-note"));
 
             var cards = TycoonHud.Box("staff-cards", window);

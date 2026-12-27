@@ -23,6 +23,10 @@ namespace Casino.Tycoon
 
         // ---------- rollerin etkisi: Staff.Mods ve işe alma ekranı aynı sayıyı okur ----------
         public const float WaiterDrinks = .04f, BartenderDrinks = .1f, AccountantCosts = .03f;
+        /// Garson ve barmenlerin payı toplanır, birbirinin üstüne çarpılmaz (#786): altı garson ve iki barmen içkiyi 7 katına çıkarıyordu. Hepsi birlikte en çok bu kadar ekler.
+        public const float DrinksMost = 1.5f;
+        /// Bir çalışanın içki gelirine ekleyeceği pay. Bar çalışanı değilse 0.
+        public static float DrinkShare(Role r, int skill) => r switch { Role.Waiter => WaiterDrinks * skill, Role.Bartender => BartenderDrinks * skill, _ => 0 };
         /// Yetenekten bağımsız pay ve yetenek puanı başına eklenen.
         public const int CashierComfort = 1, CleanerComfort = 2, GuardSecurity = 5, DoormanSecurity = 3, PerSkill = 1;
 

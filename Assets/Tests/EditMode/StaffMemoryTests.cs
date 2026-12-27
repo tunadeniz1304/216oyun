@@ -57,7 +57,7 @@ namespace Casino.Tests
             if (skip) g.SkipNight(); else Make.PlayNight(g);
             Assert.AreEqual(Phase.Report, g.Phase);
             Assert.AreEqual(4 * .9f, shift.Sim.Plan.comfort, .001f);
-            Assert.AreEqual((1 + .08f * .9f) * (1 + .2f * 1.05f), shift.Sim.Plan.drinkTimes, .001f);
+            Assert.AreEqual(1 + .08f * .9f + .2f * 1.05f, shift.Sim.Plan.drinkTimes, .001f); // garson ile barmenin payı toplanır (#786)
         }
 
         [TestCase(1, 540)] [TestCase(3, 600)] [TestCase(5, 630)]

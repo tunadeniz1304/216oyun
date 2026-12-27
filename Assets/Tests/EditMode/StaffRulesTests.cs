@@ -180,7 +180,7 @@ namespace Casino.Tests
             var g = Day(out var s); SecondVenue(g); Put(g, "bar", 1); var safe = 0f;
             Assert.AreEqual(1, g.Value(Mod.DrinkIncome));
             var waiter = s.Hire(Role.Waiter, 0); var tender = s.Hire(Role.Bartender, 0);
-            Assert.AreEqual((1 + .04f * waiter.skill * Staff.Pace(waiter)) * (1 + .1f * tender.skill * Staff.Pace(tender)), g.Value(Mod.DrinkIncome), 1e-4f);
+            Assert.AreEqual(1 + .04f * waiter.skill * Staff.Pace(waiter) + .1f * tender.skill * Staff.Pace(tender), g.Value(Mod.DrinkIncome), 1e-4f); // toplanır (#786)
             var cleaner = s.Hire(Role.Janitor, 0); Assert.AreEqual((2 + cleaner.skill) * Staff.Pace(cleaner), g.Value(Mod.Comfort), 1e-4f);
             var guard = s.Hire(Role.Guard, 0); var door = s.Hire(Role.Doorman, 0); Assert.AreEqual((5 + guard.skill) * Staff.Pace(guard) + (3 + door.skill) * Staff.Pace(door), g.Value(Mod.Security), 1e-4f + safe);
             var acc = StaffTestExtensions.ForceAccountant(s); Assert.AreEqual(1 - .03f * acc.skill * Staff.Pace(acc), g.Value(Mod.Costs), 1e-4f);
