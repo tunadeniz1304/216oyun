@@ -53,7 +53,7 @@ namespace Casino
             if (k <= 0) return;
             // iki duruş birbirine karışır: uzanırken eğilir, içerken doğrulur
             var at = teaAt; float f = SmoothStep(0, 1, teaLean), g = SmoothStep(0, 1, teaSip);
-            To(ref o.torso, 3 - 4 * g, 0, 0, k); To(ref o.head, 4 - 12 * g, o.head.y * (1 - g), 0, k);
+            To(ref o.hips, 0, 0, 0, k); To(ref o.torso, 3 - 4 * g, 0, 0, k); To(ref o.head, 4 - 12 * g, o.head.y * (1 - g), 0, k);
             if (f > 0)
             {
                 var stand = o;
