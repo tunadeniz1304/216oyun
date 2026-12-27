@@ -111,6 +111,17 @@ namespace Casino.EditorTools
                 double middle = got.Count * 2 > n ? got.OrderBy(x => x).ElementAt(n / 2) : double.NaN;
                 Row($"{v}. mekâna geçen", got.Count == 0 ? "%0" : $"{Share(got.Count, n)}, ortanca gece {N(middle)} (geçenlerde %10-%90: {N(Pick(got, .1))}-{N(Pick(got, .9))})");
             }
+            // kumarhaneyi ne bekletti (#746)
+            var club = all.Where(r => r.at[2] > 0).ToList();
+            if (club.Count > 0)
+            {
+                Row("2. mekânda eksik kalan şart, oyun başına gece", string.Join(", ", club.SelectMany(r => r.waits.Keys).Distinct().OrderByDescending(k => club.Sum(r => r.waits.GetValueOrDefault(k))).Select(k => $"{k} {(club.Sum(r => r.waits.GetValueOrDefault(k)) / (double)club.Count).ToString("0.0", us)}")));
+                int clubNights = club.Sum(r => r.at[2]);
+                Row("2. mekânda itibarı değiştiren, 10 gecede", string.Join(", ", club.SelectMany(r => r.fame.Keys).Distinct().Select(k => (k, by: club.Sum(r => r.fame.GetValueOrDefault(k)) * 10 / clubNights)).OrderByDescending(x => Math.Abs(x.by)).Take(8).Select(x => $"{x.k} {x.by.ToString("+0.0;-0.0", us)}")));
+                var stuck = club.Where(r => r.entered[3] == 0).ToList();
+                foreach (var end in stuck.GroupBy(r => (r.lastWait, r.ending)).OrderByDescending(x => x.Count()))
+                    Row($"Kumarhaneye geçemeden biten: {end.Key.ending}, son eksik {end.Key.lastWait}", $"{end.Count()} oyun, tohum {string.Join(" ", end.Select(r => r.seed))}");
+            }
             var kings = all.Where(r => r.king > 0).Select(r => r.king).ToList();
             Row("Şehrin bir numarası olan", kings.Count == 0 ? "%0" : $"{Share(kings.Count, n)}, olanlarda ortanca gece {N(Pick(kings, .5))}");
             Row("60 geceyi bitiren", Share(all.Count(r => r.Finished), n));
