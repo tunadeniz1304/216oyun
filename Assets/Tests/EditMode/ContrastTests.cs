@@ -69,10 +69,16 @@ namespace Casino.Tests
             StringAssert.DoesNotContain(".venue-", Sheet("Tycoon/Core.uss"));
         }
 
+        /// Ad Tokens.uss'te ya da kullanıldığı dosyanın kendisinde tanımlıdır (KitFrames gibi).
         [Test] public void Every_token_that_is_used_exists()
         {
-            foreach (var file in Directory.GetFiles(Path.Combine(Application.dataPath, "Resources", "UI"), "*.uss", SearchOption.AllDirectories))
-                foreach (Match m in Regex.Matches(Regex.Replace(File.ReadAllText(file), @"/\*.*?\*/", "", RegexOptions.Singleline), @"var\(--([\w-]+)")) Assert.IsNotEmpty(Token(m.Groups[1].Value), file);
+            string root = Path.Combine(Application.dataPath, "Resources", "UI"), tokens = Sheet("Tycoon/Tokens.uss");
+            foreach (var file in Directory.GetFiles(root, "*.uss", SearchOption.AllDirectories))
+            {
+                string sheet = Sheet(Path.GetRelativePath(root, file));
+                foreach (Match m in Regex.Matches(sheet, @"var\((--[\w-]+)"))
+                    Assert.IsTrue(Regex.IsMatch(tokens + sheet, Regex.Escape(m.Groups[1].Value) + @"\s*:"), $"{Path.GetFileName(file)}: {m.Groups[1].Value} tanımsız");
+            }
         }
 
         static string Token(string name) => Value("Tycoon/Tokens.uss|:root", "--" + name);
