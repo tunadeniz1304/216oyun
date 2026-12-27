@@ -48,13 +48,8 @@ namespace Casino.Tycoon
         /// Dolu koltuk: gece gelenlerin yarısı aynı anda içeridedir.
         public static int Inside(int guests, int seats) => Mathf.Min(Mathf.CeilToInt(guests / 2f), seats, MostPeople);
 
-        /// Bizden giden krupiyenin yüzü aynıdır, yeleği artık mordur (#840).
-        public static Look InTheirVest(FormerDealer f)
-        {
-            var l = new Worker { role = nameof(Role.Dealer), look = f.look }.MakeLook();
-            l.top = Pal.Purple;
-            return l;
-        }
+        /// Bizden giden krupiye bizdeki görünüşüyle durur (#840). Görünüşün rengi de değişmez: PersonCast yüzü ondan seçer.
+        public static Look LookOf(FormerDealer f) => new Worker { role = nameof(Role.Dealer), look = f.look }.MakeLook();
 
         /// Resim bir kez çekilir, müşteri sayısı ya da eski krupiyelerimiz değişince yenilenir.
         public static Texture2D Picture(District d, int guests, List<FormerDealer> ours = null)
@@ -102,7 +97,7 @@ namespace Casino.Tycoon
             foreach (var p in world.items.Values)
                 foreach (var s in p.seats)
                 {
-                    if (s.spec.kind == SeatKind.Dealer) Sit(world, s, Role.Dealer, Act.Deal, next > 0 ? InTheirVest(ours[--next]) : null);
+                    if (s.spec.kind == SeatKind.Dealer) Sit(world, s, Role.Dealer, Act.Deal, next > 0 ? LookOf(ours[--next]) : null);
                     else if (s.spec.kind == SeatKind.Cashier) Sit(world, s, Role.Cashier, Act.Tend);
                     else if (s.spec.kind is SeatKind.Table or SeatKind.Slot or SeatKind.Lounge) free.Add(s);
                 }

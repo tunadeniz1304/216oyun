@@ -225,12 +225,13 @@ namespace Casino.Tests
             foreach (var l in lines) { Assert.LessOrEqual(l.Length, 60, l); StringAssert.EndsWith(".", l); }
         }
 
-        [Test] public void The_same_face_wears_the_rival_vest()
+        [Test] public void The_same_person_stands_in_the_rival_hall()
         {
-            var w = new Worker { role = nameof(Role.Dealer), look = 77 };
-            Look mine = w.MakeLook(), theirs = RivalHall.InTheirVest(new FormerDealer { name = "Selim", look = 77 });
-            Assert.AreEqual((mine.hair, mine.style, mine.skin), (theirs.hair, theirs.style, theirs.skin));
-            Assert.AreEqual(Pal.Purple, theirs.top);
+            for (int look = 1; look <= 20; look++)
+            {
+                var w = new Worker { role = nameof(Role.Dealer), look = look };
+                Assert.AreEqual(PersonCast.Of(w.MakeLook()), PersonCast.Of(RivalHall.LookOf(new FormerDealer { name = "Selim", look = look })));
+            }
         }
     }
 }

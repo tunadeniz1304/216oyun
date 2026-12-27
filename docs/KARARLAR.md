@@ -325,7 +325,7 @@ Sayılar öneridir.
 Sayılar ve seçimler öneridir.
 - Her rakibin tek gizli değeri vardır: dost, soğuk, düşman. Soğuk başlar, son davranış kalır. Yalnız kartının ilk cümlesinden anlaşılır; bedel, şans ve etkiler değişmez.
 - Düşman eden: 8.1 "Sabotage them", 8.2 "Start a rumour back", 8.3 "Threaten them", 8.6 "Open the doors". Dost eden: 8.3 "Let them go", 8.4 "Take the bet", 8.6 "Keep it quiet tonight". Öbür seçimler tavrı değiştirmez.
-- Kovulan, ayartılan ya da maaşı ödenmeyince giden krupiye mahallemizdeki rakibe geçer. Bir gece bile çalışmadan kovulan ve polise verilen geçmez. Rakip adını kartlarında 14 gece anar, gazete bir kez yazabilir (yer varsa). Ranking > "Look inside" resminde aynı yüzle, mor yelekle durur. En çok 5 kişi hatırlanır.
+- Kovulan, ayartılan ya da maaşı ödenmeyince giden krupiye mahallemizdeki rakibe geçer. Bir gece bile çalışmadan kovulan ve polise verilen geçmez. Rakip adını kartlarında 14 gece anar, gazete bir kez yazabilir (yer varsa). Ranking > "Look inside" resminde aynı kişi olarak durur; taslaktaki mor yelek yok, çünkü hazır çizilmiş kişilerin kıyafet rengi değişmiyor. En çok 5 kişi hatırlanır.
 - 8.2 "Prove it": şans müşteri güveninin yüzdesidir (en az %20, en çok %80) ve düğmede yazar. Rakip yalancı çıkarsa itibarı 8 düşer, doğruysa bizimki 6 düşer.
 - `Saves.cs` değişmedi: yeni alanlar rakiplerin kendi kaydındadır (`feeling`, `dealers`). Eski kayıtta bütün rakipler soğuk başlar.
 - F1: her rakibin tavrı seçilir, "Our dealer moves to the rival" son krupiyeyi yollar.
