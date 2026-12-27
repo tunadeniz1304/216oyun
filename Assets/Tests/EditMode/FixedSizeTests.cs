@@ -90,6 +90,16 @@ namespace Casino.Tests
             for (int i = 0; i < 3; i++) { g = Reload(g); Assert.AreEqual((was, cash), (JsonUtility.ToJson(g.Venue.hall), g.Cash), $"{i + 1}. açılış"); }
         }
 
+        /// Boyu farklı masa kaydedilip açılınca satış değeri değişmez: eskiden büyük masa ödenenden fazlaya satılıyordu (#728).
+        [Test] public void Loading_does_not_change_what_a_resized_table_sells_for([Values(.7f, 1.5f)] float scale)
+        {
+            var g = Day(); int before = g.Cash;
+            var t = D("hilo"); t.scale = scale; Put(g, t); g.Find<Shop>().Settle();
+            Assert.Less(g.Cash, before);
+            g = Reload(g); g.Venue.hall.items.Clear(); g.Find<Shop>().Settle();
+            Assert.AreEqual(before, g.Cash);
+        }
+
         [Test] public void An_old_save_is_only_changed_once()
         {
             Game Load(SaveFile f) { var h = Game.Open(new Shop(), new ItemShop(), new FixedSize()); h.Load(f); return h; }
