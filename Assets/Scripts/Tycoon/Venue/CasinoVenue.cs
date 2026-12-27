@@ -27,7 +27,7 @@ namespace Casino.Tycoon
         // ---------- deneme ----------
         /// Salonda on oyunun hepsi; kapının bir yanında çip vitrini ve otelin sundurması örtmesin diye ondan uzakta kasa bankosu (#647), öbür yanında halılı dinlenme köşesi, köşelerde mermer sütunlar (#555).
         /// F1 menüsü ve CasinoGallery kullanır.
-        static readonly (string type, float x, float z, float rot, float len)[] Crowded =
+        internal static readonly (string type, float x, float z, float rot, float len)[] Crowded =
         {
             ("slot", -9.05f, 6.4f, 0, 7), ("slot", -3.45f, 6.4f, 0, 7), ("rocket", 0f, 6.4f, 0, 0), ("rocket", 1.1f, 6.4f, 0, 0), ("mines", 2.2f, 6.4f, 0, 0), ("mines", 3.3f, 6.4f, 0, 0),
             ("videopoker", 4.8f, 6.4f, 0, 0), ("videopoker", 5.9f, 6.4f, 0, 0), ("videopoker", 7f, 6.4f, 0, 0), ("videopoker", 8.1f, 6.4f, 0, 0), ("videopoker", 9.2f, 6.4f, 0, 0),
