@@ -74,24 +74,31 @@ namespace Casino.Tycoon
         }
 
         // ---------- köşe paneli ----------
-        (int count, DailyOrder.Choice? choice) shown = (-1, null);
-        ScrollView pane; // büyük yazıda hedef listesi: sığmayınca gizlenmez, kayar (#670)
-        float whole; // hedef listesi açıkken panelin boyu
-        /// Borç gibi başka kutular da varken sütun dükkâna değecekse hedef listesi çekilir, yer açılınca geri gelir.
+        ScrollView pane;
+
         void Shorten()
         {
-            bool brief = panel.ClassListContains("brief");
-            if (!brief) whole = panel.layout.height;
-            float rest = panel.parent.layout.height - panel.layout.height;
-            if (pane.parent == panel)
+            if (pane.parent != panel || !(panel.layout.width > 0)) return;
+            float bottom = Hud.I.DockTop;
+            var column = panel.parent;
+            var actions = hud.DoorActions;
+            if (actions != null && actions.visible && actions.resolvedStyle.display != DisplayStyle.None && actions.layout.height > 0)
             {
-                float others = panel.layout.height - (brief ? 0 : pane.layout.height) + rest, room = Hud.I.DockTop - panel.parent.layout.yMin - others - 8;
-                if (float.IsNaN(room)) return; // henüz ölçülmedi
-                pane.style.maxHeight = Mathf.Max(room, 0);
-                panel.EnableInClassList("brief", room < (brief ? 140 : 90));
-                return;
+                var buttons = actions.worldBound;
+                var goalsAt = panel.worldBound;
+                if (buttons.xMin < goalsAt.xMax && buttons.xMax > goalsAt.xMin)
+                    bottom = Mathf.Min(bottom, hud.Layer.WorldToLocal(buttons).yMin);
             }
-            panel.EnableInClassList("brief", panel.parent.layout.yMin + whole + rest > Hud.I.DockTop);
+
+            // Listenin kendi payını çıkar. Kısalınca ya da gizlenince ölçü değişmesin.
+            float fixedHeight = column.layout.height;
+            if (pane.resolvedStyle.display != DisplayStyle.None)
+                fixedHeight -= pane.layout.height + pane.resolvedStyle.marginTop;
+            float room = Mathf.Floor(bottom - column.layout.yMin - fixedHeight - 8 - pane.resolvedStyle.marginTop);
+            if (float.IsNaN(room)) return;
+            room = Mathf.Max(0, room);
+            if (pane.style.maxHeight.value.value != room) pane.style.maxHeight = room;
+            panel.EnableInClassList("brief", room < (panel.ClassListContains("brief") ? 64 : 48));
         }
 
         /// Yalnız yazan bir şey değişince yeniden çizer, düğme tıklanırken yerinde kalsın.
@@ -117,9 +124,6 @@ namespace Casino.Tycoon
             if (today) now += $"|{order.Sentence}|{order.Data.choice}|{order.Progress}";
             if (now == drawn || game.Venue == null) return;
             drawn = now;
-            int count = open.Count + (lateGoal != null ? 1 : 0) + (finalGoal != null ? 1 : 0);
-            DailyOrder.Choice? choice = today ? order.Data.choice : null;
-            if (shown != (count, choice)) { shown = (count, choice); panel.RemoveFromClassList("brief"); } // boyu değişti, yeniden ölçülsün
 
             panel.Clear();
             panel.EnableInClassList("ready", check?.Ok == true);
@@ -138,8 +142,8 @@ namespace Casino.Tycoon
                 return;
             }
             pane.Clear();
-            if (Settings.Text == TextSize.Large) panel.Add(pane);
-            var list = pane.parent == panel ? pane.contentContainer : TycoonHud.Box("goals-list", panel);
+            panel.Add(pane);
+            var list = pane.contentContainer;
             if (open.Count > 0)
             {
                 list.Add(Hud.Text("GOALS", "goals-head"));
@@ -313,6 +317,7 @@ namespace Casino.Tycoon
             var g = waiting.Dequeue();
             what.text = g.text;
             gift.text = Reward(g);
+            layer.BringToFront(); // olay simgeleri de aynı belgenin katı
             card.AddToClassList("show");
             remaining = Shows;
             Sfx.Play("win");
@@ -353,7 +358,7 @@ namespace Casino.Tycoon
             if (top + tall > floor) top = Mathf.Max(LeastTop, floor - CardGap - tall); // çok geniş ekranda dükkân yükselir
             card.style.top = top;
             // büyük yazıda kapı düğmesi ortaya yaklaşır: kart ona binecekse sola kayar (#670)
-            var door = Settings.Text == TextSize.Large ? layer.parent.Q(className: "he-actions") : null;
+            var door = Settings.Text == TextSize.Large ? hud.DoorActions : null;
             if (door == null || !(door.layout.width > 1) || door.resolvedStyle.display == DisplayStyle.None) return;
             var doorAt = layer.WorldToLocal(door.worldBound);
             if (doorAt.Overlaps(new Rect(card.style.left.value.value, top, wide + CardGap, card.layout.height))) card.style.left = Mathf.Max(CardGap, Mathf.Round(doorAt.xMin - CardGap - wide));
