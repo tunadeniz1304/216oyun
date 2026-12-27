@@ -7,13 +7,64 @@ namespace Casino
     /// Odaların salona açılan kapıları, tabelaları ve kahvehanenin vitrini.
     public static partial class Shapes
     {
-        /// Kapı kasası ve tabelası. Merkez duvarın ortasında, zeminde; iki yüzü de aynıdır.
+        /// Kapı kasası, odaya özgü pervaz/malzeme detayı ve tabelası (#733). Merkez duvarın ortasında, zeminde; iki yüzü de okunur.
         public static void RoomDoor(MeshKit k, float gap, float wall, Pal frame, RoomKind kind)
         {
             const float h = 1.96f;
-            for (int e = -1; e <= 1; e += 2) k.Box(V(e * (gap / 2 + .025f), h / 2, 0), V(.07f, h, wall + .04f), frame, .01f);
-            k.Box(V(0, h + .035f, 0), V(gap + .16f, .08f, wall + .05f), frame, .01f);
+            bool gold = kind is RoomKind.Vip or RoomKind.Stage && frame == Pal.Gold;
+            Pal plinth = gold ? Pal.GoldDark : kind is RoomKind.Vault or RoomKind.Toilet or RoomKind.SlotHall ? Pal.Charcoal : Pal.WoodBlack;
+            Pal trim = gold ? Pal.GoldDark : kind == RoomKind.Bar ? Pal.GoldDark : kind == RoomKind.Vault ? Pal.SteelDark : Pal.Charcoal;
+            for (int e = -1; e <= 1; e += 2)
+            {
+                float x = e * (gap / 2 + .03f);
+                k.Box(V(x, h / 2, 0), V(.072f, h, wall + .04f), frame, .01f);
+                k.Box(V(x, .075f, 0), V(.094f, .15f, wall + .064f), plinth, .01f); // süpürgelik kaidesi
+                k.Box(V(e * (gap / 2 + .004f), h / 2, 0), V(.022f, h - .04f, wall + .056f), trim, .006f); // iç pervaz çıtası
+            }
+            k.Box(V(0, h + .035f, 0), V(gap + .17f, .08f, wall + .052f), frame, .01f);
+            k.Box(V(0, h + .085f, 0), V(gap + .22f, .036f, wall + .078f), gold ? Pal.Gold : plinth, .008f); // üst korniş
+            if (gold) k.Box(V(0, h + .055f, 0), V(.18f, .11f, wall + .086f), Pal.Gold, .012f); // VIP ve sahne taç kilidi
+            else if (kind == RoomKind.Vault)
+            {
+                // kasa kapısında perçinli çelik köşe plakaları
+                for (int e = -1; e <= 1; e += 2)
+                    foreach (float y in new[] { .45f, 1.15f, 1.85f })
+                        k.Box(V(e * (gap / 2 + .03f), y, 0), V(.086f, .06f, wall + .066f), Pal.Charcoal, .006f);
+            }
+            else if (kind == RoomKind.Toilet) ToiletPrivacy(k, gap, wall, frame);
             RoomSign(k, h + .06f, kind);
+        }
+
+        /// Tuvalet girişi mahremiyet kapısı ve lavabo tarafı L-paravanı (#733): +z salon, -z tuvalet içi. Yürümeyi kapatmaz, lavaboyu salondan perdeler.
+        static void ToiletPrivacy(MeshKit k, float gap, float wall, Pal frame)
+        {
+            Pal panel = frame is Pal.WoodDark or Pal.WoodMid ? Pal.WoodDark : Pal.SteelDark;
+            Pal accent = frame is Pal.WoodDark or Pal.WoodMid ? Pal.WoodMid : Pal.Steel;
+            // üst buzlu camlı alınlık
+            k.Box(V(0, 1.78f, 0), V(gap - .02f, .036f, .05f), panel, .006f);
+            var was = k.S; k.S = Sub.Glass;
+            k.Box(V(0, 1.87f, 0), V(gap - .06f, .14f, .014f), Pal.GlassClear, .002f);
+            k.S = was;
+            // sağ (lavabo tarafı) iç paravan bölmesi
+            float bx = gap / 2 + .01f, bz = -wall / 2 - .22f;
+            k.Box(V(bx, .58f, bz), V(.055f, 1.16f, .44f), panel, .008f);
+            k.Box(V(bx, 1.18f, bz), V(.062f, .036f, .45f), accent, .006f);
+            k.Box(V(bx, 1.88f, bz), V(.062f, .04f, .45f), panel, .006f);
+            k.Box(V(bx, 1.53f, -wall / 2 - .425f), V(.055f, .68f, .04f), panel, .006f);
+            k.S = Sub.Glass;
+            k.Box(V(bx, 1.53f, bz), V(.016f, .66f, .38f), Pal.GlassClear, .002f);
+            k.S = was;
+            // içeri (-z) aralık duran tuvalet mahremiyet kapısı kanadı
+            const float dw = .52f, dh = 1.74f;
+            k.Push(V(gap / 2 - .015f, 0, -wall / 2), -55);
+            k.Box(V(-dw / 2, dh / 2, 0), V(dw, dh, .034f), panel, .006f);
+            k.Box(V(-dw / 2, .12f, 0), V(dw - .04f, .18f, .04f), accent, .004f); // alt çelik tekme plakası
+            k.Box(V(-dw / 2, .68f, 0), V(dw - .1f, .52f, .04f), accent, .004f);
+            k.S = Sub.Glass;
+            k.Box(V(-dw / 2, 1.34f, 0), V(dw - .12f, .46f, .014f), Pal.GlassClear, .002f);
+            k.S = was;
+            k.Box(V(-dw + .07f, .96f, 0), V(.028f, .14f, .056f), Pal.SteelBright, .005f); // kapı kolu
+            k.Pop();
         }
 
         /// Kapının ya da vitrinin üstünde, iki yüzü de okunan tabela. y: durduğu yer.

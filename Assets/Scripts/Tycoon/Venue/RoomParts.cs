@@ -79,7 +79,7 @@ namespace Casino
             }
             foreach (var r in HallPlan.Between(l))
                 if (HallPlan.IsClosed(r)) Closed(k, r, body, cap);
-                else Wall(k, r, body, cap);
+                else Wall(k, r, body, cap, BetweenHeight(l, r));
 
             foreach (var z in l.rooms)
             {
@@ -89,11 +89,11 @@ namespace Casino
                 float half = HallPlan.Doorway / 2;
                 Face(k, r.xMin, z.door - half, r.yMax, 180, def.paint);
                 Face(k, z.door + half, r.xMax, r.yMax, 180, def.paint);
-                if (r.xMin > h.xMin + Edge) Face(k, r.yMin, r.yMax, r.xMin, 90, def.paint);
-                if (r.xMax < h.xMax - Edge) Face(k, r.yMin, r.yMax, r.xMax, 270, def.paint);
+                if (r.xMin > h.xMin + Edge) Face(k, r.yMin, r.yMax, r.xMin, 90, def.paint, SideHeight(l, r.xMin, true));
+                if (r.xMax < h.xMax - Edge) Face(k, r.yMin, r.yMax, r.xMax, 270, def.paint, SideHeight(l, r.xMax, false));
 
                 k.Push(new Vector3(z.door, 0, h.yMin - HallPlan.Wall / 2));
-                Shapes.RoomDoor(k, HallPlan.Doorway, HallPlan.Wall, old ? Pal.WoodDark : club ? Frame(def.kind) : Pal.Gold, def.kind);
+                Shapes.RoomDoor(k, HallPlan.Doorway, HallPlan.Wall, old ? Pal.WoodDark : club ? Frame(def.kind) : CasinoFrame(def.kind), def.kind);
                 if (def.kind is RoomKind.Vip or RoomKind.Stage) Shapes.DoorDrapes(k, HallPlan.Doorway, def.kind == RoomKind.Vip, l.room.look);
                 k.Pop();
                 Fixtures(k, z, def.kind, l.room.look);
@@ -115,6 +115,33 @@ namespace Casino
 
         /// Kulüpte her odanın kapısı kendi malzemesinden.
         static Pal Frame(RoomKind kind) => kind switch { RoomKind.Vault => Pal.Steel, RoomKind.SecretEntrance => Pal.WoodDark, RoomKind.Vip => Pal.Steel, RoomKind.Stage => Pal.Gold, RoomKind.Bar => Pal.RedDark, RoomKind.Toilet => Pal.Steel, _ => Pal.Black };
+
+        /// Kumarhanede parlak altın çerçeve yalnız VIP ve Sahne içindir; hizmet odaları koyu ahşap veya fırçalanmış çelik kullanır (#733).
+        static Pal CasinoFrame(RoomKind kind) => kind switch { RoomKind.Vip or RoomKind.Stage => Pal.Gold, RoomKind.Vault => Pal.Steel, RoomKind.Toilet => Pal.SteelDark, RoomKind.Bar or RoomKind.SecretEntrance => Pal.WoodDark, RoomKind.SlotHall => Pal.Charcoal, _ => Pal.WoodDark };
+
+        /// İki oda arasındaki duvarın yüksekliği (#733): tuvalet-bar arası tam perdelenir (1.96 m), tuvaletin öteki komşu duvarı yükselir (1.55 m).
+        static float BetweenHeight(LayoutData l, Rect wall)
+        {
+            RoomZone left = null, right = null;
+            foreach (var z in l.rooms)
+            {
+                var r = HallPlan.Of(z);
+                if (Mathf.Abs(r.xMax - wall.xMin) < .06f) left = z;
+                if (Mathf.Abs(r.xMin - wall.xMax) < .06f) right = z;
+            }
+            if (left == null || right == null) return Low;
+            bool barToilet = left.Is(RoomKind.Toilet) && right.Is(RoomKind.Bar) || left.Is(RoomKind.Bar) && right.Is(RoomKind.Toilet);
+            if (barToilet) return 1.96f;
+            if (left.Is(RoomKind.Toilet) || right.Is(RoomKind.Toilet)) return 1.55f;
+            return Low;
+        }
+        /// Bir odanın sol/sağ iç yüzünün yüksekliği, yaslandığı Between duvarıyla aynıdır.
+        static float SideHeight(LayoutData l, float x, bool leftEdge)
+        {
+            foreach (var w in HallPlan.Between(l))
+                if (!HallPlan.IsClosed(w) && Mathf.Abs((leftEdge ? w.xMax : w.xMin) - x) < .06f) return BetweenHeight(l, w);
+            return Low;
+        }
 
         /// Odayla gelen sabit parçalar; yerlerini RoomFixtures söyler.
         static void Fixtures(MeshKit k, RoomZone z, RoomKind kind, int look)
@@ -158,20 +185,25 @@ namespace Casino
             foreach (float at in new[] { r.yMax - .02f, r.yMax + HallPlan.Wall + .02f }) k.Tube(new[] { new Vector3(a - .03f, .05f, at), new(a - .03f, 2.02f, at), new(b + .03f, 2.02f, at), new(b + .03f, .05f, at) }, .018f, glow, 6);
         }
 
-        static void Wall(MeshKit k, Rect r, Pal body, Pal cap)
+        static void Wall(MeshKit k, Rect r, Pal body, Pal cap, float height = Low)
         {
             var c = new Vector3(r.center.x, 0, r.center.y);
-            k.Box(c + Vector3.up * (Low / 2), new Vector3(r.width, Low, r.height), body, .008f);
-            k.Box(c + Vector3.up * (Low + .008f), new Vector3(r.width, .02f, r.height), cap, .006f);
+            k.Box(c + Vector3.up * (height / 2), new Vector3(r.width, height, r.height), body, .008f);
+            k.Box(c + Vector3.up * (height + .008f), new Vector3(r.width, .02f, r.height), cap, .006f);
+            if (height > Low + .1f)
+            {
+                k.Box(c + Vector3.up * .06f, new Vector3(r.width + .024f, .12f, r.height), Pal.WoodBlack, .006f);
+                k.Box(c + Vector3.up * .82f, new Vector3(r.width + .022f, .04f, r.height), cap, .005f);
+            }
         }
 
         /// Duvarın boyalı yüzü. from..to yüzün uzandığı aralık, at yüzün yeri; yaw 0: +z'ye, 90: +x'e bakar.
-        static void Face(MeshKit k, float from, float to, float at, float yaw, Pal paint)
+        static void Face(MeshKit k, float from, float to, float at, float yaw, Pal paint, float height = Low)
         {
             if (to - from < .02f) return;
             bool along = yaw is 0 or 180;
             k.Push(along ? new Vector3((from + to) / 2, 0, at) : new Vector3(at, 0, (from + to) / 2), yaw);
-            k.Box(new Vector3(0, Low / 2 - .02f, -.005f), new Vector3(to - from, Low - .05f, .02f), paint, .004f);
+            k.Box(new Vector3(0, height / 2 - .02f, -.005f), new Vector3(to - from, height - .05f, .02f), paint, .004f);
             k.Pop();
         }
 

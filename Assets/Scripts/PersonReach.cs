@@ -58,9 +58,52 @@ namespace Casino
         }
 
         // ---------- kavgayı ayırma ----------
+        internal PersonBody partLeft, partRight;
+        bool Parting => Drawn && gesture == Gesture.Part && (partLeft || partRight);
+        internal float PartDistance(PersonBody guest)
+        {
+            float y = ShoulderY * ScaleY;
+            float dy = y - guest.ContactY((y + .035f) / guest.ScaleY) * guest.ScaleY + .035f;
+            float arm = (elR.localPosition.magnitude - figure.handR.wrist.y - .015f) * ScaleY;
+            return (shR.localPosition.x + .024f) * ScaleY + guest.ChestDepth * guest.ScaleY
+                + Sqrt(Max(.035f, arm * arm - dy * dy));
+        }
+
+        void PushChest(ref Pose o, bool right, PersonBody guest, float k)
+        {
+            if (!guest) return;
+            float side = right ? 1 : -1;
+            Vector3 at = transform.InverseTransformPoint(guest.transform.position);
+            float y = guest.ContactY((ShoulderY * ScaleY + .035f) / guest.ScaleY);
+            at.y = y * guest.ScaleY / ScaleY - .035f;
+            at.x -= side * (guest.ChestDepth * guest.ScaleY / ScaleY + .023f);
+            // Kol çözücüsü avucu hedefler, açık elde bilek göğse gelir.
+            at.x += side * (ToHand + figure.Hand(right).wrist.y);
+            Arm(ref o, right, Vector3.Lerp(new Vector3(side * .25f, ShoulderY - .23f, .12f), at, k));
+        }
+
+        void OpenPalms()
+        {
+            // Parmaklar yukarı, avuçlar iki yana.
+            var rot = transform.rotation * Quaternion.Euler(0, 0, 180);
+            float k = Bump(gestureAt, 0, .2f, gestureFor - .25f, gestureFor);
+            if (partLeft && handGoL) handGoL.transform.rotation = Quaternion.Slerp(handGoL.transform.rotation, rot, k);
+            if (partRight && handGoR) handGoR.transform.rotation = Quaternion.Slerp(handGoR.transform.rotation, rot, k);
+        }
+
         /// İki yanındakileri açık kollarıyla geri iter, bir ona bir ötekine bakar.
         void PartFight(ref Pose o, float k)
         {
+            if (Parting)
+            {
+                o = default;
+                o.y = -.012f;
+                Plant(ref o, 0, 0);
+                o.head.y = Sin(gestureAt * 4) * 45;
+                PushChest(ref o, false, partLeft, k);
+                PushChest(ref o, true, partRight, k);
+                return;
+            }
             float push = Sin(gestureAt * 7) * 5, look = Sin(gestureAt * 3.6f);
             o.torso = Vector3.Lerp(o.torso, new Vector3(4, look * 10, 0), k); o.head = Vector3.Lerp(o.head, new Vector3(0, look * 48, 0), k);
             To(ref o.shL, -88 + push, -84, 0, k); To(ref o.elL, -8 - push, 0, 0, k);

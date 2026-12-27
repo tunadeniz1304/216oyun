@@ -68,7 +68,7 @@ namespace Casino
         /// Göğüsteki rozetin öne kayması: hazır çizilmiş kişinin göğsü kendi ölçüsündedir.
         public float ChestShift => figure == null ? 0 : figure.Front(-.07f, .222f) - .098f;
         /// Bacağı oyunun kalçasından uzunsa ayakta o kadar yükselir; otururken koltuktaki yeri değişmez.
-        float FigureLift(in Pose p) => figure == null ? 0 : (figure.joints[0].y - HipHeight + standLift) * (1 - Clamp01(-(p.legL.x + p.legR.x) / 168));
+        float FigureLift(in Pose p) => figure == null ? 0 : (Boxing || Staggering || Parting || retreat >= 0) ? figure.joints[0].y - HipHeight : (figure.joints[0].y - HipHeight + standLift) * (1 - Clamp01(-(p.legL.x + p.legR.x) / 168));
         void OnDestroy() { if (figure != null) PersonCast.Leave(look.figure); }
 
         /// Elde taşınan eşya; yeri her karede PlaceItem ile ele göre ayarlanır.
@@ -220,12 +220,79 @@ namespace Casino
             if (AtBar) TendBar(ref o, cyc);
             if (AtDesk) CountNotes(ref o, cyc);
             if (figure != null && GameMode.HouseEdge) { Style(ref o, cyc); DealerMoves(ref o, cyc); GuestLife(ref o, cyc); StaffLife(ref o, cyc); }
+            if (Staggering) Stagger(ref o);
             AddGesture(ref o, cyc);
+            if (Boxing) Box(ref o);
+            if (Drawn && retreat >= 0) StepBack(ref o);
             // yaşlı hafif öne eğiktir: başı kalkık, elleri yerinde kalır. Otururken daha az, masaya girmesin
             if (look.Elder && figure == null) { float b = sit || seated ? 5 : 11; o.torso.x += b; o.head.x -= b; o.shL.x -= b; o.shR.x -= b; }
             return o;
         }
         public bool seated;
+
+        internal bool Drawn => figure != null && GameMode.HouseEdge;
+        bool Staggering => Drawn && tipsy > 0 && !seated && sitting <= 0 && rising <= 0
+            && retreat < 0 && act is Act.Walk or Act.Idle or Act.Look;
+
+        float staggerDistance, swayX, toe;
+        static readonly System.Collections.Generic.List<Vector3> shoeVertices = new();
+
+        // Ayakkabının ucu dizle birlikte döner.
+        void Plant(ref Pose o, float left, float right, float upL = 0, float upR = 0, float shift = 0)
+        {
+            if (toe == 0)
+            {
+                drawnSkin.sharedMesh.GetVertices(shoeVertices);
+                toe = .04f;
+                foreach (var v in shoeVertices) if (v.y < .006f) toe = Max(toe, v.z);
+            }
+            o.hips = Vector3.zero;
+            Leg(7, left, upL, o.y, shift, out o.legL, out o.knL);
+            Leg(8, right, upR, o.y, shift, out o.legR, out o.knR);
+        }
+
+        void Leg(int i, float travel, float lift, float drop, float shift, out Vector3 thigh, out Vector3 knee)
+        {
+            Vector3 hip = figure.joints[i], joint = figure.joints[i + 2];
+            float a = hip.y - joint.y, tip = toe - joint.z;
+            float b = Sqrt(joint.y * joint.y + tip * tip);
+            float y = hip.y + drop - lift - .004f, z = toe - hip.z + travel;
+            float reach = Sqrt(y * y + z * z + shift * shift);
+            float axis = Atan2(-z, Sqrt(y * y + shift * shift));
+            float upper = axis - Acos(Clamp((a*a + reach*reach - b*b) / (2*a*reach), -1, 1));
+            float lower = axis + Acos(Clamp((b*b + reach*reach - a*a) / (2*b*reach), -1, 1)) + Atan2(tip, joint.y);
+            thigh = Signed((Quaternion.AngleAxis(-Atan2(shift, y) * Rad2Deg, Vector3.forward)
+                * Quaternion.Euler(upper * Rad2Deg, 0, 0)).eulerAngles);
+            knee = new Vector3((lower - upper) * Rad2Deg, 0, 0);
+        }
+
+        void Stagger(ref Pose o)
+        {
+            bool walk = act == Act.Walk;
+            float amount = Clamp01(tipsy), beat = t * (walk ? 4.1f : 1.9f) + gaitPhase;
+            float catchUp = walk ? Bump(Repeat(t + gaitPhase, 2.7f), 0, .12f, .21f, .55f) : 0;
+            float wave = amount * (.82f * Sin(beat) + .18f * Sin(beat * 1.7f));
+            swayX = wave * .036f;
+            o.torso = new Vector3(5 + amount * (4 + 6 * catchUp), wave * 7, -wave * (walk ? 19 : 15));
+            o.head = new Vector3(-4 + 5 * Sin(beat), -wave * 9, wave * 6);
+            o.shL.z -= amount * (12 + 36 * catchUp) + Max(0, -wave) * 17;
+            o.shR.z += amount * (12 + 36 * catchUp) + Max(0, wave) * 17;
+            o.z = 0;
+            if (!walk) { o.y = -.009f; Plant(ref o, 0, 0, 0, 0, swayX); return; }
+
+            // Basan ayak gidilen yol kadar geriye gelir.
+            float stride = figure.joints[0].y * .72f, split = .5f + .07f * amount;
+            float u = Repeat(staggerDistance / stride, 1);
+            bool left = u < split;
+            float f = left ? u / split : (u - split) / (1 - split);
+            float length = stride * (left ? split : 1 - split);
+            float fixedZ = length * (.5f - f);
+            float swingZ = (stride - length) * -.5f - length * f + stride * SmoothStep(0, 1, f);
+            float arc = Sin(PI * f);
+            float lift = arc * (left ? .047f : .029f);
+            o.y = -figure.joints[0].y * (.068f - .035f * arc);
+            Plant(ref o, left ? fixedZ : swingZ, left ? swingZ : fixedZ, left ? 0 : lift, left ? lift : 0, swayX);
+        }
 
         /// Verilen andaki hedef pozu geçişsiz uygular (galeri ve testler).
         public void PoseAt(float time) { t = time; cur = Target(); Apply(); }
@@ -257,20 +324,23 @@ namespace Casino
 
         void Apply()
         {
-            if (figure != null) rig.localPosition = new Vector3(0, FigureLift(cur), 0);
+            if (figure != null) rig.localPosition = new Vector3(Staggering ? swayX : 0, FigureLift(cur), 0);
             hips.localPosition = new Vector3(0, .42f + cur.y, cur.z); hips.localEulerAngles = cur.hips; torso.localEulerAngles = cur.torso; head.localEulerAngles = cur.head; shL.localEulerAngles = cur.shL; shR.localEulerAngles = cur.shR; elL.localEulerAngles = cur.elL; elR.localEulerAngles = cur.elR; legL.localEulerAngles = cur.legL; legR.localEulerAngles = cur.legR; knL.localEulerAngles = cur.knL; knR.localEulerAngles = cur.knR;
             float headScale = World.I.data.people.head * (look.build == Build.None && GameMode.HouseEdge && look.role.IsStaff() && figure == null ? .87f : 1f);
             head.localScale = Vector3.one * headScale; UpdateFace(); PlaceItem(); PlaceGlass(); PlacePhone(); PlaceNotes(); if (figure != null) PlaceHands();
+            if (Parting) OpenPalms();
         }
 
         /// Yürüyüş fazı gerçek adım boyuna bağlıdır; ayaklar yerde kaymaz.
-        public void Step(float distance, float accel) { var s = World.I.data.people; float stride = 1f; if (GameMode.HouseEdge && figure != null) { EnsureGait(); stride = gait.step; } phase += distance / (.42f * transform.lossyScale.y) * PI * s.step / stride; leanVel = Lerp(leanVel, Clamp(accel * 3, -5, 7), .1f); }
+        public void Step(float distance, float accel) { var s = World.I.data.people; float stride = 1f; if (GameMode.HouseEdge && figure != null) { EnsureGait(); stride = gait.step; } if (figure != null && GameMode.HouseEdge && tipsy > 0) staggerDistance += distance / transform.lossyScale.y; phase += distance / (.42f * transform.lossyScale.y) * PI * s.step / stride; leanVel = Lerp(leanVel, Clamp(accel * 3, -5, 7), .1f); }
 
         void LateUpdate()
         {
             float dt = real ? Min(Time.unscaledDeltaTime, .05f) : Sim.Dt; t += dt; if (dt > 0) Advance(dt); var g = Target(); float k = 1 - Exp(-(act == Act.Walk ? 18 : 9) * Max(dt, 0)); if (dt <= 0) return;
             cur.y = Lerp(cur.y, g.y, k); cur.z = Lerp(cur.z, g.z, k); void L(ref Vector3 a, Vector3 b) => a = Vector3.Lerp(a, b, k);
             L(ref cur.hips, g.hips); L(ref cur.torso, g.torso); L(ref cur.head, g.head); L(ref cur.shL, g.shL); L(ref cur.shR, g.shR); L(ref cur.elL, g.elL); L(ref cur.elR, g.elR); L(ref cur.legL, g.legL); L(ref cur.legR, g.legR); L(ref cur.knL, g.knL); L(ref cur.knR, g.knR);
+            // Temas bir kare geride kalmasın.
+            if (Boxing || Staggering || Parting || retreat >= 0) cur = g;
             Apply();
         }
     }
