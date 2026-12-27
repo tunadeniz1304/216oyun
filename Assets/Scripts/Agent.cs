@@ -21,7 +21,9 @@ namespace Casino
         public bool WatchingTable { get; internal set; }
         internal void StopWatching()
         {
-            if (WatchingTable) Halt(Act.Idle, 0);
+            if (!WatchingTable) return;
+            WatchingTable = false;
+            Halt(Act.Idle, 0);
         }
 
         public void Init(Role r, Vector2 at, bool inside, Look? look = null)
@@ -156,6 +158,7 @@ namespace Casino
         void Decide()
         {
             if (wantsOut) { GoOut(); return; }
+            if (WatchingTable) { timer = .2f; return; } // sırasını NightFloor söyler
             if (brain != null) { brain(this); return; }
             if (worker != null && Tycoon.StaffFloor.Decide(this)) return;
             if (role is Role.Guest) { if (visits-- <= 0) { wantsOut = true; GoOut(); return; } var s = Random.value < .88f ? C.PickSeat(this) : null; if (s != null) { GoSeat(s); return; } Wander(Act.Look, 3, 8); }

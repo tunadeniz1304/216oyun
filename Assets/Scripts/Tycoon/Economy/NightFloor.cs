@@ -91,7 +91,7 @@ namespace Casino.Tycoon
             a.Stay(HouseEdge.Of(t.type).pace);
             if (item) G.Played(a, item);
 
-            if (big) { if (here || G.Find<RoomVisits>()?.Away(a) != true) Cheer.Won(a, item, G.Clock); }
+            if (big) { if (here || !a.WatchingTable && G.Find<RoomVisits>()?.Away(a) != true) Cheer.Won(a, item, G.Clock); }
             else if (gain < 0) Cheer.Small(a, item, true, Random.value < .15f, G.Clock);
             else if (gain > 0 && (g.wallet < g.bet * 2 || g.hands % 2 == 0)) Cheer.Small(a, item, false, g.wallet < g.bet * 2, G.Clock);
         }
@@ -127,14 +127,19 @@ namespace Casino.Tycoon
 
         bool Available(Guest g, Agent a)
         {
-            if (!a || a.Unborn || a.wantsOut || a.waitAt != null || a.seat != null || a.role != Role.Guest || a.drunk > 0
-                || a.brain != a.floorMind || g.table != null || g.why != Leave.None || g.vip
+            if (!a || a.Unborn || a.wantsOut || a.waitAt != null || a.role != Role.Guest || a.drunk > 0
+                || a.brain != a.floorMind || g.why != Leave.None || g.vip
                 || g.kind is GuestType.Cheat or GuestType.Undercover or GuestType.Whale || Sim.Kept(g)) return false;
             if (G.Find<Events>()?.Lives is { } events)
                 for (int i = 0; i < events.Count; i++)
                     if (events[i].guest == g || events[i].agent == a) return false;
             return true;
         }
+
+        /// Boşta gezen ya da yakındaki başka bir masada, makinede oynayan. Oynayanın hesabı yerinde sürer, yalnız bedeni kalkar (dans pistindeki gibi).
+        bool CanCome(Agent a) => a.WaitingOnFloor && a.seat == null
+            || a.Using && IsPlay(a.seat) && a.seat.item != hot && !VipRoom.Holds(a.seat.item.data);
+        static Vector2 Feet(Agent a) => a.Using ? Agent.Approach(a.seat) : a.Pos;
 
         void Gather(PlacedItem item, float now)
         {
@@ -160,12 +165,16 @@ namespace Casino.Tycoon
             if (region <= 0) return;
             nearby.Clear();
             foreach (var (g, a) in bodies)
-                if (a && !a.WatchingTable && a.WaitingOnFloor && (a.Pos - o.c).sqrMagnitude < 64
-                    && room.Contains(a.Pos) && W.nav.Region(a.Pos) == region && Available(g, a)
+                if (a && !a.WatchingTable && CanCome(a) && (a.Pos - o.c).sqrMagnitude < 64
+                    && room.Contains(a.Pos) && W.nav.Region(Feet(a)) == region && Available(g, a)
                     && !StaffFloor.ExpectingDrink(g) && !pours.Contains(g) && !StageRoom.InFront(W.data, a.Pos))
                     nearby.Add((g, a));
             if (nearby.Count < (spectators.Count == 0 ? 2 : 1)) return;
-            nearby.Sort((x, y) => (x.agent.Pos - o.c).sqrMagnitude.CompareTo((y.agent.Pos - o.c).sqrMagnitude));
+            // önce boşta olan, sonra yakındaki; bir masadan en çok bir kişi kalkar
+            nearby.Sort((x, y) => x.agent.Using != y.agent.Using ? x.agent.Using.CompareTo(y.agent.Using)
+                : (x.agent.Pos - o.c).sqrMagnitude.CompareTo((y.agent.Pos - o.c).sqrMagnitude));
+            for (int i = nearby.Count - 1; i > 0; i--)
+                if (nearby[i].agent.Using && nearby.FindIndex(n => n.agent.Using && n.agent.seat.item == nearby[i].agent.seat.item) < i) nearby.RemoveAt(i);
 
             ReserveApproaches(o.c);
             ChooseSpots(o, room, region, count);
@@ -219,7 +228,7 @@ namespace Casino.Tycoon
             for (int i = spectators.Count - taken; i < spectators.Count; i++)
             {
                 var a = spectators[i].agent;
-                a.Halt(Act.Look, 1.5f);
+                if (a.Using) a.StandUp(); else a.Halt(Act.Look, 1.5f);
                 a.WatchingTable = true;
             }
         }
@@ -236,11 +245,11 @@ namespace Casino.Tycoon
         bool KeepWatching(Spectator v, float dt)
         {
             var a = v.agent;
-            if (!a || !a.WatchingTable || !Available(v.guest, a)) return false;
+            if (!a || !a.WatchingTable || a.seat != null || !Available(v.guest, a)) return false;
             v.left -= dt;
             if (!v.walking)
             {
-                if (v.left > 0) return true;
+                if (v.left > 0 || a.StateName == "StandUp") return true;
                 if (!C.Clear(v.spot, .65f, a) || !a.GoExactly(v.spot, Act.Look, 16, hot.transform.position)) return false;
                 a.WatchingTable = v.walking = true;
                 v.left = 9; // Yolda takılırsa vazgeçer.

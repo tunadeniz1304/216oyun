@@ -127,6 +127,45 @@ namespace Casino.Tests
             Assert.Zero(Count);
         }
 
+        PlacedItem Slot(int id, float x)
+        {
+            var d = Catalog.Get("slot").NewData();
+            (d.id, d.x, d.z) = (id, x, 3.6f);
+            world.data.items.Add(d);
+            var p = new GameObject("Slot").AddComponent<PlacedItem>();
+            p.transform.SetParent(world.transform);
+            var (pos, rot) = world.Pose(d);
+            p.Set(d, pos, rot, false);
+            return world.items[d.id] = p;
+        }
+
+        // Gerçek gecede boşta gezen neredeyse yoktur: seyirci komşu makinelerden kalkar.
+        [Test] public void Players_nearby_get_up_to_watch_one_from_each_game()
+        {
+            var slots = new[] { Slot(2, -4), Slot(3, 0), Slot(4, 4) };
+            world.nav.Rebuild(world.data.room, world.items.Values.SelectMany(p => p.NavBlocks()));
+            var players = slots.Select(p =>
+            {
+                var a = floor.BodyOf(sim.Bring(GuestType.Local, 1)[0]);
+                a.StartAt(p.seats.First(s => s.spec.kind == SeatKind.Slot));
+                return a;
+            }).ToList();
+            Win();
+            Assert.That(Count, Is.InRange(2, 3));
+            Assert.IsTrue(winner.Using);
+            var came = players.Where(a => a.WatchingTable).ToList();
+            Assert.IsTrue(came.All(a => a.seat == null));
+            var near = new HashSet<Agent>();
+            for (int i = 0; i < 700; i++)
+            {
+                Frame();
+                foreach (var a in came)
+                    if (a.WatchingTable && !a.Strolling && Vector2.Distance(a.Pos, table.Footprint.c) < 3.5f) near.Add(a);
+            }
+            Assert.AreEqual(came.Count, near.Count);
+            Assert.Zero(Count);
+        }
+
         [Test] public void Guests_in_another_room_cannot_join()
         {
             world.data.rooms.Add(new RoomZone { room = "Bar", w = 6, d = 4, z = -7.2f });
