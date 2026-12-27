@@ -37,15 +37,20 @@ namespace Casino.Tycoon
         // ---------- gelen müşteri ----------
         // #562: 1. mekânda tek masa sınırından ilk gece kârı korunur; 2. ve 3. mekânda taban 14/15 kalır, zenginlik #547 giderlerini dengeler.
         static readonly int[] BaseGuests = { 11, 14, 15 }; static readonly float[] Wealth = { 1.4f, 2.25f, 2.5f };
-        // Appeal mekân büyüdükçe daha çok sayılır (#431): ilk 13 puan müşteriyi %12'şer, mekânın tavanına kadar sonrası %2'şer artırır.
+        // Appeal mekân büyüdükçe daha çok sayılır (#431): ilk 10 puan müşteriyi %12'şer artırır, 16'ya kadar pay yavaşça %2'ye iner (#740: 13'te birden altıda bire düşüyordu), mekânın tavanına kadar %2 kalır.
         // Sonrası da %12 olsaydı dolu kumarhane müşteriye boğulurdu (docs/DENGE.md, eski AppealMost).
         static readonly int[] AppealCeilings = { 13, 30, 50 };
-        const float AppealStep = .12f, AppealKnee = 13, AppealBeyond = .02f, GuestsPerSeat = 1.5f;
+        const float AppealStep = .12f, AppealFull = 10, AppealSlow = 16, AppealBeyond = .02f, GuestsPerSeat = 1.5f;
         /// Açık her oyun masası ve makine salonu çekici yapar. Eşya tablosunun (#310) masa cazibesi yerine geçer, 12. iş (#318) masaları ayrıca saymasın.
         public const float GameAppeal = 2;
         /// Bu mekânda müşteri getirmeye devam eden en çok Appeal.
         public static int AppealCeiling(int tier) => AppealCeilings[At(tier)];
-        static float Drawn(int tier, float appeal) { float a = Math.Min(appeal, AppealCeiling(tier)); return 1 + Math.Min(a, AppealKnee) * AppealStep + Math.Max(0, a - AppealKnee) * AppealBeyond; }
+        static float Drawn(int tier, float appeal)
+        {
+            float a = Math.Min(appeal, AppealCeiling(tier)), bend = Math.Clamp(a - AppealFull, 0, AppealSlow - AppealFull);
+            float lost = (AppealStep - AppealBeyond) * bend * bend / (2 * (AppealSlow - AppealFull)); // dönemeçte payın azalması
+            return 1 + Math.Min(a, AppealSlow) * AppealStep - lost + Math.Max(0, a - AppealSlow) * AppealBeyond;
+        }
         static int At(int tier) => Math.Clamp(tier, 1, 3) - 1;
 
         public static int Capacity(int seats) => (int)Math.Ceiling(seats * GuestsPerSeat);
@@ -74,9 +79,10 @@ namespace Casino.Tycoon
 
         // ---------- keyif ----------
         public const float MoodStart = 68, MoodLeave = 25, MoodNoSeat = 30, MoodNotPaid = 5;
-        public const float KindPerPoint = 1.5f, KindMost = 8, ComfortPerPoint = .25f, ComfortMost = 12;
-        /// Müşterinin keyfini artırmaya devam eden en çok Comfort; mekâna göre değişmez.
-        public const int ComfortCeiling = (int)(ComfortMost / ComfortPerPoint);
+        public const float KindPerPoint = 1.5f, KindMost = 8, ComfortPerPoint = .25f;
+        /// Müşterinin keyfini artırmaya devam eden en çok Comfort. Mekânla büyür (#740): koltuk kumarhanede de işe yarasın.
+        static readonly int[] ComfortCeilings = { 32, 48, 72 };
+        public static int ComfortCeiling(int tier) => ComfortCeilings[At(tier)];
         /// Kasa payının keyfe etkisi: hoşgörünün altındaysa artı, üstündeyse hızla eksi. Masanın hissedilen payı verilir (GameTable.Felt).
         public static float EdgeMood(GuestRow t, float edge) { float room = t.tolerance - edge * 100; return room >= 0 ? Math.Min(room * KindPerPoint, KindMost) : room * t.dislike; }
 

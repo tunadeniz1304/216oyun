@@ -111,12 +111,14 @@ namespace Casino.EditorTools
             G.Find<Renovation>().DoAll();
             for (float t = Time.unscaledTime + 1.5f; Time.unscaledTime < t;) yield return 1; // gün ışığı otursun
             PlayGallery.Shot("club_4_renovated");
-            var hall = Root.Query(className: "btn").ToList().Find(b => b.Q<Label>()?.text == "Hall");
-            Click(hall);
+            if (!Hud.I.DrawerOpen) Click(Root.Q(className: "bl").Q(className: "btn"));
+            yield return 4;
+            VisualElement ShopTab(string name) => Root.Q(className: "drawer").Query<Label>(className: "tab").ToList().Find(t => t.text == name);
+            Click(ShopTab("Floors")); // zemin ve duvar artık dükkânda satılır (#682)
             yield return Quiet;
-            Look("4_hall_panel");
-            Check(Root.Query(className: "opt").ToList().Any(o => ((Label)o).text == "Dance floor"), "yeni zeminler panelde yok");
-            Click(hall);
+            Look("4_floors_tab");
+            Check(Root.Query<Label>(className: "card-name").ToList().Any(l => l.text == "Dance floor"), "yeni zeminler dükkânda yok");
+            Click(ShopTab(Lang.T(Catalog.Categories[0])));
             foreach (var (floor, wall, wood) in new[] { (8, 8, 4), (9, 9, 0), (10, 10, 4) })
             {
                 var r = W.data.room;
@@ -126,7 +128,7 @@ namespace Casino.EditorTools
             }
             W.Undo(); W.Undo(); // ilk seçime döner
 
-            // ---------- altı oyun, dolu gece ----------
+            // ---------- salondaki bütün oyunlar, dolu gece ----------
             G.Add(Stat.Cash, 4000, "Test");
             Check(ClubVenue.Furnish(G) == 0, "eşyaların hepsi sığmadı");
             G.Find<CityNights>().Data.holiday = G.Night;
@@ -140,7 +142,8 @@ namespace Casino.EditorTools
             while (G.Clock < 40 && G.Phase == Phase.Night) yield return 1;
             for (var e = Sizes("6_full_night"); e.MoveNext();) yield return e.Current;
             var playing = G.Find<NightShift>().Sim.Plan.tables.Where(t => t.hands > 0).Select(t => t.type).Distinct().ToArray();
-            Check(playing.Length == 6, "oynanan oyunlar: " + string.Join(", ", playing));
+            int games = W.data.items.Where(d => HouseEdge.Of(d.type) != null).Select(d => d.type).Distinct().Count();
+            Check(playing.Length == games, $"{games} oyundan oynananlar: " + string.Join(", ", playing));
             Check(Root.Q("Lights") is not { } lights || lights.ClassListContains("police-none"), "ışık düğmesi kulüpte görünüyor");
             IsoCamera.I.size = 4.4f;
             IsoCamera.I.target = new Vector3(-1, 0, 2.5f);
