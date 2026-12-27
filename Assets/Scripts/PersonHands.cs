@@ -33,6 +33,7 @@ namespace Casino
             bool oldL = shownL, oldR = shownR;
             shownL = l == HandShape.Fist; shownR = r == HandShape.Fist;
             ShowHand(true, l); ShowHand(false, r);
+            if (look.role == Role.Doorman) PlaceStopHand();
             if ((shownL != oldL || shownR != oldR) && drawnSkin) drawnSkin.sharedMesh = figure.Face(shownFace, shownL, shownR);
             GlPlaceGuestPhone();
         }
