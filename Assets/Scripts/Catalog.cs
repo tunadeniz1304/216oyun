@@ -96,6 +96,8 @@ namespace Casino
             new() { key="loca", name="Loca", cat="Oturma", houseEdge=true, a=Fab(3), b=Wood(4), build=Shapes.Loca },
             // 60 geceyi bitirenin rozet çerçevesi: dükkânda yok, kendisi asılır (Tycoon/Core/Badges.cs)
             new() { key=Tycoon.Trophies.Board, name="Rozet Çerçevesi", cat="Duvar Süsü", houseEdge=true, wall=true, hDef=1.65f, build=Shapes.BadgeBoard },
+            // ilk gece fotoğrafı ve büyük olay plaketleri: dükkânda yok, kendisi asılır (Tycoon/Narration/Memories.cs)
+            new() { key=Tycoon.Trophies.Memories, name="İlk Gece", cat="Duvar Süsü", houseEdge=true, wall=true, hDef=1.65f, build=Shapes.MemoryWall },
             new() { key=PlinkoBoard.Key, name="Plinko Duvarı", cat="Makineler", houseEdge=true, a=new("Işık",Palette.Glows), b=Wood(1), build=Shapes.Plinko },
         };
 

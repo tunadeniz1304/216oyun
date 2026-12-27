@@ -28,7 +28,7 @@ namespace Casino.Tests
 
         [TestCase("1.3", 3)] [TestCase("2.6", 3)] [TestCase("2.8", 3)] [TestCase("3.1", 3)] [TestCase("3.2", 4)] [TestCase("3.3", 2)] [TestCase("3.4", 3)] [TestCase("3.5", 2)]
         [TestCase("5.1", 2)] [TestCase("5.3", 3)] [TestCase("5.4", 3)] [TestCase("5.5", 3)] [TestCase("6.1", 3)] [TestCase("6.4", 5)] [TestCase("6.5", 3)] [TestCase("6.6", 2)] [TestCase("6.7", 2)] [TestCase("6.8", 2)]
-        [TestCase("7.1", 3)] [TestCase("7.2", 4)] [TestCase("7.3", 2)] [TestCase("8.1", 3)] [TestCase("8.2", 3)] [TestCase("8.3", 3)] [TestCase("8.4", 2)] [TestCase("8.5", 2)] [TestCase("8.6", 2)] [TestCase("8.7", 2)]
+        [TestCase("7.1", 3)] [TestCase("7.2", 4)] [TestCase("7.3", 2)] [TestCase("8.1", 3)] [TestCase("8.2", 4)] [TestCase("8.3", 3)] [TestCase("8.4", 2)] [TestCase("8.5", 2)] [TestCase("8.6", 2)] [TestCase("8.7", 2)]
         [TestCase("9.1", 2)] [TestCase("9.2", 3)] [TestCase("9.3", 2)] [TestCase("9.4", 2)] [TestCase("9.6", 2)]
         [TestCase("10.1", 3)] [TestCase("10.2", 3)] [TestCase("10.3", 3)]
         public void Cards_have_2_to_4_complete_options(string id, int count)
@@ -65,7 +65,7 @@ namespace Casino.Tests
         [TestCase("5.4", "bribe")] [TestCase("5.4", "backdoor")] [TestCase("5.5", "bribe")] [TestCase("7.1", "haggle")] [TestCase("2.8", "haggle")] [TestCase("2.8", "buy")] [TestCase("8.4", "accept")] [TestCase("6.6", "accept")] [TestCase("6.4", "onemore")] [TestCase("6.8", "accept")] [TestCase("7.2", "hand")]
         public void Chance_options_have_a_fail_line(string id, string key) => Assert.IsNotEmpty(EventTexts.Get(id).Option(key).fail);
 
-        [Test] public void Only_chance_options_have_a_fail_line() => Assert.AreEqual(11, AllCards.Sum(e => e.options.Count(o => o.fail != null)));
+        [Test] public void Only_chance_options_have_a_fail_line() => Assert.AreEqual(12, AllCards.Sum(e => e.options.Count(o => o.fail != null)));
 
         [TestCase("3.2", "police")] [TestCase("5.4", "backdoor")] [TestCase("5.5", "books")] [TestCase("7.1", "resist")] [TestCase("7.2", "bouncer")]
         public void Conditional_options_say_why(string id, string key) => Assert.IsNotEmpty(EventTexts.Get(id).Option(key).needs);
