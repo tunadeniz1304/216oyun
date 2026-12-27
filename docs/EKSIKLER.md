@@ -91,7 +91,6 @@ Dikkatsiz bot 200 oyunun hepsini kaybetti, ortanca 13. gecede. Temkinli botun %4
 
 | Ne | Neden | Boy |
 | --- | --- | --- |
-| Hepsini tamir et düğmesi yok | Teknisyen yoksa eşyalar tek tek tıklanıyor | S |
 
 Açık duran üç küçük kayıt: [#402](https://github.com/tunadeniz1304/216oyun/issues/402) (böyle bırakıldı), [#403](https://github.com/tunadeniz1304/216oyun/issues/403) ve [#404](https://github.com/tunadeniz1304/216oyun/issues/404) (karar bekliyor).
 
