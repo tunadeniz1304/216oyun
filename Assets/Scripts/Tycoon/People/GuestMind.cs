@@ -68,7 +68,10 @@ namespace Casino.Tycoon
             n.want = here.Count > 0 ? Pick(here) : Pick(likes);
             // makineyi seven gürültüden kaçmaz
             n.fear = Pick(machines.Contains(n.want) ? new[] { Fear.Bouncers, Fear.Crowds } : new[] { Fear.Bouncers, Fear.Crowds, Fear.Noise });
-            n.habit = Pick(plan.bar ? new[] { Habit.Corner, Habit.Door, Habit.Grumble, Habit.Tea } : new[] { Habit.Corner, Habit.Door, Habit.Grumble });
+            var habits = new List<Habit> { Habit.Door, Habit.Grumble };
+            if (plan.bar) habits.Add(Habit.Tea);
+            if (!machines.Contains(n.want)) habits.Add(Habit.Corner); // makinenin tek yeri var
+            n.habit = Pick(habits);
             return n;
         }
 

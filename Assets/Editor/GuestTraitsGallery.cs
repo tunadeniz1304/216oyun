@@ -22,7 +22,7 @@ namespace Casino.EditorTools
         public static void Run() => PlayGallery.Run("HUY", Walk);
 
         static bool Plays(Guest g) => g.why == Leave.None && Floor.BodyOf(g) is { Using: true } b && b.seat.spec.kind is SeatKind.Table or SeatKind.Slot;
-        static Guest Find(Habit h) => Night.Inside.Where(g => g.nature?.habit == h && Plays(g)).OrderByDescending(Facing).FirstOrDefault();
+        static Guest Find(Habit h) => Night.Inside.Where(g => g.nature?.habit == h && Plays(g) && g.table is { seats: > 2 }).OrderByDescending(Facing).FirstOrDefault();
         /// Yüzü kameraya dönük, daha kalacak bir oyuncu. Resimde seçilsin diye alışkanlığı ona verilir; köşe kendi müşterisinde aranır.
         static Guest Give(Habit h) { var g = Night.Inside.Where(x => x.nature is { habit: not Habit.None } && !shown.Contains(x) && Plays(x) && x.hands is > 0 and < 5 && Facing(x) > .2f).OrderByDescending(Facing).FirstOrDefault(); if (g != null) { g.nature.habit = h; shown.Add(g); } return g; }
         static readonly System.Collections.Generic.HashSet<Guest> shown = new();
@@ -40,33 +40,7 @@ namespace Casino.EditorTools
             G.Set(Stat.Reputation, 60, "Test"); G.Set(Stat.Trust, 60, "Test"); yield return Quiet;
             Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed());
 
-            // her alışkanlıktan bir müşteri: kart ve hareket
-            foreach (var habit in new[] { Habit.Tea, Habit.Door, Habit.Grumble, Habit.Corner })
-            {
-                Guest who = null;
-                for (int i = 0; i < 3000 && who == null && G.Phase == Phase.Night; i++) { who = habit == Habit.Corner ? Find(habit) : Give(habit); yield return 1; }
-                if (who == null) { Problems.Add("oturan yok: " + habit); continue; }
-                LookAt(who);
-                Check(G.Find<GuestPanel>().Clicked(Floor.BodyOf(who)), "tıklanmadı: " + habit);
-                yield return 5;
-                foreach (var (name, value) in GuestPanel.Traits(who)) Check(Shown(name) && Shown(value), $"kartta yok: {name} {value}");
-                bool seen = false;
-                var body = Floor.BodyOf(who);
-                float until = Time.realtimeSinceStartup + 25;
-                while (Time.realtimeSinceStartup < until && Plays(who) && !seen)
-                {
-                    seen = habit switch { Habit.Tea => body.body.HasGlass, Habit.Door => body.GetComponent<Glance>() is { On: true, Casual: true }, Habit.Grumble => body.body.Doing == Gesture.Lose, _ => !body.seat.item.seats.Exists(s => s.spec.kind == body.seat.spec.kind && s.spec.pos.sqrMagnitude > body.seat.spec.pos.sqrMagnitude + .01f && !s.user && Agent.Reachable(s)) };
-                    yield return 1;
-                }
-                Debug.Log($"HUY {habit}: {who.kind} {who.nature.want}/{who.nature.fear}, görüldü {seen}, saniye {G.Clock:0}");
-                Check(seen, "hareketi görülmedi: " + habit);
-                yield return habit == Habit.Tea ? 60 : 12; Shot(habit.ToString().ToLower());
-                if (body && Shown("Habit")) G.Find<GuestPanel>().Clicked(body);
-            }
-            foreach (var g in Night.Inside.GroupBy(x => x.nature.fear)) Debug.Log($"HUY korku {g.Key}: {g.Count()} kişi, ortalama keyif {g.Average(x => x.mood):0}");
-
-            // balina: üç huyun kartı
-            for (int i = 0; i < 20000 && G.Phase != Phase.Night; i++) yield return 1;
+            // balina önce: gece yarısından sonra "erken kalkan" huyu verilse hemen giderdi
             var whale = Whales.Here ?? Whales.Enter();
             Check(whale != null && whale.nature.quirk != Quirk.None, "balina huysuz geldi");
             if (whale == null) yield break;
@@ -83,6 +57,35 @@ namespace Casino.EditorTools
                 Shot("whale_" + q.ToString().ToLower());
                 G.Find<GuestPanel>().Clicked(Floor.BodyOf(whale)); whale.nature.quirk = had; yield return 1;
             }
+
+            // her alışkanlıktan bir müşteri: kart ve hareket
+            int tries = 0;
+            foreach (var habit in new[] { Habit.Tea, Habit.Door, Habit.Grumble, Habit.Corner })
+            {
+                tries = 0;
+            again:
+                Guest who = null;
+                for (int i = 0; i < 3000 && who == null && G.Phase == Phase.Night; i++) { who = habit == Habit.Corner ? Find(habit) : Give(habit); yield return 1; }
+                if (who == null) { Problems.Add("oturan yok: " + habit); continue; }
+                LookAt(who);
+                Check(G.Find<GuestPanel>().Clicked(Floor.BodyOf(who)), "tıklanmadı: " + habit);
+                yield return 5;
+                foreach (var (name, value) in GuestPanel.Traits(who)) Check(Shown(name) && Shown(value), $"kartta yok: {name} {value}");
+                bool seen = false;
+                var body = Floor.BodyOf(who);
+                float until = Time.realtimeSinceStartup + 25;
+                while (Time.realtimeSinceStartup < until && Plays(who) && !seen)
+                {
+                    seen = habit switch { Habit.Tea => body.body.HasGlass, Habit.Door => body.GetComponent<Glance>() is { On: true, Casual: true }, Habit.Grumble => body.body.Doing == Gesture.Lose, _ => !body.seat.item.seats.Exists(s => s.spec.kind == body.seat.spec.kind && s.spec.pos.sqrMagnitude > body.seat.spec.pos.sqrMagnitude + .01f && !s.user && Agent.Reachable(s)) };
+                    yield return 1;
+                }
+                Debug.Log($"HUY {habit}: {who.kind} {who.nature.want}/{who.nature.fear}, görüldü {seen}, saniye {G.Clock:0}");
+                if (!seen && !Plays(who) && ++tries < 4) goto again; // göstermeden kalktı: başkasına bak
+                Check(seen, "hareketi görülmedi: " + habit);
+                yield return habit == Habit.Tea ? 60 : 12; Shot(habit.ToString().ToLower());
+                if (body && Shown("Habit")) G.Find<GuestPanel>().Clicked(body);
+            }
+            foreach (var g in Night.Inside.GroupBy(x => x.nature.fear)) Debug.Log($"HUY korku {g.Key}: {g.Count()} kişi, ortalama keyif {g.Average(x => x.mood):0}");
         }
     }
 }

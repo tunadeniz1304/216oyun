@@ -69,7 +69,7 @@ namespace Casino.Tycoon
         public static void Step(int by) => Sound = Mathf.Clamp(Sound + by, 0, Loudest);
 
         /// Ayrı ayrı kısılabilen bölümler. Düğme sesleri gibi kalanlar yalnız Everything'e bağlıdır.
-        public static readonly SoundPart[] Parts = { SoundPart.Tables, SoundPart.Crowd, SoundPart.Warnings };
+        public static readonly SoundPart[] Parts = { SoundPart.Music, SoundPart.Tables, SoundPart.Crowd, SoundPart.Warnings };
         /// Bir bölümün yüksekliği, 0-10. Genel sesle çarpılır.
         public static int Part(SoundPart p) => Mathf.RoundToInt(Sfx.Level(p) * Loudest);
         public static void SetPart(SoundPart p, int value)

@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Casino.Tycoon
 {
     /// Salonun sesi: makineler, bardak, kasa, süren kavga ve kalabalığın uğultusu. Hesaba karışmaz, yalnız dinler.
-    /// Tek tek sesler SoundKit içinde, olayların sesi EventSounds içinde, insanların hareketlerininki PeopleSounds, masalarınki TableSounds içinde. Müzik yok (KARARLAR 38).
+    /// Tek tek sesler SoundKit içinde, olayların sesi EventSounds içinde, insanların hareketlerininki PeopleSounds, masalarınki TableSounds içinde. Müzik HallMusic içinde.
     public class HallSounds : GameSystem
     {
         /// Makinede el oynanınca: ses, yükseklik, perde. Masaların sesi görünen elden gelir (TableSounds, #695).
@@ -18,6 +18,7 @@ namespace Casino.Tycoon
         public static string SoundOf(string game) => games.TryGetValue(game, out var s) ? s.sound : TableSounds.Of(game);
 
         HallHum hum;
+        HallMusic music;
         float punch; // süren kavganın sıradaki vuruşu
 
         /// NightShift'ten (0) sonra: gecenin hesabı kurulmuş olsun.
@@ -28,6 +29,7 @@ namespace Casino.Tycoon
         public override void BuildUI(TycoonHud hud)
         {
             hum = HallHum.Attach(G);
+            music = HallMusic.Attach(G);
             G.Changed += (stat, amount, _) => { if (stat == Stat.Cash && amount > 0 && G.Phase == Phase.Day) Sfx.Play("cash"); };
             G.PhaseChanged += () => { if (hum && G.Phase == Phase.Report && !G.Skipping && G.Report?.Profit > 0) hum.Later("cash", .45f); };
         }
@@ -60,6 +62,7 @@ namespace Casino.Tycoon
         /// F1: her ses tek düğmeyle dinlenir.
         public override void Dev(DevMenu m)
         {
+            if (music) music.Dev(m);
             m.Row("Crowd hum", () => hum ? $"{hum.Loud * 100:0}%" : "-");
             m.Row("Listening to", () => hum && hum.tables.Ear ? $"{hum.tables.Ear.data.type} #{hum.tables.Ear.data.id}" : "no table in view");
             m.Row("Machine ear", () => hum && hum.machines.Ear ? $"{hum.machines.Ear.data.type} #{hum.machines.Ear.data.id}" : "no machine in view");
