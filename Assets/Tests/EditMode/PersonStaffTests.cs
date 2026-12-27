@@ -76,11 +76,49 @@ namespace Casino.Tests
                 b.PoseAt(t);
                 foreach (bool right in new[] { false, true })
                 {
+                    if (right && b.BroomWiping) continue; // silerken sağ el alnında
                     Vector3 local = broom.InverseTransformPoint(PalmAt(b, right));
                     float radial = Mathf.Sqrt(local.x * local.x + local.z * local.z);
-                    Assert.That(radial, Is.LessThanOrEqualTo(.025f), $"t={t:0.00} {(right ? "sağ" : "sol")} el saptan {radial:0.000} uzakta");
+                    float limit = b.BroomWiping ? .03f : .025f;
+                    Assert.That(radial, Is.LessThanOrEqualTo(limit), $"t={t:0.00} {(right ? "sağ" : "sol")} el saptan {radial:0.000} uzakta");
                     Assert.That(local.y, Is.InRange(-.34f, .45f), $"t={t:0.00} el sap boyunda değil");
                 }
+            }
+        }
+
+        [Test] public void Broom_stays_on_ground_for_every_janitor_and_wiping_is_calm()
+        {
+            var broomMesh = PersonMesh.Get("Broom", PersonMesh.Broom).mesh;
+            float minY = broomMesh.bounds.min.y;
+            foreach (var figure in PersonCast.Pool("janitor"))
+            {
+                var b = Body(LookFor(Role.Janitor, figure));
+                b.act = Act.Sweep;
+                var broom = b.transform.Find("Broom"); Assert.IsNotNull(broom, figure);
+                var head = Joint(b, "Head");
+                Vector3 prev = default; bool has = false; int wiping = 0, uprightFrames = 0;
+                for (int i = 0; i <= 900; i++)
+                {
+                    float time = i / 30f;
+                    b.PoseAt(time);
+                    Vector3 tip = broom.TransformPoint(new Vector3(0f, minY, 0f));
+                    Assert.That(tip.y, Is.InRange(-.02f, .02f), $"{figure} t={time:0.00}: fırça yerde değil ({tip.y:0.000})");
+                    if (has) Assert.LessOrEqual((tip - prev).magnitude, .06f, $"{figure} t={time:0.00}: fırça ucu sıçradı");
+                    prev = tip; has = true;
+                    if (b.BroomWiping) wiping++;
+                    Vector3 dir = broom.localRotation * Vector3.down;
+                    if (Vector3.Angle(dir, Vector3.down) >= 2f) continue;
+                    uprightFrames++;
+                    Vector3 ll = broom.InverseTransformPoint(PalmAt(b, false));
+                    float radial = Mathf.Sqrt(ll.x * ll.x + ll.z * ll.z);
+                    Assert.LessOrEqual(radial, .03f, $"{figure} t={time:0.00}: sol avuç saptan {radial:0.000} uzakta");
+                    Vector3 leftBody = b.transform.InverseTransformPoint(PalmAt(b, false));
+                    Assert.That(leftBody.y, Is.InRange(.42f, .85f), $"{figure} t={time:0.00}: sol el göğüs hizasında değil ({leftBody.y:0.00})");
+                    Vector3 brow = head.TransformPoint(new Vector3(0f, .27f, .16f));
+                    Assert.LessOrEqual((PalmAt(b, true) - brow).magnitude, .09f, $"{figure} t={time:0.00}: sağ avuç alından uzak");
+                }
+                Assert.Greater(wiping, 30, $"{figure}: silme görülmedi");
+                Assert.Greater(uprightFrames, 10, $"{figure}: dik süpürge görülmedi");
             }
         }
 
@@ -153,6 +191,67 @@ namespace Casino.Tests
                         Assert.Greater(palm.y, .93f, $"{figure} t={t:0.0}: el bankonun üstünde değil");
                     }
                 }
+            }
+        }
+
+        /// Çizilmiş figürün bütün derisini kemikleriyle örnekleyip en alçak yüksekliği ve sol/sağ bacak en altını verir (test).
+        static float LowestSkinnedY(PersonBody b, out float leftLeg, out float rightLeg)
+        {
+            var r = b.GetComponentInChildren<SkinnedMeshRenderer>(true);
+            var mesh = r.sharedMesh; var verts = mesh.vertices; var weights = mesh.boneWeights; var bind = mesh.bindposes; var bones = r.bones;
+            var skin = new Matrix4x4[bones.Length];
+            for (int i = 0; i < bones.Length; i++) skin[i] = bones[i].localToWorldMatrix * bind[i];
+            float all = float.MaxValue; leftLeg = float.MaxValue; rightLeg = float.MaxValue;
+            for (int i = 0; i < verts.Length; i++)
+            {
+                var w = weights[i];
+                float m = w.weight0; int best = w.boneIndex0;
+                if (w.weight1 > m) { m = w.weight1; best = w.boneIndex1; }
+                if (w.weight2 > m) { m = w.weight2; best = w.boneIndex2; }
+                if (w.weight3 > m) { m = w.weight3; best = w.boneIndex3; }
+                Vector3 p = Vector3.zero; float sum = 0f;
+                if (w.weight0 > 0) { p += skin[w.boneIndex0].MultiplyPoint3x4(verts[i]) * w.weight0; sum += w.weight0; }
+                if (w.weight1 > 0) { p += skin[w.boneIndex1].MultiplyPoint3x4(verts[i]) * w.weight1; sum += w.weight1; }
+                if (w.weight2 > 0) { p += skin[w.boneIndex2].MultiplyPoint3x4(verts[i]) * w.weight2; sum += w.weight2; }
+                if (w.weight3 > 0) { p += skin[w.boneIndex3].MultiplyPoint3x4(verts[i]) * w.weight3; sum += w.weight3; }
+                if (sum > 1e-5f) p /= sum;
+                if (p.y < all) all = p.y;
+                if (best == 9 && p.y < leftLeg) leftLeg = p.y;
+                else if (best == 10 && p.y < rightLeg) rightLeg = p.y;
+            }
+            return all;
+        }
+
+        [Test] public void Technician_crouches_on_left_knee_without_sinking()
+        {
+            foreach (var figure in PersonCast.Pool("technician"))
+            {
+                var b = Body(LookFor(Role.Technician, figure));
+                b.act = Act.Fix;
+                var knL = Joint(b, "KnL"); var knR = Joint(b, "KnR");
+                var shR = Joint(b, "ShR"); var elR = Joint(b, "ElR");
+                int peak = 0;
+                for (float time = 0; time < 20f; time += .25f)
+                {
+                    b.PoseAt(time);
+                    float kl = Quaternion.Angle(Quaternion.identity, knL.localRotation);
+                    if (kl <= 1f) continue; // çömelmiyor
+                    float lowest = LowestSkinnedY(b, out float leftLeg, out float rightLeg);
+                    Assert.That(lowest, Is.InRange(-.03f, .03f), $"{figure} t={time:0.00}: en alçak nokta yerde değil ({lowest:0.000})");
+                    if (Mathf.Abs(kl - 95f) > 2f) continue;
+                    peak++;
+                    Assert.That(leftLeg, Is.InRange(-.03f, .03f), $"{figure} t={time:0.00}: sol ayak yerde değil ({leftLeg:0.000})");
+                    Assert.That(rightLeg, Is.InRange(-.03f, .03f), $"{figure} t={time:0.00}: sağ ayak yerde değil ({rightLeg:0.000})");
+                    Assert.Less(knL.position.y, .085f, $"{figure}: sol diz yerde değil ({knL.position.y:0.000})");
+                    Assert.Greater(knR.position.y - knL.position.y, .12f, $"{figure}: sol diz yerde kalmalı");
+                    Vector3 u = elR.position - shR.position, f = PalmAt(b, true) - elR.position;
+                    Assert.Less(Vector3.Angle(u, Vector3.down), 80f, $"{figure}: sağ üst kol yana yatmış");
+                    Assert.Greater(Vector3.Angle(u, f), 35f, $"{figure}: sağ dirsek bükük değil");
+                    Vector3 palm = b.transform.InverseTransformPoint(PalmAt(b, true));
+                    Assert.Greater(palm.z, .25f, $"{figure}: sağ el öndeki işin üstünde değil");
+                    Assert.Less(palm.y, .45f, $"{figure}: sağ el iş hizasında değil");
+                }
+                Assert.Greater(peak, 5, $"{figure}: çömelme görülmedi");
             }
         }
 
