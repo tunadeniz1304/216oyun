@@ -37,14 +37,22 @@ namespace Casino.Tycoon
         public static int HeatZone(float heat) =>
             heat < PoliceNumbers.RaidWarn ? 0 : heat < PoliceNumbers.RaidHot ? 1 : heat < PoliceNumbers.RaidDanger ? 2 : 3;
 
-        /// Isı durumu yalnız renkle değil yazıyla da söylenir.
-        public static string HeatState(float heat) => HeatZone(heat) switch
+        /// Isı durumu yalnız renkle değil yazıyla da söylenir. 80'de bile baskın kesin değildir (%18): yazı tehlikeyi söyler, baskın geldi demez (#729).
+        /// safe: bu gece baskın gelemez. O zaman yüksek ısı bile "Safe" yazar.
+        public static string HeatState(float heat, bool safe = false) => HeatZone(heat) switch
         {
             0 => "Calm",
+            _ when safe => "Safe",
             1 => "Watch",
             2 => "Hot",
-            _ => "Raid!"
+            _ => "Danger"
         };
+
+        /// İlk gecelerde baskın olmaz.
+        public static bool RaidFree(Game g) => g.Night <= PoliceNumbers.SafeNights;
+
+        /// Isı göstergesinin ipucuna eklenen cümle: ilk gecelerde neden güvende olduğu, sonra bu gecenin gerçek şansı.
+        public static string HeatNote(Game g) => RaidFree(g) ? $" No raids on nights 1-{PoliceNumbers.SafeNights}." : RaidRisk.Tip(g);
 
         /// Memnuniyet bölgesi: 0 düşük (<60), 1 olağan (60-78), 2 yüksek (>78).
         public static int JoyZone(float joy) => joy < NightNumbers.JoyLow ? 0 : joy > NightNumbers.JoyHigh ? 2 : 1;
