@@ -566,7 +566,11 @@ namespace Casino.Tycoon
             bool loyalty = label == "Loyalty";
             var box = TycoonHud.Box("staff-stat", parent, loyalty);
             if (loyalty) box.tooltip = LoyaltyHint;
-            box.Add(Hud.Text(label, "staff-label"));
+            var name = TycoonHud.Box("staff-rate", box);
+            name.Add(Hud.Text(label, "staff-label"));
+            var number = Hud.Text(value.ToString(), "staff-number"); // simgeleri saymadan okunsun (#777)
+            number.EnableInClassList("low", loyalty && value <= 2);
+            name.Add(number);
             var row = TycoonHud.Box("staff-dots", box);
             for (int i = 0; i < StaffTuning.MaxLevel; i++)
             {

@@ -7,6 +7,9 @@ namespace Casino
     /// Gece kulübünün kendi eşyaları (#555): ışıklı dans pisti, DJ kabini ve loca. 2. mekândan başlayarak satılır.
     public static partial class Shapes
     {
+        /// Pistin üstünün yerden yüksekliği: dansçının ayağı buraya basar (#767).
+        public const float DancePadTop = .039f;
+
         /// Siyah çerçevede ışıklı kareler, köşelerde küçük spotlar, üstünde aynalı top. Düz eşyadır: üstünde yürünür.
         public static void DancePad(Shape s)
         {
@@ -30,7 +33,9 @@ namespace Casino
         }
 
         /// DJ'in durduğu basamağın üstü, eşyanın ölçüsünde. Masayla pano arasındadır (#606).
-        public static readonly Vector3 DJSpot = new(0, .3f, .1f);
+        public static readonly Vector3 DJSpot = new(0, .44f, .07f);
+        /// Sağdaki plağın üstünün ortası (soldaki -x'te) ve mikserin DJ'e yakın düğmesi, eşyanın ölçüsünde: DJ'in elleri buralara gider (#767).
+        public static readonly Vector3 Platter = new(.42f, 1.072f, -.4f), MixerKnob = new(.08f, 1.095f, -.35f);
 
         /// Kulaklık: başın iki yanında yastıklar, tepeden geçen bant. Ölçüsü PersonMesh.Head'e göre, başın çocuğu olarak konur.
         public static void Headphones(MeshKit k)
@@ -45,7 +50,7 @@ namespace Casino
         {
             var k = s.k; const float w = 1.76f, h = .98f;
             // DJ masanın arkasında, basamağın üstünde durur
-            k.Box(V(0, DJSpot.y / 2, .1f), V(w - .16f, DJSpot.y, .42f), Pal.Black, .012f);
+            k.Box(V(0, DJSpot.y / 2, .1f), V(w - .16f, DJSpot.y, .4f), Pal.Black, .012f);
             k.Push(V(0, 0, -.45f));
             // masa
             k.Box(V(0, .04f, 0), V(w - .1f, .08f, .56f), Pal.Black, .012f); k.Box(V(0, h / 2 + .03f, 0), V(w, h - .06f, .62f), Pal.Charcoal, .03f); k.Box(V(0, h, 0), V(w + .08f, .05f, .7f), Pal.Black, .016f);
@@ -57,7 +62,7 @@ namespace Casino
             // pikaplar
             for (int e = -1; e <= 1; e += 2)
             {
-                k.Push(V(e * .56f, h + .025f, -.04f)); k.Box(V(0, .025f, 0), V(.46f, .05f, .42f), Pal.SteelDark, .012f);
+                k.Push(V(e * Platter.x, h + .025f, Platter.z + .45f)); k.Box(V(0, .025f, 0), V(.46f, .05f, .42f), Pal.SteelDark, .012f);
                 k.Lathe(new[] { P(.165f, .05f), P(.17f, .064f), P(.06f, .067f), P(.055f, .069f), P(.008f, .07f), P(.008f, .085f), P(0, .085f) }, 24, (i, _) => i < 2 ? Pal.Black : i < 4 ? e < 0 ? Pal.Pink : Pal.Blue : Pal.Steel);
                 k.Rod(V(.19f, .06f, .15f), V(.19f, .1f, .15f), .014f, Pal.Steel, 6); k.Tube(new[] { V(.19f, .098f, .15f), V(.17f, .096f, .02f), V(.1f, .085f, -.07f) }, .008f, Pal.Steel, 5); k.Pop();
             }
