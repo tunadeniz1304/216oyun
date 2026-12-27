@@ -180,10 +180,10 @@ namespace Casino.Tests
             var g = Day(out var s); SecondVenue(g); Put(g, "bar", 1); var safe = 0f;
             Assert.AreEqual(1, g.Value(Mod.DrinkIncome));
             var waiter = s.Hire(Role.Waiter, 0); var tender = s.Hire(Role.Bartender, 0);
-            Assert.AreEqual((1 + .04f * waiter.skill) * (1 + .1f * tender.skill), g.Value(Mod.DrinkIncome), 1e-4f);
-            var cleaner = s.Hire(Role.Janitor, 0); Assert.AreEqual(2 + cleaner.skill, g.Value(Mod.Comfort), 1e-4f);
-            var guard = s.Hire(Role.Guard, 0); var door = s.Hire(Role.Doorman, 0); Assert.AreEqual(5 + guard.skill + 3 + door.skill, g.Value(Mod.Security), 1e-4f + safe);
-            var acc = StaffTestExtensions.ForceAccountant(s); Assert.AreEqual(1 - .03f * acc.skill, g.Value(Mod.Costs), 1e-4f);
+            Assert.AreEqual((1 + .04f * waiter.skill * Staff.Pace(waiter)) * (1 + .1f * tender.skill * Staff.Pace(tender)), g.Value(Mod.DrinkIncome), 1e-4f);
+            var cleaner = s.Hire(Role.Janitor, 0); Assert.AreEqual((2 + cleaner.skill) * Staff.Pace(cleaner), g.Value(Mod.Comfort), 1e-4f);
+            var guard = s.Hire(Role.Guard, 0); var door = s.Hire(Role.Doorman, 0); Assert.AreEqual((5 + guard.skill) * Staff.Pace(guard) + (3 + door.skill) * Staff.Pace(door), g.Value(Mod.Security), 1e-4f + safe);
+            var acc = StaffTestExtensions.ForceAccountant(s); Assert.AreEqual(1 - .03f * acc.skill * Staff.Pace(acc), g.Value(Mod.Costs), 1e-4f);
             Assert.AreEqual("Cleaner", g.Explain(Mod.Comfort).Single().why);
         }
 
@@ -209,7 +209,7 @@ namespace Casino.Tests
             var g = Day(out var s, new Wear()); SecondVenue(g); Put(g, "bar", 1); Put(g, "stage", 2); Put(g, "mic", 3); // mikrofon platformun üstünde: şarkıcı çıkabilir
             void Same(Role r, Mod mod, string text, float unit)
             {
-                var w = s.ForceHire(r); s.AddSkill(w, -10); float one = g.Value(mod); s.AddSkill(w, 1); float two = g.Value(mod);
+                var w = s.ForceHire(r); w.loyalty = 3; s.AddSkill(w, -10); float one = g.Value(mod); s.AddSkill(w, 1); float two = g.Value(mod);
                 StringAssert.Contains(string.Format(text, Mathf.RoundToInt(Mathf.Abs(two - one) * unit)), StaffTuning.Gain(r));
                 Assert.AreEqual(text.Contains("+"), two > one, r.ToString());
                 s.Fire(w);

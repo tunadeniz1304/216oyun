@@ -129,6 +129,14 @@ namespace Casino.Tycoon
         Worker Best() => Staff?.All.Where(w => w.Role == Role.Dealer && !w.apprentice && w.skill >= RivalNumbers.PoachSkill)
             .OrderByDescending(w => w.skill).ThenBy(w => w.id).FirstOrDefault();
 
+        public const string FiredIntro = " {fired} works for us now and likes the pay.";
+        public override string Intro(int times)
+        {
+            var former = Staff?.Data.fired?.FindAll(x => !Staff.All.Any(w => w.name == x.name)
+                && !G.Core.past.Exists(v => v.people.Exists(w => w.name == x.name)));
+            return base.Intro(times) + (RememberedName.Pick(former, times) is { } name ? FiredIntro.Replace("{fired}", name) : "");
+        }
+
         public override bool CanHappen() => base.CanHappen() && Best() != null;
         public override bool Prepare()
         {
@@ -158,7 +166,7 @@ namespace Casino.Tycoon
             }
             else if (key == "let")
             {
-                Staff.Fire(who);
+                Staff.Remove(who);
                 Rivals.Hit(Local, 0, RivalNumbers.PoachAppeal);
             }
             else G.Add(Stat.Heat, RivalNumbers.ThreatHeat, Text.title);

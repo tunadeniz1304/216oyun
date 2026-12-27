@@ -12,7 +12,7 @@ namespace Casino.Tycoon
         VisualElement window;   // pencerenin içi
         VisualElement section;  // seçili masanın panelindeki krupiye bölümü
         ItemData sectionItem;
-        public const string LoyaltyHint = "Low loyalty risks theft or quitting. Unpaid wages lower it.";
+        public const string LoyaltyHint = "Unpaid wages lower loyalty. Dealers may steal. Others do less.";
 
         bool hiring, picking;
         readonly List<Worker> shown = new();
@@ -539,6 +539,8 @@ namespace Casino.Tycoon
             if (w.skill >= 4) card.AddToClassList($"tier-{w.skill}");
             Dots(card, "Skill", w.skill);
             var hearts = Rating(card, "Loyalty", w.loyalty);
+            float pace = Staff.Pace(w);
+            if (pace != 1) warnings.Add(Hud.Text((pace < 1 ? "Low loyalty: −" : "Loyal: +") + Mathf.RoundToInt(Mathf.Abs(pace - 1) * 100) + "%", "staff-role"));
             float risk = w.Role == Role.Dealer ? StaffEventTuning.TheftChance(w.loyalty) : 0;
             if (risk > 0)
             {
@@ -685,6 +687,8 @@ namespace Casino.Tycoon
             m.Row("Wage scale", () => $"x{Lang.Dec(StaffTuning.WageScaleOf(Role.Dealer, G.Venue?.tier ?? 1), "0.#")}, ad {Lang.Money(StaffTuning.RefreshPriceOf(G.Venue?.tier ?? 1))}");
             m.Button("Loyalty −1 (all)", () => { foreach (var w in S.All) S.AddLoyalty(w, -1); });
             m.Button("Loyalty +1 (all)", () => { foreach (var w in S.All) S.AddLoyalty(w, 1); });
+            m.Button("Set loyalty to 1 (all)", () => { foreach (var w in S.All) S.AddLoyalty(w, 1 - w.loyalty); });
+            m.Button("Set loyalty to 5 (all)", () => { foreach (var w in S.All) S.AddLoyalty(w, 5 - w.loyalty); });
             m.Button("Unpaid night", () => { var gone = S.Unpaid(); Hud.I?.Toast(gone == null ? "Nobody left" : $"{gone.name} quit", true); });
             m.Button("Hire every role", () => { foreach (var r in StaffTuning.Roles) S.ForceHire(r); });
             m.Button("Train first worker", () =>

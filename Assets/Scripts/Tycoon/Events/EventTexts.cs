@@ -212,7 +212,7 @@ namespace Casino.Tycoon
                 Opt("fine", "Pay the fine", "You pay. The inspector writes a neat receipt and leaves.")),
 
             // 6. Özel müşteriler
-            Card("6.1", "Hasan Amca", Speaker.Hasan,
+            Card("6.1", "A quiet evening", Speaker.Hasan,
                 Says("Good evening, I am Hasan. My house is very quiet, so may I sit and play a little?",
                      "It is me again. I said I would stay home, but the clock there is so loud.",
                      "I hope I am no trouble. Is my old chair free tonight?"),
