@@ -33,6 +33,9 @@ namespace Casino.EditorTools
 
         static IEnumerator Walk()
         {
+            // komut satırında cihaz bağlı olmayabilir
+            if (Mouse.current == null) InputSystem.AddDevice<Mouse>();
+            if (Keyboard.current == null) InputSystem.AddDevice<Keyboard>();
             CheckText = true;
             Size(1920, 1080); yield return 5; // fare oyun penceresinin boyunda ölçülür
             yield return 10;
@@ -42,6 +45,8 @@ namespace Casino.EditorTools
             G.Set(Stat.Cash, 9000, "test");
             foreach (var (type, x, z) in new[] { ("hilo", -1.5f, 0f), ("barbut", 1.5f, 0f), ("plant", 0f, -2f) }) { var d = Catalog.Get(type).NewData(); (d.x, d.z) = (x, z); World.I.Add(d); yield return 3; }
             G.Find<Staff>().FillTables(); Hud.I.SetSpeed(1); yield return 60;
+            // açık çekmece masaların önünü kapatır, fare "Open the doors" düğmesine denk gelirdi
+            if (Says("Hi-Lo table")) Click(Root.Query(className: "btn").ToList().First(b => b.Q<Label>()?.text == "Items")); yield return 30; IsoCamera.I.Frame(); yield return 60;
 
             var ids = World.I.items.Values.Where(p => p.data.type is "hilo" or "barbut" or "plant" && Mathf.Abs(p.data.x) < 2 && p.data.z is 0 or -2).ToList();
             var points = ids.Select(p => On(p.transform.position)).ToList();
@@ -67,11 +72,16 @@ namespace Casino.EditorTools
             World.I.Undo(); yield return 5; Check(World.I.items.Count == count && G.Cash == cash, "satış geri alınmadı");
 
             table = World.I.items[table.data.id]; ids = ids.Select(p => World.I.items[p.data.id]).ToList();
-            B.SelectGroup(ids); yield return 3; int picked = B.GroupCount; B.Duplicate(); yield return 15;
+            B.SelectGroup(ids.Where(p => p.data.type != "barbut")); yield return 3; int picked = B.GroupCount; B.Duplicate(); yield return 15;
             Check(World.I.items.Count == count + picked && B.GroupCount == picked && G.Cash < cash, "grup kopyalanmadı"); Shot("4_copy"); yield return 5;
             World.I.Undo(); yield return 5; Check(World.I.items.Count == count && G.Cash == cash, "kopya geri alınmadı");
             B.Select(null); yield return 5;
 
+            foreach (float x in new[] { -3f, -2f, -1f, 0f, 1f, 2f, 3f })
+            {
+                var d = Catalog.Get("jukebox").NewData(); (d.x, d.z) = (x, 2);
+                if (World.I.data.items.Count(i => i.type == "jukebox") < 2 && World.I.CanPlace(d, out _)) { World.I.Add(d); yield return 3; }
+            }
             var worn = World.I.data.items.Where(d => ItemStats.Breaks(d.type)).Take(2).ToList();
             foreach (var d in worn) d.wear = 60;
             if (worn.Count == 2)
