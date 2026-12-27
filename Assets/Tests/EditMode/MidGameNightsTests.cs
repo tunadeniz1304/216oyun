@@ -47,6 +47,15 @@ namespace Casino.Tests
             Assert.AreEqual(RivalNumbers.Stake[1], Stake(2, 42));
         }
 
+        /// Sahildeki rakibin başlangıç haftası, iyi bir kumarhanenin birkaç gecesinde geçilecek kadar küçük olmasın (ölçülen: $28.000 idi).
+        [Test] public void The_seaside_rival_is_worth_a_race()
+        {
+            Open(1, 1); var rivals = g.Find<Rivals>();
+            int market = rivals.Of(District.Market).Week, coast = rivals.Of(District.Coast).Week;
+            UnityEngine.Debug.Log($"RAKIP {rivals.Of(District.Harbor).Week} {market} {coast}");
+            Assert.That(coast, Is.InRange(40000, 80000)); Assert.Greater(coast, market * 2);
+        }
+
         /// Sahildeki rakip ilk hafta yerini savunur: haftası büyür, pazarı ve bizim talebimizi değiştirmez.
         [Test] public void The_seaside_rival_defends_its_place_for_a_week()
         {
