@@ -11,7 +11,7 @@ namespace Casino.Tycoon
         public static PaperView I;
 
         /// Gecenin kaçıncı saniyesinde salonun fotoğrafı çekilir?
-        const float PhotoAt = Tuning.NightLength * .55f;
+        public const float PhotoAt = Tuning.NightLength * .55f;
 
         Press press;
         Game game;

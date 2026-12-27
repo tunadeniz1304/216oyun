@@ -95,6 +95,7 @@ namespace Casino.Tycoon
             // Hedef ödülleri (Trophies): salona kendileri asılır.
             Row(Trophies.Cup, 0, 0, 0, appeal: 3), Row(Trophies.Whale, 0, 0, 0, appeal: 3), Row(Trophies.Key, 0, 0, 0, appeal: 3),
             Row(Trophies.Board, 0, 0, 0), // rozetlerin oyuna etkisi yok (#672)
+            Row(Trophies.Memories, 0, 0, 0), // duvardaki hatıraların oyuna etkisi yok (#824)
 
             // ---------- MASTER "Eşya kataloğu": kendi kuralıyla oynanan makineler (#330) ----------
             Row("rocket", 1200, 20, 2, appeal: 4, breaks: true),
