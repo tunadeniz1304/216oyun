@@ -3,6 +3,39 @@ using UnityEngine;
 
 namespace Casino.Tycoon
 {
+    public static class WinSignature
+    {
+        public static string Sound(string type) => type switch
+        {
+            "barbut" => "dice",
+            "poker" => "chips",
+            "blackjack" or "hilo" => "card",
+            "fortune" => "wheel",
+            "slot" or "videopoker" or "mines" or "rocket" or PlinkoBoard.Key => "beep",
+            _ => null
+        };
+
+        internal static bool Calm => Effects.Fewer || Settings.FewerFlashes;
+        /// Hızlı oyunda parlamalar sıklaşırdı: makine o zaman sabit aydınlanır.
+        internal static bool Steady => Calm || Sim.Speed > 1;
+        internal static bool Skip => Game.I is { Skipping: true };
+
+        internal static void Play(PlacedItem item, int seat)
+        {
+            if (Skip || Sim.Dt <= 0 || seat < 0 || Sound(item.data.type) is not { } sound) return;
+            if (item.Bets != null)
+            {
+                if (Calm || !item.Bets.Signature(seat)) return;
+            }
+            else
+            {
+                var screen = item.Screen ? item.Screen : seat < item.Screens.Count ? item.Screens[seat] : null;
+                if (!screen || !screen.Signature(Steady)) return;
+            }
+            Sfx.At(sound, item.seats[seat].Pos, .24f);
+        }
+    }
+
     /// Büyük kazancı salon da görür (#509): kazanan uzun sevinir, yakındaki birkaç misafir ve krupiye o masaya bakar, masanın üstünde para parlar.
     /// Zar dururken, top dönerken kimse sevinmez: tepki sonuç masada görününce başlar. Hesaba karışmaz, yalnız görüntüdür. Bütün sayılar öneri.
     public class HallCheer
@@ -38,7 +71,13 @@ namespace Casino.Tycoon
         public Agent Winner { get; private set; }
         public List<Agent> Watching { get; private set; } = new();
 
-        public void Clear() { seen.Clear(); waiting.Clear(); next = 0; Wins = Noticed = 0; Winner = null; Watching = new(); WinSpark.HideAll(); }
+        PlacedItem lastSignature;
+        public void Clear()
+        {
+            if (lastSignature) lastSignature.StopSignature();
+            lastSignature = null;
+            seen.Clear(); waiting.Clear(); next = 0; Wins = Noticed = 0; Winner = null; Watching = new(); WinSpark.HideAll();
+        }
 
         /// a, item'da büyük kazandı. now: gecenin saniyesi.
         public void Won(Agent a, PlacedItem item, float now)
@@ -88,7 +127,12 @@ namespace Casino.Tycoon
                 }
                 w.who.body.Play(Gesture.None, 0); // büyük kazanç, önceki elin küçük hareketini bitirir
                 Started?.Invoke(w.who);
-                React(w.who, w.item, now);
+                if (React(w.who, w.item, now) && w.seat >= 0 && w.seat < w.item.seats.Count
+                    && w.who.seat == w.item.seats[w.seat] && Shown(w, now - w.at))
+                {
+                    lastSignature = w.item;
+                    WinSignature.Play(w.item, w.seat);
+                }
             }
         }
 
