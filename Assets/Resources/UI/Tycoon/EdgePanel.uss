@@ -5,6 +5,10 @@
 .edge-say { font-size: 18px; color: #4A5A6A; margin: 3px 0 0 2px; padding: 0; white-space: normal; }
 .edge-card { width: 250px; }
 .edge-card .edge-raise { flex-direction: column; align-items: stretch; margin: 6px 0; padding: 6px; color: var(--ink); }
+/* basılamazken de nedeni okunur */
+.edge-card .edge-raise.off { opacity: 1; background-color: #E3E9EF; border-color: #C9D3DD; }
+.edge-card .edge-raise .rig-name { color: #1F2D3B; }
+.edge-card .edge-raise .rig-state, .edge-card .edge-raise.off .rig-name { color: #4A5A6A; opacity: 1; }
 .edge-raise .rig-name, .edge-raise .rig-state { white-space: normal; -unity-text-align: middle-center; }
 .edge-line { flex-direction: row; justify-content: space-between; margin-top: 6px; }
 .edge-line.edge-history { margin-top: 3px; }
