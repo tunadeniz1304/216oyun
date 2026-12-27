@@ -86,7 +86,7 @@ namespace Casino.Tests
         [Test] public void The_stage_steps_fill_the_cut_corners([Values(2.5f, 3.2f, 5f, 9f)] float len, [Values(1.5f, 2.4f, 6f)] float wid)
         {
             var b = Model("stage", 0, d => (d.len, d.wid) = (len, wid));
-            Assert.AreEqual(new Vector2(len, wid), b.footS);
+            Assert.Less(Vector2.Distance(new Vector2(len, wid), b.footS), .001f); // önbellekteki model oda boyundan hesaplanmış olabilir
             Assert.AreEqual(0, Box(b).min.y, .001f);
             Assert.LessOrEqual(Box(b).max.x, len / 2 + .035f); Assert.LessOrEqual(-Box(b).min.z, wid / 2 + .035f);
             float cut = Mathf.Min(len * .22f, wid * .4f);

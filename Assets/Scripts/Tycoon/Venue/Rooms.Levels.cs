@@ -22,6 +22,8 @@ namespace Casino.Tycoon
         static float StepShare(int tier, int level) => (tier >= 3 ? StepPriceLast : StepPrice)[level - 1];
         /// Kaçan soyguncunun götürdüğü ve baskında istenen rüşvet kaç kat? Kasa ile gizli girişin basamağı düşürür.
         public static readonly Mod RobberyLoss = new("Robbery loss", 1), RaidBribe = new("Raid bribe", 1);
+        /// Olay kartında fazladan düşünme süresi, saniye (müdür odası, #845).
+        public static readonly Mod CardTime = new("Card time");
         const float StepRent = .25f;
 
         static (Mod, float, float) Plus(Mod m, float n) => (m, n, 1);
@@ -64,6 +66,12 @@ namespace Casino.Tycoon
             {
                 new() { name = "Spotlights", about = "The show is easy to see. Appeal +4.", gives = new[] { Plus(Mod.Appeal, 4) } },
                 new() { name = "Big show", about = "5% more guests want to come. Appeal +2.", gives = new[] { Times(Mod.Demand, 1.05f), Plus(Mod.Appeal, 2) } },
+            },
+            // öneri: müdür odasının tek etkisi kart süresidir (#845), basamakları yalnız görünüştür
+            [RoomKind.Office] = new RoomStep[]
+            {
+                new() { name = "Old globe", about = "A globe, only for show.", gives = Array.Empty<(Mod, float, float)>() },
+                new() { name = "Brass clock", about = "A clock, only for show.", gives = Array.Empty<(Mod, float, float)>() },
             },
         };
 
@@ -187,7 +195,7 @@ namespace Casino.Tycoon
             float large = Sizes(kind) is { Length: > 0 } s ? s[^1] : z.w;
             float size = Mathf.Clamp01(z.w * z.d / (large * HallPlan.Depth));
 
-            float worth = z.Is(RoomKind.Vault) || z.Is(RoomKind.SecretEntrance) ? FullRoom : 0, care = 0; // bu ikisinin mobilyası odayla gelir
+            float worth = z.Is(RoomKind.Vault) || z.Is(RoomKind.SecretEntrance) || z.Is(RoomKind.Office) ? FullRoom : 0, care = 0; // bunların mobilyası odayla gelir
             int n = 0;
             foreach (var d in Hall.items)
             {

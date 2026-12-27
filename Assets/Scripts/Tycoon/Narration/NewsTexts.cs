@@ -185,7 +185,20 @@ namespace Casino.Tycoon
 
         public static TonightNews TonightOf(string key) => Array.Find(Tonights, t => t.key == key);
 
+        public const string PotFull = "pot-full", PotFell = "pot-fell";
+        static readonly NewsStory full = Story(PotFull, Ink.Always, PotNumbers.Headline,
+            ("Tonight it must fall.", "The slots will pay out {pot} tonight."));
+        static readonly NewsStory fell = Story(PotFell, Ink.Big, PotNumbers.News,
+            ("The jackpot fell", "One lucky player took home the whole pot."));
+
         /// Böyle bir haber yoksa null.
-        public static NewsStory Of(string key) => Array.Find(All, s => s.key == key) ?? (key == Dealer ? dealerMoved : key == ForSale ? forSale : Array.Find(Visits, s => s.key == key));
+        public static NewsStory Of(string key) => key switch
+        {
+            Dealer => dealerMoved,
+            ForSale => forSale,
+            PotFull => full,
+            PotFell => fell,
+            _ => Array.Find(All, s => s.key == key) ?? Array.Find(Visits, s => s.key == key)
+        };
     }
 }
