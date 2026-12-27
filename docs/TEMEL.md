@@ -288,7 +288,8 @@ m.Times(Renovation.PriceTimes, .5f, "First renovation");   // tadilat bedeline i
 `Venue/Zones.cs` klima, kanepe ve kameranın alanını bilir; sayıları da orada. Çizimi `ZoneView.cs`: eşya koyarken, taşırken ve seçiliyken zeminde görünür.
 
 ```csharp
-Zones.Covers(hall, aircon, table);   // alan bu eşyayı kapsıyor mu? Duvardan geçmez
+Zones.Covers(hall, aircon, table);   // alan bu eşyayı kapsıyor mu? Duvardan geçmez; kamerada yalnız baktığı koni
+Zones.Look(hall, camera);            // kameranın baktığı yön; koninin açısı Zones.Arc, modelin dönüşü Zones.Yaw
 Zones.Mood(G, table);                // yakındaki klima ve kanepenin keyfe kattığı, GameTable.near
 Zones.Stay(G, table);                // koltuk takımının yanında oynayan ne kadar uzun kalır, GameTable.stay
 Zones.Sees(G, w.table);              // çalışan bir kamera bu masayı görüyor mu?
