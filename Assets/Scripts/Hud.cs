@@ -414,7 +414,7 @@ namespace Casino
             if (Tycoon.Decorating.On) { string say = $"{Tycoon.Decorating.Text}. {Tycoon.Decorating.Spent}"; Hints("decor" + say, "", say, "Esc", "vazgeç"); }
             else if (B.GroupCount > 0) {
                 if (B.problem != null) Hints("bad" + B.problem, "", B.problem, "Esc", "Cancel");
-                else Hints("group" + B.GroupCount, "", $"{B.GroupCount} items", "Drag", "move", "Q/E", "rotate", "Del", "sell");
+                else Hints("group" + B.GroupCount, "", $"{B.GroupCount} items", "Drag", "move", "Q/E", "rotate", "Ctrl+D", "copy", "Del", "sell");
             } else if (B.mode == BuildController.Mode.Idle) { if (B.selected && !Turns(B.selected.def)) Hints("hang", "Sürükle", "taşı", "Del", "sil"); else if (B.selected) Hints("sel", "Q", "sola", "E", "sağa çevir", "Sürükle", "taşı", "Del", "sil"); else Hints("idle"); } else if (B.problem != null) Hints("bad" + B.problem, "", B.problem, "Q", "sola", "E", "sağa çevir", "Esc", "vazgeç"); else if (B.mode == BuildController.Mode.Place) Hints("place", "Sol tık", "koy", "Q", "sola", "E", "sağa çevir", "Shift + tık", "art arda koy", "Esc", "vazgeç"); else Hints("move", "", "Bırakmak için yer seç", "Q", "sola", "E", "sağa çevir", "Esc", "vazgeç");
         }
 
