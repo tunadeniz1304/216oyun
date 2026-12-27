@@ -78,6 +78,8 @@ namespace Casino.Tycoon
         public Nature nature;
         /// Oynadığı masanın kasa payı keyfini ne kadar değiştirdi?
         public float edgeMood;
+        /// Kasadaki sıra keyfinden ne kadar aldı (PayLine)?
+        public float queued;
         internal float arrive, stay, next, waited, thirst, kept;
         internal GameTable avoidOnce;
     }
@@ -228,7 +230,7 @@ namespace Casino.Tycoon
         static void Stand(Guest g) { g.table?.players.Remove(g); g.table = null; }
         /// Kasadaki sıra. Balina sıraya girmez, parası ayağına gelir.
         public PayLine Line { get; }
-        void Go(Guest g, Leave why) { Stand(g); g.why = why; if (why == Leave.NoSeat) g.mood = NightNumbers.MoodNoSeat; if (why == Leave.Done && g.hands > 0 && g.wallet > 0 && g.kind != GuestType.Whale) g.mood = Math.Max(0, g.mood - Line.Join(Time)); Inside.Remove(g); Left?.Invoke(g); }
+        void Go(Guest g, Leave why) { Stand(g); g.why = why; if (why == Leave.NoSeat) g.mood = NightNumbers.MoodNoSeat; if (why == Leave.Done && g.hands > 0 && g.wallet > 0 && g.kind != GuestType.Whale) { g.queued = Line.Join(Time); g.mood = Math.Max(0, g.mood - g.queued); } Inside.Remove(g); Left?.Invoke(g); }
 
         /// Olaylar için: gece ortasında peş peşe giren müşteriler, ilki hemen. Kendi zarları vardır: gelecek olanları değiştirmez.
         public List<Guest> Bring(GuestType kind, int count, bool vip = false, float gap = .5f)

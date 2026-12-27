@@ -19,8 +19,8 @@ namespace Casino.Tests
             g.MoveIn(Make.Room(tier), 0);
             g.RoomEmpty = () => false;
             g.Set(Stat.Cash, 50000, "test");
-            foreach (var d in g.Venue.hall.items.Where(Staff.NeedsDealer).ToArray()) g.Find<Staff>().Assign(g.Find<Staff>().ForceHire(Role.Dealer), d.id);
-            if (g.Venue.hall.items.Count == 0) { var slot = Catalog.Get("slot").NewData(); slot.id = g.Venue.hall.nextId++; g.Venue.hall.items.Add(slot); }
+            var table = Catalog.Get("hilo").NewData(); table.id = g.Venue.hall.nextId++; g.Venue.hall.items.Add(table);
+            g.Find<Staff>().Assign(g.Find<Staff>().ForceHire(Role.Dealer), table.id);
             for (int i = 0; i < tellers; i++)
             {
                 if (i % 2 == 0) { var d = Catalog.Get("cashier").NewData(); d.len = 2.8f; d.id = g.Venue.hall.nextId++; g.Venue.hall.items.Add(d); }
@@ -94,7 +94,10 @@ namespace Casino.Tests
             foreach (var guest in sim.Bring(GuestType.Local, 30, gap: 0)) { guest.hands = 1; sim.SendAway(guest, Leave.Done); }
             float worst = sim.Guests.Min(x => x.mood), best = sim.Guests.Max(x => x.mood);
             Assert.AreEqual(PayLine.MoodMost, best - worst, .01f);
+            Assert.IsTrue(GuestMind.Of(sim.Guests.First(x => x.queued > 7), sim.Plan.FeltComfort).Exists(r => r.text == PayLine.Why));
+            Assert.IsFalse(sim.Guests.Exists(x => GuestMind.Of(x, sim.Plan.FeltComfort).Exists(r => r.text == "Upset by a fight")));
             g.SkipNight();
+            Assert.Greater(g.Report.heard.Find(h => h.text == "The cash desk line is too long").count, 5);
             var lines = g.Report.lines.Where(l => l.why == PayLine.Why).ToList();
             Assert.AreEqual(1, lines.Count);
             Assert.AreEqual(Stat.Reputation, lines[0].stat);

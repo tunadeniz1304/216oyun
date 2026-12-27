@@ -11,6 +11,8 @@ namespace Casino.Tycoon
         public const float Pay = 3.2f, PerSkill = .3f, Calm = 3, Patience = CashLine.Patience;
         /// Öneri: en uzun bekleyenin kaybettiği keyif, gecenin en büyük itibar kaybı.
         public const float MoodMost = 8, ReputationMost = 1.5f;
+        /// Bu kadar keyfi kaçan, öbür türlü memnun olsa da kapıda söylenir.
+        public const float Annoying = MoodMost / 2;
         public const string Why = "Long line at the cash desk";
 
         readonly float[] free, takes;

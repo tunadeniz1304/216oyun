@@ -141,7 +141,7 @@ namespace Casino
             Yawning = k > .5f;
             if (k <= 0f || act is Act.Fight or Act.Fix or Act.Sing or Act.Piano) return;
             o.head.x -= 24f * k; o.torso.x -= 7f * k;
-            if (act is not (Act.Idle or Act.Look or Act.Post) || look.role is Role.Janitor or Role.Technician) return;
+            if (act is not (Act.Idle or Act.Look or Act.Post) || look.role is Role.Janitor or Role.Technician || look.role == Role.Doorman && StaffGuestNear(1.9f)) return; // müşteriyi buyur ederken ağzını kapatmaz
             Reach(ref o, true, StaffHeadPoint(o, new Vector3(.015f, .07f, .17f)), k);
             askR = HandShape.Relaxed;
         }

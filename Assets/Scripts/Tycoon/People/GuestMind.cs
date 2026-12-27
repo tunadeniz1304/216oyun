@@ -21,6 +21,7 @@ namespace Casino.Tycoon
         public const float Least = 2;
         /// Panelde "Happy" yazan müşteri (GuestPanel.MoodWord) şikâyet etmez.
         public const float Happy = 60;
+        const string PayComplaint = "The cash desk line is too long";
 
         /// En etkilisi başta. Keyfi kaçmış müşteride önce kaçıranlar gelir. comfort: gecenin konforu (NightPlan.FeltComfort).
         public static List<GuestReason> Of(Guest g, float comfort)
@@ -38,13 +39,14 @@ namespace Casino.Tycoon
             float room = comfort * NightNumbers.ComfortPerPoint;
             float table = (g.table?.near ?? 0) + (Loves(g) ? NightNumbers.LikedMood : 0);
             Add("Fair house edge", "House edge feels high", g.edgeMood, "The house edge is too high");
+            Add(null, "Long line at the cash desk", -g.queued, PayComplaint);
             Add("Comfortable room", "Uncomfortable room", room, "This room is not comfortable");
             Add("Cool air or a sofa nearby", null, g.table?.near ?? 0);
             if (Loves(g)) Add("Loves this game", null, NightNumbers.LikedMood);
 
-            // Hesabın açıklamadığı düşüş yalnız kavgadan gelir (HallEvents). Keyif iki değerin arasında gezer, küçüğünün de altındaysa kavgadır.
+            // Hesabın açıklamadığı düşüş (sırada kaybettiği sayılmaz) yalnız kavgadan gelir (HallEvents). Keyif iki değerin arasında gezer, küçüğünün de altındaysa kavgadır.
             float calm = NightNumbers.MoodStart + room, least = Math.Min(calm, calm + g.edgeMood + table);
-            if (all.All(r => r.points > NightNumbers.MoodNoSeat - NightNumbers.MoodStart)) Add(null, "Upset by a fight", Math.Min(0, g.mood - least), "A fight spoiled my night");
+            if (all.All(r => r.points > NightNumbers.MoodNoSeat - NightNumbers.MoodStart)) Add(null, "Upset by a fight", Math.Min(0, g.mood + g.queued - least), "A fight spoiled my night");
 
             bool sad = g.mood < Happy;
             all = all.OrderBy(r => sad && r.points > 0).ThenByDescending(r => Math.Abs(r.points)).ToList();
@@ -103,6 +105,7 @@ namespace Casino.Tycoon
         /// Kapıdan çıkarken ne der? Memnunsa, kapıya sen koyduysan ya da kendini gizliyorsa null.
         public static string Complaint(Guest g, float comfort)
         {
+            if (g.queued >= PayLine.Annoying) return PayComplaint;
             if (g.mood >= Happy || g.why == Leave.SentAway || g.kind is GuestType.Cheat or GuestType.Undercover) return null;
             var worst = Of(g, comfort).Where(r => r.complaint != null).OrderBy(r => r.points).ToList();
             return worst.Count > 0 ? worst[0].complaint : null;
