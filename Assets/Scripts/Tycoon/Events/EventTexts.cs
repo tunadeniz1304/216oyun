@@ -378,6 +378,13 @@ namespace Casino.Tycoon
                      "The captain asks for us again. One night on the river, home by morning."),
                 Opt("board", "Sail with the boat", "The hall stays dark tonight. Everyone packs a clean shirt."),
                 Opt("stay", "Open the hall", "The boat leaves without us. Our own guests are waiting.")),
+            Card("9.8", "Three doors", Speaker.Necmi,
+                Says("New walls, boss, but the old question. What kind of house do we keep here?",
+                     "Every house is known for one thing, boss. What will they say about ours?",
+                     "Think well, boss. A house can change its ways only once."),
+                Opt("high", "High table", "Few chairs, heavy pockets. Speak softly and count twice."),
+                Opt("full", "Full house", "Loud, warm and crowded. Tell the bar to order more glasses."),
+                Opt("back", "Back door", "No noise, no names. The street hardly knows we are here.")),
 
             // 10. Kahvehanenin hikâyesi: her mekânda sırayla. Hangi cümlenin söyleneceğini önceki seçim belirler
             Card("10.1", "The photo in the wall", Speaker.Necmi,

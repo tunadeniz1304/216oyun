@@ -28,7 +28,7 @@ namespace Casino
             // kapanış: salon kararır; şafakta dışarıdan ışık geldiği için daha az
             if (h > 0) { float left = 1 - Mathf.Lerp(.74f, .34f, f) * h * (1 - e); bg *= 1 - .6f * h * (1 - f) * (1 - e); ki *= left; sky *= left; mid *= left; low *= left; }
             // oyuncunun seçtiği salon ışığı (#683): küçük bir çarpan. Gündüz üçte biri kadar, ışıklar kapalıyken hiç.
-            var pick = Tycoon.Branding.At(Tycoon.Branding.Lights, Tycoon.Branding.Current.light); float turn = dt * .5f, much = Mathf.Lerp(1, .33f, e); bool turning = lamp != Rgb(pick.lamp); hue = Vector3.MoveTowards(hue, Rgb(pick.key), turn); lamp = Vector3.MoveTowards(lamp, Rgb(pick.lamp), turn);
+            var pick = Tycoon.Branding.At(Tycoon.Branding.Lights, Tycoon.Branding.Current.light); float turn = dt * .5f, much = Mathf.Lerp(1, .33f, e); bool turning = lamp != Rgb(pick.lamp); hue = Vector3.MoveTowards(hue, Vector3.Scale(Rgb(pick.key), Tycoon.HouseWay.Light), turn); lamp = Vector3.MoveTowards(lamp, Rgb(pick.lamp), turn);
             if (hue != Vector3.one) { var by = Vector3.Lerp(Vector3.one, hue, much); kc = By(kc, by); sky = By(sky, by); mid = By(mid, by); }
             var lit = By(glow, Vector3.Lerp(Vector3.one, lamp, LampShare));
             cam.backgroundColor = Color.Lerp(DarkBg, bg, n); key.color = Color.Lerp(MoonKey, kc, n); key.intensity = Mathf.Lerp(.2f, ki, n); RenderSettings.ambientSkyColor = Color.Lerp(new Color(.13f, .17f, .3f), sky, n); RenderSettings.ambientEquatorColor = Color.Lerp(new Color(.09f, .11f, .2f), mid, n); RenderSettings.ambientGroundColor = Color.Lerp(new Color(.05f, .05f, .1f), low, n);
