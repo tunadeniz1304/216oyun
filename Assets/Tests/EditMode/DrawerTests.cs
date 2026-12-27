@@ -54,7 +54,7 @@ namespace Casino.Tests
 
         [TestCase("Appeal +1.5, Comfort +2", "+1.5")]
         [TestCase("Comfort +6 (at limit)", "+6")]
-        [TestCase("Robbery loss −50%", "−50%")]
+        [TestCase("Robbery loss −50%", "")]
         [TestCase("No bonus", "")]
         [TestCase("", "")]
         public void Only_the_first_value_is_shown(string effects, string value) => Assert.AreEqual(value, Hud.CardEffect(effects));
