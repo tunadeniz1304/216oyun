@@ -258,13 +258,15 @@ namespace Casino
         }
 
         // ---------- garson ----------
+        /// Sol avucun tepsiyi taşıdığı yer ve bardak alınırken tepsinin geldiği yer.
+        static readonly Vector3 TrayHold = new(-.16f, .645f, .325f), TrayNear = new(-.03f, .635f, .30f);
         void StaffWaiter(ref Pose o, float cyc)
         {
             if (act == Act.Cheer) return;
             bool collect = false; float lift = 0f, env = 0f;
             float p = Repeat(cyc + 3.3f, 12f);
             float bend = 0f;
-            if (act is Act.Idle or Act.Look)
+            if (act is Act.Idle or Act.Look && gesture != Gesture.Give)
             {
                 bend = Bump(p, 0f, .6f, 1.6f, 2.4f);
                 lift = SmoothStep(0f, 1f, Clamp01((p - 1.6f) / .7f));
@@ -283,8 +285,7 @@ namespace Casino
                 o.head.x += nod * 9f; o.torso.x += nod * 2f;
             }
             // sol el tepsiyi göğüs hizasında, dirsek bükülü taşır
-            Reach(ref o, false, new Vector3(-.16f, .645f, .325f), 1f);
-            if (act == Act.Serve) askL = HandShape.Flat;
+            Reach(ref o, false, TrayHold, 1f);
             if (collect)
             {
                 Vector3 tablePoint = new Vector3(.18f, .56f, .30f);

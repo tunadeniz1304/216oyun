@@ -167,6 +167,9 @@ namespace Casino.Tests
             Step(5);
             Assert.IsEmpty(heard, "dolaşırken sessiz");
             a.body.LiftGlass(1);
+            Step(1);
+            Assert.IsEmpty(heard, "eli bardağa varmadan sessiz");
+            a.body.Advance(.5f);
             Step(5);
             Assert.AreEqual(1, Count("tray"));
             a.body.FillTray();
