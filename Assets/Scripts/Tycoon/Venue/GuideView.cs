@@ -495,12 +495,22 @@ namespace Casino.Tycoon
             {
                 if (e == cue.at || Seen(e) == null || cue.at != null && (e.Contains(cue.at) || cue.at.Contains(e))) continue;
                 if (!Shown(e)) continue;
-                // yeni mekânda her şey açıktır, oyuncu başka düğmeye de basar: düğmenin üstü boş panelden çok daha pahalı
-                int times = first.Guiding ? 1 : e.ClassListContains("btn") || e.ClassListContains(GoalCard) ? 10 : e.ClassListContains("card") ? 3 : 1;
+                int times = Weight(e);
                 while (times-- > 0) list.Add(layer.WorldToLocal(e.worldBound));
             }
             return list;
         }
+        /// Oyuncunun bastığı ya da seçim için okuduğu yerin üstü boş panelden çok daha pahalı: düğme, sekme, adayın yazıları, biten hedefin kartı.
+        /// İlk gecede de böyledir (#730): kapalı düğmeye de basılır, nedenini söyler.
+        public static int Weight(VisualElement e)
+        {
+            if (e.ClassListContains("btn") || e.ClassListContains("tab") || e.ClassListContains("open") || e.ClassListContains(GoalCard)) return 10;
+            if (e.ClassListContains("card")) return 3;
+            for (var p = e.parent; p != null; p = p.parent) if (p.ClassListContains(Candidate)) return 10;
+            return 1;
+        }
+        /// İşe alma penceresindeki aday kartı (StaffPanel).
+        const string Candidate = "staff-card";
         static bool Shown(VisualElement e) { for (; e != null; e = e.parent) if (e.resolvedStyle.display == DisplayStyle.None || e.resolvedStyle.opacity < .05f) return false; return true; }
 
         /// Cümleyi hedefin dört yanından en boş olanına koyar. Hedefin üstüne hiç gelmez, ekrandan taşmaz.
