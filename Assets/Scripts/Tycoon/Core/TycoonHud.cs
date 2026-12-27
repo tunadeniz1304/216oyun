@@ -141,12 +141,12 @@ namespace Casino.Tycoon
         public static VisualElement Scroll(string cls, VisualElement parent)
         {
             var s = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
-            s.AddToClassList("he-list"); s.AddToClassList(cls); parent.Add(s); MoreBelow(s, parent); return s.contentContainer;
+            s.AddToClassList("he-list"); s.AddToClassList(cls); parent.Add(s); MoreBelow(s); return s.contentContainer;
         }
         /// Kayan bölümün altındaki "More below" şeridi: içerik sığmadıkça yerinde durur, sona gelince yazısı söner (#729).
-        static void MoreBelow(ScrollView s, VisualElement parent)
+        static void MoreBelow(ScrollView s)
         {
-            var more = Box("he-more", parent); more.Add(Hud.Text("More below", "he-more-text")); var arrow = new Icon(Ico.Next, 16); arrow.style.rotate = new Rotate(90); more.Add(arrow); Show(more, false);
+            var more = Box("he-more", null); s.hierarchy.Add(more); /* kayan bölümün kendi altı: yanında başka sütun olan pencerede de yerinde durur */ more.Add(Hud.Text("More below", "he-more-text")); var arrow = new Icon(Ico.Next, 16); arrow.style.rotate = new Rotate(90); more.Add(arrow); Show(more, false);
             void Look()
             {
                 float all = s.contentContainer.layout.height, seen = s.contentViewport.layout.height;

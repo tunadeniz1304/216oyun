@@ -51,6 +51,8 @@ namespace Casino.EditorTools
             GameRunner.I.ToMenu(); yield return 10;
             Check(Buttons() == 0, "ana menüde Heat map düğmesi duruyor");
             GameRunner.I.Continue(); yield return 20;
+            if (SaveUI.ModalOpen) { Click(Root.Q(className: "sv-summary").Q(className: "btn")); yield return 5; }
+            Check(!SaveUI.ModalOpen, "dönüş özeti kapanmadı");
             Check(G != null && Buttons() == 1, $"kayıttan devamda {Buttons()} Heat map düğmesi var");
 
             // ---------- üst çubuk ve mekân penceresi ----------
@@ -77,6 +79,12 @@ namespace Casino.EditorTools
                             Check(!Seen(more), $"{tier} {w} {text}: sona gelince şerit sönmedi"); Shot($"hudtext_{tier}_{w}x{h}_{text}_venue_end");
                         }
                         Click(MenuButton("Venue")); yield return 5;
+                        // Rooms: şerit kayan bölümün altında, yanındaki sütuna taşmadan durur
+                        Click(MenuButton("Rooms")); yield return Quiet;
+                        var list = Root.Q("window").Q<ScrollView>(className: "he-list"); var strip = list?.hierarchy.Children().FirstOrDefault(c => c.ClassListContains("he-more"));
+                        if (Seen(strip)) Check(strip.worldBound.yMin >= list.contentViewport.worldBound.yMax - 1 && strip.worldBound.xMax <= list.worldBound.xMax + 1 && strip.worldBound.yMax <= Root.Q("window").Q(className: "he-window").worldBound.yMax, $"{tier} {w} {text}: Rooms şeridi yerinde değil {strip.worldBound}");
+                        Shot($"hudtext_{tier}_{w}x{h}_{text}_rooms");
+                        Click(MenuButton("Rooms")); yield return 5;
                     }
             }
 
