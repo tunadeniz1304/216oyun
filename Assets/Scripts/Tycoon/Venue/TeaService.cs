@@ -15,12 +15,12 @@ namespace Casino.Tycoon
         public const string ServedCupName = "TeaServedCup";
         public static string CupPart(int index) => "tea_cup_" + index;
         /// Servisin anları (saniye): bardak tepsiden alınır, eller buluşur, bardak geçer. Müşterisizse aynı anda tabağa konur.
-        const float PickAt = .4f, PassAt = 1.15f, PassFor = .16f, HandoffDuration = PassAt + PassFor / 2;
+        const float PickAt = .4f, PassAt = 1.15f, PassFor = .16f, HandoffDuration = PassAt + PassFor;
         /// Müşterinin bardağı tabağa bırakması ve çaycının boşu toplaması (saniye).
-        const float PutBack = .75f, ClearFor = .9f;
+        const float PutBack = 1f, ClearFor = .9f;
         /// Bardağın ölçeği ve tutulduğu yükseklik (metre). İzometrik uzaklıktan seçilsin diye biraz büyüktür.
         const float CupScale = 1.35f, Grip = .055f;
-        public const string SaucerName = "TeaSaucer";
+        public const string SaucerName = "TeaSaucer", StepName = "TeaStep";
 
         class GuestRef { public Agent agent; public Action<Agent> mind; }
         class Visit
@@ -38,7 +38,7 @@ namespace Casino.Tycoon
         PersonBody keeper;
         Vector3 pickedFrom; // tepsideki yeri, ocağın ölçüsünde
         float handedBack = -1; // müşteri bardağı bırakalı geçen süre; -1 bırakmadı
-        GameObject servedCup, saucer;
+        GameObject servedCup, saucer, step;
         Visit activeVisit;
         Agent servingGuest;
         World hookedWorld;
@@ -306,6 +306,7 @@ namespace Casino.Tycoon
             if (v == null) return;
             activeVisit = null;
             if (v.agent && v.agent.body) v.agent.body.LeaveTea();
+            if (v.agent && v.agent.body) v.agent.body.ComeNear(0);
             if (servingGuest == v.agent)
             {
                 bool left = handedBack >= PutBack * .6f; // bardak tabakta: çaycı toplar
@@ -345,19 +346,26 @@ namespace Casino.Tycoon
         }
 
         /// Tabağın tezgâhtaki yeri; bardak üstünde durur.
-        static Vector3 SaucerSpot(PlacedItem tea) => new(KeeperX(tea), .8425f, -.41f);
+        /// Tepsinin üstüne binmez: uzun ocakta tepsiyle lavabonun arasında, kısada ocakla tepsinin arasındadır.
+        static Vector3 SaucerSpot(PlacedItem tea) => new(KeeperX(tea) + (tea.data.len > 1.45f ? .17f : -.3f), .8425f, -.455f);
         Vector3 OnSaucer(PlacedItem tea) => tea.transform.TransformPoint(SaucerSpot(tea) + Vector3.up * .008f);
 
         /// Müşteri tezgâhta ve bardak onun için mi.
         bool GuestHere => servingGuest && servingGuest.body && activeVisit != null && activeVisit.agent == servingGuest && activeVisit.arrived;
 
+        /// Müşterinin tezgâha değmeden yanaşabileceği kadar (metre).
+        float Near(PlacedItem tea) => Mathf.Clamp(-tea.transform.InverseTransformPoint(servingGuest.transform.position).z - .51f - .13f, 0, .16f);
+
         /// Ellerin buluştuğu yer: tezgâhın üstünde, ikisinin ortasında.
         Vector3 Meeting(PlacedItem tea)
         {
-            var at = (keeper.transform.position + servingGuest.transform.position) / 2;
-            at.y = tea.transform.position.y + 1f;
+            var at = Vector3.Lerp(keeper.transform.position, servingGuest.transform.position, .58f);
+            at.y = tea.transform.position.y + .96f - Mathf.Clamp((.7f - servingGuest.body.StandShoulder) * .9f, 0, .06f); // tepsideki bardakların üstünden geçer, kısaya biraz alçalır
             return at;
         }
+
+        /// Bardak geçerken iki el arasındaki uzaklık (metre); testler ve galeri okur.
+        public float HandGap { get; private set; }
 
         /// Çaycı toplamaya başlayalı geçen süre; başlamadıysa eksi.
         float Clearing => ClearFor - servedCupTimer;
@@ -369,6 +377,7 @@ namespace Casino.Tycoon
             var guest = GuestHere ? servingGuest.body : null;
             if (guest)
             {
+                guest.ComeNear(serveElapsed < HandoffDuration || handedBack >= 0 && handedBack < PutBack * .6f ? Near(tea) : 0); // içerken biraz geridedir: eli tezgâha girmez
                 if (serveElapsed < HandoffDuration) { if (serveElapsed > PickAt) guest.ReachTea(Meeting(tea)); }
                 else if (handedBack >= PutBack * .6f) guest.LeaveTea();
                 else if (handedBack >= 0) guest.ReachTea(saucerAt);
@@ -395,6 +404,7 @@ namespace Casino.Tycoon
             {
                 var body = servingGuest.body;
                 at = Vector3.Lerp(mine, InHand(body), Over(PassAt, PassFor));
+                if (serveElapsed < PassAt + PassFor) HandGap = Vector3.Distance(mine, InHand(body));
                 rot = body.transform.rotation * Quaternion.Euler(body.TeaTilt, 0, 0);
                 if (handedBack >= 0) at = Vector3.Lerp(at, plate, Mathf.SmoothStep(0, 1, (handedBack - PutBack * .45f) / (PutBack * .15f)));
             }
@@ -404,6 +414,10 @@ namespace Casino.Tycoon
                 if (Clearing > 0) at = Vector3.Lerp(plate, mine, Mathf.SmoothStep(0, 1, (Clearing - ClearFor * .4f) / .1f));
             }
             servedCup.transform.SetPositionAndRotation(at, rot);
+            // tepside ve tabakta gerçek boyundadır, eldeyken uzaktan seçilsin diye biraz büyür
+            float held = Over(PickAt, .5f);
+            if (!servingGuest) held *= 1 - Over(PassAt - .2f, .3f); else if (handedBack >= 0) held *= 1 - Mathf.Clamp01(handedBack / (PutBack * .5f));
+            servedCup.transform.localScale = Vector3.one * Mathf.Lerp(1, CupScale, held);
         }
 
         /// Bardağın tabanı: tutulan yerin altında, eğilince onunla döner.
@@ -439,7 +453,8 @@ namespace Casino.Tycoon
             keeper = null;
             if (servedCup) DestroyObject(servedCup);
             if (saucer) DestroyObject(saucer);
-            servedCup = saucer = null;
+            if (step) DestroyObject(step);
+            servedCup = saucer = step = null;
             teaItem = null;
         }
 
@@ -478,7 +493,21 @@ namespace Casino.Tycoon
                     keeper.PoseAt(0);
                 }
             }
-            keeper.transform.localPosition = new Vector3(KeeperX(tea), 0f, .16f);
+            // Omzu tezgâhın üstünde kalsın diye alçak bir basamakta durur; yoksa uzanırken yüzü tepsiye giriyor.
+            float up = Mathf.Clamp(.8425f + .15f - keeper.StandShoulder, 0, .16f);
+            keeper.transform.localPosition = new Vector3(KeeperX(tea), up, .15f);
+            if (!step)
+            {
+                var old = tea.transform.Find(StepName);
+                var (mesh, subs) = PersonMesh.Get("tea step", k => k.Box(new Vector3(0, .5f, 0), new Vector3(.34f, 1, .24f), Pal.WoodDark, .012f));
+                step = old ? old.gameObject : Mats.Spawn(StepName, mesh, subs, tea.transform, Vector3.zero);
+            }
+            step.SetActive(up > .01f);
+            step.transform.localPosition = new Vector3(KeeperX(tea), 0, .15f);
+            step.transform.localScale = new Vector3(1, Mathf.Max(.01f, up), 1);
+            var stepGuard = step.GetComponent<TeaVisualGuard>();
+            if (!stepGuard) stepGuard = step.AddComponent<TeaVisualGuard>();
+            stepGuard.Setup(tea.transform.Find("Model"));
             keeper.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
             var guard = keeper.GetComponent<TeaVisualGuard>();
             if (!guard) guard = keeper.gameObject.AddComponent<TeaVisualGuard>();
@@ -522,15 +551,12 @@ namespace Casino.Tycoon
                     servedCup.SetActive(false);
                 }
             }
-            // İzometrik mesafeden ince belli bardak ve tabak seçilebilsin diye biraz büyütülür.
-            servedCup.transform.localScale = Vector3.one * CupScale;
             if (!saucer || saucer.transform.parent != tea.transform)
             {
                 if (saucer) DestroyObject(saucer);
                 var old = tea.transform.Find(SaucerName);
                 var (mesh, subs) = PersonMesh.Get("tea_saucer", BuildSaucer);
                 saucer = old ? old.gameObject : Mats.Spawn(SaucerName, mesh, subs, tea.transform, SaucerSpot(tea));
-                saucer.transform.localScale = Vector3.one * CupScale;
             }
             saucer.transform.localPosition = SaucerSpot(tea);
             var plateGuard = saucer.GetComponent<TeaVisualGuard>();
@@ -552,7 +578,7 @@ namespace Casino.Tycoon
             if (servedCup) servedCup.SetActive(on);
             if (on) return;
             if (keeper) keeper.LeaveTea();
-            if (servingGuest && servingGuest.body) servingGuest.body.LeaveTea();
+            if (servingGuest && servingGuest.body) { servingGuest.body.LeaveTea(); servingGuest.body.ComeNear(0); }
             servingGuest = null; serveElapsed = 0f; handedBack = -1;
         }
 

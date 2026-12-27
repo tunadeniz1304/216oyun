@@ -37,21 +37,27 @@ namespace Casino.EditorTools
             IntroStage.I.End(); G.Find<FirstNight>().Again(false); G.Find<Renovation>().DoAll(); BuildController.I.Select(null); yield return 20;
             Root.style.display = UnityEngine.UIElements.DisplayStyle.None; System.IO.Directory.CreateDirectory("Builds/tea");
             var tea = World.I.items.Values.First(p => p.data.type == "tea").transform; var service = G.Find<Casino.Tycoon.TeaService>(); int n = 0;
+            Agent last = null;
+            if (!World.I.items.Values.Any(p => p.data.type == "hilo")) { var hilo = Catalog.Get("hilo").NewData(); World.I.Add(hilo); }
+            var staff = G.Find<Staff>(); staff.Assign(staff.All[0], World.I.items.Values.First(p => p.data.type == "hilo").data.id); StaffFloor.Sync(true); yield return 5;
+            G.Core.seed = 768; Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed()); yield return 10;
             foreach (var who in new[] { "local_huseyin", "guest_ece", "regular", "tourist_lale" })
             {
-                foreach (var gone in Crowd.I.all.Where(a => a.role == Role.Guest).ToArray()) Crowd.I.Gone(gone);
-                var l = Look.For(Role.Guest); l.figure = who; var a = new GameObject("TeaGuest").AddComponent<Agent>(); a.transform.SetParent(Crowd.I.transform);
-                var at = tea.TransformPoint(new Vector3(.4f, 0, -1.6f)); a.Init(Role.Guest, new Vector2(at.x, at.z), true, l); a.brain = x => x.Halt(Act.Idle, 1); Crowd.I.all.Add(a); yield return 30;
+                if (last) Crowd.I.Gone(last);
+                var l = Casino.Look.For(Role.Guest); l.figure = who; var a = new GameObject("TeaGuest").AddComponent<Agent>(); a.transform.SetParent(Crowd.I.transform);
+                var at = tea.TransformPoint(new Vector3(.4f, 0, -1.6f)); a.Init(Role.Guest, new Vector2(at.x, at.z), true, l); a.brain = x => x.Halt(Act.Idle, 1); Crowd.I.all.Insert(0, a); last = a; yield return 30;
                 service.ForceGuestVisit();
                 for (float end = Time.realtimeSinceStartup + 12; !service.GuestAtCounter && Time.realtimeSinceStartup < end;) yield return 1;
                 Check(service.GuestAtCounter, who + ": tezgâha gelmedi"); float from = Time.time;
-                for (int f = 0; f < 26 && service.GuestAtCounter; f++)
+                for (int f = 0; f < 75 && (service.GuestAtCounter || service.ServedCupVisible); f++)
                 {
-                    while (Time.time < from + f * .18f) yield return 1;
+                    while (Time.time < from + f * .1f) yield return 1;
                     var look = tea.TransformPoint(new Vector3(Casino.Tycoon.TeaService.KeeperX(tea.GetComponent<PlacedItem>()), .95f, -.35f));
                     TeaClose($"tea/{n}_side_{f:00}", look, tea.TransformVector(new Vector3(1.75f, .45f, -.75f)));
+                    if (f == 11 && a) { var g = tea.InverseTransformPoint(a.transform.position); var kp = tea.InverseTransformPoint(service.Keeper.TeaPalm); var gp = tea.InverseTransformPoint(a.body.TeaPalm); Debug.Log($"CAYYER {who} müşteri {g} dönük {Vector3.SignedAngle(tea.forward, a.transform.forward, Vector3.up):0} çaycı eli {kp} müşteri eli {gp} omuz {a.body.StandShoulder:0.00} çaycı omuz {service.Keeper.StandShoulder:0.00}"); }
                     if (f % 3 == 0) TeaClose($"tea/{n}_front_{f:00}", look, tea.TransformVector(new Vector3(-1.1f, .8f, -1.5f)));
                 }
+                Debug.Log($"CAYOLCU {who} el arası {service.HandGap * 100:0.0} cm");
                 n++;
             }
             Root.style.display = UnityEngine.UIElements.DisplayStyle.Flex;
