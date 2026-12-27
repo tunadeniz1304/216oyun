@@ -50,7 +50,7 @@ namespace Casino.EditorTools
 
             Click(Root.Q(className: "map-buy"));
             yield return 4;
-            foreach (int i in new[] { 1, 4 }) { Click(Root.Query(className: "move-row").ToList()[i]); yield return 2; }
+            foreach (int i in new[] { 1, 4 }) { Click(MoveWindow.Query(className: "move-row").ToList()[i]); yield return 2; }
             yield return Quiet;
             Look("1_pick_two_stay");
             int all = Staff.All.Count, items = G.Venue.hall.items.Count;
