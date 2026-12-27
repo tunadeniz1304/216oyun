@@ -175,7 +175,22 @@ namespace Casino
         }
 
         /// Modeli bulunduğu yere göre değişen eşya: içki rafı kumarhanede aynalı ve altın kapaklıdır. Ayrı ürün değildir, fiyatı ve etkisi aynı. Slot sırasının üç gövdesi ve kasa bankosunun her gişesine bir kasiyer yalnız House Edge'dedir. Model önbelleğinin anahtarına eklenir.
-        public static string Local(ItemData d) => (d.type == "barshelf" && InCasino ? "|casino" : d.type is "slot" or "cashier" or "bar" or "piano" or "mic" && GameMode.HouseEdge ? "|he" + SlotStart(d) : d.type == "wc" ? WashKey : d.type == Tycoon.Trophies.Board ? "|" + Tycoon.Badges.Mask(Tycoon.Game.I) : ScreenLook(d) is > 0 and var screen ? "|screen" + screen : Look(d) is > 0 and var look ? "|look" + look : "") + Tycoon.Branding.ItemKey(d);
+        public static string Local(ItemData d)
+        {
+            string core = d.type == "barshelf" && InCasino ? "|casino"
+                : d.type is "chandelier" or "pendant" && GameMode.HouseEdge ? "|off"
+                : d.type is "slot" or "cashier" or "bar" or "piano" or "mic" && GameMode.HouseEdge ? "|he" + SlotStart(d)
+                : d.type == "wc" ? WashKey
+                : d.type == Tycoon.Trophies.Board ? "|" + Tycoon.Badges.Mask(Tycoon.Game.I)
+                : ScreenLook(d) is > 0 and var screen ? "|screen" + screen
+                : Look(d) is > 0 and var look ? "|look" + look : "";
+            if (GameMode.HouseEdge)
+            {
+                if (d.type == "blackjack") core += "|bj" + Tycoon.HouseEdge.RuleOf(d);
+                else if (d.type is "roulette" or "column") core += "|he";
+            }
+            return core + Tycoon.Branding.ItemKey(d);
+        }
 
         /// Yan yana duran aynı eşyalar birebir kopya görünmesin (#553): süs, ayak, koltuk biçimi ve fiş yığını üç çeşittir. Ölçü, oturma yeri ve fiyat aynıdır.
         /// Çeşit eşyanın salondaki numarasından gelir: kayıttan açılınca, taşıyınca ve geri alınca değişmez, art arda alınanlar farklı olur.
@@ -245,9 +260,12 @@ namespace Casino
             var still = s.Part(Tycoon.TableBets.Still, Vector3.zero); // eski modların hiç değişmeyen fişleri; House Edge'de oyuncularınki (TableBets)
             for (int i = 0; i < 5; i++) Chips(still, x0 + lw * (.15f + .17f * i), y + .002f, -.04f + ld * (.3f - (i * 7 % 5) * .13f), 1 + i % 3, ChipCols[(i * 2 + 1) % 6]);
             int max = Max(1, FloorToInt((L - .95f) / .5f)) + 1, n = s.SeatCount(FloorToInt((L - .8f) / .62f), max);
+            // House Edge'de koltuk aralığı açılır ki yan yana oturanların omuzları iç içe girmesin (#733).
+            float seatL = GameMode.HouseEdge ? (W >= 1.25f ? -L / 2 + .44f : wx + .25f) : x0 + .1f;
+            float seatR = GameMode.HouseEdge ? L / 2 - .22f : L / 2 - .25f;
             for (int i = 0; i < n; i++)
             {
-                float x = Lerp(x0 + .1f, L / 2 - .25f, n == 1 ? .5f : i / (n - 1f)); SeatAt(s, V(x, 0, -W / 2 - .2f), 0, s.FabricOf(), s.d.variant == 1, SeatKind.Table);
+                float x = Lerp(seatL, seatR, n == 1 ? .5f : i / (n - 1f)); SeatAt(s, V(x, 0, -W / 2 - .2f), 0, s.FabricOf(), s.d.variant == 1, SeatKind.Table);
                 Bets(s, i, V(x, y, -W / 2 + .18f), V(x + .075f, y, -W / 2 + .18f));
             }
             s.o.bank = V(wx + .43f, y, W / 2 - .3f); s.o.layout = Rect.MinMaxRect(x0 + .08f, -.04f - ld * .28f, x1 - .08f, -.04f + ld * .4f);
@@ -259,7 +277,9 @@ namespace Casino
         {
             var k = s.k; float L = s.L, W = s.W, back = W * .34f, front = W * .66f, y = Felt; int look = Look(s.d);
             TableBody(k, MeshKit.DShape(L, back, front), MeshKit.RoundRect(L * .55f, W * .45f, .15f).Move(0, -W * .08f), s.A, s.B, s.B, .1f, look);
-            k.Decal("blackjack", 0, y + .002f, -W * .1f, L * .82f, L * .41f);
+            // Çuha baskısı seçili kurala uyar: 6'ya 5 seçiliyken 6 TO 5, 3'e 2 iken 3 TO 2 (#733).
+            string decal = GameMode.HouseEdge && Tycoon.HouseEdge.RuleOf(s.d) == 1 ? "blackjack65" : "blackjack";
+            k.Decal(decal, 0, y + .002f, -W * .1f, L * .82f, L * .41f);
             // fiş tepsisi, kart kutusu, ekran
             k.Box(V(0, y + .015f, back - .17f), V(.5f, .03f, .14f), Pal.Charcoal, .008f);
             for (int i = 0; i < 6; i++) { k.Push(V(-.2f + i * .08f, y + .035f, back - .22f), Quaternion.Euler(90, 0, 0)); k.Cylinder(Vector3.zero, .03f, .1f - (i + look) % 3 * .02f, HouseChip(ChipCols[(i + look * 2) % 6]), 10, .004f); k.Pop(); }
@@ -351,10 +371,43 @@ namespace Casino
                 float x = (i - (n - 1) / 2f) * gap; int v = SlotGame(s.d, i);
                 Slot(s.k, V(x, 0, .25f), mixed ? mix[v] : s.A, v, s.Part(Tycoon.TableBets.Still, V(x, 0, .25f)), SlotBody(SlotStart(s.d) + i));
                 var c = new ScreenCanvas(ScreenArt.Frame("slot")); ScreenArt.Draw(c, "slot", null, 0, v); c.Into(s.Part(MachineScreen.Reels(i), V(x, 0, .25f)));
-                Stool(s.k, V(x, 0, -.5f), 0, Pal.Red, .44f); s.Seat(V(x, 0, -.5f), 0, .45f, SeatKind.Slot);
+                if (GameMode.HouseEdge)
+                {
+                    int st = (SlotStart(s.d) + i) % 3;
+                    Pal sf = st == 1 ? Pal.Charcoal : st == 2 ? Pal.Navy : Pal.Red;
+                    float syaw = i > 0 && i < n - 1 ? (st - 1) * 4f : 0f;
+                    SlotStool(s.k, V(x, 0, -.5f), syaw, sf, st);
+                }
+                else Stool(s.k, V(x, 0, -.5f), 0, Pal.Red, .44f);
+                s.Seat(V(x, 0, -.5f), 0, .45f, SeatKind.Slot);
             }
             s.Foot(n * gap, 1.32f, 0, -.08f); s.o.height = 1.6f;
             s.Light(V(0, 2.1f, -.7f), Pal.GlowWarm, 2.6f + n * .2f, 1f);
+        }
+
+        /// Slot sırası taburesi: renk, ayak ve sırt biçimi dönüşür; dış kutu ve köşe sayısı eski tabureyi geçmez (#733).
+        static void SlotStool(MeshKit k, Vector3 p, float yaw, Pal fabric, int style)
+        {
+            const float h = .44f;
+            k.Push(p, yaw); var foot = style == 1 ? Pal.Charcoal : Pal.Gold;
+            k.Lathe(new[] { P(0, 0), P(.17f, 0), P(.175f, .015f), P(.15f, .035f), P(.04f, .05f), P(.028f, .08f), P(.028f, h - .1f), P(.07f, h - .07f), P(0, h - .07f) }, 14, foot);
+            k.Lathe(new[] { P(0, h - .075f), P(.17f, h - .07f), P(.195f, h - .045f), P(.19f, h - .01f), P(.15f, h + .01f), P(0, h + .015f) }, 16, fabric, 1, 1, 70);
+            float bz = yaw == 0f ? -.196f : -.185f; // hafif dönen sırt eski dış kutudan taşmasın
+            for (int s = -1; s <= 1; s += 2) k.Rod(V(s * .11f, h - .05f, -.145f), V(s * .115f, h + (style == 1 ? .16f : .195f), bz), .014f, foot, 5);
+            k.Push(V(0, h + .23f, bz), Quaternion.Euler(-8, 0, 0));
+            if (style == 1)
+            {
+                k.Box(V(0, -.02f, 0), V(.32f, .135f, .052f), fabric, .024f);
+                k.Box(V(0, .068f, 0), V(.3f, .022f, .022f), Pal.Gold, .006f);
+            }
+            else if (style == 2)
+            {
+                k.Box(V(0, -.005f, 0), V(.27f, .195f, .052f), fabric, .026f);
+                k.Box(V(0, -.005f, -.024f), V(.038f, .15f, .01f), Pal.Gold, .003f);
+            }
+            else k.Box(Vector3.zero, V(.33f, .195f, .055f), fabric, .026f);
+            k.Pop();
+            k.Pop();
         }
 
         /// still: eski modların basılı makaraları; House Edge'de yerinde canlı ekran durur (MachineScreen).
@@ -384,6 +437,14 @@ namespace Casino
             {
                 k.Push(V(.33f, .86f, .04f)); k.Push(Vector3.zero, Quaternion.Euler(0, 0, -90)); k.Cylinder(Vector3.zero, .05f, .03f, Pal.Gold, 12); k.Pop();
                 k.Rod(V(.03f, 0, 0), V(.045f, .27f, -.07f), .013f, Pal.Steel, 6); k.Ellipsoid(V(.045f, .3f, -.078f), Vector3.one * .042f, Pal.Red, 12, 8); k.Pop();
+            }
+            if (GameMode.HouseEdge)
+            {
+                // Arka yüz çıplak kalmasın: ince koyu servis paneli, havalandırma yarıkları ve kablo girişi (#733).
+                float zb = body == 2 ? .292f : .302f;
+                k.Box(V(0, .32f, zb), V(.46f, .44f, .012f), Pal.Charcoal, .004f);
+                for (int i = 0; i < 3; i++) k.Box(V(0, .44f - i * .06f, zb + .006f), V(.34f, .022f, .008f), Pal.Black, .002f);
+                k.Box(V(0, .16f, zb + .006f), V(.16f, .09f, .01f), Pal.SteelDark, .003f);
             }
             k.Pop();
         }
@@ -512,7 +573,48 @@ namespace Casino
             k.Cylinder(V(L * .22f, h, .2f), .05f, .02f, Pal.Gold); k.Rod(V(L * .22f, h, .2f), V(L * .22f, h + .2f, .2f), .02f, Pal.Gold); k.Rod(V(L * .22f, h + .19f, .2f), V(L * .22f, h + .19f, .08f), .014f, Pal.Gold, 6); k.Rod(V(L * .22f, h + .2f, .2f), V(L * .22f, h + .31f, .23f), .016f, Pal.Red, 6);
             int max = Max(1, FloorToInt(L / .5f)), n = s.SeatCount(FloorToInt(L / .72f), max);
             for (int i = 0; i < n; i++) { float x = (i - (n - 1) / 2f) * L / n; Stool(k, V(x, 0, -.52f), 0, s.A, seat); if (he) Ring(k, V(x, .3f, -.52f), .13f, .13f, .012f, Pal.Gold); s.Seat(V(x, 0, -.52f), 0, seat + .01f, SeatKind.Bar); if (i % 2 == 0) Glass(k, x + .08f, h, -.1f, i % 4 == 0 ? Pal.Orange : Pal.Red); }
+            if (he) BarTopProps(k, L, h, n);
             s.Seat(V(0, 0, .72f), 180, 0, SeatKind.Bartender); s.Foot(L, 1.75f, 0, .1f); s.o.height = h + .23f;
+        }
+
+        /// Siyah bar tezgâhının üstündeki servis gereçleri: pirinç kenar şeridi, musluk damlama matı, bardak altlıkları, shaker ve limon kabı (#733).
+        static void BarTopProps(MeshKit k, float L, float h, int seats)
+        {
+            // ön kenar pirinç şeridi
+            k.Box(V(0, h - .025f, -.272f), V(L - .14f, .016f, .01f), Pal.Gold, .003f);
+            // musluk önü siyah lastik damlama matı ve paslanmaz ızgara
+            float tx = L * .22f;
+            k.Box(V(tx, h + .005f, .08f), V(.24f, .01f, .16f), Pal.Black, .004f);
+            for (int i = 0; i < 4; i++) k.Box(V(tx - .084f + i * .056f, h + .011f, .08f), V(.016f, .005f, .13f), Pal.Steel, .002f);
+            Glass(k, tx - .17f, h, .08f, Pal.Yellow);
+            // müşteri tarafında bardak altlıkları
+            for (int i = 0; i < seats; i++)
+            {
+                float x = (i - (seats - 1) / 2f) * L / seats;
+                float cx = i % 2 == 0 ? x + .08f : x;
+                k.Box(V(cx, h + .003f, -.12f), V(.095f, .006f, .095f), Pal.Gold, .002f);
+                k.Box(V(cx, h + .005f, -.12f), V(.082f, .005f, .082f), Pal.RedDark, .002f);
+            }
+            // ortada shaker ve limon-misket kabı
+            if (L >= 2f)
+            {
+                float mx = -.04f;
+                k.Box(V(mx + .08f, h + .022f, .18f), V(.22f, .042f, .11f), Pal.Charcoal, .008f);
+                for (int i = 0; i < 3; i++) k.Box(V(mx + .01f + i * .07f, h + .042f, .18f), V(.055f, .022f, .078f), i == 1 ? Pal.Green : Pal.Yellow, .006f);
+                k.Push(V(mx - .11f, h, .18f));
+                k.Lathe(new[] { P(0, 0), P(.03f, 0), P(.04f, .12f), P(.032f, .165f), P(.022f, .19f), P(0, .195f) }, 12, Pal.SteelBright);
+                k.Pop();
+            }
+            // sağ uçta küçük menü / peçete standı
+            if (L >= 2.4f)
+            {
+                float rx = L / 2 - .24f;
+                k.Box(V(rx, h + .01f, .14f), V(.14f, .02f, .08f), Pal.WoodDark, .004f);
+                k.Push(V(rx, h + .085f, .14f), Quaternion.Euler(14, 0, 0));
+                k.Box(Vector3.zero, V(.12f, .14f, .012f), Pal.Cream, .003f);
+                k.Box(V(0, .035f, -.007f), V(.08f, .016f, .004f), Pal.RedDark, .001f);
+                k.Pop();
+            }
         }
 
         /// Şişelerin altındaki oluklu lastik mat, yanında peçetelik ve pipetler. Şişelerin duracağı yüksekliği döner.
@@ -821,7 +923,20 @@ namespace Casino
 
         public static void Column(Shape s)
         {
-            var k = s.k; float H = 2.9f; k.Box(V(0, .1f, 0), V(.52f, .2f, .52f), s.B, .025f); k.Box(V(0, .24f, 0), V(.44f, .08f, .44f), Pal.Gold, .02f); k.Lathe(new[] { P(.19f, .27f), P(.175f, .5f), P(.16f, H - .3f), P(.18f, H - .26f) }, 24, s.B, 1, 1, 60); k.Box(V(0, H - .22f, 0), V(.42f, .08f, .42f), Pal.Gold, .02f); k.Box(V(0, H - .09f, 0), V(.52f, .18f, .52f), s.B, .025f); s.Foot(.52f, .52f); s.o.height = H;
+            var k = s.k;
+            if (GameMode.HouseEdge)
+            {
+                // House Edge'de daha alçak, ince dekoratif sütun: varsayılan kamera açısından masaları örtmez (#733).
+                const float h = 1.65f;
+                k.Box(V(0, .09f, 0), V(.48f, .18f, .48f), s.B, .022f);
+                k.Box(V(0, .21f, 0), V(.4f, .06f, .4f), Pal.Gold, .016f);
+                k.Lathe(new[] { P(.155f, .24f), P(.14f, .44f), P(.125f, h - .24f), P(.145f, h - .2f) }, 22, s.B, 1, 1, 60);
+                k.Box(V(0, h - .17f, 0), V(.36f, .06f, .36f), Pal.Gold, .016f);
+                k.Box(V(0, h - .07f, 0), V(.44f, .14f, .44f), s.B, .022f);
+                s.Foot(.52f, .52f); s.o.height = h;
+                return;
+            }
+            float H = 2.9f; k.Box(V(0, .1f, 0), V(.52f, .2f, .52f), s.B, .025f); k.Box(V(0, .24f, 0), V(.44f, .08f, .44f), Pal.Gold, .02f); k.Lathe(new[] { P(.19f, .27f), P(.175f, .5f), P(.16f, H - .3f), P(.18f, H - .26f) }, 24, s.B, 1, 1, 60); k.Box(V(0, H - .22f, 0), V(.42f, .08f, .42f), Pal.Gold, .02f); k.Box(V(0, H - .09f, 0), V(.52f, .18f, .52f), s.B, .025f); s.Foot(.52f, .52f); s.o.height = H;
         }
 
         public static void Dice(Shape s)

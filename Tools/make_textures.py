@@ -43,20 +43,23 @@ for i,t in enumerate(['1-18','EVEN','','','ODD','19-36']):
 put('roulette',im,0,0)
 
 # --- blackjack yazisi (yay)
-im,d=new(1024,512)
-def arc_text(t,cx,cy,r,a0,a1,sz,col):
-    f=font(sz); tot=sum(f.getlength(c) for c in t); a=a0
-    for c in t:
-        w=f.getlength(c)/tot*(a1-a0); m=math.radians(a+w/2)
-        g=Image.new('RGBA',(int(sz*S*2),)*2,(0,0,0,0)); ImageDraw.Draw(g).text((sz*S,sz*S),c,font=f,fill=col,anchor='mm')
-        g=g.rotate(math.degrees(m)-90 if False else -(math.degrees(m)-90),resample=Image.BICUBIC)
-        px=cx*S+math.cos(m)*r*S; py=cy*S+math.sin(m)*r*S
-        im.alpha_composite(g,(int(px-g.size[0]/2),int(py-g.size[1]/2))); a+=w
-def arc(cx,cy,r,a0,a1,w,col): d.arc([(cx-r)*S,(cy-r)*S,(cx+r)*S,(cy+r)*S],a0,a1,fill=col,width=w*S)
-arc_text('BLACKJACK PAYS 3 TO 2'[::-1],512,-330,560,56,124,52,GOLD)
-arc(512,-330,620,55,125,5,W); arc(512,-330,690,55,125,5,W)
-arc_text('INSURANCE PAYS 2 TO 1'[::-1],512,-330,655,66,114,38,W)
-put('blackjack',im,1024,0)
+def blackjack_felt(payout):
+    im,d=new(1024,512)
+    def arc_text(t,cx,cy,r,a0,a1,sz,col):
+        f=font(sz); tot=sum(f.getlength(c) for c in t); a=a0
+        for c in t:
+            w=f.getlength(c)/tot*(a1-a0); m=math.radians(a+w/2)
+            g=Image.new('RGBA',(int(sz*S*2),)*2,(0,0,0,0)); ImageDraw.Draw(g).text((sz*S,sz*S),c,font=f,fill=col,anchor='mm')
+            g=g.rotate(math.degrees(m)-90 if False else -(math.degrees(m)-90),resample=Image.BICUBIC)
+            px=cx*S+math.cos(m)*r*S; py=cy*S+math.sin(m)*r*S
+            im.alpha_composite(g,(int(px-g.size[0]/2),int(py-g.size[1]/2))); a+=w
+    def arc(cx,cy,r,a0,a1,w,col): d.arc([(cx-r)*S,(cy-r)*S,(cx+r)*S,(cy+r)*S],a0,a1,fill=col,width=w*S)
+    arc_text(f'BLACKJACK PAYS {payout}'[::-1],512,-330,560,56,124,52,GOLD)
+    arc(512,-330,620,55,125,5,W); arc(512,-330,690,55,125,5,W)
+    arc_text('INSURANCE PAYS 2 TO 1'[::-1],512,-330,655,66,114,38,W)
+    return im
+put('blackjack',blackjack_felt('3 TO 2'),1024,0)
+put('blackjack65',blackjack_felt('6 TO 5').resize((416*S,208*S),Image.LANCZOS),600,1796)
 
 # --- semboller
 def sym(d,k,cx,cy,r):
