@@ -873,7 +873,7 @@ namespace Casino.Tycoon
         }
 
         /// Dalganın sırtı: ortası kalın, uçları incelip geriye kıvrılan ince şerit.
-        static void Crest(MeshKit k, Vector3 at, float l, float thick, Pal p)
+        internal static void Crest(MeshKit k, Vector3 at, float l, float thick, Pal p)
         {
             const int n = 6;
             var pts = new List<Vector3>(); var uvs = new List<Vector2>(); var tris = new List<int>();
