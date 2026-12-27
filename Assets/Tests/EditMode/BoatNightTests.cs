@@ -98,6 +98,18 @@ namespace Casino.Tests
             Open(); boat.Choose(); string before = Hall; g.OpenNight(); g.GameOver("test"); Assert.IsFalse(g.OnBoat); Assert.AreEqual(before, Hall);
         }
 
+        /// Dükkân defteri salonundur: sabah salondaki eşyanın parası yeniden istenmez.
+        [Test] public void Nothing_is_charged_or_refunded_the_next_morning()
+        {
+            Open(); g.Find<Shop>().Loaded(); boat.Choose(); g.OpenNight(); Finish(); g.NextDay(); int cash = g.Cash; g.Find<Shop>().Settle(); Assert.AreEqual(cash, g.Cash);
+        }
+
+        [Test] public void The_door_counts_the_biggest_win_of_the_boat()
+        {
+            Open(3); g.Venue.hall.items.Clear(); Assert.AreEqual(0, g.Find<Costs>().BiggestWin); boat.Choose(); int win = g.Find<Costs>().BiggestWin; Assert.Greater(win, 0);
+            g.OpenNight(); Assert.AreEqual(win, g.Find<Costs>().BiggestWin);
+        }
+
         [Test] public void Tomorrow_is_an_ordinary_night()
         {
             Open(); boat.Choose(); g.OpenNight(); Finish(); g.NextDay(); Assert.IsFalse(boat.Chosen); Assert.Greater(g.Find<Costs>().RentDue, 0);

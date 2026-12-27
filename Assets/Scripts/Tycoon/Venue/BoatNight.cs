@@ -28,6 +28,9 @@ namespace Casino.Tycoon
         public bool Chosen => Data.night > 0 && Data.night == G.Night;
         public static bool Tonight => Game.I?.Find<BoatNight>()?.Chosen == true;
 
+        /// Gemideki eşya: kapı düğmesi kasayı binmeden önce buna göre ölçer.
+        internal static readonly List<ItemData> Items = RiverBoat.Hall().items;
+
         public void Choose() => Data.night = G.Night;
 
         // ---------- biniş ve iniş (Game çağırır) ----------

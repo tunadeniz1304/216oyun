@@ -110,11 +110,12 @@ namespace Casino.Tycoon
         int Biggest(System.Func<HouseEdge.GameInfo, float> pays)
         {
             if (Hall == null) return 0;
+            bool boat = BoatNight.Tonight;
             float rich = 0, most = 0;
             foreach (var t in NightNumbers.Types) if (NightNumbers.Share(t, G.Venue.tier) > 0) rich = Mathf.Max(rich, t.maxBudget * t.risk);
-            foreach (var d in Hall.items)
-                if (HouseEdge.Of(d.type) is { } game && G.OutOfUse(d) == null) most = Mathf.Max(most, game.stake * pays(game) * (VipRoom.Holds(d) ? NightNumbers.VipPocket : 1));
-            return Mathf.CeilToInt(rich * most * NightNumbers.Pocket(G.Venue.tier, G.Get(Stat.Trust)));
+            foreach (var d in boat && !G.OnBoat ? BoatNight.Items : Hall.items)
+                if (HouseEdge.Of(d.type) is { } game && (boat || G.OutOfUse(d) == null)) most = Mathf.Max(most, game.stake * pays(game) * (VipRoom.Holds(d) ? NightNumbers.VipPocket : 1));
+            return Mathf.CeilToInt(rich * most * (boat ? BoatNumbers.Bets[G.Venue.tier - 1] : 1) * NightNumbers.Pocket(G.Venue.tier, G.Get(Stat.Trust)));
         }
 
         /// Kasa bu gecenin en büyük bahsini bire bir bile ödeyemiyorsa kapı bir kere sorar, ikinci tık açar.
