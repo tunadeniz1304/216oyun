@@ -10,6 +10,7 @@ namespace Casino.Tycoon
     public class EdgePanel : GameSystem
     {
         TycoonHud hud; VisualElement card; int shown;
+        internal int Shown => shown;
 
         public static string Percent(float edge) => (edge * 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "%";
         /// Bu masaya oturabilenler. VIP masasında zengin kumarbazlar, kumarhanede bir de balinalar oturur. Hileci ve sivil polis kendini ele vermez.
