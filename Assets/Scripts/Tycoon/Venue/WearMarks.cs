@@ -36,15 +36,21 @@ namespace Casino.Tycoon
             root.Insert(0, layer); // bütün panellerin altında
         }
 
+        void OnDestroy() => wear?.Look.Clear();
+
         void LateUpdate()
         {
             if (Game.I != game)
             {
+                wear.Look.Clear();
                 layer.RemoveFromHierarchy();
                 Destroy(gameObject);
                 return;
             }
-            bool show = game.Venue != null && World.I && World.I.data == game.Venue.hall && !GameMode.FullScreen && !VenueIntro.Playing;
+            bool home = game.Venue != null && World.I && World.I.data == game.Venue.hall;
+            if (home && !game.OnBoat) wear.Look.Apply(World.I, wear.Level);
+            else wear.Look.Clear();
+            bool show = home && !GameMode.FullScreen && !VenueIntro.Playing;
             layer.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
             if (!show) return;
             Tags();

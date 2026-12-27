@@ -49,6 +49,8 @@ namespace Casino.Tycoon
         [Serializable] public class Save { public int fund, night, loss, left; public string worst = ""; }
 
         public const string Broken = "Broken";
+        internal readonly WearLook Look = new();
+        public override void MovingOut(VenueData old) => Look.Clear();
 
         /// Gecenin planından (NightShift) önce: teknisyenin tamir ettiği eşya o geceye yetişsin. Tıklama da masanın kartından (EdgePanel) önce buraya sorulur.
         public override int Order => -5;
