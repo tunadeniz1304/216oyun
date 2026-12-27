@@ -202,6 +202,7 @@ namespace Casino.Tycoon
         void SoundTab(VisualElement p)
         {
             Level("Everything", Settings.Sound, by => { Settings.Step(by); Hud.I.ShowSound(); });
+            Level("Music", Settings.Part(SoundPart.Music), by => Settings.SetPart(SoundPart.Music, Settings.Part(SoundPart.Music) + by)); // çalan şarkıdan duyulur
             Level("Tables & chips", Settings.Part(SoundPart.Tables), by => Part(SoundPart.Tables, by));
             Level("Crowd & street", Settings.Part(SoundPart.Crowd), by => Part(SoundPart.Crowd, by));
             Level("Warnings", Settings.Part(SoundPart.Warnings), by => Part(SoundPart.Warnings, by));

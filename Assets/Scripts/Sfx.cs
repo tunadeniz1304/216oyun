@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Casino
 {
     /// Ayarlardan ayrı kısılan ses bölümleri (#670). Rest: düğmeler gibi yalnız genel sese bağlı olanlar.
-    public enum SoundPart { Rest, Tables, Crowd, Warnings }
+    public enum SoundPart { Rest, Tables, Crowd, Warnings, Music }
 
     /// Kısa sesler. Çoğu kodla üretilir: eskiler burada, House Edge'in yenileri SoundKit içinde. Resources/Audio içinde aynı adla kayıt varsa onun yerine o çalar (#695).
     public class Sfx : MonoBehaviour
@@ -32,12 +32,12 @@ namespace Casino
         }
         // ---------- kayıtlı sesler ----------
         readonly Dictionary<string, AudioClip[]> takes = new();
-        /// Resources/Audio içindeki kayıtlar, sesin adına göre: "flip_1" ve "flip_2" aynı sesin iki çekimidir, arka arkaya aynısı çalmasın diye. Kaynakları CREDITS.md içinde.
-        public static IEnumerable<IGrouping<string, AudioClip>> Recorded() => Resources.LoadAll<AudioClip>("Audio").OrderBy(c => c.name).GroupBy(c => c.name.Split('_')[0]);
+        /// Resources/Audio içindeki kayıtlar, sesin adına göre: "flip_1" ve "flip_2" aynı sesin iki çekimidir, arka arkaya aynısı çalmasın diye. Kaynakları CREDITS.md içinde. LoadAll alt klasörlere de iner: şarkılar (HallMusic) efekt sayılmaz, belleğe açılmaz.
+        public static IEnumerable<IGrouping<string, AudioClip>> Recorded() => Resources.LoadAll<AudioClip>("Audio").Except(Resources.LoadAll<AudioClip>("Audio/Music")).OrderBy(c => c.name).GroupBy(c => c.name.Split('_')[0]);
         AudioClip Clip(string k) => takes.TryGetValue(k, out var t) ? t[Random.Range(0, t.Length)] : clips.GetValueOrDefault(k);
 
         // ---------- ses bölümleri ----------
-        static readonly Dictionary<string, SoundPart> parts = new(); static readonly float[] levels = { 1, 1, 1, 1 };
+        static readonly Dictionary<string, SoundPart> parts = new(); static readonly float[] levels = { 1, 1, 1, 1, 1 };
         static Sfx()
         {
             void Are(SoundPart p, string names) { foreach (var n in names.Split(' ')) parts[n] = p; }
