@@ -99,7 +99,48 @@ namespace Casino.Tycoon
                 ("Still no answer from {venue}", "We asked again. The answer was the same door, only faster.")),
         };
 
+        // ---------- rakip patronun ziyareti (#833) ----------
+        public static string Visit(District d, bool good, bool copied) =>
+            "boss-" + d.ToString().ToLowerInvariant() + (copied ? "-copy" : good ? "-good" : "-bad");
+
+        static NewsStory Boss(District d, bool good, bool copied, params (string head, string text)[] runs) =>
+            Story(Visit(d, good, copied), Ink.Always, 85, runs);
+
+        /// All içinde değildir: öbür haberlerin sıklık hesabı ve deneme düğmeleri bunlardan etkilenmez.
+        public static readonly NewsStory[] Visits =
+        {
+            Boss(District.Harbor, true, false,
+                ("{rival} drops in at {venue}", "“Good tables and a warm room, I nearly ordered a second tea,” says the old boss of {rival}."),
+                ("An old neighbour at {venue}", "“I came to find fault and stayed to play,” admits the boss of {rival}.")),
+            Boss(District.Harbor, false, false,
+                ("{rival} is not impressed", "“I have seen happier faces at a tax office than at {venue},” says the boss of {rival}."),
+                ("A long face at {venue}", "“My coffee house is small, but at least people smile in it,” says the boss of {rival}.")),
+            Boss(District.Harbor, true, true,
+                ("{rival} borrows a house rule", "“That is a fine rule at {venue}, so tonight it is mine too,” says the boss of {rival}."),
+                ("Same rule, different tea", "“I watched one table at {venue} long enough to take its rule home,” says the boss of {rival}.")),
+
+            Boss(District.Market, true, false,
+                ("{rival} takes a seat at {venue}", "“Lovely night, darling, and I hate that I enjoyed it,” says the boss of {rival}."),
+                ("Purple coat spotted at {venue}", "“Someone here finally learned how to treat a guest,” says the boss of {rival}.")),
+            Boss(District.Market, false, false,
+                ("{rival} laughs at {venue}", "“I wore my best dress for that, and the room did not deserve it,” says the boss of {rival}."),
+                ("A short visit, a sharp tongue", "“Thank you, {venue}, for making my own club look so good,” says the boss of {rival}.")),
+            Boss(District.Market, true, true,
+                ("{rival} copies {venue}", "“I liked one of their house rules so much that I took it home,” says the boss of {rival}."),
+                ("Seen it, liked it, took it", "“Do not look so shocked, {venue}, your house rule simply suits my club better,” says the boss of {rival}.")),
+
+            Boss(District.Coast, true, false,
+                ("{rival} inspects {venue}", "“For a house without marble, it is surprisingly well run,” says the boss of {rival}."),
+                ("A black suit at {venue}", "“I do not praise the competition, but I did stay until my last chip,” says the boss of {rival}.")),
+            Boss(District.Coast, false, false,
+                ("{rival} dismisses {venue}", "“I had expected a rival and found a waiting room,” says the boss of {rival}."),
+                ("Palace boss leaves unmoved", "“{Venue} will not keep me awake at night,” says the boss of {rival}.")),
+            Boss(District.Coast, true, true,
+                ("{rival} takes a note from {venue}", "“A palace may learn from a small house, so we now play by their rule,” says the boss of {rival}."),
+                ("A house rule moves uptown", "“One rule at {venue} is worth keeping, and we shall keep it better,” says the boss of {rival}.")),
+        };
+
         /// Böyle bir haber yoksa null.
-        public static NewsStory Of(string key) => Array.Find(All, s => s.key == key);
+        public static NewsStory Of(string key) => Array.Find(All, s => s.key == key) ?? Array.Find(Visits, s => s.key == key);
     }
 }

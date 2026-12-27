@@ -12,6 +12,7 @@ namespace Casino.Tycoon
         TycoonHud hud;
         VisualElement card;
         Guest shown;
+        Agent shownBoss;
 
         /// Olaylar 20 ve 30: olay simgesi olan müşteride tıklamayı önce onlar alır.
         public override int Order => 40;
@@ -41,6 +42,14 @@ namespace Casino.Tycoon
 
         public override bool Clicked(Agent a)
         {
+            if (hud != null && G.Find<Guests>()?.BossName(a) is { } boss)
+            {
+                bool open = shownBoss == a;
+                Hide();
+                Sfx.Play("click");
+                if (!open) ShowBoss(a, boss);
+                return true;
+            }
             var guest = G.Find<NightFloor>()?.GuestOf(a);
             if (guest == null || hud == null) return false;
             bool same = shown == guest;
@@ -103,6 +112,16 @@ namespace Casino.Tycoon
             }).Every(200);
         }
 
+        /// Rakip patronda yalnız adı yazar (#833).
+        void ShowBoss(Agent a, string name)
+        {
+            shownBoss = a;
+            card = hud.Panel("GuestPanel", Slot.Right, When.Night, "Guests");
+            card.AddToClassList("guest-card");
+            card.Add(Hud.Text(name, "side-title"));
+            card.schedule.Execute(() => { if (!a || a.wantsOut) Hide(); }).Every(200);
+        }
+
         bool Officer(Guest g) => G.Find<HiddenGuests>()?.Recognised(g) == true;
 
         void ThrowOut(Guest g)
@@ -119,6 +138,7 @@ namespace Casino.Tycoon
             if (card != null) hud.Drop(card);
             card = null;
             shown = null;
+            shownBoss = null;
         }
     }
 }

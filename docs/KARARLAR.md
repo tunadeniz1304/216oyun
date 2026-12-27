@@ -255,6 +255,15 @@ Sayılar öneridir, oynadıkça değişebilir.
 - **Başka yol:** Garson gibi maaşlı bir rol yapmak. Ekip bunu isterse ayrı bir iş açılır, maaşı denge botuyla ölçülür.
 - **Durum etiketi:** Gece açıkken herkesin yanında Active, Busy ya da Idle yazar. Gündüz yazmaz.
 
+## Rakip patronun ziyareti (#833)
+Sayılar ve seçimler öneridir.
+- Yalnız bulunduğumuz mahallenin rakibinin patronu gelir: kahvehanede Liman Kahvesi, kulüpte Kadife Kulüp, kumarhanede Altın Saray. O gece basılan rakibin patronu gelmez.
+- İlk ziyaret 8. ya da 9. gece, sonra 8-10 gecede bir. Geceleri oyunun tohumu belirler.
+- Gecenin 8-30. saniyesinde girer, 20 saniye krupiyeli bir masada ya da çarkta oynar. 45. saniyeye kadar boş yer yoksa o gece gelmez.
+- Patron yalnız görüntüdür: para bırakmaz, müşteri sayısına, keyfe ve güvene girmez. Tıklayınca adı yazar, kapı dışarı edilemez.
+- Salonun keyfi en az 60 ve ödenmeyen kazanç yoksa gazetede över, yoksa iğneler. İyi gecelerin %40'ında kuralımızı kopyalar: rakibin o geceki müşterisi %8 artar.
+- Cümle ertesi sabah kesin basılır; aynı sabah açılış ya da "bir numara" haberi varsa bir sabah bekler.
+
 ## Üç büyük bahis (#835): öneri
 Üçü de tek karar kartıdır. İhtimal ve sonuçlar seçmeden önce yazar, zar oyunun tohumlu zarıdır: kaydı açmak sonucu değiştirmez. Süre dolunca hiçbiri oynanmaz.
 - **6.4 "One more hand"**, %45: tutarsa borç silinir, tutmazsa iki katı dört taksitle ödenir (ilk taksit hemen). Ortalama ödenen 0,55 × 2 = 1,1 kat: hemen ödemekten (1) pahalı, Rıza'dan borçtan (1,3) ucuz; güven ve itibar kazandırmaz. İlk taksit kasada yoksa kapalıdır. Geciken taksidin cezası eskisi gibidir.

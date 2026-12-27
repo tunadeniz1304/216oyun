@@ -69,6 +69,7 @@ namespace Casino.Tycoon
         // ---------- gece ----------
         public override void NightStart()
         {
+            boss = null;
             hurt = 0;
             if (Sim is not { } sim) return;
             sim.Arrived += Arrived;
@@ -89,8 +90,47 @@ namespace Casino.Tycoon
             G.Add(Stat.Reputation, -GuestTuning.HurtReputation, "Tourist lost too fast");
         }
 
+        // ---------- rakip patron (#833) ----------
+        // Yalnız görüntüdür: hesaptaki müşteri değildir. Ne zaman geldiğini ve nereye oturduğunu Rivals söyler.
+        // Kapanışta ve baskından kaçışta öbür müşterilerle birlikte çıkar (GameRunner, SecretExit).
+        Agent boss;
+        string bossName;
+
+        public void BossIn(District d)
+        {
+            if (!Crowd.I || !World.I || World.I.nav == null || G.Skipping) return;
+            var who = WeekBetEvent.BossOf(d);
+            bossName = EventTexts.Name(who);
+            boss = Crowd.I.Send(Role.Guest, EventFaces.Of(who));
+            boss.hurry = 1.35f;
+            boss.brain = BossThinks;
+        }
+
+        /// Salondaki bu insan patronsa adı, değilse null.
+        public string BossName(Agent a) => boss && a == boss ? bossName : null;
+
+        void BossThinks(Agent a)
+        {
+            if (G.Find<Rivals>() is not { } rivals) { a.SendOut(); return; }
+            if (World.I.items.TryGetValue(rivals.VisitTable, out var table) && table)
+            {
+                foreach (var s in table.seats)
+                    if (s.spec.kind is SeatKind.Table or SeatKind.Slot && !s.user && Agent.Reachable(s) && a.GoToSeat(s)) return;
+                if (a.GoNear(new Vector2(table.data.x, table.data.z), Act.Look, 1.5f, table.transform.position)) return;
+            }
+            a.Halt(Act.Look, 1);
+        }
+
+        public override void Tick(float dt)
+        {
+            if (!boss || boss.wantsOut || Sim is not { } sim || G.Find<Rivals>() is not { } rivals) return;
+            if (sim.Time >= rivals.VisitLeaves) boss.SendOut();
+            else if (boss.Using) boss.KeepSeat();
+        }
+
         public override void NightEnd(NightReport report)
         {
+            boss = null;
             if (Sim is not { } sim) return;
             Data.locals = Toward(Data.locals, GuestType.Local, sim);
             Data.tourists = Toward(Data.tourists, GuestType.Tourist, sim);
