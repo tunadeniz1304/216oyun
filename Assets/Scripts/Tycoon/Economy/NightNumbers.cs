@@ -94,6 +94,14 @@ namespace Casino.Tycoon
         public const float JoyLow = 60, JoyHigh = 78, JoyFewer = .9f, JoyMore = 1.1f;
         public static float JoyDemand(float joy) => joy < JoyLow ? JoyFewer : joy > JoyHigh ? JoyMore : 1;
 
+        /// Güveni düşük yere daha az müşteri gelir ve adı çıkar (#786). Göstergede "Low" yazdığı anda başlar, güven sıfırken en ağırdır. Öneri.
+        public const float DistrustFewer = .3f;
+        /// Gece başına itibar, mekâna göre. Arka odada kimsenin umurunda değildir (PoliceNumbers.UnfairReputation gibi).
+        public static readonly float[] DistrustReputation = { 0, 1, 1.5f };
+        /// 0: güven yeterli, 1: hiç yok.
+        public static float Distrust(float trust) => Math.Clamp((Tuning.TrustLow - trust) / Tuning.TrustLow, 0, 1);
+        public static float TrustDemand(float trust) => 1 - DistrustFewer * Distrust(trust);
+
         // ---------- masa ----------
         /// Krupiyenin yeteneği 1-5. Personel sistemi (#313) gelene kadar herkes 3.
         public const int DealerSkill = 3; public const float LossPerSkill = .04f;

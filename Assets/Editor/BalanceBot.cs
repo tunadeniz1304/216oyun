@@ -490,7 +490,32 @@ namespace Casino.EditorTools
             if (style.technician && !staff.Has(Role.Technician) && Hall.items.Count(d => ItemStats.Breaks(d.type)) >= 3) Hire(Role.Technician);
             if (style.cleaner && !staff.Has(Role.Janitor)) Hire(Role.Janitor);
             if (Hall.items.Exists(d => d.type == "bar") && !style.random && !staff.Has(Role.Waiter)) Hire(Role.Waiter);
+            BarStaff();
             if (style.guards > 1) { if (!staff.Has(Role.Doorman)) Hire(Role.Doorman); if (!staff.Has(Role.Accountant)) Hire(Role.Accountant); }
+        }
+
+        /// Barın öteki çalışanları (#786): getireceği içki parası maaşını geçtikçe alınır. Elle oynayan da böyle yapıyordu, bot tek garsonda kaldığı için ölçümde görünmüyordu.
+        void BarStaff()
+        {
+            if (style.random || Off.Contains("barstaff")) return;
+            Look();
+            if (!plan.bar) return;
+            float drinks = DrinksNow() / Mathf.Max(.01f, plan.drinkTimes);
+            foreach (var r in new[] { Role.Waiter, Role.Bartender })
+                while (staff.WhyLocked(r) == null)
+                {
+                    var pool = staff.Pool(r);
+                    int at = -1; float most = 0, now = g.Value(Mod.DrinkIncome);
+                    for (int i = 0; i < pool.Count; i++)
+                    {
+                        if (staff.WhyCannotHire(r, i) != null) continue;
+                        staff.Data.workers.Add(pool[i]); // işe alınmış gibi sorulur: kuralı bot değil oyun bilir
+                        float gain = drinks * (g.Value(Mod.DrinkIncome) - now) - pool[i].wage;
+                        staff.Data.workers.RemoveAt(staff.Data.workers.Count - 1);
+                        if (gain > most) (at, most) = (i, gain);
+                    }
+                    if (at < 0 || staff.Hire(r, at) == null) break;
+                }
         }
 
         /// Sahneye çıkacak sanatçı, maaşından çok kazandıracaksa.

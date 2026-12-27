@@ -577,8 +577,22 @@ namespace Casino.Tycoon
             return least;
         }
 
+        /// Bar çalışanlarının içki gelirine kattığı pay, sınıra kadar. all: sınır olmasaydı.
+        public float DrinkBonus(out float all) { all = 0; foreach (var w in Data.workers) all += StaffTuning.DrinkShare(w.Role, w.skill) * Pace(w); return Mathf.Min(all, StaffTuning.DrinksMost); }
+
+        /// İşe alma ekranında, garson ve barmenin altında: şimdi ne kadar ekliyorlar, daha ne kadar ekleyebilirler?
+        public string BarNote
+        {
+            get
+            {
+                int now = Mathf.RoundToInt(DrinkBonus(out float all) * 100), most = Mathf.RoundToInt(StaffTuning.DrinksMost * 100);
+                return all >= StaffTuning.DrinksMost ? $"Your bar staff adds {most}% to drinks. More people will not raise it." : $"Your bar staff adds {now}% to drinks now, {most}% at most.";
+            }
+        }
+
         public override void Mods(ModSheet m)
         {
+            m.Times(Mod.DrinkIncome, 1 + DrinkBonus(out _), "Bar staff");
             foreach (var w in Data.workers)
             {
                 var r = w.Role;
@@ -586,8 +600,6 @@ namespace Casino.Tycoon
                 float pace = Pace(w);
                 switch (r)
                 {
-                    case Role.Waiter: m.Times(Mod.DrinkIncome, 1 + StaffTuning.WaiterDrinks * w.skill * pace, why); break;
-                    case Role.Bartender: m.Times(Mod.DrinkIncome, 1 + StaffTuning.BartenderDrinks * w.skill * pace, why); break;
                     case Role.Janitor: m.Add(Mod.Comfort, (StaffTuning.CleanerComfort + StaffTuning.PerSkill * w.skill) * pace, why); break;
                     case Role.Cashier when AtDesk(w): m.Add(Mod.Comfort, (StaffTuning.CashierComfort + StaffTuning.PerSkill * w.skill) * pace, why); break;
                     case Role.Guard: m.Add(Mod.Security, (StaffTuning.GuardSecurity + StaffTuning.PerSkill * w.skill) * pace, why); break;
