@@ -18,6 +18,7 @@
 
 .goals-ready { font-size: 18px; margin: 10px 0 0 0; padding: 0; color: #26794A; }
 .btn.goals-buy { margin: 12px 0 0 0; background-color: #26794A; border-color: #5DB982; border-bottom-color: #1D5E39; color: #FFFFFF; }
+.goals-list .goals-buy .hint-text { white-space: normal; -unity-text-align: middle-center; }
 .btn.goals-buy:hover { background-color: #2A8450; border-color: #7CCB9B; }
 .btn.goals-buy.off, .btn.goals-buy.off:hover { opacity: 1; background-color: #66758A; border-color: #A9B4BE; border-bottom-color: #4A5A6A; }
 .btn.goals-buy.ask { background-color: #985A0C; border-color: #E2A24E; border-bottom-color: #6E4009; }
@@ -31,7 +32,7 @@
 .goals-words .goals-now { margin-left: 8px; }
 
 /* altındaki kutularla birlikte ekrana sığmıyorsa: hedef listesi çekilir */
-.goals.brief .goals-today, .goals.brief .goals-list, .goals.brief .goals-reward { display: none; }
+.goals.brief .goals-list { display: none; }
 
 /* yanda eşya paneli açıkken: yalnız ad ve üç damga */
 .goals.slim { width: 230px; padding: 8px 12px 10px 12px; }
