@@ -320,3 +320,11 @@ Sayılar öneridir.
 - Köprü geminin üstünden geçmez, kıyıdaki dere ağzındadır: salonu hiç örtmesin.
 - Sallanma en çok yarım derecedir. Settings > Screen > "Boat sway" ile kapanır, açık gelir.
 - F1 > River boat > "Take the boat out" yolculuğu saati beklemeden başlatır.
+
+## Müdür odası (#845)
+Sayılar ve seçimler öneridir.
+- 2. mekândan itibaren satılan oda: $1.500, gecelik kira $20; 3. mekânda $3.750 ve $60. Tek boy, 2,2 m. Masa, deri koltuk, dosya dolabı, küçük kasa ve pencere odayla gelir. Müşteri giremez, oyun konmaz.
+- Tek etkisi: olay kartında düşünme süresi 45 yerine 60 saniye (`RoomDefs.OfficeSeconds`). Gündüz ve gece kartlarında aynı. Sonuç yazısının süresi değişmez. Odayı su basınca o gece etki yoktur.
+- Basamaklar öteki odalardaki gibi alınır ve kirayı artırır, ama yalnız görünüştür (küre, masa saati): issue tek küçük etki istiyor.
+- Müdür tutulduysa masasında oturur (ikincisi salonda dolaşır). Tutulmadıysa oda boştur, lamba yanar.
+- Öteki odalar tablo ölçüsünde salonu tam doldurur: oda boş kalan yere açılır. Küçük boylarla ya da komşu dükkânla yer açılır.
