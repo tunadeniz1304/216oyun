@@ -293,5 +293,10 @@
 .he-tray .card.poor .card-pic { opacity: 0.55; }
 .he-tray .card.fx.poor .card-price, .he-tray .card.fx.shut .card-price { background-color: var(--oxblood); color: var(--ivory); }
 .he-tray .lock { color: var(--ivory); background-color: var(--baize-deep); }
+.he-tray .unity-scroller { opacity: 1; height: 12px; min-height: 12px; margin-top: 4px; }
+.he-tray .unity-repeat-button { display: none; }
+.he-tray .unity-scroller__slider { margin: 0; }
+.he-tray .unity-base-slider__tracker { border-width: 0; border-radius: 6px; background-color: var(--baize-deep); }
+.he-tray .unity-base-slider__dragger { border-width: 0; border-radius: 6px; background-color: var(--ivory-soft); }
 .card-tip.he-peek { background-color: var(--baize-deep); border-color: var(--edge); }
 .he-peek .card-tip-text { color: var(--ivory); }

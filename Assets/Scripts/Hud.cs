@@ -268,11 +268,11 @@ namespace Casino
             }
         }
 
-        // İlk değeri işaretiyle al, sınır notu ve diğer etkiler kutuda kalır.
+        /// Yıldızın yanındaki sayı: ilk çekicilik ya da konfor değeri. Yüzdeler, sınır notu ve diğer etkiler kutuda yazar.
         public static string CardEffect(string text)
         {
             foreach (var word in text.Split(' '))
-                if (word.Length > 1 && (word[0] is '+' or '−' or '-') && char.IsDigit(word[1])) return word.TrimEnd(',');
+                if (word.Length > 1 && (word[0] is '+' or '−' or '-') && char.IsDigit(word[1]) && !word.Contains('%')) return word.TrimEnd(',');
             return "";
         }
         public static string CardSeats(ItemData data)
