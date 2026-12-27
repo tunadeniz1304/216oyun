@@ -362,6 +362,15 @@ Sayılar ve seçimler öneridir.
 - Ödeme birikimden çıkar. Hiç kimse oynamazsa ikramiye ertesi geceye kalır.
 - Her şey kendiliğinden olur. 6.3 Jackpot olayı ayrı kalır.
 
+## Kendi müziğimiz (#846)
+Sayılar öneridir.
+- Her mekânın klasörü `Assets/Resources/Audio/Music` altındadır: `BackRoom`, `Nightclub`, `Casino`. Şarkıları Tuna seçer, kod değişmeden çalar. Boş klasörde müzik yoktur.
+- Karışık sırayla çalar: hepsi birer kez çalmadan hiçbiri yinelenmez. Geçiş 3 saniyedir.
+- Kartta, baskında, kapıda polis varken ve menüde müzik %30'a iner. Işıklar kapalıyken ve gece atlanırken susar.
+- Ayarlarda kendi satırı vardır: `Music`.
+- Kaynağı ve izni `KAYNAK.md` içinde yazmayan şarkı testten geçmez.
+- F1: `Music: next song` ve `Music: test songs on/off` (şarkı seçilmeden de dinlemek için iki kısa ezgi).
+
 ## Kapanış ve şafak (#831)
 - Gece her mekânda 75 saniyedir. İlk mekânda saat 03:00'te, sonrakilerde 05:30'da kapanır; hesap ve kurallar aynı saniyede işler.
 - Lambalar 2,8 saniyede söner: önce slotlar, sonra masalar ve ötekiler, en son bar. Salona tıklayınca rapora geçilir.
