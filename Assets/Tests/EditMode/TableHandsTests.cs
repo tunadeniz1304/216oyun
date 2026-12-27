@@ -106,6 +106,20 @@ namespace Casino.Tests
             Run(TableCards.Land - TableCards.Dealt + .1f); Assert.Greater((Part(TableBets.Dealer + 1).localRotation * Vector3.up).y, .999f); Assert.IsTrue(b.Told(0));
         }
 
+        /// #771: gerçek krupiye videosundaki gibi: kart gider, el üstünde durur, boş döner.
+        [Test] public void Dealer_carries_the_card_rests_on_it_and_goes_back_empty()
+        {
+            Table("blackjack"); taken[0] = taken[1] = true; Run(.1f); b.Played(0, 5); b.Played(1, -5);
+            float one = (TableCards.Dealt - TableCards.Sweep) / 6;
+            while (b.Deal == null || b.Deal.Time > 1e6f || b.Deal.Time < TableCards.Sweep + one * (TableCards.Carry + TableCards.Press) - .01f) Run(.005f);
+            var card = Part(TableBets.Cards(0, 0)); var spot = card.localPosition;
+            Assert.Greater((card.localRotation * Vector3.up).y, .99f, "yerine varan kart açıktır");
+            Assert.Less(Flat(b.Deal.Hand.Value - spot), .01f, "el kartın üstünde");
+            while (b.Deal.Time < TableCards.Sweep + one * .97f) Run(.005f);
+            Assert.AreEqual(0, (card.localPosition - spot).magnitude, .001f, "kart yerinde kalır");
+            Assert.Greater(Flat(b.Deal.Hand.Value - spot), .1f, "el kutuya döndü");
+        }
+
         // ---------- eller ----------
         /// Fiş elden ele kendi kendine gitmez: yakında el fişin üstündedir, uzaktaki hedefe erişim sınırında uzanır.
         [TestCase("hilo")] [TestCase("barbut")] [TestCase("roulette")] [TestCase("blackjack")] public void The_hand_is_on_the_chips_it_moves(string type)

@@ -338,6 +338,24 @@ namespace Casino.Tests
             }
         }
 
+        /// #771: iki el arasındaki kısa boşlukta deste bütündür, masa beklerse ayrılır, köşeleri biner ve yeniden birleşir.
+        [Test] public void Dealer_squares_the_deck_first_and_shuffles_only_when_the_table_waits()
+        {
+            var body = Body(); body.act = Act.Deal; const float top = .66f;
+            body.Table("blackjack", true, .2f, TableCards.Land, top); body.PoseAt(0f); body.PoseAt(.3f); Assert.AreEqual(0f, body.PackGap);
+            float shut = 0, widest = 0; int splits = 0; bool open = false;
+            for (float at = 0f; at < .75f + 2 * 2.6f - .02f; at += .02f)
+            {
+                body.Table("blackjack", false, TableCards.Seconds + TableCards.Rest, TableCards.Land, top); body.PoseAt(.4f + at);
+                Assert.IsTrue(body.DeckShown);
+                bool now = body.PackGap > .01f; if (now && !open) { splits++; if (splits == 1) shut = at; }
+                open = now; widest = Mathf.Max(widest, body.PackGap);
+            }
+            Assert.Greater(shut, .69f, "iki el arasında (0,69 sn) deste ayrılmaz"); Assert.AreEqual(2, splits, "her karmada bir kez ayrılır");
+            Assert.Greater(widest, .03f); Assert.IsFalse(open, "sonunda bütündür");
+            body.Table("blackjack", true, .2f, TableCards.Land, top); body.PoseAt(9f); Assert.AreEqual(0f, body.PackGap, "yeni elde deste bütün");
+        }
+
         [Test] public void Drawn_hand_reach_bends_elbow_outward_and_slightly_up()
         {
             var a = new GameObject("ReachDealer").AddComponent<Agent>(); a.transform.SetParent(crowd.transform);
