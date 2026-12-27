@@ -275,3 +275,8 @@ Sayılar ve seçimler öneridir.
 - Gemi yalnız modeldir: oyuna bağlı değildir, para, itibar ve kayıt değişmez. F1 > River boat > "Look at the boat" ile bakılır.
 - Salon hazır döşelidir: 2 rulet, 1 blackjack, 6 slot, bar, sahne. Düzeni `RiverBoat.Hall()` verir, gemi gecesi (#838) bunu kullanır.
 - Kod kendi dosyalarındadır: `RiverBoat.cs` ve `RiverBoatShapes.cs`. `ClubShell`, `VenueKit` ve `MeshKit` değişmedi.
+
+## Baskın anı (#836): öneri
+- Baskın kartından önce en çok 3 saniyelik an: arka duvarlardan mavi kırmızı ışık geçer, salondakiler donup kapıya bakar. Tıklama ya da herhangi bir tuş geçer. "Fewer flashes" açıkken ışık yerinde ve sabit durur.
+- Bu sırada oyun saati durur; kart, ihtimaller ve zar aynıdır. Gece atlanırken ve ekransız çalışırken an hiç oynamaz. Başka kart açıksa ya da baskın F1'in kart listesinden çağrılırsa da oynamaz.
+- Necmi önceki gecelerin en yeni polis ya da müfettiş kararını okur (5.1 ödeme ya da ret, 5.3 ödeme, tutan 5.4 ve 5.5 rüşveti). Karar yoksa cümle çıkmaz ve an 1,8 saniye sürer. Eski kayıtta gecesi bilinmeyen kararlar okunmaz.

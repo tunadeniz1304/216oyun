@@ -34,6 +34,13 @@ namespace Casino.Tycoon
         public float Rumoured { get; private set; } = 1;
         /// Sokaktaki polis arabası baskının, devriyenin değil. Baskın atlatılınca da araba gidene kadar sürer.
         public bool Coming { get; private set; }
+        /// Baskın anı oynuyor, kart henüz açılmadı (#836).
+        public bool Announcing { get; private set; }
+        /// Ekran varsa karttan önceki kısa anı oynatır (RaidMoment) ve true döner. Bağlı değilse ya da false ise kart hemen açılır.
+        public Func<Police, bool> Stage;
+        bool announced; // sirenini an çaldıysa kart ikinci kez çalmaz
+        /// Necmi'nin defterden okuyacağı cümle: önceki gecelerde gerçekten verilmiş son karar. Yoksa null.
+        public string Memory => G.Find<CareerBook>()?.LastDeed(G.Night) is { } d ? EventTexts.Remembered(d.key, d.night) : null;
 
         public bool HasDoor => TestDoor || Rooms.Has(RoomKind.SecretEntrance);
         public bool HasVault => TestVault || Rooms.Has(RoomKind.Vault);
@@ -58,7 +65,7 @@ namespace Casino.Tycoon
         /// Gece sürerken bu gecenin baskın şansını times katına çıkarır ya da indirir (5.3). Zar aynı kalır.
         public void Rumour(float times)
         {
-            if (Raided || G.Night <= PoliceNumbers.SafeNights) return;
+            if (Raided || Announcing || G.Night <= PoliceNumbers.SafeNights) return;
             Rumoured = times;
             if (roll >= PoliceNumbers.RaidChance(G.Get(Stat.Heat)) * times)
             {
@@ -77,6 +84,8 @@ namespace Casino.Tycoon
 
         public override void Tick(float dt)
         {
+            // an sürerken oyun saati durur (RaidMoment); yine de yürüyorsa (gece atlandı, ekran yok) kart hemen gelir
+            if (Announcing) { G.StopSkipping(); Strike(); return; }
             if (Coming && !Raiding && raidAt < 0 && !(Street.I && Street.I.Busy)) Coming = false;
             if (Raiding)
             {
@@ -86,9 +95,32 @@ namespace Casino.Tycoon
             }
             if (raidAt < 0 || G.Clock < raidAt || !Arrived()) return;
             raidAt = -1;
+            bool skipped = G.Skipping;
             G.StopSkipping(); // hızlı geçilen gecede de oyuncu cevaplar
+            Call(skipped);
+        }
+
+        /// Baskın kapıda: ekran varsa ve başka kart yoksa önce an oynar, sonra kart gelir.
+        void Call(bool skipped)
+        {
+            if (!skipped && G.Find<Events>() is { Card: null } && Stage != null && Stage(this))
+            {
+                Announcing = announced = true;
+                G.LightsOff = false; // salon kapkaranlık kalmaz; kart gelince zaten açılıyordu
+                return;
+            }
             G.Find<Events>()?.Open("5.4");
         }
+
+        /// An bitti ya da geçildi: kart açılır.
+        public void Strike()
+        {
+            if (!Announcing) return;
+            Announcing = false;
+            G.Find<Events>()?.Open("5.4");
+        }
+
+        public override void BuildUI(TycoonHud hud) => Stage = p => RaidMoment.Play(hud, p);
 
         /// 1. mekânda araba sokaktan gelir ve kapıda durur; ötekilerde sokak yok, beklenmez.
         /// Kapıya yaklaşan devriye varsa baskına o gelir, başka araba varsa geçmesi beklenir.
@@ -119,7 +151,7 @@ namespace Casino.Tycoon
         {
             raidAt = -1;
             Rumoured = 1;
-            Raiding = Raided = Coming = false;
+            Raiding = Raided = Coming = Announcing = announced = false;
             Failed = 0;
         }
 
@@ -127,11 +159,13 @@ namespace Casino.Tycoon
         internal void Enter()
         {
             Raiding = Raided = true;
+            Announcing = false;
             Failed = 0;
             raidAt = -1; // F1'den geldiyse bu gece ikincisi olmasın
             G.LightsOff = false;
             G.Count(Counter);
-            Sfx.Play("siren");
+            if (!announced) Sfx.Play("siren");
+            announced = false;
         }
 
         /// Rüşvet geri çevrildi ya da çıkış tutuldu: polis de salondakiler de unutmaz.
@@ -159,6 +193,8 @@ namespace Casino.Tycoon
         {
             m.Row("Raid chance", () => G.Venue == null ? "-" : $"{RaidRisk.Percent(G)} (rumour x{Rumoured.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)})");
             m.Row("Raid tonight", () => raidAt < 0 ? "No" : $"At {raidAt:0} s", ("Now", () => { if (G.Phase == Phase.Night) raidAt = G.Clock; }));
+            m.Row("Raid memory", () => G.Venue == null ? "-" : Memory ?? "None",
+                ("Add", () => { if (G.Night > 1) G.Find<CareerBook>()?.Note("5.5 bribe", G.Night - 1); }));
             m.Row("Hidden entrance", () => HasDoor ? "Yes" : "No", ("±", () => TestDoor = !TestDoor));
             m.Row("Vault", () => HasVault ? "Yes" : "No", ("±", () => TestVault = !TestVault));
             m.Row("Robbery blocked", () => $"{RobberyEvent.Block(G) * 100:0}%");
