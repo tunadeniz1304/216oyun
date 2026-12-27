@@ -39,6 +39,12 @@ namespace Casino.Tycoon
         public const float Patience = .5f;
         /// Çıkan müşteri kapıya bu kadar yaklaşınca kapı sesi gelir.
         const float AtDoor = .4f;
+        /// Kısa anlık çalışan sesleri arasında genel nefes.
+        public const float MomentBreath = .18f;
+        /// Aynı anlık çalışan sesi en az bu kadar arayla çalar.
+        public const float MomentGap = .45f;
+        readonly Dictionary<string, float> momentNext = new();
+        float momentFree;
         /// Bu müşteri sayısının altında sakin salonda yürüme sesi duyulur.
         public const int QuietCrowd = 10;
         /// Yürüme sesi yalnız kameraya bu kadar yakınken duyulur.
@@ -66,12 +72,16 @@ namespace Casino.Tycoon
         public Action<string, Vector3, float> moment = (sound, at, loud) => Sfx.Now(sound, at, loud);
         void Now(string sound, Vector3 at)
         {
+            if (near(at) <= 0) return;
+            if (clock < momentFree || clock < momentNext.GetValueOrDefault(sound)) return;
             moment(sound, at, moments[sound]);
+            momentFree = clock + MomentBreath;
+            momentNext[sound] = clock + MomentGap;
             if (rules.TryGetValue(sound, out var r)) next[sound] = clock + r.gap; // aynısı bir de sırayla gelmesin
         }
         public Func<Vector3, float> near = Sfx.Near;
 
-        public void Clear() { seen.Clear(); next.Clear(); late.Clear(); free = 0; opened = DoorLeaves.Openings; }
+        public void Clear() { seen.Clear(); next.Clear(); late.Clear(); momentNext.Clear(); momentFree = 0; free = 0; opened = DoorLeaves.Openings; }
 
         bool Ready(string sound, float now) => now >= next.GetValueOrDefault(sound);
 

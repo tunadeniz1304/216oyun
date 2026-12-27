@@ -53,6 +53,13 @@ namespace Casino.Tycoon
         const float Pave = -.05f, RoadTop = -.16f, Deep = -1.1f;
         static Vector3 V(float x, float y, float z) => new(x, y, z);
 
+        /// Liman rıhtımının ön kenarı (-z), yol ucundaki taş dudak ve yolun rıhtım içindeki z sınırları (#778).
+        public const float HarborRoadLip = .35f, HarborRoadMinEnd = 23;
+        public static float HarborEdge(RoomData r, float deep) => -r.d / 2 - HallPlan.Wall - deep - RoomView.T - 1.6f;
+        public static float HarborEdge(LayoutData l) => HarborEdge(l.room, HallPlan.DepthOf(l));
+        public static float HarborRoadMinZ(LayoutData l) => HarborEdge(l) + HarborRoadLip;
+        public static float HarborRoadMaxZ(LayoutData l) => Mathf.Max(HarborRoadMinEnd, l.room.d / 2 + RoomView.T + 13.4f + 6);
+
         public static void Build(District d, Site s)
         {
             if (d == District.Harbor) Harbor(s);
@@ -65,17 +72,18 @@ namespace Casino.Tycoon
         static void Harbor(Site s)
         {
             float road = s.left + RoomView.T - 1.95f - 1.5f, near = road + 1.82f, far = road - 1.82f; // Street.RoadX ile aynı yer
-            float edge = s.front - 1.6f, quay = far - 2.6f, end = 23;
-            float east = s.right + 15, basin = s.back + 13.4f, shore = near + 1.5f, sea = Mathf.Max(end, basin + 6); // basin: arkadaki ikinci rıhtımın kenarı
+            float edge = s.front - 1.6f, quay = far - 2.6f;
+            float east = s.right + 15, basin = s.back + 13.4f, shore = near + 1.5f, sea = Mathf.Max(HarborRoadMinEnd, basin + 6), end = sea; // basin: arkadaki ikinci rıhtımın kenarı
             var g = s.ground;
             Water(s, -.62f, Pal.FeltBlue);
             Plate(g, near, east, edge, basin, Pave, Pal.PlasterDark);
             Plate(g, near, shore, basin, sea, Pave, Pal.PlasterDark); // yolun kaldırımı sürer
-            Plate(g, quay, far, edge + 2, end, Pave, Pal.PlasterDark);
+            Plate(g, quay, far, edge, end, Pave, Pal.PlasterDark);
+            Plate(g, far, near, edge, edge + HarborRoadLip, Pave, Pal.PlasterDark);
             Seams(g, near, east, edge, basin, 2.2f, Pal.BeigeDark);
-            Seams(g, quay, far, edge + 2, end, 2.2f, Pal.BeigeDark);
-            Lip(g, near, east, edge, true);
-            Lip(g, edge + 2, end, quay, false);
+            Seams(g, quay, far, edge, end, 2.2f, Pal.BeigeDark);
+            Lip(g, quay, east, edge, true);
+            Lip(g, edge, end, quay, false);
             Lip(g, shore, east, basin - .2f, true);
             Lip(g, basin, sea, shore - .2f, false);
             // alınacak odaların yeri: üstüne oda kurulur, eşya konmaz; taşı ayrı döşenir ki boş beton durmasın
@@ -114,7 +122,8 @@ namespace Casino.Tycoon
             Crate(k, V(quay + 1, Pave, edge + 3.4f), 4, .75f); Crate(k, V(quay + 1.1f, Pave, edge + 4.4f), -9, .7f); Barrel(k, V(quay + .8f, Pave, edge + 10.4f), Pal.WoodMid);
             Rope(k, V(s.left + 7, Pave, edge + .9f)); Rope(k, V(quay + .9f, Pave, edge + 7.6f));
             for (float x = near + .8f; x < s.right + 14; x += 3.4f) Bollard(k, V(x, Pave, edge + .35f));
-            for (float z = edge + 2.8f; z < end; z += 3.4f) Bollard(k, V(quay + .35f, Pave, z));
+            for (int i = 0; i < 3; i++) Bollard(k, V(Mathf.Lerp(road - 1.2f, road + 1.2f, i / 2f), Pave, edge + .18f));
+            for (float z = edge + 1.2f; z < end; z += 3.4f) Bollard(k, V(quay + .35f, Pave, z));
 
             // arkada depolar, vinç ve deniz feneri; her yapının altında kendi yükü durur, yapı gizlenince o görünür
             float z0 = s.back + 5.5f, x0 = s.right + 5.5f;

@@ -121,7 +121,9 @@ namespace Casino.Tycoon
                 string name = r.name.ToLowerInvariant();
                 return !Has(r.kind) ? $"Buy the {name} room first" : At(at) != r.kind ? $"This goes in the {name}" : null;
             }
-            if (HouseEdge.Of(item) == null || At(at) is not { } here) return null;
+            if (At(at) is not { } here) return null;
+            if (item == "dancepad" && RoomDefs.Of(here).shut) return $"No dance floor in the {InText(here)}";
+            if (HouseEdge.Of(item) == null) return null;
             return RoomDefs.Of(here).games switch
             {
                 RoomGames.Tables when !HouseEdge.NeedsDealer(item) => $"Only tables go in the {InText(here)}",

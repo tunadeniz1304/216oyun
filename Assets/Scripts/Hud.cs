@@ -24,7 +24,7 @@ namespace Casino
         public float DockTop => drawer.style.display == DisplayStyle.None ? dockR.layout.yMin : drawer.layout.yMin;
         public bool HelpOpen => help != null && help.style.display == DisplayStyle.Flex;
         public float TopRightWidth => topR != null && topR.resolvedStyle.display != DisplayStyle.None && topR.layout.width > 1 ? topR.layout.width + 32f : 350f;
-        VisualElement stats, bSample, bClear, bUndoSep, dockL, dockR, topR; readonly Dictionary<VisualElement, float> prices = new();
+        Label spotTag; VisualElement shutDrawer; VisualElement stats, bSample, bClear, bUndoSep, dockL, dockR, topR; readonly Dictionary<VisualElement, float> prices = new();
 
         void Awake() => I = this;
         void Start()
@@ -87,7 +87,7 @@ namespace Casino
 
         void Docks()
         {
-            var l = dockL = Panel("corner"); l.AddToClassList("bl"); l.Add(bItems = Btn(Ico.Hammer, "Eşyalar", () => { drawerOpen = !drawerOpen; Refresh(); IsoCamera.I.Frame(); })); l.Add(bRoom = Btn(Ico.Room, "Salon", () => Toggle(Side.Room))); l.Add(bPeople = Btn(Ico.People, "İnsanlar", () => Toggle(Side.People))); l.Add(bWalls = Btn(Ico.Walls, "Duvarları indir", () => { B.Cancel(); W.ToggleWalls(); })); l.Add(bSnap = Btn(Ico.Grid, "Snap", () => B.ToggleSnap()));
+            var l = dockL = Panel("corner"); l.AddToClassList("bl"); l.Add(bItems = Btn(Ico.Hammer, "Eşyalar", ShowDrawer)); l.Add(bRoom = Btn(Ico.Room, "Salon", () => Toggle(Side.Room))); l.Add(bPeople = Btn(Ico.People, "İnsanlar", () => Toggle(Side.People))); l.Add(bWalls = Btn(Ico.Walls, "Duvarları indir", () => { B.Cancel(); W.ToggleWalls(); })); l.Add(bSnap = Btn(Ico.Grid, "Snap", () => B.ToggleSnap()));
             var r = dockR = Panel("corner"); r.AddToClassList("br"); r.Add(Btn(Ico.CamL, null, () => IsoCamera.I.Turn(-1), "Kamerayı sola çevir (Z)", "square")); r.Add(Btn(Ico.CamR, null, () => IsoCamera.I.Turn(1), "Kamerayı sağa çevir (X)", "square")); r.Add(Btn(Ico.Fit, null, () => IsoCamera.I.Frame(), "Salonu sığdır (F)", "square")); var s = new VisualElement(); s.AddToClassList("sep"); r.Add(s);
             for (int i = 0; i < 4; i++) { int sp = i; var b = Btn(i == 0 ? Ico.Pause : null, i == 0 ? null : i + "x", () => SetSpeed(sp), null, "speed"); speeds.Add((b, sp)); r.Add(b); } SetSpeed(Sim.Speed);
         }
@@ -102,9 +102,14 @@ namespace Casino
         void Toggle(Side s) { B.Cancel(); B.Select(null); open = open == s ? Side.None : s; Refresh(); }
         public void ClosePanels() { Tycoon.Decorating.Stop(); open = Side.None; help.style.display = DisplayStyle.None; Refresh(); }
 
+        /// Dükkânı açar, açıksa kapatır: soldaki Items düğmesi ve şeridin sağ üstündeki Close.
+        void ShowDrawer() { drawerOpen = !drawerOpen; Refresh(); IsoCamera.I.Frame(); }
         void Drawer()
         {
-            drawer = Panel("drawer"); var tabs = new VisualElement(); tabs.AddToClassList("tabs"); drawer.Add(tabs); var scroll = new ScrollView(ScrollViewMode.Horizontal) { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Auto }; scroll.RegisterCallback<WheelEvent>(e => { scroll.scrollOffset += new Vector2(e.delta.y * 40, 0); e.StopPropagation(); }, TrickleDown.TrickleDown); cards = new VisualElement(); cards.AddToClassList("cards"); scroll.Add(cards); drawer.Add(cardScroll = scroll);
+            spotTag = Text("Best free spot", "spot-tag"); spotTag.style.display = DisplayStyle.None; root.Add(spotTag);
+            drawer = Panel("drawer"); var head = new VisualElement(); head.AddToClassList("drawer-head"); drawer.Add(head); var tabs = new VisualElement(); tabs.AddToClassList("tabs"); head.Add(tabs);
+            head.Add(shutDrawer = Btn(Ico.Close, "Close", ShowDrawer, "Close the shop. The Items button opens it again.", "drawer-close")); // yalnız House Edge'de görünür (Cards)
+            var scroll = new ScrollView(ScrollViewMode.Horizontal) { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Auto }; scroll.RegisterCallback<WheelEvent>(e => { scroll.scrollOffset += new Vector2(e.delta.y * 40, 0); e.StopPropagation(); }, TrickleDown.TrickleDown); cards = new VisualElement(); cards.AddToClassList("cards"); scroll.Add(cards); drawer.Add(cardScroll = scroll);
             var all = new List<Label>();
             void AddTab(string c, bool stopDecor)
             {
@@ -129,6 +134,7 @@ namespace Casino
                 if (!any && cat == c) cat = Catalog.Categories[0];
             }
             foreach (var (k, o) in tabOf) o.EnableInClassList("on", k == cat);
+            shutDrawer.style.display = GameMode.HouseEdge ? DisplayStyle.Flex : DisplayStyle.None;
             if (cat == FloorsTab) { FloorCards(); return; }
             if (cat == WallsTab) { WallCards(); return; }
             var list = Catalog.All.FindAll(d => d.cat == cat && GameMode.InShop(d)); foreach (var d in list.FindAll(d => !GameMode.Locked(d))) Card(d); if (GameMode.ShowsLocked && cat == Catalog.Categories[0]) foreach (var d in Catalog.All) if (GameMode.InShop(d) && GameMode.Locked(d) && Economy.IsGame(new ItemData { type = d.key })) Card(d);
@@ -242,6 +248,7 @@ namespace Casino
             if (drawer.style.display != DisplayStyle.None)
             {
                 float tabs = 0; foreach (var t in tabOf.Values) if (t.style.display != DisplayStyle.None && t.layout.width > 0) tabs = Mathf.Max(tabs, t.layout.xMax);
+                if (shutDrawer.layout.width > 0) tabs += shutDrawer.layout.width + 12;
                 var (left, width) = DrawerSpan(cards.childCount, tabs, root.resolvedStyle.width, SideOpen ? 366 : DrawerEdge); drawer.style.left = left; drawer.style.width = width; drawer.style.right = StyleKeyword.Auto;
                 Bar(cards.childCount * CardStep + DrawerPad > width);
             }
@@ -418,6 +425,25 @@ namespace Casino
             } else if (B.mode == BuildController.Mode.Idle) { if (B.selected && !Turns(B.selected.def)) Hints("hang", "Sürükle", "taşı", "Del", "sil"); else if (B.selected) Hints("sel", "Q", "sola", "E", "sağa çevir", "Sürükle", "taşı", "Del", "sil"); else Hints("idle"); } else if (B.problem != null) Hints("bad" + B.problem, "", B.problem, "Q", "sola", "E", "sağa çevir", "Esc", "vazgeç"); else if (B.mode == BuildController.Mode.Place) Hints("place", "Sol tık", "koy", "Q", "sola", "E", "sağa çevir", "Shift + tık", "art arda koy", "Esc", "vazgeç"); else Hints("move", "", "Bırakmak için yer seç", "Q", "sola", "E", "sağa çevir", "Esc", "vazgeç");
         }
 
+        /// Dükkân kartının üstüne gelinen eşyanın salondaki en iyi boş yerini söyler (ZoneView). Yer ekranın ya da şeridin arkasındaysa yazı kenarda durur.
+        void SpotTag()
+        {
+            var at = DrawerOn ? Tycoon.ZoneView.Best : null;
+            spotTag.style.display = at != null ? DisplayStyle.Flex : DisplayStyle.None;
+            if (at is not { } p || !(spotTag.layout.width > 1)) return;
+            var sp = IsoCamera.I.cam.WorldToScreenPoint(p);
+            var pp = root.WorldToLocal(RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(sp.x, Screen.height - sp.y)));
+            var spot = TagPlace(pp, spotTag.layout.size, new Rect(10, 100, root.resolvedStyle.width - 20, DockTop - 110), tip?.layout ?? Rect.zero);
+            spotTag.style.left = spot.x; spotTag.style.top = spot.y;
+        }
+        /// Yazının sol üst köşesi: gösterdiği noktanın üstünde, ekranın içinde; ayrıntı kutusuna binecekse onun üstünde.
+        public static Vector2 TagPlace(Vector2 at, Vector2 size, Rect inside, Rect box)
+        {
+            var r = new Rect(Mathf.Clamp(at.x - size.x / 2, inside.xMin, inside.xMax - size.x), Mathf.Clamp(at.y - size.y, inside.yMin, inside.yMax - size.y), size.x, size.y);
+            if (box.height > 0 && r.Overlaps(box)) r.y = Mathf.Max(inside.yMin, box.yMin - size.y - 6);
+            return r.position;
+        }
+
         void LateUpdate()
         {
             if (root?.panel == null) return;
@@ -425,7 +451,7 @@ namespace Casino
             bool squeezed = GameMode.HouseEdge && SideOpen; hint.style.left = squeezed ? 186 : 0; hint.style.right = squeezed ? 606 : 0;
             // House Edge'de sağ panel kamera ve hız düğmelerinin üstünde biter, uzunsa içinde kayar
             float room = root.resolvedStyle.height - sideBox.resolvedStyle.top - dockR.resolvedStyle.height - 30; sideBox.style.maxHeight = GameMode.HouseEdge && room > 100 ? room : StyleKeyword.Null;
-            var s = B.mode == BuildController.Mode.Idle ? B.selected : null; floating.style.display = s ? DisplayStyle.Flex : DisplayStyle.None; Fit(); if (!s) return; turnL.style.display = turnR.style.display = Turns(s.def) ? DisplayStyle.Flex : DisplayStyle.None; var p = s.transform.position + Vector3.up * (s.def.wall ? World.WallHalf(s.data).y + .15f : s.built.height * s.data.scale * (s.def.partition && W.WallsDown ? .16f : 1) + .35f); var sp = IsoCamera.I.cam.WorldToScreenPoint(p); var pp = RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(sp.x, Screen.height - sp.y)); float w = 262, hh = 60; floating.style.left = Mathf.Clamp(pp.x - w / 2, 10, root.resolvedStyle.width - w - 360); floating.style.top = Mathf.Clamp(pp.y - hh, 150, root.resolvedStyle.height - 380);
+            var s = B.mode == BuildController.Mode.Idle ? B.selected : null; floating.style.display = s ? DisplayStyle.Flex : DisplayStyle.None; Fit(); SpotTag(); if (!s) return; turnL.style.display = turnR.style.display = Turns(s.def) ? DisplayStyle.Flex : DisplayStyle.None; var p = s.transform.position + Vector3.up * (s.def.wall ? World.WallHalf(s.data).y + .15f : s.built.height * s.data.scale * (s.def.partition && W.WallsDown ? .16f : 1) + .35f); var sp = IsoCamera.I.cam.WorldToScreenPoint(p); var pp = RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(sp.x, Screen.height - sp.y)); float w = 262, hh = 60; floating.style.left = Mathf.Clamp(pp.x - w / 2, 10, root.resolvedStyle.width - w - 360); floating.style.top = Mathf.Clamp(pp.y - hh, 150, root.resolvedStyle.height - 380);
         }
     }
 }

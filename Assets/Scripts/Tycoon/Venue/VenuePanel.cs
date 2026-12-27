@@ -106,7 +106,7 @@ namespace Casino.Tycoon
             var pill = TycoonHud.Box("vs-pill", head);
             pill.AddToClassList("style");
             pill.Add(Hud.Text($"{stars} / {MaxStyleStars}", "vs-total"));
-            card.Add(Hud.Text("Diverse decor draws more whales, celebrities and reporters.", "vs-about"));
+            card.Add(Hud.Text(G.Venue.tier < 2 ? "Starts working at venue 2: whales, celebrities and reporters." : "Diverse decor draws more whales, celebrities and reporters.", "vs-about"));
             card.Add(Hud.Text(kinds == 0 ? "No decor yet" : $"{kinds} decor types, +{Mathf.RoundToInt((factor - 1) * 100)}% special visits", "vs-from"));
         }
 
@@ -129,8 +129,8 @@ namespace Casino.Tycoon
             var head = TycoonHud.Box("vs-line", text);
             head.Add(Hud.Text(r.name, "vs-name"));
             var (appeal, comfort) = works.Gives(r);
-            if (appeal != 0) head.Add(Hud.Text($"Appeal {Signed(appeal)}", "vs-gain"));
-            if (comfort != 0) head.Add(Hud.Text($"Comfort {Signed(comfort)}", "vs-gain"));
+            if (appeal != 0) head.Add(Hud.Text($"Appeal {Signed(appeal)}{AtLimit(Mod.Appeal)}", "vs-gain"));
+            if (comfort != 0) head.Add(Hud.Text($"Comfort {Signed(comfort)}{AtLimit(Mod.Comfort)}", "vs-gain"));
             text.Add(Hud.Text(r.about, "vs-about"));
             if (r.kind == RenovationKind.Electricity && Renovation.PowerNote() is { } note) text.Add(Hud.Text(note, "vs-warn"));
 
@@ -170,8 +170,8 @@ namespace Casino.Tycoon
             var (appeal, comfort) = works.Gives(r);
             string gain = string.Join(" ", new[]
             {
-                appeal != 0 ? $"Appeal {Signed(appeal)}" : null,
-                comfort != 0 ? $"Comfort {Signed(comfort)}" : null
+                appeal != 0 ? $"Appeal {Signed(appeal)}{AtLimit(Mod.Appeal)}" : null,
+                comfort != 0 ? $"Comfort {Signed(comfort)}{AtLimit(Mod.Comfort)}" : null
             }.Where(s => s != null));
             if (gain.Length > 0) row.Add(Hud.Text(gain, "vs-gain"));
             TycoonHud.Box("vs-spacer", row);
@@ -201,7 +201,7 @@ namespace Casino.Tycoon
             if (G.Find<Costs>()?.PowerOf(d) is > 0 and var cost) Line($"Running cost: {Lang.Money(cost)} a night", "vs-cost");
             if (Effects(d) is { Length: > 0 } adds) Line(adds, "vs-adds");
             if (d.type == "safe") Line("Robbers who get away take less of your cash. One safe is enough.", "vs-adds");
-            if (Adds(d, Mod.Comfort) > 0 && Full(Five[1])) Line($"Comfort is at its limit of {NightNumbers.ComfortCeiling}. More adds nothing.", "vs-cost");
+            if (Adds(d, Mod.Comfort) > 0 && Full(Five[1])) Line($"Comfort is at its limit of {NightNumbers.ComfortCeiling(G.Venue.tier)}. More adds nothing.", "vs-cost");
             if (Zones.Note(G, d) is { } where) Line(where, Zones.Wasted(G, d) ? "vs-cost" : "vs-adds");
         }
 
