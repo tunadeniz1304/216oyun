@@ -13,7 +13,7 @@ namespace Casino.Tycoon
 
         public override void BuildUI(TycoonHud hud)
         {
-            hud.MenuButton(Ico.Wrench, "Venue", () => hud.Window("Venue", p =>
+            hud.MenuButton(Ico.Venue, "Venue", () => hud.Window("Venue", p =>
             {
                 look = false;
                 Tabs(p[0]);

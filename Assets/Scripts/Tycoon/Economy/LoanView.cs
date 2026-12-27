@@ -27,7 +27,7 @@ namespace Casino.Tycoon
             v.debt = debt;
             v.game = game;
             debt.view = v;
-            hud.MenuButton(Ico.Coin, Title, v.Open);
+            hud.MenuButton(Ico.Bank, Title, v.Open);
         }
 
         static string Name(Lender l) => l == Lender.Bank ? "Bank" : "Rıza";

@@ -379,6 +379,25 @@ Dengeli bot, zorluk başına 100 oyun, aynı tohumlar 0-99, #696'nın son sayıl
 
 2. mekâna üçünde de aşağı yukarı aynı gecede geçiliyor: zorluk asıl kulüpten sonra hissediliyor.
 
+## Önce ve sonra: orta ve son oyun (#743)
+
+Bot başına 30 oyun (tohum 0-29), normal zorluk. Yeni sabit geceler, zayıflayan afiş ve birinciliği savunan sahil rakibi birlikte ölçüldü.
+
+| | Dengeli | Borçsuz temkinli | Açgözlü |
+| --- | --- | --- | --- |
+| Şehrin bir numarası olan | %97 → %83 | %50 → %30 | %23 → %20 |
+| Birinci olduğu ortanca gece | 35 → **42** | 42 → 56 | 56 → 56 |
+| Kumarhaneye geçtiği ortanca gece | 31 → 31 | 37 → 37 | geçen %27 → %20 |
+| Baskınla biten | %3 → %3 | %27 → %13 | %33 → %27 |
+| Kumarhanede gecelik kâr | $15.598 → $17.172 | $6.046 → $4.415 | $19.481 → $20.399 |
+| Son kasa, ortanca | $142.944 → $236.998 | $38.738 → $41.240 | $159.263 → $181.290 |
+| Oyun başına bayram (9.4) | 1,9 → 3,9 | 1,7 → 3,8 | 1,4 → 3,3 |
+
+- **Yarış uzadı:** dengeli oyuncu birinciliği taşındıktan 4 gece sonra alıyordu, şimdi 11 gece sürüyor.
+- **Bedeli:** temkinli oyuncunun üçte ikisinden fazlası birinci olamadan bitirir ("Stay first" %40 → %10). Bitirme oranı ise arttı.
+- **Çözülmeyenler:** dengeli botun son kasası küçülmedi, büyüdü. 6.4 kartı botlarda hâlâ çok seyrek (%0-3): kart ikramiyeyle kasanın dar olmasını aynı anda ister, bot kasasını dar bırakmaz.
+- 30 oyunda yüzdeler ±9 puana kadar oynar. Quiet street'in yeni ısı sayısı bu turda botla ölçülmedi.
+
 ## Borçsuz temkinli oyuncu ve bot ölçümü (#562)
 
 **Ölçülen sürüm:** `d059256` üstüne #562 ayarı (25 Aralık 2026), bot başına 100 oyun, aynı tohumlar 0-99. "Önce" [#543](https://github.com/tunadeniz1304/216oyun/issues/543) geç hedefler/gala ve [#547](https://github.com/tunadeniz1304/216oyun/issues/547) oda/personel/ceza ölçeğinden sonra, #562 ayarından önceki ölçümdür. Aşağıdaki #500 ve daha eski bölümler önceki ölçümlerdir.

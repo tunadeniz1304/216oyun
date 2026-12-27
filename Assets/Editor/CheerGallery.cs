@@ -39,7 +39,9 @@ namespace Casino.EditorTools
 
             for (var e = Film("machine", p => p.data.type == "slot", false); e.MoveNext();) yield return e.Current;
             for (var e = Film("table", p => HouseEdge.NeedsDealer(p.data.type), true); e.MoveNext();) yield return e.Current;
+            for (var e = Lights(); e.MoveNext();) yield return e.Current;
             G.SkipNight(); yield return 5;
+            Check(!WinGlow.On, "gece bitti, altın ışık kaldı");
             Check(WinSpark.Shown == 0, "gece bitti, parıltı kaldı");
         }
 
@@ -69,22 +71,44 @@ namespace Casino.EditorTools
             Debug.Log($"SEVİNÇ {name}: {(real ? "gerçek" : "deneme")}, {item.data.type}, üst {item.built.height * item.data.scale:0.00} m, bakan {watching.Count}: " +
                 string.Join(", ", watching.Select(a => $"{a.role} {(a.seat?.item == item ? "aynı masa" : a.StateName)} {(a.Pos2 - winner.Pos2).magnitude:0.0} m")));
             if (real) Check(!(item.Ball?.Spinning ?? false) && (item.Bets?.Toss == null || item.Bets.Toss.Landed), name + ": sonuç görünmeden sevindiler");
+            Check(WinGlow.On && WinGlow.Table == item, name + ": altın ışık kazananın masasında değil");
             if (dealer) Check(watching.Any(a => a.role == Role.Dealer), name + ": krupiye bakmıyor");
 
             Hud.I.SetSpeed(1);
-            float start = G.Clock, joy = 0, before = G.Clock; int shot = 0; var looked = new HashSet<Agent>();
+            float start = G.Clock, joy = 0, before = G.Clock, lit = 0; bool dark = false; int shot = 0; var looked = new HashSet<Agent>();
             while (G.Clock < start + 4 && G.Phase == Phase.Night)
             {
                 if (shot < 10 && G.Clock >= start + shot * .3f) Shot($"{name}_{shot++}");
                 yield return 1;
                 if (winner && winner.body.act == Act.Cheer) joy += G.Clock - before;
+                if (!dark && WinGlow.On && WinGlow.Table == item) lit = G.Clock - start; else dark = true; // sonraki kazancın ışığı sayılmaz
                 before = G.Clock;
                 foreach (var a in watching) if (a && Off(a, winner) < 35) looked.Add(a);
             }
-            Debug.Log($"SEVİNÇ {name}: sevinç {joy:0.0} sn, kazanana dönen {looked.Count}/{watching.Count}");
+            Check(lit is > .7f and < 1.4f, $"{name}: altın ışık {lit:0.0} saniye");
+            Debug.Log($"SEVİNÇ {name}: ışık {lit:0.0} sn, sevinç {joy:0.0} sn, kazanana dönen {looked.Count}/{watching.Count}");
             Check(joy is > 1.8f and < 3.4f, $"{name}: sevinç {joy:0.0} saniye");
             Check(looked.Count(a => a.role == Role.Guest) >= 2, $"{name}: yalnız {looked.Count} kişi baktı");
             Check(watching.All(a => !a || !a.Glancing || a == winner || Cheer.Watching.Contains(a)), name + ": dört saniye sonra hâlâ bakıyorlar");
+        }
+
+        /// Her çeşit masada ve makinede ışığın en parlak anı, bir de yanıp sönme azaltılmışken (#819).
+        static IEnumerator Lights()
+        {
+            Hud.I.SetSpeed(0);
+            foreach (var (name, type, calm) in new[] { ("roulette", "roulette", false), ("roulette_calm", "roulette", true), ("blackjack", "blackjack", false), ("poker", "poker", false), ("hilo", "hilo", false), ("barbut", "barbut", false), ("fortune", "fortune", false), ("slot", "slot", false), ("rocket", "rocket", false) })
+            {
+                var item = W.items.Values.FirstOrDefault(p => p.data.type == type); if (!item) continue;
+                var seats = item.seats.Where(s => s.spec.kind is SeatKind.Table or SeatKind.Slot).ToList();
+                bool was = Settings.FewerFlashes; Settings.FewerFlashes = calm;
+                WinSpark.HideAll(); IsoCamera.I.target = new Vector3(item.Footprint.c.x, 0, item.Footprint.c.y); IsoCamera.I.size = 3; yield return 40;
+                Check(WinGlow.Show(seats[seats.Count / 2]), name + ": ışık yanmadı");
+                Check(!WinGlow.Show(seats[0]), name + ": ikinci ışık birincinin üstüne bindi");
+                WinGlow.Now.Step(WinGlow.Open + .05f); yield return 3;
+                Shot("glow_" + name);
+                Settings.FewerFlashes = was; WinSpark.HideAll();
+            }
+            Hud.I.SetSpeed(1);
         }
 
         /// Başın yönü kazanandan kaç derece sapıyor?

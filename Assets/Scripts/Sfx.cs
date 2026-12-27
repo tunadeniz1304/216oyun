@@ -41,7 +41,7 @@ namespace Casino
         static Sfx()
         {
             void Are(SoundPart p, string names) { foreach (var n in names.Split(' ')) parts[n] = p; }
-            Are(SoundPart.Tables, "card deal flip show gather dice rattle wheel clack chips slot beep mine rocket jackpot chip cash win pay count cheerup");
+            Are(SoundPart.Tables, "card deal flip show gather dice rattle wheel hop clack chips slot beep mine rocket jackpot chip cash win pay count cheerup");
             Are(SoundPart.Crowd, "glass entry door hiccup queue litter sit stand leave cabin flush tap piano mic murmur sweep wrench shaker pour tea tray papers phone notes tussle hinge sigh clap walk step vinyl cheer engine talk vip");
             Are(SoundPart.Warnings, "no siren whistle alarm radio halt ring broken wobble water shady fight knock pound shutter ask drawer psst scuffle toolbox coins pen patrol page hotelbell tear");
         }
