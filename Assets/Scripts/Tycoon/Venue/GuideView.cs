@@ -370,7 +370,7 @@ namespace Casino.Tycoon
         // ---------- yerleşim ----------
         /// Cümlenin gösterilen yere göre yanı.
         public enum Side { Up, Right, Left, Down }
-        const float ArrowLong = 62, ArrowShort = 42, ArrowWide = 56, Edge = 14, Gap = 5;
+        const float ArrowLong = 62, ArrowShort = 34, ArrowWide = 56, Edge = 14, Gap = 5;
 
         void Point()
         {
@@ -535,6 +535,7 @@ namespace Casino.Tycoon
                 foreach (float reach in Reaches)
                 {
                     bool upright = side is Side.Up or Side.Down;
+                    if (upright && reach < ArrowLong) continue; // üstte ve altta kısalmak cümleyi yalnız başka düğmenin üstüne indirir
                     var p = new Vector2(Mathf.Lerp(target.xMin, target.xMax, upright ? along : side == Side.Right ? 1 : 0), Mathf.Lerp(target.yMin, target.yMax, upright ? side == Side.Down ? 1 : 0 : along));
                     var stem = side switch
                     {
@@ -557,7 +558,7 @@ namespace Casino.Tycoon
                     slip = Mathf.Clamp(slip, -loose - slide * loose, loose - slide * loose);
                     if (upright) box.x += slip; else box.y += slip;
 
-                    float cost = (along == .5f ? 0 : 40) + (int)side * 10 + Mathf.Abs(slide) * 60 + (reach < ArrowLong ? 150 : 0);
+                    float cost = (along == .5f ? 0 : 40) + (int)side * 10 + Mathf.Abs(slide) * 60 + (reach < ArrowLong ? 5000 : 0);
                     for (int i = 0; i < keep.Count; i++) cost += (Common(keep[i], box) + Common(keep[i], stem) * 3) * (weights?[i] ?? 1);
                     cost += Common(target, box) * 1000 + (box.width * box.height - Common(screen, box)) * 100 + (stem.width * stem.height - Common(screen, stem)) * 100;
                     if (cost >= least) continue;

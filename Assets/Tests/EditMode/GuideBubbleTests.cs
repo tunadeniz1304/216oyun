@@ -37,8 +37,8 @@ namespace Casino.Tests
         /// İşe alma: "Hire" düğmesinin üstünde adayın yazıları, altında solda boş yer, sağda başka düğmeler var.
         [Test] public void The_bubble_slides_aside_to_leave_the_candidate_readable()
         {
-            var hire = new Rect(530, 755, 180, 40); var size = new Vector2(362, 62); var screen = new Rect(0, 0, 1920, 1080);
-            var keep = new[] { new Rect(470, 510, 300, 240), new Rect(790, 510, 330, 350), new Rect(742, 872, 200, 44) };
+            var hire = new Rect(300, 755, 180, 40); var size = new Vector2(362, 62); var screen = new Rect(0, 0, 1920, 1080);
+            var keep = new[] { new Rect(240, 510, 300, 240), new Rect(560, 510, 330, 350), new Rect(512, 872, 200, 44) };
             var (side, say, arrow) = GuideView.Fit(hire, size, screen, keep, new[] { 10, 10, 10 });
             Assert.AreEqual(GuideView.Side.Down, side);
             foreach (var k in keep) Assert.IsFalse(say.Overlaps(k) || arrow.Overlaps(k), $"{say} {arrow} {k}");
