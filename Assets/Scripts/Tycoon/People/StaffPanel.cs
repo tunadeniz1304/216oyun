@@ -44,7 +44,7 @@ namespace Casino.Tycoon
         public override void BuildUI(TycoonHud h)
         {
             hud = h;
-            h.MenuButton(Ico.People, "Staff", () => Open(false));
+            h.MenuButton(Ico.Cap, "Staff", () => Open(false));
             Hook(S);
         }
 

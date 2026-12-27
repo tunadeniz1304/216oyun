@@ -286,29 +286,36 @@ namespace Casino.Tycoon
         public const float Sea = 130;
         public static void Water(MeshKit k) => k.Box(V(0, Waterline - .2f, 0), V(Sea * 2, .4f, Sea * 2), Pal.Teal, 0);
 
-        /// Suyun dalgaları; set 0-2, her biri ayrı süzülür.
+        /// Suyun dalgaları; set 0-2. Her takım WaveSpan boyunca uzanır ve yan yana iki kez konur: akarken başa sardığı görünmez.
+        public const float WaveSpan = 120;
         public static void Waves(MeshKit k, int set)
         {
             var dice = new System.Random(40 + set);
             for (int i = 0; i < 80; i++)
             {
-                float x = Lerp(-60, 60, (float)dice.NextDouble()), z = Lerp(-60, 60, (i + (float)dice.NextDouble()) / 80), l = .9f + (float)dice.NextDouble() * 1.7f;
-                if (Abs(z) < Beam + 1.6f && x > Bow - 2 && x < Stern + 2) continue;
+                float x = Lerp(-WaveSpan / 2, WaveSpan / 2, (float)dice.NextDouble()), z = Lerp(-60, 60, (i + (float)dice.NextDouble()) / 80), l = .9f + (float)dice.NextDouble() * 1.7f;
                 SurroundingShapes.Crest(k, V(x, Waterline + .008f, z), l, .09f, Pal.MirrorBlue);
             }
         }
 
-        /// Geminin suda bıraktığı köpük: gövdenin çevresi, burundan açılan iki dalga, çarkların ve kıçın izi.
+        /// Gövdenin çevresindeki köpük, gemi dururken de vardır.
         public static void Foam(MeshKit k)
         {
             const float y = Waterline + .012f;
             k.Loft(Outline(), new[] { new Vector2(.14f, y), new(-.5f, y + .004f) }, Pal.White, false, false);
+        }
+
+        /// Yol alırken bıraktığı iz: burundan açılan iki dalga, çarkların ve kıçın ardı. part 0-2: gemi hızlandıkça uzar.
+        public const int WakeParts = 3;
+        public static void Wake(MeshKit k, int part)
+        {
+            const float y = Waterline + .013f;
             foreach (int e in new[] { -1, 1 })
             {
-                for (int i = 0; i < 9; i++) { float t = i / 8f; k.Push(V(Lerp(Bow + .6f, 1, t), y, e * Lerp(1.1f, Beam + 3.4f, t)), e * 24); SurroundingShapes.Crest(k, Vector3.zero, 1.9f, .2f * (1 - t * .55f), Pal.White); k.Pop(); }
-                for (int i = 0; i < 12; i++) SurroundingShapes.Crest(k, V(WheelX + 1.6f + i * .95f, y, e * (WheelZ + (i % 3 - 1) * .3f)), 1.3f - i * .06f, .2f - i * .012f, Pal.White);
+                for (int i = part * 3; i < part * 3 + 3; i++) { float t = i / 8f; k.Push(V(Lerp(Bow + .6f, 1, t), y, e * Lerp(1.1f, Beam + 3.4f, t)), e * 24); SurroundingShapes.Crest(k, Vector3.zero, 1.9f, .2f * (1 - t * .55f), Pal.White); k.Pop(); }
+                for (int i = part * 4; i < part * 4 + 4; i++) SurroundingShapes.Crest(k, V(WheelX + 1.6f + i * .95f, y, e * (WheelZ + (i % 3 - 1) * .3f)), 1.3f - i * .06f, .2f - i * .012f, Pal.White);
             }
-            for (int i = 0; i < 14; i++) SurroundingShapes.Crest(k, V(Stern + .7f + i * .8f, y, (i % 5 - 2) * .8f), 1.5f, .18f - i * .009f, Pal.White);
+            for (int i = part * 5; i < Min(14, part * 5 + 5); i++) SurroundingShapes.Crest(k, V(Stern + .7f + i * .8f, y, (i % 5 - 2) * .8f), 1.5f, .18f - i * .009f, Pal.White);
         }
 
         /// Gece suya vuran lamba ışıkları.

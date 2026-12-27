@@ -29,6 +29,16 @@ namespace Casino.Tycoon
         public (string head, string text)[] runs;
     }
 
+    /// Gazetenin köşesindeki "Tonight" satırı ve o geceye etkisi (#841). Çarpan 1: dokunmaz.
+    public sealed class TonightNews
+    {
+        public string key, text;
+        public float guests = 1, drinks = 1, robbery = 1;
+        /// pull: bu tipin gelenler içindeki ağırlığı.
+        public GuestType who;
+        public float pull = 1;
+    }
+
     public static class NewsTexts
     {
         public const string Masthead = "THE HARBOR HERALD";
@@ -139,6 +149,26 @@ namespace Casino.Tycoon
                 ("{rival} takes a note from {venue}", "“A palace may learn from a small house, so we now play by their rule,” says the boss of {rival}."),
                 ("A house rule moves uptown", "“One rule at {venue} is worth keeping, and we shall keep it better,” says the boss of {rival}.")),
         };
+
+        // ---------- bu gece (#841) ----------
+        public const string Vault = "vault";
+
+        public static readonly TonightNews[] Tonights =
+        {
+            new() { key = "payday", text = "Dock workers got paid today.", guests = 1.12f },
+            new() { key = "boats", text = "The fishing boats are back.", guests = 1.05f, who = GuestType.Local, pull = 1.4f },
+            new() { key = "ship", text = "A cruise ship docked this morning.", guests = 1.05f, who = GuestType.Tourist, pull = 1.4f },
+            new() { key = "fog", text = "Thick fog is rolling into the harbor.", guests = .9f },
+            new() { key = "market", text = "It is market day on the quay.", who = GuestType.Local, pull = 1.5f },
+            new() { key = "cold", text = "A cold wind is coming off the water.", drinks = 1.15f },
+            new() { key = "sailors", text = "Sailors are ashore tonight.", drinks = 1.08f, who = GuestType.Gambler, pull = 1.3f },
+            new() { key = "cranes", text = "The crane crews stopped work early.", guests = 1.05f, who = GuestType.Gambler, pull = 1.3f },
+            new() { key = "rent", text = "Rent is due along the docks.", guests = .9f },
+            // soygun ipucu: hep doğrudur, soygunu kesinleştirmez
+            new() { key = Vault, text = "Someone asked about your vault. A robbery is more likely.", robbery = 2 },
+        };
+
+        public static TonightNews TonightOf(string key) => Array.Find(Tonights, t => t.key == key);
 
         /// Böyle bir haber yoksa null.
         public static NewsStory Of(string key) => Array.Find(All, s => s.key == key) ?? Array.Find(Visits, s => s.key == key);
