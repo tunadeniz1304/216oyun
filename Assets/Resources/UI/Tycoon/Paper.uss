@@ -10,6 +10,9 @@
 .np-photo { height: 390px; background-color: #D9CFB8; border-width: 1px; border-color: #2A2622; -unity-background-scale-mode: scale-and-crop; -unity-background-image-tint-color: #F0DDB4; }
 .np-dots { flex-grow: 1; background-image: resource("UI/Tycoon/PrintDots"); background-repeat: repeat repeat; background-size: 64px 64px; }
 .np-text { font-size: 22px; margin: 14px 0 0 0; padding: 0; white-space: normal; }
+.np-tonight { flex-direction: row; align-items: center; margin: 14px 0 0 0; padding: 8px 2px 0 2px; border-top-width: 2px; border-color: #2A2622; }
+.np-tonight-name { -unity-font-definition: resource("UI/Bitter-Bold"); font-size: 20px; margin: 0 14px 0 0; padding: 0; color: #A8281F; }
+.np-tonight-text { flex-shrink: 1; font-size: 20px; margin: 0; padding: 0; white-space: normal; }
 .btn.np-next { align-self: center; margin: 18px 0 0 0; padding: 10px 44px; background-color: #2A2622; border-color: #2A2622; border-bottom-color: #000000; }
 .btn.np-next:hover { background-color: #433C35; }
 .np-next .hint-text { font-size: 19px; margin: 0; padding: 0; color: #F5EFDF; }

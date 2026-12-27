@@ -36,6 +36,9 @@
 .he-large .move-list { min-height: 60px; }
 .he-large .move-window .side-title { flex-shrink: 0; }
 
+/* gazete: iki satırlı başlık ve "Tonight" köşesiyle de ekrana sığar (#841) */
+.he-large .np-photo { height: 240px; }
+
 /* kapı düğmesi hedef panelinin yanında: gider satırı uzayınca alt satıra geçer */
 .he-large .he-actions .open { max-width: 400px; padding-top: 3px; padding-bottom: 3px; }
 .he-large .he-actions .open-text { flex-shrink: 1; }
