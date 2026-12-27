@@ -263,7 +263,9 @@ namespace Casino.Tycoon
                 float chance = Chance(d);
                 if (chance <= 0) continue;
                 var dice = G.Dice("wear" + d.id);
-                if (dice.NextDouble() < chance) planned.Add((Mathf.Lerp(WearNumbers.From, WearNumbers.Until, (float)dice.NextDouble()), d.id, d.wear));
+                double pick = dice.NextDouble();
+                float at = Mathf.Lerp(WearNumbers.From, WearNumbers.Until, (float)dice.NextDouble());
+                if (pick < Fatigue.Odds(chance, at)) planned.Add((at, d.id, d.wear));
             }
             planned.Sort((a, b) => a.at.CompareTo(b.at));
         }

@@ -126,13 +126,31 @@ namespace Casino
                 case Role.Singer: StaffSinger(ref o, cyc); break;
                 case Role.Pianist: StaffPianist(ref o, cyc); break;
             }
+            if (look.role.IsStaff() && !Police && Tycoon.Fatigue.On) StaffTired(ref o, cyc); else Yawning = false;
+        }
+
+        bool Police => look.figure != null && (look.figure.StartsWith("police_") || look.Has(Gear.Badge));
+        /// Esniyor mu (testler ve galeri)?
+        public bool Yawning { get; private set; }
+
+        /// Yorgunluk (#850): omuzlar düşer, arada esner. Eli boşsa ağzını eliyle kapatır.
+        void StaffTired(ref Pose o, float cyc)
+        {
+            o.torso.x += 4f; o.head.x += 7f;
+            float k = SmoothStep(0, 1, Bump(Repeat(cyc + seed * 5.7f, 12f), 0f, .7f, 2.4f, 3.2f));
+            Yawning = k > .5f;
+            if (k <= 0f || act is Act.Fight or Act.Fix or Act.Sing or Act.Piano) return;
+            o.head.x -= 24f * k; o.torso.x -= 7f * k;
+            if (act is not (Act.Idle or Act.Look or Act.Post) || look.role is Role.Janitor or Role.Technician) return;
+            Reach(ref o, true, StaffHeadPoint(o, new Vector3(.015f, .07f, .17f)), k);
+            askR = HandShape.Relaxed;
         }
 
         // ---------- güvenlik ----------
         void StaffGuard(ref Pose o, float cyc)
         {
             if (act is not (Act.Idle or Act.Look or Act.Post)) return;
-            bool police = look.figure != null && (look.figure.StartsWith("police_") || look.Has(Gear.Badge));
+            bool police = Police;
             if (police)
             {
                 // polis: eller kemerde

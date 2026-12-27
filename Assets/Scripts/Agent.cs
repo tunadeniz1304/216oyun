@@ -31,7 +31,7 @@ namespace Casino
         /// Oyun açılırken yürümeden doğrudan yerine geçer.
         public void StartAt(Seat s) { seat = s; s.user = this; SetUseAct(); st = St.Use; timer = role == Role.Guest ? Random.Range(6f, 40f) : float.MaxValue; cheer = Random.Range(6f, 20f); transform.position = s.Pos; pos = new Vector2(s.Pos.x, s.Pos.z); if (C) C.Moved(this); }
 
-        float MaxSpeed => World.I.data.people.speed * speed * (role == Role.Guard ? .8f : role == Role.Waiter ? 1.15f : 1) * hurry;
+        float MaxSpeed => World.I.data.people.speed * speed * (role == Role.Guard ? .8f : role == Role.Waiter ? 1.15f : 1) * hurry * (worker != null && Tycoon.Fatigue.On ? Tycoon.Fatigue.Walk : 1);
 
         void Update() => Step(Sim.Dt);
         /// Bir kare. Testler zamanı buradan ilerletir.

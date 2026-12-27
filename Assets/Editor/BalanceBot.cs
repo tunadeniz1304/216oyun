@@ -106,6 +106,8 @@ namespace Casino.EditorTools
         public static string Boat;
         /// Evin tarzı hep bu olur ("high", "full", "back"); null: huyuna göre seçer.
         public static string Way;
+        /// 2. mekândan sonra kasada kaç kasiyer dursun (#850)? 0: bot kasiyer tutmaz.
+        public static int Tellers;
         /// Oyunun zorluğu.
         public Level level = Level.Harbor;
 
@@ -500,6 +502,7 @@ namespace Casino.EditorTools
             if (style.cleaner && !staff.Has(Role.Janitor)) Hire(Role.Janitor);
             if (Hall.items.Exists(d => d.type == "bar") && !style.random && !staff.Has(Role.Waiter)) Hire(Role.Waiter);
             BarStaff();
+            if (Tellers > 0 && (Hall.items.Exists(Staff.IsDesk) || Put(Catalog.Get("cashier").NewData()))) while (staff.Count(Role.Cashier) < Tellers && Hire(Role.Cashier) != null) { }
             if (style.guards > 1) { if (!staff.Has(Role.Doorman)) Hire(Role.Doorman); if (!staff.Has(Role.Accountant)) Hire(Role.Accountant); }
         }
 

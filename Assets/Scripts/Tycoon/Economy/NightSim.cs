@@ -10,6 +10,8 @@ namespace Casino.Tycoon
         public int seed, guests, tier = 1; public float trust = 50, comfort; /* müşterinin hissettiği konfor, mekânın sınırına kadar */ public float FeltComfort => Math.Min(comfort, NightNumbers.ComfortCeiling(tier)); public List<GameTable> tables = new();
         /// Tezgâh ve barmen hazır mı? Garson satışı katlar.
         public bool bar; public float drinkTimes = 1;
+        /// Gişe başındaki kasiyerlerin yeteneği (PayLine).
+        public List<int> tellers = new();
         /// VIP odaya gelen zengin müşteriler, guests'in üstüne.
         public int vips, capacity;
         /// Bu gece salonda dolaşan fedailer: fedaiden çekinen müşteri daha az kalır (GuestMind).
@@ -108,7 +110,7 @@ namespace Casino.Tycoon
 
         public NightSim(NightPlan plan)
         {
-            Plan = plan; dice = new Random(plan.seed); float last = Tuning.NightLength * NightNumbers.ArriveUntil, pocket = NightNumbers.Pocket(plan.tier, plan.trust);
+            Plan = plan; Line = new PayLine(plan.tellers); dice = new Random(plan.seed); float last = Tuning.NightLength * NightNumbers.ArriveUntil, pocket = NightNumbers.Pocket(plan.tier, plan.trust);
             bool officer = false;
             for (int i = 0; i < plan.guests; i++)
             {
@@ -224,7 +226,9 @@ namespace Casino.Tycoon
         }
 
         static void Stand(Guest g) { g.table?.players.Remove(g); g.table = null; }
-        void Go(Guest g, Leave why) { Stand(g); g.why = why; if (why == Leave.NoSeat) g.mood = NightNumbers.MoodNoSeat; Inside.Remove(g); Left?.Invoke(g); }
+        /// Kasadaki sıra. Balina sıraya girmez, parası ayağına gelir.
+        public PayLine Line { get; }
+        void Go(Guest g, Leave why) { Stand(g); g.why = why; if (why == Leave.NoSeat) g.mood = NightNumbers.MoodNoSeat; if (why == Leave.Done && g.hands > 0 && g.wallet > 0 && g.kind != GuestType.Whale) g.mood = Math.Max(0, g.mood - Line.Join(Time)); Inside.Remove(g); Left?.Invoke(g); }
 
         /// Olaylar için: gece ortasında peş peşe giren müşteriler, ilki hemen. Kendi zarları vardır: gelecek olanları değiştirmez.
         public List<Guest> Bring(GuestType kind, int count, bool vip = false, float gap = .5f)
