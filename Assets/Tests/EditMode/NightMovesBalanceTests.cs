@@ -23,7 +23,10 @@ namespace Casino.Tests
 
         void Start(int tier = 1, int night = 2, int tables = 2, bool withBar = false, params GameSystem[] extra)
         {
-            var list = new List<GameSystem> { shift = new NightShift(), moves = new NightMoves(), poster = new NightPoster() };
+            shift = new NightShift();
+            moves = new NightMoves();
+            poster = new NightPoster();
+            var list = new List<GameSystem> { shift, moves, poster };
             list.AddRange(extra);
             g = Make.Map(list.ToArray());
             g.MoveIn(Make.Room(tier), 0);
