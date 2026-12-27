@@ -31,16 +31,17 @@ namespace Casino.EditorTools
                 Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed()); Hud.I.SetSpeed(1); IsoCamera.I.Frame();
                 while (G.Clock < 35 && G.Phase == Phase.Night) yield return 1;
 
-                int most = 0, texts = 0;
+                int most = 0, texts = 0; var seen = new System.Collections.Generic.HashSet<string>();
                 for (int i = 0; i < 300 && G.Phase == Phase.Night; i++)
                 {
-                    int now = Count("bubble", true); most = Mathf.Max(most, now); texts = Mathf.Max(texts, Count("gain", true) + Count("gain", false));
+                    int now = Count("bubble", true); most = Mathf.Max(most, now); var gains = Root.Query<Label>(className: "gain").ToList(); texts = Mathf.Max(texts, gains.Count); foreach (var l in gains) { seen.Add(l.text); Check(l.ClassListContains("he-gain"), l.text + ": koyu kenarlığı yok"); }
                     Check(now <= 2 * (World.I.data.rooms.Count + 1), $"{now} içki balonu"); // eskiyen ile yenisi bir an yan yana durur
                     if (i % 100 == 50) Shot($"calm_{tier}_{i / 100}");
                     yield return 1;
                 }
-                Debug.Log($"SAKIN mekân {tier}: en çok {most} içki balonu, {texts} para yazısı");
-                Check(texts > 0, "hiç para yazısı çıkmadı");
+                Debug.Log($"SAKIN mekân {tier}: en çok {most} içki balonu, {texts} para yazısı: {string.Join(" ", seen)}");
+                Check(seen.All(t => Mathf.Abs(float.Parse(new string(t.Where(char.IsDigit).ToArray()))) >= FloorSigns.RoutineGain), "küçük tutar yazıldı");
+                if (tier == 3) Check(texts > 0, "hiç para yazısı çıkmadı");
 
                 var dev = Object.FindAnyObjectByType<DevMenu>();
                 dev.Toggle(); yield return 6;
