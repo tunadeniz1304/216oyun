@@ -14,6 +14,7 @@ namespace Casino.Tycoon
         {
             // müşteri
             ["sit"] = (2.2f, 1, .24f), ["stand"] = (2.2f, 1, .22f), ["leave"] = (2.4f, .6f, .5f),
+            ["walk"] = (1.8f, 1.4f, .24f), // sakin salonda yürüyen müşterinin ayak sesi
             ["entry"] = (2, .6f, .5f), ["hinge"] = (3, 1, .4f), ["pay"] = (3, 1, .5f), // eşikten giren, açılan kanat, kasadan parasını alan (#610)
             ["cheerup"] = (7, 5, .3f), ["sigh"] = (8, 5, .34f), // küçük kazanç ve kayıp: kalabalıkta her elde değil, arada bir
             ["cabin"] = (1.6f, 0, .4f), ["flush"] = (5, 2, .4f), ["tap"] = (4, 2, .34f),
@@ -38,11 +39,16 @@ namespace Casino.Tycoon
         public const float Patience = .5f;
         /// Çıkan müşteri kapıya bu kadar yaklaşınca kapı sesi gelir.
         const float AtDoor = .4f;
+        /// Bu müşteri sayısının altında sakin salonda yürüme sesi duyulur.
+        public const int QuietCrowd = 10;
+        /// Yürüme sesi yalnız kameraya bu kadar yakınken duyulur.
+        public const float WalkNear = .45f;
+        const float Stride = .55f;
         /// Akor her seferinde bunlardan biri kadar kayar; sırası zar, ezgi çıkmaz.
         static readonly float[] chords = { 1, .891f, 1.122f, .749f };
 
         /// Bir insanın son bakıştaki hâli.
-        class Seen { public bool used, left, washed, outside, reading, phoning; public Gesture gesture; public SeatKind kind; public float height; public int glasses, mix; }
+        class Seen { public bool used, left, washed, outside, reading, phoning; public Gesture gesture; public SeatKind kind; public float height; public int glasses, mix; public Vector3 at; public float walked; }
         readonly Dictionary<Agent, Seen> seen = new();
         readonly List<Agent> gone = new();
         /// Bu karede duyulmak isteyenler: her ses için kameraya en yakın olan.
@@ -86,15 +92,17 @@ namespace Casino.Tycoon
             asked.Clear();
             foreach (var (sound, w) in late) if (w.until >= now) asked[sound] = (w.at, near(w.at), true);
             var toilet = Rooms.Area(RoomKind.Toilet);
+            bool calm = crowd.Count(Role.Guest) < QuietCrowd;
             if (opened != DoorLeaves.Openings) { opened = DoorLeaves.Openings; Ask("hinge", new Vector3(crowd.DoorInside.x, 0, crowd.DoorInside.y), true); }
             foreach (var a in crowd.all)
             {
                 if (!a) continue;
-                if (!seen.TryGetValue(a, out var s)) seen[a] = s = new Seen { used = a.Using, left = a.wantsOut && AtTheDoor(a), glasses = a.body.TrayGlasses, outside = Outside(a), gesture = a.body.Doing };
+                if (!seen.TryGetValue(a, out var s)) seen[a] = s = new Seen { used = a.Using, left = a.wantsOut && AtTheDoor(a), glasses = a.body.TrayGlasses, outside = Outside(a), gesture = a.body.Doing, at = a.transform.position };
                 if (a.worker == null) Guest(a, s, toilet);
                 else Work(a, s);
                 (s.used, s.gesture) = (a.Using, a.body.Doing);
                 if (s.used) (s.kind, s.height) = (a.seat.spec.kind, a.seat.spec.height);
+                Walk(a, s, calm);
             }
             Dance(g, crowd);
             if (Ready("murmur", now) && Rooms.Area(RoomKind.Stage) is { } stage && g.Find<RoomVisits>()?.Watching > 1) Ask("murmur", new Vector3(stage.center.x, 0, stage.center.y), false);
@@ -149,6 +157,23 @@ namespace Casino.Tycoon
             bool washing = toilet is { } r && r.Contains(a.Pos) && !a.Using && a.seat == null && a.body.act != Act.Walk && AtSink(a.Pos);
             if (washing && !s.washed) Ask("tap", at, true);
             s.washed = washing;
+        }
+
+        /// Yürüyen müşterinin ayak sesi: sakin salonda, kameraya yakınken ve her adımda bir kere.
+        void Walk(Agent a, Seen s, bool calm)
+        {
+            var pos = a.transform.position;
+            float step = Vector3.Distance(pos, s.at);
+            s.at = pos;
+            if (Outside(a) || a.Using || a.body.act is not (Act.Walk or Act.Serve) || step <= .002f || step >= 2f || (a.TryGetComponent(out DanceMove d) && d.Share > .5f))
+            {
+                s.walked = 0;
+                return;
+            }
+            s.walked += step;
+            if (s.walked < Stride) return;
+            s.walked = 0;
+            if (calm && near(pos) >= WalkNear) Ask("walk", pos, false);
         }
 
         /// Lavabonun kabini, yani oturma yeri yoktur.
