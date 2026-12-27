@@ -98,8 +98,8 @@ namespace Casino
 
         /// Sayım masası ve taburesi, sol duvarda. Kiralık kasaların önü açık kalır.
         public static Rect? CountingTable(RoomZone z) { var r = HallPlan.Of(z); return Free(z, Piece.Table, new Rect(r.xMin + .03f, r.yMin + 1.35f, .58f, 1.1f)); }
-        /// Güvenlik kamerasının direği, kapının yanındaki sol köşede.
-        public static Vector2 Camera(RoomZone z) { var r = HallPlan.Of(z); return new Vector2(r.xMin + .07f, r.yMax - .07f); }
+        /// Güvenlik kamerasının duvar sütunu, kapının yanındaki sol köşede duvara yaslı (#733).
+        public static Vector2 Camera(RoomZone z) { var r = HallPlan.Of(z); return new Vector2(r.xMin + .05f, r.yMax - .05f); }
         /// Sayım masasına tepeden bakan güvenlik kamerasının hedef noktası (#691).
         public static Vector2 OverheadCamera(RoomZone z) => CountingTable(z) is { } t ? t.center : HallPlan.Of(z).center;
 

@@ -7,8 +7,10 @@ namespace Casino.Tycoon
     /// Eşya tablosunu dükkâna bağlar: House Edge'de fiyat ve açıldığı mekân ItemStats'tan gelir.
     public class ItemShop : GameSystem
     {
+        /// Ekip kararı (#733): avize ve sarkıt tavan lambası House Edge dükkânından kaldırıldı.
+        public static bool Removed(string key) => key is "chandelier" or "pendant";
         public override float? PriceOf(ItemData d) => ItemStats.Of(d.type) != null ? ItemStats.Price(d) : null;
-        public override int? TierOf(ItemDef d) => ItemStats.Of(d.key)?.venue;
+        public override int? TierOf(ItemDef d) => Removed(d.key) ? 0 : ItemStats.Of(d.key)?.venue;
 
         // ---------- dükkân kartı (#675) ----------
         static int Seats(ItemData d) => Catalog.Build(d).seats.Count(s => s.kind is SeatKind.Table or SeatKind.Slot);
@@ -63,8 +65,15 @@ namespace Casino.Tycoon
         // ---------- deneme ----------
         public override void Dev(DevMenu m)
         {
-            m.Button("Place the new items", () => { if (!GameMode.Building) { Hud.I.Toast("Only by day"); return; } int left = 0; foreach (var def in Catalog.All) if (def.houseEdge && !Gift(def)) left++; if (left > 0) Hud.I.Toast($"No room for {left} of them"); });
+            m.Button("Place the new items", () => { if (!GameMode.Building) { Hud.I.Toast("Only by day"); return; } int left = 0; foreach (var def in Catalog.All) if (def.houseEdge && GameMode.InShop(def) && !Gift(def)) left++; if (left > 0) Hud.I.Toast($"No room for {left} of them"); });
             m.Button("Place a poker table", () => { m.Toggle(); if (TryPoker() is { } why) Hud.I.Toast(why); });
+            m.Button("Flip blackjack felt", () =>
+            {
+                if (!GameMode.Building || !World.I) { Hud.I.Toast("Only by day"); return; }
+                var changed = World.I.data.items.Where(i => i.type == "blackjack").Select(i => { var n = i.Clone(); HouseEdge.SetRule(n, 1 - HouseEdge.RuleOf(i)); return n; }).ToList();
+                if (changed.Count == 0) { Hud.I.Toast("No blackjack tables"); return; }
+                World.I.ReplaceAll(changed);
+            });
             m.Row("Prices here", () => string.Join(", ", HouseEdge.Games.Where(x => ItemStats.Of(x.key) is { } r && r.casino != 1).Select(x => $"{x.name} {Lang.Money(ItemStats.Price(Catalog.Get(x.key).NewData()))}")));
             m.Button("Drop litter", () => Litter.Drop(Random.Range(0, Litter.Kinds))); m.Button("Clean the floor", Litter.Clear);
         }

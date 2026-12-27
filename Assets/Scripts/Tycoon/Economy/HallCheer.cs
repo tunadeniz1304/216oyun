@@ -109,7 +109,12 @@ namespace Casino.Tycoon
             WinSpark.Show(Top(a.seat), a.seat.spec.kind == SeatKind.Slot ? .7f : 1);
             (Winner, Watching) = (a, Watchers(a, item));
             Noticed++;
-            for (int i = 0; i < Watching.Count; i++) Watching[i].Glance(a.transform.position, .15f + i * .14f, Random.Range(2, 2.6f)); // sırayla fark ederler
+            for (int i = 0; i < Watching.Count; i++)
+            {
+                float delay = .15f + i * .14f;
+                Watching[i].Glance(a.transform.position, delay, Random.Range(2, 2.6f));
+                Watching[i].body.JoinCheer(delay);
+            }
             return true;
         }
 
