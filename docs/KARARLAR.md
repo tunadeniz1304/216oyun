@@ -24,7 +24,7 @@
 | 10 | Eski mekân | Müdürle çalışır, gelir getirir |
 | 11 | Rakipler | Baştan sona sıralama ve rekabet, 6 rakip olayı. Aynı müşterileri paylaşırız: biz güçlenince onlar küçülür |
 | 12 | Hedefler | 8 kilometre taşı (aşağıda) |
-| 13 | Odalar | 9 oda türü, 27 Aralık'ta müdür odası eklendi ([271]) |
+| 13 | Odalar | 9 oda türü, 27 Aralık'ta müdür odası eklendi ([269]) |
 | 14 | Tadilat | Tam sistem |
 | 15 | İlk giriş sahnesi | Her mekânda birkaç saniye |
 | 16 | Yeni makineler | Roket, mayın, video poker, 27 Aralık'ta plinko duvarı eklendi ([261]) |
