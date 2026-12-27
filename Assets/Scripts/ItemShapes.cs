@@ -204,6 +204,7 @@ namespace Casino
             {
                 if (d.type == "blackjack") core += "|bj" + Tycoon.HouseEdge.RuleOf(d);
                 else if (d.type is "roulette" or "column") core += "|he";
+                else if (d.type == "bar" && HasBeerTaps) core += "|taps";
             }
             return core + Tycoon.Branding.ItemKey(d);
         }
@@ -593,7 +594,8 @@ namespace Casino
             for (int i = 0; i <= p; i++) k.Box(V((i - p / 2f) * (L - .12f) / p, mid, -.132f), V(.034f, h - .2f, .012f), Palette.Grain(s.B), .004f); // panoların arasında açık çıtalar
             float rest = he ? .3f : .16f; k.Rod(V(-L / 2 + .05f, rest, -.22f), V(L / 2 - .05f, rest, -.22f), .018f, Pal.Gold); for (int i = 0; i <= p; i++) { float x = -L / 2 + .1f + i * (L - .2f) / p; k.Rod(V(x, rest, -.22f), V(x, rest - .03f, -.13f), .012f, Pal.Gold, 6); }
             float on = he ? BarMat(k, L, h) : h; Pal[] bc = { Pal.GreenDark, Pal.Orange, Pal.RedDark, Pal.Teal }; for (int i = 0; i < 3; i++) Bottle(k, -L / 2 + .22f + i * .11f, on, .24f, bc[i], 1, i + 1);
-            k.Cylinder(V(L * .22f, h, .2f), .05f, .02f, Pal.Gold); k.Rod(V(L * .22f, h, .2f), V(L * .22f, h + .2f, .2f), .02f, Pal.Gold); k.Rod(V(L * .22f, h + .19f, .2f), V(L * .22f, h + .19f, .08f), .014f, Pal.Gold, 6); k.Rod(V(L * .22f, h + .2f, .2f), V(L * .22f, h + .31f, .23f), .016f, Pal.Red, 6);
+            if (HasBeerTaps) BeerTaps(k, L, h);
+            else { k.Cylinder(V(L * .22f, h, .2f), .05f, .02f, Pal.Gold); k.Rod(V(L * .22f, h, .2f), V(L * .22f, h + .2f, .2f), .02f, Pal.Gold); k.Rod(V(L * .22f, h + .19f, .2f), V(L * .22f, h + .19f, .08f), .014f, Pal.Gold, 6); k.Rod(V(L * .22f, h + .2f, .2f), V(L * .22f, h + .31f, .23f), .016f, Pal.Red, 6); }
             int max = Max(1, FloorToInt(L / .5f)), n = s.SeatCount(FloorToInt(L / .72f), max);
             for (int i = 0; i < n; i++) { float x = (i - (n - 1) / 2f) * L / n; Stool(k, V(x, 0, -.52f), 0, s.A, seat); if (he) Ring(k, V(x, .3f, -.52f), .13f, .13f, .012f, Pal.Gold); s.Seat(V(x, 0, -.52f), 0, seat + .01f, SeatKind.Bar); if (i % 2 == 0) Glass(k, x + .08f, h, -.1f, i % 4 == 0 ? Pal.Orange : Pal.Red); }
             if (he) BarTopProps(k, L, h, n);
@@ -606,10 +608,13 @@ namespace Casino
             // ön kenar pirinç şeridi
             k.Box(V(0, h - .025f, -.272f), V(L - .14f, .016f, .01f), Pal.Gold, .003f);
             // musluk önü siyah lastik damlama matı ve paslanmaz ızgara
-            float tx = L * .22f;
-            k.Box(V(tx, h + .005f, .08f), V(.24f, .01f, .16f), Pal.Black, .004f);
-            for (int i = 0; i < 4; i++) k.Box(V(tx - .084f + i * .056f, h + .011f, .08f), V(.016f, .005f, .13f), Pal.Steel, .002f);
-            Glass(k, tx - .17f, h, .08f, Pal.Yellow);
+            if (!HasBeerTaps)
+            {
+                float tx = L * .22f;
+                k.Box(V(tx, h + .005f, .08f), V(.24f, .01f, .16f), Pal.Black, .004f);
+                for (int i = 0; i < 4; i++) k.Box(V(tx - .084f + i * .056f, h + .011f, .08f), V(.016f, .005f, .13f), Pal.Steel, .002f);
+                Glass(k, tx - .17f, h, .08f, Pal.Yellow);
+            }
             // müşteri tarafında bardak altlıkları
             for (int i = 0; i < seats; i++)
             {

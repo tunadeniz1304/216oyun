@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -42,6 +43,9 @@ namespace Casino.Tycoon
     {
         // ---------- kurallar ----------
         int Tier => G.Venue?.tier ?? 0;
+
+        public override void NewGame() => moodPreview = 0;
+        public override void Loaded() => moodPreview = 0;
 
         /// Bu mekân şimdi alınabilir mi? Alınamıyorsa hangi şart eksik?
         public BuyCheck CanBuy(VenueDef v)
@@ -95,6 +99,104 @@ namespace Casino.Tycoon
             }
         }
 
+        // ---------- ruh hâli ----------
+        /// Dev menüsünden ışığı denemek için: 0 gerçek, 1 iyi gece, 2 kötü gece, 3 zayıf rakip. Kayda girmez.
+        public void SetMoodPreview(int mode) { moodPreview = Mathf.Clamp(mode, 0, 3); Refresh(); }
+
+        /// Altı binanın ışığı (1 parlak, -1 sönük). Bizim mekân ve üç rakip gerçek sayılardan; önizleme varsa ondan.
+        public Dictionary<CityDrawing.Place, float> Moods()
+        {
+            var moods = new Dictionary<CityDrawing.Place, float>();
+            foreach (CityDrawing.Place at in Enum.GetValues(typeof(CityDrawing.Place))) moods[at] = 0f;
+
+            District home = Tier > 0 ? VenueDefs.Of(Tier).district : District.Harbor;
+            CityDrawing.Place ours = Tier > 0 ? VenueDefs.Of(Tier).place : CityDrawing.Place.BackRoom;
+            if (Tier > 0)
+            {
+                float nightScore = G.Report != null ? Mathf.Clamp(G.Report.Profit / (float)Necmi.GoodNight(Tier), -1f, 1f) : 0f;
+                moods[VenueDefs.Of(Tier).place] = CityDrawing.LightOf(VenueDefs.Of(Tier).place, G.Get(Stat.Reputation), nightScore);
+            }
+
+            if (G.Find<Rivals>() is { } rv)
+            {
+                foreach (District d in Enum.GetValues(typeof(District)))
+                {
+                    var state = rv.Of(d);
+                    if (state == null) continue;
+                    float nightScore = 0f;
+                    if (state.days != null && state.days.Count >= 2)
+                    {
+                        float avg = (float)state.days.Average();
+                        if (avg > 1f) nightScore = Mathf.Clamp((state.days[^1] - avg) / (avg * .35f), -1f, 1f);
+                    }
+                    moods[VenueDefs.RivalPlace(d)] = CityDrawing.LightOf(VenueDefs.RivalPlace(d), state.reputation, nightScore);
+                }
+            }
+            else
+            {
+                foreach (var r in Rivals) moods[VenueDefs.RivalPlace(r.district)] = CityDrawing.LightOf(VenueDefs.RivalPlace(r.district), r.reputation, 0f);
+            }
+
+            if (moodPreview == 1) moods[ours] = 1f;
+            else if (moodPreview == 2) moods[ours] = -1f;
+            else if (moodPreview == 3) moods[VenueDefs.RivalPlace(home)] = -1f;
+            return moods;
+        }
+
+        /// Haritanın altındaki tek satır: mahalle bu gece ne konuşuyor?
+        public string MoodLine()
+        {
+            District home = Tier > 0 ? VenueDefs.Of(Tier).district : District.Harbor;
+            string district = home.ToString();
+            string homeRival = Rivals.FirstOrDefault(r => r.district == home).name;
+            if (string.IsNullOrEmpty(homeRival)) homeRival = Array.Find(RivalInfo.Waiting, r => r.district == home).name;
+            if (moodPreview == 1) return $"{district} talks about your roulette.";
+            if (moodPreview == 2) return $"{district} remembers a rough night.";
+            if (moodPreview == 3) return $"{homeRival} looks dim tonight.";
+            if (Tier == 0) return "";
+            if (G.Report is not { } report) return $"{district} waits for your first night.";
+            var moods = Moods();
+            string topGame = TopGame(report);
+            int profit = report.Profit;
+            if (profit >= Necmi.GoodNight(Tier))
+                return topGame != null ? $"{district} talks about your {topGame}." : $"Lights burn late over {district}.";
+            District? weak = WeakRival(moods, home);
+            if (weak is { } w)
+            {
+                string rName = Rivals.FirstOrDefault(r => r.district == w).name;
+                if (string.IsNullOrEmpty(rName)) rName = Array.Find(RivalInfo.Waiting, r => r.district == w).name;
+                return $"{rName} looks dim tonight.";
+            }
+            if (profit < 0) return $"{district} remembers a rough night.";
+            return topGame != null ? $"Word spreads about your {topGame}." : $"A quiet night across {district}.";
+        }
+
+        /// Raporun en çok kazandıran oyunu; oyun değilse null.
+        static string TopGame(NightReport r)
+        {
+            ReportLine top = null;
+            foreach (var l in r.lines)
+            {
+                if (l.day || l.stat != Stat.Cash || l.amount <= 0 || !HouseEdge.Games.Any(g => g.name == l.why)) continue;
+                if (top == null || l.amount > top.amount) top = l;
+            }
+            return top == null ? null : top.why == "Hi-Lo" ? "Hi-Lo" : top.why.ToLowerInvariant();
+        }
+
+        /// Işığı en sönük rakip (-0.35 ve altı); eşitlikte kendi mahallemiz önce gelir.
+        static District? WeakRival(Dictionary<CityDrawing.Place, float> moods, District home)
+        {
+            District? weak = null;
+            float low = -.35f;
+            foreach (District d in Enum.GetValues(typeof(District)))
+            {
+                float m = moods[VenueDefs.RivalPlace(d)];
+                if (m > low) continue;
+                if (weak == null || m < low || (m == low && d == home)) { weak = d; low = m; }
+            }
+            return weak;
+        }
+
         // ---------- ekran ----------
         /// Sol menüdeki düğmenin adı: ilk gece açılana kadar yalnız o açık kalır (GuideView).
         public const string ButtonName = "city-map";
@@ -102,6 +204,8 @@ namespace Casino.Tycoon
         public VisualElement Card => card;
         Layer ground, ring, city;
         CityDrawing.Place selected;
+        Label moodLabel;
+        int moodPreview; // 0 gerçek, 1 iyi gece, 2 kötü gece, 3 zayıf rakip (kayda girmez)
 
         public override void BuildUI(TycoonHud hud)
         {
@@ -133,7 +237,7 @@ namespace Casino.Tycoon
             stage = TycoonHud.Box("map-stage", view);
             stage.Add(ground = new Layer((p, seen) => CityDrawing.Ground(p, seen)));
             stage.Add(ring = new Layer((p, _) => CityDrawing.Ring(p, selected, RingColor())));
-            stage.Add(city = new Layer((p, seen) => CityDrawing.Buildings(p, seen)));
+            stage.Add(city = new Layer((p, seen) => CityDrawing.Buildings(p, seen, Moods())));
             foreach (District d in Enum.GetValues(typeof(District))) stage.Add(Word(d.ToString().ToUpperInvariant(), "map-district", d.ToString().ToLowerInvariant()));
             pins = TycoonHud.Box("map-pins", stage);
             view.RegisterCallback<GeometryChangedEvent>(e => Fit(e.newRect.size));
@@ -148,6 +252,16 @@ namespace Casino.Tycoon
             if (Tier > 0) view.Add(Hud.Btn(Ico.Undo, "Back to my place", G.CloseMap, null, "map-back"));
 
             card = TycoonHud.Box("panel map-card", view, true);
+            moodLabel = Hud.Text("", "map-name");
+            moodLabel.pickingMode = PickingMode.Ignore;
+            moodLabel.style.position = Position.Absolute;
+            moodLabel.style.left = 24;
+            moodLabel.style.right = 460;
+            moodLabel.style.bottom = 22;
+            moodLabel.style.unityTextAlign = TextAnchor.MiddleCenter;
+            moodLabel.style.color = new Color(.96f, .97f, .98f, 1f);
+            moodLabel.style.textShadow = new TextShadow { offset = new Vector2(0, 2), blurRadius = 6, color = new Color(.04f, .07f, .11f, .92f) };
+            view.Add(moodLabel);
             Refresh();
             return true;
         }
@@ -175,11 +289,31 @@ namespace Casino.Tycoon
             if (view == null || G.Phase != Phase.Map) return;
             Stats();
             Pins();
-            ring.MarkDirtyRepaint();
+            ring?.MarkDirtyRepaint();
+            city?.MarkDirtyRepaint();
+            UpdateMoodLabel();
             card.Clear();
             var v = Array.Find(VenueDefs.All, d => d.place == selected);
             if (v != null) VenueCard(v);
             else foreach (var r in Rivals) if (VenueDefs.RivalPlace(r.district) == selected) RivalCard(r);
+        }
+
+        void UpdateMoodLabel()
+        {
+            if (moodLabel == null) return;
+            string line = MoodLine();
+            moodLabel.text = line;
+            moodLabel.style.display = string.IsNullOrEmpty(line) ? DisplayStyle.None : DisplayStyle.Flex;
+        }
+
+        /// F1 menüsü: harita ışığını gerçek/iyi/kötü/zayıf rakip olarak dener.
+        public override void Dev(DevMenu m)
+        {
+            m.Row("Map mood", () => moodPreview switch { 1 => "Good night", 2 => "Bad night", 3 => "Weak rival", _ => "Real" },
+                ("Real", () => SetMoodPreview(0)),
+                ("Good", () => SetMoodPreview(1)),
+                ("Bad", () => SetMoodPreview(2)),
+                ("Rival", () => SetMoodPreview(3)));
         }
 
         /// Haritada bir binayı seçer, sağdaki kart ona döner.

@@ -101,6 +101,7 @@ namespace Casino.Tycoon
             Row("rocket", 1200, 20, 2, appeal: 4, breaks: true),
             Row("mines", 1000, 15, 2, appeal: 3, breaks: true),
             Row("videopoker", 700, 15, 3, appeal: 2, breaks: true),
+            Row("plinko", 1100, 15, 2, appeal: 5, breaks: true), // #837, öneri: roketten az kazandırır, ucuzdur
 
             // ---------- gece kulübünün eşyaları (#555): başlangıç önerisi ----------
             Row("dancepad", 800, 10, 2, appeal: 5),

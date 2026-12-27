@@ -45,7 +45,7 @@ namespace Casino.Tycoon
             ("7.2", "pay", Trait.Fair), ("7.2", "wait", Trait.Careful), ("7.2", "bouncer", Trait.Bold), ("7.2", "hand", Trait.Bold),
             ("7.3", "accept", Trait.Greedy), ("7.3", "refuse", Trait.Fair),
             ("8.1", "cut", Trait.Generous), ("8.1", "advertise", Trait.Fair), ("8.1", "sabotage", Trait.Greedy),
-            ("8.2", "notice", Trait.Fair), ("8.2", "rumour", Trait.Bold), ("8.2", "ignore", Trait.Careful),
+            ("8.2", "notice", Trait.Fair), ("8.2", "rumour", Trait.Bold), ("8.2", "prove", Trait.Bold), ("8.2", "ignore", Trait.Careful),
             ("8.3", "counter", Trait.Generous), ("8.3", "let", Trait.Careful), ("8.3", "threaten", Trait.Bold),
             ("8.4", "accept", Trait.Bold), ("8.4", "pass", Trait.Careful),
             ("8.5", "treat", Trait.Generous), ("8.5", "ignore", Trait.Careful),
@@ -102,6 +102,8 @@ namespace Casino.Tycoon
             public int bribes, haydarPaid, haydarRefused;
             /// Haydar'a son verilen cevap: Paid, Refused ya da boş.
             public string haydar = "";
+            /// Baskın anında okunabilecek kararlar, gecesiyle: key "kart seçenek" (#836).
+            public List<Moment> deeds = new();
         }
 
         public const string Raid = "raid";
@@ -128,6 +130,20 @@ namespace Casino.Tycoon
                 Data.haydar = Paid;
             }
             else if (card == "5.1" && option == "refuse") { Data.haydarRefused++; Data.haydar = Refused; }
+        }
+
+        /// Kararın gecesini yazar. Okunacak cümlesi olmayan karar yazılmaz.
+        public void Note(string key, int night)
+        {
+            if (EventTexts.Memory(key) != null && !Data.deeds.Exists(d => d.key == key && d.night == night)) Data.deeds.Add(new Moment { key = key, night = night });
+        }
+        /// night gecesinden önceki en yeni karar, aynı gecede sonra verileni. Yoksa null.
+        public Moment LastDeed(int night)
+        {
+            Moment last = null;
+            foreach (var d in Data.deeds)
+                if (d.night < night && EventTexts.Memory(d.key) != null && (last == null || d.night >= last.night)) last = d;
+            return last;
         }
 
         /// Borç aynı gün geri ödense de alınmış sayılır.
@@ -161,6 +177,7 @@ namespace Casino.Tycoon
         {
             string id = card.what.Id;
             Heard(id, option);
+            if (card.outcome == Outcome.Done) Note($"{id} {option}", G.Night); // geri itilen zarf ödenmiş sayılmaz
             if (CareerNumbers.Of(id, option) is not { } picked) return;
             var open = CareerNumbers.Choices.Where(c => c.card == id);
             // "kim?" sorulurken listede kişiler vardır, kartın kendi seçenekleri değil

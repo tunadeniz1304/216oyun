@@ -117,5 +117,78 @@ namespace Casino
             k.S = Sub.Glow; k.Tube(new[] { V(-L / 2 + .06f, 1.075f, back + .05f), V(L / 2 - .06f, 1.075f, back + .05f) }, .018f, Pal.GlowPurple, 6); k.S = Sub.Palette;
             s.Foot(L, .92f, 0, .02f); s.o.height = 1.1f;
         }
+
+        /// Üçlü pirinç bira musluk kulesi ve damlalık ölçüleri (#825). Musluklar barmene (+z) bakar.
+        public const int BeerTapCount = 3;
+        public const float BeerTapZ = .23f, BeerTapSpoutZ = .32f, BeerTapSpacing = .095f;
+        public const float BeerTapBarY = .20f, BeerTapSpoutY = .15f, BeerTapHandleGripY = .20f, BeerTapHandleTopY = .34f;
+        public const float BeerTapTrayZ = .31f, BeerTapTrayW = .36f, BeerTapTrayD = .13f, BeerTapTrayTop = .018f;
+
+        /// Bar tezgâhında üçlü pirinç bira musluğu var mı (kulüp ve kumarhane)?
+        public static bool HasBeerTaps => GameMode.HouseEdge && Tycoon.Game.I?.Venue is { } v && v.hall.room.look is Tycoon.ClubVenue.Look or Tycoon.CasinoVenue.Look;
+        public static float BeerTapCenterX(float L) => .22f;
+        public static float BeerTapX(float L, int index) => BeerTapCenterX(L) + (Clamp(index, 0, BeerTapCount - 1) - 1) * BeerTapSpacing;
+        public static Vector3 BeerTapSpout(float L, float h, int index) => V(BeerTapX(L, index), h + BeerTapSpoutY, BeerTapSpoutZ);
+        public static Vector3 BeerTapHandle(float L, float h, int index) => V(BeerTapX(L, index), h + BeerTapHandleGripY, BeerTapSpoutZ - .025f);
+
+        /// Üçlü pirinç bira musluk kulesi, damlalık ve bardak. Taban h yüksekliğine oturur; musluklar barmene (+z) bakar.
+        public static void BeerTaps(MeshKit k, float L, float h)
+        {
+            float tx = BeerTapCenterX(L), barY = h + BeerTapBarY;
+            // taban flanşı: geniş koyu dış bilezik, pirinç üst yüz
+            k.Push(V(tx, 0, BeerTapZ));
+            k.Lathe(new[] { P(0, h), P(.056f, h), P(.054f, h + .014f), P(0, h + .018f) }, 10, (i, _) => i == 1 ? Pal.GoldDark : Pal.Gold);
+            // flanştaki dört pirinç cıvata
+            for (int i = 0; i < 4; i++)
+            {
+                float a = (45 + i * 90) * Deg2Rad;
+                k.Cylinder(V(Cos(a) * .041f, h + .010f, Sin(a) * .041f), .006f, .008f, Pal.Gold, 6, .0015f);
+            }
+            // dikey pirinç gövde ve iki süs bileziği
+            k.Cylinder(V(0, h, 0), .03f, BeerTapBarY, Pal.Gold, 14, .004f);
+            k.Lathe(new[] { P(.029f, h + .085f), P(.039f, h + .093f), P(.029f, h + .101f) }, 8, Pal.GoldDark);
+            k.Lathe(new[] { P(.029f, h + .15f), P(.037f, h + .157f), P(.029f, h + .164f) }, 8, Pal.GoldDark);
+            k.Pop();
+            // yatay T-köprü ve iki ucunda kubbeli kapaklar
+            float x0 = tx - BeerTapSpacing - .042f, x1 = tx + BeerTapSpacing + .042f;
+            k.Tube(new[] { V(x0, barY, BeerTapZ), V(x1, barY, BeerTapZ) }, .028f, Pal.Gold, 10, false);
+            k.Ellipsoid(V(x0, barY, BeerTapZ), Vector3.one * .032f, Pal.GoldDark, 6, 3);
+            k.Ellipsoid(V(x1, barY, BeerTapZ), Vector3.one * .032f, Pal.GoldDark, 6, 3);
+            // üç musluk: bilezik, gövde, kıvrık ağız, çekme kolu ve madalyon
+            for (int i = 0; i < BeerTapCount; i++)
+            {
+                float x = BeerTapX(L, i); var spout = BeerTapSpout(L, h, i); var grip = BeerTapHandle(L, h, i);
+                // T-köprüden +z'ye uzanan koyu bilezik ve pirinç gövde
+                k.Tube(new[] { V(x, barY, BeerTapZ + .008f), V(x, barY, BeerTapZ + .046f) }, .036f, Pal.GoldDark, 8, false);
+                k.Tube(new[] { V(x, barY, BeerTapZ + .04f), V(x, barY, BeerTapSpoutZ - .012f) }, .024f, Pal.Gold, 8);
+                // aşağı kıvrılan musluk ağzı ve ucundaki koyu halka
+                k.Tube(new[] { V(x, barY, BeerTapSpoutZ - .016f), V(x, barY - .015f, BeerTapSpoutZ + .008f), V(spout.x, spout.y + .002f, spout.z) }, .014f, Pal.Gold, 6, false);
+                k.Push(spout); k.Lathe(new[] { P(.013f, -.016f), P(.021f, -.008f), P(.013f, 0) }, 6, Pal.GoldDark); k.Pop();
+                // yukarı ve +z'ye hafif eğik çekme kolu: somun, ahşap sap, madalyon, topuz
+                k.Push(V(grip.x, grip.y + .008f, grip.z));
+                k.Lathe(new[] { P(0, 0), P(.021f, 0), P(.02f, .018f), P(0, .03f) }, 6, Pal.GoldDark);
+                k.Pop();
+                var top = V(x, h + BeerTapHandleTopY - .018f, BeerTapSpoutZ + .014f);
+                k.Tube(new[] { V(x, grip.y + .022f, grip.z + .002f), top }, .012f, i == 0 ? Pal.WoodBlack : i == 1 ? Pal.RedDark : Pal.WoodMid, 6, false);
+                k.Ellipsoid(V(x, h + .296f, .311f), V(.019f, .019f, .008f), i == 0 ? Pal.Yellow : i == 1 ? Pal.Orange : Pal.Red, 6, 3);
+                k.Ellipsoid(V(x, h + BeerTapHandleTopY - .016f, top.z + .001f), Vector3.one * .016f, Pal.Gold, 6, 3);
+            }
+            // damlalık: koyu pirinç çerçeve, siyah hazne, yedi paslanmaz ızgara çubuğu
+            k.Push(V(tx, 0, BeerTapTrayZ));
+            float hw = BeerTapTrayW / 2, hd = BeerTapTrayD / 2;
+            k.Loft(
+                new[] { new Vector2(-hw, -hd), new Vector2(hw, -hd), new Vector2(hw, hd), new Vector2(-hw, hd) },
+                new[] { P(0, h), P(0, h + BeerTapTrayTop), P(-.012f, h + BeerTapTrayTop), P(-.012f, h + .01f) },
+                _ => Pal.GoldDark, false, false);
+            k.Box(V(0, h + .005f, 0), V(BeerTapTrayW - .024f, .01f, BeerTapTrayD - .024f), Pal.Black, .002f);
+            for (int i = 0; i < 7; i++)
+            {
+                float z = (i - 3) * .015f;
+                k.Tube(new[] { V(-hw + .008f, h + BeerTapTrayTop - .004f, z), V(hw - .008f, h + BeerTapTrayTop - .004f, z) }, .004f, Pal.Steel, 6, false);
+            }
+            k.Pop();
+            // geniş tezgâhta damlalığın sağında sarı bira bardağı
+            if (L >= 1.8f) Glass(k, tx + .23f, h, BeerTapTrayZ, Pal.Yellow);
+        }
     }
 }

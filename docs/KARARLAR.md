@@ -273,6 +273,21 @@ Sayılar ve seçimler öneridir.
 - Salonun keyfi en az 60 ve ödenmeyen kazanç yoksa gazetede över, yoksa iğneler. İyi gecelerin %40'ında kuralımızı kopyalar: rakibin o geceki müşterisi %8 artar.
 - Cümle ertesi sabah kesin basılır; aynı sabah açılış ya da "bir numara" haberi varsa bir sabah bekler.
 
+## game-enhance ve yeni arayüz (27 Aralık 2026, Tuna)
+
+141 fikirden 24'ü, yeni arayüz incelemesinin 16 maddesinin hepsi seçildi. İşler [240]-[274], yol haritası 10.
+
+- **Ölçü:** Geceye küçük görev eklenmez. Yenilikler kendiliğinden yaşanır ya da gündüz tek seçimle açılır. Karar isteyen şey az, büyük ve seyrektir.
+- **Yeni arayüz:** Koyu yeşil çuha, fildişi ve bordo; solda casino-chip rayı, altta sade çekmece. Üç mekânda ana renk aynı, yalnız ince kenar değişir. Gece defteri ve gazete krem kâğıt kalır. Pencereler, ana ekran onaylandıktan sonra değişir.
+- **Nehir gemisi özel gecedir.** Haftada bir, hazır döşenmiş gemiyle açılınır, ertesi gün salona dönülür. Dördüncü mekân değildir, satın alınmaz.
+- **Kapanış:** İlk mekân 03:00, sonrakiler ekranda 05:30 ve şafak. Gecenin gerçek süresi ve hesabı değişmez.
+- **Müzik raftan indi.** Yalnız kullanım hakkı ekipte olan parçalar çalar, kaynağı yazılır.
+- **Yorgunluk raftan sade indi:** yalnız bazı kötü olayların şansını artırır. Moral, izin ve dinlenme odası rafta kalır.
+- **Rakibin binası:** İtibarı çöken rakibin binası parayla alınır, müdürle çalışır. Müşterisi devralınmaz, en az bir rakip hep kalır.
+- **Hava yalnız görüntüdür.** Yağmur ve sokak hesaba karışmaz.
+- **Müşterinin huyu** yalnız tıklayınca açılan bilgide yazar, kafasının üstünde bir şey çıkmaz.
+- **Backlog:** patronun özel masası, poker turnuvası, kapanış gecesini seçmek, rakibe casus, beş ayrı kapanış, "üç hamle üçünü yener".
+
 ## Üç büyük bahis (#835): öneri
 Üçü de tek karar kartıdır. İhtimal ve sonuçlar seçmeden önce yazar, zar oyunun tohumlu zarıdır: kaydı açmak sonucu değiştirmez. Süre dolunca hiçbiri oynanmaz.
 - **6.4 "One more hand"**, %45: tutarsa borç silinir, tutmazsa iki katı dört taksitle ödenir (ilk taksit hemen). Ortalama ödenen 0,55 × 2 = 1,1 kat: hemen ödemekten (1) pahalı, Rıza'dan borçtan (1,3) ucuz; güven ve itibar kazandırmaz. İlk taksit kasada yoksa kapalıdır. Geciken taksidin cezası eskisi gibidir.
@@ -284,3 +299,40 @@ Sayılar ve seçimler öneridir.
 - Gemi yalnız modeldir: oyuna bağlı değildir, para, itibar ve kayıt değişmez. F1 > River boat > "Look at the boat" ile bakılır.
 - Salon hazır döşelidir: 2 rulet, 1 blackjack, 6 slot, bar, sahne. Düzeni `RiverBoat.Hall()` verir, gemi gecesi (#838) bunu kullanır.
 - Kod kendi dosyalarındadır: `RiverBoat.cs` ve `RiverBoatShapes.cs`. `ClubShell`, `VenueKit` ve `MeshKit` değişmedi.
+
+## Baskın anı (#836): öneri
+- Baskın kartından önce en çok 3 saniyelik an: arka duvarlardan mavi kırmızı ışık geçer, salondakiler donup kapıya bakar. Tıklama ya da herhangi bir tuş geçer. "Fewer flashes" açıkken ışık yerinde ve sabit durur.
+- Bu sırada oyun saati durur; kart, ihtimaller ve zar aynıdır. Gece atlanırken ve ekransız çalışırken an hiç oynamaz. Başka kart açıksa ya da baskın F1'in kart listesinden çağrılırsa da oynamaz.
+- Necmi önceki gecelerin en yeni polis ya da müfettiş kararını okur (5.1 ödeme ya da ret, 5.3 ödeme, tutan 5.4 ve 5.5 rüşveti). Karar yoksa cümle çıkmaz ve an 1,8 saniye sürer. Eski kayıtta gecesi bilinmeyen kararlar okunmaz.
+
+## Gazete yarını yazar (#841)
+Sayılar ve seçimler öneridir.
+- Gazetenin altında tek satır "Tonight" köşesi vardır. Yalnız gazete çıkan sabah gelir: gazetenin sıklığı (10 sabahta en çok 4) değişmez, gazetesiz gecede etki yoktur.
+- 9 liman haberi: maaş günü ve sis, kira günü müşteri sayısını (+%12, −%10, −%10); balıkçılar, gemi, pazar, denizciler, vinççiler gelenlerin karışımını (ilgili tip 1,3-1,5 kat) biraz değiştirir; soğuk rüzgâr ve denizciler içki gelirini (+%15, +%8). Balıkçılar, gemi ve vinççiler ayrıca %5 müşteri katar.
+- Haberlerin %80'i doğru çıkar. Doğru çıkmayanın etkisi yoktur ve önceden belli olmaz. Aynı satır üst üste gelmez.
+- Kasa ipucu "Someone asked about your vault. A robbery is more likely.": soyguncu gelebiliyorsa satırların %20'si. Hep doğrudur: o gece soyguncunun gelme şansı 2 katına çıkar (en çok %20), kesinleşmez. Yükselmiş şans Security kartında ve kasa göstergesinde yazar.
+- Zar oyunun tohumlu zarıdır: kaydı açmak sonucu değiştirmez.
+
+## Nehir gemisinin yolculuğu (#838)
+Sayılar öneridir.
+- Gemi 23:00'te iskeleden ayrılır, 03:00'te aynı iskeleye döner. Saat oyunun saatidir: oyun durunca gemi de durur, kayda bir şey yazılmaz.
+- Gemi yerinde durur, 150 metrelik kıyı başa sararak akar. Önce yana açılır, sonra ilerler: iskele çarka çarpmaz.
+- Köprü geminin üstünden geçmez, kıyıdaki dere ağzındadır: salonu hiç örtmesin.
+- Sallanma en çok yarım derecedir. Settings > Screen > "Boat sway" ile kapanır, açık gelir.
+- F1 > River boat > "Take the boat out" yolculuğu saati beklemeden başlatır.
+
+## Rakip hatırlar (#840)
+Sayılar ve seçimler öneridir.
+- Her rakibin tek gizli değeri vardır: dost, soğuk, düşman. Soğuk başlar, son davranış kalır. Yalnız kartının ilk cümlesinden anlaşılır; bedel, şans ve etkiler değişmez.
+- Düşman eden: 8.1 "Sabotage them", 8.2 "Start a rumour back", 8.3 "Threaten them", 8.6 "Open the doors". Dost eden: 8.3 "Let them go", 8.4 "Take the bet", 8.6 "Keep it quiet tonight". Öbür seçimler tavrı değiştirmez.
+- Kovulan, ayartılan ya da maaşı ödenmeyince giden krupiye mahallemizdeki rakibe geçer. Bir gece bile çalışmadan kovulan ve polise verilen geçmez. Rakip adını kartlarında 14 gece anar, gazete bir kez yazabilir (yer varsa). Ranking > "Look inside" resminde aynı kişi olarak durur; taslaktaki mor yelek yok, çünkü hazır çizilmiş kişilerin kıyafet rengi değişmiyor. En çok 5 kişi hatırlanır.
+- 8.2 "Prove it": şans müşteri güveninin yüzdesidir (en az %20, en çok %80) ve düğmede yazar. Rakip yalancı çıkarsa itibarı 8 düşer, doğruysa bizimki 6 düşer.
+- `Saves.cs` değişmedi: yeni alanlar rakiplerin kendi kaydındadır (`feeling`, `dealers`). Eski kayıtta bütün rakipler soğuk başlar.
+- F1: her rakibin tavrı seçilir, "Our dealer moves to the rival" son krupiyeyi yollar.
+
+## Plinko duvarı (#837): öneri
+- 2. mekândan itibaren satılır: $1.100, gecelik $15. Roketten biraz az kazandırır, ucuzdur; asıl işi seyirliktir.
+- Sekiz kutu 10, 4, 1, 0, 0, 1, 4, 10 kat öder. Top her çivi sırasında yarı yarıya sağa ya da sola gider, bu yüzden kasada %7,8 kalır. Ayarı yoktur.
+- Sonuç top bırakılmadan bellidir, görünen yol o kutuya gider.
+- Sırtı hep duvardadır: taşınırken en yakın duvara kendisi döner, asılı süsün üstüne konmaz, kameraya yakın duvarla birlikte alçalır.
+- Yakındakilerin bakması yalnız görüntüdür, keyfe ve paraya karışmaz.

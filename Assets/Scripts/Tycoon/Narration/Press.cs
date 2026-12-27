@@ -13,16 +13,20 @@ namespace Casino.Tycoon
         public const int Window = 10, Most = 4, Free = 3;
         /// Küçük haber için son gazeteden beri geçmesi gereken sabah.
         public const int Gap = 3;
+        /// "Tonight" satırının doğru çıkma ve (soyguncu gelebiliyorsa) satırın kasa ipucu olma ihtimali (#841).
+        public const float TonightTrue = .8f, VaultHint = .2f;
     }
 
     /// Gazete: gece olanları toplar, sabaha en büyüğünü basar. Ekransız çalışır; ekranı PaperView, fotoğrafı PressPhoto.
     /// Başka sistem haberi böyle verir: G.Find<Press>()?.Tell(NewsTexts.Notice). Yazılar NewsTexts içinde.
     public class Press : GameSystem<Press.Save>
     {
-        [Serializable] public class Heard { public string key, venue, rival; }
+        [Serializable] public class Heard { public string key, venue, rival, name; }
         [Serializable] public class Told { public string key; public int times; }
         /// Basılmış gazete. key boş: yok.
         [Serializable] public class Page { public string key, head, text; public int morning; }
+        /// "Tonight" satırı: hangi haber, hangi gece, doğru çıkacak mı.
+        [Serializable] public class Tip { public string key; public int night; public bool real; }
 
         [Serializable]
         public class Save
@@ -35,7 +39,11 @@ namespace Casino.Tycoon
             public Page page = new();
             /// Bu sabahın gazetesi daha okunmadı.
             public bool fresh;
+            public Tip tonight = new();
         }
+
+        /// Soyguncunun gelme şansının çarpanı (RobberyEvent okur).
+        public static readonly Mod RobberyTimes = new("Robbery chance", 1);
 
         int raids; // gece başlarken gelmiş baskın sayısı
 
@@ -45,14 +53,16 @@ namespace Casino.Tycoon
         /// Bu sabah okunacak gazete, yoksa null.
         public Page Fresh => Data.fresh ? Data.page : null;
         public IReadOnlyList<int> Printed => Data.printed;
+        /// Bu gece için yazılan satır, yoksa null. Doğru çıkmayacak olan da yazar.
+        public TonightNews Tonight => Data.tonight.night == G.Night ? NewsTexts.TonightOf(Data.tonight.key) : null;
 
         // ---------- haber toplama ----------
-        /// Haber ertesi sabah için sıraya girer. Basılıp basılmayacağına sabah karar verilir. rival: {rival} yerine yazılacak ad.
-        public void Tell(string key, string rival = null)
+        /// Haber ertesi sabah için sıraya girer. Basılıp basılmayacağına sabah karar verilir. rival: {rival}, name: {name} yerine yazılacak ad.
+        public void Tell(string key, string rival = null, string name = null)
         {
             if (NewsTexts.Of(key) is not { } story) { Debug.LogError("Böyle bir haber yok: " + key); return; }
             if (story.runs.Length == 1 && Data.told.Exists(t => t.key == key)) return; // tek yazısı olan haber oyunda bir kere çıkar
-            if (!Data.heard.Exists(h => h.key == key)) Data.heard.Add(new Heard { key = key, venue = G.Venue?.Shown, rival = rival });
+            if (!Data.heard.Exists(h => h.key == key)) Data.heard.Add(new Heard { key = key, venue = G.Venue?.Shown, rival = rival, name = name });
         }
 
         public override void NightStart()
@@ -133,13 +143,35 @@ namespace Casino.Tycoon
             var told = Data.told.Find(t => t.key == h.key);
             if (told == null) Data.told.Add(told = new Told { key = h.key });
             string venue = Branding.InText(h.venue ?? G.Venue?.Shown), first = char.ToUpperInvariant(venue[0]) + venue.Substring(1);
-            string Fill(string s) => s.Replace("{venue}", venue).Replace("{Venue}", first).Replace("{rival}", h.rival ?? "");
+            string Fill(string s) => s.Replace("{venue}", venue).Replace("{Venue}", first).Replace("{rival}", h.rival ?? "").Replace("{name}", h.name ?? "");
             var run = story.runs[told.times % story.runs.Length];
             if (Fill(run.head) == Data.page.head) run = story.runs[(told.times + 1) % story.runs.Length]; // aynı manşet üst üste gelmez
             told.times++;
 
             Data.page = new Page { key = h.key, head = Fill(run.head), text = Fill(run.text), morning = G.Night };
             Data.printed.Add(G.Night);
+            Forecast();
+        }
+
+        // ---------- bu gece (#841) ----------
+        /// Satır yalnız gazeteyle gelir: gazete sıklığı değişmez, oyuncuya söylenmeyen etki olmaz. Zarı kendinindir.
+        void Forecast()
+        {
+            var dice = G.Dice("tomorrow");
+            bool vault = RobberyEvent.RiskLine(G).Length > 0 && G.Find<Police>() != null && dice.NextDouble() < PressNumbers.VaultHint;
+            var others = NewsTexts.Tonights.Where(t => t.key != NewsTexts.Vault && t.key != Data.tonight.key).ToArray(); // aynı satır üst üste gelmez
+            var news = vault ? NewsTexts.TonightOf(NewsTexts.Vault) : others[dice.Next(others.Length)];
+            Data.tonight = new Tip { key = news.key, night = G.Night, real = vault || dice.NextDouble() < PressNumbers.TonightTrue };
+        }
+
+        public override void Mods(ModSheet m)
+        {
+            if (G.Venue == null || Tonight is not { } t || !Data.tonight.real) return;
+            const string why = "Harbor news";
+            m.Times(Mod.Demand, t.guests, why);
+            m.Times(Mod.DrinkIncome, t.drinks, why);
+            m.Times(Tycoon.Guests.PullOf(t.who), t.pull, why);
+            m.Times(RobberyTimes, t.robbery, why);
         }
 
         /// Oyuncu gazeteyi kapattı: çıkıp dönünce yeniden açılmaz.
@@ -164,6 +196,19 @@ namespace Casino.Tycoon
                     if (G.Phase != Phase.Day) { Hud.I.Toast("Only by day"); return; }
                     m.Toggle();
                     Print(new Heard { key = key, venue = G.Venue.Shown, rival = Rivals.Name(District.Market) });
+                });
+            }
+
+            m.Row("Tonight", () => Tonight is { } t ? t.key + (Data.tonight.real ? "" : " (false)") : "-");
+            foreach (var news in NewsTexts.Tonights)
+            {
+                var key = news.key;
+                m.Button("Tonight: " + key, () =>
+                {
+                    if (G.Phase != Phase.Day) { Hud.I.Toast("Only by day"); return; }
+                    m.Toggle();
+                    Print(new Heard { key = NewsTexts.Notice, venue = G.Venue.Shown });
+                    Data.tonight = new Tip { key = key, night = G.Night, real = true };
                 });
             }
         }
