@@ -42,7 +42,7 @@ namespace Casino.Tycoon
             ("Aplik", "Wall lamp"), ("Tablo", "Painting"), ("Afiş", "Poster"), ("Ayna", "Mirror"), ("Saat", "Clock"), ("Neon Tabela", "Neon sign"), ("Kart Sembolleri", "Card suits"), ("Televizyon", "Television"), ("Duvar Perdesi", "Wall curtain"), ("Duvar Sütunu", "Wall column"), ("Işık Şeridi", "Light strip"),
             ("Ara Duvar", "Partition wall"), ("Cam Bölme", "Glass wall"), ("Geçit", "Archway"),
             ("Klima", "Air conditioner"), ("Güvenlik Kamerası", "Security camera"), ("Jetonlu Telefon", "Payphone"), ("Lavabo ve WC", "Sink and WC"), ("Vestiyer", "Coat check"),
-            ("Roket Makinesi", "Rocket machine"), ("Mayın Makinesi", "Mines machine"), ("Video Poker Makinesi", "Video poker machine"),
+            ("Roket Makinesi", "Rocket machine"), ("Mayın Makinesi", "Mines machine"), ("Video Poker Makinesi", "Video poker machine"), ("Plinko Duvarı", "Plinko wall"),
             ("Altın Kupa", "Gold cup"), ("Altın Balina", "Gold whale"), ("Altın Anahtar", "Gold key"),
             ("Işıklı Pist", "Lit dance floor"), ("DJ Kabini", "DJ booth"), ("Loca", "Club booth"), ("Rozet Çerçevesi", "Badge frame"),
 

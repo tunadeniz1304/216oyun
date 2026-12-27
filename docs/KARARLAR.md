@@ -329,3 +329,10 @@ Sayılar ve seçimler öneridir.
 - 8.2 "Prove it": şans müşteri güveninin yüzdesidir (en az %20, en çok %80) ve düğmede yazar. Rakip yalancı çıkarsa itibarı 8 düşer, doğruysa bizimki 6 düşer.
 - `Saves.cs` değişmedi: yeni alanlar rakiplerin kendi kaydındadır (`feeling`, `dealers`). Eski kayıtta bütün rakipler soğuk başlar.
 - F1: her rakibin tavrı seçilir, "Our dealer moves to the rival" son krupiyeyi yollar.
+
+## Plinko duvarı (#837): öneri
+- 2. mekândan itibaren satılır: $1.100, gecelik $15. Roketten biraz az kazandırır, ucuzdur; asıl işi seyirliktir.
+- Sekiz kutu 10, 4, 1, 0, 0, 1, 4, 10 kat öder. Top her çivi sırasında yarı yarıya sağa ya da sola gider, bu yüzden kasada %7,8 kalır. Ayarı yoktur.
+- Sonuç top bırakılmadan bellidir, görünen yol o kutuya gider.
+- Sırtı hep duvardadır: taşınırken en yakın duvara kendisi döner, asılı süsün üstüne konmaz, kameraya yakın duvarla birlikte alçalır.
+- Yakındakilerin bakması yalnız görüntüdür, keyfe ve paraya karışmaz.
