@@ -239,6 +239,8 @@ namespace Casino
 
         public static void Pendant(Shape s)
         {
+            // Ekip kararı (#733): House Edge'de tavan lambaları tamamen kaldırıldı; eski modlar korunur.
+            if (GameMode.HouseEdge) { s.Foot(.5f, .5f); s.o.nav = new(); s.o.height = 0; return; }
             var k = s.k; float y = s.L; k.Rod(V(0, y + .16f, 0), V(0, 3.05f, 0), .009f, Pal.Black, 5); k.Lathe(new[] { P(0, y + .09f), P(.085f, y + .085f), P(.24f, y - .03f), P(.25f, y - .03f), P(.24f, y - .01f), P(.09f, y + .1f), P(.035f, y + .13f), P(.03f, y + .17f), P(0, y + .175f) }, 26, (i, _) => i < 2 ? Pal.White : s.A, 1, 1, 50); var old = k.S; k.S = Sub.Glow; k.Ellipsoid(V(0, y + .01f, 0), V(.045f, .055f, .045f), Pal.GlowWarm, 12, 8); k.S = old;
             s.Light(V(0, y - .1f, 0), Pal.GlowWarm, 3.8f, 2.7f); s.Foot(.5f, .5f); s.o.nav = new(); s.o.height = y + .2f;
         }

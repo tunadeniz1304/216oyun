@@ -177,6 +177,44 @@ namespace Casino
         }
 
         // ---------- kapıcı ----------
+        /// Durdurduğu müşteri, avucun yüksekliği ona göre.
+        public PersonBody StoppedGuest { get; internal set; }
+
+        void StopGuest(ref Pose o)
+        {
+            float k = SmoothStep(0, 1, Bump(gestureAt, 0, .2f, gestureFor - .5f, gestureFor - .15f));
+            o.hips *= 1 - k; o.torso *= 1 - k;
+            To(ref o.head, 6, 0, 0, k);
+            // Bileğin üstündeki avuç karşıdakinin göğsüne gelsin.
+            float height = -.08f;
+            if (StoppedGuest)
+            {
+                var g = StoppedGuest;
+                float chest = g.transform.TransformPoint(0, g.figure.joints[4].y - .06f, 0).y;
+                height = (chest - transform.position.y) / transform.lossyScale.y - figure.joints[4].y - .035f;
+            }
+            var wrist = elR.localPosition + Quaternion.Euler(-24, 0, 0) * figure.Hand(true).wrist;
+            float tilt = Asin(Clamp(height / new Vector2(wrist.y, wrist.z).magnitude, -.86f, .86f));
+            float pitch = -90 + (Atan2(wrist.z, -wrist.y) - tilt) * Rad2Deg;
+            To(ref o.shR, pitch, -18, 0, k); To(ref o.elR, -24, 0, 0, k);
+            askR = HandShape.Flat;
+        }
+
+        // Müşteri gelince gövde en çok bir adım payı öne ya da geri gider, avuç göğsün önünde kalır.
+        void PlaceStopHand()
+        {
+            if (gesture != Gesture.Stop) { StoppedGuest = null; return; }
+            float k = SmoothStep(0, 1, Bump(gestureAt, 0, .32f, gestureFor - .55f, gestureFor));
+            var hand = handGoR.transform;
+            hand.rotation = Quaternion.Slerp(hand.rotation, Quaternion.LookRotation(-transform.right, Vector3.down), k);
+            if (!StoppedGuest) return;
+            var guest = StoppedGuest.transform;
+            var target = guest.position - transform.forward * (.18f * guest.lossyScale.y + .055f);
+            var d = target - hand.position;
+            d.y = 0;
+            if (d.magnitude < .3f) rig.position += d * k;
+        }
+
         bool StaffGuestNear(float radius)
         {
             var c = Crowd.I;
