@@ -124,6 +124,7 @@ namespace Casino.Tests
         {
             var dice = Random.state;
             const string key = "FigureLoadTests";
+            var old = World.I; var world = World.I = new GameObject("TestWorld").AddComponent<World>(); // duruş dünyaya bakar
             try
             {
                 var t = Portraits.Of(key, () => Look.Of(Who.Baron));
@@ -131,7 +132,7 @@ namespace Casino.Tests
                 Assert.AreSame(t, Portraits.Of(key, () => throw new System.Exception()));
                 Object.DestroyImmediate(t);
             }
-            finally { Random.state = dice; }
+            finally { Random.state = dice; Object.DestroyImmediate(world.gameObject); World.I = old; }
         }
     }
 }
