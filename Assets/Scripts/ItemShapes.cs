@@ -82,6 +82,21 @@ namespace Casino
             s.Seat(p, yaw, chair ? .43f : .45f, kind);
         }
 
+        /// Sandalye ya da taburenin (tüm Look çeşitleriyle) gerçek zemin sınırlarını kutuya katar.
+        static void CoverSeat(ref Vector2 lo, ref Vector2 hi, Vector2 at, float yaw)
+        {
+            float a = yaw * Deg2Rad, cs = Cos(a), sn = Sin(a);
+            lo = Vector2.Min(lo, at - Vector2.one * .195f); hi = Vector2.Max(hi, at + Vector2.one * .195f);
+            foreach (var p in SeatCorners)
+                for (int e = -1; e <= 1; e += 2)
+                {
+                    var q = new Vector2(at.x + e * p.x * cs + p.y * sn, at.y - e * p.x * sn + p.y * cs);
+                    lo = Vector2.Min(lo, q); hi = Vector2.Max(hi, q);
+                }
+        }
+        /// Sandalye ile taburenin birlikte kapladığı köşeler: iki oturma çeşidi aynı yeri kaplar.
+        static readonly Vector2[] SeatCorners = { new(.2f, .19f), new(.2f, -.226f), new(.185f, -.245f) };
+
         static void Chips(MeshKit k, float x, float y, float z, int count, Pal c)
         {
             for (int i = 0; i < count; i++) k.Cylinder(V(x + (i % 2) * .002f, y + i * .013f, z), .032f, .012f, i % 4 == 3 ? Pal.White : c, 10, .003f);
@@ -290,12 +305,14 @@ namespace Casino
             for (int c = 0; c < 2; c++) LiveCard(s, Tycoon.TableBets.Dealer + c, V(-.05f + c * .095f, y + .005f, back - .36f), 0); for (int f = 0; f < Tycoon.TableCards.Faces; f++) LiveCard(s, Tycoon.TableCards.Face(f), V(0, y, 0), f);
             s.o.bank = V(0, y + .02f, back - .2f); s.o.shoe = V(-L * .36f, y + .04f, back - .3f);
             int max = Max(2, FloorToInt(L / .42f)), n = s.SeatCount(RoundToInt(L / .55f), max);
+            var lo = new Vector2(-L / 2 - .05f, -front - .52f); var hi = new Vector2(L / 2 + .05f, back + .48f);
             for (int i = 0; i < n; i++)
             {
                 float a = (n == 1 ? 270 : Lerp(202, 338, i / (n - 1f))) * Deg2Rad, c = Cos(a), sn = Sin(a);
                 var e = new Vector2(Sign(c) * Pow(Abs(c), .8f) * L / 2, -Pow(Abs(sn), .8f) * front); var dir = (e - new Vector2(0, back * .4f)).normalized;
-                var st = e + dir * .2f; float yaw = Atan2(-dir.x, -dir.y) * Rad2Deg;
-                SeatAt(s, V(st.x, 0, st.y), yaw, s.FabricOf(), s.d.variant == 1, SeatKind.Table);
+                var st = e + dir * .2f; float yaw = Atan2(-dir.x, -dir.y) * Rad2Deg; bool chair = s.d.variant == 1;
+                SeatAt(s, V(st.x, 0, st.y), yaw, s.FabricOf(), chair, SeatKind.Table);
+                CoverSeat(ref lo, ref hi, st, yaw);
                 var sp = e - dir * .24f; k.Decal("spot", sp.x, y + .003f, sp.y, .13f, .13f, yaw);
                 if (i % 2 == 0) Chips(still, sp.x, y, sp.y, 2 + i, ChipCols[i % 6]);
                 var cp = e - dir * .4f; if (i % 3 != 2) { Card(still, cp.x - .02f, y + .003f, cp.y, yaw + 6, i); Card(still, cp.x + .035f, y + .008f, cp.y + .01f, yaw - 6, i + 2); }
@@ -303,7 +320,9 @@ namespace Casino
                 for (int h = 0; h < 2; h++) LiveCard(s, Tycoon.TableBets.Cards(i, h), V(cp.x - .02f + h * .055f, y + .006f + h * .005f, cp.y + h * .01f), 0);
             }
             s.Seat(V(0, 0, back + .26f), 180, 0, SeatKind.Dealer);
-            s.Foot(L + .1f, W + 1f, 0, (back - front) / 2 - .02f); s.o.height = .85f;
+            // Yerleşim kutusu sandalyeleri de kapsar; yürüme engeli yalnız masanın kendi gövdesidir.
+            s.Foot(hi.x - lo.x, hi.y - lo.y, (lo.x + hi.x) / 2, (lo.y + hi.y) / 2);
+            s.o.nav = new List<Rect> { new(-L / 2, -front, L, W) }; s.o.height = .85f;
         }
 
         public static void Poker(Shape s)
@@ -333,11 +352,13 @@ namespace Casino
                 return ring[0];
             }
             int max = Max(3, FloorToInt((per - 1.64f) / .58f) + 1), n = s.SeatCount(FloorToInt((per - 1.64f) / .85f) + 1, max);
+            var lo = new Vector2(-L / 2 - .425f, -W / 2 - .475f); var hi = new Vector2(L / 2 + .425f, W / 2 + .475f);
             for (int i = 0; i < n; i++)
             {
                 float edge = .82f / per; var p = At(Lerp(edge, 1 - edge, n == 1 ? .5f : i / (n - 1f)));
-                var near = new Vector2(Clamp(p.x, -(L - W) / 2, (L - W) / 2), 0); var dir = (p - near).normalized; float yaw = Atan2(-dir.x, -dir.y) * Rad2Deg;
-                SeatAt(s, V(p.x, 0, p.y), yaw, s.FabricOf(), s.d.variant != 1, SeatKind.Table);
+                var near = new Vector2(Clamp(p.x, -(L - W) / 2, (L - W) / 2), 0); var dir = (p - near).normalized; float yaw = Atan2(-dir.x, -dir.y) * Rad2Deg; bool chair = s.d.variant != 1;
+                SeatAt(s, V(p.x, 0, p.y), yaw, s.FabricOf(), chair, SeatKind.Table);
+                CoverSeat(ref lo, ref hi, p, yaw);
                 var q = p - dir * .5f; Card(still, q.x, y + .003f, q.y, yaw + 5, -1); Card(still, q.x + .03f, y + .008f, q.y, yaw - 7, -1);
                 var side = new Vector2(-dir.y, dir.x); var r = q + side * .14f; Chips(still, r.x, y, r.y, 3 + i * 2 % 5, ChipCols[(i + 2) % 6]);
                 var b = q - dir * .1f; Bets(s, i, V(r.x, y, r.y), V(b.x, y, b.y)); // bahis kartların önünde, ortaya doğru
@@ -345,7 +366,8 @@ namespace Casino
             }
             s.o.layout = new Rect(-n * .018f, -.11f, n * .036f, .18f); // pot: ortadaki kartların iki yanında birer sıra fiş
             s.Seat(V(0, 0, W / 2 + .26f), 180, 0, SeatKind.Dealer);
-            s.Foot(L + .85f, W + .95f); s.o.height = .85f;
+            s.Foot(hi.x - lo.x, hi.y - lo.y, (lo.x + hi.x) / 2, (lo.y + hi.y) / 2);
+            s.o.nav = new List<Rect> { new(-L / 2, -W / 2, L, W) }; s.o.height = .85f;
         }
 
         public static Pal FabricOf(this Shape s) => s.A switch { Pal.FeltRed => Pal.Charcoal, Pal.FeltBlue => Pal.Navy, Pal.FeltPurple => Pal.Purple, Pal.FeltTeal => Pal.Teal, _ => Pal.Red };
@@ -731,7 +753,21 @@ namespace Casino
             foreach (float o in open) TellerDesk(k, o, y0);
             k.Box(V(0, y1 + .17f, 0), V(1f, .3f, .05f), Pal.Gold, .015f);
             foreach (int e in new[] { -1, 1 }) k.Print("cashier", V(0, y1 + .17f, e * .027f), V(-e * .94f, 0, 0), V(0, .24f, 0), Vector3.forward * e); // kamera bankoyu arkadan görür
-            for (int e = -1; e <= 1; e += 2) k.Rod(V(e * L / 2, y0, 0), V(e * L / 2, y1 + .06f, 0), .035f, Pal.Gold);
+            for (int e = -1; e <= 1; e += 2)
+            {
+                k.Rod(V(e * L / 2, y0, 0), V(e * L / 2, y1 + .06f, 0), .035f, Pal.Gold);
+                // İki uçta kabin derinliği veren yan paneller: kasiyere, ön cama ve misafir tarafına girmez.
+                k.Box(V(e * (L / 2 - .03f), h / 2, .33f), V(.06f, h, .62f), s.B, .016f);
+                k.Box(V(e * (L / 2 - .025f), .06f, .405f), V(.08f, .12f, .5f), Pal.WoodBlack, .014f);
+                k.Box(V(e * (L / 2 - .025f), h + .02f, .42f), V(.11f, .05f, .48f), Pal.WoodMid, .014f);
+                k.Box(V(e * (L / 2 + .005f), .46f, .39f), V(.016f, .5f, .4f), Pal.WoodMid, .01f);
+                k.Box(V(e * (L / 2 + .011f), .46f, .39f), V(.012f, .38f, .3f), Palette.Grain(s.B), .008f);
+                k.Rod(V(e * L / 2, y0, .64f), V(e * L / 2, y1 + .06f, .64f), .03f, Pal.Gold);
+                k.Rod(V(e * L / 2, y1, 0), V(e * L / 2, y1, .64f), .024f, Pal.Gold);
+                k.Rod(V(e * L / 2, y0 + .02f, 0), V(e * L / 2, y0 + .02f, .64f), .016f, Pal.Gold);
+                for (int i = 1; i <= 4; i++) k.Rod(V(e * L / 2, y0, i * .128f), V(e * L / 2, y1, i * .128f), .011f, Pal.Gold, 6);
+                k.S = Sub.Glass; k.Box(V(e * (L / 2 - .026f), (y0 + .06f + y1 - .02f) / 2, .33f), V(.006f, y1 - y0 - .08f, .54f), Pal.GlassClear, .002f); k.S = Sub.Palette;
+            }
             s.Foot(L + .06f, 1.5f, 0, .02f); s.o.nav = new List<Rect> { new(-L / 2, -.25f, L, .45f) }; s.o.height = 1.85f;
         }
 
