@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using static UnityEngine.Mathf;
 
@@ -6,7 +7,7 @@ namespace Casino
     /// Arka odanın önünden geçen sokak ve üstündeki arabalar. Devriye tam kapının önündeyken içerideki ışık görülür.
     public class Street : MonoBehaviour
     {
-        public static Street I; GameObject road; float forX; Transform car, flasher; bool police; float speed, z, halt; Light head, red, blue; bool siren; Tycoon.EngineSound engine;
+        public static Street I; GameObject road; float forX, forMinZ, forMaxZ; Transform car, flasher; bool police; float speed, z, halt; Light head, red, blue; bool siren; Tycoon.EngineSound engine;
         const float Len = 46, Wide = 3; public const float Zone = 2.6f;
         void Awake() { I = this; gameObject.AddComponent<Tycoon.Surroundings>(); }
         static bool Wanted => GameMode.HasStreet;
@@ -15,16 +16,27 @@ namespace Casino
         public bool AtDoor => car && Abs(z) < Zone; public float Z => z;
 
         public static float RoadX => -World.I.data.room.w / 2 - 1.95f - Wide / 2;
+        /// Yolun z eksenindeki başı (-z) ve sonu (+z). Limanda rıhtım kenarına hizalanır; eski modlarda 46 m kalır (#778).
+        public static float RoadMinZ => GameMode.HouseEdge && World.I && World.I.data != null ? Tycoon.SurroundingShapes.HarborRoadMinZ(World.I.data) : -Len / 2;
+        public static float RoadMaxZ => GameMode.HouseEdge && World.I && World.I.data != null ? Tycoon.SurroundingShapes.HarborRoadMaxZ(World.I.data) : Len / 2;
+        /// Arabanın yolun -z ucunda silindiği yer. Limanda tampon rıhtım kenarına taşmadan biter; eski modda -Len/2 kalır.
+        public static float CarEndZ(float minZ, bool houseEdge) => houseEdge ? minZ + .6f : -Len / 2;
 
         void Update()
         {
-            bool want = Wanted; if (road && (!want || forX != RoadX)) { Destroy(road); road = null; Clear(); } if (want && !road) Build(); if (!car) return;
-            float dt = Sim.Dt; if (halt > 0) halt -= dt; else z -= speed * dt; if (engine) engine.Speed = halt > 0 ? 0 : speed; car.position = new Vector3(RoadX + (police ? .1f : -.1f), 0, z); if (z < -Len / 2) { Clear(); return; }
+            bool want = Wanted;
+            float rx = want ? RoadX : 0, minZ = want ? RoadMinZ : 0, maxZ = want ? RoadMaxZ : 0;
+            if (road && (!want || forX != rx || forMinZ != minZ || forMaxZ != maxZ)) { Destroy(road); road = null; Clear(); }
+            if (want && !road) Build(); if (!car) return;
+            float dt = Sim.Dt; if (halt > 0) halt -= dt; else z -= speed * dt; if (engine) engine.Speed = halt > 0 ? 0 : speed; car.position = new Vector3(RoadX + (police ? .1f : -.1f), 0, z);
+            float endZ = CarEndZ(minZ, GameMode.HouseEdge);
+            if (z <= endZ) { Clear(); return; }
+            if (GameMode.HouseEdge) car.localScale = Vector3.one * Clamp01(Min((z - endZ) / 1.6f, (maxZ - z) / 1.6f) + .05f);
             foreach (Transform w in car) if (w.name == "wheel" && halt <= 0) w.Rotate(speed * dt / .19f * Rad2Deg, 0, 0, Space.Self);
             if (flasher) { bool on = siren || halt > 0; float t = Time.time * 5; bool calm = GameMode.HouseEdge && Tycoon.Settings.FewerFlashes; /* çakmaz, ikisi de kısık yanar */ red.intensity = calm ? on ? 4 : 0 : on && Repeat(t, 2) < 1 ? 9 : 0; blue.intensity = calm ? on ? 4 : 0 : on && Repeat(t, 2) >= 1 ? 9 : 0; }
         }
 
-        public void Send(bool cop, float v) { Clear(); police = cop; speed = v; z = Len / 2 - 5; siren = false; halt = 0; car = new GameObject(cop ? "Devriye" : "Araba").transform; car.SetParent(transform); car.position = new Vector3(RoadX, 0, z); Model(); if (GameMode.HouseEdge) engine = Tycoon.EngineSound.On(car, 1); /* yol boyunca, eski modlarda bir kere */ if (cop || !engine) Sfx.Play(cop ? "whistle" : "engine"); }
+        public void Send(bool cop, float v) { Clear(); police = cop; speed = v; z = RoadMaxZ - 5; siren = false; halt = 0; car = new GameObject(cop ? "Devriye" : "Araba").transform; car.SetParent(transform); car.position = new Vector3(RoadX, 0, z); Model(); if (GameMode.HouseEdge) engine = Tycoon.EngineSound.On(car, 1); /* yol boyunca, eski modlarda bir kere */ if (cop || !engine) Sfx.Play(cop ? "whistle" : "engine"); }
         public void Alarm(float stop = 1.6f) { if (!car) return; siren = true; halt = stop; Sfx.Play("siren"); }
         public void Clear() { if (car) Destroy(car.gameObject); car = null; flasher = null; engine = null; }
 
@@ -33,10 +45,45 @@ namespace Casino
 
         void Build()
         {
-            forX = RoadX; road = new GameObject("Road"); road.transform.SetParent(transform, false); var k = new MeshKit(); k.Box(new Vector3(forX, -.33f, 0), new Vector3(Wide, .34f, Len), Pal.Asphalt, .02f); k.Box(new Vector3(forX, -.6f, 0), new Vector3(Wide + .7f, .22f, Len), Pal.SlabBrown, .02f);
-            for (int e = -1; e <= 1; e += 2) for (float a = -Len / 2; a < Len / 2; a += 1.15f) k.Box(new Vector3(forX + e * (Wide / 2 + .15f), -.26f, a + .57f), new Vector3(.3f, .36f, 1.12f), Pal.Curb, .025f); for (float a = -Len / 2 + .5f; a < Len / 2; a += 1.9f) k.Box(new Vector3(forX, -.157f, a), new Vector3(.09f, .01f, .95f), Pal.RoadLine, .002f);
-            foreach (float a in new[] { -7.2f, 7.2f }) { float x = forX + Wide / 2 + .18f; k.Lathe2(x, -.1f, a); k.Rod(new Vector3(x, 0, a), new Vector3(x, 3, a), .035f, Pal.Iron, 8); k.Rod(new Vector3(x, 2.95f, a), new Vector3(x - .55f, 3.1f, a), .028f, Pal.Iron, 8); k.Box(new Vector3(x - .62f, 3.09f, a), new Vector3(.3f, .06f, .15f), Pal.Iron, .02f); var s = k.S; k.S = Sub.Glow; k.Box(new Vector3(x - .62f, 3.05f, a), new Vector3(.22f, .03f, .1f), Pal.GlowWarm, .008f); k.S = s; Mats.AddLight(road.transform, new LightSpec { pos = new Vector3(x - .62f, 2.6f, a), color = Palette.Get(Pal.GlowWarm), range = 4.2f, intensity = 4 }); }
+            forX = RoadX; forMinZ = RoadMinZ; forMaxZ = RoadMaxZ;
+            road = new GameObject("Road"); road.transform.SetParent(transform, false);
+            var lights = new List<LightSpec>();
+            var k = BuildRoadMesh(forX, forMinZ, forMaxZ, lights);
+            foreach (var l in lights) Mats.AddLight(road.transform, l);
             Bright(Mats.Spawn("Mesh", k, road.transform));
+        }
+
+        internal static MeshKit BuildRoadMesh(float x, float minZ, float maxZ, List<LightSpec> lights = null)
+        {
+            var k = new MeshKit();
+            float len = maxZ - minZ, midZ = (minZ + maxZ) / 2;
+            k.Box(new Vector3(x, -.33f, midZ), new Vector3(Wide, .34f, len), Pal.Asphalt, .02f);
+            k.Box(new Vector3(x, -.6f, midZ), new Vector3(Wide + .7f, .22f, len), Pal.SlabBrown, .02f);
+            for (int e = -1; e <= 1; e += 2)
+                for (float a = minZ; a < maxZ - .05f; a += 1.15f)
+                {
+                    float seg = Min(1.12f, maxZ - a);
+                    k.Box(new Vector3(x + e * (Wide / 2 + .15f), -.26f, a + seg / 2), new Vector3(.3f, .36f, seg), Pal.Curb, Min(.025f, seg * .4f));
+                }
+            for (float a = minZ + .5f; a + .2f < maxZ - .3f; a += 1.9f)
+            {
+                float seg = Min(.95f, maxZ - .3f - a);
+                k.Box(new Vector3(x, -.157f, a + seg / 2), new Vector3(.09f, .01f, seg), Pal.RoadLine, .002f);
+            }
+            foreach (float a in new[] { -7.2f, 7.2f })
+            {
+                if (a < minZ + .5f || a > maxZ - .5f) continue;
+                float lx = x + Wide / 2 + .18f;
+                k.Lathe2(lx, -.1f, a);
+                k.Rod(new Vector3(lx, 0, a), new Vector3(lx, 3, a), .035f, Pal.Iron, 8);
+                k.Rod(new Vector3(lx, 2.95f, a), new Vector3(lx - .55f, 3.1f, a), .028f, Pal.Iron, 8);
+                k.Box(new Vector3(lx - .62f, 3.09f, a), new Vector3(.3f, .06f, .15f), Pal.Iron, .02f);
+                var s = k.S; k.S = Sub.Glow;
+                k.Box(new Vector3(lx - .62f, 3.05f, a), new Vector3(.22f, .03f, .1f), Pal.GlowWarm, .008f);
+                k.S = s;
+                lights?.Add(new LightSpec { pos = new Vector3(lx - .62f, 2.6f, a), color = Palette.Get(Pal.GlowWarm), range = 4.2f, intensity = 4 });
+            }
+            return k;
         }
 
         void Model()

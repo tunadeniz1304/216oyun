@@ -17,7 +17,11 @@ namespace Casino.Tycoon
     {
         public const int TopLevel = 3;
         /// Öneri: basamağın bedeli odanın kendi bedelinin payı; her basamak kirayı bu kadar artırır.
-        static readonly float[] StepPrice = { .75f, 1.5f };
+        /// 3. mekânda oda bedelleri büyük olduğu için pay küçüktür (#740): yoksa basamak oyun bitmeden parasını çıkarmıyordu.
+        static readonly float[] StepPrice = { .75f, 1.5f }, StepPriceLast = { .6f, 1.1f };
+        static float StepShare(int tier, int level) => (tier >= 3 ? StepPriceLast : StepPrice)[level - 1];
+        /// Kaçan soyguncunun götürdüğü ve baskında istenen rüşvet kaç kat? Kasa ile gizli girişin basamağı düşürür.
+        public static readonly Mod RobberyLoss = new("Robbery loss", 1), RaidBribe = new("Raid bribe", 1);
         const float StepRent = .25f;
 
         static (Mod, float, float) Plus(Mod m, float n) => (m, n, 1);
@@ -28,8 +32,8 @@ namespace Casino.Tycoon
         {
             [RoomKind.Bar] = new RoomStep[]
             {
-                new() { name = "Cold taps", about = "Drinks earn 15% more.", gives = new[] { Times(Mod.DrinkIncome, 1.15f) } },
-                new() { name = "Cocktail bar", about = "Drinks earn 15% more again. Comfort +2.", gives = new[] { Times(Mod.DrinkIncome, 1.15f), Plus(Mod.Comfort, 2) } },
+                new() { name = "Cold taps", about = "Drinks earn 20% more.", gives = new[] { Times(Mod.DrinkIncome, 1.2f) } },
+                new() { name = "Cocktail bar", about = "Drinks earn 20% more again. Comfort +2.", gives = new[] { Times(Mod.DrinkIncome, 1.2f), Plus(Mod.Comfort, 2) } },
             },
             [RoomKind.Toilet] = new RoomStep[]
             {
@@ -43,12 +47,12 @@ namespace Casino.Tycoon
             },
             [RoomKind.Vault] = new RoomStep[]
             {
-                new() { name = "Time lock", about = "Harder to rob. Security +4.", gives = new[] { Plus(Mod.Security, 4) } },
+                new() { name = "Time lock", about = "Robbers take 30% less. Security +4.", gives = new[] { Times(RobberyLoss, .7f), Plus(Mod.Security, 4) } },
                 new() { name = "Double books", about = "Heat grows 5% slower. Security +2.", gives = new[] { Times(Mod.HeatGain, .95f), Plus(Mod.Security, 2) } },
             },
             [RoomKind.SecretEntrance] = new RoomStep[]
             {
-                new() { name = "Lookout", about = "Somebody watches the street. Privacy +4.", gives = new[] { Plus(Mod.Privacy, 4) } },
+                new() { name = "Lookout", about = "Raid bribes cost 20% less. Privacy +4.", gives = new[] { Times(RaidBribe, .8f), Plus(Mod.Privacy, 4) } },
                 new() { name = "Side tunnel", about = "Heat grows 5% slower. Privacy +2.", gives = new[] { Times(Mod.HeatGain, .95f), Plus(Mod.Privacy, 2) } },
             },
             [RoomKind.Vip] = new RoomStep[]
@@ -74,7 +78,7 @@ namespace Casino.Tycoon
         public static RoomStep NextStep(RoomKind kind) => LevelOf(kind) > 0 ? StepTo(kind, LevelOf(kind) + 1) : null;
 
         /// Sıradaki basamağın bedeli ve gecelik kiraya eklediği.
-        public static int StepPriceOf(RoomKind kind) => Zone(kind) is { } z && NextStep(kind) != null ? Round(PriceOf(RoomDefs.Of(kind), z.w, Tier) * StepPrice[LevelOf(z) - 1], 0, 50) : 0;
+        public static int StepPriceOf(RoomKind kind) => Zone(kind) is { } z && NextStep(kind) != null ? Round(PriceOf(RoomDefs.Of(kind), z.w, Tier) * StepShare(Tier, LevelOf(z)), 0, 50) : 0;
         public static int StepRentOf(RoomKind kind) => Zone(kind) is { } z && NextStep(kind) != null ? RentAt(z, LevelOf(z) + 1, Tier) - RentOf(z, Tier) : 0;
         static float RentTimesAt(int level) => 1 + StepRent * (Mathf.Max(1, level) - 1);
 

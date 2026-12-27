@@ -25,6 +25,14 @@ namespace Casino.Tycoon
             "hilo" or "blackjack" => "flip", "poker" => "card", "barbut" => "dice", "roulette" => "wheel", "fortune" => "clack", _ => null
         };
 
+        /// Bu yakınlık ve altındaki uzak masalar duyulmaz.
+        public const float FarFloor = .10f;
+        /// Odak dışı masalar en yakın komşuda bile odak masasının gerisinde kalır.
+        public const float FarCap = .72f;
+        /// Uzaktaki masanın sesi mesafeye göre ne kadar kısılır.
+        public static float FarScale(float proximity) =>
+            proximity <= FarFloor ? 0 : FarCap * Mathf.Lerp(.25f, 1f, Mathf.InverseLerp(FarFloor, 1f, Mathf.Clamp01(proximity)));
+
         /// Kulak, yanındaki masa bu kadar daha yakın olmadan yer değiştirmez.
         const float Stay = .12f;
 
@@ -58,7 +66,7 @@ namespace Casino.Tycoon
         {
             if (!table || quiet() || !rules.TryGetValue(sound, out var r)) return;
             if (table == Ear) close(sound, table.transform.position, r.loud, pitch);
-            else if (r.main) far(sound, table.transform.position, r.loud, pitch);
+            else if (r.main) { float scale = FarScale(near(table.transform.position)); if (scale > 0) far(sound, table.transform.position, r.loud * scale, pitch); }
         }
     }
 }
