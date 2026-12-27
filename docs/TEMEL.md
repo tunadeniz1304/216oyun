@@ -142,8 +142,10 @@ Yeni bir tür gerekirse kendi dosyanda aç: `public static readonly Mod Luck = n
 | Konuşan kart, kısa söz, baş üstü simge | `StoryUI.I.Choose`, `Whisper`, `Bubble` |
 | Üstte kısa uyarı | `Hud.I.Toast("Not enough cash")` |
 | Sabah gazetesi, siyah bantlı sahne, telefon | aşağıda "Anlatım" |
+| Yeni arayüzün kapsülü, tepsisi, kartı, düğmesi, chip'i | `kit-capsule`, `kit-tray`, `kit-card`, `kit-button`, `kit-chip` sınıfları (aşağıda) |
 
 - Stilini kendi `.uss` dosyana yaz (`Resources/UI/Tycoon/`). `Hud.uss` ve `Core.uss` ortak, onlara ekleme.
+- **Yeni arayüz parçaları** (#817) `UI/Kit.uss` içindedir, her ekranda hazırdır: öğeye yalnız sınıfı ver. Üstüne gelme ve basma kendiliğinden gelir; durumu elle tutmak için `kit-over`, `kit-down`. `kit-main` bordo ana düğme, `kit-on` seçili (fildişi), `kit-off` kapalı. İnce kenar için ekranın en dışına bir kez `kit-brass`, `kit-copper` ya da `kit-gold` ver. `.btn`, `.card` ve `.panel` ile aynı öğede kullanma. Görselleri `Tools/make_ui_kit.py` üretir, ayarlarını `KitImport.cs` kilitler; yeni parçanın kenar payı oraya yazılır. Hepsini bir arada görmek için F1: "Show the UI kit". Resimler: **Casino > Arayüz Parçaları Galerisi**.
 - **En küçük yazı 18 piksel**, test küçüğünü geçirmez. Sığmazsa yazıyı kısalt. Settings > Text size "Large" iken de bak: arayüz 1,3 kat büyür, sığmayan pencere `Large.uss` içinde daraltılır ya da `TycoonHud.Scroll` ile kaydırılır (#670). Her galeri `HE_LARGE=1` ortam değişkeniyle büyük yazıda koşar. Taşan, kesilen ya da üst üste binen yazıyı **Casino > Dil Galerisi** söyler (`TextFit`).
 - Yeni yazılar doğrudan İngilizce. Eski Türkçe yazıların İngilizcesi `Lang.Add(("Türkçe", "English"))` ile eklenir.
 - Para yazısı: `Lang.Money(1500)` → `$1,500`.
