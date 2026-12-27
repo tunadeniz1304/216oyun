@@ -246,6 +246,7 @@ namespace Casino.Tycoon
             var nav = World.I.nav;
             int region = Mathf.Max(1, nav.Region(helper.Pos));
             if (nav.Region(center) != region && !nav.Nearest(center, 2.5f, out center, region)) return false;
+            if (axis.x > axis.y) { axis = -axis; fighters.Reverse(); } // ayıranın yüzü kameraya
             guard = helper;
             started = G.Clock;
             guard.Halt(Act.Idle, seconds);

@@ -127,9 +127,10 @@ namespace Casino
             float dy = y - other.ContactY(y / other.ScaleY) * other.ScaleY;
             float arm = (elR.localPosition.magnitude + Palm.magnitude - .008f) * ScaleY;
             float dx = shoulder.x * ScaleY;
-            return (shoulder.z + FistOverhang + .009f) * ScaleY + other.ChestDepth * other.ScaleY
+            return (shoulder.z + Lunge + FistOverhang + .009f) * ScaleY + other.ChestDepth * other.ScaleY
                 + Sqrt(Max(0, arm * arm - dy * dy - dx * dx));
         }
+        const float Lunge = .11f; // vururken gövde bu kadar öne gider, ayaklar yerinde kalır
         internal float FightGap(PersonBody other) => Max(.43f * Max(ScaleY, other.ScaleY), Min(RangeTo(other), other.RangeTo(this)));
 
         internal float backStep;
@@ -154,18 +155,22 @@ namespace Casino
             float hit = SmoothStep(0, 1, Bump(beat, .19f, .32f, .41f, .59f));
             float recoil = SmoothStep(0, 1, Bump(beat, .92f, 1.05f, 1.08f, 1.2f));
             o = default;
-            o.y = -.012f;
-            Plant(ref o, .025f, -.025f);
-            o.torso = new Vector3(11 * hit - 8 * recoil, 18 * load - 26 * hit, 3 * recoil);
-            o.head = new Vector3(4 - o.torso.x, -o.torso.y, -4 * recoil);
+            o.y = -.022f - .016f * hit;
+            o.z = Lunge * hit - .035f * load - .05f * recoil;
+            Plant(ref o, .05f - o.z, -.05f - o.z);
+            o.torso = new Vector3(11 * hit - 17 * recoil, 32 * load - 26 * hit, 6 * recoil);
+            o.head = new Vector3(4 - o.torso.x, -o.torso.y, -9 * recoil);
             float h = ShoulderY;
-            Arm(ref o, false, new Vector3(-shR.localPosition.x - .035f, h + .02f, .16f));
-            Vector3 guard = new(shR.localPosition.x + .025f, h - load * .07f, .17f - .09f * load);
-            float y = StaffTorsoPoint(o, shR.localPosition).y * ScaleY;
+            Arm(ref o, false, new Vector3(-shR.localPosition.x + .01f, h - .01f, o.z + .19f), .35f, -.9f);
+            Vector3 guard = new(shR.localPosition.x + .02f + .05f * load, h - .03f - load * .05f, o.z + .18f - .17f * load);
+            Vector3 from = StaffTorsoPoint(o, shR.localPosition);
+            float y = from.y * ScaleY;
             float gap = Vector3.Distance(transform.position, rival.transform.position);
             Vector3 target = new(0, rival.ContactY(y / rival.ScaleY) * rival.ScaleY / ScaleY,
-                (gap - rival.ChestDepth * rival.ScaleY) / ScaleY - FistOverhang - .009f);
-            Arm(ref o, true, Vector3.Lerp(guard, target, hit));
+                (gap - rival.ChestDepth * rival.ScaleY) / ScaleY);
+            // yumruk avucun önünde: aşağı vururken de göğse o kadar kala durur
+            target -= (target - from).normalized * (FistOverhang + .009f);
+            Arm(ref o, true, Vector3.Lerp(guard, target, hit), .6f, -.7f);
             askL = askR = HandShape.Fist;
         }
 

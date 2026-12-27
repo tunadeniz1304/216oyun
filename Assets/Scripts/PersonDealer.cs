@@ -167,7 +167,7 @@ namespace Casino
         Vector3 P(float wx, float wz, float above) => new Vector3(wx / poseS, poseTop + above / poseS, wz / poseS);
 
         /// Kolu hedefe götürür; dirsek dışa ve hafif yukarı bakar, ön kol kenarın üstünden aşağı iner.
-        void Arm(ref Pose o, bool right, Vector3 at)
+        void Arm(ref Pose o, bool right, Vector3 at, float side = .9f, float rise = .35f)
         {
             var sh = right ? shR : shL; var el = right ? elR : elL;
             // Çizilmiş iskelette omuz ve dirsek eklem yerleri kişiye göre değişir: kemiğin kendi boyu ve yönü kullanılır.
@@ -179,7 +179,7 @@ namespace Casino
             Vector3 d = at - shoulder; float far = Max(.01f, d.magnitude);
             float r = Clamp(far, Abs(upper - lower) + .01f, upper + lower - .004f);
             Vector3 way = d / far;
-            Vector3 pole = right ? new Vector3(.9f, .35f, 0f) : new Vector3(-.9f, .35f, 0f);
+            Vector3 pole = new Vector3(right ? side : -side, rise, 0f); // dirseğin baktığı yön
             pole -= way * Vector3.Dot(pole, way);
             if (pole.sqrMagnitude < 1e-5f) pole = Vector3.up - way * way.y;
             if (pole.sqrMagnitude < 1e-5f) pole = Vector3.right - way * way.x;

@@ -140,16 +140,17 @@ namespace Casino.Tests
             var a = Body(one, sa); var b = Body(two, sb);
             a.rival = b; b.rival = a; b.second = true;
             float gap = a.FightGap(b);
-            Assert.That(gap, Is.InRange(.37f, .79f));
+            Assert.That(gap, Is.InRange(.37f, .9f));
             b.transform.SetPositionAndRotation(Vector3.forward * gap, Quaternion.Euler(0, 180, 0));
             a.act = b.act = Act.Fight;
             var shoes = new[] { new Shoe(a, false), new Shoe(a, true), new Shoe(b, false), new Shoe(b, true) };
-            int last = 0, hits = 0;
+            int last = 0, hits = 0; float ax = 9, bx = 9;
             for (int i = 0; i < 144; i++)
             {
                 a.exchange = b.exchange = i / 60f;
                 a.PoseAt(a.exchange); b.PoseAt(b.exchange + 7);
                 float x = Clearance(a, b, true), y = Clearance(b, a, true);
+                ax = Mathf.Min(ax, x); bx = Mathf.Min(bx, y);
                 Assert.GreaterOrEqual(Mathf.Min(x, y), -.003f, $"kare {i}");
                 Assert.Greater(Mathf.Min(Clearance(a, b, false), Clearance(b, a, false)), 0);
                 Assert.Greater(Mathf.Max(x, y), .065f);
@@ -157,7 +158,7 @@ namespace Casino.Tests
                 if (now != 0 && now != last) { Assert.AreEqual(1 + hits % 2, now); hits++; last = now; }
                 foreach (var foot in shoes) Assert.That(foot.Lowest().y, Is.InRange(-.008f, .014f));
             }
-            Assert.AreEqual(4, hits);
+            Assert.AreEqual(4, hits, $"en yakın {ax:0.000} / {bx:0.000}, ara {gap:0.000}");
         }
 
         [Test] public void Old_body_ignores_tipsy_and_keeps_the_old_fighting_stance()
