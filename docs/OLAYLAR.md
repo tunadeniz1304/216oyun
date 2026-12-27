@@ -131,7 +131,7 @@ Sonraki karşılaşmalar ve bütün diğer olaylar rastgele gelir. Aynı kart he
 | No | Olay | Tür | Nereden | Ne olur | Siz ne yaparsınız | Dökümandan farkı |
 | --- | --- | --- | --- | --- | --- | --- |
 | 8.1 | Rakip fiyat indirdi | Kart | 2. mekândan | Rakip mekân müşteri çekmek için ucuzlar. | Sen de indir / reklam ver / sabotaj yap. | - |
-| 8.2 | Rakip “orası hileli” diyor | Kart | 2. mekândan | Hakkınızda yalan söylenti yayılır. | Gazeteye ilan ver / karşı söylenti çıkar (rakip de biz de itibar kaybederiz) / görmezden gel (yalnız güven düşer). | - |
+| 8.2 | Rakip “orası hileli” diyor | Kart | 2. mekândan | Hakkınızda yalan söylenti yayılır. | Gazeteye ilan ver / karşı söylenti çıkar (rakip de biz de itibar kaybederiz) / “Prove it”: rakip yalancı çıkarsa itibarı düşer, doğruysa bizimki (şans güvenden) / görmezden gel (yalnız güven düşer). | - |
 | 8.3 | Rakip en iyi krupiyeni istiyor | Kart | 2. mekândan | Rakip, çalışanınıza daha çok para teklif eder. Kovduğunuz bir çalışanı anabilir (Hasan Amca hariç). | Karşı teklif yap / bırak gitsin / tehdit et (ısı artar). | - |
 | 8.4 | Haftanın iddiası | Kart | 1. mekândan | Rakip patron telefon eder: “Bu hafta kim daha çok kazanacak?” | Kabul et (kazanan para ve itibar alır) / geç. | Dökümanda yoktu, ek öneriydi. |
 | 8.5 | Rakip müşterini çekiyor | Kart | Yalnız 1. ve 2. mekân | Liman Kahvesi bedava çay dağıtıyor. | Sen de ikram et / görmezden gel (o gece müşteri azalır). | Dökümanda yoktu, ek öneriydi. |
