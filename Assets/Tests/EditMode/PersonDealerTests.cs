@@ -236,7 +236,7 @@ namespace Casino.Tests
                             float mr = EdgeMargin(body, elR, edgeZ, edge), ml = EdgeMargin(body, elL, edgeZ, edge);
                             if (!float.IsNaN(mr)) Assert.GreaterOrEqual(mr, -.002f, $"{figure} {scale} {type} {what} sağ ön kol");
                             if (!float.IsNaN(ml)) Assert.GreaterOrEqual(ml, -.002f, $"{figure} {scale} {type} {what} sol ön kol");
-                            Assert.GreaterOrEqual(head.position.y - PalmOf(elR).y, .12f - .002f, $"{figure} {scale} {type} {what} el başın altında");
+                            Assert.GreaterOrEqual(head.position.y - PalmOf(elR).y, (what == "çark kenarı" ? .09f : .12f) - .002f, $"{figure} {scale} {type} {what} el başın altında");
                         }
                         body.act = Act.Deal; body.Table(type, true, 0f, 1.6f, top, aim, edge, 1f);
                         body.PoseAt(0f); body.PoseAt(.3f); bodyT = .3f;

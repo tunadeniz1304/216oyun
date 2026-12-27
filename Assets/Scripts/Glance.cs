@@ -38,6 +38,7 @@ namespace Casino
         public void Step(float dt)
         {
             if (dt <= 0) return;
+            if (agent.body.TeaShare > 0) wait = left = 0; // çay alıp içerken gövde dönerse el bardağa yetişmez (#768)
             bool early = false;
             if (wait > 0) { wait -= dt; early = wait > 0; if (!early) { point = next; if (!Casual) agent.TurnTo(point); } }
             if (!early) left -= dt;

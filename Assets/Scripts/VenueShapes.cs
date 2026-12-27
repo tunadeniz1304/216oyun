@@ -133,7 +133,7 @@ namespace Casino
         {
             var k = s.k; const float f = -.2f, cy = 1f; Pal dark = s.B is Pal.WoodDark or Pal.WoodBlack ? Pal.WoodMid : Pal.WoodDark;
             k.Box(V(0, .05f, .02f), V(.98f, .1f, .58f), Pal.WoodBlack, .02f);
-            Facing(k, 0, 0, .28f); k.Loft(ArchShape(.47f, 1.39f, .08f), new[] { P(-.03f, 0), P(0, .03f), P(0, .44f), P(-.03f, .47f), P(-.05f, .48f) }, i => i == 0 ? dark : s.B); k.Loft(ArchShape(.45f, 1.36f, .09f), new[] { P(0, .46f), P(0, .495f), P(-.012f, .505f), P(-.03f, .505f), P(-.036f, .48f) }, Pal.Gold, false, false); k.Pop();
+            Facing(k, 0, 0, .28f); k.Loft(ArchShape(.47f, 1.39f, .08f), new[] { P(-.03f, 0), P(0, .03f), P(0, .44f), P(-.03f, .47f), P(-.05f, .48f) }, i => i == 0 ? dark : s.B, true); k.Loft(ArchShape(.45f, 1.36f, .09f), new[] { P(0, .46f), P(0, .495f), P(-.012f, .505f), P(-.03f, .505f), P(-.036f, .48f) }, Pal.Gold, false, false); k.Pop();
             // gövdeyi dolanan ışıklı borular
             Vector3[] Arc(float r, float y0) { var p = new Vector3[21]; p[0] = V(r, y0, f - .025f); for (int i = 0; i <= 18; i++) { float a = PI * i / 18; p[i + 1] = V(Cos(a) * r, cy + Sin(a) * r, f - .025f); } p[20] = V(-r, y0, f - .025f); return p; }
             k.S = Sub.Glow; k.Tube(Arc(.365f, .17f), .032f, s.A, 10); k.Tube(Arc(.29f, .74f), .018f, Pal.GlowWarm, 8); k.S = Sub.Palette;

@@ -6,6 +6,8 @@ namespace Casino
     public class Seat
     {
         public PlacedItem item; public SeatSpec spec; public Agent user;
+        /// Başka bir masanın gövdesinde ya da başka bir eşyanın koltuğuyla çakışan misafir yeri kapalıdır (World.CheckSeats).
+        public bool blocked;
         public Vector3 Pos => item.transform.TransformPoint(spec.pos);
         public float Yaw => item.transform.eulerAngles.y + spec.yaw;
         public float Height => spec.height * item.data.scale;
@@ -52,7 +54,8 @@ namespace Casino
                         }
                     }
                     u.body.Table(data.type, busy, time, shown, top, aim, edge, tableScale);
-                    if (u.Using && u.body.act == Act.Deal && u.body.Doing == Gesture.None && Bets.DealerReach) Tycoon.HandReach.To(u, visual.TransformPoint(Bets.DealerHand));
+                    bool dealerReach = Bets.DealerReach && !(data.type is "roulette" or "fortune" && busy);
+                    if (u.Using && u.body.act == Act.Deal && u.body.Doing == Gesture.None && dealerReach) Tycoon.HandReach.To(u, visual.TransformPoint(Bets.DealerHand));
                     continue;
                 }
                 if (u.body.look.figure != null)
@@ -60,7 +63,9 @@ namespace Casino
                     if (data.type == "barbut" && seats[i].spec.height <= .1f) u.body.TableLift(edge, tableScale, .16f);
                     else u.body.TableLift(-1f, 1f, 0f);
                 }
-                if (u.Using && u.body.act is Act.PlayTable or Act.Deal && u.body.Doing is not (Gesture.Win or Gesture.Lose or Gesture.Give)) Tycoon.HandReach.To(u, visual.TransformPoint(seats[i].IsStaff ? Bets.DealerHand : Bets.HandOf(i)));
+                if (u.Using && u.body.act is Act.PlayTable or Act.Deal && u.body.Doing is not (Gesture.Win or Gesture.Lose or Gesture.Give)
+                    && (seats[i].IsStaff || u.body.look.figure == null || !u.body.seated || Bets.PlayerReach(i)))
+                    Tycoon.HandReach.To(u, visual.TransformPoint(seats[i].IsStaff ? Bets.DealerHand : Bets.HandOf(i)));
             }
         }
         /// Sandalyedekinin son sonucu masada ya da makinenin ekranında görünüyor mu (HallCheer)? passed: elin oynanmasından beri geçen saniye.
