@@ -11,6 +11,8 @@ namespace Casino.Tycoon
         public bool bar; public float drinkTimes = 1;
         /// VIP odaya gelen zengin müşteriler, guests'in üstüne.
         public int vips, capacity;
+        /// Bu gece salonda dolaşan fedailer: fedaiden çekinen müşteri daha az kalır (GuestMind).
+        public int guards;
         public int Total => guests + vips;
         /// Ünlü şarkıcı gecesi (#427): yer bulamayan sahneyi seyreder, küsmez.
         public bool show;
@@ -26,6 +28,8 @@ namespace Casino.Tycoon
         public bool vip;
         /// Yakındaki klima ve kanepenin burada oynayanın keyfine kattığı (Zones).
         public float near;
+        /// Gürültülü makine ya da müziğin dibindeki masa (GuestMind.Loud).
+        public bool loud;
         /// Burada oynayan ne kadar uzun kalır? Yanında koltuk takımı varsa 1'den büyük (Zones).
         public float stay = 1;
         /// Bu geceki kazanç, el sayısı ve oynanan para.
@@ -63,6 +67,8 @@ namespace Casino.Tycoon
         /// Müşterinin kazancı (+) ya da kaybı (-).
         public int Net => wallet - budget;
         public GuestRow Type => NightNumbers.Of(kind);
+        /// İsteği, korkusu ve alışkanlığı. Kapıdan girerken belli olur.
+        public Nature nature;
         /// Oynadığı masanın kasa payı keyfini ne kadar değiştirdi?
         public float edgeMood;
         internal float arrive, stay, next, waited, thirst, kept;
@@ -142,7 +148,7 @@ namespace Casino.Tycoon
             foreach (var t in Plan.tables) t.CountSeats();
         }
 
-        void LetIn() { while (coming.Count > 0 && coming[0].arrive <= Time) { var g = coming[0]; coming.RemoveAt(0); Guests.Add(g); Inside.Add(g); Arrived?.Invoke(g); } }
+        void LetIn() { while (coming.Count > 0 && coming[0].arrive <= Time) { var g = coming[0]; coming.RemoveAt(0); g.nature ??= GuestMind.Born(g, Plan); Guests.Add(g); Inside.Add(g); Arrived?.Invoke(g); } }
 
         void Live(Guest g)
         {
@@ -151,14 +157,14 @@ namespace Casino.Tycoon
             if (g.table is { open: false }) Stand(g);
             if (g.table == null) { if (Choose(g) is { } t) { g.table = t; t.players.Add(g); g.waited = 0; g.next = NightNumbers.WalkTime; g.bet = Bet(g, t); Seated?.Invoke(g); } else if ((g.waited += Step) > NightNumbers.Patience) Go(g, g.hands > 0 || Plan.show ? Leave.Done : Leave.NoSeat); return; }
             if ((g.next -= Step) <= 0) { Hand(g); if (g.why != Leave.None) return; }
-            if ((g.stay -= Step / g.table.stay) <= 0) Go(g, Leave.Done);
+            if ((g.stay -= Step / (g.table.stay * GuestMind.Stay(g, Plan))) <= 0) Go(g, Leave.Done);
         }
 
         /// Boş yeri olan masalardan biri; payı hoşgörüsünü aşan masa daha az, sevdiği oyun daha çok seçilir. VIP masasına yalnız zengin müşteri oturur; orada yer varken başka masaya bakmaz. Balina yalnız beğendiği VIP masasına oturur.
         GameTable Choose(Guest g)
         {
             bool own = g.vip && Plan.tables.Exists(t => t.vip && t.HasSeat);
-            double W(GameTable t) => t.HasSeat && (g.kind == GuestType.Whale ? Whales.Likes(t) : t.vip ? g.vip : !own) ? (g.Type.Likes(t.type) ? NightNumbers.LikedWeight : 1) / (1 + Math.Max(0, t.Felt * 100 - g.Type.tolerance)) : 0; double all = 0; foreach (var t in Plan.tables) all += W(t); if (all <= 0) return null; double p = dice.NextDouble() * all; GameTable last = null;
+            double W(GameTable t) => t.HasSeat && (g.kind == GuestType.Whale ? Whales.Likes(t, g) : t.vip ? g.vip : !own) ? (g.Type.Likes(t.type) ? NightNumbers.LikedWeight : 1) * GuestMind.Pull(g, t) / (1 + Math.Max(0, t.Felt * 100 - g.Type.tolerance)) : 0; double all = 0; foreach (var t in Plan.tables) all += W(t); if (all <= 0) return null; double p = dice.NextDouble() * all; GameTable last = null;
             foreach (var t in Plan.tables) { double w = W(t); if (w <= 0) continue; last = t; if ((p -= w) < 0) break; } return last;
         }
         static int Bet(Guest g, GameTable t) => Math.Max(2, (int)Math.Round(g.budget * HouseEdge.Of(t.type).stake));

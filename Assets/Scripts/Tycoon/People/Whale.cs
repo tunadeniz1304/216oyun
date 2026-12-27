@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -16,7 +17,14 @@ namespace Casino.Tycoon
         public const float Pocket = .5f;
         /// Keyfi en az bu olan memnun gider (kartında "Happy").
         public const float PleasedMood = 60;
+        /// Kaybettiği her elden sonra bahsini bu kadar katlar, en çok RaiseMost katına. Kazanınca ilk bahsine döner.
+        public const float Raise = 1.2f, RaiseMost = 2;
+        /// Erken kalkan bu saatte gider. Bundan sonra gelen balina erken kalkmaz: oynayacak vakti kalmazdı. Dakika, gün başından.
+        public const int LeavesAt = 23 * 60 + 50, EarlyUntil = 22 * 60 + 30;
     }
+
+    /// Balinanın huyu (#834): yalnız rulet oynar, kaybettikçe bahsi büyütür, gece yarısından önce kalkar. Her balinada biri vardır.
+    public enum Quirk { None, Roulette, Raises, Early }
 
     /// Balina (#339): kumarhanenin tek gecede kasayı sallayan müşterisi. Güven düşükse gelmez, yalnız payı düşük bir VIP masasında oynar.
     /// Kasa kazancını ödeyemezse 6.4 kartı sorulur. Kaydı yoktur: gece baştan oynanınca aynı balina yine gelir.
@@ -39,7 +47,23 @@ namespace Casino.Tycoon
         float due = -1;
 
         /// Bu masada oynar mı? Kasanın gerçek payına değil, kendi hissettiğine bakar (#641).
-        public static bool Likes(GameTable t) => t.vip && !NightNumbers.Of(GuestType.Whale).Minds(t.Felt);
+        public static bool Likes(GameTable t, Guest g = null) => t.vip && !NightNumbers.Of(GuestType.Whale).Minds(t.Felt) && (g?.nature?.quirk != Quirk.Roulette || t.type == "roulette");
+
+        // ---------- huy ----------
+        public static string Say(Quirk q) => q switch { Quirk.Roulette => "Plays only roulette", Quirk.Raises => "Bets more after losses", Quirk.Early => "Leaves before midnight", _ => "" };
+        /// Bu balinada olabilecek huylar: rulet masası yoksa ya da geç geldiyse öbürlerinden biri.
+        IEnumerable<Quirk> Possible(NightSim sim)
+        {
+            if (sim.Plan.tables.Any(t => t.type == "roulette" && Likes(t) && t.HasSeat)) yield return Quirk.Roulette;
+            yield return Quirk.Raises;
+            if (G.Minutes <= WhaleNumbers.EarlyUntil) yield return Quirk.Early;
+        }
+        int firstBet;
+        void Raise(Guest g, int gain)
+        {
+            if (g != Here || g.nature?.quirk != Quirk.Raises || gain == 0) return;
+            g.bet = gain < 0 ? firstBet : Mathf.Min(Mathf.CeilToInt(g.bet * WhaleNumbers.Raise), Mathf.RoundToInt(firstBet * WhaleNumbers.RaiseMost));
+        }
 
         /// Bu gece gelme şansı. Masası olmayan mekâna şansı tutsa da gelmez.
         public float Chance => G.Venue?.tier != WhaleNumbers.Tier || G.Trust == TrustLevel.Low ? 0
@@ -66,6 +90,8 @@ namespace Casino.Tycoon
                 if (G.Find<NightFloor>()?.BodyOf(g) is { } body) PressPhoto.Take(NewsTexts.Whale, body.transform.position, 2.4f); // yarının gazetesine
             };
             if (G.Find<NightFloor>() is { } floor) floor.Cheer.Started += a => { if (Here != null && floor.BodyOf(Here) == a) winner = a; }; // top düştü, kart açıldı
+            sim.Seated += g => { if (g == Here) firstBet = g.bet; };
+            sim.Played += (g, _, gain) => Raise(g, gain);
             sim.Left += Left;
             sim.Owe = Owe;
         }
@@ -73,6 +99,7 @@ namespace Casino.Tycoon
         public override void Tick(float dt)
         {
             if (winner) { if (!Looked && Settings.CloseUps) Looked = TableLook.Go(winner); winner = null; }
+            if (Here is { nature: { quirk: Quirk.Early } } early && G.Minutes >= WhaleNumbers.LeavesAt && !Sim.Kept(early)) Sim.SendAway(early, Leave.Done);
             if (due < 0 || Sim is not { } sim || sim.Time < due) return;
             if (sim.Time > WhaleNumbers.Latest) due = -1;
             else if (sim.Plan.tables.Any(t => Likes(t) && t.HasSeat)) Enter();
@@ -84,6 +111,11 @@ namespace Casino.Tycoon
             if (Sim is not { } sim || Here != null) return null;
             due = -1;
             Here = sim.Bring(GuestType.Whale, 1, true).FirstOrDefault();
+            if (Here != null)
+            {
+                var quirks = Possible(sim).ToList();
+                Here.nature.quirk = quirks[G.Dice("whale quirk").Next(quirks.Count)];
+            }
             if (Here != null) Tell("A whale walks in.", true, Ico.Coin);
             return Here;
         }
@@ -142,6 +174,7 @@ namespace Casino.Tycoon
                 if (Sim is { } sim && !sim.Plan.tables.Any(t => Likes(t) && t.HasSeat) && Hud.I) Hud.I.Toast("No VIP table with a low house edge");
                 else Enter();
             });
+            m.Row("Whale habit", () => Here != null ? Say(Here.nature.quirk) : "-", ("Next", () => { if (Here != null) Here.nature.quirk = (Quirk)((int)Here.nature.quirk % 3 + 1); }));
             m.Button("The whale wins big", () =>
             {
                 var floor = G.Find<NightFloor>();
