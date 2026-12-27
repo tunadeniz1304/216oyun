@@ -628,6 +628,7 @@ rivals.Hit(District.Coast, -6);            // rakibin itibarı (ve cazibesi) de�
 
 - Bizim talebimize yalnız mahallemizdeki rakip karışır (`Mod.Demand`, 0.8-1.25). Çarpan gece sonunda hesaplanıp saklanır.
 - Sayıların hepsi `Rivals.cs` başındaki `RivalNumbers` içinde, kartlar `RivalEvents.cs` içinde.
+- "Look inside": rakibin salonunun resmi (`RivalHall.cs`, #777). Yalnız bakılır; salon uzakta kurulur, çekilir, kaldırılır. Müşteri sayısı ne kadarsa o kadar dolu görünür.
 - F1: rakiplerin itibarı ve haftası, "Ranking now".
 
 ## Anlatım: gazete, sahne, telefon

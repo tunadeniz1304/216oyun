@@ -127,6 +127,7 @@ namespace Casino.Tycoon
             // her boyun düğmesi: fiyatı ve altında kirası
             string why = null;
             string[] whys = Array.ConvertAll(sizes, w => WhyNot(r, w));
+            if (Array.TrueForAll(whys, Closed)) Lock(card, head);
             for (int i = 0; i < sizes.Length; i++)
             {
                 float width = sizes[i];
@@ -153,7 +154,8 @@ namespace Casino.Tycoon
             var card = TycoonHud.Box("rooms-wider" + (mine ? " mine" : ""), left, true);
             card.name = "parcel-" + p.kind;
             var text = TycoonHud.Box("rooms-wider-text", card);
-            text.Add(Hud.Text(p.name, "rooms-name"));
+            var title = TycoonHud.Box("rooms-head", text);
+            title.Add(Hud.Text(p.name, "rooms-name"));
             text.Add(Hud.Text(AboutOf(p.kind, Tier), "rooms-about"));
             if (mine)
             {
@@ -171,8 +173,18 @@ namespace Casino.Tycoon
             buy.EnableInClassList("off", why != null);
             buy.EnableInClassList("ask", ask);
             card.Add(buy);
+            if (Closed(why)) Lock(card, title);
             if (ask) why = "This cannot be undone";
             if (why != null) text.Add(Hud.Text(why, "rooms-why"));
+        }
+
+        /// Şartı tutmuyor mu? Yalnız parası yetmeyen kilitli sayılmaz.
+        internal static bool Closed(string why) => why != null && !why.EndsWith(" short");
+        /// Kilitli kart soluklaşır, adının yanına kilit gelir (#777).
+        internal static void Lock(VisualElement card, VisualElement head)
+        {
+            card.AddToClassList("locked");
+            head.Add(new Icon(Ico.Lock, 26) { name = "lock" });
         }
 
         /// Parselin ne getirdiği, tek cümle.

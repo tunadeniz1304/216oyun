@@ -27,7 +27,7 @@ namespace Casino.Tycoon
         // ---------- deneme ----------
         /// Kalabalık gecenin eşyaları: ortada ışıklı pist, arka duvarda DJ kabini ve iki yanında localar (#555), çevrelerinde altı oyunun hepsi.
         /// F1 menüsü ve hız ölçümü (ClubGallery, #337) kullanır.
-        static readonly (string type, float x, float z, float rot, float len)[] Crowded =
+        internal static readonly (string type, float x, float z, float rot, float len)[] Crowded =
         {
             ("dancepad", -.3f, 1f, 0, 0), ("dj", -.3f, 5.45f, 0, 0),
             ("loca", -3.35f, 5.4f, 0, 0), ("loca", 2.75f, 5.4f, 0, 0), ("coffee", -3.35f, 4.35f, 0, 0), ("coffee", 2.75f, 4.35f, 0, 0),
