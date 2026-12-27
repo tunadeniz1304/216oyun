@@ -29,6 +29,7 @@
 | 15 | İlk giriş sahnesi | Her mekânda birkaç saniye |
 | 16 | Yeni makineler | Roket, mayın, video poker, 27 Aralık'ta plinko duvarı eklendi ([261]) |
 | 17 | Ev avantajı | Masada kural, makinede yüzde |
+| | Oyun sayısı | 10: MASTER'daki 9 oyun ve kumarhaneye özel poker masası (#611) |
 | 19 | Göstergeler | Nakit, itibar, ısı, memnuniyet, müşteri güveni |
 | 20 | Borç | Banka kredisi ve tefeci |
 | 21 | Kaybetme | Atlatılamayan baskın ya da 3 ödenmeyen taksit. Baskın şansa bağlı, ısı yalnız şansı artırır |
