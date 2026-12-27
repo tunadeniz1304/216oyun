@@ -43,9 +43,13 @@ namespace Casino
         float glStart, glDur, glCancelAt, glNextStart, glLastT, glTalkYaw;
         bool glReady, glStarted, glCancel, glTourist, glAgentChecked;
         float glSide;
-        uint glRng;
+        uint glRng, glPeekHash;
         readonly int[] glBag = new int[8];
         Agent glAgent; Tycoon.HandReach glReach;
+        PlacedItem glCardItem; int glCardSeat = -1; Transform glCard0, glCard1;
+        Vector3 glCard0At, glCard1At; bool glCardAtReady;
+        bool glWasHand, glWantPeek, glPeekDone, glHandPeek;
+        int glHandSeq, glPeekMiss; float glPeekDelay;
         PersonBody glTalkTo, glAttnFrom; float glAttnStart, glAttnUntil;
         Transform glChips, glPhone;
         float glFaceFront, glPress; bool glFaceReady, glPhoneOn;
@@ -78,13 +82,12 @@ namespace Casino
             get
             {
                 if (!string.IsNullOrEmpty(glTableTypeSet)) return glTableTypeSet;
+                if (!glAgent && !glAgentChecked) { glAgent = GetComponent<Agent>(); glAgentChecked = true; }
+                if (glAgent && glAgent.seat != null && glAgent.seat.item && glAgent.seat.item.data != null && !string.IsNullOrEmpty(glAgent.seat.item.data.type))
+                    return glAgent.seat.item.data.type;
                 GlFindFields();
                 if (glTableKind != null && glTableKind.GetValue(this) is string k && k.Length > 0) return k;
-                if (glTableAgent != null)
-                {
-                    if (!glAgent && !glAgentChecked) { glAgent = GetComponent<Agent>(); glAgentChecked = true; }
-                    if (glAgent && glTableAgent.GetValue(glAgent) is string b && b.Length > 0) return b;
-                }
+                if (glTableAgent != null && glAgent && glTableAgent.GetValue(glAgent) is string b && b.Length > 0) return b;
                 return null;
             }
             set => glTableTypeSet = value;
@@ -93,6 +96,12 @@ namespace Casino
         float GlTableWorld()
         {
             if (tableTop > 0f) return tableTop;
+            if (!glAgent && !glAgentChecked) { glAgent = GetComponent<Agent>(); glAgentChecked = true; }
+            if (glAgent && glAgent.seat != null && glAgent.seat.item && glAgent.seat.item.data != null)
+            {
+                float ts = glAgent.seat.item.data.scale > 0f ? glAgent.seat.item.data.scale : 1f;
+                return glAgent.seat.item.transform.position.y + .66f * ts;
+            }
             if (!glTableTopRead)
             {
                 glTableTopRead = true; GlFindFields();
@@ -108,6 +117,11 @@ namespace Casino
         float GlTableEdge()
         {
             float sc = Max(.001f, transform.lossyScale.y), w = GlTableWorld();
+            if (glAgent && glAgent.seat != null && glAgent.seat.item && glAgent.seat.item.data != null)
+            {
+                float ts = glAgent.seat.item.data.scale > 0f ? glAgent.seat.item.data.scale : 1f;
+                return .2f * ts / sc;
+            }
             return w > 0f ? .2f * (w / .66f) / sc : .2f;
         }
         float GlBarTopLocal()
@@ -132,6 +146,7 @@ namespace Casino
             if (glReady) return; glReady = true;
             string fig = look.figure ?? "";
             glRng = (GaitHashOf(fig + "~guestlife") ^ (uint)(seed * 977f)) | 1u;
+            glPeekHash = GaitHashOf(fig + "~peek") ^ (uint)(seed * 131f);
             glTourist = fig.StartsWith("tourist_");
             glSide = (GaitHashOf(fig + "~side") & 1u) == 0 ? 1f : -1f;
             glLastMove = 0; glBagKind = 0;
@@ -161,6 +176,7 @@ namespace Casino
             glMove = 0; glCancel = false; glBagKind = 0; glBagPos = 0; glLastMove = 0;
             glNextStart = now + 1.5f + Next01(ref glRng) * 9f; // ilk hareket 1.5-10.5 sn sonra
             glTalkTo = null;
+            glHandPeek = false; glWasHand = false; glWantPeek = false; glPeekDone = false; glHandSeq = 0; glPeekMiss = 0;
         }
 
         float GlRest() => 5f + Next01(ref glRng) * 9f; // iki hareket arası 5-14 sn
@@ -246,12 +262,14 @@ namespace Casino
         int GlNextId(int kind)
         {
             if (glBagKind != kind) GlFillBag(kind);
+            bool liveCards = glCardItem && glCardItem.Bets != null && (glCardItem.Bets.Deal != null || glCardItem.Bets.Poker != null);
             for (int pass = 0; pass < 2; pass++)
                 for (int tries = 0; tries < glBagLen; tries++)
                 {
                     if (glBagPos >= glBagLen) GlFillBag(kind);
                     int id = glBag[glBagPos++];
                     if (!GlAllowed(id, kind)) continue;
+                    if (id == GL_CardCheck && liveCards) continue; // gerçek kart masasında yalnız kartlar dağıtılınca bakılır
                     if (pass == 0 && GlTaken(id)) continue;
                     return id;
                 }
@@ -319,9 +337,84 @@ namespace Casino
 
         void GlEnd(float endAt)
         {
-            glMove = 0; glCancel = false; glNextStart = endAt + GlRest();
+            glMove = 0; glCancel = false; glHandPeek = false; glNextStart = endAt + GlRest();
             if (glTalkTo && glTalkTo.glAttnFrom == this) glTalkTo.glAttnFrom = null;
             glTalkTo = null;
+        }
+
+        /// Oturan müşterinin kart masası, sandalye numarası ve kendi iki kartını bir kez önbelleğe alır.
+        void GlSyncCardSeat()
+        {
+            if (!glAgent && !glAgentChecked) { glAgent = GetComponent<Agent>(); glAgentChecked = true; }
+            var seat = act == Act.PlayTable && seated && glAgent ? glAgent.seat : null;
+            var item = seat?.item;
+            bool same = item == glCardItem && (item == null || (glCardSeat >= 0 && glCardSeat < item.seats.Count && item.seats[glCardSeat] == seat));
+            if (same) return;
+            glCardItem = item; glCardSeat = -1; glCard0 = glCard1 = null; glCardAtReady = false;
+            glWasHand = false; glWantPeek = false; glPeekDone = false;
+            if (!item || item.Bets == null || (item.Bets.Deal == null && item.Bets.Poker == null)) return;
+            for (int i = 0; i < item.seats.Count; i++) if (item.seats[i] == seat) { glCardSeat = i; break; }
+            if (glCardSeat < 0 || glCardSeat >= item.Bets.Count) return;
+            var model = item.transform.Find("Model");
+            if (!model) return;
+            string n0 = Tycoon.TableBets.Cards(glCardSeat, 0), n1 = Tycoon.TableBets.Cards(glCardSeat, 1);
+            glCard0 = model.Find(n0); glCard1 = model.Find(n1);
+            if (item.built != null && item.built.partMeshes != null)
+            {
+                bool f0 = false, f1 = false;
+                var list = item.built.partMeshes;
+                for (int i = 0; i < list.Count; i++)
+                {
+                    if (list[i].kind == n0) { glCard0At = list[i].pos; f0 = true; }
+                    else if (list[i].kind == n1) { glCard1At = list[i].pos; f1 = true; }
+                }
+                glCardAtReady = f0 && f1;
+            }
+        }
+
+        /// Blackjack ve pokerde kartlar dağıtıldıktan sonra, el bitmeden önce kartına bakma zamanını açar.
+        bool GlUpdateCardPeek(float now, float prevT, int kind, bool blocked)
+        {
+            GlSyncCardSeat();
+            if (kind != 2 || !glCardItem || glCardSeat < 0 || glCardItem.Bets is not { } bets || glCardSeat >= bets.Count)
+            {
+                glWasHand = false; glWantPeek = false; glPeekDone = false;
+                return false;
+            }
+            bool bj = bets.Deal != null, pk = bets.Poker != null;
+            bool inHand = (bj || pk) && bets.HandPlaying && bets.InHand(glCardSeat);
+            if (inHand && !glWasHand)
+            {
+                glHandSeq++; glPeekDone = false;
+                uint h = (glPeekHash ^ ((uint)glHandSeq * 2654435761u)) | 1u;
+                glWantPeek = glPeekMiss >= 2 || Next01(ref h) < .58f; // yaklaşık her iki elin birinde, en çok 2 el atlar
+                glPeekMiss = glWantPeek ? 0 : glPeekMiss + 1;
+                glPeekDelay = Next01(ref h) * .14f; // herkes aynı karede başlamasın
+            }
+            else if (!inHand && glWasHand)
+            {
+                glWantPeek = false; glPeekDone = false;
+                if (glMove == GL_CardCheck && glHandPeek && !glCancel) GlCancel(Min(prevT, now));
+            }
+            glWasHand = inHand;
+            if (!inHand || !glWantPeek || glPeekDone) return false;
+
+            bool landed = glCard0 && glCard1 && glCard0.gameObject.activeSelf && glCard1.gameObject.activeSelf
+                && (!glCardAtReady || ((glCard0.localPosition - glCard0At).sqrMagnitude < .0004f && (glCard1.localPosition - glCard1At).sqrMagnitude < .0004f));
+            float ht = bets.HandTime;
+            float minAt = (pk ? 1.12f : .55f) + glPeekDelay;
+            float endAt = pk ? Tycoon.TablePoker.Seconds - .18f : Tycoon.TableCards.Seconds - .06f;
+            if (landed && ht >= minAt && ht < endAt - .42f)
+            {
+                if (glMove != 0 && glMove != GL_CardCheck && !glCancel) GlCancel(Min(prevT, now));
+                if (glMove == 0 && !blocked)
+                {
+                    glMove = GL_CardCheck; glKind = kind; glStart = now;
+                    glDur = Clamp(endAt - ht, .55f, 1.05f);
+                    glCancel = false; glLastMove = GL_CardCheck; glHandPeek = true; glPeekDone = true;
+                }
+            }
+            return true;
         }
 
         PersonBody FindGuestNeighbor()
@@ -487,14 +580,18 @@ namespace Casino
                     GlEnd(glStart + glDur);
                 }
             }
-            if (glMove == 0 && kind != 0 && !blocked && t >= glNextStart) GlStart(t, kind);
+            bool holdForPeek = GlUpdateCardPeek(t, prevT, kind, blocked);
+            if (glMove == 0 && kind != 0 && !blocked && !holdForPeek && t >= glNextStart) GlStart(t, kind);
 
+            if (kind is 1 or 2 && gesture == Gesture.None) GlTableRest(ref o);
             if (glMove != 0)
             {
                 int mk = glCancel ? glKind : kind;
                 float local = glCancel ? glCancelAt - glStart : Min(t - glStart, glDur);
                 float fade = glCancel ? Clamp01(1f - (t - glCancelAt) / .2f) : 1f;
-                float env = Bump(local, 0f, .28f, glDur - .32f, glDur);
+                float env = glMove == GL_CardCheck && glHandPeek
+                    ? Bump(local, 0f, Min(.18f, glDur * .24f), Max(glDur * .26f, glDur - Min(.22f, glDur * .24f)), glDur)
+                    : Bump(local, 0f, .28f, glDur - .32f, glDur);
                 float k = env * fade;
                 glPhoneOn = !glCancel && (glMove == GL_PhoneLook && k >= .85f || glMove == GL_Photo && k >= .97f); // el yerine varınca, fotoğrafta iki el birleşince görünür
                 if (k > .0005f)
@@ -502,13 +599,12 @@ namespace Casino
                     var p = o;
                     GlPose(ref p, glMove, mk, local, glDur);
                     o = Mix(o, p, k);
-                    if (!glCancel) GlHands(glMove, kind);
                 }
+                if (!glCancel && (k > .0005f || glMove == GL_CardCheck)) GlHands(glMove, kind);
                 GlProps();
                 GlKeepBusy();
             }
             else { glPhoneOn = false; GlHideProps(); GlClearBusy(); }
-            if (glMove == 0 && kind is 1 or 2 && gesture == Gesture.None) GlTableRest(ref o);
             GlAttention(ref o, blocked);
             if (kind == 4 && (glMove == 0 || glMove == GL_Talk) && !blocked && gesture == Gesture.None && !HasGlass) GlBarSip(ref o, cyc);
         }
@@ -568,7 +664,10 @@ namespace Casino
         {
             switch (id)
             {
-                case GL_CardCheck: askL = HandShape.Pinch; askR = HandShape.Pinch; break;
+                case GL_CardCheck:
+                    if (glSide >= 0f) { askL = HandShape.Flat; askR = HandShape.Pinch; }
+                    else { askL = HandShape.Pinch; askR = HandShape.Flat; }
+                    break;
                 case GL_Chips: askL = HandShape.Relaxed; askR = HandShape.Pinch; break;
                 case GL_TableTap: askL = HandShape.Relaxed; askR = HandShape.Point; break;
                 case GL_ChinRest: askL = HandShape.Relaxed; askR = HandShape.Relaxed; break;
@@ -590,6 +689,33 @@ namespace Casino
             }
         }
 
+        /// Kartın oyuncuya yakın kenarını hedefler; uzaksa yalnız yatay mesafeyi kol boyuna kısar, yükseklik masa üstünde kalır.
+        Vector3 GlCardPeekTarget(in Pose p, bool right, float tt, float te, float lift)
+        {
+            float sc = Max(.001f, transform.lossyScale.y);
+            float y = tt + .052f / sc + lift;
+            Vector3 at;
+            if (glCard0 && glCard1)
+            {
+                Vector3 wMid = (glCard0.position + glCard1.position) * .5f;
+                Vector3 loc = transform.InverseTransformPoint(wMid);
+                at = new Vector3(loc.x + (right ? .025f : -.025f) / sc, y, Max(te + .10f, loc.z - .048f / sc));
+            }
+            else at = new Vector3(right ? .05f : -.05f, y, te + .18f);
+
+            Transform shT = right ? shR : shL, elT = right ? elR : elL;
+            Vector3 hip = new(0f, HipHeight + p.y + FigureLift(p), p.z);
+            Vector3 sh = hip + Quaternion.Euler(p.hips) * Quaternion.Euler(p.torso) * shT.localPosition;
+            float maxR = Max(.05f, elT.localPosition.magnitude + Palm.magnitude - .008f);
+            float dy = at.y - sh.y, hMax2 = maxR * maxR - dy * dy;
+            if (hMax2 > .0004f)
+            {
+                float dx = at.x - sh.x, dz = at.z - sh.z, h2 = dx * dx + dz * dz;
+                if (h2 > hMax2) { float f = Sqrt(hMax2 / h2); at.x = sh.x + dx * f; at.z = sh.z + dz * f; }
+            }
+            return at;
+        }
+
         void GlPose(ref Pose p, int id, int kind, float u, float dur)
         {
             float hy = HipHeight + p.y; // kalça eklemi gövdenin kendi ölçüsünde
@@ -599,11 +725,16 @@ namespace Casino
             {
                 // ---------- masa ----------
                 case GL_CardCheck:
-                    p.torso.x = 15f; p.head = new Vector3(23f, 0f, 0f);
                     {
-                        float lift = .008f + .022f * Bump(u, .25f, .7f, dur - .8f, dur - .4f);
-                        GlAim(ref p, false, new Vector3(-.07f, tt + .07f + lift, te + .10f), 1f);
-                        GlAim(ref p, true, new Vector3(.07f, tt + .07f + lift, te + .10f), 1f);
+                        bool right = glSide >= 0f;
+                        float sc = Max(.001f, transform.lossyScale.y);
+                        p.torso.x = 15f; p.head = new Vector3(26f, right ? 5f : -5f, 0f);
+                        float envLift = Bump(u, Min(.25f, dur * .20f), Min(.7f, dur * .42f), Max(dur * .58f, dur - Min(.8f, dur * .30f)), Max(dur * .72f, dur - Min(.4f, dur * .14f)));
+                        float lift = (.008f + .036f * envLift) / sc;
+                        Vector3 peek = GlCardPeekTarget(p, right, tt, te, lift);
+                        Vector3 rest = new(right ? -.14f : .14f, tt + .068f / sc, te + .16f);
+                        GlAim(ref p, right, peek, 1f);
+                        GlAim(ref p, !right, rest, 1f);
                     }
                     break;
                 case GL_Chips:
