@@ -21,7 +21,7 @@ namespace Casino.Tycoon
         public readonly List<ReportRow> income = new(), costs = new(), events = new(), loans = new();
         /// Eski mekânların net kazancı, mekân başına bir satır (#333).
         public readonly List<ReportRow> venues = new();
-        static readonly string[] places = VenueDefs.All.Select(v => v.name).ToArray();
+        static readonly string[] places = VenueDefs.All.Select(v => v.name).Concat(RivalInfo.Waiting.Select(r => r.name)).ToArray(); // rakibin binası da (#848)
         public readonly int shopping, total;
         /// Alınan ve geri ödenen anapara: kazanç da gider de değil.
         public readonly int principal;
@@ -100,7 +100,7 @@ namespace Casino.Tycoon
             if (why == Walls) return Walls;
             if (VenueNumbers.Renovations.Any(r => r.name == why)) return Works;
             if (why == Rooms.OldWiderName || Rooms.Parcels.Any(p => p.name == why) || RoomDefs.All.Any(r => r.name == why) || VenueDefs.All.Any(v => RoomDefs.FrontOf(v.tier)?.name == why)) return RoomsBought;
-            if (why == "The building" || VenueDefs.All.Any(v => v.name == why)) return Place;
+            if (why == "The building" || places.Contains(why)) return Place;
             if (why.StartsWith("Sold the ")) return Sold; // eski mekân (OldVenues)
             if (Catalog.All.Any(d => Lang.T(d.name) == why)) return amount > 0 ? Sold : Items;
             return Other; // iş ilanı ve tanınmayan adlar
@@ -495,6 +495,10 @@ namespace Casino.Tycoon
             foreach (var v in Moving.Past)
                 if (G.Find<OldVenues>()?.Of(v.tier) is { } d && d.night == r.night)
                     rows.Add((v.name, s.venues.Find(x => x.name == v.name)?.amount ?? 0, d));
+            if (G.Find<OldVenues>() is { } old)
+                foreach (var v in old.Data.bought)
+                    if (OldVenues.ManagerOf(v) != null && old.NightOf(v) is { } d && d.night == r.night)
+                        rows.Add((v.name, s.venues.Find(x => x.name == v.name)?.amount ?? 0, d));
             foreach (var x in s.venues)
                 if (!rows.Exists(o => o.name == x.name)) rows.Add((x.name, x.amount, null));
             if (rows.Count == 0) return;
