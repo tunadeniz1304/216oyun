@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-// 47 olayın İngilizce yazıları (docs/OLAYLAR.md). Yalnız veri: etki, fiyat ve olasılık burada yok.
+// 48 olayın İngilizce yazıları (docs/OLAYLAR.md). Yalnız veri: etki, fiyat ve olasılık burada yok.
 //
 //   var e = EventTexts.Get("3.1");
 //   string line = e.Intro(times).Replace("{name}", worker);      // times: bu kart daha önce kaç kez çıktı
@@ -234,7 +234,9 @@ namespace Casino.Tycoon
                 Opt("pay", "Pay it all now", "The winner is paid in full and tells everyone on the way out."),
                 Opt("borrow", "Borrow from Rıza and pay", "The winner is paid in full. Now it is you who owes."),
                 Opt("broken", "Say the machine was broken", "The winner leaves with nothing and tells the whole street."),
-                Opt("instalments", "Pay in instalments", "The winner takes the first part and writes down when the rest is due.")),
+                Opt("instalments", "Pay in instalments", "The winner takes the first part and writes down when the rest is due."),
+                Opt("onemore", "One more hand", "The winner loses the hand. You owe nothing.",
+                    fail: "The winner wins again. You now owe twice as much.")),
             Card("6.5", "A famous face", Speaker.Celebrity,
                 Says("You know who I am, yes? Then you know I do not queue.",
                      "I am back. Treat me like a normal person, but not too normal.",
@@ -255,6 +257,13 @@ namespace Casino.Tycoon
                      "We have seen the harbour and the old tower. Now they want to see your tables."),
                 Opt("discount", "Give a group discount", "The group pours in, cheerful and loud, waving their discount slips."),
                 Opt("edge", "Raise the house edge", "Every game takes a bigger cut tonight. The tourists take the story home.")),
+            Card("6.8", "A big stake", Speaker.Guest,
+                Says("My cash is gone, so my boat goes on the table. One hand, her price against yours.",
+                     "These are the keys to my shop. One hand, my shop against your cash.",
+                     "Luck owes me one, and my boat says so. Will you cover her for one hand?"),
+                Opt("accept", "Accept the stake", "You win the hand. By morning the stake is sold and the money is yours.",
+                    fail: "You lose the hand. You count out its full value while the guest grins."),
+                Opt("refuse", "Say no", "The guest takes the papers back and finishes a drink.")),
 
             // 7. Yeraltı ve borç
             Card("7.1", "Protection money", Speaker.Gang,
@@ -273,7 +282,9 @@ namespace Casino.Tycoon
                 Opt("pay", "Pay the debt", "They count every note twice, cross out a line and leave."),
                 Opt("wait", "Ask for more time", "They give you time. In the notebook, the interest goes up."),
                 Opt("bouncer", "Send your bouncer", "Your bouncer meets them at the door, and the pavement turns into a boxing ring.",
-                    needs: "You need a bouncer for this.")),
+                    needs: "You need a bouncer for this."),
+                Opt("hand", "One hand for the debt", "You win the hand. Rıza tears your page out of his notebook.",
+                    fail: "You lose the hand. A bigger number goes next to your name.")),
             Card("7.3", "Dirty money", Speaker.Stranger,
                 Says("I have a bag of money with a poor history. Your books could give it a better one.",
                      "My bag is heavy again. You wash, I pay, no names.",

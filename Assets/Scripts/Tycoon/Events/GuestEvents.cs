@@ -26,6 +26,14 @@ namespace Casino.Tycoon
         public const float PartsFee = .15f;
         public static int InParts(int owed) => Mathf.CeilToInt(owed * (1 + PartsFee) - .001f);
         public const int Parts = 4, BrokenTrust = 10, BrokenReputation = 8, LateTrust = 3, LateReputation = 1;
+        /// Öneri (#835): "bir el daha" tutarsa borç silinir, tutmazsa ikiye katlanır. Ortalama ödenen 0,55 × 2 = borcun 1,1 katıdır:
+        /// hemen ödemekten %10 pahalı, güven ve itibar da kazandırmaz. %50 olsaydı denemek ortalamada bedava olurdu.
+        public const float HandChance = .45f;
+        // 6.8 teknesini ya da dükkânını koyan müşteri (#835). Tutar mekâna göre, gecelik kâr kadardır.
+        /// Ortalama kazanç tutarın onda biri (0,55 - 0,45). Denemenin peşin bedeli ısıdır: kazansan da kaybetsen de gelir.
+        public static readonly int[] Stake = { 500, 2500, 10000 };
+        public const float StakeChance = .55f, StakeWeight = .5f;
+        public const int StakeHeat = 8, StakeCooldown = 12;
         // 6.5 ünlü
         public static readonly int[] Treat = { 90, 400, 1800 };      // mekâna göre, gecelik kârın ~%15'i (#652)
         public const float TreatDemand = 1.35f, LeakDemand = 1.25f;
@@ -57,6 +65,8 @@ namespace Casino.Tycoon
             /// Ünlünün geldiği konuşulan geceler, 0: yok. leaked: gazeteden duyuldu.
             public int fameFrom, fameUntil;
             public bool leaked;
+            /// Bugüne dek 6.4'te oynanan "bir el daha" sayısı: aynı gecenin ikinci eli ayrı zar atsın (#835).
+            public int hands;
         }
 
         /// Guests'ten (5) sonra, NightFloor'dan (10) önce: ünlünün yüzü beden yollanmadan hazır olur. Gece sonunda da borç taksitinden önce öder.
@@ -440,6 +450,12 @@ namespace Casino.Tycoon
             "broken" => new[] { Change(Stat.Trust, -SpecialTuning.BrokenTrust), Change(Stat.Reputation, -SpecialTuning.BrokenReputation) },
             _ => None
         };
+        public override float? Chance(string key) => key == "onemore" ? SpecialTuning.HandChance : null;
+        /// El tutmazsa borcun iki katı taksitlenir, ilk parçası hemen çıkar.
+        public override StatChange[] FailEffects(string key) => key == "onemore" ? new[] { Change(Stat.Cash, -PartOf(Doubled)) } : None;
+        public override string FailNote(string key) => key != "onemore" ? null :
+            $"{Lang.Money(Doubled)} owed, the rest in {NightsLeft(Doubled)} more nights. If late: Customer trust -{SpecialTuning.LateTrust}, Reputation -{SpecialTuning.LateReputation}";
+        int Doubled => Owed * 2;
         public override int MinTier => 2;
         public override float Weight => 0;
 
@@ -471,6 +487,7 @@ namespace Casino.Tycoon
         {
             "borrow" => $"{Lang.Money(Debt.PerNight(Lender.Shark, Owed))} a night for {Debt.Nights(Lender.Shark)} nights, {Lang.Money(Debt.Total(Lender.Shark, Owed))} in total",
             "instalments" => $"Now and {NightsLeft(Total)} more nights, {Lang.Money(Total)} in total, {Odds(SpecialTuning.PartsFee)} more. If late: Customer trust -{SpecialTuning.LateTrust}, Reputation -{SpecialTuning.LateReputation}",
+            "onemore" => "Win: you owe nothing",
             _ => null
         };
 
@@ -480,11 +497,29 @@ namespace Casino.Tycoon
             return text.Replace("{cost}", Lang.Money(Owed));
         }
         public override int Cost(string key) => key == "instalments" ? Part : key == "pay" ? Owed : 0;
-        public override string WhyNot(string key) =>
-            key != "borrow" ? null : Debt == null ? "" : Debt.Of(Lender.Shark).left > 0 ? "You still owe Rıza" : null;
+        public override string WhyNot(string key) => key switch
+        {
+            "borrow" => Debt == null ? "" : Debt.Of(Lender.Shark).left > 0 ? "You still owe Rıza" : null,
+            // taksit gibi: tutmazsa çıkacak ilk parça kasada olmalı
+            "onemore" => G.Cash < PartOf(Doubled) ? "Not enough cash" : null,
+            _ => null
+        };
 
         public override Outcome Choose(string key)
         {
+            if (key == "onemore")
+            {
+                // sayaç akşamın kaydındadır: gece baştan oynanınca aynı el aynı sonucu verir (#835)
+                bool won = G.Dice("one more hand " + Special.Data.hands++).NextDouble() < SpecialTuning.HandChance;
+                if (!won)
+                {
+                    int part = PartOf(Doubled);
+                    G.Add(Stat.Cash, -part, Text.title);
+                    Special.PayLater(winner, Doubled, part);
+                }
+                Forget();
+                return won ? Outcome.Done : Outcome.Failed;
+            }
             if (key == "borrow")
             {
                 Debt.BorrowTonight(Owed);
@@ -677,6 +712,40 @@ namespace Casino.Tycoon
         {
             if (raised) G.Add(Stat.Reputation, -SpecialTuning.EdgeReputation, Text.title);
             raised = false;
+        }
+    }
+
+    /// 6.8 Müşteri teknesini ya da dükkânını masaya koyar: kabul edersen tek el, karşılığı kasadan (#835).
+    public class StakeEvent : CardEvent
+    {
+        public override string Id => "6.8";
+        public override string Default => "refuse";
+        public override int MinTier => 2;
+        public override int Cooldown => SpecialTuning.StakeCooldown;
+        public override float Weight => SpecialTuning.StakeWeight;
+
+        int Stake => StaffEventTuning.ByTier(SpecialTuning.Stake, G.Venue.tier);
+        /// Isı 100'ü aşamaz. Bedel sığmıyorsa el oynanmaz: yoksa ısı tavandayken bahis bedavaya gelirdi (#742).
+        bool TooHot => G.Get(Stat.Heat) + SpecialTuning.StakeHeat > 100;
+
+        /// Karşılığı kasada yoksa ya da ısı tavandaysa kart rastgele gelmez.
+        public override bool CanHappen() => G.Venue != null && G.Cash >= Stake && !TooHot;
+        public override bool Prepare() => G.Venue != null;
+
+        public override float? Chance(string key) => key == "accept" ? SpecialTuning.StakeChance : null;
+        public override StatChange[] Effects(string key) => key == "accept" ? Result(Stake) : None;
+        public override StatChange[] FailEffects(string key) => key == "accept" ? Result(-Stake) : None;
+        static StatChange[] Result(int money) => new[] { Change(Stat.Cash, money), Change(Stat.Heat, SpecialTuning.StakeHeat) };
+        public override string WhyNot(string key) => key != "accept" ? null : G.Cash < Stake ? "Not enough cash" : TooHot ? "The police are watching" : null;
+
+        public override Outcome Choose(string key)
+        {
+            if (key != "accept") return Outcome.Done;
+            // kart gecede bir kez gelir; verilen cevap da zar da kayıttan aynı çıkar
+            bool won = G.Dice("stake").NextDouble() < SpecialTuning.StakeChance;
+            G.Add(Stat.Cash, won ? Stake : -Stake, Text.title);
+            G.Add(Stat.Heat, SpecialTuning.StakeHeat, Text.title);
+            return won ? Outcome.Done : Outcome.Failed;
         }
     }
 }
