@@ -83,18 +83,19 @@ namespace Casino
         }
 
         /// Sandalye ya da taburenin (tüm Look çeşitleriyle) gerçek zemin sınırlarını kutuya katar.
-        static void CoverSeat(ref Vector2 lo, ref Vector2 hi, Vector2 at, float yaw, bool chair)
+        static void CoverSeat(ref Vector2 lo, ref Vector2 hi, Vector2 at, float yaw)
         {
             float a = yaw * Deg2Rad, cs = Cos(a), sn = Sin(a);
-            if (!chair) { lo = Vector2.Min(lo, at - Vector2.one * .195f); hi = Vector2.Max(hi, at + Vector2.one * .195f); }
-            foreach (var p in chair ? ChairCorners : StoolCorners)
+            lo = Vector2.Min(lo, at - Vector2.one * .195f); hi = Vector2.Max(hi, at + Vector2.one * .195f);
+            foreach (var p in SeatCorners)
                 for (int e = -1; e <= 1; e += 2)
                 {
                     var q = new Vector2(at.x + e * p.x * cs + p.y * sn, at.y - e * p.x * sn + p.y * cs);
                     lo = Vector2.Min(lo, q); hi = Vector2.Max(hi, q);
                 }
         }
-        static readonly Vector2[] ChairCorners = { new(.2f, .19f), new(.2f, -.226f), new(.185f, -.245f) }, StoolCorners = { new(.18f, -.215f), new(.156f, -.244f) };
+        /// Sandalye ile taburenin birlikte kapladığı köşeler: iki oturma çeşidi aynı yeri kaplar.
+        static readonly Vector2[] SeatCorners = { new(.2f, .19f), new(.2f, -.226f), new(.185f, -.245f) };
 
         static void Chips(MeshKit k, float x, float y, float z, int count, Pal c)
         {
@@ -311,7 +312,7 @@ namespace Casino
                 var e = new Vector2(Sign(c) * Pow(Abs(c), .8f) * L / 2, -Pow(Abs(sn), .8f) * front); var dir = (e - new Vector2(0, back * .4f)).normalized;
                 var st = e + dir * .2f; float yaw = Atan2(-dir.x, -dir.y) * Rad2Deg; bool chair = s.d.variant == 1;
                 SeatAt(s, V(st.x, 0, st.y), yaw, s.FabricOf(), chair, SeatKind.Table);
-                CoverSeat(ref lo, ref hi, st, yaw, chair);
+                CoverSeat(ref lo, ref hi, st, yaw);
                 var sp = e - dir * .24f; k.Decal("spot", sp.x, y + .003f, sp.y, .13f, .13f, yaw);
                 if (i % 2 == 0) Chips(still, sp.x, y, sp.y, 2 + i, ChipCols[i % 6]);
                 var cp = e - dir * .4f; if (i % 3 != 2) { Card(still, cp.x - .02f, y + .003f, cp.y, yaw + 6, i); Card(still, cp.x + .035f, y + .008f, cp.y + .01f, yaw - 6, i + 2); }
@@ -357,7 +358,7 @@ namespace Casino
                 float edge = .82f / per; var p = At(Lerp(edge, 1 - edge, n == 1 ? .5f : i / (n - 1f)));
                 var near = new Vector2(Clamp(p.x, -(L - W) / 2, (L - W) / 2), 0); var dir = (p - near).normalized; float yaw = Atan2(-dir.x, -dir.y) * Rad2Deg; bool chair = s.d.variant != 1;
                 SeatAt(s, V(p.x, 0, p.y), yaw, s.FabricOf(), chair, SeatKind.Table);
-                CoverSeat(ref lo, ref hi, p, yaw, chair);
+                CoverSeat(ref lo, ref hi, p, yaw);
                 var q = p - dir * .5f; Card(still, q.x, y + .003f, q.y, yaw + 5, -1); Card(still, q.x + .03f, y + .008f, q.y, yaw - 7, -1);
                 var side = new Vector2(-dir.y, dir.x); var r = q + side * .14f; Chips(still, r.x, y, r.y, 3 + i * 2 % 5, ChipCols[(i + 2) % 6]);
                 var b = q - dir * .1f; Bets(s, i, V(r.x, y, r.y), V(b.x, y, b.y)); // bahis kartların önünde, ortaya doğru
