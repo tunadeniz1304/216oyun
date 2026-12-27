@@ -284,3 +284,11 @@ Sayılar ve seçimler öneridir.
 - Gemi yalnız modeldir: oyuna bağlı değildir, para, itibar ve kayıt değişmez. F1 > River boat > "Look at the boat" ile bakılır.
 - Salon hazır döşelidir: 2 rulet, 1 blackjack, 6 slot, bar, sahne. Düzeni `RiverBoat.Hall()` verir, gemi gecesi (#838) bunu kullanır.
 - Kod kendi dosyalarındadır: `RiverBoat.cs` ve `RiverBoatShapes.cs`. `ClubShell`, `VenueKit` ve `MeshKit` değişmedi.
+
+## Nehir gemisinin yolculuğu (#838)
+Sayılar öneridir.
+- Gemi 23:00'te iskeleden ayrılır, 03:00'te aynı iskeleye döner. Saat oyunun saatidir: oyun durunca gemi de durur, kayda bir şey yazılmaz.
+- Gemi yerinde durur, 150 metrelik kıyı başa sararak akar. Önce yana açılır, sonra ilerler: iskele çarka çarpmaz.
+- Köprü geminin üstünden geçmez, kıyıdaki dere ağzındadır: salonu hiç örtmesin.
+- Sallanma en çok yarım derecedir. Settings > Screen > "Boat sway" ile kapanır, açık gelir.
+- F1 > River boat > "Take the boat out" yolculuğu saati beklemeden başlatır.

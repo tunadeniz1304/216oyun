@@ -7,10 +7,10 @@ namespace Casino.Tycoon
     {
         /// En yakındaki aracın yüksekliği. Öneri.
         const float Most = .5f;
-        static AudioClip clip;
+        static AudioClip clip, paddles;
 
         AudioSource src;
-        float loud, share;
+        float loud, share; Vector3 origin; bool boat;
 
         /// O anki hız, metre/saniye. 0: rölanti.
         public float Speed;
@@ -20,13 +20,66 @@ namespace Casino.Tycoon
         /// share: devriye 1, arka plandaki araçlar daha az.
         public static EngineSound On(Transform car, float share)
         {
+            if (!clip) clip = Clip("engine loop", Wave());
+            return Make(car, share, clip);
+        }
+        static AudioClip Clip(string name, float[] d) { var c = AudioClip.Create(name, d.Length, 1, Synth.Hz, false); c.SetData(d, 0); return c; }
+        static EngineSound Make(Transform car, float share, AudioClip clip)
+        {
             var e = car.gameObject.AddComponent<EngineSound>();
             e.share = share;
-            if (!clip) { var d = Wave(); clip = AudioClip.Create("engine loop", d.Length, 1, Synth.Hz, false); clip.SetData(d, 0); }
             e.src = car.gameObject.AddComponent<AudioSource>();
             (e.src.clip, e.src.loop, e.src.spatialBlend, e.src.volume) = (clip, true, 0, 0);
             e.src.Play();
             return e;
+        }
+
+        // ---------- nehir gemisi (#838) ----------
+        /// Geminin çarkı: suya vuran pallar. Gemi dururken susar. origin: geminin kurulduğu yer, kameranın hedefi ona göre ölçülür.
+        public static EngineSound OnBoat(Transform wheel, Vector3 origin, float share)
+        {
+            if (!paddles) paddles = Clip("paddle loop", Paddles());
+            var e = Make(wheel, share, paddles); (e.origin, e.boat) = (origin, true);
+            return e;
+        }
+
+        /// İki saniyelik çark döngüsü: saniyede üç pal şapırtısı, altında alçak makine uğultusu. Baş ile son birleşince tıklamaz.
+        public static float[] Paddles()
+        {
+            int n = Synth.Hz * 2; var dice = new System.Random(38); var d = new float[n]; var noise = new float[n];
+            for (int i = 0; i < n; i++) noise[i] = (float)dice.NextDouble() * 2 - 1;
+            float slow = 0, slower = 0, a = 1 - Mathf.Exp(-2 * Mathf.PI * 1100 / Synth.Hz), b = 1 - Mathf.Exp(-2 * Mathf.PI * 220 / Synth.Hz);
+            for (int turn = 0; turn < 2; turn++) // ilk tur süzgeci ısıtır
+                for (int i = 0; i < n; i++)
+                {
+                    slow += a * (noise[i] - slow); slower += b * (slow - slower);
+                    float t = i / (float)n, beat = t * 6 % 1, slap = Mathf.Min(1, beat * 14) * Mathf.Exp(-beat * 4.5f) * Mathf.Min(1, (1 - beat) * 14);
+                    d[i] = (slow - slower) * (.12f + slap) + .1f * Mathf.Sin(2 * Mathf.PI * 104 * t) + .05f * Mathf.Sin(2 * Mathf.PI * 208 * t); // 52 ve 104 Hz
+                }
+            return Even(d, .45f);
+        }
+
+        /// Kalkış düdüğü: buharlı, üç sesli; bir kısa bir uzun.
+        public static float[] Whistle()
+        {
+            const float length = 2.6f; int n = (int)(Synth.Hz * length); var d = new float[n]; var dice = new System.Random(8); float air = 0; double turn = 0;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Synth.Hz, on = Blast(t, .02f, .45f) + Blast(t, .62f, 1.85f);
+                turn += 2 * System.Math.PI * (1 - .05f * Mathf.Exp(-(t < .6f ? t : t - .6f) * 9)) / Synth.Hz; // ses aşağıdan yükselip oturur
+                air += .25f * ((float)dice.NextDouble() * 2 - 1 - air);
+                float s = 0; foreach (float hz in new[] { 220f, 277, 330 }) s += (float)(System.Math.Sin(turn * hz) + .35 * System.Math.Sin(turn * hz * 2) + .12 * System.Math.Sin(turn * hz * 3));
+                d[i] = on * (s / 3 + air * .5f);
+            }
+            return Even(d, .5f);
+            static float Blast(float t, float from, float len) { float u = t - from; return u < 0 || u > len ? 0 : Mathf.Min(1, u * 18) * Mathf.Min(1, (len - u) * 5); }
+        }
+        static float[] Even(float[] d, float top)
+        {
+            float mean = 0, peak = 1e-6f; foreach (float x in d) mean += x / d.Length;
+            foreach (float x in d) peak = Mathf.Max(peak, Mathf.Abs(x - mean));
+            for (int i = 0; i < d.Length; i++) d[i] = (d[i] - mean) * top / peak;
+            return d;
         }
 
         /// İki saniyelik motor döngüsü: egzoz uğultusu, gövde homurtusu, 4 silindir ateşleme zarfı ve hafif yol hışırtısı.
@@ -92,7 +145,7 @@ namespace Casino.Tycoon
 
         void Update()
         {
-            float want = PauseMenu.On || Sim.Dt == 0 ? 0 : Near(transform.position) * share;
+            float want = PauseMenu.On || Sim.Dt == 0 ? 0 : Near(transform.position - origin) * share * (boat ? Mathf.Clamp01(Speed) : 1);
             loud = Mathf.MoveTowards(loud, want, Time.unscaledDeltaTime * 1.6f);
             src.volume = Sfx.Muted ? 0 : loud * Most * Sfx.Level(SoundPart.Crowd);
             src.pitch = Mathf.Lerp(src.pitch, .8f + Mathf.Clamp(Speed, 0, 6) * .09f, 1 - Mathf.Exp(-3 * Time.unscaledDeltaTime));
