@@ -284,8 +284,8 @@ namespace Casino.Tests
             for (float t = 0f; t < 600f; t += .2f)
             {
                 b.PoseAt(t);
-                bool looking = b.LifeNow == PersonBody.LifePhoneLook;
-                Assert.AreEqual(looking, b.GuestPhoneShown, $"telefon yalnız telefona bakarken görünür ({t:0.0}, {b.LifeNow})");
+                if (b.GuestPhoneShown)
+                    Assert.IsTrue(b.LifeNow == PersonBody.LifePhoneLook || b.LifeNow == PersonBody.LifePhoto, $"telefon yalnız bakma/fotoğrafta görünür ({t:0.0}, {b.LifeNow})");
                 photo |= b.LifeNow == PersonBody.LifePhoto;
                 phone |= b.LifeNow == PersonBody.LifePhoneLook;
             }
@@ -344,6 +344,118 @@ namespace Casino.Tests
                 list.Add(torso.InverseTransformPoint(phone.TransformPoint(p)));
             }
             return list;
+        }
+
+        [Test] public void Phone_look_holds_phone_at_chest_outside_face_for_eight_figures()
+        {
+            var figs = new[] { "guest_onur", "local_huseyin", "guest_ece", "guest_ferit", "guest_arda", "tourist_can", "tourist_derin", "gambler_mert" };
+            foreach (var fig in figs)
+            {
+                var b = Body(LookFor(fig)); b.act = Act.Idle;
+                float s = FindMove(b, PersonBody.LifePhoneLook);
+                Advance(b, s, 1.2f);
+                Assert.AreEqual(PersonBody.LifePhoneLook, b.LifeNow, fig);
+                Assert.IsTrue(b.GuestPhoneShown, fig + ": telefon görünmüyor");
+                var phone = Joint(b, "Phone"); var torso = Joint(b, "Torso"); var head = Joint(b, "Head");
+                var model = PersonFigure.Get(fig);
+                float headY = torso.InverseTransformPoint(head.position).y;
+                float tilt = Mathf.DeltaAngle(0f, head.localEulerAngles.x);
+                Assert.That(tilt, Is.InRange(14f, 28f), $"{fig}: baş 20 derece kadar aşağı bakmıyor ({tilt:0.0})");
+                Vector3 pc = torso.InverseTransformPoint(phone.position);
+                Assert.Less(pc.y, headY - .07f, fig + ": telefon göğüs hizasında değil");
+                foreach (var c in PhoneCornersTorso(b, phone))
+                {
+                    Assert.Less(c.y, headY - .02f, $"{fig}: telefon köşesi baş ekleminden aşağıda değil");
+                    Assert.Greater(c.z, model.Front(c.x, c.y) + .002f, $"{fig}: telefon köşesi yüzün içinde ({c.z - model.Front(c.x, c.y):0.000})");
+                }
+                Vector3 prw = PalmAt(b, true), plw = PalmAt(b, false);
+                Vector3 pr = torso.InverseTransformPoint(prw), pl = torso.InverseTransformPoint(plw);
+                Assert.Greater(pr.z, model.Front(pr.x, pr.y) + .002f, fig + ": sağ avuç yüzün içinde");
+                Assert.Greater(pl.z, model.Front(pl.x, pl.y) + .002f, fig + ": sol avuç yüzün içinde");
+                Vector3 lr = phone.InverseTransformPoint(prw), ll = phone.InverseTransformPoint(plw);
+                Assert.That(lr.z, Is.LessThan(-.015f), $"{fig}: sağ avuç telefonun arkasında değil ({lr.z:0.000})");
+                bool behind = ll.z < -.015f, under = ll.y < -.065f;
+                Assert.IsTrue(behind || under, $"{fig}: sol avuç telefonun arkasında ya da alt kenarının altında değil ({ll.z:0.000}, {ll.y:0.000})");
+                if (ll.z > -.011f) Assert.IsTrue(ll.y < -.06f || Mathf.Abs(ll.x) > .03f, $"{fig}: sol el telefonun önünü kapatıyor");
+                Assert.Less(ll.y, -.03f, $"{fig}: sol el telefonu alttan desteklemiyor ({ll.y:0.000})");
+                Vector3 toMouth = (head.TransformPoint(new Vector3(0f, .109f, .174f)) - phone.position).normalized;
+                Assert.Greater(Vector3.Dot(phone.forward, toMouth), .4f, fig + ": telefonun ekranı yüze dönük değil");
+            }
+        }
+
+        [Test] public void Bar_phone_look_stays_above_the_counter()
+        {
+            foreach (var fig in new[] { "guest_onur", "local_huseyin", "guest_ece", "tourist_derin" })
+            {
+                var b = Body(LookFor(fig)); b.seatHeight = .75f; b.barTop = Shapes.BarTop; b.act = Act.Drink; b.seated = true;
+                float s = FindMove(b, PersonBody.LifePhoneLook);
+                Advance(b, s, 1.2f);
+                Assert.AreEqual(PersonBody.LifePhoneLook, b.LifeNow, fig);
+                var phone = Joint(b, "Phone"); var head = Joint(b, "Head"); var torso = Joint(b, "Torso");
+                Assert.IsTrue(b.GuestPhoneShown, fig + ": barda telefon görünmüyor");
+                float top = b.barTop / b.transform.lossyScale.y;
+                var mb = phone.GetComponent<MeshFilter>().sharedMesh.bounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    var lp = mb.center + new Vector3((i & 1) == 0 ? -mb.extents.x : mb.extents.x, (i & 2) == 0 ? -mb.extents.y : mb.extents.y, (i & 4) == 0 ? -mb.extents.z : mb.extents.z);
+                    Vector3 c = b.transform.InverseTransformPoint(phone.TransformPoint(lp));
+                    Assert.Greater(c.y, top + .01f, $"{fig}: barda telefon tezgâhın altında ({c.y - top:0.000})");
+                }
+                float headY = torso.InverseTransformPoint(head.position).y;
+                Assert.Less(torso.InverseTransformPoint(phone.position).y, headY - .04f, fig + ": barda telefon baş hizasında");
+                Vector3 ll = phone.InverseTransformPoint(PalmAt(b, false));
+                Assert.Less(ll.z, -.015f, fig + ": barda sol avuç telefonun arkasında değil");
+                Vector3 pr = b.transform.InverseTransformPoint(PalmAt(b, true));
+                Assert.Greater(pr.y, top + .005f, fig + ": barda sağ el tezgâhın üstünde değil");
+            }
+        }
+
+        [Test] public void Photo_uses_horizontal_phone_with_gap_and_both_hands_for_ten_tourists()
+        {
+            var figs = new[] { "tourist_can", "tourist_derin", "tourist_hakan", "tourist_kaan", "tourist_lale", "tourist_nalan", "tourist_pelin", "tourist_rifat", "tourist_sibel", "tourist_yusuf" };
+            foreach (var fig in figs)
+            {
+                var b = Body(LookFor(fig)); b.act = Act.Idle;
+                float s = FindMove(b, PersonBody.LifePhoto);
+                float probe = Advance(b, s, .5f);
+                Assert.AreEqual(PersonBody.LifePhoto, b.LifeNow, fig);
+                Assert.IsTrue(b.GuestPhoneShown, fig + ": fotoğrafta telefon görünmüyor");
+                var phone = Joint(b, "Phone"); var torso = Joint(b, "Torso"); var head = Joint(b, "Head");
+                var model = PersonFigure.Get(fig);
+                float headY = torso.InverseTransformPoint(head.position).y;
+                Vector3 axis = b.transform.InverseTransformDirection(phone.TransformVector(new Vector3(0f, 1f, 0f)));
+                Assert.Less(Mathf.Abs(axis.y), .02f, $"{fig}: telefonun uzun kenarı yatay değil (y={axis.y:0.000})");
+                Assert.Greater(Mathf.Abs(axis.x), .95f, $"{fig}: uzun kenar yana bakmıyor");
+                var corners = PhoneCornersTorso(b, phone);
+                float maxY = -9f;
+                foreach (var c in corners)
+                {
+                    float gap = c.z - model.Front(c.x, c.y);
+                    Assert.That(gap, Is.GreaterThanOrEqualTo(.06f - .002f), $"{fig}: telefon yüz yüzeyine {gap:0.000} yakın");
+                    if (c.y > maxY) maxY = c.y;
+                }
+                Vector3 pc = torso.InverseTransformPoint(phone.position);
+                Assert.That(pc.y - headY, Is.InRange(.02f, .14f), $"{fig}: telefon çene/ağız hizasında değil");
+                Vector3 eye = torso.InverseTransformPoint(head.TransformPoint(new Vector3(0f, .195f, .176f)));
+                Assert.Greater(eye.y, maxY + .03f, $"{fig}: gözler telefonun üstünden görünmüyor");
+                Vector3 prw = PalmAt(b, true), plw = PalmAt(b, false);
+                Vector3 pr = torso.InverseTransformPoint(prw), pl = torso.InverseTransformPoint(plw);
+                Assert.Greater(pr.z, model.Front(pr.x, pr.y) + .002f, fig + ": fotoğraf sağ avuç yüzün içinde");
+                Assert.Greater(pl.z, model.Front(pl.x, pl.y) + .002f, fig + ": fotoğraf sol avuç yüzün içinde");
+                Vector3 lr = phone.InverseTransformPoint(prw), ll = phone.InverseTransformPoint(plw);
+                Assert.Greater(lr.y, .02f, $"{fig}: sağ el telefonun ucunda değil ({lr.y:0.000})");
+                Assert.Less(ll.y, -.02f, $"{fig}: sol el telefonun ucunda değil ({ll.y:0.000})");
+                Assert.Less(lr.z, -.015f, fig + ": sağ avuç telefonun arkasında değil");
+                Assert.Less(ll.z, -.015f, fig + ": sol avuç telefonun arkasında değil");
+                Vector3 basePalm = PalmAt(b, true); float moved = 0f;
+                for (float t = probe + .05f; t <= s + 3.2f; t += .05f)
+                {
+                    b.PoseAt(t);
+                    if (b.LifeNow != PersonBody.LifePhoto) break;
+                    float d = (PalmAt(b, true) - basePalm).magnitude; if (d > moved) moved = d;
+                }
+                Assert.Greater(moved, .01f, $"{fig}: ortada parmak basma hareketi yok ({moved:0.000})");
+            }
         }
 
         [Test] public void Table_moves_are_visible_measured_and_last_long_enough()
@@ -464,6 +576,80 @@ namespace Casino.Tests
                 Assert.IsFalse(Inside(cL) || Inside(cR), $"iptal {i}: avuç masa hacminin içinde (yumuşatılmış)");
             }
             reach.enabled = false; Object.DestroyImmediate(reach);
+        }
+
+        [Test] public void Phone_and_photo_stay_with_the_hands_on_every_visible_frame()
+        {
+            var lookFigs = new[] { "guest_onur", "local_huseyin", "guest_ece", "tourist_derin" };
+            foreach (var fig in lookFigs)
+            {
+                var b = Body(LookFor(fig)); b.act = Act.Idle;
+                float s = FindMove(b, PersonBody.LifePhoneLook);
+                float first = float.MaxValue, last = float.MinValue, life1 = s;
+                for (float t = s + .05f; t <= s + 4.5f; t += .05f)
+                {
+                    b.PoseAt(t);
+                    if (b.LifeNow != PersonBody.LifePhoneLook) break;
+                    life1 = t;
+                    if (!b.GuestPhoneShown) continue;
+                    Assert.AreEqual(PersonBody.LifePhoneLook, b.LifeNow, fig + ": telefona bakmadan telefon göründü");
+                    var phone = Joint(b, "Phone"); var head = Joint(b, "Head"); var torso = Joint(b, "Torso");
+                    float dist = (PalmAt(b, true) - phone.position).magnitude;
+                    Assert.LessOrEqual(dist, .05f, $"{fig} t={t:0.00}: telefon tutan avuçtan {dist:0.000} uzakta");
+                    Vector3 face = head.TransformPoint(new Vector3(0f, .109f, .174f));
+                    float ang = Vector3.Angle(phone.forward, face - phone.position);
+                    Assert.LessOrEqual(ang, 35f, $"{fig} t={t:0.00}: ekran yüze {ang:0.0} derece bakıyor");
+                    Vector3 upAxis = b.transform.InverseTransformDirection(phone.up);
+                    float elev = Mathf.Asin(Mathf.Clamp(Mathf.Abs(upAxis.y), 0f, 1f)) * Mathf.Rad2Deg;
+                    Assert.That(elev, Is.InRange(49.5f, 65.5f), $"{fig} t={t:0.00}: telefon yataydan {elev:0.0} derece dik");
+                    float headY = torso.InverseTransformPoint(head.position).y;
+                    Assert.Less(torso.InverseTransformPoint(phone.position).y, headY - .05f, $"{fig} t={t:0.00}: telefon baş ekleminden aşağıda değil");
+                    if (t < first) first = t; if (t > last) last = t;
+                }
+                Assert.Less(first, float.MaxValue, fig + ": telefon hiç görünmedi");
+                Assert.Greater(first, s + .06f, fig + ": telefon el varmadan havada göründü");
+                Assert.Less(last, life1 - .06f, fig + ": telefon el inmeden kaybolmadı");
+            }
+            var barFig = Body(LookFor("guest_ece")); barFig.seatHeight = .75f; barFig.barTop = Shapes.BarTop; barFig.act = Act.Drink; barFig.seated = true;
+            {
+                float s = FindMove(barFig, PersonBody.LifePhoneLook);
+                for (float t = s + .05f; t <= s + 4.5f; t += .05f)
+                {
+                    barFig.PoseAt(t); if (barFig.LifeNow != PersonBody.LifePhoneLook) break; if (!barFig.GuestPhoneShown) continue;
+                    var phone = Joint(barFig, "Phone"); var head = Joint(barFig, "Head");
+                    Assert.LessOrEqual((PalmAt(barFig, false) - phone.position).magnitude, .05f, "barda telefon sol avuçtan uzak");
+                    Vector3 face = head.TransformPoint(new Vector3(0f, .109f, .174f));
+                    Assert.LessOrEqual(Vector3.Angle(phone.forward, face - phone.position), 35f, "barda ekran yüze bakmıyor");
+                }
+            }
+            var photoFigs = new[] { "tourist_can", "tourist_derin", "tourist_lale", "tourist_kaan" };
+            foreach (var fig in photoFigs)
+            {
+                var b = Body(LookFor(fig)); b.act = Act.Idle;
+                float s = FindMove(b, PersonBody.LifePhoto);
+                float first = float.MaxValue, last = float.MinValue, life1 = s;
+                for (float t = s + .05f; t <= s + 4.5f; t += .05f)
+                {
+                    b.PoseAt(t);
+                    if (b.LifeNow != PersonBody.LifePhoto) break;
+                    life1 = t;
+                    if (!b.GuestPhoneShown) continue;
+                    Assert.AreEqual(PersonBody.LifePhoto, b.LifeNow, fig + ": fotoğraf dışında telefon göründü");
+                    var phone = Joint(b, "Phone"); Vector3 pr = PalmAt(b, true), pl = PalmAt(b, false);
+                    Assert.LessOrEqual(ToPhone(phone, pr), .05f, $"{fig} t={t:0.00}: fotoğrafta sağ avuç telefondan uzak");
+                    Assert.LessOrEqual(ToPhone(phone, pl), .05f, $"{fig} t={t:0.00}: fotoğrafta sol avuç telefondan uzak");
+                    Vector3 n = b.transform.InverseTransformDirection(phone.forward);
+                    float tilt = Mathf.Asin(Mathf.Clamp(Mathf.Abs(n.y), 0f, 1f)) * Mathf.Rad2Deg;
+                    Assert.LessOrEqual(tilt, 15.01f, $"{fig} t={t:0.00}: telefon düzlemi düşeyden {tilt:0.0} derece sapıyor");
+                    Vector3 yAxis = b.transform.InverseTransformDirection(phone.up);
+                    Assert.Less(Mathf.Abs(yAxis.y), .02f, $"{fig} t={t:0.00}: uzun kenar yatay değil");
+                    Assert.LessOrEqual((phone.position - (pr + pl) * .5f).magnitude, .03f, $"{fig} t={t:0.00}: telefon iki avucun ortasında değil");
+                    if (t < first) first = t; if (t > last) last = t;
+                }
+                Assert.Less(first, float.MaxValue, fig + ": fotoğraf telefonu hiç görünmedi");
+                Assert.Greater(first, s + .06f, fig + ": fotoğraf telefonu elde yokken göründü");
+                Assert.Less(last, life1 - .06f, fig + ": fotoğraf telefonu el inmeden kaybolmadı");
+            }
         }
 
         [Test] public void HandReach_cancels_table_moves_immediately()
