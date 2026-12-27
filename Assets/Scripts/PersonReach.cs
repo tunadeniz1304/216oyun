@@ -123,6 +123,24 @@ namespace Casino
         /// Tezgâhının başında, elinde shaker var.
         public bool AtBar => counter > 0 && act == Act.Tend && look.role == Role.Bartender && GameMode.HouseEdge;
         public bool Mixing => gesture == Gesture.Mix;
+        /// Başında durduğu barda üçlü pirinç bira musluğu var mı?
+        public bool HasBeerTaps => AtBar && Shapes.HasBeerTaps;
+        /// Doldurma sırasında kullanılan musluğun sırası (0..2), yoksa -1.
+        public int ActiveBeerTap => Mixing && HasBeerTaps ? Abs(glassColor) % Shapes.BeerTapCount : -1;
+
+        PlacedItem BarItem()
+        {
+            var a = GetComponent<Agent>();
+            return a && a.seat != null && a.seat.item && a.seat.item.data.type == "bar" ? a.seat.item : null;
+        }
+        Vector3 TapLocal(bool handle, int tap)
+        {
+            var item = BarItem();
+            float len = item ? item.data.len : 2.8f;
+            Vector3 p = handle ? Shapes.BeerTapHandle(len, Shapes.BarTop, tap) : Shapes.BeerTapSpout(len, Shapes.BarTop, tap);
+            if (item) return transform.InverseTransformPoint(item.transform.TransformPoint(p));
+            return new Vector3(-p.x, p.y / Max(.3f, transform.lossyScale.y), .72f - p.z);
+        }
         /// Hazırlanan içkinin hangi anı (sesler buradan okunur): 1 çalkalıyor, 2 döküyor, 3 bardağı uzatıyor. 0: hazırlamıyor ya da daha başlamadı.
         public int MixStep => !Mixing || gestureAt < ShakeStart ? 0 : gestureAt < ShakeEnd ? 1 : gestureAt < PourEnd ? 2 : 3;
         public bool ShakerShown => shaker && shaker.gameObject.activeSelf;
@@ -161,6 +179,15 @@ namespace Casino
         {
             var mine = new Vector3(-.09f, Top, .39f); var theirs = new Vector3(-.06f, Top, .5f);
             var from = poured ? theirs : new Vector3(-.12f, Top - .32f, .26f);
+            if (HasBeerTaps)
+            {
+                int tap = Abs(glassColor) % Shapes.BeerTapCount;
+                var spout = TapLocal(false, tap);
+                var underTap = new Vector3(spout.x, Top + Shapes.BeerTapTrayTop, spout.z);
+                if (at < ShakeEnd - .25f) return Vector3.Lerp(from, mine, SmoothStep(0, 1, at / .45f));
+                if (at < PourEnd) return Vector3.Lerp(mine, underTap, SmoothStep(0, 1, (at - (ShakeEnd - .25f)) / .25f));
+                return Vector3.Lerp(underTap, theirs, SmoothStep(0, 1, (at - PourEnd) / (ServeAt - PourEnd)));
+            }
             if (at < PourEnd) return Vector3.Lerp(from, mine, SmoothStep(0, 1, at / .45f));
             return Vector3.Lerp(mine, theirs, SmoothStep(0, 1, (at - PourEnd) / (ServeAt - PourEnd)));
         }
@@ -171,11 +198,28 @@ namespace Casino
             float idle = Bump(Repeat(cyc, 8), 1, 1.4f, 4.2f, 4.6f), shake = Mixing ? Bump(gestureAt, ShakeStart, .55f, ShakeEnd - .2f, ShakeEnd) : idle * .999f;
             float pour = Mixing ? Bump(gestureAt, ShakeEnd, ShakeEnd + .25f, PourEnd - .15f, PourEnd + .1f) : 0, give = Mixing ? Bump(gestureAt, PourEnd, ServeAt - .1f, ServeAt + .1f, MixSeconds) : 0;
             float lift = StepUp / Max(.3f, transform.lossyScale.y);
+            float beat = Sin(t * 15) * .06f;
+            var rest = new Vector3(.15f, Top + .1f, .36f); var up = new Vector3(.17f, .8f + lift + beat, .29f + beat * .4f); var glassAt = Mixing ? BarGlass(gestureAt) : new Vector3(-.17f, Top - .02f, .36f);
+            if (HasBeerTaps)
+            {
+                int tap = Abs(glassColor) % Shapes.BeerTapCount;
+                o.z = Lerp(.08f, .19f, pour); o.y = lift;
+                o.torso = new Vector3(Lerp(3 + give * 12, 10, pour), o.torso.y * .5f * (1 - pour), 0);
+                o.head = Vector3.Lerp(o.head, new Vector3(4, 10, 0), shake);
+                o.head = Vector3.Lerp(o.head, new Vector3(10, -14, 0), pour);
+                o.head.x -= give * 10;
+                tilt = 0; // musluktan doldururken boş shaker'ı bardağa eğmez
+                var right = Vector3.Lerp(rest, up, shake);
+                var left = Vector3.Lerp(glassAt + Vector3.up * .04f, up + new Vector3(-.05f, .06f, 0), shake);
+                if (pour > 0) left = Vector3.Lerp(left, TapLocal(true, tap), pour);
+                Reach(ref o, true, right, 1);
+                Reach(ref o, false, left, 1);
+                return;
+            }
             o.z = .08f; o.y = lift; o.torso = new Vector3(3 + give * 12, o.torso.y * .5f, 0);
             o.head = Vector3.Lerp(o.head, new Vector3(4, 10, 0), Max(shake, pour)); o.head.x -= give * 10;
-            float beat = Sin(t * 15) * .06f; tilt = pour * 118;
+            tilt = pour * 118;
 
-            var rest = new Vector3(.15f, Top + .1f, .36f); var up = new Vector3(.17f, .8f + lift + beat, .29f + beat * .4f); var glassAt = Mixing ? BarGlass(gestureAt) : new Vector3(-.17f, Top - .02f, .36f);
             Reach(ref o, true, Vector3.Lerp(Vector3.Lerp(rest, up, shake), new Vector3(.1f, Top + .23f, .37f), pour), 1);
             Reach(ref o, false, Vector3.Lerp(glassAt + Vector3.up * .04f, up + new Vector3(-.05f, .06f, 0), shake), 1);
         }
