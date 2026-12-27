@@ -98,7 +98,7 @@ Açık duran üç küçük kayıt: [#402](https://github.com/tunadeniz1304/216oy
 
 ## Eksik sayılmayanlar
 
-Müzik, müşteri konuşma balonları, dekor temaları, personel morali, karakter yaratma ve mekânın hile yapması [KARARLAR.md](KARARLAR.md) içinde rafta. Eski mekâna dönülememesi de karar: orayı müdür işletiyor. Rafta olanlardan biri geri gelecekse ilk sırayı müzik alır, sunumda en çok onun yokluğu duyulur.
+Müşteri konuşma balonları, dekor temaları, personel morali, karakter yaratma ve mekânın hile yapması [KARARLAR.md](KARARLAR.md) içinde rafta. Eski mekâna dönülememesi de karar: orayı müdür işletiyor. Müzik raftan indi (#846): kodu hazır, şarkıları Tuna seçecek.
 
 ## Bilmediklerimiz
 
