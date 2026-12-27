@@ -109,7 +109,15 @@ namespace Casino.Tycoon
             var (pos, rot) = World.I.Pose(d);
             faint.transform.SetPositionAndRotation(pos, rot);
             faint.transform.localScale = Vector3.one * d.scale;
-            Paint(faint, Color.white, .4f);
+            var own = Mats.For(built.subs);
+            for (int i = 0; i < own.Length; i++) // kendi renkleriyle, soluk
+            {
+                paint.Clear();
+                if (own[i].GetTexture("_BaseMap") is { } tex) paint.SetTexture("_BaseMap", tex);
+                paint.SetColor(Col, new Color(1, 1, 1, .7f));
+                faint.SetPropertyBlock(paint, i);
+            }
+            paint.Clear();
             Best = pos + Vector3.up * (Catalog.Get(d.type).wall ? World.WallHalf(d).y + .1f : built.height * d.scale + .1f);
         }
 

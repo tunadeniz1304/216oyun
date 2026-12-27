@@ -123,13 +123,10 @@ namespace Casino.Tycoon
                 var area = Decor.Areas(W.data).First(a => a.room == room).area;
                 var cells = Cells().Select(c => Decor.Cell(area, c.x, c.y)).ToList();
                 Lay(area, cells, poor);
-                // karenin içi seçilen zemini gösterir, sarı yalnız kenarındadır
+                // karelerin içi seçilen zemini gösterir, sarı yalnız dış kenarındadır
                 void Bar(float x0, float z0, float x1, float z1) => Quad(new(x0, .02f, z0), new(x0, .02f, z1), new(x1, .02f, z1), new(x1, .02f, z0));
-                foreach (var r in cells)
-                {
-                    var (x0, x1, z0, z1) = (r.xMin + gap, r.xMax - gap, r.yMin + gap, r.yMax - gap);
-                    Bar(x0, z0, x1, z0 + Rim); Bar(x0, z1 - Rim, x1, z1); Bar(x0, z0 + Rim, x0 + Rim, z1 - Rim); Bar(x1 - Rim, z0 + Rim, x1, z1 - Rim);
-                }
+                var (x0, x1, z0, z1) = (cells.Min(r => r.xMin), cells.Max(r => r.xMax), cells.Min(r => r.yMin), cells.Max(r => r.yMax));
+                Bar(x0, z0, x1, z0 + Rim); Bar(x0, z1 - Rim, x1, z1); Bar(x0, z0 + Rim, x0 + Rim, z1 - Rim); Bar(x1 - Rim, z0 + Rim, x1, z1 - Rim);
             }
             else foreach (var s in Spots())
             {
@@ -146,7 +143,7 @@ namespace Casino.Tycoon
             mark.SetActive(true);
         }
 
-        const float Rim = .05f;
+        const float Rim = .06f;
         /// Fırçanın altındaki karelerde seçili zeminin kendisi, yarı saydam: almadan önce salonda nasıl duracağı görülür (#776).
         /// Dokusu Decor.Floor ile aynı yerden başlar, alınınca desen kaymaz. Para yetmiyorsa kızarır.
         static void Lay(Rect area, List<Rect> cells, bool poor)
@@ -163,7 +160,7 @@ namespace Casino.Tycoon
             m.Clear(); m.SetVertices(v); m.SetUVs(0, uv); m.SetTriangles(t, 0); m.RecalculateBounds();
             var block = new MaterialPropertyBlock(); var mat = Mats.Floor(floor);
             if (mat.GetTexture("_BaseMap") is { } tex) block.SetTexture("_BaseMap", tex);
-            var c = mat.color * (poor ? new Color(1, .55f, .55f) : new Color(1, 1, 1)); c.a = .8f;
+            var c = mat.color * (poor ? new Color(1, .55f, .55f) : new Color(1, 1, 1)); c.a = .97f; // daha saydamı alttaki deseni de gösterip yanıltıyordu
             block.SetColor("_BaseColor", c);
             sample.GetComponent<MeshRenderer>().SetPropertyBlock(block);
             sample.SetActive(true);
