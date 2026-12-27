@@ -147,5 +147,27 @@ namespace Casino.Tests
             Assert.IsFalse(GoalsView.Pinned(true, false), "eşya seçili değilken kutu eskisi gibi");
             Assert.IsFalse(GoalsView.Pinned(false, true), "eski modlar değişmez");
         }
+
+        [Test] public void The_clock_card_says_a_casino_has_no_clocks()
+        {
+            var lines = ItemShop.Details(Catalog.Get("clock").NewData());
+            CollectionAssert.Contains(lines, ItemShop.ClockHint);
+            Assert.AreEqual("No clocks in a casino: guests are meant to lose track of time.", ItemShop.ClockHint);
+            Assert.IsFalse(LangCheck.IsTurkish(ItemShop.ClockHint), ItemShop.ClockHint);
+            foreach (var def in Catalog.All)
+                if (def.key != "clock")
+                    CollectionAssert.DoesNotContain(ItemShop.Details(def.NewData()), ItemShop.ClockHint, def.key);
+            var stat = ItemStats.Of("clock");
+            Assert.AreEqual(100, stat.price); Assert.AreEqual(0, stat.nightly); Assert.AreEqual(1, stat.venue);
+            Assert.AreEqual(0f, stat.appeal); Assert.AreEqual(1f, stat.comfort);
+        }
+
+        [Test] public void The_clock_hint_is_due_once_per_session()
+        {
+            var shop = g.Find<ItemShop>();
+            Assert.IsFalse(shop.TakeClockHint("plant"));
+            Assert.IsTrue(shop.TakeClockHint("clock"));
+            Assert.IsFalse(shop.TakeClockHint("clock"), "ikinci Saat'te tekrar etmez");
+        }
     }
 }
