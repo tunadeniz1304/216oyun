@@ -18,11 +18,10 @@ namespace Casino.Tycoon
     {
         public static TycoonHud I;
         VisualElement layer, front, top, tip, menu, rankBox, mapBox, dock, actions, lastBox, right, bottom, scrim, open, title;
-        VisualElement meterNight, meterRep, meterHeat, meterJoy, meterGuests;
-        VisualElement[] trustSegs;
+        VisualElement[] heatParts;
         FaceGlyph joyFace;
         ScaleGlyph trustScale;
-        Label nightName, night, cash, rep, heat, heatState, joy, joyState, trust, guests, openSub;
+        Label night, nightState, cash, rep, heat, heatState, joy, trust, guests, openSub;
         float cashShown;
         string windowOf, themeClass;
         int cachedCapacity, cachedInside;
@@ -187,7 +186,7 @@ namespace Casino.Tycoon
         {
             layer.Clear(); timed.Clear(); badges.Clear();
             scrim = title = top = tip = open = menu = rankBox = mapBox = dock = actions = lastBox = right = bottom = null;
-            meterNight = meterRep = meterHeat = meterJoy = meterGuests = null; trustSegs = null; joyFace = null; trustScale = null;
+            heatParts = null; joyFace = null; trustScale = null;
             windowOf = null;
             ClearVenueTheme();
         }
@@ -196,6 +195,7 @@ namespace Casino.Tycoon
         {
             if (layer == null || themeClass == null) return;
             layer.RemoveFromClassList(themeClass);
+            if (Hud.I) Hud.I.Tools?.RemoveFromClassList(themeClass);
             themeClass = null;
         }
 
@@ -207,92 +207,47 @@ namespace Casino.Tycoon
             ClearVenueTheme();
             themeClass = next;
             layer.AddToClassList(themeClass);
+            if (Hud.I) Hud.I.Tools?.AddToClassList(themeClass); // ince kenar köşede de mekânın rengi
         }
 
         // ---------- üst çubuk ----------
         void Bar()
         {
             top = Box("topbar", layer);
-            var p = Box("panel stats he-topbar", top, true);
+            var p = Box("he-topbar", top);
 
-            VisualElement StatBox(string name, VisualElement icon, out Label nameLabel, out Label valueLabel, out Label stateLabel, bool withState = false, bool last = false)
+            // Yedi kapsül (#827): simge soldan taşar, adı ipucunda yazar.
+            VisualElement Capsule(VisualElement icon, out Label value)
             {
-                var s = Box("stat he-stat" + (last ? " last" : ""), p);
-                var head = Box("he-stat-head", s);
-                if (icon != null) { icon.AddToClassList("he-gauge-ico"); head.Add(icon); }
-                nameLabel = Hud.Text(name, "stat-name");
-                head.Add(nameLabel);
-                var valRow = Box("he-stat-row", s);
-                valueLabel = Hud.Text("", "stat-value");
-                valRow.Add(valueLabel);
-                stateLabel = null;
-                if (withState) { stateLabel = Hud.Text("", "he-state"); valRow.Add(stateLabel); }
+                var s = Box("he-stat", p, true);
+                icon.AddToClassList("he-gauge-ico"); s.Add(icon);
+                var body = Box("he-stat-body", s); var row = Box("he-stat-row", body);
+                row.Add(value = Hud.Text("", "stat-value"));
                 return s;
             }
+            static Label State(Label value) { var l = Hud.Text("", "he-state"); value.parent.Add(l); return l; }
 
-            VisualElement PlainMeter(VisualElement parent, string cls) => Box("meter-fill " + cls, Box("meter", parent));
-
-            VisualElement ZonedMeter(VisualElement parent, float[] thresholds, string[] zoneClasses, string fillCls)
-            {
-                var track = Box("meter he-zoned", parent);
-                var bg = Box("he-zones", track);
-                float prev = 0;
-                for (int i = 0; i < zoneClasses.Length; i++)
-                {
-                    float end = i < thresholds.Length ? thresholds[i] : 100f;
-                    var z = Box("he-zone " + zoneClasses[i], bg);
-                    z.style.left = Length.Percent(prev);
-                    z.style.width = Length.Percent(Mathf.Max(0, end - prev));
-                    prev = end;
-                }
-                var fill = Box("meter-fill " + fillCls, track);
-                foreach (float t in thresholds)
-                {
-                    var tick = Box("he-tick", track);
-                    tick.style.left = Length.Percent(t);
-                }
-                return fill;
-            }
-
-            // 1. NIGHT (ay + ilerleme çubuğu)
-            var nightBox = StatBox("NIGHT", new Icon(Ico.Moon, 20), out nightName, out night, out _);
-            meterNight = PlainMeter(nightBox, "gold");
-
-            // 2. CASH (fiş yığını / sikke)
-            StatBox("CASH", new Icon(Ico.Coin, 20), out _, out cash, out _);
-
-            // 3. REPUTATION (yıldız)
-            var repBox = StatBox("REPUTATION", new Icon(Ico.Star, 20), out _, out rep, out _);
-            meterRep = PlainMeter(repBox, "gold");
-
-            // 4. HEAT (çalar + 30/60/80 bölgeli çubuk + metin durumu)
-            var heatBox = StatBox("HEAT", new Icon(Ico.Alarm, 20), out _, out heat, out heatState, withState: true);
-            meterHeat = ZonedMeter(heatBox, GaugeInfo.HeatThresholds, new[] { "hz0", "hz1", "hz2", "hz3" }, "bad");
-
-            // 5. SATISFACTION (3 yüz + 60/78 bölgeli çubuk + metin durumu)
-            joyFace = new FaceGlyph(20);
-            var joyBox = StatBox("SATISFACTION", joyFace, out _, out joy, out joyState, withState: true);
-            meterJoy = ZonedMeter(joyBox, GaugeInfo.JoyThresholds, new[] { "jz0", "jz1", "jz2" }, "good");
-
-            // 6. CUSTOMER TRUST (terazi + 3 parçalı çubuk)
-            trustScale = new ScaleGlyph(20);
-            var trustBox = StatBox("CUSTOMER TRUST", trustScale, out _, out trust, out _);
-            var segRow = Box("he-trust-segs", trustBox);
-            trustSegs = new VisualElement[3];
-            for (int i = 0; i < 3; i++) trustSegs[i] = Box("he-trust-seg", segRow);
-
-            // 7. GUESTS (misafir / salon kapasitesi sayacı)
-            var guestsBox = StatBox("GUESTS", new Icon(Ico.Guest, 20), out _, out guests, out _, last: true);
-            meterGuests = PlainMeter(guestsBox, "good");
+            var nightBox = Capsule(new Icon(Ico.Moon, 54), out night); nightState = State(night);
+            Capsule(new Icon(Ico.Coin, 54), out cash);
+            Capsule(new Icon(Ico.Star, 54), out rep);
+            var heatBox = Capsule(new Icon(Ico.Alarm, 54), out heat); heatState = State(heat);
+            var bar = Box("he-heat", heatBox[1]);
+            heatParts = new VisualElement[GaugeInfo.HeatParts.Length];
+            for (int i = 0; i < heatParts.Length; i++) heatParts[i] = Box("he-heat-fill hp" + i, Box("he-heat-part", bar));
+            Capsule(joyFace = new FaceGlyph(42), out joy);
+            Capsule(trustScale = new ScaleGlyph(40), out trust);
+            var guestsBox = Capsule(new Icon(Ico.People, 54), out guests);
 
             tip = Box("he-tip", layer); tip.Add(Hud.Text("", "he-tip-text")); HideTip();
             foreach (var (stat, name, about) in Gauges) Explain(GaugeBoxOf(stat), stat, $"{name}: {about}");
             Explain(GaugeBoxOf(Stat.Cash), Stat.Cash, "Cash: the money in your till. Winners are paid from it, and robbers want it.");
+            ExplainCustom(nightBox, "gauge Night", () => G == null || G.Core.endless ? "Night: how long you have been in business." : $"Night: you are on night {G.Night} of {Tuning.Nights}.");
             ExplainCustom(guestsBox, "gauge Guests", () => GaugeInfo.GuestsTip(G));
         }
 
         Label ValueOf(Stat stat) => stat switch { Stat.Reputation => rep, Stat.Heat => heat, Stat.Satisfaction => joy, _ => trust };
-        VisualElement GaugeBoxOf(Stat stat) => stat == Stat.Cash ? cash.parent.parent : ValueOf(stat).parent.parent;
+        VisualElement GaugeBoxOf(Stat stat) => stat == Stat.Cash ? CapsuleOf(cash) : CapsuleOf(ValueOf(stat));
+        static VisualElement CapsuleOf(Label value) => value.parent.parent.parent;
 
         /// Fare göstergenin üzerindeyken altında tek cümle durur.
         void Explain(VisualElement gauge, Stat stat, string text)
@@ -300,7 +255,7 @@ namespace Casino.Tycoon
             gauge.pickingMode = PickingMode.Position; gauge.name = "gauge " + stat;
             gauge.RegisterCallback<PointerEnterEvent>(_ =>
             {
-                ShowTip(gauge, G == null ? text : stat == Stat.Heat ? text + GaugeInfo.HeatNote(G) : stat == Stat.Cash && RobberyEvent.RiskLine(G) is { Length: > 0 } risk ? $"{text} {risk}" : text);
+                ShowTip(gauge, G == null ? text : stat == Stat.Heat ? text + GaugeInfo.HeatNote(G) : stat == Stat.Satisfaction ? $"{text} Now: {GaugeInfo.JoyState(G.Get(stat))}." : stat == Stat.Cash && RobberyEvent.RiskLine(G) is { Length: > 0 } risk ? $"{text} {risk}" : text);
             });
             gauge.RegisterCallback<PointerLeaveEvent>(_ => HideTip());
         }
@@ -377,7 +332,6 @@ namespace Casino.Tycoon
             float repVal = G.Get(Stat.Reputation), heatVal = G.Get(Stat.Heat), joyVal = G.Get(Stat.Satisfaction);
 
             rep.text = repVal.ToString("0");
-            meterRep.style.width = Length.Percent(repVal);
 
             // Heat: sayı + durum yazısı + bölge rengi
             int hz = GaugeInfo.HeatZone(heatVal);
@@ -385,33 +339,19 @@ namespace Casino.Tycoon
             bool safe = GaugeInfo.RaidFree(G);
             heatState.text = GaugeInfo.HeatState(heatVal, safe);
             heatState.EnableInClassList("he-low", hz >= 2 && !safe);
-            meterHeat.style.width = Length.Percent(heatVal);
-            for (int i = 0; i < 4; i++) meterHeat.EnableInClassList("hz" + i, hz == i);
+            for (int i = 0; i < heatParts.Length; i++) heatParts[i].style.width = Length.Percent(GaugeInfo.HeatFill(i, heatVal) * 100);
 
-            // Satisfaction: 3 yüz + sayı + durum yazısı + bölge rengi
+            // Satisfaction: 3 yüz + sayı
             int jz = GaugeInfo.JoyZone(joyVal);
             joy.text = joyVal.ToString("0");
-            joyState.text = GaugeInfo.JoyState(joyVal);
-            joyState.EnableInClassList("he-low", jz == 0);
-            meterJoy.style.width = Length.Percent(joyVal);
-            for (int i = 0; i < 3; i++) meterJoy.EnableInClassList("jz" + i, jz == i);
+            joy.EnableInClassList("he-low", jz == 0);
             joyFace?.SetMood(jz);
 
-            // Customer trust: terazi + 3 parça
+            // Customer trust: terazi + sözcük
             var tl = G.Trust;
             trust.text = tl.ToString();
             trust.EnableInClassList("he-low", tl == TrustLevel.Low);
             trustScale?.SetLevel(tl);
-            int segs = GaugeInfo.TrustSegments(tl);
-            if (trustSegs != null)
-                for (int i = 0; i < trustSegs.Length; i++)
-                {
-                    bool on = i < segs;
-                    trustSegs[i].EnableInClassList("on", on);
-                    trustSegs[i].EnableInClassList("low", on && tl == TrustLevel.Low);
-                    trustSegs[i].EnableInClassList("mid", on && tl == TrustLevel.Medium);
-                    trustSegs[i].EnableInClassList("high", on && tl == TrustLevel.High);
-                }
 
             UpdateGuests();
         }
@@ -421,10 +361,6 @@ namespace Casino.Tycoon
             if (guests == null || G == null) return;
             (cachedInside, cachedCapacity) = GaugeInfo.GuestsNow(G);
             guests.text = $"{cachedInside}/{cachedCapacity}";
-            float pct = cachedCapacity > 0 ? Mathf.Clamp01((float)cachedInside / cachedCapacity) * 100f : 0f;
-            meterGuests.style.width = Length.Percent(pct);
-            meterGuests.EnableInClassList("gold", cachedCapacity > 0 && cachedInside >= cachedCapacity);
-            meterGuests.EnableInClassList("good", cachedCapacity == 0 || cachedInside < cachedCapacity);
         }
 
         /// Alt çubuktaki yönetim düğmelerinin canlı rozetlerini günceller.
@@ -583,13 +519,8 @@ namespace Casino.Tycoon
             ApplyVenueTheme(G.Venue?.tier ?? 1);
             float c = G.Cash; cashShown = Mathf.Abs(c - cashShown) < 1 ? c : Mathf.Lerp(cashShown, c, 1 - Mathf.Exp(-9 * Time.unscaledDeltaTime)); cash.text = Lang.Money(cashShown); cash.EnableInClassList("he-low", cashShown < 0);
             bool dark = G.Phase is Phase.Night or Phase.Closing;
-            nightName.text = dark ? $"NIGHT {G.Night}" : "NIGHT";
-            night.text = dark ? G.ClockText : G.Core.endless ? $"{G.Night}" : $"{G.Night} / {Tuning.Nights}";
-            if (meterNight != null)
-            {
-                float nightPct = dark ? Mathf.Clamp01(G.Clock / Tuning.NightLength) * 100f : G.Core.endless ? 100f : Mathf.Clamp01((float)G.Night / Tuning.Nights) * 100f;
-                meterNight.style.width = Length.Percent(nightPct);
-            }
+            night.text = dark ? G.ClockText : G.Core.endless ? $"{G.Night}" : $"{G.Night}/{Tuning.Nights}";
+            Show(nightState, dark); if (dark) nightState.text = $"Night {G.Night}";
 
             right.style.right = Hud.I.SideOpen ? 366 : 20;
             Show(right, !Hud.I.HelpOpen); // yardım penceresinin üstüne binmesin

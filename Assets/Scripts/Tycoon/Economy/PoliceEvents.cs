@@ -186,6 +186,7 @@ namespace Casino.Tycoon
             float over = G.Get(Stat.Heat) - HeatAfter(lawyer);
             if (over > 0) G.Add(Stat.Heat, -over, "After the raid");
             if (Failed > 0) G.Add(Stat.Heat, Failed * PoliceNumbers.FailedHeat, "The raid went badly");
+            G.Find<Memories>()?.Remember(Memories.Raid);
         }
 
         // ---------- F1 ----------
@@ -383,11 +384,13 @@ namespace Casino.Tycoon
         public override void Solved(Live e)
         {
             if (!G.Find<Police>().Lucky("robbery", Block(G))) Rob(true);
+            G.Find<Memories>()?.Remember(Memories.Robbery);
             Leave();
         }
         public override void Missed(Live e)
         {
             Rob(false);
+            G.Find<Memories>()?.Remember(Memories.Robbery);
             Leave();
         }
 
