@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Casino.Tycoon
 {
-    /// Nehir gemisi (#826): yandan çarklı, ışıklı, hazır döşenmiş vapur. Şimdilik yalnız F1 menüsünden bakılır; gemi gecesi ayrı iştir.
+    /// Nehir gemisi (#826): yandan çarklı, ışıklı, hazır döşenmiş vapur. Yolculuğu (#838) RiverVoyage hesaplar. Şimdilik yalnız F1 menüsünden bakılır; gemi gecesi ayrı iştir.
     /// Oyuncunun salonuna ve kaydına dokunmaz: gemi salondan çok uzakta kurulur, kamera oraya kayar.
     [DefaultExecutionOrder(100)] // IsoCamera'dan sonra
     public class RiverBoat : MonoBehaviour
@@ -61,11 +61,15 @@ namespace Casino.Tycoon
             if (Application.isPlaying) Destroy(g); else DestroyImmediate(g);
             if (IsoCamera.I && World.I) IsoCamera.I.Frame();
         }
-        void OnDestroy() { if (I == this) I = null; if (sea) { if (Application.isPlaying) Destroy(sea); else DestroyImmediate(sea); } }
+        void OnDestroy() { if (I == this) I = null; if (sea) { foreach (var m in new[] { sea, shoreGlow }) if (Application.isPlaying) Destroy(m); else DestroyImmediate(m); } }
 
-        Game of; Material sea; float night, clock; int quarter = int.MinValue;
+        Game of; Material sea, shoreGlow; Color glowColor; float night, clock; int quarter = int.MinValue;
         readonly GameObject[] high = new GameObject[4], low = new GameObject[4], wheels = new GameObject[2];
-        readonly Transform[] waves = new Transform[3];
+        readonly Transform[] waves = new Transform[3], shore = new Transform[RiverShoreShapes.Count];
+        readonly GameObject[] wake = new GameObject[RiverBoatShapes.WakeParts], shine = new GameObject[RiverShoreShapes.Count];
+        /// Sallanan her şey bunun altındadır; su ve kıyı kökte durur.
+        Transform body; EngineSound paddles; AudioSource horn; static AudioClip whistle;
+        float tour = -1, gone, drift; bool away;
         readonly List<(Light light, float power)> lamps = new();
         GameObject cabin, engine, glints;
         public readonly List<PlacedItem> items = new();
@@ -74,12 +78,19 @@ namespace Casino.Tycoon
 
         GameObject Part(string name, Action<MeshKit> draw, Vector3 at = default, bool shadows = true)
         {
-            var k = new MeshKit(); draw(k); return Mats.Spawn(name, k, transform, at, shadows);
+            var k = new MeshKit(); draw(k); return Mats.Spawn(name, k, body, at, shadows);
+        }
+        /// Suyla ve kıyıyla duran, gemiyle sallanmayan parça. Işıldamayan yüzleri deniz gibi arka plana karışır.
+        GameObject Still(string name, Action<MeshKit> draw, Transform parent)
+        {
+            var k = new MeshKit(); draw(k); var g = Mats.Spawn(name, k, parent, default, false); var r = g.GetComponent<MeshRenderer>();
+            r.sharedMaterials = Array.ConvertAll(r.sharedMaterials, m => m == Mats.Of(Sub.Glow) ? shoreGlow : sea); return g;
         }
 
         void Build()
         {
-            of = Game.I;
+            of = Game.I; body = new GameObject("Body").transform; body.SetParent(transform, false);
+            sea = Instantiate(Resources.Load<Material>("Mats/Backdrop")); shoreGlow = Instantiate(Mats.Of(Sub.Glow)); glowColor = shoreGlow.GetColor(Base);
             var hall = Hall(); float w = Width / 2, d = Depth / 2;
             Part("Hull", RiverBoatShapes.Hull); Part("Rail", RiverBoatShapes.Rail); Part("Strings", RiverBoatShapes.Lights, default, false); Part("Funnels", RiverBoatShapes.Funnels);
             cabin = Part("Cabin", k => RiverBoatShapes.Cabin(k, w + RoomView.T, true)); engine = Part("EngineRoom", k => RiverBoatShapes.Cabin(k, w + RoomView.T, false));
@@ -102,7 +113,7 @@ namespace Casino.Tycoon
             }
             foreach (var item in hall.items)
             {
-                var p = new GameObject(item.type + "_" + item.id).AddComponent<PlacedItem>(); p.transform.SetParent(transform, false);
+                var p = new GameObject(item.type + "_" + item.id).AddComponent<PlacedItem>(); p.transform.SetParent(body, false);
                 bool onStage = item.type is "piano" or "mic" or "curtain"; // sahnenin üstündekiler (World.Elevation)
                 p.Set(item, Far + new Vector3(item.x, onStage ? .28f : 0, item.z), Quaternion.Euler(0, item.rot, 0), false);
                 p.SetPickable(false); // salonun eşyası değil: seçilmesin
@@ -112,18 +123,25 @@ namespace Casino.Tycoon
             Lamp(new Vector3(6, 2.3f, 2.2f), Pal.GlowPink, 4, 4); Lamp(new Vector3(6.6f, 2.1f, -1.9f), Pal.GlowWarm, 3.6f, 4); Lamp(new Vector3(-10.8f, 2.2f, 0), Pal.GlowWarm, 5, 4);
 
             // su
-            sea = Instantiate(Resources.Load<Material>("Mats/Backdrop"));
-            Part("Water", RiverBoatShapes.Water, default, false).GetComponent<MeshRenderer>().sharedMaterial = sea;
-            for (int i = 0; i < 3; i++) { int set = i; var g = Part("Waves", k => RiverBoatShapes.Waves(k, set), default, false); g.GetComponent<MeshRenderer>().sharedMaterial = sea; waves[i] = g.transform; }
-            Part("Foam", RiverBoatShapes.Foam, default, false).GetComponent<MeshRenderer>().sharedMaterial = sea;
-            glints = Part("Glints", RiverBoatShapes.Glints, default, false);
+            Still("Water", RiverBoatShapes.Water, transform);
+            for (int i = 0; i < 3; i++) { int set = i; waves[i] = Still("Waves", k => RiverBoatShapes.Waves(k, set), transform).transform; Instantiate(waves[i].gameObject, waves[i]).transform.localPosition = new Vector3(-RiverBoatShapes.WaveSpan, 0, 0); }
+            Still("Foam", RiverBoatShapes.Foam, transform); glints = Still("Glints", RiverBoatShapes.Glints, transform);
+            for (int i = 0; i < wake.Length; i++) { int part = i; wake[i] = Still("Wake", k => RiverBoatShapes.Wake(k, part), transform); }
+
+            // kıyı
+            for (int i = 0; i < shore.Length; i++)
+            {
+                int slice = i; shore[i] = Still("Shore" + i, k => { RiverShoreShapes.Slice(k, slice); RiverShoreShapes.Offing(k, slice); if (slice == 0) RiverShoreShapes.Pier(k); }, transform).transform;
+                shine[i] = Still("Shine", k => RiverShoreShapes.Shine(k, slice), shore[i]);
+            }
+            paddles = EngineSound.OnBoat(wheels[0].transform, Far, .6f); horn = gameObject.AddComponent<AudioSource>(); horn.spatialBlend = 0; gone = RiverVoyage.Gone(Trip); Flow(0);
             night = Mood.I && !Mood.I.day ? 1 : 0;
             Look(); Paint();
         }
 
         void Floor(float w, float d)
         {
-            const float tile = 1.5f; var g = new GameObject("Floor"); g.transform.SetParent(transform, false);
+            const float tile = 1.5f; var g = new GameObject("Floor"); g.transform.SetParent(body, false);
             var m = new Mesh { name = "BoatFloor" };
             m.vertices = new[] { new Vector3(-w, 0, -d), new(-w, 0, d), new(w, 0, d), new(w, 0, -d) };
             m.uv = new[] { new Vector2(0, 0), new(0, d * 2 / tile), new(w * 2 / tile, d * 2 / tile), new(w * 2 / tile, 0) };
@@ -134,7 +152,7 @@ namespace Casino.Tycoon
 
         void Lamp(Vector3 at, Pal colour, float range, float power)
         {
-            var l = new GameObject("Lamp").AddComponent<Light>(); l.transform.SetParent(transform, false); l.transform.localPosition = at;
+            var l = new GameObject("Lamp").AddComponent<Light>(); l.transform.SetParent(body, false); l.transform.localPosition = at;
             (l.type, l.color, l.range, l.shadows) = (LightType.Point, Palette.Get(colour), range, LightShadows.None); lamps.Add((l, power));
         }
 
@@ -145,10 +163,38 @@ namespace Casino.Tycoon
             float dt = Time.unscaledDeltaTime; clock += dt;
             if (quarter != IsoCamera.I.quarter) { quarter = IsoCamera.I.quarter; Frame(); }
             IsoCamera.I.transform.position += Far;
-            foreach (var g in wheels) g.transform.Rotate(0, 0, 34 * dt); // burun -x'te: alttaki pal kıça doğru iter
-            for (int i = 0; i < waves.Length; i++) waves[i].localPosition = new Vector3(Mathf.Repeat(clock * .5f + i * 2, 6) - 3, Mathf.Sin(clock * .9f + i * 2) * .012f, 0);
+            if (tour >= 0 && (tour += dt / RiverVoyage.Seconds) >= 1) tour = -1;
+            Flow(dt);
             night = Mathf.MoveTowards(night, Mood.I && !Mood.I.day ? 1 : 0, dt * .9f);
             Look(); Paint();
+        }
+
+        // ---------- yolculuk (#838) ----------
+        /// F1: gemi hemen iskeleden ayrılır, gecenin saatine bakmaz. from: yolun kaçta kaçından başlasın.
+        public void Sail(float from = 0) { tour = Mathf.Clamp01(from); gone = RiverVoyage.Gone(tour); away = from > 0; }
+        /// Yolun neresinde: 0 ve 1 iskelede. Gece 23:00 ile 03:00 arasını oyunun saati verir.
+        public float Trip => tour >= 0 ? tour : of != null && of.Phase == Phase.Night ? RiverVoyage.At(of.Clock) : 0;
+
+        /// Gemi yerinde durur; kıyı, dalga ve iz akar.
+        void Flow(float dt)
+        {
+            float trip = Trip, now = RiverVoyage.Gone(trip), moved = Mathf.Max(0, now - gone), speed = dt > 0 ? moved / dt : 0; gone = now;
+            bool left = trip > 0 && trip < 1; if (left && !away) Whistle(); away = left;
+            foreach (var g in wheels) g.transform.Rotate(0, 0, moved / RiverBoatShapes.WheelR * Mathf.Rad2Deg); // burun -x'te: alttaki pal kıça doğru iter
+            drift += moved + dt * .3f;
+            for (int i = 0; i < waves.Length; i++) waves[i].localPosition = new Vector3(Mathf.Repeat(drift + i * 40, RiverBoatShapes.WaveSpan), Mathf.Sin(clock * .9f + i * 2) * .012f, 0);
+            float power = RiverVoyage.Power(trip), off = RiverVoyage.Off(trip);
+            for (int i = 0; i < wake.Length; i++) { wake[i].SetActive(power > .12f + i * .3f); wake[i].transform.localPosition = new Vector3(Mathf.Sin(clock * 3 + i) * .12f, 0, 0); }
+            for (int i = 0; i < shore.Length; i++) shore[i].localPosition = new Vector3(RiverVoyage.SliceX(i, now), 0, off);
+            float sway = Settings.BoatSway ? Mathf.Lerp(.4f, 1, power) : 0;
+            body.localRotation = Quaternion.Euler(Mathf.Sin(clock * .8f) * .55f * sway, 0, Mathf.Sin(clock * .55f + 1) * .2f * sway); body.localPosition = new Vector3(0, Mathf.Sin(clock * .7f) * .03f * sway, 0);
+            if (paddles) paddles.Speed = speed;
+        }
+        void Whistle()
+        {
+            if (!horn || Sfx.Muted) return;
+            if (!whistle) { var d = EngineSound.Whistle(); whistle = AudioClip.Create("boat whistle", d.Length, 1, Synth.Hz, false); whistle.SetData(d, 0); }
+            horn.PlayOneShot(whistle, .55f * Sfx.Level(SoundPart.Crowd));
         }
 
         /// Geminin tamamı, arayüzün boş bıraktığı yerin ortasında (IsoCamera.Frame gibi).
@@ -178,7 +224,8 @@ namespace Casino.Tycoon
             var back = IsoCamera.I ? IsoCamera.I.cam.backgroundColor.linear : Color.black; float share = Mathf.Lerp(.8f, .55f, night), g = Mathf.LinearToGammaSpace(share);
             sea.SetColor(Base, new Color(g, g, g)); sea.SetColor(Emission, back * (1 - share));
             foreach (var (light, power) in lamps) light.intensity = power * Mathf.Lerp(.25f, 1, night);
-            glints.SetActive(night > .5f);
+            glints.SetActive(night > .5f); shoreGlow.SetColor(Base, glowColor * Mathf.Lerp(.45f, 1, night));
+            foreach (var s in shine) s.SetActive(night > .5f);
         }
     }
 }

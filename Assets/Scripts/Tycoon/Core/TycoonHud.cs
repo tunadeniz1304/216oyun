@@ -631,6 +631,10 @@ namespace Casino.Tycoon
 #endif
         }
 
+        /// Yüz ve terazi koyu yeşil çubukta durur: renkleri zeminden en az 3 kat açık (#818).
+        public static Color FaceColour(int mood) => mood == 0 ? new Color32(0xF0, 0x7F, 0x86, 0xFF) : mood == 2 ? new Color32(0x86, 0xD0, 0x97, 0xFF) : new Color32(0xF0, 0xBE, 0x55, 0xFF);
+        public static Color ScaleColour(TrustLevel level) => level == TrustLevel.Low ? new Color32(0xF0, 0x7F, 0x86, 0xFF) : level == TrustLevel.High ? new Color32(0xF0, 0xBE, 0x55, 0xFF) : new Color32(0xF6, 0xED, 0xD9, 0xFF);
+
         // ---------- özel gösterge çizimleri (Icon enum'una dokunmadan) ----------
         /// Memnuniyet için üç yüz: üzgün (<60), düz (60-78), gülen (>78).
         class FaceGlyph : VisualElement
@@ -649,7 +653,7 @@ namespace Casino.Tycoon
                 var p = c.painter2D;
                 float s = contentRect.width / 24f;
                 Vector2 V(float x, float y) => new(x * s, y * s);
-                Color face = mood == 0 ? new Color32(0xD9, 0x4A, 0x56, 0xFF) : mood == 2 ? new Color32(0x2F, 0x9E, 0x60, 0xFF) : new Color32(0xD6, 0x99, 0x29, 0xFF);
+                Color face = FaceColour(mood);
                 Color ink = new Color32(0x1B, 0x24, 0x2E, 0xFF);
                 p.fillColor = face; p.BeginPath(); p.Arc(V(12, 12), 10f * s, 0, 360); p.Fill();
                 p.strokeColor = ink; p.fillColor = ink; p.lineWidth = 1.9f * s; p.lineCap = LineCap.Round;
@@ -680,9 +684,7 @@ namespace Casino.Tycoon
                 var p = c.painter2D;
                 float s = contentRect.width / 24f;
                 Vector2 V(float x, float y) => new(x * s, y * s);
-                Color col = level == TrustLevel.Low ? new Color32(0xD9, 0x4A, 0x56, 0xFF)
-                    : level == TrustLevel.High ? new Color32(0xE0, 0xA8, 0x32, 0xFF)
-                    : resolvedStyle.color;
+                Color col = ScaleColour(level);
                 p.strokeColor = col; p.fillColor = col; p.lineWidth = 2.1f * s; p.lineCap = LineCap.Round; p.lineJoin = LineJoin.Round;
                 float tilt = level == TrustLevel.Low ? 2.2f : 0f;
                 // direk ve taban
