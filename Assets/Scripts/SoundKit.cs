@@ -249,6 +249,8 @@ namespace Casino
             ("mine", () => // mayın kutusu açılır: kısa tahta tıkırtısı ve kilit sesi
                 new Synth(.24f).Tone(0, .06f, 540, 290, .85f, 75).Hiss(0, .022f, 2400, 1500, .7f, 160)
                     .Tone(.09f, .07f, 680, 380, .65f, 70).Hiss(.09f, .02f, 2900, 1900, .55f, 170).Done(.22f)),
+            ("peg", () => // plinko topu pirinç çiviye değer: kısa, ince tık
+                new Synth(.16f).Tone(0, .05f, 1520, 1260, .55f, 90, Synth.Wave.Sine, .001f).Tone(0, .06f, 610, 430, .6f, 70, Synth.Wave.Sine, .001f).Hiss(0, .01f, 4200, 3200, .3f, 230).Done(.2f)),
             ("rocket", () => // süzülmüş itki uğultusu ve yumuşak yükselen ton
             {
                 var s = new Synth(.85f)

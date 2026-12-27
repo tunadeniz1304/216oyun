@@ -27,6 +27,13 @@ namespace Casino.Tycoon
     /// stops: ortadaki çizgide duran üç sembol (ScreenArt.Symbols sırası). Kazanan elde üçü aynıdır.
     public class SlotRound : MachineRound { public int[] stops; }
 
+    /// Plinko: topun yolu, bit başına bir çivi sırası (1 sağa, 0 sola). Kutu, sağa kaç kere gittiğidir. shake: yalnız görüntüdeki küçük sekme farkları.
+    public class PlinkoRound : MachineRound
+    {
+        public int path; public float shake;
+        public int Box { get { int n = 0; for (int i = 0; i < MachineGames.PegRows; i++) n += path >> i & 1; return n; } }
+    }
+
     public enum PokerHand { Nothing, Jacks, TwoPair, Three, Straight, Flush, FullHouse, Four, StraightFlush, Royal }
 
     /// Kart: sıra × 4 + renk. Sıra 0 = 2, 12 = as. held: tutulan kartların bitleri.
@@ -117,6 +124,31 @@ namespace Casino.Tycoon
             for (int i = 0; i < take; i++) { int j = dice.Next(i, n); (all[i], all[j]) = (all[j], all[i]); }
             if (take < n) Array.Resize(ref all, take);
             return all;
+        }
+
+        // ---------- plinko ----------
+        /// Top her çivi sırasında yarı yarıya sağa ya da sola gider. Kutuların payı buradan çıkar: 1, 7, 21, 35, 35, 21, 7, 1 / 128.
+        public const int PegRows = 7;
+        /// Kutuların ödediği kat, soldan sağa. Ayarı yoktur (#837): geri ödeme 118 / 128, kasada %7,8 kalır.
+        public static readonly int[] PlinkoPays = { 10, 4, 1, 0, 0, 1, 4, 10 };
+        /// Topun boş kutuya düşme ihtimali ve tahtanın tek, sabit kasa payı.
+        public const double PlinkoMiss = 70 / 128.0; public const float PlinkoEdge = 10 / 128f;
+
+        /// Sonuç top bırakılmadan bellidir; tahtada görünen yol o kutuya götürür (PlinkoBoard).
+        public static int Plinko(int bet, float edge, float keep, Random dice)
+        {
+            // edge sabit paydan büyükse bazı kazançlar, küçükse bazı kayıplar yeniden atılır (video poker gibi).
+            double luck = (1 - edge) / (1 - keep);
+            var r = Drop(dice);
+            if (r.Won && dice.NextDouble() > luck) do r = Drop(dice); while (r.Won);
+            else if (!r.Won && dice.NextDouble() < (luck - 1) / PlinkoMiss) r = Drop(dice);
+            return Settle(bet, r, r.pays, dice);
+        }
+        static PlinkoRound Drop(Random dice)
+        {
+            var r = new PlinkoRound { path = dice.Next(1 << PegRows), shake = (float)dice.NextDouble() };
+            r.pays = PlinkoPays[r.Box];
+            return r;
         }
 
         // ---------- video poker ----------
@@ -243,14 +275,15 @@ namespace Casino.Tycoon
 
     // ---------- gece ----------
 
-    /// Roket, mayın, video poker ve slot: gece oynanan elleri makinelerin ekranında gösterir. Makineyi yalnız müşteri oynar.
-    /// Hesap yukarıda, modeller MachineShapes.cs içinde, fiyatlar ItemStats'ta.
+    /// Roket, mayın, video poker, slot ve plinko: gece oynanan elleri makinelerin ekranında ve tahtada gösterir. Makineyi yalnız müşteri oynar.
+    /// Hesap yukarıda, modeller MachineShapes.cs ve PlinkoShapes.cs içinde, fiyatlar ItemStats'ta.
     public class Machines : GameSystem
     {
         /// Salondaki insanlardan (NightFloor) sonra.
         public override int Order => 20;
         public static readonly string[] Keys = { "rocket", "mines", "videopoker" };
         NightSim Sim => G.Find<NightShift>()?.Sim;
+        readonly PlinkoCrowd crowd = new();
         float look; readonly Random reels = new(); // yalnız görüntünün zarı, hesaba karışmaz
 
         static PlacedItem Item(int id) => World.I && World.I.items.TryGetValue(id, out var p) && p ? p : null;
@@ -261,7 +294,7 @@ namespace Casino.Tycoon
 
         public override void NightStart()
         {
-            look = 0;
+            look = 0; crowd.Clear();
             if (Sim != null) Sim.Played += Show;
         }
         void Show(Guest g, GameTable t, int gain)
@@ -277,7 +310,9 @@ namespace Casino.Tycoon
         /// Bozulan ya da kapatılan makinenin ekranı kararır.
         public override void Tick(float dt)
         {
-            if (Sim == null || G.Skipping || (look -= dt) > 0) return;
+            if (Sim == null || G.Skipping) return;
+            foreach (var t in Sim.Plan.tables) if (t.type == PlinkoBoard.Key && Item(t.id) is { } p) crowd.Step(p);
+            if ((look -= dt) > 0) return;
             look = .5f;
             foreach (var t in Sim.Plan.tables) Light(t.id, t.open);
         }
@@ -315,6 +350,11 @@ namespace Casino.Tycoon
             {
                 if (!GameMode.Building) { Hud.I.Toast("Only by day"); return; }
                 foreach (var key in Keys) if (G.Find<ItemShop>()?.Gift(Catalog.Get(key)) != true) Hud.I.Toast("No room for " + Lang.T(Catalog.Get(key).name));
+            });
+            m.Button("Place a plinko wall", () =>
+            {
+                if (!GameMode.Building) { Hud.I.Toast("Only by day"); return; }
+                if (G.Find<ItemShop>()?.Gift(Catalog.Get(PlinkoBoard.Key)) != true) Hud.I.Toast("No free wall for it");
             });
             m.Button("Screens: win", () => PlayAll(true));
             m.Button("Screens: lose", () => PlayAll(false));

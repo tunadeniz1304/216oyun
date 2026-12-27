@@ -20,6 +20,7 @@ namespace Casino.Tycoon
             "videopoker" => MachineGames.Pays(PokerHand.Four, 0),
             "rocket" => 10,
             "mines" => 9,
+            "plinko" => MachineGames.PlinkoPays[0],
             _ => game.wins.Max(w => w.pays)
         };
     }

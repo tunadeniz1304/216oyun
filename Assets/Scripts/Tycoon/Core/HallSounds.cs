@@ -12,7 +12,7 @@ namespace Casino.Tycoon
         /// Makinede el oynanınca: ses, yükseklik, perde. Masaların sesi görünen elden gelir (TableSounds, #695).
         static readonly Dictionary<string, (string sound, float loud, float pitch)> games = new()
         {
-            ["slot"] = ("slot", .45f, 1), ["videopoker"] = ("beep", .4f, 1), ["mines"] = ("mine", .42f, 1), ["rocket"] = ("rocket", .4f, 1),
+            ["slot"] = ("slot", .45f, 1), ["videopoker"] = ("beep", .4f, 1), ["mines"] = ("mine", .42f, 1), ["rocket"] = ("rocket", .4f, 1), ["plinko"] = ("peg", .36f, 1),
         };
         /// Oyunun tanındığı ses: makinede ekranın, masada görünen elin.
         public static string SoundOf(string game) => games.TryGetValue(game, out var s) ? s.sound : TableSounds.Of(game);
@@ -218,6 +218,10 @@ namespace Casino.Tycoon
                                 float pitch = boom ? .78f : .94f + Mathf.Min(open - 1, 6) * .04f;
                                 Emit(p, "mine", .42f, pitch, first);
                             }
+                            break;
+                        case PlinkoRound pk: // her çivi bir tık, kutunun dibi tok
+                            int taps = PlinkoBoard.Taps(pk, tr.t);
+                            if (taps > tr.stage) { bool first = tr.stage == 0, home = taps > PlinkoBoard.Rows; tr.stage = taps; Emit(p, "peg", home ? .42f : .34f, home ? .62f : 1.08f - taps * .025f, first); }
                             break;
                         case PokerRound pr:
                             if (tr.stage == 0 && tr.t >= .08f) { tr.stage = 1; Emit(p, "beep", .4f, 1, true); }

@@ -123,13 +123,14 @@ namespace Casino
             body.seated = seat.spec.height > .1f; body.seatHeight = seat.Height / Mathf.Max(.3f, transform.localScale.y);
             body.counter = seat.spec.kind == SeatKind.Bartender && seat.item.data.type == "bar" ? Shapes.BarTop * seat.item.data.scale : 0;
             body.barTop = seat.spec.kind == SeatKind.Bar ? Shapes.BarTop * seat.item.data.scale : 0;
-            body.act = seat.spec.kind switch { SeatKind.Table => Act.PlayTable, SeatKind.Slot => Act.PlaySlot, SeatKind.Bar => Act.Drink, SeatKind.Lounge => Act.Sit, SeatKind.Dealer => Act.Deal, SeatKind.Cashier or SeatKind.Bartender => Act.Tend, SeatKind.Pianist => Act.Piano, SeatKind.Singer => Act.Sing, _ => Act.Look };
+            body.act = seat.spec.kind switch { SeatKind.Table => seat.item.data.type == PlinkoBoard.Key ? Act.Look : Act.PlayTable, SeatKind.Slot => Act.PlaySlot, SeatKind.Bar => Act.Drink, SeatKind.Lounge => Act.Sit, SeatKind.Dealer => Act.Deal, SeatKind.Cashier or SeatKind.Bartender => Act.Tend, SeatKind.Pianist => Act.Piano, SeatKind.Singer => Act.Sing, _ => Act.Look };
         }
 
         /// Büyük kazancına sevinen, kim kaldırırsa kaldırsın önce sevincini bitirir.
         public void StandUp()
         {
-            up = Rejoicing; if (up) return;
+            up = Rejoicing || Tycoon.PlinkoCrowd.Falling(this, ref ball); if (up) return;
+            ball = null;
             if (seat != null) { goal = Approach(seat); seat.user = null; seat = null; } else if (!Nav.Nearest(new Vector2(transform.position.x, transform.position.z), 4, out goal)) goal = pos;
             from = transform.position; pos = goal; lerp = 0; st = St.StandUp;
         }
@@ -171,6 +172,7 @@ namespace Casino
         const float ShortJoy = 1.4f; float joy = ShortJoy;
         /// Büyük kazandı: sec saniye sevinir (House Edge). Çağrılsa da gitme vakti gelse de sevinci bitmeden kalkmaz.
         public void Celebrate(float sec) { cheer = -.01f; joy = sec; sad = 0; }
+        Tycoon.MachineRound ball; // plinkoda kalkmak isterken düşen top: yere inmeden gitmez
         bool up; bool Rejoicing => joy > ShortJoy && cheer < 0 && cheer >= -joy && st == St.Use;
         /// wait saniye sonra kısa süre p'ye bakar: oturan başını çevirir, ayaktaki olduğu yerde döner.
         public void Glance(Vector3 p, float wait, float sec) => glance = Casino.Glance.At(this, p, wait, sec);

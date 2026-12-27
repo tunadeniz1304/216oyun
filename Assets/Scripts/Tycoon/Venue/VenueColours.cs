@@ -15,7 +15,7 @@ namespace Casino.Tycoon
 
         static readonly Dictionary<string, (int a, int b)> club = new()
         {
-            ["roulette"] = (3, BlackWood), ["blackjack"] = (1, BlackWood), ["hilo"] = (3, BlackWood), ["barbut"] = (1, BlackWood), ["fortune"] = (3, BlackWood), ["rocket"] = (3, BlackWood),
+            ["roulette"] = (3, BlackWood), ["blackjack"] = (1, BlackWood), ["hilo"] = (3, BlackWood), ["barbut"] = (1, BlackWood), ["fortune"] = (3, BlackWood), ["rocket"] = (3, BlackWood), ["plinko"] = (3, BlackWood),
             ["stool"] = (3, 0), ["chair"] = (3, BlackWood), ["armchair"] = (3, BlackWood), ["sofa"] = (3, BlackWood), ["round"] = (3, BlackWood), ["coffee"] = (5, BlackWood),
             ["bar"] = (3, BlackWood), ["barshelf"] = (0, BlackWood), ["cashier"] = (0, BlackWood), ["chips"] = (0, BlackWood), ["coats"] = (0, BlackWood), ["register"] = (4, BlackWood), ["jukebox"] = (3, BlackWood),
             ["rug"] = (3, 3), ["rope"] = (3, 0), ["dice"] = (3, 0), ["column"] = (0, 4), ["pendant"] = (3, 0), ["lamp"] = (3, Steel), ["sconce"] = (3, Steel), ["chandelier"] = (3, Steel), ["led"] = (3, Steel),
@@ -23,7 +23,7 @@ namespace Casino.Tycoon
         };
         static readonly Dictionary<string, (int a, int b)> casino = new()
         {
-            ["roulette"] = (0, RedWood), ["blackjack"] = (0, RedWood), ["poker"] = (2, RedWood), ["hilo"] = (0, RedWood), ["barbut"] = (0, RedWood), ["fortune"] = (2, RedWood), ["rocket"] = (0, RedWood),
+            ["roulette"] = (0, RedWood), ["blackjack"] = (0, RedWood), ["poker"] = (2, RedWood), ["hilo"] = (0, RedWood), ["barbut"] = (0, RedWood), ["fortune"] = (2, RedWood), ["rocket"] = (0, RedWood), ["plinko"] = (0, RedWood),
             ["stool"] = (0, 0), ["chair"] = (0, RedWood), ["armchair"] = (6, RedWood), ["sofa"] = (6, RedWood), ["loca"] = (0, RedWood), ["round"] = (0, RedWood), ["coffee"] = (2, RedWood),
             ["bar"] = (0, RedWood), ["barshelf"] = (0, RedWood), ["cashier"] = (0, RedWood), ["chips"] = (0, RedWood), ["coats"] = (0, RedWood), ["register"] = (1, RedWood), ["jukebox"] = (0, RedWood),
             ["rug"] = (2, Gold), ["rope"] = (0, 0), ["column"] = (0, 0), ["lamp"] = (0, Gold), ["sconce"] = (0, Gold), ["chandelier"] = (0, Gold), ["painting"] = (0, Gold), ["mirror"] = (0, Gold), ["drape"] = (0, Gold),
