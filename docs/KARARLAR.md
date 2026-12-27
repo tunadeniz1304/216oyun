@@ -321,6 +321,14 @@ Sayılar öneridir.
 - Sallanma en çok yarım derecedir. Settings > Screen > "Boat sway" ile kapanır, açık gelir.
 - F1 > River boat > "Take the boat out" yolculuğu saati beklemeden başlatır.
 
+## Müdür odası (#845)
+Sayılar ve seçimler öneridir.
+- 2. mekândan itibaren satılan oda: $1.500, gecelik kira $20; 3. mekânda $3.750 ve $60. Tek boy, 2,2 m. Masa, deri koltuk, dosya dolabı, küçük kasa ve pencere odayla gelir. Müşteri giremez, oyun konmaz.
+- Tek etkisi: olay kartında düşünme süresi 45 yerine 60 saniye (`RoomDefs.OfficeSeconds`). Gündüz ve gece kartlarında aynı. Sonuç yazısının süresi değişmez. Odayı su basınca o gece etki yoktur.
+- Basamaklar öteki odalardaki gibi alınır ve kirayı artırır, ama yalnız görünüştür (küre, masa saati): issue tek küçük etki istiyor.
+- Müdür tutulduysa masasında oturur (ikincisi salonda dolaşır). Tutulmadıysa oda boştur, lamba yanar.
+- Öteki odalar tablo ölçüsünde salonu tam doldurur: oda boş kalan yere açılır. Küçük boylarla ya da komşu dükkânla yer açılır.
+
 ## Rakip hatırlar (#840)
 Sayılar ve seçimler öneridir.
 - Her rakibin tek gizli değeri vardır: dost, soğuk, düşman. Soğuk başlar, son davranış kalır. Yalnız kartının ilk cümlesinden anlaşılır; bedel, şans ve etkiler değişmez.
@@ -336,3 +344,10 @@ Sayılar ve seçimler öneridir.
 - Sonuç top bırakılmadan bellidir, görünen yol o kutuya gider.
 - Sırtı hep duvardadır: taşınırken en yakın duvara kendisi döner, asılı süsün üstüne konmaz, kameraya yakın duvarla birlikte alçalır.
 - Yakındakilerin bakması yalnız görüntüdür, keyfe ve paraya karışmaz.
+
+## Büyük ikramiye gecesi (#842): öneri
+
+- Çalışan slotların gecelik net kazancı artıysa %10'u bir kez ayrılır. Satış ve taşınma birikimi silmez.
+- 12–15 slotlu gecenin ardından gazete ikramiyeyi duyurur. Duvardaki tutarın altına TONIGHT gelir, talep %25 artar.
+- Ödeme birikimden çıkar. Hiç kimse oynamazsa ikramiye ertesi geceye kalır.
+- Her şey kendiliğinden olur. 6.3 Jackpot olayı ayrı kalır.

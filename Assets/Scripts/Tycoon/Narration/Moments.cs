@@ -62,7 +62,7 @@ namespace Casino.Tycoon
             if (Game.I != G || !stage || stage.Playing) return;
             if (Debt?.News != true) seized = false;
             if (!Due || G.Venue == null || G.Skipping || G.Phase is Phase.Map or Phase.Closing) return;
-            if (VenueIntro.Playing || PauseMenu.On || hud.WindowOpen || PaperView.I && PaperView.I.Open || G.Find<Events>()?.Card != null) return;
+            if (VenueIntro.Playing || TableLook.On || PauseMenu.On || hud.WindowOpen || PaperView.I && PaperView.I.Open || G.Find<Events>()?.Card != null) return;
             if (SeizureDue)
             {
                 seized = true;

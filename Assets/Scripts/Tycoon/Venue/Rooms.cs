@@ -175,7 +175,9 @@ namespace Casino.Tycoon
             float at = h.xMin;
             foreach (var lot in Lots)
             {
-                if (lot.room == kind) return at + lot.width > h.xMax + .01f ? null : new Rect(at, h.yMin - HallPlan.Wall - HallPlan.DepthOf(Hall), lot.width, HallPlan.DepthOf(Hall));
+                // müdür odası tablonun dışındadır: yeri sığmasa da salonda boş yer varsa açılır (Find), o yüzden sağ uca yazılır
+                float left = kind == RoomKind.Office ? Mathf.Min(at, h.xMax - lot.width) : at;
+                if (lot.room == kind) return left + lot.width > h.xMax + .01f ? null : new Rect(left, h.yMin - HallPlan.Wall - HallPlan.DepthOf(Hall), lot.width, HallPlan.DepthOf(Hall));
                 at += lot.width + HallPlan.Wall;
             }
             return null;
@@ -328,6 +330,7 @@ namespace Casino.Tycoon
         public override void Mods(ModSheet m)
         {
             if (Has(RoomKind.Vault)) m.Add(Staff.SafeRoom, 1, "Vault");
+            if (Works(RoomKind.Office)) m.Add(CardTime, RoomDefs.OfficeSeconds, Def(RoomKind.Office).name);
             LevelMods(m);
         }
 
@@ -353,6 +356,14 @@ namespace Casino.Tycoon
             }
             G.Find<Renovation>()?.WaterForToilet();
         }
+        /// Deneme: yalnız müdür odasını bedava açar. false: alınamıyor (mekân, gündüz ya da yer).
+        public bool OpenOffice()
+        {
+            var r = RoomDefs.Of(RoomKind.Office);
+            if (Hall == null || G.Phase != Phase.Day || Has(r.kind) || Find(r.kind, 0) == null) return false;
+            Open(r);
+            return true;
+        }
         /// Basamağı olan her odayı bedava bir basamak çıkarır. false: çıkacak oda yok.
         public bool RaiseAll()
         {
@@ -368,6 +379,7 @@ namespace Casino.Tycoon
         public override void Dev(DevMenu m)
         {
             m.Button("Add every room", OpenAll);
+            m.Button("Add the boss's office", () => { if (!OpenOffice()) Hud.I.Toast(Has(RoomKind.Office) ? "Already yours" : G.Phase != Phase.Day ? "Only by day" : Tier < RoomDefs.Of(RoomKind.Office).venue ? "Opens at venue 2" : RoomOrder.NoSpace); });
             foreach (var p in Parcels)
             {
                 var parcel = p;

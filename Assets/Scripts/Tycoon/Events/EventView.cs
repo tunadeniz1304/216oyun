@@ -173,7 +173,7 @@ namespace Casino.Tycoon
         void DrawTime()
         {
             float left = events.Remaining;
-            float total = events.Card.result == null ? Events.QuestionTime : Events.ResultTime;
+            float total = events.Card.result == null ? events.QuestionSeconds : Events.ResultTime;
             timerFill.style.width = Length.Percent(100 * Mathf.Clamp01(left / total));
             seconds.text = Mathf.CeilToInt(left).ToString();
             seconds.EnableInClassList("low", left <= 10);

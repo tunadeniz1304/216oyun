@@ -47,10 +47,14 @@ namespace Casino.Tycoon
 
         // ---------- gece ----------
         Guest hosted; // hedefe sayılmış balina
+        Agent winner; // büyük kazancı masada yeni göründü: kamera inecek
+        /// Kamera bu gece masaya indi mi? Gecede en çok bir kez iner (#832).
+        public bool Looked { get; private set; }
 
         public override void NightStart()
         {
             Here = hosted = null;
+            (winner, Looked) = (null, false);
             var dice = G.Dice("whale");
             due = dice.NextDouble() < Chance ? Mathf.Lerp(WhaleNumbers.From, WhaleNumbers.Until, (float)dice.NextDouble()) : -1;
             if (Sim is not { } sim) return;
@@ -61,12 +65,14 @@ namespace Casino.Tycoon
                 if (G.Find<Goals>()?.HostWhale() != true || G.Skipping) return;
                 if (G.Find<NightFloor>()?.BodyOf(g) is { } body) PressPhoto.Take(NewsTexts.Whale, body.transform.position, 2.4f); // yarının gazetesine
             };
+            if (G.Find<NightFloor>() is { } floor) floor.Cheer.Started += a => { if (Here != null && floor.BodyOf(Here) == a) winner = a; }; // top düştü, kart açıldı
             sim.Left += Left;
             sim.Owe = Owe;
         }
 
         public override void Tick(float dt)
         {
+            if (winner) { if (!Looked && Settings.CloseUps) Looked = TableLook.Go(winner); winner = null; }
             if (due < 0 || Sim is not { } sim || sim.Time < due) return;
             if (sim.Time > WhaleNumbers.Latest) due = -1;
             else if (sim.Plan.tables.Any(t => Likes(t) && t.HasSeat)) Enter();
@@ -135,6 +141,12 @@ namespace Casino.Tycoon
             {
                 if (Sim is { } sim && !sim.Plan.tables.Any(t => Likes(t) && t.HasSeat) && Hud.I) Hud.I.Toast("No VIP table with a low house edge");
                 else Enter();
+            });
+            m.Button("The whale wins big", () =>
+            {
+                var floor = G.Find<NightFloor>();
+                if (Here != null && floor?.BodyOf(Here) is { Using: true } a && a.seat.spec.kind is SeatKind.Table or SeatKind.Slot) { floor.Cheer.React(a, a.seat.item, G.Clock); TableLook.Go(a); }
+                else if (Hud.I) Hud.I.Toast("No whale at a table");
             });
         }
     }

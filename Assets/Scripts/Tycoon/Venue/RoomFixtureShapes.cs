@@ -82,6 +82,88 @@ namespace Casino
                 }
         }
 
+        /// Müdür odasının odayla gelen takımı (#845): halı, pencere, ağır masa, deri koltuk, dosya dolabı, küçük kasa. Lamba hep yanar.
+        public static void OfficeFurniture(MeshKit k, RoomZone z)
+        {
+            var r = HallPlan.Of(z);
+            var desk = RoomFixtures.OfficeDesk(z);
+            var chair = RoomFixtures.OfficeChair(z);
+
+            k.Box(V(desk.center.x + .15f, .008f, r.yMin + 1.45f), V(1.6f, .012f, 2.1f), Pal.RedDark, .004f);
+            k.Box(V(desk.center.x + .15f, .012f, r.yMin + 1.45f), V(1.36f, .012f, 1.86f), Pal.Red, .004f);
+            OfficeWindow(k, r.center.x, r.yMin + .04f);
+
+            // masa: iki ayaklı gövde, kalın tabla, kapıya bakan yüzü kapalı
+            float x = desk.center.x, mz = desk.center.y;
+            for (int e = -1; e <= 1; e += 2) k.Box(V(x + e * (desk.width / 2 - .18f), .36f, mz), V(.32f, .72f, desk.height - .08f), Pal.WoodDark, .015f);
+            k.Box(V(x, .42f, desk.yMax - .08f), V(desk.width - .1f, .56f, .05f), Pal.WoodDark, .01f);
+            k.Box(V(x, .43f, desk.yMax - .05f), V(desk.width - .34f, .38f, .012f), Pal.WoodMid, .004f);
+            k.Box(V(x, .76f, mz), V(desk.width, .08f, desk.height), Pal.WoodRed, .018f);
+            k.Box(V(x, .802f, mz - .06f), V(.56f, .008f, .34f), Pal.GreenDark, .003f); // sümen
+            k.Box(V(x + .08f, .81f, mz - .07f), V(.2f, .008f, .26f), Pal.White, .001f);
+            k.Box(V(x + .45f, .83f, mz), V(.17f, .06f, .13f), Pal.Black, .02f); // telefon
+            k.Rod(V(x + .39f, .88f, mz), V(x + .51f, .88f, mz), .022f, Pal.Black, 8);
+
+            // yeşil banka lambası
+            float lx = x - .42f, lz = mz + .1f;
+            k.Cylinder(V(lx, .8f, lz), .07f, .025f, Pal.Gold, 16);
+            k.Rod(V(lx, .82f, lz), V(lx, 1.07f, lz), .013f, Pal.Gold, 8);
+            Lit(k, () => k.Box(V(lx, 1.055f, lz - .03f), V(.22f, .02f, .09f), Pal.GlowWarm, .006f));
+            k.Box(V(lx, 1.095f, lz - .02f), V(.26f, .065f, .13f), Pal.Green, .028f);
+
+            // deri koltuk
+            float cx = chair.x, cz = chair.y, seat = RoomFixtures.OfficeSeatHeight;
+            k.Cylinder(V(cx, .02f, cz), .2f, .04f, Pal.Iron, 16);
+            k.Cylinder(V(cx, .05f, cz), .04f, seat - .15f, Pal.Iron, 10);
+            k.Box(V(cx, seat - .06f, cz), V(.54f, .12f, .5f), Pal.Leather, .04f);
+            k.Box(V(cx, seat + .36f, cz - .27f), V(.56f, .78f, .12f), Pal.Leather, .055f);
+            k.Box(V(cx, seat + .68f, cz - .215f), V(.44f, .11f, .05f), Pal.LeatherDark, .025f);
+            for (int e = -1; e <= 1; e += 2)
+            {
+                k.Box(V(cx + e * .3f, seat + .08f, cz - .03f), V(.09f, .2f, .46f), Pal.Leather, .035f);
+                k.Box(V(cx + e * .3f, seat + .19f, cz - .03f), V(.1f, .03f, .48f), Pal.LeatherDark, .012f);
+            }
+
+            // dosya dolabı, çekmeceleri odaya bakar
+            var cab = RoomFixtures.OfficeCabinet(z);
+            k.Box(V(cab.center.x, .6f, cab.center.y), V(cab.width, 1.2f, cab.height), Pal.SteelDark, .018f);
+            for (int i = 0; i < 3; i++)
+                for (int e = -1; e <= 1; e += 2)
+                {
+                    float y = .22f + i * .38f, dz = cab.center.y + e * cab.height / 4;
+                    k.Box(V(cab.xMax + .005f, y, dz), V(.015f, .33f, cab.height / 2 - .05f), Pal.Steel, .005f);
+                    k.Box(V(cab.xMax + .022f, y + .07f, dz), V(.02f, .025f, .12f), Pal.Black, .004f);
+                }
+            for (int i = 0; i < 3; i++) k.Box(V(cab.center.x, 1.225f + i * .045f, cab.center.y - .15f), V(.26f, .04f, .34f), i % 2 == 0 ? Pal.BeigeDark : Pal.Cream, .006f);
+
+            // küçük kasa, kadranı odaya bakar
+            var safe = RoomFixtures.OfficeSafe(z);
+            k.Box(V(safe.center.x, .33f, safe.center.y), V(safe.width, .62f, safe.height), Pal.Charcoal, .045f);
+            k.Box(V(safe.xMin - .005f, .33f, safe.center.y), V(.02f, .48f, safe.height - .12f), Pal.SteelDark, .008f);
+            k.Rod(V(safe.xMin - .012f, .38f, safe.center.y), V(safe.xMin - .045f, .38f, safe.center.y), .065f, Pal.Steel, 18);
+            k.Rod(V(safe.xMin - .045f, .38f, safe.center.y), V(safe.xMin - .065f, .38f, safe.center.y), .022f, Pal.Gold, 10);
+            k.Box(V(safe.xMin - .03f, .22f, safe.center.y), V(.03f, .03f, .14f), Pal.Gold, .008f);
+        }
+
+        /// Arkadaki pencere: dış duvar alçalınca da ayakta kalır (ShopWindow gibi), camdan içerisi görünür. z: duvarın iç yüzü.
+        static void OfficeWindow(MeshKit k, float x, float z)
+        {
+            const float w = 1.2f, sill = .9f, top = 1.8f;
+            k.Box(V(x, sill, z + .03f), V(w + .12f, .06f, .14f), Pal.WoodDark, .012f);
+            k.Box(V(x, top, z), V(w + .1f, .08f, .08f), Pal.WoodDark, .012f);
+            for (int i = -1; i <= 1; i++)
+            {
+                k.Box(V(x + i * w / 2, (sill + top) / 2, z), V(i == 0 ? .035f : .07f, top - sill, .06f), Pal.WoodDark, .008f);
+                if (i == 0) continue;
+                // pencerenin altı: alçak duvarın üstünde duran ayaklar ve yana toplanmış perde
+                k.Box(V(x + i * w / 2, sill / 2, z), V(.07f, sill, .05f), Pal.WoodDark, .008f);
+                k.Cloth(x + i * (w / 2 + .02f) - .11f, x + i * (w / 2 + .02f) + .11f, top + .03f, _ => .42f, z + .07f, .025f, .07f, Pal.Red, Pal.RedDark);
+            }
+            k.GlassPane(V(x, (sill + top) / 2, z), V(w, 0, 0), V(0, top - sill, 0));
+            k.GlassPane(V(x, (sill + top) / 2, z + .004f), V(-w, 0, 0), V(0, top - sill, 0));
+            k.Rod(V(x - w / 2 - .18f, top + .06f, z + .07f), V(x + w / 2 + .18f, top + .06f, z + .07f), .016f, Pal.Gold, 8);
+        }
+
         /// VIP ve sahne kapısının iki yana toplanmış perdesi. gap: kapının genişliği. shut: perde kapalıdır, ortasındaki aralıktan geçilir (VIP, #554).
         public static void DoorDrapes(MeshKit k, float gap, bool shut = false, int look = CasinoVenue.Look)
         {
