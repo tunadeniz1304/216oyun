@@ -110,26 +110,40 @@ namespace Casino
         }
 
         // ---------- odaların içi ----------
-        /// Kiralık kasalar ve üstünde duran para. a: yerdeki yeri, sırtı sağ duvarda.
+        /// Kiralık kasalar: alt sırada geniş kasalar, üstte numaralı metal plakalı bölmeler. Açık para ve külçeler dolap üstünde değil sayım masasında durur (#733).
         public static void DepositBoxes(MeshKit k, Rect a)
         {
             const float h = 1.32f;
             float w = a.height, d = a.width;
             k.Push(V(a.xMax, 0, a.center.y), 90);
             k.Box(V(0, h / 2, -d / 2), V(w, h, d), Pal.SteelDark, .02f);
-            k.Box(V(0, h + .02f, -d / 2), V(w + .03f, .05f, d + .03f), Pal.Steel, .012f);
-            int nx = Max(1, RoundToInt(w / .34f)), ny = 4;
+            k.Box(V(0, h + .02f, -d / 2), V(w + .03f, .04f, d + .03f), Pal.Steel, .01f);
+            for (int e = -1; e <= 1; e += 2) k.Box(V(e * (w / 2 - .05f), h + .022f, -d / 2), V(.08f, .046f, d + .036f), Pal.Charcoal, .006f);
+            int nx = Max(2, RoundToInt(w / .34f)), ny = 4;
             float cw = (w - .08f) / nx, ch = (h - .14f) / ny;
-            for (int y = 0; y < ny; y++)
+            // alt sıra: geniş kasa kapakları ve çelik kulplar
+            int lowN = Max(1, nx / 2);
+            float lw = (w - .08f) / lowN;
+            for (int x = 0; x < lowN; x++)
+            {
+                var c = V((x - (lowN - 1) / 2f) * lw, .1f + .5f * ch, -d - .004f);
+                k.Box(c, V(lw - .03f, ch - .03f, .03f), x % 2 == 0 ? Pal.Zinc : Pal.Steel, .008f);
+                k.Box(c + V(-lw * .22f, ch * .2f, -.018f), V(.11f, .034f, .008f), Pal.Cream, .002f);
+                k.Box(c + V(-lw * .22f, ch * .2f, -.022f), V(.07f, .01f, .004f), Pal.Charcoal, .001f);
+                k.Box(c + V(lw * .28f, 0, -.02f), V(.038f, .075f, .02f), Pal.Gold, .006f);
+                k.Rod(c + V(-lw * .02f, -.05f, -.026f), c + V(-lw * .02f, .05f, -.026f), .009f, Pal.SteelBright, 6);
+            }
+            // üst sıralar: numaralı metal plakalı kiralık kasalar
+            for (int y = 1; y < ny; y++)
                 for (int x = 0; x < nx; x++)
                 {
                     var c = V((x - (nx - 1) / 2f) * cw, .1f + (y + .5f) * ch, -d - .004f);
-                    k.Box(c, V(cw - .03f, ch - .03f, .03f), (x * 5 + y * 3) % 7 == 0 ? Pal.Zinc : Pal.Steel, .008f);
-                    k.Box(c + V(cw * .28f, 0, -.02f), V(.035f, .06f, .02f), Pal.Gold, .006f);
+                    Pal door = ((x * 5 + y * 3) % 5) switch { 0 => Pal.Zinc, 2 => Pal.SteelBright, _ => Pal.Steel };
+                    k.Box(c, V(cw - .03f, ch - .03f, .03f), door, .008f);
+                    k.Box(c + V(-cw * .16f, ch * .18f, -.018f), V(cw * .38f, .03f, .008f), Pal.Cream, .002f);
+                    k.Box(c + V(-cw * .16f, ch * .18f, -.022f), V(cw * .24f, .009f, .004f), Pal.Charcoal, .001f);
+                    k.Box(c + V(cw * .28f, -.02f, -.02f), V(.034f, .058f, .02f), Pal.Gold, .006f);
                 }
-            // külçeler ve desteler
-            for (int i = 0; i < 6; i++) { k.Push(V(-w * .3f + (i % 3 - 1) * .13f + i / 3 * .06f, h + .08f + i / 3 * .062f, -d * .5f), 8); k.Box(Vector3.zero, V(.11f, .06f, .24f), Pal.Gold, .018f); k.Pop(); }
-            for (int i = 0; i < 7; i++) { k.Push(V(w * .18f + i % 4 * .15f, h + .075f + i / 4 * .055f, -d * .5f + i % 2 * .02f), i * 7 % 13 - 6); k.Box(Vector3.zero, V(.12f, .05f, .22f), Pal.Green, .006f); k.Box(Vector3.zero, V(.124f, .053f, .05f), Pal.Cream, .004f); k.Pop(); }
             k.Pop();
         }
 
@@ -168,13 +182,18 @@ namespace Casino
             }
             for (int e = -1; e <= 1; e += 2) k.Box(V(e * (w / 2 - .04f), (y - .042f) / 2, -d / 2), V(.05f, y - .042f, d - .06f), Pal.Steel, .01f);
             k.Box(V(0, .2f, -d / 2), V(w - .1f, .03f, d - .1f), Pal.Steel, .008f);
-            for (int i = 0; i < 2; i++) { k.Ellipsoid(V(-.24f + i * .34f, .33f, -d / 2), V(.13f, .13f, .13f), Pal.BeigeDark, 12, 8); k.Cylinder(V(-.24f + i * .34f, .43f, -d / 2), .04f, .05f, Pal.BeigeDark, 10, .01f); k.Cylinder(V(-.24f + i * .34f, .43f, -d / 2), .045f, .015f, Pal.WoodMid, 10, .004f); }
+            // sol yanda para torbası, sağ yanda alçak tepside altın külçeleri ve bantlı desteler (#733)
+            k.Ellipsoid(V(-.3f, .33f, -d / 2), V(.13f, .13f, .13f), Pal.BeigeDark, 12, 8); k.Cylinder(V(-.3f, .43f, -d / 2), .04f, .05f, Pal.BeigeDark, 10, .01f); k.Cylinder(V(-.3f, .43f, -d / 2), .045f, .015f, Pal.WoodMid, 10, .004f);
+            k.Box(V(.14f, .23f, -d / 2), V(.44f, .026f, .26f), Pal.Charcoal, .006f);
+            for (int i = 0; i < 4; i++) { k.Push(V(.02f + (i % 2) * .115f + (i / 2) * .04f, .265f + (i / 2) * .046f, -d / 2), 6); k.Box(Vector3.zero, V(.095f, .044f, .19f), Pal.Gold, .012f); k.Pop(); }
+            for (int i = 0; i < 2; i++) { k.Push(V(.28f, .265f + i * .045f, -d / 2), -4); k.Box(Vector3.zero, V(.095f, .04f, .18f), Pal.Green, .005f); k.Box(Vector3.zero, V(.098f, .042f, .04f), Pal.Cream, .003f); k.Pop(); }
             // sayma makinesi: üstte bekleyen desteler, önde sayılan ve ışıklı sayı
             k.Box(V(-.02f, y + .09f, -.2f), V(.26f, .17f, .2f), Pal.LightGray, .025f); k.Box(V(-.02f, y + .2f, -.17f), V(.2f, .07f, .1f), Pal.DarkGray, .012f); k.Box(V(-.02f, y + .235f, -.17f), V(.13f, .06f, .055f), Pal.Green, .004f);
             k.Box(V(-.02f, y + .04f, -.33f), V(.2f, .02f, .08f), Pal.DarkGray, .005f); k.Box(V(-.02f, y + .065f, -.33f), V(.14f, .03f, .06f), Pal.Green, .004f);
             k.Box(V(-.02f, y + .125f, -.303f), V(.13f, .05f, .01f), Pal.Black, .003f); k.S = Sub.Glow; for (int i = 0; i < 3; i++) k.Box(V(-.06f + i * .04f, y + .125f, -.31f), V(.018f, .03f, .004f), Pal.GlowGreen, .001f); k.S = old;
-            // bantlı desteler
-            for (int i = 0; i < 9; i++) { k.Push(V(.24f + i % 3 * .1f, y + .03f + i / 3 * .045f, -.13f - i % 2 * .008f), i * 5 % 7 - 3); k.Box(Vector3.zero, V(.085f, .04f, .18f), Pal.Green, .005f); k.Box(Vector3.zero, V(.088f, .043f, .04f), i % 4 == 1 ? Pal.Red : Pal.Cream, .003f); k.Pop(); }
+            // sayım tepsisi ve içinde bantlı desteler
+            k.Box(V(.34f, y + .012f, -.13f), V(.32f, .018f, .22f), Pal.Charcoal, .005f);
+            for (int i = 0; i < 9; i++) { k.Push(V(.24f + i % 3 * .1f, y + .034f + i / 3 * .045f, -.13f - i % 2 * .008f), i * 5 % 7 - 3); k.Box(Vector3.zero, V(.085f, .04f, .18f), Pal.Green, .005f); k.Box(Vector3.zero, V(.088f, .043f, .04f), i % 4 == 1 ? Pal.Red : Pal.Cream, .003f); k.Pop(); }
             // bozukluk tepsisi
             k.Box(V(.33f, y + .015f, -.34f), V(.26f, .02f, .12f), Pal.WoodDark, .005f); for (int i = 0; i < 5; i++) k.Cylinder(V(.23f + i * .05f, y + .025f, -.34f), .02f, .02f + i * 3 % 4 * .014f, i % 2 == 0 ? Pal.Gold : Pal.Steel, 10, .003f);
             // defter ve yeşil başlıklı lamba
@@ -186,14 +205,16 @@ namespace Casino
             k.Pop();
         }
 
-        /// Sayım masasının cam yüzeyine dik bakan tavan kamerası (#691). Masanın kendi arka kenarındaki direkte durur, ek yer kaplamaz.
+        /// Sayım masasının cam yüzeyine dik bakan duvar konsollu kamera (#691, #733). Sol duvara cıvatalı çelik kanal ve konsol koluyla bağlanır.
         public static void OverheadCamera(MeshKit k, Rect table)
         {
             const float baseY = .72f, h = 2.06f, arm = -.24f;
             k.Push(V(table.xMin, 0, table.center.y), 270);
-            k.Rod(V(0, baseY, -.03f), V(0, h, -.03f), .018f, Pal.SteelDark, 8);
-            k.Box(V(0, h, -.04f), V(.09f, .07f, .08f), Pal.SteelDark, .008f);
-            k.Rod(V(0, h, -.03f), V(0, h, arm), .015f, Pal.SteelDark, 8);
+            // duvara sıfır çelik kablo kanalı ve üç duvar bağlantı flanşı
+            k.Box(V(0, (baseY + h) / 2, -.016f), V(.07f, h - baseY + .04f, .032f), Pal.SteelDark, .006f);
+            foreach (float fy in new[] { .76f, 1.4f, 2.02f }) k.Box(V(0, fy, -.012f), V(.12f, .085f, .024f), Pal.Charcoal, .005f);
+            k.Box(V(0, h, -.04f), V(.095f, .075f, .08f), Pal.Charcoal, .008f);
+            k.Box(V(0, h, arm / 2), V(.038f, .038f, Abs(arm)), Pal.SteelDark, .006f);
             k.Push(V(0, h - .05f, arm), Quaternion.Euler(82, 0, 0));
             k.Box(V(0, .02f, .06f), V(.12f, .1f, .24f), Pal.White, .018f);
             k.Box(V(0, .08f, .07f), V(.14f, .02f, .28f), Pal.LightGray, .006f);
@@ -206,16 +227,20 @@ namespace Casino
             k.Pop();
         }
 
-        /// Köşedeki direğin tepesinde güvenlik kamerası, look noktasına bakar.
+        /// Köşedeki duvar sütununa cıvatalı güvenlik kamerası, look noktasına bakar (#733).
         public static void SecurityCamera(MeshKit k, Vector2 at, Vector2 look)
         {
             const float h = 1.95f;
             var to = look - at;
-            k.Rod(V(at.x, .02f, at.y), V(at.x, h, at.y), .022f, Pal.SteelDark, 8); k.Cylinder(V(at.x, 0, at.y), .045f, .03f, Pal.SteelDark, 12, .006f);
+            // ince serbest direk yerine köşe duvar sütunu ve kelepçe plakaları
+            k.Box(V(at.x, .05f, at.y), V(.12f, .1f, .12f), Pal.SteelDark, .008f);
+            k.Box(V(at.x, h / 2, at.y), V(.088f, h, .088f), Pal.Charcoal, .008f);
+            foreach (float fy in new[] { .65f, 1.3f, 1.88f }) k.Box(V(at.x, fy, at.y), V(.11f, .06f, .11f), Pal.SteelDark, .006f);
             k.Push(V(at.x, h, at.y), Quaternion.Euler(28, Atan2(to.x, to.y) * Rad2Deg, 0));
-            k.Box(V(0, .02f, .12f), V(.13f, .12f, .3f), Pal.White, .02f); k.Box(V(0, .09f, .14f), V(.16f, .02f, .36f), Pal.LightGray, .008f); k.Box(V(0, .02f, .275f), V(.1f, .09f, .02f), Pal.Black, .008f);
-            k.Ellipsoid(V(0, .02f, .285f), V(.034f, .034f, .02f), Pal.MirrorBlue, 12, 8);
-            var old = k.S; k.S = Sub.Glow; k.Ellipsoid(V(.042f, .052f, .288f), Vector3.one * .012f, Pal.GlowRed, 8, 6); k.S = old;
+            k.Box(V(0, .01f, .04f), V(.05f, .05f, .1f), Pal.SteelDark, .006f);
+            k.Box(V(0, .02f, .14f), V(.13f, .12f, .3f), Pal.White, .02f); k.Box(V(0, .09f, .16f), V(.16f, .02f, .36f), Pal.LightGray, .008f); k.Box(V(0, .02f, .295f), V(.1f, .09f, .02f), Pal.Black, .008f);
+            k.Ellipsoid(V(0, .02f, .305f), V(.034f, .034f, .02f), Pal.MirrorBlue, 12, 8);
+            var old = k.S; k.S = Sub.Glow; k.Ellipsoid(V(.042f, .052f, .308f), Vector3.one * .012f, Pal.GlowRed, 8, 6); k.S = old;
             k.Pop();
         }
 

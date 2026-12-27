@@ -19,7 +19,7 @@ namespace Casino.Tycoon
         public const float CameraSeconds = 5, DoormanSeconds = 10, DoormanSpots = .15f;
         /// Salona yerleşen sivil polisi en iyi kapı görevlisi, yetenek puanı başına bu şansla tanır (5.2). Öneri.
         public const float DoormanKnowsCop = .2f, KnowCap = .7f;
-        public static float KnowChance(int skill) => Mathf.Min(KnowCap, DoormanKnowsCop * skill);
+        public static float KnowChance(float skill) => Mathf.Min(KnowCap, DoormanKnowsCop * skill);
         /// Sivil polis, sarhoş ve kavga ara vermeden bu kadar bakımsız kalırsa görür. Simgeler 18-20 saniye durur: oyuncunun görüp
         /// yetişecek vakti olsun, beklemenin de bedeli kalsın (#602). Öneri.
         public const float SeeSeconds = 12;
@@ -118,7 +118,7 @@ namespace Casino.Tycoon
             var dice = G.Dice("door " + g.no);
             foreach (var w in Doormen)
             {
-                if (dice.NextDouble() >= HiddenNumbers.TurnAway * w.skill && !test) continue;
+                if (dice.NextDouble() >= HiddenNumbers.TurnAway * w.skill * Staff.Pace(w) && !test) continue;
                 var body = G.Find<NightFloor>()?.BodyOf(g);
                 sim.SendAway(g);
                 if (body) turned.Add((w, body));
@@ -155,10 +155,12 @@ namespace Casino.Tycoon
             if (!spotAt.ContainsKey(g)) spotAt[g] = SpotAt(sim, g);
         }
 
+        float DoorSkill => Doormen.Select(w => w.skill * Staff.Pace(w)).DefaultIfEmpty().Max();
+
         float SpotAt(NightSim sim, Guest g)
         {
             if (Zones.Sees(G, g.table?.id ?? 0)) return sim.Time + HiddenNumbers.CameraSeconds;
-            int best = G.Find<Staff>()?.Best(Role.Doorman) ?? 0;
+            float best = DoorSkill;
             return G.Dice("spot " + g.no).NextDouble() < HiddenNumbers.DoormanSpots * best ? sim.Time + HiddenNumbers.DoormanSeconds : -1;
         }
 
@@ -177,7 +179,7 @@ namespace Casino.Tycoon
             foreach (var g in sim.Inside)
             {
                 if (g.kind != GuestType.Undercover || sim.Time - g.arrive < NightNumbers.WalkTime || !looked.Add(g)) continue;
-                int best = G.Find<Staff>()?.Best(Role.Doorman) ?? 0;
+                float best = DoorSkill;
                 if (G.Dice("know " + g.no).NextDouble() < HiddenNumbers.KnowChance(best)) known.Add(g);
             }
         }

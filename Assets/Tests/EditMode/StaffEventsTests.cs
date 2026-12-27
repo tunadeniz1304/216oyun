@@ -245,7 +245,7 @@ namespace Casino.Tests
             events = new Events(new PartnerEvent());
             staff = new Staff();
             trouble = new StaffTrouble();
-            g = Make.Map(staff, shift, events, trouble);
+            g = Make.Map(staff, shift, events, trouble, new Guests());
             g.Core.seed = 1234;
             g.MoveIn(Make.Room(2), 0);
             g.Set(Stat.Cash, 5000, "test");
@@ -271,6 +271,8 @@ namespace Casino.Tests
             StringAssert.Contains(w.name, events.Card.line);
             events.Pick(key);
             Assert.AreEqual(Leave.SentAway, guest.why);
+            var guests = g.Find<Guests>();
+            Assert.AreEqual(guests.NameOf(guest.no), guests.Data.banned.Single().name);
             Assert.AreEqual(key == "warn", staff.All.Contains(w));
             Assert.AreEqual(key == "warn" ? 1 : 2, w.loyalty, "uyarılan gücenir (#688)");
         }

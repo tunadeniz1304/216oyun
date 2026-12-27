@@ -11,6 +11,7 @@ namespace Casino
     public class Sfx : MonoBehaviour
     {
         static Sfx I; AudioSource src; readonly Dictionary<string, AudioClip> clips = new(); public static bool Muted;
+        readonly List<(string sound, float at)> delayed = new();
         void Awake()
         {
             I = this; src = gameObject.AddComponent<AudioSource>(); src.spatialBlend = 0; src.volume = .5f;
@@ -39,8 +40,8 @@ namespace Casino
         static Sfx()
         {
             void Are(SoundPart p, string names) { foreach (var n in names.Split(' ')) parts[n] = p; }
-            Are(SoundPart.Tables, "card deal flip show gather dice rattle wheel clack chips slot beep rocket jackpot chip cash win pay count cheerup");
-            Are(SoundPart.Crowd, "glass entry door hiccup queue litter sit stand leave cabin flush tap piano mic murmur sweep wrench shaker pour tea tray papers phone notes tussle hinge sigh clap step vinyl cheer engine talk vip");
+            Are(SoundPart.Tables, "card deal flip show gather dice rattle wheel clack chips slot beep mine rocket jackpot chip cash win pay count cheerup");
+            Are(SoundPart.Crowd, "glass entry door hiccup queue litter sit stand leave cabin flush tap piano mic murmur sweep wrench shaker pour tea tray papers phone notes tussle hinge sigh clap walk step vinyl cheer engine talk vip");
             Are(SoundPart.Warnings, "no siren whistle alarm radio halt ring broken wobble water shady fight knock pound shutter ask drawer psst scuffle toolbox coins pen patrol page hotelbell tear");
         }
         /// Yeni ses yukarıdaki listelerden birine yazılır; yazılmazsa yalnız genel sese bağlı kalır.
@@ -54,6 +55,25 @@ namespace Casino
         public static event System.Action<string> Heard;
         public static bool Knows(string k) => I && I.clips.ContainsKey(k);
         public static void Play(string k) { if (!I || I.Clip(k) is not { } c) return; Heard?.Invoke(k); if (!Muted) I.src.PlayOneShot(c, Level(PartOf(k))); }
+        /// Gecikmeli tek seferlik ses: oyun duraklatılmış olsa da gerçek zamanda çalar.
+        public static void After(string k, float seconds)
+        {
+            if (!I || I.Clip(k) == null) return;
+            if (seconds <= 0) { Play(k); return; }
+            I.delayed.Add((k, Time.unscaledTime + seconds));
+        }
+        void Update()
+        {
+            if (delayed.Count == 0) return;
+            float now = Time.unscaledTime;
+            for (int i = delayed.Count - 1; i >= 0; i--)
+            {
+                if (delayed[i].at > now) continue;
+                string k = delayed[i].sound;
+                delayed.RemoveAt(i);
+                Play(k);
+            }
+        }
 
         // ---------- salonun bir yerinden gelen ses ----------
         readonly AudioSource[] places = new AudioSource[8]; readonly Dictionary<string, float> next = new(); int turn; float free, ducked;

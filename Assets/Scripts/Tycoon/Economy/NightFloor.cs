@@ -134,6 +134,14 @@ namespace Casino.Tycoon
             var playing = new List<Agent>(); foreach (var b in bodies.Values) if (b && b.Using && IsPlay(b.seat)) playing.Add(b);
             if (playing.Count > 0) { var a = playing[Random.Range(0, playing.Count)]; Cheered(a); Cheer.React(a, a.seat.item, G.Clock); }
         }));
+            // kalabalık gecenin yazıları ve balonları bir anda (#738); para değişmez
+            m.Button("Crowded floor signs", () =>
+            {
+                int n = 0;
+                foreach (var p in W.items.Values) if (HouseEdge.Of(p.data.type) != null) StoryUI.I.Gain(p, (n++ % 4) switch { 0 => 60, 1 => -120, 2 => 210, _ => 640 });
+                n = 0;
+                foreach (var b in bodies.Values) if (b && !b.wantsOut) Icon(b, n++ % 6 == 5 ? Ico.Coin : Ico.Glass);
+            });
             // herkes sırayla küçük kazanç ya da kayıp yaşar ve bir bardak alır
             m.Button("Small reactions and drinks", () => { int n = 0; foreach (var b in bodies.Values) if (b && !b.wantsOut) { b.body.GiveGlass(PersonBody.GlassSeconds, n % PersonBody.FullTray); if (b.Using) b.body.Play(n % 2 == 0 ? Gesture.Win : Gesture.Lose, HallCheer.SmallSeconds); n++; } });
         }

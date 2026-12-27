@@ -75,6 +75,7 @@ namespace Casino.Tycoon
         /// Zaman hep bu adımlarla işler, bu yüzden hız ve kare sayısı sonucu değiştirmez.
         public const float Step = .25f;
 
+        public double TrustSum { get; private set; }
         public float BetMultiplier = 1;
         public readonly NightPlan Plan; public readonly List<Guest> Guests = new(), Inside = new(); public float Time { get; private set; }
         public int Take { get; private set; } public int Drinks { get; private set; } public int Unpaid { get; private set; } public int BigWins { get; private set; }
@@ -166,6 +167,7 @@ namespace Casino.Tycoon
         {
             var t = g.table; var game = HouseEdge.Of(t.type); g.next = game.pace * (.8f + (float)dice.NextDouble() * .4f) / t.Speed; int bet = Math.Min(BetMultiplier == 1 ? g.bet : Math.Max(1, (int)Math.Round(g.bet * BetMultiplier)), g.wallet), gain = t.Hand(bet, dice);
             if (gain < 0 && Till != null && -gain > Till()) { t.Cancel(bet, gain); if (Owe?.Invoke(g, -gain) == true) { g.hands++; return; } Unpaid++; g.mood = NightNumbers.MoodNotPaid; NotPaid?.Invoke(g, -gain); Go(g, Leave.NotPaid); return; }
+            TrustSum += g.Type.tolerance - t.Felt * 100;
             g.wallet -= gain; g.hands++; Take += gain; if (HouseEdge.Big(t.type, bet, gain)) BigWins++; g.edgeMood = NightNumbers.EdgeMood(g.Type, t.Felt);
             float want = Math.Clamp(Base + t.near + g.edgeMood + (g.Type.Likes(t.type) ? NightNumbers.LikedMood : 0), 0, 100); g.mood += (want - g.mood) * .35f; Played?.Invoke(g, t, gain);
             if (g.why != Leave.None) return; if (g.wallet < 2) Go(g, Leave.Broke); else if (g.mood < NightNumbers.MoodLeave) Go(g, Leave.Angry);

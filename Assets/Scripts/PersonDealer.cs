@@ -11,6 +11,9 @@ namespace Casino
         string tableKind; bool tableKnown, tableBusy; float tableTime, tableResultAt, tableTopWorld; Vector3? tableAim;
         float tableEdge, tableScale = 1f;
         Transform dealerDeck, dealerRake, dealerStick, tableStep;
+        Vector3 stickAt, stickNow; Quaternion stickRot = Quaternion.identity, stickNowRot = Quaternion.identity;
+        float stickLen = 1f, stickNowLen = 1f, stickLastT = -100f; bool stickSnap, stickLive;
+        Tycoon.HandReach dealerReach;
         Act seenAct = (Act)(-1); float nodAt = -100f;
         bool dealerIdleReady; float dealerPeriod, dealerOffset; int dealerOrder;
         // yükselme (krupiye ve barbutta ayakta oynayan müşteri): standLift gövde ölçüsünde, FigureLift'e eklenir
@@ -47,6 +50,8 @@ namespace Casino
         public bool RakeShown => dealerRake && dealerRake.gameObject.activeSelf;
         /// Barbut sopası elde görünüyor mu?
         public bool StickShown => dealerStick && dealerStick.gameObject.activeSelf;
+        /// Barbut sopasının kıvrık ucu (dünya; testler ve galeri).
+        public Vector3 StickTip => dealerStick ? dealerStick.TransformPoint(new Vector3(0f, 0f, 1f)) : transform.position;
 
         void EnsureDeck()
         {
@@ -67,15 +72,29 @@ namespace Casino
         {
             if (dealerStick) return;
             var (m, s) = PersonMesh.Get("dealer stick", DealerStickMesh);
-            dealerStick = Mats.Spawn("Stick", m, s, elR).transform;
-            dealerStick.localPosition = Palm; dealerStick.localRotation = Quaternion.identity;
+            dealerStick = Mats.Spawn("Stick", m, s, transform).transform;
+            dealerStick.localPosition = Vector3.zero; dealerStick.localRotation = Quaternion.identity;
             dealerStick.gameObject.SetActive(false);
+        }
+        bool ReachBusy()
+        {
+            if (!dealerReach) dealerReach = GetComponent<Tycoon.HandReach>();
+            return dealerReach && dealerReach.Reaching;
+        }
+        /// Sopayı elden hedefe doğrultur; birim boy sopa gövde ölçeğinde gereken boya uzar (en çok 75 cm).
+        void StickAt(Vector3 handLocal, Vector3 tipLocal)
+        {
+            Vector3 d = tipLocal - handLocal; float len = d.magnitude, max = .75f / Max(.01f, poseS);
+            if (len > max) { len = max; d = d * (max / Max(.0001f, d.magnitude)); }
+            stickAt = handLocal; stickLen = Max(.02f, len);
+            stickRot = len > 1e-4f ? Quaternion.LookRotation(d / len, Vector3.up) : Quaternion.identity;
         }
         void HideDealerProps()
         {
             if (dealerDeck && dealerDeck.gameObject.activeSelf) dealerDeck.gameObject.SetActive(false);
             if (dealerRake && dealerRake.gameObject.activeSelf) dealerRake.gameObject.SetActive(false);
             if (dealerStick && dealerStick.gameObject.activeSelf) dealerStick.gameObject.SetActive(false);
+            stickLive = false;
         }
         void ShowDealerProps(bool deckOn, Vector3 deckAt, Quaternion deckRot, bool rakeOn, bool stickOn)
         {
@@ -87,8 +106,22 @@ namespace Casino
             else if (dealerDeck && dealerDeck.gameObject.activeSelf) dealerDeck.gameObject.SetActive(false);
             if (rakeOn) EnsureRake();
             if (dealerRake && dealerRake.gameObject.activeSelf != rakeOn) dealerRake.gameObject.SetActive(rakeOn);
-            if (stickOn) EnsureStick();
-            if (dealerStick && dealerStick.gameObject.activeSelf != stickOn) dealerStick.gameObject.SetActive(stickOn);
+            if (stickOn)
+            {
+                EnsureStick(); if (!dealerStick.gameObject.activeSelf) dealerStick.gameObject.SetActive(true);
+                float dt = t - stickLastT;
+                if (stickSnap || !stickLive || dt <= 0f || dt > .1f) { stickNow = stickAt; stickNowRot = stickRot; stickNowLen = stickLen; }
+                else
+                {
+                    // Elden ele geçiş yumuşar; süpürmede stickSnap açık, uç hemen masada başlar.
+                    float k = 1f - Exp(-16f * dt);
+                    stickNow = Vector3.Lerp(stickNow, stickAt, k); stickNowRot = Quaternion.Slerp(stickNowRot, stickRot, k); stickNowLen = Lerp(stickNowLen, stickLen, k);
+                }
+                stickLastT = t; stickLive = true;
+                dealerStick.localPosition = stickNow; dealerStick.localRotation = stickNowRot;
+                dealerStick.localScale = new Vector3(1f / poseS, 1f / poseS, stickNowLen);
+            }
+            else if (dealerStick && dealerStick.gameObject.activeSelf) { dealerStick.gameObject.SetActive(false); stickLive = false; }
         }
 
         // ---------- yükselme ----------
@@ -134,7 +167,7 @@ namespace Casino
         Vector3 P(float wx, float wz, float above) => new Vector3(wx / poseS, poseTop + above / poseS, wz / poseS);
 
         /// Kolu hedefe götürür; dirsek dışa ve hafif yukarı bakar, ön kol kenarın üstünden aşağı iner.
-        void Arm(ref Pose o, bool right, Vector3 at)
+        void Arm(ref Pose o, bool right, Vector3 at, float side = .9f, float rise = .35f)
         {
             var sh = right ? shR : shL; var el = right ? elR : elL;
             // Çizilmiş iskelette omuz ve dirsek eklem yerleri kişiye göre değişir: kemiğin kendi boyu ve yönü kullanılır.
@@ -146,7 +179,7 @@ namespace Casino
             Vector3 d = at - shoulder; float far = Max(.01f, d.magnitude);
             float r = Clamp(far, Abs(upper - lower) + .01f, upper + lower - .004f);
             Vector3 way = d / far;
-            Vector3 pole = right ? new Vector3(.9f, .35f, 0f) : new Vector3(-.9f, .35f, 0f);
+            Vector3 pole = new Vector3(right ? side : -side, rise, 0f); // dirseğin baktığı yön
             pole -= way * Vector3.Dot(pole, way);
             if (pole.sqrMagnitude < 1e-5f) pole = Vector3.up - way * way.y;
             if (pole.sqrMagnitude < 1e-5f) pole = Vector3.right - way * way.x;
@@ -203,9 +236,9 @@ namespace Casino
 
             bool deckOn = false, rakeOn = false, stickOn = false; Vector3 deckAt = default; Quaternion deckRot = Quaternion.identity;
             headCap = false;
-            if (idle) IdleDealer(ref o, card, barbut, ref deckAt, ref deckRot, ref deckOn);
+            if (barbut) BarbutDealer(ref o, ty, aim, ref stickOn);
+            else if (idle) IdleDealer(ref o, card, false, ref deckAt, ref deckRot, ref deckOn);
             else if (roulette) RouletteDealer(ref o, ty, aim, ref rakeOn);
-            else if (barbut) BarbutDealer(ref o, ty, aim, ref stickOn);
             else DealerDeal(ref o, ty, aim, ref deckAt, ref deckRot, ref deckOn);
 
             float nod = Bump(t - nodAt, 0f, .12f, .34f, .52f);
@@ -311,38 +344,61 @@ namespace Casino
         }
 
         // ---------- barbut ----------
+        /// Sopanın ucu zarların üstünde uçtan süpürülürken son noktanın öne uzaklığı (masa ölçüsünde).
+        float BarbutTipEnd(Vector3 aim) => Clamp(aim.z * poseS, poseEz + .28f * poseTS, poseEz + .48f * poseTS);
         void BarbutDealer(ref Pose o, float ty, Vector3 aim, ref bool stickOn)
         {
+            bool reachBusy = ReachBusy();
+            bool idle = act == Act.Idle;
             float age = tableTime - tableResultAt; bool result = tableTime < 1e6f && age >= 0f;
-            float slow = Sin(t * .5f + seed);
-            // Barbutta eller kenarın gerisinde kalır; sopa/avuç korkuluğun üstünden uzanır, ön kol korkuluğa girmez.
-            var restL = P(-.16f, poseEz - .02f * poseTS, .08f); var restR = P(.16f, poseEz - .02f * poseTS, .08f);
-            float maxZ = (poseEz - .015f * poseTS) / poseS;
-            Vector3 far = aim; if (far.z > maxZ) far.z = maxZ; if (far.y < ty) far.y = ty;
-            if (result)
+            // Sol el korkulukta; sağ el kenarın gerisinde durur, ön kol korkuluğa girmez.
+            var railL = P(-.18f, poseEz - .02f * poseTS, .175f);
+            var railR = P(.16f, poseEz - .05f * poseTS, .08f);
+            if (!idle && result && age <= .47f) // sonuç: sağ açık el zarları gösterir, sopa sol elde yukarı çekilir
             {
-                if (age <= .45f) // sonuç görününce zarları açık elle gösterir
-                {
-                    float k = Bump(age, 0f, .12f, .33f, .45f);
-                    float yaw = Clamp(Atan2(aim.x, aim.z) * Rad2Deg, -18f, 18f);
-                    o.z = .035f / poseS; o.torso = new Vector3(Lerp(5f, 9f, k), yaw * .5f, 0f); o.head = new Vector3(Lerp(12f, 10f, k), yaw * .6f, 0f);
-                    Arm(ref o, false, restL); Arm(ref o, true, Vector3.Lerp(restR, far, k));
-                    askL = HandShape.Flat; askR = HandShape.Flat;
-                }
-                else RestHands(ref o, restL, restR, 5f, slow); // fişler toplanırken işi HandReach götürür
+                float k = Bump(age, 0f, .12f, .33f, .45f), pull = SmoothStep(0f, 1f, Clamp01((age - .10f) / .30f));
+                float yaw = Clamp(Atan2(aim.x, aim.z) * Rad2Deg, -18f, 18f);
+                var held = Vector3.Lerp(P(-.06f, poseEz + .07f * poseTS, .23f + Sin(t * 1.3f + seed) * .004f), P(-.20f, poseEz - .12f * poseTS, .20f), pull);
+                var tip = Vector3.Lerp(P(.19f, BarbutTipEnd(aim), HandAbove), P(-.44f, poseEz - .01f * poseTS, .46f), pull);
+                var far = P(.10f, poseEz - .055f * poseTS, HandAbove); far.y = ty;
+                o.z = .035f / poseS; o.torso = new Vector3(Lerp(5f, 9f, k), yaw * .5f, 0f); o.head = new Vector3(Lerp(12f, 10f, k), yaw * .6f, 0f);
+                Arm(ref o, false, held); Arm(ref o, true, Vector3.Lerp(railR, far, k));
+                askL = HandShape.Fist; askR = HandShape.Flat;
+                StickAt(held, tip); stickSnap = false; stickOn = true;
                 return;
             }
-            if (tableBusy) // zarları kıvrık uçlu ince sopayla iter
+            if (!idle && tableBusy && !result) // zar atılırken: sopa sol elde korkuluğun üstünden masaya uzanır, ucu soldan sağa süpürür
             {
-                float push = Sin(tableTime * 3.4f);
-                var at = new Vector3(far.x + push * .03f / poseS, far.y, far.z + push * .02f / poseS);
-                float yaw = Clamp(Atan2(at.x, at.z) * Rad2Deg, -18f, 18f);
-                o.z = .03f / poseS; o.torso = new Vector3(10f, yaw * .4f, 0f); o.head = new Vector3(10f, yaw * .5f, 0f);
-                Arm(ref o, false, restL); Arm(ref o, true, at);
-                askL = HandShape.Relaxed; askR = HandShape.Fist; stickOn = true;
+                float u = SmoothStep(0f, 1f, Clamp01(tableTime / 1.35f)), yaw = Lerp(-8f, 8f, u);
+                float tipZ = Lerp(poseEz + .22f * poseTS, BarbutTipEnd(aim), u);
+                var hand = P(-.10f + .04f * u, poseEz + .07f * poseTS, .23f + Sin(t * 1.3f + seed) * .004f);
+                var tip = P(Lerp(-.19f, .19f, u), tipZ, HandAbove);
+                o.z = .03f / poseS; o.hips = new Vector3(0f, yaw * .2f, 0f); o.torso = new Vector3(10f, yaw, 0f); o.head = new Vector3(10f, yaw * 1.3f - 4f, 0f);
+                Arm(ref o, false, hand); Arm(ref o, true, railR);
+                askL = HandShape.Fist; askR = HandShape.Relaxed;
+                StickAt(hand, tip); stickSnap = true; stickOn = true; // sopa sol elde: HandReach sağ kolu alsa da kalır
                 return;
             }
-            RestHands(ref o, restL, restR, 5f, slow);
+            // El aralarında / boşta: sopa sağ elde, ucu dışa-yana ve yukarı eğik; ağırlık yana döner, baş masayı soldan sağa süzer.
+            float sway = Sin(t * .85f + seed), sway2 = Sin(t * .55f + seed * 1.7f), scan = Sin(t * .62f + seed * .6f);
+            o.z = (.015f + sway2 * .004f) / poseS; o.hips = new Vector3(0f, 0f, sway * 2.2f);
+            o.torso = new Vector3(4f + sway2 * 1.2f, scan * 5f, -sway * 1.4f);
+            o.head = new Vector3(8f, scan * 26f, 0f);
+            if (reachBusy) // HandReach sağ eli fişe uzatıyor: sopa sol elde, gövdenin solunda ucu dışa-yukarı eğik durur; iki iş çakışmaz.
+            {
+                var held = P(-.20f, poseEz - .12f * poseTS, .20f);
+                Arm(ref o, false, held); Arm(ref o, true, railR);
+                askL = HandShape.Fist; askR = HandShape.Relaxed;
+                // Tutamak sol avucun o anki yerinde: HandReach gövdeyi eğse de sopa elden kaymaz; uç dışa-yukarı bakar.
+                StickAt(transform.InverseTransformPoint(elL.TransformPoint(Palm)), P(-.44f, poseEz - .01f * poseTS, .46f));
+                stickSnap = false; stickOn = true;
+                return;
+            }
+            float hx = .14f + sway * .04f, hz = poseEz - .07f * poseTS + sway2 * .015f, hAbove = .12f + Sin(t * 1.15f + seed * .3f) * .006f;
+            var rh = P(hx, hz, hAbove);
+            Arm(ref o, false, railL); Arm(ref o, true, rh);
+            askL = HandShape.Relaxed; askR = HandShape.Fist;
+            StickAt(rh, P(hx + .28f + sway * .02f, hz + .14f * poseTS, hAbove + .32f)); stickSnap = false; stickOn = true;
         }
 
         // ---------- kart masaları (blackjack, poker, Hi-Lo) ----------
@@ -412,7 +468,8 @@ namespace Casino
         }
         static void DealerStickMesh(MeshKit k)
         {
-            k.Tube(new[] { new Vector3(0f, .02f, 0f), new Vector3(0f, -.24f, 0f), new Vector3(0f, -.38f, .012f), new Vector3(0f, -.44f, .05f), new Vector3(0f, -.45f, .10f) }, .0065f, Pal.WoodLight, 6);
+            // Birim boy +z ekseninde, avuçta z=0'dan başlar; uç (0,0,1). Tepesi kıvrık ince tahta sopa.
+            k.Tube(new[] { new Vector3(0f, 0f, 0f), new Vector3(0f, 0f, .25f), new Vector3(0f, 0f, .6f), new Vector3(0f, 0f, .84f), new Vector3(0f, .012f, .9f), new Vector3(0f, .022f, .94f), new Vector3(0f, .012f, .98f), new Vector3(0f, 0f, 1f) }, .0065f, Pal.WoodLight, 6);
         }
     }
 }

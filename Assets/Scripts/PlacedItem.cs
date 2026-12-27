@@ -123,7 +123,10 @@ namespace Casino
             Bets = GameMode.HouseEdge ? Tycoon.TableBets.Of(visual, built, d.id, Ball) : null; if (Bets?.Toss != null) flip = die[0] = die[1] = null; if (Bets?.Wheel != null) fortune = null; // kartı, zarı ve çarkı el oynatır, zamanlayıcı değil
             foreach (var l in built.lights) Mats.AddLight(visual, l);
             visual.GetComponentsInChildren(lights);
-            if (!col) col = gameObject.AddComponent<MeshCollider>(); col.sharedMesh = built.mesh;
+            if (!col) col = gameObject.AddComponent<MeshCollider>();
+            bool hasMesh = built.mesh && built.mesh.vertexCount > 0;
+            col.sharedMesh = hasMesh ? built.mesh : null;
+            col.enabled = hasMesh;
             for (int i = places.Count; i < seats.Count; i++) { var u = seats[i].user; seats[i].user = null; if (u) u.LoseSeat(); }
             while (seats.Count > places.Count) seats.RemoveAt(seats.Count - 1);
             for (int i = 0; i < places.Count; i++) { if (i >= seats.Count) seats.Add(new Seat { item = this }); if (seats[i].user && seats[i].spec.kind != places[i].kind) { var u = seats[i].user; seats[i].user = null; u.LoseSeat(); } seats[i].spec = Bets != null ? Tycoon.TableBets.Placed(built, places[i]) : places[i]; }
@@ -146,8 +149,8 @@ namespace Casino
                 }
             }
         }
-        public void SetVisible(bool on) { if (visual && visual.gameObject.activeSelf != on) { visual.gameObject.SetActive(on); col.enabled = on; } }
-        public void SetPickable(bool on) => col.enabled = on;
+        public void SetVisible(bool on) { if (visual && visual.gameObject.activeSelf != on) { visual.gameObject.SetActive(on); col.enabled = on && built?.mesh && built.mesh.vertexCount > 0; } }
+        public void SetPickable(bool on) => col.enabled = on && built?.mesh && built.mesh.vertexCount > 0;
 
         /// Masanın üstündeki hareket: açılan kart, yuvarlanan zarlar, yavaşlayan çark. Oynayan yoksa durur.
         void Play()
@@ -163,7 +166,9 @@ namespace Casino
             if (!visual) return; if (off != data.broken) Off(data.broken);
             pop = Mathf.MoveTowards(pop, 1, Time.deltaTime * 3.2f); yawLag = Mathf.Lerp(yawLag, 0, 1 - Mathf.Exp(-16 * Time.deltaTime));
             float t = pop, k = t >= 1 ? 1 : 1 + 1.9f * Mathf.Pow(t - 1, 3) + .9f * Mathf.Pow(t - 1, 2); k = Mathf.Lerp(.7f, 1, k);
-            visual.localScale = new Vector3(Mathf.Lerp(1, 2 - k, .4f), k, Mathf.Lerp(1, 2 - k, .4f)); if (!def.wall) visual.localRotation = Quaternion.Euler(0, yawLag, 0);
+            // Duvar kesme (Lower walls) açıkken sütunlar da alçalır (#733).
+            float cut = GameMode.HouseEdge && data.type == "column" && World.I && World.I.WallsDown ? .24f : 1f;
+            visual.localScale = new Vector3(Mathf.Lerp(1, 2 - k, .4f), k * cut, Mathf.Lerp(1, 2 - k, .4f)); if (!def.wall) visual.localRotation = Quaternion.Euler(0, yawLag, 0);
             if (Ball != null) Ball.Step(Sim.Dt, Crowd.I && Crowd.I.HasPlayers(this) && !GameMode.Dark); else if (wheel) { wheelSpeed = Mathf.Lerp(wheelSpeed, 60 + 260 * Mathf.PerlinNoise(Sim.Clock * .15f, data.id), .02f); wheel.Rotate(0, wheelSpeed * Sim.Dt, 0); }
             if (Bets != null) { taken.Clear(); foreach (var s in seats) taken.Add(!s.IsStaff && s.user && s.user.Seated); Bets.Step(Sim.Dt, taken); Hands(); }
             if (flip || die[0] || fortune) Play(); Swing(Sim.Dt);

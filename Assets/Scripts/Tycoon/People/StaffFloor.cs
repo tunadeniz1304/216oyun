@@ -324,6 +324,7 @@ namespace Casino.Tycoon
             if (s == null || !a || !Employed(s, a) || Busy(a)) return false;
             if (!W.nav.Nearest(to, 2.5f, out var at, Mathf.Max(1, W.nav.Region(C.DoorInside))) || !W.nav.FindPath(a.Pos, at, path)) return false;
 
+            if (act != Act.Fix) seconds /= Staff.Pace(a.worker); // tamir süresini Wear hesapladı
             errands[a] = new Errand { at = at, act = act, seconds = seconds, done = done, night = Game.I.Night, phase = Game.I.Phase };
             if (a.seat != null) { a.seat.user = null; a.LoseSeat(); }
             else a.Halt(Act.Idle, 0);
@@ -385,18 +386,19 @@ namespace Casino.Tycoon
                 return;
             }
             // Garson misafire vardı: tepsiden bardağı alıp uzatır, sonra içki teslim edilir.
+            float give = GiveSeconds / Staff.Pace(a.worker);
             if (!d.giving)
             {
                 d.giving = true;
-                a.body.LiftGlass(GiveSeconds);
+                a.body.LiftGlass(give);
                 d.target.TurnTo(a.transform.position);
-                d.target.body.TakeFrom(a.body, GiveSeconds);
-                a.Halt(Act.Idle, GiveSeconds * PersonBody.MeetAt);
+                d.target.body.TakeFrom(a.body, give);
+                a.Halt(Act.Idle, give * PersonBody.MeetAt);
                 return;
             }
             drinks.Remove(a);
             a.body.HandTo(d.target.body);
-            a.Halt(Act.Idle, GiveSeconds * (1 - PersonBody.MeetAt));
+            a.Halt(Act.Idle, give * (1 - PersonBody.MeetAt));
             d.serve?.Invoke();
         }
 
@@ -457,6 +459,7 @@ namespace Casino.Tycoon
         /// Kavga edenlerin arasına girer, kollarını açıp ikisini de geri iter.
         static void Part(Agent a, Errand e)
         {
+            if (Game.I.Find<Events>()?.Find("1.2") is BrawlEvent fight && fight.Separate(a, e.seconds)) return;
             var axis = Vector2.right;
             foreach (var f in C.all)
             {

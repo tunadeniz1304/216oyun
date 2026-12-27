@@ -42,7 +42,7 @@ namespace Casino
             Clear();
             if (stars == 0) return;
             var k = new MeshKit();
-            Shapes.RoomStarBoard(k, stars, Rooms.MaxStars);
+            Shapes.RoomStarBoard(k, stars, Rooms.MaxStars, Kind);
             for (int e = -1; e <= 1; e += 2) k.Rod(new Vector3(e * .3f, -.2f, 0), new Vector3(e * .3f, -.13f, 0), .014f, Pal.Iron, 6);
             board = Mats.Spawn("Board", k, transform, default, false);
         }

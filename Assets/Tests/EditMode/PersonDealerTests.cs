@@ -352,5 +352,260 @@ namespace Casino.Tests
             Assert.Greater(Vector3.Dot(off, a.transform.right), .004f, "dirsek dışa bakar");
             Assert.Greater(Vector3.Dot(off, a.transform.up), .002f, "dirsek hafif yukarı bakar");
         }
+
+        // ---------- 5. görev D3: barbut sopası ----------
+
+        static float SegDistance(Vector3 a, Vector3 b, Vector3 p)
+        {
+            Vector3 ab = b - a; float len2 = ab.sqrMagnitude;
+            float k = len2 < 1e-9f ? 0f : Mathf.Clamp01(Vector3.Dot(p - a, ab) / len2);
+            return (p - (a + ab * k)).magnitude;
+        }
+
+        /// Sopa korkuluğun z aralığından geçiyorsa en alçak noktası (dünya y); geçmiyorsa NaN.
+        static float StickOverRail(PersonBody b, float z0, float z1, out bool over)
+        {
+            over = false; var st = b.transform.Find("Stick"); if (!st) return float.NaN;
+            Vector3 fwd = b.transform.forward, root = b.transform.position, a = st.position, t = b.StickTip;
+            float az = Vector3.Dot(a - root, fwd), tz = Vector3.Dot(t - root, fwd), low = float.NaN;
+            foreach (float z in new[] { z0, z1 })
+                if (Mathf.Abs(tz - az) > 1e-6f)
+                {
+                    float k = (z - az) / (tz - az);
+                    if (k >= 0f && k <= 1f) { float y = Mathf.Lerp(a.y, t.y, k); low = float.IsNaN(low) ? y : Mathf.Min(low, y); over = true; }
+                }
+            if (az >= z0 && az <= z1) { low = float.IsNaN(low) ? a.y : Mathf.Min(low, a.y); over = true; }
+            if (tz >= z0 && tz <= z1) { low = float.IsNaN(low) ? t.y : Mathf.Min(low, t.y); over = true; }
+            return low;
+        }
+
+        static Vector3 HeadCenter(PersonBody b, Transform head) => head.position + b.transform.up * .06f * b.transform.lossyScale.y;
+
+        void StickChecks(PersonBody body, Transform head, float railTop, float top, string what)
+        {
+            Assert.IsTrue(body.StickShown, what + " sopa görünür");
+            var stick = body.transform.Find("Stick"); Assert.IsNotNull(stick, what + " sopa modeli");
+            Vector3 tip = body.StickTip, baseAt = stick.position, hd = head.position;
+            Assert.GreaterOrEqual(tip.y, top, what + " sopa ucu masa yüzünün üstünde");
+            Assert.GreaterOrEqual(SegDistance(baseAt, tip, hd), .14f, what + " sopa baş eklemine 14 cm'den yakın");
+            Assert.GreaterOrEqual(SegDistance(baseAt, tip, HeadCenter(body, head)), .14f, what + " sopa baş merkezine 14 cm'den yakın");
+            float low = StickOverRail(body, .2425f, .3375f, out bool over);
+            if (over) Assert.GreaterOrEqual(low, railTop + .004f, what + " sopa korkuluğun üstünden geçer");
+        }
+
+        [Test]
+        public void Barbut_stick_sweeps_over_the_rail_across_the_table_and_pulls_back()
+        {
+            const float top = .66f, land = TableThrow.Land, sec = TableThrow.Seconds, rest = TableThrow.Rest, edge = .8325f;
+            var body = Body("dealer_kerem"); body.act = Act.Deal;
+            var aim = new Vector3(0f, top + .03f, .86f);
+            var torso = body.transform.Find("Rig/Hips/Torso"); var head = torso.Find("Head");
+            var elR = torso.Find("ShR/ElR");
+            float minX = float.MaxValue, maxX = float.MinValue, yawMin = float.MaxValue, yawMax = float.MinValue;
+            for (int i = 0; i <= 68; i++) // zar atılırken: 0 - 1.36 s
+            {
+                float time = i * .02f;
+                body.Table("barbut", true, time, land, top, aim); body.PoseAt(time);
+                StickChecks(body, head, edge, top, $"süpürme {time:F2}");
+                Vector3 tip = body.StickTip;
+                Assert.That(tip.y - top, Is.InRange(0f, .06f), $"uç masa yüzünün 0-6 cm üstünde {time:F2}");
+                float mr = EdgeMargin(body, elR, .26f, edge);
+                if (!float.IsNaN(mr)) Assert.GreaterOrEqual(mr, -.002f, $"sağ ön kol korkuluğun üstünde {time:F2}");
+                if (time >= TableThrow.Push)
+                {
+                    minX = Mathf.Min(minX, tip.x); maxX = Mathf.Max(maxX, tip.x);
+                    float yaw = Mathf.DeltaAngle(0f, torso.localEulerAngles.y);
+                    yawMin = Mathf.Min(yawMin, yaw); yawMax = Mathf.Max(yawMax, yaw);
+                }
+            }
+            Assert.That(maxX - minX, Is.GreaterThanOrEqualTo(.25f), "sopa ucu soldan sağa en az 25 cm süpürür");
+            Assert.That(yawMax - yawMin, Is.GreaterThanOrEqualTo(8f), "zar atılırken gövde hafif döner");
+
+            // Sonuç: sağ açık el zarları gösterir, sopa masada kalır; sonra sol elde geri çekilir.
+            body.Table("barbut", true, land, land, top, aim); body.PoseAt(land);
+            Assert.AreEqual(HandShape.Flat, body.handR, "sonucu açık elle gösterir"); Assert.IsTrue(body.StickShown, "gösterirken sopa elde");
+            Vector3 shownTip = body.StickTip;
+            Assert.Greater(Vector3.Dot(shownTip - body.transform.position, body.transform.forward), .6f, "sopa ucu masada zarların yanında");
+            for (int i = 1; i <= 22; i++)
+            {
+                float time = land + i * .02f;
+                body.Table("barbut", i * .02f <= sec - land + .001f, time, land, top, aim); body.PoseAt(time);
+                StickChecks(body, head, edge, top, $"sonuç {time:F2}");
+            }
+            body.Table("barbut", false, sec, land, top, aim); body.PoseAt(sec);
+            Vector3 backTip = body.StickTip;
+            Assert.Less(Vector3.Dot(backTip - body.transform.position, body.transform.forward), .40f, "sonuçtan sonra sopa geri çekilir");
+            Assert.Greater(backTip.y - top, .40f, "sopa geri çekilince yukarı kalkar");
+        }
+
+        [Test]
+        public void Barbut_idle_dealer_holds_stick_and_keeps_moving_and_scanning()
+        {
+            const float top = .66f, land = TableThrow.Land, sec = TableThrow.Seconds, rest = TableThrow.Rest, edge = .8325f;
+            var body = Body(); body.act = Act.Idle;
+            var aim = new Vector3(0f, top + .03f, .86f);
+            var torso = body.transform.Find("Rig/Hips/Torso"); var head = torso.Find("Head");
+            var right = torso.Find("ShR/ElR"); var left = torso.Find("ShL/ElL");
+            Vector3 first = Vector3.zero, firstTip = Vector3.zero; float moved = 0f, tipMoved = 0f, yawMin = float.MaxValue, yawMax = float.MinValue, headMin = float.MaxValue, headMax = float.MinValue;
+            for (int i = 0; i <= 100; i++) // 10 saniye boşta
+            {
+                float time = i * .1f;
+                body.Table("barbut", false, sec + rest, land, top, aim); body.PoseAt(time);
+                Assert.IsTrue(body.StickShown, $"boşta sopa görünür {time:F1}");
+                Assert.AreEqual(HandShape.Fist, body.handR, "sopa sağ elde");
+                Vector3 palm = PalmOf(right), tip = body.StickTip;
+                if (i == 0) { first = palm; firstTip = tip; }
+                moved = Mathf.Max(moved, (palm - first).magnitude); tipMoved = Mathf.Max(tipMoved, (tip - firstTip).magnitude);
+                Assert.GreaterOrEqual(PalmOf(left).y, top, "sol el korkulukta, masa üstünde");
+                Assert.LessOrEqual(Lean(body), 14.5f, "boşta dik duruş");
+                StickChecks(body, head, edge, top, $"boşta {time:F1}");
+                float yaw = Mathf.DeltaAngle(0f, torso.localEulerAngles.y);
+                yawMin = Mathf.Min(yawMin, yaw); yawMax = Mathf.Max(yawMax, yaw);
+                float headYaw = Mathf.DeltaAngle(0f, head.localEulerAngles.y);
+                headMin = Mathf.Min(headMin, headYaw); headMax = Mathf.Max(headMax, headYaw);
+            }
+            Assert.GreaterOrEqual(moved, .03f, "sağ el 10 saniyede kıpırdar");
+            Assert.GreaterOrEqual(tipMoved, .05f, "sopa ucu da kıpırdar");
+            Assert.GreaterOrEqual(yawMax - yawMin, 8f, "gövde ağırlık değiştirir");
+            Assert.GreaterOrEqual(headMax - headMin, 25f, "baş masayı soldan sağa süzer");
+        }
+
+        [Test]
+        public void All_dealers_swing_barbut_stick_over_the_rail_clear_of_head()
+        {
+            const float top = .66f, edge = .8325f;
+            foreach (var figure in PersonCast.Pool("dealer"))
+                foreach (float scale in new[] { .93f, 1.05f })
+                {
+                    var body = Body(figure); body.transform.localScale = Vector3.one * scale;
+                    var torso = body.transform.Find("Rig/Hips/Torso"); var head = torso.Find("Head");
+                    var elL = torso.Find("ShL/ElL"); var elR = torso.Find("ShR/ElR");
+                    var aim = body.transform.TransformPoint(new Vector3(0f, .69f / scale, .86f / scale));
+                    // Basamak önce çıkar: ilk örnekte gövde henüz yükselmiş olsun (el başın altında kuralı).
+                    body.act = Act.Deal; body.Table("barbut", false, 2.5f, TableThrow.Land, top, aim, edge, 1f); body.PoseAt(.3f);
+                    float bodyT = .3f;
+                    void Sample(bool busy, float time, bool idle, string what, float dt = .25f)
+                    {
+                        bodyT += dt; body.act = idle ? Act.Idle : Act.Deal;
+                        body.Table("barbut", busy, time, TableThrow.Land, top, aim, edge, 1f); body.PoseAt(bodyT);
+                        StickChecks(body, head, edge, top, $"{figure} {scale} {what}");
+                        float mr = EdgeMargin(body, elR, .26f, edge), ml = EdgeMargin(body, elL, .26f, edge);
+                        if (!float.IsNaN(mr)) Assert.GreaterOrEqual(mr, -.002f, $"{figure} {scale} {what} sağ ön kol korkuluğun üstünde");
+                        if (!float.IsNaN(ml)) Assert.GreaterOrEqual(ml, -.002f, $"{figure} {scale} {what} sol ön kol korkuluğun üstünde");
+                        Assert.GreaterOrEqual(head.position.y - PalmOf(elR).y, .12f - .002f, $"{figure} {scale} {what} sağ el başın altında");
+                    }
+                    Sample(true, .2f, false, "süpürür"); Sample(true, .7f, false, "süpürür orta"); Sample(true, 1.2f, false, "süpürür son");
+                    Sample(false, 1.45f, false, "gösterir"); Sample(false, 1.7f, false, "gösterir orta"); Sample(false, 1.83f, false, "geri çeker");
+                    Sample(false, 2.2f, false, "dinlenir"); Sample(false, 2.8f, false, "el arası");
+                    for (int i = 0; i < 8; i++) Sample(false, 0f, true, "boşta" + i, 1.3f);
+                }
+        }
+
+        [Test]
+        public void HandReach_taking_right_hand_leaves_barbut_stick_in_left_hand()
+        {
+            const float top = .66f, edge = .8325f;
+            var a = new GameObject("ReachBarbutDealer").AddComponent<Agent>(); a.transform.SetParent(crowd.transform);
+            a.Init(Role.Dealer, Vector2.zero, true); a.transform.localScale = Vector3.one; a.body.act = Act.Deal;
+            var aim = new Vector3(0f, top + .03f, .86f);
+            var target = a.transform.position + a.transform.forward * .25f + Vector3.up * (top + .06f);
+            HandReach h = null; bool took = false;
+            var elL = a.transform.Find("Rig/Hips/Torso/ShL/ElL");
+            // El aralarında: HandReach sağ eli fişe alınca sopa sol elde dik durur, kaybolmaz.
+            for (int i = 0; i < 30; i++)
+            {
+                a.body.Table("barbut", false, 2.5f, TableThrow.Land, top, aim, edge, 1f);
+                a.body.PoseAt(2.5f + i * .02f);
+                h = HandReach.To(a, target); took |= h.enabled; h.Step(.02f);
+            }
+            Assert.IsTrue(took && h.enabled, "HandReach sağ eli aldı");
+            var stick = a.transform.Find("Stick");
+            Assert.IsTrue(a.body.StickShown, "sopa kaybolmaz, sol elde durur"); Assert.AreEqual(HandShape.Fist, a.body.handL, "sol el sopayı tutar");
+            Assert.Less((stick.position - HandAt(elL)).magnitude, .03f, "sopa sol avuçta kalır");
+
+            // Zar atılırken de sağ el HandReach'te olsa sopa sol elde süpürmeye devam eder.
+            for (int i = 0; i < 24; i++)
+            {
+                a.body.Table("barbut", true, .7f, TableThrow.Land, top, aim, edge, 1f);
+                a.body.PoseAt(.7f + i * .02f);
+                h = HandReach.To(a, target); h.Step(.02f);
+            }
+            Assert.IsTrue(a.body.StickShown, "süpürürken sopa elde"); Assert.AreEqual(HandShape.Fist, a.body.handL, "süpürürken sol el sopada");
+            Assert.That(a.body.StickTip.y - top, Is.InRange(0f, .06f), "süpürürken uç masa yüzünde");
+        }
+
+        [Test]
+        public void Barbut_real_flow_releases_hand_reach_between_hands_and_keeps_stick_away_from_head()
+        {
+            const float top = .66f; float edge = PersonBody.EdgeHeight("barbut"); const float dt = .02f;
+            var item = new GameObject("barbut").AddComponent<PlacedItem>(); item.transform.SetParent(world.transform);
+            var d = Catalog.Get("barbut").NewData(); d.id = 7; item.Set(d, Vector3.zero, Quaternion.identity, false);
+            var seat = item.seats.First(s => s.spec.kind == SeatKind.Dealer);
+            var a = new GameObject("Dealer").AddComponent<Agent>(); a.transform.SetParent(crowd.transform);
+            a.Init(Role.Dealer, Vector2.zero, true); a.transform.localScale = Vector3.one; a.StartAt(seat); a.body.act = Act.Deal;
+            var bets = item.Bets; Assert.IsNotNull(bets, "barbut masası fişleri");
+            var hands = typeof(PlacedItem).GetMethod("Hands", BindingFlags.Instance | BindingFlags.NonPublic); Assert.IsNotNull(hands);
+            var taken = new bool[bets.Count];
+            var head = a.transform.Find("Rig/Hips/Torso/Head");
+            var elR = a.transform.Find("Rig/Hips/Torso/ShR/ElR");
+            float time = 0f, minHead = float.MaxValue; HandReach hr = null; bool reached = false; Transform stick = null;
+            void Frame(int n = 1)
+            {
+                for (int i = 0; i < n; i++)
+                {
+                    time += dt; bets.Step(dt, taken); hands.Invoke(item, null); a.body.PoseAt(time);
+                    hr = a.GetComponent<HandReach>(); if (hr) { hr.Step(dt); reached |= hr.Reaching; }
+                    Assert.IsTrue(a.body.StickShown, $"sopa görünür {time:F2}");
+                    stick = a.transform.Find("Stick"); Assert.IsNotNull(stick, $"sopa modeli {time:F2}");
+                    Vector3 baseAt = stick.position, tip = a.body.StickTip;
+                    float gap = SegDistance(baseAt, tip, HeadCenter(a.body, head));
+                    minHead = Mathf.Min(minHead, gap);
+                    Assert.GreaterOrEqual(gap, .14f, $"sopa baş merkezine 14 cm'den yakın {time:F2} ({gap:F3})");
+                    Assert.GreaterOrEqual(SegDistance(baseAt, tip, head.position), .14f, $"sopa baş eklemine yakın {time:F2}");
+                }
+            }
+            Frame(20); // el arası, oyuncu yokken: sopa sağ elde, ucu dışa-yukarı eğik
+            Assert.IsTrue(hr == null || !hr.Reaching, "el arasında HandReach uzanmıyor");
+            Assert.AreEqual(HandShape.Fist, a.body.handR, "el arasında sopa sağ elde");
+            Assert.Less((stick.position - HandAt(elR)).magnitude, .03f, "sopa sağ avuçta");
+            Vector3 p0 = a.transform.InverseTransformPoint(HandAt(elR)), t0 = a.transform.InverseTransformPoint(a.body.StickTip);
+            Assert.Greater(t0.x, p0.x + .15f, "boşta sopa ucu dışa eğik"); Assert.Greater(t0.y, p0.y + .20f, "boşta sopa ucu yukarı eğik");
+
+            taken[0] = true; Frame(3);
+            Assert.IsFalse(bets.InHand(0), "oyuncu oturdu, el daha başlamadı");
+            Assert.IsFalse(bets.DealerReach, "boş masada krupiyenin eli uzanmaz");
+            bets.Played(0, 9); // yeni el: kasa kazandı, oyuncu kaybetti → bahis kasaya çekilir
+            bool sawBusy = false, sawResult = false, sawCollect = false;
+            for (int i = 0; i < 160; i++)
+            {
+                bool reaching = hr && hr.Reaching; Frame();
+                if (bets.HandPlaying && bets.HandTime > TableThrow.Push + .1f && bets.HandTime < TableThrow.Land)
+                {
+                    sawBusy = true;
+                    Assert.IsFalse(hr && hr.Reaching, "zar atılırken krupiyenin eli zara gitmez");
+                    Assert.AreEqual(HandShape.Fist, a.body.handL, "süpürürken sopa sol elde");
+                }
+                if (bets.HandPlaying && bets.HandTime >= TableThrow.Land && bets.HandTime < TableThrow.Seconds)
+                {
+                    sawResult = true; Assert.AreEqual(HandShape.Flat, a.body.handR, "sonucu açık elle gösterir");
+                }
+                if (!bets.HandPlaying && bets.DealerReach) // toplama penceresi: el fişlere gider, sopa sol elde dışa eğik
+                {
+                    Assert.IsNotNull(hr, "fiş toplarken HandReach var"); Assert.IsTrue(hr.Reaching, "fiş toplarken el gerçekten uzanıyor");
+                    if (reaching) { sawCollect = true; Assert.AreEqual(HandShape.Fist, a.body.handL, "fiş toplarken sopa sol elde"); }
+                }
+            }
+            Assert.IsTrue(sawBusy, "zar atışı görüldü"); Assert.IsTrue(sawResult, "sonuç gösterildi"); Assert.IsTrue(sawCollect, "fiş toplama görüldü");
+            Frame(30); // el arası (tur dinlenmesi)
+            Assert.IsFalse(bets.DealerReach, "el arasında krupiyenin uzanacak işi yok");
+            Assert.IsFalse(hr && hr.Reaching, "el arasında HandReach bırakmış");
+            Assert.AreEqual(HandShape.Fist, a.body.handR, "el arasında sopa yine sağ elde");
+            Assert.IsTrue(a.body.StickShown, "el arasında sopa görünür");
+            Assert.Less((stick.position - HandAt(elR)).magnitude, .04f, "sopa sağ avuçta");
+            Vector3 lp = a.transform.InverseTransformPoint(HandAt(elR)), lt = a.transform.InverseTransformPoint(a.body.StickTip);
+            Assert.Greater(lt.x, lp.x + .15f, "el arasında sopa ucu dışa eğik"); Assert.Greater(lt.y, lp.y + .20f, "el arasında sopa ucu yukarı eğik");
+            Assert.GreaterOrEqual(minHead, .14f, "bütün akışta sopa baş merkezine 14 cm'den uzak");
+            Assert.IsTrue(reached, "HandReach gerçekten uzandı");
+        }
     }
 }

@@ -34,6 +34,7 @@ namespace Casino
             shownL = l == HandShape.Fist; shownR = r == HandShape.Fist;
             ShowHand(true, l); ShowHand(false, r);
             if ((shownL != oldL || shownR != oldR) && drawnSkin) drawnSkin.sharedMesh = figure.Face(shownFace, shownL, shownR);
+            GlPlaceGuestPhone();
         }
 
         /// Hangi elin hangi biçimde olacağı: işe (act) ve kısa harekete (gesture) göre.

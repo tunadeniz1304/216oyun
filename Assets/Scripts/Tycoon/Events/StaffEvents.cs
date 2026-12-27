@@ -53,6 +53,15 @@ namespace Casino.Tycoon
 
         public override int Order => 30;
 
+        public override void Dev(DevMenu m) => m.Button("Fire a worker, open 8.3", () =>
+        {
+            if (Staff == null) return;
+            Staff.Fire(Staff.ForceHire(Role.Waiter));
+            if (!Staff.All.Any(w => w.Role == Role.Dealer && !w.apprentice && w.skill >= RivalNumbers.PoachSkill))
+                Staff.AddSkill(Staff.ForceHire(Role.Dealer), StaffTuning.MaxLevel);
+            G.Find<Events>()?.Open("8.3");
+        });
+
         public bool HasParts => G.Night < Data.partsUntil;
         public void GiveParts() => Data.partsUntil = StaffEventTuning.Until(G, StaffEventTuning.PartsNights);
 
@@ -209,8 +218,9 @@ namespace Casino.Tycoon
                 {
                     G.Add(Stat.Cash, taken, "Recovered cash");
                     G.Add(Stat.Heat, StaffEventTuning.TapeHeat, "Police saw the tape");
+                    Staff.Remove(who);
                 }
-                Staff.Fire(who);
+                else Staff.Fire(who);
             }
             return Outcome.Done;
         }
@@ -279,6 +289,7 @@ namespace Casino.Tycoon
         /// "warn": krupiye gücenmiş olarak kalır, yine yapabilir.
         public override Outcome Choose(string key)
         {
+            if (G.Find<Guests>() is { } guests) guests.Ban(guests.NameOf(friend.no));
             Sim.SendAway(friend);
             if (key == "both")
             {

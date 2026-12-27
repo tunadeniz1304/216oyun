@@ -103,7 +103,7 @@ namespace Casino.Tests
         [Test] public void The_shop_uses_the_table()
         {
             var shop = new Shop(); var g = Make.Day(shop, new ItemShop());
-            foreach (var r in ItemStats.All) { var def = Catalog.Get(r.key); Assert.AreEqual(ItemStats.Price(def.NewData()), Economy.Price(def.NewData()), r.key); Assert.AreEqual(r.venue > 0, GameMode.InShop(def), r.key); Assert.AreEqual(r.venue > 1, GameMode.Locked(def), r.key); }
+            foreach (var r in ItemStats.All) { var def = Catalog.Get(r.key); Assert.AreEqual(ItemStats.Price(def.NewData()), Economy.Price(def.NewData()), r.key); Assert.AreEqual(r.venue > 0 && !ItemShop.Removed(r.key), GameMode.InShop(def), r.key); Assert.AreEqual(r.venue > 1, GameMode.Locked(def), r.key); }
             var d = D("aircon"); d.id = 1; d.len = .8f; g.Venue.hall.items.Add(d); shop.Settle(); Assert.AreEqual(1500 - ItemStats.Price(d), g.Cash); Assert.AreEqual(700, ItemStats.Price(d));
         }
         [Test] public void The_back_room_sells_two_games_and_what_can_break_there()
