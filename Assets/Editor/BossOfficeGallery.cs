@@ -21,7 +21,7 @@ namespace Casino.EditorTools
 
         static void Close() { while (E.Card != null) { if (E.Card.result == null && !E.Card.stuck) E.Card.result = "x"; E.Continue(); } }
 
-        static void Look(Vector2 at) { IsoCamera.I.target = new Vector3(at.x, 0, at.y); IsoCamera.I.size = 3.2f; }
+        static void Look(Vector2 at) { IsoCamera.I.target = new Vector3(at.x + 1.1f, 0, at.y - 1.1f); IsoCamera.I.size = 4.2f; } // oda alt menünün üstünde kalsın
 
         static IEnumerator Walk()
         {
@@ -42,7 +42,7 @@ namespace Casino.EditorTools
                 foreach (var w in staff.All.Where(w => w.Role == Role.Manager).ToArray()) staff.Fire(w);
                 Close(); yield return 30;
                 if (Rooms.Area(RoomKind.Office) is not { } area) { Check(false, "oda yok"); break; }
-                Look(area.center); yield return 60;
+                Look(area.center); yield return 400; // hedef yazısı kaybolsun
                 Shot($"845/empty_{tier}"); yield return 3;
 
                 var boss = staff.ForceHire(Role.Manager); StaffFloor.Sync(true);
@@ -56,7 +56,7 @@ namespace Casino.EditorTools
                 Click(MenuButton("Rooms")); yield return 10;
                 var name = Root.Query<Label>(className: "rooms-name").ToList().Find(l => l.text == "Boss's office");
                 Check(name != null, "oda kartı yok");
-                name?.GetFirstAncestorOfType<ScrollView>()?.ScrollTo(name); yield return 10;
+                if (name?.GetFirstAncestorOfType<ScrollView>() is { } list) list.scrollOffset = new Vector2(0, 99999); yield return 10; // son kart: müdür odası
                 Check(Says("15 more seconds"), "kartta süre yazmıyor");
                 Shot($"845/panel_{tier}"); yield return 3;
                 TycoonHud.I.CloseWindow(); Close(); yield return 5;

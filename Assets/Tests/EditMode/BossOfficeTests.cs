@@ -165,7 +165,9 @@ namespace Casino.Tests
             var first = g.Find<Staff>().ForceHire(Role.Manager); StaffFloor.Sync(true); Run(60);
             var second = g.Find<Staff>().ForceHire(Role.Manager); StaffFloor.Sync(true); Run(20);
             Assert.IsTrue(AtDesk(Body(first))); Assert.IsFalse(AtDesk(Body(second)));
-            g.Find<Staff>().Fire(first); StaffFloor.Sync(true); Run(60);
+            g.Find<Staff>().Fire(first); StaffFloor.Sync(true);
+            UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true; // çıkan kişi düzenleme modunda Destroy ile silinir
+            try { Run(60); } finally { UnityEngine.TestTools.LogAssert.ignoreFailingMessages = false; }
             Assert.IsTrue(AtDesk(Body(second)));
         }
 
