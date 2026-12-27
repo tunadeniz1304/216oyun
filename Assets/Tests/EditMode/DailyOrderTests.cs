@@ -186,7 +186,7 @@ namespace Casino.Tests
             Start();
             Accept(Kind.Profit, 40);
             g.Add(Stat.Cash, 23, "Drinks");
-            Assert.AreEqual("23 / 40", order.Progress);
+            Assert.AreEqual("$23 / $40", order.Progress);
             g.CloseEarly();
             Assert.IsEmpty(g.Report.good);
             Assert.AreEqual(23, g.Report.Profit);

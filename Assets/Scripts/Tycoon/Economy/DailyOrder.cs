@@ -35,6 +35,7 @@ namespace Casino.Tycoon
         NightSim Sim => G.Find<NightShift>()?.Sim;
         int fights;
         bool Clean => Data.kind is Kind.NoFight or Kind.AllPaid;
+        bool Money => Data.kind is Kind.Drinks or Kind.Profit or Kind.Bets;
         int Cash => G.Venue.tier switch { 1 => 50, 2 => 220, _ => 900 };
         public string Reward => Clean ? "Reputation +1" : Lang.Money(Cash);
         public bool Visible => Data.kind != Kind.None && !Data.paid && Data.choice != Choice.Refused &&
@@ -77,6 +78,62 @@ namespace Casino.Tycoon
             return Mathf.RoundToInt(last * 1.1f / step) * step;
         }
 
+        // Bu gecenin masaları ve misafirleri ne kadar bahis kaldırabilir? Teklif öncesi üst sınır.
+        public static int BetCapacity(NightPlan plan)
+        {
+            if (plan == null || plan.tables == null || plan.guests + plan.vips <= 0) return 0;
+            float pocket = NightNumbers.Pocket(plan.tier, plan.trust);
+            float Budget(GuestRow row) => (row.minBudget + row.maxBudget) * .5f * row.risk * pocket;
+            float all = 0, weighted = 0;
+            foreach (var row in NightNumbers.Types)
+            {
+                float w = NightNumbers.Share(row, plan.tier) * (plan.pull != null && plan.pull.TryGetValue(row.kind, out var k) ? k : 1f);
+                all += w; weighted += w * Budget(row);
+            }
+            if (all <= 0)
+            {
+                all = 0; weighted = 0;
+                foreach (var row in NightNumbers.Types)
+                {
+                    float w = NightNumbers.Share(row, plan.tier);
+                    all += w; weighted += w * Budget(row);
+                }
+            }
+            float regBudget = all > 0 ? weighted / all : 0;
+            var gambler = NightNumbers.Of(GuestType.Gambler);
+            float vipBudget = Budget(gambler) * NightNumbers.VipPocket;
+            float activeSeatSec = Math.Max(0f, Tuning.NightLength - NightNumbers.WalkTime);
+            float guestPlaySec = (NightNumbers.StayMin + NightNumbers.StayMax) * .5f;
+            float vipSeatSec = 0, vipRateWeighted = 0, regSeatSec = 0, regRateWeighted = 0;
+            foreach (var t in plan.tables)
+            {
+                if (!t.open || t.seats <= 0) continue;
+                var game = HouseEdge.Of(t.type);
+                if (game == null || game.pace <= 0) continue;
+                float sec = t.seats * activeSeatSec;
+                float betPerSec = Math.Max(2f, (t.vip ? vipBudget : regBudget) * game.stake) * t.Speed / game.pace;
+                if (t.vip)
+                {
+                    if (plan.vips <= 0) continue;
+                    vipSeatSec += sec;
+                    vipRateWeighted += sec * betPerSec;
+                }
+                else
+                {
+                    regSeatSec += sec;
+                    regRateWeighted += sec * betPerSec;
+                }
+            }
+            float total = 0;
+            if (vipSeatSec > 0) total += Math.Min(vipSeatSec, plan.vips * guestPlaySec) * (vipRateWeighted / vipSeatSec);
+            if (regSeatSec > 0)
+            {
+                int regGuests = vipSeatSec > 0 ? plan.guests : plan.guests + plan.vips;
+                if (regGuests > 0) total += Math.Min(regSeatSec, regGuests * guestPlaySec) * (regRateWeighted / regSeatSec);
+            }
+            return Mathf.FloorToInt(total);
+        }
+
         void Offer(bool dev)
         {
             var previous = Data.kind;
@@ -110,7 +167,9 @@ namespace Casino.Tycoon
                     Add(Kind.GameHands, Target(Median(game.Select(c => c.n))), game.Key);
                 }
                 Add(Kind.Hands, Goal(n => n.hands));
-                Add(Kind.Bets, Goal(n => n.bets));
+                int betGoal = Goal(n => n.bets);
+                int betCap = BetCapacity(plan);
+                if (betCap > 0 && betGoal <= betCap) Add(Kind.Bets, betGoal);
                 if (plan.bar) Add(Kind.Drinks, Goal(n => n.drinks));
                 Add(Kind.Guests, Math.Min(Goal(n => n.guests), guests));
                 Add(Kind.Profit, Goal(n => n.profit));
@@ -137,7 +196,7 @@ namespace Casino.Tycoon
             Kind.Drinks => $"Earn {Lang.Money(Data.target)} at the bar.",
             Kind.Guests => Data.target == 1 ? "Welcome 1 guest." : $"Welcome {Data.target} guests.",
             Kind.Profit => $"Make {Lang.Money(Data.target)} profit.",
-            Kind.Bets => $"Take {Lang.Money(Data.target)} in bets.",
+            Kind.Bets => $"Reach {Lang.Money(Data.target)} in bets placed.",
             Kind.Satisfaction => $"Reach {Data.target}% satisfaction.",
             Kind.NoFight => "Keep the night free of fights.",
             Kind.AllPaid => "Pay every win tonight.",
@@ -163,7 +222,9 @@ namespace Casino.Tycoon
             };
         }
 
-        public string Progress => Clean ? (Value() == 1 ? "On track" : G.Phase == Phase.Day ? "Tonight" : "Missed") : $"{Value()} / {Data.target}";
+        public string Progress => Clean
+            ? (Value() == 1 ? "On track" : G.Phase == Phase.Day ? "Tonight" : "Missed")
+            : Money ? $"{Lang.Money(Value())} / {Lang.Money(Data.target)}" : $"{Value()} / {Data.target}";
 
         public override void NightEnd(NightReport report)
         {
@@ -205,7 +266,9 @@ namespace Casino.Tycoon
         public override void Dev(DevMenu m)
         {
             m.Row("Today", () => Sentence);
+            m.Row("Bet capacity", () => G.Venue == null ? "-" : Lang.Money(BetCapacity(G.Find<NightShift>()?.Plan())));
             m.Button("New daily order", () => { if (G.Phase == Phase.Day) Offer(true); });
+            m.Button("Bet daily order", () => { if (G.Phase != Phase.Day || G.Venue == null) return; int cap = BetCapacity(G.Find<NightShift>()?.Plan()); if (cap <= 0) { if (Hud.I) Hud.I.Toast("No open tables"); return; } Data.kind = Kind.Bets; Data.game = null; Data.target = Target(Math.Max(50, cap / 2)); Data.choice = Choice.Pending; Data.paid = Data.forced = false; });
             m.Button("Finish daily order", () =>
             {
                 if (Data.kind == Kind.None || Data.paid) return;

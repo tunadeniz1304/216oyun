@@ -20,7 +20,7 @@ namespace Casino.Tycoon
         /// Panelde "Happy" yazan müşteri (GuestPanel.MoodWord) şikâyet etmez.
         public const float Happy = 60;
 
-        /// En etkilisi başta. Keyfi kaçmış müşteride önce kaçıranlar gelir. comfort: gecenin konforu (NightPlan.comfort).
+        /// En etkilisi başta. Keyfi kaçmış müşteride önce kaçıranlar gelir. comfort: gecenin konforu (NightPlan.FeltComfort).
         public static List<GuestReason> Of(Guest g, float comfort)
         {
             var all = new List<GuestReason>();
@@ -33,7 +33,7 @@ namespace Casino.Tycoon
             if (g.why == Leave.NotPaid) all.Add(new GuestReason("You did not pay their win", NightNumbers.MoodNotPaid - NightNumbers.MoodStart, "You did not pay my win"));
             else if (g.why == Leave.NoSeat) all.Add(new GuestReason("No free seat", NightNumbers.MoodNoSeat - NightNumbers.MoodStart, "I found no free seat"));
 
-            float room = Math.Min(comfort * NightNumbers.ComfortPerPoint, NightNumbers.ComfortMost);
+            float room = comfort * NightNumbers.ComfortPerPoint;
             float table = (g.table?.near ?? 0) + (Loves(g) ? NightNumbers.LikedMood : 0);
             Add("Fair house edge", "House edge feels high", g.edgeMood, "The house edge is too high");
             Add("Comfortable room", "Uncomfortable room", room, "This room is not comfortable");
@@ -71,11 +71,11 @@ namespace Casino.Tycoon
         public override int Order => 50;
 
         NightSim Sim => G.Find<NightShift>()?.Sim;
-        public override void NightEnd(NightReport report) { if (Sim is { } s) report.heard = GuestMind.Heard(s.Guests, s.Plan.comfort); }
+        public override void NightEnd(NightReport report) { if (Sim is { } s) report.heard = GuestMind.Heard(s.Guests, s.Plan.FeltComfort); }
 
         public override void Dev(DevMenu m)
         {
-            m.Row("Heard at the door", () => Sim is { } s && GuestMind.Heard(s.Guests, s.Plan.comfort) is { Count: > 0 } all ? string.Join(", ", all.Select(h => $"{h.text} x{h.count}")) : "-");
+            m.Row("Heard at the door", () => Sim is { } s && GuestMind.Heard(s.Guests, s.Plan.FeltComfort) is { Count: > 0 } all ? string.Join(", ", all.Select(h => $"{h.text} x{h.count}")) : "-");
             m.Button("Guests find the edge too high", () => { if (Sim is { } s) foreach (var t in s.Plan.tables) t.edge = .3f; }); // oynadıkça keyifleri kaçar
         }
     }

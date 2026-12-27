@@ -66,7 +66,7 @@ namespace Casino.Tests
             Open(); Room(RoomKind.Bar); Room(RoomKind.Toilet);
             float before = g.Value(Mod.DrinkIncome);
             Shop.BuyStep(RoomKind.Bar); Shop.BuyStep(RoomKind.Bar);
-            Assert.AreEqual(before * 1.15f * 1.15f, g.Value(Mod.DrinkIncome), .001f); Assert.AreEqual(2, Rooms.StepComfort);
+            Assert.AreEqual(before * 1.2f * 1.2f, g.Value(Mod.DrinkIncome), .001f); Assert.AreEqual(2, Rooms.StepComfort);
             Shop.PressStep(RoomKind.Toilet); Shop.Press(Parcel.Deeper); Assert.IsFalse(Shop.AskedStep(RoomKind.Toilet));
         }
 

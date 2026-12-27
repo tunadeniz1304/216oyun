@@ -89,15 +89,39 @@ namespace Casino
         {
             if (!I) return false; float now = Time.unscaledTime; if (I.free > now || I.next.GetValueOrDefault(k) > now || I.Voice() is not { } voice) return false; return Begin(k, at, loud, exact ? pitch : pitch * Random.Range(.94f, 1.06f), voice);
         }
-        readonly AudioSource[] hands = new AudioSource[6]; readonly Dictionary<string, float> struck = new();
+        readonly AudioSource[] hands = new AudioSource[NowChannels]; readonly Dictionary<string, float> struck = new();
+        readonly float[] handEnd = new float[NowChannels]; float nowFree;
+        /// Aynı anda en çok bu kadar anlık ses çalar.
+        public const int NowChannels = 3;
+        /// Farklı anlık sesler arasında en az bu kadar genel nefes var.
+        public const float NowBreath = .06f;
+        /// Testler saati kendisi ilerletir.
+        internal static System.Func<float> Clock = () => Time.unscaledTime;
+        internal static void ResetNow()
+        {
+            if (!I) return;
+            I.nowFree = 0; I.struck.Clear(); System.Array.Clear(I.handEnd, 0, I.handEnd.Length);
+        }
         /// Aynı anlık ses en az bu kadar arayla çalar: hızlı dağıtılan kartlar tek hışırtıya dönmesin.
         const float Strike = .05f;
         /// Görünen hareketle aynı anda çalan ses (#695): kart, zar, shaker. Sıra beklemez, sıra da bekletmez; kendi hoparlörleri vardır. Duyulmadıysa false.
         public static bool Now(string k, Vector3 at, float loud, float pitch = 1)
         {
-            if (!I || I.Clip(k) is not { } c) return false; float now = Time.unscaledTime; loud *= Near(at) * (I.ducked > now ? .3f : 1); if (loud < .02f || now - I.struck.GetValueOrDefault(k, -1) < Strike) return false;
-            AudioSource s = null; foreach (var h in I.hands) if (!h.isPlaying) { s = h; break; } if (!s) return false;
-            I.struck[k] = now; Heard?.Invoke(k); if (Muted) return true; s.pitch = pitch * Random.Range(.95f, 1.05f); s.clip = c; s.volume = loud * Level(PartOf(k)); s.Play(); return true;
+            if (!I || I.Clip(k) is not { } c) return false;
+            float now = Clock();
+            loud *= Near(at) * (I.ducked > now ? .3f : 1);
+            if (loud < .02f || now < I.nowFree || now - I.struck.GetValueOrDefault(k, float.NegativeInfinity) < Strike) return false;
+            int slot = -1;
+            for (int i = 0; i < I.hands.Length; i++)
+                if (!I.hands[i].isPlaying && now >= I.handEnd[i]) { slot = i; break; }
+            if (slot < 0) return false;
+            float actualPitch = pitch * Random.Range(.95f, 1.05f);
+            I.struck[k] = now;
+            I.nowFree = now + NowBreath;
+            I.handEnd[slot] = now + c.length / Mathf.Max(.25f, actualPitch);
+            Heard?.Invoke(k);
+            if (Muted) return true;
+            var s = I.hands[slot]; s.pitch = actualPitch; s.clip = c; s.volume = loud * Level(PartOf(k)); s.Play(); return true;
         }
         /// Boşta duran hoparlör; hepsi çalıyorsa null.
         AudioSource Voice() { foreach (var s in places) if (!s.isPlaying) return s; return null; }
