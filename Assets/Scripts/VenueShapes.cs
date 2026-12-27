@@ -100,6 +100,8 @@ namespace Casino
 
         public static void Chandelier(Shape s)
         {
+            // Ekip kararı (#733): House Edge'de tavan avizeleri tamamen kaldırıldı; eski modlar korunur.
+            if (GameMode.HouseEdge) { s.Foot(1.14f, 1.14f); s.o.nav = new(); s.o.height = 0; return; }
             var k = s.k; float y = s.L; Pal g = s.B;
             k.Lathe(new[] { P(0, 2.97f), P(.04f, 2.97f), P(.13f, 3.02f), P(.14f, 3.05f), P(0, 3.05f) }, 20, g); k.Rod(V(0, y + .68f, 0), V(0, 3f, 0), .012f, g, 6); for (float q = y + .76f; q < 2.94f; q += .1f) k.Ellipsoid(V(0, q, 0), V(.024f, .04f, .024f), g, 8, 6);
             k.Lathe(new[] { P(0, y), P(.03f, y + .012f), P(.042f, y + .045f), P(.02f, y + .08f), P(.05f, y + .1f), P(.14f, y + .15f), P(.15f, y + .18f), P(.05f, y + .22f), P(.032f, y + .28f), P(.058f, y + .35f), P(.032f, y + .42f), P(.095f, y + .47f), P(.1f, y + .5f), P(.032f, y + .55f), P(.02f, y + .68f), P(0, y + .68f) }, 20, g, 1, 1, 60);

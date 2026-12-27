@@ -323,7 +323,7 @@ namespace Casino.Tests
             g.SkipNight(); g.NextDay();
             foreach (var r in ItemStats.All)
             {
-                Assert.AreEqual(r.venue > 0, GameMode.InShop(D(r.key)), r.key);
+                Assert.AreEqual(r.venue > 0 && !ItemShop.Removed(r.key), GameMode.InShop(D(r.key)), r.key);
                 Assert.IsNull(FirstNight.WhyNot(null, D(r.key).NewData()), r.key);
             }
             Assert.IsTrue(Buy("chair"));
