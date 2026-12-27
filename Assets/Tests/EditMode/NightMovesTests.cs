@@ -198,13 +198,13 @@ namespace Casino.Tests
             Assert.AreEqual(1, poster.Strength(Poster.Two));
             Night(Poster.Two);
             Assert.AreEqual(Poster.None, poster.Data.tonight, "her sabah boş başlar");
-            Assert.AreEqual(PosterNumbers.Half, poster.Strength(Poster.Two));
+            Assert.AreEqual(PosterNumbers.Quarter, poster.Strength(Poster.Two));
             Assert.AreEqual(1, poster.Strength(Poster.High));
             float comfort = g.Value(Mod.Comfort);
             Assert.IsTrue(poster.Pick(Poster.Two));
             Assert.AreEqual(comfort, g.Value(Mod.Comfort), .001f, "ikinci gecede kesirli konfor yok");
-            Assert.AreEqual(.8f, g.Value(Mod.DrinkIncome), .001f);
-            StringAssert.Contains("Drink income x0.8", poster.Tags(Poster.Two));
+            Assert.AreEqual(.9f, g.Value(Mod.DrinkIncome), .001f);
+            StringAssert.Contains("Drink income x0.9", poster.Tags(Poster.Two));
             StringAssert.DoesNotContain("Comfort", poster.Tags(Poster.Two));
             g.SkipNight();
             g.NextDay();

@@ -6,7 +6,7 @@ namespace Casino.Tycoon
     /// Kısa efektin çeşidi: büyük kazanç, sevinen misafir, toplanan çöp, tamir, yeni eşya, eğitim, yeni oda.
     public enum Spark { Win, Star, Clean, Repair, Buy, Level, Room }
 
-    /// Salonda kısa süre uçan parçalar ve altlarındaki ışık (#509, #694). Büyük kazançta altınlar fışkırıp düşer; öbür işlerin parçası, hareketi ve rengi ayrıdır.
+    /// Salonda kısa süre uçan parçalar ve altlarındaki ışık (#509, #694). Büyük kazançta altınlar fışkırıp düşer, masanın ışığını WinGlow yakar (#819); öbür işlerin parçası, hareketi ve rengi ayrıdır.
     /// Hepsi tek havuzdadır: ekranda aynı anda en çok Limit parça uçar, fazlası yalnız ışığını gösterir.
     /// Bittikçe yeniden kullanılır; ışık kaynağı ve gölge yoktur, dolu salonu yavaşlatmaz.
     public class WinSpark : MonoBehaviour
@@ -20,7 +20,7 @@ namespace Casino.Tycoon
         class Look { public int pieces; public float seconds = 1.1f, up, pull, far, glow = .1f; public Color light; }
         static readonly Dictionary<Spark, Look> looks = new()
         {
-            [Spark.Win] = new() { pieces = 10, seconds = Seconds, up = 3.3f, pull = 3.3f, far = .45f, glow = .15f, light = new Color(1, .72f, .24f) },
+            [Spark.Win] = new() { pieces = 10, seconds = Seconds, up = 3.3f, pull = 3.3f, far = .45f, glow = 0, light = new Color(1, .72f, .24f) },
             [Spark.Star] = new() { pieces = 3, up = .9f, pull = .3f, far = .3f, glow = 0, light = new Color(1, .85f, .4f) },
             [Spark.Clean] = new() { pieces = 5, seconds = .9f, up = .7f, pull = .4f, far = .7f, light = new Color(.55f, .85f, 1) },
             [Spark.Repair] = new() { pieces = 6, seconds = .8f, up = 2.2f, pull = 3.2f, far = .8f, light = new Color(1, .6f, .25f) },
@@ -59,7 +59,7 @@ namespace Casino.Tycoon
             free.wide = wide; free.Begin(at);
             return free;
         }
-        public static void HideAll() { foreach (var s in pool) if (s) { s.t = float.MaxValue; s.gameObject.SetActive(false); } }
+        public static void HideAll() { WinGlow.Hide(); foreach (var s in pool) if (s) { s.t = float.MaxValue; s.gameObject.SetActive(false); } }
 
         // ---------- modeller ----------
         static (Mesh, int[]) Piece(Spark kind)

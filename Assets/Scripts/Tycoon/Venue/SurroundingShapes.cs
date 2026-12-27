@@ -415,7 +415,7 @@ namespace Casino.Tycoon
             }
         }
 
-        static void House(Site s, int wall, MeshKit k, Vector3 at, float w, float d, int floors, Pal wallPal, Pal cloth, System.Random dice)
+        internal static void House(Site s, int wall, MeshKit k, Vector3 at, float w, float d, int floors, Pal wallPal, Pal cloth, System.Random dice)
         {
             const float shop = 2.7f, floor = 2.1f; float h = shop + floors * floor - .3f, z = -d / 2;
             k.Push(at);
@@ -807,7 +807,7 @@ namespace Casino.Tycoon
         }
 
         /// Çarşıda yuvarlak ağaç, sahilde palmiye.
-        static void Green(MeshKit k, Vector3 at, int seed, bool coast)
+        internal static void Green(MeshKit k, Vector3 at, int seed, bool coast)
         {
             if (coast) { Palm(k, at, 3.2f + seed % 3 * .3f, seed * 67); return; }
             k.Push(at, seed * 50);
@@ -940,14 +940,14 @@ namespace Casino.Tycoon
         }
 
         /// Teknenin burnu +z'dedir, y = 0 suyun yüzü. Modeller Blender'da kurulur (Tools/make_harbor_exterior.py): kaptan köşklüsü 4,4 metre, sandal 2,6; boya burada seçilir.
-        static void Boat(MeshKit k, Vector3 at, float yaw, float l, Pal hull, Pal trim, bool cabin)
+        internal static void Boat(MeshKit k, Vector3 at, float yaw, float l, Pal hull, Pal trim, bool cabin)
         {
             k.Push(at, yaw, l / (cabin ? 4.4f : 2.6f));
             Built(k, cabin ? "trawler" : "skiff", hull, trim);
             k.Pop();
         }
         /// Blender modeli; A ve B dışındaki adlar doğrudan Palette rengidir.
-        static void Built(MeshKit k, string model, Pal a = default, Pal b = default) =>
+        internal static void Built(MeshKit k, string model, Pal a = default, Pal b = default) =>
             k.Model(ModelFile.Get(model), n => n == "A" ? a : n == "B" ? b : Enum.Parse<Pal>(n));
 
         /// Martının gövdesi, +z'ye uçar. Kanatları ayrı parçadır (StreetLife çırpar).
@@ -967,7 +967,7 @@ namespace Casino.Tycoon
             k.Box(V(side * .47f, .006f, .01f), V(.12f, .016f, .05f), Pal.Charcoal, .003f);
         }
 
-        static void Crate(MeshKit k, Vector3 at, float yaw, float w)
+        internal static void Crate(MeshKit k, Vector3 at, float yaw, float w)
         {
             k.Push(at, yaw);
             k.Box(V(0, w * .47f, 0), V(w - .05f, w * .94f, w - .05f), Pal.WoodLight, .01f);
@@ -989,7 +989,7 @@ namespace Casino.Tycoon
             k.Tube(pts, .045f, Pal.BeigeDark, 6);
         }
 
-        static void Warehouse(Site s, int wallIdx, MeshKit k, Vector3 at, float yaw, float w, float d, float h, Pal wall)
+        internal static void Warehouse(Site s, int wallIdx, MeshKit k, Vector3 at, float yaw, float w, float d, float h, Pal wall)
         {
             float rise = w * .24f, z = -d / 2;
             k.Push(at, yaw);
@@ -1014,9 +1014,9 @@ namespace Casino.Tycoon
         }
 
         /// Kolu yerel +z'ye uzanır.
-        static void Crane(MeshKit k, Vector3 at, float yaw) { k.Push(at, yaw); Built(k, "crane"); k.Pop(); }
+        internal static void Crane(MeshKit k, Vector3 at, float yaw) { k.Push(at, yaw); Built(k, "crane"); k.Pop(); }
         /// Kapısı yerel -z'de.
-        static void Lighthouse(MeshKit k, Vector3 at, float yaw) { k.Push(at, yaw); Built(k, "lighthouse"); k.Pop(); }
+        internal static void Lighthouse(MeshKit k, Vector3 at, float yaw) { k.Push(at, yaw); Built(k, "lighthouse"); k.Pop(); }
 
         static void Planter(MeshKit k, Vector3 at, int seed)
         {
@@ -1027,7 +1027,7 @@ namespace Casino.Tycoon
             k.Pop();
         }
 
-        static void Bench(MeshKit k, Vector3 at, float yaw)
+        internal static void Bench(MeshKit k, Vector3 at, float yaw)
         {
             k.Push(at, yaw);
             for (int i = 0; i < 3; i++) k.Box(V(0, .44f, (i - 1) * .15f), V(1.6f, .05f, .12f), Pal.WoodLight, .012f);
