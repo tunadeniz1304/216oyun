@@ -170,9 +170,27 @@ namespace Casino
         {
             var info = figure.Hand(false); var hand = PersonHand.Get(figure, HandShape.Flat, false);
             float top = hand ? hand.bounds.max.x : .027f;
-            var wrist = elL.TransformPoint(info.ok ? info.wrist : new Vector3(0, -.15f, 0));
-            tray.position = wrist + elL.lossyScale.x * (TrayHand * new Vector3(top + .001f, -.05f, 0));
-            tray.rotation = transform.rotation;
+            // ShowHand'in eli koyduğu yerin aynısı
+            var at = elL.localToWorldMatrix * Matrix4x4.TRS(info.ok ? info.wrist : new Vector3(0, -.15f, 0), Quaternion.Inverse(elL.rotation) * TrayHand, Vector3.one);
+            tray.position = at.MultiplyPoint3x4(new Vector3(top + .001f, -.05f, 0));
+            tray.rotation = transform.rotation * Quaternion.Euler(0, trayTurn, 0);
+        }
+
+        /// Poz kurulduktan sonra gövde döndüyse tepsi ve eldeki bardak ellerle gelir (Glance).
+        public void CarryTray()
+        {
+            if (!HoldsTray) return;
+            if (handOnL) handGoL.transform.rotation = TrayHand;
+            PlaceTray(); PlaceGlass();
+        }
+
+        /// Sıradaki bardak sağ elin yanına gelsin diye tepsi avuçta yavaşça döner (derece).
+        float trayTurn;
+        void TurnTray(float dt)
+        {
+            if (!HoldsTray) return;
+            int next = lifted; foreach (int i in LiftOrder) if (next < 0 && onTray[i] && onTray[i].activeSelf) next = i;
+            if (next >= 0) trayTurn = Mathf.MoveTowardsAngle(trayTurn, (LiftOrder[0] - next) * GlassStep * Mathf.Rad2Deg, 80 * dt);
         }
 
         bool HoldingGlass(bool left)

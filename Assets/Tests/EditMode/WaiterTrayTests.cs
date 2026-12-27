@@ -61,6 +61,21 @@ namespace Casino.Tests
             }
         }
 
+        /// Birine bakarken gövde döner (Glance): tepsi elin üstünde kalır.
+        [Test] public void The_tray_follows_the_hand_when_the_waiter_looks_aside()
+        {
+            var a = new GameObject("Waiter").AddComponent<Agent>(); a.transform.SetParent(crowd.transform); a.worker = new Worker { role = "Waiter" }; a.Init(Role.Waiter, Vector2.zero, true); a.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity); var b = a.body; b.PoseAt(1);
+            var glance = Glance.At(a, new Vector3(3, 0, .2f), 0, 5, true);
+            for (int i = 0; i < 30; i++)
+            {
+                b.PoseAt(1); glance.Step(.05f); var (through, gap) = Fingers(b);
+                Assert.LessOrEqual(through, .002f, $"{i}: parmak tabağın içinde"); Assert.Less(gap, .012f, $"{i}: tepsi havada");
+                var palm = Part(b, "HandL").TransformPoint(new Vector3(0, -.05f, 0)) - b.transform.Find("Tray").position; palm.y = 0;
+                Assert.Less(palm.magnitude, .02f, $"{i}: tepsi elin yanında kaldı");
+            }
+            Assert.Greater(Mathf.Abs(glance.Yaw), 30);
+        }
+
         [Test] public void The_glass_waits_on_the_tray_until_the_hand_touches_it([Values(0, 1, 2)] int before)
         {
             var guest = Body(Role.Guest, new Vector3(0, 0, .8f), 180); var b = Body(Role.Waiter); const float dt = 1 / 60f, sec = StaffFloor.GiveSeconds;

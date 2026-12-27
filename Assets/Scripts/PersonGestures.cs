@@ -37,11 +37,12 @@ namespace Casino
             tray = Mats.Spawn("Tray", m, s, transform).transform;
             for (int i = 0; i < FullTray; i++)
             {
-                float a = i * 2.1f;
+                float a = i * GlassStep;
                 onTray[i] = Glass(i, tray);
                 onTray[i].transform.localPosition = new Vector3(Sin(a) * .08f, .008f, Cos(a) * .08f);
             }
         }
+        const float GlassStep = 2.1f; // tepsideki bardakların arası (radyan)
         static void Plate(MeshKit k) => k.Lathe(new Vector2[] { new(0, 0), new(.15f, 0), new(.165f, .018f), new(.155f, .018f), new(.145f, .008f), new(0, .008f) }, 22, Pal.Steel);
         static GameObject Glass(int color, Transform parent)
         {
@@ -103,7 +104,7 @@ namespace Casino
         /// Süreleri ilerletir. Oyun dururken çağrılmaz.
         public void Advance(float dt)
         {
-            glassLeft = Max(0, glassLeft - dt); passAt += dt;
+            glassLeft = Max(0, glassLeft - dt); passAt += dt; TurnTray(dt);
             if (gesture == Gesture.None) return;
             gestureAt += dt;
             if (gesture == Gesture.Mix && gestureAt >= ServeAt) { Serve(); return; }
