@@ -29,6 +29,7 @@
 | 15 | İlk giriş sahnesi | Her mekânda birkaç saniye |
 | 16 | Yeni makineler | Roket, mayın, video poker, 27 Aralık'ta plinko duvarı eklendi ([261]) |
 | 17 | Ev avantajı | Masada kural, makinede yüzde |
+| | Oyun sayısı | 10: MASTER'daki 9 oyun ve kumarhaneye özel poker masası (#611) |
 | 19 | Göstergeler | Nakit, itibar, ısı, memnuniyet, müşteri güveni |
 | 20 | Borç | Banka kredisi ve tefeci |
 | 21 | Kaybetme | Atlatılamayan baskın ya da 3 ödenmeyen taksit. Baskın şansa bağlı, ısı yalnız şansı artırır |
@@ -205,6 +206,15 @@ Hiçbir seçenek ötekini her bakımdan geçmesin diye. Sayılar başlangıç ö
 - **9.4 bayram:** prim gecelik maaşların yarısıdır. Reddetmek herkesin sadakatini 1 düşürür; o gece içecek geliri %15 azalır, itibar 2 düşer (#742).
 - **9.1 derbi:** salon ekransız da doluysa ekran satılmaz, nedeni yazar.
 - **2.8 kira:** binanın satılma şansı itibara bağlıdır (50'de %35, 100'de %60), pazarlık hep daha kolaydır.
+
+## Orta ve son oyunun geceleri (#743)
+Sayılar öneridir, oynadıkça değişebilir.
+- **Yeni sabit geceler:** 20 ve 45 küçük bayram, 24 kulüpte ünlü konuk, 42 kumarhanede iki kat iddia, 50 rakibin gösterisi. Böylece kulüpte ve kumarhanede iki sabit gecenin arası yedi geceyi geçmez.
+- **Küçük bayram:** müşteri x1,4, prim gecelik maaşın dörtte biri. Büyük bayram (30 ve 60) aynı kaldı.
+- **Dar kasada jackpot 2,5 kat sık çıkar.** 6.4 kartı oyunların en çok %9'unda geliyordu.
+- **Quiet street** gecelik ısıyı %30 yerine %20 azaltır: kolay oyunda son gecelerde de dikkat gerekir.
+- **Aynı afiş üst üste ikinci gece** etkisinin yarısını değil dörtte birini verir. Üçüncü gece eskisi gibi asılamaz.
+- **Sahildeki rakip birinciliği savunur:** oyuncu kumarhaneye geçince ilk 7 gece kazancı x1,6. Haftalık başlangıcı da yaklaşık $34.000'den $50.000'e çıktı. Yarış iki gecede bitmiyor.
 
 ## Isı, taşınma ve olay bedelleri (#742)
 Sayılar öneridir, oynadıkça değişebilir.

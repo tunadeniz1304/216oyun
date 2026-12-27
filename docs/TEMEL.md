@@ -183,7 +183,7 @@ G.Find<NightFloor>().BodyOf(guest);      // salondaki insan, tersi GuestOf(agent
 ```
 
 - `Sim` her gece yenidir. Olaylarına kendi `NightStart` fonksiyonunda bağlan ve `Order` değerin 0'dan büyük olsun.
-- Sayılar iki yerde durur: müşteri ve gece `NightNumbers.cs`, dokuz oyun `HouseEdge.cs`.
+- Sayılar iki yerde durur: müşteri ve gece `NightNumbers.cs`, on oyun `HouseEdge.cs`.
 - Yeni oyunun eşya adı `HouseEdge.Games` içindeki `key` ile aynı olmalı. Kendi kuralıyla oynanan makine (roket, mayın, video poker) kuralını `play` ile verir: `Tycoon/Venue/Machines.cs`.
 - **Plinko duvarı** (#837): kural `MachineGames.Plinko`, model ve topun yolu `PlinkoShapes.cs`, bakanlar ve duvara dayanma `Tycoon/Venue/Plinko.cs`. Sonuç top bırakılmadan bellidir (`PlinkoRound.path`: her çivi sırası bir bit), `PlinkoBoard.At` o kutuya giden yolu çizer. Tek kuralı olduğu için panelinde ayar yoktur. Sırtı duvara dayanan yeni bir yer eşyası için `WallBacked.Is` listesine ekle: taşınırken en yakın duvara kendisi döner, duvarıyla birlikte alçalır. F1: **Machines**, "Place a plinko wall", "Screens: win". Resimler: **Casino > Plinko Galerisi**.
 - Ev avantajı `HouseEdge.Edge(d)` ile okunur, eşyanın `rule` alanına elle yazılmaz. Müşterinin tepkisi (keyif, seçim, gelen sayısı, balina) hep `HouseEdge.Felt` ile hesaplanır, `Edge` yalnız kasanın kazancıdır.
