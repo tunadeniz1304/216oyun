@@ -22,6 +22,8 @@ namespace Casino
         public ItemData data; public ItemDef def; public Built built; public float earned;
         public readonly List<Seat> seats = new();
         Transform visual; MeshCollider col; string shape; float pop = 1, yawLag; Transform wheel, hour, minute, flip, fortune; readonly Transform[] die = new Transform[2]; readonly Vector3[] dieAt = new Vector3[2]; float toss = 9, tossGap = 3, turn, spinV; Quaternion rollA, rollB; Vector3 flipAt; float wheelSpeed = 120, minutes = -1;
+        float popSpeed = 3.2f, popWeight, shake = 1; bool rejectTinted; static MaterialPropertyBlock rejectMpb;
+        const float ShakeSpeed = 4.2f;
         /// Rulet çarkı ve topu. Başka eşyada ve eski modlarda null.
         public Tycoon.RouletteBall Ball { get; private set; }
         /// Oyuncuların fiş ve kartları: blackjack, poker, rulet, Hi-Lo, barbut ve çarkıfelek. Başka eşyada ve eski modlarda null.
@@ -105,6 +107,49 @@ namespace Casino
             foreach (var r in b.nav) yield return Obb.Of(new Vector2(d.x, d.z), d.rot, r.center * d.scale, r.size * d.scale);
         }
 
+        /// Eşyanın ağırlığı: taban alanı ve ölçeğinden; duvar eşyaları daha hafif sayılır.
+        public static float WeightOf(ItemData d, Built b)
+        {
+            if (d == null || b == null) return 0f;
+            float area = Mathf.Max(0f, b.footS.x * b.footS.y * d.scale * d.scale);
+            if (Catalog.Get(d.type) is { wall: true }) return Mathf.Clamp(Mathf.InverseLerp(.15f, 3.2f, area), 0f, .6f);
+            return Mathf.Clamp01(Mathf.InverseLerp(.35f, 4.5f, area));
+        }
+
+        /// Yere oturma yayının hızı: ağır eşya daha yavaş iner.
+        public static float PopSpeedOf(float weight) => Mathf.Lerp(4.6f, 2.4f, Mathf.Clamp01(weight));
+
+        /// Oturma yayının o anki ölçeği ve yüksekliği. t: 0'dan 1'e ilerleme.
+        public static (Vector3 scale, float lift) SettlePose(float t, float weight)
+        {
+            if (t >= 1f) return (Vector3.one, 0f);
+            t = Mathf.Clamp01(t); float w = Mathf.Clamp01(weight);
+            if (t < .25f)
+            {
+                float p = t / .25f;
+                float lift = Mathf.Lerp(.11f, .22f, w) * (1f - p * p);
+                float sy = Mathf.Lerp(1.06f, 1f, p);
+                float sxz = Mathf.Lerp(.94f, 1f, p);
+                return (new Vector3(sxz, sy, sxz), lift);
+            }
+            float u = (t - .25f) / .75f;
+            float amp = Mathf.Lerp(.14f, .19f, w);
+            float freq = Mathf.Lerp(1.65f, 1.05f, w);
+            float env = Mathf.Exp(-u * 4.2f) * (1f - u);
+            float squash = -Mathf.Sin(u * Mathf.PI * 2f * freq) * amp * env * 1.4f;
+            float sy2 = Mathf.Max(.72f, 1f + squash);
+            float sxz2 = 1f - squash * .55f;
+            return (new Vector3(sxz2, sy2, sxz2), 0f);
+        }
+
+        /// Geçersiz yerleşimde kısa kırmızı sarsıntı. t: 0'dan 1'e sönüm; calm: az ışık modu.
+        public static float ShakeOffset(float t, bool calm = false)
+        {
+            if (t <= 0f || t >= 1f) return 0f;
+            float amp = calm ? .05f : .09f;
+            return Mathf.Sin(t * Mathf.PI * 6f) * (1f - t) * amp;
+        }
+
         public void Set(ItemData d, Vector3 pos, Quaternion rot, bool animate)
         {
             def = Catalog.Get(d.type);
@@ -121,7 +166,7 @@ namespace Casino
         {
             shape = Key(d); built = Catalog.Build(d); var places = NoStaff(d) ? built.seats.FindAll(s => s.kind != SeatKind.Bartender) : built.seats;
             if (visual) Destroy(visual.gameObject);
-            visual = new GameObject("Model").transform; visual.SetParent(transform, false); lights.Clear(); wheel = hour = minute = flip = fortune = door = die[0] = die[1] = null; DoorOpen = 0; Screen = null; Screens.Clear(); off = false;
+            visual = new GameObject("Model").transform; visual.SetParent(transform, false); lights.Clear(); wheel = hour = minute = flip = fortune = door = die[0] = die[1] = null; DoorOpen = 0; Screen = null; Screens.Clear(); off = false; rejectTinted = false;
             var body = Mats.Spawn(d.type, built.mesh, built.subs, visual);
             foreach (var (kind, mesh, subs, p) in built.partMeshes) { if (GameMode.HouseEdge ? kind == Tycoon.TableBets.Still : Tycoon.TableBets.IsLive(kind)) continue; var t = Mats.Spawn(kind, mesh, subs, visual, p).transform; if (kind == "wheel") wheel = t; else if (kind == "hour") hour = t; else if (kind == "minute") minute = t; else if (kind == "flip") { flip = t; flipAt = p; } else if (kind == Tycoon.FortuneWheel.Part) fortune = t; else if (kind == "door") door = t; else if (kind == "die0") { die[0] = t; dieAt[0] = p; } else if (kind == "die1") { die[1] = t; dieAt[1] = p; } else if (kind == "screen") { Screen = t.gameObject.AddComponent<MachineScreen>(); Screen.type = d.type; Screens.Add(Screen); } else if (kind == MachineScreen.Reels(Screens.Count)) { var r = t.gameObject.AddComponent<MachineScreen>(); r.type = d.type; r.look = Shapes.SlotGame(d, Screens.Count); Screens.Add(r); } }
             Ball = null; if (wheel && visual.Find("ball") is { } ball) { if (GameMode.HouseEdge) Ball = new Tycoon.RouletteBall(wheel, ball, d.id); else ball.SetParent(wheel, true); } // eski modlarda top çarkla döner
@@ -138,7 +183,11 @@ namespace Casino
         }
 
         public void ReleaseSeats() { foreach (var s in seats) { var u = s.user; s.user = null; if (u) u.LoseSeat(); } }
-        public void Pop() => pop = 0; public void Lamps(bool on) { on &= !off; foreach (var l in lights) if (l && l.enabled != on) l.enabled = on; }
+        public float Weight => WeightOf(data, built);
+        public bool Rejecting => shake < 1f;
+        public void Pop() { pop = 0; popWeight = Weight; popSpeed = PopSpeedOf(popWeight); }
+        public void Reject() { shake = 0; if (visual) ApplyRejectTint(Tycoon.Settings.FewerFlashes ? .55f : .85f); }
+        public void Lamps(bool on) { on &= !off; foreach (var l in lights) if (l && l.enabled != on) l.enabled = on; }
         bool off; static MaterialPropertyBlock dim;
         /// Bozuk eşya sönüktür: lambası yanmaz, ışıyan parçaları ve ekranları kararır. Yalnız House Edge'de eşya bozulur.
         void Off(bool on)
@@ -152,6 +201,38 @@ namespace Casino
                     if (mats[i] != Mats.Of(Sub.Glow) && mats[i] != Mats.Of(Sub.Screen)) continue;
                     dim.SetColor("_BaseColor", new Color(.13f, .14f, .17f)); r.SetPropertyBlock(on ? dim : null, i);
                 }
+            }
+        }
+        /// Geçersiz yerleşimde eşyayı kısa süre kırmızıya boyar; süre bitince eski görünümü geri verir.
+        void ApplyRejectTint(float amount)
+        {
+            if (!visual) return;
+            if (amount > 0f)
+            {
+                rejectMpb ??= new MaterialPropertyBlock();
+                var tint = Color.Lerp(Color.white, new Color(1f, .28f, .28f), Mathf.Clamp01(amount));
+                var dimTint = Color.Lerp(new Color(.13f, .14f, .17f), new Color(.55f, .12f, .12f), Mathf.Clamp01(amount));
+                foreach (var r in visual.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    var mats = r.sharedMaterials;
+                    for (int i = 0; i < mats.Length; i++)
+                    {
+                        bool dimmed = off && (mats[i] == Mats.Of(Sub.Glow) || mats[i] == Mats.Of(Sub.Screen));
+                        rejectMpb.SetColor("_BaseColor", dimmed ? dimTint : tint);
+                        r.SetPropertyBlock(rejectMpb, i);
+                    }
+                }
+                rejectTinted = true;
+            }
+            else if (rejectTinted)
+            {
+                foreach (var r in visual.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    var mats = r.sharedMaterials;
+                    for (int i = 0; i < mats.Length; i++) r.SetPropertyBlock(null, i);
+                }
+                rejectTinted = false;
+                if (off) Off(true);
             }
         }
         public void SetVisible(bool on) { if (visual && visual.gameObject.activeSelf != on) { visual.gameObject.SetActive(on); col.enabled = on && built?.mesh && built.mesh.vertexCount > 0; } }
@@ -169,11 +250,17 @@ namespace Casino
         void Update()
         {
             if (!visual) return; if (off != data.broken) Off(data.broken);
-            pop = Mathf.MoveTowards(pop, 1, Time.deltaTime * 3.2f); yawLag = Mathf.Lerp(yawLag, 0, 1 - Mathf.Exp(-16 * Time.deltaTime));
-            float t = pop, k = t >= 1 ? 1 : 1 + 1.9f * Mathf.Pow(t - 1, 3) + .9f * Mathf.Pow(t - 1, 2); k = Mathf.Lerp(.7f, 1, k);
+            float dt = Mathf.Min(Time.deltaTime, .05f);
+            pop = Mathf.MoveTowards(pop, 1, dt * popSpeed); shake = Mathf.MoveTowards(shake, 1, dt * ShakeSpeed);
+            yawLag = Mathf.Lerp(yawLag, 0, 1 - Mathf.Exp(-16 * Time.deltaTime));
+            var (sc, lift) = SettlePose(pop, popWeight);
             // Duvar kesme (Lower walls) açıkken sütunlar da alçalır (#733).
             float cut = GameMode.HouseEdge && data.type == "column" && World.I && World.I.WallsDown ? .24f : 1f;
-            visual.localScale = new Vector3(Mathf.Lerp(1, 2 - k, .4f), k * cut, Mathf.Lerp(1, 2 - k, .4f)); if (!def.wall) visual.localRotation = Quaternion.Euler(0, yawLag, 0);
+            visual.localScale = new Vector3(sc.x, sc.y * cut, sc.z);
+            float sx = ShakeOffset(shake, Tycoon.Settings.FewerFlashes);
+            visual.localPosition = (def.wall ? new Vector3(0, 0, -lift) : new Vector3(0, lift, 0)) + new Vector3(sx, 0, 0);
+            if (shake < 1f) ApplyRejectTint((1f - shake) * (Tycoon.Settings.FewerFlashes ? .55f : .85f)); else if (rejectTinted) ApplyRejectTint(0f);
+            if (!def.wall) visual.localRotation = Quaternion.Euler(0, yawLag, 0);
             if (Ball != null) Ball.Step(Sim.Dt, Crowd.I && Crowd.I.HasPlayers(this) && !GameMode.Dark); else if (wheel) { wheelSpeed = Mathf.Lerp(wheelSpeed, 60 + 260 * Mathf.PerlinNoise(Sim.Clock * .15f, data.id), .02f); wheel.Rotate(0, wheelSpeed * Sim.Dt, 0); }
             if (Bets != null) { taken.Clear(); foreach (var s in seats) taken.Add(!s.IsStaff && s.user && s.user.Seated); Bets.Step(Sim.Dt, taken); Hands(); }
             if (flip || die[0] || fortune) Play(); Swing(Sim.Dt);

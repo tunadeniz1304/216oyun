@@ -10,16 +10,17 @@ namespace Casino
     /// Kısa sesler. Çoğu kodla üretilir: eskiler burada, House Edge'in yenileri SoundKit içinde. Resources/Audio içinde aynı adla kayıt varsa onun yerine o çalar (#695).
     public class Sfx : MonoBehaviour
     {
-        static Sfx I; AudioSource src; readonly Dictionary<string, AudioClip> clips = new(); public static bool Muted;
+        static Sfx I; AudioSource src, placeSrc; readonly Dictionary<string, AudioClip> clips = new(); public static bool Muted;
         readonly List<(string sound, float at)> delayed = new();
         void Awake()
         {
             I = this; src = gameObject.AddComponent<AudioSource>(); src.spatialBlend = 0; src.volume = .5f;
+            placeSrc = gameObject.AddComponent<AudioSource>(); placeSrc.spatialBlend = 0; placeSrc.volume = .5f;
             foreach (var (name, make) in SoundKit.All) { var d = make(); var c = clips[name] = AudioClip.Create(name, d.Length, 1, Synth.Hz, false); c.SetData(d, 0); }
             for (int i = 0; i < places.Length; i++) { places[i] = gameObject.AddComponent<AudioSource>(); places[i].spatialBlend = 0; }
             for (int i = 0; i < hands.Length; i++) { hands[i] = gameObject.AddComponent<AudioSource>(); hands[i].spatialBlend = 0; }
             foreach (var g in Recorded()) { takes[g.Key] = g.ToArray(); foreach (var c in g) c.LoadAudioData(); } // ilk çalışta diskten beklenmesin
-            clips["place"] = Make(.16f, (t, r) => Mathf.Sin(2 * Mathf.PI * (170 - 500 * t) * t) * Mathf.Exp(-t * 26) + r * .25f * Mathf.Exp(-t * 90));
+            { var d = BuildPlaceSamples(); var c = clips["place"] = AudioClip.Create("place", d.Length, 1, 44100, false); c.SetData(d, 0); }
             clips["turn"] = Make(.06f, (t, r) => (Mathf.Sin(2 * Mathf.PI * 640 * t) * .4f + r * .2f) * Mathf.Exp(-t * 80)); clips["lift"] = Make(.12f, (t, _) => Mathf.Sin(2 * Mathf.PI * (260 + 1500 * t) * t) * .4f * Mathf.Exp(-t * 24)); clips["remove"] = Make(.2f, (t, r) => Mathf.Sin(2 * Mathf.PI * (330 - 800 * t) * t) * .5f * Mathf.Exp(-t * 16) + r * .12f * Mathf.Exp(-t * 30));
             float Bell(float t, float f) => Mathf.Sin(2 * Mathf.PI * f * t) * Mathf.Exp(-t * 7) * .3f + Mathf.Sin(2 * Mathf.PI * f * 2.76f * t) * Mathf.Exp(-t * 14) * .12f;
             clips["bell"] = Make(1.1f, (t, _) => Bell(t, 784) + (t > .16f ? Bell(t - .16f, 1047) : 0)); clips["door"] = Make(.5f, (t, _) => Bell(t, 1318) * .5f); clips["win"] = Make(.8f, (t, _) => { float s = 0; for (int i = 0; i < 4; i++) if (t > i * .085f) s += Bell(t - i * .085f, new[] { 659f, 784f, 988f, 1318f }[i]) * .6f; return s; });
@@ -54,7 +55,55 @@ namespace Casino
         /// Çalan her sesin adı. Galeri ve testler dinler.
         public static event System.Action<string> Heard;
         public static bool Knows(string k) => I && I.clips.ContainsKey(k);
-        public static void Play(string k) { if (!I || I.Clip(k) is not { } c) return; Heard?.Invoke(k); if (!Muted) I.src.PlayOneShot(c, Level(PartOf(k))); }
+        public static void Play(string k) { if (k == "place") { PlayPlace(); return; } if (!I || I.Clip(k) is not { } c) return; Heard?.Invoke(k); if (!Muted) I.src.PlayOneShot(c, Level(PartOf(k))); }
+        /// Yerleştirme sesi: kısa, tahta dokunuşlu "tık/tok" (#821).
+        public static float[] BuildPlaceSamples()
+        {
+            const int hz = 44100, count = 5292;
+            const float dur = .12f, fadeIn = .002f, fadeOut = .015f;
+            var d = new float[count];
+            var rnd = new System.Random(4);
+            for (int i = 0; i < count; i++)
+            {
+                float t = i / (float)hz;
+                float r = (float)rnd.NextDouble() * 2f - 1f;
+                float fade = Mathf.Clamp01(t / fadeIn) * Mathf.Clamp01((dur - t) / fadeOut);
+                float body = Mathf.Sin(2f * Mathf.PI * (155f * t - 360f * t * t)) * Mathf.Exp(-t * 34f) * .68f;
+                float tick = Mathf.Sin(2f * Mathf.PI * 1050f * t) * Mathf.Exp(-t * 210f) * .28f + r * .22f * Mathf.Exp(-t * 140f);
+                d[i] = (body + tick) * fade;
+            }
+            float mean = 0f; for (int i = 0; i < count; i++) mean += d[i]; mean /= count;
+            float peak = 0f;
+            for (int i = 0; i < count; i++) { d[i] -= mean; peak = Mathf.Max(peak, Mathf.Abs(d[i])); }
+            if (peak > 0f) { float gain = .55f / peak; for (int i = 0; i < count; i++) d[i] = Mathf.Clamp(d[i] * gain, -1f, 1f); }
+            for (int i = 0; i < count; i++)
+            {
+                float t = i / (float)hz;
+                d[i] *= Mathf.Clamp01(t / fadeIn) * Mathf.Clamp01((dur - t) / fadeOut);
+            }
+            d[0] = 0f; d[count - 1] = 0f;
+            return d;
+        }
+        /// Aynı anda üst üste binmesin diye yerleştirme sesleri arasında en az bu kadar süre var.
+        public const float PlaceGap = .09f;
+        float lastPlace = float.NegativeInfinity;
+        internal static void ResetPlace() { if (I) I.lastPlace = float.NegativeInfinity; }
+        public static (float pitch, float volume) PlaceTone(float weight)
+        {
+            float w = Mathf.Clamp01(weight);
+            return (Mathf.Lerp(1.12f, .76f, w), Mathf.Lerp(.82f, 1f, w));
+        }
+        public static bool PlayPlace(float weight = .35f)
+        {
+            if (!I || I.Clip("place") is not { } c) return false;
+            float now = Clock();
+            if (now - I.lastPlace < PlaceGap) return false;
+            I.lastPlace = now;
+            Heard?.Invoke("place");
+            if (Muted) return true;
+            (float pitch, float volume) = PlaceTone(weight);
+            var s = I.placeSrc ? I.placeSrc : I.src; s.pitch = pitch; s.PlayOneShot(c, volume * Level(PartOf("place"))); return true;
+        }
         /// Gecikmeli tek seferlik ses: oyun duraklatılmış olsa da gerçek zamanda çalar.
         public static void After(string k, float seconds)
         {
