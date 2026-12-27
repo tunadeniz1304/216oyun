@@ -217,25 +217,26 @@ namespace Casino.Tycoon
             var p = Box("he-topbar", top);
 
             // Yedi kapsül (#827): simge soldan taşar, adı ipucunda yazar.
-            VisualElement Capsule(VisualElement icon, out Label value, out Label state)
+            VisualElement Capsule(VisualElement icon, out Label value)
             {
                 var s = Box("he-stat", p, true);
                 icon.AddToClassList("he-gauge-ico"); s.Add(icon);
                 var body = Box("he-stat-body", s); var row = Box("he-stat-row", body);
-                row.Add(value = Hud.Text("", "stat-value")); row.Add(state = Hud.Text("", "he-state"));
+                row.Add(value = Hud.Text("", "stat-value"));
                 return s;
             }
+            static Label State(Label value) { var l = Hud.Text("", "he-state"); value.parent.Add(l); return l; }
 
-            var nightBox = Capsule(new Icon(Ico.Moon, 54), out night, out nightState);
-            Capsule(new Icon(Ico.Coin, 54), out cash, out _);
-            Capsule(new Icon(Ico.Star, 54), out rep, out _);
-            var heatBox = Capsule(new Icon(Ico.Alarm, 54), out heat, out heatState);
+            var nightBox = Capsule(new Icon(Ico.Moon, 54), out night); nightState = State(night);
+            Capsule(new Icon(Ico.Coin, 54), out cash);
+            Capsule(new Icon(Ico.Star, 54), out rep);
+            var heatBox = Capsule(new Icon(Ico.Alarm, 54), out heat); heatState = State(heat);
             var bar = Box("he-heat", heatBox[1]);
             heatParts = new VisualElement[GaugeInfo.HeatParts.Length];
             for (int i = 0; i < heatParts.Length; i++) heatParts[i] = Box("he-heat-fill hp" + i, Box("he-heat-part", bar));
-            Capsule(joyFace = new FaceGlyph(42), out joy, out _);
-            Capsule(trustScale = new ScaleGlyph(40), out trust, out _);
-            var guestsBox = Capsule(new Icon(Ico.People, 54), out guests, out _);
+            Capsule(joyFace = new FaceGlyph(42), out joy);
+            Capsule(trustScale = new ScaleGlyph(40), out trust);
+            var guestsBox = Capsule(new Icon(Ico.People, 54), out guests);
 
             tip = Box("he-tip", layer); tip.Add(Hud.Text("", "he-tip-text")); HideTip();
             foreach (var (stat, name, about) in Gauges) Explain(GaugeBoxOf(stat), stat, $"{name}: {about}");
@@ -519,7 +520,7 @@ namespace Casino.Tycoon
             float c = G.Cash; cashShown = Mathf.Abs(c - cashShown) < 1 ? c : Mathf.Lerp(cashShown, c, 1 - Mathf.Exp(-9 * Time.unscaledDeltaTime)); cash.text = Lang.Money(cashShown); cash.EnableInClassList("he-low", cashShown < 0);
             bool dark = G.Phase is Phase.Night or Phase.Closing;
             night.text = dark ? G.ClockText : G.Core.endless ? $"{G.Night}" : $"{G.Night}/{Tuning.Nights}";
-            nightState.text = dark ? $"Night {G.Night}" : "";
+            Show(nightState, dark); if (dark) nightState.text = $"Night {G.Night}";
 
             right.style.right = Hud.I.SideOpen ? 366 : 20;
             Show(right, !Hud.I.HelpOpen); // yardım penceresinin üstüne binmesin

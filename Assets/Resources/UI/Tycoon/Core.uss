@@ -2,7 +2,7 @@
 
 /* Üst çubuk: yedi kapsül (#827). Çerçeve görseli arayüz setinden, simge soldan taşar. */
 .he-topbar { flex-direction: row; align-items: center; }
-.he-stat { flex-direction: row; align-items: center; height: 48px; margin: 0 5px 0 21px; padding: 0 16px 0 0; border-radius: 20px; background-image: resource("UI/Sprites/Capsule"); -unity-background-image-tint-color: var(--edge); background-color: var(--baize); transition-property: background-color; transition-duration: 0.25s; }
+.he-stat { flex-direction: row; flex-shrink: 0; align-items: center; height: 48px; margin: 0 5px 0 21px; padding: 0 16px 0 0; border-radius: 20px; background-image: resource("UI/Sprites/Capsule"); -unity-background-image-tint-color: var(--edge); background-color: var(--baize); transition-property: background-color; transition-duration: 0.25s; }
 .he-stat.flash-good { background-color: #8FD6AC; }
 .he-stat.flash-bad { background-color: #F09AA2; }
 .he-gauge-ico { margin: -6px 4px -6px -18px; }
