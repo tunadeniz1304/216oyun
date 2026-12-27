@@ -42,6 +42,11 @@ namespace Casino.Tycoon
         /// Olayın kendi konusuyla eşlenen ses: telefonlu rakip kartlarında zilden ayrı duyulur.
         public static string Cue(GameEvent e) => e == null || e.Id == "5.4" ? null : Listed(e.Id) ?? Of(e);
 
+        /// Baskın anı (#836): sokaktaki araba sirenini kendisi çaldıysa ikincisi çalınmaz.
+        internal static void Raid(bool carAtDoor) { if (!carAtDoor) Sfx.Play("siren"); }
+        /// Necmi defterini açıp okur.
+        internal static void Notebook() => Sfx.Play("page");
+
         internal static void Play(GameEvent e)
         {
             if (Of(e) is not { } sound) return;
