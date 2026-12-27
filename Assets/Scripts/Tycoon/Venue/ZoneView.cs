@@ -5,6 +5,7 @@ using UnityEngine;
 namespace Casino.Tycoon
 {
     /// Klima, kanepe ya da kamera koyarken, taşırken, seçiliyken ve dükkânda kartının üstüne gelince alanını zeminde gösterir; kapsadığı masaları çerçeveler (Zones).
+    /// Dükkân kartında eşya daha alınmadı: en iyi boş yerde soluk hayali durur, Hud onun üstüne "Best free spot" yazar (#776).
     public class ZoneView : MonoBehaviour
     {
         static readonly int Col = Shader.PropertyToID("_BaseColor");
@@ -13,7 +14,7 @@ namespace Casino.Tycoon
 
         readonly List<Marker> marks = new();
         Mesh fill, edge;
-        MeshRenderer area, border;
+        MeshRenderer area, border, faint;
         MaterialPropertyBlock paint;
         string drawn;
 
@@ -21,6 +22,9 @@ namespace Casino.Tycoon
         public ItemData Shown { get; private set; }
         /// Çerçevelenen eşyalar.
         public int Marked => marks.Count(m => m.gameObject.activeSelf);
+
+        /// Dükkânda üstüne gelinen eşyanın en iyi boş yeri: hayalinin tepesi. Yoksa null.
+        public static Vector3? Best { get; private set; }
 
         public static ZoneView Attach(Component to)
         {
@@ -48,7 +52,7 @@ namespace Casino.Tycoon
             Show(null);
         }
 
-        void OnDestroy() { Destroy(fill); Destroy(edge); }
+        void OnDestroy() { Destroy(fill); Destroy(edge); Best = null; }
 
         /// Yapı modundaki eşya; alanı olan ve yeri belli bir eşya değilse null.
         static ItemData Current()
@@ -86,6 +90,27 @@ namespace Casino.Tycoon
                 }
             }
             for (int k = used; k < marks.Count; k++) marks[k].Hide();
+            Faint(d != null && d == ItemShop.Preview ? d : null);
+        }
+
+        void Faint(ItemData d)
+        {
+            Best = null;
+            if (faint) faint.enabled = d != null;
+            if (d == null) return;
+            if (!faint)
+            {
+                var g = new GameObject("Faint"); g.transform.SetParent(transform, false); g.AddComponent<MeshFilter>();
+                faint = g.AddComponent<MeshRenderer>(); faint.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; faint.receiveShadows = false;
+            }
+            var built = Catalog.Build(d);
+            var mesh = faint.GetComponent<MeshFilter>();
+            if (mesh.sharedMesh != built.mesh) { mesh.sharedMesh = built.mesh; faint.sharedMaterials = Enumerable.Repeat(Mats.Overlay, built.subs.Length).ToArray(); }
+            var (pos, rot) = World.I.Pose(d);
+            faint.transform.SetPositionAndRotation(pos, rot);
+            faint.transform.localScale = Vector3.one * d.scale;
+            Paint(faint, Color.white, .4f);
+            Best = pos + Vector3.up * (Catalog.Get(d.type).wall ? World.WallHalf(d).y + .1f : built.height * d.scale + .1f);
         }
 
         void Paint(MeshRenderer r, Color c, float alpha)
