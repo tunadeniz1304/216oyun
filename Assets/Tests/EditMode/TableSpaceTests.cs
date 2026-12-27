@@ -220,37 +220,36 @@ namespace Casino.Tests
 
         // ---------- hazır salonlar ----------
 
-        [Test]
-        public void Ready_made_halls_still_furnish_completely()
+        /// Kulüp ve kumarhane, VIP odadaki blackjack dahil, yeni kutuyla tamamen sığar.
+        [TestCase(2)]
+        [TestCase(3)]
+        public void Ready_made_halls_still_furnish_completely(int tier)
         {
-            // Kulüp ve kumarhane ana salonları (Crowded) yeni blackjack kutusuyla tamamen sığar.
-            foreach (int tier in new[] { 2, 3 })
-            {
-                var g = Game.Open(Game.FindSystems());
-                g.NewGame();
-                Assert.IsNull(g.Find<Moving>().Jump(tier));
-                g.Core.seed = 782;
-                g.Set(Stat.Cash, 80000, "test");
-                world.Apply(g.Venue.hall, false);
-                world.ClearUndo();
-                world.Changed += () => { if (Game.I != g) return; g.Venue.hall = world.data; g.Find<Shop>().Settle(); };
+            var g = Game.Open(Game.FindSystems());
+            g.NewGame();
+            Assert.IsNull(g.Find<Moving>().Jump(tier));
+            g.Core.seed = 782;
+            g.Set(Stat.Cash, 80000, "test");
+            world.Apply(g.Venue.hall, false);
+            world.ClearUndo();
+            world.Changed += () => { if (Game.I != g) return; g.Venue.hall = world.data; g.Find<Shop>().Settle(); };
 
-                int left = tier == 2 ? ClubVenue.Furnish(g, false) : CasinoVenue.Furnish(g, false);
-                Assert.AreEqual(0, left, $"tier {tier} ana salonu tam sığmadı");
-                foreach (var p in world.items.Values)
-                    foreach (var s in p.seats)
-                        Assert.IsTrue(Agent.Reachable(s), $"tier {tier} {p.data.type} ({p.data.x}, {p.data.z}) {s.spec.kind}");
-                Game.Close();
-            }
+            Assert.AreEqual(0, tier == 2 ? ClubVenue.Furnish(g) : CasinoVenue.Furnish(g), "hazır salon tam sığmadı");
+            foreach (var p in world.items.Values)
+                foreach (var s in p.seats)
+                    Assert.IsTrue(Agent.Reachable(s), $"{p.data.type} ({p.data.x}, {p.data.z}) {s.spec.kind}");
+        }
 
-            // Eski mod salonları eksiksiz açılır.
+        [TestCase(0)]
+        [TestCase(1)]
+        [TestCase(2)]
+        public void Old_mode_halls_keep_every_item(int which)
+        {
             GameMode.OldMenu = true;
-            foreach (var l in new[] { SampleHall.Make(), StoryHall.Make(), StoryHall.BackRoom() })
-            {
-                int n = l.items.Count;
-                world.Apply(l, false);
-                Assert.AreEqual(n, world.items.Count);
-            }
+            var l = which == 0 ? SampleHall.Make() : which == 1 ? StoryHall.Make() : StoryHall.BackRoom();
+            int n = l.items.Count;
+            world.Apply(l, false);
+            Assert.AreEqual(n, world.items.Count);
         }
 
         // ---------- müzik kutusu ----------
