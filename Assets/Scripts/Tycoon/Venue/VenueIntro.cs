@@ -47,6 +47,8 @@ namespace Casino.Tycoon
         /// Saniyeler: işçiler girer, oda biter, sahne kapanır.
         public const float WorkAt = 1.9f, DoneAt = 5f, EndAt = 7.8f;
         const float FadeOut = .4f;
+        /// Oda değişirken perde en çok bu kadar kapanır: eşyayı bulutlar saklar, dışarısı arkadan seçilir (#730).
+        const float VeilMost = .5f, DustAround = .3f;
         /// Bir ekip dört işçidir. LongHall'dan (metre) uzun salona ikincisi de gelir, yoksa kumarhane boş görünürdü.
         const int MostMen = 8;
         const float LongHall = 20;
@@ -280,7 +282,7 @@ namespace Casino.Tycoon
 
             // ışık: harap oda karanlık, çalışırken biraz açık, bitince tamamen açık
             dirt.style.opacity = clean ? Mathf.Clamp01(1 - (t - DoneAt) * 2) * .2f : Mathf.Lerp(.5f, .2f, Mathf.Clamp01((t - WorkAt) / .3f));
-            veil.style.opacity = Mathf.Max(Bump(t, WorkAt - .35f, WorkAt - .04f, WorkAt + .06f, WorkAt + .5f) * .5f, Bump(t, DoneAt - .5f, DoneAt - .06f, DoneAt + .12f, DoneAt + .75f) * .95f);
+            veil.style.opacity = Mathf.Max(Bump(t, WorkAt - .35f, WorkAt - .04f, WorkAt + .06f, WorkAt + .5f) * .5f, Bump(t, DoneAt - .5f, DoneAt - .06f, DoneAt + .12f, DoneAt + .75f) * VeilMost);
             Dust(t);
             Move(t);
 
@@ -296,11 +298,13 @@ namespace Casino.Tycoon
             small.style.display = head != null ? DisplayStyle.Flex : DisplayStyle.None;
             big.text = line;
             big.EnableInClassList("title", head != null);
-            small.style.opacity = big.style.opacity = Mathf.Max(Bump(t, .25f, .6f, WorkAt - .3f, WorkAt), Bump(t, WorkAt, WorkAt + .3f, DoneAt - .4f, DoneAt), Bump(t, DoneAt + .25f, DoneAt + .7f, EndAt, EndAt + 1));
+            small.style.opacity = big.style.opacity = WordsAt(t);
             keys.box.style.opacity = Bump(t, .4f, .7f, EndAt - 1, EndAt - FadeOut);
 
             Frame(t);
         }
+        /// Yazının görünürlüğü. Yalnız başta belirir: cümle değişirken sönseydi tozun en yoğun anında okunmazdı (#730).
+        public static float WordsAt(float t) => Mathf.SmoothStep(0, 1, (t - .25f) / .35f);
         static Length Percent(float v) => new(v, LengthUnit.Percent);
 
         /// Kamera bütün odayı şeritlerin arasına sığdırır ve çok yavaş yaklaşır.
@@ -329,10 +333,10 @@ namespace Casino.Tycoon
             if (!(size.x > 1)) return;
             // iki büyük bulut: işçiler girerken ve oda biterken. Odadan çıkar, dışarısı yalnız değişim anında kapanır
             float room = Mathf.Max(Bump(t, WorkAt - .55f, WorkAt - .05f, WorkAt + .1f, WorkAt + 1), Bump(t, DoneAt - 1, DoneAt - .1f, DoneAt + .2f, DoneAt + 1.4f));
-            float around = Mathf.Max(Bump(t, WorkAt - .3f, WorkAt - .05f, WorkAt + .05f, WorkAt + .4f) * .6f, Bump(t, DoneAt - .5f, DoneAt - .1f, DoneAt + .1f, DoneAt + .7f));
+            float around = Mathf.Max(Bump(t, WorkAt - .3f, WorkAt - .05f, WorkAt + .05f, WorkAt + .4f) * .6f, Bump(t, DoneAt - .5f, DoneAt - .1f, DoneAt + .1f, DoneAt + .7f) * DustAround);
             foreach (var c in clouds)
             {
-                float far = Mathf.SmoothStep(0, 1, ((c.at - new Vector2(.5f, .45f)).magnitude - .1f) / .2f), much = Mathf.Lerp(room, around, far);
+                float far = Mathf.SmoothStep(0, 1, ((c.at - new Vector2(.5f, .45f)).magnitude - .15f) / .2f), much = Mathf.Lerp(room, around, far);
                 float s = c.size * (1 + .12f * Mathf.Sin(t * 1.3f + c.phase)) * size.y / 1080;
                 Place(c.e, new Vector2((c.at.x + c.drift.x * t) * size.x, (c.at.y + c.drift.y * t) * size.y), s, much * c.strength);
             }

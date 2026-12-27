@@ -20,6 +20,15 @@ namespace Casino.Tycoon
             public bool paid, forced;
             public int hands, drinks, guests, profit, bets, satisfaction;
             public List<Counter> games = new();
+            public List<Sample> nights = new();
+            public bool recorded;
+            public int streak;
+        }
+
+        [Serializable] public class Sample
+        {
+            public int hands, drinks, guests, profit, bets, satisfaction;
+            public List<Counter> games = new();
         }
 
         public override int Order => 71; // gala geliri de kâra girsin, sıralama ödülü saysın
@@ -31,10 +40,33 @@ namespace Casino.Tycoon
         public bool Visible => Data.kind != Kind.None && !Data.paid && Data.choice != Choice.Refused &&
             (G.Phase == Phase.Day || Data.choice == Choice.Accepted && G.Phase is Phase.Night or Phase.Closing);
 
-        public override void MovedIn()
+        public override void MovedIn() => ResetData();
+
+        Sample Last() => new()
         {
-            Data.kind = Kind.None;
-            Data.guests = 0;
+            hands = Data.hands, drinks = Data.drinks, guests = Data.guests, profit = Data.profit,
+            bets = Data.bets, satisfaction = Data.satisfaction, games = new List<Counter>(Data.games)
+        };
+
+        // Eski kayıtta tek gece var. Özel geceyle boş listeyi doldurma.
+        List<Sample> History()
+        {
+            Data.nights ??= new();
+            if (!Data.recorded && Data.nights.Count == 0 && Data.guests > 0) return new List<Sample> { Last() };
+            return Data.nights;
+        }
+
+        static int Median(IEnumerable<int> values)
+        {
+            var sorted = values.OrderBy(x => x).ToArray();
+            return sorted[(sorted.Length - 1) / 2];
+        }
+
+        bool Boosted()
+        {
+            var city = G.Find<CityNights>()?.Data;
+            return G.Find<LateGoals>()?.GalaBooked == true || city != null &&
+                (city.holiday == G.Night || city.pressFrom <= G.Night && G.Night <= city.pressUntil);
         }
 
         public override void DayStart() => Offer(false);
@@ -52,7 +84,8 @@ namespace Casino.Tycoon
             Data.choice = Choice.Pending;
             Data.paid = Data.forced = false;
             if (G.Venue == null) return;
-            if (!dev && (G.Night < 3 || Data.guests == 0 || G.Find<FirstNight>()?.Guiding == true)) return;
+            var nights = History();
+            if (!dev && (G.Night < 3 || nights.Count == 0 || G.Find<FirstNight>()?.Guiding == true)) return;
             var plan = G.Find<NightShift>()?.Plan();
             int guests = plan == null ? 0 : plan.guests + plan.vips;
             if (!dev && guests == 0) return;
@@ -66,20 +99,22 @@ namespace Casino.Tycoon
 
             Add(Kind.NoFight, 1);
             Add(Kind.AllPaid, 1);
-            if (guests > 0 && Data.guests > 0)
+            if (guests > 0 && nights.Count > 0)
             {
-                var games = Data.games.FindAll(c => plan.tables.Exists(t => t.type == c.key && t.open && t.seats > 0 && (!t.vip || plan.vips > 0)));
+                int Goal(Func<Sample, int> value) => Target(Median(nights.Select(value)));
+                var games = nights.SelectMany(n => n.games).Where(c => c.n > 0)
+                    .GroupBy(c => c.key).Where(g => plan.tables.Exists(t => t.type == g.Key && t.open && t.seats > 0 && (!t.vip || plan.vips > 0))).ToList();
                 if (games.Count > 0)
                 {
                     var game = games[dice.Next(games.Count)];
-                    Add(Kind.GameHands, Target(game.n), game.key);
+                    Add(Kind.GameHands, Target(Median(game.Select(c => c.n))), game.Key);
                 }
-                Add(Kind.Hands, Target(Data.hands));
-                Add(Kind.Bets, Target(Data.bets));
-                if (plan.bar) Add(Kind.Drinks, Target(Data.drinks));
-                Add(Kind.Guests, Math.Min(Target(Data.guests), guests));
-                if (Data.profit > 0) Add(Kind.Profit, Target(Data.profit));
-                Add(Kind.Satisfaction, Math.Min(100, Target(Data.satisfaction)));
+                Add(Kind.Hands, Goal(n => n.hands));
+                Add(Kind.Bets, Goal(n => n.bets));
+                if (plan.bar) Add(Kind.Drinks, Goal(n => n.drinks));
+                Add(Kind.Guests, Math.Min(Goal(n => n.guests), guests));
+                Add(Kind.Profit, Goal(n => n.profit));
+                Add(Kind.Satisfaction, Math.Min(100, Goal(n => n.satisfaction)));
             }
             (Data.kind, Data.target, Data.game) = pool[dice.Next(pool.Count)];
         }
@@ -88,6 +123,7 @@ namespace Casino.Tycoon
         {
             if (!Visible || G.Phase != Phase.Day || Data.choice != Choice.Pending) return;
             Data.choice = accept ? Choice.Accepted : Choice.Refused;
+            if (!accept) Data.streak = 0;
             G.Save();
         }
 
@@ -132,6 +168,8 @@ namespace Casino.Tycoon
         public override void NightEnd(NightReport report)
         {
             if (Data.paid) return;
+            Data.nights = History();
+            Data.recorded = true;
             Data.guests = Sim?.Guests.Count ?? 0;
             Data.games.Clear();
             if (Data.guests > 0)
@@ -143,11 +181,25 @@ namespace Casino.Tycoon
                 Data.drinks = Sim.Drinks;
                 Data.profit = report.Profit;
                 Data.satisfaction = Mathf.FloorToInt(G.Get(Stat.Satisfaction));
+                if (!Boosted())
+                {
+                    Data.nights.Add(Last());
+                    if (Data.nights.Count > 3) Data.nights.RemoveAt(0);
+                }
             }
-            if (Data.kind == Kind.None || Data.choice != Choice.Accepted || Value() < Data.target) return;
+            if (Data.kind == Kind.None) return;
+            if (Data.choice != Choice.Accepted || Value() < Data.target)
+            {
+                Data.streak = 0;
+                return;
+            }
             Data.paid = true;
             G.Add(Clean ? Stat.Reputation : Stat.Cash, Clean ? 1 : Cash, "Daily order");
             report.good.Add("Daily order done. " + Reward);
+            if (++Data.streak < 3) return;
+            Data.streak = 0;
+            G.Add(Stat.Reputation, 1, "Daily order streak");
+            report.good.Add("3 daily orders in a row. Reputation +1");
         }
 
         public override void Dev(DevMenu m)
