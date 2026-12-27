@@ -1,9 +1,9 @@
-# Olaylar: 49 olay, 10 grup
+# Olaylar: 50 olay, 10 grup
 
 22 Aralık 2026. Ekibin seçtiği son liste. 7 olay rafa kalktı, onlar en altta. 8.7 ([#424](https://github.com/tunadeniz1304/216oyun/issues/424)) ve 10. gruptaki üç kart ([#426](https://github.com/tunadeniz1304/216oyun/issues/426)) sonradan eklendi.
 
 - **Anlık olay** (12 tane): gece oynarken ikon çıkar, tıklarsınız.
-- **Kart** (36 tane): oyun durur, seçeneklerden birini seçersiniz. Dökümana göre gecede 0-2 kart çıkar.
+- **Kart** (37 tane): oyun durur, seçeneklerden birini seçersiniz. Dökümana göre gecede 0-2 kart çıkar.
 - **✓** işareti: benzeri şu anki oyunda ya da 7 Gece modunda var (11 tane).
 
 Hangi grubun hangi işte yapılacağı [ISLER.md](ISLER.md) dosyasında.
@@ -153,6 +153,7 @@ Sonraki karşılaşmalar ve bütün diğer olaylar rastgele gelir. Aynı kart he
 | 9.4 | Bayram ve yılbaşı gecesi | Kart | Her mekânda, çalışan varsa | Müşteri iki katına çıkar, personel ek ücret ister. | Öde (maaşların yarısı) / ödeme (sadakat düşer). | - |
 | 9.6 | Yeni otel turist getiriyor | Kart | 3. mekânda | Yakına büyük bir otel açılır. | Otelle anlaş (komisyon) / ücretsiz servis koy. | - |
 | 9.7 | Gemi gecesi | Kart | 2. mekândan, haftada bir sabah | Nehir gemisi iskeleye yanaşır, krupiyelerinizi ister. | Gemiyle açıl / salonu aç. | Dökümanda yok (#844) |
+| 9.8 | Üç kapı | Kart | 2. ve 3. mekânın ilk sabahı | Necmi evin tarzını sorar. | High table / Full house / Back door. | Dökümanda yok (#849) |
 
 **Nasıl denetlersiniz:** Takvimdeki geceye gelin: derbi gecesi salon boşalmalı, bayramda dolmalı.
 
