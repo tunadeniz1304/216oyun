@@ -35,7 +35,9 @@ namespace Casino.Tycoon
         public static string Effects(ItemData d) => Game.I?.Find<VenueStats>()?.Gives(d) ?? "";
         string Gives(ItemData d) => d.type == "safe" ? $"Robbery loss −{Mathf.RoundToInt((1 - PoliceNumbers.SafeShare) * 100)}%" : string.Join(", ", FromItems
             .Select(m => (m, n: m != Mod.Appeal ? Adds(d, m) : HouseEdge.Of(d.type) != null ? NightNumbers.GameAppeal : Share(d)))
-            .Where(x => x.n != 0).Select(x => $"{x.m.Name} {Signed(x.n)}"));
+            .Where(x => x.n != 0).Select(x => $"{x.m.Name} {Signed(x.n)}{AtLimit(x.m)}"));
+        /// Sınırına varmış değerin yanına yazılır: puan daha fazla müşteri ya da keyif getirmez (#740).
+        string AtLimit(Mod m) => G.Venue != null && System.Array.Find(Five, v => v.mod == m) is { } value && Full(value) ? " (at limit)" : "";
 
         // ---------- katkılar ----------
         public override void Mods(ModSheet m)
@@ -184,7 +186,7 @@ namespace Casino.Tycoon
         }
 
         /// Değerin işe yaradığı en büyük sayı, üstü boşa gider. Sınırı yoksa null.
-        int? Limit(VenueValue v) => v.mod == Mod.Appeal ? NightNumbers.AppealCeiling(G.Venue.tier) : v.mod == Mod.Comfort ? NightNumbers.ComfortCeiling : null;
+        int? Limit(VenueValue v) => v.mod == Mod.Appeal ? NightNumbers.AppealCeiling(G.Venue.tier) : v.mod == Mod.Comfort ? NightNumbers.ComfortCeiling(G.Venue.tier) : null;
         public bool Full(VenueValue v) => Limit(v) is { } most && Total(v) >= most;
 
         /// Paneldeki sayı. Appeal (#431) ve Comfort'un (#545) yanında sınırı da yazar.

@@ -77,8 +77,14 @@ namespace Casino.Tycoon
             new(appeal: 2, comfort: 1),
         };
 
-        public static SurfaceEffect FloorEffect(int floor) => FloorEffects[Mathf.Clamp(floor, 0, FloorEffects.Length - 1)];
-        public static SurfaceEffect WallEffect(int color) => WallEffects[Mathf.Clamp(color, 0, WallEffects.Length - 1)];
+        /// Puan mekânla büyür (#740): bedel 4 ve 8 katına çıkarken sabit kalıyordu. Temizlik kolaylığı bir oran, o büyümez.
+        static SurfaceEffect Scaled(SurfaceEffect e, int tier)
+        {
+            int k = VenueNumbers.RenovationPoints(1, tier);
+            return new(e.appeal * k, e.comfort * k, e.privacy * k, e.litter);
+        }
+        public static SurfaceEffect FloorEffect(int floor) => Scaled(FloorEffects[Mathf.Clamp(floor, 0, FloorEffects.Length - 1)], CurrentTier);
+        public static SurfaceEffect WallEffect(int color) => Scaled(WallEffects[Mathf.Clamp(color, 0, WallEffects.Length - 1)], CurrentTier);
         public static string WallName(int color) => WallNames[Mathf.Clamp(color, 0, WallNames.Length - 1)];
         public static string FloorName(int floor) => FloorNames[Mathf.Clamp(floor, 0, FloorNames.Length - 1)];
         static string Num(float v) => v.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
