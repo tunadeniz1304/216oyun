@@ -1,45 +1,23 @@
 /* House Edge iskeleti. Buraya sistem stili ekleme: kendi panelin için bu klasöre kendi dosyanı aç (Staff.uss gibi). */
 
-.he-topbar { padding: 7px 6px; }
-.he-stat { min-width: 112px; padding: 0 8px; border-radius: 8px; transition-property: background-color; transition-duration: 0.25s; }
+/* Üst çubuk: yedi kapsül (#827). Çerçeve görseli arayüz setinden, simge soldan taşar. */
+.he-topbar { flex-direction: row; align-items: center; }
+.he-stat { flex-direction: row; align-items: center; height: 48px; margin: 0 5px 0 21px; padding: 0 16px 0 0; border-radius: 20px; background-image: resource("UI/Sprites/Capsule"); -unity-background-image-tint-color: var(--edge); background-color: var(--baize); transition-property: background-color; transition-duration: 0.25s; }
 .he-stat.flash-good { background-color: #8FD6AC; }
 .he-stat.flash-bad { background-color: #F09AA2; }
-.he-stat .stat-name { transition-property: color; transition-duration: 0.25s; }
-.he-stat .meter { align-self: stretch; height: 10px; border-radius: 5px; }
-.he-stat .meter-fill { height: 10px; border-radius: 5px; }
-
-/* Gösterge başlığı (ikon + ad) ve sayı + durum metni (#674) */
-.he-stat-head { flex-direction: row; align-items: center; justify-content: center; }
-.he-gauge-ico { margin-right: 5px; }
+.he-gauge-ico { margin: -6px 4px -6px -18px; }
+.he-stat-body { justify-content: center; }
 .he-stat-row { flex-direction: row; align-items: baseline; justify-content: center; }
 .he-state { font-size: 18px; margin: 0 0 0 6px; padding: 0; }
 
-/* Bölgeli eşik çubuğu (Heat 30/60/80, Satisfaction 60/78) */
-.meter.he-zoned { position: relative; background-color: #CBD3DB; }
-.he-zones { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
-.he-zone { position: absolute; top: 0; bottom: 0; opacity: 0.34; }
-.he-zone.hz0 { background-color: #3FA46A; }
-.he-zone.hz1 { background-color: #D9A33C; }
-.he-zone.hz2 { background-color: #E0702E; }
-.he-zone.hz3 { background-color: #C23846; }
-.he-zone.jz0 { background-color: #C23846; }
-.he-zone.jz1 { background-color: #D9A33C; }
-.he-zone.jz2 { background-color: #3FA46A; }
-.meter-fill.hz0 { background-color: #2D8A57; }
-.meter-fill.hz1 { background-color: #C98B20; }
-.meter-fill.hz2 { background-color: #D9621E; }
-.meter-fill.hz3 { background-color: #B82534; }
-.meter-fill.jz0 { background-color: #B82534; }
-.meter-fill.jz1 { background-color: #C98B20; }
-.meter-fill.jz2 { background-color: #2D8A57; }
-.he-tick { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background-color: #1A2530; opacity: 0.85; }
-
-/* Güven üç parçalı çubuk */
-.he-trust-segs { flex-direction: row; align-self: stretch; height: 10px; margin-top: 2px; }
-.he-trust-seg { flex-grow: 1; flex-basis: 0; height: 10px; margin: 0 2px; border-radius: 4px; background-color: #CBD3DB; }
-.he-trust-seg.on.low { background-color: #C23846; }
-.he-trust-seg.on.mid { background-color: #C98B20; }
-.he-trust-seg.on.high { background-color: #2D8A57; }
+/* Isı: 30, 60 ve 80 sınırlarını koruyan beş parça */
+.he-heat { flex-direction: row; align-self: stretch; height: 8px; min-width: 100px; }
+.he-heat-part { flex-grow: 1; flex-basis: 0; margin: 0 1px; border-radius: 3px; overflow: hidden; background-color: var(--baize-deep); }
+.he-heat-fill { height: 8px; }
+.he-heat-fill.hp0, .he-heat-fill.hp1 { background-color: #5FC487; }
+.he-heat-fill.hp2 { background-color: #F0BE55; }
+.he-heat-fill.hp3 { background-color: #F08A45; }
+.he-heat-fill.hp4 { background-color: #F0606A; }
 
 .he-tip { position: absolute; background-color: rgba(20, 30, 43, 0.94); border-radius: 10px; padding: 9px 14px; }
 .he-tip-text { font-size: 18px; color: #EAF0F5; margin: 0; padding: 0; white-space: normal; }
@@ -74,13 +52,9 @@
 .open.he-ask .open-sub { color: #FFF1DC; }
 
 /* ---------- ana ekranın rengi: üç mekânda aynı çuha, mekâna göre yalnız ince kenar (--edge) değişir (#816) ---------- */
-.he-topbar { background-color: var(--baize); border-color: var(--edge); border-bottom-width: var(--line-thick); border-bottom-color: var(--baize-deep); }
-.he-stat { border-color: var(--baize-line); }
-.he-stat .stat-name, .he-gauge-ico, .he-stat .he-state { color: var(--ivory-soft); }
+.he-gauge-ico, .he-stat .he-state { color: var(--ivory-soft); }
 .he-stat .stat-value { color: var(--ivory); }
 .he-stat .he-low { color: var(--alarm); }
-.he-topbar .meter.he-zoned, .he-topbar .he-trust-seg { background-color: var(--baize-deep); }
-.he-topbar .he-tick { background-color: var(--ivory); opacity: 0.9; }
 .btn.he-menu { background-color: var(--baize); border-color: var(--edge); border-bottom-color: var(--baize-deep); color: var(--ivory); }
 .btn.he-menu:hover { background-color: var(--baize-light); border-color: var(--ivory-soft); color: var(--ivory); }
 .btn.he-map-btn { background-color: var(--oxblood); border-color: var(--edge); border-bottom-color: var(--oxblood-deep); color: var(--ivory); }
@@ -89,7 +63,6 @@
 .he-badge.warn { background-color: #A82330; color: #FFFFFF; }
 .he-badge.good { background-color: #1E6E42; color: #FFFFFF; }
 /* parlayan gösterge açık renge döner, yazısı koyulaşır */
-.he-stat.flash-good .stat-name, .he-stat.flash-bad .stat-name,
 .he-stat.flash-good .stat-value, .he-stat.flash-bad .stat-value,
 .he-stat.flash-good .he-state, .he-stat.flash-bad .he-state { color: var(--ink); }
 .he-stat.flash-good .he-low, .he-stat.flash-bad .he-low { color: var(--ink-alarm); }

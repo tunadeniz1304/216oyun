@@ -23,6 +23,8 @@ namespace Casino
         /// Alttaki dükkânın, kapalıysa köşe düğmelerinin üst kenarı.
         public float DockTop => drawer.style.display == DisplayStyle.None ? dockR.layout.yMin : drawer.layout.yMin;
         public bool HelpOpen => help != null && help.style.display == DisplayStyle.Flex;
+        /// Sağ üstteki araç kutusu: House Edge onu üst çubuğun renginde gösterir (#827).
+        public VisualElement Tools => topR;
         public float TopRightWidth => topR != null && topR.resolvedStyle.display != DisplayStyle.None && topR.layout.width > 1 ? topR.layout.width + 32f : 350f;
         Label spotTag; VisualElement shutDrawer; VisualElement stats, bSample, bClear, bUndoSep, dockL, dockR, topR; readonly Dictionary<VisualElement, float> prices = new();
 
@@ -69,7 +71,7 @@ namespace Casino
         {
             var p = c.painter2D;
             float s = c.visualElement.contentRect.width / 24f;
-            var col = new Color32(0x22, 0x30, 0x3F, 255);
+            Color col = GameMode.HouseEdge ? c.visualElement.resolvedStyle.color : new Color32(0x22, 0x30, 0x3F, 255);
             p.strokeColor = col;
             p.fillColor = col;
             p.lineWidth = 2.1f * s;
@@ -376,7 +378,7 @@ namespace Casino
         /// Oyun modu ya da gece/gündüz değişince hangi panellerin görüneceğini ayarlar.
         public void ModeChanged()
         {
-            if (root == null) return; if (english != Lang.English) Build(); static void On(VisualElement e, bool on) => e.style.display = on ? DisplayStyle.Flex : DisplayStyle.None; bool free = !GameMode.HouseEdge && (!Story.I || Story.I.phase == Story.Phase.Off), full = GameMode.FullScreen, build = GameMode.Building; open = Side.None; help.style.display = DisplayStyle.None; On(stats, free); On(topR, !full); On(dockL, !full); On(dockR, !full); foreach (var e in new[] { bUndo, bRedo, bUndoSep }) On(e, build); foreach (var e in new[] { bSample, bClear }) On(e, free); foreach (var e in new[] { bItems, bRoom, bPeople }) On(e, build); if (GameMode.HouseEdge) { On(bPeople, false); On(bRoom, false); } On(bPhoto, GameMode.HouseEdge && !full); On(bSnap, GameMode.HouseEdge && build); bDoor.tooltip = GameMode.HouseEdge ? "Pause menu" : Lang.T("Ana menü"); Cards(); Refresh(); IsoCamera.I.Frame();
+            if (root == null) return; if (english != Lang.English) Build(); static void On(VisualElement e, bool on) => e.style.display = on ? DisplayStyle.Flex : DisplayStyle.None; bool free = !GameMode.HouseEdge && (!Story.I || Story.I.phase == Story.Phase.Off), full = GameMode.FullScreen, build = GameMode.Building; open = Side.None; help.style.display = DisplayStyle.None; On(stats, free); On(topR, !full); topR.EnableInClassList("he-tools", GameMode.HouseEdge); On(dockL, !full); On(dockR, !full); foreach (var e in new[] { bUndo, bRedo, bUndoSep }) On(e, build); foreach (var e in new[] { bSample, bClear }) On(e, free); foreach (var e in new[] { bItems, bRoom, bPeople }) On(e, build); if (GameMode.HouseEdge) { On(bPeople, false); On(bRoom, false); } On(bPhoto, GameMode.HouseEdge && !full); On(bSnap, GameMode.HouseEdge && build); bDoor.tooltip = GameMode.HouseEdge ? "Pause menu" : Lang.T("Ana menü"); Cards(); Refresh(); IsoCamera.I.Frame();
         }
         public void SetPhotoHidden(bool hide) { if (root != null) root.style.display = hide ? DisplayStyle.None : DisplayStyle.Flex; }
         public void Relayout() { if (root != null) Refresh(); }

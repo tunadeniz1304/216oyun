@@ -252,3 +252,10 @@
 .btn.paper-btn.note-btn { margin-top: 0; align-self: auto; }
 .end-line.second { margin-top: -6px; color: #7A6A48; }
 .end-soon { font-size: 18px; color: #7B8894; margin: 20px 0 0 0; }
+
+/* Sağ üstteki araçlar aynı dilde: çuha zemin, düz düğme (#827) */
+.corner.tr.he-tools { padding: 6px; border-radius: 20px; border-color: var(--edge); background-color: var(--baize); }
+.he-tools .btn { margin: 0 2px; border-width: 0; border-radius: 12px; background-color: rgba(0, 0, 0, 0); color: var(--ivory); }
+.he-tools .btn:hover { background-color: var(--baize-light); color: var(--ivory); }
+.he-tools .btn.on { background-color: var(--ivory); color: var(--ink); }
+.he-tools .sep { background-color: var(--baize-line); }

@@ -10,13 +10,13 @@ namespace Casino.Tests
     {
         const string Core = "Tycoon/Core.uss|", Off = "Tycoon/Rivals.uss|.btn.rank-next.off";
 
-        [TestCase(Core + ".he-stat.flash-good .stat-name", Core + ".he-stat.flash-good")]
-        [TestCase(Core + ".he-stat.flash-bad .stat-name", Core + ".he-stat.flash-bad")]
+        [TestCase(Core + ".he-stat.flash-good .he-state", Core + ".he-stat.flash-good")]
+        [TestCase(Core + ".he-stat.flash-bad .he-state", Core + ".he-stat.flash-bad")]
         [TestCase(Core + ".he-stat.flash-good .he-low", Core + ".he-stat.flash-good")]
         [TestCase(Core + ".he-stat.flash-bad .he-low", Core + ".he-stat.flash-bad")]
         [TestCase("Hud.uss|.stat-value", Core + ".he-stat.flash-good")]
         [TestCase("Hud.uss|.stat-value", Core + ".he-stat.flash-bad")]
-        [TestCase(Core + ".he-stat .he-low", Core + ".he-topbar")]
+        [TestCase(Core + ".he-stat .he-low", Core + ".he-stat")]
         [TestCase(Off, Off)]
         [TestCase(Off + ":hover", Off + ":hover")]
         public void Text_can_be_read(string text, string back) => new ContrastTests().Text_stands_out_from_its_background(text, back);

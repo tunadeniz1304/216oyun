@@ -35,7 +35,7 @@ namespace Casino.EditorTools
                 if (tier > 1) { Check(G.Find<Moving>().Jump(tier) == null, "mekâna geçilemedi"); yield return 5; }
                 while (VenueIntro.Playing) { IntroStage.I.Skip(); yield return 1; }
                 Clear(); G.Set(Stat.Cash, 60000, "Test"); yield return 40;
-                var bar = Root.Q(className: "he-topbar"); fills[tier] = bar.resolvedStyle.backgroundColor; edges[tier] = bar.resolvedStyle.borderTopColor;
+                var bar = Root.Q(className: "he-stat"); fills[tier] = bar.resolvedStyle.backgroundColor; edges[tier] = bar.resolvedStyle.unityBackgroundImageTintColor;
                 Shot($"tokens_{tier}"); yield return 2;
                 if (tier != 1) continue;
                 G.Add(Stat.Heat, 9, "Test"); yield return 4; Shot("tokens_flash"); yield return 40;
