@@ -47,3 +47,9 @@
 .goal-head { font-size: 18px; margin: 0; padding: 0; color: #8A6A2B; }
 .goal-name { font-size: 19px; margin: 0; padding: 0; color: #1F2D3B; white-space: normal; }
 .goal-gift { font-size: 18px; margin: 2px 0 0 0; padding: 0; color: #26794A; white-space: normal; }
+
+/* eşya kartı açıkken (#830): üç pin kartın üstünde, açılan bölüm kartın solunda */
+.goal-pins { position: absolute; right: 20px; top: 104px; width: 326px; flex-direction: row; justify-content: center; }
+.goals-stamp.goal-pin { width: 48px; height: 48px; margin: 0 7px; border-radius: 24px; }
+.goals-stamp.goal-pin:hover { border-color: var(--ivory); }
+.goal-part { position: absolute; right: 366px; top: 104px; padding: 12px 14px; }

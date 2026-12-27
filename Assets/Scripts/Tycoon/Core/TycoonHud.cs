@@ -268,9 +268,14 @@ namespace Casino.Tycoon
         /// Unity tooltip'i yalnız editörde gösterir, oyunda burası gösterir (#678).
         void Hints()
         {
-            layer.RegisterCallback<PointerOverEvent>(e => { for (var v = e.target as VisualElement; v != null && v != layer; v = v.parent) if (!string.IsNullOrEmpty(v.tooltip)) { Hint(v); return; } });
-            layer.RegisterCallback<PointerOutEvent>(_ => Unhint());
+            Watch(layer);
             layer.schedule.Execute(() => { if (hinted is { panel: null }) Unhint(); }).Every(200); // altındaki pencere kapandı ya da yeniden çizildi
+        }
+        /// Bu elemanın içindeki ipuçları da aynı kutuda çıkar: eşya kartı Hud'un katındadır (#830).
+        public void Watch(VisualElement host)
+        {
+            host.RegisterCallback<PointerOverEvent>(e => { for (var v = e.target as VisualElement; v != null && v != host; v = v.parent) if (!string.IsNullOrEmpty(v.tooltip)) { Hint(v); return; } });
+            host.RegisterCallback<PointerOutEvent>(_ => Unhint());
         }
         void Unhint() { if (hinted == null) return; hinted = null; HideTip(); }
         /// Elemanın altında, ekranın alt yarısındaysa üstünde; ekranın dışına taşmaz.

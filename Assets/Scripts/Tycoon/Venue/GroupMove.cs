@@ -203,6 +203,8 @@ namespace Casino
         bool SellSelected() => Sell(new HashSet<int> { selected.data.id });
 
         int askedStamp; // sorudan sonra salon değiştiyse yeniden sorulur
+        /// Satış sorusu açık mı: bir sonraki basış satar (#830, karttaki düğme).
+        public bool SellAsked => asking && askedStamp == W.UndoStamp;
         bool Sell(HashSet<int> ids)
         {
             bool many = GroupCount > 0;
