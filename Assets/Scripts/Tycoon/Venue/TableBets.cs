@@ -328,6 +328,15 @@ namespace Casino.Tycoon
                 return false;
             }
         }
+        /// Oyuncunun elinin gerçekten uzanacağı bir iş var mı? (fiş sürme/çekme ya da zar atma; yoksa el boşta, küçük hareketler oynayabilir)
+        public bool PlayerReach(int seat)
+        {
+            if (seat < 0 || seat >= places.Count) return false;
+            var p = places[seat]; float k = p.t / Seconds;
+            if (seat == shooter && toss?.Thrower != null) return true;
+            if (p.inHand) return ball != null ? p.push < Push : round != null && round.Pushed is > 0 and < 1;
+            return k < .4f && p.won || k is > .45f and < .95f;
+        }
 
         static void Height(Place p) => p.stack.localPosition = p.stackAt + Vector3.down * ((Most - p.count) * ChipHigh);
         internal static Vector3 Slide(Vector3 a, Vector3 b, float k) { k = Mathf.SmoothStep(0, 1, k); return Vector3.Lerp(a, b, k) + Vector3.up * (Mathf.Sin(k * Mathf.PI) * Hop); }
