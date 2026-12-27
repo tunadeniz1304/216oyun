@@ -31,17 +31,14 @@ namespace Casino
 
         public void Init(Look l)
         {
+            if (PersonCast.On) l.figure = PersonCast.Join(l); else l.figure = null;
             look = l; var (trunk, limb, skull) = Shape(l.build); float wide = trunk.x; seed = Random.value * 100; string tone = l.Key; shownFace = MoodFace.Neutral;
             Transform J(string n, Transform p, Vector3 at) { var g = new GameObject(n).transform; g.SetParent(p, false); g.localPosition = at; return g; }
             GameObject Skin(Transform j, string part, System.Action<MeshKit> make, Vector3 size) { var (m, s) = PersonMesh.Get(part + tone, make); var go = Mats.Spawn(part, m, s, j); go.transform.localScale = size; return go; }
             rig = J("Rig", transform, Vector3.zero); hips = J("Hips", rig, new Vector3(0, .42f, 0)); torso = J("Torso", hips, Vector3.zero); head = J("Head", torso, new Vector3(0, .4f, 0));
             shL = J("ShL", torso, new Vector3(-.158f * wide, .3f, 0)); shR = J("ShR", torso, new Vector3(.158f * wide, .3f, 0)); elL = J("ElL", shL, new Vector3(0, -.155f, 0)); elR = J("ElR", shR, new Vector3(0, -.155f, 0));
             legL = J("LegL", hips, new Vector3(-.07f * wide, -.01f, 0)); legR = J("LegR", hips, new Vector3(.07f * wide, -.01f, 0)); knL = J("KnL", legL, new Vector3(0, -.2f, 0)); knR = J("KnR", legR, new Vector3(0, -.2f, 0));
-            Skin(torso, "torso", k => PersonMesh.Torso(k, l), trunk);
-            var hgo = Skin(head, "head", k => PersonMesh.Head(k, l, MoodFace.Neutral), skull);
-            headFilter = hgo.GetComponent<MeshFilter>(); headRenderer = hgo.GetComponent<MeshRenderer>();
-            Skin(shL, "uarm", k => PersonMesh.UpperArm(k, l), limb); Skin(shR, "uarm", k => PersonMesh.UpperArm(k, l), limb); Skin(elL, "farm", k => PersonMesh.Forearm(k, l), limb); Skin(elR, "farm", k => PersonMesh.Forearm(k, l), limb);
-            Skin(legL, "thigh", k => PersonMesh.Thigh(k, l), limb); Skin(legR, "thigh", k => PersonMesh.Thigh(k, l), limb); Skin(knL, "shin", k => PersonMesh.Shin(k, l), limb); Skin(knR, "shin", k => PersonMesh.Shin(k, l), limb);
+            if (l.figure != null && PersonFigure.Get(l.figure) is { } drawn) WearFigure(drawn); else BuildParts();
             if (l.role == Role.Waiter && GameMode.HouseEdge) MakeTray(); else if (l.role == Role.Waiter) { var (m, s) = PersonMesh.Get("tray", PersonMesh.Tray); tray = Mats.Spawn("Tray", m, s, transform).transform; }
             if (l.role == Role.Inspector) { var (m, s) = PersonMesh.Get("notebook", PersonMesh.Notebook); tray = Mats.Spawn("Notebook", m, s, transform).transform; }
             if (l.role == Role.Janitor) Hold("Broom", PersonMesh.Broom);
@@ -49,7 +46,30 @@ namespace Casino
             if (l.role == Role.Accountant) Hold("Ledger", PersonMesh.Ledger);
             if (l.Has(Gear.SleeveCard)) { var (m, s) = PersonMesh.Get("card", PersonMesh.SleeveCard); Mats.Spawn("Card", m, s, elL).transform.localScale = limb; }
             cur = Target(); t = seed; Tycoon.Branding.Badge(this);
+
+            void BuildParts()
+            {
+                Skin(torso, "torso", k => PersonMesh.Torso(k, l), trunk);
+                var hgo = Skin(head, "head", k => PersonMesh.Head(k, l, MoodFace.Neutral), skull);
+                headFilter = hgo.GetComponent<MeshFilter>(); headRenderer = hgo.GetComponent<MeshRenderer>();
+                Skin(shL, "uarm", k => PersonMesh.UpperArm(k, l), limb); Skin(shR, "uarm", k => PersonMesh.UpperArm(k, l), limb); Skin(elL, "farm", k => PersonMesh.Forearm(k, l), limb); Skin(elR, "farm", k => PersonMesh.Forearm(k, l), limb);
+                Skin(legL, "thigh", k => PersonMesh.Thigh(k, l), limb); Skin(legR, "thigh", k => PersonMesh.Thigh(k, l), limb); Skin(knL, "shin", k => PersonMesh.Shin(k, l), limb); Skin(knR, "shin", k => PersonMesh.Shin(k, l), limb);
+            }
         }
+
+        PersonFigure figure; SkinnedMeshRenderer drawnSkin;
+        /// Hazır çizilmiş kişi: parçaların yerine tek model, aynı eklemler ve aynı hareketler.
+        void WearFigure(PersonFigure drawn)
+        {
+            figure = drawn;
+            drawnSkin = drawn.Wear(rig, new[] { hips, torso, head, shL, shR, elL, elR, legL, legR, knL, knR }, new[] { -1, 0, 1, 1, 1, 3, 4, 0, 0, 7, 8 });
+            if (look.Has(Gear.Earpiece)) { var (m, s) = PersonMesh.Get("figure earpiece", PersonMesh.FigureEarpiece); Mats.Spawn("Earpiece", m, s, head); }
+        }
+        /// Göğüsteki rozetin öne kayması: hazır çizilmiş kişinin göğsü kendi ölçüsündedir.
+        public float ChestShift => figure == null ? 0 : figure.Front(-.07f, .222f) - .098f;
+        /// Bacağı oyunun kalçasından uzunsa ayakta o kadar yükselir; otururken koltuktaki yeri değişmez.
+        float FigureLift(in Pose p) => figure == null ? 0 : (figure.joints[0].y - HipHeight) * (1 - Clamp01(-(p.legL.x + p.legR.x) / 168));
+        void OnDestroy() { if (figure != null) PersonCast.Leave(look.figure); }
 
         /// Elde taşınan eşya; yeri her karede PlaceItem ile ele göre ayarlanır.
         void Hold(string name, System.Action<MeshKit> make) { var (m, s) = PersonMesh.Get(name, make); tray = Mats.Spawn(name, m, s, transform).transform; }
@@ -152,7 +172,7 @@ namespace Casino
             if (AtDesk) CountNotes(ref o, cyc);
             AddGesture(ref o, cyc);
             // yaşlı hafif öne eğiktir: başı kalkık, elleri yerinde kalır. Otururken daha az, masaya girmesin
-            if (look.Elder) { float b = sit || seated ? 5 : 11; o.torso.x += b; o.head.x -= b; o.shL.x -= b; o.shR.x -= b; }
+            if (look.Elder && figure == null) { float b = sit || seated ? 5 : 11; o.torso.x += b; o.head.x -= b; o.shL.x -= b; o.shR.x -= b; }
             return o;
         }
         public bool seated;
@@ -172,10 +192,11 @@ namespace Casino
         /// İfade değişince baş mesh'ini önbellekten değiştirir.
         void UpdateFace()
         {
-            if (!headFilter || !headRenderer) return;
+            if (figure == null && (!headFilter || !headRenderer)) return;
             var want = WantedFace();
             if (want == shownFace) return;
             shownFace = want;
+            if (figure != null) { drawnSkin.sharedMesh = figure.Face(want); return; }
             string key = want == MoodFace.Neutral ? "head" + look.Key : $"head|{want}|{look.Key}";
             var (m, s) = PersonMesh.Get(key, k => PersonMesh.Head(k, look, want));
             headFilter.sharedMesh = m;
@@ -186,8 +207,9 @@ namespace Casino
 
         void Apply()
         {
+            if (figure != null) rig.localPosition = new Vector3(0, FigureLift(cur), 0);
             hips.localPosition = new Vector3(0, .42f + cur.y, cur.z); hips.localEulerAngles = cur.hips; torso.localEulerAngles = cur.torso; head.localEulerAngles = cur.head; shL.localEulerAngles = cur.shL; shR.localEulerAngles = cur.shR; elL.localEulerAngles = cur.elL; elR.localEulerAngles = cur.elR; legL.localEulerAngles = cur.legL; legR.localEulerAngles = cur.legR; knL.localEulerAngles = cur.knL; knR.localEulerAngles = cur.knR;
-            float headScale = World.I.data.people.head * (look.build == Build.None && GameMode.HouseEdge && look.role.IsStaff() ? .87f : 1f);
+            float headScale = World.I.data.people.head * (look.build == Build.None && GameMode.HouseEdge && look.role.IsStaff() && figure == null ? .87f : 1f);
             head.localScale = Vector3.one * headScale; UpdateFace(); PlaceItem(); PlaceGlass(); PlacePhone(); PlaceNotes();
         }
 

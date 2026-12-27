@@ -9,7 +9,7 @@ namespace Casino.Tycoon
         public static Look HotelGuest => new()
         {
             role = Role.Guest, skin = Pal.Skin1, hair = Pal.Hair3, style = Hair.Short, mustache = true,
-            top = Pal.Cream, accent = Pal.Blue, bottom = Pal.Blue, shoe = Pal.White, jacket = true, sleeves = true
+            top = Pal.Cream, accent = Pal.Blue, bottom = Pal.Blue, shoe = Pal.White, jacket = true, sleeves = true, figure = "who_hotel"
         };
 
         public static Look Of(Speaker s)
@@ -40,6 +40,7 @@ namespace Casino.Tycoon
             };
             Random.state = before;
             look.build = Build.None; // karttaki yüzler eski modelde kalır
+            if (PersonCast.On) look.figure = PersonCast.Of(look); // karttaki yüz salondakilere göre değişmez
             return look;
         }
     }

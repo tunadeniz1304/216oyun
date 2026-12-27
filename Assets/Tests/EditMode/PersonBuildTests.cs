@@ -17,14 +17,14 @@ namespace Casino.Tests
 
         [SetUp] public void Up()
         {
-            Game.Close(); dice = Random.state; oldWorld = World.I; oldCrowd = Crowd.I;
+            PersonCast.Off = true; Game.Close(); dice = Random.state; oldWorld = World.I; oldCrowd = Crowd.I;
             world = World.I = new GameObject("TestWorld").AddComponent<World>();
             crowd = Crowd.I = new GameObject("TestCrowd").AddComponent<Crowd>();
         }
 
         [TearDown] public void Down()
         {
-            Game.Close(); Random.state = dice;
+            PersonCast.Off = false; Game.Close(); Random.state = dice;
             Object.DestroyImmediate(crowd.gameObject); Object.DestroyImmediate(world.gameObject);
             World.I = oldWorld; Crowd.I = oldCrowd;
         }

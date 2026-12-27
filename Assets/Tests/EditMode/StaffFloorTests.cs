@@ -44,7 +44,7 @@ namespace Casino.Tests
             var guard = staff.Hire(Role.Guard, 0);
             StaffFloor.Sync(true); StaffFloor.Sync(true);
             Assert.AreEqual(2, crowd.all.Count);
-            var a = AgentOf(guard); Assert.AreEqual(Role.Guard, a.role); Assert.AreEqual(guard.MakeLook().Key, a.body.look.Key);
+            var a = AgentOf(guard); Assert.AreEqual(Role.Guard, a.role); var worn = a.body.look; Assert.AreEqual(PersonCast.Of(guard.MakeLook()), worn.figure); worn.figure = null; Assert.AreEqual(guard.MakeLook().Key, worn.Key);
             staff.Fire(guard); StaffFloor.Sync(true);
             Assert.IsTrue(a.wantsOut);
         }

@@ -14,7 +14,7 @@
 | No | Konu | Karar |
 | --- | --- | --- |
 | 1 | Süre | 60 gece, sonra sınırsız devam |
-| 3 | Görsel | Şimdiki 3D tarz aynen kalır |
+| 3 | Görsel | Şimdiki 3D tarz kalır; kişiler hazır çizilmiş modellerden gelir (27 Aralık, aşağıda) |
 | 4 | Oyun dili | İngilizce |
 | 5 | Ad | House Edge |
 | 6 | Demo hedefi | MASTER'ın tamamı (bu dosyadaki kararlarla) |
@@ -221,3 +221,8 @@ Hiçbir seçenek ötekini her bakımdan geçmesin diye. Sayılar başlangıç ö
 - Kahvehanenin üç kartı taşınan oyuncuya da gelir.
 - Gecede en çok bir sivil polis gelir. Kapıcı onu en çok %70 ihtimalle tanır, işareti küçüktür.
 - Açılış sahnesi ve gazete o geceki müşteri sayısına bakar.
+
+## Kişilerin görünüşü (27 Aralık 2026, Tuna)
+- Salondaki ve kartlardaki herkes hazır çizilmiş 179 kişiden biridir: rolüne göre personel, müşteri tiplerine göre misafir, adı olan 18 özel kişi. Parçalı eski gövdeler eski modlarda kalır.
+- Yalnız görüntüdür: para, itibar, olasılık ve kayıt değişmez. Aynı çalışan hep aynı yüzle görünür, salonda aynı müşteri yüzü mümkünse yan yana gelmez.
+- Kadro `PersonCast.cs` içindedir, modeller `Assets/Resources/Models/People`.

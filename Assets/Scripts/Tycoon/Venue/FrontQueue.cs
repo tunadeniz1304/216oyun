@@ -21,7 +21,7 @@ namespace Casino.Tycoon
         /// Şu an görünen kişi sayısı.
         public int Count { get { int n = 0; foreach (float s in shown) if (s > 0) n++; return n; } }
 
-        public static FrontQueue Of(GameObject root, System.Action<MeshRenderer> fade)
+        public static FrontQueue Of(GameObject root, System.Action<Renderer> fade)
         {
             var q = root.AddComponent<FrontQueue>();
             var dice = Random.state; // süs, oyunun zarlarını kaydırmaz
@@ -31,7 +31,7 @@ namespace Casino.Tycoon
                 var body = new GameObject("InLine").AddComponent<PersonBody>();
                 body.transform.SetParent(root.transform, false);
                 body.Init(Look.For(Role.Guest));
-                foreach (var r in body.GetComponentsInChildren<MeshRenderer>(true)) fade(r);
+                foreach (var r in body.GetComponentsInChildren<Renderer>(true)) fade(r);
                 body.act = Act.Idle;
                 float size = Random.Range(.92f, 1.08f) * World.I.data.people.height;
                 body.transform.localPosition = new Vector3(-World.I.data.room.w / 2 - FromWall, 0, FromDoor + i * Gap);

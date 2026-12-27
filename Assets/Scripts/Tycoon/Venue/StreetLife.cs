@@ -20,7 +20,7 @@ namespace Casino.Tycoon
         class Walker { public PersonBody body; public Vector2 a, b; public float s, speed, size; }
 
         Site site;
-        Material paint, glow;
+        Material paint, glow, people;
         readonly Material[] bulbs = new Material[2];
         readonly List<Ride> rides = new();
         readonly List<Walker> walkers = new();
@@ -65,7 +65,7 @@ namespace Casino.Tycoon
             Random.state = dice;
             return l;
         }
-        void OnDestroy() { foreach (var m in new[] { bulbs[0], bulbs[1], shine }) if (m) Kill(m); }
+        void OnDestroy() { foreach (var m in new[] { bulbs[0], bulbs[1], shine, people }) if (m) Kill(m); }
         static void Kill(UnityEngine.Object o) { if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
 
         Transform Put(string name, MeshKit kit, Transform parent, Material mat, Material light)
@@ -73,6 +73,12 @@ namespace Casino.Tycoon
             var g = Mats.Spawn(name, kit, parent, default, false);
             Fade(g.GetComponent<MeshRenderer>(), mat, light);
             return g.transform;
+        }
+        /// Dışarıdaki kişi de sokağın ışığıyla kararır; hazır çizilmiş kişinin renkleri kendi dokusundadır.
+        internal void Dress(Renderer r)
+        {
+            if (r is SkinnedMeshRenderer) r.sharedMaterial = people ? people : people = PersonFigure.Outdoors(paint);
+            else if (r is MeshRenderer m) Fade(m, paint, glow);
         }
         internal static void Fade(MeshRenderer r, Material mat, Material light)
         {
@@ -155,7 +161,7 @@ namespace Casino.Tycoon
             var body = new GameObject("Walker").AddComponent<PersonBody>();
             body.transform.SetParent(transform, false);
             body.Init(Look.For(Role.Guest));
-            foreach (var r in body.GetComponentsInChildren<MeshRenderer>(true)) Fade(r, paint, glow);
+            foreach (var r in body.GetComponentsInChildren<Renderer>(true)) Dress(r);
             var w = new Walker { body = body, a = a + off, b = b + off, speed = Random.Range(.85f, 1.2f), size = Random.Range(.88f, 1.1f) * World.I.data.people.height };
             w.s = (i + Random.value) / Walkers * (b - a).magnitude;
             walkers.Add(w);
@@ -254,7 +260,7 @@ namespace Casino.Tycoon
             if (g.Phase == Phase.Day || g.Phase == Phase.Night && g.Night < PoliceNumbers.FirstPatrol) Street.I.Send(false, PoliceNumbers.CarSpeed);
         }
 
-        static readonly int Base = Shader.PropertyToID("_BaseColor");
+        static readonly int Base = Shader.PropertyToID("_BaseColor"), Emission = Shader.PropertyToID("_EmissionColor");
         /// Işıkların rengi: ampuller sırayla yanar, denizdeki yansıma yalnız gece ve titreyerek görünür.
         public void Light(Color now, float night)
         {
@@ -263,6 +269,7 @@ namespace Casino.Tycoon
             bulbs[0].SetColor(Base, now * Mathf.Lerp(Off, 1.5f, k));
             bulbs[1].SetColor(Base, now * Mathf.Lerp(1.5f, Off, k));
             if (glints && glints.gameObject.activeSelf != night > .02f) glints.gameObject.SetActive(night > .02f); // gündüz siyah çizgi olmasın
+            if (people) { people.SetColor(Base, paint.GetColor(Base)); people.SetColor(Emission, paint.GetColor(Emission)); }
             shine.SetColor(Base, now * (night * 1.7f * (.55f + .3f * Mathf.Sin(clock * 2.3f) + .15f * Mathf.Sin(clock * 5.1f))));
         }
     }

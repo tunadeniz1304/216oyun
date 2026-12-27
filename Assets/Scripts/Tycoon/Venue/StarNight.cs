@@ -49,7 +49,7 @@ namespace Casino.Tycoon
         public static Look Dress() => new()
         {
             role = Role.Singer, skin = Pal.Skin2, hair = Pal.Hair1, style = Hair.Long, skirt = true,
-            top = Pal.Gold, bottom = Pal.Gold, shoe = Pal.Gold, accent = Pal.Gold,
+            top = Pal.Gold, bottom = Pal.Gold, shoe = Pal.Gold, accent = Pal.Gold, figure = "star_diva",
         };
 
         // ---------- tutma ----------
