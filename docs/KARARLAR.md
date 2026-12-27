@@ -375,3 +375,12 @@ Sayılar öneridir.
 - Gece her mekânda 75 saniyedir. İlk mekânda saat 03:00'te, sonrakilerde 05:30'da kapanır; hesap ve kurallar aynı saniyede işler.
 - Lambalar 2,8 saniyede söner: önce slotlar, sonra masalar ve ötekiler, en son bar. Salona tıklayınca rapora geçilir.
 - Şafak gecenin son 12 saniyesinde söker: gök ve su turuncu pembe, sokak lambaları söner. İlk mekânda ve erken kapatılan gecede yoktur.
+
+## Gemi gecesi (#844)
+Sayılar ve seçimler öneridir.
+- 2. mekândan itibaren haftada bir sabah (4, 11, 18, 25...) davet gelir: gemi ya da salon. Süre dolarsa salon. Gala ya da ünlü şarkıcı tutulmuşsa gelmez.
+- Gemide kira, elektrik ve bakım gideri yoktur, maaş ödenir. En iyi krupiyeler masalara kendiliğinden geçer. Bahisler 2. mekânda 3, 3. mekânda 5 katıdır.
+- Polis binemez: baskın olmaz, ısı kendiliğinden artmaz. Olay kartı, arıza ve büyük ikramiye de yoktur, günlük sipariş o gece sayılmaz.
+- Salon kapalıdır: eşyası, yıpranması, masa defterleri ve personelin yeri aynen kalır. Kayıtta gemi salonu yoktur, yalnız seçim yazılır; gece ortasında kapatan aynı akşamdan gemiyle sürer.
+- Kazancı bir salon gecesi kadardır, iyi geceyi geçmez, ama kaybettirebilir (ölçüm: DENGE).
+- F1: "The boat comes today".
