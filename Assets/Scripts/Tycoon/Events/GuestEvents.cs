@@ -725,18 +725,18 @@ namespace Casino.Tycoon
         public override float Weight => SpecialTuning.StakeWeight;
 
         int Stake => StaffEventTuning.ByTier(SpecialTuning.Stake, G.Venue.tier);
-        /// Isı 100'ü aşamaz: düğmede gerçekten eklenecek kadarı yazar.
-        float Heat => Mathf.Min(SpecialTuning.StakeHeat, 100 - G.Get(Stat.Heat));
+        /// Isı 100'ü aşamaz. Bedel sığmıyorsa el oynanmaz: yoksa ısı tavandayken bahis bedavaya gelirdi (#742).
+        bool TooHot => G.Get(Stat.Heat) + SpecialTuning.StakeHeat > 100;
 
-        /// Karşılığı kasada yoksa kart rastgele gelmez.
-        public override bool CanHappen() => G.Venue != null && G.Cash >= Stake;
+        /// Karşılığı kasada yoksa ya da ısı tavandaysa kart rastgele gelmez.
+        public override bool CanHappen() => G.Venue != null && G.Cash >= Stake && !TooHot;
         public override bool Prepare() => G.Venue != null;
 
         public override float? Chance(string key) => key == "accept" ? SpecialTuning.StakeChance : null;
         public override StatChange[] Effects(string key) => key == "accept" ? Result(Stake) : None;
         public override StatChange[] FailEffects(string key) => key == "accept" ? Result(-Stake) : None;
-        StatChange[] Result(int money) => Heat > 0 ? new[] { Change(Stat.Cash, money), Change(Stat.Heat, Heat) } : new[] { Change(Stat.Cash, money) };
-        public override string WhyNot(string key) => key == "accept" && G.Cash < Stake ? "Not enough cash" : null;
+        static StatChange[] Result(int money) => new[] { Change(Stat.Cash, money), Change(Stat.Heat, SpecialTuning.StakeHeat) };
+        public override string WhyNot(string key) => key != "accept" ? null : G.Cash < Stake ? "Not enough cash" : TooHot ? "The police are watching" : null;
 
         public override Outcome Choose(string key)
         {

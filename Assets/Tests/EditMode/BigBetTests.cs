@@ -197,12 +197,16 @@ namespace Casino.Tests
             Assert.AreEqual(cash, g.Cash);
         }
 
-        [Test] public void At_full_heat_the_button_shows_no_heat()
+        [Test] public void A_stake_is_never_free_of_heat()
         {
             Open(2, 50000);
-            g.Set(Stat.Heat, 100, "test");
+            g.Set(Stat.Heat, 100 - SpecialTuning.StakeHeat, "test");
             Card("6.8");
-            Assert.IsFalse(Option("accept").effects.Any(e => e.stat == Stat.Heat));
+            Assert.IsNull(Option("accept").why); Play("refuse");
+            Open(2, 50000);
+            g.Set(Stat.Heat, 101 - SpecialTuning.StakeHeat, "test");
+            Card("6.8");
+            Assert.AreEqual("The police are watching", Option("accept").why, "ısının bedeli sığmıyorsa el oynanmaz (#742)");
         }
 
         // ---------- süre ve seçenekler ----------
