@@ -95,20 +95,19 @@ namespace Casino.Tycoon
 
         public override void BuildUI(TycoonHud hud)
         {
-            var row = TycoonHud.Box("rig poster-trigger", hud.DoorActions, true);
-            row.PlaceBehind(hud.DoorActions.Q(className: "open"));
+            var caps = hud.DoorActions.Q(className: "he-last-slot"); // Last night ile yan yana küçük simge (#839)
+            var row = TycoonHud.Box("btn he-menu he-mini poster-trigger", caps, true);
             var tray = TycoonHud.Box("panel poster-tray", hud.DoorActions, true);
             tray.style.display = DisplayStyle.None;
             var sheet = UnityEngine.Resources.Load<StyleSheet>("UI/Tycoon/NightPoster");
             if (sheet != null) { tray.styleSheets.Add(sheet); row.styleSheets.Add(sheet); }
-            row.Add(new Icon(Ico.Note, 18));
-            var label = Hud.Text("", "rig-name");
-            label.style.marginLeft = 8;
+            row.Add(new Icon(Ico.Note));
+            var label = Hud.Text("", "btn-text");
             row.Add(label);
             bool open = false;
             void PlaceTray()
             {
-                float bottom = hud.DoorActions.layout.height - row.layout.y + 6;
+                float bottom = hud.DoorActions.layout.height - caps.layout.y + 6;
                 tray.style.bottom = bottom > 20 ? bottom : 114;
                 tray.BringToFront();
             }
@@ -171,7 +170,9 @@ namespace Casino.Tycoon
                 row.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
                 tray.style.display = open ? DisplayStyle.Flex : DisplayStyle.None;
                 if (open) PlaceTray();
-                label.text = Label;
+                label.text = Names[(int)Data.tonight]; // afiş seçilmediyse yalnız simge
+                label.style.display = Data.tonight == Poster.None ? DisplayStyle.None : DisplayStyle.Flex;
+                row.tooltip = Label;
             }
             row.RegisterCallback<ClickEvent>(_ =>
             {

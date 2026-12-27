@@ -385,3 +385,12 @@ Sayılar öneridir.
 - Gece her mekânda 75 saniyedir. İlk mekânda saat 03:00'te, sonrakilerde 05:30'da kapanır; hesap ve kurallar aynı saniyede işler.
 - Lambalar 2,8 saniyede söner: önce slotlar, sonra masalar ve ötekiler, en son bar. Salona tıklayınca rapora geçilir.
 - Şafak gecenin son 12 saniyesinde söker: gök ve su turuncu pembe, sokak lambaları söner. İlk mekânda ve erken kapatılan gecede yoktur.
+
+## Zaman kapsülü ve OPEN DOORS (#839)
+Seçimler öneridir.
+- Kapı düğmesi bordodur, `OPEN DOORS` yazar. Olağan gecede altında yalnız toplam gider durur (`−$2,085 tonight`), kira, maaş ve elektrik dökümü üstüne gelince çıkar.
+- Baskın, az para ve boş kasa uyarıları kısalmaz. İkinci basış kuralı aynıdır.
+- `Last night` ve `Poster` kapının üstünde küçük simgedir, adları üstüne gelince çıkar. Afiş seçilince adı da yazar.
+- Hız düğmeleri kendi kapsülündedir.
+- Gece hamleleri ve `Close early` alt ortada tek sıradadır. Sığmazsa ikinci sıraya geçer. Seçili afişin adı üstlerinde yazar, afiş yoksa bir şey yazmaz.
+- Kontrol: Casino > Ana Ekran Galerisi, dört çözünürlük ve iki yazı boyunda parçaların birbirine değmediğine bakar.

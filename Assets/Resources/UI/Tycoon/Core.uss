@@ -41,14 +41,23 @@
 .he-panel { padding: 12px 14px; }
 
 .he-bottom { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
-.he-slot { position: absolute; left: 0; right: 0; bottom: 18px; flex-direction: row; justify-content: center; align-items: flex-end; }
-.he-slot .he-panel { margin-right: 10px; }
+.he-slot { position: absolute; left: 16px; right: 16px; bottom: 88px; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: flex-end; }
+.he-slot .he-panel { flex-shrink: 0; margin: 0 4px 6px 4px; }
 .he-actions { position: absolute; right: 20px; bottom: 98px; align-items: flex-end; }
-.he-last-slot { margin-bottom: 8px; }
-.btn.he-last-btn { margin: 0; padding: 7px 14px 7px 10px; }
+.he-last-slot { flex-direction: row; margin-bottom: 8px; }
+/* Last night ve Poster: küçük simge kapsül, adı üstüne gelince (#839) */
+.btn.he-mini { height: 46px; min-width: 54px; margin: 0 0 0 8px; padding: 0 12px; border-radius: 23px; }
 
-.open.he-shut { background-color: #5B6B7B; border-color: #8694A2; border-bottom-color: #3A4754; }
-.open.he-ask { background-color: #985A0C; border-color: #E2A24E; border-bottom-color: #8A5412; }
+/* kapı: bordo, ekranın en büyük düğmesi (#839). Uyarı satırı uzunsa alt satıra geçer */
+.he-actions .open { min-width: 300px; max-width: 440px; border-color: var(--edge); border-bottom-color: var(--oxblood-deep); }
+.he-actions .open:hover { border-color: var(--ivory-soft); }
+.he-actions .open-text { flex-shrink: 1; }
+.he-actions .open-title { -unity-font-definition: resource("UI/Bitter-Bold"); font-size: 26px; color: var(--ivory); }
+.he-actions .open-sub { white-space: normal; }
+
+.he-actions .open.he-shut { background-color: #4A5864; border-color: #8694A2; border-bottom-color: #2F3A45; }
+.open.he-ask { background-color: #985A0C; }
+.he-actions .open.he-ask { border-color: #E2A24E; border-bottom-color: #8A5412; }
 .open.he-ask .open-sub { color: #FFF1DC; }
 
 /* ---------- ana ekranın rengi: üç mekânda aynı çuha, mekâna göre yalnız ince kenar (--edge) değişir (#816) ---------- */
