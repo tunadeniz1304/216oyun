@@ -362,6 +362,15 @@ Sayılar ve seçimler öneridir.
 - Ödeme birikimden çıkar. Hiç kimse oynamazsa ikramiye ertesi geceye kalır.
 - Her şey kendiliğinden olur. 6.3 Jackpot olayı ayrı kalır.
 
+## Müşterinin ve balinanın huyu (#834)
+Sayılar öneridir (`NatureNumbers`, `WhaleNumbers`).
+- Her müşterinin bir isteği (tipinin sevdiği iki oyundan biri), bir korkusu (fedai, kalabalık, gürültü) ve bir alışkanlığı vardır. Yalnız tıklayınca açılan kartta yazar.
+- İstediği oyunda %8 uzun kalır, öbür sevdiği oyunu %30 az seçer. Korktuğu yerde %10 az kalır, yarısı dolu ya da gürültülü masayı %40 az seçer. Gecenin ortalaması yerinde kalır (kalma süresi 0,98-1,02 kat).
+- Gürültü: makineler ve sahneye, piyanoya, müzik kutusuna, DJ'e 4 metreden yakın masalar. Fedai korkusu salonda fedai çalışıyorsa sayılır.
+- Alışkanlık yalnız görüntüdür: saat başı çay (barı olan mekânda, para yazmaz), hep aynı uç yer, kapıya bakış, kaybedince homurdanma.
+- Hileci ve sivil polis aynı oyunları ister: kart kim olduklarını ele vermez.
+- Her balinada üç huydan biri vardır, üçü birden değil. Yalnız rulet oynayan, adil bir VIP rulet yoksa gelmez (öbür huylardan biri çıkar). Gece yarısından önce kalkan gecenin başında gelir (en geç 12. saniye) ve 23:50'de gider. Bahsi büyüten her kayıpta 1,2 katına, en çok iki katına çıkar, kazanınca başa döner.
+
 ## Eşya kartı ve hedef pinleri (#830)
 Görünüm seçimleri öneridir.
 - Öneri: House Edge'de eşya kartı çuha çerçeve ve altın kenar, içi fildişi: paneldeki eski bölümlerin koyu yazıları okunur kalır.

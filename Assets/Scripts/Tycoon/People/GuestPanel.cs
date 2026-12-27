@@ -33,6 +33,15 @@ namespace Casino.Tycoon
         /// Keyfe etkisi: "+8", "-12". Etkisi olmayan nedenin sayısı yazılmaz.
         public static string Points(float p) => Mathf.RoundToInt(p) is var n && n != 0 ? n.ToString("+0;-0") : "";
         const int Reasons = 2;
+        /// Müşterinin huyu (#834): isteği, korkusu, alışkanlığı. Balinada tek huy.
+        public static IEnumerable<(string name, string value)> Traits(Guest g)
+        {
+            if (g.nature is not { } n) yield break;
+            if (n.want != null) yield return ("Want", HouseEdge.Of(n.want).name);
+            if (n.fear != Fear.None) yield return ("Fear", GuestMind.Say(n.fear));
+            if (n.habit != Habit.None) yield return ("Habit", GuestMind.Say(n.habit));
+            if (n.quirk != Quirk.None) yield return ("Habit", Whales.Say(n.quirk));
+        }
         /// Müşteri çıkarmak 2. mekânda açılır: hileci ilk orada gelir.
         public static bool CanThrowOut(int tier) => tier >= 2;
 
@@ -101,6 +110,7 @@ namespace Casino.Tycoon
             }
             Explain();
             Row("Winnings", () => Winnings(g.Net));
+            foreach (var (name, value) in Traits(g)) Row(name, () => value);
             if (CanThrowOut(G.Venue.tier)) card.Add(Hud.Btn(null, officer ? "Show out" : "Throw out", () => ThrowOut(g), null, "guest-out"));
             card.schedule.Execute(() =>
             {
