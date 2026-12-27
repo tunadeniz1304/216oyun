@@ -79,18 +79,24 @@
 .he-window { min-width: 640px; max-width: 1200px; max-height: 90%; padding: 20px 24px; }
 /* ---------- pencereler ve kartlar (#847): fildişi zemin, çuha başlık, mekânın ince kenarı. Düzen Hud.uss'teki gibidir ---------- */
 .panel { background-color: var(--ivory); border-color: var(--edge); }
-.he-window > .side-head { margin: -20px -24px 10px -24px; padding: 8px 16px 8px 24px; background-color: var(--baize); border-bottom-width: 2px; border-color: var(--edge); border-top-left-radius: 12px; border-top-right-radius: 12px; }
-.he-window > .side-head > .side-title { -unity-font-definition: resource("UI/Bitter-Bold"); color: var(--ivory); }
-.he-window > .side-head > .x { color: var(--ivory); }
-.he-window > .side-head > .x:hover { background-color: var(--baize-light); }
+.move-window > .side-head, .he-window > .side-head { margin: -20px -24px 10px -24px; padding: 8px 16px 8px 24px; background-color: var(--baize); border-bottom-width: 2px; border-color: var(--edge); border-top-left-radius: 12px; border-top-right-radius: 12px; }
+.move-window > .side-head > .side-title, .he-window > .side-head > .side-title { -unity-font-definition: resource("UI/Bitter-Bold"); color: var(--ivory); }
+.move-window > .side-head > .x, .he-window > .side-head > .x { color: var(--ivory); }
+.move-window > .side-head > .x:hover, .he-window > .side-head > .x:hover { background-color: var(--baize-light); }
 .btn { background-color: var(--sheet-card); border-color: var(--sheet-line); border-bottom-color: var(--sheet-edge); color: var(--ink); }
 .btn:hover { background-color: #FFFFFF; border-color: var(--sheet-edge); }
+.tab:hover { background-color: var(--sheet-soft); }
+.tab.on, .tab.on:hover { background-color: var(--baize); color: var(--ivory); }
 .btn.on, .btn.on:hover { background-color: var(--baize); border-color: var(--baize); border-bottom-color: var(--baize-deep); color: var(--ivory); }
+/* gece defteri krem kâğıt kalır, yalnız düğmesi uyar */
+.btn.paper-btn { background-color: var(--baize); border-color: var(--baize); border-bottom-color: var(--baize-deep); color: var(--ivory); }
+.btn.paper-btn:hover { background-color: var(--baize-light); }
 /* başlığın içindeki sekmeler: seçili olan fildişi */
 .he-window > .side-head .btn.vs-tab { background-color: var(--baize-light); border-color: var(--baize-line); border-bottom-color: var(--baize-deep); }
 .he-window > .side-head .btn.vs-tab .hint-text { color: var(--ivory); }
 .he-window > .side-head .btn.vs-tab.on { background-color: var(--ivory); border-color: var(--ivory); border-bottom-color: var(--sheet-edge); }
 .he-window > .side-head .btn.vs-tab.on .hint-text { color: var(--ink); }
+.move-window > .side-head { margin: -20px -26px 10px -26px; }
 .he-window .opt { background-color: var(--sheet-card); border-color: var(--sheet-line); }
 .he-window .opt.on { background-color: var(--baize); border-color: var(--baize-deep); color: var(--ivory); }
 .he-window .meter, .map .meter { background-color: var(--sheet-line); }

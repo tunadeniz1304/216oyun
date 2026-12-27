@@ -23,7 +23,7 @@ namespace Casino.Tests
             var all = new List<Rule>();
             foreach (var file in new[] { "Hud.uss", "Tycoon/Core.uss", "Tycoon/Staff.uss" })
             {
-                string text = Regex.Replace(File.ReadAllText(Path.Combine(Application.dataPath, "Resources", "UI", file)), @"/\*.*?\*/", "", RegexOptions.Singleline);
+                string text = ContrastTests.WithTokens(Regex.Replace(File.ReadAllText(Path.Combine(Application.dataPath, "Resources", "UI", file)), @"/\*.*?\*/", "", RegexOptions.Singleline));
                 foreach (Match m in Regex.Matches(text, @"([^{}]+)\{([^}]*)\}"))
                 {
                     var values = m.Groups[2].Value.Split(';').Select(v => v.Split(new[] { ':' }, 2)).Where(v => v.Length == 2).GroupBy(v => v[0].Trim()).ToDictionary(v => v.Key, v => v.Last()[1].Trim());

@@ -41,6 +41,8 @@ namespace Casino.EditorTools
                 }
             }
             Settings.Text = size;
+            PauseMenu.I.OpenSettings(); yield return 10;
+            Shot("window_Settings"); yield return 3;
         }
     }
 }

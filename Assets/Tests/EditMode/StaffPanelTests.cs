@@ -267,7 +267,7 @@ namespace Casino.Tests
         [Test] public void New_staff_panel_styles_keep_contrast_and_720p_button_height()
         {
             const float Least = 4.5f;
-            string sheet = Regex.Replace(File.ReadAllText(Path.Combine(Application.dataPath, "Resources", "UI", "Tycoon", "Staff.uss")), @"/\*.*?\*/", "", RegexOptions.Singleline);
+            string sheet = ContrastTests.WithTokens(Regex.Replace(File.ReadAllText(Path.Combine(Application.dataPath, "Resources", "UI", "Tycoon", "Staff.uss")), @"/\*.*?\*/", "", RegexOptions.Singleline));
 
             string Prop(string selector, string prop)
             {

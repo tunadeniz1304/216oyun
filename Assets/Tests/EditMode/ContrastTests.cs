@@ -102,6 +102,9 @@ namespace Casino.Tests
             }
         }
 
+        /// Tokens.uss'teki renk adlarının yerine değerini koyar.
+        public static string WithTokens(string sheet) => Regex.Replace(sheet, @"var\(--([\w-]+)\)", m => Token(m.Groups[1].Value));
+
         static string Token(string name) => Value("Tycoon/Tokens.uss|:root", "--" + name);
         static string Sheet(string file) => Regex.Replace(File.ReadAllText(Path.Combine(Application.dataPath, "Resources", "UI", file)), @"/\*.*?\*/", "", RegexOptions.Singleline);
 
