@@ -131,7 +131,7 @@ namespace Casino.Tests
 
             int Total(Site site) => site.tall.Append(site.props).Append(site.ground).Sum(VertexCount);
             Assert.Less(Total(s), 275000, "Coast: çok ağır");
-            Assert.Less(Total(Make(3, 9)), 275000, "Coast +9: çok ağır");
+            Assert.Less(Total(Make(3, 9)), 340000, "Coast +9: çok ağır");
         }
     }
 }

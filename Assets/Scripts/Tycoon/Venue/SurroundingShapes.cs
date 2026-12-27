@@ -426,11 +426,11 @@ namespace Casino.Tycoon
         }
 
         /// Cam: gece yanan ya da karanlık.
-        static void Pane(MeshKit k, Vector3 c, float w, float h, bool lit)
+        static void Pane(MeshKit k, Vector3 c, float w, float h, bool lit, float bevel = .01f)
         {
             var old = k.S;
             if (lit) k.S = Sub.Glow;
-            k.Box(c, V(w, h, .04f), lit ? Pal.GlowWarm : Pal.FeltBlue, .01f);
+            k.Box(c, V(w, h, .04f), lit ? Pal.GlowWarm : Pal.FeltBlue, bevel);
             k.S = old;
         }
 
@@ -487,7 +487,6 @@ namespace Casino.Tycoon
 
             var k = s.props;
             foreach (float z in new[] { -5.4f, 5.4f }) Lamp(k, s, V(curb + .35f, Pave, z), -1, true);
-            Lamp(k, s, V(curb + .35f, Pave, s.back + 6.5f), -1, false);
             foreach (float z in new[] { deck + 2.4f, s.back + 3.2f }) Bench(k, V(curb + .42f, Pave, z), 270);
             foreach (float z in new[] { -9.5f, -1.5f, 6.5f, 13 }) Palm(k, V(other - 1.6f, Pave, z), 4.4f, z * 3);
             for (float z = deck + 1; z < s.back + 8; z += 2.2f) Hedge(k, V(other - 3.4f, Pave, z), 90, 1.9f);
@@ -495,30 +494,27 @@ namespace Casino.Tycoon
             BoardwalkRail(k, x0 + 1.5f, x1 - 1.5f, sand + .16f);
             for (int i = 0; i < 4; i++) TimberBollard(k, V(Mathf.Lerp(road - wide / 2 - .1f, road + wide / 2 + .1f, i / 3f), Pave, deck + .22f));
             int bi = 0;
-            for (float x = other - 14f; x < s.right + 15f; x += 6.8f, bi++)
+            for (float x = other - 13f; x < s.right + 14f; x += 9.2f, bi++)
             {
                 if (x >= x0 + 2f && Mathf.Abs(x - road) > wide / 2 + 1.5f) Bench(k, V(x, -.03f, deck - .42f), 0);
-                float lx = x + 3.4f;
-                if (bi % 2 == 0 && lx >= x0 + 2f && lx < s.right + 14f && Mathf.Abs(lx - road) > wide / 2 + 1.4f) Lamp(k, s, V(lx, -.03f, deck - .22f), 1, false);
+                float lx = x + 4.6f;
+                if (bi % 2 == 0 && lx >= x0 + 2f && lx < s.right + 13f && Mathf.Abs(lx - road) > wide / 2 + 1.4f) Lamp(k, s, V(lx, -.03f, deck - .22f), 1, false);
             }
             // yolun karşısındaki geniş kaldırım: arka kamera açısından (turn2) görünen sahil parkı (#734)
             float px0 = x0 + 2.2f, px1 = other - 4.4f, pm = (px0 + px1) / 2;
             Flat(g, px0, px1, deck + 1.8f, -1.6f, OverPave, Pal.Leaf);
             Flat(g, px0, px1, 1.6f, s.back + 9.5f, OverPave, Pal.Leaf);
             Flat(g, px0, other - 3.6f, -1.6f, 1.6f, OverPave + .005f, Pal.Beige);
-            Palm(k, V(px0 + 3.2f, Pave, deck + 4.4f), 3.9f, 17);
-            Palm(k, V(px1 - 2.6f, Pave, deck + 5.2f), 4.1f, 83);
-            Palm(k, V(px0 + 3.6f, Pave, s.back + 4.2f), 3.7f, 149);
-            Palm(k, V(px1 - 2.8f, Pave, s.back + 6.5f), 4.2f, 211);
-            Bench(k, V(pm - 2.2f, Pave, -2.1f), 180); Bench(k, V(pm + 2.2f, Pave, 2.1f), 0);
-            Bench(k, V(px0 + 4.5f, Pave, deck + 2.3f), 0); Bench(k, V(px1 - 3.2f, Pave, deck + 2.3f), 0);
+            Palm(k, V(px0 + 3.4f, Pave, deck + 4.6f), 3.9f, 17);
+            Palm(k, V(px1 - 2.8f, Pave, s.back + 5.8f), 4.1f, 211);
+            Bench(k, V(pm - 1.8f, Pave, -2.1f), 180); Bench(k, V(pm + 1.8f, Pave, 2.1f), 0);
+            Bench(k, V(pm, Pave, deck + 2.3f), 0);
             Planter(k, V(px1 - .9f, Pave, -2.1f), 1); Planter(k, V(px1 - .9f, Pave, 2.1f), 2);
-            Planter(k, V(px0 + 1.8f, Pave, -2.1f), 3); Planter(k, V(px0 + 1.8f, Pave, 2.1f), 4);
-            Umbrella(k, V(pm, Pave, deck + 5.8f), Pal.Teal); Umbrella(k, V(pm + 1.2f, Pave, 5.2f), Pal.Orange);
-            Lamp(k, s, V(px1 - .4f, Pave, -4.5f), -1, false); Lamp(k, s, V(px1 - .4f, Pave, 4.5f), -1, false);
+            Umbrella(k, V(pm, Pave, deck + 5.8f), Pal.Teal);
+            Lamp(k, s, V(px1 - .4f, Pave, -4.5f), -1, false);
             // kumsal: batı şeridi dâhil şemsiyeler, şezlonglar, palmiyeler
             Pal[] cloth = { Pal.Red, Pal.Yellow, Pal.Teal, Pal.Orange };
-            for (int i = -4; i < 7; i++)
+            for (int i = -2; i < 7; i++)
             {
                 float x = s.left + 1.5f + i * 4.3f;
                 if (x < x0 + 2.5f) continue;
@@ -526,7 +522,7 @@ namespace Casino.Tycoon
                 Pal c = cloth[((i % 4) + 4) % 4];
                 Umbrella(k, V(x, -.12f, z), c); Lounger(k, V(x - .8f, -.12f, z - .2f), 176, c); Lounger(k, V(x + .8f, -.12f, z - .1f), 184, c);
             }
-            for (int i = -3; i < 6; i++)
+            for (int i = -2; i < 6; i++)
             {
                 float x = s.left - 1 + i * 5.7f;
                 if (x < x0 + 2f) continue;
@@ -552,7 +548,7 @@ namespace Casino.Tycoon
         /// Sahil tahta gezinti yolunun deniz kenarındaki ahşap korkuluk ve babalar; aralıklarla sahile iniş boşluğu bırakır.
         static void BoardwalkRail(MeshKit k, float x0, float x1, float z)
         {
-            const float step = 2.6f, top = -.03f;
+            const float step = 3.2f, top = -.03f;
             int seg = 0;
             for (float x = x0; x <= x1 + .05f; x += step, seg++)
             {
@@ -585,28 +581,27 @@ namespace Casino.Tycoon
             for (int f = 0; f < floors; f++)
             {
                 float y = .3f + f * floor;
-                k.Box(V(0, y + floor - .12f, -.03f), V(w, .1f, .12f), Pal.Cream, .02f);
+                k.Box(V(0, y + floor - .12f, -.03f), V(w, .1f, .12f), Pal.Cream, 0);
                 for (int i = 0; i < n; i++)
                 {
                     float x = (i + .5f - n / 2f) * w / n;
-                    k.Box(V(x, y + 1, -.015f), V(1.24f, 1.74f, .06f), Pal.Cream, 0);
+                    k.Box(V(x, y + 1, -.025f), V(1.24f, 1.74f, .09f), Pal.Cream, 0);
                     k.Box(V(x, y + 1.88f, -.06f), V(1.34f, .09f, .12f), Pal.Cream, 0);
                     k.Box(V(x, y + .12f, -.065f), V(1.32f, .08f, .13f), Pal.BeigeDark, 0);
-                    foreach (int e in new[] { -1, 1 }) k.Box(V(x + e * .56f, y + 1, -.055f), V(.08f, 1.7f, .08f), Pal.Cream, 0);
-                    Pane(k, V(x, y + 1, -.04f), 1, 1.5f, (i * 7 + f * 5) % 3 != 0);
+                    Pane(k, V(x, y + 1, -.055f), 1, 1.5f, (i * 7 + f * 5) % 3 != 0, 0);
                     // ince pencere kayıtları ve iç perdeler
-                    k.Box(V(x, y + 1, -.065f), V(.038f, 1.5f, .025f), Pal.WoodWhite, 0);
-                    k.Box(V(x, y + 1.32f, -.065f), V(1f, .038f, .025f), Pal.WoodWhite, 0);
+                    k.Box(V(x, y + 1, -.08f), V(.038f, 1.5f, .025f), Pal.WoodWhite, 0);
+                    k.Box(V(x, y + 1.32f, -.08f), V(1f, .038f, .025f), Pal.WoodWhite, 0);
                     Pal drape = (i + f) % 2 == 0 ? Pal.WallVelvet : Pal.BeigeDark;
-                    foreach (int e in new[] { -1, 1 }) k.Box(V(x + e * .38f, y + 1.02f, -.055f), V(.17f, 1.44f, .02f), drape, 0);
+                    foreach (int e in new[] { -1, 1 }) k.Box(V(x + e * .38f, y + 1.02f, -.072f), V(.17f, 1.44f, .02f), drape, 0);
                     if (f == 0) continue;
-                    k.Box(V(x, y + .06f, -.38f), V(1.7f, .1f, .74f), Pal.White, .02f);
-                    k.Box(V(x, y + .66f, -.73f), V(1.7f, .06f, .05f), Pal.Gold, .015f);
-                    for (int r = 0; r < 5; r++) k.Box(V(x + (r - 2) * .4f, y + .36f, -.73f), V(.035f, .56f, .035f), Pal.White, .005f);
+                    k.Box(V(x, y + .06f, -.38f), V(1.7f, .1f, .74f), Pal.White, 0);
+                    k.Box(V(x, y + .66f, -.73f), V(1.7f, .06f, .05f), Pal.Gold, 0);
+                    for (int r = 0; r < 5; r++) k.Box(V(x + (r - 2) * .4f, y + .36f, -.73f), V(.035f, .56f, .035f), Pal.White, 0);
                     foreach (int e in new[] { -1, 1 })
                     {
                         k.Box(V(x + e * .83f, y + .66f, -.38f), V(.05f, .06f, .74f), Pal.Gold, 0);
-                        foreach (float bz in new[] { -.25f, -.5f }) k.Box(V(x + e * .83f, y + .36f, bz), V(.035f, .56f, .035f), Pal.White, 0);
+                        k.Box(V(x + e * .83f, y + .36f, -.38f), V(.035f, .56f, .035f), Pal.White, 0);
                     }
                 }
             }
