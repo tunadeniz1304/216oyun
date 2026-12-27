@@ -49,7 +49,7 @@ namespace Casino
         PlacedItem glCardItem; int glCardSeat = -1; Transform glCard0, glCard1;
         Vector3 glCard0At, glCard1At; bool glCardAtReady;
         bool glWasHand, glWantPeek, glPeekDone, glHandPeek;
-        int glHandSeq, glPeekMiss; float glPeekDelay;
+        int glHandSeq, glPeekMiss; float glPeekDelay, glLandedAt;
         PersonBody glTalkTo, glAttnFrom; float glAttnStart, glAttnUntil;
         Transform glChips, glPhone;
         float glFaceFront, glPress; bool glFaceReady, glPhoneOn;
@@ -389,7 +389,7 @@ namespace Casino
                 uint h = (glPeekHash ^ ((uint)glHandSeq * 2654435761u)) | 1u;
                 glWantPeek = glPeekMiss >= 2 || Next01(ref h) < .58f; // yaklaşık her iki elin birinde, en çok 2 el atlar
                 glPeekMiss = glWantPeek ? 0 : glPeekMiss + 1;
-                glPeekDelay = Next01(ref h) * .14f; // herkes aynı karede başlamasın
+                glPeekDelay = Next01(ref h) * .4f; glLandedAt = -1f; // herkes aynı karede başlamasın: pay, kartlar inip el fişi bırakınca işler
             }
             else if (!inHand && glWasHand)
             {
@@ -402,9 +402,9 @@ namespace Casino
             bool landed = glCard0 && glCard1 && glCard0.gameObject.activeSelf && glCard1.gameObject.activeSelf
                 && (!glCardAtReady || ((glCard0.localPosition - glCard0At).sqrMagnitude < .0004f && (glCard1.localPosition - glCard1At).sqrMagnitude < .0004f));
             float ht = bets.HandTime;
-            float minAt = (pk ? 1.12f : .55f) + glPeekDelay;
+            if (landed && !blocked && glLandedAt < 0f) glLandedAt = ht;
             float endAt = pk ? Tycoon.TablePoker.Seconds - .18f : Tycoon.TableCards.Seconds - .06f;
-            if (landed && ht >= minAt && ht < endAt - .42f)
+            if (landed && ht >= glLandedAt + glPeekDelay && ht < endAt - .42f)
             {
                 if (glMove != 0 && glMove != GL_CardCheck && !glCancel) GlCancel(Min(prevT, now));
                 if (glMove == 0 && !blocked)

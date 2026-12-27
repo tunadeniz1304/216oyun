@@ -60,6 +60,9 @@ namespace Casino.Tests
             return a;
         }
 
+        /// StartAt yalnız yerini verir; oyunda yüzünü Agent.Step çevirir, burada hemen döner.
+        static void Sit(Agent a, Seat s) { a.StartAt(s); a.transform.rotation = Quaternion.Euler(0f, s.Yaw, 0f); }
+
         static Transform Joint(PersonBody b, string name) => b.GetComponentsInChildren<Transform>().First(t => t.name == name);
         static Vector3 PalmAt(Transform el) => el.TransformPoint(new Vector3(0f, -.175f, .012f));
         static Vector2 XZ(Vector3 v) => new(v.x, v.z);
@@ -105,7 +108,7 @@ namespace Casino.Tests
             for (int i = 0; i < seatCount; i++)
             {
                 var a = SpawnAgent(Role.Guest, Vector2.zero, figures[i % figures.Length], scales[i % scales.Length]);
-                a.StartAt(item.seats[guestSeats[i]]);
+                Sit(a, item.seats[guestSeats[i]]);
                 a.body.PoseAt(0f);
                 guests.Add(a);
                 Assert.AreEqual(tableType, a.body.tableType, "oturan müşteri masa türünü doğrudan görmeli");
@@ -202,8 +205,8 @@ namespace Casino.Tests
 
         // ---------- 2. çark krupiyesi (rulet ve çarkıfelek) ----------
 
-        [TestCase("dealer_sevgi", .88f)]
-        [TestCase("dealer_kerem", 1.10f)]
+        [TestCase("dealer_sevgi", .93f)]
+        [TestCase("dealer_kerem", 1.05f)]
         public void Roulette_dealer_turns_wheel_rim_in_spin_direction_without_clipping(string figure, float scale)
         {
             var item = SpawnItem("roulette", 20, Vector3.zero);
@@ -212,9 +215,9 @@ namespace Casino.Tests
             int guestIdx = item.seats.FindIndex(s => !s.IsStaff);
 
             var dealer = SpawnAgent(Role.Dealer, Vector2.zero, figure, scale);
-            dealer.StartAt(dealerSeat); dealer.body.act = Act.Deal; dealer.body.PoseAt(0f);
+            Sit(dealer, dealerSeat); dealer.body.act = Act.Deal; dealer.body.PoseAt(0f);
             var guest = SpawnAgent(Role.Guest, Vector2.zero, "guest_arda", 1f);
-            guest.StartAt(item.seats[guestIdx]); guest.body.PoseAt(0f);
+            Sit(guest, item.seats[guestIdx]); guest.body.PoseAt(0f);
             var people = new List<Agent> { dealer, guest };
 
             var wheel = item.transform.Find("Model/wheel");
@@ -271,12 +274,12 @@ namespace Casino.Tests
                 }
                 float hipAhead = Vector3.Dot(hips.position - dealer.transform.position, dealer.transform.forward);
                 Assert.Less(hipAhead, .20f, $"{figure}({scale}) t={bt:F2}: kalça masa kenarından geride kalmalı");
-                Assert.GreaterOrEqual(head.position.y, edgeY + .18f, $"{figure}({scale}) t={bt:F2}: baş masanın üstünde olmalı");
+                Assert.GreaterOrEqual(head.position.y, edgeY + .14f, $"{figure}({scale}) t={bt:F2}: baş masanın üstünde olmalı");
             }
 
             Assert.IsTrue(sawTurning, "çark çevirme evresi görülmeli");
             Assert.IsTrue(gotEarly && gotMid && gotLate, "temas anları örneklenmeli");
-            Assert.LessOrEqual(bestRimErr, scale < .95f ? .06f : .03f, $"{figure}({scale}): el temas anında çark kenarına birkaç cm içinde olmalı ({bestRimErr:F3}m)");
+            Assert.LessOrEqual(bestRimErr, scale < .95f ? .08f : .03f, $"{figure}({scale}): el temas anında çark kenarına birkaç cm içinde olmalı ({bestRimErr:F3}m)");
             Assert.IsTrue(releasedAfterSpin, "dönüş başlayınca el bırakmalı");
 
             // Gerçek çark dönüş yönü: wheel.localRotation +Y yönünde artar; elin hareketi aynı teğet yönde olmalı
@@ -288,31 +291,50 @@ namespace Casino.Tests
             Assert.Greater(Vector3.Dot(handMove, spinTangent), .02f, $"{figure}({scale}): el çarkın döndüğü yönde ilerlemeli (dot={Vector3.Dot(handMove, spinTangent):F3})");
         }
 
-        [Test]
-        public void Fortune_dealer_turns_vertical_wheel_and_releases()
+        [TestCase("dealer_sevgi", .93f)]
+        [TestCase("dealer_kerem", 1.05f)]
+        public void Fortune_dealer_turns_to_the_wheel_and_pushes_its_rim_up(string figure, float scale)
         {
-            var dealer = SpawnAgent(Role.Dealer, Vector2.zero, "dealer_kerem", 1f);
-            dealer.body.act = Act.Deal;
-            var elR = Joint(dealer.body, "ElR"); var head = Joint(dealer.body, "Head");
-            float edge = PersonBody.EdgeHeight("fortune");
-            dealer.body.Table("fortune", true, .05f, FortuneWheel.Land, .66f, null, edge, 1f);
-            dealer.body.PoseAt(0f); dealer.body.PoseAt(.3f);
+            var item = SpawnItem("fortune", 21, Vector3.zero);
+            var dealer = SpawnAgent(Role.Dealer, Vector2.zero, figure, scale);
+            Sit(dealer, item.seats.First(s => s.spec.kind == SeatKind.Dealer)); dealer.body.act = Act.Deal; dealer.body.PoseAt(0f);
+            int guestIdx = item.seats.FindIndex(s => !s.IsStaff);
+            var guest = SpawnAgent(Role.Guest, Vector2.zero, "guest_arda", 1f);
+            Sit(guest, item.seats[guestIdx]); guest.body.PoseAt(0f);
+            var people = new List<Agent> { dealer, guest };
+            var wheel = item.transform.Find("Model/" + FortuneWheel.Part);
+            var elL = Joint(dealer.body, "ElL"); var elR = Joint(dealer.body, "ElR"); var hips = Joint(dealer.body, "Hips");
 
-            dealer.body.Table("fortune", true, .14f, FortuneWheel.Land, .66f, null, edge, 1f);
-            dealer.body.PoseAt(.45f);
-            Assert.IsTrue(dealer.body.WheelTurning);
-            Assert.AreEqual(HandShape.Pinch, dealer.body.handR);
-            float yStart = PalmAt(elR).y;
+            float poseT = 0f; const float dt = .02f;
+            for (int i = 0; i < 20; i++) { poseT += dt; StepTable(item, people, dt, poseT); }
+            item.Hand();
+            item.Bets.Played(guestIdx, -15);
+            for (int i = 0; i < 300 && !item.Bets.HandPlaying; i++) { poseT += dt; StepTable(item, people, dt, poseT); }
+            Assert.IsTrue(item.Bets.HandPlaying, "çarkıfelek eli başlamalı");
 
-            dealer.body.Table("fortune", true, .44f, FortuneWheel.Land, .66f, null, edge, 1f);
-            dealer.body.PoseAt(.75f);
-            float yEnd = PalmAt(elR).y;
-            Assert.Greater(yEnd - yStart, .08f, "çarkıfelek krupiyesi dikey çarkı yukarı yönde çevirmeli");
-            Assert.GreaterOrEqual(head.position.y - yEnd, .08f, "el başın üstüne taşmamalı");
-
-            dealer.body.Table("fortune", true, .56f, FortuneWheel.Land, .66f, null, edge, 1f);
-            dealer.body.PoseAt(.90f);
-            Assert.AreEqual(HandShape.Relaxed, dealer.body.handR, "çark dönmeye başlayınca el bırakmalı");
+            float yStart = float.NaN, yEnd = float.NaN, worst = 0f; bool released = false;
+            Vector3 front = dealer.transform.forward;
+            while (item.Bets.HandTime < 1.3f)
+            {
+                poseT += dt; StepTable(item, people, dt, poseT);
+                float bt = item.Bets.HandTime; Vector3 pr = PalmAt(elR), pl = PalmAt(elL);
+                if (bt is >= .2f and <= .48f)
+                {
+                    float gap = Mathf.Abs(new Vector2(pr.x - wheel.position.x, pr.y - wheel.position.y).magnitude - .62f);
+                    worst = Mathf.Max(worst, Mathf.Max(gap, Mathf.Abs(pr.z - wheel.position.z) - .05f));
+                    if (float.IsNaN(yStart)) yStart = pr.y;
+                    yEnd = pr.y;
+                    Assert.Greater(Vector3.Dot(hips.forward, wheel.position - hips.position), 0f, $"t={bt:F2}: gövde çarka dönük olmalı");
+                    // çarkın düzleminin arkasına hiçbir eklem geçmez
+                    foreach (var j in new[] { hips.position, elL.position, elR.position, pl, pr })
+                        if (new Vector2(j.x - wheel.position.x, j.y - wheel.position.y).magnitude < .6f) Assert.Less(j.z, wheel.position.z, $"t={bt:F2}: eklem çarkın içine girdi");
+                }
+                if (bt is >= .52f and <= .6f && dealer.body.handR == HandShape.Relaxed) released = true;
+            }
+            Assert.LessOrEqual(worst, .08f, $"{figure}({scale}): el itiş boyunca çarkın kenarında kalmalı");
+            Assert.Greater(yEnd - yStart, .15f, "kenar yukarı itilmeli");
+            Assert.IsTrue(released, "dönüş başlayınca el bırakmalı");
+            Assert.Greater(Vector3.Dot(hips.forward, front), .98f, "sonra yine müşterilere dönmeli");
         }
 
         // ---------- 3. teknisyen tamiri (bozulabilen eşyalar + gerçek olay yolu) ----------

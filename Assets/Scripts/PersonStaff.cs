@@ -464,10 +464,11 @@ namespace Casino
                 Vector3 brow = StaffHeadPoint(o, new Vector3(-.03f, .26f, .16f));
                 StaffAim(ref o, false, brow, wipe);
                 askL = HandShape.Relaxed;
-                if (crouch > .05f) StaffTechHands(ref o, crouch, false, workY, workZ, againstFront);
+                StaffTechHands(ref o, 1f, false, workY, workZ, againstFront);
                 return;
             }
-            if (crouch > .05f) StaffTechHands(ref o, crouch, true, workY, workZ, againstFront);
+            // el çömelmeden önce yerini bulur: inerken eşyaya girmesin
+            StaffTechHands(ref o, 1f, true, workY, workZ, againstFront);
         }
 
         // ---------- kasiyer, muhasebeci ----------

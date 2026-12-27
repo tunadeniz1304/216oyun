@@ -33,10 +33,11 @@ namespace Casino.EditorTools
         {
             var cam = IsoCamera.I;
             if (!cam) return;
-            var p = new Vector3(at.x, 0f, at.z);
+            var rot = Quaternion.Euler(IsoCamera.Pitch, cam.Yaw, 0f);
+            var look = rot * Vector3.forward;
+            var p = at + look * (at.y / -look.y); p.y = 0f; // yüksekteki nokta resmin ortasına gelsin diye yerdeki karşılığı
             cam.target = p;
             cam.size = size;
-            var rot = Quaternion.Euler(IsoCamera.Pitch, cam.Yaw, 0f);
             cam.transform.SetPositionAndRotation(p - rot * Vector3.forward * IsoCamera.Dist, rot);
             if (cam.cam) cam.cam.orthographicSize = size;
         }
@@ -48,14 +49,15 @@ namespace Casino.EditorTools
         static bool Inside(PlacedItem item, Vector2 p) => item.NavBlocks().Any(b => b.Contains(p));
 
         /// Kamerayı kişinin yüzünü yandan gören köşeye çevirir: arkadan çekilen el görünmez.
-        static void TurnTo(Transform who)
+        /// side: tamirde kamera yandan bakar (1 sağından, -1 solundan), makinenin arkasında kalmaz.
+        static void TurnTo(Transform who, int side = 0)
         {
             var cam = IsoCamera.I;
             float best = float.MinValue; int turns = 0;
             for (int i = 0; i < 4; i++)
             {
                 var dir = Quaternion.Euler(0, cam.Yaw + i * 90, 0) * Vector3.forward;
-                float score = -Vector3.Dot(dir, who.forward) + .01f * Vector3.Dot(dir, who.right);
+                float ahead = Vector3.Dot(dir, who.forward), score = side != 0 ? (ahead > 0 ? 1 : 0) - .1f * side * Vector3.Dot(dir, who.right) : -ahead + .01f * Vector3.Dot(dir, who.right);
                 if (score > best) (best, turns) = (score, i);
             }
             for (int i = 0; i < turns; i++) cam.Turn(1);
@@ -177,10 +179,10 @@ namespace Casino.EditorTools
             bool singlePinch = false;
 
             for (var e = Record(situation,
-                () => subject && item ? Vector3.Lerp(subject.transform.position, item.transform.position, .3f) : Vector3.zero,
+                () => subject ? subject.transform.position + subject.transform.forward * .25f + Vector3.up * .7f : Vector3.zero,
                 _ =>
                 {
-                    if (!subject || !elL || !elR) return;
+                    if (!subject || !elL || !elR || subject.body.LifeNow != PersonBody.LifeCardCheck) return; // bakış bitince el serbest
                     Vector3 pl = PalmAt(elL), pr = PalmAt(elR);
                     minHandY = Mathf.Min(minHandY, Mathf.Min(pl.y, pr.y));
                     Vector3 ll = subject.transform.InverseTransformPoint(pl), lr = subject.transform.InverseTransformPoint(pr);
@@ -232,7 +234,7 @@ namespace Casino.EditorTools
             float bestRimErr = float.MaxValue, minHandY = float.MaxValue, maxHipAhead = float.MinValue, minHeadY = float.MaxValue;
 
             for (var e = Record("wheel",
-                () => wheel && dealer ? Vector3.Lerp(dealer.transform.position, wheel.position, .45f) : dealer.transform.position,
+                () => wheel && dealer ? Vector3.Lerp(dealer.transform.position + Vector3.up * .7f, wheel.position, .5f) : dealer.transform.position,
                 _ =>
                 {
                     if (!dealer || !elR || !wheel) return;
@@ -295,16 +297,16 @@ namespace Casino.EditorTools
             Check(tech && tech.body.act == Act.Fix, $"{situation}: teknisyen zaman sınırında eşyanın önünde tamire başlamadı");
             if (!tech || tech.body.act != Act.Fix) yield break;
 
-            TurnTo(tech.transform);
+            TurnTo(tech.transform, wheelTable ? 0 : 1); // masanın yanında tabelalar önü kapatır, karşıdan bakılır
             var knL = Joint(tech, "KnL"); var elR = Joint(tech, "ElR");
             float maxKnee = 0f, maxFace = -1f, minFront = float.MaxValue;
             bool insideBox = false;
 
             for (var e = Record(situation,
-                () => tech && target ? Vector3.Lerp(tech.transform.position, target.transform.position, .35f) : Vector3.zero,
-                _ =>
+                () => tech ? tech.transform.position + tech.transform.forward * .2f + Vector3.up * .45f : Vector3.zero,
+                frame =>
                 {
-                    if (!tech || !target) return;
+                    if (!tech || !target || frame < 2) return; // ilk çeyrek saniye yürüyüşten çömelmeye geçiş
                     if (knL) maxKnee = Mathf.Max(maxKnee, Quaternion.Angle(Quaternion.identity, knL.localRotation));
                     Vector2 me = XZ(tech.transform.position);
                     Vector2 edge = PersonBody.FixEdge(target, me);
