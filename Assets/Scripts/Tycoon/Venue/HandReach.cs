@@ -17,12 +17,14 @@ namespace Casino.Tycoon
         public const float Sitting = .62f, Standing = .60f;
 
         Agent agent; Transform hips, torso, head, shoulder, elbow, uarm, farm;
-        Vector3 point, at, elbowBase, uarmBase, farmBase, upperAxis, glide; bool asked, drawn; float share, curStretch = 1, upperLen = .155f;
+        Vector3 point, at, elbowBase, uarmBase, farmBase, upperAxis, glide; bool asked, drawn, target; float share, curStretch = 1, upperLen = .155f;
 
         /// Avucun yeri. İki kemikli kolda ön kol ayrı uzar; hazır çizilmiş kişide esneme yoktur.
         public Vector3 Palm => elbow.TransformPoint(new Vector3(0, -(uarm && farm ? Fore * curStretch : Fore), 0));
         /// Elin gittiği nokta.
         public Vector3 Point => point;
+        /// El bu an gerçekten bir hedefe uzanıyor mu (ağırlık > 0 ve hedef var)?
+        public bool Reaching => enabled && target && share > 0f;
 
         /// a'nın sağ eli bu karede p'ye uzansın. Her karede söylenir.
         public static HandReach To(Agent a, Vector3 p)
@@ -38,7 +40,7 @@ namespace Casino.Tycoon
                 h.upperAxis = h.elbowBase.sqrMagnitude > 1e-8f ? h.elbowBase / h.upperLen : Vector3.down;
             }
             if (h.share <= 0) { h.at = p; h.glide = Vector3.zero; }
-            (h.point, h.asked, h.enabled) = (p, true, true);
+            (h.point, h.asked, h.target, h.enabled) = (p, true, true, true);
             return h;
         }
 
@@ -61,7 +63,7 @@ namespace Casino.Tycoon
             {
                 curStretch = 1; shoulder.localScale = Vector3.one; elbow.localPosition = elbowBase; glide = Vector3.zero;
                 if (uarm) uarm.localScale = uarmBase; if (farm) farm.localScale = farmBase;
-                enabled = false; return;
+                target = false; enabled = false; return;
             }
             float k = Mathf.SmoothStep(0, 1, share);
 

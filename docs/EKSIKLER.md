@@ -102,4 +102,3 @@ Müzik, müşteri konuşma balonları, dekor temaları, personel morali, karakte
 
 - Üç kişi 60 geceyi elle oynamadı. Sıkıcı ya da zor gelen yeri botlar söyleyemez.
 - Oyun, Unity kurulu olmayan bir bilgisayarda açılmadı.
-- Kalabalık kumarhanede aynı anda çok sayıda para yazısı ve simge çıkıyor. Göz yoruyor mu, oynarken bakılmalı.
