@@ -72,7 +72,11 @@ namespace Casino.Tycoon
         HasanMemory Memory => G.Find<HasanMemory>();
 
         /// Fotoğrafa ne yapıldığını bilir.
-        public override string Intro(int times) => Text.intros[House.Data.photo switch { "hang" => 1, "keep" => 2, _ => 0 }];
+        public const string HiredIntro = " Now I serve tea here again.";
+        public const string FiredIntro = " I miss serving tea here since you let me go.";
+        public override string Intro(int times) =>
+            Text.intros[House.Data.photo switch { "hang" => 1, "keep" => 2, _ => 0 }] +
+            (Memory?.Hired == true ? HiredIntro : Memory?.Fired == true ? FiredIntro : "");
 
         /// Çalışansa zaten salondadır.
         public override void Shown() { if (Memory is { Hired: false }) Memory.Visit(); }
@@ -99,7 +103,9 @@ namespace Casino.Tycoon
         public override string Default => "leave";
 
         /// Hasan Amca'ya sandalye verildiyse Rıza duymuştur.
-        public override string Intro(int times) => Text.intros[House.Data.visit == "chair" ? 1 : 0];
+        public const string DebtIntro = " You still owe me money, too.";
+        public override string Intro(int times) => Text.intros[House.Data.visit == "chair" ? 1 : 0] +
+            (G.Find<Debt>()?.Of(Lender.Shark).left > 0 ? DebtIntro : "");
         public override string Fill(string text) => base.Fill(text).Replace("{cost}", Lang.Money(CoffeeHouseTuning.Paper));
         public override int Cost(string key) => key == "leave" ? 0 : CoffeeHouseTuning.Paper;
 

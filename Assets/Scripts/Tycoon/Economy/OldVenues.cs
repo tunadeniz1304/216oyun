@@ -97,8 +97,9 @@ namespace Casino.Tycoon
             return G.Report is { } r && r.night >= v.moved ? Income(r) : 0;
         }
 
-        public int EarnedBy(VenueData v, int skill) =>
-            Mathf.Max(0, Mathf.RoundToInt(GrossOf(v) * (OldVenueNumbers.Share + OldVenueNumbers.PerSkill * skill)));
+        public int EarnedBy(VenueData v, Worker manager) => EarnedBy(v, manager.skill, Staff.Pace(manager));
+        public int EarnedBy(VenueData v, int skill, float pace = 1) =>
+            Mathf.Max(0, Mathf.RoundToInt(GrossOf(v) * (OldVenueNumbers.Share + OldVenueNumbers.PerSkill * skill) * pace));
 
         /// Gecelik gider. Müdür yoksa mekân kapalıdır: yalnız kira işler.
         public int CostOf(VenueData v, Worker manager)
@@ -155,6 +156,7 @@ namespace Casino.Tycoon
         {
             if (!CanAct(v) || ManagerOf(v) is not { } manager) return;
             v.people.Remove(manager);
+            G.Find<Staff>()?.RecordFiring(manager);
             Done();
         }
 
@@ -177,7 +179,7 @@ namespace Casino.Tycoon
         {
             if (G.Find<Staff>() is { } staff)
             {
-                if (staff.Holds(w)) staff.Fire(w);
+                if (staff.Holds(w)) staff.Remove(w);
                 else
                 {
                     // aday havuzdan çıkar, aynı kişi ikinci kez tutulamaz
@@ -248,7 +250,7 @@ namespace Casino.Tycoon
             {
                 var r = Record(v);
                 var manager = ManagerOf(v);
-                r.earned = manager == null ? 0 : EarnedBy(v, manager.skill);
+                r.earned = manager == null ? 0 : EarnedBy(v, manager);
                 r.cost = CostOf(v, manager);
                 r.night = G.Night;
                 int net = r.earned - r.cost;

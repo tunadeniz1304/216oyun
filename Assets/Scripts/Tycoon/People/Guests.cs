@@ -25,7 +25,15 @@ namespace Casino.Tycoon
     public class Guests : GameSystem<Guests.Save>
     {
         /// Kayıtlı hafıza: esnaf ve turist çarpanı, arkadaş getiren esnaf oranı.
-        [Serializable] public class Save { public float locals = 1, tourists = 1, friends = 0; }
+        [Serializable] public class Save
+        {
+            public float locals = 1, tourists = 1, friends = 0;
+            public List<RememberedName> banned = new();
+        }
+
+        // Müşterinin yalnız sıra numarası var. Aynı gece aynı numaraya aynı ad düşer.
+        public string NameOf(int no) => StaffTuning.Names[(G.Dice("guest names").Next(StaffTuning.Names.Length) + no) % StaffTuning.Names.Length];
+        public void Ban(string name) => RememberedName.Add(Data.banned ??= new(), name, G.Night);
 
         static readonly Dictionary<GuestType, Mod> pulls = new();
         /// Tipin karışımdaki çarpanı, 1'den başlar. Her sistem Mods içinde etkileyebilir.
@@ -119,6 +127,7 @@ namespace Casino.Tycoon
             m.Button("Scare off tourists", () => Data.tourists = GuestTuning.PullFloor);
             m.Button("Happy shopkeepers", () => Data.friends = 1);
             m.Button("Reset guest mix", MovedIn);
+            m.Button("Ban a guest, open 1.3", () => { Ban(NameOf(1)); G.Find<Events>()?.Open("1.3"); });
         }
     }
 }

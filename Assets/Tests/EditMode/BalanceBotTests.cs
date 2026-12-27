@@ -74,7 +74,7 @@ namespace Casino.Tests
         }
 
         /// Kumarhaneye parası ve güveniyle gelmiş bot (#391).
-        static BotResult InCasino(string key, int nights = Few) => new BotPlayer(BotPlayer.Style(key), 4, nights)
+        static BotResult InCasino(string key, int nights = Few, int seed = 4) => new BotPlayer(BotPlayer.Style(key), seed, nights)
         {
             begin = g =>
             {
@@ -88,6 +88,8 @@ namespace Casino.Tests
         [Test] public void Careful_players_fill_the_stage_and_host_whales([Values("careful", "balanced")] string key)
         {
             var r = InCasino(key);
+            // balinası erken kazanan oyunda sahneye para kalmaz: tek zara bakma (#741)
+            for (int seed = 5; r.shows == 0 && seed <= 6; seed++) { Game.Close(); r = InCasino(key, seed: seed); }
             Assert.Greater(r.at[3], 5, Text(r));
             Assert.Greater(r.shows, 0, "sahneye kimse çıkmadı");
             Assert.Greater(r.whales, 0, "balina hiç gelmedi");

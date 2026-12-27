@@ -148,7 +148,8 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 ## Kararların sonuçları (böyle uygulanacak, itirazı olan yazsın)
 
 - **Eşyanın yeri önemlidir** (#447). MASTER bütün değerleri mekân toplamı sayıyordu; toplam duruyor, üstüne yer eklendi. Müşterinin girmediği odadaki (kasa odası, gizli giriş) süs ve konfor sayılmaz. Klima 4,5 m, kanepe 3 m çevresindeki masalarda keyfi 4 ve 3 puan artırır; aynısının ikincisi eklemez. Kanepenin yanında oynayan %10 daha uzun kalır (#404). Kamera 7 m içinde gördüğünü korur: hileciyi yalnız gördüğü masada işaretler, krupiyeyi yalnız gördüğü masada kanıtlar, soygunu paranın durduğu yeri görüyorsa zorlaştırır. Alanlar duvardan geçmez. Başka eşyanın alanı yoktur.
-- **Toplu seçim** (#681). Gündüz boş zeminde sürükleyerek seçilen eşyalar birlikte taşınır, Q/E ile 90° döner. Biri sığmazsa hiçbiri oynamaz. Delete ikinci basışta satar, kupalar ve son çalışan oyun kalır. Her işlem tek adımda geri alınır.
+- **Toplu seçim** (#681). Gündüz boş zeminde sürükleyerek seçilen eşyalar birlikte taşınır, Q/E ile 90° döner. Biri sığmazsa hiçbiri oynamaz. Delete ikinci basışta satar, kupalar ve son çalışan oyun kalır. Ctrl+D düzenin aynısını en yakın boş yere kurar, bedeli hemen ödenir (#731). Her işlem tek adımda geri alınır.
+- **Tek eşya da ikinci basışta satılır** (#731). Eski modlarda tek basış yeter.
 - **Isı haritası** (#681). H ile açılır ve kapanır. Gündüz son gecenin, gece o anın masa kazancını ve sıkılan müşterileri gösterir. Çalışan kameraların görmediği masalar ve kasalar taralıdır.
 - **Masa defteri** (#677) her masa ve makinenin son 7 gecelik kazancını, doluluğunu ve kapalı kalma nedenini ayrı tutar. Satılanın kaydı silinir, taşınınca defter sıfırlanır.
 - **Dayanıklılık kalitesiz çalışır.** Her eşyanın tek kalitesi olur, her gece biraz yıpranır.
@@ -159,6 +160,7 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 - **1. mekânda hedefler erken biter.** Orada yalnız iki hedef kaldı ve ikisi de ilk gecelerde yapılabilir. O yüzden ekranda sıradaki mekânın adı ve üç damga hep görünür: hedefler, itibar ve para.
 - **Müdür yoksa eski mekân satılır.** DECISIONS D-12'deki gibi, bedelinin %60'ına.
 - **Maaş ödenmezse sadakat düşer.** MASTER'da moral de düşüyordu, moral rafta.
+- **Sadakat işin sonucunu etkiler** (27 Aralık 2026, #741). Krupiye dışındaki çalışanlar 1–2 sadakatle %10 daha az, 5 ile %5 daha çok katkı sağlar. 3–4 normaldir. Krupiyenin hızı değişmez.
 - **Krupiyenin gecelik çalma şansı sadakate göre azalır** (#679). Sadakat 1’den 5’e sırasıyla %45, %20, %8, %2 ve %0.
 - **Turist kafileleri 2. mekânla açılır.** MASTER'da "itibar 50" hedefinin ödülüydü, o hedef kalktı.
 - **Balina haberi gece sonunda çıkar** (#644): balina oynayıp memnun ayrıldıysa. Küstüyse haber sonraki memnun balinanındır.

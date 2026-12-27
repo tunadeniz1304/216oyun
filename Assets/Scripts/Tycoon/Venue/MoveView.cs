@@ -114,7 +114,7 @@ namespace Casino.Tycoon
         public static int FirstRent(VenueDef to, IEnumerable<Worker> coming)
         {
             float rent = CityMap.BaseRent(to);
-            foreach (var w in coming) if (w.Role == Role.Accountant) rent *= 1 - StaffTuning.AccountantCosts * w.skill;
+            foreach (var w in coming) if (w.Role == Role.Accountant) rent *= 1 - StaffTuning.AccountantCosts * w.skill * Staff.Pace(w);
             return Mathf.RoundToInt(rent);
         }
 

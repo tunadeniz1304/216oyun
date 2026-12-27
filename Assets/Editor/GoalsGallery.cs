@@ -241,7 +241,7 @@ namespace Casino.EditorTools
             G.Core.night = night;
             (late.Data.galas, late.Data.galaHalf) = (0, false);
             foreach (var d in dealers) Staff.Fire(d);
-            foreach (var t in tables) { BuildController.I.Select(t); BuildController.I.Delete(); }
+            foreach (var t in tables) { BuildController.I.Select(t); BuildController.I.Delete(); BuildController.I.Delete(); } // ikinci basış satar
             G.Set(Stat.Cash, 90000, "Test");
             Check(G.Find<Debt>().Borrow(Lender.Bank, G.Find<Debt>().Offers(Lender.Bank)[0]), "borç alınamadı");
             G.Find<LateGoals>().ForceStep();

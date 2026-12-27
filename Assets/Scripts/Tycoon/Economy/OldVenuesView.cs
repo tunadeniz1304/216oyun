@@ -99,7 +99,7 @@ namespace Casino.Tycoon
             }
             foreach (var w in old.Candidates)
                 Pick(w, w.name, $"Skill {w.skill}, {Lang.Money(OldVenues.WageAt(v, w))} a night",
-                    $"About {Signed(old.EarnedBy(v, w.skill) - old.CostOf(v, w))} a night");
+                    $"About {Signed(old.EarnedBy(v, w) - old.CostOf(v, w))} a night");
             Pick(null, "Sell it", $"+{Lang.Money(old.SalePrice(v))}");
             box.Add(fate);
 
@@ -139,7 +139,7 @@ namespace Casino.Tycoon
                 card.Add(Hud.Text("Hire a manager", "map-group"));
                 void Hire(Worker w, string who, string sure)
                 {
-                    int net = old.EarnedBy(v, w.skill) - old.CostOf(v, w);
+                    int net = old.EarnedBy(v, w) - old.CostOf(v, w);
                     card.Add(Twice($"{who}, skill {w.skill}, {Lang.Money(OldVenues.WageAt(v, w))}: {Signed(net)}", "old-hire", () => old.Hire(v, w), sure));
                 }
                 foreach (var w in old.Candidates) Hire(w, w.name, $"Hire {w.name} for {Lang.Money(OldVenues.WageAt(v, w))} a night");
