@@ -371,3 +371,12 @@ Görünüm seçimleri öneridir.
 - Eşyanın üstündeki düğmeler (taşı, oklar) olduğu gibi kaldı.
 - Eşya seçiliyken hedef kutusu üç pine iner: tik (günlük istek ve hedefler), yıldız (itibar), para (kasa ve alma düğmesi). Üstüne gelince açılır, tıklanınca açık kalır. Son mekânda yalnız tik kalır.
 - Denemek için F1 gerekmez: gündüz bir eşyaya tıklamak yeter.
+
+## Kendi müziğimiz (#846)
+Sayılar öneridir.
+- Her mekânın klasörü `Assets/Resources/Audio/Music` altındadır: `BackRoom`, `Nightclub`, `Casino`. Şarkıları Tuna seçer, kod değişmeden çalar. Boş klasörde müzik yoktur.
+- Karışık sırayla çalar: hepsi birer kez çalmadan hiçbiri yinelenmez. Geçiş 3 saniyedir.
+- Kartta, baskında, kapıda polis varken ve menüde müzik %30'a iner. Işıklar kapalıyken ve gece atlanırken susar.
+- Ayarlarda kendi satırı vardır: `Music`.
+- Kaynağı ve izni `KAYNAK.md` içinde yazmayan şarkı testten geçmez.
+- F1: `Music: next song` ve `Music: test songs on/off` (şarkı seçilmeden de dinlemek için iki kısa ezgi).
