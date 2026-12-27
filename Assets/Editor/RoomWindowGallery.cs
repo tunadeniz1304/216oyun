@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using Casino.Tycoon;
 using UnityEditor;
 using UnityEngine;
@@ -44,6 +45,29 @@ namespace Casino.EditorTools
             PlayGallery.Shot(file);
         }
 
+        /// Planda odanın üstünde bir nokta (pencere değil panel koordinatı).
+        static Vector2 On(VisualElement plan, RoomKind room)
+        {
+            var box = plan.contentRect; var sum = Vector2.zero; int n = 0;
+            for (float y = 2; y < box.height; y += 4)
+                for (float x = 2; x < box.width; x += 4)
+                    if (Rooms.PlanHit(Game.I.Venue.hall, Rooms.OnSale, box, new Vector2(x, y)) == room) { sum += new Vector2(x, y); n++; }
+            Check(n > 0, room + " planda bulunamadı");
+            return plan.LocalToWorld(sum / Mathf.Max(1, n));
+        }
+        static void Mouse(VisualElement plan, EventType type, Vector2 at)
+        {
+            var raw = new Event { type = type, mousePosition = at, button = 0 };
+            using EventBase e = type switch
+            {
+                EventType.MouseDown => PointerDownEvent.GetPooled(raw),
+                EventType.MouseUp => PointerUpEvent.GetPooled(raw),
+                _ => PointerMoveEvent.GetPooled(raw),
+            };
+            e.target = plan; plan.SendEvent(e);
+        }
+        static string Order() => string.Join(" ", RoomOrder.Sorted(Game.I.Venue.hall).Select(z => z.room));
+
         static IEnumerator Walk()
         {
             var before = Settings.Text;
@@ -87,10 +111,24 @@ namespace Casino.EditorTools
                         Picture("roomwin_selected");
                         Click(Root.Q(className: "rooms-pick")); yield return 4;
                         Picture("roomwin_targets");
-                        Check(rooms.Swap(RoomKind.Bar, RoomKind.Vip), "uzak odalar yer değiştirmedi");
-                        TycoonHud.I.CloseWindow();
-                        TycoonHud.I.Press("Rooms"); yield return 12;
-                        Picture("roomwin_swap");
+                        // Swap with... sonra VIP'e tıkla
+                        var plan = Root.Q(className: "rooms-plan"); string was = Order();
+                        Mouse(plan, EventType.MouseDown, On(plan, RoomKind.Vip)); Mouse(plan, EventType.MouseUp, On(plan, RoomKind.Vip)); yield return 4;
+                        Check(Order() == "Vip Stage Toilet Bar", $"tıklayınca yer değişmedi: {was} > {Order()}");
+                        // sürükleyip bırak: eski yerine döner
+                        plan = Root.Q(className: "rooms-plan");
+                        Mouse(plan, EventType.MouseDown, On(plan, RoomKind.Bar)); yield return 2;
+                        Mouse(plan, EventType.MouseMove, On(plan, RoomKind.Toilet)); yield return 2;
+                        Mouse(plan, EventType.MouseMove, On(plan, RoomKind.Vip)); yield return 4;
+                        Picture("roomwin_drag");
+                        Check(Root.Query<Label>().ToList().Any(l => l.text == "Drinks +10%, VIP guests -1"), "sürüklerken sonuç yazmıyor");
+                        Mouse(plan, EventType.MouseUp, On(plan, RoomKind.Vip)); yield return 4;
+                        Check(Order() == was, $"sürükleyince yer değişmedi: {was} > {Order()}");
+                        // boşa bırakınca hiçbir şey değişmez
+                        plan = Root.Q(className: "rooms-plan");
+                        Mouse(plan, EventType.MouseDown, On(plan, RoomKind.Bar)); Mouse(plan, EventType.MouseMove, On(plan, RoomKind.Vip));
+                        Mouse(plan, EventType.MouseUp, plan.LocalToWorld(new Vector2(plan.contentRect.center.x, 30))); yield return 4;
+                        Check(Order() == was, "boşa bırakınca yer değişti: " + Order());
                     }
                     TycoonHud.I.CloseWindow();
                 }
