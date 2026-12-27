@@ -2,12 +2,12 @@
 
 .wear { margin-top: 12px; }
 .wear-head { flex-direction: row; justify-content: space-between; align-items: center; }
-.wear-name { font-size: 18px; color: #5B6B7B; margin: 0; padding: 0; }
-.wear-value { font-size: 18px; margin: 0; padding: 0; color: #22303F; }
-.wear-bar { height: 12px; margin-top: 5px; border-radius: 6px; background-color: #C9D2DB; overflow: hidden; }
+.wear-name { font-size: 18px; color: var(--sheet-text); margin: 0; padding: 0; }
+.wear-value { font-size: 18px; margin: 0; padding: 0; color: var(--ink); }
+.wear-bar { height: 12px; margin-top: 5px; border-radius: 6px; background-color: var(--sheet-line); overflow: hidden; }
 .wear-fill { height: 12px; border-radius: 6px; background-color: #2F8F58; }
 .wear-edge { position: absolute; top: 0; width: 2px; height: 12px; background-color: rgba(34, 48, 63, 0.55); }
-.wear-say { font-size: 18px; margin: 5px 0 0 0; padding: 0; color: #4A5A6A; white-space: normal; }
+.wear-say { font-size: 18px; margin: 5px 0 0 0; padding: 0; color: var(--sheet-text); white-space: normal; }
 .wear.worn .wear-fill { background-color: #C98A1B; }
 .wear.worn .wear-say { color: #8A4B12; }
 .wear.broken .wear-fill { background-color: #B5303F; }
@@ -22,22 +22,22 @@
 .wear.tight.worn .wear-name { color: #8A4B12; }
 
 /* mekân penceresinin altı */
-.wear-fund { flex-shrink: 0; flex-direction: row; align-items: center; margin-top: 10px; padding: 9px 16px; border-radius: 12px; background-color: #DCE3EA; }
+.wear-fund { flex-shrink: 0; flex-direction: row; align-items: center; margin-top: 10px; padding: 9px 16px; border-radius: 12px; background-color: var(--sheet-soft); }
 /* Üç sütunun da genişliği sabit: sıfırdan büyüyen sütunda yazının boyu yanlış ölçülüyor, kutu üç kat uzayıp üstündeki satırları eziyordu (#417). */
 .wear-fund-text { width: 362px; flex-shrink: 0; }
-.wear-fund-name { font-size: 23px; margin: 0; padding: 0; color: #1F2D3B; }
-.wear-fund-about { font-size: 18px; margin: 0; padding: 0; color: #3C4B5A; white-space: normal; }
+.wear-fund-name { font-size: 23px; margin: 0; padding: 0; color: var(--ink); }
+.wear-fund-about { font-size: 18px; margin: 0; padding: 0; color: var(--sheet-text); white-space: normal; }
 .wear-fund-opts { flex-direction: row; align-items: center; flex-shrink: 0; }
 .wear-fund-opt { font-size: 19px; margin: 0 8px 0 0; padding: 8px 16px; }
 .wear-fund-side { width: 350px; flex-shrink: 0; margin-left: auto; align-items: flex-end; }
-.wear-fund-total { font-size: 20px; margin: 0; padding: 0; color: #1F2D3B; }
+.wear-fund-total { font-size: 20px; margin: 0; padding: 0; color: var(--ink); }
 
 /* toplu tamir çubuğu */
-.wear-repair-bar { flex-shrink: 0; flex-direction: row; align-items: center; justify-content: space-between; margin-top: 6px; padding: 5px 16px; border-radius: 12px; background-color: #DCE3EA; }
-.wear-repair-info { font-size: 19px; margin: 0; padding: 0; color: #1F2D3B; }
+.wear-repair-bar { flex-shrink: 0; flex-direction: row; align-items: center; justify-content: space-between; margin-top: 6px; padding: 5px 16px; border-radius: 12px; background-color: var(--sheet-soft); }
+.wear-repair-info { font-size: 19px; margin: 0; padding: 0; color: var(--ink); }
 .wear-repair-bar .wear-undo { margin: 0 20px 0 auto; }
 .btn.wear-repair-all { margin: 0; height: 42px; padding: 0 16px; }
-.btn.wear-repair-all.off, .btn.wear-repair-all.off:hover { opacity: 1; background-color: #DDE3E9; border-color: #C9D1D9; border-bottom-color: #B4BEC8; color: #465462; }
+.btn.wear-repair-all.off, .btn.wear-repair-all.off:hover { opacity: 1; background-color: var(--sheet-off); border-color: var(--sheet-line); border-bottom-color: var(--sheet-edge); color: var(--sheet-text); }
 
 /* salondaki işaretler */
 .wear-anchor { position: absolute; width: 0; height: 0; align-items: center; }

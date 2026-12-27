@@ -10,7 +10,7 @@ namespace Casino.Tests
     public class ContrastTests
     {
         const float Least = 4.5f;
-        const string Panel = "Hud.uss|.panel", Paper = "Tycoon/Report.uss|.rp", Choice = "Hud.uss|.btn", Card = "Hud.uss|.he-tray .card.fx";
+        const string Panel = "Tycoon/Core.uss|.panel", Paper = "Tycoon/Report.uss|.rp", Choice = "Tycoon/Core.uss|.btn", Card = "Hud.uss|.he-tray .card.fx";
 
         [TestCase("Tycoon/FirstNight.uss|.btn.fn-later", "Tycoon/FirstNight.uss|.btn.fn-later")]
         [TestCase(Card + " .card-name", Card)]
@@ -28,6 +28,22 @@ namespace Casino.Tests
         [TestCase("Tycoon/Events.uss|.ev-title", Panel)]
         [TestCase("Tycoon/Events.uss|.ev-key", Choice)]
         [TestCase("Tycoon/Events.uss|.btn.ev-choice.off", "Tycoon/Events.uss|.btn.ev-choice.off")]
+        [TestCase("Tycoon/Core.uss|.btn.on", "Tycoon/Core.uss|.btn.on")]
+        [TestCase("Tycoon/Core.uss|.he-window > .side-head > .side-title", "Tycoon/Core.uss|.he-window > .side-head")]
+        [TestCase("Tycoon/Core.uss|.he-window > .side-head .btn.vs-tab .hint-text", "Tycoon/Core.uss|.he-window > .side-head .btn.vs-tab")]
+        [TestCase("Tycoon/Core.uss|.he-window > .side-head .btn.vs-tab.on .hint-text", "Tycoon/Core.uss|.he-window > .side-head .btn.vs-tab.on")]
+        [TestCase("Tycoon/Staff.uss|.staff-role", Panel)]
+        [TestCase("Tycoon/Staff.uss|.staff-doing", "Tycoon/Staff.uss|.staff-doing")]
+        [TestCase("Tycoon/Staff.uss|.staff-warning", Panel)]
+        [TestCase("Tycoon/Staff.uss|.staff-role-btn.on .staff-role-why", "Tycoon/Staff.uss|.staff-role-btn.on")]
+        [TestCase("Tycoon/Rooms.uss|.rooms-about", "Tycoon/Rooms.uss|.rooms-card")]
+        [TestCase("Tycoon/Rooms.uss|.rooms-step-name", "Tycoon/Rooms.uss|.rooms-step")]
+        [TestCase("Tycoon/Rooms.uss|.rooms-why", "Tycoon/Rooms.uss|.rooms-step")]
+        [TestCase("Tycoon/Debt.uss|.loan-rule", Panel)]
+        [TestCase("Tycoon/Rivals.uss|.rank-note", Panel)]
+        [TestCase("Tycoon/CityMap.uss|.map-say", Panel)]
+        [TestCase("Tycoon/CityMap.uss|.locked .map-state", "Tycoon/CityMap.uss|.map-tag.locked")]
+        [TestCase("Tycoon/Moving.uss|.move-note", Panel)]
         [TestCase("Tycoon/VenueStats.uss|.vs-from", "Tycoon/VenueStats.uss|.vs-value")]
         [TestCase("Tycoon/VenueStats.uss|.btn.vs-buy", "Tycoon/VenueStats.uss|.btn.vs-buy")]
         [TestCase("Tycoon/VenueStats.uss|.btn.vs-buy", "Tycoon/VenueStats.uss|.btn.vs-buy.ask")]

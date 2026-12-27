@@ -77,16 +77,33 @@
 
 .scrim.he-dim { background-color: rgba(10, 16, 24, 0.72); }
 .he-window { min-width: 640px; max-width: 1200px; max-height: 90%; padding: 20px 24px; }
+/* ---------- pencereler ve kartlar (#847): fildişi zemin, çuha başlık, mekânın ince kenarı. Düzen Hud.uss'teki gibidir ---------- */
+.panel { background-color: var(--ivory); border-color: var(--edge); }
+.he-window > .side-head { margin: -20px -24px 10px -24px; padding: 8px 16px 8px 24px; background-color: var(--baize); border-bottom-width: 2px; border-color: var(--edge); border-top-left-radius: 12px; border-top-right-radius: 12px; }
+.he-window > .side-head > .side-title { -unity-font-definition: resource("UI/Bitter-Bold"); color: var(--ivory); }
+.he-window > .side-head > .x { color: var(--ivory); }
+.he-window > .side-head > .x:hover { background-color: var(--baize-light); }
+.btn { background-color: var(--sheet-card); border-color: var(--sheet-line); border-bottom-color: var(--sheet-edge); color: var(--ink); }
+.btn:hover { background-color: #FFFFFF; border-color: var(--sheet-edge); }
+.btn.on, .btn.on:hover { background-color: var(--baize); border-color: var(--baize); border-bottom-color: var(--baize-deep); color: var(--ivory); }
+/* başlığın içindeki sekmeler: seçili olan fildişi */
+.he-window > .side-head .btn.vs-tab { background-color: var(--baize-light); border-color: var(--baize-line); border-bottom-color: var(--baize-deep); }
+.he-window > .side-head .btn.vs-tab .hint-text { color: var(--ivory); }
+.he-window > .side-head .btn.vs-tab.on { background-color: var(--ivory); border-color: var(--ivory); border-bottom-color: var(--sheet-edge); }
+.he-window > .side-head .btn.vs-tab.on .hint-text { color: var(--ink); }
+.he-window .opt { background-color: var(--sheet-card); border-color: var(--sheet-line); }
+.he-window .opt.on { background-color: var(--baize); border-color: var(--baize-deep); color: var(--ivory); }
+.he-window .meter, .map .meter { background-color: var(--sheet-line); }
 .he-page { width: 620px; max-height: 84%; padding: 26px 40px 30px 40px; }
 .he-page .end-title { margin: 0 0 14px 0; -unity-text-align: middle-center; }
 .he-list { flex-shrink: 1; }
 .he-more { flex-direction: row; align-items: center; justify-content: center; flex-shrink: 0; height: 26px; color: #1F2D3B; }
 .he-more-text { font-size: 18px; margin: 0 8px 0 0; padding: 0; color: #1F2D3B; }
 .he-row { flex-direction: row; align-items: center; min-height: 38px; flex-shrink: 0; }
-.he-name { font-size: 18px; margin: 0; padding: 0; flex-grow: 1; color: #3C4B5A; }
+.he-name { font-size: 18px; margin: 0; padding: 0; flex-grow: 1; color: var(--sheet-text); }
 .he-value { font-size: 20px; margin: 0 8px; padding: 0; color: #1F2D3B; }
-.he-why { font-size: 18px; margin: -6px 0 6px 0; padding: 0; color: #7B8894; white-space: normal; }
-.he-sum { min-height: 50px; border-top-width: 2px; border-color: #CFD6DD; margin-top: 6px; }
+.he-why { font-size: 18px; margin: -6px 0 6px 0; padding: 0; color: var(--sheet-text); white-space: normal; }
+.he-sum { min-height: 50px; border-top-width: 2px; border-color: var(--sheet-line); margin-top: 6px; }
 .he-sum .he-value { font-size: 24px; }
 .he-buttons { justify-content: center; margin-top: 20px; }
 .he-buttons .btn { padding: 10px 26px 10px 18px; }
