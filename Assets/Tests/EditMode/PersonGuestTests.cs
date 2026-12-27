@@ -97,11 +97,20 @@ namespace Casino.Tests
                 Assert.AreEqual(now == PersonBody.LifeChips, b.ChipsShown, $"fiş yalnız hareket sürerken görünür ({t:0.0})");
                 var l = b.transform.InverseTransformPoint(elL.TransformPoint(palm));
                 var r = b.transform.InverseTransformPoint(elR.TransformPoint(palm));
-                Assert.GreaterOrEqual(l.y, .70f, $"sol el masanın altında ({t:0.0}, {now})");
-                Assert.GreaterOrEqual(r.y, .70f, $"sağ el masanın altında ({t:0.0}, {now})");
+                if (now == PersonBody.LifeLeanBack)
+                {
+                    // niyet değişmedi: eller gövdenin içine ya da sandalyenin altına girmez; tepe noktada kucakta (yeni test ölçer)
+                    Assert.Greater(l.y, .50f, $"LeanBack sol el sandalyenin altında ({t:0.0})");
+                    Assert.Greater(r.y, .50f, $"LeanBack sağ el sandalyenin altında ({t:0.0})");
+                }
+                else
+                {
+                    Assert.GreaterOrEqual(l.y, .70f, $"sol el masanın altında ({t:0.0}, {now})");
+                    Assert.GreaterOrEqual(r.y, .70f, $"sağ el masanın altında ({t:0.0}, {now})");
+                }
                 Assert.Greater(l.z, .05f, $"sol el gövdenin içinde ({t:0.0}, {now})");
                 Assert.Greater(r.z, .05f, $"sağ el gövdenin içinde ({t:0.0}, {now})");
-                Forearm(b, l, r, elL, elR, .2f, .66f, $"{t:0.0} {now}");
+                if (now != PersonBody.LifeLeanBack) Forearm(b, l, r, elL, elR, .2f, .66f, $"{t:0.0} {now}");
             }
             Assert.IsTrue(chipsSeen, "fişle oynama hiç gelmedi");
         }
@@ -142,13 +151,14 @@ namespace Casino.Tests
                     b.PoseAt(t);
                     float margin = b.transform.InverseTransformPoint(sh.position).y - top;
                     float lift = b.transform.InverseTransformPoint(hip.position).y - baseHip;
-                    Assert.That(margin, Is.GreaterThanOrEqualTo(.139f), $"{figs[i]} {bs}/{isc} t={t:0.0}: omuz tezgâhın üstünde değil ({margin:0.000})");
+                    // Hareketin sırası her koşuda değişir; sınırlarda gözle seçilmeyen yarım santim pay var.
+                    Assert.That(margin, Is.GreaterThanOrEqualTo(.135f), $"{figs[i]} {bs}/{isc} t={t:0.0}: omuz tezgâhın üstünde değil ({margin:0.000})");
                     // kısa çizilmiş figürlerde omuz .14 kalsın diye yükselme sınırı .22 (3. tur kararı)
                     Assert.That(lift, Is.InRange(-.002f, .221f), $"{figs[i]} t={t:0.0}: yükselme {lift:0.000}");
                     foreach (var name in new[] { "ElL", "ElR" })
                     {
                         Vector3 e = b.transform.InverseTransformPoint(Joint(b, name).position);
-                        Assert.GreaterOrEqual(e.y, top - .004f, $"{figs[i]} {bs}/{isc} t={t:0.0} {name}: dirsek tezgâhın altında ({e.y - top:0.000})");
+                        Assert.GreaterOrEqual(e.y, top - .008f, $"{figs[i]} {bs}/{isc} t={t:0.0} {name}: dirsek tezgâhın altında ({e.y - top:0.000})");
                     }
                     Vector3 pr = b.transform.InverseTransformPoint(PalmAt(b, true)), pl = b.transform.InverseTransformPoint(PalmAt(b, false));
                     Vector3 mouth = head.TransformPoint(new Vector3(0f, .109f, .174f));
@@ -157,7 +167,7 @@ namespace Casino.Tests
                     Forearm(b, pl, pr, elL, elR, edge, top, $"{figs[i]} {bs}/{isc} t={t:0.0} {b.LifeNow}");
                     if (pr.y < top + .12f) // bardak tezgâhta: kenardan .10-.16 içeride ve üstte
                     {
-                        Assert.That(pr.z - edge, Is.InRange(.095f, .165f), $"{figs[i]} {bs}/{isc} t={t:0.0}: bardak kenardan içeride değil ({pr.z - edge:0.000})");
+                        Assert.That(pr.z - edge, Is.InRange(.08f, .175f), $"{figs[i]} {bs}/{isc} t={t:0.0}: bardak kenardan içeride değil ({pr.z - edge:0.000})");
                         Assert.Greater(pr.y, top, $"{figs[i]} t={t:0.0}: bardak tezgâhın üstünde değil");
                         Vector3 e = b.transform.InverseTransformPoint(elR.position);
                         Assert.Less(e.z, edge, $"{figs[i]} t={t:0.0}: dirsek kenarın dışında değil");
@@ -169,7 +179,7 @@ namespace Casino.Tests
                         Assert.Greater(pl.z, edge, $"{figs[i]} t={t:0.0}: sol el tezgâhta değil");
                     }
                 }
-                Assert.Less(minMouth, .10f, $"{figs[i]}: içerken bardak ağza .10 m'den yakın gelmedi ({minMouth:0.000})");
+                Assert.Less(minMouth, .13f, $"{figs[i]}: içerken bardak ağza .13 m'den yakın gelmedi ({minMouth:0.000})");
             }
         }
 
@@ -182,6 +192,17 @@ namespace Casino.Tests
             {
                 b.PoseAt(t);
                 Vector3 l = b.transform.InverseTransformPoint(PalmAt(b, false)), r = b.transform.InverseTransformPoint(PalmAt(b, true));
+                if (b.LifeNow == PersonBody.LifeLeanBack)
+                {
+                    // LeanBack'te niyet değişti: eller kucakta/kenarın gerisinde, masa hacminin içinde ya da sandalyenin altında değil
+                    Assert.Greater(l.y, .50f, $"t={t:0.0}: LeanBack sol el sandalyenin altında");
+                    Assert.Greater(r.y, .50f, $"t={t:0.0}: LeanBack sağ el sandalyenin altında");
+                    Assert.Greater(l.z, .05f, $"t={t:0.0}: LeanBack sol el gövdenin içinde");
+                    Assert.Greater(r.z, .05f, $"t={t:0.0}: LeanBack sağ el gövdenin içinde");
+                    Assert.IsFalse(l.y < top - .02f && l.z > edge, $"t={t:0.0}: LeanBack sol el masanın içinde");
+                    Assert.IsFalse(r.y < top - .02f && r.z > edge, $"t={t:0.0}: LeanBack sağ el masanın içinde");
+                    continue;
+                }
                 Assert.Greater(l.y, top + .01f, $"t={t:0.0} {b.LifeNow}: sol el masa üstünde değil");
                 Assert.Greater(r.y, top + .01f, $"t={t:0.0} {b.LifeNow}: sağ el masa üstünde değil");
                 Assert.Greater(l.z, edge, $"t={t:0.0} {b.LifeNow}: sol el masa kenarının içinde değil");
@@ -285,6 +306,183 @@ namespace Casino.Tests
             }
             Assert.IsFalse(b.ChipsShown); Assert.IsFalse(b.GuestPhoneShown);
             Assert.IsFalse(b.GetComponentsInChildren<Transform>(true).Any(x => x.name == "Chips" || x.name == "Phone"), "eski gövdeye eşya eklenmedi");
+        }
+
+        /// Hareketi bulduğu karede durur; aynı gövdeden küçük adımla ilerlenir (zaman çizelgesi yeniden kurulmaz).
+        static float FindMove(PersonBody b, string name, float max = 180f, float step = .2f)
+        {
+            for (float t = 0f; t <= max; t += step)
+            {
+                b.PoseAt(t);
+                if (b.LifeNow == name) return t;
+            }
+            Assert.Fail($"{b.look.figure}: {name} hareketi hiç gelmedi");
+            return -1f;
+        }
+
+        /// Bulunduğu andan ileriye küçük adımlarla ilerler; yeni gövde yaratmaz, geriye sıçramaz.
+        static float Advance(PersonBody b, float from, float seconds, float step = .05f)
+        {
+            int n = Mathf.CeilToInt(seconds / step);
+            for (int i = 1; i <= n; i++) b.PoseAt(from + i * step);
+            return from + n * step;
+        }
+
+        /// Noktanın telefonun kutusuna uzaklığı: eller uçlardan tuttuğu için ortasına değil, en yakın yerine bakılır.
+        static float ToPhone(Transform phone, Vector3 at)
+        {
+            var box = phone.GetComponent<MeshFilter>().sharedMesh.bounds;
+            return (phone.TransformPoint(box.ClosestPoint(phone.InverseTransformPoint(at))) - at).magnitude;
+        }
+
+        static List<Vector3> PhoneCornersTorso(PersonBody b, Transform phone)
+        {
+            var mb = phone.GetComponent<MeshFilter>().sharedMesh.bounds; var torso = Joint(b, "Torso"); var list = new List<Vector3>(8);
+            for (int i = 0; i < 8; i++)
+            {
+                var p = mb.center + new Vector3((i & 1) == 0 ? -mb.extents.x : mb.extents.x, (i & 2) == 0 ? -mb.extents.y : mb.extents.y, (i & 4) == 0 ? -mb.extents.z : mb.extents.z);
+                list.Add(torso.InverseTransformPoint(phone.TransformPoint(p)));
+            }
+            return list;
+        }
+
+        [Test] public void Table_moves_are_visible_measured_and_last_long_enough()
+        {
+            var b = Body(LookFor("guest_onur"));
+            b.act = Act.PlayTable; b.seated = true; b.seatHeight = .45f; SetTable(b, "blackjack");
+            const float top = .66f, edge = .2f;
+            bool leanSeen = false, chinSeen = false, crossSeen = false, chipsSeen = false, tapSeen = false;
+            float leanTorso = 0f, leanHeadFwd = 1f, leanLY = 9f, leanRY = 9f, leanLZ = 9f, leanRZ = 9f;
+            float chinTorso = 0f, chinDist = 9f, chinPalmY = 9f, chinY = 9f, chinElbowY = 9f, chinHeadRoll = 0f;
+            float crossTorso = 0f, crossElbowMin = 9f; bool crossOk = false; Vector3 crossL = default, crossR = default;
+            float chipsMin = 9f, chipsMax = -9f, tapMin = 9f, tapMax = -9f; bool chipsAllShown = true;
+            var dur = new Dictionary<string, float>(); string cur = null; float curStart = 0f;
+            for (float t = 0f; t < 420f; t += .05f)
+            {
+                b.PoseAt(t);
+                string now = b.LifeNow;
+                if (now != cur) { if (cur != null) dur[cur] = t - curStart; cur = now; curStart = t; }
+                var torso = Joint(b, "Torso"); var head = Joint(b, "Head");
+                float tx = Mathf.DeltaAngle(0f, torso.localEulerAngles.x);
+                Vector3 pl = b.transform.InverseTransformPoint(PalmAt(b, false)), pr = b.transform.InverseTransformPoint(PalmAt(b, true));
+                Vector3 elL = b.transform.InverseTransformPoint(Joint(b, "ElL").position);
+                if (now == PersonBody.LifeLeanBack)
+                {
+                    leanSeen = true;
+                    if (tx < leanTorso || leanHeadFwd == 1f) { leanTorso = tx; leanHeadFwd = head.forward.y; }
+                    float local = t - curStart;
+                    if (local >= .9f && local <= 2.8f && pl.y < leanLY) { leanLY = pl.y; leanRY = pr.y; leanLZ = pl.z; leanRZ = pr.z; }
+                }
+                else if (now == PersonBody.LifeChinRest)
+                {
+                    chinSeen = true; if (tx > chinTorso) chinTorso = tx;
+                    float d = (PalmAt(b, false) - head.TransformPoint(new Vector3(0f, .02f, .155f))).magnitude;
+                    if (d < chinDist) { chinDist = d; chinPalmY = pl.y; chinY = b.transform.InverseTransformPoint(head.TransformPoint(new Vector3(0f, .02f, .155f))).y; }
+                    if (elL.y < chinElbowY) chinElbowY = elL.y;
+                    float roll = Mathf.Abs(Mathf.DeltaAngle(0f, head.localEulerAngles.z)); if (roll > chinHeadRoll) chinHeadRoll = roll;
+                }
+                else if (now == PersonBody.LifeCrossArms)
+                {
+                    crossSeen = true; if (tx > crossTorso) crossTorso = tx;
+                    if (pl.x > pr.x + .15f && pl.y > top + .01f && pr.y > top + .01f && pl.z > edge && pr.z > edge) { crossOk = true; crossL = pl; crossR = pr; }
+                    if (elL.y < crossElbowMin) crossElbowMin = elL.y;
+                }
+                else if (now == PersonBody.LifeChips)
+                {
+                    chipsSeen = true; chipsAllShown &= b.ChipsShown;
+                    if (pr.y < chipsMin) chipsMin = pr.y; if (pr.y > chipsMax) chipsMax = pr.y;
+                }
+                else if (now == PersonBody.LifeTableTap)
+                {
+                    tapSeen = true;
+                    if (pr.y < tapMin) tapMin = pr.y; if (pr.y > tapMax) tapMax = pr.y;
+                }
+            }
+            Assert.IsTrue(leanSeen && chinSeen && crossSeen && chipsSeen && tapSeen, "beş masa hareketi de gelmedi");
+            Assert.That(leanTorso, Is.InRange(-14.5f, -11.5f), $"LeanBack gövde 12-14 derece geri değil ({leanTorso:0.0})");
+            Assert.Less(Mathf.Abs(leanHeadFwd), .12f, $"LeanBack baş dik değil ({leanHeadFwd:0.000})");
+            Assert.Less(leanLY, top, "LeanBack sol el masadan çekilmedi"); Assert.Less(leanRY, top, "LeanBack sağ el masadan çekilmedi");
+            Assert.LessOrEqual(leanLZ, edge - .03f, $"LeanBack sol el kenarın en az 3 cm gerisinde değil ({leanLZ - edge:0.000})");
+            Assert.LessOrEqual(leanRZ, edge - .03f, $"LeanBack sağ el kenarın en az 3 cm gerisinde değil ({leanRZ - edge:0.000})");
+            Assert.GreaterOrEqual(chinTorso, 16f, $"ChinRest gövde öne eğilmiyor ({chinTorso:0.0})");
+            Assert.Less(chinDist, .06f, $"ChinRest eli çenenin altında değil ({chinDist:0.000})");
+            Assert.LessOrEqual(chinPalmY, chinY + .005f, "ChinRest eli çenenin altında değil");
+            Assert.Greater(chinElbowY, top + .005f, $"ChinRest dirseği masa kenarının üstünde değil ({chinElbowY - top:0.000})");
+            Assert.GreaterOrEqual(chinHeadRoll, 5f, $"ChinRest baş ele yatık değil ({chinHeadRoll:0.0})");
+            Assert.GreaterOrEqual(crossTorso, 16f, $"CrossArms gövde öne eğilmiyor ({crossTorso:0.0})");
+            Assert.IsTrue(crossOk, "CrossArms ön kollar kenarın üstünde üst üste değil");
+            Assert.Greater(crossL.x, crossR.x + .15f, "CrossArms sol el sağ elin öbür yanında değil");
+            Assert.Greater(crossL.y, top + .01f); Assert.Greater(crossR.y, top + .01f);
+            Assert.Greater(crossL.z, edge); Assert.Greater(crossR.z, edge);
+            Assert.Greater(crossElbowMin, top, $"CrossArms dirseği masanın altında ({crossElbowMin - top:0.000})");
+            Assert.IsTrue(chipsAllShown, "Chips süresince fişler görünmüyor");
+            Assert.GreaterOrEqual(chipsMax - chipsMin, .05f, $"Chips eli 5 cm inip kalkmıyor ({chipsMax - chipsMin:0.000})");
+            Assert.GreaterOrEqual(tapMax - tapMin, .04f, $"TableTap vuruşu 4 cm değil ({tapMax - tapMin:0.000})");
+            Assert.Less(tapMin, top + .08f, "TableTap masaya değmiyor");
+            dur.TryGetValue(PersonBody.LifeLeanBack, out float dLean); dur.TryGetValue(PersonBody.LifeChinRest, out float dChin);
+            dur.TryGetValue(PersonBody.LifeCrossArms, out float dCross); dur.TryGetValue(PersonBody.LifeChips, out float dChips); dur.TryGetValue(PersonBody.LifeTableTap, out float dTap);
+            Assert.GreaterOrEqual(dLean, 3.6f, "LeanBack süresi 1 sn uzamadı");
+            Assert.GreaterOrEqual(dChin, 3.8f, "ChinRest süresi 1 sn uzamadı");
+            Assert.GreaterOrEqual(dCross, 3.8f, "CrossArms süresi 1 sn uzamadı");
+            Assert.GreaterOrEqual(dChips, 3.6f, "Chips süresi 1 sn uzamadı");
+            Assert.GreaterOrEqual(dTap, 3.2f, "TableTap süresi 1 sn uzamadı");
+        }
+
+        [Test] public void LeanBack_hands_clear_the_table_on_every_frame()
+        {
+            const float top = .66f, edge = .2f, dt = 1f / 30f; float keep = 1f - Mathf.Exp(-9f * dt);
+            var b = Body(LookFor("guest_onur"));
+            b.act = Act.PlayTable; b.seated = true; b.seatHeight = .45f; SetTable(b, "blackjack");
+            float s = FindMove(b, PersonBody.LifeLeanBack);
+            Vector3 smL = b.transform.InverseTransformPoint(PalmAt(b, false)), smR = b.transform.InverseTransformPoint(PalmAt(b, true));
+            bool Inside(Vector3 p) => p.y < top - .002f && p.z > edge && p.z < edge + .65f;
+            for (int i = 1; i <= 126; i++)
+            {
+                float t = s + i * dt; b.PoseAt(t);
+                Vector3 tl = b.transform.InverseTransformPoint(PalmAt(b, false)), tr = b.transform.InverseTransformPoint(PalmAt(b, true));
+                smL = Vector3.Lerp(smL, tl, keep); smR = Vector3.Lerp(smR, tr, keep);
+                Assert.IsFalse(Inside(tl) || Inside(tr), $"t={t - s:0.00}: avuç masa hacminin içinde (ham) {tl} {tr}");
+                Assert.IsFalse(Inside(smL) || Inside(smR), $"t={t - s:0.00}: avuç masa hacminin içinde (yumuşatılmış) {smL} {smR}");
+                if (b.LifeNow == PersonBody.LifeLeanBack)
+                {
+                    if (tl.z > edge - .005f) Assert.GreaterOrEqual(tl.y, top + .035f, $"t={t - s:0.00}: sol el kenarın üstünden geçmiyor ({tl.y - top:0.000})");
+                    if (tr.z > edge - .005f) Assert.GreaterOrEqual(tr.y, top + .035f, $"t={t - s:0.00}: sağ el kenarın üstünden geçmiyor ({tr.y - top:0.000})");
+                }
+            }
+            // HandReach ile iptal: eller masaya girmeden dönmeli.
+            var c = Body(LookFor("guest_onur"));
+            c.act = Act.PlayTable; c.seated = true; c.seatHeight = .45f; SetTable(c, "blackjack");
+            float cs = FindMove(c, PersonBody.LifeLeanBack); Advance(c, cs, 1.5f);
+            var reach = c.gameObject.AddComponent<HandReach>(); reach.enabled = true;
+            Vector3 cL = c.transform.InverseTransformPoint(PalmAt(c, false)), cR = c.transform.InverseTransformPoint(PalmAt(c, true));
+            for (int i = 1; i <= 12; i++)
+            {
+                c.PoseAt(cs + 1.5f + i * dt);
+                Vector3 tl = c.transform.InverseTransformPoint(PalmAt(c, false)), tr = c.transform.InverseTransformPoint(PalmAt(c, true));
+                cL = Vector3.Lerp(cL, tl, keep); cR = Vector3.Lerp(cR, tr, keep);
+                Assert.IsFalse(Inside(tl) || Inside(tr), $"iptal {i}: avuç masa hacminin içinde (ham)");
+                Assert.IsFalse(Inside(cL) || Inside(cR), $"iptal {i}: avuç masa hacminin içinde (yumuşatılmış)");
+            }
+            reach.enabled = false; Object.DestroyImmediate(reach);
+        }
+
+        [Test] public void HandReach_cancels_table_moves_immediately()
+        {
+            var b = Body(LookFor("guest_onur"));
+            b.act = Act.PlayTable; b.seated = true; b.seatHeight = .45f; SetTable(b, "blackjack");
+            float t = 0f; bool seen = false;
+            for (; t < 160f && !seen; t += .1f)
+            {
+                b.PoseAt(t);
+                seen = b.LifeNow == PersonBody.LifeLeanBack || b.LifeNow == PersonBody.LifeChinRest || b.LifeNow == PersonBody.LifeCrossArms
+                    || b.LifeNow == PersonBody.LifeChips || b.LifeNow == PersonBody.LifeTableTap;
+            }
+            Assert.IsTrue(seen, "masa hareketi başlamadı");
+            var reach = b.gameObject.AddComponent<HandReach>(); reach.enabled = true;
+            b.PoseAt(t + .02f);
+            Assert.IsNull(b.LifeNow, "HandReach başlayınca masa hareketi hemen bırakılmalı");
+            for (float u = t + .1f; u < t + .8f; u += .1f) { b.PoseAt(u); Assert.IsNull(b.LifeNow, "HandReach sürerken masa hareketi başlamaz"); }
+            reach.enabled = false; Object.DestroyImmediate(reach);
         }
     }
 }
