@@ -125,6 +125,7 @@ namespace Casino.Tycoon
             bool calm = fights == G.CountOf("fights") && !report.lines.Exists(l => l.stat == Stat.Heat && !l.day && l.amount > 0 && l.why != NightMoves.Raised); // yüksek limit sakin geceyi bozmaz: düğmede yazandan çok ısı getirmesin
 
             G.Add(Stat.Heat, G.Find<OldVenues>()?.HeatTonight ?? 0, "Old venue"); // sakin gece sorulduktan sonra: onu bozmaz
+            if (G.OnBoat) return; // polis gemiye binemez: ısı artmaz, azalmaz da
             if (!G.ClosedEarly) G.Add(Stat.Heat, Tenth(PoliceNumbers.Venue[venue.tier - 1] * PoliceNumbers.Of(venue.district) * slow), "Police interest");
             G.Add(Stat.Heat, Tenth(Mathf.Max(0, report.Profit) / PoliceNumbers.ProfitStep * slow), "Big profit");
             float angry = Tenth(unfair * PoliceNumbers.UnfairHeat[venue.tier - 1]), shame = Tenth(unfair * PoliceNumbers.UnfairReputation[venue.tier - 1]);

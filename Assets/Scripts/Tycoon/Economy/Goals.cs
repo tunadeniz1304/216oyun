@@ -171,7 +171,7 @@ namespace Casino.Tycoon
         /// Salona ve sayaçlara bakarak anlaşılan hedefler. Ötekileri kendi sistemleri Reach ile bitirir.
         internal void Look()
         {
-            if (G.Venue == null) return;
+            if (G.Venue == null || G.OnBoat) return;
             if (G.CountOf(Renovation.Counter) > 0) Reach(VenueDefs.FirstRenovation);
             if (G.Venue.hall.items.FindAll(d => HouseEdge.NeedsDealer(d.type)).Count >= GoalNumbers.Tables) Reach(VenueDefs.SecondTable);
             if (Rooms.Left == 0) Reach(EveryRoom);

@@ -47,9 +47,12 @@ namespace Casino.Tycoon
             var fix = FixedTonight();
             if (fix != null && fix.Morning) Data.waiting.Add(fix.Id);
 
+            bool boat = BoatNumbers.Due(G.Night, G.Venue?.tier ?? 0);
+            if (boat) Data.waiting.Add(BoatNight.Card);
+
             var dice = G.Dice("cards");
             int count = CardsOn(G.Night, dice.NextDouble());
-            if (fix != null) count = Mathf.Min(count, 1);
+            if (fix != null || boat) count = Mathf.Min(count, 1);
 
             for (int i = 0; i < count; i++)
             {

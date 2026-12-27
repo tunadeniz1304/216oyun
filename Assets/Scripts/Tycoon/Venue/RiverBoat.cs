@@ -9,6 +9,8 @@ namespace Casino.Tycoon
     [DefaultExecutionOrder(100)] // IsoCamera'dan sonra
     public class RiverBoat : MonoBehaviour
     {
+        /// Gemi gecesinde salonun görünüşü (RoomData.look).
+        public const int Look = 4;
         /// Salonun ölçüsü, metre.
         public const float Width = 16, Depth = 7.6f;
         /// Geminin ortası. Salonun ışığı, eşyası ve tıklamaları buraya yetişmez.
@@ -48,11 +50,13 @@ namespace Casino.Tycoon
         }
 
         // ---------- açmak ve kapatmak ----------
-        public static void Show()
+        /// aboard: gemi gecesi (#844). Gemi oyunun salonunun çevresine kurulur; zemini, duvarı ve eşyayı World çizer, gövde sallanmaz.
+        public static void Show(bool aboard = false)
         {
-            if (I) return;
-            var g = new GameObject("RiverBoat"); g.transform.position = Far;
-            I = g.AddComponent<RiverBoat>(); I.Build();
+            if (I && I.aboard == aboard) return;
+            Hide();
+            var g = new GameObject("RiverBoat"); if (!aboard) g.transform.position = Far;
+            I = g.AddComponent<RiverBoat>(); I.aboard = aboard; I.Build(); if (aboard) Frame();
         }
         public static void Hide()
         {
@@ -69,7 +73,7 @@ namespace Casino.Tycoon
         readonly GameObject[] wake = new GameObject[RiverBoatShapes.WakeParts], shine = new GameObject[RiverShoreShapes.Count];
         /// Sallanan her şey bunun altındadır; su ve kıyı kökte durur.
         Transform body; EngineSound paddles; AudioSource horn; static AudioClip whistle;
-        float tour = -1, gone, drift; bool away;
+        float tour = -1, gone, drift; bool away, aboard;
         readonly List<(Light light, float power)> lamps = new();
         GameObject cabin, engine, glints;
         public readonly List<PlacedItem> items = new();
@@ -101,8 +105,8 @@ namespace Casino.Tycoon
             }
 
             // salon
-            Floor(w, d);
-            for (int i = 0; i < 4; i++)
+            if (!aboard) Floor(w, d);
+            if (!aboard) for (int i = 0; i < 4; i++)
             {
                 int wall = i; float e = i % 2 == 0 ? w : d; var rot = Quaternion.Euler(0, i * 90, 0); var at = rot * new Vector3(0, 0, i % 2 == 0 ? d : w);
                 foreach (bool hi in new[] { true, false })
@@ -111,7 +115,7 @@ namespace Casino.Tycoon
                 }
                 if (i == World.DoorWall) Part("Door", k => RoomView.Door(k, null), at).transform.localRotation = rot;
             }
-            foreach (var item in hall.items)
+            if (!aboard) foreach (var item in hall.items)
             {
                 var p = new GameObject(item.type + "_" + item.id).AddComponent<PlacedItem>(); p.transform.SetParent(body, false);
                 bool onStage = item.type is "piano" or "mic" or "curtain"; // sahnenin üstündekiler (World.Elevation)
@@ -134,9 +138,9 @@ namespace Casino.Tycoon
                 int slice = i; shore[i] = Still("Shore" + i, k => { RiverShoreShapes.Slice(k, slice); RiverShoreShapes.Offing(k, slice); if (slice == 0) RiverShoreShapes.Pier(k); }, transform).transform;
                 shine[i] = Still("Shine", k => RiverShoreShapes.Shine(k, slice), shore[i]);
             }
-            paddles = EngineSound.OnBoat(wheels[0].transform, Far, .6f); horn = gameObject.AddComponent<AudioSource>(); horn.spatialBlend = 0; gone = RiverVoyage.Gone(Trip); Flow(0);
+            paddles = EngineSound.OnBoat(wheels[0].transform, transform.position, .6f); horn = gameObject.AddComponent<AudioSource>(); horn.spatialBlend = 0; gone = RiverVoyage.Gone(Trip); Flow(0);
             night = Mood.I && !Mood.I.day ? 1 : 0;
-            Look(); Paint();
+            Lower(); Paint();
         }
 
         void Floor(float w, float d)
@@ -162,11 +166,11 @@ namespace Casino.Tycoon
             if (Game.I != of || !IsoCamera.I || !World.I) { Hide(); return; }
             float dt = Time.unscaledDeltaTime; clock += dt;
             if (quarter != IsoCamera.I.quarter) { quarter = IsoCamera.I.quarter; Frame(); }
-            IsoCamera.I.transform.position += Far;
+            if (!aboard) IsoCamera.I.transform.position += Far;
             if (tour >= 0 && (tour += dt / RiverVoyage.Seconds) >= 1) tour = -1;
             Flow(dt);
             night = Mathf.MoveTowards(night, Mood.I && !Mood.I.day ? 1 : 0, dt * .9f);
-            Look(); Paint();
+            Lower(); Paint();
         }
 
         // ---------- yolculuk (#838) ----------
@@ -186,7 +190,7 @@ namespace Casino.Tycoon
             float power = RiverVoyage.Power(trip), off = RiverVoyage.Off(trip);
             for (int i = 0; i < wake.Length; i++) { wake[i].SetActive(power > .12f + i * .3f); wake[i].transform.localPosition = new Vector3(Mathf.Sin(clock * 3 + i) * .12f, 0, 0); }
             for (int i = 0; i < shore.Length; i++) shore[i].localPosition = new Vector3(RiverVoyage.SliceX(i, now), 0, off);
-            float sway = Settings.BoatSway ? Mathf.Lerp(.4f, 1, power) : 0;
+            float sway = aboard ? 0 : Settings.BoatSway ? Mathf.Lerp(.4f, 1, power) : 0;
             body.localRotation = Quaternion.Euler(Mathf.Sin(clock * .8f) * .55f * sway, 0, Mathf.Sin(clock * .55f + 1) * .2f * sway); body.localPosition = new Vector3(0, Mathf.Sin(clock * .7f) * .03f * sway, 0);
             if (paddles) paddles.Speed = speed;
         }
@@ -206,9 +210,9 @@ namespace Casino.Tycoon
         }
 
         /// Kameraya yakın duvarlar ve arka kabin alçalır, salon hep görünür.
-        void Look()
+        void Lower()
         {
-            for (int i = 0; i < 4; i++) { bool up = High(i); high[i].SetActive(up); low[i].SetActive(!up); }
+            if (!aboard) for (int i = 0; i < 4; i++) { bool up = High(i); high[i].SetActive(up); low[i].SetActive(!up); }
             cabin.SetActive(High(1)); engine.SetActive(!High(1));
         }
         static bool High(int wall)

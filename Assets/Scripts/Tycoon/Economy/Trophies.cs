@@ -70,7 +70,7 @@ namespace Casino.Tycoon
         /// Bekleyen kupayı arka duvarlardan birine asar. Yer yoksa salon değişene kadar yeniden denemez.
         public static bool Hang(Game g)
         {
-            if (Waiting(g) is not { } type || !World.I || World.I.data != g.Venue.hall || World.I.NavVersion == full) return false;
+            if (Waiting(g) is not { } type || !World.I || World.I.data != g.Venue.hall || g.OnBoat || World.I.NavVersion == full) return false;
             if (BuildController.I && BuildController.I.mode != BuildController.Mode.Idle) return false; // elindeki eşyanın yerini kapmasın
             var d = Catalog.Get(type).NewData();
             if (!(type == Memories && OpenWall(World.I, d)) && !ItemShop.FindSpot(World.I, d))

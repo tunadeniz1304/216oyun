@@ -221,7 +221,7 @@ namespace Casino.Tycoon
         /// Eşyalar bu gece kaç puan yıpranır?
         public int NightlyWear => WearNumbers.Fund[Level].wear;
         /// Bu gece ödenecek bakım fonu. Giderleri toplayan iş (#316) buradan okur.
-        public int FundTonight => FundCost(WearNumbers.Fund[Level]);
+        public int FundTonight => BoatNight.Tonight ? 0 : FundCost(WearNumbers.Fund[Level]);
 
         /// Ayarlanamıyorsa nedeni, ayarlandıysa null.
         public string SetFund(int level)
@@ -256,7 +256,7 @@ namespace Casino.Tycoon
         {
             planned.Clear();
             RepairsLeft(); // en az bir gece çalışmış teknisyen kalan bozuklara bakar
-            if (G.Skipping || Hall == null) return; // atlanan gecede kimse bakamaz: arıza çıkmaz, yalnız yıpranır
+            if (G.Skipping || Hall == null || G.OnBoat) return; // atlanan gecede kimse bakamaz: arıza çıkmaz, yalnız yıpranır
             foreach (var d in Hall.items)
             {
                 if (IsBroken(d)) continue;
@@ -288,7 +288,7 @@ namespace Casino.Tycoon
         public override void NightEnd(NightReport report)
         {
             planned.Clear();
-            if (Hall == null) return;
+            if (Hall == null || G.OnBoat) return; // salon kapalıydı, yıpranmadı
             if (FundTonight is var cost && cost > 0) G.Add(Stat.Cash, -cost, "Maintenance");
             var tired = new List<ItemData>(); // arıza sınırının altına bu gece inenler
             foreach (var d in Hall.items)

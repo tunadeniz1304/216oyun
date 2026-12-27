@@ -12,7 +12,7 @@ namespace Casino.Tycoon
         const float AskSeconds = 5;
 
         /// Düğme görünür mü?
-        public bool Offered => G.Phase == Phase.Night && G.Night > 1;
+        public bool Offered => G.Phase == Phase.Night && G.Night > 1 && !G.OnBoat;
 
         /// Şimdi neden kapatılamıyor? Kapatılabiliyorsa null. Kapanan gecede baskın ve soygun cezasız kalkardı.
         public string WhyNot()
