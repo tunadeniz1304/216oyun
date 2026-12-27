@@ -118,7 +118,7 @@ namespace Casino.Tests
             Assert.AreEqual(2, world.data.items.Count);
 
             Pick(2);
-            build.Delete();
+            build.Delete(); build.Delete();
             Assert.IsNull(It(2), "kanepe silinebilir");
             Assert.AreEqual(1, world.data.items.Count);
         }
@@ -130,13 +130,13 @@ namespace Casino.Tests
             Assert.IsNull(TableWarnings.WhyNotDelete(It(2), world.data));
 
             Pick(1);
-            build.Delete();
+            build.Delete(); build.Delete();
             Assert.IsNull(It(1));
             Assert.AreEqual(1, world.data.items.Count);
 
             Assert.AreEqual(TableWarnings.LastGame, TableWarnings.WhyNotDelete(It(2), world.data));
             Pick(2);
-            build.Delete();
+            build.Delete(); build.Delete();
             Assert.IsNotNull(It(2), "kalan son oyun silinemez");
         }
 
@@ -148,11 +148,11 @@ namespace Casino.Tests
             Assert.IsNull(TableWarnings.WhyNotDelete(It(2), world.data), "bozuk makinenin kendisi silinebilir");
 
             Pick(1);
-            build.Delete();
+            build.Delete(); build.Delete();
             Assert.IsNotNull(It(1));
 
             Pick(2);
-            build.Delete();
+            build.Delete(); build.Delete();
             Assert.IsNull(It(2));
         }
 

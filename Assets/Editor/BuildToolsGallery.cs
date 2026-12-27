@@ -60,6 +60,26 @@ namespace Casino.EditorTools
             int cash = G.Cash, count = World.I.items.Count;
             B.SelectGroup(ids.Where(p => p != table)); yield return 3;
             B.Delete(); yield return 10; Check(G.Cash == cash && World.I.items.Count == count && Says("Press Delete again"), "satış sormadı"); Shot("4_ask"); yield return 5;
+            int worth = Costs.SalePrice(table.data);
+            B.Select(table); yield return 3; B.Delete(); yield return 10;
+            Check(World.I.items.Count == count && Says("Press Delete again"), "tek eşya sormadan satıldı"); Shot("4_ask_one"); yield return 5;
+            B.Delete(); yield return 10; Check(World.I.items.Count == count - 1 && G.Cash == cash + worth && Says("Undo: Ctrl+Z"), "ikinci basış satmadı"); Shot("4_sold"); yield return 5;
+            World.I.Undo(); yield return 5; Check(World.I.items.Count == count && G.Cash == cash, "satış geri alınmadı");
+
+            table = World.I.items[table.data.id]; ids = ids.Select(p => World.I.items[p.data.id]).ToList();
+            B.SelectGroup(ids); yield return 3; int picked = B.GroupCount; B.Duplicate(); yield return 15;
+            Check(World.I.items.Count == count + picked && B.GroupCount == picked && G.Cash < cash, "grup kopyalanmadı"); Shot("4_copy"); yield return 5;
+            World.I.Undo(); yield return 5; Check(World.I.items.Count == count && G.Cash == cash, "kopya geri alınmadı");
+            B.Select(null); yield return 5;
+
+            var worn = World.I.data.items.Where(d => ItemStats.Breaks(d.type)).Take(2).ToList();
+            foreach (var d in worn) d.wear = 60;
+            if (worn.Count == 2)
+            {
+                B.Select(World.I.items[worn[0].id]); yield return 10; Check(Says("Repair all"), "panelde toplu tamir yok"); Shot("4_repair_all"); yield return 5;
+                foreach (var d in worn) d.wear = 0;
+            }
+            else Check(false, "yıpranan iki eşya yok");
             B.Select(null); yield return 5;
 
             var book = G.Find<TableBook>();
