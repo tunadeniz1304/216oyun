@@ -185,7 +185,7 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 ## Büyüyen odalar (#684)
 - Oda derinliği oda oda seçilmez, bina hep dikdörtgen kalsın diye bütün odalar birlikte derinleşir: 4 m, "Deeper rooms" ile 6 m, "Back yard" ile 8 m. Arka bahçe derin odalardan sonra alınır.
 - Parselin bedeli bir kez ödenir, kirası her gece eklenir. Geri satılmaz.
-- Bar, tuvalet, slot salonu, VIP, sahne, kasa ve gizli giriş üç basamaklıdır. 2. basamak odanın bedelinin %75’i, 3. basamak %150’sidir; her biri odanın kirasına %25 ekler. Etkiler birikir.
+- Bar, tuvalet, slot salonu, VIP, sahne, kasa ve gizli giriş üç basamaklıdır. 2. basamak odanın bedelinin %75’i, 3. basamak %150’sidir (3. mekânda %60 ve %110, #740); her biri odanın kirasına %25 ekler. Etkiler birikir.
 - Yalnız duvarı ortak odalar komşudur. Bar ile sahne yan yanaysa içki geliri %10 artar, tuvalet ile VIP yan yanaysa gecede bir VIP müşteri eksilir.
 - Oda yıldızı (1-5) boydan, eşyadan, bakımdan ve basamaktan gelir. Yalnız bilgidir, gelire karışmaz.
 
@@ -240,3 +240,10 @@ Sayılar öneridir, oynadıkça değişebilir.
 
 ## Rakip salonuna bakmak (27 Aralık 2026, Ahmet)
 - Rakiplerin salonu Ranking penceresindeki "Look inside" ile görülür (#777). Yalnız bakılır: rakipler yine oynanmaz, para, itibar ve kayıt değişmez.
+
+## Cazibe, konfor ve oda basamakları (#740)
+- **Cazibe** 13 puanda birden kırılmaz: 10'dan 16'ya kadar etkisi yavaşça azalır. 10'un altı, 16'nın üstü ve mekân tavanları (13/30/50) aynıdır.
+- **Konfor sınırı** mekânla büyür: 32, 48, 72. Bir puanın etkisi aynıdır.
+- **Zemin ve duvar** puanı da tadilat gibi mekânla 1, 2, 3 kat olur.
+- **Basamaklar:** barın iki basamağı içkiye %20'şer katar. Kasanın saatli kilidi soyguncunun götürdüğünü %30, gizli girişin gözcüsü baskın rüşvetini %20 azaltır.
+- Oda yıldızı yine yalnız bilgidir, gelire karışmaz.

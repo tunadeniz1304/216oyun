@@ -209,7 +209,7 @@ namespace Casino.Tycoon
 
         public override int Cost(string key) => key switch
         {
-            "bribe" => PoliceNumbers.Bribe(G.Venue.tier, G.Get(Stat.Heat)),
+            "bribe" => Mathf.RoundToInt(PoliceNumbers.Bribe(G.Venue.tier, G.Get(Stat.Heat)) * G.Value(Rooms.RaidBribe)),
             "lawyer" => StaffEventTuning.ByTier(PoliceNumbers.Lawyer, G.Venue.tier),
             _ => 0
         };
@@ -302,8 +302,8 @@ namespace Casino.Tycoon
         static string OddsText(Game g) => $"{Mathf.RoundToInt(Block(g) * 100)}%";
 
         int Loss => LossOf(G);
-        /// Soyguncu şimdi kaçarsa götüreceği para: kasanın payı, en çok üç gecelik kâr; çelik kasa varsa yarısı.
-        public static int LossOf(Game g) => PoliceNumbers.RobberyLoss(g.Venue?.tier ?? 1, g.Cash, Works(g, "safe"));
+        /// Soyguncu şimdi kaçarsa götüreceği para: kasanın payı, en çok üç gecelik kâr; çelik kasa varsa yarısı. Kasa odasının basamakları kalanı azaltır.
+        public static int LossOf(Game g) => Mathf.RoundToInt(PoliceNumbers.RobberyLoss(g.Venue?.tier ?? 1, g.Cash, Works(g, "safe")) * g.Value(Rooms.RobberyLoss));
 
         /// Bu gece soyguncu gelme şansı. İlk gecelerde ve kasa boşken 0. Baskınınki gibi önceden yazar (#688).
         public static float Risk(Game g) => g.Venue == null || g.Night <= PoliceNumbers.SafeNights ? 0 : PoliceNumbers.RobberyChance(g.Value(Mod.Security), g.Cash);
