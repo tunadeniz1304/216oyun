@@ -183,7 +183,7 @@ namespace Casino.Tycoon
             try { Random.state = w.seed; body.Init(w.look); }
             finally { Random.state = dice; }
             foreach (var r in body.GetComponentsInChildren<Renderer>(true)) Dress(r);
-            if (w.carries) { w.umbrella = Rain.MakeUmbrella(body.torso, paint); w.umbrella.SetActive(false); }
+            if (w.carries) { w.umbrella = Rain.MakeUmbrella(body.torso, paint, spawned); w.umbrella.SetActive(false); }
             Walk(w, 0);
         }
 

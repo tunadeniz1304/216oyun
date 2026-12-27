@@ -12,7 +12,7 @@ namespace Casino.Tycoon
         public const int MaxStreaks = 260, LessStreaks = MaxStreaks / 4;
         /// En yüksek yağmur sesi. Çok kısık kalır.
         public const float MaxVolume = .10f;
-        const float FadeTime = .5f, TopY = 10.5f, BotY = -.4f, SpanY = TopY - BotY, HalfWidth = .02f, Margin = .45f;
+        const float FadeTime = .5f, TopY = 10.5f, BotY = -.4f, SpanY = TopY - BotY, HalfWidth = .024f, Margin = .45f;
         const float SlantX = -.18f, SlantZ = .12f, MinLen = .75f, MaxLen = 1.25f;
         static readonly Vector3 FallDir = new Vector3(SlantX, -1f, SlantZ).normalized;
         static readonly int Base = Shader.PropertyToID("_BaseColor");
@@ -20,7 +20,7 @@ namespace Casino.Tycoon
         /// F1 menüsü ve testler yağmuru zorlayabilir; null ise gece numarası karar verir.
         public static bool? Force;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { Force = null; umbrellaMesh = null; umbrellaSubs = null; }
+        static void ResetStatics() { Force = null; System.Array.Clear(umbrellas, 0, umbrellas.Length); }
 
         /// Saf fonksiyon: gecelerin yaklaşık %30'u yağmurlu, ilk 3 gece kuru. UnityEngine.Random ve G.Dice kullanmaz.
         public static bool Falls(int night)
@@ -72,7 +72,7 @@ namespace Casino.Tycoon
         void OnDestroy()
         {
             if (src) { src.Stop(); src.clip = null; }
-            Kill(streakMesh); Kill(wetMesh); Kill(rainMat); Kill(wetMat); Kill(clip);
+            Kill(streakMesh); Kill(wetMesh); Kill(rainMat); Kill(wetMat); Kill(soft); Kill(clip);
             streakMesh = wetMesh = null; rainMat = wetMat = null; clip = null;
         }
         static void Kill(UnityEngine.Object o) { if (!o) return; if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
@@ -175,31 +175,23 @@ namespace Casino.Tycoon
         }
 
         // ---------- ıslak yol yansımaları ----------
+        /// Yansıyan ışık izi: yerdeki yeri, eni ve boyu. Boyu hep bakana doğru uzar, su üstündeki ışık gibi.
+        struct Shine { public Vector3 at; public float wide, len; }
+        readonly List<Shine> shines = new();
+        Vector3[] wetVerts;
+        Vector2 wetToward;
+        Texture2D soft;
+
         void BuildWetRoad(Site site)
         {
-            var pts = new List<Vector3>();
-            var tris = new List<int>();
             var rnd = new System.Random(823);
-
-            void Strip(float cx, float y, float cz, float wx, float wz)
-            {
-                int o = pts.Count;
-                float hx = wx * .5f, hz = wz * .5f;
-                pts.Add(new Vector3(cx - hx, y, cz - hz));
-                pts.Add(new Vector3(cx - hx, y, cz + hz));
-                pts.Add(new Vector3(cx + hx, y, cz + hz));
-                pts.Add(new Vector3(cx + hx, y, cz - hz));
-                tris.Add(o); tris.Add(o + 1); tris.Add(o + 2);
-                tris.Add(o); tris.Add(o + 2); tris.Add(o + 3);
-            }
             void Pool(float cx, float y, float cz, float spreadX, float spreadZ, int count)
             {
+                shines.Add(new Shine { at = new Vector3(cx, y, cz), wide = 1.5f, len = 2.6f }); // geniş ve sönük gövde
                 for (int i = 0; i < count; i++)
                 {
                     float u = (float)rnd.NextDouble() * 2 - 1, v = (float)rnd.NextDouble() * 2 - 1;
-                    float wx = .24f + (float)rnd.NextDouble() * .42f;
-                    float wz = .09f + (float)rnd.NextDouble() * .11f;
-                    Strip(cx + u * spreadX, y, cz + v * spreadZ, wx, wz);
+                    shines.Add(new Shine { at = new Vector3(cx + u * spreadX, y + .002f * (i + 1), cz + v * spreadZ), wide = .16f + (float)rnd.NextDouble() * .16f, len = 1.1f + (float)rnd.NextDouble() * 1.2f });
                 }
             }
 
@@ -215,13 +207,32 @@ namespace Casino.Tycoon
             foreach (var at in site.lampSpots)
                 Pool(at.x, at.y + .008f, at.z, .45f, 1.15f, 4);
 
+            wetVerts = new Vector3[shines.Count * 4];
+            var uvs = new Vector2[wetVerts.Length];
+            var tris = new int[shines.Count * 6];
+            for (int i = 0; i < shines.Count; i++)
+            {
+                int v = i * 4, t = i * 6;
+                (uvs[v], uvs[v + 1], uvs[v + 2], uvs[v + 3]) = (new(0, 0), new(0, 1), new(1, 1), new(1, 0));
+                (tris[t], tris[t + 1], tris[t + 2], tris[t + 3], tris[t + 4], tris[t + 5]) = (v, v + 1, v + 2, v, v + 2, v + 3);
+            }
             wetMesh = new Mesh { name = "WetRoad" };
-            wetMesh.SetVertices(pts);
-            wetMesh.SetTriangles(tris, 0);
-            wetMesh.RecalculateBounds();
+            TurnShines(new Vector2(1, 1).normalized);
+            wetMesh.uv = uvs;
+            wetMesh.triangles = tris;
+
+            soft = new Texture2D(32, 32, TextureFormat.RGBA32, false) { name = "Soft", wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < 32; y++)
+                for (int x = 0; x < 32; x++)
+                {
+                    float far = new Vector2(x - 15.5f, y - 15.5f).magnitude / 15.5f, a = Mathf.Clamp01(1 - far);
+                    soft.SetPixel(x, y, new Color(1, 1, 1, a * a * (3 - 2 * a)));
+                }
+            soft.Apply(false, true);
 
             wetMat = Instantiate(Mats.Overlay);
-            wetMat.SetColor(Base, new Color(1.35f, 1.08f, .62f, 0));
+            wetMat.SetTexture("_BaseMap", soft);
+            wetMat.SetColor(Base, new Color(1.4f, .86f, .36f, 0));
 
             wetGo = new GameObject("WetRoad");
             wetGo.transform.SetParent(transform, false);
@@ -233,6 +244,25 @@ namespace Casino.Tycoon
             mr.lightProbeUsage = LightProbeUsage.Off;
             mr.reflectionProbeUsage = ReflectionProbeUsage.Off;
             wetGo.SetActive(false);
+        }
+
+        /// Kamera dönünce izler de bakana doğru döner.
+        void TurnShines(Vector2 toward)
+        {
+            wetToward = toward;
+            var side = new Vector2(toward.y, -toward.x);
+            for (int i = 0; i < shines.Count; i++)
+            {
+                var s = shines[i];
+                Vector2 l = toward * (s.len * .5f), w = side * (s.wide * .5f);
+                int v = i * 4;
+                wetVerts[v] = s.at + new Vector3(-w.x - l.x, 0, -w.y - l.y);
+                wetVerts[v + 1] = s.at + new Vector3(-w.x + l.x, 0, -w.y + l.y);
+                wetVerts[v + 2] = s.at + new Vector3(w.x + l.x, 0, w.y + l.y);
+                wetVerts[v + 3] = s.at + new Vector3(w.x - l.x, 0, w.y - l.y);
+            }
+            wetMesh.vertices = wetVerts;
+            wetMesh.RecalculateBounds();
         }
 
         // ---------- ses ----------
@@ -318,9 +348,14 @@ namespace Casino.Tycoon
                     WriteVerts(count);
                     streakMesh.SetVertices(verts, 0, verts.Length);
                 }
-                rainMat.SetColor(Base, new Color(.76f, .86f, .98f, .34f * fade));
+                rainMat.SetColor(Base, new Color(.76f, .86f, .98f, .5f * fade));
+                if (IsoCamera.I)
+                {
+                    var f = IsoCamera.I.transform.forward; var flat = new Vector2(f.x, f.z).normalized;
+                    if (Vector2.Dot(flat, wetToward) < .999f) TurnShines(flat);
+                }
                 float shimmer = .36f + .1f * Mathf.Sin(clock * 2.7f) + .06f * Mathf.Sin(clock * 6.1f);
-                wetMat.SetColor(Base, new Color(1.35f, 1.08f, .62f, shimmer * fade));
+                wetMat.SetColor(Base, new Color(1.4f, .86f, .36f, shimmer * fade));
             }
 
             if (src)
@@ -334,19 +369,21 @@ namespace Casino.Tycoon
         }
 
         // ---------- paylaşılan şemsiye ----------
-        static Mesh umbrellaMesh;
-        static int[] umbrellaSubs;
+        static readonly Pal[] cloths = { Pal.Navy, Pal.Red, Pal.Navy, Pal.Gold };
+        static readonly (Mesh mesh, int[] subs)[] umbrellas = new (Mesh, int[])[cloths.Length];
 
-        /// Tek paylaşılan şemsiye ağı (kubbe + ince sap). Gölge ve çarpışma yoktur.
-        public static GameObject MakeUmbrella(Transform parent, Material mat)
+        /// Renk başına tek paylaşılan şemsiye ağı (kubbe + ince sap). Gölge ve çarpışma yoktur.
+        public static GameObject MakeUmbrella(Transform parent, Material mat, int color = 0)
         {
-            if (!umbrellaMesh)
+            color = (color % cloths.Length + cloths.Length) % cloths.Length;
+            if (!umbrellas[color].mesh)
             {
                 var k = new MeshKit();
                 k.Rod(new Vector3(0, -.06f, 0), new Vector3(0, .78f, 0), .012f, Pal.WoodDark, 5);
-                k.Lathe(new[] { new Vector2(0, .66f), new(.42f, .62f), new(.44f, .64f), new(.26f, .74f), new(0, .8f) }, 12, Pal.Navy);
-                umbrellaMesh = k.ToMesh("Umbrella", out umbrellaSubs);
+                k.Lathe(new[] { new Vector2(0, .66f), new(.42f, .62f), new(.44f, .64f), new(.26f, .74f), new(0, .8f) }, 12, cloths[color]);
+                umbrellas[color].mesh = k.ToMesh("Umbrella", out umbrellas[color].subs);
             }
+            var (umbrellaMesh, umbrellaSubs) = umbrellas[color];
             var g = Mats.Spawn("Umbrella", umbrellaMesh, umbrellaSubs, parent, new Vector3(.12f, .24f, .06f), false);
             g.transform.localRotation = Quaternion.Euler(-8, 0, -5);
             if (mat) g.GetComponent<MeshRenderer>().sharedMaterial = mat;
@@ -365,7 +402,7 @@ namespace Casino.Tycoon
         {
             agent = a;
             this.doorX = doorX;
-            if (a && a.body && a.body.torso) umbrella = Rain.MakeUmbrella(a.body.torso, null);
+            if (a && a.body && a.body.torso) umbrella = Rain.MakeUmbrella(a.body.torso, null, a.GetHashCode());
         }
 
         void Update()

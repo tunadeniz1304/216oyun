@@ -37,7 +37,7 @@ namespace Casino.Tycoon
                 body.transform.SetParent(root.transform, false);
                 body.Init(Look.For(Role.Guest));
                 foreach (var r in body.GetComponentsInChildren<Renderer>(true)) fade(r);
-                var umb = Rain.MakeUmbrella(body.torso, null);
+                var umb = Rain.MakeUmbrella(body.torso, null, i);
                 fade(umb.GetComponent<MeshRenderer>());
                 umb.SetActive(false);
                 body.act = Act.Idle;
