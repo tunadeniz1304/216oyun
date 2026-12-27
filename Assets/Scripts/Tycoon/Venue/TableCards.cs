@@ -36,7 +36,13 @@ namespace Casino.Tycoon
     {
         /// Toplama, dağıtma ve krupiyenin kapalı kartının açılması, elin başından (saniye).
         public const float Sweep = .3f, Dealt = 1.3f, Land = 1.6f, Seconds = 2.05f, Rest = 1.15f;
-        const float Fly = .26f;
+        /// Bir kartın bölünüşü, gerçek krupiye videosundan (#771; saniyede 24 kare, üç kart: 29, 30 ve yaklaşık 30 kare).
+        /// Elin karta gidip onu yerine götürmesi 11, 10 ve 11 kare; kartın üstünde durması 5, 7 ve 10; boş dönüp yenisini alması kalanı.
+        public const float Carry = .36f, Press = .22f;
+        /// Kart bundan kısa sürede gitmez (saniye): kalabalık masada göz izleyebilsin. Fark, üstünde durmadan düşer.
+        const float Fly = .08f;
+        /// Bir kartın süresi one iken yerine gitme süresi.
+        static float Flight(float one) => Mathf.Max(one * Carry, Mathf.Min(Fly, one * (Carry + Press)));
         protected override (float, float, float) Times => (Land, Seconds, Rest);
 
         /// Baskıdaki dört kart: as, papaz, yedi, onlu (Tools/make_textures.py).
@@ -117,7 +123,7 @@ namespace Casino.Tycoon
             if (before == 0 && dealer.old) Say("gather");
             if (!swept) { if (t < Sweep) { Gather(t / Sweep); return; } Swept(); }
             float one = (Dealt - Sweep) / Mathf.Max(1, order.Count);
-            float fly = Mathf.Min(Fly, one);
+            float fly = Flight(one);
             for (int i = 0; i < order.Count; i++) { Bring(order[i].pair, order[i].card, (t - Sweep - i * one) / fly); if (Just(Sweep + i * one)) Say("deal"); }
             if (order.Count > 0 && Just(Mathf.Lerp(Dealt, Land, .4f))) Say("flip"); // krupiyenin kapalı kartı
         }
@@ -146,7 +152,7 @@ namespace Casino.Tycoon
         {
             if (k <= 0 || !p.old) return;
             var card = p.card[c]; TableBets.Set(card, true); bool hole = p == dealer && c == 1;
-            float open = hole ? (t - Dealt) / (Land - Dealt) : (k - .45f) / .55f;
+            float open = hole ? (t - Dealt) / (Land - Dealt) : (k - .5f) / .35f; // videoda kart yolun üçte ikisinde yan durur, varmadan açıktır
             card.localPosition = TableBets.Slide(shoe, p.at[c], k) + (hole ? Vector3.up * (Mathf.Sin(Mathf.Clamp01(open) * Mathf.PI) * .06f) : Vector3.zero);
             card.localRotation = p.lies[c] * Quaternion.Euler(0, 0, 180 * (1 - Mathf.SmoothStep(0, 1, open)));
         }
@@ -166,8 +172,10 @@ namespace Casino.Tycoon
                 if (order.Count == 0) return bank;
                 float one = (Dealt - Sweep) / Mathf.Max(1, order.Count);
                 int now = Mathf.Clamp((int)((t - Sweep) / Mathf.Max(.001f, one)), 0, order.Count - 1);
-                var c = order[now].pair.card[order[now].card];
-                return c.gameObject.activeSelf ? c.localPosition : shoe;
+                var (pair, card) = order[now]; float into = t - Sweep - now * one, back = one * (Carry + Press);
+                // kartla gider, üstünde durur, boş el sıradaki kart için kutuya döner
+                if (into > back) return Vector3.Lerp(pair.at[card], shoe, Mathf.SmoothStep(0, 1, (into - back) / (one - back)));
+                return pair.card[card].gameObject.activeSelf ? pair.card[card].localPosition : shoe;
             }
         }
 
