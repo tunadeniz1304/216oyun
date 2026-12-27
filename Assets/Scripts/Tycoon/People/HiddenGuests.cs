@@ -136,7 +136,7 @@ namespace Casino.Tycoon
                 turned.RemoveAt(i);
                 if (!guest) continue;
                 StaffFloor.TurnAway(doorman, guest);
-                if (StoryUI.I) StoryUI.I.Bubble(guest.transform, 1.62f, Ico.Out, 2.4f);
+                if (StoryUI.I) StoryUI.I.Bubble(guest.transform, 1.62f, Ico.Door, 2.4f);
             }
         }
 
