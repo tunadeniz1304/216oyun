@@ -33,22 +33,23 @@ namespace Casino.EditorTools
                 Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed());
                 for (int f = 0; f < 6000 && G.Phase == Phase.Night && G.Clock < 24; f++) { Close(); yield return 1; }
                 Close(); if (tier == 3) Settings.FewerFlashes = true;
-                Check(G.Phase == Phase.Night, "gece erken bitti"); float at = G.Clock; Raid();
+                Check(G.Phase == Phase.Night, "gece erken bitti"); if (tier == 1) { IsoCamera.I.size = 5.5f; IsoCamera.I.target = UnityEngine.Vector3.zero; yield return 30; } Raid();
                 for (int f = 0; f < 4000 && !RaidMoment.On; f++) { if (!G.Find<Police>().Announcing) Close(); yield return 1; }
                 Check(RaidMoment.On, tier + ". mekânda an oynamadı"); if (!RaidMoment.On) yield break;
                 float clock = G.Clock; int shots = 0;
-                for (int f = 0; f < 4000 && RaidMoment.On; f++) { if (f is 12 or 24 or 36) { Shot($"raid_{tier}_{shots++}"); if (shots == 3) Check(Says("Night 14. You paid the inspector") == (tier != 3), tier + ". mekânda cümle yanlış"); } yield return 1; }
+                for (int f = 0; f < 4000 && RaidMoment.On; f++) { if (shots < 3 && Seconds() >= new[] { .3f, .8f, 1.5f }[shots]) { Shot($"raid_{tier}_{shots++}"); if (shots == 3) Check(Says("Night 14. You paid the inspector") == (tier != 3), tier + ". mekânda cümle yanlış"); } yield return 1; }
                 Check(shots == 3, tier + ". mekânda an çok kısa: " + shots); Check(UnityEngine.Mathf.Abs(G.Clock - clock) < .2f, "an sürerken saat yürüdü");
                 yield return 20; Check(G.Find<Events>().Card?.what.Id == "5.4", "baskın kartı gelmedi"); Check(!Sim.Scene, "salon donuk kaldı"); Shot($"raid_{tier}_card"); yield return 3;
                 Close(); yield return 5;
             }
-            // menüye dönünce yarıda kalan an temizlenir
             Settings.FewerFlashes = false; Settings.Text = TextSize.Normal;
         }
 
+        static float Seconds() => (float)typeof(RaidMoment).GetField("clock", Private).GetValue(UnityEngine.Object.FindAnyObjectByType<RaidMoment>());
+        const System.Reflection.BindingFlags Private = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
         static void Raid()
         {
-            var at = typeof(Police).GetField("raidAt", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            var at = typeof(Police).GetField("raidAt", Private);
             at.SetValue(G.Find<Police>(), G.Clock);
         }
         static void Close()
