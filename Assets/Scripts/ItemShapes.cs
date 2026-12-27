@@ -86,19 +86,15 @@ namespace Casino
         static void CoverSeat(ref Vector2 lo, ref Vector2 hi, Vector2 at, float yaw, bool chair)
         {
             float a = yaw * Deg2Rad, cs = Cos(a), sn = Sin(a);
-            void Pt(float x, float z)
-            {
-                var q = new Vector2(at.x + x * cs + z * sn, at.y - x * sn + z * cs);
-                lo = Vector2.Min(lo, q); hi = Vector2.Max(hi, q);
-            }
-            if (chair)
-            {
-                for (int e = -1; e <= 1; e += 2) { Pt(e * .2f, .19f); Pt(e * .2f, -.226f); Pt(e * .185f, -.245f); }
-                return;
-            }
-            lo = Vector2.Min(lo, at - Vector2.one * .195f); hi = Vector2.Max(hi, at + Vector2.one * .195f);
-            for (int e = -1; e <= 1; e += 2) { Pt(e * .18f, -.215f); Pt(e * .156f, -.244f); }
+            if (!chair) { lo = Vector2.Min(lo, at - Vector2.one * .195f); hi = Vector2.Max(hi, at + Vector2.one * .195f); }
+            foreach (var p in chair ? ChairCorners : StoolCorners)
+                for (int e = -1; e <= 1; e += 2)
+                {
+                    var q = new Vector2(at.x + e * p.x * cs + p.y * sn, at.y - e * p.x * sn + p.y * cs);
+                    lo = Vector2.Min(lo, q); hi = Vector2.Max(hi, q);
+                }
         }
+        static readonly Vector2[] ChairCorners = { new(.2f, .19f), new(.2f, -.226f), new(.185f, -.245f) }, StoolCorners = { new(.18f, -.215f), new(.156f, -.244f) };
 
         static void Chips(MeshKit k, float x, float y, float z, int count, Pal c)
         {
