@@ -260,7 +260,7 @@ namespace Casino.Tests
             Events.Pick("ignore");
             NoWords(Events.Card.result, "next door", "down the road");
             Events.Continue();
-            Assert.AreEqual(RivalNumbers.TeaDemand, g.Explain(Mod.Demand).Single(l => l.why == "Free tea at Liman").times, .001f);
+            Assert.AreEqual(RivalNumbers.TeaDemand, g.Explain(Mod.Demand).Single(l => l.why == "Free drinks at Liman").times, .001f);
         }
     }
 }

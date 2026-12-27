@@ -145,7 +145,7 @@ namespace Casino.Tests
             g.MoveIn(Make.Room(3), 0);
             Assert.IsNull(events.Try("9.6"));
             StringAssert.Contains("Tourists +100%. Hotel takes 20% of tourist losses", Label(events, "deal"));
-            StringAssert.Contains($"Tourists +80%. {Lang.Money(CityTuning.Shuttle)} a night", Label(events, "shuttle"));
+            StringAssert.Contains($"Tourists +80%. {Lang.Money(CityTuning.Shuttle)} a night and {Lang.Money(CityTuning.ShuttleSeat)} for each guest", Label(events, "shuttle"));
         }
 
         /// Hangi yol daha çok bırakır? Pay seçilmişken geceler oynanır; servis aynı turistlerin %90'ını getirir. Artıysa servis kazandırır.
@@ -164,7 +164,7 @@ namespace Casino.Tests
             foreach (var i in games.Skip((int)(games.Count * tables))) g.Venue.hall.items.Remove(i);
             g.Find<Shop>().Settle();
             g.Find<CityNights>().Data.hotel = CityNights.Deal;
-            double loss = 0, cut = 0;
+            double loss = 0, cut = 0, fares = 0;
             const int nights = 150;
             for (int n = 0; n < nights; n++)
             {
@@ -176,11 +176,12 @@ namespace Casino.Tests
                 int left = -g.Find<NightShift>().Sim.Guests.Where(x => x.kind == GuestType.Tourist).Sum(x => x.Net);
                 loss += left;
                 cut += Mathf.Max(0, left) * CityNights.CutOf;
+                fares += CityNights.ShuttleBill(Mathf.RoundToInt(g.Find<NightShift>().Sim.Guests.Count(x => x.kind == GuestType.Tourist) * CityTuning.ShuttleTourists / CityTuning.DealTourists));
                 g.NextDay();
             }
             float fewer = 1 - CityTuning.ShuttleTourists / CityTuning.DealTourists;
-            float gain = (float)(cut - loss * fewer) / nights - CityTuning.Shuttle;
-            TestContext.Out.WriteLine($"ün {fame}, masaların {tables:0%}'i: turistler gecede {loss / nights:0} bırakıyor, pay {cut / nights:0}, servisin farkı {gain:0}");
+            float gain = (float)(cut - loss * fewer - fares) / nights;
+            TestContext.Out.WriteLine($"ün {fame}, masaların {tables:0%}'i: turistler gecede {loss / nights:0} bırakıyor, pay {cut / nights:0}, servis {fares / nights:0}, servisin farkı {gain:0}");
             return gain;
         }
 

@@ -19,13 +19,17 @@ namespace Casino.Tycoon
         // 9.4 bayram
         public const float HolidayDemand = 2;
         public const int RefusedLoyalty = 1;
+        /// Öneri (#742): prim alamayan ekip o gece ağırdan alır, müşteri de bunu görür. Yoksa reddetmek kalabalık geceyi bedavaya getiriyordu.
+        public const float RefusedDrinks = .85f;
+        public const int RefusedReputation = 2;
         /// Öneri (#688): bayram primi gecelik maaşların bu kadarı. Maaşın tamamıyken ödemek, reddetmenin getireceği hırsızlıktan hep pahalıydı.
         public const float HolidayShare = .5f;
         // 9.6 yeni otel (öneri): seçim oyun sonuna kadar sürer. Pay, otelin gönderdiği turistlerin bıraktığı paradan.
         // Az turistte pay, çok turistte servis kazandırır. Ölçüm (#600, 350'şer gece): iki yolun eşitlendiği bedel küçük salonda ~$220,
         // dolu salonda ün 40'ta ~$380, 60'ta ~$420, 95'te ~$580. Pay ayrıca turistlerin kazandığı gece hiç kesilmez.
         public const float DealTourists = 2, HotelShare = .4f, ShuttleTourists = 1.8f;
-        public const int Shuttle = 450;                               // gecelik
+        /// Gecelik taban ve otelden taşınan turist başına (#742). Eskiden sabit $450 idi: salon doldukça servis pay vermekten açıkça ucuz kalıyordu.
+        public const int Shuttle = 150, ShuttleSeat = 10;
     }
 
     /// Derbi ve bayram geceleri, röportajın getirdiği müşteri, otelle anlaşma. Kart sınıfları kayda girmediği için etkileri burada durur.
@@ -40,7 +44,7 @@ namespace Casino.Tycoon
         public class Save
         {
             /// Etkinin geçerli olduğu gece, 0: yok.
-            public int derby, holiday, screen, pressFrom, pressUntil;
+            public int slow, derby, holiday, screen, pressFrom, pressUntil;
             /// Deal, Shuttle ya da boş.
             public string hotel;
         }
@@ -52,7 +56,7 @@ namespace Casino.Tycoon
 
         public override void MovedIn()
         {
-            Data.derby = Data.holiday = Data.screen = Data.pressFrom = Data.pressUntil = 0;
+            Data.slow = Data.derby = Data.holiday = Data.screen = Data.pressFrom = Data.pressUntil = 0;
             Data.hotel = null;
         }
 
@@ -66,6 +70,7 @@ namespace Casino.Tycoon
             // televizyon karttan sonra alınsa da gece normale döner
             if (Data.derby == G.Night && Data.screen != G.Night && !HasTv) m.Times(Mod.Demand, CityTuning.DerbyDemand, "Derby night");
             if (Data.holiday == G.Night) m.Times(Mod.Demand, CityTuning.HolidayDemand, "Holiday");
+            if (Data.slow == G.Night) m.Times(Mod.DrinkIncome, CityTuning.RefusedDrinks, "Tired staff");
             if (Data.pressFrom <= G.Night && G.Night <= Data.pressUntil) m.Times(Mod.Demand, CityTuning.InterviewDemand, "Interview");
             if (HotelTourists is var times && times > 1 && G.Venue != null)
             {
@@ -81,10 +86,19 @@ namespace Casino.Tycoon
         /// Gece ortasında bir kartın getirdiği müşteri (6.7 kafilesi): NightSim.Bring numarayı gecenin planından sonrasından verir. Otel onu göndermedi, payı da yok (#646).
         static bool Extra(NightSim sim, Guest g) => g.no > sim.Plan.guests + sim.Plan.vips;
 
+        /// Servisin o geceki parası: taban, üstüne taşınan her turist. Turistlerin yalnız servisin getirdiği kısmı sayılır.
+        public static int ShuttleBill(NightSim sim)
+        {
+            int tourists = 0;
+            if (sim != null) foreach (var g in sim.Guests) if (g.kind == GuestType.Tourist && !Extra(sim, g)) tourists++;
+            return ShuttleBill(tourists);
+        }
+        public static int ShuttleBill(int tourists) => CityTuning.Shuttle + (int)Math.Round(tourists * (1 - 1 / CityTuning.ShuttleTourists)) * CityTuning.ShuttleSeat;
+
         /// Otelin payı ve servisin parası her gece sonunda kasadan çıkar.
         public override void NightEnd(NightReport report)
         {
-            if (Data.hotel == Shuttle) G.Add(Stat.Cash, -CityTuning.Shuttle, HotelVan);
+            if (Data.hotel == Shuttle) G.Add(Stat.Cash, -ShuttleBill(G.Find<NightShift>()?.Sim), HotelVan);
             if (Data.hotel != Deal || G.Find<NightShift>()?.Sim is not { } sim) return;
             int left = 0;
             foreach (var g in sim.Guests) if (g.kind == GuestType.Tourist && !Extra(sim, g)) left -= g.Net;
@@ -257,9 +271,9 @@ namespace Casino.Tycoon
     {
         public override string Id => "9.4";
         public override string Default => "refuse";
-        public override string Note(string key) => Forecast(ref City.Data.holiday, 0, G.Night, CityTuning.HolidayDemand);
+        public override string Note(string key) => (key == "refuse" ? $"Drinks bring {Odds(1 - CityTuning.RefusedDrinks)} less tonight. " : "") + Forecast(ref City.Data.holiday, 0, G.Night, CityTuning.HolidayDemand);
         public override StatChange[] Effects(string key) => key == "refuse" && Staff != null
-            ? new[] { new StatChange { stat = (Stat)(-1), label = "All staff loyalty", amount = -CityTuning.RefusedLoyalty } } : None;
+            ? new[] { new StatChange { stat = (Stat)(-1), label = "All staff loyalty", amount = -CityTuning.RefusedLoyalty }, Change(Stat.Reputation, -CityTuning.RefusedReputation) } : None;
         public override bool Morning => true;
 
         CityNights City => G.Find<CityNights>();
@@ -274,8 +288,10 @@ namespace Casino.Tycoon
 
         public override Outcome Choose(string key)
         {
-            if (key == "refuse" && Staff != null)
-                foreach (var w in Staff.All) Staff.AddLoyalty(w, -CityTuning.RefusedLoyalty);
+            if (key != "refuse" || Staff == null) return Outcome.Done;
+            foreach (var w in Staff.All) Staff.AddLoyalty(w, -CityTuning.RefusedLoyalty);
+            City.Data.slow = G.Night;
+            G.Add(Stat.Reputation, -CityTuning.RefusedReputation, Text.title);
             return Outcome.Done;
         }
     }
@@ -299,7 +315,7 @@ namespace Casino.Tycoon
         {
             bool deal = key == CityNights.Deal;
             float times = deal ? CityTuning.DealTourists : CityTuning.ShuttleTourists;
-            string terms = deal ? $"Hotel takes {Percent(CityNights.CutOf)} of tourist losses" : $"{Lang.Money(CityTuning.Shuttle)} a night";
+            string terms = deal ? $"Hotel takes {Percent(CityNights.CutOf)} of tourist losses" : $"{Lang.Money(CityTuning.Shuttle)} a night and {Lang.Money(CityTuning.ShuttleSeat)} for each guest it brings";
             return $"Tourists {More(times)}. {terms}. " + Forecast(ref City.Data.hotel, null, key, CityNights.Demand(G.Venue.tier, times));
         }
         static string Percent(float share) => (int)Math.Round(share * 100) + "%";

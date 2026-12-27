@@ -59,7 +59,7 @@ namespace Casino.Tycoon
         // 8.4 haftanın iddiası
         public static readonly int[] Stake = { 180, 820, 3600 };
         public const int BetWon = 4, BetLost = -3;
-        // 8.5 bedava çay: küçük kahve kumarhanenin müşterisini çekemez, son mekânı 2
+        // 8.5 bedava çay: küçük kahve kumarhanenin müşterisini çekemez, son mekânı 2. Gece kulübünde çay değil kokteyl dağıtır (#742)
         public const int TeaUntil = 2;
         public static readonly int[] Treat = { 55, 270 };
         public const float TeaDemand = .75f;
@@ -289,7 +289,7 @@ namespace Casino.Tycoon
         {
             m.Times(Mod.Demand, Data.demand, "Rivals");
             if (Advertised) m.Times(Mod.Demand, RivalNumbers.AdvertDemand, "Adverts");
-            if (Data.teaNight == G.Night) m.Times(Mod.Demand, RivalNumbers.TeaDemand, G.Venue?.tier == 1 ? "Free tea next door" : "Free tea at Liman");
+            if (Data.teaNight == G.Night) m.Times(Mod.Demand, RivalNumbers.TeaDemand, G.Venue?.tier == 1 ? "Free tea next door" : "Free drinks at Liman");
             if (Data.crowdNight == G.Night) m.Times(Mod.Demand, RivalNumbers.CrowdDemand, "Police at the rival");
             if (Data.showNight == G.Night) m.Times(Mod.Demand, RivalNumbers.ShowDemand, "Show at the rival");
             if (Data.cutNight != G.Night) return;

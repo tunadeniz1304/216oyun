@@ -38,10 +38,11 @@ namespace Casino.Tests
             var r = g.Report;
             int upkeep = Paid(r, "Maintenance"), deals = Paid(r, CityNights.HotelVan);
             Assert.AreEqual(fund > 0, upkeep > 0);
-            Assert.AreEqual(shuttle ? CityTuning.Shuttle : 0, deals);
+            Assert.GreaterOrEqual(deals, shuttle ? CityTuning.Shuttle : 0);
+            if (shuttle) { Assert.AreEqual(tonight, line.Length > 0 ? Paid(r, Costs.Rent) + Paid(r, Costs.Wages) + Paid(r, Costs.Power) + upkeep + CityTuning.Shuttle : 0); Assert.AreEqual($"Costs tonight: {Lang.Money(tonight)} and the shuttle's fares", line); return; }
             int rent = Paid(r, Costs.Rent), wages = Paid(r, Costs.Wages), rest = Paid(r, Costs.Power) + upkeep + deals, all = rent + wages + rest;
             Assert.AreEqual(all, tonight);
-            Assert.AreEqual($"Rent {Lang.Money(rent)} + wages {Lang.Money(wages)} + {(fund > 0 || shuttle ? "other" : "electricity")} {Lang.Money(rest)} = {Lang.Money(all)}", line);
+            Assert.AreEqual($"Rent {Lang.Money(rent)} + wages {Lang.Money(wages)} + {(fund > 0 ? "other" : "electricity")} {Lang.Money(rest)} = {Lang.Money(all)}", line);
 
             var sheet = new ReportSheet(r);
             Assert.AreEqual(-all, sheet.costs.Sum(c => c.amount), "raporun beş gideri");

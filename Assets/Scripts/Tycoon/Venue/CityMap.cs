@@ -285,7 +285,7 @@ namespace Casino.Tycoon
             var check = CanBuy(v);
             if (v.tier == Tier) { card.Add(Hud.Btn(Ico.Door, "Go inside", G.CloseMap, null, "on map-go")); return; }
             if (check.owned) return;
-            if (check.Ok) { card.Add(Hud.Btn(Ico.Door, $"Buy for {Lang.Money(v.price)}", () => { if (Tier == 0) Buy(v); else MoveView.Open(view, this, v); }, null, "map-go map-buy")); return; }
+            if (check.Ok) { card.Add(Hud.Btn(Ico.Door, $"Buy for {Lang.Money(v.price)}", () => { if (Tier == 0) Buy(v); else MoveView.Open(view, this, v); }, null, "map-go map-buy")); if (Tier > 0) card.Add(Hud.Text(MoveNumbers.BribeLine(G, v), "map-say" + (MoveNumbers.BribeShort(G, v) ? " map-warn" : ""))); return; }
 
             if (check.DemoEnds)
             {

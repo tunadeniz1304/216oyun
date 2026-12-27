@@ -275,7 +275,7 @@ namespace Casino.Tests
             Assert.AreEqual(2, Weight(10)); Assert.AreEqual(1, Weight(50)); Assert.AreEqual(.5f, Weight(90));
         }
 
-        [TestCase(2, 1500)] [TestCase(3, 4000)]
+        [TestCase(2, 1500)] [TestCase(3, 5900)]
         public void Taking_it_pays_and_hurts(int tier, int money)
         {
             Open(tier);

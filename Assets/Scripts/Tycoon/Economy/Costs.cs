@@ -81,16 +81,17 @@ namespace Casino.Tycoon
         /// Seçilen bakım fonu (Wear). Gece çıkan arızanın parası önceden bilinmez.
         public int UpkeepDue => G.Find<Wear>()?.FundTonight ?? 0;
         string Hotel => G.Find<CityNights>()?.Data.hotel;
-        /// Otel servisinin gecelik parası (9.6). Otelin payı gecenin kazancına bağlıdır, önceden bilinmez.
+        /// Otel servisinin gecelik tabanı (9.6). Taşınan turist başı bedel ve otelin payı gece sonunda belli olur.
         public int DealsDue => Hotel == CityNights.Shuttle ? CityTuning.Shuttle : 0;
 
         /// Kapı düğmesindeki tek satır: gece sonunda kasadan düşecekler, raporun beş gideri (#501, #539).
-        /// Düğme iki köşe kutusunun arasına sığmalı: fon ya da servis varsa son üçü "other" diye toplanır. Otelin payı önceden bilinmediği için adı yazılır.
+        /// Düğme iki köşe kutusunun arasına sığmalı: fon varsa son ikisi "other" diye toplanır. Otelin payı ve servisin yolcu parası önceden bilinmediği için adı yazılır.
         public string Bill
         {
             get
             {
                 if (Hotel == CityNights.Deal) return $"Costs tonight: {Lang.Money(Tonight)} and the hotel's share";
+                if (Hotel == CityNights.Shuttle) return $"Costs tonight: {Lang.Money(Tonight)} and the shuttle's fares";
                 int more = UpkeepDue + DealsDue;
                 return $"Rent {Lang.Money(RentDue)} + wages {Lang.Money(WagesDue)} + {(more > 0 ? "other" : "electricity")} {Lang.Money(PowerDue + more)} = {Lang.Money(Tonight)}";
             }

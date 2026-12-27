@@ -6,11 +6,12 @@ namespace Casino.Tycoon
     public static class CoffeeHouseTuning
     {
         // 10.1 duvardan çıkan fotoğraf
-        public const int HangReputation = 1, KeepTrust = 2, FrameMoney = 40;
+        public const int HangReputation = 1, KeepTrust = 2;
+        public static readonly int[] FrameMoney = { 40, 200, 800 };   // mekâna göre (#742): hikâye geç gelirse de gecelik kâra göre aynı kalsın
         // 10.2 fotoğraftaki adam; oynarsa 6.1'in sayıları
         public const int Chair = 60, ChairTrust = 4, ListenTrust = 1;
         // 10.3 kahvehanenin kâğıdı. Etkisi oyun sonuna kadar sürer: esnaf ilk mekânda müşterinin üçte biridir, toplam %5 artar
-        public const int Paper = 300;
+        public static readonly int[] Paper = { 300, 1500, 6000 };      // mekâna göre (#742)
         public const float Locals = 1.15f;
         public const int Comfort = 3;
     }
@@ -58,7 +59,7 @@ namespace Casino.Tycoon
             House.Data.photo = key;
             if (key == "hang") G.Add(Stat.Reputation, CoffeeHouseTuning.HangReputation, Text.title);
             else if (key == "keep") G.Add(Stat.Trust, CoffeeHouseTuning.KeepTrust, Text.title);
-            else G.Add(Stat.Cash, CoffeeHouseTuning.FrameMoney, Text.title);
+            else G.Add(Stat.Cash, StaffEventTuning.ByTier(CoffeeHouseTuning.FrameMoney, G.Venue.tier), Text.title);
             return Outcome.Done;
         }
     }
@@ -106,8 +107,9 @@ namespace Casino.Tycoon
         public const string DebtIntro = " You still owe me money, too.";
         public override string Intro(int times) => Text.intros[House.Data.visit == "chair" ? 1 : 0] +
             (G.Find<Debt>()?.Of(Lender.Shark).left > 0 ? DebtIntro : "");
-        public override string Fill(string text) => base.Fill(text).Replace("{cost}", Lang.Money(CoffeeHouseTuning.Paper));
-        public override int Cost(string key) => key == "leave" ? 0 : CoffeeHouseTuning.Paper;
+        public override string Fill(string text) => base.Fill(text).Replace("{cost}", Lang.Money(Price));
+        public override int Cost(string key) => key == "leave" ? 0 : Price;
+        int Price => StaffEventTuning.ByTier(CoffeeHouseTuning.Paper, G.Venue.tier);
 
         public override Outcome Choose(string key)
         {
