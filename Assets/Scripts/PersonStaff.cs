@@ -173,6 +173,58 @@ namespace Casino
         }
 
         // ---------- kapıcı ----------
+        public PersonBody StoppedGuest { get; private set; }
+
+        // Kapıdan yeni giren, geri gönderilmiş yolcu. Şeridinden ayrılmaz.
+        void FindStoppedGuest()
+        {
+            StoppedGuest = null;
+            var c = Crowd.I;
+            if (!c) return;
+            float best = 1.5f;
+            foreach (var a in c.all)
+            {
+                if (!a || !a.wantsOut || a.role != Role.Guest || a.Passing || a.Using || !a.body || a.body.figure == null) continue;
+                float d = (a.Pos - c.DoorInside).sqrMagnitude;
+                if (d < best) { best = d; StoppedGuest = a.body; }
+            }
+        }
+
+        void StopGuest(ref Pose o)
+        {
+            float k = SmoothStep(0, 1, Bump(gestureAt, 0, .2f, gestureFor - .5f, gestureFor - .15f));
+            o.hips *= 1 - k; o.torso *= 1 - k;
+            To(ref o.head, 6, 0, 0, k);
+            // Bileğin üstündeki avuç karşıdakinin göğsüne gelsin.
+            float height = -.08f;
+            if (StoppedGuest)
+            {
+                var g = StoppedGuest;
+                float chest = g.transform.TransformPoint(0, g.figure.joints[4].y - .06f, 0).y;
+                height = (chest - transform.position.y) / transform.lossyScale.y - figure.joints[4].y - .035f;
+            }
+            var wrist = elR.localPosition + Quaternion.Euler(-24, 0, 0) * figure.Hand(true).wrist;
+            float tilt = Asin(Clamp(height / new Vector2(wrist.y, wrist.z).magnitude, -.86f, .86f));
+            float pitch = -90 + (Atan2(wrist.z, -wrist.y) - tilt) * Rad2Deg;
+            To(ref o.shR, pitch, -18, 0, k); To(ref o.elR, -24, 0, 0, k);
+            askR = HandShape.Flat;
+        }
+
+        // Yalnız iskelet yaklaşır. Yol, çarpışma ve kapıdaki bekleme değişmez.
+        void PlaceStopHand()
+        {
+            if (gesture != Gesture.Stop) { StoppedGuest = null; return; }
+            float k = SmoothStep(0, 1, Bump(gestureAt, 0, .32f, gestureFor - .55f, gestureFor));
+            var hand = handGoR.transform;
+            hand.rotation = Quaternion.Slerp(hand.rotation, Quaternion.LookRotation(-transform.right, Vector3.down), k);
+            if (!StoppedGuest) return;
+            var guest = StoppedGuest.transform;
+            var target = guest.position - transform.forward * (.18f * guest.lossyScale.y + .055f);
+            var d = target - hand.position;
+            d.y = 0;
+            rig.position += d * k;
+        }
+
         bool StaffGuestNear(float radius)
         {
             var c = Crowd.I;
