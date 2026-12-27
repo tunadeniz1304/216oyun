@@ -8,9 +8,10 @@ namespace Casino
         public PlacedItem item; public SeatSpec spec; public Agent user;
         /// Başka bir masanın gövdesinde ya da başka bir eşyanın koltuğuyla çakışan misafir yeri kapalıdır (World.CheckSeats).
         public bool blocked;
-        public Vector3 Pos => item.transform.TransformPoint(spec.pos);
-        public float Yaw => item.transform.eulerAngles.y + spec.yaw;
-        public float Height => spec.height * item.data.scale;
+        /// item boşsa koltuk odanın parçasıdır (müdür koltuğu, #845): spec dünyadaki yeri ve yönü söyler.
+        public Vector3 Pos => item ? item.transform.TransformPoint(spec.pos) : spec.pos;
+        public float Yaw => item ? item.transform.eulerAngles.y + spec.yaw : spec.yaw;
+        public float Height => item ? spec.height * item.data.scale : spec.height;
         /// Oturacak kişinin geldiği nokta (Agent.Approach ile aynı).
         public Vector2 Behind { get { var p = Pos + Quaternion.Euler(0, Yaw, 0) * Vector3.back * (spec.height > .1f ? .5f : .3f); return new Vector2(p.x, p.z); } }
         public bool IsStaff => spec.kind is SeatKind.Dealer or SeatKind.Cashier or SeatKind.Bartender or SeatKind.Pianist or SeatKind.Singer;

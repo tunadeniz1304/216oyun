@@ -114,7 +114,7 @@ namespace Casino
         }
 
         /// Kulüpte her odanın kapısı kendi malzemesinden.
-        static Pal Frame(RoomKind kind) => kind switch { RoomKind.Vault => Pal.Steel, RoomKind.SecretEntrance => Pal.WoodDark, RoomKind.Vip => Pal.Steel, RoomKind.Stage => Pal.Gold, RoomKind.Bar => Pal.RedDark, RoomKind.Toilet => Pal.Steel, _ => Pal.Black };
+        static Pal Frame(RoomKind kind) => kind switch { RoomKind.Vault => Pal.Steel, RoomKind.SecretEntrance => Pal.WoodDark, RoomKind.Vip => Pal.Steel, RoomKind.Stage => Pal.Gold, RoomKind.Bar => Pal.RedDark, RoomKind.Toilet => Pal.Steel, RoomKind.Office => Pal.WoodDark, _ => Pal.Black };
 
         /// Kumarhanede parlak altın çerçeve yalnız VIP ve Sahne içindir; hizmet odaları koyu ahşap veya fırçalanmış çelik kullanır (#733).
         static Pal CasinoFrame(RoomKind kind) => kind switch { RoomKind.Vip or RoomKind.Stage => Pal.Gold, RoomKind.Vault => Pal.Steel, RoomKind.Toilet => Pal.SteelDark, RoomKind.Bar or RoomKind.SecretEntrance => Pal.WoodDark, RoomKind.SlotHall => Pal.Charcoal, _ => Pal.WoodDark };
@@ -157,6 +157,7 @@ namespace Casino
                 }
                 Shapes.SecurityCamera(k, RoomFixtures.Camera(z), HallPlan.Of(z).center);
             }
+            else if (kind == RoomKind.Office) Shapes.OfficeFurniture(k, z);
             else if (kind == RoomKind.SecretEntrance)
             {
                 Shapes.BookcaseDoor(k, RoomFixtures.DoorLeaf(z, .24f));
