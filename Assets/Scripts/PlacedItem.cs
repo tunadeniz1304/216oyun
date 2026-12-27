@@ -151,8 +151,15 @@ namespace Casino
             return Mathf.Sin(t * Mathf.PI * 6f) * (1f - t) * amp;
         }
 
+        internal void StopSignature()
+        {
+            Bets?.StopSignature();
+            foreach (var screen in Screens) if (screen) screen.StopSignature();
+        }
+
         public void Set(ItemData d, Vector3 pos, Quaternion rot, bool animate)
         {
+            if (transform.position != pos || transform.rotation != rot) StopSignature();
             def = Catalog.Get(d.type);
             if (shape != Key(d)) Rebuild(d);
             if (animate && data != null && !def.wall && data.rot != d.rot) yawLag += Mathf.DeltaAngle(d.rot, data.rot);
@@ -183,7 +190,7 @@ namespace Casino
             for (int i = 0; i < places.Count; i++) { if (i >= seats.Count) seats.Add(new Seat { item = this }); if (seats[i].user && seats[i].spec.kind != places[i].kind) { var u = seats[i].user; seats[i].user = null; u.LoseSeat(); } seats[i].spec = Bets != null ? Tycoon.TableBets.Placed(built, places[i]) : places[i]; }
         }
 
-        public void ReleaseSeats() { foreach (var s in seats) { var u = s.user; s.user = null; if (u) u.LoseSeat(); } }
+        public void ReleaseSeats() { StopSignature(); foreach (var s in seats) { var u = s.user; s.user = null; if (u) u.LoseSeat(); } }
         public float Weight => WeightOf(data, built);
         public bool Rejecting => shake < 1f;
         public void Pop() { pop = 0; popWeight = Weight; popSpeed = PopSpeedOf(popWeight); }
