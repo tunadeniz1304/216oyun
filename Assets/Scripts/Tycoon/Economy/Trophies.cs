@@ -47,6 +47,24 @@ namespace Casino.Tycoon
             return any;
         }
 
+        /// Hatıralar okunsun diye duvarın ortasına en yakın, önü boş yer: orada bir saksı durabiliyorsa önünde eşya da tezgâh da yoktur.
+        static bool OpenWall(World w, ItemData d)
+        {
+            var probe = Catalog.Get("plant").NewData();
+            float half = Math.Max(w.WallLength(0), w.WallLength(1)) / 2;
+            for (float far = 0; far <= half; far += .25f)
+                foreach (int host in new[] { -1, -2 })
+                    foreach (float u in new[] { far, -far })
+                    {
+                        (d.host, d.u) = (host, u);
+                        if (!w.CanPlace(d, out _) || !w.HostFrame(d, out var pos, out var rot, out _, out _)) continue;
+                        var front = pos + rot * new UnityEngine.Vector3(u, 0, -.6f);
+                        (probe.x, probe.z) = (front.x, front.z);
+                        if (w.CanPlace(probe, out _)) return true;
+                    }
+            return false;
+        }
+
         static int full = -1; // duvarda yer bulunamayan salonun sürümü
 
         /// Bekleyen kupayı arka duvarlardan birine asar. Yer yoksa salon değişene kadar yeniden denemez.
@@ -55,7 +73,7 @@ namespace Casino.Tycoon
             if (Waiting(g) is not { } type || !World.I || World.I.data != g.Venue.hall || World.I.NavVersion == full) return false;
             if (BuildController.I && BuildController.I.mode != BuildController.Mode.Idle) return false; // elindeki eşyanın yerini kapmasın
             var d = Catalog.Get(type).NewData();
-            if (!ItemShop.FindSpot(World.I, d))
+            if (!(type == Memories && OpenWall(World.I, d)) && !ItemShop.FindSpot(World.I, d))
             {
                 full = World.I.NavVersion;
                 if (Hud.I) Hud.I.Toast(NoSpace, true);

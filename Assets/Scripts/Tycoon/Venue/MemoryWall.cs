@@ -148,15 +148,17 @@ namespace Casino
             var plaques = Tycoon.Game.I?.Find<Tycoon.Memories>()?.Data.plaques;
             if (plaques != null && plaques.Count > 0)
             {
-                const float PW = .62f, PH = .14f, GX = .06f, GY = .045f;
-                float topY = FrameY - FrameH / 2 - .055f - PH / 2;
+                const float PW = .62f, PH = .13f, GX = .04f, GY = .025f;
+                float topY = FrameY - FrameH / 2 - .035f - PH / 2;
                 int count = Min(plaques.Count, Tycoon.Memories.MaxPlaques);
+                k.Push(V(0, 0, -.045f)); // lambrinin çıtası önünde dursun
                 for (int i = 0; i < count; i++)
                 {
                     float x = (i % 2 == 0 ? -1 : 1) * (PW + GX) / 2;
                     float y = topY - (i / 2) * (PH + GY);
                     MemoryPlaque(k, x, y, PW, PH, Tycoon.Memories.PlaqueText(plaques[i]));
                 }
+                k.Pop();
             }
 
             s.Light(V(0, FrameY + .1f, -.55f), Pal.GlowWarm, 1.8f, .8f);
@@ -167,7 +169,7 @@ namespace Casino
         /// Tek pirinç plaket ve üstüne kazınmış koyu 3B yazı.
         static void MemoryPlaque(MeshKit k, float x, float y, float w, float h, string text)
         {
-            k.Box(V(x, y, -.011f), V(w, h, .022f), Pal.GoldDark, .005f);
+            k.Box(V(x, y, .012f), V(w, h, .068f), Pal.GoldDark, .005f);
             k.Box(V(x, y, -.021f), V(w - .03f, h - .026f, .008f), Pal.Gold, .003f);
             for (int sx = -1; sx <= 1; sx += 2)
                 for (int sy = -1; sy <= 1; sy += 2)
