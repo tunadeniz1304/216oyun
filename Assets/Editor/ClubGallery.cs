@@ -113,12 +113,11 @@ namespace Casino.EditorTools
             PlayGallery.Shot("club_4_renovated");
             if (!Hud.I.DrawerOpen) Click(Root.Q(className: "bl").Q(className: "btn"));
             yield return 4;
-            VisualElement ShopTab(string name) => Root.Q(className: "drawer").Query<Label>(className: "tab").ToList().Find(t => t.text == name);
-            Click(ShopTab("Floors")); // zemin ve duvar artık dükkânda satılır (#682)
+            Click(Hud.I.TabOf("Floors")); // zemin ve duvar artık dükkânda satılır (#682)
             yield return Quiet;
             Look("4_floors_tab");
             Check(Root.Query<Label>(className: "card-name").ToList().Any(l => l.text == "Dance floor"), "yeni zeminler dükkânda yok");
-            Click(ShopTab(Lang.T(Catalog.Categories[0])));
+            Click(Hud.I.TabOf("Masalar"));
             foreach (var (floor, wall, wood) in new[] { (8, 8, 4), (9, 9, 0), (10, 10, 4) })
             {
                 var r = W.data.room;

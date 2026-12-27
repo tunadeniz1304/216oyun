@@ -41,7 +41,7 @@ namespace Casino.EditorTools
             }
 
             // ---------- ısı haritası düğmesi ----------
-            VisualElement MapButton() => Root.Q(className: "bl").Query(className: "btn").ToList().Find(b => b.tooltip.StartsWith("Heat map"));
+            VisualElement MapButton() => Root.Q(className: "br").Query(className: "btn").ToList().Find(b => b.tooltip?.StartsWith("Heat map") == true);
             Check(MapButton() != null && Legend == null, "Heat map düğmesi yok");
             Click(MapButton()); yield return 5;
             Check(Legend != null && MapButton().ClassListContains("on"), "düğme haritayı açmadı"); Shot("hudtext_map_on");

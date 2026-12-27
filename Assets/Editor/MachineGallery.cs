@@ -158,7 +158,7 @@ namespace Casino.EditorTools
         static IEnumerator Settings()
         {
             var rocket = Live.First(p => p.data.type == "rocket");
-            Click(Root.Query(className: "tab").ToList().Find(t => t.Q<Label>().text == "Machines"));
+            Click(Hud.I.TabOf("Makineler"));
             BuildController.I.Select(rocket);
             yield return 20;
             Shot("machines_panel_rocket");

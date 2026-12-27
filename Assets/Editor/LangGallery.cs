@@ -75,9 +75,10 @@ namespace Casino.EditorTools
             for (var e = See("first_day"); e.MoveNext();) yield return e.Current;
 
             // ---------- Esc önce açık olanı kapatır ----------
-            Click(Root.Q(className: "bl").Query(className: "btn").ToList()[1]); yield return 5;
-            Check(Hud.I.SideOpen, "salon paneli açılmadı");
-            for (var e = See("hall_panel"); e.MoveNext();) yield return e.Current;
+            Click(Hud.I.TabOf("Floors")); yield return 4;
+            Click(Root.Query(className: "card").ToList().Find(c => (string)c.userData == "floor:1")); yield return 5;
+            Check(Hud.I.SideOpen, "zemin paneli açılmadı");
+            for (var e = See("floor_panel"); e.MoveNext();) yield return e.Current;
             for (var e = Esc(); e.MoveNext();) yield return e.Current;
             Check(!Hud.I.SideOpen && !PauseMenu.On, "Esc paneli kapatacaktı");
             B.BeginPlace(Catalog.Get("hilo")); yield return 5;
@@ -100,11 +101,12 @@ namespace Casino.EditorTools
             {
                 if (tier == 2) { var why = G.Find<Moving>().Jump(2); Check(why == null, "kulübe geçilemedi: " + why); yield return 5; while (VenueIntro.Playing) { IntroStage.I.Skip(); yield return 1; } yield return 60; }
                 G.Set(Stat.Cash, 20000, "Test");
-                foreach (var tab in Root.Query(className: "tab").ToList())
+                foreach (var (_, _, sections) in Hud.DrawerGroups)
                 {
+                    var tab = Hud.I.TabOf(sections[0]);
                     if (tab.resolvedStyle.display == DisplayStyle.None) continue;
                     Click(tab); yield return 4;
-                    Scan($"shop{tier}_{(tab as Label)?.text}");
+                    Scan($"shop{tier}_{tab.tooltip}");
                 }
                 Shot($"lang_shop{tier}");
                 foreach (var name in new[] { "Staff", "Loans", "Ranking", "Venue", "Rooms" })

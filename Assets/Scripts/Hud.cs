@@ -12,7 +12,7 @@ namespace Casino
     {
         public static Hud I;
         enum Side { None, Room, People }
-        VisualElement root, drawer, cards, sideBox, side, turnL, turnR, floating, hint, hintIn, toast, help, tip; ScrollView sideScroll, cardScroll; string sideOf; Label toastIn, sGuest, sSeat, sItem, sRoom; Side open; bool drawerOpen = true; string cat = Catalog.Categories[0]; readonly Dictionary<string, Label> tabOf = new(); float toastUntil;
+        VisualElement root, drawer, cards, sideBox, side, turnL, turnR, floating, hint, hintIn, toast, help, tip; ScrollView sideScroll, cardScroll; string sideOf; Label toastIn, sGuest, sSeat, sItem, sRoom; Side open; bool drawerOpen = true; string cat = Catalog.Categories[0]; readonly Dictionary<string, VisualElement> tabOf = new(); float toastUntil;
         const string FloorsTab = "Floors", WallsTab = "Walls";
         VisualElement bItems, bRoom, bPeople, bUndo, bRedo, bWalls, bSnap, bSound, bDoor, bPhoto; readonly List<(VisualElement e, int sp)> speeds = new(); readonly Dictionary<string, VisualElement> pics = new(); string hintKey;
         static World W => World.I; static BuildController B => BuildController.I;
@@ -35,11 +35,11 @@ namespace Casino
             B.SelectionChanged += Refresh; W.Changed += Refresh; ThumbStudio.Ready += k => { if (pics.TryGetValue(k, out var e)) e.style.backgroundImage = ThumbStudio.Pics[k]; }; Refresh();
         }
 
-        bool english;
+        bool english, houseEdge;
         /// Arayüzü baştan kurar. Dil değişince yeniden çağrılır.
         void Build()
         {
-            english = Lang.English; toast?.RemoveFromHierarchy(); root.Clear(); speeds.Clear(); tabOf.Clear(); pics.Clear(); prices.Clear(); hintKey = null; open = Side.None;
+            houseEdge = GameMode.HouseEdge; english = Lang.English; toast?.RemoveFromHierarchy(); root.Clear(); speeds.Clear(); tabOf.Clear(); pics.Clear(); prices.Clear(); hintKey = null; open = Side.None;
             Top(); Docks(); Drawer(); sideBox = Panel("side"); sideBox.Add(sideScroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden }); sideScroll.AddToClassList("side-scroll"); side = sideScroll.contentContainer; floating = Panel("float"); floating.Add(turnL = Btn(Ico.Left, null, () => B.Rotate(-1), "Sola çevir")); floating.Add(turnR = Btn(Ico.Right, null, () => B.Rotate(1), "Sağa çevir")); floating.Add(Btn(Ico.Move, null, () => B.BeginMove(false), "Taşı")); floating.Add(Btn(Ico.Copy, null, () => B.Duplicate(), "Kopyala")); var del = Btn(Ico.Trash, null, () => B.Delete(), "Sil"); del.AddToClassList("danger"); floating.Add(del);
             hint = new VisualElement { pickingMode = PickingMode.Ignore }; hint.AddToClassList("hint"); hintIn = new VisualElement { pickingMode = PickingMode.Ignore }; hintIn.AddToClassList("hint-in"); hint.Add(hintIn); root.Add(hint); toast = new VisualElement { pickingMode = PickingMode.Ignore }; toast.AddToClassList("toast"); toastIn = new Label { pickingMode = PickingMode.Ignore }; toastIn.AddToClassList("toast-in"); toast.Add(toastIn); root.Add(toast); Help();
         }
@@ -89,8 +89,13 @@ namespace Casino
 
         void Docks()
         {
-            var l = dockL = Panel("corner"); l.AddToClassList("bl"); l.Add(bItems = Btn(Ico.Hammer, "Eşyalar", ShowDrawer)); l.Add(bRoom = Btn(Ico.Room, "Salon", () => Toggle(Side.Room))); l.Add(bPeople = Btn(Ico.People, "İnsanlar", () => Toggle(Side.People))); l.Add(bWalls = Btn(Ico.Walls, "Duvarları indir", () => { B.Cancel(); W.ToggleWalls(); })); l.Add(bSnap = Btn(Ico.Grid, "Snap", () => B.ToggleSnap()));
-            var r = dockR = Panel("corner"); r.AddToClassList("br"); r.Add(Btn(Ico.CamL, null, () => IsoCamera.I.Turn(-1), "Kamerayı sola çevir (Z)", "square")); r.Add(Btn(Ico.CamR, null, () => IsoCamera.I.Turn(1), "Kamerayı sağa çevir (X)", "square")); r.Add(Btn(Ico.Fit, null, () => IsoCamera.I.Frame(), "Salonu sığdır (F)", "square")); var s = new VisualElement(); s.AddToClassList("sep"); r.Add(s);
+            var l = dockL = Panel("corner"); l.AddToClassList("bl"); l.Add(bItems = Btn(Ico.Hammer, "Eşyalar", ShowDrawer)); l.Add(bRoom = Btn(Ico.Room, "Salon", () => Toggle(Side.Room))); l.Add(bPeople = Btn(Ico.People, "İnsanlar", () => Toggle(Side.People)));
+            var r = dockR = Panel("corner"); r.AddToClassList("br");
+            if (houseEdge) { l.AddToClassList("he-tools"); r.AddToClassList("he-tools"); }
+            var tools = houseEdge ? r : l;
+            tools.Add(bWalls = Btn(Ico.Walls, houseEdge ? null : "Duvarları indir", () => { B.Cancel(); W.ToggleWalls(); }, houseEdge ? "Walls (V)" : null));
+            tools.Add(bSnap = Btn(Ico.Grid, houseEdge ? null : "Snap", () => B.ToggleSnap(), houseEdge ? "Snap (G)" : null));
+            r.Add(Btn(Ico.CamL, null, () => IsoCamera.I.Turn(-1), "Kamerayı sola çevir (Z)", "square")); r.Add(Btn(Ico.CamR, null, () => IsoCamera.I.Turn(1), "Kamerayı sağa çevir (X)", "square")); r.Add(Btn(Ico.Fit, null, () => IsoCamera.I.Frame(), "Salonu sığdır (F)", "square")); var s = new VisualElement(); s.AddToClassList("sep"); r.Add(s);
             for (int i = 0; i < 4; i++) { int sp = i; var b = Btn(i == 0 ? Ico.Pause : null, i == 0 ? null : i + "x", () => SetSpeed(sp), null, "speed"); speeds.Add((b, sp)); r.Add(b); } SetSpeed(Sim.Speed);
         }
         /// House Edge'de önce duraklat menüsü açılır.
@@ -106,40 +111,99 @@ namespace Casino
 
         /// Dükkânı açar, açıksa kapatır: soldaki Items düğmesi ve şeridin sağ üstündeki Close.
         void ShowDrawer() { drawerOpen = !drawerOpen; Refresh(); IsoCamera.I.Frame(); }
+        public static readonly (string name, Ico icon, string[] sections)[] DrawerGroups =
+        {
+            ("Tables", Ico.Tables, new[] { "Masalar" }),
+            ("Machines", Ico.Machines, new[] { "Makineler" }),
+            ("Bar and seating", Ico.Seating, new[] { "Bar ve Kasa", "Oturma" }),
+            ("Stage", Ico.Stage, new[] { "Sahne" }),
+            ("Decor", Ico.Plant, new[] { "Dekor", "Duvar Süsü" }),
+            ("Equipment", Ico.Camera, new[] { "Donanım", "Bölmeler" }),
+            ("Floors and walls", Ico.Paint, new[] { FloorsTab, WallsTab })
+        };
+        public VisualElement TabOf(string category) => tabOf.TryGetValue(category, out var tab) ? tab : null;
+        Label groupTitle; string drawerTheme;
+
         void Drawer()
         {
             spotTag = Text("Best free spot", "spot-tag"); spotTag.style.display = DisplayStyle.None; root.Add(spotTag);
-            drawer = Panel("drawer"); var head = new VisualElement(); head.AddToClassList("drawer-head"); drawer.Add(head); var tabs = new VisualElement(); tabs.AddToClassList("tabs"); head.Add(tabs);
+            drawer = Panel("drawer");
+            if (houseEdge)
+            {
+                drawer.AddToClassList("he-tray");
+                var felt = new VisualElement { pickingMode = PickingMode.Ignore }; felt.AddToClassList("tray-felt"); drawer.Add(felt);
+            }
+            var head = new VisualElement(); head.AddToClassList("drawer-head"); drawer.Add(head); var tabs = new VisualElement(); tabs.AddToClassList("tabs"); head.Add(tabs);
+            if (houseEdge) head.Add(groupTitle = Text("", "tray-title"));
             head.Add(shutDrawer = Btn(Ico.Close, "Close", ShowDrawer, "Close the shop. The Items button opens it again.", "drawer-close")); // yalnız House Edge'de görünür (Cards)
             var scroll = new ScrollView(ScrollViewMode.Horizontal) { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Auto }; scroll.RegisterCallback<WheelEvent>(e => { scroll.scrollOffset += new Vector2(e.delta.y * 40, 0); e.StopPropagation(); }, TrickleDown.TrickleDown); cards = new VisualElement(); cards.AddToClassList("cards"); scroll.Add(cards); drawer.Add(cardScroll = scroll);
-            var all = new List<Label>();
-            void AddTab(string c, bool stopDecor)
-            {
-                var t = new Label(Lang.T(c)); t.AddToClassList("tab"); t.EnableInClassList("on", c == cat); all.Add(t); tabOf[c] = t;
-                Click(t, () => { cat = c; foreach (var o in all) o.EnableInClassList("on", o == t); scroll.scrollOffset = Vector2.zero; Sfx.Play("click"); if (stopDecor && Tycoon.Decorating.On) Tycoon.Decorating.Stop(); Cards(); Refresh(); });
-                tabs.Add(t);
-            }
-            foreach (var c in Catalog.Categories) AddTab(c, true);
-            AddTab(FloorsTab, false);
-            AddTab(WallsTab, false);
+            BuildTabs(tabs);
             Cards();
         }
-        readonly Dictionary<Label, Func<string>> effects = new(); // House Edge kartlarındaki etki ve gider yazıları: eşi konunca azalır, salon değişince yenilenir
+        void BuildTabs(VisualElement tabs)
+        {
+            void AddTab(VisualElement t, params string[] sections)
+            {
+                t.AddToClassList("tab"); tabs.Add(t);
+                foreach (var section in sections) tabOf[section] = t;
+                Click(t, () =>
+                {
+                    cat = sections[0]; cardScroll.scrollOffset = Vector2.zero; Sfx.Play("click");
+                    if (cat != FloorsTab && Tycoon.Decorating.On) Tycoon.Decorating.Stop();
+                    Cards(); Refresh();
+                });
+            }
+            if (!houseEdge) { foreach (var c in Catalog.Categories) AddTab(new Label(Lang.T(c)), c); return; }
+            foreach (var (name, icon, sections) in DrawerGroups)
+            {
+                var chip = new VisualElement { tooltip = name }; chip.Add(new Icon(icon, 36)); AddTab(chip, sections);
+            }
+        }
+        readonly Dictionary<Label, Func<string>> effects = new();
         void Cards()
         {
             Peek(null, null); cards.Clear(); pics.Clear(); prices.Clear(); effects.Clear();
-            if (!GameMode.HouseEdge && (cat == FloorsTab || cat == WallsTab)) cat = Catalog.Categories[0];
-            foreach (var (c, t) in tabOf)
+            shutDrawer.style.display = houseEdge ? DisplayStyle.Flex : DisplayStyle.None;
+            bool Available(string section) => Catalog.All.Exists(d => d.cat == section && GameMode.InShop(d) && !GameMode.Locked(d));
+            if (!houseEdge)
             {
-                if (c == FloorsTab || c == WallsTab) { t.style.display = GameMode.HouseEdge ? DisplayStyle.Flex : DisplayStyle.None; continue; }
-                bool any = Catalog.All.Exists(d => d.cat == c && GameMode.InShop(d) && !GameMode.Locked(d)); t.style.display = any ? DisplayStyle.Flex : DisplayStyle.None;
-                if (!any && cat == c) cat = Catalog.Categories[0];
+                if (TabOf(cat) == null || !Available(cat)) cat = Catalog.Categories[0];
+                foreach (var (c, t) in tabOf)
+                {
+                    t.style.display = Available(c) ? DisplayStyle.Flex : DisplayStyle.None;
+                    t.EnableInClassList("on", c == cat);
+                }
+                Section(cat);
+                return;
             }
-            foreach (var (k, o) in tabOf) o.EnableInClassList("on", k == cat);
-            shutDrawer.style.display = GameMode.HouseEdge ? DisplayStyle.Flex : DisplayStyle.None;
-            if (cat == FloorsTab) { FloorCards(); return; }
-            if (cat == WallsTab) { WallCards(); return; }
-            var list = Catalog.All.FindAll(d => d.cat == cat && GameMode.InShop(d)); foreach (var d in list.FindAll(d => !GameMode.Locked(d))) Card(d); if (GameMode.ShowsLocked && cat == Catalog.Categories[0]) foreach (var d in Catalog.All) if (GameMode.InShop(d) && GameMode.Locked(d) && Economy.IsGame(new ItemData { type = d.key })) Card(d);
+            foreach (var (_, _, sections) in DrawerGroups)
+            {
+                bool any = sections[0] == FloorsTab || Array.Exists(sections, Available);
+                TabOf(sections[0]).style.display = any ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+            if (TabOf(cat).style.display == DisplayStyle.None) cat = Catalog.Categories[0];
+            var selected = TabOf(cat);
+            groupTitle.text = selected.tooltip;
+            foreach (var (_, _, sections) in DrawerGroups)
+            {
+                var chip = TabOf(sections[0]);
+                chip.EnableInClassList("on", chip == selected);
+                if (chip == selected) foreach (var section in sections) Section(section);
+            }
+        }
+        void Section(string section)
+        {
+            if (section == FloorsTab) { FloorCards(); return; }
+            if (section == WallsTab) { WallCards(); return; }
+            foreach (var d in Catalog.All) if (d.cat == section && GameMode.InShop(d) && !GameMode.Locked(d)) Card(d);
+            if (!GameMode.ShowsLocked || (section != "Masalar" && section != "Makineler")) return;
+            // Sekmesi henüz açılmayan kilitli oyunlar masaların sonunda kalır.
+            foreach (var d in Catalog.All)
+            {
+                if (!GameMode.InShop(d) || !GameMode.Locked(d) || !Economy.IsGame(new ItemData { type = d.key })) continue;
+                string target = houseEdge && TabOf(d.cat).style.display != DisplayStyle.None ? d.cat : Catalog.Categories[0];
+                if (target == section) Card(d);
+            }
         }
         void Card(ItemDef d)
         {
@@ -161,8 +225,7 @@ namespace Casino
                 p.style.backgroundColor = mat?.color ?? Color.gray;
                 c.Add(p);
                 c.Add(Text(Lang.T(floors[i]), "card-name"));
-                c.Add(Text(Tycoon.Decor.FloorEffectText(i), "card-fx"));
-                c.Add(Text("Per tile", "card-fx gist"));
+                Values(c, () => Tycoon.Decor.FloorEffectText(i), "Per tile");
                 int price = Tycoon.Decor.FloorPrice(i, tier); prices[c] = price;
                 c.Add(Text(Lang.Money(price), "card-price"));
                 c.RegisterCallback<PointerEnterEvent>(_ =>
@@ -190,8 +253,7 @@ namespace Casino
                 p.style.backgroundColor = Palette.Get(walls[i]);
                 c.Add(p);
                 c.Add(Text(Tycoon.Decor.WallName(i), "card-name"));
-                c.Add(Text(Tycoon.Decor.WallEffectText(i), "card-fx"));
-                c.Add(Text("Per piece", "card-fx gist"));
+                Values(c, () => Tycoon.Decor.WallEffectText(i), "Per piece");
                 prices[c] = unit;
                 c.Add(Text(Lang.Money(unit), "card-price"));
                 c.RegisterCallback<PointerEnterEvent>(_ =>
@@ -206,13 +268,40 @@ namespace Casino
             }
         }
 
-        /// House Edge kartının yazıları: etkisi, koltuk/pay ya da alan, gider ve bozulma (#675). Üstüne gelince ayrıntı kutusu açılır.
+        // İlk değeri işaretiyle al, sınır notu ve diğer etkiler kutuda kalır.
+        public static string CardEffect(string text)
+        {
+            foreach (var word in text.Split(' '))
+                if (word.Length > 1 && (word[0] is '+' or '−' or '-') && char.IsDigit(word[1])) return word.TrimEnd(',');
+            return "";
+        }
+        public static string CardSeats(ItemData data)
+        {
+            int seats = 0;
+            foreach (var seat in Catalog.Build(data).seats)
+                if (seat.kind is SeatKind.Table or SeatKind.Slot or SeatKind.Lounge or SeatKind.Bar) seats++;
+            return seats > 0 ? seats.ToString() : "";
+        }
+        void Values(VisualElement card, Func<string> effect, string right, bool seats = false)
+        {
+            var row = new VisualElement { pickingMode = PickingMode.Ignore }; row.AddToClassList("card-values"); card.Add(row);
+            var star = new Icon(Ico.Star, 21); row.Add(star);
+            var value = Text("", "card-fx"); row.Add(value);
+            string UpdateValue()
+            {
+                string number = CardEffect(effect());
+                star.style.display = number == "" ? DisplayStyle.None : DisplayStyle.Flex;
+                return number;
+            }
+            value.text = UpdateValue(); effects[value] = UpdateValue;
+            if (right == "") return;
+            if (seats) row.Add(new Icon(Ico.Guest, 21));
+            row.Add(Text(right, "card-unit"));
+        }
         void Facts(VisualElement card, ItemDef d)
         {
-            void Line(Func<string> say, string cls) { var l = Text(say(), "card-fx"); if (cls != null) l.AddToClassList(cls); effects[l] = say; card.Add(l); }
-            Line(() => Tycoon.VenueStats.Effects(d.NewData()), null);
-            Line(() => Tycoon.ItemShop.Gist(d.NewData()), "gist");
-            Line(() => Tycoon.ItemShop.Burden(d.NewData()), "burden");
+            var data = d.NewData();
+            Values(card, () => Tycoon.VenueStats.Effects(data), CardSeats(data), true);
             card.RegisterCallback<PointerEnterEvent>(_ => Peek(card, d));
             card.RegisterCallback<PointerLeaveEvent>(_ => Peek(null, null));
         }
@@ -220,7 +309,10 @@ namespace Casino
         void Peek(VisualElement card, ItemDef d)
         {
             Tycoon.ItemShop.Look(d);
-            if (d == null || Tycoon.ItemShop.Details(d.NewData()) is not { Count: > 0 } lines) { PeekText(null, null); return; }
+            if (d == null) { PeekText(null, null); return; }
+            var data = d.NewData();
+            var lines = Tycoon.ItemShop.Details(data);
+            lines.Insert(0, Tycoon.VenueStats.Effects(data));
             PeekText(card, lines);
         }
         /// Verilen yazılarla dükkân kartının üstünde ayrıntı kutusu açar. card ya da lines null: kutu kalkar.
@@ -228,7 +320,7 @@ namespace Casino
         {
             tip?.RemoveFromHierarchy(); tip = null;
             if (card == null || lines == null) return;
-            var box = Panel("card-tip"); box.pickingMode = PickingMode.Ignore;
+            var box = Panel("card-tip"); box.AddToClassList("he-peek"); box.pickingMode = PickingMode.Ignore;
             bool any = false;
             foreach (var s in lines) { if (string.IsNullOrEmpty(s)) continue; any = true; box.Add(Text(s, "card-tip-text")); }
             if (!any) { box.RemoveFromHierarchy(); return; }
@@ -239,18 +331,26 @@ namespace Casino
         }
 
         // ---------- dükkân şeridi ve bildirim (#675) ----------
-        const float CardStep = 228, DrawerPad = 28, DrawerEdge = 20;
+        const float CardStep = 192, DrawerPad = 28, DrawerEdge = 20;
         /// Şeridin sol kenarı ve genişliği: kartlar kadar geniş, boş yerin ortasında. Sığmazsa bütün yeri kaplar, kartlar kayar.
         public static (float left, float width) DrawerSpan(int cards, float tabs, float screen, float right) { float room = screen - DrawerEdge - right, w = Mathf.Min(room, Mathf.Max(cards * CardStep, tabs) + DrawerPad); return (DrawerEdge + (room - w) / 2, w); }
         /// Bildirim seçili eşyanın düğmelerine binecekse onların altına iner. bar: düğmelerin yeri, yoksa boş.
         public static float ToastTop(float top, Rect say, Rect bar) => bar.height > 0 && say.xMin < bar.xMax + 8 && say.xMax > bar.xMin - 8 && top < bar.yMax + 8 && top + say.height > bar.yMin - 8 ? bar.yMax + 8 : top;
         void Fit()
         {
-            if (!GameMode.HouseEdge) { drawer.style.left = drawer.style.width = StyleKeyword.Null; toast.style.top = StyleKeyword.Null; Bar(true); return; }
+            string theme = houseEdge ? Tycoon.GaugeInfo.VenueTheme(Tycoon.Game.I?.Venue?.tier ?? 1) : null;
+            if (theme != drawerTheme)
+            {
+                if (drawerTheme != null) root.RemoveFromClassList(drawerTheme);
+                if (theme != null) root.AddToClassList(theme);
+                drawerTheme = theme;
+            }
+            if (!houseEdge) { drawer.style.left = drawer.style.width = StyleKeyword.Null; toast.style.top = StyleKeyword.Null; Bar(true); return; }
             if (drawer.style.display != DisplayStyle.None)
             {
                 float tabs = 0; foreach (var t in tabOf.Values) if (t.style.display != DisplayStyle.None && t.layout.width > 0) tabs = Mathf.Max(tabs, t.layout.xMax);
-                if (shutDrawer.layout.width > 0) tabs += shutDrawer.layout.width + 12;
+                if (Tycoon.Game.I?.Find<Tycoon.FirstNight>()?.Guiding == true) tabs += 372; // ilk gece notu ve aralık
+                if (shutDrawer.layout.width > 0 && groupTitle.layout.width > 0) tabs += shutDrawer.layout.width + groupTitle.layout.width + 24;
                 var (left, width) = DrawerSpan(cards.childCount, tabs, root.resolvedStyle.width, SideOpen ? 366 : DrawerEdge); drawer.style.left = left; drawer.style.width = width; drawer.style.right = StyleKeyword.Auto;
                 Bar(cards.childCount * CardStep + DrawerPad > width);
             }
@@ -378,7 +478,7 @@ namespace Casino
         /// Oyun modu ya da gece/gündüz değişince hangi panellerin görüneceğini ayarlar.
         public void ModeChanged()
         {
-            if (root == null) return; if (english != Lang.English) Build(); static void On(VisualElement e, bool on) => e.style.display = on ? DisplayStyle.Flex : DisplayStyle.None; bool free = !GameMode.HouseEdge && (!Story.I || Story.I.phase == Story.Phase.Off), full = GameMode.FullScreen, build = GameMode.Building; open = Side.None; help.style.display = DisplayStyle.None; On(stats, free); On(topR, !full); topR.EnableInClassList("he-tools", GameMode.HouseEdge); On(dockL, !full); On(dockR, !full); foreach (var e in new[] { bUndo, bRedo, bUndoSep }) On(e, build); foreach (var e in new[] { bSample, bClear }) On(e, free); foreach (var e in new[] { bItems, bRoom, bPeople }) On(e, build); if (GameMode.HouseEdge) { On(bPeople, false); On(bRoom, false); } On(bPhoto, GameMode.HouseEdge && !full); On(bSnap, GameMode.HouseEdge && build); bDoor.tooltip = GameMode.HouseEdge ? "Pause menu" : Lang.T("Ana menü"); Cards(); Refresh(); IsoCamera.I.Frame();
+            if (root == null) return; if (english != Lang.English || houseEdge != GameMode.HouseEdge) Build(); static void On(VisualElement e, bool on) => e.style.display = on ? DisplayStyle.Flex : DisplayStyle.None; bool free = !GameMode.HouseEdge && (!Story.I || Story.I.phase == Story.Phase.Off), full = GameMode.FullScreen, build = GameMode.Building; open = Side.None; help.style.display = DisplayStyle.None; On(stats, free); On(topR, !full); topR.EnableInClassList("he-tools", GameMode.HouseEdge); On(dockL, !full && (!houseEdge || build)); On(dockR, !full); foreach (var e in new[] { bUndo, bRedo, bUndoSep }) On(e, build); foreach (var e in new[] { bSample, bClear }) On(e, free); foreach (var e in new[] { bItems, bRoom, bPeople }) On(e, build); if (GameMode.HouseEdge) { On(bPeople, false); On(bRoom, false); } On(bPhoto, GameMode.HouseEdge && !full); On(bSnap, GameMode.HouseEdge && build); bDoor.tooltip = GameMode.HouseEdge ? "Pause menu" : Lang.T("Ana menü"); Cards(); Refresh(); IsoCamera.I.Frame();
         }
         public void SetPhotoHidden(bool hide) { if (root != null) root.style.display = hide ? DisplayStyle.None : DisplayStyle.Flex; }
         public void Relayout() { if (root != null) Refresh(); }

@@ -28,8 +28,7 @@ namespace Casino.EditorTools
             IntroStage.I.End(); yield return 40;
             var note = Root.Q<Label>(className: "fn-note-text");
             Check(note?.text == FirstNight.LaterItems && note.worldBound.width > 1, "ilk gece notu yok");
-            var tabs = Root.Q(className: "drawer").Q(className: "tabs");
-            foreach (var t in tabs.Query(className: "tab").ToList())
+            foreach (var t in Hud.DrawerGroups.Select(g => Hud.I.TabOf(g.sections[0])))
                 Check(t.resolvedStyle.display == DisplayStyle.None || !t.worldBound.Overlaps(note.parent.worldBound), "not sekmenin üstünde");
             Shot("1_first_shop");
             Click(Root.Query(className: "card").ToList().Find(c => (string)c.userData == "roulette")); yield return 5;

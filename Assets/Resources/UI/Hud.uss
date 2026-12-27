@@ -259,3 +259,39 @@
 .he-tools .btn:hover { background-color: var(--baize-light); color: var(--ivory); }
 .he-tools .btn.on { background-color: var(--ivory); color: var(--ink); }
 .he-tools .sep { background-color: var(--baize-line); }
+
+/* House Edge: alt araçlar ve inşa çekmecesi (#829) */
+.corner.bl.he-tools, .corner.br.he-tools { padding: 6px; border-radius: 20px; border-color: var(--edge); background-color: var(--baize); }
+.br.he-tools .btn { width: 42px; height: 44px; padding: 0; }
+.bl.he-tools .btn { height: 44px; }
+
+.drawer.he-tray { background-color: rgba(0, 0, 0, 0); border-width: 0; padding: 0 14px 12px 14px; bottom: 88px; }
+.he-tray .tray-felt { position: absolute; left: 0; right: 0; bottom: 0; top: 22px; border-radius: 18px; background-color: var(--baize); background-image: resource("UI/Sprites/Tray"); -unity-background-image-tint-color: var(--edge); }
+.he-tray .drawer-head { align-items: flex-end; margin-bottom: 6px; }
+.he-tray .tabs { margin: 0; }
+.he-tray .tab { width: 56px; height: 56px; flex-shrink: 0; margin-right: 6px; padding: 0; border-radius: 50%; border-width: var(--line); border-color: var(--edge); background-color: var(--oxblood-deep); background-image: resource("UI/Sprites/Chip"); align-items: center; justify-content: center; }
+.he-tray .tab:hover { background-image: resource("UI/Sprites/ChipHover"); border-color: var(--ivory-soft); }
+.he-tray .tab.on { background-image: resource("UI/Sprites/ChipPressed"); border-width: var(--line-thick); border-color: var(--ivory); }
+.he-tray .tray-title { background-color: var(--baize); flex-shrink: 0; margin: 0 0 0 8px; padding: 0 0 3px 0; color: var(--ivory); font-size: 19px; }
+.he-tray .btn.drawer-close { height: 34px; border-width: 0; background-color: var(--baize-deep); color: var(--ivory); }
+.he-tray .btn.drawer-close:hover { background-color: var(--oxblood); }
+.root .fn-note { width: 360px; background-color: var(--baize-deep); border-radius: var(--radius); padding-left: 8px; color: var(--ivory); }
+.fn-note .fn-note-text { white-space: normal; color: var(--ivory); }
+
+.he-tray .cards { padding-top: 4px; }
+.he-tray .card.fx { width: 184px; flex-shrink: 0; border-width: 0; border-radius: 12px; padding: 5px 6px 7px 6px; background-color: var(--baize-deep); background-image: resource("UI/Sprites/Card"); -unity-background-image-tint-color: var(--edge); }
+.he-tray .card.fx:hover { background-image: resource("UI/Sprites/CardHover"); }
+.he-tray .card.fx.on { background-image: resource("UI/Sprites/CardPressed"); -unity-background-image-tint-color: var(--ivory); background-color: var(--baize-light); }
+.he-tray .card.fx .card-pic { height: 88px; border-width: 0; background-color: rgba(0, 0, 0, 0); -unity-background-scale-mode: scale-to-fit; }
+.he-tray .card.fx .card-swatch { margin: 5px; height: 78px; border-radius: var(--radius-small); -unity-background-scale-mode: scale-and-crop; }
+.he-tray .card.fx .card-name { padding: 0; white-space: normal; color: var(--ivory); flex-grow: 1; }
+.he-tray .card.fx .card-price { top: 5px; right: 4px; border-radius: 4px; background-color: var(--ivory); color: var(--ink); }
+.he-tray .card-values { flex-direction: row; align-items: center; margin: 3px 4px 0 4px; min-height: 24px; }
+.he-tray .card-fx, .he-tray .card-unit { font-size: 18px; margin: 0 0 0 3px; padding: 0; height: auto; color: var(--ivory); }
+.he-tray .card-fx { flex-grow: 1; -unity-text-align: middle-left; }
+.he-tray .card.poor { opacity: 1; }
+.he-tray .card.poor .card-pic { opacity: 0.55; }
+.he-tray .card.fx.poor .card-price, .he-tray .card.fx.shut .card-price { background-color: var(--oxblood); color: var(--ivory); }
+.he-tray .lock { color: var(--ivory); background-color: var(--baize-deep); }
+.card-tip.he-peek { background-color: var(--baize-deep); border-color: var(--edge); }
+.he-peek .card-tip-text { color: var(--ivory); }
