@@ -106,14 +106,14 @@ namespace Casino.Tests
                 body.Table(type, true, .2f, 1.6f, top); body.PoseAt(.2f);
                 Assert.IsTrue(body.DeckShown, type + " dağıtırken deste elde"); Assert.AreEqual(HandShape.Flat, body.handL); Assert.AreEqual(HandShape.Pinch, body.handR);
                 // el aralarında karıştırma: iki el göğüs altında/destede, masaya vurma
-                float minY = float.MaxValue, maxY = float.MinValue;
+                Bounds way = default;
                 for (float time = 0f; time <= 2.6f; time += .05f)
                 {
                     body.Table(type, false, TableCards.Seconds + TableCards.Rest, 1.6f, top); body.PoseAt(4f + time);
                     Assert.IsTrue(body.DeckShown, type + " karıştırırken deste elde"); Assert.AreEqual(HandShape.Pinch, body.handL); Assert.AreEqual(HandShape.Pinch, body.handR);
-                    Assert.LessOrEqual(Lean(body), 14.5f); float y = HandAt(right).y; minY = Mathf.Min(minY, y); maxY = Mathf.Max(maxY, y);
+                    Assert.LessOrEqual(Lean(body), 14.5f); if (time == 0f) way = new Bounds(HandAt(right), Vector3.zero); else way.Encapsulate(HandAt(right));
                 }
-                Assert.Greater(maxY - minY, .02f, type + " karıştırma/ masaya vurma hareketi görünür");
+                Assert.Greater(way.size.y, .008f, type + " desteyi masaya vurur"); Assert.Greater(way.size.magnitude, .04f, type + " karıştırma/ masaya vurma hareketi görünür");
             }
         }
 
@@ -348,7 +348,7 @@ namespace Casino.Tests
             {
                 body.Table("blackjack", false, TableCards.Seconds + TableCards.Rest, TableCards.Land, top); body.PoseAt(.4f + at);
                 Assert.IsTrue(body.DeckShown);
-                bool now = body.PackGap > .01f; if (now && !open) { splits++; if (splits == 1) shut = at; }
+                bool now = body.PackGap > .025f; /* köprüde de biraz aralanır */ if (now && !open) { splits++; if (splits == 1) shut = at; }
                 open = now; widest = Mathf.Max(widest, body.PackGap);
             }
             Assert.Greater(shut, .69f, "iki el arasında (0,69 sn) deste ayrılmaz"); Assert.AreEqual(2, splits, "her karmada bir kez ayrılır");

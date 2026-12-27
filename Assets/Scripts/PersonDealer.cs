@@ -468,7 +468,7 @@ namespace Casino
                 float u = Repeat(at - SquareFor, MixFor) / MixFor; float Part(float a, float b) => SmoothStep(0f, 1f, Clamp01((u - a) / (b - a)));
                 float split = Part(0f, MixSplit * .7f), lift = Part(MixSplit * .55f, MixSplit), fall = Clamp01((u - MixSplit) / (MixRiffle - MixSplit));
                 float push = Part(MixRiffle, Lerp(MixRiffle, MixPush, .75f)), arch = Part(MixPush, MixArch), flow = Clamp01((u - MixArch) / (MixFall - MixArch));
-                gap = .036f * split - .008f * Part(MixSplit, MixRiffle) - .028f * push; // akarken köşeler üst üste biner
+                gap = .036f * split - .008f * Part(MixSplit, MixRiffle) - .028f * push + .023f * arch * (1f - flow); // akarken köşeler üst üste biner; köprüde iç kenarlar çatı gibi buluşur
                 tilt = 16f * lift * (1f - fall) + 20f * arch * (1f - flow);
                 bool runs = fall > 0f && fall < 1f || flow > 0f && flow < 1f;
                 if (runs) tilt += Sin(t * 55f) * 1.6f; // kartlar parmaktan tek tek kaçar
@@ -476,11 +476,13 @@ namespace Casino
                 grip = 1f + .25f * (split - push) - .15f * arch * (1f - flow);
             }
             float z = Max(poseEz + .055f * poseTS, chestZ), x = .042f * grip + gap;
-            Arm(ref o, false, P(-x, z, .045f + up)); Arm(ref o, true, P(x, z, .047f + up));
             o.z = .03f / poseS; o.torso = new Vector3(7f, 0f, 0f); o.head = new Vector3(5f, 0f, 0f);
+            // deste kenar yastığının üstünde durur, içine gömülmez
+            float rest = Max(.012f, EdgeHeight(tableKind) - .66f) * poseTS + .008f, hand = Max(.045f, rest);
+            Arm(ref o, false, P(-x, z, hand + up * .55f)); Arm(ref o, true, P(x, z, hand + .002f + up * .55f));
             askL = askR = HandShape.Pinch;
             packGap = gap; packTilt = tilt;
-            deckAt = P(0f, z, .024f + up); deckRot = Quaternion.identity;
+            deckAt = P(0f, z, rest + up); deckRot = Quaternion.identity;
         }
 
         /// Karılırken deste iki ince yarıdır: sol yarı destenin kendisi, sağ yarı eşi.
