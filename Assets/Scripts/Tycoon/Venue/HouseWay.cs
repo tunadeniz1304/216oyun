@@ -24,9 +24,9 @@ namespace Casino.Tycoon
         public static readonly Row[] All =
         {
             new() { way = Way.High, key = "high", name = "High table", light = new(1.06f, .97f, .84f),
-                strong = new[] { (NightPoster.Bets, "bets", 1.2f), (Guests.PullOf(GuestType.Gambler), "gamblers", 1.3f) }, weak = (Mod.Demand, "guests", .85f) },
+                strong = new[] { (NightPoster.Bets, "bets", 1.12f), (Guests.PullOf(GuestType.Gambler), "gamblers", 1.3f) }, weak = (Mod.Demand, "guests", .85f) },
             new() { way = Way.Full, key = "full", name = "Full house", light = new(1.1f, 1.07f, 1.04f),
-                strong = new[] { (Mod.Demand, "guests", 1.15f), (Mod.DrinkIncome, "drink income", 1.3f) }, weak = (NightPoster.Bets, "bets", .9f) },
+                strong = new[] { (Mod.Demand, "guests", 1.15f), (Mod.DrinkIncome, "drink income", 1.5f) }, weak = (NightPoster.Bets, "bets", .95f) },
             new() { way = Way.Back, key = "back", name = "Back door", light = new(.82f, .88f, 1),
                 strong = new[] { (Mod.HeatGain, "heat gain", .7f), (Guests.PullOf(GuestType.Undercover), "undercover cops", .5f) }, weak = (Mod.Demand, "guests", .95f) },
         };
