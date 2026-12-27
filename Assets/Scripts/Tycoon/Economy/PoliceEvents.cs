@@ -326,7 +326,7 @@ namespace Casino.Tycoon
         public override Ico Icon => Ico.Alarm;
         public override float IconHeight => 1.9f;
         public override float Seconds => PoliceNumbers.RobberySeconds;
-        public override float Chance => PoliceNumbers.RobberyChance(G.Value(Mod.Security), G.Cash);
+        public override float Chance => PoliceNumbers.RobberyChance(G.Value(Mod.Security), G.Cash) * G.Value(Press.RobberyTimes);
         public override Role[] Helpers => guard;
         public override float WorkSeconds => PoliceNumbers.RobberyWork;
 
@@ -342,7 +342,7 @@ namespace Casino.Tycoon
         public static int LossOf(Game g) => Mathf.RoundToInt(PoliceNumbers.RobberyLoss(g.Venue?.tier ?? 1, g.Cash, Works(g, "safe")) * g.Value(Rooms.RobberyLoss));
 
         /// Bu gece soyguncu gelme şansı. İlk gecelerde ve kasa boşken 0. Baskınınki gibi önceden yazar (#688).
-        public static float Risk(Game g) => g.Venue == null || g.Night <= PoliceNumbers.SafeNights ? 0 : PoliceNumbers.RobberyChance(g.Value(Mod.Security), g.Cash);
+        public static float Risk(Game g) => g.Venue == null || g.Night <= PoliceNumbers.SafeNights ? 0 : PoliceNumbers.RobberyChance(g.Value(Mod.Security), g.Cash) * g.Value(Press.RobberyTimes);
         /// "Robber tonight: 7%, takes up to $900." Tehlike yoksa boş.
         public static string RiskLine(Game g) => Risk(g) < .005f || LossOf(g) <= 0 ? "" : $"Robber tonight: {Mathf.RoundToInt(Risk(g) * 100)}%, takes up to {Lang.Money(LossOf(g))}.";
 
