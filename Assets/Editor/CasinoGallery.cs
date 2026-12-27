@@ -389,14 +389,7 @@ namespace Casino.EditorTools
             if (window == null) { Problems.Add($"{name}: pencere yok"); return; }
             Rect screen = window.parent.worldBound, box = window.worldBound;
             if (box.xMin < screen.xMin || box.yMin < screen.yMin || box.xMax > screen.xMax || box.yMax > screen.yMax) Problems.Add($"{name}: pencere ekrandan taşıyor {box}");
-            foreach (var l in window.Query<Label>().ToList())
-            {
-                var r = l.contentRect;
-                bool wraps = l.resolvedStyle.whiteSpace == WhiteSpace.Normal;
-                var need = l.MeasureTextSize(l.text, wraps ? r.width : 0, wraps ? VisualElement.MeasureMode.AtMost : VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined);
-                if (wraps ? need.y > r.height + 1 : need.x > r.width + 1) Problems.Add($"{name}: '{l.text}' kesiliyor");
-                if (l.worldBound.xMax > box.xMax || l.worldBound.yMax > box.yMax) Problems.Add($"{name}: '{l.text}' pencereden taşıyor");
-            }
+            TextFit.Look(Root, name); // oda listesi kayar: aşağıda kalan yazı taşmış sayılmaz
         }
     }
 }
