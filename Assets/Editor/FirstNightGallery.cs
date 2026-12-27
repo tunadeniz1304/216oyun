@@ -45,16 +45,21 @@ namespace Casino.EditorTools
             yield return 20;
             Whole("sahneden sonra");
 
+            // ---------- ilk gün notu ----------
+            for (var n = FirstNote("ilk gün"); n.MoveNext();) yield return n.Current;
+
             // ---------- kapalı yerler ----------
             Check(First.Step == GuideStep.Table, "ilk adım masa değil");
             Click(MenuButton("Staff")); yield return 3;
             Check(ToastSeen && Toast == FirstNight.Later && Root.Q("window") == null, "Staff ilk geceden önce açıldı");
             Click(Root.Q(className: "bl").Q(className: "btn")); yield return 20;
             Check(!Hud.I.DrawerOpen, "dükkân kapanmadı");
+            Check(Root.Q(className: "fn-note").resolvedStyle.display == DisplayStyle.None, "dükkân kapalıyken ilk gün notu kaldı");
             for (var w = Quiet(); w.MoveNext();) yield return w.Current;
             Shot("first_guide_0_shop_closed"); Look("dükkân kapalı");
             Click(OpenButton); yield return 3;
             Check(ToastSeen && Toast == "Buy a game table first" && Hud.I.DrawerOpen, $"pasif düğme dükkânı açmadı: {Toast}");
+            Check(Root.Q(className: "fn-note").resolvedStyle.display == DisplayStyle.Flex, "dükkân açılınca ilk gün notu gelmedi");
             Shot("first_open_refused");
             for (var w = Quiet(); w.MoveNext();) yield return w.Current;
 
@@ -66,6 +71,7 @@ namespace Casino.EditorTools
             G.NextDay(); yield return 30;
             Check(Guide.Sentence == null && First.Step == GuideStep.None, "ikinci sabah yönlendirme kaldı");
             Check(!MenuButton("Staff").ClassListContains("fn-later"), "Staff ikinci sabah kapalı");
+            Check(Root.Q(className: "fn-note").resolvedStyle.display == DisplayStyle.None, "ilk geceden sonra dükkân notu kaldı");
             Shot("first_shop_after");
 
             // ilk geceden sonra da pasif düğme eksik olan yere götürür
@@ -203,6 +209,7 @@ namespace Casino.EditorTools
             foreach (var (tier, name) in new[] { (2, "club"), (3, "casino") })
             {
                 for (var a = Arrive(tier, 9000, tier == 2); a.MoveNext();) yield return a.Current; // kumarhaneye boştaki krupiye gelmez
+                Check(Root.Q(className: "fn-note").resolvedStyle.display == DisplayStyle.None, name + ": ilk gün notu yeni mekânda çıktı");
                 for (var t = Tour("tour_" + name); t.MoveNext();) yield return t.Current;
 
                 // atlama: düğme gerçekten farenin altında ve kayıttan sonra da geri gelmiyor
@@ -294,6 +301,40 @@ namespace Casino.EditorTools
             if (G != null) { GameRunner.I.ToMenu(); yield return 5; }
             GameRunner.I.StartNew(); yield return 10;
             Click(Root.Q(className: "map-buy")); yield return 2;
+        }
+
+        /// İlk gün dükkân notu: tek satır, 1600 ve 1280'de büyük yazıda da sekmelere ve Close'a binmiyor.
+        static IEnumerator FirstNote(string when)
+        {
+            var before = Settings.Text;
+            foreach (var (w, h) in new[] { (1600, 900), (1280, 720) })
+                foreach (var text in new[] { TextSize.Normal, TextSize.Large })
+                {
+                    Settings.Text = text; Size(w, h); yield return 30;
+                    Note(when, w, h, text);
+                }
+            Settings.Text = before; Size(1280, 720); yield return 20;
+        }
+
+        static void Note(string when, int w, int h, TextSize text)
+        {
+            string at = $"{when} {w}x{h} {text}";
+            var box = Root.Q(className: "fn-note");
+            var label = Root.Q<Label>(className: "fn-note-text");
+            Check(box != null && box.resolvedStyle.display == DisplayStyle.Flex && box.worldBound.width > 1, at + ": ilk gün notu yok");
+            if (box == null || label == null) return;
+            Check(label.text == FirstNight.LaterItems && label.text == "More opens after night 1", at + $": not yazısı '{label.text}'");
+            var one = label.MeasureTextSize(label.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined);
+            var fit = label.MeasureTextSize(label.text, label.contentRect.width + 1, VisualElement.MeasureMode.AtMost, 0, VisualElement.MeasureMode.Undefined);
+            Check(one.x <= label.contentRect.width + 1, at + $": not kutuya sığmıyor ({one.x:0} > {label.contentRect.width:0})");
+            Check(fit.y <= one.y + 1, at + $": not alt satıra kaydı ({one.y:0} > {fit.y:0})");
+            var r = box.worldBound;
+            var avoid = Root.Query(className: "tab").ToList().Where(t => t.resolvedStyle.display != DisplayStyle.None && t.worldBound.width > 1).ToList();
+            avoid.Add(Root.Q(className: "drawer-close"));
+            avoid.Add(Root.Q(className: "tray-title"));
+            foreach (var e in avoid)
+                if (e != null && e.resolvedStyle.display != DisplayStyle.None && e.worldBound.width > 1)
+                    Check(!r.Overlaps(e.worldBound), at + $": not '{e.Q<Label>()?.text ?? e.tooltip ?? e.name}' üstünde {r} {e.worldBound}");
         }
 
         /// Üstteki kısa uyarı kapanana kadar bekler: resimlerde eski uyarı kalmasın.
