@@ -181,7 +181,11 @@ namespace Casino.Tycoon
 
         public override string Id => "8.4";
         public override string Default => "pass";
-        int Stake => Price(RivalNumbers.Stake);
+        /// Son oyunun durağı (#743): kumarhanede 42. gecenin iddiası iki katıdır.
+        bool Big => EventCalendar.IsBigBet(G.Night, G.Venue?.tier ?? 0);
+        int Stake => Price(RivalNumbers.Stake) * (Big ? 2 : 1);
+        public const string BigIntro = "The whole city watches this week. Double the usual money says I earn more than you.";
+        public override string Intro(int times) => Big ? BigIntro : base.Intro(times);
         Speaker Boss => BossOf(rival);
         public static Speaker BossOf(District d) => d switch { District.Harbor => Speaker.HarbourBoss, District.Market => Speaker.VelvetBoss, _ => Speaker.PalaceBoss };
 

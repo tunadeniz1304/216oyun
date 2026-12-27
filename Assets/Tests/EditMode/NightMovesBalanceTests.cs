@@ -176,12 +176,12 @@ namespace Casino.Tests
             Assert.AreEqual(.6f, g.Value(Mod.DrinkIncome), .001f);
             g.SkipNight(); g.NextDay();
 
-            // 2. gece: yarı etki, konfor kesirli değil 0
-            Assert.AreEqual(PosterNumbers.Half, poster.Strength(Poster.Two));
+            // 2. gece: çeyrek etki, konfor kesirli değil 0
+            Assert.AreEqual(PosterNumbers.Quarter, poster.Strength(Poster.Two));
             Assert.IsNull(poster.WhyNot(Poster.Two));
             Assert.IsTrue(poster.Pick(Poster.Two));
             Assert.AreEqual(baseComfort, g.Value(Mod.Comfort), .001f);
-            Assert.AreEqual(.8f, g.Value(Mod.DrinkIncome), .001f);
+            Assert.AreEqual(.9f, g.Value(Mod.DrinkIncome), .001f);
             StringAssert.DoesNotContain("Comfort", poster.Tags(Poster.Two));
             g.SkipNight(); g.NextDay();
 
