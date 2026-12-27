@@ -551,7 +551,7 @@ namespace Casino.Tycoon
             for (float v = -4.2f; v > -46; v -= 1.35f) Tree(-2.95f, v, .8f);
             for (int i = 0; i < 26; i++)
             {
-                float v = -4.5f - i * 1.5f + R(-.4f, .4f), u = Beach(v) - R(.9f, 1.7f); Color c = i % 3 == 0 ? Hex(0x5C8FB0) : i % 3 == 1 ? Hex(0xF3F6F8) : Hex(0xC98A90);
+                float v = -4.5f - i * 1.5f + R(-.4f, .4f), u = Mathf.Max(-2.35f, Beach(v) - R(.9f, 1.7f)); Color c = i % 3 == 0 ? Hex(0x5C8FB0) : i % 3 == 1 ? Hex(0xF3F6F8) : Hex(0xC98A90);
                 Put(u, v, p => { var a = At(u, v); Dot(p, Shade, a + new Vector2(4, 2), 5.5f); Dot(p, c, a + new Vector2(0, -6), 6.5f); Dot(p, Hex(0xFFFFFF, .55f), a + new Vector2(0, -6), 2); });
             }
         }
