@@ -195,7 +195,7 @@ namespace Casino.Tycoon
             for (int i = 0; i < n; i++) if (cut[i]) bad += i < points.Count ? points[i].weight : .12f;
             return bad;
         }
-        const float Far = 12;
+        const float Far = 20;
 
         /// Çarpışması olmayan sabit parçaların (duvar, kapı, tabela, direk, palmiye) denenen açılarda masanın önüne düşebilecek üçgenleri.
         static Vector3[] Fixed(Vector3 at, float yaw)
