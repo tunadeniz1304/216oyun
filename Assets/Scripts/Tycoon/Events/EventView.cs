@@ -243,7 +243,7 @@ namespace Casino.Tycoon
             }
             parent.Add(button);
 
-            button.Add(Hud.Text(number <= 4 ? number.ToString() : "", "ev-key")); // klavyede yalnız 1-4
+            button.Add(Hud.Text(number <= 5 ? number.ToString() : "", "ev-key")); // klavyede yalnız 1-5
             var center = TycoonHud.Box("ev-center", button);
             var heading = TycoonHud.Box("ev-heading", center);
             heading.Add(Hud.Text(c.label, "ev-choice-text"));
@@ -273,7 +273,7 @@ namespace Casino.Tycoon
             if (c.chance is float chance) Ring(button, chance);
         }
 
-        /// 1-4 seçer, Enter devam eder.
+        /// 1-5 seçer, Enter devam eder.
         void Keys()
         {
             var kb = Keyboard.current;
@@ -287,7 +287,7 @@ namespace Casino.Tycoon
             }
 
             if (!MayAnswer(shownAt, Time.unscaledTime)) return;
-            var digits = new[] { kb.digit1Key, kb.digit2Key, kb.digit3Key, kb.digit4Key };
+            var digits = new[] { kb.digit1Key, kb.digit2Key, kb.digit3Key, kb.digit4Key, kb.digit5Key };
             for (int i = 0; i < digits.Length && i < open.choices.Count; i++)
             {
                 if (!digits[i].wasPressedThisFrame) continue;
