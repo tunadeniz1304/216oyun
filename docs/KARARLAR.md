@@ -212,6 +212,8 @@ Sayılar öneridir, oynadıkça değişebilir.
 - **Küçük bayram:** müşteri x1,4, prim gecelik maaşın dörtte biri. Büyük bayram (30 ve 60) aynı kaldı.
 - **Dar kasada jackpot 2,5 kat sık çıkar.** 6.4 kartı oyunların en çok %9'unda geliyordu.
 - **Quiet street** gecelik ısıyı %30 yerine %20 azaltır: kolay oyunda son gecelerde de dikkat gerekir.
+- **Aynı afiş üst üste ikinci gece** etkisinin yarısını değil dörtte birini verir. Üçüncü gece eskisi gibi asılamaz.
+- **Sahildeki rakip birinciliği savunur:** oyuncu kumarhaneye geçince ilk 7 gece kazancı x1,6. Haftalık başlangıcı da yaklaşık $34.000'den $50.000'e çıktı. Yarış iki gecede bitmiyor.
 
 ## Isı, taşınma ve olay bedelleri (#742)
 Sayılar öneridir, oynadıkça değişebilir.
