@@ -12,9 +12,9 @@ namespace Casino.Tests
         [TearDown] public void TearDown() { Game.Close(); Sim.Hold = false; }
 
         [Test]
-        public void All_33_3D_icons_load_as_transparent_textures()
+        public void All_48_3D_icons_load_as_transparent_textures()
         {
-            Assert.AreEqual(33, Icon.Set3D.Count);
+            Assert.AreEqual(48, Icon.Set3D.Count);
             foreach (var ico in Icon.Set3D)
             {
                 Assert.IsTrue(Icon.Is3D(ico), ico.ToString());
@@ -38,7 +38,7 @@ namespace Casino.Tests
                 Ico.Sample, Ico.Clear, Ico.Check, Ico.Next, Ico.Out, Ico.Seat, Ico.Box
             };
             Assert.AreEqual(25, line.Length);
-            Assert.AreEqual(33 + 25, Enum.GetValues(typeof(Ico)).Length);
+            Assert.AreEqual(48 + 25, Enum.GetValues(typeof(Ico)).Length);
             foreach (var ico in line)
             {
                 Assert.IsFalse(Icon.Is3D(ico), ico.ToString());
