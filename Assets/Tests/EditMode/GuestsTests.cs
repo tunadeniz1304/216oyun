@@ -80,7 +80,7 @@ namespace Casino.Tests
         [Test] public void Gamblers_are_never_scared_off()
         {
             var g = Hall(3, "barbut", 1); for (int n = 0; n < 5; n++) { if (n > 0) g.NextDay(); g.SkipNight(); }
-            Assert.AreEqual(1, g.Value(Guests.PullOf(GuestType.Gambler))); Assert.Less(g.Value(Guests.PullOf(GuestType.Tourist)), .4f); Assert.Less(g.Value(Mod.Demand), 1);
+            Assert.AreEqual(1 + GuestTuning.CallPerGame, g.Value(Guests.PullOf(GuestType.Gambler)), .001f); Assert.Less(g.Value(Guests.PullOf(GuestType.Tourist)), .4f); Assert.Less(g.Value(Mod.Demand), 1);
         }
 
         [Test] public void Happy_shopkeepers_bring_friends_the_next_night()
@@ -91,7 +91,39 @@ namespace Casino.Tests
 
         [Test] public void Friends_do_not_pile_up()
         {
-            var g = Hall(3, "hilo", 1); for (int n = 0; n < 10; n++) { if (n > 0) g.NextDay(); g.SkipNight(); Assert.LessOrEqual(Memory(g).friends, 1); Assert.LessOrEqual(g.Value(Guests.PullOf(GuestType.Local)), 2); }
+            var g = Hall(3, "hilo", 1); for (int n = 0; n < 10; n++) { if (n > 0) g.NextDay(); g.SkipNight(); Assert.LessOrEqual(Memory(g).friends, 1); Assert.LessOrEqual(g.Value(Guests.PullOf(GuestType.Local)), 2 * (1 + GuestTuning.CallPerGame) + .001f); }
+        }
+
+        // ---------- açık oyunlar çağırır (#893) ----------
+        static float Call(Game g, GuestType t) => g.Value(Guests.PullOf(t));
+
+        [Test] public void Each_open_kind_of_game_calls_the_guests_who_like_it()
+        {
+            var g = Hall(3, "roulette", 0); const float one = GuestTuning.CallPerGame;
+            Assert.AreEqual(1 + one, Call(g, GuestType.Tourist), .001f); Assert.AreEqual(1, Call(g, GuestType.Local)); Assert.AreEqual(1, Call(g, GuestType.Gambler));
+            Put(g, "roulette"); Assert.AreEqual(1 + one, Call(g, GuestType.Tourist), .001f, "aynı türden ikinci masa saymaz");
+            Put(g, "blackjack"); Assert.AreEqual(1 + 2 * one, Call(g, GuestType.Tourist), .001f); Assert.LessOrEqual(Call(g, GuestType.Tourist), 1 + GuestTuning.CallMost);
+            Assert.AreEqual(1, Call(g, GuestType.Cheat)); Assert.AreEqual(1, Call(g, GuestType.Undercover));
+            Assert.AreEqual(1, g.Value(Mod.Demand), .001f, "toplam müşteri artmaz");
+        }
+
+        [Test] public void A_closed_table_calls_nobody()
+        {
+            var closed = new Shut(); var g = Hall(3, "roulette", 0, closed); Assert.Greater(Call(g, GuestType.Tourist), 1);
+            closed.on = true; Assert.AreEqual(1, Call(g, GuestType.Tourist));
+        }
+        class Shut : GameSystem { public bool on; public override string OutOfUse(ItemData d) => on ? "test" : null; }
+
+        [Test] public void The_report_says_once_who_came_for_the_game()
+        {
+            var g = Hall(3, "roulette", 0); Put(g, "roulette"); int said = 0;
+            for (int n = 0; n < 6; n++)
+            {
+                if (n > 0) g.NextDay(); g.Set(Stat.Reputation, 60, "test"); g.SkipNight();
+                int tonight = g.Report.good.Count(x => x.Contains(" came for ")); Assert.LessOrEqual(tonight, 1); said += tonight;
+                if (tonight > 0) CollectionAssert.Contains(g.Report.good, "Tourists came for the wheel.");
+            }
+            Assert.AreEqual(1, said);
         }
 
         /// Masalarda yer yok: kimse oynamaz, cüzdana yalnız test dokunur.
