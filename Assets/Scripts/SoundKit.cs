@@ -51,33 +51,79 @@ namespace Casino
             return this;
         }
 
-        /// Anlaşılmayan konuşma: her ses kendi perdesinde hece hece konuşur, arada susar. loop: sonu başına bağlanır.
-        public Synth Babble(int voices, float loud, bool loop = false)
+        /// Tek kutuplu yumuşak alçak-geçiren süzgeç. loop: iki geçişli sarma, baş-son tıklaması olmaz.
+        public Synth LowPass(float hz, bool loop = false)
         {
             int n = d.Length;
+            float a = 1 - (float)Math.Exp(-2 * Math.PI * Math.Max(20, hz) / Hz), y = 0;
+            int passes = loop ? 2 : 1;
+            for (int p = 0; p < passes; p++)
+                for (int i = 0; i < n; i++)
+                {
+                    y += a * (d[i] - y);
+                    if (p == passes - 1) d[i] = y;
+                }
+            return this;
+        }
+
+        /// Sıcak salon havası/uğultu yatağı: iki katlı alçak-geçirilmiş yumuşak gürültü. loop: dikişsiz.
+        public Synth Air(float hz, float loud, bool loop = false)
+        {
+            int n = d.Length;
+            var noise = new float[n];
+            for (int i = 0; i < n; i++) noise[i] = Roll(-1, 1);
+            float a = 1 - (float)Math.Exp(-2 * Math.PI * Math.Max(20, hz) / Hz), y1 = 0, y2 = 0;
+            int passes = loop ? 2 : 1;
+            for (int p = 0; p < passes; p++)
+                for (int i = 0; i < n; i++)
+                {
+                    y1 += a * (noise[i] - y1);
+                    y2 += a * (y1 - y2);
+                    if (p == passes - 1) d[i] += y2 * loud * 4f;
+                }
+            return this;
+        }
+
+        /// Anlaşılmayan konuşma: sıcak ses kaynağı, nefes hışırtısı, yumuşak perde kayması ve doğal aralar. loop: sonu başına bağlanır.
+        public Synth Babble(int voices, float loud, bool loop = false)
+        {
+            int n = d.Length, fade = loop ? (int)(.06f * Hz) : 0, total = n + fade;
+            var buf = new float[total];
             for (int v = 0; v < voices; v++)
             {
-                float pitch = Roll(0, 1) < .5f ? Roll(95, 140) : Roll(165, 235), own = loud * Roll(.5f, 1), turn = 0;
-                float l1 = 0, b1 = 0, l2 = 0, b2 = 0;
-                int i = 0, start = loop ? (int)Roll(0, n) : 0;
-                while (i < n)
+                float pitch = Roll(0, 1) < .5f ? Roll(92, 138) : Roll(160, 232), own = loud * Roll(.5f, 1);
+                float l1 = 0, b1 = 0, l2 = 0, b2 = 0, warm = 0, breath = 0, turn = 0;
+                int i = 0;
+                while (i < total)
                 {
                     bool quiet = Roll(0, 1) < .22f;
-                    int len = Math.Min(n - i, (int)(Roll(quiet ? .18f : .09f, quiet ? .7f : .24f) * Hz));
-                    float f1 = 2 * (float)Math.Sin(Math.PI * Roll(300, 780) / Hz), f2 = 2 * (float)Math.Sin(Math.PI * Roll(950, 2100) / Hz), step = pitch * Roll(.88f, 1.16f) / Hz, up = quiet ? 0 : own * Roll(.6f, 1);
+                    int len = Math.Min(total - i, (int)(Roll(quiet ? .16f : .08f, quiet ? .6f : .23f) * Hz));
+                    float f1 = 2 * (float)Math.Sin(Math.PI * Roll(280, 760) / Hz), f2 = 2 * (float)Math.Sin(Math.PI * Roll(950, 2150) / Hz);
+                    float f0 = pitch * (quiet ? 1 : Roll(.9f, 1.1f)), glide = quiet ? 0 : Roll(-.06f, .06f) * pitch;
+                    float up = quiet ? own * Roll(.06f, .12f) : own * Roll(.6f, 1), breathAmt = quiet ? Roll(.4f, .65f) : Roll(.12f, .24f);
                     for (int k = 0; k < len; k++, i++)
                     {
-                        turn += step;
+                        float u = k / (float)len;
+                        turn += (f0 + glide * u) / Hz; // hece içi yumuşak perde kayması
                         if (turn >= 1) turn -= 1;
-                        float source = (1 - 2 * turn) * .8f + Roll(-.25f, .25f);
-                        l1 += f1 * b1; b1 += f1 * (source - l1 - .16f * b1);
-                        l2 += f2 * b2; b2 += f2 * (source - l2 - .14f * b2);
-                        float hill = (float)Math.Sin(Math.PI * k / len);
-                        int at = start + i;
-                        d[at >= n ? at - n : at] += (b1 * .7f + b2 * .3f) * up * hill;
+                        float raw = (1 - 2 * turn) * .8f;
+                        warm += .16f * (raw - warm); // alçak-geçirilmiş sıcak ses kaynağı
+                        breath += .35f * (Roll(-1, 1) - breath); // doğal nefes hışırtısı
+                        float source = warm * .85f + breath * breathAmt;
+                        l1 += f1 * b1; b1 += f1 * (source - l1 - .26f * b1);
+                        l2 += f2 * b2; b2 += f2 * (source - l2 - .24f * b2);
+                        float hill = (float)Math.Sin(Math.PI * u);
+                        buf[i] += (b1 * .72f + b2 * .28f) * up * hill;
                     }
                 }
             }
+            if (loop) // kuyruğu başa çapraz geçir: dikişsiz döngü
+                for (int i = 0; i < fade; i++)
+                {
+                    float w = .5f - .5f * (float)Math.Cos(Math.PI * i / fade);
+                    buf[i] = buf[n + i] * (1 - w) + buf[i] * w;
+                }
+            for (int i = 0; i < n; i++) d[i] += buf[i];
             return this;
         }
 
@@ -143,11 +189,22 @@ namespace Casino
                     }
                 return s.Done(.34f);
             }),
-            ("wheel", () => // rulet topu: kenarda döner, yavaşlar, iki kez sekip göze düşer (RouletteBall'ın süresi)
+            ("wheel", () => // rulet topu: ahşap kanalda yuvarlanma, fildişi çıtlar ve tok hazne düşüşü (RouletteBall'ın süresi)
             {
-                var s = new Synth(2.95f).Hiss(0, 2.05f, 1500, 620, .3f, .5f, .05f, .5f);
-                for (float t = 0, gap = .055f; t < 1.95f; t += gap, gap *= 1.075f) s.Tone(t, .022f, 1750, 1500, .34f, 230);
-                foreach (var (t, loud) in new[] { (1.99f, 1f), (2.36f, .75f), (2.72f, .55f) }) s.Tone(t, .05f, 1950, 1700, loud, 120).Hiss(t, .015f, 5000, 4400, .4f * loud, 240).Tone(t, .08f, 640, 470, .6f * loud, 60);
+                var s = new Synth(2.95f);
+                s.Hiss(0, 2.02f, 170, 110, .45f, .6f, .08f, 1.15f)
+                 .Hiss(0, 2.0f, 620, 420, .22f, .8f, .1f, .95f);
+                for (float t = 0, gap = .055f; t < 1.95f; t += gap, gap *= 1.075f)
+                {
+                    float f = s.Roll(1850, 2050);
+                    s.Tone(t, .024f, f, f * .86f, .34f, 190, Synth.Wave.Sine, .001f).Hiss(t, .01f, 3600, 2900, .13f, 220);
+                }
+                foreach (var (t, loud) in new[] { (1.99f, 1f), (2.36f, .75f), (2.72f, .55f) })
+                    s.Tone(t, .05f, 1950, 1720, .55f * loud, 115, Synth.Wave.Sine, .001f)
+                     .Hiss(t, .015f, 4800, 3900, .25f * loud, 220)
+                     .Tone(t, .12f, 560, 360, .6f * loud, 50, Synth.Wave.Sine, .003f)
+                     .Tone(t, .14f, 230, 150, .5f * loud, 42, Synth.Wave.Sine, .004f)
+                     .Hiss(t, .05f, 900, 600, .2f * loud, 80);
                 return s.Done(.26f);
             }),
             ("clack", () => // çarkıfeleğin dili: çivilere vurur, çark yavaşladıkça seyrelir (FortuneWheel'in dönüşü)
@@ -161,19 +218,45 @@ namespace Casino
                 }
                 return s.Tone(turn, .09f, 520, 400, 1, 48).Hiss(turn, .02f, 2600, 2000, .6f, 160).Done(.28f);
             }),
-            ("slot", () => // dönen makaralar ve üç duruş
+            ("slot", () => // mekanik makara tıkırtıları, yumuşak zil tonları ve üç tok duruş
             {
                 var s = new Synth(.88f);
-                for (int i = 0; i < 17; i++) s.Tone(i / 26f, .02f, 1300, 1200, .3f, 200, Synth.Wave.Square);
-                for (int i = 0; i < 4; i++) s.Tone(i * .1f, .1f, major[i], major[i], .28f, 18, Synth.Wave.Square);
-                foreach (float t in new[] { .46f, .6f, .74f }) s.Tone(t, .08f, 210, 150, 1, 55).Hiss(t, .02f, 2500, 2000, .5f, 150);
+                for (int i = 0; i < 17; i++)
+                {
+                    float t = i / 26f, f = s.Roll(780, 980);
+                    s.Tone(t, .022f, f, f * .82f, .28f, 170, Synth.Wave.Sine, .002f).Hiss(t, .012f, 2600, 2000, .16f, 190);
+                }
+                for (int i = 0; i < 4; i++)
+                {
+                    float f = major[i];
+                    s.Tone(i * .1f, .22f, f, f, .24f, 9, Synth.Wave.Sine, .01f)
+                     .Tone(i * .1f, .16f, f * 2, f * 2, .08f, 14, Synth.Wave.Sine, .012f);
+                }
+                foreach (float t in new[] { .46f, .6f, .74f })
+                    s.Tone(t, .09f, 210, 150, .95f, 48, Synth.Wave.Sine, .003f).Hiss(t, .025f, 1500, 1000, .3f, 140);
                 return s.Done(.28f);
             }),
-            ("beep", () => new Synth(.3f).Tone(0, .08f, 988, 988, .6f, 12, Synth.Wave.Square).Tone(.11f, .14f, 1319, 1319, .6f, 14, Synth.Wave.Square).Done(.16f)),
+            ("beep", () => // yumuşak CRT/arcade tonu: sinüs, hafif 3. harmonik ve ufak tuş tıkı
+            {
+                var s = new Synth(.3f)
+                    .Tone(0, .08f, 988, 988, .55f, 13, Synth.Wave.Sine, .004f)
+                    .Tone(0, .08f, 2964, 2964, .09f, 18, Synth.Wave.Sine, .004f)
+                    .Tone(.11f, .14f, 1319, 1319, .55f, 14, Synth.Wave.Sine, .004f)
+                    .Tone(.11f, .14f, 3957, 3957, .08f, 16, Synth.Wave.Sine, .004f)
+                    .Hiss(0, .012f, 2800, 2200, .22f, 190).Tone(0, .012f, 520, 380, .3f, 170);
+                return s.Done(.16f);
+            }),
             ("mine", () => // mayın kutusu açılır: kısa tahta tıkırtısı ve kilit sesi
                 new Synth(.24f).Tone(0, .06f, 540, 290, .85f, 75).Hiss(0, .022f, 2400, 1500, .7f, 160)
                     .Tone(.09f, .07f, 680, 380, .65f, 70).Hiss(.09f, .02f, 2900, 1900, .55f, 170).Done(.22f)),
-            ("rocket", () => new Synth(.85f).Hiss(0, .8f, 400, 3400, .9f, 1.2f, .16f).Tone(0, .7f, 180, 760, .3f, 2, Synth.Wave.Saw, .08f).Done(.24f)),
+            ("rocket", () => // süzülmüş itki uğultusu ve yumuşak yükselen ton
+            {
+                var s = new Synth(.85f)
+                    .Hiss(0, .78f, 240, 1500, .7f, 1.8f, .12f, .85f)
+                    .Hiss(0, .72f, 110, 320, .5f, 2.2f, .12f, 1.1f);
+                for (int h = 1; h <= 3; h++) s.Tone(.04f, .62f, 150 * h, 560 * h, .3f / (h * h + .4f), 2.6f, Synth.Wave.Sine, .12f);
+                return s.Done(.24f);
+            }),
             ("jackpot", () => // zil, yükselen ezgi, dökülen paralar
             {
                 var s = new Synth(2.9f);
@@ -183,11 +266,30 @@ namespace Casino
                 foreach (float f in new[] { 1047f, 1319, 1568 }) s.Tone(1.9f, .95f, f, f, .5f, 4);
                 return s.Done(.5f);
             }),
-            ("glass", () => new Synth(.4f).Tone(0, .35f, 3136, 3136, .6f, 14).Tone(0, .3f, 4820, 4820, .35f, 20).Tone(.01f, .2f, 6900, 6900, .1f, 30).Done(.18f)),
+            ("glass", () => // ufak cam dokunuşu tıkı, harmonik dışı cam tınısı ve çok hafif ahşap tezgâh oturuşu
+            {
+                var s = new Synth(.4f)
+                    .Hiss(0, .014f, 3400, 2600, .32f, 190).Tone(0, .02f, 420, 300, .24f, 120)
+                    .Tone(0, .35f, 3136, 3136, .6f, 14).Tone(0, .3f, 4820, 4820, .35f, 20).Tone(.01f, .2f, 6900, 6900, .1f, 30)
+                    .Tone(.002f, .32f, 3710, 3680, .22f, 17).Tone(.004f, .26f, 5730, 5760, .12f, 24).Tone(.008f, .18f, 8230, 8190, .05f, 36)
+                    .Tone(.015f, .11f, 150, 96, .45f, 38, Synth.Wave.Sine, .004f).Hiss(.015f, .06f, 420, 260, .16f, 60, .008f);
+                return s.Done(.18f);
+            }),
 
             // ---------- kapı ve kasa ----------
-            ("entry", () => // mandal, gıcırtı, küçük çan
-                new Synth(.65f).Hiss(0, .02f, 2800, 2200, .7f, 150).Tone(0, .04f, 340, 260, .6f, 90).Tone(.05f, .26f, 300, 420, .16f, 5, Synth.Wave.Saw, .03f).Tone(.2f, .42f, 1568, 1568, .45f, 9).Tone(.2f, .3f, 4328, 4328, .12f, 16).Done(.2f)),
+            ("entry", () => // mandal, süzülmüş ahşap kapı sesi ve zengin pirinç kapı çanı
+            {
+                var s = new Synth(.65f)
+                    .Hiss(0, .02f, 2800, 2200, .35f, 150).Tone(0, .035f, 340, 250, .35f, 90, Synth.Wave.Sine, .003f)
+                    .Hiss(.05f, .27f, 260, 430, .34f, 4.5f, .04f, .75f).Tone(.05f, .25f, 190, 255, .16f, 6, Synth.Wave.Sine, .05f).Hiss(.1f, .2f, 520, 640, .12f, 7, .05f, .9f)
+                    .Tone(.2f, .42f, 1568, 1568, .45f, 8.5f, Synth.Wave.Sine, .003f)
+                    .Tone(.2f, .34f, 3136, 3136, .22f, 12, Synth.Wave.Sine, .003f)
+                    .Tone(.2f, .3f, 4328, 4300, .12f, 15, Synth.Wave.Sine, .003f)
+                    .Tone(.2f, .24f, 5960, 6000, .06f, 19, Synth.Wave.Sine, .003f)
+                    .Tone(.2f, .2f, 1745, 1745, .1f, 20, Synth.Wave.Sine, .003f)
+                    .Hiss(.2f, .02f, 4200, 3400, .2f, 160);
+                return s.Done(.2f);
+            }),
             ("cash", () => // çekmece ve yazar kasa zili
             {
                 var s = new Synth(.9f).Hiss(0, .05f, 1800, 3000, .9f, 45).Hiss(.07f, .04f, 2600, 1800, .7f, 60).Tone(.12f, .1f, 170, 110, .9f, 38);
@@ -205,7 +307,9 @@ namespace Casino
                 return s.Done(.5f);
             }),
             ("hiccup", () => new Synth(.75f).Tone(0, .1f, 260, 640, .9f, 12, Synth.Wave.Saw, .012f).Tone(.34f, .08f, 300, 720, .7f, 16, Synth.Wave.Saw, .01f).Tone(.52f, .2f, 2900, 2900, .2f, 20).Done(.28f)),
-            ("queue", () => new Synth(1.1f, 9).Babble(6, .8f).Hiss(.05f, .12f, 500, 420, .5f, 12, .02f).Done(.34f)),
+            ("queue", () => // sırada bekleyen kalabalığın fısıltılı uğultusu
+                new Synth(1.1f, 9).Babble(6, .8f).Hiss(.05f, .12f, 500, 420, .5f, 12, .02f)
+                    .Hiss(.02f, .9f, 3000, 3600, .45f, .5f, .1f, .85f).Done(.34f)),
             ("litter", () => // yuvarlanan şişe
             {
                 var s = new Synth(.95f);
@@ -316,12 +420,32 @@ namespace Casino
             }),
 
             // ---------- insanların hareketleri (PeopleSounds): kısa ve yumuşak ----------
-            ("sit", () => // minder çöker, sandalye hafif esner
-                new Synth(.3f).Hiss(0, .14f, 420, 260, .8f, 20, .005f).Tone(.01f, .1f, 125, 80, .8f, 36).Tone(.09f, .15f, 300, 345, .05f, 9, Synth.Wave.Saw, .02f).Done(.2f)),
-            ("stand", () => // sandalye ayağı yerde sürtünür
-                new Synth(.34f).Hiss(0, .22f, 850, 1250, .7f, 8, .02f, .4f).Tone(.02f, .15f, 185, 235, .16f, 9, Synth.Wave.Saw, .02f).Tone(.22f, .07f, 150, 105, .5f, 48).Done(.18f)),
-            ("leave", () => // kapı döner, tok kapanır; girişteki çan yok
-                new Synth(.72f).Tone(0, .26f, 420, 285, .16f, 5, Synth.Wave.Saw, .02f).Hiss(0, .36f, 500, 850, .3f, 3, .03f).Tone(.4f, .18f, 125, 68, 1, 26).Hiss(.4f, .05f, 1300, 800, .6f, 75).Hiss(.49f, .02f, 2800, 2400, .45f, 150).Done(.24f)),
+            ("sit", () => // minder çöker, ahşap sandalye hafif esner
+            {
+                var s = new Synth(.3f)
+                    .Hiss(0, .19f, 400, 220, .9f, 8.5f, .006f, .8f)
+                    .Tone(.005f, .19f, 118, 68, .9f, 13, Synth.Wave.Sine, .006f)
+                    .Tone(.015f, .17f, 210, 158, .4f, 15, Synth.Wave.Sine, .012f)
+                    .Hiss(.05f, .23f, 560, 340, .3f, 8, .025f, 1f)
+                    .Tone(.07f, .2f, 260, 330, .08f, 6, Synth.Wave.Sine, .03f);
+                return s.Done(.2f);
+            }),
+            ("stand", () => // ahşap sandalye gıcırdar, minder bırakır
+            {
+                var s = new Synth(.34f)
+                    .Hiss(0, .22f, 720, 1050, .55f, 7.5f, .025f, .55f)
+                    .Tone(.02f, .16f, 175, 228, .22f, 10, Synth.Wave.Sine, .025f)
+                    .Tone(.02f, .13f, 350, 420, .06f, 15, Synth.Wave.Sine, .03f)
+                    .Hiss(.04f, .18f, 340, 520, .16f, 12, .03f, 1f)
+                    .Tone(.22f, .08f, 150, 98, .5f, 42, Synth.Wave.Sine, .004f)
+                    .Hiss(.22f, .03f, 640, 420, .2f, 90);
+                return s.Done(.18f);
+            }),
+            ("leave", () => // ahşap kapı yumuşakça döner, tok kapanır; girişteki çan yok
+                new Synth(.72f).Hiss(0, .3f, 320, 175, .5f, 4.5f, .04f, .7f).Tone(.02f, .26f, 240, 155, .18f, 6, Synth.Wave.Sine, .04f)
+                    .Hiss(.18f, .2f, 480, 700, .2f, 5, .04f, .9f)
+                    .Tone(.4f, .17f, 118, 66, .9f, 24, Synth.Wave.Sine, .004f).Hiss(.4f, .06f, 620, 340, .45f, 60, .004f)
+                    .Hiss(.49f, .02f, 2500, 2100, .25f, 160).Done(.22f)),
             ("cabin", () => // ince kapı ve sürgü
                 new Synth(.42f).Tone(0, .2f, 520, 650, .16f, 6, Synth.Wave.Saw, .01f).Tone(.22f, .08f, 270, 180, .8f, 55).Hiss(.22f, .025f, 2200, 1700, .6f, 130).Hiss(.32f, .015f, 3400, 3000, .8f, 170).Tone(.32f, .03f, 1500, 1350, .3f, 130).Done(.2f)),
             ("flush", () => // kol, boşalan su, son guruldama
@@ -332,13 +456,20 @@ namespace Casino
             }),
             ("tap", () => // lavaboda akan su, kapanınca iki damla
                 new Synth(1.25f).Hiss(0, .85f, 2700, 2300, .7f, .9f, .02f, 1.3f).Tone(.98f, .06f, 900, 1500, .4f, 40).Tone(1.14f, .06f, 800, 1350, .28f, 40).Done(.14f)),
-            ("piano", () => // tek bir yumuşak akor, elle kırılmış gibi arka arkaya. Müzik değil
+            ("piano", () => // tek bir yumuşak akor: keçe çekiç, hafif unison sıcaklığı, doğal sönen harmonikler. Müzik değil
             {
                 var s = new Synth(2.2f);
                 float[] chord = { 130.8f, 196, 246.9f, 329.6f };
                 for (int i = 0; i < chord.Length; i++)
-                    for (int h = 1; h <= 4; h++) s.Tone(i * .045f, 2.2f - i * .045f, chord[i] * h, chord[i] * h, .7f / (h * h), 1.6f + h * .9f, Synth.Wave.Sine, .006f);
-                return s.Hiss(0, .02f, 1200, 800, .12f, 150).Done(.26f);
+                {
+                    float t = i * .042f, len = 2.2f - t, f = chord[i];
+                    foreach (float det in new[] { -.45f, .45f })
+                        for (int h = 1; h <= 5; h++)
+                            s.Tone(t, len, (f + det) * h, (f + det) * h, .32f / (h * h + .2f * h), 1.15f + h * .75f, Synth.Wave.Sine, .008f + h * .002f);
+                    s.Hiss(t, .045f, 520, 240, .32f, 42, .005f, .9f) // keçe çekiç
+                     .Tone(t, .07f, 95, 62, .28f, 45, Synth.Wave.Sine, .004f);
+                }
+                return s.LowPass(3200).Done(.25f);
             }),
             ("mic", () => // parmakla iki dokunuş, sonra nefes
                 new Synth(.8f).Tone(0, .12f, 100, 62, 1, 34).Hiss(0, .02f, 700, 500, .4f, 120).Tone(.2f, .12f, 104, 64, .8f, 34).Hiss(.2f, .02f, 700, 500, .3f, 120).Hiss(.42f, .34f, 1500, 900, .22f, 5, .1f).Done(.22f)),
@@ -350,27 +481,45 @@ namespace Casino
                 for (int i = 0; i < 8; i++) s.Tone(i * .048f, .02f, 2150, 1900, .5f, 190).Hiss(i * .048f, .01f, 4200, 3600, .35f, 260);
                 return s.Tone(.47f, .22f, 910, 900, .6f, 18).Tone(.47f, .16f, 2460, 2450, .3f, 26).Tone(.47f, .05f, 240, 160, .5f, 60).Done(.2f);
             }),
-            ("shaker", () => // buzlu çalkalayıcı
+            ("shaker", () => // buzlu çalkalayıcı: yumuşak sallama ve birbirine değen buzlar
             {
                 var s = new Synth(1.15f);
-                for (int i = 0; i < 9; i++) { float t = i * .118f, f = s.Roll(2500, 3900); s.Hiss(t, .075f, 3300, 4700, i % 2 == 0 ? .8f : .55f, 36, .004f).Tone(t + .012f, .035f, f, f * .95f, .3f, 110); }
-                return s.Done(.17f);
+                for (int i = 0; i < 9; i++)
+                {
+                    float t = Math.Max(0, i * .118f + s.Roll(-.008f, .008f)), f = s.Roll(2400, 3600);
+                    s.Hiss(t, .095f, 2600, 3900, i % 2 == 0 ? .62f : .46f, 30, .014f, .85f)
+                     .Tone(t + .012f, .045f, f, f * .93f, .24f, 95, Synth.Wave.Sine, .006f);
+                }
+                return s.Hiss(.02f, .98f, 1200, 1700, .12f, 1.8f, .12f, 1.1f).Done(.17f);
             }),
             ("tray", () => // tepside birbirine değen bardaklar
                 new Synth(.45f).Tone(0, .07f, 430, 300, .5f, 55).Tone(0, .26f, 2637, 2637, .45f, 19).Tone(.075f, .24f, 3322, 3322, .35f, 21).Tone(.15f, .26f, 2960, 2960, .28f, 21).Done(.16f)),
 
             // ---------- hareketle aynı anda çalanlar (#695) ----------
-            ("pour", () => // bardağa dökülen içki: dolarken perdesi yükselir
+            ("pour", () => // bardağa dökülen içki: yumuşak akan sıvı ve yükselen köpürtü
             {
-                var s = new Synth(.68f).Hiss(0, .6f, 900, 1700, .5f, 1.6f, .04f, .5f);
-                for (int i = 0; i < 11; i++) { float t = i * .05f, f = 420 + i * 48 + s.Roll(-30, 30); s.Tone(t, .055f, f, f * 1.5f, .45f, 30, Synth.Wave.Sine, .008f); }
+                var s = new Synth(.68f)
+                    .Hiss(0, .62f, 720, 1550, .5f, 1.5f, .06f, .75f)
+                    .Hiss(.04f, .5f, 2400, 3200, .14f, 2.2f, .08f, 1f);
+                for (int i = 0; i < 11; i++)
+                {
+                    float t = .02f + i * .052f + s.Roll(-.015f, .015f), f = 380 + i * 46 + s.Roll(-35, 35);
+                    s.Tone(t, .085f, f, f * 1.6f, .34f, 26, Synth.Wave.Sine, .012f);
+                }
                 return s.Done(.17f);
             }),
-            ("tea", () => // demlikten ince belliye çay, tabağa değen bardak
+            ("tea", () => // demlikten ince belliye çay: yumuşak akış ve tabağa değen bardak
             {
-                var s = new Synth(.6f).Hiss(0, .4f, 1500, 2600, .5f, 2.4f, .03f, .5f);
-                for (int i = 0; i < 7; i++) { float t = i * .052f, f = 760 + i * 85 + s.Roll(-40, 40); s.Tone(t, .05f, f, f * 1.4f, .4f, 34, Synth.Wave.Sine, .006f); }
-                return s.Tone(.43f, .15f, 2350, 2350, .6f, 32).Tone(.43f, .08f, 3900, 3900, .25f, 50).Tone(.43f, .04f, 700, 560, .3f, 90).Done(.2f);
+                var s = new Synth(.6f)
+                    .Hiss(0, .41f, 1250, 2450, .5f, 2.3f, .05f, .72f)
+                    .Hiss(.02f, .38f, 600, 900, .16f, 2.6f, .06f, .9f);
+                for (int i = 0; i < 7; i++)
+                {
+                    float t = .015f + i * .052f + s.Roll(-.01f, .01f), f = 720 + i * 82 + s.Roll(-40, 40);
+                    s.Tone(t, .075f, f, f * 1.45f, .3f, 28, Synth.Wave.Sine, .01f);
+                }
+                return s.Tone(.43f, .16f, 2350, 2350, .6f, 30, Synth.Wave.Sine, .002f)
+                    .Tone(.43f, .1f, 3890, 3290, .22f, 46).Tone(.43f, .05f, 700, 560, .3f, 80).Hiss(.43f, .015f, 3600, 3000, .18f, 160).Done(.2f);
             }),
             ("papers", () => // karıştırılan evrak, masada düzeltilir
                 new Synth(.72f).Hiss(0, .2f, 1900, 3600, .7f, 7, .03f, 1f).Hiss(.23f, .17f, 3300, 1800, .6f, 9, .02f, 1f).Tone(.48f, .05f, 380, 250, .5f, 70).Hiss(.48f, .03f, 1800, 1300, .5f, 100).Tone(.59f, .05f, 380, 250, .4f, 70).Done(.18f)),
@@ -402,10 +551,16 @@ namespace Casino
                 for (int i = 0; i < 4; i++) { float f = s.Roll(2500, 3300); s.Tone(i * .055f, .05f, f, f * .94f, .6f, 95).Hiss(i * .055f, .014f, 4200, 3400, .3f, 200); }
                 return s.Hiss(.3f, .07f, 2200, 3600, .6f, 45, .006f).Hiss(.41f, .08f, 2400, 3800, .5f, 42, .006f).Done(.18f);
             }),
-            ("clap", () => // birkaç kişinin seyrek alkışı
+            ("clap", () => // birkaç kişinin seyrek alkışı: birbirini aralayan çift el sesleri
             {
                 var s = new Synth(.95f, 8);
-                for (int i = 0; i < 11; i++) { float f = s.Roll(1100, 1900); s.Hiss(i * .08f + s.Roll(0, .035f), .05f, f, f * .75f, s.Roll(.5f, .9f), 75, .001f, .9f); }
+                for (int i = 0; i < 11; i++)
+                {
+                    float t = i * .08f + s.Roll(0, .035f), f = s.Roll(1050, 1850), l = s.Roll(.5f, .85f);
+                    s.Hiss(t, .07f, f, f * .72f, l, 48, .0012f, .85f)
+                     .Hiss(t + .004f, .05f, f * 1.5f, f * 1.05f, l * .35f, 75, .002f, 1f)
+                     .Tone(t, .04f, 210, 150, l * .28f, 70, Synth.Wave.Sine, .001f);
+                }
                 return s.Done(.2f);
             }),
 
@@ -421,8 +576,38 @@ namespace Casino
             ("cheer", () => new Synth(1.4f, 6).Hiss(0, 1.4f, 800, 1300, .5f, .9f, .3f).Babble(5, .5f).Done(.3f)),
         };
 
-        /// Salonun uğultusu: az kişi ve kalabalık. Dikişsiz döner.
+        /// Salonun uğultusu: sıcak hava yatağı, doğal kalabalık ve çok kısık uzak salon dokunuşları. Dikişsiz döner.
         public const float HumSeconds = 8;
-        public static float[] Hum(bool crowd) => new Synth(HumSeconds, crowd ? 21 : 12).Babble(crowd ? 18 : 4, 1, true).Done(.8f);
+        public static float[] Hum(bool crowd)
+        {
+            var s = new Synth(HumSeconds, crowd ? 21 : 12);
+            s.Air(300, 2.2f, true).Babble(crowd ? 18 : 4, 1, true);
+            var dice = new Random(crowd ? 53 : 29);
+            int touches = crowd ? 8 : 5;
+            for (int i = 0; i < touches; i++)
+            {
+                float t = .3f + (float)dice.NextDouble() * (HumSeconds - 1.1f);
+                if (i % 2 == 0)
+                {
+                    float f = 1900 + (float)dice.NextDouble() * 2200;
+                    s.Tone(t, .34f, f, f, .022f, 9, Synth.Wave.Sine, .004f)
+                     .Tone(t, .22f, f * 1.57f, f * 1.57f, .007f, 14, Synth.Wave.Sine, .004f);
+                }
+                else s.Hiss(t, .3f, 1500, 2300, .03f, 9, .07f, .9f);
+            }
+            return Settle(s.LowPass(2100, true).Done(.8f), .8f);
+        }
+
+        /// DC kaymasını sıfırlar ve tepesini peak değerine oturtur.
+        static float[] Settle(float[] d, float peak)
+        {
+            double mean = 0;
+            for (int i = 0; i < d.Length; i++) mean += d[i];
+            mean /= d.Length;
+            float most = 1e-6f;
+            for (int i = 0; i < d.Length; i++) { d[i] -= (float)mean; most = Math.Max(most, Math.Abs(d[i])); }
+            for (int i = 0; i < d.Length; i++) d[i] *= peak / most;
+            return d;
+        }
     }
 }

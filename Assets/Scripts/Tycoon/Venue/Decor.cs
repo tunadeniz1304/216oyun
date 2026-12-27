@@ -35,7 +35,9 @@ namespace Casino.Tycoon
         public static int FloorPrice(int floor, int tier) => Mathf.RoundToInt(FloorPrices[Mathf.Clamp(floor, 0, FloorPrices.Length - 1)] * VenueNumbers.DecorScaleOf(tier));
         /// Çöp olayının sıklığı: yıkanabilir zemin bunu azaltır (#682).
         public static readonly Mod LitterTimes = new("Litter", 1);
-        const float Piece = 2, Tile = 1.5f, Tiny = .01f;
+        const float Piece = 2, Tiny = .01f;
+        /// Zemin dokusunun bir tekrarı, metre.
+        public const float Tile = 1.5f;
 
         /// İngilizce adlar, Mats.FloorNames sırası.
         static readonly string[] FloorNames = { "Plum carpet", "Red carpet", "Navy carpet", "Green carpet", "Parquet", "Marble", "Tiles", "Old planks", "Dance floor", "Black marble", "Dark parquet", "Casino carpet" };
