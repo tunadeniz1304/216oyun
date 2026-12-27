@@ -24,6 +24,17 @@ namespace Casino.Tycoon
         /// "rival appeal -3": bölünmez boşlukla yazılır, satır sonu etkiyi ortadan ayırmasın.
         protected static string OnRival(string what, float amount) => $"rival\u00A0{what}\u00A0{Signed(amount)}";
         public override bool Prepare() => CanHappen();
+
+        /// Kartı açan patronun mahallesi.
+        protected virtual District Caller => Local;
+        /// İlk cümle rakibin tavrını söyler, son cümle yakında ona geçen krupiyemizi anar (#840). Soğuk rakip her zamanki gibi konuşur.
+        public override string Intro(int times) => Greet(base.Intro(times), times);
+        protected string Greet(string line, int times, bool gossip = true)
+        {
+            if (Rivals?.Of(Caller) is not { } r) return line;
+            string first = EventTexts.Greeting(Caller, r.Feeling, times), name = gossip ? Rivals.Gossip(Caller, times) : null;
+            return (first == null ? "" : first + " ") + line + (name == null ? "" : " " + EventTexts.Gossip(name, times));
+        }
         /// Patronlar kapıya gelmez, arar.
         public override bool Phone => true;
     }
@@ -66,6 +77,7 @@ namespace Casino.Tycoon
             {
                 G.Add(Stat.Heat, RivalNumbers.SabotageHeat, Text.title);
                 Rivals.Hit(Local, RivalNumbers.SabotageReputation, RivalNumbers.SabotageAppeal);
+                Rivals.Remember(Local, false);
             }
             return Outcome.Done;
         }
@@ -86,14 +98,23 @@ namespace Casino.Tycoon
         public override Look MakeFace() => EventFaces.Of(LocalBoss);
 
         public override int Cost(string key) => key == "notice" ? Price(RivalNumbers.Notice) : 0;
+        public override string Fill(string text) => text.Replace("{rival}", Rivals.Name(Local));
+        public override float? Chance(string key) => key == "prove" ? RivalNumbers.ProveChance(G.Get(Stat.Trust)) : null;
+        public override StatChange[] FailEffects(string key) => key == "prove" ? new[] { Change(Stat.Reputation, RivalNumbers.ProveShame) } : None;
 
         public override StatChange[] Effects(string key) => key switch
         {
             "notice" => new[] { Change(Stat.Trust, RivalNumbers.NoticeTrust) },
             "rumour" => new[] { Change(Stat.Reputation, RivalNumbers.RumourShame), Change(Stat.Trust, RivalNumbers.RumourTrust) },
+            "prove" => None,
             _ => new[] { Change(Stat.Trust, RivalNumbers.IgnoreTrust) }
         };
-        public override string Note(string key) => key == "rumour" ? OnRival("reputation", RivalNumbers.RumourReputation) : null;
+        public override string Note(string key) => key switch
+        {
+            "rumour" => OnRival("reputation", RivalNumbers.RumourReputation),
+            "prove" => OnRival("reputation", RivalNumbers.ProveReputation),
+            _ => null
+        };
 
         public override Outcome Choose(string key)
         {
@@ -107,6 +128,16 @@ namespace Casino.Tycoon
                 G.Add(Stat.Reputation, RivalNumbers.RumourShame, Text.title);
                 G.Add(Stat.Trust, RivalNumbers.RumourTrust, Text.title);
                 Rivals.Hit(Local, RivalNumbers.RumourReputation);
+                Rivals.Remember(Local, false);
+            }
+            else if (key == "prove")
+            {
+                if (G.Dice("prove").NextDouble() >= RivalNumbers.ProveChance(G.Get(Stat.Trust)))
+                {
+                    G.Add(Stat.Reputation, RivalNumbers.ProveShame, Text.title);
+                    return Outcome.Failed;
+                }
+                Rivals.Hit(Local, RivalNumbers.ProveReputation);
             }
             else G.Add(Stat.Trust, RivalNumbers.IgnoreTrust, Text.title);
             return Outcome.Done;
@@ -134,7 +165,8 @@ namespace Casino.Tycoon
         {
             var former = Staff?.Data.fired?.FindAll(x => !Staff.All.Any(w => w.name == x.name)
                 && !G.Core.past.Exists(v => v.people.Exists(w => w.name == x.name)));
-            return base.Intro(times) + (RememberedName.Pick(former, times) is { } name ? FiredIntro.Replace("{fired}", name) : "");
+            return RememberedName.Pick(former, times) is { } name
+                ? Greet(Text.Intro(times) + FiredIntro.Replace("{fired}", name), times, false) : base.Intro(times);
         }
 
         public override bool CanHappen() => base.CanHappen() && Best() != null;
@@ -168,8 +200,14 @@ namespace Casino.Tycoon
             {
                 Staff.Remove(who);
                 Rivals.Hit(Local, 0, RivalNumbers.PoachAppeal);
+                Rivals.TakeIn(who);
+                Rivals.Remember(Local, true);
             }
-            else G.Add(Stat.Heat, RivalNumbers.ThreatHeat, Text.title);
+            else
+            {
+                G.Add(Stat.Heat, RivalNumbers.ThreatHeat, Text.title);
+                Rivals.Remember(Local, false);
+            }
             return Outcome.Done;
         }
     }
@@ -185,7 +223,8 @@ namespace Casino.Tycoon
         bool Big => EventCalendar.IsBigBet(G.Night, G.Venue?.tier ?? 0);
         int Stake => Price(RivalNumbers.Stake) * (Big ? 2 : 1);
         public const string BigIntro = "The whole city watches this week. Double the usual money says I earn more than you.";
-        public override string Intro(int times) => Big ? BigIntro : base.Intro(times);
+        public override string Intro(int times) => Big ? Greet(BigIntro, times) : base.Intro(times);
+        protected override District Caller => rival;
         Speaker Boss => BossOf(rival);
         public static Speaker BossOf(District d) => d switch { District.Harbor => Speaker.HarbourBoss, District.Market => Speaker.VelvetBoss, _ => Speaker.PalaceBoss };
 
@@ -211,6 +250,7 @@ namespace Casino.Tycoon
         {
             if (key != "accept") return Outcome.Done;
             Rivals.TakeBet(rival, Stake);
+            Rivals.Remember(rival, true);
             return Outcome.Later;
         }
     }
@@ -235,9 +275,11 @@ namespace Casino.Tycoon
             "No hard feelings, kid, I just pour the drinks. Your people head down to the harbor on their own.",
         };
 
+        /// Çayı da kokteyli de Liman dağıtır.
+        protected override District Caller => District.Harbor;
         public override string Intro(int times) =>
             G.Venue is { tier: > 1 }
-                ? (times <= 0 ? MarketIntros[0] : MarketIntros[1 + (times - 1) % (MarketIntros.Length - 1)])
+                ? Greet(times <= 0 ? MarketIntros[0] : MarketIntros[1 + (times - 1) % (MarketIntros.Length - 1)], times)
                 : base.Intro(times);
 
         public override string Fill(string text) =>
@@ -283,6 +325,7 @@ namespace Casino.Tycoon
         public override int MinTier => 2; // kahvehanenin arka odası bu kalabalığı da ısıyı da kaldırmaz
         public override bool Morning => true;
         public override bool Phone => false; // haberi personel verir
+        public override string Intro(int times) => Text.Intro(times);
 
         public override bool Prepare()
         {
@@ -307,6 +350,7 @@ namespace Casino.Tycoon
 
         public override Outcome Choose(string key)
         {
+            Rivals.Remember(rival, key != "open"); // zor gecesinde müşterisini kapan düşman, kapmayan dosttur
             if (key != "open") return Outcome.Done;
             Rivals.Data.crowdNight = G.Night;
             G.Add(Stat.Heat, RivalNumbers.CrowdHeat, Text.title);

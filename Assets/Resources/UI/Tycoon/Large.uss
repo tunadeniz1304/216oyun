@@ -6,10 +6,11 @@
 .he-large .he-dock-btn .he-badge { margin-left: auto; }
 
 /* üst çubuk: göstergelerin arası daralır, sayılar ve durum yazıları tam kalır (#729) */
-.he-large .he-stat { min-width: 0; padding: 0 6px; }
-.he-large .he-tight .he-topbar { padding-left: 2px; padding-right: 2px; }
-.he-large .he-tight .he-stat { padding: 0 3px; border-right-width: 1px; }
-.he-large .he-tight .he-gauge-ico { display: none; }
+.he-large .he-stat { margin-right: 2px; padding-right: 11px; }
+.he-large .he-tight .he-stat { margin: 0 0 0 7px; padding-right: 7px; }
+.he-large .he-tight .he-gauge-ico { scale: 0.62 0.62; margin-left: -15px; margin-right: -9px; }
+.he-large .he-tight .he-heat { min-width: 80px; }
+.he-large .he-tight .he-state { margin-left: 3px; }
 
 /* pencereler: ekranın tamamına yakınını kullanır, başlık ve alt satır ezilmez, orta bölüm kayar */
 .he-large .panel.he-window { max-width: 97%; max-height: 95%; }

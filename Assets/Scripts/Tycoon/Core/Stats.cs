@@ -30,8 +30,10 @@ namespace Casino.Tycoon
     public static class GaugeInfo
     {
         public static float[] HeatThresholds => RaidRisk.Thresholds;
-        public static readonly float[] JoyThresholds = { NightNumbers.JoyLow, NightNumbers.JoyHigh };
-        public static readonly float[] TrustThresholds = { Tuning.TrustLow, Tuning.TrustHigh };
+        /// Üst çubuktaki beş ısı parçasının bittiği yerler: 30, 60 ve 80 eşikleri parça sınırıdır (#827).
+        public static readonly float[] HeatParts = { 15, PoliceNumbers.RaidWarn, PoliceNumbers.RaidHot, PoliceNumbers.RaidDanger, 100 };
+        /// Parçanın ne kadarı dolu (0-1)?
+        public static float HeatFill(int part, float heat) => UnityEngine.Mathf.InverseLerp(part == 0 ? 0 : HeatParts[part - 1], HeatParts[part], heat);
 
         /// Isı bölgesi: 0 sakin (<30), 1 dikkat (30-59), 2 sıcak (60-79), 3 baskın tehlikesi (80+).
         public static int HeatZone(float heat) =>
@@ -63,14 +65,6 @@ namespace Casino.Tycoon
             0 => "Low",
             2 => "Happy",
             _ => "Okay"
-        };
-
-        /// Güvenin üç parçalı çubuktaki dolu parça sayısı (1-3).
-        public static int TrustSegments(TrustLevel level) => level switch
-        {
-            TrustLevel.Low => 1,
-            TrustLevel.Medium => 2,
-            _ => 3
         };
 
         /// Salonun gerçek misafir kapasitesi: açık masa koltukları (ünlü şarkıcı gecesinde kalabalıkla) + VIP oda koltukları.

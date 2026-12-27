@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -137,10 +138,17 @@ namespace Casino.Tycoon
             hud.Window(Rivals.Name(d), p =>
             {
                 p.AddToClassList("rank-inside");
-                TycoonHud.Box("rank-photo", p).style.backgroundImage = RivalHall.Picture(d, r.guests);
-                p.Add(Hud.Text($"{r.guests} guests last night. Reputation {Mathf.RoundToInt(r.reputation)}.", "rank-note"));
+                TycoonHud.Box("rank-photo", p).style.backgroundImage = RivalHall.Picture(d, r.guests, rivals.DealersAt(d));
+                p.Add(Hud.Text($"{r.guests} guests last night. Reputation {Mathf.RoundToInt(r.reputation)}." + Former(d), "rank-note"));
                 p.Add(Hud.Btn(null, "Back to ranking", () => { hud.CloseWindow(); Open(); }, null, "rank-next"));
             }, "Rivals");
+        }
+
+        /// Bizden giden krupiyeler, en çok iki ad (#840).
+        string Former(District d)
+        {
+            var names = rivals.DealersAt(d).Select(x => x.name).Reverse().Take(2).ToList();
+            return names.Count == 0 ? "" : $" {string.Join(" and ", names)} {(names.Count == 1 ? "deals" : "deal")} here now.";
         }
 
         /// Bu gecelik reklam (#548): bedeli, ısısı ve kaç müşteri getireceği basmadan önce yazar.

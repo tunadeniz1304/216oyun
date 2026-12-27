@@ -48,17 +48,20 @@ namespace Casino.Tycoon
         /// Dolu koltuk: gece gelenlerin yarısı aynı anda içeridedir.
         public static int Inside(int guests, int seats) => Mathf.Min(Mathf.CeilToInt(guests / 2f), seats, MostPeople);
 
-        /// Resim bir kez çekilir, müşteri sayısı değişince yenilenir.
-        public static Texture2D Picture(District d, int guests)
+        /// Bizden giden krupiye bizdeki görünüşüyle durur (#840). Görünüşün rengi de değişmez: PersonCast yüzü ondan seçer.
+        public static Look LookOf(FormerDealer f) => new Worker { role = nameof(Role.Dealer), look = f.look }.MakeLook();
+
+        /// Resim bir kez çekilir, müşteri sayısı ya da eski krupiyelerimiz değişince yenilenir.
+        public static Texture2D Picture(District d, int guests, List<FormerDealer> ours = null)
         {
-            string key = $"{d} {guests}";
+            string key = $"{d} {guests} {string.Join(",", (ours ?? new()).Select(x => x.name))}";
             if (shot && shown == key) return shot;
             if (shot) Object.Destroy(shot);
             shown = key;
-            return shot = Draw(d, guests);
+            return shot = Draw(d, guests, ours ?? new());
         }
 
-        static Texture2D Draw(District d, int guests)
+        static Texture2D Draw(District d, int guests, List<FormerDealer> dealers)
         {
             var (ours, venue, dice) = (World.I, Game.I.Core.venue, Random.state);
             GameObject place = null;
@@ -73,7 +76,7 @@ namespace Casino.Tycoon
                 world.enabled = false; // kendi kaydını yüklemesin
                 world.Show(l, false);
                 foreach (var p in world.items.Values) p.Lamps(true);
-                Fill(world, guests);
+                Fill(world, guests, dealers);
                 place.transform.position = Away;
                 PersonFigure.Upload();
                 return Shoot(l.room);
@@ -87,13 +90,14 @@ namespace Casino.Tycoon
             }
         }
 
-        static void Fill(World world, int guests)
+        static void Fill(World world, int guests, List<FormerDealer> ours)
         {
             var free = new List<Seat>();
+            int next = ours.Count; // en son giden ilk masada
             foreach (var p in world.items.Values)
                 foreach (var s in p.seats)
                 {
-                    if (s.spec.kind == SeatKind.Dealer) Sit(world, s, Role.Dealer, Act.Deal);
+                    if (s.spec.kind == SeatKind.Dealer) Sit(world, s, Role.Dealer, Act.Deal, next > 0 ? LookOf(ours[--next]) : null);
                     else if (s.spec.kind == SeatKind.Cashier) Sit(world, s, Role.Cashier, Act.Tend);
                     else if (s.spec.kind is SeatKind.Table or SeatKind.Slot or SeatKind.Lounge) free.Add(s);
                 }
@@ -106,12 +110,12 @@ namespace Casino.Tycoon
             }
         }
 
-        static void Sit(World world, Seat s, Role role, Act act)
+        static void Sit(World world, Seat s, Role role, Act act, Look? look = null)
         {
             var body = new GameObject(role.ToString()).AddComponent<PersonBody>();
             body.transform.SetParent(world.transform);
             body.transform.SetPositionAndRotation(s.Pos, Quaternion.Euler(0, s.Yaw, 0));
-            body.Init(Look.For(role));
+            body.Init(look ?? Look.For(role));
             (body.seated, body.seatHeight, body.act) = (s.spec.height > .1f, s.Height, act);
             body.PoseAt(Random.value * 6);
             body.enabled = false;

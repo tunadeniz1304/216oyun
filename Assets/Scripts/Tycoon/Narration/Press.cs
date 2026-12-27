@@ -21,7 +21,7 @@ namespace Casino.Tycoon
     /// Başka sistem haberi böyle verir: G.Find<Press>()?.Tell(NewsTexts.Notice). Yazılar NewsTexts içinde.
     public class Press : GameSystem<Press.Save>
     {
-        [Serializable] public class Heard { public string key, venue, rival; }
+        [Serializable] public class Heard { public string key, venue, rival, name; }
         [Serializable] public class Told { public string key; public int times; }
         /// Basılmış gazete. key boş: yok.
         [Serializable] public class Page { public string key, head, text; public int morning; }
@@ -57,12 +57,12 @@ namespace Casino.Tycoon
         public TonightNews Tonight => Data.tonight.night == G.Night ? NewsTexts.TonightOf(Data.tonight.key) : null;
 
         // ---------- haber toplama ----------
-        /// Haber ertesi sabah için sıraya girer. Basılıp basılmayacağına sabah karar verilir. rival: {rival} yerine yazılacak ad.
-        public void Tell(string key, string rival = null)
+        /// Haber ertesi sabah için sıraya girer. Basılıp basılmayacağına sabah karar verilir. rival: {rival}, name: {name} yerine yazılacak ad.
+        public void Tell(string key, string rival = null, string name = null)
         {
             if (NewsTexts.Of(key) is not { } story) { Debug.LogError("Böyle bir haber yok: " + key); return; }
-            if (story.runs.Length == 1 && key is not (NewsTexts.PotFull or NewsTexts.PotFell) && Data.told.Exists(t => t.key == key)) return;
-            if (!Data.heard.Exists(h => h.key == key)) Data.heard.Add(new Heard { key = key, venue = G.Venue?.Shown, rival = rival });
+            if (story.runs.Length == 1 && key is not (NewsTexts.PotFull or NewsTexts.PotFell) && Data.told.Exists(t => t.key == key)) return; // tek yazısı olan haber oyunda bir kere çıkar, ikramiye her seferinde
+            if (!Data.heard.Exists(h => h.key == key)) Data.heard.Add(new Heard { key = key, venue = G.Venue?.Shown, rival = rival, name = name });
         }
 
         public override void NightStart()
@@ -143,7 +143,7 @@ namespace Casino.Tycoon
             var told = Data.told.Find(t => t.key == h.key);
             if (told == null) Data.told.Add(told = new Told { key = h.key });
             string venue = Branding.InText(h.venue ?? G.Venue?.Shown), first = char.ToUpperInvariant(venue[0]) + venue.Substring(1);
-            string Fill(string s) => s.Replace("{venue}", venue).Replace("{Venue}", first).Replace("{rival}", h.rival ?? "");
+            string Fill(string s) => s.Replace("{venue}", venue).Replace("{Venue}", first).Replace("{rival}", h.rival ?? "").Replace("{name}", h.name ?? "");
             var run = story.runs[told.times % story.runs.Length];
             if (Fill(run.head) == Data.page.head) run = story.runs[(told.times + 1) % story.runs.Length]; // aynı manşet üst üste gelmez
             told.times++;

@@ -306,6 +306,8 @@ namespace Casino.Tycoon
                      "Another little story about you is going round. It is one of my better ones."),
                 Opt("notice", "Put a notice in the paper", "Your answer is printed in black and white for the whole town to read."),
                 Opt("rumour", "Start a rumour back", "By noon the town has a new story, and this one is not about you."),
+                Opt("prove", "Prove it", "{rival} has no proof to show. The town laughs at the story.",
+                    fail: "{rival} shows the town your worst table. The story was true."),
                 Opt("ignore", "Ignore it", "You keep quiet. The story keeps walking.")),
             Card("8.3", "Poaching your dealer", Speaker.VelvetBoss,
                 Says("Your {name} has sharp hands, so I offered a better wage at {rival}.",
@@ -436,6 +438,33 @@ namespace Casino.Tycoon
         }
 
         public static EventText Get(string id) => byId.TryGetValue(id, out var e) ? e : throw new KeyNotFoundException(id);
+
+        // ---------- rakip hatırlar (#840) ----------
+        static readonly string[]
+            harborKind = { "You were good to me, kid, and I remember.", "It is always nice to hear your voice, kid." },
+            harborAngry = { "This one is for last time, kid.", "I poured you tea, and you spat in it." },
+            velvetKind = { "I do like you, darling, so I called you first.", "You have been a darling to me lately." },
+            velvetAngry = { "You played dirty with me, darling.", "I know what you did, and I keep a list." },
+            palaceKind = { "You behaved well, and I noticed.", "I speak this politely to very few owners." },
+            palaceAngry = { "I do not forget an insult.", "You made an enemy of a palace." };
+
+        /// Rakibin kartını açan cümle. Soğuk rakipte null: kart her zamanki gibi başlar.
+        public static string Greeting(District d, Feeling f, int times)
+        {
+            if (f == Feeling.Cold) return null;
+            bool kind = f == Feeling.Friendly;
+            var lines = d switch
+            {
+                District.Harbor => kind ? harborKind : harborAngry,
+                District.Market => kind ? velvetKind : velvetAngry,
+                _ => kind ? palaceKind : palaceAngry
+            };
+            return lines[times % lines.Length];
+        }
+
+        /// Rakibe geçen krupiyemizi anan son cümle.
+        public static string Gossip(string dealer, int times) =>
+            times % 2 == 0 ? $"{dealer} deals at my tables now." : $"{dealer} says hello from my best table.";
 
         /// Baskın anında Necmi'nin defterden okuduğu cümleler (#836). key: "kart seçenek"; listede olmayan karar okunmaz.
         public static string Memory(string key) => key switch

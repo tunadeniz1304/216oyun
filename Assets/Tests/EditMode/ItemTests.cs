@@ -38,6 +38,7 @@ namespace Casino.Tests
             ("trophycup", "", "", ""), ("trophywhale", "", "", ""), ("trophykey", "", "", ""), // #421
             ("dancepad", Glow, "", ""), ("dj", Glow, "", ""), ("loca", Cloth, Wood, ""), // #555
             ("badgeboard", "", "", ""), // #672
+            ("memories", "", "", ""), // #824
             ("plinko", Glow, Wood, ""), // #837
         };
 

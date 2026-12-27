@@ -297,7 +297,7 @@ namespace Casino.EditorTools
             }
         }
 
-        static void Clear()
+        internal static void Clear()
         {
             while (Events.Card != null)
             {
@@ -307,14 +307,14 @@ namespace Casino.EditorTools
             }
         }
 
-        static void Close()
+        internal static void Close()
         {
             var x = Root.Q(className: "he-window")?.Q(className: "x");
             if (x != null) Click(x);
         }
 
         static bool Has(string text) => Window != null && Window.Query<Label>().ToList().Any(l => l.text == text);
-        static VisualElement Choice(string text) => Root.Query(className: "ev-choice").ToList().Find(b => b.Q<Label>(className: "ev-choice-text").text.StartsWith(text));
+        internal static VisualElement Choice(string text) => Root.Query(className: "ev-choice").ToList().Find(b => b.Q<Label>(className: "ev-choice-text").text.StartsWith(text));
 
         /// Sol menünün düğmeleri ekranda mı, alt panellerin ve "Open the doors" düğmesinin üstüne biniyor mu?
         static void Menu(string name)
@@ -334,7 +334,7 @@ namespace Casino.EditorTools
         }
 
         /// Kutu ekranda, içindeki yazılar da kutunun içinde mi?
-        static void Fits(VisualElement box, string name)
+        internal static void Fits(VisualElement box, string name)
         {
             if (box == null) { Problems.Add($"{name}: kutu yok"); return; }
             var screen = Root.worldBound;
