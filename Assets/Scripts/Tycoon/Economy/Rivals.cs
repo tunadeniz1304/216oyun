@@ -58,6 +58,9 @@ namespace Casino.Tycoon
         public static readonly int[] Notice = { 70, 325, 1400 };
         /// Karşı söylenti rakibi vurur ama kendi adımızı da kirletir; susmak yalnız güven götürür (#688). Eskiden susmak her bakımdan kötüydü.
         public const float NoticeTrust = 2, RumourTrust = -2, RumourReputation = -6, RumourShame = -4, IgnoreTrust = -5;
+        /// 8.2 "Prove it" (#840, öneri): rakip, bize güvenildiği ölçüde yalancı çıkar. Yalansa onun itibarı, doğruysa bizimki düşer.
+        public static float ProveChance(float trust) => Mathf.Clamp(trust / 100, .2f, .8f);
+        public const float ProveReputation = -8, ProveShame = -6;
         // 8.3 krupiye ayartma
         public const int PoachSkill = 2, PoachLoyalty = 1, ThreatHeat = 8;
         public const float PoachAppeal = 2;
@@ -84,6 +87,21 @@ namespace Casino.Tycoon
         public const float VisitGoodMood = 60;
         /// İyi gecede kuralımızı kopyalama şansı ve rakibin o gece müşteri payının çarpanı.
         public const float CopyChance = .4f, CopyShare = 1.08f;
+
+        // ---------- rakip hatırlar (#840), öneri ----------
+        /// Rakip, bizden giden krupiyenin adını bu kadar gece anar. En çok DealersKept kişi hatırlanır.
+        public const int MentionNights = 14, DealersKept = 5;
+    }
+
+    /// Rakibin bize karşı tavrı: yalnız kartının ilk cümlesinden anlaşılır, sayıları değiştirmez (#840).
+    public enum Feeling { Hostile = -1, Cold = 0, Friendly = 1 }
+
+    /// Bizden ayrılıp rakibin salonunda çalışan krupiye. look: yüzünün tohumu.
+    [Serializable]
+    public class FormerDealer
+    {
+        public string name, rival;
+        public int look, night;
     }
 
     /// Tek rakibin kayıtlı hali.
@@ -98,6 +116,9 @@ namespace Casino.Tycoon
         public int guests;
         /// Son 7 gecenin kazancı.
         public List<int> days = new();
+        /// Son davranışımıza göre tavrı: Feeling (#840). Eski kayıtta soğuk.
+        public int feeling;
+        public Feeling Feeling => (Feeling)Math.Sign(feeling);
         public int Week => days.Sum();
     }
 
@@ -148,6 +169,8 @@ namespace Casino.Tycoon
             public float campaignHeat;
             /// Rakibin kendini savunduğu son gece, 0: yok (#743).
             public int defendUntil;
+            /// Rakiplerde çalışan eski krupiyelerimiz, en eskiden (#840).
+            public List<FormerDealer> dealers = new();
         }
 
         /// Bu gece bütün oyunların kasa payı kaçla çarpılır? Gecenin planı okur (NightShift).
@@ -197,6 +220,7 @@ namespace Casino.Tycoon
             called = 0;
             ForgetCampaign();
             Data.list.Clear();
+            Data.dealers.Clear();
             foreach (var w in RivalInfo.Waiting)
                 Data.list.Add(new RivalState { key = keys[(int)w.district], reputation = RivalNumbers.Reputation[(int)w.district], appeal = RivalNumbers.Appeal[(int)w.district] });
             // harita ilk günden anlamlı görünsün: rakiplerin geçmiş haftası biz yokken işlemiş gibi dolar
@@ -485,6 +509,31 @@ namespace Casino.Tycoon
             r.appeal = Mathf.Clamp(r.appeal + appeal, RivalNumbers.Appeal[i] * RivalNumbers.AppealLeast, RivalNumbers.AppealMost);
         }
 
+        // ---------- rakip hatırlar (#840) ----------
+        /// Son davranış kalır: iyiyse dost, kötüyse düşman. Etkisiz seçimler çağırmaz.
+        public void Remember(District d, bool kind) => Of(d).feeling = (int)(kind ? Feeling.Friendly : Feeling.Hostile);
+
+        /// Kovulan, ayartılan ya da maaşsız kalıp giden krupiye mahallemizdeki rakibin salonunda işe başlar.
+        public void TakeIn(Worker w)
+        {
+            if (w is not { Role: Role.Dealer } || string.IsNullOrEmpty(w.name) || Home is not { } h) return;
+            Data.dealers.RemoveAll(x => x.name == w.name);
+            Data.dealers.Add(new FormerDealer { name = w.name, look = w.look, rival = keys[(int)h], night = G.Night });
+            if (Data.dealers.Count > RivalNumbers.DealersKept) Data.dealers.RemoveAt(0);
+            G.Find<Press>()?.Tell(NewsTexts.Dealer, Name(h), w.name);
+        }
+
+        /// Bu rakipte çalışan eski krupiyelerimiz. Aynı adla yeniden bizde çalışan sayılmaz.
+        public List<FormerDealer> DealersAt(District d) => Data.dealers.FindAll(x => x.rival == keys[(int)d] &&
+            G.Find<Staff>()?.All.Any(w => w.name == x.name) != true && !G.Core.past.Exists(v => v.people.Exists(w => w.name == x.name)));
+
+        /// Rakibin kartında anacağı ad; yakında giden yoksa null.
+        public string Gossip(District d, int times)
+        {
+            var list = DealersAt(d).FindAll(x => G.Night - x.night < RivalNumbers.MentionNights);
+            return list.Count == 0 ? null : list[list.Count - 1 - times % list.Count].name;
+        }
+
         // ---------- haftanın iddiası ----------
         public bool Betting => !string.IsNullOrEmpty(Data.bet.rival) && !Data.bet.over;
         public int BetNightsLeft => Data.bet.last - G.Night + 1;
@@ -535,9 +584,16 @@ namespace Casino.Tycoon
                 m.Row(w.name + " reputation", () => Of(d).reputation.ToString("0"),
                     ("−", () => SetReputation(Of(d), Of(d).reputation - 5)), ("+", () => SetReputation(Of(d), Of(d).reputation + 5)));
                 m.Row(w.name + " week", () => Lang.Money(Of(d).Week), ("−", () => Scale(Of(d), .8f)), ("+", () => Scale(Of(d), 1.25f)));
+                m.Row(w.name + " feels", () => Of(d).Feeling.ToString(), ("Hostile", () => Remember(d, false)), ("Cold", () => Of(d).feeling = 0), ("Friendly", () => Remember(d, true)));
             }
             m.Button("Ranking now", Rank);
             m.Button("Adverts tonight, free", () => Data.campaignNight = G.Night);
+            m.Button("Our dealer moves to the rival", () =>
+            {
+                if (G.Find<Staff>() is not { } staff || staff.All.LastOrDefault(w => w.Role == Role.Dealer) is not { } dealer) return;
+                staff.Remove(dealer);
+                TakeIn(dealer);
+            });
             m.Button("Rival boss tonight", () => { if (!CallBoss() && Hud.I) Hud.I.Toast("No free seat at a table"); });
         }
 

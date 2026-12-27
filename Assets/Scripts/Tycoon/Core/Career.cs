@@ -45,7 +45,7 @@ namespace Casino.Tycoon
             ("7.2", "pay", Trait.Fair), ("7.2", "wait", Trait.Careful), ("7.2", "bouncer", Trait.Bold), ("7.2", "hand", Trait.Bold),
             ("7.3", "accept", Trait.Greedy), ("7.3", "refuse", Trait.Fair),
             ("8.1", "cut", Trait.Generous), ("8.1", "advertise", Trait.Fair), ("8.1", "sabotage", Trait.Greedy),
-            ("8.2", "notice", Trait.Fair), ("8.2", "rumour", Trait.Bold), ("8.2", "ignore", Trait.Careful),
+            ("8.2", "notice", Trait.Fair), ("8.2", "rumour", Trait.Bold), ("8.2", "prove", Trait.Bold), ("8.2", "ignore", Trait.Careful),
             ("8.3", "counter", Trait.Generous), ("8.3", "let", Trait.Careful), ("8.3", "threaten", Trait.Bold),
             ("8.4", "accept", Trait.Bold), ("8.4", "pass", Trait.Careful),
             ("8.5", "treat", Trait.Generous), ("8.5", "ignore", Trait.Careful),
