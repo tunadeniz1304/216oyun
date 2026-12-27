@@ -387,7 +387,7 @@ namespace Casino
                     float zStep = Clamp(poseEz - DealerBodyFront() * poseS - .025f, .03f, .105f);
                     o.z = Lerp(.03f, zStep, kSpin) / poseS;
                     // kolu kısa olan çarka yetişmek için belden de eğilir; bacaklar yerinde kalır
-                    float bend = 11f * Clamp01((.35f - elR.localPosition.magnitude - Palm.magnitude) / .035f) * kSpin;
+                    float bend = 8f * Clamp01((.35f - elR.localPosition.magnitude - Palm.magnitude) / .035f) * kSpin;
                     o.hips = new Vector3(bend, Lerp(0f, -12f, kSpin), 0f);
                     o.legL.x -= bend; o.legR.x -= bend;
                     o.torso = new Vector3(Lerp(8f, 13.5f, kSpin), Lerp(4f, Lerp(-18f, -2f, uTurn), kSpin), 0f);
