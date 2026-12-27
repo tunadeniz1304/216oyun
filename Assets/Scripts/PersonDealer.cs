@@ -98,6 +98,7 @@ namespace Casino
         void HideDealerProps()
         {
             if (dealerDeck && dealerDeck.gameObject.activeSelf) dealerDeck.gameObject.SetActive(false);
+            mixing = false; PlaceHalves();
             if (dealerRake && dealerRake.gameObject.activeSelf) dealerRake.gameObject.SetActive(false);
             if (dealerStick && dealerStick.gameObject.activeSelf) dealerStick.gameObject.SetActive(false);
             stickLive = false;
@@ -110,6 +111,7 @@ namespace Casino
                 dealerDeck.localPosition = deckAt; dealerDeck.localRotation = deckRot;
             }
             else if (dealerDeck && dealerDeck.gameObject.activeSelf) dealerDeck.gameObject.SetActive(false);
+            PlaceHalves();
             if (rakeOn) EnsureRake();
             if (dealerRake && dealerRake.gameObject.activeSelf != rakeOn) dealerRake.gameObject.SetActive(rakeOn);
             if (stickOn)
@@ -259,7 +261,7 @@ namespace Casino
         // ---------- oyuncu yokken ----------
         void IdleDealer(ref Pose o, bool card, bool barbut, ref Vector3 deckAt, ref Quaternion deckRot, ref bool deckOn)
         {
-            EnsureDealerIdle();
+            EnsureDealerIdle(); mixing = false;
             float u = (t + dealerOffset) / dealerPeriod; int slot = FloorToInt(u); float local = (u - slot) * dealerPeriod;
             int which = ((slot + dealerOrder) % 3 + 3) % 3;
             if (!card && which == 2) which = slot & 1;
@@ -526,27 +528,14 @@ namespace Casino
             bool hilo = tableKind == "hilo";
             bool hiloShow = hilo && result && age <= .45f;
             float chipAge = (tableKind == "poker" ? TablePoker.Seconds - TablePoker.Land : tableKind == "blackjack" ? TableCards.Seconds - TableCards.Land : TableThrow.Seconds - TableThrow.Land) + .46f;
-            bool shuffle = !tableBusy && !hiloShow && (!result || age > chipAge);
+            bool shuffle = !tableBusy && !hiloShow && (!result || age > chipAge); if (!shuffle) mixing = false;
             headCap = true; deckOn = true;
             float chestZ = Max(poseEz - .04f * poseTS, .215f);
             float chestRZ = Max(poseEz - .03f * poseTS, .225f);
-            if (shuffle) // el aralarında: göğüs önünde riffle, masaya vurup düzeltme
+            if (shuffle) // el aralarında: önce desteyi düzeltir, masa beklerse karar
             {
-                float p = Repeat(t + seed * 1.7f, 2.6f);
-                float onTable = Bump(p, 1.25f, 1.42f, 1.95f, 2.12f);
-                float riffle = Bump(p, .05f, .2f, 1.0f, 1.15f);
-                float tap = Bump(p, 1.42f, 1.5f, 1.8f, 1.95f);
-                float bounce = tap * Abs(Sin((p - 1.42f) * PI * 4f)) * .030f;
-                float j = riffle * Sin(t * 22f) * .012f;
-                var chestL = P(-.06f + j, chestZ, .050f); var chestR = P(.06f - j, chestRZ, .058f);
-                float arc = Sin(onTable * PI) * .025f;
-                var tableL = P(-.055f, poseEz + .055f * poseTS, .042f + bounce + arc); var tableR = P(.055f, poseEz + .055f * poseTS, .042f + bounce + arc);
-                var l = Vector3.Lerp(chestL, tableL, onTable); var r = Vector3.Lerp(chestR, tableR, onTable);
-                o.z = Lerp(.015f, .03f, onTable) / poseS; o.torso = new Vector3(Lerp(4f, 8f, onTable), 0f, 0f); o.head = new Vector3(Lerp(7f, 4f, onTable), 0f, 0f);
-                Arm(ref o, false, l); Arm(ref o, true, r);
-                askL = HandShape.Pinch; askR = HandShape.Pinch;
-                deckAt = new Vector3((l.x + r.x) * .5f, (l.y + r.y) * .5f + .012f / poseS, (l.z + r.z) * .5f);
-                deckRot = Quaternion.Euler(0f, -6f, riffle * Sin(t * 22f) * 9f);
+                if (!mixing || t < mixAt) mixAt = t;
+                mixing = true; Shuffle(ref o, t - mixAt, chestZ, ref deckAt, ref deckRot);
             }
             else if (hiloShow) // Hi-Lo: açık elle kazanan tarafı gösterir
             {
@@ -569,6 +558,70 @@ namespace Casino
                 askL = HandShape.Flat; askR = HandShape.Pinch;
                 deckAt = hold + new Vector3(.015f / poseS, .012f / poseS, 0f); deckRot = Quaternion.Euler(0f, -8f, 0f);
             }
+        }
+
+        // ---------- karma ----------
+        /// İki elin arası kısadır: krupiye bu sürede desteyi yalnız toplayıp düzeltir (saniye).
+        const float SquareFor = .75f;
+        /// Bir karmanın süresi. Video ağır çekim olduğu için ondan yalnız bölünüş alındı (#771).
+        const float MixFor = 2.6f;
+        /// Karmanın bölümlerinin bittiği paylar, gerçek krupiye videosundan (kare 50-465): desteyi ikiye ayırır (98 kare), köşeleri birbirine akıtır (64),
+        /// iki yarıyı iter (128), köprü kurar (24), köprü akar (72), düzeltir (29).
+        const float MixSplit = .236f, MixRiffle = .39f, MixPush = .699f, MixArch = .757f, MixFall = .93f;
+        float mixAt = -100f; bool mixing; Transform dealerHalf; float packGap, packTilt;
+
+        /// Destenin iki yarısı arasındaki açıklık (metre; testler okur). Bütünken 0.
+        public float PackGap => dealerHalf && dealerHalf.gameObject.activeSelf ? packGap : 0;
+
+        /// Deste masanın üstünde karılır; iki el hep kendi yarısındadır.
+        void Shuffle(ref Pose o, float at, float chestZ, ref Vector3 deckAt, ref Quaternion deckRot)
+        {
+            float gap = 0f, tilt = 0f, up = 0f, grip = 1f;
+            if (at < SquareFor) // desteyi iki kez masaya vurup düzeltir
+            {
+                float k = at / SquareFor; up = Abs(Sin(k * PI * 2f)) * .028f * (1f - k * .4f);
+            }
+            else
+            {
+                float u = Repeat(at - SquareFor, MixFor) / MixFor; float Part(float a, float b) => SmoothStep(0f, 1f, Clamp01((u - a) / (b - a)));
+                float split = Part(0f, MixSplit * .7f), lift = Part(MixSplit * .55f, MixSplit), fall = Clamp01((u - MixSplit) / (MixRiffle - MixSplit));
+                float push = Part(MixRiffle, Lerp(MixRiffle, MixPush, .75f)), arch = Part(MixPush, MixArch), flow = Clamp01((u - MixArch) / (MixFall - MixArch));
+                gap = .036f * split - .008f * Part(MixSplit, MixRiffle) - .028f * push + .023f * arch * (1f - flow); // akarken köşeler üst üste biner; köprüde iç kenarlar çatı gibi buluşur
+                tilt = 16f * lift * (1f - fall) + 20f * arch * (1f - flow);
+                bool runs = fall > 0f && fall < 1f || flow > 0f && flow < 1f;
+                if (runs) tilt += Sin(t * 55f) * 1.6f; // kartlar parmaktan tek tek kaçar
+                up = .010f * lift * (1f - fall) + .024f * arch * (1f - flow);
+                grip = 1f + .25f * (split - push) - .15f * arch * (1f - flow);
+            }
+            float z = Max(poseEz + .055f * poseTS, chestZ), x = .042f * grip + gap;
+            o.z = .03f / poseS; o.torso = new Vector3(7f, 0f, 0f); o.head = new Vector3(5f, 0f, 0f);
+            // deste kenar yastığının üstünde durur, içine gömülmez
+            float rest = Max(.012f, EdgeHeight(tableKind) - .66f) * poseTS + .008f, hand = Max(.045f, rest);
+            Arm(ref o, false, P(-x, z, hand + up * .55f)); Arm(ref o, true, P(x, z, hand + .002f + up * .55f));
+            askL = askR = HandShape.Pinch;
+            packGap = gap; packTilt = tilt;
+            deckAt = P(0f, z, rest + up); deckRot = Quaternion.identity;
+        }
+
+        /// Karılırken deste iki ince yarıdır: sol yarı destenin kendisi, sağ yarı eşi.
+        void PlaceHalves()
+        {
+            bool two = mixing && dealerDeck && dealerDeck.gameObject.activeSelf && (packGap > .0005f || Abs(packTilt) > .05f);
+            if (two && !dealerHalf)
+            {
+                var (m, s) = PersonMesh.Get("dealer deck", DealerDeckMesh);
+                dealerHalf = Mats.Spawn("DeckHalf", m, s, transform).transform;
+            }
+            if (dealerHalf && dealerHalf.gameObject.activeSelf != two) dealerHalf.gameObject.SetActive(two);
+            if (!dealerDeck) return;
+            dealerDeck.localScale = Vector3.one;
+            if (!two) return;
+            // yarılar ayrıkken masaya iner, birleşince üst üstedir; iç kenarları kalkar
+            float apart = Clamp01(packGap / .029f), thick = .0058f * (1f - apart), rise = Sin(packTilt * Deg2Rad) * .029f;
+            var at = dealerDeck.localPosition; float side = packGap / poseS;
+            dealerDeck.localScale = dealerHalf.localScale = new Vector3(1f, .5f, 1f);
+            dealerDeck.localPosition = at + new Vector3(-side, (rise - thick) / poseS, 0f); dealerDeck.localRotation = Quaternion.Euler(0f, 5f * apart, packTilt);
+            dealerHalf.localPosition = at + new Vector3(side, (rise + thick) / poseS, 0f); dealerHalf.localRotation = Quaternion.Euler(0f, -5f * apart, -packTilt);
         }
 
         // ---------- modeller (bir kez üretilir) ----------
