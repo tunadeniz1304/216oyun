@@ -111,7 +111,7 @@ namespace Casino.Tycoon
             int kind = Current.emblem;
             if (kind == 0) return;
             var (mesh, subs) = PersonMesh.Get("badge" + kind, k => Shapes.Badge(k, kind));
-            Mats.Spawn("Badge", mesh, subs, torso);
+            Mats.Spawn("Badge", mesh, subs, torso).transform.localPosition = new Vector3(0, 0, b.ChestShift);
         }
 
         // ---------- akış ----------

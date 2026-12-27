@@ -15,7 +15,7 @@ namespace Casino
         /// Eli, bedenin kendi ölçüsündeki noktaya götürür; yetişemezse o yöne uzatır. Gövdenin son hâli belli olunca çağrılır.
         void Reach(ref Pose o, bool right, Vector3 at, float k)
         {
-            var d = Quaternion.Inverse(Quaternion.Euler(o.hips) * Quaternion.Euler(o.torso)) * (at - new Vector3(0, HipHeight + o.y, o.z)) - (right ? shR : shL).localPosition;
+            var d = Quaternion.Inverse(Quaternion.Euler(o.hips) * Quaternion.Euler(o.torso)) * (at - new Vector3(0, HipHeight + o.y + FigureLift(o), o.z)) - (right ? shR : shL).localPosition;
             float far = Max(.01f, d.magnitude), r = Clamp(far, .06f, UpperArm + ToHand - .004f);
             float bend = PI - Acos(Clamp((UpperArm * UpperArm + ToHand * ToHand - r * r) / (2 * UpperArm * ToHand), -1, 1));
             float ahead = Atan2(ToHand * Sin(bend), UpperArm + ToHand * Cos(bend)), up = Acos(Clamp(-d.y / far, -1, 1));

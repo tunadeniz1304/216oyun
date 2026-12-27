@@ -65,7 +65,8 @@ namespace Casino.Tycoon
             body.Init(Dress);
             body.act = Act.Idle;
             var (mesh, subs) = PersonMesh.Get("headphones", Shapes.Headphones);
-            Mats.Spawn("Headphones", mesh, subs, go.transform.Find("Rig/Hips/Torso/Head"));
+            var phones = Mats.Spawn("Headphones", mesh, subs, go.transform.Find("Rig/Hips/Torso/Head")).transform;
+            if (PersonCast.On) phones.localScale = Vector3.one * .62f; // hazır çizilmiş kişinin başı daha küçük
             DanceMove.Of(body, () => true, p.data.id % 7, true);
             return body;
         }
@@ -74,7 +75,7 @@ namespace Casino.Tycoon
         static Look Dress => new()
         {
             role = Role.Doorman, skin = Pal.Skin3, hair = Pal.Hair1, style = Hair.Short, beard = true,
-            top = Pal.Teal, bottom = Pal.Black, accent = Pal.White, shoe = Pal.White, sleeves = false,
+            top = Pal.Teal, bottom = Pal.Black, accent = Pal.White, shoe = Pal.White, sleeves = false, figure = "dj_baris",
         };
 
         public override void Dev(DevMenu m) => m.Row("DJ and dancers", () => $"{Playing}, {G.Find<RoomVisits>()?.Dancing ?? 0}");

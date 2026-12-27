@@ -31,8 +31,10 @@ namespace Casino
     {
         public Role role; public Pal skin, hair, top, bottom, shoe, accent; public Hair style; public bool jacket, skirt, sleeves, beard, glasses, mustache; public Hat hat;
         public GuestType guest; public Gear gear; public Build build;
+        /// Hazır çizilmiş kişinin adı (PersonCast). Boşsa PersonBody görünüşe uyan birini seçer.
+        public string figure;
         /// Model önbelleğinin anahtarı: görünüşü değiştiren her alan burada olmalı.
-        public string Key => $"{role}|{skin}|{hair}|{style}|{top}|{bottom}|{accent}|{shoe}|{jacket}|{skirt}|{sleeves}|{beard}|{glasses}|{mustache}|{hat}|{guest}|{gear}|{build}";
+        public string Key => $"{role}|{skin}|{hair}|{style}|{top}|{bottom}|{accent}|{shoe}|{jacket}|{skirt}|{sleeves}|{beard}|{glasses}|{mustache}|{hat}|{guest}|{gear}|{build}" + (string.IsNullOrEmpty(figure) ? "" : "|" + figure);
         public bool Has(Gear g) => (gear & g) != 0;
         /// Kalabalığın yaşlısı: saçı kır.
         public bool Elder => build != Build.None && hair == Pal.Hair6;
@@ -53,6 +55,7 @@ namespace Casino
                 case Who.Harac: l.style = Hair.Bald; l.beard = true; l.hair = Pal.Hair2; l.top = Pal.Black; l.accent = Pal.Charcoal; l.bottom = Pal.Charcoal; break;
                 case Who.Winner: l.hair = Pal.Hair6; l.style = Hair.Bun; l.top = Pal.Pink; l.accent = Pal.Cream; l.skin = Pal.Skin1; break;
             }
+            l.figure = PersonCast.Of(w);
             return l;
         }
 
@@ -71,6 +74,7 @@ namespace Casino
                 case Face.Journalist: l.top = Pal.Green; l.bottom = Pal.WoodMid; l.accent = Pal.Cream; l.hair = Pal.Hair3; l.style = Hair.Short; l.hat = Hat.Fedora; l.gear = Gear.PressCard | Gear.Camera; break;
                 case Face.Gang: l.top = Pal.Charcoal; l.bottom = Pal.Black; l.accent = Pal.Black; l.style = Hair.Short; l.beard = true; l.hat = Hat.Beanie; l.gear = Gear.Chain; break;
             }
+            l.figure = PersonCast.Of(f);
             return l;
         }
 
@@ -338,6 +342,12 @@ namespace Casino
         }
 
         /// Sağ kulaktaki kulaklık ve yakaya inen kablo; saç kulağı örtüyorsa dışına taşar.
+        /// Hazır çizilmiş kişinin kulağındaki alıcı: sivil polisin tek ipucu. Yeri başın eklemine göredir.
+        public static void FigureEarpiece(MeshKit k)
+        {
+            k.Ellipsoid(V(.128f, .1f, .02f), V(.016f, .017f, .017f), Pal.Black, 10, 8);
+            k.Tube(new[] { V(.132f, .09f, .012f), V(.128f, .06f, -.02f), V(.11f, .025f, -.045f), V(.085f, -.01f, -.055f) }, .0055f, Pal.Black, 6);
+        }
         static void Earpiece(MeshKit k, Look l)
         {
             float x = l.style switch { Hair.Afro => .244f, Hair.Curly => .238f, Hair.Bob or Hair.Long => .236f, _ => .224f };
