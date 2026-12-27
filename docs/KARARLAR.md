@@ -273,6 +273,21 @@ Sayılar ve seçimler öneridir.
 - Salonun keyfi en az 60 ve ödenmeyen kazanç yoksa gazetede över, yoksa iğneler. İyi gecelerin %40'ında kuralımızı kopyalar: rakibin o geceki müşterisi %8 artar.
 - Cümle ertesi sabah kesin basılır; aynı sabah açılış ya da "bir numara" haberi varsa bir sabah bekler.
 
+## game-enhance ve yeni arayüz (27 Aralık 2026, Tuna)
+
+141 fikirden 24'ü, yeni arayüz incelemesinin 16 maddesinin hepsi seçildi. İşler [240]-[274], yol haritası 10.
+
+- **Ölçü:** Geceye küçük görev eklenmez. Yenilikler kendiliğinden yaşanır ya da gündüz tek seçimle açılır. Karar isteyen şey az, büyük ve seyrektir.
+- **Yeni arayüz:** Koyu yeşil çuha, fildişi ve bordo; solda casino-chip rayı, altta sade çekmece. Üç mekânda ana renk aynı, yalnız ince kenar değişir. Gece defteri ve gazete krem kâğıt kalır. Pencereler, ana ekran onaylandıktan sonra değişir.
+- **Nehir gemisi özel gecedir.** Haftada bir, hazır döşenmiş gemiyle açılınır, ertesi gün salona dönülür. Dördüncü mekân değildir, satın alınmaz.
+- **Kapanış:** İlk mekân 03:00, sonrakiler ekranda 05:30 ve şafak. Gecenin gerçek süresi ve hesabı değişmez.
+- **Müzik raftan indi.** Yalnız kullanım hakkı ekipte olan parçalar çalar, kaynağı yazılır.
+- **Yorgunluk raftan sade indi:** yalnız bazı kötü olayların şansını artırır. Moral, izin ve dinlenme odası rafta kalır.
+- **Rakibin binası:** İtibarı çöken rakibin binası parayla alınır, müdürle çalışır. Müşterisi devralınmaz, en az bir rakip hep kalır.
+- **Hava yalnız görüntüdür.** Yağmur ve sokak hesaba karışmaz.
+- **Müşterinin huyu** yalnız tıklayınca açılan bilgide yazar, kafasının üstünde bir şey çıkmaz.
+- **Backlog:** patronun özel masası, poker turnuvası, kapanış gecesini seçmek, rakibe casus, beş ayrı kapanış, "üç hamle üçünü yener".
+
 ## Üç büyük bahis (#835): öneri
 Üçü de tek karar kartıdır. İhtimal ve sonuçlar seçmeden önce yazar, zar oyunun tohumlu zarıdır: kaydı açmak sonucu değiştirmez. Süre dolunca hiçbiri oynanmaz.
 - **6.4 "One more hand"**, %45: tutarsa borç silinir, tutmazsa iki katı dört taksitle ödenir (ilk taksit hemen). Ortalama ödenen 0,55 × 2 = 1,1 kat: hemen ödemekten (1) pahalı, Rıza'dan borçtan (1,3) ucuz; güven ve itibar kazandırmaz. İlk taksit kasada yoksa kapalıdır. Geciken taksidin cezası eskisi gibidir.
