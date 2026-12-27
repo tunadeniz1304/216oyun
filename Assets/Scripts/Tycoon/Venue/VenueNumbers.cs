@@ -22,7 +22,7 @@ namespace Casino.Tycoon
         {
             new() { kind = RenovationKind.Walls, name = "Wall repair", price = 300, comfort = 5, about = "Less noise gets out, so the neighbours complain less." },
             new() { kind = RenovationKind.Floor, name = "New floor", price = 400, appeal = 4, about = "No more loose boards and stains." },
-            new() { kind = RenovationKind.Electricity, name = "New wiring", price = 600, about = "The old wiring runs only 2 machines. The new one runs them all." },
+            new() { kind = RenovationKind.Electricity, name = "New wiring", price = 600, about = "The old wiring runs only 2 machines. Every slot in a row counts as one, and so does the wheel. The new one runs them all." },
             new() { kind = RenovationKind.Water, name = "Plumbing", price = 500, about = "You can build a toilet, and pipes burst less often." },
             new() { kind = RenovationKind.Paint, name = "Paint and sign", price = 200, appeal = 3, about = "Fresh colours inside and a sign over the door." },
         };
@@ -35,6 +35,7 @@ namespace Casino.Tycoon
         public static readonly int[] PointScale = { 1, 2, 3 };
         public static int RenovationPoints(int points, int tier) => points * PointScale[System.Math.Clamp(tier, 1, 3) - 1];
         /// Zemin ve duvar birim fiyatının 1., 2. ve 3. mekândaki katı (#682): tadilat ölçeğiyle paralel büyür.
+        /// Puanı da PointScale ile büyür (#740).
         public static readonly float[] DecorScale = { 1, 4, 8 };
         public static float DecorScaleOf(int tier) => DecorScale[System.Math.Clamp(tier, 1, 3) - 1];
 
