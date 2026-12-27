@@ -84,6 +84,22 @@ namespace Casino
             return this;
         }
 
+        /// Dikişsiz alçak sabit ton (boru/tesisat vızıltısı): tam devir sayısına yuvarlanır, başta ve sonda tıklama olmaz.
+        public Synth Drone(float hz, float loud, float swayHz = 0, float swayAmt = 0)
+        {
+            int n = d.Length;
+            double dur = n / (double)Hz;
+            double cycles = Math.Max(1, Math.Round(hz * dur));
+            double swayCycles = swayHz > 0 ? Math.Max(1, Math.Round(swayHz * dur)) : 0;
+            for (int i = 0; i < n; i++)
+            {
+                double u = i / (double)n;
+                double mod = swayCycles > 0 ? 1 + swayAmt * Math.Sin(2 * Math.PI * swayCycles * u) : 1;
+                d[i] += (float)(Math.Sin(2 * Math.PI * cycles * u) * loud * mod);
+            }
+            return this;
+        }
+
         /// Anlaşılmayan konuşma: sıcak ses kaynağı, nefes hışırtısı, yumuşak perde kayması ve doğal aralar. loop: sonu başına bağlanır.
         public Synth Babble(int voices, float loud, bool loop = false)
         {
@@ -607,6 +623,48 @@ namespace Casino
                 else s.Hiss(t, .3f, 1500, 2300, .03f, 9, .07f, .9f);
             }
             return Settle(s.LowPass(2100, true).Done(.8f), .8f);
+        }
+
+        /// Boş salonun oda tonu (#898): alçak boru vızıltısı, yumuşak oda havası ve seyrek damlayan musluk. Dikişsiz döner.
+        public const float RoomSeconds = 8;
+        public static float[] RoomTone()
+        {
+            var s = new Synth(RoomSeconds, 41);
+            s.Air(180, .65f, true)
+             .Drone(50, .14f, .25f, .15f)
+             .Drone(100, .055f, .125f, .1f)
+             .Drone(150, .02f);
+            // seyrek damlalar: uçlardan uzak, döngü dikişini bozmaz
+            foreach (var (t, f, loud) in new[] { (1.35f, 820f, .18f), (4.25f, 760f, .15f), (6.65f, 860f, .17f) })
+                s.Tone(t, .05f, f, f * 1.75f, loud, 62, Synth.Wave.Sine, .002f)
+                 .Tone(t + .01f, .035f, f * 1.9f, f * 2.4f, loud * .32f, 85, Synth.Wave.Sine, .002f);
+            return Settle(s.LowPass(1900, true).Done(.55f), .55f);
+        }
+
+        /// Uzak sokak döngüsü (#898): alçak şehir havası ve seyrek uzak araba geçişi. Yağmur sesi Rain içindedir. Dikişsiz döner.
+        public const float StreetSeconds = 8;
+        public static float[] StreetBed()
+        {
+            var s = new Synth(StreetSeconds, 67);
+            s.Air(210, 1.1f, true);
+            foreach (var (t, len, f0, f1) in new[] { (.9f, 2.5f, 76f, 62f), (4.6f, 2.4f, 84f, 68f) })
+                s.Hiss(t, len, 280, 170, .38f, 1.1f, .75f, .95f)
+                 .Hiss(t + .15f, len - .2f, 520, 310, .14f, 1.2f, .7f, 1.1f)
+                 .Tone(t + .1f, len - .2f, f0, f1, .16f, 1.1f, Synth.Wave.Sine, .7f);
+            return Settle(s.LowPass(900, true).Done(.5f), .5f);
+        }
+
+        /// Duvar saatinin tek tıkı (#898): kısa, kuru mekanik tık ve hafif ahşap gövde.
+        public static float[] ClockTick()
+        {
+            var d = Settle(new Synth(.065f, 83)
+                .Tone(0, .018f, 1850, 1200, .55f, 220, Synth.Wave.Sine, .0008f)
+                .Tone(.002f, .028f, 420, 260, .45f, 120, Synth.Wave.Sine, .001f)
+                .Hiss(0, .012f, 3400, 2200, .35f, 260, .0008f, .8f)
+                .LowPass(3600).Done(.35f), .35f);
+            int edge = Math.Min(44, d.Length / 4); // 1 ms yumuşak uç: tıklama kalmaz
+            for (int i = 0; i < edge; i++) { float w = i / (float)edge; d[i] *= w; d[d.Length - 1 - i] *= w; }
+            return d;
         }
 
         /// DC kaymasını sıfırlar ve tepesini peak değerine oturtur.
