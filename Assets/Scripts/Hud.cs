@@ -12,7 +12,7 @@ namespace Casino
     {
         public static Hud I;
         enum Side { None, Room, People }
-        VisualElement root, drawer, cards, sideBox, side, turnL, turnR, floating, hint, hintIn, toast, help, tip; ScrollView sideScroll, cardScroll; string sideOf; Label toastIn, sGuest, sSeat, sItem, sRoom; Side open; bool drawerOpen = true; string cat = Catalog.Categories[0]; readonly Dictionary<string, VisualElement> tabOf = new(); float toastUntil;
+        VisualElement root, drawer, cards, sideBox, side, acts, turnL, turnR, floating, hint, hintIn, toast, help, tip; ScrollView sideScroll, cardScroll; string sideOf; Label toastIn, sGuest, sSeat, sItem, sRoom; Side open; bool drawerOpen = true; string cat = Catalog.Categories[0]; readonly Dictionary<string, VisualElement> tabOf = new(); float toastUntil;
         const string FloorsTab = "Floors", WallsTab = "Walls";
         VisualElement bItems, bRoom, bPeople, bUndo, bRedo, bWalls, bSnap, bSound, bDoor, bPhoto; readonly List<(VisualElement e, int sp)> speeds = new(); readonly Dictionary<string, VisualElement> pics = new(); string hintKey;
         static World W => World.I; static BuildController B => BuildController.I;
@@ -20,6 +20,8 @@ namespace Casino
         bool DrawerOn => drawerOpen && GameMode.Building && !(StoryUI.I && StoryUI.I.Talking); static bool InStory => GameMode.Playing;
         /// Sağdaki eşya, salon ya da insan paneli açık mı?
         public bool SideOpen => sideBox != null && sideBox.style.display == DisplayStyle.Flex;
+        /// Sağda House Edge eşya kartı mı açık? (#830)
+        public bool CardOpen => SideOpen && sideBox.ClassListContains("he-item");
         /// Alttaki dükkânın, kapalıysa köşe düğmelerinin üst kenarı.
         public float DockTop => drawer.style.display == DisplayStyle.None ? dockR.layout.yMin : drawer.layout.yMin;
         public bool HelpOpen => help != null && help.style.display == DisplayStyle.Flex;
@@ -40,7 +42,7 @@ namespace Casino
         void Build()
         {
             houseEdge = GameMode.HouseEdge; english = Lang.English; toast?.RemoveFromHierarchy(); root.Clear(); speeds.Clear(); tabOf.Clear(); pics.Clear(); prices.Clear(); hintKey = null; open = Side.None;
-            Top(); Docks(); Drawer(); sideBox = Panel("side"); sideBox.Add(sideScroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden }); sideScroll.AddToClassList("side-scroll"); side = sideScroll.contentContainer; floating = Panel("float"); floating.Add(turnL = Btn(Ico.Left, null, () => B.Rotate(-1), "Sola çevir")); floating.Add(turnR = Btn(Ico.Right, null, () => B.Rotate(1), "Sağa çevir")); floating.Add(Btn(Ico.Move, null, () => B.BeginMove(false), "Taşı")); floating.Add(Btn(Ico.Copy, null, () => B.Duplicate(), "Kopyala")); var del = Btn(Ico.Trash, null, () => B.Delete(), "Sil"); del.AddToClassList("danger"); floating.Add(del);
+            Top(); Docks(); Drawer(); sideBox = Panel("side"); sideBox.Add(sideScroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden }); sideScroll.AddToClassList("side-scroll"); side = sideScroll.contentContainer; acts = new VisualElement(); acts.AddToClassList("he-actbar"); sideBox.Add(acts); if (houseEdge) Tycoon.TycoonHud.I?.Watch(sideBox); floating = Panel("float"); floating.Add(turnL = Btn(Ico.Left, null, () => B.Rotate(-1), "Sola çevir")); floating.Add(turnR = Btn(Ico.Right, null, () => B.Rotate(1), "Sağa çevir")); floating.Add(Btn(Ico.Move, null, () => B.BeginMove(false), "Taşı")); floating.Add(Btn(Ico.Copy, null, () => B.Duplicate(), "Kopyala")); var del = Btn(Ico.Trash, null, () => B.Delete(), "Sil"); del.AddToClassList("danger"); floating.Add(del);
             hint = new VisualElement { pickingMode = PickingMode.Ignore }; hint.AddToClassList("hint"); hintIn = new VisualElement { pickingMode = PickingMode.Ignore }; hintIn.AddToClassList("hint-in"); hint.Add(hintIn); root.Add(hint); toast = new VisualElement { pickingMode = PickingMode.Ignore }; toast.AddToClassList("toast"); toastIn = new Label { pickingMode = PickingMode.Ignore }; toastIn.AddToClassList("toast-in"); toast.Add(toastIn); root.Add(toast); Help();
         }
 
@@ -391,13 +393,13 @@ namespace Casino
                 if (Tycoon.Decorating.On && (k == floorKey || k == wallKey)) on = true;
                 c.EnableInClassList("on", on);
             }
-            side.Clear(); bool decorSide = GameMode.HouseEdge && d == null && Tycoon.Decorating.On; bool sideOn = d != null || open != Side.None || decorSide; sideBox.style.display = sideOn ? DisplayStyle.Flex : DisplayStyle.None; string now = d != null ? d.type + d.id : decorSide ? $"decor:{Tycoon.Decorating.Floor}:{Tycoon.Decorating.Color}" : open.ToString(); if (now != sideOf) { sideOf = now; sideScroll.scrollOffset = Vector2.zero; } if (!GameMode.HouseEdge) drawer.style.right = sideOn ? 366 : 20; if (d != null) ItemPanel(d); else if (decorSide) DecorBrushPanel(); else if (open == Side.Room) RoomPanel(); else if (open == Side.People) PeoplePanel(); sItem.text = W.data.items.Count.ToString(); sRoom.text = $"{W.data.room.w:0} × {W.data.room.d:0} m";
+            side.Clear(); bool decorSide = GameMode.HouseEdge && d == null && Tycoon.Decorating.On; bool sideOn = d != null || open != Side.None || decorSide; sideBox.style.display = sideOn ? DisplayStyle.Flex : DisplayStyle.None; string now = d != null ? d.type + d.id : decorSide ? $"decor:{Tycoon.Decorating.Floor}:{Tycoon.Decorating.Color}" : open.ToString(); if (now != sideOf) { sideOf = now; sideScroll.scrollOffset = Vector2.zero; } if (!GameMode.HouseEdge) drawer.style.right = sideOn ? 366 : 20; if (d != null) ItemPanel(d); else if (decorSide) DecorBrushPanel(); else if (open == Side.Room) RoomPanel(); else if (open == Side.People) PeoplePanel(); bool card = GameMode.HouseEdge && d != null; sideBox.EnableInClassList("he-item", card); acts.style.display = card ? DisplayStyle.Flex : DisplayStyle.None; acts.Clear(); if (card) Tycoon.ItemCard.Actions(acts, d); sItem.text = W.data.items.Count.ToString(); sRoom.text = $"{W.data.room.w:0} × {W.data.room.d:0} m";
         }
 
         static bool Turns(ItemDef def) => !GameMode.HouseEdge || Tycoon.FixedSize.Turns(def);
         void ItemPanel(ItemData d)
         {
-            var def = Catalog.Get(d.type); Head(def.name, () => { if (B.mode != BuildController.Mode.Idle) B.Cancel(); else B.Select(null); }); bool sized = !GameMode.HouseEdge; /* House Edge'de boy ve koltuk ürünle sabittir (FixedSize) */ if (Turns(def)) { Group(def.wall ? "Eğim" : "Yön"); var r = new VisualElement(); r.AddToClassList("row"); r.Add(Btn(Ico.Left, "Sola", () => B.Rotate(-1), null, "big-turn")); r.Add(Btn(Ico.Right, "Sağa", () => B.Rotate(1), null, "big-turn")); side.Add(r); } if (InStory) { var pr = new VisualElement(); pr.AddToClassList("price-row"); bool own = B.mode != BuildController.Mode.Place; pr.Add(Text(own ? "Satarsan" : "Fiyat", "hint-text")); pr.Add(Text(Economy.Money(own ? Economy.Worth(d) : Economy.Price(d)), "hint-text")); side.Add(pr); }
+            var def = Catalog.Get(d.type); Head(def.name, () => { if (B.mode != BuildController.Mode.Idle) B.Cancel(); else B.Select(null); }); bool sized = !GameMode.HouseEdge; /* House Edge'de boy ve koltuk ürünle sabittir (FixedSize) */ bool card = GameMode.HouseEdge; /* kartta döndür ve sat alttaki simgelerdedir (#830) */ if (!card && Turns(def)) { Group(def.wall ? "Eğim" : "Yön"); var r = new VisualElement(); r.AddToClassList("row"); r.Add(Btn(Ico.Left, "Sola", () => B.Rotate(-1), null, "big-turn")); r.Add(Btn(Ico.Right, "Sağa", () => B.Rotate(1), null, "big-turn")); side.Add(r); } if (InStory && !(card && B.mode != BuildController.Mode.Place)) { var pr = new VisualElement(); pr.AddToClassList("price-row"); bool own = B.mode != BuildController.Mode.Place; pr.Add(Text(own ? "Satarsan" : "Fiyat", "hint-text")); pr.Add(Text(Economy.Money(own ? Economy.Worth(d) : Economy.Price(d)), "hint-text")); side.Add(pr); }
             if (GameMode.HouseEdge) foreach (var s in Tycoon.Game.I.Systems) s.ItemPanel(d, side);
             if (sized && def.len != null) Stepper(def.len.label, d.len, def.len.min, def.len.max, def.len.step, def.len.step >= 1 ? v => v.ToString("0") : M, v => B.Edit(x => x.len = v, "len")); if (sized && def.wid != null) Stepper(def.wid.label, d.wid, def.wid.min, def.wid.max, def.wid.step, M, v => B.Edit(x => x.wid = v, "wid"));
             if (sized && def.seatsAdjustable) { var b = Catalog.Build(d); int n = 0; foreach (var s in b.seats) if (s.kind is SeatKind.Table or SeatKind.Bar or SeatKind.Lounge) n++; int min = def.key is "round" or "bar" ? 0 : 1; Stepper("Oturacak yer", n, min, b.maxSeats, 1, v => v.ToString("0"), v => B.Edit(x => x.seats = (int)v, "seats")); }
@@ -405,6 +407,7 @@ namespace Casino
             if (sized && !def.partition) Stepper("Genel boy", d.scale, .7f, 1.5f, .05f, Pct, v => B.Edit(x => x.scale = v, "scale")); if (def.wall) Stepper("Yerden yükseklik", d.h, .2f, 2.7f, .05f, M, v => B.Edit(x => x.h = v, "h"));
             if (def.variants != null) Options(def.variantLabel, def.variants, d.variant, i => { B.Edit(x => x.variant = i, "var"); }); bool mixed = def.key == "slot" && d.variant == 4; if (def.a != null && !mixed) Swatches(def.a.label, def.a.options, d.colA, i => B.Edit(x => x.colA = i, "a")); if (def.b != null) Swatches(def.b.label, def.b.options, d.colB, i => B.Edit(x => x.colB = i, "b"));
             if (B.HasTwins) { string to = "all " + Tycoon.ItemNames.Plural(d); var all = Btn(null, "Apply to " + to, () => { if (B.ApplyToAll() > 0) Toast("Applied to " + to, true); }, null, "decor-btn apply-all"); all.EnableInClassList("off", B.Twins().Count == 0); side.Add(all); }
+            if (card) Tycoon.ItemCard.Compact(side);
         }
 
         void RoomPanel()
@@ -553,6 +556,9 @@ namespace Casino
             bool squeezed = GameMode.HouseEdge && SideOpen; hint.style.left = squeezed ? 186 : 0; hint.style.right = squeezed ? 606 : 0;
             // House Edge'de sağ panel kamera ve hız düğmelerinin üstünde biter, uzunsa içinde kayar
             float room = root.resolvedStyle.height - sideBox.resolvedStyle.top - dockR.resolvedStyle.height - 30; sideBox.style.maxHeight = GameMode.HouseEdge && room > 100 ? room : StyleKeyword.Null;
+            // eşya seçiliyken hedef pinleri kartın üstünde durur (#830)
+            bool pinned = Tycoon.GoalsView.I && Tycoon.GoalsView.Pinned(GameMode.HouseEdge, CardOpen); sideBox.style.top = pinned ? Tycoon.GoalsView.CardTopUnderPins : StyleKeyword.Null;
+            if (CardOpen) Tycoon.ItemCard.Ask(acts.Q(className: "sell"));
             var s = B.mode == BuildController.Mode.Idle ? B.selected : null; floating.style.display = s ? DisplayStyle.Flex : DisplayStyle.None; Fit(); SpotTag(); if (!s) return; turnL.style.display = turnR.style.display = Turns(s.def) ? DisplayStyle.Flex : DisplayStyle.None; var p = s.transform.position + Vector3.up * (s.def.wall ? World.WallHalf(s.data).y + .15f : s.built.height * s.data.scale * (s.def.partition && W.WallsDown ? .16f : 1) + .35f); var sp = IsoCamera.I.cam.WorldToScreenPoint(p); var pp = RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(sp.x, Screen.height - sp.y)); float w = 262, hh = 60; floating.style.left = Mathf.Clamp(pp.x - w / 2, 10, root.resolvedStyle.width - w - 360); floating.style.top = Mathf.Clamp(pp.y - hh, 150, root.resolvedStyle.height - 380);
         }
     }
