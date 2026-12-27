@@ -20,9 +20,10 @@ namespace Casino
         public bool GroupActive => boxing || GroupCount > 0;
         bool CanGroup => GameMode.HouseEdge && GameMode.Building && mode == Mode.Idle && !Tycoon.Decorating.On;
 
-        static bool OtherKey(Keyboard kb)
+        bool OtherKey(Keyboard kb)
         {
-            foreach (var key in kb.allKeys) if (key != kb.deleteKey && key.wasPressedThisFrame) return true;
+            // Backspace yalnız tek eşyada satar, orada ikinci basışı da sayılır
+            foreach (var key in kb.allKeys) if (key != kb.deleteKey && !(GroupCount == 0 && key == kb.backspaceKey) && key.wasPressedThisFrame) return true;
             return false;
         }
 
@@ -195,30 +196,139 @@ namespace Casino
             if (!CanGroup || GroupCount < 2 || dragGroup) return false;
             var ids = new HashSet<int>();
             foreach (var p in group) if (!Tycoon.Trophies.Is(p.data.type)) ids.Add(p.data.id);
+            return Sell(ids);
+        }
+
+        /// Tek eşya da grup gibi ikinci basışta satılır (#731). Eski modlarda tek basış yeter.
+        bool SellSelected() => Sell(new HashSet<int> { selected.data.id });
+
+        int askedStamp; // sorudan sonra salon değiştiyse yeniden sorulur
+        bool Sell(HashSet<int> ids)
+        {
+            bool many = GroupCount > 0;
             // Kupayı taşıyan bölme de kalsın. Öteki asılı eşyalar bölmeyle satılır.
             foreach (var d in W.data.items) if (Tycoon.Trophies.Is(d.type)) ids.Remove(d.host);
             foreach (var d in W.data.items) if (ids.Contains(d.host) && Catalog.Get(d.type).wall) ids.Add(d.id);
             if (ids.Count == 0) return RefuseGroup(Tycoon.Trophies.Stays);
             var remaining = new LayoutData { items = W.data.items.FindAll(d => !ids.Contains(d.id)) };
             int total = 0;
+            string name = null;
             foreach (var d in W.data.items)
             {
                 if (!ids.Contains(d.id)) continue;
                 if (Tycoon.TableWarnings.WhyNotDelete(d, remaining) is { } why) return RefuseGroup(why);
-                if (Tycoon.HouseEdge.Of(d.type) != null && !remaining.items.Exists(i => Tycoon.HouseEdge.Of(i.type) != null))
+                if (many && Tycoon.HouseEdge.Of(d.type) != null && !remaining.items.Exists(i => Tycoon.HouseEdge.Of(i.type) != null))
                     return RefuseGroup(Tycoon.TableWarnings.LastGame);
                 total += Tycoon.Costs.SalePrice(d);
+                name = Lang.T(Catalog.Get(d.type).name);
             }
-            if (!asking)
+            string what = ids.Count == 1 ? name : $"{ids.Count} items";
+            if (!asking || askedStamp != W.UndoStamp)
             {
                 asking = true;
-                if (Hud.I) Hud.I.Toast($"Sell {ids.Count} {(ids.Count == 1 ? "item" : "items")} for {Lang.Money(total)}? Press Delete again.", true);
+                askedStamp = W.UndoStamp;
+                if (Hud.I) Hud.I.Toast($"Sell {what} for {Lang.Money(total)}? Press Delete again.", true);
                 return false;
             }
             Select(null);
             W.RemoveAll(ids);
             Sfx.Play("remove");
+            if (Hud.I) Hud.I.Toast($"Sold {what} for {Lang.Money(total)}. Undo: Ctrl+Z", true);
             return true;
+        }
+
+        // ---------- grubu kopyalama (#731) ----------
+        /// Seçili düzenin aynısını en yakın boş yere kurar: bedeli bir kerede ödenir, tek adımda geri alınır, kopya seçili kalır.
+        /// Bölmede asılı olanlar da gelir. Kupalar kopyalanmaz.
+        public bool CopyGroup()
+        {
+            if (!CanGroup || GroupCount < 2 || dragGroup) return false;
+            asking = false;
+            var from = new List<PlacedItem>();
+            foreach (var p in group) if (!Tycoon.Trophies.Is(p.data.type)) from.Add(p);
+            if (from.Count == 0) return RefuseGroup(Tycoon.Trophies.Only);
+
+            // Numaralar salonunkilerin devamıdır: hem yer ararken hem salona girerken aynı kalırlar.
+            int id = W.data.nextId;
+            var ids = new Dictionary<int, int>();
+            var floor = new List<ItemData>();
+            var hung = new List<ItemData>();
+            foreach (var p in from)
+            {
+                if (!W.CanPlace(p.data, out var why, false)) return RefuseGroup(why); // üst üste binen düzen çoğaltılmaz
+                floor.Add(Fresh(p.data, ids[p.data.id] = id++));
+            }
+            foreach (var d in W.data.items)
+            {
+                if (!ids.TryGetValue(d.host, out int host) || !Catalog.Get(d.type).wall || Tycoon.Trophies.Is(d.type)) continue;
+                var n = Fresh(d, id++);
+                n.host = host;
+                hung.Add(n);
+            }
+            var all = new List<ItemData>(floor);
+            all.AddRange(hung);
+            float cost = 0;
+            foreach (var d in all)
+            {
+                if (Tycoon.FirstNight.WhyNot(null, d) is { } later) return RefuseGroup(later);
+                cost += Economy.Worth(d);
+            }
+            if (cost > GameMode.Cash) return RefuseGroup($"{Lang.Money(Mathf.Ceil(cost - GameMode.Cash))} short");
+            if (FreeOffset(floor, from) is not { } at) return RefuseGroup("No room for a copy");
+            foreach (var d in floor) { d.x += at.x; d.z += at.y; }
+
+            Select(null);
+            W.Remember();
+            W.data.items.AddRange(all);
+            W.data.nextId = id;
+            W.Apply(W.data, true);
+            var placed = new List<PlacedItem>();
+            foreach (var d in floor) placed.Add(W.items[d.id]);
+            SelectGroup(placed);
+            Sfx.Play("place");
+            if (Hud.I) Hud.I.Toast($"Copied {(all.Count == 1 ? "1 item" : all.Count + " items")} for {Lang.Money(cost)}. Undo: Ctrl+Z", true);
+            return true;
+        }
+
+        /// Dükkândan yeni alınmış hâli.
+        static ItemData Fresh(ItemData d, int id)
+        {
+            var n = d.Clone();
+            n.id = id;
+            n.book = n.basis = 0;
+            n.rig = false;
+            n.wear = 0;
+            n.broken = false;
+            return n;
+        }
+
+        /// Hepsinin birden sığdığı en yakın kayma. Yoksa null.
+        static Vector2? FreeOffset(List<ItemData> floor, List<PlacedItem> from)
+        {
+            var hall = HallPlan.All(W.data);
+            int nx = Mathf.CeilToInt(hall.width / SnapStep), nz = Mathf.CeilToInt(hall.height / SnapStep);
+            var steps = new List<Vector2Int>();
+            for (int x = -nx; x <= nx; x++) for (int z = -nz; z <= nz; z++) if (x != 0 || z != 0) steps.Add(new Vector2Int(x, z));
+            // eşit uzaklıkta sıra hep aynı olsun
+            steps.Sort((a, b) => a.sqrMagnitude != b.sqrMagnitude ? a.sqrMagnitude.CompareTo(b.sqrMagnitude) : a.x != b.x ? b.x.CompareTo(a.x) : b.y.CompareTo(a.y));
+            var feet = new Obb[floor.Count];
+            for (int i = 0; i < feet.Length; i++) feet[i] = PlacedItem.FootprintOf(floor[i], from[i].built);
+            var spots = new Dictionary<int, Obb>();
+            foreach (var step in steps)
+            {
+                var move = (Vector2)step * SnapStep;
+                bool fits = true;
+                for (int i = 0; fits && i < feet.Length; i++)
+                {
+                    var foot = feet[i];
+                    foot.c += move;
+                    if (!hall.Contains(foot.c)) { fits = false; break; }
+                    spots[floor[i].id] = foot;
+                    fits = W.CanPlace(floor[i], out _, destinations: spots);
+                }
+                if (fits) return move;
+            }
+            return null;
         }
     }
 }

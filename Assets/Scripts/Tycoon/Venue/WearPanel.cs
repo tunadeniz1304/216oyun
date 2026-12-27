@@ -40,6 +40,34 @@ namespace Casino.Tycoon
             repair = Hud.Btn(Ico.Wrench, tight ? price : $"Repair for {price}", () => Click(d, repair), null, "wear-repair");
             repair.EnableInClassList("off", WhyNot(d) != null);
             box.Add(repair);
+
+            // başka bekleyen de varsa hepsi buradan onarılır (#731); ruletin panelinde yer yok, orada mekân penceresindeki düğme kalır
+            ForgetAll();
+            if (tight || Repairable().Count < 2) return;
+            VisualElement every = null;
+            System.Action act = () => ClickEvery(every);
+            every = Hud.Btn(Ico.Wrench, $"Repair all ({Lang.Money(RepairAllPrice())})", act, null, "wear-repair wear-repair-every");
+            every.userData = act;
+            every.EnableInClassList("off", WhyNotRepairAll() != null);
+            box.Add(every);
+        }
+
+        void ClickEvery(VisualElement button)
+        {
+            int done = PressAll();
+            if (done > 0) { Sfx.Play("place"); Hud.I?.Toast(done == 1 ? "Repaired 1 item" : $"Repaired {done} items", true); return; }
+            if (!AskedAll) { Sfx.Play("no"); Hud.I?.Toast(WhyNotRepairAll() ?? "Not possible now"); return; }
+            Sfx.Play("click");
+            Confirm(button, RepairAllPrice());
+        }
+
+        /// Düğme bedeliyle sorar, altına geri alınmadığı yazılır.
+        static void Confirm(VisualElement button, int price)
+        {
+            button.AddToClassList("ask");
+            button.Q<Label>().text = $"Pay {Lang.Money(price)}?";
+            var box = button.parent;
+            if (box.parent.Q(className: "wear-undo") == null) box.parent.Insert(box.parent.IndexOf(box) + 1, Warning());
         }
 
         string State(ItemData d, bool broken, bool worn)
@@ -70,10 +98,7 @@ namespace Casino.Tycoon
             {
                 if (!Asked(d)) { Sfx.Play("no"); Hud.I.Toast(WhyNot(d) ?? "Not possible now"); return; }
                 Sfx.Play("click");
-                button.AddToClassList("ask");
-                button.Q<Label>().text = $"Pay {Lang.Money(RepairPrice(d))}?";
-                var box = button.parent;
-                if (box.Q(className: "wear-undo") == null) box.parent.Insert(box.parent.IndexOf(box) + 1, Warning());
+                Confirm(button, RepairPrice(d));
                 return;
             }
             Sfx.Play("place");
