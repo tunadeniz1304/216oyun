@@ -47,6 +47,16 @@ namespace Casino.EditorTools
                 Check(Panel.Contains(type == "camera" ? "Watches" : "close to it are happier"), $"{type}: panelde yazmıyor: {Panel}");
                 foreach (var l in Root.Query<Label>(className: "vs-adds").ToList()) if (l.worldBound.xMax > l.parent.worldBound.xMax + 1) Problems.Add($"{type}: panelde yazı taşıyor: {l.text}");
                 Shot(type);
+                // kamera R ile döner: koni, çerçeveler ve model birlikte (#780)
+                for (int turn = 0; type == "camera" && turn < 3; turn++)
+                {
+                    var before = Zones.Look(W.data, W.data.items.Find(i => i.id == d.id));
+                    BuildController.I.Rotate(1); yield return Quiet;
+                    var now = W.data.items.Find(i => i.id == d.id);
+                    Check(View.Shown?.id == d.id && Vector2.Angle(before, Zones.Look(W.data, now)) > 30, "kamera: R ile koni dönmedi");
+                    Check(View.Marked == Zones.Reached(W.data, now).Count, "kamera: dönünce çerçeveler tutmuyor");
+                    Shot("camera_" + new[] { "straight", "left", "right" }[now.variant]);
+                }
                 BuildController.I.Select(null); yield return 5;
                 Check(View.Shown == null && View.Marked == 0, $"{type}: seçim kalkınca alan kaldı");
             }
@@ -57,6 +67,12 @@ namespace Casino.EditorTools
             var ghost = BuildController.I.ghost; var g = ghost.data.Clone(); (g.x, g.z) = (2.6f, .7f); var (pos, rot) = W.Pose(g); ghost.Set(g, pos, rot, false); yield return 10;
             Check(View.Shown == ghost.data && View.Marked > 0, "koyarken alan görünmüyor"); Shot("placing");
             BuildController.I.enabled = true; BuildController.I.Cancel(); yield return 5; Check(View.Shown == null, "vazgeçince alan kaldı");
+
+            BuildController.I.BeginPlace(Catalog.Get("camera")); yield return 2;
+            BuildController.I.enabled = false;
+            ghost = BuildController.I.ghost; g = ghost.data.Clone(); (g.host, g.u, g.h, g.variant) = (-1, -1f, Catalog.Get("camera").hDef, 1); (pos, rot) = W.Pose(g); ghost.Set(g, pos, rot, false); yield return 10;
+            Check(View.Shown == ghost.data, "kamerayı koyarken koni görünmüyor"); Shot("placing_camera");
+            BuildController.I.enabled = true; BuildController.I.Cancel(); yield return 5;
 
             // ---------- müzik kutusu kasa odasında ----------
             float appeal = G.Value(Mod.Appeal), comfort = G.Value(Mod.Comfort); var box = Put("jukebox", 2.4f, -1.9f);
