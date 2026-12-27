@@ -28,10 +28,40 @@ namespace Casino
         /// Bu masada bir el oynandı (NightFloor). Kart ve zar burada değil, hemen ardından gelen sonuçla başlar (TableBets.Played): sonuca uymaları gerekir.
         public void Hand() { Ball?.Throw(Random.Range(0, Tycoon.RouletteBall.Pockets)); /* gözü sonuca göre masa seçer */ if (Bets?.Toss != null) Bets.SevenToHouse = Tycoon.HouseEdge.RuleOf(data) == 1; }
         /// Oynayanların ve krupiyenin sağ eli fişe, karta, zara ya da topa uzanır. Sevinen, üzülen, kavga eden ve yumruğunu sıkan kendi pozunda kalır.
+        /// Krupiyeye masası her karede söylenir (oyuncu yokken de): tür, el oynanıyor mu, elin saniyesi, sonuç anı, tezgâh yüksekliği.
         void Hands()
         {
+            if (Bets == null) return;
+            bool busy = Bets.HandPlaying; float time = Bets.HandTime, shown = Bets.ResultAt;
+            float tableScale = data.scale > 0f ? data.scale : 1f;
+            float top = transform.position.y + .66f * tableScale;
+            float edge = transform.position.y + PersonBody.EdgeHeight(data.type) * tableScale;
             for (int i = 0; i < seats.Count; i++)
-                if (seats[i].user is { } u && u && u.Using && u.body.act is Act.PlayTable or Act.Deal && u.body.Doing is not (Gesture.Win or Gesture.Lose or Gesture.Give)) Tycoon.HandReach.To(u, visual.TransformPoint(seats[i].IsStaff ? Bets.DealerHand : Bets.HandOf(i)));
+            {
+                if (seats[i].user is not { } u || !u) continue;
+                if (seats[i].spec.kind == SeatKind.Dealer && u.body.look.figure != null)
+                {
+                    Vector3? aim = null;
+                    if (time < 1e6f && time >= shown)
+                    {
+                        if (Ball != null) { if (visual.Find("ball") is { } bp) aim = bp.position; }
+                        else if (Bets.Toss != null && Bets.Toss.Number > 0)
+                        {
+                            if (data.type == "barbut") { var c = built.layout.center; aim = visual.TransformPoint(new Vector3(c.x, .66f, c.y)); }
+                            else if (data.type == "hilo") { var c = Tycoon.TableThrow.Side(built.layout, false, System.Math.Sign(Bets.Toss.Number - 7)).center; aim = visual.TransformPoint(new Vector3(c.x, .66f, c.y)); }
+                        }
+                    }
+                    u.body.Table(data.type, busy, time, shown, top, aim, edge, tableScale);
+                    if (u.Using && u.body.act == Act.Deal && u.body.Doing == Gesture.None && Bets.DealerReach) Tycoon.HandReach.To(u, visual.TransformPoint(Bets.DealerHand));
+                    continue;
+                }
+                if (u.body.look.figure != null)
+                {
+                    if (data.type == "barbut" && seats[i].spec.height <= .1f) u.body.TableLift(edge, tableScale, .16f);
+                    else u.body.TableLift(-1f, 1f, 0f);
+                }
+                if (u.Using && u.body.act is Act.PlayTable or Act.Deal && u.body.Doing is not (Gesture.Win or Gesture.Lose or Gesture.Give)) Tycoon.HandReach.To(u, visual.TransformPoint(seats[i].IsStaff ? Bets.DealerHand : Bets.HandOf(i)));
+            }
         }
         /// Sandalyedekinin son sonucu masada ya da makinenin ekranında görünüyor mu (HallCheer)? passed: elin oynanmasından beri geçen saniye.
         /// hand: sonucun göründüğü el (TableBets.Due); makinede kullanılmaz.

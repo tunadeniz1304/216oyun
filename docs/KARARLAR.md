@@ -226,3 +226,4 @@ Hiçbir seçenek ötekini her bakımdan geçmesin diye. Sayılar başlangıç ö
 - Salondaki ve kartlardaki herkes hazır çizilmiş 179 kişiden biridir: rolüne göre personel, müşteri tiplerine göre misafir, adı olan 18 özel kişi. Parçalı eski gövdeler eski modlarda kalır.
 - Yalnız görüntüdür: para, itibar, olasılık ve kayıt değişmez. Aynı çalışan hep aynı yüzle görünür, salonda aynı müşteri yüzü mümkünse yan yana gelmez.
 - Kadro `PersonCast.cs` içindedir, modeller `Assets/Resources/Models/People`.
+- Hareketler kodla üretilir: yürüyüş ve duruş `PersonGait.cs`, eller `PersonHands.cs` (model `Tools/el_modeli.py`), krupiye `PersonDealer.cs`, müşteri `PersonGuest.cs`, personel `PersonStaff.cs`. Gövde masaya girmez, kol uzamaz; uzaktaki kart ve fiş kendi kayar. Kısa boylu krupiye, kasiyer ve barbut oyuncusu basamakta durur.

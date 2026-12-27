@@ -101,17 +101,29 @@ namespace Casino.Tests
             }
         }
 
-        /// Masa dağıtırken krupiyenin eli kartta, oyuncunun eli sürdüğü fiştedir.
+        /// Masa dağıtırken krupiyenin eli kartta, oyuncunun eli sürdüğü fiştedir; uzak karta erişim sınırında uzanır.
         [Test] public void Hands_are_on_the_cards_and_chips()
         {
-            Table(); Fill(); for (int i = 0; i < b.Count; i++) b.Played(i, i % 2 == 0 ? -9 : 9); int dealt = 0, pushed = 0;
+            Table(); Fill(); for (int i = 0; i < b.Count; i++) b.Played(i, i % 2 == 0 ? -9 : 9); int nearHand = 0, farHand = 0, pushed = 0;
+            var dealer = TableBets.Placed(built, built.seats.Find(s => s.kind == SeatKind.Dealer)).pos;
             for (float t = 0; t < TablePoker.Seconds; t += .02f)
             {
                 var before = Enumerable.Range(0, b.Count).Select(Bet).ToList(); b.Step(.02f, taken); var hand = b.DealerHand;
-                if (root.transform.Cast<Transform>().Any(c => c.gameObject.activeSelf && (c.name.Contains("cards") || c.name.Contains("board")) && Flat(c.localPosition - hand) < .02f && Flat(c.localPosition - built.shoe) > .1f)) dealt++;
+                if (b.Poker.Hand is { } target)
+                {
+                    var to = new Vector2(target.x - dealer.x, target.z - dealer.z);
+                    var reach = new Vector2(hand.x - dealer.x, hand.z - dealer.z);
+                    Assert.LessOrEqual(reach.magnitude, HandReach.Standing + .001f, "krupiye eli erişim sınırını aşmaz");
+                    if (to.magnitude <= HandReach.Standing) { Assert.Less(Flat(hand - target), .02f, "hedef erişim içindeyken el üstünde"); nearHand++; }
+                    else
+                    {
+                        Assert.GreaterOrEqual(Flat(hand - dealer), HandReach.Standing * .9f, "uzak hedefte el erişim sınırında");
+                        Assert.Greater(Vector2.Dot(reach.normalized, to.normalized), .999f, "el hedefin yönünde"); farHand++;
+                    }
+                }
                 for (int i = 0; i < b.Count; i++) if ((Bet(i) - before[i]).magnitude > .004f && Flat(b.HandOf(i) - Bet(i)) < .02f) pushed++;
             }
-            Assert.Greater(dealt, 30, "krupiyenin eli"); Assert.Greater(pushed, 30, "oyuncuların eli");
+            Assert.Greater(nearHand, 30, "krupiyenin eli yakın hedefte"); Assert.Greater(farHand, 30, "krupiyenin eli uzak hedefe uzanır"); Assert.Greater(pushed, 30, "oyuncuların eli");
         }
 
         /// Kalkanın kartı ve fişi masada kalmaz; masa boşalınca ortadaki kartlar da kalkar.

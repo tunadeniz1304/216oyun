@@ -68,7 +68,7 @@ namespace Casino
         /// Göğüsteki rozetin öne kayması: hazır çizilmiş kişinin göğsü kendi ölçüsündedir.
         public float ChestShift => figure == null ? 0 : figure.Front(-.07f, .222f) - .098f;
         /// Bacağı oyunun kalçasından uzunsa ayakta o kadar yükselir; otururken koltuktaki yeri değişmez.
-        float FigureLift(in Pose p) => figure == null ? 0 : (figure.joints[0].y - HipHeight) * (1 - Clamp01(-(p.legL.x + p.legR.x) / 168));
+        float FigureLift(in Pose p) => figure == null ? 0 : (figure.joints[0].y - HipHeight + standLift) * (1 - Clamp01(-(p.legL.x + p.legR.x) / 168));
         void OnDestroy() { if (figure != null) PersonCast.Leave(look.figure); }
 
         /// Elde taşınan eşya; yeri her karede PlaceItem ile ele göre ayarlanır.
@@ -81,16 +81,28 @@ namespace Casino
             switch (look.role)
             {
                 case Role.Janitor when act == Act.Sweep: SweepBroom(hand); break;
+                case Role.Janitor when figure != null && GameMode.HouseEdge && (act is Act.Idle or Act.Look):
+                    tray.localPosition = new Vector3(-.28f, .42f, .02f); tray.localRotation = Quaternion.Euler(6f, 0f, 8f); break;
                 case Role.Janitor: tray.position = elR.TransformPoint(hand); tray.rotation = transform.rotation; break;
                 case Role.Technician: tray.position = elR.TransformPoint(hand); tray.rotation = transform.rotation * Quaternion.Euler(-20, 8, act == Act.Fix ? Sin(t * 7) * 60 : 0); break;
                 case Role.Accountant: tray.position = elL.TransformPoint(new Vector3(.04f, -.19f, .02f)); tray.rotation = transform.rotation; break;
+                case Role.Waiter when figure != null && GameMode.HouseEdge:
+                    tray.position = elL.TransformPoint(Palm) + transform.up * .012f; tray.rotation = transform.rotation; break;
                 default: tray.position = elL.TransformPoint(look.role == Role.Inspector ? new Vector3(.03f, -.2f, .02f) : new Vector3(0, -.19f, .03f)); tray.rotation = transform.rotation; break;
             }
+            PlaceStaffProp();
         }
 
         /// Sap iki elden geçer, fırça yere değer; eller sap boyunca kayar.
         void SweepBroom(Vector3 hand)
         {
+            if (figure != null && GameMode.HouseEdge && staffBroomDir.sqrMagnitude > .1f)
+            {
+                // Hazır çizilmiş kişide sap yönü önce belirlendi; iki el de sapa gider.
+                tray.localPosition = staffBroomAt;
+                tray.localRotation = Quaternion.FromToRotation(Vector3.down, staffBroomDir);
+                return;
+            }
             Vector3 a = transform.InverseTransformPoint(elL.TransformPoint(hand)), b = transform.InverseTransformPoint(elR.TransformPoint(hand));
             Vector3 upper = a.y > b.y ? a : b, dir = ((a.y > b.y ? b : a) - upper).normalized;
             dir.y = Min(dir.y, -.75f); dir.Normalize();
@@ -100,6 +112,12 @@ namespace Casino
         }
 
         static float Bump(float x, float a, float b, float c, float d) => Clamp01(Min((x - a) / (b - a), (d - x) / (d - c)));
+
+        partial void Style(ref Pose o, float cyc);  /// yürüyüş ve duruş (PersonGait.cs)
+        partial void DealerMoves(ref Pose o, float cyc);  /// krupiyenin oyuna özel hareketleri (PersonDealer.cs)
+        partial void GuestLife(ref Pose o, float cyc);  /// müşterinin küçük hareketleri (PersonGuest.cs)
+        partial void StaffLife(ref Pose o, float cyc);  /// personelin küçük hareketleri (PersonStaff.cs)
+        partial void PlaceHands();  /// elin biçimi (PersonHands.cs)
 
         Pose Target()
         {
@@ -125,7 +143,38 @@ namespace Casino
                 case Act.Sit: { float g = Bump(Repeat(cyc, 9), 5, 5.6f, 7.6f, 8.2f); o.shL.x = -34; o.shR.x = -34 - g * 38; o.elL.x = -46; o.elR.x = -46 - g * 46; o.torso.x -= 1; o.head.y = Sin(t * .45f + seed) * 28; break; }
                 case Act.PlayTable: { float g = Bump(Repeat(cyc, 6.5f), 0, .5f, 1.1f, 1.7f), h = Bump(Repeat(cyc + 3, 8), 0, .4f, 2, 2.6f); o.torso.x = 12 + g * 8; o.shL = new Vector3(-56, 10, -4); o.elL.x = -56; o.shR = new Vector3(Lerp(-56, -86, g), -10 * g, 4); o.elR.x = Lerp(-54, -18, g); o.head = new Vector3(11 + g * 4, slow * 12, 0); if (h > 0) { o.shL.x = Lerp(o.shL.x, -64, h); o.elL.x = Lerp(o.elL.x, -112, h); } break; }
                 case Act.PlaySlot: { float g = Bump(Repeat(cyc, 4.6f), 0, .35f, .6f, 1.05f), b = Bump(Repeat(cyc, 4.6f), 1.8f, 2, 2.1f, 2.3f) + Bump(Repeat(cyc, 4.6f), 2.6f, 2.8f, 2.9f, 3.1f); o.torso = new Vector3(8 + g * 5, g * 12, 0); o.shR = new Vector3(Lerp(-52, -124 + 58 * Bump(Repeat(cyc, 4.6f), .35f, .6f, .6f, 1.1f), g), 0, 10 * g + 6); o.elR.x = Lerp(-46, -10, g); o.shL = new Vector3(-58 - b * 8, 8, -4); o.elL.x = -42 + b * 12; o.head = new Vector3(2 + slow * 3, 0, 0); break; }
-                case Act.Drink: { float g = Bump(Repeat(cyc, 7), 0, .7f, 1.7f, 2.3f); o.torso.x = 9 - g * 6; o.shL = new Vector3(-52, 12, -4); o.elL.x = -62; o.shR = new Vector3(Lerp(-52, -74, g), -6 * g, 4); o.elR.x = Lerp(-54, -118, g); o.head = new Vector3(5 - g * 15, slow * 24 * (1 - g), 0); break; }
+                case Act.Drink:
+                    {
+                        float g = Bump(Repeat(cyc, 7), 0, .7f, 1.7f, 2.3f);
+                        if (figure != null && GameMode.HouseEdge)
+                        {
+                            // Bar taburesinde omuz tezgâhın üstünde kalsın: dirsekler dışarıda, ön kollar tezgâhta, bardak kenardan içeride
+                            float sc = Max(.001f, transform.lossyScale.y), topW = barTop > 0 ? barTop : Shapes.BarTop * sc;
+                            float ratio = (topW / Shapes.BarTop) / sc, top = topW / sc, edge = .25f * ratio;
+                            o.torso.x = 9 - g * 6; o.head = new Vector3(5 - g * 15, slow * 24 * (1 - g), 0);
+                            // omuz yüksekliği çizilmiş iskeletin kendi omuz ekleminden; yaşlı eğilmesine 4 derece pay
+                            Vector3 sh = shR.localPosition; float a = (o.torso.x + 4f) * Deg2Rad;
+                            float shoulder = HipHeight + o.y + sh.y * Cos(a) - sh.z * Sin(a);
+                            o.y += Clamp(top + .142f - shoulder, 0f, .22f);
+                            Vector3 hip = new(0, HipHeight + o.y + FigureLift(o), o.z);
+                            Quaternion tr = Quaternion.Euler(o.torso), hr = tr * Quaternion.Euler(o.head);
+                            Vector3 mouth = hip + tr * head.localPosition + hr * new Vector3(0, .109f, .174f);
+                            Vector3 rest = new(.10f, top + .04f, edge + .13f);
+                            if (g > 0f)
+                            {
+                                Quaternion gr = Quaternion.Euler(-38f * g, 0, 0);
+                                Vector3 drink = mouth - gr * new Vector3(0, .055f, 0) - new Vector3(0, 0, .03f) + gr * new Vector3(0, .035f, 0);
+                                rest = Vector3.Lerp(rest, drink, g);
+                            }
+                            GlAim(ref o, true, rest, 1f);
+                            GlAim(ref o, false, new Vector3(-.12f, top + .04f, edge + .13f), 1f);
+                        }
+                        else
+                        {
+                            o.torso.x = 9 - g * 6; o.shL = new Vector3(-52, 12, -4); o.elL.x = -62; o.shR = new Vector3(Lerp(-52, -74, g), -6 * g, 4); o.elR.x = Lerp(-54, -118, g); o.head = new Vector3(5 - g * 15, slow * 24 * (1 - g), 0);
+                        }
+                        break;
+                    }
                 case Act.Deal: { float p = Repeat(cyc, 5.5f), g = Bump(p, 0, .25f, .4f, .7f) + Bump(p, .8f, 1.05f, 1.2f, 1.5f) + Bump(p, 1.6f, 1.85f, 2, 2.3f), side = p < .75f ? -1 : p < 1.55f ? 0 : 1; o.torso = new Vector3(9 + g * 6, side * 12 * g, 0); o.shL.x = -46; o.elL.x = -52; o.shR = new Vector3(Lerp(-44, -80, g), side * 18 * g, 5); o.elR.x = Lerp(-60, -10, g); o.head = new Vector3(12, side * 16 * g + slow * 6, 0); break; }
                 case Act.Tend: { float g = Sin(t * 7) * Bump(Repeat(cyc, 8), 1, 1.5f, 4, 4.6f); o.torso.x = 6; o.shL.x = -48; o.elL.x = -60; o.shR = new Vector3(-46 + g * 5, g * 16, 5); o.elR.x = -58 + g * 10; o.head = new Vector3(9, slow * 16, 0); break; }
                 case Act.Piano: { float a = Sin(t * 8.3f), b = Sin(t * 6.1f + 1); o.torso = new Vector3(6 + slow * 3, slow * 6, slow * 3); o.shL = new Vector3(-48 + a * 6, slow * -12, -6); o.shR = new Vector3(-48 + b * 6, slow * 12, 6); o.elL.x = -40 - a * 10; o.elR.x = -40 - b * 10; o.head = new Vector3(6 + Sin(t * 4) * 5, slow * 10, slow * 6); break; }
@@ -170,6 +219,7 @@ namespace Casino
             if (OnPhone) CheckOldPlace(ref o, cyc);
             if (AtBar) TendBar(ref o, cyc);
             if (AtDesk) CountNotes(ref o, cyc);
+            if (figure != null && GameMode.HouseEdge) { Style(ref o, cyc); DealerMoves(ref o, cyc); GuestLife(ref o, cyc); StaffLife(ref o, cyc); }
             AddGesture(ref o, cyc);
             // yaşlı hafif öne eğiktir: başı kalkık, elleri yerinde kalır. Otururken daha az, masaya girmesin
             if (look.Elder && figure == null) { float b = sit || seated ? 5 : 11; o.torso.x += b; o.head.x -= b; o.shL.x -= b; o.shR.x -= b; }
@@ -196,7 +246,7 @@ namespace Casino
             var want = WantedFace();
             if (want == shownFace) return;
             shownFace = want;
-            if (figure != null) { drawnSkin.sharedMesh = figure.Face(want); return; }
+            if (figure != null) { drawnSkin.sharedMesh = figure.Face(want, shownL, shownR); return; }
             string key = want == MoodFace.Neutral ? "head" + look.Key : $"head|{want}|{look.Key}";
             var (m, s) = PersonMesh.Get(key, k => PersonMesh.Head(k, look, want));
             headFilter.sharedMesh = m;
@@ -210,11 +260,11 @@ namespace Casino
             if (figure != null) rig.localPosition = new Vector3(0, FigureLift(cur), 0);
             hips.localPosition = new Vector3(0, .42f + cur.y, cur.z); hips.localEulerAngles = cur.hips; torso.localEulerAngles = cur.torso; head.localEulerAngles = cur.head; shL.localEulerAngles = cur.shL; shR.localEulerAngles = cur.shR; elL.localEulerAngles = cur.elL; elR.localEulerAngles = cur.elR; legL.localEulerAngles = cur.legL; legR.localEulerAngles = cur.legR; knL.localEulerAngles = cur.knL; knR.localEulerAngles = cur.knR;
             float headScale = World.I.data.people.head * (look.build == Build.None && GameMode.HouseEdge && look.role.IsStaff() && figure == null ? .87f : 1f);
-            head.localScale = Vector3.one * headScale; UpdateFace(); PlaceItem(); PlaceGlass(); PlacePhone(); PlaceNotes();
+            head.localScale = Vector3.one * headScale; UpdateFace(); PlaceItem(); PlaceGlass(); PlacePhone(); PlaceNotes(); if (figure != null) PlaceHands();
         }
 
         /// Yürüyüş fazı gerçek adım boyuna bağlıdır; ayaklar yerde kaymaz.
-        public void Step(float distance, float accel) { var s = World.I.data.people; phase += distance / (.42f * transform.lossyScale.y) * PI * s.step; leanVel = Lerp(leanVel, Clamp(accel * 3, -5, 7), .1f); }
+        public void Step(float distance, float accel) { var s = World.I.data.people; float stride = 1f; if (GameMode.HouseEdge && figure != null) { EnsureGait(); stride = gait.step; } phase += distance / (.42f * transform.lossyScale.y) * PI * s.step / stride; leanVel = Lerp(leanVel, Clamp(accel * 3, -5, 7), .1f); }
 
         void LateUpdate()
         {

@@ -1,0 +1,424 @@
+using UnityEngine;
+using static UnityEngine.Mathf;
+
+namespace Casino
+{
+    /// Personelin küçük hareketleri (görev F, yalnız House Edge, hazır çizilmiş kişiler). Yalnız görüntüdür.
+    public partial class PersonBody
+    {
+        Transform staffCloth; bool staffClothOn; Vector3 staffBroomAt, staffBroomDir; Transform staffPiano;
+
+        /// Gövdenin kendi ölçüsünde baş ekleminin bir noktası (Reach ve testlerle aynı çerçeve).
+        Vector3 StaffHeadPoint(in Pose o, Vector3 local)
+        {
+            var qh = Quaternion.Euler(o.head);
+            return StaffTorsoPoint(o, new Vector3(0, .4f, 0) + qh * local);
+        }
+
+        /// Gövdenin kendi ölçüsünde gövde ekleminin bir noktası.
+        Vector3 StaffTorsoPoint(in Pose o, Vector3 local)
+        {
+            var hipsAt = new Vector3(0, HipHeight + o.y + FigureLift(o), o.z);
+            return hipsAt + Quaternion.Euler(o.hips) * Quaternion.Euler(o.torso) * local;
+        }
+
+        /// Çizilmiş kişinin gerçek omuz/dirsek kemik boyuyla hedefe el götürür; k>0 iken yumuşak geçiş yapar.
+        void StaffAim(ref Pose o, bool right, Vector3 at, float k)
+        {
+            if (k >= .999f) { Arm(ref o, right, at); return; }
+            var aim = o; Arm(ref aim, right, at);
+            if (right) { o.shR = Vector3.Lerp(o.shR, aim.shR, k); o.elR = Vector3.Lerp(o.elR, aim.elR, k); }
+            else { o.shL = Vector3.Lerp(o.shL, aim.shL, k); o.elL = Vector3.Lerp(o.elL, aim.elL, k); }
+        }
+
+        /// Yerdeki süpürgenin sap yönü ve tutma noktası önce belirlenir; eller sonra sapa gider.
+        void StaffBroomPose(ref Pose o, float cyc, float wipe)
+        {
+            float a = Sin(t * 2.6f), b = Cos(t * 2.6f);
+            o.torso = new Vector3(10f + b * 3f, a * 18f, a * 2f);
+            o.head = new Vector3(12f, -a * 8f, 0f);
+            if (wipe > 0f)
+            {
+                // Durup alnını siler; sap dik durur, iki el de sapta kalır.
+                o.torso.x -= 4f * wipe; o.head.x += 8f * wipe; o.head.z -= 5f * wipe;
+                Vector3 brow = StaffHeadPoint(o, new Vector3(.06f, .26f, .16f));
+                Vector3 sh = StaffTorsoPoint(o, shR.localPosition);
+                Vector3 to = brow - sh; float len = to.magnitude;
+                if (len > .25f) brow = sh + to * (.25f / len);
+                Vector3 dir = new Vector3(0f, -1f, -.08f).normalized;
+                staffBroomDir = dir;
+                staffBroomAt = brow + dir * .40f;
+                StaffAim(ref o, true, brow, 1f);
+                StaffAim(ref o, false, brow + dir * .22f, 1f);
+                askR = HandShape.Relaxed;
+                staffClothOn = true;
+                return;
+            }
+            Vector3 c = new Vector3(a * .17f + .05f, 0f, .34f);
+            Vector3 top = new Vector3(a * .03f + .04f, .62f, .19f);
+            Vector3 dir0 = (c - top).normalized;
+            if (dir0.y > -.75f) { dir0.y = -.75f; dir0.Normalize(); }
+            staffBroomDir = dir0;
+            staffBroomAt = c - dir0 * .4f;
+            Vector3 upper = staffBroomAt - dir0 * .40f, lower = staffBroomAt - dir0 * .24f;
+            StaffAim(ref o, false, lower, 1f);
+            StaffAim(ref o, true, upper, 1f);
+        }
+
+        partial void StaffLife(ref Pose o, float cyc)
+        {
+            if (figure == null || !GameMode.HouseEdge) return;
+            staffClothOn = false;
+            if (gesture != Gesture.None) return;
+            switch (look.role)
+            {
+                case Role.Guard: StaffGuard(ref o, cyc); break;
+                case Role.Doorman: StaffDoorman(ref o, cyc); break;
+                case Role.Waiter: StaffWaiter(ref o, cyc); break;
+                case Role.Janitor: StaffJanitor(ref o, cyc); break;
+                case Role.Technician: StaffTechnician(ref o, cyc); break;
+                case Role.Cashier: StaffCashier(ref o, cyc); break;
+                case Role.Accountant: if (act is Act.Idle or Act.Look) StaffGlasses(ref o, cyc, 2.6f); break;
+                case Role.Manager: StaffManager(ref o, cyc); break;
+                case Role.Singer: StaffSinger(ref o, cyc); break;
+                case Role.Pianist: StaffPianist(ref o, cyc); break;
+            }
+        }
+
+        // ---------- güvenlik ----------
+        void StaffGuard(ref Pose o, float cyc)
+        {
+            if (act is not (Act.Idle or Act.Look or Act.Post)) return;
+            bool police = look.figure != null && (look.figure.StartsWith("police_") || look.Has(Gear.Badge));
+            if (police)
+            {
+                // polis: eller kemerde
+                o.shL = new Vector3(30, 0, -45); o.elL = new Vector3(-95, 0, 35);
+                o.shR = new Vector3(30, 0, 45); o.elR = new Vector3(-95, 0, -35);
+            }
+
+            float earp = 10f + Repeat(seed * 7.31f, 8f);
+            float talk = Bump(Repeat(cyc, earp), .8f, 1.3f, 4.2f, 4.8f);
+            if (talk > 0f)
+            {
+                // sağ el kulağa, baş hafif eğik; telsizle konuşurken küçük baş hareketleri
+                o.head.z -= 7f * talk; o.head.x += 3f * talk; o.head.y -= 6f * talk * (1f + .25f * Sin(t * 5f));
+                o.torso.x += 2f * talk;
+                Vector3 ear = StaffHeadPoint(o, new Vector3(.155f, .105f, .025f));
+                Reach(ref o, true, ear, talk);
+                askR = HandShape.Pinch;
+                return;
+            }
+
+            float cross = Bump(Repeat(cyc + 4.3f, 11.2f), 0f, .6f, 4.2f, 5f);
+            if (cross > 0f && !police)
+            {
+                // ön kollar göğüste üst üste, eller karşı kolda
+                o.torso.x += 1.5f * cross;
+                Vector3 r = StaffTorsoPoint(o, new Vector3(-.075f, .19f, .105f));
+                Vector3 l = StaffTorsoPoint(o, new Vector3(.07f, .175f, .12f));
+                Reach(ref o, true, r, cross); Reach(ref o, false, l, cross);
+                askL = askR = HandShape.Relaxed;
+                return;
+            }
+
+            float scan = Bump(Repeat(cyc + 2.1f, 8.7f), 0f, .5f, 3.4f, 4.1f);
+            if (scan > 0f)
+            {
+                // çevreyi tarar: baş ve gövde sağa sola döner
+                float s = Max(0f, Repeat(cyc + 2.1f, 8.7f) - .5f);
+                float yaw = Sin(s * 1.9f) * 46f * scan;
+                o.head.y += yaw; o.torso.y += yaw * .18f;
+                if (police) { o.torso.x += 1.5f * scan; }
+            }
+        }
+
+        // ---------- kapıcı ----------
+        bool StaffGuestNear(float radius)
+        {
+            var c = Crowd.I;
+            if (!c || c.all == null) return false;
+            float r2 = radius * radius; Vector3 me = transform.position;
+            for (int i = 0; i < c.all.Count; i++)
+            {
+                var a = c.all[i];
+                if (!a || a.body == null || a.body == this) continue;
+                if (a.body.look.role.IsStaff()) continue;
+                if (a.body.act is not (Act.Walk or Act.Serve)) continue;
+                Vector3 d = a.transform.position - me; d.y = 0f;
+                if (d.sqrMagnitude < r2) return true;
+            }
+            return false;
+        }
+
+        void StaffDoorman(ref Pose o, float cyc)
+        {
+            if (act is not (Act.Post or Act.Idle or Act.Look)) return;
+            float hp = Repeat(cyc + 1.7f, 16f + Repeat(seed * 5.1f, 5f));
+            float hat = Bump(hp, 0f, .45f, 1.5f, 2.25f);
+            if (hat > 0f)
+            {
+                // arada şapkasına dokunur, başını hafif eğer
+                o.torso.z += 8f * hat; o.torso.x += 5f * hat;
+                o.head.z -= 10f * hat; o.head.x += 8f * hat;
+                Vector3 at = StaffHeadPoint(o, new Vector3(.20f, .28f, .03f));
+                Reach(ref o, true, at, hat);
+                askR = HandShape.Pinch;
+                return;
+            }
+            bool near = StaffGuestNear(1.9f);
+            float gp = Repeat(cyc + 6.5f, 13f + Repeat(seed * 3.7f, 5f));
+            float wave = Bump(gp, 0f, .55f, 2.4f, 3.2f);
+            float k = Max(near ? 1f : 0f, wave);
+            if (k <= 0f) return;
+            // müşteriyi buyur eder: kol omuzdan yana-öne 60 derece açılır, avuç açık, baş hafif eğik
+            float sway = Sin(t * 1.9f + seed) * 2f;
+            o.torso.x += 5f * k; o.torso.y -= 4f * k;
+            o.head.x += 9f * k; o.head.y -= 6f * k;
+            o.shR = Vector3.Lerp(o.shR, new Vector3(-57f, 0f, 37f + sway), k);
+            o.elR = Vector3.Lerp(o.elR, new Vector3(-10f, 0f, 0f), k);
+            askR = HandShape.Flat;
+        }
+
+        // ---------- garson ----------
+        void StaffWaiter(ref Pose o, float cyc)
+        {
+            if (act == Act.Cheer) return;
+            bool collect = false; float lift = 0f, env = 0f;
+            float p = Repeat(cyc + 3.3f, 12f);
+            float bend = 0f;
+            if (act is Act.Idle or Act.Look)
+            {
+                bend = Bump(p, 0f, .6f, 1.6f, 2.4f);
+                lift = SmoothStep(0f, 1f, Clamp01((p - 1.6f) / .7f));
+                env = Bump(p, .1f, .5f, 2.7f, 3.2f);
+                collect = env > 0f;
+                if (collect)
+                {
+                    // yanındaki masadan boş bardağı alıp tepsiye koyar (yalnız görüntü)
+                    o.torso.x += 16f * bend; o.head.x += 10f * bend; o.head.y += 10f * bend;
+                }
+            }
+            if (act == Act.Serve)
+            {
+                float np = Repeat(cyc, 7f);
+                float nod = Bump(np, .5f, 1f, 1.8f, 2.3f);
+                o.head.x += nod * 9f; o.torso.x += nod * 2f;
+            }
+            // sol el tepsiyi göğüs hizasında, dirsek bükülü taşır
+            Reach(ref o, false, new Vector3(-.16f, .645f, .325f), 1f);
+            if (act == Act.Serve) askL = HandShape.Flat;
+            if (collect)
+            {
+                Vector3 tablePoint = new Vector3(.18f, .56f, .30f);
+                Vector3 trayPoint = new Vector3(-.03f, .71f, .25f);
+                Vector3 at = Vector3.Lerp(tablePoint, trayPoint, lift);
+                Reach(ref o, true, at, env);
+                if (p < 2.25f) askR = HandShape.Pinch;
+            }
+        }
+
+        // ---------- temizlikçi ----------
+        void StaffJanitor(ref Pose o, float cyc)
+        {
+            if (act == Act.Sweep)
+            {
+                float wp = Repeat(cyc + 2.2f, 14f);
+                float wipe = Bump(wp, 0f, .5f, 1.8f, 2.5f);
+                StaffBroomPose(ref o, cyc, wipe);
+                return;
+            }
+            if (act is not (Act.Idle or Act.Look)) return;
+            // elinde bezle yüzeyi siler
+            o.torso.x += 10f; o.torso.y += Sin(t * 1.3f) * 8f; o.head.x += 12f;
+            Vector3 at = new Vector3(.06f + Sin(t * 4.4f) * .14f, .70f + Sin(t * 8.8f) * .01f, .30f);
+            Reach(ref o, true, at, 1f);
+            askR = HandShape.Flat;
+            staffClothOn = true;
+        }
+
+        // ---------- teknisyen ----------
+        void StaffTechnician(ref Pose o, float cyc)
+        {
+            if (act != Act.Fix) return;
+            float cp = Repeat(cyc + 4.1f, 17f);
+            float crouch = Bump(cp, 9.5f, 10.5f, 15.5f, 16.5f);
+            if (crouch > 0f)
+            {
+                // çömelerek tamir: sol diz yerde, gövde daha eğik
+                o.y -= .17f * crouch; o.z += .05f * crouch;
+                o.legL = Vector3.Lerp(o.legL, new Vector3(-86f, 0f, 0f), crouch);
+                o.legR = Vector3.Lerp(o.legR, new Vector3(12f, 0f, 0f), crouch);
+                o.knL = Vector3.Lerp(o.knL, new Vector3(104f, 0f, 0f), crouch);
+                o.knR = Vector3.Lerp(o.knR, new Vector3(96f, 0f, 0f), crouch);
+                o.torso.x += 12f * crouch; o.head.x += 8f * crouch;
+            }
+            float wp = Repeat(cyc + 7.7f, 11f);
+            float wipe = Bump(wp, 0f, .4f, 1.4f, 2f);
+            if (wipe > 0f)
+            {
+                // sol eliyle alnını siler
+                o.torso.x += 8f * wipe; o.head.x += 16f * wipe; o.head.z -= 6f * wipe;
+                Vector3 brow = StaffHeadPoint(o, new Vector3(-.03f, .26f, .16f));
+                Reach(ref o, false, brow, wipe);
+                askL = HandShape.Relaxed;
+                return;
+            }
+            float tp = Repeat(cyc + 1.3f, 9f);
+            float tap = Bump(tp, 0f, .4f, 2f, 2.6f);
+            if (tap > 0f && crouch <= .05f)
+            {
+                // anahtarı avucuna vurur
+                float hit = Max(0f, Sin(t * 9f));
+                Vector3 l = new Vector3(-.07f, .62f, .28f);
+                Vector3 r = Vector3.Lerp(new Vector3(-.02f, .72f, .25f), new Vector3(-.02f, .64f, .27f), hit);
+                Reach(ref o, false, l, tap); Reach(ref o, true, r, tap);
+                askL = HandShape.Flat; askR = HandShape.Fist;
+                return;
+            }
+            if (crouch > 0f)
+            {
+                float w = Sin(t * 7) * 3f;
+                Vector3 r = new Vector3(.08f + w, .42f, .32f), l = new Vector3(-.05f, .44f, .32f);
+                Reach(ref o, true, r, crouch); Reach(ref o, false, l, crouch);
+                askL = HandShape.Relaxed; askR = HandShape.Fist;
+            }
+        }
+
+        // ---------- kasiyer, muhasebeci ----------
+        void StaffGlasses(ref Pose o, float cyc, float offset)
+        {
+            float gp = Repeat(cyc + offset, 10f);
+            float g = Bump(gp, 0f, .5f, 1.7f, 2.3f);
+            if (g <= 0f) return;
+            // gözlüğünün kenarını düzeltir
+            o.head.x += 5f * g; o.head.y -= 8f * g; o.head.z -= 4f * g;
+            Vector3 at = StaffHeadPoint(o, new Vector3(.16f, .19f, .11f));
+            Reach(ref o, true, at, g);
+            askR = HandShape.Pinch;
+        }
+
+        void StaffCashier(ref Pose o, float cyc)
+        {
+            if (act is Act.Idle or Act.Look) { StaffGlasses(ref o, cyc, 2.6f); return; }
+            if (act != Act.Tend) return;
+            // tuşlara basar; bankonun üstünde, yüz hizasının altında kalır
+            float tap = Max(0f, Sin(t * 7f));
+            o.torso = new Vector3(7, Sin(t * .5f) * 4f, 0);
+            o.head = new Vector3(15 + Sin(t * 1.1f) * 3f, Sin(t * .6f) * 8f, 0);
+            ReachWorld(ref o, false, OnDesk(-.06f, .24f, .03f), 1f);
+            ReachWorld(ref o, true, OnDesk(.07f + Sin(t * 1.9f) * .035f, .27f - tap * .015f, .03f), 1f);
+            askL = HandShape.Relaxed; askR = HandShape.Point;
+        }
+
+        // ---------- müdür ----------
+        void StaffManager(ref Pose o, float cyc)
+        {
+            if (act is not (Act.Idle or Act.Look or Act.Walk)) return;
+            // eller arkada, gezinir
+            float sway = act == Act.Walk ? Sin(phase) * 3f : 0f;
+            o.shL = new Vector3(18 + sway, 0, -14); o.shR = new Vector3(18 - sway, 0, 14);
+            o.elL = new Vector3(-38, 0, 46); o.elR = new Vector3(-38, 0, -46);
+            if (act == Act.Walk) { o.torso.x -= 1.5f; return; }
+            float wp = Repeat(cyc + 5.2f, 15f);
+            float watch = Bump(wp, 0f, .5f, 2f, 2.7f);
+            if (watch > 0f)
+            {
+                // saatine bakar
+                o.head.x += 18f * watch; o.head.y -= 12f * watch; o.torso.x += 3f * watch;
+                Reach(ref o, false, new Vector3(-.05f, .84f, .17f), watch);
+                askL = HandShape.Relaxed;
+                return;
+            }
+            float np = Repeat(cyc + 8.1f, 12f);
+            float nod = Bump(np, 0f, .4f, 1.7f, 2.1f);
+            if (nod > 0f) o.head.x += nod * (6f + 4f * Sin(t * 9f)); // onaylayan baş
+        }
+
+        // ---------- şarkıcı ----------
+        void StaffSinger(ref Pose o, float cyc)
+        {
+            if (act != Act.Sing) return;
+            // yüz görünsün diye baş hafif kalkık ve salınır
+            o.head = new Vector3(-6f + Sin(t * 3.2f) * 4f, Sin(t * .8f) * 12f, 0f);
+            // mikrofon eli boyun/göğüs üstünde durur, yüzü kapatmaz
+            Reach(ref o, true, new Vector3(.06f, .74f + o.y, .20f), 1f);
+            askR = HandShape.Fist;
+            // sol kol şarkıyla yana-aşağı açılıp kapanır, dirsek kıvrılmaz
+            float open = .5f + .5f * Sin(t * 3f + seed);
+            o.shL = new Vector3(-6f - 4f * open, 6f, -40f - 18f * open);
+            o.elL = new Vector3(-10f - 6f * open, 0f, 0f);
+            askL = HandShape.Flat;
+        }
+
+        // ---------- piyanist ----------
+        Transform StaffPianoAt()
+        {
+            if (staffPiano) return staffPiano;
+            if (GetComponent<Agent>() is { seat: { item: { } mine } } && mine.data != null && mine.data.type == "piano")
+                return staffPiano = mine.transform;
+            if (!World.I || World.I.items == null) return null;
+            PlacedItem best = null; float near = 6.25f;
+            Vector3 me = transform.position;
+            foreach (var it in World.I.items.Values)
+            {
+                if (!it || it.data == null || it.data.type != "piano") continue;
+                Vector3 d = it.transform.position - me; d.y = 0f;
+                float q = d.sqrMagnitude;
+                if (q < near) { near = q; best = it; }
+            }
+            return staffPiano = best ? best.transform : null;
+        }
+
+        void StaffPianist(ref Pose o, float cyc)
+        {
+            if (act != Act.Piano) return;
+            // klavyeye yaklaşır, müzikle salınır
+            o.z = .13f;
+            o.torso = new Vector3(12f + Sin(t * 1.1f) * 2f, Sin(t * .8f) * 4f, Sin(t * 1.7f) * 4f);
+            o.head = new Vector3(8f + Sin(t * 2.2f) * 4f, Sin(t * .8f) * 8f, Sin(t * 1.7f) * 4f);
+            float wl = .10f + .03f * Sin(t * 1.3f + seed);
+            float wr = .10f + .03f * Sin(t * 1.3f + seed + 1.9f);
+            float liftL = Bump(Repeat(cyc + 4.9f, 7.6f), 6f, 6.3f, 6.9f, 7.3f);
+            float liftR = Bump(Repeat(cyc + 1.3f, 7.6f), 6f, 6.3f, 6.9f, 7.3f);
+            Vector3 kl, kr;
+            var piano = StaffPianoAt();
+            if (piano)
+            {
+                kl = transform.InverseTransformPoint(piano.TransformPoint(new Vector3(-wl, .57f + liftL * .02f, -.20f)));
+                kr = transform.InverseTransformPoint(piano.TransformPoint(new Vector3(wr, .57f + liftR * .02f, -.20f)));
+            }
+            else
+            {
+                kl = new Vector3(-wl, .57f + liftL * .02f, .28f);
+                kr = new Vector3(wr, .57f + liftR * .02f, .28f);
+            }
+
+            Reach(ref o, false, kl, 1f); Reach(ref o, true, kr, 1f);
+            askL = askR = HandShape.Flat;
+        }
+
+        // ---------- bez ----------
+        /// Temizlikçinin bezini (yalnız görüntü) sağ eline koyar.
+        void PlaceStaffProp()
+        {
+            bool on = staffClothOn && figure != null && GameMode.HouseEdge && look.role == Role.Janitor;
+            if (on && !staffCloth)
+            {
+                var (m, s) = PersonMesh.Get("staff cloth", StaffClothMesh);
+                staffCloth = Mats.Spawn("Cloth", m, s, transform).transform;
+            }
+            if (!staffCloth) return;
+            if (staffCloth.gameObject.activeSelf != on) staffCloth.gameObject.SetActive(on);
+            if (!on) return;
+            staffCloth.position = elR.TransformPoint(new Vector3(0, -.18f, .024f));
+            staffCloth.rotation = transform.rotation * Quaternion.Euler(0, 0, 14f);
+        }
+
+        static void StaffClothMesh(MeshKit k)
+        {
+            k.Box(Vector3.zero, new Vector3(.105f, .016f, .08f), Pal.White, .008f);
+            k.Box(new Vector3(.012f, .012f, -.01f), new Vector3(.085f, .012f, .06f), Pal.LightGray, .006f);
+        }
+    }
+}

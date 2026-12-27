@@ -45,9 +45,55 @@ namespace Casino
                 case St.Enter: if (waitAt is { } w) { Wait(w, dt); break; } if (via is { } v) { MoveTo(v, dt * 1.6f); if ((pos - v).sqrMagnitude < .06f) via = null; break; } { var inside = Lane(C.DoorInside); MoveTo(inside, dt); if (GameMode.HouseEdge ? pos.x > inside.x - .15f : (pos - inside).sqrMagnitude < .02f) { st = St.Think; timer = 0; } break; }
                 case St.Think: body.act = body.act is Act.Look or Act.Note or Act.Fight or Act.Fix or Act.Sweep or Act.Post or Act.Cheer or Act.Tend ? body.act : Act.Idle; body.seated = false; if (timer <= 0) Decide(); break;
                 case St.Walk: case St.Leave: if (cashing && !tempted && !GameMode.HouseEdge && Tempt()) break; if (Follow(dt)) { var a = arrive; arrive = null; if (st == St.Leave) st = St.Exit; else { st = St.Think; timer = .2f; } a?.Invoke(); } break;
-                case St.SitDown: { lerp += dt / .45f; float k = Mathf.SmoothStep(0, 1, lerp); var p = Vector3.Lerp(from, seat.Pos, k); transform.position = p; yaw = Mathf.LerpAngle(yaw0, seat.Yaw, k); transform.rotation = Quaternion.Euler(0, yaw, 0); if (lerp >= .35f) SetUseAct(); if (lerp >= 1) { st = St.Use; if (cashing && GameMode.HouseEdge) Tycoon.CashLine.Arrived(this); timer = role == Role.Guest ? cashing ? 2.4f : Random.Range(14f, 42f) * Story.StayFactor : role == Role.Rich ? 45 : float.MaxValue; cheer = Random.Range(6f, 20f); betIn = Random.Range(.8f, 2.5f); } break; }
+                case St.SitDown:
+                    {
+                        if (GameMode.HouseEdge && body.look.figure != null)
+                        {
+                            bool sitSeat = seat.spec.height > .1f;
+                            lerp += dt / (sitSeat ? .7f : .45f);
+                            float p = Mathf.Clamp01(lerp);
+                            float turn = Mathf.SmoothStep(0, 1, Mathf.Clamp01(p / (sitSeat ? .3f : 1f)));
+                            float k = sitSeat ? Mathf.SmoothStep(0, 1, Mathf.Clamp01((p - .25f) / .75f)) : Mathf.SmoothStep(0, 1, p);
+                            transform.position = Vector3.Lerp(from, seat.Pos, k);
+                            yaw = Mathf.LerpAngle(yaw0, seat.Yaw, turn);
+                            transform.rotation = Quaternion.Euler(0, yaw, 0);
+                            body.seatHeight = seat.Height / Mathf.Max(.3f, transform.localScale.y);
+                            body.act = Act.Idle; body.seated = false;
+                            body.tipsy = drunk > 0f ? 1f : 0f; body.rising = 0f;
+                            body.sitting = sitSeat ? p : -1f;
+                            if (lerp >= 1f)
+                            {
+                                body.sitting = sitSeat ? 1f : -1f;
+                                SetUseAct(); st = St.Use;
+                                if (cashing && GameMode.HouseEdge) Tycoon.CashLine.Arrived(this);
+                                timer = role == Role.Guest ? cashing ? 2.4f : Random.Range(14f, 42f) * Story.StayFactor : role == Role.Rich ? 45 : float.MaxValue;
+                                cheer = Random.Range(6f, 20f); betIn = Random.Range(.8f, 2.5f);
+                            }
+                            break;
+                        }
+                        lerp += dt / .45f; float kOld = Mathf.SmoothStep(0, 1, lerp); var pOld = Vector3.Lerp(from, seat.Pos, kOld); transform.position = pOld; yaw = Mathf.LerpAngle(yaw0, seat.Yaw, kOld); transform.rotation = Quaternion.Euler(0, yaw, 0); if (lerp >= .35f) SetUseAct(); if (lerp >= 1) { st = St.Use; if (cashing && GameMode.HouseEdge) Tycoon.CashLine.Arrived(this); timer = role == Role.Guest ? cashing ? 2.4f : Random.Range(14f, 42f) * Story.StayFactor : role == Role.Rich ? 45 : float.MaxValue; cheer = Random.Range(6f, 20f); betIn = Random.Range(.8f, 2.5f); }
+                        break;
+                    }
                 case St.Use: Use(dt); break;
-                case St.StandUp: { lerp += dt / .4f; float k = Mathf.SmoothStep(0, 1, lerp); body.act = Act.Idle; body.seated = false; transform.position = Vector3.Lerp(from, new Vector3(goal.x, 0, goal.y), k); if (lerp >= 1) { pos = goal; st = St.Think; timer = .1f; } break; }
+                case St.StandUp:
+                    {
+                        if (GameMode.HouseEdge && body.look.figure != null)
+                        {
+                            bool sitSeat = body.sitting > 0f || body.rising > 0f || body.seated;
+                            if (lerp <= 0f) body.standFrom = body.sitting >= 0f ? Mathf.Clamp01(body.sitting) : body.seated ? 1f : 0f;
+                            lerp += dt / (sitSeat ? .55f : .4f);
+                            float p = Mathf.Clamp01(lerp), k = Mathf.SmoothStep(0, 1, p);
+                            body.act = Act.Idle; body.seated = false;
+                            body.tipsy = drunk > 0f ? 1f : 0f;
+                            if (sitSeat) { body.rising = p; body.sitting = body.standFrom * (1f - p); }
+                            else { body.rising = 0f; body.sitting = -1f; }
+                            transform.position = Vector3.Lerp(from, new Vector3(goal.x, 0, goal.y), k);
+                            if (lerp >= 1f) { body.sitting = -1f; body.rising = 0f; pos = goal; st = St.Think; timer = .1f; }
+                            break;
+                        }
+                        lerp += dt / .4f; float kOld = Mathf.SmoothStep(0, 1, lerp); body.act = Act.Idle; body.seated = false; transform.position = Vector3.Lerp(from, new Vector3(goal.x, 0, goal.y), kOld); if (lerp >= 1) { pos = goal; st = St.Think; timer = .1f; }
+                        break;
+                    }
                 case St.Exit: { var o = Lane(C.DoorOutside); MoveTo(o, dt); if (GameMode.HouseEdge ? pos.x < o.x + .15f : (pos - o).sqrMagnitude < .02f) C.Gone(this, true); break; }
             }
         }
@@ -76,6 +122,7 @@ namespace Casino
         {
             body.seated = seat.spec.height > .1f; body.seatHeight = seat.Height / Mathf.Max(.3f, transform.localScale.y);
             body.counter = seat.spec.kind == SeatKind.Bartender && seat.item.data.type == "bar" ? Shapes.BarTop * seat.item.data.scale : 0;
+            body.barTop = seat.spec.kind == SeatKind.Bar ? Shapes.BarTop * seat.item.data.scale : 0;
             body.act = seat.spec.kind switch { SeatKind.Table => Act.PlayTable, SeatKind.Slot => Act.PlaySlot, SeatKind.Bar => Act.Drink, SeatKind.Lounge => Act.Sit, SeatKind.Dealer => Act.Deal, SeatKind.Cashier or SeatKind.Bartender => Act.Tend, SeatKind.Pianist => Act.Piano, SeatKind.Singer => Act.Sing, _ => Act.Look };
         }
 

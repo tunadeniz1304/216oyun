@@ -26,8 +26,13 @@ namespace Casino
             guest.Play(Gesture.Collect, PaySeconds);
         }
 
-        /// Dünyadaki noktayı bedenin kendi ölçüsüne çevirip elini oraya uzatır.
-        void ReachWorld(ref Pose o, bool right, Vector3 at, float k) => Reach(ref o, right, transform.InverseTransformPoint(at), k);
+        /// Dünyadaki noktayı bedenin kendi ölçüsüne çevirip elini oraya uzatır. Çizilmiş kişide gerçek kemik boyu kullanılır.
+        void ReachWorld(ref Pose o, bool right, Vector3 at, float k)
+        {
+            Vector3 local = transform.InverseTransformPoint(at);
+            if (figure != null && GameMode.HouseEdge) StaffAim(ref o, right, local, k);
+            else Reach(ref o, right, local, k);
+        }
         /// Bankonun üstünde, bedenin önünde bir nokta.
         Vector3 OnDesk(float x, float ahead, float up) => new Vector3(transform.position.x, transform.position.y + DeskTop + up, transform.position.z) + transform.right * x + transform.forward * ahead;
 
@@ -36,14 +41,15 @@ namespace Casino
         {
             float flick = Max(0, Sin(t * 6)), up = Bump(Repeat(cyc, 9), 6, 6.5f, 8, 8.5f);
             o.torso = new Vector3(8 - up * 5, o.torso.y * .3f, 0); o.head = Vector3.Lerp(new Vector3(20, 0, 0), new Vector3(0, Sin(t * .9f) * 22, 0), up);
-            ReachWorld(ref o, false, OnDesk(-.07f, .24f, .03f), 1); ReachWorld(ref o, true, OnDesk(.06f + flick * .05f, .25f, .05f + flick * .035f), 1);
+            ReachWorld(ref o, false, OnDesk(-.07f, .24f, .03f), 1);
+            ReachWorld(ref o, true, OnDesk(.06f + flick * .05f, .25f, figure != null && GameMode.HouseEdge ? .03f : .05f + flick * .035f), 1);
         }
 
         void Pay(ref Pose o)
         {
             float p = gestureAt / Max(.01f, gestureFor), k = SmoothStep(0, 1, p / .25f) * Clamp01((1 - p) / .2f), out_ = SmoothStep(0, 1, (p - .15f) / .3f);
             o.torso.x = Lerp(o.torso.x, 6 + 12 * out_, k); o.head = Vector3.Lerp(o.head, new Vector3(6, 0, 0), k);
-            ReachWorld(ref o, true, OnDesk(.04f, Lerp(.2f, .42f, out_), .06f), k);
+            ReachWorld(ref o, true, OnDesk(.04f, Lerp(.2f, .42f, out_), figure != null && GameMode.HouseEdge ? .03f : .06f), k);
         }
 
         void Collect(ref Pose o)
