@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Casino.Tycoon
 {
     /// Kasa bankosu ve önündeki sıra (#693): parası kalan müşteri çıkmadan önce bir gişeye uğrar, gişeler doluysa kısa bir sırada bekler.
-    /// Yalnız görüntüdür, gecenin hesabına karışmaz. Kasiyeri olmayan gişe çalışmaz. Eski modlar kendi yolunu kullanır (Agent.GoOut).
+    /// Yalnız görüntüdür; beklemenin hesabı PayLine'dadır (#850). Kasiyeri olmayan gişe çalışmaz. Eski modlar kendi yolunu kullanır (Agent.GoOut).
     public class CashLine : GameSystem
     {
         /// Bir bankonun önünde en çok kaç kişi bekler, aralarında kaç metre olur, en çok kaç saniye beklerler. Öneri.

@@ -162,7 +162,9 @@ namespace Casino.Tycoon
             {
                 if (x is not InstantEvent what || what.Chance <= 0 || (G.Venue?.tier ?? 0) < what.MinTier) continue;
                 var dice = G.Dice("instant " + what.Id);
-                if (dice.NextDouble() < what.Chance) instants.Add((ChanceFrom + (float)dice.NextDouble() * (ChanceTo - ChanceFrom), what));
+                double pick = dice.NextDouble();
+                float at = ChanceFrom + (float)dice.NextDouble() * (ChanceTo - ChanceFrom);
+                if (pick < (what.Tiring ? Fatigue.Odds(what.Chance, at) : what.Chance)) instants.Add((at, what));
             }
         }
 
