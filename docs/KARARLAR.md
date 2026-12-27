@@ -300,6 +300,19 @@ Sayılar ve seçimler öneridir.
 - Salon hazır döşelidir: 2 rulet, 1 blackjack, 6 slot, bar, sahne. Düzeni `RiverBoat.Hall()` verir, gemi gecesi (#838) bunu kullanır.
 - Kod kendi dosyalarındadır: `RiverBoat.cs` ve `RiverBoatShapes.cs`. `ClubShell`, `VenueKit` ve `MeshKit` değişmedi.
 
+## Baskın anı (#836): öneri
+- Baskın kartından önce en çok 3 saniyelik an: arka duvarlardan mavi kırmızı ışık geçer, salondakiler donup kapıya bakar. Tıklama ya da herhangi bir tuş geçer. "Fewer flashes" açıkken ışık yerinde ve sabit durur.
+- Bu sırada oyun saati durur; kart, ihtimaller ve zar aynıdır. Gece atlanırken ve ekransız çalışırken an hiç oynamaz. Başka kart açıksa ya da baskın F1'in kart listesinden çağrılırsa da oynamaz.
+- Necmi önceki gecelerin en yeni polis ya da müfettiş kararını okur (5.1 ödeme ya da ret, 5.3 ödeme, tutan 5.4 ve 5.5 rüşveti). Karar yoksa cümle çıkmaz ve an 1,8 saniye sürer. Eski kayıtta gecesi bilinmeyen kararlar okunmaz.
+
+## Gazete yarını yazar (#841)
+Sayılar ve seçimler öneridir.
+- Gazetenin altında tek satır "Tonight" köşesi vardır. Yalnız gazete çıkan sabah gelir: gazetenin sıklığı (10 sabahta en çok 4) değişmez, gazetesiz gecede etki yoktur.
+- 9 liman haberi: maaş günü ve sis, kira günü müşteri sayısını (+%12, −%10, −%10); balıkçılar, gemi, pazar, denizciler, vinççiler gelenlerin karışımını (ilgili tip 1,3-1,5 kat) biraz değiştirir; soğuk rüzgâr ve denizciler içki gelirini (+%15, +%8). Balıkçılar, gemi ve vinççiler ayrıca %5 müşteri katar.
+- Haberlerin %80'i doğru çıkar. Doğru çıkmayanın etkisi yoktur ve önceden belli olmaz. Aynı satır üst üste gelmez.
+- Kasa ipucu "Someone asked about your vault. A robbery is more likely.": soyguncu gelebiliyorsa satırların %20'si. Hep doğrudur: o gece soyguncunun gelme şansı 2 katına çıkar (en çok %20), kesinleşmez. Yükselmiş şans Security kartında ve kasa göstergesinde yazar.
+- Zar oyunun tohumlu zarıdır: kaydı açmak sonucu değiştirmez.
+
 ## Nehir gemisinin yolculuğu (#838)
 Sayılar öneridir.
 - Gemi 23:00'te iskeleden ayrılır, 03:00'te aynı iskeleye döner. Saat oyunun saatidir: oyun durunca gemi de durur, kayda bir şey yazılmaz.
