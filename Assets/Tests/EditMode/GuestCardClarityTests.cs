@@ -26,6 +26,8 @@ namespace Casino.Tests
         }
 
         NightSim Night => shift.Sim;
+        /// Kartın etkisi: o sabahın gazetesindeki liman haberi (#841) ayrılmış hâli.
+        float Demand => g.Value(Mod.Demand) / (g.Find<Press>() is { Tonight: { } news } press && press.Data.tonight.real ? news.guests : 1);
 
         /// Verilen mekânda slotlu (ve istenirse VIP masalı) bir gece açar.
         void Open(int tier = 2, int cash = 12000, int vip = 0, int seed = 601)
@@ -141,10 +143,10 @@ namespace Casino.Tests
             for (int i = 0; i < SpecialTuning.TreatNights; i++)
             {
                 g.SkipNight(); g.NextDay();
-                Assert.AreEqual(SpecialTuning.TreatDemand, g.Value(Mod.Demand), .001f);
+                Assert.AreEqual(SpecialTuning.TreatDemand, Demand, .001f);
             }
             g.SkipNight(); g.NextDay();
-            Assert.AreEqual(1, g.Value(Mod.Demand), .001f);
+            Assert.AreEqual(1, Demand, .001f);
 
             // Sızdırma yolu: +25%, next 2 nights, +12 heat; VIP odası yokken vip kapalı kalır (#549)
             Open(vip: 0);
@@ -166,10 +168,10 @@ namespace Casino.Tests
             for (int i = 0; i < SpecialTuning.LeakNights; i++)
             {
                 g.SkipNight(); g.NextDay();
-                Assert.AreEqual(SpecialTuning.LeakDemand, g.Value(Mod.Demand), .001f);
+                Assert.AreEqual(SpecialTuning.LeakDemand, Demand, .001f);
             }
             g.SkipNight(); g.NextDay();
-            Assert.AreEqual(1, g.Value(Mod.Demand), .001f);
+            Assert.AreEqual(1, Demand, .001f);
         }
 
         // ---------- 9.2 röportaj süresi, yüzdesi ve ısısı ----------
@@ -193,10 +195,10 @@ namespace Casino.Tests
             for (int i = 0; i < CityTuning.InterviewNights; i++)
             {
                 g.SkipNight(); g.NextDay();
-                Assert.AreEqual(CityTuning.InterviewDemand, g.Value(Mod.Demand), .001f);
+                Assert.AreEqual(CityTuning.InterviewDemand, Demand, .001f);
             }
             g.SkipNight(); g.NextDay();
-            Assert.AreEqual(1, g.Value(Mod.Demand), .001f);
+            Assert.AreEqual(1, Demand, .001f);
         }
 
         // ---------- İngilizce denetimi ----------
