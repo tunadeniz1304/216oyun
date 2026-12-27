@@ -43,9 +43,14 @@ namespace Casino.EditorTools
             G.Core.seed = 768; Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed()); yield return 10;
             foreach (var who in new[] { "local_huseyin", "guest_ece", "regular", "tourist_lale" })
             {
-                if (last) Crowd.I.Gone(last);
-                var l = Casino.Look.For(Role.Guest); l.figure = who; var a = new GameObject("TeaGuest").AddComponent<Agent>(); a.transform.SetParent(Crowd.I.transform);
-                var at = tea.TransformPoint(new Vector3(.4f, 0, -1.6f)); a.Init(Role.Guest, new Vector2(at.x, at.z), true, l); a.brain = x => x.Halt(Act.Idle, 1); Crowd.I.all.Insert(0, a); last = a; yield return 30;
+                Agent a; // boy rastgeledir: eli yetişen gelene kadar yenisi denenir
+                do
+                {
+                    if (last) Crowd.I.Gone(last);
+                    var l = Casino.Look.For(Role.Guest); l.figure = who; a = new GameObject("TeaGuest").AddComponent<Agent>(); a.transform.SetParent(Crowd.I.transform);
+                    var at = tea.TransformPoint(new Vector3(.4f, 0, -1.6f)); a.Init(Role.Guest, new Vector2(at.x, at.z), true, l); a.brain = x => x.Halt(Act.Idle, 1); Crowd.I.all.Insert(0, a); last = a; yield return 60;
+                }
+                while (a.body.StandShoulder < Casino.Tycoon.TeaService.LowestShoulder);
                 service.ForceGuestVisit();
                 for (float end = Time.realtimeSinceStartup + 12; !service.GuestAtCounter && Time.realtimeSinceStartup < end;) yield return 1;
                 Check(service.GuestAtCounter, who + ": tezgâha gelmedi"); float from = Time.time;

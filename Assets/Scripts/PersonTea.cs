@@ -59,8 +59,15 @@ namespace Casino
                 var stand = o;
                 o.torso = new Vector3(4, Clamp(Atan2(at.x, Max(.1f, at.z)) * Rad2Deg * .5f - 10, -30, 20), 0);
                 float arm = elR.localPosition.magnitude + ToHand - .006f, most = look.role.IsStaff() ? TeaLean : TeaGuestLean;
+                // yetişen ilk eğim; hiçbiri yetişmezse en yakını (çok eğilen kısanın omzu alçalır, eli aşağıda kalır)
+                float best = o.torso.x, least = Infinity;
                 for (; o.torso.x < most; o.torso.x += .5f)
-                    if ((at - new Vector3(0, 0, .03f) - StaffTorsoPoint(o, shR.localPosition)).magnitude <= arm) break;
+                {
+                    float far = (at - new Vector3(0, 0, .03f) - StaffTorsoPoint(o, shR.localPosition)).magnitude;
+                    if (far < least) (least, best) = (far, o.torso.x);
+                    if (far <= arm) break;
+                }
+                o.torso.x = best;
                 o.head = new Vector3(10 - o.torso.x * .6f, -o.torso.y * .5f, 0);
                 o.torso = Vector3.Lerp(stand.torso, o.torso, f * k); o.head = Vector3.Lerp(stand.head, o.head, f * k);
             }

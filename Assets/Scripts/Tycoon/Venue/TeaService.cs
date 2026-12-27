@@ -150,7 +150,7 @@ namespace Casino.Tycoon
         void Left(Guest g)
         {
             if (!bodies.Remove(g, out var b)) return;
-            if (!b.agent || g.why != Leave.Done || activeVisit != null || refilling || cupsOnTray <= 0) return;
+            if (!b.agent || g.why != Leave.Done || activeVisit != null || refilling || cupsOnTray <= 0 || !Reaches(b.agent)) return;
             if (rng.NextDouble() >= .45) return;
             StartVisit(b.agent, Out);
         }
@@ -263,7 +263,11 @@ namespace Casino.Tycoon
         /// Çayın sesi: ses, yer, yükseklik, perde. Hareketle aynı anda çalar (#695). Testler kendi kulağını takar.
         public Action<string, Vector3, float, float> speaker = (sound, at, loud, pitch) => { if (Application.isPlaying) Sfx.Now(sound, at, loud, pitch); };
 
-        static bool Free(GuestRef b) => b.agent && b.agent.brain == b.mind && !b.agent.wantsOut && b.agent.waitAt == null && b.agent.StateName is "Use" or "Think";
+        /// Omzu bundan alçak olanın eli tezgâhın üstünden çaycıya yetişmez (metre); çaya çağrılmaz.
+        public const float LowestShoulder = .63f;
+        static bool Reaches(Agent a) => a.body && a.body.StandShoulder >= LowestShoulder;
+
+        static bool Free(GuestRef b) => b.agent && Reaches(b.agent) && b.agent.brain == b.mind && !b.agent.wantsOut && b.agent.waitAt == null && b.agent.StateName is "Use" or "Think";
 
         // ---------- ziyaret ve servis ----------
         bool StartVisit(Agent a, Action<Agent> next)
@@ -602,7 +606,7 @@ namespace Casino.Tycoon
             {
                 foreach (var a in Crowd.I.all)
                 {
-                    if (!a || a.role != Role.Guest || !a.body || a.wantsOut || a.waitAt != null) continue;
+                    if (!a || a.role != Role.Guest || !a.body || !Reaches(a) || a.wantsOut || a.waitAt != null) continue;
                     if (a.StateName != "Use" && a.StateName != "Think") continue;
                     guest = a;
                     mind = a.brain;
