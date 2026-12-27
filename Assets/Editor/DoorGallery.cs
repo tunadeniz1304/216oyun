@@ -17,7 +17,9 @@ namespace Casino.EditorTools
 
         static Game G => Game.I;
         static VisualElement Door => Root.Q(className: "he-bottom").Q(className: "open");
-        static string Line => Door.Q<Label>(className: "open-sub").text;
+        static string Said => Door.Q<Label>(className: "open-sub").text;
+        /// Olağan gecede düğmede yalnız toplam yazar, dökümü ipucundadır (#839).
+        static string Line => Said.EndsWith(" tonight") && Said.StartsWith("−") ? Door.tooltip : Said;
         static string NoCash => $"You have no cash to pay winners. Costs {Lang.Money(G.Find<Costs>().Tonight)}";
 
         static IEnumerator Walk()
@@ -39,6 +41,7 @@ namespace Casino.EditorTools
             var d = Catalog.Get("hilo").NewData(); d.x = d.z = 0;
             World.I.Add(d); yield return 5;
             G.Find<Staff>().FillTables(); yield return 60;
+            Check(Said == $"−{Lang.Money(G.Find<Costs>().Tonight)} tonight", $"kısa gider: {Said}");
             Check(G.Find<FirstNight>().Guiding && Line.StartsWith("Rent $110 + wages "), $"ilk gece: {Line}");
             for (var e = All("first"); e.MoveNext();) yield return e.Current;
             G.Find<FirstNight>().Again(false);

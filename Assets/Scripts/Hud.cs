@@ -97,8 +97,8 @@ namespace Casino
             var tools = houseEdge ? r : l;
             tools.Add(bWalls = Btn(Ico.Walls, houseEdge ? null : "Duvarları indir", () => { B.Cancel(); W.ToggleWalls(); }, houseEdge ? "Walls (V)" : null));
             tools.Add(bSnap = Btn(Ico.Grid, houseEdge ? null : "Snap", () => B.ToggleSnap(), houseEdge ? "Snap (G)" : null));
-            r.Add(Btn(Ico.CamL, null, () => IsoCamera.I.Turn(-1), "Kamerayı sola çevir (Z)", "square")); r.Add(Btn(Ico.CamR, null, () => IsoCamera.I.Turn(1), "Kamerayı sağa çevir (X)", "square")); r.Add(Btn(Ico.Fit, null, () => IsoCamera.I.Frame(), "Salonu sığdır (F)", "square")); var s = new VisualElement(); s.AddToClassList("sep"); r.Add(s);
-            for (int i = 0; i < 4; i++) { int sp = i; var b = Btn(i == 0 ? Ico.Pause : null, i == 0 ? null : i + "x", () => SetSpeed(sp), null, "speed"); speeds.Add((b, sp)); r.Add(b); } SetSpeed(Sim.Speed);
+            r.Add(Btn(Ico.CamL, null, () => IsoCamera.I.Turn(-1), "Kamerayı sola çevir (Z)", "square")); r.Add(Btn(Ico.CamR, null, () => IsoCamera.I.Turn(1), "Kamerayı sağa çevir (X)", "square")); r.Add(Btn(Ico.Fit, null, () => IsoCamera.I.Frame(), "Salonu sığdır (F)", "square")); var s = new VisualElement(); s.AddToClassList(houseEdge ? "he-time" : "sep"); r.Add(s); var time = houseEdge ? s : r; // hız düğmeleri kendi kapsülünde (#839)
+            for (int i = 0; i < 4; i++) { int sp = i; var b = Btn(i == 0 ? Ico.Pause : null, i == 0 ? null : i + "x", () => SetSpeed(sp), null, "speed"); speeds.Add((b, sp)); time.Add(b); } SetSpeed(Sim.Speed);
         }
         /// House Edge'de önce duraklat menüsü açılır.
         static void GoToMenu() { if (GameMode.HouseEdge) Tycoon.PauseMenu.I.Open(); else Story.I.ToTitle(); }

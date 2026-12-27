@@ -83,13 +83,13 @@ namespace Casino.Tycoon
         /// Panelle işin bitti, kaldır.
         public void Drop(VisualElement p) { timed.RemoveAll(t => t.e == p); p.RemoveFromHierarchy(); }
 
-        /// Gündüz menüsü düğmesi. Soldaki rayda casino-chip olur (#828), "Last night" sağ altta kalır.
+        /// Gündüz menüsü düğmesi. Soldaki rayda casino-chip olur (#828), "Last night" sağ altta, kapının üstünde küçük simgedir (#839).
         /// Düğmeyi arayan `name`e bakar: chip'in altında yazan ad kısadır.
         public VisualElement MenuButton(Ico icon, string text, Action act, When when = When.Day)
         {
             acts[text] = act;
             bool rail = text != "Last night";
-            var b = Hud.Btn(icon, GaugeInfo.RailName(text), act, null, rail ? "he-menu he-chip" : "he-menu he-last-btn");
+            var b = Hud.Btn(icon, rail ? GaugeInfo.RailName(text) : null, act, rail ? null : text, rail ? "he-menu he-chip" : "he-menu he-last-btn he-mini");
             b.name = text;
             if (rail)
             {
@@ -154,7 +154,7 @@ namespace Casino.Tycoon
             EndGame(); HideMenu(); Bar();
             menu = Box("he-side", layer); // solda casino-chip rayı
             right = Box("he-right", layer);
-            // Alt alan: sağ altta Last night + Open the doors, gece alt ortada Slot.Bottom panelleri.
+            // Alt alan: sağ altta Last night + Open the doors, gece alt ortada Slot.Bottom panelleri; sığmazsa ikinci sıraya geçer.
             var row = Box("he-bottom", layer);
             bottom = Box("he-slot", row);
             actions = Box("he-actions", row);
@@ -311,7 +311,7 @@ namespace Casino.Tycoon
         public VisualElement DoorActions => actions;
         void OpenButton(VisualElement host)
         {
-            open = Box("open he-ready", host, true); open.Add(new Icon(Ico.Door, 30)); var t = Box("open-text", open); t.Add(openTitle = Hud.Text("Open the doors", "open-title")); t.Add(openSub = Hud.Text("", "open-sub"));
+            open = Box("open he-ready", host, true); open.Add(new Icon(Ico.Door, 30)); var t = Box("open-text", open); t.Add(openTitle = Hud.Text("OPEN DOORS", "open-title")); t.Add(openSub = Hud.Text("", "open-sub"));
             open.RegisterCallback<ClickEvent>(_ => { if (G.WhyClosed() is { } why) { Sfx.Play("no"); Hud.I.Toast(why); } else if (!G.PressOpen()) { Sfx.Play("click"); Door(); } });
         }
 
@@ -459,9 +459,15 @@ namespace Casino.Tycoon
             if (g.Cash < win) return ($"Low cash: biggest win {Lang.Money(win)}, you have {Lang.Money(g.Cash)}. Costs {Lang.Money(costs.Tonight)}", DoorLook.Warn);
             return (costs.Bill, DoorLook.Ready);
         }
+        /// Düğmede yazan: olağan gecede yalnız toplam gider, dökümü üstüne gelince. Uyarı, soru ve otelin payı kısalmaz.
+        public static string DoorShort(Game g)
+        {
+            var (text, look) = DoorLine(g);
+            return look == DoorLook.Ready && g.Find<Costs>() is { } costs && text.StartsWith("Rent ") ? $"−{Lang.Money(costs.Tonight)} tonight" : text;
+        }
         void Door()
         {
-            var (text, look) = DoorLine(G); openTitle.text = BoatNight.Tonight ? "Board the riverboat" : "Open the doors"; openSub.text = text; openSub.EnableInClassList("he-warn", look == DoorLook.Warn);
+            var (_, look) = DoorLine(G); openTitle.text = BoatNight.Tonight ? "BOARD THE BOAT" : "OPEN DOORS"; openSub.text = DoorShort(G); open.tooltip = look == DoorLook.Shut ? "" : G.Find<Costs>()?.Bill; openSub.EnableInClassList("he-warn", look == DoorLook.Warn);
             open.EnableInClassList("he-ready", look is DoorLook.Ready or DoorLook.Warn); open.EnableInClassList("he-ask", look == DoorLook.Ask); open.EnableInClassList("he-shut", look == DoorLook.Shut); LayoutZones();
         }
 
@@ -483,7 +489,7 @@ namespace Casino.Tycoon
             if (actions != null)
             {
                 actions.style.bottom = lift;
-                actions.style.right = large || Hud.I && Hud.I.SideOpen ? 366f : 20f; // büyük yazıda hep hedef panelinin yanında durur
+                actions.style.right = large ? 382f : Hud.I && Hud.I.SideOpen ? 366f : 20f; // büyük yazıda hep hedef ve borç kutularının yanında durur
             }
         }
 

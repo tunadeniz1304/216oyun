@@ -88,8 +88,9 @@ namespace Casino.Tycoon
         public override string Default => "stay";
         BoatNight Boat => G.Find<BoatNight>();
 
-        /// Kapılar açılmadan sorulur. Gala ya da ünlü şarkıcı tutulmuşsa o gece salonundur.
-        public override bool Prepare() => Boat != null && G.Phase == Phase.Day && G.Venue?.tier >= MinTier && !Boat.Chosen
+        /// Kapılar açılmadan sorulur. Gala ya da ünlü şarkıcı tutulmuşsa o gece salonundur; kaptan krupiye ister.
+        public override bool CanHappen() => G.Find<Staff>()?.Has(Role.Dealer) == true;
+        public override bool Prepare() => CanHappen() && Boat != null && G.Phase == Phase.Day && G.Venue?.tier >= MinTier && !Boat.Chosen
             && G.Find<StarNight>()?.Booked != true && G.Find<LateGoals>()?.GalaBooked != true;
         public override string Note(string key) => key == "board"
             ? $"Bets x{VenueStats.Number(BoatNumbers.Bets[G.Venue.tier - 1])} tonight. No rent, no police"

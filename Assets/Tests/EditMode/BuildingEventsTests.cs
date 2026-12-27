@@ -242,7 +242,7 @@ namespace Casino.Tests
         [Test] public void Skipped_nights_bring_none_of_them()
         {
             Open(2); Put("jukebox", 0); g.Venue.hall.rooms.Add(new RoomZone { room = nameof(RoomKind.Bar), x = 0, z = -8, w = 4, d = 4 }); var stats = g.Core.stats.ToArray();
-            for (int i = 0; i < 15; i++) { g.SkipNight(); Assert.IsNull(events.Card); Assert.IsEmpty(events.Lives); Assert.IsNull(building.Flooded); g.NextDay(); Assert.IsNull(g.WhyClosed()); }
+            for (int i = 0; i < 15; i++) { g.SkipNight(); Assert.IsNull(events.Card); Assert.IsEmpty(events.Lives); Assert.IsNull(building.Flooded); g.NextDay(); Make.StayAshore(g); Assert.IsNull(g.WhyClosed()); }
             Assert.AreEqual(stats[1], g.Get(Stat.Reputation)); Assert.AreEqual(stats[2], g.Get(Stat.Heat)); Assert.AreEqual(stats[4], g.Get(Stat.Trust)); Assert.AreEqual(1, g.Value(Building.RentTimes));
         }
 

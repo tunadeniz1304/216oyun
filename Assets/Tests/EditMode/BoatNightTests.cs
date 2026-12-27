@@ -50,6 +50,11 @@ namespace Casino.Tests
             Open(3); g.Find<StarNight>().Data.night = g.Night; Assert.IsFalse(events.Open("9.7"));
         }
 
+        [Test] public void Without_a_dealer_nobody_invites_you()
+        {
+            Open(); foreach (var w in staff.All.Where(w => w.Role == Role.Dealer).ToList()) staff.Fire(w); Assert.IsFalse(events.Open("9.7"));
+        }
+
         [TestCase(2)] [TestCase(3)] public void The_hall_comes_back_exactly_as_it_was(int tier)
         {
             Open(tier); boat.Choose(); string before = Hall, book = g.Find<TableBook>().SaveJson(); var home = g.Venue;

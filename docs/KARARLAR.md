@@ -394,3 +394,12 @@ Sayılar ve seçimler öneridir.
 - Salon kapalıdır: eşyası, yıpranması, masa defterleri ve personelin yeri aynen kalır. Kayıtta gemi salonu yoktur, yalnız seçim yazılır; gece ortasında kapatan aynı akşamdan gemiyle sürer.
 - Kazancı bir salon gecesi kadardır, iyi geceyi geçmez, ama kaybettirebilir (ölçüm: DENGE).
 - F1: "The boat comes today".
+
+## Zaman kapsülü ve OPEN DOORS (#839)
+Seçimler öneridir.
+- Kapı düğmesi bordodur, `OPEN DOORS` yazar. Olağan gecede altında yalnız toplam gider durur (`−$2,085 tonight`), kira, maaş ve elektrik dökümü üstüne gelince çıkar.
+- Baskın, az para ve boş kasa uyarıları kısalmaz. İkinci basış kuralı aynıdır.
+- `Last night` ve `Poster` kapının üstünde küçük simgedir, adları üstüne gelince çıkar. Afiş seçilince adı da yazar.
+- Hız düğmeleri kendi kapsülündedir.
+- Gece hamleleri ve `Close early` alt ortada tek sıradadır. Sığmazsa ikinci sıraya geçer. Seçili afişin adı üstlerinde yazar, afiş yoksa bir şey yazmaz.
+- Kontrol: Casino > Ana Ekran Galerisi, dört çözünürlük ve iki yazı boyunda parçaların birbirine değmediğine bakar.

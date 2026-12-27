@@ -47,7 +47,7 @@ namespace Casino.Tycoon
             var fix = FixedTonight();
             if (fix != null && fix.Morning) Data.waiting.Add(fix.Id);
 
-            bool boat = BoatNumbers.Due(G.Night, G.Venue?.tier ?? 0);
+            bool boat = Find(BoatNight.Card)?.CanHappen() == true && BoatNumbers.Due(G.Night, G.Venue?.tier ?? 0);
             if (boat) Data.waiting.Add(BoatNight.Card);
 
             var dice = G.Dice("cards");

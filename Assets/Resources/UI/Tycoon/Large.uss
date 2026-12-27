@@ -38,8 +38,6 @@
 
 /* kapı düğmesi hedef panelinin yanında: gider satırı uzayınca alt satıra geçer */
 .he-large .he-actions .open { max-width: 400px; padding-top: 3px; padding-bottom: 3px; }
-.he-large .he-actions .open-text { flex-shrink: 1; }
-.he-large .he-actions .open-sub { white-space: normal; }
 
 .he-large .btn.goals-buy { padding-left: 2px; padding-right: 2px; }
 .he-large .goals-buy .hint-text { white-space: normal; -unity-text-align: middle-center; }
