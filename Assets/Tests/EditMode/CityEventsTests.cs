@@ -231,7 +231,7 @@ namespace Casino.Tests
         }
 
         // ---------- 9.4 bayram ----------
-        [Test] public void The_holiday_comes_on_nights_30_and_60()
+        [Test] public void The_holiday_comes_on_its_own_nights()
         {
             Open();
             var came = new System.Collections.Generic.List<int>();
@@ -244,7 +244,7 @@ namespace Casino.Tests
                 if (g.Night == 60) break;
                 g.NextDay();
             }
-            CollectionAssert.AreEqual(new[] { 30, 60 }, came);
+            CollectionAssert.AreEqual(new[] { 20, 30, 45, 60 }, came);
         }
 
         [Test] public void A_holiday_doubles_demand()

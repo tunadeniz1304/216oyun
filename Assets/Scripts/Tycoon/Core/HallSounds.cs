@@ -63,6 +63,12 @@ namespace Casino.Tycoon
             m.Row("Crowd hum", () => hum ? $"{hum.Loud * 100:0}%" : "-");
             m.Row("Listening to", () => hum && hum.tables.Ear ? $"{hum.tables.Ear.data.type} #{hum.tables.Ear.data.id}" : "no table in view");
             m.Row("Machine ear", () => hum && hum.machines.Ear ? $"{hum.machines.Ear.data.type} #{hum.machines.Ear.data.id}" : "no machine in view");
+            m.Button("Throw the roulette ball", () =>
+            {
+                PlacedItem near = null; // kameraya en yakın rulet
+                foreach (var p in World.I.items.Values) if (p && p.Ball is { Ready: true } && (!near || Sfx.Near(p.transform.position) > Sfx.Near(near.transform.position))) near = p;
+                if (near) near.Ball.Throw(UnityEngine.Random.Range(0, RouletteBall.Pockets)); else Hud.I.Toast("No roulette is free");
+            });
             foreach (var (name, _) in SoundKit.All)
             {
                 var sound = name;
