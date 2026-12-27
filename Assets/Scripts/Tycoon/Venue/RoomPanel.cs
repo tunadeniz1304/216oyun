@@ -212,7 +212,7 @@ namespace Casino.Tycoon
             if (stars == 0) return;
             var row = TycoonHud.Box("rooms-stars", head, true);
             row.name = "stars-" + stars;
-            row.tooltip = "Size, items, care and level";
+            row.tooltip = "Size, items, care and level. For show: income does not change";
             for (int i = 0; i < MaxStars; i++)
             {
                 var star = new Icon(Ico.Star, 22);

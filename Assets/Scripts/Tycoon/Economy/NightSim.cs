@@ -6,7 +6,7 @@ namespace Casino.Tycoon
     /// Gecenin başında bilinen her şey.
     public class NightPlan
     {
-        public int seed, guests, tier = 1; public float trust = 50, comfort; public List<GameTable> tables = new();
+        public int seed, guests, tier = 1; public float trust = 50, comfort; /* müşterinin hissettiği konfor, mekânın sınırına kadar */ public float FeltComfort => Math.Min(comfort, NightNumbers.ComfortCeiling(tier)); public List<GameTable> tables = new();
         /// Tezgâh ve barmen hazır mı? Garson satışı katlar.
         public bool bar; public float drinkTimes = 1;
         /// VIP odaya gelen zengin müşteriler, guests'in üstüne.
@@ -125,7 +125,7 @@ namespace Casino.Tycoon
             }
             coming.Sort((a, b) => a.arrive.CompareTo(b.arrive));
         }
-        float Base => NightNumbers.MoodStart + Math.Min(Plan.comfort * NightNumbers.ComfortPerPoint, NightNumbers.ComfortMost);
+        float Base => NightNumbers.MoodStart + Plan.FeltComfort * NightNumbers.ComfortPerPoint;
         GuestRow Pick()
         {
             float all = 0; foreach (var t in NightNumbers.Types) all += Share(t); bool none = all <= 0; if (none) foreach (var t in NightNumbers.Types) all += NightNumbers.Share(t, Plan.tier);

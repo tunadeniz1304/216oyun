@@ -72,7 +72,7 @@ namespace Casino.Tycoon
             new()
             {
                 kind = RoomKind.Vault, name = "Vault", venue = 2, price = 2000, rent = 30, games = RoomGames.None, shut = true, floor = 3, paint = Pal.SteelDark, wood = Pal.Charcoal,
-                about = "A steel room for the money. Robbers fail more often, and you can hire an accountant.", next = "You can hire an accountant now.",
+                about = "A steel room for the money. +10% chance to stop a robber, and you can hire an accountant.", next = "You can hire an accountant now.",
             },
             new()
             {

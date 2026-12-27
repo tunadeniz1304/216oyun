@@ -73,20 +73,62 @@ namespace Casino.Tycoon
             _ => 3
         };
 
-        /// Salondaki misafir ve açık oyun koltuğu sayısı (örn. 25 / 36).
-        public static (int inside, int seats) GuestsNow(Game g)
+        /// Salonun gerçek misafir kapasitesi: açık masa koltukları (ünlü şarkıcı gecesinde kalabalıkla) + VIP oda koltukları.
+        public static int GuestCapacity(IEnumerable<GameTable> tables, bool show = false)
+        {
+            if (tables == null) return 0;
+            int seats = 0, vip = 0;
+            foreach (var t in tables)
+            {
+                if (!t.open || t.seats <= 0) continue;
+                if (t.vip) vip += t.seats; else seats += t.seats;
+            }
+            int room = show ? UnityEngine.Mathf.CeilToInt(seats * StarNumbers.Crowd) : seats;
+            return NightNumbers.Capacity(room) + NightNumbers.Capacity(vip);
+        }
+
+        /// Şu an açık oyun koltukları: gece sürerken bu gecenin planı, gündüz kurulacak plan, o da yoksa mekân panelinin sayısı.
+        public static int OpenSeatsNow(Game g)
+        {
+            if (g == null || g.Venue == null) return 0;
+            if (g.Phase is Phase.Night or Phase.Closing && g.Find<NightShift>()?.Sim is { } sim)
+            {
+                int seats = 0;
+                foreach (var t in sim.Plan.tables) if (t.open && t.seats > 0) seats += t.seats;
+                return seats;
+            }
+            if (g.Find<NightShift>() is { } shift)
+            {
+                int seats = 0;
+                foreach (var t in shift.Plan().tables) if (t.open && t.seats > 0) seats += t.seats;
+                return seats;
+            }
+            return g.Find<VenueStats>() is { } vs ? UnityEngine.Mathf.RoundToInt(vs.Total(VenueStats.Five[2])) : 0;
+        }
+
+        /// Salondaki misafir ve gerçek salon kapasitesi (örn. 12 / 14).
+        public static (int inside, int capacity) GuestsNow(Game g)
         {
             if (g == null || g.Venue == null) return (0, 0);
             if (g.Phase is Phase.Night or Phase.Closing && g.Find<NightShift>()?.Sim is { } sim)
+                return (sim.Inside.Count, GuestCapacity(sim.Plan.tables, sim.Plan.show));
+            if (g.Find<NightShift>() is { } shift)
             {
-                int inside = 0;
-                foreach (var _ in sim.Inside) inside++;
-                int seats = 0;
-                foreach (var t in sim.Plan.tables) if (t.open) seats += t.seats;
-                return (inside, seats);
+                var plan = shift.Plan();
+                return (0, GuestCapacity(plan.tables, plan.show));
             }
             int openSeats = g.Find<VenueStats>() is { } vs ? UnityEngine.Mathf.RoundToInt(vs.Total(VenueStats.Five[2])) : 0;
-            return (0, openSeats);
+            return (0, NightNumbers.Capacity(openSeats));
+        }
+
+        /// Misafir göstergesinin ipucu: kaç açık oyun koltuğu var.
+        public static string GuestsTip(Game g)
+        {
+            if (g == null || g.Venue == null)
+                return "Guests: people inside tonight out of hall capacity. More seats let more guests come in.";
+            int seats = OpenSeatsNow(g);
+            string seatText = seats == 1 ? "1 open seat" : $"{seats} open seats";
+            return $"Guests: people inside tonight out of hall capacity ({seatText}). More seats let more guests come in.";
         }
 
         /// Mekân kademesine göre arayüz tema sınıfı: 1 kahvehane, 2 kulüp, 3 kumarhane.
