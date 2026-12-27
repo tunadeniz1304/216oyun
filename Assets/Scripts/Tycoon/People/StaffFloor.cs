@@ -162,8 +162,19 @@ namespace Casino.Tycoon
                     return null;
                 case Role.Singer when !a.worker.pianist && StarNight.Star is { } star && a.worker != star: return null; // mikrofon bu gece ünlünün
                 case Role.Singer: { var kind = a.worker.pianist ? SeatKind.Pianist : SeatKind.Singer; return Post(a, kind, kind); }
+                case Role.Manager: return OfficeChair(a);
                 default: return null;
             }
+        }
+
+        /// Müdür odasının koltuğu eşya değil, odanın parçasıdır (#845). Tektir: ikinci müdür salonda dolaşır.
+        static readonly Seat armchair = new() { spec = new SeatSpec { kind = SeatKind.Lounge, height = RoomFixtures.OfficeSeatHeight } };
+        static Seat OfficeChair(Agent a)
+        {
+            if (W.data.rooms.Find(z => z.Is(RoomKind.Office)) is not { } zone || Building.IsFlooded(RoomKind.Office)) return null;
+            var at = RoomFixtures.OfficeChair(zone);
+            armchair.spec.pos = new Vector3(at.x, 0, at.y);
+            return a.seat == armchair || !armchair.user && Agent.Reachable(armchair) ? armchair : null;
         }
 
         static Seat Post(Agent a, SeatKind kind, SeatKind other)
@@ -224,6 +235,8 @@ namespace Casino.Tycoon
                     if (!a.GoNear(spot, Act.Note, Random(8, 16), Beside(spot, 1, -1))) Stroll(a, Act.Look, 4, 10);
                     return true;
                 case Role.Manager:
+                    // müdür odası varsa masasında oturur (#845)
+                    if (SeatFor(s, a) is { } own) { if (!a.GoToSeat(own)) a.Halt(Act.Idle, 2); return true; }
                     // eski mekânı telefonla ve evraktan izler, arada salona bir göz atar
                     if (a.body.act != Act.Note && Desk(a) is { } desk && a.GoNear(desk, Act.Note, Random(10, 16), Beside(desk, -.15f, -1))) return true;
                     Stroll(a, Act.Look, 3, 6);

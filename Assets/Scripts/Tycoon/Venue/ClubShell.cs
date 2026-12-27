@@ -108,6 +108,7 @@ namespace Casino
                 if (z.Is(RoomKind.Vip)) At(z.x, 2, z.z - .6f, Pal.GlowWarm, 5.5f, 5);
                 if (z.Is(RoomKind.Vault)) At(z.x - .2f, 1.9f, z.z, Pal.GlowWhite, 3.8f, 2.6f);
                 if (z.Is(RoomKind.SecretEntrance)) At(z.x, 1.5f, z.z - .9f, Pal.GlowWarm, 3.2f, 3);
+                if (z.Is(RoomKind.Office)) At(z.x - .2f, 1.6f, z.z - .8f, Pal.GlowWarm, 3.4f, 3);
             }
         }
 
