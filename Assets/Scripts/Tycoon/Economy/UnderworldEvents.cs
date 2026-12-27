@@ -86,7 +86,14 @@ namespace Casino.Tycoon
         public override string Default => "wait";
         public override Urgency Urgency => Loan.misses > 0 ? Urgency.Urgent : Urgency.Normal;
         public override string Note(string key) => key == "wait" ? $"{Lang.Money(Extra)} more debt" :
-            key == "bouncer" ? "Payment delayed" : "One instalment";
+            key == "bouncer" ? "Payment delayed" :
+            key == "hand" ? $"Win: the {Lang.Money(Loan.owed)} debt is gone. Hands left: {HandsLeft}" : "One instalment";
+        // el yalnız borç gecikmişken teklif edilir (#835)
+        public override bool Hidden(string key) => key == "hand" && Loan.misses == 0;
+        public override float? Chance(string key) => key == "hand" ? DebtNumbers.HandChance : null;
+        public override string FailNote(string key) => key == "hand" ? $"Debt grows to {Lang.Money(Loan.owed + Growth)}" : null;
+        int HandsLeft => Mathf.Max(0, DebtNumbers.Hands - (Debt?.Data.hands ?? 0));
+        int Growth => Mathf.RoundToInt(Loan.owed * DebtNumbers.HandGrowth);
         public override StatChange[] Effects(string key) => key == "bouncer" ? new[]
         {
             Change(Stat.Heat, DebtNumbers.BrawlHeat), Change(Stat.Satisfaction, -DebtNumbers.BrawlSatisfaction)
@@ -112,7 +119,9 @@ namespace Casino.Tycoon
         public override string Intro(int times) => base.Intro(times) + (Loan.misses > 0 ? " It is late." : " It is due tonight.");
         public override string Fill(string text) => EventTexts.At(G.Venue.tier, text).Replace("{cost}", Lang.Money(Loan.Instalment));
         public override int Cost(string key) => key == "pay" ? Loan.Instalment : 0;
-        public override string WhyNot(string key) => key == "bouncer" && G.Find<Staff>()?.Has(Role.Guard) != true ? "" : null;
+        public override string WhyNot(string key) =>
+            key == "bouncer" && G.Find<Staff>()?.Has(Role.Guard) != true ? "" :
+            key == "hand" && HandsLeft == 0 ? "No more hands" : null;
 
         public override Outcome Choose(string key)
         {
@@ -124,6 +133,17 @@ namespace Casino.Tycoon
                 Debt.Pay(Lender.Shark);
                 if (early && Loan.left > 0) Loan.grace = true; // bu gecenin taksiti sabahtan ödendi
                 return Outcome.Done;
+            }
+            if (key == "hand")
+            {
+                // sayaç borçla birlikte kayda girer: kaydı açmak aynı eli yeniden atmaz, hakkı da geri vermez
+                if (G.Dice("riza hand " + Debt.Data.hands++).NextDouble() < DebtNumbers.HandChance)
+                {
+                    Debt.Forgive(Lender.Shark);
+                    return Outcome.Done;
+                }
+                Loan.owed += Growth; // süre tanınmaz: taksit bu gece büyümüş hâliyle istenir
+                return Outcome.Failed;
             }
 
             // ertelemek de kovmak da kaçanları silmez: erteleme sonsuza gitmez

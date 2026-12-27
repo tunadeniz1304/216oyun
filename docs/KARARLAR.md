@@ -254,3 +254,24 @@ Sayılar öneridir, oynadıkça değişebilir.
 - **Neden:** Çay ocağı ilk mekânda bedava gelir. Ocakçıya maaş koymak en küçük salonun gece kârını düşürür, kayda da yeni bir rol ister.
 - **Başka yol:** Garson gibi maaşlı bir rol yapmak. Ekip bunu isterse ayrı bir iş açılır, maaşı denge botuyla ölçülür.
 - **Durum etiketi:** Gece açıkken herkesin yanında Active, Busy ya da Idle yazar. Gündüz yazmaz.
+
+## Rakip patronun ziyareti (#833)
+Sayılar ve seçimler öneridir.
+- Yalnız bulunduğumuz mahallenin rakibinin patronu gelir: kahvehanede Liman Kahvesi, kulüpte Kadife Kulüp, kumarhanede Altın Saray. O gece basılan rakibin patronu gelmez.
+- İlk ziyaret 8. ya da 9. gece, sonra 8-10 gecede bir. Geceleri oyunun tohumu belirler.
+- Gecenin 8-30. saniyesinde girer, 20 saniye krupiyeli bir masada ya da çarkta oynar. 45. saniyeye kadar boş yer yoksa o gece gelmez.
+- Patron yalnız görüntüdür: para bırakmaz, müşteri sayısına, keyfe ve güvene girmez. Tıklayınca adı yazar, kapı dışarı edilemez.
+- Salonun keyfi en az 60 ve ödenmeyen kazanç yoksa gazetede över, yoksa iğneler. İyi gecelerin %40'ında kuralımızı kopyalar: rakibin o geceki müşterisi %8 artar.
+- Cümle ertesi sabah kesin basılır; aynı sabah açılış ya da "bir numara" haberi varsa bir sabah bekler.
+
+## Üç büyük bahis (#835): öneri
+Üçü de tek karar kartıdır. İhtimal ve sonuçlar seçmeden önce yazar, zar oyunun tohumlu zarıdır: kaydı açmak sonucu değiştirmez. Süre dolunca hiçbiri oynanmaz.
+- **6.4 "One more hand"**, %45: tutarsa borç silinir, tutmazsa iki katı dört taksitle ödenir (ilk taksit hemen). Ortalama ödenen 0,55 × 2 = 1,1 kat: hemen ödemekten (1) pahalı, Rıza'dan borçtan (1,3) ucuz; güven ve itibar kazandırmaz. İlk taksit kasada yoksa kapalıdır. Geciken taksidin cezası eskisi gibidir.
+- **7.2 "One hand for the debt"**, %30, yalnız taksit gecikmişken, oyun boyunca en çok iki kez: kazanınca borç silinir, kaybedince yarısı kadar büyür ve süre tanınmaz. Ortalama ödenen 0,7 × 1,5 = 1,05 kat. Ödenemezse haciz kuralları aynen işler.
+- **6.8 teknesini ya da dükkânını koyan müşteri** (2. mekândan itibaren), %55: $500 / $2.500 / $10.000 (gecelik kâr kadar) kazanılır ya da ödenir. Ortalama kazanç tutarın onda biri, peşin bedeli ise her durumda 8 ısı. Tutar kasada yoksa ya da ısı 92'yi geçtiyse kart gelmez (yoksa ısı bedeli kaybolurdu). Seyrektir: ağırlığı yarım, en az 12 gece arayla.
+- **Hatıra eşya eklenmedi:** salonda eşya saklayacak envanter yok, ödül yalnız paradır.
+
+## Nehir gemisi (#826)
+- Gemi yalnız modeldir: oyuna bağlı değildir, para, itibar ve kayıt değişmez. F1 > River boat > "Look at the boat" ile bakılır.
+- Salon hazır döşelidir: 2 rulet, 1 blackjack, 6 slot, bar, sahne. Düzeni `RiverBoat.Hall()` verir, gemi gecesi (#838) bunu kullanır.
+- Kod kendi dosyalarındadır: `RiverBoat.cs` ve `RiverBoatShapes.cs`. `ClubShell`, `VenueKit` ve `MeshKit` değişmedi.
