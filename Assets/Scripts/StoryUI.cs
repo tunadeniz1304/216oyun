@@ -13,11 +13,11 @@ namespace Casino
     {
         public static StoryUI I;
         class Line { public Who who; public string text; public (string t, Ico i, Action go)[] opts; public bool whisper; }
-        class Pin { public Transform at; public float y, until; public VisualElement e; public Vector2 off; }
-        class Float { public Vector3 at; public float t; public Label e; }
+        class Pin { public Transform at; public float y, until; public VisualElement e; public Vector2 off; public string room; public float born; public int count; public Label tally; }
+        class Float { public Vector3 at; public float t; public Label e; public bool small; }
 
         VisualElement fx, ui, top, open, rigs, talk, face, opts, modal, cashFill, trustFill, heatFill, nextMark, meter, meterFill, card, envelope, light; PlacedItem cardTable; Icon meterIcon; Label night, nightName, cash, goalName, trustName, envelopeText, strikes, who, line, openSub, tag, cardNet; Action modalGo;
-        readonly List<Line> queue = new(); Line cur; float whisperEnd, cashShown; readonly List<Pin> pins = new(), badges = new(); readonly List<Float> floats = new(); readonly Dictionary<PlacedItem, (float sum, float at)> gains = new(); readonly Dictionary<Who, Texture2D> faces = new(); Agent hover, cardFor;
+        readonly List<Line> queue = new(); Line cur; float whisperEnd, cashShown; readonly List<Pin> pins = new(), badges = new(); readonly List<Float> floats = new(); readonly Dictionary<PlacedItem, (float sum, float born)> gains = new(); readonly Dictionary<Who, Texture2D> faces = new(); Agent hover, cardFor;
         static Story S => Story.I; static readonly Color Good = new(.16f, .56f, .34f), Bad = new(.78f, .2f, .24f);
         public bool Talking => cur != null && !cur.whisper; public bool Modal => modal != null && modal.childCount > 0;
 
@@ -105,10 +105,23 @@ namespace Casino
         // ---------- salonun üstündeki işaretler ----------
         public void Bubble(Transform at, float y, Ico i, float sec)
         {
-            var old = pins.Find(p => p.at == at); if (old != null) { old.e.RemoveFromHierarchy(); pins.Remove(old); } var e = El("bubble", fx); El("bubble-tail", e); var c = El("bubble-in", e); var ic = new Icon(i, 24); ic.style.color = i switch { Ico.Coin or Ico.Seven or Ico.Ring => new Color(.78f, .55f, .1f), Ico.Tea => new Color(.72f, .25f, .14f), Ico.Bottle => new Color(.16f, .45f, .33f), Ico.Sad => new Color(.3f, .45f, .65f), Ico.Bang or Ico.Out or Ico.Fist => Bad, Ico.Glass => new Color(.55f, .3f, .55f), _ => new Color(.13f, .19f, .25f) }; c.Add(ic); pins.Add(new Pin { at = at, y = y, until = Time.unscaledTime + sec, e = e });
+            bool routine = GameMode.HouseEdge && Tycoon.FloorSigns.IsRoutine(i); string room = null;
+            if (routine)
+            {
+                // olağan servis: odada tek küçük balon, üstünde kaç kişiye gittiği (#738). Dikkat isteyen balonun yerini almaz.
+                if (pins.Exists(p => p.at == at && p.room == null)) return;
+                room = Tycoon.FloorSigns.RoomKey(at.position);
+                if (pins.Find(p => p.room == room && p.at && Tycoon.FloorSigns.Joins(p.born, Time.unscaledTime)) is { } same)
+                {
+                    same.count++; same.tally.text = "×" + same.count; Show(same.tally, true);
+                    same.until = Mathf.Min(Time.unscaledTime + sec, same.born + Tycoon.FloorSigns.LongestService); return;
+                }
+            }
+            var old = pins.Find(p => p.at == at); if (old != null) { old.e.RemoveFromHierarchy(); pins.Remove(old); } var e = El("bubble", fx); El("bubble-tail", e); var c = El("bubble-in", e); var ic = new Icon(i, routine ? 18 : 24); ic.style.color = i switch { Ico.Coin or Ico.Seven or Ico.Ring => new Color(.78f, .55f, .1f), Ico.Tea => new Color(.72f, .25f, .14f), Ico.Bottle => new Color(.16f, .45f, .33f), Ico.Sad => new Color(.3f, .45f, .65f), Ico.Bang or Ico.Out or Ico.Fist => Bad, Ico.Glass => new Color(.55f, .3f, .55f), _ => new Color(.13f, .19f, .25f) }; c.Add(ic); var pin = new Pin { at = at, y = y, until = Time.unscaledTime + sec, e = e, room = room, born = Time.unscaledTime, count = 1 }; pins.Add(pin);
+            if (routine) { e.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/FloorSigns")); e.AddToClassList("routine"); pin.tally = Tx("", "bubble-tally", e); Show(pin.tally, false); }
         }
-        public void Gain(PlacedItem it, float v) { gains[it] = gains.TryGetValue(it, out var g) ? (g.sum + v, g.at) : (v, Time.unscaledTime + 1.1f); }
-        void Pop(PlacedItem it, float v) { if (!it || Mathf.Abs(v) < 20) return; var l = Tx((v > 0 ? "+" : "") + Economy.Money(v), "gain", fx); l.style.color = v > 0 ? new Color(.62f, 1, .7f) : new Color(1, .62f, .6f); if (Mathf.Abs(v) >= 400) l.AddToClassList("big"); floats.Add(new Float { at = it.transform.position + Vector3.up * (it.built.height * it.data.scale + .75f), e = l }); if (v > 0 && !GameMode.HouseEdge) Sfx.Play("chip"); } // House Edge'de fişin sesi masadan gelir (TableSounds, #695)
+        public void Gain(PlacedItem it, float v) { gains[it] = gains.TryGetValue(it, out var g) ? (g.sum + v, g.born) : (v, Time.unscaledTime); }
+        void Pop(PlacedItem it, float v) { if (!it || Mathf.Abs(v) < 20) return; var l = Tx((v > 0 ? "+" : "") + Economy.Money(v), "gain", fx); l.style.color = v > 0 ? new Color(.62f, 1, .7f) : new Color(1, .62f, .6f); if (Mathf.Abs(v) >= 400) l.AddToClassList("big"); bool small = GameMode.HouseEdge && Tycoon.FloorSigns.IsRoutine(v); if (small) { l.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/FloorSigns")); l.AddToClassList("routine"); } floats.Add(new Float { small = small, at = it.transform.position + Vector3.up * (it.built.height * it.data.scale + .75f), e = l }); if (v > 0 && !GameMode.HouseEdge) Sfx.Play("chip"); } // House Edge'de fişin sesi masadan gelir (TableSounds, #695)
 
         public void Hover(Agent a) => hover = a;
         public void Inspect(Agent a)
@@ -168,7 +181,7 @@ namespace Casino
         }
         void PutPin(Pin p, float ceiling)
         {
-            var at = At(p.at.position + Vector3.up * p.y); at.y = Under(ceiling, at.y, PinHigh); var want = new Rect(at.x - PinWide / 2, at.y - PinHigh, PinWide, PinHigh); var spot = want;
+            var at = At(p.at.position + Vector3.up * p.y); float wide = p.room == null ? PinWide : p.count > 1 ? 58 : 30, high = p.room == null ? PinHigh : 38; at.y = Under(ceiling, at.y, high); var want = new Rect(at.x - wide / 2, at.y - high, wide, high); var spot = want;
             if (at.y > 0) { spot = Apart(want, pinSpots, ceiling, ui.resolvedStyle.width, p.off); pinSpots.Add(spot); }
             p.off = spot.position - want.position; p.e.style.left = spot.center.x; p.e.style.top = spot.yMax;
         }
@@ -190,8 +203,8 @@ namespace Casino
             bool edge = GameMode.HouseEdge; float ceiling = edge && pins.Count + floats.Count + gains.Count > 0 ? Ceiling() : 0; pinSpots.Clear(); toastSpot = edge && Hud.I ? Hud.I.ToastBox : Rect.zero; if (toastSpot.height > 0) pinSpots.Add(toastSpot);
             for (int i = pins.Count - 1; i >= 0; i--) { var p = pins[i]; if (!p.at || now > p.until) { p.e.RemoveFromHierarchy(); pins.RemoveAt(i); } else if (edge) PutPin(p, ceiling); else Put(p.e, p.at.position + Vector3.up * p.y); }
             for (int i = badges.Count - 1; i >= 0; i--) { var p = badges[i]; if (!p.at) { p.e.RemoveFromHierarchy(); badges.RemoveAt(i); } else Put(p.e, p.at.position + Vector3.up * p.y); }
-            due.Clear(); foreach (var g in gains) if (now > g.Value.at) due.Add(g.Key); foreach (var k in due) { Pop(k, gains[k].sum); gains.Remove(k); }
-            for (int i = floats.Count - 1; i >= 0; i--) { var f = floats[i]; f.t += Time.unscaledDeltaTime / 1.5f; if (f.t >= 1) { f.e.RemoveFromHierarchy(); floats.RemoveAt(i); continue; } var up = f.at + Vector3.up * (1 - (1 - f.t) * (1 - f.t)) * .7f; if (edge) rising.Add((f, At(up))); else Put(f.e, up); f.e.style.opacity = Mathf.Clamp01((1 - f.t) * 3); }
+            due.Clear(); foreach (var g in gains) if (now > g.Value.born + (edge ? Tycoon.FloorSigns.GainWait(g.Value.sum) : 1.1f)) due.Add(g.Key); foreach (var k in due) { Pop(k, gains[k].sum); gains.Remove(k); }
+            for (int i = floats.Count - 1; i >= 0; i--) { var f = floats[i]; f.t += Time.unscaledDeltaTime / (f.small ? Tycoon.FloorSigns.RoutineLife : 1.5f); if (f.t >= 1) { f.e.RemoveFromHierarchy(); floats.RemoveAt(i); continue; } var up = f.at + Vector3.up * (1 - (1 - f.t) * (1 - f.t)) * .7f; if (edge) rising.Add((f, At(up))); else Put(f.e, up); f.e.style.opacity = Mathf.Clamp01((1 - f.t) * 3) * (f.small ? Tycoon.FloorSigns.RoutineOpacity : 1); }
             if (edge) PutTexts(ceiling);
             if (!Story.On) return; // buradan sonrası eski modların kartları
             var (wt, wv, wy) = S.Watch; bool sus = wt && wv > .02f; Show(meter, sus); if (sus) { Put(meter, wt.position + Vector3.up * wy); meter.BringToFront(); meterFill.style.width = Length.Percent(wv * 100); }

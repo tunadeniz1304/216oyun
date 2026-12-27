@@ -11,6 +11,18 @@ namespace Casino.Tycoon
 
         public const float MergeRadius = 56f, NearZoom = 9f, FarZoom = 22f;
 
+        // ---------- olağan akış (#738) ----------
+        /// Bundan küçük kazanç ve kayıp olağandır: yazısı küçük, soluk ve kısa ömürlüdür, masada daha uzun birikir.
+        public const float RoutineGain = 250, RoutineLife = 1f, RoutineOpacity = .75f, LongestService = 4;
+        public static bool IsRoutine(float gain) => Mathf.Abs(gain) < RoutineGain;
+        /// Yalnız içki servisi: ağlayan, kızan, kazanan müşterinin balonu kendi başına kalır.
+        public static bool IsRoutine(Ico icon) => icon == Ico.Glass;
+        /// Masanın birikmiş parası kaç saniye sonra yazılır? Büyüyünce beklemez.
+        public static float GainWait(float sum) => IsRoutine(sum) ? 2.5f : 1.1f;
+        /// Odadaki servis balonu yeni servisi içine alır mı? Süresi dolan balon yenisine yer bırakır, sayı bütün gece büyümez.
+        public static bool Joins(float born, float now) => now - born < LongestService;
+        public static string RoomKey(Vector3 at) => (Rooms.At(new Vector2(at.x, at.z)) ?? RoomKind.Hall).ToString();
+
         // ---------- işaret türü ----------
         public static PinKind KindOf(InstantEvent e) => e == null ? PinKind.Work : KindOf(e.Id, e.Icon);
 
