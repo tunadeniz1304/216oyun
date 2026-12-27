@@ -27,6 +27,7 @@ namespace Casino.EditorTools
                 yield return 3; IntroStage.I.End(); G.Find<FirstNight>().Again(false); G.Find<FirstNight>().EndTour();
                 if (tier == 2) ClubVenue.Furnish(G); else if (tier == 3) CasinoVenue.Furnish(G);
                 G.Core.night = 12; G.Venue.opened = 5; G.Set(Stat.Cash, 20000, "Test"); G.Set(Stat.Reputation, 60, "Test"); G.Find<Staff>().FillTables(); Size(1280, 720); yield return 10;
+                if (tier == 3) Settings.Text = TextSize.Large; // son mekânda büyük yazı
                 Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed()); yield return 5;
                 Check(G.Find<Rivals>().CallBoss(), "patron gelmedi"); yield return 5;
                 var guests = G.Find<Guests>(); var boss = Crowd.I.all.FirstOrDefault(a => guests.BossName(a) != null);
@@ -40,8 +41,8 @@ namespace Casino.EditorTools
                 Shot("boss_" + tier); yield return 3;
                 for (int f = 0; f < 4000 && boss && !boss.wantsOut; f++) yield return 1;
                 Check(!boss || boss.wantsOut, "patron kalkmadı");
-                KeepStory = true; G.SkipNight(); yield return 5; if (G.Phase == Phase.Report) G.NextDay(); yield return 60;
-                Check(Says("says the boss of") || Says("admits the boss of"), tier + ". mekânda gazetede patronun cümlesi yok");
+                KeepStory = true; G.SkipNight(); yield return 5; if (G.Phase == Phase.Report) G.NextDay(); yield return 240;
+                Check(Says("boss of " + Rivals.Name(G.Find<Rivals>().Home.Value)), tier + ". mekânda gazetede patronun cümlesi yok");
                 Shot("boss_paper_" + tier); yield return 3;
                 KeepStory = false; yield return 10;
             }
