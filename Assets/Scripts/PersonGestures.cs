@@ -99,10 +99,74 @@ namespace Casino
             glassLeft = Max(0, glassLeft - dt); passAt += dt;
             if (gesture == Gesture.None) return;
             gestureAt += dt;
+            if (gesture == Gesture.Part && gestureAt >= gestureFor) partLeft = partRight = null;
             if (gesture == Gesture.Mix && gestureAt >= ServeAt) { Serve(); return; }
             if (gestureAt < gestureFor) return;
             if (gesture == Gesture.Give) PutBack(); // sipariş yarıda düştü
             gesture = Gesture.None;
+        }
+
+        // ---------- kavga ----------
+        internal PersonBody rival;
+        internal float exchange, retreat = -1;
+        internal bool second;
+        float chestDepth;
+        bool Boxing => Drawn && act == Act.Fight && rival && rival.Drawn;
+        float ScaleY => transform.lossyScale.y;
+        internal float ChestDepth => chestDepth > 0 ? chestDepth :
+            chestDepth = Max(.105f, figure.Front(0, shR.localPosition.y * .74f));
+        float ShoulderY => figure.joints[4].y - .012f;
+        internal float ContactY(float from) => Clamp(from, figure.joints[0].y + .12f, ShoulderY - .018f);
+
+        // Yumruk avuçtan ileride. Kısa kol mesafeyi belirler.
+        internal float FistOverhang => Max(0, -figure.handR.wrist.y + figure.FistLength(true) - ToHand);
+        float RangeTo(PersonBody other)
+        {
+            Vector3 shoulder = Quaternion.Euler(11, -26, 0) * shR.localPosition;
+            float y = (figure.joints[0].y - .012f + shoulder.y) * ScaleY;
+            float dy = y - other.ContactY(y / other.ScaleY) * other.ScaleY;
+            float arm = (elR.localPosition.magnitude + Palm.magnitude - .008f) * ScaleY;
+            float dx = shoulder.x * ScaleY;
+            return (shoulder.z + FistOverhang + .009f) * ScaleY + other.ChestDepth * other.ScaleY
+                + Sqrt(Max(0, arm * arm - dy * dy - dx * dx));
+        }
+        internal float FightGap(PersonBody other) => Max(.43f * Max(ScaleY, other.ScaleY), Min(RangeTo(other), other.RangeTo(this)));
+
+        internal float backStep;
+        void StepBack(ref Pose o)
+        {
+            float u = retreat, a = Clamp01(2 * u), b = Clamp01(2 * u - 1);
+            float step = Min(backStep, .24f);
+            o = default;
+            o.y = -.012f - .024f * Sin(PI * u);
+            Plant(ref o, (u - a) * step, (u - b) * step, .035f * Sin(PI * a), .035f * Sin(PI * b));
+            float k = SmoothStep(1, 0, u);
+            o.torso.x = -7 * k;
+            o.shL = new Vector3(-25 * k, 0, -10 - 22 * k);
+            o.shR = new Vector3(-25 * k, 0, 10 + 22 * k);
+            o.elL.x = o.elR.x = -12 - 58 * k;
+        }
+
+        void Box(ref Pose o)
+        {
+            float beat = Repeat(exchange + (second ? .6f : 0), 1.2f);
+            float load = SmoothStep(0, 1, Bump(beat, 0, .16f, .2f, .32f));
+            float hit = SmoothStep(0, 1, Bump(beat, .19f, .32f, .41f, .59f));
+            float recoil = SmoothStep(0, 1, Bump(beat, .92f, 1.05f, 1.08f, 1.2f));
+            o = default;
+            o.y = -.012f;
+            Plant(ref o, .025f, -.025f);
+            o.torso = new Vector3(11 * hit - 8 * recoil, 18 * load - 26 * hit, 3 * recoil);
+            o.head = new Vector3(4 - o.torso.x, -o.torso.y, -4 * recoil);
+            float h = ShoulderY;
+            Arm(ref o, false, new Vector3(-shR.localPosition.x - .035f, h + .02f, .16f));
+            Vector3 guard = new(shR.localPosition.x + .025f, h - load * .07f, .17f - .09f * load);
+            float y = StaffTorsoPoint(o, shR.localPosition).y * ScaleY;
+            float gap = Vector3.Distance(transform.position, rival.transform.position);
+            Vector3 target = new(0, rival.ContactY(y / rival.ScaleY) * rival.ScaleY / ScaleY,
+                (gap - rival.ChestDepth * rival.ScaleY) / ScaleY - FistOverhang - .009f);
+            Arm(ref o, true, Vector3.Lerp(guard, target, hit));
+            askL = askR = HandShape.Fist;
         }
 
         // ---------- poz ----------

@@ -459,6 +459,7 @@ namespace Casino.Tycoon
         /// Kavga edenlerin arasına girer, kollarını açıp ikisini de geri iter.
         static void Part(Agent a, Errand e)
         {
+            if (Game.I.Find<Events>()?.Find("1.2") is BrawlEvent fight && fight.Separate(a, e.seconds)) return;
             var axis = Vector2.right;
             foreach (var f in C.all)
             {

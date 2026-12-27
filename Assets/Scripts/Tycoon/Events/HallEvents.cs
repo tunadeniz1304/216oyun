@@ -1,6 +1,21 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+namespace Casino
+{
+    public partial class Agent
+    {
+        // Izgara son adımı yuvarlar. Poz ile çıkış yolunun başlangıcı aynı yerde olsun.
+        internal void BrawlSpot(Vector2 at, Vector2 front)
+        {
+            pos = at;
+            facing = 0;
+            yaw = Mathf.Atan2(front.x, front.y) * Mathf.Rad2Deg;
+            Apply(0);
+        }
+    }
+}
+
 namespace Casino.Tycoon
 {
     /// Salon krizlerinin (OLAYLAR.md 1. grup) bütün sayıları.
@@ -49,11 +64,16 @@ namespace Casino.Tycoon
             e.guest = seated[Random.Range(0, seated.Count)];
             e.guest.stay = Mathf.Max(e.guest.stay, HallTuning.DrunkStay); // olay sürerken kalkıp gitmesin
             e.agent = G.Find<NightFloor>()?.BodyOf(e.guest);
+            if (e.agent && e.agent.body.Drawn) e.agent.drunk = Mathf.Max(e.agent.drunk, Seconds);
             return true;
         }
 
         public override bool Over(Live e) => e.guest.why != Leave.None;
-        public override void Solved(Live e) => Sim?.SendAway(e.guest);
+        public override void Solved(Live e)
+        {
+            if (e.agent && e.agent.body.Drawn) e.agent.drunk = Mathf.Max(e.agent.drunk, 6);
+            Sim?.SendAway(e.guest);
+        }
     }
 
     /// 1.2 Kavga: iki kişi oyunu bırakıp birbirine girer. Fedai kendisi ayırır, yoksa oyuncu tıklar.
@@ -105,8 +125,32 @@ namespace Casino.Tycoon
                 var mid = first && second ? (first.Pos2 + second.Pos2) / 2 : Crowd.I.DoorInside;
                 if (!world.nav.Nearest(mid, 4, out e.spot, Mathf.Max(1, world.nav.Region(Crowd.I.DoorInside)))) e.spot = Crowd.I.DoorInside;
             }
-            Fight(first, e.spot, -.3f);
-            Fight(second, e.spot, .3f);
+            center = e.spot;
+            axis = Vector2.right;
+            float half = .3f;
+            halfGap = 0;
+            staged = world && Crowd.I && first && second && first.body.Drawn && second.body.Drawn;
+            started = -1;
+            guard = null;
+            if (staged)
+            {
+                half = first.body.FightGap(second.body) * .5f;
+                float best = -1;
+                // İki yana da geri adım sığan doğrultuyu seç.
+                for (int i = 0; i < 8; i++)
+                {
+                    float angle = i * Mathf.PI / 8;
+                    var dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                    float room = world.nav.LineFree(center - dir * .68f, center + dir * .68f) ? .68f :
+                        world.nav.LineFree(center - dir * half, center + dir * half) ? half : 0;
+                    if (room <= best) continue;
+                    axis = dir;
+                    best = room;
+                    if (best >= .68f) break;
+                }
+            }
+            Fight(first, center, -half);
+            Fight(second, center, half);
 
             G.Count("fights");
             if (!fought)
@@ -153,15 +197,112 @@ namespace Casino.Tycoon
             a.wantsOut = false;
             a.hurry = 1.5f;
             var face = new Vector3(mid.x, 0, mid.y);
-            a.brain = x => x.GoNear(mid + new Vector2(side, 0), Act.Fight, 60, face);
+            var at = mid + axis * side;
+            a.brain = x => x.GoNear(at, Act.Fight, 60, face);
             fighters.Add(a);
+        }
+
+        Vector2 center, axis, leftEnd, rightEnd;
+        bool staged;
+        float started, halfGap;
+        Agent guard;
+        internal Agent Left => fighters.Count > 0 ? fighters[0] : null;
+        internal Agent Right => fighters.Count > 1 ? fighters[1] : null;
+
+        public override void Watch()
+        {
+            if (!staged) return;
+            var a = Left; var b = Right;
+            if (guard)
+            {
+                float u = Mathf.Clamp01((G.Clock - started) / .62f);
+                if (guard.body.partLeft) Back(a, -axis, leftEnd, u);
+                if (guard.body.partRight) Back(b, axis, rightEnd, u);
+                return;
+            }
+            if (!a || !b || a.body.act != Act.Fight || b.body.act != Act.Fight) return;
+            if (started < 0)
+            {
+                halfGap = a.body.FightGap(b.body) * .5f;
+                if (!World.I.nav.LineFree(center - axis * halfGap, center + axis * halfGap))
+                {
+                    var mid = (a.Pos + b.Pos) * .5f;
+                    if (!World.I.nav.LineFree(mid - axis * halfGap, mid + axis * halfGap)) return;
+                    center = mid;
+                }
+                started = G.Clock;
+                a.BrawlSpot(center - axis * halfGap, axis);
+                b.BrawlSpot(center + axis * halfGap, -axis);
+                a.body.rival = b.body;
+                b.body.rival = a.body;
+                b.body.second = true;
+            }
+            a.body.exchange = b.body.exchange = G.Clock - started;
+        }
+
+        internal bool Separate(Agent helper, float seconds)
+        {
+            if (!staged || !helper.body.Drawn) return false;
+            var nav = World.I.nav;
+            int region = Mathf.Max(1, nav.Region(helper.Pos));
+            if (nav.Region(center) != region && !nav.Nearest(center, 2.5f, out center, region)) return false;
+            guard = helper;
+            started = G.Clock;
+            guard.Halt(Act.Idle, seconds);
+            guard.BrawlSpot(center, new Vector2(-axis.y, axis.x));
+            guard.body.partLeft = Prepare(Left, -axis, out leftEnd);
+            guard.body.partRight = Prepare(Right, axis, out rightEnd);
+            guard.body.Play(Gesture.Part, Mathf.Max(seconds, 1.6f));
+            return true;
+
+            PersonBody Prepare(Agent a, Vector2 dir, out Vector2 end)
+            {
+                end = center;
+                if (!a) return null;
+                if (a.body.act != Act.Fight && (a.Pos - center).sqrMagnitude > 1)
+                {
+                    a.Halt(Act.Idle, seconds + 4);
+                    return null;
+                }
+                a.Halt(Act.Idle, seconds + 4);
+                float gap = guard.body.PartDistance(a.body);
+                for (int i = 0; i <= 8; i++)
+                {
+                    float turn = ((i + 1) / 2) * (i % 2 == 0 ? 22.5f : -22.5f);
+                    Vector2 away = Quaternion.Euler(0, 0, turn) * dir;
+                    end = center + away * gap;
+                    if (!nav.LineFree(center, end)) continue;
+                    Back(a, dir, end, 0);
+                    return a.body;
+                }
+                end = a.Pos;
+                a.body.retreat = 1;
+                return a.body;
+            }
+        }
+
+        void Back(Agent a, Vector2 dir, Vector2 end, float u)
+        {
+            if (!a || a.body.retreat >= 1) return;
+            var delta = end - center;
+            float distance = Mathf.Max(0, delta.magnitude - Mathf.Max(halfGap, .39f));
+            a.body.retreat = u;
+            a.body.backStep = distance / a.transform.lossyScale.y;
+            a.BrawlSpot(end - delta.normalized * (distance * (1 - u)), delta.sqrMagnitude > .001f ? -delta : -dir);
         }
 
         /// Kavga bitti: ikisi de kapıya.
         public void Release()
         {
             foreach (var a in fighters)
-                if (a) a.SendOut();
+                if (a)
+                {
+                    a.body.rival = null;
+                    a.body.retreat = -1;
+                    a.SendOut();
+                }
+            staged = false;
+            guard = null;
             fighters.Clear();
             firstNo = secondNo = 0;
         }
