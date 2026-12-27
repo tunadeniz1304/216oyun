@@ -42,7 +42,7 @@ namespace Casino.EditorTools
                 for (int f = 0; f < 4000 && boss && !boss.wantsOut; f++) yield return 1;
                 Check(!boss || boss.wantsOut, "patron kalkmadı");
                 KeepStory = true; G.SkipNight(); yield return 5; if (G.Phase == Phase.Report) G.NextDay(); yield return 240;
-                Check(Says("boss of " + Rivals.Name(G.Find<Rivals>().Home.Value)), tier + ". mekânda gazetede patronun cümlesi yok");
+                Check(Says("boss of " + Rivals.Name(G.Find<Rivals>().Visitor.Value)), tier + ". mekânda gazetede patronun cümlesi yok");
                 Shot("boss_paper_" + tier); yield return 3;
                 KeepStory = false; yield return 10;
             }
