@@ -158,6 +158,13 @@ namespace Casino.Tycoon
             ("{name} changes tables", "{name} used to deal at {venue}. Now the same quick hands deal at {rival}, and the tips are said to be better."),
             ("A familiar face at {rival}", "Guests at {rival} found {name} behind the cards last night. Not long ago those cards were dealt at {venue}."));
 
+        // ---------- satılık bina (#848) ----------
+        public const string ForSale = "rival-for-sale";
+        /// Tek seferlik haber değildir: iki rakip de satılığa çıkabilir.
+        static readonly NewsStory forSale = Story(ForSale, Ink.Sure, 78,
+            ("{rival} is up for sale", "The tables at {rival} have been quiet for too long. The keys are for sale, and the owner says the price is on the city map."),
+            ("A sign on the door of {rival}", "A sign appeared on the door of {rival} this morning. It says for sale, in very large letters."));
+
         // ---------- bu gece (#841) ----------
         public const string Vault = "vault";
 
@@ -179,6 +186,6 @@ namespace Casino.Tycoon
         public static TonightNews TonightOf(string key) => Array.Find(Tonights, t => t.key == key);
 
         /// Böyle bir haber yoksa null.
-        public static NewsStory Of(string key) => Array.Find(All, s => s.key == key) ?? (key == Dealer ? dealerMoved : Array.Find(Visits, s => s.key == key));
+        public static NewsStory Of(string key) => Array.Find(All, s => s.key == key) ?? (key == Dealer ? dealerMoved : key == ForSale ? forSale : Array.Find(Visits, s => s.key == key));
     }
 }

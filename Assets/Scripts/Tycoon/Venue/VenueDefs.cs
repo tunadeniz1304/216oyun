@@ -105,6 +105,8 @@ namespace Casino.Tycoon
         public int guests;
         /// Son 7 gecede kazandığı para.
         public int week;
+        /// Binası satılık; gone: binası bizim, rakip çekildi (#848).
+        public bool sale, gone;
 
         /// YER TUTUCU: dökümanlarda rakiplerin sayısı yok, #327 bekleniyor. Üçü bilerek aynı ve yuvarlak; denge sayısı değildir.
         /// Adlar MASTER ve #327'den. Mahalleler adlarına göre seçildi: her mahallede bir rakip.

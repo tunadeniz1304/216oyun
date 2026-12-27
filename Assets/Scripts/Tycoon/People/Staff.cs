@@ -229,7 +229,7 @@ namespace Casino.Tycoon
             return w;
         }
 
-        bool Taken(string name) => Data.workers.Exists(w => w.name == name) || G.Core.past.Exists(v => v.people.Exists(w => w.name == name)) || Data.pools.Exists(p => p.list.Exists(w => w.name == name));
+        bool Taken(string name) => Data.workers.Exists(w => w.name == name) || G.Core.past.Exists(v => v.people.Exists(w => w.name == name)) || G.Find<OldVenues>()?.Data.bought.Exists(v => v.people.Exists(w => w.name == name)) == true || Data.pools.Exists(p => p.list.Exists(w => w.name == name));
 
         string FreeName(System.Random dice)
         {

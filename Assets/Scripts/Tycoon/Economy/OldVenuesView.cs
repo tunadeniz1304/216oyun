@@ -134,22 +134,56 @@ namespace Casino.Tycoon
 
             if (manager != null)
                 card.Add(Twice("Let the manager go", "old-dismiss", () => old.Dismiss(v)));
-            else
-            {
-                card.Add(Hud.Text("Hire a manager", "map-group"));
-                void Hire(Worker w, string who, string sure)
-                {
-                    int net = old.EarnedBy(v, w) - old.CostOf(v, w);
-                    card.Add(Twice($"{who}, skill {w.skill}, {Lang.Money(OldVenues.WageAt(v, w))}: {Signed(net)}", "old-hire", () => old.Hire(v, w), sure));
-                }
-                foreach (var w in old.Candidates) Hire(w, w.name, $"Hire {w.name} for {Lang.Money(OldVenues.WageAt(v, w))} a night");
-                if (g.Find<Staff>()?.All is { } people)
-                    foreach (var w in new List<Worker>(people))
-                        if (w.Role == Role.Manager) Hire(w, $"Your {w.name}", $"{w.name} leaves the {Lower(g.Venue)}");
-            }
+            else Managers(old, g, card, v, old.EarnedBy, old.CostOf);
 
             card.Add(Twice(SellText(old, v), "old-sell", () => old.Sell(v)));
             return true;
+        }
+
+        /// Rakibin binası (#848): satılıkken bedeli ve düğmesi, bizimken müdürü ve son gecesi. false: rakip oyunda, harita kendi kartını çizer.
+        public static bool RivalBuilding(OldVenues old, Game g, VisualElement card, District d)
+        {
+            card.styleSheets.Add(Style);
+            if (old.Bought(d) is not { } v)
+            {
+                if (g.Find<Rivals>()?.ForSale(d) != true) return false;
+                int price = OldVenues.PriceOf(d);
+                card.Add(Hud.Text("The owner gives up. Hire a manager and it earns for you every night. Its guests do not move to your place.", "map-say"));
+                Row(card, "Price", Lang.Money(price));
+                var why = old.WhyNotBuilding(d);
+                if (why != null) card.Add(Hud.Text(why, "map-say map-warn"));
+                else card.Add(Twice($"Buy for {Lang.Money(price)}", "old-hire", () => old.BuyBuilding(d)));
+                return true;
+            }
+            var manager = OldVenues.ManagerOf(v);
+            card.Add(Hud.Text(manager != null ? $"{manager.name} runs it, skill {manager.skill}." : "It is yours, but closed. Hire a manager to open it.", "map-say"));
+            if (manager == null)
+            {
+                Managers(old, g, card, v, OldVenues.BuildingEarns, OldVenues.WageAt);
+                return true;
+            }
+            Row(card, "Loyalty", $"{manager.loyalty} of {StaffTuning.MaxLevel}");
+            if (old.NightOf(v) is { night: > 0 } r)
+            {
+                card.Add(Hud.Text("Last night", "map-group"));
+                Row(card, "Earned", Lang.Money(r.earned));
+                Row(card, "Cost", Lang.Money(r.cost));
+                Row(card, "Net", Signed(r.earned - r.cost));
+            }
+            card.Add(Twice("Let the manager go", "old-dismiss", () => old.Dismiss(v)));
+            return true;
+        }
+
+        /// Müdür adayları ve oturulan mekândaki müdürümüz. cost: o müdürle gecelik gider.
+        static void Managers(OldVenues old, Game g, VisualElement card, VenueData v, Func<VenueData, Worker, int> earns, Func<VenueData, Worker, int> cost)
+        {
+            card.Add(Hud.Text("Hire a manager", "map-group"));
+            void Hire(Worker w, string who, string sure) =>
+                card.Add(Twice($"{who}, skill {w.skill}, {Lang.Money(OldVenues.WageAt(v, w))}: {Signed(earns(v, w) - cost(v, w))}", "old-hire", () => old.Hire(v, w), sure));
+            foreach (var w in old.Candidates) Hire(w, w.name, $"Hire {w.name} for {Lang.Money(OldVenues.WageAt(v, w))} a night");
+            if (g.Find<Staff>()?.All is { } people)
+                foreach (var w in new List<Worker>(people))
+                    if (w.Role == Role.Manager) Hire(w, $"Your {w.name}", $"{w.name} leaves the {Lower(g.Venue)}");
         }
 
         static string Count(int n, string one, string many) => $"{n} {(n == 1 ? one : many)}";

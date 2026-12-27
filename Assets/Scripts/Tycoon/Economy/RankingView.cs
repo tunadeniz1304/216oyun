@@ -127,7 +127,7 @@ namespace Casino.Tycoon
             box.Add(Hud.Text("Look inside", "rank-name"));
             var row = TycoonHud.Box("rank-halls", box);
             foreach (District d in System.Enum.GetValues(typeof(District)))
-                row.Add(Hud.Btn(null, Rivals.Name(d), () => LookInside(d), null, "rank-hall"));
+                if (!rivals.Gone(d)) row.Add(Hud.Btn(null, Rivals.Name(d), () => LookInside(d), null, "rank-hall"));
         }
 
         void LookInside(District d)

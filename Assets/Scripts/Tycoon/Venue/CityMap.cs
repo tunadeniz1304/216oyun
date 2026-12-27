@@ -358,8 +358,17 @@ namespace Casino.Tycoon
                 var (cls, icon, state) = State(v);
                 Pin(v.place, cls, new Icon(icon, 24), v.tier == Tier ? G.Venue.Shown : v.name, state);
             }
-            foreach (var r in Rivals) Pin(VenueDefs.RivalPlace(r.district), "rival", new Glyph(Glyph.Kind.Flag, 22), r.name, "Rival");
+            foreach (var r in Rivals)
+            {
+                var (cls, icon, state) = State(r);
+                Pin(VenueDefs.RivalPlace(r.district), cls, icon is { } i ? new Icon(i, 24) : new Glyph(Glyph.Kind.Flag, 22), r.name, state);
+            }
         }
+
+        /// Rakibin tabelası: satılıksa yeşil, binası bizimse eski mekânlar gibi (#848).
+        (string cls, Ico? icon, string text) State(RivalInfo r) =>
+            r.gone ? ("past", Ico.Out, G.Find<OldVenues>()?.Bought(r.district) is { } v ? OldVenues.StateOf(v) : "Closed") :
+            r.sale ? ("sale", Ico.Coin, "For sale, " + Lang.Money(OldVenues.PriceOf(r.district))) : ("rival", null, "Rival");
 
         /// Mekânın durumu: renk sınıfı, simge ve kısa yazı.
         (string cls, Ico icon, string text) State(VenueDef v) =>
@@ -467,7 +476,9 @@ namespace Casino.Tycoon
 
         void RivalCard(RivalInfo r)
         {
-            Head(r.district.ToString().ToUpperInvariant(), r.name, "rival", "Rival");
+            var (cls, _, state) = State(r);
+            Head(r.district.ToString().ToUpperInvariant(), r.name, cls, r.sale ? "For sale" : state);
+            if ((r.sale || r.gone) && G.Find<OldVenues>() is { } old && OldVenuesView.RivalBuilding(old, G, card, r.district)) return;
             card.Add(Hud.Text("They want the same guests as you.", "map-say"));
             var row = Row("Reputation", r.reputation.ToString("0"));
             row.AddToClassList("tight");

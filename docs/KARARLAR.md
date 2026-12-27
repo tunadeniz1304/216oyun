@@ -336,3 +336,13 @@ Sayılar ve seçimler öneridir.
 - Sonuç top bırakılmadan bellidir, görünen yol o kutuya gider.
 - Sırtı hep duvardadır: taşınırken en yakın duvara kendisi döner, asılı süsün üstüne konmaz, kameraya yakın duvarla birlikte alçalır.
 - Yakındakilerin bakması yalnız görüntüdür, keyfe ve paraya karışmaz.
+
+## Rakibin binası satılık (#848)
+Sayılar ve seçimler öneridir.
+- İtibarı başlangıcının en az 8 altında üst üste 7 gece kalan rakibin binası satılığa çıkar, gazete yazar, haritada `For sale` görünür. Müdür gibi 2. mekândan itibaren. İtibarı sonra düzelse de satılıkta kalır.
+- Haftalık kazancı en yüksek rakip hiç satılmaz: oyunda en az bir rakip kalır, birincilik için geçilecek biri hep vardır.
+- Bedel ve gecelik brüt: Liman $2.500 ve $400, Çarşı $18.000 ve $2.500, Sahil $60.000 ve $8.000 (Sahil hep en çok kazandığı için pratikte satılmaz). Müdürün payı eski mekândaki gibidir (%45 + yetenek başına %5). 3 yetenekli müdürle Liman $180, Çarşı $1.350 net bırakır, bina 13-14 gecede kendini öder.
+- Müdürsüz bina kapalıdır, gideri de yoktur (kira yok). Düzenlenemez, geri satılamaz. Müdürle çalışırken eski mekân gibi biraz ısı katar.
+- Binası alınan rakip çekilir: aramaz, ziyarete gelmez, sıralamadan çıkar. Müşterisi bize geçmez, pazar o günkü hâlinde kalır.
+- `Saves.cs` değişmedi: yeni alanlar rakiplerin (`low`, `sale`, `gone`) ve eski mekânların (`bought`, `boughtNights`) kaydındadır.
+- F1: "Put a rival up for sale".

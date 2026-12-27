@@ -489,13 +489,14 @@ namespace Casino.Tycoon
                 else if (old?.Status(tier) is { } status) venues.Add((VenueDefs.Of(tier).name, status));
                 else if (g.Core.past.Exists(v => v.tier == tier)) venues.Add((VenueDefs.Of(tier).name, "Closed"));
             }
+            if (old != null) foreach (var v in old.Data.bought) venues.Add((v.name, OldVenues.StateOf(v)));
         }
 
         void Money(Game g, Career career)
         {
             if (career.bestNightNo > 0) money.Add(($"Best night (night {career.bestNightNo})", Lang.Money(career.bestNight)));
             money.Add(("Cash", Lang.Money(g.Cash)));
-            int worth = g.Core.past.Sum(Debt.ValueOf) + Debt.ValueOf(g.Venue);
+            int worth = g.Core.past.Sum(Debt.ValueOf) + Debt.ValueOf(g.Venue) + (g.Find<OldVenues>()?.Data.bought.Sum(v => OldVenueNumbers.BuildingPrice[v.tier - 1]) ?? 0);
             if (worth > 0) money.Add((lost ? "Your venues were worth" : "Your venues are worth", Lang.Money(worth)));
             if (g.Find<Debt>() is { } debt && debt.Data.bank.owed + debt.Data.shark.owed is var owed and > 0) money.Add(("Still owed", Lang.Money(owed)));
         }
@@ -537,7 +538,7 @@ namespace Casino.Tycoon
         static (string, string)? Rival(Rivals r)
         {
             if (r.Data.bet is { over: true } bet && !string.IsNullOrEmpty(bet.rival)) return (r.NameOf(bet.rival), bet.won ? $"Lost a {Lang.Money(bet.stake)} bet to you" : $"Won a {Lang.Money(bet.stake)} bet from you");
-            var near = r.Data.list.OrderBy(x => Math.Abs(x.Week - r.OurWeek)).FirstOrDefault();
+            var near = r.Active.OrderBy(x => Math.Abs(x.Week - r.OurWeek)).FirstOrDefault();
             return near == null ? null : (r.NameOf(near.key), near.Week >= r.OurWeek ? "Still earns more than you" : "Earns less than you now");
         }
 
@@ -545,7 +546,7 @@ namespace Casino.Tycoon
 
         void City(Game g)
         {
-            if (g.Find<Rivals>() is { } rivals) city.Add(("City ranking", $"{rivals.Standing} of {rivals.Data.list.Count + 1}"));
+            if (g.Find<Rivals>() is { } rivals) city.Add(("City ranking", $"{rivals.Standing} of {rivals.Active.Count + 1}"));
             city.Add(("Reputation", g.Get(Stat.Reputation).ToString("0")));
             city.Add(("Customer trust", $"{g.Trust} ({g.Get(Stat.Trust):0})"));
         }
