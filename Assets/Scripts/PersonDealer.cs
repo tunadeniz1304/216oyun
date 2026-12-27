@@ -14,6 +14,9 @@ namespace Casino
         Vector3 stickAt, stickNow; Quaternion stickRot = Quaternion.identity, stickNowRot = Quaternion.identity;
         float stickLen = 1f, stickNowLen = 1f, stickLastT = -100f; bool stickSnap, stickLive;
         Tycoon.HandReach dealerReach;
+        Agent dealerAgent; bool dealerAgentChecked;
+        PlacedItem dealerItem; Transform dealerWheel;
+        float dealerFront; bool dealerFrontReady;
         Act seenAct = (Act)(-1); float nodAt = -100f;
         bool dealerIdleReady; float dealerPeriod, dealerOffset; int dealerOrder;
         // yükselme (krupiye ve barbutta ayakta oynayan müşteri): standLift gövde ölçüsünde, FigureLift'e eklenir
@@ -40,6 +43,9 @@ namespace Casino
         public void TableLift(float edge, float scale, float max) { guestEdge = edge; guestScale = scale > 0f ? scale : 1f; guestMax = max; guestLift = edge >= 0f; }
         /// Krupiyeye masa bilgisi geldi mi?
         public bool DealerAtTable => tableKnown;
+        /// Çarklı oyunda krupiye şu an çarkı çeviriyor mu (testler ve galeri).
+        public bool WheelTurning => tableKnown && act == Act.Deal && tableBusy
+            && (tableKind == "roulette" && tableTime < .54f || tableKind == "fortune" && tableTime < FortuneTurn);
         /// Yükselme basamağı görünüyor mu (testler ve galeri).
         public bool StepShown => tableStep && tableStep.gameObject.activeSelf;
         /// Gövdenin o anki yükselmesi (gövde ölçüsünde).
@@ -224,8 +230,8 @@ namespace Casino
             if (!tableKnown) { HideDealerProps(); return; }
             if (gesture != Gesture.None || !(deal || idle)) { HideDealerProps(); seenAct = act; return; }
             bool card = tableKind == "blackjack" || tableKind == "poker" || tableKind == "hilo";
-            bool roulette = tableKind == "roulette", barbut = tableKind == "barbut";
-            if (!card && !roulette && !barbut) { HideDealerProps(); seenAct = act; return; }
+            bool roulette = tableKind == "roulette", barbut = tableKind == "barbut", fortune = tableKind == "fortune";
+            if (!card && !roulette && !barbut && !fortune) { HideDealerProps(); seenAct = act; return; }
             if (deal && seenAct == Act.Idle && !tableBusy) nodAt = t; // müşteri gelince baş selamı
 
             poseS = Max(.3f, transform.lossyScale.y); poseTop = (tableTopWorld - transform.position.y) / poseS;
@@ -239,6 +245,7 @@ namespace Casino
             if (barbut) BarbutDealer(ref o, ty, aim, ref stickOn);
             else if (idle) IdleDealer(ref o, card, false, ref deckAt, ref deckRot, ref deckOn);
             else if (roulette) RouletteDealer(ref o, ty, aim, ref rakeOn);
+            else if (fortune) FortuneDealer(ref o);
             else DealerDeal(ref o, ty, aim, ref deckAt, ref deckRot, ref deckOn);
 
             float nod = Bump(t - nodAt, 0f, .12f, .34f, .52f);
@@ -298,28 +305,110 @@ namespace Casino
             askL = hl; askR = hr;
         }
 
-        // ---------- rulet ----------
+        // ---------- rulet ve çarkıfelek ----------
+        /// Figürün gövde ön kalınlığı (yerel); masaya yaklaşırken gövde kenara girmesin diye bir kez ölçülür.
+        float DealerBodyFront()
+        {
+            if (!dealerFrontReady)
+            {
+                dealerFrontReady = true; float most = 0f;
+                if (figure != null)
+                    for (int i = 0; i < 6; i++) { float f = figure.Front(0f, .05f + i * .06f); if (f > most) most = f; }
+                dealerFront = most > .04f ? most : .12f;
+            }
+            return dealerFront;
+        }
+
+        /// Masadaki gerçek çark parçasını bir kez bulur.
+        Transform DealerWheelTransform(bool fortune)
+        {
+            if (!dealerAgent && !dealerAgentChecked) { dealerAgent = GetComponent<Agent>(); dealerAgentChecked = true; }
+            var item = dealerAgent && dealerAgent.seat != null ? dealerAgent.seat.item : null;
+            if (item != dealerItem)
+            {
+                dealerItem = item; dealerWheel = null;
+                if (item)
+                {
+                    var model = item.transform.Find("Model");
+                    if (model) dealerWheel = model.Find(fortune ? FortuneWheel.Part : "wheel");
+                }
+            }
+            return dealerWheel;
+        }
+
+        static Vector3 RouletteRim(Vector3 wc, float rimR, float rimY, float deg)
+        {
+            float rad = deg * Deg2Rad;
+            return new Vector3(wc.x - Sin(rad) * rimR, rimY, wc.z - Cos(rad) * rimR);
+        }
+
+        /// Dikey çarkın kenarında bir nokta: 0 derece krupiyeye en yakın yan, eksi aşağısı.
+        static Vector3 FortuneRim(Vector3 wc, float rimR, float gap, float deg)
+        {
+            float rad = deg * Deg2Rad;
+            return new Vector3(wc.x - (wc.x >= 0f ? 1f : -1f) * Cos(rad) * rimR, wc.y + Sin(rad) * rimR, wc.z + gap);
+        }
+
         void RouletteDealer(ref Pose o, float ty, Vector3 aim, ref bool rakeOn)
         {
             float age = tableTime - tableResultAt; bool result = tableTime < 1e6f && age >= 0f;
             float slow = Sin(t * .5f + seed);
             var restL = P(-.16f, poseEz - .015f * poseTS, .035f); var restR = P(.16f, poseEz - .015f * poseTS, .035f);
-            var wheel = P(.12f, poseEz + .18f * poseTS, .10f);
             if (tableBusy)
             {
-                if (tableTime >= .55f && tableTime <= 1.32f)
+                if (tableTime < .54f)
+                {
+                    // Çarkı çevirme: sağ el dış çembere uzanır, çarkın gerçek (+Y) dönüş yönünde kısa bir yay sürer ve bırakır.
+                    var w = DealerWheelTransform(false);
+                    Vector3 wc = w ? transform.InverseTransformPoint(w.position)
+                        : new Vector3(.22f * poseTS / poseS, poseTop + .035f * poseTS / poseS, (poseEz + .65f * poseTS) / poseS);
+                    float rimR = .378f * poseTS / poseS, rimY = poseTop + .085f * poseTS / poseS;
+
+                    float uTurn = SmoothStep(0f, 1f, Clamp01((tableTime - .10f) / .26f));
+                    float kSpin = Bump(tableTime, 0f, .10f, .36f, .52f);
+                    float deg = Lerp(2f, 30f, uTurn);
+                    Vector3 handR;
+                    if (tableTime < .10f)
+                    {
+                        float kIn = SmoothStep(0f, 1f, Clamp01(tableTime / .10f));
+                        handR = Vector3.Lerp(restR, RouletteRim(wc, rimR, rimY, 2f), kIn) + new Vector3(0f, Sin(kIn * PI) * .025f / poseS, 0f);
+                    }
+                    else if (tableTime <= .36f)
+                    {
+                        handR = RouletteRim(wc, rimR, rimY, deg);
+                    }
+                    else
+                    {
+                        float kOut = SmoothStep(0f, 1f, Clamp01((tableTime - .36f) / .18f));
+                        handR = Vector3.Lerp(RouletteRim(wc, rimR, rimY, 30f), restR, kOut) + new Vector3(0f, Sin(kOut * PI) * .035f / poseS, 0f);
+                    }
+
+                    // Masanın kenarından en az 2.5 cm geride kalarak sağ omzu çarka döndürür.
+                    float zStep = Clamp(poseEz - DealerBodyFront() * poseS - .025f, .03f, .105f);
+                    o.z = Lerp(.03f, zStep, kSpin) / poseS;
+                    // kolu kısa olan çarka yetişmek için belden de eğilir; bacaklar yerinde kalır
+                    float bend = 11f * Clamp01((.35f - elR.localPosition.magnitude - Palm.magnitude) / .035f) * kSpin;
+                    o.hips = new Vector3(bend, Lerp(0f, -12f, kSpin), 0f);
+                    o.legL.x -= bend; o.legR.x -= bend;
+                    o.torso = new Vector3(Lerp(8f, 13.5f, kSpin), Lerp(4f, Lerp(-18f, -2f, uTurn), kSpin), 0f);
+                    o.head = new Vector3(12f, Lerp(10f, Lerp(16f, 2f, uTurn), kSpin), 0f);
+                    Arm(ref o, false, restL); Arm(ref o, true, handR);
+                    askL = HandShape.Relaxed;
+                    askR = tableTime >= .08f && tableTime <= .38f ? HandShape.Pinch : HandShape.Relaxed;
+                }
+                else if (tableTime >= .55f && tableTime <= 1.32f)
                 {
                     // bahisler kapandı: düz sağ el, avuç aşağı, soldan sağa bir kez
                     float u = SmoothStep(0f, 1f, Clamp01((tableTime - .70f) / .50f));
                     var at = P(Lerp(-.24f, .24f, u), poseEz + (.04f + Sin(u * PI) * .02f) * poseTS, .075f + Sin(u * PI) * .005f);
                     o.z = .03f / poseS; o.torso = new Vector3(10f, Lerp(-8f, 8f, u), 0f); o.head = new Vector3(12f, Lerp(-10f, 10f, u) * .6f, 0f);
-                    Arm(ref o, false, wheel); Arm(ref o, true, at);
+                    Arm(ref o, false, restL); Arm(ref o, true, at);
                     askL = HandShape.Relaxed; askR = HandShape.Flat;
                 }
                 else
                 {
-                    o.z = .03f / poseS; o.torso = new Vector3(8f, 4f, 0f); o.head = new Vector3(12f, 10f + slow * 5f, 0f);
-                    Arm(ref o, false, wheel); Arm(ref o, true, restR);
+                    o.z = .03f / poseS; o.torso = new Vector3(8f, 4f, 0f); o.head = new Vector3(12f, 14f + slow * 5f, 0f);
+                    Arm(ref o, false, restL); Arm(ref o, true, restR);
                     askL = HandShape.Relaxed; askR = HandShape.Relaxed;
                 }
                 return;
@@ -341,6 +430,35 @@ namespace Casino
                 return;
             }
             RestHands(ref o, restL, restR, 5f, slow);
+        }
+
+        /// Çarkı itip yeniden müşterilere dönmesi bu kadar sürer.
+        const float FortuneTurn = 1f;
+
+        void FortuneDealer(ref Pose o)
+        {
+            float slow = Sin(t * .5f + seed);
+            var restL = P(-.16f, poseEz - .02f * poseTS, .035f); var restR = P(.16f, poseEz - .02f * poseTS, .035f);
+            if (!tableBusy || tableTime >= FortuneTurn) { RestHands(ref o, restL, restR, 4f, slow); return; }
+
+            // Çark krupiyenin arkasındadır: ona döner, yakın kenarını yukarı iter, dönme başlayınca (FortuneWheel.Push) bırakır.
+            var w = DealerWheelTransform(true);
+            Vector3 wc = w ? transform.InverseTransformPoint(w.position)
+                : new Vector3(.7f * poseTS, 1.32f * poseTS, -.39f * poseTS) / poseS;
+            float rimR = .62f * poseTS / poseS, gap = .05f / poseS, way = wc.x >= 0f ? 1f : -1f;
+            float u = SmoothStep(0f, 1f, Clamp01((tableTime - .2f) / .28f));
+            float k = Bump(tableTime, 0f, .2f, .5f, FortuneTurn);
+            Vector3 rim = FortuneRim(wc, rimR, gap, Lerp(-45f, -15f, u));
+            o.z = 0f;
+            o.hips = new Vector3(0f, way * 95f * k, 0f);
+            o.torso = new Vector3(Lerp(4f, 8f, k), way * 20f * k, 0f);
+            o.head = new Vector3(Lerp(8f, -12f, k), way * 14f * k, 0f);
+            bool right = way > 0f; // çarka dönünce ona yakın kalan el
+            Arm(ref o, right, Vector3.Lerp(right ? restR : restL, rim, k));
+            // öteki el gövdeyle birlikte döner, tezgâhta kalmaya çalışıp gövdenin içinden geçmez
+            Arm(ref o, !right, Quaternion.Euler(0f, way * 95f * k, 0f) * (right ? restL : restR));
+            var hold = tableTime >= .14f && tableTime <= .5f ? HandShape.Pinch : HandShape.Relaxed;
+            askL = right ? HandShape.Relaxed : hold; askR = right ? hold : HandShape.Relaxed;
         }
 
         // ---------- barbut ----------
