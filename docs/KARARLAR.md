@@ -274,3 +274,10 @@ Sayılar ve seçimler öneridir.
 - Gemi yalnız modeldir: oyuna bağlı değildir, para, itibar ve kayıt değişmez. F1 > River boat > "Look at the boat" ile bakılır.
 - Salon hazır döşelidir: 2 rulet, 1 blackjack, 6 slot, bar, sahne. Düzeni `RiverBoat.Hall()` verir, gemi gecesi (#838) bunu kullanır.
 - Kod kendi dosyalarındadır: `RiverBoat.cs` ve `RiverBoatShapes.cs`. `ClubShell`, `VenueKit` ve `MeshKit` değişmedi.
+
+## Plinko duvarı (#837): öneri
+- 2. mekândan itibaren satılır: $1.100, gecelik $15. Roketten biraz az kazandırır, ucuzdur; asıl işi seyirliktir.
+- Sekiz kutu 10, 4, 1, 0, 0, 1, 4, 10 kat öder. Top her çivi sırasında yarı yarıya sağa ya da sola gider, bu yüzden kasada %7,8 kalır. Ayarı yoktur.
+- Sonuç top bırakılmadan bellidir, görünen yol o kutuya gider.
+- Sırtı hep duvardadır: taşınırken en yakın duvara kendisi döner, asılı süsün üstüne konmaz, kameraya yakın duvarla birlikte alçalır.
+- Yakındakilerin bakması yalnız görüntüdür, keyfe ve paraya karışmaz.

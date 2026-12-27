@@ -85,7 +85,7 @@ namespace Casino.EditorTools
             foreach (var p in Boards) Debug.Log($"PLINKO yeri {p.data.x:0.0},{p.data.z:0.0} yön {p.data.rot}");
             G.Set(Stat.Reputation, 80, "Test"); G.Find<Events>().Data.waiting.Clear(); G.Set(Stat.Heat, 0, "Test"); yield return 10;
             Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed()); yield return 20;
-            bool filmed = false; int drops = 0, watched = 0, most = 0, left = 0; var grips = new Dictionary<PlinkoRound, float>(); var players = new Dictionary<PlacedItem, (PlinkoRound round, Agent who)>();
+            bool filmed = false; int drops = 0, watched = 0, most = 0, left = 0, stuck = 0; float high = 0; var grips = new Dictionary<PlinkoRound, float>(); var players = new Dictionary<PlacedItem, (PlinkoRound round, Agent who)>();
             var crowd = (PlinkoCrowd)typeof(Machines).GetField("crowd", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(G.Find<Machines>());
             void Look()
             {
@@ -95,6 +95,7 @@ namespace Casino.EditorTools
                     if (p.Screen.Round is not PlinkoRound now) continue; var user = p.seats[0].user && p.seats[0].user.Using ? p.seats[0].user : null;
                     if (!players.TryGetValue(p, out var was) || was.round != now) players[p] = (now, user);
                     else if (was.who && p.Screen.Age < PlinkoBoard.End(now) && user != was.who) { left++; players[p] = (now, null); }
+                    if (p.Screen.Age is > .8f and < 1.6f && user && user.TryGetComponent(out HandReach late)) { stuck = Mathf.Max(stuck, late.Reaching ? 1 : 0); high = Mathf.Max(high, late.Palm.y); if (late.Palm.y > 1.15f) Debug.Log($"PLINKO el havada: {late.Palm.y:0.00}, uzanıyor {late.Reaching}, iş {user.body.act}"); }
                     if (p.Screen.Age is > .2f and < PlinkoBoard.Grip && user && user.TryGetComponent(out HandReach h)) grips[now] = Mathf.Min(grips.GetValueOrDefault(now, 9), Vector3.Distance(h.Palm, p.transform.TransformPoint(PlinkoBoard.KnobAt(p.Screen.Age))));
                 }
             }
@@ -111,7 +112,7 @@ namespace Casino.EditorTools
             }
             var near = grips.Values.OrderBy(x => x).ToList(); float mid = near.Count == 0 ? 9 : near[near.Count / 2];
             Debug.Log($"PLINKO gece: {drops} top, {watched} bakış, bir topta en çok {most}, topu beklemeden giden {left}; elin topuza uzaklığı ortanca {mid:0.000}, en kötü {(near.Count == 0 ? 9 : near[^1]):0.000} m ({near.Count} top)");
-            Check(left == 0, $"{left} oyuncu topu düşerken gitti"); Check(drops > 2, $"yalnız {drops} top düştü"); Check(watched > 0, "kimse dönüp bakmadı"); Check(filmed, "film çekilemedi"); Check(mid < .06f, $"el kola uzak: {mid:0.00} m");
+            Check(stuck == 0, "el kolda takılı kaldı"); Debug.Log($"PLINKO bıraktıktan sonra elin en yükseği {high:0.00} m"); Check(left == 0, $"{left} oyuncu topu düşerken gitti"); Check(drops > 2, $"yalnız {drops} top düştü"); Check(watched > 0, "kimse dönüp bakmadı"); Check(filmed, "film çekilemedi"); Check(mid < .06f, $"el kola uzak: {mid:0.00} m");
             G.SkipNight(); yield return 20; Shot("plinko_report");
         }
     }
