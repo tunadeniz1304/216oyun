@@ -539,5 +539,17 @@ namespace Casino.Tests
             Assert.Less(service.HandGap, .06f, "bardak geçerken eller buluşmalı");
             Assert.Less(fastest, 3f, "bardak sıçramamalı (m/sn), " + when);
         }
+
+        [Test] public void Guest_with_tea_does_not_turn_away_to_look_at_others()
+        {
+            MakeScene();
+            var guest = new GameObject("TeaGuest").AddComponent<Agent>(); guest.transform.SetParent(crowd.transform);
+            var look = Look.For(Role.Guest); look.figure = "tourist_lale"; guest.Init(Role.Guest, Vector2.zero, true, look);
+            var glance = Glance.At(guest, guest.transform.position + guest.transform.right * 3, 0, 5, true);
+            glance.Step(.2f); Assert.IsTrue(glance.On);
+            guest.body.HoldTea(0); guest.body.Advance(.3f);
+            for (int i = 0; i < 4; i++) glance.Step(.1f);
+            Assert.IsFalse(glance.On, "çay elindeyken bakış bırakılmalı");
+        }
     }
 }
