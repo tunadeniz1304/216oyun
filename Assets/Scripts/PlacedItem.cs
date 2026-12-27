@@ -6,6 +6,8 @@ namespace Casino
     public class Seat
     {
         public PlacedItem item; public SeatSpec spec; public Agent user;
+        /// Başka bir masanın gövdesinde ya da başka bir eşyanın koltuğuyla çakışan misafir yeri kapalıdır (World.CheckSeats).
+        public bool blocked;
         public Vector3 Pos => item.transform.TransformPoint(spec.pos);
         public float Yaw => item.transform.eulerAngles.y + spec.yaw;
         public float Height => spec.height * item.data.scale;
