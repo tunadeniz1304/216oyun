@@ -63,13 +63,20 @@ namespace Casino
             Near(me.Pos, around); float room = 1, mine;
             if (!me.Passing || (me.Pos - DoorInside).sqrMagnitude > NearDoor * NearDoor)
             {
-                if (me.hurry > 1.5f) return 1; // kapanışta acelesi olan yanından geçer
+                if (me.hurry > 1.5f || me.Squeezing) return 1; // kapanışta acelesi olan yanından geçer
                 foreach (var o in around)
                 {
-                    if (o == me || !o.Strolling || o.Unborn || Vector2.Dot(o.Heading, dir) < .3f) continue;
-                    var d = o.Pos - me.Pos; if (d.sqrMagnitude < .3f && Vector2.Dot(d, dir) > .08f && Mathf.Abs(d.x * dir.y - d.y * dir.x) < .3f) return .4f;
+                    if (o == me || !o.Strolling || o.Unborn) continue;
+                    var d = o.Pos - me.Pos; float same = Vector2.Dot(o.Heading, dir);
+                    if (same < .3f)
+                    {
+                        // önünden geçene, biri yol verir: solundan gelen bekler
+                        if (same > -.6f && d.sqrMagnitude < .64f && Vector2.Dot(d, dir) > .1f && d.x * dir.y - d.y * dir.x > 0 && Vector2.Dot(d, dir * .6f - o.Heading) > .2f) room = .45f;
+                        continue;
+                    }
+                    if (d.sqrMagnitude < .3f && Vector2.Dot(d, dir) > .08f && Mathf.Abs(d.x * dir.y - d.y * dir.x) < .3f) return .4f;
                 }
-                return 1;
+                return room;
             }
             mine = me.ToGo;
             foreach (var o in around)
@@ -81,9 +88,35 @@ namespace Casino
             return room;
         }
 
+        /// Kapı ağzında sıra kuralı geçer (Room), orada kimse çarpışmayı önceden hesaplamaz.
+        public bool AtDoor(Agent a) => a.Passing && (a.Pos - DoorInside).sqrMagnitude < NearDoor * NearDoor;
+
+        /// Gövdeler bu kadar yaklaşınca birbirini iter, yollar bu kadar yakından geçecekse baştan yana kayılır (metre); kaç saniye önceden görülür (#769).
+        const float Body = .44f, Berth = .52f, Foresee = 1.3f;
+
+        /// Salonda yürüyen: çarpışacağını önceden görür ve yana kayar, dibine girdiğinden uzaklaşır, sevdiği hızı böylece pek kaybetmez.
+        Vector2 Pass(Agent me, Vector2 dir)
+        {
+            Near(me.Pos, around); Vector2 push = default, right = new(dir.y, -dir.x), pace = dir * Mathf.Max(.3f, me.Pace.magnitude);
+            foreach (var o in around)
+            {
+                if (o == me || o.Unborn || o.Using) continue;
+                var d = o.Pos - me.Pos; float m = d.magnitude; if (m > Cell) continue;
+                if (m < Body) push += (m > .01f ? d / -m : me.GetHashCode() < o.GetHashCode() ? right : -right) * (1.6f * (1 - m / Body));
+                var toward = pace - o.Pace; float closing = Vector2.Dot(d, toward); if (closing <= 0) continue; // uzaklaşıyorlar
+                float t = closing / Mathf.Max(.01f, toward.sqrMagnitude); if (t > Foresee) continue;
+                var c = d - toward * t; float gap = c.magnitude; if (gap >= Berth) continue;
+                float aside = Vector2.Dot(c, right); // tam karşıdan gelende ikisi de kendi sağına
+                push += right * ((aside < .06f ? 1 : -1) * .9f * (1 - gap / Berth) * (1 - .6f * t / Foresee));
+            }
+            return Vector2.ClampMagnitude(push, 1.1f);
+        }
+
         /// Dip dibe olanı iter, karşıdan gelene erkenden sağından yol verir, ayakta duranın çevresinden dolaşır.
         public Vector2 Avoid(Agent me, Vector2 dir)
         {
+            if (me.Squeezing) return default;
+            if (!AtDoor(me)) return Pass(me, dir);
             const float close = .5f, far = 1.2f;
             Near(me.Pos, around); var push = Vector2.zero; var right = new Vector2(dir.y, -dir.x);
             foreach (var o in around)
