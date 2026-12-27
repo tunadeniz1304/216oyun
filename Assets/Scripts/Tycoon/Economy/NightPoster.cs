@@ -13,7 +13,7 @@ namespace Casino.Tycoon
         public static readonly (Mod mod, string tag, float value)[][] Effects =
         {
             Array.Empty<(Mod, string, float)>(),
-            new[] { (Guests.PullOf(GuestType.Local), "Locals", Pull), (Mod.Demand, "Demand", 1.15f), (NightPoster.Bets, "Bets", .9f) },
+            new[] { (Guests.PullOf(GuestType.Local), "Shopkeepers", Pull), (Mod.Demand, "Demand", 1.15f), (NightPoster.Bets, "Bets", .9f) },
             new[] { (Guests.PullOf(GuestType.Gambler), "Gamblers", Pull), (Mod.Demand, "Demand", .85f), (NightPoster.Bets, "Bets", 1.1f), (Mod.HeatGain, "Heat gain", 1.15f) },
             new[] { (Mod.Demand, "Demand", 1.1f), (Mod.Comfort, "Comfort", 1f), (Mod.DrinkIncome, "Drink income", .6f) }
         };
@@ -26,43 +26,64 @@ namespace Casino.Tycoon
         [Serializable] public class Save { public Poster tonight, last; public int streak; }
         public string Label => "Poster: " + Names[(int)Data.tonight];
         bool Offered => G.Phase == Phase.Day && G.Night >= 2 && G.Find<FirstNight>()?.Guiding != true;
+        public bool HasOpenBar => G.Venue != null && G.Venue.hall.items.Exists(d => d.type == "bar" && G.OutOfUse(d) == null);
 
         public override void MovedIn() { Data.tonight = Data.last = Poster.None; Data.streak = 0; }
         public override void DayStart() => Data.tonight = Poster.None;
+        public override void NightStart() { if (Data.tonight == Poster.Two && !HasOpenBar) Data.tonight = Poster.None; }
         public override void NightDone(NightReport report)
         {
             Data.streak = Data.tonight == Poster.None ? 0 : Data.last == Data.tonight ? Data.streak + 1 : 1;
             Data.last = Data.tonight;
         }
 
+        public string WhyNot(Poster p)
+        {
+            if (!Offered) return "Choose by day after the first night";
+            if (p == Poster.Two && !HasOpenBar) return "Needs an open bar";
+            if (p != Poster.None && Strength(p) <= 0) return "Needs a night off";
+            return null;
+        }
+
         public bool Pick(Poster poster)
         {
-            if (!Offered) return false;
+            if (WhyNot(poster) != null) return false;
             Data.tonight = poster;
             G.Save();
             return true;
         }
 
         public float Strength(Poster p) => p == Poster.None || p != Data.last || Data.streak == 0 ? 1 :
-            Data.streak == 1 ? PosterNumbers.Half : PosterNumbers.Quarter;
+            Data.streak == 1 ? PosterNumbers.Half : 0;
 
-        // Aynı satır hem düğmeye hem hesaba gider.
-        float Value(Poster p, Mod mod, float full) => mod.Base + (full - mod.Base) * Strength(p);
+        // Aynı satır hem karttaki yazıya hem hesaba gider.
+        float Value(Poster p, Mod mod, float full)
+        {
+            float s = Strength(p);
+            if (mod == Mod.Comfort) return s >= 1 ? full : 0;
+            return mod.Base + (full - mod.Base) * s;
+        }
+
         public override void Mods(ModSheet m)
         {
             var p = Data.tonight;
             if (p == Poster.None || G.Night < 2) return;
+            if (p == Poster.Two && !HasOpenBar) return;
+            if (Strength(p) <= 0) return;
             foreach (var (mod, _, full) in PosterNumbers.Effects[(int)p])
             {
                 float value = Value(p, mod, full);
-                if (mod == Mod.Comfort) m.Add(mod, value, Names[(int)p]);
+                if (mod == Mod.Comfort) { if (value > 0) m.Add(mod, value, Names[(int)p]); }
                 else m.Times(mod, value, Names[(int)p]);
             }
         }
 
         public string Tags(Poster p) => p == Poster.None ? "No changes" :
-            string.Join(" · ", PosterNumbers.Effects[(int)p].Select(e => e.tag + (e.mod == Mod.Comfort ? " +" : " x") +
-                Value(p, e.mod, e.value).ToString("0.####", CultureInfo.InvariantCulture)));
+            Strength(p) <= 0 ? "No effect tonight" :
+            string.Join(" · ", PosterNumbers.Effects[(int)p]
+                .Where(e => !(e.mod == Mod.Comfort && Value(p, e.mod, e.value) <= 0))
+                .Select(e => e.tag + (e.mod == Mod.Comfort ? " +" : " x") +
+                    Value(p, e.mod, e.value).ToString("0.####", CultureInfo.InvariantCulture)));
 
         public string Forecast(Poster p)
         {
@@ -74,60 +95,123 @@ namespace Casino.Tycoon
 
         public override void BuildUI(TycoonHud hud)
         {
-            var row = TycoonHud.Box("rig", hud.DoorActions, true);
+            var row = TycoonHud.Box("rig poster-trigger", hud.DoorActions, true);
             row.PlaceBehind(hud.DoorActions.Q(className: "open"));
-            row.style.marginBottom = 5;
+            var tray = TycoonHud.Box("panel poster-tray", hud.DoorActions, true);
+            tray.style.display = DisplayStyle.None;
+            var sheet = UnityEngine.Resources.Load<StyleSheet>("UI/Tycoon/NightPoster");
+            if (sheet != null) { tray.styleSheets.Add(sheet); row.styleSheets.Add(sheet); }
             row.Add(new Icon(Ico.Note, 18));
             var label = Hud.Text("", "rig-name");
             label.style.marginLeft = 8;
             row.Add(label);
+            bool open = false;
+            void PlaceTray()
+            {
+                float bottom = hud.DoorActions.layout.height - row.layout.y + 6;
+                tray.style.bottom = bottom > 20 ? bottom : 114;
+                tray.BringToFront();
+            }
+            void FillTray()
+            {
+                tray.Clear();
+                var top = TycoonHud.Box("poster-top", tray);
+                top.Add(Hud.Text("Tonight's poster", "poster-title"));
+                var close = TycoonHud.Box("x", top, true);
+                close.Add(new Icon(Ico.Close, 18));
+                close.RegisterCallback<ClickEvent>(_ => { Sfx.Play("click"); open = false; Draw(); });
+                var list = TycoonHud.Scroll("poster-scroll", tray);
+                foreach (Poster p in Enum.GetValues(typeof(Poster)))
+                {
+                    string why = WhyNot(p);
+                    bool selected = p == Data.tonight, blocked = why != null;
+                    var card = TycoonHud.Box("rig poster-card" + (selected ? " poster-on" : "") + (blocked ? " poster-off" : ""), list, true);
+                    card.Add(new Icon(selected ? Ico.Check : blocked ? Ico.Lock : Ico.Note, 22));
+                    var text = TycoonHud.Box("rig-text poster-body", card);
+                    var head = TycoonHud.Box("poster-head", text);
+                    head.Add(Hud.Text(Names[(int)p], "rig-name"));
+                    if (Strength(p) == PosterNumbers.Half && !blocked)
+                    {
+                        var badge = TycoonHud.Box("poster-badge", head);
+                        var ico = new Icon(Ico.Bang, 16);
+                        ico.style.marginRight = 4;
+                        badge.Add(ico);
+                        badge.Add(Hud.Text("Half effect", "poster-badge-text"));
+                    }
+                    if (why == "Needs a night off")
+                    {
+                        var badge = TycoonHud.Box("poster-badge poster-badge-off", head);
+                        badge.Add(Hud.Text("Night off", "poster-badge-text"));
+                    }
+                    if (why == "Needs an open bar")
+                    {
+                        var badge = TycoonHud.Box("poster-badge poster-badge-off", head);
+                        badge.Add(Hud.Text("Needs bar", "poster-badge-text"));
+                    }
+                    void Line(string words) => text.Add(Hud.Text(words, "rig-state poster-line"));
+                    if (blocked) Line(why);
+                    else { Line(Tags(p)); Line(Forecast(p)); }
+                    var choice = p;
+                    card.RegisterCallback<ClickEvent>(_ =>
+                    {
+                        string reason = WhyNot(choice);
+                        if (reason != null) { Sfx.Play("no"); Hud.I.Toast(reason); return; }
+                        if (!Pick(choice)) return;
+                        Sfx.Play("click");
+                        open = false;
+                        Draw();
+                    });
+                }
+            }
             void Draw()
             {
-                row.style.display = Offered ? DisplayStyle.Flex : DisplayStyle.None;
+                if (Data.tonight == Poster.Two && !HasOpenBar) Data.tonight = Poster.None;
+                bool show = Offered;
+                if (!show || hud.WindowOpen) open = false;
+                row.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
+                tray.style.display = open ? DisplayStyle.Flex : DisplayStyle.None;
+                if (open) PlaceTray();
                 label.text = Label;
             }
             row.RegisterCallback<ClickEvent>(_ =>
             {
                 Sfx.Play("click");
-                hud.Window("Tonight's poster", panel =>
-                {
-                    foreach (Poster p in Enum.GetValues(typeof(Poster)))
-                    {
-                        var card = TycoonHud.Box("rig", panel, true);
-                        card.style.marginTop = 5;
-                        card.Add(new Icon(p == Data.tonight ? Ico.Check : Ico.Note, 24));
-                        var text = TycoonHud.Box("rig-text", card);
-                        text.Add(Hud.Text(Names[(int)p], "rig-name"));
-                        void Line(string words)
-                        {
-                            var line = Hud.Text(words, "rig-state");
-                            line.style.opacity = 1;
-                            line.style.color = (UnityEngine.Color)new UnityEngine.Color32(72, 89, 104, 255);
-                            text.Add(line);
-                        }
-                        Line(Tags(p));
-                        Line(Forecast(p));
-                        if (Strength(p) < 1) Line(Strength(p) == PosterNumbers.Half ?
-                            "Second night in a row: half effect" : "Third night or more: quarter effect");
-                        card.RegisterCallback<ClickEvent>(_ =>
-                        {
-                            if (!Pick(p)) return;
-                            Sfx.Play("click");
-                            Draw();
-                            hud.CloseWindow();
-                        });
-                    }
-                });
+                open = !open;
+                if (open) { FillTray(); PlaceTray(); }
+                Draw();
             });
-            G.PhaseChanged += Draw;
+            G.PhaseChanged += () => { open = false; Draw(); };
             row.schedule.Execute(Draw).Every(200);
             Draw();
         }
 
-        public override void Dev(DevMenu m) => m.Button("Next poster", () =>
+        public override void Dev(DevMenu m)
         {
-            if (Pick((Poster)(((int)Data.tonight + 1) % Names.Length))) Hud.I.Toast(Label);
-            else Hud.I.Toast("Choose by day after the first night");
-        });
+            m.Button("Next poster", () =>
+            {
+                for (int i = 1; i <= Names.Length; i++)
+                {
+                    var next = (Poster)(((int)Data.tonight + i) % Names.Length);
+                    if (WhyNot(next) != null) continue;
+                    if (Pick(next)) { Hud.I.Toast(Label); return; }
+                }
+                Hud.I.Toast("Choose by day after the first night");
+            });
+            m.Button("Repeat poster (half)", () =>
+            {
+                var p = Data.tonight != Poster.None ? Data.tonight : Poster.Neighbours;
+                Data.last = p;
+                Data.streak = 1;
+                Hud.I.Toast(Names[(int)p] + ": half effect");
+            });
+            m.Button("Poster night off", () =>
+            {
+                var p = Data.tonight != Poster.None ? Data.tonight : Poster.Neighbours;
+                Data.last = p;
+                Data.streak = 2;
+                if (Data.tonight == p) Data.tonight = Poster.None;
+                Hud.I.Toast(Names[(int)p] + ": needs a night off");
+            });
+        }
     }
 }

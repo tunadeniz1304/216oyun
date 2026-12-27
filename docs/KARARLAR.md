@@ -229,3 +229,6 @@ Hiçbir seçenek ötekini her bakımdan geçmesin diye. Sayılar başlangıç ö
 - Yalnız görüntüdür: para, itibar, olasılık ve kayıt değişmez. Aynı çalışan hep aynı yüzle görünür, salonda aynı müşteri yüzü mümkünse yan yana gelmez.
 - Kadro `PersonCast.cs` içindedir, modeller `Assets/Resources/Models/People`.
 - Hareketler kodla üretilir: yürüyüş ve duruş `PersonGait.cs`, eller `PersonHands.cs` (model `Tools/el_modeli.py`), krupiye `PersonDealer.cs`, müşteri `PersonGuest.cs`, personel `PersonStaff.cs`. Gövde masaya girmez, kol uzamaz; uzaktaki kart ve fiş kendi kayar. Kısa boylu krupiye, kasiyer ve barbut oyuncusu basamakta durur.
+
+## Rakip salonuna bakmak (27 Aralık 2026, Ahmet)
+- Rakiplerin salonu Ranking penceresindeki "Look inside" ile görülür (#777). Yalnız bakılır: rakipler yine oynanmaz, para, itibar ve kayıt değişmez.

@@ -94,6 +94,11 @@ namespace Casino
         }
         public void DropGlass() => glassLeft = 0;
 
+        /// Dans ediyor (#767): kollarını DanceMove götürür, telefona bakmaz, elindeki bardaktan içmez.
+        [System.NonSerialized] public bool dancing;
+        /// Kollar dışarıdan götürüldükten sonra bardak yeniden ele oturur.
+        public void HoldGlass() { if (glass) PlaceGlass(); }
+
         void Show(int color)
         {
             if (glass && color == glassColor) return;
@@ -240,6 +245,7 @@ namespace Casino
         /// Hareketleri ve bardağı hedef pozun üstüne ekler.
         void AddGesture(ref Pose o, float cyc)
         {
+            if (dancing) { sip = 0; return; }
             sip = act == Act.Drink ? Bump(Repeat(cyc, 7), 0, .7f, 1.7f, 2.3f) : 0;
             if (figure != null && GameMode.HouseEdge && !look.role.IsStaff())
             {

@@ -51,6 +51,11 @@ namespace Casino
         public void Apply(LayoutData d, bool animate)
         {
             Tycoon.Litter.Clear(); // başka salon açılınca yerdeki çöp kalmasın
+            Show(d, animate);
+        }
+        /// Yalnız kurar; rakibin salonu (RivalHall) bizim yerdeki çöpe dokunmasın diye ayrı.
+        internal void Show(LayoutData d, bool animate)
+        {
             data = d; d.items.RemoveAll(i => Catalog.Get(i.type) == null);
             var keep = new HashSet<int>(); foreach (var i in d.items) keep.Add(i.id);
             var gone = new List<int>(); foreach (var id in items.Keys) if (!keep.Contains(id)) gone.Add(id);
