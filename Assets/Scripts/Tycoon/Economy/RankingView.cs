@@ -22,7 +22,7 @@ namespace Casino.Tycoon
             v.hud = hud;
             v.rivals = rivals;
             v.game = game;
-            hud.MenuButton(Ico.Star, "Ranking", v.Open);
+            hud.MenuButton(Ico.Cup, "Ranking", v.Open);
         }
 
         /// Sabahın kartı, haciz ya da başka bir pencere varken sıra beklenir.

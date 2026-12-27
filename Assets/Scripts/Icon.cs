@@ -4,7 +4,8 @@ using UnityEngine.UIElements;
 
 namespace Casino
 {
-    public enum Ico { Hammer, Room, People, Undo, Redo, Walls, Left, Right, Move, Copy, Trash, Pause, Play, Sound, Mute, Help, Close, Sample, Clear, CamL, CamR, Fit, Seat, Box, Guest, Coin, Heart, Glass, Magnet, Note, Fist, Shield, Moon, Door, Seven, Sad, Out, Check, Bang, Next, Bulb, BulbOff, Tea, Bottle, Lock, Ring, Eye, Heat, Wrench, Drop, Litter, Punch, Badge, Star, Queue, Alarm, Grid, Book }
+    public enum Ico { Hammer, Room, People, Undo, Redo, Walls, Left, Right, Move, Copy, Trash, Pause, Play, Sound, Mute, Help, Close, Sample, Clear, CamL, CamR, Fit, Seat, Box, Guest, Coin, Heart, Glass, Magnet, Note, Fist, Shield, Moon, Door, Seven, Sad, Out, Check, Bang, Next, Bulb, BulbOff, Tea, Bottle, Lock, Ring, Eye, Heat, Wrench, Drop, Litter, Punch, Badge, Star, Queue, Alarm, Grid, Book,
+        Map, Bank, Cup, Cap, Venue, Tables, Machines, Seating, Till, Stage, Plant, Frame, Camera, Floor, Paint }
 
     /// Arayüz simgeleri: 3D PNG'si bulunanlar doku, kalanlar 24x24'lük vektör çizim.
     public class Icon : VisualElement
@@ -15,7 +16,10 @@ namespace Casino
             Ico.Coin, Ico.Star, Ico.Heat, Ico.Heart, Ico.Shield, Ico.Moon, Ico.Guest, Ico.Sad,
             Ico.Hammer, Ico.Room, Ico.People, Ico.Door, Ico.Book, Ico.Bulb, Ico.BulbOff, Ico.Lock, Ico.Note,
             Ico.Wrench, Ico.Drop, Ico.Litter, Ico.Bottle, Ico.Punch, Ico.Queue, Ico.Eye, Ico.Alarm, Ico.Badge, Ico.Bang, Ico.Fist,
-            Ico.Glass, Ico.Tea, Ico.Seven, Ico.Ring, Ico.Magnet
+            Ico.Glass, Ico.Tea, Ico.Seven, Ico.Ring, Ico.Magnet,
+            // yeni arayüz (#818): sol ray ve inşa grupları
+            Ico.Map, Ico.Bank, Ico.Cup, Ico.Cap, Ico.Venue,
+            Ico.Tables, Ico.Machines, Ico.Seating, Ico.Till, Ico.Stage, Ico.Plant, Ico.Frame, Ico.Camera, Ico.Floor, Ico.Paint
         };
 
         static readonly Dictionary<Ico, Texture2D> TextureCache = new Dictionary<Ico, Texture2D>();
@@ -31,6 +35,13 @@ namespace Casino
             if (tex != null) TextureCache[kind] = tex;
             return tex;
         }
+
+        /// İnşa bölümünün simgesi (Catalog.Categories).
+        public static Ico OfCategory(string cat) => cat switch
+        {
+            "Masalar" => Ico.Tables, "Makineler" => Ico.Machines, "Oturma" => Ico.Seating, "Bar ve Kasa" => Ico.Till, "Sahne" => Ico.Stage,
+            "Dekor" => Ico.Plant, "Duvar Süsü" => Ico.Frame, "Bölmeler" => Ico.Walls, "Donanım" => Ico.Camera, _ => Ico.Box
+        };
 
         public static void ClearCache() => TextureCache.Clear();
 
