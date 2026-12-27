@@ -10,12 +10,16 @@ namespace Casino.Tests
     public class ContrastTests
     {
         const float Least = 4.5f;
-        const string Panel = "Hud.uss|.panel", Paper = "Tycoon/Report.uss|.rp", Choice = "Hud.uss|.btn", Shut = "Hud.uss|.card.fx.shut";
+        const string Panel = "Hud.uss|.panel", Paper = "Tycoon/Report.uss|.rp", Choice = "Hud.uss|.btn", Card = "Hud.uss|.he-tray .card.fx";
 
         [TestCase("Tycoon/FirstNight.uss|.btn.fn-later", "Tycoon/FirstNight.uss|.btn.fn-later")]
-        [TestCase("Hud.uss|.card.fx.shut .card-name", Shut)]
-        [TestCase("Hud.uss|.card-fx", Shut)]
-        [TestCase("Hud.uss|.card-price", "Hud.uss|.card.fx.shut .card-price")]
+        [TestCase(Card + " .card-name", Card)]
+        [TestCase("Hud.uss|.he-tray .card-fx", Card)]
+        [TestCase("Hud.uss|.he-tray .card-unit", Card + ".on")]
+        [TestCase(Card + " .card-price", Card + " .card-price")]
+        [TestCase(Card + ".shut .card-price", Card + ".shut .card-price")]
+        [TestCase(Card + ".poor .card-price", Card + ".poor .card-price")]
+        [TestCase("Hud.uss|.he-peek .card-tip-text", "Hud.uss|.card-tip.he-peek")]
         [TestCase("Tycoon/Report.uss|.rp-day-no", Paper)]
         [TestCase("Tycoon/Report.uss|.rp-part", Paper)]
         [TestCase("Tycoon/Report.uss|.rp-who", Paper)]
@@ -38,6 +42,7 @@ namespace Casino.Tests
 
         [TestCase("Tycoon/FirstNight.uss|.btn.fn-later")]
         [TestCase("Hud.uss|.card.fx.shut")]
+        [TestCase("Hud.uss|.he-tray .card.poor")]
         [TestCase("Tycoon/Events.uss|.btn.ev-choice.off")]
         [TestCase("Tycoon/VenueStats.uss|.btn.vs-buy.off")]
         [TestCase("Tycoon/Goals.uss|.btn.goals-buy.off")]

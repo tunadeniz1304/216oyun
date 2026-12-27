@@ -133,14 +133,11 @@ namespace Casino.Tycoon
             _ => "venue-coffee"
         };
 
-        /// Gündüz düğmesinin yerleştirileceği alan: harita, sıralama, dün gece ya da alt çubuk.
-        public static string MenuZoneOf(string text) => text switch
-        {
-            "City map" => "map",
-            "Ranking" => "rank",
-            "Last night" => "last",
-            _ => "dock"
-        };
+        /// Soldaki rayın sırası, yukarıdan aşağı (#828). Burada olmayan düğme sona eklenir.
+        public static readonly string[] Rail = { "City map", "Staff", "Rooms", "Venue", "Loans", "Ranking", "Stats", "Career" };
+        public static int RailPlace(string text) => System.Array.IndexOf(Rail, text) is >= 0 and var i ? i : Rail.Length;
+        /// Chip'in altında yazan ad.
+        public static string RailName(string text) => text switch { "City map" => "Map", "Ranking" => "Rank", _ => text };
     }
 
     /// Oyunun içinde bulunduğu bölüm. Sıra: Map → Day → Night → Closing → Report → Day ...

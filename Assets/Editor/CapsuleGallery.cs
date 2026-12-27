@@ -7,7 +7,7 @@ using static Casino.EditorTools.PlayGallery;
 
 namespace Casino.EditorTools
 {
-    /// Üst çubuk dört ekran boyunda ve büyük yazıda (#827); resimler Builds/capsule_*.png.
+    /// Üst çubuk (#827) ve soldaki chip rayı (#828) dört ekran boyunda ve büyük yazıda; resimler Builds/capsule_*.png.
     public static class CapsuleGallery
     {
         [MenuItem("Casino/Kapsül Galerisi")]
@@ -41,6 +41,12 @@ namespace Casino.EditorTools
             Check(all.Count == 7, $"{name}: {all.Count} gösterge");
             Check(all[0].worldBound.xMin >= 0 && all[^1].worldBound.xMax <= corner.xMin, $"{name}: çubuk sığmıyor");
             for (int i = 1; i < all.Count; i++) Check(all[i].worldBound.xMin >= all[i - 1].worldBound.xMax - 1, $"{name}: {all[i].name} öncekine biniyor");
+            var chips = Root.Query(className: "he-chip").ToList(); var foot = Root.Q(className: "bl").worldBound; var drawer = Root.Q(className: "drawer").worldBound;
+            Check(chips.Count == 7, $"{name}: rayda {chips.Count} chip");
+            Check(chips[0].worldBound.yMin >= all[0].worldBound.yMax && chips[^1].Q<Label>().worldBound.yMax <= foot.yMin, $"{name}: ray sığmıyor");
+            for (int i = 1; i < chips.Count; i++) Check(chips[i].worldBound.yMin >= chips[i - 1].Q<Label>().worldBound.yMax - 1, $"{name}: {chips[i].name} öncekine biniyor");
+            Check(chips.All(c => !c.worldBound.Overlaps(drawer) && !c.Q<Label>().worldBound.Overlaps(drawer)), $"{name}: çekmece raya biniyor");
+            all.AddRange(chips);
             foreach (var l in all.SelectMany(a => a.Query<Label>().ToList()).Where(l => l.text != "" && l.resolvedStyle.display != DisplayStyle.None))
                 Check(l.MeasureTextSize(l.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x <= l.contentRect.width + 1, $"{name}: '{l.text}' kesiliyor");
         }

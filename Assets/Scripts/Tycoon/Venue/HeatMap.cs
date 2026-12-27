@@ -68,21 +68,19 @@ namespace Casino.Tycoon
 
         void OnDestroy() { Close(); button?.RemoveFromHierarchy(); }
 
-        /// Sol alt çubukta, "Lower walls" ve "Snap" düğmelerinin yanında durur (#729). Hud çubuğu yeniden kurarsa düğme de yeniden konur.
+        /// Sağ alt çubukta, "Walls" ve "Snap" düğmelerinin yanında durur (#729). Hud çubuğu yeniden kurarsa düğme de yeniden konur.
         void ShowButton(Game g)
         {
             bool on = g?.Phase is Phase.Day or Phase.Night;
             if (on && button?.panel == null)
             {
-                if (GetComponent<UIDocument>().rootVisualElement.Q(className: "bl") is not { } dock) return;
-                button = Hud.Btn(Ico.Heat, "Heat map", Toggle, "Heat map: earnings, bored guests and camera gaps (H)");
-                dock.Add(button);
+                if (GetComponent<UIDocument>().rootVisualElement.Q(className: "br") is not { } dock) return;
+                button = Hud.Btn(Ico.Heat, null, Toggle, "Heat map: earnings, bored guests and camera gaps (H)");
+                dock.Insert(2, button);
             }
             if (button == null) return;
             button.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
             button.EnableInClassList("on", legend != null);
-            // 4:3 ekranda alt orta düğmeler sıkışır: orada yalnız simge kalır, adı ipucunda yazar
-            button.Q<Label>().style.display = Settings.Text == TextSize.Normal && TycoonHud.I.Layer.layout.width < 1750 ? DisplayStyle.None : DisplayStyle.Flex;
         }
 
         void Close()

@@ -225,7 +225,7 @@ namespace Casino.EditorTools
             Click(MenuButton("Ranking")); yield return 20;
             Check(Guide.Sentence == null, "ilgisiz pencerede konuştu");
             Click(Root.Q("window").Q(className: "x")); yield return 20;
-            Click(Root.Query(className: "tab").ToList().Find(t => t is Label { text: "Tables" })); yield return 30;
+            Click(Hud.I.TabOf("Masalar")); yield return 30;
             Shot("tour_other_tab"); Look("başka sekme");
 
             // parasız: kulüpte masaya, odaya yetmeyen para

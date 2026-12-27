@@ -17,6 +17,7 @@ namespace Casino.EditorTools
         const int Quiet = 40;
         static Game G => Game.I;
         static World W => World.I;
+        static VisualElement Card(string key) => Root.Query(className: "card").ToList().Find(c => (string)c.userData == key);
         static VisualElement Side => Root.Q(className: "side");
         static VisualElement ButtonOf(VisualElement from, string text) => from.Query<Label>().ToList().Find(l => l.text.StartsWith(text))?.parent;
         /// Ekranın üstündeki ipucunda bugüne kadar verilen para doğru yazıyor mu?
@@ -49,7 +50,7 @@ namespace Casino.EditorTools
             G.Find<FirstNight>().Again(false);
             G.Set(Stat.Cash, 60000, "Test");
             yield return Quiet;
-            Click(ButtonOf(Root.Q(className: "bl"), "Hall"));
+            Click(Hud.I.TabOf("Floors")); yield return 5; Click(Card("floor:1"));
             yield return Quiet;
             Check(ButtonOf(Side, "Loose boards need the New floor renovation ($400)") != null, "kırık tahta uyarısı yok");
             G.Find<Decorating>().Sample();
@@ -69,25 +70,22 @@ namespace Casino.EditorTools
                 G.MoveIn(VenueDefs.Of(tier).Make(), 6000);
                 while (VenueIntro.Playing) { IntroStage.I.Skip(); yield return 1; }
                 yield return Quiet;
-                Click(ButtonOf(Root.Q(className: "bl"), "Hall"));
+                Click(Hud.I.TabOf("Floors")); yield return 5; Click(Card("floor:1"));
                 yield return Quiet;
                 Shot($"decor_{tier}_bare");
                 Check(ButtonOf(Side, "Wall wood") == null, "Wall wood House Edge'de duruyor");
                 G.Find<Renovation>().DoAll();
                 G.Find<Rooms>().OpenAll();
-                Click(ButtonOf(Root.Q(className: "bl"), "Hall"));
-                yield return Quiet;
-                Click(ButtonOf(Root.Q(className: "bl"), "Hall"));
+                Hud.I.Relayout();
                 yield return Quiet;
                 Check(ButtonOf(Side, "Loose boards") == null, "zemin yenilendi, uyarı duruyor");
                 G.Find<Decorating>().Sample();
                 yield return Quiet;
 
-                Click(Side.Query<Label>(className: "opt").ToList().Find(l => l.text.StartsWith("Red carpet")));
-                yield return 5;
+                if (Decorating.Floor != 1) { Click(Card("floor:1")); yield return 5; }
                 Check(Decorating.On && Decorating.Floor == 1, "zemin seçilmedi");
                 for (var e = Drag(new Vector3(-3.6f, 0, -3.6f), new Vector3(1.4f, 0, -1.4f), $"decor_{tier}_drag_floor"); e.MoveNext();) yield return e.Current;
-                Click(Side.Query(className: "sw").ToList()[2]);
+                Click(Card("wall:2"));
                 yield return 5;
                 Check(Decorating.Color == 2, "renk seçilmedi");
                 var right = Decor.Walls(W.data).Where(s => s.room == "" && s.wall == 1).ToList();
