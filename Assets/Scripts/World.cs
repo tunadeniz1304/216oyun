@@ -70,11 +70,39 @@ namespace Casino
         {
             // sahne üstündekilerin yüksekliği ve bölmelere bağlı süsler tazelenir
             Repose();
+            CheckSeats();
             nav.Rebuild(HallPlan.All(data), Blocks(), HallPlan.Shut(data)); if (data.rooms.Count > 0) PinSeats(); NavVersion++; dirtyAt = Time.unscaledTime; Changed?.Invoke();
         }
         public void Repose() { foreach (var p in items.Values) { var (pos, rot) = Pose(p.data); p.Set(p.data, pos, rot, false); } RefreshWalls(); }
         IEnumerable<Obb> Blocks() { foreach (var p in items.Values) foreach (var b in p.NavBlocks()) yield return b; foreach (var b in HallPlan.Blocks(data)) yield return b; }
         void PinSeats() { foreach (var p in items.Values) { var home = HallPlan.At(data, new Vector2(p.data.x, p.data.z)); foreach (var s in p.seats) { var at = s.Pos; nav.Pin(new Vector2(at.x, at.z), home); nav.Pin(s.Behind, home); } } }
+
+        /// Başka bir eşyanın gövdesine düşen ya da başka bir eşyanın koltuğuyla çakışan misafir koltuklarını kapatır; yalnız salon değişince çalışır.
+        void CheckSeats()
+        {
+            const float bodyPad = .05f, seatGapSq = .35f * .35f;
+            var bodies = new List<(PlacedItem item, Obb box)>();
+            var order = new List<PlacedItem>(items.Values);
+            order.Sort((a, b) => a.data.id.CompareTo(b.data.id));
+            foreach (var p in order)
+            {
+                foreach (var s in p.seats) s.blocked = false;
+                if (p.def.wall || p.def.flat) continue;
+                foreach (var b in p.NavBlocks()) bodies.Add((p, b));
+            }
+            var taken = new List<(PlacedItem item, Vector2 pos)>();
+            foreach (var p in order)
+                foreach (var s in p.seats)
+                {
+                    if (s.IsStaff) continue;
+                    var w = s.Pos; var pos = new Vector2(w.x, w.z);
+                    bool bad = false;
+                    for (int i = 0; i < bodies.Count && !bad; i++) if (bodies[i].item != p && bodies[i].box.Contains(pos, bodyPad)) bad = true;
+                    for (int i = 0; i < taken.Count && !bad; i++) if (taken[i].item != p && (taken[i].pos - pos).sqrMagnitude < seatGapSq) bad = true;
+                    if (bad) { s.blocked = true; if (s.user) { var u = s.user; s.user = null; u.LoseSeat(); } }
+                    else taken.Add((p, pos));
+                }
+        }
 
         PlacedItem Place(ItemData i, bool animate)
         {

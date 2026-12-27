@@ -144,7 +144,7 @@ namespace Casino
         {
             var p = s.Pos; var back = Quaternion.Euler(0, s.Yaw, 0) * Vector3.back * (s.spec.height > .1f ? .5f : .3f); var w = new Vector2(p.x + back.x, p.z + back.z); return Nav.Nearest(w, s.IsStaff ? 4 : 1.6f, out var q, Nav.Region(C.DoorInside)) ? q : w;
         }
-        public static bool Reachable(Seat s) { var p = s.Pos; return Nav.Nearest(new Vector2(p.x, p.z), s.IsStaff ? 4 : 1.6f, out _, Mathf.Max(1, Nav.Region(C.DoorInside))); }
+        public static bool Reachable(Seat s) { if (s.blocked) return false; var p = s.Pos; return Nav.Nearest(new Vector2(p.x, p.z), s.IsStaff ? 4 : 1.6f, out _, Mathf.Max(1, Nav.Region(C.DoorInside))); }
 
         void Decide()
         {
@@ -181,7 +181,7 @@ namespace Casino
         public void Stay(float s) { if (st != St.Think || !GameMode.HouseEdge) timer += s; }
         /// Hesapta hâlâ oynayan masadan kalkmaz: House Edge'de kalkacağı anı süre değil gecenin hesabı söyler (#694).
         public void KeepSeat() { if (st == St.Use) timer = Mathf.Max(timer, 1); }
-        public bool GoToSeat(Seat s) { if (s == null || s.user) return false; GoSeat(s); return seat == s; }
+        public bool GoToSeat(Seat s) { if (s == null || s.user || s.blocked) return false; GoSeat(s); return seat == s; }
         public bool GoNear(Vector2 p, Act a, float sec, Vector3? face = null) => Nav.Nearest(p, 2.5f, out var q, Mathf.Max(1, Nav.Region(C.DoorInside))) && Go(q, () => { body.act = a; timer = sec; if (face is { } f) Face(f); });
         public void Halt(Act a, float sec) { if (st is St.Walk or St.Think) { path.Clear(); arrive = null; st = St.Think; body.act = a; timer = sec; } }
         /// Elindeki işi bırakıp çıkışa yönelir.
