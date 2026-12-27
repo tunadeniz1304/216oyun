@@ -8,7 +8,10 @@ namespace Casino.Tycoon
     /// Oda penceresi: solda binanın planı, sağda satılan odalar (fiyat, gecelik kira, ne açtığı).
     public partial class Rooms
     {
-        VisualElement body;
+        VisualElement body, left, list, swapButton, planView;
+        Label hint;
+        RoomKind? source;
+        readonly Dictionary<RoomKind, (string why, int drinks, int vips)> targets = new();
         RoomKind? hover; // planda parlayan oda
         RoomKind? selected; // kartı ve planda seçili oda
         readonly Dictionary<RoomKind, VisualElement> cardOf = new();
@@ -29,7 +32,18 @@ namespace Casino.Tycoon
                 selected = null;
                 cardOf.Clear();
                 Forget();
-                body = TycoonHud.Box("rooms-body", TycoonHud.Scroll("rooms-scroll", p), true);
+                p.AddToClassList("rooms-window");
+                p.parent.style.paddingTop = 216; // uyarı şeridi
+                p.parent.style.paddingBottom = 110;
+                body = TycoonHud.Box("rooms-body", p, true);
+                left = TycoonHud.Box("rooms-left", body);
+                list = TycoonHud.Scroll("rooms-scroll", body);
+                body.Q<ScrollView>().verticalScrollerVisibility = ScrollerVisibility.AlwaysVisible;
+                p.parent.RegisterCallback<PointerDownEvent>(e =>
+                {
+                    if (source != null && e.target is VisualElement t && !t.ClassListContains("rooms-plan")) CancelSwap();
+                }, TrickleDown.TrickleDown);
+                p.RegisterCallback<DetachFromPanelEvent>(_ => source = null);
                 Fill();
             }, "Rooms"));
             b.RemoveAt(0);
@@ -40,18 +54,15 @@ namespace Casino.Tycoon
         void Fill()
         {
             if (body?.panel == null || G.Venue == null) return;
-            body.Clear();
+            left.Clear();
+            list.Clear();
+            source = null;
             cardOf.Clear();
-            body.EnableInClassList("wide", Wide);
-
-            var left = TycoonHud.Box("rooms-left", body);
-            var plan = new Drawing(0, Plan, true);
+            var plan = planView = new Drawing(0, Plan, true);
             left.Add(plan);
             plan.AddToClassList("rooms-plan");
             plan.Add(Hud.Text("Main hall", "rooms-hall"));
-            plan.RegisterCallback<PointerMoveEvent>(e => { hover = PlanHit(Hall, OnSale, plan.contentRect, e.localPosition, MoreWide, MoreDeep); plan.MarkDirtyRepaint(); });
-            plan.RegisterCallback<PointerLeaveEvent>(_ => { hover = null; plan.MarkDirtyRepaint(); });
-            plan.RegisterCallback<ClickEvent>(e => { if (PlanHit(Hall, OnSale, plan.contentRect, e.localPosition, MoreWide, MoreDeep) is { } hit) { Select(hit, plan); Sfx.Play("click"); } });
+            BindPlan(plan);
             var sum = TycoonHud.Box("rooms-sum", left);
             Row(sum, "Rooms", $"{Hall.rooms.Count} / {Limit}");
             Row(sum, "Free space", FreeSpaceText(Hall));
@@ -59,15 +70,13 @@ namespace Casino.Tycoon
             if (PaidTotal > 0) Row(sum, "Paid in total", Lang.Money(PaidTotal));
             if (Has(RoomKind.Vip) && G.Find<NightShift>() is { } night) Row(sum, "VIP guests tonight", night.Plan().vips.ToString());
 
-            if (Tier > 0) foreach (var p in Parcels) ParcelCard(left, p, plan);
-
-            var list = TycoonHud.Box("rooms-list", body);
             var cards = TycoonHud.Box("rooms-cards", list);
             foreach (var r in OnSale) Card(cards, r, plan);
             if (OnSale.Count == 0) list.Add(Hud.Text("No rooms for sale here yet.", "rooms-about"));
-            (Wide ? left : list).Add(Hud.Text(Notes(), "rooms-note"));
+            if (Tier > 0) foreach (var p in Parcels) ParcelCard(list, p, plan);
+            list.Add(Hud.Text(Notes(), "rooms-note"));
         }
-        /// Üçten çok oda satılıyorsa kartlar iki sütuna dizilir, not planın altına iner.
+        // Çok odalı mekânda kira yazısı kısa.
         static bool Wide => OnSale.Count > 3;
 
         /// Alınan oda geri satılmaz; bir sonraki mekânın odaları da merak edilsin.
@@ -112,7 +121,7 @@ namespace Casino.Tycoon
             if (near != null) { var line = Hud.Text(near, "rooms-near"); if (good != null) line.AddToClassList(good.Value ? "good" : "bad"); text.Add(line); }
             if (mine) StepRow(text, r);
 
-            var side = TycoonHud.Box("rooms-side", Wide ? text : card);
+            var side = TycoonHud.Box("rooms-side", text);
             if (mine) { Mine(side, r); return; }
 
             // her boyun düğmesi: fiyatı ve altında kirası
@@ -134,10 +143,10 @@ namespace Casino.Tycoon
             // iki boyun da engeli aynıysa bir kere, yalnız büyüğününse onun adıyla
             why ??= whys[0];
             if (why == null && whys.Length > 1 && whys[1] != null) why = "Large: " + char.ToLowerInvariant(whys[1][0]) + whys[1][1..];
-            if (why != null) (Wide ? text : side).Add(Hud.Text(why, "rooms-why"));
+            if (why != null) text.Add(Hud.Text(why, "rooms-why"));
         }
 
-        /// Planın altındaki kartlar: binanın büyüdüğü üç yer.
+        /// Bina üç yönde büyür.
         void ParcelCard(VisualElement left, ParcelDef p, VisualElement plan)
         {
             bool mine = Owns(p.kind);
@@ -236,7 +245,7 @@ namespace Casino.Tycoon
         void Mine(VisualElement side, RoomDef r)
         {
             var zone = Hall.rooms.Find(z => z.room == r.kind.ToString());
-            var money = Wide ? TycoonHud.Box("rooms-money", side) : side;
+            var money = TycoonHud.Box("rooms-money", side);
             if (Paid(r.kind) is { } paid) money.Add(Hud.Text($"Paid {Lang.Money(paid)}", "rooms-about"));
             string rent = Lang.Money(DueOf(zone != null ? RentOf(zone, Tier) : r.rent));
             money.Add(Hud.Text(NoRent ? "$0 rent, owned" : Wide ? $"Rent {rent}" : $"+{rent} rent a night", "rooms-rent")); // iki sütunda yer dar
@@ -264,9 +273,13 @@ namespace Casino.Tycoon
             if (why != null) { Sfx.Play("no"); Hud.I.Toast(why); return; }
             var all = RoomOrder.Sorted(Hall);
             var other = RoomDefs.Of(all[all.FindIndex(z => z.room == r.kind.ToString()) + side]);
-            Swap(r.kind, side);
+            if (Swap(r.kind, side)) ChangedPlaces(r.kind, other.kind);
+        }
+
+        void ChangedPlaces(RoomKind a, RoomKind b)
+        {
             Sfx.Play("place");
-            Hud.I.Toast($"The {InText(r.kind)} and the {InText(other.kind)} changed places", true);
+            Hud.I.Toast($"The {InText(a)} and the {InText(b)} changed places", true);
             Fill();
         }
 
@@ -298,7 +311,97 @@ namespace Casino.Tycoon
         {
             selected = kind;
             foreach (var (k, c) in cardOf) if (c != null) c.EnableInClassList("selected", k == kind);
+            swapButton.style.display = Area(kind) != null && kind != RoomKind.Front && Hall.rooms.Count > 1 ? DisplayStyle.Flex : DisplayStyle.None;
+            hint.text = Def(kind).name;
             plan?.MarkDirtyRepaint();
+        }
+
+        void CancelSwap()
+        {
+            source = null;
+            hover = null;
+            if (selected is { } kind) Select(kind, planView);
+        }
+
+        void BindPlan(VisualElement plan)
+        {
+            var legend = TycoonHud.Box("rooms-legend", left);
+            if (Neighbour(RoomKind.Bar).good == true) legend.Add(Hud.Text($"Drinks +{DrinkPercent}%", "rooms-near good"));
+            if (Neighbour(RoomKind.Vip).good == false) legend.Add(Hud.Text($"VIP guests -{VipLostToToilet}", "rooms-near bad"));
+            var row = TycoonHud.Box("rooms-action", left);
+            row.Add(hint = Hud.Text("Select or drag a room", "rooms-about"));
+            swapButton = Hud.Btn(null, "Swap with...", Begin, null, "rooms-pick");
+            row.Add(swapButton);
+            swapButton.style.display = DisplayStyle.None;
+            if (selected is { } current) Select(current, plan);
+
+            void Begin()
+            {
+                if (selected is not { } from) return;
+                source = from;
+                targets.Clear();
+                foreach (var r in Owned) targets[r.kind] = PreviewSwap(from, r.kind);
+                swapButton.style.display = DisplayStyle.None;
+                hint.text = "Pick another room";
+                plan.MarkDirtyRepaint();
+            }
+
+            RoomKind? Hit(Vector2 point) => PlanHit(Hall, OnSale, plan.contentRect, point, MoreWide, MoreDeep);
+            string Result(RoomKind target)
+            {
+                if (!targets.TryGetValue(target, out var t)) return PreviewSwap(source.Value, target).why;
+                if (t.why != null) return t.why;
+                if (t.drinks == 0 && t.vips == 0) return "No change to drinks or VIPs";
+                return $"Drinks {t.drinks:+0;-0;0}%, VIP guests {t.vips:+0;-0;0}";
+            }
+
+            RoomKind? pressed = null;
+            Vector2 start = default;
+            plan.RegisterCallback<PointerDownEvent>(e =>
+            {
+                if (e.button != 0) return;
+                start = e.localPosition;
+                pressed = Hit(start);
+                plan.CapturePointer(e.pointerId);
+            });
+            plan.RegisterCallback<PointerMoveEvent>(e =>
+            {
+                hover = Hit(e.localPosition);
+                if (source == null && pressed is { } kind && plan.HasPointerCapture(e.pointerId)
+                    && Vector2.Distance(start, e.localPosition) > 5 && Area(kind) != null)
+                {
+                    Select(kind, plan);
+                    Begin();
+                }
+                if (source != null) hint.text = hover is { } target ? Result(target) : "Pick another room";
+                else hint.text = hover is { } room ? Def(room).name : selected is { } k ? Def(k).name : "Select or drag a room";
+                plan.MarkDirtyRepaint();
+            });
+            plan.RegisterCallback<PointerLeaveEvent>(_ =>
+            {
+                hover = null;
+                hint.text = source != null ? "Pick another room" : selected is { } k ? Def(k).name : "Select or drag a room";
+                plan.MarkDirtyRepaint();
+            });
+            plan.RegisterCallback<PointerCaptureOutEvent>(_ =>
+            {
+                if (pressed != null) CancelSwap();
+                pressed = null;
+            });
+            plan.RegisterCallback<PointerCancelEvent>(_ => CancelSwap());
+            plan.RegisterCallback<PointerUpEvent>(e =>
+            {
+                if (e.button != 0 || !plan.HasPointerCapture(e.pointerId)) return;
+                pressed = null;
+                plan.ReleasePointer(e.pointerId);
+                if (Hit(e.localPosition) is not { } hit) { CancelSwap(); return; }
+                if (source is not { } from) { Select(hit, plan); Sfx.Play("click"); return; }
+                string result = Result(hit);
+                CancelSwap();
+                if (hit == from) return;
+                if (!Swap(from, hit)) { hint.text = result; Sfx.Play("no"); return; }
+                ChangedPlaces(from, hit);
+            });
         }
 
         // ---------- çizim ----------
@@ -408,9 +511,30 @@ namespace Casino.Tycoon
                 var c = Paint(r);
                 Fill(lot, mine ? c : Color.Lerp(Empty, c, lit ? .6f : .22f));
                 Frame(lot, mine || lit ? Ink : new Color(.6f, .66f, .72f), mine ? 5 : 3);
+                if (source != null && targets.TryGetValue(r.kind, out var t) && t.why == null)
+                {
+                    var inset = new Rect(lot.x + 3 / s, lot.y + 3 / s, lot.width - 6 / s, lot.height - 6 / s);
+                    Frame(inset, hover == r.kind ? Color.white : new Color(.18f, 1, .55f), 4);
+                }
                 if (selected == r.kind) Frame(lot, Palette.Get(Pal.Gold), 6);
             }
             Frame(h, Ink, 5);
+
+            // Ortak duvarın üstünde işaretli bağlantı.
+            void Link(RoomKind a, RoomKind b)
+            {
+                if (Neighbour(a).good is not { } good || Area(a) is not { } first || Area(b) is not { } second) return;
+                var c = good ? new Color(.09f, .43f, .24f) : new Color(.68f, .14f, .2f);
+                var x = At(first.center.x, h.yMin) + Vector2.down * 16;
+                var y = At(second.center.x, h.yMin) + Vector2.down * 16;
+                Line(c, 4, x + Vector2.up * 10, x, y, y + Vector2.up * 10);
+                var mid = (x + y) / 2;
+                Line(Paper, 18, mid - Vector2.right * 9, mid + Vector2.right * 9);
+                Line(c, 3, mid - Vector2.right * 6, mid + Vector2.right * 6);
+                if (good) Line(c, 3, mid - Vector2.up * 6, mid + Vector2.up * 6);
+            }
+            Link(RoomKind.Bar, RoomKind.Stage);
+            Link(RoomKind.Toilet, RoomKind.Vip);
 
             // kapılar: duvarda açıklık
             float half = World.DoorWidth / 2;

@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Casino.Tycoon
 {
-    /// Odaların ön kenardaki yeri (#444): yeni oda nereye açılır, komşu iki oda nasıl yer değiştirir. Yalnız LayoutData ile çalışır, ekransızdır.
+    /// Odaların ön kenardaki yeri (#444): yeni oda nereye açılır, iki oda nasıl yer değiştirir. Yalnız LayoutData ile çalışır, ekransızdır.
     /// Oda taşınınca eşyası, sabit parçaları, duvar boyası ve kapısı birlikte gider. Zemin kareleri odanın içinden sayıldığı için kendiliğinden gelir.
     public static class RoomOrder
     {
@@ -49,14 +49,20 @@ namespace Casino.Tycoon
             return spot;
         }
 
-        /// room ile sağındaki (side 1) ya da solundaki (-1) komşusunun yeni yerleri. Aralarındaki boşluk aralarında kalır. Komşu yoksa ya da kahvehaneyse null.
+        /// side: sıralamada kaç oda sağa (+) ya da sola (-). Aradakiler en farkı kadar kayar, boşluklar korunur.
         public static Dictionary<string, float> Swap(LayoutData l, string room, int side)
         {
             var all = Sorted(l);
             int i = all.FindIndex(z => z.room == room), j = i + side;
-            if (i < 0 || j < 0 || j >= all.Count || First(all[i].room) || First(all[j].room)) return null;
-            var (a, b) = side > 0 ? (all[i], all[j]) : (all[j], all[i]);
-            return new Dictionary<string, float> { [b.room] = Left(a), [a.room] = Right(b) - a.w };
+            if (i < 0 || j < 0 || j >= all.Count || i == j) return null;
+            if (i > j) (i, j) = (j, i);
+            var a = all[i];
+            var b = all[j];
+            if (First(a.room) || First(b.room)) return null;
+            var moves = new Dictionary<string, float> { [b.room] = Left(a), [a.room] = Right(b) - a.w };
+            if (a.w != b.w)
+                for (int k = i + 1; k < j; k++) moves[all[k].room] = Left(all[k]) + (b.w - a.w);
+            return moves;
         }
 
         /// Bu taşıma neden olamaz? Olursa null ve taşınan odaların yeni kapıları. extra: taşıma bitince açılacak yeni oda.
@@ -64,7 +70,6 @@ namespace Casino.Tycoon
         {
             doors = new Dictionary<string, float>();
             if (extra is { } front && First(front.room) && l.items.Exists(i => i.host == -4 && i.u < -l.room.d / 2)) return OnTheWall;
-            var was = moves.Count == 0 ? l : JsonUtility.FromJson<LayoutData>(JsonUtility.ToJson(l));
             var now = moves.Count == 0 ? l : JsonUtility.FromJson<LayoutData>(JsonUtility.ToJson(l));
             if (moves.Count > 0)
             {
@@ -78,7 +83,10 @@ namespace Casino.Tycoon
                     doors[z.room] = z.door = door;
                     now.rooms.Add(z);
                 }
-                foreach (var z in moved) if (Reach(now, z.room) < Reach(was, z.room) * .9f) return NoDoor; // eşyanın arkasında kalan oda
+                // Arada kayan odalar için yolu her defasında baştan kurma.
+                var before = Walk(l);
+                var after = Walk(now);
+                foreach (var z in moved) if (Reach(now, z.room, after) < Reach(l, z.room, before) * .9f) return NoDoor;
             }
             return extra is { } e && HallPlan.FindDoor(now, new Rect(e.left, -l.room.d / 2 - HallPlan.Wall - HallPlan.DepthOf(l), e.width, HallPlan.DepthOf(l))) == null ? NoDoor : null;
         }
@@ -113,9 +121,10 @@ namespace Casino.Tycoon
         }
 
         /// Odanın girişten yürünebilen kareleri.
-        public static int Reach(LayoutData l, string room)
+        public static int Reach(LayoutData l, string room) => Reach(l, room, Walk(l));
+
+        static int Reach(LayoutData l, string room, NavGrid nav)
         {
-            var nav = Walk(l);
             if (!nav.Nearest(new Vector2(-l.room.w / 2 + .5f, 0), 1, out var entry)) return 0;
             int inside = nav.Region(entry), n = 0;
             if (l.rooms.Find(z => z.room == room) is not { } zone) return 0;
@@ -134,5 +143,39 @@ namespace Casino.Tycoon
             nav.Rebuild(HallPlan.All(l), blocks);
             return nav;
         }
+    }
+
+    public partial class Rooms
+    {
+        static int Offset(RoomKind from, RoomKind to)
+        {
+            if (Hall == null) return 0;
+            var all = RoomOrder.Sorted(Hall);
+            int i = all.FindIndex(z => z.room == from.ToString()), j = all.FindIndex(z => z.room == to.ToString());
+            return i < 0 || j < 0 ? 0 : j - i;
+        }
+
+        public bool Swap(RoomKind from, RoomKind to) => Swap(from, Offset(from, to));
+
+        /// Yalnız oda merkezlerini kopyala. Komşuluk farkı yüzde puan ve misafir sayısıdır.
+        public (string why, int drinks, int vips) PreviewSwap(RoomKind from, RoomKind to)
+        {
+            int side = Offset(from, to);
+            if (WhyNotSwap(from, side) is { } why)
+            {
+                if (from == RoomKind.Front || to == RoomKind.Front) why = "The front stays on the street";
+                else if (why == "") why = from == to ? "Pick another room" : "Buy the room first";
+                return (why, 0, 0);
+            }
+            var moves = RoomOrder.Swap(Hall, from.ToString(), side);
+            var after = new LayoutData();
+            foreach (var z in Hall.rooms)
+                after.rooms.Add(new RoomZone { room = z.room, w = z.w, x = moves.TryGetValue(z.room, out float left) ? left + z.w / 2 : z.x });
+            int Change(RoomKind a, RoomKind b) => Works(a) && Works(b)
+                ? (Beside(after, a, b) ? 1 : 0) - (Beside(Hall, a, b) ? 1 : 0) : 0;
+            return (null, Change(RoomKind.Bar, RoomKind.Stage) * DrinkPercent, -Change(RoomKind.Toilet, RoomKind.Vip) * VipLostToToilet);
+        }
+
+        static int DrinkPercent => Mathf.RoundToInt((BarBesideStage - 1) * 100);
     }
 }
