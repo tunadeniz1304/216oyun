@@ -7,8 +7,15 @@ Paketin zip'ini açıp içindeki Audio klasörünü verin (ogg çözmek için ma
 
 Kayıtların başındaki sessizlik kesilir (oyunda ses hareketle aynı anda gelsin), yükseklikleri SoundKit'tekilere eşitlenir.
 Çark sesi pakette yoktur: rulet topu kodla üretilir, çarkıfeleğin dili burada tek fiş vuruşlarından dizilir.
+
+CC0 kayıtlı bir motor veya ortam kaynağından dikişsiz döngü kesmek için:
+
+    python3 Tools/make_sounds.py --loop <kaynak dosya> <ad> [saniye]
+
+Çıktı Assets/Resources/Audio/<ad>_1.wav olur. Kaynağı CREDITS.md dosyasına eklemeyi unutmayın.
 """
 import array
+import math
 import os
 import shutil
 import subprocess
@@ -87,6 +94,64 @@ def loudness(d):
     return max((sum(x * x for x in d[i:i + k]) / k) ** .5 for i in range(0, max(1, len(d) - k), k // 4))
 
 
+def load(path):
+    """Kaynağı tek kanal, 44100 Hz okur."""
+    if path.lower().endswith(".wav"):
+        with wave.open(path) as w:
+            channels, width, rate, frames = w.getnchannels(), w.getsampwidth(), w.getframerate(), w.getnframes()
+            raw = w.readframes(frames)
+        if width == 1:
+            samples = [(x - 128) / 128 for x in raw]
+        elif width == 2:
+            samples = [x / 32768 for x in array.array("h", raw)]
+        elif width == 4:
+            samples = [x / 2147483648 for x in array.array("i", raw)]
+        else:
+            raise ValueError("desteklenmeyen wav örnek genişliği: %d" % width)
+        if channels > 1:
+            samples = [sum(samples[i:i + channels]) / channels for i in range(0, len(samples), channels)]
+        if rate != HZ and samples:
+            n = max(1, int(len(samples) * HZ / rate))
+            samples = [samples[min(len(samples) - 1, int(i * rate / HZ))] for i in range(n)]
+        return samples
+    with tempfile.TemporaryDirectory() as tmp:
+        wav = os.path.join(tmp, "a.wav")
+        if shutil.which("afconvert"):
+            subprocess.run(["afconvert", "-f", "WAVE", "-d", f"LEI16@{HZ}", "-c", "1", path, wav], check=True)
+        else:
+            subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-ac", "1", "-ar", str(HZ), "-c:a", "pcm_s16le", wav], check=True)
+        with wave.open(wav) as w:
+            return [x / 32768 for x in array.array("h", w.readframes(w.getnframes()))]
+
+
+def make_loop(source, out_name, seconds=2.0, level=0.08, fade=0.18):
+    """Tek kanal 44100 Hz kaynaktan baş-son çapraz geçişiyle dikişsiz döngü keser ve yazar."""
+    d = load(source)
+    n, f = int(seconds * HZ), int(fade * HZ)
+    if n <= 0 or len(d) < n + 1:
+        raise ValueError("kaynak istenen döngü süresinden kısa")
+    f = min(f, n, len(d) - n)
+    out = d[:n + f]
+    if f > 0:
+        for i in range(f):
+            w = .5 - .5 * math.cos(math.pi * i / f)
+            out[i] = out[n + i] * (1 - w) + out[i] * w
+    loop = out[:n]
+    mean = sum(loop) / len(loop)
+    loop = [x - mean for x in loop]
+    peak = max(abs(x) for x in loop)
+    gain = min(level / max(loudness(loop), 1e-9), .6 / max(peak, 1e-9))
+    data = array.array("h", [int(max(-1.0, min(1.0, x * gain)) * 32767) for x in loop])
+    os.makedirs(OUT, exist_ok=True)
+    with wave.open(os.path.join(OUT, f"{out_name}_1.wav"), "w") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(HZ)
+        w.writeframes(data.tobytes())
+    print(f"{out_name}_1: {len(loop) / HZ:.2f} sn, tepe {max(abs(x) for x in loop) * gain:.2f}, yükseklik {loudness(loop) * gain:.3f}")
+    print("Kaynak CC0 ise CREDITS.md dosyasına kaynağı ve lisansını eklemeyi unutmayın.")
+
+
 def main(folder):
     os.makedirs(OUT, exist_ok=True)
     for name, (level, takes) in SOUNDS.items():
@@ -107,6 +172,11 @@ def main(folder):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) >= 2 and sys.argv[1] == "--loop":
+        if len(sys.argv) not in (4, 5):
+            sys.exit("kullanım: python3 Tools/make_sounds.py --loop <kaynak> <ad> [saniye]")
+        make_loop(sys.argv[2], sys.argv[3], float(sys.argv[4]) if len(sys.argv) == 5 else 2.0)
+        sys.exit(0)
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     main(sys.argv[1])
