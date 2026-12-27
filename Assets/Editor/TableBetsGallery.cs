@@ -36,7 +36,7 @@ namespace Casino.EditorTools
         {
             for (var e = Enter(); e.MoveNext();) yield return e.Current;
             var staff = G.Find<Staff>();
-            var tables = World.I.items.Values.Where(p => p.Bets != null).ToList();
+            var tables = World.I.items.Values.Where(p => p.Bets != null && !VipRoom.Holds(p.data)).ToList(); // VIP masasına sıradan müşteri oturmaz, kapısı da görüntüyü kapatır
             Check(tables.Any(p => p.data.type == "blackjack") && tables.Any(p => p.data.type == "roulette"), "masa eksik");
             Check(tables.All(p => Enumerable.Range(0, p.Bets.Count).All(i => !p.Bets.Shown(i))), "gündüz masada fiş var");
             var empty = tables.Where(p => p.data.type == "blackjack").Last();

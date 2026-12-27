@@ -66,6 +66,7 @@ namespace Casino.Tycoon
         public override void Dev(DevMenu m)
         {
             m.Button("Place the new items", () => { if (!GameMode.Building) { Hud.I.Toast("Only by day"); return; } int left = 0; foreach (var def in Catalog.All) if (def.houseEdge && GameMode.InShop(def) && !Gift(def)) left++; if (left > 0) Hud.I.Toast($"No room for {left} of them"); });
+            m.Button("Place a security camera", () => { if (!GameMode.Building) { Hud.I.Toast("Only by day"); return; } m.Toggle(); BuildController.I.BeginPlace(Catalog.Get("camera")); });
             m.Button("Show the best sofa spot", () => { if (!GameMode.Building) { Hud.I.Toast("Only by day"); return; } m.Toggle(); Look(Catalog.Get("sofa")); });
             m.Button("Place a poker table", () => { m.Toggle(); if (TryPoker() is { } why) Hud.I.Toast(why); });
             m.Button("Flip blackjack felt", () =>

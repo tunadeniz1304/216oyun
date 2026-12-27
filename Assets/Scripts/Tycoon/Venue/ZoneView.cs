@@ -76,9 +76,10 @@ namespace Casino.Tycoon
             if (d != null)
             {
                 var l = World.I.data;
-                var at = HallPlan.Spot(l, d);
-                string key = $"{d.type} {at.x:0.00} {at.y:0.00} {l.rooms.Count}";
-                if (key != drawn) { drawn = key; Draw(Zones.Outline(l, d)); }
+                var at = Zones.From(l, d);
+                bool cone = Zones.Arc(d.type) < 360;
+                string key = $"{d.type} {at.x:0.00} {at.y:0.00} {l.rooms.Count} {(cone ? Zones.Look(l, d) : default):0.000}";
+                if (key != drawn) { drawn = key; Draw(Zones.Outline(l, d), cone); }
                 var c = d.type switch { "aircon" => cool, "sofa" => warm, _ => watch };
                 Paint(area, c, .16f);
                 Paint(border, c, .85f);
@@ -128,29 +129,42 @@ namespace Casino.Tycoon
             r.SetPropertyBlock(paint);
         }
 
-        void Draw(List<Vector2> points)
+        /// cone: ilk ve son nokta birbirine değil, merkeze bağlanır.
+        void Draw(List<Vector2> points, bool cone)
         {
-            int n = points.Count - 1;
+            int n = points.Count - 1, arc = cone ? n - 1 : n;
             fill.Clear();
             edge.Clear();
             fill.vertices = points.Select(p => new Vector3(p.x, Height, p.y)).ToArray();
-            var inside = new int[n * 3];
-            var rim = new Vector3[n * 2];
-            var band = new int[n * 6];
+            var inside = new int[arc * 3];
+            var rim = new List<Vector3>(n * 2 + 8);
+            var band = new List<int>(arc * 6 + 12);
             for (int i = 0; i < n; i++)
             {
+                var p = points[i + 1];
+                Rim(p);
+                Rim(Vector2.MoveTowards(p, points[0], Line));
+                if (i == arc) break; // koninin son noktası
                 int j = (i + 1) % n;
                 (inside[i * 3], inside[i * 3 + 1], inside[i * 3 + 2]) = (0, j + 1, i + 1);
-                var p = points[i + 1];
-                var into = Vector2.MoveTowards(p, points[0], Line);
-                rim[i * 2] = new Vector3(p.x, Height + .002f, p.y);
-                rim[i * 2 + 1] = new Vector3(into.x, Height + .002f, into.y);
-                (band[i * 6], band[i * 6 + 1], band[i * 6 + 2]) = (i * 2, i * 2 + 1, j * 2);
-                (band[i * 6 + 3], band[i * 6 + 4], band[i * 6 + 5]) = (j * 2, i * 2 + 1, j * 2 + 1);
+                Band(i * 2, i * 2 + 1, j * 2, j * 2 + 1);
+            }
+            if (cone) { Side(points[1], 1); Side(points[n], -1); }
+            void Rim(Vector2 p) => rim.Add(new Vector3(p.x, Height + .002f, p.y));
+            void Band(int a, int b, int c, int d) => band.AddRange(new[] { a, b, c, c, b, d });
+            // koninin düz kenarı: merkezden yayın çizgisine, kalınlığı koninin içine
+            void Side(Vector2 to, int turn)
+            {
+                var way = (to - points[0]).normalized;
+                var thick = new Vector2(-way.y, way.x) * (turn * Line);
+                var end = Vector2.MoveTowards(to, points[0], Line);
+                int k = rim.Count;
+                Rim(points[0]); Rim(points[0] + thick); Rim(end); Rim(end + thick);
+                if (turn > 0) Band(k, k + 1, k + 2, k + 3); else Band(k + 1, k, k + 3, k + 2);
             }
             fill.triangles = inside;
-            edge.vertices = rim;
-            edge.triangles = band;
+            edge.SetVertices(rim);
+            edge.SetTriangles(band, 0);
             fill.RecalculateBounds();
             edge.RecalculateBounds();
         }
