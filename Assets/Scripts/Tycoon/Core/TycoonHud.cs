@@ -489,7 +489,7 @@ namespace Casino.Tycoon
             if (actions != null)
             {
                 actions.style.bottom = lift;
-                actions.style.right = large || Hud.I && Hud.I.SideOpen ? 366f : 20f; // büyük yazıda hep hedef panelinin yanında durur
+                actions.style.right = large ? 382f : Hud.I && Hud.I.SideOpen ? 366f : 20f; // büyük yazıda hep hedef ve borç kutularının yanında durur
             }
         }
 
