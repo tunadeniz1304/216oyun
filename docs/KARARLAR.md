@@ -327,3 +327,10 @@ Sayılar öneridir.
 - Sonuç top bırakılmadan bellidir, görünen yol o kutuya gider.
 - Sırtı hep duvardadır: taşınırken en yakın duvara kendisi döner, asılı süsün üstüne konmaz, kameraya yakın duvarla birlikte alçalır.
 - Yakındakilerin bakması yalnız görüntüdür, keyfe ve paraya karışmaz.
+
+## Büyük ikramiye gecesi (#842): öneri
+
+- Çalışan slotların gecelik net kazancı artıysa %10'u bir kez ayrılır. Satış ve taşınma birikimi silmez.
+- 12–15 slotlu gecenin ardından gazete ikramiyeyi duyurur. Duvardaki tutarın altına TONIGHT gelir, talep %25 artar.
+- Ödeme birikimden çıkar. Hiç kimse oynamazsa ikramiye ertesi geceye kalır.
+- Her şey kendiliğinden olur. 6.3 Jackpot olayı ayrı kalır.

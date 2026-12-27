@@ -1,0 +1,155 @@
+using System;
+using UnityEngine;
+
+namespace Casino.Tycoon
+{
+    public static class PotNumbers
+    {
+        public const int MinNights = 12, MaxNights = 15, Earliest = 25, Latest = 50;
+        public const float Share = .1f, Demand = 1.25f;
+        public const int Headline = 110, News = 60, DevAmount = 18000;
+        public const float Width = 2.6f, Height = .64f, Badge = .24f, Gap = .06f, Digit = .32f;
+        public const float Depth = .1f, Rim = .04f, BadgeWidth = 1.16f, SmallDigit = .12f;
+        public const float DollarHeight = .68f, DollarStroke = .05f, CommaStroke = .07f;
+    }
+
+    public class BigPot : GameSystem<BigPot.Save>
+    {
+        [Serializable] public class Save
+        {
+            public int amount, nights, target, last;
+            public bool tonight;
+        }
+
+        public const string Expense = "Jackpot pot";
+        public override int Order => 5; // NightShift'ten sonra
+        NightSim sim;
+        bool open;
+        int due;
+        Guest lastPlayer, waiting;
+        GameTable lastSlot;
+
+        public override void NewGame() => Draw();
+        void Draw() => Data.target = G.Dice("big-pot").Next(PotNumbers.MinNights, PotNumbers.MaxNights + 1);
+
+        public override void Mods(ModSheet m)
+        {
+            if (!Data.tonight || G.Venue == null) return;
+            foreach (var d in G.Venue.hall.items)
+                if (d.type == "slot" && G.OutOfUse(d) == null)
+                {
+                    m.Times(Mod.Demand, PotNumbers.Demand, Expense);
+                    return;
+                }
+        }
+
+        public override void NightStart()
+        {
+            sim = G.Find<NightShift>()?.Sim;
+            open = sim != null && sim.Plan.tables.Exists(t => t.open && t.type == "slot" && t.seats > 0);
+            lastPlayer = waiting = null;
+            lastSlot = null;
+            if (!open || !Data.tonight) return;
+            due = G.Dice("big-pot-time").Next(PotNumbers.Earliest, PotNumbers.Latest + 1);
+            sim.Seated += Seated;
+            sim.Played += Played;
+        }
+
+        void Seated(Guest guest)
+        {
+            if (Data.tonight && sim.Time >= due && guest.table.type == "slot") Drop(guest, guest.table);
+        }
+
+        void Played(Guest guest, GameTable table, int gain)
+        {
+            if (!Data.tonight || table.type != "slot") return;
+            lastPlayer = guest;
+            lastSlot = table;
+            if (sim.Time >= due) Drop(guest, table);
+        }
+
+        public override void Tick(float dt)
+        {
+            if (open && Data.tonight && sim.Time >= due) DropNow();
+            if (waiting == null || G.Skipping) return;
+            if (waiting.table?.type != "slot") { waiting = null; return; }
+            var floor = G.Find<NightFloor>();
+            var body = floor?.BodyOf(waiting);
+            if (!body || !body.Using || body.seat.item.data.id != waiting.table.id) return;
+            waiting = null;
+            if (floor.Cheer.React(body, body.seat.item, G.Clock)) return;
+            WinGlow.Show(body.seat);
+            WinSpark.Show(HallCheer.Top(body.seat));
+        }
+
+        void DropNow(bool dev = false)
+        {
+            if (G.Phase != Phase.Night || sim == null || Data.last == G.Night) return;
+            foreach (var t in sim.Plan.tables)
+                if (t.open && t.type == "slot" && t.players.Count > 0)
+                {
+                    if (dev && Data.amount == 0) Data.amount = PotNumbers.DevAmount;
+                    Drop(t.players[0], t);
+                    return;
+                }
+        }
+
+        void Drop(Guest guest, GameTable table)
+        {
+            int prize = Data.amount;
+            guest.wallet += prize;
+            Data.last = G.Night;
+            Data.amount = Data.nights = 0;
+            Data.tonight = false;
+            Draw();
+            G.Find<Press>()?.Tell(NewsTexts.PotFell);
+
+            if (G.Skipping || !Hud.I) return;
+            Hud.I.Toast("The jackpot fell: " + Lang.Money(prize), true);
+            Sfx.Play("jackpot");
+            if (!World.I || !World.I.items.TryGetValue(table.id, out var item) || !item) return;
+            if (!Effects.Fewer && !Settings.FewerFlashes) JackpotLamp.On(item);
+            // Hesapta oturan müşteri salonda hâlâ yürüyebilir.
+            if (guest.table == table) waiting = guest;
+            else WinSpark.Show(item.transform.position + Vector3.up * item.built.height * item.data.scale);
+        }
+
+        public override void NightEnd(NightReport report)
+        {
+            if (!open) return;
+            // Yalnız erken saatlerde oynandıysa son eli kazandır.
+            if (Data.tonight && lastPlayer != null) Drop(lastPlayer, lastSlot);
+
+            int net = 0;
+            foreach (var t in sim.Plan.tables) if (t.type == "slot") net += t.take;
+            int share = Mathf.RoundToInt(net * PotNumbers.Share);
+            if (share > 0)
+            {
+                Data.amount += share;
+                G.Add(Stat.Cash, -share, Expense);
+            }
+            if (Data.tonight) return;
+            Data.nights = Math.Min(Data.nights + 1, Data.target);
+            if (Data.nights < Data.target) return;
+            Data.tonight = true;
+            G.Find<Press>()?.Tell(NewsTexts.PotFull);
+        }
+
+        public override void BuildUI(TycoonHud hud)
+        {
+            if (!hud.GetComponent<PotSign>()) hud.gameObject.AddComponent<PotSign>();
+        }
+
+        public override void Dev(DevMenu m)
+        {
+            m.Button("Fill the jackpot", () =>
+            {
+                if (Data.tonight) return;
+                Data.nights = Data.target - 1;
+                if (Data.amount == 0) Data.amount = PotNumbers.DevAmount;
+            });
+            m.Button("Drop the jackpot now", () => DropNow(true));
+            m.Row("Jackpot", () => $"{Lang.Money(Data.amount)} · {Data.target - Data.nights} nights");
+        }
+    }
+}

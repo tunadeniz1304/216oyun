@@ -61,7 +61,7 @@ namespace Casino.Tycoon
         public void Tell(string key, string rival = null)
         {
             if (NewsTexts.Of(key) is not { } story) { Debug.LogError("Böyle bir haber yok: " + key); return; }
-            if (story.runs.Length == 1 && Data.told.Exists(t => t.key == key)) return; // tek yazısı olan haber oyunda bir kere çıkar
+            if (story.runs.Length == 1 && key is not (NewsTexts.PotFull or NewsTexts.PotFell) && Data.told.Exists(t => t.key == key)) return;
             if (!Data.heard.Exists(h => h.key == key)) Data.heard.Add(new Heard { key = key, venue = G.Venue?.Shown, rival = rival });
         }
 
@@ -149,6 +149,7 @@ namespace Casino.Tycoon
             told.times++;
 
             Data.page = new Page { key = h.key, head = Fill(run.head), text = Fill(run.text), morning = G.Night };
+            if (h.key == NewsTexts.PotFull) Data.page.text = Data.page.text.Replace("{pot}", Lang.Money(G.Find<BigPot>()?.Data.amount ?? 0));
             Data.printed.Add(G.Night);
             Forecast();
         }
