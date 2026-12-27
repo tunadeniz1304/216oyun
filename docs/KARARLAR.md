@@ -261,3 +261,8 @@ Sayılar öneridir, oynadıkça değişebilir.
 - **7.2 "One hand for the debt"**, %30, yalnız taksit gecikmişken, oyun boyunca en çok iki kez: kazanınca borç silinir, kaybedince yarısı kadar büyür ve süre tanınmaz. Ortalama ödenen 0,7 × 1,5 = 1,05 kat. Ödenemezse haciz kuralları aynen işler.
 - **6.8 teknesini ya da dükkânını koyan müşteri** (2. mekândan itibaren), %55: $500 / $2.500 / $10.000 (gecelik kâr kadar) kazanılır ya da ödenir. Ortalama kazanç tutarın onda biri, peşin bedeli ise her durumda 8 ısı. Tutar kasada yoksa ya da ısı 92'yi geçtiyse kart gelmez (yoksa ısı bedeli kaybolurdu). Seyrektir: ağırlığı yarım, en az 12 gece arayla.
 - **Hatıra eşya eklenmedi:** salonda eşya saklayacak envanter yok, ödül yalnız paradır.
+
+## Nehir gemisi (#826)
+- Gemi yalnız modeldir: oyuna bağlı değildir, para, itibar ve kayıt değişmez. F1 > River boat > "Look at the boat" ile bakılır.
+- Salon hazır döşelidir: 2 rulet, 1 blackjack, 6 slot, bar, sahne. Düzeni `RiverBoat.Hall()` verir, gemi gecesi (#838) bunu kullanır.
+- Kod kendi dosyalarındadır: `RiverBoat.cs` ve `RiverBoatShapes.cs`. `ClubShell`, `VenueKit` ve `MeshKit` değişmedi.
