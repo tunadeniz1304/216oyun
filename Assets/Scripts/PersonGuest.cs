@@ -562,7 +562,7 @@ namespace Casino
             else if (t - glLastT > 5f) { glLastT = t; GlRestart(t); }
             float prevT = glLastT; glLastT = t;
 
-            bool blocked = gesture != Gesture.None || HasGlass || GlReachOn();
+            bool blocked = dancing || gesture != Gesture.None || HasGlass || GlReachOn();
             int kind = GlKind();
             if (kind is 1 or 2) o.y += .02f; // masa başında gövde hafif yüksek: dirsekler kenardan geçmesin
             if (glMove != 0)
