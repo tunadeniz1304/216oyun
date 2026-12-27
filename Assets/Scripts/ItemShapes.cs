@@ -390,20 +390,20 @@ namespace Casino
         {
             const float h = .44f;
             k.Push(p, yaw); var foot = style == 1 ? Pal.Charcoal : Pal.Gold;
-            k.Lathe(new[] { P(0, 0), P(.17f, 0), P(.175f, .015f), P(.15f, .035f), P(.04f, .05f), P(.028f, .08f), P(.028f, h - .1f), P(.07f, h - .07f), P(0, h - .07f) }, 14, foot);
-            k.Lathe(new[] { P(0, h - .075f), P(.17f, h - .07f), P(.195f, h - .045f), P(.19f, h - .01f), P(.15f, h + .01f), P(0, h + .015f) }, 16, fabric, 1, 1, 70);
-            float bz = yaw == 0f ? -.196f : -.185f; // hafif dönen sırt eski dış kutudan taşmasın
+            k.Lathe(new[] { P(0, 0), P(.17f, 0), P(.175f, .015f), P(.15f, .035f), P(.04f, .05f), P(.028f, .08f), P(.028f, h - .1f), P(.07f, h - .07f), P(0, h - .07f) }, 10, foot);
+            k.Lathe(new[] { P(0, h - .075f), P(.17f, h - .07f), P(.195f, h - .045f), P(.19f, h - .01f), P(.15f, h + .01f), P(0, h + .015f) }, 12, fabric, 1, 1, 70);
+            float bz = -.18f; // hafif dönen sırt ve şerit eski dış kutudan taşmasın
             for (int s = -1; s <= 1; s += 2) k.Rod(V(s * .11f, h - .05f, -.145f), V(s * .115f, h + (style == 1 ? .16f : .195f), bz), .014f, foot, 5);
             k.Push(V(0, h + .23f, bz), Quaternion.Euler(-8, 0, 0));
             if (style == 1)
             {
                 k.Box(V(0, -.02f, 0), V(.32f, .135f, .052f), fabric, .024f);
-                k.Box(V(0, .068f, 0), V(.3f, .022f, .022f), Pal.Gold, .006f);
+                k.Rod(V(-.145f, .068f, 0), V(.145f, .068f, 0), .011f, Pal.Gold, 5);
             }
             else if (style == 2)
             {
                 k.Box(V(0, -.005f, 0), V(.27f, .195f, .052f), fabric, .026f);
-                k.Box(V(0, -.005f, -.024f), V(.038f, .15f, .01f), Pal.Gold, .003f);
+                k.Rod(V(0, -.075f, -.018f), V(0, .065f, -.018f), .012f, Pal.Gold, 4);
             }
             else k.Box(Vector3.zero, V(.33f, .195f, .055f), fabric, .026f);
             k.Pop();
@@ -440,10 +440,10 @@ namespace Casino
             }
             if (GameMode.HouseEdge)
             {
-                // Arka yüz çıplak kalmasın: ince koyu servis paneli, havalandırma yarıkları ve kablo girişi (#733).
+                // Arka yüz çıplak kalmasın: ince koyu servis paneli, havalandırma çubukları ve kablo kapağı (#733).
                 float zb = body == 2 ? .292f : .302f;
                 k.Box(V(0, .32f, zb), V(.46f, .44f, .012f), Pal.Charcoal, .004f);
-                for (int i = 0; i < 3; i++) k.Box(V(0, .44f - i * .06f, zb + .006f), V(.34f, .022f, .008f), Pal.Black, .002f);
+                for (int i = 0; i < 3; i++) k.Rod(V(-.16f, .44f - i * .06f, zb + .008f), V(.16f, .44f - i * .06f, zb + .008f), .008f, Pal.Black, 4);
                 k.Box(V(0, .16f, zb + .006f), V(.16f, .09f, .01f), Pal.SteelDark, .003f);
             }
             k.Pop();

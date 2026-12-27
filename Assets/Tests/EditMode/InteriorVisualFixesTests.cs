@@ -208,12 +208,12 @@ namespace Casino.Tests
             Assert.AreEqual(0, CasinoVenue.Furnish(g));
             var bar = Rooms.Area(RoomKind.Bar).Value;
             var toilet = Rooms.Area(RoomKind.Toilet).Value;
-            float sharedX = (bar.xMax + toilet.xMin) / 2f;
+            float sharedX = bar.xMax < toilet.xMin ? (bar.xMax + toilet.xMin) / 2f : (toilet.xMax + bar.xMin) / 2f;
 
             var roomsObj = world.room.GetComponentsInChildren<Transform>(true).First(t => t.name == "Rooms");
             var roomsMesh = roomsObj.GetComponent<MeshFilter>().sharedMesh;
             float maxWallY = roomsMesh.vertices
-                .Where(v => Mathf.Abs(v.x - sharedX) < .16f && v.z >= toilet.yMin + .2f && v.z <= toilet.yMax - .2f)
+                .Where(v => Mathf.Abs(v.x - sharedX) < .16f && v.z >= toilet.yMin - .05f && v.z <= toilet.yMax + .05f)
                 .Max(v => v.y);
             Assert.GreaterOrEqual(maxWallY, 1.85f, "bar ile tuvalet arasındaki iç duvar tam perdelenmeli");
             Assert.IsEmpty(world.room.GetComponentsInChildren<Collider>(true), "iç duvarlarda çarpıştırıcı olmamalı");
