@@ -31,7 +31,7 @@ namespace Casino
         bool Kept(string why) { if (!Tycoon.Trophies.Is(selected.data.type)) return false; Sfx.Play("no"); Hud.I.Toast(why); return true; }
         void StartGhost(ItemData d) { d.book = d.basis = 0; d.rig = false; d.wear = 0; d.broken = false; ghost = new GameObject("Ghost").AddComponent<PlacedItem>(); ghost.Set(d, new Vector3(0, -50, 0), Quaternion.identity, false); ghost.SetPickable(false); mode = Mode.Place; SelectionChanged?.Invoke(); }
 
-        public void Select(PlacedItem p) { bool hadGroup = GroupActive; ClearGroup(); if (!hadGroup && selected == p) return; selected = p; SelectionChanged?.Invoke(); }
+        public void Select(PlacedItem p) { asking = false; bool hadGroup = GroupActive; ClearGroup(); if (!hadGroup && selected == p) return; selected = p; SelectionChanged?.Invoke(); }
         public ItemData Current => mode == Mode.Place ? ghost.data : selected ? selected.data : null;
 
         /// +1 sağa, -1 sola.
@@ -79,8 +79,8 @@ namespace Casino
         public int ApplyToAll() { var all = Twins(); if (all.Count == 0) return 0; W.ReplaceAll(all); last[selected.data.type] = selected.data.Clone(); return all.Count; }
 
         public void BeginMove(bool drag) { if (!GameMode.Building || !selected || mode != Mode.Idle) return; if (selected.def.wall && W.WallsDown) W.ToggleWalls(); original = selected.data.Clone(); ghost = selected; ghost.SetPickable(false); moveByDrag = drag; mode = Mode.Move; if (!drag) grabOffset = Vector2.zero; Sfx.Play("lift"); SelectionChanged?.Invoke(); }
-        public void Duplicate() { asking = false; if (!GameMode.Building || !selected || mode != Mode.Idle) return; if (Kept(Tycoon.Trophies.Only)) return; var d = selected.data.Clone(); d.id = 0; if (Refused(d)) return; Select(null); if (Catalog.Get(d.type).wall && W.WallsDown) W.ToggleWalls(); StartGhost(d); }
-        public void Delete() { if (GroupCount > 0) { SellGroup(); return; } if (mode == Mode.Place) { Cancel(); return; } if (!selected || !GameMode.Building || Kept(Tycoon.Trophies.Stays)) return; if (Tycoon.TableWarnings.WhyNotDelete(selected.data, W.data) is { } why) { Sfx.Play("no"); if (Hud.I) Hud.I.Toast(why); return; } if (mode == Mode.Move) Cancel(); int id = selected.data.id; Select(null); W.Remove(id); Sfx.Play("remove"); }
+        public void Duplicate() { asking = false; if (GroupCount > 0) { CopyGroup(); return; } if (!GameMode.Building || !selected || mode != Mode.Idle) return; if (Kept(Tycoon.Trophies.Only)) return; var d = selected.data.Clone(); d.id = 0; if (Refused(d)) return; Select(null); if (Catalog.Get(d.type).wall && W.WallsDown) W.ToggleWalls(); StartGhost(d); }
+        public void Delete() { if (GroupCount > 0) { SellGroup(); return; } if (mode == Mode.Place) { Cancel(); return; } if (!selected || !GameMode.Building || Kept(Tycoon.Trophies.Stays)) return; if (Tycoon.TableWarnings.WhyNotDelete(selected.data, W.data) is { } why) { Sfx.Play("no"); if (Hud.I) Hud.I.Toast(why); return; } if (mode == Mode.Move) { Cancel(); asking = false; } if (GameMode.HouseEdge) { SellSelected(); return; } int id = selected.data.id; Select(null); W.Remove(id); Sfx.Play("remove"); }
 
         public void Cancel()
         {
@@ -107,7 +107,8 @@ namespace Casino
             if (Tycoon.VenueIntro.Playing || Tycoon.Narrator.ScenePlaying) { hoverMark.Hide(); return; } // ara sahnede salona dokunulmaz
             var m = Mouse.current; var kb = Keyboard.current; if (m == null || kb == null || W.items == null) return; if (selected == null && !ReferenceEquals(selected, null)) { selected = null; SelectionChanged?.Invoke(); }
             if (GroupActive && (!CanGroup || group.Exists(p => !p || !W.items.ContainsKey(p.data.id)))) ClearGroup();
-            if (asking && (m.leftButton.wasPressedThisFrame || m.rightButton.wasPressedThisFrame || m.middleButton.wasPressedThisFrame ||
+            // tek eşyada çöp düğmesinin ikinci basışı da onaydır: arayüze tıklamak soruyu silmez
+            if (asking && (m.leftButton.wasPressedThisFrame && !(GroupCount == 0 && Hud.I.PointerOverUI) || m.rightButton.wasPressedThisFrame || m.middleButton.wasPressedThisFrame ||
                 m.scroll.ReadValue() != Vector2.zero || OtherKey(kb))) asking = false;
             Keys(kb); bool ui = Hud.I.PointerOverUI; var mp = m.position.ReadValue(); var ray = Cam.ScreenPointToRay(mp); ShowGrid(dragGroup || mode != Mode.Idle && ghost && !ghost.def.wall);
             if (Tycoon.Decorating.On) { hoverMark.Hide(); mark.Hide(); Tycoon.Decorating.Step(m, ui, mp, ray); return; }

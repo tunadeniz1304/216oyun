@@ -5,11 +5,20 @@
 .he-large .btn.he-dock-btn { margin: 0 0 3px 0; padding-top: 4px; padding-bottom: 4px; }
 .he-large .he-dock-btn .he-badge { margin-left: auto; }
 
+/* üst çubuk: göstergelerin arası daralır, sayılar ve durum yazıları tam kalır (#729) */
+.he-large .he-stat { min-width: 0; padding: 0 6px; }
+.he-large .he-tight .he-topbar { padding-left: 2px; padding-right: 2px; }
+.he-large .he-tight .he-stat { padding: 0 3px; border-right-width: 1px; }
+.he-large .he-tight .he-gauge-ico { display: none; }
+
 /* pencereler: ekranın tamamına yakınını kullanır, başlık ve alt satır ezilmez, orta bölüm kayar */
 .he-large .panel.he-window { max-width: 97%; max-height: 95%; }
 .he-large .side-head { flex-shrink: 0; }
 .he-large .vs-scroll { width: 1130px; }
-.he-large .vs-body { width: 1112px; }
+.he-large .vs-body { width: 1096px; }
+.he-large .vs-value { min-height: 0; margin-bottom: 4px; padding: 4px 12px; }
+.he-large .vs-work { min-height: 96px; margin-bottom: 4px; }
+.he-large .vs-text { padding: 5px 0 5px 14px; }
 .he-large .wear-fund, .he-large .wear-repair-bar { flex-shrink: 0; }
 .he-large .rooms-body.wide { width: 1360px; padding-right: 18px; }
 .he-large .wide .rooms-left { width: 350px; }

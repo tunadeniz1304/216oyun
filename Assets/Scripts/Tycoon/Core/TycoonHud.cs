@@ -141,7 +141,21 @@ namespace Casino.Tycoon
         public static VisualElement Scroll(string cls, VisualElement parent)
         {
             var s = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
-            s.AddToClassList("he-list"); s.AddToClassList(cls); parent.Add(s); return s.contentContainer;
+            s.AddToClassList("he-list"); s.AddToClassList(cls); parent.Add(s); MoreBelow(s); return s.contentContainer;
+        }
+        /// Kayan bölümün altındaki "More below" şeridi: içerik sığmadıkça yerinde durur, sona gelince yazısı söner (#729).
+        static void MoreBelow(ScrollView s)
+        {
+            var more = Box("he-more", null); s.hierarchy.Add(more); /* kayan bölümün kendi altı: yanında başka sütun olan pencerede de yerinde durur */ more.Add(Hud.Text("More below", "he-more-text")); var arrow = new Icon(Ico.Next, 16); arrow.style.rotate = new Rotate(90); more.Add(arrow); Show(more, false);
+            void Look()
+            {
+                float all = s.contentContainer.layout.height, seen = s.contentViewport.layout.height;
+                if (!(seen > 1)) return;
+                bool on = more.style.display == DisplayStyle.Flex; // şerit gidince açılacak yer de hesaba katılır, yoksa açılıp kapanırdı
+                Show(more, all > seen + (on ? more.layout.height : 0) + 1);
+                more.style.visibility = s.scrollOffset.y < all - seen - 4 ? Visibility.Visible : Visibility.Hidden;
+            }
+            s.contentContainer.RegisterCallback<GeometryChangedEvent>(_ => Look()); s.contentViewport.RegisterCallback<GeometryChangedEvent>(_ => Look()); s.verticalScroller.valueChanged += _ => Look();
         }
         static void Show(VisualElement e, bool on) => e.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
         static void AddStyle(VisualElement e, string uss) { var s = Resources.Load<StyleSheet>("UI/Tycoon/" + uss); if (s) e.styleSheets.Add(s); else Debug.LogWarning($"Resources/UI/Tycoon/{uss}.uss bulunamadı"); }
@@ -286,7 +300,7 @@ namespace Casino.Tycoon
             gauge.pickingMode = PickingMode.Position; gauge.name = "gauge " + stat;
             gauge.RegisterCallback<PointerEnterEvent>(_ =>
             {
-                ShowTip(gauge, G == null ? text : stat == Stat.Heat ? text + RaidRisk.Tip(G) : stat == Stat.Cash && RobberyEvent.RiskLine(G) is { Length: > 0 } risk ? $"{text} {risk}" : text);
+                ShowTip(gauge, G == null ? text : stat == Stat.Heat ? text + GaugeInfo.HeatNote(G) : stat == Stat.Cash && RobberyEvent.RiskLine(G) is { Length: > 0 } risk ? $"{text} {risk}" : text);
             });
             gauge.RegisterCallback<PointerLeaveEvent>(_ => HideTip());
         }
@@ -346,6 +360,8 @@ namespace Casino.Tycoon
         const long FlashTime = 1200;
         /// Sağ üst köşedeki düğmelerin kapladığı en: kutu, kenar boşluğu ve ara.
         const float CornerWide = 350;
+        /// Büyük yazıda üst çubuğun bütün sayılarıyla kapladığı en. Köşe düğmelerinden artan yer bundan azsa (4:3 ekran) simgeler gizlenir, aralar daralır (#729).
+        const float TightBar = 1050;
         void HideTip() { if (tip != null) Show(tip, false); }
 
         public VisualElement DoorActions => actions;
@@ -366,8 +382,9 @@ namespace Casino.Tycoon
             // Heat: sayı + durum yazısı + bölge rengi
             int hz = GaugeInfo.HeatZone(heatVal);
             heat.text = heatVal.ToString("0");
-            heatState.text = GaugeInfo.HeatState(heatVal);
-            heatState.EnableInClassList("he-low", hz >= 2);
+            bool safe = GaugeInfo.RaidFree(G);
+            heatState.text = GaugeInfo.HeatState(heatVal, safe);
+            heatState.EnableInClassList("he-low", hz >= 2 && !safe);
             meterHeat.style.width = Length.Percent(heatVal);
             for (int i = 0; i < 4; i++) meterHeat.EnableInClassList("hz" + i, hz == i);
 
@@ -540,6 +557,7 @@ namespace Casino.Tycoon
             }
             if (dock != null && large)
             {
+                dock.RemoveFromClassList("he-tight");
                 // yönetim düğmeleri solda, haritanın üstünde alt alta; üst çubuğa kadar sığmıyorsa haritanın yanında
                 float over = lift + menu.layout.height + 6f;
                 bool fits = layer.layout.height - over - dock.layout.height > top.layout.yMax;
@@ -555,6 +573,7 @@ namespace Casino.Tycoon
                 dock.style.bottom = StyleKeyword.Null;
                 dock.style.left = leftEdge;
                 dock.style.width = avail;
+                dock.EnableInClassList("he-tight", avail < 760f); // 4:3 ekranda düğmelerin boşlukları daralır, yazıları sığar (#729)
             }
         }
 
@@ -577,6 +596,7 @@ namespace Casino.Tycoon
             // büyük yazıda yardım bütün enini kaplar: iki yandaki düğmeler o sırada çekilir (#670)
             foreach (var side in new[] { menu, actions, dock }) side.style.visibility = Hud.I.HelpOpen && Settings.Text == TextSize.Large ? Visibility.Hidden : StyleKeyword.Null;
             float corner = Hud.I ? Hud.I.TopRightWidth : CornerWide;
+            top.EnableInClassList("he-tight", Settings.Text == TextSize.Large && top.layout.width - corner < TightBar);
             float crowd = top[0].layout.width + 2 * corner - top.layout.width;
             top.style.paddingRight = crowd > 0 ? Mathf.Min(crowd, corner) : 0; // dar ekranda ya da büyük yazıda çubuk köşe düğmelerine değmeden sola kayar
 
