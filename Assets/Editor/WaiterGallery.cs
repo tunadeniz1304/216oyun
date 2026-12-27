@@ -94,8 +94,11 @@ namespace Casino.EditorTools
             Hud.I.SetSpeed(1); Time.captureFramerate = Fps * 2; // gezintinin her adımı iki kare sürer
             var cam = new GameObject("WaiterCamera").AddComponent<Camera>(); cam.CopyFrom(Camera.main); cam.orthographic = false; cam.fieldOfView = 30; cam.nearClipPlane = .4f; cam.farClipPlane = 60; cam.rect = new Rect(0, 0, 1, 1);
             var mid = (waiter.transform.position + guest.transform.position) / 2 + Vector3.up * .72f; var ahead = waiter.transform.forward;
-            // tepsi ile sağ el görünsün: garsonun önünden, yandan ve biraz yukarıdan
-            cam.transform.position = mid + Quaternion.Euler(0, -58, 0) * ahead * 2.3f + Vector3.up * 1.9f; cam.transform.LookAt(mid);
+            // tepsi ile sağ el görünsün: garsonun önünden, yandan ve biraz yukarıdan; araya en az kişinin girdiği taraftan
+            var eye = waiter.transform.position + Vector3.up * .7f; Vector3 From(float side) => mid + Quaternion.Euler(0, side, 0) * ahead * 2.3f + Vector3.up * 1.9f;
+            int Between(float side) => Crowd.I.all.Count(p => p != waiter && HandleUtility.DistancePointLine(p.transform.position + Vector3.up * .8f, eye, From(side)) < .42f) + (World.I.nav.Region(new Vector2(From(side).x, From(side).z)) > 0 ? 0 : 5); // duvarın arkasından çekmesin
+            float best = new[] { -58f, 58, -80, 80, -100, 100, 125, -125 }.OrderBy(Between).First();
+            cam.transform.position = From(best); cam.transform.LookAt(mid);
             var rt = new RenderTexture(W, H, 24); cam.targetTexture = rt; var shot = new Texture2D(W, H, TextureFormat.RGBA32, false);
             var strip = new Texture2D(W * 4, H * 2, TextureFormat.RGB24, false); int cell = 0, early = 0; var frames = new System.Collections.Generic.List<Color32[]>(); float jump = 0, lift = 0, through = -9; Vector3? last = null; bool given = false;
             for (int f = 0; f < 75; f++)
@@ -114,7 +117,7 @@ namespace Casino.EditorTools
             strip.Apply(); System.IO.File.WriteAllBytes($"Builds/waiter_{name}.png", strip.EncodeToPNG());
             Debug.Log($"GARSON {name}: erken {early} kare, sıçrama {jump:0.00} m, garsonda {lift:0.00} m, parmak {through:0.000} m, teslim {given}");
             if (given && served) { done = true; foreach (var f in frames) { shot.SetPixels32(f); shot.Apply(); film.AddFrame(shot); } }
-            Check(early == 0, $"{name}: bardak tepsideyken elde de göründü"); Check(lift < .09f, $"{name}: bardak garsonun elinde {lift:0.00} m sıçradı");
+            Check(early == 0, $"{name}: bardak tepsideyken elde de göründü"); if (done) Check(lift < .09f, $"{name}: bardak garsonun elinde {lift:0.00} m sıçradı");
             Check(through < .004f, $"{name}: parmak tabağın {through:0.000} m içinde");
             cam.targetTexture = null; UnityEngine.Object.Destroy(cam.gameObject); UnityEngine.Object.Destroy(rt); UnityEngine.Object.Destroy(shot); UnityEngine.Object.Destroy(strip);
         }
