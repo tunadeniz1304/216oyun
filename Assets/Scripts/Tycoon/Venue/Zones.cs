@@ -173,7 +173,7 @@ namespace Casino.Tycoon
             if (Radius(d.type) <= 0) return null;
             bool camera = d.type == "camera";
             string feel = d.type == "sofa" ? "are happier and stay longer." : "are happier.";
-            if (d.id == 0) return camera ? "Protects only what it sees. Press R to turn it." : "Guests at tables close to it " + feel;
+            if (d.id == 0) return camera ? "Protects only what it sees. Press E to turn it." : "Guests at tables close to it " + feel;
             var reached = Reached(l, d);
             int tables = reached.Count(i => HouseEdge.Of(i.type) != null);
             string many = tables == 1 ? "1 table" : $"{tables} tables";
