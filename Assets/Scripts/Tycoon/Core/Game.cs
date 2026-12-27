@@ -165,9 +165,12 @@ namespace Casino.Tycoon
 
         void Go(Phase p) { Phase = p; asked = null; PhaseChanged?.Invoke(); }
 
-        /// Oyunun saati, gün başından dakika: gece 21:00 ile 03:00 arası onar onar, gündüz 21:00 (duvar saatinde dokuz). Duvar saati de bunu gösterir.
-        public int Minutes => 21 * 60 + (Phase == Phase.Day ? 0 : (int)(36 * Mathf.Clamp01(Clock / Tuning.NightLength)) * 10);
-        public string ClockText => $"{Minutes / 60 % 24:00}:{Minutes % 60:00}";
+        /// Oyunun saati, gün başından dakika: gece 21:00'den kapanışa (Tuning.MinutesOpen) onar onar, gündüz 21:00 (duvar saatinde dokuz). Duvar saati de bunu gösterir.
+        public int Minutes => Tuning.Opens + (Phase == Phase.Day ? 0 : (int)(Tuning.MinutesOpen(Venue?.tier ?? 1) / 10 * Mathf.Clamp01(Clock / Tuning.NightLength)) * 10);
+        public static string Hour(int minutes) => $"{minutes / 60 % 24:00}:{minutes % 60:00}";
+        /// Şafak ne kadar söktü, 0-1. Erken kapanan gecede ve ilk mekânda sökmez.
+        public float Dawn => (Venue?.tier ?? 1) < 2 || ClosedEarly || Phase is not (Phase.Night or Phase.Closing or Phase.Report) ? 0 : Mathf.InverseLerp(Tuning.NightLength - Tuning.DawnSeconds, Tuning.NightLength, Clock);
+        public string ClockText => Hour(Minutes);
 
         // ---------- göstergeler ----------
         public int Cash => Mathf.RoundToInt(Core.stats[0]);

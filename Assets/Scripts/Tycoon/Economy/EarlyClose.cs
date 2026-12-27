@@ -32,8 +32,9 @@ namespace Casino.Tycoon
         }
 
         // ---------- düğme ----------
-        /// Saat Tuning.EarlyUntil'in karşılığı (EarlyCloseText testi bakar).
-        public static readonly string CalmText = $"Before 02:00: heat −{PoliceNumbers.CalmNight}, no venue heat";
+        /// Tuning.EarlyUntil'in o mekânın saatindeki karşılığı, onar dakika: ilk mekânda 02:00, sonrakilerde 04:00.
+        public static string LastCall(int tier) => Game.Hour(Tuning.Opens + Mathf.FloorToInt(Tuning.MinutesOpen(tier) * Tuning.EarlyUntil / Tuning.NightLength / 10 + .001f) * 10);
+        public static string CalmText(int tier) => $"Before {LastCall(tier)}: heat −{PoliceNumbers.CalmNight}, no venue heat";
         VisualElement panel, button;
         Label sub;
         float askedAt = -1;
@@ -85,7 +86,7 @@ namespace Casino.Tycoon
             string why = WhyNot();
             button.EnableInClassList("early-shut", why != null);
             button.EnableInClassList("early-ask", why == null && Asked);
-            sub.text = why ?? (Asked ? "Click again to close" : CalmText);
+            sub.text = why ?? (Asked ? "Click again to close" : CalmText(G.Venue.tier));
         }
 
         // ---------- deneme ----------
@@ -98,7 +99,7 @@ namespace Casino.Tycoon
             skipAt = Tuning.NightLength / 2;
             try { G.SkipNight(); } finally { skipAt = -1; }
         }
-        public override void Dev(DevMenu m) => m.Button("Skip this night, close at midnight", () =>
+        public override void Dev(DevMenu m) => m.Button("Skip this night, close halfway", () =>
         {
             if (G.Phase == Phase.Report) G.NextDay();
             if (G.Phase is Phase.Day or Phase.Night && G.Night > 1) SkipHalf(); else Hud.I.Toast("Not on the first night");

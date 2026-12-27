@@ -8,7 +8,12 @@ namespace Casino.Tycoon
 
         /// Bir gecenin uzunluğu (saniye, 1x hızda). Karar: 60-90 arası.
         public const float NightLength = 75;
-        /// Öneri: 02:00. Bundan sonra kapatmak erken sayılmaz, yoksa son anda kapatan hem parayı hem ısıyı kazanırdı.
+        /// Ekrandaki saat: gece 21:00'de başlar, ilk mekân 03:00'te, sonrakiler 05:30'da kapanır (#831). Gecenin gerçek süresi aynıdır.
+        public const int Opens = 21 * 60;
+        public static int MinutesOpen(int tier) => tier > 1 ? 510 : 360;
+        /// Şafağın sökmesi gecenin son kaç saniyesini alır? İlk mekânda şafak yoktur.
+        public const float DawnSeconds = 12;
+        /// Öneri: gecenin altıda beşi, ilk mekânda 02:00. Bundan sonra kapatmak erken sayılmaz, yoksa son anda kapatan hem parayı hem ısıyı kazanırdı.
         public const float EarlyUntil = NightLength * 5 / 6;
         /// Kapanışta son müşteri takılırsa sabah en çok bu kadar bekler.
         public const float ClosingLimit = 7;
