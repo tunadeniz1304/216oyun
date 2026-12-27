@@ -292,6 +292,9 @@ namespace Casino.Tycoon
         /// Hesap müşteri daha yürürken de el oynatabilir; ekran yalnız başında biri otururken oynar.
         static bool Taken(PlacedItem p) { foreach (var s in p.seats) if (s.user && s.user.Seated) return true; return false; }
 
+        /// Plinkoda top, tahtanın başındaki kişinin elidir: kalkmak üzere olan müşterinin önünde sıradakinin topu düşmez.
+        bool AtBoard(Guest g, PlacedItem p) => G.Find<NightFloor>()?.BodyOf(g) is { } a && a.Using && a.seat.item == p;
+
         public override void NightStart()
         {
             look = 0; crowd.Clear();
@@ -300,7 +303,7 @@ namespace Casino.Tycoon
         void Show(Guest g, GameTable t, int gain)
         {
             if (G.Skipping || Item(t.id) is not { } p || p.Screens.Count == 0) return;
-            if (p.Screen) { if (Taken(p)) p.Screen.Play(MachineGames.Last); return; }
+            if (p.Screen) { if (t.type == PlinkoBoard.Key ? AtBoard(g, p) : Taken(p)) p.Screen.Play(MachineGames.Last); return; }
             // slot sırası: el, müşterinin oturduğu makinede döner
             if (G.Find<NightFloor>()?.BodyOf(g) is not { } a || !a.Seated || a.seat?.item != p) return;
             int bet = Math.Min(g.bet, g.wallet + gain), at = p.seats.IndexOf(a.seat);

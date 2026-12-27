@@ -48,7 +48,7 @@ namespace Casino.Tycoon
     public class PlinkoCrowd
     {
         /// Kaç metreden bakılır, en çok kaç kişi, aynı kişi kaç saniye sonra yeniden bakar. Öneri.
-        public const float Near = 4; public const int Most = 4; public const float Rest = 9;
+        public const float Near = 4.5f; public const int Most = 4; public const float Rest = 9;
         readonly Dictionary<Agent, float> rested = new(); readonly Dictionary<PlacedItem, MachineRound> seen = new(); readonly List<Agent> close = new();
         /// Son topa bakanlar (oynayan dışında).
         public readonly List<Agent> Watching = new();
@@ -83,12 +83,11 @@ namespace Casino.Tycoon
                 close[i].Glance(at, wait, Mathf.Max(.8f, end - wait + .5f)); rested[close[i]] = now + Rest; Watching.Add(close[i]);
             }
         }
-        /// Kalkmak isteyen oyuncunun topu daha havada mı? first: kalkmak istediği andaki top; sıradaki topu beklemez, yeri tutmaz.
-        public static bool Falling(Agent a, ref MachineRound first)
+        /// Kalkmak isteyen oyuncunun topu daha havada mı? Tahtada yalnız başındakinin eli oynanır (Machines), o yüzden sırası hiç uzamaz.
+        public static bool Falling(Agent a)
         {
             var s = a.Using && a.seat.item && a.seat.item.data.type == PlinkoBoard.Key ? a.seat.item.Screen : null;
-            if (!s || s.Round is not PlinkoRound r) return false;
-            first ??= r; return ReferenceEquals(first, r) && s.Age < PlinkoBoard.End(r) + .4f;
+            return s && s.Round is PlinkoRound r && (s.Waiting || s.Age < PlinkoBoard.End(r) + .3f);
         }
         static bool Free(Agent a) => a.role is Role.Guest or Role.Rich && !a.wantsOut && !a.Glancing && a.StateName is "Use" or "Think" or "Walk"
             && a.seat?.spec.kind != SeatKind.Stall && a.body.act is not (Act.Cheer or Act.Sad or Act.Fight);

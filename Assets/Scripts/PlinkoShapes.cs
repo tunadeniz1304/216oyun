@@ -16,9 +16,9 @@ namespace Casino
         /// Tahtanın yüzü ve topun ortası (z), topun beklediği ve düştüğü yer (y).
         public const float Face = .26f, BallZ = Face - .054f, Hopper = 2.21f, Landing = .425f;
         /// Kolun mili ve topuzu, milden ölçülür.
-        public static readonly Vector3 Pivot = new(.84f, .84f, .19f), Knob = new(.05f, .29f, -.06f);
+        public static readonly Vector3 Pivot = new(.84f, .74f, .17f), Knob = new(.05f, .29f, -.06f);
         /// Müşterinin durduğu yer: tahtanın sağında, kolun yanında, topa bakar.
-        public static readonly Vector3 Stand = new(.5f, 0, -.36f); public const float StandYaw = -14;
+        public static readonly Vector3 Stand = new(.54f, 0, -.33f); public const float StandYaw = -14;
 
         /// Kolun çekilme süresi; topun düşüş ivmesi. Gerçekten yavaştır, göz topu izleyebilsin.
         const float Pull = .32f, G = 11;

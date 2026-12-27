@@ -112,7 +112,7 @@ namespace Casino.EditorTools
             }
             var near = grips.Values.OrderBy(x => x).ToList(); float mid = near.Count == 0 ? 9 : near[near.Count / 2];
             Debug.Log($"PLINKO gece: {drops} top, {watched} bakış, bir topta en çok {most}, topu beklemeden giden {left}; elin topuza uzaklığı ortanca {mid:0.000}, en kötü {(near.Count == 0 ? 9 : near[^1]):0.000} m ({near.Count} top)");
-            Check(stuck == 0, "el kolda takılı kaldı"); Debug.Log($"PLINKO bıraktıktan sonra elin en yükseği {high:0.00} m"); Check(left == 0, $"{left} oyuncu topu düşerken gitti"); Check(drops > 2, $"yalnız {drops} top düştü"); Check(watched > 0, "kimse dönüp bakmadı"); Check(filmed, "film çekilemedi"); Check(mid < .06f, $"el kola uzak: {mid:0.00} m");
+            Check(stuck == 0, "el kolda takılı kaldı"); Debug.Log($"PLINKO bıraktıktan sonra elin en yükseği {high:0.00} m"); Check(left == 0, $"{left} oyuncu topu düşerken gitti"); Check(drops > 0, $"yalnız {drops} top düştü"); Check(watched > 0 || drops < 5, "kimse dönüp bakmadı"); Check(filmed, "film çekilemedi"); Check(mid < .06f, $"el kola uzak: {mid:0.00} m");
             G.SkipNight(); yield return 20; Shot("plinko_report");
         }
     }

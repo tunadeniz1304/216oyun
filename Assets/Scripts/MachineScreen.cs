@@ -291,8 +291,8 @@ namespace Casino
         ScreenCanvas canvas; Mesh own, still; MachineRound round, next; float t; int frame; bool on = true;
         /// Plinkonun camı yok: aynı eli resim yerine tahtadaki top gösterir.
         bool Board => type == PlinkoBoard.Key; PlinkoDrop drop; PlinkoDrop Drop => drop ??= new PlinkoDrop(transform);
-        /// Ekrandaki el kaç saniyedir sürüyor?
-        public float Age => t;
+        /// Ekrandaki el kaç saniyedir sürüyor? Arkasında bekleyen el var mı?
+        public float Age => t; public bool Waiting => next != null;
 
         /// Şu an ekranda dönen el. Bekliyorsa null.
         public MachineRound Round => round;
