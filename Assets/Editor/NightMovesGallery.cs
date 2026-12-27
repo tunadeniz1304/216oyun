@@ -46,9 +46,9 @@ namespace Casino.EditorTools
             while (G.Find<Events>().Card != null) yield return 4; // kartı PlayGallery cevaplar
 
             PlayGallery.Shot("move_day");
-            var row = Root.Query(className: "rig-name").Build().OfType<Label>().FirstOrDefault(l => l.text.StartsWith("Poster:"));
-            Check(row != null, "afiş satırı yok");
-            if (row != null) using (var click = ClickEvent.GetPooled()) { click.target = row.parent; row.parent.SendEvent(click); }
+            var row = Root.Q(className: "poster-trigger");
+            Check(row != null && row.tooltip.StartsWith("Poster:"), "afiş simgesi yok");
+            if (row != null) using (var click = ClickEvent.GetPooled()) { click.target = row; row.SendEvent(click); }
             yield return 12;
             PlayGallery.Shot("move_poster");
             TycoonHud.I.CloseWindow();

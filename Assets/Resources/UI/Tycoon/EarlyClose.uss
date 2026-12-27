@@ -1,19 +1,19 @@
-/* Close early düğmesi: panelin kutusu görünmez, düğme kendi kutusunu taşır. */
+/* Gece düğmeleri (#839): hamleler ve Close early alt ortada, ana ekranın çuha dilinde. Panelin kutusu görünmez, düğmeler kendi kutusunu taşır. */
 
 .panel.he-panel.early { padding: 0; background-color: rgba(0, 0, 0, 0); border-width: 0; }
-.early .early-btn { margin: 0; }
-.early .early-ask { background-color: #C77B1E; border-color: #E2A24E; border-bottom-color: #8A5412; color: #FFFFFF; }
-.early .early-ask:hover { background-color: #D68A2C; border-color: #F0B563; }
-.early .early-shut { opacity: 0.6; }
+.early .rig { margin: 0; padding: 5px 14px 5px 12px; border-radius: 16px; background-color: var(--baize); border-color: var(--edge); border-bottom-color: var(--baize-deep); color: var(--ivory); }
+.early .rig:hover { background-color: var(--baize-light); border-color: var(--ivory-soft); }
+.early .rig-state { opacity: 1; color: var(--ivory-soft); }
+.early .early-btn, .early .early-btn:hover { background-color: var(--oxblood); border-bottom-color: var(--oxblood-deep); }
+.early .early-btn:hover { background-color: var(--oxblood-light); }
+.early .early-ask, .early .early-ask:hover { background-color: #985A0C; border-color: #E2A24E; border-bottom-color: #8A5412; }
+.early .early-ask .rig-state { color: #FFF1DC; }
+.early .early-shut, .early .early-shut:hover { background-color: #3A2227; border-color: var(--baize-line); }
 .early.early-none > * { display: none; }
 
-/* Gece hamleleri: sol alt köşe, gündüz sıralama ve harita düğmelerinin yeri. */
-.panel.he-panel.early.night-corner { position: absolute; left: 20px; bottom: 98px; margin: 0; }
-.night-moves { align-items: stretch; width: 336px; }
-.night-poster { align-self: flex-start; font-size: 18px; margin: 0 0 5px 0; padding: 3px 10px; border-radius: 7px; background-color: #1A2634; color: #F3EBDD; }
-.night-moves .night-move-row { padding: 5px 10px; margin: 0 0 5px 0; overflow: hidden; }
-.night-moves .rig-state { opacity: 1; color: #485968; }
-.night-moves .move-used { background-color: #DCE2E8; }
-.night-moves .move-off { background-color: #E6EBF0; border-color: #CFD6DD; border-bottom-color: #B4BFC9; }
-.night-moves .move-off .rig-name { color: #485968; }
-.night-moves .move-time { position: absolute; left: 0; bottom: 0; height: 4px; background-color: #2F8F58; }
+.night-moves { flex-direction: row; flex-shrink: 0; }
+.night-poster { align-self: center; font-size: 18px; margin: 0 0 6px 0; padding: 3px 12px; border-radius: 12px; background-color: var(--baize-deep); color: var(--ivory); }
+.night-moves .night-move-row { margin: 0 4px; overflow: hidden; }
+.night-moves .move-used, .night-moves .move-off, .night-moves .move-used:hover, .night-moves .move-off:hover { background-color: var(--baize-deep); border-color: var(--baize-line); }
+.night-moves .move-used .rig-name, .night-moves .move-off .rig-name { color: var(--ivory-soft); }
+.night-moves .move-time { position: absolute; left: 0; bottom: 0; height: 5px; background-color: #5FC487; }
