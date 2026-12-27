@@ -153,7 +153,7 @@ namespace Casino.Tests
             g.NextDay();
             Assert.IsTrue(pot.tonight);
             Assert.AreEqual(4200, pot.amount);
-            Assert.AreEqual(1, g.Value(Mod.Demand));
+            Assert.Less(g.Value(Mod.Demand), PotNumbers.Demand); // liman haberi de talebi oynatabilir
             Put(g, "slot");
             g.SkipNight();
             Assert.AreEqual(g.Night, pot.last);

@@ -12,6 +12,7 @@ namespace Casino.Tycoon
         int version, walls, amount;
         bool tonight;
         readonly List<(float a, float b)> gaps = new();
+        readonly List<Vector3> slots = new();
 
         void LateUpdate()
         {
@@ -54,22 +55,21 @@ namespace Casino.Tycoon
             board = null;
         }
 
-        // Duvarın boş aralıklarında slotların merkezine en yakın nokta.
+        /// Duvarın boş yerlerinden altında en çok slot olanı, eşitlikte slotların ortasına yakın olanı.
         bool Place(World w, out Vector3 pos, out Quaternion rot)
         {
             pos = default;
             rot = Quaternion.identity;
-            int count = 0;
+            slots.Clear();
             Vector3 center = Vector3.zero;
             foreach (var d in hall.items)
                 if (d.type == "slot")
                 {
-                    int n = Renovation.Machines(d);
-                    center += new Vector3(d.x, 0, d.z) * n;
-                    count += n;
+                    slots.Add(new Vector3(d.x, 0, d.z));
+                    center += slots[^1];
                 }
-            if (count == 0) return false;
-            center /= count;
+            if (slots.Count == 0) return false;
+            center /= slots.Count;
             float best = float.MaxValue, y = World.WallH - Gap - Height / 2;
             for (int wall = 0; wall < 4; wall++)
             {
@@ -81,20 +81,24 @@ namespace Casino.Tycoon
                 {
                     if (!p.def.wall || p.data.host != -wall - 1) continue;
                     var half = World.WallHalf(p.data);
-                    if (p.data.h + half.y >= y - Height / 2 - Badge - Gap) Cut(p.data.u, half.x);
+                    if (p.data.h + half.y >= y - Height / 2 - BadgeHeight - Gap) Cut(p.data.u, half.x);
                 }
 
                 var (origin, yaw) = w.WallFrame(wall);
-                float target = (Quaternion.Inverse(yaw) * (center - origin)).x;
                 foreach (var (a, b) in gaps)
                 {
                     float edge = Width / 2 + Gap;
                     if (b - a < edge * 2) continue;
-                    float u = Mathf.Clamp(target, a + edge, b - edge);
-                    var point = origin + yaw * new Vector3(u, y, -Gap);
-                    float distance = (point - center).sqrMagnitude;
-                    if (distance >= best) continue;
-                    (best, pos, rot) = (distance, point, yaw);
+                    foreach (var slot in slots)
+                    {
+                        float u = Mathf.Clamp((Quaternion.Inverse(yaw) * (slot - origin)).x, a + edge, b - edge);
+                        var point = origin + yaw * new Vector3(u, y, -Gap);
+                        int below = 0;
+                        foreach (var s in slots) if (new Vector2(s.x - point.x, s.z - point.z).sqrMagnitude < Under * Under) below++;
+                        float score = (point - center).magnitude - below * World.WallH * 100; // önce slot sayısı
+                        if (score >= best) continue;
+                        (best, pos, rot) = (score, point, yaw);
+                    }
                 }
             }
             return best < float.MaxValue;
@@ -135,9 +139,9 @@ namespace Casino.Tycoon
             if (tonight)
             {
                 k.S = Sub.Palette;
-                float y = -(Height + Badge) / 2;
-                k.Box(new Vector3(0, y, 0), new Vector3(BadgeWidth, Badge, Depth), Pal.Gold);
-                k.Box(new Vector3(0, y, -Depth / 2), new Vector3(BadgeWidth - Rim, Badge - Rim, Rim), Pal.RedDark);
+                float y = -(Height + BadgeHeight) / 2;
+                k.Box(new Vector3(0, y, 0), new Vector3(BadgeWidth, BadgeHeight, Depth), Pal.Gold);
+                k.Box(new Vector3(0, y, -Depth / 2), new Vector3(BadgeWidth - 2 * Rim, BadgeHeight - 2 * Rim, Rim), Pal.RedDark);
                 Shapes.Letters(k, "TONIGHT", new Vector3(0, y, -Depth), BadgeWidth - 2 * Gap, SmallDigit, 0, Pal.Cream);
             }
             return k;

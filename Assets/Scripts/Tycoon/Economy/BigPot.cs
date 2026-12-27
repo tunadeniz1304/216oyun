@@ -8,8 +8,8 @@ namespace Casino.Tycoon
         public const int MinNights = 12, MaxNights = 15, Earliest = 25, Latest = 50;
         public const float Share = .1f, Demand = 1.25f;
         public const int Headline = 110, News = 60, DevAmount = 18000;
-        public const float Width = 2.6f, Height = .64f, Badge = .24f, Gap = .06f, Digit = .32f;
-        public const float Depth = .1f, Rim = .04f, BadgeWidth = 1.16f, SmallDigit = .12f;
+        public const float Width = 2.6f, Height = .64f, BadgeHeight = .28f, Gap = .06f, Digit = .32f;
+        public const float Under = 1.6f, Depth = .1f, Rim = .04f, BadgeWidth = 1.16f, SmallDigit = .12f;
         public const float DollarHeight = .68f, DollarStroke = .05f, CommaStroke = .07f;
     }
 
