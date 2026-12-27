@@ -59,17 +59,19 @@ Isı olaysız gecede 3 düşüyor, bir de Komiser Haydar gelirse ödeyerek düş
 Dengeli bot şehrin bir numarası olduğunda ortanca 49. gecede. Panelde "Every goal is done." yazıyor ve geriye 11 gece kalıyor. 60'tan sonraki sınırsız devamda da yeni hedef yok.
 
 **Öneri:** Kumarhaneye üç dört hedef: üç balina ağırla, birinciliği 7 gece koru, bütün odaları aç.
-**Yer:** `Economy/Goals.cs`.
+**Yer:** `Economy/Goals.cs`. **Yapıldı (#543):** bu üç hedef var.
 
 ### 7. Para birikiyor, harcanacak yer yok (M)
 Kumarhanede gecede yaklaşık $10.600 kâr kalıyor. En pahalı masa $3.000, en pahalı oda $6.000. Dengeli botun oyun sonundaki ortanca kasası $128.584.
 
 **Öneri:** Bir iki büyük alım: salonu genişletme, ünlü şarkıcı gecesi, rakibi satın alma.
+**Bir kısmı yapıldı (#650):** gala ve ünlü gecesi var. Kasa yine de birikiyor ([DENGE](DENGE.md)).
 
 ### 8. Kumarhanenin kendi masa oyunu yok (L, önce karar)
 3. mekânda yeni gelen tek oyun video poker. Sahne, sanatçılar ve balina güzel ama masalar 2. mekândakilerle aynı.
 
 **Öneri:** Poker masası. Şekli eski 7 Gece modunda var, kuralı yazılmalı. DECISIONS oyun sayısını 9 diye yazdığı için ekip karar vermeli.
+**Yapıldı (#611, #651):** poker masası 3. mekânda açılıyor, oyun sayısı 10 oldu.
 
 ## Kaybetmek ve tekrar
 

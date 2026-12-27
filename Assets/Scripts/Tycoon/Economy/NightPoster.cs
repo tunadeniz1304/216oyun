@@ -9,7 +9,7 @@ namespace Casino.Tycoon
 
     public static class PosterNumbers
     {
-        public const float Pull = 1.5f, Half = .5f, Quarter = .25f;
+        public const float Pull = 1.5f, Quarter = .25f; // Quarter: aynı afiş ikinci gece bu kadar çeker (#743)
         public static readonly (Mod mod, string tag, float value)[][] Effects =
         {
             Array.Empty<(Mod, string, float)>(),
@@ -54,7 +54,7 @@ namespace Casino.Tycoon
         }
 
         public float Strength(Poster p) => p == Poster.None || p != Data.last || Data.streak == 0 ? 1 :
-            Data.streak == 1 ? PosterNumbers.Half : 0;
+            Data.streak == 1 ? PosterNumbers.Quarter : 0;
 
         // Aynı satır hem karttaki yazıya hem hesaba gider.
         float Value(Poster p, Mod mod, float full)
@@ -130,13 +130,13 @@ namespace Casino.Tycoon
                     var text = TycoonHud.Box("rig-text poster-body", card);
                     var head = TycoonHud.Box("poster-head", text);
                     head.Add(Hud.Text(Names[(int)p], "rig-name"));
-                    if (Strength(p) == PosterNumbers.Half && !blocked)
+                    if (Strength(p) == PosterNumbers.Quarter && !blocked)
                     {
                         var badge = TycoonHud.Box("poster-badge", head);
                         var ico = new Icon(Ico.Bang, 16);
                         ico.style.marginRight = 4;
                         badge.Add(ico);
-                        badge.Add(Hud.Text("Half effect", "poster-badge-text"));
+                        badge.Add(Hud.Text("Weaker tonight", "poster-badge-text"));
                     }
                     if (why == "Needs a night off")
                     {
@@ -202,7 +202,7 @@ namespace Casino.Tycoon
                 var p = Data.tonight != Poster.None ? Data.tonight : Poster.Neighbours;
                 Data.last = p;
                 Data.streak = 1;
-                Hud.I.Toast(Names[(int)p] + ": half effect");
+                Hud.I.Toast(Names[(int)p] + ": weaker tonight");
             });
             m.Button("Poster night off", () =>
             {

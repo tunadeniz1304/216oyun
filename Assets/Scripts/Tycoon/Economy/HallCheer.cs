@@ -106,7 +106,8 @@ namespace Casino.Tycoon
             next = now + RestHall;
             seen.Add((a.Pos2, now + RestHere));
 
-            WinSpark.Show(Top(a.seat), a.seat.spec.kind == SeatKind.Slot ? .7f : 1);
+            WinSpark.Show(Top(a.seat));
+            WinGlow.Show(a.seat);
             (Winner, Watching) = (a, Watchers(a, item));
             Noticed++;
             for (int i = 0; i < Watching.Count; i++)

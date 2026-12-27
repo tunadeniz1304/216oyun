@@ -229,6 +229,8 @@ namespace Casino.Tycoon
                 frames.Add(Hud.Btn(null, n.ToString(), () => { Settings.Frames = n; DrawSettings(); }, null, "short " + Choice(Settings.Frames == n)));
             OnOff(p, "Fewer flashes", Settings.FewerFlashes, on => Settings.FewerFlashes = on);
             OnOff(p, "Fewer effects", Effects.Fewer, on => Effects.Fewer = on);
+            OnOff(p, "Less rain", Settings.LessRain, on => Settings.LessRain = on);
+            OnOff(p, "Boat sway", Settings.BoatSway, on => Settings.BoatSway = on);
         }
 
         void PlayTab(VisualElement p)

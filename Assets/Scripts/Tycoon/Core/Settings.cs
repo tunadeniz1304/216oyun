@@ -16,7 +16,7 @@ namespace Casino.Tycoon
         static readonly Vector2Int[] Usual = { new(1280, 720), new(1600, 900), new(1920, 1080), new(2560, 1440), new(3840, 2160) };
 
         const string VolumeKey = "settings.volume", MutedKey = "settings.muted", WidthKey = "settings.window.w", HeightKey = "settings.window.h", TextKey = "settings.text",
-            PartKey = "settings.volume.", AwayKey = "settings.away", CalmKey = "settings.calm", FrameKey = "settings.frames", ByHandKey = "settings.byhand";
+            PartKey = "settings.volume.", AwayKey = "settings.away", CalmKey = "settings.calm", FrameKey = "settings.frames", ByHandKey = "settings.byhand", RainKey = "settings.rain", SwayKey = "settings.sway";
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         public static void Load()
@@ -27,6 +27,8 @@ namespace Casino.Tycoon
             foreach (var p in Parts) Sfx.SetLevel(p, PlayerPrefs.GetInt(PartKey + p, Loudest) / (float)Loudest);
             quietAway = PlayerPrefs.GetInt(AwayKey, 0) == 1;
             fewerFlashes = PlayerPrefs.GetInt(CalmKey, 0) == 1;
+            lessRain = PlayerPrefs.GetInt(RainKey, 0) == 1;
+            boatSway = PlayerPrefs.GetInt(SwayKey, 1) == 1;
             byHand = PlayerPrefs.GetInt(ByHandKey, 0) == 1;
             frames = Allowed(PlayerPrefs.GetInt(FrameKey, UsualFrames));
             LimitFrames();
@@ -114,6 +116,22 @@ namespace Casino.Tycoon
         {
             get => fewerFlashes;
             set { fewerFlashes = value; PlayerPrefs.SetInt(CalmKey, value ? 1 : 0); }
+        }
+
+        static bool lessRain;
+        /// Yağmur çizgileri dörtte bire iner, yağmur sesi kapanır.
+        public static bool LessRain
+        {
+            get => lessRain;
+            set { lessRain = value; PlayerPrefs.SetInt(RainKey, value ? 1 : 0); }
+        }
+
+        static bool boatSway = true;
+        /// Nehir gemisi hafifçe sallanır (#838). Kapalıyken gemi dümdüz gider.
+        public static bool BoatSway
+        {
+            get => boatSway;
+            set { boatSway = value; PlayerPrefs.SetInt(SwayKey, value ? 1 : 0); }
         }
 
         public static readonly int[] FrameChoices = { 30, 60, 120 };
