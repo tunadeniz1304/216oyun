@@ -87,10 +87,10 @@ namespace Casino.Tests
 
         [Test] public void Only_rows_with_money_are_drawn()
         {
-            CollectionAssert.AreEqual(new[] { "By day", "Items", "-$400", "Sold", "+$200" }, Drawn(Day(("Sofa", -400), ("Hi-Lo table", 200))));
+            CollectionAssert.AreEqual(new[] { "By day", "-$200", "+", "Items", "-$400", "Sold", "+$200" }, Drawn(Day(("Sofa", -400), ("Hi-Lo table", 200))));
             CollectionAssert.IsEmpty(Drawn(Day()));
             CollectionAssert.IsEmpty(Drawn(Day(("Dev menu", 400), ("Job ad", -400))), "birbirini götüren satır yazılmaz");
-            CollectionAssert.AreEqual(new[] { "By day", "Items", "-$400", "Sold", "+$400" }, Drawn(Day(("Sofa", -400), ("Hi-Lo table", 400))), "alış ve satış eşitse ikisi de görünür");
+            CollectionAssert.AreEqual(new[] { "By day", "–", "+", "Items", "-$400", "Sold", "+$400" }, Drawn(Day(("Sofa", -400), ("Hi-Lo table", 400))), "alış ve satış eşitse ikisi de görünür");
         }
 
         // ---------- oyunun kendisi ----------
