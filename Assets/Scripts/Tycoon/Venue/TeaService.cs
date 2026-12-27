@@ -52,6 +52,15 @@ namespace Casino.Tycoon
         public int VisitsTonight => visitsTonight;
         public bool HasKeeper => keeper != null && keeper;
         public PersonBody Keeper => keeper;
+        /// Çaycının personel listesindeki durumu: çay verirken ya da tepsiyi doldururken Busy, yoksa Idle. Gece değilse null.
+        public StaffFloor.Doing? KeeperDoing => !HasKeeper || G.Phase != Phase.Night ? null : refilling || activeVisit is { arrived: true } || serveAnim > 0 ? StaffFloor.Doing.Busy : StaffFloor.Doing.Idle;
+        /// Çaycının görünüşü; listedeki resmi de budur.
+        public static Look KeeperLook() => new()
+        {
+            role = Role.Bartender, skin = Pal.Skin2, hair = Pal.Hair2, style = Hair.Short,
+            top = Pal.Charcoal, bottom = Pal.Charcoal, accent = Pal.White, shoe = Pal.Black,
+            sleeves = true, mustache = true, gear = Gear.Apron, build = Build.Normal
+        };
         public bool GuestAtCounter => activeVisit != null && activeVisit.agent && activeVisit.arrived;
         public bool ServedCupVisible => servedCup && servedCup.activeSelf;
         public Vector3 KeeperLocalPos => keeper ? keeper.transform.localPosition : Vector3.zero;
@@ -486,13 +495,7 @@ namespace Casino.Tycoon
                     go.transform.localRotation = Quaternion.Euler(0, 180, 0);
                     go.transform.localScale = Vector3.one * World.I.data.people.height;
                     keeper = go.AddComponent<PersonBody>();
-                    var look = new Look
-                    {
-                        role = Role.Bartender, skin = Pal.Skin2, hair = Pal.Hair2, style = Hair.Short,
-                        top = Pal.Charcoal, bottom = Pal.Charcoal, accent = Pal.White, shoe = Pal.Black,
-                        sleeves = true, mustache = true, gear = Gear.Apron, build = Build.Normal
-                    };
-                    keeper.Init(look);
+                    keeper.Init(KeeperLook());
                     keeper.act = Act.Tend;
                     keeper.PoseAt(0);
                 }

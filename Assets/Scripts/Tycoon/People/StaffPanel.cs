@@ -48,6 +48,8 @@ namespace Casino.Tycoon
             Hook(S);
         }
 
+        /// Team sekmesini açar (galeri ve F1).
+        public void OpenTeam() => Open(false);
         void Open(bool hire)
         {
             hiring = hire;
@@ -179,6 +181,7 @@ namespace Casino.Tycoon
             if (S.All.Count == 0) list.Add(Hud.Text("Nobody works here yet.", "staff-empty"));
 
             foreach (var w in InOrder(S.All)) Row(list.contentContainer, w);
+            KeeperRow(list.contentContainer);
             return list;
         }
 
@@ -295,6 +298,30 @@ namespace Casino.Tycoon
         public static string TitleOf(Worker w) => w.apprentice ? "Dealer, apprentice"
             : w.Role == Role.Singer ? $"{StaffTuning.Title(w.Role)}, {StaffTuning.Title(w).ToLowerInvariant()}" : StaffTuning.Title(w);
 
+        /// Gece çalışanın ne yaptığını gösteren rozet (#783): pencere açıkken yarım saniyede bir yenilenir. Gündüz görünmez.
+        static void Doing(VisualElement parent, Func<StaffFloor.Doing?> ask)
+        {
+            var badge = Hud.Text("", "staff-doing"); parent.Add(badge);
+            void Show()
+            {
+                var now = ask(); badge.style.display = now == null ? DisplayStyle.None : DisplayStyle.Flex;
+                if (now is not { } d) return;
+                badge.text = d.ToString(); badge.EnableInClassList("busy", d == StaffFloor.Doing.Busy); badge.EnableInClassList("active", d == StaffFloor.Doing.Active);
+            }
+            Show(); badge.schedule.Execute(Show).Every(500);
+        }
+
+        /// Çay ocağıyla gelen çaycı: maaşı, puanı yoktur, atanmaz ve kovulmaz; yalnız salonda kimin çalıştığı görünsün.
+        void KeeperRow(VisualElement list)
+        {
+            var tea = G.Find<TeaService>(); if (tea == null || !tea.HasKeeper) return;
+            var row = TycoonHud.Box("staff-row", list);
+            if (testing) TycoonHud.Box("staff-face", row); else TycoonHud.Box("staff-face", row).style.backgroundImage = Portraits.Of("tea keeper", TeaService.KeeperLook);
+            var who = TycoonHud.Box("staff-who", row);
+            who.Add(Hud.Text("Tea keeper", "staff-name")); Doing(who, () => tea.KeeperDoing);
+            row.Add(Hud.Text("Comes with the tea stove. No wage.", "staff-role"));
+        }
+
         void Row(VisualElement list, Worker w)
         {
             var row = TycoonHud.Box("staff-row", list);
@@ -303,6 +330,7 @@ namespace Casino.Tycoon
             var who = TycoonHud.Box("staff-who", row);
             who.Add(Hud.Text(w.name, "staff-name"));
             who.Add(Hud.Text(TitleOf(w), "staff-role"));
+            Doing(who, () => StaffFloor.DoingOf(w));
 
             Ratings(row, who, w);
             row.Add(Hud.Text(Lang.Money(w.wage), "staff-pay"));

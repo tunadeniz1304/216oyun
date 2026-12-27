@@ -136,7 +136,7 @@ namespace Casino
         /// Bakır semaver, tepesinde küçük demliği.
         static void Samovar(MeshKit k, float x, float y, float z)
         {
-            k.Push(V(x, y, z)); k.Lathe(new[] { P(0, 0), P(.062f, 0), P(.066f, .012f), P(.036f, .03f), P(.034f, .05f), P(.074f, .085f), P(.086f, .15f), P(.078f, .215f), P(.05f, .24f), P(.054f, .25f), P(.054f, .262f), P(.03f, .272f), P(0, .272f) }, 22, (i, _) => i is 1 or 9 or 10 ? Pal.Gold : Pal.Copper);
+            k.Push(V(x, y, z), 180); k.Lathe(new[] { P(0, 0), P(.062f, 0), P(.066f, .012f), P(.036f, .03f), P(.034f, .05f), P(.074f, .085f), P(.086f, .15f), P(.078f, .215f), P(.05f, .24f), P(.054f, .25f), P(.054f, .262f), P(.03f, .272f), P(0, .272f) }, 22, (i, _) => i is 1 or 9 or 10 ? Pal.Gold : Pal.Copper);
             for (int e = -1; e <= 1; e += 2) k.Tube(new[] { V(e * .078f, .2f, 0), V(e * .115f, .195f, 0), V(e * .115f, .135f, 0), V(e * .084f, .125f, 0) }, .008f, Pal.WoodBlack, 6);
             k.Rod(V(0, .095f, -.07f), V(0, .088f, -.125f), .01f, Pal.Gold, 7); k.Rod(V(0, .09f, -.118f), V(0, .066f, -.12f), .008f, Pal.Gold, 6); k.Rod(V(-.018f, .112f, -.1f), V(.018f, .112f, -.1f), .006f, Pal.Gold, 6);
             k.Lathe(new[] { P(0, .272f), P(.03f, .272f), P(.042f, .295f), P(.036f, .325f), P(.014f, .338f), P(0, .345f) }, 14, Pal.White); k.Ellipsoid(V(0, .35f, 0), Vector3.one * .009f, Pal.RedDark, 6, 4);
@@ -149,9 +149,9 @@ namespace Casino
             const float w = .34f, d = .27f, t = .022f, rim = .024f; k.Box(V(x, y + .003f, z), V(w - t, .006f, d - t), Pal.SteelDark, .002f);
             for (int e = -1; e <= 1; e += 2) { k.Box(V(x + e * (w - t) / 2, y + rim / 2, z), V(t, rim, d), Pal.Steel, .006f); k.Box(V(x, y + rim / 2, z + e * (d - t) / 2), V(w, rim, t), Pal.Steel, .006f); }
             k.Cylinder(V(x, y + .006f, z), .018f, .003f, Pal.Black, 10, .001f); EmptyTea(k, x - .09f, y + .006f, z + .04f); Saucers(k, x + .08f, y + .006f, z - .04f, 2);
-            float b = z + d / 2 + .03f; k.Cylinder(V(x, y, b), .024f, .018f, Pal.Steel, 12, .004f); k.Tube(new[] { V(x, y, b), V(x, y + .17f, b), V(x, y + .205f, b - .03f), V(x, y + .205f, b - .075f), V(x, y + .175f, b - .1f) }, .011f, Pal.Steel, 8);
+            float b = z - d / 2 - .02f; /* musluk karşı kenarda, ağzı çaycıya bakar */ k.Cylinder(V(x, y, b), .024f, .018f, Pal.Steel, 12, .004f); k.Tube(new[] { V(x, y, b), V(x, y + .17f, b), V(x, y + .205f, b + .03f), V(x, y + .205f, b + .075f), V(x, y + .175f, b + .1f) }, .011f, Pal.Steel, 8);
             for (int e = -1; e <= 1; e += 2) { k.Rod(V(x + e * .055f, y, b), V(x + e * .055f, y + .035f, b), .008f, Pal.Steel, 6); k.Ellipsoid(V(x + e * .055f, y + .042f, b), V(.017f, .01f, .017f), e < 0 ? Pal.Red : Pal.Blue, 8, 6); }
-            float tx = x + .02f; k.Box(V(tx, y + .006f, front + .03f), V(.17f, .012f, .08f), Pal.White, .005f); k.Box(V(tx, y - .1f, front - .009f), V(.17f, .22f, .016f), Pal.White, .006f); foreach (float h in new[] { -.15f, -.175f }) k.Box(V(tx, y + h, front - .0105f), V(.172f, .012f, .016f), Pal.RedDark, .002f);
+            float tx = x + .02f; k.Box(V(tx, y + .006f, front + .017f), V(.17f, .012f, .054f), Pal.White, .005f); k.Box(V(tx, y - .1f, front - .009f), V(.17f, .22f, .016f), Pal.White, .006f); foreach (float h in new[] { -.15f, -.175f }) k.Box(V(tx, y + h, front - .0105f), V(.172f, .012f, .016f), Pal.RedDark, .002f);
         }
 
         /// Raftaki öbek: bakır tepside üç dolu çay.
@@ -195,11 +195,15 @@ namespace Casino
             k.Lathe(new[] { P(0, 0), P(.03f, 0), P(.04f, .035f), P(.036f, .036f), P(0, .028f) }.Shift(tx, top + .008f, tz, k), 12, Pal.Copper); EndShift(k); for (int i = 0; i < 4; i++) k.Box(V(tx + Sin(i * 1.6f) * .016f, top + .043f + i % 2 * .008f, tz + Cos(i * 1.6f) * .016f), V(.017f, .015f, .017f), Pal.White, .002f);
             if (room)
             {
-                Samovar(k, ox + .36f, top, zf + .13f); k.Box(V(ox + .335f, top + .005f, zf - .16f), V(.2f, .01f, .16f), Pal.Teal, .004f); for (int i = 0; i < 5; i++) EmptyTea(k, ox + .335f + (i % 3 - 1) * .06f + i / 3 * .03f, top + .01f, zf - .19f + i / 3 * .062f, true);
-                Sink(k, L / 2 - .2f, top, zf - .03f, zf - .26f);
+                Samovar(k, ox + .36f, top, zf + .1f); k.Box(V(ox + .335f, top + .005f, zf - .16f), V(.2f, .01f, .16f), Pal.Teal, .004f); for (int i = 0; i < 5; i++) EmptyTea(k, ox + .335f + (i % 3 - 1) * .06f + i / 3 * .03f, top + .01f, zf - .19f + i / 3 * .062f, true);
+                Sink(k, L / 2 - .2f, top, zf + .01f, zf - .26f);
             }
             // arka raf: iki yanda dikme, rafların altında, tepeden bakınca da seçilen çinko destek; üstünde dolu çay, kutu, tabak ve çaydanlık öbekleri, iki rafta ayrı sırayla
             float zb = .5f; k.Box(V(0, .95f, zb), V(L, 1.9f, .06f), s.B, .012f); var frame = s.B == Pal.WoodDark ? Pal.WoodMid : Pal.WoodDark;
+            // panonun arka yüzü (#783): çerçeve, orta kuşak ve dik lambri
+            float back = zb + .034f; foreach (float y in new[] { .06f, .8f, 1.86f }) k.Box(V(0, y, back), V(L - .01f, y < .1f ? .11f : .07f, .026f), frame, .005f);
+            for (int e = -1; e <= 1; e += 2) k.Box(V(e * (L / 2 - .04f), .95f, back), V(.07f, 1.86f, .026f), frame, .005f);
+            int boards = Max(4, RoundToInt((L - .14f) / .16f)); for (int i = 0; i < boards; i++) k.Box(V(-(L - .14f) / 2 + (i + .5f) * (L - .14f) / boards, .95f, back - .008f), V((L - .14f) / boards - .014f, 1.8f, .014f), i % 2 == 0 ? s.B : Pal.WoodMid, .003f);
             for (int e = -1; e <= 1; e += 2) k.Box(V(e * (L / 2 - .02f), 1.27f, zb - .08f), V(.04f, .82f, .11f), frame, .008f); // dar: yandan bakınca ilk öbeği örtmesin
             for (int r = 0; r < 2; r++)
             {
@@ -233,7 +237,7 @@ namespace Casino
             k.Lathe(new[] { P(0, .13f), P(.2f, .13f), P(.215f, .16f), P(.2f, .2f), P(.2f, .5f), P(.215f, .53f), P(.2f, .57f), P(.19f, .84f), P(.225f, .86f), P(.225f, .89f), P(0, .895f) }, 26, (i, _) => i is 1 or 2 or 4 or 5 or 7 or 8 ? Pal.Iron : s.A, 1, 1, 40);
             k.Box(V(0, .36f, -.2f), V(.17f, .17f, .03f), Pal.Iron, .01f); var old = k.S; k.S = Sub.Glow; for (int i = 0; i < 3; i++) k.Box(V(0, .315f + i * .045f, -.217f), V(.11f, .02f, .008f), Pal.GlowRed, .003f); k.S = old; k.Ellipsoid(V(.07f, .43f, -.222f), Vector3.one * .014f, Pal.Gold, 8, 6);
             k.Rod(V(0, .88f, .02f), V(0, 2.35f, .02f), .058f, Pal.Iron, 14); k.Rod(V(0, 2.33f, .0f), V(0, 2.33f, .42f), .058f, Pal.Iron, 14); k.Cylinder(V(0, 1.5f, .02f), .064f, .04f, Pal.Zinc, 14); for (int e = -1; e <= 1; e += 2) k.Cylinder(V(0, 1.1f + e * .06f, .02f), .062f, .02f, Pal.Zinc, 14);
-            k.Push(V(.04f, .895f, -.03f), 0, .8f); k.Lathe(new[] { P(0, 0), P(.1f, 0), P(.11f, .02f), P(.1f, .09f), P(.06f, .13f), P(0, .14f) }, 16, Pal.Blue); k.Tube(new[] { V(.09f, .04f, 0), V(.15f, .08f, 0), V(.17f, .13f, 0) }, .015f, Pal.Blue, 6); k.Tube(new[] { V(-.07f, .12f, 0), V(0, .22f, 0), V(.07f, .12f, 0) }, .01f, Pal.Black, 6); k.Pop();
+            k.Push(V(.04f, .895f, -.14f), 0, .8f); /* borunun önünde: değmez (#783) */ k.Lathe(new[] { P(0, 0), P(.1f, 0), P(.11f, .02f), P(.1f, .09f), P(.06f, .13f), P(0, .14f) }, 16, Pal.Blue); k.Tube(new[] { V(.09f, .04f, 0), V(.15f, .08f, 0), V(.17f, .13f, 0) }, .015f, Pal.Blue, 6); k.Tube(new[] { V(-.07f, .12f, 0), V(0, .22f, 0), V(.07f, .12f, 0) }, .01f, Pal.Black, 6); k.Pop();
             s.Light(V(0, .5f, -.5f), Pal.GlowRed, 1.7f, .7f); s.Foot(.62f, .72f, 0, .05f); s.o.nav = new() { new Rect(-.31f, -.34f, .62f, .75f) }; s.o.height = 2.4f;
         }
 

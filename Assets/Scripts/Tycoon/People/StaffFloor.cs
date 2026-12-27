@@ -72,6 +72,25 @@ namespace Casino.Tycoon
             return s != null && a && Employed(s, a) && Busy(a);
         }
 
+        /// Personel listesindeki durum (#783). Idle: işi ya da müşterisi yok. Active: yerinde çalışıyor. Busy: gönderildiği işte ya da siparişte.
+        public enum Doing { Idle, Active, Busy }
+
+        /// Çalışanın şu anki durumu. Gece değilse ya da salonda bedeni yoksa null.
+        public static Doing? DoingOf(Worker w)
+        {
+            if (w == null || !C || Game.I == null || Game.I.Phase != Phase.Night) return null;
+            var a = C.all.Find(x => x && x.worker == w && !x.wantsOut);
+            if (!a) return null;
+            if (IsBusy(a)) return Doing.Busy;
+            switch (w.Role)
+            {
+                case Role.Dealer: return a.Using && a.seat != null && a.seat.item.seats.Exists(s => !s.IsStaff && s.user) ? Doing.Active : Doing.Idle;
+                case Role.Bartender: case Role.Cashier: case Role.Singer: return a.Using ? Doing.Active : Doing.Idle;
+                case Role.Waiter: case Role.Technician: return Doing.Idle; // sipariş ya da arıza bekler
+                default: return Doing.Active;
+            }
+        }
+
         public static bool IsServingDrink(Agent a) => S != null && a && Employed(S, a) && HasDrink(a);
         public static int ActiveDrinkOrders => drinks.Count;
 

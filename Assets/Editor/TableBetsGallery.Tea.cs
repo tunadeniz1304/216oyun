@@ -68,6 +68,29 @@ namespace Casino.EditorTools
             Root.style.display = UnityEngine.UIElements.DisplayStyle.Flex;
         }
 
+        /// Çay ocağının iki yüzü, soba ve personel listesi (#783). Resimler Builds/tea/look_*.png ve Builds/tea_staff.png.
+        [MenuItem("Casino/Çay Ocağı Modeli")]
+        public static void TeaCounter() => PlayGallery.Run("CAYOCAGI", TeaCounterShots);
+
+        static IEnumerator TeaCounterShots()
+        {
+            GameRunner.I.StartNew(); yield return 5; G.MoveIn(VenueDefs.Of(1).Make(), 1500); yield return 2;
+            IntroStage.I.End(); G.Find<FirstNight>().Again(false); G.Find<Renovation>().DoAll(); BuildController.I.Select(null); yield return 20;
+            System.IO.Directory.CreateDirectory("Builds/tea");
+            PlacedItem Find(string type) => World.I.items.Values.First(p => p.data.type == type);
+            var tea = Find("tea").transform; var soba = Find("soba").transform;
+            TeaClose("tea/look_front", tea.TransformPoint(new Vector3(0, .95f, -.2f)), tea.TransformVector(new Vector3(.9f, 1.1f, -2.1f)));
+            TeaClose("tea/look_taps", tea.TransformPoint(new Vector3(.1f, .95f, -.2f)), tea.TransformVector(new Vector3(1.3f, 1.2f, .25f)));
+            foreach (var w in Object.FindObjectsByType<RoomView>(FindObjectsSortMode.None)) w.gameObject.SetActive(false); // duvar arkayı kapatmasın
+            TeaClose("tea/look_back", tea.TransformPoint(new Vector3(0, .95f, .5f)), tea.TransformVector(new Vector3(1f, .9f, 2.6f)));
+            TeaClose("tea/look_soba", soba.TransformPoint(new Vector3(0, .95f, 0)), soba.TransformVector(new Vector3(1.1f, .7f, -.9f)));
+            foreach (var w in Object.FindObjectsByType<RoomView>(FindObjectsInactive.Include, FindObjectsSortMode.None)) w.gameObject.SetActive(true);
+            if (!World.I.items.Values.Any(p => p.data.type == "hilo")) World.I.Add(Catalog.Get("hilo").NewData());
+            var staff = G.Find<Staff>(); staff.ForceHire(Role.Guard); staff.ForceHire(Role.Waiter); staff.Assign(staff.All[0], Find("hilo").data.id); StaffFloor.Sync(true); yield return 5;
+            Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed()); yield return 60; G.Find<Casino.Tycoon.TeaService>().ForceServe();
+            G.Find<StaffPanel>().OpenTeam(); yield return 40; PlayGallery.Shot("tea_staff"); yield return 5;
+        }
+
         static void TeaClose(string name, Vector3 look, Vector3 from)
         {
             const int w = 560, h = 460; var cam = new GameObject("TeaCamera").AddComponent<Camera>(); cam.CopyFrom(Camera.main);
