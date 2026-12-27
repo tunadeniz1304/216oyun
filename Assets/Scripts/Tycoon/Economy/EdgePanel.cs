@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -55,6 +56,7 @@ namespace Casino.Tycoon
             }
             int tier = G.Venue?.tier ?? 1; bool vip = VipRoom.Holds(d); var say = Hud.Text(Say(d, tier, vip), "edge-say"); float edge = HouseEdge.Edge(d); Explain(say, Percent(HouseEdge.Felt(d.type, edge)) != Percent(edge)); box.Add(say); if (WhoLikes(d.type, tier, vip) is { } who) box.Add(Hud.Text(who, "edge-say"));
             History(box, d.id);
+            for (var e = box.parent; e != null; e = e.parent) if (e.ClassListContains("he-item")) { ItemCard.Compact(box); break; } // kartta yerinde yeniden çizildi (#830)
         }
 
         static string Signed(int take) => (take > 0 ? "+" : "") + Lang.Money(take);
@@ -88,6 +90,78 @@ namespace Casino.Tycoon
             Row("Tonight", () => Signed(t.take)); Row("Players", () => t.open ? $"{t.players.Count} / {t.seats}" : G.OutOfUse(item ? item.data : null) ?? "Closed"); Row("House keeps", () => Percent(t.edge)); if (Percent(t.Felt) != Percent(t.edge)) Row("Guests feel", () => Percent(t.Felt), true);
             History(card, t.id);
             card.schedule.Execute(() => { foreach (var (l, f) in live) l.text = f(); }).Every(200); return true;
+        }
+    }
+
+    /// Eşya kartı (#830): uzun cümle karta kısa yazılır, tamamı üstüne gelince okunur; döndür, kopyala ve sat altta üç simgedir.
+    public static class ItemCard
+    {
+        static readonly string[] Wordy = { "edge-say", "vs-adds", "vs-cost", "vs-trouble", "tw-panel" };
+        static readonly Regex House = new(@"^House keeps (\S+?%)(?:, guests feel (\S+?%))?\. (.+?)(, but it earns nothing)?\.$");
+        /// Cümlenin karttaki kısa hâli. Kısaltması olmayan yazı aynen kalır.
+        public static string Brief(string full)
+        {
+            if (House.Match(full) is { Success: true } m)
+            {
+                string who = m.Groups[3].Value, say = who == "Everyone is fine with this" ? "all fine" : who == "Too much for everyone" ? "too much for all" : "some object";
+                return $"Keeps {m.Groups[1].Value}{(m.Groups[2].Success ? ", feels " + m.Groups[2].Value : "")} · {say}{(m.Groups[4].Success ? " · earns nothing" : "")}";
+            }
+            foreach (var (start, brief, rest) in new[]
+            {
+                ("Guests who like this: ", "Likes: ", true), ("Close to this table: ", "Near: ", true), ("Running cost: ", "Costs ", true),
+                ("Guests cannot reach ", "Unreachable", false), ("No water: ", "No water", false), ("No power: ", "No power", false),
+                ("Comfort is at its limit", "Comfort at limit", false), ("Robbers who get away", "Less lost to robbers", false),
+                ("VIP table: ", "Rich guests only", false), ("A whale sits here", "Whale seat", false),
+                ("Guests never come in here", "Guests never come here", false), ("Protects only what it sees", "Covers what it sees", false),
+                ("Guests at tables close to it", "Cheers nearby tables", false), ("No table is close enough", "No table in reach", false)
+            })
+                if (full.StartsWith(start)) return rest ? brief + full.Substring(start.Length).TrimEnd('.') : brief;
+            var near = Regex.Match(full, @"^Guests at (\d+ tables?) close to it ");
+            return near.Success ? $"Cheers {near.Groups[1].Value}" : full;
+        }
+        public static void Compact(VisualElement panel) => panel.Query<Label>().ForEach(l =>
+        {
+            if (!System.Array.Exists(Wordy, l.ClassListContains)) return;
+            string full = l.text, brief = Brief(full);
+            if (brief == full) return;
+            l.userData = full; l.tooltip = string.IsNullOrEmpty(l.tooltip) ? full : full + "\n" + l.tooltip; l.text = brief; l.pickingMode = PickingMode.Position;
+        });
+        /// Kısaltılmış yazının tamamı.
+        public static string Full(Label l) => l.userData as string ?? l.text;
+
+        /// Satınca kasaya dönen: eşya ve üstünde asılı olanlar (BuildController.Sell ile aynı).
+        static int Total(ItemData d) => Costs.SalePrice(d) + (d.id == 0 ? 0 : World.I.data.items.Where(i => i.host == d.id && Catalog.Get(i.type).wall && !Trophies.Is(i.type)).Sum(Costs.SalePrice));
+
+        /// Alttaki üç simge. Yapılamayan soluk durur, nedeni üstüne gelince yazar; basınca eski bildirimi çıkar.
+        public static void Actions(VisualElement row, ItemData d)
+        {
+            var b = BuildController.I; row.Clear();
+            bool placing = b.mode == BuildController.Mode.Place, turns = FixedSize.Turns(Catalog.Get(d.type)), trophy = Trophies.Is(d.type);
+            var turn = Hud.Btn(Ico.Right, null, () => { if (turns) b.Rotate(1); }, turns ? "Turn (E). Q turns it back." : "This one does not turn", "he-act turn");
+            turn.EnableInClassList("off", !turns);
+            var copy = Hud.Btn(Ico.Copy, null, () => b.Duplicate(), trophy ? Trophies.Only : "Copy (Ctrl+D)", "he-act copy");
+            copy.EnableInClassList("off", trophy || b.mode != BuildController.Mode.Idle);
+            string why = trophy ? Trophies.Stays : TableWarnings.WhyNotDelete(d, World.I.data), price = Lang.Money(Total(d));
+            VisualElement sell = null;
+            sell = Hud.Btn(Ico.Trash, placing ? "Sell" : price, () => PressSell(sell), placing ? "Place it first" : why ?? "Sell: press twice. Ctrl+Z undoes.", "he-act sell");
+            sell.userData = placing ? null : price;
+            sell.EnableInClassList("off", placing || why != null);
+            row.Add(turn); row.Add(copy); row.Add(sell);
+        }
+        /// İlk basış sorar, ikincisi satar: kural BuildController.Delete'indir.
+        public static void PressSell(VisualElement sell)
+        {
+            if (sell.userData == null) return;
+            BuildController.I.Delete();
+            Ask(sell);
+        }
+        /// Soru açıkken düğme bunu yazar; başka tıklama ya da tuş soruyu kaldırınca eski hâline döner.
+        public static void Ask(VisualElement sell)
+        {
+            if (sell?.userData is not string price) return;
+            bool ask = BuildController.I.SellAsked;
+            sell.EnableInClassList("ask", ask);
+            sell.Q<Label>().text = ask ? "Sure? " + price : price;
         }
     }
 }

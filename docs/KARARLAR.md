@@ -362,6 +362,16 @@ Sayılar ve seçimler öneridir.
 - Ödeme birikimden çıkar. Hiç kimse oynamazsa ikramiye ertesi geceye kalır.
 - Her şey kendiliğinden olur. 6.3 Jackpot olayı ayrı kalır.
 
+## Eşya kartı ve hedef pinleri (#830)
+Görünüm seçimleri öneridir.
+- Öneri: House Edge'de eşya kartı çuha çerçeve ve altın kenar, içi fildişi: paneldeki eski bölümlerin koyu yazıları okunur kalır.
+- Öneri: uzun cümle kartta birkaç sözcüktür, tamamı üstüne gelince çıkar (oyunun ipucu kutusu).
+- Öneri: döndür tek düğmedir ve sağa çevirir; sola Q ya da eşyanın üstündeki oklar. Yapılamayan düğme soluk durur, nedeni üstüne gelince yazar.
+- Sat düğmesi bedeli yazar; ilk basış sorar, ikincisi satar (#731'deki kural).
+- Eşyanın üstündeki düğmeler (taşı, oklar) olduğu gibi kaldı.
+- Eşya seçiliyken hedef kutusu üç pine iner: tik (günlük istek ve hedefler), yıldız (itibar), para (kasa ve alma düğmesi). Üstüne gelince açılır, tıklanınca açık kalır. Son mekânda yalnız tik kalır.
+- Denemek için F1 gerekmez: gündüz bir eşyaya tıklamak yeter.
+
 ## Kendi müziğimiz (#846)
 Sayılar öneridir.
 - Her mekânın klasörü `Assets/Resources/Audio/Music` altındadır: `BackRoom`, `Nightclub`, `Casino`. Şarkıları Tuna seçer, kod değişmeden çalar. Boş klasörde müzik yoktur.

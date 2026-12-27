@@ -300,3 +300,13 @@
 .he-tray .unity-base-slider__dragger { border-width: 0; border-radius: 6px; background-color: var(--ivory-soft); }
 .card-tip.he-peek { background-color: var(--baize-deep); border-color: var(--edge); }
 .he-peek .card-tip-text { color: var(--ivory); }
+
+/* House Edge eşya kartı (#830): çuha çerçeve, fildişi iç, altta üç simge */
+.side.he-item { padding: 8px; background-color: var(--baize); border-color: var(--edge); }
+.side.he-item .side-scroll { background-color: var(--ivory); border-radius: var(--radius); }
+.side.he-item .unity-scroll-view__content-container { padding: 4px 8px 10px 8px; }
+.he-actbar { flex-direction: row; flex-shrink: 0; margin-top: 8px; }
+.btn.he-act { width: 58px; height: 46px; margin: 0 3px; padding: 0 6px; background-color: var(--baize-deep); border-color: var(--edge); border-bottom-color: var(--baize-deep); color: var(--ivory); }
+.btn.he-act:hover { background-color: var(--baize-light); }
+.btn.he-act.sell { flex-grow: 1; }
+.btn.he-act.ask { background-color: var(--oxblood); border-color: var(--ivory); }

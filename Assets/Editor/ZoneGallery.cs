@@ -20,7 +20,7 @@ namespace Casino.EditorTools
         [MenuItem("Casino/Eşyanın Yeri Galerisi")]
         public static void Run() => PlayGallery.Run("YER", Walk);
         static void Shot(string name) => PlayGallery.Shot("zone_" + name);
-        static string Panel => string.Join(" | ", Root.Query<Label>(className: "vs-cost").ToList().Concat(Root.Query<Label>(className: "vs-adds").ToList()).Select(l => l.text));
+        static string Panel => string.Join(" | ", Root.Query<Label>(className: "vs-cost").ToList().Concat(Root.Query<Label>(className: "vs-adds").ToList()).Select(ItemCard.Full));
 
         static ItemData Put(string type, float x, float z, int host = 0, float u = 0)
         {
