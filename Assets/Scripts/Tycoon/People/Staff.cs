@@ -4,6 +4,26 @@ using UnityEngine;
 
 namespace Casino.Tycoon
 {
+    /// Son beş farklı kişi. Kart her gelişinde sıradaki adı anar.
+    [Serializable]
+    public class RememberedName
+    {
+        public string name;
+        public int night;
+
+        public static void Add(List<RememberedName> list, string name, int night)
+        {
+            if (string.IsNullOrEmpty(name)) return;
+            list.RemoveAll(x => x.name == name);
+            list.Add(new RememberedName { name = name, night = night });
+            if (list.Count > 5) list.RemoveAt(0);
+        }
+
+        public static string Pick(List<RememberedName> list, int times) =>
+            list is not { Count: > 0 } || list.Count == 1 && times % 2 == 1
+                ? null : list[list.Count - 1 - times % list.Count].name;
+    }
+
     /// Tek bir çalışan ya da aday.
     [Serializable]
     public class Worker
@@ -50,6 +70,7 @@ namespace Casino.Tycoon
         {
             public int nextId = 1;
             public bool gotApprentice;
+            public List<RememberedName> fired = new();
             public List<Worker> workers = new();
             public List<Candidates> pools = new();
             /// Hasan Amca'nın ayrılırkenki hâli (#593). who boşsa hiç ayrılmadı; eski kayıtta da boştur.
@@ -386,10 +407,18 @@ namespace Casino.Tycoon
             return w;
         }
 
-        public void Fire(Worker w)
+        public void Fire(Worker w) => Remove(w, true);
+
+        internal void RecordFiring(Worker w)
+        {
+            if (w.who != Worker.Hasan) RememberedName.Add(Data.fired ??= new(), w.name, G.Night);
+        }
+
+        internal void Remove(Worker w, bool fired = false)
         {
             if (!Data.workers.Remove(w)) return;
             Remember(w);
+            if (fired) RecordFiring(w);
             // Son krupiye aynı gün kovulup havuz boşaldıysa aynı kişi geri konur: yeni aday üretmeden kilitlenme önlenir.
             if (!w.apprentice && w.hired == G.Night && w.Role == Role.Dealer && Count(Role.Dealer) == 0)
             {
@@ -465,6 +494,13 @@ namespace Casino.Tycoon
         }
 
         // ---------- sadakat ve yetenek ----------
+        public static float Pace(Worker w) => w.Role == Role.Dealer ? 1 : w.loyalty switch
+        {
+            1 or 2 => .9f,
+            5 => 1.05f,
+            _ => 1
+        };
+
         public void AddLoyalty(Worker w, int by)
         {
             int before = w.loyalty;
@@ -545,19 +581,20 @@ namespace Casino.Tycoon
             {
                 var r = w.Role;
                 string why = StaffTuning.Title(r);
+                float pace = Pace(w);
                 switch (r)
                 {
-                    case Role.Waiter: m.Times(Mod.DrinkIncome, 1 + StaffTuning.WaiterDrinks * w.skill, why); break;
-                    case Role.Bartender: m.Times(Mod.DrinkIncome, 1 + StaffTuning.BartenderDrinks * w.skill, why); break;
-                    case Role.Janitor: m.Add(Mod.Comfort, StaffTuning.CleanerComfort + StaffTuning.PerSkill * w.skill, why); break;
-                    case Role.Cashier when AtDesk(w): m.Add(Mod.Comfort, StaffTuning.CashierComfort + StaffTuning.PerSkill * w.skill, why); break;
-                    case Role.Guard: m.Add(Mod.Security, StaffTuning.GuardSecurity + StaffTuning.PerSkill * w.skill, why); break;
-                    case Role.Doorman: m.Add(Mod.Security, StaffTuning.DoormanSecurity + StaffTuning.PerSkill * w.skill, why); break;
+                    case Role.Waiter: m.Times(Mod.DrinkIncome, 1 + StaffTuning.WaiterDrinks * w.skill * pace, why); break;
+                    case Role.Bartender: m.Times(Mod.DrinkIncome, 1 + StaffTuning.BartenderDrinks * w.skill * pace, why); break;
+                    case Role.Janitor: m.Add(Mod.Comfort, (StaffTuning.CleanerComfort + StaffTuning.PerSkill * w.skill) * pace, why); break;
+                    case Role.Cashier when AtDesk(w): m.Add(Mod.Comfort, (StaffTuning.CashierComfort + StaffTuning.PerSkill * w.skill) * pace, why); break;
+                    case Role.Guard: m.Add(Mod.Security, (StaffTuning.GuardSecurity + StaffTuning.PerSkill * w.skill) * pace, why); break;
+                    case Role.Doorman: m.Add(Mod.Security, (StaffTuning.DoormanSecurity + StaffTuning.PerSkill * w.skill) * pace, why); break;
                     case Role.Singer when StageRoom.Ready(w):
-                        m.Add(Mod.Appeal, ShowNumbers.Appeal(w.skill), StaffTuning.Title(w));
-                        m.Times(Mod.Demand, ShowNumbers.Demand(w.skill), StaffTuning.Title(w));
+                        m.Add(Mod.Appeal, ShowNumbers.Appeal(w.skill) * pace, StaffTuning.Title(w));
+                        m.Times(Mod.Demand, 1 + (ShowNumbers.Demand(w.skill) - 1) * pace, StaffTuning.Title(w));
                         break;
-                    case Role.Accountant: m.Times(Mod.Costs, 1 - StaffTuning.AccountantCosts * w.skill, why); break;
+                    case Role.Accountant: m.Times(Mod.Costs, 1 - StaffTuning.AccountantCosts * w.skill * pace, why); break;
                 }
             }
         }

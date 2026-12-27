@@ -27,6 +27,7 @@ namespace Casino.Tests
         {
             var w = staff.ForceHire(Role.Accountant);
             w.skill = skill;
+            w.loyalty = 3; // sadakat indirimi değiştirmesin (#741)
             return w;
         }
 

@@ -61,6 +61,7 @@ namespace Casino.Tycoon
     {
         /// Kavga edenlerin salondaki bedenleri. Kavga kart olursa cevaplanana kadar sürer.
         readonly List<Agent> fighters = new();
+        internal int firstNo, secondNo;
         bool fought; // ısı ve itibar gecede bir kere
 
         public override string Id => "1.2";
@@ -90,6 +91,7 @@ namespace Casino.Tycoon
                 return false;
             }
 
+            (firstNo, secondNo) = (one.no, other.no);
             Agent first = BodyOf(one), second = BodyOf(other);
             Sim.SendAway(one); // kavga ederken oynamasınlar
             Sim.SendAway(other);
@@ -161,6 +163,7 @@ namespace Casino.Tycoon
             foreach (var a in fighters)
                 if (a) a.SendOut();
             fighters.Clear();
+            firstNo = secondNo = 0;
         }
 
         public override void Solved(Live e) => Release();
@@ -184,6 +187,13 @@ namespace Casino.Tycoon
     {
         public override string Id => "1.3";
         public override string Default => "ban";
+        public const string BannedIntro = " One is {banned}, the guest you barred.";
+        string returning;
+        public override string Intro(int times)
+        {
+            returning = RememberedName.Pick(G.Find<Guests>()?.Data.banned, times);
+            return base.Intro(times) + (returning == null ? "" : BannedIntro.Replace("{banned}", returning));
+        }
         public override StatChange[] Effects(string key) => key switch
         {
             "police" => new[] { Change(Stat.Heat, HallTuning.PoliceHeat) },
@@ -199,7 +209,19 @@ namespace Casino.Tycoon
         public override Outcome Choose(string key)
         {
             if (key == "police") G.Add(Stat.Heat, HallTuning.PoliceHeat, "Police visit");
-            else if (key == "ban") G.Add(Stat.Reputation, -HallTuning.BanReputation, "Bad word of mouth");
+            else if (key == "ban")
+            {
+                G.Add(Stat.Reputation, -HallTuning.BanReputation, "Bad word of mouth");
+                if (G.Find<Guests>() is { } guests)
+                {
+                    var fight = owner.Find("1.2") as BrawlEvent;
+                    string first = returning ?? guests.NameOf(fight?.firstNo ?? 0);
+                    int other = fight?.secondNo ?? 0;
+                    string second = guests.NameOf(other);
+                    guests.Ban(first);
+                    guests.Ban(second == first ? guests.NameOf(other + 1) : second);
+                }
+            }
 
             (owner.Find("1.2") as BrawlEvent)?.Release();
             return Outcome.Done;

@@ -139,7 +139,7 @@ namespace Casino.Tests
             var d = Desk();
             desk = g.Value(Mod.Comfort);
             staff.Assign(w, d.id);
-            Assert.AreEqual(desk + StaffTuning.CashierComfort + StaffTuning.PerSkill * w.skill, g.Value(Mod.Comfort), .001f);
+            Assert.AreEqual(desk + (StaffTuning.CashierComfort + StaffTuning.PerSkill * w.skill) * Staff.Pace(w), g.Value(Mod.Comfort), .001f);
         }
 
         [Test] public void The_place_of_a_cashier_is_saved()

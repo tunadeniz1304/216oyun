@@ -185,8 +185,18 @@ namespace Casino.Tycoon
         }
 
         /// Teknisyenin bir tamiri kaç saniye sürer? En usta olana göre.
-        public static float WorkSeconds(Game g) =>
-            Mathf.Lerp(WearNumbers.SlowRepair, WearNumbers.FastRepair, ((g.Find<Staff>()?.Best(Role.Technician) ?? 1) - 1) / (StaffTuning.MaxLevel - 1f));
+        public static float WorkSeconds(Game g)
+        {
+            float best = float.PositiveInfinity;
+            if (g.Find<Staff>() is { } staff)
+                foreach (var w in staff.All)
+                    if (w.Role == Role.Technician)
+                    {
+                        float seconds = Mathf.Lerp(WearNumbers.SlowRepair, WearNumbers.FastRepair, (w.skill - 1) / (StaffTuning.MaxLevel - 1f));
+                        best = Mathf.Min(best, seconds / Staff.Pace(w));
+                    }
+            return float.IsPositiveInfinity(best) ? WearNumbers.SlowRepair : best;
+        }
 
         static readonly List<Vector2> path = new();
         /// Boşta ve oraya yürüyebilen bir teknisyen var mı? Varsa iş bedavadır: maaşı zaten ödeniyor. Ekransız oyunda (test, denge botu) işe alınmış olması yeter.
@@ -227,7 +237,7 @@ namespace Casino.Tycoon
         {
             m.Times(Mod.Breakdown, WearNumbers.Fund[Level].times, "Maintenance fund");
             if (G.Find<Staff>() is not { } staff) return;
-            foreach (var w in staff.All) if (w.Role == Role.Technician) m.Times(Mod.Breakdown, 1 - WearNumbers.TechnicianPerSkill * w.skill, StaffTuning.Title(w.Role));
+            foreach (var w in staff.All) if (w.Role == Role.Technician) m.Times(Mod.Breakdown, 1 - WearNumbers.TechnicianPerSkill * w.skill * Staff.Pace(w), StaffTuning.Title(w.Role));
         }
 
         // ---------- akış ----------
