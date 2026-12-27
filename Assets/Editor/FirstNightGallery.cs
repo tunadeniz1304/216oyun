@@ -363,7 +363,7 @@ namespace Casino.EditorTools
             Check(target.width > 1, $"{when}: gösterilecek yer yok");
             Check(!box.Overlaps(target), $"{when}: cümle gösterdiği yeri örtüyor {box} {target}");
             Check(!tip.Overlaps(new Rect(target.x + 4, target.y + 4, target.width - 8, target.height - 8)), $"{when}: ok gösterdiği yeri örtüyor");
-            Check(box.xMin >= screen.xMin && box.yMin >= screen.yMin && box.xMax <= screen.xMax && box.yMax <= screen.yMax, $"{when}: cümle ekrandan taşıyor {box}");
+            Check(box.xMin >= screen.xMin && box.yMin >= screen.yMin && box.xMax <= screen.xMax && box.yMax <= screen.yMax, $"{when}: cümle ekrandan taşıyor {box} {screen}");
             var l = say.Q<Label>();
             Check(l.MeasureTextSize(l.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x <= l.contentRect.width + 1, $"{when}: cümle kesiliyor");
             Check(Root.Query(className: "fn-say").ToList().Count(e => e.resolvedStyle.display == DisplayStyle.Flex) == 1, $"{when}: birden çok cümle var");
