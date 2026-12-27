@@ -7,6 +7,8 @@
 .fn-ring.area { border-width: 0; }
 
 .fn-note { position: absolute; flex-direction: row; align-items: center; padding: 0 6px 0 0; color: #5B6B7B; }
+/* Kısa not tek satırda sığsın (#896): 280, kilit ve boşluklarla birlikte yazıya yeter. */
+.root .fn-note { width: 280px; }
 .fn-note-text { font-size: 18px; margin: 0 0 0 7px; padding: 0; color: #4A5A6A; }
 .btn.he-chip.fn-later, .btn.he-chip.fn-later:hover { background-color: rgba(0, 0, 0, 0); border-color: var(--edge); opacity: 0.55; }
 .btn.fn-later, .btn.fn-later:hover { translate: 0 0; background-color: #B4C2CB; border-color: #B4C2CB; border-bottom-color: #94A4B0; color: #3C4954; opacity: 1; }
