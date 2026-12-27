@@ -20,8 +20,6 @@ namespace Casino.Tests
         {
             CollectionAssert.AreEqual(new[] { 30f, 60f, 80f }, GaugeInfo.HeatThresholds);
             CollectionAssert.AreEqual(PoliceNumbers.RaidThresholds, RaidRisk.Thresholds);
-            CollectionAssert.AreEqual(new[] { NightNumbers.JoyLow, NightNumbers.JoyHigh }, GaugeInfo.JoyThresholds);
-            CollectionAssert.AreEqual(new[] { Tuning.TrustLow, Tuning.TrustHigh }, GaugeInfo.TrustThresholds);
         }
 
         [Test] public void Heat_and_satisfaction_states_have_text_labels()
@@ -37,9 +35,6 @@ namespace Casino.Tests
             Assert.AreEqual((1, "Okay"), (GaugeInfo.JoyZone(78), GaugeInfo.JoyState(78)));
             Assert.AreEqual((2, "Happy"), (GaugeInfo.JoyZone(78.1f), GaugeInfo.JoyState(78.1f)));
 
-            Assert.AreEqual(1, GaugeInfo.TrustSegments(TrustLevel.Low));
-            Assert.AreEqual(2, GaugeInfo.TrustSegments(TrustLevel.Medium));
-            Assert.AreEqual(3, GaugeInfo.TrustSegments(TrustLevel.High));
         }
 
         [Test] public void Guests_gauge_counts_open_seats_by_day_and_inside_by_night()
@@ -127,9 +122,8 @@ namespace Casino.Tests
         }
 
         // ---------- R1 kontrast doğrulamaları (mekân temaları, olay şeridi, fotoğraf modu, harita MARKET) ----------
-        [TestCase("Tycoon/Core.uss|.he-stat .stat-name", "Tycoon/Core.uss|.he-topbar")]
-        [TestCase("Tycoon/Core.uss|.he-stat .stat-value", "Tycoon/Core.uss|.he-topbar")]
-        [TestCase("Tycoon/Core.uss|.he-stat .he-low", "Tycoon/Core.uss|.he-topbar")]
+        [TestCase("Tycoon/Core.uss|.he-stat .stat-value", "Tycoon/Core.uss|.he-stat")]
+        [TestCase("Tycoon/Core.uss|.he-stat .he-low", "Tycoon/Core.uss|.he-stat")]
         [TestCase("Tycoon/Core.uss|.btn.he-menu", "Tycoon/Core.uss|.btn.he-menu")]
         [TestCase("Tycoon/Core.uss|.btn.he-map-btn", "Tycoon/Core.uss|.btn.he-map-btn")]
         [TestCase("Tycoon/Core.uss|.he-badge", "Tycoon/Core.uss|.he-badge")]

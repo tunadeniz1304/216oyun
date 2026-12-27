@@ -48,7 +48,7 @@ namespace Casino.Tycoon
                 int now = HouseEdge.PayoutOf(d); box.Add(Hud.Text("Payout", "group")); var row = TycoonHud.Box("edge-step", box);
                 row.Add(Hud.Btn(null, "−", () => Set(x => HouseEdge.SetPayout(x, now - 1)), null, "step")); row.Add(Hud.Text(now + "%", "edge-value")); row.Add(Hud.Btn(null, "+", () => Set(x => HouseEdge.SetPayout(x, now + 1)), null, "step"));
             }
-            else
+            else if (game.rules.Length > 1) // tek kurallı oyunun ayarı yoktur, payı alttaki cümlede yazar
             {
                 box.Add(Hud.Text("House rule", "group")); int on = HouseEdge.RuleOf(d);
                 for (int i = 0; i < game.rules.Length; i++) { int k = i; var o = TycoonHud.Box("opt edge-rule" + (i == on ? " on" : ""), box, true); o.Add(Hud.Text(game.rules[i].name, "edge-name")); o.Add(Hud.Text(Percent(game.rules[i].edge), "edge-name")); o.RegisterCallback<ClickEvent>(_ => { Sfx.Play("click"); Set(x => HouseEdge.SetRule(x, k)); }); }

@@ -150,6 +150,14 @@ namespace Casino.Tycoon
                 ("A house rule moves uptown", "“One rule at {venue} is worth keeping, and we shall keep it better,” says the boss of {rival}.")),
         };
 
+        // ---------- rakibe geçen krupiye (#840) ----------
+        public const string Dealer = "dealer-moved";
+
+        /// Ziyaretler gibi All dışındadır.
+        static readonly NewsStory dealerMoved = Story(Dealer, Ink.Big, 40,
+            ("{name} changes tables", "{name} used to deal at {venue}. Now the same quick hands deal at {rival}, and the tips are said to be better."),
+            ("A familiar face at {rival}", "Guests at {rival} found {name} behind the cards last night. Not long ago those cards were dealt at {venue}."));
+
         // ---------- bu gece (#841) ----------
         public const string Vault = "vault";
 
@@ -171,6 +179,6 @@ namespace Casino.Tycoon
         public static TonightNews TonightOf(string key) => Array.Find(Tonights, t => t.key == key);
 
         /// Böyle bir haber yoksa null.
-        public static NewsStory Of(string key) => Array.Find(All, s => s.key == key) ?? Array.Find(Visits, s => s.key == key);
+        public static NewsStory Of(string key) => Array.Find(All, s => s.key == key) ?? (key == Dealer ? dealerMoved : Array.Find(Visits, s => s.key == key));
     }
 }
