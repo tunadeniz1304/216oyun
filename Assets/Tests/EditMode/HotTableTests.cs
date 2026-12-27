@@ -147,6 +147,7 @@ namespace Casino.Tests
             var players = slots.Select(p =>
             {
                 var a = floor.BodyOf(sim.Bring(GuestType.Local, 1)[0]);
+                a.Step(Step);
                 a.StartAt(p.seats.First(s => s.spec.kind == SeatKind.Slot));
                 return a;
             }).ToList();

@@ -156,6 +156,8 @@ namespace Casino.Tycoon
             cooldown[item.data.id] = now + 40;
         }
 
+        const float Reach = 12;
+        const int Along = 7, Rings = 3; // masanın her yanında denenen yerler
         readonly List<(Guest guest, Agent agent)> nearby = new();
         void Invite(int count)
         {
@@ -165,7 +167,7 @@ namespace Casino.Tycoon
             if (region <= 0) return;
             nearby.Clear();
             foreach (var (g, a) in bodies)
-                if (a && !a.WatchingTable && CanCome(a) && (a.Pos - o.c).sqrMagnitude < 64
+                if (a && !a.WatchingTable && CanCome(a) && (a.Pos - o.c).sqrMagnitude < Reach * Reach
                     && room.Contains(a.Pos) && W.nav.Region(Feet(a)) == region && Available(g, a)
                     && !StaffFloor.ExpectingDrink(g) && !pours.Contains(g) && !StageRoom.InFront(W.data, a.Pos))
                     nearby.Add((g, a));
@@ -211,12 +213,12 @@ namespace Casino.Tycoon
                     break;
                 }
             int first = Random.Range(0, 3), taken = 0;
-            for (int i = 0; i < 15 && taken < count && taken < nearby.Count && spectators.Count < 5; i++)
+            for (int i = 0; i < 3 * Along * Rings && taken < count && taken < nearby.Count && spectators.Count < 5; i++)
             {
                 int side = (first + i) % 3;
                 var outward = side == 0 ? -back : side == 1 ? across : -across;
-                float along = (i / 3 - 2) * .8f;
-                var spot = o.c + outward * ((side == 0 ? depth : width) + 1.25f) + (side == 0 ? across : back) * along;
+                float along = (i / 3 % Along - Along / 2) * .6f, off = 1.25f + i / (3 * Along) * .35f;
+                var spot = o.c + outward * ((side == 0 ? depth : width) + off) + (side == 0 ? across : back) * along;
                 if (side != 0 && along > depth || !room.Contains(spot) || W.nav.Region(spot) != region
                     || !W.nav.LineFree(spot, spot + outward * .85f) || !OpenSpot(spot)) continue;
                 var (guest, agent) = nearby[taken];
