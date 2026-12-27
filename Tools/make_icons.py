@@ -1,4 +1,4 @@
-# House Edge 3D ikon setini (33 parca) Blender 5.2 ile uretir.
+# House Edge 3D ikon setini (48 parca) Blender 5.2 ya da yenisiyle uretir.
 # Calistirma:
 #   blender --background --python Tools/make_icons.py
 #   blender --background --python Tools/make_icons.py -- Coin Star
@@ -302,7 +302,7 @@ def pawn(prefix, jacket_mat, loc=(0, 0, 0), scale=1.0, rot_z=0.0):
     return out
 
 
-# ---------- 33 adet 3D ikon modeli ----------
+# ---------- 3D ikon modelleri ----------
 
 def build_Coin():
     objs = []
@@ -763,7 +763,250 @@ def build_Magnet():
     ]
 
 
-# Tam 33 adet 3D ikon (Icon.cs Set3D ile birebir eslesir)
+# Tam 48 adet 3D ikon (Icon.cs Set3D ile birebir eslesir)
+# ---------- yeni arayuzun simgeleri (#818): sol ray ve insa gruplari ----------
+
+def tilt(objs, deg):
+    """Yatik parcalari one egip kucuk boyda okunur yapar."""
+    for o in objs:
+        o.matrix_basis = Matrix.Rotation(math.radians(deg), 4, "X") @ o.matrix_basis
+    return objs
+
+
+def build_Map():
+    # Uc katli harita, ustunde kirmizi igne
+    objs = []
+    for i, (x, tilt, tone) in enumerate([(-0.56, 16, "Cream"), (0.0, -16, "White"), (0.56, 16, "Cream")]):
+        objs.append(box(f"map_{i}", (0.60, 0.05, 1.16), tone, loc=(x, 0, 0), rot=(0, 0, tilt), bevel=0.015))
+    objs.append(box("map_sea", (0.50, 0.03, 0.44), "Blue", loc=(-0.57, -0.045, -0.32), rot=(0, 0, 16), bevel=0.01))
+    objs.append(box("map_park", (0.40, 0.03, 0.36), "Green", loc=(0.58, -0.045, 0.24), rot=(0, 0, 16), bevel=0.01))
+    objs.append(box("map_road", (0.10, 0.03, 1.10), "Orange", loc=(0.02, -0.045, 0.0), rot=(0, 24, -16), bevel=0.01))
+    objs.append(sphere("map_pin", 0.27, "Red", loc=(0.10, -0.36, 0.52)))
+    objs.append(cyl("map_pin_tip", 0.02, 0.22, 0.52, "Red", loc=(0.10, -0.36, 0.20)))
+    objs.append(sphere("map_pin_eye", 0.11, "White", loc=(0.13, -0.60, 0.58)))
+    return objs
+
+
+def build_Bank():
+    # Sutunlu banka, onunde tek sikke
+    objs = [
+        box("bank_step", (1.70, 0.90, 0.16), "Cream", loc=(0, 0, -0.62), bevel=0.02),
+        box("bank_wall", (1.30, 0.50, 0.80), "Slate", loc=(0, 0.12, -0.16), bevel=0.02),
+        box("bank_beam", (1.62, 0.82, 0.16), "Cream", loc=(0, 0, 0.32), bevel=0.02),
+        extrude_poly("bank_roof", [(-0.88, 0.0), (0.88, 0.0), (0.0, 0.52)], 0.80, "Cream", loc=(0, 0, 0.42), bevel=0.02),
+        cyl("bank_seal", 0.15, 0.15, 0.08, "Gold", loc=(0, -0.43, 0.60), rot=(90, 0, 0), bevel=0.02),
+    ]
+    for i, x in enumerate((-0.60, -0.20, 0.20, 0.60)):
+        objs.append(cyl(f"bank_col_{i}", 0.10, 0.09, 0.80, "White", segs=18, loc=(x, -0.28, -0.15)))
+    objs.append(cyl("bank_coin", 0.34, 0.34, 0.10, "Gold", segs=32, loc=(0.62, -0.72, -0.44), rot=(80, 0, 18), bevel=0.02))
+    objs.append(torus("bank_coin_rim", 0.25, 0.028, "GoldDark", loc=(0.605, -0.775, -0.43), rot=(80, 0, 18)))
+    return objs
+
+
+def build_Cup():
+    # Birincilik kupasi
+    prof = [(0.05, 0.0), (0.22, 0.05), (0.44, 0.24), (0.55, 0.56), (0.58, 0.86), (0.52, 0.86), (0.46, 0.56)]
+    return [
+        lathe("cup_bowl", prof, "Gold", loc=(0, 0, 0)),
+        sphere("cup_dark", 0.50, "GoldDark", loc=(0, 0, 0.80), scale=(1.0, 1.0, 0.10)),
+        torus("cup_ear_l", 0.24, 0.055, "Gold", loc=(-0.62, 0, 0.52), rot=(90, 0, 0)),
+        torus("cup_ear_r", 0.24, 0.055, "Gold", loc=(0.62, 0, 0.52), rot=(90, 0, 0)),
+        cyl("cup_stem", 0.13, 0.08, 0.30, "GoldDark", loc=(0, 0, -0.10)),
+        cyl("cup_foot", 0.34, 0.26, 0.12, "Gold", loc=(0, 0, -0.28)),
+        box("cup_base", (0.86, 0.70, 0.30), "WoodDark", loc=(0, 0, -0.48), bevel=0.04),
+        box("cup_plate", (0.42, 0.04, 0.14), "GoldBright", loc=(0, -0.36, -0.48), bevel=0.01),
+        sphere("cup_mark", 0.15, "GoldBright", loc=(0, -0.50, 0.46), scale=(1.0, 0.45, 1.0)),
+    ]
+
+
+def build_Cap():
+    # Sapkali personel
+    objs = pawn("cap", "RedDark", loc=(0, 0, -0.6), scale=1.12)
+    clear_icon_objects([objs.pop()])  # sac sapkanin altinda kalir
+    objs += [
+        cyl("cap_band", 0.29, 0.31, 0.16, "Iron", loc=(0, 0, 0.46)),
+        cyl("cap_top", 0.32, 0.44, 0.18, "RedDark", loc=(0, 0, 0.62), bevel=0.05),
+        cyl("cap_peak", 0.27, 0.27, 0.05, "Iron", loc=(0, -0.20, 0.39), rot=(14, 0, 0), bevel=0.015),
+        cyl("cap_star", 0.08, 0.08, 0.06, "GoldBright", loc=(0, -0.32, 0.50), rot=(90, 0, 0), bevel=0.01),
+        box("cap_button_1", (0.07, 0.05, 0.07), "Gold", loc=(0, -0.41, -0.30), bevel=0.02),
+        box("cap_button_2", (0.07, 0.05, 0.07), "Gold", loc=(0, -0.43, -0.46), bevel=0.02),
+    ]
+    return objs
+
+
+def build_Venue():
+    # Tenteli kapi onu: mekanin kendisi
+    objs = [
+        box("ven_wall", (1.50, 0.70, 1.10), "RedDark", loc=(0, 0.10, 0.0), bevel=0.03),
+        box("ven_cornice", (1.66, 0.84, 0.14), "Gold", loc=(0, 0.10, 0.60), bevel=0.03),
+        box("ven_sign", (0.96, 0.12, 0.30), "GoldBright", loc=(0, -0.20, 0.84), bevel=0.04),
+        box("ven_door", (0.44, 0.08, 0.62), "WoodDark", loc=(0, -0.28, -0.24), bevel=0.02),
+        sphere("ven_knob", 0.045, "GoldBright", loc=(0.13, -0.34, -0.26)),
+        box("ven_step", (0.80, 0.50, 0.10), "Cream", loc=(0, -0.42, -0.58), bevel=0.02),
+    ]
+    for i, x in enumerate((-0.52, 0.52)):
+        objs.append(box(f"ven_window_{i}", (0.34, 0.06, 0.40), "AmberGlow", loc=(x, -0.26, -0.14), bevel=0.02))
+    for i in range(6):
+        objs.append(box(f"ven_tent_{i}", (0.25, 0.46, 0.06), "Cream" if i % 2 else "Red", loc=(-0.625 + i * 0.25, -0.44, 0.30), rot=(24, 0, 0), bevel=0.01))
+    return objs
+
+
+def build_Tables():
+    # Rulet carki
+    objs = [
+        cyl("rl_bowl", 0.80, 0.92, 0.24, "WoodMid", segs=40, loc=(0, 0, 0), bevel=0.05),
+        torus("rl_rim", 0.86, 0.05, "Gold", segs=44, loc=(0, 0, 0.13)),
+        cyl("rl_bed", 0.76, 0.76, 0.04, "WoodDark", segs=40, loc=(0, 0, 0.13)),
+        cyl("rl_hub", 0.24, 0.16, 0.12, "Gold", loc=(0, 0, 0.21)),
+        cyl("rl_pin", 0.05, 0.05, 0.26, "GoldBright", loc=(0, 0, 0.36)),
+        sphere("rl_knob", 0.09, "GoldBright", loc=(0, 0, 0.52)),
+        sphere("rl_ball", 0.08, "White", loc=(0.34, -0.52, 0.24)),
+    ]
+    for i in range(12):
+        a, b = math.radians(i * 30 + 1.5), math.radians(i * 30 + 28.5)
+        pts = [(math.cos(a) * 0.27, math.sin(a) * 0.27), (math.cos(a) * 0.68, math.sin(a) * 0.68),
+               (math.cos((a + b) / 2) * 0.70, math.sin((a + b) / 2) * 0.70), (math.cos(b) * 0.68, math.sin(b) * 0.68), (math.cos(b) * 0.27, math.sin(b) * 0.27)]
+        tone = "Green" if i == 0 else "Red" if i % 2 else "Iron"
+        objs.append(extrude_poly(f"rl_slot_{i}", pts, 0.05, tone, loc=(0, 0, 0.165), bevel=0.004, plane="XY"))
+    return tilt(objs, 28)
+
+
+def build_Machines():
+    # Kollu slot makinesi
+    objs = [
+        box("sl_body", (0.96, 0.62, 1.40), "Red", loc=(0, 0, 0), bevel=0.08),
+        box("sl_top", (0.86, 0.54, 0.24), "GoldBright", loc=(0, 0, 0.78), bevel=0.08),
+        box("sl_frame", (0.82, 0.06, 0.48), "Gold", loc=(0, -0.31, 0.24), bevel=0.02),
+        box("sl_tray", (0.70, 0.22, 0.14), "GoldDark", loc=(0, -0.36, -0.42), bevel=0.03),
+        cyl("sl_arm", 0.045, 0.045, 0.56, "Steel", loc=(0.62, -0.06, 0.24)),
+        sphere("sl_arm_ball", 0.12, "Yellow", loc=(0.62, -0.06, 0.56)),
+        cyl("sl_arm_hub", 0.10, 0.10, 0.18, "SteelDark", loc=(0.54, -0.06, -0.04), rot=(0, 90, 0)),
+    ]
+    for i, x in enumerate((-0.25, 0.0, 0.25)):
+        objs.append(box(f"sl_reel_{i}", (0.21, 0.06, 0.38), "White", loc=(x, -0.335, 0.24), bevel=0.01))
+        objs.append(box(f"sl_seven_{i}", (0.13, 0.05, 0.045), "RedDark", loc=(x, -0.36, 0.32), bevel=0.005))
+        objs.append(box(f"sl_leg_{i}", (0.045, 0.05, 0.20), "RedDark", loc=(x + 0.02, -0.36, 0.22), rot=(0, 20, 0), bevel=0.005))
+    return objs
+
+
+def build_Seating():
+    # Bordo koltuk
+    return [
+        box("st_seat", (1.00, 0.86, 0.28), "Red", loc=(0, 0, -0.14), bevel=0.09),
+        box("st_back", (1.00, 0.26, 0.90), "Red", loc=(0, 0.42, 0.26), rot=(-8, 0, 0), bevel=0.10),
+        box("st_arm_l", (0.24, 0.90, 0.46), "RedDark", loc=(-0.58, 0, 0.0), bevel=0.09),
+        box("st_arm_r", (0.24, 0.90, 0.46), "RedDark", loc=(0.58, 0, 0.0), bevel=0.09),
+        box("st_base", (1.24, 0.84, 0.16), "RedDark", loc=(0, 0, -0.34), bevel=0.04),
+        cyl("st_leg_1", 0.05, 0.07, 0.20, "Gold", loc=(-0.50, -0.32, -0.50)),
+        cyl("st_leg_2", 0.05, 0.07, 0.20, "Gold", loc=(0.50, -0.32, -0.50)),
+        cyl("st_leg_3", 0.05, 0.07, 0.20, "Gold", loc=(0.50, 0.32, -0.50)),
+        sphere("st_button_1", 0.05, "Gold", loc=(-0.22, 0.25, 0.42)),
+        sphere("st_button_2", 0.05, "Gold", loc=(0.22, 0.25, 0.42)),
+    ]
+
+
+def build_Till():
+    # Kasa ve bar: eski yazarkasa
+    objs = [
+        box("ti_drawer", (1.24, 0.90, 0.30), "WoodDark", loc=(0, 0, -0.44), bevel=0.04),
+        box("ti_handle", (0.34, 0.06, 0.07), "GoldBright", loc=(0, -0.48, -0.42), bevel=0.02),
+        extrude_poly("ti_body", [(-0.46, -0.30), (0.40, -0.30), (0.40, 0.42), (0.10, 0.42), (-0.46, -0.06)], 1.08, "Gold", loc=(0, 0, 0), rot=(0, 0, 90), bevel=0.04),
+        box("ti_window", (0.90, 0.22, 0.34), "GoldDark", loc=(0, 0.24, 0.58), bevel=0.04),
+        box("ti_glass", (0.72, 0.05, 0.20), "Cream", loc=(0, 0.12, 0.58), bevel=0.01),
+        box("ti_price", (0.30, 0.04, 0.11), "Red", loc=(0, 0.09, 0.58), bevel=0.01),
+    ]
+    for r in range(2):
+        for i in range(4):
+            objs.append(cyl(f"ti_key_{r}_{i}", 0.075, 0.075, 0.08, "White" if (r + i) % 3 else "Red", loc=(-0.33 + i * 0.22, -0.36 + r * 0.24, 0.06 + r * 0.20), rot=(40, 0, 0), bevel=0.015))
+    return objs
+
+
+def build_Stage():
+    # Perdeli sahne ve mikrofon
+    objs = [
+        box("sg_floor", (1.70, 0.90, 0.16), "WoodMid", loc=(0, 0, -0.70), bevel=0.03),
+        box("sg_back", (1.40, 0.08, 1.20), "RedDark", loc=(0, 0.34, -0.02), bevel=0.02),
+        box("sg_beam", (1.70, 0.30, 0.18), "Gold", loc=(0, 0.16, 0.68), bevel=0.04),
+        cyl("sg_stand", 0.028, 0.028, 0.80, "Steel", loc=(0, -0.22, -0.24)),
+        cyl("sg_foot", 0.17, 0.17, 0.05, "Iron", loc=(0, -0.22, -0.60)),
+        sphere("sg_mic", 0.13, "Steel", loc=(0, -0.24, 0.24), scale=(1.0, 1.0, 1.25)),
+        cyl("sg_neck", 0.05, 0.09, 0.20, "Iron", loc=(0, -0.23, 0.06)),
+    ]
+    for i in range(5):
+        x = -0.72 + i * 0.36
+        objs.append(cyl(f"sg_valance_{i}", 0.19, 0.19, 0.12, "Red", loc=(x, 0.02, 0.50), rot=(90, 0, 0), bevel=0.03))
+    for side in (-1, 1):
+        for i in range(3):
+            objs.append(cyl(f"sg_drape_{side}_{i}", 0.11, 0.09, 1.16, "Red", segs=16, loc=(side * (0.74 - i * 0.15), 0.12, -0.04)))
+    return objs
+
+
+def build_Plant():
+    # Saksida genis yaprakli bitki
+    objs = [
+        cyl("pl_pot", 0.30, 0.42, 0.50, "Orange", loc=(0, 0, -0.52), bevel=0.03),
+        torus("pl_rim", 0.41, 0.06, "Orange", loc=(0, 0, -0.28)),
+        cyl("pl_soil", 0.38, 0.38, 0.05, "WoodDark", loc=(0, 0, -0.29)),
+    ]
+    for i in range(7):
+        a = math.radians(i * 360 / 7 + 12)
+        lean = 34 if i % 2 else 52
+        objs.append(sphere(f"pl_leaf_{i}", 0.42, "Green" if i % 2 else "BottleGreen",
+                           loc=(math.sin(a) * 0.30, -math.cos(a) * 0.30, 0.14 + (0.10 if i % 2 else 0.0)), scale=(0.36, 0.13, 1.0), rot=(lean, 0, math.degrees(a))))
+    objs.append(sphere("pl_leaf_mid", 0.44, "Green", loc=(0, 0, 0.32), scale=(0.34, 0.14, 1.0)))
+    return objs
+
+
+def build_Frame():
+    # Duvar susu: altin cerceveli manzara
+    return [
+        box("fr_outer", (1.50, 0.14, 1.16), "Gold", loc=(0, 0, 0), bevel=0.05),
+        box("fr_inner", (1.26, 0.10, 0.92), "GoldDark", loc=(0, -0.05, 0), bevel=0.02),
+        box("fr_sky", (1.14, 0.08, 0.80), "Blue", loc=(0, -0.08, 0), bevel=0.01),
+        sphere("fr_sun", 0.13, "AmberGlow", loc=(0.30, -0.12, 0.20), scale=(1, 0.3, 1)),
+        extrude_poly("fr_hill_1", [(-0.56, -0.39), (0.24, -0.39), (-0.16, 0.16)], 0.05, "Green", loc=(0, -0.13, 0), bevel=0.01),
+        extrude_poly("fr_hill_2", [(-0.12, -0.39), (0.56, -0.39), (0.26, 0.02)], 0.05, "FeltGreen", loc=(0, -0.15, 0), bevel=0.01),
+    ]
+
+
+def build_Camera():
+    # Donanim: guvenlik kamerasi
+    return [
+        box("cm_plate", (0.16, 0.50, 0.50), "SteelDark", loc=(0.80, 0.10, 0.34), bevel=0.04),
+        box("cm_arm", (0.50, 0.12, 0.12), "Steel", loc=(0.54, 0.10, 0.34), bevel=0.03),
+        cyl("cm_joint", 0.12, 0.12, 0.20, "SteelDark", loc=(0.28, 0.10, 0.26)),
+        box("cm_body", (1.24, 0.56, 0.50), "White", loc=(-0.10, -0.04, -0.06), rot=(0, -14, 24), bevel=0.07),
+        box("cm_hood", (1.36, 0.64, 0.08), "Slate", loc=(-0.12, -0.05, 0.23), rot=(0, -14, 24), bevel=0.03),
+        cyl("cm_lens", 0.21, 0.21, 0.18, "Iron", loc=(-0.70, -0.31, -0.21), rot=(0, 76, 24), bevel=0.03),
+        cyl("cm_glass", 0.13, 0.13, 0.06, "CyanDrop", loc=(-0.79, -0.35, -0.23), rot=(0, 76, 24), bevel=0.02),
+        sphere("cm_light", 0.065, "CrimsonGlow", loc=(-0.12, -0.35, -0.10)),
+    ]
+
+
+def build_Floor():
+    # Doseme: dama desenli dort karo, biri henuz yerine oturuyor
+    objs = [box("fl_bed", (1.52, 1.52, 0.10), "WoodDark", loc=(0, 0, -0.10), bevel=0.02)]
+    for i in range(3):
+        for j in range(3):
+            up = 0.42 if (i, j) == (2, 0) else 0.0
+            objs.append(box(f"fl_{i}_{j}", (0.46, 0.46, 0.10), "RedDark" if (i + j) % 2 else "Cream",
+                            loc=((i - 1) * 0.49, (j - 1) * 0.49, up), rot=(10, 12, 0) if up else (0, 0, 0), bevel=0.02))
+    return tilt(objs, 24)
+
+
+def build_Paint():
+    # Duvar boyasi: rulo ve biraktigi serit
+    return [
+        box("pa_wall", (1.40, 0.08, 1.30), "Cream", loc=(0, 0.20, 0), bevel=0.02),
+        box("pa_strip", (0.66, 0.05, 0.98), "Teal", loc=(-0.22, 0.14, -0.10), bevel=0.02),
+        cyl("pa_roll", 0.17, 0.17, 0.72, "Teal", loc=(-0.22, -0.06, 0.42), rot=(0, 90, 0), bevel=0.03),
+        cyl("pa_axle", 0.035, 0.035, 0.30, "Steel", loc=(0.26, -0.06, 0.42), rot=(0, 90, 0)),
+        box("pa_bend", (0.07, 0.07, 0.42), "Steel", loc=(0.40, -0.12, 0.24), bevel=0.02),
+        box("pa_bar", (0.52, 0.07, 0.07), "Steel", loc=(0.17, -0.16, 0.05), bevel=0.02),
+        cyl("pa_grip", 0.075, 0.095, 0.58, "Red", loc=(-0.06, -0.20, -0.26), bevel=0.03),
+    ]
+
+
 ICONS = [
     ("Coin", build_Coin),
     ("Star", build_Star),
@@ -798,6 +1041,21 @@ ICONS = [
     ("Seven", build_Seven),
     ("Ring", build_Ring),
     ("Magnet", build_Magnet),
+    ("Map", build_Map),
+    ("Bank", build_Bank),
+    ("Cup", build_Cup),
+    ("Cap", build_Cap),
+    ("Venue", build_Venue),
+    ("Tables", build_Tables),
+    ("Machines", build_Machines),
+    ("Seating", build_Seating),
+    ("Till", build_Till),
+    ("Stage", build_Stage),
+    ("Plant", build_Plant),
+    ("Frame", build_Frame),
+    ("Camera", build_Camera),
+    ("Floor", build_Floor),
+    ("Paint", build_Paint),
 ]
 
 

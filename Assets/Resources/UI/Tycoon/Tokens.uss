@@ -1,0 +1,38 @@
+/* Yeni arayüzün tek değer dosyası (#816): renk, köşe ve kenar kalınlığı burada durur, ötekiler var(--ad) ile okur.
+   Hud.uss bunu içeri alır; Hud.uss eklenen her katmanda hazırdır. Yazı/zemin çiftlerini ContrastTests ölçer. */
+:root {
+    /* Baize Emerald: koyu yeşil çuha */
+    --baize: #1D4637;
+    --baize-light: #28594A;
+    --baize-deep: #10291F;
+    --baize-line: #37695A;
+    /* Clay Ivory: fildişi */
+    --ivory: #F6EDD9;
+    --ivory-soft: #DCCFB2;
+    /* Oxblood: bordo */
+    --oxblood: #5E1C28;
+    --oxblood-light: #74283A;
+    --oxblood-deep: #330D15;
+    /* durum renkleri, çuhanın üstünde okunur */
+    --alarm: #FFB3AC;
+    --ink: #1F2D3B;
+    --ink-alarm: #7A0F1C;
+
+    /* mekânın ince kenarı: sıcak pirinç. Kulüp ve kumarhane aşağıda yalnız bunu değiştirir */
+    --edge: #C79A56;
+
+    --radius-small: 8px;
+    --radius: 10px;
+    --radius-large: 14px;
+    --line: 2px;
+    --line-thick: 4px;
+}
+.venue-club { --edge: #C9774A; }
+.venue-casino { --edge: #E3B84C; }
+
+/* hazır yazı sınıfları: sayı, kart başlığı ve fiyat Bitter; açıklama Inter */
+.tk-number, .tk-title, .tk-price { -unity-font-definition: resource("UI/Bitter-Bold"); margin: 0; padding: 0; }
+.tk-number { font-size: 23px; }
+.tk-title { font-size: 21px; }
+.tk-price { font-size: 20px; }
+.tk-about { -unity-font-definition: resource("UI/Inter-SemiBold"); font-size: 18px; margin: 0; padding: 0; white-space: normal; }

@@ -1,5 +1,6 @@
+@import url("Tycoon/Tokens.uss");
 .root { position: absolute; left: 0; right: 0; top: 0; bottom: 0; color: #22303F; font-size: 18px; }
-.panel { background-color: #EDF0F4; border-width: 2px; border-color: #FFFFFF; border-radius: 14px; }
+.panel { background-color: #EDF0F4; border-width: var(--line); border-color: #FFFFFF; border-radius: var(--radius-large); }
 .shadow { position: absolute; left: 0; right: 0; bottom: -5px; top: 6px; border-radius: 16px; background-color: rgba(12, 20, 30, 0.35); }
 
 .topbar { position: absolute; top: 18px; left: 0; right: 0; flex-direction: row; justify-content: center; }
@@ -14,7 +15,7 @@
 .corner.bl { bottom: 18px; left: 20px; }
 .corner.br { bottom: 18px; right: 20px; }
 
-.btn { background-color: #FAFBFC; border-width: 2px; border-color: #DCE2E8; border-bottom-width: 4px; border-bottom-color: #C3CCD5; border-radius: 10px; margin: 0 4px; padding: 8px 10px; flex-direction: row; align-items: center; justify-content: center; color: #22303F; transition-property: background-color, translate; transition-duration: 0.1s; }
+.btn { background-color: #FAFBFC; border-width: var(--line); border-color: #DCE2E8; border-bottom-width: var(--line-thick); border-bottom-color: #C3CCD5; border-radius: var(--radius); margin: 0 4px; padding: 8px 10px; flex-direction: row; align-items: center; justify-content: center; color: #22303F; transition-property: background-color, translate; transition-duration: 0.1s; }
 .btn:hover { background-color: #FFFFFF; border-color: #B7C3CF; translate: 0 -2px; }
 .btn:active { translate: 0 2px; }
 .btn.on { background-color: #2E4257; border-color: #22344A; border-bottom-color: #16243A; color: #FFFFFF; }
