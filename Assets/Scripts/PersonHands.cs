@@ -177,10 +177,12 @@ namespace Casino
         public const float MedianScale = .935f;
         sealed class Model { public Vector3[] pos, nor; public int[] tri; public float wristX, wristZ, fitX, fitZ, length; }
         static readonly Dictionary<HandShape, Model> models = new();
-        static readonly Dictionary<(HandShape, bool), Mesh> templates = new();
+        static Vector3[] pos, nor;
+        static Vector2[] uv;
+        static int[] tri;
         static readonly Dictionary<(PersonFigure, HandShape, bool), Mesh> copies = new();
         static bool triedLoad;
-        public static void Reset() { models.Clear(); triedLoad = false; templates.Clear(); copies.Clear(); }
+        public static void Reset() { models.Clear(); triedLoad = false; copies.Clear(); }
 
         static void Load()
         {
@@ -233,8 +235,6 @@ namespace Casino
             var key = (fig, shape, right);
             if (copies.TryGetValue(key, out var have) && have) return have;
             var model = ModelOf(shape); if (model == null) return null;
-            var tkey = (shape, right);
-            if (!templates.TryGetValue(tkey, out var baseMesh) || !baseMesh) { baseMesh = MakeTemplate(model, shape, right); templates[tkey] = baseMesh; }
             var info = fig.Hand(right);
             var refModel = ModelOf(HandShape.Relaxed); float refLen = refModel != null ? refModel.length : .10048f;
             float fist = info.ok ? info.fist : .07f;
@@ -248,11 +248,14 @@ namespace Casino
             float wristX = info.ok ? info.ringHalfX * 1.03f / fitX : body;
             float wristZ = info.ok ? info.ringHalfZ * 1.03f / fitZ : body;
             float ay = body * refLen / Mathf.Max(.03f, model.length);
-            var rawPos = baseMesh.vertices; var rawNor = baseMesh.normals; int n = rawPos.Length;
-            var pos = new Vector3[n]; var nor = new Vector3[n];
+            int n = model.pos.Length;
+            if (pos == null || pos.Length < n) { pos = new Vector3[n]; nor = new Vector3[n]; uv = new Vector2[n]; }
+            var u = fig.HandUV(right);
             for (int i = 0; i < n; i++)
             {
-                var p = rawPos[i]; var nrm = rawNor[i];
+                var p = model.pos[i]; var nrm = model.nor[i];
+                if (!right) { p.x = -p.x; nrm.x = -nrm.x; }
+                uv[i] = u;
                 float t = p.y >= 0f ? 0f : Mathf.Clamp01(-p.y / .030f); float s = t * t * (3f - 2f * t);
                 float ax = Mathf.Lerp(wristX, body, s), az = Mathf.Lerp(wristZ, body, s);
                 pos[i] = new Vector3(p.x * ax, p.y * ay, p.z * az);
@@ -262,27 +265,16 @@ namespace Casino
                 var nn = new Vector3(nrm.x / axs, (nrm.y - p.x * dax * nrm.x / axs - p.z * daz * nrm.z / azs) / ays, nrm.z / azs);
                 nor[i] = nn.sqrMagnitude > 1e-10f ? nn.normalized : nrm;
             }
-            var m = new Mesh { name = baseMesh.name, vertices = pos, normals = nor, triangles = baseMesh.triangles };
-            var uv = new Vector2[n]; var u = fig.HandUV(right);
-            for (int i = 0; i < uv.Length; i++) uv[i] = u;
-            m.SetUVs(0, uv); m.RecalculateBounds();
-            return copies[key] = m;
-        }
-
-        static Mesh MakeTemplate(Model model, HandShape shape, bool right)
-        {
-            int n = model.pos.Length; var pos = new Vector3[n]; var nor = new Vector3[n]; var tri = new int[model.tri.Length];
-            float sx = right ? 1f : -1f;
-            for (int i = 0; i < n; i++)
-            {
-                pos[i] = new Vector3(model.pos[i].x * sx, model.pos[i].y, model.pos[i].z);
-                nor[i] = new Vector3(model.nor[i].x * sx, model.nor[i].y, model.nor[i].z);
-            }
-            if (right) for (int i = 0; i < tri.Length; i++) tri[i] = model.tri[i];
-            else for (int t = 0; t < tri.Length; t += 3) { tri[t] = model.tri[t]; tri[t + 1] = model.tri[t + 2]; tri[t + 2] = model.tri[t + 1]; }
             var m = new Mesh { name = "hand " + shape + (right ? " R" : " L"), indexFormat = IndexFormat.UInt16 };
-            m.SetVertices(pos); m.SetNormals(nor); m.SetTriangles(tri, 0); m.RecalculateBounds();
-            return m;
+            m.SetVertices(pos, 0, n); m.SetNormals(nor, 0, n); m.SetUVs(0, uv, 0, n);
+            if (right) m.SetTriangles(model.tri, 0);
+            else
+            {
+                if (tri == null || tri.Length < model.tri.Length) tri = new int[model.tri.Length];
+                for (int i = 0; i < model.tri.Length; i += 3) { tri[i] = model.tri[i]; tri[i + 1] = model.tri[i + 2]; tri[i + 2] = model.tri[i + 1]; }
+                m.SetTriangles(tri, 0, model.tri.Length, 0);
+            }
+            return copies[key] = m;
         }
     }
 }
