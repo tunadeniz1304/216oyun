@@ -60,7 +60,7 @@ namespace Casino.EditorTools
                     var gauge = Root.Q("gauge " + stat);
                     Check(Tip == null, $"{stat}: fare gelmeden açıklama açık");
                     Over(gauge, true); yield return 8;
-                    Check(Tip?.Q<Label>().text == $"{name}: {about}", $"{stat} açıklaması çıkmadı: {Tip?.Q<Label>().text}");
+                    Check(Tip?.Q<Label>().text == $"{name}: {about}" + (stat == Stat.Heat ? GaugeInfo.HeatNote(Game.I) : ""), $"{stat} açıklaması çıkmadı: {Tip?.Q<Label>().text}");
                     if (Tip == null) continue;
                     var screen = Root.worldBound;
                     Check(Tip.worldBound.xMin >= screen.xMin && Tip.worldBound.xMax <= screen.xMax && Tip.worldBound.yMin >= gauge.worldBound.yMax, $"{stat} açıklaması yerinde değil: {Tip.worldBound}");

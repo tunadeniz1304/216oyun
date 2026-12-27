@@ -30,7 +30,7 @@ namespace Casino.Tests
             Assert.AreEqual((0, "Calm"), (GaugeInfo.HeatZone(29.9f), GaugeInfo.HeatState(29.9f)));
             Assert.AreEqual((1, "Watch"), (GaugeInfo.HeatZone(30), GaugeInfo.HeatState(30)));
             Assert.AreEqual((2, "Hot"), (GaugeInfo.HeatZone(60), GaugeInfo.HeatState(60)));
-            Assert.AreEqual((3, "Raid!"), (GaugeInfo.HeatZone(80), GaugeInfo.HeatState(80)));
+            Assert.AreEqual((3, "Danger"), (GaugeInfo.HeatZone(80), GaugeInfo.HeatState(80)));
 
             Assert.AreEqual((0, "Low"), (GaugeInfo.JoyZone(59.9f), GaugeInfo.JoyState(59.9f)));
             Assert.AreEqual((1, "Okay"), (GaugeInfo.JoyZone(60), GaugeInfo.JoyState(60)));
