@@ -153,11 +153,19 @@ namespace Casino
                 k.Pop();
             }
         }
-        /// Ön yüzün saçağındaki ad: "CLUB" ya da "HOTEL" yazısının yerine. at: yazının ortası, z saçağın yüzü. most: harfler saçağın kenarındaki neonun ve ampullerin altında kalsın.
+        /// Ön yüzün saçağındaki ad: "CLUB" ya da "CASINO" yazısının yerine. at: yazının ortası, z saçağın yüzü. most: harfler saçağın kenarındaki neonun ve ampullerin altında kalsın.
         static void FrontName(MeshKit k, Vector3 at, float width, float most, HouseStyle style)
         {
             k.Push(at, 180);
             Letters(k, style.sign, Vector3.zero, width, most, style.font, Branding.At(Branding.Neons, style.neon).colour);
+            k.Pop();
+        }
+        /// Kumarhane ön kapı tentesinin yazısı: oyuncu özel ad yazmadıysa "HOTEL" yerine "CASINO" yazar.
+        internal static void CasinoFrontSign(MeshKit k, Vector3 at, float width, float most)
+        {
+            if (Branding.Current is { sign: not "" } named) { FrontName(k, at, width, most, named); return; }
+            k.Push(at, 180);
+            Letters(k, "CASINO", Vector3.zero, width, most, 0, Pal.GlowWarm);
             k.Pop();
         }
 
