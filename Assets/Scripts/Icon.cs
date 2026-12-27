@@ -9,7 +9,7 @@ namespace Casino
     /// Arayüz simgeleri: 3D PNG'si bulunanlar doku, kalanlar 24x24'lük vektör çizim.
     public class Icon : VisualElement
     {
-        // 3D PNG olarak yüklenen ikonlar (Assets/Resources/Icons/<Ad>.png).
+        // 3D PNG olarak yüklenen ikonlar (Assets/Resources/Icons/<Ad>.png). Ortak dil: durum, kişi ve olay resimlidir; yalnız düğme işaretleri düz çizgidir (#777).
         static readonly HashSet<Ico> Icons3D = new HashSet<Ico>
         {
             Ico.Coin, Ico.Star, Ico.Heat, Ico.Heart, Ico.Shield, Ico.Moon, Ico.Guest, Ico.Sad,

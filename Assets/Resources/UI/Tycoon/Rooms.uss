@@ -74,3 +74,9 @@
 .rooms-step-name { font-size: 19px; margin: 0; padding: 0; color: #1F2D3B; white-space: normal; }
 .rooms-step .rooms-why { -unity-text-align: upper-left; }
 .btn.rooms-buy.rooms-up { min-width: 150px; margin: 0; flex-shrink: 0; }
+
+/* ---------- şartı tutmayan oda (#777) ---------- */
+.rooms-card.locked, .rooms-wider.locked { background-color: #EEF1F4; }
+.locked .rooms-colour, .locked .rooms-ico, .locked .rooms-buy { opacity: .45; }
+.locked .rooms-name, .locked .rooms-about { color: #5B6B7B; }
+#lock { margin-left: 10px; }

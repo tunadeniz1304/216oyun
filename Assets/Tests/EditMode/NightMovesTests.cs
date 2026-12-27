@@ -107,18 +107,30 @@ namespace Casino.Tests
             Assert.AreEqual(NightMoveNumbers.RaiseHeat, g.Core.today.lines.Where(l => l.stat == Stat.Heat && l.why == NightMoves.Raised).Sum(l => l.amount), .001f);
         }
 
-        [TestCase(30, true)] [TestCase(70, false)]
-        public void Quiet_hour_cools_the_heat_only_when_it_is_over(float from, bool cools)
+        [Test] public void Quiet_hour_cools_the_heat_only_when_it_is_over()
         {
             Start();
             g.OpenNight();
-            Run(from);
+            Run(30);
             float heat = g.Get(Stat.Heat);
             Assert.IsTrue(moves.Use(NightMove.Quiet));
             Run(NightMoveNumbers.Seconds - 1);
             Assert.AreEqual(heat, g.Get(Stat.Heat), .001f);
             for (int i = 0; i < 400 && g.Phase == Phase.Night; i++) g.Tick(.1f);
-            Assert.AreEqual(heat + (cools ? NightMoveNumbers.Heat : 0), g.Get(Stat.Heat), .001f);
+            Assert.AreEqual(heat + NightMoveNumbers.Heat, g.Get(Stat.Heat), .001f);
+        }
+
+        [Test] public void Quiet_hour_is_blocked_inside_the_last_15_seconds()
+        {
+            Start();
+            g.OpenNight();
+            Run(70);
+            float heat = g.Get(Stat.Heat);
+            Assert.AreEqual("Too late for full quiet hour", moves.WhyNot(NightMove.Quiet));
+            Assert.IsFalse(moves.Use(NightMove.Quiet));
+            Assert.AreEqual(1, shift.Sim.BetMultiplier, .001f);
+            for (int i = 0; i < 400 && g.Phase == Phase.Night; i++) g.Tick(.1f);
+            Assert.AreEqual(heat, g.Get(Stat.Heat), .001f);
         }
 
         [Test] public void The_moves_come_back_the_next_night()
@@ -180,33 +192,45 @@ namespace Casino.Tests
         [Test] public void The_same_poster_fades_and_another_one_brings_it_back()
         {
             Start();
+            var bar = Catalog.Get("bar").NewData();
+            bar.id = g.Venue.hall.nextId++;
+            g.Venue.hall.items.Add(bar);
             Assert.AreEqual(1, poster.Strength(Poster.Two));
             Night(Poster.Two);
             Assert.AreEqual(Poster.None, poster.Data.tonight, "her sabah boş başlar");
             Assert.AreEqual(PosterNumbers.Half, poster.Strength(Poster.Two));
             Assert.AreEqual(1, poster.Strength(Poster.High));
             float comfort = g.Value(Mod.Comfort);
-            poster.Pick(Poster.Two);
-            Assert.AreEqual(comfort + .5f, g.Value(Mod.Comfort), .001f);
+            Assert.IsTrue(poster.Pick(Poster.Two));
+            Assert.AreEqual(comfort, g.Value(Mod.Comfort), .001f, "ikinci gecede kesirli konfor yok");
             Assert.AreEqual(.8f, g.Value(Mod.DrinkIncome), .001f);
             StringAssert.Contains("Drink income x0.8", poster.Tags(Poster.Two));
-            Night(Poster.Two);
-            Assert.AreEqual(PosterNumbers.Quarter, poster.Strength(Poster.Two));
-            Night(Poster.Two);
-            Assert.AreEqual(PosterNumbers.Quarter, poster.Strength(Poster.Two));
+            StringAssert.DoesNotContain("Comfort", poster.Tags(Poster.Two));
+            g.SkipNight();
+            g.NextDay();
+            Assert.AreEqual(0, poster.Strength(Poster.Two));
+            Assert.AreEqual("Needs a night off", poster.WhyNot(Poster.Two));
+            Assert.IsFalse(poster.Pick(Poster.Two));
             Night(Poster.None);
             Assert.AreEqual(1, poster.Strength(Poster.Two));
+            Assert.IsNull(poster.WhyNot(Poster.Two));
         }
 
         [TestCase(Poster.Neighbours)] [TestCase(Poster.High)] [TestCase(Poster.Two)]
         public void The_forecast_is_the_real_plan_and_changes_nothing(Poster p)
         {
             Start(tier: 2, tables: 12);
+            if (p == Poster.Two)
+            {
+                var bar = Catalog.Get("bar").NewData();
+                bar.id = g.Venue.hall.nextId++;
+                g.Venue.hall.items.Add(bar);
+            }
             int now = shift.Plan().Total;
             string text = poster.Forecast(p);
             Assert.AreEqual(Poster.None, poster.Data.tonight);
             Assert.AreEqual(now, shift.Plan().Total);
-            poster.Pick(p);
+            Assert.IsTrue(poster.Pick(p));
             int then = shift.Plan().Total;
             Assert.AreNotEqual(now, then, "boş koltuk varken afiş müşteriyi değiştirir");
             Assert.AreEqual($"About {then} guests instead of {now}", text);
