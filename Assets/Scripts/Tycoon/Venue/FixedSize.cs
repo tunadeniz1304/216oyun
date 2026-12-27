@@ -1,12 +1,17 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
 namespace Casino.Tycoon
 {
     /// House Edge'de her eşya Catalog'daki ilk boyuyla ve o boyun aldığı en çok koltukla gelir (#411).
-    /// Boyu değiştirilmiş eski kayıtlar açılırken ilk boya döner, yerine sığmayan eşya satılır.
-    public class FixedSize : GameSystem
+    /// Boyu değiştirilmiş eski kayıtlar ilk açılışta bir kere ilk boya döner, yerine sığmayan eşya satılır.
+    /// Sonraki açılışlarda her eşya kaydedildiği boyda kalır (#728).
+    public class FixedSize : GameSystem<FixedSize.Save>
     {
+        /// done: bu salonun boyları elden geçti. #728'den önceki kayıtta yoktur.
+        [Serializable] public class Save { public bool done; }
+
         /// Koltuk sayısı sınırsız istenir, Shape.SeatCount masanın aldığına indirir.
         public const int AllSeats = 99;
         /// Tablo, afiş ve aynanın iki yana en çok eğimi, derece.
@@ -21,11 +26,15 @@ namespace Casino.Tycoon
         readonly List<int> changed = new();
 
         // Shop'tan önce çalışır: dükkân yeni değerleri sayar.
+        // Kayıtta verisi olmayan sistem için de çağrılır: done burada değil MovedIn'de yazılır.
         public override void NewGame() => changed.Clear();
+        public override void MovedIn() => Data.done = true; // yeni mekân zaten standart boylarla başlar
         public override void Loaded()
         {
             changed.Clear();
             if (G.Venue?.hall is not { } hall) return;
+            if (Data.done) return;
+            Data.done = true;
             foreach (var d in hall.items) if (Reset(d, hall)) changed.Add(d.id);
         }
 
@@ -92,6 +101,7 @@ namespace Casino.Tycoon
                 n.scale = .7f;
                 World.I.Replace(n, false);
             }
+            Data.done = false;
             Hud.I.Toast("Go to the menu and continue", true);
         });
     }

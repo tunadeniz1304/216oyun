@@ -15,7 +15,7 @@ namespace Casino.Tycoon
         int used;
         MaterialPropertyBlock paint;
         Mesh tile, disc, stripes;
-        VisualElement legend, menu;
+        VisualElement legend, menu, button;
         Label tip;
         VenueData venue;
         float next, peak;
@@ -66,7 +66,25 @@ namespace Casino.Tycoon
             version = -1;
         }
 
-        void OnDestroy() => Close();
+        void OnDestroy() { Close(); button?.RemoveFromHierarchy(); }
+
+        /// Sol alt çubukta, "Lower walls" ve "Snap" düğmelerinin yanında durur (#729). Hud çubuğu yeniden kurarsa düğme de yeniden konur.
+        void ShowButton(Game g)
+        {
+            bool on = g?.Phase is Phase.Day or Phase.Night;
+            if (on && button?.panel == null)
+            {
+                if (GetComponent<UIDocument>().rootVisualElement.Q(className: "bl") is not { } dock) return;
+                button = Hud.Btn(Ico.Heat, "Heat map", Toggle, "Heat map: earnings, bored guests and camera gaps (H)");
+                dock.Add(button);
+            }
+            if (button == null) return;
+            button.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+            button.EnableInClassList("on", legend != null);
+            // 4:3 ekranda alt orta düğmeler sıkışır: orada yalnız simge kalır, adı ipucunda yazar
+            button.Q<Label>().style.display = Settings.Text == TextSize.Normal && TycoonHud.I.Layer.layout.width < 1750 ? DisplayStyle.None : DisplayStyle.Flex;
+        }
+
         void Close()
         {
             if (legend == null) return;
@@ -82,6 +100,7 @@ namespace Casino.Tycoon
         {
             var g = Game.I;
             if (legend != null && (venue != g?.Venue || legend.parent == null)) Close();
+            ShowButton(g);
             if (g == null) return;
             bool show = g.Phase is Phase.Day or Phase.Night && !GameMode.FullScreen && !TycoonHud.I.Blocks && g.Find<Events>()?.Card == null;
             if (show && !Hud.I.Typing && Keyboard.current != null && Keyboard.current.hKey.wasPressedThisFrame) Toggle();

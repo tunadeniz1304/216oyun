@@ -59,6 +59,8 @@
 
 .he-dock { position: absolute; bottom: 18px; flex-direction: row; align-items: center; justify-content: center; }
 .btn.he-dock-btn { margin: 0 4px; padding: 9px 12px 9px 10px; }
+.he-dock.he-tight .btn.he-dock-btn { margin: 0 2px; padding: 9px 4px; }
+.he-dock.he-tight .he-badge { margin-left: 4px; }
 .he-badge { font-size: 18px; margin: 0 0 0 7px; padding: 0 7px; min-width: 24px; height: 24px; border-radius: 12px; background-color: #2E4257; color: #FFFFFF; -unity-text-align: middle-center; }
 .he-badge.warn { background-color: #A82330; color: #FFFFFF; }
 .he-badge.good { background-color: #1E6E42; color: #FFFFFF; }
@@ -141,6 +143,8 @@
 .he-page { width: 620px; max-height: 84%; padding: 26px 40px 30px 40px; }
 .he-page .end-title { margin: 0 0 14px 0; -unity-text-align: middle-center; }
 .he-list { flex-shrink: 1; }
+.he-more { flex-direction: row; align-items: center; justify-content: center; flex-shrink: 0; height: 26px; color: #1F2D3B; }
+.he-more-text { font-size: 18px; margin: 0 8px 0 0; padding: 0; color: #1F2D3B; }
 .he-row { flex-direction: row; align-items: center; min-height: 38px; flex-shrink: 0; }
 .he-name { font-size: 18px; margin: 0; padding: 0; flex-grow: 1; color: #3C4B5A; }
 .he-value { font-size: 20px; margin: 0 8px; padding: 0; color: #1F2D3B; }
