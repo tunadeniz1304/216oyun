@@ -87,7 +87,7 @@ namespace Casino
                 case Role.Technician: tray.position = elR.TransformPoint(hand); tray.rotation = transform.rotation * Quaternion.Euler(-20, 8, act == Act.Fix ? Sin(t * 7) * 60 : 0); break;
                 case Role.Accountant: tray.position = elL.TransformPoint(new Vector3(.04f, -.19f, .02f)); tray.rotation = transform.rotation; break;
                 case Role.Waiter when figure != null && GameMode.HouseEdge:
-                    tray.position = elL.TransformPoint(Palm) + transform.up * .012f; tray.rotation = transform.rotation; break;
+                    PlaceTray(); break;
                 default: tray.position = elL.TransformPoint(look.role == Role.Inspector ? new Vector3(.03f, -.2f, .02f) : new Vector3(0, -.19f, .03f)); tray.rotation = transform.rotation; break;
             }
             PlaceStaffProp();

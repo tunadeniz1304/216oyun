@@ -33,7 +33,7 @@ namespace Casino
         Transform GlassHand => gesture == Gesture.Give || act == Act.Drink ? elR : elL;
         Vector3 Chest => transform.TransformPoint(0, HipHeight + cur.y + .33f, cur.z);
         /// Bardağın sahnedeki yeri (testler ve galeri).
-        public Vector3 GlassAt => glass ? glass.position : transform.position;
+        public Vector3 GlassAt => GlassWaits ? onTray[lifted].transform.position : glass ? glass.position : transform.position;
 
         /// Karşısındakinin uzattığı bardağa elini uzatır; bardağın kendisi HandTo ile geçer.
         public void TakeFrom(PersonBody who, float seconds)
