@@ -25,7 +25,7 @@ namespace Casino.Tycoon
         Label nightName, night, cash, rep, heat, heatState, joy, joyState, trust, guests, openSub;
         float cashShown;
         string windowOf, themeClass;
-        int cachedSeats, cachedInside;
+        int cachedCapacity, cachedInside;
         readonly List<(VisualElement e, When when)> timed = new();
         readonly Dictionary<string, Label> badges = new();
         static Game G => Game.I;
@@ -281,14 +281,14 @@ namespace Casino.Tycoon
             trustSegs = new VisualElement[3];
             for (int i = 0; i < 3; i++) trustSegs[i] = Box("he-trust-seg", segRow);
 
-            // 7. GUESTS (misafir / koltuk sayacı)
+            // 7. GUESTS (misafir / salon kapasitesi sayacı)
             var guestsBox = StatBox("GUESTS", new Icon(Ico.Guest, 20), out _, out guests, out _, last: true);
             meterGuests = PlainMeter(guestsBox, "good");
 
             tip = Box("he-tip", layer); tip.Add(Hud.Text("", "he-tip-text")); HideTip();
             foreach (var (stat, name, about) in Gauges) Explain(GaugeBoxOf(stat), stat, $"{name}: {about}");
             Explain(GaugeBoxOf(Stat.Cash), Stat.Cash, "Cash: the money in your till. Winners are paid from it, and robbers want it.");
-            ExplainCustom(guestsBox, "gauge Guests", "Guests: people inside tonight and open game seats. More seats let more guests play.");
+            ExplainCustom(guestsBox, "gauge Guests", () => GaugeInfo.GuestsTip(G));
         }
 
         Label ValueOf(Stat stat) => stat switch { Stat.Reputation => rep, Stat.Heat => heat, Stat.Satisfaction => joy, _ => trust };
@@ -305,10 +305,10 @@ namespace Casino.Tycoon
             gauge.RegisterCallback<PointerLeaveEvent>(_ => HideTip());
         }
 
-        void ExplainCustom(VisualElement gauge, string name, string text)
+        void ExplainCustom(VisualElement gauge, string name, Func<string> text)
         {
             gauge.pickingMode = PickingMode.Position; gauge.name = name;
-            gauge.RegisterCallback<PointerEnterEvent>(_ => ShowTip(gauge, text));
+            gauge.RegisterCallback<PointerEnterEvent>(_ => ShowTip(gauge, text()));
             gauge.RegisterCallback<PointerLeaveEvent>(_ => HideTip());
         }
 
@@ -419,12 +419,12 @@ namespace Casino.Tycoon
         void UpdateGuests()
         {
             if (guests == null || G == null) return;
-            (cachedInside, cachedSeats) = GaugeInfo.GuestsNow(G);
-            guests.text = $"{cachedInside}/{cachedSeats}";
-            float pct = cachedSeats > 0 ? Mathf.Clamp01((float)cachedInside / cachedSeats) * 100f : 0f;
+            (cachedInside, cachedCapacity) = GaugeInfo.GuestsNow(G);
+            guests.text = $"{cachedInside}/{cachedCapacity}";
+            float pct = cachedCapacity > 0 ? Mathf.Clamp01((float)cachedInside / cachedCapacity) * 100f : 0f;
             meterGuests.style.width = Length.Percent(pct);
-            meterGuests.EnableInClassList("gold", cachedSeats > 0 && cachedInside >= cachedSeats);
-            meterGuests.EnableInClassList("good", cachedSeats == 0 || cachedInside < cachedSeats);
+            meterGuests.EnableInClassList("gold", cachedCapacity > 0 && cachedInside >= cachedCapacity);
+            meterGuests.EnableInClassList("good", cachedCapacity == 0 || cachedInside < cachedCapacity);
         }
 
         /// Alt çubuktaki yönetim düğmelerinin canlı rozetlerini günceller.

@@ -23,6 +23,21 @@ namespace Casino
             _ => pos.x - C.DoorOutside.x,
         };
         public bool Strolling => st is St.Walk or St.Enter or St.Leave;
+        /// Yürürken hızı, dururken sıfır.
+        public Vector2 Pace => Strolling ? Heading * lastSpeed : default;
+
+        // ---------- sıkışma (#769) ----------
+        /// Bu kadar saniye yerinde sayan, bir süre kimseye yol vermeden yürür.
+        const float JamAfter = .9f, SqueezeFor = .9f;
+        float jam, squeeze;
+        public bool Squeezing => squeeze > 0;
+        void Jam(float gained, float hoped, float dt)
+        {
+            squeeze -= dt; if (hoped <= 0) return;
+            jam = gained < hoped * .25f ? jam + dt : Mathf.Max(0, jam - 2 * dt);
+            if (jam > JamAfter) (jam, squeeze) = (0, SqueezeFor);
+        }
+
         public Vector2 Heading => new(Mathf.Sin(yaw * Mathf.Deg2Rad), Mathf.Cos(yaw * Mathf.Deg2Rad));
 
         /// Kapıdan gelen bir şerit tutar; şeridi doluysa boşalana kadar belirmez.

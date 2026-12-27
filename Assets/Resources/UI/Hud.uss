@@ -26,7 +26,11 @@
 .sep { width: 2px; background-color: #CFD6DD; margin: 4px 6px; }
 
 .drawer { position: absolute; left: 20px; right: 20px; bottom: 98px; padding: 10px 12px 12px 12px; }
-.tabs { flex-direction: row; margin-bottom: 8px; }
+.drawer-head { flex-direction: row; align-items: flex-start; }
+.tabs { flex-direction: row; margin-bottom: 8px; flex-grow: 1; }
+.btn.drawer-close { height: 38px; padding: 0 12px 0 8px; margin: 0 0 0 12px; flex-shrink: 0; background-color: #D5DDE5; }
+.btn.drawer-close:hover { background-color: #C4CFDA; }
+.spot-tag { position: absolute; background-color: rgba(20, 30, 43, 0.92); color: #FFFFFF; font-size: 18px; padding: 5px 12px; margin: 0; border-radius: 9px; border-width: 2px; border-color: #E0AE4E; }
 .tab { padding: 8px 14px; border-radius: 9px; margin-right: 4px; font-size: 18px; color: #4A5A6A; background-color: rgba(0,0,0,0); transition-property: background-color; transition-duration: 0.1s; }
 .tab:hover { background-color: #DCE3EA; }
 .tab.on { background-color: #2E4257; color: #FFFFFF; }
@@ -105,9 +109,9 @@
 .card-price { position: absolute; right: 6px; top: 6px; background-color: #22303F; color: #FFFFFF; font-size: 18px; border-radius: 6px; padding: 2px 7px; margin: 0; }
 /* House Edge kartı: adın altında eşyanın etkisi, bilgisi ve gideri */
 .card.fx { width: 220px; }
-.card.fx .card-pic { height: 72px; }
-.card.fx .card-name { padding: 4px 2px 0 2px; }
-.card-fx { font-size: 18px; height: 25px; -unity-text-align: upper-center; margin: 0; padding: 1px 0 0 0; color: #1D6B40; }
+.card.fx .card-pic { height: 58px; }
+.card.fx .card-name { padding: 2px 2px 0 2px; }
+.card-fx { font-size: 18px; height: 23px; -unity-text-align: upper-center; margin: 0; padding: 0; color: #1D6B40; }
 /* koltuk, pay, alan; gecelik gider ve bozulma (#675) */
 .card-fx.gist { color: #3C4B5A; }
 .card-fx.burden { color: #7A4A12; }
