@@ -152,7 +152,7 @@ namespace Casino
         /// Izgaraya oturtmayı açar ya da kapatır: G tuşu ve House Edge'deki "Snap" düğmesi.
         public void ToggleSnap() { asking = false; snap = !snap; Hud.I.Relayout(); Hud.I.Toast(snap ? "Izgaraya oturtma açık" : "Izgaraya oturtma kapalı: serbest yerleştirme", GameMode.HouseEdge); }
 
-        public static bool SpeedKeysAllowed => Tycoon.Game.I?.Find<Tycoon.Events>()?.Card == null;
+        public static bool SpeedKeysAllowed => Tycoon.Game.I?.Find<Tycoon.Events>()?.Card == null && !Tycoon.RaidMoment.On;
 
         static void SpeedKeys(Keyboard kb) { if (kb.digit1Key.wasPressedThisFrame) Hud.I.SetSpeed(1); if (kb.digit2Key.wasPressedThisFrame) Hud.I.SetSpeed(2); if (kb.digit3Key.wasPressedThisFrame) Hud.I.SetSpeed(3); }
 
