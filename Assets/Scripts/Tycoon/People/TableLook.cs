@@ -153,13 +153,15 @@ namespace Casino.Tycoon
         /// En az şeyin kapandığı açı. Eşitlikte alçak ve az dönen kazanır.
         static CloseView Pick(List<(CloseView view, bool[] hidden)> views, List<(Vector3 at, float weight)> points, Vector3[] parts)
         {
-            CloseView best = default; float least = float.MaxValue;
-            foreach (var (v, hidden) in views)
+            var bad = new float[views.Count];
+            Parallel.For(0, bad.Length, i =>
             {
-                float bad = (v.pitch - Pitches[0]) * .06f + Mathf.Abs(Mathf.DeltaAngle(views[0].view.yaw, v.yaw)) * .012f + Blocked(points, hidden, parts, v);
-                if (bad < least) (best, least) = (v, bad);
-            }
-            return best;
+                var (v, hidden) = views[i];
+                bad[i] = (v.pitch - Pitches[0]) * .06f + Mathf.Abs(Mathf.DeltaAngle(views[0].view.yaw, v.yaw)) * .012f + Blocked(points, hidden, parts, v);
+            });
+            int best = 0;
+            for (int i = 1; i < bad.Length; i++) if (bad[i] < bad[best]) best = i;
+            return views[best].view;
         }
 
         const int Wide = 11, Tall = 4;
