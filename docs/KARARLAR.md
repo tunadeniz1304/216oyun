@@ -369,7 +369,7 @@ Sayılar öneridir (`NatureNumbers`, `WhaleNumbers`).
 - Gürültü: makineler ve sahneye, piyanoya, müzik kutusuna, DJ'e 4 metreden yakın masalar. Fedai korkusu salonda fedai çalışıyorsa sayılır.
 - Alışkanlık yalnız görüntüdür: saat başı çay (barı olan mekânda, para yazmaz), hep aynı uç yer, kapıya bakış, kaybedince homurdanma.
 - Hileci ve sivil polis aynı oyunları ister: kart kim olduklarını ele vermez.
-- Her balinada üç huydan biri vardır, üçü birden değil. Yalnız rulet oynayan, adil bir VIP rulet yoksa gelmez (öbür huylardan biri çıkar). Gece yarısından önce kalkan 23:50'de gider ve yalnız 22:30'a kadar gelebilir. Bahsi büyüten her kayıpta 1,2 katına, en çok iki katına çıkar, kazanınca başa döner.
+- Her balinada üç huydan biri vardır, üçü birden değil. Yalnız rulet oynayan, adil bir VIP rulet yoksa gelmez (öbür huylardan biri çıkar). Gece yarısından önce kalkan gecenin başında gelir (en geç 12. saniye) ve 23:50'de gider. Bahsi büyüten her kayıpta 1,2 katına, en çok iki katına çıkar, kazanınca başa döner.
 
 ## Kendi müziğimiz (#846)
 Sayılar öneridir.

@@ -19,8 +19,10 @@ namespace Casino.Tycoon
         public const float PleasedMood = 60;
         /// Kaybettiği her elden sonra bahsini bu kadar katlar, en çok RaiseMost katına. Kazanınca ilk bahsine döner.
         public const float Raise = 1.2f, RaiseMost = 2;
-        /// Erken kalkan bu saatte gider. Bundan sonra gelen balina erken kalkmaz: oynayacak vakti kalmazdı. Dakika, gün başından.
-        public const int LeavesAt = 23 * 60 + 50, EarlyUntil = 22 * 60 + 30;
+        /// Erken kalkan bu saatte gider (dakika, gün başından).
+        public const int LeavesAt = 23 * 60 + 50;
+        /// Erken kalkan gecenin en geç bu saniyesinde gelir: yoksa oynayacak vakti kalmaz.
+        public const float EarlyUntil = 12;
     }
 
     /// Balinanın huyu (#834): yalnız rulet oynar, kaybettikçe bahsi büyütür, gece yarısından önce kalkar. Her balinada biri vardır.
@@ -56,8 +58,9 @@ namespace Casino.Tycoon
         {
             if (sim.Plan.tables.Any(t => t.type == "roulette" && Likes(t) && t.HasSeat)) yield return Quirk.Roulette;
             yield return Quirk.Raises;
-            if (G.Minutes <= WhaleNumbers.EarlyUntil) yield return Quirk.Early;
+            if (sim.Time <= WhaleNumbers.EarlyUntil + 1) yield return Quirk.Early;
         }
+        Quirk planned; // bu gece gelecek balinanın huyu
         int firstBet;
         void Raise(Guest g, int gain)
         {
@@ -81,6 +84,8 @@ namespace Casino.Tycoon
             (winner, Looked) = (null, false);
             var dice = G.Dice("whale");
             due = dice.NextDouble() < Chance ? Mathf.Lerp(WhaleNumbers.From, WhaleNumbers.Until, (float)dice.NextDouble()) : -1;
+            planned = (Quirk)(1 + G.Dice("whale quirk").Next(3));
+            if (due >= 0 && planned == Quirk.Early) due = Mathf.Lerp(WhaleNumbers.From, WhaleNumbers.EarlyUntil, Mathf.InverseLerp(WhaleNumbers.From, WhaleNumbers.Until, due));
             if (Sim is not { } sim) return;
             sim.Played += (g, _, _) =>
             {
@@ -114,7 +119,7 @@ namespace Casino.Tycoon
             if (Here != null)
             {
                 var quirks = Possible(sim).ToList();
-                Here.nature.quirk = quirks[G.Dice("whale quirk").Next(quirks.Count)];
+                Here.nature.quirk = quirks.Contains(planned) ? planned : quirks[G.Night % quirks.Count];
             }
             if (Here != null) Tell("A whale walks in.", true, Ico.Coin);
             return Here;

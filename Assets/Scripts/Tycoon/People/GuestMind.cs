@@ -133,8 +133,10 @@ namespace Casino.Tycoon
         public const float FearPull = .6f, WantStay = 1.08f, FearStay = .9f;
         /// Müzik bu kadar metreden yakınsa masa gürültülüdür.
         public const float LoudNear = 4;
-        /// Oyunun bir saati ve kapıya bakışların arası (saniye).
-        public const float Hour = Tuning.NightLength / 6, DoorGap = 9, GrumbleGap = 4;
+        /// Oyunun bir saati kaç saniye?
+        public static float Hour(int tier) => Tuning.NightLength * 60 / Tuning.MinutesOpen(tier);
+        /// Kapıya bakışların ve homurdanmaların arası (saniye).
+        public const float DoorGap = 9, GrumbleGap = 4;
     }
 
     /// Alışkanlıkların salondaki küçük hareketleri. Yalnız görüntüdür: para, keyif ve zar değişmez.
@@ -164,7 +166,7 @@ namespace Casino.Tycoon
         void Arrived(Guest g)
         {
             if (Hidden || Floor?.BodyOf(g) is not { } a || g.nature is not { habit: not Habit.None } n) return;
-            due[g] = G.Clock + (n.habit == Habit.Tea ? NatureNumbers.Hour : NatureNumbers.DoorGap) * (.5f + g.no % 5 * .1f); // hepsi aynı anda yapmasın
+            due[g] = G.Clock + (n.habit == Habit.Tea ? NatureNumbers.Hour(G.Venue.tier) : NatureNumbers.DoorGap) * (.5f + g.no % 5 * .1f); // hepsi aynı anda yapmasın
             if (n.habit != Habit.Corner) return;
             var usual = a.brain;
             a.brain = x => { if (!Corner(x, g)) usual(x); };
@@ -184,7 +186,7 @@ namespace Casino.Tycoon
             {
                 case Habit.Tea:
                     if (a.body.HasGlass) return;
-                    a.body.GiveGlass(TeaSeconds, g.no % PersonBody.FullTray); due[g] = G.Clock + NatureNumbers.Hour; break;
+                    a.body.GiveGlass(TeaSeconds, g.no % PersonBody.FullTray); due[g] = G.Clock + NatureNumbers.Hour(G.Venue.tier); break;
                 case Habit.Door:
                     if (a.Glancing) return;
                     Glance.At(a, new Vector3(Crowd.I.DoorInside.x, 0, Crowd.I.DoorInside.y), 0, 1.4f, true); due[g] = G.Clock + NatureNumbers.DoorGap; break;

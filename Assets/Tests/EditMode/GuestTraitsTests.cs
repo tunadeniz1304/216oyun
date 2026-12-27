@@ -154,6 +154,23 @@ namespace Casino.Tests
             }
         }
 
+        /// Kendiliğinden gelen erken kalkıcı, oynayacak vakti olsun diye gecenin başında gelir.
+        [Test] public void An_early_whale_comes_early()
+        {
+            int early = 0;
+            for (int s = 1; s <= 80; s++)
+            {
+                Open(s, Vip("roulette"), Vip("roulette", 501));
+                g.Set(Stat.Trust, 90, "test"); whales.NightStart();
+                Run(45);
+                if (Sim_.Guests.Find(x => x.kind == GuestType.Whale) is not { nature: { quirk: Quirk.Early } } who) continue;
+                early++;
+                Assert.Greater(who.hands, 0, $"tohum {s}");
+                Assert.AreNotEqual(Leave.None, who.why);
+            }
+            Assert.Greater(early, 5);
+        }
+
         [Test] public void Losses_raise_the_bet_and_a_win_resets_it()
         {
             rich = true;
@@ -196,7 +213,7 @@ namespace Casino.Tests
                 {
                     var t = Vip("roulette"); t.edge = 1 / 37f;
                     Open(s, t);
-                    Run(12);
+                    Run(10);
                     var who = whales.Enter(); who.nature.quirk = q;
                     Run(60);
                     take -= who.Net; hands += who.hands; budget += who.budget; bets += t.bets; if (who.why == Leave.Broke) broke++;
