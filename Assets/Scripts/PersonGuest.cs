@@ -260,7 +260,7 @@ namespace Casino
 
         static float GlDurOf(int id) => id switch
         {
-            GL_CardCheck => 2.8f, GL_Chips => 2.8f, GL_TableTap => 2.4f, GL_ChinRest => 3.0f, GL_CrossArms => 3.0f, GL_LeanBack => 2.8f, GL_Talk => 3.2f,
+            GL_CardCheck => 2.8f, GL_Chips => 3.8f, GL_TableTap => 3.4f, GL_ChinRest => 4.0f, GL_CrossArms => 4.0f, GL_LeanBack => 3.8f, GL_Talk => 3.2f,
             GL_KneeTap => 2.4f, GL_LeanScreen => 2.8f, GL_Pray => 2.8f, GL_AnnoyedLook => 2.2f, GL_PullBack => 1.9f,
             GL_GlassTurn => 2.8f, GL_ArmCounter => 3.0f, GL_CrossLegs => 3.4f, GL_ArmRest => 2.8f, GL_PhoneLook => 3.2f,
             GL_WatchCheck => 2.2f, GL_Point => 2.4f, GL_Photo => 3.0f, GL_HeadScratch => 2.2f,
@@ -360,6 +360,10 @@ namespace Casino
             }
             if (id == GL_PhoneLook) GlPhoneHand(kind == 4 ? elL : elR);
         }
+
+        /// Vücudun kendi ölçüsündeki noktayı torso yereline çevirir (gövde eğilmesini hesaba katar).
+        Vector3 GlTorsoToBody(in Pose p, Vector3 t)
+            => new Vector3(0, HipHeight + p.y + FigureLift(p), p.z) + Quaternion.Euler(p.hips) * Quaternion.Euler(p.torso) * t;
 
         void GlPhoneHand(Transform hand)
         {
@@ -542,35 +546,54 @@ namespace Casino
                     }
                     break;
                 case GL_Chips:
-                    p.torso.x = 13f; p.head = new Vector3(12f + Sin(u * 9f) * 2f, 10f, 0f);
-                    GlAim(ref p, false, new Vector3(-.15f, tt + .06f, te + .16f), 1f);
-                    GlAim(ref p, true, new Vector3(.13f, tt + .10f + Sin(u * 9f) * .018f, te + .14f), 1f);
+                    {
+                        float bob = .5f - .5f * Cos(u * 7f); // el inip kalkar: en az 8 cm
+                        p.torso.x = 14f; p.head = new Vector3(14f + bob * 4f, 10f, 0f);
+                        GlAim(ref p, false, new Vector3(-.15f, tt + .06f, te + .16f), 1f);
+                        GlAim(ref p, true, new Vector3(.13f, tt + .05f + bob * .085f, te + .14f), 1f);
+                    }
                     break;
                 case GL_TableTap:
-                    p.torso.x = 15f; p.head = new Vector3(16f, -4f, 0f);
                     {
-                        float tap = Max(0f, Sin(u * 15f));
+                        float beat = .5f + .5f * Sin(u * 9f);
+                        p.torso.x = 15f; p.head = new Vector3(16f, -4f, 0f);
                         GlAim(ref p, false, new Vector3(-.15f, tt + .06f, te + .16f), 1f);
-                        GlAim(ref p, true, new Vector3(.14f, tt + .06f + tap * .018f, te + .14f), 1f);
-                        p.head.x += tap * 2f;
+                        GlAim(ref p, true, new Vector3(.14f, tt + .05f + beat * .06f, te + .14f), 1f);
+                        p.head.x += beat * 3f;
                     }
                     break;
                 case GL_ChinRest:
-                    p.torso.x = 16f; p.head = new Vector3(6f, 4f, 0f);
-                    GlAim(ref p, false, new Vector3(-.05f, hy + .46f, .30f), 1f);
-                    GlAim(ref p, true, new Vector3(.15f, tt + .06f, te + .16f), 1f);
+                    {
+                        p.y += .03f; p.torso.x = 18f; p.head = new Vector3(6f, -8f, 12f); // baş ele yatık
+                        Vector3 chin = head.localPosition + Quaternion.Euler(p.head) * new Vector3(0f, .02f, .155f);
+                        chin.y -= .024f; // avuç çenenin gerçekten altında
+                        GlAim(ref p, false, GlTorsoToBody(p, chin), 1f);
+                        GlAim(ref p, true, new Vector3(.15f, tt + .075f, te + .16f), 1f);
+                    }
                     break;
                 case GL_LeanBack:
-                    p.torso.x = -4f; p.head = new Vector3(-4f, 0f, 0f);
-                    GlAim(ref p, false, new Vector3(-.18f, tt + .06f, te + .22f), 1f);
-                    GlAim(ref p, true, new Vector3(.18f, tt + .06f, te + .22f), 1f);
+                    {
+                        p.torso.x = -13f; p.head = new Vector3(13f, 0f, 0f); // 13 derece geri, baş dik
+                        // Önce eller kenarın üstünden geriye çekilir, kenar geride kalınca kucağa iner; dönüşte tersi.
+                        Vector3 retL = new(-.12f, tt + .05f, te - .03f), retR = new(.12f, tt + .05f, te - .03f);
+                        Vector3 lapL = new(-.11f, hy + .07f, .12f), lapR = new(.11f, hy + .07f, .12f);
+                        float w = 0f;
+                        if (!glCancel)
+                        {
+                            float down = SmoothStep(0f, 1f, Clamp01((u - .24f) / .36f)); // geri çekilme en çok .6 sn
+                            float up = SmoothStep(0f, 1f, Clamp01((u - (dur - 1f)) / .6f));
+                            w = down * (1f - up);
+                        }
+                        GlAim(ref p, false, Vector3.Lerp(retL, lapL, w), 1f);
+                        GlAim(ref p, true, Vector3.Lerp(retR, lapR, w), 1f);
+                    }
                     break;
                 case GL_CrossArms:
                     if (table)
                     {
-                        p.torso.x = 16f; p.head = new Vector3(6f, 0f, 0f);
-                        GlAim(ref p, false, new Vector3(.09f, tt + .08f, te + .13f), 1f);
-                        GlAim(ref p, true, new Vector3(-.09f, tt + .08f, te + .13f), 1f);
+                        p.torso.x = 18f; p.head = new Vector3(3f, 0f, 0f); // gövde öne, ön kollar üst üste
+                        GlAim(ref p, false, new Vector3(.11f, tt + .055f, te + .10f), 1f);
+                        GlAim(ref p, true, new Vector3(-.11f, tt + .085f, te + .115f), 1f);
                     }
                     else
                     {
