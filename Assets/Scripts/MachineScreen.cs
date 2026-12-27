@@ -109,13 +109,14 @@ namespace Casino
         public static void Off(ScreenCanvas c) { c.Clear(); c.Box(0, 0, c.Cols, c.Rows, Pal.Black, 0); c.Box(c.Cols / 2f - 1, c.Rows / 2f - .5f, 2, 1, Pal.DarkGray); }
 
         /// El ekranda kaç saniye sürer? Sonunda sonuç biraz durur.
-        public static float Length(MachineRound r) => End(r) + .75f;
+        public static float Length(MachineRound r) => End(r) + (r is PlinkoRound ? .4f : .75f);
         /// Sonucun belli olduğu an.
         public static float End(MachineRound r) => r switch
         {
             RocketRound k => Climb(k.Won ? k.stop : k.crash),
             MinesRound m => .1f + m.opened * BoxTime(m.opened),
             SlotRound => ReelStop(2),
+            PlinkoRound p => PlinkoBoard.End(p),
             _ => PokerDraw + .45f,
         };
 
@@ -288,6 +289,10 @@ namespace Casino
         public static string Reels(int i) => $"{TableBets.Live}{i}reels";
         const float Fps = 15, Rest = 1.6f; // sonuç bu kadar saniye daha durur, sonra bekleme resmi gelir
         ScreenCanvas canvas; Mesh own, still; MachineRound round, next; float t; int frame; bool on = true;
+        /// Plinkonun camı yok: aynı eli resim yerine tahtadaki top gösterir.
+        bool Board => type == PlinkoBoard.Key; PlinkoDrop drop; PlinkoDrop Drop => drop ??= new PlinkoDrop(transform);
+        /// Ekrandaki el kaç saniyedir sürüyor? Arkasında bekleyen el var mı?
+        public float Age => t; public bool Waiting => next != null;
 
         /// Şu an ekranda dönen el. Bekliyorsa null.
         public MachineRound Round => round;
@@ -298,7 +303,7 @@ namespace Casino
         public bool On
         {
             get => on;
-            set { if (on == value) return; on = value; round = next = null; if (on) Still(); else { Ready(); ScreenArt.Off(canvas); canvas.Into(own); } }
+            set { if (on == value) return; on = value; round = next = null; if (on) Still(); else if (Board) Drop.Dark(); else { Ready(); ScreenArt.Off(canvas); canvas.Into(own); } }
         }
 
         /// Eli gösterir. Önceki el bitmediyse sıraya girer: el elden hızlı oynanırsa ekran arada el atlar, büyük kazancı atlamaz.
@@ -319,18 +324,19 @@ namespace Casino
             t += dt; float length = ScreenArt.Length(round);
             if (t >= length && next != null) { Begin(next); return; }
             if (t >= length + Rest) { round = null; if (type != "slot") Still(); return; } // makaralar durduğu yerde kalır
+            if (Board) { Show(round, t); return; } // top akıcı düşer, kare atlamaz
             int now = (int)(Mathf.Min(t, length) * Fps); if (now == frame) return;
             frame = now; Show(round, now / Fps);
         }
 
-        void Show(MachineRound r, float at) { Ready(); ScreenArt.Draw(canvas, type, r, at, look); canvas.Into(own); }
+        void Show(MachineRound r, float at) { if (Board) { Drop.Show((PlinkoRound)r, at); return; } Ready(); ScreenArt.Draw(canvas, type, r, at, look); canvas.Into(own); }
         void Ready()
         {
             var f = GetComponent<MeshFilter>();
             if (!own) { still = f.sharedMesh; own = new Mesh { name = type + "_live" }; own.MarkDynamic(); canvas = new ScreenCanvas(ScreenArt.Frame(type)); }
             f.sharedMesh = own;
         }
-        void Still() { if (own) GetComponent<MeshFilter>().sharedMesh = still; }
-        void OnDestroy() { if (own) { if (Application.isPlaying) Destroy(own); else DestroyImmediate(own); } }
+        void Still() { if (Board) Drop.Rest(); else if (own) GetComponent<MeshFilter>().sharedMesh = still; }
+        void OnDestroy() { drop?.Clear(); if (own) { if (Application.isPlaying) Destroy(own); else DestroyImmediate(own); } }
     }
 }

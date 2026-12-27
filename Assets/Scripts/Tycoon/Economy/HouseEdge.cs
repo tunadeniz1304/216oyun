@@ -2,7 +2,7 @@ using System;
 
 namespace Casino.Tycoon
 {
-    /// On oyunun hesabı: hangi kural kasaya yüz dolarda kaç dolar bırakır, oyuncu ne zaman ne kazanır.
+    /// On bir oyunun hesabı: hangi kural kasaya yüz dolarda kaç dolar bırakır, oyuncu ne zaman ne kazanır.
     /// Masada kural seçilir, makinede geri ödeme yüzdesi ayarlanır. İkisi de eşyanın `rule` alanında durur, 0 = daha seçilmedi.
     public static class HouseEdge
     {
@@ -38,6 +38,7 @@ namespace Casino.Tycoon
             new() { key = "slot", name = "Slots", machine = true, pace = 1, stake = .09f, minPayout = 85, maxPayout = 95, start = 90, wins = W((.6f, 2), (.3f, 5), (.1f, 20)) },
             new() { key = "rocket", name = "Rocket", machine = true, pace = 1.2f, stake = .14f, minPayout = 92, maxPayout = 97, start = 95, play = MachineGames.Rocket },
             new() { key = "mines", name = "Mines", machine = true, pace = 1.2f, stake = .13f, minPayout = 92, maxPayout = 97, start = 95, play = MachineGames.Minefield },
+            new() { key = "plinko", name = "Plinko", pace = 3.9f, stake = .28f, leash = 60, start = 0, rules = new Rule[] { new() { name = "Fixed prizes", edge = MachineGames.PlinkoEdge } }, play = MachineGames.Plinko }, // tek kural: ayarı yok (#837)
         };
         static Win[] W(params (float share, float pays)[] w) => Array.ConvertAll(w, x => new Win { share = x.share, pays = x.pays });
 
