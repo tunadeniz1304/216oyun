@@ -32,7 +32,9 @@ namespace Casino.Tycoon
             var bar = TycoonHud.Box("wear-bar", text);
             TycoonHud.Box("wear-fill", bar).style.width = Length.Percent(broken ? 0 : left);
             TycoonHud.Box("wear-edge", bar).style.left = Length.Percent(WearNumbers.BreaksUnder); // arızanın başladığı yer
-            if (!tight) text.Add(Hud.Text(State(d, broken, worn), "wear-say"));
+            // sağlam eşyada yazı yok: ne kadar yıprandığı ipucunda (#784)
+            if (!tight && (broken || worn)) text.Add(Hud.Text(State(d, broken, worn), "wear-say"));
+            else { box.pickingMode = PickingMode.Position; box.tooltip = State(d, broken, worn); }
 
             if (d.id == 0 || broken && HasTechnician || left >= 100 && !broken) return;
             string price = Lang.Money(RepairPrice(d));
@@ -186,7 +188,6 @@ namespace Casino.Tycoon
             if (!row.styleSheets.Contains(Resources.Load<StyleSheet>(Uss))) row.styleSheets.Add(Resources.Load<StyleSheet>(Uss));
             var text = TycoonHud.Box("wear-fund-text", row);
             text.Add(Hud.Text("Maintenance fund", "wear-fund-name"));
-            text.Add(Hud.Text("Paid nightly for fewer breakdowns.", "wear-fund-about"));
 
             var options = TycoonHud.Box("wear-fund-opts", row);
             for (int i = 0; i < WearNumbers.Fund.Length; i++)
@@ -212,7 +213,7 @@ namespace Casino.Tycoon
             side.Add(Hud.Text($"Wear {NightlyWear}% a night, breakdowns x" + VenueStats.Number(G.Value(Mod.Breakdown)), "wear-fund-total"));
             // aynı işi yapanlar tek yazıda: üç teknisyen de satırı uzatmaz
             var others = G.Explain(Mod.Breakdown).Where(l => l.why != "Maintenance fund").GroupBy(l => l.why).Select(l => $"{l.Key} x{VenueStats.Number(l.Aggregate(1f, (all, x) => all * x.times))}").ToList();
-            if (others.Count > 0) side.Add(Hud.Text(string.Join(", ", others), "wear-fund-about"));
+            row.tooltip = string.Join("\n", others.Prepend("Paid nightly for fewer breakdowns."));
         }
 
         // ---------- sabah ----------

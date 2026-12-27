@@ -7,9 +7,9 @@
 .rp-holes { border-right-width: 2px; border-color: #C8665F; }
 .rp-hole { width: 18px; height: 18px; border-radius: 9px; background-color: #1B2530; }
 .rp-body { flex-grow: 1; flex-shrink: 1; border-left-width: 2px; border-color: #C8665F; margin-left: 5px; padding: 20px 40px 22px 34px; }
-.rp-head { flex-direction: row; align-items: flex-end; justify-content: space-between; padding-bottom: 8px; border-bottom-width: 2px; border-color: #2A2622; flex-shrink: 0; }
+.rp-head { flex-direction: row; align-items: center; justify-content: space-between; padding-bottom: 8px; border-bottom-width: 2px; border-color: #2A2622; flex-shrink: 0; }
 .rp-title { font-size: 38px; margin: 0; padding: 0; -unity-font-definition: resource("UI/Bitter-Bold"); }
-.rp-place { font-size: 18px; margin: 0 0 4px 0; padding: 0; color: #6B6254; }
+.rp-place { font-size: 18px; margin: 0 20px 4px auto; padding: 0; color: #6B6254; }
 /* Mekânın defter başlığı (#674): renk yalnız üst şeritte. */
 .rp.venue-coffee .rp-head { background-color: #4E341E; border-bottom-width: 3px; border-color: #8C6239; padding: 10px 18px 10px 18px; border-radius: 5px; margin-bottom: 4px; }
 .rp.venue-coffee .rp-title { color: #FAF2E4; }
@@ -38,6 +38,16 @@
 .rp-list .unity-scroll-view__content-container, .rp-side .unity-scroll-view__content-container { padding-right: 8px; }
 
 .rp-part { font-size: 20px; color: #7A4E1C; margin: 10px 0 0 0; padding: 0; flex-shrink: 0; -unity-font-definition: resource("UI/Bitter-Bold"); }
+/* Bölüm satırı: özet budur, tıklanınca altındaki ayrıntı açılır (#784). */
+.rp-row.rp-part-row { height: 44px; margin-top: 2px; }
+.rp-part-row .rp-name { font-size: 20px; color: #7A4E1C; -unity-font-definition: resource("UI/Bitter-Bold"); }
+.rp-opens:hover { background-color: #E6DDBC; }
+.rp-sign { width: 26px; flex-shrink: 0; font-size: 22px; margin: 0; padding: 0; color: #7A4E1C; -unity-text-align: middle-right; }
+.rp-fold { display: none; flex-shrink: 0; padding-left: 16px; }
+.rp-fold.rp-open { display: flex; }
+.btn.paper-btn.rp-more-btn { flex-shrink: 0; height: 38px; margin: 0; padding: 0 16px; }
+.btn.paper-btn.rp-more-btn, .btn.paper-btn.rp-more-btn:hover { background-color: #F3E9CF; border-color: #C9BFA8; border-bottom-color: #A99C7E; color: #2A2622; }
+.rp-more-btn .hint-text { font-size: 18px; color: #2A2622; }
 .rp-row { flex-direction: row; align-items: center; height: 34px; flex-shrink: 0; border-bottom-width: 1px; border-color: #BCCBAE; }
 .rp-row.none { color: #6B6254; }
 .rp-name { font-size: 18px; margin: 0; padding: 0; flex-grow: 1; }
