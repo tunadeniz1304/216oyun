@@ -49,6 +49,7 @@ namespace Casino
             float k = Mathf.SmoothStep(0, 1, share);
             torso.localRotation *= Quaternion.Euler(0, yaw * Trunk * k, 0);
             head.localRotation = Quaternion.Slerp(head.localRotation, Quaternion.Euler(3, yaw * (1 - Trunk), 0), k);
+            agent.body.CarryTray(); // gövdeyle dönen elin üstünde kalsın
         }
     }
 }

@@ -117,7 +117,7 @@ namespace Casino.EditorTools
                     float from = G.Clock, jump = 0, next = 0; int gone = 0; Vector3? last = null;
                     while (G.Clock < from + 1.7f)
                     {
-                        var holder = waiter.body.GlassShown ? waiter.body : guest.body.GlassShown ? guest.body : null;
+                        var holder = waiter.body.GlassShown || waiter.body.GlassWaits ? waiter.body : guest.body.GlassShown ? guest.body : null;
                         if (!holder) gone++; else { if (last is { } l) jump = Mathf.Max(jump, (holder.GlassAt - l).magnitude); last = holder.GlassAt; }
                         if (G.Clock >= from + next) { Shot((waiter.transform.position + guest.transform.position) / 2); next += .2f; }
                         yield return 1;

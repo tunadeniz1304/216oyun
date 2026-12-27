@@ -131,7 +131,8 @@ namespace Casino.Tycoon
             };
         }
         /// Eşyanın kapladığı yerle birlikte: odanın sabit eşyasının ve tünel kapağının üstüne bir şey konmaz.
-        public static string WhyNotHere(string item, Obb place) => WhyNotHere(item, place.c) ?? (Hall != null && HallPlan.OnFixture(Hall, place) ? "Something is already built in there" : null);
+        /// id: salondaki eşyanın numarası, yeni alınanda 0.
+        public static string WhyNotHere(string item, Obb place, int id = 0) => WhyNotHere(item, place.c) ?? StageRoom.WhyNoMore(Hall, item, id) ?? (Hall != null && HallPlan.OnFixture(Hall, place) ? "Something is already built in there" : null);
 
         /// Odanın cümle içindeki adı.
         public static string InText(RoomKind kind) { string name = Def(kind).name; return name.StartsWith("VIP") ? name : name.ToLowerInvariant(); }

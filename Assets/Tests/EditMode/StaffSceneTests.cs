@@ -65,8 +65,8 @@ namespace Casino.Tests
             {
                 if (!handed && t >= StaffFloor.GiveSeconds * PersonBody.MeetAt) { waiter.HandTo(guest); handed = true; }
                 waiter.Advance(dt); guest.Advance(dt); waiter.PoseAt(t); guest.PoseAt(t);
-                Assert.IsTrue(waiter.GlassShown ^ guest.GlassShown, $"{t:0.00}: bardak tek elde");
-                var at = (waiter.GlassShown ? waiter : guest).GlassAt;
+                Assert.AreEqual(1, (waiter.GlassWaits ? 1 : 0) + (waiter.GlassShown ? 1 : 0) + (guest.GlassShown ? 1 : 0), $"{t:0.00}: bardak tepside ya da tek elde");
+                var at = (guest.GlassShown ? guest : waiter).GlassAt;
                 if (last is { } l) Assert.Less((at - l).magnitude, .13f, $"{t:0.00}: bardak sıçramaz");
                 last = at;
             }
