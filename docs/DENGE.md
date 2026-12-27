@@ -2,6 +2,23 @@
 
 Beş bot, oyunu ekransız ama gerçek kurallarla oynadı; ölçümler 100 ya da 200 oyun, oyun başına 60 gece. İlk ayar [#343](https://github.com/tunadeniz1304/216oyun/issues/343), ikincisi [#391](https://github.com/tunadeniz1304/216oyun/issues/391), üçüncüsü [#450](https://github.com/tunadeniz1304/216oyun/issues/450), son ayar [#562](https://github.com/tunadeniz1304/216oyun/issues/562). [#652](https://github.com/tunadeniz1304/216oyun/issues/652) ölçümünden sonra [#685](https://github.com/tunadeniz1304/216oyun/issues/685), [#688](https://github.com/tunadeniz1304/216oyun/issues/688) ve son ölçüm [#696](https://github.com/tunadeniz1304/216oyun/issues/696). Botlar erken kapatmayı, ünlü şarkıcıyı, salon genişletmeyi, kumarhanenin yeni hedeflerini, geç hedefleri, gala gecesini, parselleri, oda basamaklarını, afişi ve gece hamlelerini de oynuyor.
 
+## Risk ve olay kartları (#742)
+
+**Ölçülen sürüm:** "Önce" `90d09557`, "Sonra" `dec2d022` (27 Aralık 2026). Bot başına 30 oyun, tohumlar 0-29. Bu kadar oyunda 1-2 oyunluk fark (%3-7) rastlantı olabilir.
+
+| Ölçü | Temkinli | Dengeli | Açgözlü |
+| --- | --- | --- | --- |
+| 3. mekâna geçen | %100 → %100 | %100 → %100 | %33 → %27 |
+| Şehrin bir numarası olan | %77 → %80 | %87 → %80 | %27 → %23 |
+| 60 geceyi bitiren | %100 → %100 | %97 → %90 | %73 → %67 |
+| Baskınla biten | %0 → %0 | %3 → %10 | %27 → %33 |
+| Gece başına kâr, 2. mekân | $2.888 → $2.905 | $3.616 → $3.604 | $7.126 → $8.551 |
+| Gece başına kâr, 3. mekân | $10.350 → $10.661 | $13.857 → $14.514 | $19.614 → $19.481 |
+| Son kasa, ortanca | $85.671 → $87.723 | $125.078 → $101.798 | $149.211 → $159.263 |
+
+- **Baskın hedefleri:** dengeli tam sınırda (en çok %10), açgözlü bandın içinde (%20-35). İkisinde de fark iki oyun. Gerçek bir artış olup olmadığına #746'nın 100 oyunluk ölçümünde bakılmalı.
+- **Otel servisi (9.6):** küçük salonda pay gecede $17, dolu salonda servis gecede $113 daha iyi. İki yolun eşitlendiği turist başı ücret küçük salonda $11,5, dolu salonda $19,2; seçilen $15.
+
 ## 6. tur sonrası son ölçüm (#696)
 
 **Ölçülen sürüm:** "Önce" #688 ölçümünün sonrası (`cef79e90`), "Sonra" `0e0b1741` (26 Aralık 2026). Bot başına 100 oyun, tohumlar 0-99.
