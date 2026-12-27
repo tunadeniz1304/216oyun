@@ -211,7 +211,7 @@ Hiçbir seçenek ötekini her bakımdan geçmesin diye. Sayılar başlangıç ö
 Sayılar öneridir, oynadıkça değişebilir.
 - **7.3 kara para:** kulüpte $1.500, kumarhanede $5.900: gecelik kârın beşte ikisi kadar ve o mekânın en ucuz rüşvetinden az. Isı 100'ü aşacaksa taşan her 4 ısı 1 itibar götürür, kart bunu önceden yazar. Yoksa ısı tavandayken para bedavaydı.
 - **Taşınırken uyarı:** şehir haritasında Buy düğmesinin altında taşınınca kalacak para ve oradaki baskın rüşveti yazar. Taşınmayı engellemez.
-- **9.6 otel servisi:** gecelik $@BASE taban ve servisin getirdiği turist başına $@SEAT. Eskiden sabit $450'ydi, kalabalık salonda pay vermekten hep ucuzdu.
+- **9.6 otel servisi:** gecelik $150 taban ve servisin getirdiği turist başına $15. Eskiden sabit $450'ydi, kalabalık salonda pay vermekten hep ucuzdu.
 - **10.1 ve 10.3:** gümüş çerçeve mekâna göre $40, $200, $800; eski kâğıt $300, $1.500, $6.000.
 
 ## Şimdilik önemli değil denenler

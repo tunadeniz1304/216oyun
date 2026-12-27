@@ -11,7 +11,7 @@ namespace Casino.Tests
 
         void Open(int tier, int cash, params GameEvent[] cards)
         {
-            GameMode.Current = Mode.Tycoon; Game.Close(); Sim.Hold = false;
+            GameMode.OldMenu = false; Game.Close(); Sim.Hold = false;
             events = new Events(cards); staff = new Staff();
             g = Make.Map(events, staff, new Debt(), new Police(), new CityNights(), new CoffeeHouse(), new Rivals(), new SpecialGuests());
             g.Core.seed = 742; g.MoveIn(Make.Room(tier), 0); g.Core.night = 10; g.Set(Stat.Cash, cash, "test");

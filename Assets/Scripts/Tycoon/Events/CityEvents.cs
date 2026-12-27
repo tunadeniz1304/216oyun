@@ -29,7 +29,7 @@ namespace Casino.Tycoon
         // dolu salonda ün 40'ta ~$380, 60'ta ~$420, 95'te ~$580. Pay ayrıca turistlerin kazandığı gece hiç kesilmez.
         public const float DealTourists = 2, HotelShare = .4f, ShuttleTourists = 1.8f;
         /// Gecelik taban ve otelden taşınan turist başına (#742). Eskiden sabit $450 idi: salon doldukça servis pay vermekten açıkça ucuz kalıyordu.
-        public const int Shuttle = 150, ShuttleSeat = 10;
+        public const int Shuttle = 150, ShuttleSeat = 15;
     }
 
     /// Derbi ve bayram geceleri, röportajın getirdiği müşteri, otelle anlaşma. Kart sınıfları kayda girmediği için etkileri burada durur.
