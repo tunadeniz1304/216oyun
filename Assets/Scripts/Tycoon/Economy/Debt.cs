@@ -37,6 +37,10 @@ namespace Casino.Tycoon
 
         // ---------- 7.2 tefecinin adamları (öneri) ----------
         public const float MoreTime = .1f;
+        /// Öneri (#835): gecikmiş borç için tek el. Kazanınca silinir, kaybedince yarısı kadar büyür: ortalama ödenen 0,7 × 1,5 = 1,05 kat.
+        /// %33 olsaydı bedava, üstü kârlı olurdu. Oyun boyunca en çok iki el.
+        public const float HandChance = .3f, HandGrowth = .5f;
+        public const int Hands = 2;
         public const int BrawlHeat = 8, BrawlSatisfaction = 8;
 
         // ---------- 7.3 kara para (öneri) ----------
@@ -72,7 +76,7 @@ namespace Casino.Tycoon
     /// Banka ve tefeci borcu, taksit ve haciz. Ekransız çalışır; ekranı LoanView gösterir.
     public class Debt : GameSystem<Debt.Save>
     {
-        [Serializable] public class Save { public Loan bank = new(), shark = new(); public int score = DebtNumbers.Score, paidOff; }
+        [Serializable] public class Save { public Loan bank = new(), shark = new(); public int score = DebtNumbers.Score, paidOff; /* Rıza ile oynanan el (#835) */ public int hands; }
 
         /// Game.Ending: borca yetmeyen haciz.
         public const string Ending = "debt";
@@ -93,6 +97,8 @@ namespace Casino.Tycoon
         public bool News;
 
         public Loan Of(Lender l) => l == Lender.Bank ? Data.bank : Data.shark;
+        /// Rıza ile el kazanıldı: borç ödenmeden silinir (#835).
+        public void Forgive(Lender l) => Clear(l);
         /// Borcu sil.
         void Clear(Lender l)
         {
