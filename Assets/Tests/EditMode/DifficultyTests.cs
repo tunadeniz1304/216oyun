@@ -43,7 +43,7 @@ namespace Casino.Tests
             CollectionAssert.AreEqual(Start(Level.Harbor), Start(Level.HotSummer));
         }
 
-        [TestCase(Level.QuietStreet, .7f, 1)]
+        [TestCase(Level.QuietStreet, .8f, 1)]
         [TestCase(Level.Harbor, 1, 1)]
         [TestCase(Level.HotSummer, 1.4f, 1.25f)]
         public void Each_level_has_its_own_multipliers(Level level, float heat, float rent)

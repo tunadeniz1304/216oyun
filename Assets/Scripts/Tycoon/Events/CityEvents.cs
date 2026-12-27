@@ -18,6 +18,10 @@ namespace Casino.Tycoon
         public const float LessonShare = .8f;
         // 9.4 bayram
         public const float HolidayDemand = 2;
+        /// Öneri (#743): 20. ve 45. gecedeki küçük bayram. Kalabalığı da primi de küçüktür.
+        public const float SmallHolidayDemand = 1.4f, SmallHolidayShare = .25f;
+        public static float HolidayDemandOn(int night) => EventCalendar.SmallHoliday(night) ? SmallHolidayDemand : HolidayDemand;
+        public static float HolidayShareOn(int night) => EventCalendar.SmallHoliday(night) ? SmallHolidayShare : HolidayShare;
         public const int RefusedLoyalty = 1;
         /// Öneri (#742): prim alamayan ekip o gece ağırdan alır, müşteri de bunu görür. Yoksa reddetmek kalabalık geceyi bedavaya getiriyordu.
         public const float RefusedDrinks = .85f;
@@ -69,7 +73,7 @@ namespace Casino.Tycoon
         {
             // televizyon karttan sonra alınsa da gece normale döner
             if (Data.derby == G.Night && Data.screen != G.Night && !HasTv) m.Times(Mod.Demand, CityTuning.DerbyDemand, "Derby night");
-            if (Data.holiday == G.Night) m.Times(Mod.Demand, CityTuning.HolidayDemand, "Holiday");
+            if (Data.holiday == G.Night) m.Times(Mod.Demand, CityTuning.HolidayDemandOn(G.Night), "Holiday");
             if (Data.slow == G.Night) m.Times(Mod.DrinkIncome, CityTuning.RefusedDrinks, "Tired staff");
             if (Data.pressFrom <= G.Night && G.Night <= Data.pressUntil) m.Times(Mod.Demand, CityTuning.InterviewDemand, "Interview");
             if (HotelTourists is var times && times > 1 && G.Venue != null)
@@ -270,8 +274,10 @@ namespace Casino.Tycoon
     public class HolidayEvent : CardEvent
     {
         public override string Id => "9.4";
+        public const string SmallIntro = "It is a small holiday tonight, boss, and more people are out. We ask for a little extra.";
+        public override string Intro(int times) => EventCalendar.SmallHoliday(G.Night) ? SmallIntro : base.Intro(times);
         public override string Default => "refuse";
-        public override string Note(string key) => (key == "refuse" ? $"Drinks bring {Odds(1 - CityTuning.RefusedDrinks)} less tonight. " : "") + Forecast(ref City.Data.holiday, 0, G.Night, CityTuning.HolidayDemand);
+        public override string Note(string key) => (key == "refuse" ? $"Drinks bring {Odds(1 - CityTuning.RefusedDrinks)} less tonight. " : "") + Forecast(ref City.Data.holiday, 0, G.Night, CityTuning.HolidayDemandOn(G.Night));
         public override StatChange[] Effects(string key) => key == "refuse" && Staff != null
             ? new[] { new StatChange { stat = (Stat)(-1), label = "All staff loyalty", amount = -CityTuning.RefusedLoyalty }, Change(Stat.Reputation, -CityTuning.RefusedReputation) } : None;
         public override bool Morning => true;
@@ -284,7 +290,7 @@ namespace Casino.Tycoon
 
         public override void Shown() => City.Data.holiday = G.Night;
 
-        public override int Cost(string key) => key == "pay" ? (int)Math.Round((Staff?.Wages ?? 0) * CityTuning.HolidayShare) : 0;
+        public override int Cost(string key) => key == "pay" ? (int)Math.Round((Staff?.Wages ?? 0) * CityTuning.HolidayShareOn(G.Night)) : 0;
 
         public override Outcome Choose(string key)
         {
