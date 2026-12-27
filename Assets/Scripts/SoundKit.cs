@@ -170,6 +170,9 @@ namespace Casino
                 return s.Done(.28f);
             }),
             ("beep", () => new Synth(.3f).Tone(0, .08f, 988, 988, .6f, 12, Synth.Wave.Square).Tone(.11f, .14f, 1319, 1319, .6f, 14, Synth.Wave.Square).Done(.16f)),
+            ("mine", () => // mayın kutusu açılır: kısa tahta tıkırtısı ve kilit sesi
+                new Synth(.24f).Tone(0, .06f, 540, 290, .85f, 75).Hiss(0, .022f, 2400, 1500, .7f, 160)
+                    .Tone(.09f, .07f, 680, 380, .65f, 70).Hiss(.09f, .02f, 2900, 1900, .55f, 170).Done(.22f)),
             ("rocket", () => new Synth(.85f).Hiss(0, .8f, 400, 3400, .9f, 1.2f, .16f).Tone(0, .7f, 180, 760, .3f, 2, Synth.Wave.Saw, .08f).Done(.24f)),
             ("jackpot", () => // zil, yükselen ezgi, dökülen paralar
             {
@@ -407,6 +410,9 @@ namespace Casino
             }),
 
             // ---------- dans pisti ve DJ kabini (#649): müzik değil, tek tek hareketler ----------
+            ("walk", () => // sakin salonda yürüyen ayak: iki yumuşak adım, kısık taban
+                new Synth(.38f).Tone(0, .06f, 135, 82, .75f, 58, Synth.Wave.Sine, .004f).Hiss(0, .04f, 760, 420, .3f, 85, .004f)
+                    .Tone(.22f, .065f, 128, 78, .65f, 56, Synth.Wave.Sine, .004f).Hiss(.22f, .045f, 700, 390, .28f, 80, .004f).Done(.12f)),
             ("step", () => // yere basan ayakkabı: tok topuk, ardından yumuşak taban
                 new Synth(.22f).Tone(0, .09f, 160, 95, .8f, 46, Synth.Wave.Sine, .004f).Hiss(0, .05f, 900, 520, .35f, 70, .004f).Hiss(.055f, .07f, 1500, 900, .3f, 50, .008f).Done(.11f)),
             ("vinyl", () => // elin altında ileri geri kayan plak, sonra mikserin küçük tıkı
