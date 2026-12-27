@@ -226,6 +226,7 @@ namespace Casino.Tycoon
             if (GalaBooked) return "Already booked for tonight";
             if (!CanShowGala) return CurrentTier == LateGoalNumbers.MinTier ? "Finish 5 quiet nights first" : $"Opens at venue {LateGoalNumbers.MinTier}";
             if (G.Phase != Phase.Day) return "Only by day";
+            if (BoatNight.Tonight) return "You are on the boat tonight";
             if (GalaWait > 0) return GalaWait == 1 ? "Ready tomorrow" : $"Ready in {GalaWait} nights";
             if (grand && !SellsGrand) return "Host a gala first";
             if (CurrentTier >= LateGoalNumbers.Tier && OpenGames is var games && games < LateGoalNumbers.GalaGames) return $"Needs {LateGoalNumbers.GalaGames} working games ({games} now)";

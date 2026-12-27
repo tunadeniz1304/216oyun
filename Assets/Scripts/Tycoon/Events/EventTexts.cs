@@ -372,6 +372,12 @@ namespace Casino.Tycoon
                 Says("We are the second hotel on this street, just opened, with many guests and empty evenings. Shall we help each other?"),
                 Opt("deal", "Give the hotel a share", "The hotel sends guests your way and takes its share."),
                 Opt("shuttle", "Free shuttle", "Your little van waits at the hotel steps, and it costs the guests nothing.")),
+            Card("9.7", "The riverboat", Speaker.Staff,
+                Says("Boss, the riverboat is at the pier. The captain wants our dealers tonight, and the guests on board are rich.",
+                     "The boat is back at the pier. Do we sail tonight, or open our own doors?",
+                     "The captain asks for us again. One night on the river, home by morning."),
+                Opt("board", "Sail with the boat", "The hall stays dark tonight. Everyone packs a clean shirt."),
+                Opt("stay", "Open the hall", "The boat leaves without us. Our own guests are waiting.")),
 
             // 10. Kahvehanenin hikâyesi: her mekânda sırayla. Hangi cümlenin söyleneceğini önceki seçim belirler
             Card("10.1", "The photo in the wall", Speaker.Necmi,

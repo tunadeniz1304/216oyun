@@ -80,6 +80,8 @@ namespace Casino.EditorTools
         public string lastWait = "";
         /// 2. mekânda itibarı sebep sebep değiştiren toplam.
         public Dictionary<string, float> fame = new();
+        /// Gemi gecelerinin ve olağan salon gecelerinin kârı, basamak başına (#844).
+        public List<(int tier, bool boat, int profit)> each = new();
         public bool Finished => ending == Game.NightsDone;
         public int Profit => profit.Sum();
     }
@@ -100,6 +102,8 @@ namespace Casino.EditorTools
 
         /// Botun oynamayacağı yeni sistemler: "parcels", "steps", "posters", "moves"; tek hamle için "round", "raise", "quiet". Hepsi kapalıyken bot #688 ölçümündeki gibi oynar.
         public static readonly HashSet<string> Off = new();
+        /// Gemi davetine hep bu cevap verilir ("board", "stay"); null: huyuna göre seçer.
+        public static string Boat;
         /// Oyunun zorluğu.
         public Level level = Level.Harbor;
 
@@ -189,6 +193,7 @@ namespace Casino.EditorTools
         Choice Choose(OpenCard card)
         {
             var open = card.choices.FindAll(c => c.why == null);
+            if (Boat != null && card.what is BoatEvent) return open.Find(c => c.key == Boat);
             if (card.asking != null) return open[0]; // kim? Listenin başı; yalnız "Back" kaldıysa o
             if (style.random) return open[mind.Next(open.Count)];
             if (card.what is RaidEvent) return open.OrderBy(c => c.key == "backdoor" ? -1 : c.cost).First(); // önce bedava yol, sonra ucuzu
@@ -226,6 +231,7 @@ namespace Casino.EditorTools
 
             int t = Tier, profit = g.Report.Profit;
             if (g.ClosedEarly) result.early++;
+            result.each.Add((t, BoatNight.Tonight, profit));
             if (g.Find<StarNight>().Booked) { result.stars++; result.tickets += Mathf.RoundToInt(g.Report.lines.Where(l => l.why == StarNight.Tickets).Sum(l => l.amount)); }
             if (late != null)
             {

@@ -11,7 +11,7 @@ namespace Casino.Tycoon
     {
         public override int Order => 20; // paneldeki satır krupiye bölümünün üstünde dursun
 
-        public override string AskFirst() => G.Venue != null && !G.Venue.hall.items.Exists(IsGame) ? "No game tables yet" : null;
+        public override string AskFirst() => G.Venue != null && !BoatNight.Tonight && !G.Venue.hall.items.Exists(IsGame) ? "No game tables yet" : null;
         static bool IsGame(ItemData d) => HouseEdge.Of(d.type) != null;
 
         /// Son çalışan oyun masası/makinesi silinemez: onsuz para kazanılmaz (Costs.IsLastGame kuralı).

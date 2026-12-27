@@ -36,7 +36,7 @@ namespace Casino.Tests
             g.Venue.hall.items.Add(d);
             return d;
         }
-        void Night() => Assert.IsTrue(g.OpenNight(), g.WhyClosed());
+        void Night() { Make.StayAshore(g); Assert.IsTrue(g.OpenNight(), g.WhyClosed()); }
         void NextDay() { g.SkipNight(); g.NextDay(); }
         void Pass(int nights) { for (int i = 0; i < nights; i++) NextDay(); }
         Guest Seat(Worker w)

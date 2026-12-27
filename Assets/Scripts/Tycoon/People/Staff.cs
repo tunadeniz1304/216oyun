@@ -483,7 +483,7 @@ namespace Casino.Tycoon
         public override string WhyClosed()
         {
             var hall = G.Venue?.hall;
-            if (hall == null) return null;
+            if (hall == null || BoatNight.Tonight) return null;
             bool closed = false;
             foreach (var i in hall.items)
             {

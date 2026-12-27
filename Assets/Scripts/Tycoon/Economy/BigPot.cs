@@ -34,7 +34,7 @@ namespace Casino.Tycoon
 
         public override void Mods(ModSheet m)
         {
-            if (!Data.tonight || G.Venue == null) return;
+            if (!Data.tonight || G.Venue == null || G.OnBoat) return;
             foreach (var d in G.Venue.hall.items)
                 if (d.type == "slot" && G.OutOfUse(d) == null)
                 {
@@ -46,7 +46,7 @@ namespace Casino.Tycoon
         public override void NightStart()
         {
             sim = G.Find<NightShift>()?.Sim;
-            open = sim != null && sim.Plan.tables.Exists(t => t.open && t.type == "slot" && t.seats > 0);
+            open = sim != null && !G.OnBoat && sim.Plan.tables.Exists(t => t.open && t.type == "slot" && t.seats > 0);
             lastPlayer = waiting = null;
             lastSlot = null;
             if (!open || !Data.tonight) return;

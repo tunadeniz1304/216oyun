@@ -38,7 +38,7 @@ namespace Casino.Tycoon
         bool Money => Data.kind is Kind.Drinks or Kind.Profit or Kind.Bets;
         int Cash => G.Venue.tier switch { 1 => 50, 2 => 220, _ => 900 };
         public string Reward => Clean ? "Reputation +1" : Lang.Money(Cash);
-        public bool Visible => Data.kind != Kind.None && !Data.paid && Data.choice != Choice.Refused &&
+        public bool Visible => Data.kind != Kind.None && !BoatNight.Tonight && !Data.paid && Data.choice != Choice.Refused &&
             (G.Phase == Phase.Day || Data.choice == Choice.Accepted && G.Phase is Phase.Night or Phase.Closing);
 
         public override void MovedIn() => ResetData();
@@ -228,7 +228,7 @@ namespace Casino.Tycoon
 
         public override void NightEnd(NightReport report)
         {
-            if (Data.paid) return;
+            if (Data.paid || G.OnBoat) return; // gemi gecesi ne siparişi bozar ne ölçüsüne girer
             Data.nights = History();
             Data.recorded = true;
             Data.guests = Sim?.Guests.Count ?? 0;

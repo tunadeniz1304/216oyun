@@ -47,7 +47,7 @@ namespace Casino.Tests
         void Night(bool raid = false)
         {
             g.Set(Stat.Heat, 0, "test");
-            Assert.IsTrue(g.OpenNight(), g.WhyClosed());
+            Make.StayAshore(g); Assert.IsTrue(g.OpenNight(), g.WhyClosed());
             g.Tick(1);
             if (raid)
             {
