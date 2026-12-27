@@ -476,6 +476,7 @@ namespace Casino.Tests
             guest.Halt(Act.Look, 20f);
             crowd.all.Add(guest);
 
+            Tall(guest, .7f); // boy rastgeledir, çok kısası çağrılmaz
             teaService.ForceGuestVisit();
 
             bool sawKeeperHand = false, sawGuestHand = false;
@@ -499,6 +500,81 @@ namespace Casino.Tests
             Assert.IsTrue(sawGuestHand, "misafir bardağı eline almalı");
             Assert.Greater(maxCupY - minCupY, .12f, "misafir bardağı göğüsten ağza kaldırıp içmeli");
             Assert.Less(maxCupY, 1.15f, "bardak başın üstüne değil ağız hizasına kalkmalı");
+        }
+
+        /// #768: bardak hep ya tepside, ya bir elde, ya tabaktadır; geçerken eller değer.
+        [Test] public void Tea_glass_never_floats_and_hands_meet([Values("local_huseyin", "guest_ece", "regular", "tourist_lale")] string who, [Values] bool shortest)
+        {
+            MakeScene();
+            var service = new TeaService(); var staff = new Staff();
+            var g = Game.Open(service, new Rooms(), staff, new NightShift(), new NightFloor());
+            g.NewGame(768); g.MoveIn(VenueDefs.Of(1).Make(), 1500); world.Apply(g.Venue.hall, false);
+            var tea = world.items.Values.Single(p => p.data.type == "tea");
+            var hilo = Catalog.Get("hilo").NewData(); hilo.x = 0; hilo.z = 0; world.Add(hilo);
+            staff.Assign(staff.All[0], world.data.items[^1].id); StaffFloor.Sync(true);
+            Assert.IsTrue(g.OpenNight(), g.WhyClosed());
+            var look = Look.For(Role.Guest); look.figure = who;
+            var guest = new GameObject("TeaGuest").AddComponent<Agent>(); guest.transform.SetParent(crowd.transform);
+            guest.Init(Role.Guest, new Vector2(tea.data.x, tea.data.z - 1.2f), true, look); guest.Halt(Act.Look, 20f); crowd.all.Insert(0, guest);
+            Tall(guest, shortest ? TeaService.LowestShoulder + .002f : .7f); service.ForceGuestVisit();
+
+            // yüzü tezgâha dönük olsun: dönüş yalnız oyunda, LateUpdate'te olur
+            var turned = tea.transform.rotation; bool drank = false, returned = false; Vector3 last = default; bool had = false; float fastest = 0; string when = "";
+            for (int i = 0; i < 700 && g.Phase == Phase.Night && !returned; i++)
+            {
+                if (service.GuestAtCounter) guest.transform.rotation = turned;
+                g.Tick(.02f); foreach (var a in crowd.all.ToArray()) if (a) a.Step(.02f);
+                if (!service.ServedCupVisible || !service.GuestAtCounter) { had = false; if (drank) returned = true; continue; }
+                var at = service.ServedCupWorldPos;
+                if (had && (at - last).magnitude / .02f is var speed && speed > fastest) { fastest = speed; when = $"{i}: {tea.transform.InverseTransformPoint(last)} > {tea.transform.InverseTransformPoint(at)}, çaycıda {service.CupInKeeperHand}"; }
+                (last, had) = (at, true);
+                var spot = tea.transform.InverseTransformPoint(at);
+                float hand = Mathf.Min(Vector3.Distance(at, service.Keeper.TeaPalm), Vector3.Distance(at, guest.body.TeaPalm));
+                bool rests = Mathf.Abs(spot.y - .85f) < .03f && spot.z > -.52f && spot.z < 0;
+                Assert.IsTrue(rests || hand < .085f, $"bardak havada: {spot}, en yakın el {hand * 100:0.0} cm");
+                if (service.CupInGuestHand && at.y > guest.body.StandShoulder + .08f) drank = true;
+            }
+            Assert.IsTrue(drank, "müşteri çayı ağzına götürmeli");
+            Assert.IsTrue(returned, "ziyaret bitmeli");
+            Assert.Less(service.HandGap, .06f, "bardak geçerken eller buluşmalı");
+            Assert.Less(fastest, 3f, "bardak sıçramamalı (m/sn), " + when);
+        }
+
+        /// Omzu bu yükseklikte olacak boya getirir; boy rastgele kalırsa sonuç her koşuda değişir.
+        internal static void Tall(Agent a, float shoulder)
+        {
+            var vary = typeof(Agent).GetField("vary", BindingFlags.NonPublic | BindingFlags.Instance);
+            a.Step(1); vary.SetValue(a, (float)vary.GetValue(a) * shoulder / a.body.StandShoulder); a.Step(.001f);
+            Assert.AreEqual(shoulder, a.body.StandShoulder, .001f);
+        }
+
+        [Test] public void Guest_too_short_for_the_counter_is_not_called_to_tea()
+        {
+            MakeScene();
+            var service = new TeaService();
+            var g = Game.Open(service, new Rooms(), new Staff(), new NightShift(), new NightFloor());
+            g.NewGame(768); g.MoveIn(VenueDefs.Of(1).Make(), 1500); world.Apply(g.Venue.hall, false);
+            var tea = world.items.Values.Single(p => p.data.type == "tea");
+            var guest = new GameObject("TeaGuest").AddComponent<Agent>(); guest.transform.SetParent(crowd.transform);
+            guest.Init(Role.Guest, new Vector2(tea.data.x, tea.data.z - 1.2f), true, Look.For(Role.Guest)); crowd.all.Insert(0, guest);
+            Tall(guest, TeaService.LowestShoulder - .02f); guest.Halt(Act.Look, 20f); var mind = guest.brain;
+            service.ForceGuestVisit();
+            Assert.AreEqual(mind, guest.brain, "eli yetişmeyen çağrılmamalı");
+            Tall(guest, TeaService.LowestShoulder + .02f); guest.Halt(Act.Look, 20f);
+            service.ForceGuestVisit();
+            Assert.AreNotEqual(mind, guest.brain, "eli yetişen çağrılmalı");
+        }
+
+        [Test] public void Guest_with_tea_does_not_turn_away_to_look_at_others()
+        {
+            MakeScene();
+            var guest = new GameObject("TeaGuest").AddComponent<Agent>(); guest.transform.SetParent(crowd.transform);
+            var look = Look.For(Role.Guest); look.figure = "tourist_lale"; guest.Init(Role.Guest, Vector2.zero, true, look);
+            var glance = Glance.At(guest, guest.transform.position + guest.transform.right * 3, 0, 5, true);
+            glance.Step(.2f); Assert.IsTrue(glance.On);
+            guest.body.HoldTea(0); guest.body.Advance(.3f);
+            for (int i = 0; i < 4; i++) glance.Step(.1f);
+            Assert.IsFalse(glance.On, "çay elindeyken bakış bırakılmalı");
         }
     }
 }

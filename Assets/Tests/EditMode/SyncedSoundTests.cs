@@ -349,6 +349,7 @@ namespace Casino.Tests
             guest.Init(Role.Guest, new Vector2(stand.data.x, stand.data.z - 1.2f), true);
             guest.Halt(Act.Look, 20);
             crowd.all.Add(guest);
+            TableReachFortuneTeaTests.Tall(guest, .7f); // boy rastgeledir, çok kısası çağrılmaz
             tea.ForceGuestVisit();
             for (int i = 0; i < 160 && tea.DrinkingGuest != guest && g.Phase == Phase.Night; i++) { g.Tick(.05f); foreach (var a in crowd.all.ToArray()) if (a) a.Step(.05f); }
             Assert.AreEqual(1, Count("tea"));
