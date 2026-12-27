@@ -14,7 +14,7 @@ namespace Casino.Tycoon
         static readonly (float from, float takes)[] Groups = { (0, .8f), (.9f, .9f), (Seconds, 0) };
 
         /// 0 slotlar, 1 masalar ve ötekiler, 2 bar.
-        public static int GroupOf(string category) => category switch { "Makineler" => 0, "Bar ve Kasa" => 2, _ => 1 };
+        public static int GroupOf(string category) => category == Catalog.Get("slot").cat ? 0 : category == Catalog.Get("bar").cat ? 2 : 1;
         /// Öbeğinin count eşyasından index'incisi kaçıncı saniyede söner?
         public static float TimeOf(int group, int index, int count) => Groups[group].from + Groups[group].takes * (count > 1 ? index / (count - 1f) : 0);
 
