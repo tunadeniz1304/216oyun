@@ -10,7 +10,7 @@ namespace Casino.Tycoon
         /// Haftanın iddiasıyla (7, 14, 21...) çakışmayan gecelerde gelir: 11, 18, 25...
         public const int Every = 7, On = 4, MinTier = 2;
         /// Gemiye zenginler biner: bahisler mekâna göre bu kadar katıdır. Sıra mekân basamağıdır.
-        public static readonly float[] Bets = { 1, 1.5f, 3 };
+        public static readonly float[] Bets = { 1, 3, 5 };
         /// Bu gece gemi iskelede mi? Sabit olayın gecesinde gelmez.
         public static bool Due(int night, int tier) => tier >= MinTier && night % Every == On && EventCalendar.Fixed(night, tier) == null;
     }
@@ -92,7 +92,7 @@ namespace Casino.Tycoon
         public override bool Prepare() => Boat != null && G.Phase == Phase.Day && G.Venue?.tier >= MinTier && !Boat.Chosen
             && G.Find<StarNight>()?.Booked != true && G.Find<LateGoals>()?.GalaBooked != true;
         public override string Note(string key) => key == "board"
-            ? $"Bets are {VenueStats.Number(BoatNumbers.Bets[G.Venue.tier - 1])} times higher. No rent, no police"
+            ? $"Bets x{VenueStats.Number(BoatNumbers.Bets[G.Venue.tier - 1])} tonight. No rent, no police"
             : "Your hall opens as usual";
         public override Outcome Choose(string key)
         {

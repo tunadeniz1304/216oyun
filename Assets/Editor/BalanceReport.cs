@@ -143,7 +143,7 @@ namespace Casino.EditorTools
             {
                 List<int> Of(bool boat) => all.SelectMany(r => r.each).Where(x => x.tier == v && x.boat == boat).Select(x => x.profit).ToList();
                 var boat = Of(true); var hall = Of(false); if (boat.Count == 0) continue;
-                Row($"Gemi gecesi, {v}. mekân", $"{boat.Count} gece, kâr ortanca ${N(Pick(boat, .5))}, ortalama ${N(boat.Average())} (salon ortanca ${N(Pick(hall, .5))}, iyi gece %75 ${N(Pick(hall, .75))}, ortalama ${N(hall.Average())})");
+                Row($"Gemi gecesi, {v}. mekân", $"{boat.Count} gece, kâr ortanca ${N(Pick(boat, .5))}, ortalama ${N(boat.Average())}, kötü gece %10 ${N(Pick(boat, .1))}, %90 ${N(Pick(boat, .9))} (salon ortanca ${N(Pick(hall, .5))}, iyi gece %75 ${N(Pick(hall, .75))}, ortalama ${N(hall.Average())}, kötü gece %10 ${N(Pick(hall, .1))})");
             }
             int casino = all.Sum(r => r.at[3]), whales = all.Sum(r => r.whales);
             if (casino > 0)
