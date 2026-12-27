@@ -28,7 +28,7 @@ namespace Casino.EditorTools
             Directory.CreateDirectory(Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Builds", "845"));
             for (int tier = 2; tier <= 3; tier++)
             {
-                KeepStory = false; KeepCard = true; GameRunner.I.StartNew(); yield return 5;
+                KeepStory = false; KeepCard = false; GameRunner.I.StartNew(); yield return 5;
                 Check(G.Find<Moving>().Jump(tier) == null, "mekâna geçilemedi: " + tier);
                 yield return 3; IntroStage.I.End(); G.Find<FirstNight>().Again(false); G.Find<FirstNight>().EndTour();
                 if (tier == 2) ClubVenue.Furnish(G); else CasinoVenue.Furnish(G);
@@ -56,17 +56,16 @@ namespace Casino.EditorTools
                 Click(MenuButton("Rooms")); yield return 10;
                 var name = Root.Query<Label>(className: "rooms-name").ToList().Find(l => l.text == "Boss's office");
                 Check(name != null, "oda kartı yok");
-                name?.GetFirstAncestorOfType<ScrollView>()?.ScrollTo(name.parent.parent.parent); yield return 10;
+                name?.GetFirstAncestorOfType<ScrollView>()?.ScrollTo(name); yield return 10;
                 Check(Says("15 more seconds"), "kartta süre yazmıyor");
                 Shot($"845/panel_{tier}"); yield return 3;
                 TycoonHud.I.CloseWindow(); Close(); yield return 5;
 
-                Check(E.Open("2.6"), "kart açılmadı"); yield return 5;
+                KeepCard = true; Check(E.Open("2.6"), "kart açılmadı"); yield return 5;
                 Check(E.QuestionSeconds == Events.QuestionTime + RoomDefs.OfficeSeconds && E.Remaining > Events.QuestionTime, "kartın süresi uzamadı: " + E.Remaining);
                 Shot($"845/card_{tier}"); yield return 3;
                 Close(); yield return 5;
             }
-            KeepCard = false;
             Debug.Log(Problems.Count == 0 ? "OFIS OK" : "OFIS HATA " + string.Join("; ", Problems));
         }
     }
