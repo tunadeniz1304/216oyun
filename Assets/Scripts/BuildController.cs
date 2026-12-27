@@ -14,6 +14,7 @@ namespace Casino
         ItemData original; bool moveByDrag, valid; Marker mark, hoverMark; PlacedItem press; Vector2 pressAt, rightAt; readonly Dictionary<string, ItemData> last = new(); int lastLook = 1; GameObject grid; Rect gridFor; Vector2 grabOffset;
         static World W => World.I; static Camera Cam => IsoCamera.I.cam;
         static readonly Color Ok = new(.35f, .85f, .5f), Bad = new(.95f, .3f, .3f), Sel = new(1f, .84f, .42f), Hover = new(1, 1, 1);
+        readonly List<TileFlash> flashes = new(); readonly List<Vector2> flashCells = new(); static readonly int FlashCol = Shader.PropertyToID("_BaseColor");
 
         void Awake() { I = this; mark = new GameObject("Marker").AddComponent<Marker>(); hoverMark = new GameObject("HoverMarker").AddComponent<Marker>(); mark.transform.SetParent(transform); hoverMark.transform.SetParent(transform); }
 
@@ -97,15 +98,23 @@ namespace Casino
 
         public void Drop(bool again)
         {
-            if (mode == Mode.Idle) return; if (!valid) { Sfx.Play("no"); Hud.I.Toast(problem ?? "Buraya sığmıyor"); if (mode == Mode.Move && moveByDrag) Cancel(); return; }
-            var d = ghost.data.Clone(); last[d.type] = d.Clone(); Sfx.Play("place");
-            if (mode == Mode.Place) { var p = W.Add(d); if (!again || Tycoon.FirstNight.WhyNot(null, d) != null) { Destroy(ghost.gameObject); ghost = null; mode = Mode.Idle; mark.Hide(); Select(p); SelectionChanged?.Invoke(); } }
-            else { var g = ghost; ghost = null; mode = Mode.Idle; g.data = Home(original); g.SetPickable(true); if (!d.Same(original)) { W.Replace(d); g.Pop(); } SelectionChanged?.Invoke(); }
+            if (mode == Mode.Idle) return;
+            if (!valid)
+            {
+                Sfx.Play("no"); if (Hud.I) Hud.I.Toast(problem ?? "Buraya sığmıyor");
+                if (ghost) { ghost.Reject(); FlashItem(ghost, true); }
+                if (mode == Mode.Move && moveByDrag) Cancel();
+                return;
+            }
+            float weight = ghost.Weight; var d = ghost.data.Clone(); last[d.type] = d.Clone(); Sfx.PlayPlace(weight);
+            if (mode == Mode.Place) { var p = W.Add(d); FlashItem(p, false); if (!again || Tycoon.FirstNight.WhyNot(null, d) != null) { Destroy(ghost.gameObject); ghost = null; mode = Mode.Idle; if (mark) mark.Hide(); Select(p); SelectionChanged?.Invoke(); } }
+            else { var g = ghost; ghost = null; mode = Mode.Idle; g.data = Home(original); g.SetPickable(true); if (!d.Same(original)) { W.Replace(d); } g.Pop(); FlashItem(g, false); SelectionChanged?.Invoke(); }
         }
 
         // ---------- her kare ----------
         void Update()
         {
+            UpdateFlashes(Time.deltaTime);
             if (Tycoon.VenueIntro.Playing || Tycoon.Narrator.ScenePlaying) { hoverMark.Hide(); return; } // ara sahnede salona dokunulmaz
             var m = Mouse.current; var kb = Keyboard.current; if (m == null || kb == null || W.items == null) return; if (selected == null && !ReferenceEquals(selected, null)) { selected = null; SelectionChanged?.Invoke(); }
             if (GroupActive && (!CanGroup || group.Exists(p => !p || !W.items.ContainsKey(p.data.id)))) ClearGroup();
@@ -116,6 +125,7 @@ namespace Casino
             if (Tycoon.Decorating.On) { hoverMark.Hide(); mark.Hide(); Tycoon.Decorating.Step(m, ui, mp, ray); return; }
             if (mode == Mode.Idle) { Idle(m, ui, mp, ray); return; }
             hoverMark.Hide(); if (!ui || moveByDrag) Carry(null, ray); valid = W.CanPlace(ghost.data, out problem) && ghost.data.host != 0 | !ghost.def.wall; if (!valid && problem == null) problem = "Bir duvarın üstüne getir"; if (valid && mode == Mode.Place && !GameMode.Afford(null, ghost.data)) { valid = false; problem = NoMoney; } mark.Show(ghost, valid ? Ok : Bad, .28f);
+            if (!valid && ghost && ghost.Rejecting) mark.Show(ghost, Bad, Tycoon.Settings.FewerFlashes ? .35f : .48f);
             if (m.rightButton.wasPressedThisFrame) rightAt = mp; if (m.rightButton.wasReleasedThisFrame && (mp - rightAt).sqrMagnitude < 64) { Cancel(); return; }
             if (mode == Mode.Move && moveByDrag) { if (!m.leftButton.isPressed) Drop(false); } else if (m.leftButton.wasPressedThisFrame && !ui) Drop(kb.shiftKey.isPressed);
         }
@@ -152,7 +162,7 @@ namespace Casino
         /// Izgaraya oturtmayı açar ya da kapatır: G tuşu ve House Edge'deki "Snap" düğmesi.
         public void ToggleSnap() { asking = false; snap = !snap; Hud.I.Relayout(); Hud.I.Toast(snap ? "Izgaraya oturtma açık" : "Izgaraya oturtma kapalı: serbest yerleştirme", GameMode.HouseEdge); }
 
-        public static bool SpeedKeysAllowed => Tycoon.Game.I?.Find<Tycoon.Events>()?.Card == null;
+        public static bool SpeedKeysAllowed => Tycoon.Game.I?.Find<Tycoon.Events>()?.Card == null && !Tycoon.RaidMoment.On;
 
         static void SpeedKeys(Keyboard kb) { if (kb.digit1Key.wasPressedThisFrame) Hud.I.SetSpeed(1); if (kb.digit2Key.wasPressedThisFrame) Hud.I.SetSpeed(2); if (kb.digit3Key.wasPressedThisFrame) Hud.I.SetSpeed(3); }
 
@@ -196,6 +206,182 @@ namespace Casino
                 var m = new Mesh(); m.SetVertices(v); m.SetTriangles(t, 0); grid = new GameObject("Grid"); grid.transform.SetParent(transform); grid.transform.position = Vector3.up * .015f; grid.AddComponent<MeshFilter>().sharedMesh = m; var mr = grid.AddComponent<MeshRenderer>(); mr.sharedMaterial = Mats.Overlay; mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; var b = new MaterialPropertyBlock(); b.SetColor("_BaseColor", new Color(1, 1, 1, .13f)); mr.SetPropertyBlock(b);
             }
             if (grid) grid.SetActive(on);
+        }
+
+        // ---------- eşya altındaki karelerin anlık parlaması (#821) ----------
+        /// Eşyanın taban izi altındaki ızgara karelerinin merkezlerini toplar.
+        public static int CollectFlashCells(Obb foot, float step, List<Vector2> outCells)
+        {
+            outCells.Clear();
+            if (step <= .001f) return 0;
+            var ext = foot.Extents;
+            int x0 = Mathf.FloorToInt((foot.c.x - ext.x) / step);
+            int x1 = Mathf.FloorToInt((foot.c.x + ext.x) / step);
+            int z0 = Mathf.FloorToInt((foot.c.y - ext.y) / step);
+            int z1 = Mathf.FloorToInt((foot.c.y + ext.y) / step);
+            if ((x1 - x0 + 1) * (z1 - z0 + 1) > 400) return 0;
+            for (int ix = x0; ix <= x1; ix++)
+                for (int iz = z0; iz <= z1; iz++)
+                {
+                    var c = new Vector2((ix + .5f) * step, (iz + .5f) * step);
+                    if (foot.Contains(c)) outCells.Add(c);
+                }
+            return outCells.Count;
+        }
+
+        class TileFlash { public GameObject go; public Mesh mesh; public MeshRenderer mr; public MaterialPropertyBlock mpb; public Color color; public float age, duration, peakAlpha; public bool active, reject; }
+
+        /// Eşya yerine oturunca ya da reddedilince altındaki kareleri kısa bir an parlatır.
+        public void FlashItem(PlacedItem p, bool reject)
+        {
+            if (!p || p.data == null || p.built == null) return;
+            var color = reject ? Bad : new Color(1f, .92f, .62f);
+            float duration = reject ? .26f : Mathf.Lerp(.32f, .48f, p.Weight);
+            float peakAlpha = Tycoon.Settings.FewerFlashes ? (reject ? .26f : .28f) : (reject ? .50f : .54f);
+            TileFlash f = null;
+            for (int i = 0; i < flashes.Count; i++) if (!flashes[i].active) { f = flashes[i]; break; }
+            if (f == null && flashes.Count < 6)
+            {
+                f = new TileFlash { go = new GameObject("TileFlash"), mesh = new Mesh { name = "TileFlash" }, mpb = new MaterialPropertyBlock() };
+                f.go.transform.SetParent(transform, false);
+                f.go.AddComponent<MeshFilter>().sharedMesh = f.mesh;
+                f.mr = f.go.AddComponent<MeshRenderer>();
+                f.mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; f.mr.receiveShadows = false;
+                var mat = Mats.Overlay; if (mat != null) f.mr.sharedMaterial = mat;
+                flashes.Add(f);
+            }
+            else if (f == null)
+            {
+                float oldest = -1f;
+                for (int i = 0; i < flashes.Count; i++) if (flashes[i].age > oldest) { oldest = flashes[i].age; f = flashes[i]; }
+            }
+            var verts = new List<Vector3>(); var tris = new List<int>();
+            if (p.def != null && p.def.wall)
+            {
+                var size = p.built.footS * p.data.scale; const float step = .25f, gap = .014f;
+                int nx = Mathf.Max(1, Mathf.CeilToInt(size.x / step)), ny = Mathf.Max(1, Mathf.CeilToInt(size.y / step));
+                float cw = size.x / nx, ch = size.y / ny;
+                for (int ix = 0; ix < nx; ix++)
+                    for (int iy = 0; iy < ny; iy++)
+                    {
+                        float x0 = -size.x / 2 + ix * cw + gap, x1 = -size.x / 2 + (ix + 1) * cw - gap;
+                        float y0 = -size.y / 2 + iy * ch + gap, y1 = -size.y / 2 + (iy + 1) * ch - gap;
+                        if (x1 <= x0 || y1 <= y0) continue;
+                        int o = verts.Count;
+                        verts.Add(new Vector3(x0, y0, 0)); verts.Add(new Vector3(x0, y1, 0)); verts.Add(new Vector3(x1, y1, 0)); verts.Add(new Vector3(x1, y0, 0));
+                        tris.Add(o); tris.Add(o + 1); tris.Add(o + 2); tris.Add(o); tris.Add(o + 2); tris.Add(o + 3);
+                    }
+                f.go.transform.position = p.transform.position + p.transform.rotation * new Vector3(0, 0, -.016f);
+                f.go.transform.rotation = p.transform.rotation;
+            }
+            else
+            {
+                float step = GridStep;
+                if (CollectFlashCells(p.Footprint, step, flashCells) == 0) flashCells.Add(p.Footprint.c);
+                var cen = Vector2.zero; foreach (var c in flashCells) cen += c; cen /= flashCells.Count;
+                float half = step * .5f - .016f;
+                foreach (var c in flashCells)
+                {
+                    float dx = c.x - cen.x, dz = c.y - cen.y; int o = verts.Count;
+                    verts.Add(new Vector3(dx - half, 0, dz - half)); verts.Add(new Vector3(dx - half, 0, dz + half)); verts.Add(new Vector3(dx + half, 0, dz + half)); verts.Add(new Vector3(dx + half, 0, dz - half));
+                    tris.Add(o); tris.Add(o + 1); tris.Add(o + 2); tris.Add(o); tris.Add(o + 2); tris.Add(o + 3);
+                }
+                f.go.transform.position = new Vector3(cen.x, p.transform.position.y + .02f, cen.y);
+                f.go.transform.rotation = Quaternion.identity;
+            }
+            f.mesh.Clear(); f.mesh.SetVertices(verts); f.mesh.SetTriangles(tris, 0); f.mesh.RecalculateBounds();
+            f.color = color; f.color.a = peakAlpha; f.duration = duration; f.peakAlpha = peakAlpha; f.reject = reject; f.age = 0; f.active = true;
+            f.mpb.SetColor(FlashCol, f.color); f.mr.SetPropertyBlock(f.mpb);
+            f.go.transform.localScale = Vector3.one; f.go.SetActive(true);
+        }
+
+        /// Yanıp sönen kareleri kısa sürede söndürür; kare başına en çok 0.05 saniye ilerler.
+        void UpdateFlashes(float dt)
+        {
+            dt = Mathf.Min(dt, .05f);
+            for (int i = 0; i < flashes.Count; i++)
+            {
+                var f = flashes[i]; if (!f.active) continue;
+                f.age += dt; float u = f.age / f.duration;
+                if (u >= 1f) { f.active = false; if (f.go) f.go.SetActive(false); continue; }
+                float a = f.peakAlpha * (1f - u) * (1f - u);
+                f.color.a = a; f.mpb.SetColor(FlashCol, f.color); if (f.mr) f.mr.SetPropertyBlock(f.mpb);
+                if (f.go) f.go.transform.localScale = Vector3.one * (1f + u * (f.reject ? .02f : .04f));
+            }
+        }
+
+        void OnDestroy()
+        {
+            for (int i = 0; i < flashes.Count; i++)
+            {
+                var m = flashes[i].mesh; if (!m) continue;
+                if (Application.isPlaying) Destroy(m); else DestroyImmediate(m);
+            }
+            if (grid)
+            {
+                var mf = grid.GetComponent<MeshFilter>(); Mesh m = mf ? mf.sharedMesh : null;
+                if (m) { if (Application.isPlaying) Destroy(m); else DestroyImmediate(m); }
+            }
+        }
+    }
+}
+
+namespace Casino.Tycoon
+{
+    /// Eşya oturma, parlama ve tok tık sesini F1 menüsünden dener (#821).
+    public class ItemSnapDev : GameSystem
+    {
+        public override int Order => 200;
+
+        static PlacedItem Pick(bool heaviest)
+        {
+            if (!World.I) return null;
+            if (BuildController.I && BuildController.I.selected) return BuildController.I.selected;
+            PlacedItem best = null;
+            foreach (var p in World.I.items.Values)
+            {
+                if (!p || p.def == null || p.def.wall) continue;
+                if (!best || (heaviest ? p.Weight > best.Weight : p.Weight < best.Weight)) best = p;
+            }
+            return best;
+        }
+
+        public override void Dev(DevMenu m)
+        {
+            m.Button("Snap: bounce & glow", () =>
+            {
+                var p = Pick(false);
+                if (!p) { Sfx.PlayPlace(0f); Hud.I?.Toast("No floor item to test"); return; }
+                m.Toggle();
+                p.Pop();
+                BuildController.I?.FlashItem(p, false);
+                Sfx.PlayPlace(p.Weight);
+            });
+            m.Button("Snap: heavy drop", () =>
+            {
+                var p = Pick(true);
+                if (!p) { Sfx.PlayPlace(1f); Hud.I?.Toast("No floor item to test"); return; }
+                m.Toggle();
+                p.Pop();
+                BuildController.I?.FlashItem(p, false);
+                Sfx.PlayPlace(1f);
+            });
+            m.Button("Snap: invalid shake", () =>
+            {
+                var p = Pick(false);
+                if (!p) { Sfx.Play("no"); Hud.I?.Toast("No floor item to test"); return; }
+                m.Toggle();
+                p.Reject();
+                BuildController.I?.FlashItem(p, true);
+                Sfx.Play("no");
+            });
+            m.Button("Snap: group sound (once)", () =>
+            {
+                Sfx.PlayPlace(.3f);
+                Sfx.PlayPlace(.5f);
+                Sfx.PlayPlace(.8f);
+                Hud.I?.Toast("Played 1 snap sound");
+            });
         }
     }
 }

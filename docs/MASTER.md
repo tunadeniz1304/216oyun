@@ -163,7 +163,7 @@ Rakamlar ilk tahmindir, paper playtest'te ayarlanacak.
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Kahvehanenin arka odası (paravan: kahvehane) | Liman | 1.500 (başlangıç sermayesinden ödenir) | Düşük: ince duvar, tek kapı | 3 oda | **Yalnız 2 oyun (D-30 C, Ek 4): Hi-Lo masası + barbut ($1.200; ikisi başlangıçta birlikte alınamaz, M05'te doğrulanır)**; tadilat yükseltmeleri. Slot ve çarkıfelek 2. basamakta. Bazı eşya ve oyunlar kilitli |
 | 2 | Eski liman deposu (paravan: gece kulübü) | Çarşı | 6.000 | Orta: kapı görevlisi, gizli giriş yapılabilir | 6 oda | Slot, çarkıfelek (D-30 C), rulet, blackjack, crash makinesi, mines, VIP oda, bar |
-| 3 | Otel bodrumu (paravan: otel) | Sahil | 15.000 | Yüksek: kalın duvar, birden çok çıkış | 9 oda | Video poker, sahne, tüm temalar, balina müşteriler |
+| 3 | Otel bodrumu (paravan: otel) | Sahil | 15.000 | Yüksek: kalın duvar, birden çok çıkış | 9 oda | Poker, video poker, sahne, tüm temalar, balina müşteriler |
 
 İlk-giriş ara sahnesi 1. basamak için tanımlıdır; 2. ve 3. basamak mekânlarda da **(kısa) oynar** (D-30 Ek 5). 1. basamakta yalnız 2 oyun açık olduğu için ilk büyüme adımı 2. basamağın oyunlarını beklemeden "ikinci oyun + yükseltme" kararlarıdır.
 
@@ -222,7 +222,7 @@ Her iki durumda da kariyer özeti erken gösterilir.
 | --- | --- | --- | --- |
 | 1–20 | Basamak 1 | Mekan seçimi, yönlendirmeli ilk gece (öğretici), tadilat, Hi-Lo + barbut, personel, gece krizlerine canlı müdahale | Şehir haritası, yerleştirme, anlık olaylar, personel yönlendirme, arıza, ısı, kredi |
 | 21–40 | Basamak 2 | Genişleme, tema, kriz yönetimi | Rulet, crash, VIP, hileci, çete, rakipler |
-| 41–60 | Basamak 3 | Sıralamada zirve, balinalar | Sahne, video poker, VIP olayları |
+| 41–60 | Basamak 3 | Sıralamada zirve, balinalar | Sahne, poker, video poker, VIP olayları |
 
 Tablo ortalama bir oyuncuya göredir; oyuncu daha erken veya daha geç taşınabilir. D-29 ile sokak perdesi kalktığı için 1. basamak 1. geceden başlar; `BALANCE.md` Bölüm 13 tempo simülasyonu yeni başlangıç sermayesiyle yeniden koşulacaktır. Ritim kuralı: her 2–3 dakikada bir yeni bir şey görülmeli (kilometre taşı, eşya, olay türü veya unvan).
 
@@ -236,7 +236,9 @@ Oyundaki tüm kumar içerikleri mekana yerleştirilen ve **yalnız müşterileri
 
 > **Ekip kararı (22 Aralık 2026):** 9 oyunun hepsi yapılacak. Ev avantajı masada kural, makinede yüzde ile ayarlanır.
 
-Aşağıdaki 9 oyunun hepsi mekana yerleştirilebilir ve hepsini müşteriler oynar. Ev avantajı masalarda kural seçimiyle, makinelerde RTP kaydırıcısıyla ayarlanır (RTP: oyuncuya geri dönen pay; ev avantajı = 100 − RTP).
+> **Güncelleme (27 Aralık 2026):** Kumarhaneye özel poker masası (#611) onuncu oyun oldu.
+
+Aşağıdaki 10 oyunun hepsi mekana yerleştirilebilir ve hepsini müşteriler oynar. Ev avantajı masalarda kural seçimiyle, makinelerde RTP kaydırıcısıyla ayarlanır (RTP: oyuncuya geri dönen pay; ev avantajı = 100 − RTP).
 
 | Oyun | Tür | Ev avantajı nasıl ayarlanır | Basamak | Not |
 | --- | --- | --- | --- | --- |
@@ -248,6 +250,7 @@ Aşağıdaki 9 oyunun hepsi mekana yerleştirilebilir ve hepsini müşteriler oy
 | Blackjack | Kart masası | Kural: blackjack 3:2 öder (%0,5) veya 6:5 öder (%2) | 2+ | Turist, kumarbaz |
 | Crash ("Roket" arcade makinesi) | Makine | RTP kaydırıcısı %92–%97 | 2+ | Aşağıdaki nota bakın |
 | Mines (mayın tarlası) | Makine | RTP kaydırıcısı %92–%97 | 2+ | 5×5 ızgarada mayına basmadan kutu aç, her kutu çarpanı büyütür |
+| Poker | Kart masası | Kural: masanın payı düşük (%3), orta (%5) veya yüksek (%8) | 3 | Kumarhaneye özel; kumarbaz çeker |
 | Video poker (tek kişilik) | Makine | Ödeme tablosu seçimi: 9/6 (%0,5), 8/5 (%2,7), 6/5 (~%5) | 3 | Jacks or Better kuralları |
 
 Crash'in 1980'lere uyarlanması: Crash günümüz online kumarına ait olduğu için oyunda bir arcade makinesi olarak görünür. Ahşap kasalı, tüplü ekranlı, üstünde neon "ROKET" yazısı olan bir makine düşünün. Ekranda piksel bir roket kalkar ve çarpan sayısı yükselir; müşteri roket patlamadan kolu çekerek parayı alır.
@@ -327,6 +330,7 @@ Her eşyanın üç kalite seviyesi vardır: ucuz, standart, lüks. Ucuz olan dah
 | Blackjack masası | Oyun | 1.500 | Krupiye gerekir | Kapasite 5, cazibe +4 | Hayır |
 | Roket (crash) makinesi | Oyun | 1.200 | 20 | Kapasite 1, cazibe +4, genç müşteri çeker | Evet |
 | Mines makinesi | Oyun | 1.000 | 15 | Kapasite 1, cazibe +3 | Evet |
+| Poker masası | Oyun | 4.000 | Krupiye gerekir | Kapasite 12, cazibe +7, kumarbaz çeker | Hayır |
 | Video poker makinesi | Oyun | 900 | 15 | Kapasite 1, cazibe +2, kumarbaz çeker | Evet |
 | Bar tezgahı | Hizmet | 900 | 10 | İçki geliri, konfor +5 | Hayır |
 | Klima | Konfor | 700 | 25 | Konfor +6 | Evet |

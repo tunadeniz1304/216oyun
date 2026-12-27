@@ -117,6 +117,37 @@ namespace Casino.Tycoon
         /// Tabelanın ucunun değeceği yer: binanın çatısının üstü.
         public static Vector2 Top(Place at) { var s = Spots[at]; return At(s.u + s.size / 2, s.v + s.size / 2, s.height); }
 
+        /// Haritadaki özel bir binanın son gece ve itibara göre ışık seviyesi (-1 kararmış, 0 olağan, +1 parlak).
+        public static float LightOf(Place at, float reputation, float nightScore = 0)
+        {
+            float rep = Mathf.Clamp((reputation - 50f) / 50f, -1f, 1f);
+            return Mathf.Clamp(rep * .45f + Mathf.Clamp(nightScore, -1f, 1f) * .55f, -1f, 1f);
+        }
+
+        /// Işık seviyesine göre bina vurgu/karartma rengi. Nötr aralıkta alfa 0 döner.
+        public static Color MoodColor(Place at, float mood)
+        {
+            if (mood > .08f)
+            {
+                float a = Mathf.InverseLerp(.08f, 1f, mood);
+                var baseColor = at switch
+                {
+                    Place.BackRoom => Lamp,
+                    Place.Nightclub => Hex(0xC59CFF),
+                    Place.Casino => Hex(0xF5CC60),
+                    _ => Hex(0xF0A87A),
+                };
+                return new Color(baseColor.r, baseColor.g, baseColor.b, a);
+            }
+            if (mood < -.08f)
+            {
+                float a = Mathf.InverseLerp(-.08f, -1f, mood) * .6f;
+                var dim = Hex(0x0E1824);
+                return new Color(dim.r, dim.g, dim.b, a);
+            }
+            return new Color(0, 0, 0, 0);
+        }
+
         static bool IsSpot(float u, float v)
         {
             foreach (var s in Spots.Values) if (Mathf.Abs(s.u - u) < .1f && Mathf.Abs(s.v - v) < .1f) return true;
@@ -584,6 +615,101 @@ namespace Casino.Tycoon
             });
         }
 
+        // ---------- ışık ve gölge ----------
+        /// Binanın gerçek kutu ölçüleri (u0, v0, u1, v1, z, h); Landmark'taki koordinatlarla aynı.
+        static (float u0, float v0, float u1, float v1, float z, float h)[] Silhouette(Place at, float u, float v, float size)
+        {
+            float e = u + size, f = v + size;
+            return at switch
+            {
+                Place.BackRoom => new[]
+                {
+                    (u + .5f, v + .5f, u + 2.1f, v + 3.1f, 0f, .85f),
+                    (u + 2.1f, v + .6f, u + 3.6f, v + 3.5f, 0f, 1.35f),
+                },
+                Place.Nightclub => new[] { (u + .3f, v + .3f, e - .3f, f - .3f, 0f, 1.55f) },
+                Place.Casino => new[]
+                {
+                    (u + .4f, v + .4f, e - .4f, f - .4f, 0f, 1f),
+                    (u + .9f, v + .9f, u + 3f, v + 3f, 1f, 2.6f),
+                    (u + 1.3f, v + 1.3f, u + 2.6f, v + 2.6f, 3.6f, .8f),
+                },
+                Place.HarborRival => new[] { (u + .5f, v + .7f, e - .5f, f - .9f, 0f, 1.35f) },
+                Place.MarketRival => new[] { (u + .3f, v + .3f, e - .3f, f - .3f, 0f, 1.7f) },
+                _ => new[]
+                {
+                    (u + .4f, v + .4f, e - .4f, f - .4f, 0f, 1.55f),
+                    (u + 1.25f, v + 1.25f, u + 2.75f, v + 2.75f, 1.5f, .85f),
+                },
+            };
+        }
+
+        /// Binanın altındaki zemin halkası: iyi gecede sıcak parıltı, zayıflamada koyu gölge.
+        static void DrawMoodBase(Painter2D p, Place at, float mood)
+        {
+            var c = MoodColor(at, mood);
+            var s = Spots[at];
+            bool bright = mood > .08f;
+            float intensity = bright ? c.a : Mathf.InverseLerp(-.08f, -1f, mood);
+            float[] grow = bright ? new[] { .9f, .55f, .2f } : new[] { .75f, .35f };
+            float[] alpha = bright ? new[] { .10f, .16f, .24f } : new[] { .10f, .16f };
+            for (int i = 0; i < grow.Length; i++)
+            {
+                float o = grow[i], ch = o * .45f;
+                float u0 = s.u - o, v0 = s.v - o, u1 = s.u + s.size + o, v1 = s.v + s.size + o;
+                Poly(p, new Color(c.r, c.g, c.b, alpha[i] * intensity),
+                    At(u0 + ch, v0), At(u1 - ch, v0),
+                    At(u1, v0 + ch), At(u1, v1 - ch),
+                    At(u1 - ch, v1), At(u0 + ch, v1),
+                    At(u0, v1 - ch), At(u0, v0 + ch));
+            }
+        }
+
+        /// Binanın üstüne ışık veya gölge örtüsü: iyi gecede sıcak yüzler ve çatı çerçevesi, kötü gecede koyu örtü.
+        static void DrawMoodTop(Painter2D p, Place at, float mood)
+        {
+            var s = Spots[at];
+            var boxes = Silhouette(at, s.u, s.v, s.size);
+            if (mood > .08f)
+            {
+                float a = Mathf.InverseLerp(.08f, 1f, mood);
+                var glow = MoodColor(at, mood);
+                // Düşük alfa sıcak yüz ışığı.
+                Color warm = new(glow.r, glow.g, glow.b, .18f * a);
+                var faces = new Tint { top = warm, left = warm, right = warm };
+                Color edge = new(Mathf.Lerp(glow.r, 1f, .45f), Mathf.Lerp(glow.g, 1f, .45f), Mathf.Lerp(glow.b, 1f, .45f), Mathf.Clamp01(a * 1.6f));
+                Color lamp = new(glow.r, glow.g, glow.b, Mathf.Clamp01(a * 1.4f));
+                for (int i = 0; i < boxes.Length; i++)
+                {
+                    var b = boxes[i];
+                    Box(p, faces, b.u0, b.v0, b.u1, b.v1, b.z, b.h);
+                    // Çatının çevresinde parlak çerçeve.
+                    Line(p, edge, 2.2f,
+                        At(b.u0, b.v0, b.z + b.h), At(b.u1, b.v0, b.z + b.h),
+                        At(b.u1, b.v1, b.z + b.h), At(b.u0, b.v1, b.z + b.h),
+                        At(b.u0, b.v0, b.z + b.h));
+                    // İki-üç küçük sıcak pencere ışığı.
+                    float w = b.u1 - b.u0, d = b.v1 - b.v0, zc = b.z + b.h * .45f, r = 2.4f + a * 1.3f;
+                    Dot(p, lamp, At(b.u0 + w * .24f, b.v1, zc), r);
+                    if (i == 0) Dot(p, lamp, At(b.u0 + w * .68f, b.v1, zc), r);
+                    Dot(p, lamp, At(b.u1, b.v0 + d * .5f, zc), r);
+                }
+                return;
+            }
+            if (mood < -.08f)
+            {
+                var dim = MoodColor(at, mood);
+                // Soğuk koyu örtü; sağ yüz bir tık daha koyu.
+                var cover = new Tint
+                {
+                    top = new Color(dim.r, dim.g, dim.b, dim.a * .8f),
+                    left = new Color(dim.r, dim.g, dim.b, dim.a),
+                    right = new Color(dim.r * .65f, dim.g * .65f, dim.b * .65f, Mathf.Min(1f, dim.a * 1.15f)),
+                };
+                foreach (var b in boxes) Box(p, cover, b.u0, b.v0, b.u1, b.v1, b.z, b.h);
+            }
+        }
+
         // ---------- dışarıdan çağrılanlar ----------
         /// Binaların altında kalan her şey.
         public static void Ground(Painter2D p, Rect view)
@@ -631,10 +757,20 @@ namespace Casino.Tycoon
             }
         }
 
-        public static void Buildings(Painter2D p, Rect view)
+        public static void Buildings(Painter2D p, Rect view) => Buildings(p, view, null);
+
+        public static void Buildings(Painter2D p, Rect view, IReadOnlyDictionary<Place, float> moods)
         {
             Plan();
+            if (moods != null)
+                foreach (var kv in moods)
+                    if (Mathf.Abs(kv.Value) > .08f && Seen(At(Spots[kv.Key].u + Spots[kv.Key].size / 2, Spots[kv.Key].v + Spots[kv.Key].size / 2), view))
+                        DrawMoodBase(p, kv.Key, kv.Value);
             foreach (var x in parts) if (Seen(x.at, view)) x.draw(p);
+            if (moods != null)
+                foreach (var kv in moods)
+                    if (Mathf.Abs(kv.Value) > .08f && Seen(At(Spots[kv.Key].u + Spots[kv.Key].size / 2, Spots[kv.Key].v + Spots[kv.Key].size / 2), view))
+                        DrawMoodTop(p, kv.Key, kv.Value);
         }
 
         /// Ekrana değmeyen parçayı çizme. En yüksek bina 6, en geniş parça 8 adım.

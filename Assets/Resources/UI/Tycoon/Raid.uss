@@ -1,0 +1,8 @@
+/* Baskın anı (#836): altta Necmi'nin defterinden tek cümle. Salon karartılmaz. */
+
+.rm-stage { justify-content: flex-end; align-items: center; }
+.rm-note { flex-direction: row; align-items: center; margin-bottom: 190px; padding: 16px 24px; max-width: 760px; background-color: #F1E6CC; border-radius: 10px; }
+.rm-face { width: 88px; height: 88px; border-radius: 12px; flex-shrink: 0; background-color: #C9BFA8; }
+.rm-words { margin-left: 18px; flex-shrink: 1; }
+.rm-who { font-size: 18px; color: #6B4F1B; margin: 0; padding: 0; }
+.rm-line { font-size: 28px; color: #2B2118; margin: 4px 0 0 0; padding: 0; white-space: normal; }

@@ -437,6 +437,18 @@ namespace Casino.Tycoon
 
         public static EventText Get(string id) => byId.TryGetValue(id, out var e) ? e : throw new KeyNotFoundException(id);
 
+        /// Baskın anında Necmi'nin defterden okuduğu cümleler (#836). key: "kart seçenek"; listede olmayan karar okunmaz.
+        public static string Memory(string key) => key switch
+        {
+            "5.1 pay" => "You paid Haydar to look away.",
+            "5.1 refuse" => "You told Haydar no.",
+            "5.3 pay" => "You paid Haydar over a rumour.",
+            "5.4 bribe" => "You paid Haydar to leave in the middle of a raid.",
+            "5.5 bribe" => "You paid the inspector to look away.",
+            _ => null
+        };
+        public static string Remembered(string key, int night) => $"Night {night}. {Memory(key)}";
+
         /// Kartta görünen İngilizce ad.
         public static string Name(Speaker s) => s switch
         {

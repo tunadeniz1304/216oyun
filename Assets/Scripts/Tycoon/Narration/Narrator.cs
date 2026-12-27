@@ -4,7 +4,7 @@ namespace Casino.Tycoon
     public static class Narrator
     {
         /// Ekranda ara sahne ya da gazete var: salon, düğmeler ve tuşlar beklesin.
-        public static bool Busy => ScenePlaying || PaperView.I && PaperView.I.Open;
+        public static bool Busy => ScenePlaying || PaperView.I && PaperView.I.Open || RaidMoment.On;
         public static bool ScenePlaying => SceneStage.I && SceneStage.I.Playing || TableLook.On;
         /// Ara sahne sırada ya da oynuyor: aynı şeyi anlatan pencere sahneden sonra açılsın.
         public static bool SceneDue => ScenePlaying || Game.I?.Find<Moments>()?.Due == true;
