@@ -418,7 +418,7 @@ namespace Casino.Tycoon
         }
 
         // ---------- çizim ----------
-        static readonly Color Ink = new(.18f, .26f, .34f), Paper = new(.98f, .985f, .99f), Street = new(.78f, .81f, .84f), Empty = new(.87f, .89f, .91f);
+        static readonly Color Ink = new(.11f, .27f, .22f), Paper = new(1, .985f, .95f), Street = new(.8f, .76f, .67f), Empty = new(.9f, .86f, .77f);
 
         /// Planın ölçeği ve kayması: çizim de tıklama da aynı sayıları kullanır.
         static (float s, float x0, float y0, Rect h) PlanTransform(LayoutData hall, Rect box, float more, float deeper = 0)
@@ -514,7 +514,7 @@ namespace Casino.Tycoon
             // boş kalan ön kenar, üstünde alınanlar; alınmamış oda yalnız kartının üstündeyken ya da seçiliyken, açılacağı yerde görünür
             var strip = Rect.MinMaxRect(h.xMin, bottom, h.xMax, h.yMin);
             Fill(strip, Empty);
-            Frame(strip, new Color(.6f, .66f, .72f), 3);
+            Frame(strip, new Color(.69f, .61f, .45f), 3);
             foreach (var r in OnSale)
             {
                 bool mine = Has(r.kind), lit = hover == r.kind || selected == r.kind;
@@ -523,7 +523,7 @@ namespace Casino.Tycoon
                 if (place is not { } lot) continue;
                 var c = Paint(r);
                 Fill(lot, mine ? c : Color.Lerp(Empty, c, lit ? .6f : .22f));
-                Frame(lot, mine || lit ? Ink : new Color(.6f, .66f, .72f), mine ? 5 : 3);
+                Frame(lot, mine || lit ? Ink : new Color(.69f, .61f, .45f), mine ? 5 : 3);
                 if (source != null && targets.TryGetValue(r.kind, out var t) && t.why == null)
                 {
                     var inset = new Rect(lot.x + 3 / s, lot.y + 3 / s, lot.width - 6 / s, lot.height - 6 / s);

@@ -56,6 +56,7 @@ namespace Casino.Tycoon
         {
             layer = TycoonHud.Box("root", root);
             layer.styleSheets.Add(Resources.Load<StyleSheet>("UI/Hud"));
+            layer.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/Core"));
             layer.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/Events"));
             layer.style.unityFontDefinition = FontDefinition.FromFont(Resources.Load<Font>("UI/Inter-SemiBold"));
             icons = TycoonHud.Box("ev-icons", layer);
@@ -225,7 +226,7 @@ namespace Casino.Tycoon
                 var p = ctx.painter2D;
                 var center = ring.contentRect.center;
                 p.lineWidth = 5;
-                p.strokeColor = new Color32(198, 209, 220, 255);
+                p.strokeColor = new Color32(214, 199, 164, 255);
                 p.BeginPath(); p.Arc(center, center.x - 3, 0, 360); p.Stroke();
                 p.strokeColor = new Color32(28, 112, 85, 255);
                 p.BeginPath(); p.Arc(center, center.x - 3, -90, -90 + 360 * chance); p.Stroke();

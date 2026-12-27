@@ -18,6 +18,15 @@
     --ink: #1F2D3B;
     --ink-alarm: #7A0F1C;
 
+    /* pencerenin içi (#847): zemini --ivory. Kart, koyuca kutu, çizgi, düğmenin alt kenarı, ikinci yazı, kapalı düğme */
+    --sheet-card: #FFFBF2;
+    --sheet-soft: #EBDFC4;
+    --sheet-line: #D6C7A4;
+    --sheet-edge: #AF9C72;
+    --sheet-text: #4E4536;
+    --sheet-off: #E4D9BF;
+    --sheet-shut: #6B6353;
+
     /* mekânın ince kenarı: sıcak pirinç. Kulüp ve kumarhane aşağıda yalnız bunu değiştirir */
     --edge: #C79A56;
 
