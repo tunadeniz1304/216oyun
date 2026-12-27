@@ -92,6 +92,7 @@ namespace Casino.Tycoon
             if (rivals.Ranking.Count == 0)
             {
                 p.Add(Hud.Text($"The first ranking comes after night {rivals.NextRanking}.", "rank-note"));
+                Halls(p);
                 Adverts(p);
                 return;
             }
@@ -112,7 +113,32 @@ namespace Casino.Tycoon
                 var move = TycoonHud.Box("rank-move", row);
                 if (r.was != 0 && r.was != r.rank) Arrow(move, r.rank < r.was);
             }
+            Halls(p);
             Adverts(p);
+        }
+
+        /// Rakiplerin salonu, yalnız bakmak için (#777).
+        void Halls(VisualElement p)
+        {
+            var box = TycoonHud.Box("rank-adverts", p);
+            box.Add(Hud.Text("Look inside", "rank-name"));
+            var row = TycoonHud.Box("rank-halls", box);
+            foreach (District d in System.Enum.GetValues(typeof(District)))
+                row.Add(Hud.Btn(null, Rivals.Name(d), () => LookInside(d), null, "rank-hall"));
+        }
+
+        void LookInside(District d)
+        {
+            Sfx.Play("click");
+            var r = rivals.Of(d);
+            hud.CloseWindow();
+            hud.Window(Rivals.Name(d), p =>
+            {
+                p.AddToClassList("rank-inside");
+                TycoonHud.Box("rank-photo", p).style.backgroundImage = RivalHall.Picture(d, r.guests);
+                p.Add(Hud.Text($"{r.guests} guests last night. Reputation {Mathf.RoundToInt(r.reputation)}.", "rank-note"));
+                p.Add(Hud.Btn(null, "Back to ranking", () => { hud.CloseWindow(); Open(); }, null, "rank-next"));
+            }, "Rivals");
         }
 
         /// Bu gecelik reklam (#548): bedeli, ısısı ve kaç müşteri getireceği basmadan önce yazar.

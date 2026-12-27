@@ -56,6 +56,25 @@ namespace Casino.EditorTools
                     }
                 }
             }
+            var hall = World.I; var venue = g.Venue; string saved = JsonUtility.ToJson(venue);
+            foreach (var size in new[] { TextSize.Normal, TextSize.Large })
+            {
+                Settings.Text = size; Size(1280, 720);
+                TycoonHud.I.Press("Ranking"); yield return 10;
+                PlayGallery.Shot($"lock_Ranking_{size}");
+                for (int i = 0; i < 3; i++)
+                {
+                    var watch = System.Diagnostics.Stopwatch.StartNew();
+                    Click(Root.Query(className: "rank-hall").ToList()[i]);
+                    Debug.Log($"KILIT rakip {i} {size}: {watch.ElapsedMilliseconds} ms");
+                    yield return 10;
+                    PlayGallery.Shot($"lock_Rival{i}_{size}");
+                    Check(World.I == hall && g.Venue == venue && JsonUtility.ToJson(g.Venue) == saved, "bizim mekân değişti");
+                    Check(!GameObject.Find("RivalHall"), "rakip salon sahnede kaldı");
+                    Click(Root.Q(className: "rank-next")); yield return 6;
+                }
+                TycoonHud.I.CloseWindow(); yield return 4;
+            }
             Settings.Text = before;
         }
     }

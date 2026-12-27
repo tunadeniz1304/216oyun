@@ -34,6 +34,19 @@ namespace Casino.Tests
             Assert.AreEqual(value, box.Query<Icon>(className: "full").ToList().Count);
         }
 
+        [TestCase(District.Harbor)] [TestCase(District.Market)] [TestCase(District.Coast)]
+        public void A_rival_hall_is_furnished_and_fits_its_room(District d)
+        {
+            var l = RivalHall.Layout(d);
+            Assert.Greater(l.items.Count, 3);
+            Assert.AreEqual(l.items.Count, l.items.Select(i => i.id).Distinct().Count(), "aynı numara iki kez");
+            foreach (var i in l.items.Where(i => !Catalog.Get(i.type).wall))
+                Assert.IsTrue(Mathf.Abs(i.x) < l.room.w / 2 && Mathf.Abs(i.z) < l.room.d / 2, i.type);
+        }
+
+        [TestCase(0, 40, 0)] [TestCase(9, 40, 5)] [TestCase(40, 12, 12)] [TestCase(200, 99, 30)]
+        public void A_busy_rival_looks_full(int guests, int seats, int inside) => Assert.AreEqual(inside, RivalHall.Inside(guests, seats));
+
         [Test] public void Every_event_icon_is_a_picture()
         {
             var events = typeof(InstantEvent).Assembly.GetTypes()
