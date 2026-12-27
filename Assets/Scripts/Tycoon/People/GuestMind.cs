@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using UnityEngine;
+using Random = System.Random;
 
 namespace Casino.Tycoon
 {
@@ -49,6 +51,53 @@ namespace Casino.Tycoon
             if (sad && room is >= 0 and < Least) all.Insert(all.TakeWhile(r => r.points < 0).Count(), new GuestReason("Little comfort here", 0));
             return all;
         }
+        // ---------- istek, korku, alışkanlık (#834) ----------
+        static readonly string[] machines = { "slot", "videopoker", "rocket", "mines", "fortune", "plinko" }, music = { "stage", "piano", "jukebox", "dj" };
+        /// Hileciyle sivil polis aynı oyunlardan seçer: isteği hangisi olduğunu ele vermesin.
+        static readonly string[] hiddenWants = { "blackjack", "roulette", "poker", "slot" };
+
+        /// Kapıdan giren müşterinin huyu. Kendi zarı vardır: gecenin öbür zarlarını değiştirmez. Balinanınkini Whales verir.
+        public static Nature Born(Guest g, NightPlan plan)
+        {
+            var n = new Nature();
+            if (g.kind == GuestType.Whale) return n;
+            var dice = new Random(plan.seed ^ 0x834 ^ g.no * 7919);
+            T Pick<T>(IList<T> from) => from[dice.Next(from.Count)];
+            var likes = g.kind is GuestType.Cheat or GuestType.Undercover ? hiddenWants : g.Type.likes;
+            var here = likes.Where(k => plan.tables.Exists(t => t.type == k)).ToList();
+            n.want = here.Count > 0 ? Pick(here) : Pick(likes);
+            // makineyi seven gürültüden kaçmaz
+            n.fear = Pick(machines.Contains(n.want) ? new[] { Fear.Bouncers, Fear.Crowds } : new[] { Fear.Bouncers, Fear.Crowds, Fear.Noise });
+            var habits = new List<Habit> { Habit.Door, Habit.Grumble };
+            if (plan.bar) habits.Add(Habit.Tea);
+            if (!machines.Contains(n.want)) habits.Add(Habit.Corner); // makinenin tek yeri var
+            n.habit = Pick(habits);
+            return n;
+        }
+
+        /// Bu masa gürültülü mü? Makineler hep öyledir, ötekiler müziğin yakınındaysa.
+        public static bool Loud(LayoutData hall, ItemData table)
+        {
+            if (machines.Contains(table.type)) return true;
+            var at = HallPlan.Spot(hall, table);
+            return hall.items.Exists(i => music.Contains(i.type) && HallPlan.Spot(hall, i) is var p && (p - at).sqrMagnitude < NatureNumbers.LoudNear * NatureNumbers.LoudNear && HallPlan.At(hall, p) == HallPlan.At(hall, at));
+        }
+        static bool Crowded(Guest g, GameTable t) => t.seats > 2 && t.players.Count(p => p != g) * 2 >= t.seats;
+        static bool Afraid(Guest g, GameTable t) => g.nature.fear switch { Fear.Crowds => Crowded(g, t), Fear.Noise => t.loud, _ => false };
+
+        /// Bu masayı seçme isteğini kaça katlar?
+        public static float Pull(Guest g, GameTable t) => g.nature is not { fear: not Fear.None } n ? 1 : (n.want != t.type && g.Type.Likes(t.type) ? NatureNumbers.OtherPull : 1) * (Afraid(g, t) ? NatureNumbers.FearPull : 1);
+        /// Oturduğu masada ne kadar uzun kalır? 1: her zamanki kadar.
+        public static float Stay(Guest g, NightPlan plan)
+        {
+            if (g.nature is not { fear: not Fear.None } n) return 1;
+            bool scared = n.fear == Fear.Bouncers ? plan.guards > 0 : Afraid(g, g.table);
+            return (n.want == g.table.type ? NatureNumbers.WantStay : 1) * (scared ? NatureNumbers.FearStay : 1);
+        }
+
+        public static string Say(Fear f) => f.ToString();
+        public static string Say(Habit h) => h switch { Habit.Tea => "Tea every hour", Habit.Corner => "Same corner seat", Habit.Door => "Watches the door", Habit.Grumble => "Grumbles after losses", _ => "" };
+
         static bool Loves(Guest g) => g.table != null && g.Type.Likes(g.table.type);
 
         /// Kapıdan çıkarken ne der? Memnunsa, kapıya sen koyduysan ya da kendini gizliyorsa null.
@@ -62,6 +111,116 @@ namespace Casino.Tycoon
         /// Gecenin şikâyetleri, en çok duyulan başta.
         public static List<HeardLine> Heard(IEnumerable<Guest> guests, float comfort) => guests.Select(g => Complaint(g, comfort)).Where(c => c != null)
             .GroupBy(c => c).Select(c => new HeardLine { text = c.Key, count = c.Count() }).OrderByDescending(h => h.count).ThenBy(h => h.text, StringComparer.Ordinal).ToList();
+    }
+
+    public enum Fear { None, Bouncers, Crowds, Noise }
+    public enum Habit { None, Tea, Corner, Door, Grumble }
+
+    /// Bir müşterinin huyu (#834). Yalnız tıklayınca açılan bilgide yazar.
+    public class Nature
+    {
+        /// Sevdiği oyun (HouseEdge.Games).
+        public string want; public Fear fear; public Habit habit;
+        /// Yalnız balinada dolu.
+        public Quirk quirk;
+    }
+
+    /// Huyların küçük etkileri. Hepsi öneri: istek uzatır, korku kısaltır, gecenin ortalaması yerinde kalır.
+    public static class NatureNumbers
+    {
+        /// Tipinin sevdiği iki oyundan istemediğini bu kadar az seçer. İstediği oyunun payı tablodaki gibi kalır (NightNumbers.LikedWeight).
+        public const float OtherPull = .7f;
+        public const float FearPull = .6f, WantStay = 1.08f, FearStay = .9f;
+        /// Müzik bu kadar metreden yakınsa masa gürültülüdür.
+        public const float LoudNear = 4;
+        /// Oyunun bir saati kaç saniye?
+        public static float Hour(int tier) => Tuning.NightLength * 60 / Tuning.MinutesOpen(tier);
+        /// Kapıya bakışların ve homurdanmaların arası (saniye).
+        public const float DoorGap = 9, GrumbleGap = 4;
+    }
+
+    /// Alışkanlıkların salondaki küçük hareketleri. Yalnız görüntüdür: para, keyif ve zar değişmez.
+    public class GuestHabits : GameSystem
+    {
+        const float TeaSeconds = 6;
+        /// NightFloor'dan (10) sonra: gelenin bedeni ve beyni hazırdır.
+        public override int Order => 20;
+
+        NightSim Sim => G.Find<NightShift>()?.Sim;
+        NightFloor Floor => G.Find<NightFloor>();
+        bool Hidden => G.Skipping || !Crowd.I || !World.I || World.I.nav == null;
+        /// Sıradaki hareketinin saati.
+        readonly Dictionary<Guest, float> due = new();
+        readonly Dictionary<Guest, Vector2> corners = new();
+
+        public override void NightStart()
+        {
+            due.Clear(); corners.Clear();
+            if (Sim is not { } sim) return;
+            sim.Arrived += Arrived;
+            sim.Left += g => { due.Remove(g); corners.Remove(g); };
+            sim.Played += (g, _, gain) => { if (gain > 0 && g.nature?.habit == Habit.Grumble && due.TryGetValue(g, out float at) && G.Clock >= at) Show(g); };
+        }
+        public override void NightEnd(NightReport report) { due.Clear(); corners.Clear(); }
+
+        void Arrived(Guest g)
+        {
+            if (Hidden || Floor?.BodyOf(g) is not { } a || g.nature is not { habit: not Habit.None } n) return;
+            due[g] = G.Clock + (n.habit == Habit.Tea ? NatureNumbers.Hour(G.Venue.tier) : NatureNumbers.DoorGap) * (.5f + g.no % 5 * .1f); // hepsi aynı anda yapmasın
+            if (n.habit != Habit.Corner) return;
+            var usual = a.brain;
+            a.brain = x => { if (!Corner(x, g)) usual(x); };
+        }
+
+        public override void Tick(float dt)
+        {
+            if (Hidden || due.Count == 0) return;
+            foreach (var g in due.Where(d => G.Clock >= d.Value && d.Key.nature.habit is Habit.Tea or Habit.Door).Select(d => d.Key).ToList()) Show(g);
+        }
+
+        /// Oturduğu oyunda alışkanlığını bir kez gösterir. Oturmuyorsa ya da başka işi varsa sırası bekler.
+        void Show(Guest g)
+        {
+            if (Floor?.BodyOf(g) is not { Using: true, wantsOut: false } a || a.seat.spec.kind is not (SeatKind.Table or SeatKind.Slot) || a.body.Doing != Gesture.None) return;
+            switch (g.nature.habit)
+            {
+                case Habit.Tea:
+                    if (a.body.HasGlass) return;
+                    a.body.GiveGlass(TeaSeconds, g.no % PersonBody.FullTray); due[g] = G.Clock + NatureNumbers.Hour(G.Venue.tier); break;
+                case Habit.Door:
+                    if (a.Glancing) return;
+                    Glance.At(a, new Vector3(Crowd.I.DoorInside.x, 0, Crowd.I.DoorInside.y), 0, 1.4f, true); due[g] = G.Clock + NatureNumbers.DoorGap; break;
+                case Habit.Grumble: a.body.Play(Gesture.Lose, HallCheer.SmallSeconds); due[g] = G.Clock + NatureNumbers.GrumbleGap; break;
+            }
+        }
+
+        /// Hep masanın aynı uç yerine oturur, yer beklerken de hep aynı köşede durur. Yapamazsa false: her zamanki gibi düşünür.
+        bool Corner(Agent a, Guest g)
+        {
+            if (g.why != Leave.None || Sim.Kept(g)) return false;
+            if (g.table != null)
+                return World.I.items.TryGetValue(g.table.id, out var item) && item && End(item) is { } seat && a.GoToSeat(seat);
+            if (!corners.TryGetValue(g, out var spot))
+            {
+                float most = -1;
+                var door = Crowd.I.DoorInside;
+                int region = World.I.nav.Region(door);
+                for (int i = 0; i < 12; i++)
+                    if (World.I.nav.RandomFree(region, out var p) && !StageRoom.InFront(World.I.data, p) && (p - door).sqrMagnitude is var far && far > most) (most, spot) = (far, p);
+                if (most < 0) return false;
+                corners[g] = spot;
+            }
+            return a.GoNear(spot, Act.Look, 3);
+        }
+        /// Masanın ortasından en uzak boş yer.
+        static Seat End(PlacedItem item) => item.seats.Where(s => s.spec.kind is SeatKind.Table or SeatKind.Slot && !s.user && Agent.Reachable(s))
+            .OrderByDescending(s => new Vector2(s.spec.pos.x, s.spec.pos.z).sqrMagnitude).FirstOrDefault();
+
+        public override void Dev(DevMenu m)
+        {
+            m.Row("Guest habits", () => Sim is { } s && G.Phase == Phase.Night ? string.Join(", ", s.Inside.Where(g => g.nature?.habit > Habit.None).GroupBy(g => g.nature.habit).OrderBy(h => h.Key).Select(h => $"{h.Key} {h.Count()}")) : "-");
+            m.Button("Guests show their habits", () => { foreach (var g in due.Keys.ToList()) Show(g); });
+        }
     }
 
     /// Gece bitince müşterilerin şikâyetlerini rapora yazar.
