@@ -20,7 +20,11 @@ Ekip kararı: ana olaylar sabit, gerisi rastgele. İlk karşılaşmalar şu gece
 | 6 | Çete ilk kez harç ister |
 | 7, 14, 21... | Haftanın iddiası ve haftalık sıralama |
 | 12, 15, 18 | Kahvehanenin hikâyesi, yalnız ilk mekândaysanız |
+| 20 ve 45 | Küçük bayram: kalabalığı ve primi büyüğünden az (#743) |
+| 24 | Ünlü konuk, yalnız gece kulübündeyseniz (#743) |
 | 30 ve 60 | Bayram ve yılbaşı gecesi |
+| 42 | Haftanın iddiası kumarhanede iki katı parayla (#743) |
+| 50 | Rakibin gösteri gecesi, yalnız kumarhanedeyseniz (#743) |
 
 Sonraki karşılaşmalar ve bütün diğer olaylar rastgele gelir. Aynı kart her gelişinde bir sonrakini geciktirir: ikinci bekleyiş ilkinin iki, üçüncüsü üç katıdır. Haftanın iddiası buna girmez. Personelin ağzından konuşan kart, çalışan yoksa gelmez.
 

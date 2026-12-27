@@ -207,6 +207,13 @@ Hiçbir seçenek ötekini her bakımdan geçmesin diye. Sayılar başlangıç ö
 - **9.1 derbi:** salon ekransız da doluysa ekran satılmaz, nedeni yazar.
 - **2.8 kira:** binanın satılma şansı itibara bağlıdır (50'de %35, 100'de %60), pazarlık hep daha kolaydır.
 
+## Orta ve son oyunun geceleri (#743)
+Sayılar öneridir, oynadıkça değişebilir.
+- **Yeni sabit geceler:** 20 ve 45 küçük bayram, 24 kulüpte ünlü konuk, 42 kumarhanede iki kat iddia, 50 rakibin gösterisi. Böylece kulüpte ve kumarhanede iki sabit gecenin arası yedi geceyi geçmez.
+- **Küçük bayram:** müşteri x1,4, prim gecelik maaşın dörtte biri. Büyük bayram (30 ve 60) aynı kaldı.
+- **Dar kasada jackpot 2,5 kat sık çıkar.** 6.4 kartı oyunların en çok %9'unda geliyordu.
+- **Quiet street** gecelik ısıyı %30 yerine %20 azaltır: kolay oyunda son gecelerde de dikkat gerekir.
+
 ## Isı, taşınma ve olay bedelleri (#742)
 Sayılar öneridir, oynadıkça değişebilir.
 - **7.3 kara para:** kulüpte $1.500, kumarhanede $5.900: gecelik kârın beşte ikisi kadar ve o mekânın en ucuz rüşvetinden az. Isı 100'ü aşacaksa taşan her 4 ısı 1 itibar götürür, kart bunu önceden yazar. Yoksa ısı tavandayken para bedavaydı.

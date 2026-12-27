@@ -18,6 +18,8 @@ namespace Casino.Tycoon
         public const int PaidTrust = 3, PaidReputation = 2;
         /// Öneri (#742): taksitle de olsa ödeyen sözünü tutmuştur; hemen ödeyenden az kazanır.
         public const int PartsTrust = 1, PartsReputation = 1;
+        /// Öneri (#743): kasası jackpota dar gelen salonda jackpot daha sık çıkar. Yoksa 6.4 kartını oyuncuların çoğu hiç görmüyordu.
+        public const float ShortCash = 2.5f;
         // 6.4 kasa yetmiyor: kasa jackpotun bu kadarına bile yetmiyorsa dar sayılır
         public const float EmptySafeMargin = 1.5f;
         /// Bu jackpot için kasa ne zaman dar sayılır?
@@ -349,7 +351,8 @@ namespace Casino.Tycoon
         public override int MinTier => 2;
         /// Süreyle kaçmaz, ışık sönünce kendisi kalkar (Over).
         public override float Seconds => float.MaxValue;
-        public override float Chance => Mathf.Min(SpecialTuning.JackpotMost, Slots * SpecialTuning.JackpotPerSlot);
+        public override float Chance => Mathf.Min(SpecialTuning.JackpotMost, Slots * SpecialTuning.JackpotPerSlot) *
+            (G.Venue != null && Special != null && G.Cash < SpecialTuning.EmptySafeLimit(Special.JackpotAmount) ? SpecialTuning.ShortCash : 1);
         public override bool CanAttend => false;
         public override bool Alone => false;
 

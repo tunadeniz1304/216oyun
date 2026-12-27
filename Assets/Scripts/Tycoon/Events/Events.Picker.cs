@@ -61,7 +61,13 @@ namespace Casino.Tycoon
         }
 
         /// Bu gecenin yeri belli kartı: sabit olay ya da kahvehane hikâyesinin sıradaki kartı.
-        CardEvent FixedTonight() => Find(EventCalendar.Fixed(G.Night) ?? EventCalendar.StoryOn(G.Night, G.Venue?.tier ?? 0, NightSeen)) as CardEvent;
+        CardEvent FixedTonight()
+        {
+            int tier = G.Venue?.tier ?? 0;
+            var card = Find(EventCalendar.Fixed(G.Night, tier) ?? EventCalendar.StoryOn(G.Night, tier, NightSeen)) as CardEvent;
+            // rastgele de gelebilen kart yeni gelmişse o gece ikinci kez gelmez
+            return card == null || EventCalendar.OnlyFixed(card.Id) || EventCalendar.FirstNight(card.Id) > 0 || Rested(card.Id, card.Cooldown) ? card : null;
+        }
 
         /// Şartı tutan kartlardan ağırlığa göre biri, yoksa null.
         CardEvent PickRandom(System.Random dice, Predicate<CardEvent> also)
