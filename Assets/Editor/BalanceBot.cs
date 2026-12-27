@@ -75,6 +75,9 @@ namespace Casino.EditorTools
         public Dictionary<string, int> grown = new();
         /// Afiş asılan geceler ve gece hamleleri, ad başına kaç kez.
         public Dictionary<string, int> played = new();
+        /// 2. mekânda her gecenin sonunda kumarhane için eksik olan şart başına gece sayısı ve son gecedeki eksikler (#746). "Spare": şartlar tamam, masa ve rüşvet payı yok.
+        public Dictionary<string, int> waits = new();
+        public string lastWait = "";
         public bool Finished => ending == Game.NightsDone;
         public int Profit => profit.Sum();
     }
@@ -231,6 +234,12 @@ namespace Casino.EditorTools
                     result.galaCover += Mathf.RoundToInt(g.Report.lines.Where(l => l.why == LateGoals.GalaCoverName).Sum(l => l.amount));
                 }
                 if (late.Step > lateBefore && g.Night >= LateGoalNumbers.OpenNight) result.lateLast15 += late.Step - lateBefore;
+            }
+            if (t == 2)
+            {
+                var missing = map.CanBuy(Next).terms.Where(n => !n.done).Select(n => n.need.ToString()).DefaultIfEmpty("Spare").ToList();
+                foreach (var need in missing) result.waits[need] = result.waits.GetValueOrDefault(need) + 1;
+                result.lastWait = string.Join("+", missing);
             }
             diary?.AppendLine($"G{g.Night} m{t} kasa {g.Cash} kâr {profit} itb {g.Get(Stat.Reputation):0} ısı {g.Get(Stat.Heat):0} güv {g.Get(Stat.Trust):0} mem {g.Get(Stat.Satisfaction):0} müş {sim.Guests.Count} ödenmeyen {sim.Unpaid}{Missing()} | {string.Join(", ", Hall.items.Where(i => HouseEdge.Of(i.type) != null).Select(i => i.type))} | {string.Join("; ", g.Report.lines.Where(l => l.stat == Stat.Cash).Select(l => (l.day ? "*" : "") + l.why + " " + l.amount.ToString("0")))} | itibar {string.Join("; ", g.Report.lines.Where(l => l.stat == Stat.Reputation).Select(l => l.why + " " + l.amount.ToString("0.0")))}");
             result.at[t]++; result.profit[t] += profit; result.guests[t] += sim.Guests.Count; result.appeal[t] += g.Value(Mod.Appeal); result.best = Mathf.Max(result.best, profit);
