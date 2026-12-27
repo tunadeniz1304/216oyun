@@ -4,6 +4,7 @@ using System.Linq;
 using Casino.Tycoon;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.UIElements;
 using static Casino.EditorTools.PlayGallery;
 
 namespace Casino.EditorTools
@@ -106,6 +107,12 @@ namespace Casino.EditorTools
                 }
                 Cam.Turn(1); yield return Quiet;
             }
+            // ---------- ayar satırı ----------
+            PauseMenu.I.OpenSettings(); yield return 5;
+            var menu = PauseMenu.I.GetComponent<UIDocument>().rootVisualElement;
+            Click(menu.Query<Label>(className: "tab").ToList().Find(t => t.text == "Play")); yield return 5;
+            Check(menu.Query<Label>().ToList().Any(l => l.text == "Whale win close-up"), "ayar satırı yok"); Shot("settings");
+            PauseMenu.I.Close();
             Check(seen >= 4, $"VIP masalarına yalnız {seen} kez bakıldı");
         }
         static bool Plays(Seat s) => s.spec.kind is SeatKind.Table or SeatKind.Slot && s.user && s.user.Using;
