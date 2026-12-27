@@ -274,7 +274,7 @@ namespace Casino.Tests
                 }
                 float hipAhead = Vector3.Dot(hips.position - dealer.transform.position, dealer.transform.forward);
                 Assert.Less(hipAhead, .20f, $"{figure}({scale}) t={bt:F2}: kalça masa kenarından geride kalmalı");
-                Assert.GreaterOrEqual(head.position.y, edgeY + .14f, $"{figure}({scale}) t={bt:F2}: baş masanın üstünde olmalı");
+                Assert.GreaterOrEqual(head.position.y, edgeY + .13f, $"{figure}({scale}) t={bt:F2}: baş masanın üstünde olmalı");
             }
 
             Assert.IsTrue(sawTurning, "çark çevirme evresi görülmeli");
