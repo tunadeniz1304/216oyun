@@ -90,8 +90,7 @@ namespace Casino.EditorTools
                     G.SkipNight(); yield return 5; G.NextDay(); yield return 30;
                 }
                 var was = (W.data.room.w, HallPlan.DepthOf(W.data), Rooms.Rent, Rooms.LevelOf(RoomKind.Bar));
-                // F1 düzenindeki kısa masalar kayıt açılınca standart boya döner ve sığmazsa satılır (FixedSize); onlar sayılmaz
-                var had = W.items.Values.Where(p => Mathf.Approximately(p.data.len, Catalog.Get(p.data.type).NewData().len)).Select(p => $"{p.data.type}#{p.data.id}").ToList();
+                var had = W.items.Values.Select(p => $"{p.data.type}#{p.data.id}").ToList();
                 GameRunner.I.ToMenu(); yield return 10;
                 GameRunner.I.Continue(); yield return 40;
                 var now = (W.data.room.w, HallPlan.DepthOf(W.data), Rooms.Rent, Rooms.LevelOf(RoomKind.Bar));
