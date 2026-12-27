@@ -393,13 +393,13 @@ namespace Casino.Tycoon
             head.Add(sign);
             head.AddToClassList("rp-opens");
             head.pickingMode = PickingMode.Position;
-            head.RegisterCallback<ClickEvent>(_ => { Sfx.Play("click"); Open(fold, !fold.ClassListContains("open")); });
+            head.RegisterCallback<ClickEvent>(_ => { Sfx.Play("click"); Open(fold, !fold.ClassListContains("rp-open")); });
             fold.userData = sign;
             return fold;
         }
         static void Open(VisualElement fold, bool open)
         {
-            fold.EnableInClassList("open", open);
+            fold.EnableInClassList("rp-open", open);
             ((Label)fold.userData).text = open ? "–" : "+";
         }
 

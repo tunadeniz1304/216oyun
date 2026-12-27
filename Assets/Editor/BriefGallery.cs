@@ -23,7 +23,7 @@ namespace Casino.EditorTools
         static IEnumerator Walk()
         {
             GameRunner.I.StartNew(); yield return 5;
-            KeepCard = true;
+            KeepCard = true; G.MoveIn(VenueDefs.Of(1).Make(), 1500); G.Find<FirstNight>().Again(false); G.Find<FirstNight>().EndTour(); G.Core.night = 12;
             for (int tier = 1; tier <= 3; tier += 2)
             {
                 if (tier > 1) { Check(G.Find<Moving>().Jump(tier) == null, "mekâna geçilemedi"); yield return 5; }
@@ -51,9 +51,9 @@ namespace Casino.EditorTools
                 yield return Quiet;
                 if (G.Report.heard.Count == 0) Debug.Log("OZET: bu gece şikâyet yok");
                 Shot($"brief_{tier}_report"); few = Texts(Book); Inside(Book, "özet rapor");
-                Check(!Book.Query<Label>(className: "rp-why").ToList().Any(Shown) || G.Report.lines.All(l => l.stat != Stat.Cash || l.amount <= 0), "özette açıklama satırı var");
+                Check(!Book.Query<Label>(className: "rp-why").ToList().Any(Shown) || new ReportSheet(G.Report).income.Count == 0, "özette açıklama satırı var");
                 Click(Book.Q(className: "rp-opens")); yield return 5; Shot($"brief_{tier}_report_one");
-                Check(Book.Query(className: "rp-fold").ToList().Count(f => f.ClassListContains("open")) == 1, "satır yalnız kendini açmadı");
+                Check(Book.Query(className: "rp-fold").ToList().Count(f => f.ClassListContains("rp-open")) == 1, "satır yalnız kendini açmadı");
                 Click(Book.Q(className: "rp-more-btn")); yield return Quiet;
                 Shot($"brief_{tier}_report_details"); many = Texts(Book); Inside(Book, "ayrıntılı rapor");
                 Check(few < many, $"rapor kısalmadı: {few}, {many}"); Debug.Log($"OZET OLCU {tier}: rapor {few}/{many} yazı");

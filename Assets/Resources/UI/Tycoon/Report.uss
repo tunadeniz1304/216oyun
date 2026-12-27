@@ -44,9 +44,10 @@
 .rp-opens:hover { background-color: #E6DDBC; }
 .rp-sign { width: 26px; flex-shrink: 0; font-size: 22px; margin: 0; padding: 0; color: #7A4E1C; -unity-text-align: middle-right; }
 .rp-fold { display: none; flex-shrink: 0; padding-left: 16px; }
-.rp-fold.open { display: flex; }
+.rp-fold.rp-open { display: flex; }
 .btn.paper-btn.rp-more-btn { flex-shrink: 0; height: 38px; margin: 0; padding: 0 16px; }
-.rp-more-btn .hint-text { font-size: 18px; }
+.btn.paper-btn.rp-more-btn, .btn.paper-btn.rp-more-btn:hover { background-color: #F3E9CF; border-color: #C9BFA8; border-bottom-color: #A99C7E; color: #2A2622; }
+.rp-more-btn .hint-text { font-size: 18px; color: #2A2622; }
 .rp-row { flex-direction: row; align-items: center; height: 34px; flex-shrink: 0; border-bottom-width: 1px; border-color: #BCCBAE; }
 .rp-row.none { color: #6B6254; }
 .rp-name { font-size: 18px; margin: 0; padding: 0; flex-grow: 1; }
