@@ -45,16 +45,16 @@ namespace Casino.Tycoon
         }
 
         /// Parçalar çevrenin soluk malzemesini kullanır. Limanın yolu Street'indir: burada araba kurulmaz, gündüz oradan araba istenir.
-        public static StreetLife Of(GameObject root, Site site, Material ground, Material props, Material glow, Transform[] tall)
+        public static StreetLife Of(GameObject root, Site site, Material water, Material props, Material glow, Transform[] tall)
         {
             var l = root.AddComponent<StreetLife>();
             (l.site, l.paint, l.glow) = (site, props, glow);
             for (int i = 0; i < 2; i++) l.bulbs[i] = Instantiate(glow);
             l.shine = Instantiate(glow);
             for (int i = 0; i < 4; i++) for (int b = 0; b < 2; b++) if (tall[i] && !site.signs[i, b].Empty) l.Put("Sign", site.signs[i, b], tall[i], props, l.bulbs[b]);
-            foreach (var w in site.waves) if (!w.Empty) l.waves.Add(l.Put("Waves", w, root.transform, ground, glow));
-            if (!site.shine.Empty) l.waves.Add(l.glints = l.Put("Shine", site.shine, root.transform, ground, l.shine));
-            if (!site.foam.Empty) l.foam = l.Put("Foam", site.foam, root.transform, ground, glow);
+            foreach (var w in site.waves) if (!w.Empty) l.waves.Add(l.Put("Waves", w, root.transform, water, glow));
+            if (!site.shine.Empty) l.waves.Add(l.glints = l.Put("Shine", site.shine, root.transform, water, l.shine));
+            if (!site.foam.Empty) l.foam = l.Put("Foam", site.foam, root.transform, water, glow);
             foreach (var (kit, at, yaw) in site.boats) l.boats.Add((l.Put("Boat", kit, root.transform, props, glow), at, yaw));
             for (int i = 0; i < l.boats.Count; i++) l.Rock(i);
             foreach (var (at, r) in site.gulls) l.AddGull(at, r);

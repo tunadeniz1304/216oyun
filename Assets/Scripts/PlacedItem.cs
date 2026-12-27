@@ -188,19 +188,24 @@ namespace Casino
         public bool Rejecting => shake < 1f;
         public void Pop() { pop = 0; popWeight = Weight; popSpeed = PopSpeedOf(popWeight); }
         public void Reject() { shake = 0; if (visual) ApplyRejectTint(Tycoon.Settings.FewerFlashes ? .55f : .85f); }
-        public void Lamps(bool on) { on &= !off; foreach (var l in lights) if (l && l.enabled != on) l.enabled = on; }
-        bool off; static MaterialPropertyBlock dim;
+        public void Lamps(bool on) { on &= !off && !asleep; foreach (var l in lights) if (l && l.enabled != on) l.enabled = on; }
+        bool off, held, asleep; static MaterialPropertyBlock dim;
         /// Bozuk eşya sönüktür: lambası yanmaz, ışıyan parçaları ve ekranları kararır. Yalnız House Edge'de eşya bozulur.
-        void Off(bool on)
+        void Off(bool on) { off = on; Shade(); }
+        /// Kapanışta (ClosingLights) salon kararırken eşya kendi ışığını korur, sırası gelince söner, sabah yeniden yanar.
+        public void Hold() { held = true; Shade(); }
+        public void Sleep() { asleep = true; Shade(); }
+        public void Wake() { held = asleep = false; Shade(); }
+        void Shade()
         {
-            off = on; Lamps(!GameMode.Dark); dim ??= new MaterialPropertyBlock();
+            Lamps(!GameMode.Dark); dim ??= new MaterialPropertyBlock(); if (!visual) return; bool dark = off || asleep;
             foreach (var r in visual.GetComponentsInChildren<MeshRenderer>(true))
             {
                 var mats = r.sharedMaterials;
                 for (int i = 0; i < mats.Length; i++)
                 {
                     if (mats[i] != Mats.Of(Sub.Glow) && mats[i] != Mats.Of(Sub.Screen)) continue;
-                    dim.SetColor("_BaseColor", new Color(.13f, .14f, .17f)); r.SetPropertyBlock(on ? dim : null, i);
+                    dim.SetColor("_BaseColor", dark ? new Color(.13f, .14f, .17f) : mats[i].GetColor("_BaseColor")); r.SetPropertyBlock(dark || held ? dim : null, i);
                 }
             }
         }

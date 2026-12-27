@@ -73,8 +73,8 @@ namespace Casino.Tests
 
         [Test] public void The_early_close_hour_is_the_real_limit()
         {
-            Assert.AreEqual(26 * 60, 21 * 60 + 360 * Tuning.EarlyUntil / Tuning.NightLength, .01f, "02:00");
-            StringAssert.Contains($"−{PoliceNumbers.CalmNight}", EarlyClose.CalmText);
+            Assert.AreEqual("02:00", EarlyClose.LastCall(1));
+            StringAssert.Contains($"−{PoliceNumbers.CalmNight}", EarlyClose.CalmText(1));
         }
 
         [Test] public void A_full_value_is_marked_on_the_shop_card()
