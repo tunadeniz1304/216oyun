@@ -48,7 +48,7 @@ namespace Casino.Tycoon
         public const float WorkAt = 1.9f, DoneAt = 5f, EndAt = 7.8f;
         const float FadeOut = .4f;
         /// Oda değişirken perde en çok bu kadar kapanır: eşyayı bulutlar saklar, dışarısı arkadan seçilir (#730).
-        const float VeilMost = .65f, DustAround = .35f;
+        const float VeilMost = .5f, DustAround = .3f;
         /// Bir ekip dört işçidir. LongHall'dan (metre) uzun salona ikincisi de gelir, yoksa kumarhane boş görünürdü.
         const int MostMen = 8;
         const float LongHall = 20;
@@ -336,7 +336,7 @@ namespace Casino.Tycoon
             float around = Mathf.Max(Bump(t, WorkAt - .3f, WorkAt - .05f, WorkAt + .05f, WorkAt + .4f) * .6f, Bump(t, DoneAt - .5f, DoneAt - .1f, DoneAt + .1f, DoneAt + .7f) * DustAround);
             foreach (var c in clouds)
             {
-                float far = Mathf.SmoothStep(0, 1, ((c.at - new Vector2(.5f, .45f)).magnitude - .1f) / .2f), much = Mathf.Lerp(room, around, far);
+                float far = Mathf.SmoothStep(0, 1, ((c.at - new Vector2(.5f, .45f)).magnitude - .15f) / .2f), much = Mathf.Lerp(room, around, far);
                 float s = c.size * (1 + .12f * Mathf.Sin(t * 1.3f + c.phase)) * size.y / 1080;
                 Place(c.e, new Vector2((c.at.x + c.drift.x * t) * size.x, (c.at.y + c.drift.y * t) * size.y), s, much * c.strength);
             }

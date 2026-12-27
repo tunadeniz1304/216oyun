@@ -30,9 +30,31 @@ namespace Casino.Tests
         {
             var target = new Rect(700, 500, 200, 60); var size = new Vector2(260, 62); var screen = new Rect(0, 0, 1920, 1080);
             var above = new Rect(0, 0, 1920, 490); var below = new Rect(0, 570, 1920, 510); var left = new Rect(0, 490, 690, 80); var right = new Rect(910, 490, 1010, 80);
-            var keep = new System.Collections.Generic.List<Rect> { right };
-            for (int i = 0; i < GuideView.Weight(Of("btn")); i++) { keep.Add(above); keep.Add(below); keep.Add(left); }
-            Assert.AreEqual(GuideView.Side.Right, GuideView.Fit(target, size, screen, keep).side);
+            int button = GuideView.Weight(Of("btn")), panel = GuideView.Weight(Of("panel"));
+            Assert.AreEqual(GuideView.Side.Right, GuideView.Fit(target, size, screen, new[] { above, below, left, right }, new[] { button, button, button, panel }).side);
+        }
+
+        /// İşe alma: "Hire" düğmesinin üstünde adayın yazıları, altında solda boş yer, sağda başka düğmeler var.
+        [Test] public void The_bubble_slides_aside_to_leave_the_candidate_readable()
+        {
+            var hire = new Rect(530, 755, 180, 40); var size = new Vector2(362, 62); var screen = new Rect(0, 0, 1920, 1080);
+            var keep = new[] { new Rect(470, 510, 300, 240), new Rect(790, 510, 330, 350), new Rect(742, 872, 200, 44) };
+            var (side, say, arrow) = GuideView.Fit(hire, size, screen, keep, new[] { 10, 10, 10 });
+            Assert.AreEqual(GuideView.Side.Down, side);
+            foreach (var k in keep) Assert.IsFalse(say.Overlaps(k) || arrow.Overlaps(k), $"{say} {arrow} {k}");
+            Assert.IsTrue(arrow.xMin >= say.xMin - 1 && arrow.xMax <= say.xMax + 1, "ok cümleden ayrıldı");
+        }
+
+        /// Solda tam boy oka yer yokken ok kısalır, cümle ekrandan taşmaz ve karşıdaki yazıyı örtmez.
+        [Test] public void The_arrow_gets_shorter_before_the_bubble_leaves_the_screen()
+        {
+            var target = new Rect(425, 500, 200, 50); var size = new Vector2(362, 62); var screen = new Rect(0, 0, 1920, 1080);
+            var keep = new[] { new Rect(0, 0, 1920, 490), new Rect(0, 560, 1920, 520), new Rect(640, 490, 1280, 70) };
+            var (side, say, arrow) = GuideView.Fit(target, size, screen, keep, new[] { 10, 10, 10 });
+            Assert.AreEqual(GuideView.Side.Left, side);
+            Assert.Less(arrow.width, 62);
+            Assert.GreaterOrEqual(say.xMin, 0);
+            Assert.IsFalse(arrow.Overlaps(target));
         }
 
         [Test] public void The_words_of_the_opening_scene_never_fade_once_shown()

@@ -370,7 +370,7 @@ namespace Casino.Tycoon
         // ---------- yerleşim ----------
         /// Cümlenin gösterilen yere göre yanı.
         public enum Side { Up, Right, Left, Down }
-        const float ArrowLong = 62, ArrowWide = 56, Edge = 14, Gap = 5;
+        const float ArrowLong = 62, ArrowShort = 42, ArrowWide = 56, Edge = 14, Gap = 5;
 
         void Point()
         {
@@ -400,7 +400,7 @@ namespace Casino.Tycoon
                 lastTarget = target;
                 // iki kart birlikte çerçeveliyken ok ilkini gösterir, aradaki boşluğu değil
                 var aim = Seen(cue.also) != null ? layer.WorldToLocal(cue.at.worldBound) : target;
-                var (at, bubble, stem) = Fit(aim, size, new Rect(Vector2.zero, layer.layout.size), Solids());
+                var (at, bubble, stem) = Fit(aim, size, new Rect(Vector2.zero, layer.layout.size), Solids(), weights);
                 facing = at;
                 say.style.left = bubble.x;
                 say.style.top = bubble.y;
@@ -491,15 +491,20 @@ namespace Casino.Tycoon
         List<Rect> Solids()
         {
             var list = new List<Rect>();
+            weights.Clear();
+            var window = root.Q("window"); // açıkken arkası karartılmıştır, basılamaz: orası boş yer sayılır
             foreach (var e in root.Query().Where(e => !say.Contains(e) && (e is Label || Array.Exists(Solid, e.ClassListContains))).ToList())
             {
                 if (e == cue.at || Seen(e) == null || cue.at != null && (e.Contains(cue.at) || cue.at.Contains(e))) continue;
+                if (window != null && !window.Contains(e) && !e.ClassListContains(GoalCard)) continue;
                 if (!Shown(e)) continue;
-                int times = Weight(e);
-                while (times-- > 0) list.Add(layer.WorldToLocal(e.worldBound));
+                list.Add(layer.WorldToLocal(e.worldBound));
+                weights.Add(Weight(e));
             }
             return list;
         }
+        /// Solids'in her öğesinin ağırlığı, aynı sırada.
+        readonly List<int> weights = new();
         /// Oyuncunun bastığı ya da seçim için okuduğu yerin üstü boş panelden çok daha pahalı: düğme, sekme, adayın yazıları, biten hedefin kartı.
         /// İlk gecede de böyledir (#730): kapalı düğmeye de basılır, nedenini söyler.
         public static int Weight(VisualElement e)
@@ -513,22 +518,30 @@ namespace Casino.Tycoon
         const string Candidate = "staff-card";
         static bool Shown(VisualElement e) { for (; e != null; e = e.parent) if (e.resolvedStyle.display == DisplayStyle.None || e.resolvedStyle.opacity < .05f) return false; return true; }
 
+        /// Okun hedefin kenarındaki yeri ve cümlenin okun arkasında yana kayma payı: ortası en ucuzu, ötekiler yalnız bir şeyi örtmemek için.
+        static readonly float[] Along = { .5f, .75f, .25f, .95f, .05f }, Slides = { 0, -.5f, .5f, -1, 1 };
+        /// Ok yer darken kısalır: cümle ekrandan taşmasın diye.
+        static readonly float[] Reaches = { ArrowLong, ArrowShort };
+
         /// Cümleyi hedefin dört yanından en boş olanına koyar. Hedefin üstüne hiç gelmez, ekrandan taşmaz.
-        public static (Side side, Rect say, Rect arrow) Fit(Rect target, Vector2 size, Rect screen, IReadOnlyList<Rect> keep)
+        /// weights: keep'teki her öğenin üstüne gelmenin bedeli; verilmezse hepsi 1.
+        public static (Side side, Rect say, Rect arrow) Fit(Rect target, Vector2 size, Rect screen, IReadOnlyList<Rect> keep, IReadOnlyList<int> weights = null)
         {
             (Side, Rect, Rect) best = default;
             float least = float.MaxValue;
             foreach (Side side in Enum.GetValues(typeof(Side)))
-                foreach (float along in new[] { .5f, .75f, .25f })
+                foreach (float along in Along)
+                foreach (float slide in Slides)
+                foreach (float reach in Reaches)
                 {
                     bool upright = side is Side.Up or Side.Down;
                     var p = new Vector2(Mathf.Lerp(target.xMin, target.xMax, upright ? along : side == Side.Right ? 1 : 0), Mathf.Lerp(target.yMin, target.yMax, upright ? side == Side.Down ? 1 : 0 : along));
                     var stem = side switch
                     {
-                        Side.Up => new Rect(p.x - ArrowWide / 2, p.y - Gap - ArrowLong, ArrowWide, ArrowLong),
-                        Side.Down => new Rect(p.x - ArrowWide / 2, p.y + Gap, ArrowWide, ArrowLong),
-                        Side.Left => new Rect(p.x - Gap - ArrowLong, p.y - ArrowWide / 2, ArrowLong, ArrowWide),
-                        _ => new Rect(p.x + Gap, p.y - ArrowWide / 2, ArrowLong, ArrowWide)
+                        Side.Up => new Rect(p.x - ArrowWide / 2, p.y - Gap - reach, ArrowWide, reach),
+                        Side.Down => new Rect(p.x - ArrowWide / 2, p.y + Gap, ArrowWide, reach),
+                        Side.Left => new Rect(p.x - Gap - reach, p.y - ArrowWide / 2, reach, ArrowWide),
+                        _ => new Rect(p.x + Gap, p.y - ArrowWide / 2, reach, ArrowWide)
                     };
                     var box = side switch
                     {
@@ -538,13 +551,14 @@ namespace Casino.Tycoon
                         _ => new Rect(stem.xMax, p.y - size.y / 2, size.x, size.y)
                     };
                     // yana kayabilir ama okun arkasından ayrılamaz
-                    float slip = upright ? Mathf.Clamp(box.x, screen.xMin + Edge, screen.xMax - Edge - size.x) - box.x : Mathf.Clamp(box.y, screen.yMin + Edge, screen.yMax - Edge - size.y) - box.y;
                     float loose = Mathf.Max(0, (upright ? size.x : size.y) / 2 - ArrowWide / 2);
-                    slip = Mathf.Clamp(slip, -loose, loose);
+                    if (upright) box.x += slide * loose; else box.y += slide * loose;
+                    float slip = upright ? Mathf.Clamp(box.x, screen.xMin + Edge, screen.xMax - Edge - size.x) - box.x : Mathf.Clamp(box.y, screen.yMin + Edge, screen.yMax - Edge - size.y) - box.y;
+                    slip = Mathf.Clamp(slip, -loose - slide * loose, loose - slide * loose);
                     if (upright) box.x += slip; else box.y += slip;
 
-                    float cost = (along == .5f ? 0 : 40) + (int)side * 10;
-                    foreach (var k in keep) cost += Common(k, box) + Common(k, stem) * 3;
+                    float cost = (along == .5f ? 0 : 40) + (int)side * 10 + Mathf.Abs(slide) * 60 + (reach < ArrowLong ? 150 : 0);
+                    for (int i = 0; i < keep.Count; i++) cost += (Common(keep[i], box) + Common(keep[i], stem) * 3) * (weights?[i] ?? 1);
                     cost += Common(target, box) * 1000 + (box.width * box.height - Common(screen, box)) * 100 + (stem.width * stem.height - Common(screen, stem)) * 100;
                     if (cost >= least) continue;
                     least = cost;
@@ -566,7 +580,8 @@ namespace Casino.Tycoon
             var mid = r.center;
             var turn = Quaternion.Euler(0, 0, facing switch { Side.Up => 0, Side.Down => 180, Side.Left => -90, _ => 90 });
             Vector2 At(float x, float y) => mid + (Vector2)(turn * new Vector3(x, y));
-            const float h = ArrowLong / 2, w = ArrowWide / 2;
+            const float w = ArrowWide / 2;
+            float h = (facing is Side.Up or Side.Down ? r.height : r.width) / 2;
             var p = c.painter2D;
             p.lineJoin = LineJoin.Round;
             p.BeginPath();

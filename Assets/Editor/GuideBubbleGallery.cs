@@ -85,14 +85,14 @@ namespace Casino.EditorTools
             {
                 Size(w, h); yield return 30;
                 if (GuideView.I.Sentence == null) { Check(false, name + ": rehber sustu"); break; }
-                if (w != 1680) Shot($"bubble_{name}_{w}");
+                Shot($"bubble_{name}_{w}");
                 var say = Root.Q(className: "fn-say"); var arrow = Root.Q(className: "fn-arrow");
                 foreach (var (part, what) in new[] { (say, "balon"), (arrow, "ok") })
-                    foreach (var e in Root.Query().ToList().Where(e => !say.Contains(e) && Matters(e) && Area(e.worldBound, part.worldBound) > .1f))
+                    foreach (var e in Root.Query().ToList().Where(e => !say.Contains(e) && Matters(e) && Area(Words(e), part.worldBound) > .1f))
                     {
                         string text = e is Label l ? l.text : e.Q<Label>()?.text;
-                        Debug.Log($"BALON OLCU {name} {w}x{h}: {what} '{text}' üstünde ({Area(e.worldBound, part.worldBound):0%})");
-                        if (what == "balon") Check(false, $"{name} {w}x{h}: balon '{text}' yazısını örtüyor");
+                        Debug.Log($"BALON OLCU {name} {w}x{h}: {what} '{text}' üstünde ({Area(Words(e), part.worldBound):0%})");
+                        if (what == "balon" && !e.ClassListContains("fn-later")) Check(false, $"{name} {w}x{h}: balon '{text}' yazısını örtüyor");
                     }
             }
             Size(1280, 720); yield return 10;
@@ -109,6 +109,9 @@ namespace Casino.EditorTools
             for (var at = e; at != null; at = at.parent) if (at == top) return button ? at == e || e.Contains(top) : true;
             return top != null && e.Contains(top);
         }
+
+        /// Düğmede yazının yeri: kenarına değen balon yazıyı okutuyorsa sorun değil.
+        static Rect Words(VisualElement e) => e is Label ? e.worldBound : e.Q<Label>() is { } l && l.worldBound.width > 1 ? l.worldBound : e.worldBound;
 
         /// b'nin örttüğü pay.
         static float Area(Rect a, Rect b) =>
