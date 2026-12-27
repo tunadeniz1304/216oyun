@@ -128,8 +128,8 @@ namespace Casino.Tycoon
             Place();
         }
 
-        void Update() => Step(Sim.Dt);
-        /// Zamanı oyunla akar: 3x hızda hızlanır, duraklatınca havada kalır.
+        void Update() => Step(TableLook.Dt);
+        /// Zamanı oyunla akar: 3x hızda hızlanır, duraklatınca havada kalır. Kamera masaya inmişken gece durur, altınlar durmaz (#832).
         public void Step(float dt)
         {
             if (!On || dt <= 0) return;

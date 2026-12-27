@@ -22,6 +22,10 @@ namespace Casino.Tycoon
         public const int FillSkill = 1;
         /// Açık eski mekân kendi taban ısısının bu kadarını ekler.
         public const float HeatShare = .5f;
+
+        // ---------- satın alınan rakip binası (#848), öneri: Liman, Çarşı, Sahil ----------
+        /// Bedel ve gecelik brüt. 3 yetenekli müdürle net $180, $1.350, $4.500: bina kendini 13-14 gecede öder. Kirası yoktur.
+        public static readonly int[] BuildingPrice = { 2500, 18000, 60000 }, BuildingGross = { 400, 2500, 8000 };
     }
 
     /// Arkada kalan bir mekânın hesabı. Salonu ve personeli Core.past'taki VenueData'dadır.
@@ -50,6 +54,9 @@ namespace Casino.Tycoon
             public List<OldVenue> venues = new();
             /// Satılan mekânların basamağı: haritada "Sold" yazar.
             public List<int> sold = new();
+            /// Rakipten alınan binalar (#848). tier: mahallenin basamağı. İçi düzenlenmez: hall boştur, people'da yalnız müdür durur.
+            public List<VenueData> bought = new();
+            public List<OldVenue> boughtNights = new();
         }
 
         /// Borç taksiti (38) ve maaştan (40) önce.
@@ -84,6 +91,46 @@ namespace Casino.Tycoon
         public string Status(int tier) =>
             Moving.PastOf(tier) is { } v ? ManagerOf(v) != null ? "Runs without you" : "Closed" :
             Data.sold.Contains(tier) ? "Sold" : null;
+
+        // ---------- rakibin binası (#848) ----------
+        public VenueData Bought(District d) => Data.bought.Find(v => v.tier == (int)d + 1);
+        public OldVenue NightOf(VenueData bought) => Data.boughtNights.Find(x => x.tier == bought.tier);
+        public static string StateOf(VenueData v) => ManagerOf(v) != null ? "Runs without you" : "Closed";
+        public static int PriceOf(District d) => OldVenueNumbers.BuildingPrice[(int)d];
+        public static int BuildingEarns(VenueData v, Worker w) =>
+            Mathf.Max(0, Mathf.RoundToInt(OldVenueNumbers.BuildingGross[v.tier - 1] * (OldVenueNumbers.Share + OldVenueNumbers.PerSkill * w.skill) * Staff.Pace(w)));
+
+        /// Neden alınamıyor? null: alınabilir.
+        public string WhyNotBuilding(District d) =>
+            G.Phase is not (Phase.Day or Phase.Map) || G.Find<Rivals>()?.ForSale(d) != true ? "Not for sale" :
+            G.Cash < PriceOf(d) ? $"{Lang.Money(PriceOf(d) - G.Cash)} short" : null;
+
+        public bool BuyBuilding(District d)
+        {
+            if (WhyNotBuilding(d) != null) return false;
+            G.Add(Stat.Cash, -PriceOf(d), Rivals.Name(d));
+            G.Find<Rivals>().Leave(d);
+            Data.bought.Add(new VenueData { tier = (int)d + 1, name = Rivals.Name(d), moved = G.Night });
+            Done();
+            return true;
+        }
+
+        void RunBuildings(NightReport report, ref float heat)
+        {
+            foreach (var v in Data.bought)
+            {
+                var r = NightOf(v);
+                if (r == null) Data.boughtNights.Add(r = new OldVenue { tier = v.tier });
+                var manager = ManagerOf(v);
+                (r.earned, r.cost, r.night) = manager == null ? (0, 0, G.Night) : (BuildingEarns(v, manager), WageAt(v, manager), G.Night);
+                if (manager == null) continue;
+                G.Add(Stat.Cash, r.earned - r.cost, v.name);
+                heat += HeatOf(v);
+                if (G.Cash < 0) Unhappy(v, manager, report);
+            }
+        }
+
+        static float HeatOf(VenueData v) => PoliceNumbers.Venue[v.tier - 1] * PoliceNumbers.Of(VenueDefs.Of(v.tier).district) * OldVenueNumbers.HeatShare;
 
         // ---------- hesap ----------
         static int Income(NightReport r) => new ReportSheet(r).income.Sum(x => x.amount);
@@ -129,11 +176,11 @@ namespace Casino.Tycoon
         }
 
         // ---------- oyuncunun yaptıkları: yalnız gündüz ya da haritada ----------
-        bool CanAct(VenueData v) => G.Phase is Phase.Day or Phase.Map && G.Core.past.Contains(v);
+        bool CanAct(VenueData v) => G.Phase is Phase.Day or Phase.Map && (G.Core.past.Contains(v) || Data.bought.Contains(v));
 
         public bool Sell(VenueData v)
         {
-            if (!CanAct(v)) return false;
+            if (!CanAct(v) || Data.bought.Contains(v)) return false;
             Remove(v);
             Done();
             return true;
@@ -144,6 +191,7 @@ namespace Casino.Tycoon
         {
             if (!CanAct(v) || manager == null || manager.Role != Role.Manager || ManagerOf(v) != null) return false;
             Appoint(v, manager);
+            if (Data.bought.Contains(v)) { Done(); return true; }
             var r = Record(v);
             r.losses = 0;
             r.ask = false;
@@ -259,24 +307,26 @@ namespace Casino.Tycoon
                 if (r.losses > 0 && r.losses % OldVenueNumbers.Losses == 0) r.ask = true;
                 if (manager == null) continue;
 
-                var district = VenueDefs.Of(v.tier).district;
-                heat += PoliceNumbers.Venue[v.tier - 1] * PoliceNumbers.Of(district) * OldVenueNumbers.HeatShare;
+                heat += HeatOf(v);
                 if (G.Cash < 0) Unhappy(v, manager, report);
             }
+            RunBuildings(report, ref heat);
             HeatTonight = Mathf.Round(heat * Difficulty.Of(G.Core).heat * 10) / 10;
         }
 
         /// Kasa ekside: müdür küser, zaten en küskünse ayrılır.
-        static void Unhappy(VenueData v, Worker manager, NightReport report)
+        void Unhappy(VenueData v, Worker manager, NightReport report)
         {
+            // rakibin binası özel adıyla yazılır
+            string at = Data.bought.Contains(v) ? v.name : $"the {v.name.ToLowerInvariant()}";
             if (manager.loyalty > 1)
             {
                 manager.loyalty--;
-                report.notes.Add($"{manager.name} at the {v.name.ToLowerInvariant()} lost loyalty, now {manager.loyalty} of {StaffTuning.MaxLevel}. The till was empty.");
+                report.notes.Add($"{manager.name} at {at} lost loyalty, now {manager.loyalty} of {StaffTuning.MaxLevel}. The till was empty.");
                 return;
             }
             v.people.Remove(manager);
-            report.notes.Add($"{manager.name} quit. The {v.name.ToLowerInvariant()} is closed.");
+            report.notes.Add($"{manager.name} quit. {char.ToUpperInvariant(at[0]) + at[1..]} is closed.");
         }
 
         // ---------- ekran ve deneme ----------

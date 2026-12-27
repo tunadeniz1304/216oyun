@@ -321,6 +321,14 @@ Sayılar öneridir.
 - Sallanma en çok yarım derecedir. Settings > Screen > "Boat sway" ile kapanır, açık gelir.
 - F1 > River boat > "Take the boat out" yolculuğu saati beklemeden başlatır.
 
+## Müdür odası (#845)
+Sayılar ve seçimler öneridir.
+- 2. mekândan itibaren satılan oda: $1.500, gecelik kira $20; 3. mekânda $3.750 ve $60. Tek boy, 2,2 m. Masa, deri koltuk, dosya dolabı, küçük kasa ve pencere odayla gelir. Müşteri giremez, oyun konmaz.
+- Tek etkisi: olay kartında düşünme süresi 45 yerine 60 saniye (`RoomDefs.OfficeSeconds`). Gündüz ve gece kartlarında aynı. Sonuç yazısının süresi değişmez. Odayı su basınca o gece etki yoktur.
+- Basamaklar öteki odalardaki gibi alınır ve kirayı artırır, ama yalnız görünüştür (küre, masa saati): issue tek küçük etki istiyor.
+- Müdür tutulduysa masasında oturur (ikincisi salonda dolaşır). Tutulmadıysa oda boştur, lamba yanar.
+- Öteki odalar tablo ölçüsünde salonu tam doldurur: oda boş kalan yere açılır. Küçük boylarla ya da komşu dükkânla yer açılır.
+
 ## Rakip hatırlar (#840)
 Sayılar ve seçimler öneridir.
 - Her rakibin tek gizli değeri vardır: dost, soğuk, düşman. Soğuk başlar, son davranış kalır. Yalnız kartının ilk cümlesinden anlaşılır; bedel, şans ve etkiler değişmez.
@@ -336,3 +344,20 @@ Sayılar ve seçimler öneridir.
 - Sonuç top bırakılmadan bellidir, görünen yol o kutuya gider.
 - Sırtı hep duvardadır: taşınırken en yakın duvara kendisi döner, asılı süsün üstüne konmaz, kameraya yakın duvarla birlikte alçalır.
 - Yakındakilerin bakması yalnız görüntüdür, keyfe ve paraya karışmaz.
+
+## Rakibin binası satılık (#848)
+Sayılar ve seçimler öneridir.
+- İtibarı başlangıcının en az 8 altında üst üste 7 gece kalan rakibin binası satılığa çıkar, gazete yazar, haritada `For sale` görünür. Müdür gibi 2. mekândan itibaren. İtibarı sonra düzelse de satılıkta kalır.
+- Haftalık kazancı en yüksek rakip hiç satılmaz: oyunda en az bir rakip kalır, birincilik için geçilecek biri hep vardır.
+- Bedel ve gecelik brüt: Liman $2.500 ve $400, Çarşı $18.000 ve $2.500, Sahil $60.000 ve $8.000 (Sahil hep en çok kazandığı için pratikte satılmaz). Müdürün payı eski mekândaki gibidir (%45 + yetenek başına %5). 3 yetenekli müdürle Liman $180, Çarşı $1.350 net bırakır, bina 13-14 gecede kendini öder.
+- Müdürsüz bina kapalıdır, gideri de yoktur (kira yok). Düzenlenemez, geri satılamaz. Müdürle çalışırken eski mekân gibi biraz ısı katar.
+- Binası alınan rakip çekilir: aramaz, ziyarete gelmez, sıralamadan çıkar. Müşterisi bize geçmez, pazar o günkü hâlinde kalır.
+- `Saves.cs` değişmedi: yeni alanlar rakiplerin (`low`, `sale`, `gone`) ve eski mekânların (`bought`, `boughtNights`) kaydındadır.
+- F1: "Put a rival up for sale".
+
+## Büyük ikramiye gecesi (#842): öneri
+
+- Çalışan slotların gecelik net kazancı artıysa %10'u bir kez ayrılır. Satış ve taşınma birikimi silmez.
+- 12–15 slotlu gecenin ardından gazete ikramiyeyi duyurur. Duvardaki tutarın altına TONIGHT gelir, talep %25 artar.
+- Ödeme birikimden çıkar. Hiç kimse oynamazsa ikramiye ertesi geceye kalır.
+- Her şey kendiliğinden olur. 6.3 Jackpot olayı ayrı kalır.
