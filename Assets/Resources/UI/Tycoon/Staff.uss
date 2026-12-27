@@ -23,6 +23,9 @@
 .staff-who { width: 166px; margin-left: 12px; }
 .staff-name { font-size: 19px; margin: 0; padding: 0; color: #1F2D3B; }
 .staff-role { font-size: 18px; margin: 0; padding: 0; color: #5B6B7B; }
+.staff-doing { align-self: flex-start; font-size: 18px; margin: 2px 0 0 0; padding: 0 8px; border-radius: 8px; background-color: #DDE3E9; color: #465462; }
+.staff-doing.active { background-color: #D5EBDD; color: #1F6B40; }
+.staff-doing.busy { background-color: #F6E3C4; color: #7A470A; }
 .staff-stat { width: 104px; align-items: flex-start; }
 .staff-label { font-size: 18px; margin: 0 0 3px 0; padding: 0; color: #5B6B7B; }
 .staff-dots { flex-direction: row; }
