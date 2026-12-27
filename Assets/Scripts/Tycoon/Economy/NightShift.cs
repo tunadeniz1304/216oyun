@@ -34,7 +34,7 @@ namespace Casino.Tycoon
                 float setting = HouseEdge.Edge(d);
                 var t = new GameTable { id = d.id, type = d.type, setting = setting, edge = setting * p.edgeTimes, seats = Seats(d), skill = G.DealerSkill(d) ?? NightNumbers.DealerSkill, open = G.OutOfUse(d) == null, vip = VipRoom.Holds(d), near = Zones.Mood(G, d), stay = Zones.Stay(G, d), loud = GuestMind.Loud(G.Venue.hall, d) }; p.tables.Add(t); if (t.open) { if (t.vip) vip += t.seats; else seats += t.seats; }
             }
-            p.guards = G.Find<Staff>()?.Count(Role.Guard) ?? 0;
+            p.guards = G.Find<Staff>()?.Count(Role.Guard) ?? 0; p.tellers = G.Find<Staff>()?.Tellers() ?? p.tellers;
             p.show = StarNight.On; int room = p.show ? Mathf.CeilToInt(seats * StarNumbers.Crowd) : seats; // seyirciye masa gerekmez
             p.capacity = NightNumbers.Capacity(room);
             p.guests = NightNumbers.Demand(p.tier, G.Get(Stat.Reputation), G.Value(Mod.Appeal), G.Value(Mod.Demand), room); p.vips = NightNumbers.Vips(G.Value(VipRoom.Guests), G.Get(Stat.Reputation), vip); return p;
@@ -96,6 +96,7 @@ namespace Casino.Tycoon
             if (Sim.BigWins > 0) G.Add(Stat.Trust, Math.Min(Sim.BigWins * NightNumbers.TrustBigWin, NightNumbers.TrustBigWinMost), "Big wins paid"); if (Sim.Unpaid > 0) G.Add(Stat.Trust, -Math.Min(Sim.Unpaid * NightNumbers.TrustNotPaid, NightNumbers.TrustNotPaidMost), "Unpaid wins");
             float shame = Tenth(NightNumbers.DistrustReputation[Math.Clamp(G.Venue.tier, 1, 3) - 1] * NightNumbers.Distrust(G.Get(Stat.Trust)));
             if (shame > 0) G.Add(Stat.Reputation, -shame, "Low customer trust");
+            if (Tenth(Sim.Line.Shame) is var wait and > 0) G.Add(Stat.Reputation, -wait, PayLine.Why);
             G.Count("guests", n); G.Count("big wins", Sim.BigWins);
         }
         static float Tenth(float v) => Mathf.Round(v * 10) / 10;

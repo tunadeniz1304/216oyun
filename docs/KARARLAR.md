@@ -428,3 +428,11 @@ Sayılar ve seçimler öneridir.
 - Tarz mekân başına bir kez, Venue penceresindeki "Change once" ile değişir. Yeni mekânda baştan sorulur. Eski kayıtta kart çıkmaz, tarz aynı pencereden seçilir.
 - Salonun ışığı küçük bir farkla değişir: sıcak altın, aydınlık, loş ve serin. Gemi gecesinde tarz işlemez.
 - F1: "Ask for the house way again".
+
+## Yorgunluk ve kasa sırası (#850)
+Sayılar öneridir.
+- Personel gecenin 40. saniyesinden (kulüpte ve kumarhanede 01:32) sonra yorulur: esner, %20 ağır yürür. Bu saatten sonraki yer kirlenmesi, kavga ve arıza ihtimali x1,3. Hırsızlık, hile ve soygun değişmez.
+- Kişi başına değer, izin ve düğme yok. Erken kapatan yorgun saatleri görmez.
+- Kasa sırası yalnız kasiyeri çalışan bankoda vardır. Bir ödeme 3,2 saniyedir, yetenek puanı başına 0,3 kısalır. 3 saniyeden uzun bekleyenin keyfi kaçar, en çok 8 puan. 20 saniyeden uzun sıraya kimse girmez.
+- İtibar gecede en çok 1,5 düşer. Raporda kapıda duyulanlar arasında yazar: "The cash desk line is too long". Çaresi yeni ya da daha yetenekli kasiyerdir.
+- Balina sıraya girmez. F1: "Tire the staff now" ve "Cash desk" satırındaki "Send 6".

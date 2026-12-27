@@ -87,6 +87,7 @@ namespace Casino.Tycoon
         public override string Id => "1.2";
         public override Ico Icon => Ico.Punch;
         public override float Seconds => HallTuning.FightSeconds;
+        public override bool Tiring => true;
         public override float Chance => Mathf.Clamp(
             HallTuning.FightBase + (Sim?.Plan.guests ?? 0) * HallTuning.FightPerGuest - G.Value(Mod.Security) * HallTuning.FightPerSecurity,
             HallTuning.FightLeast, HallTuning.FightMost);

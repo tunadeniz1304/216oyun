@@ -22,6 +22,14 @@ namespace Casino.Tycoon
         /// Bankosu olan ve onu bekleyen kasiyer.
         bool AtDesk(Worker w) => w.Role == Role.Cashier && w.table != 0 && G.Venue?.hall.items.Exists(d => d.id == w.table && IsDesk(d)) == true;
 
+        /// Çalışan bankolardaki kasiyerlerin yeteneği (#850).
+        public List<int> Tellers()
+        {
+            var list = new List<int>();
+            foreach (var d in Desks()) if (G.OutOfUse(d) == null) foreach (var w in CashiersOf(d.id)) list.Add(w.skill);
+            return list;
+        }
+
         int AllWindows() { int n = 0; foreach (var d in Desks()) n += Windows(d); return n; }
         /// Boş gişesi olan ilk banko.
         ItemData OpenDesk() => Desks().Find(d => CashiersOf(d.id).Count < Windows(d));

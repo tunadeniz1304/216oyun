@@ -120,6 +120,8 @@ namespace Casino.Tycoon
         public virtual float Seconds => 20;
         /// Gece başına gelme ihtimali (0-1). 0: yalnız başka bir sistem başlatır.
         public virtual float Chance => 0;
+        /// true: personel yorulunca daha sık olur (Fatigue).
+        public virtual bool Tiring => false;
 
         /// Bu işi yapabilecek personel, sırayla denenir.
         public virtual Role[] Helpers => none;
