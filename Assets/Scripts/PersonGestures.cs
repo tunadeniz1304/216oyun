@@ -177,10 +177,73 @@ namespace Casino
         // ---------- poz ----------
         static void To(ref Vector3 a, float x, float y, float z, float k) => a = Vector3.Lerp(a, new Vector3(x, y, z), k);
 
+        float joinAt = float.NegativeInfinity;
+        internal void JoinCheer(float delay) => joinAt = t + delay;
+
+        // Dirsek öne savrulmadan yumruk kulağın yanından yükselir.
+        void Pump(ref Vector3 shoulder, ref Vector3 elbow, bool right, float angle)
+        {
+            var sh = right ? shR : shL;
+            var el = right ? elR : elL;
+            float side = right ? 1 : -1;
+            float spread = Clamp((.25f - Abs(sh.localPosition.x) - Abs(el.localPosition.x)) / el.localPosition.magnitude, 0, .6f);
+            float roll = side * Asin(spread);
+            shoulder = new Vector3(-angle, 0, roll * Rad2Deg);
+            elbow = new Vector3(angle - 179, 0, Atan(Cos(angle * Deg2Rad) * Tan(roll)) * Rad2Deg);
+        }
+
+        void Reaction(ref Pose o, bool win, bool full, bool watching)
+        {
+            float at = watching ? t - joinAt : full ? t : gestureAt;
+            float duration = watching ? 1.2f : gestureFor;
+            float k = full ? 1 : SmoothStep(0, 1, Bump(at, 0, .28f, duration - .32f, duration));
+            float beat = .5f + .5f * Sin(at * (8 + Repeat(seed, 3)) + seed);
+            float side = Repeat(seed, 2) < 1 ? -1 : 1;
+            if (seated)
+            {
+                // Güçlü kayıpta da kalça taburede, ayaklar önde kalır.
+                if (act == Act.Sad) SeatedTarget(ref o, Sin(t * .6f + seed * 3));
+                o.z = -.035f;
+            }
+            o.hips = Vector3.zero;
+            o.torso = new Vector3(3, 0, 0);
+            if (win)
+            {
+                float lift = (seated ? .022f : .046f) * (.55f + .45f * beat);
+                if (full) o.y = seated ? seatHeight + .085f - HipHeight : 0;
+                o.y += lift * k;
+                o.torso.x -= 9 * k;
+                To(ref o.head, -9 + 5 * beat, side * 6, side * 4, k);
+                float high = 160 + 17 * beat, low = 65 + 28 * (1 - beat); // yumruk yüzün önünde değil, başın üstünde
+                Pump(ref o.shL, ref o.elL, false, Lerp(24, full || side < 0 || watching ? high : low, k));
+                Pump(ref o.shR, ref o.elR, true, Lerp(24, full || side > 0 ? high : low, k));
+                askL = askR = HandShape.Fist;
+            }
+            else
+            {
+                o.torso.x += (seated ? 16 : 21) * k;
+                To(ref o.head, 29 + 5 * beat, side * Sin(at * 8) * 16, side * 5, k);
+                o.shL = new Vector3(-12, 0, -6); o.shR = new Vector3(-12, 0, 6);
+                o.elL = o.elR = new Vector3(Lerp(-34, -12, k), 0, 0);
+                askL = askR = HandShape.Relaxed;
+            }
+        }
+
         /// Hareketleri ve bardağı hedef pozun üstüne ekler.
         void AddGesture(ref Pose o, float cyc)
         {
             sip = act == Act.Drink ? Bump(Repeat(cyc, 7), 0, .7f, 1.7f, 2.3f) : 0;
+            if (figure != null && GameMode.HouseEdge && !look.role.IsStaff())
+            {
+                bool playing = act is Act.PlayTable or Act.PlaySlot;
+                bool full = act is Act.Cheer or Act.Sad && (seated || gaitAgent && gaitAgent.Using);
+                bool watching = playing && gesture == Gesture.None && gaitAgent && gaitAgent.Glancing && t >= joinAt && t < joinAt + 1.2f;
+                if (full || watching || (playing || act is Act.Idle or Act.Sit) && gesture is Gesture.Win or Gesture.Lose)
+                {
+                    Reaction(ref o, full ? act == Act.Cheer : watching || gesture == Gesture.Win, full, watching);
+                    return;
+                }
+            }
             bool strong = act is Act.Cheer or Act.Sad or Act.Fight;
             if (HasGlass && !strong && act != Act.Drink)
             {
@@ -217,6 +280,7 @@ namespace Casino
                 // eliyle durdurur, sonra dışarıyı gösterir
                 case Gesture.Stop:
                     {
+                        if (figure != null && GameMode.HouseEdge) { StopGuest(ref o); break; }
                         float away = SmoothStep(0, 1, (p - .5f) / .2f);
                         To(ref o.shR, Lerp(-92, -78, away), Lerp(0, 62, away), 4, k); To(ref o.elR, Lerp(-26, -4, away), 0, 0, k);
                         o.torso.x += 4 * k; o.head = Vector3.Lerp(o.head, new Vector3(4, Sin(gestureAt * 8) * 14, 0), k); break;

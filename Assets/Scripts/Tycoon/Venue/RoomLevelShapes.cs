@@ -164,11 +164,12 @@ namespace Casino
             k.S = was;
         }
 
-        /// Kapı üstündeki yıldız tabelası, iki yüzü de okunur. Merkezi tabelanın ortasında.
-        public static void RoomStarBoard(MeshKit k, int stars, int of)
+        /// Kapı üstündeki yıldız tabelası, iki yüzü de okunur; çerçevesi odanın malzemesine uyar (#733). Merkezi tabelanın ortasında.
+        public static void RoomStarBoard(MeshKit k, int stars, int of, RoomKind kind = RoomKind.Vip)
         {
             const float step = .2f, big = .1f;
-            k.Box(Vector3.zero, V(step * of + .1f, .27f, .05f), Pal.Gold, .012f);
+            Pal border = kind switch { RoomKind.Vip or RoomKind.Stage => Pal.Gold, RoomKind.Vault or RoomKind.Toilet => Pal.Steel, RoomKind.Bar => Pal.Copper, RoomKind.SlotHall => Pal.Charcoal, _ => Pal.WoodMid };
+            k.Box(Vector3.zero, V(step * of + .1f, .27f, .05f), border, .012f);
             k.Box(Vector3.zero, V(step * of + .06f, .23f, .062f), Pal.Black, .008f);
             for (int e = 0; e < 2; e++)
             {

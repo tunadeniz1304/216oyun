@@ -443,12 +443,20 @@ namespace Casino.Tycoon
             var a = C ? C.all.Find(x => x.worker == w) : null;
             if (!a || !guest || a.wantsOut || Busy(a) || a.StateName is not ("Think" or "Walk")) return;
             a.Halt(Act.Look, StopSeconds);
-            a.TurnTo(guest.transform.position);
             a.body.Play(Gesture.Stop, StopSeconds);
+            a.body.StoppedGuest = guest.body.Drawn ? guest.body : null;
+            // müşteri uzanan avucun önüne kadar gelir: kapının sütunu ikisini örtmesin, kapıcı yerinden kaymasın (#766)
+            var spot = a.Pos + new Vector2(StopGap, 0);
+            if (a.body.Drawn && guest.body.Drawn && guest.GoNear(spot, Act.Idle, StopSeconds * .5f, a.transform.position))
+            {
+                a.TurnTo(new Vector3(spot.x, 0, spot.y));
+                return;
+            }
+            a.TurnTo(guest.transform.position);
             guest.Halt(Act.Idle, StopSeconds * .6f);
             guest.TurnTo(a.transform.position);
         }
-        public const float StopSeconds = 1.8f;
+        public const float StopSeconds = 2.4f, StopGap = .56f;
 
         /// Çalışan masadaki kavgaya (1.2) mı gönderildi?
         static bool Brawl(Agent a)
