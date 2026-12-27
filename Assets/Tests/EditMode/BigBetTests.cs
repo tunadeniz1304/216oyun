@@ -104,7 +104,7 @@ namespace Casino.Tests
                     sawLoss = true;
                     Assert.AreEqual(90000 - part, g.Cash);
                     Assert.AreEqual(owed * 2 - part, special.Data.owed.Single().left);
-                    for (int night = 0; night < SpecialTuning.Parts - 1; night++) { g.SkipNight(); g.NextDay(); }
+                    for (int night = 0; night < SpecialTuning.Parts; night++) /* bu gece ve kalan üç taksit */ { g.SkipNight(); g.NextDay(); }
                     Assert.IsEmpty(special.Data.owed);
                 }
                 Assert.AreEqual((trust, reputation), (g.Get(Stat.Trust), g.Get(Stat.Reputation)));
