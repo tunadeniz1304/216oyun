@@ -25,7 +25,7 @@ namespace Casino
         /// Bardak şu an görünüyor mu (galeri ve testler).
         public bool GlassShown => glass && glass.gameObject.activeSelf;
         /// Tepside kalan bardak.
-        public int TrayGlasses { get { int n = 0; foreach (var g in onTray) if (g && g.activeSelf) n++; return n; } }
+        public int TrayGlasses { get { int n = 0; for (int i = 0; i < FullTray; i++) if ((i != lifted || GlassWaits) && onTray[i] && onTray[i].activeSelf) n++; return n; } }
 
         public void Play(Gesture g, float seconds) => (gesture, gestureAt, gestureFor) = (g, 0, seconds);
 
@@ -37,11 +37,12 @@ namespace Casino
             tray = Mats.Spawn("Tray", m, s, transform).transform;
             for (int i = 0; i < FullTray; i++)
             {
-                float a = i * 2.1f;
+                float a = i * GlassStep;
                 onTray[i] = Glass(i, tray);
                 onTray[i].transform.localPosition = new Vector3(Sin(a) * .08f, .008f, Cos(a) * .08f);
             }
         }
+        const float GlassStep = 2.1f; // tepsideki bardakların arası (radyan)
         static void Plate(MeshKit k) => k.Lathe(new Vector2[] { new(0, 0), new(.15f, 0), new(.165f, .018f), new(.155f, .018f), new(.145f, .008f), new(0, .008f) }, 22, Pal.Steel);
         static GameObject Glass(int color, Transform parent)
         {
@@ -59,11 +60,17 @@ namespace Casino
 
         public void FillTray() { foreach (var g in onTray) if (g) g.SetActive(true); lifted = -1; }
 
-        /// Tepsiden bir bardak alıp uzatmaya başlar.
+        /// Uzatma süresinin kaçta kaçında el bardağa varır ve bardak tepsiden kalkar. Eski gövdede hemen. Öneri.
+        public float GrabAt => figure != null ? .3f : 0;
+        /// Uzatmaya başladı ama eli daha bardağa varmadı: bardak tepside.
+        public bool GlassWaits => lifted >= 0 && gestureAt < GrabAt * gestureFor;
+        /// Alınma sırası: önce sağ ele yakın olan.
+        static readonly int[] LiftOrder = { 1, 2, 0 };
+        /// Tepsiden bir bardak alıp uzatmaya başlar. Bardak, el ona varana kadar tepside kalır.
         public void LiftGlass(float seconds)
         {
             PutBack();
-            for (int i = FullTray - 1; i >= 0 && lifted < 0; i--) if (onTray[i] && onTray[i].activeSelf) { lifted = i; onTray[i].SetActive(false); }
+            foreach (int i in LiftOrder) if (lifted < 0 && onTray[i] && onTray[i].activeSelf) lifted = i;
             Play(Gesture.Give, seconds);
         }
         /// Verilemeyen bardak tepsiye döner.
@@ -74,6 +81,7 @@ namespace Casino
             if (lifted < 0) return;
             guest.GiveGlass(GlassSeconds, lifted);
             guest.PassFrom(this, .3f);
+            onTray[lifted].SetActive(false);
             lifted = -1;
         }
 
@@ -101,7 +109,7 @@ namespace Casino
         /// Süreleri ilerletir. Oyun dururken çağrılmaz.
         public void Advance(float dt)
         {
-            glassLeft = Max(0, glassLeft - dt); passAt += dt; AdvanceTea(dt);
+            glassLeft = Max(0, glassLeft - dt); passAt += dt; TurnTray(dt); AdvanceTea(dt);
             if (gesture == Gesture.None) return;
             gestureAt += dt;
             if (gesture == Gesture.Part && gestureAt >= gestureFor) partLeft = partRight = null;
@@ -271,6 +279,7 @@ namespace Casino
                     o.torso.x += 7 * k; o.y -= .012f * k; o.head.x += 18 * k; o.head.y = Lerp(o.head.y, Sin(gestureAt * 9) * 16, k);
                     o.shL.z = Lerp(o.shL.z, 3, k); o.shR.z = Lerp(o.shR.z, -3, k); break;
                 // tepsiden alır, sonra uzatır
+                case Gesture.Give when figure != null: GiveFromTray(ref o, p, k); break;
                 case Gesture.Give:
                     {
                         float reach = SmoothStep(0, 1, (p - .2f) / .3f);
@@ -294,6 +303,21 @@ namespace Casino
             }
         }
 
+        /// Garson tepsiyi önüne getirir, sağ eliyle bardağı tutar, sonra müşteriye uzatır.
+        void GiveFromTray(ref Pose o, float p, float k)
+        {
+            float near = SmoothStep(0, 1, p / (GrabAt * .75f)) * k, reach = SmoothStep(0, 1, (p - GrabAt - .04f) / .24f);
+            float at = near * (1 - reach);
+            o.torso.x += (6 * at + 9 * reach) * k; o.torso.y -= 16 * at; o.head.x += (14 * at + 8 * reach) * k; o.head.y -= 6 * at;
+            Reach(ref o, false, Vector3.Lerp(TrayHold, TrayNear, at), 1);
+            if (lifted >= 0) Reach(ref o, true, GlassGrip(lifted), near);
+            To(ref o.shR, -76, 0, 4, reach * k); To(ref o.elR, -14, 0, 0, reach * k);
+            if (Meeting() is { } meet) Reach(ref o, true, meet, reach * k);
+        }
+
+        /// Avucun tepsideki bardağı tuttuğu yer, bedenin kendi ölçüsünde (InHand'in tersi).
+        Vector3 GlassGrip(int i) => transform.InverseTransformPoint(onTray[i].transform.TransformPoint(new Vector3(0, .035f, 0))) - new Vector3(0, 0, .03f);
+
         /// Muhasebecinin işi: deftere yazar, sonra kasaları göstererek sayar ve başıyla onaylar.
         void CountBoxes(ref Pose o, float cyc)
         {
@@ -309,6 +333,14 @@ namespace Casino
             if (look.role == Role.Bartender) { PlaceBar(); return; }
             bool giving = lifted >= 0 && gesture == Gesture.Give;
             bool holds = GameMode.HouseEdge && act != Act.Fight && !look.role.IsStaff() && (HasGlass || act == Act.Drink);
+            // el bardağa varana kadar bardak tepside durur
+            if (giving && figure != null)
+            {
+                bool grabbed = !GlassWaits;
+                if (onTray[lifted].activeSelf == grabbed) onTray[lifted].SetActive(!grabbed);
+                giving = grabbed;
+            }
+            else if (giving) onTray[lifted].SetActive(false);
             if (giving) Show(lifted);
             else if (holds && !glass) Show(0);
             if (!glass) return;
@@ -316,8 +348,10 @@ namespace Casino
             if (!giving && !holds) return;
             var hand = GlassHand;
             glass.rotation = transform.rotation * Quaternion.Euler(giving ? 0 : -38 * sip, 0, 0);
-            glass.localScale = Vector3.one * 1.3f;
+            float up = giving && figure != null ? SmoothStep(0, 1, (gestureAt / Max(.01f, gestureFor) - GrabAt) / .12f) : 1; // tepsiden ele geçiş
+            glass.localScale = Vector3.one * Lerp(1, 1.3f, up);
             var at = InHand(hand);
+            if (up < 1) at = Vector3.Lerp(onTray[lifted].transform.position, at, up);
             if (giver && passAt < passFor)
             {
                 var from = giver.HandedFrom; at = Vector3.Lerp(from, at, SmoothStep(0, 1, passAt / passFor));

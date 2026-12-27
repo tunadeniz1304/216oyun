@@ -352,32 +352,71 @@ function yerlestir({acik, var_}, W) {
       if (k < son) { const h = {hat: 1, k, kom: [[], []]}; sira[k].push(h); bagla(a, h, j.n, c.filter(x => kat.get(x) > k)); a = h; }
     }
   }
-  const numara = () => sira.forEach(s => s.forEach((d, i) => d.i = i)); numara();
-  const kesisme = () => { let t = 0; for (let x = 0; x < parca.length; x++) for (let y = x + 1; y < parca.length; y++) { const p = parca[x], q = parca[y]; if (p.a.k === q.a.k && (p.a.i - q.a.i) * (p.b.i - q.b.i) < 0) t++; } return t; };
-  let iyi = kesisme(), kayit = sira.map(s => [...s]);
-  for (let tur = 0; tur < 60; tur++) {
-    const yon = tur % 2, ks = [...sira.keys()]; if (yon) ks.reverse();
-    for (const k of ks) { for (const d of sira[k]) { const u = d.kom[yon]; d.b = u.length ? u.reduce((t, x) => t + x.i, 0) / u.length / Math.max(1, sira[u[0].k].length - 1) : d.i / Math.max(1, sira[k].length - 1); } sira[k].sort((a, b) => a.b - b.b || a.i - b.i); sira[k].forEach((d, i) => d.i = i); }
-    const z = kesisme(); if (z < iyi) { iyi = z; kayit = sira.map(s => [...s]); }
-  }
-  kayit.forEach((s, k) => sira[k] = s); numara();
-  const yer_ = (s, a, b) => { [s[a], s[b]] = [s[b], s[a]]; s[a].i = a; s[b].i = b; };
-  for (let degisti = true, tur = 0; degisti && tur < 12; tur++) { degisti = false; for (const s of sira) for (let a = 0; a < s.length; a++) for (let b = a + 1; b < s.length; b++) { const z = kesisme(); yer_(s, a, b); if (kesisme() < z) degisti = true; else yer_(s, a, b); } }
+  // bağımsız "Şimdi" kartlarını ağaç yerleşiminden ayır: dev dikey boşluk oluşmasın
+  const tek = sira[0].filter(d => !d.kom[0].length && !d.kom[1].length);
+  sira[0] = sira[0].filter(d => d.kom[0].length || d.kom[1].length);
+  const bagli = sira.flat();
 
-  // dikey yer: aralıkları koruyarak komşuların ortasına en yakın yer
   const BOY = 124, yer = d => d.hat ? 30 : BOY + 24;
-  for (const s of sira) { let y = 0; for (const d of s) { d.y = y + yer(d) / 2; y += yer(d); } for (const d of s) d.y -= y / 2; }
-  for (let tur = 0; tur < 80; tur++) for (const s of tur % 2 ? [...sira].reverse() : sira) {
-    const kay = [], blok = []; let c = 0; s.forEach((d, i) => { if (i) c += (yer(s[i - 1]) + yer(d)) / 2; kay.push(c); });
-    s.forEach((d, i) => { const u = [...d.kom[0], ...d.kom[1]]; blok.push({t: (u.length ? u.reduce((t, x) => t + x.y, 0) / u.length : d.y) - kay[i], n: 1}); while (blok.length > 1 && blok.at(-2).t / blok.at(-2).n > blok.at(-1).t / blok.at(-1).n) { const b = blok.pop(); blok.at(-1).t += b.t; blok.at(-1).n += b.n; } });
-    let i = 0; for (const b of blok) for (let q = 0; q < b.n; q++, i++) s[i].y = b.t / b.n + kay[i];
+  if (bagli.length) {
+    const numara = () => sira.forEach(s => s.forEach((d, i) => d.i = i)); numara();
+    const kesisme = () => { let t = 0; for (let x = 0; x < parca.length; x++) for (let y = x + 1; y < parca.length; y++) { const p = parca[x], q = parca[y]; if (p.a.k === q.a.k && (p.a.i - q.a.i) * (p.b.i - q.b.i) < 0) t++; } return t; };
+    let iyi = kesisme(), kayit = sira.map(s => [...s]);
+    for (let tur = 0; tur < 60; tur++) {
+      const yon = tur % 2, ks = [...sira.keys()]; if (yon) ks.reverse();
+      for (const k of ks) { for (const d of sira[k]) { const u = d.kom[yon]; d.b = u.length ? u.reduce((t, x) => t + x.i, 0) / u.length / Math.max(1, sira[u[0].k].length - 1) : d.i / Math.max(1, sira[k].length - 1); } sira[k].sort((a, b) => a.b - b.b || a.i - b.i); sira[k].forEach((d, i) => d.i = i); }
+      const z = kesisme(); if (z < iyi) { iyi = z; kayit = sira.map(s => [...s]); }
+    }
+    kayit.forEach((s, k) => sira[k] = s); numara();
+    const yer_ = (s, a, b) => { [s[a], s[b]] = [s[b], s[a]]; s[a].i = a; s[b].i = b; };
+    for (let degisti = true, tur = 0; degisti && tur < 12; tur++) { degisti = false; for (const s of sira) for (let a = 0; a < s.length; a++) for (let b = a + 1; b < s.length; b++) { const z = kesisme(); yer_(s, a, b); if (kesisme() < z) degisti = true; else yer_(s, a, b); } }
+
+    // dikey yer: aralıkları koruyarak komşuların ortasına en yakın yer
+    for (const s of sira) { let y = 0; for (const d of s) { d.y = y + yer(d) / 2; y += yer(d); } for (const d of s) d.y -= y / 2; }
+    for (let tur = 0; tur < 80; tur++) for (const s of tur % 2 ? [...sira].reverse() : sira) {
+      if (!s.length) continue;
+      const kay = [], blok = []; let c = 0; s.forEach((d, i) => { if (i) c += (yer(s[i - 1]) + yer(d)) / 2; kay.push(c); });
+      s.forEach((d, i) => { const u = [...d.kom[0], ...d.kom[1]]; blok.push({t: (u.length ? u.reduce((t, x) => t + x.y, 0) / u.length : d.y) - kay[i], n: 1}); while (blok.length > 1 && blok.at(-2).t / blok.at(-2).n > blok.at(-1).t / blok.at(-1).n) { const b = blok.pop(); blok.at(-1).t += b.t; blok.at(-1).n += b.n; } });
+      let i = 0; for (const b of blok) for (let q = 0; q < b.n; q++, i++) s[i].y = b.t / b.n + kay[i];
+    }
+    for (const s of sira) s.forEach((d, i) => { const o = d.hat && d.kom[0][0]; if (o && o.hat && Math.abs(o.y - d.y) < 16 && (!s[i - 1] || o.y - s[i - 1].y >= yer(s[i - 1]) / 2 + 6) && (!s[i + 1] || s[i + 1].y - o.y >= yer(s[i + 1]) / 2 + 6)) d.y = o.y; }); // ufak kırıkları düzelt
+
+    // ayrı bağımlılık ağaçlarını dikeyde sıkıca istifle (büyük ağaç üstte)
+    const gor = new Set(), bilesen = [];
+    for (const d of bagli) {
+      if (gor.has(d)) continue;
+      const comp = [], q = [d]; gor.add(d);
+      while (q.length) {
+        const cur = q.pop(); comp.push(cur);
+        for (const nxt of [...cur.kom[0], ...cur.kom[1]]) if (!gor.has(nxt)) { gor.add(nxt); q.push(nxt); }
+      }
+      const kartlar = comp.filter(x => !x.hat);
+      bilesen.push({comp, say: kartlar.length, minNo: Math.min(...kartlar.map(x => x.j.no))});
+    }
+    bilesen.sort((a, b) => b.say - a.say || a.minNo - b.minNo);
+    let cursor = 52;
+    for (const {comp} of bilesen) {
+      const top = Math.min(...comp.map(d => d.y - (d.hat ? 4 : BOY / 2)));
+      const shift = cursor - top;
+      comp.forEach(d => d.y = Math.round(d.y + shift));
+      const bot = Math.max(...comp.map(d => d.y + (d.hat ? 4 : BOY / 2)));
+      cursor = bot + 28;
+    }
   }
-  for (const s of sira) s.forEach((d, i) => { const o = d.hat && d.kom[0][0]; if (o && o.hat && Math.abs(o.y - d.y) < 16 && (!s[i - 1] || o.y - s[i - 1].y >= yer(s[i - 1]) / 2 + 6) && (!s[i + 1] || s[i + 1].y - o.y >= yer(s[i + 1]) / 2 + 6)) d.y = o.y; }); // ufak kırıkları düzelt
-  const hep = sira.flat(), tepe = Math.min(...hep.map(d => d.y - (d.hat ? 4 : BOY / 2))); hep.forEach(d => d.y = Math.round(d.y - tepe + 52));
+
+  // bağımsız "Şimdi" kartlarını 0. sütunda bağlı kartların hemen altında düzenli diz
+  const durumSira = {suruyor: 0, hazir: 1, bekliyor: 2};
+  tek.sort((a, b) => (durumSira[a.j.durum] ?? 9) - (durumSira[b.j.durum] ?? 9) || (b.j.siradaki ? 1 : 0) - (a.j.siradaki ? 1 : 0) || a.j.no - b.j.no);
+  const col0Bagli = sira[0].filter(d => !d.hat);
+  let tekY = col0Bagli.length ? Math.max(...col0Bagli.map(d => d.y + BOY / 2)) + 24 + BOY / 2 : 52 + BOY / 2;
+  for (const d of tek) { d.y = Math.round(tekY); tekY += BOY + 24; }
+  sira[0].push(...tek);
+
+  const hep = sira.flat();
   const YUK = Math.max(...hep.map(d => d.y + (d.hat ? 4 : BOY / 2))) + 8;
 
   // sütun arası: her kaynağın kendi dikey hattı var, en az kesişen sıra seçilir
-  const ara = W < 1500 ? 50 : 60, GEN = Math.max(148, Math.min(230, Math.floor((W - ara * (N - 1)) / N))), adim = GEN + ara;
+  const ara = W < 1500 ? 50 : 60, GEN = Math.max(176, Math.min(230, Math.floor((W - ara * (N - 1)) / N))), adim = GEN + ara;
   for (const d of hep) d.x = d.k * adim;
   for (let k = 0; k + 1 < N; k++) {
     const grup = [...new Set(parca.filter(p => p.a.k === k).map(p => p.a))].map(a => ({a, h: parca.filter(p => p.a === a).map(p => p.b.y)})).map(g => ({...g, u: Math.min(g.a.y, ...g.h), d: Math.max(g.a.y, ...g.h)}));
