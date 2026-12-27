@@ -26,6 +26,9 @@
 .staff-stat { width: 104px; align-items: flex-start; }
 .staff-label { font-size: 18px; margin: 0 0 3px 0; padding: 0; color: #5B6B7B; }
 .staff-dots { flex-direction: row; }
+.staff-rate { flex-direction: row; }
+.staff-number { font-size: 18px; margin: 0 0 3px 6px; padding: 0; color: #1F2D3B; -unity-font-style: bold; }
+.staff-number.low { color: #A32D3B; }
 .staff-dot { opacity: 0.22; }
 .staff-dot.full { opacity: 1; }
 .staff-pay { width: 72px; font-size: 20px; margin: 0; padding: 0; color: #1F2D3B; }
@@ -81,6 +84,7 @@
 .staff-face-big { width: 104px; height: 104px; border-radius: 12px; margin-bottom: 6px; }
 .staff-card .staff-stat { flex-direction: row; justify-content: space-between; align-items: center; width: 180px; margin-top: 6px; }
 .staff-card .staff-label { font-size: 18px; margin: 0; }
+.staff-card .staff-number { margin: 0 0 0 6px; }
 .staff-card-note { white-space: normal; -unity-text-align: middle-center; font-size: 18px; margin: 8px 0 0 0; padding: 0; color: #5B6B7B; }
 .staff-card-pay { font-size: 19px; margin: 10px 0 8px 0; padding: 0; color: #1F2D3B; }
 .btn.staff-btn.hire { min-width: 180px; height: 40px; margin: 0; padding: 0 16px; }
