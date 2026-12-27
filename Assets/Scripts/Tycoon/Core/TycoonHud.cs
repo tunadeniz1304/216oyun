@@ -22,7 +22,7 @@ namespace Casino.Tycoon
         VisualElement[] heatParts;
         FaceGlyph joyFace;
         ScaleGlyph trustScale;
-        Label night, nightState, cash, rep, heat, heatState, joy, trust, guests, openSub;
+        Label night, nightState, cash, rep, heat, heatState, joy, trust, guests, openTitle, openSub;
         float cashShown;
         string windowOf, themeClass;
         int cachedCapacity, cachedInside;
@@ -311,7 +311,7 @@ namespace Casino.Tycoon
         public VisualElement DoorActions => actions;
         void OpenButton(VisualElement host)
         {
-            open = Box("open he-ready", host, true); open.Add(new Icon(Ico.Door, 30)); var t = Box("open-text", open); t.Add(Hud.Text("OPEN DOORS", "open-title")); t.Add(openSub = Hud.Text("", "open-sub"));
+            open = Box("open he-ready", host, true); open.Add(new Icon(Ico.Door, 30)); var t = Box("open-text", open); t.Add(openTitle = Hud.Text("OPEN DOORS", "open-title")); t.Add(openSub = Hud.Text("", "open-sub"));
             open.RegisterCallback<ClickEvent>(_ => { if (G.WhyClosed() is { } why) { Sfx.Play("no"); Hud.I.Toast(why); } else if (!G.PressOpen()) { Sfx.Play("click"); Door(); } });
         }
 
@@ -467,7 +467,7 @@ namespace Casino.Tycoon
         }
         void Door()
         {
-            var (_, look) = DoorLine(G); openSub.text = DoorShort(G); open.tooltip = look == DoorLook.Shut ? "" : G.Find<Costs>()?.Bill; openSub.EnableInClassList("he-warn", look == DoorLook.Warn);
+            var (_, look) = DoorLine(G); openTitle.text = BoatNight.Tonight ? "BOARD THE BOAT" : "OPEN DOORS"; openSub.text = DoorShort(G); open.tooltip = look == DoorLook.Shut ? "" : G.Find<Costs>()?.Bill; openSub.EnableInClassList("he-warn", look == DoorLook.Warn);
             open.EnableInClassList("he-ready", look is DoorLook.Ready or DoorLook.Warn); open.EnableInClassList("he-ask", look == DoorLook.Ask); open.EnableInClassList("he-shut", look == DoorLook.Shut); LayoutZones();
         }
 

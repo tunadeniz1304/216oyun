@@ -32,7 +32,7 @@ namespace Casino.Tycoon
             id switch { "6.1" => 2, "5.1" => 3, "9.1" => 5, "7.1" => 6, "8.4" => 7, "9.4" => 20, _ => 0 };
 
         /// Yalnız kendi gecelerinde gelenler.
-        public static bool OnlyFixed(string id) => id is "8.4" or "9.4" || Array.IndexOf(Story, id) >= 0;
+        public static bool OnlyFixed(string id) => id is "8.4" or "9.4" or BoatNight.Card || Array.IndexOf(Story, id) >= 0;
 
         // ---------- kahvehanenin hikâyesi (#426) ----------
         /// Üç kart her mekânda sırayla gelir.

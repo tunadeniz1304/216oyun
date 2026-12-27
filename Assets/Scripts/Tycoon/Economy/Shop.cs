@@ -21,7 +21,7 @@ namespace Casino.Tycoon
         }
         public override void MovedIn() => Count();
         /// Gece başlayınca bugün alınanlar eskir: satınca artık yarısı geri gelir.
-        public override void NightStart() { if (Hall == null) return; Economy.Age(Hall); Count(); }
+        public override void NightStart() { if (Hall == null || G.OnBoat) return; /* gemi bizim değil, defter salonundur */ Economy.Age(Hall); Count(); }
 
         void Count() { known.Clear(); decor = Hall?.decor ?? 0; if (Hall != null) foreach (var i in Hall.items) known[i.id] = (Economy.Worth(i), i.type); }
 

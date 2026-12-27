@@ -58,6 +58,11 @@ namespace Casino.Tycoon
         public int Night => Core.night;
         /// Şu anki mekân. İlk mekân alınana kadar null.
         public VenueData Venue => Core.venue != null && Core.venue.tier > 0 ? Core.venue : null;
+        /// Gemi gecesinde (#844) kapalı duran asıl mekân: Venue o sırada gemidir. Kayda hiç gemi yazılmaz.
+        VenueData ashore;
+        public bool OnBoat => ashore != null;
+        void Board() { if (Venue == null || Find<BoatNight>() is not { Chosen: true } boat) return; ashore = Core.venue; Core.venue = boat.Board(ashore); }
+        void Land() { if (ashore == null) return; Core.venue = ashore; ashore = null; Find<BoatNight>()?.Land(); }
         /// Son gecenin raporu. İlk gece bitene kadar null.
         public NightReport Report => Core.report != null && Core.report.night > 0 ? Core.report : null;
         /// Raporun altındaki çizgide kaç gece görünür?
@@ -108,7 +113,7 @@ namespace Casino.Tycoon
         public bool PressOpen() { if (Phase == Phase.Day && !Asked && WhyClosed() == null && AskFirst() is { } why) { asked = why; return false; } return OpenNight(); }
 
         public bool OpenNight() { if (Phase != Phase.Day || WhyClosed() != null) return false; StartNight(); return true; }
-        void StartNight() { Save(); evening = (OnSave == null && OnSaveCheck == null) ? null : JsonUtility.ToJson(ToSave()); Clock = 0; LightsOff = ClosedEarly = false; Go(Phase.Night); foreach (var s in Systems) { s.NightStart(); if (Phase != Phase.Night) return; } }
+        void StartNight() { Save(); evening = (OnSave == null && OnSaveCheck == null) ? null : JsonUtility.ToJson(ToSave()); Clock = 0; LightsOff = ClosedEarly = false; Board(); Go(Phase.Night); foreach (var s in Systems) { s.NightStart(); if (Phase != Phase.Night) return; } }
 
         /// Her kare çağrılır. dt = 0 ise oyun duraklatılmıştır.
         public void Tick(float dt)
@@ -135,7 +140,7 @@ namespace Casino.Tycoon
             foreach (var s in Systems) { s.NightDone(r); if (Phase == Phase.Over) return; }
             int profit = r.Profit; var c = Core.career; c.profit += profit; if (c.bestNightNo == 0 || profit > c.bestNight) { c.bestNight = profit; c.bestNightNo = Night; }
             Core.week.Add(profit); if (Core.week.Count > WeekNights) Core.week.RemoveAt(0);
-            r.end = (float[])Core.stats.Clone(); Core.report = r; Core.today = NewPage(Night + 1); Go(Phase.Report); Save();
+            r.end = (float[])Core.stats.Clone(); Core.report = r; Core.today = NewPage(Night + 1); Land(); Go(Phase.Report); Save();
         }
         NightReport NewPage(int night) => new() { night = night, start = (float[])Core.stats.Clone() };
 
@@ -156,7 +161,7 @@ namespace Casino.Tycoon
         /// 60. geceden sonra sınırsız devam.
         public void KeepPlaying() { if (Phase != Phase.Over || Ending != NightsDone) return; Core.ending = null; Core.endless = true; Core.phase = null; NextMorning(); }
         /// Oyunu bitirir. why: "raid", "debt" gibi kısa bir anahtar; son ekranı bunu okur.
-        public void GameOver(string why) { if (Phase == Phase.Over) return; Core.ending = why; Go(Phase.Over); Save(); }
+        public void GameOver(string why) { if (Phase == Phase.Over) return; Land(); Core.ending = why; Go(Phase.Over); Save(); }
 
         /// Geceyi hızla oynatıp raporu açar. Yalnız denemek için. false: bir sistem geceyi durdurdu, oyuncunun cevabı bekleniyor.
         public bool SkipNight() { Skipping = true; try { if (Phase == Phase.Day) StartNight(); while (Skipping && Phase is Phase.Night or Phase.Closing) Tick(.1f); } finally { Skipping = false; } return Phase is not (Phase.Night or Phase.Closing); }
@@ -238,7 +243,7 @@ namespace Casino.Tycoon
 
         public void Load(SaveFile f)
         {
-            Core = f.core; if (Core.week.Count == 0 && Report is { } last) Core.week.Add(last.Profit); // eski kayıtta liste yok
+            ashore = null; Core = f.core; if (Core.week.Count == 0 && Report is { } last) Core.week.Add(last.Profit); // eski kayıtta liste yok
             unknown.Clear(); unknown.AddRange(f.systems); foreach (var s in Systems) { var d = unknown.Find(x => x.id == s.Id); if (d != null) { s.LoadJson(d.json); unknown.Remove(d); } else { s.ResetData(); s.NewGame(); } }
             var p = Enum.TryParse<Phase>(Core.phase, out var q) ? q : Phase.Day; if (Venue == null) p = Phase.Map; else if (p is Phase.Map or Phase.Night or Phase.Closing) p = Phase.Day; foreach (var s in Systems) s.Loaded(); Go(p);
         }

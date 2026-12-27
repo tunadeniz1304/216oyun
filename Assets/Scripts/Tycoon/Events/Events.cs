@@ -341,9 +341,10 @@ namespace Casino.Tycoon
             Data.tonight.RemoveAll(p => p.night != G.Night);
             before.Clear();
             before.AddRange(Data.tonight);
+            Queue.Clear();
+            if (G.OnBoat) { planned.Clear(); Data.waiting.Clear(); ClearInstants(); return; } // gemide kart ve olay yok
             PlanNight();
             PlanInstants();
-            Queue.Clear();
         }
 
         public override void Tick(float dt)

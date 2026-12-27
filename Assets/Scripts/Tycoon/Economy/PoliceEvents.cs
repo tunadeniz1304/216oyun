@@ -56,7 +56,7 @@ namespace Casino.Tycoon
         {
             Clear();
             dice = 0;
-            if (G.Night <= PoliceNumbers.SafeNights) return;
+            if (G.Night <= PoliceNumbers.SafeNights || G.OnBoat) return;
             var d = G.Dice("raid");
             roll = (float)d.NextDouble();
             if (roll < PoliceNumbers.RaidChance(G.Get(Stat.Heat))) raidAt = Mathf.Lerp(PoliceNumbers.RaidFrom, PoliceNumbers.RaidTo, (float)d.NextDouble());

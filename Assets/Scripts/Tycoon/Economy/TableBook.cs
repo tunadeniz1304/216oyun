@@ -53,6 +53,7 @@ namespace Casino.Tycoon
 
         public override void NightEnd(NightReport report)
         {
+            if (G.OnBoat) return; // salonun defteri olduğu gibi kalır (#844)
             DropSold();
             if (G.Find<NightShift>()?.Sim is not { } sim) return;
             foreach (var t in sim.Plan.tables)

@@ -47,6 +47,21 @@ Beş bot, oyunu ekransız ama gerçek kurallarla oynadı; ölçümler 100 ya da 
 
 Dengelide 2,1 ile kumarhaneye geçiş yine 33. gecedeydi. Elle oynayanın 2. mekândaki erken zenginliği, dolu bar kadrosu düzeldikten sonra yeniden bakılacak bir konu.
 
+## Gemi gecesi (#844)
+
+27 Aralık 2026. Bot başına 12 oyun, 30 gece, davete hep "gemi" cevabı (`-boat board`). İyi gece: salon gecelerinin en iyi dörtte birinin başladığı yer.
+
+| Başlangıç, bot | Gemi: ortanca | Gemi: kötü ve iyi uç (%10, %90) | Salon: ortanca | Salon: iyi gece |
+| --- | --- | --- | --- | --- |
+| 2. mekân, temkinli | $5.477 | -$1.300, $9.057 | $3.914 | $6.473 |
+| 2. mekân, dengeli | $4.711 | -$2.712, $10.452 | $4.250 | $8.982 |
+| 2. mekân, açgözlü | $4.335 | -$1.652, $10.268 | $8.122 | $11.612 |
+| 3. mekân, temkinli | $6.617 | -$11.290, $20.169 | $6.864 | $18.991 |
+| 3. mekân, dengeli | $7.590 | -$5.477, $21.859 | $8.606 | $23.085 |
+| 3. mekân, açgözlü | $7.840 | -$415, $21.320 | $12.314 | $21.153 |
+
+Bahis katı önce 1,5 ve 3'tü: gemi salonun çok altında kaldı ($1.163-$4.387), 3 ve 5 seçildi. Az masada büyük bahis olduğu için gemi salondan daha oynaktır.
+
 ## Risk ve olay kartları (#742)
 
 **Ölçülen sürüm:** "Önce" `90d09557`, "Sonra" `dec2d022` (27 Aralık 2026). Bot başına 30 oyun, tohumlar 0-29. Bu kadar oyunda 1-2 oyunluk fark (%3-7) rastlantı olabilir.

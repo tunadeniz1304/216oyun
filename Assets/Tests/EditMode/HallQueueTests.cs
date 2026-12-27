@@ -189,7 +189,7 @@ namespace Casino.Tests
             int icons = 0;
             for (int night = 0; night < 20; night++)
             {
-                if (night > 0) { g.NextDay(); Assert.IsTrue(g.OpenNight(), g.WhyClosed()); Seats(0); }
+                if (night > 0) { g.NextDay(); Make.StayAshore(g); Assert.IsTrue(g.OpenNight(), g.WhyClosed()); Seats(0); }
                 var seen = new HashSet<Live>();
                 for (int i = 0; i < 4000 && g.Phase != Phase.Report; i++) { g.Tick(.05f); seen.UnionWith(events.Lives); }
                 icons += seen.Count;

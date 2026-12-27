@@ -41,7 +41,7 @@ namespace Casino.Tycoon
 
         // ---------- bu gece ne ödenecek ----------
         /// Mekânın ve odaların kirası birlikte. Ev sahibinin zammı ve muhasebecinin indirimi içinde.
-        public int RentDue => G.Venue == null ? 0 :
+        public int RentDue => G.Venue == null || BoatNight.Tonight ? 0 :
             Mathf.RoundToInt((CostNumbers.Rent[Mathf.Clamp(G.Venue.tier, 1, 3) - 1] + Rooms.Rent) * G.Value(Building.RentTimes) * G.Value(Mod.Costs));
 
         /// Çalışan eşyaların elektriği; bozuk ya da kapalı olan yakmaz.
@@ -50,7 +50,7 @@ namespace Casino.Tycoon
             get
             {
                 int sum = 0;
-                if (Hall != null) foreach (var d in Hall.items) if (G.OutOfUse(d) == null) sum += ItemStats.Nightly(d);
+                if (Hall != null && !BoatNight.Tonight) foreach (var d in Hall.items) if (G.OutOfUse(d) == null) sum += ItemStats.Nightly(d);
                 return Mathf.RoundToInt(sum * G.Value(Mod.Costs));
             }
         }
@@ -62,7 +62,7 @@ namespace Casino.Tycoon
         public List<PowerLine> PowerUsers()
         {
             var list = new List<PowerLine>();
-            if (Hall == null) return list;
+            if (Hall == null || BoatNight.Tonight) return list;
             foreach (var d in Hall.items)
             {
                 int amount = G.OutOfUse(d) == null ? ItemStats.Nightly(d) : 0;
@@ -91,6 +91,7 @@ namespace Casino.Tycoon
         {
             get
             {
+                if (BoatNight.Tonight) return $"No rent tonight. Wages {Lang.Money(WagesDue)}";
                 if (Hotel == CityNights.Deal) return $"Costs tonight: {Lang.Money(Tonight)} and the hotel's share";
                 if (Hotel == CityNights.Shuttle) return $"Costs tonight: {Lang.Money(Tonight)} and the shuttle's fares";
                 int more = UpkeepDue + DealsDue;
@@ -109,11 +110,12 @@ namespace Casino.Tycoon
         int Biggest(System.Func<HouseEdge.GameInfo, float> pays)
         {
             if (Hall == null) return 0;
+            bool boat = BoatNight.Tonight;
             float rich = 0, most = 0;
             foreach (var t in NightNumbers.Types) if (NightNumbers.Share(t, G.Venue.tier) > 0) rich = Mathf.Max(rich, t.maxBudget * t.risk);
-            foreach (var d in Hall.items)
-                if (HouseEdge.Of(d.type) is { } game && G.OutOfUse(d) == null) most = Mathf.Max(most, game.stake * pays(game) * (VipRoom.Holds(d) ? NightNumbers.VipPocket : 1));
-            return Mathf.CeilToInt(rich * most * NightNumbers.Pocket(G.Venue.tier, G.Get(Stat.Trust)));
+            foreach (var d in boat && !G.OnBoat ? BoatNight.Items : Hall.items)
+                if (HouseEdge.Of(d.type) is { } game && (boat || G.OutOfUse(d) == null)) most = Mathf.Max(most, game.stake * pays(game) * (VipRoom.Holds(d) ? NightNumbers.VipPocket : 1));
+            return Mathf.CeilToInt(rich * most * (boat ? BoatNumbers.Bets[G.Venue.tier - 1] : 1) * NightNumbers.Pocket(G.Venue.tier, G.Get(Stat.Trust)));
         }
 
         /// Kasa bu gecenin en büyük bahsini bire bir bile ödeyemiyorsa kapı bir kere sorar, ikinci tık açar.

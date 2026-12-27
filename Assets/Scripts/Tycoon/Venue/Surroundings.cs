@@ -42,7 +42,7 @@ namespace Casino.Tycoon
         float night;
 
         static World W => World.I;
-        static bool Wanted => !Off && GameMode.HouseEdge && Game.I.Venue is { } v && W && W.data == v.hall;
+        static bool Wanted => !Off && GameMode.HouseEdge && !Game.I.OnBoat && Game.I.Venue is { } v && W && W.data == v.hall;
 
         void Awake() => I = this;
         void OnDestroy() { if (I == this) I = null; Clear(); }
