@@ -34,8 +34,8 @@ namespace Casino.EditorTools
             TycoonHud.I.CloseWindow();
             yield return Quiet;
             var book = G.Find<CareerBook>();
-            var menu = Root.Query(className: "he-menu").ToList().Where(b => b.resolvedStyle.display == DisplayStyle.Flex).Select(b => b.Q<Label>().text).ToList();
-            Check(menu.IndexOf("Stats") == menu.IndexOf("Last night") + 1, "Stats, Last night'ın altında değil: " + string.Join(", ", menu));
+            var menu = Root.Query(className: "he-menu").ToList().Where(b => b.resolvedStyle.display == DisplayStyle.Flex).Select(b => b.name).ToList();
+            Check(menu.IndexOf("Stats") == menu.IndexOf("Ranking") + 1, "Stats, Rank'ın altında değil: " + string.Join(", ", menu));
 
             // ---------- Stats penceresi ----------
             Click(MenuButton("Stats"));

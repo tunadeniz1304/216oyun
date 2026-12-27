@@ -58,16 +58,6 @@ namespace Casino.Tests
             Assert.Greater(nightInside, 0);
         }
 
-        // ---------- gündüz menü dağılımı ----------
-        [Test] public void Day_menu_buttons_route_to_four_distinct_zones()
-        {
-            Assert.AreEqual("map", GaugeInfo.MenuZoneOf("City map"));
-            Assert.AreEqual("rank", GaugeInfo.MenuZoneOf("Ranking"));
-            Assert.AreEqual("last", GaugeInfo.MenuZoneOf("Last night"));
-            foreach (var name in new[] { "Rooms", "Staff", "Venue", "Loans", "Career" })
-                Assert.AreEqual("dock", GaugeInfo.MenuZoneOf(name));
-        }
-
         // ---------- gece olay şeridi ----------
         class StubEvent : InstantEvent
         {
@@ -125,7 +115,7 @@ namespace Casino.Tests
         [TestCase("Tycoon/Core.uss|.he-stat .stat-value", "Tycoon/Core.uss|.he-stat")]
         [TestCase("Tycoon/Core.uss|.he-stat .he-low", "Tycoon/Core.uss|.he-stat")]
         [TestCase("Tycoon/Core.uss|.btn.he-menu", "Tycoon/Core.uss|.btn.he-menu")]
-        [TestCase("Tycoon/Core.uss|.btn.he-map-btn", "Tycoon/Core.uss|.btn.he-map-btn")]
+        [TestCase("Tycoon/Core.uss|.he-chip .btn-text", "Tycoon/Core.uss|.he-chip .btn-text")]
         [TestCase("Tycoon/Core.uss|.he-badge", "Tycoon/Core.uss|.he-badge")]
         [TestCase("Tycoon/Core.uss|.he-badge.warn", "Tycoon/Core.uss|.he-badge.warn")]
         [TestCase("Tycoon/Core.uss|.he-badge.good", "Tycoon/Core.uss|.he-badge.good")]

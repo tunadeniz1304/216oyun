@@ -22,19 +22,19 @@
 .he-tip { position: absolute; background-color: rgba(20, 30, 43, 0.94); border-radius: 10px; padding: 9px 14px; }
 .he-tip-text { font-size: 18px; color: #EAF0F5; margin: 0; padding: 0; white-space: normal; }
 
-/* Dağıtılmış gündüz menüsü: sol alt harita + üstünde sıralama, alt orta rozetli çubuk, sağ alt büyük eylem (#674) */
-.he-side { position: absolute; left: 20px; bottom: 98px; align-items: stretch; }
-.he-rank-slot { align-items: flex-start; margin-bottom: 6px; }
-.he-map-slot { align-items: stretch; }
-.btn.he-menu { margin: 0 0 6px 0; justify-content: flex-start; padding: 8px 14px 8px 11px; }
-.btn.he-rank-btn { margin: 0; padding: 6px 14px 6px 10px; }
-.btn.he-map-btn { margin: 0; padding: 12px 20px 12px 14px; border-radius: 12px; border-bottom-width: 5px; }
-
-.he-dock { position: absolute; bottom: 18px; flex-direction: row; align-items: center; justify-content: center; }
-.btn.he-dock-btn { margin: 0 4px; padding: 9px 12px 9px 10px; }
-.he-dock.he-tight .btn.he-dock-btn { margin: 0 2px; padding: 9px 4px; }
-.he-dock.he-tight .he-badge { margin-left: 4px; }
-.he-badge { font-size: 18px; margin: 0 0 0 7px; padding: 0 7px; min-width: 24px; height: 24px; border-radius: 12px; -unity-text-align: middle-center; }
+/* Solda casino-chip rayı (#828): üst çubukla alt köşe kutusunun arasında, ortalı */
+.he-side { position: absolute; left: 16px; top: 80px; bottom: 100px; align-items: center; justify-content: center; }
+.btn.he-menu { margin: 0; }
+.btn.he-chip { width: 72px; height: 72px; margin: 0 0 14px 0; padding: 0; border-width: 2px; border-radius: 50%; background-image: resource("UI/Sprites/Chip"); }
+.btn.he-chip:hover { background-image: resource("UI/Sprites/ChipHover"); }
+.btn.he-chip:active { background-image: resource("UI/Sprites/ChipPressed"); }
+.he-chip-ico { width: 46px; height: 46px; margin-top: -4px; border-radius: 50%; background-color: rgba(246, 237, 217, 0.24); }
+.he-chip .btn-text { position: absolute; bottom: -10px; margin: 0; padding: 0 8px; border-radius: 8px; background-color: var(--baize-deep); color: var(--ivory); }
+.he-chip .he-badge { position: absolute; top: -5px; left: 48px; }
+.he-side.he-tight .btn.he-chip { width: 56px; height: 56px; margin-bottom: 11px; }
+.he-side.he-tight .he-chip-ico { width: 36px; height: 36px; }
+.he-side.he-tight .he-chip .he-badge { left: 36px; }
+.he-badge { font-size: 18px; margin: 0; padding: 0 6px; min-width: 24px; height: 24px; border-radius: 12px; -unity-text-align: middle-center; }
 
 .he-right { position: absolute; right: 20px; top: 104px; align-items: flex-end; }
 .he-right .he-panel { margin-bottom: 10px; }
@@ -57,8 +57,7 @@
 .he-stat .he-low { color: var(--alarm); }
 .btn.he-menu { background-color: var(--baize); border-color: var(--edge); border-bottom-color: var(--baize-deep); color: var(--ivory); }
 .btn.he-menu:hover { background-color: var(--baize-light); border-color: var(--ivory-soft); color: var(--ivory); }
-.btn.he-map-btn { background-color: var(--oxblood); border-color: var(--edge); border-bottom-color: var(--oxblood-deep); color: var(--ivory); }
-.btn.he-map-btn:hover { background-color: var(--oxblood-light); border-color: var(--ivory-soft); color: var(--ivory); }
+.btn.he-chip, .btn.he-chip:hover { background-color: rgba(0, 0, 0, 0); border-color: var(--edge); }
 .he-badge { background-color: var(--oxblood); color: var(--ivory); }
 .he-badge.warn { background-color: #A82330; color: #FFFFFF; }
 .he-badge.good { background-color: #1E6E42; color: #FFFFFF; }

@@ -239,9 +239,9 @@ namespace Casino
         }
 
         // ---------- dükkân şeridi ve bildirim (#675) ----------
-        const float CardStep = 228, DrawerPad = 28, DrawerEdge = 20;
+        const float CardStep = 228, DrawerPad = 28, DrawerEdge = 20, DrawerLeft = 104; // solda chip rayı durur (#828)
         /// Şeridin sol kenarı ve genişliği: kartlar kadar geniş, boş yerin ortasında. Sığmazsa bütün yeri kaplar, kartlar kayar.
-        public static (float left, float width) DrawerSpan(int cards, float tabs, float screen, float right) { float room = screen - DrawerEdge - right, w = Mathf.Min(room, Mathf.Max(cards * CardStep, tabs) + DrawerPad); return (DrawerEdge + (room - w) / 2, w); }
+        public static (float left, float width) DrawerSpan(int cards, float tabs, float screen, float right) { float room = screen - DrawerLeft - right, w = Mathf.Min(room, Mathf.Max(cards * CardStep, tabs) + DrawerPad); return (Mathf.Max(DrawerLeft, (screen + DrawerEdge - right - w) / 2), w); }
         /// Bildirim seçili eşyanın düğmelerine binecekse onların altına iner. bar: düğmelerin yeri, yoksa boş.
         public static float ToastTop(float top, Rect say, Rect bar) => bar.height > 0 && say.xMin < bar.xMax + 8 && say.xMax > bar.xMin - 8 && top < bar.yMax + 8 && top + say.height > bar.yMin - 8 ? bar.yMax + 8 : top;
         void Fit()
