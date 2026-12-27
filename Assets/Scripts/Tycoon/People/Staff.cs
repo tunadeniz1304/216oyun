@@ -412,6 +412,7 @@ namespace Casino.Tycoon
         internal void RecordFiring(Worker w)
         {
             if (w.who != Worker.Hasan) RememberedName.Add(Data.fired ??= new(), w.name, G.Night);
+            if (w.hired < G.Night) G.Find<Rivals>()?.TakeIn(w); // bir gece bile çalışmayan rakibe geçmez (#840)
         }
 
         internal void Remove(Worker w, bool fired = false)
@@ -569,6 +570,7 @@ namespace Casino.Tycoon
             {
                 Data.workers.Remove(least);
                 Remember(least);
+                G.Find<Rivals>()?.TakeIn(least);
             }
             else least = null;
             Changed?.Invoke();
