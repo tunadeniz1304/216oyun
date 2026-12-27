@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Linq;
+using System.Text;
 using UnityEngine;
 
 namespace Casino.Tycoon
@@ -39,6 +41,10 @@ namespace Casino.Tycoon
             return l;
         }
 
+        /// Tabelanın harfleri yalnız İngilizcedir: ü u, ı i olur.
+        public static string Sign(District d) =>
+            string.Concat(Rivals.Name(d).Replace('ı', 'i').Normalize(NormalizationForm.FormD).Where(c => c == ' ' || Glyphs.Has(c)));
+
         /// Dolu koltuk: gece gelenlerin yarısı aynı anda içeridedir.
         public static int Inside(int guests, int seats) => Mathf.Min(Mathf.CeilToInt(guests / 2f), seats, MostPeople);
 
@@ -61,7 +67,7 @@ namespace Casino.Tycoon
                 var l = Layout(d);
                 Random.InitState((int)d * 31 + 7);
                 // çizimler açık mekâna bakar: o an rakibinki açıktır
-                Game.I.Core.venue = new VenueData { tier = (int)d + 1, name = Rivals.Name(d), hall = l, style = new HouseStyle { sign = Rivals.Name(d) } };
+                Game.I.Core.venue = new VenueData { tier = (int)d + 1, name = Rivals.Name(d), hall = l, style = new HouseStyle { sign = Sign(d) } };
                 place = new GameObject("RivalHall");
                 var world = place.AddComponent<World>();
                 world.enabled = false; // kendi kaydını yüklemesin
@@ -121,10 +127,10 @@ namespace Casino.Tycoon
                 cam.CopyFrom(IsoCamera.I.cam);
                 cam.enabled = false;
                 (cam.clearFlags, cam.backgroundColor, cam.targetTexture) = (CameraClearFlags.SolidColor, new Color(.12f, .15f, .19f), rt);
-                float half = (room.w + room.d) / 2 * .7071f + .6f, tall = half * Mathf.Sin(IsoCamera.Pitch * Mathf.Deg2Rad) + World.WallH / 2;
+                float half = (room.w + room.d) / 2 * .7071f + .9f, tall = half * Mathf.Sin(IsoCamera.Pitch * Mathf.Deg2Rad) + World.WallH / 2 + .5f;
                 cam.orthographicSize = Mathf.Max(half * High / Wide, tall);
                 var rot = Quaternion.Euler(IsoCamera.Pitch, 45, 0);
-                cam.transform.SetPositionAndRotation(Away + Vector3.up * World.WallH / 2 - rot * Vector3.forward * IsoCamera.Dist, rot);
+                cam.transform.SetPositionAndRotation(Away + Vector3.up * World.WallH * .4f - rot * Vector3.forward * IsoCamera.Dist, rot);
                 using (new Portraits.Studio()) cam.Render();
                 RenderTexture.active = rt;
                 var t = new Texture2D(Wide, High, TextureFormat.RGB24, false);

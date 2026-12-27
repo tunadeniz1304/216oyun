@@ -44,6 +44,9 @@ namespace Casino.Tests
                 Assert.IsTrue(Mathf.Abs(i.x) < l.room.w / 2 && Mathf.Abs(i.z) < l.room.d / 2, i.type);
         }
 
+        [Test] public void The_sign_has_no_missing_letters() =>
+            CollectionAssert.AreEqual(new[] { "Liman Kahvesi", "Kadife Kulup", "Altin Saray" }, new[] { District.Harbor, District.Market, District.Coast }.Select(RivalHall.Sign));
+
         [TestCase(0, 40, 0)] [TestCase(9, 40, 5)] [TestCase(40, 12, 12)] [TestCase(200, 99, 30)]
         public void A_busy_rival_looks_full(int guests, int seats, int inside) => Assert.AreEqual(inside, RivalHall.Inside(guests, seats));
 
