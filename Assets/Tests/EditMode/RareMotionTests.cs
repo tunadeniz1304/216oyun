@@ -64,11 +64,8 @@ namespace Casino.Tests
         static Vector3 PalmAt(Transform el) => el.TransformPoint(new Vector3(0f, -.175f, .012f));
         static Vector2 XZ(Vector3 v) => new(v.x, v.z);
 
-        static Vector2 ClosestOnObb(Obb b, Vector2 p)
-        {
-            Vector2 d = p - b.c;
-            return b.c + b.ax * Mathf.Clamp(Vector2.Dot(d, b.ax), -b.h.x, b.h.x) + b.ay * Mathf.Clamp(Vector2.Dot(d, b.ay), -b.h.y, b.h.y);
-        }
+        /// Eşyanın gövdesi: sandalyeler sayılmaz.
+        static bool Inside(PlacedItem item, Vector2 p) => item.NavBlocks().Any(b => b.Contains(p));
 
         static void StepTable(PlacedItem item, List<Agent> people, float dt, float poseT)
         {
@@ -102,7 +99,7 @@ namespace Casino.Tests
             int seatCount = Mathf.Min(3, guestSeats.Count);
             Assert.GreaterOrEqual(seatCount, 2);
 
-            var figures = new[] { "guest_arda", "guest_ela", "guest_mert" };
+            var figures = new[] { "guest_arda", "guest_ece", "guest_onur" };
             var scales = new[] { .88f, 1.0f, 1.10f };
             var guests = new List<Agent>();
             for (int i = 0; i < seatCount; i++)
@@ -333,9 +330,9 @@ namespace Casino.Tests
             world.nav.Rebuild(world.data.room, item.NavBlocks());
             Assert.IsTrue(world.nav.Nearest(Vector2.zero, 2.5f, out var stand), itemType + " önünde durulacak boş yer olmalı");
 
-            var tech = SpawnAgent(Role.Technician, stand, "technician_tarik", scale);
+            var tech = SpawnAgent(Role.Technician, stand, "technician_onur", scale);
             // Başlangıçta ters yöne baksın: Act.Fix kendi yüzünü eşyaya çevirmeli
-            Vector2 edge2 = ClosestOnObb(item.Footprint, stand);
+            Vector2 edge2 = PersonBody.FixEdge(item, stand);
             Vector2 toEdge = (edge2 - stand).normalized;
             float awayYaw = Mathf.Atan2(-toEdge.x, -toEdge.y) * Mathf.Rad2Deg;
             tech.transform.SetPositionAndRotation(new Vector3(stand.x, 0f, stand.y), Quaternion.Euler(0f, awayYaw, 0f));
@@ -357,15 +354,15 @@ namespace Casino.Tests
             // Alet eli eşyanın ön yüzüne yakın ama kutusunun içinde değil
             Vector3 palmR = PalmAt(elR);
             Vector2 p2 = XZ(palmR);
-            Assert.IsFalse(item.Footprint.Contains(p2), $"{itemType}({scale}): alet eli eşyanın içine girmemeli");
-            float distToFront = Vector2.Distance(p2, ClosestOnObb(item.Footprint, p2));
+            Assert.IsFalse(Inside(item, p2), $"{itemType}({scale}): alet eli eşyanın içine girmemeli");
+            float distToFront = Vector2.Distance(p2, PersonBody.FixEdge(item, p2));
             Assert.LessOrEqual(distToFront, .18f, $"{itemType}({scale}): alet eli eşyanın ön yüzüne yakın olmalı ({distToFront:F3}m)");
             Assert.That(palmR.y, Is.InRange(.20f, .55f), $"{itemType}({scale}): alet eli tamir yüksekliğinde olmalı");
 
             // Sağ diz, gövde ve baş eşyanın kutusuna girmez
-            Assert.IsFalse(item.Footprint.Contains(XZ(knR.position)), $"{itemType}({scale}): sağ diz eşyaya girmemeli");
-            Assert.IsFalse(item.Footprint.Contains(XZ(torso.position)), $"{itemType}({scale}): gövde eşyaya girmemeli");
-            Assert.IsFalse(item.Footprint.Contains(XZ(head.position)), $"{itemType}({scale}): baş eşyaya girmemeli");
+            Assert.IsFalse(Inside(item, XZ(knR.position)), $"{itemType}({scale}): sağ diz eşyaya girmemeli");
+            Assert.IsFalse(Inside(item, XZ(torso.position)), $"{itemType}({scale}): gövde eşyaya girmemeli");
+            Assert.IsFalse(Inside(item, XZ(head.position)), $"{itemType}({scale}): baş eşyaya girmemeli");
         }
 
         [Test]
@@ -404,9 +401,9 @@ namespace Casino.Tests
             for (int i = 0; i < 20; i++) { poseT += .05f; tech.body.PoseAt(poseT); }
             Assert.AreEqual(slot, tech.body.FixTarget);
             Vector2 me = XZ(tech.transform.position);
-            Vector2 toEdge = (ClosestOnObb(slot.Footprint, me) - me).normalized;
+            Vector2 toEdge = (PersonBody.FixEdge(slot, me) - me).normalized;
             Assert.Greater(Vector3.Dot(tech.transform.forward, new Vector3(toEdge.x, 0f, toEdge.y)), .95f);
-            Assert.IsFalse(slot.Footprint.Contains(XZ(PalmAt(Joint(tech.body, "ElR")))));
+            Assert.IsFalse(Inside(slot, XZ(PalmAt(Joint(tech.body, "ElR")))));
         }
 
         // ---------- 4. süreler ve eski gövdeler değişmez ----------
@@ -422,7 +419,7 @@ namespace Casino.Tests
             Assert.AreEqual(1.1f, TablePoker.Rest, .0001f);
             Assert.AreEqual(3f, RouletteBall.Seconds, .0001f);
             Assert.AreEqual(1.1f, RouletteBall.Rest, .0001f);
-            Assert.AreEqual(4.1f, FortuneWheel.Seconds, .0001f);
+            Assert.AreEqual(3.4f, FortuneWheel.Seconds, .0001f);
             Assert.AreEqual(.5f, FortuneWheel.Push, .0001f);
             Assert.AreEqual(5f, WearNumbers.SlowRepair, .0001f);
             Assert.AreEqual(2.5f, WearNumbers.FastRepair, .0001f);

@@ -15,7 +15,7 @@ namespace Casino.EditorTools
     {
         const int Frames = 12;
         const float StepSec = .12f;
-        const float ZoomSize = 1.65f;
+        const float ZoomSize = 1.05f;
 
         static Game G => Game.I;
 
@@ -45,10 +45,20 @@ namespace Casino.EditorTools
         static Vector3 PalmAt(Transform el) => el ? el.TransformPoint(new Vector3(0f, -.175f, .012f)) : Vector3.zero;
         static Vector2 XZ(Vector3 v) => new(v.x, v.z);
 
-        static Vector2 ClosestOnObb(Obb b, Vector2 p)
+        static bool Inside(PlacedItem item, Vector2 p) => item.NavBlocks().Any(b => b.Contains(p));
+
+        /// Kamerayı kişinin yüzünü yandan gören köşeye çevirir: arkadan çekilen el görünmez.
+        static void TurnTo(Transform who)
         {
-            Vector2 d = p - b.c;
-            return b.c + b.ax * Mathf.Clamp(Vector2.Dot(d, b.ax), -b.h.x, b.h.x) + b.ay * Mathf.Clamp(Vector2.Dot(d, b.ay), -b.h.y, b.h.y);
+            var cam = IsoCamera.I;
+            float best = float.MinValue; int turns = 0;
+            for (int i = 0; i < 4; i++)
+            {
+                var dir = Quaternion.Euler(0, cam.Yaw + i * 90, 0) * Vector3.forward;
+                float score = -Vector3.Dot(dir, who.forward) + .01f * Vector3.Dot(dir, who.right);
+                if (score > best) (best, turns) = (score, i);
+            }
+            for (int i = 0; i < turns; i++) cam.Turn(1);
         }
 
         /// Sabit .12 sn Sim adımıyla 12 kare çeker; her karede kamera konuya yakın ve arayüz gizlidir.
@@ -160,6 +170,7 @@ namespace Casino.EditorTools
             if (!subject) yield break;
 
             var item = subject.seat.item;
+            TurnTo(subject.transform);
             float top = item.transform.position.y + .66f * (item.data.scale > 0f ? item.data.scale : 1f);
             var elL = Joint(subject, "ElL"); var elR = Joint(subject, "ElR");
             float minHandY = float.MaxValue, maxHandZ = float.MinValue;
@@ -215,6 +226,7 @@ namespace Casino.EditorTools
 
             item = dealer.seat.item;
             wheel = item.transform.Find("Model/wheel");
+            TurnTo(dealer.transform);
             var elR = Joint(dealer, "ElR"); var hips = Joint(dealer, "Hips"); var head = Joint(dealer, "Head");
             float top = item.transform.position.y + .66f * (item.data.scale > 0f ? item.data.scale : 1f);
             float bestRimErr = float.MaxValue, minHandY = float.MaxValue, maxHipAhead = float.MinValue, minHeadY = float.MaxValue;
@@ -283,6 +295,7 @@ namespace Casino.EditorTools
             Check(tech && tech.body.act == Act.Fix, $"{situation}: teknisyen zaman sınırında eşyanın önünde tamire başlamadı");
             if (!tech || tech.body.act != Act.Fix) yield break;
 
+            TurnTo(tech.transform);
             var knL = Joint(tech, "KnL"); var elR = Joint(tech, "ElR");
             float maxKnee = 0f, maxFace = -1f, minFront = float.MaxValue;
             bool insideBox = false;
@@ -294,7 +307,7 @@ namespace Casino.EditorTools
                     if (!tech || !target) return;
                     if (knL) maxKnee = Mathf.Max(maxKnee, Quaternion.Angle(Quaternion.identity, knL.localRotation));
                     Vector2 me = XZ(tech.transform.position);
-                    Vector2 edge = ClosestOnObb(target.Footprint, me);
+                    Vector2 edge = PersonBody.FixEdge(target, me);
                     Vector2 to = edge - me;
                     if (to.sqrMagnitude > 1e-6f)
                     {
@@ -304,8 +317,8 @@ namespace Casino.EditorTools
                     if (elR)
                     {
                         Vector2 p2 = XZ(PalmAt(elR));
-                        if (target.Footprint.Contains(p2)) insideBox = true;
-                        minFront = Mathf.Min(minFront, Vector2.Distance(p2, ClosestOnObb(target.Footprint, p2)));
+                        if (Inside(target, p2)) insideBox = true;
+                        minFront = Mathf.Min(minFront, Vector2.Distance(p2, PersonBody.FixEdge(target, p2)));
                     }
                 }); e.MoveNext();) yield return e.Current;
 

@@ -9,7 +9,7 @@ namespace Casino
         Transform staffCloth; bool staffClothOn; Vector3 staffBroomAt, staffBroomDir; Transform staffPiano;
         float staffBroomLow = .4f, staffBroomHigh = .45f; bool staffBroomSized, broomWiping;
         Agent techAgent; bool techAgentChecked, techFixing;
-        float techFixStart, techLastT; PlacedItem techTarget;
+        float techFixStart, techLastT; PlacedItem techTarget; Vector2 techEdge;
         /// Süpürge şu an silme pozunda mı (testler).
         public bool BroomWiping => broomWiping;
         /// Teknisyenin şu an onardığı eşya (testler ve galeri).
@@ -327,6 +327,19 @@ namespace Casino
             return b.c + b.ax * x + b.ay * y;
         }
 
+        /// Eşyanın gövdesinde from'a en yakın nokta. Sandalyeler sayılmaz: yürüme engelleri yalnız makinenin ve masanın kendisidir.
+        public static Vector2 FixEdge(PlacedItem item, Vector2 from)
+        {
+            if (item.def != null && item.def.wall) return new Vector2(item.transform.position.x, item.transform.position.z);
+            Vector2 best = from; float most = float.MaxValue;
+            foreach (var b in item.NavBlocks())
+            {
+                var at = ClosestOnObb(b, from); float d = (at - from).sqrMagnitude;
+                if (d < most) (best, most) = (at, d);
+            }
+            return best;
+        }
+
         /// Teknisyenin onardığı eşya: önce aktif olaydan, yoksa yakınındaki bozuk/tamirlik eşyadan.
         PlacedItem StaffFixItem()
         {
@@ -350,8 +363,7 @@ namespace Casino
                 if (!it || it.data == null || it.built == null) continue;
                 bool broken = it.data.broken;
                 if (!broken && bestBroken) continue;
-                bool wall = it.def != null && it.def.wall;
-                Vector2 edge = wall ? new Vector2(it.transform.position.x, it.transform.position.z) : ClosestOnObb(it.Footprint, me);
+                Vector2 edge = FixEdge(it, me);
                 float d2 = (edge - me).sqrMagnitude;
                 if (d2 > 2.2f * 2.2f) continue;
                 if ((broken && !bestBroken) || d2 < bestD) { bestD = d2; best = it; bestBroken = broken; }
@@ -392,7 +404,12 @@ namespace Casino
             if (fresh) techFixStart = t;
             float dt = techFixing ? Clamp(t - techLastT, 0f, .2f) : 0f;
             techLastT = t;
-            techTarget = StaffFixItem();
+            // eşya ve kenarı tamir başlarken bir kez bulunur: teknisyen de eşya da yerinde durur
+            if (fresh || !techTarget)
+            {
+                techTarget = StaffFixItem();
+                if (techTarget) techEdge = FixEdge(techTarget, new Vector2(transform.position.x, transform.position.z));
+            }
 
             float s = Max(.3f, transform.lossyScale.y);
             float crouch = SmoothStep(0f, 1f, Clamp01((t - techFixStart) / .45f));
@@ -403,8 +420,7 @@ namespace Casino
             {
                 bool wall = techTarget.def != null && techTarget.def.wall;
                 Vector2 me = new(transform.position.x, transform.position.z);
-                Vector2 edge2 = wall ? new Vector2(techTarget.transform.position.x, techTarget.transform.position.z) : ClosestOnObb(techTarget.Footprint, me);
-                Vector2 toEdge = edge2 - me;
+                Vector2 toEdge = techEdge - me;
                 float dist = toEdge.magnitude;
                 if (dist < 1e-4f)
                 {
