@@ -20,7 +20,7 @@ namespace Casino.Tycoon
 
         static World W => World.I;
         static string room; static int wall; static Vector2Int from, to; static bool pressed, aimed;
-        static Vector2 rightAt; static GameObject mark; static string shown;
+        static Vector2 rightAt; static GameObject mark, sample; static string shown;
 
         public static void PickFloor(int i) { Begin(); floor = i; }
         public static void PickColor(int i) { Begin(); color = i; if (W.WallsDown) W.ToggleWalls(); }
@@ -28,7 +28,7 @@ namespace Casino.Tycoon
         const string Idle = "Click or drag to see the price";
 
         public static void Stop() { floor = color = -1; pressed = aimed = false; Text = ""; Hide(); }
-        static void Hide() { shown = null; if (mark) mark.SetActive(false); }
+        static void Hide() { shown = null; if (mark) mark.SetActive(false); if (sample) sample.SetActive(false); }
 
         // ---------- her kare ----------
         public static void Step(Mouse m, bool ui, Vector2 at, Ray ray)
@@ -111,7 +111,7 @@ namespace Casino.Tycoon
             string what = floor >= 0 ? count == 1 ? "tile" : "tiles" : count == 1 ? "wall piece" : "wall pieces";
             Text = count == 0 ? "It already looks like that" : $"{Lang.Money(cost)} for {count} {what}";
             bool poor = cost > Game.I.Cash;
-            string key = $"{room}|{wall}|{from}|{to}|{poor}";
+            string key = $"{floor}|{color}|{room}|{wall}|{from}|{to}|{poor}";
             if (key == shown && mark) return;
             shown = key;
 
@@ -121,7 +121,12 @@ namespace Casino.Tycoon
             if (floor >= 0)
             {
                 var area = Decor.Areas(W.data).First(a => a.room == room).area;
-                foreach (var c in Cells()) { var r = Decor.Cell(area, c.x, c.y); Quad(new(r.xMin + gap, .02f, r.yMin + gap), new(r.xMin + gap, .02f, r.yMax - gap), new(r.xMax - gap, .02f, r.yMax - gap), new(r.xMax - gap, .02f, r.yMin + gap)); }
+                var cells = Cells().Select(c => Decor.Cell(area, c.x, c.y)).ToList();
+                Lay(area, cells, poor);
+                // karelerin içi seçilen zemini gösterir, sarı yalnız dış kenarındadır
+                void Bar(float x0, float z0, float x1, float z1) => Quad(new(x0, .02f, z0), new(x0, .02f, z1), new(x1, .02f, z1), new(x1, .02f, z0));
+                var (x0, x1, z0, z1) = (cells.Min(r => r.xMin), cells.Max(r => r.xMax), cells.Min(r => r.yMin), cells.Max(r => r.yMax));
+                Bar(x0, z0, x1, z0 + Rim); Bar(x0, z1 - Rim, x1, z1); Bar(x0, z0 + Rim, x0 + Rim, z1 - Rim); Bar(x1 - Rim, z0 + Rim, x1, z1 - Rim);
             }
             else foreach (var s in Spots())
             {
@@ -132,9 +137,33 @@ namespace Casino.Tycoon
             var m = mark.GetComponent<MeshFilter>().sharedMesh;
             m.Clear(); m.SetVertices(v); m.SetTriangles(t, 0); m.RecalculateBounds();
             var block = new MaterialPropertyBlock();
-            block.SetColor("_BaseColor", poor ? new Color(.95f, .3f, .3f, .45f) : new Color(1, .84f, .42f, .45f));
+            float alpha = floor >= 0 ? .9f : .45f;
+            block.SetColor("_BaseColor", poor ? new Color(.95f, .3f, .3f, alpha) : new Color(1, .84f, .42f, alpha));
             mark.GetComponent<MeshRenderer>().SetPropertyBlock(block);
             mark.SetActive(true);
+        }
+
+        const float Rim = .06f;
+        /// Fırçanın altındaki karelerde seçili zeminin kendisi, yarı saydam: almadan önce salonda nasıl duracağı görülür (#776).
+        /// Dokusu Decor.Floor ile aynı yerden başlar, alınınca desen kaymaz. Para yetmiyorsa kızarır.
+        static void Lay(Rect area, List<Rect> cells, bool poor)
+        {
+            if (!sample) { sample = new GameObject("FloorSample"); sample.AddComponent<MeshFilter>().sharedMesh = new Mesh(); var r = sample.AddComponent<MeshRenderer>(); r.sharedMaterial = Mats.Overlay; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
+            var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
+            foreach (var r in cells)
+            {
+                int o = v.Count;
+                foreach (var p in new[] { new Vector2(r.xMin, r.yMin), new(r.xMin, r.yMax), new(r.xMax, r.yMax), new(r.xMax, r.yMin) }) { v.Add(new Vector3(p.x, .015f, p.y)); uv.Add((p - area.min) / Decor.Tile); }
+                t.AddRange(new[] { o, o + 1, o + 2, o, o + 2, o + 3 });
+            }
+            var m = sample.GetComponent<MeshFilter>().sharedMesh;
+            m.Clear(); m.SetVertices(v); m.SetUVs(0, uv); m.SetTriangles(t, 0); m.RecalculateBounds();
+            var block = new MaterialPropertyBlock(); var mat = Mats.Floor(floor);
+            if (mat.GetTexture("_BaseMap") is { } tex) block.SetTexture("_BaseMap", tex);
+            var c = mat.color * (poor ? new Color(1, .55f, .55f) : new Color(1, 1, 1)); c.a = .97f; // daha saydamı alttaki deseni de gösterip yanıltıyordu
+            block.SetColor("_BaseColor", c);
+            sample.GetComponent<MeshRenderer>().SetPropertyBlock(block);
+            sample.SetActive(true);
         }
 
         // ---------- deneme ----------
@@ -151,6 +180,7 @@ namespace Casino.Tycoon
         public override void Dev(DevMenu m)
         {
             m.Button("Three floors and two wall colors", () => { if (GameMode.Building) Sample(); else Hud.I.Toast("Only by day"); });
+            m.Button("Try the marble brush", () => { if (!GameMode.Building) { Hud.I.Toast("Only by day"); return; } m.Toggle(); PickFloor(5); Hud.I.Relayout(); });
             m.Row("Decor price scale", () => "x" + VenueNumbers.DecorScaleOf(G.Venue?.tier ?? 1).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture));
             m.Button("Apply marble floor to whole venue", () =>
             {

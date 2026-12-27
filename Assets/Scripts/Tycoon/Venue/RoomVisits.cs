@@ -191,17 +191,20 @@ namespace Casino.Tycoon
             if (best != null && Dance(best.agent, best.mind)) best.danced++;
         }
 
-        /// Çalışan bir pistte boş yer bulup oraya yollar. Pist yoksa ya da doluysa false.
+        /// Çalışan ve müşterinin girebildiği bir pistte boş yer bulup oraya yollar. Pist yoksa, doluysa ya da oda kapalıysa false.
         public bool Dance(Agent a, Action<Agent> next)
         {
+            var guest = GuestOf(a);
             foreach (var p in W.items.Values)
             {
                 if (p.data.type != "dancepad" || G.OutOfUse(p.data) != null) continue;
                 var o = p.Footprint;
+                if (!VipRoom.MayEnter(guest, o.c)) continue;
                 float x = Mathf.Max(0, o.h.x - DanceEdge), y = Mathf.Max(0, o.h.y - DanceEdge);
                 for (int i = 0; i < 12; i++)
                 {
                     var spot = o.c + o.ax * Random.Range(-x, x) + o.ay * Random.Range(-y, y);
+                    if (!VipRoom.MayEnter(guest, spot)) continue;
                     if (!W.nav.IsFree(spot) || !Crowd.I.Clear(spot, DanceSpace, a) || visits.Exists(v => v.dance is { } d && (d - spot).sqrMagnitude < DanceSpace * DanceSpace)) continue;
                     var centre = o.c + Random.insideUnitCircle * .5f; // yüzler aşağı yukarı ortaya
                     var v = Go(a, null, null, 0, next, z => z.GoNear(spot, Act.Look, Random.Range(DanceFrom, DanceTo), new Vector3(centre.x, 0, centre.y)));
@@ -210,6 +213,14 @@ namespace Casino.Tycoon
                 }
             }
             return false;
+        }
+
+        /// Salondaki insanın hesaptaki müşterisi. Bulunamazsa null.
+        Guest GuestOf(Agent a)
+        {
+            if (G.Find<NightFloor>()?.GuestOf(a) is { } g) return g;
+            foreach (var (guest, b) in bodies) if (b.agent == a) return guest;
+            return null;
         }
 
         /// Lavabonun önü.
