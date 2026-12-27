@@ -122,7 +122,7 @@ namespace Casino.Tests
             }
             CollectionAssert.IsEmpty(reached);
             Assert.IsTrue(goals.Reach(Goals.NumberOne)); Assert.AreEqual("King of the Harbor", goals.Title); Assert.IsFalse(goals.Reach(Goals.NumberOne));
-            Assert.IsTrue(map.DrawPage(Phase.Map, new VisualElement())); CollectionAssert.IsSubsetOf(new[] { "Your title", "King of the Harbor" }, Texts(map.Card));
+            Assert.IsTrue(map.DrawPage(Phase.Map, new VisualElement())); CollectionAssert.DoesNotContain(Texts(map.Card), "Your title", "unvan haritada yazmaz (#895)");
             g.CloseMap(); Reload(); Assert.AreEqual("King of the Harbor", goals.Title); CollectionAssert.IsEmpty(reached);
         }
 
