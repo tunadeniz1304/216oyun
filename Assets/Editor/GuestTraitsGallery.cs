@@ -22,7 +22,10 @@ namespace Casino.EditorTools
         public static void Run() => PlayGallery.Run("HUY", Walk);
 
         static bool Plays(Guest g) => g.why == Leave.None && Floor.BodyOf(g) is { Using: true } b && b.seat.spec.kind is SeatKind.Table or SeatKind.Slot;
-        static Guest Find(Habit h) => Night.Inside.Where(g => g.nature?.habit == h && Plays(g) && Facing(g) > .25f).OrderByDescending(Facing).FirstOrDefault();
+        static Guest Find(Habit h) => Night.Inside.Where(g => g.nature?.habit == h && Plays(g)).OrderByDescending(Facing).FirstOrDefault();
+        /// Yüzü kameraya dönük, daha kalacak bir oyuncu. Resimde seçilsin diye alışkanlığı ona verilir; köşe kendi müşterisinde aranır.
+        static Guest Give(Habit h) { var g = Night.Inside.Where(x => x.nature is { habit: not Habit.None } && !shown.Contains(x) && Plays(x) && x.hands is > 0 and < 5 && Facing(x) > .2f).OrderByDescending(Facing).FirstOrDefault(); if (g != null) { g.nature.habit = h; shown.Add(g); } return g; }
+        static readonly System.Collections.Generic.HashSet<Guest> shown = new();
         /// Yüzü kameraya ne kadar dönük?
         static float Facing(Guest g) => -Vector3.Dot(Floor.BodyOf(g).transform.forward, Vector3.ProjectOnPlane(Camera.main.transform.forward, Vector3.up).normalized);
         static void LookAt(Guest g) { var cam = Camera.main.GetComponent<IsoCamera>(); var p = Floor.BodyOf(g).transform.position; cam.target = new Vector3(p.x, .5f, p.z); cam.size = 2.2f; }
@@ -30,7 +33,7 @@ namespace Casino.EditorTools
 
         static IEnumerator Walk()
         {
-            GameRunner.I.StartNew(); yield return 5;
+            shown.Clear(); GameRunner.I.StartNew(); yield return 5;
             Check(G.Find<Moving>().Jump(3) == null, "kumarhaneye geçilemedi"); IntroStage.I.End();
             G.Set(Stat.Cash, 300000, "Test"); yield return 2;
             Check(CasinoVenue.Furnish(G) == 0, "eşyaların hepsi sığmadı");
@@ -40,8 +43,9 @@ namespace Casino.EditorTools
             // her alışkanlıktan bir müşteri: kart ve hareket
             foreach (var habit in new[] { Habit.Tea, Habit.Door, Habit.Grumble, Habit.Corner })
             {
-                for (int i = 0; i < 3000 && Find(habit) == null && G.Phase == Phase.Night; i++) yield return 1;
-                if (Find(habit) is not { } who) { Problems.Add("oturan yok: " + habit); continue; }
+                Guest who = null;
+                for (int i = 0; i < 3000 && who == null && G.Phase == Phase.Night; i++) { who = habit == Habit.Corner ? Find(habit) : Give(habit); yield return 1; }
+                if (who == null) { Problems.Add("oturan yok: " + habit); continue; }
                 LookAt(who);
                 Check(G.Find<GuestPanel>().Clicked(Floor.BodyOf(who)), "tıklanmadı: " + habit);
                 yield return 5;
