@@ -99,7 +99,7 @@ Kuralı ekip koydu. Sayılar başlangıç değeridir, oynadıkça ayarlanacak.
 - **"Close early" düğmesi** (#432): 02:00'den önce kapatılan gecede mekânın ısısı eklenmez, ısı 3 düşer; kârın ısısı kalır. İlk gecede yoktur, polis kapıdayken ve soygun sürerken çalışmaz.
 - **Baskın söylentisi kartındaki "Close early" de aynı kurala uyar** (#642): kapatılamıyorsa nedeni kartta yazar.
 - Soygunu engelleme şansı: güvenlik yoksa %10. Her fedai +%25, kamera +%10, kasa odası +%10. En fazla %85.
-- **Soyguncu en çok üç gecelik kâr götürür** (#742): kasanın %30'u, ama mekâna göre en fazla $1.700, $8.400, $33.000. Çelik kasa bunu yarıya indirir.
+- **Soyguncu en çok üç gecelik kâr götürür** (#742): kasanın %30'u, ama mekâna göre en fazla $2.200, $10.900, $45.000. Çelik kasa bunu yarıya indirir.
 - Soyguncunun gelme şansı ve götüreceği en çok para Security kartında ve kasa göstergesinde önceden yazar. Kasada $1.000'dan az varken şans parayla birlikte azalır, eskisi gibi birden sıfırlanmaz (#688).
 
 ## Şimdilik uygun bulunan başlangıç değerleri
@@ -209,7 +209,7 @@ Hiçbir seçenek ötekini her bakımdan geçmesin diye. Sayılar başlangıç ö
 
 ## Isı, taşınma ve olay bedelleri (#742)
 Sayılar öneridir, oynadıkça değişebilir.
-- **7.3 kara para:** kulüpte $1.500, kumarhanede $5.900: gecelik kârın yarısı kadar ve o mekânın en ucuz rüşvetinden az. Isı 100'ü aşacaksa taşan her 4 ısı 1 itibar götürür, kart bunu önceden yazar. Yoksa ısı tavandayken para bedavaydı.
+- **7.3 kara para:** kulüpte $1.500, kumarhanede $5.900: gecelik kârın beşte ikisi kadar ve o mekânın en ucuz rüşvetinden az. Isı 100'ü aşacaksa taşan her 4 ısı 1 itibar götürür, kart bunu önceden yazar. Yoksa ısı tavandayken para bedavaydı.
 - **Taşınırken uyarı:** şehir haritasında Buy düğmesinin altında taşınınca kalacak para ve oradaki baskın rüşveti yazar. Taşınmayı engellemez.
 - **9.6 otel servisi:** gecelik $@BASE taban ve servisin getirdiği turist başına $@SEAT. Eskiden sabit $450'ydi, kalabalık salonda pay vermekten hep ucuzdu.
 - **10.1 ve 10.3:** gümüş çerçeve mekâna göre $40, $200, $800; eski kâğıt $300, $1.500, $6.000.

@@ -40,7 +40,7 @@ namespace Casino.Tycoon
         public const int BrawlHeat = 8, BrawlSatisfaction = 8;
 
         // ---------- 7.3 kara para (öneri) ----------
-        /// Mekâna göre, 2. mekândan gelir. İki mekânda da gecelik kârın yarısı kadar (#742) ve o mekânın en ucuz rüşvetinden az.
+        /// Mekâna göre, 2. mekândan gelir. İki mekânda da gecelik kârın beşte ikisi kadar (#742) ve o mekânın en ucuz rüşvetinden az.
         public static readonly int[] Dirty = { 1500, 1500, 5900 };
         public const int DirtyHeat = 20, DirtyTrust = 8;
         /// Isı 100'ü aşamaz: taşan her bu kadar ısı 1 itibar götürür (#742). Yoksa ısı zaten tavandayken para bedavaydı.
