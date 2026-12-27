@@ -47,6 +47,17 @@ namespace Casino.Tests
             Assert.AreEqual(RivalNumbers.Stake[1], Stake(2, 42));
         }
 
+        /// Sahildeki rakip ilk hafta yerini savunur: haftası büyür, pazarı ve bizim talebimizi değiştirmez.
+        [Test] public void The_seaside_rival_defends_its_place_for_a_week()
+        {
+            Open(3, 30); var rivals = g.Find<Rivals>();
+            rivals.MovedIn(); float demand = rivals.Data.demand;
+            Assert.IsTrue(rivals.Defending(District.Coast)); Assert.IsFalse(rivals.Defending(District.Market));
+            Assert.AreEqual(30 + RivalNumbers.DefendNights - 1, rivals.Data.defendUntil); Assert.AreEqual(demand, rivals.Data.demand);
+            g.Core.night = rivals.Data.defendUntil + 1; Assert.IsFalse(rivals.Defending(District.Coast));
+            Game.Close(); Open(2, 30); g.Find<Rivals>().MovedIn(); Assert.AreEqual(0, g.Find<Rivals>().Data.defendUntil, "kulüpte savunma yok");
+        }
+
         /// Rastgele gelmiş kart, birkaç gece sonra sabit gecesinde yinelenmez.
         [Test] public void A_guest_who_just_came_is_not_repeated()
         {

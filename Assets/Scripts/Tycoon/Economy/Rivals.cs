@@ -34,6 +34,11 @@ namespace Casino.Tycoon
         /// İtibar pazar payındaki değişime göre yavaşça yer değiştirir.
         public const float ReputationSwing = 20, ReputationStep = .05f, ReputationLeast = 10, ReputationMost = 95;
 
+        /// Öneri (#743): kumarhaneye taşındığımız ilk gecelerde sahildeki rakip yerini savunur, haftalık kazancı artar.
+        /// Yalnız sıralamaya ve iddiaya yazılır; pazarı ve bizim müşterimizi değiştirmez.
+        public const int DefendTier = 3, DefendNights = 7;
+        public const float Defend = 1.6f;
+
         // ---------- bizim talebimiz (öneri) ----------
         public const float DemandLeast = .8f, DemandMost = 1.25f;
 
@@ -131,6 +136,8 @@ namespace Casino.Tycoon
             /// Aynı gün alınan kampanyada ödenen para ve eklenen ısı: gece açılmadan taşınılırsa iade edilir (#595).
             public int campaignPaid;
             public float campaignHeat;
+            /// Rakibin kendini savunduğu son gece, 0: yok (#743).
+            public int defendUntil;
         }
 
         /// Bu gece bütün oyunların kasa payı kaçla çarpılır? Gecenin planı okur (NightShift).
@@ -210,8 +217,12 @@ namespace Casino.Tycoon
             Data.advertsUntil = Data.teaNight = Data.crowdNight = Data.raidNight = Data.cutNight = Data.showNight = Data.campaignNight = 0;
             Data.campaignPaid = 0;
             Data.campaignHeat = 0;
+            Data.defendUntil = G.Venue?.tier >= RivalNumbers.DefendTier ? G.Night + RivalNumbers.DefendNights - 1 : 0;
             Compare();
         }
+
+        /// Mahallemizdeki rakip bu gece yerini savunuyor mu?
+        public bool Defending(District d) => d == Home && G.Night <= Data.defendUntil;
 
         public override void NightEnd(NightReport report)
         {
@@ -251,7 +262,7 @@ namespace Casino.Tycoon
 
                 int income = Math.Max(0, r.guests * RivalNumbers.Spend[i] - RivalNumbers.Fixed[i]);
                 float spent = income * Investment(r);
-                Keep(r.days, income);
+                Keep(r.days, Defending(d) ? Mathf.RoundToInt(income * RivalNumbers.Defend) : income);
 
                 // başlangıç kazancının olağan payını yatıran rakibin cazibesi başlangıçta kalır
                 float usual = (start * RivalNumbers.Spend[i] - RivalNumbers.Fixed[i]) * RivalNumbers.Invest;

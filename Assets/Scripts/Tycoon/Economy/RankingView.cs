@@ -89,6 +89,8 @@ namespace Casino.Tycoon
                 int left = rivals.BetNightsLeft;
                 p.Add(Hud.Text($"Bet with {Rivals.Name(Rivals.DistrictOf(rivals.Data.bet.rival))}: {left} {(left == 1 ? "night" : "nights")} left", "rank-note"));
             }
+            foreach (District d in System.Enum.GetValues(typeof(District)))
+                if (rivals.Defending(d)) p.Add(Hud.Text($"{Rivals.Name(d)} fights for first place and earns more until night {rivals.Data.defendUntil}.", "rank-note"));
             if (rivals.Ranking.Count == 0)
             {
                 p.Add(Hud.Text($"The first ranking comes after night {rivals.NextRanking}.", "rank-note"));

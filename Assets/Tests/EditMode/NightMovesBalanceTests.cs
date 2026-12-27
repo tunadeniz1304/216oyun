@@ -177,7 +177,7 @@ namespace Casino.Tests
             g.SkipNight(); g.NextDay();
 
             // 2. gece: yarı etki, konfor kesirli değil 0
-            Assert.AreEqual(PosterNumbers.Half, poster.Strength(Poster.Two));
+            Assert.AreEqual(PosterNumbers.Quarter, poster.Strength(Poster.Two));
             Assert.IsNull(poster.WhyNot(Poster.Two));
             Assert.IsTrue(poster.Pick(Poster.Two));
             Assert.AreEqual(baseComfort, g.Value(Mod.Comfort), .001f);

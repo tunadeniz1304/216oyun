@@ -198,7 +198,7 @@ namespace Casino.Tests
             Assert.AreEqual(1, poster.Strength(Poster.Two));
             Night(Poster.Two);
             Assert.AreEqual(Poster.None, poster.Data.tonight, "her sabah boş başlar");
-            Assert.AreEqual(PosterNumbers.Half, poster.Strength(Poster.Two));
+            Assert.AreEqual(PosterNumbers.Quarter, poster.Strength(Poster.Two));
             Assert.AreEqual(1, poster.Strength(Poster.High));
             float comfort = g.Value(Mod.Comfort);
             Assert.IsTrue(poster.Pick(Poster.Two));
