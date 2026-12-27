@@ -152,7 +152,7 @@ namespace Casino
         bool HoldingGlass(bool left)
         {
             if (left) return !look.role.IsStaff() && HasGlass && act != Act.Drink && act is not (Act.Fight or Act.Cheer or Act.Sad) && gesture != Gesture.Win;
-            return act == Act.Drink || gesture == Gesture.Give;
+            return act == Act.Drink || gesture == Gesture.Give || teaShare > 0;
         }
 
         /// Avucun dünyada bakması gereken yön: sarkan el gövdeye, düz/pinch/point aşağı; özel pozlar yukarı/karşıya.
