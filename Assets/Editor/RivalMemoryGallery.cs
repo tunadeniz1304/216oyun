@@ -2,6 +2,7 @@ using System.Collections;
 using System.Linq;
 using Casino.Tycoon;
 using UnityEditor;
+using UnityEngine;
 using UnityEngine.UIElements;
 using static Casino.EditorTools.PlayGallery;
 
