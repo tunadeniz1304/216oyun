@@ -169,7 +169,7 @@ namespace Casino
         /// Tek pirinç plaket ve üstüne kazınmış koyu 3B yazı.
         static void MemoryPlaque(MeshKit k, float x, float y, float w, float h, string text)
         {
-            k.Box(V(x, y, .012f), V(w, h, .068f), Pal.GoldDark, .005f);
+            k.Box(V(x, y, .011f), V(w, h, .068f), Pal.GoldDark, .005f);
             k.Box(V(x, y, -.021f), V(w - .03f, h - .026f, .008f), Pal.Gold, .003f);
             for (int sx = -1; sx <= 1; sx += 2)
                 for (int sy = -1; sy <= 1; sy += 2)
