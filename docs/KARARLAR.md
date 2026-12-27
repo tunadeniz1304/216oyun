@@ -328,3 +328,10 @@ Sayılar ve seçimler öneridir.
 - Basamaklar öteki odalardaki gibi alınır ve kirayı artırır, ama yalnız görünüştür (küre, masa saati): issue tek küçük etki istiyor.
 - Müdür tutulduysa masasında oturur (ikincisi salonda dolaşır). Tutulmadıysa oda boştur, lamba yanar.
 - Öteki odalar tablo ölçüsünde salonu tam doldurur: oda boş kalan yere açılır. Küçük boylarla ya da komşu dükkânla yer açılır.
+
+## Plinko duvarı (#837): öneri
+- 2. mekândan itibaren satılır: $1.100, gecelik $15. Roketten biraz az kazandırır, ucuzdur; asıl işi seyirliktir.
+- Sekiz kutu 10, 4, 1, 0, 0, 1, 4, 10 kat öder. Top her çivi sırasında yarı yarıya sağa ya da sola gider, bu yüzden kasada %7,8 kalır. Ayarı yoktur.
+- Sonuç top bırakılmadan bellidir, görünen yol o kutuya gider.
+- Sırtı hep duvardadır: taşınırken en yakın duvara kendisi döner, asılı süsün üstüne konmaz, kameraya yakın duvarla birlikte alçalır.
+- Yakındakilerin bakması yalnız görüntüdür, keyfe ve paraya karışmaz.

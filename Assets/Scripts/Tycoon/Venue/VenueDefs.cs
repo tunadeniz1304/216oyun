@@ -51,7 +51,7 @@ namespace Casino.Tycoon
             {
                 tier = 2, name = "Nightclub", title = "Club Boss", about = "An old warehouse behind a nightclub.", district = District.Market, price = 6000, rooms = 7, reputation = 45,
                 goals = new VenueGoal[] { new() { key = FirstRenovation, text = "Do your first renovation" }, new() { key = SecondTable, text = "Place a second game table" } },
-                games = new[] { "slot", "fortune", "roulette", "blackjack", "rocket", "mines" }, extras = new[] { "VIP room" },
+                games = new[] { "slot", "fortune", "roulette", "blackjack", "rocket", "mines", "plinko" }, extras = new[] { "VIP room" },
                 place = CityDrawing.Place.Nightclub, hall = ClubVenue.Hall, newFloor = ClubVenue.DanceFloor,
             },
             new()
