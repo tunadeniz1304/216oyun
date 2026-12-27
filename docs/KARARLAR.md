@@ -414,3 +414,9 @@ Seçimler öneridir.
 - Hız düğmeleri kendi kapsülündedir.
 - Gece hamleleri ve `Close early` alt ortada tek sıradadır. Sığmazsa ikinci sıraya geçer. Seçili afişin adı üstlerinde yazar, afiş yoksa bir şey yazmaz.
 - Kontrol: Casino > Ana Ekran Galerisi, dört çözünürlük ve iki yazı boyunda parçaların birbirine değmediğine bakar.
+
+## Kuralı gece yükselt (#843)
+
+- Salonda gecede bir kez, açık bir masanın kuralı bir kademe sertleşir. Makinede geri ödeme alt sınıra kadar 1 yüzde puanı düşer. Sabah eski ayar geçerlidir.
+- Yalnız yeni hissedilen payı fazla bulan oyuncuların her biri %50 ihtimalle kalkıp yeniden masa arar.
+- Mekâna göre hemen 1, 2 veya 3 ısı eklenir. Haksız oyun hesabında her el oynandığı payla sayılır. Sayılar öneridir.

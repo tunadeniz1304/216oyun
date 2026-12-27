@@ -6,6 +6,7 @@ namespace Casino.Tycoon
     /// Gecenin başında bilinen her şey.
     public class NightPlan
     {
+        internal float edgeTimes = 1;
         public int seed, guests, tier = 1; public float trust = 50, comfort; /* müşterinin hissettiği konfor, mekânın sınırına kadar */ public float FeltComfort => Math.Min(comfort, NightNumbers.ComfortCeiling(tier)); public List<GameTable> tables = new();
         /// Tezgâh ve barmen hazır mı? Garson satışı katlar.
         public bool bar; public float drinkTimes = 1;
@@ -23,6 +24,10 @@ namespace Casino.Tycoon
     /// Hesaptaki bir oyun masası ya da makine.
     public class GameTable
     {
+        internal float setting;
+        internal float? raisedSetting;
+        internal float previousEdgeCorrection;
+        internal float PlayedEdgeSum => hands * edge + previousEdgeCorrection;
         public int id, seats, skill = NightNumbers.DealerSkill; public string type; public float edge; public bool open = true;
         /// VIP odadaki masa: yalnız zengin müşteri oturur.
         public bool vip;
@@ -50,7 +55,7 @@ namespace Casino.Tycoon
         {
             var game = HouseEdge.Of(type);
             float keep = HouseEdge.NeedsDealer(type) ? edge * (1 - (5 - skill) * NightNumbers.LossPerSkill) : edge, pull = (float)Math.Clamp(behind / (bet * game.leash), -NightNumbers.LeashMost, NightNumbers.LeashMost);
-            int gain = HouseEdge.Deal(game, bet, keep + pull, dice, edge); last = bet * keep - gain; behind += last; hands++; bets += bet; take += gain; return gain;
+            int gain = HouseEdge.Deal(game, bet, keep + pull, dice, edge, raisedSetting); last = bet * keep - gain; behind += last; hands++; bets += bet; take += gain; return gain;
         }
         /// Son el oynanmamış sayılır: kasa ödeyemedi.
         public void Cancel(int bet, int gain) { behind -= last; last = 0; hands--; bets -= bet; take -= gain; }
@@ -72,6 +77,7 @@ namespace Casino.Tycoon
         /// Oynadığı masanın kasa payı keyfini ne kadar değiştirdi?
         public float edgeMood;
         internal float arrive, stay, next, waited, thirst, kept;
+        internal GameTable avoidOnce;
     }
 
     /// Gecenin hesap motoru. Ekrandan habersizdir: aynı plan ve aynı tohum hep aynı geceyi verir.
@@ -163,8 +169,11 @@ namespace Casino.Tycoon
         /// Boş yeri olan masalardan biri; payı hoşgörüsünü aşan masa daha az, sevdiği oyun daha çok seçilir. VIP masasına yalnız zengin müşteri oturur; orada yer varken başka masaya bakmaz. Balina yalnız beğendiği VIP masasına oturur.
         GameTable Choose(Guest g)
         {
-            bool own = g.vip && Plan.tables.Exists(t => t.vip && t.HasSeat);
-            double W(GameTable t) => t.HasSeat && (g.kind == GuestType.Whale ? Whales.Likes(t, g) : t.vip ? g.vip : !own) ? (g.Type.Likes(t.type) ? NightNumbers.LikedWeight : 1) * GuestMind.Pull(g, t) / (1 + Math.Max(0, t.Felt * 100 - g.Type.tolerance)) : 0; double all = 0; foreach (var t in Plan.tables) all += W(t); if (all <= 0) return null; double p = dice.NextDouble() * all; GameTable last = null;
+            // Kuraldan kalkan önce başka bir masa arar.
+            var avoid = g.avoidOnce;
+            g.avoidOnce = null;
+            bool own = g.vip && Plan.tables.Exists(t => t != avoid && t.vip && t.HasSeat);
+            double W(GameTable t) => t != avoid && t.HasSeat && (g.kind == GuestType.Whale ? Whales.Likes(t, g) : t.vip ? g.vip : !own) ? (g.Type.Likes(t.type) ? NightNumbers.LikedWeight : 1) * GuestMind.Pull(g, t) / (1 + Math.Max(0, t.Felt * 100 - g.Type.tolerance)) : 0; double all = 0; foreach (var t in Plan.tables) all += W(t); if (all <= 0) return null; double p = dice.NextDouble() * all; GameTable last = null;
             foreach (var t in Plan.tables) { double w = W(t); if (w <= 0) continue; last = t; if ((p -= w) < 0) break; } return last;
         }
         static int Bet(Guest g, GameTable t) => Math.Max(2, (int)Math.Round(g.budget * HouseEdge.Of(t.type).stake));
@@ -177,6 +186,41 @@ namespace Casino.Tycoon
             g.wallet -= gain; g.hands++; Take += gain; if (HouseEdge.Big(t.type, bet, gain)) BigWins++; g.edgeMood = NightNumbers.EdgeMood(g.Type, t.Felt);
             float want = Math.Clamp(Base + t.near + g.edgeMood + (g.Type.Likes(t.type) ? NightNumbers.LikedMood : 0), 0, 100); g.mood += (want - g.mood) * .35f; Played?.Invoke(g, t, gain);
             if (g.why != Leave.None) return; if (g.wallet < 2) Go(g, Leave.Broke); else if (g.mood < NightNumbers.MoodLeave) Go(g, Leave.Angry);
+        }
+
+        internal bool RuleRaised { get; private set; }
+        internal void GiveBackRaise() => RuleRaised = false;
+
+        internal (float setting, float edge, int count)? PreviewRaise(GameTable t)
+        {
+            float current = t.raisedSetting ?? t.setting;
+            if (HouseEdge.NextRule(t.type, current) is not float next) return null;
+            // İndirimi ve gece içinde eklenen payı koru.
+            float edge = next * Plan.edgeTimes + (t.edge - current * Plan.edgeTimes);
+            float before = t.Felt, after = HouseEdge.Felt(t.type, edge);
+            int count = 0;
+            foreach (var g in t.players) if (NewlyUpset(g, before, after)) count++;
+            return (next, edge, count);
+        }
+
+        static bool NewlyUpset(Guest g, float before, float after) => !g.Type.Minds(before) && g.Type.Minds(after);
+
+        internal void RaiseRule(GameTable t, float setting, float edge)
+        {
+            RuleRaised = true;
+            float before = t.Felt;
+            // Eski ellerin payı değişmez.
+            t.previousEdgeCorrection += (t.edge - edge) * t.hands;
+            t.raisedSetting = setting;
+            t.edge = edge;
+            float after = t.Felt;
+            var own = new Random(Plan.seed ^ 0x843);
+            foreach (var g in t.players.ToArray())
+                if (NewlyUpset(g, before, after) && own.NextDouble() < RaiseNumbers.StandChance)
+                {
+                    g.avoidOnce = t;
+                    Stand(g);
+                }
         }
 
         static void Stand(Guest g) { g.table?.players.Remove(g); g.table = null; }
