@@ -217,14 +217,14 @@ namespace Casino.EditorTools
             yield return 4;
             foreach (var kind in Seven.Append(RoomKind.Front))
             {
-                int cash = G.Cash;
+                int cash = G.Cash, price = Rooms.PriceOf(Rooms.Def(kind), 0); // fiyat mekâna göre değişir
                 bool plain = Rooms.Def(kind).outside || Rooms.Sizes(kind).Length == 1; // iki boylu odayı tablodaki ölçüyle alır: eşyaları ona göre (seçim: RoomOrderGallery)
                 if (!plain) G.Find<Rooms>().Buy(Rooms.Def(kind));
                 else Click(BuyButton(kind));
                 yield return 4;
                 if (plain) Click(BuyButton(kind)); // ikinci tık onaylar
                 yield return 6;
-                Check(Rooms.Has(kind) && G.Cash == cash - Rooms.Def(kind).price, $"{kind} alınamadı: {G.Cash}");
+                Check(Rooms.Has(kind) && G.Cash == cash - price, $"{kind} alınamadı: {cash} - {price}, kalan {G.Cash}");
             }
             for (var e = Panel("1_panel_all"); e.MoveNext();) yield return e.Current;
             Click(MenuButton("Rooms"));
@@ -296,7 +296,7 @@ namespace Casino.EditorTools
             Debug.Log($"KUMARHANE gece: {Sim.Guests.Count} müşteri, VIP {Sim.Guests.Count(g => g.vip)}. Odalara giren: {string.Join(", ", seen.Select(x => $"{x.Key} {x.Value.Count}"))}");
             foreach (var k in new[] { RoomKind.Toilet, RoomKind.Bar, RoomKind.SlotHall, RoomKind.Vip, RoomKind.Stage }) Check(seen[k].Count > 0, $"{k} odasına kimse girmedi");
             Check(Sim.Guests.All(g => g.vip || g.table is not { vip: true }), "sıradan müşteri VIP masasında");
-            Check(Sim.Plan.tables.Where(t => t.hands > 0).Select(t => t.type).Distinct().Count() == 9, "oynanan oyunlar: " + string.Join(", ", Sim.Plan.tables.Where(t => t.hands > 0).Select(t => t.type).Distinct()));
+            Check(Sim.Plan.tables.Where(t => t.hands > 0).Select(t => t.type).Distinct().Count() == HouseEdge.Games.Length, "oynanan oyunlar: " + string.Join(", ", Sim.Plan.tables.Where(t => t.hands > 0).Select(t => t.type).Distinct()));
             Check(StageRoom.On && Crowd.I.all.Count(a => a.worker?.Role == Role.Singer && Rooms.At(a.Pos2) == RoomKind.Stage) == 2, "sanatçılar sahnede değil");
             Check(Crowd.I.all.Any(a => a.worker?.Role == Role.Accountant && Rooms.At(a.Pos2) == RoomKind.Vault), "muhasebeci kasa odasında değil");
             G.SkipNight();
