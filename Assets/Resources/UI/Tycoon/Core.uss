@@ -4,19 +4,15 @@
 .he-stat { min-width: 112px; padding: 0 8px; border-radius: 8px; transition-property: background-color; transition-duration: 0.25s; }
 .he-stat.flash-good { background-color: #8FD6AC; }
 .he-stat.flash-bad { background-color: #F09AA2; }
-/* Gösterge parlarken adı ve kırmızı sayısı koyulaşır, renkli zeminde de okunur (#637) */
 .he-stat .stat-name { transition-property: color; transition-duration: 0.25s; }
-.he-stat.flash-good .stat-name, .he-stat.flash-bad .stat-name { color: #1F2D3B; }
-.he-stat .he-low { color: #C7333D; }
-.he-stat.flash-good .he-low, .he-stat.flash-bad .he-low { color: #7A0F1C; }
 .he-stat .meter { align-self: stretch; height: 10px; border-radius: 5px; }
 .he-stat .meter-fill { height: 10px; border-radius: 5px; }
 
 /* Gösterge başlığı (ikon + ad) ve sayı + durum metni (#674) */
 .he-stat-head { flex-direction: row; align-items: center; justify-content: center; }
-.he-gauge-ico { margin-right: 5px; color: #3C4B5A; }
+.he-gauge-ico { margin-right: 5px; }
 .he-stat-row { flex-direction: row; align-items: baseline; justify-content: center; }
-.he-state { font-size: 18px; margin: 0 0 0 6px; padding: 0; color: #435364; }
+.he-state { font-size: 18px; margin: 0 0 0 6px; padding: 0; }
 
 /* Bölgeli eşik çubuğu (Heat 30/60/80, Satisfaction 60/78) */
 .meter.he-zoned { position: relative; background-color: #CBD3DB; }
@@ -54,16 +50,13 @@
 .he-map-slot { align-items: stretch; }
 .btn.he-menu { margin: 0 0 6px 0; justify-content: flex-start; padding: 8px 14px 8px 11px; }
 .btn.he-rank-btn { margin: 0; padding: 6px 14px 6px 10px; }
-.btn.he-map-btn { margin: 0; padding: 12px 20px 12px 14px; border-radius: 12px; border-bottom-width: 5px; background-color: #2E4257; border-color: #46617C; border-bottom-color: #182534; color: #FFFFFF; }
-.btn.he-map-btn:hover { background-color: #39516A; border-color: #5C7B99; color: #FFFFFF; }
+.btn.he-map-btn { margin: 0; padding: 12px 20px 12px 14px; border-radius: 12px; border-bottom-width: 5px; }
 
 .he-dock { position: absolute; bottom: 18px; flex-direction: row; align-items: center; justify-content: center; }
 .btn.he-dock-btn { margin: 0 4px; padding: 9px 12px 9px 10px; }
 .he-dock.he-tight .btn.he-dock-btn { margin: 0 2px; padding: 9px 4px; }
 .he-dock.he-tight .he-badge { margin-left: 4px; }
-.he-badge { font-size: 18px; margin: 0 0 0 7px; padding: 0 7px; min-width: 24px; height: 24px; border-radius: 12px; background-color: #2E4257; color: #FFFFFF; -unity-text-align: middle-center; }
-.he-badge.warn { background-color: #A82330; color: #FFFFFF; }
-.he-badge.good { background-color: #1E6E42; color: #FFFFFF; }
+.he-badge { font-size: 18px; margin: 0 0 0 7px; padding: 0 7px; min-width: 24px; height: 24px; border-radius: 12px; -unity-text-align: middle-center; }
 
 .he-right { position: absolute; right: 20px; top: 104px; align-items: flex-end; }
 .he-right .he-panel { margin-bottom: 10px; }
@@ -80,63 +73,26 @@
 .open.he-ask { background-color: #985A0C; border-color: #E2A24E; border-bottom-color: #8A5412; }
 .open.he-ask .open-sub { color: #FFF1DC; }
 
-/* ---------- mekâna göre arayüz rengi: üst çubuk ve menü düğmeleri (R1 >= 4,5:1) (#674) ---------- */
-/* 1. Kahvehane: ahşap ve sıcak kahverengi */
-.venue-coffee .he-topbar { background-color: #F4EBDD; border-color: #8C6239; border-bottom-width: 4px; border-bottom-color: #6B4726; }
-.venue-coffee .he-stat { border-color: #D2C0A4; }
-.venue-coffee .he-stat .stat-name { color: #5C432D; }
-.venue-coffee .he-stat .stat-value { color: #2A1D12; }
-.venue-coffee .he-stat .he-state { color: #4A3420; }
-.venue-coffee .he-stat .he-low { color: #9E1E29; }
-.venue-coffee .he-gauge-ico { color: #5C432D; }
-.venue-coffee .btn.he-menu { background-color: #FAF4E8; border-color: #B89368; border-bottom-color: #7D5632; color: #2A1D12; }
-.venue-coffee .btn.he-menu:hover { background-color: #FFFBF2; border-color: #8C6239; }
-.venue-coffee .btn.he-map-btn { background-color: #5C3B1E; border-color: #9E7347; border-bottom-color: #3B2410; color: #FAF4E8; }
-.venue-coffee .btn.he-map-btn:hover { background-color: #6E4826; border-color: #B88B5A; color: #FFFFFF; }
-.venue-coffee .he-stat.flash-good .stat-name, .venue-coffee .he-stat.flash-bad .stat-name,
-.venue-coffee .he-stat.flash-good .stat-value, .venue-coffee .he-stat.flash-bad .stat-value,
-.venue-coffee .he-stat.flash-good .he-state, .venue-coffee .he-stat.flash-bad .he-state { color: #1F2D3B; }
-.venue-coffee .he-stat.flash-good .he-low, .venue-coffee .he-stat.flash-bad .he-low { color: #7A0F1C; }
-
-/* 2. Gece Kulübü: mor vinil */
-.venue-club .he-topbar { background-color: #26183A; border-color: #8E5CE6; border-bottom-width: 4px; border-bottom-color: #140B22; }
-.venue-club .he-stat { border-color: #462F69; }
-.venue-club .he-stat .stat-name { color: #D8C8F2; }
-.venue-club .he-stat .stat-value { color: #FFFFFF; }
-.venue-club .he-stat .he-state { color: #E2D5FA; }
-.venue-club .he-stat .he-low { color: #FF9CA6; }
-.venue-club .he-gauge-ico { color: #D8C8F2; }
-.venue-club .meter.he-zoned, .venue-club .he-trust-seg { background-color: #432C63; }
-.venue-club .he-tick { background-color: #FFFFFF; opacity: 0.9; }
-.venue-club .btn.he-menu { background-color: #2D1C45; border-color: #7C50C8; border-bottom-color: #180D29; color: #F4EEFF; }
-.venue-club .btn.he-menu:hover { background-color: #3B265A; border-color: #9F74EA; color: #FFFFFF; }
-.venue-club .btn.he-map-btn { background-color: #56269E; border-color: #B58BFF; border-bottom-color: #2C1257; color: #FFFFFF; }
-.venue-club .btn.he-map-btn:hover { background-color: #6630B8; border-color: #CEB0FF; color: #FFFFFF; }
-.venue-club .he-badge { background-color: #4F2D85; color: #FFFFFF; }
-.venue-club .he-stat.flash-good .stat-name, .venue-club .he-stat.flash-bad .stat-name,
-.venue-club .he-stat.flash-good .stat-value, .venue-club .he-stat.flash-bad .stat-value,
-.venue-club .he-stat.flash-good .he-state, .venue-club .he-stat.flash-bad .he-state { color: #1F2D3B; }
-.venue-club .he-stat.flash-good .he-low, .venue-club .he-stat.flash-bad .he-low { color: #7A0F1C; }
-
-/* 3. Kumarhane: bordo + altın */
-.venue-casino .he-topbar { background-color: #3A111C; border-color: #D4A23A; border-bottom-width: 4px; border-bottom-color: #21080F; }
-.venue-casino .he-stat { border-color: #692436; }
-.venue-casino .he-stat .stat-name { color: #F2D89B; }
-.venue-casino .he-stat .stat-value { color: #FFF8EB; }
-.venue-casino .he-stat .he-state { color: #F7E4BA; }
-.venue-casino .he-stat .he-low { color: #FFB0B8; }
-.venue-casino .he-gauge-ico { color: #F2D89B; }
-.venue-casino .meter.he-zoned, .venue-casino .he-trust-seg { background-color: #5C1F2F; }
-.venue-casino .he-tick { background-color: #FFF3D1; opacity: 0.9; }
-.venue-casino .btn.he-menu { background-color: #461522; border-color: #C89835; border-bottom-color: #240810; color: #FFF6E3; }
-.venue-casino .btn.he-menu:hover { background-color: #591C2C; border-color: #E3B652; color: #FFFFFF; }
-.venue-casino .btn.he-map-btn { background-color: #6E1F32; border-color: #E8BE5A; border-bottom-color: #380C18; color: #FFF8EB; }
-.venue-casino .btn.he-map-btn:hover { background-color: #82263C; border-color: #F5D278; color: #FFFFFF; }
-.venue-casino .he-badge { background-color: #7A2338; color: #FFF8EB; }
-.venue-casino .he-stat.flash-good .stat-name, .venue-casino .he-stat.flash-bad .stat-name,
-.venue-casino .he-stat.flash-good .stat-value, .venue-casino .he-stat.flash-bad .stat-value,
-.venue-casino .he-stat.flash-good .he-state, .venue-casino .he-stat.flash-bad .he-state { color: #1F2D3B; }
-.venue-casino .he-stat.flash-good .he-low, .venue-casino .he-stat.flash-bad .he-low { color: #7A0F1C; }
+/* ---------- ana ekranın rengi: üç mekânda aynı çuha, mekâna göre yalnız ince kenar (--edge) değişir (#816) ---------- */
+.he-topbar { background-color: var(--baize); border-color: var(--edge); border-bottom-width: var(--line-thick); border-bottom-color: var(--baize-deep); }
+.he-stat { border-color: var(--baize-line); }
+.he-stat .stat-name, .he-gauge-ico, .he-stat .he-state { color: var(--ivory-soft); }
+.he-stat .stat-value { color: var(--ivory); }
+.he-stat .he-low { color: var(--alarm); }
+.he-topbar .meter.he-zoned, .he-topbar .he-trust-seg { background-color: var(--baize-deep); }
+.he-topbar .he-tick { background-color: var(--ivory); opacity: 0.9; }
+.btn.he-menu { background-color: var(--baize); border-color: var(--edge); border-bottom-color: var(--baize-deep); color: var(--ivory); }
+.btn.he-menu:hover { background-color: var(--baize-light); border-color: var(--ivory-soft); color: var(--ivory); }
+.btn.he-map-btn { background-color: var(--oxblood); border-color: var(--edge); border-bottom-color: var(--oxblood-deep); color: var(--ivory); }
+.btn.he-map-btn:hover { background-color: var(--oxblood-light); border-color: var(--ivory-soft); color: var(--ivory); }
+.he-badge { background-color: var(--oxblood); color: var(--ivory); }
+.he-badge.warn { background-color: #A82330; color: #FFFFFF; }
+.he-badge.good { background-color: #1E6E42; color: #FFFFFF; }
+/* parlayan gösterge açık renge döner, yazısı koyulaşır */
+.he-stat.flash-good .stat-name, .he-stat.flash-bad .stat-name,
+.he-stat.flash-good .stat-value, .he-stat.flash-bad .stat-value,
+.he-stat.flash-good .he-state, .he-stat.flash-bad .he-state { color: var(--ink); }
+.he-stat.flash-good .he-low, .he-stat.flash-bad .he-low { color: var(--ink-alarm); }
 
 .scrim.he-dim { background-color: rgba(10, 16, 24, 0.72); }
 .he-window { min-width: 640px; max-width: 1200px; max-height: 90%; padding: 20px 24px; }

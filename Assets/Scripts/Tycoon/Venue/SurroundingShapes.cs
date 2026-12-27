@@ -17,6 +17,11 @@ namespace Casino.Tycoon
         public readonly MeshKit[] tall = { new(), new(), new(), new() };
         /// Gece yanan gerçek ışıklar.
         public readonly List<Vector3> lamps = new();
+        /// Islak yol yansımaları için sokak lambalarının zemin noktaları.
+        public readonly List<Vector3> lampSpots = new();
+        /// İtibar basamağına (1-3) göre açılan ek ışıklı pencere katmanları (duvar, basamak-1).
+        public readonly MeshKit[,] windows = { { new(), new(), new() }, { new(), new(), new() }, { new(), new(), new() }, { new(), new(), new() } };
+        internal int darkPane;
 
         // ---------- hareketli parçalar (StreetLife, #560) ----------
         /// Arabaların geçtiği yol. turns: ön kenara gelince döner, gezinti yoluna çıkmaz. Limanda null: orada sokağı da arabayı da Street çizer.
@@ -74,6 +79,7 @@ namespace Casino.Tycoon
             float road = s.left + RoomView.T - 1.95f - 1.5f, near = road + 1.82f, far = road - 1.82f; // Street.RoadX ile aynı yer
             float edge = s.front - 1.6f, quay = far - 2.6f;
             float east = s.right + 15, basin = s.back + 13.4f, shore = near + 1.5f, sea = Mathf.Max(HarborRoadMinEnd, basin + 6), end = sea; // basin: arkadaki ikinci rıhtımın kenarı
+            foreach (float z in new[] { -7.2f, 7.2f }) if (z >= edge + HarborRoadLip + .5f && z <= end - .5f) s.lampSpots.Add(V(road + .9f, RoadTop, z));
             var g = s.ground;
             Water(s, -.62f, Pal.FeltBlue);
             Plate(g, near, east, edge, basin, Pave, Pal.PlasterDark);
@@ -141,7 +147,7 @@ namespace Casino.Tycoon
             for (int i = 0; i < m; i++)
             {
                 float w = shops / m; var at = V(x0 + 2.2f, Pave, s.back - 6.6f - (i + .5f) * w);
-                b.Push(at, 90); House(b, Vector3.zero, w - .06f, 4.4f, 1, walls[i % 3], cloth[i % 3], dice); b.Pop();
+                b.Push(at, 90); House(s, 1, b, Vector3.zero, w - .06f, 4.4f, 1, walls[i % 3], cloth[i % 3], dice); b.Pop();
                 Cargo(s, at, 90, w, 20 + i);
             }
 
@@ -153,7 +159,7 @@ namespace Casino.Tycoon
         /// Depo ve altındaki yük.
         static void Depot(Site s, int wall, Vector3 at, float yaw, float w, float h, Pal p, int seed)
         {
-            Warehouse(s.tall[wall], at, yaw, w, 5, h, p);
+            Warehouse(s, wall, s.tall[wall], at, yaw, w, 5, h, p);
             Cargo(s, at, yaw, w, seed);
         }
 
@@ -358,7 +364,7 @@ namespace Casino.Tycoon
             for (float x = 0; x < length;)
             {
                 float w = 3.4f + (float)dice.NextDouble() * 1.4f;
-                House(k, V(x + w / 2, 0, 2.2f), w - .06f, 4.4f, 2 + dice.Next(2), walls[dice.Next(walls.Length)], cloth[dice.Next(cloth.Length)], dice);
+                House(s, wall, k, V(x + w / 2, 0, 2.2f), w - .06f, 4.4f, 2 + dice.Next(2), walls[dice.Next(walls.Length)], cloth[dice.Next(cloth.Length)], dice);
                 x += w;
                 if (x < length) { seams.Add(x); s.buildingSeams.Add((wall, SeamAt(at, yaw, x))); }
             }
@@ -409,15 +415,15 @@ namespace Casino.Tycoon
             }
         }
 
-        static void House(MeshKit k, Vector3 at, float w, float d, int floors, Pal wall, Pal cloth, System.Random dice)
+        static void House(Site s, int wall, MeshKit k, Vector3 at, float w, float d, int floors, Pal wallPal, Pal cloth, System.Random dice)
         {
             const float shop = 2.7f, floor = 2.1f; float h = shop + floors * floor - .3f, z = -d / 2;
             k.Push(at);
-            k.Box(V(0, h / 2, 0), V(w, h, d), wall, .03f);
+            k.Box(V(0, h / 2, 0), V(w, h, d), wallPal, .03f);
             k.Box(V(0, h + .05f, 0), V(w + .16f, .16f, d + .16f), Pal.Cream, .03f);
             k.Box(V(0, shop - .12f, z - .03f), V(w, .12f, .1f), Pal.Cream, .02f);
             // vitrin, kapı ve tente
-            Pane(k, V(-.45f, 1.15f, z - .03f), w - 1.7f, 1.5f, dice.Next(4) > 0);
+            Pane(s, wall, k, V(-.45f, 1.15f, z - .03f), w - 1.7f, 1.5f, dice.Next(4) > 0);
             k.Box(V(w / 2 - .62f, 1.05f, z - .03f), V(.8f, 2.1f, .06f), Pal.WoodDark, .02f);
             Awning(k, V(0, shop - .25f, z), w - .3f, 1, cloth);
             int n = Mathf.Max(2, Mathf.RoundToInt(w / 1.35f));
@@ -426,7 +432,7 @@ namespace Casino.Tycoon
                 {
                     float x = (i + .5f - n / 2f) * w / n, y = shop + .95f + f * floor;
                     k.Box(V(x, y, z - .01f), V(.78f, 1.22f, .05f), Pal.Cream, .015f);
-                    Pane(k, V(x, y, z - .04f), .6f, 1.04f, dice.Next(3) == 0);
+                    Pane(s, wall, k, V(x, y, z - .04f), .6f, 1.04f, dice.Next(3) == 0);
                     k.Box(V(x, y - .66f, z - .07f), V(.88f, .07f, .16f), Pal.Cream, .02f);
                 }
             if (dice.Next(2) == 0) k.Box(V(-w * .25f, h + .5f, .6f), V(.5f, .9f, .5f), Pal.BrickDark, .02f);
@@ -434,13 +440,29 @@ namespace Casino.Tycoon
             k.Pop();
         }
 
-        /// Cam: gece yanan ya da karanlık.
-        static void Pane(MeshKit k, Vector3 c, float w, float h, bool lit, float bevel = .01f)
+        /// Cam: gece yanan ya da karanlık. Karanlık camlar itibar basamağı arttıkça sırayla yanar.
+        static void Pane(Site s, int wall, MeshKit k, Vector3 c, float w, float h, bool lit, float bevel = .01f)
         {
             var old = k.S;
             if (lit) k.S = Sub.Glow;
             k.Box(c, V(w, h, .04f), lit ? Pal.GlowWarm : Pal.FeltBlue, bevel);
             k.S = old;
+            if (lit) return;
+            int from = s.darkPane++ % 3;
+            var uv = Palette.UV(Pal.GlowWarm);
+            float hw = w * .5f, hh = h * .5f, z = c.z - .022f;
+            var pts = new List<Vector3> { V(c.x - hw, c.y - hh, z), V(c.x - hw, c.y + hh, z), V(c.x + hw, c.y + hh, z), V(c.x + hw, c.y - hh, z) };
+            var uvs = new List<Vector2> { uv, uv, uv, uv };
+            var tris = new List<int> { 0, 1, 2, 0, 2, 3 };
+            for (int t = from; t < 3; t++)
+            {
+                var g = s.windows[wall, t];
+                var prev = g.S; g.S = Sub.Glow;
+                g.Push(k.M);
+                g.Raw(pts, uvs, tris, Vector3.back);
+                g.Pop();
+                g.S = prev;
+            }
         }
 
         /// Çizgili tente: duvardan (-z'ye) aşağı iner.
@@ -542,14 +564,14 @@ namespace Casino.Tycoon
             s.gulls.Add((V(s.left + 2, 5, sea - 5), 4)); s.gulls.Add((V(s.right + 6, 6, sea - 8), 4.6f));
 
             // arkada otel, yanında kanadı
-            Hotel(s.tall[0], V((s.left + s.right) / 2, Pave, s.back + 5), 0, s.right - s.left + 4, 4, true);
+            Hotel(s, 0, s.tall[0], V((s.left + s.right) / 2, Pave, s.back + 5), 0, s.right - s.left + 4, 4, true);
             for (int b = 0; b < 2; b++) // çatıdaki yazının altı ve üstü
             {
                 var bulbs = s.signs[0, b]; bulbs.S = Sub.Glow;
                 for (int i = b; i < 16; i += 2) foreach (float y in new[] { .45f, 2.1f }) bulbs.Ellipsoid(V((s.left + s.right) / 2 - 3.6f + i * .48f, Pave + 4 * 2.3f + .5f + y, s.back + 5.4f), Vector3.one * .1f, Pal.GlowWarm, 8, 6);
             }
             for (int i = 0; i < 5; i++) Palm(s.tall[0], V(s.left + 2 + i * 6, Pave, s.back + 4), 3.8f, i * 41);
-            Hotel(s.tall[1], V(s.right + 6, Pave, s.Mid + 3), 90, s.back - s.front - 4, 3, false);
+            Hotel(s, 1, s.tall[1], V(s.right + 6, Pave, s.Mid + 3), 90, s.back - s.front - 4, 3, false);
             for (int i = 0; i < 4; i++) Palm(s.tall[1], V(s.right + 5, Pave, s.front + 1 + i * 5), 3.8f, i * 53);
             Lots(s, 5, 6, 6, deck + .2f, true);
         }
@@ -578,7 +600,7 @@ namespace Casino.Tycoon
         }
 
         /// at: ön yüzünün ortası. Yüzü -z'ye bakar.
-        static void Hotel(MeshKit k, Vector3 at, float yaw, float w, int floors, bool sign)
+        static void Hotel(Site s, int wall, MeshKit k, Vector3 at, float yaw, float w, int floors, bool sign)
         {
             const float floor = 2.3f, d = 6; float h = floors * floor + .5f;
             k.Push(at, yaw);
@@ -597,7 +619,7 @@ namespace Casino.Tycoon
                     k.Box(V(x, y + 1, -.025f), V(1.24f, 1.74f, .09f), Pal.Cream, 0);
                     k.Box(V(x, y + 1.88f, -.06f), V(1.34f, .09f, .12f), Pal.Cream, 0);
                     k.Box(V(x, y + .12f, -.065f), V(1.32f, .08f, .13f), Pal.BeigeDark, 0);
-                    Pane(k, V(x, y + 1, -.055f), 1, 1.5f, (i * 7 + f * 5) % 3 != 0, 0);
+                    Pane(s, wall, k, V(x, y + 1, -.055f), 1, 1.5f, (i * 7 + f * 5) % 3 != 0, 0);
                     // ince pencere kayıtları ve iç perdeler
                     k.Box(V(x, y + 1, -.08f), V(.038f, 1.5f, .025f), Pal.WoodWhite, 0);
                     k.Box(V(x, y + 1.32f, -.08f), V(1f, .038f, .025f), Pal.WoodWhite, 0);
@@ -873,7 +895,7 @@ namespace Casino.Tycoon
         }
 
         /// Dalganın sırtı: ortası kalın, uçları incelip geriye kıvrılan ince şerit.
-        static void Crest(MeshKit k, Vector3 at, float l, float thick, Pal p)
+        internal static void Crest(MeshKit k, Vector3 at, float l, float thick, Pal p)
         {
             const int n = 6;
             var pts = new List<Vector3>(); var uvs = new List<Vector2>(); var tris = new List<int>();
@@ -897,7 +919,12 @@ namespace Casino.Tycoon
             var old = k.S; k.S = Sub.Glow;
             k.Box(V(x + side * .62f, h + .05f, at.z), V(.22f, .03f, .12f), Pal.GlowWarm, .008f);
             k.S = old;
-            if (light) s.lamps.Add(V(x + side * .62f, h - .4f, at.z));
+            float hx = x + side * .62f;
+            if (light) s.lamps.Add(V(hx, h - .4f, at.z));
+            if (s.road != null && Mathf.Abs(hx - s.road.x) <= s.road.wide * .5f + .35f)
+                s.lampSpots.Add(V(s.road.x + Mathf.Sign(hx - s.road.x) * s.road.wide * .3f, RoadTop, at.z));
+            else
+                s.lampSpots.Add(V(hx, at.y, at.z));
         }
 
         static void Pier(MeshKit k, float x, float z, float yaw, float length)
@@ -962,7 +989,7 @@ namespace Casino.Tycoon
             k.Tube(pts, .045f, Pal.BeigeDark, 6);
         }
 
-        static void Warehouse(MeshKit k, Vector3 at, float yaw, float w, float d, float h, Pal wall)
+        static void Warehouse(Site s, int wallIdx, MeshKit k, Vector3 at, float yaw, float w, float d, float h, Pal wall)
         {
             float rise = w * .24f, z = -d / 2;
             k.Push(at, yaw);
@@ -976,7 +1003,7 @@ namespace Casino.Tycoon
             }
             k.Box(V(0, 1.2f, z - .03f), V(2.3f, 2.4f, .08f), Pal.WoodDark, .02f);
             foreach (float x in new[] { -.55f, .55f }) k.Box(V(x, 1.2f, z - .07f), V(1, 2.2f, .05f), Pal.GreenDark, .015f);
-            foreach (float x in new[] { -w * .34f, w * .34f }) Pane(k, V(x, 2, z - .02f), .9f, .7f, x < 0);
+            foreach (float x in new[] { -w * .34f, w * .34f }) Pane(s, wallIdx, k, V(x, 2, z - .02f), .9f, .7f, x < 0);
             k.Pop();
         }
         /// Çatının üçgen yüzü.
