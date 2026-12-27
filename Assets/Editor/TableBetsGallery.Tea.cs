@@ -26,5 +26,44 @@ namespace Casino.EditorTools
                 PlayGallery.Shot("tea_" + name);
             }
         }
+
+        /// Çayın elden ele geçişi (#768): dört ayrı müşteriye servis, iki yandan kare kare. Resimler Builds/tea/*.png.
+        [MenuItem("Casino/Çay Servisi")]
+        public static void TeaServed() => PlayGallery.Run("CAYSERVIS", TeaHandover);
+
+        static IEnumerator TeaHandover()
+        {
+            GameRunner.I.StartNew(); yield return 5; G.MoveIn(VenueDefs.Of(1).Make(), 1500); yield return 2;
+            IntroStage.I.End(); G.Find<FirstNight>().Again(false); G.Find<Renovation>().DoAll(); BuildController.I.Select(null); yield return 20;
+            Root.style.display = UnityEngine.UIElements.DisplayStyle.None; System.IO.Directory.CreateDirectory("Builds/tea");
+            var tea = World.I.items.Values.First(p => p.data.type == "tea").transform; var service = G.Find<Casino.Tycoon.TeaService>(); int n = 0;
+            foreach (var who in new[] { "local_huseyin", "guest_ece", "regular", "tourist_lale" })
+            {
+                foreach (var gone in Crowd.I.all.Where(a => a.role == Role.Guest).ToArray()) Crowd.I.Gone(gone);
+                var l = Look.For(Role.Guest); l.figure = who; var a = new GameObject("TeaGuest").AddComponent<Agent>(); a.transform.SetParent(Crowd.I.transform);
+                var at = tea.TransformPoint(new Vector3(.4f, 0, -1.6f)); a.Init(Role.Guest, new Vector2(at.x, at.z), true, l); a.brain = x => x.Halt(Act.Idle, 1); Crowd.I.all.Add(a); yield return 30;
+                service.ForceGuestVisit();
+                for (float end = Time.realtimeSinceStartup + 12; !service.GuestAtCounter && Time.realtimeSinceStartup < end;) yield return 1;
+                Check(service.GuestAtCounter, who + ": tezgâha gelmedi"); float from = Time.time;
+                for (int f = 0; f < 26 && service.GuestAtCounter; f++)
+                {
+                    while (Time.time < from + f * .18f) yield return 1;
+                    var look = tea.TransformPoint(new Vector3(Casino.Tycoon.TeaService.KeeperX(tea.GetComponent<PlacedItem>()), .95f, -.35f));
+                    TeaClose($"tea/{n}_side_{f:00}", look, tea.TransformVector(new Vector3(1.75f, .45f, -.75f)));
+                    if (f % 3 == 0) TeaClose($"tea/{n}_front_{f:00}", look, tea.TransformVector(new Vector3(-1.1f, .8f, -1.5f)));
+                }
+                n++;
+            }
+            Root.style.display = UnityEngine.UIElements.DisplayStyle.Flex;
+        }
+
+        static void TeaClose(string name, Vector3 look, Vector3 from)
+        {
+            const int w = 560, h = 460; var cam = new GameObject("TeaCamera").AddComponent<Camera>(); cam.CopyFrom(Camera.main);
+            cam.orthographic = false; cam.fieldOfView = 36; cam.nearClipPlane = .2f; cam.farClipPlane = 60; cam.rect = new Rect(0, 0, 1, 1); cam.transform.position = look + from; cam.transform.LookAt(look);
+            var rt = new RenderTexture(w, h, 24); cam.targetTexture = rt; cam.Render(); var old = RenderTexture.active; RenderTexture.active = rt;
+            var tex = new Texture2D(w, h, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, w, h), 0, 0); tex.Apply(); RenderTexture.active = old;
+            System.IO.File.WriteAllBytes($"Builds/{name}.png", tex.EncodeToPNG()); cam.targetTexture = null; Object.Destroy(cam.gameObject); Object.Destroy(rt); Object.Destroy(tex);
+        }
     }
 }
