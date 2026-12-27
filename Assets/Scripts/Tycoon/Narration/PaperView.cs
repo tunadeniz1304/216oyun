@@ -95,6 +95,12 @@ namespace Casino.Tycoon
             photo.style.backgroundImage = PressPhoto.Shown;
             TycoonHud.Box("np-dots", photo); // baskı noktaları
             sheet.Add(Hud.Text(page.text, "np-text"));
+            if (press.Tonight is { } tonight)
+            {
+                var corner = TycoonHud.Box("np-tonight", sheet);
+                corner.Add(Hud.Text("TONIGHT", "np-tonight-name"));
+                corner.Add(Hud.Text(tonight.text, "np-tonight-text"));
+            }
             sheet.Add(Hud.Btn(null, "Continue", Close, null, "np-next"));
             sheet.schedule.Execute(() => sheet.AddToClassList("show")).StartingIn(30);
             Sfx.Play("paper");
