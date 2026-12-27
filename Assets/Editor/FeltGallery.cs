@@ -46,8 +46,8 @@ namespace Casino.EditorTools
                     BuildController.I.Select(null); BuildController.I.Select(World.I.items[d.id]); yield return 70;
                     Click(Root.Query(className: "edge-rule").ToList()[rule]); yield return 20;
                     var box = Root.Q(className: "edge"); var said = box.Query<Label>(className: "edge-say").ToList();
-                    Check(said.Any(l => l.text == want), $"{name}: '{string.Join(" | ", said.Select(l => l.text))}'");
-                    Check(said.Any(l => l.text.StartsWith("Guests who like this: ")), name + ": sevenler satırı yok");
+                    Check(said.Any(l => ItemCard.Full(l) == want), $"{name}: '{string.Join(" | ", said.Select(l => l.text))}'");
+                    Check(said.Any(l => ItemCard.Full(l).StartsWith("Guests who like this: ")), name + ": sevenler satırı yok");
                     var side = Root.Q(className: "side").worldBound; Debug.Log($"HISSEDILEN OLCU {name}: panel {side.yMin:0}-{side.yMax:0} / ekran {Root.worldBound.yMax:0}"); Check(side.yMax <= Root.worldBound.yMax, name + ": panel taşıyor");
                     foreach (var l in said) { var need = l.MeasureTextSize(l.text, l.contentRect.width + 1, VisualElement.MeasureMode.AtMost, 0, VisualElement.MeasureMode.Undefined); Check(l.worldBound.xMax <= side.xMax && need.y <= l.contentRect.height + 1, $"{name}: '{l.text}' kesiliyor"); }
                     Shot(name);
