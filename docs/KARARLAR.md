@@ -254,3 +254,8 @@ Sayılar öneridir, oynadıkça değişebilir.
 - **Neden:** Çay ocağı ilk mekânda bedava gelir. Ocakçıya maaş koymak en küçük salonun gece kârını düşürür, kayda da yeni bir rol ister.
 - **Başka yol:** Garson gibi maaşlı bir rol yapmak. Ekip bunu isterse ayrı bir iş açılır, maaşı denge botuyla ölçülür.
 - **Durum etiketi:** Gece açıkken herkesin yanında Active, Busy ya da Idle yazar. Gündüz yazmaz.
+
+## Nehir gemisi (#826)
+- Gemi yalnız modeldir: oyuna bağlı değildir, para, itibar ve kayıt değişmez. F1 > River boat > "Look at the boat" ile bakılır.
+- Salon hazır döşelidir: 2 rulet, 1 blackjack, 6 slot, bar, sahne. Düzeni `RiverBoat.Hall()` verir, gemi gecesi (#838) bunu kullanır.
+- Kod kendi dosyalarındadır: `RiverBoat.cs` ve `RiverBoatShapes.cs`. `ClubShell`, `VenueKit` ve `MeshKit` değişmedi.
