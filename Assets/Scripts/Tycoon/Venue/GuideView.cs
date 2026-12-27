@@ -372,8 +372,34 @@ namespace Casino.Tycoon
         public enum Side { Up, Right, Left, Down }
         const float ArrowLong = 62, ArrowShort = 34, ArrowWide = 56, Edge = 14, Gap = 5;
 
+        string revealed;
+        /// Pencerede listenin altında kalan yeri görünür kılar. Bir kere: sonra oyuncu istediği yere kaydırır.
+        void Reveal()
+        {
+            if (Listed(cue.at) is not { } list) return;
+            string key = $"{cue.text}|{list.contentViewport.layout.height:0}|{list.contentContainer.layout.height:0}";
+            if (key == revealed) return;
+            revealed = key;
+            if (Clear(cue.at, list)) return;
+            // kart sığıyorsa bütünü görünsün: oyuncu neyi aldığını okur
+            var card = cue.at;
+            while (card.parent != null && !card.ClassListContains("rooms-card") && card.parent != list.contentContainer) card = card.parent;
+            list.ScrollTo(card.worldBound.height <= list.contentViewport.worldBound.height ? card : cue.at);
+        }
+
+        /// Pencerenin içinde kaydırılan listedeyse o liste.
+        ScrollView Listed(VisualElement e) => Seen(e)?.GetFirstAncestorOfType<ScrollView>() is { } list && root.Q("window") is { } window && window.Contains(list) ? list : null;
+
+        /// Gösterilen yer listenin görünen kısmında mı? Yarısından azı görünüyorsa ok oraya bakmaz.
+        static bool Clear(VisualElement e, ScrollView list, float part = .99f)
+        {
+            Rect a = e.worldBound, b = list.contentViewport.worldBound;
+            return Mathf.Min(a.yMax, b.yMax) - Mathf.Max(a.yMin, b.yMin) >= Mathf.Min(a.height, b.height) * part;
+        }
+
         void Point()
         {
+            Reveal();
             bool seen = TargetRect(out var target);
             var size = say.layout.size;
             bool fresh = lastText != cue.text;
@@ -447,7 +473,7 @@ namespace Casino.Tycoon
             r = default;
             if (cue.at != null)
             {
-                if (Seen(cue.at) == null) return false;
+                if (Seen(cue.at) == null || Listed(cue.at) is { } list && !Clear(cue.at, list, .5f)) return false;
                 r = layer.WorldToLocal(cue.at.worldBound);
                 if (Seen(cue.also) != null)
                 {
