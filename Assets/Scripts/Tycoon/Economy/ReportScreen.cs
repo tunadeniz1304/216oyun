@@ -91,7 +91,7 @@ namespace Casino.Tycoon
         }
 
         /// Olay adı → numarası.
-        static readonly Dictionary<string, string> titles = EventTexts.All.ToDictionary(t => t.title, t => t.id);
+        static readonly Dictionary<string, string> titles = new(EventTexts.All.ToDictionary(t => t.title, t => t.id)) { ["Hasan Amca"] = "6.1" }; // 6.1'in parası kart başlığıyla değil kişinin adıyla yazılır (#741)
         static bool IsIncome(string why) => why is "Drinks" or StarNight.Tickets || HouseEdge.Games.Any(g => g.name == why);
 
         /// Gündüz satırlarından hangisi? Aynı adlı eşyanın alışı ve satışı defterde tek satırdır, neti nereye düşerse oraya yazılır.

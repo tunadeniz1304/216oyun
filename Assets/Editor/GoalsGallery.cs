@@ -241,7 +241,7 @@ namespace Casino.EditorTools
             G.Core.night = night;
             (late.Data.galas, late.Data.galaHalf) = (0, false);
             foreach (var d in dealers) Staff.Fire(d);
-            foreach (var t in tables) { BuildController.I.Select(t); BuildController.I.Delete(); }
+            foreach (var t in tables) { BuildController.I.Select(t); BuildController.I.Delete(); BuildController.I.Delete(); } // ikinci basış satar
             G.Set(Stat.Cash, 90000, "Test");
             Check(G.Find<Debt>().Borrow(Lender.Bank, G.Find<Debt>().Offers(Lender.Bank)[0]), "borç alınamadı");
             G.Find<LateGoals>().ForceStep();
@@ -262,7 +262,7 @@ namespace Casino.EditorTools
             PlayGallery.Shot("goals_12_rooms_window");
             Check(TycoonHud.I.WindowOpen && Goals.IsDone(Goals.EveryRoom) && !Shown(Card), "Rooms açıkken kart görünüyor ya da oda hedefi bitmedi");
             Click(MenuButton("Rooms"));
-            for (var e = Party("Open all rooms that fit"); e.MoveNext();) yield return e.Current;
+            for (var e = Party("Open all rooms and the hotel front"); e.MoveNext();) yield return e.Current;
             Look("12_rooms");
             for (int i = 0; i < 7; i++) Goals.FirstTonight(true);
             for (var e = Party("Stay first for 7 nights"); e.MoveNext();) yield return e.Current;

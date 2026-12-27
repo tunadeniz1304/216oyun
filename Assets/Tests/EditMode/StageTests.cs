@@ -105,8 +105,8 @@ namespace Casino.Tests
             Open();
             float appeal = g.Value(Mod.Appeal), demand = g.Value(Mod.Demand);
             var w = staff.Hire(Role.Singer, 0);
-            Assert.AreEqual(appeal + ShowNumbers.Appeal(w.skill), g.Value(Mod.Appeal), .001f);
-            Assert.AreEqual(demand * ShowNumbers.Demand(w.skill), g.Value(Mod.Demand), .001f);
+            Assert.AreEqual(appeal + ShowNumbers.Appeal(w.skill) * Staff.Pace(w), g.Value(Mod.Appeal), .001f);
+            Assert.AreEqual(demand * (1 + (ShowNumbers.Demand(w.skill) - 1) * Staff.Pace(w)), g.Value(Mod.Demand), .001f);
             Assert.AreEqual(15, ShowNumbers.Appeal(4), "BALANCE bölüm 6");
         }
 

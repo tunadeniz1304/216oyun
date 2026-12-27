@@ -115,7 +115,7 @@ namespace Casino.Tests
             float before = wear.Chance(d);
             Assert.IsNull(wear.SetFund(1)); Assert.AreEqual(before * .6f, wear.Chance(d), 1e-4f);
             wear.SetFund(2); Assert.AreEqual(before * .3f, wear.Chance(d), 1e-4f);
-            var w = staff.ForceHire(Role.Technician); w.skill = 3; Assert.AreEqual(before * .3f * .64f, wear.Chance(d), 1e-4f);
+            var w = staff.ForceHire(Role.Technician); w.loyalty = 3; w.skill = 3; Assert.AreEqual(before * .3f * .64f, wear.Chance(d), 1e-4f);
             w.skill = 5; Assert.AreEqual(before * .3f * .4f, wear.Chance(d), 1e-4f, "usta daha çok azaltır");
             parts.GiveParts(); Assert.AreEqual(before * .3f * .4f * .5f, wear.Chance(d), 1e-4f, "3.5'in yedek parçası");
             CollectionAssert.AreEquivalent(new[] { "Maintenance fund", "Technician", "Spare parts" }, g.Explain(Mod.Breakdown).Select(l => l.why));

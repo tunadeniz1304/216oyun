@@ -25,22 +25,31 @@ namespace Casino.Tycoon
             ("3.1", "ask"), ("3.2", "drawer"), ("3.3", "psst"), ("3.4", "scuffle"), ("3.5", "toolbox"),
             ("6.4", "coins"), ("6.6", "pen"), ("8.6", "patrol"),
             ("9.3", "page"), ("9.6", "hotelbell"), ("10.1", "tear"),
+            // rakip telefonları: zil çalar, ardından her olayın kendi ipucu sesi duyulur
+            ("8.1", "coins"), ("8.2", "psst"), ("8.3", "shady"), ("8.4", "chips"), ("8.5", "tea"), ("8.7", "shutter"),
         };
+
+        static string Listed(string id) { int i = Array.FindIndex(all, x => x.id == id); return i < 0 ? null : all[i].sound; }
 
         /// null: olay kendi sesini çalıyor (5.4 baskının sireni).
         public static string Of(GameEvent e)
         {
             if (e.Id == "5.4") return null;
             if (e is CardEvent { Phone: true }) return "ring";
-            int i = Array.FindIndex(all, x => x.id == e.Id);
-            return i < 0 ? Usual : all[i].sound;
+            return Listed(e.Id) ?? Usual;
         }
+
+        /// Olayın kendi konusuyla eşlenen ses: telefonlu rakip kartlarında zilden ayrı duyulur.
+        public static string Cue(GameEvent e) => e == null || e.Id == "5.4" ? null : Listed(e.Id) ?? Of(e);
 
         internal static void Play(GameEvent e)
         {
             if (Of(e) is not { } sound) return;
-            Sfx.Duck(1.5f);
+            string cue = Cue(e);
+            bool extra = cue != null && cue != sound;
+            Sfx.Duck(extra ? 2.2f : 1.5f);
             Sfx.Play(sound);
+            if (extra) Sfx.After(cue, 1.15f);
         }
     }
 }

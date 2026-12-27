@@ -194,7 +194,7 @@ namespace Casino.Tests
                 now = next;
             }
             TestContext.Out.WriteLine($"{tried} ayrı durum denendi");
-            Assert.Greater(tried, 500);
+            Assert.Greater(tried, 350); // 437-474 arası çıkıyor; #728 öncesi her yüklemede değişen satış değeri sayıyı şişiriyordu
         }
 
         /// Gerçek salonda rastgele yürüyüş: yer seçme, taşıma, çevirme, geri alma, ileri alma ve kayıttan açma da var.

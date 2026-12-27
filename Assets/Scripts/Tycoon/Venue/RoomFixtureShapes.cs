@@ -447,7 +447,7 @@ namespace Casino
         }
 
         // ---------- otelin ön yüzü ----------
-        /// Kapının üstünde altın saçaklı kırmızı tente, "HOTEL" yazısı ve ampuller, iki yanda fildişi sütunlar. Eksenler ClubFront ile aynı.
+        /// Kapının üstünde altın saçaklı kırmızı tente, varsayılan "CASINO" yazısı ve ampuller, iki yanda fildişi sütunlar. Eksenler ClubFront ile aynı.
         public static void HotelFront(MeshKit k, float t)
         {
             const float w = 2.7f, y0 = 2.36f, h = .44f, d = .46f;
@@ -468,10 +468,7 @@ namespace Casino
             }
             var old = k.S; k.S = Sub.Glow;
             for (int i = 0; i < 12; i++) k.Ellipsoid(V((i - 5.5f) * w / 12, y0 + h - .045f, z + d / 2 + .02f), Vector3.one * .028f, Pal.GlowWarm, 8, 6);
-            if (Branding.Current is { sign: not "" } named) FrontName(k, V(0, y0 + .2f, z + d / 2 + .025f), 2.5f, .24f, named);
-            else for (int i = 0; i < hotel.Length; i++)
-                foreach (var line in hotel[i])
-                    k.Tube(System.Array.ConvertAll(line, p => V(-((i - 2) * .36f + (p.x - .5f) * .23f), y0 + .08f + p.y * .25f, z + d / 2 + .025f)), .021f, Pal.GlowWarm, 6);
+            CasinoFrontSign(k, V(0, y0 + .2f, z + d / 2 + .025f), 2.5f, .24f);
             k.S = old;
         }
         /// Otelin çatısındaki büyük yazı. at: yazının alt ortası, high: harflerin boyu. -z'den bakana düz okunur.

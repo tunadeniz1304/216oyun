@@ -17,7 +17,7 @@ namespace Casino.Tycoon
 
         class Ride { public Transform t; public readonly List<Transform> wheels = new(); public float s, v, wait; public int lane; public bool dropped; public EngineSound sound; }
         class Gull { public Transform t, left, right; public Vector3 at; public float r, turn, beat; }
-        class Walker { public PersonBody body; public Vector2 a, b; public float s, speed, size; }
+        class Walker { public PersonBody body; public Look look; public Random.State seed; public Vector2 a, b; public float s, speed, size; }
 
         Site site;
         Material paint, glow, people;
@@ -30,7 +30,7 @@ namespace Casino.Tycoon
         Transform foam, glints;
         Material shine;
         float next = 3, clock, dusk;
-        int lane;
+        int lane, spawned;
 
         public int Cars => rides.Count;
         public int Boats => boats.Count;
@@ -39,7 +39,7 @@ namespace Casino.Tycoon
         public IEnumerable<Vector3> Places()
         {
             foreach (var r in rides) yield return r.t.position;
-            foreach (var w in walkers) yield return w.body.transform.position;
+            foreach (var w in walkers) if (w.body) yield return w.body.transform.position;
             foreach (var w in waves) yield return w.position;
             foreach (var g in gulls) yield return g.t.position;
         }
@@ -63,9 +63,15 @@ namespace Casino.Tycoon
             for (int i = 0; i < Walkers; i++) l.AddWalker(i);
             if (site.road != null) l.AddCar(.42f);
             Random.state = dice;
+            if (!Application.isPlaying) while (l.spawned < Walkers) l.SpawnWalker();
             return l;
         }
-        void OnDestroy() { foreach (var m in new[] { bulbs[0], bulbs[1], shine, people }) if (m) Kill(m); }
+        void OnDestroy()
+        {
+            for (int i = spawned; i < walkers.Count; i++)
+                if (walkers[i].look.figure != null) PersonCast.Leave(walkers[i].look.figure);
+            foreach (var m in new[] { bulbs[0], bulbs[1], shine, people }) if (m) Kill(m);
+        }
         static void Kill(UnityEngine.Object o) { if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
 
         Transform Put(string name, MeshKit kit, Transform parent, Material mat, Material light)
@@ -158,13 +164,25 @@ namespace Casino.Tycoon
             var (a, b) = site.walks[i % site.walks.Count];
             if (Random.value < .5f) (a, b) = (b, a);
             var off = new Vector2(-(b - a).normalized.y, (b - a).normalized.x) * Random.Range(-.3f, .3f);
-            var body = new GameObject("Walker").AddComponent<PersonBody>();
-            body.transform.SetParent(transform, false);
-            body.Init(Look.For(Role.Guest));
-            foreach (var r in body.GetComponentsInChildren<Renderer>(true)) Dress(r);
-            var w = new Walker { body = body, a = a + off, b = b + off, speed = Random.Range(.85f, 1.2f), size = Random.Range(.88f, 1.1f) * World.I.data.people.height };
+            var look = Look.For(Role.Guest);
+            if (PersonCast.On) look.figure = PersonCast.Join(look);
+            var seed = Random.state;
+            _ = Random.value; // PersonBody.Init'in duruş zarı
+            var w = new Walker { look = look, seed = seed, a = a + off, b = b + off, speed = Random.Range(.85f, 1.2f), size = Random.Range(.88f, 1.1f) * World.I.data.people.height };
             w.s = (i + Random.value) / Walkers * (b - a).magnitude;
             walkers.Add(w);
+        }
+
+        void SpawnWalker()
+        {
+            var w = walkers[spawned++];
+            var body = w.body = new GameObject("Walker").AddComponent<PersonBody>();
+            body.transform.SetParent(transform, false);
+            if (w.look.figure != null) PersonCast.Leave(w.look.figure); // Init yeniden sayar
+            var dice = Random.state;
+            try { Random.state = w.seed; body.Init(w.look); }
+            finally { Random.state = dice; }
+            foreach (var r in body.GetComponentsInChildren<Renderer>(true)) Dress(r);
             Walk(w, 0);
         }
 
@@ -172,6 +190,7 @@ namespace Casino.Tycoon
         {
             float all = (w.b - w.a).magnitude, step = w.speed * dt;
             if ((w.s += step) >= all) { (w.a, w.b, w.s) = (w.b, w.a, 0); } // yolun sonunda kaybolur, sonra geri gelir
+            if (!w.body) return;
             var p = Vector2.Lerp(w.a, w.b, w.s / all); var d = w.b - w.a;
             w.body.act = Act.Walk; w.body.walkSpeed = w.speed;
             if (dt > 0) w.body.Step(step, 0);
@@ -223,7 +242,11 @@ namespace Casino.Tycoon
         }
 
         // ---------- hepsi ----------
-        void Update() => Step(Sim.Dt);
+        void Update()
+        {
+            if (spawned < walkers.Count) SpawnWalker();
+            Step(Sim.Dt);
+        }
         /// Bir kare. Testler zamanı buradan ilerletir.
         public void Step(float dt)
         {
