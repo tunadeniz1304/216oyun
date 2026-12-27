@@ -109,7 +109,7 @@ namespace Casino
         /// Süreleri ilerletir. Oyun dururken çağrılmaz.
         public void Advance(float dt)
         {
-            glassLeft = Max(0, glassLeft - dt); passAt += dt; TurnTray(dt);
+            glassLeft = Max(0, glassLeft - dt); passAt += dt; TurnTray(dt); AdvanceTea(dt);
             if (gesture == Gesture.None) return;
             gestureAt += dt;
             if (gesture == Gesture.Part && gestureAt >= gestureFor) partLeft = partRight = null;

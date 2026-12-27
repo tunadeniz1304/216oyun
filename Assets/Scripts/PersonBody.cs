@@ -324,11 +324,13 @@ namespace Casino
 
         void Apply()
         {
+            var own = cur; if (TeaPosing) TeaPose(ref cur);
             if (figure != null) rig.localPosition = new Vector3(Staggering ? swayX : 0, FigureLift(cur), 0);
             hips.localPosition = new Vector3(0, .42f + cur.y, cur.z); hips.localEulerAngles = cur.hips; torso.localEulerAngles = cur.torso; head.localEulerAngles = cur.head; shL.localEulerAngles = cur.shL; shR.localEulerAngles = cur.shR; elL.localEulerAngles = cur.elL; elR.localEulerAngles = cur.elR; legL.localEulerAngles = cur.legL; legR.localEulerAngles = cur.legR; knL.localEulerAngles = cur.knL; knR.localEulerAngles = cur.knR;
             float headScale = World.I.data.people.head * (look.build == Build.None && GameMode.HouseEdge && look.role.IsStaff() && figure == null ? .87f : 1f);
             head.localScale = Vector3.one * headScale; UpdateFace(); PlaceItem(); PlaceGlass(); PlacePhone(); PlaceNotes(); if (figure != null) PlaceHands();
             if (Parting) OpenPalms();
+            cur = own; // çay pozu yumuşatmaya geri beslenmez
         }
 
         /// Yürüyüş fazı gerçek adım boyuna bağlıdır; ayaklar yerde kaymaz.
