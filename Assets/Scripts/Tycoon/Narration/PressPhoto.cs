@@ -19,6 +19,27 @@ namespace Casino.Tycoon
         /// Bu haber için kare var mı?
         public static bool Has(string story) => shots.TryGetValue(story, out var t) && t;
 
+        /// Bu haber için saklanan kare, yoksa null.
+        public static Texture2D Shot(string story) => Has(story) ? shots[story] : null;
+
+        /// Kareyi küçük JPG olarak base64 metne çevirir (duvardaki ilk gece fotoğrafı, ~20 KB altı).
+        public static string ToJpgBase64(Texture2D source, int width = 256, int quality = 75)
+        {
+            if (!source) return "";
+            int high = Mathf.RoundToInt(width * (source.height / (float)source.width));
+            var small = new Texture2D(width, high, TextureFormat.RGB24, false);
+            var rt = RenderTexture.GetTemporary(width, high, 0, RenderTextureFormat.ARGB32);
+            var old = RenderTexture.active;
+            Graphics.Blit(source, rt);
+            RenderTexture.active = rt;
+            small.ReadPixels(new Rect(0, 0, width, high), 0, 0);
+            RenderTexture.active = old;
+            RenderTexture.ReleaseTemporary(rt);
+            string text = System.Convert.ToBase64String(small.EncodeToJPG(quality));
+            if (Application.isPlaying) Object.Destroy(small); else Object.DestroyImmediate(small);
+            return text;
+        }
+
         /// O anı bu haber için saklar. Haberin eskisi varsa yerine geçer.
         public static void Take(string story, Vector3 at, float size)
         {

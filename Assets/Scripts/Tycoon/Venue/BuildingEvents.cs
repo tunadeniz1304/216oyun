@@ -215,6 +215,7 @@ namespace Casino.Tycoon
             e.spot = Rooms.Area(room).Value.center;
             if (World.I && Crowd.I && World.I.nav.Nearest(e.spot, 2.5f, out var free, Mathf.Max(1, World.I.nav.Region(Crowd.I.DoorInside)))) e.spot = free; // üstünde eşya olabilir
             Building.Flood(room);
+            G.Find<Memories>()?.Remember(Memories.BurstPipe);
             return true;
         }
 
