@@ -74,6 +74,16 @@ namespace Casino.Tycoon
         // 8.6 rakibe baskın
         public const float RaidReputation = -8, RaidGuests = .5f, CrowdDemand = 1.4f;
         public const int CrowdHeat = 10;
+
+        // ---------- patronun ziyareti (#833), öneri ----------
+        /// İlk ziyaret bu gece ya da bir sonraki. Sonra her VisitEvery gecede bir, VisitSpread kadar oynar: ara 8-10 gece.
+        public const int VisitFirst = 8, VisitEvery = 9, VisitSpread = 2;
+        /// Gecenin bu saniyeleri arasında gelir, VisitStay saniye oynar. Latest'e kadar boş yer yoksa o gece gelmez.
+        public const float VisitFrom = 8, VisitUntil = 30, VisitLatest = 45, VisitStay = 20;
+        /// Salonun keyfi en az buysa ve ödenmeyen kazanç yoksa gece iyi sayılır.
+        public const float VisitGoodMood = 60;
+        /// İyi gecede kuralımızı kopyalama şansı ve rakibin o gece müşteri payının çarpanı.
+        public const float CopyChance = .4f, CopyShare = 1.08f;
     }
 
     /// Tek rakibin kayıtlı hali.
@@ -183,6 +193,8 @@ namespace Casino.Tycoon
         // ---------- akış ----------
         public override void NewGame()
         {
+            ForgetVisit();
+            called = 0;
             ForgetCampaign();
             Data.list.Clear();
             foreach (var w in RivalInfo.Waiting)
@@ -200,10 +212,15 @@ namespace Casino.Tycoon
             Compare();
         }
 
-        public override void Loaded() => ForgetCampaign();
+        public override void Loaded()
+        {
+            ForgetVisit();
+            ForgetCampaign();
+        }
 
         public override void NightStart()
         {
+            PlanVisit();
             ForgetCampaign();
             // Kapılar açılınca bu gecenin kampanyası kullanılmış sayılır, taşınma iadesi kapanır.
             Data.campaignPaid = 0;
@@ -232,7 +249,7 @@ namespace Casino.Tycoon
             Data.ourGuests = G.Find<NightShift>()?.Sim?.Guests.Count ?? 0;
             var home = Home;
             float ours = home is { } h ? Pull(h, G.Get(Stat.Reputation), G.Value(Mod.Appeal)) : 0;
-            Trade(G.Dice("rivals"), ours);
+            Trade(G.Dice("rivals"), ours, EndVisit());
             Compare();
             if (Betting && G.Night >= Data.bet.last) Settle();
             G.Find<Goals>()?.FirstTonight(Standing == 1); // sıralamadan önce: birinci olunan gece sayılmaz
@@ -246,7 +263,7 @@ namespace Casino.Tycoon
         }
 
         /// Bir gecelik ticaret: pazar bölüşülür, rakip kazanır, yatırır, itibarı yer değiştirir.
-        void Trade(System.Random dice, float ours)
+        void Trade(System.Random dice, float ours, string copier = null)
         {
             var home = Home;
             foreach (var r in Data.list)
@@ -258,6 +275,7 @@ namespace Casino.Tycoon
                 float share = pull / (pull + near * ours + outside);
                 float noise = 1 + ((float)dice.NextDouble() * 2 - 1) * RivalNumbers.Noise;
                 if (Data.raidNight == G.Night && Data.raided == r.key) noise *= RivalNumbers.RaidGuests;
+                if (r.key == copier) noise *= RivalNumbers.CopyShare;
                 r.guests = Math.Max(1, Mathf.RoundToInt(pool * share * noise));
 
                 int income = Math.Max(0, r.guests * RivalNumbers.Spend[i] - RivalNumbers.Fixed[i]);
@@ -306,6 +324,89 @@ namespace Casino.Tycoon
             if (Data.cutNight != G.Night) return;
             m.Times(Mod.Demand, RivalNumbers.CutDemand, "Lower prices");
             m.Times(EdgeTimes, RivalNumbers.CutEdge, "Lower prices");
+        }
+
+        // ---------- patronun ziyareti (#833) ----------
+        // Patron hesaba müşteri olarak girmez: para, müşteri sayısı ve keyif değişmez. Salondaki bedenini Guests gösterir.
+        // Ziyaret geceleri tohumdan hesaplanır, kayda bir şey yazılmaz: o akşamdan sürülen gecede yine gelir. Gazete cümlesi Press kaydındadır.
+        /// Bu gece salona gelen patronun mahallesi; gelmediyse null. Sıradaki gece açılana kadar durur.
+        public District? Visitor { get; private set; }
+        /// Oturduğu masa ve kalkacağı saniye.
+        public int VisitTable { get; private set; }
+        public float VisitLeaves { get; private set; }
+        /// Kaçıncı saniyede gelecek? -1: gelmeyecek ya da geldi.
+        float due = -1;
+        /// F1'den çağrılan gece.
+        int called;
+
+        NightSim Tonight => G.Phase == Phase.Night ? G.Find<NightShift>()?.Sim : null;
+
+        /// Bu gece bir patron uğrar mı? Aynı tohum hep aynı geceleri verir.
+        public static bool VisitNight(int seed, int night)
+        {
+            int since = night - RivalNumbers.VisitFirst;
+            if (since < 0) return false;
+            int block = since / RivalNumbers.VisitEvery;
+            uint h = 2166136261;
+            foreach (char c in $"{seed}/boss/{block}") h = (h ^ c) * 16777619;
+            return since % RivalNumbers.VisitEvery == new System.Random((int)(h & 0x7fffffff)).Next(RivalNumbers.VisitSpread);
+        }
+
+        void ForgetVisit()
+        {
+            Visitor = null;
+            due = -1;
+        }
+
+        void PlanVisit()
+        {
+            ForgetVisit();
+            bool asked = called == G.Night;
+            if (!asked && !VisitNight(G.Core.seed, G.Night)) return;
+            if (Home is not { } h || Of(h) == null) return;
+            // o gece basılan rakibin patronu gelmez
+            if (!asked && Data.raidNight == G.Night && Data.raided == Of(h).key) return;
+            due = Mathf.Lerp(RivalNumbers.VisitFrom, RivalNumbers.VisitUntil, (float)G.Dice("boss").NextDouble());
+        }
+
+        public override void Tick(float dt)
+        {
+            if (due < 0 || Tonight is not { } sim || sim.Time < due) return;
+            if (sim.Time > RivalNumbers.VisitLatest) due = -1;
+            else if (!G.LightsOff && G.Find<SecretExit>()?.Running != true) Enter(sim);
+        }
+
+        /// Krupiyeli masalardan ve çarktan boş yeri olana oturur. Yer yoksa false.
+        bool Enter(NightSim sim)
+        {
+            if (Visitor != null || Home is not { } h) return false;
+            var free = sim.Plan.tables.FindAll(t => t.HasSeat && !t.vip && (HouseEdge.NeedsDealer(t.type) || t.type == "fortune"));
+            if (free.Count == 0) return false;
+            due = -1;
+            Visitor = h;
+            VisitTable = free[G.Dice("boss table").Next(free.Count)].id;
+            VisitLeaves = sim.Time + RivalNumbers.VisitStay;
+            G.Find<Guests>()?.BossIn(h);
+            return true;
+        }
+
+        /// Gazeteye cümlesini yollar. Kuralımızı kopyaladıysa o rakibin anahtarı döner.
+        string EndVisit()
+        {
+            due = -1;
+            if (Visitor is not { } d || G.Find<NightShift>()?.Sim is not { } sim) return null;
+            bool good = sim.Mood >= RivalNumbers.VisitGoodMood && sim.Unpaid == 0;
+            bool copied = good && G.Dice("boss copy").NextDouble() < RivalNumbers.CopyChance;
+            G.Find<Press>()?.Tell(NewsTexts.Visit(d, good, copied), Name(d));
+            return copied ? Of(d).key : null;
+        }
+
+        /// F1: patron bu gece gelsin. Gündüz sıraya girer, gece hemen girer. false: boş masa yok.
+        public bool CallBoss()
+        {
+            called = G.Night;
+            if (Tonight is not { } sim) return true;
+            return Visitor != null || Enter(sim);
         }
 
         // ---------- reklam (#548) ----------
@@ -437,6 +538,7 @@ namespace Casino.Tycoon
             }
             m.Button("Ranking now", Rank);
             m.Button("Adverts tonight, free", () => Data.campaignNight = G.Night);
+            m.Button("Rival boss tonight", () => { if (!CallBoss() && Hud.I) Hud.I.Toast("No free seat at a table"); });
         }
 
         static void Scale(RivalState r, float times)

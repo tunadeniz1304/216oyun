@@ -23,8 +23,12 @@ namespace Casino.Tycoon
 
         static readonly int Base = Shader.PropertyToID("_BaseColor"), Emission = Shader.PropertyToID("_EmissionColor");
 
+        /// İtibara göre çevre canlılık basamağı (0-3): 30, 55, 80 eşikleri.
+        public static int Step(float reputation) => reputation >= 80 ? 3 : reputation >= 55 ? 2 : reputation >= 30 ? 1 : 0;
+
         GameObject root;
         readonly GameObject[] tall = new GameObject[4];
+        readonly GameObject[,] windows = new GameObject[4, 3];
         readonly List<Light> lamps = new();
         readonly List<(Material mat, float share, float night)> faded = new();
         Material glow;
@@ -57,6 +61,7 @@ namespace Casino.Tycoon
             if (glow) Destroy(glow);
             faded.Clear();
             lamps.Clear();
+            System.Array.Clear(windows, 0, windows.Length);
             root = null;
             life = null;
             glow = null;
@@ -76,9 +81,22 @@ namespace Casino.Tycoon
             Spawn("Water", site.water, Faded(Sea, SeaByNight));
             Spawn("Props", site.props, props);
             var far = Faded(Tall);
-            for (int i = 0; i < 4; i++) tall[i] = site.tall[i].Empty ? null : Spawn("Tall" + i, site.tall[i], far);
+            for (int i = 0; i < 4; i++)
+            {
+                tall[i] = site.tall[i].Empty ? null : Spawn("Tall" + i, site.tall[i], far);
+                if (!tall[i]) continue;
+                for (int t = 0; t < 3; t++)
+                {
+                    if (site.windows[i, t].Empty) continue;
+                    var w = Mats.Spawn("Windows" + t, site.windows[i, t], tall[i].transform, default, false);
+                    w.GetComponent<MeshRenderer>().sharedMaterial = glow;
+                    w.SetActive(false);
+                    windows[i, t] = w;
+                }
+            }
             life = StreetLife.Of(root, site, ground, props, glow, System.Array.ConvertAll(tall, t => t ? t.transform : null));
             FrontQueue.Of(root, r => life.Dress(r));
+            Rain.Of(root, site);
             foreach (var at in site.lamps)
             {
                 var l = new GameObject("Lamp").AddComponent<Light>();
@@ -121,11 +139,17 @@ namespace Casino.Tycoon
                 m.SetColor(Base, new Color(g, g, g));
                 m.SetColor(Emission, bg * (1 - share));
             }
-            var lit = glowColor * (Glow * Mathf.Lerp(GlowByDay, 1, night));
+            int step = Game.I != null ? Step(Game.I.Get(Stat.Reputation)) : 0;
+            var lit = glowColor * (Glow * Mathf.Lerp(GlowByDay, 1 + step * .06f, night));
             glow.SetColor(Base, lit);
             if (life) life.Light(lit, night);
-            foreach (var l in lamps) l.intensity = 4 * night;
-            for (int i = 0; i < 4; i++) if (tall[i]) tall[i].SetActive(W.room.IsHigh(i));
+            float lampBoost = 1 + step * .14f;
+            foreach (var l in lamps) l.intensity = 4 * night * lampBoost;
+            for (int i = 0; i < 4; i++)
+            {
+                if (tall[i]) tall[i].SetActive(W.room.IsHigh(i));
+                for (int t = 0; t < 3; t++) if (windows[i, t]) windows[i, t].SetActive(step == t + 1);
+            }
         }
 
         // ---------- kaldırımdan gelen ve giden müşteri ----------
@@ -146,6 +170,8 @@ namespace Casino.Tycoon
             if (!Pavement(out float x)) return;
             float side = Random.value < .5f ? -1 : 1;
             a.ComeFrom(new Vector2(x, side * Random.Range(Away - .5f, Away + .5f)), new Vector2(x, side * .35f));
+            if (Rain.Active && a.body && a.body.torso)
+                a.gameObject.AddComponent<GuestUmbrella>().Init(a, -W.data.room.w / 2 - .25f);
         }
         /// Kapıdan çıkan müşteri kaldırımda uzaklaşır. Hesaptan ve kalabalıktan çıkmıştır: gece onu beklemez.
         public static bool WalkOff(Agent a)

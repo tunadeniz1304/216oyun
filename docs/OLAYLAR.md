@@ -1,4 +1,4 @@
-# Olaylar: 47 olay, 10 grup
+# Olaylar: 48 olay, 10 grup
 
 22 Aralık 2026. Ekibin seçtiği son liste. 7 olay rafa kalktı, onlar en altta. 8.7 ([#424](https://github.com/tunadeniz1304/216oyun/issues/424)) ve 10. gruptaki üç kart ([#426](https://github.com/tunadeniz1304/216oyun/issues/426)) sonradan eklendi.
 
@@ -108,6 +108,7 @@ Sonraki karşılaşmalar ve bütün diğer olaylar rastgele gelir. Aynı kart he
 | 6.5 | Ünlü biri geldi | Kart | 2. mekândan | Tanınmış bir yüz salona girer. | VIP ağırla (masraf, sonra çok müşteri; VIP odada boş yer ister) / fotoğrafını gazeteye sızdır (müşteri ve ısı artar) / normal davran. | - |
 | 6.6 | Müşteri borçla oynamak istiyor | Kart | 2. mekândan | Parası biten müşteri senet imzalamak ister. | Kabul et (tutar, süre ve ihtimal düğmede yazar, bekleyen senet sağdaki kutuda durur) / reddet. | - |
 | 6.7 | Turist kafilesi | Kart | 2. mekândan | Kapıya bir otobüs turist gelir. | Grup indirimi yap / ev avantajını yükselt (bugün çok para, sonra itibar düşer). | İtibar 50 hedefi kalktı, o yüzden 2. mekânla birlikte açılsın. |
+| 6.8 | Malını masaya koyan müşteri | Kart | 2. mekândan | Parası biten müşteri teknesini ya da dükkânını koyar (#835). | Kabul et (tek el; tutar, ihtimal ve ısı düğmede yazar) / reddet. | Dökümanda yoktu. |
 
 **Nasıl denetlersiniz:** Kasada az para varken jackpot çıkarın: kart açılmalı. VIP'yi karşılamayınca bonus kaçmalı.
 

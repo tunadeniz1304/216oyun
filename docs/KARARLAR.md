@@ -24,10 +24,10 @@
 | 10 | Eski mekân | Müdürle çalışır, gelir getirir |
 | 11 | Rakipler | Baştan sona sıralama ve rekabet, 6 rakip olayı. Aynı müşterileri paylaşırız: biz güçlenince onlar küçülür |
 | 12 | Hedefler | 8 kilometre taşı (aşağıda) |
-| 13 | Odalar | 9 oda türü |
+| 13 | Odalar | 9 oda türü, 27 Aralık'ta müdür odası eklendi ([269]) |
 | 14 | Tadilat | Tam sistem |
 | 15 | İlk giriş sahnesi | Her mekânda birkaç saniye |
-| 16 | Yeni makineler | Roket, mayın, video poker |
+| 16 | Yeni makineler | Roket, mayın, video poker, 27 Aralık'ta plinko duvarı eklendi ([261]) |
 | 17 | Ev avantajı | Masada kural, makinede yüzde |
 | 19 | Göstergeler | Nakit, itibar, ısı, memnuniyet, müşteri güveni |
 | 20 | Borç | Banka kredisi ve tefeci |
@@ -42,7 +42,7 @@
 | 35 | Devriye ve ışık kapatma | Yalnız 1. mekânda |
 | 36 | Anlatım | Defter, kısa konuşma kartı, gazete, telefon, ara sahne |
 | 37 | Oyun sonu | Kariyer özeti |
-| 38 | Ses | Yalnız ses efektleri |
+| 38 | Ses | Ses efektleri ve ekibin seçtiği müzik (27 Aralık, aşağıda) |
 | 40 | Depo | Herkes kendi branch'i ve PR |
 
 ## Kilometre taşları
@@ -119,7 +119,7 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 | Mekânın hile yapması (gizli hile anahtarı, yakalanma riski) | 18 | Hile (rigging) | Masa ve makineye anahtar. Kodun bir kısmı 7 Gece modunda hazır |
 | Ucuz / standart / lüks eşya, eşyayı yerinde yükseltmek | 22 | Eşya kataloğu | Eşya başına 3 fiyat ve dayanıklılık. #685'te yerinde 3 seviye önerildi, rafta kaldı |
 | Dekor temaları (Kahvehane, Neon, Las Vegas, Saray) | 24 | Dekor temaları | 5 parçalı set sayımı ve bonus |
-| Moral, yorgunluk, izin | 26 | Personel | Kişi başına iki değer ve izin düğmesi |
+| Moral, izin (yorgunluğun sade hali 27 Aralık'ta raftan indi, aşağıda) | 26 | Personel | Kişi başına iki değer ve izin düğmesi |
 | Gizli özellikler (eli uzun, muhbir, kabadayı...) | 27 | Personel | Aday üretirken özellik ve olayları |
 | Karakter yaratma, kıyafet mağazası, prestij | 30 | Oyuncu karakteri | Karakter ekranı ve mağaza |
 | Karizma, Sokak Zekâsı, Soğukkanlılık ve perk kartları | 31 | Oyuncu karakteri | Puan ekranı, kart seçimi |
@@ -134,7 +134,6 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 | Olaylar: çark bir sayıyı fazla getiriyor, elektrik kesintisi, ucuz mobilya, hileci yakalandı, işe girmek isteyen polis, çalıntı slotlar, mezat | Form 3 | Olay sistemi | OLAYLAR.md'nin sonunda tek tek duruyor |
 | Jeneratör | Form 3 | Eşya kataloğu | Yalnız elektrik kesintisi için vardı, kesintiyle birlikte döner |
 | Komiserle aylık anlaşma | Form 3 | Polis ve yasa olayları | Karta üçüncü seçenek ve aylık gider |
-| Müzik | 38 | BACKLOG (eski depo) | Mekân başına lisanslı parça. #695'te yeniden soruldu, ekip kararı çıkmadı: ses efektleri eklendi, müzik rafta |
 
 ### Bizim oyunda olup menüden kalkanlar (kodu silinmeyecek)
 
@@ -177,7 +176,7 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 - **Blackjack’te 21 büyük kazançtır** (#694): ilk iki kartı 21 olan, masadaki kurala göre 3’e 2 ya da 6’ya 5 alır; kasanın payı değişmez. Eskiden 2 kat ödenirdi ve büyük kazanç hiç çıkmazdı.
 - **Gece sonu ödeme sırası** (#687): önce borç taksidi, sonra bütün kiralar (mekân ve odalar) ile elektrik, en son maaş. Maaş yetmezse aynı gecenin geç hedef ve bahis ikramiyesiyle tamamlanır, çalışanlar ancak yine eksik kalırsa küser.
 - **Mekânın görünüşü ücretsizdir ve yalnız görüntüdür** (#683): tabela adı, yazısı ve neon rengi, amblem, fiş rengi, salon ışığı ve bina önü Venue penceresindeki “Look” sekmesinden seçilir. Hiçbir değere, fiyata ya da itibara karışmaz, takım bonusu yoktur. Amblem ve fiş rengi yeni mekâna taşınır; ad, ışık ve bina önü mekânda kalır.
-- **Salon her mekânda bir kez komşu dükkâna uzar** (#449, #684): $2,500 / $14,000 / $60,000, 4 / 6 / 6 m. #684’ten önce genişletilmiş kumarhane kira ödemez. Rakibin mekânı satın alınmaz. Kumarhanedeki fiyat #450’de $100,000’dan $80,000’a, #650’de ortanca oyuncunun da yetişmesi için $60,000’a indirildi.
+- **Salon her mekânda bir kez komşu dükkâna uzar** (#449, #684): $2,500 / $14,000 / $60,000, 4 / 6 / 6 m. #684’ten önce genişletilmiş kumarhane kira ödemez. Rakibin mekânı bu uzatmayla alınmaz; çöken rakibin binası ayrı bir iştir (27 Aralık, aşağıda). Kumarhanedeki fiyat #450’de $100,000’dan $80,000’a, #650’de ortanca oyuncunun da yetişmesi için $60,000’a indirildi.
 - **Elektrik tesisatı tadilatı yine işe yarar.** Kesinti kalktı ama MASTER'a göre bu tadilat olmadan en fazla 2 makine konabiliyor.
 - **Karakterler kalır.** Kara Necmi, Komiser Haydar, Tefeci Rıza ve Hasan Amca hikâye olmadan, olaylarda görünür. MASTER da böyle. İlk mekânın ikinci yarısındaki üç kahvehane kartı da (#426) olaydır, ayrı bir hikâye modu değildir.
 - **Fiyatlar** MASTER'daki tablolardan başlar, denemeyle ayarlanır. BALANCE sayıları daha önceki karar gereği doğrudan alınmaz.
@@ -261,3 +260,24 @@ Sayılar öneridir, oynadıkça değişebilir.
 - **Neden:** Çay ocağı ilk mekânda bedava gelir. Ocakçıya maaş koymak en küçük salonun gece kârını düşürür, kayda da yeni bir rol ister.
 - **Başka yol:** Garson gibi maaşlı bir rol yapmak. Ekip bunu isterse ayrı bir iş açılır, maaşı denge botuyla ölçülür.
 - **Durum etiketi:** Gece açıkken herkesin yanında Active, Busy ya da Idle yazar. Gündüz yazmaz.
+
+## Rakip patronun ziyareti (#833)
+Sayılar ve seçimler öneridir.
+- Yalnız bulunduğumuz mahallenin rakibinin patronu gelir: kahvehanede Liman Kahvesi, kulüpte Kadife Kulüp, kumarhanede Altın Saray. O gece basılan rakibin patronu gelmez.
+- İlk ziyaret 8. ya da 9. gece, sonra 8-10 gecede bir. Geceleri oyunun tohumu belirler.
+- Gecenin 8-30. saniyesinde girer, 20 saniye krupiyeli bir masada ya da çarkta oynar. 45. saniyeye kadar boş yer yoksa o gece gelmez.
+- Patron yalnız görüntüdür: para bırakmaz, müşteri sayısına, keyfe ve güvene girmez. Tıklayınca adı yazar, kapı dışarı edilemez.
+- Salonun keyfi en az 60 ve ödenmeyen kazanç yoksa gazetede över, yoksa iğneler. İyi gecelerin %40'ında kuralımızı kopyalar: rakibin o geceki müşterisi %8 artar.
+- Cümle ertesi sabah kesin basılır; aynı sabah açılış ya da "bir numara" haberi varsa bir sabah bekler.
+
+## Üç büyük bahis (#835): öneri
+Üçü de tek karar kartıdır. İhtimal ve sonuçlar seçmeden önce yazar, zar oyunun tohumlu zarıdır: kaydı açmak sonucu değiştirmez. Süre dolunca hiçbiri oynanmaz.
+- **6.4 "One more hand"**, %45: tutarsa borç silinir, tutmazsa iki katı dört taksitle ödenir (ilk taksit hemen). Ortalama ödenen 0,55 × 2 = 1,1 kat: hemen ödemekten (1) pahalı, Rıza'dan borçtan (1,3) ucuz; güven ve itibar kazandırmaz. İlk taksit kasada yoksa kapalıdır. Geciken taksidin cezası eskisi gibidir.
+- **7.2 "One hand for the debt"**, %30, yalnız taksit gecikmişken, oyun boyunca en çok iki kez: kazanınca borç silinir, kaybedince yarısı kadar büyür ve süre tanınmaz. Ortalama ödenen 0,7 × 1,5 = 1,05 kat. Ödenemezse haciz kuralları aynen işler.
+- **6.8 teknesini ya da dükkânını koyan müşteri** (2. mekândan itibaren), %55: $500 / $2.500 / $10.000 (gecelik kâr kadar) kazanılır ya da ödenir. Ortalama kazanç tutarın onda biri, peşin bedeli ise her durumda 8 ısı. Tutar kasada yoksa ya da ısı 92'yi geçtiyse kart gelmez (yoksa ısı bedeli kaybolurdu). Seyrektir: ağırlığı yarım, en az 12 gece arayla.
+- **Hatıra eşya eklenmedi:** salonda eşya saklayacak envanter yok, ödül yalnız paradır.
+
+## Nehir gemisi (#826)
+- Gemi yalnız modeldir: oyuna bağlı değildir, para, itibar ve kayıt değişmez. F1 > River boat > "Look at the boat" ile bakılır.
+- Salon hazır döşelidir: 2 rulet, 1 blackjack, 6 slot, bar, sahne. Düzeni `RiverBoat.Hall()` verir, gemi gecesi (#838) bunu kullanır.
+- Kod kendi dosyalarındadır: `RiverBoat.cs` ve `RiverBoatShapes.cs`. `ClubShell`, `VenueKit` ve `MeshKit` değişmedi.
