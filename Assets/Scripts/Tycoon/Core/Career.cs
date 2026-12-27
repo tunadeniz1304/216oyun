@@ -308,15 +308,14 @@ namespace Casino.Tycoon
             return true;
         }
 
-        /// Gecelerin çizgisi hep açılır, "Last night"ın altında durur. 60 geceden sonra özet de sol menüdedir.
+        /// Gecelerin çizgisi hep açılır. 60 geceden sonra özet de soldaki raydadır.
         void AddButton()
         {
             if (hud == null) return;
             if (!stats)
             {
                 stats = true;
-                var b = hud.MenuButton(Ico.Grid, "Stats", () => CareerPage.OpenNights(hud, G));
-                if (b.parent.Children().FirstOrDefault(x => x != b && x.Q<Label>()?.text == "Last night") is { } last) b.PlaceInFront(last);
+                hud.MenuButton(Ico.Grid, "Stats", () => CareerPage.OpenNights(hud, G));
             }
             if (button || !G.Core.endless) return;
             button = true;

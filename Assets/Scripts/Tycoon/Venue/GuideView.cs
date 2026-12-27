@@ -282,8 +282,8 @@ namespace Casino.Tycoon
         {
             if (!Hud.I.DrawerOpen) return Say("Open the shop.", ItemsButton);
             if (Card(item?.key) is { } card) return Say(text, card);
-            string name = Lang.T(Catalog.Categories[tab]);
-            return Say($"Look under {name}.", root.Q(className: "drawer")?.Query<Label>(className: "tab").ToList().Find(t => t.text == name));
+            var chip = Hud.I.TabOf(Catalog.Categories[tab]);
+            return Say($"Look under {chip.tooltip}.", chip);
         }
 
         /// Adımın penceresi açıksa içindeki düğme, biten adımınki açıksa kapatma işareti. Başka pencerede susar.
@@ -312,7 +312,7 @@ namespace Casino.Tycoon
         /// Başlığında bu ad yazan kart.
         static VisualElement CardOf(VisualElement window, string card, string label, string name) =>
             window.Query(className: card).ToList().Find(c => c.Q<Label>(className: label)?.text == name);
-        VisualElement Menu(string name) => Seen(root.Query(className: "he-menu").ToList().FirstOrDefault(b => b.Q<Label>()?.text == name));
+        VisualElement Menu(string name) => Seen(root.Query(className: "he-menu").ToList().FirstOrDefault(b => b.name == name));
 
         /// Cümlenin altı: kaçıncı adım ve atlama düğmesi. İlk gecede yoktur, o rehber atlanmaz.
         void Foot()

@@ -94,7 +94,7 @@ namespace Casino.Tests
         [TestCase(1920)] [TestCase(2560)] public void Many_cards_never_leave_the_screen(float screen)
         {
             var (left, width) = Hud.DrawerSpan(30, 400, screen, 366);
-            Assert.AreEqual(20, left, .5f); Assert.AreEqual(screen - 366, left + width, .5f);
+            Assert.AreEqual(104, left, .5f); Assert.AreEqual(screen - 366, left + width, .5f);
         }
         [Test] public void The_strip_is_never_narrower_than_its_tabs() => Assert.GreaterOrEqual(Hud.DrawerSpan(1, 600, 1920, 20).width, 600);
 

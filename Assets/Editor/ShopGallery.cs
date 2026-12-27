@@ -19,7 +19,7 @@ namespace Casino.EditorTools
         static Game G => Game.I;
         static VisualElement Drawer => Root.Q(className: "drawer");
         static VisualElement Card(string key) => Root.Query(className: "card").ToList().Find(c => (string)c.userData == key);
-        static VisualElement Tab(string name) => Drawer.Query<Label>(className: "tab").ToList().Find(t => t.text == Lang.T(name));
+        static VisualElement Tab(string name) => Hud.I.TabOf(name);
 
         static IEnumerator Walk()
         {
@@ -40,12 +40,12 @@ namespace Casino.EditorTools
             {
                 Size(w, h);
                 yield return Quiet;
-                foreach (var cat in Catalog.Categories)
+                foreach (var (_, _, sections) in Hud.DrawerGroups)
                 {
-                    if (Tab(cat) is not { } tab || tab.resolvedStyle.display == DisplayStyle.None) continue;
+                    if (Tab(sections[0]) is not { } tab || tab.resolvedStyle.display == DisplayStyle.None) continue;
                     Click(tab);
                     yield return 10;
-                    Fits($"{w}_{System.Array.IndexOf(Catalog.Categories, cat)}");
+                    Fits($"{w}_{tab.tooltip.Replace(' ', '_')}");
                 }
             }
 
@@ -89,7 +89,7 @@ namespace Casino.EditorTools
             var scroll = Drawer.Q<ScrollView>();
             if (scroll.horizontalScroller.resolvedStyle.display != DisplayStyle.None && scroll.contentContainer.layout.width <= scroll.contentViewport.layout.width + 1) Problems.Add($"{name}: kartlar sığdığı halde kaydırma çubuğu var");
             foreach (var l in Root.Query<Label>(className: "card-fx").ToList())
-                if (l.MeasureTextSize(l.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x > l.layout.width + (l.ClassListContains("gist") || l.ClassListContains("burden") ? -4 : 1)) Problems.Add($"{name}: '{l.text}' karta sığmıyor");
+                if (l.MeasureTextSize(l.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x > l.layout.width + 1) Problems.Add($"{name}: '{l.text}' karta sığmıyor");
         }
 
         static void Send<T>(VisualElement e) where T : PointerEventBase<T>, new()

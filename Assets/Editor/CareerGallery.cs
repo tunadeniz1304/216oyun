@@ -80,7 +80,7 @@ namespace Casino.EditorTools
             yield return 5;
             GameRunner.I.Continue();
             yield return Quiet;
-            Check(G.Night == 61 && Root.Query(className: "he-menu").ToList().Count(b => b.Q<Label>().text == "Career") == 1, "kayıttan dönünce Career düğmesi yok");
+            Check(G.Night == 61 && Root.Query(className: "he-menu").ToList().Count(b => b.name == "Career") == 1, "kayıttan dönünce Career düğmesi yok");
             KeepCard = true;
             Clear();
             KeepCard = false;
