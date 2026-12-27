@@ -85,6 +85,22 @@ namespace Casino.EditorTools
             Close();
             yield return 5;
 
+            // ---------- risk ve olay dengesi (#742) ----------
+            for (var e = Card("9.6", "for each guest it brings"); e.MoveNext();) yield return e.Current;
+            Close();
+            for (var e = Card("8.5", "Free drinks at Liman"); e.MoveNext();) yield return e.Current;
+            Close();
+            G.Set(Stat.Heat, 95, "Test");
+            for (var e = Card("7.3", "people hear about it"); e.MoveNext();) yield return e.Current;
+            Close();
+            G.Set(Stat.Heat, 20, "Test"); G.Set(Stat.Reputation, 90, "Test"); G.Set(Stat.Cash, VenueDefs.Of(3).price + 2000, "Test");
+            foreach (var goal in Goals.All) if (goal.tier == G.Venue.tier) G.Find<Goals>().Reach(goal.key); // satın alma düğmesi açılsın
+            Check(G.Find<CityMap>().Open(), "harita açılmadı"); yield return 30;
+            Check(Says("A raid bribe there costs"), "haritada rüşvet uyarısı yok");
+            Shot("map_bribe"); yield return 3;
+            G.CloseMap(); yield return 10;
+            G.Set(Stat.Cash, 9000, "Test"); G.Set(Stat.Reputation, 60, "Test");
+
             // ---------- gece ----------
             G.Find<Staff>().FillTables();
             Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed());

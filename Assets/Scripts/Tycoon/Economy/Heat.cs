@@ -87,6 +87,10 @@ namespace Casino.Tycoon
         public static float BlockChance(int guards, bool camera, bool vault) =>
             Mathf.Min(BlockMost, BlockBase + guards * BlockPerGuard + (camera ? BlockPerRoom : 0) + (vault ? BlockPerRoom : 0));
         public const float RobberyShare = .3f, SafeShare = .5f;                // çelik kasa kaybı yarıya indirir
+        /// Öneri (#742): soyguncu en çok bu kadar taşır, üç gecelik kâr (docs/DENGE.md #696, dengeli bot: $724 / $3.622 / $15.106). Kasa büyüdükçe kayıp sınırsız artmasın; çelik kasa bunu da yarıya indirir.
+        public static readonly int[] RobberyMost = { 2200, 10900, 45000 };
+        public static int RobberyLoss(int tier, float cash, bool safe) =>
+            Mathf.RoundToInt(Mathf.Min(Mathf.Max(0, cash) * RobberyShare, StaffEventTuning.ByTier(RobberyMost, tier)) * (safe ? SafeShare : 1));
         /// BALANCE kasada bundan azı varken gelmez diyordu. Keskin sınır kasayı bilerek altına indirtiyordu (#688): artık sınırın altında şans parayla birlikte azalır.
         public const int RobberyCash = 1000;
         /// Öneri: bir gecede soyguncu gelme şansı. Güvenlik caydırır ama hiç bitirmez.

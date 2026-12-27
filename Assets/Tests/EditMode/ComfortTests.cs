@@ -99,7 +99,7 @@ namespace Casino.Tests
         {
             int Lost(int safes)
             {
-                Open(1, new Staff(), new Police(), new Events(new RobberyEvent()));
+                Open(1, new Staff(), new Police(), new Events(new RobberyEvent())); g.Set(Stat.Cash, 6000, "test"); // üst sınırın (#742) altında
                 Put("slot");
                 for (int i = 0; i < safes; i++) Put("safe");
                 Assert.IsTrue(g.OpenNight(), g.WhyClosed());
@@ -113,7 +113,7 @@ namespace Casino.Tests
                 return lost;
             }
             int plain = Lost(0);
-            Assert.AreEqual(3000, plain, "kasanın %30'u");
+            Assert.AreEqual(1800, plain, "kasanın %30'u");
             Assert.AreEqual(plain / 2, Lost(1));
             Assert.AreEqual(plain / 2, Lost(2));
         }

@@ -271,7 +271,8 @@ namespace Casino.Tests
             // 2 kişi: her çalışanın adı tek tek görünür
             Assert.IsNull(events.Try("9.4"));
             events.Pick("refuse");
-            Assert.AreEqual(2, events.Card.changes.Count);
+            Assert.AreEqual(3, events.Card.changes.Count, "iki çalışan ve ün (#742)");
+            CollectionAssert.Contains(events.Card.changes.Select(c => c.ToString()).ToArray(), "Reputation −2");
             CollectionAssert.Contains(events.Card.changes.Select(c => c.ToString()).ToArray(), $"{s.All[0].name} loyalty −1");
             CollectionAssert.Contains(events.Card.changes.Select(c => c.ToString()).ToArray(), $"{guard.name} loyalty −1");
             events.Continue();
@@ -280,8 +281,8 @@ namespace Casino.Tests
             for (int i = 0; i < 3; i++) s.ForceHire(Role.Waiter).loyalty = 3;
             Assert.IsNull(events.Try("9.4"));
             events.Pick("refuse");
-            Assert.AreEqual("All staff loyalty −1", events.Card.changes.Single().ToString());
-            Assert.IsFalse(events.Card.changes.Single().Good);
+            CollectionAssert.AreEquivalent(new[] { "All staff loyalty −1", "Reputation −2" }, events.Card.changes.Select(c => c.ToString()).ToArray());
+            Assert.IsTrue(events.Card.changes.All(c => !c.Good));
         }
     }
 }

@@ -211,7 +211,7 @@ namespace Casino.Tycoon
         }
     }
 
-    /// 8.5 Liman Kahvesi bedava çay dağıtıyor.
+    /// 8.5 Liman Kahvesi bedava çay dağıtıyor; oyuncu gece kulübündeyken bedava kokteyl (#742).
     public class FreeTeaEvent : RivalCard
     {
         public override string Id => "8.5";
@@ -226,9 +226,9 @@ namespace Casino.Tycoon
 
         static readonly string[] MarketIntros =
         {
-            "Evening, old friend, it is free tea down at Liman tonight! Come by the harbor if your room gets lonely.",
-            "Kettle is on at the harbor again, and half your regulars are holding my glasses. Sweet, is it not?",
-            "No hard feelings, kid, I just boil water. Your people head down to the harbor on their own.",
+            "Evening, old friend, Liman pours free cocktails tonight! Come by the harbor if your room gets lonely.",
+            "The bar at Liman is free again, and half your regulars are holding my glasses. Sweet, is it not?",
+            "No hard feelings, kid, I just pour the drinks. Your people head down to the harbor on their own.",
         };
 
         public override string Intro(int times) =>
@@ -238,7 +238,7 @@ namespace Casino.Tycoon
 
         public override string Fill(string text) =>
             G.Venue is { tier: > 1 } && text == Text.Option("ignore").result
-                ? "Some chairs stay empty while the tea flows down at the harbor."
+                ? "Some chairs stay empty while the drinks flow down at the harbor."
                 : text;
 
         public override Outcome Choose(string key)

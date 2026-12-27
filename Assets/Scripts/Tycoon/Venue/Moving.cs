@@ -12,6 +12,13 @@ namespace Casino.Tycoon
         /// Taşınınca itibar ve ısı kaç olur? Taşınma ekranı da bunu gösterir.
         public static float ReputationAfter(float now) => Mathf.Max(0, now - Reputation);
         public static float HeatAfter(float now) => now * HeatLeft;
+        /// Taşınınca kasada kalan ve orada bir baskın rüşvetinin tutacağı (#742): kasasını boşaltan, ilk baskında oyunu kaybedebilir.
+        public static string BribeLine(Game g, VenueDef to)
+        {
+            int left = g.Cash - to.price, bribe = PoliceNumbers.Bribe(to.tier, HeatAfter(g.Get(Stat.Heat)));
+            return $"After moving you will have {Lang.Money(left)}. A raid bribe there costs {Lang.Money(bribe)}.";
+        }
+        public static bool BribeShort(Game g, VenueDef to) => g.Cash - to.price < PoliceNumbers.Bribe(to.tier, HeatAfter(g.Get(Stat.Heat)));
     }
 
     /// Bir mekândan ötekine geçiş, her mekân için ortak: itibar ve ısı, arkada kalan mekânların listesi, açılış gecesi.

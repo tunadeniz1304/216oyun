@@ -95,10 +95,11 @@ Kuralı ekip koydu. Sayılar başlangıç değeridir, oynadıkça ayarlanacak.
 - Tutmayan her deneme 5 itibar götürür ve baskından sonraki ısıyı 10 artırır (#688). Kurtulunca ısı 60'a, avukatla 40'a iner. Eskiden denemek bedavaydı, avukatı ilk seçmenin anlamı yoktu.
 - **Usta krupiye daha çok el oynatır** (#433): 3'ün üstündeki her yetenek puanı %8. Acemi yavaşlatmaz. Payı eskisi gibi puan başına %4 korur.
 - **Borç 1 dakika içinde kapatılırsa faiz alınmaz** (#420). Gerçek süredir, oyun duraklayınca durur (`DebtNumbers.FreeSeconds`). İlk taksitle birlikte biter. Tefeciden borç ikinci tıkta alınır.
-- **Rakip hamleleri** (#424): "Cut your prices too" o gece %10 fazla müşteri getirir, bütün oyunların kasa payı %5 azalır (%5,0 pay %4,75 olur). Bedava çay yalnız ilk iki mekânda gelir; kumarhanede yerine Altın Saray'ın gösteri gecesi gelir: karşılık verilmezse o gece %20 az müşteri, karşılığı $1.200.
+- **Rakip hamleleri** (#424): "Cut your prices too" o gece %10 fazla müşteri getirir, bütün oyunların kasa payı %5 azalır (%5,0 pay %4,75 olur). Bedava çay yalnız ilk iki mekânda gelir, gece kulübünde çay değil kokteyldir (#742); kumarhanede yerine Altın Saray'ın gösteri gecesi gelir: karşılık verilmezse o gece %20 az müşteri, karşılığı $1.200.
 - **"Close early" düğmesi** (#432): 02:00'den önce kapatılan gecede mekânın ısısı eklenmez, ısı 3 düşer; kârın ısısı kalır. İlk gecede yoktur, polis kapıdayken ve soygun sürerken çalışmaz.
 - **Baskın söylentisi kartındaki "Close early" de aynı kurala uyar** (#642): kapatılamıyorsa nedeni kartta yazar.
 - Soygunu engelleme şansı: güvenlik yoksa %10. Her fedai +%25, kamera +%10, kasa odası +%10. En fazla %85.
+- **Soyguncu en çok üç gecelik kâr götürür** (#742): kasanın %30'u, ama mekâna göre en fazla $2.200, $10.900, $45.000. Çelik kasa bunu yarıya indirir.
 - Soyguncunun gelme şansı ve götüreceği en çok para Security kartında ve kasa göstergesinde önceden yazar. Kasada $1.000'dan az varken şans parayla birlikte azalır, eskisi gibi birden sıfırlanmaz (#688).
 
 ## Şimdilik uygun bulunan başlangıç değerleri
@@ -198,13 +199,20 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 
 ## Kartlarda her seçeneğin bedeli (#688)
 Hiçbir seçenek ötekini her bakımdan geçmesin diye. Sayılar başlangıç önerisidir.
-- **6.4 büyük kazanç:** taksit %15 pahalıdır, Rıza'dan borç daha pahalı ama güven ve itibar kazandırır. Kasa yetiyorsa hepsi hemen ödenebilir.
+- **6.4 büyük kazanç:** taksit %15 pahalıdır, 1 güven ve 1 itibar kazandırır (#742). Rıza'dan borç daha pahalıdır ama daha çok güven ve itibar kazandırır. Kasa yetiyorsa hepsi hemen ödenebilir.
 - **8.2 söylenti:** karşı söylenti rakibi vurur, bizden 4 itibar ve 2 güven götürür. Susmak yalnız 5 güven götürür.
 - **3.2 kasa eksik:** hırsızı polise vermek parayı geri getirir, 2 ısı da getirir.
 - **3.3 ortak krupiye:** ikisini de kovmak sadakatsiz öbür krupiyelerin sadakatini 1 artırır. Uyarılan krupiyeninki 1 düşer.
-- **9.4 bayram:** prim gecelik maaşların yarısıdır. Reddetmek herkesin sadakatini 1 düşürür.
+- **9.4 bayram:** prim gecelik maaşların yarısıdır. Reddetmek herkesin sadakatini 1 düşürür; o gece içecek geliri %15 azalır, itibar 2 düşer (#742).
 - **9.1 derbi:** salon ekransız da doluysa ekran satılmaz, nedeni yazar.
 - **2.8 kira:** binanın satılma şansı itibara bağlıdır (50'de %35, 100'de %60), pazarlık hep daha kolaydır.
+
+## Isı, taşınma ve olay bedelleri (#742)
+Sayılar öneridir, oynadıkça değişebilir.
+- **7.3 kara para:** kulüpte $1.500, kumarhanede $5.900: gecelik kârın beşte ikisi kadar ve o mekânın en ucuz rüşvetinden az. Isı 100'ü aşacaksa taşan her 4 ısı 1 itibar götürür, kart bunu önceden yazar. Yoksa ısı tavandayken para bedavaydı.
+- **Taşınırken uyarı:** şehir haritasında Buy düğmesinin altında taşınınca kalacak para ve oradaki baskın rüşveti yazar. Taşınmayı engellemez.
+- **9.6 otel servisi:** gecelik $150 taban ve servisin getirdiği turist başına $15. Eskiden sabit $450'ydi, kalabalık salonda pay vermekten hep ucuzdu.
+- **10.1 ve 10.3:** gümüş çerçeve mekâna göre $40, $200, $800; eski kâğıt $300, $1.500, $6.000.
 
 ## Şimdilik önemli değil denenler
 

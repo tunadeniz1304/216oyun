@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Casino.Tycoon
@@ -143,11 +144,20 @@ namespace Casino.Tycoon
     {
         public override string Id => "7.3";
         public override string Default => "refuse";
-        public override StatChange[] Effects(string key) => key == "accept" ? new[]
+        /// Isı tavana yakınken eklenemeyen kısmı itibardan gider.
+        int Shame => DebtNumbers.DirtyReputation(G.Get(Stat.Heat));
+        public override StatChange[] Effects(string key)
         {
-            Change(Stat.Cash, StaffEventTuning.ByTier(DebtNumbers.Dirty, G.Venue.tier)),
-            Change(Stat.Heat, DebtNumbers.DirtyHeat), Change(Stat.Trust, -DebtNumbers.DirtyTrust)
-        } : None;
+            if (key != "accept") return None;
+            var list = new List<StatChange>
+            {
+                Change(Stat.Cash, StaffEventTuning.ByTier(DebtNumbers.Dirty, G.Venue.tier)),
+                Change(Stat.Heat, Mathf.Min(DebtNumbers.DirtyHeat, 100 - G.Get(Stat.Heat))), Change(Stat.Trust, -DebtNumbers.DirtyTrust)
+            };
+            if (Shame > 0) list.Add(Change(Stat.Reputation, -Shame));
+            return list.ToArray();
+        }
+        public override string Note(string key) => key == "accept" && Shame > 0 ? "The police already watch you, so people hear about it" : null;
         public override int MinTier => 2;
         public override int Cooldown => 6;
         public override float Weight => G.Trust switch
@@ -160,7 +170,9 @@ namespace Casino.Tycoon
         public override Outcome Choose(string key)
         {
             if (key != "accept") return Outcome.Done;
+            int shame = Shame; // ısı eklenmeden önce
             G.Add(Stat.Cash, StaffEventTuning.ByTier(DebtNumbers.Dirty, G.Venue.tier), Text.title);
+            if (shame > 0) G.Add(Stat.Reputation, -shame, Text.title);
             G.Add(Stat.Heat, DebtNumbers.DirtyHeat, Text.title);
             G.Add(Stat.Trust, -DebtNumbers.DirtyTrust, Text.title);
             return Outcome.Done;

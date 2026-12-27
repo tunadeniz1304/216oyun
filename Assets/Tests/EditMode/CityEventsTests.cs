@@ -350,7 +350,7 @@ namespace Casino.Tests
             Assert.AreEqual(times, g.Value(pull), .001f, "anlaşma ertesi gün de sürer");
         }
 
-        [Test] public void The_shuttle_costs_the_same_every_night()
+        [Test] public void The_shuttle_costs_a_base_and_a_fare_for_each_guest_it_brings()
         {
             Casino();
             events.Try("9.6");
@@ -359,7 +359,8 @@ namespace Casino.Tests
             for (int i = 0; i < 3; i++)
             {
                 g.SkipNight();
-                Assert.AreEqual(CityTuning.Shuttle, Paid(g.Report, CityNights.HotelVan));
+                int tourists = g.Find<NightShift>().Sim.Guests.Count(x => x.kind == GuestType.Tourist);
+                Assert.AreEqual(CityNights.ShuttleBill(tourists), Paid(g.Report, CityNights.HotelVan));
                 Assert.AreEqual(0, Paid(g.Report, CityNights.HotelCut));
                 g.NextDay();
             }

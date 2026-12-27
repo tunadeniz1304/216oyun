@@ -16,6 +16,8 @@ namespace Casino.Tycoon
         public static readonly int[] Jackpot = { 400, 1900, 8500 };   // mekâna göre, gecelik kârın ~%70'i (#652)
         public const float JackpotPerSlot = .01f, JackpotMost = .12f, PayAfter = 1.5f, LightSeconds = 6, WinnerStay = 4;
         public const int PaidTrust = 3, PaidReputation = 2;
+        /// Öneri (#742): taksitle de olsa ödeyen sözünü tutmuştur; hemen ödeyenden az kazanır.
+        public const int PartsTrust = 1, PartsReputation = 1;
         // 6.4 kasa yetmiyor: kasa jackpotun bu kadarına bile yetmiyorsa dar sayılır
         public const float EmptySafeMargin = 1.5f;
         /// Bu jackpot için kasa ne zaman dar sayılır?
@@ -434,6 +436,7 @@ namespace Casino.Tycoon
         public override StatChange[] Effects(string key) => key switch
         {
             "pay" or "borrow" => new[] { Change(Stat.Trust, SpecialTuning.PaidTrust), Change(Stat.Reputation, SpecialTuning.PaidReputation) },
+            "instalments" => new[] { Change(Stat.Trust, SpecialTuning.PartsTrust), Change(Stat.Reputation, SpecialTuning.PartsReputation) },
             "broken" => new[] { Change(Stat.Trust, -SpecialTuning.BrokenTrust), Change(Stat.Reputation, -SpecialTuning.BrokenReputation) },
             _ => None
         };
@@ -499,7 +502,12 @@ namespace Casino.Tycoon
                     Special.Sim?.SendAway(winner, Leave.NotPaid);
                 }
             }
-            else Special.PayLater(winner, Total, Part);
+            else
+            {
+                Special.PayLater(winner, Total, Part);
+                G.Add(Stat.Trust, SpecialTuning.PartsTrust, Text.title);
+                G.Add(Stat.Reputation, SpecialTuning.PartsReputation, Text.title);
+            }
             Forget();
             return Outcome.Done;
         }

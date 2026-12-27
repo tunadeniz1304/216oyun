@@ -63,6 +63,7 @@
 .map-demo { margin-top: 14px; background-color: #DDF0E4; border-color: #5DB982; }
 .map-demo-title { font-size: 28px; margin: 0 0 4px 0; padding: 0; color: #1D5E39; }
 .map-say { font-size: 18px; margin: 0 0 10px 0; padding: 0; color: #3C4B5A; white-space: normal; }
+.map-warn { color: #A8321F; }
 .map-row.line { min-height: 42px; border-top-width: 1px; border-color: #CFD6DD; }
 .map-row.line.tight { min-height: 36px; }
 .map-key { font-size: 19px; margin: 0; padding: 0; color: #3C4B5A; }

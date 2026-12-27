@@ -40,8 +40,12 @@ namespace Casino.Tycoon
         public const int BrawlHeat = 8, BrawlSatisfaction = 8;
 
         // ---------- 7.3 kara para (öneri) ----------
-        public static readonly int[] Dirty = { 1500, 1500, 4000 };       // mekâna göre, 2. mekândan gelir
+        /// Mekâna göre, 2. mekândan gelir. İki mekânda da gecelik kârın beşte ikisi kadar (#742) ve o mekânın en ucuz rüşvetinden az.
+        public static readonly int[] Dirty = { 1500, 1500, 5900 };
         public const int DirtyHeat = 20, DirtyTrust = 8;
+        /// Isı 100'ü aşamaz: taşan her bu kadar ısı 1 itibar götürür (#742). Yoksa ısı zaten tavandayken para bedavaydı.
+        public const float DirtySpill = 4;
+        public static int DirtyReputation(float heat) => Mathf.CeilToInt(Mathf.Max(0, heat + DirtyHeat - 100) / DirtySpill);
         public const float DirtyLowTrust = 2, DirtyMidTrust = 1, DirtyHighTrust = .5f;
     }
 
