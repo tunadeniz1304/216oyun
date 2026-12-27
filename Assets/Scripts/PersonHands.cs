@@ -28,6 +28,7 @@ namespace Casino
             HandShape l, r; ChooseHands(out l, out r);
             if (askL is { } al) l = al;
             if (askR is { } ar) r = ar;
+            if (HoldsTray) l = HandShape.Flat; // tabağın altında düz avuç
             askL = null; askR = null;
             handL = l; handR = r;
             bool oldL = shownL, oldR = shownR;
@@ -126,7 +127,7 @@ namespace Casino
                 roll = Mathf.LerpAngle(cur, target, k);
             }
             if (left) { rollL = roll; handOnL = true; } else { rollR = roll; handOnR = true; }
-            tr.localRotation = Quaternion.AngleAxis(roll, Vector3.up);
+            if (left && HoldsTray) tr.rotation = TrayHand; else tr.localRotation = Quaternion.AngleAxis(roll, Vector3.up);
             var filter = left ? handFilterL : handFilterR; var render = left ? handRenderL : handRenderR;
             var mesh = PersonHand.Get(figure, shape, !left);
             if (mesh && filter.sharedMesh != mesh) filter.sharedMesh = mesh;
@@ -149,6 +150,50 @@ namespace Casino
             return Mathf.Clamp(Mathf.DeltaAngle(from, to), -110f, 110f);
         }
 
+        // ---------- tepsi ----------
+        /// Garson tepsiyi sol avucunun üstünde taşır (yalnız House Edge'in yeni gövdesi).
+        bool HoldsTray => look.role == Role.Waiter && figure != null && GameMode.HouseEdge;
+
+        /// Bilek geriye bükülür: avuç yukarı bakar, parmaklar ön kolun gittiği yöne yatay uzanır.
+        Quaternion TrayHand
+        {
+            get
+            {
+                var up = transform.up; var ahead = Vector3.ProjectOnPlane(-elL.up, up);
+                if (ahead.sqrMagnitude < 1e-4f) ahead = transform.forward;
+                ahead.Normalize();
+                return Quaternion.LookRotation(Vector3.Cross(up, -ahead), -ahead); // el ağında parmaklar -y, sol avuç +x
+            }
+        }
+
+        /// Tabağın dibi, elin en yüksek noktasına değer: parmak tabaktan geçmez.
+        void PlaceTray()
+        {
+            var info = figure.Hand(false); var hand = PersonHand.Get(figure, HandShape.Flat, false);
+            float top = hand ? hand.bounds.max.x : .027f;
+            // ShowHand'in eli koyduğu yerin aynısı
+            var at = elL.localToWorldMatrix * Matrix4x4.TRS(info.ok ? info.wrist : new Vector3(0, -.15f, 0), Quaternion.Inverse(elL.rotation) * TrayHand, Vector3.one);
+            tray.position = at.MultiplyPoint3x4(new Vector3(top + .001f, -.05f, 0));
+            tray.rotation = transform.rotation * Quaternion.Euler(0, trayTurn, 0);
+        }
+
+        /// Poz kurulduktan sonra gövde döndüyse tepsi ve eldeki bardak ellerle gelir (Glance).
+        public void CarryTray()
+        {
+            if (!HoldsTray) return;
+            if (handOnL) handGoL.transform.rotation = TrayHand;
+            PlaceTray(); PlaceGlass();
+        }
+
+        /// Sıradaki bardak sağ elin yanına gelsin diye tepsi avuçta yavaşça döner (derece).
+        float trayTurn;
+        void TurnTray(float dt)
+        {
+            if (!HoldsTray) return;
+            int next = lifted; foreach (int i in LiftOrder) if (next < 0 && onTray[i] && onTray[i].activeSelf) next = i;
+            if (next >= 0) trayTurn = Mathf.MoveTowardsAngle(trayTurn, (LiftOrder[0] - next) * GlassStep * Mathf.Rad2Deg, 80 * dt);
+        }
+
         bool HoldingGlass(bool left)
         {
             if (left) return !look.role.IsStaff() && HasGlass && act != Act.Drink && act is not (Act.Fight or Act.Cheer or Act.Sad) && gesture != Gesture.Win;
@@ -164,7 +209,7 @@ namespace Casino
             {
                 if (gesture == Gesture.Stop && !left) return Vector3.forward;
                 if (gesture == Gesture.Part) return Vector3.forward;
-                if (act == Act.Serve && left) return Vector3.up; // tepsi avuç yukarı
+                if (left && HoldsTray) return Vector3.up; // tepsi avuç yukarı
                 return Vector3.down;
             }
             if (shape == HandShape.Pinch && HoldingGlass(left)) return inward;
