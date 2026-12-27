@@ -242,6 +242,7 @@ namespace Casino.Tycoon
             var scenes = Row(p, "Story scenes");
             scenes.Add(Hud.Btn(null, "Play on", () => { Settings.ScenesByHand = false; DrawSettings(); }, null, Choice(!Settings.ScenesByHand)));
             scenes.Add(Hud.Btn(null, "Wait for me", () => { Settings.ScenesByHand = true; DrawSettings(); }, null, Choice(Settings.ScenesByHand)));
+            OnOff(p, "Whale win close-up", Settings.CloseUps, on => Settings.CloseUps = on);
         }
 
         static string Choice(bool on) => on ? "ps-choice on" : "ps-choice";

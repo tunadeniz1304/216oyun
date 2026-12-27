@@ -105,7 +105,7 @@ namespace Casino.Tycoon
             floor.transform.localScale = new Vector3((up.x - low.x) / 2, 1, (up.y - low.y) / 2);
         }
 
-        void Update() => Step(Sim.Dt);
+        void Update() => Step(TableLook.Dt);
         /// Zamanı oyunla akar: duraklatınca olduğu gibi kalır.
         public void Step(float dt)
         {

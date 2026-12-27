@@ -20,7 +20,7 @@ namespace Casino.EditorTools
         static VisualElement Drawer => Root.Q(className: "drawer");
         static VisualElement Shut => Root.Q(className: "drawer-close");
         static VisualElement Card(string key) => Root.Query(className: "card").ToList().Find(c => (string)c.userData == key);
-        static VisualElement Tab(string name) => Drawer.Query<Label>(className: "tab").ToList().Find(t => t.text == Lang.T(name));
+        static VisualElement Tab(string name) => Hud.I.TabOf(name);
         static Ray At(Vector3 p) { var c = IsoCamera.I.cam; return c.ScreenPointToRay(c.WorldToScreenPoint(p)); }
         static void Send<T>(VisualElement e) where T : PointerEventBase<T>, new() { using var ev = EventBase<T>.GetPooled(); ev.target = e; e.SendEvent(ev); }
 
@@ -30,7 +30,7 @@ namespace Casino.EditorTools
             Shot("drawer_" + name);
             var (b, d) = (Shut.worldBound, Drawer.worldBound);
             Check(b.width > 30 && b.xMax <= d.xMax && b.yMin >= d.yMin && d.xMax - b.xMax < 30 && b.yMin - d.yMin < 30, $"{name}: Close sağ üstte değil {b}, şerit {d}");
-            foreach (var t in Drawer.Query(className: "tab").ToList()) if (t.resolvedStyle.display != DisplayStyle.None && t.worldBound.Overlaps(b)) Problems.Add($"{name}: Close sekmenin üstünde: {((Label)t).text}");
+            foreach (var t in Drawer.Query(className: "tab").ToList()) if (t.resolvedStyle.display != DisplayStyle.None && t.worldBound.Overlaps(b)) Problems.Add($"{name}: Close sekmenin üstünde: {t.tooltip}");
             if (Root.Q(className: "fn-note-text")?.parent is { } note && note.resolvedStyle.display != DisplayStyle.None && note.worldBound.Overlaps(b)) Problems.Add($"{name}: not Close'un üstünde");
             foreach (var c in Root.Query(className: "card").ToList())
             {

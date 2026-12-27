@@ -63,6 +63,8 @@ namespace Casino.Tycoon
         public OpenCard Card { get; private set; }
         public const float QuestionTime = 45, ResultTime = 20;
         public float Remaining { get; private set; }
+        /// Açık sorunun tam süresi: müdür odası uzatır (Rooms.CardTime, #845).
+        public float QuestionSeconds { get; private set; } = QuestionTime;
         public Choice TimeoutChoice { get; private set; }
         public event Action Changed;
         /// Oyuncu bir seçenek seçti: kart ve seçeneğin anahtarı. Tutmayan ve yeniden sorulan seçim sayılmaz.
@@ -130,7 +132,7 @@ namespace Casino.Tycoon
             seen.times = times + 1;
             seen.night = G.Night;
 
-            Remaining = QuestionTime;
+            Remaining = QuestionSeconds = QuestionTime + G.Value(Rooms.CardTime);
             tried.Clear();
             e.Shown(); // Refresh'ten önce: bedel ve kasa doğru görünsün
             Card = new OpenCard { what = e, line = e.Fill(e.Intro(times)) };

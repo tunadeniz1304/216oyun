@@ -119,19 +119,19 @@ namespace Casino.EditorTools
             Staff.ForceHire(Role.Guard);
 
             // ---------- dükkân kartında etki, panelde gecelik gider (#434) ----------
-            foreach (var tab in new[] { "Tables", "Seating", "Decor", "Wall decor", "Equipment" })
+            foreach (var section in new[] { "Masalar", "Oturma", "Dekor", "Donanım" })
             {
-                Click(Root.Query(className: "tab").ToList().Find(t => ((Label)t).text == tab));
+                var chip = Hud.I.TabOf(section); string tab = chip.tooltip; Click(chip);
                 yield return Quiet;
                 Shot("2_shop_" + tab.ToLowerInvariant().Replace(' ', '_'));
                 foreach (var l in Root.Query(className: "card-fx").ToList().Cast<Label>())
                     if (l.MeasureTextSize(l.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x > l.contentRect.width + 1) Problems.Add($"{tab}: kartta '{l.text}' sığmıyor");
             }
-            Check(Root.Query(className: "card-fx").ToList().Any(l => ((Label)l).text == "Comfort +6"), "klima kartında etkisi yazmıyor");
+            Check(Root.Query(className: "card").ToList().Find(c => (string)c.userData == "aircon")?.Q<Label>(className: "card-fx").text == "+6", "klima kartında etkisi yazmıyor");
             string Box() => Root.Query(className: "card").ToList().Find(c => (string)c.userData == "jukebox")?.Q<Label>(className: "card-fx").text;
-            Click(Root.Query(className: "tab").ToList().Find(t => ((Label)t).text == "Decor"));
+            Click(Hud.I.TabOf("Dekor"));
             yield return 5;
-            Check(Box() == "Appeal +1.5, Comfort +2", "ikinci müzik kutusunun kartı azalmış Appeal'ı yazmıyor: " + Box());
+            Check(Box() == "+1.5", "ikinci müzik kutusunun kartı azalmış Appeal'ı yazmıyor: " + Box());
             BuildController.I.Select(W.items.Values.First(i => i.data.type == "aircon"));
             yield return Quiet;
             Shot("2_item_cost");

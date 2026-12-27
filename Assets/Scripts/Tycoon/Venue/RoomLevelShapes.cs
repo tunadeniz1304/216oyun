@@ -104,6 +104,12 @@ namespace Casino
                         k.Pop();
                     });
                     break;
+                case RoomKind.Office: // eski küre
+                    k.Cylinder(V(mid, 0, 0), .06f, .03f, Pal.WoodDark, 14);
+                    k.Cylinder(V(mid, .03f, 0), .012f, .06f, Pal.Gold, 8);
+                    k.Ellipsoid(V(mid, .18f, 0), V(.1f, .1f, .1f), Pal.Blue, 16, 12);
+                    k.Cylinder(V(mid, .175f, 0), .104f, .01f, Pal.Gold, 20, .002f);
+                    break;
             }
         }
 
@@ -143,6 +149,16 @@ namespace Casino
                         k.Cylinder(V(x, .05f, 0), .022f, .1f, Pal.Gold, 8);
                         k.Ellipsoid(V(x, .21f, 0), V(.075f, .075f, .075f), Pal.Gold, 14, 10);
                     });
+                    break;
+                case RoomKind.Office: // pirinç masa saati, iki yüzü de okunur
+                    k.Box(V(mid, .02f, 0), V(.24f, .04f, .1f), Pal.WoodDark, .008f);
+                    k.Box(V(mid, .13f, 0), V(.18f, .18f, .07f), Pal.GoldDark, .03f);
+                    for (int e = -1; e <= 1; e += 2)
+                    {
+                        k.Rod(V(mid, .14f, e * .03f), V(mid, .14f, e * .042f), .065f, Pal.Porcelain, 20);
+                        k.Box(V(mid, .16f, e * .045f), V(.01f, .045f, .006f), Pal.Black, .001f);
+                        k.Box(V(mid + .015f, .14f, e * .045f), V(.036f, .01f, .006f), Pal.Black, .001f);
+                    }
                     break;
             }
         }

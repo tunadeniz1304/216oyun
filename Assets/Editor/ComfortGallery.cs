@@ -35,15 +35,15 @@ namespace Casino.EditorTools
             yield return Quiet;
 
             // ---------- çelik kasa ----------
-            Click(Root.Query(className: "tab").ToList().Find(t => t is Label { text: "Bar and cashier" }));
+            Click(Hud.I.TabOf("Bar ve Kasa"));
             yield return Quiet;
-            Check(Written("Robbery loss −50%"), "dükkân kartında kasanın işi yazmıyor");
+            Check(Written("−50%"), "dükkân kartında kasanın işi yazmıyor");
             Shot("shop_safe");
             for (var e = Offer("safe"); e.MoveNext();) yield return e.Current;
 
             // ---------- konfor ----------
             for (var e = Venue("venue_before"); e.MoveNext();) yield return e.Current;
-            Click(Root.Query(className: "tab").ToList().Find(t => t is Label { text: "Seating" }));
+            Click(Hud.I.TabOf("Oturma"));
             yield return Quiet;
             Shot("shop_seating");
             for (var e = Offer("armchair"); e.MoveNext();) yield return e.Current;

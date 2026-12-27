@@ -70,6 +70,13 @@ namespace Casino
                 if (Sofa(z) is { } sofa) yield return (sofa, true);
                 if (Drinks(z) is { } drinks) yield return (drinks, true);
             }
+            else if (z.Is(RoomKind.Office))
+            {
+                yield return (OfficeDesk(z), true);
+                yield return (Around(OfficeChair(z), .6f), false); // müdür oturur, üstüne eşya konmaz
+                yield return (OfficeCabinet(z), true);
+                yield return (OfficeSafe(z), true);
+            }
         }
 
         // ---------- odanın mobilyası (#554) ----------
@@ -107,6 +114,15 @@ namespace Casino
         const float DoorSide = .98f;
         public static Rect? Sofa(RoomZone z) { var r = HallPlan.Of(z); float w = Mathf.Min(1.55f, z.door - DoorSide - r.xMin - .06f); return w < .8f ? null : Free(z, Piece.Sofa, new Rect(r.xMin + .05f, r.yMax - .52f, w, .5f)); }
         public static Rect? Drinks(RoomZone z) { var r = HallPlan.Of(z); float w = Mathf.Min(1.1f, r.xMax - z.door - DoorSide - .06f); return w < .7f ? null : Free(z, Piece.Drinks, new Rect(r.xMax - .05f - w, r.yMax - .46f, w, .42f)); }
+
+        // ---------- müdür odası (#845) ----------
+        /// Masa pencereye yakın ve sola yakındır: sağından koltuğa geçilir, kapının önü açık kalır.
+        public static Rect OfficeDesk(RoomZone z) { var r = HallPlan.Of(z); return new Rect(r.xMin + .08f, r.yMin + 1.2f, 1.3f, .62f); }
+        /// Deri koltuk masanın arkasında, yüzü kapıya.
+        public static Vector2 OfficeChair(RoomZone z) { var r = HallPlan.Of(z); return new Vector2(OfficeDesk(z).center.x, r.yMin + .75f); }
+        public const float OfficeSeatHeight = .45f;
+        public static Rect OfficeCabinet(RoomZone z) { var r = HallPlan.Of(z); return new Rect(r.xMin + .03f, r.yMin + 2.3f, .45f, .9f); }
+        public static Rect OfficeSafe(RoomZone z) { var r = HallPlan.Of(z); return new Rect(r.xMax - .53f, r.yMin + 2.35f, .5f, .5f); }
 
         static Rect Around(Vector2 c, float size) => new(c.x - size / 2, c.y - size / 2, size, size);
 

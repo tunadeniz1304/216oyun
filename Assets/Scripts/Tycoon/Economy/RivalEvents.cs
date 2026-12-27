@@ -18,7 +18,8 @@ namespace Casino.Tycoon
         protected float Envy =>
             Rivals != null && G.Venue != null && Rivals.OurWeek > Rivals.Of(Local).Week ? RivalNumbers.EnviedWeight : 1;
 
-        public override bool CanHappen() => Rivals != null && G.Venue != null;
+        /// Binası bizim olan rakip artık aramaz (#848).
+        public override bool CanHappen() => Rivals != null && G.Venue != null && !Rivals.Gone(Caller);
         /// Düğmedeki işaretli etki: "+10", "-3". Sayı, Choose'un uyguladığı sabitin kendisidir.
         protected static string Signed(float amount) => Mathf.RoundToInt(amount).ToString("+0;-0", CultureInfo.InvariantCulture);
         /// "rival appeal -3": bölünmez boşlukla yazılır, satır sonu etkiyi ortadan ayırmasın.
@@ -224,7 +225,7 @@ namespace Casino.Tycoon
         int Stake => Price(RivalNumbers.Stake) * (Big ? 2 : 1);
         public const string BigIntro = "The whole city watches this week. Double the usual money says I earn more than you.";
         public override string Intro(int times) => Big ? Greet(BigIntro, times) : base.Intro(times);
-        protected override District Caller => rival;
+        protected override District Caller => Rivals != null && Rivals.Gone(rival) ? Rivals.Closest() : rival;
         Speaker Boss => BossOf(rival);
         public static Speaker BossOf(District d) => d switch { District.Harbor => Speaker.HarbourBoss, District.Market => Speaker.VelvetBoss, _ => Speaker.PalaceBoss };
 
@@ -325,6 +326,7 @@ namespace Casino.Tycoon
         public override int MinTier => 2; // kahvehanenin arka odası bu kalabalığı da ısıyı da kaldırmaz
         public override bool Morning => true;
         public override bool Phone => false; // haberi personel verir
+        protected override District Caller => Rivals != null ? Rivals.Closest() : Local; // haber en yakın rakibin
         public override string Intro(int times) => Text.Intro(times);
 
         public override bool Prepare()

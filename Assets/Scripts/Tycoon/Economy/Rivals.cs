@@ -88,6 +88,11 @@ namespace Casino.Tycoon
         /// İyi gecede kuralımızı kopyalama şansı ve rakibin o gece müşteri payının çarpanı.
         public const float CopyChance = .4f, CopyShare = 1.08f;
 
+        // ---------- satılık bina (#848), öneri ----------
+        /// İtibarı başlangıcının en az LowGap altında üst üste LowNights gece kalan rakibin binası satılığa çıkar.
+        public const float LowGap = 8;
+        public const int LowNights = 7;
+
         // ---------- rakip hatırlar (#840), öneri ----------
         /// Rakip, bizden giden krupiyenin adını bu kadar gece anar. En çok DealersKept kişi hatırlanır.
         public const int MentionNights = 14, DealersKept = 5;
@@ -119,6 +124,10 @@ namespace Casino.Tycoon
         /// Son davranışımıza göre tavrı: Feeling (#840). Eski kayıtta soğuk.
         public int feeling;
         public Feeling Feeling => (Feeling)Math.Sign(feeling);
+        /// Üst üste dipte geçen gece (#848).
+        public int low;
+        /// Binası satılık; bizim olunca gone: rakip oyundan çekilir, sayıları son hâlinde kalır.
+        public bool sale, gone;
         public int Week => days.Sum();
     }
 
@@ -190,9 +199,13 @@ namespace Casino.Tycoon
         public int OurWeek => Data.ourDays.Sum();
         public List<RankRow> Ranking => Data.ranking;
         /// Şu anki yerimiz, son 7 geceye göre. Eşitlikte biz alttayız.
-        public int Standing => 1 + Data.list.Count(r => r.Week >= OurWeek);
+        public int Standing => 1 + Active.Count(r => r.Week >= OurWeek);
         /// Sıradaki sıralamanın gecesi, bu gece dahil.
         public int NextRanking => (G.Night + Week - 1) / Week * Week;
+
+        /// Oyunda kalan rakipler: binası alınan sayılmaz (#848).
+        public List<RivalState> Active => Data.list.FindAll(r => !r.gone);
+        public bool Gone(District d) => Of(d)?.gone == true;
 
         public static string Name(District d) => Array.Find(RivalInfo.Waiting, r => r.district == d).name;
         public static District DistrictOf(string key) => (District)Array.IndexOf(keys, key);
@@ -203,7 +216,7 @@ namespace Casino.Tycoon
         IReadOnlyList<RivalInfo> IRivalSource.Rivals => RivalInfo.Waiting.Select(w =>
         {
             var r = Of(w.district);
-            return new RivalInfo { name = w.name, district = w.district, reputation = r.reputation, guests = r.guests, week = r.Week };
+            return new RivalInfo { name = w.name, district = w.district, reputation = r.reputation, guests = r.guests, week = r.Week, sale = ForSale(w.district), gone = r.gone };
         }).ToList();
 
         // ---------- çekim gücü ----------
@@ -274,6 +287,7 @@ namespace Casino.Tycoon
             var home = Home;
             float ours = home is { } h ? Pull(h, G.Get(Stat.Reputation), G.Value(Mod.Appeal)) : 0;
             Trade(G.Dice("rivals"), ours, EndVisit());
+            Decline();
             Compare();
             if (Betting && G.Night >= Data.bet.last) Settle();
             G.Find<Goals>()?.FirstTonight(Standing == 1); // sıralamadan önce: birinci olunan gece sayılmaz
@@ -290,7 +304,7 @@ namespace Casino.Tycoon
         void Trade(System.Random dice, float ours, string copier = null)
         {
             var home = Home;
-            foreach (var r in Data.list)
+            foreach (var r in Active)
             {
                 var d = DistrictOf(r.key);
                 int i = (int)d;
@@ -387,7 +401,7 @@ namespace Casino.Tycoon
             ForgetVisit();
             bool asked = called == G.Night;
             if (!asked && !VisitNight(G.Core.seed, G.Night)) return;
-            if (Home is not { } h || Of(h) == null) return;
+            if (Home is not { } h || Of(h) == null || Gone(h)) return;
             // o gece basılan rakibin patronu gelmez
             if (!asked && Data.raidNight == G.Night && Data.raided == Of(h).key) return;
             due = Mathf.Lerp(RivalNumbers.VisitFrom, RivalNumbers.VisitUntil, (float)G.Dice("boss").NextDouble());
@@ -403,7 +417,7 @@ namespace Casino.Tycoon
         /// Krupiyeli masalardan ve çarktan boş yeri olana oturur. Yer yoksa false.
         bool Enter(NightSim sim)
         {
-            if (Visitor != null || Home is not { } h) return false;
+            if (Visitor != null || Home is not { } h || Gone(h)) return false;
             var free = sim.Plan.tables.FindAll(t => t.HasSeat && !t.vip && (HouseEdge.NeedsDealer(t.type) || t.type == "fortune"));
             if (free.Count == 0) return false;
             due = -1;
@@ -509,6 +523,40 @@ namespace Casino.Tycoon
             r.appeal = Mathf.Clamp(r.appeal + appeal, RivalNumbers.Appeal[i] * RivalNumbers.AppealLeast, RivalNumbers.AppealMost);
         }
 
+        // ---------- satılık bina (#848) ----------
+        /// En çok kazanan rakibin binası hiç satılmaz: sıralamada geçilecek biri ve oyunda en az bir rakip hep kalır.
+        bool Leads(RivalState r) => Active.OrderByDescending(x => x.Week).ThenByDescending(x => DistrictOf(x.key)).First() == r;
+        /// Haritada satılık mı? Müdürler 2. mekânda açılır, bina da o zamandan beri satılır.
+        public bool ForSale(District d) => Of(d) is { sale: true, gone: false } r && G.Venue?.tier >= 2 && !Leads(r);
+
+        /// Gece sonu: uzun süre dipte kalanın binası satılığa çıkar ve gazete yazar. İtibarı düzelse de satılıkta kalır.
+        void Decline()
+        {
+            foreach (var r in Active)
+            {
+                var d = DistrictOf(r.key);
+                r.low = r.reputation <= RivalNumbers.Reputation[(int)d] - RivalNumbers.LowGap ? r.low + 1 : 0;
+                if (!r.sale && r.low >= RivalNumbers.LowNights && G.Venue?.tier >= 2 && !Leads(r)) Offer(d);
+            }
+        }
+
+        void Offer(District d)
+        {
+            Of(d).sale = true;
+            G.Find<Press>()?.Tell(NewsTexts.ForSale, Name(d));
+        }
+
+        /// Bina alındı (OldVenues.BuyBuilding): rakip çekilir. Müşterisi bize geçmez, pazar o günkü hâlinde kalır.
+        internal void Leave(District d)
+        {
+            var r = Of(d);
+            (r.sale, r.gone) = (false, true);
+            // onunla süren iddia kendi haftasıyla biter: sayıları son hâlinde durur
+            if (Visitor == d) ForgetVisit();
+            Data.ranking.RemoveAll(x => x.key == r.key);
+            for (int i = 0; i < Data.ranking.Count; i++) Data.ranking[i].rank = i + 1;
+        }
+
         // ---------- rakip hatırlar (#840) ----------
         /// Son davranış kalır: iyiyse dost, kötüyse düşman. Etkisiz seçimler çağırmaz.
         public void Remember(District d, bool kind) => Of(d).feeling = (int)(kind ? Feeling.Friendly : Feeling.Hostile);
@@ -517,6 +565,7 @@ namespace Casino.Tycoon
         public void TakeIn(Worker w)
         {
             if (w is not { Role: Role.Dealer } || string.IsNullOrEmpty(w.name) || Home is not { } h) return;
+            if (Gone(h)) h = Closest(); // binası bizimse oyunda kalan en yakın rakibe gider (#848)
             Data.dealers.RemoveAll(x => x.name == w.name);
             Data.dealers.Add(new FormerDealer { name = w.name, look = w.look, rival = keys[(int)h], night = G.Night });
             if (Data.dealers.Count > RivalNumbers.DealersKept) Data.dealers.RemoveAt(0);
@@ -538,7 +587,7 @@ namespace Casino.Tycoon
         public bool Betting => !string.IsNullOrEmpty(Data.bet.rival) && !Data.bet.over;
         public int BetNightsLeft => Data.bet.last - G.Night + 1;
         /// Haftalık kazancı bizimkine en yakın rakip.
-        public District Closest() => DistrictOf(Data.list.OrderBy(r => Math.Abs(r.Week - OurWeek)).First().key);
+        public District Closest() => DistrictOf(Active.OrderBy(r => Math.Abs(r.Week - OurWeek)).First().key);
         /// Bu gece dahil 7 gece. Para ancak sonunda el değiştirir.
         public void TakeBet(District d, int stake) => Data.bet = new Bet { rival = keys[(int)d], stake = stake, last = G.Night + Week - 1 };
 
@@ -560,7 +609,7 @@ namespace Casino.Tycoon
         public void Rank()
         {
             if (G.Venue == null) return;
-            var rows = Data.list.Select(r => new RankRow { key = r.key, week = r.Week, guests = r.guests }).ToList();
+            var rows = Active.Select(r => new RankRow { key = r.key, week = r.Week, guests = r.guests }).ToList();
             rows.Add(new RankRow { key = Us, week = OurWeek, guests = Data.ourGuests });
             rows = rows.OrderByDescending(r => r.week).ToList(); // sıralama kararlıdır, biz listenin sonundaydık
             for (int i = 0; i < rows.Count; i++)
@@ -588,6 +637,11 @@ namespace Casino.Tycoon
             }
             m.Button("Ranking now", Rank);
             m.Button("Adverts tonight, free", () => Data.campaignNight = G.Night);
+            m.Button("Put a rival up for sale", () =>
+            {
+                if (G.Venue?.tier >= 2 && Active.Find(r => !r.sale && !Leads(r)) is { } weak) Offer(DistrictOf(weak.key));
+                else if (Hud.I) Hud.I.Toast(G.Venue?.tier >= 2 ? "No other rival can be sold" : "Opens at venue 2");
+            });
             m.Button("Our dealer moves to the rival", () =>
             {
                 if (G.Find<Staff>() is not { } staff || staff.All.LastOrDefault(w => w.Role == Role.Dealer) is not { } dealer) return;
