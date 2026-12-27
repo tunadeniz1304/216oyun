@@ -51,10 +51,13 @@ namespace Casino.Tests
         // ---------- sınır ----------
         [Test] public void The_limit_is_where_the_night_stops_counting()
         {
-            float Mood(float comfort) => Mathf.Min(comfort * NightNumbers.ComfortPerPoint, NightNumbers.ComfortMost);
-            Assert.AreEqual(48, NightNumbers.ComfortCeiling);
-            Assert.Less(Mood(NightNumbers.ComfortCeiling - 1), Mood(NightNumbers.ComfortCeiling));
-            Assert.AreEqual(Mood(NightNumbers.ComfortCeiling), Mood(NightNumbers.ComfortCeiling + 30));
+            foreach (var (tier, most) in new[] { (1, 32), (2, 48), (3, 72) })
+            {
+                float Felt(float comfort) => new NightPlan { tier = tier, comfort = comfort }.FeltComfort;
+                Assert.AreEqual(most, NightNumbers.ComfortCeiling(tier));
+                Assert.Less(Felt(most - 1), Felt(most));
+                Assert.AreEqual(Felt(most), Felt(most + 30));
+            }
         }
 
         [TestCase(1)] [TestCase(2)] [TestCase(3)]

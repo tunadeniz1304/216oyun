@@ -32,6 +32,8 @@ namespace Casino.Tycoon
         }
 
         // ---------- düğme ----------
+        /// Saat Tuning.EarlyUntil'in karşılığı (EarlyCloseText testi bakar).
+        public static readonly string CalmText = $"Before 02:00: heat −{PoliceNumbers.CalmNight}, no venue heat";
         VisualElement panel, button;
         Label sub;
         float askedAt = -1;
@@ -83,7 +85,7 @@ namespace Casino.Tycoon
             string why = WhyNot();
             button.EnableInClassList("early-shut", why != null);
             button.EnableInClassList("early-ask", why == null && Asked);
-            sub.text = why ?? (Asked ? "Click again to close" : "Less money, less heat");
+            sub.text = why ?? (Asked ? "Click again to close" : CalmText);
         }
 
         // ---------- deneme ----------
