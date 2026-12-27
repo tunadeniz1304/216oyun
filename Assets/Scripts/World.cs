@@ -217,6 +217,7 @@ namespace Casino
         /// Eşyayı bulunduğu odanın sınırına yapıştırır; duvara yaklaştırınca sırtı duvara oturur.
         public void ClampToRoom(ItemData d)
         {
+            if (Tycoon.WallBacked.Is(d.type)) Tycoon.WallBacked.Lean(this, d);
             var o = PlacedItem.FootprintOf(d, Catalog.Build(d)); var e = o.Extents; var r = HallPlan.At(data, o.c); if (e.x * 2 > r.width || e.y * 2 > r.height) return;
             d.x += Mathf.Clamp(o.c.x, r.xMin + e.x, r.xMax - e.x) - o.c.x; d.z += Mathf.Clamp(o.c.y, r.yMin + e.y, r.yMax - e.y) - o.c.y;
         }
@@ -246,6 +247,7 @@ namespace Casino
             var o = destinations != null && destinations.TryGetValue(d.id, out var target) ? target : PlacedItem.FootprintOf(d, Catalog.Build(d)); var e = o.Extents;
             var r = HallPlan.At(data, o.c); if (o.c.x - e.x < r.xMin - .02f || o.c.x + e.x > r.xMax + .02f || o.c.y - e.y < r.yMin - .02f || o.c.y + e.y > r.yMax + .02f) { why = data.rooms.Count > 0 ? "Buraya sığmıyor" : "Salona sığmıyor"; return false; }
             why = placing ? Tycoon.Rooms.WhyNotHere(d.type, o, d.id) : HallPlan.OnFixture(data, o) ? "Something is already built in there" : null; if (why != null) return false;
+            if (placing && Tycoon.WallBacked.Is(d.type) && Tycoon.WallBacked.WhyNot(this, d) is { } wall) { why = wall; return false; }
             // Grup taşınırken öteki üyelerin yalnız yeni yerlerine bakılır.
             Obb Foot(PlacedItem p) => destinations != null && destinations.TryGetValue(p.data.id, out var at) ? at : p.Footprint;
             if (def.flat)
@@ -275,6 +277,7 @@ namespace Casino
             foreach (var p in items.Values)
             {
                 if (p.def.wall) p.SetVisible(p.data.host < 0 ? WallHigh(-p.data.host - 1) : !WallsDown);
+                else if (Tycoon.WallBacked.Is(p.data.type)) p.transform.localScale = new Vector3(1, WallHigh(Tycoon.WallBacked.WallOf(p.data)) ? 1 : Tycoon.WallBacked.Low, 1) * p.data.scale; // duvarıyla birlikte alçalır, salonu kapatmaz
                 else if (p.def.partition) p.transform.localScale = new Vector3(p.data.scale, p.data.scale * (WallsDown ? .16f : 1), p.data.scale);
             }
         }

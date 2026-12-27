@@ -320,3 +320,10 @@ Sayılar öneridir.
 - Köprü geminin üstünden geçmez, kıyıdaki dere ağzındadır: salonu hiç örtmesin.
 - Sallanma en çok yarım derecedir. Settings > Screen > "Boat sway" ile kapanır, açık gelir.
 - F1 > River boat > "Take the boat out" yolculuğu saati beklemeden başlatır.
+
+## Plinko duvarı (#837): öneri
+- 2. mekândan itibaren satılır: $1.100, gecelik $15. Roketten biraz az kazandırır, ucuzdur; asıl işi seyirliktir.
+- Sekiz kutu 10, 4, 1, 0, 0, 1, 4, 10 kat öder. Top her çivi sırasında yarı yarıya sağa ya da sola gider, bu yüzden kasada %7,8 kalır. Ayarı yoktur.
+- Sonuç top bırakılmadan bellidir, görünen yol o kutuya gider.
+- Sırtı hep duvardadır: taşınırken en yakın duvara kendisi döner, asılı süsün üstüne konmaz, kameraya yakın duvarla birlikte alçalır.
+- Yakındakilerin bakması yalnız görüntüdür, keyfe ve paraya karışmaz.
