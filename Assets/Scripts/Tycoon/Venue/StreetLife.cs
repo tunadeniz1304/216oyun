@@ -17,7 +17,7 @@ namespace Casino.Tycoon
 
         class Ride { public Transform t; public readonly List<Transform> wheels = new(); public float s, v, wait; public int lane; public bool dropped; public EngineSound sound; }
         class Gull { public Transform t, left, right; public Vector3 at; public float r, turn, beat; }
-        class Walker { public PersonBody body; public Look look; public Random.State seed; public Vector2 a, b; public float s, speed, size; }
+        class Walker { public PersonBody body; public GameObject umbrella; public Look look; public Random.State seed; public Vector2 a, b; public float s, speed, size; public bool carries; }
 
         Site site;
         Material paint, glow, people;
@@ -168,7 +168,7 @@ namespace Casino.Tycoon
             if (PersonCast.On) look.figure = PersonCast.Join(look);
             var seed = Random.state;
             _ = Random.value; // PersonBody.Init'in duruş zarı
-            var w = new Walker { look = look, seed = seed, a = a + off, b = b + off, speed = Random.Range(.85f, 1.2f), size = Random.Range(.88f, 1.1f) * World.I.data.people.height };
+            var w = new Walker { look = look, seed = seed, a = a + off, b = b + off, speed = Random.Range(.85f, 1.2f), size = Random.Range(.88f, 1.1f) * World.I.data.people.height, carries = i % 2 == 0 };
             w.s = (i + Random.value) / Walkers * (b - a).magnitude;
             walkers.Add(w);
         }
@@ -183,16 +183,20 @@ namespace Casino.Tycoon
             try { Random.state = w.seed; body.Init(w.look); }
             finally { Random.state = dice; }
             foreach (var r in body.GetComponentsInChildren<Renderer>(true)) Dress(r);
+            if (w.carries) { w.umbrella = Rain.MakeUmbrella(body.torso, paint); w.umbrella.SetActive(false); }
             Walk(w, 0);
         }
 
         void Walk(Walker w, float dt)
         {
-            float all = (w.b - w.a).magnitude, step = w.speed * dt;
+            bool wet = Rain.Active;
+            float v = !w.carries && wet ? w.speed * 1.6f : w.speed;
+            float all = (w.b - w.a).magnitude, step = v * dt;
             if ((w.s += step) >= all) { (w.a, w.b, w.s) = (w.b, w.a, 0); } // yolun sonunda kaybolur, sonra geri gelir
             if (!w.body) return;
+            if (w.umbrella && w.umbrella.activeSelf != wet) w.umbrella.SetActive(wet);
             var p = Vector2.Lerp(w.a, w.b, w.s / all); var d = w.b - w.a;
-            w.body.act = Act.Walk; w.body.walkSpeed = w.speed;
+            w.body.act = Act.Walk; w.body.walkSpeed = v;
             if (dt > 0) w.body.Step(step, 0);
             w.body.transform.localPosition = new Vector3(p.x, -.05f, p.y);
             w.body.transform.localRotation = Quaternion.Euler(0, Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg, 0);
