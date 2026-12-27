@@ -86,6 +86,27 @@ namespace Casino.Tests
             Assert.IsFalse(tiles.HasPropertyBlock());
         }
 
+        [Test] public void Unfunded_floor_dulls_as_nights_pass()
+        {
+            Color Floor(int age)
+            {
+                world.data.items.Clear();
+                Put("jukebox", age);
+                Show();
+                var r = world.room.transform.Find("Shell/Floor").GetComponent<MeshRenderer>();
+                if (!r.HasPropertyBlock()) return r.sharedMaterial.GetColor("_BaseColor");
+                var block = new MaterialPropertyBlock();
+                r.GetPropertyBlock(block, 0);
+                return block.GetColor("_BaseColor");
+            }
+            var clean = Floor(0);
+            var worn = Floor(4);
+            var old = Floor(40);
+            Assert.Less(worn.r, clean.r);
+            Assert.Less(old.r, worn.r);
+            Assert.Greater(old.r, clean.r * .8f, "abartısız");
+        }
+
         [Test] public void Same_save_selects_same_seat_and_exit_restores_lamp()
         {
             Put("jukebox", 16);

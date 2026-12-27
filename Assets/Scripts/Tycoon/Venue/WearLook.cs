@@ -79,7 +79,7 @@ namespace Casino.Tycoon
                 polished.Add((r, i));
             }
             var tiles = floor.sharedMaterials;
-            for (int i = 0; i < tiles.Length; i++) Shine(floor, i, tiles[i], .22f, .085f);
+            for (int i = 0; i < tiles.Length; i++) Shine(floor, i, tiles[i], .22f, .16f);
             int left = 8;
             foreach (var p in pieces)
             {
@@ -98,13 +98,24 @@ namespace Casino.Tycoon
 
         void Age(Transform shell)
         {
+            // Cilasız zemin geceler geçtikçe matlaşır: bir bakışta Full'dan ayrılsın.
+            var tiles = floor.sharedMaterials;
+            for (int i = 0; i < tiles.Length; i++)
+            {
+                block.Clear();
+                var worn = tiles[i].GetColor("_BaseColor") * (1 - .05f * finish.dust);
+                worn.a = 1;
+                block.SetColor("_BaseColor", worn);
+                floor.SetPropertyBlock(block, i);
+                polished.Add((floor, i));
+            }
             var area = HallPlan.Hall(hall);
             var dust = new MeshKit();
             for (int i = 0; i < finish.dust; i++)
             {
-                var at = new Vector3(i == 1 ? area.xMin + .44f : area.xMax - .44f, .008f, i == 2 ? area.yMin + .31f : area.yMax - .31f);
-                dust.Ellipsoid(at, new Vector3(.36f, .002f, .18f), Pal.White, 9, 4);
-                dust.Ellipsoid(at + Vector3.left * .21f, new Vector3(.16f, .003f, .23f), Pal.White, 7, 4);
+                var at = new Vector3(i == 1 ? area.xMin + .95f : area.xMax - .95f, .008f, i == 2 ? area.yMin + .5f : area.yMax - .5f);
+                dust.Ellipsoid(at, new Vector3(.62f, .002f, .34f), Pal.White, 9, 4);
+                dust.Ellipsoid(at + Vector3.left * .3f, new Vector3(.3f, .003f, .46f), Pal.White, 7, 4);
             }
             var patch = Part("Dust", dust, shell).GetComponent<MeshRenderer>();
             patch.sharedMaterial = Mats.Overlay;
