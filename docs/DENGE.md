@@ -47,6 +47,32 @@ Beş bot, oyunu ekransız ama gerçek kurallarla oynadı; ölçümler 100 ya da 
 
 Dengelide 2,1 ile kumarhaneye geçiş yine 33. gecedeydi. Elle oynayanın 2. mekândaki erken zenginliği, dolu bar kadrosu düzeldikten sonra yeniden bakılacak bir konu.
 
+## Bu turun son ölçümü: yorgunluk ve kasa sırası (#850)
+
+28 Aralık 2026. Bot başına 30 oyun, 60 gece. Önce: bu tur başlamadan (703e2617). Sonra: yorgunluk ve kasa sırası dahil hepsi.
+
+| | Temkinli | Dengeli | Açgözlü |
+| --- | --- | --- | --- |
+| Son kasa, ortanca | $70.745 → $211.175 | $142.944 → $257.880 | $159.263 → $139.575 |
+| 60 geceyi bitiren | %97 → %100 | %97 → %100 | %67 → %90 |
+| Baskınla biten | %3 → %0 | %3 → %0 | %33 → %10 |
+| 3. mekâna geçen | %97 → %100 | %100 → %97 | %27 → %40 |
+| Gece başına kâr, 1. mekân | $731 → $766 | $753 → $781 | $946 → $983 |
+| Gece başına kâr, 2. mekân | $2.838 → $4.032 | $3.693 → $3.904 | $8.551 → $7.764 |
+| Gece başına kâr, 3. mekân | $8.451 → $16.601 | $15.598 → $20.049 | $19.481 → $12.805 |
+
+- Dikkatli oynayan rahatladı, açgözlü daha az kazanıyor ama daha az batıyor.
+- Yukarıdaki botlar kasiyer tutmaz. Kasa sırası ayrıca ölçüldü (`-tellers`), son kasa ortancası:
+
+| 2. mekândan sonra | Temkinli | Dengeli |
+| --- | --- | --- |
+| 2 kasiyer | $84.937 | $86.683 |
+| 2 kasiyer, sıranın cezası kapalı | $88.564 | $62.157 |
+
+- Sıranın cezası sonucu bozmuyor: kapatınca kasa belirgin artmadı.
+- Üçüncü kasiyer ölçülemedi: bot tek banko koyuyor, bankoda üçüncü kişiye yer yok. Sonuç iki kasiyerle aynı çıktı.
+- Kasiyer tutan bot tutmayandan çok geride. Bot kasiyeri getirisine bakmadan alıyor; farkın nedeni ayrıca ölçülmedi.
+
 ## Evin tarzı (#849)
 
 27 Aralık 2026. Bot başına 30 oyun, 60 gece, 2. ve 3. mekânda hep aynı tarz (`-way high`, `full`, `back`).
