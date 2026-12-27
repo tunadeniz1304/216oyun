@@ -332,7 +332,7 @@ namespace Casino.Tests
             a.body.Play(Gesture.None, 0f);
             int at = item.seats.IndexOf(seat);
             var taken = item.seats.Select(s => s == seat).ToList();
-            item.Bets.Played(at, 20);
+            for (int i = 0; i < 100; i++) item.Bets.Step(.02f, taken); item.Bets.Played(at, -20);
             for (int i = 0; i < 400 && !item.Bets.PlayerReach(at); i++) item.Bets.Step(.02f, taken);
             Assert.IsTrue(item.Bets.PlayerReach(at), "oyuncu bahsini sürmeli");
             handsMethod.Invoke(item, null);
