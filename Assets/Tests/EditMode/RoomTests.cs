@@ -27,11 +27,11 @@ namespace Casino.Tests
 
         [Test] public void The_table_has_every_room_of_the_game()
         {
-            Assert.AreEqual(14, RoomDefs.All.Length);
+            Assert.AreEqual(15, RoomDefs.All.Length);
             CollectionAssert.AreEquivalent(System.Enum.GetValues(typeof(RoomKind)), RoomDefs.All.Select(r => r.kind));
             void Row(RoomKind k, int venue, int price, int rent) { var r = Def(k); Assert.AreEqual((venue, price, rent), (r.venue, r.price, r.rent), k.ToString()); }
             Row(RoomKind.Front, 1, 500, 10); Row(RoomKind.Toilet, 1, 600, 15); Row(RoomKind.Bar, 1, 1200, 40);
-            Row(RoomKind.SlotHall, 2, 2500, 80); Row(RoomKind.Vault, 2, 2000, 30); Row(RoomKind.SecretEntrance, 2, 1800, 20); Row(RoomKind.Vip, 2, 6000, 200); Row(RoomKind.Stage, 3, 9500, 350); Row(RoomKind.Office, 2, 1500, 20); Row(RoomKind.Security, 2, 2500, 20); Row(RoomKind.Restaurant, 3, 6000, 350); Row(RoomKind.CountRoom, 2, 1500, 20); Row(RoomKind.LoadingDoor, 2, 1200, 20); Row(RoomKind.Terrace, 2, 1300, 30);
+            Row(RoomKind.SlotHall, 2, 2500, 80); Row(RoomKind.Vault, 2, 2000, 30); Row(RoomKind.SecretEntrance, 2, 1800, 20); Row(RoomKind.Vip, 2, 6000, 200); Row(RoomKind.Stage, 3, 9500, 350); Row(RoomKind.Office, 2, 1500, 20); Row(RoomKind.Security, 2, 2500, 20); Row(RoomKind.Restaurant, 3, 6000, 350); Row(RoomKind.CountRoom, 2, 1500, 20); Row(RoomKind.LoadingDoor, 2, 1200, 20); Row(RoomKind.Terrace, 2, 1300, 25);
         }
 
         [Test] public void The_first_venue_sells_three_rooms_and_the_third_eleven_a_front_and_a_restaurant()

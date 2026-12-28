@@ -211,7 +211,7 @@ namespace Casino.Tests
         {
             Open(1);
             Assert.IsFalse(Rooms.OnSale.Contains(Room));
-            foreach (var (tier, price, rent) in new[] { (2, 1300, 30), (3, 3250, 90) })
+            foreach (var (tier, price, rent) in new[] { (2, 1300, 25), (3, 3250, 75) })
             {
                 Open(tier);
                 Assert.IsTrue(Shop.Buy(Room));

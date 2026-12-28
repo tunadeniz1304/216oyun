@@ -590,7 +590,7 @@ Bedel, kira ve puan öneridir.
 
 ## Teras (#1006)
 Bedel, kira ve sayılar öneridir.
-- 2. ve 3. mekânda: $1.300, kira $30 (3. mekânda $3.250 ve $90). Yalnız boş kalan yere açılır, öteki odaları daraltmaz. Oda hakkı bir arttı. "Bütün odalar" hedefine girmez: 3. mekânda hepsi birden sığmıyor.
+- 2. ve 3. mekânda: $1.300, kira $25 (3. mekânda $3.250 ve $75). Yalnız boş kalan yere açılır, öteki odaları daraltmaz. Oda hakkı bir arttı. "Bütün odalar" hedefine girmez: 3. mekânda hepsi birden sığmıyor.
 - Dış kenarı cam korkuluktur, duvar yükselmez. Kulüpte çarşı, kumarhanede sahil ve deniz görünür. İçine süs ve koltuk konur, oyun konmaz. Dürbün odayla gelir.
 - Bütçesinin en az beşte birini kaybetmiş müşteri 5 ile 9 saniye çıkar, masasına döner; önce keyfi en düşük olan. Keyfi 5 artar. Gecede bir kişi bir kez, 2. mekânda en çok 6, 3. mekânda en çok 10 kişi. Paraya dokunmaz: dışarıdayken de masasında sayılır.
 - Yağmurda ve karda kapalıdır: kimse girmez, kapısına zincir çekilir. Kirası o gece de ödenir.
