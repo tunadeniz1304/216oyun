@@ -464,3 +464,9 @@ Kararı #948 verdi. Aşağıdaki ayrıntılar öneridir.
 - Salonu ya da odayı örten duvar, yalnız örttüğü yönden bakılırken alçalır.
 - Eski kayıtta odalar eşyasıyla birlikte yeni kenarına geçer, sığmayan eşya kutuya düşer. Oyuncu bunu dönüş özetinde okur.
 - Yeni oyunda sağ duvardaki saat ve afiş arkaya kaydı, bar kapıya yakın açılsın diye. Limandaki yol ve binalar odalara yer açmak için 4 m uzaklaştı.
+
+## Jeton itici (#969)
+Fiyat işte yazılıydı, kalan sayılar öneridir.
+- Ödeme slot gibi yüzdeyle ayarlanır: %86 ile %96 arası, başta %92.
+- Ekranı yoktur, camın ardında gerçek jetonlar durur. Elektrikle çalışır, makine sayılır.
+- Kazanan bahsinin 1, 3 ya da 8 katını alır.
