@@ -50,8 +50,8 @@ namespace Casino.Tests
             string before = Hall; g.Save(); BoatNight.Open = false;
             Game.Close(); g = Game.Open(Game.FindSystems()); g.Load(JsonUtility.FromJson<SaveFile>(saved)); g.RoomEmpty = () => false;
             Assert.IsFalse(BoatNight.Tonight); Assert.AreEqual(before, Hall); Assert.Greater(g.Find<Costs>().RentDue, 0);
-            for (int i = 0; i < 20; i++) g.Tick(.05f);
-            Assert.IsNull(g.Find<Events>().Card, "davet kartı açılmaz");
+            g.Find<Events>().Step(); // ekranda EventView her kare çağırır
+            Assert.IsNull(g.Find<Events>().Card, "davet kartı açılmaz"); CollectionAssert.DoesNotContain(g.Find<Events>().Data.waiting, "9.7");
             var home = g.Venue; Assert.IsTrue(g.OpenNight(), g.WhyClosed()); Assert.IsFalse(g.OnBoat); Assert.AreSame(home, g.Venue);
             Finish(); Assert.IsTrue(g.Report.lines.Any(l => l.why == Costs.Rent && l.amount < 0));
         }
