@@ -32,6 +32,8 @@ namespace Casino.Tycoon
         {
             bodies.Clear(); unseen.Clear(); pours.Clear(); Cheer.Clear(); Cheer.Started = Cheered;
             ClearTable(); cooldown.Clear();
+            derby = G.Find<CityNights>() is { DerbyTonight: true, HasTv: true } city ? city : null;
+            nextMatch = 12;
             Cheer.NoticedTable = Gather;
             if (Sim == null) return;
             Sim.Arrived += Arrived; Sim.Seated += Seated; Sim.Played += Played; Sim.Drank += Drank; Sim.NotPaid += NotPaid; Sim.Left += Left;
@@ -99,6 +101,7 @@ namespace Casino.Tycoon
         public override void Tick(float dt)
         {
             if (spectators.Count > 0) WatchTable(dt);
+            else if (derby != null && G.Clock >= nextMatch && CanGather) WatchDerby();
             if (Hidden) return;
             foreach (var (g, a) in bodies) if (a && a.Using && g.why == Leave.None && g.table != null && a.seat.item == Item(g.table.id)) a.KeepSeat();
             Cheer.Tick(G.Clock);
@@ -120,7 +123,24 @@ namespace Casino.Tycoon
         readonly Dictionary<int, float> cooldown = new();
         readonly List<Vector2> approaches = new();
         PlacedItem hot;
-        float joinIn;
+        float joinIn, nextMatch;
+        CityNights derby;
+        bool match;
+
+        void WatchDerby()
+        {
+            nextMatch = G.Clock + 4;
+            if (bodies.Count < 3) return;
+            foreach (var d in W.data.items)
+            {
+                if (!derby.WorkingTv(d)) continue;
+                StartCrowd(Item(d.id), G.Clock, true);
+                if (spectators.Count == 0) continue;
+                derby = null;
+                nextMatch = G.Clock + 1;
+                break;
+            }
+        }
 
         bool CanGather => !Hidden && G.Phase == Phase.Night && G.Clock < Tuning.NightLength && !G.LightsOff
             && G.Find<Police>()?.Raiding != true && G.Find<Events>()?.Card == null && G.Find<SecretExit>()?.Running != true;
@@ -146,22 +166,31 @@ namespace Casino.Tycoon
             if (item && now >= cooldown.GetValueOrDefault(item.data.id)) StartCrowd(item, now);
         }
 
-        void StartCrowd(PlacedItem item, float now)
+        void StartCrowd(PlacedItem item, float now, bool tv = false)
         {
             if (!item || spectators.Count > 0 || !CanGather) return;
             hot = item;
+            match = tv;
             joinIn = -1;
-            Invite(Random.Range(2, 4));
-            if (spectators.Count < 2) { ClearTable(); return; }
+            Invite(tv ? 4 : Random.Range(2, 4));
+            if (spectators.Count < Minimum) { ClearTable(); return; }
             cooldown[item.data.id] = now + 40;
         }
 
+        int Minimum => match ? 3 : 2;
         const float Reach = 12;
         const int Along = 7, Rings = 3; // masanın her yanında denenen yerler
         readonly List<(Guest guest, Agent agent)> nearby = new();
         void Invite(int count)
         {
             var o = hot.Footprint;
+            if (match && hot.def.wall)
+            {
+                // Duvar ekranının kayıt konumu zemindeki yeri değildir.
+                var t = hot.transform;
+                var at = new Vector2(t.position.x, t.position.z);
+                o = Obb.Of(at, t.eulerAngles.y, new Vector2(0, -.1f), new Vector2(hot.built.footS.x, .2f));
+            }
             var room = HallPlan.At(W.data, o.c);
             int region = W.nav.Region(C.DoorInside);
             if (region <= 0) return;
@@ -171,12 +200,12 @@ namespace Casino.Tycoon
                     && room.Contains(a.Pos) && W.nav.Region(Feet(a)) == region && Available(g, a)
                     && !StaffFloor.ExpectingDrink(g) && !pours.Contains(g) && !StageRoom.InFront(W.data, a.Pos))
                     nearby.Add((g, a));
-            if (nearby.Count < (spectators.Count == 0 ? 2 : 1)) return;
-            // önce boşta olan, sonra yakındaki; bir masadan en çok bir kişi kalkar
+            if (nearby.Count < (spectators.Count == 0 ? Minimum : 1)) return;
+            // Önce boşta olan, sonra yakındaki. Derbi dışında masadan tek kişi kalkar.
             nearby.Sort((x, y) => x.agent.Using != y.agent.Using ? x.agent.Using.CompareTo(y.agent.Using)
                 : (x.agent.Pos - o.c).sqrMagnitude.CompareTo((y.agent.Pos - o.c).sqrMagnitude));
             for (int i = nearby.Count - 1; i > 0; i--)
-                if (nearby[i].agent.Using && nearby.FindIndex(n => n.agent.Using && n.agent.seat.item == nearby[i].agent.seat.item) < i) nearby.RemoveAt(i);
+                if (!match && nearby[i].agent.Using && nearby.FindIndex(n => n.agent.Using && n.agent.seat.item == nearby[i].agent.seat.item) < i) nearby.RemoveAt(i);
 
             ReserveApproaches(o.c);
             ChooseSpots(o, room, region, count);
@@ -212,10 +241,11 @@ namespace Casino.Tycoon
                     if (Vector2.Dot(d, back) < 0) back = -back;
                     break;
                 }
-            int first = Random.Range(0, 3), taken = 0;
+            int first = match ? 0 : Random.Range(0, 3), taken = 0;
             for (int i = 0; i < 3 * Along * Rings && taken < count && taken < nearby.Count && spectators.Count < 5; i++)
             {
                 int side = (first + i) % 3;
+                if (match && side != 0) continue;
                 var outward = side == 0 ? -back : side == 1 ? across : -across;
                 float along = (i / 3 % Along - Along / 2) * .6f, off = 1.25f + i / (3 * Along) * .35f;
                 var spot = o.c + outward * ((side == 0 ? depth : width) + off) + (side == 0 ? across : back) * along;
@@ -226,7 +256,7 @@ namespace Casino.Tycoon
                 spectators.Add(new Spectator { guest = guest, agent = agent, spot = spot, left = .32f * taken + Random.Range(.1f, .35f) });
                 taken++;
             }
-            if (spectators.Count < 2) return;
+            if (spectators.Count < Minimum) return;
             for (int i = spectators.Count - taken; i < spectators.Count; i++)
             {
                 var a = spectators[i].agent;
@@ -263,13 +293,18 @@ namespace Casino.Tycoon
             a.body.JoinCheer(.1f);
             v.arrived = true;
             v.left = Random.Range(10f, 15f);
-            if (joinIn < 0) joinIn = Random.Range(3f, 5f);
+            if (!match && joinIn < 0) joinIn = Random.Range(3f, 5f);
             return true;
         }
 
         void WatchTable(float dt)
         {
             if (!hot || Hidden || G.Phase != Phase.Night || G.LightsOff) { ClearTable(); return; }
+            if (match && G.Clock >= nextMatch)
+            {
+                if (G.OutOfUse(hot.data) != null) { ClearTable(); return; }
+                nextMatch = G.Clock + 1;
+            }
             bool watching = false;
             bool joining = joinIn > 0 && joinIn <= dt;
             if (joinIn > 0) joinIn = Mathf.Max(0, joinIn - dt);

@@ -35,6 +35,7 @@ CHOSEN = {
     "pianogold": {"A": ("velvet:#8c1420",), "size": .8},
     # small2.py: on küçük parçanın yeni çeşitleri
     "tulipsconce": {}, "marbletable": {}, "sunsetpainting": {}, "sunburstclock": {}, "retromic": {}, "traveltrunk": {}, "glassscreen": {},
+    "gumball": {}, "ceilingfan": {}, "crttv": {}, "sodafridge": {},
     "roulette": {"A": ("felt_img:roulette",)},
     "roulettewheel": {},
     "blackjack": {"A": ("felt_img:blackjack",)},
