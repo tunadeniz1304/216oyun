@@ -14,6 +14,7 @@ namespace Casino.Tycoon
         public const int WithdrawMin = 20, WithdrawMost = 400;
         /// Her patlamış mısır arabası çöp ihtimalini biraz artırır.
         public const float LitterEach = .15f, LitterMost = .3f;
+        public static readonly string[] Types = { "cashmachine", "photobooth", "cigmachine", "popcorn", "karaoke" };
 
         public static int Income(string type) => type switch
         {
@@ -86,7 +87,6 @@ namespace Casino.Tycoon
     /// patlamış mısır çöpü artırır, karaoke sahne varsa çalışmaz.
     public class ClubMoney : GameSystem
     {
-        public const string Line = "Club machines";
         public const string KaraokeBlocked = "Stage is here";
 
         NightSim sim;
@@ -123,18 +123,25 @@ namespace Casino.Tycoon
         public override void NightEnd(NightReport report)
         {
             Unhook();
-            if (G?.Venue?.hall is not { } hall) return;
+            if (BoatNight.Tonight || G?.Venue?.hall is not { } hall || G.Find<NightShift>()?.Sim is not { } night) return;
+            // Vending gibi mekândaki müşteri kadar satar: her türden en çok iki tane sayılır.
+            float share = Mathf.Clamp01(night.Guests.Count / (11f - G.Venue.tier));
             int income = fees, booths = 0;
-            foreach (var d in hall.items)
+            foreach (var type in ClubMoneyNumbers.Types)
             {
-                if (G.OutOfUse(d) != null) continue;
-                income += ClubMoneyNumbers.Income(d.type);
-                if (d.type == "photobooth") booths++;
+                int count = 0;
+                foreach (var d in hall.items)
+                {
+                    if (d.type != type || G.OutOfUse(d) != null) continue;
+                    if (++count == 2) break;
+                }
+                income += count * Mathf.RoundToInt(ClubMoneyNumbers.Income(type) * share);
+                if (type == "photobooth") booths = count;
             }
-            if (income > 0) G.Add(Stat.Cash, income, Line);
-            if (booths > 0)
+            if (income > 0) G.Add(Stat.Cash, income, Vending.Income);
+            if (booths > 0 && share > 0)
             {
-                float reputation = Mathf.Min(ClubMoneyNumbers.PhotoReputationMost, booths * ClubMoneyNumbers.PhotoReputation);
+                float reputation = Mathf.Min(ClubMoneyNumbers.PhotoReputationMost, booths * ClubMoneyNumbers.PhotoReputation) * share;
                 G.Add(Stat.Reputation, reputation, "Photo booth");
             }
         }

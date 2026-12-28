@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Casino.Tycoon;
 using NUnit.Framework;
@@ -45,6 +46,19 @@ namespace Casino.Tests
             Assert.IsTrue(g.MoveIn(VenueDefs.Of(2).Make(), 0));
             return g;
         }
+
+        /// Gecesi işleyen, müşterisi olan kulüp: gelir payı dolu gece gibi 1 olur.
+        static Game NightClub(params GameSystem[] extra)
+        {
+            var all = new List<GameSystem> { new NightShift(), new ClubMoney() };
+            all.AddRange(extra);
+            var g = Make.Map(all.ToArray());
+            Assert.IsTrue(g.MoveIn(VenueDefs.Of(2).Make(), 0));
+            for (int i = 0; i < 3; i++) Put(g, "hilo", -3 + i * 3);
+            return g;
+        }
+
+        static int ClubIncome(Game g) => Mathf.RoundToInt(g.Report.lines.Where(l => l.stat == Stat.Cash && l.why == Vending.Income).Sum(l => l.amount));
 
         static ItemData Put(Game g, string type, float x = 0)
         {
@@ -114,17 +128,16 @@ namespace Casino.Tests
 
         [Test] public void Machines_are_saved_and_come_back_from_a_save()
         {
-            var g = Club();
+            var g = NightClub();
             foreach (var (key, _, _) in Machines) Put(g, key);
             string json = JsonUtility.ToJson(g.ToSave());
-            int cash = g.Cash;
 
-            var h = Game.Open(new ClubMoney(), new ItemShop());
+            var h = Game.Open(new NightShift(), new ClubMoney(), new ItemShop());
             h.Load(JsonUtility.FromJson<SaveFile>(json));
-            CollectionAssert.AreEquivalent(Machines.Select(m => m.key), h.Venue.hall.items.Select(i => i.type));
+            Assert.IsTrue(Machines.All(m => h.Venue.hall.items.Any(i => i.type == m.key)));
             Pass(h);
-            Assert.AreEqual(cash + ClubMoneyNumbers.CashBase + ClubMoneyNumbers.PhotoBase + ClubMoneyNumbers.CigaretteIncome
-                + ClubMoneyNumbers.PopcornIncome + ClubMoneyNumbers.KaraokeIncome, h.Cash);
+            Assert.AreEqual(ClubMoneyNumbers.CashBase + ClubMoneyNumbers.PhotoBase + ClubMoneyNumbers.CigaretteIncome
+                + ClubMoneyNumbers.PopcornIncome + ClubMoneyNumbers.KaraokeIncome, ClubIncome(h));
         }
 
         // ---------- gelir ----------
@@ -135,28 +148,36 @@ namespace Casino.Tests
         [TestCase("karaoke", 26)]
         public void Each_machine_earns_its_income(string key, int expected)
         {
-            var g = Club();
+            var g = NightClub();
             Put(g, key);
-            int cash = g.Cash;
             Pass(g);
-            Assert.AreEqual(cash + expected, g.Cash, key);
-            var line = g.Report.lines.Single(l => l.stat == Stat.Cash && l.why == ClubMoney.Line);
-            Assert.AreEqual(expected, line.amount, .01f, key);
+            Assert.AreEqual(expected, ClubIncome(g), key);
         }
 
         [Test] public void All_income_is_one_line_under_income_in_the_report()
         {
-            var g = Club();
+            var g = NightClub();
             foreach (var (key, _, _) in Machines) Put(g, key);
-            int cash = g.Cash;
             Pass(g);
             var expected = ClubMoneyNumbers.CashBase + ClubMoneyNumbers.PhotoBase + ClubMoneyNumbers.CigaretteIncome
                 + ClubMoneyNumbers.PopcornIncome + ClubMoneyNumbers.KaraokeIncome;
-            Assert.AreEqual(1, g.Report.lines.Count(l => l.stat == Stat.Cash && l.why == ClubMoney.Line));
-            Assert.AreEqual(expected, g.Report.Total(Stat.Cash, false), .01f);
-            Assert.AreEqual(cash + expected, g.Cash);
+            Assert.AreEqual(1, g.Report.lines.Count(l => l.stat == Stat.Cash && l.why == Vending.Income));
+            Assert.AreEqual(expected, ClubIncome(g));
             var sheet = new ReportSheet(g.Report);
-            Assert.IsTrue(sheet.income.Any(r => r.name == ClubMoney.Line && r.amount == expected), "raporda gelirler arasında");
+            Assert.IsTrue(sheet.income.Any(r => r.name == Vending.Income && r.amount == expected), "raporda gelirler arasında");
+        }
+
+        [Test] public void Two_of_each_count_and_guests_buy_them()
+        {
+            var g = NightClub();
+            Put(g, "cigmachine"); Put(g, "cigmachine"); Put(g, "cigmachine");
+            Pass(g);
+            Assert.AreEqual(2 * ClubMoneyNumbers.CigaretteIncome, ClubIncome(g));
+            var empty = Make.Map(new NightShift(), new ClubMoney());
+            Assert.IsTrue(empty.MoveIn(VenueDefs.Of(2).Make(), 0));
+            Put(empty, "cigmachine");
+            Pass(empty);
+            Assert.AreEqual(0, ClubIncome(empty), "müşteri yoksa satış yok");
         }
 
         // ---------- para çekme makinesi ----------
@@ -232,18 +253,15 @@ namespace Casino.Tests
         // ---------- öbür etkiler ----------
         [Test] public void The_photo_booth_gives_a_little_reputation()
         {
-            var g = Club();
+            var g = NightClub();
             Put(g, "photobooth");
-            float before = g.Get(Stat.Reputation);
             Pass(g);
-            Assert.AreEqual(before + ClubMoneyNumbers.PhotoReputation, g.Get(Stat.Reputation), .001f);
             Assert.AreEqual(ClubMoneyNumbers.PhotoReputation, g.Report.lines.Single(l => l.stat == Stat.Reputation && l.why == "Photo booth").amount, .001f);
 
             g.NextDay();
             Put(g, "photobooth"); Put(g, "photobooth");
-            float again = g.Get(Stat.Reputation);
             Pass(g);
-            Assert.AreEqual(again + ClubMoneyNumbers.PhotoReputationMost, g.Get(Stat.Reputation), .001f, "itibar en çok iki kabine kadar artar");
+            Assert.AreEqual(ClubMoneyNumbers.PhotoReputationMost, g.Report.lines.Single(l => l.stat == Stat.Reputation && l.why == "Photo booth").amount, .001f, "itibar en çok iki kabine kadar artar");
         }
 
         [Test] public void The_popcorn_cart_brings_a_little_litter()
@@ -258,15 +276,13 @@ namespace Casino.Tests
 
         [Test] public void Karaoke_does_not_work_in_a_venue_with_a_stage()
         {
-            var g = Club();
+            var g = NightClub();
             var karaoke = Put(g, "karaoke");
             Assert.IsNull(g.OutOfUse(karaoke));
             g.Venue.hall.rooms.Add(new RoomZone { room = nameof(RoomKind.Stage), x = -2, z = -4, w = 4, d = 4, door = 0 });
             Assert.AreEqual(ClubMoney.KaraokeBlocked, g.OutOfUse(karaoke));
-            int cash = g.Cash;
             Pass(g);
-            Assert.AreEqual(cash, g.Cash, "sahne varken karaoke geliri yok");
-            Assert.IsFalse(g.Report.lines.Any(l => l.stat == Stat.Cash && l.why == ClubMoney.Line));
+            Assert.AreEqual(0, ClubIncome(g), "sahne varken karaoke geliri yok");
         }
     }
 }
