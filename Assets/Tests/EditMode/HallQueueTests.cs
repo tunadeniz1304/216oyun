@@ -131,16 +131,69 @@ namespace Casino.Tests
             Assert.IsEmpty(events.Lives);
         }
 
-        [Test] public void Waiting_guests_stand_outside_and_then_come_in()
+        [Test] public void Both_lines_stay_on_the_pavement_after_buying_the_shop()
         {
             Open(scene: true);
+            var hall = world.data;
+            hall.room.look = 1;
+            float left = -hall.room.w / 2;
+            float road = Street.RoadAt(hall.room, true);
+            Assert.AreEqual(left - 6.05f, road, .001f);
+            Assert.AreEqual(road, Street.RoadX);
+            Assert.AreEqual(left - 3.45f, Street.RoadAt(hall.room, false), .001f);
+            foreach (int tier in new[] { 2, 3 })
+            {
+                var room = VenueDefs.Of(tier).hall().room;
+                Assert.AreEqual(-room.w / 2 - 3.45f, Street.RoadAt(room, true), .001f);
+            }
+            hall.rooms.Add(RoomEdges.First(hall, "Front", HallPlan.ShopWidth));
+            Assert.AreEqual(road, Street.RoadX);
+            float door = HallPlan.DoorX(hall);
+            void Check(float x) { Assert.Less(x, door); Assert.Greater(x, road + 1.82f); }
+            foreach (var offset in HallTuning.Line) Check(crowd.DoorOutside.x + offset.x);
+            for (int i = 0; i < FrontQueue.Length(100); i++) Check(FrontQueue.Spot(hall, i).x);
+        }
+
+        [Test] public void The_shop_walk_does_not_change_a_seeded_night()
+        {
+            Open();
+            var hall = g.Venue.hall;
+            hall.room.look = 1;
+            NightSim Play()
+            {
+                var plan = shift.Plan();
+                plan.seed = 988;
+                var sim = new NightSim(plan);
+                sim.Run(Tuning.NightLength);
+                sim.Close();
+                return sim;
+            }
+            var before = Play();
+            hall.rooms.Add(RoomEdges.First(hall, "Front", HallPlan.ShopWidth));
+            var after = Play();
+            Assert.Greater(before.Guests.Count, 0);
+            Assert.AreEqual((before.Take, before.Drinks, before.Mood), (after.Take, after.Drinks, after.Mood));
+            CollectionAssert.AreEqual(before.Guests.Select(x => (x.hands, x.wallet, x.why)), after.Guests.Select(x => (x.hands, x.wallet, x.why)));
+        }
+
+        [TestCase(false)] [TestCase(true)]
+        public void Waiting_guests_stand_outside_and_then_come_in(bool shop)
+        {
+            Open(scene: true);
+            if (shop)
+            {
+                var hall = world.data;
+                hall.room.look = 1;
+                hall.rooms.Add(RoomEdges.First(hall, "Front", HallPlan.ShopWidth));
+                world.nav.Rebuild(HallPlan.All(hall), HallPlan.Blocks(hall));
+            }
             Run(12); // sabırları bitmeden: ekran simgesi istenmesin
             var queued = crowd.all.Where(a => a.waitAt != null).ToArray();
             Assert.GreaterOrEqual(queued.Length, 2);
             foreach (var a in queued)
             {
                 Assert.AreEqual("Enter", a.StateName);
-                Assert.Less(a.Pos.x, -world.data.room.w / 2, "kapının önünde");
+                Assert.Less(a.Pos.x, HallPlan.DoorX(world.data), "kapının önünde");
             }
             Assert.Greater((queued[0].waitAt.Value - queued[1].waitAt.Value).magnitude, .5f, "yan yana");
             Seats(2);

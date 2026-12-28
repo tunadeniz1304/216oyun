@@ -8,7 +8,7 @@ namespace Casino.Tycoon
     public class Site
     {
         /// Dış yüzler: kapı duvarı (-x), karşısı, odaların bittiği ön kenar (-z) ve arka.
-        public readonly float left, right, front, back;
+        public readonly float left, right, front, back, harborRoad;
         /// Salonun kendi kenarları; 1. mekânda right ve back oda yerlerini de içerir (#986).
         public readonly float hallRight, hallBack;
         /// Zemin ve alçak eşyalar hep durur.
@@ -47,6 +47,7 @@ namespace Casino.Tycoon
         public Site(RoomData r, float deep = HallPlan.Depth)
         {
             const float t = RoomView.T;
+            harborRoad = Street.RoadAt(r, true);
             left = -r.w / 2 - t; right = r.w / 2 + t; back = r.d / 2 + t;
             (hallRight, hallBack) = (right, back);
             if (r.look == 1) { right += HallPlan.Wall + deep; back += HallPlan.Wall + deep; } // 1. mekânda arkada ve sağda da oda yeri vardır (#986)
@@ -80,7 +81,7 @@ namespace Casino.Tycoon
         /// Bina rıhtımın köşesinde. Sokağı ve arabaları Street çizer, burası onun iki yanını kurar.
         static void Harbor(Site s)
         {
-            float road = s.left + RoomView.T - 1.95f - 1.5f, near = road + 1.82f, far = road - 1.82f; // Street.RoadX ile aynı yer
+            float road = s.harborRoad, near = road + 1.82f, far = road - 1.82f; // Street.RoadX ile aynı yer
             float edge = s.front - 1.6f, quay = far - 2.6f;
             float east = s.right + 15, basin = s.back + 13.4f, shore = near + 1.5f, sea = Mathf.Max(HarborRoadMinEnd, basin + 6), end = sea; // basin: arkadaki ikinci rıhtımın kenarı
             foreach (float z in new[] { -7.2f, 7.2f }) if (z >= edge + HarborRoadLip + .5f && z <= end - .5f) s.lampSpots.Add(V(road + .9f, RoadTop, z));

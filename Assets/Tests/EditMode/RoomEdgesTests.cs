@@ -38,6 +38,62 @@ namespace Casino.Tests
             }
         }
 
+        [TestCase(0)] [TestCase(1)] [TestCase(2)] [TestCase(3)]
+        public void Room_and_door_turn_both_ways(int edge)
+        {
+            var p = new Vector2(1.25f, -6);
+            Assert.AreEqual(p, HallPlan.In(edge, HallPlan.Out(edge, p)));
+            var plain = new RoomZone { room = "Front", x = p.x, z = p.y, w = 4.4f, d = 2.4f, door = .75f };
+            var turned = HallPlan.Turned(plain, edge);
+            if (edge == HallPlan.AtLeft)
+            {
+                Assert.AreEqual((-6f, -1.25f, -.75f), (turned.x, turned.z, turned.door));
+                Assert.AreEqual(World.DoorWall, HallPlan.WallOf(edge, 2));
+            }
+            Assert.AreEqual(JsonUtility.ToJson(plain), JsonUtility.ToJson(HallPlan.Plain(turned)));
+        }
+
+        [Test] public void The_shop_preview_and_purchase_use_the_street_side()
+        {
+            Open();
+            var preview = Rooms.Preview(RoomKind.Front, 0).Value;
+            Assert.AreEqual(-7.1f, preview.xMin, .001f);
+            Assert.AreEqual(0, preview.center.y, .001f);
+            Assert.AreEqual(4.4f, preview.height, .001f);
+            var box = new Rect(0, 0, 181, 129);
+            // Bu ölçekte bir metre 10 piksel.
+            var point = new Vector2(31.5f, 85.5f);
+            Assert.AreEqual(RoomKind.Front, Rooms.PlanHit(Hall, Rooms.OnSale, box, point));
+            int cash = g.Cash;
+            Buy(RoomKind.Front);
+            Assert.AreEqual(500, cash - g.Cash);
+            Assert.AreEqual(10, Rooms.Rent);
+            Assert.AreEqual(preview, Rooms.Area(RoomKind.Front).Value);
+            Assert.AreEqual(RoomKind.Front, Rooms.PlanHit(Hall, Rooms.OnSale, box, point));
+        }
+
+        [Test] public void Old_shop_alone_moves_once_and_keeps_every_item()
+        {
+            Open();
+            Hall.rooms.Add(new RoomZone { room = "Front", x = -3.1f, z = -6.2f, w = 2.8f, d = 4, door = -3.1f });
+            var plant = Put("plant", -3, -7);
+            var large = Put("round", -3, -5.5f); large.len = 1.6f;
+            Reload();
+            var shop = Zone(RoomKind.Front);
+            Assert.AreEqual(HallPlan.AtLeft, shop.edge);
+            var moved = Hall.items.Single(i => i.id == plant.id);
+            var foot = PlacedItem.FootprintOf(moved, Catalog.Build(moved));
+            Assert.IsTrue(HallPlan.Of(shop).Contains(foot.c));
+            Assert.IsFalse(foot.Overlaps(HallPlan.Way(Hall, shop), .02f));
+            Assert.IsFalse(HallPlan.OnFixture(Hall, foot));
+            Assert.IsTrue(Hall.box.Exists(i => i.id == large.id));
+            Assert.IsNotNull(Shop.MovedNote);
+            string saved = JsonUtility.ToJson(Hall);
+            Reload();
+            Assert.AreEqual(saved, JsonUtility.ToJson(Hall));
+            Assert.IsNull(Shop.MovedNote);
+        }
+
         [Test] public void Three_rooms_stand_on_three_sides_in_any_order()
         {
             foreach (var order in new[] { new[] { 0, 1, 2 }, new[] { 0, 2, 1 }, new[] { 1, 0, 2 }, new[] { 1, 2, 0 }, new[] { 2, 0, 1 }, new[] { 2, 1, 0 } })
@@ -46,7 +102,7 @@ namespace Casino.Tests
                     Open();
                     foreach (int i in order) { var s = Rooms.Sizes(Kinds[i]); Buy(Kinds[i], s[large ? s.Length - 1 : 0]); }
                     Sound(string.Join("", order) + large);
-                    CollectionAssert.AreEqual(new[] { 0, 1, 2 }, Kinds.Select(k => Zone(k).edge)); Assert.AreEqual(-4.5f, HallPlan.Of(Zone(RoomKind.Front)).xMin, .001f, "vitrin sokakta");
+                    CollectionAssert.AreEqual(new[] { 3, 1, 2 }, Kinds.Select(k => Zone(k).edge)); Assert.AreEqual(-7.1f, HallPlan.Of(Zone(RoomKind.Front)).xMin, .001f, "vitrin sokakta");
                     Assert.AreEqual(3, Rooms.Opened); Assert.AreEqual(0, Rooms.Left); string before = JsonUtility.ToJson(Hall); Reload(); Assert.AreEqual(before, JsonUtility.ToJson(Hall)); Assert.IsNull(Shop.MovedNote);
                 }
         }
@@ -99,11 +155,14 @@ namespace Casino.Tests
 
         [Test] public void Deeper_rooms_and_a_wider_hall_leave_things_in_their_rooms()
         {
-            Open(); foreach (var k in Kinds) Buy(k); var put = Kinds.ToDictionary(k => k, k => { var c = Rooms.Area(k).Value.center; return Put("plant", c.x, c.y); });
+            Open(); foreach (var k in Kinds) Buy(k); var put = Kinds.ToDictionary(k => k, k => { var c = Rooms.Area(k).Value.center; return Put("plant", c.x, k == RoomKind.Front ? -1.5f : c.y); });
             var picture = Hang(-2, -Rooms.Area(RoomKind.Bar).Value.center.y); var side = Hang(-1, Rooms.Area(RoomKind.Bar).Value.center.x);
             float left = Rooms.Area(RoomKind.Toilet).Value.xMin;
             void In(string when) { Sound(when); foreach (var k in Kinds) Assert.IsTrue(Rooms.Area(k).Value.Contains(new Vector2(put[k].x, put[k].z)), $"{when}: {k}"); foreach (var d in new[] { picture, side }) Assert.IsTrue(Rooms.Area(RoomKind.Bar).Value.Contains(HallPlan.Spot(Hall, d)), when); }
             Assert.IsTrue(Shop.Buy(Parcel.Deeper)); In("derin"); Assert.IsTrue(Shop.BuyWider()); In("geniş"); Assert.IsTrue(Shop.Buy(Parcel.Yard)); In("avlu");
+            Assert.AreEqual(2.4f, Zone(RoomKind.Front).w, .001f);
+            Assert.AreEqual(0, Zone(RoomKind.Front).door, .001f);
+            Assert.AreEqual(-9.1f, HallPlan.DoorX(Hall), .001f);
             Assert.AreEqual(6.7f, Rooms.Area(RoomKind.Bar).Value.xMin, .001f); Assert.AreEqual(left - 2, Rooms.Area(RoomKind.Toilet).Value.xMin, .001f, "kapıya göre yerinde"); Reload(); Assert.IsNull(Shop.MovedNote);
         }
 
@@ -126,7 +185,7 @@ namespace Casino.Tests
             Old(); var wc = Put("wc", -.6f, -7.6f, 180); var bar = Put("bar", 2.7f, -7, 180); var cup = Hang(-3, -2.7f); var end = Hang(-2, 6.2f); var tea = Hang(-3, 3); var hall = Hang(-4, 3);
             Hall.paints.Add(new WallPaint { room = "Toilet", wall = 13, i = 0, color = 4 }); Hall.paints.Add(new WallPaint { room = "Toilet", wall = 11, i = 0, color = 4 });
             var ids = Hall.items.Select(i => i.id).OrderBy(i => i).ToList(); int rent = Rooms.Rent, cash = g.Cash; float gap = -8.2f + 7.6f;
-            Reload(); Sound("eski kayıt"); CollectionAssert.AreEqual(new[] { 0, 1, 2 }, Kinds.Select(k => Zone(k).edge)); Assert.AreEqual(rent, Rooms.Rent); Assert.AreEqual(cash, g.Cash); Assert.AreEqual(2, Rooms.LevelOf(RoomKind.Bar));
+            Reload(); Sound("eski kayıt"); CollectionAssert.AreEqual(new[] { 3, 1, 2 }, Kinds.Select(k => Zone(k).edge)); Assert.AreEqual(rent, Rooms.Rent); Assert.AreEqual(cash, g.Cash); Assert.AreEqual(2, Rooms.LevelOf(RoomKind.Bar));
             CollectionAssert.AreEqual(ids, Hall.items.Concat(Hall.box).Select(i => i.id).OrderBy(i => i)); StringAssert.StartsWith("Your rooms now sit on different sides of the hall", Shop.MovedNote);
             ItemData Now(ItemData d) => Hall.items.Find(i => i.id == d.id); var toilet = Rooms.Area(RoomKind.Toilet).Value; var place = Rooms.Area(RoomKind.Bar).Value;
             Assert.IsTrue(toilet.Contains(new Vector2(Now(wc).x, Now(wc).z))); Assert.AreEqual(-gap, toilet.yMax - Now(wc).z, .001f); Assert.AreEqual(0, Mathf.DeltaAngle(0, Now(wc).rot), .01f); Assert.IsTrue(place.Contains(new Vector2(Now(bar).x, Now(bar).z)));

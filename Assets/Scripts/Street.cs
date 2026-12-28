@@ -15,7 +15,8 @@ namespace Casino
         /// Araba kapının görüş alanında mı?
         public bool AtDoor => car && Abs(z) < Zone; public float Z => z;
 
-        public static float RoadX => -World.I.data.room.w / 2 - 1.95f - Wide / 2;
+        public static float RoadAt(RoomData room, bool houseEdge) => -room.w / 2 - 1.95f - Wide / 2 - (houseEdge && room.look == 1 ? HallPlan.ShopOut : 0);
+        public static float RoadX => RoadAt(World.I.data.room, GameMode.HouseEdge);
         /// Yolun z eksenindeki başı (-z) ve sonu (+z). Limanda rıhtım kenarına hizalanır; eski modlarda 46 m kalır (#778).
         public static float RoadMinZ => GameMode.HouseEdge && World.I && World.I.data != null ? Tycoon.SurroundingShapes.HarborRoadMinZ(World.I.data) : -Len / 2;
         public static float RoadMaxZ => GameMode.HouseEdge && World.I && World.I.data != null ? Tycoon.SurroundingShapes.HarborRoadMaxZ(World.I.data) : Len / 2;
