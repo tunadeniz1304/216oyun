@@ -24,6 +24,8 @@
 /* Özet: kartta yalnız ad ve sayı, açıklama ipucunda (#784). */
 .brief .vs-value { min-height: 56px; padding: 0 14px; justify-content: center; border-width: 2px; border-color: var(--sheet-line); }
 .brief .vs-value:hover { border-color: var(--sheet-edge); }
+.vs-full { font-size: 18px; margin: 0 0 6px 44px; padding: 0; color: var(--sheet-text); -unity-text-align: middle-left; }
+.brief .vs-value.full { padding: 6px 14px 0 14px; }
 .brief .vs-from { display: none; }
 .brief .vs-why { margin: 0 12px; }
 

@@ -86,7 +86,14 @@ namespace Casino.Tycoon
             var pill = TycoonHud.Box("vs-pill", head);
             pill.AddToClassList(v.badge);
             pill.Add(Hud.Text(Shown(v), "vs-total"));
-            string about = !Full(v) ? v.about : v.mod == Mod.Appeal ? "At the limit for normal guests." : "At the limit: more adds nothing.";
+            string about = v.about;
+            if (Full(v))
+            {
+                card.AddToClassList("full");
+                bool appeal = v.mod == Mod.Appeal;
+                card.Add(Hud.Text(appeal ? "Guests cannot be drawn any further" : "Guests cannot get more comfortable", "vs-full"));
+                about = $"{(appeal ? "Limit for normal guests" : "Limit")}: {Limit(v)}, you have {Number(Total(v))}." + (appeal ? " New decor still raises Style." : "");
+            }
             card.tooltip = about + "\n" + From(v);
             if (v.mod == Mod.Security && RobberyEvent.RiskLine(G) is { Length: > 0 } risk) card.tooltip += "\n" + risk;
         }
