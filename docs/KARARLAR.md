@@ -373,13 +373,14 @@ Sayılar öneridir (`NatureNumbers`, `WhaleNumbers`).
 - Hileci ve sivil polis aynı oyunları ister: kart kim olduklarını ele vermez.
 - Her balinada üç huydan biri vardır, üçü birden değil. Yalnız rulet oynayan, adil bir VIP rulet yoksa gelmez (öbür huylardan biri çıkar). Gece yarısından önce kalkan gecenin başında gelir (en geç 12. saniye) ve 23:50'de gider. Bahsi büyüten her kayıpta 1,2 katına, en çok iki katına çıkar, kazanınca başa döner.
 
-## Eşya kartı ve hedef pinleri (#830)
+## Eşya kartı ve hedef pinleri (#830, #904)
 Görünüm seçimleri öneridir.
-- Öneri: House Edge'de eşya kartı çuha çerçeve ve altın kenar, içi fildişi: paneldeki eski bölümlerin koyu yazıları okunur kalır.
-- Öneri: uzun cümle kartta birkaç sözcüktür, tamamı üstüne gelince çıkar (oyunun ipucu kutusu).
-- Öneri: döndür tek düğmedir ve sağa çevirir; sola Q ya da eşyanın üstündeki oklar. Yapılamayan düğme soluk durur, nedeni üstüne gelince yazar.
-- Sat düğmesi bedeli yazar; ilk basış sorar, ikincisi satar (#731'deki kural).
-- Eşyanın üstündeki düğmeler (taşı, oklar) olduğu gibi kaldı.
+- House Edge'de eşya kartı çuha çerçeve ve altın kenar, içi fildişi: paneldeki eski bölümlerin koyu yazıları okunur kalır.
+- Uzun cümle kartta birkaç sözcüktür, tamamı üstüne gelince çıkar (oyunun ipucu kutusu).
+- Eşya seçiliyken tek eylem yeri eşyanın üstündeki çubuktur: döndür (sol ve sağ ok), taşı, kopyala ve sat. Kartın altında ayrı düğme şeridi yoktur; üstteki tuş şeridi kapalıdır. Düğmeler adlarını üstüne gelince yazar (Turn left, Turn right, Move, Copy, Sell $X); yapılamayan düğme soluk durur, nedeni üstüne gelince yazar (#904).
+- Sat düğmesi bedeli ipucunda yazar; ilk basış "Sure? $X" diye sorar, ikincisi satar (#731'deki kural, #904).
+- Eşyanın kartında kazanç bloğu (Last night, son geceler, doluluk) başlığın hemen altındadır; varyant, Cloth ve Wood seçimleri kapalı başlayan Look bölümünde, Apply to all ile birliktedir (#904).
+- Dükkân kartında Appeal yıldız değil mıknatıs simgesidir, Comfort kalptir, oturacak yer Ico.Guest kalır; değerler adlarını üstüne gelince yazar (Appeal +2, 4 seats) (#904).
 - Eşya seçiliyken hedef kutusu üç pine iner: tik (günlük istek ve hedefler), yıldız (itibar), para (kasa ve alma düğmesi). Üstüne gelince açılır, tıklanınca açık kalır. Son mekânda yalnız tik kalır.
 - Denemek için F1 gerekmez: gündüz bir eşyaya tıklamak yeter.
 

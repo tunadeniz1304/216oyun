@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Reflection;
 using Casino.Tycoon;
 using NUnit.Framework;
 using UnityEngine;
@@ -8,13 +9,14 @@ using Object = UnityEngine.Object;
 
 namespace Casino.Tests
 {
-    /// Sade eşya kartı ve hedef pinleri (#830).
+    /// Sade eşya kartı, yüzen eylem çubuğu ve hedef pinleri (#830, #904).
     public class ItemCardTests
     {
         World world, oldWorld;
         Crowd crowd, oldCrowd;
         BuildController build, oldBuild;
         Game g;
+        GameObject hudGo;
 
         [SetUp] public void Up()
         {
@@ -35,6 +37,7 @@ namespace Casino.Tests
         [TearDown] public void Down()
         {
             Game.Close(); Sim.Hold = false;
+            if (hudGo) { Object.DestroyImmediate(hudGo); hudGo = null; }
             foreach (var c in new Component[] { build, crowd, world }) if (c) Object.DestroyImmediate(c.gameObject);
             (World.I, Crowd.I, BuildController.I) = (oldWorld, oldCrowd, oldBuild);
         }
@@ -50,8 +53,22 @@ namespace Casino.Tests
         {
             build.Select(item);
             var row = new VisualElement();
-            ItemCard.Actions(row, item.data);
+            ItemCard.Float(row);
+            ItemCard.Sync(row, item.data);
             return row;
+        }
+
+        VisualElement Card(PlacedItem item)
+        {
+            build.Select(item);
+            if (hudGo) Object.DestroyImmediate(hudGo);
+            hudGo = new GameObject("Hud"); hudGo.SetActive(false);
+            var hud = hudGo.AddComponent<Hud>();
+            var side = new VisualElement();
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            typeof(Hud).GetField("side", flags).SetValue(hud, side);
+            typeof(Hud).GetMethod("ItemPanel", flags).Invoke(hud, new object[] { item.data });
+            return side;
         }
 
         [TestCase("blackjack", 1, "Keeps 2%, feels 7% · some object")]
@@ -87,15 +104,31 @@ namespace Casino.Tests
             Assert.AreEqual(full, line.tooltip);
         }
 
-        [Test] public void Turn_copy_and_sell_sit_in_one_row()
+        [Test] public void Turn_move_copy_and_sell_sit_in_the_floating_bar_and_name_themselves_on_hover()
         {
-            var row = Row(Put("slot"));
-            CollectionAssert.AreEqual(new[] { Ico.Right, Ico.Copy, Ico.Trash }, row.Children().Select(b => b.Q<Icon>().Kind));
-            Assert.AreEqual(3, row.Query(className: "he-act").ToList().Count);
-            Assert.AreEqual(Lang.Money(Costs.SalePrice(build.selected.data)), row.Q(className: "sell").Q<Label>().text);
+            Put("hilo", -2);
+            var item = Put("slot");
+            var row = Row(item);
+            CollectionAssert.AreEqual(new[] { Ico.Left, Ico.Right, Ico.Move, Ico.Copy, Ico.Trash }, row.Children().Select(b => b.Q<Icon>().Kind));
+            Assert.AreEqual(5, row.Query(className: "he-act").ToList().Count);
+            Assert.AreEqual("Turn left", row.Q(className: "turn-left").tooltip);
+            Assert.AreEqual("Turn right", row.Q(className: "turn-right").tooltip);
+            Assert.AreEqual("Move", row.Q(className: "move").tooltip);
+            Assert.AreEqual("Copy", row.Q(className: "copy").tooltip);
+            Assert.AreEqual("Sell " + Lang.Money(Costs.SalePrice(item.data)), row.Q(className: "sell").tooltip);
         }
 
-        [Test] public void Selling_from_the_card_takes_two_presses()
+        [Test] public void A_fixed_item_keeps_both_turn_buttons_greyed_out_with_the_reason()
+        {
+            var row = Row(Put("plinko"));
+            var left = row.Q(className: "turn-left"); var right = row.Q(className: "turn-right");
+            Assert.IsTrue(left.ClassListContains("off"));
+            Assert.IsTrue(right.ClassListContains("off"));
+            Assert.AreEqual("This one does not turn", left.tooltip);
+            Assert.AreEqual("This one does not turn", right.tooltip);
+        }
+
+        [Test] public void Selling_from_the_bar_takes_two_presses()
         {
             Put("slot", -2);
             var plant = Put("plant", 2);
@@ -104,7 +137,7 @@ namespace Casino.Tests
             ItemCard.PressSell(sell);
             Assert.AreEqual((2, cash), (world.items.Count, g.Cash));
             Assert.IsTrue(sell.ClassListContains("ask"));
-            Assert.AreEqual("Sure? " + Lang.Money(sale), sell.Q<Label>().text);
+            Assert.AreEqual("Sure? " + Lang.Money(sale), sell.Q<Label>(className: "sell-ask").text);
             ItemCard.PressSell(sell);
             Assert.AreEqual((1, cash + sale), (world.items.Count, g.Cash));
         }
@@ -116,6 +149,39 @@ namespace Casino.Tests
             Assert.AreEqual(TableWarnings.LastGame, sell.tooltip);
             ItemCard.PressSell(sell);
             Assert.AreEqual(1, world.items.Count);
+        }
+
+        [Test] public void The_gain_block_sits_right_under_the_title()
+        {
+            var side = Card(Put("slot"));
+            var head = side.Q(className: "side-head"); var gain = side.Q(className: "he-gain");
+            Assert.NotNull(head); Assert.NotNull(gain);
+            Assert.AreEqual(head.parent, gain.parent);
+            var kids = head.parent.Children().ToList();
+            Assert.AreEqual(kids.IndexOf(head) + 1, kids.IndexOf(gain), "kazanç bloğu başlığın hemen altında değil");
+            var labels = side.Query<Label>().ToList();
+            int gainAt = labels.FindIndex(l => l.text == "No nights played yet.");
+            int keepAt = labels.FindIndex(l => ItemCard.Full(l).StartsWith("House keeps"));
+            Assert.Greater(gainAt, 0); Assert.Less(gainAt, keepAt, "kazanç bloğu kural cümlesinden önce gelmeli");
+            Assert.IsNull(Card(Put("plant", 3)).Q(className: "he-gain"), "oyun olmayan eşyada kazanç bloğu yok");
+        }
+
+        [Test] public void Look_starts_closed_and_opens_and_closes_from_its_title()
+        {
+            Put("blackjack", -2); var item = Put("blackjack", 2);
+            var side = Card(item);
+            var head = side.Q(className: "look-head"); var body = side.Q(className: "look-body");
+            Assert.NotNull(head); Assert.NotNull(body);
+            Assert.AreEqual("Look", head.Q<Label>(className: "look-title").text);
+            Assert.AreEqual(DisplayStyle.None, body.style.display.value, "Look açık başladı");
+            Assert.Greater(body.Query<Label>(className: "opt").ToList().Count, 0, "varyant seçenekleri Look içinde değil");
+            Assert.Greater(body.Query(className: "sw").ToList().Count, 0, "renk seçenekleri Look içinde değil");
+            Assert.NotNull(body.Q(className: "apply-all"), "Apply to all Look içinde değil");
+            var section = head.parent;
+            Assert.IsTrue(ItemCard.ToggleLook(section), "Look açılmadı");
+            Assert.AreEqual(DisplayStyle.Flex, body.style.display.value, "Look açılmadı");
+            Assert.IsFalse(ItemCard.ToggleLook(section), "Look kapanmadı");
+            Assert.AreEqual(DisplayStyle.None, body.style.display.value, "Look kapanmadı");
         }
 
         [Test] public void Pins_stand_for_the_three_stamps()
