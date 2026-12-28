@@ -286,7 +286,7 @@ namespace Casino.Tycoon
 
         // ---------- ekran ----------
         static readonly (Stat stat, string name)[] gauges =
-            { (Stat.Reputation, "Reputation"), (Stat.Heat, "Heat"), (Stat.Satisfaction, "Satisfaction"), (Stat.Trust, "Customer trust") };
+            { (Stat.Reputation, "Reputation"), (Stat.Heat, "Heat"), (Stat.Satisfaction, "Mood"), (Stat.Trust, "Customer trust") };
 
         public const string Title = "Last night";
 

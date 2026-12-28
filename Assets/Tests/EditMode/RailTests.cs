@@ -16,8 +16,8 @@ namespace Casino.Tests
         [Test] public void Names_under_the_chips_are_short()
         {
             Assert.AreEqual("Map", GaugeInfo.RailName("City map"));
-            Assert.AreEqual("Rank", GaugeInfo.RailName("Ranking"));
-            foreach (var name in GaugeInfo.Rail) Assert.LessOrEqual(GaugeInfo.RailName(name).Length, 6, name);
+            Assert.AreEqual("Ranking", GaugeInfo.RailName("Ranking"));
+            foreach (var name in GaugeInfo.Rail) Assert.LessOrEqual(GaugeInfo.RailName(name).Length, 7, name);
         }
     }
 }

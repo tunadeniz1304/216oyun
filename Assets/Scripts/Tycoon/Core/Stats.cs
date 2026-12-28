@@ -9,7 +9,7 @@ namespace Casino.Tycoon
     /// Göstergenin ekrandaki adı her yerde aynıdır: Trust tek başına değil "Customer trust" yazılır.
     public static class StatNames
     {
-        public static string Of(Stat s) => s == Stat.Trust ? "Customer trust" : s.ToString();
+        public static string Of(Stat s) => s switch { Stat.Satisfaction => "Mood", Stat.Trust => "Customer trust", _ => s.ToString() };
 
         /// "Customer trust +4", "Deniz loyalty −1"
         public static string Say(StatChange c) => c.label != null ? c.ToString() : Of(c.stat) + c.ToString()[c.Name.Length..];
@@ -137,7 +137,7 @@ namespace Casino.Tycoon
         public static readonly string[] Rail = { "City map", "Staff", "Rooms", "Venue", "Loans", "Ranking", "Stats", "Career" };
         public static int RailPlace(string text) => System.Array.IndexOf(Rail, text) is >= 0 and var i ? i : Rail.Length;
         /// Chip'in altında yazan ad.
-        public static string RailName(string text) => text switch { "City map" => "Map", "Ranking" => "Rank", _ => text };
+        public static string RailName(string text) => text == "City map" ? "Map" : text;
     }
 
     /// Oyunun içinde bulunduğu bölüm. Sıra: Map → Day → Night → Closing → Report → Day ...
