@@ -10,7 +10,7 @@ namespace Casino.Tests
     public class ContrastTests
     {
         const float Least = 4.5f;
-        const string Panel = "Tycoon/Core.uss|.panel", Paper = "Tycoon/Report.uss|.rp", Choice = "Tycoon/Core.uss|.btn", Card = "Hud.uss|.he-tray .card.fx";
+        const string Panel = "Tycoon/Core.uss|.panel", Paper = "Tycoon/Report.uss|.rp", Choice = "Tycoon/Core.uss|.btn", Card = "Hud.uss|.he-tray .card.fx", Item = "Hud.uss|.side.he-item", Slot = "Tycoon/SaveUI.uss|.sv-slot";
 
         [TestCase("Tycoon/FirstNight.uss|.btn.fn-later", "Tycoon/FirstNight.uss|.btn.fn-later")]
         [TestCase(Card + " .card-name", Card)]
@@ -32,6 +32,34 @@ namespace Casino.Tests
         [TestCase("Tycoon/Core.uss|.he-window > .side-head > .side-title", "Tycoon/Core.uss|.he-window > .side-head")]
         [TestCase("Tycoon/Core.uss|.he-window > .side-head .btn.vs-tab .hint-text", "Tycoon/Core.uss|.he-window > .side-head .btn.vs-tab")]
         [TestCase("Tycoon/Core.uss|.he-window > .side-head .btn.vs-tab.on .hint-text", "Tycoon/Core.uss|.he-window > .side-head .btn.vs-tab.on")]
+        // kalan ekranlar (#907)
+        [TestCase("Tycoon/Core.uss|.he-box > .side-head > .side-title", "Tycoon/Core.uss|.he-box > .side-head")]
+        [TestCase("Tycoon/Core.uss|.he-menus .menu", "Tycoon/Core.uss|.he-menus .menu")]
+        [TestCase("Tycoon/Core.uss|.he-menus .menu.main", "Tycoon/Core.uss|.he-menus .menu.main")]
+        [TestCase("Tycoon/Core.uss|.he-menus .menu.main", "Tycoon/Core.uss|.he-menus .menu.main:hover")]
+        [TestCase("Tycoon/Core.uss|.he-problem", Slot)]
+        [TestCase("Tycoon/SaveUI.uss|.he-menus .menu.sv-del", "Tycoon/Core.uss|.he-menus .menu")]
+        [TestCase("Tycoon/SaveUI.uss|.sv-head", Slot)]
+        [TestCase("Tycoon/SaveUI.uss|.sv-time", Slot)]
+        [TestCase("Tycoon/SaveUI.uss|.sv-body", Panel)]
+        [TestCase("Tycoon/SaveUI.uss|.btn.sv-confirm.danger", Choice)]
+        [TestCase("Tycoon/SaveUI.uss|.sv-picker-time", "Tycoon/SaveUI.uss|.sv-picker-row")]
+        [TestCase("Tycoon/SaveUI.uss|.sv-picker-warn", "Tycoon/SaveUI.uss|.sv-picker-row")]
+        [TestCase("Tycoon/SaveUI.uss|.sv-level-say", "Tycoon/SaveUI.uss|.sv-level")]
+        [TestCase("Tycoon/Pause.uss|.ps-title", "Tycoon/Pause.uss|.ps-box")]
+        [TestCase("Tycoon/Pause.uss|.ps-note", "Tycoon/Pause.uss|.ps-box")]
+        [TestCase("Tycoon/Pause.uss|.ps-choice.on .hint-text", "Tycoon/Core.uss|.btn.on")]
+        [TestCase("Tycoon/Pause.uss|.ps-choice .hint-text", Choice)]
+        [TestCase("Tycoon/Career.uss|.btn.cr-tab.on", "Tycoon/Career.uss|.btn.cr-tab.on")]
+        [TestCase(Item + " .opt.on", Item + " .opt.on")]
+        [TestCase(Item + " .opt", Item + " .opt")]
+        [TestCase(Item + " .side-scroll .btn.on", Item + " .side-scroll .btn.on")]
+        [TestCase(Item + " .side-scroll .btn", Item + " .side-scroll .btn")]
+        [TestCase(Item + " .group", Item + " .side-scroll")]
+        [TestCase("Hud.uss|.look-title", "Hud.uss|.look-head")]
+        [TestCase("Hud.uss|.help.wide > .side-head > .side-title", "Hud.uss|.help.wide > .side-head")]
+        [TestCase("Hud.uss|.help.wide .help-key", "Hud.uss|.help.wide")]
+        [TestCase("Hud.uss|.help.wide .help-text", "Hud.uss|.help.wide")]
         [TestCase("Tycoon/Staff.uss|.staff-role", Panel)]
         [TestCase("Tycoon/Staff.uss|.staff-doing", "Tycoon/Staff.uss|.staff-doing")]
         [TestCase("Tycoon/Staff.uss|.staff-warning", Panel)]

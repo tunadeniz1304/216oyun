@@ -94,7 +94,7 @@ namespace Casino.Tycoon
         void DrawPause()
         {
             settings = subpage = false;
-            var box = TycoonHud.Box("title-box", NewPage("ps-pause"));
+            var box = TycoonHud.Box("title-box ps-box he-menus", NewPage("ps-pause"));
             box.Add(Hud.Text("PAUSED", "ps-title"));
             Item(box, "Continue", Close, "main");
             Item(box, "Save", () => DrawSlotPage(true));
@@ -169,7 +169,7 @@ namespace Casino.Tycoon
         {
             settings = true;
             seen = (Settings.Size, Settings.FullScreen);
-            var p = TycoonHud.Box("panel ps-settings", NewPage("ps-back"), true);
+            var p = TycoonHud.Box("panel he-box ps-settings", NewPage("ps-back"), true);
             var head = TycoonHud.Box("side-head", p);
             head.Add(Hud.Text("Settings", "side-title"));
             var x = TycoonHud.Box("x", head, true);

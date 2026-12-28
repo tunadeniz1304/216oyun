@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using Casino.Tycoon;
 using UnityEditor;
 using UnityEngine.UIElements;
@@ -41,8 +42,95 @@ namespace Casino.EditorTools
                 }
             }
             Settings.Text = size;
-            PauseMenu.I.OpenSettings(); yield return 10;
-            Shot("window_Settings"); yield return 3;
+        }
+
+        /// Başlık, duraklat, ayarlar, kayıt ve onay pencereleri, yardım ve eşya kartı (#907). İki yazı boyu, iki ekran oranı. Resimler Builds/look_*.png.
+        [MenuItem("Casino/Kalan Ekranlar Galerisi")]
+        public static void RunRest() => PlayGallery.Run("EKRANLAR", Rest);
+
+        static VisualElement With(string cls, string text) => Root.Query(className: cls).ToList().Find(e => e.Query<Label>().ToList().Any(l => l.text.StartsWith(text)));
+        static VisualElement Tip(string text) => Root.Query<VisualElement>().ToList().FirstOrDefault(v => v.tooltip == text);
+        static VisualElement Pause => PauseMenu.I.GetComponent<UIDocument>().rootVisualElement;
+
+        /// Resmini çeker; kutu ekrana sığar, çuha başlığı kutunun iki kenarına ve tepesine kadar gider.
+        static void Look(string name, string box)
+        {
+            var at = Root.Q(className: box) ?? Pause.Q(className: box);
+            Check(at != null, $"{name}: {box} yok");
+            if (at != null)
+            {
+                var b = at.worldBound; var all = Root.worldBound;
+                Check(b.xMin >= all.xMin && b.yMin >= all.yMin && b.xMax <= all.xMax + .5f && b.yMax <= all.yMax + .5f, $"{name}: ekrandan taşıyor {b}");
+                if (at.Q(className: "side-head") is { } head && at.ClassListContains("panel"))
+                    Check(head.worldBound.xMin - b.xMin < 4 && b.xMax - head.worldBound.xMax < 4 && head.worldBound.yMin - b.yMin < 4, $"{name}: başlık kutuyu kaplamıyor {head.worldBound} / {b}");
+            }
+            Shot("look_" + name);
+        }
+
+        static IEnumerator Rest()
+        {
+            CheckText = true;
+            var size = Settings.Text;
+            foreach (var (w, h, text) in new[] { (1280, 720, TextSize.Normal), (1280, 720, TextSize.Large), (1024, 768, TextSize.Normal) })
+            {
+                string end = $"_{w}_{text}";
+                Size(w, h); Settings.Text = text;
+                if (Game.I != null) GameRunner.I.ToMenu();
+                yield return 20;
+                Look("title" + end, "sv-title-box"); yield return 3;
+                Click(With("sv-act", "New game")); yield return 10;
+                if (With("btn", "Erase and start new") is { } erase) { Look("erase" + end, "sv-modal"); yield return 3; Click(erase); yield return 10; }
+                Look("level" + end, "sv-levels"); yield return 3;
+                Click(With("sv-level", "Harbor")); yield return 20;
+                Game.I.MoveIn(VenueDefs.Of(1).Make(), 1500); Game.I.Find<Moving>().Jump(2); yield return 10;
+                ClubVenue.Furnish(Game.I);
+                while (VenueIntro.Playing) { IntroStage.I.Skip(); yield return 1; }
+                Game.I.Find<FirstNight>().Again(false); yield return 60;
+
+                Click(Tip("Help")); yield return 10;
+                Look("help" + end, "help"); yield return 3;
+                Click(Tip("Help")); yield return 3;
+                foreach (var type in new[] { "roulette", "sofa" })
+                {
+                    BuildController.I.Select(World.I.items.Values.FirstOrDefault(i => i.data.type == type)); yield return 20;
+                    foreach (var head in Root.Query(className: "look-head").ToList()) Click(head);
+                    yield return 10;
+                    if (BuildController.I.selected) Look($"item_{type}" + end, "he-item"); else Check(false, type + " yok");
+                    yield return 3;
+                }
+                BuildController.I.Select(null); yield return 5;
+                TycoonHud.I.Press("Stats"); yield return 10;
+                Look("stats" + end, "career-window"); yield return 3;
+                TycoonHud.I.CloseWindow(); yield return 3;
+
+                PauseMenu.I.Open(); yield return 10;
+                Look("pause" + end, "ps-box"); yield return 3;
+                foreach (var page in new[] { "Save", "Load" })
+                {
+                    Click(Pause.Query(className: "menu").ToList().Find(m => m.Q<Label>().text == page)); yield return 10;
+                    Look(page.ToLowerInvariant() + end, "sv-picker"); yield return 3;
+                    PauseMenu.I.Back(); yield return 5;
+                }
+                PauseMenu.I.Close(); PauseMenu.I.OpenSettings(); yield return 10;
+                foreach (var tab in new[] { "Sound", "Screen", "Play" })
+                {
+                    Click(Pause.Query(className: "tab").ToList().Find(t => ((Label)t).text == tab)); yield return 10;
+                    Look("settings_" + tab.ToLowerInvariant() + end, "ps-settings"); yield return 3;
+                }
+                PauseMenu.I.Close(); yield return 3;
+                SaveUI.ShowSaveError("The disk is full.", () => { }, () => { }); yield return 10;
+                Look("error" + end, "sv-error"); yield return 3;
+                SaveUI.ShowReturnSummary(ReturnSummary.Build(Game.I)); yield return 10;
+                Look("summary" + end, "sv-summary"); yield return 3;
+                SaveUI.CloseOverlay();
+                Check(Game.I.OpenNight(), "gece açılmadı: " + Game.I.WhyClosed()); yield return 20;
+                PauseMenu.I.Open(); yield return 10;
+                Look("pause_night" + end, "ps-box"); yield return 3;
+                Click(Pause.Query(className: "menu").ToList().Find(m => m.Q<Label>().text.StartsWith("Leave"))); yield return 10;
+                Look("leave" + end, "sv-modal"); yield return 3;
+                PauseMenu.I.Close(); yield return 3;
+            }
+            Settings.Text = size;
         }
     }
 }
