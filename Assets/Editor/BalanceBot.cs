@@ -502,7 +502,10 @@ namespace Casino.EditorTools
             int tables = Hall.items.Count(Runs);
             if (tables < (Tier > 1 ? 2 : style.guards > 1 ? 4 : 99)) return; // küçük salonda fedainin maaşı kârı yer
             int wantGuards = Tier == 1 ? Mathf.Min(style.guards, 1) : style.guards;
+            // güvenlik odası varsa masasına ayrı bir fedai (#993); yeni alınan boş masaya kendisi oturur
+            if (Tier > 1 && SecurityRoom.DeskOf(g) != null) wantGuards = Mathf.Min(wantGuards + 1, StaffTuning.Max(Role.Guard));
             if (staff.Count(Role.Guard) < wantGuards) Hire(Role.Guard);
+            if (SecurityRoom.Missing(g) == SecurityRoom.NoGuard && staff.All.FirstOrDefault(w => w.Role == Role.Guard) is { } guard) staff.Assign(guard, SecurityRoom.DeskOf(g).id);
             if (Tier < 2) return;
             Performers();
             if (style.technician && !staff.Has(Role.Technician) && Hall.items.Count(d => ItemStats.Breaks(d.type)) >= 3) Hire(Role.Technician);
@@ -915,6 +918,7 @@ namespace Casino.EditorTools
 
         void Room(List<Deal> list, RoomDef r)
         {
+            if (r.kind == RoomKind.Security && Off.Contains("security")) return; // kamerasız ölçüm (#993)
             var rooms = g.Find<Rooms>();
             // hep küçük boyu alır: ucuzdur ve bütün odalar sığar (#444)
             float size = Rooms.Sizes(r.kind) is { Length: > 0 } s ? s[0] : 0;
@@ -962,7 +966,7 @@ namespace Casino.EditorTools
             }
             // polise ve soyguna karşı alınanlar kazandırmaz: önce en az 4 masa kurulsun, sonra ısı yükselince alınır
             // müdür odası polise karşı bir şey yapmaz (#845): yalnız bol parayla alınır
-            bool safety = r.shut && r.games == RoomGames.None && r.kind != RoomKind.Office || r.kind == RoomKind.Front;
+            bool safety = r.shut && r.games == RoomGames.None && r.kind is not (RoomKind.Office or RoomKind.Security) || r.kind == RoomKind.Front; // güvenlik odası da (#993): erken alınırsa kazandıran odanın yerini kapatır
             bool enough = Hall.items.Count(Runs) >= 4;
             bool secret = r.kind == RoomKind.SecretEntrance && style.raidMoney && Tier > 1 && enough && g.Get(Stat.Heat) >= (Tier == 3 ? 15 : style.heatWorry);
             bool must = secret || safety && !style.random && Tier > 1 && enough && g.Get(Stat.Heat) >= style.heatWorry && cost < g.Cash * .4f;

@@ -17,7 +17,7 @@ namespace Casino.Tycoon
 
         class Ride { public Transform t; public readonly List<Transform> wheels = new(); public float s, v, wait; public int lane; public bool dropped; public EngineSound sound; }
         class Gull { public Transform t, left, right; public Vector3 at; public float r, turn, beat; }
-        class Walker { public PersonBody body; public GameObject umbrella; public Look look; public Random.State seed; public Vector2 a, b; public float s, speed, size; public bool carries; }
+        class Walker { public PersonBody body; public GameObject umbrella; public List<GameObject> warm; public Look look; public Random.State seed; public Vector2 a, b; public float s, speed, size; public bool carries; }
 
         Site site;
         Material paint, glow, people;
@@ -184,7 +184,15 @@ namespace Casino.Tycoon
             finally { Random.state = dice; }
             foreach (var r in body.GetComponentsInChildren<Renderer>(true)) Dress(r);
             if (w.carries) { w.umbrella = Rain.MakeUmbrella(body.torso, paint, spawned); w.umbrella.SetActive(false); }
+            Warm(w, Rain.Winter);
             Walk(w, 0);
+        }
+
+        /// Kışın yayalar bere ve atkı takar (#918).
+        void Warm(Walker w, bool on)
+        {
+            if (on && w.warm == null) Rain.DressWarm(w.body, walkers.IndexOf(w), Dress, w.warm = new());
+            if (w.warm != null) foreach (var g in w.warm) if (g && g.activeSelf != on) g.SetActive(on);
         }
 
         void Walk(Walker w, float dt)
@@ -194,6 +202,7 @@ namespace Casino.Tycoon
             float all = (w.b - w.a).magnitude, step = v * dt;
             if ((w.s += step) >= all) { (w.a, w.b, w.s) = (w.b, w.a, 0); } // yolun sonunda kaybolur, sonra geri gelir
             if (!w.body) return;
+            Warm(w, Rain.Winter);
             if (w.umbrella && w.umbrella.activeSelf != wet) w.umbrella.SetActive(wet);
             var p = Vector2.Lerp(w.a, w.b, w.s / all); var d = w.b - w.a;
             w.body.act = Act.Walk; w.body.walkSpeed = v;

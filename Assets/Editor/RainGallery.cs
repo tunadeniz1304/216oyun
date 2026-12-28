@@ -27,10 +27,10 @@ namespace Casino.EditorTools
                 else { var d = Catalog.Get("hilo").NewData(); d.x = -1; d.z = .5f; World.I.Add(d); var staff = G.Find<Staff>(); staff.Assign(staff.All[0], World.I.data.items[^1].id); }
                 G.Find<Events>().Data.waiting.Clear(); yield return 30;
 
-                Rain.Force = false; Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed()); Hud.I.SetSpeed(1);
+                Rain.Force = Sky.Clear; Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed()); Hud.I.SetSpeed(1);
                 float left = -World.I.data.room.w / 2, size = 9 + tier * 1.5f; Look(-1, 0, size); yield return 120;
                 Shot($"rain_{tier}_dry"); yield return 2;
-                Rain.Force = true; G.Set(Stat.Reputation, 95, "Test"); yield return 150; Shot($"rain_{tier}_wet"); yield return 2;
+                Rain.Force = Sky.Rain; G.Set(Stat.Reputation, 95, "Test"); yield return 150; Shot($"rain_{tier}_wet"); yield return 2;
                 var rain = Object.FindAnyObjectByType<Rain>(); Check(rain && rain.Amount > .99f, "yağmur başlamadı");
                 Check(Object.FindAnyObjectByType<FrontQueue>().Count == FrontQueue.Most, "kuyruk uzamadı");
                 // bir karenin bedeli: yağarken ve kuruyken

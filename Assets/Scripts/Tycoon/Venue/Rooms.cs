@@ -120,7 +120,7 @@ namespace Casino.Tycoon
             {
                 if (Array.IndexOf(r.only, item) < 0) continue;
                 string name = r.name.ToLowerInvariant();
-                return !Has(r.kind) ? $"Buy the {name} room first" : At(at) != r.kind ? $"This goes in the {name}" : null;
+                return !Has(r.kind) ? $"Buy the {name}{(name.EndsWith("room") ? "" : " room")} first" : At(at) != r.kind ? $"This goes in the {name}" : null;
             }
             if (At(at) is not { } here) return null;
             if (item == Bars.Glass && here is not (RoomKind.Hall or RoomKind.Bar)) return "Place this in the hall or the bar";
@@ -135,7 +135,7 @@ namespace Casino.Tycoon
         }
         /// Eşyanın kapladığı yerle birlikte: odanın sabit eşyasının ve tünel kapağının üstüne bir şey konmaz.
         /// id: salondaki eşyanın numarası, yeni alınanda 0.
-        public static string WhyNotHere(string item, Obb place, int id = 0) => WhyNotHere(item, place.c) ?? StageRoom.WhyNoMore(Hall, item, id) ?? (Hall != null && HallPlan.OnFixture(Hall, place) ? "Something is already built in there" : null);
+        public static string WhyNotHere(string item, Obb place, int id = 0) => WhyNotHere(item, place.c) ?? StageRoom.WhyNoMore(Hall, item, id) ?? SecurityRoom.WhyNoMore(Hall, item, id) ?? (Hall != null && HallPlan.OnFixture(Hall, place) ? "Something is already built in there" : null);
 
         /// Odanın cümle içindeki adı.
         public static string InText(RoomKind kind) { string name = Def(kind).name; return name.StartsWith("VIP") ? name : name.ToLowerInvariant(); }
@@ -177,8 +177,8 @@ namespace Casino.Tycoon
             float at = h.xMin;
             foreach (var lot in Lots)
             {
-                // müdür odası tablonun dışındadır: yeri sığmasa da salonda boş yer varsa açılır (Find), o yüzden sağ uca yazılır
-                float left = kind == RoomKind.Office ? Mathf.Min(at, h.xMax - lot.width) : at;
+                // tablonun dışındaki odalar: yeri sığmasa da salonda boş yer varsa açılır (Find), o yüzden sağ uca yazılır
+                float left = RoomDefs.Extra(kind) ? Mathf.Min(at, h.xMax - lot.width) : at;
                 if (lot.room == kind) return left + lot.width > h.xMax + .01f ? null : new Rect(left, h.yMin - HallPlan.Wall - HallPlan.DepthOf(Hall), lot.width, HallPlan.DepthOf(Hall));
                 at += lot.width + HallPlan.Wall;
             }
@@ -486,9 +486,10 @@ namespace Casino.Tycoon
             G.Find<Renovation>()?.WaterForToilet();
         }
         /// Deneme: yalnız müdür odasını bedava açar. false: alınamıyor (mekân, gündüz ya da yer).
-        public bool OpenOffice()
+        public bool OpenOffice() => OpenFree(RoomKind.Office);
+        public bool OpenFree(RoomKind kind)
         {
-            var r = RoomDefs.Of(RoomKind.Office);
+            var r = RoomDefs.Of(kind);
             if (Hall == null || G.Phase != Phase.Day || Has(r.kind) || Find(r.kind, 0) == null) return false;
             Open(r);
             return true;

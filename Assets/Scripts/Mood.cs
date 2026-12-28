@@ -5,8 +5,8 @@ namespace Casino
     /// Gündüz, gece ve ışıkların söndüğü an arasında yumuşak geçiş.
     public class Mood : MonoBehaviour
     {
-        public static Mood I; public bool day, dark, dim, club, casino; /* kapanışta salon ne kadar karardı, şafak ne kadar söktü (0-1, #831) */ public float hush, dawn; float h, d; float k, n = 1, a, b, c; Light key; Camera cam; bool lampsOn = true; Color glow, screen; Vector3 hue = Vector3.one, lamp = Vector3.one; static Vector3 Rgb(Color x) => new(x.r, x.g, x.b); static Color By(Color x, Vector3 t) => new(x.r * t.x, x.g * t.y, x.b * t.z, x.a);
-        static readonly Color DawnBg = new(.97f, .56f, .46f), DawnKey = new(1, .76f, .58f), NightBg = new(.165f, .255f, .333f), DayBg = new(.36f, .55f, .62f), AlleyBg = new(.115f, .16f, .235f), DarkBg = new(.035f, .05f, .09f), NightKey = new(1, .941f, .847f), DayKey = new(1, .97f, .9f), MoonKey = new(.5f, .66f, 1), ClubBg = new(.12f, .075f, .2f), ClubKey = new(.86f, .76f, 1), CasinoBg = new(.13f, .04f, .065f), CasinoKey = new(1, .87f, .66f);
+        public static Mood I; public bool day, dark, dim, club, casino; /* kapanışta salon ne kadar karardı, şafak ne kadar söktü (0-1, #831) */ public float hush, dawn; /* gündüz göğü ne kadar kapalı (0-1), bulut kar bulutu mu (#918) */ public float cloud; public bool cloudSnow; float h, d; float k, n = 1, a, b, c; Light key; Camera cam; bool lampsOn = true; Color glow, screen; Vector3 hue = Vector3.one, lamp = Vector3.one; static Vector3 Rgb(Color x) => new(x.r, x.g, x.b); static Color By(Color x, Vector3 t) => new(x.r * t.x, x.g * t.y, x.b * t.z, x.a);
+        static readonly Color DawnBg = new(.97f, .56f, .46f), DawnKey = new(1, .76f, .58f), NightBg = new(.165f, .255f, .333f), DayBg = new(.36f, .55f, .62f), AlleyBg = new(.115f, .16f, .235f), DarkBg = new(.035f, .05f, .09f), NightKey = new(1, .941f, .847f), DayKey = new(1, .97f, .9f), MoonKey = new(.5f, .66f, 1), ClubBg = new(.12f, .075f, .2f), ClubKey = new(.86f, .76f, 1), CasinoBg = new(.13f, .04f, .065f), CasinoKey = new(1, .87f, .66f), RainBg = new(.33f, .41f, .47f), SnowBg = new(.55f, .63f, .69f), CloudKey = new(.88f, .94f, 1);
         /// Gece kulübünün neonu ya da kumarhanenin aplikleri ne kadar yanıyor, 0-1. Gündüz, şafak sökünce ve ışıklar kapalıyken 0.
         public float Neon => Mathf.Max(b, c) * n * (1 - h) * (1 - d);
         /// Lambaların seçilen renge ne kadar yaklaştığı: neon tabelanın kendi rengi okunmalı.
@@ -18,6 +18,8 @@ namespace Casino
             // arka oda geceleri loştur, lambaların altı aydınlıktır; ışık kapanınca yalnız ay ışığı kalır
             var bg = Color.Lerp(Color.Lerp(NightBg, AlleyBg, q), DayBg, e); var kc = Color.Lerp(NightKey, DayKey, e); float ki = Mathf.Lerp(Mathf.Lerp(1.25f, .78f, q), 1.5f, e); var sky = Color.Lerp(Color.Lerp(new Color(.62f, .64f, .72f), new Color(.47f, .5f, .62f), q), new Color(.78f, .82f, .86f), e);
             var mid = new Color(.5f, .46f, .48f); var low = new Color(.3f, .25f, .25f);
+            // yağmurlu ya da karlı gecenin gündüzü kapalıdır (#918); salon yine rahat okunur
+            if (cloud > 0 && e > 0) { float g = cloud * e; bg = Color.Lerp(bg, cloudSnow ? SnowBg : RainBg, .85f * g); kc = Color.Lerp(kc, CloudKey, g); ki *= 1 - .2f * g; }
             // kulüp geceleri mora çalar: anahtar ışık kısılır, rengi neon ve gölgeler verir; yüzler ve kartlar yine seçilir
             if (u > 0) { bg = Color.Lerp(bg, ClubBg, u); kc = Color.Lerp(kc, ClubKey, u); ki = Mathf.Lerp(ki, .85f, u); sky = Color.Lerp(sky, new Color(.56f, .47f, .76f), u); mid = Color.Lerp(mid, new Color(.46f, .36f, .6f), u); low = Color.Lerp(low, new Color(.3f, .2f, .4f), u); }
             // kumarhane geceleri sıcak altın: arka plan koyu bordo, anahtar ışık kulüpten güçlü

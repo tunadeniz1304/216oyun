@@ -169,6 +169,10 @@ namespace Casino.Tycoon
                 case Role.Singer when !a.worker.pianist && StarNight.Star is { } star && a.worker != star: return null; // mikrofon bu gece ünlünün
                 case Role.Singer: { var kind = a.worker.pianist ? SeatKind.Pianist : SeatKind.Singer; return Post(a, kind, kind); }
                 case Role.Manager: return OfficeChair(a);
+                case Role.Guard:
+                    if (!s.Watching(a.worker) || !W.items.TryGetValue(a.worker.table, out var cameras) || Game.I.OutOfUse(cameras.data) != null) return null;
+                    foreach (var chair in cameras.seats) if (chair.spec.kind == SeatKind.Guard && (a.seat == chair || !chair.user && Agent.Reachable(chair))) return chair;
+                    return null;
                 default: return null;
             }
         }
@@ -219,7 +223,9 @@ namespace Casino.Tycoon
                     Stroll(a, Act.Idle, 1.5f, 3.5f);
                     return true;
                 case Role.Guard:
-                    return false;
+                    if (SeatFor(s, a) is not { } screens) return false;
+                    if (!a.GoToSeat(screens)) a.Halt(Act.Idle, 2);
+                    return true;
                 case Role.Dealer:
                 case Role.Bartender:
                 case Role.Singer:
@@ -314,6 +320,9 @@ namespace Casino.Tycoon
             return worst;
         }
 
+        /// Kamera masasının görevlisi koltuğuna oturdu mu? Ekranlar o zaman yanar.
+        public static bool WatcherSeated(Game g) => g != null && g.Phase == Phase.Night && C && SecurityRoom.Watcher(g) is { } w && C.all.Exists(a => a && a.worker == w && a.Using && a.seat.spec.kind == SeatKind.Guard);
+
         /// Tezgâhının başındaki barmen, yoksa null.
         public static Agent Barman() => C ? C.all.Find(a => a && a.worker != null && a.Using && a.body.AtBar) : null;
 
@@ -352,7 +361,7 @@ namespace Casino.Tycoon
             Agent best = null;
             if (s == null) return null;
             foreach (var a in C.all)
-                if (Employed(s, a) && a.worker.Role == r && !Busy(a) && (best == null || (a.Pos - to).sqrMagnitude < (best.Pos - to).sqrMagnitude)) best = a;
+                if (Employed(s, a) && a.worker.Role == r && !Busy(a) && !s.Watching(a.worker) && (best == null || (a.Pos - to).sqrMagnitude < (best.Pos - to).sqrMagnitude)) best = a;
             return best;
         }
 
