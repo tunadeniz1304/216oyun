@@ -310,7 +310,8 @@ Sayılar ve seçimler öneridir.
 ## Gazete yarını yazar (#841)
 Sayılar ve seçimler öneridir.
 - Gazetenin altında tek satır "Tonight" köşesi vardır. Yalnız gazete çıkan sabah gelir: gazetenin sıklığı (10 sabahta en çok 4) değişmez, gazetesiz gecede etki yoktur.
-- 9 liman haberi: maaş günü ve sis, kira günü müşteri sayısını (+%12, −%10, −%10); balıkçılar, gemi, pazar, denizciler, vinççiler gelenlerin karışımını (ilgili tip 1,3-1,5 kat) biraz değiştirir; soğuk rüzgâr ve denizciler içki gelirini (+%15, +%8). Balıkçılar, gemi ve vinççiler ayrıca %5 müşteri katar.
+- 9 liman haberi: maaş günü ve sis, kira günü müşteri sayısını (+%12, −%10, −%10); balıkçılar, gemi, pazar, vinççiler gelenlerin karışımını (ilgili tip 1,3-1,5 kat) biraz değiştirir; soğuk rüzgâr içki gelirini (+%15). Balıkçılar, gemi ve vinççiler ayrıca %5 müşteri katar.
+- Denizciler çarpan değil, görünen bir gruptur (#915): satır doğruysa 6-8 denizci gece başında peş peşe girer, lacivert ceket ve beyaz pantolonludur. Masalara dağılır (bir masanın en çok yarısı), yarım bahisle oynar. Bar çalışıyorsa çıkmadan önce biri hepsine birer içki ısmarlar. 23:00'te hep birlikte çıkarlar. Yer bulamayan küsmez, kasada sıraya girmezler.
 - Haberlerin %80'i doğru çıkar. Doğru çıkmayanın etkisi yoktur ve önceden belli olmaz. Aynı satır üst üste gelmez.
 - Kasa ipucu "Someone asked about your vault. A robbery is more likely.": soyguncu gelebiliyorsa satırların %20'si. Hep doğrudur: o gece soyguncunun gelme şansı 2 katına çıkar (en çok %20), kesinleşmez. Yükselmiş şans Security kartında ve kasa göstergesinde yazar.
 - Zar oyunun tohumlu zarıdır: kaydı açmak sonucu değiştirmez.
