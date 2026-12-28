@@ -101,11 +101,11 @@ namespace Casino
 
             if (papered)
             {
-                int runs = Max(1, RoundToInt(l / 1.7f)), tears = Max(1, RoundToInt(l / 2.4f));
-                for (int i = 0; i < runs; i++) Shapes.WaterRun(k, dice, Inside(x0 + (i + R(.15f, .85f)) * l / runs, .25f, x0, x1), H - .1f, R(rail + .45f, H - .75f), R(.13f, .3f), -.0066f);
+                int runs = Max(1, RoundToInt(l / 1.7f)), tears = Max(1, RoundToInt(l / 3.4f));
+                for (int i = 0; i < runs; i++) Shapes.WaterRun(k, dice, Inside(x0 + (i + R(.15f, .85f)) * l / runs, .25f, x0, x1), H - .1f, R(rail + .45f, H - .75f), R(.22f, .42f), -.0066f);
                 for (int i = 0; i < tears; i++)
                 {
-                    float rx = Min(R(.32f, .6f), l * .3f), ry = R(.24f, .42f);
+                    float rx = Min(R(.42f, .66f), l * .3f), ry = R(.26f, .38f);
                     Shapes.PaperTear(k, dice, Inside(x0 + (i + R(.2f, .8f)) * l / tears, rx * 1.15f, x0, x1), R(rail + .75f, H - .6f), rx, ry, -.0080f);
                 }
             }
@@ -113,7 +113,7 @@ namespace Casino
             var face = s.paint ? wall : papered ? Pal.WallRed : Pal.Plaster;
             int holes = Max(1, RoundToInt(l / 4.2f));
             for (int i = 0; i < holes; i++)
-                Shapes.WallBrick(k, dice, x0 + (i + R(.2f, .8f)) * l / holes, R(rail + .5f, H - .5f), R(.26f, .42f), R(.2f, .3f), x0 + .07f, x1 - .07f, rail + .1f, H - .15f, face, -.0110f, -Shapes.WallRelief);
+                Shapes.WallBrick(k, dice, x0 + (i + R(.2f, .8f)) * l / holes, R(rail + .5f, H - .5f), R(.42f, .66f), R(.28f, .42f), x0 + .07f, x1 - .07f, rail + .1f, H - .15f, face, -.0110f, -Shapes.WallRelief);
             if (s.fresh) return;
             int cracks = Max(1, RoundToInt(l / 3.2f));
             for (int i = 0; i < cracks; i++) Shapes.WallCrack(k, dice, x0 + (i + R(.2f, .8f)) * l / cracks, H - .1f, rail + .1f, x0, x1, face, -.0125f, -.0132f, R(.8f, 1.05f));
@@ -135,7 +135,7 @@ namespace Casino
                 int fields = Max(1, RoundToInt(l / (s.fresh ? 5f : 2.9f)));
                 for (int i = 0; i < fields; i++)
                 {
-                    float rx = Min((s.fresh ? .5f : 1) * R(.95f, 1.35f), l * .42f), ry = (s.fresh ? .5f : 1) * R(.62f, .88f);
+                    float rx = Min((s.fresh ? .5f : 1) * R(1.1f, 1.5f), l * .42f), ry = (s.fresh ? .5f : 1) * R(.62f, .88f);
                     Shapes.WallBrickField(k, dice, Inside(x0 + (i + R(.25f, .75f)) * l / fields, rx * 1.1f, x0, x1), Clamp(mid + R(-.25f, .25f), up0 + ry * 1.1f, up1 - ry * 1.1f), rx, ry, s.paint ? Shapes.WallTones(paint).light : Pal.Cream, -.0064f);
                 }
             }
@@ -146,7 +146,7 @@ namespace Casino
                     Shapes.WallDamp(k, dice, x0 + (i + R(.1f, .9f)) * l / n, H - R(.3f, .5f), R(.2f, .42f), R(.2f, .34f), x0 + .08f, x1 - .08f, up0, up1, Pal.Plaster, -.0092f, -.0110f);
                 for (int i = 0, n = RoundToInt(l / 4.5f); i < n; i++) // yan yana iki üç afiş
                 {
-                    float at = Inside(x0 + (i + R(.3f, .7f)) * l / n, .85f, x0, x1); int first = dice.Next(3), many = l > 2 ? 2 + dice.Next(2) : 1;
+                    int bays = Max(1, RoundToInt(l / 2.5f)); float at = x0 + (Min(bays - 1, (int)((i + R(.2f, .8f)) * bays / n)) + .5f) * l / bays; /* iki kirişin arasında */ int first = dice.Next(3), many = l > 2 ? 2 + dice.Next(2) : 1;
                     for (int j = 0; j < many; j++) Shapes.TornPoster(k, dice, at + (j - (many - 1) / 2f) * .56f, mid + R(-.12f, .16f), R(.42f, .5f), R(-7, 7), (first + j) % 3);
                 }
             }

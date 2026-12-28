@@ -42,7 +42,7 @@ namespace Casino
         /// Badanası dökülmüş geniş yüzey: kalkık kireç kenarı ve ortada örülü tuğla.
         public static void WallBrickField(MeshKit k, System.Random dice, float x, float y, float rx, float ry, Pal rim, float z)
         {
-            var o = WallBlob(rx, ry, 34, dice, .3f);
+            var o = WallBlob(rx, ry, 34, dice, .16f);
             var edge = new Vector2[o.Length]; for (int i = 0; i < o.Length; i++) edge[i] = o[i] * (1.05f + (float)dice.NextDouble() * .05f);
             WallFlatPoly(k, x, y, edge, z, rim);
             WallFlatPoly(k, x, y, o, z - .0012f, Pal.SlabBrown);
@@ -92,7 +92,7 @@ namespace Casino
             WallFlatPoly(k, (x0 + x1) / 2, (y0 + y1) / 2, WallRect(x1 - x0, y1 - y0), z, Pal.WallRed);
             int across = Max(1, RoundToInt((x1 - x0) / .34f)), rows = Max(1, RoundToInt((y1 - y0) / .27f));
             float sx = (x1 - x0) / across, sy = (y1 - y0) / rows;
-            Vector2[] Gem(float s) => new[] { P(0, -.062f * s), P(.044f * s, 0), P(0, .062f * s), P(-.044f * s, 0) };
+            Vector2[] Gem(float s) => new[] { P(0, -.088f * s), P(.062f * s, 0), P(0, .088f * s), P(-.062f * s, 0) };
             for (int r = 0; r < rows; r++)
                 for (int i = 0; i < across; i++)
                 {
@@ -106,36 +106,31 @@ namespace Casino
         public static void PaperTear(MeshKit k, System.Random dice, float x, float y, float rx, float ry, float z)
         {
             float R(float a, float b) => a + (float)dice.NextDouble() * (b - a);
-            var o = WallBlob(rx, ry, 22, dice, .3f);
+            var o = WallBlob(rx, ry, 26, dice, .18f);
             var edge = new Vector2[o.Length]; for (int i = 0; i < o.Length; i++) edge[i] = o[i] * 1.07f;
             WallFlatPoly(k, x, y, edge, z, Pal.Cream); WallFlatPoly(k, x, y, o, z - .0008f, Pal.PlasterDark);
             WallFlatPoly(k, x + R(-.04f, .04f), y + R(-.02f, .03f), WallBlob(rx * .62f, ry * .6f, 14, dice, .25f), z - .0014f, Pal.Plaster);
-            for (int i = 0, n = 2 + dice.Next(2); i < n; i++) // sarkan şeritler
-            {
-                float w = R(.07f, .13f), l = R(.16f, .32f), px = x + (i - (n - 1) / 2f) * rx * .8f, py = y - ry * R(.45f, .7f);
-                k.Push(V(px, py, 0), Quaternion.Euler(0, 0, R(-16, 16)));
-                WallFlatPoly(k, 0, -l / 2, new[] { P(-w / 2, l / 2), P(w / 2, l / 2), P(w * .42f, -l * .3f), P(w * .1f, -l / 2), P(-w * .4f, -l * .38f) }, z - .0030f, Pal.BeigeDark);
-                WallFlatPoly(k, 0, -.012f, WallRect(w * 1.06f, .026f), z - .0036f, Pal.Cream);
-                k.Pop();
-            }
+            // yırtığın alt kenarından aşağı katlanan tek parça: kâğıdın ters yüzü
+            float w = rx * R(.6f, .8f), l = ry * R(.55f, .85f), px = x + R(-.2f, .2f) * rx, py = y - ry * .72f; const int n = 9;
+            var flap = new Vector2[n + 1];
+            for (int i = 0; i <= n; i++) { float a = PI * i / n; flap[i] = P(-Cos(a) * w * (i is 0 or n ? 1 : R(.9f, 1.02f)), -Sin(a) * l * R(.88f, 1.05f)); }
+            WallFlatPoly(k, px, py, flap, z - .0030f, Pal.BeigeDark);
+            WallFlatPoly(k, px, py - .008f, WallRect(w * 1.96f, .024f), z - .0036f, Pal.Cream);
         }
 
-        /// Tavandan inen su: üstte geniş, aşağı doğru incelen akıntı ve dibinde halka.
+        /// Tavandan inen su: üstte dalgalı bir leke, altından uçları yuvarlak birkaç ince akıntı.
         public static void WaterRun(MeshKit k, System.Random dice, float x, float top, float low, float w, float z)
         {
             float R(float a, float b) => a + (float)dice.NextDouble() * (b - a);
-            void Streak(float s, float depth, Pal c)
+            const int n = 12; var o = new Vector2[n + 2]; float deep = Min(.34f, (top - low) * .4f);
+            for (int i = 0; i < n; i++) { float t = i / (n - 1f); o[i] = P(Lerp(-w, w, t), -deep * Sin(PI * t) * R(.6f, 1) - .02f); }
+            o[n] = P(w, 0); o[n + 1] = P(-w, 0);
+            WallFlatPoly(k, x, top, o, z, Pal.WallVelvet);
+            for (int i = 0, drips = 3 + dice.Next(2); i < drips; i++)
             {
-                const int n = 7; var o = new Vector2[2 * n]; float h = top - low;
-                for (int i = 0; i < n; i++)
-                {
-                    float t = i / (n - 1f), half = w / 2 * s * Lerp(1.25f, .5f, t) * R(.85f, 1.12f);
-                    o[i] = P(half, h / 2 - t * h * (s < 1 ? .86f : 1)); o[2 * n - 1 - i] = P(-half, o[i].y);
-                }
-                WallFlatPoly(k, x, (top + low) / 2, o, depth, c);
+                float at = x + Lerp(-w * .62f, w * .62f, i / (drips - 1f)) + R(-.02f, .02f), half = R(.012f, .028f), end = Lerp(low, top - deep, R(0, .6f)), l = top - .04f - end;
+                WallFlatPoly(k, at, top - .04f - l / 2, new[] { P(half * 1.6f, l / 2), P(-half * 1.6f, l / 2), P(-half, 0), P(-half, -l / 2), P(-half * .5f, -l / 2 - half), P(half * .5f, -l / 2 - half), P(half, -l / 2), P(half, 0) }, z - .0004f, Pal.WallVelvet);
             }
-            Streak(1, z, Pal.LeatherDark); Streak(.6f, z - .0007f, Pal.WallVelvet);
-            WallFlatPoly(k, x, low + .02f, WallBlob(w * .48f, .06f, 12, dice, .2f), z - .0004f, Pal.LeatherDark);
         }
 
         /// Alt duvarın fayansı: bazıları düşmüş (harç görünür), bazıları çatlak ya da köşesi kırık.
@@ -147,10 +142,10 @@ namespace Casino
             int hole = dice.Next(across), wide = 0;
             for (int i = 0; i < across; i++)
             {
-                if (i > hole + wide) { hole = i + 2 + dice.Next(5); wide = dice.Next(3); } // yan yana düşenler: delikler öbek öbek
+                if (i > hole + wide) { hole = i + 2 + dice.Next(4); wide = 1 + dice.Next(3); } // yan yana düşenler: delikler öbek öbek
                 for (int r = 0; r < rows; r++)
                 {
-                    float x = x0 + (i + .5f) * sx, y = y0 + (r + .5f) * sy; var c = (i + r) % 2 == 0 ? Pal.Cream : Pal.BottleGreen;
+                    float x = x0 + (i + .5f) * sx, y = y0 + (r + .5f) * sy; var c = r == rows - 1 ? Pal.BottleGreen : dice.Next(5) == 0 ? Pal.BeigeDark : Pal.Beige; // üstte yeşil sıra
                     bool gone = i >= hole && i <= hole + wide && dice.Next(4) != 0;
                     if (gone)
                     {
