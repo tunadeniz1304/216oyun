@@ -4,17 +4,22 @@ using static Casino.Tycoon.PotNumbers;
 
 namespace Casino.Tycoon
 {
+    /// Duvardaki ikramiye tabelası. Tahta ile sayı ayrı iki modeldir: sayı değişince tahta yeniden çizilmez (#927).
     public class PotSign : MonoBehaviour
     {
-        GameObject board;
-        Mesh mesh;
+        GameObject board, number;
+        Mesh mesh, digits;
         LayoutData hall;
         int version, walls, amount;
+        /// Tahta ve sayı kaç kere çizildi.
+        internal int Boards { get; private set; }
+        internal int Numbers { get; private set; }
         bool tonight;
         readonly List<(float a, float b)> gaps = new();
         readonly List<Vector3> slots = new();
 
-        void LateUpdate()
+        void LateUpdate() => Step();
+        internal void Step()
         {
             var w = World.I;
             var pot = Game.I?.Find<BigPot>();
@@ -28,12 +33,15 @@ namespace Casino.Tycoon
             int mask = 0;
             for (int i = 0; i < 4; i++) if (w.WallHigh(i)) mask |= 1 << i;
             bool changed = hall != w.data || version != w.NavVersion || walls != mask;
-            if (!changed && amount == pot.Data.amount && tonight == pot.Data.tonight) return;
+            int shown = pot.Shown;
+            if (!changed && amount == shown && tonight == pot.Data.tonight) return;
             hall = w.data;
             version = w.NavVersion;
             walls = mask;
-            bool redraw = !board || amount != pot.Data.amount || tonight != pot.Data.tonight;
-            amount = pot.Data.amount;
+            // sayı akarken yer aranmaz, tahtaya dokunulmaz
+            if (!changed && board && tonight == pot.Data.tonight) { amount = shown; Write(); return; }
+            bool redraw = !board || tonight != pot.Data.tonight, rewrite = redraw || amount != shown;
+            amount = shown;
             tonight = pot.Data.tonight;
             if (!Place(w, out var pos, out var rot)) { Clear(); return; }
             if (redraw)
@@ -41,7 +49,9 @@ namespace Casino.Tycoon
                 Clear();
                 mesh = MakeBoard().ToMesh("Jackpot", out var subs);
                 board = Mats.Spawn("Jackpot", mesh, subs, w.transform, shadows: false);
+                Boards++;
             }
+            if (rewrite) Write();
             board.transform.SetPositionAndRotation(pos, rot);
         }
 
@@ -49,10 +59,35 @@ namespace Casino.Tycoon
 
         void Clear()
         {
-            if (mesh) Destroy(mesh);
-            if (board) Destroy(board);
+            Wipe();
+            Drop(mesh);
+            Drop(board);
             mesh = null;
             board = null;
+        }
+
+        void Wipe()
+        {
+            Drop(digits);
+            Drop(number);
+            digits = null;
+            number = null;
+        }
+
+        static void Drop(Object o)
+        {
+            if (!o) return;
+            if (Application.isPlaying) Destroy(o);
+            else DestroyImmediate(o);
+        }
+
+        /// Tahtanın üstündeki sayı.
+        void Write()
+        {
+            Wipe();
+            digits = MakeNumber().ToMesh("JackpotNumber", out var subs);
+            number = Mats.Spawn("JackpotNumber", digits, subs, board.transform, shadows: false);
+            Numbers++;
         }
 
         /// Duvarın boş yerlerinden altında en çok slot olanı, eşitlikte slotların ortasına yakın olanı.
@@ -123,6 +158,17 @@ namespace Casino.Tycoon
             var k = new MeshKit();
             k.Box(Vector3.zero, new Vector3(Width, Height, Depth), Pal.Gold, Rim);
             k.Box(new Vector3(0, 0, -Depth / 2), new Vector3(Width - 2 * Gap, Height - 2 * Gap, Rim), Pal.Black);
+            if (!tonight) return k;
+            float y = -(Height + BadgeHeight) / 2;
+            k.Box(new Vector3(0, y, 0), new Vector3(BadgeWidth, BadgeHeight, Depth), Pal.Gold);
+            k.Box(new Vector3(0, y, -Depth / 2), new Vector3(BadgeWidth - 2 * Rim, BadgeHeight - 2 * Rim, Rim), Pal.RedDark);
+            Shapes.Letters(k, "TONIGHT", new Vector3(0, y, -Depth), BadgeWidth - 2 * Gap, SmallDigit, 0, Pal.Cream);
+            return k;
+        }
+
+        MeshKit MakeNumber()
+        {
+            var k = new MeshKit();
             string money = Lang.Money(amount);
             float step = Shapes.Letters(k, money.Replace('$', 'S'), new Vector3(0, 0, -Depth),
                 Width - 4 * Gap, Digit, 0, Pal.Yellow) / money.Length;
@@ -138,14 +184,6 @@ namespace Casino.Tycoon
                     float at = x + i * step;
                     k.Rod(new Vector3(at, -bar / 2, -Depth), new Vector3(at - 2 * DollarStroke * step, -bar, -Depth), step * CommaStroke, Pal.Yellow);
                 }
-            if (tonight)
-            {
-                k.S = Sub.Palette;
-                float y = -(Height + BadgeHeight) / 2;
-                k.Box(new Vector3(0, y, 0), new Vector3(BadgeWidth, BadgeHeight, Depth), Pal.Gold);
-                k.Box(new Vector3(0, y, -Depth / 2), new Vector3(BadgeWidth - 2 * Rim, BadgeHeight - 2 * Rim, Rim), Pal.RedDark);
-                Shapes.Letters(k, "TONIGHT", new Vector3(0, y, -Depth), BadgeWidth - 2 * Gap, SmallDigit, 0, Pal.Cream);
-            }
             return k;
         }
     }

@@ -117,7 +117,7 @@ namespace Casino
         {
             RocketRound k => Climb(k.Won ? k.stop : k.crash),
             MinesRound m => .1f + m.opened * BoxTime(m.opened),
-            SlotRound => ReelStop(2),
+            SlotRound s => ReelStop(s, 2),
             PlinkoRound p => PlinkoBoard.End(p),
             _ => PokerDraw + .45f,
         };
@@ -128,6 +128,24 @@ namespace Casino
         /// Makaranın durduğu an, soldan sağa; hızı (sembol/sn); durunca geri yaylanması.
         static float ReelStop(int reel) => .45f + reel * .3f;
         const float ReelSpeed = 11.3f, Settle = .2f;
+        /// İlk iki makara tuttu ve el kayıpsa (SlotRound.Close) üçüncü makaranın son Last saniyesi Drag kadar uzar (#927).
+        /// Kazançta ve ilk ikisi farklıyken makara hep aynı anda durur.
+        public const float Last = .4f, Drag = .5f;
+        /// Ağırlaşırken makaranın en az kalan hızı: durmadan önce sürünmez.
+        const float Crawl = .5f;
+        static float ReelStop(SlotRound r, int reel) => ReelStop(reel) + (reel == 2 && r is { Close: true } ? Drag : 0);
+        /// Makaranın duracağı sembole kaç sembol kaldı? Durduktan sonra 0.
+        static float ReelLeft(SlotRound r, int reel, float t)
+        {
+            float left = ReelStop(r, reel) - t; if (left <= 0) return 0;
+            if (reel != 2 || r is not { Close: true }) return left * ReelSpeed;
+            const float slow = Last + Drag; if (left >= slow) return (left - Drag) * ReelSpeed;
+            // hız kesintisiz düşer: başta öteki makaralarınki kadar
+            float u = left / slow; return Last * ReelSpeed * (Crawl * u + (1 - Crawl) * Mathf.Pow(u, (slow / Last - Crawl) / (1 - Crawl)));
+        }
+        /// Ağırlaşan makarada kaç sembol geçti? Ses bunu dinler. Sonuncusu makaranın durduğu andır; ağırlaşma yoksa hep 0.
+        public static int Passed(SlotRound r, float t) => r.Close ? Mathf.Max(0, Passes - Mathf.CeilToInt(ReelLeft(r, 2, t))) : 0;
+        public static readonly int Passes = Mathf.CeilToInt(Last * ReelSpeed);
         const int Cell = 9; // sembol 7 piksel, arası 2
         static readonly Pal[] SlotFrames = { Pal.Blue, Pal.Purple, Pal.Orange, Pal.Red };
         /// Yedi, çubuk, elmas, çan, kiraz, erik. Sıra MachineGames.Reels ile aynı.
@@ -152,7 +170,7 @@ namespace Casino
                 int x = 2 + i * 11, step = i == 1 ? -1 : 1, stop = r?.stops[i] ?? (look + i * 2) % Symbols.Length;
                 c.Box(x, foot, 10, Cell * 3, i == 1 ? Pal.LightGray : Pal.Cream, 0);
                 if (lit) c.Box(x, middle, 10, Cell, Pal.Leaf, 1); // bütün semboller yeşilde seçilir
-                float late = r == null ? 9 : t - ReelStop(i), way = late < 0 ? -late * ReelSpeed : late < Settle ? -Mathf.Sin(late / Settle * Mathf.PI) * .2f : 0;
+                float late = r == null ? 9 : t - ReelStop(r, i), way = late < 0 ? ReelLeft(r, i, t) : late < Settle ? -Mathf.Sin(late / Settle * Mathf.PI) * .2f : 0;
                 for (int n = Mathf.CeilToInt(-way - 1.99f); n - 1.99f <= -way; n++)
                     c.Sprite(Symbols[(int)Mathf.Repeat(stop + n * step, Symbols.Length)], x + 1.5f, middle + 1 + (n + way) * Cell, 1, SlotInk, 2);
             }
