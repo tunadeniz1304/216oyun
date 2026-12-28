@@ -68,6 +68,18 @@ namespace Casino.Tests
             Assert.AreEqual(0, HallMusic.Share(true, true));
         }
 
+        /// Yakın çekim (#923): salon yumuşakça çekilir, susmaz; nefesle birlikte iki kez kısılmaz.
+        [Test] public void The_close_up_and_the_breath_share_one_duck()
+        {
+            foreach (float held in new[] { 1, HallCheer.BreathHum, 1.2f }) Assert.AreEqual(held, HallHum.Duck(held, 0), "çekim yokken değişmez");
+            float last = 1;
+            for (float k = .05f; k <= 1; k += .05f) { float v = HallHum.Duck(1, k); Assert.Less(v, last); Assert.Less(last - v, .06f, "ses sıçramaz"); last = v; }
+            Assert.AreEqual(HallHum.LookShare, HallHum.Duck(1, 1), 1e-4f); Assert.Greater(HallHum.LookShare, .1f, "tam sessizlik olmaz");
+            Assert.AreEqual(HallHum.LookShare, HallHum.Duck(HallCheer.BreathHum, 1), 1e-4f, "iki kez kısılmaz");
+            Assert.AreEqual(HallCheer.BreathHum, HallHum.Duck(HallCheer.BreathHum, .2f), 1e-4f);
+            Assert.AreEqual(HallMusic.Share(false, true), HallHum.Duck(HallMusic.Share(false, true), .5f, HallMusic.LookShare), 1e-4f);
+        }
+
         [Test] public void Dawn_turns_the_music_down_and_the_closing_ends_it()
         {
             Assert.AreEqual(1, HallMusic.NightShare(Phase.Night, 0, 1));

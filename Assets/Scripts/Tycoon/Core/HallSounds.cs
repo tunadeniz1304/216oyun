@@ -193,6 +193,27 @@ namespace Casino.Tycoon
             return paused ? .45f : 1f;
         }
 
+        /// Kamera balinanın masasındayken uğultudan kalan pay (#923).
+        public const float LookShare = .3f;
+        /// Salonun kısılması tek yerden: nefes ya da gerginlik (held) ile yakın çekim (look, 0-1) çarpılmaz, hangisi kısıksa o geçerlidir.
+        public static float Duck(float held, float look, float share = LookShare) => look <= 0 ? held : Mathf.Min(held, Mathf.Lerp(1, share, look));
+        /// Çekim yarıda kesilse de ses sıçramaz: bir saniyede en çok bu kadar değişir.
+        public const float LookSpeed = 3;
+        /// Kamera masaya vardıktan bu kadar sonra kazananın sevinci duyulur; önce fişler.
+        const float JoyAfter = .35f;
+        float look, landed;
+
+        /// Kamera masaya varınca önce fişler, sonra kazananın sevinci.
+        void Front(float dt)
+        {
+            look = Mathf.MoveTowards(look, TableLook.Focus, dt * LookSpeed);
+            if (!TableLook.Landed) { landed = 0; return; }
+            float before = landed;
+            landed += dt;
+            if (before == 0) tables.Front(TableLook.At.item);
+            if (before < JoyAfter && landed >= JoyAfter) people.Front(TableLook.At.Pos);
+        }
+
         /// Gerginlik duraksamasında uğultunun ineceği çarpan (0-1).
         public static float HushDepth(float hush) => hush <= 0 ? 1f : Mathf.Lerp(.58f, .38f, Mathf.Clamp01(hush));
 
@@ -268,6 +289,7 @@ namespace Casino.Tycoon
         {
             if (Game.I != game) { Destroy(gameObject); return; }
             float now = Time.unscaledTime, dt = Time.unscaledDeltaTime;
+            Front(dt);
             if (later != null && now >= laterAt) { Sfx.Play(later); later = null; }
             if (game.Phase is Phase.Night or Phase.Closing && !game.Skipping && !game.LightsOff && Sim.Dt > 0) { people.Step(game, now); tables.Step(World.I.items.Values); }
             if (World.I && !game.Skipping && !game.LightsOff && Sim.Dt > 0) machines.Step(World.I.items.Values, Sim.Dt);
@@ -289,7 +311,7 @@ namespace Casino.Tycoon
             bool inHall = game.Phase is Phase.Night or Phase.Closing && !game.Skipping;
             int n = inHall && Crowd.I ? Crowd.I.Count(Role.Guest) : 0;
             var tone = Mix(n, game.Get(Stat.Heat), game.Get(Stat.Satisfaction));
-            float gate = Gate(game.Phase, game.Skipping, game.LightsOff, PauseMenu.On, Sim.Dt == 0, Sfx.Muted, crowdLevel);
+            float gate = Gate(game.Phase, game.Skipping, game.LightsOff, PauseMenu.On, Sim.Dt == 0 && !TableLook.On, Sfx.Muted, crowdLevel); // yakın çekimde kısan Duck'tır
 
             float wantHum = tone.hum * gate;
             float wantRoom = tone.room * gate;
@@ -309,7 +331,7 @@ namespace Casino.Tycoon
             // gerginlikte yumuşak perde kayması ve arada 0,4-0,8 sn kısılma
             pitch = Mathf.MoveTowards(pitch, tone.pitch, dt * .12f);
             float wantDip = 1f;
-            if (tone.hush > 0 && gate >= 1f && loud > .04f)
+            if (tone.hush > 0 && gate >= 1f && loud > .04f && !TableLook.On)
             {
                 if (hushLeft > 0)
                 {
@@ -336,12 +358,12 @@ namespace Casino.Tycoon
             float dawn = 1 - DawnHush * game.Dawn, humLeft = dawn * (closing ? ClosingLights.Sound(ClosingSound.Bar) : 1), roomLeft = closing ? ClosingLights.Sound(ClosingSound.Music) : 1;
             humLeft *= MoveFeel.Sound(ClosingSound.Bar); // sessiz saatte uğultu çekilir (#919)
             cheer = Mathf.MoveTowards(cheer, game.Find<NightFloor>()?.Cheer.Hum ?? 1, dt * 5); // büyük kazançta nefes, sonra kısa bir kabarma (#921)
-            float humAll = Sfx.Muted ? 0 : loud * dip * cheer * Most * crowdLevel * humLeft;
+            float humAll = Sfx.Muted ? 0 : loud * Duck(dip * cheer, look) * Most * crowdLevel * humLeft;
             few.pitch = many.pitch = pitch;
             few.volume = humAll * (1 - tone.dense * .6f);
             many.volume = humAll * tone.dense;
 
-            float roomAll = Sfx.Muted ? 0 : roomLoud * RoomMost * crowdLevel * roomLeft;
+            float roomAll = Sfx.Muted ? 0 : Duck(1, look) * roomLoud * RoomMost * crowdLevel * roomLeft;
             if (roomSrc) roomSrc.volume = roomAll * .72f;
             if (streetSrc) streetSrc.volume = game.OnBoat ? 0 : roomAll * (Rain.Snowing ? .12f : Rain.Active && !Settings.LessRain ? .18f : .28f);
 
@@ -359,7 +381,7 @@ namespace Casino.Tycoon
             else if (now >= nextClockTick)
             {
                 nextClockTick = now + ClockTickGap;
-                float vol = ClockVolume(true, roomLoud * roomLeft, Sfx.Near(clockItem.transform.position), crowdLevel, Sfx.Muted);
+                float vol = ClockVolume(true, Duck(1, look) * roomLoud * roomLeft, Sfx.Near(clockItem.transform.position), crowdLevel, Sfx.Muted);
                 if (vol > 0)
                 {
                     clockSrc.pitch = tickTock ? 1f : .93f;
