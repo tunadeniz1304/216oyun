@@ -69,6 +69,8 @@ CHOSEN = {
     "lasers": {}, "smokemachine": {}, "bubblelamp": {}, "lavalamp": {}, "neonpalm": {}, "neonarrow": {},
     "atm": {}, "photobooth": {}, "cigmachine": {}, "karaoke": {}, "popcorn": {},
     "ticketkiosk": {}, "changemachine": {}, "jackpottotem": {},
+    # m3.py: çalışanlara yardım eden altı eşya (#999)
+    "shuffler": {"size": .5}, "numberboard": {}, "cleaningcart": {"size": .8}, "toolcabinet": {}, "smokefilter": {"paint": {"glow:#2a4a38@2": "Charcoal"}}, "doorscanner": {},
     # güvenlik odasının kamera masası (#993)
     "monitordesk": {},
     # kumarhanenin lobi süsleri (#982)

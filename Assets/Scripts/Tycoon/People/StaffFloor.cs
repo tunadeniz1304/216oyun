@@ -262,6 +262,7 @@ namespace Casino.Tycoon
                     ByTheDoor(a, -1 - Place(s, a) % 2, Act.Post, StaffAlert.On(a.worker) ? Random(16, 26) : Random(8, 14));
                     return true;
                 case Role.Janitor:
+                    if (CartTow.Fetch(a)) return true; // önce arabasını alır (#999)
                     Stroll(a, Act.Sweep, 3, 6);
                     return true;
                 case Role.Accountant when Vault() is { } boxes:
