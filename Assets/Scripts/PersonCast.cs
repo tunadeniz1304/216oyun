@@ -37,6 +37,7 @@ namespace Casino
             { "whale", "cengiz sait vera balina" },
             { "vip", "bahadir tarik nihat tuncay yildiz ela nalan sebnem" },
             { "guest", "ece arda defne emir buse onur irmak naz tolga seda levent hale nermin zerrin gonul selin leyla rasim zeki aylin cemal sevgi melis banu ferit murat gunes kerem berk volkan" },
+            { "nightshift", "@guest_irmak @guest_kerem @guest_emir @guest_levent @guest_tolga @guest_berk @guest_volkan" }, // işten çıkmış, sade giyimli
             { "brawler", "emin yavuz" },
         };
         static readonly Dictionary<string, string[]> cast = pools.ToDictionary(p => p.Key, p => p.Value.Split(' ').Select(n => n[0] == '@' ? n[1..] : p.Key + "_" + n).ToArray());
@@ -73,7 +74,7 @@ namespace Casino
             Role.Manager => "manager", Role.Brawler => "brawler", Role.Guard => l.Has(Gear.Badge) ? "police" : "guard",
             _ => l.guest switch
             {
-                GuestType.Local => "local", GuestType.Tourist => "tourist", GuestType.Whale => "whale",
+                GuestType.Local => "local", GuestType.Tourist => "tourist", GuestType.Whale => "whale", GuestType.NightShift => "nightshift",
                 GuestType.Gambler => l.Has(Gear.Tie) ? "vip" : l.Has(Gear.Buttons) ? "sailor" : "gambler", _ => "guest" // hileci ve sivil polis sıradan görünür
             }
         };

@@ -50,6 +50,7 @@ CHOSEN = {
     # newgames.py: yeni oyunların masaları
     "highcard": {"A": ("felt_img:highcard",)},
     "baccarat": {"A": ("felt_img:baccarat",)},
+    "craps": {"A": ("felt_img:craps", "felt:#0f5a38")},
     # kahvehanenin arka odası (#977)
     "bellbutton": {}, "moneycounter": {}, "dummystock": {"size": .72}, "rotaryphone": {},
     # car.py: bir haftalık araba çekilişi (#987)
@@ -254,7 +255,7 @@ def main():
         detail = 1.0
         while True:
             kit.reset()
-            mods["m1"].TABLE = name in ("roulette", "roulettewheel", "blackjack", "poker", "hilo", "baccarat")
+            mods["m1"].TABLE = name in ("roulette", "roulettewheel", "blackjack", "poker", "hilo", "baccarat", "craps")
             makers[name]()
             bpy.context.view_layer.update()
             slots, verts, tris = gather(CHOSEN.get(name, {}))

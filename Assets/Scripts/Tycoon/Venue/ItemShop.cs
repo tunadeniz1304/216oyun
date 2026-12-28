@@ -147,7 +147,7 @@ namespace Casino.Tycoon
         {
             bool breaks = ItemStats.Breaks(d.type);
             if (Running(d) is > 0 and var cost) return $"{Lang.Money(cost)}/night{(breaks ? ", can break" : "")}";
-            return breaks ? "Can break" : Likes(d.type)?.Replace("Guests who like this: ", "For ") ?? "";
+            return breaks ? "Can break" : Likes(d.type)?.Replace("Guests who like this: ", "For ").Replace(" and ", ", ") ?? "";
         }
         /// Kartın üstüne gelince açılan kutunun satırları: karttakilerin tam cümlesi.
         public static List<string> Details(ItemData d)
@@ -238,7 +238,7 @@ namespace Casino.Tycoon
                 G.Venue.hall.items.Add(d);
                 G.Find<Shop>()?.Settle();
             }
-            if (G.Find<Staff>() is { } staff && staff.DealerOf(d.id) == null)
+            while (G.Find<Staff>() is { } staff && !staff.HasDealers(d))
             {
                 var dealer = staff.All.FirstOrDefault(w => w.Role == Role.Dealer && w.table == 0) ?? staff.ForceHire(Role.Dealer);
                 staff.Assign(dealer, d.id);

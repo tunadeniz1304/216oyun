@@ -168,7 +168,7 @@ namespace Casino.Tycoon
 
         public bool Did(TourStep s) => s switch
         {
-            TourStep.Table => G.Venue.hall.items.Exists(d => Staff.NeedsDealer(d) && Crew?.DealerOf(d.id) != null),
+            TourStep.Table => G.Venue.hall.items.Exists(d => Staff.NeedsDealer(d) && Crew?.HasDealers(d) == true),
             TourStep.Wiring => Renovation.Has(RenovationKind.Electricity),
             TourStep.Room => G.Venue.hall.rooms.Count > 0,
             TourStep.Machine => G.Venue.hall.items.Exists(d => d.type == Machine),
@@ -193,7 +193,7 @@ namespace Casino.Tycoon
         bool Sells(RoomDef r) => G.Find<Rooms>() is { } rooms && Array.Exists(Rooms.Sizes(r.kind), w => rooms.WhyNot(r, w) == null);
 
         /// Krupiyesi olmayan ilk masa.
-        public ItemData NoDealer => G.Venue.hall.items.Find(d => Staff.NeedsDealer(d) && Crew?.DealerOf(d.id) == null);
+        public ItemData NoDealer => G.Venue.hall.items.Find(d => Staff.NeedsDealer(d) && Crew?.HasDealers(d) != true);
 
         /// Şu an alınabilen en ucuz oda. Ön yüz oda sayılmaz.
         public RoomDef FirstRoom

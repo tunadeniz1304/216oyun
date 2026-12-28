@@ -10,9 +10,9 @@ namespace Casino.Tycoon
         /// Bara yönlendirilenler: artık kapıda bekleyen sayılmaz.
         readonly HashSet<Guest> atBar = new();
 
-        /// Kapıda yer bekleyenler. Ekran olmasa da hesaptan bilinir. Tayfa beklemez, bara geçer (#915).
+        /// Kapıda yer bekleyenler. Ekran olmasa da hesaptan bilinir. Tayfa ve gece vardiyası beklemez, bara geçer.
         public List<Guest> Waiting(NightSim sim) =>
-            sim == null ? new() : sim.Inside.FindAll(g => g.table == null && !g.crew && !atBar.Contains(g) && !sim.Kept(g));
+            sim == null ? new() : sim.Inside.FindAll(g => g.table == null && !g.Patient && !atBar.Contains(g) && !sim.Kept(g));
 
         public void Clear()
         {

@@ -14,7 +14,7 @@ namespace Casino
         public static bool IsStory(this Role r) => r >= Role.Inspector;
     }
 
-    public enum GuestType { None, Local, Tourist, Gambler, Cheat, Undercover, Whale }
+    public enum GuestType { None, Local, Tourist, Gambler, Cheat, Undercover, Whale, NightShift }
     /// Olaylarda konuşan yeni yüzler.
     public enum Face { PalaceBoss, VelvetBoss, HarbourBoss, TaxInspector, Landlord, Neighbour, Journalist, Gang }
     public enum Hat { None, Top, Cap, Hard, Pillbox, Visor, Fedora, Beanie }
@@ -102,6 +102,9 @@ namespace Casino
                     break;
                 case GuestType.Cheat: l.gear = Gear.SleeveCard; break;
                 case GuestType.Undercover: l.gear = Gear.Earpiece; break;
+                case GuestType.NightShift: // işten çıkmış: düz gömlek, koyu pantolon
+                    l.top = Pick(Pal.Navy, Pal.DarkGray); l.bottom = Pal.DarkGray; l.jacket = false; l.sleeves = true; l.skirt = false; l.hat = Hat.Cap;
+                    break;
                 case GuestType.Whale:
                     l.top = Pal.Cream; l.bottom = Pal.Cream; l.accent = Pal.RedDark; l.jacket = true; l.sleeves = true; l.skirt = false; l.hat = Hat.Fedora; l.gear = Gear.Chain;
                     break;

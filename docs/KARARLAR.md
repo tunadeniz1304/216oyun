@@ -36,7 +36,7 @@
 | 23 | Arıza | Tam dayanıklılık sistemi |
 | 25 | Personel | 10 rolün hepsi. 3 adaydan seçilir: yetenek, maaş, sadakat. Sadakati düşük olan kasadan çalabilir |
 | 28 | Olaya personel gönderme | Tıkla, en yakındaki gider |
-| 29 | Müşteri tipleri | 6'sı da. Sivil polis kavga ya da sarhoş görürse ısıyı artırır |
+| 29 | Müşteri tipleri | 7'si de. "Night shift" 2. ve 3. mekânda kapanışa doğru 3-4 kişi gelir: az parayla oynar, bir içki içer, kapanışa kadar kalır, konuşma kartı yoktur (#916). Sivil polis kavga ya da sarhoş görürse ısıyı artırır |
 | 32 | Olaylar | 44 olay: dökümandan 40, ek olarak 4 rakip olayı (sonuncusu #424) |
 | 33 | Olay zamanı | Ana olaylar sabit, gerisi rastgele |
 | 34 | Eşya koyma | Yalnız gündüz |
