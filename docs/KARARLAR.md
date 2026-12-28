@@ -28,7 +28,7 @@
 | 14 | Tadilat | Tam sistem |
 | 15 | İlk giriş sahnesi | Her mekânda birkaç saniye |
 | 16 | Yeni makineler | Roket, mayın, video poker, 27 Aralık'ta plinko duvarı eklendi ([261]). 28 Aralık'ta at yarışı makinesi eklendi (#932) |
-| 17 | Ev avantajı | Masada kural, makinede yüzde |
+| 17 | Ev avantajı | Masada kural, makinede yüzde. Kulübe kiralanan masada evin payı ve kuralı yoktur (#938) |
 | | Oyun sayısı | 10: MASTER'daki 9 oyun ve kumarhaneye özel poker masası (#611). 28 Aralık'ta 11 yeni oyun kararlaştırıldı (#948). Çekirdekteki 11 oyuna at yarışı makinesi eklendi, 12 oldu (#932); #948'in oyunları ayrıca sayılır |
 | 19 | Göstergeler | Nakit, itibar, ısı, memnuniyet, müşteri güveni |
 | 20 | Borç | Banka kredisi ve tefeci |
@@ -91,7 +91,7 @@ Kuralı ekip koydu. Sayılar başlangıç değeridir, oynadıkça ayarlanacak.
 
 - İlk 3 gece baskın gelmez.
 - Rüşvet sabit tutardır, kasadaki paraya bakmaz: o mekânın avukat ücretinin ($1.200, $5.400, $24.000) üçte biri, ısı 80 ve üstündeyken yarısı (mekâna göre $400, $1.800, $8.000; 80'den sonra $600, $2.700, $12.000; #652). Kasa yetmezse rüşvet verilemez, tutmayan rüşvetin parası geri gelir. (Eski kural: paranın yarısı. 24 Aralık'ta değişti, #414.)
-- **Haksız oyunun bedeli** (#652): 2. mekândan itibaren, o gece oynanan ellerin ortalama kasa payı %10'u geçerse gece sonunda her puanı 2. mekânda 0,3 ısı getirip 0,25 itibar götürür, kumarhanede 0,5 ısı getirip 1 itibar götürür. Rapor nedenini yazar. Hiçbir oyunun ilk ayarı bu sınırı geçmez.
+- **Haksız oyunun bedeli** (#652): 2. mekândan itibaren, o gece oynanan ellerin ortalama kasa payı %10'u geçerse gece sonunda her puanı 2. mekânda 0,3 ısı getirip 0,25 itibar götürür, kumarhanede 0,5 ısı getirip 1 itibar götürür. Rapor nedenini yazar. Hiçbir oyunun ilk ayarı bu sınırı geçmez. Kulübün kiraladığı masa (#938) bu ortalamaya girmez.
 - Rüşvet tutmazsa gizli giriş (2. mekândan itibaren) ya da avukat denenebilir. Avukat kesin kurtarır ama pahalıdır. Hiçbiri olmazsa oyun biter.
 - Tutmayan her deneme 5 itibar götürür ve baskından sonraki ısıyı 10 artırır (#688). Kurtulunca ısı 60'a, avukatla 40'a iner. Eskiden denemek bedavaydı, avukatı ilk seçmenin anlamı yoktu.
 - **Usta krupiye daha çok el oynatır** (#433): 3'ün üstündeki her yetenek puanı %8. Acemi yavaşlatmaz. Payı eskisi gibi puan başına %4 korur.
@@ -207,6 +207,7 @@ Hiçbir seçenek ötekini her bakımdan geçmesin diye. Sayılar başlangıç ö
 - **3.3 ortak krupiye:** ikisini de kovmak sadakatsiz öbür krupiyelerin sadakatini 1 artırır. Uyarılan krupiyeninki 1 düşer.
 - **9.4 bayram:** prim gecelik maaşların yarısıdır. Reddetmek herkesin sadakatini 1 düşürür; o gece içecek geliri %15 azalır, itibar 2 düşer (#742).
 - **9.1 derbi:** salon ekransız da doluysa ekran satılmaz, nedeni yazar.
+- **9.10 kulüp masası** (#938): kira bellidir, masanın kendi kazancı şansa kalır. Vazgeçmenin bedeli yoktur.
 - **2.8 kira:** binanın satılma şansı itibara bağlıdır (50'de %35, 100'de %60), pazarlık hep daha kolaydır.
 
 ## Orta ve son oyunun geceleri (#743)
@@ -424,6 +425,7 @@ Seçimler öneridir.
 - Salonda gecede bir kez, açık bir masanın kuralı bir kademe sertleşir. Makinede geri ödeme alt sınıra kadar 1 yüzde puanı düşer. Sabah eski ayar geçerlidir.
 - Yalnız yeni hissedilen payı fazla bulan oyuncuların her biri %50 ihtimalle kalkıp yeniden masa arar.
 - Mekâna göre hemen 1, 2 veya 3 ısı eklenir. Haksız oyun hesabında her el oynandığı payla sayılır. Sayılar öneridir.
+- Kulübün kiraladığı masanın kuralı yükseltilemez (#938).
 
 ## Evin tarzı (#849)
 Sayılar ve seçimler öneridir.
@@ -553,3 +555,22 @@ Bedel, kira ve oran öneridir.
 - Kapanışa yakın dört kasa asansörden banda çıkar, muhasebeci desteleri sayıp masaya dizer. Muhasebeci yoksa kapılar kapanınca kasiyer gelir. Yalnız görüntüdür.
 - Oda varken fiş sayımı (#1002) kasa odasında değil burada geçer, rapordaki kapanış sayımı (#909) "Count room:" diye başlar.
 - F1: "Add the count room", "Count the chips".
+
+## Kumarhanede servis ve karşılama (#1003)
+Fiyatlar işte yazılıydı, kalan sayılar öneridir. Aynı eşyanın ikincisi bir şey eklemez, çalışmayanın etkisi yoktur.
+- **Puro dolabı** yalnız VIP odada çalışır. VIP masasında içilen her kadehin yanında aynı fiyata bir puro satılır.
+- **Şampanya kulesi:** büyük kazançta masaya şampanya çıkar. O masadakilerin keyfi gece boyunca 5 artar, kişi başına bir kez. İki servisin arası en az 8 saniyedir.
+- **Açık büfe:** müşteri %5 uzun kalır, her gece $150 malzeme parası yazar. Mutfak (#1005) gelince ikisi üst üste binmez, büyüğü sayılır (`Service.StayTimes`).
+- **Kuyruklu piyano** gece kendisi çalar. 4 metre içindeki masada oynayanın keyfi 3 artar.
+- **Döner kapı** girişin içinde durur, kanatlı kapının yerini alır, başka yere konmaz. İçeri giren ilk masasına 1,5 saniye erken varır. Kapıda kuyruk olayı bir kişi geç başlar.
+- **Altın telefon** gece açılışında çalarsa balina geliyordur. Yalnız haberdir: karar istemez, balinanın gelme şansını değiştirmez.
+
+## Kulübün kiralık masası (#938)
+Kart kararı Tuna'nındır, sayılar öneridir ve kira botla ölçüldü (docs/DENGE.md).
+- **9.10 kartı** sabah gelir, seyrektir. 2. ve 3. mekânda, bar varken ve başka en az iki oyun açık kalıyorken çıkar. Numara 9.9 değil 9.10'dur, çünkü 9.9'u araba çekilişi aldı.
+- Hangi masayı istediğini kulüp seçer: krupiyeli, açık, VIP odanın dışında. Kart masanın son gecelerdeki ortalamasını da yazar; karar kira ile o sayının karşılaştırmasıdır.
+- Kabul edilirse üç gece masa kulübündür. Krupiyesi, kuralı ve parası kulübündür: müşteri oturmaz, evin payı, haksız oyun ve kuralı yükseltme o masaya bakmaz. Panelde kural düğmelerinin yerinde bu yazar.
+- Her gece "Table lease" (2. mekânda $300, 3. mekânda $500) ve bar açıksa "Club bar" gelir. İkisi de kâr sayılır, "büyük kâr" ısısına girmez. Erken kapatılan ya da masanın kullanılamadığı gecede kulüp ödemez.
+- Tartışma ihtimali gecede %25'tir ve üç gecede en çok bir kez olur: ısı +1, itibar -1.
+- Süre bitince masa eskisi gibi çalışır. Kart en erken 10 gece sonra yeniden gelir.
+- F1: "Offer club table".

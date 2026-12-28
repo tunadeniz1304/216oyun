@@ -47,7 +47,9 @@ namespace Casino.Tycoon
         }
         void Draw(VisualElement box, HouseEdge.GameInfo game, ItemData d)
         {
-            box.Clear(); void Set(System.Action<ItemData> change) { BuildController.I.Edit(change, "rule"); if (box.panel != null) Draw(box, game, BuildController.I.Current ?? d); }
+            box.Clear();
+            if (G.Find<ClubTable>() is { } club && club.Holds(d)) { box.Add(Hud.Text(LeaseText(club), "edge-say")); return; } // kural kulübün (#938)
+            void Set(System.Action<ItemData> change) { BuildController.I.Edit(change, "rule"); if (box.panel != null) Draw(box, game, BuildController.I.Current ?? d); }
             if (game.machine)
             {
                 int now = HouseEdge.PayoutOf(d); box.Add(Hud.Text("Payout", "group")); var row = TycoonHud.Box("edge-step", box);
@@ -62,6 +64,9 @@ namespace Casino.Tycoon
             if (d.id != 0 && G.Venue?.hall is { } hall && DoorView.Say(hall, d) is { } spot) box.Add(Hud.Text(spot, "edge-say")); // #934
             for (var e = box.parent; e != null; e = e.parent) if (e.ClassListContains("he-item")) { ItemCard.Compact(box); break; } // kartta yerinde yeniden çizildi (#830)
         }
+
+        /// Kiradaki masanın panelinde kural düğmeleri yerine yazan.
+        public static string LeaseText(ClubTable club) => $"{ClubTable.Leased} for {(club.NightsLeft == 1 ? "one more night" : club.NightsLeft + " more nights")}. Their rules, their dealer.";
 
         static string Signed(int take) => (take > 0 ? "+" : "") + Lang.Money(take);
         /// Geçmiş satırları: gece kartında ve eşya kartının başlık altındaki kazanç bloğunda (#830, #904).
@@ -122,6 +127,7 @@ namespace Casino.Tycoon
         {
             var t = G.Find<NightShift>()?.Sim?.Plan.tables.Find(x => x.id == item.data.id); if (t == null || hud == null) return false; bool same = shown == t.id; Hide(); Sfx.Play("click"); if (same) return true;
             shown = t.id; card = hud.Panel("EdgePanel", Slot.Right, When.Night, "EdgePanel"); card.AddToClassList("edge-card"); card.Add(Hud.Text(HouseEdge.Of(t.type).name, "side-title")); var live = new List<(Label l, System.Func<string> f)>();
+            if (G.Find<ClubTable>() is { } club && club.Holds(item ? item.data : null)) { card.Add(Hud.Text(LeaseText(club), "edge-say")); History(card, t.id); return true; } // kural kulübün (#938)
             void Row(string name, System.Func<string> f, bool explain = false) { var r = TycoonHud.Box("edge-line", card); var n = Hud.Text(name, "edge-key"); Explain(n, explain); r.Add(n); var l = Hud.Text(f(), "edge-key"); r.Add(l); live.Add((l, f)); }
             Row("Tonight", () => Signed(t.take)); Row("Players", () => t.open ? $"{t.players.Count} / {t.seats}" : G.OutOfUse(item ? item.data : null) ?? "Closed"); Row("House keeps", () => Percent(t.edge));
             Row("Guests feel", () => Percent(t.Felt), true);

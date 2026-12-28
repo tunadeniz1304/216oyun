@@ -230,6 +230,7 @@ namespace Casino
         /// Eşyayı bulunduğu odanın sınırına yapıştırır; duvara yaklaştırınca sırtı duvara oturur.
         public void ClampToRoom(ItemData d)
         {
+            if (d.type == Tycoon.Service.Door) { Tycoon.RevolvingDoor.Snap(data, d); return; } // girişin içinde durur
             if (d.type == Tycoon.StaffHelp.Shuffler) Tycoon.StaffHelp.Snap(data, d);
             if (Tycoon.WallBacked.Is(d.type)) Tycoon.WallBacked.Lean(this, d);
             var o = PlacedItem.FootprintOf(d, Catalog.Build(d)); var e = o.Extents; var r = HallPlan.At(data, o.c); if (e.x * 2 > r.width || e.y * 2 > r.height) return;
@@ -258,6 +259,7 @@ namespace Casino
                 }
                 return true;
             }
+            if (d.type == Tycoon.Service.Door) return Tycoon.RevolvingDoor.Fits(this, d, out why);
             var o = destinations != null && destinations.TryGetValue(d.id, out var target) ? target : PlacedItem.FootprintOf(d, Catalog.Build(d)); var e = o.Extents;
             var r = HallPlan.At(data, o.c); if (o.c.x - e.x < r.xMin - .02f || o.c.x + e.x > r.xMax + .02f || o.c.y - e.y < r.yMin - .02f || o.c.y + e.y > r.yMax + .02f) { why = data.rooms.Count > 0 ? "Buraya sığmıyor" : "Salona sığmıyor"; return false; }
             why = placing ? Tycoon.Rooms.WhyNotHere(d.type, o, d.id) : HallPlan.OnFixture(data, o) ? "Something is already built in there" : null; if (why != null) return false;
@@ -283,7 +285,7 @@ namespace Casino
             return true;
         }
 
-        static string Overlap(ItemDef def) => Lang.T("{0} ile çakışıyor", def.name);
+        internal static string Overlap(ItemDef def) => Lang.T("{0} ile çakışıyor", def.name);
         static string Taken(string type) => type switch { "ceilingfan" => type, "rug" => "There is already a rug here", "chandelier" or "pendant" or "discoball" => "There is already a light here", _ => null };
 
         // ---------- duvar görünümü ----------

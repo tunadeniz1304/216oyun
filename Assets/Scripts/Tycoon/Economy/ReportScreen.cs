@@ -92,7 +92,7 @@ namespace Casino.Tycoon
 
         /// Olay adı → numarası.
         static readonly Dictionary<string, string> titles = new(EventTexts.All.ToDictionary(t => t.title, t => t.id)) { ["Hasan Amca"] = "6.1" }; // 6.1'in parası kart başlığıyla değil kişinin adıyla yazılır (#741)
-        static bool IsIncome(string why) => why is "Drinks" or Vending.Income or StarNight.Tickets or Lobby.Income || HouseEdge.Games.Any(g => g.name == why);
+        static bool IsIncome(string why) => why is "Drinks" or ClubTable.Lease or ClubTable.Bar or Vending.Income or StarNight.Tickets or Lobby.Income || HouseEdge.Games.Any(g => g.name == why);
 
         /// Gündüz satırlarından hangisi? Aynı adlı eşyanın alışı ve satışı defterde tek satırdır, neti nereye düşerse oraya yazılır.
         static string DayRow(string why, int amount)
@@ -110,7 +110,7 @@ namespace Casino.Tycoon
         static string CostOf(string why)
         {
             if (why is Costs.Rent or Costs.Wages or Costs.Power) return why;
-            if (why is StarNight.Fee or LateGoals.GalaName or NightReport.Adverts) return why; // yalnız ödendiği gece, kendi satırında
+            if (why is StarNight.Fee or LateGoals.GalaName or NightReport.Adverts or Service.Food) return why; // yalnız ödendiği gece, kendi satırında
             if (why is "Maintenance" or "Repairs") return Upkeep;
             if (why is CityNights.HotelCut or CityNights.HotelVan) return Deals; // her gece ödenir (9.6)
             if (!titles.TryGetValue(why, out var id)) return null;
