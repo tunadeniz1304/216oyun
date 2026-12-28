@@ -110,6 +110,8 @@ namespace Casino.Tests
             var item = Place();
             int cash = g.Cash;
             Assert.IsTrue(Machines.Preview(Key));
+            Assert.IsNotNull(staff.OutOfUse(item.data), "sunucusuz oynanmaz");
+            staff.Assign(staff.ForceHire(Role.Dealer), item.data.id);
             Assert.IsNull(staff.OutOfUse(item.data));
             item.Bets.Step(.1f, Array.Empty<bool>()); Assert.IsTrue(item.Bets.InHand(0));
             for (int i = 0; i < 100; i++) item.Bets.Step(.1f, Array.Empty<bool>());
