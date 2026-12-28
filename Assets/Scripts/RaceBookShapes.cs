@@ -32,7 +32,7 @@ namespace Casino
             c.Box(0, Up, Wide, High, Pal.GlowBlue, 0);
             for (int i = 0; i < 8; i++) c.Box(i * 8 - 1, Up + 32, 7, 3 + i * 5 % 4, Pal.GreenDark, 1);
             c.Box(0, Up, Wide, 33, Pal.Leaf, 1);
-            c.Box(0, Up + 3, Wide, Lane * 6 + 3, Pal.LeatherLight, 2);
+            c.Box(0, Up + 3, Wide, Lane * 6 + 3, Pal.WoodLight, 2);
             for (int i = 0; i < 2; i++) c.Box(0, Up + 2.5f + i * (Lane * 6 + 3), Wide, 1, Pal.White, 3);
             for (int i = 0; i < Lane * 3; i++) c.Box(Finish + i % 2, Up + 4 + i * 2, 1, 2, Pal.White, 3);
             // maç: saha
