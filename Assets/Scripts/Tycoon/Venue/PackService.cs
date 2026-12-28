@@ -27,6 +27,8 @@ namespace Casino.Tycoon
         public const string Booked = "Phone call: a whale books a table for tonight.";
         /// Piyano bu kadar saniyede bir cümle çalar.
         const float PhraseFrom = 5, PhraseTo = 8;
+        /// Kendi zarı: salondaki insanların hareket sırası piyanodan etkilenmez.
+        readonly System.Random tune = new(1003);
 
         /// NightFloor (10) ve balinadan (15) sonra.
         public override int Order => 16;
@@ -85,7 +87,7 @@ namespace Casino.Tycoon
                 told = true;
                 if (WhaleBooked) RingPhone(Booked);
             }
-            if ((phraseIn -= dt) <= 0) { phraseIn = Random.Range(PhraseFrom, PhraseTo); Play(); }
+            if ((phraseIn -= dt) <= 0) { phraseIn = Mathf.Lerp(PhraseFrom, PhraseTo, (float)tune.NextDouble()); Play(); }
         }
 
         /// Kadehler masaya gelir: yakındaki garson tepsiden verir, ötekiler kendi kadehini kaldırır.
@@ -128,7 +130,7 @@ namespace Casino.Tycoon
             foreach (var p in World.I.items.Values)
             {
                 if (!p || p.data.type != Piano || G.OutOfUse(p.data) != null) continue;
-                Sfx.Soft("piano", p.transform.position, .45f, Random.Range(0, 4) switch { 0 => .84f, 1 => 1, 2 => 1.12f, _ => 1.26f });
+                Sfx.Soft("piano", p.transform.position, .45f, tune.Next(4) switch { 0 => .84f, 1 => 1, 2 => 1.12f, _ => 1.26f });
                 StoryUI.I.Bubble(p.transform, p.built.height * p.data.scale + .15f, Ico.Note, 1.6f);
                 return;
             }
