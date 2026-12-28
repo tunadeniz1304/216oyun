@@ -177,7 +177,7 @@ namespace Casino.Tycoon
         }
 
         /// Kredi notunu ne değiştirir, ne işe yarar (#591).
-        public static string ScoreText => $"Each payment on time: score +{DebtNumbers.OnTime}. Each one you miss: {DebtNumbers.Missed}. A higher score raises your limit.";
+        public static string ScoreText => $"Each payment on time: score +{DebtNumbers.OnTime}. Each one you miss: −{Mathf.Abs(DebtNumbers.Missed)}. A higher score raises your limit.";
 
         public static string RateLine(Lender l) => $"{Debt.Rate(l) * 100:0}% · {Debt.Nights(l)} nights";
         public static string ScoreLine(int score) => $"Credit score {score} / 100";
