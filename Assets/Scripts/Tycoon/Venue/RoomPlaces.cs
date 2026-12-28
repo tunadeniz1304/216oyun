@@ -22,7 +22,7 @@ namespace Casino.Tycoon
             if (Hall == null || Hall.rooms.Count >= Limit) return list;
             var free = OnSale.FindAll(r => !r.outside && !Has(r.kind) && Lot(r.kind) != null);
             if (Spread)
-                foreach (int edge in new[] { HallPlan.AtFront, HallPlan.AtBack, HallPlan.AtRight })
+                foreach (int edge in new[] { HallPlan.AtLeft, HallPlan.AtFront, HallPlan.AtBack, HallPlan.AtRight })
                 {
                     var fit = free.FindAll(r => RoomEdges.Suits(r.kind.ToString(), edge) && RoomEdges.First(Hall, r.kind.ToString(), Sizes(r.kind)[0], false, edge) != null);
                     if (fit.Count == 0) continue;
