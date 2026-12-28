@@ -52,6 +52,7 @@ CHOSEN = {
     # newgames_tombala.py: tombala masası ve kafesi (#966)
     "tombala": {"A": ("felt:tombala",)}, "tombalacage": {},
     "baccarat": {"A": ("felt_img:baccarat",)},
+    "g_threecard": {"A": ("felt_img:threecard",)},
     "autoroulette": {"paint": {"glow:#2a2833@.9": "Black", "glow:#1d7a4a@.8": "FeltGreen"}},
     "craps": {"A": ("felt_img:craps", "felt:#0f5a38")},
     # yeni oyunlar
@@ -270,7 +271,7 @@ def main():
         while True:
             kit.reset()
             mods["m3"].GAME = True  # ekran resimleri oyuna girmez, yerine piksel çizilir (#995)
-            mods["m1"].TABLE = name in ("roulette", "roulettewheel", "blackjack", "poker", "hilo", "baccarat", "craps", "autoroulette")
+            mods["m1"].TABLE = name in ("roulette", "roulettewheel", "blackjack", "poker", "hilo", "baccarat", "g_threecard", "craps", "autoroulette")
             makers[name]()
             bpy.context.view_layer.update()
             slots, verts, tris = gather(CHOSEN.get(name, {}))
