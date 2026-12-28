@@ -18,7 +18,7 @@ namespace Casino.Tycoon
         const int MostDancers = 5, GuestsPerDancer = 4;
         const float DanceFrom = 14, DanceTo = 26, DanceSpace = .8f, DanceEdge = .4f;
         /// Süsün önünde kaç saniye durulur; insan meşgulse uğrayış kaç saniye bekler?
-        const float EnjoyFrom = 5, EnjoyTo = 8, EnjoyWait = 10;
+        const float EnjoyFrom = 5, EnjoyTo = 8, EnjoyWait = 16;
         const float ToiletFrom = 9, ToiletTo = 22, SitSeconds = 7, ToiletSeconds = 4.5f;
 
         /// Bir müşterinin salondaki hâli. mind: NightFloor'un verdiği akıl; brain ondan farklıysa insanı bir olay almıştır.
@@ -109,7 +109,7 @@ namespace Casino.Tycoon
                 if (b.decorLeft > 0)
                 {
                     b.decorLeft -= dt;
-                    if ((Free(b) || Strolls(b)) && W.items.TryGetValue(b.decor, out var decor) && decor && Enjoy(b.agent, decor, b.mind)) b.decorLeft = 0;
+                    if ((Free(b) || Strolls(b) || Pauses(b)) && W.items.TryGetValue(b.decor, out var decor) && decor && Enjoy(b.agent, decor, b.mind)) b.decorLeft = 0;
                     continue;
                 }
                 if (b.toiletIn > 0 && b.watchIn > 0 || !Free(b)) continue;
@@ -141,6 +141,9 @@ namespace Casino.Tycoon
 
         /// Boşta, salonda bir yerden bir yere yürüyor.
         static bool Strolls(Body b) => b.agent.brain == b.mind && !b.agent.wantsOut && b.agent.waitAt == null && b.agent.seat == null && b.agent.StateName == "Walk";
+
+        /// Dans ediyor ya da ayakta seyrediyor: süs için bırakabilir.
+        bool Pauses(Body b) => !b.agent.wantsOut && b.agent.StateName == "Think" && visits.Exists(v => v.agent == b.agent && v.started && v.next == b.mind && v.agent.brain == v.mind && (v.dance ?? v.spot) != null);
 
         // ---------- uğramak ----------
         /// Barda tezgâhın taburesine (tezgâh nerede olursa olsun), kahvehanede bir sandalyeye oturur.
