@@ -375,8 +375,8 @@ namespace Casino.Tycoon
                 var options = TycoonHud.Box("staff-options", list);
                 foreach (var d in S.Tables())
                 {
-                    var other = S.DealerOf(d.id);
-                    string label = TableName(d.id) + (other != null && other != w ? $" ({other.name})" : "");
+                    var others = string.Join(", ", S.DealersOf(d.id).Where(x => x != w).Select(x => x.name));
+                    string label = TableName(d.id) + (others.Length > 0 ? $" ({others})" : "");
                     options.Add(Button(label, () => { pickFor = 0; trainAll = false; trainRole = null; S.Assign(w, d.id); }, w.table == d.id ? "on" : null));
                 }
                 options.Add(Button("No table", () => { pickFor = 0; trainAll = false; trainRole = null; S.Assign(w, 0); }, null));
@@ -679,11 +679,13 @@ namespace Casino.Tycoon
             section.Clear();
             var d = sectionItem;
             if (Staff.IsDesk(d)) { FillDesk(d); return; }
-            var dealer = S.DealerOf(d.id);
+            var dealers = S.DealersOf(d.id);
+            var dealer = dealers.FirstOrDefault();
+            bool full = S.HasDealers(d);
 
             var head = TycoonHud.Box("staff-seat", section, true);
-            head.Add(Hud.Text(dealer != null ? $"Dealer: {dealer.name}" : "Closed: no dealer", dealer != null ? "staff-seat-name" : "staff-seat-closed"));
-            head.Add(Button(dealer != null ? "Change" : "Assign", () => { picking = !picking; FillSection(); }, picking ? "on small" : "small"));
+            head.Add(Hud.Text(dealer != null ? "Dealer: " + string.Join(", ", dealers.Select(x => x.name)) : "Closed: no dealer", full ? "staff-seat-name" : "staff-seat-closed"));
+            head.Add(Button(full ? "Change" : "Assign", () => { picking = !picking; FillSection(); }, picking ? "on small" : "small"));
             if (!picking) return;
 
             var options = TycoonHud.Box("staff-picks", section, true);

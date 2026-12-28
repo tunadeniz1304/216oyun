@@ -65,7 +65,7 @@ namespace Casino.Tests
             var g = Game.Open(Game.FindSystems()); g.NewGame(); Assert.IsNull(g.Find<Moving>().Jump(3));
             var panel = new VisualElement(); g.Find<EdgePanel>().ItemPanel(Item("blackjack", 1), panel); var said = panel.Query<Label>().ToList().Select(l => l.text).ToList();
             CollectionAssert.Contains(said, "House keeps 2%, guests feel 7%. Too much for tourists.");
-            CollectionAssert.Contains(said, "Guests who like this: tourists");
+            CollectionAssert.Contains(said, "Guests who like this: tourists and night shift");
         }
 
         // ---------- balina ve ertesi gün ----------

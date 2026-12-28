@@ -221,12 +221,12 @@ namespace Casino.Tests
             Jump(tier);
             Assert.IsTrue(g.Find<Renovation>().Buy(Renovation.Of(RenovationKind.Water)), "su tesisatı yapılır");
             Assert.IsTrue(g.Find<Rooms>().Buy(Rooms.Def(RoomKind.Toilet)), "tuvalet odası açılır");
-            var r = Rooms.Area(RoomKind.Toilet).Value;
+            var zone = world.data.rooms.Find(q => q.Is(RoomKind.Toilet)); var r = HallPlan.Of(HallPlan.Plain(zone)); // ön kenardaymış gibi, sonra odayla döner (#986)
             var placed = new List<PlacedItem>();
             foreach (var (variant, z) in new[] { (1, .5f), (1, 1.35f), (0, 2.4f) })
             {
                 var d = Catalog.Get("wc").NewData();
-                d.variant = variant; d.x = r.xMax - .4f; d.z = r.yMin + z; d.rot = 90;
+                var at = HallPlan.Out(zone.edge, new Vector2(r.xMax - .4f, r.yMin + z)); d.variant = variant; (d.x, d.z) = (at.x, at.y); d.rot = Mathf.Repeat(90 + HallPlan.Yaw(zone.edge), 360);
                 world.ClampToRoom(d);
                 Assert.IsTrue(world.CanPlace(d, out var why), $"eski sıkı dizilim ({variant}, {z}) sığar: {why}");
                 placed.Add(world.Add(d));

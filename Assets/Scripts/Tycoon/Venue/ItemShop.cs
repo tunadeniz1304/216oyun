@@ -147,7 +147,7 @@ namespace Casino.Tycoon
         {
             bool breaks = ItemStats.Breaks(d.type);
             if (Running(d) is > 0 and var cost) return $"{Lang.Money(cost)}/night{(breaks ? ", can break" : "")}";
-            return breaks ? "Can break" : Likes(d.type)?.Replace("Guests who like this: ", "For ") ?? "";
+            return breaks ? "Can break" : Likes(d.type)?.Replace("Guests who like this: ", "For ").Replace(" and ", ", ") ?? "";
         }
         /// Kartın üstüne gelince açılan kutunun satırları: karttakilerin tam cümlesi.
         public static List<string> Details(ItemData d)
@@ -238,7 +238,7 @@ namespace Casino.Tycoon
                 G.Venue.hall.items.Add(d);
                 G.Find<Shop>()?.Settle();
             }
-            if (G.Find<Staff>() is { } staff && staff.DealerOf(d.id) == null)
+            while (G.Find<Staff>() is { } staff && !staff.HasDealers(d))
             {
                 var dealer = staff.All.FirstOrDefault(w => w.Role == Role.Dealer && w.table == 0) ?? staff.ForceHire(Role.Dealer);
                 staff.Assign(dealer, d.id);
@@ -246,10 +246,10 @@ namespace Casino.Tycoon
             return null;
         }
 
-        /// Eşyayı bedava koyar: parasını önce kasaya yazar, dükkân geri alır.
-        public bool Gift(ItemDef def)
+        /// Eşyayı bedava koyar: parasını önce kasaya yazar, dükkân geri alır. why: defterdeki adı; eski çağıranlar "Dev menu" der.
+        public bool Gift(ItemDef def, string why = "Dev menu")
         {
-            var d = def.NewData(); if (!FindSpot(World.I, d)) return false; G.Add(Stat.Cash, ItemStats.Price(d), "Dev menu"); World.I.Add(d); return true;
+            var d = def.NewData(); if (!FindSpot(World.I, d)) return false; G.Add(Stat.Cash, ItemStats.Price(d), why); World.I.Add(d); return true;
         }
 
         /// Çevresinde oturulan masa için duvarlardan açık bir yer arar; bulamazsa genel aramaya düşer.

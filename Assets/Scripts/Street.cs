@@ -11,7 +11,7 @@ namespace Casino
         const float Len = 46, Wide = 3; public const float Zone = 2.6f;
         void Awake() { I = this; gameObject.AddComponent<Tycoon.Surroundings>(); }
         static bool Wanted => GameMode.HasStreet;
-        public bool Busy => car; public bool Police => car && police; public Transform Car => car;
+        public bool Busy => car; public bool Police => car && police; public bool Siren => car && siren; public Transform Car => car;
         /// Araba kapının görüş alanında mı?
         public bool AtDoor => car && Abs(z) < Zone; public float Z => z;
 

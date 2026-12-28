@@ -37,7 +37,7 @@ namespace Casino.EditorTools
                     Check(W.CanPlace(p.data, out var why), $"{tier}: {p.data.type} iç içe: {why}");
                     foreach (var s in p.seats) Check(Agent.Reachable(s), $"{tier}: {p.data.type} ({p.data.x}, {p.data.z}) koltuğuna ulaşılmıyor");
                 }
-                foreach (var z in W.data.rooms) Check(W.nav.IsFree(new Vector2(z.door, HallPlan.Of(z).yMax - .3f)), $"{tier}: {z.room} kapısı kapalı");
+                foreach (var z in W.data.rooms) Check(W.nav.IsFree(HallPlan.AtDoor(W.data, z, -.3f)), $"{tier}: {z.room} kapısı kapalı");
                 G.Find<Events>().Data.waiting.Clear();
                 Size(1600, 900);
                 TycoonHud.I.CloseWindow();

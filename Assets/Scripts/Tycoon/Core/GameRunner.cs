@@ -66,6 +66,7 @@ namespace Casino.Tycoon
                 shownReturnSummary = true;
                 SaveUI.ShowReturnSummary(ReturnSummary.Build(g));
             }
+            else if (g.Find<Rooms>()?.MovedNote is { } moved) Hud.I.Toast(moved, true);
         }
 
         /// Kaydedip ana menüye döner. Yazma başarısızsa oturum açık kalır ve false döner.
@@ -106,7 +107,7 @@ namespace Casino.Tycoon
         void Update()
         {
             SaveUI.HandleKeys();
-            if (G == null) return; if (Mood.I) { Mood.I.day = G.Phase is Phase.Map or Phase.Day; Mood.I.dark = G.LightsOff; Mood.I.dim = GameMode.HasStreet; Mood.I.club = G.Venue?.hall.room.look == ClubVenue.Look; Mood.I.casino = G.Venue?.hall.room.look is CasinoVenue.Look or RiverBoat.Look; Mood.I.hush = closing.Hush; Mood.I.dawn = G.Dawn; } if (G.Phase == Phase.Closing) { closing.Step(Sim.Dt); if (Sim.Dt > 0 && UnityEngine.InputSystem.Mouse.current?.leftButton.wasPressedThisFrame == true && !Hud.I.PointerOverUI) closing.Skip(); } G.Tick(Sim.Dt);
+            if (G == null) return; if (Mood.I) { Mood.I.day = G.Phase is Phase.Map or Phase.Day; Mood.I.dark = G.LightsOff; Mood.I.dim = GameMode.HasStreet; Mood.I.club = G.Venue?.hall.room.look == ClubVenue.Look; Mood.I.casino = G.Venue?.hall.room.look is CasinoVenue.Look or RiverBoat.Look; Mood.I.hush = Mathf.Max(closing.Hush, CarRaffle.Dim); Mood.I.dawn = G.Dawn; } if (G.Phase == Phase.Closing) { closing.Step(Sim.Dt); if (Sim.Dt > 0 && UnityEngine.InputSystem.Mouse.current?.leftButton.wasPressedThisFrame == true && !Hud.I.PointerOverUI) closing.Skip(); } G.Tick(Sim.Dt);
         }
         void OnApplicationQuit() => G?.Save();
 

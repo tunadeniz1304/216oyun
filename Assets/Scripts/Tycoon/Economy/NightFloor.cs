@@ -49,7 +49,8 @@ namespace Casino.Tycoon
             if (g.why != Leave.None) { a.SendOut(); return; }
             if (g.table == null && Sim.Kept(g)) { if (!a.GoNear(C.DoorInside + BesideDoor, Act.Look, 1, a.transform.position + Vector3.right)) a.Halt(Act.Look, 1); return; }
             if (g.table != null && Item(g.table.id) is { } p && p) { if (Free(p, a) is { } s && a.GoToSeat(s)) return; if (a.GoNear(new Vector2(p.data.x, p.data.z), Act.Look, 1.5f, p.transform.position)) return; }
-            else if (g.crew && DoorQueue.GoToBar(a)) return;
+            else if (g.Patient && DoorQueue.GoToBar(a)) return;
+            else if (g.pastime != null && Item(g.pastime.id) is { } fun && fun && Pastimes.Join(a, fun)) return;
             else if (Random.value < .5f && Lounge(g) is { } s && a.GoToSeat(s)) return;
             if (!FreeSpot(out var spot) || !a.GoNear(spot, Act.Look, Random.Range(1.5f, 3))) a.Halt(Act.Look, 1);
         }
@@ -65,7 +66,7 @@ namespace Casino.Tycoon
             spot = default; return false;
         }
         static Seat Free(PlacedItem p, Agent a) { Seat best = null; float near = float.MaxValue; foreach (var s in p.seats) if (IsPlay(s) && !s.user && Agent.Reachable(s) && (s.Pos - a.transform.position).sqrMagnitude is var d && d < near) { near = d; best = s; } return best; }
-        static Seat Lounge(Guest g) { Seat pick = null; int n = 0; foreach (var p in W.items.Values) if (VipRoom.MayEnter(g, new Vector2(p.data.x, p.data.z))) foreach (var s in p.seats) if (s.spec.kind is SeatKind.Lounge or SeatKind.Bar && !s.user && Agent.Reachable(s) && Random.Range(0, ++n) == 0) pick = s; return pick; }
+        static Seat Lounge(Guest g) { Seat pick = null; int n = 0; foreach (var p in W.items.Values) if (!Pastimes.Is(p.data.type) && VipRoom.MayEnter(g, new Vector2(p.data.x, p.data.z))) foreach (var s in p.seats) if (s.spec.kind is SeatKind.Lounge or SeatKind.Bar && !s.user && Agent.Reachable(s) && Random.Range(0, ++n) == 0) pick = s; return pick; }
 
         /// Yer açıldı ya da masa değişti: elindekini bırakıp yeniden düşünsün.
         void Seated(Guest g)
@@ -104,7 +105,7 @@ namespace Casino.Tycoon
             if (spectators.Count > 0) WatchTable(dt);
             else if (derby != null && G.Clock >= nextMatch && CanGather) WatchDerby();
             if (Hidden) return;
-            foreach (var (g, a) in bodies) if (a && a.Using && g.why == Leave.None && g.table != null && a.seat.item == Item(g.table.id)) a.KeepSeat();
+            foreach (var (g, a) in bodies) if (a && a.Using && g.why == Leave.None && (g.table?.id ?? g.pastime?.id) is { } id && a.seat.item == Item(id)) a.KeepSeat();
             Cheer.Tick(G.Clock);
             NextPour();
         }

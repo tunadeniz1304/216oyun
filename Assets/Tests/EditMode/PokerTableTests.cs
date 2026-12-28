@@ -130,7 +130,7 @@ namespace Casino.Tests
             Assert.AreEqual(.05f, HouseEdge.Edge(d), 1e-5f);
             StringAssert.Contains("Everyone is fine with this", EdgePanel.Say(Poker(0), 3));
             StringAssert.Contains("Too much for tourists.", EdgePanel.Say(Poker(1), 3));
-            StringAssert.Contains("Too much for shopkeepers and tourists.", EdgePanel.Say(Poker(2), 3));
+            StringAssert.Contains("Too much for shopkeepers, tourists and night shift.", EdgePanel.Say(Poker(2), 3));
 
             var panel = new VisualElement();
             g.Find<EdgePanel>().ItemPanel(d, panel);
@@ -218,9 +218,9 @@ namespace Casino.Tests
             OpenCasino();
             var rooms = g.Find<Rooms>();
             Assert.IsTrue(rooms.Buy(Rooms.Def(RoomKind.Vip)));
-            Assert.IsTrue(rooms.Buy(Rooms.Def(RoomKind.SlotHall)));
+            Assert.IsTrue(rooms.OpenOldSlotHall());
             Assert.IsNull(Rooms.WhyNotHere("poker", Rooms.Area(RoomKind.Vip).Value.center), "VIP odaya konur");
-            Assert.AreEqual("Only machines go in the slot hall", Rooms.WhyNotHere("poker", Rooms.Area(RoomKind.SlotHall).Value.center));
+            Assert.IsNull(Rooms.WhyNotHere("poker", Rooms.Area(RoomKind.SlotHall).Value.center), "eski slot salonu sıradan odadır (#960)");
 
             Assert.IsTrue(Whales.Likes(new GameTable { type = "poker", vip = true, edge = .03f }));
             Assert.IsFalse(Whales.Likes(new GameTable { type = "poker", vip = true, edge = .05f }), "balina yalnız Low rake'e oturur (#641)");

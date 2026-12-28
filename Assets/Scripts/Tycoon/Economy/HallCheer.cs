@@ -94,7 +94,7 @@ namespace Casino.Tycoon
         /// Sıradan el: yalnız oynayanın kısa tepkisi, salon dönmez. strong: arada bir gelen kollar havada sevinç ya da parası bitenin üzüntüsü.
         public void Small(Agent a, PlacedItem item, bool won, bool strong, float now)
         {
-            if (!Playing(a, item)) return;
+            if (!Playing(a, item) || won && GamePacks.Of(item.data?.type)?.SharedRoll == true) return;
             int seat = item.seats.IndexOf(a.seat), hand = Due(item, seat);
             if (waiting.Exists(w => w.who == a && !w.small && w.hand == hand)) return;
             // yalnız aynı elde görünecek olanın yerine geçer: masada sırasını bekleyen önceki elin tepkisi silinmez (#694)
@@ -135,6 +135,13 @@ namespace Casino.Tycoon
                     WinSignature.Play(w.item, w.seat);
                 }
             }
+        }
+
+        internal static void CelebrateTable(PlacedItem item)
+        {
+            foreach (var seat in item.seats)
+                if (seat.spec.kind == SeatKind.Table && seat.user && seat.user.Using && !seat.user.wantsOut)
+                    seat.user.Celebrate(SmallSeconds);
         }
 
         static bool Playing(Agent a, PlacedItem item) => item && a.Using && a.seat.item == item;
