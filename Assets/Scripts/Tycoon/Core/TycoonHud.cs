@@ -234,7 +234,7 @@ namespace Casino.Tycoon
 
             foreach (var (stat, name, about) in Gauges) Explain(GaugeBoxOf(stat), stat, $"{name}: {about}");
             Explain(GaugeBoxOf(Stat.Cash), Stat.Cash, "Cash: the money in your till. Winners are paid from it, and robbers want it.");
-            ExplainCustom(nightBox, "gauge Night", () => G == null || G.Core.endless ? "Night: how long you have been in business." : $"Night: you are on night {G.Night} of {Tuning.Nights}.");
+            ExplainCustom(nightBox, "gauge Night", () => G == null || G.PastTheEnd ? "Night: how long you have been in business." : $"Night: you are on night {G.Night} of {Tuning.Nights}.");
             ExplainCustom(guestsBox, "gauge Guests", () => GaugeInfo.GuestsTip(G));
         }
 
@@ -546,7 +546,7 @@ namespace Casino.Tycoon
             ApplyVenueTheme(G.Venue?.tier ?? 1);
             float c = G.Cash; cashShown = Mathf.Abs(c - cashShown) < 1 ? c : Mathf.Lerp(cashShown, c, 1 - Mathf.Exp(-9 * Time.unscaledDeltaTime)); cash.text = Lang.Money(cashShown); cash.EnableInClassList("he-low", cashShown < 0);
             bool dark = G.Phase is Phase.Night or Phase.Closing;
-            night.text = dark ? G.ClockText : G.Core.endless ? $"{G.Night}" : $"{G.Night}/{Tuning.Nights}";
+            night.text = dark ? G.ClockText : G.PastTheEnd ? $"{G.Night}" : $"{G.Night}/{Tuning.Nights}";
             Show(nightState, dark); if (dark) nightState.text = $"Night {G.Night}";
 
             right.style.right = Hud.I.SideOpen ? 366 : 20;

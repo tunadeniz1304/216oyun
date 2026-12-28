@@ -9,7 +9,7 @@ namespace Casino.Tycoon
     /// Ne zaman oynayacağına ve ne yazacağına burası karar verir, SceneStage oynatır. Kayda girmez.
     public class Moments : GameSystem
     {
-        public const string RaidScene = "raid", SeizureScene = "seizure", FirstScene = "number-one";
+        public const string RaidScene = "raid", SeizureScene = "seizure", FirstScene = "number-one", LastScene = "last-call";
         public static string OpeningScene(int tier) => "opening-" + tier;
 
         SceneStage stage;
@@ -40,7 +40,9 @@ namespace Casino.Tycoon
 
         public override void NightStart()
         {
-            if (stage && !G.Skipping && Moving.OpeningNight) stage.Play(Opening(VenueDefs.Of(G.Venue.tier)));
+            if (!stage || G.Skipping) return;
+            if (Moving.OpeningNight) stage.Play(Opening(VenueDefs.Of(G.Venue.tier)));
+            else if (G.Find<NightShift>()?.Sim?.Plan.friends is { Count: > 0 } friends) stage.Play(LastCall(friends));
         }
 
         /// Oyunun ilk baskını: kart açılınca önce sahne oynar, soru arkasında bekler.
@@ -249,6 +251,29 @@ namespace Casino.Tycoon
                     s.Add(EventFaces.Of(Speaker.PalaceBoss), rival, Act.Idle, middle);
                 },
                 beats = { title, party, Says(Speaker.PalaceBoss, "Enjoy the top, my dear. I know every stair that leads down from it.", rival, 2.4f) }
+            };
+        }
+
+        /// Veda gecesi (#942): Necmi defterinin son sayfasını okur, eski tanıdıklar kapıdadır. Gazeteye çıkmaz, F1'deki listede yoktur: oyun içinden gelir.
+        public static Scene LastCall(List<OldFriend> friends)
+        {
+            var necmi = SceneStage.Free(In + new Vector2(1.4f, 1.1f));
+            var title = Title("Last call", Game.I.Home.Shown);
+            title.begin = _ => Sfx.Play("bell");
+            return new Scene
+            {
+                key = LastScene,
+                cast = s =>
+                {
+                    s.Add(EventFaces.Of(Speaker.Necmi), necmi, Act.Idle, In);
+                    for (int i = 0; i < friends.Count; i++) s.Add(friends[i].Dress(), SceneStage.Free(In + new Vector2(2.2f + i % 2 * .7f, .2f - i * .9f)), Act.Look, necmi);
+                },
+                beats =
+                {
+                    title,
+                    Says(Speaker.Necmi, "This is the last page of my book, boss. I left it for tonight.", necmi, 2.6f),
+                    Says(Speaker.Necmi, $"Look who came: {OldFriend.List(friends)}.", In + new Vector2(2.3f, -.3f), 3)
+                }
             };
         }
 

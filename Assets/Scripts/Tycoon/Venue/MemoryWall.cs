@@ -144,6 +144,15 @@ namespace Casino
                 new List<int> { 0, 1, 2, 0, 2, 3 },
                 Vector3.back);
 
+            // veda gecesinin plakası (#942): çerçevenin üstünde, onun genişliğinde
+            if (Tycoon.Game.I?.Find<Tycoon.Memories>()?.Data is { lastCall: > 0 } last)
+            {
+                const float LastH = .17f;
+                k.Push(V(0, 0, -.045f));
+                MemoryPlaque(k, 0, FrameY + FrameH / 2 + .03f + LastH / 2, FrameW, LastH, Tycoon.Memories.LastCallText(last));
+                k.Pop();
+            }
+
             // pirinç plaketler (2 sütun x 3 satır, en çok 6)
             var plaques = Tycoon.Game.I?.Find<Tycoon.Memories>()?.Data.plaques;
             if (plaques != null && plaques.Count > 0)

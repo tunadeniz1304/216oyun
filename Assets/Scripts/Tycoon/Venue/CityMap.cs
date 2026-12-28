@@ -331,7 +331,7 @@ namespace Casino.Tycoon
                 s.Add(Hud.Text(value, "map-number"));
                 if (meter >= 0) Meter(s, meter, "gold");
             }
-            Cell("NIGHT", G.Core.endless ? $"{G.Night}" : $"{G.Night} / {Tuning.Nights}");
+            Cell("NIGHT", G.PastTheEnd ? $"{G.Night}" : $"{G.Night} / {Tuning.Nights}");
             Cell("CASH", Lang.Money(G.Cash));
             Cell("REPUTATION", G.Get(Stat.Reputation).ToString("0"), G.Get(Stat.Reputation) / 100);
         }

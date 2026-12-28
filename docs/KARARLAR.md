@@ -13,7 +13,7 @@
 
 | No | Konu | Karar |
 | --- | --- | --- |
-| 1 | Süre | 60 gece, sonra sınırsız devam |
+| 1 | Süre | 60 gece, sonra isteğe bağlı bir kez veda gecesi ("Last call"), sonra yine sınırsız devam |
 | 3 | Görsel | Şimdiki 3D tarz kalır; kişiler hazır çizilmiş modellerden gelir (27 Aralık, aşağıda) |
 | 4 | Oyun dili | İngilizce |
 | 5 | Ad | House Edge |

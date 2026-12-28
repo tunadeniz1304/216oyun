@@ -56,6 +56,7 @@ namespace Casino.Tycoon
             p.late = G.OnBoat || p.guests == 0 || p.tier < NightNumbers.LateTier ? 0 : G.Dice("late shift").Next(NightNumbers.LateLeast, NightNumbers.LateMost + 1);
             // Gemi günü (#940): boş kapıya gemiden de kimse gelmez.
             p.cruise = p.guests == 0 ? 0 : G.Find<BoatNight>()?.Visitors ?? 0;
+            if (G.Find<CareerBook>() is { LastNight: true } book) p.friends = book.Friends(); // veda gecesi (#942)
             return p;
         }
 

@@ -19,6 +19,9 @@ namespace Casino.Tycoon
             public string photo = "";
             public int photoNight;
             public List<Plaque> plaques = new();
+            /// Veda gecesinin plakası (#942): gecesi ve o geceki tabela adı. 0: asılmadı. Altı plaketten sayılmaz, düşmez.
+            public int lastCall;
+            public string lastSign = "";
         }
 
         public const int MaxPlaques = 6;
@@ -31,12 +34,16 @@ namespace Casino.Tycoon
         /// Plakette görünen yazı: "Raid, night 14".
         public static string PlaqueText(Plaque p) => $"{p.what}, night {p.night}";
 
+        /// Üstteki geniş plakanın yazısı: "Last call, Golden Palace, night 61". Veda gecesi oynanmadıysa boş.
+        public static string LastCallText(Save d) => d.lastCall == 0 ? "" : $"Last call, {d.lastSign}, night {d.lastCall}";
+
         /// Model önbelleği için sürüm anahtarı: plaketler değişince duvar eşyası kendini yeniler.
         public static string Key(Game g)
         {
-            var list = g?.Find<Memories>()?.Data.plaques;
-            if (list == null || list.Count == 0) return "";
-            var b = new StringBuilder();
+            var data = g?.Find<Memories>()?.Data;
+            if (data == null) return "";
+            var list = data.plaques ?? new();
+            var b = new StringBuilder(LastCallText(data));
             for (int i = 0; i < list.Count; i++)
             {
                 if (i > 0) b.Append(';');
@@ -65,6 +72,14 @@ namespace Casino.Tycoon
             if (Data.plaques.Exists(p => p.what == what && p.night == night)) return;
             Data.plaques.Add(new Plaque { what = what, night = night });
             while (Data.plaques.Count > MaxPlaques) Data.plaques.RemoveAt(0);
+            Redraw();
+        }
+
+        /// Veda gecesi biterken plakası asılır. Baskın geceyi yarıda bitirdiyse buraya gelinmez.
+        public override void NightEnd(NightReport report)
+        {
+            if (G.Find<CareerBook>()?.LastNight != true || G.Home == null) return;
+            (Data.lastCall, Data.lastSign) = (G.Night, G.Home.Shown);
             Redraw();
         }
 
