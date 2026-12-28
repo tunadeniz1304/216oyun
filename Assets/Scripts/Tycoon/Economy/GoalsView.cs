@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -180,16 +181,8 @@ namespace Casino.Tycoon
         void Shorten()
         {
             if (pane.parent != panel || !(panel.layout.width > 0)) return;
-            float bottom = Hud.I.DockTop;
             var column = panel.parent;
-            var actions = hud.DoorActions;
-            if (actions != null && actions.visible && actions.resolvedStyle.display != DisplayStyle.None && actions.layout.height > 0)
-            {
-                var buttons = actions.worldBound;
-                var goalsAt = panel.worldBound;
-                if (buttons.xMin < goalsAt.xMax && buttons.xMax > goalsAt.xMin)
-                    bottom = Mathf.Min(bottom, hud.Layer.WorldToLocal(buttons).yMin);
-            }
+            float bottom = Floor(hud.Layer.WorldToLocal(panel.worldBound));
 
             // Listenin kendi payını çıkar. Kısalınca ya da gizlenince ölçü değişmesin.
             float fixedHeight = column.layout.height;
@@ -197,9 +190,27 @@ namespace Casino.Tycoon
                 fixedHeight -= pane.layout.height + pane.resolvedStyle.marginTop;
             float room = Mathf.Floor(bottom - column.layout.yMin - fixedHeight - 8 - pane.resolvedStyle.marginTop);
             if (float.IsNaN(room)) return;
+            if ((Celebrating || remaining > 0) && room - CardRoom >= 64) room -= CardRoom; // GOAL DONE kartı kutunun altına sığsın, sönerken de (#901)
             room = Mathf.Max(0, room);
             if (pane.style.maxHeight.value.value != room) pane.style.maxHeight = room;
             panel.EnableInClassList("brief", room < (panel.ClassListContains("brief") ? 64 : 48));
+        }
+
+        float CardRoom => card.layout.height > 1 ? card.layout.height + CardGap : 0;
+
+        /// Bu enin altında ekranın nerede dolduğu: dükkân, alt düğmeler, kapı düğmesi ve gecenin alt sırası.
+        float Floor(Rect of)
+        {
+            float bottom = Hud.I.DockTop;
+            void Above(VisualElement e)
+            {
+                if (e == null || !e.visible || e.resolvedStyle.display == DisplayStyle.None || !(e.layout.height > 0)) return;
+                var at = hud.Layer.WorldToLocal(e.worldBound);
+                if (at.xMin < of.xMax && at.xMax > of.xMin) bottom = Mathf.Min(bottom, at.yMin);
+            }
+            Above(hud.DoorActions);
+            if (hud.Layer.Q(className: "he-slot") is { } slot) foreach (var e in slot.Children()) Above(e);
+            return bottom;
         }
 
         /// Yalnız yazan bir şey değişince yeniden çizer, düğme tıklanırken yerinde kalsın.
@@ -279,7 +290,7 @@ namespace Casino.Tycoon
             if (late == null || !late.CanShowGala || late.GalaBooked || late.GalaWait > 0 || game.Phase != Phase.Day) return guess = null;
             if (guess != null && Time.unscaledTime < nextGuess) return guess;
             nextGuess = Time.unscaledTime + 1;
-            return guess = $"{late.WhyNotGala()} {late.GalaGuess()} {(late.SellsGrand ? late.WhyNotGala(true) + late.GalaGuess(true) : "")}";
+            return guess = $"{late.GalaTip()} {(late.SellsGrand ? late.GalaTip(true) : "")}";
         }
 
         static string Reward(Goal g) => "Reward: " + g.reward;
@@ -371,24 +382,25 @@ namespace Casino.Tycoon
                 }
                 else
                 {
+                    var head = Hud.Text(late.IsClub ? "CLUB GALA" : "GALA", "goals-head");
+                    head.style.marginTop = 8;
+                    list.Add(head);
                     Host(list, late, false);
-                    // bir gala veren getirisini biliyor: büyük galayla birlikte sütun ekrana sığsın
-                    if (!late.SellsGrand) list.Add(Hud.Text(late.GalaAboutText, "goals-reward"));
-                    else
-                    {
-                        Host(list, late, true);
-                        if (late.WhyNotGala(true) == null) list.Add(Hud.Text(LateGoals.GrandAbout, "goals-reward"));
-                    }
+                    if (late.SellsGrand) Host(list, late, true);
                 }
             }
         }
 
-        /// Gala düğmesi (#650): ilk basış sorar, ikincisi öder. Altında beklenen kapı parası ya da eksik olan yazar.
+        /// Gala (#650): iki kısa satır ve düğmesi. Bütün sayılar ve verilemiyorsa nedeni üstüne gelince yazar (#901). İlk basış sorar, ikincisi öder.
         void Host(VisualElement list, LateGoals late, bool grand)
         {
             string name = grand ? "grand gala" : late.IsClub ? "club gala" : "gala", fee = Lang.Money(late.FeeOf(grand));
             string why = late.WhyNotGala(grand);
             bool ask = late.GalaAsked(grand);
+            var box = TycoonHud.Box("goals-gala", list, true);
+            box.tooltip = late.GalaTip(grand);
+            box.Add(Hud.Text(late.GalaDeal(grand), "goals-guess"));
+            if (!grand) box.Add(Hud.Text(late.GalaPerks(), "goals-reward")); // büyük galada da aynısı, bir kez yazar
             var btn = Hud.Btn(ask ? null : Ico.Star, ask ? $"Sure? Host {name} {fee}" : $"Host {name} ({fee})", () =>
             {
                 if (late.WhyNotGala(grand) is { } w) { Sfx.Play("no"); Hud.I.Toast(w); }
@@ -399,8 +411,7 @@ namespace Casino.Tycoon
             }, null, "goals-buy");
             btn.EnableInClassList("off", why != null);
             btn.EnableInClassList("ask", ask);
-            list.Add(btn);
-            list.Add(Hud.Text(why ?? late.GalaGuess(grand), "goals-guess"));
+            box.Add(btn);
         }
 
         // ---------- kutlama ----------
@@ -432,22 +443,47 @@ namespace Casino.Tycoon
             Sfx.Play("win");
         }
 
-        /// Üst ortada, uyarı yazısının (.toast) altında. Sağ sütunda borç ve kasa kutularını örtüyordu (#543).
+        /// Görünenlerin birlikte kapladığı yer. Hiçbiri görünmüyorsa null.
+        Rect? Around(IEnumerable<VisualElement> boxes)
+        {
+            Rect? all = null;
+            foreach (var e in boxes)
+            {
+                if (e == null || !e.visible || e.resolvedStyle.display == DisplayStyle.None || !(e.layout.height > 1)) continue;
+                var at = layer.WorldToLocal(e.worldBound);
+                all = all is { } a ? Rect.MinMaxRect(Mathf.Min(a.xMin, at.xMin), Mathf.Min(a.yMin, at.yMin), Mathf.Max(a.xMax, at.xMax), Mathf.Max(a.yMax, at.yMax)) : at;
+            }
+            return all;
+        }
+
+        /// Kartın yeri: sağ sütunun altı, sağ kenara hizalı. Dükkâna ya da kapı düğmesine binecekse null (#901).
+        public static Vector2? Under(Rect column, Vector2 size, float floor) =>
+            column.yMax + CardGap + size.y + CardGap <= floor ? new Vector2(column.xMax - size.x, column.yMax + CardGap) : null;
+
+        /// Hedef kutusunun altında. Orada yer yoksa sütunun solunda, uyarı yazısının (.toast) altında: kutuları örtmez (#543).
         void Place()
         {
             float wide = card.layout.width;
             if (!(wide > 1)) return;
-            float left = (layer.layout.width - wide) / 2;
-            if (shown >= 0 && part.layout.width > 1) left = Mathf.Max(LeastLeft, Mathf.Min(left, layer.WorldToLocal(part.worldBound).xMin - CardGap - wide)); // açık pin bölümünün soluna (#830)
-            card.style.left = Mathf.Round(left);
+            if (!Celebrating && remaining > 0) return; // sönerken yerinde kalır
+            // sağ sütun: hedef, borç ve kasa kutuları. Eşya kartı açıkken hedef kutusu gizli, ötekiler kartın solundadır.
+            var boxes = Around(panel.parent.Children());
+            var tools = Around(layer.parent.Query(className: "float").ToList());
+            var column = Around(panel.parent.Children().Append(pins).Append(part).Append(Hud.I.SideOpen ? layer.parent.Q(className: "side") : null)) ?? new Rect(layer.layout.width - ColumnRight - wide, ColumnTop, wide, 0);
+            foreach (var over in new[] { shown < 0 ? boxes : null, column })
+            {
+                if (over is not { } box || Under(box, card.layout.size, Floor(new Rect(box.xMax - wide, 0, wide, 1))) is not { } spot) continue;
+                if (tools is { } bar && bar.Overlaps(new Rect(spot, card.layout.size))) continue;
+                (card.style.left, card.style.top) = (Mathf.Round(spot.x), Mathf.Round(spot.y));
+                return;
+            }
+            card.style.left = Mathf.Round(Mathf.Max(LeastLeft, column.xMin - CardGap - wide));
             // seçili eşyanın düğmeleri oradaysa onların altına iner
             float top = CardTop, tall = card.layout.height;
             var shop = layer.parent.Q(className: "drawer");
             float floor = shop != null && shop.resolvedStyle.display != DisplayStyle.None ? layer.WorldToLocal(shop.worldBound).yMin : float.MaxValue; // dükkânın üst kenarı
-            var tools = layer.parent.Q(className: "float");
-            if (tools != null && tools.resolvedStyle.display != DisplayStyle.None)
+            if (tools is { } at)
             {
-                var at = layer.WorldToLocal(tools.worldBound);
                 if (at.Overlaps(new Rect(card.style.left.value.value, CardTop - CardGap, wide, card.layout.height + 2 * CardGap)))
                 {
                     top = at.yMax + CardGap;
@@ -474,6 +510,7 @@ namespace Casino.Tycoon
             var doorAt = layer.WorldToLocal(door.worldBound);
             if (doorAt.Overlaps(new Rect(card.style.left.value.value, top, wide + CardGap, card.layout.height))) card.style.left = Mathf.Max(CardGap, Mathf.Round(doorAt.xMin - CardGap - wide));
         }
+        const float ColumnTop = 104, ColumnRight = 20; // .he-right (Core.uss)
         const float CardTop = 206, CardGap = 10, LeastTop = 104, LeastLeft = 200;
     }
 }
