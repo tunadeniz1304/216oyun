@@ -41,7 +41,7 @@ namespace Casino.EditorTools
                 Click(MenuButton("Rooms")); yield return 20;
                 Look($"{tier}_empty");
                 var kinds = tier == 1 ? new[] { (RoomKind.Bar, 1), (RoomKind.Toilet, 0), (RoomKind.Front, 0) }
-                    : tier == 2 ? new[] { (RoomKind.Vip, 1), (RoomKind.Bar, 0), (RoomKind.Toilet, 0), (RoomKind.SlotHall, 0) }
+                    : tier == 2 ? new[] { (RoomKind.Vip, 1), (RoomKind.Bar, 0), (RoomKind.Toilet, 0), (RoomKind.Vault, 0) }
                     : new[] { (RoomKind.Stage, 1), (RoomKind.Bar, 0), (RoomKind.Vip, 0), (RoomKind.Toilet, 0) };
                 foreach (var (kind, size) in kinds)
                 {
