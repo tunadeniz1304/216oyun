@@ -22,7 +22,7 @@ namespace Casino.Tycoon
         // ---------- paket şartı: yıldız ya da gece (#959) ----------
         static Dictionary<string, ItemPack> packOf;
         static int packVersion = -1;
-        static ItemPack PackOf(string key)
+        internal static ItemPack PackOf(string key)
         {
             if (key == null) return null;
             if (packVersion != ItemPacks.Version)
@@ -153,6 +153,7 @@ namespace Casino.Tycoon
         public static List<string> Details(ItemData d)
         {
             var all = new List<string>();
+            if (PackOf(d.type)?.Description is { } description) all.Add(description);
             if (HouseEdge.Of(d.type) != null)
             {
                 if (d.type == "slot") all.Add($"{Count(Mathf.RoundToInt(d.len), "machine")} in a row.");

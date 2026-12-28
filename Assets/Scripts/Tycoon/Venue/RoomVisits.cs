@@ -176,8 +176,9 @@ namespace Casino.Tycoon
         /// Pist gece boyunca boş kalmasın: yer açıldıkça boştaki ya da masasındaki müşterilerden biri kalkıp gelir. En az dans etmiş olan önce.
         void FillFloor()
         {
-            int now = visits.FindAll(v => v.dance != null).Count;
-            if (now >= Mathf.Min(MostDancers, Mathf.CeilToInt(bodies.Count / (float)GuestsPerDancer))) return;
+            int now = 0;
+            foreach (var v in visits) if (v.dance != null) now++;
+            if (now >= DanceLimit(bodies.Count)) return;
             Body best = null;
             int n = 0;
             foreach (var (g, b) in bodies)
@@ -188,16 +189,37 @@ namespace Casino.Tycoon
                 if (best == null || b.danced < best.danced) n = 0;
                 if (Random.Range(0, ++n) == 0) best = b;
             }
-            if (best != null && Dance(best.agent, best.mind)) best.danced++;
+            if (best != null && Dance(best.agent, best.mind, now >= BaseLimit(bodies.Count))) best.danced++;
         }
 
         /// Çalışan ve müşterinin girebildiği bir pistte boş yer bulup oraya yollar. Pist yoksa, doluysa ya da oda kapalıysa false.
-        public bool Dance(Agent a, Action<Agent> next)
+        public bool Dance(Agent a, Action<Agent> next) => Dance(a, next, false);
+
+        static int BaseLimit(int guests) => Mathf.Min(MostDancers, Mathf.CeilToInt(guests / (float)GuestsPerDancer));
+
+        bool Amplified(ItemData pad)
+        {
+            var hall = G.Venue.hall;
+            var at = HallPlan.Spot(hall, pad);
+            foreach (var i in hall.items)
+                if (i.type == SpeakerStackPack.Id && GuestMind.WithinEarshot(hall, i, at) && G.OutOfUse(i) == null) return true;
+            return false;
+        }
+
+        public int DanceLimit(int guests)
+        {
+            int limit = BaseLimit(guests);
+            foreach (var pad in G.Venue.hall.items)
+                if (pad.type == "dancepad" && Amplified(pad) && G.OutOfUse(pad) == null) return Mathf.Min(guests, limit + 2);
+            return limit;
+        }
+
+        bool Dance(Agent a, Action<Agent> next, bool extra)
         {
             var guest = GuestOf(a);
             foreach (var p in W.items.Values)
             {
-                if (p.data.type != "dancepad" || G.OutOfUse(p.data) != null) continue;
+                if (p.data.type != "dancepad" || G.OutOfUse(p.data) != null || extra && !Amplified(p.data)) continue;
                 var o = p.Footprint;
                 if (!VipRoom.MayEnter(guest, o.c)) continue;
                 float x = Mathf.Max(0, o.h.x - DanceEdge), y = Mathf.Max(0, o.h.y - DanceEdge);

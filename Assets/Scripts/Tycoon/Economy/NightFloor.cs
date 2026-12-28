@@ -292,7 +292,7 @@ namespace Casino.Tycoon
             hot = null;
         }
 
-        void Drank(Guest g, int pay) { if (Hidden) return; if (BodyOf(g) is { } a) { Icon(a, Ico.Glass); if (a.body.HasGlass || !Pour(g)) a.body.GiveGlass(PersonBody.GlassSeconds, a.body.HasGlass ? -1 : g.no % PersonBody.FullTray); } foreach (var p in W.items.Values) if (p.data.type == "bar") { Show(p, pay); return; } }
+        void Drank(Guest g, int pay) { if (Hidden) return; if (BodyOf(g) is { } a) { Icon(a, Ico.Glass); if (a.body.HasGlass || !Pour(g)) a.body.GiveGlass(PersonBody.GlassSeconds, a.body.HasGlass ? -1 : g.no % PersonBody.FullTray); } foreach (var p in W.items.Values) if (Bars.CanServe(p.data)) { Show(p, pay); return; } }
         /// Garsonsuz satılan içkiyi barmen hazırlar; barda oturana tezgâhtan kaydırır. false: hazırlayacak kimse yok ya da sıra uzun, bardak hemen gelir.
         readonly List<Guest> pours = new(); const int LongestQueue = 2;
         bool Pour(Guest g)

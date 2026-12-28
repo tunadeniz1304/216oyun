@@ -54,7 +54,7 @@ namespace Casino.Tycoon
             return all;
         }
         // ---------- istek, korku, alışkanlık (#834) ----------
-        static readonly string[] music = { "stage", "piano", "jukebox", "dj" };
+        static readonly string[] music = { "stage", "piano", "jukebox", "dj", SpeakerStackPack.Id };
         /// Hileciyle sivil polis aynı oyunlardan seçer: isteği hangisi olduğunu ele vermesin.
         static readonly string[] hiddenWants = { "blackjack", "roulette", "poker", "slot" };
 
@@ -82,7 +82,15 @@ namespace Casino.Tycoon
         {
             if (Renovation.IsMachine(table.type)) return true;
             var at = HallPlan.Spot(hall, table);
-            return hall.items.Exists(i => music.Contains(i.type) && HallPlan.Spot(hall, i) is var p && (p - at).sqrMagnitude < NatureNumbers.LoudNear * NatureNumbers.LoudNear && HallPlan.At(hall, p) == HallPlan.At(hall, at));
+            foreach (var i in hall.items)
+                if (Array.IndexOf(music, i.type) >= 0 && WithinEarshot(hall, i, at) && (i.type != SpeakerStackPack.Id || Game.I?.OutOfUse(i) == null)) return true;
+            return false;
+        }
+
+        internal static bool WithinEarshot(LayoutData hall, ItemData source, Vector2 at)
+        {
+            var p = HallPlan.Spot(hall, source);
+            return (p - at).sqrMagnitude < NatureNumbers.LoudNear * NatureNumbers.LoudNear && HallPlan.At(hall, p) == HallPlan.At(hall, at);
         }
         static bool Crowded(Guest g, GameTable t) => t.seats > 2 && t.players.Count(p => p != g) * 2 >= t.seats;
         static bool Afraid(Guest g, GameTable t) => g.nature.fear switch { Fear.Crowds => Crowded(g, t), Fear.Noise => t.loud, _ => false };

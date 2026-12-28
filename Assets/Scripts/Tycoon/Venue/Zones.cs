@@ -21,7 +21,7 @@ namespace Casino.Tycoon
         public const float SofaStay = 1.1f;
         static readonly string[] pleasant = { "aircon", "sofa" };
         /// Paranın durduğu eşyalar, soyguncunun baktığı sırayla.
-        public static readonly string[] Tills = { "safe", "cashier", "register", "bar" };
+        public static readonly string[] Tills = { "safe", "cashier", "register", "bar", Bars.Glass };
 
         // ---------- alan ----------
         /// Asılı eşyanın duvarı kaç derece dönük? Bölmenin iki yüzü vardır.
