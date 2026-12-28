@@ -286,7 +286,7 @@ Sayılar ve seçimler öneridir.
 - **Müzik raftan indi.** Yalnız kullanım hakkı ekipte olan parçalar çalar, kaynağı yazılır.
 - **Yorgunluk raftan sade indi:** yalnız bazı kötü olayların şansını artırır. Moral, izin ve dinlenme odası rafta kalır.
 - **Rakibin binası:** İtibarı çöken rakibin binası parayla alınır, müdürle çalışır. Müşterisi devralınmaz, en az bir rakip hep kalır.
-- **Hava, kar ve mevsim yalnız görüntü ve sestir.** Hesaba, müşteri sayısına, ısıya ve gecenin tohumuna karışmaz (#918).
+- **Hava, kar ve mevsim yalnız görüntü ve sestir.** Hesaba, müşteri sayısına, ısıya ve gecenin tohumuna karışmaz (#918). Tek istisna şemsiyeliktir (#975): yağmurda da karda da kapıyı aynı kadar temiz tutar.
   - Gecenin havası gündüzden bellidir: yağmur gecesinin gündüzü kapalı, sokağı ıslaktır.
   - Oyun sonbaharda başlar, her mevsim 15 gece sürer. Kışın yağan yağış kardır, sokaktakiler bere ve atkı takar. İlk 3 gece hep kurudur.
   - "Hot summer" zorluğunda kış yoktur.
