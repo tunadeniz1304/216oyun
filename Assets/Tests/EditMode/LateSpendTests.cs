@@ -23,6 +23,7 @@ namespace Casino.Tests
         {
             g = Game.Open(Game.FindSystems()); g.NewGame(650);
             Assert.IsNull(g.Find<Moving>().Jump(tier));
+            g.Find<CarRaffle>().Data.asked = true; // araba çekilişinin kartı sabahı kapatmasın (#987)
             g.Venue.hall.items.RemoveAll(d => HouseEdge.Of(d.type) != null); // yalnız burada konan oyunlar
             if (rooms) { g.Find<Renovation>().DoAll(); g.Find<Rooms>().OpenAll(); }
             for (int i = 0; i < games; i++) AddGame();

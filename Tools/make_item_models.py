@@ -50,6 +50,8 @@ CHOSEN = {
     "baccarat": {"A": ("felt_img:baccarat",)},
     # kahvehanenin arka odası (#977)
     "bellbutton": {}, "moneycounter": {}, "dummystock": {"size": .72}, "rotaryphone": {},
+    # car.py: bir haftalık araba çekilişi (#987)
+    "carstand": {}, "carcity": {}, "carclassic": {}, "carsport": {},
     # m3.py: kulübün küçük gelir makineleri (#981)
     "atm": {}, "photobooth": {}, "cigmachine": {}, "karaoke": {}, "popcorn": {},
 }
@@ -236,7 +238,7 @@ def main():
     thin_kit()
     makers = {}
     mods = {}
-    for module in ("m1", "m2", "m3", "m4", "m5", "g", "small", "small2", "cafe", "statues"):
+    for module in ("m1", "m2", "m3", "m4", "m5", "g", "small", "small2", "cafe", "statues", "car"):
         kit.IT.clear()
         mods[module] = importlib.import_module(module)
         makers.update({name: item[0] for name, item in kit.IT.items()})

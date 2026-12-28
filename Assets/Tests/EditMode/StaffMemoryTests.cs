@@ -145,13 +145,13 @@ namespace Casino.Tests
             StringAssert.Contains("Guest6", Line("1.3", 1));
             Reload(true);
             foreach (var id in new[] { "8.3", "1.3" }) Assert.AreEqual(EventTexts.Get(id).Intro(0), Line(id));
-            Fire("Ada"); guests.Ban("Can");
-            StringAssert.Contains("Ada", Line("8.3"));
-            StringAssert.Contains("Can", Line("1.3"));
-            StringAssert.DoesNotContain("Ada", Line("8.3", 1));
-            StringAssert.DoesNotContain("Can", Line("1.3", 1));
-            staff.ForceHire(Role.Waiter).name = "Ada";
-            StringAssert.DoesNotContain("Ada", Line("8.3"));
+            Fire("WorkerNew"); guests.Ban("GuestNew"); // ad listesinde olmayan adlar: zar aynı adı bir çalışana verirse test düşüyordu
+            StringAssert.Contains("WorkerNew", Line("8.3"));
+            StringAssert.Contains("GuestNew", Line("1.3"));
+            StringAssert.DoesNotContain("WorkerNew", Line("8.3", 1));
+            StringAssert.DoesNotContain("GuestNew", Line("1.3", 1));
+            staff.ForceHire(Role.Waiter).name = "WorkerNew";
+            StringAssert.DoesNotContain("WorkerNew", Line("8.3"));
         }
 
         [Test] public void Only_a_ban_records_the_two_fighters()

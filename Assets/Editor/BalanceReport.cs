@@ -48,7 +48,7 @@ namespace Casino.EditorTools
             int at = int.Parse(Arg("-at", "1")), nights = int.Parse(Arg("-nights", Tuning.Nights.ToString()));
             string bot = Arg("-bot", null), only = Arg("-only", null), to = Arg("-to", "");
             var level = (Level)Enum.Parse(typeof(Level), Arg("-level", nameof(Level.Harbor)));
-            BotPlayer.Off.Clear(); BotPlayer.Boat = Arg("-boat", null); BotPlayer.Way = Arg("-way", null); BotPlayer.Tellers = int.Parse(Arg("-tellers", "0"));
+            BotPlayer.Off.Clear(); BotPlayer.Boat = Arg("-boat", null); BotPlayer.Way = Arg("-way", null); BotPlayer.Tellers = int.Parse(Arg("-tellers", "0")); BotPlayer.Car = Arg("-car", null);
             BotPlayer.Off.UnionWith(Arg("-off", "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
             foreach (var s in BotPlayer.Styles)
             {
@@ -121,6 +121,12 @@ namespace Casino.EditorTools
                 var stuck = club.Where(r => r.entered[3] == 0).ToList();
                 foreach (var end in stuck.GroupBy(r => (r.lastWait, r.ending)).OrderByDescending(x => x.Count()))
                     Row($"Kumarhaneye geçemeden biten: {end.Key.ending}, son eksik {end.Key.lastWait}", $"{end.Count()} oyun, tohum {string.Join(" ", end.Select(r => r.seed))}");
+            }
+            foreach (var car in all.Where(r => r.car.car != RaffleCar.None).GroupBy(r => r.car.car).OrderBy(x => x.Key))
+            {
+                string One(IEnumerable<BotResult> some) => some.Any() ? $"{some.Count()} oyunda getirdiği ${N(some.Average(r => r.carTook))}" : "yok";
+                int price = RaffleNumbers.Of(car.Key).price;
+                Row($"Araba çekilişi, {car.Key} (${N(price)})", $"ortalama ${N(car.Average(r => r.carTook) - price)} kâr, {car.Average(r => r.carNights).ToString("0.0", us)} gece; tutan {One(car.Where(r => r.car.hit))}, tutmayan {One(car.Where(r => !r.car.hit))}");
             }
             var kings = all.Where(r => r.king > 0).Select(r => r.king).ToList();
             Row("Şehrin bir numarası olan", kings.Count == 0 ? "%0" : $"{Share(kings.Count, n)}, olanlarda ortanca gece {N(Pick(kings, .5))}");
