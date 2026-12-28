@@ -10,9 +10,9 @@ namespace Casino.Tests
     {
         static ItemData Item(string type) => new() { type = type, id = 1 };
 
-        [Test] public void All_ten_games_are_in_the_table()
+        [Test] public void All_games_are_in_the_table()
         {
-            CollectionAssert.AreEquivalent(new[] { "hilo", "barbut", "slot", "fortune", "roulette", "blackjack", "poker", "rocket", "mines", "videopoker", "plinko" }, HouseEdge.Games.Select(g => g.key));
+            CollectionAssert.AreEquivalent(new[] { "hilo", "barbut", "slot", "fortune", "roulette", "blackjack", "poker", "rocket", "mines", "videopoker", "plinko" }.Concat(ItemPacks.All.OfType<GamePack>().Select(p => p.Key)), HouseEdge.Games.Select(g => g.key));
             Assert.IsNotNull(HouseEdge.Of("poker")); Assert.IsNull(HouseEdge.Of("plant"));
         }
 
