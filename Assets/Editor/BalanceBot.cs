@@ -449,7 +449,7 @@ namespace Casino.EditorTools
             float extra = Next is { tier: 3 } ? Next.price * style.moveSpare + raidNeed : Next is { } n ? Mathf.Max(n.price * style.moveSpare, raidNeed) : 0;
             if (Next is not { } v || g.Cash < v.price + extra || !map.CanBuy(v).Ok || !map.Open()) return false;
             var old = g.Find<OldVenues>(); int from = Tier;
-            if (Packs) Pack(); // boşalan salon kazandırmaz: aşağıdaki hesap bunu görür
+            if (Packs) Pack(g.Cash - v.price - extra); // boşalan salon müdürle az kazanır: aşağıdaki hesap bunu görür
             // eski mekân: müdürle kazandıracağı satış parasını geçiyorsa kalır
             var best = old.Candidates.OrderByDescending(w => old.EarnedBy(g.Venue, w.skill) - old.CostOf(g.Venue, w)).FirstOrDefault();
             if (!style.random && best != null && (old.EarnedBy(g.Venue, best.skill) - old.CostOf(g.Venue, best)) * Left > old.SalePrice(g.Venue)) old.Chosen = best;
@@ -458,11 +458,12 @@ namespace Casino.EditorTools
             return true;
         }
 
-        /// Oyuncunun yapabildiği kadar: kupa ve son çalışan oyun salonda kalır.
-        void Pack()
+        /// Oyuncunun yapabildiği kadar: kupa ve son çalışan oyun salonda kalır. En pahalıdan başlar, nakliyesine para yetmeyen kalır.
+        void Pack(float spare)
         {
-            foreach (var d in Hall.items.ToArray())
+            foreach (var d in Hall.items.OrderByDescending(Economy.Price).ToArray())
             {
+                if (MoveNumbers.CarryCost(g) + Hall.items.Where(i => i == d || i.host == d.id).Sum(Economy.Price) * MoveNumbers.Carry > spare) continue;
                 if (!Hall.items.Contains(d) || Storage.WhyNot(d, Hall) != null) continue;
                 foreach (var part in Hall.items.Where(i => i == d || i.host == d.id).ToArray()) { Hall.items.Remove(part); Hall.box.Add(part); result.packed++; }
             }

@@ -37,6 +37,22 @@ namespace Casino.Tests
             var again = JsonUtility.FromJson<LayoutData>(JsonUtility.ToJson(hall)); Assert.AreEqual(3, again.box.Count, "kayıtta da kutuda");
         }
 
+        [Test] public void Carrying_the_box_costs_a_share_of_its_price()
+        {
+            var old = Open(); int fee = Mathf.RoundToInt(old.box.Sum(Economy.Price) * MoveNumbers.Carry), cash = g.Cash;
+            Assert.Greater(fee, 0); Assert.AreEqual(fee, MoveNumbers.CarryCost(g));
+            Move();
+            Assert.AreEqual(cash - 6000 - fee, g.Cash);
+            Assert.AreEqual(-fee, g.Core.today.lines.Single(l => l.why == "Carrying the box").amount);
+        }
+
+        [Test] public void An_empty_box_costs_nothing()
+        {
+            Open().box.Clear(); int cash = g.Cash;
+            Move();
+            Assert.AreEqual(cash - 6000, g.Cash); Assert.IsFalse(g.Core.today.lines.Any(l => l.why == "Carrying the box"));
+        }
+
         /// Yalnız odada duran ya da artık satılmayan eşya da kaybolmaz, kutuda bekler.
         [Test] public void What_has_no_place_there_waits_in_the_box()
         {
@@ -50,7 +66,8 @@ namespace Casino.Tests
         {
             Open(); var panel = new VisualElement();
             foreach (var s in g.Systems) s.MovePanel(VenueDefs.Of(2), panel);
-            Assert.AreEqual(StorageView.Comes, panel.Q<Label>(className: "move-box-title").text);
+            StringAssert.StartsWith(StorageView.Comes, panel.Q<Label>(className: "move-box-title").text);
+            StringAssert.Contains(Lang.Money(MoveNumbers.CarryCost(g)), panel.Q<Label>(className: "move-box-title").text);
             CollectionAssert.AreEqual(new[] { "Blackjack table", "Potted plant ×2" }, panel.Query<Label>(className: "move-box-name").ToList().Select(l => l.text));
             g.Venue.hall.box.Clear(); panel.Clear();
             foreach (var s in g.Systems) s.MovePanel(VenueDefs.Of(2), panel);

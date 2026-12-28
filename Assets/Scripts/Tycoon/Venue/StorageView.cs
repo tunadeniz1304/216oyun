@@ -34,7 +34,7 @@ namespace Casino.Tycoon
             var box = g.Venue?.hall.box;
             if (box == null || box.Count == 0) return;
             var row = TycoonHud.Box("move-box", panel);
-            row.Add(Hud.Text(Comes, "move-box-title"));
+            row.Add(Hud.Text($"{Comes}. Carrying them costs {Lang.Money(MoveNumbers.CarryCost(g))}.", "move-box-title"));
             var strip = new ScrollView(ScrollViewMode.Horizontal) { verticalScrollerVisibility = ScrollerVisibility.Hidden };
             strip.AddToClassList("move-box-list");
             row.Add(strip);
