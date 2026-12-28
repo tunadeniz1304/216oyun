@@ -65,8 +65,7 @@ namespace Casino.EditorTools
                 Check(G.Find<Moving>().Jump(tier) == null, "mekâna geçilemedi"); yield return 5; IntroStage.I.End();
                 G.Find<FirstNight>().Again(false); G.Find<FirstNight>().EndTour(); G.Set(Stat.Cash, 200000, "Test"); yield return 5;
                 if (tier == 2) ClubVenue.Furnish(G); else CasinoVenue.Furnish(G);
-                yield return 20;
-                if (BoatNumbers.Due(G.Night, tier)) { G.SkipNight(); G.NextDay(); yield return 5; }
+                G.Core.night = tier == 2 ? 8 : 15; yield return 20; // iki gece de geminin kendi günü değil
                 for (int night = 0; night < 2; night++)
                 {
                     Clear(); if (night == 0) Check(G.Find<BoatNight>().Call(), "gemi çağrılamadı");

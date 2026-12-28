@@ -232,13 +232,22 @@ namespace Casino.EditorTools
         /// Ölçüm nerede vakit geçiriyor? Yalnız -diary yazar.
         public readonly System.Diagnostics.Stopwatch dayTime = new(), nightTime = new(), findTime = new();
 
-        static int Earned(NightPlan p) { var sim = new NightSim(p) { Till = () => int.MaxValue }; sim.Run(Tuning.NightLength); sim.Close(); return sim.Take + sim.Drinks + sim.Food; }
-
         /// Aynı akşamın gemili ve gemisiz planı, ikisi de aynı tohumla. Oyuna dokunmaz.
         void MeasureCruises()
         {
             if (Cruises == null || Tier < BoatNumbers.MinTier || g.Night % 3 != 0) return;
-            int With(int n) { var p = g.Find<NightShift>().Plan(); p.cruise = n; return Earned(p); }
+            // masanın şansı turistlerin etkisini örter: kazanılan yerine bahislerin kasa payı toplanır, on tohumla
+            int With(int n)
+            {
+                double sum = 0; const int seeds = 10;
+                for (int i = 0; i < seeds; i++)
+                {
+                    var p = g.Find<NightShift>().Plan(); p.cruise = n; p.seed += i * 7919;
+                    var sim = new NightSim(p) { Till = () => int.MaxValue };
+                    sim.Run(Tuning.NightLength); sim.Close(); sum += p.tables.Sum(t => (double)t.bets * t.edge) + sim.Drinks + sim.Food;
+                }
+                return (int)Math.Round(sum / seeds);
+            }
             int without = With(0);
             for (int n = BoatNumbers.Least; n <= BoatNumbers.Most; n++) Cruises.Add((Tier, n, With(n), without));
         }
@@ -262,6 +271,7 @@ namespace Casino.EditorTools
         {
             if (Leases == null || Tier < ClubNumbers.MinTier || g.Night % 3 != 0 || g.Find<ClubTable>() is not { Active: false } club) return;
             var shift = g.Find<NightShift>();
+            int Earned(NightPlan p) { var sim = new NightSim(p) { Till = () => int.MaxValue }; sim.Run(Tuning.NightLength); sim.Close(); return sim.Take + sim.Drinks; }
             int last = club.Data.last;
             foreach (var d in club.Wanted())
             {

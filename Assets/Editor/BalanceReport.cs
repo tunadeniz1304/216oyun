@@ -67,11 +67,11 @@ namespace Casino.EditorTools
             }
         }
 
-        /// Gemi gününün turistleri eve o gece ortalama ne kadar kazandırır (#940)? Yalnız -cruises ile dolar.
+        /// Gemi gününün turistleri eve o gece ortalama ne kadar kazandırır (#940)? Şanstan arınmış, beklenen kazançtır. Yalnız -cruises ile dolar.
         static string CruiseTable()
         {
             if (BotPlayer.Cruises is not { Count: > 0 } all) return "";
-            var text = new StringBuilder("\n| Mekân | Turist | Ölçüm | Gemisiz kazanç, gece | Fazladan kazanç, gece |\n| --- | --- | --- | --- | --- |\n");
+            var text = new StringBuilder("\n| Mekân | Turist | Ölçüm | Gemisiz beklenen kazanç, gece | Fazladan, gece |\n| --- | --- | --- | --- | --- |\n");
             foreach (var g in all.GroupBy(x => (x.tier, x.guests)).OrderBy(g => g.Key))
                 text.AppendLine($"| {g.Key.tier} | {g.Key.guests} | {g.Count()} | ${N(g.Average(x => x.without))} | ${N(g.Average(x => x.with - x.without))} |");
             all.Clear();
