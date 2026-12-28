@@ -141,6 +141,7 @@ namespace Casino.Tests
     }
 
     /// Odalar gerçek salonda: bina büyür, eskiler yerinde kalır, herkes her odaya yürür.
+    /// Ön kenarda yan yana duran odalar. 1. mekânda odalar üç kenara dağıldığı için (#986, RoomEdgesTests) küçük salon burada kulübün görünüşüyle kurulur: kuralları öteki mekânlarınkidir.
     public class RoomHallTests
     {
         World oldWorld, world; Crowd oldCrowd, crowd; Game g; Rooms rooms; Shop shop; Staff staff;
@@ -149,7 +150,7 @@ namespace Casino.Tests
         {
             Game.Close(); GameMode.OldMenu = false; oldWorld = World.I; oldCrowd = Crowd.I; world = World.I = new GameObject("TestWorld").AddComponent<World>(); crowd = Crowd.I = new GameObject("TestCrowd").AddComponent<Crowd>();
             world.room = new GameObject("Room").AddComponent<RoomView>(); world.room.transform.SetParent(world.transform);
-            rooms = new Rooms(); shop = new Shop(); staff = new Staff(); g = Game.Open(rooms, shop, staff, new ItemShop()); g.NewGame(); g.MoveIn(VenueDefs.Of(1).Make(), 1500); g.Set(Stat.Cash, 9000, "test");
+            rooms = new Rooms(); shop = new Shop(); staff = new Staff(); g = Game.Open(rooms, shop, staff, new ItemShop()); g.NewGame(); g.MoveIn(VenueDefs.Of(1).Make(), 1500); g.Venue.hall.room.look = 2; g.Set(Stat.Cash, 9000, "test");
             world.Apply(g.Venue.hall, false); world.ClearUndo(); shop.Settle();
             world.Changed += () => { if (Game.I != g) return; g.Venue.hall = world.data; shop.Settle(); }; // GameRunner.HallChanged
         }
@@ -273,6 +274,16 @@ namespace Casino.Tests
         {
             var d = New("clock", 0, 0); d.host = -3; d.u = 2; int start = g.Cash; world.Remove(world.Add(d).data.id); Buy(RoomKind.Bar);
             world.Undo(); Assert.IsFalse(world.data.items.Exists(i => i.host == -3), "açılan duvarda bir şey kalmaz"); Assert.IsTrue(Rooms.Has(RoomKind.Bar)); Assert.AreEqual(start - 1200, g.Cash);
+        }
+        /// Geri alma, 1. mekânda başka kenarda açılan kapıyı ve duvarı da kapatmaz (#986).
+        [TestCase(RoomKind.Toilet)] [TestCase(RoomKind.Bar)] public void Undo_leaves_a_door_on_another_side_free(RoomKind kind)
+        {
+            world.data.room.look = 1; float width = Rooms.Sizes(kind)[0]; var zone = RoomEdges.Find(world.data, kind.ToString(), width, out _); Assert.AreNotEqual(0, zone.edge);
+            var at = HallPlan.AtDoor(world.data, zone, .4f); var d = Put("plant", at.x, at.y).data.Clone(); d.x = 0; d.z = 0; world.Replace(d);
+            var c = New("clock", 0, 0); c.host = -HallPlan.WallOf(zone.edge, 2) - 1; c.u = zone.edge == HallPlan.AtBack ? zone.x : -zone.z; world.Remove(world.Add(c).data.id);
+            Assert.IsTrue(rooms.Buy(Def(kind), width)); var now = world.data.rooms[0]; Assert.AreEqual((zone.edge, zone.door), (now.edge, now.door));
+            while (world.CanUndo) world.Undo();
+            Assert.IsTrue(Rooms.Has(kind)); Assert.IsFalse(world.data.items.Exists(i => i.id == c.id)); Assert.IsFalse(Has("plant")); Assert.IsTrue(Walk(Rooms.Area(kind).Value.center));
         }
         [Test] public void Repainting_the_hall_keeps_the_rooms() { Buy(RoomKind.Bar); var r = world.data.room; world.SetRoom(new RoomData { w = r.w, d = r.d, wall = 0, wood = 3, floor = 5, look = r.look }, true); Assert.IsTrue(Rooms.Has(RoomKind.Bar)); Assert.AreEqual(-8.2f, HallPlan.All(world.data).yMin, .001f); Assert.IsTrue(Walk(Rooms.Area(RoomKind.Bar).Value.center)); }
 
