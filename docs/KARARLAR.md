@@ -528,3 +528,11 @@ Ağırlıklar işte yazılıydı, kalan ölçüler öneridir.
 - Bu yola 2,6 metreden yakın masa 1,2 kat, kapıya uzak köşedeki ya da ara duvarın arkasındaki masa 0,8 kat ağırlıkla seçilir. Odaların içindeki masalara karışmaz.
 - Müşteri sevdiği oyunu köşede de arar: 0,8 onda geçmez.
 - Yalnız masaların arasındaki seçimi değiştirir. Dolu kumarhanede sahne nereye konursa konsun beklenen kazanç en çok %2 oynadı.
+
+## Odaların içindeki küçük işler (#1002)
+Dördü de yalnız görüntüdür, sayılar öneridir. Yeni görev, panel ya da sayaç yoktur.
+- **Fiş sayımı:** gecenin son 14 saniyesinde muhasebeci kasa odasındaki masanın başına geçer, fişleri sayıp dizer. Muhasebeci yoksa kapılar kapanınca kasiyer gelir. Kasa odası ya da ikisi de yoksa sayım olmaz. Sabah masa boştur.
+- **Servis penceresi:** bar kendi odasındaysa garson bardağı salondan, pencereden alır. Yalnız yolu tezgâha gitmekten uzun değilse; pencerenin önü doluysa eskisi gibi tezgâha gider.
+- **VIP camı:** içeride oynayan varken boştaki bir müşteri ya da çıkmak üzere olan biri camdan 4 ile 6 saniye bakar. Masasında oynayan bunun için kalkmaz.
+- **Sahne:** gösteri sürerken sahneye 9,5 metreden yakın masada oynayan arada başını çevirir, oyununu bırakmaz. VIP odadakiler bakmaz.
+- F1'de her birinin düğmesi vardır; gece çalışır.

@@ -13,7 +13,7 @@ namespace Casino.Tycoon
         /// Odanın rahat sığdığı en az genişlik.
         public const float Narrowest = 4.4f;
 
-        float applause;
+        float applause, headsIn;
 
         /// Bir şarkıcı ve bir piyanist çalışır, ikinci mikrofon ya da piyano boşa para olur (#779). Eskiden alınmış fazlası yine taşınır.
         public static string WhyNoMore(LayoutData hall, string type, int id) =>
@@ -123,14 +123,35 @@ namespace Casino.Tycoon
         }
 
         // ---------- gece ----------
-        public override void NightStart() => applause = 6;
+        public override void NightStart() => (applause, headsIn) = (6, 4);
 
         /// Arada bir alkış; seyreden yoksa susar.
         public override void Tick(float dt)
         {
-            if (G.Skipping || !World.I || (applause -= dt) > 0) return;
+            if (G.Skipping || !World.I) return;
+            if ((headsIn -= dt) <= 0) { headsIn = UnityEngine.Random.Range(HeadsFrom, HeadsTo); TurnHeads(); }
+            if ((applause -= dt) > 0) return;
             applause = 16;
             if (On && Rooms.Area(RoomKind.Stage) is { } r && G.Find<RoomVisits>()?.Watching > 0) Sfx.At("cheer", new Vector3(r.center.x, 0, r.center.y), .8f);
+        }
+
+        /// Sahneye bu kadar yakın masada oynayan arada başını çevirir (#1002); kaç saniyede bir ve ne kadar bakılır.
+        public const float NearStage = 9.5f;
+        const float HeadsFrom = 1.6f, HeadsTo = 3.6f, HeadFrom = 1.8f, HeadTo = 3;
+        /// Sahnenin ortası. Oda yoksa null.
+        public static Vector2? Middle => World.I && World.I.data.rooms.Find(z => z.Is(RoomKind.Stage)) is { } z && Platform(z) is var p ? new Vector2((p.front + p.back) / 2, p.middle) : null;
+
+        /// Yakındaki oyunculardan biri (all: hepsi) sahneye bakar. Oyun sürer, yalnız başı döner; sevinen, üzülen ve kadeh kaldıran rahat bırakılır. Dönen: bakan sayısı.
+        public int TurnHeads(bool all = false)
+        {
+            if (!On || Middle is not { } stage || !Crowd.I) return 0;
+            var near = new List<Agent>();
+            foreach (var a in Crowd.I.all)
+                if (a && a.role == Role.Guest && a.Using && a.seat.item && a.seat.spec.kind is SeatKind.Table or SeatKind.Slot && a.body.act is Act.PlayTable or Act.PlaySlot && a.body.Doing == Gesture.None
+                    && !a.Glancing && !a.Noticing && !a.Awaited && (a.Pos2 - stage).sqrMagnitude < NearStage * NearStage && !(Rooms.At(a.Pos2) is RoomKind.Vip)) near.Add(a);
+            while (!all && near.Count > 1) near.RemoveAt(UnityEngine.Random.Range(0, near.Count));
+            foreach (var a in near) Glance.At(a, new Vector3(stage.x, 0, stage.y), 0, UnityEngine.Random.Range(HeadFrom, HeadTo), true);
+            return near.Count;
         }
 
         // ---------- deneme ----------
