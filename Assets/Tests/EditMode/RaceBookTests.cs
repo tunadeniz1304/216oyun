@@ -73,20 +73,10 @@ namespace Casino.Tests
         /// Ekranlar varsayılan kameraya baksın: sağ duvara da dayanabilmeli.
         [Test] public void The_wall_of_screens_can_face_the_camera()
         {
-            var item = Open();
-            var area = Rooms.Area(RoomKind.RaceBook).Value;
-            world.Remove(item.data.id);
+            world.Remove(Open().data.id);
             var d = Catalog.Get(Key).NewData();
-            int n = 0; string why = null;
-            for (float z = area.yMin; z <= area.yMax; z += .05f)
-            {
-                (d.x, d.z) = (area.xMax - .9f, z);
-                world.ClampToRoom(d);
-                if (d.rot != 90) continue;
-                if (world.CanPlace(d, out var no)) n++; else why = $"{z:0.00}: {no}";
-            }
-            TestContext.Out.WriteLine($"{n} yer, {why}");
-            Assert.Greater(n, 0, why);
+            Assert.IsTrue(RaceBookPack.FindWall(world, d));
+            Assert.AreEqual(90, d.rot);
         }
 
         [Test] public void The_room_only_takes_space_the_others_leave()

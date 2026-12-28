@@ -547,7 +547,12 @@ namespace Casino.Tycoon
             });
             m.Button("Add the race book", () =>
             {
-                if (OpenFree(RoomKind.RaceBook) && G.Find<ItemShop>()?.Gift(Catalog.Get(RaceBookPack.Id)) == true) return;
+                if (OpenFree(RoomKind.RaceBook))
+                {
+                    var d = Catalog.Get(RaceBookPack.Id).NewData();
+                    if (RaceBookPack.FindWall(World.I, d) || ItemShop.FindSpot(World.I, d)) World.I.Add(d);
+                    return;
+                }
                 Hud.I.Toast(Has(RoomKind.RaceBook) ? "Already yours" : G.Phase != Phase.Day ? "Only by day" : Tier < 3 ? "Opens at venue 3" : RoomOrder.NoSpace);
             });
             m.Button("Add the boss's office", () => { if (!OpenOffice()) Hud.I.Toast(Has(RoomKind.Office) ? "Already yours" : G.Phase != Phase.Day ? "Only by day" : Tier < RoomDefs.Of(RoomKind.Office).venue ? "Opens at venue 2" : RoomOrder.NoSpace); });
