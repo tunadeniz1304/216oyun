@@ -82,11 +82,13 @@ namespace Casino.Tycoon
         }
 
         /// Müşterinin hissettiği pay: keyif, güven ve masa seçimi buna bakar, kasanın kazancı değişmez. En yumuşak kuralda gerçek payın aynısı.
+        /// Tek kurallı oyunda o kural en sert kuraldır: sertlik bedelinin tamamı eklenir (#965).
         public static float Felt(string type, float edge)
         {
             var g = Of(type); if (g == null || g.strict <= 0) return edge;
             float low = float.MaxValue, high = 0; foreach (var r in g.rules) { low = Math.Min(low, r.edge); high = Math.Max(high, r.edge); }
-            return edge + g.strict * Math.Clamp((edge - low) / (high - low), 0, 1);
+            float span = high - low;
+            return edge + g.strict * (span <= 1e-5f ? 1 : Math.Clamp((edge - low) / span, 0, 1));
         }
 
         /// Büyük kazanç: bahsin en az dört katı, blackjack'te 21'in özel ödemesi (#694).
