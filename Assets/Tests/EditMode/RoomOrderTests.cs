@@ -101,15 +101,15 @@ namespace Casino.Tests
 
         [Test] public void The_coffee_house_always_faces_the_street()
         {
-            Open(1); Buy(RoomKind.Bar, 3); Buy(RoomKind.Toilet, 2); Assert.AreEqual("Bar Toilet", Order);
+            Open(1); Buy(RoomKind.Bar, 3); Buy(RoomKind.Toilet, 2); Assert.AreEqual("Toilet Bar", Order, "önce arka, sonra sağ kenar");
             Assert.AreEqual(-4.5f, Rooms.Preview(RoomKind.Front, 2.8f).Value.xMin, .001f);
-            Buy(RoomKind.Front, 2.8f); Assert.AreEqual("Front Bar Toilet", Order); Sound("kahvehane");
-            Assert.AreEqual("", Shop.WhyNotSwap(RoomKind.Front, 1)); Assert.AreEqual("", Shop.WhyNotSwap(RoomKind.Bar, -1)); Assert.IsTrue(Shop.Swap(RoomKind.Bar, 1)); Assert.AreEqual("Front Toilet Bar", Order); Sound("yer değişti");
+            Buy(RoomKind.Front, 2.8f); Assert.AreEqual("Front Toilet Bar", Order);
+            Assert.AreEqual("", Shop.WhyNotSwap(RoomKind.Front, 1)); Assert.AreEqual("", Shop.WhyNotSwap(RoomKind.Toilet, -1)); Assert.IsTrue(Shop.Swap(RoomKind.Bar, -1)); Assert.AreEqual("Front Bar Toilet", Order);
         }
         [Test] public void Nothing_hangs_where_the_shop_window_opens()
         {
-            Open(1); Buy(RoomKind.Bar, 3); var clock = Put("clock", 0, 0); (clock.host, clock.u) = (-4, -6);
-            Assert.AreEqual(RoomOrder.OnTheWall, Shop.WhyNot(Def(RoomKind.Front), 2.8f)); Hall.items.Remove(clock); Assert.IsNull(Shop.WhyNot(Def(RoomKind.Front), 2.8f));
+            Open(1); Buy(RoomKind.Bar, 3); var clock = Put("clock", 0, 0); (clock.host, clock.u) = (-3, 3);
+            Assert.AreEqual(RoomEdges.Hung, Shop.WhyNot(Def(RoomKind.Front), 2.8f)); Hall.items.Remove(clock); Assert.IsNull(Shop.WhyNot(Def(RoomKind.Front), 2.8f));
         }
 
         // ---------- komşusuyla yer değiştirme ----------

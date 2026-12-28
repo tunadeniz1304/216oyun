@@ -55,7 +55,7 @@ namespace Casino
         public static Vector2 Spot(LayoutData l, ItemData d)
         {
             if (!Catalog.Get(d.type).wall) return new Vector2(d.x, d.z);
-            if (d.host > 0) return l.items.Find(i => i.id == d.host) is { } wall ? new Vector2(wall.x, wall.z) : default;
+            if (d.host > 0) return l.items.Find(i => i.id == d.host) is { } host ? new Vector2(host.x, host.z) : default;
             const float off = .2f;
             int wall = -d.host - 1;
             float at = Far(l, wall) + Off(l, wall, d.u) - off;

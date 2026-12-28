@@ -73,7 +73,7 @@ namespace Casino.Tests
             Assert.IsFalse(Rooms.Has(RoomKind.Bar)); Assert.IsNull(Rooms.Area(RoomKind.Bar));
             rooms.Buy(Def(RoomKind.Bar));
             Assert.IsTrue(Rooms.Has(RoomKind.Bar)); Assert.IsFalse(Rooms.Has(RoomKind.Toilet));
-            var bar = Rooms.Area(RoomKind.Bar).Value; Assert.AreEqual(3.6f, bar.width, .001f); Assert.AreEqual(4, bar.height, .001f); Assert.AreEqual(4.5f, bar.xMax, .001f); Assert.AreEqual(-4.2f, bar.yMax, .001f);
+            var bar = Rooms.Area(RoomKind.Bar).Value; Assert.AreEqual(4, bar.width, .001f); Assert.AreEqual(3.6f, bar.height, .001f); Assert.AreEqual(4.7f, bar.xMin, .001f, "sağ kenarda"); Assert.AreEqual(-4, bar.yMin, .001f);
             Assert.AreEqual(RoomKind.Bar, Rooms.At(bar.center)); Assert.AreEqual(RoomKind.Hall, Rooms.At(Vector2.zero)); Assert.IsNull(Rooms.At(new Vector2(0, -6)), "kapalı yer");
             CollectionAssert.AreEqual(new[] { RoomKind.Bar }, Rooms.Owned.Select(r => r.kind));
         }
