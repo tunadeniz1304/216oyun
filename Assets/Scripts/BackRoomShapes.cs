@@ -150,12 +150,12 @@ namespace Casino
                 SeatAt(s, V(sx, 0, zc - .47f), 0, s.FabricOf(), s.d.variant == 1, SeatKind.Table);
                 Bets(s, i, V(sx - .04f, y, zc - .195f), V(sx + .04f, y, zc - .195f));
             }
-            // kazanan dilimi çevreleyen ışık (FortuneWheel yakar): üstte 12 hizasındaki 22.5 derecelik dilim
+            // kazanan dilimi çevreleyen yeşil ışık, slotun kazanç çizgisi gibi (FortuneWheel yakar): üstte 12 hizasındaki 22.5 derecelik dilim
             var g = s.Part(Tycoon.FortuneWheel.SliceGlow, V(0, cy, zw - .03f)); g.S = Sub.Glow; const float gz = -.027f;
             Vector3 Rim(float a, float r) => V(Sin(a) * r, Cos(a) * r, gz);
-            foreach (int e in new[] { -1, 1 }) { float a = e * 11.25f * Deg2Rad; g.Rod(Rim(a, R * .44f), Rim(a, R * .98f), .014f, Pal.GlowWarm, 6); }
-            var outer = new Vector3[6]; for (int i = 0; i <= 5; i++) outer[i] = Rim(Lerp(-11.25f, 11.25f, i / 5f) * Deg2Rad, R * .98f); g.Tube(outer, .018f, Pal.GlowWarm, 8, false);
-            var inner = new Vector3[6]; for (int i = 0; i <= 5; i++) inner[i] = Rim(Lerp(-11.25f, 11.25f, i / 5f) * Deg2Rad, R * .44f); g.Tube(inner, .012f, Pal.GlowWarm, 8, false);
+            foreach (int e in new[] { -1, 1 }) { float a = e * 11.25f * Deg2Rad; g.Rod(Rim(a, R * .44f), Rim(a, R * .98f), .02f, Pal.GlowGreen, 6); }
+            var outer = new Vector3[6]; for (int i = 0; i <= 5; i++) outer[i] = Rim(Lerp(-11.25f, 11.25f, i / 5f) * Deg2Rad, R * .98f); g.Tube(outer, .022f, Pal.GlowGreen, 8, false);
+            var inner = new Vector3[6]; for (int i = 0; i <= 5; i++) inner[i] = Rim(Lerp(-11.25f, 11.25f, i / 5f) * Deg2Rad, R * .44f); g.Tube(inner, .018f, Pal.GlowGreen, 8, false);
             g.Ellipsoid(V(0, R + .01f, -.045f), Vector3.one * .032f, Pal.GlowWarm, 10, 8);
             Mark(s, Tycoon.FortuneWheel.BoxGlow, Tycoon.FortuneWheel.Box(s.o.layout, 0), y + .006f);
             s.Seat(V(L / 2 - .2f, 0, -.08f), 180, 0, SeatKind.Dealer); s.Light(V(0, 1.9f, -.35f), Pal.GlowWarm, 2.6f, 1.2f); s.Foot(L, 2.02f, 0, -.35f); s.o.height = 2.05f;

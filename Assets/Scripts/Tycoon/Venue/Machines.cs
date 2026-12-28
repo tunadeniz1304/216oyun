@@ -431,7 +431,15 @@ namespace Casino.Tycoon
             });
             m.Button("Screens: win", () => PlayAll(true));
             m.Button("Screens: lose", () => PlayAll(false));
+            m.Row("Slot win lights", () => "", ("small", () => SlotWin(3)), ("big", () => SlotWin(9)));
             m.Button("Slots: first two match", () => PlayAll(false, true));
+        }
+        /// Her slot sırasının ortasındaki makine kazanır: koşan ampuller (#1001).
+        internal static void SlotWin(float pays)
+        {
+            if (!World.I) return;
+            foreach (var item in World.I.items.Values)
+                if (item && item.data.type == "slot" && item.Screens.Count > 0) item.Screens[item.Screens.Count / 2].Play(MachineGames.Reels(pays, new Random()));
         }
         void Place(string key)
         {
