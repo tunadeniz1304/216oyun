@@ -37,7 +37,7 @@ namespace Casino.Tests
 
         [Test] public void Every_effect_is_on_the_button_and_true(
             [Values(2, 3)] int tier,
-            [Values("8.1 cut", "8.1 advertise", "8.1 sabotage", "8.2 notice", "8.2 rumour", "8.2 ignore", "8.3 counter", "8.3 let", "8.3 threaten", "8.6 open", "8.6 quiet")] string pick)
+            [Values("8.1 cut", "8.1 advertise", "8.1 sabotage", "8.2 notice", "8.2 rumour", "8.2 ignore", "8.3 counter", "8.3 let", "8.3 threaten", "8.6 open", "8.6 quiet", "8.8 wage", "8.8 leave")] string pick)
         {
             string id = pick.Split(' ')[0], key = pick.Split(' ')[1];
             Show(tier, id);
