@@ -140,7 +140,7 @@ namespace Casino.EditorTools
             Click(Pin("Nightclub"));
             yield return Quiet;
             PlayGallery.Shot("goals_8_map_title");
-            Check(Texts(Root.Q(className: "map-card")).Contains("Club Boss"), "haritada unvan yok");
+            Check(!Texts(Root.Q(className: "map-card")).Contains("Club Boss"), "unvan haritada artık yazmaz (#895)");
             Click(Root.Q(className: "map-back"));
             yield return 6;
 
