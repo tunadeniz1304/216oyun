@@ -451,7 +451,7 @@ Berke'nin notu: simge göstergelerin yanında, alttan panel yok. Son üç madde 
 Berke altısına da evet dedi ve işlerin beklememesini istedi. Tuna ile Ahmet daha cevap vermedi; itirazı olan #948'e yazar, o madde yeniden konuşulur ve gerekirse geri alınır. İşi main'e girene kadar bugünkü kural geçerlidir.
 - **Oda yeri:** odalar yalnız ön kenarda değil, üç kenarda durabilir. Önce yalnız 1. mekânda denenir (#986). #684'teki ön kenar kuralı öteki mekânlarda sürer.
 - **Karton kutu:** kutudaki eşya taşınırken yeni mekâna gelir (#985). Salondaki eşya için eski kural sürer.
-- **Yeni odalar:** güvenlik odası, sayım odası, mutfak, teras, yükleme kapısı, bahis salonu. Slot salonu satıştan kalkar, makineler her yere konabilir (#960).
+- **Yeni odalar:** güvenlik odası, sayım odası, mutfak, teras, yükleme kapısı, bahis salonu. Slot salonu satıştan kalkar, makineler her yere konabilir (#960). Eski kayıttaki slot salonu sıradan oda gibi kalır; istenirse ödenenin yarısına satılır, içindekiler karton kutuya girer.
 - **Yeni oyunlar:** Baccarat, Craps, Sic Bo, Three card poker, High card, Under and over 7, Tombala, Coin pusher, Bingo, Electronic roulette, Race book.
 - **Kamera:** 1. mekânda satılmaz. 2. ve 3. mekânda önce güvenlik odası, televizyon ve görevli ister (#993).
 - **Eski kayıtlar:** oda düzeni değişince yeni düzene geçer, sığmayan eşya kutuya düşer.
