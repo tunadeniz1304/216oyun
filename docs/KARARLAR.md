@@ -482,6 +482,13 @@ Fiyat işte yazılıydı, kalan sayılar öneridir.
 - Ekranı yoktur, camın ardında gerçek jetonlar durur. Elektrikle çalışır, makine sayılır.
 - Kazanan bahsinin 1, 3 ya da 8 katını alır.
 
+## Önce boş yer, sonra oda (#991)
+Kararı #948'in cevapları verdi. Aşağıdaki ayrıntılar öneridir.
+- Gündüz, oda açılabilecek boş yer zeminde soluk bir çerçeve ve artıyla durur. İlk gecenin anlatımı sürerken ve gece görünmez.
+- Basınca yalnız oraya sığan odalar çıkar, oda da tam oraya açılır. Öteki odalar kaymaz. Rooms penceresi eskisi gibi çalışır, gerekirse odaları kaydırır.
+- Kartta resim, ilk cümle, fiyat ve kira vardır. Yıldız, komşuluk ve plan Rooms penceresindedir.
+- Dış yüz (kulübün ve kumarhanenin ön cephesi) bir yer tutmadığı için yalnız Rooms penceresinden alınır.
+
 ## Bingo salonu (#984)
 Fiyat işte yazılıydı, kalan sayılar öneridir.
 - Tek eşyadır: sahnedeki sunucu, tahta, kafes ve dört masa birlikte gelir. Yirmi kişi oynar.

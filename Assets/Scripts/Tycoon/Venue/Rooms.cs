@@ -146,12 +146,12 @@ namespace Casino.Tycoon
         public bool Asked(RoomDef r, float width) => asked is { } a && a.room == r.kind && Mathf.Abs(a.width - width) < .01f;
         public void Forget() { asked = null; askedWider = false; askedParcel = null; askedStep = null; askedSale = null; }
         /// true: alındı. false: soruldu (Asked) ya da alınamıyor (WhyNot). Öteki boya basınca soru ona geçer.
-        public bool Press(RoomDef r, float width = 0)
+        public bool Press(RoomDef r, float width = 0, RoomPlace here = null)
         {
             bool sure = Asked(r, width);
             Forget();
-            if (WhyNot(r, width) != null) return false;
-            if (sure) return Buy(r, width);
+            if (WhyNot(r, width, here) != null) return false;
+            if (sure) return Buy(r, width, here);
             asked = (r.kind, width);
             return false;
         }
@@ -186,22 +186,24 @@ namespace Casino.Tycoon
         }
 
         /// Odanın açılacağı yer ve kayacak odalar. width 0: tablodaki ölçü, boşsa tablodaki yeri. Yer yoksa null.
-        static (RoomOrder.Spot spot, float width)? Find(RoomKind kind, float width)
+        static (RoomOrder.Spot spot, float width)? Find(RoomKind kind, float width, RoomPlace here = null)
         {
             if (Hall == null || Lot(kind) is not { } lot) return null;
             float w = width > 0 ? width : lot.width;
+            if (here != null) return w <= here.width + .01f ? (new RoomOrder.Spot { left = here.left }, w) : null;
             return RoomOrder.Find(Hall, kind.ToString(), w, width > 0 ? null : lot.xMin) is { } spot ? (spot, w) : null;
         }
         /// Odaya yer var mı? Kapısının önüne bakılmaz.
         static bool HasPlace(RoomKind kind, float width) => Spread ? Lot(kind) != null && RoomEdges.First(Hall, kind.ToString(), LotWidth(kind, width)) != null : Find(kind, width) != null;
         /// 1. mekânda yeni odanın yeri: uygun ilk yer, hiçbiri uymuyorsa kenarın başı.
-        static RoomZone Plot(RoomKind kind, float width) => RoomEdges.Find(Hall, kind.ToString(), LotWidth(kind, width), out _) ?? RoomEdges.First(Hall, kind.ToString(), LotWidth(kind, width));
+        static RoomZone Plot(RoomKind kind, float width, RoomPlace here = null) => RoomEdges.Find(Hall, kind.ToString(), LotWidth(kind, width), out _, here?.edge) ?? RoomEdges.First(Hall, kind.ToString(), LotWidth(kind, width), false, here?.edge);
         /// Alınırsa nerede duracak? Planda gösterilir. Yer yoksa null.
         public static Rect? Preview(RoomKind kind, float width) => Spread ? Lot(kind) != null && Plot(kind, width) is { } z ? HallPlan.Of(z) : null : Find(kind, width) is { } f ? Area(f.spot.left, f.width) : null;
         static Rect Area(float left, float width) => new(left, HallPlan.Hall(Hall).yMin - HallPlan.Wall - HallPlan.DepthOf(Hall), width, HallPlan.DepthOf(Hall));
 
         /// Oda neden alınamıyor? Alınabiliyorsa null. width: oyuncunun seçtiği boy (Sizes); 0: tablodaki ölçü (F1 menüsü, testler).
-        public string WhyNot(RoomDef r, float width = 0)
+        /// here: oyuncunun salonda bastığı boş yer (#991); verilmezse uygun ilk yer.
+        public string WhyNot(RoomDef r, float width = 0, RoomPlace here = null)
         {
             if (Has(r.kind)) return "Already yours";
             if (r.retired) return "Not for sale";
@@ -213,8 +215,8 @@ namespace Casino.Tycoon
             int price = PriceOf(r, width);
             if (G.Cash < price) return $"{Lang.Money(price - G.Cash)} short";
             if (r.outside) return null;
-            if (Spread) return RoomEdges.Find(Hall, r.kind.ToString(), LotWidth(r.kind, width), out string stop) != null ? null : stop;
-            if (Find(r.kind, width) is not { } place) return RoomOrder.NoSpace;
+            if (Spread) return RoomEdges.Find(Hall, r.kind.ToString(), LotWidth(r.kind, width), out string stop, here?.edge) != null ? null : stop;
+            if (Find(r.kind, width, here) is not { } place) return RoomOrder.NoSpace;
             // ön duvar ilk odayla birlikte kalkar, üstündekiler havada kalmasın
             if (Hall.rooms.Count == 0 && Hall.items.Exists(i => i.host == FrontWall)) return "Take down what hangs where the rooms open";
             return RoomOrder.WhyNot(Hall, place.spot.moves, out _, (r.kind.ToString(), place.spot.left, place.width));
@@ -233,13 +235,13 @@ namespace Casino.Tycoon
         }
 
         /// Parasını öder ve odayı açar. Alınamıyorsa hiçbir şey değişmez.
-        public bool Buy(RoomDef r, float width = 0)
+        public bool Buy(RoomDef r, float width = 0, RoomPlace here = null)
         {
-            if (WhyNot(r, width) != null) return false;
+            if (WhyNot(r, width, here) != null) return false;
             int price = PriceOf(r, width);
             Data.Add(r.kind.ToString(), price);
             G.Add(Stat.Cash, -price, r.name);
-            Open(r, width);
+            Open(r, width, null, here);
             return true;
         }
 
@@ -355,7 +357,7 @@ namespace Casino.Tycoon
         }
 
         /// width 0: tablodaki ölçü. at: denemede odanın yeri; verilmezse bulunan ilk yer, gerekirse ötekiler kayar.
-        void Open(RoomDef r, float width = 0, Rect? at = null)
+        void Open(RoomDef r, float width = 0, Rect? at = null, RoomPlace here = null)
         {
             if (BuildController.I) BuildController.I.Cancel();
             Action<LayoutData> add;
@@ -363,7 +365,7 @@ namespace Casino.Tycoon
             if (r.outside) add = d => d.works.Add(nameof(RoomKind.Front));
             else if (Spread)
             {
-                var zone = Plot(r.kind, width);
+                var zone = Plot(r.kind, width, here);
                 bool clear = true;
                 add = d =>
                 {
@@ -374,7 +376,7 @@ namespace Casino.Tycoon
             }
             else
             {
-                if (at == null && Find(r.kind, width) is { } place)
+                if (at == null && Find(r.kind, width, here) is { } place)
                 {
                     Shift(place.spot.moves);
                     at = Area(place.spot.left, place.width);
