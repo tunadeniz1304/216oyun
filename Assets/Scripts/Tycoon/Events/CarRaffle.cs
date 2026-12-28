@@ -29,7 +29,10 @@ namespace Casino.Tycoon
         public static Row Of(string key) => Array.Find(All, r => r.key == key);
         /// Kart kasada bu kadar varken gelir: üç araba da alınabilsin, salon da gelen kalabalığı kazanca çevirecek kadar kurulmuş olsun.
         public const int Ready = 16000;
-        public static string Say(float times) => $"+{Mathf.RoundToInt((times - 1) * 100)}% guests for {Nights} nights";
+        public static string Say(float times) => $"+{Mathf.RoundToInt((times - 1) * 100)}% guests for {Nights} nights. {Thieves}";
+        public const string Thieves = "Draws thieves";
+        /// Araba salondayken soygun şansına eklenen pay (#994, öneri). Güvenlik odasında ekranların başında biri varsa yarısı.
+        public const float Robbery = .5f;
         /// Son gecenin kaçıncı saniyesinde numara okunur (Tuning.NightLength içinde).
         public const float DrawAt = 58;
     }
@@ -92,7 +95,10 @@ namespace Casino.Tycoon
         public override void Mods(ModSheet m)
         {
             if (Crowd > 1) m.Times(Mod.Demand, Crowd, Why);
+            if (OnShow) m.Times(Press.RobberyTimes, 1 + RaffleNumbers.Robbery * (Guarded ? .5f : 1), Why);
         }
+        /// Güvenlik odası çalışıyor mu: oda var, masasında bir fedai oturuyor.
+        bool Guarded => Rooms.Has(RoomKind.Security) && SecurityRoom.Manned(G);
         /// Çekilişin müşteri çarpanı, araba salonda değilse 1. Ayakta bakana yer gerekmediği için salonun tavanı da bu kadar yükselir (NightShift.Plan).
         internal float Crowd => off || !OnShow ? 1 : Data.hit ? Row.good : Row.poor;
 
