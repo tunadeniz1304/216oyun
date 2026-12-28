@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Casino.Tycoon;
 using UnityEngine;
 
@@ -27,7 +29,9 @@ namespace Casino
         /// Oyuncu odanın ölçüsünü değiştirebilir mi?
         public static bool CanResizeRoom => !HouseEdge && !Story.Rise;
         /// Salon panelindeki zemin ve duvar renkleri. Kulübünkiler 2., kumarhaneninkiler 3. mekânla gelir; eski modlar yalnız kendi renklerini görür.
-        public static string[] FloorChoices => Looks >= 3 ? Mats.FloorNames : Looks == 2 ? Mats.FloorNames[..11] : Mats.FloorNames[..8];
+        public static string[] FloorChoices => FloorIds.Select(i => Mats.FloorNames[i]).ToArray();
+        /// Bu mekânda satılan zeminlerin Mats.FloorNames sırası. Kumarhane halısı (11) yalnız 3. mekânda, desenli halılar (12 ve sonrası) 2. ve 3. mekânda.
+        public static IEnumerable<int> FloorIds => Enumerable.Range(0, Mats.FloorNames.Length).Where(i => i < 8 || Looks >= 3 || Looks == 2 && i != 11);
         public static Pal[] WallChoices => Looks >= 3 ? Palette.RoomWalls : Looks == 2 ? Palette.RoomWalls[..11] : Palette.Walls;
         static int Looks => HouseEdge ? G.Venue?.tier ?? 0 : 0;
 

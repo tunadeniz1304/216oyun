@@ -275,7 +275,7 @@ namespace Casino
             yawLag = Mathf.Lerp(yawLag, 0, 1 - Mathf.Exp(-16 * Time.deltaTime));
             var (sc, lift) = SettlePose(pop, popWeight);
             // Duvar kesme (Lower walls) açıkken sütunlar da alçalır (#733).
-            float cut = GameMode.HouseEdge && data.type == "column" && World.I && World.I.WallsDown ? .24f : 1f;
+            float cut = GameMode.HouseEdge && data.type is "column" or "mirrorcolumn" && World.I && World.I.WallsDown ? .24f : 1f;
             visual.localScale = new Vector3(sc.x, sc.y * cut, sc.z);
             float sx = ShakeOffset(shake, Tycoon.Settings.FewerFlashes);
             visual.localPosition = (def.wall ? new Vector3(0, 0, -lift) : new Vector3(0, lift, 0)) + new Vector3(sx, 0, 0);

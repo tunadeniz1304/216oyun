@@ -317,7 +317,30 @@
 .sell-ask { margin-left: 6px; font-size: 18px; color: var(--ivory); white-space: nowrap; }
 /* Look bölümü (#904): renk ve biçim seçimleri kapalı başlar */
 .he-look { margin-top: 12px; }
-.look-head { flex-direction: row; align-items: center; justify-content: space-between; background-color: #FAFBFC; border-width: 2px; border-color: #D8DFE6; border-radius: 8px; padding: 7px 10px; color: #5B6B7B; }
-.look-head:hover { background-color: #FFFFFF; border-color: #B7C3CF; }
-.look-title { font-size: 18px; color: #5B6B7B; margin: 0; padding: 0; }
+.look-head { flex-direction: row; align-items: center; justify-content: space-between; background-color: var(--sheet-card); border-width: 2px; border-color: var(--sheet-line); border-radius: 8px; padding: 7px 10px; color: var(--sheet-text); }
+.look-head:hover { background-color: #FFFFFF; border-color: var(--sheet-edge); }
+.look-title { font-size: 18px; color: var(--sheet-text); margin: 0; padding: 0; }
 .look-body { margin-top: 6px; }
+/* kartın içindeki seçimler (#907): seçili olan çuha, ötekiler krem. Bu katmana Core.uss gelmez */
+.side.he-item .side-scroll .btn { background-color: var(--sheet-card); border-color: var(--sheet-line); border-bottom-color: var(--sheet-edge); color: var(--ink); }
+.side.he-item .side-scroll .btn:hover { background-color: #FFFFFF; border-color: var(--sheet-edge); }
+.side.he-item .side-scroll .btn.on, .side.he-item .side-scroll .btn.on:hover { background-color: var(--baize); border-color: var(--baize); border-bottom-color: var(--baize-deep); color: var(--ivory); }
+.side.he-item .opt { background-color: var(--sheet-card); border-color: var(--sheet-line); color: var(--ink); }
+.side.he-item .opt:hover { border-color: var(--sheet-edge); }
+.side.he-item .opt.on { background-color: var(--baize); border-color: var(--baize-deep); color: var(--ivory); }
+.side.he-item .sw { border-color: var(--sheet-line); }
+.side.he-item .sw:hover { border-color: var(--sheet-edge); }
+.side.he-item .sw.on { border-color: var(--baize); }
+.side.he-item .bar-line { background-color: var(--sheet-line); }
+.side.he-item .group { color: var(--sheet-text); }
+
+/* House Edge yardımı (#907): öteki pencereler gibi çuha başlık, fildişi zemin */
+.help.wide { background-color: var(--ivory); border-color: var(--edge); }
+.help.wide > .side-head { margin: -22px -26px 10px -26px; padding: 8px 16px 8px 26px; flex-shrink: 0; background-color: var(--baize); border-bottom-width: 2px; border-color: var(--edge); border-top-left-radius: 12px; border-top-right-radius: 12px; }
+.help.wide > .side-head > .side-title { -unity-font-definition: resource("UI/Bitter-Bold"); color: var(--ivory); }
+.help.wide > .side-head > .x { color: var(--ivory); }
+.help.wide > .side-head > .x:hover { background-color: var(--baize-light); }
+.he-large .help.wide > .side-head { margin: -12px -24px 2px -24px; padding: 2px 16px 2px 24px; }
+.help.wide .group { -unity-font-definition: resource("UI/Bitter-Bold"); font-size: 20px; color: var(--ink); }
+.help.wide .help-key { color: var(--baize); }
+.help.wide .help-text { color: var(--sheet-text); }
