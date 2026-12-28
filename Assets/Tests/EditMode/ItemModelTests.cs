@@ -12,7 +12,7 @@ namespace Casino.Tests
             "sunburstclock", "retromic", "traveltrunk", "glassscreen", "speakers", "vinylwall", "synth", "mirrorwall", "banquette",
             "glassblocks", "ceilingfan", "crttv", "gumball", "sodafridge", "roulette", "roulettewheel", "blackjack", "poker",
             "hilo", "baccarat", "g_threecard", "craps", "autoroulette", "foosball", "airhockey", "arcade", "pinball", "cocktailarcade", "queuebench", "borne",
-            "bellbutton", "moneycounter", "dummystock", "rotaryphone", "highcard", "tombala", "tombalacage", "coinpusher", "coinpushershelf",
+            "bellbutton", "moneycounter", "dummystock", "rotaryphone", "highcard", "tombala", "tombalacage", "coinpusher", "coinpushershelf", "derby", "derbyhorse",
             "umbrella", "dartboard", "birdcage", "shipwheel", "fishnet", "modelship", "boombox", "wallcal",
             "fountain", "aquarium", "goldpalm", "crystalcurtain", "telex", "bingo", "bingoglobe",
             "lasers", "smokemachine", "bubblelamp", "lavalamp", "neonpalm", "neonarrow",

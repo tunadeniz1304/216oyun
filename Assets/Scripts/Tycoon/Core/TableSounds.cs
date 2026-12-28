@@ -14,7 +14,7 @@ namespace Casino.Tycoon
             // kartlar: toplanır, dağıtılır, tek kart açılır, ortaya üç kart gelir, eller açılır
             ["gather"] = (.26f, false), ["deal"] = (.32f, false), ["flip"] = (.42f, true), ["card"] = (.46f, true), ["show"] = (.4f, false),
             // zarlar, rulet topu, çarkıfelek, fişler
-            ["rattle"] = (.36f, false), ["dice"] = (.52f, true), ["wheel"] = (.48f, true), ["hop"] = (.5f, false), ["clack"] = (.5f, true), ["chips"] = (.34f, false), ["peg"] = (.3f, false),
+            ["rattle"] = (.36f, false), ["dice"] = (.52f, true), ["wheel"] = (.48f, true), ["hop"] = (.5f, false), ["clack"] = (.5f, true), ["chips"] = (.34f, false), ["peg"] = (.3f, false), ["derbybell"] = (.42f, true),
         };
         public static IEnumerable<string> All => rules.Keys;
         public static bool Main(string sound) => rules.TryGetValue(sound, out var r) && r.main;

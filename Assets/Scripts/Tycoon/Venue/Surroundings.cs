@@ -121,6 +121,7 @@ namespace Casino.Tycoon
             life = StreetLife.Of(root, site, crest = Faded(Ground), props, glow, System.Array.ConvertAll(tall, t => t ? t.transform : null));
             FrontQueue.Of(root, r => life.Dress(r));
             weather = Rain.Of(root, site);
+            weather.Follow(site, life, StreetAdverts.Of(root, site, System.Array.ConvertAll(tall, t => t ? t.transform : null), r => life.Dress(r))); // ıslak yolda tabela, far ve afiş izleri (#928)
             foreach (var at in site.lamps)
             {
                 var l = new GameObject("Lamp").AddComponent<Light>();
@@ -222,6 +223,7 @@ namespace Casino.Tycoon
             var lit = glowColor * (Glow * Mathf.Lerp(GlowByDay, 1 + step * .06f, lamp));
             glow.SetColor(Base, lit);
             if (life) life.Light(lit, lamp);
+            if (life && life.Kiosk) life.ShowPlaza(lamp, Rain.Active, Rain.Winter);
             float lampBoost = 1 + step * .14f;
             foreach (var l in lamps) l.intensity = 4 * lamp * lampBoost;
             float doorX = HallPlan.DoorX(W.data);
@@ -269,6 +271,7 @@ namespace Casino.Tycoon
                 caps.Add(g);
             }
             Cover(root.transform.Find("Props"));
+            if (life) Cover(life.Kiosk);
             foreach (var t in tall) if (t) Cover(t.transform);
         }
         /// Şeklin yukarı bakan yüzleri, biraz yukarıda ve bembeyaz.

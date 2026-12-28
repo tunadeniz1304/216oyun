@@ -15,7 +15,7 @@ namespace Casino.Tycoon
         /// Tabelanın ampulleri bu kadar saniyede yer değiştirir. Yavaş: göz yormasın.
         const float Blink = .9f, Off = .22f;
 
-        class Ride { public Transform t; public readonly List<Transform> wheels = new(); public float s, v, wait, length, axles, radius; public int lane, lamp = -1; public bool dropped, stop, special; public EngineSound sound; public Bay bay; public float turn = -1; public bool leaving; }
+        class Ride { public Transform t; public readonly List<Transform> wheels = new(); public float s, v, wait, length, width, axles, radius; public int lane, lamp = -1; public bool dropped, stop, special; public EngineSound sound; public Bay bay; public float turn = -1; public bool leaving; }
         class Gull { public Transform t, left, right; public Vector3 at; public float r, turn, beat; }
         class Walker { public PersonBody body; public GameObject umbrella; public List<GameObject> warm; public Look look; public Random.State seed; public Vector2 a, b; public float s, speed, size; public bool carries; }
 
@@ -65,11 +65,17 @@ namespace Casino.Tycoon
             Random.state = dice;
             l.BuildLot();
             Random.state = dice;
+            if (site.plaza != null)
+            {
+                try { Random.InitState(997); l.BuildPlaza(site.plaza); }
+                finally { Random.state = dice; }
+            }
             if (!Application.isPlaying) while (l.spawned < Walkers) l.SpawnWalker();
             return l;
         }
         void OnDestroy()
         {
+            if (kioskMesh) Kill(kioskMesh);
             for (int i = spawned; i < walkers.Count; i++)
                 if (walkers[i].look.figure != null) PersonCast.Leave(walkers[i].look.figure);
             foreach (var m in new[] { bulbs[0], bulbs[1], shine, people }) if (m) Kill(m);
@@ -93,6 +99,76 @@ namespace Casino.Tycoon
             var all = r.sharedMaterials;
             for (int i = 0; i < all.Length; i++) all[i] = all[i] == Mats.Of(Sub.Glow) ? light : mat;
             r.sharedMaterials = all;
+        }
+
+        // ---------- kulüp meydanı ----------
+        internal Transform Kiosk { get; private set; }
+        Mesh kioskMesh;
+        PersonBody musician;
+        Transform guitar;
+        GameObject friends;
+        List<GameObject> winterWear;
+
+        void BuildPlaza(Site.Plaza plaza)
+        {
+            var kit = new MeshKit();
+            SurroundingShapes.Kiosk(kit);
+            Kiosk = Put("Kiosk", kit, transform, paint, glow);
+            kioskMesh = Kiosk.GetComponent<MeshFilter>().sharedMesh;
+            Kiosk.localPosition = plaza.kiosk;
+            Kiosk.gameObject.SetActive(false);
+
+            winterWear = new();
+            friends = new GameObject("Friends");
+            friends.transform.SetParent(transform, false);
+            for (int i = 0; i < plaza.friends.Length; i++)
+            {
+                var (at, yaw) = plaza.friends[i];
+                Person(friends.transform, at, yaw, i, i == 1 ? Act.Look : Act.Idle);
+            }
+            musician = Person(transform, plaza.musician, 215, plaza.friends.Length, Act.Sing);
+            musician.enabled = false; // Kolları gitarın üstüne yerleştirerek poz verir.
+            var (mesh, subs) = PersonMesh.Get("Guitar", SurroundingShapes.Guitar);
+            guitar = Mats.Spawn("Guitar", mesh, subs, musician.torso, default, false).transform;
+            Dress(guitar.GetComponent<MeshRenderer>());
+            guitar.localPosition = new Vector3(.105f, .135f, .155f + musician.ChestShift);
+            guitar.localRotation = Quaternion.Euler(0, 0, -18);
+            musician.Strum(guitar, 0);
+            musician.gameObject.SetActive(false);
+            friends.SetActive(!Rain.Active);
+
+            PersonBody Person(Transform parent, Vector3 at, float yaw, int i, Act act)
+            {
+                var body = new GameObject("Local").AddComponent<PersonBody>();
+                body.transform.SetParent(parent, false);
+                body.transform.localPosition = at;
+                body.transform.localRotation = Quaternion.Euler(0, yaw, 0);
+                body.transform.localScale = Vector3.one * World.I.data.people.height;
+                var look = Look.For(Role.Guest);
+                if (look.Elder) look.hair = Pal.Hair2;
+                look.figure = PersonCast.Pool("guest")[i];
+                body.act = act;
+                body.Init(look);
+                body.PoseAt(i);
+                foreach (var r in body.GetComponentsInChildren<Renderer>(true)) Dress(r);
+                Rain.DressWarm(body, i, Dress, winterWear);
+                return body;
+            }
+        }
+
+        internal void ShowPlaza(float night, bool rain, bool winter)
+        {
+            float size = Mathf.SmoothStep(0, 1, night);
+            bool open = size > .01f, play = open && !rain;
+            if (friends.activeSelf == rain) friends.SetActive(!rain);
+            foreach (var g in winterWear) if (g.activeSelf != winter) g.SetActive(winter);
+            if (Kiosk.gameObject.activeSelf != open) Kiosk.gameObject.SetActive(open);
+            if (musician.gameObject.activeSelf != play) musician.gameObject.SetActive(play);
+            if (!open) return;
+            if (Kiosk.localScale.x != size) Kiosk.localScale = Vector3.one * size;
+            if (!play) return;
+            musician.transform.localScale = Vector3.one * (World.I.data.people.height * size);
+            musician.Strum(guitar, clock);
         }
 
         // ---------- arabalar ----------
@@ -175,7 +251,7 @@ namespace Casino.Tycoon
         Ride NewRide(CarKind kind, Pal paintColor, int lane, float start)
         {
             var size = CarShapes.Size(kind);
-            var r = new Ride { lane = lane, s = start, length = size.length, axles = size.rear - size.front, radius = size.radius };
+            var r = new Ride { lane = lane, s = start, length = size.length, width = size.width, axles = size.rear - size.front, radius = size.radius };
             r.t = new GameObject("Car").transform;
             r.t.SetParent(transform, false);
             CarShapes.Shape(r.t, kind, paintColor, (g, wheel) => { Fade(g.GetComponent<MeshRenderer>(), paint, glow); if (wheel) r.wheels.Add(g.transform); });
@@ -251,6 +327,13 @@ namespace Casino.Tycoon
         }
         /// left metre sonra en çok end hızında olmak için şimdi en çok bu hız.
         static float Slow(float left, float end) => left <= 0 ? end : Mathf.Max(.25f, Mathf.Sqrt(end * end + 2 * Brake * left));
+
+        /// Farı yanan araçlar (#928): yoldakiler ve duraktakiler. Park yerine giren ya da oradan çıkan sayılmaz.
+        internal void Lit(List<(Transform car, float length, float width)> into)
+        {
+            foreach (var r in rides) if (r.turn < 0) into.Add((r.t, r.length, r.width));
+            foreach (var c in callers) into.Add((c.r.t, c.r.length, c.r.width));
+        }
 
         // ---------- yayalar ----------
         void AddWalker(int i)
@@ -409,6 +492,27 @@ namespace Casino.Tycoon
             if (glints && glints.gameObject.activeSelf != night > .02f) glints.gameObject.SetActive(night > .02f); // gündüz siyah çizgi olmasın
             if (people) { people.SetColor(Base, paint.GetColor(Base)); people.SetColor(Emission, paint.GetColor(Emission)); }
             shine.SetColor(Base, now * (night * 1.7f * (.55f + .3f * Mathf.Sin(clock * 2.3f) + .15f * Mathf.Sin(clock * 5.1f))));
+        }
+    }
+}
+
+namespace Casino
+{
+    public partial class PersonBody
+    {
+        // Şarkıcının salınımı sürer, sol el sapta, sağ el tellerde.
+        internal void Strum(Transform guitar, float time)
+        {
+            t = time;
+            cur = Target();
+            var hip = new Vector3(0, HipHeight + cur.y + FigureLift(cur), cur.z);
+            var turn = Quaternion.Euler(cur.hips) * Quaternion.Euler(cur.torso);
+            Vector3 Grip(Vector3 p) => hip + turn * (guitar.localPosition + guitar.localRotation * p);
+            Arm(ref cur, false, Grip(new Vector3(-.31f, 0, .025f)), .5f, -1);
+            Arm(ref cur, true, Grip(new Vector3(0, .046f * Mathf.Sin(t * 11), .068f)), 1, -.4f);
+            askL = HandShape.Fist;
+            askR = HandShape.Pinch;
+            Apply();
         }
     }
 }

@@ -12,7 +12,7 @@ namespace Casino.Tycoon
 
     /// Yağmur (#822) ve kar (#918): damlalar ve taneler (tek mesh, salonun dışında), ıslak yol, su birikintileri, karlı zemin ve kısık döngülü ses.
     /// O gecenin havası gündüzden bellidir. Yalnız görüntü ve sestir: müşteri sayısına, paraya, kayda ve oyun zarlarına karışmaz.
-    public class Rain : MonoBehaviour
+    public partial class Rain : MonoBehaviour
     {
         public const int MaxStreaks = 260, LessStreaks = MaxStreaks / 4, MaxFlakes = 620, LessFlakes = MaxFlakes / 4;
         /// En yüksek yağmur ve karlı rüzgâr sesi. Çok kısık kalır.
@@ -106,6 +106,7 @@ namespace Casino.Tycoon
         {
             if (src) { src.Stop(); src.clip = null; }
             foreach (var o in new UnityEngine.Object[] { streakMesh, wetMesh, puddleMesh, rainMat, wetMat, puddleMat, roadMat, soft, blob, clip, wind }) Kill(o);
+            DropTrails();
             streakMesh = wetMesh = puddleMesh = null; rainMat = wetMat = puddleMat = roadMat = null; clip = wind = null;
             if (Mood.I) Mood.I.cloud = 0;
         }
@@ -402,7 +403,7 @@ namespace Casino.Tycoon
                 if (rnd.NextDouble() < .45) Puddle(road + side * R(-.3f, .3f), -.149f, z + R(1, 1.8f), R(.16f, .26f), R(.3f, .6f));
             }
             for (float z = z0 + R(1, 3); z < z1; z += R(3.2f, 5.5f))
-                if (Mathf.Abs(z) > 1.8f) Puddle(site.left - R(.75f, 1.1f), -.043f, z, R(.16f, .26f), R(.35f, .7f));
+                if (z < -1.8f || z > Shopfront.End(Game.I?.Venue?.tier ?? 1)) Puddle(site.left - R(.75f, 1.1f), -.043f, z, R(.16f, .26f), R(.35f, .7f));
 
             puddleMesh = new Mesh { name = "Puddles" };
             puddleMesh.SetVertices(at); puddleMesh.SetUVs(0, uv); puddleMesh.SetTriangles(tri, 0);
@@ -597,6 +598,7 @@ namespace Casino.Tycoon
                 float shimmer = .36f + .1f * Mathf.Sin(clock * 2.7f) + .06f * Mathf.Sin(clock * 6.1f);
                 wetMat.SetColor(Base, new Color(1.4f, .86f, .36f, shimmer * shine));
             }
+            ShowTrails(shine);
             if (puddleGo.activeSelf != wet > .005f) puddleGo.SetActive(wet > .005f);
             if (wet > .005f)
             {
