@@ -11,7 +11,7 @@ namespace Casino.Tests
         static readonly string[] Names = { "samovar", "discoball", "pooltable", "decolamp", "mirrorcolumn", "pianogold", "carstand", "carcity", "carclassic", "carsport", "tulipsconce", "marbletable", "sunsetpainting",
             "sunburstclock", "retromic", "traveltrunk", "glassscreen", "speakers", "vinylwall", "synth", "mirrorwall", "banquette",
             "glassblocks", "ceilingfan", "crttv", "gumball", "sodafridge", "roulette", "roulettewheel", "blackjack", "poker",
-            "hilo", "baccarat",
+            "hilo", "baccarat", "craps",
             "bellbutton", "moneycounter", "dummystock", "rotaryphone",
             "umbrella", "dartboard", "birdcage", "shipwheel", "fishnet", "modelship", "boombox", "wallcal" };
 

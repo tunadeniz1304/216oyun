@@ -36,7 +36,7 @@
 | 23 | Arıza | Tam dayanıklılık sistemi |
 | 25 | Personel | 10 rolün hepsi. 3 adaydan seçilir: yetenek, maaş, sadakat. Sadakati düşük olan kasadan çalabilir |
 | 28 | Olaya personel gönderme | Tıkla, en yakındaki gider |
-| 29 | Müşteri tipleri | 6'sı da. Sivil polis kavga ya da sarhoş görürse ısıyı artırır |
+| 29 | Müşteri tipleri | 7'si de. "Night shift" 2. ve 3. mekânda kapanışa doğru 3-4 kişi gelir: az parayla oynar, bir içki içer, kapanışa kadar kalır, konuşma kartı yoktur (#916). Sivil polis kavga ya da sarhoş görürse ısıyı artırır |
 | 32 | Olaylar | 44 olay: dökümandan 40, ek olarak 4 rakip olayı (sonuncusu #424) |
 | 33 | Olay zamanı | Ana olaylar sabit, gerisi rastgele |
 | 34 | Eşya koyma | Yalnız gündüz |
@@ -455,3 +455,12 @@ Berke altısına da evet dedi ve işlerin beklememesini istedi. Tuna ile Ahmet d
 - **Yeni oyunlar:** Baccarat, Craps, Sic Bo, Three card poker, High card, Under and over 7, Tombala, Coin pusher, Bingo, Electronic roulette, Race book.
 - **Kamera:** 1. mekânda satılmaz. 2. ve 3. mekânda önce güvenlik odası, televizyon ve görevli ister (#993).
 - **Eski kayıtlar:** oda düzeni değişince yeni düzene geçer, sığmayan eşya kutuya düşer.
+
+## 1. mekânda odalar üç kenarda (#986)
+Kararı #948 verdi. Aşağıdaki ayrıntılar öneridir.
+- Her kenarda bir oda durur: kahvehane ön kenarda, tuvalet önce arkaya, bar önce sağa açılır. Tuvalet ile bar yer değiştirebilir.
+- Bina 1. mekânda dikdörtgen kalmaz, #684'teki kural 2. ve 3. mekânda sürer. Kenarda boş kalan yer rıhtımdır, tahtayla kapatılmaz.
+- Odanın kapısı açılacak yerde duvar süsü varsa oda satılmaz, oyuncuya önce onu indirmesi söylenir.
+- Salonu ya da odayı örten duvar, yalnız örttüğü yönden bakılırken alçalır.
+- Eski kayıtta odalar eşyasıyla birlikte yeni kenarına geçer, sığmayan eşya kutuya düşer. Oyuncu bunu dönüş özetinde okur.
+- Yeni oyunda sağ duvardaki saat ve afiş arkaya kaydı, bar kapıya yakın açılsın diye. Limandaki yol ve binalar odalara yer açmak için 4 m uzaklaştı.

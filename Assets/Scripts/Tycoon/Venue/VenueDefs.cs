@@ -85,7 +85,14 @@ namespace Casino.Tycoon
         public static VenueDef Of(int tier) => Array.Find(All, v => v.tier == tier);
 
         /// Kahvehanenin arka odası, masasız: ortadaki çay masası da yok, ilk masayı oyuncu koyar.
-        static LayoutData BackRoom() { var l = StoryHall.BackRoom(); l.items.RemoveAll(i => i.type == "round"); return l; }
+        /// Sağ duvardaki saat ve afiş arka yarıdadır: bar odası öne açılır, ikisi de yerinde kalır (#986).
+        static LayoutData BackRoom()
+        {
+            var l = StoryHall.BackRoom();
+            l.items.RemoveAll(i => i.type == "round");
+            foreach (var i in l.items) if (i.host == -2) i.u -= i.type == "clock" ? 1.6f : 4.2f;
+            return l;
+        }
 
         /// Mahalle kartta tek cümleyle anlatılır (MASTER "Mahalleler").
         public static string About(District d) => d switch
