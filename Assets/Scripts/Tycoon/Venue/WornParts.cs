@@ -12,18 +12,23 @@ namespace Casino
         public bool front;
         /// Yeni yapılmış yer (alınan odalar): boyası solmamış, duvarı akmamış.
         public bool fresh;
+        /// Bugün onarılan duvar (#962): delikler macunlanmış, daha bitmemiş.
+        public bool patched;
+        /// Bugün boyanan duvar: ilk kat duvarın yarısına bu renkte sürülmüş. Boya işi yoksa null.
+        public Pal? roller;
 
         public static HallState Of(LayoutData l)
         {
             if (!GameMode.HouseEdge) return null;
             bool Has(RenovationKind k) => l.works.Contains(k.ToString());
-            return new HallState { walls = Has(RenovationKind.Walls), floor = Has(RenovationKind.Floor), power = Has(RenovationKind.Electricity), water = Has(RenovationKind.Water), paint = Has(RenovationKind.Paint), front = l.works.Contains(nameof(RoomKind.Front)) };
+            bool Half(RenovationKind k) => Has(k) && Renovation.Half(k); // yarım iş, ertesi sabaha kadar bitmemiş sayılır
+            return new HallState { patched = Half(RenovationKind.Walls), roller = Half(RenovationKind.Paint) ? Palette.RoomWalls[l.room.wall] : null, walls = Has(RenovationKind.Walls) && !Half(RenovationKind.Walls), floor = Has(RenovationKind.Floor), power = Has(RenovationKind.Electricity), water = Has(RenovationKind.Water), paint = Has(RenovationKind.Paint) && !Half(RenovationKind.Paint), front = l.works.Contains(nameof(RoomKind.Front)) };
         }
         /// Odaların dış duvarı da binayla birlikte onarılır ve boyanır.
-        public HallState ForRooms => new() { walls = walls, floor = true, power = true, water = true, paint = paint, fresh = true };
+        public HallState ForRooms => new() { walls = walls, floor = true, power = true, water = true, paint = paint, fresh = true, patched = patched, roller = roller };
 
         /// Salonun yeniden çizilmesi gerekiyor mu, bununla anlaşılır.
-        public string Key => $"{walls}{floor}{power}{water}{paint}{front}";
+        public string Key => $"{walls}{floor}{power}{water}{paint}{front}{patched}{roller}";
     }
 
     /// Tadilat bekleyen salon ve tadilattan çıkan hâli. Her tadilatın kendi izi vardır, hangi sırayla alınırsa alınsın yalnız o iz kaybolur:
@@ -131,7 +136,7 @@ namespace Casino
             float zMax = -Shapes.WallRelief;
 
             // 1) Borudan ve tavandan sızan nem (boya tadilatı temizler)
-            if (!s.paint && !s.fresh)
+            if (!s.paint && s.roller == null && !s.fresh)
             {
                 int n = Max(2, RoundToInt(l / 1.45f));
                 for (int i = 0; i < n; i++)
@@ -157,7 +162,7 @@ namespace Casino
             }
 
             // 2) Kat kat soyulan boya (boya tadilatı temizler, duvar tadilatı da lambri yapar)
-            if (!s.paint && !s.walls && !s.fresh)
+            if (!s.paint && s.roller == null && !s.walls && !s.patched && !s.fresh)
             {
                 float py0 = .12f, py1 = rail - .04f;
                 int big = Max(1, RoundToInt(l / 3.4f));
@@ -180,8 +185,9 @@ namespace Casino
                 }
             }
 
+            Mended(k, seed, x0, x1, rail, s);
             // Duvarcılık tadilatı çatlakları ve tuğlaları kapatır (boya onları kapatmaz).
-            if (s.walls) return;
+            if (s.walls || s.patched) return;
 
             // 3) Sıvanın altından görünen tuğla
             float ub0 = rail + .14f, ub1 = H - .15f;
@@ -238,7 +244,7 @@ namespace Casino
             var dice = new System.Random(seed * 31 + 9);
             float R(float a, float b) => a + (float)dice.NextDouble() * (b - a);
 
-            if (!s.paint && !s.fresh)
+            if (!s.paint && s.roller == null && !s.fresh)
             {
                 // tavandan inen akıntılar, rutubet lekeleri
                 for (float x = x0 + R(.2f, .7f); x < x1 - .4f; x += R(.6f, 1.3f))
@@ -248,13 +254,37 @@ namespace Casino
                 }
                 for (int i = 0, n = Max(1, RoundToInt(l / 4)); i < n; i++) Patch(k, x0 + l * (i + R(.3f, .7f)) / n, H - R(.3f, .5f), R(.3f, .5f), -.0045f, Pal.BeigeDark, dice);
             }
-            if (!s.paint && !s.walls && !s.fresh)
+            if (!s.paint && s.roller == null && !s.walls && !s.patched && !s.fresh)
                 // alt yarıda soyulan boya
                 for (int i = 0, n = Max(1, RoundToInt(l / 1.3f)); i < n; i++) Patch(k, x0 + l * (i + R(.2f, .8f)) / n, R(.35f, rail - .3f), R(.12f, .2f), -.013f, i % 3 == 0 ? Pal.Plaster : Pal.PlasterDark, dice);
-            if (s.walls) return;
+            Mended(k, seed, x0, x1, rail, s);
+            if (s.walls || s.patched) return;
             RoomView.Bricks(k, seed, x0, x1, rail);
             if (s.fresh) return;
             for (int i = 0, n = Max(1, RoundToInt(l / 2)); i < n; i++) Crack(k, x0 + l * (i + R(.2f, .8f)) / n, x0, x1, rail, dice);
+        }
+
+        /// Yarım iş (#962): duvarın bir yarısında rulonun ilk katı, kapatılmış deliklerin üstünde macun.
+        static void Mended(MeshKit k, int seed, float x0, float x1, float rail, HallState s)
+        {
+            float l = x1 - x0; if (l < .3f) return;
+            var dice = new System.Random(seed * 47 + 3);
+            float R(float a, float b) => a + (float)dice.NextDouble() * (b - a);
+            if (s.roller is { } colour)
+                for (float x = x0; x < x0 + l * .5f; x += .24f)
+                {
+                    float w = Min(.25f, x1 - x), low = rail + R(.06f, .3f), top = H - R(.12f, .3f);
+                    k.Box(V(x + w / 2, (low + top) / 2, -.0055f), V(w, top - low, .003f), colour, .001f);
+                }
+            if (!s.patched) return;
+            int n = Max(2, RoundToInt(l / .95f));
+            for (int i = 0; i < n; i++)
+            {
+                float x = x0 + l * (i + R(.25f, .75f)) / n, y = R(rail + .3f, H - .4f), r = Min(R(.13f, .26f), (l - .1f) / 3.2f);
+                x = Clamp(x, x0 + r * 1.6f, x1 - r * 1.6f);
+                Patch(k, x, y, r, -.0075f, Pal.Beige, dice);
+                Patch(k, x + r * .1f, y + r * .08f, r * .62f, -.0095f, Pal.Cream, dice);
+            }
         }
 
         /// Tavandan aşağı zikzak inen çatlak.
