@@ -80,6 +80,8 @@ namespace Casino.Tycoon
         public const float WalkTime = 6.5f, StayMin = 26, StayMax = 46, Patience = 18;
 
         // ---------- keyif ----------
+        /// Keyfi bunun altındaki müşteri homurdanır, kalkarken içini çeker (#926). Yalnız ses ve harekettir.
+        public const float MoodUnhappy = 30;
         public const float MoodStart = 68, MoodLeave = 25, MoodNoSeat = 30, MoodNotPaid = 5;
         public const float KindPerPoint = 1.5f, KindMost = 8, ComfortPerPoint = .25f;
         /// Müşterinin keyfini artırmaya devam eden en çok Comfort. Mekânla büyür (#740): koltuk kumarhanede de işe yarasın.
