@@ -394,11 +394,14 @@ namespace Casino.Tycoon
             Leave();
         }
 
+        /// Çalınan paranın defterdeki adı.
+        public const string Taken = "Robbery";
+
         /// Olayın sonucu şans olduğu için yazı da ona göre değişir; gece bitince ortak yazı geri gelir.
         void Rob(bool tried)
         {
             int loss = Loss;
-            G.Add(Stat.Cash, -loss, "Robbery");
+            G.Add(Stat.Cash, -loss, Taken);
             string why = !tried ? "Nobody stopped him in time."
                 : (G.Find<Staff>()?.Count(Role.Guard) ?? 0) == 0 ? $"No bouncer ({OddsText(G)} chance)."
                 : $"He broke free ({OddsText(G)} chance).";

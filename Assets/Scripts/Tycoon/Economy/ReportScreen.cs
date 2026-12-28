@@ -256,7 +256,7 @@ namespace Casino.Tycoon
             events.Changed += Look;
         }
 
-        void Speak() { if (G.Phase == Phase.Report && G.Report is { } r) Words(r); }
+        void Speak() { if (G.Phase == Phase.Report && G.Report is { } r) { Words(r); CountHint(r); } }
 
         void Look()
         {
@@ -334,6 +334,21 @@ namespace Casino.Tycoon
                 Data.line = G.Core.seed % 60 + told.n++;
             }
             return Necmi.Line(Data.topic, Data.line, PlaceOf(r)?.tier ?? 1);
+        }
+
+        public const string UnhappyDealer = "Chips go missing more often around a dealer marked May steal.",
+            BrokenItem = "A few chips may have rolled under something broken.", LostChips = "Chips get lost in a busy room. Check under the tables.",
+            NoSafe = "A steel safe keeps part of the cash out of reach.", MoreSecurity = "Better security keeps more of the cash in.";
+
+        /// Kapanış sayımının altındaki tek cümle (#909): kimseyi suçlamaz, bakılacak yeri söyler. Büyük olan eksiğe göre bir kere seçilir, sonra değişmez.
+        public string CountHint(NightReport r)
+        {
+            if (r.CountLine == null || !string.IsNullOrEmpty(r.countHint)) return r.countHint;
+            var hall = PlaceOf(r)?.hall;
+            bool Has(System.Predicate<ItemData> which) => hall != null && hall.items.Exists(which);
+            return r.countHint = r.CashShort > r.TablesShort ? Has(d => d.type == "safe") ? MoreSecurity : NoSafe
+                : r.DealersTook > 0 && G.Find<Staff>()?.All.Any(w => w.Role == Role.Dealer && w.loyalty <= StaffEventTuning.ThiefLoyalty) == true ? UnhappyDealer
+                : Has(Wear.IsBroken) ? BrokenItem : LostChips;
         }
 
         /// Rapor hangi mekânın gecesi? Taşınılan sabah dün gece hâlâ eskisinindir.
@@ -466,6 +481,12 @@ namespace Casino.Tycoon
             {
                 var events = Part(list, "Events", happened, top);
                 foreach (var x in s.events) Row(events, x.name, s.ShownEvent(x), most);
+            }
+            if (r.CountLine is { } count) // özet kapalıyken de görünür; temiz gecede hiç yok
+            {
+                var box = TycoonHud.Box("rp-count", list);
+                box.Add(Hud.Text(count, "rp-count-line"));
+                box.Add(Hud.Text(CountHint(r), "rp-why"));
             }
             OldPlaces(list, s, r, most, old, top);
             ByDay(list, s);
