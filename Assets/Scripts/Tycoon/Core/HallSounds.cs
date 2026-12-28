@@ -16,7 +16,7 @@ namespace Casino.Tycoon
             ["slot"] = ("slot", .45f, 1), ["videopoker"] = ("beep", .4f, 1), ["mines"] = ("mine", .42f, 1), ["rocket"] = ("rocket", .4f, 1), ["plinko"] = ("peg", .36f, 1),
         };
         /// Oyunun tanındığı ses: makinede ekranın, masada görünen elin.
-        public static string SoundOf(string game) => games.TryGetValue(game, out var s) ? s.sound : TableSounds.Of(game);
+        public static string SoundOf(string game) => games.TryGetValue(game, out var s) ? s.sound : GamePacks.Of(game)?.HandSound ?? TableSounds.Of(game);
 
         HallHum hum;
         HallMusic music;
@@ -407,6 +407,11 @@ namespace Casino.Tycoon
                     if (!ReferenceEquals(r, tr.round)) { tr.round = r; tr.t = 0; tr.stage = 0; }
                     else tr.t += dt;
                     if (quiet()) continue;
+                    if (GamePacks.Of(s.type) is { } pack)
+                    {
+                        if (tr.stage == 0) { tr.stage = 1; Emit(p, pack.HandSound, .4f, 1, true); }
+                        continue;
+                    }
                     switch (r)
                     {
                         case SlotRound:

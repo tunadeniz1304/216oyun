@@ -21,7 +21,7 @@ namespace Casino.Tycoon
             "rocket" => 10,
             "mines" => 9,
             "plinko" => MachineGames.PlinkoPays[0],
-            _ => game.wins.Max(w => w.pays)
+            _ => GamePacks.Of(game.key)?.BigPay ?? game.wins.Max(w => w.pays)
         };
     }
 
