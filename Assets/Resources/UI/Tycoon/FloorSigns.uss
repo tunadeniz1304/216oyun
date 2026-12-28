@@ -12,7 +12,7 @@
 .fs-icon-name { font-size: 18px; color: #324252; margin: 6px 0 0 0; padding: 0; -unity-text-align: middle-center; white-space: normal; }
 
 /* büyük kazanç ve kayıp: her halının üstünde okunsun diye koyu kenarlık ve koyu zemin (#897) */
-.gain.he-gain { padding: 2px 10px; border-radius: 12px; background-color: rgba(16, 26, 36, 0.86); -unity-text-outline-width: 1.4px; -unity-text-outline-color: #101A24; }
+.gain.he-gain { padding: 2px 10px; border-radius: 12px; background-color: rgba(16, 26, 36, 0.86); -unity-text-outline-width: 0.9px; -unity-text-outline-color: #101A24; }
 .gain.he-gain.up { color: #9EFFB3; }
 .gain.he-gain.down { color: #FF6B66; }
 
