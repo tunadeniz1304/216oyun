@@ -102,7 +102,7 @@ namespace Casino.Tests
         }
 
         // ---------- elektrik ----------
-        [Test] public void Every_game_without_a_dealer_is_a_machine() { Make.Day(); foreach (var g in HouseEdge.Games) Assert.AreEqual(!HouseEdge.NeedsDealer(g.key), Renovation.IsMachine(g.key), g.key); var tab = Catalog.All.Where(d => d.Machine).Select(d => d.key).ToArray(); CollectionAssert.AreEquivalent(new[] { "slot", "rocket", "mines", "videopoker", "plinko", "autoroulette" }, tab); CollectionAssert.AreEquivalent(tab.Append("fortune"), Catalog.All.Where(d => Renovation.IsMachine(d.key)).Select(d => d.key), "dükkânın makineleri ve çark (BALANCE 2.1)"); foreach (var key in new[] { "hilo", "barbut", "bar", "aircon", "jukebox", "neon", "tv" }) Assert.IsFalse(Renovation.IsMachine(key), key); }
+        [Test] public void Every_game_without_a_dealer_is_a_machine() { Make.Day(); foreach (var g in HouseEdge.Games) Assert.AreEqual(GamePacks.Of(g.key)?.Machine ?? !HouseEdge.NeedsDealer(g.key), Renovation.IsMachine(g.key), g.key); var tab = Catalog.All.Where(d => d.Machine).Select(d => d.key).ToArray(); CollectionAssert.AreEquivalent(new[] { "slot", "rocket", "mines", "videopoker", "plinko" }.Concat(ItemPacks.All.OfType<GamePack>().Where(p => p.Machine).Select(p => p.Key)), tab); CollectionAssert.AreEquivalent(tab.Append("fortune"), Catalog.All.Where(d => Renovation.IsMachine(d.key)).Select(d => d.key), "dükkânın makineleri ve çark (BALANCE 2.1)"); foreach (var key in new[] { "hilo", "barbut", "tombala", "bar", "aircon", "jukebox", "neon", "tv" }) Assert.IsFalse(Renovation.IsMachine(key), key); }
 
         [Test] public void The_old_wiring_runs_the_first_two_machines()
         {
