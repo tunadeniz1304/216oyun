@@ -132,7 +132,7 @@ namespace Casino.Tests
 
         [Test] public void The_last_wall_keeps_its_paint_the_right_way_round()
         {
-            Open(); foreach (var k in Kinds(2)) Assert.IsTrue(Shop.Buy(Def(k))); // tablodaki ölçü: son oda dış duvara dayanır
+            Open(); foreach (var k in Kinds(2)) Assert.IsTrue(k == RoomKind.SlotHall ? Shop.OpenOldSlotHall() : Shop.Buy(Def(k))); // tablodaki ölçü: son oda dış duvara dayanır
             Hall.paints.Add(new WallPaint { room = "SecretEntrance", wall = 1, i = 0, color = 5 });
             var was = Decor.Walls(Hall).Find(s => s.room == "SecretEntrance" && s.wall == 1 && s.i == 0).at;
             Assert.IsTrue(Shop.Swap(RoomKind.SecretEntrance, -1)); var p = Hall.paints.Single(); var spot = Decor.Walls(Hall).Find(s => s.room == p.room && s.wall == p.wall && s.i == p.i);
