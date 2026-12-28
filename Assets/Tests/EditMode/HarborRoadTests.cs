@@ -58,7 +58,7 @@ namespace Casino.Tests
             float maxZ = SurroundingShapes.HarborRoadMaxZ(l);
             var lights = new List<LightSpec>();
 
-            var kit = Street.BuildRoadMesh(Street.RoadX, minZ, maxZ, lights);
+            var kit = Street.BuildRoadMesh(Street.RoadAt(l.room, true), minZ, maxZ, lights);
             var pts = Points(kit);
 
             Assert.IsNotEmpty(pts, name);
@@ -78,7 +78,8 @@ namespace Casino.Tests
             var s = new Site(l.room, HallPlan.DepthOf(l));
             SurroundingShapes.Build(District.Harbor, s);
 
-            float road = s.left + RoomView.T - 1.95f - 1.5f, near = road + 1.82f, far = road - 1.82f;
+            Assert.AreEqual(-l.room.w / 2 - 6.05f, s.harborRoad, .001f);
+            float road = s.harborRoad, near = road + 1.82f, far = road - 1.82f;
             float edge = s.front - 1.6f, quay = far - 2.6f;
 
             var ground = Points(s.ground);

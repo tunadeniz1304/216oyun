@@ -59,7 +59,7 @@ namespace Casino.Tycoon
         static bool Someone()
         {
             if (!Crowd.I || !World.I) return false;
-            float wall = -World.I.data.room.w / 2;
+            float wall = HallPlan.DoorX(World.I.data);
             foreach (var a in Crowd.I.all)
             {
                 if (!a || a.waitAt != null && !a.wantsOut) continue;
