@@ -253,7 +253,8 @@ namespace Casino.Tycoon
             if (right != null) { right.tooltip = turns ? "Turn right" : "This one does not turn"; right.EnableInClassList("off", !turns); }
             var copy = bar.Q(className: "copy");
             bool one = trophy || d.type == CarStand.Type;
-            if (copy != null) { copy.tooltip = one ? Trophies.Only : "Copy"; copy.EnableInClassList("off", one); }
+            string noCopy = one ? Trophies.Only : ItemShop.WhyNoCopy(d);
+            if (copy != null) { copy.tooltip = noCopy ?? "Copy"; copy.EnableInClassList("off", noCopy != null); }
             var box = bar.Q(className: "box"); string stays = Storage.WhyNot(d, World.I.data);
             if (box != null) { box.tooltip = stays ?? Storage.Put; box.EnableInClassList("off", stays != null); }
             var sell = bar.Q(className: "sell");
