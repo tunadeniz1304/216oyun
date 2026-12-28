@@ -57,6 +57,8 @@ CHOSEN = {
     "craps": {"A": ("felt_img:craps", "felt:#0f5a38")},
     # yeni oyunlar
     "coinpusher": {"A": ("gloss:#4b2290",)}, "coinpushershelf": {},
+    # newgames_derby.py: mekanik at yarışı (#932). A: gövde ya da jokeyin forması
+    "derby": {"A": ("gloss:#6a1420",)}, "derbyhorse": {"A": ("gloss:#aa0000",)},
     "bingo": {}, "bingoglobe": {},
     # kahvehanenin arka odası (#977)
     "bellbutton": {}, "moneycounter": {}, "dummystock": {"size": .72}, "rotaryphone": {},
@@ -260,7 +262,7 @@ def main():
     thin_kit()
     makers = {}
     mods = {}
-    for module in ("m1", "m2", "m3", "m4", "m5", "g", "small", "small2", "cafe", "statues", "car", "newgames_bingo", "newgames_coin", "newgames_tombala", "newgames"):
+    for module in ("m1", "m2", "m3", "m4", "m5", "g", "small", "small2", "cafe", "statues", "car", "newgames_bingo", "newgames_coin", "newgames_derby", "newgames_tombala", "newgames"):
         kit.IT.clear()
         mods[module] = importlib.import_module(module)
         makers.update({name: item[0] for name, item in kit.IT.items()})
