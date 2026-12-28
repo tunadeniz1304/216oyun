@@ -12,6 +12,8 @@ namespace Casino.Tycoon
         public bool breaks;
         /// Hangi mekândan itibaren satılır. 0: dükkânda yok.
         public int venue;
+        /// Kaç tanesi mekâna değer katar? 0: hepsi. Fazlası durur ama eklemez (#977).
+        public int most;
         /// Kumarhanedeki fiyatının öteki mekânlardakine katı (#685).
         public float casino = 1;
     }

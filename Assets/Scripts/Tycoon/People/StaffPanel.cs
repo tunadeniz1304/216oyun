@@ -645,7 +645,7 @@ namespace Casino.Tycoon
         // ---------- masanın paneli ----------
         public override void ItemPanel(ItemData d, VisualElement panel)
         {
-            if (d.id != 0 && d.type == "bar" && S.OutOfUse(d) is { } why)
+            if (d.id != 0 && Bars.Is(d.type) && S.OutOfUse(d) is { } why)
             {
                 var note = Hud.Text("Closed: " + why.ToLowerInvariant(), "staff-seat-closed");
                 note.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/Staff"));

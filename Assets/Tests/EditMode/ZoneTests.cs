@@ -100,7 +100,7 @@ namespace Casino.Tests
                 }
             }
         }
-        [Test] public void Only_three_items_have_a_zone() => CollectionAssert.AreEquivalent(new[] { "aircon", "sofa", "camera" }, Catalog.All.Where(d => Zones.Radius(d.key) > 0).Select(d => d.key));
+        [Test] public void Items_with_a_zone() => CollectionAssert.AreEquivalent(new[] { "aircon", "sofa", "camera", "ceilingfan" }, Catalog.All.Where(d => Zones.Radius(d.key) > 0).Select(d => d.key));
         [Test] public void The_panel_says_what_the_place_does()
         {
             Open(); var cool = Hang("aircon", 0); StringAssert.StartsWith("No table", Zones.Note(g, cool)); Put("hilo", 0, 3); StringAssert.Contains("1 table", Zones.Note(g, cool)); Put("hilo", 2, 3); StringAssert.Contains("2 tables", Zones.Note(g, cool));
