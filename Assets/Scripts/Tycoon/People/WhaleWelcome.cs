@@ -7,7 +7,10 @@ namespace Casino.Tycoon
     public class WhaleWelcome
     {
         /// Müdür balinadan bu kadar saniye önce kalkar. Balina deliğin başında onu en çok Wait saniye bekler, sonra tek başına yürür.
-        public const float Lead = 7, Wait = 3;
+        public const float Lead = 10, Wait = 4;
+        /// Tünel VIP odadan uzaktır: balina bu hızla yürür, müdür biraz önden gider. Erken kalkanın vakti dardır, selam beklemez, daha hızlı yürür (#834).
+        public const float Pace = 1.8f, EarlyPace = 2.1f;
+        const float HostFaster = .25f;
         /// Selamın süresi ve müdürün önden gitme payı. Karşılama en çok Longest saniye sürer.
         const float Greet = 1.3f, Ahead = .8f, Longest = 28;
         /// Müdür deliğin ortasından bu kadar uzakta bekler; balina bu kadar yaklaşınca sandalyeyi tutar.
@@ -35,7 +38,7 @@ namespace Casino.Tycoon
             var a = StaffFloor.Nearest(Role.Manager, HatchView.I.At);
             if (!a || !StaffFloor.StartHosting(a, Think)) return;
             (host, guest, who, chair, held) = (a, null, null, null, false);
-            host.hurry = 1.3f;
+            host.hurry = 1.8f;
             total = 0;
             Go(Step.Meet);
         }
@@ -49,6 +52,8 @@ namespace Casino.Tycoon
             guest.brain = Hold;
             Go(Step.Meet);
         }
+        bool Early => who.nature?.quirk == Quirk.Early;
+        public static float PaceOf(Guest g) => g.nature?.quirk == Quirk.Early ? EarlyPace : Pace;
 
         void Go(Step next) => (step, at) = (next, 0);
         static void Hold(Agent a) => a.Halt(Act.Idle, .1f);
@@ -57,7 +62,7 @@ namespace Casino.Tycoon
         public void End()
         {
             if (guest && guest.brain == Hold) Free();
-            if (guest) guest.hurry = 1.35f;
+            if (guest && (guest.Using || guest.wantsOut)) guest.hurry = 1.35f; // yoldaysa hızını masaya kadar korur
             if (host) { host.hurry = 1; StaffFloor.EndHosting(host); }
             (host, guest, who, chair) = (null, null, null, null);
         }
@@ -76,20 +81,19 @@ namespace Casino.Tycoon
             {
                 case Step.Meet:
                     if (!guest.enabled) { at = 0; return; } // daha basamaklarda
-                    if (host.StateName == "Think" && (host.Pos - guest.Pos).sqrMagnitude < 2)
+                    if (!Early && host.StateName == "Think" && (host.Pos - guest.Pos).sqrMagnitude < 2)
                     {
                         Go(Step.Greet);
                         host.TurnTo(guest.transform.position);
                         guest.TurnTo(host.transform.position);
                         host.body.Play(Gesture.Bow, Greet);
                     }
-                    else if (at > Wait) { Go(Step.Walk); Free(); }
+                    else if (Early || at > Wait) { host.hurry = guest.hurry + HostFaster; chair = Pick(); host.Halt(Act.Idle, 0); Go(Step.Walk); Free(); }
                     break;
                 case Step.Greet:
                     if (at < Greet) return;
                     Go(Step.Lead);
-                    host.hurry = 1.5f;
-                    guest.hurry = 1.1f;
+                    host.hurry = guest.hurry + HostFaster;
                     chair = Pick();
                     host.Halt(Act.Idle, 0);
                     break;

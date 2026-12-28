@@ -145,7 +145,12 @@ namespace Casino.Tycoon
             if (Here == null) return null;
             bool unseenOne = Discreet(Here);
             Tell(unseenOne ? "A whale comes up the tunnel. The press missed it." : "A whale walks in.", true, Ico.Coin);
-            if (unseenOne && !G.Skipping) { Welcome.Call(); Welcome.Meet(Here, G.Find<NightFloor>()?.BodyOf(Here)); }
+            if (unseenOne && !G.Skipping && G.Find<NightFloor>()?.BodyOf(Here) is { } body)
+            {
+                body.hurry = WhaleWelcome.PaceOf(Here);
+                Welcome.Call();
+                Welcome.Meet(Here, body);
+            }
             return Here;
         }
 
