@@ -11,11 +11,11 @@ namespace Casino.EditorTools
     {
         static VisualElement over;
 
-        /// Görünen yazısı ya da ipucu bu olan eleman. Tam eşleşen, yalnız içinde geçenden önce gelir.
+        /// Görünen yazısı, ipucu ya da adı ("gauge Heat") bu olan eleman. Tam eşleşen, yalnız içinde geçenden önce gelir.
         public static VisualElement Find(VisualElement root, string text)
         {
             var seen = root.Query<VisualElement>().ToList().Where(Seen).ToList();
-            return seen.Find(e => e.tooltip == text) ?? seen.Find(e => e is Label l && l.text == text)
+            return seen.Find(e => e.tooltip == text) ?? seen.Find(e => e is Label l && l.text == text) ?? seen.Find(e => e.name == text)
                 ?? seen.Find(e => e.tooltip?.Contains(text) == true) ?? seen.Find(e => e is Label l && l.text.Contains(text));
         }
 
