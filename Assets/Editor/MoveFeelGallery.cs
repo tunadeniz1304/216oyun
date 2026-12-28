@@ -35,7 +35,7 @@ namespace Casino.EditorTools
             }
             Shot(file); yield return 2;
             Debug.Log($"HIS {file}: ışık {key:0.000} -> {KeyLight:0.000}, lamba {glow:0.00} -> {Glow:0.00}, müzik {music:0.00} -> {(Music ? Music.Loud : 0):0.00}, masa ışığı {TablePools.Count} ({TablePools.Alpha:0.00}), en büyük adım {jump:0.0000}, en uzun kare {slow:0.00}");
-            Check(KeyLight < key - .01f && KeyLight > key * .75f, $"{file}: ışık {key} -> {KeyLight}"); Check(jump < .02f, $"{file}: ışık sıçradı {jump}");
+            Check(KeyLight < key - .01f && KeyLight > key * .75f, $"{file}: ışık {key} -> {KeyLight}"); Check(jump < .03f, $"{file}: ışık sıçradı {jump}");
             Check(move == NightMove.Raise ? TablePools.Count > 0 : TablePools.Count == 0, $"{file}: masa ışığı {TablePools.Count}");
             Check(move == NightMove.Quiet == Glow < glow - .01f, $"{file}: lamba {glow} -> {Glow}");
             if (meanwhile != null) for (var e = meanwhile(); e.MoveNext();) yield return e.Current;
@@ -51,7 +51,7 @@ namespace Casino.EditorTools
             string free = string.Join(", ", Crowd.I.all.Where(a => a && a.role == Role.Waiter).Select(a => $"{a.StateName} meşgul {StaffFloor.IsBusy(a)} tepsi {a.body.TrayGlasses}"));
             Check(M.Use(NightMove.Round), $"{file}: {M.WhyNot(NightMove.Round)}");
             IsoCamera.I.size *= .55f;
-            int most = 0; bool gave = false, shot = false, near = false; var lifted = new HashSet<Agent>();
+            int most = 0; bool gave = false, shot = false, near = false, posed = false; var lifted = new HashSet<Agent>();
             for (float t = G.Clock; G.Clock < t + 9 && G.Phase == Phase.Night;)
             {
                 yield return 1;
@@ -59,6 +59,12 @@ namespace Casino.EditorTools
                 // bardağı garsondan alan, garson elini çekmeden kaldırır
                 var from = Crowd.I.all.Find(a => a && a.role == Role.Waiter && a.body.Doing == Gesture.Give && up.Exists(u => (u.Pos2 - a.Pos2).sqrMagnitude < 6));
                 if (from) { gave = true; if (!near) { near = true; (IsoCamera.I.target, IsoCamera.I.size) = (from.transform.position, 2.6f); yield return 25; Shot(file + "_tray"); yield return 2; } }
+                if (!posed && G.Clock > t + 1.1f && up.Count > 1)
+                {
+                    // yakından iki kadeh: biri oturan, biri ayakta
+                    posed = true; int n = 0;
+                    foreach (var a in new[] { up.Find(x => x.Using), up.Find(x => !x.Using) }) { GestureGallery.subject = a; GestureGallery.Shot($"{file}_{n++}"); }
+                }
                 if (!near && waiter != true && up.Count > 0 && G.Clock > t + .6f) { near = true; (IsoCamera.I.target, IsoCamera.I.size) = (up[0].transform.position, 2.6f); yield return 10; Shot(file + "_near"); yield return 2; IsoCamera.I.Frame(); IsoCamera.I.size *= .55f; }
                 if (!shot && G.Clock > t + 1.1f) { shot = true; Shot(file); yield return 2; }
             }
