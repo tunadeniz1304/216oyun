@@ -47,6 +47,7 @@ namespace Casino.Tycoon
 
         /// Bu gece çalacaklar: saniye ve kişi.
         readonly List<(float at, Worker who)> planned = new();
+        public int Planned => planned.Count;
 
         /// Kartı henüz ekrana gelmemiş hırsız. Yoksa null. Parası kart açılınca eksilir.
         public Worker Caught { get; private set; }
@@ -115,6 +116,7 @@ namespace Casino.Tycoon
             Forget();
             if (Staff == null) return;
             float left = BackRoom.Has(G, BackRoom.Counter) ? BackRoom.TheftLeft : 1; // para sayma makinesi (#977)
+            if (CountRoom.Works) left *= CountRoom.TheftLeft; // sayım odası (#1004)
             foreach (var w in Staff.All)
             {
                 if (!CanSteal(w)) continue;
