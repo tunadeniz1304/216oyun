@@ -37,13 +37,14 @@ namespace Casino.Tycoon
             else if (g.why == Leave.NoSeat) all.Add(new GuestReason("No free seat", NightNumbers.MoodNoSeat - NightNumbers.MoodStart, "I found no free seat"));
 
             float room = comfort * NightNumbers.ComfortPerPoint;
-            float table = (g.table?.near ?? 0) + (Loves(g) ? NightNumbers.LikedMood : 0) + g.decorMood;
+            float table = (g.table?.near ?? 0) + (Loves(g) ? NightNumbers.LikedMood : 0) + g.decorMood + g.air;
             Add("Fair house edge", "House edge feels high", g.edgeMood, "The house edge is too high");
             Add(null, "Long line at the cash desk", -g.queued, PayComplaint);
             Add("Comfortable room", "Uncomfortable room", room, "This room is not comfortable");
             Add("Cool air or a sofa nearby", null, g.table?.near ?? 0);
             if (Loves(g)) Add("Loves this game", null, NightNumbers.LikedMood);
             Add(ItemStats.Enjoyed(g.decor), null, g.decorMood);
+            Add(Terrace.Reason, null, g.air);
 
             // Hesabın açıklamadığı düşüş (sırada kaybettiği sayılmaz) yalnız kavgadan gelir (HallEvents). Keyif iki değerin arasında gezer, küçüğünün de altındaysa kavgadır.
             float calm = NightNumbers.MoodStart + room, least = Math.Min(calm, calm + g.edgeMood + table);

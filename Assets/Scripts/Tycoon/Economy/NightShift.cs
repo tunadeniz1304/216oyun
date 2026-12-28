@@ -32,6 +32,7 @@ namespace Casino.Tycoon
             Service.Fill(G, p);
             Kitchen.Plan(p);
             p.doorWait = StaffHelp.DoorWait(G);
+            p.air = Terrace.Places(G);
             p.edgeTimes = G.Value(Rivals.EdgeTimes); p.pull = new(); foreach (var t in NightNumbers.Types) p.pull[t.kind] = G.Value(Tycoon.Guests.PullOf(t.kind));
             bool book = G.Find<CityNights>()?.TakesBets == true; // derbi gecesi, maça bahis (#1008)
             foreach (var d in G.Venue.hall.items)
@@ -95,6 +96,7 @@ namespace Casino.Tycoon
         void Look()
         {
             Sim.Plan.machineCash = SlotFloor.Reach(G);
+            Sim.Plan.air = Terrace.Places(G); // su basarsa kimse çıkmaz
             Service.Fill(G, Sim.Plan);
             foreach (var t in Sim.Plan.tables) { var d = G.Venue.hall.items.Find(x => x.id == t.id); t.open = d != null && G.OutOfUse(d) == null; }
             foreach (var s in Sim.Plan.decor) s.open = G.Venue.hall.items.Find(x => x.id == s.id) is { } d && Zones.Usable(G, d);

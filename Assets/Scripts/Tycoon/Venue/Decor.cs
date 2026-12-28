@@ -204,9 +204,11 @@ namespace Casino.Tycoon
             {
                 var r = HallPlan.Of(z);
                 float half = HallPlan.Doorway / 2, shop = HallPlan.Shop / 2;
-                Outer(z.room, 2, (-r.xMax, -r.xMin));
-                if (r.xMax > h.xMax - Tiny) Outer(z.room, 1, (-r.yMax, -r.yMin)); else Inner(z.room, 11, 90, r.xMax, (r.yMin, r.yMax));
+                bool rail = z.Is(RoomKind.Terrace); // terasın dışı korkuluktur, boyanmaz (#1006)
+                if (!rail) Outer(z.room, 2, (-r.xMax, -r.xMin));
+                if (r.xMax > h.xMax - Tiny) { if (!rail) Outer(z.room, 1, (-r.yMax, -r.yMin)); } else Inner(z.room, 11, 90, r.xMax, (r.yMin, r.yMax));
                 if (r.xMin > h.xMin + Tiny) Inner(z.room, 13, 270, r.xMin, (r.yMin, r.yMax));
+                else if (rail) { }
                 else if (HallPlan.HasShop(z)) Outer(z.room, 3, (r.yMin, z.z - shop), (z.z + shop, r.yMax));
                 else Outer(z.room, 3, (r.yMin, r.yMax));
                 Inner(z.room, 10, 0, r.yMax, (r.xMin, z.door - half), (z.door + half, r.xMax));

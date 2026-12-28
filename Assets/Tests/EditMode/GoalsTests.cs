@@ -218,7 +218,7 @@ namespace Casino.Tests
         [Test] public void Every_room_finishes_with_the_last_one()
         {
             var rooms = new Rooms(); g = Make.Map(Systems().Append(rooms).ToArray()); Listen(); g.MoveIn(VenueDefs.Of(3).Make(), 0); g.Set(Stat.Cash, 90000, "test");
-            works.Buy(Def(RenovationKind.Water)); var goal = Rooms.OnSale.Where(r => r.kind is not (RoomKind.Restaurant or RoomKind.Kitchen)).ToList(); int all = goal.Count; Assert.AreEqual($"0 / {all}", goals.Progress(Goals.EveryRoom));
+            works.Buy(Def(RenovationKind.Water)); var goal = Rooms.OnSale.Where(r => r.kind is not (RoomKind.Restaurant or RoomKind.Kitchen or RoomKind.Terrace)).ToList(); int all = goal.Count; Assert.AreEqual($"0 / {all}", goals.Progress(Goals.EveryRoom));
             foreach (var r in goal.OrderBy(r => r.outside)) { Assert.IsFalse(goals.IsDone(Goals.EveryRoom), r.name); float w = r.outside ? 0 : Rooms.Sizes(r.kind)[0]; if (rooms.WhyNot(r, w) == RoomOrder.NoSpace && RoomDefs.Extra(r.kind)) continue; /* en sondaki küçük odalara yer kalmayabilir (#1007) */ Assert.IsTrue(rooms.Buy(r, w), $"{r.name}: {rooms.WhyNot(r, w)}"); } // küçük boylar: müdür odası (#845) ve güvenlik odası (#993) da sığsın
             Assert.IsTrue(goals.IsDone(Goals.EveryRoom)); Assert.AreEqual(Trophies.Key, Trophies.Waiting(g));
         }
@@ -227,7 +227,7 @@ namespace Casino.Tests
         {
             var rooms = new Rooms(); g = Make.Map(Systems().Append(rooms).ToArray()); Listen(); g.MoveIn(VenueDefs.Of(3).Make(), 0); g.Set(Stat.Cash, 900000, "test");
             for (bool more = true; more;) { more = false; foreach (var r in Rooms.OnSale.Where(r => !r.outside)) foreach (float w in Rooms.Sizes(r.kind).Reverse()) if (rooms.Buy(r, w)) { more = true; break; } }
-            Assert.Less(Rooms.Opened, Rooms.OnSale.Count(r => r.kind != RoomKind.Restaurant) - 1); Assert.IsFalse(goals.IsDone(Goals.EveryRoom), "ön yüz kaldı"); Assert.IsTrue(rooms.Buy(Rooms.OnSale[0])); Assert.IsTrue(goals.IsDone(Goals.EveryRoom));
+            Assert.Less(Rooms.Opened, Rooms.OnSale.Count(r => r.kind is not (RoomKind.Restaurant or RoomKind.Terrace)) - 1); Assert.IsFalse(goals.IsDone(Goals.EveryRoom), "ön yüz kaldı"); Assert.IsTrue(rooms.Buy(Rooms.OnSale[0])); Assert.IsTrue(goals.IsDone(Goals.EveryRoom));
         }
         [Test] public void Trophies_are_not_for_sale_and_cost_nothing()
         {

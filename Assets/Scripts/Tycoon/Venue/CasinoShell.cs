@@ -156,6 +156,7 @@ namespace Casino
                 if (z.Is(RoomKind.Security)) At(z.x, 1.6f, z.z - .4f, Pal.GlowBlue, 3.4f, 2.6f);
                 if (z.Is(RoomKind.RaceBook)) At(z.x, 1.9f, z.z, Pal.GlowWarm, 4.4f, 2.6f);
                 if (z.Is(RoomKind.LoadingDoor)) At(z.x, 1.9f, z.z, Pal.GlowWarm, 3.6f, 2.4f);
+                if (z.Is(RoomKind.Terrace)) At(z.x, 1.8f, z.z - .9f, Pal.GlowWarm, 3.8f, 2.6f);
                 if (z.Is(RoomKind.CountRoom)) At(z.x, 1.8f, z.z - .4f, Pal.GlowWhite, 3.6f, 2.4f);
             }
         }

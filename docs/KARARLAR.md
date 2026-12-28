@@ -24,7 +24,7 @@
 | 10 | Eski mekân | Müdürle çalışır, gelir getirir |
 | 11 | Rakipler | Baştan sona sıralama ve rekabet, 7 rakip olayı (8.8 krupiye ayartma, #939). Aynı müşterileri paylaşırız: biz güçlenince onlar küçülür |
 | 12 | Hedefler | 8 kilometre taşı (aşağıda) |
-| 13 | Odalar | 15 oda türü: 9 ilk liste, 27 Aralık'ta müdür odası eklendi ([269]). 28 Aralık'ta güvenlik odası (#993) ve deniz gören lokanta (#935) eklendi, ardından sayım odası (#1004), yükleme kapısı (#1007), mutfak (#1005) ve bahis salonu (#1008), slot salonu satıştan kalktı (#960). Altı yeni oda kararlaştırıldı (#948) |
+| 13 | Odalar | 16 oda türü: 9 ilk liste, 27 Aralık'ta müdür odası eklendi ([269]). 28 Aralık'ta güvenlik odası (#993) ve deniz gören lokanta (#935) eklendi, ardından sayım odası (#1004), yükleme kapısı (#1007), mutfak (#1005), bahis salonu (#1008) ve teras (#1006), slot salonu satıştan kalktı (#960). Altı yeni oda kararlaştırıldı (#948) |
 | 14 | Tadilat | Tam sistem |
 | 15 | İlk giriş sahnesi | Her mekânda birkaç saniye |
 | 16 | Yeni makineler | Roket, mayın, video poker, 27 Aralık'ta plinko duvarı eklendi ([261]). 28 Aralık'ta at yarışı makinesi eklendi (#932) |
@@ -623,3 +623,11 @@ Kural işte yazılıydı, sayılar öneridir.
 - Biri giderse üçü de aynı gün gider: kovulma, polise verme, rakibe geçiş ve maaşsız istifa aynı yoldan geçer (`Staff.Leave`). Kovma düğmesi ve kart seçenekleri bunu önceden yazar. Giden krupiye rakibe geçer (#840).
 - Taşınırken üçü birlikte seçilir: hepsi gelir ya da hepsi eski mekânda kalır.
 - F1: "Crew arrives today".
+
+## Teras (#1006)
+Bedel, kira ve sayılar öneridir.
+- 2. ve 3. mekânda: $1.300, kira $25 (3. mekânda $3.250 ve $75). Yalnız boş kalan yere açılır, öteki odaları daraltmaz. Oda hakkı bir arttı. "Bütün odalar" hedefine girmez: 3. mekânda hepsi birden sığmıyor.
+- Dış kenarı cam korkuluktur, duvar yükselmez. Kulüpte çarşı, kumarhanede sahil ve deniz görünür. İçine süs ve koltuk konur, oyun konmaz. Dürbün odayla gelir.
+- Bütçesinin en az beşte birini kaybetmiş müşteri 5 ile 9 saniye çıkar, masasına döner; önce keyfi en düşük olan. Keyfi 5 artar. Gecede bir kişi bir kez, 2. mekânda en çok 6, 3. mekânda en çok 10 kişi. Paraya dokunmaz: dışarıdayken de masasında sayılır.
+- Yağmurda ve karda kapalıdır: kimse girmez, kapısına zincir çekilir. Kirası o gece de ödenir.
+- F1: "Add the terrace", "Send one out".
