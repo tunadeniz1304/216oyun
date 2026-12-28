@@ -192,7 +192,7 @@ namespace Casino
         {
             FromFile(s, "goldpalm");
             s.Light(V(0, 1.7f, 0), Pal.GlowWarm, 2.6f, 1.4f);
-            s.Foot(1.16f, 1.16f); s.o.height = 2.06f;
+            s.Foot(2.2f, 2.2f, -.107f, -.02f); s.o.height = 2.06f;
         }
 
         /// Bölme gibi durur ve duvarlarla birlikte alçalır; yolu kapatmaz (nav boş).

@@ -259,11 +259,8 @@ namespace Casino.Tests
             var box = b.mesh.bounds;
             Assert.AreEqual(0, box.min.y, .01f, "yere basar");
             Assert.AreEqual(b.height, box.max.y, .05f, "boyu");
-            if (item.key != "goldpalm") // yapraklar saksının dışına taşar
-            {
-                Assert.LessOrEqual(box.size.x, b.footS.x + .04f, "kapladığı yerin içinde");
-                Assert.LessOrEqual(box.size.z, b.footS.y + .04f, "kapladığı yerin içinde");
-            }
+            Assert.LessOrEqual(box.size.x, b.footS.x + .04f, "kapladığı yerin içinde");
+            Assert.LessOrEqual(box.size.z, b.footS.y + .04f, "kapladığı yerin içinde");
 
             g.Venue.hall.items.Add(d);
             var h = Game.Open(new Shop(), new ItemShop(), new Lobby());
