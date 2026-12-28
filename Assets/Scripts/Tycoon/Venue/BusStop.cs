@@ -101,8 +101,8 @@ namespace Casino.Tycoon
             PlaceCaller(r);
             if (!c.gone && r.s - StandAt(c) < .02f) (c.standing, r.v, c.door) = (true, 0, .5f);
         }
-        /// Aracın kapısı durağın hizasına gelir: otobüsün arka yarısı, taksinin ortası.
-        float StandAt(Caller c) => site.stop.z - (c.bus ? 1.25f : 0);
+        /// Aracın kapısı durağın hizasına gelir: otobüsün önü, taksinin ortası. Bekleyenler aracın önünde kalır, kameradan gizlenmez.
+        float StandAt(Caller c) => site.stop.z + (c.bus ? 1.5f : 0);
         void PlaceCaller(Ride r)
         {
             r.t.localPosition = new Vector3(site.stop.lane, 0, r.s);
@@ -111,7 +111,7 @@ namespace Casino.Tycoon
         }
 
         Vector2 StopDoor => new(site.stop.curb - .15f, site.stop.z);
-        Vector2 SpotOf(int i) => new(site.stop.curb + .3f + i % 2 * .34f, site.stop.z - .55f - i * .36f);
+        Vector2 SpotOf(int i) => new(site.stop.curb + .3f + i % 2 * .34f, site.stop.z - .75f - i * .33f);
 
         bool StepOut(out Vector2 at, out List<Vector2> way)
         {

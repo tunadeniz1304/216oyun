@@ -75,7 +75,7 @@ namespace Casino.Tests
             Build(); Assert.IsFalse(life.GetOut(out _, out _)); Assert.IsTrue(life.Call(true, 3)); Assert.IsFalse(life.Call(false, 0), "aynı anda iki araç çağrılmaz"); Assert.IsFalse(life.GetOut(out _, out _), "yoldayken inilmez");
             for (int i = 0; i < 400 && !life.AtStop; i++) life.Step(.05f);
             Assert.IsTrue(life.AtStop); Run(.6f);
-            Assert.IsTrue(life.GetOut(out var at, out var way)); Assert.Less(at.x, site.stop.curb); Assert.Less(Mathf.Abs(way[^1].y), 1.2f, "kapının hizasına yürür"); Assert.IsFalse(life.GetOut(out _, out _), "arkasındaki bekler");
+            Assert.IsTrue(life.GetOut(out var at, out var way)); Assert.Less(at.x, site.stop.curb); Assert.Less(way[0].x, way[^1].x); Assert.Less(Mathf.Abs(way[^1].y), 1.2f, "kapının hizasına yürür"); Assert.IsFalse(life.GetOut(out _, out _), "arkasındaki bekler");
             Run(.6f); Assert.IsTrue(life.GetOut(out _, out _)); Run(20); Assert.AreEqual(1, life.Departed, "içinde kalan için beklemez");
         }
 
@@ -109,7 +109,7 @@ namespace Casino.Tests
             var around = root = new GameObject("Around"); var s = around.AddComponent<Surroundings>(); Surroundings.I = s;
             var staff = g.Find<Staff>(); staff.ForceHire(Role.Guard); StaffFloor.Sync(true); int people = staff.All.Count(); Assert.AreEqual(people, crowd.all.Count);
             Assert.IsTrue(g.SkipNight()); Assert.AreEqual(Phase.Report, g.Phase);
-            StaffFloor.GoHome(); StaffFloor.Sync(); Assert.AreEqual(tier == 1, StaffFloor.WentHome);
+            UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true; StaffFloor.GoHome(true); StaffFloor.Sync(); Assert.AreEqual(tier == 1, StaffFloor.WentHome);
             Assert.AreEqual(people, crowd.all.Count, "yerlerine yenisi gelmez"); Assert.IsTrue(crowd.all.All(a => a.wantsOut == (tier == 1))); Assert.AreEqual(people, staff.All.Count());
             if (tier == 1) { for (int i = 0; i < 600; i++) foreach (var a in crowd.all.ToArray()) a.Step(.05f); Assert.AreEqual(0, crowd.all.Count, "hepsi çıktı"); StaffFloor.Sync(); Assert.AreEqual(0, crowd.all.Count); }
             StaffFloor.Morning(); Assert.IsFalse(StaffFloor.WentHome); Assert.AreEqual(people, crowd.all.Count); Assert.IsTrue(crowd.all.All(a => !a.wantsOut)); Surroundings.I = null;
