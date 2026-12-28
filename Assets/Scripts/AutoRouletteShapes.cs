@@ -37,7 +37,7 @@ namespace Casino
             s.o.bank = V(0, .7f, 0);
             s.Foot(3.4f, 3.4f);
             s.o.nav = new List<Rect> { new(-1.1f, -.65f, 2.2f, 1.3f), new(-.65f, -1.1f, 1.3f, 2.2f) };
-            s.o.height = 1.83f;
+            s.o.height = 1.3f;
         }
     }
 }

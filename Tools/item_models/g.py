@@ -87,6 +87,7 @@ def g_autoroulette():
             with at(0,.0,0,0,24): B(0,0,0,.46,.26,.03,'plastic:char',.01); 
             with at(0,.0,.035,0,24): EXT(rrect(.4,.2,.01),.004,'glow:#1d7a4a@.8',0); [B(-.16+(i%8)*.045,-.06+(i//8)*.05,.005,.036,.04,.002,'glow:'+('red' if (i+i//8)%2 else '#2a2833')+'@.9',0) for i in range(24)]
         if k in(4,5,6,7,0) and not m1.TABLE: stool(1.55*cos(a),1.55*sin(a),'#8c1420',math.degrees(a)-90,.5,metal='gold')
+    if m1.TABLE: return  # tabeladaki sayı değişmez, oyunda sonucu top gösterir
     TU([(0,0,1.3),(0,0,1.5)],.02,'gold'); [B(.0,-.0,1.5,.55,.08,.3,'plastic:black',.015)]; X('17',0,-.045,1.75,.24,'glow:red@3','f','bahn',.002,0)
 @item(3,yaw=30,pitch=20)
 def g_racebook():

@@ -48,7 +48,7 @@ CHOSEN = {
     "poker": {"A": ("felt_img:poker",)},
     "hilo": {"A": ("felt_img:hilo",)},
     "baccarat": {"A": ("felt_img:baccarat",)},
-    "autoroulette": {},
+    "autoroulette": {"paint": {"glow:#2a2833@.9": "Black", "glow:#1d7a4a@.8": "FeltGreen"}},
     "craps": {"A": ("felt_img:craps", "felt:#0f5a38")},
     # kahvehanenin arka odası (#977)
     "bellbutton": {}, "moneycounter": {}, "dummystock": {"size": .72}, "rotaryphone": {},
