@@ -9,6 +9,8 @@ namespace Casino.Tycoon
     {
         /// Dış yüzler: kapı duvarı (-x), karşısı, odaların bittiği ön kenar (-z) ve arka.
         public readonly float left, right, front, back;
+        /// Salonun kendi kenarları; 1. mekânda right ve back oda yerlerini de içerir (#986).
+        public readonly float hallRight, hallBack;
         /// Zemin ve alçak eşyalar hep durur.
         public readonly MeshKit ground = new(), props = new();
         /// Çevreyi dört yandan saran su (#692): kamera dönünce kaldırımın bittiği yerde arka planın çıplak rengi görünmesin. Kendi malzemesi vardır, gece kararan arka plana karışmaz.
@@ -46,6 +48,8 @@ namespace Casino.Tycoon
         {
             const float t = RoomView.T;
             left = -r.w / 2 - t; right = r.w / 2 + t; back = r.d / 2 + t;
+            (hallRight, hallBack) = (right, back);
+            if (r.look == 1) { right += HallPlan.Wall + deep; back += HallPlan.Wall + deep; } // 1. mekânda arkada ve sağda da oda yeri vardır (#986)
             front = -r.d / 2 - HallPlan.Wall - deep - t; // oda alınmasa da yeri ayrılır, sonra çevre kaymasın
         }
         public float Mid => (front + back) / 2;
@@ -63,7 +67,7 @@ namespace Casino.Tycoon
         public static float HarborEdge(RoomData r, float deep) => -r.d / 2 - HallPlan.Wall - deep - RoomView.T - 1.6f;
         public static float HarborEdge(LayoutData l) => HarborEdge(l.room, HallPlan.DepthOf(l));
         public static float HarborRoadMinZ(LayoutData l) => HarborEdge(l) + HarborRoadLip;
-        public static float HarborRoadMaxZ(LayoutData l) => Mathf.Max(HarborRoadMinEnd, l.room.d / 2 + RoomView.T + 13.4f + 6);
+        public static float HarborRoadMaxZ(LayoutData l) => Mathf.Max(HarborRoadMinEnd, l.room.d / 2 + RoomView.T + (HallPlan.Spread(l) ? HallPlan.Wall + HallPlan.DepthOf(l) : 0) + 13.4f + 6);
 
         public static void Build(District d, Site s)
         {
@@ -93,14 +97,19 @@ namespace Casino.Tycoon
             Lip(g, shore, east, basin - .2f, true);
             Lip(g, basin, sea, shore - .2f, false);
             // alınacak odaların yeri: üstüne oda kurulur, eşya konmaz; taşı ayrı döşenir ki boş beton durmasın
-            float lotIn = -s.back - .1f, lotOut = s.front - .1f;
-            Flat(g, s.left, s.right, lotOut, lotIn, OverPave, Pal.SlabBrown);
-            for (int i = 0; i * .9f < lotIn - lotOut - .1f; i++)
-                for (float x = s.left + .06f + (i % 2 == 0 ? 0 : -.75f); x < s.right - .1f; x += 1.5f)
-                {
-                    float a = Mathf.Max(x, s.left + .06f), c = Mathf.Min(x + 1.42f, s.right - .06f), z = lotOut + .06f + i * .9f, far2 = Mathf.Min(z + .82f, lotIn - .04f);
-                    if (c - a > .1f && far2 - z > .1f) g.Box(V((a + c) / 2, OverPave + .003f, (z + far2) / 2), V(c - a, .01f, far2 - z), (int)(x * 3 + i * 5) % 4 == 0 ? Pal.Beige : Pal.BeigeDark, 0);
-                }
+            void Plot(float x0, float x1, float lotOut, float lotIn)
+            {
+                Flat(g, x0, x1, lotOut, lotIn, OverPave, Pal.SlabBrown);
+                for (int i = 0; i * .9f < lotIn - lotOut - .1f; i++)
+                    for (float x = x0 + .06f + (i % 2 == 0 ? 0 : -.75f); x < x1 - .1f; x += 1.5f)
+                    {
+                        float a = Mathf.Max(x, x0 + .06f), c = Mathf.Min(x + 1.42f, x1 - .06f), z = lotOut + .06f + i * .9f, far2 = Mathf.Min(z + .82f, lotIn - .04f);
+                        if (c - a > .1f && far2 - z > .1f) g.Box(V((a + c) / 2, OverPave + .003f, (z + far2) / 2), V(c - a, .01f, far2 - z), Mathf.Abs((int)(x * 3 + i * 5)) % 4 == 0 ? Pal.Beige : Pal.BeigeDark, 0);
+                    }
+            }
+            Plot(s.left, s.right, s.front - .1f, -s.hallBack - .1f);
+            if (s.back > s.hallBack) Plot(s.left, s.right, s.hallBack + .1f, s.back + .1f);
+            if (s.right > s.hallRight) Plot(s.hallRight + .1f, s.right, -s.hallBack - .1f, s.hallBack + .1f);
             for (int i = 0; i < 3; i++) // rıhtımların önü sık
             {
                 Waves(s.waves[i], quay - 12, quay - 1, -end + 2, end - 2, -.612f, 6, 1 + i);

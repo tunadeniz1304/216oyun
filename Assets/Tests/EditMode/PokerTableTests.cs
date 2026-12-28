@@ -130,7 +130,7 @@ namespace Casino.Tests
             Assert.AreEqual(.05f, HouseEdge.Edge(d), 1e-5f);
             StringAssert.Contains("Everyone is fine with this", EdgePanel.Say(Poker(0), 3));
             StringAssert.Contains("Too much for tourists.", EdgePanel.Say(Poker(1), 3));
-            StringAssert.Contains("Too much for shopkeepers and tourists.", EdgePanel.Say(Poker(2), 3));
+            StringAssert.Contains("Too much for shopkeepers, tourists and night shift.", EdgePanel.Say(Poker(2), 3));
 
             var panel = new VisualElement();
             g.Find<EdgePanel>().ItemPanel(d, panel);

@@ -147,7 +147,7 @@ namespace Casino.Tycoon
         {
             bool breaks = ItemStats.Breaks(d.type);
             if (Running(d) is > 0 and var cost) return $"{Lang.Money(cost)}/night{(breaks ? ", can break" : "")}";
-            return breaks ? "Can break" : Likes(d.type)?.Replace("Guests who like this: ", "For ") ?? "";
+            return breaks ? "Can break" : Likes(d.type)?.Replace("Guests who like this: ", "For ").Replace(" and ", ", ") ?? "";
         }
         /// Kartın üstüne gelince açılan kutunun satırları: karttakilerin tam cümlesi.
         public static List<string> Details(ItemData d)

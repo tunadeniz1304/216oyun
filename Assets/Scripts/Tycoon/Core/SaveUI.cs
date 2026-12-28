@@ -10,9 +10,12 @@ namespace Casino.Tycoon
     public class ReturnSummary
     {
         public readonly string heading, goalLine, lastNight;
+        /// Eski kayıt yeni oyuna uyarlandıysa ne değiştiği, tek cümle; yoksa null (#986).
+        public readonly string note;
 
-        ReturnSummary(string heading, string goalLine, string lastNight)
+        ReturnSummary(string heading, string goalLine, string lastNight, string note)
         {
+            this.note = note;
             this.heading = heading;
             this.goalLine = goalLine;
             this.lastNight = lastNight;
@@ -49,7 +52,7 @@ namespace Casino.Tycoon
                 lastNight = !string.IsNullOrEmpty(reason) ? $"Last night: {amount} / {reason}" : $"Last night: {amount}";
             }
 
-            return new ReturnSummary(heading, goalLine, lastNight);
+            return new ReturnSummary(heading, goalLine, lastNight, g.Find<Rooms>()?.MovedNote);
         }
     }
 
@@ -258,6 +261,7 @@ namespace Casino.Tycoon
             Head(box, s.heading);
             box.Add(Hud.Text(s.goalLine, "sv-summary-line"));
             box.Add(Hud.Text(s.lastNight, "sv-summary-line"));
+            if (s.note != null) box.Add(Hud.Text(s.note, "sv-summary-line"));
             var btns = TycoonHud.Box("end-row he-buttons", box);
             btns.Add(Hud.Btn(Ico.Check, "Got it", CloseOverlay, null, "on"));
         }
