@@ -64,6 +64,13 @@ namespace Casino.Tycoon
         // 8.3 krupiye ayartma
         public const int PoachSkill = 2, PoachLoyalty = 1, ThreatHeat = 8;
         public const float PoachAppeal = 2;
+        // 8.8 rakibin krupiyesini ayartma (#939): büyük teklif her zaman tutar, sessiz teklif ucuzdur ama patron duyabilir
+        public static readonly int[] StarSign = { 300, 900, 3600 }, StarQuiet = { 120, 350, 1400 };
+        public const float StarChance = .45f, StarReputation = -4, StarAppeal = -3;
+        /// Paraya gelen paraya gider: sadakati düşük başlar, 8.3 ile kolay geri istenir.
+        public const int StarLoyalty = 2, StarQuietLoyalty = 1;
+        /// Rakibin ilk krupiyesinin en düşük yeteneği ve ayartılınca yerine gelenin yeteneği.
+        public const int StarSkill = 4, StarNext = 3;
         // 8.4 haftanın iddiası
         public static readonly int[] Stake = { 180, 820, 3600 };
         public const int BetWon = 4, BetLost = -3;
@@ -123,6 +130,9 @@ namespace Casino.Tycoon
         public List<int> days = new();
         /// Son davranışımıza göre tavrı: Feeling (#840). Eski kayıtta soğuk.
         public int feeling;
+        /// Adı belli krupiyesi (#939): adı, yüzünün tohumu, yeteneği. Eski kayıtta boştur, ilk soran doldurur. lost: kaçını biz ayarttık.
+        public string dealer;
+        public int face, skill, lost;
         public Feeling Feeling => (Feeling)Math.Sign(feeling);
         /// Üst üste dipte geçen gece (#848).
         public int low;
@@ -576,6 +586,39 @@ namespace Casino.Tycoon
         public List<FormerDealer> DealersAt(District d) => Data.dealers.FindAll(x => x.rival == keys[(int)d] &&
             G.Find<Staff>()?.All.Any(w => w.name == x.name) != true && !G.Core.past.Exists(v => v.people.Exists(w => w.name == x.name)));
 
+        // ---------- rakibin krupiyesi (#939) ----------
+        /// Personelin ad havuzunda (StaffTuning.Names) olmayan adlar: iki kişi aynı adı taşımaz.
+        internal static readonly string[] StarNames = { "Meriç", "Ülkü", "Ilgaz", "Sonat", "Dicle", "Sefa", "Nefes", "Tayga", "Dilhan", "Yücel", "Ülgen", "Songur" };
+
+        /// Rakibin krupiyesi. Çekilmiş rakipte null.
+        public RivalState StarOf(District d)
+        {
+            if (Of(d) is not { gone: false } r) return null;
+            if (string.IsNullOrEmpty(r.dealer)) NewStar(r);
+            return r;
+        }
+
+        void NewStar(RivalState r)
+        {
+            var dice = G.Dice($"star {r.key} {r.lost}");
+            var free = StarNames.Where(n => !Known(n)).ToList();
+            r.dealer = free.Count > 0 ? free[dice.Next(free.Count)] : $"{StarNames[dice.Next(StarNames.Length)]} {r.lost + 1}";
+            r.face = dice.Next();
+            r.skill = r.lost == 0 ? RivalNumbers.StarSkill + dice.Next(StaffTuning.MaxLevel - RivalNumbers.StarSkill + 1) : RivalNumbers.StarNext;
+        }
+        bool Known(string name) => Data.list.Exists(r => r.dealer == name) || Data.dealers.Exists(x => x.name == name) ||
+            G.Find<Staff>()?.All.Any(w => w.name == name) == true || G.Core.past.Exists(v => v.people.Exists(w => w.name == name));
+
+        /// Krupiyesi bize geçti: rakip zayıflar, yerine daha acemi birini alır.
+        internal void LoseStar(District d)
+        {
+            var r = Of(d);
+            r.lost++;
+            r.dealer = null;
+            Hit(d, RivalNumbers.StarReputation, RivalNumbers.StarAppeal);
+            StarOf(d);
+        }
+
         /// Rakibin kartında anacağı ad; yakında giden yoksa null.
         public string Gossip(District d, int times)
         {
@@ -633,6 +676,7 @@ namespace Casino.Tycoon
                 m.Row(w.name + " reputation", () => Of(d).reputation.ToString("0"),
                     ("−", () => SetReputation(Of(d), Of(d).reputation - 5)), ("+", () => SetReputation(Of(d), Of(d).reputation + 5)));
                 m.Row(w.name + " week", () => Lang.Money(Of(d).Week), ("−", () => Scale(Of(d), .8f)), ("+", () => Scale(Of(d), 1.25f)));
+                m.Row(w.name + " dealer", () => StarOf(d) is { } s ? $"{s.dealer}, skill {s.skill}" : "none");
                 m.Row(w.name + " feels", () => Of(d).Feeling.ToString(), ("Hostile", () => Remember(d, false)), ("Cold", () => Of(d).feeling = 0), ("Friendly", () => Remember(d, true)));
             }
             m.Button("Ranking now", Rank);

@@ -393,6 +393,18 @@ namespace Casino.Tycoon
             return w;
         }
 
+        /// Rakipten ayartılan krupiye (#939): adı ve yüzüyle gelir, boş masa varsa oturur.
+        internal Worker TakeStar(string name, int look, int skill, int loyalty, int raise)
+        {
+            var w = NewWorker(Role.Dealer, skill);
+            (w.name, w.look, w.loyalty, w.raise, w.hired) = (name, look, loyalty, raise, G.Night);
+            w.wage = WageFor(w, skill, Tier);
+            if (EmptyTables() is { Count: > 0 } empty) w.table = empty[0].id;
+            Data.workers.Add(w);
+            Changed?.Invoke();
+            return w;
+        }
+
         Worker Take(Role r, int index, bool seat = false)
         {
             var pool = PoolOf(r);
