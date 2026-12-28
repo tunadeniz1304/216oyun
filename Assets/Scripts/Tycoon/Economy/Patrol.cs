@@ -127,6 +127,7 @@ namespace Casino.Tycoon
 
         public override void Dev(DevMenu m)
         {
+            if (G.Venue?.tier == 3) m.Button("Whale's car", () => { if (Surroundings.I) Surroundings.I.WhaleCar(); });
             if (!Here) return;
             m.Button("Send a patrol", () => { if (G.Phase == Phase.Night) plan.Insert(0, (G.Clock + (BackRoom.Has(G, BackRoom.Bell) ? BackRoom.Early : 0), true)); });
             m.Button("Send a car", () => { if (Street.I && !Street.I.Busy) Street.I.Send(false, PoliceNumbers.CarSpeed); });
