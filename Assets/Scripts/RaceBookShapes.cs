@@ -60,7 +60,9 @@ namespace Casino
             for (int i = 0; i < matches.Length; i++)
             {
                 float y = Low - 12.5f - i * 6.5f;
-                Left(c, matches[i].home + " - " + matches[i].away, Pitch + 3, y, .66f, Pal.White, 1);
+                Left(c, matches[i].home, Pitch + 3, y, .66f, Pal.White, 1);
+                c.Box(Pitch + 21, y - .4f, 2, .8f, Pal.Gray, 1);
+                Left(c, matches[i].away, Pitch + 25, y, .66f, Pal.White, 1);
                 Right(c, matches[i].at, Pitch + Wide - 2, y, .66f, Pal.GlowGreen, 1);
             }
             c.Into(k);
