@@ -61,6 +61,7 @@ namespace Casino.Tycoon
                 return true;
             }
             var guest = G.Find<NightFloor>()?.GuestOf(a);
+            if (guest == null && G.Find<ClubTable>()?.IsMember(a) == true) { Hud.I?.Toast("A club member at the leased table"); return true; }
             if (guest == null || hud == null) return false;
             bool same = shown == guest;
             Hide();
