@@ -198,6 +198,15 @@ namespace Casino
         public void ReleaseSeats() { StopSignature(); foreach (var s in seats) { var u = s.user; s.user = null; if (u) u.LoseSeat(); } }
         public float Weight => WeightOf(data, built);
         public bool Rejecting => shake < 1f;
+        float ringing;
+        /// Masa telefonu çalıyor: zilin süresince titrer (#977).
+        public void Ring() => ringing = 1.1f;
+        void Tremble(float dt)
+        {
+            if (ringing <= 0 || visual.Find(Shapes.Ringer) is not { } phone) return;
+            ringing -= dt;
+            phone.localRotation = Quaternion.Euler(0, 0, ringing > 0 ? Mathf.Sin(ringing * 60) * (Tycoon.Settings.FewerFlashes ? 1 : 3) : 0);
+        }
         public void Pop() { pop = 0; popWeight = Weight; popSpeed = PopSpeedOf(popWeight); }
         public void Reject() { shake = 0; if (visual) ApplyRejectTint(Tycoon.Settings.FewerFlashes ? .55f : .85f); }
         public void Lamps(bool on) { on &= !off && !asleep; foreach (var l in lights) if (l && l.enabled != on) l.enabled = on; }
@@ -281,6 +290,7 @@ namespace Casino
             visual.localPosition = (def.wall ? new Vector3(0, 0, -lift) : new Vector3(0, lift, 0)) + new Vector3(sx, 0, 0);
             if (shake < 1f) ApplyRejectTint((1f - shake) * (Tycoon.Settings.FewerFlashes ? .55f : .85f)); else if (rejectTinted) ApplyRejectTint(0f);
             if (!def.wall) visual.localRotation = Quaternion.Euler(0, yawLag, 0);
+            if (ringing > 0) Tremble(dt);
             if (Ball != null) Ball.Step(Sim.Dt, Crowd.I && Crowd.I.HasPlayers(this) && !GameMode.Dark); else if (wheel) { wheelSpeed = Mathf.Lerp(wheelSpeed, 60 + 260 * Mathf.PerlinNoise(Sim.Clock * .15f, data.id), .02f); wheel.Rotate(0, wheelSpeed * Sim.Dt, 0); }
             if (Bets != null) { taken.Clear(); foreach (var s in seats) taken.Add(!s.IsStaff && s.user && s.user.Seated); Bets.Step(Sim.Dt, taken); Hands(); }
             if (flip || die[0] || fortune) Play(); Swing(Sim.Dt);
