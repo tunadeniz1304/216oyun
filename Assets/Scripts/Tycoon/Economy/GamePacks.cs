@@ -12,6 +12,12 @@ namespace Casino.Tycoon
         public virtual int Dealers => 1;
         // Aynı atışta bütün bahisler aynı tam katla ödenir.
         public virtual bool SharedRoll => false;
+        /// Saat kaç dakikada bir çekiliş yapar? 0: her müşterinin eli kendi sırasında oynanır.
+        public virtual int DrawMinutes => 0;
+        /// Yer bulamayıp barda bekleyen de buradan oynar mı? Yalnız DrawMinutes ile.
+        public virtual bool FromBar => false;
+        /// Oynanırken çevresine seyirci toplar mı?
+        public virtual bool DrawsCrowd => false;
         public virtual bool HasScreen => !NeedsDealer;
         public virtual string Model => HasScreen ? "videopoker" : "hilo";
         public override ItemDef MakeCard() => Catalog.GameCard(Model);
@@ -31,6 +37,8 @@ namespace Casino.Tycoon
         public virtual MachineRound ScreenHand(float pays, Random dice) => MachineGames.Reels(pays, dice);
         public virtual void Draw(ScreenCanvas canvas, MachineRound hand, float time, int look) =>
             ScreenArt.Draw(canvas, "slot", hand, time, look);
+        /// Camın dışında oynayan parçalar (kol, ampul) ve uzanan eller. Her kare çağrılır; el bitince hand boş gelir. item galeride boş olabilir.
+        public virtual void Pose(Transform visual, PlacedItem item, MachineRound hand, float time, float dt) { }
     }
 
     // Her masaya bir kez kurulur. Sonuçlar koltuk sırasıyla gelir, boş yer null.
