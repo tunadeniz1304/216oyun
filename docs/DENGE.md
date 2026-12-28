@@ -956,6 +956,30 @@ Kazancın %7'si: üçte biri yemekten, üçte ikisi kalıp oynayandan. Kirası (
 
 Gemi gecesi kazancı %3 ile %9 artırır, haftada bir kez. 3-5 turist kaldı.
 
+## İkram (#1128)
+
+Kalış +10 saniyeden +3'e indi, bedel müşteri başına $2/$4/$6'dan $4/$6/$8'e çıktı.
+
+Tek gece hesabı: dolu ve mutlu salon, 35. saniye, mekân başına 300 gece. Kazanç yerine bahislerin kasa payı toplandı.
+
+| Mekân | Müşteri başına getiri, eski | Eski bedel | Müşteri başına getiri, yeni | Yeni bedel |
+| --- | --- | --- | --- | --- |
+| 1 | $13,5 | $2 | $4,7 | $4 |
+| 2 | $25,7 | $4 | $8,0 | $6 |
+| 3 | $31,6 | $6 | $10,4 | $8 |
+
+Dengeli bot, 30 oyun, 60 gece, aynı tohumlar (#1126 da içinde):
+
+| Ölçü | Hiç ikram etmeyen | Yalnız keyif düşükken | Her gece |
+| --- | --- | --- | --- |
+| Gece başına kâr, 2. mekân | $4.431 | $4.695 | $3.346 |
+| Gece başına kâr, 3. mekân | $22.234 | $22.226 | $22.121 |
+| 3. mekâna geçen | %100 | %100 | %90 |
+| Son kasa, ortanca | $311.964 | $311.964 | $289.884 |
+
+- Her gece ikram artık kazandırmıyor, 2. mekânda biraz yavaşlatıyor.
+- Keyif +12 aynı kaldı. Etkisi birkaç elde söner; gece sonu ortalamasını yarım puan kadar oynatır.
+
 ## Çalıştırmak
 
 Unity'de **Casino > Denge Botu**: hızlı (20 oyun) ya da tam (200 oyun). Komut satırından, Unity kapalıyken:

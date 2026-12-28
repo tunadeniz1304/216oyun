@@ -49,7 +49,7 @@ namespace Casino.Tests
             Assert.AreEqual("Happier guests, $186", NightMoves.ShortText(NightMove.Round, 186));
             Assert.AreEqual("Bigger bets, bigger risk", NightMoves.ShortText(NightMove.Raise, 0));
             Assert.AreEqual("Smaller bets, calmer police", NightMoves.ShortText(NightMove.Quiet, 0));
-            Assert.AreEqual("Mood +12, stay +10 s", NightMoves.HoverText(NightMove.Round, 1));
+            Assert.AreEqual("Mood +12, stay +3 s", NightMoves.HoverText(NightMove.Round, 1));
             Assert.AreEqual("Bets +50% for 15 s, wins too. Heat +1", NightMoves.HoverText(NightMove.Raise, 1));
             Assert.AreEqual("Bets −40% for 15 s, then Heat −4", NightMoves.HoverText(NightMove.Quiet, 1));
             StringAssert.DoesNotContain("x1.5", NightMoves.HoverText(NightMove.Raise, 2));
@@ -60,7 +60,7 @@ namespace Casino.Tests
         {
             Start(tier: 3);
             Assert.AreEqual("Bets +50% for 15 s, wins too. Heat +4", moves.HoverText(NightMove.Raise));
-            Assert.AreEqual("Mood +12, stay +10 s", moves.HoverText(NightMove.Round));
+            Assert.AreEqual("Mood +12, stay +3 s", moves.HoverText(NightMove.Round));
             Assert.AreEqual("Bets −40% for 15 s, then Heat −4", moves.HoverText(NightMove.Quiet));
         }
 

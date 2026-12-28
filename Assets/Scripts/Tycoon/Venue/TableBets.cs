@@ -29,7 +29,7 @@ namespace Casino.Tycoon
         class Place
         {
             public Transform stack, bet; public Vector3 seat, stackAt, betAt, from; public Vector3? goal;
-            public bool taken, waiting, won, paid, inHand, left, big, refund; public int count, pending, hand; public float t = Seconds, push;
+            public bool taken, waiting, won, paid, inHand, left, big, refund, half; public Transform rest; public int count, pending, hand; public float t = Seconds, push;
         }
 
         /// Rulette bahsin örtüye sürülme süresi ve topun bu saniyesinden sonra gelen sonuçların sıradaki atışa kalması.
@@ -292,7 +292,7 @@ namespace Casino.Tycoon
                 if (dice.Next(++n) == 0) shooter = i;
             }
             if (n == 0) return;
-            if (round is PackRound custom) { custom.Begin(results, dice); Sounded?.Invoke(handSound, 1); return; }
+            if (round is PackRound custom) { custom.Begin(results, dice); for (int i = 0; i < places.Count; i++) places[i].half = custom.HalfBack && results[i] < 0; Sounded?.Invoke(handSound, 1); return; }
             if (cards != null) { cards.Deal(results, dice); return; }
             if (poker != null)
             {
@@ -328,7 +328,28 @@ namespace Casino.Tycoon
         int Coin() => dice.Next(2) * 2 - 1;
 
         /// Elin sonucu göründü: ödeme başlar.
-        void Pay(Place p) { p.inHand = false; p.paid = p.refund; p.t = 0; if (!p.left) Move(p); }
+        void Pay(Place p) { p.inHand = false; p.paid = p.refund; p.t = 0; if (p.half) Split(p); if (!p.left) Move(p); }
+
+        /// Yarım iade: bahis ikiye bölünür, yarısı yığına döner, öbür yarısı (rest) kasaya gider.
+        static void Split(Place p)
+        {
+            if (!p.rest) { p.rest = Object.Instantiate(p.bet, p.bet.parent); p.rest.name = p.bet.name + "half"; }
+            p.rest.localPosition = p.bet.localPosition;
+            p.bet.localScale = p.rest.localScale = new Vector3(1, .5f, 1);
+            Set(p.rest, true);
+        }
+        void MoveHalf(Place p, float k)
+        {
+            if (!p.half) return;
+            if (k < .4f) { p.rest.localPosition = Slide(p.from, bank, k / .4f); return; }
+            Whole(p);
+        }
+        static void Whole(Place p)
+        {
+            if (!p.half) return;
+            p.half = false; p.bet.localScale = Vector3.one;
+            if (p.rest) Set(p.rest, false);
+        }
 
         void Sit(Place p)
         {
@@ -339,7 +360,7 @@ namespace Casino.Tycoon
         }
         void Clear(Place p)
         {
-            p.taken = p.waiting = p.inHand = p.left = p.big = false; p.pending = 0;
+            Whole(p); p.taken = p.waiting = p.inHand = p.left = p.big = false; p.pending = 0;
             Set(p.stack, false); Set(p.bet, false); round?.Hide(places.IndexOf(p));
         }
         /// Parası biten, el sürerken kalkar: yığını kalkar, bahsi ve kartları elin sonunu bekler.
@@ -348,14 +369,16 @@ namespace Casino.Tycoon
         {
             if (p.inHand) return; // el sürüyor
             p.t += dt; float k = p.t / Seconds;
-            if (k >= .4f) Clear(p); else p.bet.localPosition = Slide(p.from, Goal(p), k / .4f);
+            if (k >= .4f) { Clear(p); return; }
+            p.bet.localPosition = Slide(p.from, Goal(p), k / .4f); MoveHalf(p, k);
         }
 
-        Vector3 Goal(Place p) => p.won || p.refund ? p.stackAt : p.goal ?? bank;
+        Vector3 Goal(Place p) => p.won || p.refund || p.half ? p.stackAt : p.goal ?? bank;
         void Move(Place p)
         {
             float k = Mathf.Clamp01(p.t / Seconds);
             if (k >= .4f && !p.paid) { p.paid = true; p.count = Mathf.Clamp(p.count + (p.won ? 2 : -1), Least, Most); Height(p); }
+            MoveHalf(p, k);
             p.bet.localPosition = k < .4f ? Slide(p.from, Goal(p), k / .4f) : Slide(p.stackAt, p.betAt, (k - .55f) / .35f);
             Set(p.bet, k < .4f || k >= .55f); // arada fişler yığında ya da kasada
         }
@@ -385,7 +408,7 @@ namespace Casino.Tycoon
                 if (at == null)
                 {
                     var sum = Vector3.zero; int n = 0;
-                    foreach (var p in places) if (!p.inHand && !p.won && p.t < Seconds * .4f && (p.taken || p.left)) { sum += p.bet.localPosition; n++; }
+                    foreach (var p in places) if (!p.inHand && !p.won && p.t < Seconds * .4f && (p.taken || p.left)) { sum += (p.half && p.rest ? p.rest : p.bet).localPosition; n++; }
                     if (n > 0) at = sum / n;
                 }
                 if (at is { } a) return HandReach.Near(dealer, a + Vector3.up * Palm, HandReach.Standing);
