@@ -12,4 +12,4 @@ def highcard():
             for s in(-1,1): B(s*.068,0,0,.005,.205,.0015,'plastic:cream',0); B(0,s*.1,0,.141,.005,.0015,'plastic:cream',0)
     box(0,.25,0)
     for a in(-62,0,62): box(.3*sin(math.radians(a)),-.3*cos(math.radians(a)),a)
-    X('HIGH CARD',0,.075,.782,.088,'plastic:yellow','t','broad',ex=.0008,bev=0)
+    X('HIGH CARD',0,.068,.782,.1,'plastic:yellow','t','cooper',ex=.0008,bev=0)
