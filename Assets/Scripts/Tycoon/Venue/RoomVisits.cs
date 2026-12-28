@@ -146,8 +146,8 @@ namespace Casino.Tycoon
             v.clapIn = claps ? Random.Range(1.2f, 2) : Random.Range(3, 5f);
         }
 
-        /// Masasında oynuyor ya da boşta dolaşıyor; başka bir işin peşinde değil.
-        static bool Free(Body b) => b.agent && b.agent.brain == b.mind && !b.agent.wantsOut && b.agent.waitAt == null && b.agent.StateName is "Use" or "Think";
+        /// Masasında oynuyor ya da boşta dolaşıyor; başka bir işin peşinde değil. Beklerken oyalanan yerinden kaldırılmaz (#995).
+        static bool Free(Body b) => b.agent && !(b.agent.seat?.item is { } at && at && Pastimes.Is(at.data.type)) && b.agent.brain == b.mind && !b.agent.wantsOut && b.agent.waitAt == null && b.agent.StateName is "Use" or "Think";
 
         /// Yürüyen denizci gideceği yerden vazgeçer, tuttuğu yer boşalır.
         static bool LeavesWalk(Body b)

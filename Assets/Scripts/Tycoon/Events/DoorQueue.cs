@@ -29,7 +29,7 @@ namespace Casino.Tycoon
             for (int i = line.Count - 1; i >= 0; i--)
             {
                 var (guest, body) = line[i];
-                if (body && guest.why == Leave.None && guest.table == null) continue;
+                if (body && guest.why == Leave.None && guest.table == null && guest.pastime == null) continue;
                 // yer açıldıysa içeri girer; gidiyorsa waitAt kalır, kapıdan girmeden döner
                 if (body && guest.why == Leave.None) body.waitAt = null;
                 line.RemoveAt(i);

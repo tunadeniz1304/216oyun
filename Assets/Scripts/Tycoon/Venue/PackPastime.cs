@@ -39,8 +39,22 @@ namespace Casino.Tycoon
             return n;
         }
 
-        /// Eşyadaki boş bir yer.
-        public static Seat Free(PlacedItem p) => p.seats.Find(s => !s.user && Agent.Reachable(s));
+        /// İnsanı eşyadaki boş bir yere yollar. Yer yoksa ya da hiçbirine yürünemiyorsa false.
+        public static bool Join(Agent a, PlacedItem p) => p.seats.Exists(s => !s.user && Agent.Reachable(s) && a.GoToSeat(s));
+
+        /// Deneme menüsü: bütün yerlerine geçilebilen boş bir köşe bulur.
+        public static bool OpenSpot(World w, ItemData d)
+        {
+            var seats = Catalog.Build(d).seats;
+            var all = HallPlan.Hall(w.data);
+            for (float z = all.yMax; z >= all.yMin; z -= .5f)
+                for (float x = all.xMin; x <= all.xMax; x += .5f)
+                {
+                    (d.x, d.z) = (x, z);
+                    if (w.CanPlace(d, out _) && seats.TrueForAll(s => w.nav.IsFree(new Vector2(x + s.pos.x * 1.25f, z + s.pos.z * 1.25f)))) return true;
+                }
+            return false;
+        }
     }
 
     /// Hesaptaki bir oyalanma yeri.
@@ -74,7 +88,14 @@ namespace Casino.Tycoon
             m.Button("Place the waiting games", () =>
             {
                 if (!GameMode.Building) { Hud.I.Toast("Only by day"); return; }
-                foreach (var pack in ItemPacks.All) if (pack is PastimePack) G.Find<ItemShop>().Gift(Catalog.Get(pack.Key));
+                foreach (var pack in ItemPacks.All)
+                {
+                    if (pack is not PastimePack) continue;
+                    var d = Catalog.Get(pack.Key).NewData();
+                    if (!Pastimes.OpenSpot(World.I, d)) { Hud.I.Toast("No room for " + pack.EnglishName.ToLowerInvariant()); continue; }
+                    G.Add(Stat.Cash, ItemStats.Price(d), "Dev menu");
+                    World.I.Add(d);
+                }
             });
         }
     }

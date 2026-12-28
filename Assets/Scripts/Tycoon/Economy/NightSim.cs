@@ -293,7 +293,7 @@ namespace Casino.Tycoon
             {
                 if (enjoyed >= NightNumbers.DecorVisits) return;
                 if (!d.open || d.visits >= NightNumbers.VisitsPerDecor || Time < d.next) continue;
-                var who = Inside.FindAll(g => g.table == null && g.waited >= NightNumbers.DecorIdle && g.waited <= NightNumbers.Patience - NightNumbers.DecorSpare && Fancies(g, d));
+                var who = Inside.FindAll(g => g.table == null && g.pastime == null && g.waited >= NightNumbers.DecorIdle && g.waited <= NightNumbers.Patience - NightNumbers.DecorSpare && Fancies(g, d));
                 if (who.Count == 0 && Time >= d.next + NightNumbers.DecorPatience) who = Inside.FindAll(g => g.table is { vip: false } && g.hands > 0 && g.stay >= NightNumbers.DecorStay && Fancies(g, d));
                 if (who.Count == 0) continue;
                 var guest = who[taste.Next(who.Count)];
