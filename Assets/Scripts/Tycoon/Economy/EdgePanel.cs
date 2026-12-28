@@ -12,7 +12,8 @@ namespace Casino.Tycoon
         TycoonHud hud; VisualElement card; int shown;
         internal int Shown => shown;
 
-        public static string Percent(float edge) => (edge * 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "%";
+        /// Küçük pay iki basamakla yazılır: bakaranın %1,15'i 1.2 görünmesin (#970).
+        public static string Percent(float edge) => (edge * 100).ToString(edge < .02f ? "0.##" : "0.#", System.Globalization.CultureInfo.InvariantCulture) + "%";
         /// Bu masaya oturabilenler. VIP masasında zengin kumarbazlar, kumarhanede bir de balinalar oturur. Hileci ve sivil polis kendini ele vermez.
         static List<GuestRow> Players(int tier, bool vip) => NightNumbers.Types.Where(t => vip ? t.kind == GuestType.Gambler || t.kind == GuestType.Whale && tier == WhaleNumbers.Tier : NightNumbers.Share(t, tier) > 0 && t.kind is not (GuestType.Cheat or GuestType.Undercover)).ToList();
         static string Name(GuestRow t, bool vip) => vip && t.kind == GuestType.Gambler ? "VIPs" : t.name.ToLowerInvariant();
