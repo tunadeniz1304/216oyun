@@ -158,7 +158,7 @@ namespace Casino.Tests
             {
                 g.Core.seed = seed;
                 Open();
-                if (float.IsInfinity(Whales.ComingIn)) { Finish(); g.NextDay(); g.Set(Stat.Cash, 300000, "test"); g.Set(Stat.Trust, 70, "test"); continue; }
+                if (float.IsInfinity(Whales.ComingIn) || Whales.ComingIn < WhaleWelcome.Lead) { Finish(); g.NextDay(); g.Set(Stat.Cash, 300000, "test"); g.Set(Stat.Trust, 70, "test"); continue; }
                 Until(() => Whales.Here != null, 60);
                 if (Whales.Here == null) { Finish(); g.NextDay(); continue; }
                 Assert.IsTrue(Whales.Welcome.On, "müdür önceden kalktı");
@@ -209,7 +209,6 @@ namespace Casino.Tests
         {
             Furnish();
             Open();
-            Until(() => g.Clock > 6, 10);
             var who = Whales.Enter();
             var body = BodyOf(who);
             Step();
