@@ -282,8 +282,8 @@ namespace Casino
             {
                 float x = x0 + l * (i + R(.25f, .75f)) / n, y = R(rail + .3f, H - .4f), r = Min(R(.13f, .26f), (l - .1f) / 3.2f);
                 x = Clamp(x, x0 + r * 1.6f, x1 - r * 1.6f);
-                Patch(k, x, y, r, -.0075f, Pal.Beige, dice);
-                Patch(k, x + r * .1f, y + r * .08f, r * .62f, -.0095f, Pal.Cream, dice);
+                Patch(k, x, y, r, -.0075f, Pal.PlasterDark, dice);
+                Patch(k, x + r * .1f, y + r * .08f, r * .74f, -.0095f, Pal.White, dice);
             }
         }
 
