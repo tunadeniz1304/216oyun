@@ -133,9 +133,9 @@ namespace Casino.Tests
 
         [Test] public void A_step_the_player_cannot_pay_for_waits()
         {
-            Arrive(2, 2800);
+            Arrive(2, 2700); // en ucuz oda artık $1.200'lük yükleme kapısı (#1007)
             Follow();
-            Assert.AreEqual(2400, g.Cash);
+            Assert.AreEqual(2300, g.Cash);
             Is(TourStep.Wiring);
             Follow();
             Is(TourStep.Rest, "odaya para kalmadı");
