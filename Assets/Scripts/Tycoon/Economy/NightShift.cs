@@ -34,8 +34,12 @@ namespace Casino.Tycoon
                 float setting = HouseEdge.Edge(d);
                 var t = new GameTable { id = d.id, type = d.type, setting = setting, edge = setting * p.edgeTimes, seats = Seats(d), skill = G.DealerSkill(d) ?? NightNumbers.DealerSkill, open = G.OutOfUse(d) == null, vip = VipRoom.Holds(d), near = Zones.Mood(G, d), stay = Zones.Stay(G, d), loud = GuestMind.Loud(G.Venue.hall, d) }; p.tables.Add(t); if (t.open) { if (t.vip) vip += t.seats; else seats += t.seats; }
             }
+            foreach (var d in G.Venue.hall.items)
+                if (ItemStats.Enjoyed(d.type) != null && !Zones.Hidden(d)) p.decor.Add(new PlacedDecor { id = d.id, type = d.type, open = Zones.Usable(G, d), vip = Rooms.At(HallPlan.Spot(G.Venue.hall, d)) == RoomKind.Vip });
             p.guards = G.Find<Staff>()?.Count(Role.Guard) ?? 0; p.tellers = G.Find<Staff>()?.Tellers() ?? p.tellers;
             p.show = StarNight.On; int room = p.show ? Mathf.CeilToInt(seats * StarNumbers.Crowd) : seats; // seyirciye masa gerekmez
+            if (G.Find<CarRaffle>() is { Crowd: > 1 } raffle) room = Mathf.CeilToInt(room * raffle.Crowd); // çekiliş için gelene de (#987): dolu salonda yoksa kimse artmazdı
+            p.crew = G.OnBoat ? 0 : G.Find<Press>()?.Crew ?? 0;
             p.capacity = NightNumbers.Capacity(room);
             p.guests = NightNumbers.Demand(p.tier, G.Get(Stat.Reputation), G.Value(Mod.Appeal), G.Value(Mod.Demand), room); p.vips = NightNumbers.Vips(G.Value(VipRoom.Guests), G.Get(Stat.Reputation), vip); return p;
         }
@@ -72,15 +76,19 @@ namespace Casino.Tycoon
             }
             Sim.Run(dt);
         }
-        /// Gece içinde bozulan, kapatılan ya da götürülen masa var mı?
-        void Look() { foreach (var t in Sim.Plan.tables) { var d = G.Venue.hall.items.Find(x => x.id == t.id); t.open = d != null && G.OutOfUse(d) == null; } }
+        /// Gece içinde bozulan, kapatılan ya da götürülen masa ve süs var mı?
+        void Look()
+        {
+            foreach (var t in Sim.Plan.tables) { var d = G.Venue.hall.items.Find(x => x.id == t.id); t.open = d != null && G.OutOfUse(d) == null; }
+            foreach (var s in Sim.Plan.decor) s.open = G.Venue.hall.items.Find(x => x.id == s.id) is { } d && Zones.Usable(G, d);
+        }
 
         /// Kartların bugün değiştirdiği memnuniyet. Bu gecenin sonunda da sayılır (#446), ertesi gece unutulur.
         float ByCards(bool day) { float sum = 0; foreach (var l in G.Core.today.lines) if (l.stat == Stat.Satisfaction && l.day == day && l.why != Tonight) sum += l.amount; return sum; }
         /// Salonun keyfi göstergeye geçer. Müşteri geldikçe dünün sayısından bu geceninkine kayar: ilk gelen tek başına göstergeyi zıplatmasın.
         void Feel(bool over = false)
         {
-            if (Sim.Guests.Count == 0) return; float share = over ? 1 : Mathf.Clamp01(Sim.Guests.Count / (float)Mathf.Max(1, Sim.Plan.guests + Sim.Plan.vips)), joy = Mathf.Lerp(joyBefore, Sim.Mood + ByCards(true), share) + ByCards(false);
+            if (Sim.Guests.Count == 0) return; float share = over ? 1 : Mathf.Clamp01(Sim.Guests.Count / (float)Mathf.Max(1, Sim.Plan.Total + Sim.Plan.crew)), joy = Mathf.Lerp(joyBefore, Sim.Mood + ByCards(true), share) + ByCards(false);
             G.Set(Stat.Satisfaction, Mathf.Clamp(over ? Tenth(joy) : joy, 0, 100), Tonight);
         }
 

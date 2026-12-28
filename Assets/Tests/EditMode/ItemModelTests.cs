@@ -8,10 +8,10 @@ namespace Casino.Tests
     /// Tools/make_item_models.py'nin yazdığı eşya modelleri (#949).
     public class ItemModelTests
     {
-        static readonly string[] Names = { "samovar", "discoball", "pooltable", "decolamp", "mirrorcolumn", "pianogold", "tulipsconce", "marbletable", "sunsetpainting",
+        static readonly string[] Names = { "samovar", "discoball", "pooltable", "decolamp", "mirrorcolumn", "pianogold", "carstand", "carcity", "carclassic", "carsport", "tulipsconce", "marbletable", "sunsetpainting",
             "sunburstclock", "retromic", "traveltrunk", "glassscreen", "speakers", "vinylwall", "synth", "mirrorwall", "banquette",
             "glassblocks", "ceilingfan", "crttv", "gumball", "sodafridge", "roulette", "roulettewheel", "blackjack", "poker",
-            "hilo",
+            "hilo", "baccarat",
             "bellbutton", "moneycounter", "dummystock", "rotaryphone" };
 
         [Test] public void The_file_is_whole([ValueSource(nameof(Names))] string name)

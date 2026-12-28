@@ -157,6 +157,22 @@ namespace Casino.Tycoon
             if (Of(d.type) is not { } r) return 0; float v = mod == Mod.Appeal ? r.appeal : mod == Mod.Comfort ? r.comfort : mod == Mod.Security ? r.security : mod == Mod.Privacy ? r.privacy : 0; if (v == 0) return 0;
             return Mathf.Max(1, Mathf.RoundToInt(Mathf.Abs(v) * Units(d))) * (v < 0 ? -1 : 1);
         }
+        // ---------- kullanılan süsler (#914) ----------
+        /// Müşterinin yanına gidip dinlediği ya da baktığı süsler ve kartında yazan. Başka süse kimse uğramaz: null.
+        public static string Enjoyed(string type) => type switch
+        {
+            "jukebox" => "Listened to the jukebox",
+            "radio" or "transistorradio" => "Listened to the radio",
+            "tv" or "crttv" => "Watched TV",
+            "painting" or "sunsetpainting" => "Admired a painting",
+            "vinylwall" => "Browsed the records",
+            _ => null
+        };
+        /// Müzik çalan süs: gürültüden kaçan uğramaz.
+        public static bool Plays(string type) => type is "jukebox" or "radio" or "transistorradio";
+        /// Uğrayanın keyfine kattığı.
+        public static float EnjoyMood(string type) => Enjoyed(type) == null ? 0 : Plays(type) || type is "tv" or "crttv" ? NightNumbers.ShowMood : NightNumbers.PictureMood;
+
         public static bool Breaks(string type) => Of(type)?.breaks ?? false;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
