@@ -32,7 +32,7 @@ namespace Casino.Tests
             shift = new NightShift();
             staff = new Staff();
             g = Make.Map(events, shift, staff, new StaffTrouble(), new Building(), new Debt(), new Police(),
-                new SpecialGuests(), new CityNights(), new CoffeeHouse(), new HasanMemory(), new Rivals(), new HouseWay(), new CarRaffle());
+                new SpecialGuests(), new CityNights(), new CoffeeHouse(), new HasanMemory(), new Rivals(), new HouseWay(), new CarRaffle(), new ClubTable());
             g.Core.seed = seed;
             g.MoveIn(Make.Room(card is CoffeeHouseCard ? 1 : id is "7.1" or "8.7" or "9.6" or "9.9" ? 3 : 2), 0);
             g.RoomEmpty = () => false;

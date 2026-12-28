@@ -13,6 +13,8 @@ namespace Casino.Tycoon
         static readonly float[] Strong = { .28f, .4f, .5f }; public const float Soft = .45f;
         /// Işığın masanın kenarından yere taşan payı, metre. Makinede ışığın eni ve kameraya doğru öne alınışı.
         const float Spill = .55f, RecordSpill = .9f, Machine = 1.9f, Ahead = .75f;
+        /// Slotta ışık yalnız kazananın kasası kadardır, yandaki makineye taşmaz (#1001).
+        static readonly Vector3 slot = new(.4f, 1, .72f);
         /// Bundan yüksek eşyanın (makine, çarkıfelek) üstüne değil önüne yanar.
         const float Tall = 1.3f;
         static readonly Color gold = new(1, .74f, .24f);
@@ -93,7 +95,7 @@ namespace Casino.Tycoon
                 var at = HallCheer.Top(s); at.y = item.built.height * item.data.scale * .6f;
                 var look = IsoCamera.I ? IsoCamera.I.transform.rotation : Quaternion.Euler(35, 45, 0);
                 top.transform.SetPositionAndRotation(at - look * Vector3.forward * Ahead, look * Quaternion.Euler(-90, 0, 0));
-                top.transform.localScale = new Vector3(Machine / 2, 1, Machine / 2) * (record ? 1.25f : 1);
+                top.transform.localScale = item.data.type == "slot" ? slot * item.data.scale : new Vector3(Machine / 2, 1, Machine / 2) * (record ? 1.25f : 1);
                 return;
             }
             Lay(item, top.transform, floor.transform, RecordSpill);

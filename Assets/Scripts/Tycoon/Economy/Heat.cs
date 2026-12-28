@@ -130,7 +130,7 @@ namespace Casino.Tycoon
             G.Add(Stat.Heat, G.Find<OldVenues>()?.HeatTonight ?? 0, "Old venue"); // sakin gece sorulduktan sonra: onu bozmaz
             if (G.OnBoat) return; // polis gemiye binemez: ısı artmaz, azalmaz da
             if (!G.ClosedEarly) G.Add(Stat.Heat, Tenth(PoliceNumbers.Venue[venue.tier - 1] * PoliceNumbers.Of(venue.district) * slow), "Police interest");
-            G.Add(Stat.Heat, Tenth(Mathf.Max(0, report.Profit) / PoliceNumbers.ProfitStep * slow), "Big profit");
+            G.Add(Stat.Heat, Tenth(Mathf.Max(0, report.Profit - (G.Find<ClubTable>()?.Income ?? 0)) / PoliceNumbers.ProfitStep * slow), "Big profit");
             float angry = Tenth(unfair * PoliceNumbers.UnfairHeat[venue.tier - 1]), shame = Tenth(unfair * PoliceNumbers.UnfairReputation[venue.tier - 1]);
             if (angry > 0 || shame > 0)
             {

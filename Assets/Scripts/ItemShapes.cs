@@ -455,6 +455,27 @@ namespace Casino
             MachineBackPanel(k, .08f, 1.2f, .3f, .46f); k.Pop();
         }
 
+        /// Bu sıradaki i. makinenin tabelası alçak mı (tepesi ampullü gövde)?
+        internal static bool ShortSign(ItemData d, int i) => SlotBody(SlotStart(d) + i) == 1;
+        static readonly Dictionary<int, (Mesh mesh, int[] subs)> bulbRuns = new();
+        /// Kazanan slotun tabelasını çevreleyen ampuller (#1001): her üç ampulden biri yanar, step ile bir ileri gider; -1: hepsi yanar.
+        /// Noktalar makinenin ortasından, kasanın içinde kalır. Bütün makineler aynı dört resmi paylaşır.
+        internal static (Mesh mesh, int[] subs) SlotBulbs(bool low, int step)
+        {
+            int key = (low ? 8 : 0) + step + 1;
+            if (bulbRuns.TryGetValue(key, out var made) && made.mesh) return made;
+            const int across = 7, up = 2; const float wide = .264f; float bottom = 1.274f, top = bottom + (low ? .14f : .22f);
+            var at = new List<Vector2>();
+            for (int i = 0; i < across; i++) at.Add(new Vector2(Lerp(-wide, wide, i / (across - 1f)), top));
+            for (int i = 1; i <= up; i++) at.Add(new Vector2(wide, Lerp(top, bottom, i / (up + 1f))));
+            for (int i = 0; i < across; i++) at.Add(new Vector2(Lerp(wide, -wide, i / (across - 1f)), bottom));
+            for (int i = 1; i <= up; i++) at.Add(new Vector2(-wide, Lerp(bottom, top, i / (up + 1f))));
+            var k = new MeshKit { S = Sub.Glow };
+            for (int i = 0; i < at.Count; i++) { bool shines = step < 0 || i % 3 == step; k.Ellipsoid(V(at[i].x, at[i].y, -.108f), Vector3.one * (shines ? .017f : .012f), shines ? Pal.GlowWarm : Pal.GoldDark, 8, 5); }
+            var mesh = k.ToMesh("SlotBulbs", out var subs); mesh.hideFlags = HideFlags.DontSave;
+            return bulbRuns[key] = (mesh, subs);
+        }
+
         /// Eski modların makinesi: üst kule, basılı makaralar (still).
         static void Slot(MeshKit k, Vector3 at, Pal c, int v, MeshKit still)
         {
