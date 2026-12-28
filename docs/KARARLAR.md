@@ -488,3 +488,9 @@ Kararı #948'in cevapları verdi. Aşağıdaki ayrıntılar öneridir.
 - Basınca yalnız oraya sığan odalar çıkar, oda da tam oraya açılır. Öteki odalar kaymaz. Rooms penceresi eskisi gibi çalışır, gerekirse odaları kaydırır.
 - Kartta resim, ilk cümle, fiyat ve kira vardır. Yıldız, komşuluk ve plan Rooms penceresindedir.
 - Dış yüz (kulübün ve kumarhanenin ön cephesi) bir yer tutmadığı için yalnız Rooms penceresinden alınır.
+
+## Bingo salonu (#984)
+Fiyat işte yazılıydı, kalan sayılar öneridir.
+- Tek eşyadır: sahnedeki sunucu, tahta, kafes ve dört masa birlikte gelir. Yirmi kişi oynar.
+- Sunucu krupiyedir, onsuz oyun açılmaz.
+- Kasa kart parasının %8'ini tutar. Kazanan bahsinin 4 ya da 14 katını alır. Tek kuralı vardır, ayarı yoktur.

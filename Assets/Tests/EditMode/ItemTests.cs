@@ -145,6 +145,7 @@ namespace Casino.Tests
         [TestCaseSource(nameof(ForSale))] public void It_can_be_placed_turned_and_removed(string key)
         {
             var def = Catalog.Get(key);
+            if (key == "bingo") { world.data.room.w = 16; world.data.room.d = 14; NewRoom(); } // salon ister: 12x10'da çapraz dönünce kapıyı kapatır
             for (int variant = 0; variant < (def.variants?.Length ?? 1); variant++)
             {
                 var d = def.NewData(); d.variant = variant; Assert.IsTrue(ItemShop.FindSpot(world, d), "boş salonda yer yok"); var p = world.Add(d); Assert.AreSame(p, world.items[p.data.id]); Assert.Greater(p.built.mesh.vertexCount, 0);
