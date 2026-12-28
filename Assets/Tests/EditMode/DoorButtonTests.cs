@@ -23,7 +23,7 @@ namespace Casino.Tests
         {
             var (text, look) = TycoonHud.DoorLine(g);
             Assume.That(look, Is.EqualTo(TycoonHud.DoorLook.Ready), text);
-            Assert.AreEqual($"−{Lang.Money(costs.Tonight)} tonight", TycoonHud.DoorShort(g));
+            Assert.AreEqual($"Costs tonight: {Lang.Money(costs.Tonight)}", TycoonHud.DoorShort(g));
             StringAssert.Contains(Lang.Money(costs.Tonight), costs.Bill, "dökümü ipucunda");
         }
 

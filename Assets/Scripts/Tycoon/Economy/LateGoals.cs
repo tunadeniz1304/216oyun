@@ -98,7 +98,7 @@ namespace Casino.Tycoon
             return more == 0 ? "your VIP seats are full" : $"about {more} more VIPs";
         }
 
-        /// Gala düğmesinin altında yazan: ücretin karşılığı.
+        /// Gala ipucunda yazan: ücretin karşılığı.
         public static string GalaAbout =>
             $"${LateGoalNumbers.GalaCover} entry, {(LateGoalNumbers.GalaDemand - 1) * 100:0}% more guests, {VipForecast(LateGoalNumbers.GalaVips)}, drinks {(LateGoalNumbers.GalaDrinks - 1) * 100:0}% more. " +
             $"Appeal +{LateGoalNumbers.GalaAppeal}, Reputation +{LateGoalNumbers.GalaReputation}, heat -{LateGoalNumbers.GalaHeatDrop}, heat gain x{LateGoalNumbers.GalaHeatTimes.ToString("0.#", CultureInfo.InvariantCulture)}. " +
@@ -214,12 +214,22 @@ namespace Casino.Tycoon
             try { var plan = shift.Plan(); return plan.guests + plan.vips; }
             finally { (Data.galaNight, Data.galaGrand) = (night, was); }
         }
-        /// Düğmenin altında: ücret ödenmeden önce kapıdan ne gireceği (#650).
+        /// İpucunda: ücret ödenmeden önce kapıdan ne gireceği (#650).
         public string GalaGuess(bool grand = false)
         {
             int guests = GalaGuests(grand);
             return $"About {guests} {(guests == 1 ? "guest pays" : "guests pay")} {Lang.Money(guests * LateGoalNumbers.GalaCoverFor(CurrentTier, grand))}.";
         }
+
+        /// Gala kutusunun ilk satırı: şimdi ödenen ve kapıdan dönmesi beklenen (#901).
+        public string GalaDeal(bool grand = false) =>
+            $"{Lang.Money(FeeOf(grand))} now, about {Lang.Money(GalaGuests(grand) * LateGoalNumbers.GalaCoverFor(CurrentTier, grand))} back at the door";
+        /// İkinci satırı: kazandırdıkları, sayısız. VIP gelemeyecekse sözü verilmez.
+        public string GalaPerks(bool grand = false) =>
+            VipForecast(LateGoalNumbers.GalaVipsFor(CurrentTier, grand)).StartsWith("about ") ? "More guests, more VIPs, less heat" : "More guests, less heat";
+        /// Üstüne gelince: neden verilemediği, beklenen kapı parası ve bütün sayılar.
+        public string GalaTip(bool grand = false) =>
+            (WhyNotGala(grand) is { } why ? why + ".\n" : "") + GalaGuess(grand) + "\n" + (grand ? GrandAbout : GalaAboutText);
 
         public string WhyNotGala(bool grand = false)
         {

@@ -72,7 +72,26 @@ namespace Casino.EditorTools
                 string file = $"card_{name}_{text}";
                 BuildController.I.Select(null); yield return 5;
                 BuildController.I.Select(World.I.items[d.id]); yield return 40;
+                var card = Root.Q(className: "he-item");
+                Check(card != null && card.Q(className: "he-actbar") == null, file + ": kartta eski eylem şeridi var");
+                if (HouseEdge.Of(d.type) != null)
+                {
+                    var head = card?.Q(className: "side-head"); var gain = card?.Q(className: "he-gain");
+                    var kids = head?.parent?.Children().ToList();
+                    Check(gain != null && kids != null && kids.IndexOf(gain) == kids.IndexOf(head) + 1, file + ": kazanç bloğu başlığın hemen altında değil");
+                }
+                else Check(card?.Q(className: "he-gain") == null, file + ": oyun olmayan eşyada kazanç bloğu var");
+                var lookHead = card?.Q(className: "look-head"); var lookBody = card?.Q(className: "look-body");
+                if (lookHead != null && lookBody != null) Check(!Shown(lookBody), file + ": Look açık başladı");
                 Look(file); Shot(file);
+                if (lookHead != null && lookBody != null)
+                {
+                    Click(lookHead); yield return 20;
+                    Check(Shown(lookBody), file + ": Look açılmadı");
+                    Shot(file + "_look");
+                    Click(lookHead); yield return 20;
+                    Check(!Shown(lookBody), file + ": Look kapanmadı");
+                }
 
                 var pins = Root.Query(className: "goal-pin").ToList();
                 Check(pins.Count == 3, file + ": üç pin yok");
@@ -89,11 +108,15 @@ namespace Casino.EditorTools
                     Check(!Shown(Root.Q(className: "goal-part")), file + ": yeniden tıklayınca kapanmadı");
                 }
 
-                var sell = Root.Q(className: "he-actbar")?.Q(className: "sell");
+                var bar = Root.Q(className: "float");
+                var sell = bar?.Q(className: "sell");
+                Check(Shown(bar) && bar.Query(className: "he-act").ToList().Count == 5, file + ": yüzen çubukta beş düğme yok");
                 Check(sell != null, file + ": sat düğmesi yok");
                 if (sell == null || sell.ClassListContains("off")) continue;
+                Check(sell.tooltip?.StartsWith("Sell $") == true, file + ": sat ipucu bedeli yazmıyor: " + sell.tooltip);
                 Click(sell); yield return 20;
                 Check(sell.ClassListContains("ask") && World.I.items.ContainsKey(d.id), file + ": ilk basış sormadı");
+                Check(sell.Q<Label>(className: "sell-ask")?.text?.StartsWith("Sure? $") == true, file + ": sat sorusu yazmıyor");
                 Look(file + "_sat_soru"); Shot(file + "_sat_soru");
             }
             BuildController.I.Select(null); yield return 10;
@@ -109,8 +132,11 @@ namespace Casino.EditorTools
             var card = Root.Q(className: "he-item");
             Check(Shown(card), file + ": kart yok");
             if (!Shown(card)) return;
-            var bar = card.Q(className: "he-actbar");
-            Check(Shown(bar) && bar.Query(className: "he-act").ToList().Count == 3 && bar.worldBound.yMax <= card.worldBound.yMax + 1, file + ": üç düğme kartta değil");
+            Check(card.Q(className: "he-actbar") == null && card.Q(className: "he-act") == null, file + ": eylem şeridi kartta kaldı");
+            var bar = Root.Q(className: "float");
+            Check(Shown(bar) && bar.Query(className: "he-act").ToList().Count == 5, file + ": yüzen çubukta beş düğme yok");
+            var hint = Root.Q(className: "hint");
+            Check(hint == null || !Shown(hint), file + ": tuş şeridi hâlâ görünür");
             foreach (var box in new[] { card, Root.Q(className: "goal-part"), Root.Q(className: "goal-pins") })
             {
                 if (!Shown(box)) continue;
