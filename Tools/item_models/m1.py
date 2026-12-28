@@ -155,31 +155,43 @@ def fortune():
     with at(0,-.0,cz+R+.04): EXT([(-.05,.09),(.05,.09),(.012,-.09),(-.012,-.09)],.03,'leather:dred',.006,'y'); B(0,.08,.05,.16,.18,.06,'gold',.02)
     for s in(-1,1): TU([(s*.62,.35,0),(s*.3,.3,.7),(s*.12,.24,cz)],.045,'wood:mahog',smooth=True); LA(spl([(.001,0),(.09,0),(.1,.04),(.05,.08),(.001,.09)]),'brass',s*.62,.35)
     C(0,.2,cz-.09,.09,.18,'brass','y'); TU([(-.45,.31,.35),(.45,.31,.35)],.03,'wood:mahog')
-# ---------- oyunun makineleri (#998): sıra ve tabure C#'ta, gövde tek; ekran, tabela ve ön pano boş durur, üstlerini oyun çizer ----------
-def cabinet(c,trim,top,screen=.43,lever=True):
-    side=[(-.30,0),(.30,0),(.30,1.72),(.12,1.78),(-.10,1.72),(-.13,1.42),(-.05,.98),(-.32,.90),(-.34,.80),(-.26,.76)]
-    EXT(side,.56,'gloss:'+c,.018,'x',4)
-    for s in(-1,1): TU([(s*.287,a,b) for a,b in off(side,-.012)],.011,trim,True)
-    B(0,0,0,.62,.68,.06,'plastic:black',.01)
-    def pane(w,h,m):
-        Q(0,0,0,w,h,m); TU([(-w/2-.008,-.004,-h/2-.008),(w/2+.008,-.004,-h/2-.008),(w/2+.008,-.004,h/2+.008),(-w/2-.008,-.004,h/2+.008)],.011,'chrome',True)
-    with at(0,-.0955,1.205,0,-10.3): pane(.47,screen,'screen:boş')
-    with at(0,-.128,1.575,0,9): pane(.47,.235,'screen:boş')
-    with at(0,-.291,.42,0,6): pane(.44,.36,'img:boş')
-    with at(0,-.19,.94,0,16):
-        B(0,0,0,.5,.21,.02,'chrome',.008); B(-.02,.055,.02,.42,.03,.008,'plastic:black',.002); C(.16,-.03,.02,.042,.026,'glow:red@2.5')
-        for i,k in enumerate(('yellow','yellow','yellow','red')): C(-.18+i*.075,-.04,.02,.025,.02,'glow:'+k+'@2.2')
-    LA(spl([(.001,0),(.11,.01),(.14,.05),(.15,.07),(.135,.07),(.10,.025),(.001,.02)]),'chrome',0,-.35,.12,sy=.62)
-    for x,y,z in((-.06,-.36,.148),(.0,-.34,.155),(.055,-.365,.15),(-.02,-.375,.152),(.03,-.335,.162)): C(x,y,z,.018,.006,'gold')
-    if lever: C(.292,-.02,1.05,.05,.03,'chrome','x'); TU([(.33,-.02,1.05),(.345,-.06,1.2),(.345,-.075,1.42)],.013,'chrome',smooth=True); S(.345,-.077,1.45,.04,'gloss:red')
-    if top==0: LA([(.05,0),(.05,.03),(.045,.12),(.001,.125)],'glow:#ff8a2a@5',0,.05,1.78); C(0,.05,1.76,.065,.03,'chrome')
-    if top==1: [S(-.24+k*.08,.06,1.79,.018,'glow:#ffd27a@8') for k in range(7)]
+# ---------- oyunun makineleri (#998) ----------
+# Sıra, tabure, basılı yüzler ve canlı ekran C#'ta. Gövde oyunun ekranının (ScreenArt.Frame) çevresine çizilir: yc, zc ekranın ortası, tilt geriye yatıklığı.
+def cabinet(trim,top,yc,zc,tilt,w,h,wide=.60,tall=.22,lever=True,back=.30,hold=False):
+    g=math.tan(math.radians(tilt)); hi=yc+h/2; lo=yc-h/2; f=lambda z: zc+.016+(z-yc)*g
+    m0=hi+.045; m1=m0+tall; mz=f(hi)-.055
+    side=[(-.23,0),(back,0),(back,m1-.02),(back-.12,m1+.04),(mz-.015,m1+.03),(mz,m0-.01),(f(hi+.02),hi+.02),(f(lo-.03),lo-.03),(-.34,lo-.09),(-.355,lo-.16),(-.25,lo-.21)]
+    EXT(side,wide-.04,'gloss:red',.016,'x',4)
+    for s in(-1,1): TU([(s*(wide/2-.018),a,b) for a,b in off(side,-.01)],.011,trim,True)
+    B(0,.025,0,wide+.02,.58,.05,'plastic:black',0)
+    with at(0,zc+.012,yc,0,tilt): B(0,.012,-h/2-.018,w+.036,.02,h+.036,'chrome',0)
+    # düğmeler: dört küçük, sağda büyük
+    with at(0,(f(lo)-.34)/2-.003,lo-.062,0,math.degrees(math.atan2(.06,.34+f(lo)))):
+        B(0,0,0,wide-.1,.2,.016,'chrome',0)
+        for i,k in enumerate(('yellow',)*5 if hold else ('yellow','yellow','yellow','red')): C((-.235 if hold else -.19)+i*.08,0,.016,.026,.016,'glow:'+k+'@2.2',seg=10)
+        C(.19 if hold else .17,0,.016,.045,.022,'glow:red@2.5',seg=14)
+    # ön pano ve para haznesi
+    B(0,-.235,.2,wide-.12,.02,lo-.46,'chrome',0)
+    LA([(.001,0),(.11,.01),(.145,.06),(.13,.06),(.10,.02),(.001,.014)],'chrome',0,-.29,.09,seg=28,sy=.6)
+    for x,y,z in((-.05,-.3,.108),(.01,-.28,.114),(.055,-.305,.109)): C(x,y,z,.02,.007,'gold',seg=8)
+    if lever: X=wide/2; C(X-.01,.02,lo+.1,.045,.03,'chrome','x',seg=12); TU([(X+.02,.02,lo+.1),(X+.045,-.04,lo+.37)],.012,'chrome'); S(X+.045,-.045,lo+.39,.036,'gloss:red')
+    B(0,mz+.004,m0-.004,wide-.08,.02,tall+.01,'chrome',0)
+    if top==0: LA([(.045,0),(.04,.075),(.001,.08)],'glow:#ff8a2a@5',0,.05,m1+.055,seg=20); C(0,.05,m1+.03,.058,.028,'chrome',seg=14)
+    if top==1: [B(-.24+k*.08,mz+.03,m1+.03,.028,.028,.028,'glow:#ffd27a@8',0) for k in range(7)]
+SLOT=dict(yc=1.005,zc=-.0745,tilt=5,w=.49,h=.45)
 @item(1)
-def slotlamp(): cabinet('red','gold',0)
+def slotlamp(): cabinet('gold',0,**SLOT)
 @item(1)
-def slotbulbs(): cabinet('red','chrome',1)
+def slotbulbs(): cabinet('chrome',1,tall=.14,**SLOT)
 @item(1)
-def slotdesk(): cabinet('red','chrome',2,lever=False)
+def slotdesk(): cabinet('chrome',2,lever=False,**SLOT)
+POKER=dict(yc=1.08,zc=-.095,tilt=14,w=.54,h=.38,wide=.64,hold=True)
+@item(1)
+def pokerlamp(): cabinet('gold',0,**POKER)
+@item(1)
+def pokerfan(): cabinet('gold',2,**POKER)
+@item(1)
+def pokerbulbs(): cabinet('chrome',1,**POKER)
 @item(1)
 def fortunewheel():
     # dönen parça: ortası sıfır noktası, dilimleri ve sayıları oyun basar

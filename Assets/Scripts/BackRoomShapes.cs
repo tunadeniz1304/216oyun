@@ -93,11 +93,21 @@ namespace Casino
         public static void Fortune(Shape s)
         {
             var k = s.k; float L = s.L, y = Felt, zw = .34f, cy = 1.32f; const float R = .62f;
-            for (int e = -1; e <= 1; e += 2) { k.Box(V(e * .3f, .04f, zw), V(.12f, .08f, .62f), s.B, .02f); k.Rod(V(e * .3f, .06f, zw + .05f), V(e * .06f, cy, zw + .06f), .04f, s.B, 8); } k.Rod(V(0, cy, zw + .1f), V(0, cy, zw - .06f), .05f, Pal.Gold, 12);
-            var w = s.Part(Tycoon.FortuneWheel.Part, V(0, cy, zw - .03f)); w.Push(Vector3.zero, Quaternion.Euler(-90, 0, 0)); w.Lathe(new[] { P(0, -.035f), P(R, -.035f), P(R + .04f, -.02f), P(R + .045f, .012f), P(R + .01f, .03f), P(R - .005f, .016f), P(0, .016f) }, 40, (i, _) => i is >= 1 and <= 4 ? Pal.Gold : Pal.WoodDark, 1, 1, 50); w.Pop();
-            w.Print("fortune", V(0, 0, -.019f), V(R * 2, 0, 0), V(0, R * 2, 0), Vector3.back); for (int i = 0; i < 16; i++) { float a = (i * 22.5f + 11.25f) * Deg2Rad; w.Rod(V(Sin(a) * (R - .02f), Cos(a) * (R - .02f), -.01f), V(Sin(a) * (R - .02f), Cos(a) * (R - .02f), -.06f), .012f, Pal.Gold, 6); }
-            k.Push(V(0, cy + R + .1f, zw - .06f), Quaternion.Euler(0, 0, 180)); k.Lathe(new[] { P(0, 0), P(.05f, 0), P(.035f, .06f), P(0, .15f) }, 10, Pal.Red); k.Pop(); k.Box(V(0, cy + R + .13f, zw + .03f), V(.1f, .06f, .2f), Pal.Gold, .015f); k.Rod(V(0, cy, zw + .1f), V(0, cy + R + .12f, zw + .1f), .03f, s.B, 8);
-            var old = k.S; k.S = Sub.Glow; for (int i = 0; i < 5; i++) { float a = (i - 2) * 16 * Deg2Rad; if (i != 2) k.Ellipsoid(V(Sin(a) * (R + .11f), cy + Cos(a) * (R + .11f), zw + .05f), Vector3.one * .024f, i % 2 == 0 ? Pal.GlowRed : Pal.GlowWarm, 8, 6); } k.S = old;
+            var w = s.Part(Tycoon.FortuneWheel.Part, V(0, cy, zw - .03f));
+            if (GameMode.HouseEdge)
+            {
+                // hazır model (#998): duran ayaklar ve ibre, dönen çark; dilimlerin resmi oyunun
+                k.Push(V(0, 0, zw - .06f)); k.Model(ModelFile.Get("fortunestand"), n => ModelColour(s, n)); k.Pop();
+                w.Model(ModelFile.Get("fortunewheel"), n => ModelColour(s, n)); w.Print("fortune", V(0, 0, -.007f), V(R * 2 - .01f, 0, 0), V(0, R * 2 - .01f, 0), Vector3.back);
+            }
+            else
+            {
+                for (int e = -1; e <= 1; e += 2) { k.Box(V(e * .3f, .04f, zw), V(.12f, .08f, .62f), s.B, .02f); k.Rod(V(e * .3f, .06f, zw + .05f), V(e * .06f, cy, zw + .06f), .04f, s.B, 8); } k.Rod(V(0, cy, zw + .1f), V(0, cy, zw - .06f), .05f, Pal.Gold, 12);
+                w.Push(Vector3.zero, Quaternion.Euler(-90, 0, 0)); w.Lathe(new[] { P(0, -.035f), P(R, -.035f), P(R + .04f, -.02f), P(R + .045f, .012f), P(R + .01f, .03f), P(R - .005f, .016f), P(0, .016f) }, 40, (i, _) => i is >= 1 and <= 4 ? Pal.Gold : Pal.WoodDark, 1, 1, 50); w.Pop();
+                w.Print("fortune", V(0, 0, -.019f), V(R * 2, 0, 0), V(0, R * 2, 0), Vector3.back); for (int i = 0; i < 16; i++) { float a = (i * 22.5f + 11.25f) * Deg2Rad; w.Rod(V(Sin(a) * (R - .02f), Cos(a) * (R - .02f), -.01f), V(Sin(a) * (R - .02f), Cos(a) * (R - .02f), -.06f), .012f, Pal.Gold, 6); }
+                k.Push(V(0, cy + R + .1f, zw - .06f), Quaternion.Euler(0, 0, 180)); k.Lathe(new[] { P(0, 0), P(.05f, 0), P(.035f, .06f), P(0, .15f) }, 10, Pal.Red); k.Pop(); k.Box(V(0, cy + R + .13f, zw + .03f), V(.1f, .06f, .2f), Pal.Gold, .015f); k.Rod(V(0, cy, zw + .1f), V(0, cy + R + .12f, zw + .1f), .03f, s.B, 8);
+                var old = k.S; k.S = Sub.Glow; for (int i = 0; i < 5; i++) { float a = (i - 2) * 16 * Deg2Rad; if (i != 2) k.Ellipsoid(V(Sin(a) * (R + .11f), cy + Cos(a) * (R + .11f), zw + .05f), Vector3.one * .024f, i % 2 == 0 ? Pal.GlowRed : Pal.GlowWarm, 8, 6); } k.S = old;
+            }
             // öndeki bahis tezgâhı
             float zc = -.62f; var o = MeshKit.RoundRect(L, .5f, .1f, 5).Move(0, zc); k.Loft(MeshKit.RoundRect(L - .1f, .4f, .08f, 5).Move(0, zc), new[] { P(0, 0), P(0, .06f), P(-.03f, .07f), P(-.03f, y - .06f) }, i => i == 0 ? Pal.Gold : s.B, false, false); k.Loft(o, new[] { P(-.03f, y - .07f), P(0, y - .05f), P(0, y), P(-.012f, y + .012f), P(-.05f, y + .012f), P(-.055f, y - .002f) }, s.B, true, false); k.Loft(o, new[] { P(-.054f, y - .002f), P(-.055f, y) }, s.A);
             float bw = Min(L - .24f, 1.5f); k.Decal("bets", 0, y + .003f, zc - .02f, bw, bw / 4);
