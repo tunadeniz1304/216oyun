@@ -50,7 +50,7 @@ namespace Casino.Tests
             Assert.IsTrue(GameMode.InShop(def)); Assert.IsFalse(GameMode.Locked(def));
             CollectionAssert.Contains(VenueDefs.Of(1).games, Key);
             Assert.AreEqual(450, ItemStats.Of(Key).price);
-            Assert.AreEqual(.1f, HouseEdge.Edge(d));
+            Assert.AreEqual(.08f, HouseEdge.Edge(d));
             Assert.IsFalse(HouseEdge.NeedsDealer(Key)); Assert.IsFalse(def.Machine);
             Assert.AreEqual(4, Catalog.Build(d).seats.Count(s => s.kind == SeatKind.Table));
             Assert.AreEqual(0, Catalog.Build(d).seats.Count(s => s.kind == SeatKind.Dealer));

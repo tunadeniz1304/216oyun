@@ -6,8 +6,8 @@ namespace Casino.Tycoon
     /// Tombala (#966): herkes kart alır, kafesten numara çekilir, kartını dolduran ortadaki parayı alır. Çalışan istemez.
     public class Tombala : GamePack
     {
-        /// Kasa her kart parasının bu kadarını tutar. Öneridir.
-        public const float HouseShare = .1f;
+        /// Kasa her kart parasının bu kadarını tutar. Öneridir: esnaf %8e kadar aldırmaz, kumarbaz daha fazlasına da (NightNumbers.Types).
+        public const float HouseShare = .08f;
         /// Kazanan bahsinin dört katını alır. Bu büyük kazançtır: bağırır, salon dönüp bakar (HallCheer).
         public const int Prize = 4, Players = 4;
 
@@ -23,7 +23,7 @@ namespace Casino.Tycoon
         public override HouseEdge.GameInfo MakeGame() => new()
         {
             pace = 4, stake = .1f,
-            rules = new HouseEdge.Rule[] { new() { name = "House keeps 10%", edge = HouseShare } },
+            rules = new HouseEdge.Rule[] { new() { name = "House keeps 8%", edge = HouseShare } },
             wins = new HouseEdge.Win[] { new() { share = 1, pays = Prize } }
         };
         public override ItemDef MakeCard()

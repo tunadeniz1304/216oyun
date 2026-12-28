@@ -455,3 +455,9 @@ Berke altısına da evet dedi ve işlerin beklememesini istedi. Tuna ile Ahmet d
 - **Yeni oyunlar:** Baccarat, Craps, Sic Bo, Three card poker, High card, Under and over 7, Tombala, Coin pusher, Bingo, Electronic roulette, Race book.
 - **Kamera:** 1. mekânda satılmaz. 2. ve 3. mekânda önce güvenlik odası, televizyon ve görevli ister (#993).
 - **Eski kayıtlar:** oda düzeni değişince yeni düzene geçer, sığmayan eşya kutuya düşer.
+
+## Tombala (#966)
+Fiyat işte yazılıydı, kalan sayılar öneridir.
+- Dört kişi oynar, kartını dolduran bahsinin dört katını alır. Bu büyük kazanç sayılır: kazanan uzun sevinir, salon dönüp bakar.
+- Kasa kart parasının %8'ini tutar: esnafın aldırmadığı en yüksek pay. Tek kuralı vardır, masada ayarı yoktur.
+- Krupiye istemez.
