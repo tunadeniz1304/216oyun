@@ -129,7 +129,7 @@ namespace Casino
             int corners = weights + 4 * n, paints = corners + 6 * t, palette = paints + 2 * t;
             Array.Copy(raw, paints + t, p.mask, 0, t);
             for (int i = 0; i < Colours; i++, palette += 3) px[i] = new Color32(raw[palette], raw[palette + 1], raw[palette + 2], 255);
-            if (sailor) Uniform(t, corners, paints, bones);
+            if (sailor) Uniform(t, corners, paints, bones, offset, low.y, size.y);
             if (row >= 0)
             {
                 colours.SetPixels32(0, row, Colours, 1, px);
@@ -199,15 +199,17 @@ namespace Casino
 
         // ---------- tayfanın üniforması (#915) ----------
         static readonly Color32 Trousers = new(232, 226, 212, 255);
-        /// Takım elbisenin rengi laciverde döner, bacaklarda beyaz olur. Kumarbazların takımı mor, bordo ya da yeşildir; ten, saç ve siyahlar bu tonlara girmez.
-        static void Uniform(int t, int corners, int paints, int bones)
+        /// Bu yüksekliğin altı ayakkabıdır.
+        const float Shoes = .075f;
+        /// Ceketin rengi laciverde, siyah pantolon beyaza döner. Kumarbazların ceketi mor, bordo ya da yeşildir; ten, saç ve siyahlar bu tonlara girmez.
+        static void Uniform(int t, int corners, int paints, int bones, int points, float low, float step)
         {
-            var suit = new bool[Colours]; var used = new bool[Colours];
+            var dark = new bool[Colours]; var used = new bool[Colours];
             for (int i = 0; i < Colours; i++)
             {
                 Color.RGBToHSV(px[i], out float h, out float s, out float v);
+                dark[i] = v < .25f;
                 if (s < .35f || v > .62f || h is > .02f and < .25f) continue;
-                suit[i] = true;
                 px[i] = Color.HSVToRGB(.605f, .66f, Mathf.Clamp(v * .8f, .2f, .46f));
             }
             for (int i = 0; i < t; i++) used[raw[paints + i]] = true;
@@ -217,7 +219,8 @@ namespace Casino
             for (int i = 0; i < t; i++)
             {
                 int v = raw[corners + i * 6] | raw[corners + i * 6 + 1] << 8;
-                if (suit[raw[paints + i]] && raw[bones + v * 4] >= 7) raw[paints + i] = (byte)white;
+                int bone = raw[bones + v * 4], y = points + v * 6 + 2;
+                if (dark[raw[paints + i]] && (bone is 0 or >= 7) && low + step * (raw[y] | raw[y + 1] << 8) > Shoes) raw[paints + i] = (byte)white;
             }
         }
 

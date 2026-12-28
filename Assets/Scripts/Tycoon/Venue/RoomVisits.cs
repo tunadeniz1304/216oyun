@@ -19,10 +19,12 @@ namespace Casino.Tycoon
         const float DanceFrom = 14, DanceTo = 26, DanceSpace = .8f, DanceEdge = .4f;
         /// Süsün önünde kaç saniye durulur; insan meşgulse uğrayış kaç saniye bekler?
         const float EnjoyFrom = 5, EnjoyTo = 8, EnjoyWait = 16;
+        /// Tayfanın turu: insan masasına yürüyorsa barı kaç saniye bekler?
+        const float RoundWait = 6;
         const float ToiletFrom = 9, ToiletTo = 22, SitSeconds = 7, ToiletSeconds = 4.5f;
 
         /// Bir müşterinin salondaki hâli. mind: NightFloor'un verdiği akıl; brain ondan farklıysa insanı bir olay almıştır.
-        class Body { public Agent agent; public Action<Agent> mind; public float toiletIn, watchIn; public bool drank; public int danced; public int decor; public float decorLeft; }
+        class Body { public Agent agent; public Action<Agent> mind; public float toiletIn, watchIn; public bool drank; public int danced; public int decor; public float decorLeft, roundLeft; }
         /// Süren bir uğrama. Bitince insan next ile eski işine döner.
         class Visit { public Agent agent; public PlacedItem item; public Action<Agent> mind, next; public bool started; public float left, clapIn = float.MaxValue; public Vector2? dance, spot; }
         /// Yuvarlak locaya birlikte oturanlar: kaç müşteriden biri kalkar, ne kadar otururlar, loca ne kadar boş durur (#980).
@@ -78,7 +80,9 @@ namespace Casino.Tycoon
         /// İçkisini söyleyen kimi zaman tezgâha gidip içer. Tayfa turunu hep barda içer.
         void Drank(Guest g, int pay)
         {
-            if (!bodies.TryGetValue(g, out var b) || b.drank || !Free(b) || !g.crew && Random.value > DrinkAtBar) return;
+            if (!bodies.TryGetValue(g, out var b) || b.drank) return;
+            if (g.crew) { b.roundLeft = RoundWait; return; }
+            if (!Free(b) || Random.value > DrinkAtBar) return;
             b.drank = Sit(b.agent, RoomKind.Bar, b.mind);
         }
 
@@ -106,6 +110,12 @@ namespace Casino.Tycoon
                 if (!b.agent) continue;
                 b.toiletIn -= dt;
                 b.watchIn -= dt;
+                if (b.roundLeft > 0)
+                {
+                    b.roundLeft -= dt;
+                    if (Free(b) || Strolls(b)) { b.drank = true; b.roundLeft = 0; if (!Sit(b.agent, RoomKind.Bar, b.mind)) Go(b.agent, RoomKind.Bar, null, 0, b.mind, DoorQueue.GoToBar); }
+                    continue;
+                }
                 if (b.decorLeft > 0)
                 {
                     b.decorLeft -= dt;
