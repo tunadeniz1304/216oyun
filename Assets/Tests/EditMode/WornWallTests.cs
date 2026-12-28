@@ -195,6 +195,60 @@ namespace Casino.Tests
         }
     }
 
+    /// Kulübün deposu ve kumarhanenin bodrumu (#961): her mekânın kendi hasarı var, her tadilat kendi izini kaldırır.
+    public class WornVenueTests
+    {
+        [SetUp] public void Up() => Game.Close();
+
+        static Dictionary<Pal, int> Wall(bool club, bool walls, bool paint, bool fresh = false)
+        {
+            var k = new MeshKit(); var s = new HallState { walls = walls, paint = paint, fresh = fresh };
+            if (club) ClubShell.Run(k, 0, -6, 6, true, Pal.WallViolet, Pal.Purple, true, true, s); else CasinoShell.Run(k, 0, -6, 6, true, Pal.WallNavy, Pal.WoodRed, true, true, s);
+            var m = k.ToMesh("worn", out _); var c = WornWallTests.PaletteTriangles(m);
+            foreach (var v in m.vertices) if (!float.IsFinite(v.x + v.y + v.z)) Assert.Fail("bozuk nokta");
+            Assert.Less(m.triangles.Length / 3, 16000, "duvar ağırlaştı");
+            Object.DestroyImmediate(m); return c;
+        }
+        static int Of(Dictionary<Pal, int> c, Pal p) => c.GetValueOrDefault(p);
+
+        [Test] public void The_club_is_an_old_warehouse_and_the_casino_an_old_hotel()
+        {
+            var (club, casino) = (Wall(true, false, false), Wall(false, false, false));
+            Assert.Greater(Of(club, Pal.Brick), 300, "depoda çıplak tuğla");
+            Assert.Greater(Of(club, Pal.LeatherDark), 100, "paslı kiriş");
+            Assert.Greater(Of(club, Pal.Teal) + Of(club, Pal.Orange), 10, "yırtık afiş");
+            Assert.Greater(Of(casino, Pal.GoldDark), 200, "yaldızlı duvar kâğıdı");
+            Assert.Greater(Of(casino, Pal.BottleGreen), 20, "fayans");
+            Assert.AreEqual(0, Of(club, Pal.BottleGreen) + Of(club, Pal.WallRed), "kulüpte otelin izi");
+            Assert.AreEqual(0, Of(casino, Pal.Teal) + Of(casino, Pal.Gray), "kumarhanede deponun izi");
+        }
+
+        [Test] public void Each_renovation_takes_its_own_marks([Values(true, false)] bool club)
+        {
+            var (walls, paint, done) = (Wall(club, true, false), Wall(club, false, true), Wall(club, true, true));
+            Assert.AreEqual(0, Of(walls, Pal.Brick), "duvar tadilatı tuğlayı kapatır");
+            Assert.Greater(Of(paint, Pal.Brick), 50, "boya tuğlayı kapatmaz");
+            if (club) { Assert.Greater(Of(walls, Pal.Teal) + Of(walls, Pal.Orange), 10, "afiş boyaya kadar durur"); Assert.AreEqual(0, Of(paint, Pal.Teal) + Of(paint, Pal.Orange), "boya afişi kaldırır"); }
+            else { Assert.Greater(Of(walls, Pal.WallRed), 100, "duvar kâğıdı boyaya kadar durur"); Assert.AreEqual(0, Of(paint, Pal.WallRed), "boya duvar kâğıdını kaldırır"); Assert.AreEqual(0, Of(walls, Pal.BottleGreen), "fayansın yerine lambri"); }
+            foreach (var p in new[] { Pal.Brick, Pal.LeatherDark, Pal.PlasterDark, Pal.BottleGreen }) Assert.AreEqual(0, Of(done, p), "biten duvarda " + p);
+        }
+
+        /// Yeni alınan odada otelin kâğıdı, deponun afişi olmaz: yalnız sıva ve birkaç tuğla.
+        [Test] public void A_new_room_is_only_bare([Values(true, false)] bool club)
+        {
+            var c = Wall(club, false, false, true);
+            Assert.AreEqual(0, Of(c, Pal.WallRed) + Of(c, Pal.BottleGreen) + Of(c, Pal.Teal) + Of(c, Pal.Orange));
+        }
+
+        [Test] public void The_floor_marks_stay_under_a_rug([Values(true, false)] bool tiles)
+        {
+            var k = new MeshKit(); for (int i = 0; i < 6; i++) Shapes.OldFloorPatch(k, new Vector2(i * 2, 0), .6f, new System.Random(i), tiles);
+            var m = k.ToMesh("patch", out _);
+            Assert.GreaterOrEqual(m.bounds.min.y, 0); Assert.Less(m.bounds.max.y, .0062f);
+            Object.DestroyImmediate(m);
+        }
+    }
+
     /// Gerçek salonda 1. mekân: hasarlı kabuk, tadilatla temizlenir.
     public class WornWallHallTests
     {
