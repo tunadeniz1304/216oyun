@@ -89,7 +89,7 @@ namespace Casino
         /// Kapının ya da vitrinin üstünde, iki yüzü de okunan tabela. y: durduğu yer.
         static void RoomSign(MeshKit k, float y, RoomKind kind)
         {
-            Action<MeshKit> draw = kind switch { RoomKind.Bar => BarSign, RoomKind.Toilet => ToiletSign, RoomKind.Front => CoffeeSign, RoomKind.SlotHall => SlotSign, RoomKind.Vip => VipSign, RoomKind.Vault => VaultSign, RoomKind.Stage => StageSign, RoomKind.Office => OfficeSign, RoomKind.Security => SecuritySign, _ => null }; // gizli girişin tabelası olmaz
+            Action<MeshKit> draw = kind switch { RoomKind.Bar => BarSign, RoomKind.Toilet => ToiletSign, RoomKind.Front => CoffeeSign, RoomKind.SlotHall => SlotSign, RoomKind.Vip => VipSign, RoomKind.Vault => VaultSign, RoomKind.Stage => StageSign, RoomKind.Office => OfficeSign, RoomKind.Security => SecuritySign, RoomKind.CountRoom => CountSign, _ => null }; // gizli girişin tabelası olmaz
             if (draw == null) return;
             for (int e = -1; e <= 1; e += 2) k.Rod(V(e * .2f, y, 0), V(e * .2f, y + .12f, 0), .016f, Pal.Iron, 6);
             for (int e = 0; e < 2; e++)
@@ -223,6 +223,15 @@ namespace Casino
             k.Box(V(.1f, -.08f, -.055f), V(.03f, .12f, .02f), Pal.Steel, .004f);
             k.Box(V(.1f, -.14f, -.055f), V(.16f, .025f, .02f), Pal.Steel, .004f);
             Facing(k, .15f, .06f, -.075f); k.Cylinder(Vector3.zero, .014f, .006f, Pal.Red, 10, .001f); k.Pop();
+        }
+
+        /// Bantlı deste ve yanında bozukluk.
+        static void CountSign(MeshKit k)
+        {
+            Board(k, .62f, .4f, Pal.Charcoal, Pal.SteelBright);
+            for (int i = 0; i < 3; i++) k.Box(V(-.06f + i * .012f, -.09f + i * .075f, -.055f), V(.3f, .06f, .025f), Pal.Green, .006f);
+            k.Box(V(-.05f, -.015f, -.06f), V(.05f, .22f, .024f), Pal.Cream, .004f);
+            Facing(k, .2f, -.06f, -.05f); k.Cylinder(Vector3.zero, .06f, .02f, Pal.Gold, 18, .004f); k.Pop();
         }
 
         /// Kadın ve erkek figürü.
