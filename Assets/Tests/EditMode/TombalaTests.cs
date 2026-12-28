@@ -91,6 +91,19 @@ namespace Casino.Tests
             round.Clear(); Assert.IsFalse(round.IsFull(1)); Assert.IsFalse(round.Playing);
         }
 
+        /// Masanın çıkardığı her ses listede olmalı, yoksa sessizce atılır.
+        [Test] public void Every_sound_of_the_round_is_heard()
+        {
+            Open(out _, out _);
+            var item = Place(); var said = new System.Collections.Generic.List<string>();
+            var round = new TombalaRound(item.transform.GetChild(0), Tombala.Players);
+            round.Sounded = (sound, _) => said.Add(sound);
+            round.Begin(new int?[] { 1, -1, -1, -1 }, new System.Random(1));
+            while (!round.Ready) round.Step(.05f);
+            Assert.IsNotEmpty(said);
+            foreach (var sound in said) CollectionAssert.Contains(TableSounds.All, sound);
+        }
+
         [Test] public void A_night_is_played_reported_and_saved()
         {
             var g = Open(out var staff, out var shift);
