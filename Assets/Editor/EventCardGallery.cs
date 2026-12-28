@@ -40,7 +40,24 @@ namespace Casino.EditorTools
             foreach (var t in EventTexts.All.Where(t => !t.instant).OrderBy(t => t.id == "5.4").ToList())
             {
                 if (G.Phase is not (Phase.Night or Phase.Closing) || !E.Open(t.id)) continue;
-                yield return 12; Fits(t.id); PlayGallery.Shot($"card_{t.id}"); shown++;
+                yield return 12; Fits(t.id);
+                foreach (var b in Root.Query(className: "ev-choice").ToList())
+                    Check(b.Q<Label>(className: "ev-tag") == null && b.Q<Label>(className: "ev-default") == null && b.Q<Label>(className: "ev-fail") == null
+                        && b.Q<Label>(className: "ev-why") == null && b.Q(className: "ev-changes") == null, $"{t.id}: seçenekte ayrıntı yüzeyde kaldı");
+                if (t.id == "5.4")
+                {
+                    var locked = Root.Query(className: "ev-choice").ToList().FirstOrDefault(b => b.Q<Label>(className: "ev-choice-text")?.text == "Use the hidden exit");
+                    Check(locked != null && locked.ClassListContains("off"), "5.4 gizli çıkış kapalı değil");
+                    Check(locked?.tooltip?.Contains("secret entrance") == true, "5.4 kilitli neden ipucunda yok: " + locked?.tooltip);
+                    if (locked != null)
+                    {
+                        Check(HoverStep.On(locked), "5.4 kilitli seçeneğe fare değmedi"); yield return 8;
+                        Check(TycoonHud.I.ShownTip == locked.tooltip, "5.4 kilitli ipucu: " + TycoonHud.I.ShownTip);
+                        PlayGallery.Shot("card_5.4_tip"); yield return 2;
+                        HoverStep.Off(); yield return 2;
+                    }
+                }
+                PlayGallery.Shot($"card_{t.id}"); shown++;
                 if (t.id is "3.2" or "5.4" or "8.1")
                 {
                     var size = Settings.Text; // oyuncunun ayarı geri konur
@@ -56,6 +73,18 @@ namespace Casino.EditorTools
                 }
                 else if (t.id == "7.1")
                 {
+                    var choices = Root.Query(className: "ev-choice").ToList();
+                    var bargain = choices.FirstOrDefault(b => b.Q<Label>(className: "ev-choice-text")?.text == "Bargain");
+                    var timed = choices.FirstOrDefault(b => b.tooltip?.Contains("If time runs out") == true);
+                    Check(bargain?.tooltip?.Contains("If it fails:") == true, "7.1 başarısızlık ipucunda yok: " + bargain?.tooltip);
+                    Check(timed != null, "7.1 süre seçeneği ipucunda yok");
+                    if (bargain != null)
+                    {
+                        Check(HoverStep.On(bargain), "7.1 pazarlık seçeneğine fare değmedi"); yield return 8;
+                        Check(TycoonHud.I.ShownTip == bargain.tooltip, "7.1 pazarlık ipucu: " + TycoonHud.I.ShownTip);
+                        PlayGallery.Shot("card_7.1_tip"); yield return 2;
+                        HoverStep.Off(); yield return 2;
+                    }
                     for (int i = 0; i < 500 && E.Remaining > 8; i++) E.Wait(.1f);
                     yield return 6; PlayGallery.Shot("card_7.1_low");
                     for (int i = 0; i < 120 && E.Card is { result: null }; i++) E.Wait(.1f);

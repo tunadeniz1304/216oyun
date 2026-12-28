@@ -1,9 +1,10 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Casino.Tycoon
 {
     /// Eşya adlarının, ölçülerin ve seçeneklerin İngilizcesi. Catalog.cs içindeki Türkçe durur: eski modlar onu gösterir.
-    /// Yeni eşya ekleyince adını ve seçeneklerini buraya da yaz (ItemNamesTests eksik olanı söyler).
+    /// Yeni eşyanın İngilizce adını kendi ItemPack dosyası verir (ItemPacks.cs); var olanlar burada durur.
     public static class ItemNames
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -29,7 +30,25 @@ namespace Casino.Tycoon
             _ => InText(d) + "s"
         };
 
-        public static readonly (string tr, string en)[] Words =
+        static (string tr, string en)[] words; static int packsVersion = -1;
+        /// Bütün sözcükler: var olanların ardından paketlerin İngilizce adları.
+        public static (string tr, string en)[] Words
+        {
+            get
+            {
+                if (packsVersion == ItemPacks.Version) return words;
+                packsVersion = ItemPacks.Version;
+                var list = new List<(string tr, string en)>(builtIn);
+                foreach (var pack in ItemPacks.All)
+                {
+                    string name = pack.EnglishName;
+                    if (!string.IsNullOrEmpty(name) && !list.Exists(w => w.tr == name)) list.Add((name, name));
+                }
+                return words = list.ToArray();
+            }
+        }
+
+        static readonly (string tr, string en)[] builtIn =
         {
             ("Donanım", "Equipment"),
 
