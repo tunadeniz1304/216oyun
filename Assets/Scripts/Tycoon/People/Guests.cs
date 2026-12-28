@@ -19,6 +19,10 @@ namespace Casino.Tycoon
         /// Gelişinden sonra bu kadar saniye içinde bütçesinin bu kadarını kaybeden turist kötü söz yayar.
         public const float FastSeconds = 30, FastLoss = .4f;
         public const int HurtReputation = 1, HurtMost = 2;
+        /// Açık duran her sevilen oyun türü o tipi bu kadar çeker (#893). Tip başına tavan vardır, aynı türden ikinci masa saymaz.
+        public const float CallPerGame = .04f, CallMost = .2f;
+        /// Raporda oyunun kısa adı: "Tourists came for the wheel."
+        public static string Called(string type) => type switch { "hilo" => "Hi-Lo", "slot" => "the slots", "roulette" => "the wheel", "blackjack" => "blackjack", "barbut" => "the dice", "poker" => "poker", _ => HouseEdge.Of(type)?.name ?? type };
     }
 
     /// Müşteri tipleri: hangi tip ne kadar gelir, salonda nasıl görünür, giderken ne bırakır.
@@ -29,6 +33,8 @@ namespace Casino.Tycoon
         {
             public float locals = 1, tourists = 1, friends = 0;
             public List<RememberedName> banned = new();
+            /// Raporda bir kez "came for" diye yazılmış oyunlar (#893).
+            public List<string> called = new();
         }
 
         // Müşterinin yalnız sıra numarası var. Aynı gece aynı numaraya aynı ad düşer.
@@ -53,6 +59,7 @@ namespace Casino.Tycoon
             m.Times(PullOf(GuestType.Local), 1 + Data.friends, "Friends");
             m.Times(PullOf(GuestType.Tourist), Data.tourists, "House edge");
             if (G.Venue == null) return;
+            foreach (var t in NightNumbers.Types) if (Call(t) is var call and > 0) m.Times(PullOf(t.kind), 1 + call, "Open games");
             // Karışım yalnız oranı değiştirir; gelmeyenin yeri başka tiple dolmasın diye toplam da değişir.
             float usual = 0, now = 0;
             foreach (var t in NightNumbers.Types)
@@ -66,14 +73,29 @@ namespace Casino.Tycoon
 
         float Own(GuestType t) => t switch { GuestType.Local => Data.locals * (1 + Data.friends), GuestType.Tourist => Data.tourists, _ => 1 };
 
+        /// Açık oyunlar bu tipi ne kadar çeker? Yalnız karışımı değiştirir, toplam müşteri aynı kalır (#893).
+        /// Hileci ve sivil polis kendini ele vermez, balina karışıma girmez; VIP masası sıradan müşteriyi çağırmaz.
+        float Call(GuestRow t)
+        {
+            if (!Callable(t.kind)) return 0;
+            int open = 0;
+            foreach (var game in t.likes)
+                if (G.Venue.hall.items.Exists(d => d.type == game && G.OutOfUse(d) == null && !VipRoom.Holds(d))) open++;
+            return Mathf.Min(open * GuestTuning.CallPerGame, GuestTuning.CallMost);
+        }
+        static bool Callable(GuestType t) => t is GuestType.Local or GuestType.Tourist or GuestType.Gambler;
+
         // ---------- gece ----------
+        readonly List<(string game, string who)> came = new(); // bu gece sevdiği oyunu oynayanlar
         public override void NightStart()
         {
             boss = null;
+            came.Clear();
             hurt = 0;
             if (Sim is not { } sim) return;
             sim.Arrived += Arrived;
             sim.Left += g => Left(sim, g);
+            sim.Played += (g, t, _) => { if (Callable(g.kind) && !t.vip && g.Type.Likes(t.type) && !came.Exists(c => c.game == t.type)) came.Add((t.type, g.Type.name)); };
         }
 
         void Arrived(Guest g)
@@ -142,6 +164,12 @@ namespace Casino.Tycoon
                 if (g.hands > 0 && g.mood >= GuestTuning.FriendMood) happy++;
             }
             Data.friends = locals > 0 ? (float)happy / locals : 0;
+            // Her oyun ilk müşterisini çektiğinde bir kez, gecede en çok bir satır.
+            Data.called ??= new();
+            int first = came.FindIndex(c => !Data.called.Contains(c.game));
+            if (first < 0) return;
+            Data.called.Add(came[first].game);
+            report.good.Add($"{came[first].who} came for {GuestTuning.Called(came[first].game)}.");
         }
 
         /// Bu gece oynanan masaların hissedilen payı bu tipi ne kadar kaçırdı ya da geri getirdi?

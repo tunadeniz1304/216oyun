@@ -33,7 +33,7 @@ namespace Casino.Tycoon
             public Func<int, float, float, Random, int> play;
         }
 
-        public static readonly GameInfo[] Games =
+        internal static readonly GameInfo[] BuiltIn =
         {
             new() { key = "hilo", name = "Hi-Lo", pace = 2.4f, stake = .15f, start = 1, strict = .02f, rules = new Rule[] { new() { name = "Ties: bet back", edge = 0 }, new() { name = "Ties: house wins", edge = .05f } }, wins = W((.88f, 1), (.12f, 4)) },
             new() { key = "barbut", name = "Street craps", pace = 2.5f, stake = .13f, start = 0, rules = new Rule[] { new() { name = "On 7: half back", edge = 1 / 12f }, new() { name = "On 7: house wins", edge = 1 / 6f } }, wins = W((.85f, 1), (.15f, 4)) },
@@ -47,12 +47,17 @@ namespace Casino.Tycoon
             new() { key = "mines", name = "Mines", machine = true, pace = 1.2f, stake = .13f, minPayout = 92, maxPayout = 97, start = 95, play = MachineGames.Minefield },
             new() { key = "plinko", name = "Plinko", pace = 3.9f, stake = .28f, leash = 60, start = 0, rules = new Rule[] { new() { name = "Fixed prizes", edge = MachineGames.PlinkoEdge } }, play = MachineGames.Plinko }, // tek kural: ayarı yok (#837)
         };
+        public static GameInfo[] Games => GamePacks.Games;
         static Win[] W(params (float share, float pays)[] w) => Array.ConvertAll(w, x => new Win { share = x.share, pays = x.pays });
 
         /// Oyun değilse null.
-        public static GameInfo Of(string type) => Array.Find(Games, g => g.key == type);
+        public static GameInfo Of(string type)
+        {
+            foreach (var game in Games) if (game.key == type) return game;
+            return null;
+        }
         /// Krupiye gereken oyunlar. Makinelerin ve çarkın başında kimse durmaz.
-        public static bool NeedsDealer(string type) => type is "hilo" or "barbut" or "roulette" or "blackjack" or "poker";
+        public static bool NeedsDealer(string type) => type is "hilo" or "barbut" or "roulette" or "blackjack" or "poker" || GamePacks.Of(type)?.NeedsDealer == true;
 
         public static int RuleOf(ItemData d) { var g = Of(d.type); return d.rule <= 0 || d.rule > g.rules.Length ? g.start : d.rule - 1; }
         public static void SetRule(ItemData d, int index) => d.rule = index + 1;

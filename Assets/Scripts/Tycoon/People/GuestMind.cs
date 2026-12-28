@@ -54,7 +54,7 @@ namespace Casino.Tycoon
             return all;
         }
         // ---------- istek, korku, alışkanlık (#834) ----------
-        static readonly string[] machines = { "slot", "videopoker", "rocket", "mines", "fortune", "plinko" }, music = { "stage", "piano", "jukebox", "dj" };
+        static readonly string[] music = { "stage", "piano", "jukebox", "dj" };
         /// Hileciyle sivil polis aynı oyunlardan seçer: isteği hangisi olduğunu ele vermesin.
         static readonly string[] hiddenWants = { "blackjack", "roulette", "poker", "slot" };
 
@@ -69,10 +69,10 @@ namespace Casino.Tycoon
             var here = likes.Where(k => plan.tables.Exists(t => t.type == k)).ToList();
             n.want = here.Count > 0 ? Pick(here) : Pick(likes);
             // makineyi seven gürültüden kaçmaz
-            n.fear = Pick(machines.Contains(n.want) ? new[] { Fear.Bouncers, Fear.Crowds } : new[] { Fear.Bouncers, Fear.Crowds, Fear.Noise });
+            n.fear = Pick(Renovation.IsMachine(n.want) ? new[] { Fear.Bouncers, Fear.Crowds } : new[] { Fear.Bouncers, Fear.Crowds, Fear.Noise });
             var habits = new List<Habit> { Habit.Door, Habit.Grumble };
             if (plan.bar) habits.Add(Habit.Tea);
-            if (!machines.Contains(n.want)) habits.Add(Habit.Corner); // makinenin tek yeri var
+            if (!Renovation.IsMachine(n.want)) habits.Add(Habit.Corner); // makinenin tek yeri var
             n.habit = Pick(habits);
             return n;
         }
@@ -80,7 +80,7 @@ namespace Casino.Tycoon
         /// Bu masa gürültülü mü? Makineler hep öyledir, ötekiler müziğin yakınındaysa.
         public static bool Loud(LayoutData hall, ItemData table)
         {
-            if (machines.Contains(table.type)) return true;
+            if (Renovation.IsMachine(table.type)) return true;
             var at = HallPlan.Spot(hall, table);
             return hall.items.Exists(i => music.Contains(i.type) && HallPlan.Spot(hall, i) is var p && (p - at).sqrMagnitude < NatureNumbers.LoudNear * NatureNumbers.LoudNear && HallPlan.At(hall, p) == HallPlan.At(hall, at));
         }

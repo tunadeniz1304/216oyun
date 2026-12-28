@@ -123,7 +123,6 @@ namespace Casino.Tycoon
             var list = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             list.AddToClassList("staff-list");
 
-            window.Add(Hud.Text($"Loyalty: {LoyaltyHint}", "staff-loyalty-note staff-team-loyalty"));
             if (G.Phase == Phase.Day && G.Cash < S.Wages)
             {
                 string warning = "You cannot pay tonight's wages. Loyalty will drop.";
@@ -405,12 +404,16 @@ namespace Casino.Tycoon
             foreach (var r in StaffTuning.Roles)
             {
                 string why = S.WhyLocked(r);
-                bool locked = why != null && why != "You have enough";
+                bool full = why == "You have enough";
+                bool locked = why != null && !full;
+                int count = S.Count(r);
+                string mark = locked ? why : full ? "✓" : count > 0 ? count.ToString() : "";
                 var b = TycoonHud.Box("staff-role-btn", roles, true);
                 b.EnableInClassList("on", r == role);
                 b.EnableInClassList("locked", locked);
                 b.Add(Hud.Text(StaffTuning.Title(r), "staff-role-name"));
-                b.Add(Hud.Text(why ?? $"{S.Count(r)} hired", "staff-role-why"));
+                b.Add(Hud.Text(mark, "staff-role-why"));
+                if (!locked && count > 0) b.tooltip = $"{count} hired";
                 b.RegisterCallback<ClickEvent>(_ =>
                 {
                     if (locked) { Sfx.Play("no"); Hud.I?.Toast(why); return; }
@@ -427,7 +430,6 @@ namespace Casino.Tycoon
             job.Add(Hud.Text(StaffTuning.About(role), "staff-about"));
             job.Add(Hud.Text(StaffTuning.Gain(role), "staff-gain"));
             if (role is Role.Waiter or Role.Bartender) job.Add(Hud.Text(S.BarNote, "staff-gain"));
-            job.Add(Hud.Text($"Loyalty: {LoyaltyHint}", "staff-loyalty-note"));
 
             var cards = TycoonHud.Box("staff-cards", window);
             var pool = S.Pool(role);

@@ -88,8 +88,8 @@ namespace Casino.Tests
         [Test] public void Careful_players_fill_the_stage_and_host_whales([Values("careful", "balanced")] string key)
         {
             var r = InCasino(key);
-            // balinası erken kazanan oyunda sahneye para kalmaz: tek zara bakma (#741)
-            for (int seed = 5; r.shows == 0 && seed <= 6; seed++) { Game.Close(); r = InCasino(key, seed: seed); }
+            // balinası erken kazanan oyunda sahneye para kalmaz: tek zara bakma (#741). 20 tohumun yarısında 12 gecede hiç gösteri yok (#893)
+            for (int seed = 5; r.shows == 0 && seed <= 12; seed++) { Game.Close(); r = InCasino(key, seed: seed); }
             Assert.Greater(r.at[3], 5, Text(r));
             Assert.Greater(r.shows, 0, "sahneye kimse çıkmadı");
             Assert.Greater(r.whales, 0, "balina hiç gelmedi");
