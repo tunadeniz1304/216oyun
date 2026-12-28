@@ -121,8 +121,6 @@ namespace Casino.EditorTools
             keno = Put(KenoPack.Id, room[1].x, room[1].y);
             yield return 20;
             if (!slot || !keno || All("bar").FirstOrDefault() is not { } bar) { Problems.Add("dolu kumarhanede yer yok"); yield break; }
-            // salon müşteriden büyükse kimse beklemez: sekiz oyun yeter
-            foreach (var i in W.items.Values.Where(i => HouseEdge.Of(i.data.type) != null && i != slot && i != keno).Skip(8).ToList()) W.Remove(i.data.id);
             yield return 5;
             G.Set(Stat.Reputation, 90, "Test");
             G.Find<Events>().Data.waiting.Clear();
@@ -132,6 +130,9 @@ namespace Casino.EditorTools
             yield return 20;
             var sim = G.Find<NightShift>().Sim;
             Debug.Log($"BIGSLOT müşteri {sim.Plan.guests}+{sim.Plan.vips}, tabure {sim.Plan.stools}, masa {sim.Plan.tables.Count}");
+            // müşteri sayısı salona göre gelir; birkaç masa dışında yer verilmez ki bekleyen bara otursun
+            foreach (var t in sim.Plan.tables.Where(t => t.id != slot.data.id && t.id != keno.data.id).OrderBy(t => t.seats).Skip(8)) t.seats = 0;
+            foreach (var p in sim.Plan.pastimes) p.places = 0;
             int tickets = 0, atStool = 0, crowd = 0, spins = 0, pairs = 0;
             float grip = 9, leftGrip = 9;
             MachineRound last = null;
