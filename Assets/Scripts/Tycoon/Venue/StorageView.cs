@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine.UIElements;
 
 namespace Casino.Tycoon
@@ -24,6 +25,27 @@ namespace Casino.Tycoon
         public static string Tip(int count, bool day) =>
             count == 0 ? "Box: empty. Select an item to put it in." :
             (count == 1 ? "Box: 1 item." : $"Box: {count} items.") + (day ? " Click to take one out." : " Opens by day.");
+
+        public const string Comes = "These come with you";
+
+        /// Taşınma ekranında kutudakiler (#985): aynı eşya tek kartta, sayısı adının yanında. Kutu boşsa satır çıkmaz.
+        public static void MovePanel(Game g, VisualElement panel)
+        {
+            var box = g.Venue?.hall.box;
+            if (box == null || box.Count == 0) return;
+            var row = TycoonHud.Box("move-box", panel);
+            row.Add(Hud.Text(Comes, "move-box-title"));
+            var strip = new ScrollView(ScrollViewMode.Horizontal) { verticalScrollerVisibility = ScrollerVisibility.Hidden };
+            strip.AddToClassList("move-box-list");
+            row.Add(strip);
+            foreach (var same in box.GroupBy(d => d.type))
+            {
+                var card = TycoonHud.Box("move-box-card", strip.contentContainer);
+                var pic = TycoonHud.Box("move-box-pic", card);
+                if (ThumbStudio.Pics.TryGetValue(same.Key, out var tex)) pic.style.backgroundImage = tex;
+                card.Add(Hud.Text(Catalog.Get(same.Key).name + (same.Count() > 1 ? $" ×{same.Count()}" : ""), "move-box-name"));
+            }
+        }
 
         static void Fill(TycoonHud hud, Game g, VisualElement panel)
         {

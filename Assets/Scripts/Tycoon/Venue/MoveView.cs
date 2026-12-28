@@ -67,7 +67,7 @@ namespace Casino.Tycoon
             rent = Cell("RENT A NIGHT", "", ""); // kimin geldiğine göre değişir: Fill yazar
 
             // yeni mekân boştur, bedeli de kasanın hepsi olabilir: ilk masaya para kalmadığını önceden söyle
-            string note = $"The {to.name.ToLowerInvariant()} starts empty. Your items and rooms do not come with you.";
+            string note = $"The {to.name.ToLowerInvariant()} starts empty. What stands in the hall and your rooms stay behind.";
             if (ItemStats.CheapestTable(to.tier) is var price && left < price)
                 note += $" The cheapest table costs {Lang.Money(price)}, so you will need a loan.";
             if (MoveNumbers.BribeShort(g, to)) note += " " + MoveNumbers.BribeLine(g, to);

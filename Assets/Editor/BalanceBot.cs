@@ -84,6 +84,7 @@ namespace Casino.EditorTools
         public List<(int tier, bool boat, int profit)> each = new();
         /// Araba çekilişi (#987): hangi araba, tuttu mu, kaç gece salonda durdu, rapora göre ne getirdi.
         public (RaffleCar car, bool hit) car; public int carNights, carTook;
+        public int packed, unpacked;
         public bool Finished => ending == Game.NightsDone;
         public int Profit => profit.Sum();
     }
@@ -112,6 +113,8 @@ namespace Casino.EditorTools
         public static int Tellers;
         /// Araba çekilişinde hep bu seçilir ("city", "classic", "sport", "no"); null: huyuna göre seçer (#987).
         public static string Car;
+        /// Taşınmadan önce salondaki her şeyi kutuya koyar, yeni mekânda sığanı geri çıkarır: bedava taşımanın etkisi böyle ölçülür (#985).
+        public static bool Packs;
         /// Oyunun zorluğu.
         public Level level = Level.Harbor;
 
@@ -350,6 +353,7 @@ namespace Casino.EditorTools
             PayRiza();
             OldVenues();
             if (Move()) for (int i = 0; i < 20; i++) { events.Step(); if (events.Card == null) break; Cards(); }
+            if (Packs && Hall.box.Count > 0) Unpack();
             Repair();
             People();
             Shop();
@@ -445,12 +449,34 @@ namespace Casino.EditorTools
             float extra = Next is { tier: 3 } ? Next.price * style.moveSpare + raidNeed : Next is { } n ? Mathf.Max(n.price * style.moveSpare, raidNeed) : 0;
             if (Next is not { } v || g.Cash < v.price + extra || !map.CanBuy(v).Ok || !map.Open()) return false;
             var old = g.Find<OldVenues>(); int from = Tier;
+            if (Packs) Pack(); // boşalan salon kazandırmaz: aşağıdaki hesap bunu görür
             // eski mekân: müdürle kazandıracağı satış parasını geçiyorsa kalır
             var best = old.Candidates.OrderByDescending(w => old.EarnedBy(g.Venue, w.skill) - old.CostOf(g.Venue, w)).FirstOrDefault();
             if (!style.random && best != null && (old.EarnedBy(g.Venue, best.skill) - old.CostOf(g.Venue, best)) * Left > old.SalePrice(g.Venue)) old.Chosen = best;
             if (!map.Buy(v, staff.All.ToArray())) throw new InvalidOperationException($"{from}. mekândan taşınılamadı");
             result.entered[Tier] = g.Night;
             return true;
+        }
+
+        /// Oyuncunun yapabildiği kadar: kupa ve son çalışan oyun salonda kalır.
+        void Pack()
+        {
+            foreach (var d in Hall.items.ToArray())
+            {
+                if (!Hall.items.Contains(d) || Storage.WhyNot(d, Hall) != null) continue;
+                foreach (var part in Hall.items.Where(i => i == d || i.host == d.id).ToArray()) { Hall.items.Remove(part); Hall.box.Add(part); result.packed++; }
+            }
+            Forget();
+        }
+        /// Kutudan önce en pahalı eşya çıkar. Sığmayan ya da burada satılmayan kutuda bekler.
+        void Unpack()
+        {
+            foreach (var d in Hall.box.OrderByDescending(Economy.Worth).ToArray())
+            {
+                if (d.type == CarStand.Type || Catalog.Get(d.type) is not { } def || !OnSale(def) || !Fits(d)) continue;
+                Hall.box.Remove(d); Hall.items.Add(d); result.unpacked++;
+                g.Find<Shop>().Settle();
+            }
         }
 
         // ---------- bakım ve personel ----------

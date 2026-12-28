@@ -22,6 +22,8 @@ namespace Casino.Tycoon
             carried = null;
         }
 
+        public override void MovePanel(VenueDef to, UnityEngine.UIElements.VisualElement panel) => StorageView.MovePanel(G, panel);
+
         public override void BuildUI(TycoonHud hud) => StorageView.Attach(hud, G);
 
         public override void Dev(DevMenu m)
