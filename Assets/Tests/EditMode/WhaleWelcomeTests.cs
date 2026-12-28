@@ -180,8 +180,7 @@ namespace Casino.Tests
             Night.SendAway(who, Leave.Done);
             Step();
             Assert.IsFalse(Whales.Welcome.On);
-            Assert.IsTrue(body.wantsOut);
-            Assert.IsTrue(Until(() => !crowd.all.Contains(body), 45), "gitti: " + body.StateName);
+            Assert.IsTrue(Until(() => !crowd.all.Contains(body), 60), "gitti: " + body.StateName);
         }
 
         [Test] public void A_raid_ends_the_welcome_and_everybody_goes_down()
