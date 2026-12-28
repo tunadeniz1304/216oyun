@@ -16,6 +16,8 @@ namespace Casino.Tycoon
         public float drinkInterval = 1;
         /// Gişe başındaki kasiyerlerin yeteneği (PayLine).
         public List<int> tellers = new();
+        /// Makineden kalkan kaç oyuncudan biri parasını kasaya gitmeden alır (SlotFloor)? 0: hiçbiri.
+        public int machineCash;
         /// VIP odaya gelen zengin müşteriler, guests'in üstüne.
         public int vips, capacity;
         /// Bu gece salonda dolaşan fedailer: fedaiden çekinen müşteri daha az kalır (GuestMind).
@@ -125,6 +127,9 @@ namespace Casino.Tycoon
         public float edgeMood;
         /// Kasadaki sıra keyfinden ne kadar aldı (PayLine)?
         public float queued;
+        /// Son el oynadığı oyun ve parasını kioskta ya da bozuk para makinesinde alıp almadığı (#1000).
+        internal string lastGame;
+        internal bool paidAtMachine;
         /// Bu gece uğradığı süsün türü ve keyfine kattığı. Uğramadıysa null ve 0.
         public string decor; public float decorMood;
         /// Yer beklerken oyalandığı oyun ya da bank (#995). Beklemiyorsa null.
@@ -160,6 +165,26 @@ namespace Casino.Tycoon
         public Func<Guest, int, bool> OrderDrink;
         /// Bekleyen içki siparişi teslim edildi (garson misafirin yanına vardı).
         public void ServeDrink(Guest g, int pay) { if (closed || pay <= 0) return; Drinks += pay; Drank?.Invoke(g, pay); }
+
+        /// Büyük kazanan bara tur ısmarladı: kim, ne ödedi (#931). Para cüzdanından çıkar, bara girer. Played'den önce gelir.
+        public event Action<Guest, int> Rounded;
+        /// Turu ısmarlayan; bu gece yoksa null. Toke: masadaki krupiyelere bıraktığı.
+        public Guest RoundBy { get; private set; }
+        public int Toke { get; private set; }
+        /// Zar atmaz: tur gecenin sıradaki ellerini değiştirmez.
+        internal bool BuyRound(Guest g, int won)
+        {
+            if (RoundBy != null || closed || !Plan.bar) return false;
+            float glass = (NightNumbers.DrinkMin + NightNumbers.DrinkMax) / 2f * NightNumbers.DrinkPrice(Plan.tier) * Plan.drinkTimes;
+            int pay = (int)Math.Min(Math.Min(glass * Math.Min(Inside.Count, NightNumbers.RoundGlasses), won * NightNumbers.RoundShare), g.wallet);
+            if (pay <= 0) return false;
+            RoundBy = g;
+            g.wallet -= pay;
+            Drinks += pay;
+            if (Plan.tables.Exists(t => t.hands > 0 && HouseEdge.NeedsDealer(t.type))) g.wallet -= Toke = Math.Min((int)(won * NightNumbers.TokeShare), g.wallet);
+            Rounded?.Invoke(g, pay);
+            return true;
+        }
 
         readonly List<Guest> coming = new(); readonly Random dice; float debt; bool closed; int brought;
 
@@ -373,8 +398,10 @@ namespace Casino.Tycoon
             g.next = shared || GamePacks.Of(t.type)?.DrawMinutes > 0 ? 0 : game.pace * (.8f + (float)dice.NextDouble() * .4f) / t.Speed;
             int bet = Math.Min(BetMultiplier == 1 ? g.bet : Math.Max(1, (int)Math.Round(g.bet * BetMultiplier)), g.wallet), gain = t.Hand(bet, dice, shared ? Time : null);
             if (gain < 0 && Till != null && -gain > Till()) { t.Cancel(bet, gain); if (Owe?.Invoke(g, -gain) == true) { g.hands++; return; } Unpaid++; g.mood = NightNumbers.MoodNotPaid; NotPaid?.Invoke(g, -gain); Go(g, Leave.NotPaid); return; }
+            g.lastGame = t.type;
             TrustSum += g.Type.tolerance - t.Felt * 100;
             g.wallet -= gain; g.hands++; Take += gain; if (HouseEdge.Big(t.type, bet, gain)) BigWins++; g.edgeMood = NightNumbers.EdgeMood(g.Type, t.Felt);
+            if (NightNumbers.BuysRound(Plan.tier, bet, -gain) && g.kind != GuestType.Cheat) BuyRound(g, -gain);
             float want = Math.Clamp(Base + t.near + g.edgeMood + (g.Type.Likes(t.type) ? NightNumbers.LikedMood : 0) + g.decorMood, 0, 100); g.mood += (want - g.mood) * .35f; Played?.Invoke(g, t, gain);
             if (g.why != Leave.None) return; if (g.wallet < 2) Go(g, Leave.Broke); else if (g.mood < NightNumbers.MoodLeave) Go(g, Leave.Angry);
         }
@@ -417,7 +444,22 @@ namespace Casino.Tycoon
         static void Stand(Guest g) { StopPastime(g); g.table?.players.Remove(g); g.table = null; g.atBar = false; }
         /// Kasadaki sıra. Balina sıraya girmez, parası ayağına gelir.
         public PayLine Line { get; }
-        void Go(Guest g, Leave why) { Stand(g); g.why = why; if (why == Leave.NoSeat) g.mood = NightNumbers.MoodNoSeat; if (why == Leave.Done && g.hands > 0 && g.wallet > 0 && g.kind != GuestType.Whale) { g.queued = Line.Join(Time); g.mood = Math.Max(0, g.mood - g.queued); } Inside.Remove(g); Left?.Invoke(g); }
+        int cashedOut; // parasıyla kalkan makine oyuncuları
+        void Go(Guest g, Leave why)
+        {
+            Stand(g); g.why = why;
+            if (why == Leave.NoSeat) g.mood = NightNumbers.MoodNoSeat;
+            if (why == Leave.Done && g.hands > 0 && g.wallet > 0 && g.kind != GuestType.Whale)
+            {
+                g.paidAtMachine = Plan.machineCash > 0 && g.lastGame != null && Renovation.IsMachine(g.lastGame) && cashedOut++ % Plan.machineCash == 0;
+                if (!g.paidAtMachine)
+                {
+                    g.queued = Line.Join(Time);
+                    g.mood = Math.Max(0, g.mood - g.queued);
+                }
+            }
+            Inside.Remove(g); Left?.Invoke(g);
+        }
 
         /// Olaylar için: gece ortasında peş peşe giren müşteriler, ilki hemen. Kendi zarları vardır: gelecek olanları değiştirmez.
         public List<Guest> Bring(GuestType kind, int count, bool vip = false, float gap = .5f)
