@@ -297,6 +297,7 @@ Zones.Look(hall, camera);            // kameranın baktığı yön; koninin aç�
 Zones.Mood(G, table);                // yakındaki klima ve kanepenin keyfe kattığı, GameTable.near
 Zones.Stay(G, table);                // koltuk takımının yanında oynayan ne kadar uzun kalır, GameTable.stay
 Zones.Sees(G, w.table);              // çalışan bir kamera bu masayı görüyor mu?
+Zones.Power(G);                      // kameraların gücü: güvenlik odasının masası boşsa .5 (SecurityRoom, #993)
 Zones.Hidden(d);                     // müşterinin girmediği odada mı? Appeal ve Comfort sayılmaz
 ```
 

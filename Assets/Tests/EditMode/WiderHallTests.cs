@@ -61,7 +61,7 @@ namespace Casino.Tests
         [Test] public void Everything_stays_where_it_was_from_the_door()
         {
             Open();
-            foreach (var lot in RoomDefs.Lots(3)) if (lot.room != RoomKind.Office) Buy(lot.room, lot.width); // ofis tablonun dışında (#845)
+            foreach (var lot in RoomDefs.Lots(3)) if (!RoomDefs.Extra(lot.room)) Buy(lot.room, lot.width); // ofis tablonun dışında (#845)
             var table = Put("hilo", 4, 3); var back = Hang(-1, 5); var front = Hang(-3, -6); var side = Hang(-4, 4); var far = Hang(-2, 2);
             float Door() => -Hall.room.w / 2;
             var before = Hall.rooms.ToDictionary(z => z.room, z => (x: z.x - Door(), door: z.door - Door()));

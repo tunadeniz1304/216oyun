@@ -55,6 +55,8 @@ CHOSEN = {
     "carstand": {}, "carcity": {}, "carclassic": {}, "carsport": {},
     # m3.py: kulübün küçük gelir makineleri (#981)
     "atm": {}, "photobooth": {}, "cigmachine": {}, "karaoke": {}, "popcorn": {},
+    # güvenlik odasının kamera masası (#993)
+    "monitordesk": {},
 }
 
 # ---------- renk: kitteki ad -> Palette adı ----------

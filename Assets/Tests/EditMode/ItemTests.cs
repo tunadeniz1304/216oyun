@@ -111,7 +111,7 @@ namespace Casino.Tests
         }
         [Test] public void The_back_room_sells_two_games_and_what_can_break_there()
         {
-            Make.Day(new ItemShop()); foreach (var k in new[] { "hilo", "barbut", "bar", "aircon", "jukebox", "neon", "wc", "coats", "camera" }) Assert.IsFalse(GameMode.Locked(Catalog.Get(k)), k);
+            Make.Day(new ItemShop()); foreach (var k in new[] { "hilo", "barbut", "bar", "aircon", "jukebox", "neon", "wc", "coats" }) Assert.IsFalse(GameMode.Locked(Catalog.Get(k)), k);
             foreach (var k in new[] { "slot", "fortune", "roulette", "blackjack", "stage", "rocket", "mines", "videopoker" }) Assert.IsTrue(GameMode.Locked(Catalog.Get(k)), k);
         }
         /// Harita kartında "bu mekânla açılır" yazan oyun, dükkânda da o mekânda açılmalı (#312).

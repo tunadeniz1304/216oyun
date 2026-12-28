@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Casino.Tycoon
 {
     /// Oyundaki on oda türü. Kayıtta sırası değil adı durur.
-    public enum RoomKind { Hall, Front, Toilet, Bar, SlotHall, Vault, SecretEntrance, Vip, Stage, Office }
+    public enum RoomKind { Hall, Front, Toilet, Bar, SlotHall, Vault, SecretEntrance, Vip, Stage, Office, Security }
 
     /// Odaya hangi oyunlar konabilir? Tables: krupiyeli masalar; Machines: krupiyesiz oynananlar.
     public enum RoomGames { Any, Tables, Machines, None }
@@ -95,6 +95,12 @@ namespace Casino.Tycoon
                 kind = RoomKind.Office, name = "Boss's office", venue = 2, price = 1500, rent = 20, games = RoomGames.None, shut = true, floor = 10, paint = Pal.WallGreen, wood = Pal.WoodDark,
                 about = $"Your own office. A manager sits at the desk. Event cards give you {OfficeSeconds} more seconds.", next = "Event cards wait longer for you now.",
             },
+            new()
+            {
+                // bedel kararı #993; kira öneri. Müşteri giremez, içine yalnız kamera masası konur (SecurityRoom)
+                kind = RoomKind.Security, name = "Security room", venue = 2, price = 2500, rent = 20, only = new[] { SecurityRoom.Desk }, games = RoomGames.None, shut = true, floor = 3, paint = Pal.Navy, wood = Pal.Charcoal,
+                about = "Cameras need this room, a camera desk in it and a bouncer at the desk.", next = "Place a camera desk in it.",
+            },
         };
 
         /// Müdür odasının tek etkisi (#845): olay kartında bu kadar saniye fazla düşünme süresi.
@@ -142,14 +148,17 @@ namespace Casino.Tycoon
 
         /// Odaların yeri: salonun ön kenarında, sokak tarafından başlayarak yan yana. Ölçüler (width) duvarlarla birlikte salonun enine tam sığar.
         /// Küçüklerin hepsi rahat sığar, büyüklerin hepsi sığmaz: oyuncu hangisine yer ayıracağını seçer.
-        /// Müdür odası tablonun dışında, en sondadır (#845): öteki odalar tablodaki ölçüyle salonu doldurur, o boş kalan yere açılır (küçük boylarla ya da genişletmeyle).
+        /// Müdür odası (#845) ve güvenlik odası (#993) tablonun dışında, en sondadır (Extra): öteki odalar tablodaki ölçüyle salonu doldurur, onlar boş kalan yere açılır (küçük boylarla ya da genişletmeyle).
         public static RoomLot[] Lots(int tier) => tier switch
         {
             1 => new RoomLot[] { new(RoomKind.Front, 2.8f), new(RoomKind.Toilet, 2.2f, 2, 2.8f), new(RoomKind.Bar, 3.6f, 3, 3.8f) }, // toplam 9 m
-            2 => new RoomLot[] { new(RoomKind.Toilet, 2, 2, 2.8f), new(RoomKind.Bar, 3.6f, 3, 4.4f), new(RoomKind.SlotHall, 4.4f, 3.6f, 5.4f), new(RoomKind.Vault, 2), new(RoomKind.Vip, 5.2f, 4, 6.4f), new(RoomKind.SecretEntrance, 1.8f), new(RoomKind.Office, 2.2f) }, // ofis dışında toplam 20 m
-            3 => new RoomLot[] { new(RoomKind.Vip, 5.4f, 4.4f, 6.8f), new(RoomKind.Bar, 3.6f, 3, 4.6f), new(RoomKind.Toilet, 2.2f, 2, 3), new(RoomKind.Stage, 5.6f, 4.6f, 6.4f), new(RoomKind.SlotHall, 5, 4, 6), new(RoomKind.Vault, 2.2f), new(RoomKind.SecretEntrance, 1.8f), new(RoomKind.Office, 2.2f) }, // ofis dışında toplam 27 m; VIP kapıya yakın, tuvalet ondan uzak (Rooms.Neighbour)
+            2 => new RoomLot[] { new(RoomKind.Toilet, 2, 2, 2.8f), new(RoomKind.Bar, 3.6f, 3, 4.4f), new(RoomKind.SlotHall, 4.4f, 3.6f, 5.4f), new(RoomKind.Vault, 2), new(RoomKind.Vip, 5.2f, 4, 6.4f), new(RoomKind.SecretEntrance, 1.8f), new(RoomKind.Office, 2.2f), new(RoomKind.Security, 2.2f) }, // son ikisi dışında toplam 20 m
+            3 => new RoomLot[] { new(RoomKind.Vip, 5.4f, 4.4f, 6.8f), new(RoomKind.Bar, 3.6f, 3, 4.6f), new(RoomKind.Toilet, 2.2f, 2, 3), new(RoomKind.Stage, 5.6f, 4.6f, 6.4f), new(RoomKind.SlotHall, 5, 4, 6), new(RoomKind.Vault, 2.2f), new(RoomKind.SecretEntrance, 1.8f), new(RoomKind.Office, 2.2f), new(RoomKind.Security, 2.2f) }, // son ikisi dışında toplam 27 m; VIP kapıya yakın, tuvalet ondan uzak (Rooms.Neighbour)
             _ => Array.Empty<RoomLot>()
         };
+
+        /// Tablodaki ölçüyle ötekilerin yanına sığmayan, boş kalan yere açılan odalar.
+        public static bool Extra(RoomKind kind) => kind is RoomKind.Office or RoomKind.Security;
 
         public static RoomDef Of(RoomKind kind) => Array.Find(All, r => r.kind == kind);
         /// Kayıttaki oda. Bu sürümün tanımadığı oda için null.

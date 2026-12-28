@@ -502,7 +502,10 @@ namespace Casino.EditorTools
             int tables = Hall.items.Count(Runs);
             if (tables < (Tier > 1 ? 2 : style.guards > 1 ? 4 : 99)) return; // küçük salonda fedainin maaşı kârı yer
             int wantGuards = Tier == 1 ? Mathf.Min(style.guards, 1) : style.guards;
+            // güvenlik odası varsa masasına ayrı bir fedai (#993); yeni alınan boş masaya kendisi oturur
+            if (Tier > 1 && SecurityRoom.DeskOf(g) != null) wantGuards = Mathf.Min(wantGuards + 1, StaffTuning.Max(Role.Guard));
             if (staff.Count(Role.Guard) < wantGuards) Hire(Role.Guard);
+            if (SecurityRoom.Missing(g) == SecurityRoom.NoGuard && staff.All.FirstOrDefault(w => w.Role == Role.Guard) is { } guard) staff.Assign(guard, SecurityRoom.DeskOf(g).id);
             if (Tier < 2) return;
             Performers();
             if (style.technician && !staff.Has(Role.Technician) && Hall.items.Count(d => ItemStats.Breaks(d.type)) >= 3) Hire(Role.Technician);

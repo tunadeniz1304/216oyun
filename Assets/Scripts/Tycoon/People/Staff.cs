@@ -402,6 +402,7 @@ namespace Casino.Tycoon
             w.hired = G.Night;
             if (seat && r == Role.Dealer && EmptyTables() is { Count: > 0 } empty) w.table = empty[0].id;
             if (seat && r == Role.Cashier && OpenDesk() is { } desk) w.table = desk.id;
+            if (seat && r == Role.Guard && SecurityRoom.DeskOf(G) is { } cameras && WatcherOf(cameras.id) == null) w.table = cameras.id;
             Data.workers.Add(w);
             Changed?.Invoke();
             return w;
@@ -437,6 +438,7 @@ namespace Casino.Tycoon
         public void Assign(Worker dealer, int itemId)
         {
             if (dealer?.Role == Role.Cashier) { SeatAtDesk(dealer, itemId); return; }
+            if (dealer?.Role == Role.Guard) { SeatAtCameras(dealer, itemId); return; }
             if (dealer == null || dealer.Role != Role.Dealer) return;
             SetDealer(dealer, itemId);
             Changed?.Invoke();
@@ -478,6 +480,22 @@ namespace Casino.Tycoon
         public bool HasDealers(ItemData d) => MissingDealers(d, Data.workers) == 0;
 
         public Worker DealerOf(int itemId) => itemId == 0 ? null : Data.workers.Find(w => w.Role == Role.Dealer && w.table == itemId);
+
+        // ---------- kamera masası (#993) ----------
+        /// Kamera masasındaki fedai. Krupiye gibi Worker.table masanın numarasıdır.
+        public Worker WatcherOf(int desk) => desk == 0 ? null : Data.workers.Find(w => w.Role == Role.Guard && w.table == desk);
+        /// Ekranların başında mı? Öyleyse kapıda durmaz: kavgaya, hileciye ve soyguncuya koşmaz. Güvenlik puanı sürer.
+        public bool Watching(Worker w) => w != null && w.Role == Role.Guard && w.table != 0 && G.Venue?.hall.items.Exists(d => d.id == w.table && SecurityRoom.IsDesk(d)) == true;
+        /// Salondaki fedailer: masadaki sayılmaz.
+        public int FloorGuards => Data.workers.FindAll(w => w.Role == Role.Guard && !Watching(w)).Count;
+        /// O roldeki biri salondaki bir işe gidebilir mi?
+        public bool OnFloor(Role r) => r == Role.Guard ? FloorGuards > 0 : Has(r);
+        void SeatAtCameras(Worker w, int desk)
+        {
+            if (desk != 0) foreach (var o in Data.workers) if (o != w && o.Role == Role.Guard && o.table == desk) o.table = 0;
+            w.table = desk;
+            Changed?.Invoke();
+        }
 
         // ---------- masalar ----------
         /// Krupiyesiz açılmayan masa mı? Hangi oyunların krupiye istediğini hesap tablosu söyler.

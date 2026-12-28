@@ -35,7 +35,9 @@ namespace Casino.Tycoon
         }
         static bool HasCondition(ItemPack p) => p != null && (p.Stars > 0 || p.Night > 0);
         /// Eşya paketten gelir ve yıldız ya da gece şartı var mı?
-        public static bool Conditional(ItemDef d) => d != null && HasCondition(PackOf(d.key));
+        public static bool Conditional(ItemDef d) => d != null && (HasCondition(PackOf(d.key)) || d.key == SecurityRoom.Camera);
+        /// Kameranın kendi şartı: güvenlik odası, masası ve görevlisi (#993). Satıldığı mekâna daha gelinmediyse ya da şart dolduysa null.
+        static string CameraLock(ItemDef d) => d?.key == SecurityRoom.Camera && (Game.I?.Venue?.tier ?? 0) >= ItemStats.Of(d.key).venue ? SecurityRoom.Missing(Game.I) : null;
         /// Şart bugünkü duruma göre doldu mu? Yıldız: stil yıldızı, gece: oyunun gecesi.
         public static bool Earned(ItemPack p)
         {
@@ -107,14 +109,15 @@ namespace Casino.Tycoon
         public static bool ConditionLocked(ItemDef d)
         {
             var p = PackOf(d?.key);
-            if (!HasCondition(p)) return false;
+            if (!HasCondition(p)) return CameraLock(d) != null;
             return Current is { } shop ? !shop.IsUnlocked(p.Key) : !Earned(p);
         }
-        /// Şart yüzünden kilitliyse tek kısa cümle ("Opens at 3 stars"); değilse null.
+        /// Şart yüzünden kilitliyse tek kısa cümle ("Opens at 3 stars", "Needs a camera desk"); değilse null.
         public static string UnlockText(ItemDef d)
         {
             var p = PackOf(d?.key);
-            if (!HasCondition(p) || !ConditionLocked(d)) return null;
+            if (!HasCondition(p)) return CameraLock(d);
+            if (!ConditionLocked(d)) return null;
             var g = Game.I;
             int stars = g == null ? 0 : VenueStats.StyleStars(g), night = g?.Night ?? 0;
             if (p.Stars > 0 && stars < p.Stars) return StarText(p.Stars);

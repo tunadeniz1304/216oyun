@@ -269,7 +269,7 @@ namespace Casino.Tycoon
             money.Add(Hud.Text(NoRent ? "$0 rent, owned" : Wide ? $"Rent {rent}" : $"+{rent} rent a night", "rooms-rent")); // iki sütunda yer dar
             var row = TycoonHud.Box("rooms-own", side);
             row.Add(Hud.Text("Yours", "rooms-mine"));
-            if (r.kind is RoomKind.Bar or RoomKind.Vault or RoomKind.Stage or RoomKind.Office)
+            if (r.kind is RoomKind.Bar or RoomKind.Vault or RoomKind.Stage or RoomKind.Office or RoomKind.Security)
                 row.Add(Hud.Btn(Ico.People, "Staff", () => { TycoonHud.I.CloseWindow(); TycoonHud.I.Press("Staff"); }, null, "rooms-role"));
             if (zone == null || WhyNotSwap(r.kind, -1) == "" && WhyNotSwap(r.kind, 1) == "") return;
             var arrows = TycoonHud.Box("rooms-arrows", row); // satır bölünürse iki ok birlikte iner
@@ -323,6 +323,7 @@ namespace Casino.Tycoon
             RoomKind.Vip => Ico.Star,
             RoomKind.Stage => Ico.Bulb,
             RoomKind.Office => Ico.Seat,
+            RoomKind.Security => Ico.Eye,
             _ => Ico.Room,
         };
 

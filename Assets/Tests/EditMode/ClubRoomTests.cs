@@ -56,7 +56,7 @@ namespace Casino.Tests
         [Test] public void The_club_sells_six_rooms_and_a_front()
         {
             Club();
-            CollectionAssert.AreEqual(new[] { RoomKind.Front }.Concat(Six).Append(RoomKind.Office), Rooms.OnSale.Select(r => r.kind));
+            CollectionAssert.AreEqual(new[] { RoomKind.Front }.Concat(Six).Append(RoomKind.Office).Append(RoomKind.Security), Rooms.OnSale.Select(r => r.kind));
             Assert.AreEqual(7, Rooms.Limit);
             var hall = HallPlan.Hall(Hall);
             var lots = Six.Select(k => Rooms.Lot(k).Value).OrderBy(r => r.xMin).ToArray();
@@ -96,7 +96,7 @@ namespace Casino.Tests
             Buy(RoomKind.Front);
             Assert.AreEqual(6, Hall.rooms.Count);
             Assert.AreEqual(6, Rooms.Owned.Count);
-            foreach (var r in Rooms.OnSale) Assert.AreEqual(r.kind == RoomKind.Office ? RoomOrder.NoSpace : "Already yours", Shop.WhyNot(r), r.name); // tablo ölçüsünde salon dolu (#845)
+            foreach (var r in Rooms.OnSale) Assert.AreEqual(RoomDefs.Extra(r.kind) ? RoomOrder.NoSpace : "Already yours", Shop.WhyNot(r), r.name); // tablo ölçüsünde salon dolu (#845)
             Assert.AreEqual(45 + 120 + 80 + 30 + 200 + 20 + 60, Rooms.Rent);
         }
 

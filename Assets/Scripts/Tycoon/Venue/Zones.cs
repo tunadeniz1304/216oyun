@@ -144,6 +144,8 @@ namespace Casino.Tycoon
             if (g.Venue == null) return false;
             return g.Venue.hall.items.Find(i => i.id == id) is { } target && id != 0 ? Sees(g, target) : g.Venue.hall.items.Exists(i => i.type == "camera" && g.OutOfUse(i) == null);
         }
+        /// Kameraların gücü: güvenlik odası varken masasında kimse oturmuyorsa yarım (#993).
+        public static float Power(Game g) => SecurityRoom.Power(g);
         /// Kamera paranın durduğu yeri görüyor mu?
         public static bool SeesCash(Game g) => Sees(g, Till(g)?.id ?? 0);
         /// Bu kamera paranın durduğu yeri görüyor mu? Para yeri yoksa çalışan kamera yeter.
@@ -226,7 +228,7 @@ namespace Casino.Tycoon
             var reached = Reached(l, d);
             int tables = reached.Count(i => HouseEdge.Of(i.type) != null);
             string many = tables == 1 ? "1 table" : $"{tables} tables";
-            if (camera) return $"Watches {many}{(reached.Count > tables ? " and the cash" : "")}.";
+            if (camera) return $"Watches {many}{(reached.Count > tables ? " and the cash" : "")}.{(SecurityRoom.Power(g) < 1 ? " " + SecurityRoom.Alone : "")}";
             return tables > 0 ? $"Guests at {many} close to it {feel}" : "No table is close enough to feel it.";
         }
     }

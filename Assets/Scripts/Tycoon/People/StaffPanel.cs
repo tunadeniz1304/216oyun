@@ -348,6 +348,8 @@ namespace Casino.Tycoon
                 place.Add(Button(TableName(w.table) ?? "No table", () => { pickFor = pickFor == w.id ? 0 : w.id; confirmFire = 0; trainFor = 0; trainAll = false; trainRole = null; Redraw(); }, pickFor == w.id ? "on wide" : "wide"));
             else if (w.Role == Role.Cashier)
                 place.Add(Button(DeskName(w.table) ?? "No desk", () => { pickFor = pickFor == w.id ? 0 : w.id; confirmFire = 0; trainFor = 0; trainAll = false; trainRole = null; Redraw(); }, pickFor == w.id ? "on wide" : "wide"));
+            else if (w.Role == Role.Guard && SecurityRoom.DeskOf(G) is { } cameras)
+                place.Add(Button(S.Watching(w) ? "Camera desk" : "On the floor", () => S.Assign(w, S.Watching(w) ? 0 : cameras.id), "wide"));
 
             if (w.skill < StaffTuning.MaxLevel)
                 row.Add(Button("Train", () => { trainFor = trainFor == w.id ? 0 : w.id; confirmFire = pickFor = 0; trainAll = false; trainRole = null; Redraw(); }, trainFor == w.id ? "on train" : "train"));
@@ -662,7 +664,7 @@ namespace Casino.Tycoon
                 note.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/Staff"));
                 panel.Insert(Mathf.Min(1, panel.childCount), note);
             }
-            if (d.id == 0 || !Staff.NeedsDealer(d) && !Staff.IsDesk(d)) return;
+            if (d.id == 0 || !Staff.NeedsDealer(d) && !Staff.IsDesk(d) && !SecurityRoom.IsDesk(d)) return;
             sectionItem = d;
             picking = false;
             section = new VisualElement();
@@ -679,6 +681,7 @@ namespace Casino.Tycoon
             section.Clear();
             var d = sectionItem;
             if (Staff.IsDesk(d)) { FillDesk(d); return; }
+            if (SecurityRoom.IsDesk(d)) { FillCameras(d); return; }
             var dealers = S.DealersOf(d.id);
             var dealer = dealers.FirstOrDefault();
             bool full = S.HasDealers(d);
@@ -719,6 +722,27 @@ namespace Casino.Tycoon
                 options.Add(Button($"{w.name}, skill {w.skill}, {(here ? "here" : DeskName(w.table)?.ToLowerInvariant() ?? "free")}", () => S.Assign(w, here ? 0 : d.id), here ? "on pick" : "pick"));
             }
             if (S.WhyLocked(Role.Cashier) == null) options.Add(Button("Hire a cashier", () => { picking = false; role = Role.Cashier; hud.CloseWindow(); Open(true); }, "pick"));
+        }
+
+        /// Kamera masasının görevlisi (#993). Seçilen fedai salondan ayrılır.
+        void FillCameras(ItemData d)
+        {
+            var watcher = S.WatcherOf(d.id);
+            var head = TycoonHud.Box("staff-seat", section, true);
+            head.Add(Hud.Text(watcher != null ? $"Guard: {watcher.name}" : "No guard: cameras at half power", watcher != null ? "staff-seat-name" : "staff-seat-closed"));
+            head.Add(Button(watcher != null ? "Change" : "Assign", () => { picking = !picking; FillSection(); }, picking ? "on small" : "small"));
+            if (!picking) return;
+
+            section.Add(Hud.Text("The guard here does not stop fights or robbers.", "staff-seat-name"));
+            var options = TycoonHud.Box("staff-picks", section, true);
+            foreach (var w in S.All)
+            {
+                if (w.Role != Role.Guard) continue;
+                bool here = w.table == d.id;
+                options.Add(Button($"{w.name}, skill {w.skill}, {(here ? "here" : "on the floor")}", () => { picking = false; S.Assign(w, d.id); }, here ? "on pick" : "pick"));
+            }
+            if (watcher != null) options.Add(Button("No guard", () => { picking = false; S.Assign(watcher, 0); }, "pick"));
+            if (S.WhyLocked(Role.Guard) == null) options.Add(Button("Hire a bouncer", () => { picking = false; role = Role.Guard; hud.CloseWindow(); Open(true); }, "pick"));
         }
 
         // ---------- gece ve deneme ----------

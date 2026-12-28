@@ -126,7 +126,7 @@ namespace Casino.Tests
 
         [Test] public void Rooms_side_by_side_as_sold_cost_no_guest()
         {
-            Open(); foreach (var lot in RoomDefs.Lots(3)) if (lot.room != RoomKind.Office) Room(lot.room); // ofis tablo ölçüsünde sığmaz (#845)
+            Open(); foreach (var lot in RoomDefs.Lots(3)) if (!RoomDefs.Extra(lot.room)) Room(lot.room); // ofis tablo ölçüsünde sığmaz (#845)
             Assert.IsFalse(Rooms.Beside(Hall, RoomKind.Toilet, RoomKind.Vip));
         }
 

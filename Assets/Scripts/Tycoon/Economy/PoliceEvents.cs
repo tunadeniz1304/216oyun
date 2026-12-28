@@ -341,16 +341,17 @@ namespace Casino.Tycoon
 
         /// Dükkân kartındaki kamera bonusu satırı (#912).
         public const string CameraBonus = "Camera sees the cash: +10% to stop a robber.";
+        public const string CameraHalf = "Camera sees the cash: +5%, half power.";
         public const string CameraNoCash = "Camera does not see the cash.";
         /// Eşyanın panelindeki bonus satırı: kamera parayı görüyorsa +10%, görmüyorsa uyarı; başka eşyada null.
         public static string BonusLine(Game g, ItemData d) =>
-            d?.type != "camera" ? null : Zones.SeesCash(g, d) ? CameraBonus : CameraNoCash;
+            d?.type != "camera" ? null : !Zones.SeesCash(g, d) ? CameraNoCash : Zones.Power(g) < 1 ? CameraHalf : CameraBonus;
         /// Kasa odası (ya da F1'deki deneme bayrağı) var mı?
         public static bool HasVault(Game g) => g.Find<Police>()?.HasVault == true || Rooms.Has(RoomKind.Vault);
 
         /// Şu anki engelleme şansı. Kamera, paranın durduğu yeri görüyorsa sayılır.
         public static float Block(Game g) =>
-            PoliceNumbers.BlockChance(g.Find<Staff>()?.Count(Role.Guard) ?? 0, Zones.SeesCash(g), HasVault(g));
+            PoliceNumbers.BlockChance(g.Find<Staff>()?.FloorGuards ?? 0, Zones.SeesCash(g), HasVault(g), Zones.Power(g));
         static string OddsText(Game g) => $"{Mathf.RoundToInt(Block(g) * 100)}%";
 
         int Loss => LossOf(G);
@@ -419,7 +420,7 @@ namespace Casino.Tycoon
             int loss = Loss;
             G.Add(Stat.Cash, -loss, Taken);
             string why = !tried ? "Nobody stopped him in time."
-                : (G.Find<Staff>()?.Count(Role.Guard) ?? 0) == 0 ? $"No bouncer ({OddsText(G)} chance)."
+                : (G.Find<Staff>()?.FloorGuards ?? 0) == 0 ? $"No bouncer ({OddsText(G)} chance)."
                 : $"He broke free ({OddsText(G)} chance).";
             string gone = $"{why} The robber gets away with {Lang.Money(loss)}.";
             Say((Text.hint, gone, gone));

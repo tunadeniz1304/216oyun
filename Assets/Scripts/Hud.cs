@@ -559,6 +559,8 @@ namespace Casino
         }
         public void SetPhotoHidden(bool hide) { if (root != null) root.style.display = hide ? DisplayStyle.None : DisplayStyle.Flex; }
         public void Relayout() { if (root != null) Refresh(); }
+        /// Dükkânın kilitleri değişti (kameranın şartı, #993): kartlar yeniden dizilir.
+        public void Restock() { if (root == null || !houseEdge) return; Cards(); Refresh(); }
 
         public void Toast(string t, bool info = false) { PlaceToast(); toastIn.text = Lang.T(t); toastIn.EnableInClassList("info", info); toast.AddToClassList("show"); toastUntil = Time.unscaledTime + 2.6f; }
 
