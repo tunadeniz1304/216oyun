@@ -140,7 +140,18 @@ namespace Casino.Tycoon
         }
         /// Kamera paranın durduğu yeri görüyor mu?
         public static bool SeesCash(Game g) => Sees(g, Till(g)?.id ?? 0);
-        static ItemData Till(Game g) => Tills.Select(t => g.Venue?.hall.items.Find(i => i.type == t)).FirstOrDefault(i => i != null);
+        /// Bu kamera paranın durduğu yeri görüyor mu? Para yeri yoksa çalışan kamera yeter.
+        public static bool SeesCash(Game g, ItemData camera)
+        {
+            if (g?.Venue?.hall == null || camera == null || camera.type != "camera" || g.OutOfUse(camera) != null) return false;
+            return Till(g) is { } till ? Covers(g.Venue.hall, camera, till) : true;
+        }
+        /// Paranın durduğu eşya (kasa, banko, yazar kasa ya da bar), yoksa null.
+        public static ItemData Till(Game g)
+        {
+            if (g?.Venue?.hall == null) return null;
+            return Tills.Select(t => g.Venue.hall.items.Find(i => i.type == t)).FirstOrDefault(i => i != null);
+        }
 
         // ---------- panel ----------
         /// Alanın kapsadığı, işine yarayan eşyalar: masalar, kamerada para da.
