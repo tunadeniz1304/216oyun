@@ -292,12 +292,13 @@ namespace Casino
         }
 
         /// Blender'da kurulmuş model. colour: dosyadaki renk adının Palette rengi. Glow ile başlayanlar geceleri parlar.
-        public void Model(ModelFile m, Func<string, Pal> colour)
+        public void Model(ModelFile m, Func<string, Pal> colour, Func<int, bool> includeTriangle = null)
         {
             var own = new Dictionary<(int point, int slot), int>();
             var uvs = Array.ConvertAll(m.slots, s => Palette.UV(colour(s))); var subs = Array.ConvertAll(m.slots, s => s.StartsWith("Glow") ? Sub.Glow : S);
             for (int i = 0; i < m.corners.Length; i++)
             {
+                if (includeTriangle != null && i % 3 == 0 && !includeTriangle(i / 3)) { i += 2; continue; }
                 int p = m.corners[i], c = m.colours[i / 3];
                 if (!own.TryGetValue((p, c), out int at))
                 {

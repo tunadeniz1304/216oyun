@@ -153,7 +153,6 @@ namespace Casino.Tycoon
         public static List<string> Details(ItemData d)
         {
             var all = new List<string>();
-            if (PackOf(d.type)?.Description is { } description) all.Add(description);
             if (HouseEdge.Of(d.type) != null)
             {
                 if (d.type == "slot") all.Add($"{Count(Mathf.RoundToInt(d.len), "machine")} in a row.");
@@ -164,6 +163,7 @@ namespace Casino.Tycoon
             if (Running(d) is > 0 and var cost) all.Add($"Running cost: {Lang.Money(cost)} a night.");
             if (ItemStats.Breaks(d.type)) all.Add("Can break down. Repairs cost money.");
             if (d.type == "clock") all.Add(ClockHint);
+            if (PackOf(d.type)?.Description is { } description) { all.Add(description); return all; }
             if (Zones.Radius(d.type) <= 0) return all;
             all.Add($"{(d.type == "camera" ? "Watches" : "Reaches")} {Meters(d.type)}. {Zones.Note(Game.I, d)}");
             if (Preview?.type == d.type) all.Add($"Best free spot: {Count(Zones.Reached(Game.I.Venue.hall, Preview).Count(i => HouseEdge.Of(i.type) != null), "table")}.");
