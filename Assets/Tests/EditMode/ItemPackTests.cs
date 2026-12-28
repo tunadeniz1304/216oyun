@@ -422,11 +422,11 @@ namespace Casino.Tests
             var g = Make.Day(harbor);
             try
             {
-                Rain.Force = false;
+                Rain.Force = Sky.Clear;
                 Assert.AreEqual(1f, g.Value(Decor.LitterTimes), .0001f);
                 var stand = Catalog.Get(UmbrellaStandPack.Id).NewData(); stand.id = g.Venue.hall.nextId++; g.Venue.hall.items.Add(stand);
                 Assert.AreEqual(1f, g.Value(Decor.LitterTimes), .0001f, "kuru gecede etkisi yok");
-                Rain.Force = true;
+                Rain.Force = Sky.Rain;
                 Assert.AreEqual(HarborAtmosphere.UmbrellaLitter, g.Value(Decor.LitterTimes), .0001f, "yağmurda kapı daha az kirlenir");
             }
             finally { Rain.Force = null; }

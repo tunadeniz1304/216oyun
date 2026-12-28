@@ -341,7 +341,7 @@ namespace Casino.Tycoon
 
             float roomAll = Sfx.Muted ? 0 : roomLoud * RoomMost * crowdLevel * roomLeft;
             if (roomSrc) roomSrc.volume = roomAll * .72f;
-            if (streetSrc) streetSrc.volume = game.OnBoat ? 0 : roomAll * (Rain.Active && !Settings.LessRain ? .18f : .28f);
+            if (streetSrc) streetSrc.volume = game.OnBoat ? 0 : roomAll * (Rain.Snowing ? .12f : Rain.Active && !Settings.LessRain ? .18f : .28f);
 
             // saat eşyası her karede taranmaz, saniyede bir bakılır
             if (now >= nextClockScan)

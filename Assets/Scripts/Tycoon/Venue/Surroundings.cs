@@ -40,7 +40,11 @@ namespace Casino.Tycoon
         const float StripLong = 8, StripNear = .62f, StripFar = 1.4f, StripMost = .72f;
         static readonly Color MorningPink = new(1, .5f, .42f);
         const float MorningPower = 22;
-        Material sea, crest;
+        Material sea, crest, soil;
+        Rain weather;
+        /// Karlı gecede damların, tentelerin ve ağaçların üstündeki ince beyaz örtü (#918). İlk kar yağınca kurulur.
+        Material cap;
+        readonly List<GameObject> caps = new();
         float dawn;
         Material glow;
         StreetLife life;
@@ -71,6 +75,9 @@ namespace Casino.Tycoon
             foreach (var (m, _, _) in faded) Destroy(m);
             if (glow) Destroy(glow);
             if (strip) { Destroy(strip.mainTexture); Destroy(strip); Destroy(stripMesh); }
+            foreach (var c in caps) if (c) Destroy(c.GetComponent<MeshFilter>().sharedMesh);
+            if (cap) Destroy(cap);
+            caps.Clear();
             faded.Clear();
             lamps.Clear();
             System.Array.Clear(windows, 0, windows.Length);
@@ -88,7 +95,7 @@ namespace Casino.Tycoon
             root.transform.SetParent(transform, false);
             glow = Instantiate(Resources.Load<Material>("Mats/Glow"));
             glowColor = glow.GetColor(Base);
-            Material ground = Faded(Ground), props = Faded(Props);
+            Material ground = soil = Faded(Ground), props = Faded(Props);
             Spawn("Ground", site.ground, ground);
             Spawn("Water", site.water, sea = Faded(Sea, SeaByNight));
             Spawn("Props", site.props, props);
@@ -108,7 +115,7 @@ namespace Casino.Tycoon
             }
             life = StreetLife.Of(root, site, crest = Faded(Ground), props, glow, System.Array.ConvertAll(tall, t => t ? t.transform : null));
             FrontQueue.Of(root, r => life.Dress(r));
-            Rain.Of(root, site);
+            weather = Rain.Of(root, site);
             foreach (var at in site.lamps)
             {
                 var l = new GameObject("Lamp").AddComponent<Light>();
@@ -194,9 +201,17 @@ namespace Casino.Tycoon
             foreach (var (m, day, dark) in faded)
             {
                 float share = day * Mathf.Lerp(1, dark, night * (1 - .4f * dawn)) * (m == sea ? 1 - .78f * dawn : 1), g = Mathf.LinearToGammaSpace(share);
+                var rest = (m == sea ? bg : m == crest ? Color.Lerp(bg, Color.white, .45f * dawn) : land) * (1 - share); // dalga uçları şafağı yansıtır
+                if (m == soil && (weather.Wet > 0 || weather.White > 0))
+                {
+                    // ıslak zemin koyulaşır, karlı zemin beyaza çalar; çizgileri ve taşları yine seçilir
+                    g *= (1 - .24f * weather.Wet) * (1 - SnowOnGround * weather.White);
+                    rest = Color.Lerp(rest * (1 - .16f * weather.Wet), SnowLight * .8f, SnowOnGround * weather.White);
+                }
                 m.SetColor(Base, new Color(g, g, g));
-                m.SetColor(Emission, (m == sea ? bg : m == crest ? Color.Lerp(bg, Color.white, .45f * dawn) : land) * (1 - share)); // dalga uçları şafağı yansıtır
+                m.SetColor(Emission, rest);
             }
+            ShowCaps();
             int step = Game.I != null ? Step(Game.I.Get(Stat.Reputation)) : 0;
             float lamp = night * (1 - dawn); // sokak lambaları şafakta söner
             var lit = glowColor * (Glow * Mathf.Lerp(GlowByDay, 1 + step * .06f, lamp));
@@ -220,6 +235,56 @@ namespace Casino.Tycoon
             }
         }
 
+        // ---------- kar örtüsü (#918) ----------
+        const float SnowOnGround = .62f;
+        Color SnowLight => Color.Lerp(Rain.SnowTint(night).linear, DawnLand.linear * 1.6f, .5f * dawn);
+
+        void ShowCaps()
+        {
+            bool on = weather.White > .5f;
+            if (on && caps.Count == 0) BuildCaps();
+            foreach (var c in caps) if (c && c.activeSelf != on) c.SetActive(on);
+            if (!on) return;
+            cap.SetColor(Base, Color.white * Mathf.Lerp(.62f, .4f, night));
+            cap.SetColor(Emission, SnowLight * .62f);
+        }
+        void BuildCaps()
+        {
+            cap = Instantiate(Resources.Load<Material>("Mats/Backdrop"));
+            void Cover(Transform on)
+            {
+                if (!on) return;
+                var mesh = SnowCap(on.GetComponent<MeshFilter>().sharedMesh);
+                var g = new GameObject("SnowCap");
+                g.transform.SetParent(on, false);
+                g.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var r = g.AddComponent<MeshRenderer>();
+                (r.sharedMaterial, r.shadowCastingMode, r.receiveShadows) = (cap, UnityEngine.Rendering.ShadowCastingMode.Off, false);
+                (r.lightProbeUsage, r.reflectionProbeUsage) = (UnityEngine.Rendering.LightProbeUsage.Off, UnityEngine.Rendering.ReflectionProbeUsage.Off);
+                caps.Add(g);
+            }
+            Cover(root.transform.Find("Props"));
+            foreach (var t in tall) if (t) Cover(t.transform);
+        }
+        /// Şeklin yukarı bakan yüzleri, biraz yukarıda ve bembeyaz.
+        public static Mesh SnowCap(Mesh from)
+        {
+            const float Up = .6f, Lift = .025f;
+            var at = from.vertices; var side = from.normals; var tri = from.GetTriangles(0); // 0: Palette, camlar ve lambalar beyazlamaz
+            var v = new List<Vector3>(); var n = new List<Vector3>();
+            for (int i = 0; i < tri.Length; i += 3)
+            {
+                Vector3 a = at[tri[i]], b = at[tri[i + 1]], c = at[tri[i + 2]];
+                if (Vector3.Cross(b - a, c - a).normalized.y < Up) continue;
+                for (int j = 0; j < 3; j++) { v.Add(at[tri[i + j]] + Vector3.up * Lift); n.Add(side[tri[i + j]]); }
+            }
+            var uv = new Vector2[v.Count]; System.Array.Fill(uv, Palette.UV(Pal.White));
+            var all = new int[v.Count]; for (int i = 0; i < all.Length; i++) all[i] = i;
+            var m = new Mesh { name = "SnowCap", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            m.SetVertices(v); m.SetNormals(n); m.SetUVs(0, uv); m.SetTriangles(all, 0);
+            return m;
+        }
+
         // ---------- kaldırımdan gelen ve giden müşteri ----------
         /// Kapının önündeki kaldırım: yürünen çizgi (x) ve müşterinin göründüğü uzaklık. Çevre yoksa false.
         static bool Pavement(out float x)
@@ -240,11 +305,13 @@ namespace Casino.Tycoon
             a.ComeFrom(new Vector2(x, side * Random.Range(Away - .5f, Away + .5f)), new Vector2(x, side * .35f));
             if (Rain.Active && a.body && a.body.torso)
                 a.gameObject.AddComponent<GuestUmbrella>().Init(a, HallPlan.DoorX(W.data) - .25f);
+            else if (Rain.Winter && a.body && a.body.torso) a.gameObject.AddComponent<GuestWarm>().Init(a, HallPlan.DoorX(W.data) - .25f);
         }
         /// Kapıdan çıkan müşteri kaldırımda uzaklaşır. Hesaptan ve kalabalıktan çıkmıştır: gece onu beklemez.
         public static bool WalkOff(Agent a)
         {
             if (!Pavement(out float x)) return false;
+            if (Rain.Winter) Rain.DressWarm(a.body, a.GetHashCode(), null, new());
             a.gameObject.AddComponent<Passer>().Go(a, I.root.transform, x, Random.value < .5f ? -Away : Away);
             return true;
         }

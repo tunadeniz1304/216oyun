@@ -11,7 +11,7 @@ namespace Casino
         public Look look; public Act act; public float walkSpeed; public Vector3? lookAt; public float seatHeight = .45f;
         /// Ara sahne oyuncusu: oyun dururken de hareket eder.
         public bool real;
-        internal Transform torso; Transform rig, hips, head, shL, shR, elL, elR, legL, legR, knL, knR, tray; float phase, t, seed; float leanVel;
+        internal Transform torso, head; Transform rig, hips, shL, shR, elL, elR, legL, legR, knL, knR, tray; float phase, t, seed; float leanVel;
         MeshFilter headFilter; MeshRenderer headRenderer; MoodFace shownFace;
         /// Şu an baştaki yüz ifadesi.
         public MoodFace CurrentFace => shownFace;
@@ -67,6 +67,8 @@ namespace Casino
         }
         /// Göğüsteki rozetin öne kayması: hazır çizilmiş kişinin göğsü kendi ölçüsündedir.
         public float ChestShift => figure == null ? 0 : figure.Front(-.07f, .222f) - .098f;
+        /// Berenin yeri ve ölçüsü, başın eklemine göre (#918).
+        internal (Vector3 at, Vector3 size) HatFit => figure == null ? (new Vector3(0, .27f, 0), new Vector3(.236f, .2f, .236f)) : figure.HatFit();
         /// Bacağı oyunun kalçasından uzunsa ayakta o kadar yükselir; otururken koltuktaki yeri değişmez.
         float FigureLift(in Pose p) => figure == null ? 0 : (Boxing || Staggering || Parting || retreat >= 0) ? figure.joints[0].y - HipHeight : (figure.joints[0].y - HipHeight + standLift) * (1 - Clamp01(-(p.legL.x + p.legR.x) / 168));
         void OnDestroy() { if (figure != null) PersonCast.Leave(look.figure); }
