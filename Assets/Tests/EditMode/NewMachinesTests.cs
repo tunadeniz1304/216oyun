@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using Casino.Tycoon;
 using NUnit.Framework;
 using UnityEngine;
@@ -37,12 +38,45 @@ namespace Casino.Tests
                 foreach (var p in b.mesh.vertices)
                 {
                     var q = Quaternion.Inverse(f.Rot) * (p - new Vector3(x0, 0, z0) - f.at);
-                    if (Mathf.Abs(q.x) < f.w / 2 - .01f && Mathf.Abs(q.y) < f.h / 2 - .01f && q.z is < 0 and > -.12f) Assert.Fail($"{type} {id}: ekranın önünde parça var {q}");
                     if (Mathf.Abs(q.z) > .03f) continue;
                     if (Mathf.Abs(q.y) < f.h / 2 + .03f) { side[0] |= q.x > f.w / 2 && q.x < f.w / 2 + .03f; side[1] |= q.x < -f.w / 2 && q.x > -f.w / 2 - .03f; }
                     if (Mathf.Abs(q.x) < f.w / 2 + .03f) { side[2] |= q.y > f.h / 2 && q.y < f.h / 2 + .03f; side[3] |= q.y < -f.h / 2 && q.y > -f.h / 2 - .03f; }
                 }
                 Assert.IsTrue(side.All(s => s), $"{type} {id}: çerçeve {string.Join(",", side)}");
+                // camın önünden bakan her ışın önce ekrana varır
+                var v = b.mesh.vertices.Select(p => Quaternion.Inverse(f.Rot) * (p - new Vector3(x0, 0, z0) - f.at)).ToArray(); var t = b.mesh.triangles;
+                for (int i = 0; i < t.Length; i += 3)
+                    for (int gx = -4; gx <= 4; gx++) for (int gy = -4; gy <= 4; gy++)
+                    {
+                        var at = new Vector2(gx * f.w / 9, gy * f.h / 9); Vector3 p = v[t[i]], q = v[t[i + 1]], r = v[t[i + 2]];
+                        float all = Cross(p, q, r); if (Mathf.Abs(all) < 1e-7f) continue;
+                        float w0 = Cross(at, q, r) / all, w1 = Cross(p, at, r) / all, w2 = 1 - w0 - w1; if (w0 < 0 || w1 < 0 || w2 < 0) continue;
+                        float z = w0 * p.z + w1 * q.z + w2 * r.z; Assert.IsFalse(z is < 0 and > -.2f, $"{type} {id}: ekranın önünde parça var {at} {z:0.000}");
+                    }
+            }
+        }
+
+        static float Cross(Vector2 a, Vector2 b, Vector2 c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+
+        /// Baskı sayfasında iki resim üst üste binmez: pokerin çuhası bir ara çarkın yarısını silmişti.
+        [Test] public void Prints_do_not_cover_each_other()
+        {
+            var all = ((Dictionary<string, Rect>)typeof(PrintAtlas).GetField("R", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null)).ToList();
+            for (int i = 0; i < all.Count; i++) for (int j = i + 1; j < all.Count; j++) Assert.IsFalse(all[i].Value.Overlaps(all[j].Value), all[i].Key + " ve " + all[j].Key);
+        }
+
+        /// Çarkın yüzü iki modda da on altı dilimdir: üstten sağa doğru oyunun saydığı sayılar.
+        [TestCase(true)] [TestCase(false)] public void The_wheel_shows_the_slices_the_game_counts(bool houseEdge)
+        {
+            if (houseEdge) Game.Open();
+            var m = Catalog.Build(D("fortune")).partMeshes.Find(p => p.kind == FortuneWheel.Part).mesh; var cloth = PrintAtlas.Get("bets"); var v = m.vertices; var uv = m.uv;
+            for (int i = 0; i < FortuneWheel.Slices.Length; i++)
+            {
+                // çarkı bu dilim üste gelecek kadar çevir, sayının dört köşesini bul
+                var turn = Quaternion.Euler(0, 0, i * 22.5f);
+                var near = Enumerable.Range(0, v.Length).Where(n => cloth.Contains(uv[n]) && turn * v[n] is var p && Mathf.Abs(p.x) is > .06f and < .08f && Mathf.Abs(p.y - .48f) is > .05f and < .07f).ToList();
+                Assert.AreEqual(4, near.Count, "dilim " + i);
+                float x = near.Average(n => uv[n].x); Assert.AreEqual(FortuneWheel.BoxOf(FortuneWheel.Slices[i]), (int)((x - cloth.x) / cloth.width * 5), "dilim " + i);
             }
         }
 

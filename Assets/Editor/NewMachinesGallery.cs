@@ -33,7 +33,7 @@ namespace Casino.EditorTools
 
             Look(slot, 1.05f, 8, 14); yield return 25; Shot("machine_slot"); yield return 1;
             Look(slot, 1.25f, 35, 30); yield return 5; Shot("machine_slot_side"); yield return 1;
-            Look(slot, 1.25f, 200, 25); yield return 5; Shot("machine_slot_back"); yield return 1;
+            slot.transform.Rotate(0, 180, 0); Look(slot, 1.25f, 205, 25); yield return 5; Shot("machine_slot_back"); yield return 1; slot.transform.Rotate(0, 180, 0);
             foreach (var p in poker) { int i = Shapes.ScreenLook(p.data) % 3; Look(p, 1.1f, 12, 14); yield return 5; Shot("machine_poker_" + i); yield return 1; }
             Look(wheel, 1.35f, 12, 14); yield return 5; Shot("machine_fortune"); yield return 1;
             Look(wheel, 1.5f, 40, 30); yield return 5; Shot("machine_fortune_side"); yield return 1;
@@ -41,10 +41,10 @@ namespace Casino.EditorTools
 
             bool look = Settings.CloseUps; Settings.CloseUps = false; // masaya inen kamera bu çekime karışmasın
             G.OpenNight(); Sim.Speed = 2;
-            var seen = new HashSet<string>(); var sim = G.Find<NightShift>().Sim; float next = 0;
+            var seen = new HashSet<string>(); var sim = G.Find<NightShift>().Sim; float next = 0; int shown = -1; // kazanç ve kayıp ayrı ellerden
             while (G.Phase == Phase.Night && seen.Count < 6)
             {
-                if (G.Clock > next) { next = G.Clock + 5; sim.Bring(GuestType.Local, 3); }
+                if (G.Clock > next) { next = G.Clock + 4; sim.Bring(GuestType.Local, 5); }
                 foreach (var (name, item) in new[] { ("slot", slot) }.Concat(poker.Select(p => ("poker", p))))
                     for (int i = 0; i < item.Screens.Count; i++)
                     {
@@ -55,7 +55,7 @@ namespace Casino.EditorTools
                 if (wheel.Bets?.Wheel is { Landed: true } w)
                 {
                     var play = Enumerable.Range(0, wheel.Bets.Count).Where(wheel.Bets.InHand).ToList();
-                    if (play.Count > 0) { string key = "fortune" + (play.Any(wheel.Bets.Won) ? "_win" : "_loss"); if (seen.Add(key)) { Look(wheel, 1.35f, 14, 22); yield return 1; Shot("machine_" + key); Debug.Log($"MAKINE {key}: gelen {w.Value}, ışık {w.Lit}"); yield return 1; } }
+                    if (play.Count > 0) { string key = "fortune" + (play.Any(wheel.Bets.Won) && !seen.Contains("fortune_win") || play.All(wheel.Bets.Won) ? "_win" : "_loss"); if (key.EndsWith("loss") && w.Slice == shown) { yield return 1; continue; } shown = w.Slice; if (seen.Add(key)) { Look(wheel, 1.35f, 14, 22); yield return 1; Shot("machine_" + key); Debug.Log($"MAKINE {key}: gelen {w.Value}, ışık {w.Lit}"); yield return 1; } }
                 }
                 yield return 1;
             }
@@ -80,6 +80,10 @@ namespace Casino.EditorTools
         static PlacedItem Put(string type, int game = -1)
         {
             var d = Catalog.Get(type).NewData(); if (game >= 0) d.variant = game;
+            // salonun açık ortası: önü boş kalsın
+            var hall = HallPlan.Hall(World.I.data);
+            for (float z = hall.center.y + 1; z > hall.yMin + 1; z -= .5f)
+                for (float x = hall.center.x - 4; x < hall.xMax - 1; x += .25f) { (d.x, d.z) = (x, z); if (World.I.CanPlace(d, out _)) return World.I.Add(d); }
             return ItemShop.FindSpot(World.I, d) ? World.I.Add(d) : null;
         }
     }

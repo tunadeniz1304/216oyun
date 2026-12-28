@@ -160,23 +160,23 @@ def fortune():
 def cabinet(trim,top,yc,zc,tilt,w,h,wide=.60,tall=.22,lever=True,back=.30,hold=False):
     g=math.tan(math.radians(tilt)); hi=yc+h/2; lo=yc-h/2; f=lambda z: zc+.016+(z-yc)*g
     m0=hi+.045; m1=m0+tall; mz=f(hi)-.055
-    side=[(-.23,0),(back,0),(back,m1-.02),(back-.12,m1+.04),(mz-.015,m1+.03),(mz,m0-.01),(f(hi+.02),hi+.02),(f(lo-.03),lo-.03),(-.34,lo-.09),(-.355,lo-.16),(-.25,lo-.21)]
+    side=[(-.23,0),(back,0),(back,m1-.02),(back-.12,m1+.04),(mz,m1+.03),(mz,m0-.01),(f(hi+.02),hi+.02),(f(lo-.03),lo-.03),(-.34,lo-.09),(-.355,lo-.16),(-.25,lo-.21)]
     EXT(side,wide-.04,'gloss:red',.016,'x',4)
     for s in(-1,1): TU([(s*(wide/2-.018),a,b) for a,b in off(side,-.01)],.011,trim,True)
     B(0,.025,0,wide+.02,.58,.05,'plastic:black',0)
-    with at(0,zc+.012,yc,0,tilt): B(0,.012,-h/2-.018,w+.036,.02,h+.036,'chrome',0)
+    with at(0,zc+.012,yc,0,-tilt): B(0,.012,-h/2-.018,w+.036,.02,h+.036,'steel',0)
     # düğmeler: dört küçük, sağda büyük
     with at(0,(f(lo)-.34)/2-.003,lo-.062,0,math.degrees(math.atan2(.06,.34+f(lo)))):
-        B(0,0,0,wide-.1,.2,.016,'chrome',0)
-        for i,k in enumerate(('yellow',)*5 if hold else ('yellow','yellow','yellow','red')): C((-.235 if hold else -.19)+i*.08,0,.016,.026,.016,'glow:'+k+'@2.2',seg=10)
+        B(0,0,0,wide-.1,.2,.016,'steel',0)
+        for i,k in enumerate(('yellow',)*5 if hold else ('yellow','yellow','yellow','red')): C((-.235 if hold else -.19)+i*.08,0,.016,.026,.016,'plastic:'+k,seg=10)
         C(.19 if hold else .17,0,.016,.045,.022,'glow:red@2.5',seg=14)
     # ön pano ve para haznesi
-    B(0,-.235,.2,wide-.12,.02,lo-.46,'chrome',0)
+    B(0,-.235,.2,wide-.12,.02,lo-.46,'steel',0)
     LA([(.001,0),(.11,.01),(.145,.06),(.13,.06),(.10,.02),(.001,.014)],'chrome',0,-.29,.09,seg=28,sy=.6)
     for x,y,z in((-.05,-.3,.108),(.01,-.28,.114),(.055,-.305,.109)): C(x,y,z,.02,.007,'gold',seg=8)
     # kol, misafirin elinin gittiği yerde (y 1.15)
-    if lever: X=wide/2; C(X-.01,.02,.87,.045,.03,'chrome','x',seg=12); TU([(X+.02,.02,.87),(X+.045,-.04,1.14)],.012,'chrome'); S(X+.045,-.045,1.16,.036,'gloss:red')
-    B(0,mz+.004,m0-.004,wide-.08,.02,tall+.01,'chrome',0)
+    if lever: X=wide/2; C(X-.01,.02,.87,.045,.03,'chrome','x',seg=12); TU([(X+.02,.02,.87),(X+.045,-.04,1.14)],.012,'chrome'); S(X+.045,-.045,1.16,.036,'plastic:red')
+    B(0,mz+.004,m0-.004,wide-.08,.02,tall+.01,'steel',0)
     if top==0: LA([(.045,0),(.04,.075),(.001,.08)],'glow:#ff8a2a@5',0,.05,m1+.055,seg=20); C(0,.05,m1+.03,.058,.028,'chrome',seg=14)
     if top==1: [B(-.24+k*.08,mz+.03,m1+.03,.028,.028,.028,'glow:#ffd27a@8',0) for k in range(7)]
 SLOT=dict(yc=1.005,zc=-.0745,tilt=5,w=.49,h=.45)
@@ -198,18 +198,18 @@ def fortunewheel():
     # dönen parça: ortası sıfır noktası, dilimleri ve sayıları oyun basar
     R=.62
     with at(0,0,0,0,90):
-        LA([(.001,-.045),(R+.02,-.045),(R+.055,-.02),(R+.055,.012),(R+.0,.026),(R-.008,.004),(.001,.004)],'wood:mahog',seg=96)
+        LA([(.05,-.045),(R+.02,-.045),(R+.055,-.02),(R+.055,.012),(R+.0,.026),(R-.008,.004),(.05,.004)],'wood:mahog',seg=44)
         for k in range(16):
-            a=(k+.5)*tau/16+pi/2; C((R-.02)*cos(a),(R-.02)*sin(a),.012,.0085,.045,'gold',seg=14)
-        for k in range(24): a=k*tau/24; S((R+.03)*cos(a),(R+.03)*sin(a),.024,.014,'glow:#ffd27a@8')
-        LA(spl([(.16,.008),(.152,.028),(.107,.04),(.09,.058),(.04,.07),(.001,.085)]),'gold'); T(0,0,.022,.156,.008,'brass')
+            a=(k+.5)*tau/16+pi/2; LA([(.0085,.004),(.0085,.055),(.001,.058)],'gold',(R-.02)*cos(a),(R-.02)*sin(a),seg=5)
+        for k in range(16): a=k*tau/16; LA([(.015,.008),(.013,.03),(.001,.037)],'glow:#ffd27a@8',(R+.03)*cos(a),(R+.03)*sin(a),seg=6)
+        LA([(.16,.004),(.155,.026),(.107,.04),(.09,.058),(.04,.072),(.001,.078)],'gold',seg=20)
         EXT([(q*cos(k*pi/5+pi/2),q*sin(k*pi/5+pi/2)) for k in range(10) for q in((.1,.042)[k%2],)],.078,'gloss:red',.003)
 @item(1)
 def fortunestand():
     # duran parça: iki yana açılan ayaklar, sırt mili ve tepedeki ibre
     R=.62; cz=1.32
-    for s in(-1,1): TU([(s*.5,.28,.03),(s*.25,.24,.6),(s*.09,.2,cz)],.038,'wood:mahog',smooth=True); LA(spl([(.001,0),(.075,0),(.085,.035),(.04,.07),(.001,.075)]),'brass',s*.5,.28)
-    C(0,.16,cz-.075,.075,.15,'brass','y'); TU([(-.36,.255,.35),(.36,.255,.35)],.026,'wood:mahog'); TU([(0,.2,cz),(0,.2,cz+R+.1)],.024,'wood:mahog')
+    for s in(-1,1): TU([(s*.5,.28,.03),(s*.25,.24,.6),(s*.09,.2,cz)],.038,'wood:mahog',smooth=True,res=2); LA([(.075,0),(.085,.03),(.05,.065),(.001,.075)],'brass',s*.5,.28,seg=16)
+    C(0,.16,cz,.075,.15,'brass','y',seg=16); TU([(-.36,.255,.35),(.36,.255,.35)],.026,'wood:mahog',res=2); TU([(0,.2,cz),(0,.2,cz+R+.1)],.024,'wood:mahog',res=2)
     with at(0,-.03,cz+R+.045): EXT([(-.045,.08),(.045,.08),(.011,-.075),(-.011,-.075)],.026,'gloss:red',.005,'y'); B(0,.1,.045,.13,.3,.05,'gold',.016)
 @item(2,pitch=20)
 def bar():
