@@ -116,6 +116,7 @@ namespace Casino.Tycoon
         public override void Dev(DevMenu m)
         {
             m.Row("Hotel", () => Data.hotel is { Length: > 0 } way ? way : "None");
+            if (G.Venue?.tier == 3) m.Button(HotelTourists > 1 ? "End the hotel deal" : "Make the hotel deal", () => Data.hotel = HotelTourists > 1 ? null : Deal);
             m.Row("Tourists tonight", () => G.Find<NightShift>()?.Sim is { } sim ? $"{sim.Guests.FindAll(g => g.kind == GuestType.Tourist).Count} of {sim.Guests.Count}" : "-");
         }
     }
