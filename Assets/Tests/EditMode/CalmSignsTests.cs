@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Casino.Tests
 {
-    /// #738: kalabalık gecede olağan para yazısı ve içki balonu geri planda kalır, dikkat isteyen kalmaz.
+    /// #738: kalabalık gecede olağan para yazısı çıkmaz (#897), içki balonu geri planda kalır, dikkat isteyen kalmaz.
     public class CalmSignsTests
     {
         [TestCase(249f, true)]
