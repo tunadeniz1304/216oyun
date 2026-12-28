@@ -156,14 +156,16 @@ namespace Casino.Tycoon
             change();
             if (plan == null) return;
             plan.comfort += ComfortNow(g) - before;
+            bool speakers = g.Venue.hall.items.Exists(i => i.type == SpeakerStackPack.Id);
             foreach (var t in plan.tables)
             {
                 var d = g.Venue.hall.items.Find(i => i.id == t.id);
                 t.open = d != null && g.OutOfUse(d) == null;
                 t.near = d == null ? 0 : Zones.Mood(g, d); // klima durunca yanındaki masanın keyfi de gider
                 t.stay = d == null ? 1 : Zones.Stay(g, d);
+                if (speakers) t.loud = d != null && GuestMind.Loud(g.Venue.hall, d);
             }
-            plan.bar = g.Venue.hall.items.Exists(i => i.type == "bar" && g.OutOfUse(i) == null);
+            plan.bar = g.Venue.hall.items.Exists(i => Bars.Is(i.type) && g.OutOfUse(i) == null);
         }
 
         /// Eşyaların ve odaların şu anki konforu. Yalnız farkı kullanılır: temizlikçi ve tadilat gece içinde değişmez.
