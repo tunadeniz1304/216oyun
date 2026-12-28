@@ -59,7 +59,6 @@ namespace Casino.EditorTools
                 {
                     G.Find<Rooms>().OpenAll(); yield return 5;
                     Put("wc", RoomKind.Toilet, 1, 0, 90);
-                    Put("bar", RoomKind.Bar, 0, 0, 0);
                 }
                 else Check((tier == 2 ? ClubVenue.Furnish(G) : CasinoVenue.Furnish(G)) == 0, "eşyaların hepsi sığmadı");
                 yield return 10;
