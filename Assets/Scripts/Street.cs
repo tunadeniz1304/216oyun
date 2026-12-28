@@ -8,6 +8,9 @@ namespace Casino
     public class Street : MonoBehaviour
     {
         public static Street I; GameObject road; float forX, forMinZ, forMaxZ; Transform car, flasher; bool police; float speed, z, halt; Light head, red, blue; bool siren; Tycoon.EngineSound engine;
+        readonly List<Transform> tires = new(4);
+        int passing;
+        float radius, length;
         const float Len = 46, Wide = 3; public const float Zone = 2.6f;
         void Awake() { I = this; gameObject.AddComponent<Tycoon.Surroundings>(); }
         static bool Wanted => GameMode.HasStreet;
@@ -23,6 +26,12 @@ namespace Casino
         /// Arabanın yolun -z ucunda silindiği yer. Limanda tampon rıhtım kenarına taşmadan biter; eski modda -Len/2 kalır.
         public static float CarEndZ(float minZ, bool houseEdge) => houseEdge ? minZ + .6f : -Len / 2;
 
+        internal static float CarScale(float z, float minZ, float maxZ, float length)
+        {
+            float fade = Max(1.6f, length / 2);
+            return Clamp01(Min(z - CarEndZ(minZ, true), maxZ - z) / fade + .05f);
+        }
+
         void Update()
         {
             bool want = Wanted;
@@ -32,8 +41,12 @@ namespace Casino
             float dt = Sim.Dt; if (halt > 0) halt -= dt; else z -= speed * dt; if (engine) engine.Speed = halt > 0 ? 0 : speed; car.position = new Vector3(RoadX + (police ? .1f : -.1f), 0, z);
             float endZ = CarEndZ(minZ, GameMode.HouseEdge);
             if (z <= endZ) { Clear(); return; }
-            if (GameMode.HouseEdge) car.localScale = Vector3.one * Clamp01(Min((z - endZ) / 1.6f, (maxZ - z) / 1.6f) + .05f);
-            foreach (Transform w in car) if (w.name == "wheel" && halt <= 0) w.Rotate(speed * dt / .19f * Rad2Deg, 0, 0, Space.Self);
+            if (GameMode.HouseEdge) car.localScale = Vector3.one * CarScale(z, minZ, maxZ, length);
+            if (halt <= 0)
+            {
+                float spin = (GameMode.HouseEdge && !police ? -speed : speed) * dt / radius * Rad2Deg;
+                foreach (var w in tires) w.Rotate(spin, 0, 0, Space.Self);
+            }
             if (flasher) { bool on = siren || halt > 0; float t = Time.time * 5; bool calm = GameMode.HouseEdge && Tycoon.Settings.FewerFlashes; /* çakmaz, ikisi de kısık yanar */ red.intensity = calm ? on ? 4 : 0 : on && Repeat(t, 2) < 1 ? 9 : 0; blue.intensity = calm ? on ? 4 : 0 : on && Repeat(t, 2) >= 1 ? 9 : 0; }
         }
 
@@ -89,12 +102,24 @@ namespace Casino
 
         void Model()
         {
-            Shape(car, police ? Pal.CarBlue : Random.value < .5f ? Pal.Orange : Pal.Cream, (g, wheel) => { if (!wheel) Bright(g); }, police);
+            tires.Clear();
+            void Made(GameObject g, bool wheel) { if (wheel) tires.Add(g.transform); else Bright(g); }
+            radius = .19f;
+            length = 2.5f;
+            if (GameMode.HouseEdge && !police)
+            {
+                var (kind, paint) = CarShapes.Pick(Tycoon.District.Harbor, passing++);
+                var size = CarShapes.Size(kind);
+                radius = size.radius;
+                length = size.length;
+                CarShapes.Shape(car, kind, paint, Made);
+            }
+            else Shape(car, police ? Pal.CarBlue : Random.value < .5f ? Pal.Orange : Pal.Cream, Made, police);
             Light L(Vector3 p, Color c, float range, float i) { var g = new GameObject("L"); g.transform.SetParent(car, false); g.transform.localPosition = p; var l = g.AddComponent<Light>(); l.type = LightType.Point; l.color = c; l.range = range; l.intensity = i; l.shadows = LightShadows.None; return l; }
-            head = L(new Vector3(0, .45f, -2.1f), Palette.Get(Pal.GlowWarm), 3.6f, 5); red = blue = null; if (police) { red = L(new Vector3(-.3f, 1.3f, 0), new Color(1, .2f, .18f), 6.5f, 0); blue = L(new Vector3(.3f, 1.3f, 0), new Color(.25f, .5f, 1), 6.5f, 0); flasher = red.transform; }
+            head = L(new Vector3(0, .45f, -Max(2.1f, length / 2 + .65f)), Palette.Get(Pal.GlowWarm), 3.6f, 5); red = blue = null; if (police) { red = L(new Vector3(-.3f, 1.3f, 0), new Color(1, .2f, .18f), 6.5f, 0); blue = L(new Vector3(.3f, 1.3f, 0), new Color(.25f, .5f, 1), 6.5f, 0); flasher = red.transform; }
         }
 
-        /// Araba: önü -z'ye bakar. made: her parça için (gövde ya da teker). Çarşı ve sahildeki arabalar da bunu kullanır.
+        /// Araba: önü -z'ye bakar. made: her parça için (gövde ya da teker).
         internal static void Shape(Transform car, Pal body, System.Action<GameObject, bool> made, bool police = false)
         {
             if (!shapes.TryGetValue((body, police), out var whole) || !whole.mesh) { whole.mesh = Body(body, police).ToMesh("Body", out whole.subs); shapes[(body, police)] = whole; }
