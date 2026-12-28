@@ -78,6 +78,7 @@ namespace Casino.Tycoon
                 r = (.42f, true);
             }
             else if (!known) return;
+            r.loud *= ClosingLights.Sound(ClosingSound.Tables); // kapanışta masalar makinelerden sonra susar
             if (table == Ear) close(sound, table.transform.position, r.loud, pitch);
             else if (r.main) { float scale = FarScale(near(table.transform.position)); if (scale > 0) far(sound, table.transform.position, r.loud * scale, pitch); }
         }
