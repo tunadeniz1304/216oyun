@@ -6,6 +6,8 @@ namespace Casino.Tycoon
     /// Paketlerin kartında kullandığı sekme ve ölçü adları. Tycoon dosyalarında Türkçe yazı bulunmaz (LangScreenTests), o yüzden burada dururlar.
     public static class PackWords
     {
+        public static string Counter => Catalog.Categories[3];
+        public static string Equipment => Catalog.Categories[8];
         public const string Seating = "Oturma", Decor = "Dekor", WallDecor = "Duvar Süsü";
         public const string Length = "Uzunluk", Width = "Genişlik", Cloth = "Kumaş", Wood = "Ahşap", Frame = "Çerçeve", Light = "Işık";
     }

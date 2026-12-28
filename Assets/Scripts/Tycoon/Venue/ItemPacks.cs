@@ -13,6 +13,7 @@ namespace Casino.Tycoon
         public abstract string Key { get; }
         /// Eşyanın İngilizce adı. Kartta, dükkânda ve metinlerde bu ad kullanılır.
         public abstract string EnglishName { get; }
+        public virtual string Description => null;
         /// Hangi mekândan itibaren satılır? 1, 2, 3; 0: dükkânda yok.
         public abstract int Venue { get; }
         /// Kaç stil yıldızında açılır? 0: yıldız şartı yok. Stil yıldızını VenueStats.StyleStars sayar.

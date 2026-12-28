@@ -80,7 +80,7 @@ namespace Casino.Tycoon
                 bool cone = Zones.Arc(d.type) < 360;
                 string key = $"{d.type} {at.x:0.00} {at.y:0.00} {l.rooms.Count} {(cone ? Zones.Look(l, d) : default):0.000}";
                 if (key != drawn) { drawn = key; Draw(Zones.Outline(l, d), cone); }
-                var c = d.type switch { "aircon" => cool, "sofa" => warm, _ => watch };
+                var c = d.type switch { "aircon" or "ceilingfan" => cool, "sofa" => warm, _ => watch };
                 Paint(area, c, .16f);
                 Paint(border, c, .85f);
                 foreach (var i in Zones.Reached(l, d))
