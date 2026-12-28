@@ -45,9 +45,11 @@ namespace Casino
             return def;
         }
 
+        public static Rect TeaCounter(RoomZone plain) => new(HallPlan.Of(plain).xMin + .03f, plain.z - .68f, .42f, 1.36f);
         public static IEnumerable<(Rect area, bool solid)> Of(RoomZone z)
         {
-            if (z.Is(RoomKind.Vault))
+            if (z.edge == HallPlan.AtLeft) yield return (HallPlan.Out(z.edge, TeaCounter(HallPlan.Plain(z))), true);
+            else if (z.Is(RoomKind.Vault))
             {
                 yield return (Boxes(z), true);
                 yield return (DoorLeaf(z, .16f), true);

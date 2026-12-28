@@ -489,10 +489,10 @@ namespace Casino.Tycoon
             var h = HallPlan.Hall(hall);
             if (HallPlan.Spread(hall))
             {
-                // odalar üç yandadır: plan salonun çevresinde her yana aynı yeri ayırır
-                float out3 = HallPlan.Wall + HallPlan.DepthOf(hall) + deeper, wide = h.width + more + out3 + 2.3f, tall = h.height + out3 * 2 + .7f;
+                // Solda dükkân, sağda ve arkada parseller.
+                float out3 = HallPlan.Wall + HallPlan.DepthOf(hall) + deeper, wide = h.width + more + out3 + HallPlan.ShopOut + 2.3f, tall = h.height + out3 + .7f;
                 float k = Mathf.Min(box.width / wide, box.height / tall);
-                return (k, (box.width - wide * k) / 2 + 1.95f * k, (box.height - tall * k) / 2 + (.35f + out3) * k, h);
+                return (k, (box.width - wide * k) / 2 + (1.95f + HallPlan.ShopOut) * k, (box.height - tall * k) / 2 + (.35f + out3) * k, h);
             }
             const float road = 1.6f, pad = .35f;
             float bottom = h.yMin - HallPlan.Wall - HallPlan.DepthOf(hall) - deeper;
@@ -539,14 +539,15 @@ namespace Casino.Tycoon
             return null;
         }
 
-        /// Kuşbakışı plan: sokak solda, kapı sol duvarda, odalar altta. Renkler kartlardakiyle aynı, alınmamış yer soluk.
+        /// Kuşbakışı plan: sokak solda, kapı sokak tarafında. Renkler kartlardakiyle aynı, alınmamış yer soluk.
         void Plan(Painter2D p, Rect box)
         {
             float more = MoreWide, deeper = MoreDeep;
             var (s, x0, y0, h) = PlanTransform(Hall, box, more, deeper);
             const float road = 1.6f, pad = .35f;
             bool spread = Spread;
-            float bottom = h.yMin - HallPlan.Wall - HallPlan.DepthOf(Hall), top = spread ? -bottom : h.yMax;
+            float bottom = spread ? h.yMin : h.yMin - HallPlan.Wall - HallPlan.DepthOf(Hall);
+            float top = spread ? h.yMax + HallPlan.Wall + HallPlan.DepthOf(Hall) : h.yMax;
             Rect Aside(Rect r) => spread && more > 0 && r.xMin > h.xMax - .01f ? new Rect(r.x + more, r.y, r.width, r.height) : r;
             Vector2 At(float x, float z) => new(x0 + (x - h.xMin) * s, y0 + (h.yMax - z) * s);
 
@@ -568,8 +569,9 @@ namespace Casino.Tycoon
 
             p.lineCap = LineCap.Butt;
             p.lineJoin = LineJoin.Miter;
-            Fill(Rect.MinMaxRect(h.xMin - road - pad * .5f, bottom, h.xMin - .45f, top), Street);
-            for (float z = bottom + .4f; z < top - .6f; z += 1.2f) Line(Paper, 3, At(h.xMin - road / 2 - .35f, z), At(h.xMin - road / 2 - .35f, z + .6f));
+            float street = h.xMin - (spread ? HallPlan.ShopOut : 0);
+            Fill(Rect.MinMaxRect(street - road - pad * .5f, bottom, street - .45f, top), Street);
+            for (float z = bottom + .4f; z < top - .6f; z += 1.2f) Line(Paper, 3, At(street - road / 2 - .35f, z), At(street - road / 2 - .35f, z + .6f));
 
             if (more > 0)
             {
@@ -580,8 +582,13 @@ namespace Casino.Tycoon
             // 1. mekânda her kenarın kendi yeri vardır (#986)
             var strips = new List<Rect>();
             if (spread)
-                foreach (int edge in new[] { HallPlan.AtFront, HallPlan.AtBack, HallPlan.AtRight })
+                foreach (int edge in new[] { HallPlan.AtLeft, HallPlan.AtBack, HallPlan.AtRight })
                 {
+                    if (edge == HallPlan.AtLeft)
+                    {
+                        strips.Add(new Rect(street, -HallPlan.ShopWidth / 2, HallPlan.ShopOut, HallPlan.ShopWidth));
+                        continue;
+                    }
                     var side = HallPlan.PlainHall(Hall, edge);
                     float outer = side.yMin - HallPlan.Wall - HallPlan.DepthOf(Hall);
                     strips.Add(Aside(HallPlan.Out(edge, Rect.MinMaxRect(side.xMin, outer, side.xMax, side.yMin))));
@@ -641,8 +648,9 @@ namespace Casino.Tycoon
 
             // kapılar: duvarda açıklık
             float half = World.DoorWidth / 2;
-            Line(Paper, 9, At(h.xMin, -half), At(h.xMin, half));
-            Line(Ink, 3, At(h.xMin, half), At(h.xMin + World.DoorWidth * .8f, half));
+            float doorX = HallPlan.DoorX(Hall);
+            Line(Paper, 9, At(doorX, -half), At(doorX, half));
+            Line(Ink, 3, At(doorX, half), At(doorX + World.DoorWidth * .8f, half));
             foreach (var z in Hall.rooms)
             {
                 float door = HallPlan.Plain(z).door, edge = HallPlan.PlainHall(Hall, z.edge).yMin, push = z.edge == HallPlan.AtRight ? more : 0;

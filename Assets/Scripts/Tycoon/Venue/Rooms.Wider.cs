@@ -91,7 +91,7 @@ namespace Casino.Tycoon
                 if (!HallPlan.Spread(l) && HallPlan.Of(z).xMax > h.xMax - .01f)
                     foreach (var p in l.paints) if (p.room == z.room && p.wall == 1) { p.wall = 11; p.i = Mathf.RoundToInt(z.d / 2) - 1 - p.i; }
                 z.x -= half;
-                z.door -= half;
+                if (z.edge != HallPlan.AtLeft) z.door -= half;
             }
             foreach (var d in l.items)
             {

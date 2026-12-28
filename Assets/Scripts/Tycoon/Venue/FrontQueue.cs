@@ -42,7 +42,7 @@ namespace Casino.Tycoon
                 umb.SetActive(false);
                 body.act = Act.Idle;
                 float size = Random.Range(.92f, 1.08f) * World.I.data.people.height;
-                body.transform.localPosition = new Vector3(-World.I.data.room.w / 2 - FromWall, 0, FromDoor + i * Gap);
+                body.transform.localPosition = Spot(World.I.data, i);
                 body.transform.localRotation = Quaternion.Euler(0, 180 + Random.Range(-22f, 22f), 0);
                 body.gameObject.SetActive(false);
                 q.line.Add((body, size, umb));
@@ -51,6 +51,8 @@ namespace Casino.Tycoon
             Random.state = dice;
             return q;
         }
+
+        public static Vector3 Spot(LayoutData l, int i) => new(HallPlan.DoorX(l) - FromWall, 0, FromDoor + i * Gap);
 
         void Update() => Tick(Time.unscaledDeltaTime);
         public void Tick(float dt)
@@ -64,7 +66,9 @@ namespace Casino.Tycoon
                 bool on = shown[i] > 0;
                 if (body.gameObject.activeSelf != on) body.gameObject.SetActive(on);
                 if (umb && umb.activeSelf != wet) umb.SetActive(wet);
-                if (on) body.transform.localScale = Vector3.one * (size * Mathf.Max(.05f, shown[i]));
+                if (!on) continue;
+                body.transform.localPosition = Spot(World.I.data, i);
+                body.transform.localScale = Vector3.one * (size * Mathf.Max(.05f, shown[i]));
             }
         }
     }

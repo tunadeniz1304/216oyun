@@ -95,7 +95,7 @@ namespace Casino.Tycoon
         /// Kapının önünü şerit bariyerle çevirir: içeri giren hiçbir masaya ulaşamaz. Geri al ile kalkar.
         public void FenceEntrance()
         {
-            float x = -World.I.data.room.w / 2;
+            float x = HallPlan.DoorX(World.I.data);
             foreach (var (dx, z, rot, len) in new[] { (1f, 0f, 90f, 2.5f), (.5f, 1.2f, 0f, 1f), (.5f, -1.2f, 0f, 1f) })
             {
                 var d = Catalog.Get("rope").NewData(); (d.x, d.z, d.rot, d.len) = (x + dx, z, rot, len); World.I.Add(d);
