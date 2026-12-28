@@ -165,6 +165,9 @@ namespace Casino.Tycoon
             Data.tonight = new Tip { key = news.key, night = G.Night, real = vault || dice.NextDouble() < PressNumbers.TonightTrue };
         }
 
+        /// Bu gece kaç denizci gelir? Satır yoksa ya da doğru çıkmayacaksa 0.
+        public int Crew => Data.tonight.real && Tonight is { crew: true } ? G.Dice("sailors").Next(NightNumbers.CrewLeast, NightNumbers.CrewMost + 1) : 0;
+
         public override void Mods(ModSheet m)
         {
             if (G.Venue == null || Tonight is not { } t || !Data.tonight.real) return;
