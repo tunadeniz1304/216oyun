@@ -60,9 +60,11 @@ namespace Casino.Tycoon
     {
         /// Kapının ortası, salonun ortasından.
         public const float At = -5.75f;
+        /// Bu salonun lokantası var mı?
+        public static bool On(LayoutData l) => l.works.Contains(nameof(RoomKind.Restaurant));
         public static GameObject Of(Transform root, LayoutData l)
         {
-            if (!Rooms.OutsideOf(l, 3).Exists(r => r.kind == RoomKind.Restaurant)) return null;
+            if (!On(l)) return null;
             var k = new MeshKit();
             Shapes.RestaurantDoor(k);
             var g = Mats.Spawn("RestaurantDoor", k, root, new Vector3(HallPlan.DoorX(l) - RoomView.T, 0, At));
