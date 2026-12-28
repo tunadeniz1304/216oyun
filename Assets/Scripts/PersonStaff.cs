@@ -393,7 +393,7 @@ namespace Casino
         static float StaffFixWorkY(PlacedItem item, float s)
         {
             if (!item || item.data == null) return .33f;
-            string k = item.data.type;
+            string k = Tycoon.GamePacks.ModelOf(item.data.type);
             float wy = k is "roulette" or "blackjack" or "poker" or "hilo" or "barbut" or "fortune" ? .40f
                 : k is "slot" or "videopoker" or "rocket" or "mines" or "jukebox" or "radio" ? .36f
                 : .33f;

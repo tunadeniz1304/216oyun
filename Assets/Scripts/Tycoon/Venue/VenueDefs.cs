@@ -21,7 +21,25 @@ namespace Casino.Tycoon
         public District district;
         public VenueGoal[] goals = Array.Empty<VenueGoal>();
         /// Bu mekânla açılan oyunlar (HouseEdge anahtarı) ve diğer yenilikler (yazı).
-        public string[] games, extras = Array.Empty<string>();
+        string[] initial = Array.Empty<string>(), unlocked;
+        int version = -1;
+        public string[] games
+        {
+            get
+            {
+                if (Catalog.OldMode) return initial;
+                if (version != ItemPacks.Version)
+                {
+                    var keys = new List<string>(initial);
+                    foreach (var item in ItemPacks.All) if (item is GamePack game && game.Venue == tier) keys.Add(game.Key);
+                    unlocked = keys.ToArray();
+                    version = ItemPacks.Version;
+                }
+                return unlocked;
+            }
+            set { initial = value; version = -1; }
+        }
+        public string[] extras = Array.Empty<string>();
         public CityDrawing.Place place;
         /// Zemin tadilatından çıkan zemin (Mats.FloorNames sırası).
         public int newFloor = 4;

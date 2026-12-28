@@ -511,12 +511,7 @@ namespace Casino.Tests
         {
             Assert.AreEqual("Back Room Owner", VenueDefs.Of(1).title);
             Buy1();
-            g.OpenMap();
-            var page = new VisualElement();
-            var map = g.Find<CityMap>();
-            Assert.IsTrue(map.DrawPage(Phase.Map, page));
-            map.Select(CityDrawing.Place.BackRoom);
-            Assert.IsTrue(map.Card.Query<Label>().ToList().Exists(l => l.text == "Back Room Owner"));
+            Assert.AreEqual("Back Room Owner", g.Find<Goals>().Title); // haritada artık yazmaz (#895)
         }
 
         [Test] public void Old_modes_never_hear_about_the_guide()

@@ -103,8 +103,15 @@ namespace Casino
         };
 
         /// 7 Gece, Arka Oda ve Serbest Mod yalnız kendi eşyalarını görür: onların listesi ve fiyatları değişmedi.
+        internal static ItemDef GameCard(string model)
+        {
+            var d = builtIn.Find(x => x.key == model);
+            return new ItemDef { cat = d.cat, len = d.len, wid = d.wid, a = d.a, b = d.b, seatsAdjustable = d.seatsAdjustable,
+                variantLabel = d.variantLabel, variants = d.variants, variantDef = d.variantDef, build = d.build };
+        }
+
         static readonly List<ItemDef> old = builtIn.FindAll(d => !d.houseEdge);
-        static bool OldMode => !GameMode.HouseEdge && (GameMode.OldMenu || Story.On);
+        internal static bool OldMode => !GameMode.HouseEdge && (GameMode.OldMenu || Story.On);
         /// O an açık olan oyunun eşyaları: var olanların ardından paketler sırayla.
         public static List<ItemDef> All => OldMode ? old : WithPacks();
 

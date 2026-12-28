@@ -22,7 +22,7 @@ namespace Casino.Tycoon
         /// Oyunun uzaktan da tanındığı ses. Masası olmayan oyunda null.
         public static string Of(string game) => game switch
         {
-            "hilo" or "blackjack" => "flip", "poker" => "card", "barbut" => "dice", "roulette" => "wheel", "fortune" => "clack", _ => null
+            "hilo" or "blackjack" => "flip", "poker" => "card", "barbut" => "dice", "roulette" => "wheel", "fortune" => "clack", _ => GamePacks.Of(game) is { HasScreen: false } pack ? pack.HandSound : null
         };
 
         /// Bu yakınlık ve altındaki uzak masalar duyulmaz.
@@ -70,7 +70,14 @@ namespace Casino.Tycoon
 
         void Heard(PlacedItem table, string sound, float pitch)
         {
-            if (!table || quiet() || !rules.TryGetValue(sound, out var r)) return;
+            if (!table || quiet()) return;
+            bool known = rules.TryGetValue(sound, out var r);
+            if (GamePacks.Of(table.data?.type) is { } pack && (r.main || sound == pack.HandSound))
+            {
+                sound = pack.HandSound;
+                r = (.42f, true);
+            }
+            else if (!known) return;
             if (table == Ear) close(sound, table.transform.position, r.loud, pitch);
             else if (r.main) { float scale = FarScale(near(table.transform.position)); if (scale > 0) far(sound, table.transform.position, r.loud * scale, pitch); }
         }

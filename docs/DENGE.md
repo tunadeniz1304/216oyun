@@ -47,6 +47,23 @@ Beş bot, oyunu ekransız ama gerçek kurallarla oynadı; ölçümler 100 ya da 
 
 Dengelide 2,1 ile kumarhaneye geçiş yine 33. gecedeydi. Elle oynayanın 2. mekândaki erken zenginliği, dolu bar kadrosu düzeldikten sonra yeniden bakılacak bir konu.
 
+## Oyun kimi çağırır (#893)
+
+Açık her oyun türü, onu seven müşteri tipini %4 çağırır, tip başına en çok %20. Aynı tohumlarla 30 oyun, kural kapalı ve açık:
+
+| | Dengeli, kapalı | Dengeli, açık | Temkinli, kapalı | Temkinli, açık |
+| --- | --- | --- | --- | --- |
+| 2. mekâna geçiş, ortanca gece | 18 | 18 | 18 | 19 |
+| 3. mekâna geçiş, ortanca gece | 32 | 33 | 31 | 31 |
+| Şehrin bir numarası olan | %80 | %70 | %83 | %80 |
+| Baskınla biten | %0 | %0 | %0 | %3 |
+| Gece başına kâr, 1. mekân | $781 | $730 | $766 | $785 |
+| Gece başına kâr, 2. mekân | $3,904 | $3,719 | $4,032 | $3,688 |
+| Gece başına kâr, 3. mekân | $20,049 | $21,653 | $16,601 | $15,173 |
+
+- Kural müşteri sayısını değil karışımını oynatır. Kazançtaki fark iki botta ters yöne gidiyor, ilerleme hızı aynı. Ayar değişmedi.
+- 30 oyunda bir numara ve baskın farkı birkaç oyundur, kesin sonuç sayılmaz.
+
 ## Bu turun son ölçümü: yorgunluk ve kasa sırası (#850)
 
 28 Aralık 2026. Bot başına 30 oyun, 60 gece. Önce: bu tur başlamadan (703e2617). Sonra: yorgunluk ve kasa sırası dahil hepsi.

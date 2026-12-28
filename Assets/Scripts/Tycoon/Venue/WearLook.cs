@@ -83,7 +83,7 @@ namespace Casino.Tycoon
             int left = 8;
             foreach (var p in pieces)
             {
-                if (p.data.type is not ("roulette" or "blackjack" or "poker" or "hilo" or "barbut" or "bar" or "round" or "lamp" or "sconce" or "slot")) continue;
+                if (GamePacks.Of(p.data.type) == null && p.data.type is not ("roulette" or "blackjack" or "poker" or "hilo" or "barbut" or "bar" or "round" or "lamp" or "sconce" or "slot")) continue;
                 for (int i = 0; i < p.built.subs.Length; i++)
                 {
                     var sub = (Sub)p.built.subs[i];
@@ -136,7 +136,7 @@ namespace Casino.Tycoon
                     bulb = shade.transform.parent.GetComponentInChildren<Light>(true);
                     if (bulb) { original = bulb.color; bulb.color = original * (1 - finish.dim); }
                 }
-                if (tape == 0 || p.data.type is not ("stool" or "chair" or "slot" or "bar" or "round" or "blackjack" or "poker")) continue;
+                if (tape == 0 || GamePacks.Of(p.data.type) == null && p.data.type is not ("stool" or "chair" or "slot" or "bar" or "round" or "blackjack" or "poker")) continue;
                 foreach (var seat in p.seats)
                 {
                     if (seat.IsStaff || seat.spec.height < .4f) continue;
