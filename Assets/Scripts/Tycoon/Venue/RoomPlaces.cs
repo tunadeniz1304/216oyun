@@ -26,9 +26,13 @@ namespace Casino.Tycoon
                 {
                     var fit = free.FindAll(r => RoomEdges.Suits(r.kind.ToString(), edge) && RoomEdges.First(Hall, r.kind.ToString(), Sizes(r.kind)[0], false, edge) != null);
                     if (fit.Count == 0) continue;
-                    // yer, oraya sığan en geniş odanınki kadar görünür
-                    var wide = fit.SelectMany(r => Sizes(r.kind).Select(w => RoomEdges.First(Hall, r.kind.ToString(), w, false, edge))).Where(z => z != null).OrderByDescending(HallPlan.WidthOf).First();
-                    list.Add(new RoomPlace { edge = edge, left = HallPlan.Of(HallPlan.Plain(wide)).xMin, width = HallPlan.WidthOf(wide), area = HallPlan.Of(wide), rooms = fit });
+                    // yer, oraya sığan odaların açılacağı yerlerin hepsini kaplar: duvardaki eşya odayı kenar boyunca kaydırabilir
+                    var here = new RoomPlace { edge = edge, rooms = fit };
+                    var zones = fit.SelectMany(r => Sizes(r.kind).Where(w => RoomEdges.First(Hall, r.kind.ToString(), w, false, edge) != null).Select(w => HallPlan.Of(HallPlan.Plain(Plot(r.kind, w, here))))).ToList();
+                    here.left = zones.Min(z => z.xMin);
+                    here.width = zones.Max(z => z.xMax) - here.left;
+                    here.area = HallPlan.Out(edge, Rect.MinMaxRect(here.left, zones.Min(z => z.yMin), here.left + here.width, zones.Max(z => z.yMax)));
+                    list.Add(here);
                 }
             else
                 foreach (var (a, b) in RoomOrder.Gaps(Hall))
@@ -107,8 +111,10 @@ namespace Casino.Tycoon
             v.rooms = rooms;
             return v;
         }
+        World heard;
+        void Again() => drawn = null; // duvardaki eşya odanın yerini değiştirebilir
         void Awake() => paint = new MaterialPropertyBlock();
-        void OnDestroy() => Clear();
+        void OnDestroy() { if (heard) heard.Changed -= Again; Clear(); }
 
         void Clear()
         {
@@ -121,6 +127,7 @@ namespace Casino.Tycoon
         {
             var b = BuildController.I;
             bool show = rooms.PlacesOpen && World.I && World.I.data == Game.I?.Venue?.hall && b && !Decorating.On && !VenueIntro.Playing && !Narrator.ScenePlaying && !PhotoMode.On;
+            if (heard != World.I) { if (heard) heard.Changed -= Again; heard = World.I; if (heard) heard.Changed += Again; }
             string key = show ? Key() : "";
             if (key != drawn) { drawn = key; Clear(); if (show) foreach (var p in Rooms.Places()) marks.Add(Make(p)); }
             if (marks.Count == 0) return;
