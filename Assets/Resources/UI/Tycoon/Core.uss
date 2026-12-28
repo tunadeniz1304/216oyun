@@ -83,6 +83,12 @@
 .move-window > .side-head > .side-title, .he-window > .side-head > .side-title { -unity-font-definition: resource("UI/Bitter-Bold"); color: var(--ivory); }
 .move-window > .side-head > .x, .he-window > .side-head > .x { color: var(--ivory); }
 .move-window > .side-head > .x:hover, .he-window > .side-head > .x:hover { background-color: var(--baize-light); }
+/* küçük pencere (#907): ayarlar, kayıt ve onaylar. Aynı çuha başlık, kendi iç boşluğuyla */
+.he-box { padding: 24px 28px 26px 28px; }
+.he-box > .side-head { min-height: 54px; margin: -24px -28px 12px -28px; padding: 8px 16px 8px 28px; flex-shrink: 0; background-color: var(--baize); border-bottom-width: 2px; border-color: var(--edge); border-top-left-radius: 12px; border-top-right-radius: 12px; }
+.he-box > .side-head > .side-title { -unity-font-definition: resource("UI/Bitter-Bold"); color: var(--ivory); }
+.he-box > .side-head > .x { color: var(--ivory); }
+.he-box > .side-head > .x:hover { background-color: var(--baize-light); }
 .btn { background-color: var(--sheet-card); border-color: var(--sheet-line); border-bottom-color: var(--sheet-edge); color: var(--ink); }
 .btn:hover { background-color: #FFFFFF; border-color: var(--sheet-edge); }
 .tab:hover { background-color: var(--sheet-soft); }
@@ -115,8 +121,13 @@
 .he-buttons .btn { padding: 10px 26px 10px 18px; }
 
 .he-title { background-color: rgba(13, 20, 30, 0.62); }
-.he-logo { font-size: 104px; color: #F3EBDD; letter-spacing: 10px; margin: 0 0 6px 0; padding: 0; }
-.he-problem { font-size: 18px; color: #F2B8B8; margin: 6px 0 0 0; }
+.he-logo { -unity-font-definition: resource("UI/Bitter-Bold"); font-size: 104px; color: var(--ivory); letter-spacing: 10px; margin: 0 0 6px 0; padding: 0; }
+/* başlık ve duraklat menüsünün düğmeleri (#907): fildişi, asıl olan bordo. Eski modların .menu'sü Hud.uss'te aynı kalır */
+.he-menus .menu { padding: 11px 0 9px 0; background-color: var(--ivory); border-width: 2px; border-color: var(--sheet-line); border-bottom-width: 4px; border-bottom-color: var(--sheet-edge); color: var(--ink); }
+.he-menus .menu:hover { background-color: var(--sheet-card); border-color: var(--edge); }
+.he-menus .menu.main { background-color: var(--oxblood); border-color: var(--edge); border-bottom-color: var(--oxblood-deep); color: var(--ivory); }
+.he-menus .menu.main:hover { background-color: var(--oxblood-light); border-color: var(--ivory-soft); }
+.he-problem { font-size: 18px; color: var(--alarm); margin: 6px 0 0 0; }
 
 .he-dev { position: absolute; left: 20px; top: 104px; width: 500px; max-height: 76%; padding: 14px 18px; }
 .btn.he-dev-btn { margin: 0 0 6px 0; }
