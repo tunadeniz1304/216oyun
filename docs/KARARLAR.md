@@ -24,7 +24,7 @@
 | 10 | Eski mekân | Müdürle çalışır, gelir getirir |
 | 11 | Rakipler | Baştan sona sıralama ve rekabet, 7 rakip olayı (8.8 krupiye ayartma, #939). Aynı müşterileri paylaşırız: biz güçlenince onlar küçülür |
 | 12 | Hedefler | 8 kilometre taşı (aşağıda) |
-| 13 | Odalar | 12 oda türü: 9 ilk liste, 27 Aralık'ta müdür odası eklendi ([269]). 28 Aralık'ta güvenlik odası (#993) ve deniz gören lokanta (#935) eklendi, ardından sayım odası (#1004), slot salonu satıştan kalktı (#960). Altı yeni oda kararlaştırıldı (#948) |
+| 13 | Odalar | 13 oda türü: 9 ilk liste, 27 Aralık'ta müdür odası eklendi ([269]). 28 Aralık'ta güvenlik odası (#993) ve deniz gören lokanta (#935) eklendi, ardından sayım odası (#1004) ve yükleme kapısı (#1007), slot salonu satıştan kalktı (#960). Altı yeni oda kararlaştırıldı (#948) |
 | 14 | Tadilat | Tam sistem |
 | 15 | İlk giriş sahnesi | Her mekânda birkaç saniye |
 | 16 | Yeni makineler | Roket, mayın, video poker, 27 Aralık'ta plinko duvarı eklendi ([261]). 28 Aralık'ta at yarışı makinesi eklendi (#932) |
@@ -580,6 +580,13 @@ Kart kararı Tuna'nındır, sayılar öneridir ve kira botla ölçüldü (docs/D
 - Haritadaki mekân kartı bunları "Only here" başlığı altında yazar.
 - Kutuyla götürülen masa yeni mekânda da çalışır, ama kopyalanamaz.
 - Yeni oyun paketi listeye kendiliğinden girer. Sonraki mekânlarda da satılsın istenirse pakette `OnlyHere` kapatılır.
+
+## Yükleme kapısı (#1007)
+Bedel, kira ve puan öneridir.
+- 2. ve 3. mekânda: $1.200, kira $20 (3. mekânda $3.000 ve $60). Gizlilik +3. Yalnız boş kalan yere açılır, öteki odaları daraltmaz. Oda hakkı bir arttı.
+- Her sabah bir kamyonet binanın dışından geri geri yanaşır, hamal üç kasayı içeri taşır, kamyonet gider. Yalnız görüntüdür: mal, stok ya da görev getirmez.
+- Gün geçilirse kamyonet beklenmez, kasalar yerinde durur.
+- F1: "Add the loading door", "Call the van".
 
 ## Rakibin krupiyesi (#939)
 Fikir Tuna'nındır, sayılar öneridir.

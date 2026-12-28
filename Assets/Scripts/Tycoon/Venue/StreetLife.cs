@@ -17,7 +17,7 @@ namespace Casino.Tycoon
 
         class Ride { public Transform t; public readonly List<Transform> wheels = new(); public float s, v, wait, length, width, axles, radius; public int lane, lamp = -1; public bool dropped, stop, special; public EngineSound sound; public Bay bay; public float turn = -1; public bool leaving; }
         class Gull { public Transform t, left, right; public Vector3 at; public float r, turn, beat; }
-        class Walker { public PersonBody body; public GameObject umbrella; public List<GameObject> warm; public Look look; public Random.State seed; public Vector2 a, b; public float s, speed, size; public bool carries; }
+        class Walker { public PersonBody body; public GameObject umbrella; public List<GameObject> warm; public Look look; public Random.State seed; public Vector2 a, b; public float s, speed, size, aside; public bool carries; }
 
         Site site;
         Material paint, glow, people;
@@ -384,6 +384,7 @@ namespace Casino.Tycoon
             var p = Vector2.Lerp(w.a, w.b, w.s / all); var d = w.b - w.a;
             w.body.act = Act.Walk; w.body.walkSpeed = v;
             if (dt > 0) w.body.Step(step, 0);
+            if (Mathf.Abs(d.y) < .1f) p.y -= w.aside = Mathf.MoveTowards(w.aside, Aside(p), dt * .9f);
             w.body.transform.localPosition = new Vector3(p.x, -.05f, p.y);
             w.body.transform.localRotation = Quaternion.Euler(0, Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg, 0);
             w.body.transform.localScale = Vector3.one * (w.size * Mathf.Clamp01(Mathf.Min(w.s, all - w.s) / .6f + .05f));
@@ -445,6 +446,7 @@ namespace Casino.Tycoon
                 clock += dt;
                 Lot(dt);
                 Stopping(dt);
+                Delivery(dt);
                 for (int i = rides.Count - 1; i >= 0; i--)
                 {
                     var r = rides[i];

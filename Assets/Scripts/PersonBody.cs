@@ -9,6 +9,8 @@ namespace Casino
     public partial class PersonBody : MonoBehaviour
     {
         public Look look; public Act act; public float walkSpeed; public Vector3? lookAt; public float seatHeight = .45f;
+        /// Yürürken iki eliyle önünde kasa taşır (#1007).
+        public bool carries;
         /// Ara sahne oyuncusu: oyun dururken de hareket eder.
         public bool real;
         internal Transform torso, head; Transform rig, hips, shL, shR, elL, elR, legL, legR, knL, knR, tray; float phase, t, seed; float leanVel;
@@ -140,7 +142,9 @@ namespace Casino
                     {
                         float k = Clamp01(walkSpeed / 1.1f + .25f), sn = Sin(phase), cs = Cos(phase), A = 30 * k; o.legL.x = -sn * A; o.legR.x = sn * A; o.knL.x = 6 + Max(0, cs) * 46 * k; o.knR.x = 6 + Max(0, -cs) * 46 * k;
                         o.y = (Abs(cs) * .034f - .008f) * s.bounce * k; o.hips = new Vector3(0, sn * 5, cs * 2.2f * s.bounce); o.torso = new Vector3(4 + leanVel, -sn * 7 * s.arms, -cs * 2.4f * s.bounce); o.head = new Vector3(-3, sn * 3, cs * 1.2f);
-                        o.shL = new Vector3(sn * 30 * s.arms * k, 0, -8); o.shR = new Vector3(-sn * 30 * s.arms * k, 0, 8); o.elL.x = -18 - Max(0, -sn) * 22 * s.arms; o.elR.x = -18 - Max(0, sn) * 22 * s.arms; break;
+                        o.shL = new Vector3(sn * 30 * s.arms * k, 0, -8); o.shR = new Vector3(-sn * 30 * s.arms * k, 0, 8); o.elL.x = -18 - Max(0, -sn) * 22 * s.arms; o.elR.x = -18 - Max(0, sn) * 22 * s.arms;
+                        if (carries) { o.torso = new Vector3(-3, 0, 0); (o.shL, o.shR) = (new Vector3(-8, 0, -5), new Vector3(-8, 0, 5)); o.elL.x = o.elR.x = -58; }
+                        break;
                     }
                 case Act.Sit: { float g = Bump(Repeat(cyc, 9), 5, 5.6f, 7.6f, 8.2f); o.shL.x = -34; o.shR.x = -34 - g * 38; o.elL.x = -46; o.elR.x = -46 - g * 46; o.torso.x -= 1; o.head.y = Sin(t * .45f + seed) * 28; break; }
                 case Act.PlayTable: { float g = Bump(Repeat(cyc, 6.5f), 0, .5f, 1.1f, 1.7f), h = Bump(Repeat(cyc + 3, 8), 0, .4f, 2, 2.6f); o.torso.x = 12 + g * 8; o.shL = new Vector3(-56, 10, -4); o.elL.x = -56; o.shR = new Vector3(Lerp(-56, -86, g), -10 * g, 4); o.elR.x = Lerp(-54, -18, g); o.head = new Vector3(11 + g * 4, slow * 12, 0); if (h > 0) { o.shL.x = Lerp(o.shL.x, -64, h); o.elL.x = Lerp(o.elL.x, -112, h); } break; }

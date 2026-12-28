@@ -84,14 +84,14 @@ namespace Casino.Tycoon
             },
             new()
             {
-                tier = 2, name = "Nightclub", title = "Club Boss", about = "An old warehouse behind a nightclub.", district = District.Market, price = 6000, rooms = 8, reputation = 45,
+                tier = 2, name = "Nightclub", title = "Club Boss", about = "An old warehouse behind a nightclub.", district = District.Market, price = 6000, rooms = 9, reputation = 45,
                 goals = new VenueGoal[] { new() { key = FirstRenovation, text = "Do your first renovation" }, new() { key = SecondTable, text = "Place a second game table" } },
                 games = new[] { "slot", "fortune", "roulette", "blackjack", "rocket", "mines", "plinko" }, extras = new[] { "VIP room" },
                 place = CityDrawing.Place.Nightclub, hall = ClubVenue.Hall, newFloor = ClubVenue.DanceFloor,
             },
             new()
             {
-                tier = 3, name = "Casino", title = "Casino Baron", about = "The basement of a seaside hotel.", district = District.Coast, price = 15000, rooms = 9, reputation = 70,
+                tier = 3, name = "Casino", title = "Casino Baron", about = "The basement of a seaside hotel.", district = District.Coast, price = 15000, rooms = 10, reputation = 70,
                 goals = new VenueGoal[] { new() { key = FiveQuietNights, text = "5 nights in a row without a raid" } },
                 games = new[] { "videopoker", "poker" }, extras = new[] { "Stage", "Whales" },
                 place = CityDrawing.Place.Casino, hall = CasinoVenue.Hall, newFloor = CasinoVenue.Carpet,

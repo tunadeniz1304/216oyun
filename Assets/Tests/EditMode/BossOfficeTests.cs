@@ -53,7 +53,7 @@ namespace Casino.Tests
             Assert.AreEqual(RoomOrder.NoSpace, Shop.WhyNot(Office)); Assert.IsFalse(Shop.Buy(Office)); Assert.AreEqual(cash, g.Cash);
 
             Game.Close(); Open();
-            foreach (var lot in RoomDefs.Lots(2)) if (lot.room is not (RoomKind.Security or RoomKind.CountRoom)) Assert.IsTrue(Take(lot.room, lot.small), lot.room.ToString());
+            foreach (var lot in RoomDefs.Lots(2)) if (lot.room is not (RoomKind.Security or RoomKind.CountRoom or RoomKind.LoadingDoor)) Assert.IsTrue(Take(lot.room, lot.small), lot.room.ToString());
             Assert.AreEqual(7, Rooms.Owned.Count);
         }
 
