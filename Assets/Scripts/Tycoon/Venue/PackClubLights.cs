@@ -80,12 +80,22 @@ namespace Casino.Tycoon
         public override ItemStat MakeStats() => new() { price = 320, nightly = 4, appeal = 4, privacy = -2 };
     }
 
+    /// Kalabalık saat: gecenin ortası. Lazer ve sis yalnız o zaman çalışır.
+    public class BusyHours : GameSystem
+    {
+        /// Gecenin bu bölümü. Gelişler gecenin %58'inde biter, ilk kalkanlar biraz sonra başlar. Öneri.
+        public const float From = .38f, To = .76f;
+        bool forced;
+        public static bool On(Game g) => g is { Phase: Phase.Night, LightsOff: false } &&
+            (g.Clock >= Tuning.NightLength * From && g.Clock < Tuning.NightLength * To || g.Find<BusyHours>()?.forced == true);
+        public override void NightStart() => forced = false;
+        public override void Dev(DevMenu m) => m.Button("Busy hours now (lasers, fog)", () => forced = true);
+    }
+
     /// Işık eşyalarının hareketi: dönen ışık lekeleri, lazer, sis, baloncuk ve lav. Yalnız görüntüdür.
     /// PlacedItem modeli kurunca takar; modelin çocuğu olduğu için onunla taşınır ve silinir.
     public class ClubLight : MonoBehaviour
     {
-        /// Kalabalık saat: gecenin bu bölümünde lazer ve sis çalışır. Gelişler gecenin %58'inde biter, ilk kalkanlar biraz sonra başlar. Öneri.
-        public const float PeakFrom = .38f, PeakTo = .76f;
         /// Sisin yayıldığı ve yanındaki lazeri parlattığı uzaklık, metre.
         public const float FogReach = 2.4f, FogNear = 5;
         /// Işığın düştüğü yükseklik: dans pistinin yüzünün hemen üstü.
@@ -94,8 +104,6 @@ namespace Casino.Tycoon
 
         /// Fewer flashes ya da Fewer effects: ışık döner ya da gezinmez, sis azalır.
         public static bool Calm => Settings.FewerFlashes || Effects.Fewer;
-        /// Şu an kalabalık saat mi?
-        public static bool Peak(Game g) => g is { Phase: Phase.Night, LightsOff: false } && g.Clock >= Tuning.NightLength * PeakFrom && g.Clock < Tuning.NightLength * PeakTo;
         static bool Moves(string type) => type is DiscoBallPack.Id or LaserRailPack.Id or FogMachinePack.Id or BubbleTubesPack.Id or LavaLampPack.Id;
 
         /// Çalışan sis makineleri: yanlarındaki lazer bakar.
@@ -226,7 +234,7 @@ namespace Casino.Tycoon
             var g = Game.I;
             if (g == null || !item || item.data == null) return;
             bool works = !item.data.broken && g.OutOfUse(item.data) == null, night = g.Phase is Phase.Night or Phase.Closing && !g.LightsOff;
-            bool want = works && (type == DiscoBallPack.Id ? night : Peak(g));
+            bool want = works && (type == DiscoBallPack.Id ? night : BusyHours.On(g));
             if (type is BubbleTubesPack.Id or LavaLampPack.Id) { if (works && !Effects.Fewer) clock += dt; Rise(); return; }
             // sis makinesi kapanınca havadaki sis yavaş dağılır
             power = Mathf.MoveTowards(power, want ? 1 : 0, dt / (type == FogMachinePack.Id ? 3 : .8f));

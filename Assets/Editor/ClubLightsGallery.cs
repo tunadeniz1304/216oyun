@@ -72,11 +72,11 @@ namespace Casino.EditorTools
 
             Clear(); Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed());
             for (var e = Until(.15f); e.MoveNext();) yield return e.Current;
-            Check(!ClubLight.Peak(G), "erken saatte kalabalık sayıldı"); Shot("lights_early"); yield return 2;
-            for (var e = Until(ClubLight.PeakFrom + .06f); e.MoveNext();) yield return e.Current;
+            Check(!BusyHours.On(G), "erken saatte kalabalık sayıldı"); Shot("lights_early"); yield return 2;
+            for (var e = Until(BusyHours.From + .06f); e.MoveNext();) yield return e.Current;
             for (int i = 0; i < 300; i++) { Clear(); yield return 1; }
             var lights = Object.FindObjectsByType<ClubLight>();
-            Check(ClubLight.Peak(G), "kalabalık saat değil"); Shot("lights_busy"); yield return 2;
+            Check(BusyHours.On(G), "kalabalık saat değil"); Shot("lights_busy"); yield return 2;
             Debug.Log("ISIK gösterilen: " + string.Join(", ", lights.Select(l => $"{l.transform.parent.name} {l.Shown}")));
             foreach (var (name, at, size) in new[] { ("laser", new Vector3(-2.1f, 0, 2), 2.6f), ("tubes", new Vector3(.7f, 0, 2.4f), 1.8f), ("wall", new Vector3(-1, 1.2f, 5), 3f) })
             {
@@ -96,9 +96,9 @@ namespace Casino.EditorTools
             Sim.Speed = 1;
 
             Settings.FewerFlashes = true; yield return 60; Shot("lights_fewer"); Settings.FewerFlashes = false; yield return 2;
-            for (var e = Until(ClubLight.PeakTo + .02f); e.MoveNext();) yield return e.Current;
+            for (var e = Until(BusyHours.To + .02f); e.MoveNext();) yield return e.Current;
             for (int i = 0; i < 200; i++) { Clear(); yield return 1; }
-            Check(!ClubLight.Peak(G), "geç saatte kalabalık sayıldı"); Shot("lights_late");
+            Check(!BusyHours.On(G), "geç saatte kalabalık sayıldı"); Shot("lights_late");
         }
     }
 }

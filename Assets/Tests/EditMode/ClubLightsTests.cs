@@ -75,14 +75,14 @@ namespace Casino.Tests
             var (_, l) = Put(key);
             Run(l, 5); Assert.AreEqual(0, l.Shown, "gündüz");
             At(.1f); Run(l, 5); Assert.AreEqual(0, l.Shown, "erken");
-            At(ClubLight.PeakFrom + .02f); Run(l, 5); Assert.Greater(l.Shown, 0, "kalabalık saat");
-            At(ClubLight.PeakTo + .02f); Run(l, 5); Assert.AreEqual(0, l.Shown, "geç");
+            At(BusyHours.From + .02f); Run(l, 5); Assert.Greater(l.Shown, 0, "kalabalık saat");
+            At(BusyHours.To + .02f); Run(l, 5); Assert.AreEqual(0, l.Shown, "geç");
         }
 
         [Test] public void Fewer_flashes_holds_the_laser_and_thins_the_fog()
         {
             var (_, laser) = Put("lasers"); var (_, fog) = Put("smokemachine", 3);
-            At(ClubLight.PeakFrom + .02f); Run(laser, 3); Run(fog, 9);
+            At(BusyHours.From + .02f); Run(laser, 3); Run(fog, 9);
             int thick = fog.Shown; var before = Places(laser); Run(laser, 1);
             Assert.AreNotEqual(before, Places(laser), "gezinir");
             Settings.FewerFlashes = true;
@@ -103,9 +103,17 @@ namespace Casino.Tests
             Assert.AreEqual(before, Places(l));
         }
 
+        [Test] public void Busy_hours_are_only_the_middle_of_an_open_night()
+        {
+            Assert.IsFalse(BusyHours.On(null)); Assert.IsFalse(BusyHours.On(g), "gündüz");
+            At(.1f); Assert.IsFalse(BusyHours.On(g));
+            At(BusyHours.From + .01f); Assert.IsTrue(BusyHours.On(g));
+            At(BusyHours.To + .01f); Assert.IsFalse(BusyHours.On(g));
+        }
+
         [Test] public void Broken_lights_go_dark()
         {
-            var (p, l) = Put("lasers"); At(ClubLight.PeakFrom + .02f); Run(l, 3); Assert.Greater(l.Shown, 0);
+            var (p, l) = Put("lasers"); At(BusyHours.From + .02f); Run(l, 3); Assert.Greater(l.Shown, 0);
             p.data.broken = true;
             Run(l, 3); Assert.AreEqual(0, l.Shown);
         }
