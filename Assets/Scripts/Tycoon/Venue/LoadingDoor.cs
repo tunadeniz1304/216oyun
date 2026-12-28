@@ -277,7 +277,7 @@ namespace Casino
         }
 
         /// Odanın içindekiler: rampa, palet ve duvardaki el arabası.
-        internal static void LoadingInside(MeshKit k, Tycoon.RoomZone z)
+        internal static void LoadingInside(MeshKit k, RoomZone z)
         {
             var r = HallPlan.Of(z);
             float x = r.center.x, top = RoomView.LowH + .02f;
