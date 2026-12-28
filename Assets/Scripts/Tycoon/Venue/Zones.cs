@@ -9,6 +9,40 @@ namespace Casino.Tycoon
     /// Mekâna kattıkları (ItemStats) bundan ayrıdır, nereye konursa konsun aynıdır. Bütün sayılar öneri.
     public static class Zones
     {
+        // ---------- odanın yeri (#989) ----------
+        // Öneri: en yakın oda kenarından metreyle, kapıda salon enine göre.
+        public const float TableReach = 4.5f, DoorShare = .65f, PlaceBonus = .06f;
+        public static float HallReach(int tier) => tier switch { 1 => 5f, 2 => 7.5f, _ => 9f };
+
+        static float Distance(Rect room, Vector2 point)
+        {
+            var edge = new Vector2(Mathf.Clamp(point.x, room.xMin, room.xMax), Mathf.Clamp(point.y, room.yMin, room.yMax));
+            return Vector2.Distance(edge, point);
+        }
+
+        /// Bar bir masaya, tuvalet salonun ortasına yakınsa, kasa odası kapıdan uzaksa yeri iyidir.
+        public static bool GoodPlace(Game g, RoomKind kind, Rect room)
+        {
+            if (g?.Venue?.hall is not { } l) return false;
+            var hall = HallPlan.Hall(l);
+            switch (kind)
+            {
+                case RoomKind.Vault:
+                    return g.Venue.tier >= 2 && Distance(room, new Vector2(hall.xMin, hall.center.y)) >= hall.width * DoorShare;
+                case RoomKind.Toilet:
+                    return Distance(room, hall.center) <= HallReach(g.Venue.tier);
+                case RoomKind.Bar:
+                    foreach (var d in l.items)
+                    {
+                        var p = new Vector2(d.x, d.z);
+                        if (hall.Contains(p) && HouseEdge.NeedsDealer(d.type) && !d.broken &&
+                            Distance(room, p) <= TableReach && g.OutOfUse(d) == null) return true;
+                    }
+                    break;
+            }
+            return false;
+        }
+
         /// Alanın yarıçapı, metre. 0: eşyanın alanı yok.
         public static float Radius(string type) => type switch { "aircon" => 4.5f, "ceilingfan" => 2.5f, "sofa" => 3, "camera" => 7, _ => 0 };
         /// Alanın açısı, derece. 360: her yan.

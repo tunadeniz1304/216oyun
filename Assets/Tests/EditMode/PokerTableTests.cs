@@ -218,9 +218,9 @@ namespace Casino.Tests
             OpenCasino();
             var rooms = g.Find<Rooms>();
             Assert.IsTrue(rooms.Buy(Rooms.Def(RoomKind.Vip)));
-            Assert.IsTrue(rooms.Buy(Rooms.Def(RoomKind.SlotHall)));
+            Assert.IsTrue(rooms.OpenOldSlotHall());
             Assert.IsNull(Rooms.WhyNotHere("poker", Rooms.Area(RoomKind.Vip).Value.center), "VIP odaya konur");
-            Assert.AreEqual("Only machines go in the slot hall", Rooms.WhyNotHere("poker", Rooms.Area(RoomKind.SlotHall).Value.center));
+            Assert.IsNull(Rooms.WhyNotHere("poker", Rooms.Area(RoomKind.SlotHall).Value.center), "eski slot salonu sıradan odadır (#960)");
 
             Assert.IsTrue(Whales.Likes(new GameTable { type = "poker", vip = true, edge = .03f }));
             Assert.IsFalse(Whales.Likes(new GameTable { type = "poker", vip = true, edge = .05f }), "balina yalnız Low rake'e oturur (#641)");
