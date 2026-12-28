@@ -61,7 +61,7 @@ namespace Casino.EditorTools
             {
                 var b = at.worldBound; var all = Root.worldBound;
                 Check(b.xMin >= all.xMin && b.yMin >= all.yMin && b.xMax <= all.xMax + .5f && b.yMax <= all.yMax + .5f, $"{name}: ekrandan taşıyor {b}");
-                if (at.Q(className: "side-head") is { } head && at.ClassListContains("panel"))
+                if (at.Q(className: "side-head") is { } head && at.ClassListContains("panel") && box != "he-item") // eşya kartının başlığı içeride
                     Check(head.worldBound.xMin - b.xMin < 4 && b.xMax - head.worldBound.xMax < 4 && head.worldBound.yMin - b.yMin < 4, $"{name}: başlık kutuyu kaplamıyor {head.worldBound} / {b}");
             }
             Shot("look_" + name);
@@ -90,7 +90,7 @@ namespace Casino.EditorTools
                 Click(Tip("Help")); yield return 10;
                 Look("help" + end, "help"); yield return 3;
                 Click(Tip("Help")); yield return 3;
-                foreach (var type in new[] { "roulette", "sofa" })
+                foreach (var type in new[] { "roulette", "slot" })
                 {
                     BuildController.I.Select(World.I.items.Values.FirstOrDefault(i => i.data.type == type)); yield return 20;
                     foreach (var head in Root.Query(className: "look-head").ToList()) Click(head);
@@ -114,7 +114,7 @@ namespace Casino.EditorTools
                 PauseMenu.I.Close(); PauseMenu.I.OpenSettings(); yield return 10;
                 foreach (var tab in new[] { "Sound", "Screen", "Play" })
                 {
-                    Click(Pause.Query(className: "tab").ToList().Find(t => ((Label)t).text == tab)); yield return 10;
+                    Click(Pause.Q(className: "ps-tabs").Query<Label>(className: "tab").ToList().Find(t => t.text == tab)); yield return 10;
                     Look("settings_" + tab.ToLowerInvariant() + end, "ps-settings"); yield return 3;
                 }
                 PauseMenu.I.Close(); yield return 3;
