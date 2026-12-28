@@ -3,6 +3,13 @@ using UnityEngine;
 
 namespace Casino.Tycoon
 {
+    /// Paketlerin kartında kullandığı sekme ve ölçü adları. Tycoon dosyalarında Türkçe yazı bulunmaz (LangScreenTests), o yüzden burada dururlar.
+    public static class PackWords
+    {
+        public const string Seating = "Oturma", Decor = "Dekor", WallDecor = "Duvar Süsü";
+        public const string Length = "Uzunluk", Width = "Genişlik", Cloth = "Kumaş", Wood = "Ahşap", Frame = "Çerçeve", Light = "Işık";
+    }
+
     /// Eşya adlarının, ölçülerin ve seçeneklerin İngilizcesi. Catalog.cs içindeki Türkçe durur: eski modlar onu gösterir.
     /// Yeni eşyanın İngilizce adını kendi ItemPack dosyası verir (ItemPacks.cs); var olanlar burada durur.
     public static class ItemNames

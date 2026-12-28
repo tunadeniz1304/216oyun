@@ -100,6 +100,7 @@ namespace Casino.Tests
 
         [Test] public void Catalog_ItemStats_and_ItemNames_find_a_pack_themselves()
         {
+            ItemPacks.Use();
             var before = Catalog.All.Select(d => d.key).ToList();
             var beforeStats = ItemStats.All.Select(r => r.key).ToList();
             ItemPacks.Use(new TrialStoolPack(), new TrialMatPack());
@@ -173,6 +174,44 @@ namespace Casino.Tests
             Assert.AreEqual(1, h.Venue.hall.items.Count);
             Assert.AreEqual(TrialStoolPack.Id, h.Venue.hall.items[0].type);
             Assert.IsTrue(placed.data.Same(h.Venue.hall.items[0]));
+        }
+        // ---------- küçük parçaların yeni çeşitleri (#958) ----------
+        static readonly (string key, string old)[] Small =
+        {
+            ("tulipsconce", "sconce"), ("marbletable", "round"), ("redrug", "rug"), ("sunsetpainting", "painting"), ("sunburstclock", "clock"),
+            ("zigzagled", "led"), ("retromic", "mic"), ("traveltrunk", "crate"), ("glassscreen", "glass")
+        };
+
+        /// Yeni parça eskisinin yanında durur: ayrı kart, aynı sayılar, aynı mekân.
+        [Test] public void A_small_piece_is_sold_beside_the_old_one([ValueSource(nameof(Small))] (string key, string old) pair)
+        {
+            var g = Make.Day(new Shop(), new ItemShop());
+            var (def, stat, was) = (Catalog.Get(pair.key), ItemStats.Of(pair.key), ItemStats.Of(pair.old));
+            Assert.IsTrue(GameMode.InShop(def));
+            Assert.IsNotNull(Catalog.Get(pair.old));
+            if (pair.old != "glass") Assert.AreEqual((was.price, was.nightly, was.venue, was.appeal, was.comfort), (stat.price, stat.nightly, stat.venue, stat.appeal, stat.comfort));
+
+            var d = def.NewData(); d.id = 7;
+            var b = Catalog.Build(d);
+            Assert.Greater(b.mesh.vertexCount, 0);
+            var box = b.mesh.bounds;
+            if (def.wall) Assert.LessOrEqual(box.max.z, .005f, "duvarın içine girmez");
+            else Assert.AreEqual(0, box.min.y, .01f, "yere basar");
+            float deep = def.wall ? box.size.y : box.size.z;
+            Assert.LessOrEqual(box.size.x, b.footS.x + .04f, "kapladığı yerin içinde");
+            Assert.LessOrEqual(deep, b.footS.y + .04f, "kapladığı yerin içinde");
+
+            g.Venue.hall.items.Add(d);
+            var h = Game.Open(new Shop(), new ItemShop());
+            h.Load(JsonUtility.FromJson<SaveFile>(JsonUtility.ToJson(g.ToSave())));
+            Assert.IsTrue(d.Same(h.Venue.hall.items.Single(i => i.id == 7)));
+        }
+
+        [Test] public void The_sunburst_clock_has_hands_and_the_marble_table_has_chairs()
+        {
+            Make.Day(new Shop(), new ItemShop());
+            CollectionAssert.AreEquivalent(new[] { "hour", "minute" }, Catalog.Build(Catalog.Get("sunburstclock").NewData()).partMeshes.Select(p => p.kind));
+            Assert.GreaterOrEqual(Catalog.Build(Catalog.Get("marbletable").NewData()).seats.Count, 3);
         }
     }
 }
