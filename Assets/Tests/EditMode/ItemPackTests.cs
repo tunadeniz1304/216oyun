@@ -418,6 +418,28 @@ namespace Casino.Tests
             Assert.AreEqual(before, h.Cash, "kayıttan sonra dükkân tazelemek para kesmez");
         }
 
+        // ---------- kahvehanenin küçük süsleri (#979) ----------
+        /// Ucuz ve yalnız süs: ilk mekânda satılır, gideri yoktur, bozulmaz, kaydedilip açılır.
+        [Test] public void A_cafe_piece_is_cheap_decoration([Values("transistorradio", "beadcurtain", "beadhooks", "newsstand", "backgammonbox", "coalbucket", "fishcrate", "doortray")] string key)
+        {
+            var g = Make.Day(new Shop(), new ItemShop());
+            var (def, stat) = (Catalog.Get(key), ItemStats.Of(key));
+            Assert.IsTrue(GameMode.InShop(def)); Assert.IsFalse(GameMode.Locked(def));
+            Assert.LessOrEqual(stat.price, 100);
+            Assert.IsTrue(stat is { nightly: 0, venue: 1, appeal: 1, comfort: 0, breaks: false });
+
+            var d = def.NewData(); d.id = 7;
+            var b = Catalog.Build(d); var box = b.mesh.bounds;
+            Assert.IsEmpty(b.seats, "oturulmaz");
+            if (def.wall) Assert.LessOrEqual(box.max.z, .005f, "duvarın içine girmez"); else Assert.AreEqual(0, box.min.y, .002f, "yere basar");
+            Assert.LessOrEqual(box.size.x, b.footS.x + .02f); Assert.LessOrEqual(def.wall ? box.size.y : box.size.z, b.footS.y + .02f);
+
+            g.Venue.hall.items.Add(d);
+            var h = Game.Open(new Shop(), new ItemShop());
+            h.Load(JsonUtility.FromJson<SaveFile>(JsonUtility.ToJson(g.ToSave())));
+            Assert.IsTrue(d.Same(h.Venue.hall.items.Single(i => i.id == 7)));
+        }
+
         // ---------- kahvehanenin arka odası (#977) ----------
         static readonly (string key, string name, int price)[] Back =
         {
@@ -534,6 +556,89 @@ namespace Casino.Tests
             Assert.IsFalse(BackRoom.Calls(events.Find("4.3")), "soyguncu içeride");
             g.Venue.hall.items.RemoveAll(i => i.type == BackRoom.Phone);
             Assert.IsFalse(BackRoom.Calls(calm), "telefon yok");
+        }
+
+        // ---------- kumarhanenin heykelleri (#983) ----------
+        [Test] public void A_statue_is_sold_in_the_casino_and_saved([Values("goldenlion", "flowertower", "marblebust", "grandclock", "iceswan")] string key)
+        {
+            var g = Make.Day(new Shop(), new ItemShop());
+            var def = Catalog.Get(key);
+            Assert.IsTrue(GameMode.InShop(def));
+            Assert.AreEqual(3, ItemStats.Of(key).venue);
+            Assert.Greater(ItemStats.Of(key).appeal, 0);
+            var d = def.NewData(); d.id = 7;
+            var b = Catalog.Build(d);
+            var box = b.mesh.bounds;
+            Assert.AreEqual(0, box.min.y, .01f, "yere basar");
+            Assert.LessOrEqual(box.size.x, b.footS.x + .04f, "kapladığı yerin içinde");
+            Assert.LessOrEqual(box.size.z, b.footS.y + .04f, "kapladığı yerin içinde");
+
+            g.Venue.hall.items.Add(d);
+            var h = Game.Open(new Shop(), new ItemShop());
+            h.Load(JsonUtility.FromJson<SaveFile>(JsonUtility.ToJson(g.ToSave())));
+            Assert.IsTrue(d.Same(h.Venue.hall.items.Single(i => i.id == 7)));
+        }
+
+        static (Game g, ShortLived s, ItemData d) With(string key, params GameSystem[] more)
+        {
+            var s = new ShortLived();
+            var g = Make.Day(more.Append(s).ToArray());
+            var d = Catalog.Get(key).NewData(); d.id = 7;
+            g.Venue.hall.items.Add(d);
+            return (g, s, d);
+        }
+
+        [Test] public void The_flower_tower_wilts_after_seven_nights_and_can_be_renewed()
+        {
+            var (g, s, d) = With("flowertower");
+            string fresh = d.ShapeKey + Shapes.Local(d);
+            var report = new NightReport();
+            for (int i = 0; i < ShortLived.FreshNights - 1; i++) s.NightEnd(report);
+            Assert.IsNull(g.OutOfUse(d));
+            Assert.IsNotNull(s.WhyNot(d), "taze çiçek yenilenmez");
+            s.NightEnd(report);
+            Assert.AreEqual(ShortLived.Dry, g.OutOfUse(d));
+            Assert.AreNotEqual(fresh, d.ShapeKey + Shapes.Local(d), "kurumuş görünür");
+            Assert.AreEqual(1, report.notes.Count);
+            s.NightEnd(report);
+            Assert.AreEqual(1, report.notes.Count, "her gece yeniden söylemez");
+
+            int cash = g.Cash;
+            Assert.IsTrue(s.Refresh(d));
+            Assert.AreEqual(cash - ShortLived.FreshPrice, g.Cash);
+            Assert.IsNull(g.OutOfUse(d));
+            Assert.IsFalse(s.Refresh(d));
+        }
+
+        [Test] public void The_ice_swan_melts_by_morning_and_pays_nothing_back()
+        {
+            var shop = new Shop();
+            var (g, s, d) = With("iceswan", shop);
+            shop.Settle();
+            int cash = g.Cash;
+            var report = new NightReport();
+            s.NightEnd(report);
+            shop.Settle();
+            Assert.IsEmpty(g.Venue.hall.items);
+            Assert.AreEqual(cash, g.Cash);
+            Assert.AreEqual(1, report.notes.Count);
+        }
+
+        [Test] public void The_grand_clock_has_hands_and_brings_the_clock_hint()
+        {
+            var shop = new ItemShop();
+            Make.Day(new Shop(), shop);
+            var d = Catalog.Get("grandclock").NewData();
+            CollectionAssert.AreEquivalent(new[] { "hour", "minute" }, Catalog.Build(d).partMeshes.Select(p => p.kind));
+            CollectionAssert.Contains(ItemShop.Details(d), ItemShop.ClockHint);
+            Assert.IsTrue(shop.TakeClockHint("grandclock"));
+            Assert.IsFalse(shop.TakeClockHint("clock"));
+        }
+
+        [Test] public void An_item_that_does_something_says_so_on_its_card([Values("flowertower", "grandclock", "iceswan")] string key)
+        {
+            Make.Day(new Shop(), new ItemShop());
+            CollectionAssert.Contains(ItemShop.Details(Catalog.Get(key).NewData()), ItemPacks.Does(key));
         }
     }
 }

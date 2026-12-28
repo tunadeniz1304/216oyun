@@ -201,6 +201,7 @@ namespace Casino
                 : d.type == "wc" ? WashKey
                 : d.type == Tycoon.Trophies.Board ? "|" + Tycoon.Badges.Mask(Tycoon.Game.I)
                 : d.type == Tycoon.Trophies.Memories ? "|" + Tycoon.Memories.Key(Tycoon.Game.I)
+                : Tycoon.ShortLived.Wilted(d) ? "|dry"
                 : ScreenLook(d) is > 0 and var screen ? "|screen" + screen
                 : Look(d) is > 0 and var look ? "|look" + look : "";
             if (GameMode.HouseEdge)
