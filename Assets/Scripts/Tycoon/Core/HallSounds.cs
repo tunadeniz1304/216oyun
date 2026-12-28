@@ -334,6 +334,7 @@ namespace Casino.Tycoon
             // şafakta kısılır; kapanışta uğultu barla, odanın sesi müzikle birlikte susar (#917)
             bool closing = game.Phase == Phase.Closing;
             float dawn = 1 - DawnHush * game.Dawn, humLeft = dawn * (closing ? ClosingLights.Sound(ClosingSound.Bar) : 1), roomLeft = closing ? ClosingLights.Sound(ClosingSound.Music) : 1;
+            humLeft *= MoveFeel.Sound(ClosingSound.Bar); // sessiz saatte uğultu çekilir (#919)
             float humAll = Sfx.Muted ? 0 : loud * dip * Most * crowdLevel * humLeft;
             few.pitch = many.pitch = pitch;
             few.volume = humAll * (1 - tone.dense * .6f);
@@ -494,7 +495,7 @@ namespace Casino.Tycoon
 
         void Emit(PlacedItem machine, string sound, float loud, float pitch, bool main)
         {
-            loud *= ClosingLights.Sound(ClosingSound.Machines); // kapanışta önce makineler susar
+            loud *= ClosingLights.Sound(ClosingSound.Machines) * MoveFeel.Sound(ClosingSound.Machines); // kapanışta önce makineler susar
             if (machine == Ear) close(sound, machine.transform.position, loud, pitch);
             else if (main) far(sound, machine.transform.position, loud, pitch);
         }

@@ -16,8 +16,8 @@ namespace Casino.EditorTools
         [MenuItem("Casino/Hareket Galerisi")]
         public static void Run() => PlayGallery.Run("HAREKET", Walk);
         /// Çekilen kişi: kamera karşısında, biraz yandan ve yukarıdan durur; salonun kendi kamerasına dokunmaz.
-        static Agent subject;
-        static void Shot(string name)
+        internal static Agent subject;
+        internal static void Shot(string name)
         {
             if (!subject) return;
             var t = subject.transform; var look = t.position + Vector3.up * .75f;
