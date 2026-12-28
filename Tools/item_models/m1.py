@@ -155,6 +155,49 @@ def fortune():
     with at(0,-.0,cz+R+.04): EXT([(-.05,.09),(.05,.09),(.012,-.09),(-.012,-.09)],.03,'leather:dred',.006,'y'); B(0,.08,.05,.16,.18,.06,'gold',.02)
     for s in(-1,1): TU([(s*.62,.35,0),(s*.3,.3,.7),(s*.12,.24,cz)],.045,'wood:mahog',smooth=True); LA(spl([(.001,0),(.09,0),(.1,.04),(.05,.08),(.001,.09)]),'brass',s*.62,.35)
     C(0,.2,cz-.09,.09,.18,'brass','y'); TU([(-.45,.31,.35),(.45,.31,.35)],.03,'wood:mahog')
+# ---------- oyunun makineleri (#998): sıra ve tabure C#'ta, gövde tek; ekran, tabela ve ön pano boş durur, üstlerini oyun çizer ----------
+def cabinet(c,trim,top,screen=.43,lever=True):
+    side=[(-.30,0),(.30,0),(.30,1.72),(.12,1.78),(-.10,1.72),(-.13,1.42),(-.05,.98),(-.32,.90),(-.34,.80),(-.26,.76)]
+    EXT(side,.56,'gloss:'+c,.018,'x',4)
+    for s in(-1,1): TU([(s*.287,a,b) for a,b in off(side,-.012)],.011,trim,True)
+    B(0,0,0,.62,.68,.06,'plastic:black',.01)
+    def pane(w,h,m):
+        Q(0,0,0,w,h,m); TU([(-w/2-.008,-.004,-h/2-.008),(w/2+.008,-.004,-h/2-.008),(w/2+.008,-.004,h/2+.008),(-w/2-.008,-.004,h/2+.008)],.011,'chrome',True)
+    with at(0,-.0955,1.205,0,-10.3): pane(.47,screen,'screen:boş')
+    with at(0,-.128,1.575,0,9): pane(.47,.235,'screen:boş')
+    with at(0,-.291,.42,0,6): pane(.44,.36,'img:boş')
+    with at(0,-.19,.94,0,16):
+        B(0,0,0,.5,.21,.02,'chrome',.008); B(-.02,.055,.02,.42,.03,.008,'plastic:black',.002); C(.16,-.03,.02,.042,.026,'glow:red@2.5')
+        for i,k in enumerate(('yellow','yellow','yellow','red')): C(-.18+i*.075,-.04,.02,.025,.02,'glow:'+k+'@2.2')
+    LA(spl([(.001,0),(.11,.01),(.14,.05),(.15,.07),(.135,.07),(.10,.025),(.001,.02)]),'chrome',0,-.35,.12,sy=.62)
+    for x,y,z in((-.06,-.36,.148),(.0,-.34,.155),(.055,-.365,.15),(-.02,-.375,.152),(.03,-.335,.162)): C(x,y,z,.018,.006,'gold')
+    if lever: C(.292,-.02,1.05,.05,.03,'chrome','x'); TU([(.33,-.02,1.05),(.345,-.06,1.2),(.345,-.075,1.42)],.013,'chrome',smooth=True); S(.345,-.077,1.45,.04,'gloss:red')
+    if top==0: LA([(.05,0),(.05,.03),(.045,.12),(.001,.125)],'glow:#ff8a2a@5',0,.05,1.78); C(0,.05,1.76,.065,.03,'chrome')
+    if top==1: [S(-.24+k*.08,.06,1.79,.018,'glow:#ffd27a@8') for k in range(7)]
+@item(1)
+def slotlamp(): cabinet('red','gold',0)
+@item(1)
+def slotbulbs(): cabinet('red','chrome',1)
+@item(1)
+def slotdesk(): cabinet('red','chrome',2,lever=False)
+@item(1)
+def fortunewheel():
+    # dönen parça: ortası sıfır noktası, dilimleri ve sayıları oyun basar
+    R=.62
+    with at(0,0,0,0,90):
+        LA([(.001,-.045),(R+.02,-.045),(R+.055,-.02),(R+.055,.012),(R+.0,.026),(R-.008,.004),(.001,.004)],'wood:mahog',seg=96)
+        for k in range(16):
+            a=(k+.5)*tau/16+pi/2; C((R-.02)*cos(a),(R-.02)*sin(a),.012,.0085,.045,'gold',seg=14)
+        for k in range(24): a=k*tau/24; S((R+.03)*cos(a),(R+.03)*sin(a),.024,.014,'glow:#ffd27a@8')
+        LA(spl([(.16,.008),(.152,.028),(.107,.04),(.09,.058),(.04,.07),(.001,.085)]),'gold'); T(0,0,.022,.156,.008,'brass')
+        EXT([(q*cos(k*pi/5+pi/2),q*sin(k*pi/5+pi/2)) for k in range(10) for q in((.1,.042)[k%2],)],.078,'gloss:red',.003)
+@item(1)
+def fortunestand():
+    # duran parça: iki yana açılan ayaklar, sırt mili ve tepedeki ibre
+    R=.62; cz=1.32
+    for s in(-1,1): TU([(s*.5,.28,.03),(s*.25,.24,.6),(s*.09,.2,cz)],.038,'wood:mahog',smooth=True); LA(spl([(.001,0),(.075,0),(.085,.035),(.04,.07),(.001,.075)]),'brass',s*.5,.28)
+    C(0,.16,cz-.075,.075,.15,'brass','y'); TU([(-.36,.255,.35),(.36,.255,.35)],.026,'wood:mahog'); TU([(0,.2,cz),(0,.2,cz+R+.1)],.024,'wood:mahog')
+    with at(0,-.03,cz+R+.045): EXT([(-.045,.08),(.045,.08),(.011,-.075),(-.011,-.075)],.026,'gloss:red',.005,'y'); B(0,.1,.045,.13,.3,.05,'gold',.016)
 @item(2,pitch=20)
 def bar():
     L=2.9; B(0,.05,0,L,.5,1.0,'wood:mahog',.01); 

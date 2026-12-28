@@ -67,6 +67,9 @@ CHOSEN = {
     "lasers": {}, "smokemachine": {}, "bubblelamp": {}, "lavalamp": {}, "neonpalm": {}, "neonarrow": {},
     "atm": {}, "photobooth": {}, "cigmachine": {}, "karaoke": {}, "popcorn": {},
     "ticketkiosk": {}, "changemachine": {}, "jackpottotem": {},
+    # slot, video poker ve şans çarkı (#998): gövdenin boyası oyuncunun rengidir
+    "slotlamp": {"A": ("gloss:red",)}, "slotbulbs": {"A": ("gloss:red",)}, "slotdesk": {"A": ("gloss:red",)},
+    "fortunewheel": {}, "fortunestand": {},
     # güvenlik odasının kamera masası (#993)
     "monitordesk": {},
     # kumarhanenin lobi süsleri (#982)
