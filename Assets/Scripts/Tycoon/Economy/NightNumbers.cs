@@ -102,6 +102,14 @@ namespace Casino.Tycoon
         public static float Distrust(float trust) => Math.Clamp((Tuning.TrustLow - trust) / Tuning.TrustLow, 0, 1);
         public static float TrustDemand(float trust) => 1 - DistrustFewer * Distrust(trust);
 
+        // ---------- karaya çıkan tayfa (#915) ----------
+        /// Kaç denizci gelir? Gazetedeki "Sailors are ashore" satırı doğruysa kapıdan peş peşe girerler, sayılar öneri.
+        public const int CrewLeast = 6, CrewMost = 8;
+        /// İlkinin gelişi ve aradaki saniye; bahislerinin sıradan kumarbazınkine oranı; çıkmadan kaç saniye önce biri bara tur ısmarlar.
+        public const float CrewFrom = 1.5f, CrewGap = .6f, CrewStake = .5f, CrewRound = 9;
+        /// 23:00'te hep birlikte kalkarlar: gecenin kaçıncı saniyesi?
+        public static float CrewLeaves(int tier) => 120 * Tuning.NightLength / Tuning.MinutesOpen(tier);
+
         // ---------- süsler (#914) ----------
         /// Çalan ya da oynayan süsün ve bakılan süsün keyfe kattığı. Öneri.
         public const float ShowMood = 3, PictureMood = 2;
