@@ -5,12 +5,130 @@ using UnityEngine;
 namespace Casino.Tycoon
 {
     /// Eşya tablosunu dükkâna bağlar: House Edge'de fiyat ve açıldığı mekân ItemStats'tan gelir.
-    public class ItemShop : GameSystem
+    public class ItemShop : GameSystem<ItemShop.Save>
     {
+        /// Paket eşyalarından yıldız ya da gece şartıyla hak edilenler ve dükkânda bakılanlar.
+        [System.Serializable]
+        public class Save
+        {
+            public List<string> unlocked = new(), seen = new();
+        }
+
         /// Ekip kararı (#733): avize ve sarkıt tavan lambası House Edge dükkânından kaldırıldı.
         public static bool Removed(string key) => key is "chandelier" or "pendant";
         public override float? PriceOf(ItemData d) => ItemStats.Of(d.type) != null ? ItemStats.Price(d) : null;
         public override int? TierOf(ItemDef d) => Removed(d.key) ? 0 : ItemStats.Of(d.key)?.venue;
+
+        // ---------- paket şartı: yıldız ya da gece (#959) ----------
+        static Dictionary<string, ItemPack> packOf;
+        static int packVersion = -1;
+        static ItemPack PackOf(string key)
+        {
+            if (key == null) return null;
+            if (packVersion != ItemPacks.Version)
+            {
+                packVersion = ItemPacks.Version;
+                packOf = new Dictionary<string, ItemPack>();
+                foreach (var p in ItemPacks.All) packOf[p.Key] = p;
+            }
+            return packOf.TryGetValue(key, out var pack) ? pack : null;
+        }
+        static bool HasCondition(ItemPack p) => p != null && (p.Stars > 0 || p.Night > 0);
+        /// Eşya paketten gelir ve yıldız ya da gece şartı var mı?
+        public static bool Conditional(ItemDef d) => d != null && HasCondition(PackOf(d.key));
+        /// Şart bugünkü duruma göre doldu mu? Yıldız: stil yıldızı, gece: oyunun gecesi.
+        public static bool Earned(ItemPack p)
+        {
+            var g = Game.I;
+            if (p == null || g == null) return false;
+            return (p.Stars <= 0 || VenueStats.StyleStars(g) >= p.Stars) && (p.Night <= 0 || g.Night >= p.Night);
+        }
+        static string StarText(int n) => n == 1 ? "Opens at 1 star" : $"Opens at {n} stars";
+
+        static ItemShop Current => Game.I?.Find<ItemShop>();
+        static void Ensure(Save data) { if (data.unlocked == null) data.unlocked = new List<string>(); if (data.seen == null) data.seen = new List<string>(); }
+
+        /// Hak edilmiş ama henüz kayda yazılmamış şartlı eşyaları açar.
+        public void CatchUp()
+        {
+            if (G == null) return;
+            Ensure(Data);
+            foreach (var p in ItemPacks.All)
+            {
+                if (!HasCondition(p) || Data.unlocked.Contains(p.Key)) continue;
+                if (Earned(p)) Data.unlocked.Add(p.Key);
+            }
+        }
+        public override void NewGame() => CatchUp();
+        public override void Loaded() => CatchUp();
+        public override void MovedIn() => CatchUp();
+        public override void DayStart() => CatchUp();
+
+        public bool IsUnlocked(string key)
+        {
+            var p = PackOf(key);
+            if (!HasCondition(p)) return true;
+            Ensure(Data);
+            if (Data.unlocked.Contains(key)) return true;
+            if (G != null && Earned(p)) { Data.unlocked.Add(key); return true; }
+            return false;
+        }
+        /// Yeni açıldı ve dükkânda henüz bakılmadı mı?
+        public bool IsNew(string key)
+        {
+            var p = PackOf(key);
+            if (!HasCondition(p) || !IsUnlocked(key)) return false;
+            Ensure(Data);
+            return !Data.seen.Contains(key);
+        }
+        /// Karta bakıldı: "New" kalksın.
+        public void See(ItemDef def)
+        {
+            if (def == null) return;
+            var p = PackOf(def.key);
+            if (!HasCondition(p) || !IsUnlocked(p.Key)) return;
+            Ensure(Data);
+            if (!Data.seen.Contains(p.Key)) Data.seen.Add(p.Key);
+        }
+
+        public static bool IsNew(ItemDef d) => d != null && Current is { } shop && shop.IsNew(d.key);
+        /// Dükkân düğmesinde "New" yazsın mı? Bakılmamış yeni açılmış paket eşyası varsa.
+        public static bool AnyNew
+        {
+            get
+            {
+                if (Current is not { } shop) return false;
+                shop.CatchUp();
+                foreach (var p in ItemPacks.All) if (HasCondition(p) && shop.IsNew(p.Key)) return true;
+                return false;
+            }
+        }
+        /// Paketin yıldız ya da gece şartı yüzünden kilitli mi? Var olan eşyalarda hep false.
+        public static bool ConditionLocked(ItemDef d)
+        {
+            var p = PackOf(d?.key);
+            if (!HasCondition(p)) return false;
+            return Current is { } shop ? !shop.IsUnlocked(p.Key) : !Earned(p);
+        }
+        /// Şart yüzünden kilitliyse tek kısa cümle ("Opens at 3 stars"); değilse null.
+        public static string UnlockText(ItemDef d)
+        {
+            var p = PackOf(d?.key);
+            if (!HasCondition(p) || !ConditionLocked(d)) return null;
+            var g = Game.I;
+            int stars = g == null ? 0 : VenueStats.StyleStars(g), night = g?.Night ?? 0;
+            if (p.Stars > 0 && stars < p.Stars) return StarText(p.Stars);
+            if (p.Night > 0 && night < p.Night) return $"Opens at night {p.Night}";
+            return p.Stars > 0 ? StarText(p.Stars) : $"Opens at night {p.Night}";
+        }
+        /// Dükkân sırası: bakılmamış yeni açılanlar en başta, ötekiler kendi sırasıyla.
+        public static List<ItemDef> Ordered(IEnumerable<ItemDef> items)
+        {
+            var list = items.ToList();
+            return list.OrderBy(d => IsNew(d) ? 0 : 1).ToList();
+        }
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetCache() { packVersion = -1; packOf = null; }
 
         // ---------- dükkân kartı (#675) ----------
         static int Seats(ItemData d) => Catalog.Build(d).seats.Count(s => s.kind is SeatKind.Table or SeatKind.Slot);
@@ -70,6 +188,7 @@ namespace Casino.Tycoon
         public static void Look(ItemDef def)
         {
             Preview = null;
+            if (def != null) Current?.See(def);
             if (def == null || Zones.Radius(def.key) <= 0 || Game.I?.Phase != Phase.Day || !World.I || World.I.data == null || World.I.data != Game.I.Venue?.hall) return;
             Preview = Zones.Best(World.I.data, def.NewData(), d => World.I.CanPlace(d, out _));
         }

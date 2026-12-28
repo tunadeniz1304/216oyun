@@ -15,6 +15,10 @@ namespace Casino.Tycoon
         public abstract string EnglishName { get; }
         /// Hangi mekândan itibaren satılır? 1, 2, 3; 0: dükkânda yok.
         public abstract int Venue { get; }
+        /// Kaç stil yıldızında açılır? 0: yıldız şartı yok. Stil yıldızını VenueStats.StyleStars sayar.
+        public virtual int Stars => 0;
+        /// Kaçıncı gecede açılır? 0: gece şartı yok. Gece numarası Game.Night'tır.
+        public virtual int Night => 0;
         /// Catalog kartı: kategori, ölçüler, renkler, seçenekler ve model.
         public abstract ItemDef MakeCard();
         /// ItemStats sayıları: fiyat, gecelik gider, cazibe, konfor, güvenlik, gizlilik, bozulma.
