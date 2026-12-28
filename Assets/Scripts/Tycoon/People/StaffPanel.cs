@@ -31,7 +31,8 @@ namespace Casino.Tycoon
 
         Staff S => G.Find<Staff>();
 
-        bool confirmCrew; // hazır ekip (#941)
+        bool confirmCrew, crewPage; // hazır ekip (#941): onayı ve sayfası açık mı
+        bool ShowsCrew => crewPage && S.Crew.Count > 0;
         bool confirmStar; // ünlü şarkıcı 30.000 dolar: önce sorar (#650)
         void ResetPrompts() { confirmFire = pickFor = trainFor = confirmHire = 0; confirmRefresh = confirmBulkHire = confirmStar = confirmCrew = trainAll = false; trainRole = null; }
 
@@ -55,6 +56,7 @@ namespace Casino.Tycoon
         void Open(bool hire)
         {
             hiring = hire;
+            crewPage = false; // masadan "Hire a dealer" kendi rolünü açar
             testing = false;
             shown.Clear();
             ResetPrompts();
@@ -107,6 +109,7 @@ namespace Casino.Tycoon
         void Show(bool hire)
         {
             hiring = hire;
+            crewPage = hire; // ekip geldiyse Hire onunla açılır
             ResetPrompts();
             Redraw();
         }
@@ -414,7 +417,6 @@ namespace Casino.Tycoon
 
         void HireTab()
         {
-            CrewRow();
             var roles = TycoonHud.Box("staff-roles", window);
             foreach (var r in StaffTuning.Roles)
             {
@@ -424,7 +426,7 @@ namespace Casino.Tycoon
                 int count = S.Count(r);
                 string mark = locked ? why : full ? "✓" : count > 0 ? count.ToString() : "";
                 var b = TycoonHud.Box("staff-role-btn", roles, true);
-                b.EnableInClassList("on", r == role);
+                b.EnableInClassList("on", r == role && !ShowsCrew);
                 b.EnableInClassList("locked", locked);
                 b.Add(Hud.Text(StaffTuning.Title(r), "staff-role-name"));
                 b.Add(Hud.Text(mark, "staff-role-why"));
@@ -434,12 +436,16 @@ namespace Casino.Tycoon
                     if (locked) { Sfx.Play("no"); Hud.I?.Toast(why); return; }
                     Sfx.Play("click");
                     role = r;
+                    crewPage = false;
                     confirmHire = 0;
                     confirmRefresh = false;
                     confirmBulkHire = confirmStar = confirmCrew = false;
                     Redraw();
                 });
             }
+
+            if (S.Crew.Count > 0) CrewTab(roles);
+            if (ShowsCrew) { CrewCards(); return; }
 
             var job = TycoonHud.Box("staff-job", window);
             job.Add(Hud.Text(StaffTuning.About(role), "staff-about"));
@@ -533,30 +539,39 @@ namespace Casino.Tycoon
                 window.Add(Hud.Text($"Skill 1 {(bulkCount == 1 ? "dealer" : "dealers")} for {bulkCount} empty {(bulkCount == 1 ? "table" : "tables")} · Wages +{Lang.Money(bulkWages)} a night", "staff-bulk-note"));
         }
 
-        /// Hazır ekip (#941): üç kişi, toplam bedel ve maaş, tek onay. Yalnız geldiği gün görünür.
-        void CrewRow()
+        /// Hazır ekip (#941): rol düğmelerinin sonunda, yalnız geldiği gün.
+        void CrewTab(VisualElement roles)
         {
+            var b = TycoonHud.Box("staff-role-btn", roles, true);
+            b.EnableInClassList("on", ShowsCrew);
+            b.Add(Hud.Text("Crew of three", "staff-role-name"));
+            b.Add(Hud.Text("Only today", "staff-role-why"));
+            b.RegisterCallback<ClickEvent>(_ => { Sfx.Play("click"); crewPage = true; ResetPrompts(); Redraw(); });
+            for (int i = (StaffTuning.Roles.Length + 1) % 5; i > 0 && i < 5; i++) TycoonHud.Box("staff-role-gap", roles); // son sıra soldan dizilsin
+        }
+
+        /// Üç kişi adayların yerinde durur, tek düğmeyle alınır.
+        void CrewCards()
+        {
+            var job = TycoonHud.Box("staff-job", window);
+            job.Add(Hud.Text("Crew: a dealer, a waiter and a bartender who come together.", "staff-about"));
+            job.Add(Hud.Text("If one leaves, all three leave.", "staff-gain"));
             var crew = S.Crew;
-            if (crew.Count == 0) return;
-            var row = TycoonHud.Box("staff-crew", window);
+            var cards = TycoonHud.Box("staff-cards", window);
             foreach (var w in crew)
             {
-                var one = TycoonHud.Box("staff-crew-one", row);
-                Face(one, w, "staff-face");
-                var who = TycoonHud.Box("staff-crew-who", one);
-                who.Add(Hud.Text(w.name, "staff-name"));
-                who.Add(Hud.Text(StaffTuning.Title(w), "staff-role"));
-                who.Add(Hud.Text($"Skill {w.skill}, loyalty {w.loyalty}", "staff-role"));
+                var card = TycoonHud.Box("staff-card", cards);
+                Face(card, w, "staff-face-big");
+                card.Add(Hud.Text(w.name, "staff-name"));
+                card.Add(Hud.Text(StaffTuning.Title(w), "staff-role"));
+                Ratings(card, card, w);
+                card.Add(Hud.Text($"{Lang.Money(w.wage)} a night", "staff-card-pay"));
             }
-            var deal = TycoonHud.Box("staff-crew-deal", window);
-            var text = TycoonHud.Box("staff-crew-text", deal);
-            text.Add(Hud.Text($"Crew for hire, only today. {Lang.Money(S.CrewWages)} a night for all three.", "staff-name"));
-            text.Add(Hud.Text("If one leaves, all three leave.", "staff-role"));
+            var foot = TycoonHud.Box("staff-foot", window);
             int fee = S.CrewFee;
             string why = S.WhyCannotHireCrew();
-            if (why != null) text.Add(Hud.Text(why, "staff-warning"));
             bool ask = confirmCrew && why == null;
-            var button = Button(ask ? $"Sure? Hire {Lang.Money(fee)}" : $"Hire crew {Lang.Money(fee)}", () =>
+            var button = Button(ask ? $"Sure? Hire all three {Lang.Money(fee)}" : $"Hire all three {Lang.Money(fee)}", () =>
             {
                 if (S.WhyCannotHireCrew() is { } no) { Sfx.Play("no"); Hud.I?.Toast(no); return; }
                 bool sure = confirmCrew;
@@ -564,9 +579,10 @@ namespace Casino.Tycoon
                 if (!sure) { confirmCrew = true; Redraw(); return; }
                 string names = string.Join(", ", crew.Select(w => w.name));
                 if (S.HireCrew()) Hud.I?.Toast($"{names} join the team", true);
-            }, ask ? "book crew ask" : "book crew");
+            }, ask ? "hire-bulk ask" : "hire-bulk");
             button.EnableInClassList("off", why != null);
-            deal.Add(button);
+            foot.Add(button);
+            window.Add(Hud.Text(why ?? $"Wages +{Lang.Money(S.CrewWages)} a night", why != null ? "staff-bulk-note staff-warning" : "staff-bulk-note"));
         }
 
         /// Bir geceliğine ünlü şarkıcı (#427): ne getirdiği, ücreti ve tutma düğmesi.
@@ -610,7 +626,7 @@ namespace Casino.Tycoon
         {
             Hook(S);
             testing = true;
-            hiring = hire;
+            hiring = crewPage = hire;
             ResetPrompts();
             window = TycoonHud.Box("staff-body", null, true);
             Redraw();
@@ -803,7 +819,7 @@ namespace Casino.Tycoon
             m.Button("Set loyalty to 1 (all)", () => { foreach (var w in S.All) S.AddLoyalty(w, 1 - w.loyalty); });
             m.Button("Set loyalty to 5 (all)", () => { foreach (var w in S.All) S.AddLoyalty(w, 5 - w.loyalty); });
             m.Button("Unpaid night", () => { var gone = S.Unpaid(); Hud.I?.Toast(gone == null ? "Nobody left" : S.QuitText(gone), true); });
-            m.Button("Crew arrives today", () => { S.CallCrew(); Open(true); });
+            m.Button("Crew arrives today", () => { S.CallCrew(); Open(true); Show(true); });
             m.Button("Hire every role", () => { foreach (var r in StaffTuning.Roles) S.ForceHire(r); });
             m.Button("Train first worker", () =>
             {

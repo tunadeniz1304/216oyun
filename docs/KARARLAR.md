@@ -617,7 +617,7 @@ Toplam bedel işte yazılıydı ($4.500), kalan sayılar öneridir.
 
 ## Hazır ekip (#941)
 Kural işte yazılıydı, sayılar öneridir.
-- Bir krupiye, bir garson ve bir barmen birlikte gelir. Hire sayfasının en üstünde yalnız o gün durur. En erken 5. gece, iki teklif arasında en az 7 gece, o sabahlarda %35 ihtimal.
+- Bir krupiye, bir garson ve bir barmen birlikte gelir. Hire sayfasında "Crew of three" düğmesiyle yalnız o gün durur. En erken 5. gece, iki teklif arasında en az 7 gece, o sabahlarda %35 ihtimal.
 - Bar yoksa gelmez. Üçünden birine yer yoksa düğme kapalıdır ve nedenini yazar.
 - Yetenekleri 2 ile 4, sadakatleri 4 ya da 5. Başlangıç bedeli tek tek almanın 1,5 katı, maaşları %20 fazla. Ayrıca uyum primi yoktur.
 - Biri giderse üçü de aynı gün gider: kovulma, polise verme, rakibe geçiş ve maaşsız istifa aynı yoldan geçer (`Staff.Leave`). Kovma düğmesi ve kart seçenekleri bunu önceden yazar. Giden krupiye rakibe geçer (#840).

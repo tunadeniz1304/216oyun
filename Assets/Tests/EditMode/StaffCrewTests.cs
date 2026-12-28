@@ -136,12 +136,18 @@ namespace Casino.Tests
             Open(); var a = staff.ForceHire(Role.Waiter); var b = staff.ForceHire(Role.Waiter); Assert.AreEqual(0, a.crew); Assert.IsEmpty(staff.Mates(a)); Assert.IsNull(staff.MatesNote(a)); staff.Fire(a); Assert.IsTrue(staff.Holds(b));
         }
 
+        [Test] public void No_name_is_a_word_the_game_translates()
+        {
+            System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(ItemNames).TypeHandle); Assert.AreEqual("Light", Lang.T("Işık"), "eşya sözlüğü yüklü");
+            foreach (var n in StaffTuning.Names.Concat(Rivals.StarNames)) Assert.AreEqual(n, Lang.T(n));
+        }
+
         // ---------- pencere ----------
         [Test] public void The_card_shows_three_names_the_price_and_asks_once()
         {
-            Open(); Assert.IsFalse(Says(panel.DrawForTest(true), "Crew for hire")); staff.CallCrew(); var crew = staff.Crew.ToList(); var ui = panel.DrawForTest(true);
+            Open(); Assert.IsFalse(Says(panel.DrawForTest(true), "Crew of three")); staff.CallCrew(); var crew = staff.Crew.ToList(); var ui = panel.DrawForTest(true);
             foreach (var w in crew) Assert.IsTrue(Says(ui, w.name)); Assert.IsTrue(Says(ui, "If one leaves, all three leave.")); Assert.IsTrue(Says(ui, Lang.Money(staff.CrewWages)));
-            int all = staff.All.Count; string fee = Lang.Money(staff.CrewFee); Press(Btn(ui, "Hire crew " + fee)); Assert.AreEqual(all, staff.All.Count, "ilk basış yalnız sorar"); Press(Btn(ui, "Sure? Hire " + fee)); Assert.AreEqual(all + 3, staff.All.Count);
+            int all = staff.All.Count; string fee = Lang.Money(staff.CrewFee); Press(Btn(ui, "Hire all three " + fee)); Assert.AreEqual(all, staff.All.Count, "ilk basış yalnız sorar"); Press(Btn(ui, "Sure? Hire all three " + fee)); Assert.AreEqual(all + 3, staff.All.Count);
             var team = panel.DrawForTest(); Assert.IsTrue(Says(team, "Waiter, crew"));
         }
 

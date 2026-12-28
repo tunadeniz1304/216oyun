@@ -100,13 +100,8 @@
 .staff-star-pay { font-size: 18px; margin: 0 14px; padding: 0; color: var(--ink); }
 .btn.staff-btn.book { width: 246px; flex-shrink: 0; height: 40px; margin: 0; padding: 0 10px; }
 
-/* hazır ekip (#941): üç kişi yan yana, altında anlaşma */
-.staff-crew { flex-direction: row; justify-content: space-between; padding: 8px 12px 4px 12px; border-top-left-radius: 12px; border-top-right-radius: 12px; border-width: 2px 2px 0 2px; border-color: #C9A24B; background-color: #FBF6E9; }
-.staff-crew-one { flex-direction: row; align-items: center; width: 308px; }
-.staff-crew-who { flex-shrink: 1; margin-left: 10px; }
-.staff-crew-deal { flex-direction: row; align-items: center; margin-bottom: 10px; padding: 4px 12px 8px 12px; border-bottom-left-radius: 12px; border-bottom-right-radius: 12px; border-width: 0 2px 2px 2px; border-color: #C9A24B; background-color: #FBF6E9; }
-.staff-crew-text { flex-grow: 1; flex-shrink: 1; }
-.staff-crew-text .staff-name, .staff-crew-text .staff-role { white-space: normal; }
+/* hazır ekip (#941): düğmesi son sırada soldan dizilsin diye boşluk */
+.staff-role-gap { width: 180px; height: 0; }
 
 /* masanın paneli */
 .staff-seat { flex-direction: row; justify-content: space-between; align-items: center; margin-top: 4px; }

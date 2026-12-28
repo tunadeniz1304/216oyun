@@ -35,11 +35,13 @@ namespace Casino.EditorTools
             foreach (var size in new[] { TextSize.Normal, TextSize.Large })
             {
                 Settings.Text = size; yield return 30; Shot($"crew_offer_{size}"); yield return 3;
-                foreach (var part in new[] { Btn("Hire crew"), Btn("New candidates") })
+                foreach (var part in new[] { Btn("Hire all three") })
                     Check(part != null && part.worldBound.yMax <= Root.worldBound.yMax && part.worldBound.xMax <= Root.worldBound.xMax, $"{size}: düğme ekrandan taşıyor {part?.worldBound}");
             }
             Settings.Text = TextSize.Normal; yield return 20;
-            Click(Btn("Hire crew")); yield return 20; Shot("crew_sure"); yield return 3; Click(Btn("Sure? Hire")); yield return 30;
+            Click(Root.Query(className: "staff-role-btn").ToList()[0]); yield return 40; Shot("crew_dealers"); yield return 3; // düğme öteki sayfalarda da durur
+            Click(Btn("Hire")); yield return 40;
+            Click(Btn("Hire all three")); yield return 20; Shot("crew_sure"); yield return 3; Click(Btn("Sure? Hire")); yield return 30;
             Check(crew.All(staff.Holds), "ekip işe girmedi");
             Click(Btn("Team")); yield return 30;
             var name = Root.Query<Label>().ToList().First(l => l.text == crew[1].name);
