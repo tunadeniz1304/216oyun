@@ -127,6 +127,8 @@ namespace Casino.Tycoon
             if (seat < 0 || seat >= places.Count) return;
             var p = places[seat]; p.pending += gain; p.waiting = true; p.big |= big;
         }
+        /// Ortak yarışın sonucu: masadaki el hesaptakiyle aynı yarışı gösterir.
+        public void Expect(int result) => (round as PackRound)?.Expect(result);
         /// Bekleyen sonuç: 1 kazandı, 0 berabere, -1 kaybetti.
         static int Result(Place p) => p.big ? 1 : -System.Math.Sign(p.pending);
 

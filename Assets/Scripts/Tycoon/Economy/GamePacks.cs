@@ -12,6 +12,11 @@ namespace Casino.Tycoon
         public virtual int Dealers => 1;
         // Aynı atışta bütün bahisler aynı tam katla ödenir.
         public virtual bool SharedRoll => false;
+        /// Herkes aynı anda aynı yarışı izler ama kendi bahsine oynar (#932): sonuç bir kez çekilir (DrawResult), her bahis ona göre ayrı ödenir (Settle).
+        public virtual bool SharedRace => false;
+        public virtual int DrawResult(Random dice) => 0;
+        /// Dönen sayı kasanın kazancıdır.
+        public virtual int Settle(int result, int bet, float edge, Random dice) => bet;
         /// Saat kaç dakikada bir çekiliş yapar? 0: her müşterinin eli kendi sırasında oynanır.
         public virtual int DrawMinutes => 0;
         /// Yer bulamayıp barda bekleyen de buradan oynar mı? Yalnız DrawMinutes ile.
@@ -48,6 +53,8 @@ namespace Casino.Tycoon
     {
         /// Zarı atan oyuncunun eli nereye uzanır?
         public virtual Vector3? ThrowerHand(int seat) => null;
+        /// Hesabın çektiği ortak sonuç (GamePack.SharedRace): sıradaki el bunu gösterir.
+        public virtual void Expect(int result) { }
         internal float ResultAt => Times.land;
         /// Sonuç 0 ise bahis kasaya gitmez, oyuncuya geri döner.
         public virtual bool TieReturns => false;
