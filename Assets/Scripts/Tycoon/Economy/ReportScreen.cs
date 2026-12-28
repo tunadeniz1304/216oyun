@@ -339,6 +339,16 @@ namespace Casino.Tycoon
         public const string UnhappyDealer = "Chips go missing more often around a dealer marked May steal.",
             BrokenItem = "A few chips may have rolled under something broken.", LostChips = "On a busy night, chips get lost under the tables.",
             NoSafe = "A steel safe keeps part of the cash out of reach.", MoreSecurity = "Better security keeps more of the cash in.";
+        /// Hırsızın notunun altındaki tek cümle ipucu (#912).
+        public const string ThiefHint = SecurityNotes.Hint;
+
+        /// Hırsızın notlarının altındaki tek cümle ipucu: not yoksa boş, varsa bir kere seçilir.
+        public string ThiefHintFor(NightReport r)
+        {
+            if (r == null || !r.HasThiefNotes) return "";
+            if (string.IsNullOrEmpty(r.thiefHint)) r.thiefHint = ThiefHint;
+            return r.thiefHint;
+        }
 
         /// Kapanış sayımının altındaki tek cümle (#909): kimseyi suçlamaz, bakılacak yeri söyler. Büyük olan eksiğe göre bir kere seçilir, sonra değişmez.
         public string CountHint(NightReport r)
@@ -558,7 +568,9 @@ namespace Casino.Tycoon
             var text = TycoonHud.Box("rp-words", box);
             text.Add(Hud.Text(EventTexts.Name(Speaker.Necmi), "rp-who"));
             text.Add(Hud.Text(Words(r), "rp-line"));
+            G.Find<SecurityNotes>()?.Prune(); // kapanan not raporda da kapanır
             foreach (var note in r.notes) col.Add(Hud.Text(note, "rp-note"));
+            if (r.HasThiefNotes) col.Add(Hud.Text(ThiefHintFor(r), "rp-why"));
             foreach (var note in r.good)
             {
                 var line = Hud.Text(note, "rp-note");
