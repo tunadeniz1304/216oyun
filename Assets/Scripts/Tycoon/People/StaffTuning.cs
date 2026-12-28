@@ -61,6 +61,22 @@ namespace Casino.Tycoon
             _ => "draws guests to your stage."
         };
 
+        /// Yeteneğin ne işe yaradığı, tek kısa cümle. Sayıları Gain yazar, üzerine gelince görünür (#910).
+        public static string GainShort(Role r) => r switch
+        {
+            Role.Dealer => "Better dealers earn more",
+            Role.Guard => "Better bouncers keep the venue safer",
+            Role.Waiter => "Better waiters sell more drinks",
+            Role.Janitor => "Better cleaners keep guests more comfortable",
+            Role.Technician => "Better technicians prevent more breakdowns",
+            Role.Bartender => "Better bartenders sell more drinks",
+            Role.Doorman => "Better doormen turn away more trouble",
+            Role.Manager => "Better managers earn more at your old venue",
+            Role.Accountant => "Better accountants lower rent and electricity",
+            Role.Cashier => "Better cashiers keep guests more comfortable",
+            _ => "Better performers draw more guests"
+        };
+
         /// Sabit katkı ve yetenek puanının karşılığı. Sayılar kuralların kendisinden gelir, elle yazılmaz.
         public static string Gain(Role r) => r switch
         {

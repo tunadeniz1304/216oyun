@@ -210,10 +210,12 @@ namespace Casino.Tycoon
             }
 
             var side = TycoonHud.Box("wear-fund-side", row);
-            side.Add(Hud.Text($"Wear {NightlyWear}% a night, breakdowns x" + VenueStats.Number(G.Value(Mod.Breakdown)), "wear-fund-total"));
+            side.Add(Hud.Text("Items wear out every night", "wear-fund-total"));
             // aynı işi yapanlar tek yazıda: üç teknisyen de satırı uzatmaz
-            var others = G.Explain(Mod.Breakdown).Where(l => l.why != "Maintenance fund").GroupBy(l => l.why).Select(l => $"{l.Key} x{VenueStats.Number(l.Aggregate(1f, (all, x) => all * x.times))}").ToList();
-            row.tooltip = string.Join("\n", others.Prepend("Paid nightly for fewer breakdowns."));
+            var why = G.Explain(Mod.Breakdown).GroupBy(l => l.why).Select(l => $"{l.Key} x{VenueStats.Number(l.Aggregate(1f, (all, x) => all * x.times))}").ToList();
+            string total = $"Wear {NightlyWear}% a night, breakdowns x{VenueStats.Number(G.Value(Mod.Breakdown))}";
+            row.pickingMode = PickingMode.Position; // satırın her yeri ipucunu açar
+            row.tooltip = string.Join("\n", why.Prepend(total).Prepend("Paid nightly for fewer breakdowns."));
         }
 
         // ---------- sabah ----------

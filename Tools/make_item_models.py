@@ -46,6 +46,8 @@ CHOSEN = {
     "blackjack": {"A": ("felt_img:blackjack",)},
     "poker": {"A": ("felt_img:poker",)},
     "hilo": {"A": ("felt_img:hilo",)},
+    # kahvehanenin arka odası (#977)
+    "bellbutton": {}, "moneycounter": {}, "dummystock": {"size": .72}, "rotaryphone": {},
 }
 
 # ---------- renk: kitteki ad -> Palette adı ----------
