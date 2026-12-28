@@ -375,6 +375,7 @@ namespace Casino.Tycoon
             RoomKind.LoadingDoor => Ico.Carton,
             RoomKind.RaceBook => Ico.Tables,
             RoomKind.Restaurant => Ico.Seating,
+            RoomKind.Kitchen => Ico.Seating,
             _ => Ico.Room,
         };
 

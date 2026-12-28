@@ -190,9 +190,9 @@ namespace Casino
         /// Öbür odalarda duvar alçak kalır. Yalnız görüntüdür, yürüme yolu duvarın tabanından okunur.
         static void FrontOf(MeshKit k, Rect r, float door, RoomKind kind, Pal body, Pal cap, Pal frame)
         {
-            if (kind is not (RoomKind.Bar or RoomKind.Vip or RoomKind.Vault or RoomKind.SecretEntrance)) return;
+            if (kind is not (RoomKind.Bar or RoomKind.Kitchen or RoomKind.Vip or RoomKind.Vault or RoomKind.SecretEntrance)) return;
             var (left, right) = RoomFixtures.Sides(r, door);
-            if (kind == RoomKind.Bar) Side(RoomFixtures.WindowSide(r, door)); // tek pencere, kapının geniş yanında
+            if (kind is RoomKind.Bar or RoomKind.Kitchen) Side(RoomFixtures.WindowSide(r, door)); // tek pencere, kapının geniş yanında
             else { Side(left); Side(right); }
 
             void Side((float a, float b) s)
@@ -200,7 +200,7 @@ namespace Casino
                 float w = s.b - s.a;
                 if (w < .5f) return;
                 k.Push(new Vector3((s.a + s.b) / 2, 0, r.yMax + HallPlan.Wall / 2));
-                if (kind == RoomKind.Bar) Shapes.ServingHatch(k, RoomFixtures.WindowWidth(s), Low, HallPlan.Wall, frame);
+                if (kind is RoomKind.Bar or RoomKind.Kitchen) Shapes.ServingHatch(k, RoomFixtures.WindowWidth(s), Low, HallPlan.Wall, frame, kind == RoomKind.Kitchen);
                 else if (kind == RoomKind.Vip) Shapes.GlassFront(k, w, Low, HallPlan.Wall, frame);
                 else Shapes.ClosedFront(k, w, Low, HallPlan.Wall, body, cap);
                 k.Pop();
@@ -208,10 +208,10 @@ namespace Casino
         }
 
         /// Kulüpte her odanın kapısı kendi malzemesinden.
-        static Pal Frame(RoomKind kind) => kind switch { RoomKind.Vault => Pal.Steel, RoomKind.SecretEntrance => Pal.WoodDark, RoomKind.Vip => Pal.Steel, RoomKind.Stage => Pal.Gold, RoomKind.Bar => Pal.RedDark, RoomKind.Toilet => Pal.Steel, RoomKind.Office => Pal.WoodDark, RoomKind.Security or RoomKind.CountRoom or RoomKind.LoadingDoor => Pal.Steel, _ => Pal.Black };
+        static Pal Frame(RoomKind kind) => kind switch { RoomKind.Vault => Pal.Steel, RoomKind.SecretEntrance => Pal.WoodDark, RoomKind.Vip => Pal.Steel, RoomKind.Stage => Pal.Gold, RoomKind.Bar => Pal.RedDark, RoomKind.Toilet => Pal.Steel, RoomKind.Office => Pal.WoodDark, RoomKind.Security or RoomKind.CountRoom or RoomKind.LoadingDoor or RoomKind.Kitchen => Pal.Steel, _ => Pal.Black };
 
         /// Kumarhanede parlak altın çerçeve yalnız VIP ve Sahne içindir; hizmet odaları koyu ahşap veya fırçalanmış çelik kullanır (#733).
-        static Pal CasinoFrame(RoomKind kind) => kind switch { RoomKind.Vip or RoomKind.Stage => Pal.Gold, RoomKind.Vault => Pal.Steel, RoomKind.Toilet => Pal.SteelDark, RoomKind.Bar or RoomKind.SecretEntrance => Pal.WoodDark, RoomKind.SlotHall => Pal.Charcoal, RoomKind.Security or RoomKind.CountRoom or RoomKind.LoadingDoor => Pal.SteelDark, _ => Pal.WoodDark };
+        static Pal CasinoFrame(RoomKind kind) => kind switch { RoomKind.Vip or RoomKind.Stage => Pal.Gold, RoomKind.Vault => Pal.Steel, RoomKind.Toilet => Pal.SteelDark, RoomKind.Bar or RoomKind.SecretEntrance => Pal.WoodDark, RoomKind.SlotHall => Pal.Charcoal, RoomKind.Security or RoomKind.CountRoom or RoomKind.LoadingDoor or RoomKind.Kitchen => Pal.SteelDark, _ => Pal.WoodDark };
 
         /// İki oda arasındaki duvarın yüksekliği (#733): tuvalet-bar arası tam perdelenir (1.96 m), tuvaletin öteki komşu duvarı yükselir (1.55 m).
         static float BetweenHeight(LayoutData l, Rect wall)
@@ -252,6 +252,7 @@ namespace Casino
                 Shapes.SecurityCamera(k, RoomFixtures.Camera(z), HallPlan.Of(z).center);
             }
             else if (kind == RoomKind.Office) Shapes.OfficeFurniture(k, z);
+            else if (kind == RoomKind.Kitchen) Shapes.KitchenFurniture(k, z);
             else if (kind == RoomKind.LoadingDoor) Shapes.LoadingInside(k, z);
             else if (kind == RoomKind.CountRoom)
             {
