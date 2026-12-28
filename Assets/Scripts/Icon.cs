@@ -19,7 +19,8 @@ namespace Casino
             Ico.Glass, Ico.Tea, Ico.Seven, Ico.Ring, Ico.Magnet,
             // yeni arayüz (#818): sol ray ve inşa grupları
             Ico.Map, Ico.Bank, Ico.Cup, Ico.Cap, Ico.Venue,
-            Ico.Tables, Ico.Machines, Ico.Seating, Ico.Till, Ico.Stage, Ico.Plant, Ico.Frame, Ico.Camera, Ico.Floor, Ico.Paint
+            Ico.Tables, Ico.Machines, Ico.Seating, Ico.Till, Ico.Stage, Ico.Plant, Ico.Frame, Ico.Camera, Ico.Floor, Ico.Paint,
+            Ico.Box // karton kutu (#974)
         };
 
         static readonly Dictionary<Ico, Texture2D> TextureCache = new Dictionary<Ico, Texture2D>();

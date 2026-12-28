@@ -1,4 +1,4 @@
-# House Edge 3D ikon setini (48 parca) Blender 5.2 ya da yenisiyle uretir.
+# House Edge 3D ikon setini (49 parca) Blender 5.2 ya da yenisiyle uretir.
 # Calistirma:
 #   blender --background --python Tools/make_icons.py
 #   blender --background --python Tools/make_icons.py -- Coin Star
@@ -49,6 +49,9 @@ PALETTE = {
     "Glass":       ("#DDF0F8", 0.08, 0.08, 0.05),
     "GlassDark":   ("#516072", 0.12, 0.24, 0.0),
     "TeaAmber":    ("#B8481C", 0.00, 0.14, 0.08),
+    "Cardboard":      ("#C9955C", 0.00, 0.55, 0.0),
+    "CardboardLight": ("#DDB07A", 0.00, 0.55, 0.0),
+    "CardboardDark":  ("#7A5230", 0.00, 0.60, 0.0),
     "Slate":       ("#637C96", 0.05, 0.32, 0.0),
 }
 
@@ -1007,6 +1010,21 @@ def build_Paint():
     ]
 
 
+def build_Box():
+    # Karton kutu: kapaklari acik, onunde bant ve tasima deligi
+    objs = [
+        box("bx_body", (1.30, 1.04, 0.84), "Cardboard", loc=(0, 0, -0.16), bevel=0.03),
+        box("bx_in", (1.16, 0.90, 0.04), "CardboardDark", loc=(0, 0, 0.27), bevel=0.0),
+        box("bx_tape", (0.24, 0.03, 0.86), "Cream", loc=(0, -0.52, -0.16), bevel=0.01),
+        box("bx_hole", (0.34, 0.04, 0.11), "CardboardDark", loc=(-0.42, -0.52, 0.04), bevel=0.02),
+        box("bx_front", (1.30, 0.05, 0.46), "CardboardLight", loc=(0, -0.68, 0.38), rot=(52, 0, 0), bevel=0.02),
+        box("bx_back", (1.30, 0.05, 0.46), "CardboardLight", loc=(0, 0.64, 0.42), rot=(-38, 0, 0), bevel=0.02),
+        box("bx_left", (0.05, 1.04, 0.44), "CardboardLight", loc=(-0.80, 0, 0.40), rot=(0, -44, 0), bevel=0.02),
+        box("bx_right", (0.05, 1.04, 0.44), "CardboardLight", loc=(0.80, 0, 0.40), rot=(0, 44, 0), bevel=0.02),
+    ]
+    return tilt(objs, 24)
+
+
 ICONS = [
     ("Coin", build_Coin),
     ("Star", build_Star),
@@ -1056,6 +1074,7 @@ ICONS = [
     ("Camera", build_Camera),
     ("Floor", build_Floor),
     ("Paint", build_Paint),
+    ("Box", build_Box),
 ]
 
 

@@ -14,7 +14,7 @@ namespace Casino.Tests
         [Test]
         public void All_48_3D_icons_load_as_transparent_textures()
         {
-            Assert.AreEqual(48, Icon.Set3D.Count);
+            Assert.AreEqual(49, Icon.Set3D.Count);
             foreach (var ico in Icon.Set3D)
             {
                 Assert.IsTrue(Icon.Is3D(ico), ico.ToString());
