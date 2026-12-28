@@ -94,7 +94,7 @@ namespace Casino.Tycoon
             float edge = s.front - 1.6f, quay = far - 2.6f;
             float east = s.right + 15, basin = s.back + 13.4f, shore = near + 1.5f, sea = Mathf.Max(HarborRoadMinEnd, basin + 6), end = sea; // basin: arkadaki ikinci rıhtımın kenarı
             foreach (float z in new[] { -7.2f, 7.2f }) if (z >= edge + HarborRoadLip + .5f && z <= end - .5f) { s.lampSpots.Add(V(road + .9f, RoadTop, z)); s.posts.Add((V(road + 1.68f, 0, z), -1)); } // direkler Street'indir
-            s.adverts.Add((0, V(s.left + 8.2f, 2.35f, s.back + 5.35f), 0));
+            s.adverts.Add((0, V(s.left - 2.42f, 1.95f, s.back + 8), 90)); // ilk deponun yola bakan boş yanı
             // durak kapının yanında: sıra bekleyenler (FrontQueue) öbür yandadır. Araç yakın şeritte durur, devriye uzak şeritten geçer
             s.stop = new Site.BusStop { lane = road + .74f, curb = near, z = -4.9f, z0 = edge + HarborRoadLip, z1 = end };
             var g = s.ground;
@@ -417,8 +417,8 @@ namespace Casino.Tycoon
             var s1 = Row(s, 1, r1, 90, s.back - s.front + 6, walls, cloth, 23);
             Row(s, 2, V(s.right + 2, Pave, s.front - 9.4f), 180, s.right - s.left + 6, walls, cloth, 31);
             var s3 = Row(s, 3, r3, 270, s.back - s.front + 18, walls, cloth, 47);
-            s.adverts.Add((0, V((s.left + s.right) / 2, 4.6f, s.back + 4.7f), 0)); s.adverts.Add((3, V(other - 7.3f, 4.6f, 0), 270));
             float seam0a = NearestSeam(s0, 5), seam0b = NearestSeam(s0, 14, seam0a);
+            s.adverts.Add((0, V(s.left - 1.5f + (seam0a + seam0b) / 2, 4.6f, s.back + 4.7f), 0)); s.adverts.Add((3, V(other - 7.3f, 4.6f, -3.5f), 270)); // ışıklı tabelaların arasında
             BladeSign(s, 0, SeamAt(r0, 0, seam0a), 0);
             BladeSign(s, 0, SeamAt(r0, 0, seam0b), 0);
             Lots(s, 5, 5, 4.4f, s.front, false);
