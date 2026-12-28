@@ -47,6 +47,21 @@ Beş bot, oyunu ekransız ama gerçek kurallarla oynadı; ölçümler 100 ya da 
 
 Dengelide 2,1 ile kumarhaneye geçiş yine 33. gecedeydi. Elle oynayanın 2. mekândaki erken zenginliği, dolu bar kadrosu düzeldikten sonra yeniden bakılacak bir konu.
 
+## Araba çekilişi (#987)
+
+Kart 3. mekânda bir kez, kasada en az $16.000 varken gelir. Dengeli bot, 3. mekânda başlayan 40 oyun, 22 gece; her ölçümde hep aynı araba seçildi:
+
+| Araba | Fiyat | İhtimal | Müşteri, tutarsa / tutmazsa | Tutan hafta | Tutmayan hafta | Ortalama kâr |
+| --- | --- | --- | --- | --- | --- | --- |
+| Küçük şehir arabası | $5.000 | kesin | +%10 | $6.503 (26 oyun) | - | $1.503 |
+| Mavi klasik | $8.000 | %60 | +%30 / +%5 | $13.724 (18 oyun) | $3.550 (8 oyun) | $2.594 |
+| Kırmızı spor araba | $12.000 | %50 | +%60 / +%5 | $26.995 (14 oyun) | $3.815 (11 oyun) | $4.796 |
+
+- Tutmayan klasik haftayı ortalama $4.450, tutmayan spor araba $8.185 zararla kapatır.
+- "Getirdiği" para, gecenin müşteri gelirinin çekiliş için gelen müşteri payıdır; rapordaki satırla aynı hesap.
+- **İlk ölçümde üç araba da neredeyse parasının tamamını kaybettiriyordu** (haftada $165-$1.057): 3. mekânda salon çoğu gece dolu, müşteri çarpanı dolu salonda bir işe yaramıyordu. Araba artık salonun tavanını da aynı oranda yükseltir (şarkıcı gecesindeki gibi, bakana masa gerekmez).
+- Kart $12.000 varken gelirse daha küçük salonlara denk geliyor ve üç araba da zarar ettiriyordu; sınır bu yüzden $16.000.
+
 ## Oyun kimi çağırır (#893)
 
 Açık her oyun türü, onu seven müşteri tipini %4 çağırır, tip başına en çok %20. Aynı tohumlarla 30 oyun, kural kapalı ve açık:
@@ -881,6 +896,7 @@ Unity.exe -batchmode -nographics -quit -projectPath . -executeMethod Casino.Edit
 ```
 
 - `-bot careful,nodebt,balanced,greedy,careless`, `-runs 200`, `-first 0` (ilk tohum), `-only barbut` (1. mekânda tek masa türü), `-at 3` (oyun o mekânda başlar, `-only` orada geçerli olur), `-nights 20`, `-diary` (tek oyunun gece gece defteri).
+- `-car city,classic,sport,no` içinden biri: araba çekilişinde hep o seçilir (#987).
 - `-level QuietStreet` ya da `HotSummer` (zorluk), `-off parcels,steps,posters,moves` (botun oynamayacağı yeni sistemler; tek hamle için `round`, `raise`, `quiet`; tek garsonla kalan eski bar kadrosu için `barstaff`), `-to _ek` (sonuç dosyasının adına ek).
 - Sonuç `Builds/denge/` klasörüne yazılır, depoya girmez. Yeni sistemlerle 20 oyun bot başına 2-4 dakika, 100 oyun 8-21 dakika sürer (iki Unity yan yana çalışırken). Bir sayıyı denerken `-runs 20` yeter.
 - Bot `Assets/Editor/BalanceBot.cs`, eşya yerleştirmesi `BotHall.cs`, tablo `BalanceReport.cs`.

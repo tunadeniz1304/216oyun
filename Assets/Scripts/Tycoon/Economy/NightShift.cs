@@ -38,6 +38,7 @@ namespace Casino.Tycoon
                 if (ItemStats.Enjoyed(d.type) != null && !Zones.Hidden(d)) p.decor.Add(new PlacedDecor { id = d.id, type = d.type, open = Zones.Usable(G, d), vip = Rooms.At(HallPlan.Spot(G.Venue.hall, d)) == RoomKind.Vip });
             p.guards = G.Find<Staff>()?.Count(Role.Guard) ?? 0; p.tellers = G.Find<Staff>()?.Tellers() ?? p.tellers;
             p.show = StarNight.On; int room = p.show ? Mathf.CeilToInt(seats * StarNumbers.Crowd) : seats; // seyirciye masa gerekmez
+            if (G.Find<CarRaffle>() is { Crowd: > 1 } raffle) room = Mathf.CeilToInt(room * raffle.Crowd); // çekiliş için gelene de (#987): dolu salonda yoksa kimse artmazdı
             p.crew = G.OnBoat ? 0 : G.Find<Press>()?.Crew ?? 0;
             p.capacity = NightNumbers.Capacity(room);
             p.guests = NightNumbers.Demand(p.tier, G.Get(Stat.Reputation), G.Value(Mod.Appeal), G.Value(Mod.Demand), room); p.vips = NightNumbers.Vips(G.Value(VipRoom.Guests), G.Get(Stat.Reputation), vip);

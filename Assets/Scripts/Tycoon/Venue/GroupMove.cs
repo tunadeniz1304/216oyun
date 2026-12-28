@@ -247,7 +247,7 @@ namespace Casino
             if (!CanGroup || GroupCount < 2 || dragGroup) return false;
             asking = false;
             var from = new List<PlacedItem>();
-            foreach (var p in group) if (!Tycoon.Trophies.Is(p.data.type)) from.Add(p);
+            foreach (var p in group) if (!Tycoon.Trophies.Is(p.data.type) && p.data.type != Tycoon.CarStand.Type) from.Add(p);
             if (from.Count == 0) return RefuseGroup(Tycoon.Trophies.Only);
 
             // Numaralar salonunkilerin devamıdır: hem yer ararken hem salona girerken aynı kalırlar.

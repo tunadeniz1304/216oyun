@@ -20,6 +20,7 @@ namespace Casino.Tests
             g.NewGame();
             g.Core.seed = 427;
             Assert.IsNull(g.Find<Moving>().Jump(3));
+            g.Find<CarRaffle>().Data.asked = true; // araba çekilişinin kartı sabahı kapatmasın (#987)
             if (stage)
             {
                 g.Find<Renovation>().DoAll();
