@@ -448,6 +448,8 @@ Berke'nin notu: simge göstergelerin yanında, alttan panel yok. Son üç madde 
 - Gündüz, eşyanın üstündeki çubuktan kutuya girer; kutu simgesinin listesinden geri alınır. Yer sınırı yok. Satış sayılmaz, para oynamaz.
 - Kutudaki eşya puan vermez, elektrik yazmaz, yıpranmaz. Kuralı, rengi ve yıpranması aynı kalır.
 - Taşınırken kutu yeni mekâna gelir (#948).
+- Kutunun nakliyesi eşya fiyatının %25'idir, mekânın bedeliyle birlikte ödenir (#985, şimdilik). Oran bot ölçümüyle seçildi.
+- Eski mekân müdüre bırakılırsa, salondan eksilen eşya oranında az kazandırır (#985). Eşyanın ve oyunların payından küçüğü sayılır, son 7 geceye göre. Satış fiyatı değişmez.
 - Haciz kutudaki eşyayı da alır.
 - Son çalışan oyun ve kupalar kutuya girmez.
 

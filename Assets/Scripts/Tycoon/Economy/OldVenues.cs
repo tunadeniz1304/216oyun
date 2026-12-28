@@ -51,6 +51,8 @@ namespace Casino.Tycoon
         {
             /// Oturulan mekânın son gecelerdeki brüt geliri.
             public List<int> days = new();
+            /// Aynı gecelerde salondaki eşyanın ve oyunların fiyat toplamı (#985). Eski kayıtta boştur: eksilme sayılmaz.
+            public List<int> stock = new(), games = new();
             public List<OldVenue> venues = new();
             /// Satılan mekânların basamağı: haritada "Sold" yazar.
             public List<int> sold = new();
@@ -136,13 +138,29 @@ namespace Casino.Tycoon
         static int Income(NightReport r) => new ReportSheet(r).income.Sum(x => x.amount);
         static int Average(List<int> days) => days.Count == 0 ? 0 : Mathf.RoundToInt((float)days.Average());
 
-        /// Oradayken son gecelerin ortalaması. Oturulan mekânda sayaç boşsa son rapordan.
+        /// Oradayken son gecelerin ortalaması. Oturulan mekânda sayaç boşsa son rapordan, salonda kalan eşya payıyla.
         public int GrossOf(VenueData v)
         {
             if (v != G.Venue) return Of(v.tier)?.gross ?? 0;
-            if (Data.days.Count > 0) return Average(Data.days);
-            return G.Report is { } r && r.night >= v.moved ? Income(r) : 0;
+            int usual = Data.days.Count > 0 ? Average(Data.days) : G.Report is { } r && r.night >= v.moved ? Income(r) : 0;
+            return Mathf.RoundToInt(usual * LeftIn(v.hall));
         }
+
+        /// Salonda kalan pay, 0-1 (#985): son gecelere göre eksilen eşya eski mekânın gelirini aynı oranda düşürür.
+        /// Eşyanın ve oyunların payından küçüğü geçerlidir: masaları alıp süsü bırakmak kurtarmaz.
+        public float LeftIn(LayoutData hall)
+        {
+            var (all, games) = PricesOf(hall);
+            return Mathf.Min(Part(all, Data.stock), Part(games, Data.games));
+        }
+        static float Part(int now, List<int> nights) => Average(nights) is > 0 and var usual ? Mathf.Clamp01((float)now / usual) : 1;
+        static (int all, int games) PricesOf(LayoutData hall)
+        {
+            float all = 0, games = 0;
+            foreach (var d in hall.items) { float p = Economy.Price(d); all += p; if (HouseEdge.Of(d.type) != null) games += p; }
+            return (Mathf.RoundToInt(all), Mathf.RoundToInt(games));
+        }
+        static void Keep(List<int> nights, int value) { nights.Add(value); if (nights.Count > OldVenueNumbers.Nights) nights.RemoveAt(0); }
 
         public int EarnedBy(VenueData v, Worker manager) => EarnedBy(v, manager.skill, Staff.Pace(manager));
         public int EarnedBy(VenueData v, int skill, float pace = 1) =>
@@ -274,6 +292,8 @@ namespace Casino.Tycoon
             Data.venues.Add(new OldVenue { tier = old.tier, gross = gross });
             Data.sold.Remove(old.tier);
             Data.days.Clear();
+            Data.stock.Clear();
+            Data.games.Clear();
         }
 
         /// Az önce bırakılan mekân: kendi müdürünüz kaldıysa o, yoksa seçilen aday, o da yoksa satılır.
@@ -290,8 +310,8 @@ namespace Casino.Tycoon
 
         public override void NightEnd(NightReport report)
         {
-            Data.days.Add(Income(report));
-            if (Data.days.Count > OldVenueNumbers.Nights) Data.days.RemoveAt(0);
+            Keep(Data.days, Income(report));
+            if (G.Venue is { } here) { var (all, games) = PricesOf(here.hall); Keep(Data.stock, all); Keep(Data.games, games); }
 
             float heat = 0;
             foreach (var v in G.Core.past)

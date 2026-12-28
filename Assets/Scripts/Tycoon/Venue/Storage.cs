@@ -14,13 +14,20 @@ namespace Casino.Tycoon
 
         /// Taşınırken kutu seninle gelir: eski mekânda kalsa bir daha alınamazdı.
         System.Collections.Generic.List<ItemData> carried;
-        public override void MovingOut(VenueData old) { carried = old.hall.box; old.hall.box = new(); }
+        public override void MovingOut(VenueData old)
+        {
+            if (MoveNumbers.CarryCost(G) is > 0 and var fee) G.Add(Stat.Cash, -fee, "Carrying the box");
+            carried = old.hall.box;
+            old.hall.box = new();
+        }
         public override void MovedIn()
         {
             if (carried == null || G.Venue == null) return;
             foreach (var d in carried) { d.id = G.Venue.hall.nextId++; d.host = 0; G.Venue.hall.box.Add(d); }
             carried = null;
         }
+
+        public override void MovePanel(VenueDef to, UnityEngine.UIElements.VisualElement panel) => StorageView.MovePanel(G, panel);
 
         public override void BuildUI(TycoonHud hud) => StorageView.Attach(hud, G);
 

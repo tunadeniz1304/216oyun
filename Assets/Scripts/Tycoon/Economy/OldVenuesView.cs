@@ -100,6 +100,9 @@ namespace Casino.Tycoon
             foreach (var w in old.Candidates)
                 Pick(w, w.name, $"Skill {w.skill}, {Lang.Money(OldVenues.WageAt(v, w))} a night",
                     $"About {Signed(old.EarnedBy(v, w) - old.CostOf(v, w))} a night");
+            // boşaltılan salon müdürle daha az kazanır (#985); satış fiyatı değişmez
+            if (Mathf.RoundToInt((1 - old.LeftIn(v.hall)) * 100) is > 0 and var less)
+                box.Add(Hud.Text($"You took items out of the hall. With a manager it earns {(less > 99 ? "nothing" : less + "% less")}.", "old-own"));
             Pick(null, "Sell it", $"+{Lang.Money(old.SalePrice(v))}");
             box.Add(fate);
 
