@@ -89,6 +89,7 @@ namespace Casino.Tycoon
             string about = v.about;
             if (Full(v))
             {
+                card.AddToClassList("full");
                 bool appeal = v.mod == Mod.Appeal;
                 card.Add(Hud.Text(appeal ? "Guests cannot be drawn any further" : "Guests cannot get more comfortable", "vs-full"));
                 about = $"{(appeal ? "Limit for normal guests" : "Limit")}: {Limit(v)}, you have {Number(Total(v))}." + (appeal ? " New decor still raises Style." : "");
