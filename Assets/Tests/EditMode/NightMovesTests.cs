@@ -43,6 +43,27 @@ namespace Casino.Tests
         void Run(float seconds) { for (int i = 0; i < Mathf.RoundToInt(seconds / .1f); i++) g.Tick(.1f); }
 
         // ---------- hamleler ----------
+        // ---------- kısa cümle, sayılar ipucunda ----------
+        [Test] public void Moves_write_a_short_sentence_and_keep_the_numbers_in_the_tip()
+        {
+            Assert.AreEqual("Happier guests, $186", NightMoves.ShortText(NightMove.Round, 186));
+            Assert.AreEqual("Bigger bets, bigger risk", NightMoves.ShortText(NightMove.Raise, 0));
+            Assert.AreEqual("Smaller bets, calmer police", NightMoves.ShortText(NightMove.Quiet, 0));
+            Assert.AreEqual("Mood +12, stay +10 s", NightMoves.HoverText(NightMove.Round, 1));
+            Assert.AreEqual("Bets +50% for 15 s, wins too. Heat +1", NightMoves.HoverText(NightMove.Raise, 1));
+            Assert.AreEqual("Bets −40% for 15 s, then Heat −4", NightMoves.HoverText(NightMove.Quiet, 1));
+            StringAssert.DoesNotContain("x1.5", NightMoves.HoverText(NightMove.Raise, 2));
+            StringAssert.DoesNotContain("x0.6", NightMoves.HoverText(NightMove.Quiet, 0));
+        }
+
+        [Test] public void The_move_tip_takes_its_heat_from_the_venue()
+        {
+            Start(tier: 3);
+            Assert.AreEqual("Bets +50% for 15 s, wins too. Heat +4", moves.HoverText(NightMove.Raise));
+            Assert.AreEqual("Mood +12, stay +10 s", moves.HoverText(NightMove.Round));
+            Assert.AreEqual("Bets −40% for 15 s, then Heat −4", moves.HoverText(NightMove.Quiet));
+        }
+
         [Test] public void The_round_costs_per_guest_lifts_the_mood_and_works_once()
         {
             Start();
@@ -309,6 +330,11 @@ namespace Casino.Tests
             {
                 Assert.IsFalse(LangCheck.IsTurkish(poster.Tags(p)), poster.Tags(p));
                 Assert.IsFalse(LangCheck.IsTurkish(poster.Forecast(p)), poster.Forecast(p));
+            }
+            foreach (NightMove m in System.Enum.GetValues(typeof(NightMove)))
+            {
+                Assert.IsFalse(LangCheck.IsTurkish(NightMoves.ShortText(m, 186)), m.ToString());
+                Assert.IsFalse(LangCheck.IsTurkish(NightMoves.HoverText(m, 2)), m.ToString());
             }
             foreach (int tier in new[] { 2, 3 })
                 foreach (var id in EventCalendar.Story)

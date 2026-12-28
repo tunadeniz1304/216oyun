@@ -64,6 +64,27 @@ namespace Casino.EditorTools
                 yield return 12;
                 Inside("hamleler " + big, "night-moves"); Inside("erken kapatma " + big, "early-btn");
                 Apart("night-moves", "ev-strip"); Apart("night-moves", "early-btn"); Apart("night-moves", "he-money");
+
+                // Kısa cümle yüzeyde, sayılar üzerine gelince (#902).
+                var movesNow = G.Find<NightMoves>();
+                var rows = Root.Query(className: "night-move-row").ToList();
+                Check(rows.Count == 3, big + ": hamle düğmesi " + rows.Count);
+                var lines = rows.Select(r => r.Q<Label>(className: "rig-state")?.text).ToList();
+                Check(lines.Any(l => l.StartsWith("Happier guests, $")), big + ": ikram cümlesi yok: " + string.Join(" | ", lines));
+                Check(lines.Contains("Bigger bets, bigger risk"), big + ": limit cümlesi yok: " + string.Join(" | ", lines));
+                Check(lines.Contains("Smaller bets, calmer police"), big + ": sakin saat cümlesi yok: " + string.Join(" | ", lines));
+                foreach (var (move, name) in new[] { (NightMove.Round, "A round on the house"), (NightMove.Raise, "Raise the limit"), (NightMove.Quiet, "Quiet hour") })
+                {
+                    var moveRow = rows.Find(r => r.Q<Label>(className: "rig-name")?.text.StartsWith(name) == true);
+                    Check(moveRow != null, big + ": hamle satırı yok: " + name);
+                    if (moveRow == null) continue;
+                    string want = movesNow.HoverText(move);
+                    Check(moveRow.tooltip == want, $"{big} {name} ipucu: {moveRow.tooltip}");
+                    Check(HoverStep.On(moveRow), $"{big} {name}: fare değmedi");
+                    yield return 6;
+                    Check(TycoonHud.I.ShownTip == want, $"{big} {name} kutusu: {TycoonHud.I.ShownTip}");
+                    HoverStep.Off(); yield return 2;
+                }
                 PlayGallery.Shot("move_night_" + big);
             }
             Settings.Text = size; yield return 6;

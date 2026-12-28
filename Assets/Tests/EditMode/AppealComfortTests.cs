@@ -74,6 +74,8 @@ namespace Casino.Tests
         [Test] public void The_early_close_hour_is_the_real_limit()
         {
             Assert.AreEqual("02:00", EarlyClose.LastCall(1));
+            Assert.AreEqual("Less money, less heat", EarlyClose.ShortText);
+            Assert.AreEqual($"Before 02:00: Heat −{PoliceNumbers.CalmNight}, no venue Heat", EarlyClose.CalmText(1));
             StringAssert.Contains($"−{PoliceNumbers.CalmNight}", EarlyClose.CalmText(1));
         }
 
