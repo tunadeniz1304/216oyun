@@ -3,6 +3,7 @@ using UnityEngine;
 namespace Casino.Tycoon
 {
     /// Gece biterken muhasebeci kasa odasındaki masanın başına geçer, dökülmüş fişleri sayıp dizer (#1002). Muhasebeci yoksa kapılar kapanınca kasiyer gelir.
+    /// Sayım odası varsa orada fiş yerine kasalardaki para sayılır (#1004, CashCount).
     /// Yalnız görüntüdür: kimsenin işi ve hesabı değişmez. Sabah masa boştur.
     public class ChipCount : MonoBehaviour
     {
@@ -23,7 +24,11 @@ namespace Casino.Tycoon
         /// Masanın başında, saymaya başladı mı?
         public static bool Counting => now && now.There;
 
+        /// Sayım odasındaki para, yoksa null.
+        public static CashCount Money => now ? now.money : null;
+
         Agent who;
+        CashCount money;
         Vector2 spot;
         Vector3 table;
         Transform heap;
@@ -37,7 +42,8 @@ namespace Casino.Tycoon
             if (now) return true;
             var g = Game.I; var w = World.I;
             if (g == null || g.Phase is not (Phase.Night or Phase.Closing) || g.Skipping || !w || !w.room || !Crowd.I) return false;
-            if (w.data.rooms.Find(z => z.Is(RoomKind.Vault)) is not { } zone || Rooms.Unfinished(zone) || Building.IsFlooded(RoomKind.Vault) || RoomFixtures.CountingTable(zone) is not { } t) return false;
+            bool cash = CountRoom.Works; var kind = cash ? RoomKind.CountRoom : RoomKind.Vault;
+            if (w.data.rooms.Find(z => z.Is(kind)) is not { } zone || Rooms.Unfinished(zone) || Building.IsFlooded(kind) || (cash ? RoomFixtures.CountDesk(zone) : RoomFixtures.CountingTable(zone)) is not { } t) return false;
             var at = new Vector2(t.xMax + .25f, t.center.y);
             if (!w.nav.Nearest(at, 1, out var spot, Mathf.Max(1, w.nav.Region(Crowd.I.DoorInside))) || !HallPlan.Of(zone).Contains(spot)) return false;
             var a = StaffFloor.Nearest(Role.Accountant, spot);
@@ -48,14 +54,23 @@ namespace Casino.Tycoon
             o.transform.SetParent(w.room.transform, false);
             o.transform.SetPositionAndRotation(new Vector3(t.xMin, 0, t.center.y), Quaternion.Euler(0, 270, 0));
             now = o.AddComponent<ChipCount>();
-            now.Set(a, spot, new Vector3(t.center.x, 0, t.center.y));
+            now.Set(a, spot, new Vector3(t.center.x, 0, t.center.y), cash ? RoomFixtures.CashBelt(zone) : null);
             (now.night, now.trial) = (g.Night, trial ? TrialSeconds : float.MaxValue);
             return true;
         }
 
-        void Set(Agent a, Vector2 at, Vector3 face)
+        void Set(Agent a, Vector2 at, Vector3 face, Rect? belt)
         {
             (who, spot, table) = (a, at, face);
+            if (belt is { } b) money = new CashCount(transform, b);
+            else Chips();
+            Pose(0);
+            Release();
+            if (who.worker.Role == Role.Cashier) who.hurry = Hurry;
+        }
+
+        void Chips()
+        {
             for (int i = 0; i < Stacks; i++)
             {
                 var k = new MeshKit();
@@ -63,9 +78,6 @@ namespace Casino.Tycoon
                 stacks[i] = Mats.Spawn("Stack", k, transform, new Vector3((i - (Stacks - 1) / 2f) * Apart, Top, Front), false).transform;
             }
             heap = Mats.Spawn("Heap", Loose(), transform, Stool, false).transform;
-            Pose();
-            Release();
-            if (who.worker.Role == Role.Cashier) who.hurry = Hurry;
         }
 
         /// Taburedeki kutuda sayılmayı bekleyen fişler.
@@ -110,11 +122,12 @@ namespace Casino.Tycoon
             if (dt <= 0) return;
             if (There) counted += dt;
             if ((trial -= dt) <= 0) { End(); return; }
-            Pose();
+            Pose(dt);
         }
 
-        void Pose()
+        void Pose(float dt)
         {
+            if (money != null) { money.Pose(dt, Mathf.Clamp01(counted / (Stacks * PerStack)), There); return; }
             for (int i = 0; i < Stacks; i++)
             {
                 float k = Mathf.Clamp01(counted / PerStack - i) * (.55f + i * 5 % 4 * .15f);

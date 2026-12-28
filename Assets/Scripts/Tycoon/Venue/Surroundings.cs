@@ -27,6 +27,7 @@ namespace Casino.Tycoon
         public static int Step(float reputation) => reputation >= 80 ? 3 : reputation >= 55 ? 2 : reputation >= 30 ? 1 : 0;
 
         GameObject root;
+        HostDesk desk;
         readonly GameObject[] tall = new GameObject[4];
         readonly GameObject[,] windows = new GameObject[4, 3];
         readonly List<Light> lamps = new();
@@ -88,6 +89,7 @@ namespace Casino.Tycoon
             System.Array.Clear(windows, 0, windows.Length);
             root = null;
             life = null;
+            desk = null;
             glow = null;
             key = null;
         }
@@ -120,6 +122,7 @@ namespace Casino.Tycoon
             }
             life = StreetLife.Of(root, site, crest = Faded(Ground), props, glow, System.Array.ConvertAll(tall, t => t ? t.transform : null));
             FrontQueue.Of(root, r => life.Dress(r));
+            desk = HostDesk.Of(root, r => life.Dress(r)); // otelden inenler (#937)
             weather = Rain.Of(root, site);
             weather.Follow(site, life, StreetAdverts.Of(root, site, System.Array.ConvertAll(tall, t => t ? t.transform : null), r => life.Dress(r))); // ıslak yolda tabela, far ve afiş izleri (#928)
             foreach (var at in site.lamps)
@@ -310,7 +313,8 @@ namespace Casino.Tycoon
         {
             if (!Pavement(out float x)) return;
             float side = Random.value < .5f ? -1 : 1, away = Random.Range(Away - .5f, Away + .5f);
-            if (I.life && I.life.GetOut(out var from, out var way)) // arabasından (#922), otobüsten ya da taksiden (#925) iner
+            if (I.desk && I.desk.Take(a, x)) { } // otelden iner, host masasına uğrar (#937)
+            else if (I.life && I.life.GetOut(out var from, out var way)) // arabasından (#922), otobüsten ya da taksiden (#925) iner
             {
                 a.ComeFrom(from, new Vector2(x, way[^1].y), way);
                 I.life.Watch(a.transform);

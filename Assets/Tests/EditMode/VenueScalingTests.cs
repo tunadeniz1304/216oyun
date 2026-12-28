@@ -65,6 +65,7 @@ namespace Casino.Tests
             Assert.AreEqual((15000, 600), (RoomDefs.PriceAt(vip, 3), RoomDefs.RentAt(vip, 3)));
             Assert.AreEqual((9500, 350), (RoomDefs.PriceAt(stage, 3), RoomDefs.RentAt(stage, 3)));
 
+            // Bedel üst sınırı sayım odasıyla 7,5 geceden 8,5 geceye çıktı (#1004)
             // Toplam oda kirası / gecelik kâr her mekânda %11-%22 arasında (1. mekânın kârı arttı, kirası aynı: #652)
             for (int tier = 1; tier <= 3; tier++)
             {
@@ -79,7 +80,7 @@ namespace Casino.Tests
                 float priceNights = totalPrice / NightlyProfit[tier - 1];
                 TestContext.Out.WriteLine($"Rooms T{tier}: price=${totalPrice} ({priceNights:0.0} nights), rent=${totalRent} ({rentRatio * 100:0.0}%)");
                 Assert.That(rentRatio, Is.InRange(.11f, .22f), $"T{tier} oda kirası / kâr");
-                Assert.That(priceNights, Is.InRange(4f, 7.5f), $"T{tier} toplam oda bedeli / kâr");
+                Assert.That(priceNights, Is.InRange(4f, 8.5f), $"T{tier} toplam oda bedeli / kâr");
                 Game.Close();
             }
 
