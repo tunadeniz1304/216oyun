@@ -20,16 +20,16 @@
 | 6 | Demo hedefi | MASTER'ın tamamı (bu dosyadaki kararlarla) |
 | 7 | Menü | Tek mod: tycoon |
 | 8 | Mekân alma | Haritadan, sırayla. Üç şart birden: o mekânın hedefleri bitmiş, itibar yetmiş, para yetmiş |
-| 9 | Yeni mekân | Boş başlar, eşya taşınmaz. Para ve itibar gelir, itibar biraz düşer |
+| 9 | Yeni mekân | Boş başlar, salondaki eşya taşınmaz; karton kutudakiler gelir (28 Aralık, #948). Para ve itibar gelir, itibar biraz düşer |
 | 10 | Eski mekân | Müdürle çalışır, gelir getirir |
 | 11 | Rakipler | Baştan sona sıralama ve rekabet, 6 rakip olayı. Aynı müşterileri paylaşırız: biz güçlenince onlar küçülür |
 | 12 | Hedefler | 8 kilometre taşı (aşağıda) |
-| 13 | Odalar | 9 oda türü, 27 Aralık'ta müdür odası eklendi ([269]) |
+| 13 | Odalar | 9 oda türü, 27 Aralık'ta müdür odası eklendi ([269]). 28 Aralık'ta altı yeni oda kararlaştırıldı, slot salonu satıştan kalkacak (#948) |
 | 14 | Tadilat | Tam sistem |
 | 15 | İlk giriş sahnesi | Her mekânda birkaç saniye |
 | 16 | Yeni makineler | Roket, mayın, video poker, 27 Aralık'ta plinko duvarı eklendi ([261]) |
 | 17 | Ev avantajı | Masada kural, makinede yüzde |
-| | Oyun sayısı | 10: MASTER'daki 9 oyun ve kumarhaneye özel poker masası (#611) |
+| | Oyun sayısı | 10: MASTER'daki 9 oyun ve kumarhaneye özel poker masası (#611). 28 Aralık'ta 11 yeni oyun kararlaştırıldı (#948) |
 | 19 | Göstergeler | Nakit, itibar, ısı, memnuniyet, müşteri güveni |
 | 20 | Borç | Banka kredisi ve tefeci |
 | 21 | Kaybetme | Atlatılamayan baskın ya da 3 ödenmeyen taksit. Baskın şansa bağlı, ısı yalnız şansı artırır |
@@ -442,6 +442,15 @@ Sayılar öneridir.
 Berke'nin notu: simge göstergelerin yanında, alttan panel yok. Son üç madde öneridir.
 - Gündüz, eşyanın üstündeki çubuktan kutuya girer; kutu simgesinin listesinden geri alınır. Yer sınırı yok. Satış sayılmaz, para oynamaz.
 - Kutudaki eşya puan vermez, elektrik yazmaz, yıpranmaz. Kuralı, rengi ve yıpranması aynı kalır.
-- Taşınırken kutu yeni mekâna gelir.
+- Taşınırken kutu yeni mekâna gelir (#948).
 - Haciz kutudaki eşyayı da alır.
 - Son çalışan oyun ve kupalar kutuya girmez.
+
+## Atmosfer turunun altı değişikliği (#948, 28 Aralık 2026, Berke)
+Berke altısına da evet dedi ve işlerin beklememesini istedi. Tuna ile Ahmet daha cevap vermedi; itirazı olan #948'e yazar, o madde yeniden konuşulur ve gerekirse geri alınır. İşi main'e girene kadar bugünkü kural geçerlidir.
+- **Oda yeri:** odalar yalnız ön kenarda değil, üç kenarda durabilir. Önce yalnız 1. mekânda denenir (#986). #684'teki ön kenar kuralı öteki mekânlarda sürer.
+- **Karton kutu:** kutudaki eşya taşınırken yeni mekâna gelir (#985). Salondaki eşya için eski kural sürer.
+- **Yeni odalar:** güvenlik odası, sayım odası, mutfak, teras, yükleme kapısı, bahis salonu. Slot salonu satıştan kalkar, makineler her yere konabilir (#960).
+- **Yeni oyunlar:** Baccarat, Craps, Sic Bo, Three card poker, High card, Under and over 7, Tombala, Coin pusher, Bingo, Electronic roulette, Race book.
+- **Kamera:** 1. mekânda satılmaz. 2. ve 3. mekânda önce güvenlik odası, televizyon ve görevli ister (#993).
+- **Eski kayıtlar:** oda düzeni değişince yeni düzene geçer, sığmayan eşya kutuya düşer.
