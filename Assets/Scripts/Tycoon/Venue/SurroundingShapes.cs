@@ -415,9 +415,9 @@ namespace Casino.Tycoon
                 musician = V(s.left + 2, Pave, s.front - 9.2f),
                 friends = new[]
                 {
-                    (V(s.left + .55f, Pave, s.front - 9.9f), 63f),
-                    (V(s.left + 1.05f, Pave, s.front - 10.6f), 34f),
-                    (V(s.left + 3.6f, Pave, s.front - 9.8f), -70f)
+                    (V(s.left + 1, Pave, s.front - 8.9f), 107f),
+                    (V(s.left + 2.7f, Pave, s.front - 10.3f), -34f),
+                    (V(s.left + 4.1f, Pave, s.front - 9.7f), -76f)
                 }
             };
             // ön meydan: tezgâhlar, ağaçlar, banklar
