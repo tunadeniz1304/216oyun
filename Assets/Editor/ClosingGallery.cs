@@ -16,8 +16,13 @@ namespace Casino.EditorTools
         static Game G => Game.I;
         static bool Lit(string cat) => World.I.items.Values.Where(p => p.def.cat == cat).SelectMany(p => p.GetComponentsInChildren<Light>()).Any(l => l.enabled);
 
+        static readonly System.Collections.Generic.List<string> heard = new();
+        static void Hear(string sound) { if (sound is "gull" or "ferry" or "firstcar") heard.Add(sound); }
+        static float Morning => GameObject.Find("Morning") is { } g && g.GetComponent<Light>() is { enabled: true } l ? l.intensity : 0;
+
         static IEnumerator Walk()
         {
+            Sfx.Heard -= Hear; Sfx.Heard += Hear;
             GameRunner.I.StartNew(); yield return 5;
             foreach (int tier in new[] { 1, 2, 3 })
             {
@@ -38,7 +43,18 @@ namespace Casino.EditorTools
                 while (G.Phase == Phase.Night && G.Clock < 60) { G.Tick(.25f); yield return 1; }
                 if (G.Phase != Phase.Night) { Check(false, tier + ": gece erken bitti"); continue; }
                 IsoCamera.I.Frame(); Shot($"closing_{tier}_0_late"); yield return 2;
+                // şafak (#917): gök ağarır, neon söner, kapıdan sabah ışığı girer, sokak uyanır
+                heard.Clear(); float before = Mood.I.Neon;
+                while (G.Phase == Phase.Night && G.Clock < Tuning.NightLength - Tuning.DawnSeconds / 2) yield return 1;
+                if (tier > 1) { Shot($"closing_{tier}_0b_dawn"); yield return 2; }
                 while (G.Phase == Phase.Night) yield return 1;
+                Debug.Log($"KAPANIS {tier}. mekân, şafak: {string.Join(" ", heard)}; neon {before:0.00} -> {Mood.I.Neon:0.00}, sabah ışığı {Morning:0}");
+                if (tier == 1) Check(heard.Count == 0 && Morning == 0, "1: ilk mekânda şafak söktü");
+                else
+                {
+                    Check(before > .9f && Mood.I.Neon < .1f, $"{tier}: neon sönmedi {before} {Mood.I.Neon}"); Check(Morning > 30, $"{tier}: kapıdan ışık girmedi {Morning}");
+                    foreach (var s in new[] { "gull", "ferry", "firstcar" }) Check(heard.Contains(s), $"{tier}: {s} duyulmadı");
+                }
                 Check(G.ClockText == (tier == 1 ? "03:00" : "05:30"), $"{tier}: saat {G.ClockText}");
                 float start = G.Clock; Shot($"closing_{tier}_1_shut"); yield return 2;
                 while (G.Phase == Phase.Closing && G.Clock < start + 1.3f) yield return 1;
@@ -49,7 +65,9 @@ namespace Casino.EditorTools
                 Check(!Lit("Bar ve Kasa"), tier + ": bar sönmedi"); Check(G.Clock - start < Tuning.ClosingLimit + .5f, $"{tier}: kapanış uzadı {G.Clock - start}");
                 G.NextDay(); yield return 90;
                 Check(Mood.I.hush == 0 && Mood.I.dawn == 0, tier + ": sabah karanlık kaldı"); Shot($"closing_{tier}_4_morning"); yield return 2;
+                if (tier > 1) Check(Mood.I.Neon == 0 && Morning == 0, tier + ": sabah ışığı gündüz de yandı");
             }
+            Sfx.Heard -= Hear;
         }
     }
 }
