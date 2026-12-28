@@ -51,6 +51,14 @@ namespace Casino.Tests
         }
         float Demand => g.Value(Mod.Demand);
 
+        [Test] public void The_car_draws_people_even_when_every_seat_is_taken()
+        {
+            Open(); Tables(1); g.Set(Stat.Reputation, 100, "test"); var shift = g.Find<NightShift>();
+            var full = shift.Plan(); Assert.AreEqual(full.capacity, full.guests, "salon dolu olmalıydı");
+            Answer("city"); Assert.AreEqual(full.guests, shift.Plan().guests, "araba kutudayken kimse artmaz");
+            Place(); Assert.Greater(shift.Plan().guests, full.guests);
+        }
+
         // ---------- kart ----------
         [Test] public void Only_the_casino_is_asked_and_only_once()
         {
@@ -162,7 +170,7 @@ namespace Casino.Tests
             Open(); Answer("sport"); raffle.Data.hit = true; Place(); Tables(10); g.Set(Stat.Reputation, 20, "test"); Night();
             var line = g.Report.good.Where(x => x.StartsWith("The car brought in")).ToArray();
             Assert.LessOrEqual(line.Length, 1);
-            if (g.Report.FromGuests > 0) { Assert.AreEqual(1, line.Length, string.Join("|", g.Report.good)); Assert.Less(raffle.Tonight.Value, g.Report.FromGuests); StringAssert.EndsWith(Lang.Money(raffle.Tonight.Value) + ".", line[0]); }
+            Assert.Greater(g.Report.FromGuests, 0); { Assert.AreEqual(1, line.Length, string.Join("|", g.Report.good)); Assert.Less(raffle.Tonight.Value, g.Report.FromGuests); StringAssert.EndsWith(Lang.Money(raffle.Tonight.Value) + ".", line[0]); }
             NextDay(); Hall.items.Remove(Shown); Night(); Assert.IsFalse(g.Report.good.Exists(x => x.Contains("The car")), "araba salonda değilse satır yok");
         }
 

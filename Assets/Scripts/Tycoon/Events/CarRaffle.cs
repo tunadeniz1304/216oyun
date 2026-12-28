@@ -21,9 +21,9 @@ namespace Casino.Tycoon
         }
         public static readonly Row[] All =
         {
-            new() { car = RaffleCar.City, key = "city", price = 3000, chance = 1, good = 1.1f, poor = 1.1f },
-            new() { car = RaffleCar.Classic, key = "classic", price = 9000, chance = .6f, good = 1.3f, poor = 1.1f },
-            new() { car = RaffleCar.Sport, key = "sport", price = 20000, chance = .35f, good = 1.6f, poor = 1.1f },
+            new() { car = RaffleCar.City, key = "city", price = 5000, chance = 1, good = 1.1f, poor = 1.1f },
+            new() { car = RaffleCar.Classic, key = "classic", price = 8000, chance = .6f, good = 1.3f, poor = 1.05f },
+            new() { car = RaffleCar.Sport, key = "sport", price = 12000, chance = .5f, good = 1.6f, poor = 1.05f },
         };
         public static Row Of(RaffleCar car) => Array.Find(All, r => r.car == car);
         public static Row Of(string key) => Array.Find(All, r => r.key == key);
@@ -91,8 +91,10 @@ namespace Casino.Tycoon
 
         public override void Mods(ModSheet m)
         {
-            if (!off && OnShow) m.Times(Mod.Demand, Data.hit ? Row.good : Row.poor, Why);
+            if (Crowd > 1) m.Times(Mod.Demand, Crowd, Why);
         }
+        /// Çekilişin müşteri çarpanı, araba salonda değilse 1. Ayakta bakana yer gerekmediği için salonun tavanı da bu kadar yükselir (NightShift.Plan).
+        internal float Crowd => off || !OnShow ? 1 : Data.hit ? Row.good : Row.poor;
 
         // ---------- stand ----------
         static ItemData NewStand(LayoutData l, RaffleCar car)
