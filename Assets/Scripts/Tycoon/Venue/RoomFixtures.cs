@@ -126,6 +126,28 @@ namespace Casino
         public static Rect OfficeCabinet(RoomZone z) { var r = HallPlan.Of(z); return new Rect(r.xMin + .03f, r.yMin + 2.3f, .45f, .9f); }
         public static Rect OfficeSafe(RoomZone z) { var r = HallPlan.Of(z); return new Rect(r.xMax - .53f, r.yMin + 2.35f, .5f, .5f); }
 
+        // ---------- salona bakan yüz (#990, #1002) ----------
+        /// Alçak duvarın kapının iki yanında kalan parçaları. r ve door, oda ön kenardaymış gibi (HallPlan.Plain).
+        public static ((float a, float b) left, (float a, float b) right) Sides(Rect r, float door)
+        {
+            const float jamb = HallPlan.Doorway / 2 + .1f;
+            return ((r.xMin, door - jamb), (door + jamb, r.xMax));
+        }
+        /// Barın servis penceresinin durduğu parça: kapının geniş yanı.
+        public static (float a, float b) WindowSide(Rect r, float door) { var (left, right) = Sides(r, door); return right.b - right.a > left.b - left.a ? right : left; }
+        public static float WindowWidth((float a, float b) side) => Mathf.Min(side.b - side.a - .1f, 2.4f);
+        /// Odanın ön duvarının ortasından ahead kadar salona doğru, duvar boyunca x'te bir nokta; dünyada.
+        public static Vector2 FrontAt(RoomZone z, float x, float ahead) => HallPlan.Out(z.edge, new Vector2(x, HallPlan.Of(HallPlan.Plain(z)).yMax + HallPlan.Wall / 2 + ahead));
+        /// Servis penceresinin ortasından duvar boyunca side metre yanda bir nokta.
+        public static Vector2 AtWindow(RoomZone bar, float side, float ahead) { var p = HallPlan.Plain(bar); var (a, b) = WindowSide(HallPlan.Of(p), p.door); return FrontAt(bar, (a + b) / 2 + side, ahead); }
+        /// p, pencerenin ortasından duvar boyunca kaç metre yanda? Bardaklar pencerenin içinde kalsın diye kısılır.
+        public static float Along(RoomZone bar, Vector2 p)
+        {
+            var plain = HallPlan.Plain(bar); float most = Mathf.Max(0, WindowWidth(WindowSide(HallPlan.Of(plain), plain.door)) / 2 - .3f);
+            Vector2 c = AtWindow(bar, 0, 0), way = AtWindow(bar, 1, 0) - c;
+            return Mathf.Clamp(Vector2.Dot(p - c, way), -most, most);
+        }
+
         static Rect Around(Vector2 c, float size) => new(c.x - size / 2, c.y - size / 2, size, size);
 
         /// Kasa odasının kiralık kasaları, sağ duvarda.
