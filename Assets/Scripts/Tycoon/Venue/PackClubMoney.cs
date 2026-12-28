@@ -10,7 +10,7 @@ namespace Casino.Tycoon
         public const int PhotoBase = 20, CigaretteIncome = 10, PopcornIncome = 8, KaraokeIncome = 26;
         public const float PhotoReputation = .2f, PhotoReputationMost = .4f;
         /// Parası biten müşterinin bu kadarı para çekip oyuna döner, bir kez.
-        public const float WithdrawChance = .15f, WithdrawShare = .5f, WithdrawTrust = .5f;
+        public const float WithdrawChance = .15f, WithdrawShare = .5f, WithdrawTrust = .1f;
         public const int WithdrawMin = 20, WithdrawMost = 400;
         /// Her patlamış mısır arabası çöp ihtimalini biraz artırır.
         public const float LitterEach = .15f, LitterMost = .3f;

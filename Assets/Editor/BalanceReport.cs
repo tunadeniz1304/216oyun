@@ -172,6 +172,12 @@ namespace Casino.EditorTools
                 double middle = got.Count * 2 > n ? got.OrderBy(x => x).ElementAt(n / 2) : double.NaN;
                 Row($"{v}. mekâna geçen", got.Count == 0 ? "%0" : $"{Share(got.Count, n)}, ortanca gece {N(middle)} (geçenlerde %10-%90: {N(Pick(got, .1))}-{N(Pick(got, .9))})");
             }
+            // müşteri güvenini ne değiştirdi (#1010)
+            for (int v = 1; v <= 3; v++)
+            {
+                int nights = all.Sum(r => r.at[v]); string venue = v + "/";
+                if (nights > 0) Row($"{v}. mekânda güveni değiştiren, 10 gecede", string.Join(", ", all.SelectMany(r => r.faith.Keys).Distinct().Where(k => k.StartsWith(venue)).Select(k => (k, by: all.Sum(r => r.faith.GetValueOrDefault(k)) * 10 / nights)).OrderByDescending(x => Math.Abs(x.by)).Take(8).Select(x => $"{x.k[2..]} {x.by.ToString("+0.0;-0.0", us)}")));
+            }
             // kumarhaneyi ne bekletti (#746)
             var club = all.Where(r => r.at[2] > 0).ToList();
             if (club.Count > 0)

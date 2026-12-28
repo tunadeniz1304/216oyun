@@ -80,6 +80,8 @@ namespace Casino.EditorTools
         public string lastWait = "";
         /// 2. mekânda itibarı sebep sebep değiştiren toplam.
         public Dictionary<string, float> fame = new();
+        /// Müşteri güvenini sebep sebep değiştiren toplam, "basamak/sebep" (#1010).
+        public Dictionary<string, float> faith = new();
         /// Gemi gecelerinin ve olağan salon gecelerinin kârı, basamak başına (#844).
         /// Araba çekilişi (#987): hangi araba, tuttu mu, kaç gece salonda durdu, rapora göre ne getirdi.
         public (RaffleCar car, bool hit) car; public int carNights, carTook;
@@ -159,7 +161,7 @@ namespace Casino.EditorTools
                 g.NewGame(seed, level);
                 (staff, events, costs, map) = (g.Find<Staff>(), g.Find<Tycoon.Events>(), g.Find<Costs>(), g.Find<CityMap>());
                 result.seed = seed;
-                g.Changed += (stat, by, why) => { if (stat == Stat.Reputation && g.Venue?.tier == 2) result.fame[why ?? "-"] = result.fame.GetValueOrDefault(why ?? "-") + by; };
+                g.Changed += (stat, by, why) => { if (stat == Stat.Reputation && g.Venue?.tier == 2) result.fame[why ?? "-"] = result.fame.GetValueOrDefault(why ?? "-") + by; if (stat == Stat.Trust && g.Venue != null && $"{Tier}/{why ?? "-"}" is var key) result.faith[key] = result.faith.GetValueOrDefault(key) + by; };
                 if (!map.Buy(VenueDefs.Of(1))) throw new InvalidOperationException("ilk mekân alınamadı");
                 result.entered[1] = 1;
                 begin?.Invoke(g);
