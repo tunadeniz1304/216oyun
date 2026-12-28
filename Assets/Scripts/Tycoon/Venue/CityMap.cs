@@ -414,6 +414,7 @@ namespace Casino.Tycoon
             {
                 Row("Rent", RentText(v));
                 Row("Rooms", v.RoomsText);
+                OnlyHere(v);
                 card.Add(Hud.Btn(Ico.Door, "Go inside", G.CloseMap, null, "on map-go"));
                 return;
             }
@@ -425,8 +426,9 @@ namespace Casino.Tycoon
 
             card.Add(Hud.Text(v.tier < Tier ? "Opened here" : "Opens", "map-group"));
             var chips = TycoonHud.Box("map-chips", card);
-            foreach (var g in v.games) chips.Add(Hud.Text(HouseEdge.Of(g).name, "map-chip"));
+            foreach (var g in v.games) if (System.Array.IndexOf(v.only, g) < 0) chips.Add(Hud.Text(HouseEdge.Of(g).name, "map-chip"));
             foreach (var x in v.extras) chips.Add(Hud.Text(x, "map-chip"));
+            OnlyHere(v);
 
             var check = CanBuy(v);
             if (check.owned) return;
@@ -443,6 +445,15 @@ namespace Casino.Tycoon
 
             card.Add(Hud.Text("What you need", "map-group"));
             foreach (var t in check.terms) Term(v, t);
+        }
+
+        /// Başka mekânda satılmayan oyunlar (#1009).
+        void OnlyHere(VenueDef v)
+        {
+            if (v.only.Length == 0) return;
+            card.Add(Hud.Text("Only here", "map-group"));
+            var chips = TycoonHud.Box("map-chips", card);
+            foreach (var g in v.only) if (HouseEdge.Of(g) is { } game) chips.Add(Hud.Text(game.name, "map-chip"));
         }
 
         /// Mekânın kendi gecelik kirası; odalarınki üstüne biner.
