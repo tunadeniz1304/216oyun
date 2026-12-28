@@ -63,6 +63,8 @@ CHOSEN = {
     # car.py: bir haftalık araba çekilişi (#987)
     "carstand": {}, "carcity": {}, "carclassic": {}, "carsport": {},
     # m3.py: kulübün küçük gelir makineleri (#981)
+    # m3.py: kulübün ışıkları ve sisi (#996); disko topu yukarıda
+    "lasers": {}, "smokemachine": {}, "bubblelamp": {}, "lavalamp": {}, "neonpalm": {}, "neonarrow": {},
     "atm": {}, "photobooth": {}, "cigmachine": {}, "karaoke": {}, "popcorn": {},
     # güvenlik odasının kamera masası (#993)
     "monitordesk": {},

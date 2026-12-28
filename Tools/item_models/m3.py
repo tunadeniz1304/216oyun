@@ -24,10 +24,12 @@ def lasers():
     for s in(-1,1): TU([(s*.75,0,0),(s*.75,0,1.58)],.026,'steel'); [TU([(s*.75,0,.35),(s*.75+q[0]*.28,q[1]*.28,0)],.014,'steel') for q in((s,0),(-s*.2,1),(-s*.2,-1))]
     for x,c in((-.45,'#3dff8a'),(0,'#ff4fb4'),(.45,'#36d8ff')):
         with at(x,-.02,1.3,0,25): B(0,0,-.12,.17,.2,.15,'plastic:black',.015); C(0,-.105,-.045,.05,.03,'glow:'+c+'@7','y'); [B(0,.04+k*.03,.03,.15,.008,.02,'steel',.002) for k in range(3)]
-        for k in(-1,0,1): TU([(x,-.12,1.22),(x+k*.34,-1.0,.05)],.0055,'glow:'+c+'@5')
+        if not GAME: # oyunda ışını kendi çizer (#996)
+            for k in(-1,0,1): TU([(x,-.12,1.22),(x+k*.34,-1.0,.05)],.0055,'glow:'+c+'@5')
 @item(2)
 def smokemachine():
     B(0,0,.05,.62,.36,.3,'plastic:char',.03); [B(s*.27,0,.0,.06,.32,.06,'plastic:black',.012) for s in(-1,1)]; TU([(-.24,.0,.35),(-.24,.0,.46),(.24,.0,.46),(.24,.0,.35)],.014,'chrome'); C(0,-.2,.2,.075,.08,'chrome','y',.055); C(0,-.245,.2,.045,.01,'plastic:black','y'); [B(-.16+k*.04,.0,.35,.02,.22,.008,'plastic:black',.002) for k in range(9)]; [C(.2,-.185,.12+k*.07,.014,.02,'glow:'+('red','#35d07a')[k]+'@3','y') for k in(0,1)]
+    if GAME: return # sis oyunda hareketlidir (#996)
     R=random.Random(3)
     for i in range(34): t=i/34; S(-.02+R.uniform(-.28,.28)*t,-.32-t*.75,.17+R.uniform(-.12,.05)*t,.045+.12*t*R.uniform(.7,1.1),'plastic:#ece6f4',(1.15,1.1,.75),20)
 def spk(x,y,z,w,h,rs):
@@ -41,7 +43,7 @@ def speakers():
 @item(2,pitch=12)
 def lavalamp():
     for x,c,l in((-.17,'#ff7a2a','#ffd6a8'),(.17,'#ff4fa6','#8a6bff')):
-        with at(x,0): LA(spl([(.001,0),(.105,0),(.11,.02),(.06,.13),(.055,.16),(.075,.2)]),'chrome'); LA(spl([(.074,.2),(.088,.28),(.07,.45),(.045,.6)]),f'glow:{l}@.8'); LA(spl([(.047,.6),(.04,.68),(.03,.72),(.001,.725)]),'chrome'); [S(q*.03,-.062+abs(h-.4)*.05,h,r,f'glow:{c}@1.6',(1,.8,1.25)) for q,h,r in((-.6,.27,.04),(.5,.36,.028),(-.2,.45,.034),(.3,.54,.02))]
+        with at(x,0): LA(spl([(.001,0),(.105,0),(.11,.02),(.06,.13),(.055,.16),(.075,.2)]),'chrome'); LA(spl([(.074,.2),(.088,.28),(.07,.45),(.045,.6)]),f'glow:{l}@.8'); LA(spl([(.047,.6),(.04,.68),(.03,.72),(.001,.725)]),'chrome'); GAME or [S(q*.03,-.062+abs(h-.4)*.05,h,r,f'glow:{c}@1.6',(1,.8,1.25)) for q,h,r in((-.6,.27,.04),(.5,.36,.028),(-.2,.45,.034),(.3,.54,.02))] # lav oyunda hareketlidir (#996)
 @item(2,pitch=10)
 def vinylwall():
     EXT(rrect(1.6,1.2,.03),.05,'wood:walnut',.008,'y').location.y=.05
@@ -252,7 +254,7 @@ def airhockey():
 @item(2,pitch=10)
 def bubblelamp():
     for x,c in((-.32,'#29d3e6'),(0,'#ff4fa6'),(.32,'#ffc93c')):
-        C(x,0,0,.13,.14,'gloss:black'); C(x,0,1.6,.13,.09,'gloss:black'); C(x,0,.14,.1,1.46,f'glow:{c}@.75'); T(x,0,.15,.105,.012,'chrome'); T(x,0,1.59,.105,.012,'chrome'); R=random.Random(int(x*100)+50); [S(x+R.uniform(-.075,.075),-.085+R.uniform(0,.02),R.uniform(.2,1.55),R.uniform(.01,.024),'glow:#ffffff@1.6',seg=12) for _ in range(30)]
+        C(x,0,0,.13,.14,'gloss:black'); C(x,0,1.6,.13,.09,'gloss:black'); C(x,0,.14,.1,1.46,f'glow:{c}@.75'); T(x,0,.15,.105,.012,'chrome'); T(x,0,1.59,.105,.012,'chrome'); R=random.Random(int(x*100)+50); GAME or [S(x+R.uniform(-.075,.075),-.085+R.uniform(0,.02),R.uniform(.2,1.55),R.uniform(.01,.024),'glow:#ffffff@1.6',seg=12) for _ in range(30)]
 @item(2,yaw=32,pitch=16)
 def glassblocks():
     R=random.Random(4)

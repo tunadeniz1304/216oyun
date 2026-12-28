@@ -105,7 +105,7 @@ namespace Casino
                 if (z.Is(RoomKind.Vip)) At(z.x, 2, z.z - .6f, Pal.GlowWarm, 5.5f, 5);
                 if (z.Is(RoomKind.Vault)) At(z.x - .2f, 1.9f, z.z, Pal.GlowWhite, 3.8f, 2.6f);
                 if (z.Is(RoomKind.SecretEntrance)) At(z.x, 1.5f, z.z - .9f, Pal.GlowWarm, 3.2f, 3);
-                if (z.Is(RoomKind.Office)) At(z.x - .2f, 1.6f, z.z - .8f, Pal.GlowWarm, 3.4f, 3);
+                if (z.Is(RoomKind.Office)) { At(z.x - .2f, 1.6f, z.z - .8f, Pal.GlowWarm, 3.4f, 3); glow.office = glow.lights.Count; }
                 if (z.Is(RoomKind.Security)) At(z.x, 1.6f, z.z - .4f, Pal.GlowBlue, 3.4f, 2.6f);
             }
         }
@@ -175,6 +175,10 @@ namespace Casino
     public class ClubGlow : MonoBehaviour
     {
         internal readonly List<(Light light, float power)> lights = new();
+        /// Müdür odasının ışığının sırası (1'den), yoksa 0. Gergin gecede güçlenir (#924).
+        internal int office;
+        const float OfficeAlert = 6;
+        float bright;
         static Material tube;
         static float flicker;
         const float FlickerTime = 1.7f;
@@ -194,6 +198,8 @@ namespace Casino
                 flicker -= Time.unscaledDeltaTime;
                 on *= Repeat(flicker * 7.3f, 1) + Repeat(flicker * 3.1f, 1) > .55f + flicker / FlickerTime * .6f ? 1 : .12f;
             }
+            float want = office > 0 && Game.I is { } g && StaffAlert.Tense(g) ? 1 : 0;
+            if (bright != want) { bright = MoveTowards(bright, want, Time.unscaledDeltaTime * .8f); lights[office - 1].light.intensity = OfficePower * on; }
             if (Approximately(on, shown)) return;
             shown = on;
             Tube.SetColor("_BaseColor", Color.Lerp(Off, Bright, on));
@@ -202,6 +208,8 @@ namespace Casino
                 light.intensity = power * on;
                 light.enabled = on > .01f;
             }
+            if (office > 0) lights[office - 1].light.intensity = OfficePower * on;
         }
+        float OfficePower => lights[office - 1].power * Lerp(1, OfficeAlert, bright);
     }
 }
