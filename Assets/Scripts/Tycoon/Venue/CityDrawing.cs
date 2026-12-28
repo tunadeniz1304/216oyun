@@ -58,7 +58,7 @@ namespace Casino.Tycoon
         {
             p.strokeColor = c;
             p.lineWidth = width;
-            p.lineCap = LineCap.Round;
+            p.lineCap = width < 2 ? LineCap.Butt : LineCap.Round; // ince çizginin ucu görünmez, yuvarlağı boşuna nokta yakar
             p.lineJoin = LineJoin.Round;
             p.BeginPath();
             p.MoveTo(a[0]);
@@ -191,12 +191,12 @@ namespace Casino.Tycoon
             // burun: solda liman, sağda sahil, ortada park
             for (int i = 0; i < 3; i++)
                 for (int j = 0; j < 3; j++)
-                    Add(-Shore - i * Step - Block, -Shore - j * Step - Block, Block, Block, i > j ? Kind.Harbor : i < j ? Kind.Coast : Kind.Park, i > j ? Look(i, j) : Look(j, i));
+                    Add(-Shore - i * Step - Block, -Shore - j * Step - Block, Block, Block, i > j ? Kind.Harbor : i < j ? Kind.Coast : Kind.Park, i > j ? Look(i + 4, j) : Look(j, i));
             // liman sola, sahil sağa uzanır
             for (int i = 0; i < 6; i++)
                 for (int j = 0; j < 3; j++)
                 {
-                    Add(Inner - i * Step - Block, -Shore - j * Step - Block, Block, Block, i < 5 ? Kind.Harbor : Kind.Outskirt, Look(i + 3, j));
+                    Add(Inner - i * Step - Block, -Shore - j * Step - Block, Block, Block, i < 5 ? Kind.Harbor : Kind.Outskirt, Look(i + 7, j));
                     Add(-Shore - j * Step - Block, Inner - i * Step - Block, Block, Block, Kind.Coast, Look(i + 3, j));
                 }
             // çarşı: daha sık sokak, daha küçük blok
@@ -444,8 +444,9 @@ namespace Casino.Tycoon
 
         static void Paved(Plot b) => Put(b.u0 - 2, b.v0 - 2, p =>
         {
-            Flat(p, Hex(0xB7C1CA), b.u0, b.v0, b.u1, b.v1);
-            for (float s = .55f; s < 3; s += .55f) Line(p, Hex(0xA3AFBA), 1.2f, At(b.u0 + s, b.v0), At(b.u0 + s, b.v1));
+            float k = Far(b.u0, b.v0);
+            Flat(p, Mix(Hex(0xB7C1CA), Haze, k), b.u0, b.v0, b.u1, b.v1);
+            for (float s = .55f; s < 3; s += .55f) Line(p, Mix(Hex(0xA3AFBA), Haze, k), 1.2f, At(b.u0 + s, b.v0), At(b.u0 + s, b.v1));
         });
 
         /// Kapalı çarşı: basık taş yapı, üstünde altı kubbe, önünde kemerli kapı.
@@ -682,11 +683,12 @@ namespace Casino.Tycoon
 
         static void Stall(float u, float v)
         {
-            Color a = Hex(0xE6ECF0), c = Pick(Cloths);
+            float k = Far(u, v);
+            Color a = Mix(Hex(0xE6ECF0), Haze, k), c = Mix(Pick(Cloths), Haze, k); var wood = Fade(T(0xB9A58F, 0x93806D, 0x7A6A5B), u, v);
             Put(u + .35f, v + .3f, p =>
             {
                 Flat(p, Shade, u + .1f, v - .1f, u + .85f, v + .5f);
-                Box(p, T(0xB9A58F, 0x93806D, 0x7A6A5B), u + .08f, v + .3f, u + .64f, v + .55f, 0, .2f);
+                Box(p, wood, u + .08f, v + .3f, u + .64f, v + .55f, 0, .2f);
                 for (int i = 0; i < 4; i++) Poly(p, i % 2 == 0 ? a : c, At(u + i * .18f, v, .55f), At(u + i * .18f + .18f, v, .55f), At(u + i * .18f + .18f, v + .6f, .36f), At(u + i * .18f, v + .6f, .36f));
             });
         }
@@ -837,7 +839,7 @@ namespace Casino.Tycoon
             }
             Ship(-13.4f, 1.2f, 5.6f, T(0x5C7386, 0x34475A, 0x2A3B4C));
             Ship(-32.2f, 1.1f, 6.6f, T(0x74706F, 0x5A4448, 0x4A383D));
-            Crane(-4.6f); Crane(-11.6f); Crane(-20.2f); Crane(-29.6f);
+            Crane(-4.6f); Crane(-20.2f); Crane(-29.6f);
             // iskelelere bağlı balıkçı tekneleri
             int n = 0;
             foreach (var (bu, bv) in new[] { (-5.45f, 1.2f), (-5.45f, 3.1f), (-7.3f, 2.9f), (-15.85f, 1.1f), (-15.85f, 3), (-22.95f, 1.6f), (-24.9f, 2.6f), (-35, 1.4f) }) Moored(bu, bv, Hulls[n++ % Hulls.Length], n % 3 != 0);
@@ -861,12 +863,12 @@ namespace Casino.Tycoon
             });
             // sahil: palmiyeli gezinti yolu, lambalar, şemsiyeler, iskele ve yelkenliler (sağ kıyı)
             for (float v = -4.2f; v > -46; v -= 1.7f) { Palm(-3.05f, v, .85f); LampPost(-2.62f, v - .85f); }
-            Pier(-21.6f);
+            Pier(-19);
             Sail(2.6f, -9.2f, 1); Sail(6.2f, -19.4f, .8f); Sail(4.4f, -27.5f, .75f); Sail(9.5f, -8.5f, .9f);
             for (int i = 0; i < 26; i++)
             {
                 float v = -4.5f - i * 1.5f + R(-.4f, .4f), u = Mathf.Max(-2.35f, Beach(v) - R(.9f, 1.7f)); Color c = i % 3 == 0 ? Hex(0x5C8FB0) : i % 3 == 1 ? Hex(0xF3F6F8) : Hex(0xC98A90);
-                if (Mathf.Abs(v + 21.2f) < .9f) continue; // iskelenin ayağı
+                if (Mathf.Abs(v + 18.6f) < .9f) continue; // iskelenin ayağı
                 Lounger(u - .1f, v + .28f);
                 Put(u, v, p => Parasol(p, c, At(u, v)));
             }
@@ -894,7 +896,7 @@ namespace Casino.Tycoon
         /// Denize uzanan tahta iskele, ucunda yuvarlak çay bahçesi.
         static void Pier(float v)
         {
-            const float end = 4.2f, wide = .8f;
+            const float end = 3, wide = .8f;
             Tint wood = T(0xB3A898, 0x85796C, 0x6F655B);
             Put(1.6f, v + .4f, p =>
             {
