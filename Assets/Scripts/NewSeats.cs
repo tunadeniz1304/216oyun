@@ -60,7 +60,7 @@ namespace Casino
             for (int x = -1; x <= 1; x += 2)
             {
                 k.Push(V(x * .165f, 0, .15f)); k.Lathe(new[] { P(0, 0), P(.013f, 0), P(.02f, .24f), P(.013f, .27f), P(.024f, .3f), P(.024f, .36f) }, 7, wood); k.Pop();
-                k.Tube(new[] { V(x * .172f, 0, -.19f), V(x * .172f, .38f, -.168f), V(x * .168f, .6f, -.185f), V(x * .15f, .79f, -.22f) }, .018f, wood, 6);
+                k.Tube(new[] { V(x * .172f, .002f, -.19f), V(x * .172f, .38f, -.168f), V(x * .168f, .6f, -.185f), V(x * .15f, .79f, -.22f) }, .018f, wood, 6);
             }
             k.Box(V(0, .36f, 0), V(.39f, .05f, .37f), wood, .014f);
             k.Box(V(0, .4f, .008f), V(.37f, .07f, .345f), fabric, .03f);

@@ -241,6 +241,8 @@ def main():
             print(f"AGIR {name}: {len(tris)} üçgen, yazılmadı, elle sadeleştir")
             continue
         size = CHOSEN.get(name, {}).get("size", 1)
+        if -.01 < min(v[1] for v in verts) < 0:  # yuvarlatma tabanı bir iki milimetre yere sokabilir
+            verts = [(v[0], max(v[1], 0), *v[2:]) for v in verts]
         write(name, slots, [(v[0] * size, v[1] * size, v[2] * size, *v[3:]) for v in verts], tris)
 
 
