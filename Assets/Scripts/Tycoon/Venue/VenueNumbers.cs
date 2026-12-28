@@ -64,6 +64,7 @@ namespace Casino.Tycoon
             (RoomKind.SlotHall, Mod.Appeal, new[] { 3, 5, 10 }),
             (RoomKind.Vault, Mod.Security, new[] { 5, 5, 5 }),
             (RoomKind.SecretEntrance, Mod.Privacy, new[] { 8, 8, 8 }),
+            (RoomKind.LoadingDoor, Mod.Privacy, new[] { 3, 3, 3 }), // öneri (#1007)
             (RoomKind.Stage, Mod.Appeal, new[] { 10, 10, 10 }),
         };
         /// O mekânda bir odanın kattıkları.

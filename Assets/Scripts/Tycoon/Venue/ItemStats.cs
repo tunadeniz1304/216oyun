@@ -143,7 +143,7 @@ namespace Casino.Tycoon
         public static int Price(ItemData d) => Price(d, Game.I?.Venue?.tier ?? 1);
         public static int Price(ItemData d, int tier) => Of(d.type) is { } r ? Mathf.RoundToInt(r.price * (tier >= 3 ? r.casino : 1) * Units(d) / 5) * 5 : 0;
         /// O mekânda satılan, krupiyeli en ucuz oyunun fiyatı.
-        public static int CheapestTable(int tier) => HouseEdge.Games.Where(x => HouseEdge.NeedsDealer(x.key) && Of(x.key) is { venue: > 0 } r && r.venue <= tier).Min(x => Price(Catalog.Get(x.key).NewData(), tier));
+        public static int CheapestTable(int tier) => HouseEdge.Games.Where(x => HouseEdge.NeedsDealer(x.key) && Of(x.key) is { venue: > 0 } r && r.venue <= tier && !VenueDefs.LeftBehind(x.key, tier)).Min(x => Price(Catalog.Get(x.key).NewData(), tier));
         /// Kumarhanede fiyatı sonradan değişen eşya, eski kayıtta ilk fiyatıyla defterdedir (Economy.Worth). Satış değeri değişmesin diye defter yeni fiyata geçer.
         public static void Reprice(ItemData d)
         {

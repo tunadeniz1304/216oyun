@@ -24,7 +24,7 @@
 | 10 | Eski mekân | Müdürle çalışır, gelir getirir |
 | 11 | Rakipler | Baştan sona sıralama ve rekabet, 6 rakip olayı. Aynı müşterileri paylaşırız: biz güçlenince onlar küçülür |
 | 12 | Hedefler | 8 kilometre taşı (aşağıda) |
-| 13 | Odalar | 12 oda türü: 9 ilk liste, 27 Aralık'ta müdür odası eklendi ([269]). 28 Aralık'ta güvenlik odası (#993) ve deniz gören lokanta (#935) eklendi, ardından sayım odası (#1004) ve teras (#1006), slot salonu satıştan kalktı (#960). Altı yeni oda kararlaştırıldı (#948) |
+| 13 | Odalar | 14 oda türü: 9 ilk liste, 27 Aralık'ta müdür odası eklendi ([269]). 28 Aralık'ta güvenlik odası (#993) ve deniz gören lokanta (#935) eklendi, ardından sayım odası (#1004), yükleme kapısı (#1007) ve teras (#1006), slot salonu satıştan kalktı (#960). Altı yeni oda kararlaştırıldı (#948) |
 | 14 | Tadilat | Tam sistem |
 | 15 | İlk giriş sahnesi | Her mekânda birkaç saniye |
 | 16 | Yeni makineler | Roket, mayın, video poker, 27 Aralık'ta plinko duvarı eklendi ([261]). 28 Aralık'ta at yarışı makinesi eklendi (#932) |
@@ -574,6 +574,19 @@ Kart kararı Tuna'nındır, sayılar öneridir ve kira botla ölçüldü (docs/D
 - Tartışma ihtimali gecede %25'tir ve üç gecede en çok bir kez olur: ısı +1, itibar -1.
 - Süre bitince masa eskisi gibi çalışır. Kart en erken 10 gece sonra yeniden gelir.
 - F1: "Offer club table".
+
+## Her mekânın kendi oyunları (#1009)
+- 28 Aralık'ta gelen yeni oyunlar yalnız kendi mekânlarının dükkânında satılır, sonraki mekânda görünmez. Eski oyunların ve at yarışı makinesinin açılışı değişmedi.
+- Haritadaki mekân kartı bunları "Only here" başlığı altında yazar.
+- Kutuyla götürülen masa yeni mekânda da çalışır, ama kopyalanamaz.
+- Yeni oyun paketi listeye kendiliğinden girer. Sonraki mekânlarda da satılsın istenirse pakette `OnlyHere` kapatılır.
+
+## Yükleme kapısı (#1007)
+Bedel, kira ve puan öneridir.
+- 2. ve 3. mekânda: $1.200, kira $20 (3. mekânda $3.000 ve $60). Gizlilik +3. Yalnız boş kalan yere açılır, öteki odaları daraltmaz. Oda hakkı bir arttı.
+- Her sabah bir kamyonet binanın dışından geri geri yanaşır, hamal üç kasayı içeri taşır, kamyonet gider. Yalnız görüntüdür: mal, stok ya da görev getirmez.
+- Gün geçilirse kamyonet beklenmez, kasalar yerinde durur.
+- F1: "Add the loading door", "Call the van".
 
 ## Teras (#1006)
 Bedel, kira ve sayılar öneridir.

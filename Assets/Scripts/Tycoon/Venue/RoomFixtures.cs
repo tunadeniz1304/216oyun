@@ -79,6 +79,12 @@ namespace Casino
                 yield return (OfficeCabinet(z), true);
                 yield return (OfficeSafe(z), true);
             }
+            else if (z.Is(RoomKind.LoadingDoor))
+            {
+                yield return (Ramp(z), true);
+                yield return (Pallet(z), true);
+                yield return (HandTruck(z), true);
+            }
             else if (z.Is(RoomKind.CountRoom))
             {
                 yield return (CountDesk(z), true);
@@ -127,6 +133,12 @@ namespace Casino
         /// Sayım masası sol duvarda, kasaların geldiği bant sağ duvarda; arası ve kapının önü açık kalır.
         public static Rect CountDesk(RoomZone z) { var r = HallPlan.Of(z); return new Rect(r.xMin + .03f, r.yMin + .7f, .52f, 1.4f); }
         public static Rect CashBelt(RoomZone z) { var r = HallPlan.Of(z); return new Rect(r.xMax - .4f, r.yMin + .12f, .38f, 2.55f); }
+
+        // ---------- yükleme kapısı (#1007) ----------
+        /// Rampa dış duvardaki kapıdan iner; palet sol duvarda, el arabası sağdadır.
+        public static Rect Ramp(RoomZone z) { var r = HallPlan.Of(z); return new Rect(r.center.x - .5f, r.yMin, 1, Shapes.RampLong); }
+        public static Rect Pallet(RoomZone z) { var r = HallPlan.Of(z); return new Rect(r.xMin + .05f, r.yMin + 1.35f, .62f, .96f); }
+        public static Rect HandTruck(RoomZone z) { var r = HallPlan.Of(z); return new Rect(r.xMax - .4f, r.yMin + 1.5f, .36f, .56f); }
 
         // ---------- teras (#1006) ----------
         /// Seyir dürbünü, sokak tarafındaki sağ köşede.

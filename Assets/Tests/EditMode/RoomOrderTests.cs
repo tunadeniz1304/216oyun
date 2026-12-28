@@ -61,7 +61,7 @@ namespace Casino.Tests
         [TestCase(2)] [TestCase(3)] public void Every_room_fits_small_but_not_every_room_fits_large(int tier)
         {
             float w = VenueDefs.Of(tier).hall().room.w; var lots = RoomDefs.Lots(tier).Where(l => !RoomDefs.Extra(l.room)).ToArray();
-            Assert.LessOrEqual(RoomDefs.Lots(tier).Where(l => l.room is not (RoomKind.Security or RoomKind.CountRoom or RoomKind.Terrace)).Sum(l => l.small + HallPlan.Wall) - HallPlan.Wall, w + .01f, "küçük boylarla müdür odası da sığar");
+            Assert.LessOrEqual(RoomDefs.Lots(tier).Where(l => l.room is not (RoomKind.Security or RoomKind.CountRoom or RoomKind.LoadingDoor or RoomKind.Terrace)).Sum(l => l.small + HallPlan.Wall) - HallPlan.Wall, w + .01f, "küçük boylarla müdür odası da sığar");
             float Sum(System.Func<RoomLot, float> size) => lots.Sum(size) + (lots.Length - 1) * HallPlan.Wall;
             Assert.AreEqual(w, Sum(l => l.width), .01f, "tablo salonu doldurur");
             Assert.Less(Sum(l => l.small), w); Assert.Greater(Sum(l => l.large), w + .5f);

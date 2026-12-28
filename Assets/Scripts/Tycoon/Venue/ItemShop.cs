@@ -17,7 +17,11 @@ namespace Casino.Tycoon
         /// Ekip kararı (#733): avize ve sarkıt tavan lambası House Edge dükkânından kaldırıldı.
         public static bool Removed(string key) => key is "chandelier" or "pendant";
         public override float? PriceOf(ItemData d) => ItemStats.Of(d.type) != null ? ItemStats.Price(d) : null;
-        public override int? TierOf(ItemDef d) => Removed(d.key) ? 0 : ItemStats.Of(d.key)?.venue;
+        public override int? TierOf(ItemDef d) => Removed(d.key) || VenueDefs.LeftBehind(d.key, G.Venue?.tier ?? 1) ? 0 : ItemStats.Of(d.key)?.venue;
+
+        /// Önceki mekândan gelen, burada satılmayan oyun kopyalanamaz (#1009). Kopyalanabiliyorsa null.
+        public const string NotSoldHere = "Not sold in this venue";
+        public static string WhyNoCopy(ItemData d) => GameMode.HouseEdge && VenueDefs.LeftBehind(d.type, Game.I?.Venue?.tier ?? 1) ? NotSoldHere : null;
 
         // ---------- paket şartı: yıldız ya da gece (#959) ----------
         static Dictionary<string, ItemPack> packOf;

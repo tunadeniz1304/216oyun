@@ -21,23 +21,40 @@ namespace Casino.Tycoon
         public District district;
         public VenueGoal[] goals = Array.Empty<VenueGoal>();
         /// Bu mekânla açılan oyunlar (HouseEdge anahtarı) ve diğer yenilikler (yazı).
-        string[] initial = Array.Empty<string>(), unlocked;
+        string[] initial = Array.Empty<string>(), unlocked, own;
         int version = -1;
         public string[] games
         {
             get
             {
                 if (Catalog.OldMode) return initial;
-                if (version != ItemPacks.Version)
-                {
-                    var keys = new List<string>(initial);
-                    foreach (var item in ItemPacks.All) if (item is GamePack game && game.Venue == tier) keys.Add(game.Key);
-                    unlocked = keys.ToArray();
-                    version = ItemPacks.Version;
-                }
+                Refresh();
                 return unlocked;
             }
             set { initial = value; version = -1; }
+        }
+        /// games içinden yalnız bu mekânda satılanlar (GamePack.OnlyHere, #1009). Oyun paketi eklendikçe kendiliğinden dolar.
+        public string[] only
+        {
+            get
+            {
+                if (Catalog.OldMode) return Array.Empty<string>();
+                Refresh();
+                return own;
+            }
+        }
+        void Refresh()
+        {
+            if (version == ItemPacks.Version) return;
+            List<string> keys = new(initial), mine = new();
+            foreach (var item in ItemPacks.All)
+            {
+                if (item is not GamePack game || game.Venue != tier) continue;
+                keys.Add(game.Key);
+                if (game.OnlyHere) mine.Add(game.Key);
+            }
+            (unlocked, own) = (keys.ToArray(), mine.ToArray());
+            version = ItemPacks.Version;
         }
         public string[] extras = Array.Empty<string>();
         public CityDrawing.Place place;
@@ -67,19 +84,22 @@ namespace Casino.Tycoon
             },
             new()
             {
-                tier = 2, name = "Nightclub", title = "Club Boss", about = "An old warehouse behind a nightclub.", district = District.Market, price = 6000, rooms = 9, reputation = 45,
+                tier = 2, name = "Nightclub", title = "Club Boss", about = "An old warehouse behind a nightclub.", district = District.Market, price = 6000, rooms = 10, reputation = 45,
                 goals = new VenueGoal[] { new() { key = FirstRenovation, text = "Do your first renovation" }, new() { key = SecondTable, text = "Place a second game table" } },
                 games = new[] { "slot", "fortune", "roulette", "blackjack", "rocket", "mines", "plinko" }, extras = new[] { "VIP room" },
                 place = CityDrawing.Place.Nightclub, hall = ClubVenue.Hall, newFloor = ClubVenue.DanceFloor,
             },
             new()
             {
-                tier = 3, name = "Casino", title = "Casino Baron", about = "The basement of a seaside hotel.", district = District.Coast, price = 15000, rooms = 10, reputation = 70,
+                tier = 3, name = "Casino", title = "Casino Baron", about = "The basement of a seaside hotel.", district = District.Coast, price = 15000, rooms = 11, reputation = 70,
                 goals = new VenueGoal[] { new() { key = FiveQuietNights, text = "5 nights in a row without a raid" } },
                 games = new[] { "videopoker", "poker" }, extras = new[] { "Stage", "Whales" },
                 place = CityDrawing.Place.Casino, hall = CasinoVenue.Hall, newFloor = CasinoVenue.Carpet,
             },
         };
+
+        /// Kendi mekânına ait bu oyun artık satılmıyor mu? Eşyanın kendisi oynanmaya devam eder, yalnız yenisi alınmaz (#1009).
+        public static bool LeftBehind(string key, int tier) => GamePacks.Of(key) is { OnlyHere: true } game && game.Venue < tier;
 
         /// 1, 2, 3. Başka sayı için null.
         public static VenueDef Of(int tier) => Array.Find(All, v => v.tier == tier);
