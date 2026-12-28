@@ -147,6 +147,13 @@ namespace Casino.Tycoon
             Seat(d, after);
             return d;
         }
+        /// Masa elde taşınırken üstündeki yalnız görüntüsüyle gider; bırakınca Follow yazar, vazgeçince World.Repose geri koyar.
+        public static void Ride(World w, ItemData before, ItemData held)
+        {
+            if (before == null || !Holds(before.type) || ShufflerOn(w.data, before) is not { } d || !w.items.TryGetValue(d.id, out var p)) return;
+            var at = Spot(held);
+            p.transform.SetPositionAndRotation(new Vector3(at.x, .662f * held.scale, at.y), Quaternion.Euler(0, held.rot, 0));
+        }
         /// Bu masada el ne kadar hızlı döner? 1: her zamanki gibi.
         public static float Speed(Game g, ItemData table) => Holds(table.type) && ShufflerOn(g.Venue.hall, table) is { } d && Works(g, d) ? StaffHelpNumbers.ShufflerSpeed : 1;
 
