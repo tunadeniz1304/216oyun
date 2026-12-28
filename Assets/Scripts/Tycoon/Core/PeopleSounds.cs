@@ -103,7 +103,7 @@ namespace Casino.Tycoon
             foreach (var (sound, w) in late) if (w.until >= now) asked[sound] = (w.at, near(w.at), true);
             var toilet = Rooms.Area(RoomKind.Toilet);
             bool calm = crowd.Count(Role.Guest) < QuietCrowd;
-            if (opened != DoorLeaves.Openings) { opened = DoorLeaves.Openings; Ask("hinge", new Vector3(crowd.DoorInside.x, 0, crowd.DoorInside.y), true); }
+            if (opened != DoorLeaves.Openings) { opened = DoorLeaves.Openings; Ask("hinge", new Vector3(HallPlan.DoorX(World.I.data) + .5f, 0, 0), true); }
             foreach (var a in crowd.all)
             {
                 if (!a) continue;
@@ -137,10 +137,10 @@ namespace Casino.Tycoon
                 if (dj && dj.TryGetComponent(out DanceMove d) && d.Tapped) Ask("vinyl", dj.transform.position, false);
         }
 
-        static bool AtTheDoor(Agent a) => (a.Pos - Crowd.I.DoorInside).sqrMagnitude < AtDoor * AtDoor;
+        static bool AtTheDoor(Agent a) => (a.Pos - new Vector2(HallPlan.DoorX(World.I.data) + .5f, 0)).sqrMagnitude < AtDoor * AtDoor;
 
         /// Kapı duvarının dışında: kaldırımda, kuyrukta ya da daha belirmemiş.
-        static bool Outside(Agent a) => a.Unborn || a.Pos.x < -World.I.data.room.w / 2;
+        static bool Outside(Agent a) => a.Unborn || a.Pos.x < HallPlan.DoorX(World.I.data);
 
         void Guest(Agent a, Seen s, Rect? toilet)
         {

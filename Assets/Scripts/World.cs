@@ -265,6 +265,8 @@ namespace Casino
             Obb Foot(PlacedItem p) => destinations != null && destinations.TryGetValue(p.data.id, out var at) ? at : p.Footprint;
             if (def.flat)
             {
+                foreach (var z in data.rooms)
+                    if (z.edge == HallPlan.AtLeft && o.c.x < -data.room.w / 2 && o.Overlaps(HallPlan.Way(data, z), .02f)) { why = "It blocks a doorway"; return false; }
                 // yere serilen ve tavana asılan eşya masalarla çakışmaz; House Edge'de kendi cinsinin üstüne de konmaz
                 if (GameMode.HouseEdge && Taken(d.type) is { } taken) foreach (var p in items.Values) if (p.data.id != d.id && Taken(p.data.type) == taken && o.Overlaps(Foot(p), .06f)) { why = taken == "ceilingfan" ? Overlap(p.def) : taken; return false; }
                 return true;
