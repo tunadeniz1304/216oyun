@@ -43,7 +43,7 @@ namespace Casino.Tycoon
                 var card = TycoonHud.Box("move-box-card", strip.contentContainer);
                 var pic = TycoonHud.Box("move-box-pic", card);
                 if (ThumbStudio.Pics.TryGetValue(same.Key, out var tex)) pic.style.backgroundImage = tex;
-                card.Add(Hud.Text(Catalog.Get(same.Key).name + (same.Count() > 1 ? $" ×{same.Count()}" : ""), "move-box-name"));
+                card.Add(Hud.Text(Lang.T(Catalog.Get(same.Key).name) + (same.Count() > 1 ? $" ×{same.Count()}" : ""), "move-box-name"));
             }
         }
 

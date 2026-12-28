@@ -51,7 +51,7 @@ namespace Casino.Tests
             Open(); var panel = new VisualElement();
             foreach (var s in g.Systems) s.MovePanel(VenueDefs.Of(2), panel);
             Assert.AreEqual(StorageView.Comes, panel.Q<Label>(className: "move-box-title").text);
-            CollectionAssert.AreEqual(new[] { "Blackjack table", Hud.Text(Catalog.Get("plant").name + " ×2").text }, panel.Query<Label>(className: "move-box-name").ToList().Select(l => l.text));
+            CollectionAssert.AreEqual(new[] { "Blackjack table", "Plant ×2" }, panel.Query<Label>(className: "move-box-name").ToList().Select(l => l.text));
             g.Venue.hall.box.Clear(); panel.Clear();
             foreach (var s in g.Systems) s.MovePanel(VenueDefs.Of(2), panel);
             Assert.AreEqual(0, panel.childCount, "kutu boşsa satır yok");
