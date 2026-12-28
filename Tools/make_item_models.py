@@ -66,6 +66,7 @@ CHOSEN = {
     # m3.py: kulübün ışıkları ve sisi (#996); disko topu yukarıda
     "lasers": {}, "smokemachine": {}, "bubblelamp": {}, "lavalamp": {}, "neonpalm": {}, "neonarrow": {},
     "atm": {}, "photobooth": {}, "cigmachine": {}, "karaoke": {}, "popcorn": {},
+    "ticketkiosk": {}, "changemachine": {}, "jackpottotem": {},
     # güvenlik odasının kamera masası (#993)
     "monitordesk": {},
     # kumarhanenin lobi süsleri (#982)

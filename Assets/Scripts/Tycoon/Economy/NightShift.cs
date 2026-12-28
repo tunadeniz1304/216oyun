@@ -28,6 +28,7 @@ namespace Casino.Tycoon
         {
             var p = new NightPlan { seed = G.Dice("night").Next(), tier = G.Venue.tier, trust = G.Get(Stat.Trust), comfort = G.Value(Mod.Comfort), drinkTimes = G.Value(Mod.DrinkIncome) }; int seats = 0, vip = 0;
             p.drinkInterval = Rooms.DrinkInterval;
+            p.machineCash = SlotFloor.Reach(G);
             p.edgeTimes = G.Value(Rivals.EdgeTimes); p.pull = new(); foreach (var t in NightNumbers.Types) p.pull[t.kind] = G.Value(Tycoon.Guests.PullOf(t.kind));
             foreach (var d in G.Venue.hall.items)
             {
@@ -69,6 +70,7 @@ namespace Casino.Tycoon
             look = 0; joyBefore = G.Get(Stat.Satisfaction); Sim = new NightSim(Plan()) { Till = () => G.Cash, BetMultiplier = G.Value(NightPoster.Bets) };
             Sim.OrderDrink = (g, pay) => !G.Skipping && StaffFloor.OrderDrink(g, pay, () => Sim.ServeDrink(g, pay));
             Sim.Played += (_, t, gain) => G.Add(Stat.Cash, gain, HouseEdge.Of(t.type).name); Sim.Drank += (_, pay) => G.Add(Stat.Cash, pay, "Drinks");
+            Sim.Rounded += (_, pay) => G.Add(Stat.Cash, pay, "Drinks");
         }
         public override void Tick(float dt)
         {
@@ -84,6 +86,7 @@ namespace Casino.Tycoon
         /// Gece içinde bozulan, kapatılan ya da götürülen masa ve süs var mı?
         void Look()
         {
+            Sim.Plan.machineCash = SlotFloor.Reach(G);
             foreach (var t in Sim.Plan.tables) { var d = G.Venue.hall.items.Find(x => x.id == t.id); t.open = d != null && G.OutOfUse(d) == null; }
             foreach (var s in Sim.Plan.decor) s.open = G.Venue.hall.items.Find(x => x.id == s.id) is { } d && Zones.Usable(G, d);
             foreach (var s in Sim.Plan.pastimes) s.open = G.Venue.hall.items.Find(x => x.id == s.id) is { } d && Pastimes.Works(G, d);
@@ -111,7 +114,18 @@ namespace Casino.Tycoon
             float shame = Tenth(NightNumbers.DistrustReputation[Math.Clamp(G.Venue.tier, 1, 3) - 1] * NightNumbers.Distrust(G.Get(Stat.Trust)));
             if (shame > 0) G.Add(Stat.Reputation, -shame, "Low customer trust");
             if (Tenth(Sim.Line.Shame) is var wait and > 0) G.Add(Stat.Reputation, -wait, PayLine.Why);
+            SplitToke(report);
             G.Count("guests", n); G.Count("big wins", Sim.BigWins);
+        }
+        /// Büyük kazananın bıraktığı bahşiş, o gece masasında el oynanan krupiyelere bölünür (#931). Kasaya girmez.
+        void SplitToke(NightReport report)
+        {
+            if (Sim.Toke <= 0 || G.Find<Staff>() is not { } staff) return;
+            var dealers = new List<Worker>();
+            foreach (var t in Sim.Plan.tables) if (t.hands > 0) dealers.AddRange(staff.DealersOf(t.id));
+            if (dealers.Count == 0 || Sim.Toke / dealers.Count is not (var each and > 0)) return;
+            foreach (var w in dealers) staff.AddLoyalty(w, 1);
+            report.good.Add($"Toke split: {Lang.Money(each)} each");
         }
         static float Tenth(float v) => Mathf.Round(v * 10) / 10;
 

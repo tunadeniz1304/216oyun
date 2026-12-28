@@ -33,13 +33,13 @@ namespace Casino.Tycoon
 
         public override void NightStart()
         {
-            bodies.Clear(); unseen.Clear(); pours.Clear(); Cheer.Clear(); Cheer.Started = Cheered;
+            bodies.Clear(); unseen.Clear(); pours.Clear(); Cheer.Clear(); Cheer.Started = Cheered; rounder = null;
             ClearTable(); cooldown.Clear(); toasts.Clear();
             derby = G.Find<CityNights>() is { DerbyTonight: true, HasTv: true } city ? city : null;
             nextMatch = 12;
             Cheer.NoticedTable = Gather;
             if (Sim == null) return;
-            Sim.Arrived += Arrived; Sim.Seated += Seated; Sim.Played += Played; Sim.Drank += Drank; Sim.NotPaid += NotPaid; Sim.Left += Left;
+            Sim.Arrived += Arrived; Sim.Seated += Seated; Sim.Played += Played; Sim.Drank += Drank; Sim.NotPaid += NotPaid; Sim.Left += Left; Sim.Rounded += Rounded;
         }
         public override void NightEnd(NightReport report) { bodies.Clear(); unseen.Clear(); pours.Clear(); Cheer.Clear(); ClearTable(); cooldown.Clear(); toasts.Clear(); }
 
@@ -108,7 +108,7 @@ namespace Casino.Tycoon
             else if (gain < 0) Cheer.Small(a, item, true, Random.value < .15f, G.Clock);
             else if (gain > 0 && (g.wallet < g.bet * 2 || g.hands % 2 == 0)) Cheer.Small(a, item, false, g.wallet < g.bet * 2, G.Clock);
         }
-        static void Cheered(Agent a) { Icon(a, Ico.Coin); Sfx.Play("win"); }
+        void Cheered(Agent a) { Icon(a, Ico.Coin); Sfx.Play("win"); if (rounder != null && BodyOf(rounder) == a) roundAt = Mathf.Min(roundAt, G.Clock + RoundAfter); }
         public override void Tick(float dt)
         {
             if (spectators.Count > 0) WatchTable(dt);
@@ -118,6 +118,7 @@ namespace Casino.Tycoon
             Cheer.Tick(G.Clock);
             NextPour();
             NextToast();
+            if (rounder != null && G.Clock >= roundAt) NextRound();
         }
         /// Küçük kazançlar birikip görünür: ekrandaki sayıların toplamı kasaya girenle aynı kalır.
         void Show(PlacedItem item, int gain, bool now = true) { int sum = unseen.GetValueOrDefault(item.data.id) + gain; if (!now || Mathf.Abs(sum) < 20) { unseen[item.data.id] = sum; return; } unseen[item.data.id] = 0; StoryUI.I.Gain(item, sum); }
@@ -340,6 +341,26 @@ namespace Casino.Tycoon
         }
 
         void Drank(Guest g, int pay) { if (Hidden) return; if (BodyOf(g) is { } a) { Icon(a, Ico.Glass); if (a.body.HasGlass || !Pour(g)) a.body.GiveGlass(PersonBody.GlassSeconds, a.body.HasGlass ? -1 : g.no % PersonBody.FullTray); } foreach (var p in W.items.Values) if (Bars.CanServe(p.data)) { Show(p, pay); return; } }
+        // ---------- kazananın turu (#931) ----------
+        public const string RoundLine = "Next round is on me";
+        /// Kazancın zilinden sonra bu kadar beklenir; turda bu kadar bardak kalkar.
+        const float RoundAfter = 1.1f; const int RoundRaised = 3;
+        Guest rounder; float roundAt;
+        /// Para el oynanınca geçer, sözü kazanç masada görününce söyler. Görünmezse en geç bu saatte.
+        void Rounded(Guest g, int pay) { if (!Hidden) (rounder, roundAt) = (g, G.Clock + HallCheer.Latest + HallCheer.Breath + RoundAfter); }
+        void NextRound()
+        {
+            var who = BodyOf(rounder); rounder = null;
+            if (!who) return;
+            Hud.I.Toast(RoundLine, true);
+            Sfx.Soft("hotelbell", IsoCamera.I ? IsoCamera.I.target : who.transform.position, .4f);
+            if (Rooms.Area(RoomKind.Bar) is { } bar) Glance.At(who, new Vector3(bar.center.x, 0, bar.center.y), 0, 1.6f);
+            var near = new List<Agent>();
+            foreach (var (g, a) in bodies) if (a && g.why == Leave.None && CanToast(a)) near.Add(a);
+            near.Sort((x, y) => (x.Pos2 - who.Pos2).sqrMagnitude.CompareTo((y.Pos2 - who.Pos2).sqrMagnitude)); // kendisi başta
+            for (int i = 0; i < near.Count && i < RoundRaised; i++) toasts.Add((near[i], G.Clock + .3f + i * .25f));
+        }
+
         // ---------- ikram (#919) ----------
         /// Kadehini kaldıracak olanlar ve ne zaman; hepsi aynı anda kalkmaz.
         readonly List<(Agent who, float at)> toasts = new();
@@ -386,7 +407,7 @@ namespace Casino.Tycoon
         void NotPaid(Guest g, int owed) { if (!Hidden && BodyOf(g) is { } a) { Icon(a, Ico.Bang); Sfx.Play("no"); } }
         void Left(Guest g)
         {
-            var a = BodyOf(g); bodies.Remove(g); if (!a) return; a.body.DropGlass(); if (g.why == Leave.Broke) Icon(a, Ico.Sad); else if (g.why is Leave.Angry or Leave.NotPaid) Icon(a, Ico.Fist); else if (g.why == Leave.NoSeat) Icon(a, Ico.Seat); if (g.why == Leave.Done && g.wallet > 0) a.KeepChips(); a.SendOut();
+            var a = BodyOf(g); bodies.Remove(g); if (!a) return; a.body.DropGlass(); if (g.why == Leave.Broke) Icon(a, Ico.Sad); else if (g.why is Leave.Angry or Leave.NotPaid) Icon(a, Ico.Fist); else if (g.why == Leave.NoSeat) Icon(a, Ico.Seat); if (g.why == Leave.Done && g.wallet > 0 && !g.paidAtMachine) a.KeepChips(); a.SendOut();
         }
         static void Icon(Agent a, Ico i) { if (StoryUI.I) StoryUI.I.Bubble(a.transform, 1.62f, i, 2.4f); }
 
@@ -402,6 +423,10 @@ namespace Casino.Tycoon
                     if (b && b.Using && IsPlay(b.seat)) { StartCrowd(b.seat.item, G.Clock); if (spectators.Count > 0) break; }
             });
             m.Button("Raise the glasses", Round);
+            m.Row("Winner's round", () => Sim is not { } s ? "-" : s.RoundBy == null ? "Not yet" : $"Guest {s.RoundBy.no}, toke {Lang.Money(s.Toke)}", ("Buy one", () =>
+            {
+                foreach (var (g, b) in bodies) if (b && b.Using && IsPlay(b.seat) && Sim.BuyRound(g, NightNumbers.RoundLeast(G.Venue.tier))) { roundAt = G.Clock; break; }
+            }));
             m.Button("Order at the bar", () => { foreach (var g in bodies.Keys) if (g.why == Leave.None && Pour(g)) break; });
             m.Row("Big wins tonight", () => $"{Cheer.Wins}, hall looked {Cheer.Noticed}, last {Cheer.Tier}, record {Lang.Money(Data.record)}", ("Big win", () =>
         {
