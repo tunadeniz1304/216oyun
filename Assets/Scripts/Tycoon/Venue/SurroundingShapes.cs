@@ -38,6 +38,12 @@ namespace Casino.Tycoon
         /// 1. mekânın durağı (#925): araçların şeridi (lane) ve durduğu yer (z), kaldırımın kenarı, yolun iki ucu. Öteki mekânlarda null.
         public class BusStop { public float lane, curb, z, z0, z1; }
         public BusStop stop;
+        internal Plaza plaza;
+        internal class Plaza
+        {
+            public Vector3 kiosk, musician;
+            public (Vector3 at, float yaw)[] friends;
+        }
         /// Yayaların gidip geldiği çizgiler (x, z).
         public readonly List<(Vector2 a, Vector2 b)> walks = new();
         /// Ayrı ayrı salınan dalgalar, kıyıya vuran köpük ve gece denizdeki ışık.
@@ -400,6 +406,20 @@ namespace Casino.Tycoon
             foreach (float z in new[] { -11, -4.6f, 4.6f, 11 }) Lamp(k, s, V(curb + .35f, Pave, z), -1, Mathf.Abs(z) < 5);
             foreach (float z in new[] { -8.4f, 8.4f }) Lamp(k, s, V(other - .35f, Pave, z), 1, false);
             ParkingRow(s, other, curb);
+            // Yaya çizgisinin iç tarafı, kapıya gelenlerin bittiği yerden sonra.
+            ClubBay(g, s.left);
+            ClubCars(k, s.left);
+            s.plaza = new Site.Plaza
+            {
+                kiosk = V(s.left - .8f, Pave, s.front - 7.1f),
+                musician = V(s.left + 2, Pave, s.front - 9.2f),
+                friends = new[]
+                {
+                    (V(s.left + 1, Pave, s.front - 8.9f), 107f),
+                    (V(s.left + 2.7f, Pave, s.front - 10.3f), -34f),
+                    (V(s.left + 4.1f, Pave, s.front - 9.7f), -76f)
+                }
+            };
             // ön meydan: tezgâhlar, ağaçlar, banklar
             Pal[] cloth = { Pal.Red, Pal.Teal, Pal.Orange, Pal.FeltGreen, Pal.Purple };
             for (int i = 0; i < 5; i++) SurroundingModels.Stall(k, V(s.left + 2.6f + i * 4.3f, Pave, s.front - 6.4f - i % 2 * .5f), 0, cloth[i], i);
@@ -424,6 +444,45 @@ namespace Casino.Tycoon
             Lots(s, 5, 5, 4.4f, s.front, false);
             BladeSign(s, 1, SeamAt(r1, 90, NearestSeam(s1, s.back + 2 - s.Mid)), 90);
             BladeSign(s, 3, SeamAt(r3, 270, NearestSeam(s3, 3 - (s.front - 11))), 270);
+        }
+
+        /// Taksinin ve arabaların durduğu cep: koyu zemin, bölme çizgileri.
+        static void ClubBay(MeshKit g, float left)
+        {
+            float x = left - 1.55f, top = Pave + .012f;
+            Flat(g, x - .92f, x + .92f, -15.7f, -6.2f, top, Pal.Asphalt);
+            foreach (float z in new[] { -6.28f, -9.45f, -12.6f, -15.62f }) g.Box(V(x, top + .003f, z), V(1.76f, .01f, .08f), Pal.White, 0);
+            g.Box(V(x + .86f, top + .003f, -10.95f), V(.08f, .01f, 9.4f), Pal.White, 0);
+        }
+
+        internal static void ClubCars(MeshKit k, float left)
+        {
+            float x = left - 1.55f;
+            Parked(k, V(x, Pave, -7.8f), 0, CarKind.Taxi, Pal.Yellow);
+            StopSign(k, V(x - .69f, Pave, -9.26f));
+            Parked(k, V(x, Pave, -11.15f), 0, CarKind.Compact, Pal.Teal);
+            Parked(k, V(x, Pave, -14.1f), 0, CarKind.Coupe, Pal.RedDark);
+        }
+
+        internal static void Kiosk(MeshKit k)
+        {
+            SurroundingModels.Stall(k, Vector3.zero, 0, Pal.RedDark, 3);
+            k.S = Sub.Glow;
+            for (int i = 0; i < 7; i++) k.Ellipsoid(V((i - 3) * .35f, 1.62f, -.76f), Vector3.one * .055f, Pal.GlowWarm, 8, 6); // saçağın ucundaki ampuller
+            k.Box(V(0, .9f, -.5f), V(2.1f, .03f, .03f), Pal.GlowWarm, 0);
+            k.S = Sub.Palette;
+        }
+
+        internal static void Guitar(MeshKit k)
+        {
+            k.Ellipsoid(V(.06f, 0, 0), V(.105f, .115f, .047f), Pal.WoodLight, 12, 6);
+            k.Ellipsoid(V(-.055f, 0, 0), V(.085f, .09f, .045f), Pal.WoodLight, 12, 6);
+            k.Ellipsoid(V(-.018f, 0, .04f), V(.034f, .034f, .009f), Pal.WoodDark, 10, 4);
+            k.Box(V(-.24f, 0, .018f), V(.32f, .038f, .035f), Pal.WoodDark, .004f);
+            k.Box(V(-.43f, 0, .018f), V(.08f, .057f, .038f), Pal.WoodMid, .006f);
+            k.Box(V(.08f, 0, .047f), V(.018f, .072f, .012f), Pal.WoodDark, 0);
+            for (int i = -1; i <= 1; i++)
+                k.Rod(V(.08f, i * .009f, .053f), V(-.4f, i * .009f, .038f), .002f, Pal.Cream, 4);
         }
 
         /// Yan yana dükkânlar. at: sıranın başı; yaw 0 iken +x'e uzar ve yüzü -z'ye (binaya) bakar. Komşu bina birleşimlerini (yerel x) döndürür.
