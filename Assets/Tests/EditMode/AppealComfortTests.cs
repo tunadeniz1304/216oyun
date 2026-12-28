@@ -79,14 +79,15 @@ namespace Casino.Tests
             StringAssert.Contains($"−{PoliceNumbers.CalmNight}", EarlyClose.CalmText(1));
         }
 
-        [Test] public void A_full_value_is_marked_on_the_shop_card()
+        [Test] public void The_shop_shows_the_same_gain_at_the_limit()
         {
             Open(1);
-            var plant = Catalog.Get("sofa").NewData();
-            StringAssert.DoesNotContain("at limit", VenueStats.Effects(plant));
+            var sofa = Catalog.Get("sofa").NewData();
+            string gain = $"Comfort +{ItemStats.Value(sofa, Mod.Comfort)}";
+            Assert.AreEqual(gain, VenueStats.Effects(sofa));
             for (int i = 0; i < 12; i++) { var d = Catalog.Get("sofa").NewData(); d.id = g.Venue.hall.nextId++; g.Venue.hall.items.Add(d); }
             Assert.GreaterOrEqual(g.Value(Mod.Comfort), 32);
-            StringAssert.Contains("(at limit)", VenueStats.Effects(plant));
+            Assert.AreEqual(gain, VenueStats.Effects(sofa));
         }
     }
 }

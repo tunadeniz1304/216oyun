@@ -69,11 +69,13 @@ namespace Casino.Tests
             Assert.IsFalse(stats.Full(Comfort));
             for (int i = 1; i < most / 3; i++) Put("armchair");
             for (int i = 0; i < most % 3; i++) Put("stool");
-            Assert.AreEqual($"{most} / {most}", stats.Shown(Comfort));
+            Assert.AreEqual(most, stats.Total(Comfort));
+            Assert.AreEqual("Full", stats.Shown(Comfort));
             Assert.IsTrue(stats.Full(Comfort));
             Put("stool");
-            Assert.AreEqual($"{most + 1} / {most}", stats.Shown(Comfort));
-            foreach (var v in VenueStats.Five.Where(v => v.mod != Mod.Comfort && v.mod != Mod.Appeal)) StringAssert.DoesNotContain("/", stats.Shown(v), v.name);
+            Assert.AreEqual(most + 1, stats.Total(Comfort));
+            Assert.AreEqual("Full", stats.Shown(Comfort));
+            foreach (var v in VenueStats.Five.Where(v => v.mod != Mod.Comfort && v.mod != Mod.Appeal)) Assert.AreEqual(VenueStats.Number(stats.Total(v)), stats.Shown(v), v.name);
         }
 
         [Test] public void The_item_panel_warns_before_you_pay_for_nothing()
