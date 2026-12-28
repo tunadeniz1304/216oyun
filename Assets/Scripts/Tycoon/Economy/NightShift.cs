@@ -34,7 +34,7 @@ namespace Casino.Tycoon
             {
                 if (Bars.Is(d.type) && G.OutOfUse(d) == null) { p.bar = true; p.stools += Catalog.Build(d).seats.FindAll(s => s.kind == SeatKind.Bar).Count; } if (HouseEdge.Of(d.type) == null) continue;
                 float setting = HouseEdge.Edge(d);
-                var t = new GameTable { id = d.id, type = d.type, setting = setting, edge = setting * p.edgeTimes, seats = Seats(d), skill = G.DealerSkill(d) ?? NightNumbers.DealerSkill, open = G.OutOfUse(d) == null, vip = VipRoom.Holds(d), near = Zones.Mood(G, d), stay = Zones.Stay(G, d), loud = GuestMind.Loud(G.Venue.hall, d) }; p.tables.Add(t); if (t.open) { if (t.vip) vip += t.seats; else seats += t.seats; }
+                var t = new GameTable { id = d.id, type = d.type, setting = setting, edge = setting * p.edgeTimes, seats = Seats(d), skill = G.DealerSkill(d) ?? NightNumbers.DealerSkill, open = G.OutOfUse(d) == null, vip = VipRoom.Holds(d), near = Zones.Mood(G, d), stay = Zones.Stay(G, d), loud = GuestMind.Loud(G.Venue.hall, d), sight = DoorView.Pull(G.Venue.hall, d) }; p.tables.Add(t); if (t.open) { if (t.vip) vip += t.seats; else seats += t.seats; }
             }
             foreach (var d in G.Venue.hall.items)
                 if (ItemStats.Enjoyed(d.type) != null && !Zones.Hidden(d)) p.decor.Add(new PlacedDecor { id = d.id, type = d.type, open = Zones.Usable(G, d), vip = Rooms.At(HallPlan.Spot(G.Venue.hall, d)) == RoomKind.Vip });
@@ -132,6 +132,7 @@ namespace Casino.Tycoon
         public override void Dev(DevMenu m)
         {
             if (G.Venue == null) return; m.Row("Guests tonight", () => (G.Phase == Phase.Day ? Plan().guests : Sim?.Plan.guests ?? 0).ToString()); m.Row("Average mood", () => Sim == null ? "-" : Sim.Mood.ToString("0"));
+            m.Row("Seen from the door", () => { int Count(DoorView.Place p) => G.Venue.hall.items.FindAll(d => DoorView.Of(G.Venue.hall, d) == p).Count; return $"{DoorView.Anchor(G.Venue.hall)?.room ?? "no room"}: {Count(DoorView.Place.OnTheWay)} on the way, {Count(DoorView.Place.HiddenCorner)} hidden"; });
             m.Button("Night shift comes now", () => Sim?.Hurry(GuestType.NightShift));
             m.Button("Upset the hall", () => { if (Sim != null) foreach (var g in Sim.Inside) g.mood = Mathf.Max(0, g.mood - 30); });
         }

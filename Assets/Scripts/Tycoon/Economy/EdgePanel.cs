@@ -59,6 +59,7 @@ namespace Casino.Tycoon
                 for (int i = 0; i < game.rules.Length; i++) { int k = i; var o = TycoonHud.Box("opt edge-rule" + (i == on ? " on" : ""), box, true); o.Add(Hud.Text(game.rules[i].name, "edge-name")); o.Add(Hud.Text(Percent(game.rules[i].edge), "edge-name")); o.RegisterCallback<ClickEvent>(_ => { Sfx.Play("click"); Set(x => HouseEdge.SetRule(x, k)); }); }
             }
             int tier = G.Venue?.tier ?? 1; bool vip = VipRoom.Holds(d); var say = Hud.Text(Say(d, tier, vip), "edge-say"); float edge = HouseEdge.Edge(d); Explain(say, Percent(HouseEdge.Felt(d.type, edge)) != Percent(edge)); box.Add(say); if (WhoLikes(d.type, tier, vip) is { } who) box.Add(Hud.Text(who, "edge-say"));
+            if (d.id != 0 && G.Venue?.hall is { } hall && DoorView.Say(hall, d) is { } spot) box.Add(Hud.Text(spot, "edge-say")); // #934
             for (var e = box.parent; e != null; e = e.parent) if (e.ClassListContains("he-item")) { ItemCard.Compact(box); break; } // kartta yerinde yeniden çizildi (#830)
         }
 
@@ -129,6 +130,7 @@ namespace Casino.Tycoon
             button.Add(Hud.Text("Raise the rule tonight", "rig-name"));
             var detail = Hud.Text("", "rig-state");
             button.Add(detail);
+            if (G.Venue.hall.items.Find(d => d.id == t.id) is { } placed && DoorView.Say(G.Venue.hall, placed) is { } spot) card.Add(Hud.Text(spot, "edge-say"));
             History(card, t.id);
             void Refresh()
             {
@@ -166,6 +168,7 @@ namespace Casino.Tycoon
                 ("Guests who like this: ", "Likes: ", true), ("Close to this table: ", "Near: ", true), ("Running cost: ", "Costs ", true),
                 ("Guests cannot reach ", "Unreachable", false), ("No water: ", "No water", false), ("No power: ", "No power", false),
                 ("Comfort is at its limit", "Comfort at limit", false), ("Robbers who get away", "Less lost to robbers", false),
+                ("On the way", "On the way", false), ("Hidden corner", "Hidden corner", false),
                 ("VIP table: ", "Rich guests only", false), ("A whale sits here", "Whale seat", false),
                 ("Guests never come in here", "Guests never come here", false), ("Protects only what it sees", "Covers what it sees", false),
                 ("Guests at tables close to it", "Cheers nearby tables", false), ("No table is close enough", "No table in reach", false)
