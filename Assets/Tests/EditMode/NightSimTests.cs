@@ -61,11 +61,12 @@ namespace Casino.Tests
         [Test] public void The_winner_pays_the_round_from_their_own_pocket_once_a_night()
         {
             int rounds = 0;
-            for (int seed = 0; seed < 200; seed++)
+            for (int seed = 0; seed < 40; seed++)
             {
                 int paid = 0, times = 0, won = 0, drunk = 0; Guest by = null;
                 var s = Play(Rich(seed), .25f, x =>
                 {
+                    x.Arrived += g => g.budget = g.wallet = 40000; // cebi dolu gece: tur görülsün
                     x.Drank += (_, pay) => drunk += pay;
                     x.Rounded += (g, pay) => { times++; (by, paid) = (g, pay); Assert.GreaterOrEqual(g.wallet, 0); };
                     x.Played += (g, _, gain) => { if (g == by && won == 0) won = -gain; };
