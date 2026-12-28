@@ -289,7 +289,7 @@ namespace Casino.Tycoon
         public const float LowestShoulder = .63f;
         static bool Reaches(Agent a) => a.body && a.body.StandShoulder >= LowestShoulder;
 
-        static bool Free(GuestRef b) => b.agent && Reaches(b.agent) && b.agent.brain == b.mind && !b.agent.wantsOut && b.agent.waitAt == null && b.agent.StateName is "Use" or "Think";
+        static bool Free(GuestRef b) => b.agent && Reaches(b.agent) && b.agent.brain == b.mind && !b.agent.wantsOut && b.agent.waitAt == null && b.agent.StateName is "Use" or "Think" && !b.agent.Awaited;
 
         // ---------- ziyaret ve servis ----------
         bool StartVisit(Agent a, Action<Agent> next)

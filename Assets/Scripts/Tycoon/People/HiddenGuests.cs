@@ -30,6 +30,8 @@ namespace Casino.Tycoon
         public const float CatchSeconds = 15, CatchStay = 30, FightChance = .25f;
         /// Fedainin yakalayışına inen kameranın iki inişi arasında en az bu kadar gece boş geçer (#929). Öneri.
         public const int LookGap = 2;
+        /// Fedai bundan uzaktaki hileciyi tutamaz, o kendi çıkar (masadan yeni kalkmış olabilir), metre.
+        public const float Grab = 3;
     }
 
     /// İçeride gizlenen iki tip (#334): masadan çalan hileci ve kavgayı görünce ısıyı artıran sivil polis.
@@ -246,10 +248,13 @@ namespace Casino.Tycoon
         public bool MayLook => Settings.CloseUps && !G.Skipping && (Data.look == 0 || G.Night > Data.look + HiddenNumbers.LookGap)
             && G.Find<Whales>()?.Looked != true && G.Find<Events>()?.Lives.Any(l => l.what.Id == "1.2") != true;
 
+        /// Fedai şu an bu hileciye mi yürüyor?
+        internal bool Awaits(Agent a) => a && G.Find<Events>()?.Lives.Any(l => l.helper && l.agent == a && l.what is CheatEvent) == true;
+
         /// Fedai yakaladığını kapıya götürür; arada bir kamera da iner. seat: hilecinin kalktığı yer.
         public void TakeOut(Agent cheat, Agent guard, Seat seat)
         {
-            if (!cheat || !guard) return;
+            if (!cheat || !guard || (cheat.Pos2 - guard.Pos2).magnitude > HiddenNumbers.Grab) return;
             StaffFloor.Escort(guard, cheat);
             if (!guard.Escorting) return;
             DroppedChips.Drop(cheat.transform.position + cheat.transform.forward * .2f + cheat.transform.right * .35f);

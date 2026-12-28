@@ -202,18 +202,20 @@ namespace Casino
         /// Tuttuğu kişi ve onu tutan fedai (Agent.Escort).
         internal PersonBody holding, heldBy;
 
-        /// Bir eli omzunda, öteki kolunda: iki yanı da tutar, arada bir öne iter.
+        /// Sol elin tuttuğu yer: sağ omzun arkası. Sağ elinki: sağ üst kolun dışı. Avuç dışarıda kalır, içine girmez.
+        Vector3 GripShoulder => holding.shR.position + holding.transform.TransformVector(new Vector3(-.03f, .02f, -.07f));
+        Vector3 GripArm => Vector3.Lerp(holding.shR.position, holding.elR.position, .55f) + holding.transform.TransformVector(new Vector3(.045f, 0, -.03f));
+        /// Ellerin tuttukları yere en büyük uzaklığı (testler), metre.
+        internal float GripMiss => holding ? Max((elL.TransformPoint(Palm) - GripShoulder).magnitude, (elR.TransformPoint(Palm) - GripArm).magnitude) : 0;
+
+        /// Bir eli omzunda, öteki kolunda: arada bir öne iter.
         void HoldGuest(ref Pose o)
         {
             float shove = Bump(Repeat(t, 1.1f), 0, .16f, .24f, .5f);
-            o.torso = new Vector3(7 + 5 * shove, 0, 0);
-            o.head = new Vector3(4, 0, 0);
-            Vector3 shoulder = transform.InverseTransformPoint(holding.shR.position), elbow = transform.InverseTransformPoint(holding.elL.position);
-            // avuç omzun ve kolun arkasında kalır, içine girmez
-            shoulder += new Vector3(.02f, .035f, -.06f);
-            elbow += new Vector3(-.035f, .03f, -.05f);
-            Reach(ref o, true, shoulder, 1);
-            Reach(ref o, false, elbow, 1);
+            o.torso = new Vector3(12 + 4 * shove, 0, 0);
+            o.head = new Vector3(2, 0, 0);
+            Reach(ref o, false, transform.InverseTransformPoint(GripShoulder), 1);
+            Reach(ref o, true, transform.InverseTransformPoint(GripArm), 1);
             askL = askR = HandShape.Relaxed;
         }
 

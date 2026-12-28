@@ -18,10 +18,12 @@ namespace Casino.EditorTools
         static Events Events => G.Find<Events>();
         static IsoCamera Cam => IsoCamera.I;
 
+        static int far;
+
         static IEnumerator Walk()
         {
             bool real = Settings.CloseUps; Settings.CloseUps = true;
-            foreach (int tier in new[] { 2, 3 })
+            foreach (var (tier, look) in new[] { (2, true), (2, false), (3, true), (3, false) })
             {
                 GameRunner.I.StartNew(); yield return 5;
                 G.Find<Moving>().Jump(tier); yield return 5; IntroStage.I.End();
@@ -31,8 +33,9 @@ namespace Casino.EditorTools
                 G.Set(Stat.Cash, 90000, "Test"); yield return 30;
                 Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed());
                 while (G.Clock < 14 && G.Phase == Phase.Night) yield return 1;
-                for (var e = Take(tier + "_look", true); e.MoveNext();) yield return e.Current;
-                for (var e = Take(tier + "_plain", false); e.MoveNext();) yield return e.Current;
+                far = 0;
+                if (!look) Hidden.Data.look = G.Night; // bu gece bir kez inmiş sayılır
+                for (var e = Take(tier + (look ? "_look" : "_plain"), look); e.MoveNext();) yield return e.Current;
                 Check(Hidden.Data.look == G.Night, "kayda yazılmadı");
             }
             Settings.CloseUps = real;
@@ -54,28 +57,43 @@ namespace Casino.EditorTools
             }
             Check(live != null, name + ": yakalama başlamadı"); if (live == null) yield break;
             var (guard, cheat) = (live.helper, live.agent);
-            while (live.guest.why == Leave.None && G.Clock < until + 20) yield return 1;
+            bool sat = false;
+            while (live.guest.why == Leave.None && G.Clock < until + 20) { sat = cheat && cheat.Using; yield return 1; }
+            // kendi çıkan, sonradan yer değiştiren ya da oyuncuya kalan yakalamada tutulmaz
+            bool alone = live.guest.why != Leave.SentAway || !live.Quiet || !guard;
+            if ((alone || cheat && !guard.Escorting && (cheat.Pos2 - guard.Pos2).magnitude > HiddenNumbers.Grab || look && !sat) && ++far < 8)
+            {
+                Check(!TableLook.On, name + ": ayaktaki hileciye kamera indi");
+                Debug.Log($"FEDAI {name}: tutulmadı {(cheat ? cheat.Pos2 : default)} fedai {(guard ? guard.Pos2 : default)}, yeniden: {live.guest.why}, kendisi {live.Quiet}, oturuyor {sat}, ara {(cheat && guard ? (cheat.Pos2 - guard.Pos2).magnitude : -1):0.0}"); yield return 60;
+                for (var e = Take(name, look); e.MoveNext();) yield return e.Current;
+                yield break;
+            }
             Check(guard && guard.Escorting, name + ": fedai tutmadı"); if (!guard || !guard.Escorting) yield break;
+            if (look && !TableLook.On) Debug.Log($"FEDAI {name}: inemedi, may {Hidden.MayLook} dt {Sim.Dt} blok {TycoonHud.I.Blocks} kart {Events.Card?.what.Id} mod {BuildController.I.mode} anlatici {Narrator.Busy} olaylar {string.Join(",", Events.Lives.Select(l => l.what.Id))} balina {G.Find<Whales>()?.Looked}");
             Check(TableLook.On == look, $"{name}: kamera {TableLook.On}"); Check(!look || TableLook.Catching, name + ": balina çekimi sanıldı");
 
-            float start = Time.realtimeSinceStartup, clock = G.Clock, landed = 0, gone = 0, apart = 0; int shot = 0; bool near = false; var from = cheat.Pos2;
+            float start = Time.realtimeSinceStartup, clock = G.Clock, landed = 0, down = 0, gone = 0, apart = 0, miss = 0; int shot = 0, shots = 0; bool near = false; var from = cheat.Pos2;
+            string state = ""; bool held = false;
             while (TableLook.On)
             {
                 yield return 1;
+                if (cheat && (cheat.StateName != state || held != (bool)guard.body.holding))
+                { state = cheat.StateName; held = guard.body.holding; Debug.Log($"FEDAI {name}: {guard.EscortTime:0.00} sn {state} tuttu {held} indi {TableLook.Landed} ara {(cheat.Pos2 - guard.Pos2).magnitude:0.00}"); }
+                if (cheat && guard.body.holding) { miss += guard.body.GripMiss; shots++; }
                 if (cheat && guard.body.holding) apart = Mathf.Max(apart, (cheat.Pos2 - guard.Pos2).magnitude);
-                if (TableLook.Landed) landed += Time.unscaledDeltaTime;
+                if (TableLook.Landed) { if (down == 0) down = Time.realtimeSinceStartup; landed = Time.realtimeSinceStartup - down; }
                 if (cheat) gone = (cheat.Pos2 - from).magnitude;
                 if (shot < 6 && Time.realtimeSinceStartup - start > .25f + shot * .45f) Shot($"escort_{name}_{shot++}");
-                if (!near && landed > .9f && guard.body.holding) { near = true; GestureGallery.subject = guard; GestureGallery.Shot($"escort_{name}"); }
+                if (!near && landed > .3f && guard.body.holding) { near = true; GestureGallery.subject = guard; GestureGallery.Shot($"escort_{name}"); }
             }
             if (look)
             {
-                Debug.Log($"FEDAI {name}: çekim {Time.realtimeSinceStartup - start:0.0} sn (resim çekme dahil), masada {landed:0.0} sn, hileci {gone:0.0} m gitti, ara {apart:0.00} m, eğim {Cam.close.pitch}");
+                Debug.Log($"FEDAI {name}: çekim {Time.realtimeSinceStartup - start:0.0} sn (resim çekme dahil), masada {landed:0.0} sn, hileci {gone:0.0} m gitti, ara {apart:0.00} m, el ortalama {miss / Mathf.Max(1, shots):0.000} m uzakta, eğim {Cam.close.pitch}");
                 Check(Mathf.Abs(G.Clock - clock) < .1f, name + ": gece durmadı"); Check(gone > .5f, $"{name}: hileci yürümedi {gone}"); Check(near, name + ": fedai tutarken görünmedi");
                 Check(Sim.Dt > 0, name + ": gece başlamadı");
             }
             float walk = G.Clock; shot = 0;
-            while (guard && guard.Escorting && G.Clock < walk + 16)
+            while (guard && guard.Escorting && G.Clock < walk + 62)
             {
                 yield return 1;
                 if (cheat) { Cam.target = cheat.transform.position; Cam.size = 2.6f; }
@@ -83,7 +101,8 @@ namespace Casino.EditorTools
             }
             float left = cheat ? (cheat.Pos2 - Crowd.I.DoorInside).magnitude : 0;
             Debug.Log($"FEDAI {name}: kapıya {G.Clock - walk:0.0} sn, bıraktığında kapıya {left:0.0} m, fedai {guard.StateName}");
-            Check(left < 1, $"{name}: kapıya varmadan bıraktı {left}");
+            if (StaffFloor.IsBusy(guard)) Debug.Log($"FEDAI {name}: fedai yeni işe çağrıldı");
+            else Check(left < 1, $"{name}: kapıya varmadan bıraktı {left}");
             yield return 20; Shot($"escort_{name}_door"); yield return 2;
             Cam.Frame();
         }

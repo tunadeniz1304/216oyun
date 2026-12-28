@@ -7,11 +7,13 @@ namespace Casino
     public partial class Agent
     {
         /// Tutulanla arasındaki uzaklık, metre.
-        const float Arm = .42f;
+        const float Arm = .38f;
+        /// Tam arkasında değil, sağ çaprazında durur (derece): iki eli de yetişir, başları birbirine değmez.
+        const float SideTurn = 38, Inward = 17;
         /// Fedai yetişirken en çok bu hızla yürür, arkasına bu hızla döner (derece/sn). Tutulan, normal hızının bu kadarıyla yürür.
         const float Catch = 2.2f, Swing = 260, Dragged = .85f;
         /// Yetişemezse ya da yol bitmezse bu kadar saniyede bırakır; tutulan, fedaiyi en çok bu kadar bekler.
-        const float EscortMost = 14, WaitMost = 1.2f;
+        const float EscortMost = 60, WaitMost = 1.2f;
 
         Agent held, holder;
         float escort;
@@ -22,6 +24,10 @@ namespace Casino
         /// Bir fedai bunu kapıya mı götürüyor?
         public bool Held => holder;
         internal Agent Holder => holder;
+        /// Fedai yakalamak için ona yürüyor: o gelene kadar yerinden kalkmaz, molaya çıkmaz.
+        public bool Awaited => Tycoon.Game.I?.Find<Tycoon.HiddenGuests>()?.Awaits(this) == true;
+        /// Götürme kaç saniyedir sürüyor?
+        internal float EscortTime => escort;
 
         /// Fedai who'yu tutar. İkisi de kalkıp kapıya yönelmiş olmalı.
         internal void TakeOut(Agent who)
@@ -77,9 +83,10 @@ namespace Casino
             }
 
             var at = held.Pos2;
-            Vector2 from = pos - at, back = -held.Heading;
+            Vector2 from = pos - at, ahead = held.Heading, right = new(ahead.y, -ahead.x);
+            var back = -ahead * Mathf.Cos(SideTurn * Mathf.Deg2Rad) + right * Mathf.Sin(SideTurn * Mathf.Deg2Rad);
             if (from.sqrMagnitude < .0001f) from = back;
-            // tutulanın çevresinden dolaşıp arkasına geçer
+            // tutulanın çevresinden dolaşıp yanına geçer
             float now = Mathf.Atan2(from.y, from.x) * Mathf.Rad2Deg, behind = Mathf.Atan2(back.y, back.x) * Mathf.Rad2Deg;
             float turn = Mathf.MoveTowardsAngle(now, behind, Swing * dt) * Mathf.Deg2Rad;
             var want = at + new Vector2(Mathf.Cos(turn), Mathf.Sin(turn)) * (Arm * held.transform.localScale.y);
@@ -94,7 +101,8 @@ namespace Casino
             }
 
             var look = at - pos;
-            yaw = Mathf.LerpAngle(yaw, Mathf.Atan2(look.x, look.y) * Mathf.Rad2Deg, 1 - Mathf.Exp(-12 * dt));
+            float face = grip ? Mathf.Atan2(ahead.x, ahead.y) * Mathf.Rad2Deg - Inward : Mathf.Atan2(look.x, look.y) * Mathf.Rad2Deg;
+            yaw = Mathf.LerpAngle(yaw, face, 1 - Mathf.Exp(-12 * dt));
             bool walks = moved > .15f * dt;
             body.act = walks ? Act.Walk : Act.Idle;
             body.seated = false;

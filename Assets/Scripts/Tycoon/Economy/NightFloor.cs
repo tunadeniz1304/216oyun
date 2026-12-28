@@ -210,7 +210,7 @@ namespace Casino.Tycoon
             foreach (var (g, a) in bodies)
                 if (a && !a.WatchingTable && CanCome(a) && (a.Pos - o.c).sqrMagnitude < Reach * Reach
                     && room.Contains(a.Pos) && W.nav.Region(Feet(a)) == region && Available(g, a)
-                    && !StaffFloor.ExpectingDrink(g) && !pours.Contains(g) && !StageRoom.InFront(W.data, a.Pos))
+                    && !StaffFloor.ExpectingDrink(g) && !pours.Contains(g) && !StageRoom.InFront(W.data, a.Pos) && !a.Awaited)
                     nearby.Add((g, a));
             if (nearby.Count < (spectators.Count == 0 ? Minimum : 1)) return;
             // Önce boşta olan, sonra yakındaki. Derbi dışında masadan tek kişi kalkar.

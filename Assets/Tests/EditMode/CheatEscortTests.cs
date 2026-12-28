@@ -33,7 +33,6 @@ namespace Casino.Tests
             crowd = Crowd.I = new GameObject("TestCrowd").AddComponent<Crowd>();
             StoryUI.I = world.gameObject.AddComponent<StoryUI>();
             Make();
-            LogAssert.ignoreFailingMessages = true; // EditMode'da Crowd.Gone Destroy hata yazar
         }
 
         void Make()
@@ -90,6 +89,7 @@ namespace Casino.Tests
         /// Slotlu salon, bir fedai, oturan müşteriler; sonra biri hileci olur ve 4.1 başlar.
         Live Catch(bool guard = true)
         {
+            LogAssert.ignoreFailingMessages = true; // EditMode'da Crowd.Gone Destroy hata yazar
             Put("slot", 1, -2, 3);
             Put("slot", 2, 2.5f, 3);
             if (guard) Assert.IsNotNull(staff.ForceHire(Role.Guard));
@@ -117,6 +117,8 @@ namespace Casino.Tests
             Assert.IsNotNull(world.GetComponentInChildren<DroppedChips>(), "fişleri düşürdü");
 
             bool gripped = false;
+            float miss = 0;
+            int shots = 0;
             float start = (cheat.Pos2 - crowd.DoorInside).magnitude, close = start;
             for (int i = 0; i < 600 && guard.Escorting; i++)
             {
@@ -128,11 +130,15 @@ namespace Casino.Tests
                     gripped = true;
                     Assert.AreSame(cheat.body, guard.body.holding);
                     Assert.Less((guard.Pos2 - cheat.Pos2).magnitude, .7f, "yanından ayrılmaz");
+                    if (guard.EscortTime > 2) { cheat.body.PoseAt(0); guard.body.PoseAt(0); miss += guard.body.GripMiss; shots++; }
                 }
                 else Assert.IsFalse(gripped, "yolda bırakmaz");
                 close = (cheat.Pos2 - crowd.DoorInside).magnitude;
             }
             Assert.IsTrue(gripped, "tutmadı");
+            Assert.IsTrue(guard.body.Drawn);
+            Assert.Greater(shots, 20);
+            Assert.Less(miss / shots, .06f, "eli havada kaldı");
             Assert.Less(close, .6f, "kapıya varmadı");
             Assert.IsFalse(guard.Escorting);
             Assert.IsTrue(world.nav.IsFree(guard.Pos), "fedai kapıda sıkışmaz");
@@ -154,6 +160,35 @@ namespace Casino.Tests
             Assert.IsTrue(!guard.body.holding && !cheat.body.heldBy);
             for (int i = 0; i < 400 && cheat && cheat.StateName != "Exit"; i++) Frame();
             Assert.IsTrue(!cheat || cheat.StateName == "Exit", "hileci kendi çıkar");
+        }
+
+        [Test] public void The_cheat_stays_seated_while_the_guard_comes()
+        {
+            var live = Catch();
+            var cheat = live.agent;
+            Assert.IsTrue(cheat.Using && cheat.Awaited);
+            var seat = cheat.seat;
+            for (int i = 0; i < 400 && events.Lives.Count > 0; i++)
+            {
+                Assert.AreSame(seat, cheat.seat, "molaya kalktı");
+                Frame();
+            }
+            Assert.IsFalse(cheat.Awaited);
+            Assert.IsTrue(cheat.Held);
+        }
+
+        [Test] public void A_guard_far_away_holds_nobody()
+        {
+            Settings.CloseUps = true;
+            var live = Catch();
+            var (guard, cheat) = (Guard, live.agent);
+            Assert.IsNotNull(cheat);
+            var at = guard.transform.position;
+            guard.transform.position = cheat.transform.position + new Vector3(HiddenNumbers.Grab + 1, 0, 0);
+            hidden.TakeOut(cheat, guard, cheat.seat);
+            Assert.IsFalse(guard.Escorting);
+            Assert.IsNull(world.GetComponentInChildren<DroppedChips>());
+            guard.transform.position = at;
         }
 
         [Test] public void A_click_keeps_the_old_way_out()
@@ -192,6 +227,7 @@ namespace Casino.Tests
         {
             Settings.CloseUps = true;
             Catch(false);
+            for (int i = 0; i < 1200 && shift.Sim.Inside.Count(x => !x.vip) < 3; i++) Frame(); // kavgaya iki kişi gerek
             Assert.IsTrue(hidden.MayLook);
             Assert.IsNotNull(events.Start("1.2"));
             Assert.IsFalse(hidden.MayLook);

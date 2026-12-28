@@ -34,6 +34,10 @@ namespace Casino.Tycoon
                 // F1'den çağrıldı: denenebilsin diye oturan biri hileci olur
                 var seated = Sim.Inside.FindAll(g => g.table != null && g.kind != GuestType.Undercover);
                 if (seated.Count == 0) return false;
+                // yürüyen değil, masasında oynayan seçilir
+                var floor = G.Find<NightFloor>();
+                var playing = seated.FindAll(g => floor?.BodyOf(g) is { } a && a && a.Using);
+                if (playing.Count > 0) seated = playing;
                 who = seated[Random.Range(0, seated.Count)];
                 who.kind = GuestType.Cheat;
             }

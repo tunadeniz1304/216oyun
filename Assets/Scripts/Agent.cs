@@ -124,7 +124,7 @@ namespace Casino
             if (GameMode.InNight && role is Role.Guest or Role.Rich && GameMode.InNight && seat.spec.kind is SeatKind.Table or SeatKind.Slot && GameMode.InNight && (betIn -= dt) <= 0) { betIn = Economy.BetEvery * Random.Range(.8f, 1.2f); GameMode.Bet(this, seat.item); if (seat == null) return; }
             if (sad > 0 && cheer >= 0) { body.act = Act.Sad; return; } if (body.act == Act.Sad) SetUseAct();
             if (cheer < 0 && seat.spec.kind is SeatKind.Table or SeatKind.Slot && cheer < 0) { body.act = Act.Cheer; if (cheer < -joy) { cheer = Random.Range(12f, 40f); joy = ShortJoy; SetUseAct(); } } else if (seat.spec.kind == SeatKind.Dealer) body.act = C.HasPlayers(seat.item) ? Act.Deal : Act.Idle;
-            if (role is Role.Guest or Role.Rich && !Rejoicing && (up || timer <= 0 || wantsOut && !cashing) && !Lingering) StandUp();
+            if (role is Role.Guest or Role.Rich && !Rejoicing && (up || timer <= 0 && !Awaited || wantsOut && !cashing) && !Lingering) StandUp();
         }
 
         /// Bar tezgâhının üstü (ItemShapes.Bar).
