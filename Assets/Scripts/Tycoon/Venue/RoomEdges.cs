@@ -31,23 +31,26 @@ namespace Casino.Tycoon
             for (float x = 0; x <= h.width - width + Tiny; x += Step) yield return right ? h.xMax - width - x : h.xMin + x;
         }
 
-        /// Boş kenarların ilkinde, tercih edilen yerde duran oda; kapısının önüne bakılmaz. Boş kenar yoksa null.
-        public static RoomZone First(LayoutData l, string room, float width, bool ignoreOthers = false)
+        /// Oda bu kenarda durabilir mi?
+        public static bool Suits(string room, int edge) => System.Array.IndexOf(Order(room), edge) >= 0;
+
+        /// only: yalnız bu kenar (#991). Boş kenarların ilkinde, tercih edilen yerde duran oda; kapısının önüne bakılmaz. Boş kenar yoksa null.
+        public static RoomZone First(LayoutData l, string room, float width, bool ignoreOthers = false, int? only = null)
         {
             foreach (int edge in Order(room))
-                if (ignoreOthers || !Taken(l, edge))
+                if ((only ?? edge) == edge && (ignoreOthers || !Taken(l, edge)))
                     foreach (float left in Lefts(l, edge, width)) return HallPlan.Turned(HallPlan.PlainAt(l, room, edge, left, width), edge);
             return null;
         }
 
         /// Yeni odanın yeri: açılacağı duvarda bir şey asılı olmayan ve kapısına yürünen ilk yer. Yoksa null ve nedeni.
-        public static RoomZone Find(LayoutData l, string room, float width, out string why)
+        public static RoomZone Find(LayoutData l, string room, float width, out string why, int? only = null)
         {
             why = RoomOrder.NoSpace;
             HallPlan.DoorSearch doors = null;
             foreach (int edge in Order(room))
             {
-                if (Taken(l, edge)) continue;
+                if ((only ?? edge) != edge || Taken(l, edge)) continue;
                 foreach (float left in Lefts(l, edge, width))
                 {
                     var p = HallPlan.PlainAt(l, room, edge, left, width);
