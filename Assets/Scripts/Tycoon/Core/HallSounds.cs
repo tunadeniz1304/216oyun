@@ -133,7 +133,7 @@ namespace Casino.Tycoon
         PlacedItem clockItem;
         readonly System.Random dice = new(898); // oyunun zarını (G.Dice) ve UnityEngine.Random'ı hiç kullanmaz
         string later;
-        float laterAt, loud, roomLoud, pitch = 1, dip = 1;
+        float laterAt, loud, roomLoud, pitch = 1, dip = 1, cheer = 1;
         float hushWait = 2.5f, hushLeft, nextClockScan, nextClockTick;
         bool tickTock;
 
@@ -335,7 +335,8 @@ namespace Casino.Tycoon
             bool closing = game.Phase == Phase.Closing;
             float dawn = 1 - DawnHush * game.Dawn, humLeft = dawn * (closing ? ClosingLights.Sound(ClosingSound.Bar) : 1), roomLeft = closing ? ClosingLights.Sound(ClosingSound.Music) : 1;
             humLeft *= MoveFeel.Sound(ClosingSound.Bar); // sessiz saatte uğultu çekilir (#919)
-            float humAll = Sfx.Muted ? 0 : loud * dip * Most * crowdLevel * humLeft;
+            cheer = Mathf.MoveTowards(cheer, game.Find<NightFloor>()?.Cheer.Hum ?? 1, dt * 5); // büyük kazançta nefes, sonra kısa bir kabarma (#921)
+            float humAll = Sfx.Muted ? 0 : loud * dip * cheer * Most * crowdLevel * humLeft;
             few.pitch = many.pitch = pitch;
             few.volume = humAll * (1 - tone.dense * .6f);
             many.volume = humAll * tone.dense;

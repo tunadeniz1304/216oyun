@@ -9,17 +9,17 @@ namespace Casino.Tycoon
     {
         /// Açılış, parlak kalış ve sönüş, saniye.
         public const float Open = .3f, Hold = .2f, Close = .6f, Seconds = Open + Hold + Close;
-        /// En parlak anındaki opaklık. Soft: yanıp sönme ya da efekt azaltma ayarı açıkken bunun kaçta kaçı.
-        const float Strong = .4f; public const float Soft = .45f;
+        /// En parlak anındaki opaklık, kademeye göre. Soft: yanıp sönme ya da efekt azaltma ayarı açıkken bunun kaçta kaçı.
+        static readonly float[] Strong = { .28f, .4f, .5f }; public const float Soft = .45f;
         /// Işığın masanın kenarından yere taşan payı, metre. Makinede ışığın eni ve kameraya doğru öne alınışı.
-        const float Spill = .55f, Machine = 1.9f, Ahead = .75f;
+        const float Spill = .55f, RecordSpill = .9f, Machine = 1.9f, Ahead = .75f;
         /// Bundan yüksek eşyanın (makine, çarkıfelek) üstüne değil önüne yanar.
         const float Tall = 1.3f;
         static readonly Color gold = new(1, .74f, .24f);
         static readonly int Col = Shader.PropertyToID("_BaseColor"), Map = Shader.PropertyToID("_BaseMap");
 
         static WinGlow one; static Texture2D soft; static Mesh quad; static Material shine;
-        MeshRenderer top, floor; MaterialPropertyBlock paint; float t = float.MaxValue;
+        MeshRenderer top, floor; MaterialPropertyBlock paint; float t = float.MaxValue; WinTier tier;
 
         public static bool On => one && one.t < Seconds;
         /// Işığın yandığı eşya, yanmıyorsa null.
@@ -29,11 +29,11 @@ namespace Casino.Tycoon
         public static WinGlow Now => On ? one : null;
 
         /// s: kazananın yeri. Işık zaten yanıyorsa bir şey yapmaz.
-        public static bool Show(Seat s)
+        public static bool Show(Seat s, WinTier tier = WinTier.Big)
         {
             if (On || s == null || !s.item) return false;
             if (!one) { one = new GameObject("WinGlow").AddComponent<WinGlow>(); one.Build(); if (World.I) one.transform.SetParent(World.I.transform, false); }
-            Table = s.item;
+            Table = s.item; one.tier = tier;
             one.Put(s);
             one.t = 0; one.gameObject.SetActive(true); one.Paint();
             return true;
@@ -44,7 +44,7 @@ namespace Casino.Tycoon
         static float At(float t)
         {
             float up = Mathf.SmoothStep(0, 1, t / Open), down = Mathf.SmoothStep(0, 1, (Seconds - t) / Close);
-            return Strong * Mathf.Min(up, down) * (Settings.FewerFlashes || Effects.Fewer ? Soft : 1);
+            return Strong[(int)one.tier] * Mathf.Min(up, down) * (Settings.FewerFlashes || Effects.Fewer ? Soft : 1);
         }
 
         void Build()
@@ -86,27 +86,27 @@ namespace Casino.Tycoon
 
         void Put(Seat s)
         {
-            var item = s.item; bool tall = IsTall(item); floor.gameObject.SetActive(!tall);
+            var item = s.item; bool tall = IsTall(item), record = tier == WinTier.Record; floor.gameObject.SetActive(!tall && record); // yalnız rekorun ışığı yere taşar
             if (tall)
             {
                 // makine sırasında yalnız kazananın makinesi: ışık önünde, yüzü kameraya
                 var at = HallCheer.Top(s); at.y = item.built.height * item.data.scale * .6f;
                 var look = IsoCamera.I ? IsoCamera.I.transform.rotation : Quaternion.Euler(35, 45, 0);
                 top.transform.SetPositionAndRotation(at - look * Vector3.forward * Ahead, look * Quaternion.Euler(-90, 0, 0));
-                top.transform.localScale = new Vector3(Machine / 2, 1, Machine / 2);
+                top.transform.localScale = new Vector3(Machine / 2, 1, Machine / 2) * (record ? 1.25f : 1);
                 return;
             }
-            Lay(item, top.transform, floor.transform);
+            Lay(item, top.transform, floor.transform, RecordSpill);
         }
         internal static bool IsTall(PlacedItem item) => item.built.height * item.data.scale > Tall;
         /// Masanın üstü, masayla birlikte dönük; yerdeki pay odanın içinde kalır, duvardan sokağa taşmaz.
-        internal static void Lay(PlacedItem item, Transform top, Transform floor)
+        internal static void Lay(PlacedItem item, Transform top, Transform floor, float spill = Spill)
         {
             float high = item.built.height * item.data.scale; var foot = item.Footprint;
             top.SetPositionAndRotation(new Vector3(foot.c.x, high + .02f, foot.c.y), item.transform.rotation);
             var size = item.built.footS * item.data.scale / 2;
             top.localScale = new Vector3(size.x * 1.12f, 1, size.y * 1.12f);
-            Vector2 far = foot.Extents + Vector2.one * Spill, low = foot.c - far, up = foot.c + far;
+            Vector2 far = foot.Extents + Vector2.one * spill, low = foot.c - far, up = foot.c + far;
             if (World.I && World.I.data != null) { var room = HallPlan.At(World.I.data, foot.c); low = Vector2.Max(low, room.min); up = Vector2.Min(up, room.max); }
             floor.SetPositionAndRotation(new Vector3((low.x + up.x) / 2, .025f, (low.y + up.y) / 2), Quaternion.identity);
             floor.localScale = new Vector3((up.x - low.x) / 2, 1, (up.y - low.y) / 2);
