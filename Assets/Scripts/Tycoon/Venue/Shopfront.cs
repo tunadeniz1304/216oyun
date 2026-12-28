@@ -43,7 +43,8 @@ namespace Casino.Tycoon
             s.Step();
             return s;
         }
-        static string Name(int tier, HouseStyle style) => (style.sign != "" ? style.sign : VenueDefs.Of(tier).name).ToUpperInvariant();
+        /// Oyuncunun verdiği ad; yoksa mekânın adı. Kahvehane arka odasını tabelada söylemez.
+        static string Name(int tier, HouseStyle style) => (style.sign != "" ? style.sign : tier == 1 ? "Tea House" : VenueDefs.Of(tier).name).ToUpperInvariant();
 
         /// Sıradaki bu kişi kanopinin altında mı?
         public bool Covers(Vector3 spot) => spot.z > From && spot.z < End(Tier);
@@ -79,7 +80,7 @@ namespace Casino.Tycoon
             var r = shine.AddComponent<MeshRenderer>();
             (r.sharedMaterial, r.shadowCastingMode, r.receiveShadows) = (light, UnityEngine.Rendering.ShadowCastingMode.Off, false);
             var c = Palette.Get(Tier == 2 ? Pal.GlowPink : Pal.GlowWarm);
-            light.SetColor("_BaseColor", new Color(c.r, c.g, c.b, .42f));
+            light.SetColor("_BaseColor", new Color(c.r, c.g, c.b, Tier == 2 ? .42f : .6f));
             shine.SetActive(false);
         }
 
