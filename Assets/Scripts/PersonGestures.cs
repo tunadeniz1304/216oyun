@@ -3,8 +3,8 @@ using static UnityEngine.Mathf;
 
 namespace Casino
 {
-    /// Kısa hareketler: küçük kazanç, küçük kayıp, bardağı uzatma ve alma, kapıda durdurma, kavgayı ayırma, içki hazırlama, kasada para verme ve alma.
-    public enum Gesture { None, Win, Lose, Give, Stop, Take, Part, Mix, Pay, Collect }
+    /// Kısa hareketler: küçük kazanç, küçük kayıp, bardağı uzatma ve alma, kapıda durdurma, kavgayı ayırma, içki hazırlama, kasada para verme ve alma, kadeh kaldırma.
+    public enum Gesture { None, Win, Lose, Give, Stop, Take, Part, Mix, Pay, Collect, Toast }
 
     /// Yapılan işin (Act) üstüne binen kısa hareketler ve elden ele geçen bardak (#558, yalnız House Edge). Yalnız görüntüdür.
     public partial class PersonBody
@@ -93,6 +93,17 @@ namespace Casino
             glassLeft = seconds;
         }
         public void DropGlass() => glassLeft = 0;
+
+        /// Kadeh kaldırmanın süresi (saniye).
+        public const float ToastSeconds = 1.6f;
+        /// İkram (#919): bardağını tazeler ve kaldırır. Elleri başka işteyse (bardak alıyor, para veriyor) dokunmaz.
+        public bool Toast(int color)
+        {
+            if (gesture is not (Gesture.None or Gesture.Win or Gesture.Lose)) return false;
+            GiveGlass(GlassSeconds, HasGlass ? -1 : color);
+            Play(Gesture.Toast, ToastSeconds);
+            return true;
+        }
 
         /// Dans ediyor (#767): kollarını DanceMove götürür, telefona bakmaz, elindeki bardaktan içmez.
         [System.NonSerialized] public bool dancing;
@@ -291,6 +302,13 @@ namespace Casino
                 case Gesture.Take: TakeGlass(ref o); break;
                 case Gesture.Part: PartFight(ref o, k); break;
                 case Gesture.Pay: Pay(ref o); break;
+                // bardağı tutan el omuzun üstüne kalkar, bir an durur, iner
+                case Gesture.Toast:
+                    {
+                        bool right = act == Act.Drink; float up = SmoothStep(0, 1, k);
+                        Reach(ref o, right, new Vector3(right ? .13f : -.13f, HipHeight + o.y + .47f + .012f * Sin(gestureAt * 7), o.z + .2f), up);
+                        sip *= 1 - up; o.torso.x -= 4 * up; o.head.x -= 9 * up; break;
+                    }
                 case Gesture.Collect: Collect(ref o); break;
                 // eliyle durdurur, sonra dışarıyı gösterir
                 case Gesture.Stop:
@@ -365,6 +383,6 @@ namespace Casino
         /// Verdiği bardağın elinden çıktığı yer: barmende tezgâh, garsonda sağ el.
         Vector3 HandedFrom => !glass ? transform.position : look.role == Role.Bartender ? glass.position : InHand(elR);
 
-        static MoodFace? FaceOf(Gesture g) => g switch { Gesture.Win => MoodFace.Happy, Gesture.Lose => MoodFace.Sad, _ => null };
+        static MoodFace? FaceOf(Gesture g) => g switch { Gesture.Win or Gesture.Toast => MoodFace.Happy, Gesture.Lose => MoodFace.Sad, _ => null };
     }
 }

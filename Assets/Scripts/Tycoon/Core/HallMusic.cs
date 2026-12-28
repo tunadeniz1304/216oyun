@@ -65,7 +65,7 @@ namespace Casino.Tycoon
         /// Çalan şarkı. Yoksa null.
         public string Playing => now && now.isPlaying ? now.clip.name : null;
         /// Şu anki pay, 0-1.
-        public float Loud => share * night;
+        public float Loud => share * night * MoveFeel.Sound(ClosingSound.Music);
 
         public static HallMusic Attach(Game game)
         {
@@ -102,7 +102,7 @@ namespace Casino.Tycoon
             nowLoud = Mathf.MoveTowards(nowLoud, 1, dt / inTime);
             outFrom = Mathf.MoveTowards(outFrom, 0, dt / outTime);
             if (outFrom <= 0 && old.isPlaying) old.Stop();
-            float all = Sfx.Muted ? 0 : share * night * Most * Sfx.Level(SoundPart.Music);
+            float all = Sfx.Muted ? 0 : Loud * Most * Sfx.Level(SoundPart.Music);
             now.volume = all * Mathf.Sqrt(nowLoud); // iki şarkı geçişte birlikte çökmesin
             old.volume = all * Mathf.Sqrt(outFrom);
         }

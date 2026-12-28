@@ -45,6 +45,9 @@ namespace Casino.Tycoon
         static readonly Dictionary<Agent, DrinkOrder> drinks = new();
         /// Bardak almaya bara giden garson ve varacağı yer.
         static readonly Dictionary<Agent, Vector2> refills = new();
+        /// İkram dağıtan garson ve bardak bekleyenler (#919).
+        class Treat { public readonly List<Agent> guests = new(); public bool going, giving; }
+        static readonly Dictionary<Agent, Treat> treats = new();
         static readonly List<Vector2> path = new();
         static readonly HashSet<Worker> present = new();
 
@@ -52,7 +55,7 @@ namespace Casino.Tycoon
         static World W => World.I;
         static Staff S => Game.I?.Find<Staff>();
 
-        public static void DropErrands() { errands.Clear(); drinks.Clear(); refills.Clear(); }
+        public static void DropErrands() { errands.Clear(); drinks.Clear(); refills.Clear(); treats.Clear(); }
 
         static bool Employed(Staff s, Agent a) => a.worker != null && !a.wantsOut && Has(s, a.worker);
         static bool Has(Staff s, Worker w)
@@ -111,7 +114,7 @@ namespace Casino.Tycoon
             {
                 if (a.worker == null || a.wantsOut) continue;
                 if (Has(s, a.worker)) present.Add(a.worker);
-                else { errands.Remove(a); drinks.Remove(a); a.SendOut(); }
+                else { errands.Remove(a); drinks.Remove(a); DropTreat(a); a.SendOut(); }
             }
 
             // yer değiştirenler koltuklarını önce bıraksın, yenisi boş bulsun
@@ -219,7 +222,7 @@ namespace Casino.Tycoon
             switch (a.worker.Role)
             {
                 case Role.Waiter:
-                    if (Refill(a)) return true;
+                    if (Serve(a) || Refill(a)) return true;
                     Stroll(a, Act.Idle, 1.5f, 3.5f);
                     return true;
                 case Role.Guard:
@@ -371,6 +374,7 @@ namespace Casino.Tycoon
             if (s == null || !a || !Employed(s, a) || Busy(a)) return false;
             if (!W.nav.Nearest(to, 2.5f, out var at, Mathf.Max(1, W.nav.Region(C.DoorInside))) || !W.nav.FindPath(a.Pos, at, path)) return false;
 
+            DropTreat(a);
             if (act != Act.Fix) seconds /= Staff.Pace(a.worker); // tamir süresini Wear hesapladı
             errands[a] = new Errand { at = at, act = act, seconds = seconds, done = done, night = Game.I.Night, phase = Game.I.Phase };
             if (a.seat != null) { a.seat.user = null; a.LoseSeat(); }
@@ -389,6 +393,7 @@ namespace Casino.Tycoon
             int region = Mathf.Max(1, W.nav.Region(C.DoorInside));
             if (!W.nav.Nearest(target.Pos2, 1.8f, out var at, region) || !W.nav.FindPath(waiter.Pos, at, path)) return false;
 
+            DropTreat(waiter); // gerçek sipariş ikramdan önce gelir
             target.StopWatching();
             drinks[waiter] = new DrinkOrder { guest = guest, target = target, serve = serve, at = at, night = Game.I.Night, phase = Game.I.Phase };
             if (waiter.seat != null) { waiter.seat.user = null; waiter.LoseSeat(); }
@@ -452,6 +457,74 @@ namespace Casino.Tycoon
 
         /// Bardağı uzatma hareketinin süresi. Öneri.
         public const float GiveSeconds = 1.3f;
+
+        // ---------- ikram (#919) ----------
+        /// İkramda garsonun gideceği en uzak misafir, metre. Ötekiler kendi bardağını kaldırır.
+        const float TreatReach = 7;
+        /// Boştaki garsonlar tepsilerindeki bardakları yakınlarındakilere dağıtır. Yalnız görüntüdür: garson boşta sayılır, sipariş gelince bırakır.
+        /// Dönen: bardağı garsondan alacak olanlar.
+        internal static HashSet<Agent> ServeRound(List<Agent> guests)
+        {
+            var served = new HashSet<Agent>(); var s = S;
+            if (s == null || !C) return served;
+            foreach (var a in C.all)
+            {
+                if (!Employed(s, a) || a.worker.Role != Role.Waiter || Busy(a) || a.seat != null || a.StateName is not ("Think" or "Walk")) continue;
+                var t = new Treat();
+                while (t.guests.Count < a.body.TrayGlasses)
+                {
+                    Agent best = null; float near = TreatReach * TreatReach;
+                    foreach (var g in guests) if (!served.Contains(g) && g.StateName != "Walk" && (g.Pos2 - a.Pos).sqrMagnitude is var d && d < near) (best, near) = (g, d);
+                    if (!best) break;
+                    t.guests.Add(best); served.Add(best);
+                }
+                if (t.guests.Count == 0) continue;
+                treats[a] = t;
+                a.Halt(Act.Idle, 0);
+            }
+            return served;
+        }
+        /// Sıradaki misafire gider, bardağını uzatır; misafir alınca kaldırır. false: ikram yok ya da bitti.
+        static bool Serve(Agent a)
+        {
+            if (!treats.TryGetValue(a, out var t)) return false;
+            float give = GiveSeconds / Staff.Pace(a.worker);
+            while (t.guests.Count > 0)
+            {
+                var g = t.guests[0];
+                if (t.giving && !g) { a.body.PutBack(); t.giving = false; } // misafir bu arada çıktı
+                if (t.giving)
+                {
+                    a.body.HandTo(g.body);
+                    g.body.Play(Gesture.Toast, PersonBody.ToastSeconds);
+                    t.guests.RemoveAt(0); t.giving = t.going = false;
+                    a.Halt(Act.Idle, give * (1 - PersonBody.MeetAt));
+                    return true;
+                }
+                if (g && !g.wantsOut && g.StateName != "Walk" && (g.Pos2 - a.Pos).sqrMagnitude < 2.4f * 2.4f && g.body.Doing is Gesture.None or Gesture.Win or Gesture.Lose)
+                {
+                    t.giving = true;
+                    a.TurnTo(g.transform.position);
+                    a.body.LiftGlass(give);
+                    g.TurnTo(a.transform.position);
+                    g.body.TakeFrom(a.body, give);
+                    a.Halt(Act.Idle, give * PersonBody.MeetAt);
+                    return true;
+                }
+                if (g && !g.wantsOut && !t.going && W.nav.Nearest(g.Pos2, 1.8f, out var at, Mathf.Max(1, W.nav.Region(C.DoorInside))) && a.GoNear(at, Act.Idle, 0, g.transform.position)) { t.going = true; return true; }
+                t.guests.RemoveAt(0); t.going = false; // yetişemedi: kendi bardağını kaldırır
+                if (g) NightFloor.Toast(g);
+            }
+            treats.Remove(a);
+            return false;
+        }
+        /// Garsonun daha önemli işi çıktı: bekleyenler kendi bardağını kaldırır.
+        static void DropTreat(Agent a)
+        {
+            if (!treats.Remove(a, out var t)) return;
+            a.body.PutBack();
+            foreach (var g in t.guests) if (g) NightFloor.Toast(g);
+        }
 
         /// Eksilen tepsiyi barda doldurur. false: tepsi dolu, garson işine baksın.
         static bool Refill(Agent a)

@@ -50,16 +50,18 @@ namespace Casino.Tycoon
         void Build()
         {
             paint = new MaterialPropertyBlock();
+            (top, floor) = (Make(transform, "Top"), Make(transform, "Floor"));
+        }
+        /// Yumuşak lekeli düz bir resim. Limit yükselince masaların ışığı da (TablePools, #919) bununla çizilir.
+        internal static MeshRenderer Make(Transform parent, string name)
+        {
             if (!soft) soft = Fade();
             if (!quad) { quad = new Mesh { name = "WinGlow", vertices = new[] { new Vector3(-1, 0, -1), new Vector3(-1, 0, 1), new Vector3(1, 0, 1), new Vector3(1, 0, -1) }, uv = new[] { Vector2.zero, Vector2.up, Vector2.one, Vector2.right }, triangles = new[] { 0, 1, 2, 0, 2, 3 } }; quad.RecalculateBounds(); }
-            MeshRenderer Make(string name)
-            {
-                var g = new GameObject(name); g.transform.SetParent(transform, false); g.AddComponent<MeshFilter>().sharedMesh = quad;
-                var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = shine ? shine : shine = Shine(); r.receiveShadows = false; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                return r;
-            }
-            (top, floor) = (Make("Top"), Make("Floor"));
+            var g = new GameObject(name); g.transform.SetParent(parent, false); g.AddComponent<MeshFilter>().sharedMesh = quad;
+            var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = shine ? shine : shine = Shine(); r.receiveShadows = false; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return r;
         }
+        internal static void Tint(MaterialPropertyBlock paint, Color c) { if (!soft) soft = Fade(); paint.SetTexture(Map, soft); paint.SetColor(Col, c); }
         /// Rengi örtmez, üstüne eklenir: mavi çuha altın ışıkta grileşmez.
         static Material Shine()
         {
@@ -84,25 +86,30 @@ namespace Casino.Tycoon
 
         void Put(Seat s)
         {
-            var item = s.item; float high = item.built.height * item.data.scale; var foot = item.Footprint;
-            bool tall = high > Tall; floor.gameObject.SetActive(!tall);
+            var item = s.item; bool tall = IsTall(item); floor.gameObject.SetActive(!tall);
             if (tall)
             {
                 // makine sırasında yalnız kazananın makinesi: ışık önünde, yüzü kameraya
-                var at = HallCheer.Top(s); at.y = high * .6f;
+                var at = HallCheer.Top(s); at.y = item.built.height * item.data.scale * .6f;
                 var look = IsoCamera.I ? IsoCamera.I.transform.rotation : Quaternion.Euler(35, 45, 0);
                 top.transform.SetPositionAndRotation(at - look * Vector3.forward * Ahead, look * Quaternion.Euler(-90, 0, 0));
                 top.transform.localScale = new Vector3(Machine / 2, 1, Machine / 2);
                 return;
             }
-            // masanın üstü, masayla birlikte dönük; yerdeki pay odanın içinde kalır, duvardan sokağa taşmaz
-            top.transform.SetPositionAndRotation(new Vector3(foot.c.x, high + .02f, foot.c.y), item.transform.rotation);
+            Lay(item, top.transform, floor.transform);
+        }
+        internal static bool IsTall(PlacedItem item) => item.built.height * item.data.scale > Tall;
+        /// Masanın üstü, masayla birlikte dönük; yerdeki pay odanın içinde kalır, duvardan sokağa taşmaz.
+        internal static void Lay(PlacedItem item, Transform top, Transform floor)
+        {
+            float high = item.built.height * item.data.scale; var foot = item.Footprint;
+            top.SetPositionAndRotation(new Vector3(foot.c.x, high + .02f, foot.c.y), item.transform.rotation);
             var size = item.built.footS * item.data.scale / 2;
-            top.transform.localScale = new Vector3(size.x * 1.12f, 1, size.y * 1.12f);
+            top.localScale = new Vector3(size.x * 1.12f, 1, size.y * 1.12f);
             Vector2 far = foot.Extents + Vector2.one * Spill, low = foot.c - far, up = foot.c + far;
             if (World.I && World.I.data != null) { var room = HallPlan.At(World.I.data, foot.c); low = Vector2.Max(low, room.min); up = Vector2.Min(up, room.max); }
-            floor.transform.SetPositionAndRotation(new Vector3((low.x + up.x) / 2, .025f, (low.y + up.y) / 2), Quaternion.identity);
-            floor.transform.localScale = new Vector3((up.x - low.x) / 2, 1, (up.y - low.y) / 2);
+            floor.SetPositionAndRotation(new Vector3((low.x + up.x) / 2, .025f, (low.y + up.y) / 2), Quaternion.identity);
+            floor.localScale = new Vector3((up.x - low.x) / 2, 1, (up.y - low.y) / 2);
         }
 
         void Update() => Step(TableLook.Dt);
@@ -116,7 +123,7 @@ namespace Casino.Tycoon
         }
         void Paint()
         {
-            var c = gold; c.a = Alpha; paint.SetTexture(Map, soft); paint.SetColor(Col, c);
+            var c = gold; c.a = Alpha; Tint(paint, c);
             top.SetPropertyBlock(paint); floor.SetPropertyBlock(paint);
         }
     }
