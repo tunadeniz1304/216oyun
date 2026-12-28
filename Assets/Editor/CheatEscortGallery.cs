@@ -59,8 +59,8 @@ namespace Casino.EditorTools
             var (guard, cheat) = (live.helper, live.agent);
             bool sat = false;
             while (live.guest.why == Leave.None && G.Clock < until + 20) { sat = cheat && cheat.Using; yield return 1; }
-            // kendi çıkan, sonradan yer değiştiren ya da oyuncuya kalan yakalamada tutulmaz
-            bool alone = live.guest.why != Leave.SentAway || !live.Quiet || !guard;
+            // kendi çıkan, yer değiştiren ya da oyuncuya kalan yakalamada, fedai hemen başka işe çağrılınca da tutulmaz
+            bool alone = live.guest.why != Leave.SentAway || !live.Quiet || !guard || !guard.Escorting && StaffFloor.IsBusy(guard);
             if ((alone || cheat && !guard.Escorting && (cheat.Pos2 - guard.Pos2).magnitude > HiddenNumbers.Grab || look && !sat) && ++far < 8)
             {
                 Check(!TableLook.On, name + ": ayaktaki hileciye kamera indi");

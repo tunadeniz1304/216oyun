@@ -177,6 +177,20 @@ namespace Casino.Tests
             Assert.IsTrue(cheat.Held);
         }
 
+        [Test] public void The_guard_goes_to_the_seat_of_a_walking_cheat()
+        {
+            var live = Catch();
+            var (cheat, slot) = (live.agent, world.items.Values.First(p => p.seats.Contains(live.agent.seat)));
+            Assert.AreEqual(cheat.seat.Pos, live.what.Meet(live));
+            var free = slot.seats.First(s => !s.user);
+            cheat.StandUp();
+            for (int i = 0; i < 40 && cheat.StateName == "StandUp"; i++) cheat.Step(.05f);
+            Assert.AreEqual(live.At, live.what.Meet(live), "yeri yoksa olduğu yer");
+            Assert.IsTrue(cheat.GoToSeat(free));
+            Assert.AreEqual("Walk", cheat.StateName);
+            Assert.AreEqual(free.Pos, live.what.Meet(live));
+        }
+
         [Test] public void A_guard_far_away_holds_nobody()
         {
             Settings.CloseUps = true;

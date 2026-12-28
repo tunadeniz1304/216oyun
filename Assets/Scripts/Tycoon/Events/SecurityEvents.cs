@@ -19,6 +19,9 @@ namespace Casino.Tycoon
         NightSim Sim => G.Find<NightShift>()?.Sim;
         HiddenGuests Hidden => G.Find<HiddenGuests>();
 
+        /// Masasına yürüyen hileciyi fedai oturacağı yerde bulur.
+        public override Vector3 Meet(Live e) => e.agent && e.agent.seat != null ? e.agent.seat.Pos : e.At;
+
         /// Zarla değil işaretle gelir.
         public override void Watch()
         {
