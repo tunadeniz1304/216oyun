@@ -110,7 +110,7 @@ namespace Casino
             foreach (int e in new[] { -1, 1 }) k.Rod(V(e * .25f, 1.42f, -.171f), V(e * .25f, 1.42f, -.178f), .135f, Pal.GlowWarm, 24);
             k.S = old;
             // çizgili tente
-            Tycoon.SurroundingShapes.Awning(k, V(0, top - .06f, -d + .04f), w, .42f, Pal.Teal);
+            Tycoon.SurroundingShapes.Awning(k, V(0, top - .16f, -d + .04f), w, .42f, Pal.Teal);
         }
     }
 }
