@@ -18,7 +18,7 @@ namespace Casino.Tycoon
         public List<int> tellers = new();
         /// Makineden kalkan kaç oyuncudan biri parasını kasaya gitmeden alır (SlotFloor)? 0: hiçbiri.
         public int machineCash;
-        /// Kapı dedektörü her geleni kapıda bu kadar saniye tutar (StaffHelp).
+        /// Kapı dedektörü gecenin müşterilerini kapıda bu kadar saniye tutar (StaffHelp). Sonradan çağrılanı tutmaz.
         public float doorWait;
         /// VIP odaya gelen zengin müşteriler, guests'in üstüne.
         public int vips, capacity;
@@ -226,6 +226,7 @@ namespace Casino.Tycoon
             AddVips(last, pocket);
             AddCrew(pocket);
             AddLate(pocket);
+            if (Plan.doorWait > 0) foreach (var g in coming) g.arrive += Plan.doorWait; // çağrılan (Bring) beklemez: hemen içeridedir
         }
         /// Zengin müşterilerin kendi zarı vardır: gelişleri öbürlerinin kim olduğunu ve ne zaman geldiğini değiştirmez.
         void AddVips(float last, float pocket)
@@ -357,7 +358,7 @@ namespace Casino.Tycoon
         bool Fancies(Guest g, PlacedDecor d) => g.decor == null && !g.crew && g.why == Leave.None && !Kept(g) && g.kind != GuestType.Whale && (!d.vip || g.vip)
             && g.nature?.habit != Habit.Corner && !(g.nature?.fear == Fear.Noise && ItemStats.Plays(d.type));
 
-        void LetIn() { while (coming.Count > 0 && coming[0].arrive + Plan.doorWait <= Time) { var g = coming[0]; coming.RemoveAt(0); g.nature ??= GuestMind.Born(g, Plan); Guests.Add(g); Inside.Add(g); Arrived?.Invoke(g); } }
+        void LetIn() { while (coming.Count > 0 && coming[0].arrive <= Time) { var g = coming[0]; coming.RemoveAt(0); g.nature ??= GuestMind.Born(g, Plan); Guests.Add(g); Inside.Add(g); Arrived?.Invoke(g); } }
 
         void Live(Guest g)
         {

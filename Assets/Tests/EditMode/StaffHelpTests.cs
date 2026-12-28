@@ -181,6 +181,14 @@ namespace Casino.Tests
             Assert.AreEqual(StaffHelpNumbers.ScannerWait, First(StaffHelpNumbers.ScannerWait) - First(0), .3f);
         }
 
+        /// Balina ve otobüs çağrılınca hemen içeride olmalı: çağıran sistem onu içeride bulur.
+        [Test] public void A_called_guest_does_not_wait_at_the_scanner()
+        {
+            var sim = new NightSim(new NightPlan { seed = 4, tier = 2, guests = 5, doorWait = StaffHelpNumbers.ScannerWait });
+            var g = sim.Bring(GuestType.Whale, 1, true).Single();
+            Assert.IsNotNull(g.nature); CollectionAssert.Contains(sim.Inside, g);
+        }
+
         [Test] public void People_can_walk_through_the_scanner()
         {
             var b = Catalog.Build(Catalog.Get(StaffHelp.Scanner).NewData());
