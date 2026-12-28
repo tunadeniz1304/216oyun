@@ -158,6 +158,8 @@ namespace Casino.Tycoon
         public static float Hour(int tier) => Tuning.NightLength * 60 / Tuning.MinutesOpen(tier);
         /// Kapıya bakışların ve homurdanmaların arası (saniye).
         public const float DoorGap = 9, GrumbleGap = 4;
+        /// Mutsuz müşterinin sandalyesinde kımıldamaları arasında geçen saniye (#926).
+        public const float SulkGap = 14;
     }
 
     /// Alışkanlıkların salondaki küçük hareketleri. Yalnız görüntüdür: para, keyif ve zar değişmez.
@@ -173,16 +175,18 @@ namespace Casino.Tycoon
         /// Sıradaki hareketinin saati.
         readonly Dictionary<Guest, float> due = new();
         readonly Dictionary<Guest, Vector2> corners = new();
+        /// Mutsuzun sıradaki kımıldaması.
+        readonly Dictionary<Guest, float> sulk = new();
 
         public override void NightStart()
         {
-            due.Clear(); corners.Clear();
+            due.Clear(); corners.Clear(); sulk.Clear();
             if (Sim is not { } sim) return;
             sim.Arrived += Arrived;
-            sim.Left += g => { due.Remove(g); corners.Remove(g); };
+            sim.Left += g => { due.Remove(g); corners.Remove(g); sulk.Remove(g); };
             sim.Played += (g, _, gain) => { if (gain > 0 && g.nature?.habit == Habit.Grumble && due.TryGetValue(g, out float at) && G.Clock >= at) Show(g); };
         }
-        public override void NightEnd(NightReport report) { due.Clear(); corners.Clear(); }
+        public override void NightEnd(NightReport report) { due.Clear(); corners.Clear(); sulk.Clear(); }
 
         void Arrived(Guest g)
         {
@@ -195,8 +199,24 @@ namespace Casino.Tycoon
 
         public override void Tick(float dt)
         {
-            if (Hidden || due.Count == 0) return;
+            if (Hidden) return;
+            Sulk();
+            if (due.Count == 0) return;
             foreach (var g in due.Where(d => G.Clock >= d.Value && d.Key.nature.habit is Habit.Tea or Habit.Door).Select(d => d.Key).ToList()) Show(g);
+        }
+
+        /// Mutsuz müşteri arada başını sallayıp kımıldar; sesi PeopleSounds'tan gelir. Zaten homurdanan alışkanlığını sürdürür, iki kez yapmaz.
+        void Sulk()
+        {
+            if (Sim is not { } sim) return;
+            foreach (var g in sim.Inside)
+            {
+                if (g.mood >= NightNumbers.MoodUnhappy || g.nature?.habit == Habit.Grumble) continue;
+                if (!sulk.TryGetValue(g, out float at)) { sulk[g] = G.Clock + 1 + g.no % 5; continue; } // hepsi aynı anda yapmasın
+                if (G.Clock < at || Floor?.BodyOf(g) is not { Using: true, wantsOut: false } a || a.seat.spec.kind is not (SeatKind.Table or SeatKind.Slot) || a.body.Doing != Gesture.None) continue;
+                a.body.Play(Gesture.Lose, HallCheer.SmallSeconds);
+                sulk[g] = G.Clock + NatureNumbers.SulkGap;
+            }
         }
 
         /// Oturduğu oyunda alışkanlığını bir kez gösterir. Oturmuyorsa ya da başka işi varsa sırası bekler.
@@ -240,6 +260,7 @@ namespace Casino.Tycoon
         public override void Dev(DevMenu m)
         {
             m.Row("Guest habits", () => Sim is { } s && G.Phase == Phase.Night ? string.Join(", ", s.Inside.Where(g => g.nature?.habit > Habit.None).GroupBy(g => g.nature.habit).OrderBy(h => h.Key).Select(h => $"{h.Key} {h.Count()}")) : "-");
+            m.Row("Unhappy guests", () => Sim is { } s ? $"{s.Inside.Count(g => g.mood < NightNumbers.MoodUnhappy)}" : "-", ("Upset players", () => { if (Sim is { } s) foreach (var g in s.Inside) if (g.table != null) g.mood = Mathf.Min(g.mood, NightNumbers.MoodUnhappy - 1); }));
             m.Button("Guests show their habits", () => { foreach (var g in due.Keys.ToList()) Show(g); });
         }
     }

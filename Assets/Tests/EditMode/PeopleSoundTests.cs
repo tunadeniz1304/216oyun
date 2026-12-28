@@ -128,6 +128,37 @@ namespace Casino.Tests
             Assert.AreEqual(1, Count("leave"), "çıkan bir kez duyulur");
         }
 
+        // ---------- keyif (#926) ----------
+        [TestCase(90, true, "cheerup", PeopleSounds.Laugh)] [TestCase(45, true, "cheerup", 1)] [TestCase(20, true, null, 0)]
+        [TestCase(90, false, null, 0)] [TestCase(45, false, "sigh", 1)] [TestCase(20, false, "sigh", PeopleSounds.Grumble)]
+        public void Small_results_sound_like_the_guests_mood(float mood, bool won, string sound, float pitch)
+        {
+            float got = 0; people.guest = _ => new Guest { mood = mood }; people.speaker = (s, _, _, p) => { heard.Add((s, now)); if (s != "stand") got = p; return true; };
+            var a = Person(Role.Guest, Vector2.zero); a.StartAt(Put("chair", 0, 0).seats[0]); Step();
+            a.body.Play(won ? Gesture.Win : Gesture.Lose, 1); Step(2);
+            if (sound == null) { Assert.IsEmpty(heard); return; }
+            Assert.AreEqual(1, Count(sound)); Assert.AreEqual(pitch, got, 1e-4f);
+            Assert.AreEqual(mood < NightNumbers.MoodUnhappy ? 1 : 0, Count("stand"), "yalnız homurdanan kımıldar");
+        }
+
+        [Test] public void An_unhappy_guest_grumbles_now_and_then_not_every_hand()
+        {
+            people.guest = _ => new Guest { mood = 20 };
+            var a = Person(Role.Guest, Vector2.zero); a.StartAt(Put("chair", 0, 0).seats[0]); Step();
+            for (int i = 0; i < 30; i++) { a.body.Play(Gesture.Lose, .5f); Step(.6f); a.body.Play(Gesture.None, 0); Step(.4f); }
+            Assert.That(Count("sigh"), Is.InRange(2, 4)); Assert.LessOrEqual(Count("stand"), Count("sigh"));
+        }
+
+        [Test] public void An_unhappy_guest_sighs_before_the_chair_creaks([Values(20, 70)] float mood)
+        {
+            var who = new Guest { mood = 70 }; bool known = true; people.guest = _ => known ? who : null;
+            var a = Person(Role.Guest, new Vector2(2, 0)); Step(); a.StartAt(Put("chair", 0, 0).seats[0]); Step(4); heard.Clear();
+            (who.mood, known) = (mood, false); // giderken hesaptan silinir
+            a.StandUp(); Step(3);
+            CollectionAssert.AreEqual(mood < 30 ? new[] { "sigh", "stand" } : new[] { "stand" }, heard.Select(h => h.sound));
+            if (mood < 30) Assert.Less(heard[1].at - heard[0].at, .8f);
+        }
+
         // ---------- çalışan ve sahne ----------
         static readonly (Role role, Act act, string sound)[] works = { (Role.Janitor, Act.Sweep, "sweep"), (Role.Technician, Act.Fix, "wrench") };
 

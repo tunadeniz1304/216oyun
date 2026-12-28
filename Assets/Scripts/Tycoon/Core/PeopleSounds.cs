@@ -54,17 +54,24 @@ namespace Casino.Tycoon
         static readonly float[] chords = { 1, .891f, 1.122f, .749f };
 
         /// Bir insanın son bakıştaki hâli.
-        class Seen { public bool used, left, washed, outside, reading, phoning; public Gesture gesture; public SeatKind kind; public float height; public int glasses, mix; public Vector3 at; public float walked; }
+        class Seen { public Guest guest; public bool used, left, washed, outside, reading, phoning; public Gesture gesture; public SeatKind kind; public float height; public int glasses, mix; public Vector3 at; public float walked; }
         readonly Dictionary<Agent, Seen> seen = new();
         readonly List<Agent> gone = new();
         /// Bu karede duyulmak isteyenler: her ses için kameraya en yakın olan.
-        readonly Dictionary<string, (Vector3 at, float near, bool once)> asked = new();
+        readonly Dictionary<string, (Vector3 at, float near, bool once, float pitch)> asked = new();
         /// Sırasını bekleyen tek seferlik sesler: nerede, ne zamana kadar.
-        readonly Dictionary<string, (Vector3 at, float until)> late = new();
+        readonly Dictionary<string, (Vector3 at, float until, float pitch)> late = new();
         readonly List<string> order = new();
         readonly Dictionary<string, float> next = new();
         float free, clock;
         int opened = DoorLeaves.Openings; // kapının en son bilinen açılışı
+
+        /// Müşterinin hesaptaki karşılığı: gülüşü ve homurdanması keyfine bağlıdır (#926). Bilinmiyorsa null.
+        public Func<Agent, Guest> guest = a => Game.I?.Find<NightFloor>()?.GuestOf(a);
+        /// Aynı iki sesin perdesi: keyifli müşteri ince güler, mutsuz kalın homurdanır, kalkarken içini çeker.
+        public const float Laugh = 1.15f, Grumble = .8f, Weary = .92f;
+        /// Homurdananın ya da içini çekip kalkanın sandalyesi, sesinden sonra gıcırdar.
+        (Vector3 at, float when)? creak;
 
         /// Sesi çalar; duyulmadıysa false (uzakta ya da sıra oyunun seslerinde). Testler kendi kulağını takar.
         public Func<string, Vector3, float, float, bool> speaker = (sound, at, loud, pitch) => Sfx.Soft(sound, at, loud, pitch, sound == "piano");
@@ -84,17 +91,17 @@ namespace Casino.Tycoon
         /// Yakın çekimde kazananın sevinci (#923): sırasını beklemez, salondakinden yüksektir.
         public void Front(Vector3 at) => moment("cheerup", at, rules["cheerup"].loud * TableSounds.FrontLoud);
 
-        public void Clear() { seen.Clear(); next.Clear(); late.Clear(); momentNext.Clear(); momentFree = 0; free = 0; opened = DoorLeaves.Openings; }
+        public void Clear() { seen.Clear(); next.Clear(); late.Clear(); creak = null; momentNext.Clear(); momentFree = 0; free = 0; opened = DoorLeaves.Openings; }
 
         bool Ready(string sound, float now) => now >= next.GetValueOrDefault(sound);
 
         /// once: bir kez olur, kaçarsa kaçar (oturma, kapı). Değilse sürüyor demektir, sırası gelince duyulur.
-        void Ask(string sound, Vector3 at, bool once)
+        void Ask(string sound, Vector3 at, bool once, float pitch = 1)
         {
             float d = near(at);
             if (d <= 0 || asked.TryGetValue(sound, out var a) && a.near >= d) return;
-            asked[sound] = (at, d, once);
-            if (once) late[sound] = (at, clock + Patience);
+            asked[sound] = (at, d, once, pitch);
+            if (once) late[sound] = (at, clock + Patience, pitch);
         }
 
         /// Her kare. now: gerçek saniye.
@@ -103,7 +110,8 @@ namespace Casino.Tycoon
             if (Crowd.I is not { } crowd || !World.I) return;
             clock = now;
             asked.Clear();
-            foreach (var (sound, w) in late) if (w.until >= now) asked[sound] = (w.at, near(w.at), true);
+            foreach (var (sound, w) in late) if (w.until >= now) asked[sound] = (w.at, near(w.at), true, w.pitch);
+            if (creak is { } c && now >= c.when) { creak = null; Ask("stand", c.at, true); }
             var toilet = Rooms.Area(RoomKind.Toilet);
             bool calm = crowd.Count(Role.Guest) < QuietCrowd;
             if (opened != DoorLeaves.Openings) { opened = DoorLeaves.Openings; Ask("hinge", new Vector3(HallPlan.DoorX(World.I.data) + .5f, 0, 0), true); }
@@ -157,12 +165,17 @@ namespace Casino.Tycoon
                 var (kind, height) = a.Using ? (a.seat.spec.kind, a.seat.spec.height) : (s.kind, s.height);
                 if (kind == SeatKind.Stand) { if (!a.Using && a.wantsOut) Ask("pay", at, true); } // bankodan parasını alıp ayrıldı
                 else if (kind == SeatKind.Stall) Ask(a.Using ? "cabin" : "flush", at, true);
-                else if (height > .1f) Ask(a.Using ? "sit" : "stand", at, true); // ayakta oynanan yerde sandalye yok
+                else if (height > .1f) // ayakta oynanan yerde sandalye yok
+                {
+                    if (!a.Using && Mood(a, s) < NightNumbers.MoodUnhappy && Ready("sigh", clock)) { Ask("sigh", at, true, Weary); creak = (at, clock + Breath); }
+                    else Ask(a.Using ? "sit" : "stand", at, true);
+                }
+                if (a.Using) Mood(a, s); // giderken hesaptan silinmiş olur, kim olduğu otururken öğrenilir
             }
             // masada küçük kazanç ve kayıp (HallCheer); büyük kazancın kendi sesi var (NightFloor)
             if (a.Using)
             {
-                if (a.body.Doing != s.gesture && a.body.Doing is (Gesture.Win or Gesture.Lose)) Ask(a.body.Doing == Gesture.Win ? "cheerup" : "sigh", at, true);
+                if (a.body.Doing != s.gesture && a.body.Doing is (Gesture.Win or Gesture.Lose)) React(a, s, at);
             }
             else if (a.body.act == Act.Cheer && a.StateName == "Think") Ask("clap", at, false); // sahneyi ayakta seyreden alkışlıyor
             if (!s.left && a.wantsOut && AtTheDoor(a)) { s.left = true; Ask("leave", at, true); }
@@ -170,6 +183,17 @@ namespace Casino.Tycoon
             bool washing = toilet is { } r && r.Contains(a.Pos) && !a.Using && a.seat == null && a.body.act != Act.Walk && AtSink(a.Pos);
             if (washing && !s.washed) Ask("tap", at, true);
             s.washed = washing;
+        }
+
+        float? Mood(Agent a, Seen s) => (s.guest ??= guest(a))?.mood;
+
+        /// Küçük kazanç ve kayıp: mutsuz kazanınca gülmez, keyifli kaybedince içini çekmez. Aralar rules'tadır, her elde duyulmaz.
+        void React(Agent a, Seen s, Vector3 at)
+        {
+            float? mood = Mood(a, s);
+            bool happy = mood >= GuestMind.Happy, unhappy = mood < NightNumbers.MoodUnhappy;
+            if (a.body.Doing == Gesture.Win) { if (!unhappy) Ask("cheerup", at, true, happy ? Laugh : 1); }
+            else if (!happy) Ask("sigh", at, true, unhappy ? Grumble : 1);
         }
 
         /// Yürüyen müşterinin ayak sesi: sakin salonda, kameraya yakınken ve her adımda bir kere.
@@ -237,7 +261,8 @@ namespace Casino.Tycoon
             foreach (var sound in order)
             {
                 var (gap, more, loud) = rules[sound];
-                if (!speaker(sound, asked[sound].at, loud, sound == "piano" ? chords[Random.Range(0, chords.Length)] : 1)) continue;
+                if (!speaker(sound, asked[sound].at, loud, sound == "piano" ? chords[Random.Range(0, chords.Length)] : asked[sound].pitch)) continue;
+                if (sound == "sigh" && asked[sound].pitch == Grumble) creak = (asked[sound].at, now + Breath);
                 next[sound] = now + gap + Random.Range(0, more);
                 free = now + Breath;
                 late.Remove(sound);
