@@ -36,7 +36,7 @@ namespace Casino.Tests
             Assert.GreaterOrEqual(last.Count, 5, "çoğu sona kadar kalır");
             Assert.IsTrue(last.All(l => l.at == last[0].at));
             Assert.AreEqual(23 * 60, Tuning.Opens + last[0].at / Tuning.NightLength * Tuning.MinutesOpen(tier), 2);
-            Assert.IsTrue(sim.Guests.Where(g => g.crew).All(g => g.kind == GuestType.Gambler && g.nature != null && g.queued == 0));
+            Assert.IsTrue(sim.Guests.Where(g => g.crew).All(g => g.kind == GuestType.Gambler && g.nature != null && g.lineShare == 0));
         }
 
         [Test] public void They_spread_over_the_tables_and_nobody_sulks_for_a_seat()

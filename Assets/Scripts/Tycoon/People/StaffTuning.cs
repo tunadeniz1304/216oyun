@@ -57,7 +57,7 @@ namespace Casino.Tycoon
             Role.Doorman => "turns away cheats and undercover police.",
             Role.Manager => "keeps your old venue open and earning.",
             Role.Accountant => $"lowers rent and electricity a little. The big help is with bribes: paying Haydar lowers Heat {Percent(PoliceNumbers.HiddenBribe - 1)} more, tax bribes add no Heat.",
-            Role.Cashier => "pays guests at the cash desk before they leave, one at each window.",
+            Role.Cashier => "pays leaving guests at the cash desk, one at each window. Guests like a short line.",
             _ => "draws guests to your stage."
         };
 

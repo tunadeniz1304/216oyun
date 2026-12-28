@@ -178,8 +178,8 @@ namespace Casino.Tycoon
         public Nature nature;
         /// Oynadığı masanın kasa payı keyfini ne kadar değiştirdi?
         public float edgeMood;
-        /// Kasadaki sıra keyfinden ne kadar aldı (PayLine)?
-        public float queued;
+        /// Çıkarken çabuk ödendiği için kazandığı keyif ve sıranın bundan aldığı pay, 0-1 (PayLine).
+        public float paid, lineShare;
         /// Son el oynadığı oyun ve parasını kioskta ya da bozuk para makinesinde alıp almadığı (#1000).
         internal string lastGame;
         internal bool paidAtMachine;
@@ -643,11 +643,9 @@ namespace Casino.Tycoon
             if (why == Leave.Done && g.hands > 0 && g.wallet > 0 && g.kind != GuestType.Whale)
             {
                 g.paidAtMachine = Plan.machineCash > 0 && g.lastGame != null && Renovation.IsMachine(g.lastGame) && cashedOut++ % Plan.machineCash == 0;
-                if (!g.paidAtMachine)
-                {
-                    g.queued = Line.Join(Time);
-                    g.mood = Math.Max(0, g.mood - g.queued);
-                }
+                if (!g.paidAtMachine) g.lineShare = Line.Join(Time);
+                g.paid = Line.Mood(g.lineShare);
+                g.mood = Math.Min(100, g.mood + g.paid);
             }
             Inside.Remove(g); Left?.Invoke(g);
         }

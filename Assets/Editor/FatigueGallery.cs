@@ -73,8 +73,8 @@ namespace Casino.EditorTools
             var row = Hud.I.GetComponent<UIDocument>().rootVisualElement.Query(className: "rp-opens").ToList().Find(r => r.Query<Label>().ToList().Exists(l => l.text == "Reputation"));
             Check(row != null, "itibar satırı yok"); if (row != null) Click(row);
             yield return 20; Shot("tired_report"); yield return 2;
-            var line = G.Report.lines.Find(l => l.why == PayLine.Why); Check(line != null, "raporda kasa satırı yok");
-            Debug.Log($"YORGUN sıra: {G.Find<NightShift>().Sim.Line.Joined} kişi, itibar {line?.amount}");
+            var line = G.Report.heard.Find(h => h.text == "The cash desk line is too long"); Check(line != null, "kapıda kasa sırası duyulmadı");
+            Debug.Log($"YORGUN sıra: {G.Find<NightShift>().Sim.Line.Joined} kişi, {line?.count} şikâyet");
         }
     }
 }
