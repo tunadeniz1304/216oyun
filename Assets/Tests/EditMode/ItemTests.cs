@@ -142,7 +142,9 @@ namespace Casino.Tests
         static IEnumerable<string> New => Catalog.All.Where(d => d.houseEdge).Select(d => d.key);
         static IEnumerable<string> ForSale => ItemStats.All.Where(r => r.venue > 0).Select(r => r.key);
 
-        [TestCaseSource(nameof(ForSale))] public void It_can_be_placed_turned_and_removed(string key)
+        /// Kart karıştırıcı yalnız masanın üstüne konur: onu StaffHelpTests dener (#999).
+        static IEnumerable<string> Standing => ForSale.Where(k => k != StaffHelp.Shuffler);
+        [TestCaseSource(nameof(Standing))] public void It_can_be_placed_turned_and_removed(string key)
         {
             var def = Catalog.Get(key);
             if (key == "bingo") { world.data.room.w = 16; world.data.room.d = 14; NewRoom(); } // salon ister: 12x10'da çapraz dönünce kapıyı kapatır

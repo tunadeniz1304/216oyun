@@ -112,6 +112,8 @@ namespace Casino.EditorTools
         public static string Car;
         /// Taşınmadan önce salondaki her şeyi kutuya koyar, yeni mekânda sığanı geri çıkarır: bedava taşımanın etkisi böyle ölçülür (#985).
         public static bool Packs;
+        /// 2. mekândan sonra çalışanlara yardım eden altı eşyayı, parası yettikçe birer tane alır (#999).
+        public static bool Helpers;
         /// Oyunun zorluğu.
         public Level level = Level.Harbor;
 
@@ -352,6 +354,7 @@ namespace Casino.EditorTools
             Repair();
             People();
             Shop();
+            if (Helpers && Tier > 1) Help();
             People();
             // hiçbir masa çalışmıyorsa ne pahasına olursa olsun bir tane
             if (!Hall.items.Exists(Runs)) { Rescue(); People(); }
@@ -746,6 +749,38 @@ namespace Casino.EditorTools
             Hall.items.Add(d);
         }
 
+        /// Yardım eşyalarının eksik olanı: karıştırıcı masanın üstüne, pano, dolap ve hava temizleyici işe yaradığı eşyanın yanına.
+        void Help()
+        {
+            foreach (var key in StaffHelp.All)
+            {
+                var d = Catalog.Get(key).NewData();
+                if (Hall.items.Exists(i => i.type == key) || !OnSale(Catalog.Get(key)) || ItemStats.Price(d) > (g.Cash - Reserve) * .5f || !Helpful(d)) continue;
+                d.id = Hall.nextId++;
+                Hall.items.Add(d);
+                g.Find<Shop>().Settle();
+            }
+        }
+        bool Helpful(ItemData d)
+        {
+            if (d.type is StaffHelp.Cart or StaffHelp.Scanner) return Fits(d);
+            foreach (var to in Hall.items.ToArray())
+            {
+                if (d.type == StaffHelp.Shuffler)
+                {
+                    if (!StaffHelp.Holds(to.type) || !Runs(to)) continue;
+                    (d.x, d.z) = (to.x, to.z); StaffHelp.Snap(Hall, d);
+                    if (StaffHelp.WhyNot(Hall, d) == null) return true;
+                    continue;
+                }
+                if (!(d.type == StaffHelp.Board ? Wear.IsWheel(to) : d.type == StaffHelp.Air ? Bars.Is(to.type) : ItemStats.Breaks(to.type))) continue;
+                for (float r = 1; r <= 3.5f; r += .5f)
+                    for (int a = 0; a < 360; a += 45)
+                        if (BotHall.Still(Hall, d, new Vector3(to.x + Mathf.Sin(a * Mathf.Deg2Rad) * r, to.z + Mathf.Cos(a * Mathf.Deg2Rad) * r))) return true;
+            }
+            return false;
+        }
+
         bool Put(ItemData d, RoomKind? room = null)
         {
             if (!Fits(d, room)) return false;
@@ -994,7 +1029,7 @@ namespace Casino.EditorTools
             }
             // polise ve soyguna karşı alınanlar kazandırmaz: önce en az 4 masa kurulsun, sonra ısı yükselince alınır
             // müdür odası polise karşı bir şey yapmaz (#845): yalnız bol parayla alınır
-            bool safety = r.shut && r.games == RoomGames.None && r.kind is not (RoomKind.Office or RoomKind.Security) || r.kind == RoomKind.Front; // güvenlik odası da (#993): erken alınırsa kazandıran odanın yerini kapatır
+            bool safety = r.shut && r.games == RoomGames.None && r.kind is not (RoomKind.Office or RoomKind.Security or RoomKind.CountRoom) || r.kind == RoomKind.Front; // güvenlik odası da (#993): erken alınırsa kazandıran odanın yerini kapatır
             bool enough = Hall.items.Count(Runs) >= 4;
             bool secret = r.kind == RoomKind.SecretEntrance && style.raidMoney && Tier > 1 && enough && g.Get(Stat.Heat) >= (Tier == 3 ? 15 : style.heatWorry);
             bool must = secret || safety && !style.random && Tier > 1 && enough && g.Get(Stat.Heat) >= style.heatWorry && cost < g.Cash * .4f;

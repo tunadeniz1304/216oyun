@@ -129,14 +129,15 @@ namespace Casino.Tycoon
 
         public override Role[] Helpers => technician;
         public override Act Work => Act.Fix;
-        public override float WorkSeconds => Wear.WorkSeconds(G);
+        public override float WorkSeconds => Wear.WorkSeconds(G) * StaffHelp.RepairTimes(G, G.Venue.hall.items.Find(i => i.id == worn));
+        int worn; // aynı anda tek arıza sürer
 
         public override bool Place(Live e)
         {
             if (Wear == null || G.Venue == null) return false;
             var d = Wear.Due != 0 ? G.Venue.hall.items.Find(i => i.id == Wear.Due) : Wear.Worst(Fits);
             if (d == null || !Fits(d)) return false;
-            e.item = d.id;
+            e.item = worn = d.id;
             return true;
         }
     }
