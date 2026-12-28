@@ -141,6 +141,37 @@ namespace Casino.Tests
             Assert.AreEqual(1, HallHum.Of(40).dense);
         }
 
+        // ---------- şafak (#917) ----------
+        static List<(string sound, float at)> Morning(float seconds, bool boat = false, Func<string, bool> free = null)
+        {
+            var heard = new List<(string, float)>(); float now = 0; var m = new MorningSounds();
+            m.play = (sound, _) => { if (free?.Invoke(sound) == false) return false; heard.Add((sound, now)); return true; };
+            for (; now <= seconds; now += .02f) m.Step(now / seconds, now, boat);
+            return heard;
+        }
+
+        [Test] public void The_street_wakes_with_gulls_a_ferry_and_one_car()
+        {
+            var heard = Morning(Tuning.DawnSeconds);
+            CollectionAssert.AreEqual(MorningSounds.Plan.Select(p => p.sound), heard.Select(h => h.sound));
+            foreach (var name in new[] { "gull", "ferry", "firstcar" }) { CollectionAssert.Contains(heard.Select(h => h.sound), name); Assert.IsNotNull(Make(name)); Assert.AreEqual(SoundPart.Crowd, Sfx.PartOf(name)); }
+            foreach (var p in MorningSounds.Plan) Assert.LessOrEqual(p.loud, .35f, "sabah kısık gelir");
+        }
+
+        [Test] public void Morning_sounds_never_pile_up_even_at_three_times_the_speed()
+        {
+            var heard = Morning(Tuning.DawnSeconds / 3);
+            Assert.GreaterOrEqual(heard.Count, 3);
+            for (int i = 1; i < heard.Count; i++) Assert.GreaterOrEqual(heard[i].at - heard[i - 1].at, MorningSounds.Breath - .03f);
+        }
+
+        [Test] public void No_dawn_means_no_morning_and_no_car_on_the_river()
+        {
+            var m = new MorningSounds(); m.play = (s, _) => { Assert.Fail(s); return true; };
+            for (float t = 0; t < 30; t += .1f) m.Step(0, t, false);
+            CollectionAssert.DoesNotContain(Morning(Tuning.DawnSeconds, true).Select(h => h.sound), "firstcar");
+        }
+
         [Test] public void The_hum_loops_without_a_click()
         {
             foreach (bool crowd in new[] { false, true })

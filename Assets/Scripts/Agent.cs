@@ -132,7 +132,7 @@ namespace Casino
             body.seated = seat.spec.height > .1f; body.seatHeight = seat.Height / Mathf.Max(.3f, transform.localScale.y);
             body.counter = seat.spec.kind == SeatKind.Bartender && Bars.Is(seat.item.data.type) ? Shapes.BarTop * seat.item.data.scale : 0;
             body.barTop = seat.spec.kind == SeatKind.Bar ? Shapes.BarTop * seat.item.data.scale : 0;
-            body.act = seat.spec.kind switch { SeatKind.Table => seat.item.data.type == PlinkoBoard.Key ? Act.Look : Act.PlayTable, SeatKind.Slot => Act.PlaySlot, SeatKind.Bar => Act.Drink, SeatKind.Lounge => Act.Sit, SeatKind.Dealer => Act.Deal, SeatKind.Cashier or SeatKind.Bartender => Act.Tend, SeatKind.Pianist => Act.Piano, SeatKind.Singer => Act.Sing, _ => Act.Look };
+            body.act = seat.spec.kind switch { SeatKind.Table => seat.item.data.type == PlinkoBoard.Key ? Act.Look : Act.PlayTable, SeatKind.Slot => Act.PlaySlot, SeatKind.Bar => Act.Drink, SeatKind.Lounge => !seat.item ? Act.Sit : Tycoon.Pastimes.ActOf(seat.item.data.type, seat.item.seats.IndexOf(seat)), SeatKind.Dealer => Act.Deal, SeatKind.Cashier or SeatKind.Bartender => Act.Tend, SeatKind.Pianist => Act.Piano, SeatKind.Singer => Act.Sing, _ => Act.Look };
         }
 
         /// Büyük kazancına sevinen, kim kaldırırsa kaldırsın önce sevincini bitirir.
