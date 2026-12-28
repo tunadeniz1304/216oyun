@@ -42,7 +42,7 @@
 .slim .goals-name { flex-grow: 1; font-size: 18px; }
 .slim .goals-stamp { width: 26px; height: 26px; margin-left: 3px; }
 
-.goal-card { position: absolute; width: 330px; padding: 12px 14px; flex-direction: row; align-items: center; background-color: #FFF8E6; border-color: #E0AE4E; opacity: 0; translate: 0 -30px; transition-property: opacity, translate; transition-duration: 0.3s; }
+.goal-card { position: absolute; width: 330px; padding: 12px 14px; flex-direction: row; align-items: center; background-color: #FFF8E6; border-color: #E0AE4E; opacity: 0; translate: 0 -10px; transition-property: opacity, translate; transition-duration: 0.3s; }
 .goal-card.show { opacity: 1; translate: 0 0; }
 .goal-star { width: 52px; height: 52px; border-radius: 26px; background-color: #D9A33C; align-items: center; justify-content: center; flex-shrink: 0; color: #FFFFFF; }
 .goal-words { margin-left: 12px; flex-grow: 1; flex-shrink: 1; }

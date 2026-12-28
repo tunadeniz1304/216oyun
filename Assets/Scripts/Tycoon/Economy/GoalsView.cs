@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -189,7 +190,7 @@ namespace Casino.Tycoon
                 fixedHeight -= pane.layout.height + pane.resolvedStyle.marginTop;
             float room = Mathf.Floor(bottom - column.layout.yMin - fixedHeight - 8 - pane.resolvedStyle.marginTop);
             if (float.IsNaN(room)) return;
-            if (Celebrating && room - CardRoom >= 64) room -= CardRoom; // GOAL DONE kartı kutunun altına sığsın (#901)
+            if ((Celebrating || remaining > 0) && room - CardRoom >= 64) room -= CardRoom; // GOAL DONE kartı kutunun altına sığsın, sönerken de (#901)
             room = Mathf.Max(0, room);
             if (pane.style.maxHeight.value.value != room) pane.style.maxHeight = room;
             panel.EnableInClassList("brief", room < (panel.ClassListContains("brief") ? 64 : 48));
@@ -442,21 +443,16 @@ namespace Casino.Tycoon
             Sfx.Play("win");
         }
 
-        /// Sağ sütunun kapladığı yer: hedef, borç ve kasa kutuları; eşya kartı açıkken pinler, kart ve açık pin bölümü.
-        Rect Column()
+        /// Görünenlerin birlikte kapladığı yer. Hiçbiri görünmüyorsa null.
+        Rect? Around(IEnumerable<VisualElement> boxes)
         {
-            bool any = false; var all = new Rect(layer.layout.width - ColumnRight - 330, ColumnTop, 330, 0);
-            void Add(VisualElement e)
+            Rect? all = null;
+            foreach (var e in boxes)
             {
-                if (e == null || !e.visible || e.resolvedStyle.display == DisplayStyle.None || !(e.layout.height > 1)) return;
+                if (e == null || !e.visible || e.resolvedStyle.display == DisplayStyle.None || !(e.layout.height > 1)) continue;
                 var at = layer.WorldToLocal(e.worldBound);
-                all = any ? Rect.MinMaxRect(Mathf.Min(all.xMin, at.xMin), Mathf.Min(all.yMin, at.yMin), Mathf.Max(all.xMax, at.xMax), Mathf.Max(all.yMax, at.yMax)) : at;
-                any = true;
+                all = all is { } a ? Rect.MinMaxRect(Mathf.Min(a.xMin, at.xMin), Mathf.Min(a.yMin, at.yMin), Mathf.Max(a.xMax, at.xMax), Mathf.Max(a.yMax, at.yMax)) : at;
             }
-            foreach (var e in panel.parent.Children()) Add(e);
-            if (Hud.I.SideOpen) Add(layer.parent.Q(className: "side"));
-            Add(pins);
-            Add(part);
             return all;
         }
 
@@ -470,9 +466,14 @@ namespace Casino.Tycoon
             float wide = card.layout.width;
             if (!(wide > 1)) return;
             if (!Celebrating && remaining > 0) return; // sönerken yerinde kalır
-            var column = Column();
-            if (Under(column, card.layout.size, Floor(new Rect(column.xMax - wide, 0, wide, 1))) is { } spot)
+            // sağ sütun: hedef, borç ve kasa kutuları. Eşya kartı açıkken hedef kutusu gizli, ötekiler kartın solundadır.
+            var boxes = Around(panel.parent.Children());
+            var tools = Around(layer.parent.Query(className: "float").ToList());
+            var column = Around(panel.parent.Children().Append(pins).Append(part).Append(Hud.I.SideOpen ? layer.parent.Q(className: "side") : null)) ?? new Rect(layer.layout.width - ColumnRight - wide, ColumnTop, wide, 0);
+            foreach (var over in new[] { shown < 0 ? boxes : null, column })
             {
+                if (over is not { } box || Under(box, card.layout.size, Floor(new Rect(box.xMax - wide, 0, wide, 1))) is not { } spot) continue;
+                if (tools is { } bar && bar.Overlaps(new Rect(spot, card.layout.size))) continue;
                 (card.style.left, card.style.top) = (Mathf.Round(spot.x), Mathf.Round(spot.y));
                 return;
             }
@@ -481,10 +482,8 @@ namespace Casino.Tycoon
             float top = CardTop, tall = card.layout.height;
             var shop = layer.parent.Q(className: "drawer");
             float floor = shop != null && shop.resolvedStyle.display != DisplayStyle.None ? layer.WorldToLocal(shop.worldBound).yMin : float.MaxValue; // dükkânın üst kenarı
-            var tools = layer.parent.Q(className: "float");
-            if (tools != null && tools.resolvedStyle.display != DisplayStyle.None)
+            if (tools is { } at)
             {
-                var at = layer.WorldToLocal(tools.worldBound);
                 if (at.Overlaps(new Rect(card.style.left.value.value, CardTop - CardGap, wide, card.layout.height + 2 * CardGap)))
                 {
                     top = at.yMax + CardGap;
