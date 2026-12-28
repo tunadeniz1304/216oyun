@@ -113,9 +113,9 @@ namespace Casino.Tests
         [Test] public void Seven_rooms_and_the_front_fill_the_building()
         {
             Casino();
-            CollectionAssert.AreEqual(new[] { RoomKind.Front }.Concat(Seven).Append(RoomKind.Office).Append(RoomKind.Security).Append(RoomKind.CountRoom).Append(RoomKind.LoadingDoor).Append(RoomKind.Kitchen).Append(RoomKind.Terrace).Append(RoomKind.Restaurant).Where(k => k != RoomKind.SlotHall), Rooms.OnSale.Select(r => r.kind));
-            Assert.AreEqual(12, Rooms.Limit, "güvenlik (#993), sayım odası (#1004), yükleme kapısı (#1007), mutfak (#1005) ve teras (#1006) ötekilerin hakkını yemez");
-            Assert.AreEqual(12, Three.rooms, "ana salon ve dıştaki ön yüz sayılmaz (#599), slot salonu da (#960)");
+            CollectionAssert.AreEqual(new[] { RoomKind.Front }.Concat(Seven).Append(RoomKind.Office).Append(RoomKind.Security).Append(RoomKind.CountRoom).Append(RoomKind.LoadingDoor).Append(RoomKind.Kitchen).Append(RoomKind.RaceBook).Append(RoomKind.Terrace).Append(RoomKind.Restaurant).Where(k => k != RoomKind.SlotHall), Rooms.OnSale.Select(r => r.kind));
+            Assert.AreEqual(13, Rooms.Limit, "güvenlik (#993), sayım odası (#1004), yükleme kapısı (#1007), mutfak (#1005), bahis salonu (#1008) ve teras (#1006) ötekilerin hakkını yemez");
+            Assert.AreEqual(13, Three.rooms, "ana salon ve dıştaki ön yüz sayılmaz (#599), slot salonu da (#960)");
             var front = Rooms.Def(RoomKind.Front);
             Assert.AreEqual(("Hotel front", 9000, 200, true), (front.name, front.price, front.rent, front.outside));
             Water();

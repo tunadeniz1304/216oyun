@@ -89,7 +89,7 @@ namespace Casino
         /// Kapının ya da vitrinin üstünde, iki yüzü de okunan tabela. y: durduğu yer.
         static void RoomSign(MeshKit k, float y, RoomKind kind)
         {
-            Action<MeshKit> draw = kind switch { RoomKind.Bar => BarSign, RoomKind.Toilet => ToiletSign, RoomKind.Front => CoffeeSign, RoomKind.SlotHall => SlotSign, RoomKind.Vip => VipSign, RoomKind.Vault => VaultSign, RoomKind.Stage => StageSign, RoomKind.Office => OfficeSign, RoomKind.Security => SecuritySign, RoomKind.CountRoom => CountSign, RoomKind.LoadingDoor => LoadingSign, RoomKind.Kitchen => KitchenSign, RoomKind.Terrace => TerraceSign, _ => null }; // gizli girişin tabelası olmaz
+            Action<MeshKit> draw = kind switch { RoomKind.Bar => BarSign, RoomKind.Toilet => ToiletSign, RoomKind.Front => CoffeeSign, RoomKind.SlotHall => SlotSign, RoomKind.Vip => VipSign, RoomKind.Vault => VaultSign, RoomKind.Stage => StageSign, RoomKind.Office => OfficeSign, RoomKind.Security => SecuritySign, RoomKind.CountRoom => CountSign, RoomKind.LoadingDoor => LoadingSign, RoomKind.Kitchen => KitchenSign, RoomKind.RaceBook => RaceSign, RoomKind.Terrace => TerraceSign, _ => null }; // gizli girişin tabelası olmaz
             if (draw == null) return;
             for (int e = -1; e <= 1; e += 2) k.Rod(V(e * .2f, y, 0), V(e * .2f, y + .12f, 0), .016f, Pal.Iron, 6);
             for (int e = 0; e < 2; e++)
@@ -233,6 +233,18 @@ namespace Casino
             k.Box(V(.1f, -.08f, -.055f), V(.03f, .12f, .02f), Pal.Steel, .004f);
             k.Box(V(.1f, -.14f, -.055f), V(.16f, .025f, .02f), Pal.Steel, .004f);
             Facing(k, .15f, .06f, -.075f); k.Cylinder(Vector3.zero, .014f, .006f, Pal.Red, 10, .001f); k.Pop();
+        }
+
+        /// Koşan at.
+        static void RaceSign(MeshKit k)
+        {
+            Board(k, .62f, .4f, Pal.GreenDark, Pal.Gold);
+            void Limb(float x0, float y0, float x1, float y1, float r) => k.Rod(V(x0, y0, -.055f), V(x1, y1, -.055f), r, Pal.Cream, 8);
+            k.Ellipsoid(V(0, .01f, -.055f), V(.13f, .055f, .03f), Pal.Cream, 14, 8);
+            Limb(.1f, .03f, .17f, .11f, .03f); Limb(.17f, .115f, .23f, .08f, .022f); // boyun ve baş
+            Limb(.08f, -.01f, .17f, -.06f, .015f); Limb(.17f, -.06f, .2f, -.12f, .012f); Limb(.06f, -.02f, .11f, -.12f, .014f);
+            Limb(-.09f, -.01f, -.15f, -.07f, .016f); Limb(-.15f, -.07f, -.22f, -.09f, .012f); Limb(-.07f, -.02f, -.1f, -.12f, .014f);
+            Limb(-.12f, .03f, -.21f, .05f, .014f); // kuyruk
         }
 
         /// Kasa ve içeri giren ok.

@@ -545,6 +545,16 @@ namespace Casino.Tycoon
                 void Close(LayoutData l) { if (l.rooms.Find(z => z.room == last) is { } z) z.opens = night; }
                 if (World.I && World.I.data == Hall) World.I.Extend(Close); else Close(Hall);
             });
+            m.Button("Add the race book", () =>
+            {
+                if (OpenFree(RoomKind.RaceBook))
+                {
+                    var d = Catalog.Get(RaceBookPack.Id).NewData();
+                    if (RaceBookPack.FindWall(World.I, d) || ItemShop.FindSpot(World.I, d)) World.I.Add(d);
+                    return;
+                }
+                Hud.I.Toast(Has(RoomKind.RaceBook) ? "Already yours" : G.Phase != Phase.Day ? "Only by day" : Tier < 3 ? "Opens at venue 3" : RoomOrder.NoSpace);
+            });
             m.Button("Add the boss's office", () => { if (!OpenOffice()) Hud.I.Toast(Has(RoomKind.Office) ? "Already yours" : G.Phase != Phase.Day ? "Only by day" : Tier < RoomDefs.Of(RoomKind.Office).venue ? "Opens at venue 2" : RoomOrder.NoSpace); });
             m.Button("Add an old slot hall", () => { if (!OpenOldSlotHall()) Hud.I.Toast(Has(RoomKind.SlotHall) ? "Already yours" : G.Phase != Phase.Day ? "Only by day" : Tier < 2 ? "Opens at venue 2" : RoomOrder.NoSpace); });
             foreach (var p in Parcels)

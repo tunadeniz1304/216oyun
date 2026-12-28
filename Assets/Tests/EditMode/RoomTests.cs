@@ -27,20 +27,20 @@ namespace Casino.Tests
 
         [Test] public void The_table_has_every_room_of_the_game()
         {
-            Assert.AreEqual(16, RoomDefs.All.Length);
+            Assert.AreEqual(17, RoomDefs.All.Length);
             CollectionAssert.AreEquivalent(System.Enum.GetValues(typeof(RoomKind)), RoomDefs.All.Select(r => r.kind));
             void Row(RoomKind k, int venue, int price, int rent) { var r = Def(k); Assert.AreEqual((venue, price, rent), (r.venue, r.price, r.rent), k.ToString()); }
             Row(RoomKind.Front, 1, 500, 10); Row(RoomKind.Toilet, 1, 600, 15); Row(RoomKind.Bar, 1, 1200, 40);
-            Row(RoomKind.SlotHall, 2, 2500, 80); Row(RoomKind.Vault, 2, 2000, 30); Row(RoomKind.SecretEntrance, 2, 1800, 20); Row(RoomKind.Vip, 2, 6000, 200); Row(RoomKind.Stage, 3, 9500, 350); Row(RoomKind.Office, 2, 1500, 20); Row(RoomKind.Security, 2, 2500, 20); Row(RoomKind.Restaurant, 3, 6000, 350); Row(RoomKind.CountRoom, 2, 1500, 20); Row(RoomKind.LoadingDoor, 2, 1200, 20); Row(RoomKind.Kitchen, 3, 7000, 250); Row(RoomKind.Terrace, 2, 1300, 25);
+            Row(RoomKind.SlotHall, 2, 2500, 80); Row(RoomKind.Vault, 2, 2000, 30); Row(RoomKind.SecretEntrance, 2, 1800, 20); Row(RoomKind.Vip, 2, 6000, 200); Row(RoomKind.Stage, 3, 9500, 350); Row(RoomKind.Office, 2, 1500, 20); Row(RoomKind.Security, 2, 2500, 20); Row(RoomKind.Restaurant, 3, 6000, 350); Row(RoomKind.CountRoom, 2, 1500, 20); Row(RoomKind.LoadingDoor, 2, 1200, 20); Row(RoomKind.Kitchen, 3, 7000, 250); Row(RoomKind.RaceBook, 3, 3000, 50); Row(RoomKind.Terrace, 2, 1300, 25);
         }
 
-        [Test] public void The_first_venue_sells_three_rooms_and_the_third_twelve_a_front_and_a_restaurant()
+        [Test] public void The_first_venue_sells_three_rooms_and_the_third_thirteen_a_front_and_a_restaurant()
         {
             var g = Day(out var rooms);
             CollectionAssert.AreEquivalent(new[] { RoomKind.Front, RoomKind.Toilet, RoomKind.Bar }, Rooms.OnSale.Select(r => r.kind));
             Assert.AreEqual(3, Rooms.Limit);
             foreach (var r in RoomDefs.All) if (!Rooms.OnSale.Contains(r)) Assert.IsNotNull(rooms.WhyNot(r), r.name);
-            g.Core.venue = VenueDefs.Of(3).Make(); Assert.AreEqual(14, Rooms.OnSale.Count); Assert.AreEqual(12, Rooms.Limit); Assert.AreEqual("Buy the bar room first", Rooms.WhyNotHere("bar", Vector2.zero)); // 2. mekân: ClubRoomTests, 3.: CasinoVenueTests
+            g.Core.venue = VenueDefs.Of(3).Make(); Assert.AreEqual(15, Rooms.OnSale.Count); Assert.AreEqual(13, Rooms.Limit); Assert.AreEqual("Buy the bar room first", Rooms.WhyNotHere("bar", Vector2.zero)); // 2. mekân: ClubRoomTests, 3.: CasinoVenueTests
         }
 
         [Test] public void A_room_costs_its_price_and_adds_its_rent()
@@ -81,7 +81,7 @@ namespace Casino.Tests
             Assert.IsFalse(Rooms.OnSale.Exists(r => r.kind == RoomKind.SlotHall));
             Assert.AreEqual("Not for sale", rooms.WhyNot(Def(RoomKind.SlotHall))); Assert.IsFalse(rooms.Buy(Def(RoomKind.SlotHall)));
             rooms.OpenAll();
-            Assert.IsFalse(Rooms.Has(RoomKind.SlotHall)); Assert.AreEqual(Rooms.Limit - (tier == 3 ? 4 : 3), Rooms.Owned.Count, "büyük boylarla üçü (#1004, #1007, #1006), 3. mekânda mutfakla dördü (#1005) dışında hepsi sığar"); Assert.AreEqual(0, Rooms.Left);
+            Assert.IsFalse(Rooms.Has(RoomKind.SlotHall)); Assert.AreEqual(Rooms.Limit - (tier == 3 ? 5 : 3), Rooms.Owned.Count, "büyük boylarla üçü (#1004, #1007, #1006), 3. mekânda mutfak (#1005) ve bahis salonuyla (#1008) beşi dışında hepsi sığar"); Assert.AreEqual(0, Rooms.Left);
         }
 
         [Test] public void Machines_stand_in_the_hall_and_the_bar()
