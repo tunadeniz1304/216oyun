@@ -40,6 +40,7 @@ namespace Casino.Tests
                 int now = 0;
                 var s = Play(Plan(seed, "jukebox"), .25f, x => x.Enjoyed += (g, id) => { now++; Assert.AreEqual(10, id); Assert.AreEqual("jukebox", g.decor); });
                 Assert.AreEqual(now, s.Guests.Count(g => g.decor != null), "kimse iki kez uğramaz");
+                Assert.AreEqual(now, s.DecorVisits);
                 Assert.LessOrEqual(now, NightNumbers.VisitsPerDecor);
                 visits += now;
             }

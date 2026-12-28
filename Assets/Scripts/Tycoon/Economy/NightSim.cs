@@ -177,6 +177,9 @@ namespace Casino.Tycoon
         // ---------- süsler (#914) ----------
         /// Kendi zarı vardır: süs, gecenin öbür zarlarını değiştirmez.
         Random taste; int enjoyed;
+        public int DecorVisits => enjoyed;
+        /// Deneme menüsü: süslerin sırası hemen gelsin.
+        internal void HurryDecor() { foreach (var d in Plan.decor) d.next = Time - NightNumbers.DecorPatience; }
         void LookAround()
         {
             if (Plan.decor.Count == 0) return;

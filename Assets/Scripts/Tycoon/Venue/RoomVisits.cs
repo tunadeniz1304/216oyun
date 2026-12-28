@@ -346,6 +346,10 @@ namespace Casino.Tycoon
             return v;
         }
 
-        public override void Dev(DevMenu m) => m.Row("Room visits", () => string.Join(", ", Array.ConvertAll(Stops, r => $"{r} {Count(r)}")));
+        public override void Dev(DevMenu m)
+        {
+            m.Row("Room visits", () => string.Join(", ", Array.ConvertAll(Stops, r => $"{r} {Count(r)}")));
+            m.Row("Decor visits", () => G.Find<NightShift>()?.Sim is { } sim ? $"{sim.DecorVisits} tonight, {Enjoying} there now" : "-", ("Visit now", () => G.Find<NightShift>()?.Sim?.HurryDecor()));
+        }
     }
 }
