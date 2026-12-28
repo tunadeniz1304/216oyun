@@ -385,7 +385,7 @@ namespace Casino.Tycoon
         {
             if (type is "coffee" or "round") return true;
             var d = Catalog.Get(type);
-            return d != null && d.cat == "Masalar";
+            return d != null && d.cat == Catalog.Categories[0];
         }
 
         static bool OnTable(World w, Vector2 p)
