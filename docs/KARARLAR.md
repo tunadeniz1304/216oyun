@@ -34,7 +34,7 @@
 | 20 | Borç | Banka kredisi ve tefeci |
 | 21 | Kaybetme | Atlatılamayan baskın ya da 3 ödenmeyen taksit. Baskın şansa bağlı, ısı yalnız şansı artırır |
 | 23 | Arıza | Tam dayanıklılık sistemi |
-| 25 | Personel | 10 rolün hepsi. 3 adaydan seçilir: yetenek, maaş, sadakat. Sadakati düşük olan kasadan çalabilir |
+| 25 | Personel | 10 rolün hepsi. 3 adaydan seçilir: yetenek, maaş, sadakat. Ara sıra üç kişilik hazır ekip de gelir, biri giderse hepsi gider (#941). Sadakati düşük olan kasadan çalabilir |
 | 28 | Olaya personel gönderme | Tıkla, en yakındaki gider |
 | 29 | Müşteri tipleri | 7'si de. "Night shift" 2. ve 3. mekânda kapanışa doğru 3-4 kişi gelir: az parayla oynar, bir içki içer, kapanışa kadar kalır, konuşma kartı yoktur (#916). Sivil polis kavga ya da sarhoş görürse ısıyı artırır |
 | 32 | Olaylar | 44 olay: dökümandan 40, ek olarak 4 rakip olayı (sonuncusu #424) |
@@ -614,6 +614,15 @@ Toplam bedel işte yazılıydı ($4.500), kalan sayılar öneridir.
 - Derbi gecesinde kart ekran kiralamayı değil, maça bahis almayı sorar. Bahis alınırsa gece sakin geçmez, gişe dolar, gelen her müşteriden kasaya $15 kalır (raporda "Match bets"). Salonda televizyon olsa da kart gelir.
 - Bot ölçümü (kumarhanede ilk 12 gece, 14 tohum, iki bot): salon gecede ortalama $500 civarı getirir, kira ve gider düşünce bedelini yaklaşık 11 gecede çıkarır. Bot onu sahneden önce alır, o yüzden ilk 12 gecede sahne kurduğu oyun 10/28'den 1/28'e iner. Fazla gelirse ilk düşürülecek sayı bahis payıdır (`stake`, %30).
 - F1: "Add the race book".
+
+## Hazır ekip (#941)
+Kural işte yazılıydı, sayılar öneridir.
+- Bir krupiye, bir garson ve bir barmen birlikte gelir. Hire sayfasında "Crew of three" düğmesiyle yalnız o gün durur. En erken 5. gece, iki teklif arasında en az 7 gece, o sabahlarda %35 ihtimal.
+- Bar yoksa gelmez. Üçünden birine yer yoksa düğme kapalıdır ve nedenini yazar.
+- Yetenekleri 2 ile 4, sadakatleri 4 ya da 5. Başlangıç bedeli tek tek almanın 1,5 katı, maaşları %20 fazla. Ayrıca uyum primi yoktur.
+- Biri giderse üçü de aynı gün gider: kovulma, polise verme, rakibe geçiş ve maaşsız istifa aynı yoldan geçer (`Staff.Leave`). Kovma düğmesi ve kart seçenekleri bunu önceden yazar. Giden krupiye rakibe geçer (#840).
+- Taşınırken üçü birlikte seçilir: hepsi gelir ya da hepsi eski mekânda kalır.
+- F1: "Crew arrives today".
 
 ## Teras (#1006)
 Bedel, kira ve sayılar öneridir.

@@ -188,7 +188,7 @@ namespace Casino.Tycoon
             _ => None
         };
         public override string Note(string key) => key == "counter" ? RaiseEvent.RaiseNote(who.wage) :
-            key == "let" ? OnRival("appeal", RivalNumbers.PoachAppeal) : null;
+            key == "let" ? OnRival("appeal", RivalNumbers.PoachAppeal) + (Staff.MatesNote(who) is { } mates ? ". " + mates : "") : null;
 
         public override Outcome Choose(string key)
         {
