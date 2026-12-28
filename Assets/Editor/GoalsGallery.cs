@@ -60,7 +60,7 @@ namespace Casino.EditorTools
             yield return Quiet;
             Look("3_window");
             Check(Goals.IsDone(VenueDefs.FirstRenovation) && !GoalsView.I.Celebrating && !Shown(Card), "kart açık pencerenin üstünde");
-            Check(Goals.HalfPrice && Root.Query(className: "vs-why").ToList().Any(l => ((Label)l).text == "Was $400"), "sıradaki tadilat ucuzlamadı");
+            Check(Goals.HalfPrice && Root.Query(className: "vs-work").ToList().Any(row => row.tooltip.Contains("Was $400")), "sıradaki tadilat ucuzlamadı");
             Click(MenuButton("Venue"));
             for (var e = Party("Do your first renovation"); e.MoveNext();) yield return e.Current;
             Look("3_renovation");

@@ -93,6 +93,11 @@ namespace Casino.Tycoon
 
         public static bool IsServingDrink(Agent a) => S != null && a && Employed(S, a) && HasDrink(a);
         public static int ActiveDrinkOrders => drinks.Count;
+        internal static bool ExpectingDrink(Guest guest)
+        {
+            foreach (var order in drinks.Values) if (order.guest == guest) return true;
+            return false;
+        }
 
         // ---------- bedenler ----------
         /// Her çalışana bir beden, işten çıkana çıkış. inside: kapıdan yürümeden yerinde belirir.
@@ -374,6 +379,7 @@ namespace Casino.Tycoon
             int region = Mathf.Max(1, W.nav.Region(C.DoorInside));
             if (!W.nav.Nearest(target.Pos2, 1.8f, out var at, region) || !W.nav.FindPath(waiter.Pos, at, path)) return false;
 
+            target.StopWatching();
             drinks[waiter] = new DrinkOrder { guest = guest, target = target, serve = serve, at = at, night = Game.I.Night, phase = Game.I.Phase };
             if (waiter.seat != null) { waiter.seat.user = null; waiter.LoseSeat(); }
             else waiter.Halt(Act.Idle, 0);

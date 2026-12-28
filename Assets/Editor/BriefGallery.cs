@@ -8,7 +8,7 @@ using static Casino.EditorTools.PlayGallery;
 
 namespace Casino.EditorTools
 {
-    /// Gece raporunun ve mekân penceresinin özeti ile ayrıntısı (#784); resimleri Builds/brief_*.png.
+    /// Gece raporu ve mekân ipuçları (#784); resimleri Builds/brief_*.png.
     public static class BriefGallery
     {
         [MenuItem("Casino/Özet Galerisi")]
@@ -33,14 +33,20 @@ namespace Casino.EditorTools
                 foreach (var d in G.Venue.hall.items.Where(i => ItemStats.Breaks(i.type)).Take(3)) d.wear = 80;
 
                 Click(MenuButton("Venue")); yield return Quiet;
-                Shot($"brief_{tier}_venue"); int few = Texts(Root.Q(className: "vs-body")); Inside(Root.Q(className: "he-window"), "özet pencere");
-                var card = Root.Query(className: "vs-value").ToList()[0]; Check(card.tooltip.Length > 20, "kartın ipucu boş");
-                using (var over = PointerOverEvent.GetPooled()) { over.target = card; card.SendEvent(over); }
-                yield return 5; Shot($"brief_{tier}_venue_hint");
-                Click(Root.Q(className: "vs-toggle")); yield return Quiet;
-                Shot($"brief_{tier}_venue_details"); int many = Texts(Root.Q(className: "vs-body")); Inside(Root.Q(className: "he-window"), "ayrıntılı pencere");
-                Check(few < many, $"özet kısalmadı: {few}, {many}");
-                Click(Root.Q(className: "vs-toggle")); yield return 5;
+                Shot($"brief_{tier}_venue"); Inside(Root.Q(className: "he-window"), "Venue");
+                var body = Root.Q(className: "vs-body");
+                Check(!body.Query<Label>().ToList().Any(l => l.text is "Details" or "Summary"), "Unexpected venue toggle");
+                var card = body.Q(className: "vs-value");
+                var work = body.Q(className: "vs-work");
+                foreach (var row in new[] { card, work })
+                {
+                    Check(!string.IsNullOrEmpty(row.tooltip) && HoverStep.On(row), "Missing venue hint");
+                    yield return 8;
+                    Check(TycoonHud.I.ShownTip == row.tooltip, "Wrong venue hint");
+                    Shot(row == card ? $"brief_{tier}_venue_hint" : $"brief_{tier}_work_hint");
+                    HoverStep.Off();
+                    yield return 5;
+                }
                 var buy = Root.Query(className: "vs-buy").ToList().Find(b => !b.ClassListContains("off"));
                 if (buy != null) { Click(buy); yield return 10; Shot($"brief_{tier}_venue_ask"); Check(Root.Query<Label>(className: "vs-why").ToList().Any(l => l.text == "This cannot be undone" && Shown(l)), "uyarı yok"); }
                 Click(MenuButton("Venue")); yield return 5;
@@ -50,12 +56,12 @@ namespace Casino.EditorTools
                 for (int i = 0; i < 50 && !G.SkipNight(); i++) Clear();
                 yield return Quiet;
                 if (G.Report.heard.Count == 0) Debug.Log("OZET: bu gece şikâyet yok");
-                Shot($"brief_{tier}_report"); few = Texts(Book); Inside(Book, "özet rapor");
+                Shot($"brief_{tier}_report"); int few = Texts(Book); Inside(Book, "özet rapor");
                 Check(!Book.Query<Label>(className: "rp-why").ToList().Any(Shown) || new ReportSheet(G.Report).income.Count == 0, "özette açıklama satırı var");
                 Click(Book.Q(className: "rp-opens")); yield return 5; Shot($"brief_{tier}_report_one");
                 Check(Book.Query(className: "rp-fold").ToList().Count(f => f.ClassListContains("rp-open")) == 1, "satır yalnız kendini açmadı");
                 Click(Book.Q(className: "rp-more-btn")); yield return Quiet;
-                Shot($"brief_{tier}_report_details"); many = Texts(Book); Inside(Book, "ayrıntılı rapor");
+                Shot($"brief_{tier}_report_details"); int many = Texts(Book); Inside(Book, "ayrıntılı rapor");
                 Check(few < many, $"rapor kısalmadı: {few}, {many}"); Debug.Log($"OZET OLCU {tier}: rapor {few}/{many} yazı");
                 Click(Book.Q(className: "rp-more-btn")); yield return 5;
                 Click(Book.Q(className: "rp-next")); yield return 5; Clear();
