@@ -59,13 +59,15 @@ namespace Casino.Tycoon
         Deck deck = new(0, 0);
         string folder;
         bool test;
-        float share, night = 1, inTime = 1, outTime = 1, outFrom, nowLoud;
+        /// Kamera balinanın masasındayken müzikten kalan pay (#923).
+        public const float LookShare = .35f;
+        float look, share, night = 1, inTime = 1, outTime = 1, outFrom, nowLoud;
 
         public int Count => songs.Length;
         /// Çalan şarkı. Yoksa null.
         public string Playing => now && now.isPlaying ? now.clip.name : null;
         /// Şu anki pay, 0-1.
-        public float Loud => share * night * MoveFeel.Sound(ClosingSound.Music);
+        public float Loud => HallHum.Duck(share, look, LookShare) * night * MoveFeel.Sound(ClosingSound.Music);
 
         public static HallMusic Attach(Game game)
         {
@@ -94,6 +96,7 @@ namespace Casino.Tycoon
 
             float dt = Time.unscaledDeltaTime;
             share = Mathf.MoveTowards(share, Share(Silent, Busy), dt * (Silent ? 3 : 1.2f));
+            look = Mathf.MoveTowards(look, TableLook.Focus, dt * HallHum.LookSpeed);
             float left = NightShare(game.Phase, game.Dawn, ClosingLights.Sound(ClosingSound.Music));
             night = left < night ? left : Mathf.MoveTowards(night, left, dt * .4f); // suskunluktan sonra yavaşça döner
             // tek şarkı kendisiyle üst üste binmez: söner, biter, baştan başlar

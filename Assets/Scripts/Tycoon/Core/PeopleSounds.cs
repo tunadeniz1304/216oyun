@@ -81,6 +81,9 @@ namespace Casino.Tycoon
         }
         public Func<Vector3, float> near = Sfx.Near;
 
+        /// Yakın çekimde kazananın sevinci (#923): sırasını beklemez, salondakinden yüksektir.
+        public void Front(Vector3 at) => moment("cheerup", at, rules["cheerup"].loud * TableSounds.FrontLoud);
+
         public void Clear() { seen.Clear(); next.Clear(); late.Clear(); momentNext.Clear(); momentFree = 0; free = 0; opened = DoorLeaves.Openings; }
 
         bool Ready(string sound, float now) => now >= next.GetValueOrDefault(sound);
