@@ -112,6 +112,10 @@ namespace Casino.EditorTools
         public static string Car;
         /// Doluysa kumarhanede her üç gecede bir aynı akşam mutfaklı ve mutfaksız, aynı tohumla oynanır (#1005).
         public static List<(int with, int without, int food, int meals, int hands, int handsWithout)> Meals;
+        /// Kulübün masa kartında hep bu seçilir ("lease", "no"); null: huyuna göre seçer (#938).
+        public static string Club;
+        /// Doluysa 2. mekândan sonra her üç gecede bir, her uygun masa için sorulur: o gece kirada olsaydı ev ne kaybederdi (#938)?
+        public static List<(int tier, string type, int with, int without)> Leases;
         /// Taşınmadan önce salondaki her şeyi kutuya koyar, yeni mekânda sığanı geri çıkarır: bedava taşımanın etkisi böyle ölçülür (#985).
         public static bool Packs;
         /// 2. mekândan sonra çalışanlara yardım eden altı eşyayı, parası yettikçe birer tane alır (#999).
@@ -207,6 +211,7 @@ namespace Casino.EditorTools
             var open = card.choices.FindAll(c => c.why == null);
             if (Way != null && card.what is WayEvent) return open.Find(c => c.key == Way);
             if (Car != null && card.what is CarEvent && open.Find(c => c.key == Car) is { } car) return car;
+            if (Club != null && card.what is ClubEvent && open.Find(c => c.key == Club) is { } club) return club;
             if (card.asking != null) return open[0]; // kim? Listenin başı; yalnız "Back" kaldıysa o
             if (style.random) return open[mind.Next(open.Count)];
             if (card.what is RaidEvent) return open.OrderBy(c => c.key == "backdoor" ? -1 : c.cost).First(); // önce bedava yol, sonra ucuzu
@@ -239,9 +244,26 @@ namespace Casino.EditorTools
             Meals.Add((a.Take + a.Drinks + a.Food, b.Take + b.Drinks, a.Food, a.Meals, a.Guests.Sum(x => x.hands), b.Guests.Sum(x => x.hands)));
         }
 
+        /// Aynı akşamın masalı ve masasız planı, ikisi de aynı tohumla. Oyuna dokunmaz.
+        void MeasureLeases()
+        {
+            if (Leases == null || Tier < ClubNumbers.MinTier || g.Night % 3 != 0 || g.Find<ClubTable>() is not { Active: false } club) return;
+            var shift = g.Find<NightShift>();
+            int Earned(NightPlan p) { var sim = new NightSim(p) { Till = () => int.MaxValue }; sim.Run(Tuning.NightLength); sim.Close(); return sim.Take + sim.Drinks; }
+            int last = club.Data.last;
+            foreach (var d in club.Wanted())
+            {
+                club.Data.last = g.Night;
+                var (before, after) = shift.Compare(ref club.Data.table, 0, d.id);
+                club.Data.last = last;
+                Leases.Add((Tier, d.type, Earned(before), Earned(after)));
+            }
+        }
+
         bool Night()
         {
             MeasureMeals();
+            MeasureLeases();
             seen.Clear(); counted.Clear(); patrols.Clear(); darkUntil = -1; tried.Clear();
             if (!g.OpenNight()) throw new InvalidOperationException($"gece {g.Night} açılmadı: {g.WhyClosed()}");
             var patrol = g.Find<Patrol>();
