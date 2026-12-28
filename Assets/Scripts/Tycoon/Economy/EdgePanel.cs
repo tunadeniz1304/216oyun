@@ -227,6 +227,7 @@ namespace Casino.Tycoon
             bar.Add(Hud.Btn(Ico.Right, null, () => RotateBy(1), "Turn right", "he-act turn-right"));
             bar.Add(Hud.Btn(Ico.Move, null, () => BuildController.I.BeginMove(false), "Move", "he-act move"));
             bar.Add(Hud.Btn(Ico.Copy, null, () => BuildController.I.Duplicate(), "Copy", "he-act copy"));
+            bar.Add(Hud.Btn(Ico.Box, null, () => BuildController.I.PutInBox(), Storage.Put, "he-act box"));
             VisualElement sell = null;
             sell = Hud.Btn(Ico.Trash, null, () => PressSell(sell), "Sell", "he-act sell");
             bar.Add(sell);
@@ -246,6 +247,8 @@ namespace Casino.Tycoon
             if (right != null) { right.tooltip = turns ? "Turn right" : "This one does not turn"; right.EnableInClassList("off", !turns); }
             var copy = bar.Q(className: "copy");
             if (copy != null) { copy.tooltip = trophy ? Trophies.Only : "Copy"; copy.EnableInClassList("off", trophy); }
+            var box = bar.Q(className: "box"); string stays = Storage.WhyNot(d, World.I.data);
+            if (box != null) { box.tooltip = stays ?? Storage.Put; box.EnableInClassList("off", stays != null); }
             var sell = bar.Q(className: "sell");
             if (sell == null) return;
             string why = trophy ? Trophies.Stays : TableWarnings.WhyNotDelete(d, World.I.data), price = Lang.Money(Total(d));

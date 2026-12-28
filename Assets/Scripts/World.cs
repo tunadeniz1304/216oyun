@@ -56,7 +56,7 @@ namespace Casino
         /// Yalnız kurar; rakibin salonu (RivalHall) bizim yerdeki çöpe dokunmasın diye ayrı.
         internal void Show(LayoutData d, bool animate)
         {
-            data = d; d.items.RemoveAll(i => Catalog.Get(i.type) == null);
+            data = d; d.items.RemoveAll(i => Catalog.Get(i.type) == null); d.box.RemoveAll(i => Catalog.Get(i.type) == null);
             var keep = new HashSet<int>(); foreach (var i in d.items) keep.Add(i.id);
             var gone = new List<int>(); foreach (var id in items.Keys) if (!keep.Contains(id)) gone.Add(id);
             foreach (var id in gone) DestroyItem(id);
@@ -130,6 +130,19 @@ namespace Casino
         public void Remove(int id)
         {
             Remember(); data.items.RemoveAll(i => i.id == id || (i.host == id && Catalog.Get(i.type).wall)); var gone = new List<int>(); foreach (var k in items.Keys) if (!data.items.Exists(i => i.id == k)) gone.Add(k); foreach (var g in gone) DestroyItem(g); Commit();
+        }
+
+        /// Eşya ve üstünde asılı olanlar kutuya girer: tek geri alma adımı.
+        public void PutInBox(int id)
+        {
+            var gone = data.items.FindAll(i => i.id == id || i.host == id && Catalog.Get(i.type).wall); if (gone.Count == 0) return;
+            Remember(); foreach (var i in gone) { data.items.Remove(i); data.box.Add(i); DestroyItem(i.id); } Commit();
+        }
+        /// Kutudaki eşya yeni yerine konur; numarası ve yıpranması kutudaki kayıttan gelir. Kutuda yoksa null.
+        public PlacedItem TakeFromBox(ItemData d)
+        {
+            int k = data.box.FindIndex(i => i.id == d.id); if (k < 0) return null;
+            Remember(); d = d.Clone(); d.wear = data.box[k].wear; d.broken = data.box[k].broken; data.box.RemoveAt(k); data.items.Add(d); var p = Place(d, true); Commit(); return p;
         }
 
         public void RemoveAll(HashSet<int> ids)

@@ -24,7 +24,7 @@ namespace Casino.Tycoon
         public override void MovedIn() => Data.books.Clear();
         public override void Loaded() { Data.books ??= new(); DropSold(); }
 
-        bool InHall(Book b) => G.Venue?.hall.items.Exists(d => d.id == b.id && d.type == b.type) == true;
+        bool InHall(Book b) => G.Venue?.hall is { } h && (h.items.Exists(d => d.id == b.id && d.type == b.type) || h.box.Exists(d => d.id == b.id && d.type == b.type));
         /// Gündüz satılanın kaydı gece sonuna kadar durur: satış geri alınırsa geçmişi de gelsin.
         void DropSold() => Data.books.RemoveAll(b => !InHall(b));
 
