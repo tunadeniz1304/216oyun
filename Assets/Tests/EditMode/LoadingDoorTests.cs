@@ -59,14 +59,14 @@ namespace Casino.Tests
         [Test] public void It_adds_a_little_privacy_and_is_saved()
         {
             Open(2);
-            float before = g.Get(Mod.Privacy);
+            float before = g.Value(Mod.Privacy);
             Assert.IsTrue(Shop.Buy(Room));
-            Assert.AreEqual(before + 3, g.Get(Mod.Privacy), .01f);
+            Assert.AreEqual(before + 3, g.Value(Mod.Privacy), .01f);
             var file = JsonUtility.FromJson<SaveFile>(JsonUtility.ToJson(g.ToSave()));
             g = Game.Open(new GameSystem[] { new Rooms(), new LoadingDoor(), new VenueStats() });
             g.Load(file);
             Assert.IsNotNull(LoadingDoor.Zone);
-            Assert.AreEqual(before + 3, g.Get(Mod.Privacy), .01f);
+            Assert.AreEqual(before + 3, g.Value(Mod.Privacy), .01f);
         }
 
         [Test] public void Its_furniture_fits_and_leaves_the_porter_a_way()
