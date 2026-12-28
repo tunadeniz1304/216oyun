@@ -10,6 +10,8 @@ namespace Casino.Tycoon
         public int seed, guests, tier = 1; public float trust = 50, comfort; /* müşterinin hissettiği konfor, mekânın sınırına kadar */ public float FeltComfort => Math.Min(comfort, NightNumbers.ComfortCeiling(tier)); public List<GameTable> tables = new();
         /// Tezgâh ve barmen hazır mı? Garson satışı katlar.
         public bool bar; public float drinkTimes = 1;
+        /// Çalışan tezgâhların önündeki tabureler: çekilişe bardan katılan bunlardan çok olamaz (Keno, #973).
+        public int stools;
         /// Bar masalara yakınsa 1'den küçük: içki daha sık gelir (#989).
         public float drinkInterval = 1;
         /// Gişe başındaki kasiyerlerin yeteneği (PayLine).
@@ -127,6 +129,8 @@ namespace Casino.Tycoon
         public string decor; public float decorMood;
         /// Yer beklerken oyalandığı oyun ya da bank (#995). Beklemiyorsa null.
         public PlacedPastime pastime;
+        /// Yer beklerken barda oturuyor ve oradan çekilişe katılıyor (Keno, #973). Masa açılınca kalkar.
+        public bool atBar;
         internal float arrive, stay, next, waited, thirst, kept;
         internal GameTable avoidOnce;
     }
@@ -261,7 +265,7 @@ namespace Casino.Tycoon
         float PassTime(Guest g)
         {
             if (g.pastime is { open: false }) StopPastime(g);
-            if (g.pastime == null && Plan.pastimes.Count > 0 && !g.Patient && g.kind != GuestType.Whale) StartPastime(g);
+            if (g.pastime == null && !g.atBar && Plan.pastimes.Count > 0 && !g.Patient && g.kind != GuestType.Whale) StartPastime(g);
             return g.pastime == null ? 1 : Pastimes.PatienceRate;
         }
         /// Önce tek başına oynayanın yanı, sonra boş oyun, en son bank.
@@ -295,7 +299,7 @@ namespace Casino.Tycoon
             {
                 if (enjoyed >= NightNumbers.DecorVisits) return;
                 if (!d.open || d.visits >= NightNumbers.VisitsPerDecor || Time < d.next) continue;
-                var who = Inside.FindAll(g => g.table == null && g.pastime == null && g.waited >= NightNumbers.DecorIdle && g.waited <= NightNumbers.Patience - NightNumbers.DecorSpare && Fancies(g, d));
+                var who = Inside.FindAll(g => g.table == null && g.pastime == null && !g.atBar && g.waited >= NightNumbers.DecorIdle && g.waited <= NightNumbers.Patience - NightNumbers.DecorSpare && Fancies(g, d));
                 if (who.Count == 0 && Time >= d.next + NightNumbers.DecorPatience) who = Inside.FindAll(g => g.table is { vip: false } && g.hands > 0 && g.stay >= NightNumbers.DecorStay && Fancies(g, d));
                 if (who.Count == 0) continue;
                 var guest = who[taste.Next(who.Count)];
@@ -317,8 +321,15 @@ namespace Casino.Tycoon
             if (g.crew && Time >= NightNumbers.CrewLeaves(Plan.tier)) { Go(g, Leave.Closing); return; }
             if (Plan.bar && (g.thirst -= Step / Plan.drinkInterval) <= 0) { g.thirst = 25 + (float)dice.NextDouble() * 20; if (g.kind == GuestType.NightShift) g.thirst = float.MaxValue; int pay = DrinkPay(dice); if (OrderDrink?.Invoke(g, pay) != true) ServeDrink(g, pay); }
             if (g.table is { open: false }) Stand(g);
-            if (g.table == null) { if (Choose(g) is { } t) { StopPastime(g); g.table = t; t.players.Add(g); g.waited = 0; g.next = NightNumbers.WalkTime; g.bet = Bet(g, t); Seated?.Invoke(g); } else if ((g.waited += Step * PassTime(g)) > NightNumbers.Patience && !g.Patient) Go(g, g.hands > 0 || Plan.show ? Leave.Done : Leave.NoSeat); return; }
-            if ((g.next -= Step) <= 0 && g.table.ReadyAt(Time)) { Hand(g); if (g.why != Leave.None) return; }
+            if (g.table == null)
+            {
+                if (Choose(g) is { } t) { StopPastime(g); g.atBar = false; g.table = t; t.players.Add(g); g.waited = 0; g.next = NightNumbers.WalkTime; g.bet = Bet(g, t); Seated?.Invoke(g); return; }
+                float pass = PassTime(g);
+                FromBar(g);
+                if (g.why == Leave.None && (g.waited += Step * pass) > NightNumbers.Patience && !g.Patient) Go(g, g.hands > 0 || Plan.show ? Leave.Done : Leave.NoSeat);
+                return;
+            }
+            if ((g.next -= Step) <= 0 && Ready(g.table)) { Hand(g, g.table); if (g.why != Leave.None) return; }
             if ((g.stay -= Step / (g.table.stay * GuestMind.Stay(g, Plan))) <= 0) Go(g, Leave.Done);
         }
 
@@ -334,11 +345,32 @@ namespace Casino.Tycoon
         }
         static int Bet(Guest g, GameTable t) => Math.Max(2, (int)Math.Round(g.budget * HouseEdge.Of(t.type).stake * (g.crew ? NightNumbers.CrewStake : 1)));
 
-        void Hand(Guest g)
+        /// Sıradaki el şimdi oynanabilir mi? Çekilişli oyunda yalnız saat o dakikaya gelince.
+        bool Ready(GameTable t) => GamePacks.Of(t.type) is { DrawMinutes: > 0 } pack ? Draws(pack.DrawMinutes) : t.ReadyAt(Time);
+        /// Ekrandaki saat bu adımda çekiliş dakikasına geldi mi (Game.Minutes)?
+        bool Draws(int minutes)
         {
-            var t = g.table; var game = HouseEdge.Of(t.type);
+            float every = Tuning.NightLength * minutes / Tuning.MinutesOpen(Plan.tier);
+            return (int)(Time / every + .001f) > (int)((Time - Step) / every + .001f);
+        }
+        /// Oyalanacak eşya bulamayan bekleyen bara oturur, çekilişe oradan katılır. Sırası ve sabrı değişmez. Balina kendi masasını bekler, hileci masada çalar.
+        void FromBar(Guest g)
+        {
+            if (!Plan.bar || g.pastime != null || g.kind is GuestType.Whale or GuestType.Cheat) return;
+            barGames ??= Plan.tables.FindAll(t => GamePacks.Of(t.type)?.FromBar == true);
+            if (barGames.Count == 0 || barGames.Find(t => t.open && (!t.vip || g.vip)) is not { } game) return;
+            if (!g.atBar) g.atBar = Inside.FindAll(o => o.atBar).Count < Plan.stools;
+            if (!g.atBar || g.waited < NightNumbers.WalkTime || !Ready(game)) return;
+            g.bet = Bet(g, game);
+            Hand(g, game);
+        }
+        List<GameTable> barGames;
+
+        void Hand(Guest g, GameTable t)
+        {
+            var game = HouseEdge.Of(t.type);
             bool shared = GamePacks.Of(t.type)?.SharedRoll == true;
-            g.next = shared ? 0 : game.pace * (.8f + (float)dice.NextDouble() * .4f) / t.Speed;
+            g.next = shared || GamePacks.Of(t.type)?.DrawMinutes > 0 ? 0 : game.pace * (.8f + (float)dice.NextDouble() * .4f) / t.Speed;
             int bet = Math.Min(BetMultiplier == 1 ? g.bet : Math.Max(1, (int)Math.Round(g.bet * BetMultiplier)), g.wallet), gain = t.Hand(bet, dice, shared ? Time : null);
             if (gain < 0 && Till != null && -gain > Till()) { t.Cancel(bet, gain); if (Owe?.Invoke(g, -gain) == true) { g.hands++; return; } Unpaid++; g.mood = NightNumbers.MoodNotPaid; NotPaid?.Invoke(g, -gain); Go(g, Leave.NotPaid); return; }
             TrustSum += g.Type.tolerance - t.Felt * 100;
@@ -382,7 +414,7 @@ namespace Casino.Tycoon
                 }
         }
 
-        static void Stand(Guest g) { StopPastime(g); g.table?.players.Remove(g); g.table = null; }
+        static void Stand(Guest g) { StopPastime(g); g.table?.players.Remove(g); g.table = null; g.atBar = false; }
         /// Kasadaki sıra. Balina sıraya girmez, parası ayağına gelir.
         public PayLine Line { get; }
         void Go(Guest g, Leave why) { Stand(g); g.why = why; if (why == Leave.NoSeat) g.mood = NightNumbers.MoodNoSeat; if (why == Leave.Done && g.hands > 0 && g.wallet > 0 && g.kind != GuestType.Whale) { g.queued = Line.Join(Time); g.mood = Math.Max(0, g.mood - g.queued); } Inside.Remove(g); Left?.Invoke(g); }

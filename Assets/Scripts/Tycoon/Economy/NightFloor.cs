@@ -49,7 +49,7 @@ namespace Casino.Tycoon
             if (g.why != Leave.None) { a.SendOut(); return; }
             if (g.table == null && Sim.Kept(g)) { if (!a.GoNear(C.DoorInside + BesideDoor, Act.Look, 1, a.transform.position + Vector3.right)) a.Halt(Act.Look, 1); return; }
             if (g.table != null && Item(g.table.id) is { } p && p) { if (Free(p, a) is { } s && a.GoToSeat(s)) return; if (a.GoNear(new Vector2(p.data.x, p.data.z), Act.Look, 1.5f, p.transform.position)) return; }
-            else if (g.Patient && DoorQueue.GoToBar(a)) return;
+            else if ((g.Patient || g.atBar) && DoorQueue.GoToBar(a)) return;
             else if (g.pastime != null && Item(g.pastime.id) is { } fun && fun && Pastimes.Join(a, fun)) return;
             else if (Random.value < .5f && Lounge(g) is { } s && a.GoToSeat(s)) return;
             if (!FreeSpot(out var spot) || !a.GoNear(spot, Act.Look, Random.Range(1.5f, 3))) a.Halt(Act.Look, 1);
@@ -87,13 +87,14 @@ namespace Casino.Tycoon
             if (item)
             {
                 item.earned += gain;
-                Show(item, gain, here);
+                Show(item, gain, here || g.table != t); // bardan oynayanın kazancı da panoda yazar
                 if (here) item.Hand();
             }
             if (!a) return;
             if (here) item.Bets?.Played(item.seats.IndexOf(a.seat), gain, big);
             a.Stay(HouseEdge.Of(t.type).pace);
             if (item) G.Played(a, item);
+            if (here && GamePacks.Of(t.type)?.DrawsCrowd == true) Gather(item, G.Clock);
 
             if (big) { if (here || !a.WatchingTable && G.Find<RoomVisits>()?.Away(a) != true) Cheer.Won(a, item, G.Clock); }
             else if (gain < 0) Cheer.Small(a, item, true, Random.value < .15f, G.Clock);

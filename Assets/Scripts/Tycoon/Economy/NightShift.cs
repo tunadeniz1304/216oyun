@@ -31,7 +31,7 @@ namespace Casino.Tycoon
             p.edgeTimes = G.Value(Rivals.EdgeTimes); p.pull = new(); foreach (var t in NightNumbers.Types) p.pull[t.kind] = G.Value(Tycoon.Guests.PullOf(t.kind));
             foreach (var d in G.Venue.hall.items)
             {
-                if (Bars.Is(d.type) && G.OutOfUse(d) == null) p.bar = true; if (HouseEdge.Of(d.type) == null) continue;
+                if (Bars.Is(d.type) && G.OutOfUse(d) == null) { p.bar = true; p.stools += Catalog.Build(d).seats.FindAll(s => s.kind == SeatKind.Bar).Count; } if (HouseEdge.Of(d.type) == null) continue;
                 float setting = HouseEdge.Edge(d);
                 var t = new GameTable { id = d.id, type = d.type, setting = setting, edge = setting * p.edgeTimes, seats = Seats(d), skill = G.DealerSkill(d) ?? NightNumbers.DealerSkill, open = G.OutOfUse(d) == null, vip = VipRoom.Holds(d), near = Zones.Mood(G, d), stay = Zones.Stay(G, d), loud = GuestMind.Loud(G.Venue.hall, d) }; p.tables.Add(t); if (t.open) { if (t.vip) vip += t.seats; else seats += t.seats; }
             }

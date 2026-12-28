@@ -511,3 +511,9 @@ Kararı #948'in cevapları verdi. Aşağıdaki ayrıntılar öneridir.
 - Ertesi sabah perde yere düşer, oda açılır. "Fewer effects" açıkken perde hareketsiz kalkar.
 - İlk gece, her mekânın ilk odası ve ön yüzler beklemez.
 - Oda kapalıyken kirası işler.
+
+## Dev slot ve Keno (#973)
+Fiyatlar işte yazılıydı, kalan sayılar öneridir.
+- Dev slot: iki kişi aynı dönüşe oynar, biri kolu iki eliyle çeker. Kasanın payı ayarlanır: ödeme %85 ile %95 arası, başlangıç %90. Çevresine seyirci toplanır.
+- Keno: oyun saati her on dakika ilerlediğinde seksen sayıdan yirmisi çekilir. Oyuncu üç sayı seçer; ikisi çıkarsa 4, üçü çıkarsa 26 kat alır. Kasanın payı %8,4, ayarı yoktur.
+- Yer bulamayıp barda bekleyen de Keno oynar, en çok bardaki tabure kadar. Sırası ve sabrı değişmez. Önce bilardo gibi oyalanacak eşyaya gider.
