@@ -282,7 +282,7 @@ Sayılar ve seçimler öneridir.
 
 - **Ölçü:** Geceye küçük görev eklenmez. Yenilikler kendiliğinden yaşanır ya da gündüz tek seçimle açılır. Karar isteyen şey az, büyük ve seyrektir.
 - **Yeni arayüz:** Koyu yeşil çuha, fildişi ve bordo; solda casino-chip rayı, altta sade çekmece. Üç mekânda ana renk aynı, yalnız ince kenar değişir. Gece defteri ve gazete krem kâğıt kalır. Pencereler, ana ekran onaylandıktan sonra değişir. Kalan bütün ekranlar da yeni görünümdedir (#907): başlık, duraklat, ayarlar, kayıt pencereleri, yardım, `Stats` ve eşya kartının içi.
-- **Nehir gemisi özel gece değildir** (#936): gemiye binilmez, salon her gece açıktır. Gemi yalnız ek müşteri getirecek (#940). Satın alınmaz.
+- **Nehir gemisi özel gece değildir** (#936): gemiye binilmez, salon her gece açıktır. Gemi haftada bir gün salona fazladan turist getirir (#940). Satın alınmaz.
 - **Kapanış:** İlk mekân 03:00, sonrakiler ekranda 05:30 ve şafak. Gecenin gerçek süresi ve hesabı değişmez.
 - **Müzik raftan indi.** Yalnız kullanım hakkı ekipte olan parçalar çalar, kaynağı yazılır.
 - **Yorgunluk raftan sade indi:** yalnız bazı kötü olayların şansını artırır. Moral, izin ve dinlenme odası rafta kalır.
@@ -410,6 +410,15 @@ Sayılar öneridir.
 - Haftalık davet kartı (9.7), gemide geçen gece, bahis katı ve kira/polis muafiyeti yoktur. Her gece salonda geçer.
 - Kodu durur, girişi `BoatNight.Open` ile kapalıdır. Eski kayıtta gemi seçilmişse seçim unutulur, gece salonda açılır.
 - Maket gemi artık hediye gelmez, dükkândan alınır.
+
+## Gemi günü (#940)
+Sayılar öneridir.
+- 2. mekândan sonra haftada bir gün (gece 4, 11, 18, 25...) gemi limana uğrar, o gece salona 3-5 turist fazladan gelir. Sabit olayın gecesinde gelmez.
+- Oyuncu bir şey seçmez, gemiye binmez, kart çıkmaz. Kira, maaş, polis, arıza ve günlük sipariş her geceki gibi işler.
+- Gece başında peş peşe girer, sıradan turist gibi oynarlar. Yer bulamayan küsmez: gemi kötü bir geceye çevirmesin.
+- Raporda tek satır yazar: "Cruise visitors +4".
+- O sabah gazete çıkarsa "Tonight" satırı gemiyi yazar ve hep doğrudur. O gece gemi haberinin müşteri çarpanı işlemez, turistler iki kez sayılmaz.
+- F1: "The boat comes today".
 
 ## Zaman kapsülü ve OPEN DOORS (#839)
 Seçimler öneridir.

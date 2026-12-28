@@ -116,6 +116,8 @@ namespace Casino.EditorTools
         public static string Club;
         /// Doluysa 2. mekândan sonra her üç gecede bir, her uygun masa için sorulur: o gece kirada olsaydı ev ne kaybederdi (#938)?
         public static List<(int tier, string type, int with, int without)> Leases;
+        /// Doluysa 2. mekândan sonra her üç gecede bir sorulur: o gece gemi gelseydi, 3'ten 5'e her sayı için, ev ne kazanırdı (#940)?
+        public static List<(int tier, int guests, int with, int without)> Cruises;
         /// Taşınmadan önce salondaki her şeyi kutuya koyar, yeni mekânda sığanı geri çıkarır: bedava taşımanın etkisi böyle ölçülür (#985).
         public static bool Packs;
         /// 2. mekândan sonra çalışanlara yardım eden altı eşyayı, parası yettikçe birer tane alır (#999).
@@ -230,6 +232,26 @@ namespace Casino.EditorTools
         /// Ölçüm nerede vakit geçiriyor? Yalnız -diary yazar.
         public readonly System.Diagnostics.Stopwatch dayTime = new(), nightTime = new(), findTime = new();
 
+        /// Aynı akşamın gemili ve gemisiz planı, ikisi de aynı tohumla. Oyuna dokunmaz.
+        void MeasureCruises()
+        {
+            if (Cruises == null || Tier < BoatNumbers.MinTier || g.Night % 3 != 0) return;
+            // masanın şansı turistlerin etkisini örter: kazanılan yerine bahislerin kasa payı toplanır, on tohumla
+            int With(int n)
+            {
+                double sum = 0; const int seeds = 10;
+                for (int i = 0; i < seeds; i++)
+                {
+                    var p = g.Find<NightShift>().Plan(); p.cruise = n; p.seed += i * 7919;
+                    var sim = new NightSim(p) { Till = () => int.MaxValue };
+                    sim.Run(Tuning.NightLength); sim.Close(); sum += p.tables.Sum(t => (double)t.bets * t.edge) + sim.Drinks + sim.Food;
+                }
+                return (int)Math.Round(sum / seeds);
+            }
+            int without = With(0);
+            for (int n = BoatNumbers.Least; n <= BoatNumbers.Most; n++) Cruises.Add((Tier, n, With(n), without));
+        }
+
         /// Mutfaklı ve mutfaksız aynı gece. Oyuna dokunmaz.
         void MeasureMeals()
         {
@@ -264,6 +286,7 @@ namespace Casino.EditorTools
         {
             MeasureMeals();
             MeasureLeases();
+            MeasureCruises();
             seen.Clear(); counted.Clear(); patrols.Clear(); darkUntil = -1; tried.Clear();
             if (!g.OpenNight()) throw new InvalidOperationException($"gece {g.Night} açılmadı: {g.WhyClosed()}");
             var patrol = g.Find<Patrol>();

@@ -56,6 +56,56 @@ namespace Casino.Tests
             Finish(); Assert.IsTrue(g.Report.lines.Any(l => l.why == Costs.Rent && l.amount < 0));
         }
 
+        // ---------- gemi günü (#940) ----------
+        [Test] public void The_boat_comes_once_a_week_from_the_second_venue()
+        {
+            CollectionAssert.AreEqual(new[] { 4, 11, 18, 25, 32 }, Enumerable.Range(1, 35).Where(n => BoatNumbers.Due(n, 2)));
+            Assert.IsFalse(Enumerable.Range(1, 60).Any(n => BoatNumbers.Due(n, 1)));
+            foreach (int tier in new[] { 2, 3 }) for (int n = 1; n <= 60; n++) if (EventCalendar.Fixed(n, tier) != null) Assert.IsFalse(BoatNumbers.Due(n, tier), $"{n}. gece sabit olayındır");
+        }
+
+        [TestCase(2)] [TestCase(3)] public void On_that_night_tourists_come_to_the_hall_and_the_report_says_it_once(int tier)
+        {
+            BoatNight.Open = false; Open(tier); g.Core.night = 11;
+            var shift = g.Find<NightShift>(); int extra = shift.Plan().cruise;
+            Assert.That(extra, Is.InRange(BoatNumbers.Least, BoatNumbers.Most)); Assert.AreEqual(extra, shift.Plan().cruise, "sorunca değişmez");
+            Assert.Greater(g.Find<Costs>().RentDue, 0);
+            Assert.IsTrue(g.SkipNight(), g.WhyClosed()); Assert.IsFalse(g.OnBoat);
+            var came = shift.Sim.Guests.Where(x => x.cruise).ToList();
+            Assert.AreEqual(extra, came.Count); Assert.IsTrue(came.All(x => x.kind == GuestType.Tourist && x.why != Leave.NoSeat));
+            CollectionAssert.AllItemsAreUnique(shift.Sim.Guests.Select(x => x.no));
+            Assert.AreEqual(1, g.Report.good.Count(l => l == $"Cruise visitors +{extra}")); Assert.IsTrue(g.Report.lines.Any(l => l.why == Costs.Rent && l.amount < 0));
+            g.NextDay(); Assert.AreEqual(0, shift.Plan().cruise, "ertesi gece normal");
+            g.SkipNight(); Assert.IsFalse(g.Report.good.Any(l => l.StartsWith("Cruise")));
+        }
+
+        [Test] public void The_other_guests_are_the_same_with_or_without_the_boat()
+        {
+            BoatNight.Open = false; Open(); g.Core.night = 11; var shift = g.Find<NightShift>();
+            string Who(int cruise)
+            {
+                var p = shift.Plan(); p.cruise = cruise; var sim = new NightSim(p); var all = new System.Text.StringBuilder();
+                sim.Arrived += x => { if (!x.cruise) all.Append($"{x.no}:{x.kind}:{x.budget}:{sim.Time} "); };
+                sim.Run(Tuning.NightLength); sim.Close(); return all.ToString();
+            }
+            Assert.AreEqual(Who(0), Who(5));
+        }
+
+        [Test] public void The_ship_line_is_not_counted_twice()
+        {
+            BoatNight.Open = false; Open(); var press = g.Find<Press>(); float Tourists() => g.Value(Tycoon.Guests.PullOf(GuestType.Tourist));
+            void Say() => press.Data.tonight = new Press.Tip { key = NewsTexts.Ship, night = g.Night, real = true };
+            g.Core.night = 10; float plain = Tourists(); Say(); Assert.Greater(Tourists(), plain, "sıradan gün haber çarpanla işler");
+            g.Core.night = 11; plain = Tourists(); float demand = g.Value(Mod.Demand); Say(); Assert.AreEqual(plain, Tourists()); Assert.AreEqual(demand, g.Value(Mod.Demand));
+        }
+
+        [Test] public void A_paper_on_that_morning_tells_about_the_ship()
+        {
+            BoatNight.Open = false; Open(); var press = g.Find<Press>(); g.Core.night = 10; g.Venue.opened = 10;
+            Assert.IsTrue(g.SkipNight(), g.WhyClosed()); g.NextDay();
+            Assert.AreEqual(11, g.Night); Assert.IsNotNull(press.Fresh); Assert.AreEqual(NewsTexts.Ship, press.Tonight?.key); Assert.IsTrue(press.Data.tonight.real);
+        }
+
         // ---------- duran kod: anahtar açıkken ----------
         [TestCase(2)] [TestCase(3)] public void The_hall_comes_back_exactly_as_it_was(int tier)
         {

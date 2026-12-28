@@ -54,6 +54,8 @@ namespace Casino.Tycoon
             p.guests = NightNumbers.Demand(p.tier, G.Get(Stat.Reputation), G.Value(Mod.Appeal), G.Value(Mod.Demand), room); p.vips = NightNumbers.Vips(G.Value(VipRoom.Guests), G.Get(Stat.Reputation), vip);
             // Kimsenin gelmediği salona gece vardiyası da uğramaz.
             p.late = G.OnBoat || p.guests == 0 || p.tier < NightNumbers.LateTier ? 0 : G.Dice("late shift").Next(NightNumbers.LateLeast, NightNumbers.LateMost + 1);
+            // Gemi günü (#940): boş kapıya gemiden de kimse gelmez.
+            p.cruise = p.guests == 0 ? 0 : G.Find<BoatNight>()?.Visitors ?? 0;
             return p;
         }
 
@@ -108,7 +110,7 @@ namespace Casino.Tycoon
         /// Salonun keyfi göstergeye geçer. Müşteri geldikçe dünün sayısından bu geceninkine kayar: ilk gelen tek başına göstergeyi zıplatmasın.
         void Feel(bool over = false)
         {
-            if (Sim.Guests.Count == 0) return; float share = over ? 1 : Mathf.Clamp01(Sim.Guests.Count / (float)Mathf.Max(1, Sim.Plan.Total + Sim.Plan.crew + Sim.Plan.late)), joy = Mathf.Lerp(joyBefore, Sim.Mood + ByCards(true), share) + ByCards(false);
+            if (Sim.Guests.Count == 0) return; float share = over ? 1 : Mathf.Clamp01(Sim.Guests.Count / (float)Mathf.Max(1, Sim.Plan.Total + Sim.Plan.Groups)), joy = Mathf.Lerp(joyBefore, Sim.Mood + ByCards(true), share) + ByCards(false);
             G.Set(Stat.Satisfaction, Mathf.Clamp(over ? Tenth(joy) : joy, 0, 100), Tonight);
         }
 

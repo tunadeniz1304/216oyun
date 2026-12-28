@@ -1,7 +1,9 @@
 using System.Collections;
+using System.Linq;
 using Casino.Tycoon;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.UIElements;
 using static Casino.EditorTools.PlayGallery;
 
 namespace Casino.EditorTools
@@ -37,6 +39,55 @@ namespace Casino.EditorTools
             yield return 3;
             RiverBoat.Hide(); yield return 20; Shot("boat_back");
             Check(!RiverBoat.I && World.I.items.Count == G.Venue.hall.items.Count, "gemiden dönünce salon eksik");
+        }
+
+        /// Açılan kart en sakin seçenekle kapanır.
+        static void Clear()
+        {
+            var events = G.Find<Events>();
+            while (events.Card != null)
+            {
+                var open = events.Card.result == null ? events.Card.choices.LastOrDefault(c => c.why == null) : null;
+                if (open != null) events.Pick(open.key);
+                events.Continue();
+            }
+        }
+
+        [MenuItem("Casino/Gemi Günü Galerisi")]
+        public static void Cruise() => PlayGallery.Run("GEMI GUNU", CruiseDay);
+
+        /// Gemi günü (#940): F1'in yolundan çağrılır; turistler salona girer, raporda tek satır yazar, ertesi gece gelmez. Resimler Builds/cruise_*.png.
+        static IEnumerator CruiseDay()
+        {
+            GameRunner.I.StartNew(); yield return 10;
+            foreach (int tier in new[] { 2, 3 })
+            {
+                Check(G.Find<Moving>().Jump(tier) == null, "mekâna geçilemedi"); yield return 5; IntroStage.I.End();
+                G.Find<FirstNight>().Again(false); G.Find<FirstNight>().EndTour(); G.Set(Stat.Cash, 200000, "Test"); yield return 5;
+                if (tier == 2) ClubVenue.Furnish(G); else CasinoVenue.Furnish(G);
+                G.Core.night = tier == 2 ? 8 : 15; yield return 20; // iki gece de geminin kendi günü değil
+                for (int night = 0; night < 2; night++)
+                {
+                    Clear(); if (night == 0) Check(G.Find<BoatNight>().Call(), "gemi çağrılamadı");
+                    int due = G.Find<BoatNight>().Visitors; Check(night == 0 ? due is >= BoatNumbers.Least and <= BoatNumbers.Most : due == 0, $"{tier}: {night + 1}. gece {due} turist bekleniyor");
+                    Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed()); Check(!G.OnBoat, "gemiye binildi");
+                    var sim = G.Find<NightShift>().Sim; var floor = G.Find<NightFloor>(); int seen = 0;
+                    for (int i = 0; i < 900 && G.Phase == Phase.Night; i++) { Clear(); seen = Mathf.Max(seen, sim.Inside.Count(g => g.cruise && floor.BodyOf(g))); yield return 1; }
+                    Check(seen == due, $"{tier}: salonda {seen} gemi turisti göründü, {due} gelecekti");
+                    if (night == 0) Shot($"cruise_{tier}_hall");
+                    for (int i = 0; i < 6000 && G.Phase is Phase.Night or Phase.Closing; i++) { Clear(); G.Tick(.05f); if (i % 40 == 0) yield return 1; }
+                    yield return 40; Clear();
+                    int lines = G.Report.good.Count(l => l.StartsWith("Cruise visitors"));
+                    Check(lines == (night == 0 ? 1 : 0), $"{tier}: raporda {lines} gemi satırı"); Check(G.Report.lines.Exists(l => l.why == Costs.Rent && l.amount < 0), "kira ödenmedi");
+                    if (night == 0)
+                    {
+                        Click(Root.Q(className: "rp-more-btn")); yield return 30; Shot($"cruise_{tier}_report");
+                        Check(Root.Query<Label>().ToList().Count(l => l.text == $"Cruise visitors +{due}") == 1, "satır ekranda bir kez yazmıyor");
+                    }
+                    Debug.Log($"GEMI GUNU {tier}. mekân, {night + 1}. gece: {due} turist, müşteri {sim.Guests.Count}, kazanç {G.Report.Profit}");
+                    Click(Root.Q(className: "rp-next")); yield return 20;
+                }
+            }
         }
 
         [MenuItem("Casino/Nehir Gemisi Yolculuğu Galerisi")]

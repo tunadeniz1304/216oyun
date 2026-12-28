@@ -164,16 +164,20 @@ namespace Casino.Tycoon
             var dice = G.Dice("tomorrow");
             bool vault = RobberyEvent.RiskLine(G).Length > 0 && G.Find<Police>() != null && dice.NextDouble() < PressNumbers.VaultHint;
             var others = NewsTexts.Tonights.Where(t => t.key != NewsTexts.Vault && t.key != Data.tonight.key).ToArray(); // aynı satır üst üste gelmez
-            var news = vault ? NewsTexts.TonightOf(NewsTexts.Vault) : others[dice.Next(others.Length)];
-            Data.tonight = new Tip { key = news.key, night = G.Night, real = vault || dice.NextDouble() < PressNumbers.TonightTrue };
+            bool docked = Docked; // gemi günü satır gemiyi yazar ve hep doğrudur (#940)
+            var news = docked ? NewsTexts.TonightOf(NewsTexts.Ship) : vault ? NewsTexts.TonightOf(NewsTexts.Vault) : others[dice.Next(others.Length)];
+            Data.tonight = new Tip { key = news.key, night = G.Night, real = docked || vault || dice.NextDouble() < PressNumbers.TonightTrue };
         }
+
+        /// Bugün gemi günü mü? O gece turistler zaten gelir, gemi haberi ayrıca çarpan eklemez.
+        bool Docked => G.Find<BoatNight>()?.Docked == true;
 
         /// Bu gece kaç denizci gelir? Satır yoksa ya da doğru çıkmayacaksa 0.
         public int Crew => Data.tonight.real && Tonight is { crew: true } ? G.Dice("sailors").Next(NightNumbers.CrewLeast, NightNumbers.CrewMost + 1) : 0;
 
         public override void Mods(ModSheet m)
         {
-            if (G.Venue == null || Tonight is not { } t || !Data.tonight.real) return;
+            if (G.Venue == null || Tonight is not { } t || !Data.tonight.real || t.key == NewsTexts.Ship && Docked) return;
             const string why = "Harbor news";
             m.Times(Mod.Demand, t.guests, why);
             m.Times(Mod.DrinkIncome, t.drinks, why);

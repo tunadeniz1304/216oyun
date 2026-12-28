@@ -941,6 +941,21 @@ Kirası çıktıktan sonra fark %1: güçlü değildir. Botların kaçının ve 
 Kazancın %7'si: üçte biri yemekten, üçte ikisi kalıp oynayandan. Kirası ($250) çıkınca bedeli ($7.000) yaklaşık 6 gecede döner; bir müşteri ortalama kalışına %3 el ekler.
 - Botun 30 oyunu, mutfaklı ve `-off kitchen`: 3. mekânda gece başına kâr $12,377 / $12,114; sonda itibar 92 / 92, ısı 43 / 44, güven 68 / 68. Fark oyunların doğal oynaklığı içindedir.
 
+## Gemi günü (#940)
+
+28 Aralık 2026. Temkinli ve dengeli bot, 2. ve 3. mekânda başlayarak 8'er oyun, oyun başına 24 gece. Her üç gecede bir aynı akşam gemisiz ve 3, 4, 5 gemi turistiyle hesaplandı, her biri on tohumla (`-nights 24 -cruises`). Masadaki şans turistlerin etkisini örttüğü için kazanılan para yerine beklenen kazanç toplandı: bahislerin kasa payı, içki ve yemek.
+
+| Bot | Mekân | Ölçülen gece | Gemisiz, gece | 3 turist | 4 turist | 5 turist |
+| --- | --- | --- | --- | --- | --- | --- |
+| Temkinli, 2. mekândan başladı | 2 | 33 | $5.353 | +$270 | +$330 | +$404 |
+| Temkinli, 2. mekândan başladı | 3 | 31 | $6.682 | +$371 | +$481 | +$588 |
+| Temkinli, 3. mekândan başladı | 3 | 41 | $7.487 | +$291 | +$373 | +$470 |
+| Dengeli, 2. mekândan başladı | 2 | 28 | $7.844 | +$250 | +$354 | +$494 |
+| Dengeli, 2. mekândan başladı | 3 | 36 | $6.530 | +$326 | +$423 | +$528 |
+| Dengeli, 3. mekândan başladı | 3 | 46 | $11.852 | +$382 | +$411 | +$585 |
+
+Gemi gecesi kazancı %3 ile %9 artırır, haftada bir kez. 3-5 turist kaldı.
+
 ## Çalıştırmak
 
 Unity'de **Casino > Denge Botu**: hızlı (20 oyun) ya da tam (200 oyun). Komut satırından, Unity kapalıyken:
@@ -955,6 +970,7 @@ Unity.exe -batchmode -nographics -quit -projectPath . -executeMethod Casino.Edit
 - `-packs`: bot taşınmadan önce salondaki her şeyi kutular, yeni mekânda sığanı çıkarır (#985).
 - `-helpers`: bot 2. mekândan sonra çalışanlara yardım eden altı eşyayı, parası yettikçe birer tane alır (#999).
 - `-meals`: kumarhanede aynı geceyi mutfaklı ve mutfaksız hesaplar (#1005).
-- `-level QuietStreet` ya da `HotSummer` (zorluk), `-off parcels,steps,posters,moves,security,restaurant,kitchen` (botun oynamayacağı yeni sistemler; tek hamle için `round`, `raise`, `quiet`; tek garsonla kalan eski bar kadrosu için `barstaff`), `-to _ek` (sonuç dosyasının adına ek).
+- `-cruises`: 2. mekândan sonra aynı geceyi gemisiz ve 3, 4, 5 gemi turistiyle hesaplar (#940).
+- `-level QuietStreet` ya da `HotSummer` (zorluk), `-off parcels,steps,posters,moves,security,restaurant,kitchen,racebook,terrace` (botun oynamayacağı yeni sistemler; tek hamle için `round`, `raise`, `quiet`; tek garsonla kalan eski bar kadrosu için `barstaff`), `-to _ek` (sonuç dosyasının adına ek).
 - Sonuç `Builds/denge/` klasörüne yazılır, depoya girmez. Yeni sistemlerle 20 oyun bot başına 2-4 dakika, 100 oyun 8-21 dakika sürer (iki Unity yan yana çalışırken). Bir sayıyı denerken `-runs 20` yeter.
 - Bot `Assets/Editor/BalanceBot.cs`, eşya yerleştirmesi `BotHall.cs`, tablo `BalanceReport.cs`.
