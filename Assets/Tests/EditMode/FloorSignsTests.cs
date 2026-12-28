@@ -38,7 +38,7 @@ namespace Casino.Tests
                 Ico.Sample, Ico.Clear, Ico.Check, Ico.Next, Ico.Out, Ico.Seat, Ico.Box
             };
             Assert.AreEqual(25, line.Length);
-            Assert.AreEqual(48 + 25, Enum.GetValues(typeof(Ico)).Length);
+            Assert.AreEqual(49 + 25, Enum.GetValues(typeof(Ico)).Length);
             foreach (var ico in line)
             {
                 Assert.IsFalse(Icon.Is3D(ico), ico.ToString());

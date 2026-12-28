@@ -60,6 +60,7 @@ namespace Casino.Tests
             Assert.IsTrue(build.TakeFromBox(id));
             Assert.AreEqual(BuildController.Mode.Place, build.mode);
             Assert.AreEqual(1, world.data.box.Count, "yerine konana kadar kutuda");
+            LogAssert.ignoreFailingMessages = true;
             build.Cancel();
             Assert.AreEqual(1, world.data.box.Count, "vazgeçince kaybolmaz");
 

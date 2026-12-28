@@ -10,7 +10,7 @@ namespace Casino.Tycoon
         public static void Attach(TycoonHud hud, Game g)
         {
             int Count() => g.Venue?.hall.box.Count ?? 0;
-            var icon = hud.TopButton(Ico.Box, "storage", () => Tip(Count(), g.Phase == Phase.Day), () =>
+            var icon = hud.TopButton(Ico.Carton, "storage", () => Tip(Count(), g.Phase == Phase.Day), () =>
             {
                 if (g.Phase != Phase.Day || Count() == 0) { Sfx.Play("no"); return; }
                 Sfx.Play("click");

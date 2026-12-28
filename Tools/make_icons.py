@@ -1010,7 +1010,7 @@ def build_Paint():
     ]
 
 
-def build_Box():
+def build_Carton():
     # Karton kutu: kapaklari acik, onunde bant ve tasima deligi
     objs = [
         box("bx_body", (1.30, 1.04, 0.84), "Cardboard", loc=(0, 0, -0.16), bevel=0.03),
@@ -1074,7 +1074,7 @@ ICONS = [
     ("Camera", build_Camera),
     ("Floor", build_Floor),
     ("Paint", build_Paint),
-    ("Box", build_Box),
+    ("Carton", build_Carton),
 ]
 
 
