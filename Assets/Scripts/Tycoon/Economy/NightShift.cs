@@ -41,7 +41,10 @@ namespace Casino.Tycoon
             if (G.Find<CarRaffle>() is { Crowd: > 1 } raffle) room = Mathf.CeilToInt(room * raffle.Crowd); // çekiliş için gelene de (#987): dolu salonda yoksa kimse artmazdı
             p.crew = G.OnBoat ? 0 : G.Find<Press>()?.Crew ?? 0;
             p.capacity = NightNumbers.Capacity(room);
-            p.guests = NightNumbers.Demand(p.tier, G.Get(Stat.Reputation), G.Value(Mod.Appeal), G.Value(Mod.Demand), room); p.vips = NightNumbers.Vips(G.Value(VipRoom.Guests), G.Get(Stat.Reputation), vip); return p;
+            p.guests = NightNumbers.Demand(p.tier, G.Get(Stat.Reputation), G.Value(Mod.Appeal), G.Value(Mod.Demand), room); p.vips = NightNumbers.Vips(G.Value(VipRoom.Guests), G.Get(Stat.Reputation), vip);
+            // Kimsenin gelmediği salona gece vardiyası da uğramaz.
+            p.late = G.OnBoat || p.guests == 0 || p.tier < NightNumbers.LateTier ? 0 : G.Dice("late shift").Next(NightNumbers.LateLeast, NightNumbers.LateMost + 1);
+            return p;
         }
 
         // İki plan da kendi zarını kurar. Seçimi olduğu gibi geri koy.
@@ -88,7 +91,7 @@ namespace Casino.Tycoon
         /// Salonun keyfi göstergeye geçer. Müşteri geldikçe dünün sayısından bu geceninkine kayar: ilk gelen tek başına göstergeyi zıplatmasın.
         void Feel(bool over = false)
         {
-            if (Sim.Guests.Count == 0) return; float share = over ? 1 : Mathf.Clamp01(Sim.Guests.Count / (float)Mathf.Max(1, Sim.Plan.Total + Sim.Plan.crew)), joy = Mathf.Lerp(joyBefore, Sim.Mood + ByCards(true), share) + ByCards(false);
+            if (Sim.Guests.Count == 0) return; float share = over ? 1 : Mathf.Clamp01(Sim.Guests.Count / (float)Mathf.Max(1, Sim.Plan.Total + Sim.Plan.crew + Sim.Plan.late)), joy = Mathf.Lerp(joyBefore, Sim.Mood + ByCards(true), share) + ByCards(false);
             G.Set(Stat.Satisfaction, Mathf.Clamp(over ? Tenth(joy) : joy, 0, 100), Tonight);
         }
 
@@ -112,6 +115,7 @@ namespace Casino.Tycoon
         public override void Dev(DevMenu m)
         {
             if (G.Venue == null) return; m.Row("Guests tonight", () => (G.Phase == Phase.Day ? Plan().guests : Sim?.Plan.guests ?? 0).ToString()); m.Row("Average mood", () => Sim == null ? "-" : Sim.Mood.ToString("0"));
+            m.Button("Night shift comes now", () => Sim?.Hurry(GuestType.NightShift));
             m.Button("Upset the hall", () => { if (Sim != null) foreach (var g in Sim.Inside) g.mood = Mathf.Max(0, g.mood - 30); });
         }
     }

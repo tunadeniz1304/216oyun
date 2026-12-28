@@ -263,7 +263,7 @@ namespace Casino.Tycoon
             {
                 case TourStep.Table:
                     if (first.NoDealer is not { } table) return InShop(first.Cheapest, 0, "Start with a game table.");
-                    return GiveDealer(B.selected && Staff.NeedsDealer(B.selected.data) && game.Find<Staff>().DealerOf(B.selected.data.id) == null, table);
+                    return GiveDealer(B.selected && Staff.NeedsDealer(B.selected.data) && !game.Find<Staff>().HasDealers(B.selected.data), table);
                 case TourStep.Machine: return InShop(Catalog.Get(FirstNight.Machine), 1, "New here: video poker. It needs no dealer.");
                 case TourStep.Wiring: return Say("The old wiring runs only 2 machines. Open Venue.", Menu("Venue"));
                 case TourStep.Room: return Say("Now add your first room. Open Rooms.", Menu("Rooms"));
