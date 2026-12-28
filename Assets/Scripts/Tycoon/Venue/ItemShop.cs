@@ -170,7 +170,7 @@ namespace Casino.Tycoon
             if (d.type == "camera") all.Add(RobberyEvent.CameraBonus);
             if (Zones.Radius(d.type) <= 0) return all;
             all.Add($"{(d.type == "camera" ? "Watches" : "Reaches")} {Meters(d.type)}. {Zones.Note(Game.I, d)}");
-            if (Preview?.type == d.type) all.Add($"Best free spot: {Count(Zones.Reached(Game.I.Venue.hall, Preview).Count(i => HouseEdge.Of(i.type) != null), "table")}.");
+            if (Preview?.type == d.type) all.Add($"Best free spot: {(d.type == StaffHelp.Cabinet ? Count(Zones.Reached(Game.I.Venue.hall, Preview).Count, "thing") : Count(Zones.Reached(Game.I.Venue.hall, Preview).Count(i => HouseEdge.Of(i.type) != null), "table"))}.");
             else all.Add("No free spot for it now.");
             return all;
         }
