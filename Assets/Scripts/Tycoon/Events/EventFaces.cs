@@ -36,6 +36,7 @@ namespace Casino.Tycoon
                 Speaker.Stranger => Look.For(GuestType.Gambler),
                 Speaker.TourGuide => Look.For(GuestType.Tourist),
                 Speaker.HotelManager => Look.For(Role.Manager),
+                Speaker.ClubHost => Guests.ClubDress(),
                 _ => Look.For(Role.Guest)
             };
             Random.state = before;
