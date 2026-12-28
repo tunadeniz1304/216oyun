@@ -24,7 +24,7 @@
 | 10 | Eski mekân | Müdürle çalışır, gelir getirir |
 | 11 | Rakipler | Baştan sona sıralama ve rekabet, 7 rakip olayı (8.8 krupiye ayartma, #939). Aynı müşterileri paylaşırız: biz güçlenince onlar küçülür |
 | 12 | Hedefler | 8 kilometre taşı (aşağıda) |
-| 13 | Odalar | 14 oda türü: 9 ilk liste, 27 Aralık'ta müdür odası eklendi ([269]). 28 Aralık'ta güvenlik odası (#993) ve deniz gören lokanta (#935) eklendi, ardından sayım odası (#1004), yükleme kapısı (#1007) ve mutfak (#1005), slot salonu satıştan kalktı (#960). Altı yeni oda kararlaştırıldı (#948) |
+| 13 | Odalar | 15 oda türü: 9 ilk liste, 27 Aralık'ta müdür odası eklendi ([269]). 28 Aralık'ta güvenlik odası (#993) ve deniz gören lokanta (#935) eklendi, ardından sayım odası (#1004), yükleme kapısı (#1007), mutfak (#1005) ve bahis salonu (#1008), slot salonu satıştan kalktı (#960). Altı yeni oda kararlaştırıldı (#948) |
 | 14 | Tadilat | Tam sistem |
 | 15 | İlk giriş sahnesi | Her mekânda birkaç saniye |
 | 16 | Yeni makineler | Roket, mayın, video poker, 27 Aralık'ta plinko duvarı eklendi ([261]). 28 Aralık'ta at yarışı makinesi eklendi (#932) |
@@ -605,6 +605,15 @@ Fikir Tuna'nındır, sayılar öneridir.
 - Gelen krupiye boş masa varsa oturur. Rakip 4 itibar ve 3 cazibe kaybeder, yerine yeteneği 3 olan birini alır. İki teklif de rakibi düşman eder.
 - Sadakati düşük olduğu için rakip onu 8.3 ile geri isteyebilir.
 - `Saves.cs` değişmedi: yeni alanlar rakibin kendi kaydındadır (`dealer`, `face`, `skill`, `lost`). Eski kayıtta ilk soran doldurur.
+
+## Bahis salonu (#1008)
+Toplam bedel işte yazılıydı ($4.500), kalan sayılar öneridir.
+- Yalnız 3. mekânda. Oda $3.000, kira $50; gişesi $1.500 ve yalnız bu odaya konur. Oda boş kalan yere açılır, ötekileri daraltmaz.
+- Üç kişi duvardaki ekranlardan aynı yarışı izler, herkes kendi atına oynar. Altı atın oranı 2/1 ile 12/1 arasıdır, kasa payı hepsinde aynıdır: %7,9. Ayarı ve kural düğmesi yoktur.
+- Ekranda kazandığı görülen at, hesabın çektiği attır.
+- Derbi gecesinde kart ekran kiralamayı değil, maça bahis almayı sorar. Bahis alınırsa gece sakin geçmez, gişe dolar, gelen her müşteriden kasaya $15 kalır (raporda "Match bets"). Salonda televizyon olsa da kart gelir.
+- Bot ölçümü (kumarhanede ilk 12 gece, 14 tohum, iki bot): salon gecede ortalama $500 civarı getirir, kira ve gider düşünce bedelini yaklaşık 11 gecede çıkarır. Bot onu sahneden önce alır, o yüzden ilk 12 gecede sahne kurduğu oyun 10/28'den 1/28'e iner. Fazla gelirse ilk düşürülecek sayı bahis payıdır (`stake`, %30).
+- F1: "Add the race book".
 
 ## Hazır ekip (#941)
 Kural işte yazılıydı, sayılar öneridir.

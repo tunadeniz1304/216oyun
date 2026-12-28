@@ -356,6 +356,8 @@ namespace Casino.Tycoon
                      "It is derby night again. Without the game on, we will be talking to the chairs.",
                      "Both teams play tonight. Our tables do not stand a chance against that."),
                 Opt("screen", "Rent a giant screen", "The screen goes up. People shout at the referee and play between halves."),
+                Opt("book", "Take bets on the match", "The race book is full before kickoff. Every goal costs somebody money."),
+                Opt("watch", "Just show the match", "They watch, they shout, and they go back to the tables."),
                 Opt("accept", "Accept a quiet night", "You polish glasses and hear the goals through other people’s windows.")),
             Card("9.2", "A reporter asks", Speaker.Journalist,
                 Says("I am writing about places that are busier than they should be. Would you like to comment?",
