@@ -102,6 +102,18 @@ namespace Casino.Tycoon
         public static float Distrust(float trust) => Math.Clamp((Tuning.TrustLow - trust) / Tuning.TrustLow, 0, 1);
         public static float TrustDemand(float trust) => 1 - DistrustFewer * Distrust(trust);
 
+        // ---------- süsler (#914) ----------
+        /// Çalan ya da oynayan süsün ve bakılan süsün keyfe kattığı. Öneri.
+        public const float ShowMood = 3, PictureMood = 2;
+        /// Bir gecede en çok kaç müşteri süslere uğrar, bir süse kaç kişi gelir?
+        public const int DecorVisits = 8, VisitsPerDecor = 3;
+        /// Bir uğrayıştan ötekine en az ve en çok kaç saniye? İlkinden önce de bu kadar beklenir.
+        public const float DecorFrom = 10, DecorTo = 16;
+        /// Yer bekleyen bu kadar saniyedir boştaysa ve sabrı uğrayışa yetiyorsa gider.
+        public const float DecorIdle = 1.5f, DecorSpare = 6;
+        /// Boşta kimse yokken süs bu kadar daha bekler, sonra oynayanlardan biri kalkıp gelir. O kişinin en az DecorStay saniyesi kalmış olmalı.
+        public const float DecorPatience = 6, DecorStay = 12;
+
         // ---------- masa ----------
         /// Krupiyenin yeteneği 1-5. Personel sistemi (#313) gelene kadar herkes 3.
         public const int DealerSkill = 3; public const float LossPerSkill = .04f;
