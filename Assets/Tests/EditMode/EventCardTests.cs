@@ -203,6 +203,41 @@ namespace Casino.Tests
             StringAssert.Contains("Your cash would go below zero", bargain.failNote);
         }
 
+        [Test] public void A_choice_tip_keeps_the_details_that_left_the_button()
+        {
+            var c = new Choice
+            {
+                key = "k", label = "Take the deal", why = "Not enough cash",
+                effects = new[] { new StatChange { stat = Stat.Reputation, amount = -4 }, new StatChange { stat = Stat.Heat, amount = 6 } },
+                note = "No new request for 3 nights",
+                failEffects = new[] { new StatChange { stat = Stat.Trust, amount = -2 } },
+                failNote = "The price is $3,750."
+            };
+            Assert.AreEqual("If time runs out\nNot enough cash\nReputation −4\nHeat +6\nNo new request for 3 nights\nIf it fails:\nCustomer trust −2\nThe price is $3,750.",
+                EventView.ChoiceTip(c, true));
+            Assert.IsNull(EventView.ChoiceTip(new Choice { key = "k", label = "Run" }, false));
+        }
+
+        [Test] public void Real_choices_keep_their_locked_reason_and_failure_tip()
+        {
+            Prepare("5.4", cash: 0);
+            g.Find<Police>().TestDoor = false;
+            Assert.IsTrue(events.Open("5.4"));
+            foreach (var c in events.Card.choices)
+            {
+                Assert.IsNotNull(c.why, c.key);
+                StringAssert.Contains(c.why, EventView.ChoiceTip(c, events.TimeoutChoice == c));
+                Assert.IsFalse(LangCheck.IsTurkish(EventView.ChoiceTip(c, false)), c.key);
+            }
+
+            Prepare("7.1", cash: 1300);
+            Assert.IsTrue(events.Open("7.1"));
+            var bargain = events.Card.choices.Single(c => c.key == "haggle");
+            StringAssert.Contains("If it fails:", EventView.ChoiceTip(bargain, false));
+            StringAssert.Contains("$3,750", EventView.ChoiceTip(bargain, false));
+            StringAssert.Contains("If time runs out", EventView.ChoiceTip(events.TimeoutChoice, true));
+        }
+
         [TestCase("5.1")] [TestCase("9.2")] [TestCase("2.6")]
         public void Empty_nights_only_block_random_picks(string id)
         {
