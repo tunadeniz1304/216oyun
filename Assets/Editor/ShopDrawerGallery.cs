@@ -65,6 +65,28 @@ namespace Casino.EditorTools
                     Head($"{w}_{text}");
                 }
 
+            // ---------- dükkân kartı değerleri: simge ve ipucu (#904) ----------
+            Click(Tab(Catalog.Get("plant").cat)); yield return 10;
+            var plant = Card("plant");
+            var fx = plant?.Q<Label>(className: "card-fx");
+            Check(fx != null && fx.tooltip?.StartsWith("Appeal +") == true, "bitki kartında Appeal ipucu yok: " + fx?.tooltip);
+            var fxIcon = plant != null ? plant.Query<Icon>().ToList().FirstOrDefault() : null;
+            Check(fxIcon != null && fxIcon.Kind != Ico.Star, "Appeal hâlâ yıldız");
+            if (fx != null)
+            {
+                Check(HoverStep.On(fx), "bitki değerine fare değmedi"); yield return 8;
+                Check(TycoonHud.I.ShownTip == fx.tooltip, "dükkân ipucu çıkmadı: " + TycoonHud.I.ShownTip);
+                Shot("drawer_tip_appeal");
+                HoverStep.Off(); yield return 5;
+                Check(TycoonHud.I.ShownTip == null, "fare çekilince ipucu kaldı");
+            }
+            Click(Tab(Catalog.Get("stool").cat)); yield return 10;
+            var stool = Card("stool");
+            Check(stool?.Q<Label>(className: "card-fx")?.tooltip == "Comfort +1", "taburede Comfort ipucu yok");
+            Check(stool?.Q<Label>(className: "card-unit")?.tooltip == "1 seat", "taburede oturacak yer ipucu yok");
+            var stoolIcon = stool != null ? stool.Query<Icon>().ToList().FirstOrDefault() : null;
+            Check(stoolIcon?.Kind == Ico.Heart, "Comfort kalp değil");
+
             // ---------- en iyi boş yer ----------
             foreach (var key in new[] { "sofa", "aircon", "camera" })
             {
