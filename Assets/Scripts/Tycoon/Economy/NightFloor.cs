@@ -49,7 +49,7 @@ namespace Casino.Tycoon
             if (g.why != Leave.None) { a.SendOut(); return; }
             if (g.table == null && Sim.Kept(g)) { if (!a.GoNear(C.DoorInside + BesideDoor, Act.Look, 1, a.transform.position + Vector3.right)) a.Halt(Act.Look, 1); return; }
             if (g.table != null && Item(g.table.id) is { } p && p) { if (Free(p, a) is { } s && a.GoToSeat(s)) return; if (a.GoNear(new Vector2(p.data.x, p.data.z), Act.Look, 1.5f, p.transform.position)) return; }
-            else if (g.crew && DoorQueue.GoToBar(a)) return;
+            else if (g.Patient && DoorQueue.GoToBar(a)) return;
             else if (Random.value < .5f && Lounge(g) is { } s && a.GoToSeat(s)) return;
             if (!FreeSpot(out var spot) || !a.GoNear(spot, Act.Look, Random.Range(1.5f, 3))) a.Halt(Act.Look, 1);
         }

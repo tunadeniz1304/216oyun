@@ -31,6 +31,8 @@ namespace Casino.Tycoon
             new() { kind = GuestType.Cheat, name = "Cheaters", minBudget = 200, maxBudget = 400, risk = 1, tolerance = 8, dislike = 3, mix = new[] { 0, .05f, .02f }, likes = new[] { "blackjack", "poker" } },
             new() { kind = GuestType.Undercover, name = "Undercover cops", minBudget = 100, maxBudget = 200, risk = .5f, tolerance = 6, dislike = 4, mix = new[] { 0, .02f, .03f }, likes = new[] { "roulette", "slot" } },
             new() { kind = GuestType.Whale, name = "Whales", minBudget = 2000, maxBudget = 6000, risk = 1.5f, tolerance = 5, dislike = 6, mix = new float[3], likes = new[] { "roulette", "blackjack" } },
+            // Karışıma girmez: kapanışa doğru ayrı bir grup olarak gelir (#916). Az parayla, küçük oynar.
+            new() { kind = GuestType.NightShift, name = "Night shift", minBudget = 40, maxBudget = 100, risk = 1, tolerance = 8, dislike = 3, mix = new float[3], likes = new[] { "slot", "blackjack" } },
         };
         public static GuestRow Of(GuestType k) => Array.Find(Types, t => t.kind == k);
 
@@ -109,6 +111,11 @@ namespace Casino.Tycoon
         public const float CrewFrom = 1.5f, CrewGap = .6f, CrewStake = .5f, CrewRound = 9;
         /// 23:00'te hep birlikte kalkarlar: gecenin kaçıncı saniyesi?
         public static float CrewLeaves(int tier) => 120 * Tuning.NightLength / Tuning.MinutesOpen(tier);
+
+        // ---------- gece vardiyası (#916) ----------
+        /// İşten çıkanlar 2. ve 3. mekânda gecenin son çeyreğinde peş peşe girer, kapanışa kadar kalır. Sayılar öneri.
+        public const int LateTier = 2, LateLeast = 3, LateMost = 4;
+        public const float LateFrom = .75f, LateGap = .8f;
 
         // ---------- süsler (#914) ----------
         /// Çalan ya da oynayan süsün ve bakılan süsün keyfe kattığı. Öneri.
