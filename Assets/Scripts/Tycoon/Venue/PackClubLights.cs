@@ -225,7 +225,7 @@ namespace Casino.Tycoon
         {
             var g = Game.I;
             if (g == null || !item || item.data == null) return;
-            bool works = g.OutOfUse(item.data) == null, night = g.Phase is Phase.Night or Phase.Closing && !g.LightsOff;
+            bool works = !item.data.broken && g.OutOfUse(item.data) == null, night = g.Phase is Phase.Night or Phase.Closing && !g.LightsOff;
             bool want = works && (type == DiscoBallPack.Id ? night : Peak(g));
             if (type is BubbleTubesPack.Id or LavaLampPack.Id) { if (works && !Effects.Fewer) clock += dt; Rise(); return; }
             // sis makinesi kapanınca havadaki sis yavaş dağılır

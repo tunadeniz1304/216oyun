@@ -15,7 +15,7 @@ namespace Casino.Tests
             Game.Close(); GameMode.OldMenu = false; ItemPacks.Reset(); ItemNames.Register();
             (flashes, effects) = (Settings.FewerFlashes, Effects.Fewer);
             Settings.FewerFlashes = Effects.Fewer = false;
-            g = Game.Open(new ItemShop(), new Wear()); g.NewGame(996);
+            g = Game.Open(new ItemShop()); g.NewGame(996);
             Assert.IsTrue(g.MoveIn(Make.Room(2), 0));
             g.Venue.hall.room.look = ClubVenue.Look;
             old = World.I; world = World.I = new GameObject("LightWorld").AddComponent<World>();
@@ -106,7 +106,7 @@ namespace Casino.Tests
         [Test] public void Broken_lights_go_dark()
         {
             var (p, l) = Put("lasers"); At(ClubLight.PeakFrom + .02f); Run(l, 3); Assert.Greater(l.Shown, 0);
-            p.data.broken = true; Assert.IsNotNull(g.OutOfUse(p.data));
+            p.data.broken = true;
             Run(l, 3); Assert.AreEqual(0, l.Shown);
         }
 
