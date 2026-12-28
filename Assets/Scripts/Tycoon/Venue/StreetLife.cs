@@ -96,7 +96,9 @@ namespace Casino.Tycoon
         // ---------- arabalar ----------
         NightSim night;
         int seen, vips, passing;
-        bool whaleSent, pendingLimo, pendingVip;
+        bool whaleSent, pendingLimo, pendingVip, clear;
+        /// Balinadan bu kadar saniye önce yola başka araba çıkmaz: limo sırada beklemesin.
+        const float ClearFor = 9;
         float vipAfter;
 
         internal void WhaleCar()
@@ -117,7 +119,7 @@ namespace Casino.Tycoon
                 whaleSent = pendingVip = false;
                 if (sim == null) pendingLimo = false;
             }
-            if (sim == null) return;
+            if (sim == null) { clear = false; return; }
             while (seen < sim.Guests.Count)
             {
                 var guest = sim.Guests[seen++];
@@ -128,10 +130,13 @@ namespace Casino.Tycoon
                 }
                 else if (guest.vip && vips < 3 && clock >= vipAfter) pendingVip = true;
             }
+            clear = false;
             if (!site.road.turns || whaleSent || game.Find<Whales>() is not { } whales) return;
             // İki düz bölüm, viraj ve frenleme payı.
             float travel = (Stop - Arc) / Cruise + Arc / TurnSpeed + 1.2f;
-            if (whales.ComingIn <= travel && sim.Plan.tables.Exists(t => t.HasSeat && Whales.Likes(t)))
+            if (whales.ComingIn > travel + ClearFor || !sim.Plan.tables.Exists(t => t.HasSeat && Whales.Likes(t))) return;
+            clear = true;
+            if (whales.ComingIn <= travel)
             {
                 WhaleCar();
                 whaleSent = true;
@@ -355,7 +360,7 @@ namespace Casino.Tycoon
                 {
                     var dice = Random.state;
                     Random.InitState((int)(clock * 1000) + 17);
-                    if (site.road == null) CallCar(); else if (rides.Count < MostCars) AddCar();
+                    if (site.road == null) CallCar(); else if (rides.Count < MostCars && !clear) AddCar();
                     next = site.road == null ? Random.Range(9f, 16f) : Random.Range(4f, 8f);
                     Random.state = dice;
                 }
