@@ -296,6 +296,9 @@
 .he-tray .card.poor .card-pic { opacity: 0.55; }
 .he-tray .card.fx.poor .card-price, .he-tray .card.fx.shut .card-price { background-color: var(--oxblood); color: var(--ivory); }
 .he-tray .lock { color: var(--ivory); background-color: var(--baize-deep); }
+/* yeni açılan paket eşyası (#959): dükkân düğmesinde ve kartın köşesinde New */
+.bl.he-tools .btn .shop-new { position: absolute; top: -6px; right: -4px; font-size: 18px; margin: 0; padding: 0 6px; height: 24px; border-radius: 12px; background-color: var(--oxblood); color: var(--ivory); -unity-text-align: middle-center; }
+.he-tray .card.fx .card-new { position: absolute; left: 4px; top: 5px; font-size: 18px; margin: 0; padding: 0 6px; height: 24px; border-radius: 12px; background-color: var(--oxblood); color: var(--ivory); -unity-text-align: middle-center; }
 .he-tray .unity-scroller { opacity: 1; height: 12px; min-height: 12px; margin-top: 4px; }
 .he-tray .unity-repeat-button { display: none; }
 .he-tray .unity-scroller__slider { margin: 0; }

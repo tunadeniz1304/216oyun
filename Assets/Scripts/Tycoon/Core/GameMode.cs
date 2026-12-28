@@ -38,10 +38,10 @@ namespace Casino
             if (!HouseEdge) return !Story.I || Story.I.Afford(old, now); float cost = Economy.Worth(now) - (old == null ? 0 : Economy.Worth(old)); return cost <= 0 || cost <= Cash;
         }
         public static bool InShop(ItemDef d) => HouseEdge ? G.TierOf(d) > 0 : Economy.InShop(d);
-        public static bool Locked(ItemDef d) => HouseEdge ? G.TierOf(d) > (G.Venue?.tier ?? 1) : Economy.Locked(d);
+        public static bool Locked(ItemDef d) => HouseEdge ? G.TierOf(d) > (G.Venue?.tier ?? 1) || ItemShop.ConditionLocked(d) : Economy.Locked(d);
         /// Kilitli kartın üstündeki kısa yazı ve tıklayınca çıkan cümle.
-        public static string LockLabel(ItemDef d) => HouseEdge ? "Venue " + G.TierOf(d) : Economy.Chapter(d) + ". bölüm";
-        public static string LockReason(ItemDef d) => HouseEdge ? $"Opens at venue {G.TierOf(d)}" : Economy.Chapter(d) + ". bölümde açılır";
+        public static string LockLabel(ItemDef d) => HouseEdge ? ItemShop.UnlockText(d) ?? "Venue " + G.TierOf(d) : Economy.Chapter(d) + ". bölüm";
+        public static string LockReason(ItemDef d) => HouseEdge ? ItemShop.UnlockText(d) ?? $"Opens at venue {G.TierOf(d)}" : Economy.Chapter(d) + ". bölümde açılır";
         public static bool ShowsLocked => HouseEdge || Story.Rise;
 
         // ---------- müşteriler ----------
