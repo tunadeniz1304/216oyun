@@ -8,8 +8,9 @@ namespace Casino.Tycoon
     public static class NightMoveNumbers
     {
         public const int Mood = 12, Seconds = 15, Heat = -4, RaiseHeat = 1;
-        public const float Raise = 1.5f, Quiet = .6f, RoundStay = 10f;
-        public static int Round(int tier) => tier switch { 1 => 2, 2 => 4, _ => 6 };
+        public const float Raise = 1.5f, Quiet = .6f, RoundStay = 3f;
+        /// Müşteri başına bedel. Mutlu ve dolu salonda ikram bedelini az geçer: her gece basılacak düğme olmasın (#1128).
+        public static int Round(int tier) => tier switch { 1 => 4, 2 => 6, _ => 8 };
         public static int RaiseHeatOf(int tier) => tier switch { 1 => 1, 2 => 2, _ => 4 };
     }
 
@@ -90,11 +91,7 @@ namespace Casino.Tycoon
             if (move == NightMove.Round)
             {
                 G.Add(Stat.Cash, -Cost, "Round on the house");
-                foreach (var g in sim.Inside)
-                {
-                    g.mood = Mathf.Min(100, g.mood + NightMoveNumbers.Mood);
-                    g.stay += NightMoveNumbers.RoundStay;
-                }
+                Serve(sim);
                 G.Find<NightFloor>()?.Round(); // yalnız görüntü
             }
             else
@@ -106,6 +103,15 @@ namespace Casino.Tycoon
                 sim.BetMultiplier = normal * (move == NightMove.Raise ? NightMoveNumbers.Raise : NightMoveNumbers.Quiet);
             }
             return true;
+        }
+
+        internal static void Serve(NightSim sim)
+        {
+            foreach (var g in sim.Inside)
+            {
+                g.mood = Mathf.Min(100, g.mood + NightMoveNumbers.Mood);
+                g.stay += NightMoveNumbers.RoundStay;
+            }
         }
 
         public override void Tick(float dt)
