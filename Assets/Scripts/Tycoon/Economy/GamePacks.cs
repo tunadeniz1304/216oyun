@@ -8,6 +8,10 @@ namespace Casino.Tycoon
     {
         public abstract HouseEdge.GameInfo MakeGame();
         public virtual bool NeedsDealer => true;
+        /// Masa kaç krupiyeyle açılır?
+        public virtual int Dealers => 1;
+        // Aynı atışta bütün bahisler aynı tam katla ödenir.
+        public virtual bool SharedRoll => false;
         public virtual bool HasScreen => !NeedsDealer;
         public virtual string Model => HasScreen ? "videopoker" : "hilo";
         public override ItemDef MakeCard() => Catalog.GameCard(Model);
@@ -32,6 +36,8 @@ namespace Casino.Tycoon
     // Her masaya bir kez kurulur. Sonuçlar koltuk sırasıyla gelir, boş yer null.
     public class PackRound : TableRound
     {
+        /// Zarı atan oyuncunun eli nereye uzanır?
+        public virtual Vector3? ThrowerHand(int seat) => null;
         internal float ResultAt => Times.land;
         /// Sonuç 0 ise bahis kasaya gitmez, oyuncuya geri döner.
         public virtual bool TieReturns => false;
