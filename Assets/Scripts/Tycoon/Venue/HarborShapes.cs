@@ -41,7 +41,7 @@ namespace Casino
 
         public static void FishingNet(Shape s)
         {
-            s.k.Push(V(0, 0, -.06f));
+            s.k.Push(V(0, 0, -.07f));
             FromFile(s, "fishnet");
             s.k.Pop();
             s.Foot(1.30f, .96f);
