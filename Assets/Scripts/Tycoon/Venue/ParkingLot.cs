@@ -265,6 +265,7 @@ namespace Casino.Tycoon
         /// Yeni gelen müşteri bir arabadan iner. way: kaldırıma kadar basacağı yerler. İçinde yolcusu olan araba yoksa false.
         public bool GetOut(out Vector2 at, out List<Vector2> way)
         {
+            if (site.stop != null) return StepOut(out at, out way);
             (at, way) = (default, null);
             if (site.park == null || !MayCross()) return false;
             foreach (var b in bays)
@@ -280,11 +281,12 @@ namespace Casino.Tycoon
             }
             return false;
         }
-        public void Watch(Transform walker) => feet.Add(walker);
+        public void Watch(Transform walker) { if (site.park != null) feet.Add(walker); }
 
         /// Çıkan müşterinin arabası: yolu ve binince olacaklar. Yer yoksa false.
         public bool GetIn(float pavement, out List<Vector2> way, out Func<int, bool> wait, out Action sit)
         {
+            if (site.stop != null) return StandInLine(pavement, out way, out wait, out sit);
             (way, wait, sit) = (null, null, null);
             if (site.park == null) return false;
             Bay best = null;

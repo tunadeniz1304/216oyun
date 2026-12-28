@@ -120,10 +120,10 @@ namespace Casino.Tycoon
             if (G.Phase is not (Phase.Closing or Phase.Report)) closing.End();
             switch (G.Phase)
             {
-                case Phase.Day: SendHome(); StoryUI.I.ClearFx(); W.ClearUndo(); if (Sim.Speed == 0) Hud.I.SetSpeed(1); break;
+                case Phase.Day: SendHome(); StaffFloor.Morning(); StoryUI.I.ClearFx(); W.ClearUndo(); if (Sim.Speed == 0) Hud.I.SetSpeed(1); break;
                 case Phase.Night: W.ClearUndo(); if (Sim.Speed == 0) Hud.I.SetSpeed(1); if (!G.Skipping) Sfx.Play("bell"); break;
                 case Phase.Closing: if (G.Skipping) break; foreach (var a in C.all.ToArray()) if (Visitor(a)) { a.SendOut(); a.hurry = 1.8f; } closing.Begin(W); Sfx.Play("bell"); break;
-                case Phase.Report: case Phase.Over: SaveUI.CloseReturnSummary(); SendHome(); StoryUI.I.ClearFx(); Sfx.Play("paper"); break;
+                case Phase.Report: case Phase.Over: SaveUI.CloseReturnSummary(); SendHome(); if (G.Phase == Phase.Report && !G.Skipping) StaffFloor.GoHome(); StoryUI.I.ClearFx(); Sfx.Play("paper"); break;
             }
             Hud.I.ModeChanged(); StoryUI.I.Sync(); TycoonHud.I.PhaseChanged();
         }
