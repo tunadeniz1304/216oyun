@@ -532,3 +532,12 @@ Ağırlıklar işte yazılıydı, kalan ölçüler öneridir.
 - Bu yola 2,6 metreden yakın masa 1,2 kat, kapıya uzak köşedeki ya da ara duvarın arkasındaki masa 0,8 kat ağırlıkla seçilir. Odaların içindeki masalara karışmaz.
 - Müşteri sevdiği oyunu köşede de arar: 0,8 onda geçmez.
 - Yalnız masaların arasındaki seçimi değiştirir. Dolu kumarhanede sahne nereye konursa konsun beklenen kazanç en çok %2 oynadı.
+
+## Kumarhanede servis ve karşılama (#1003)
+Fiyatlar işte yazılıydı, kalan sayılar öneridir. Aynı eşyanın ikincisi bir şey eklemez, çalışmayanın etkisi yoktur.
+- **Puro dolabı** yalnız VIP odada çalışır. VIP masasında içilen her kadehin yanında aynı fiyata bir puro satılır.
+- **Şampanya kulesi:** büyük kazançta masaya şampanya çıkar. O masadakilerin keyfi gece boyunca 5 artar, kişi başına bir kez. İki servisin arası en az 8 saniyedir.
+- **Açık büfe:** müşteri %5 uzun kalır, her gece $150 malzeme parası yazar. Mutfak (#1005) gelince ikisi üst üste binmez, büyüğü sayılır (`Service.StayTimes`).
+- **Kuyruklu piyano** gece kendisi çalar. 4 metre içindeki masada oynayanın keyfi 3 artar.
+- **Döner kapı** girişin içinde durur, kanatlı kapının yerini alır, başka yere konmaz. İçeri giren ilk masasına 1,5 saniye erken varır. Kapıda kuyruk olayı bir kişi geç başlar.
+- **Altın telefon** gece açılışında çalarsa balina geliyordur. Yalnız haberdir: karar istemez, balinanın gelme şansını değiştirmez.
