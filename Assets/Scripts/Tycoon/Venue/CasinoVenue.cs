@@ -49,7 +49,6 @@ namespace Casino.Tycoon
             (RoomKind.Toilet, "wc", 1.8f, .45f, 90, 0, 1), (RoomKind.Toilet, "wc", 1.8f, 1.50f, 90, 0, 1), (RoomKind.Toilet, "wc", 1.85f, 2.88f, 90, 0, 0),
             (RoomKind.Vip, "blackjack", 1.4f, 1.6f, 180, 1.8f, 0), (RoomKind.Vip, "roulette", 4.05f, 1.6f, 180, 2.4f, 0),
             (RoomKind.Bar, "bar", 2.05f, 1.7f, 90, 2.8f, 0), (RoomKind.Bar, "barshelf", 3.43f, 1.7f, 90, 2.4f, 0),
-            (RoomKind.SlotHall, "slot", .7f, 1.6f, 270, 4, 4), (RoomKind.SlotHall, "slot", 4.3f, 1.6f, 90, 4, 4),
             (RoomKind.Vault, "safe", .62f, .85f, 0, 0, 0), // kapısı kameraya bakar; kiralık kasaların önü muhasebecinin
         };
 

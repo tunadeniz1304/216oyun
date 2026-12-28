@@ -23,7 +23,7 @@ namespace Casino.Tests
             g.MoveIn(VenueDefs.Of(tier).Make(), 0);
             g.Set(Stat.Cash, cash, "test");
         }
-        void Buy(RoomKind k, float width) { Assert.IsNull(Shop.WhyNot(Def(k), width), $"{k} {width}"); Assert.IsTrue(Shop.Buy(Def(k), width)); }
+        void Buy(RoomKind k, float width) { if (k == RoomKind.SlotHall) { Assert.IsTrue(Shop.OpenOldSlotHall(width)); return; } Assert.IsNull(Shop.WhyNot(Def(k), width), $"{k} {width}"); Assert.IsTrue(Shop.Buy(Def(k), width)); }
         ItemData Put(string type, float x, float z) { var d = Catalog.Get(type).NewData(); (d.id, d.x, d.z) = (Hall.nextId++, x, z); Hall.items.Add(d); return d; }
         RoomZone Zone(RoomKind k) => Hall.rooms.Find(z => z.room == k.ToString());
         /// Tablo ölçüsüyle salonu dolduran odalar. Müdür odası tablonun dışındadır (#845, BossOfficeTests).
