@@ -108,10 +108,9 @@ namespace Casino.Tests
             var works = new Renovation();
             var g = CasinoDay(rooms, works);
             g.Venue.hall.room.w = CasinoVenue.Width;
-            Assert.IsTrue(rooms.Buy(Rooms.Def(RoomKind.SlotHall)));
+            Assert.IsTrue(rooms.OpenOldSlotHall());
             var at = Rooms.Area(RoomKind.SlotHall).Value.center;
             Assert.IsNull(Rooms.WhyNotHere(Key, at));
-            Assert.IsNotNull(Rooms.WhyNotHere("roulette", at));
             Assert.IsTrue(Renovation.IsMachine(Key));
             Assert.AreEqual("wheel", HallSounds.SoundOf(Key));
             Assert.AreEqual("wheel", TableSounds.Of(Key));

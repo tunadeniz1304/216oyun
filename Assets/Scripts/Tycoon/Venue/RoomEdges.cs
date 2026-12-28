@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Casino.Tycoon
 {
-    /// 1. mekânın odaları üç kenara dağılır (#986): kahvehane önde sokağın yanında, tuvalet arkada, bar sağda. Her kenarda bir oda durur.
+    /// 1. mekânın odaları üç kenara dağılır (#986): kahvehane solda girişte, tuvalet arkada, bar sağda. Her kenarda bir oda durur.
     /// Yalnız LayoutData ile çalışır, ekransızdır. Ölçülerin hepsi oda ön kenardaymış gibidir (HallPlan.Plain).
     public static class RoomEdges
     {
@@ -14,7 +14,7 @@ namespace Casino.Tycoon
         /// Odanın önce denediği kenar başta. Kahvehanenin vitrini sokağa baktığı için yeri değişmez.
         static int[] Order(string room) => room switch
         {
-            nameof(RoomKind.Front) => new[] { HallPlan.AtFront },
+            nameof(RoomKind.Front) => new[] { HallPlan.AtLeft },
             nameof(RoomKind.Bar) => new[] { HallPlan.AtRight, HallPlan.AtBack },
             _ => new[] { HallPlan.AtBack, HallPlan.AtRight },
         };
@@ -25,8 +25,12 @@ namespace Casino.Tycoon
         static IEnumerable<float> Lefts(LayoutData l, int edge, float width)
         {
             var h = HallPlan.PlainHall(l, edge);
+            if (edge == HallPlan.AtLeft)
+            {
+                if (HallPlan.ShopWidth <= h.width + Tiny) yield return -HallPlan.ShopWidth / 2;
+                yield break;
+            }
             if (width > h.width + Tiny) yield break;
-            if (edge == HallPlan.AtFront) { yield return h.xMin; yield break; }
             bool right = edge == HallPlan.AtBack;
             for (float x = 0; x <= h.width - width + Tiny; x += Step) yield return right ? h.xMax - width - x : h.xMin + x;
         }
@@ -179,7 +183,7 @@ namespace Casino.Tycoon
         {
             var was = HallPlan.Plain(z);
             var p = HallPlan.PlainAt(l, z.room, edge, left, was.w);
-            p.door = left + was.door - HallPlan.Of(was).xMin;
+            if (edge != HallPlan.AtLeft) p.door = left + was.door - HallPlan.Of(was).xMin;
             p.level = z.level;
             return p;
         }
@@ -188,6 +192,14 @@ namespace Casino.Tycoon
         static (LayoutData hall, HashSet<int> inside) Without(LayoutData l, List<RoomZone> gone)
         {
             var copy = JsonUtility.FromJson<LayoutData>(JsonUtility.ToJson(l));
+            var inside = Contents(l, gone);
+            copy.items.RemoveAll(d => inside.Contains(d.id));
+            copy.rooms.RemoveAll(z => gone.Exists(g => g.room == z.room));
+            return (copy, inside);
+        }
+
+        static HashSet<int> Contents(LayoutData l, List<RoomZone> gone)
+        {
             var inside = new HashSet<int>();
             foreach (var d in l.items)
             {
@@ -195,9 +207,7 @@ namespace Casino.Tycoon
                 foreach (var z in gone)
                     if (def.wall ? d.host < 0 && HallPlan.Runs(l, -d.host - 1).Exists(r => r.room == z.room && d.u >= r.a && d.u <= r.b) : HallPlan.Of(z).Contains(new Vector2(d.x, d.z))) inside.Add(d.id);
             }
-            copy.items.RemoveAll(d => inside.Contains(d.id));
-            copy.rooms.RemoveAll(z => gone.Exists(g => g.room == z.room));
-            return (copy, inside);
+            return inside;
         }
 
         // ---------- eski kayıt ----------
@@ -215,8 +225,11 @@ namespace Casino.Tycoon
                     if (p.wall == 11) (p.wall, p.i) = (1, Mathf.RoundToInt(z.d / 2) - 1 - p.i);
                     else if (p.wall == 13) p.wall = 3;
                 }
-            var old = l.rooms.FindAll(z => z.edge == HallPlan.AtFront && !HallPlan.HasShop(z));
+            var old = l.rooms.FindAll(z => z.edge == HallPlan.AtFront);
             if (old.Count == 0) return null;
+            var shop = old.Find(HallPlan.HasShop);
+            var contents = shop == null ? null : Contents(l, new List<RoomZone> { shop });
+            contents?.RemoveWhere(id => l.items.Exists(d => d.id == id && d.host == -2)); // eski binanın sağ duvarı en sağdaki odanındır, dükkân en soldaydı
             l.paints.RemoveAll(p => p.room == "" && p.wall == 2); // odalar varken çizilmeyen ön duvar yeniden görünür
             KeepPaint(l, () =>
             {
@@ -237,9 +250,69 @@ namespace Casino.Tycoon
                         l.box.Add(real);
                     }
                 }
+                var was = old.ConvertAll(z => (z.room, z.x));
+                float X(RoomZone goal) => was.Find(w => w.room == goal.room).x;
+                goals.Sort((a, b) => X(a).CompareTo(X(b))); // sağ duvardaki eşya en sağdaki odayla gider
                 Carry(l, goals);
+                if (shop?.edge == HallPlan.AtLeft) boxed += FitShop(l, shop, contents);
             });
             return boxed;
+        }
+
+        // Eski kahvehane daha derindi. Önce taşınan yeri, sonra iki yanı dene.
+        static int FitShop(LayoutData l, RoomZone shop, HashSet<int> contents)
+        {
+            var area = HallPlan.Of(shop);
+            var plain = HallPlan.Plain(shop);
+            var grid = Decor.Grid(HallPlan.Of(plain));
+            var counter = HallPlan.Out(shop.edge, RoomFixtures.TeaCounter(plain));
+            var fixedPart = Obb.Of(counter.center, 0, Vector2.zero, counter.size);
+            var way = HallPlan.Way(l, shop);
+            var used = new List<Obb>();
+            int before = l.box.Count;
+            l.paints.RemoveAll(p => p.room == shop.room);
+            l.tiles.RemoveAll(t => t.room == shop.room && (t.x >= grid.x || t.z >= grid.y));
+
+            bool PlaceFloor(ItemData d)
+            {
+                var foot = PlacedItem.FootprintOf(d, Catalog.Build(d));
+                var e = foot.Extents;
+                var offset = foot.c - new Vector2(d.x, d.z);
+                bool Try(Vector2 c)
+                {
+                    if (c.x - e.x < area.xMin - Tiny || c.x + e.x > area.xMax + Tiny ||
+                        c.y - e.y < area.yMin - Tiny || c.y + e.y > area.yMax + Tiny) return false;
+                    foot.c = c;
+                    if (foot.Overlaps(way, .02f) || foot.Overlaps(fixedPart, .02f) || used.Exists(o => o.Overlaps(foot, .06f))) return false;
+                    (d.x, d.z) = (c.x - offset.x, c.y - offset.y);
+                    used.Add(foot);
+                    return true;
+                }
+                if (Try(foot.c)) return true;
+                for (float y = area.yMin + e.y; y <= area.yMax - e.y + Tiny; y += Step / 2)
+                    for (float x = area.xMin + e.x; x <= area.xMax - e.x + Tiny; x += Step / 2)
+                        if (Try(new Vector2(x, y))) return true;
+                return false;
+            }
+            foreach (var d in l.items.FindAll(i => contents.Contains(i.id)))
+            {
+                if (!Catalog.Get(d.type).wall) // alçak duvara bir şey asılmaz
+                {
+                    if (PlaceFloor(d)) continue;
+                    float old = d.rot;
+                    d.rot = Mathf.Repeat(old + 90, 360);
+                    if (PlaceFloor(d)) continue;
+                    d.rot = old;
+                }
+                l.items.Remove(d);
+                l.box.Add(d);
+                foreach (var child in l.items.FindAll(i => i.host == d.id && Catalog.Get(i.type) is { wall: true }))
+                {
+                    l.items.Remove(child);
+                    l.box.Add(child);
+                }
+            }
+            return l.box.Count - before;
         }
 
         /// Eski oda için en az eşyanın kalktığı yer ve kalkacaklar.

@@ -78,7 +78,7 @@ namespace Casino.Tests
             SetupVenue(2, 500000);
             Assert.IsTrue(g.Find<Renovation>().Buy(Renovation.Of(RenovationKind.Paint)));
             Assert.IsTrue(g.Find<Rooms>().Buy(RoomDefs.Of(RoomKind.Bar)));
-            Assert.IsTrue(g.Find<Rooms>().Buy(RoomDefs.Of(RoomKind.SlotHall)));
+            Assert.IsTrue(g.Find<Rooms>().OpenOldSlotHall());
             Assert.AreEqual(3, Decor.Areas(world.data).Count());
 
             int cashBeforeFloor = g.Cash;

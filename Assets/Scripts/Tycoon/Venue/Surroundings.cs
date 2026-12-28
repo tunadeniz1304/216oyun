@@ -129,7 +129,7 @@ namespace Casino.Tycoon
             }
             morning = new GameObject("Morning").AddComponent<Light>();
             morning.transform.SetParent(root.transform, false);
-            var door = new Vector3(-r.w / 2, 0, 0);
+            var door = new Vector3(HallPlan.DoorX(W.data), 0, 0);
             morning.transform.localPosition = door + new Vector3(-3.4f, 1.9f, 0);
             morning.transform.rotation = Quaternion.LookRotation(door + new Vector3(4.6f, 0, 0) - morning.transform.localPosition);
             (morning.type, morning.color, morning.range, morning.shadows) = (LightType.Spot, MorningPink, 15, LightShadows.None);
@@ -219,6 +219,12 @@ namespace Casino.Tycoon
             if (life) life.Light(lit, lamp);
             float lampBoost = 1 + step * .14f;
             foreach (var l in lamps) l.intensity = 4 * lamp * lampBoost;
+            float doorX = HallPlan.DoorX(W.data);
+            if (stripShown.transform.localPosition.x != doorX)
+            {
+                stripShown.transform.localPosition = new Vector3(doorX, .03f, 0);
+                morning.transform.localPosition = new Vector3(doorX - 3.4f, 1.9f, 0);
+            }
             morning.intensity = MorningPower * Mathf.SmoothStep(0, 1, dawn);
             morning.enabled = stripShown.enabled = dawn > .01f;
             strip.SetColor(Base, new Color(MorningPink.r, MorningPink.g + .12f, MorningPink.b + .08f, StripMost * Mathf.SmoothStep(0, 1, dawn)));
@@ -286,7 +292,7 @@ namespace Casino.Tycoon
             x = 0;
             if (!I || !I.root) return false;
             // kulüpte ve kumarhanede kordonun dışından, arka odada kapıyla sokağın arasından
-            x = -W.data.room.w / 2 - (Game.I.Venue.tier == 1 ? 1.2f : 2.25f);
+            x = HallPlan.DoorX(W.data) - (Game.I.Venue.tier == 1 ? 1.2f : 2.25f);
             return true;
         }
         const float Away = 4.4f;
@@ -298,8 +304,8 @@ namespace Casino.Tycoon
             float side = Random.value < .5f ? -1 : 1;
             a.ComeFrom(new Vector2(x, side * Random.Range(Away - .5f, Away + .5f)), new Vector2(x, side * .35f));
             if (Rain.Active && a.body && a.body.torso)
-                a.gameObject.AddComponent<GuestUmbrella>().Init(a, -W.data.room.w / 2 - .25f);
-            else if (Rain.Winter && a.body && a.body.torso) a.gameObject.AddComponent<GuestWarm>().Init(a, -W.data.room.w / 2 - .25f);
+                a.gameObject.AddComponent<GuestUmbrella>().Init(a, HallPlan.DoorX(W.data) - .25f);
+            else if (Rain.Winter && a.body && a.body.torso) a.gameObject.AddComponent<GuestWarm>().Init(a, HallPlan.DoorX(W.data) - .25f);
         }
         /// Kapıdan çıkan müşteri kaldırımda uzaklaşır. Hesaptan ve kalabalıktan çıkmıştır: gece onu beklemez.
         public static bool WalkOff(Agent a)

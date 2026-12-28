@@ -20,7 +20,7 @@ namespace Casino.EditorTools
         static World W => World.I;
         static Events Events => G.Find<Events>();
         static NightSim Sim => G.Find<NightShift>().Sim;
-        static readonly RoomKind[] Six = { RoomKind.Toilet, RoomKind.Bar, RoomKind.SlotHall, RoomKind.Vault, RoomKind.Vip, RoomKind.SecretEntrance };
+        static readonly RoomKind[] Six = { RoomKind.Toilet, RoomKind.Bar, RoomKind.Vault, RoomKind.Vip, RoomKind.SecretEntrance };
         static void Shot(string name) => PlayGallery.Shot("clubroom_" + name);
 
         [MenuItem("Casino/Kulüp Odaları Galerisi")]
@@ -81,7 +81,7 @@ namespace Casino.EditorTools
 
             // ---------- tek tek alma, göstergedeki etkisi ----------
             float Total(string name) => G.Find<VenueStats>().Total(VenueStats.Five.First(v => v.name == name));
-            var gains = new Dictionary<RoomKind, (string value, float by)> { [RoomKind.SlotHall] = ("Appeal", 3), [RoomKind.Vault] = ("Security", 5), [RoomKind.SecretEntrance] = ("Privacy", 8), [RoomKind.Front] = ("Privacy", 10), [RoomKind.Toilet] = ("Comfort", 4) };
+            var gains = new Dictionary<RoomKind, (string value, float by)> { [RoomKind.Vault] = ("Security", 5), [RoomKind.SecretEntrance] = ("Privacy", 8), [RoomKind.Front] = ("Privacy", 10), [RoomKind.Toilet] = ("Comfort", 4) };
             foreach (var kind in Six.Append(RoomKind.Front))
             {
                 int cash = G.Cash;
@@ -134,7 +134,7 @@ namespace Casino.EditorTools
             yield return 10;
             GameRunner.I.Continue();
             yield return Quiet;
-            Check(JsonUtility.ToJson(G.Venue) == venue && Rooms.Owned.Count == 6 && Rooms.Has(RoomKind.Front), "kayıttan sonra odalar değişti");
+            Check(JsonUtility.ToJson(G.Venue) == venue && Rooms.Owned.Count == Six.Length && Rooms.Has(RoomKind.Front), "kayıttan sonra odalar değişti");
 
             // ---------- dolu gece ----------
             G.Find<CityNights>().Data.holiday = G.Night;
@@ -183,7 +183,6 @@ namespace Casino.EditorTools
             Debug.Log($"KULUPODA gece: {Sim.Guests.Count} müşteri, VIP {Sim.Guests.Count(g => g.vip)}, aynı anda oturan en çok {sat} (hesapta {planned}). Odalara giren: {string.Join(", ", seen.Select(x => $"{x.Key} {x.Value.Count}"))}");
             Check(full == -1, "VIP oda dolmadı");
             Check(seen.TryGetValue(RoomKind.Vip, out var rich) && rich.Count > 0, "VIP odaya kimse gelmedi");
-            Check(seen.TryGetValue(RoomKind.SlotHall, out var slots) && slots.Count > 3, "slot salonu boş");
             Check(Sim.Guests.All(g => g.vip || g.table is not { vip: true }), "sıradan müşteri VIP masasında");
             Check(Crowd.I.all.Any(a => a.worker?.Role == Role.Accountant && Rooms.At(a.Pos2) == RoomKind.Vault), "muhasebeci kasa odasında değil");
 

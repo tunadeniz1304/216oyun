@@ -114,13 +114,13 @@ namespace Casino.Tests
         [Test] public void A_flooded_toilet_is_closed_and_gives_nothing()
         {
             Open(); Rooms(RoomKind.Toilet); var area = Casino.Tycoon.Rooms.Area(RoomKind.Toilet).Value; var sink = Put("wc", 100, area.center.x, area.center.y); Put("sofa");
-            Assert.AreEqual(4 + 4 + 3, g.Value(Mod.Comfort)); Night(); Assert.AreEqual(11, shift.Sim.Plan.comfort);
+            float all = 4 * (1 + Zones.PlaceBonus) + 4 + 3; /* tuvalet salona yakın (#989) */ Assert.AreEqual(all, g.Value(Mod.Comfort), .001f); Night(); Assert.AreEqual(all, shift.Sim.Plan.comfort, .001f);
             Assert.IsNull(events.Try("2.5")); Assert.AreEqual(RoomKind.Toilet, building.Flooded); Assert.AreEqual("Flooded", g.OutOfUse(sink));
             Assert.AreEqual(3, g.Value(Mod.Comfort)); Assert.AreEqual(3, shift.Sim.Plan.comfort);
             Assert.AreEqual("This cannot happen now", events.Try("2.5"), "aynı anda iki kere patlamaz");
             for (int i = 0; i < 26; i++) g.Tick(1);
             Assert.IsEmpty(events.Lives); Assert.AreEqual("Flooded", g.OutOfUse(sink), "gece boyu kapalı"); Assert.AreEqual(3, shift.Sim.Plan.comfort);
-            Finish(); Assert.IsNull(building.Flooded); g.NextDay(); Assert.AreEqual(11, g.Value(Mod.Comfort), "sabaha kurur");
+            Finish(); Assert.IsNull(building.Flooded); g.NextDay(); Assert.AreEqual(all, g.Value(Mod.Comfort), .001f, "sabaha kurur");
         }
         [Test] public void The_plumber_opens_the_room_again()
         {
@@ -134,8 +134,8 @@ namespace Casino.Tests
         }
         [Test] public void Things_on_the_walls_of_the_room_stop_too()
         {
-            Open(); Rooms(RoomKind.Front); var area = Casino.Tycoon.Rooms.Area(RoomKind.Front).Value; var hall = g.Venue.hall;
-            var inside = Put("neon"); inside.host = -3; inside.u = -area.center.x; var side = Put("neon"); side.host = -4; side.u = area.center.y; var outside = Put("neon"); outside.host = -1; outside.u = area.center.x; var other = Put("neon"); other.host = -4; other.u = 2;
+            Open(); Rooms(RoomKind.Bar); var area = Casino.Tycoon.Rooms.Area(RoomKind.Bar).Value; var hall = g.Venue.hall;
+            var inside = Put("neon"); inside.host = -2; inside.u = -area.center.y; var side = Put("neon"); side.host = -1; side.u = area.center.x; var outside = Put("neon"); outside.host = -1; outside.u = 0; var other = Put("neon"); other.host = -4; other.u = 3;
             Night(); events.Try("2.5"); Assert.AreEqual("Flooded", g.OutOfUse(inside)); Assert.AreEqual("Flooded", g.OutOfUse(side)); Assert.IsNull(g.OutOfUse(outside)); Assert.IsNull(g.OutOfUse(other));
         }
         [Test] public void Old_pipes_burst_twice_as_often_and_only_in_a_room()

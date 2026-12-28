@@ -226,10 +226,10 @@ namespace Casino.Tycoon
                 {
                     count.TryGetValue((r.room, r.wall), out int i);
                     count[(r.room, r.wall)] = i + 1;
-                    list.Add(new WallSpot { room = r.room, wall = r.wall, side = side, off = r.off, i = i, u = u, width = width, rot = rot, at = rot * new Vector3(u, 0, plane + r.off), height = World.WallH });
+                    list.Add(new WallSpot { room = r.room, wall = r.wall, side = side, off = r.off, i = i, u = u, width = width, rot = rot, at = rot * new Vector3(u, 0, plane + r.off), height = r.room == nameof(RoomKind.Front) ? RoomView.LowH : World.WallH });
                 });
                 foreach (var r in HallPlan.Runs(l, side))
-                    if (r.room == "" && side == World.DoorWall) { Add(r, r.a, -door); Add(r, door, r.b); }
+                    if (side == World.DoorWall && r.a < 0 && r.b > 0) { Add(r, r.a, -door); Add(r, door, r.b); }
                     else Add(r, r.a, r.b);
             }
             foreach (var z in l.rooms)
@@ -403,6 +403,11 @@ namespace Casino.Tycoon
             foreach (var s in Walls(l))
                 if (!s.Inner && s.side == wall && (rooms == null || rooms == (s.room != "")) && l.paints.Exists(p => p.room == s.room && p.wall == s.wall && p.i == s.i))
                 {
+                    if (high && s.height == RoomView.LowH)
+                    {
+                        k.Box(new Vector3(s.u, RoomView.LowH / 2, s.off - .002f), new Vector3(s.width, RoomView.LowH - .06f, .008f), WallAt(l, s), .0005f);
+                        continue;
+                    }
                     float x0 = Mathf.Max(a, s.u - s.width / 2), x1 = Mathf.Min(b, s.u + s.width / 2);
                     if (x1 - x0 > .01f) k.Box(new Vector3((x0 + x1) / 2, (y0 + y1) / 2, s.off + front + .004f), new Vector3(x1 - x0, y1 - y0, .008f), WallAt(l, s), .0005f);
                 }

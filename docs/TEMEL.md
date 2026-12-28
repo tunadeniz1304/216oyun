@@ -215,10 +215,10 @@ Rooms.Rent;                              // odaların gecelik kirası
 - Salonun ölçüsü (`room.w`, `room.d`) oda alınca değişmez. Binanın tamamı gerekiyorsa `HallPlan.All(World.I.data)`.
 - **Boy:** oyuncu küçük ya da büyük oda alır (`RoomLot.small`, `large`). `width` ölçüdür: fiyat ve kira ona göre büyür, eski kayıtların ve F1 menüsünün odası odur. `RoomDef.price` ve `rent` yerine `Rooms.PriceOf(r, boy)` ve `Rooms.RentOf` sor.
 - **Yer:** `RoomOrder.cs`. Yeni oda ilk sığdığı boşluğa açılır, boşluk parça parçaysa odalar sokağa doğru sıkışır. Komşu iki oda `Rooms.Swap` ile yer değiştirir: eşyası, kapısı, zemini ve duvar boyası birlikte gider, önceki hamleler geri alınabilir kalır (`World.Extend`). Odanın yerini saklama, her seferinde `Rooms.Area` sor.
-- **Üç kenar** (#986, yalnız 1. mekân, `HallPlan.Spread(l)`): her kenarda bir oda durur. Kenar `RoomZone.edge` alanındadır (0 ön, 1 arka, 2 sağ), `door` o kenar boyunca dünya koordinatıdır. Hesap oda ön kenardaymış gibi yapılır, sonra çevrilir: `HallPlan.Edges.cs`. Yer seçimi, takas ve eski kaydın taşınması `RoomEdges.cs` içinde. Kapının yönünü elle varsayma, `HallPlan.AtDoor` ve `HallPlan.WallOf` sor.
+- **Üç kenar** (#986, yalnız 1. mekân, `HallPlan.Spread(l)`): her kenarda bir oda durur. Kenar `RoomZone.edge` alanındadır (0 ön, 1 arka, 2 sağ, 3 sol), `door` o kenar boyunca dünya koordinatıdır. Hesap oda ön kenardaymış gibi yapılır, sonra çevrilir: `HallPlan.Edges.cs`. Yer seçimi, takas ve eski kaydın taşınması `RoomEdges.cs` içinde. Kapının yönünü elle varsayma, `HallPlan.AtDoor` ve `HallPlan.WallOf` sor. Kahvehane solda girişin önündedir, parsellerle derinleşmez. Sokak kapısının yerini `HallPlan.DoorX(l)` verir.
 - **Parseller** (#684): `Rooms.Parcels.cs`. Odaların derinliği `HallPlan.DepthOf(l)` ile sorulur, `HallPlan.Depth` yalnız parselsiz ölçüdür. Alınıp alınmadığı `LayoutData.works` içinde.
 - **Basamak, komşuluk, yıldız** (#684): `Rooms.Levels.cs`. `Rooms.LevelOf(kind)` 1-3, oda yoksa 0; etkiler `steps` tablosunda, süsleri `RoomLevelShapes.cs` içinde. `Rooms.Stars(kind)` hiçbir hesaba girmez.
-- Odaya hangi oyunların konabileceğini `RoomDef.games` söyler: slot salonuna makine, VIP odaya krupiyeli masa, kasa odasına ve gizli girişe hiçbiri. Makineler salonda da durabilir.
+- Odaya hangi oyunların konabileceğini `RoomDef.games` söyler: VIP odaya krupiyeli masa, kasa odasına ve gizli girişe hiçbiri. Makineler salona ve bara serbestçe konur. Satıştan kalkan oda `RoomDef.retired` olur (#960, slot salonu): listede yalnız eski kayıtta alınmışsa görünür ve satılabilir (`Rooms.Sell`), tablodaki satırı boyu ve kirası için durur. Testte ve F1'de `Rooms.OpenOldSlotHall` açar.
 - **Kapalı odalar** (`RoomDef.shut`): `World.I.nav.RandomFree` bunların içinden yer vermez, yani gezen kimse girmez. Bir müşteriyi kendin bir yere ya da koltuğa yolluyorsan `VipRoom.MayEnter(guest, p)` sor.
 - Odayla gelen, taşınamayan parçaların (kasa kapısı, tünel kapağı, VIP direkleri) yeri `RoomFixtures.cs`, şekilleri `RoomFixtureShapes.cs` içinde.
 - **Ön yüz** 2. mekândan başlayarak oda değildir (`RoomDef.outside`): `Rooms.Has(RoomKind.Front)` doğrudur ama `Rooms.Area` null döner. Kaydı `LayoutData.works` içindeki "Front" yazısıdır.
@@ -773,6 +773,6 @@ Berke'nin seçtiği eşyaların Blender kodu `Tools/item_models/` içinde, resim
 3. Üret: `... --python Tools/make_item_models.py -- samovar`. Dosya `Assets/Resources/Models/samovar.bytes` olur, `.meta` ile gönderilir.
 4. Çiz: `s.k.Model(ModelFile.Get("samovar"), name => ModelColour(s, name));`
 
-- Hiçbir model piyanodan ağır olmaz, betik kendisi inceltir. `AGIR` yazarsa dosya yazılmamıştır, modeli elle sadeleştir. Bugün böyle olanlar: poker, chandelier, crystalcurtain, flowertower.
+- Hiçbir model piyanodan ağır olmaz, betik kendisi inceltir. `AGIR` yazarsa dosya yazılmamıştır, modeli elle sadeleştir. Bugün böyle olanlar: poker, chandelier, flowertower.
 - Çuha yazısı ve ekran resmi dosyada düz renktir. Üstünü oyunun kendi baskısı (`PrintAtlas`) ya da ekranı (`MachineScreen`) çizer.
 - `ItemModelTests.Names` listesine adını ekle.
