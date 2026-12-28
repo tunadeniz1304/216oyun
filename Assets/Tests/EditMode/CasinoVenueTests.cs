@@ -113,7 +113,7 @@ namespace Casino.Tests
         [Test] public void Seven_rooms_and_the_front_fill_the_building()
         {
             Casino();
-            CollectionAssert.AreEqual(new[] { RoomKind.Front }.Concat(Seven).Append(RoomKind.Office).Append(RoomKind.Security).Where(k => k != RoomKind.SlotHall), Rooms.OnSale.Select(r => r.kind));
+            CollectionAssert.AreEqual(new[] { RoomKind.Front }.Concat(Seven).Append(RoomKind.Office).Append(RoomKind.Security).Append(RoomKind.Restaurant).Where(k => k != RoomKind.SlotHall), Rooms.OnSale.Select(r => r.kind));
             Assert.AreEqual(8, Rooms.Limit, "güvenlik odası ötekilerin hakkını yemez (#993)");
             Assert.AreEqual(8, Three.rooms, "ana salon ve dıştaki ön yüz sayılmaz (#599), slot salonu da (#960)");
             var front = Rooms.Def(RoomKind.Front);
@@ -129,7 +129,7 @@ namespace Casino.Tests
             Assert.AreEqual(hall.xMax, lots[^1].xMax, .001f, "yedi oda ön kenarı tam doldurur");
             for (int i = 1; i < lots.Length; i++) Assert.AreEqual(HallPlan.Wall, lots[i].xMin - lots[i - 1].xMax, .001f);
             Assert.AreEqual(120 + 600 + 320 + 350 + 240 + 90 + 60 + 200, Rooms.Rent);
-            foreach (var r in Rooms.OnSale) Assert.AreEqual(RoomDefs.Extra(r.kind) ? RoomOrder.NoSpace : "Already yours", Shop.WhyNot(r), r.name); // tablo ölçüsünde salon dolu (#845)
+            foreach (var r in Rooms.OnSale) if (r.kind != RoomKind.Restaurant) Assert.AreEqual(RoomDefs.Extra(r.kind) ? RoomOrder.NoSpace : "Already yours", Shop.WhyNot(r), r.name); // tablo ölçüsünde salon dolu (#845)
         }
 
         // ---------- kayıt ----------

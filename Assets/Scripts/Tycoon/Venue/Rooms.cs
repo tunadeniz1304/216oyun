@@ -14,10 +14,20 @@ namespace Casino.Tycoon
 
         // ---------- sorular ----------
         /// Bu oda var mı? Ana salon her mekânda vardır. Ön yüz, 2. mekândan başlayarak odası olmadan da vardır (RoomDef.outside).
-        public static bool Has(RoomKind kind) => Area(kind) != null || kind == RoomKind.Front && Front != null;
+        public static bool Has(RoomKind kind) => Area(kind) != null || OutsideOf(Hall, Tier).Exists(r => r.kind == kind);
 
-        /// Binanın yenilenmiş ön yüzü, yoksa null. Oda olmadığı için kaydı tadilatların yanında durur (LayoutData.works).
-        static RoomDef Front => Hall != null && Hall.works.Contains(nameof(RoomKind.Front)) && RoomDefs.FrontOf(Tier) is { outside: true } r ? r : null;
+        /// Salonda yer tutmayan alınmışlar: yenilenmiş ön yüz ve üst kattaki lokanta. Oda olmadıkları için kayıtları tadilatların yanında durur (LayoutData.works).
+        public static List<RoomDef> OutsideOf(LayoutData l, int tier)
+        {
+            var list = new List<RoomDef>();
+            if (l != null) foreach (var r in OutsideSold(tier)) if (l.works.Contains(r.kind.ToString())) list.Add(r);
+            return list;
+        }
+        static IEnumerable<RoomDef> OutsideSold(int tier)
+        {
+            if (RoomDefs.FrontOf(tier) is { outside: true } front) yield return front;
+            foreach (var r in RoomDefs.All) if (r.outside && r.venue == tier) yield return r;
+        }
 
         /// Odanın bu mekândaki tanımı: ön yüzün adı, fiyatı ve kirası her mekânda başkadır.
         public static RoomDef Def(RoomKind kind) => kind == RoomKind.Front && RoomDefs.FrontOf(Tier) is { } r ? r : RoomDefs.Of(kind);
@@ -56,7 +66,8 @@ namespace Casino.Tycoon
         {
             get
             {
-                int sum = Front?.rent ?? 0;
+                int sum = 0;
+                foreach (var r in OutsideOf(Hall, Tier)) sum += r.rent;
                 if (Hall != null) sum += RentOfAll(Hall, Tier);
                 return sum;
             }
@@ -79,7 +90,7 @@ namespace Casino.Tycoon
             int plain = RoomDefs.RentAt(r, tier);
             return Round(plain * Share(r.kind, width, tier), plain, 5);
         }
-        /// Bir binanın odalarının ve parsellerinin kirası; ön yüzünki içinde değil.
+        /// Bir binanın odalarının ve parsellerinin kirası; ön yüzün ve lokantanınki içinde değil.
         public static int RentOfAll(LayoutData l, int tier)
         {
             int sum = ParcelRent(l, tier);
@@ -100,7 +111,7 @@ namespace Casino.Tycoon
         /// Eski kayıttan kalan slot salonu başka odanın yerini almaz.
         public static int Limit => Mathf.Min((VenueDefs.Of(Tier)?.rooms ?? 0) + Owned.FindAll(r => r.retired).Count, Lots.Length);
 
-        /// Bu mekânda satılan odalar; ön yüz binanın dışındaysa en başta. Satıştan kalkan oda yalnız alınmışsa listededir.
+        /// Bu mekânda satılan odalar; ön yüz binanın dışındaysa en başta, lokanta en sonda. Satıştan kalkan oda yalnız alınmışsa listededir.
         public static List<RoomDef> OnSale
         {
             get
@@ -108,6 +119,7 @@ namespace Casino.Tycoon
                 var list = new List<RoomDef>();
                 if (Hall != null && RoomDefs.FrontOf(Tier) is { outside: true } front) list.Add(front);
                 foreach (var lot in Lots) if (RoomDefs.Of(lot.room) is var r && (!r.retired || Has(r.kind))) list.Add(r);
+                if (Hall != null) foreach (var r in OutsideSold(Tier)) if (!list.Contains(r)) list.Add(r);
                 return list;
             }
         }
@@ -158,8 +170,10 @@ namespace Casino.Tycoon
 
         // ---------- bütün odalar (hedef) ----------
         /// Bu mekânda satılan odalardan kaçı açık, kaçı daha açılabilir? Büyük odalar alınınca sığmayanlar sayılmaz.
-        public static int Opened => OnSale.FindAll(r => Has(r.kind)).Count;
-        public static int Left => Hall == null ? -1 : OnSale.FindAll(r => !Has(r.kind) && (r.outside || Hall.rooms.Count < Limit && Sizes(r.kind) is { Length: > 0 } s && HasPlace(r.kind, s[0]))).Count;
+        /// Lokanta isteğe bağlıdır, hedefe girmez (#935).
+        static List<RoomDef> ForGoal(Predicate<RoomDef> also) => OnSale.FindAll(r => r.kind != RoomKind.Restaurant && also(r));
+        public static int Opened => ForGoal(r => Has(r.kind)).Count;
+        public static int Left => Hall == null ? -1 : ForGoal(r => !Has(r.kind) && (r.outside || Hall.rooms.Count < Limit && Sizes(r.kind) is { Length: > 0 } s && HasPlace(r.kind, s[0]))).Count;
 
         // ---------- satın alma ----------
         public override void MovedIn() { Data.lines.Clear(); Forget(); }
@@ -362,7 +376,7 @@ namespace Casino.Tycoon
             if (BuildController.I) BuildController.I.Cancel();
             Action<LayoutData> add;
             Predicate<LayoutData> fits = null;
-            if (r.outside) add = d => d.works.Add(nameof(RoomKind.Front));
+            if (r.outside) add = d => d.works.Add(r.kind.ToString());
             else if (Spread)
             {
                 var zone = Plot(r.kind, width, here);
@@ -487,6 +501,13 @@ namespace Casino.Tycoon
         }
         /// Deneme: yalnız müdür odasını bedava açar. false: alınamıyor (mekân, gündüz ya da yer).
         public bool OpenOffice() => OpenFree(RoomKind.Office);
+        public bool OpenRestaurant()
+        {
+            var r = RoomDefs.Of(RoomKind.Restaurant);
+            if (Hall == null || Tier != r.venue || G.Phase != Phase.Day || Has(r.kind)) return false;
+            Open(r);
+            return true;
+        }
         public bool OpenFree(RoomKind kind)
         {
             var r = RoomDefs.Of(kind);
