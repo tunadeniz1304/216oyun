@@ -104,6 +104,15 @@ namespace Casino.Tycoon
         }
         public static Look Dress(Guest g) => g.crew ? Look.Sailor() : g.vip && g.kind != GuestType.Whale ? VipRoom.Dress() : Look.For(g.kind);
 
+        /// Masa kiralayan kulübün üyeleri (#938): hepsi aynı ceketi giyer.
+        public static Look ClubDress()
+        {
+            var l = Look.For(GuestType.Gambler);
+            l.top = Pal.GreenDark; l.bottom = Pal.Charcoal; l.accent = Pal.Cream; l.skirt = false;
+            l.gear = Gear.Tie | Gear.Badge;
+            return l;
+        }
+
         void Left(NightSim sim, Guest g)
         {
             if (g.kind != GuestType.Tourist || hurt >= GuestTuning.HurtMost) return;

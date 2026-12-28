@@ -38,7 +38,7 @@ namespace Casino.Tycoon
         public static void Hide() { if (one && one.gameObject.activeSelf) one.gameObject.SetActive(false); }
 
         /// Oynanabilen masalar; makineler kendi ışığındadır, bozuk masa sönüktür.
-        static bool Lit(PlacedItem p) => p && p.data != null && p.seats.Exists(s => s.spec.kind == SeatKind.Table) && !WinGlow.IsTall(p) && Game.I?.OutOfUse(p.data) == null;
+        static bool Lit(PlacedItem p) => p && p.data != null && p.seats.Exists(s => s.spec.kind == SeatKind.Table) && !WinGlow.IsTall(p) && Game.I?.OutOfUse(p.data) is null or ClubTable.Leased;
 
         void Find()
         {
