@@ -238,9 +238,10 @@ Sayılar öneridir, oynadıkça değişebilir.
 - Bedeller, etkiler ve başarısızlık sonuçları seçimden önce yazılır. Üç kahvehane kartında bedel görünür, sürprizler soru işaretiyle saklanır.
 
 ## Gece hamleleri ve afiş (#689)
-- Gecede birer kez üç hamle: ikram (müşteri başına para, keyif +12), yüksek limit (15 saniye bahis x1,5, basınca ısı +1), sakin saat (15 saniye bahis x0,6, sonunda ısı −4). İlk gece yoktur, gece eşya konmaz.
+- Gecede birer kez üç hamle: ikram (müşteri başına para, keyif +12, kalış +3 saniye), yüksek limit (15 saniye bahis x1,5, basınca ısı +1), sakin saat (15 saniye bahis x0,6, sonunda ısı −4). İlk gece yoktur, gece eşya konmaz.
 - Afiş kapı açılmadan seçilir, seçilmezse etkisi yoktur. Aynısı üst üste asılırsa etkisi yarıya, sonra çeyreğe iner.
 - **#696 ayarı:** yüksek limit eskiden bedavaydı, "High table" bahsi x1,2, "Two for one" konforu +2 idi; botlar bunlarla kasalarını 4 katına çıkardı. Şimdi limit 1 ısı getirir, bahis x1,1, konfor +1’dir. Yüksek limit sakin geceyi bozmaz, yoksa gerçek bedeli yazanın dört katı olurdu.
+- **#1128 ayarı:** ikramın kazancı içeridekileri 10 saniye uzun tutmasından geliyordu. Kalış 3 saniyeye indi, bedel müşteri başına $2/$4/$6 yerine $4/$6/$8. Mutlu ve dolu salonda getirisi bedeline yakındır, mutsuz salonda bedelini geçer. Ölçümler `DENGE.md` içinde.
 - Kahvehanenin üç kartı taşınan oyuncuya da gelir.
 - Gecede en çok bir sivil polis gelir. Kapıcı onu en çok %70 ihtimalle tanır, işareti küçüktür.
 - Açılış sahnesi ve gazete o geceki müşteri sayısına bakar.

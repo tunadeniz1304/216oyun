@@ -107,6 +107,61 @@ namespace Casino.Tests
             Assert.Greater(rounded, plain + 2f, "ikram içerideki müşterilerin kalma süresini uzatmalı");
         }
 
+        // ---------- ikramın getirisi (#1128) ----------
+        static readonly string[][] Halls =
+        {
+            new[] { "hilo", "hilo", "barbut", "slot", "slot" },
+            new[] { "roulette", "blackjack", "barbut", "poker", "slot", "slot", "slot", "slot" },
+            new[] { "roulette", "roulette", "blackjack", "blackjack", "poker", "poker", "slot", "slot", "slot", "slot", "slot", "slot" }
+        };
+
+        /// Dolu salonda çok tohumlu ortalama. Masanın şansı etkiyi örter: kazanç yerine bahislerin kasa payı toplanır.
+        /// harsh: masaların payı yüksek, salon mutsuz.
+        static (float gain, float cost, float moodBefore, float moodAfter) RoundPays(int tier, bool harsh)
+        {
+            const int seeds = 150; double gain = 0, cost = 0, before = 0, after = 0;
+            (double money, double mood) Night(int seed, bool round)
+            {
+                var p = new NightPlan { seed = seed * 7919 + 1, tier = tier, trust = 60, comfort = harsh ? -4 : 4, bar = true };
+                int seats = 0;
+                foreach (string type in Halls[tier - 1])
+                {
+                    var d = Catalog.Get(type).NewData(); float edge = harsh ? 1 / 6f : HouseEdge.Edge(d);
+                    int n = Mathf.Max(1, Catalog.Build(d).seats.Count(s => s.kind is SeatKind.Table or SeatKind.Slot)); seats += n;
+                    p.tables.Add(new GameTable { id = p.tables.Count + 1, type = type, setting = edge, edge = edge, seats = n });
+                }
+                p.guests = p.capacity = NightNumbers.Capacity(seats);
+                var sim = new NightSim(p) { Till = () => int.MaxValue };
+                sim.Run(35);
+                if (round) { cost += sim.Inside.Count * NightMoveNumbers.Round(tier); NightMoves.Serve(sim); }
+                double mood = sim.Inside.Average(g => g.mood);
+                sim.Run(Tuning.NightLength); sim.Close();
+                return (p.tables.Sum(t => (double)t.bets * t.edge) + sim.Drinks, mood);
+            }
+            for (int s = 0; s < seeds; s++)
+            {
+                var (a, b) = (Night(s, false), Night(s, true));
+                gain += b.money - a.money; before += a.mood; after += b.mood;
+            }
+            return ((float)gain / seeds, (float)cost / seeds, (float)before / seeds, (float)after / seeds);
+        }
+
+        [Test] public void A_round_in_a_happy_full_hall_is_not_free_money([Values(1, 2, 3)] int tier)
+        {
+            var r = RoundPays(tier, false);
+            TestContext.Out.WriteLine($"{tier}. mekân: bedel {r.cost:0}, getiri {r.gain:0}");
+            Assert.LessOrEqual(r.gain, r.cost * 1.5f);
+            Assert.Greater(r.gain, r.cost * .7f, "bedeline yakın kalsın");
+        }
+
+        [Test] public void A_round_still_helps_an_unhappy_hall([Values(1, 2, 3)] int tier)
+        {
+            var r = RoundPays(tier, true);
+            TestContext.Out.WriteLine($"{tier}. mekân, mutsuz: bedel {r.cost:0}, getiri {r.gain:0}, keyif {r.moodBefore:0.0} -> {r.moodAfter:0.0}");
+            Assert.Greater(r.moodAfter, r.moodBefore + NightMoveNumbers.Mood * .8f);
+            Assert.Greater(r.gain, r.cost);
+        }
+
         // ---------- limit yükseltme mekâna göre ısı ölçeği ----------
         [TestCase(1, 1)] [TestCase(2, 2)] [TestCase(3, 4)]
         public void Raise_limit_scales_heat_by_venue_tier_and_keeps_calm_night(int tier, int expectedHeat)
