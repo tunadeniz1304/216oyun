@@ -12,7 +12,7 @@ namespace Casino.Tycoon
         /// Aynı anda en çok bu kadar kişi masaya uğrar, ötekiler doğrudan girer.
         public const int Most = 3;
         /// Kartını alıp otele dönenler bu arayla iner.
-        const float EveryLow = 11, EveryHigh = 19;
+        const float EveryLow = 7, EveryHigh = 13;
         const float Apart = .75f, Reach = .32f, Pace = 1.5f;
 
         class Visit { public Agent guest; public PersonBody body; public Vector2 at; public float yaw, served, size; public bool back; }
@@ -36,9 +36,9 @@ namespace Casino.Tycoon
         public static bool On => Game.I?.Venue?.tier == 3 && City is { HotelTourists: > 1 };
 
         /// Masanın ortası, müşterinin durduğu yer ve otelin köşesi.
-        static Vector2 Place(LayoutData l) => new(HallPlan.DoorX(l) - 1.15f, l.room.d / 2 + .35f);
+        static Vector2 Place(LayoutData l) => new(HallPlan.DoorX(l) - 1.15f, l.room.d / 2 + 1.05f);
         static Vector2 Spot(LayoutData l) => Place(l) + new Vector2(-.62f, 0);
-        static Vector2 Corner(LayoutData l) => Place(l) + new Vector2(.1f, 4);
+        static Vector2 Corner(LayoutData l) => Place(l) + new Vector2(.1f, 3.6f);
 
         public static HostDesk Of(GameObject root, System.Action<Renderer> fade)
         {
@@ -186,7 +186,7 @@ namespace Casino.Tycoon
             float was = v.served;
             v.served += dt;
             var body = v.guest ? v.guest.body : v.body;
-            var over = stand.transform.TransformPoint(new Vector3(-.12f, 1.1f, 0));
+            var over = stand.transform.TransformPoint(new Vector3(-.12f, .96f, 0));
             if (was < Stamp && v.served >= Stamp) { host.Fetch(over); taker = null; cardFor = Serve; }
             if (was < Hand && v.served >= Hand) { body.Fetch(over); taker = body; Cards++; }
             if (v.served < Serve) return;
@@ -201,7 +201,7 @@ namespace Casino.Tycoon
             bool shown = (cardFor -= dt) > 0 && (taker || line.Count > 0);
             if (card.gameObject.activeSelf != shown) card.gameObject.SetActive(shown);
             if (!shown) return;
-            var desk = stand.transform.TransformPoint(new Vector3(-.12f, 1.12f, -.05f));
+            var desk = stand.transform.TransformPoint(new Vector3(-.12f, .97f, -.05f));
             var to = taker ? taker.transform.TransformPoint(new Vector3(.2f, 1.05f, .3f)) : desk;
             float k = taker ? Mathf.SmoothStep(0, 1, (Serve - Hand + Stamp - (cardFor - (Hand - Stamp))) / .5f) : 0;
             card.SetPositionAndRotation(Vector3.Lerp(desk, to, taker ? Mathf.Max(.2f, k) : 0), taker ? taker.transform.rotation * Quaternion.Euler(-50, 0, 0) : stand.transform.rotation);
@@ -233,16 +233,16 @@ namespace Casino
         /// Host masası: ön yüz -z sokağa bakar, görevli +z yanındadır.
         internal static void HostDesk(MeshKit k)
         {
-            const float w = 1.15f, d = .46f, h = 1.04f;
+            const float w = 1.15f, d = .46f, h = .88f;
             k.Box(V(0, .04f, 0), V(w + .06f, .08f, d + .06f), Pal.WoodBlack, .012f);
             k.Box(V(0, h / 2, 0), V(w, h - .06f, d), Pal.Teal, .02f);
             k.Box(V(0, h, 0), V(w + .1f, .06f, d + .1f), Pal.Cream, .018f);
             k.Box(V(0, h - .06f, 0), V(w + .05f, .035f, d + .05f), Pal.Gold, .008f);
             foreach (int e in new[] { -1, 1 }) k.Box(V(e * (w / 2 - .05f), h / 2, -d / 2 - .01f), V(.05f, h - .16f, .025f), Pal.Gold, .006f);
-            Letters(k, "WELCOME IN", V(0, .72f, -d / 2 - .02f), w - .24f, .12f, 0, Pal.GlowWarm);
+            Letters(k, "WELCOME IN", V(0, .62f, -d / 2 - .02f), w - .24f, .12f, 0, Pal.GlowWarm);
             // altın rozet
-            k.Rod(V(0, .42f, -d / 2), V(0, .42f, -d / 2 - .03f), .12f, Pal.Gold, 24);
-            k.Rod(V(0, .42f, -d / 2 - .02f), V(0, .42f, -d / 2 - .036f), .085f, Pal.Red, 24);
+            k.Rod(V(0, .33f, -d / 2), V(0, .33f, -d / 2 - .03f), .12f, Pal.Gold, 24);
+            k.Rod(V(0, .33f, -d / 2 - .02f), V(0, .33f, -d / 2 - .036f), .085f, Pal.Red, 24);
             // masanın üstü: program defteri, damga, kart kutusu ve zil
             float y = h + .03f;
             k.Push(V(.26f, y + .012f, .04f), 6);
