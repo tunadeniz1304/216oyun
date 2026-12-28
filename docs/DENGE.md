@@ -123,6 +123,7 @@ Açık her oyun türü, onu seven müşteri tipini %4 çağırır, tip başına 
 - İlk sayılarda (High bahis x1,2; Full bahis x0,9, içki x1,3) temkinlide High $233.372, Full $56.309'du; aralık daraltıldı. 30 oyunda uçlar geniştir.
 
 ## Gemi gecesi (#844)
+Gemi gecesi oyundan kalktı (#936), ölçüm kayıt olarak durur.
 
 27 Aralık 2026. Bot başına 12 oyun, 30 gece, davete hep "gemi" cevabı (`-boat board`). İyi gece: salon gecelerinin en iyi dörtte birinin başladığı yer.
 

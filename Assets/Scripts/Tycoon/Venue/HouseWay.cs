@@ -64,13 +64,13 @@ namespace Casino.Tycoon
 
         public override void Mods(ModSheet m)
         {
-            if (WayNumbers.Of(Now) is not { } r || G.OnBoat) return; // gemi kendi evidir
+            if (WayNumbers.Of(Now) is not { } r) return;
             foreach (var e in r.strong) m.Times(e.mod, e.times, r.name);
             m.Times(r.weak.mod, r.weak.times, r.name);
         }
 
         /// Salon ışığının çarpanı (Mood okur).
-        public static Vector3 Light => GameMode.HouseEdge && Game.I is { OnBoat: false } g && WayNumbers.Of(g.Find<HouseWay>()?.Now ?? Way.None) is { } r ? r.light : Vector3.one;
+        public static Vector3 Light => GameMode.HouseEdge && Game.I is { } g && WayNumbers.Of(g.Find<HouseWay>()?.Now ?? Way.None) is { } r ? r.light : Vector3.one;
 
         // ---------- Venue penceresi ----------
         /// Değerlerin altında tek kart: tarzın adı, etkisi ve hak durduğu sürece değiştirme düğmesi.

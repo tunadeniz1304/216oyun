@@ -63,7 +63,6 @@ namespace Casino.Tycoon
         public override string Key => Id;
         public override string EnglishName => "Model ship";
         public override int Venue => 1;
-        public override string Does => "May arrive as a gift after a boat night.";
         public override ItemDef MakeCard() => new() { cat = PackWords.Decor, b = new Swatch(PackWords.Wood, Palette.Woods), build = Shapes.ModelShip };
         public override ItemStat MakeStats() => new() { price = 110, appeal = 1 };
     }

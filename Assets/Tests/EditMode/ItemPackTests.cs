@@ -528,7 +528,7 @@ namespace Casino.Tests
             {
                 var def = Catalog.Get(key); var d = def.NewData(); d.id = 7;
                 string note = ItemPacks.All.Single(p => p.Key == key).Does;
-                if (key is "shipwheel" or "fishnet" or "boombox") Assert.IsNull(note, key + " yalnız süs");
+                if (key is "shipwheel" or "fishnet" or "boombox" or "modelship") Assert.IsNull(note, key + " yalnız süs");
                 else
                 {
                     Assert.IsFalse(string.IsNullOrEmpty(note), key);
