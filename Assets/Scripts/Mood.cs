@@ -11,6 +11,7 @@ namespace Casino
         public float Neon => Mathf.Max(b, c) * n * (1 - h) * (1 - d);
         /// Lambaların seçilen renge ne kadar yaklaştığı: neon tabelanın kendi rengi okunmalı.
         const float LampShare = .3f;
+        float lampsLeft = 1;
         void Awake() { I = this; key = RenderSettings.sun; if (!key) { var g = GameObject.Find("Key Light"); if (g) key = g.GetComponent<Light>(); } glow = Mats.Of(Sub.Glow).GetColor("_BaseColor"); screen = Mats.Of(Sub.Screen).GetColor("_BaseColor"); }
         void Update()
         {
@@ -29,12 +30,15 @@ namespace Casino
             if (f > 0) { bg = Color.Lerp(bg, DawnBg, f); kc = Color.Lerp(kc, DawnKey, f); ki = Mathf.Lerp(ki, 1.05f, f); sky = Color.Lerp(sky, new Color(.8f, .6f, .58f), f); mid = Color.Lerp(mid, new Color(.6f, .42f, .4f), f); low = Color.Lerp(low, new Color(.36f, .24f, .24f), f); }
             // kapanış: salon kararır; şafakta dışarıdan ışık geldiği için daha az
             if (h > 0) { float left = 1 - Mathf.Lerp(.74f, .34f, f) * h * (1 - e); bg *= 1 - .6f * h * (1 - f) * (1 - e); ki *= left; sky *= left; mid *= left; low *= left; }
+            // gece hamlesi (#919): limit yükselince salon, sessiz saatte salonla lambalar hafifçe kısılır
+            float move = Tycoon.MoveFeel.Light, lamps = Tycoon.MoveFeel.Lamps; if (move < 1) { ki *= move; sky *= move; mid *= move; low *= move; }
+            bool moving = lamps != lampsLeft; lampsLeft = lamps;
             // oyuncunun seçtiği salon ışığı (#683): küçük bir çarpan. Gündüz üçte biri kadar, ışıklar kapalıyken hiç.
             var pick = Tycoon.Branding.At(Tycoon.Branding.Lights, Tycoon.Branding.Current.light); float turn = dt * .5f, much = Mathf.Lerp(1, .33f, e); bool turning = lamp != Rgb(pick.lamp); hue = Vector3.MoveTowards(hue, Vector3.Scale(Rgb(pick.key), Tycoon.HouseWay.Light), turn); lamp = Vector3.MoveTowards(lamp, Rgb(pick.lamp), turn);
             if (hue != Vector3.one) { var by = Vector3.Lerp(Vector3.one, hue, much); kc = By(kc, by); sky = By(sky, by); mid = By(mid, by); }
             var lit = By(glow, Vector3.Lerp(Vector3.one, lamp, LampShare));
             cam.backgroundColor = Color.Lerp(DarkBg, bg, n); key.color = Color.Lerp(MoonKey, kc, n); key.intensity = Mathf.Lerp(.2f, ki, n); RenderSettings.ambientSkyColor = Color.Lerp(new Color(.13f, .17f, .3f), sky, n); RenderSettings.ambientEquatorColor = Color.Lerp(new Color(.09f, .11f, .2f), mid, n); RenderSettings.ambientGroundColor = Color.Lerp(new Color(.05f, .05f, .1f), low, n);
-            if (n < 1 || !lampsOn || turning || closing) { Mats.Of(Sub.Glow).SetColor("_BaseColor", Color.Lerp(lit * .3f, lit, n * (1 - h))); Mats.Of(Sub.Screen).SetColor("_BaseColor", Color.Lerp(screen * .1f, screen, n * (1 - h))); }
+            if (n < 1 || !lampsOn || turning || closing || moving) { Mats.Of(Sub.Glow).SetColor("_BaseColor", Color.Lerp(lit * .3f, lit, n * (1 - h) * lamps)); Mats.Of(Sub.Screen).SetColor("_BaseColor", Color.Lerp(screen * .1f, screen, n * (1 - h) * lamps)); }
             bool on = n > .5f; if (on != lampsOn || !on) { lampsOn = on; foreach (var p in World.I.items.Values) p.Lamps(on); }
         }
     }

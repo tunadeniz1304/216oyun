@@ -23,6 +23,8 @@ namespace Casino.Tycoon
         NightSim sim;
         float normal, until;
         NightMove? running;
+        /// Süren hamle; ışık ve ses buna bakar (MoveFeel, #919).
+        public NightMove? Running => running;
         public float Remaining { get; private set; }
         public override int Order => 1;
         public int Cost => (sim?.Inside.Count ?? 0) * NightMoveNumbers.Round(G.Venue.tier);
@@ -93,6 +95,7 @@ namespace Casino.Tycoon
                     g.mood = Mathf.Min(100, g.mood + NightMoveNumbers.Mood);
                     g.stay += NightMoveNumbers.RoundStay;
                 }
+                G.Find<NightFloor>()?.Round(); // yalnız görüntü
             }
             else
             {
@@ -117,6 +120,7 @@ namespace Casino.Tycoon
         public override void Dev(DevMenu m)
         {
             m.Button("Give back tonight's moves", Reset);
+            m.Row("Move feel", () => FormattableString.Invariant($"raise {MoveFeel.Raise:0.00}, quiet {MoveFeel.Quiet:0.00}, tables lit {TablePools.Count}"));
             m.Button("Last 10s of night", () =>
             {
                 if (G.Phase != Phase.Night) { Hud.I.Toast("Only at night"); return; }

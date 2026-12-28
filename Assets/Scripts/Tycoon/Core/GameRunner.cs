@@ -93,7 +93,7 @@ namespace Casino.Tycoon
 
         void LeaveToMenu() { PauseMenu.I?.Close(); SaveUI.CloseOverlay(); Leave(); W.LoadFree(); TycoonHud.I.ShowMenu(); Hud.I.ModeChanged(); IsoCamera.I.Frame(); }
 
-        void Leave() { shown = null; SaveUI.CloseOverlay(); closing.End(); RiverBoat.Hide(); if (Mood.I) { Mood.I.club = Mood.I.casino = false; Mood.I.hush = Mood.I.dawn = 0; } Game.Close(); TycoonHud.I.EndGame(); BuildController.I.Cancel(); BuildController.I.Select(null); StoryUI.I.ClearFx(); C.Clear(); Hud.I.SetSpeed(1); }
+        void Leave() { shown = null; SaveUI.CloseOverlay(); closing.End(); MoveFeel.Clear(); RiverBoat.Hide(); if (Mood.I) { Mood.I.club = Mood.I.casino = false; Mood.I.hush = Mood.I.dawn = 0; } Game.Close(); TycoonHud.I.EndGame(); BuildController.I.Cancel(); BuildController.I.Select(null); StoryUI.I.ClearFx(); C.Clear(); Hud.I.SetSpeed(1); }
 
         // ---------- eski modlar (yalnız F1 menüsünden) ----------
         public void OpenSevenNights() => OpenOldMenu(true);
@@ -107,7 +107,7 @@ namespace Casino.Tycoon
         void Update()
         {
             SaveUI.HandleKeys();
-            if (G == null) return; if (Mood.I) { Mood.I.day = G.Phase is Phase.Map or Phase.Day; Mood.I.dark = G.LightsOff; Mood.I.dim = GameMode.HasStreet; Mood.I.club = G.Venue?.hall.room.look == ClubVenue.Look; Mood.I.casino = G.Venue?.hall.room.look is CasinoVenue.Look or RiverBoat.Look; Mood.I.hush = Mathf.Max(closing.Hush, CarRaffle.Dim); Mood.I.dawn = G.Dawn; } if (G.Phase == Phase.Closing) { closing.Step(Sim.Dt); if (Sim.Dt > 0 && UnityEngine.InputSystem.Mouse.current?.leftButton.wasPressedThisFrame == true && !Hud.I.PointerOverUI) closing.Skip(); } G.Tick(Sim.Dt);
+            if (G == null) return; if (Mood.I) { Mood.I.day = G.Phase is Phase.Map or Phase.Day; Mood.I.dark = G.LightsOff; Mood.I.dim = GameMode.HasStreet; Mood.I.club = G.Venue?.hall.room.look == ClubVenue.Look; Mood.I.casino = G.Venue?.hall.room.look is CasinoVenue.Look or RiverBoat.Look; Mood.I.hush = Mathf.Max(closing.Hush, CarRaffle.Dim); Mood.I.dawn = G.Dawn; } MoveFeel.Step(G.Find<NightMoves>()?.Running, G.LightsOff, Sim.Dt > 0 ? Time.unscaledDeltaTime : 0); if (G.Phase == Phase.Closing) { closing.Step(Sim.Dt); if (Sim.Dt > 0 && UnityEngine.InputSystem.Mouse.current?.leftButton.wasPressedThisFrame == true && !Hud.I.PointerOverUI) closing.Skip(); } G.Tick(Sim.Dt);
         }
         void OnApplicationQuit() => G?.Save();
 
