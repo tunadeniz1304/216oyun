@@ -41,7 +41,7 @@ namespace Casino
             if (back)
             {
                 float low = h + .13f, top = h + (look == 2 ? .27f : .33f);
-                for (int s = -1; s <= 1; s += 2) k.Tube(new[] { V(s * .1f, h - .06f, -.14f), V(s * .105f, h + .05f, -.2f), V(s * .105f, low + .09f, -.212f) }, .011f, metal, 5);
+                for (int s = -1; s <= 1; s += 2) k.Tube(new[] { V(s * .1f, h - .06f, -.14f), V(s * .105f, h + .05f, -.182f), V(s * .105f, low + .09f, -.186f) }, .011f, metal, 5);
                 k.Slab(Curve(.172f, .21f, 52), low, top, fabric, .012f);
                 if (look > 0) // üst kenarda ince metal
                 {
@@ -102,7 +102,7 @@ namespace Casino
                 for (int i = 0; i < 8; i++) { float a = i * PI / 4; Stud(k, V(x + Sin(a) * .063f, .465f + Cos(a) * .063f, -.351f)); }
                 for (int z = -1; z <= 1; z += 2) { k.Push(V(e * (L / 2 - .09f), 0, z * .27f)); k.Lathe(new[] { P(0, 0), P(.02f, 0), P(.026f, .03f), P(.02f, .045f), P(.042f, .075f), P(.042f, .095f) }, 9, s.B); k.Pop(); }
             }
-            for (int i = 0; i < 9; i++) Stud(k, V((i - 4) * (L - .16f) / 8, .115f, -.331f));
+            for (int i = 0; i < 9; i++) Stud(k, V((i - 4) * (L - .16f) / 8, .145f, -.331f));
             float one = L - .32f;
             k.Box(V(0, .3f, -.07f), V(one, .14f, .54f), s.A, .05f); Piping(k, V(0, .345f, -.07f), Quaternion.Euler(90, 0, 0), one - .05f, .49f, .05f, seam);
             k.Push(V(0, .5f, .165f), Quaternion.Euler(10, 0, 0)); k.Box(Vector3.zero, V(one, .3f, .11f), s.A, .045f); Tufts(k, one - .1f, .15f, -.0555f, seam);
