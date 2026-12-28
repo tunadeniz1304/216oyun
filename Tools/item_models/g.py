@@ -3,6 +3,7 @@ from kit import *
 import m1; from m1 import chair,ped,teaglass,stool,body,stad,tray,shoe,wheel
 import m3; from m3 import neon,cab,arc_side,wheels
 IT.clear()
+TABLE=False # oyuna yazarken yalnız masa gövdesi: sandalye, fiş, kart ve ıvır zıvır C#'ta (#968)
 @item(1,pitch=32)
 def g_overunder():
     o=rrect(1.5,1.0,.12); body(o,.78,'felt_img:overunder',1.28,.78,rail='wood:walnut',wood='wood:walnut',rr=.04); [leg(sx*.6,sy*.36,.64,'wood:walnut',.045) for sx in(-1,1) for sy in(-1,1)]
@@ -32,7 +33,9 @@ def g_sicbo():
     [chips(x,y,.822,n,c,.026) for x,y,n,c in((-.6,-.1,6,'r'),(-.25,-.28,4,'b'),(.3,-.2,8,'g'),(.62,.02,5,'k'))]; tray(-.55,.38,.822,.46); [stool(x,-.98,'#4b2290',180,.6,metal='chrome') for x in(-.55,0,.55)]
 @item(2,pitch=32)
 def g_threecard():
-    o=half(1.05,.36,44,1.12); body(o,.82,'felt_img:threecard',2.2,1.38,cy=-.3,rail='leather:#1c1216',wood='wood:ebony'); ped(0,-.25,.68,'wood:ebony',.24); tray(0,.2,.822,.6); shoe(-.75,.15,.822,30)
+    o=half(1.05,.36,44,1.12); body(o,.82,'felt_img:threecard',2.2,1.38,cy=-.3,rail='leather:#1c1216',wood='wood:ebony'); ped(0,-.25,.68,'wood:ebony',.24)
+    if TABLE: return
+    tray(0,.2,.822,.6); shoe(-.75,.15,.822,30)
     for k in range(3):
         an=rad(-90+(k-1)*42); x,y=.60*cos(an)*1.1,.60*sin(an)
         with at(x,y,.824,(k-1)*40): [card(-.075+j*.075,0,j*.002,('Q','K','A','9','9','4','7','J','2')[k*3+j],('red','black')[(k+j)%2],0,k==1,1.1) for j in range(3)]

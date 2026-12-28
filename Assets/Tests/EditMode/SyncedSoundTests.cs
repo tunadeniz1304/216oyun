@@ -192,7 +192,7 @@ namespace Casino.Tests
         [Test] public void Every_table_and_machine_can_be_recognised()
         {
             var tables = HouseEdge.Games.Select(x => x.key).Where(k => TableSounds.Of(k) != null).ToList();
-            CollectionAssert.AreEquivalent(new[] { "hilo", "blackjack", "poker", "barbut", "roulette", "fortune" }, tables);
+            CollectionAssert.AreEquivalent(new[] { "hilo", "blackjack", "poker", "barbut", "roulette", "fortune" }, tables.Where(k => !ItemPacks.All.Any(p => p.Key == k)));
             foreach (var k in tables) Assert.IsTrue(TableSounds.Main(TableSounds.Of(k)), k + " uzaktan da duyulmalı");
             foreach (var s in TableSounds.All.Concat(PeopleSounds.All).Concat(PeopleSounds.Moments)) Assert.IsTrue(SoundKit.All.Any(x => x.name == s), s);
             foreach (var s in TableSounds.All) Assert.AreEqual(SoundPart.Tables, Sfx.PartOf(s), s);

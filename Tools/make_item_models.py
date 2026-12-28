@@ -47,6 +47,8 @@ CHOSEN = {
     "blackjack": {"A": ("felt_img:blackjack",)},
     "poker": {"A": ("felt_img:poker",)},
     "hilo": {"A": ("felt_img:hilo",)},
+    # yeni oyunlar (#968)
+    "g_threecard": {"A": ("felt_img:threecard",), "table": True},
     # kahvehanenin arka odası (#977)
     "bellbutton": {}, "moneycounter": {}, "dummystock": {"size": .72}, "rotaryphone": {},
     # m3.py: kulübün küçük gelir makineleri (#981)
@@ -249,6 +251,7 @@ def main():
         while True:
             kit.reset()
             mods["m1"].TABLE = name in ("roulette", "roulettewheel", "blackjack", "poker", "hilo")
+            mods["g"].TABLE = bool(CHOSEN.get(name, {}).get("table", False))
             makers[name]()
             bpy.context.view_layer.update()
             slots, verts, tris = gather(CHOSEN.get(name, {}))
