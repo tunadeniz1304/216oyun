@@ -34,7 +34,7 @@ namespace Casino
         public Tycoon.TableBets Bets { get; private set; }
         readonly List<bool> taken = new();
         /// Bu masada bir el oynandı (NightFloor). Kart ve zar burada değil, hemen ardından gelen sonuçla başlar (TableBets.Played): sonuca uymaları gerekir.
-        public void Hand() { Ball?.Throw(Random.Range(0, Tycoon.RouletteBall.Pockets)); /* gözü sonuca göre masa seçer */ if (Bets?.Toss != null) Bets.SevenToHouse = Tycoon.HouseEdge.RuleOf(data) == 1; }
+        public void Hand() { Ball?.Throw(Random.Range(0, Tycoon.RouletteBall.Pockets)); /* gözü sonuca göre masa seçer */ if (Bets?.Toss != null && Tycoon.HouseEdge.Of(data.type) is { machine: false }) Bets.SevenToHouse = Tycoon.HouseEdge.RuleOf(data) == 1; }
         /// Oynayanların ve krupiyenin sağ eli fişe, karta, zara ya da topa uzanır. Sevinen, üzülen, kavga eden ve yumruğunu sıkan kendi pozunda kalır.
         /// Krupiyeye masası her karede söylenir (oyuncu yokken de): tür, el oynanıyor mu, elin saniyesi, sonuç anı, tezgâh yüksekliği.
         void Hands()
@@ -43,7 +43,8 @@ namespace Casino
             bool busy = Bets.HandPlaying; float time = Bets.HandTime, shown = Bets.ResultAt;
             float tableScale = data.scale > 0f ? data.scale : 1f;
             float top = transform.position.y + .66f * tableScale;
-            float edge = transform.position.y + PersonBody.EdgeHeight(data.type) * tableScale;
+            string model = Tycoon.GamePacks.ModelOf(data.type);
+            float edge = transform.position.y + PersonBody.EdgeHeight(model) * tableScale;
             for (int i = 0; i < seats.Count; i++)
             {
                 if (seats[i].user is not { } u || !u) continue;
@@ -55,18 +56,18 @@ namespace Casino
                         if (Ball != null) { if (visual.Find("ball") is { } bp) aim = bp.position; }
                         else if (Bets.Toss != null && Bets.Toss.Number > 0)
                         {
-                            if (data.type == "barbut") { var c = built.layout.center; aim = visual.TransformPoint(new Vector3(c.x, .66f, c.y)); }
-                            else if (data.type == "hilo") { var c = Tycoon.TableThrow.Side(built.layout, false, System.Math.Sign(Bets.Toss.Number - 7)).center; aim = visual.TransformPoint(new Vector3(c.x, .66f, c.y)); }
+                            if (model == "barbut") { var c = built.layout.center; aim = visual.TransformPoint(new Vector3(c.x, .66f, c.y)); }
+                            else if (model == "hilo") { var c = Tycoon.TableThrow.Side(built.layout, false, System.Math.Sign(Bets.Toss.Number - 7)).center; aim = visual.TransformPoint(new Vector3(c.x, .66f, c.y)); }
                         }
                     }
-                    u.body.Table(data.type, busy, time, shown, top, aim, edge, tableScale);
-                    bool dealerReach = Bets.DealerReach && !(data.type is "roulette" or "fortune" && busy);
+                    u.body.Table(model, busy, time, shown, top, aim, edge, tableScale);
+                    bool dealerReach = Bets.DealerReach && !(model is "roulette" or "fortune" && busy);
                     if (u.Using && u.body.act == Act.Deal && u.body.Doing == Gesture.None && dealerReach) Tycoon.HandReach.To(u, visual.TransformPoint(Bets.DealerHand));
                     continue;
                 }
                 if (u.body.look.figure != null)
                 {
-                    if (data.type == "barbut" && seats[i].spec.height <= .1f) u.body.TableLift(edge, tableScale, .16f);
+                    if (model == "barbut" && seats[i].spec.height <= .1f) u.body.TableLift(edge, tableScale, .16f);
                     else u.body.TableLift(-1f, 1f, 0f);
                 }
                 if (u.Using && u.body.act is Act.PlayTable or Act.Deal && u.body.Doing is not (Gesture.Win or Gesture.Lose or Gesture.Give)
@@ -182,7 +183,7 @@ namespace Casino
             Body = body.GetComponent<MeshRenderer>();
             foreach (var (kind, mesh, subs, p) in built.partMeshes) { if (GameMode.HouseEdge ? kind == Tycoon.TableBets.Still : Tycoon.TableBets.IsLive(kind)) continue; var t = Mats.Spawn(kind, mesh, subs, visual, p).transform; if (kind == "wheel") wheel = t; else if (kind == "hour") hour = t; else if (kind == "minute") minute = t; else if (kind == "flip") { flip = t; flipAt = p; } else if (kind == Tycoon.FortuneWheel.Part) fortune = t; else if (kind == "door") door = t; else if (kind == "die0") { die[0] = t; dieAt[0] = p; } else if (kind == "die1") { die[1] = t; dieAt[1] = p; } else if (kind == Tycoon.MemoryPhoto.Part) Tycoon.MemoryPhoto.Apply(t); else if (kind == "screen") { Screen = t.gameObject.AddComponent<MachineScreen>(); Screen.type = d.type; Screens.Add(Screen); } else if (kind == MachineScreen.Reels(Screens.Count)) { var r = t.gameObject.AddComponent<MachineScreen>(); r.type = d.type; r.look = Shapes.SlotGame(d, Screens.Count); Screens.Add(r); } }
             Ball = null; if (wheel && visual.Find("ball") is { } ball) { if (GameMode.HouseEdge) Ball = new Tycoon.RouletteBall(wheel, ball, d.id); else ball.SetParent(wheel, true); } // eski modlarda top çarkla döner
-            Bets = GameMode.HouseEdge ? Tycoon.TableBets.Of(visual, built, d.id, Ball) : null; if (Bets?.Toss != null) flip = die[0] = die[1] = null; if (Bets?.Wheel != null) fortune = null; // kartı, zarı ve çarkı el oynatır, zamanlayıcı değil
+            Bets = GameMode.HouseEdge ? Tycoon.TableBets.Of(visual, built, d.id, Ball, Tycoon.GamePacks.Of(d.type)) : null; if (Bets?.Toss != null) flip = die[0] = die[1] = null; if (Bets?.Wheel != null) fortune = null; // kartı, zarı ve çarkı el oynatır, zamanlayıcı değil
             foreach (var l in built.lights) Mats.AddLight(visual, l);
             visual.GetComponentsInChildren(lights);
             if (!col) col = gameObject.AddComponent<MeshCollider>();

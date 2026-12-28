@@ -1,0 +1,89 @@
+using System.Collections.Generic;
+using UnityEngine;
+using Random = System.Random;
+
+namespace Casino.Tycoon
+{
+    public abstract class GamePack : ItemPack
+    {
+        public abstract HouseEdge.GameInfo MakeGame();
+        public virtual bool NeedsDealer => true;
+        public virtual bool HasScreen => !NeedsDealer;
+        public virtual string Model => HasScreen ? "videopoker" : "hilo";
+        public override ItemDef MakeCard() => Catalog.GameCard(Model);
+        public override ItemStat MakeStats() => new() { price = 500, breaks = true };
+        public virtual string HandSound => HasScreen ? "beep" : TableSounds.Of(Model) ?? "flip";
+        public virtual string WinSound => HasScreen ? "beep" : WinSignature.Sound(Model) ?? "chips";
+        public virtual float? BigPay => null;
+
+        // Boşsa modelin kartı, zarı ya da çarkı kullanılır.
+        public virtual PackRound MakeRound(Transform visual, Built built, int seats) => null;
+
+        // Varsayılan ekran kabinin camında üç makara gösterir.
+        public virtual ScreenFrame Frame
+        {
+            get { var f = ScreenArt.Frame(Model); f.cols = 36; f.rows = 33; return f; }
+        }
+        public virtual MachineRound ScreenHand(float pays, Random dice) => MachineGames.Reels(pays, dice);
+        public virtual void Draw(ScreenCanvas canvas, MachineRound hand, float time, int look) =>
+            ScreenArt.Draw(canvas, "slot", hand, time, look);
+    }
+
+    // Her masaya bir kez kurulur. Sonuçlar koltuk sırasıyla gelir, boş yer null.
+    public class PackRound : TableRound
+    {
+        internal float ResultAt => Times.land;
+        public virtual void Begin(IReadOnlyList<int?> results, Random dice) => t = 0;
+        protected override (float land, float seconds, float rest) Times => (.5f, 1f, 1f);
+        public override Vector3? Hand => null;
+        public override void Step(float dt) => t += dt;
+        public override void Clear() => t = float.MaxValue;
+    }
+
+    public static class GamePacks
+    {
+        static int version = -1;
+        static HouseEdge.GameInfo[] games;
+        static readonly Dictionary<string, GamePack> packs = new();
+
+        internal static HouseEdge.GameInfo[] Games
+        {
+            get
+            {
+                if (Catalog.OldMode) return HouseEdge.BuiltIn;
+                Refresh();
+                return games;
+            }
+        }
+
+        static void Refresh()
+        {
+            if (version == ItemPacks.Version) return;
+            var list = new List<HouseEdge.GameInfo>(HouseEdge.BuiltIn);
+            packs.Clear();
+            foreach (var item in ItemPacks.All)
+            {
+                if (item is not GamePack pack) continue;
+                if (list.Exists(g => g.key == pack.Key)) throw new System.InvalidOperationException("Duplicate game key: " + pack.Key);
+                var game = pack.MakeGame();
+                if (game.wins is not { Length: > 0 } && (game.play == null || pack.BigPay == null))
+                    throw new System.InvalidOperationException("Provide wins or play and BigPay for " + pack.Key);
+                game.key = pack.Key;
+                game.name = pack.EnglishName;
+                list.Add(game);
+                packs.Add(game.key, pack);
+            }
+            games = list.ToArray();
+            version = ItemPacks.Version;
+        }
+
+        public static GamePack Of(string key)
+        {
+            if (key == null || Catalog.OldMode) return null;
+            Refresh();
+            return packs.TryGetValue(key, out var pack) ? pack : null;
+        }
+
+        public static string ModelOf(string key) => Of(key)?.Model ?? key;
+    }
+}

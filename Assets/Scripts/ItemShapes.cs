@@ -202,8 +202,8 @@ namespace Casino
                 : Look(d) is > 0 and var look ? "|look" + look : "";
             if (GameMode.HouseEdge)
             {
-                if (d.type == "blackjack") core += "|bj" + Tycoon.HouseEdge.RuleOf(d);
-                else if (d.type is "roulette" or "column") core += "|he";
+                if (Tycoon.GamePacks.ModelOf(d.type) == "blackjack" && Tycoon.HouseEdge.Of(d.type) is { machine: false }) core += "|bj" + Tycoon.HouseEdge.RuleOf(d);
+                else if (Tycoon.GamePacks.ModelOf(d.type) is "roulette" or "column") core += "|he";
                 else if (d.type == "bar" && HasBeerTaps) core += "|taps";
             }
             return core + Tycoon.Branding.ItemKey(d);
@@ -214,10 +214,10 @@ namespace Casino
         /// Yalnız House Edge'de; dükkân resmi ve daha konmamış eşya (id 0) ilk çeşittir.
         public const int Looks = 3;
         static readonly HashSet<string> varied = new() { "roulette", "blackjack", "hilo", "fortune", "round", "stool", "chair" };
-        public static int Look(ItemData d) => GameMode.HouseEdge && d.id > 0 && varied.Contains(d.type) ? d.id % Looks : 0;
+        public static int Look(ItemData d) => GameMode.HouseEdge && d.id > 0 && varied.Contains(Tycoon.GamePacks.ModelOf(d.type)) ? d.id % Looks : 0;
         /// Yan yana duran roket, mayın ve video poker bekleme ekranında aynı resmi göstermesin (#605): altı resim, makinenin numarasından. Dükkânda, eski modlarda ve id 0'da 0, yani ilk resim.
         public const int Screens = 6;
-        public static int ScreenLook(ItemData d) => GameMode.HouseEdge && d.id > 0 && d.type is "rocket" or "mines" or "videopoker" ? 1 + d.id % Screens : 0;
+        public static int ScreenLook(ItemData d) => GameMode.HouseEdge && d.id > 0 && Tycoon.GamePacks.ModelOf(d.type) is "rocket" or "mines" or "videopoker" ? 1 + d.id % Screens : 0;
         static bool InCasino => GameMode.HouseEdge && Tycoon.Game.I?.Venue is { } v && v.hall.room.look == Tycoon.CasinoVenue.Look;
 
         /// Kumaş yüzeyli masa gövdesi: ayak, etek, yastıklı kenar, çuha.
@@ -295,7 +295,7 @@ namespace Casino
             var k = s.k; float L = s.L, W = s.W, back = W * .34f, front = W * .66f, y = Felt; int look = Look(s.d);
             TableBody(k, MeshKit.DShape(L, back, front), MeshKit.RoundRect(L * .55f, W * .45f, .15f).Move(0, -W * .08f), s.A, s.B, s.B, .1f, look);
             // Çuha baskısı seçili kurala uyar: 6'ya 5 seçiliyken 6 TO 5, 3'e 2 iken 3 TO 2 (#733).
-            string decal = GameMode.HouseEdge && Tycoon.HouseEdge.RuleOf(s.d) == 1 ? "blackjack65" : "blackjack";
+            string decal = GameMode.HouseEdge && Tycoon.HouseEdge.Of(s.d.type) is { machine: false } && Tycoon.HouseEdge.RuleOf(s.d) == 1 ? "blackjack65" : "blackjack";
             k.Decal(decal, 0, y + .002f, -W * .1f, L * .82f, L * .41f);
             // fiş tepsisi, kart kutusu, ekran
             k.Box(V(0, y + .015f, back - .17f), V(.5f, .03f, .14f), Pal.Charcoal, .008f);

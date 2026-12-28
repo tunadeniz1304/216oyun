@@ -93,6 +93,7 @@ namespace Casino
     {
         public static ScreenFrame Frame(string type) => type switch
         {
+            _ when GamePacks.Of(type) is { } pack => pack.Frame,
             "rocket" => new() { at = new Vector3(0, 1.115f, .165f), tilt = 14, w = .47f, h = .4f, bulge = .022f, cols = 36, rows = 30 },
             "mines" => new() { at = new Vector3(0, 1.035f, .215f), tilt = 34, w = .5f, h = .6f, bulge = .014f, cols = 33, rows = 40 },
             // slot sırasındaki tek makine, makinenin ortasından; kabini 5 derece eğik
@@ -104,6 +105,7 @@ namespace Casino
         public static void Draw(ScreenCanvas c, string type, MachineRound round, float t, int look = 0)
         {
             c.Clear();
+            if (GamePacks.Of(type) is { } pack) { pack.Draw(c, round, t, look); return; }
             if (type == "slot") Slot(c, round as SlotRound, t, look); else if (type == "rocket") Rocket(c, round as RocketRound, t, look); else if (type == "mines") Mines(c, round as MinesRound, t, look); else Poker(c, round as PokerRound, t, look);
         }
         public static void Off(ScreenCanvas c) { c.Clear(); c.Box(0, 0, c.Cols, c.Rows, Pal.Black, 0); c.Box(c.Cols / 2f - 1, c.Rows / 2f - .5f, 2, 1, Pal.DarkGray); }
