@@ -16,8 +16,8 @@ namespace Casino
             for (int i = 0; i < 4; i++)
             {
                 float x = (i % 2 == 0 ? -.22f : .22f) + (i / 2 - .5f) * .1f;
-                LiveCard(s, TablePoker.Board(i), V(x, Felt + .007f, .19f), 0);
-                Card(still, x, Felt + .003f, .19f, 0, i);
+                LiveCard(s, TablePoker.Board(i), V(x, Felt + .007f, .17f), 0);
+                Card(still, x, Felt + .003f, .17f, 0, i);
             }
             for (int f = 0; f < TableCards.Faces; f++) LiveCard(s, TableCards.Face(f), V(0, Felt, 0), f);
             s.o.bank = V(0, Felt + .035f, W / 2 - .23f);

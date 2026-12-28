@@ -69,7 +69,7 @@ def g_baccarat():
     o=stad(2.8,1.42,.6); body(o,.8,'felt_img:baccarat',2.56,1.22,rail='leather:#3a1410',wood='wood:mahog'); [ped(x,0,.66,'wood:mahog',.2,seg=18 if m1.TABLE else 48) for x in(-.75,.75)]; tray(0,.40,.802,.7); shoe(-.6,.38,.802,20)
     if m1.TABLE:  # oyunda kartlar, fişler ve sandalyeler ayrı; çuhanın çizgileri ile yazıları burada geometri
         for d in(.28,.45): p=off(o,-d); TU([(a,b,.803) for a,b in p[9:]+p[:9] if b<.2],.004,'gold')
-        X('BANKER',0,.02,.802,.12,'gold','t','serif',.001); X('PLAYER',0,-.13,.802,.12,'plastic:cream','t','serif',.001)
+        X('BANKER',0,-.015,.802,.14,'gold','t','serif',.001); X('PLAYER',0,-.165,.802,.14,'plastic:cream','t','serif',.001)
         return
     [card(-.33+k*.13,.06,.803,t,c,0,s=1.4) for k,(t,c) in enumerate((('9','red'),('K','black')))]; [card(.17+k*.13,.06,.803,t,c,0,s=1.4) for k,(t,c) in enumerate((('4','black'),('3','red')))]; B(.3,.26,.803,.4,.05,.008,'wood:oak',.003,12); [chips(.95*cos(a)*1.05,.42*sin(a),.802,n,c,.026) for a,n,c in((-2.6,9,'k'),(-2,5,'r'),(-1.3,12,'y'),(-.6,7,'g'),(.1,6,'b'))]; [chair(x,-1.08,0,'#7d121d',arms=True) for x in(-.8,0,.8)]; tumbler(-1.1,-.2,.802,'orange')
 @item(3)
