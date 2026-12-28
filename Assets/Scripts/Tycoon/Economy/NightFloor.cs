@@ -64,7 +64,20 @@ namespace Casino.Tycoon
             spot = default; return false;
         }
         static Seat Free(PlacedItem p, Agent a) { Seat best = null; float near = float.MaxValue; foreach (var s in p.seats) if (IsPlay(s) && !s.user && Agent.Reachable(s) && (s.Pos - a.transform.position).sqrMagnitude is var d && d < near) { near = d; best = s; } return best; }
-        static Seat Lounge(Guest g) { Seat pick = null; int n = 0; foreach (var p in W.items.Values) if (VipRoom.MayEnter(g, new Vector2(p.data.x, p.data.z))) foreach (var s in p.seats) if (s.spec.kind is SeatKind.Lounge or SeatKind.Bar && !s.user && Agent.Reachable(s) && Random.Range(0, ++n) == 0) pick = s; return pick; }
+        /// Oturup dinleneceği boş yer. Yuvarlak loca daha çok çeker, içinde biri varsa ötekiler onun yanına gelir (#980).
+        static Seat Lounge(Guest g)
+        {
+            Seat pick = null;
+            int n = 0;
+            foreach (var p in W.items.Values)
+            {
+                if (!VipRoom.MayEnter(g, new Vector2(p.data.x, p.data.z))) continue;
+                int pull = p.data.type != RoundBoothPack.Id ? 1 : p.seats.Exists(s => s.user) ? 8 : 3;
+                foreach (var s in p.seats)
+                    if (s.spec.kind is SeatKind.Lounge or SeatKind.Bar && !s.user && Agent.Reachable(s) && Random.Range(0, n += pull) < pull) pick = s;
+            }
+            return pick;
+        }
 
         /// Yer açıldı ya da masa değişti: elindekini bırakıp yeniden düşünsün.
         void Seated(Guest g)
