@@ -59,7 +59,7 @@ namespace Casino
         /// fix: tadilat bekleyen duvar (yalnız House Edge). Eksiği yoksa yaldızlı duvar aynen çizilir.
         internal static void Run(MeshKit k, float x0, float x1, bool hi, Pal wall, Pal wood, bool end0, bool end1, HallState fix = null, int seed = 0)
         {
-            if (hi && fix != null && !(fix.walls && fix.paint)) { WornParts.ClubWall(k, seed, x0, x1, wall, wood, end0, end1, fix); return; }
+            if (hi && fix != null && !(fix.walls && fix.paint)) { WornParts.CasinoWall(k, seed, x0, x1, wall, wood, end0, end1, fix); return; }
             float h = hi ? World.WallH : LowH, l = x1 - x0, c = (x0 + x1) / 2, a = x0 - (end0 ? T : 0), b = x1 + (end1 ? T : 0);
             k.Box(new Vector3((a + b) / 2, h / 2, T / 2 + .01f), new Vector3(b - a, h, T - .02f), Pal.Beige, .012f);
             if (!hi) { k.Box(new Vector3(c, h / 2 - .02f, .005f), new Vector3(l, h - .05f, .02f), wood, .004f); return; }
@@ -153,6 +153,7 @@ namespace Casino
         /// Yeni halının üstünde, masa ve eşyaların çevresinde yumuşak geçişli leke. Yalnız yeni on halıda ve yalnız halı karelerinde.
         void RefreshShade()
         {
+            if (!this) { if (world) world.Changed -= RefreshShade; return; } // EditMode'da OnDestroy çağrılmaz, yıkılan oda salonu dinlemeyi bırakır
             if (!world || world.data == null) return;
             var l = world.data; string k = ShadeKey(l); if (shade && k == shadeKey) return; shadeKey = k;
             if (!shade)

@@ -6,7 +6,7 @@ using static UnityEngine.Mathf;
 namespace Casino
 {
     /// Gece kulübünün kabuğu: koyu duvar, döşemeli lambri, mor ve pembe neon borular, neonlu kapı, mor halılı giriş.
-    /// RoomView kurar (RoomData.look = ClubVenue.Look). Tadilat bekleyen hâli de buradadır: sıva, düşmüş döşeme, akıntı.
+    /// RoomView kurar (RoomData.look = ClubVenue.Look). Tadilat bekleyen hâli eski depodur: çıplak tuğla, dökülmüş badana, paslı kiriş (WornParts.ClubDamage).
     static class ClubShell
     {
         const float T = RoomView.T, H = World.WallH, Low = RoomView.LowH, Rail = .82f;
@@ -45,21 +45,18 @@ namespace Casino
             k.Box(V(c, Rail, -.02f), V(l, .05f, .07f), Pal.SteelDark, .014f);
             k.Box(V(c, .06f, -.02f), V(l, .12f, .05f), Pal.Black, .012f);
 
-            // döşemeli lambri: yumuşak kenarlı kareler; bakımsız duvarda bazıları düşmüş, tuğla görünür
-            var dice = new System.Random(seed * 13 + 2);
-            int n = Max(1, RoundToInt(l / .66f));
-            float w = l / n;
-            for (int i = 0; i < n; i++)
+            // döşemeli lambri: yumuşak kenarlı kareler; onarılmamış depoda döşeme yok, çıplak tuğla var
+            if (!whole && !fresh) Shapes.WallBrickBand(k, new System.Random(seed * 13 + 2), x0, x1, .12f, Rail - .02f, -.0212f);
+            else
             {
-                float x = x0 + (i + .5f) * w;
-                if (whole || fresh || dice.Next(4) != 0) { k.Box(V(x, .46f, -.03f), V(w - .05f, .6f, .06f), wood, .028f); continue; }
-                for (int r = 0; r < 5; r++) for (float q = -w / 2 + .04f + r % 2 * .08f; q < w / 2 - .16f; q += .17f) k.Box(V(x + q + .07f, .22f + r * .115f, -.022f), V(.15f, .095f, .014f), dice.Next(4) == 0 ? Pal.BrickDark : Pal.Brick, .006f);
+                int n = Max(1, RoundToInt(l / .66f));
+                for (int i = 0; i < n; i++) k.Box(V(x0 + (i + .5f) * l / n, .46f, -.03f), V(l / n - .05f, .6f, .06f), wood, .028f);
             }
 
-            // siyah dikmeler duvarı bölmelere ayırır
+            // siyah dikmeler duvarı bölmelere ayırır; depoda yerlerinde paslı kirişler durur
             int ribs = Max(1, RoundToInt(l / 2.5f));
-            for (int i = 0; i <= ribs; i++) k.Box(V(Clamp(x0 + i * l / ribs, x0 + .05f, x1 - .05f), (H + Rail) / 2, -.012f), V(.1f, H - Rail, .03f), Pal.Black, .006f);
-            if (fix != null && !(fix.walls && fix.paint)) WornParts.Damage(k, seed, x0, x1, Rail, fix);
+            if (whole || fresh) for (int i = 0; i <= ribs; i++) k.Box(V(Clamp(x0 + i * l / ribs, x0 + .05f, x1 - .05f), (H + Rail) / 2, -.012f), V(.1f, H - Rail, .03f), Pal.Black, .006f);
+            if (fix != null && !(fix.walls && fix.paint)) WornParts.ClubDamage(k, seed, x0, x1, Rail, paint, fix);
         }
 
         // ---------- neon ----------
