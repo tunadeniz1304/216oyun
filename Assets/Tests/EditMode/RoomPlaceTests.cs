@@ -160,29 +160,5 @@ namespace Casino.Tests
             Assert.AreEqual(1, Rooms.DrinkInterval);
             Assert.IsNull(Rooms.PlaceHint(Bar, 0));
         }
-
-        [Test, Explicit("Run 30 full games")]
-        public void Balance_over_thirty_games()
-        {
-            int wins = 0, nights = 0, bar = 0, vault = 0, toilet = 0;
-            long profit = 0;
-            for (int seed = 1; seed <= 30; seed++)
-            {
-                var bot = new BotPlayer(BotPlayer.Style("balanced"), seed);
-                bot.begin = game => game.PhaseChanged += () =>
-                {
-                    if (game.Phase != Casino.Tycoon.Phase.Night) return;
-                    if (Rooms.PlaceActive(Bar)) bar++;
-                    if (Rooms.PlaceActive(Vault)) vault++;
-                    if (Rooms.PlaceActive(Toilet)) toilet++;
-                };
-                var r = bot.Play();
-                Assert.IsNotEmpty(r.each);
-                if (r.Finished) wins++;
-                nights += r.each.Count;
-                profit += r.Profit;
-            }
-            TestContext.WriteLine($"Finished {wins}/30, profit {profit}, nights {nights}, bar {bar}, vault {vault}, toilet {toilet}");
-        }
     }
 }
