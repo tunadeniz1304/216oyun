@@ -105,7 +105,7 @@ namespace Casino.Tycoon
                 float a = (door - from) / wetToward.x, b = (door - to) / wetToward.x, mid = (a + b) / 2, len = b - a;
                 if (len < .2f) return;
                 int n = less ? 2 : 4;
-                if (!less) { var body = new Vector2(door, 0) - wetToward * mid; sign.Add(new Vector3(body.x, y - .001f, body.y), wetToward, len * 1.25f, 1.9f); } // çizgileri birleştiren sönük gövde
+                if (!less) { var body = new Vector2(door, 0) - wetToward * mid; sign.Add(new Vector3(body.x, y - .001f, body.y), wetToward, len * 1.05f, 1.8f); } // çizgileri birleştiren sönük gövde
                 for (int i = 0; i < n; i++)
                 {
                     float z = ((i + .5f) / n - .5f) * 1.6f + (i * 5 % 4 - 1.5f) * .07f + .05f * Tremble(i * 5 + y, calm);
