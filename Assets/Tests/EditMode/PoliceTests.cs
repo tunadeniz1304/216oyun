@@ -9,7 +9,7 @@ namespace Casino.Tests
     public class PoliceTests
     {
         World oldWorld; Crowd oldCrowd;
-        Game g; Events events; Police police; Patrol patrol; Staff staff;
+        Game g; Events events; Police police; Patrol patrol; Staff staff; SecurityNotes notes;
 
         [SetUp] public void Up() { oldWorld = World.I; oldCrowd = Crowd.I; World.I = null; Crowd.I = null; }
         [TearDown] public void Down() { Game.Close(); Sim.Hold = false; World.I = oldWorld; Crowd.I = oldCrowd; }
@@ -17,8 +17,8 @@ namespace Casino.Tests
         void Open(int tier = 1, int night = 10, int seed = 7, int cash = 4000, float heat = 50)
         {
             events = new Events(new RaidEvent(), new CommissionerEvent(), new RobberyEvent());
-            police = new Police(); patrol = new Patrol(); staff = new Staff();
-            g = Make.Map(events, police, patrol, staff);
+            police = new Police(); patrol = new Patrol(); staff = new Staff(); notes = new SecurityNotes();
+            g = Make.Map(events, police, patrol, staff, notes);
             g.Core.seed = seed;
             g.MoveIn(Make.Room(tier), 0);
             g.Core.night = night;
@@ -278,6 +278,80 @@ namespace Casino.Tests
         {
             var t = EventTexts.Get("4.3"); var (solved, missed) = (t.solved, t.missed); Open(heat: 0); Night(); events.Try("4.3"); for (int i = 0; i < 30; i++) g.Tick(1);
             StringAssert.Contains("$1,200", t.missed); g.SkipNight(); Assert.AreEqual(solved, t.solved); Assert.AreEqual(missed, t.missed);
+        }
+
+        // ---------- hırsızın notları (#912) ----------
+        /// Fedai ve kamera varsa soygun çoğunlukla püskürtülür; notlar o geceki raporda kalır ve kayda girer.
+        [Test] public void A_blocked_robbery_leaves_at_most_two_thief_notes_in_the_report()
+        {
+            for (int seed = 0; seed < 200; seed++)
+            {
+                Open(seed: seed, heat: 0);
+                for (int i = 0; i < 3; i++) staff.ForceHire(Role.Guard);
+                Night();
+                int before = g.Cash;
+                Assert.IsNull(events.Try("4.3"));
+                events.Attend(events.Lives.Single());
+                if (g.Cash != before) continue; // soyguncu kaçtı, not yok
+
+                var lines = notes.Lines();
+                Assert.That(lines.Count, Is.InRange(1, SecurityNotes.Most));
+                foreach (var line in lines) StringAssert.StartsWith(SecurityNotes.Prefix, line);
+                Assert.AreEqual(lines.Count, g.Core.today.notes.Count(SecurityNotes.IsNote));
+                g.SkipNight();
+                CollectionAssert.AreEqual(lines, g.Report.notes.Where(SecurityNotes.IsNote).ToArray());
+                Assert.AreEqual(SecurityNotes.Hint, g.Report.thiefHint);
+
+                var saved = JsonUtility.FromJson<SaveFile>(JsonUtility.ToJson(g.ToSave()));
+                Assert.AreEqual(1, saved.systems.Count(s => s.id == "SecurityNotes"));
+                events = new Events(new RaidEvent(), new RobberyEvent()); police = new Police(); staff = new Staff(); notes = new SecurityNotes();
+                g = Game.Open(events, police, staff, notes);
+                g.Load(saved);
+                Assert.IsNotEmpty(notes.Data.notes);
+                foreach (var line in lines) CollectionAssert.Contains(notes.Lines(), line);
+                return;
+            }
+            Assert.Fail("soygun hiç püskürtülmedi");
+        }
+
+        [Test] public void A_robbery_that_gets_away_leaves_no_thief_notes()
+        {
+            Open(heat: 0); Night(); Assert.IsNull(events.Try("4.3"));
+            for (int i = 0; i < 30; i++) g.Tick(1);
+            Assert.IsEmpty(notes.Lines()); Assert.IsEmpty(g.Core.today.notes);
+        }
+
+        /// Açık notlar mevcut açığı söyler; önlem alınınca yerleri boşalır, yeni soygun eskileri değiştirir.
+        [Test] public void Thief_notes_name_current_gaps_and_close_when_the_measure_is_taken()
+        {
+            Open(heat: 0);
+            g.Venue.hall.room.w = 20; g.Venue.hall.room.d = 12;
+            var bar = Catalog.Get("bar").NewData(); (bar.id, bar.x, bar.z) = (g.Venue.hall.nextId++, 5, 3); g.Venue.hall.items.Add(bar);
+            notes.Repelled();
+            Assert.AreEqual(SecurityNotes.Most, notes.Data.notes.Count);
+            CollectionAssert.AreEqual(new[] { SecurityNotes.Guard, SecurityNotes.Camera }, notes.Data.notes);
+            var lines = notes.Lines();
+            StringAssert.Contains("bouncer", lines.Single(l => l.Contains("bouncer")));
+            string cameraLine = lines.Single(l => l.Contains("camera"));
+            StringAssert.Contains("cash", cameraLine); StringAssert.Contains("bar counter", cameraLine);
+
+            staff.ForceHire(Role.Guard);
+            notes.Prune();
+            Assert.AreEqual(SecurityNotes.Camera, notes.Data.notes.Single(), "fedai notu kapandı");
+
+            notes.Repelled();
+            CollectionAssert.AreEqual(new[] { SecurityNotes.Camera, SecurityNotes.Vault }, notes.Data.notes, "yeni notlar eskilerin yerine geçti");
+            police.TestVault = true;
+            notes.Prune();
+            Assert.AreEqual(SecurityNotes.Camera, notes.Data.notes.Single(), "kasa odası notu kapandı");
+
+            var camera = Catalog.Get("camera").NewData(); (camera.id, camera.host, camera.u) = (g.Venue.hall.nextId++, -1, 6);
+            g.Venue.hall.items.Add(camera);
+            Assert.IsTrue(Zones.SeesCash(g));
+            notes.Prune();
+            Assert.IsEmpty(notes.Data.notes, "kamera parayı görünce not kapandı");
+            notes.Repelled();
+            Assert.IsEmpty(notes.Data.notes, "açık yoksa not da yok");
         }
 
         // ---------- devriye ----------

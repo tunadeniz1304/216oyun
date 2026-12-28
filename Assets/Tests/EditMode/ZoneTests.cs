@@ -85,6 +85,29 @@ namespace Casino.Tests
             (safe.x, safe.z) = (-7.5f, -8); (c.host, c.u) = (-3, 7.5f); Assert.AreEqual(cash, RobberyEvent.Block(g), .001f, "kasa odasının duvarındaki kamera görür");
         }
 
+        // ---------- eşya kartı (#912) ----------
+        [Test] public void The_camera_card_says_what_it_adds_to_stopping_a_robber()
+        {
+            Open();
+            const string bonus = "Camera sees the cash: +10% to stop a robber.";
+            Assert.AreEqual(bonus, RobberyEvent.CameraBonus);
+            CollectionAssert.Contains(ItemShop.Details(Catalog.Get("camera").NewData()), bonus);
+            foreach (var def in Catalog.All)
+                if (def.key != "camera") CollectionAssert.DoesNotContain(ItemShop.Details(def.NewData()), bonus, def.key);
+            // Mevcut kurallar aynı: kamera +%10, kasa odası +%10, fedai +%25.
+            Put("bar", 5, 3); float baseBlock = RobberyEvent.Block(g);
+            Assert.AreEqual(PoliceNumbers.BlockChance(0, false, true), baseBlock, .001f, "kasa odası +%10");
+            var c = Hang("camera", 6);
+            Assert.AreEqual(baseBlock + .1f, RobberyEvent.Block(g), .001f, "kamera +%10");
+            Assert.AreEqual(RobberyEvent.CameraBonus, RobberyEvent.BonusLine(g, c));
+            var far = Catalog.Get("camera").NewData(); (far.host, far.u) = (-1, -9);
+            Assert.IsFalse(Zones.SeesCash(g, far), "uzaktaki kamera parayı görmez");
+            Assert.AreEqual(RobberyEvent.CameraNoCash, RobberyEvent.BonusLine(g, far));
+            g.Venue.hall.items.Remove(c); Assert.AreEqual(baseBlock, RobberyEvent.Block(g), .001f);
+            g.Find<Staff>().ForceHire(Role.Guard);
+            Assert.AreEqual(baseBlock + .25f, RobberyEvent.Block(g), .001f, "fedai +%25");
+        }
+
         // ---------- çizim ve yazı ----------
         [Test] public void The_outline_is_what_the_zone_covers()
         {

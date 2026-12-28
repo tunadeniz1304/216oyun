@@ -32,6 +32,10 @@ namespace Casino.Tycoon
         public List<HeardLine> heard = new();
         /// Kapanış sayımının ipucu (#909). Rapor çizilirken seçilir, sonra değişmez; eksik yoksa boştur.
         public string countHint = "";
+        /// Hırsızın notlarının altındaki tek cümle ipucu (#912). Not yoksa boştur.
+        public string thiefHint = "";
+        /// Bu raporda hırsızın notu var mı?
+        public bool HasThiefNotes => notes.Exists(SecurityNotes.IsNote);
 
         public float Start(Stat s) => start[(int)s];
         public float End(Stat s) => end[(int)s];

@@ -253,6 +253,58 @@ namespace Casino.Tests
             foreach (var line in new[] { ReportScreen.UnhappyDealer, ReportScreen.BrokenItem, ReportScreen.LostChips, ReportScreen.NoSafe, ReportScreen.MoreSecurity }) Assert.LessOrEqual(line.Length, 90, line);
         }
 
+        // ---------- hırsızın notları (#912) ----------
+        [Test] public void Thief_notes_are_shown_in_the_report_with_one_hint_and_close_when_fixed()
+        {
+            var oldWorld = World.I; var world = new GameObject("World").AddComponent<World>(); World.I = world; world.data = new LayoutData();
+            UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true;
+            try
+            {
+                g = Game.Open(new Costs(), new Shop(), new ItemShop(), new Wear(), new Renovation(), new Rooms(), new ReportScreen(), new SecurityNotes(), new Staff(), new Police());
+                g.NewGame(); g.MoveIn(VenueDefs.Of(1).Make(), 1500);
+                var notes = g.Find<SecurityNotes>();
+                notes.Repelled();
+                Assert.That(notes.Data.notes.Count, Is.InRange(1, SecurityNotes.Most));
+                g.SkipNight();
+                var r = g.Report;
+                Assert.AreEqual(notes.Data.notes.Count, r.notes.Count(SecurityNotes.IsNote));
+                Assert.AreEqual(ReportScreen.ThiefHint, r.thiefHint);
+                Assert.AreEqual(ReportScreen.ThiefHint, g.Find<ReportScreen>().ThiefHintFor(r));
+                Assert.LessOrEqual(ReportScreen.ThiefHint.Length, 90);
+                Assert.IsFalse(LangCheck.IsTurkish(ReportScreen.ThiefHint));
+
+                var page = new VisualElement();
+                Assert.IsTrue(g.Find<ReportScreen>().DrawPage(Phase.Report, page));
+                var labels = page.Query<Label>().ToList().Select(l => l.text).ToList();
+                foreach (var line in notes.Lines()) CollectionAssert.Contains(labels, line);
+                Assert.AreEqual(1, labels.Count(t => t == ReportScreen.ThiefHint), "notun altında tek cümle ipucu");
+
+                // Önlemler alınınca notlar kapanır, raporda da kalmaz.
+                g.Find<Staff>().ForceHire(Role.Guard);
+                var cam = Catalog.Get("camera").NewData(); cam.id = g.Venue.hall.nextId++;
+                if (Zones.Best(g.Venue.hall, cam, _ => true) is { } best) (cam.host, cam.u) = (best.host, best.u);
+                g.Venue.hall.items.Add(cam);
+                g.Find<Police>().TestVault = true;
+                notes.Prune();
+                Assert.IsEmpty(notes.Data.notes);
+                Assert.IsEmpty(r.notes.Where(SecurityNotes.IsNote));
+                Assert.AreEqual("", r.thiefHint);
+                page = new VisualElement(); g.Find<ReportScreen>().DrawPage(Phase.Report, page);
+                labels = page.Query<Label>().ToList().Select(l => l.text).ToList();
+                Assert.IsFalse(labels.Any(t => t.StartsWith(SecurityNotes.Prefix)));
+                Assert.IsFalse(labels.Contains(ReportScreen.ThiefHint));
+            }
+            finally { UnityEngine.TestTools.LogAssert.ignoreFailingMessages = false; Game.Close(); World.I = oldWorld; Object.DestroyImmediate(world.gameObject); }
+        }
+
+        [Test] public void An_old_report_without_a_thief_hint_opens_clean()
+        {
+            var r = JsonUtility.FromJson<NightReport>("{\"night\":3,\"start\":[10,0,0,0,0],\"end\":[10,0,0,0,0],\"lines\":[]}");
+            Assert.IsFalse(r.HasThiefNotes); Assert.IsEmpty(r.thiefHint);
+            g = Make.Day(new ReportScreen());
+            Assert.AreEqual("", g.Find<ReportScreen>().ThiefHintFor(r));
+        }
+
         [Test] public void The_report_names_the_mood_gauge_and_keeps_details()
         {
             var oldWorld = World.I; var world = new GameObject("World").AddComponent<World>(); World.I = world; world.data = new LayoutData();
