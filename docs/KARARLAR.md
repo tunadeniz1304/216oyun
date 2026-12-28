@@ -22,9 +22,9 @@
 | 8 | Mekân alma | Haritadan, sırayla. Üç şart birden: o mekânın hedefleri bitmiş, itibar yetmiş, para yetmiş |
 | 9 | Yeni mekân | Boş başlar, salondaki eşya taşınmaz; karton kutudakiler gelir (28 Aralık, #948). Para ve itibar gelir, itibar biraz düşer |
 | 10 | Eski mekân | Müdürle çalışır, gelir getirir |
-| 11 | Rakipler | Baştan sona sıralama ve rekabet, 6 rakip olayı. Aynı müşterileri paylaşırız: biz güçlenince onlar küçülür |
+| 11 | Rakipler | Baştan sona sıralama ve rekabet, 7 rakip olayı (8.8 krupiye ayartma, #939). Aynı müşterileri paylaşırız: biz güçlenince onlar küçülür |
 | 12 | Hedefler | 8 kilometre taşı (aşağıda) |
-| 13 | Odalar | 12 oda türü: 9 ilk liste, 27 Aralık'ta müdür odası eklendi ([269]). 28 Aralık'ta güvenlik odası (#993) ve deniz gören lokanta (#935) eklendi, ardından sayım odası (#1004), slot salonu satıştan kalktı (#960). Altı yeni oda kararlaştırıldı (#948) |
+| 13 | Odalar | 16 oda türü: 9 ilk liste, 27 Aralık'ta müdür odası eklendi ([269]). 28 Aralık'ta güvenlik odası (#993) ve deniz gören lokanta (#935) eklendi, ardından sayım odası (#1004), yükleme kapısı (#1007), mutfak (#1005), bahis salonu (#1008) ve teras (#1006), slot salonu satıştan kalktı (#960). Altı yeni oda kararlaştırıldı (#948) |
 | 14 | Tadilat | Tam sistem |
 | 15 | İlk giriş sahnesi | Her mekânda birkaç saniye |
 | 16 | Yeni makineler | Roket, mayın, video poker, 27 Aralık'ta plinko duvarı eklendi ([261]). 28 Aralık'ta at yarışı makinesi eklendi (#932) |
@@ -34,7 +34,7 @@
 | 20 | Borç | Banka kredisi ve tefeci |
 | 21 | Kaybetme | Atlatılamayan baskın ya da 3 ödenmeyen taksit. Baskın şansa bağlı, ısı yalnız şansı artırır |
 | 23 | Arıza | Tam dayanıklılık sistemi |
-| 25 | Personel | 10 rolün hepsi. 3 adaydan seçilir: yetenek, maaş, sadakat. Sadakati düşük olan kasadan çalabilir |
+| 25 | Personel | 10 rolün hepsi. 3 adaydan seçilir: yetenek, maaş, sadakat. Ara sıra üç kişilik hazır ekip de gelir, biri giderse hepsi gider (#941). Sadakati düşük olan kasadan çalabilir |
 | 28 | Olaya personel gönderme | Tıkla, en yakındaki gider |
 | 29 | Müşteri tipleri | 7'si de. "Night shift" 2. ve 3. mekânda kapanışa doğru 3-4 kişi gelir: az parayla oynar, bir içki içer, kapanışa kadar kalır, konuşma kartı yoktur (#916). Sivil polis kavga ya da sarhoş görürse ısıyı artırır |
 | 32 | Olaylar | 44 olay: dökümandan 40, ek olarak 4 rakip olayı (sonuncusu #424) |
@@ -341,7 +341,7 @@ Sayılar ve seçimler öneridir.
 ## Rakip hatırlar (#840)
 Sayılar ve seçimler öneridir.
 - Her rakibin tek gizli değeri vardır: dost, soğuk, düşman. Soğuk başlar, son davranış kalır. Yalnız kartının ilk cümlesinden anlaşılır; bedel, şans ve etkiler değişmez.
-- Düşman eden: 8.1 "Sabotage them", 8.2 "Start a rumour back", 8.3 "Threaten them", 8.6 "Open the doors". Dost eden: 8.3 "Let them go", 8.4 "Take the bet", 8.6 "Keep it quiet tonight". Öbür seçimler tavrı değiştirmez.
+- Düşman eden: 8.1 "Sabotage them", 8.2 "Start a rumour back", 8.3 "Threaten them", 8.6 "Open the doors", 8.8'in iki teklifi (tutsa da tutmasa da, #939). Dost eden: 8.3 "Let them go", 8.4 "Take the bet", 8.6 "Keep it quiet tonight". Öbür seçimler tavrı değiştirmez.
 - Kovulan, ayartılan ya da maaşı ödenmeyince giden krupiye mahallemizdeki rakibe geçer. Bir gece bile çalışmadan kovulan ve polise verilen geçmez. Rakip adını kartlarında 14 gece anar, gazete bir kez yazabilir (yer varsa). Ranking > "Look inside" resminde aynı kişi olarak durur; taslaktaki mor yelek yok, çünkü hazır çizilmiş kişilerin kıyafet rengi değişmiyor. En çok 5 kişi hatırlanır.
 - 8.2 "Prove it": şans müşteri güveninin yüzdesidir (en az %20, en çok %80) ve düğmede yazar. Rakip yalancı çıkarsa itibarı 8 düşer, doğruysa bizimki 6 düşer.
 - `Saves.cs` değişmedi: yeni alanlar rakiplerin kendi kaydındadır (`feeling`, `dealers`). Eski kayıtta bütün rakipler soğuk başlar.
@@ -589,3 +589,54 @@ Kart kararı Tuna'nındır, sayılar öneridir ve kira botla ölçüldü (docs/D
 - Haritadaki mekân kartı bunları "Only here" başlığı altında yazar.
 - Kutuyla götürülen masa yeni mekânda da çalışır, ama kopyalanamaz.
 - Yeni oyun paketi listeye kendiliğinden girer. Sonraki mekânlarda da satılsın istenirse pakette `OnlyHere` kapatılır.
+
+## Yükleme kapısı (#1007)
+Bedel, kira ve puan öneridir.
+- 2. ve 3. mekânda: $1.200, kira $20 (3. mekânda $3.000 ve $60). Gizlilik +3. Yalnız boş kalan yere açılır, öteki odaları daraltmaz. Oda hakkı bir arttı.
+- Her sabah bir kamyonet binanın dışından geri geri yanaşır, hamal üç kasayı içeri taşır, kamyonet gider. Yalnız görüntüdür: mal, stok ya da görev getirmez.
+- Gün geçilirse kamyonet beklenmez, kasalar yerinde durur.
+- F1: "Add the loading door", "Call the van".
+
+## Mutfak (#1005)
+Sayılar öneridir, gelir botla ölçüldü (docs/DENGE.md).
+- Yalnız 3. mekânda: $7.000, kira $250. Müdür, güvenlik ve sayım odası gibi boş kalan yere açılır, öteki odaları daraltmaz. Oda hakkı bir arttı, "Bütün odalar" hedefine girmez.
+- Kalkmak üzere olan oyuncu %50 ihtimalle yemek söyler ve masasında kalır. Bir gecede en çok 14 tabak çıkar, kimse iki kez yemez. Tabak $30 ile $60 arasıdır, raporda "Food" satırına yazılır.
+- Garson tabağı mutfağın penceresinden alır, kapaklı tepsiyle masaya götürür, para teslimde yazılır. Müşteri yoldaki tabağı en çok 30 saniye bekler. Garson yoksa ya da doluysa yemek hemen satılır, içkide olduğu gibi.
+- Deniz gören lokanta (#935) varsa zenginler orada, bu mutfağın tabaklarından yer ve iki katını öder. Lokanta tek başına yemek satmaz: tek mutfak, tek gelir satırı.
+- Balina, hileci ve sivil polis yemek söylemez. Aşçı yalnız görüntüdür: maaşı ve kaydı yoktur.
+- F1: "Open the kitchen", "Order a meal".
+
+## Rakibin krupiyesi (#939)
+Fikir Tuna'nındır, sayılar öneridir.
+- Her rakibin adı, yüzü ve yeteneği (4 ya da 5) belli bir krupiyesi vardır. Ranking > "Look inside" adını yazar, resimde en öndeki masada durur. Adlar personel havuzunun dışındadır, kimseyle çakışmaz.
+- **8.8 kartı** seyrek gelir: 2. mekândan, mahalledeki rakip çekilmemişse ve krupiye alacak yer varsa. Haberi personel getirir.
+- "Offer a big wage": $900 (3. mekânda $3.600), kesin gelir, maaşı zamlıdır, sadakati 2. "Quiet offer": $350 ($1.400), %45 tutar, sadakati 1; tutmazsa para döner. "Leave them" etkisizdir.
+- Gelen krupiye boş masa varsa oturur. Rakip 4 itibar ve 3 cazibe kaybeder, yerine yeteneği 3 olan birini alır. İki teklif de rakibi düşman eder.
+- Sadakati düşük olduğu için rakip onu 8.3 ile geri isteyebilir.
+- `Saves.cs` değişmedi: yeni alanlar rakibin kendi kaydındadır (`dealer`, `face`, `skill`, `lost`). Eski kayıtta ilk soran doldurur.
+
+## Bahis salonu (#1008)
+Toplam bedel işte yazılıydı ($4.500), kalan sayılar öneridir.
+- Yalnız 3. mekânda. Oda $3.000, kira $50; gişesi $1.500 ve yalnız bu odaya konur. Oda boş kalan yere açılır, ötekileri daraltmaz.
+- Üç kişi duvardaki ekranlardan aynı yarışı izler, herkes kendi atına oynar. Altı atın oranı 2/1 ile 12/1 arasıdır, kasa payı hepsinde aynıdır: %7,9. Ayarı ve kural düğmesi yoktur.
+- Ekranda kazandığı görülen at, hesabın çektiği attır.
+- Derbi gecesinde kart ekran kiralamayı değil, maça bahis almayı sorar. Bahis alınırsa gece sakin geçmez, gişe dolar, gelen her müşteriden kasaya $15 kalır (raporda "Match bets"). Salonda televizyon olsa da kart gelir.
+- Bot ölçümü (kumarhanede ilk 12 gece, 14 tohum, iki bot): salon gecede ortalama $500 civarı getirir, kira ve gider düşünce bedelini yaklaşık 11 gecede çıkarır. Bot onu sahneden önce alır, o yüzden ilk 12 gecede sahne kurduğu oyun 10/28'den 1/28'e iner. Fazla gelirse ilk düşürülecek sayı bahis payıdır (`stake`, %30).
+- F1: "Add the race book".
+
+## Hazır ekip (#941)
+Kural işte yazılıydı, sayılar öneridir.
+- Bir krupiye, bir garson ve bir barmen birlikte gelir. Hire sayfasında "Crew of three" düğmesiyle yalnız o gün durur. En erken 5. gece, iki teklif arasında en az 7 gece, o sabahlarda %35 ihtimal.
+- Bar yoksa gelmez. Üçünden birine yer yoksa düğme kapalıdır ve nedenini yazar.
+- Yetenekleri 2 ile 4, sadakatleri 4 ya da 5. Başlangıç bedeli tek tek almanın 1,5 katı, maaşları %20 fazla. Ayrıca uyum primi yoktur.
+- Biri giderse üçü de aynı gün gider: kovulma, polise verme, rakibe geçiş ve maaşsız istifa aynı yoldan geçer (`Staff.Leave`). Kovma düğmesi ve kart seçenekleri bunu önceden yazar. Giden krupiye rakibe geçer (#840).
+- Taşınırken üçü birlikte seçilir: hepsi gelir ya da hepsi eski mekânda kalır.
+- F1: "Crew arrives today".
+
+## Teras (#1006)
+Bedel, kira ve sayılar öneridir.
+- 2. ve 3. mekânda: $1.300, kira $25 (3. mekânda $3.250 ve $75). Yalnız boş kalan yere açılır, öteki odaları daraltmaz. Oda hakkı bir arttı. "Bütün odalar" hedefine girmez: 3. mekânda hepsi birden sığmıyor.
+- Dış kenarı cam korkuluktur, duvar yükselmez. Kulüpte çarşı, kumarhanede sahil ve deniz görünür. İçine süs ve koltuk konur, oyun konmaz. Dürbün odayla gelir.
+- Bütçesinin en az beşte birini kaybetmiş müşteri 5 ile 9 saniye çıkar, masasına döner; önce keyfi en düşük olan. Keyfi 5 artar. Gecede bir kişi bir kez, 2. mekânda en çok 6, 3. mekânda en çok 10 kişi. Paraya dokunmaz: dışarıdayken de masasında sayılır.
+- Yağmurda ve karda kapalıdır: kimse girmez, kapısına zincir çekilir. Kirası o gece de ödenir.
+- F1: "Add the terrace", "Send one out".

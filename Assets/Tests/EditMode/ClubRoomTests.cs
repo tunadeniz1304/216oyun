@@ -56,8 +56,8 @@ namespace Casino.Tests
         [Test] public void The_club_sells_six_rooms_and_a_front()
         {
             Club();
-            CollectionAssert.AreEqual(new[] { RoomKind.Front }.Concat(Six).Append(RoomKind.Office).Append(RoomKind.Security).Append(RoomKind.CountRoom).Where(k => k != RoomKind.SlotHall), Rooms.OnSale.Select(r => r.kind));
-            Assert.AreEqual(8, Rooms.Limit, "güvenlik (#993) ve sayım odası (#1004) ötekilerin hakkını yemez");
+            CollectionAssert.AreEqual(new[] { RoomKind.Front }.Concat(Six).Append(RoomKind.Office).Append(RoomKind.Security).Append(RoomKind.CountRoom).Append(RoomKind.LoadingDoor).Append(RoomKind.Terrace).Where(k => k != RoomKind.SlotHall), Rooms.OnSale.Select(r => r.kind));
+            Assert.AreEqual(10, Rooms.Limit, "güvenlik (#993), sayım odası (#1004), yükleme kapısı (#1007) ve teras (#1006) ötekilerin hakkını yemez");
             var hall = HallPlan.Hall(Hall);
             var lots = Six.Select(k => Rooms.Lot(k).Value).OrderBy(r => r.xMin).ToArray();
             Assert.AreEqual(hall.xMin, lots[0].xMin, .001f);

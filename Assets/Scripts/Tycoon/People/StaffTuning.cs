@@ -30,11 +30,11 @@ namespace Casino.Tycoon
         /// Yetenekten bağımsız pay ve yetenek puanı başına eklenen.
         public const int CashierComfort = 1, CleanerComfort = 2, GuardSecurity = 5, DoormanSecurity = 3, PerSkill = 1;
 
-        /// Her iki cinsiyete de uyan adlar.
+        /// Her iki cinsiyete de uyan adlar. Eşya sözlüğündeki sözcükler (Deniz, Işık) olmaz: listede "Sea", "Light" diye çıkıyorlardı.
         public static readonly string[] Names =
         {
-            "Deniz", "Umut", "Evren", "Ozan", "Derya", "Yağmur", "Güneş", "Toprak", "Rüzgar", "Ekin", "Ege", "Ada", "Aksel", "Alaz", "Aydın", "Bahar", "Barış", "Bilge", "Can", "Cemre",
-            "Çağrı", "Çınar", "Devrim", "Doğa", "Duru", "Eren", "Esen", "Evrim", "Ferah", "Gökçe", "Görkem", "Güven", "Hayat", "Işık", "İlkay", "İlke", "İnci", "Kamer", "Kıvanç", "Koray",
+            "Poyraz", "Umut", "Evren", "Ozan", "Derya", "Yağmur", "Güneş", "Toprak", "Rüzgar", "Ekin", "Ege", "Ada", "Aksel", "Alaz", "Aydın", "Bahar", "Barış", "Bilge", "Can", "Cemre",
+            "Çağrı", "Çınar", "Devrim", "Doğa", "Duru", "Eren", "Esen", "Evrim", "Ferah", "Gökçe", "Görkem", "Güven", "Hayat", "Ilgın", "İlkay", "İlke", "İnci", "Kamer", "Kıvanç", "Koray",
             "Mutlu", "Nehir", "Nur", "Olcay", "Onur", "Özgür", "Özge", "Pınar", "Sezer", "Sezgin", "Su", "Suat", "Şafak", "Şans", "Tan", "Tunç", "Uğur", "Ufuk", "Yaşar", "Yüksel",
             "Zafer", "Arda", "Aras", "Birgül", "Cihan", "Ender", "Fikret", "Hikmet", "İsmet", "Muzaffer", "Nedim", "Nevzat", "Rahmet", "Sami", "Seçkin", "Selçuk", "Şenay", "Tuğçe", "Ümit", "Volkan"
         };

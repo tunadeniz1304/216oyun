@@ -20,7 +20,7 @@ namespace Casino.Tests
         [TestCase("Kapıyı aç")] [TestCase("Masalar")] [TestCase("Bu gece")] [TestCase("KASA")] [TestCase("Halı")] [TestCase("Çınar açtı")]
         public void The_checker_finds_Turkish(string text) => Assert.IsTrue(LangCheck.IsTurkish(text));
 
-        [TestCase("Open the doors")] [TestCase("Rıza’s men")] [TestCase("Boss of Altın Saray")] [TestCase("Çınar asks for a raise")] [TestCase("Hasan Amca")] [TestCase("Deniz")] [TestCase("$1,500")] [TestCase("Bar")] [TestCase("")] [TestCase(null)]
+        [TestCase("Open the doors")] [TestCase("Rıza’s men")] [TestCase("Boss of Altın Saray")] [TestCase("Çınar asks for a raise")] [TestCase("Hasan Amca")] [TestCase("Poyraz")] [TestCase("$1,500")] [TestCase("Bar")] [TestCase("")] [TestCase(null)]
         public void The_checker_leaves_English_and_names_alone(string text) => Assert.IsFalse(LangCheck.IsTurkish(text));
 
         [Test] public void The_checker_looks_inside_the_page_and_at_tooltips()

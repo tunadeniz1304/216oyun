@@ -179,7 +179,9 @@ namespace Casino.Tycoon
             "police" => new[] { Change(Stat.Cash, taken), Change(Stat.Heat, StaffEventTuning.TapeHeat) },
             _ => None
         };
-        public override string Note(string key) => key == "raise" ? RaiseEvent.RaiseNote(who.wage) : key == "police" ? "Dealer fired" : null;
+        public override string Note(string key) => key == "raise" ? RaiseEvent.RaiseNote(who.wage) : key == "police" ? Fired(Staff, who) : key == "fire" ? Staff.MatesNote(who) : null;
+        /// Ekipten biriyse ötekiler de gider (#941), düğmede yazar.
+        internal static string Fired(Staff staff, Worker who) => staff.MatesNote(who) is { } mates ? "Dealer fired, " + mates : "Dealer fired";
         public override float Weight => 0; // yalnız çalınınca ya da F1'den
 
         Staff Staff => G.Find<Staff>();
@@ -297,7 +299,7 @@ namespace Casino.Tycoon
         public override StatChange[] Effects(string key) =>
             key == "warn" ? new[] { Loyalty(who, StaffEventTuning.WarnedLoyalty) }
             : Watching.Count > 0 ? new[] { new StatChange { stat = (Stat)(-1), label = "Disloyal dealers' loyalty", amount = StaffEventTuning.LessonLoyalty } } : None;
-        public override string Note(string key) => key == "both" ? "Dealer fired" : "Can do it again";
+        public override string Note(string key) => key == "both" ? TillEvent.Fired(Staff, who) : "Can do it again";
 
         /// "warn": krupiye gücenmiş olarak kalır, yine yapabilir.
         public override Outcome Choose(string key)

@@ -110,6 +110,8 @@ namespace Casino.EditorTools
         public static int Tellers;
         /// Araba çekilişinde hep bu seçilir ("city", "classic", "sport", "no"); null: huyuna göre seçer (#987).
         public static string Car;
+        /// Doluysa kumarhanede her üç gecede bir aynı akşam mutfaklı ve mutfaksız, aynı tohumla oynanır (#1005).
+        public static List<(int with, int without, int food, int meals, int hands, int handsWithout)> Meals;
         /// Kulübün masa kartında hep bu seçilir ("lease", "no"); null: huyuna göre seçer (#938).
         public static string Club;
         /// Doluysa 2. mekândan sonra her üç gecede bir, her uygun masa için sorulur: o gece kirada olsaydı ev ne kaybederdi (#938)?
@@ -230,7 +232,7 @@ namespace Casino.EditorTools
         /// Ölçüm nerede vakit geçiriyor? Yalnız -diary yazar.
         public readonly System.Diagnostics.Stopwatch dayTime = new(), nightTime = new(), findTime = new();
 
-        static int Earned(NightPlan p) { var sim = new NightSim(p) { Till = () => int.MaxValue }; sim.Run(Tuning.NightLength); sim.Close(); return sim.Take + sim.Drinks; }
+        static int Earned(NightPlan p) { var sim = new NightSim(p) { Till = () => int.MaxValue }; sim.Run(Tuning.NightLength); sim.Close(); return sim.Take + sim.Drinks + sim.Food; }
 
         /// Aynı akşamın gemili ve gemisiz planı, ikisi de aynı tohumla. Oyuna dokunmaz.
         void MeasureCruises()
@@ -239,6 +241,20 @@ namespace Casino.EditorTools
             int With(int n) { var p = g.Find<NightShift>().Plan(); p.cruise = n; return Earned(p); }
             int without = With(0);
             for (int n = BoatNumbers.Least; n <= BoatNumbers.Most; n++) Cruises.Add((Tier, n, With(n), without));
+        }
+
+        /// Mutfaklı ve mutfaksız aynı gece. Oyuna dokunmaz.
+        void MeasureMeals()
+        {
+            if (Meals == null || Tier < 3 || g.Night % 3 != 0) return;
+            var shift = g.Find<NightShift>();
+            NightSim Played(int meals)
+            {
+                var p = shift.Plan(); p.meals = meals; p.dinner = meals > 0 && Restaurant.Open;
+                var sim = new NightSim(p) { Till = () => int.MaxValue }; sim.Run(Tuning.NightLength); sim.Close(); return sim;
+            }
+            var (a, b) = (Played(KitchenNumbers.Meals), Played(0));
+            Meals.Add((a.Take + a.Drinks + a.Food, b.Take + b.Drinks, a.Food, a.Meals, a.Guests.Sum(x => x.hands), b.Guests.Sum(x => x.hands)));
         }
 
         /// Aynı akşamın masalı ve masasız planı, ikisi de aynı tohumla. Oyuna dokunmaz.
@@ -258,6 +274,7 @@ namespace Casino.EditorTools
 
         bool Night()
         {
+            MeasureMeals();
             MeasureLeases();
             MeasureCruises();
             seen.Clear(); counted.Clear(); patrols.Clear(); darkUntil = -1; tried.Clear();
@@ -1012,6 +1029,8 @@ namespace Casino.EditorTools
         {
             if (r.kind == RoomKind.Security && Off.Contains("security")) return; // kamerasız ölçüm (#993)
             if (r.kind == RoomKind.Restaurant && Off.Contains("restaurant")) return; // lokantasız ölçüm (#935)
+            if (r.kind == RoomKind.Kitchen && Off.Contains("kitchen")) return; // mutfaksız ölçüm (#1005)
+            if (r.kind == RoomKind.RaceBook && Off.Contains("racebook")) return; // bahis salonsuz ölçüm (#1008)
             var rooms = g.Find<Rooms>();
             // hep küçük boyu alır: ucuzdur ve bütün odalar sığar (#444)
             float size = Rooms.Sizes(r.kind) is { Length: > 0 } s ? s[0] : 0;
@@ -1034,6 +1053,7 @@ namespace Casino.EditorTools
                 var d = Catalog.Get(item).NewData();
                 extra = ItemStats.Price(d);
                 gain += ItemStats.Value(d, Mod.Comfort) * Comfort - ItemStats.Nightly(d);
+                if (item == RaceBookPack.Id) gain += Income(plan, 0, d) - now;
                 if (item == "bar") gain += Income(plan, 0, null, true) - now - StaffTuning.Wage(Role.Bartender, 3, Tier);
             }
             ItemDef table = null;
@@ -1057,6 +1077,7 @@ namespace Casino.EditorTools
                     gain += whales.Chance * PerGuest(d.type, HouseEdge.Edge(d), whaleBudget);
                 }
             }
+            if (r.kind == RoomKind.Kitchen) gain += KitchenNumbers.Meals * (KitchenNumbers.PriceMin + KitchenNumbers.PriceMax) / 2f; // yemeğin parası; uzayan oyun üstüne kalır
             if (r.kind == RoomKind.Restaurant && plan.tables.Find(t => t.vip && t.open) is { } own)
             {
                 var t = NightNumbers.Of(GuestType.Gambler);
@@ -1064,7 +1085,7 @@ namespace Casino.EditorTools
             }
             // polise ve soyguna karşı alınanlar kazandırmaz: önce en az 4 masa kurulsun, sonra ısı yükselince alınır
             // müdür odası polise karşı bir şey yapmaz (#845): yalnız bol parayla alınır
-            bool safety = r.shut && r.games == RoomGames.None && r.kind is not (RoomKind.Office or RoomKind.Security or RoomKind.CountRoom) || r.kind == RoomKind.Front; // güvenlik odası da (#993): erken alınırsa kazandıran odanın yerini kapatır
+            bool safety = r.shut && r.games == RoomGames.None && r.kind is not (RoomKind.Office or RoomKind.Security or RoomKind.CountRoom or RoomKind.LoadingDoor or RoomKind.Kitchen) || r.kind == RoomKind.Front; // güvenlik odası da (#993): erken alınırsa kazandıran odanın yerini kapatır
             bool enough = Hall.items.Count(Runs) >= 4;
             bool secret = r.kind == RoomKind.SecretEntrance && style.raidMoney && Tier > 1 && enough && g.Get(Stat.Heat) >= (Tier == 3 ? 15 : style.heatWorry);
             bool must = secret || safety && !style.random && Tier > 1 && enough && g.Get(Stat.Heat) >= style.heatWorry && cost < g.Cash * .4f;

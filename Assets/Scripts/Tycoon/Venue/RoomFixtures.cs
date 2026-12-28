@@ -79,11 +79,24 @@ namespace Casino
                 yield return (OfficeCabinet(z), true);
                 yield return (OfficeSafe(z), true);
             }
+            else if (z.Is(RoomKind.Kitchen))
+            {
+                yield return (KitchenLine(z), true);
+                yield return (KitchenBench(z), true);
+                yield return (Around(KitchenCook(z), .5f), false); // aşçı durur, üstüne eşya konmaz
+            }
+            else if (z.Is(RoomKind.LoadingDoor))
+            {
+                yield return (Ramp(z), true);
+                yield return (Pallet(z), true);
+                yield return (HandTruck(z), true);
+            }
             else if (z.Is(RoomKind.CountRoom))
             {
                 yield return (CountDesk(z), true);
                 yield return (CashBelt(z), true);
             }
+            else if (z.Is(RoomKind.Terrace)) yield return (Viewer(z), true);
         }
 
         // ---------- odanın mobilyası (#554) ----------
@@ -127,6 +140,25 @@ namespace Casino
         public static Rect CountDesk(RoomZone z) { var r = HallPlan.Of(z); return new Rect(r.xMin + .03f, r.yMin + .7f, .52f, 1.4f); }
         public static Rect CashBelt(RoomZone z) { var r = HallPlan.Of(z); return new Rect(r.xMax - .4f, r.yMin + .12f, .38f, 2.55f); }
 
+        // ---------- yükleme kapısı (#1007) ----------
+        /// Rampa dış duvardaki kapıdan iner; palet sol duvarda, el arabası sağdadır.
+        public static Rect Ramp(RoomZone z) { var r = HallPlan.Of(z); return new Rect(r.center.x - .5f, r.yMin, 1, Shapes.RampLong); }
+        public static Rect Pallet(RoomZone z) { var r = HallPlan.Of(z); return new Rect(r.xMin + .05f, r.yMin + 1.35f, .62f, .96f); }
+        public static Rect HandTruck(RoomZone z) { var r = HallPlan.Of(z); return new Rect(r.xMax - .4f, r.yMin + 1.5f, .36f, .56f); }
+
+        // ---------- teras (#1006) ----------
+        /// Seyir dürbünü, sokak tarafındaki sağ köşede.
+        public static Rect Viewer(RoomZone z) { var r = HallPlan.Of(z); return new Rect(r.xMax - .5f, r.yMin + .22f, .34f, .34f); }
+        /// Korkuluğun önünde durulan yerler, soldan sağa; dürbünün önü sonuncusu.
+        public static List<Vector2> RailSpots(RoomZone z)
+        {
+            var r = HallPlan.Of(z);
+            var list = new List<Vector2>();
+            for (float x = r.xMin + .4f; x < Viewer(z).xMin - .25f; x += .6f) list.Add(new Vector2(x, r.yMin + .4f));
+            list.Add(new Vector2(Viewer(z).center.x, Viewer(z).yMax + .3f));
+            return list;
+        }
+
         // ---------- müdür odası (#845) ----------
         /// Masa pencereye yakın ve sola yakındır: sağından koltuğa geçilir, kapının önü açık kalır.
         public static Rect OfficeDesk(RoomZone z) { var r = HallPlan.Of(z); return new Rect(r.xMin + .08f, r.yMin + 1.2f, 1.3f, .62f); }
@@ -135,6 +167,12 @@ namespace Casino
         public const float OfficeSeatHeight = .45f;
         public static Rect OfficeCabinet(RoomZone z) { var r = HallPlan.Of(z); return new Rect(r.xMin + .03f, r.yMin + 2.3f, .45f, .9f); }
         public static Rect OfficeSafe(RoomZone z) { var r = HallPlan.Of(z); return new Rect(r.xMax - .53f, r.yMin + 2.35f, .5f, .5f); }
+
+        // ---------- mutfak (#1005) ----------
+        /// Buzdolabı ve ocak dış duvarda, hazırlık tezgâhı önlerinde; aşçı ikisinin arasında, yüzü salona.
+        public static Rect KitchenLine(RoomZone z) { var r = HallPlan.Of(z); return new Rect(r.xMin + .04f, r.yMin + .04f, r.width - .08f, .62f); }
+        public static Rect KitchenBench(RoomZone z) { var r = HallPlan.Of(z); float w = r.width - .84f; return new Rect(r.xMin + .06f, r.yMin + 1.5f, w, .5f); }
+        public static Vector2 KitchenCook(RoomZone z) { var b = KitchenBench(z); return new Vector2(b.center.x, b.yMin - .32f); }
 
         // ---------- salona bakan yüz (#990, #1002) ----------
         /// Alçak duvarın kapının iki yanında kalan parçaları. r ve door, oda ön kenardaymış gibi (HallPlan.Plain).

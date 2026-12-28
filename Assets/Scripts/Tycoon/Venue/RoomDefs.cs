@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Casino.Tycoon
 {
     /// Oyundaki oda türleri. Kayıtta sırası değil adı durur.
-    public enum RoomKind { Hall, Front, Toilet, Bar, SlotHall, Vault, SecretEntrance, Vip, Stage, Office, Security, Restaurant, CountRoom }
+    public enum RoomKind { Hall, Front, Toilet, Bar, SlotHall, Vault, SecretEntrance, Vip, Stage, Office, Security, Restaurant, CountRoom, LoadingDoor, Kitchen, RaceBook, Terrace }
 
     /// Odaya hangi oyunlar konabilir? Tables: krupiyeli masalar.
     public enum RoomGames { Any, Tables, None }
@@ -111,9 +111,33 @@ namespace Casino.Tycoon
             },
             new()
             {
+                // öneri: bedel ve kira. Rampa, palet ve kepenk odayla gelir (LoadingDoor), müşteri giremez
+                kind = RoomKind.LoadingDoor, name = "Loading door", venue = 2, price = 1200, rent = 20, games = RoomGames.None, shut = true, floor = 3, paint = Pal.Plaster, wood = Pal.Charcoal,
+                about = "A van unloads here every morning, away from the street.", next = "The van comes in the morning.",
+            },
+            new()
+            {
+                // bedel gişesiyle birlikte $4.500 (#1008), kira öneri. İçine yalnız kendi gişesi konur (RaceBookPack)
+                kind = RoomKind.RaceBook, name = "Race book", venue = 3, price = 3000, rent = 50, only = new[] { RaceBookPack.Id }, games = RoomGames.None, floor = 1, paint = Pal.GreenDark, wood = Pal.WoodDark,
+                about = "Guests bet on the races in here. On derby nights you can take bets on the match too.", next = "Place the race book in it.",
+            },
+            new()
+            {
+                // öneri: bedel ve kira. Dış kenarı korkuluktur, yağmurda kapalıdır (Terrace)
+                kind = RoomKind.Terrace, name = "Terrace", venue = 2, price = 1300, rent = 25, games = RoomGames.None, floor = 10, paint = Pal.WallMidnight, wood = Pal.WoodDark,
+                about = "Losing guests step out for air and come back calmer. Closed in rain and snow.", next = "Guests can step out for air now.",
+            },
+            new()
+            {
                 // bedel öneri; kira issue'dan. Üst kattadır, salonda yer tutmaz: ne getirdiğini Restaurant yazar (#935)
                 kind = RoomKind.Restaurant, name = "Sea-view restaurant", venue = 3, price = 6000, rent = 350, games = RoomGames.None, outside = true, paint = Pal.Teal,
                 about = "Rich guests dine upstairs, then play in the VIP room.",
+            },
+            new()
+            {
+                // öneri: bedel ve kira (#1005). Ocak, tezgâh ve aşçı odayla gelir (RoomFixtures, Kitchen); müşteri giremez, garson tabağı pencereden alır
+                kind = RoomKind.Kitchen, name = "Kitchen", venue = 3, price = 7000, rent = 250, games = RoomGames.None, shut = true, floor = 5, paint = Pal.WallCream, wood = Pal.WoodWhite,
+                about = "Guests who are about to leave order food, eat at the table and keep playing.", next = "Waiters carry the plates tonight.",
             },
         };
 
@@ -163,17 +187,17 @@ namespace Casino.Tycoon
         /// Odaların yeri: salonun ön kenarında, sokak tarafından başlayarak yan yana. Ölçüler (width) duvarlarla birlikte salonun enine tam sığar.
         /// Küçüklerin hepsi rahat sığar, büyüklerin hepsi sığmaz: oyuncu hangisine yer ayıracağını seçer.
         /// Slot salonu satılmaz (#960), satırı eski kayıttaki odanın boyu ve kirası için durur; bıraktığı yere öteki odalar açılır.
-        /// Müdür odası (#845), güvenlik odası (#993) ve sayım odası (#1004) tablonun dışında, en sondadır (Extra): öteki odalar tablodaki ölçüyle salonu doldurur, onlar slot salonundan kalan yere açılır.
+        /// Müdür odası (#845), güvenlik odası (#993), sayım odası (#1004), yükleme kapısı (#1007), mutfak (#1005), bahis salonu (#1008) ve teras (#1006) tablonun dışında, en sondadır (Extra): öteki odalar tablodaki ölçüyle salonu doldurur, onlar slot salonundan kalan yere açılır.
         public static RoomLot[] Lots(int tier) => tier switch
         {
             1 => new RoomLot[] { new(RoomKind.Front, HallPlan.ShopWidth), new(RoomKind.Toilet, 2.2f, 2, 2.8f), new(RoomKind.Bar, 3.6f, 3, 3.8f) },
-            2 => new RoomLot[] { new(RoomKind.Toilet, 2, 2, 2.8f), new(RoomKind.Bar, 3.6f, 3, 4.4f), new(RoomKind.SlotHall, 4.4f, 3.6f, 5.4f), new(RoomKind.Vault, 2), new(RoomKind.Vip, 5.2f, 4, 6.4f), new(RoomKind.SecretEntrance, 1.8f), new(RoomKind.Office, 2.2f), new(RoomKind.Security, 2), new(RoomKind.CountRoom, 2) }, // son üçü dışında toplam 20 m
-            3 => new RoomLot[] { new(RoomKind.Vip, 5.4f, 4.4f, 6.8f), new(RoomKind.Bar, 3.6f, 3, 4.6f), new(RoomKind.Toilet, 2.2f, 2, 3), new(RoomKind.Stage, 5.6f, 4.6f, 6.4f), new(RoomKind.SlotHall, 5, 4, 6), new(RoomKind.Vault, 2.2f), new(RoomKind.SecretEntrance, 1.8f), new(RoomKind.Office, 2.2f), new(RoomKind.Security, 2.2f), new(RoomKind.CountRoom, 2.2f) }, // son üçü dışında toplam 27 m; VIP kapıya yakın, tuvalet ondan uzak (Rooms.Neighbour)
+            2 => new RoomLot[] { new(RoomKind.Toilet, 2, 2, 2.8f), new(RoomKind.Bar, 3.6f, 3, 4.4f), new(RoomKind.SlotHall, 4.4f, 3.6f, 5.4f), new(RoomKind.Vault, 2), new(RoomKind.Vip, 5.2f, 4, 6.4f), new(RoomKind.SecretEntrance, 1.8f), new(RoomKind.Office, 2.2f), new(RoomKind.Security, 2), new(RoomKind.CountRoom, 2), new(RoomKind.LoadingDoor, 2), new(RoomKind.Terrace, 2.4f) }, // son beşi dışında toplam 20 m
+            3 => new RoomLot[] { new(RoomKind.Vip, 5.4f, 4.4f, 6.8f), new(RoomKind.Bar, 3.6f, 3, 4.6f), new(RoomKind.Toilet, 2.2f, 2, 3), new(RoomKind.Stage, 5.6f, 4.6f, 6.4f), new(RoomKind.SlotHall, 5, 4, 6), new(RoomKind.Vault, 2.2f), new(RoomKind.SecretEntrance, 1.8f), new(RoomKind.Office, 2.2f), new(RoomKind.Security, 2.2f), new(RoomKind.CountRoom, 2.2f), new(RoomKind.LoadingDoor, 2.2f), new(RoomKind.Kitchen, 2.6f), new(RoomKind.RaceBook, 3.4f), new(RoomKind.Terrace, 2.4f) }, // son yedisi dışında toplam 27 m; VIP kapıya yakın, tuvalet ondan uzak (Rooms.Neighbour)
             _ => Array.Empty<RoomLot>()
         };
 
         /// Tablodaki ölçüyle ötekilerin yanına sığmayan, boş kalan yere açılan odalar.
-        public static bool Extra(RoomKind kind) => kind is RoomKind.Office or RoomKind.Security or RoomKind.CountRoom;
+        public static bool Extra(RoomKind kind) => kind is RoomKind.Office or RoomKind.Security or RoomKind.CountRoom or RoomKind.LoadingDoor or RoomKind.Kitchen or RoomKind.RaceBook or RoomKind.Terrace;
 
         public static RoomDef Of(RoomKind kind) => Array.Find(All, r => r.kind == kind);
         /// Kayıttaki oda. Bu sürümün tanımadığı oda için null.

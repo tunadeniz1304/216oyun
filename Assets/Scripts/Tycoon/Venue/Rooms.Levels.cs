@@ -134,7 +134,7 @@ namespace Casino.Tycoon
             if (l?.rooms.Find(z => z.room == a.ToString()) is not { } x || l.rooms.Find(z => z.room == b.ToString()) is not { } y) return false;
             return Mathf.Abs(Mathf.Abs(x.x - y.x) - (x.w + y.w) / 2 - HallPlan.Wall) < .05f;
         }
-        static bool Works(RoomKind kind) => Ready(kind) && !Building.IsFlooded(kind);
+        internal static bool Works(RoomKind kind) => Ready(kind) && !Building.IsFlooded(kind);
 
         /// Odanın komşuluk kuralı, kart için. good: şu an işe yarıyor, null: komşusu yanında değil. Kuralı olmayan odada text null.
         public static (string text, bool? good) Neighbour(RoomKind kind)
@@ -195,7 +195,7 @@ namespace Casino.Tycoon
             float large = Sizes(kind) is { Length: > 0 } s ? s[^1] : HallPlan.WidthOf(z);
             float size = Mathf.Clamp01(z.w * z.d / (large * HallPlan.Depth));
 
-            float worth = z.Is(RoomKind.Vault) || z.Is(RoomKind.SecretEntrance) || z.Is(RoomKind.Office) || z.Is(RoomKind.Security) || z.Is(RoomKind.CountRoom) ? FullRoom : 0, care = 0; // bunların mobilyası odayla gelir
+            float worth = z.Is(RoomKind.Vault) || z.Is(RoomKind.SecretEntrance) || z.Is(RoomKind.Office) || z.Is(RoomKind.Security) || z.Is(RoomKind.CountRoom) || z.Is(RoomKind.LoadingDoor) || z.Is(RoomKind.Kitchen) ? FullRoom : 0, care = 0; // bunların mobilyası odayla gelir
             int n = 0;
             foreach (var d in Hall.items)
             {

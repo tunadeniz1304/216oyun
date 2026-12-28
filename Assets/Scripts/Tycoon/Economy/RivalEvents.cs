@@ -188,7 +188,7 @@ namespace Casino.Tycoon
             _ => None
         };
         public override string Note(string key) => key == "counter" ? RaiseEvent.RaiseNote(who.wage) :
-            key == "let" ? OnRival("appeal", RivalNumbers.PoachAppeal) : null;
+            key == "let" ? OnRival("appeal", RivalNumbers.PoachAppeal) + (Staff.MatesNote(who) is { } mates ? ". " + mates : "") : null;
 
         public override Outcome Choose(string key)
         {
@@ -209,6 +209,52 @@ namespace Casino.Tycoon
                 G.Add(Stat.Heat, RivalNumbers.ThreatHeat, Text.title);
                 Rivals.Remember(Local, false);
             }
+            return Outcome.Done;
+        }
+    }
+
+    /// 8.8 Mahallemizdeki rakibin krupiyesi ayartılabilir (#939). Haberi personel getirir. Tutan da tutmayan da rakibi düşman eder.
+    public class StarDealerEvent : RivalCard
+    {
+        public override string Id => "8.8";
+        public override string Default => "leave";
+        public override int MinTier => 2;
+        public override int Cooldown => 14;
+        public override float Weight => .6f; // seyrek gelir
+        public override bool Morning => true;
+        public override bool Phone => false;
+        public override string Intro(int times) => Text.Intro(times);
+
+        Staff Staff => G.Find<Staff>();
+        RivalState Star => Rivals.StarOf(Local);
+        string asked; // kartta adı geçen: o gidince rakibin krupiyesi başkasıdır, sonuç yazısı yine bunu anlatır
+        public override void Shown() => asked = Star.dealer;
+
+        /// Krupiye alacak yer yoksa sorulmaz.
+        public override bool CanHappen() => base.CanHappen() && Staff != null && Staff.WhyLocked(Role.Dealer) == null;
+
+        public override string Fill(string text) => text.Replace("{name}", asked ?? Star.dealer).Replace("{rival}", Rivals.Name(Local));
+        public override int Cost(string key) => key == "wage" ? Price(RivalNumbers.StarSign) : key == "quiet" ? Price(RivalNumbers.StarQuiet) : 0;
+        public override float? Chance(string key) => key == "quiet" ? RivalNumbers.StarChance : null;
+
+        int Wage(string key) { int wage = StaffTuning.Wage(Role.Dealer, Star.skill, G.Venue.tier); return key == "wage" ? wage + RaiseEvent.RaiseOf(wage) : wage; }
+        static int Loyal(string key) => key == "wage" ? RivalNumbers.StarLoyalty : RivalNumbers.StarQuietLoyalty;
+        public override string Note(string key) => key == "leave" ? null :
+            $"Dealer: skill {Star.skill}, loyalty {Loyal(key)}, {Lang.Money(Wage(key))} a night. {OnRival("reputation", RivalNumbers.StarReputation)}, {OnRival("appeal", RivalNumbers.StarAppeal)}";
+        public override string FailNote(string key) => key == "quiet" ? "Money returned" : null;
+
+        public override Outcome Choose(string key)
+        {
+            if (key == "leave") return Outcome.Done;
+            Rivals.Remember(Local, false);
+            if (key == "quiet" && G.Dice("star offer").NextDouble() >= RivalNumbers.StarChance)
+            {
+                G.Add(Stat.Cash, Cost(key), Text.title);
+                return Outcome.Failed;
+            }
+            var star = Star;
+            Staff.TakeStar(star.dealer, star.face, star.skill, Loyal(key), key == "wage" ? Wage("wage") - Wage("quiet") : 0);
+            Rivals.LoseStar(Local);
             return Outcome.Done;
         }
     }

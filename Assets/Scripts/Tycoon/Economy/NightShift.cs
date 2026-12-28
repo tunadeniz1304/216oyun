@@ -30,13 +30,18 @@ namespace Casino.Tycoon
             p.drinkInterval = Rooms.DrinkInterval;
             p.machineCash = SlotFloor.Reach(G);
             Service.Fill(G, p);
+            Kitchen.Plan(p);
             p.doorWait = StaffHelp.DoorWait(G);
+            p.air = Terrace.Places(G);
             p.edgeTimes = G.Value(Rivals.EdgeTimes); p.pull = new(); foreach (var t in NightNumbers.Types) p.pull[t.kind] = G.Value(Tycoon.Guests.PullOf(t.kind));
+            bool book = G.Find<CityNights>()?.TakesBets == true; // derbi gecesi, maça bahis (#1008)
             foreach (var d in G.Venue.hall.items)
             {
                 if (Bars.Is(d.type) && G.OutOfUse(d) == null) { p.bar = true; p.stools += Catalog.Build(d).seats.FindAll(s => s.kind == SeatKind.Bar).Count; } if (HouseEdge.Of(d.type) == null) continue;
                 float setting = HouseEdge.Edge(d);
-                var t = new GameTable { id = d.id, type = d.type, setting = setting, edge = setting * p.edgeTimes, seats = Seats(d), skill = G.DealerSkill(d) ?? NightNumbers.DealerSkill, open = G.OutOfUse(d) == null, vip = VipRoom.Holds(d), near = Zones.Mood(G, d), stay = Zones.Stay(G, d), loud = GuestMind.Loud(G.Venue.hall, d), sight = DoorView.Pull(G.Venue.hall, d) * StaffHelp.Pull(G, d), haste = StaffHelp.Speed(G, d) }; p.tables.Add(t); if (t.open) { if (t.vip) vip += t.seats; else seats += t.seats; }
+                var t = new GameTable { id = d.id, type = d.type, setting = setting, edge = setting * p.edgeTimes, seats = Seats(d), skill = G.DealerSkill(d) ?? NightNumbers.DealerSkill, open = G.OutOfUse(d) == null, vip = VipRoom.Holds(d), near = Zones.Mood(G, d), stay = Zones.Stay(G, d), loud = GuestMind.Loud(G.Venue.hall, d), sight = DoorView.Pull(G.Venue.hall, d) * StaffHelp.Pull(G, d), haste = StaffHelp.Speed(G, d) }; p.tables.Add(t);
+                if (book && t.type == RaceBookPack.Id) t.sight *= RaceBookPack.DerbyPull;
+                if (t.open) { if (t.vip) vip += t.seats; else seats += t.seats; }
             }
             foreach (var d in G.Venue.hall.items)
                 if (ItemStats.Enjoyed(d.type) != null && !Zones.Hidden(d)) p.decor.Add(new PlacedDecor { id = d.id, type = d.type, open = Zones.Usable(G, d), vip = Rooms.At(HallPlan.Spot(G.Venue.hall, d)) == RoomKind.Vip });
@@ -74,6 +79,8 @@ namespace Casino.Tycoon
             look = 0; joyBefore = G.Get(Stat.Satisfaction); Sim = new NightSim(Plan()) { Till = () => G.Cash, BetMultiplier = G.Value(NightPoster.Bets) };
             Sim.OrderDrink = (g, pay) => !G.Skipping && StaffFloor.OrderDrink(g, pay, () => Sim.ServeDrink(g, pay));
             Sim.Played += (_, t, gain) => G.Add(Stat.Cash, gain, HouseEdge.Of(t.type).name); Sim.Drank += (_, pay) => G.Add(Stat.Cash, pay, "Drinks");
+            Sim.OrderFood = (g, pay) => !G.Skipping && StaffFloor.OrderFood(g, pay, () => Sim.ServeFood(g, pay));
+            Sim.Ate += (_, pay) => G.Add(Stat.Cash, pay, Kitchen.Income);
             Sim.Rounded += (_, pay) => G.Add(Stat.Cash, pay, "Drinks");
         }
         public override void Tick(float dt)
@@ -91,6 +98,7 @@ namespace Casino.Tycoon
         void Look()
         {
             Sim.Plan.machineCash = SlotFloor.Reach(G);
+            Sim.Plan.air = Terrace.Places(G); // su basarsa kimse çıkmaz
             Service.Fill(G, Sim.Plan);
             foreach (var t in Sim.Plan.tables) { var d = G.Venue.hall.items.Find(x => x.id == t.id); t.open = d != null && G.OutOfUse(d) == null; }
             foreach (var s in Sim.Plan.decor) s.open = G.Venue.hall.items.Find(x => x.id == s.id) is { } d && Zones.Usable(G, d);

@@ -65,8 +65,8 @@ namespace Casino.Tests
             Assert.AreEqual((15000, 600), (RoomDefs.PriceAt(vip, 3), RoomDefs.RentAt(vip, 3)));
             Assert.AreEqual((9500, 350), (RoomDefs.PriceAt(stage, 3), RoomDefs.RentAt(stage, 3)));
 
-            // Bedel üst sınırı sayım odasıyla 7,5 geceden 8,5 geceye çıktı (#1004)
-            // Toplam oda kirası / gecelik kâr her mekânda %11-%22 arasında (1. mekânın kârı arttı, kirası aynı: #652)
+            // Bedel üst sınırı sayım odasıyla 7,5 geceden 8,5 geceye (#1004), yükleme kapısı ve terasla 9 geceye çıktı (#1007, #1006): odaların hepsi birden zaten sığmaz
+            // Toplam oda kirası / gecelik kâr her mekânda %11-%25 arasında; üst sınır mutfak (#1005), yükleme kapısı (#1007) ve terasla (#1006) %22'den çıktı, odaların hepsi birden zaten sığmaz (1. mekânın kârı arttı, kirası aynı: #652)
             for (int tier = 1; tier <= 3; tier++)
             {
                 var g = Venue(tier);
@@ -79,8 +79,8 @@ namespace Casino.Tests
                 float rentRatio = totalRent / NightlyProfit[tier - 1];
                 float priceNights = totalPrice / NightlyProfit[tier - 1];
                 TestContext.Out.WriteLine($"Rooms T{tier}: price=${totalPrice} ({priceNights:0.0} nights), rent=${totalRent} ({rentRatio * 100:0.0}%)");
-                Assert.That(rentRatio, Is.InRange(.11f, .22f), $"T{tier} oda kirası / kâr");
-                Assert.That(priceNights, Is.InRange(4f, 8.5f), $"T{tier} toplam oda bedeli / kâr");
+                Assert.That(rentRatio, Is.InRange(.11f, .25f), $"T{tier} oda kirası / kâr");
+                Assert.That(priceNights, Is.InRange(4f, 9f), $"T{tier} toplam oda bedeli / kâr");
                 Game.Close();
             }
 

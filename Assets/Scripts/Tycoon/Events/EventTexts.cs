@@ -341,6 +341,14 @@ namespace Casino.Tycoon
                      "Dancers, an orchestra, and most of your regulars. It will be a lovely evening for me."),
                 Opt("show", "Put on a show too", "A band plays by your tables all night. Your guests stay where they are."),
                 Opt("ignore", "Ignore it", "The music carries across the bay, and some of your guests follow it.")),
+            Card("8.8", "Their best dealer", Speaker.Staff,
+                Says("{name} is the best dealer at {rival}, and not happy there. We could make an offer.",
+                     "People say {name} wants to leave {rival}. A good offer might do it.",
+                     "{name} from {rival} told me the boss there is awful. Shall we ask them over?"),
+                Opt("wage", "Offer a big wage", "{name} leaves {rival} the same day. Their boss will not forget it."),
+                Opt("quiet", "Quiet offer", "{name} slips out of {rival} and into your vest.",
+                    fail: "The boss at {rival} hears of it. {name} stays, and they are angry with you."),
+                Opt("leave", "Leave them", "You let {name} work in peace.")),
 
             // 9. Şehir ve fırsatlar
             Card("9.1", "Derby night", Speaker.Staff,
@@ -348,6 +356,8 @@ namespace Casino.Tycoon
                      "It is derby night again. Without the game on, we will be talking to the chairs.",
                      "Both teams play tonight. Our tables do not stand a chance against that."),
                 Opt("screen", "Rent a giant screen", "The screen goes up. People shout at the referee and play between halves."),
+                Opt("book", "Take bets on the match", "The race book is full before kickoff. Every goal costs somebody money."),
+                Opt("watch", "Just show the match", "They watch, they shout, and they go back to the tables."),
                 Opt("accept", "Accept a quiet night", "You polish glasses and hear the goals through other people’s windows.")),
             Card("9.2", "A reporter asks", Speaker.Journalist,
                 Says("I am writing about places that are busier than they should be. Would you like to comment?",

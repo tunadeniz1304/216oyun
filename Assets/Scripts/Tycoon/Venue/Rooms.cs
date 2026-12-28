@@ -47,8 +47,8 @@ namespace Casino.Tycoon
             return null;
         }
 
-        /// p, işi olmayanın girmediği bir odada mı (VIP oda, kasa odası, gizli giriş)?
-        public static bool IsShut(Vector2 p) => At(p) is { } kind && (RoomDefs.Of(kind).shut || Unfinished(kind));
+        /// p, işi olmayanın girmediği bir odada mı (VIP oda, kasa odası, gizli giriş, yağmurda teras)?
+        public static bool IsShut(Vector2 p) => At(p) is { } kind && (RoomDefs.Of(kind).shut || Unfinished(kind) || kind == RoomKind.Terrace && Terrace.Closed);
 
         /// Satın alınmış odalar, alınış sırasıyla. Hepsinin yeri vardır: 2. mekânın ön yüzü burada değildir.
         public static List<RoomDef> Owned
@@ -170,8 +170,8 @@ namespace Casino.Tycoon
 
         // ---------- bütün odalar (hedef) ----------
         /// Bu mekânda satılan odalardan kaçı açık, kaçı daha açılabilir? Büyük odalar alınınca sığmayanlar sayılmaz.
-        /// Lokanta isteğe bağlıdır, hedefe girmez (#935).
-        static List<RoomDef> ForGoal(Predicate<RoomDef> also) => OnSale.FindAll(r => r.kind != RoomKind.Restaurant && also(r));
+        /// Lokanta (#935), mutfak (#1005) ve teras (#1006) isteğe bağlıdır, hedefe girmez.
+        static List<RoomDef> ForGoal(Predicate<RoomDef> also) => OnSale.FindAll(r => r.kind is not (RoomKind.Restaurant or RoomKind.Kitchen or RoomKind.Terrace) && also(r));
         public static int Opened => ForGoal(r => Has(r.kind)).Count;
         public static int Left => Hall == null ? -1 : ForGoal(r => !Has(r.kind) && (r.outside || Hall.rooms.Count < Limit && Sizes(r.kind) is { Length: > 0 } s && HasPlace(r.kind, s[0]))).Count;
 
@@ -544,6 +544,16 @@ namespace Casino.Tycoon
                 string last = Hall.rooms[^1].room; int night = G.Night + 1;
                 void Close(LayoutData l) { if (l.rooms.Find(z => z.room == last) is { } z) z.opens = night; }
                 if (World.I && World.I.data == Hall) World.I.Extend(Close); else Close(Hall);
+            });
+            m.Button("Add the race book", () =>
+            {
+                if (OpenFree(RoomKind.RaceBook))
+                {
+                    var d = Catalog.Get(RaceBookPack.Id).NewData();
+                    if (RaceBookPack.FindWall(World.I, d) || ItemShop.FindSpot(World.I, d)) World.I.Add(d);
+                    return;
+                }
+                Hud.I.Toast(Has(RoomKind.RaceBook) ? "Already yours" : G.Phase != Phase.Day ? "Only by day" : Tier < 3 ? "Opens at venue 3" : RoomOrder.NoSpace);
             });
             m.Button("Add the boss's office", () => { if (!OpenOffice()) Hud.I.Toast(Has(RoomKind.Office) ? "Already yours" : G.Phase != Phase.Day ? "Only by day" : Tier < RoomDefs.Of(RoomKind.Office).venue ? "Opens at venue 2" : RoomOrder.NoSpace); });
             m.Button("Add an old slot hall", () => { if (!OpenOldSlotHall()) Hud.I.Toast(Has(RoomKind.SlotHall) ? "Already yours" : G.Phase != Phase.Day ? "Only by day" : Tier < 2 ? "Opens at venue 2" : RoomOrder.NoSpace); });

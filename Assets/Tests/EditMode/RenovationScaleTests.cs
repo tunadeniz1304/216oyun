@@ -45,7 +45,7 @@ namespace Casino.Tests
         {
             At(tier, new Rooms()); var v = VenueDefs.Of(tier); int inside = Rooms.OnSale.Count(r => !r.outside), front = Rooms.OnSale.Count(r => r.kind == RoomKind.Front && r.outside);
             Assert.AreEqual(inside, v.rooms); Assert.AreEqual(inside, Rooms.Limit); Assert.AreEqual(front > 0, v.RoomsText.Contains("front"));
-            Assert.AreEqual(new[] { "Up to 3", "Up to 8 + club front", "Up to 9 + hotel front" }[tier - 1], v.RoomsText);
+            Assert.AreEqual(new[] { "Up to 3", "Up to 10 + club front", "Up to 13 + hotel front" }[tier - 1], v.RoomsText);
         }
 
         [Test] public void Security_tells_about_fights_and_robberies()

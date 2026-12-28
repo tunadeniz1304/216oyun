@@ -18,6 +18,8 @@ namespace Casino.Tycoon
         public float drinkInterval = 1;
         /// Gişe başındaki kasiyerlerin yeteneği (PayLine).
         public List<int> tellers = new();
+        /// Mutfaktan bu gece çıkacak en çok tabak (#1005), 0: mutfak yok. dinner: zenginler üst kattaki lokantada yer.
+        public int meals; public bool dinner;
         /// Makineden kalkan kaç oyuncudan biri parasını kasaya gitmeden alır (SlotFloor)? 0: hiçbiri.
         public int machineCash;
         /// Kapı dedektörü gecenin müşterilerini kapıda bu kadar saniye tutar (StaffHelp). Sonradan çağrılanı tutmaz.
@@ -41,6 +43,8 @@ namespace Casino.Tycoon
         public int Groups => crew + late + cruise;
         /// Müşterinin gidip dinlediği ya da baktığı süsler (#914).
         public List<PlacedDecor> decor = new();
+        /// Terasta bu gece en çok kaç kişi hava alır (#1006)? Teras yoksa ya da kapalıysa 0.
+        public int air;
         /// Yer bekleyenin oyalandığı oyunlar ve banklar (#995).
         public List<PlacedPastime> pastimes = new();
         /// Tip başına çarpan. Boşsa ya da tip yoksa 1.
@@ -159,6 +163,8 @@ namespace Casino.Tycoon
         internal bool paidAtMachine;
         /// Bu gece uğradığı süsün türü ve keyfine kattığı. Uğramadıysa null ve 0.
         public string decor; public float decorMood;
+        /// Terasta hava alanın keyfine kattığı (#1006). Çıkmadıysa 0.
+        public float air;
         /// Masasına gelen şampanyanın keyfine kattığı (#1003).
         public float treat;
         /// Yer beklerken oyalandığı oyun ya da bank (#995). Beklemiyorsa null.
@@ -169,6 +175,10 @@ namespace Casino.Tycoon
         /// Masası belli ama yolu uzun: bu kadar saniye daha oynamaz, kalma süresi de azalmaz (tünelden gelen balina, #933).
         internal float walk;
         internal GameTable avoidOnce;
+        /// Bu gece yemek söyledi (#1005). Gecede bir kez.
+        internal bool ate;
+        /// Söylediği yemek yolda: bu saniyeye kadar masasından kalkmaz.
+        internal float plateBy;
     }
 
     /// Gecenin hesap motoru. Ekrandan habersizdir: aynı plan ve aynı tohum hep aynı geceyi verir.
@@ -188,6 +198,8 @@ namespace Casino.Tycoon
         public event Action<Guest> Arrived, Seated, Left; public event Action<Guest, GameTable, int> Played; public event Action<Guest, int> Drank, NotPaid;
         /// Müşteri bir süse uğradı (eşyanın numarası).
         public event Action<Guest, int> Enjoyed;
+        /// Kaybeden müşteri terasa çıktı (#1006).
+        public event Action<Guest> Aired;
         /// Kasadaki para. Yetmezse kazanan parasını alamaz.
         public Func<int> Till;
         /// Kasa bir kazanca yetmedi: true dönen parayı kendisi öder, müşteri kalır (balina, 6.4 kartı).
@@ -196,6 +208,55 @@ namespace Casino.Tycoon
         public Func<Guest, int, bool> OrderDrink;
         /// Bekleyen içki siparişi teslim edildi (garson misafirin yanına vardı).
         public void ServeDrink(Guest g, int pay) { if (closed || pay <= 0) return; Drinks += pay; Drank?.Invoke(g, pay); }
+
+        // ---------- mutfak (#1005) ----------
+        /// Yemekten gelen para ve çıkan tabak.
+        public int Food { get; private set; } public int Meals { get; private set; }
+        /// Yemek masaya geldi: kim, ne ödedi.
+        public event Action<Guest, int> Ate;
+        /// Yemek siparişi verildi: true dönen servisi üstlenir ve teslim anında ServeFood çağırır.
+        public Func<Guest, int, bool> OrderFood;
+        /// Kendi zarı vardır: mutfaksız gecenin zarları değişmez.
+        Random chef;
+        /// Kalkmak üzere olan oyuncu acıktı mı? Yemek söyler, masasında kalır.
+        bool Hungry(Guest g)
+        {
+            if (Plan.meals == 0 || !MayEat(g) || Time > Tuning.NightLength - KitchenNumbers.Stay) return false;
+            chef ??= new Random(Plan.seed ^ 0x1005);
+            if (chef.NextDouble() >= KitchenNumbers.Share) return false;
+            Order(g);
+            return true;
+        }
+        bool MayEat(Guest g) => Meals < Plan.meals && !g.ate && g.hands > 0 && !g.crew && g.table is { open: true } && g.why == Leave.None && g.kind is not (GuestType.Whale or GuestType.Cheat or GuestType.Undercover);
+        void Order(Guest g)
+        {
+            int pay = Price();
+            (g.ate, g.stay) = (true, KitchenNumbers.Stay);
+            Meals++;
+            if (OrderFood?.Invoke(g, pay) == true) g.plateBy = Time + KitchenNumbers.Wait; else ServeFood(g, pay);
+        }
+        int Price() => (chef ??= new Random(Plan.seed ^ 0x1005)).Next(KitchenNumbers.PriceMin, KitchenNumbers.PriceMax + 1);
+        public void ServeFood(Guest g, int pay)
+        {
+            if (closed || pay <= 0) return;
+            if (g.plateBy > 0) (g.plateBy, g.stay) = (0, Math.Max(g.stay, KitchenNumbers.Eat));
+            Food += pay; Ate?.Invoke(g, pay);
+        }
+        /// Zengin müşteri aşağı inmeden üst katta yedi: tabağı bu mutfaktan çıkar, salonda ikinci kez yemez.
+        void Dine(Guest g)
+        {
+            if (!Plan.dinner || !g.vip || g.kind == GuestType.Whale || Meals >= Plan.meals) return;
+            g.ate = true;
+            Meals++;
+            ServeFood(g, Price() * KitchenNumbers.Upstairs);
+        }
+        /// Deneme menüsü: masadaki biri şimdi yemek söylesin.
+        internal bool OrderMeal()
+        {
+            if (Inside.Find(MayEat) is not { } g) return false;
+            Order(g);
+            return true;
+        }
 
         /// Büyük kazanan bara tur ısmarladı: kim, ne ödedi (#931). Para cüzdanından çıkar, bara girer. Played'den önce gelir.
         public event Action<Guest, int> Rounded;
@@ -323,6 +384,7 @@ namespace Casino.Tycoon
             Time += Step; LetIn();
             foreach (var g in Inside.ToArray()) if (g.why == Leave.None) Live(g);
             LookAround();
+            TakeAir();
             Treat();
             foreach (var t in Plan.tables) t.CountSeats();
         }
@@ -384,7 +446,36 @@ namespace Casino.Tycoon
         bool Fancies(Guest g, PlacedDecor d) => g.decor == null && !g.crew && g.why == Leave.None && !Kept(g) && g.kind != GuestType.Whale && (!d.vip || g.vip)
             && g.nature?.habit != Habit.Corner && !(g.nature?.fear == Fear.Noise && ItemStats.Plays(d.type));
 
-        void LetIn() { while (coming.Count > 0 && coming[0].arrive <= Time) { var g = coming[0]; coming.RemoveAt(0); g.nature ??= GuestMind.Born(g, Plan); Guests.Add(g); Inside.Add(g); Arrived?.Invoke(g); } }
+        // ---------- teras (#1006) ----------
+        /// Kendi zarı vardır, gecenin öbür zarlarını değiştirmez. Çıkan masasında oynuyor sayılır, süse uğrayan gibi: dışarıda geçen birkaç saniye hesaba girmez.
+        Random breeze; float nextAir; int aired;
+        public int AirVisits => aired;
+        void TakeAir()
+        {
+            if (aired >= Plan.air) return;
+            float Gap() => TerraceNumbers.From + (float)breeze.NextDouble() * (TerraceNumbers.To - TerraceNumbers.From);
+            if (breeze == null) { breeze = new Random(Plan.seed ^ 0x1006); nextAir = Gap(); }
+            if (Time >= nextAir && SendOut()) nextAir = Time + Gap();
+        }
+        /// Deneme menüsü: sırası gelmeden biri çıksın. false: çıkacak kimse yok.
+        internal bool HurryAir() => aired < Plan.air && SendOut();
+        /// Kaybedenlerden keyfi en düşük olan çıkar.
+        bool SendOut()
+        {
+            Guest who = null;
+            foreach (var g in Inside) if (NeedsAir(g) && (who == null || g.mood < who.mood)) who = g;
+            if (who == null) return false;
+            who.air = TerraceNumbers.Mood;
+            who.mood = Math.Min(100, who.mood + who.air);
+            aired++;
+            Aired?.Invoke(who);
+            return true;
+        }
+        /// Gecede bir kez çıkar. VIP masasındakiler, balina, tayfa ve hileci çıkmaz.
+        bool NeedsAir(Guest g) => g.air == 0 && g.why == Leave.None && !g.vip && !g.crew && g.kind is not (GuestType.Whale or GuestType.Cheat) && g.table is { vip: false } && g.hands > 0 && g.walk <= 0 && !Kept(g)
+            && g.stay >= TerraceNumbers.Stay && -g.Net >= g.budget * TerraceNumbers.LostShare;
+
+        void LetIn() { while (coming.Count > 0 && coming[0].arrive <= Time) { var g = coming[0]; coming.RemoveAt(0); g.nature ??= GuestMind.Born(g, Plan); Guests.Add(g); Inside.Add(g); Arrived?.Invoke(g); Dine(g); } }
 
         void Live(Guest g)
         {
@@ -402,7 +493,7 @@ namespace Casino.Tycoon
             }
             if (g.walk > 0) { g.walk -= Step; return; }
             if ((g.next -= Step) <= 0 && Ready(g.table)) { Hand(g, g.table); if (g.why != Leave.None) return; }
-            if ((g.stay -= Step / (g.table.stay * Plan.foodStay * GuestMind.Stay(g, Plan))) <= 0) Go(g, Leave.Done);
+            if ((g.stay -= Step / (g.table.stay * Plan.foodStay * GuestMind.Stay(g, Plan))) <= 0 && g.plateBy <= Time && !Hungry(g)) Go(g, Leave.Done);
         }
 
         /// Boş yeri olan masalardan biri; payı hoşgörüsünü aşan masa daha az, sevdiği oyun ve yol üstündeki masa daha çok seçilir. Sevdiği oyunu gizli köşede de arar (#934). VIP masasına yalnız zengin müşteri oturur; orada yer varken başka masaya bakmaz. Balina yalnız beğendiği VIP masasına oturur.
@@ -449,7 +540,7 @@ namespace Casino.Tycoon
             TrustSum += g.Type.tolerance - t.Felt * 100;
             g.wallet -= gain; g.hands++; Take += gain; if (HouseEdge.Big(t.type, bet, gain)) { BigWins++; Champagne(g, t); } g.edgeMood = NightNumbers.EdgeMood(g.Type, t.Felt);
             if (NightNumbers.BuysRound(Plan.tier, bet, -gain) && g.kind != GuestType.Cheat) BuyRound(g, -gain);
-            float want = Math.Clamp(Base + t.near + g.edgeMood + (g.Type.Likes(t.type) ? NightNumbers.LikedMood : 0) + g.decorMood + g.treat, 0, 100); g.mood += (want - g.mood) * .35f; Played?.Invoke(g, t, gain);
+            float want = Math.Clamp(Base + t.near + g.edgeMood + (g.Type.Likes(t.type) ? NightNumbers.LikedMood : 0) + g.decorMood + g.treat + g.air, 0, 100); g.mood += (want - g.mood) * .35f; Played?.Invoke(g, t, gain);
             if (g.why != Leave.None) return; if (g.wallet < 2) Go(g, Leave.Broke); else if (g.mood < NightNumbers.MoodLeave) Go(g, Leave.Angry);
         }
 
