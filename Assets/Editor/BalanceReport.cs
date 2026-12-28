@@ -48,7 +48,7 @@ namespace Casino.EditorTools
             int at = int.Parse(Arg("-at", "1")), nights = int.Parse(Arg("-nights", Tuning.Nights.ToString()));
             string bot = Arg("-bot", null), only = Arg("-only", null), to = Arg("-to", "");
             var level = (Level)Enum.Parse(typeof(Level), Arg("-level", nameof(Level.Harbor)));
-            BotPlayer.Off.Clear(); BotPlayer.Boat = Arg("-boat", null); BotPlayer.Way = Arg("-way", null); BotPlayer.Tellers = int.Parse(Arg("-tellers", "0")); BotPlayer.Car = Arg("-car", null); BotPlayer.Packs = Array.IndexOf(Environment.GetCommandLineArgs(), "-packs") >= 0;
+            BotPlayer.Off.Clear(); BotPlayer.Boat = Arg("-boat", null); BotPlayer.Way = Arg("-way", null); BotPlayer.Tellers = int.Parse(Arg("-tellers", "0")); BotPlayer.Car = Arg("-car", null); BotPlayer.Packs = Array.IndexOf(args, "-packs") >= 0; BotPlayer.Helpers = Array.IndexOf(args, "-helpers") >= 0;
             BotPlayer.Off.UnionWith(Arg("-off", "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
             foreach (var s in BotPlayer.Styles)
             {
