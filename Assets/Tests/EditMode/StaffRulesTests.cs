@@ -310,6 +310,31 @@ namespace Casino.Tests
         }
     }
 
+    /// Büyük kazananın bahşişi (#931): krupiyelere bölünür, sadakat bir artar, kasaya girmez.
+    public class TokeTests
+    {
+        [TearDown] public void Down() => Game.Close();
+
+        [Test] public void The_toke_is_split_between_the_dealers_who_worked()
+        {
+            NightShift shift; Staff staff;
+            var g = Make.Map(shift = new NightShift(), staff = new Staff());
+            g.MoveIn(Make.Room(), 0); g.Core.night = 2; g.Set(Stat.Cash, 9000, "test");
+            for (int i = 0; i < 2; i++) { var d = Catalog.Get("hilo").NewData(); d.id = g.Venue.hall.nextId++; g.Venue.hall.items.Add(d); }
+            foreach (var d in g.Venue.hall.items.Where(x => x.type == "hilo").ToList()) staff.Data.workers.Add(new Worker { id = 900 + d.id, name = "D" + d.id, role = "Dealer", skill = 3, loyalty = 3, table = d.id });
+            var idle = new Worker { id = 990, name = "Idle", role = "Dealer", skill = 3, loyalty = 3 }; staff.Data.workers.Add(idle);
+            Assert.IsTrue(g.OpenNight(), g.WhyClosed());
+            shift.Sim.Plan.bar = true;
+            while (shift.Sim.Plan.tables.Any(t => t.hands == 0) || shift.Sim.Inside.Count == 0) g.Tick(.1f);
+            var who = shift.Sim.Inside[0]; who.wallet = 2000; float cash = g.Get(Stat.Cash);
+            Assert.IsTrue(shift.Sim.BuyRound(who, 1000)); Assert.IsFalse(shift.Sim.BuyRound(who, 1000), "gecede bir kez");
+            Assert.AreEqual(100, shift.Sim.Toke); float drinks = g.Get(Stat.Cash) - cash; Assert.Greater(drinks, 0); Assert.AreEqual(2000 - 100 - drinks, who.wallet, "bahşiş kasaya girmez");
+            g.SkipNight();
+            CollectionAssert.Contains(g.Report.good, "Toke split: $50 each");
+            Assert.AreEqual((4, 3), (staff.Data.workers.First(w => w.table != 0 && w.Role == Role.Dealer).loyalty, idle.loyalty));
+        }
+    }
+
     static class StaffTestExtensions
     {
         /// Muhasebeci kasa odası ister; test için odayı açıp işe alır.
