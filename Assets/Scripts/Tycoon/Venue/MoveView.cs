@@ -68,7 +68,7 @@ namespace Casino.Tycoon
 
             // yeni mekân boştur, bedeli de kasanın hepsi olabilir: ilk masaya para kalmadığını önceden söyle
             string note = $"The {to.name.ToLowerInvariant()} starts empty. What stands in the hall and your rooms stay behind.";
-            if (ItemStats.CheapestTable(to.tier) is var price && left < price)
+            if (ItemStats.CheapestTable(to.tier) is var price && left < price && !g.Venue.hall.box.Exists(d => HouseEdge.Of(d.type) != null)) // kutuda oyun varsa masa hazırdır
                 note += $" The cheapest table costs {Lang.Money(price)}, so you will need a loan.";
             if (MoveNumbers.BribeShort(g, to)) note += " " + MoveNumbers.BribeLine(g, to);
             p.Add(Hud.Text(note, "move-note"));
