@@ -5,55 +5,79 @@ using UnityEngine.Rendering;
 
 namespace Casino.Tycoon
 {
-    /// Gece yağmuru (#822): çizgiler (tek mesh, salonun dışında), ıslak yol yansımaları ve kısık döngülü ses.
-    /// Yalnız görüntüdür: müşteri sayısına, paraya, kayda ve oyun zarlarına karışmaz.
+    /// Dışarıda ne yağıyor.
+    public enum Sky { Clear, Rain, Snow }
+    /// Yılın dört mevsimi, oyunun başladığı sırayla.
+    public enum Season { Autumn, Winter, Spring, Summer }
+
+    /// Yağmur (#822) ve kar (#918): damlalar ve taneler (tek mesh, salonun dışında), ıslak yol, su birikintileri, karlı zemin ve kısık döngülü ses.
+    /// O gecenin havası gündüzden bellidir. Yalnız görüntü ve sestir: müşteri sayısına, paraya, kayda ve oyun zarlarına karışmaz.
     public class Rain : MonoBehaviour
     {
-        public const int MaxStreaks = 260, LessStreaks = MaxStreaks / 4;
-        /// En yüksek yağmur sesi. Çok kısık kalır.
-        public const float MaxVolume = .10f;
+        public const int MaxStreaks = 260, LessStreaks = MaxStreaks / 4, MaxFlakes = 620, LessFlakes = MaxFlakes / 4;
+        /// En yüksek yağmur ve karlı rüzgâr sesi. Çok kısık kalır.
+        public const float MaxVolume = .10f, SnowVolume = .045f;
+        /// Gündüz yağış incedir, sesi de kısıktır: dükkâna bakan oyuncunun önünü kapatmaz.
+        public const float ByDay = .45f;
+        /// Kar tanesinin yarı eni ve yana salınışı, metre.
+        const float FlakeHalf = .06f, Sway = .2f;
         const float FadeTime = .5f, TopY = 10.5f, BotY = -.4f, SpanY = TopY - BotY, HalfWidth = .024f, Margin = .45f;
         const float SlantX = -.18f, SlantZ = .12f, MinLen = .75f, MaxLen = 1.25f;
         static readonly Vector3 FallDir = new Vector3(SlantX, -1f, SlantZ).normalized;
         static readonly int Base = Shader.PropertyToID("_BaseColor");
 
-        /// F1 menüsü ve testler yağmuru zorlayabilir; null ise gece numarası karar verir.
-        public static bool? Force;
+        /// F1 menüsü ve testler havayı zorlayabilir; null ise gece numarası karar verir.
+        public static Sky? Force;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() { Force = null; System.Array.Clear(umbrellas, 0, umbrellas.Length); }
+        static void ResetStatics() { Force = null; System.Array.Clear(umbrellas, 0, umbrellas.Length); System.Array.Clear(beanies, 0, beanies.Length); System.Array.Clear(scarves, 0, scarves.Length); }
 
-        /// Saf fonksiyon: gecelerin yaklaşık %30'u yağmurlu, ilk 3 gece kuru. UnityEngine.Random ve G.Dice kullanmaz.
+        /// Saf fonksiyon: gecelerin yaklaşık %30'unda yağış var, ilk 3 gece kuru. UnityEngine.Random ve G.Dice kullanmaz.
         public static bool Falls(int night)
         {
             if (night <= 3) return false;
             return unchecked((uint)night * 2654435769u + 2654435769u) < 1288490189u;
         }
-        /// Bu gece yağmur yağacak mı?
-        public static bool Tonight => Force ?? (Game.I is { } g && Falls(g.Night));
-        /// Şu an yağmur yağıyor mu? Yalnız gece görünür.
-        public static bool Active => Game.I is { Phase: Phase.Night } && Tonight;
+        /// Oyun sonbaharda başlar, her mevsim Tuning.SeasonNights gece sürer.
+        public static Season SeasonOf(int night) => (Season)((Mathf.Max(night, 1) - 1) / Tuning.SeasonNights % 4);
+        /// Gecenin havası: kışın yağan yağış kardır.
+        public static Sky SkyOf(int night, bool winter) => !Falls(night) ? Sky.Clear : winter ? Sky.Snow : Sky.Rain;
+        static bool WinterOf(Game g) => SeasonOf(g.Night) == Season.Winter && g.Core.difficulty != Level.HotSummer; // "Hot summer" zorluğunda hep yaz
+        /// Bu gecenin havası; gündüzden bellidir.
+        public static Sky Tonight => Force ?? (Game.I is { } g ? SkyOf(g.Night, WinterOf(g)) : Sky.Clear);
+        /// Sokağın şu anki havası: gündüz başlar, geceyi ve raporu geçer, ertesi sabah yenisi gelir.
+        public static Sky Now => Game.I is { Phase: not Phase.Over } ? Tonight : Sky.Clear;
+        /// Şu an yağmur ya da kar yağıyor mu?
+        public static bool Active => Now == Sky.Rain;
+        public static bool Snowing => Now == Sky.Snow;
+        /// Kış: dışarıdakiler bere ve atkı takar, kar yağmasa da.
+        public static bool Winter => Force == Sky.Snow || Game.I is { } g && WinterOf(g);
 
         struct Drop { public float x, z, phase, speed, len; }
 
-        readonly Drop[] drops = new Drop[MaxStreaks];
-        readonly Vector3[] verts = new Vector3[MaxStreaks * 4];
-        readonly int[] fullTris = new int[MaxStreaks * 6];
-        readonly int[] lessTris = new int[LessStreaks * 6];
+        readonly Drop[] drops = new Drop[MaxFlakes];
+        readonly Vector3[] verts = new Vector3[MaxFlakes * 4];
+        readonly int[] tris = new int[MaxFlakes * 6];
         readonly Vector2[] corners = new Vector2[8], sorted = new Vector2[8], hull = new Vector2[16];
         int hullCount;
         Vector3 hullForward, boxMin, boxMax, hiddenAt;
 
-        GameObject streakGo, wetGo;
-        Mesh streakMesh, wetMesh;
-        Material rainMat, wetMat;
+        GameObject streakGo, wetGo, puddleGo, roadGo;
+        Mesh streakMesh, wetMesh, puddleMesh;
+        Material rainMat, wetMat, puddleMat, roadMat;
         AudioSource src;
-        AudioClip clip;
-        float fade, clock;
-        bool wasLess;
+        AudioClip clip, wind;
+        float fade, clock, wet, white, night;
+        int drawn;
+        /// Havada görünen yağış; yenisi eskisi dinince başlar.
+        Sky shown;
 
-        /// Şu anki görünürlük (0-1) ve etkin çizgi sayısı.
+        /// Şu anki görünürlük (0-1) ve etkin damla ya da tane sayısı.
         public float Amount => fade;
-        public int StreakCount => Settings.LessRain ? LessStreaks : MaxStreaks;
+        public int StreakCount => shown == Sky.Snow ? Settings.LessRain ? LessFlakes : MaxFlakes : Settings.LessRain ? LessStreaks : MaxStreaks;
+        /// Sokak ne kadar ıslak, ne kadar beyaz (0-1). Zemini Surroundings boyar.
+        public float Wet => wet;
+        public float White => white;
+        public Sky Shown => shown;
         public Mesh StreakMesh => streakMesh;
         public float AudioVolume => src ? src.volume : 0;
 
@@ -73,14 +97,17 @@ namespace Casino.Tycoon
             BuildDrops(site);
             BuildStreaks(site);
             BuildWetRoad(site);
+            BuildPuddles(site);
+            if (site.road == null) BuildRoadCover(site);
             BuildAudio();
         }
 
         void OnDestroy()
         {
             if (src) { src.Stop(); src.clip = null; }
-            Kill(streakMesh); Kill(wetMesh); Kill(rainMat); Kill(wetMat); Kill(soft); Kill(clip);
-            streakMesh = wetMesh = null; rainMat = wetMat = null; clip = null;
+            foreach (var o in new UnityEngine.Object[] { streakMesh, wetMesh, puddleMesh, rainMat, wetMat, puddleMat, roadMat, soft, blob, clip, wind }) Kill(o);
+            streakMesh = wetMesh = puddleMesh = null; rainMat = wetMat = puddleMat = roadMat = null; clip = wind = null;
+            if (Mood.I) Mood.I.cloud = 0;
         }
         static void Kill(UnityEngine.Object o) { if (!o) return; if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
 
@@ -108,7 +135,7 @@ namespace Casino.Tycoon
                 return Clip(px, dx, inL, inR) && Clip(pz, dz, inF, inB);
             }
 
-            for (int i = 0; i < MaxStreaks; i++)
+            for (int i = 0; i < MaxFlakes; i++)
             {
                 float px = x0, pz = z0;
                 for (int tries = 0; tries < 40; tries++)
@@ -129,20 +156,20 @@ namespace Casino.Tycoon
 
         void BuildStreaks(Site site)
         {
-            for (int i = 0; i < MaxStreaks; i++)
+            var uvs = new Vector2[verts.Length];
+            for (int i = 0; i < MaxFlakes; i++)
             {
                 int v = i * 4, t = i * 6;
-                fullTris[t] = v; fullTris[t + 1] = v + 1; fullTris[t + 2] = v + 2;
-                fullTris[t + 3] = v; fullTris[t + 4] = v + 2; fullTris[t + 5] = v + 3;
-                if (i < LessStreaks) Array.Copy(fullTris, t, lessTris, t, 6);
+                (uvs[v], uvs[v + 1], uvs[v + 2], uvs[v + 3]) = (new(0, 1), new(1, 1), new(1, 0), new(0, 0));
+                (tris[t], tris[t + 1], tris[t + 2], tris[t + 3], tris[t + 4], tris[t + 5]) = (v, v + 1, v + 2, v, v + 2, v + 3);
             }
-            WriteVerts(MaxStreaks);
+            drawn = StreakCount;
+            WriteVerts(drawn);
             streakMesh = new Mesh { name = "RainStreaks" };
             streakMesh.MarkDynamic();
             streakMesh.SetVertices(verts, 0, verts.Length);
-            wasLess = Settings.LessRain;
-            var tris = wasLess ? lessTris : fullTris;
-            streakMesh.SetTriangles(tris, 0, tris.Length, 0, false);
+            streakMesh.SetUVs(0, uvs);
+            streakMesh.SetTriangles(tris, 0, drawn * 6, 0, false);
             streakMesh.bounds = new Bounds(new Vector3((site.left + site.right) * .5f, 5f, (site.front + site.back) * .5f), new Vector3(site.right - site.left + 44f, 16f, site.back - site.front + 44f));
 
             rainMat = Instantiate(Mats.Overlay);
@@ -221,6 +248,7 @@ namespace Casino.Tycoon
             var side = Vector3.Cross(FallDir, fwd);
             if (side.sqrMagnitude < 1e-6f) side = Vector3.right;
             side = side.normalized * HalfWidth;
+            bool snow = shown == Sky.Snow;
 
             for (int i = 0; i < count; i++)
             {
@@ -228,6 +256,14 @@ namespace Casino.Tycoon
                 float drop = d.phase * SpanY;
                 var top = new Vector3(d.x + SlantX * drop, TopY - drop, d.z + SlantZ * drop);
                 var bot = top + FallDir * d.len;
+                if (snow)
+                {
+                    // tane kameraya bakan küçük bir karedir, düşerken yana salınır
+                    float turn = clock * 1.4f + d.len * 40;
+                    var at = top + new Vector3(Mathf.Sin(turn) * Sway, 0, Mathf.Cos(turn * .8f) * Sway);
+                    float half = FlakeHalf * d.len;
+                    (top, bot, side) = (at + up * half, at - up * half, right * half);
+                }
                 int v = i * 4;
                 var ta = new Vector2(Vector3.Dot(top, right), Vector3.Dot(top, up));
                 var tb = new Vector2(Vector3.Dot(bot, right), Vector3.Dot(bot, up));
@@ -237,7 +273,7 @@ namespace Casino.Tycoon
                 verts[v + 2] = bot + side;
                 verts[v + 3] = bot - side;
             }
-            for (int i = count; i < MaxStreaks; i++)
+            for (int i = count; i < MaxFlakes; i++)
             {
                 int v = i * 4;
                 verts[v] = verts[v + 1] = verts[v + 2] = verts[v + 3] = hiddenAt;
@@ -335,12 +371,89 @@ namespace Casino.Tycoon
             wetMesh.RecalculateBounds();
         }
 
+        // ---------- su birikintileri ----------
+        Texture2D blob;
+        /// Yolun ve kaldırımın kenarında, göğü yansıtan düz birikintiler. Kapının tam önünde yoktur.
+        void BuildPuddles(Site site)
+        {
+            var rnd = new System.Random(918);
+            float R(float a, float b) => Mathf.Lerp(a, b, (float)rnd.NextDouble());
+            var at = new List<Vector3>(); var uv = new List<Vector2>(); var tri = new List<int>();
+            void Puddle(float x, float y, float z, float wide, float len)
+            {
+                const int n = 14;
+                int mid = at.Count;
+                at.Add(new Vector3(x, y, z)); uv.Add(Vector2.one * .5f);
+                float p = R(0, 6), q = R(0, 6);
+                for (int i = 0; i < n; i++)
+                {
+                    float a = i * 2 * Mathf.PI / n, r = 1 + .16f * Mathf.Sin(a * 2 + p) + .1f * Mathf.Sin(a * 3 + q);
+                    at.Add(new Vector3(x + Mathf.Cos(a) * wide * r, y, z + Mathf.Sin(a) * len * r));
+                    uv.Add(new Vector2(.5f + Mathf.Cos(a) * .5f, .5f + Mathf.Sin(a) * .5f));
+                    tri.Add(mid); tri.Add(mid + 1 + (i + 1) % n); tri.Add(mid + 1 + i);
+                }
+            }
+            float road = site.road != null ? site.road.x : HarborRoad(site), half = site.road != null ? site.road.wide / 2 : 1.5f;
+            float z0 = Mathf.Max(site.front, site.road != null ? site.road.z0 + 5 : site.front - 1), z1 = site.back + 6;
+            for (float z = z0 + R(.5f, 2); z < z1; z += R(2.6f, 4.4f))
+            {
+                float side = rnd.NextDouble() < .5 ? -1 : 1;
+                Puddle(road + side * (half - R(.45f, .8f)), -.15f, z, R(.2f, .36f), R(.5f, 1.05f));
+                if (rnd.NextDouble() < .45) Puddle(road + side * R(-.3f, .3f), -.149f, z + R(1, 1.8f), R(.16f, .26f), R(.3f, .6f));
+            }
+            for (float z = z0 + R(1, 3); z < z1; z += R(3.2f, 5.5f))
+                if (Mathf.Abs(z) > 1.8f) Puddle(site.left - R(.75f, 1.1f), -.043f, z, R(.16f, .26f), R(.35f, .7f));
+
+            puddleMesh = new Mesh { name = "Puddles" };
+            puddleMesh.SetVertices(at); puddleMesh.SetUVs(0, uv); puddleMesh.SetTriangles(tri, 0);
+
+            blob = new Texture2D(64, 64, TextureFormat.RGBA32, false) { name = "Puddle", wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < 64; y++)
+                for (int x = 0; x < 64; x++)
+                {
+                    float far = new Vector2(x - 31.5f, y - 31.5f).magnitude / 31.5f;
+                    float a = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.84f, .99f, far)), sky = Mathf.SmoothStep(.72f, 1, Mathf.Clamp01((x + y) / 126f)); // bir yanı göğü daha çok yansıtır
+                    blob.SetPixel(x, y, new Color(sky, sky, sky, a));
+                }
+            blob.Apply(false, true);
+            puddleMat = Instantiate(Mats.Overlay);
+            puddleMat.SetTexture("_BaseMap", blob);
+            puddleGo = Flat("Puddles", puddleMesh, puddleMat);
+        }
+        /// Limanın yolunu Street çizer (Street.RoadX ile aynı yer).
+        static float HarborRoad(Site site) => site.harborRoad;
+
+        /// Street'in yolu çevrenin zemin malzemesini kullanmaz: ıslaklığını ve karını üstündeki ince örtü verir.
+        void BuildRoadCover(Site site)
+        {
+            float x = HarborRoad(site), z0 = World.I && World.I.data != null ? Street.RoadMinZ : site.front, z1 = World.I && World.I.data != null ? Street.RoadMaxZ : site.back;
+            var k = new MeshKit();
+            k.Box(new Vector3(x, -.1555f, (z0 + z1) / 2), new Vector3(3, .001f, z1 - z0), Pal.White);
+            roadMat = Instantiate(Mats.Overlay);
+            roadGo = Flat("RoadCover", k.ToMesh("RoadCover", out _), roadMat);
+        }
+
+        GameObject Flat(string name, Mesh mesh, Material mat)
+        {
+            var g = new GameObject(name);
+            g.transform.SetParent(transform, false);
+            g.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = g.AddComponent<MeshRenderer>();
+            (mr.sharedMaterial, mr.shadowCastingMode, mr.receiveShadows) = (mat, ShadowCastingMode.Off, false);
+            (mr.lightProbeUsage, mr.reflectionProbeUsage) = (LightProbeUsage.Off, ReflectionProbeUsage.Off);
+            g.SetActive(false);
+            return g;
+        }
+
         // ---------- ses ----------
         void BuildAudio()
         {
             var d = Wave();
             clip = AudioClip.Create("rain loop", d.Length, 1, Synth.Hz, false);
             clip.SetData(d, 0);
+            var w = WindWave();
+            wind = AudioClip.Create("snow wind loop", w.Length, 1, Synth.Hz, false);
+            wind.SetData(w, 0);
             src = gameObject.AddComponent<AudioSource>();
             (src.clip, src.loop, src.spatialBlend, src.volume, src.playOnAwake) = (clip, true, 0, 0, false);
         }
@@ -353,26 +466,47 @@ namespace Casino.Tycoon
             var white = new float[n];
             for (int i = 0; i < n; i++) white[i] = (float)dice.NextDouble() * 2 - 1;
 
-            float[] Low(float hz, float[] s)
-            {
-                float a = 1 - Mathf.Exp(-2 * Mathf.PI * hz / Synth.Hz), y = 0;
-                for (int i = 0; i < n; i++) y += a * (s[i] - y);
-                var o = new float[n];
-                for (int i = 0; i < n; i++) { y += a * (s[i] - y); o[i] = y; }
-                return o;
-            }
             var low = Low(260, white);
             var mid = Low(1400, white);
             var high = Low(3800, white);
 
             var d = new float[n];
-            double mean = 0;
+            for (int i = 0; i < n; i++) d[i] = low[i] * .28f + (mid[i] - low[i]) * .85f + (high[i] - mid[i]) * .32f;
+            return Even(d);
+        }
+
+        /// Karlı gecenin sekiz saniyelik rüzgârı: alçak, boğuk, ağır ağır kabarıp iner. Dikişsiz döner.
+        public static float[] WindWave()
+        {
+            int n = Synth.Hz * 8;
+            var dice = new System.Random(919);
+            var white = new float[n];
+            for (int i = 0; i < n; i++) white[i] = (float)dice.NextDouble() * 2 - 1;
+            var low = Low(150, white);
+            var mid = Low(420, Low(420, white));
+            var d = new float[n];
             for (int i = 0; i < n; i++)
             {
-                float v = low[i] * .28f + (mid[i] - low[i]) * .85f + (high[i] - mid[i]) * .32f;
-                d[i] = v;
-                mean += v;
+                float t = i / (float)n * 2 * Mathf.PI;
+                d[i] = (mid[i] - low[i] * .6f) * (.62f + .25f * Mathf.Sin(t) + .13f * Mathf.Sin(t * 3 + 1));
             }
+            return Even(d);
+        }
+
+        /// Döngüsel alçak geçiren süzgeç: ilk tur ısıtır, baş ile son tıklamadan birleşir.
+        static float[] Low(float hz, float[] s)
+        {
+            float a = 1 - Mathf.Exp(-2 * Mathf.PI * hz / Synth.Hz), y = 0;
+            for (int i = 0; i < s.Length; i++) y += a * (s[i] - y);
+            var o = new float[s.Length];
+            for (int i = 0; i < s.Length; i++) { y += a * (s[i] - y); o[i] = y; }
+            return o;
+        }
+        static float[] Even(float[] d)
+        {
+            int n = d.Length;
+            double mean = 0;
+            for (int i = 0; i < n; i++) mean += d[i];
             mean /= n;
             float peak = 1e-6f;
             for (int i = 0; i < n; i++) { d[i] -= (float)mean; peak = Mathf.Max(peak, Mathf.Abs(d[i])); }
@@ -390,52 +524,126 @@ namespace Casino.Tycoon
         void Step(float simDt, float fadeDt)
         {
             bool less = Settings.LessRain;
-            if (less != wasLess)
+            var phase = Game.I?.Phase ?? Phase.Map;
+            var sky = Now;
+            // yağış değişecekse önce eskisi diner
+            if (sky != shown && fade <= 0)
             {
-                wasLess = less;
-                var tris = less ? lessTris : fullTris;
-                streakMesh.SetTriangles(tris, 0, tris.Length, 0, false);
+                shown = sky;
+                rainMat.SetTexture("_BaseMap", shown == Sky.Snow ? soft : null);
+            }
+            if (drawn != StreakCount)
+            {
+                drawn = StreakCount;
+                streakMesh.SetTriangles(tris, 0, drawn * 6, 0, false);
             }
 
-            float target = Active ? 1f : 0f;
+            float target = sky != shown || shown == Sky.Clear || phase is Phase.Map or Phase.Report ? 0 : phase == Phase.Day ? ByDay : 1;
             fade = Mathf.MoveTowards(fade, target, fadeDt / FadeTime);
+            wet = Mathf.MoveTowards(wet, sky == Sky.Rain ? 1 : 0, fadeDt / GroundTime);
+            white = Mathf.MoveTowards(white, sky == Sky.Snow ? 1 : 0, fadeDt / GroundTime);
+            night = Mathf.MoveTowards(night, phase == Phase.Day ? 0 : 1, fadeDt * .9f);
+            if (Mood.I) (Mood.I.cloud, Mood.I.cloudSnow) = (Mathf.Max(wet, white), white > wet);
             bool visible = fade > .005f;
 
             if (streakGo.activeSelf != visible) streakGo.SetActive(visible);
-            if (wetGo.activeSelf != visible) wetGo.SetActive(visible);
+            ShowGround();
 
             if (visible)
             {
                 if (simDt > 0)
                 {
                     clock += simDt;
-                    int count = less ? LessStreaks : MaxStreaks;
-                    for (int i = 0; i < count; i++)
+                    float pace = shown == Sky.Snow ? SnowPace : 1;
+                    for (int i = 0; i < drawn; i++)
                     {
-                        float p = drops[i].phase + drops[i].speed * simDt;
+                        float p = drops[i].phase + drops[i].speed * pace * simDt;
                         drops[i].phase = p - Mathf.Floor(p);
                     }
-                    WriteVerts(count);
+                    WriteVerts(drawn);
                     streakMesh.SetVertices(verts, 0, verts.Length);
                 }
-                rainMat.SetColor(Base, new Color(.76f, .86f, .98f, .5f * fade));
+                rainMat.SetColor(Base, shown == Sky.Snow ? new Color(1, 1, 1, Mathf.Min(1, 1.5f * fade)) : new Color(.76f, .86f, .98f, .5f * fade));
+            }
+
+            if (src)
+            {
+                bool snow = shown == Sky.Snow;
+                bool quiet = !visible || less || Sfx.Muted || PauseMenu.On || simDt == 0;
+                float vol = quiet ? 0 : fade * (snow ? SnowVolume : MaxVolume) * Sfx.Level(SoundPart.Crowd);
+                if (phase == Phase.Closing) vol *= ClosingLights.Sound(ClosingSound.Music); // kapanışın suskunluğunda yağmur da susar (#917)
+                src.volume = vol;
+                if (src.clip != (snow ? wind : clip)) { src.Stop(); src.clip = snow ? wind : clip; }
+                if (vol > 0 && !src.isPlaying) src.Play();
+                else if (vol <= 0 && src.isPlaying) src.Stop();
+            }
+        }
+
+        /// Zeminin ıslanma ve kuruma süresi, saniye; kar yağmurdan bu kadar yavaş düşer.
+        const float GroundTime = 1.2f, SnowPace = .11f;
+
+        /// Yerdeki izler: gece lambaların yansıması, gündüz ve gece göğü yansıtan birikintiler, limanın yolundaki örtü.
+        void ShowGround()
+        {
+            float shine = wet * night;
+            if (wetGo.activeSelf != shine > .005f) wetGo.SetActive(shine > .005f);
+            if (shine > .005f)
+            {
                 if (IsoCamera.I)
                 {
                     var f = IsoCamera.I.transform.forward; var flat = new Vector2(f.x, f.z).normalized;
                     if (Vector2.Dot(flat, wetToward) < .999f) TurnShines(flat);
                 }
                 float shimmer = .36f + .1f * Mathf.Sin(clock * 2.7f) + .06f * Mathf.Sin(clock * 6.1f);
-                wetMat.SetColor(Base, new Color(1.4f, .86f, .36f, shimmer * fade));
+                wetMat.SetColor(Base, new Color(1.4f, .86f, .36f, shimmer * shine));
             }
-
-            if (src)
+            if (puddleGo.activeSelf != wet > .005f) puddleGo.SetActive(wet > .005f);
+            if (wet > .005f)
             {
-                bool quiet = !visible || less || Sfx.Muted || PauseMenu.On || simDt == 0;
-                float vol = quiet ? 0 : fade * MaxVolume * Sfx.Level(SoundPart.Crowd);
-                src.volume = vol;
-                if (vol > 0 && !src.isPlaying) src.Play();
-                else if (vol <= 0 && src.isPlaying) src.Stop();
+                var c = Color.Lerp(new Color(.74f, .85f, .92f), new Color(.3f, .36f, .5f), night);
+                c.a = Mathf.Lerp(.62f, .42f, night) * wet;
+                puddleMat.SetColor(Base, c);
             }
+            if (!roadGo) return;
+            bool cover = wet > .005f || white > .005f;
+            if (roadGo.activeSelf != cover) roadGo.SetActive(cover);
+            if (cover) roadMat.SetColor(Base, white > wet ? WithAlpha(SnowTint(night), .62f * white) : new Color(.05f, .08f, .12f, .3f * wet));
+        }
+        static Color WithAlpha(Color c, float a) { c.a = a; return c; }
+        /// Karın rengi: gündüz neredeyse beyaz, gece sokağın mavisinde.
+        public static Color SnowTint(float night) => Color.Lerp(new Color(.86f, .91f, .95f), new Color(.38f, .43f, .56f), night);
+
+        // ---------- kışlık giyim ----------
+        static readonly (Mesh mesh, int[] subs)[] beanies = new (Mesh, int[])[4], scarves = new (Mesh, int[])[4];
+        static readonly Pal[] knits = { Pal.Red, Pal.Teal, Pal.Cream, Pal.Navy };
+        /// Dışarıdaki kişinin beresi ve atkısı; şapkası olan yalnız atkı takar. dress: soluk sokak malzemesi (yoksa kendi rengi).
+        public static void DressWarm(PersonBody body, int color, Action<Renderer> dress, List<GameObject> worn)
+        {
+            if (!body || !body.torso) return;
+            color = (color % knits.Length + knits.Length) % knits.Length;
+            var (at, size) = body.HatFit;
+            if (body.look.hat == Hat.None)
+            {
+                if (!beanies[color].mesh)
+                {
+                    var k = new MeshKit();
+                    PersonMesh.WinterHat(k, knits[color], knits[(color + 2) % knits.Length]);
+                    beanies[color].mesh = k.ToMesh("Beanie", out beanies[color].subs);
+                }
+                var hat = Mats.Spawn("Beanie", beanies[color].mesh, beanies[color].subs, body.head, at, false);
+                hat.transform.localScale = size;
+                worn.Add(hat);
+            }
+            if (!scarves[color].mesh)
+            {
+                var k = new MeshKit();
+                PersonMesh.Scarf(k, knits[color]);
+                scarves[color].mesh = k.ToMesh("Scarf", out scarves[color].subs);
+            }
+            var scarf = Mats.Spawn("Scarf", scarves[color].mesh, scarves[color].subs, body.torso, body.head.localPosition + Vector3.up * (size.x * .04f), false);
+            scarf.transform.localScale = Vector3.one * (size.x * .82f);
+            worn.Add(scarf);
+            if (dress != null) foreach (var g in worn) dress(g.GetComponent<Renderer>());
         }
 
         // ---------- paylaşılan şemsiye ----------
@@ -458,6 +666,26 @@ namespace Casino.Tycoon
             g.transform.localRotation = Quaternion.Euler(-8, 0, -5);
             if (mat) g.GetComponent<MeshRenderer>().sharedMaterial = mat;
             return g;
+        }
+    }
+
+    /// Kaldırımdan gelen müşterinin beresi ve atkısı: kapıdan girince çıkarır (#918).
+    public class GuestWarm : MonoBehaviour
+    {
+        readonly List<GameObject> worn = new();
+        Agent agent;
+        float doorX;
+
+        public void Init(Agent a, float doorX)
+        {
+            (agent, this.doorX) = (a, doorX);
+            Rain.DressWarm(a.body, a.GetHashCode(), null, worn);
+        }
+        void Update()
+        {
+            if (agent && Rain.Winter && agent.Pos.x < doorX) return;
+            foreach (var g in worn) if (g) Destroy(g);
+            Destroy(this);
         }
     }
 

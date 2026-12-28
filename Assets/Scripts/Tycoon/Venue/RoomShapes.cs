@@ -70,7 +70,7 @@ namespace Casino
         /// Kapının ya da vitrinin üstünde, iki yüzü de okunan tabela. y: durduğu yer.
         static void RoomSign(MeshKit k, float y, RoomKind kind)
         {
-            Action<MeshKit> draw = kind switch { RoomKind.Bar => BarSign, RoomKind.Toilet => ToiletSign, RoomKind.Front => CoffeeSign, RoomKind.SlotHall => SlotSign, RoomKind.Vip => VipSign, RoomKind.Vault => VaultSign, RoomKind.Stage => StageSign, RoomKind.Office => OfficeSign, _ => null }; // gizli girişin tabelası olmaz
+            Action<MeshKit> draw = kind switch { RoomKind.Bar => BarSign, RoomKind.Toilet => ToiletSign, RoomKind.Front => CoffeeSign, RoomKind.SlotHall => SlotSign, RoomKind.Vip => VipSign, RoomKind.Vault => VaultSign, RoomKind.Stage => StageSign, RoomKind.Office => OfficeSign, RoomKind.Security => SecuritySign, _ => null }; // gizli girişin tabelası olmaz
             if (draw == null) return;
             for (int e = -1; e <= 1; e += 2) k.Rod(V(e * .2f, y, 0), V(e * .2f, y + .12f, 0), .016f, Pal.Iron, 6);
             for (int e = 0; e < 2; e++)
@@ -193,6 +193,17 @@ namespace Casino
             k.Rod(V(-.08f, 0, -.055f), V(.2f, 0, -.055f), .02f, Pal.Gold, 8);
             Facing(k, -.15f, 0, -.045f); k.Cylinder(Vector3.zero, .085f, .016f, Pal.Gold, 18, .003f); k.Cylinder(V(0, .016f, 0), .038f, .004f, Pal.GreenDark, 14, .001f); k.Pop();
             for (int i = 0; i < 2; i++) k.Box(V(.11f + i * .07f, -.045f, -.055f), V(.03f, .07f, .02f), Pal.Gold, .003f);
+        }
+
+        /// Duvar kamerası: gövde, mercek ve kırmızı ışığı.
+        static void SecuritySign(MeshKit k)
+        {
+            Board(k, .62f, .4f, Pal.Navy, Pal.Steel);
+            k.Box(V(.05f, .03f, -.06f), V(.26f, .13f, .03f), Pal.White, .02f);
+            Facing(k, -.12f, .03f, -.05f); k.Cylinder(Vector3.zero, .07f, .03f, Pal.Charcoal, 18, .004f); k.Cylinder(V(0, .03f, 0), .042f, .006f, Pal.MirrorBlue, 16, .002f); k.Pop();
+            k.Box(V(.1f, -.08f, -.055f), V(.03f, .12f, .02f), Pal.Steel, .004f);
+            k.Box(V(.1f, -.14f, -.055f), V(.16f, .025f, .02f), Pal.Steel, .004f);
+            Facing(k, .15f, .06f, -.075f); k.Cylinder(Vector3.zero, .014f, .006f, Pal.Red, 10, .001f); k.Pop();
         }
 
         /// Kadın ve erkek figürü.

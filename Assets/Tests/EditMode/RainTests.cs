@@ -134,7 +134,7 @@ namespace Casino.Tests
         [Test] public void No_raindrop_enters_the_room_rectangle()
         {
             OpenNight();
-            Rain.Force = true;
+            Rain.Force = Sky.Rain;
             foreach (var v in VenueDefs.All)
             {
                 var r = v.hall().room;
@@ -162,7 +162,7 @@ namespace Casino.Tests
         [Test] public void Streaks_never_cover_the_building_in_three_venues()
         {
             OpenNight();
-            Rain.Force = true;
+            Rain.Force = Sky.Rain;
             var fwd = new Vector3(.6f, -.53f, .6f).normalized;
             var right = Vector3.Cross(Vector3.up, fwd).normalized;
             var up = Vector3.Cross(fwd, right);
@@ -186,7 +186,7 @@ namespace Casino.Tests
         [Test] public void Streaks_stay_off_the_building_for_every_camera_quarter()
         {
             OpenNight();
-            Rain.Force = true;
+            Rain.Force = Sky.Rain;
             var camGo = new GameObject("RainTestCamera");
             made.Add(camGo);
             IsoCamera.I = camGo.AddComponent<IsoCamera>();
@@ -212,7 +212,7 @@ namespace Casino.Tests
         [Test] public void Less_rain_gives_fewer_streaks_and_mutes_audio()
         {
             OpenNight();
-            Rain.Force = true;
+            Rain.Force = Sky.Rain;
             var r = VenueDefs.Of(1).hall().room;
             var site = new Site(r);
             SurroundingShapes.Build(District.Harbor, site);

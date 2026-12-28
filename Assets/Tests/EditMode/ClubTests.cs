@@ -393,7 +393,7 @@ namespace Casino.Tests
             BackRoom();
             Ready();
             Map.Buy(Two);
-            Assert.AreEqual(6, Rooms.Limit);
+            Assert.AreEqual(7, Rooms.Limit, "altı oda ve güvenlik odası (#993)");
             Assert.AreEqual(14, NightNumbers.Demand(2, 50, 0, 1, 100), "itibar 50, cazibe yok: taban");
         }
 

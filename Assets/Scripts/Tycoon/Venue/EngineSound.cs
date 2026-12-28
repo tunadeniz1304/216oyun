@@ -145,7 +145,7 @@ namespace Casino.Tycoon
 
         void Update()
         {
-            float want = PauseMenu.On || Sim.Dt == 0 ? 0 : Near(transform.position - origin) * share * (boat ? Mathf.Clamp01(Speed) : 1);
+            float want = PauseMenu.On || Sim.Dt == 0 ? 0 : Near(transform.position - origin) * share * (boat ? Mathf.Clamp01(Speed) : Rain.Snowing ? .55f : 1); // kar sokağın sesini yutar
             loud = Mathf.MoveTowards(loud, want, Time.unscaledDeltaTime * 1.6f);
             src.volume = Sfx.Muted ? 0 : loud * Most * Sfx.Level(SoundPart.Crowd);
             src.pitch = Mathf.Lerp(src.pitch, .8f + Mathf.Clamp(Speed, 0, 6) * .09f, 1 - Mathf.Exp(-3 * Time.unscaledDeltaTime));

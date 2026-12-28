@@ -27,7 +27,7 @@ namespace Casino.Tests
         ItemData Put(string type, float x, float z) { var d = Catalog.Get(type).NewData(); (d.id, d.x, d.z) = (Hall.nextId++, x, z); Hall.items.Add(d); return d; }
         RoomZone Zone(RoomKind k) => Hall.rooms.Find(z => z.room == k.ToString());
         /// Tablo ölçüsüyle salonu dolduran odalar. Müdür odası tablonun dışındadır (#845, BossOfficeTests).
-        static RoomKind[] Kinds(int tier) => RoomDefs.Lots(tier).Select(l => l.room).Where(k => k != RoomKind.Office).ToArray();
+        static RoomKind[] Kinds(int tier) => RoomDefs.Lots(tier).Select(l => l.room).Where(k => !RoomDefs.Extra(k)).ToArray();
         string Order => string.Join(" ", RoomOrder.Sorted(Hall).Select(z => z.room));
 
         /// Odalar salonun eninde, birbirine değmeden ve hepsine girişten yürünür.
@@ -60,8 +60,8 @@ namespace Casino.Tests
 
         [TestCase(2)] [TestCase(3)] public void Every_room_fits_small_but_not_every_room_fits_large(int tier)
         {
-            float w = VenueDefs.Of(tier).hall().room.w; var lots = RoomDefs.Lots(tier).Where(l => l.room != RoomKind.Office).ToArray();
-            Assert.LessOrEqual(RoomDefs.Lots(tier).Sum(l => l.small + HallPlan.Wall) - HallPlan.Wall, w + .01f, "küçük boylarla müdür odası da sığar");
+            float w = VenueDefs.Of(tier).hall().room.w; var lots = RoomDefs.Lots(tier).Where(l => !RoomDefs.Extra(l.room)).ToArray();
+            Assert.LessOrEqual(RoomDefs.Lots(tier).Where(l => l.room != RoomKind.Security).Sum(l => l.small + HallPlan.Wall) - HallPlan.Wall, w + .01f, "küçük boylarla müdür odası da sığar");
             float Sum(System.Func<RoomLot, float> size) => lots.Sum(size) + (lots.Length - 1) * HallPlan.Wall;
             Assert.AreEqual(w, Sum(l => l.width), .01f, "tablo salonu doldurur");
             Assert.Less(Sum(l => l.small), w); Assert.Greater(Sum(l => l.large), w + .5f);

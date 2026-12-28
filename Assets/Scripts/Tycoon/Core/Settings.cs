@@ -129,7 +129,7 @@ namespace Casino.Tycoon
         }
 
         static bool lessRain;
-        /// Yağmur çizgileri dörtte bire iner, yağmur sesi kapanır.
+        /// Yağmur çizgileri ve kar taneleri dörtte bire iner, yağmurun ve karlı rüzgârın sesi kapanır.
         public static bool LessRain
         {
             get => lessRain;
