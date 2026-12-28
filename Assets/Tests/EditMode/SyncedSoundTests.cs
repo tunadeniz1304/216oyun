@@ -163,6 +163,25 @@ namespace Casino.Tests
         static float Loud(float[] d, float from, float seconds) => d.Skip((int)(from * Synth.Hz)).Take((int)(seconds * Synth.Hz)).Select(Math.Abs).DefaultIfEmpty().Max();
 
         // ---------- kulak bir masada ----------
+        /// Balinanın yakın çekimi (#923): fişler ve sevinç salondakinden yüksek; makinede fiş sesi yok.
+        [Test] public void The_close_up_brings_the_table_forward()
+        {
+            Hall();
+            PlacedItem table = Put("blackjack", -4, 0), slot = Put("slot", 4, 0);
+            var heard = new List<(string sound, float loud)>();
+            var tables = new TableSounds { near = _ => 1, close = (s, _, loud, _) => heard.Add((s, loud)) };
+            tables.Step(world.items.Values);
+            table.Bets.Sounded("chips", 1);
+            if (tables.Ear != table) Assert.Fail("kulak masada değil");
+            tables.Front(table); tables.Front(slot);
+            Assert.AreEqual(2, heard.Count); Assert.AreEqual("chips", heard[1].sound); Assert.Greater(heard[1].loud, heard[0].loud);
+            tables.quiet = () => true; tables.Front(table); Assert.AreEqual(2, heard.Count);
+
+            string joy = null; float high = 0;
+            new PeopleSounds { moment = (s, _, loud) => (joy, high) = (s, loud) }.Front(Vector3.zero);
+            Assert.AreEqual("cheerup", joy); Assert.Greater(high, .3f);
+        }
+
         [Test] public void Only_the_nearest_table_is_heard_in_detail()
         {
             Hall();

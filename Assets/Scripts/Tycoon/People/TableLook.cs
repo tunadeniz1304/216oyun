@@ -70,6 +70,10 @@ namespace Casino.Tycoon
 
         /// Kamera masaya vardı mı?
         public static bool Landed => On && now.left < 0 && now.t >= Down;
+        /// Kamera masaya ne kadar yakın, 0-1. Salonun sesi buna göre çekilir (#923).
+        public static float Focus => On ? now.Now : 0;
+        /// Bakılan yer. Kamera masada değilse null.
+        public static Seat At => On ? now.seat : null;
         /// Bir tuşla geçilir: kamera olduğu yerden çabucak geri çıkar.
         public static void Pass() { if (On) now.Skip(); }
         void Skip() { if (left < 0) Leave(Fast); else back = Mathf.Min(back, Mathf.Max(left + .01f, Fast)); }
