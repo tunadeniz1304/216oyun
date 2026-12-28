@@ -475,3 +475,9 @@ Fiyat işte yazılıydı, kalan sayılar öneridir.
 - Dört kişi oynar, kartını dolduran bahsinin dört katını alır. Bu büyük kazanç sayılır: kazanan uzun sevinir, salon dönüp bakar.
 - Kasa kart parasının %8'ini tutar: esnafın aldırmadığı en yüksek pay. Tek kuralı vardır, masada ayarı yoktur.
 - Krupiye ve elektrik istemez: kafes elle çevrilir, makine sayılmaz.
+
+## Jeton itici (#969)
+Fiyat işte yazılıydı, kalan sayılar öneridir.
+- Ödeme slot gibi yüzdeyle ayarlanır: %86 ile %96 arası, başta %92.
+- Ekranı yoktur, camın ardında gerçek jetonlar durur. Elektrikle çalışır, makine sayılır.
+- Kazanan bahsinin 1, 3 ya da 8 katını alır.
