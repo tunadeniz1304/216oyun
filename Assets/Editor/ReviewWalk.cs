@@ -143,6 +143,13 @@ namespace Casino.EditorTools
                         yield return 15;
                         break;
                     }
+                case "hover": // fareyi yazısı, ipucu ya da adı bu olanın üstünde tutar, çıkan ipucunu yazar
+                    if (!HoverStep.On(s.index > 0 ? Find(s.text, s.index) : HoverStep.Find(Root, s.text))) { r.problem = "nothing to hover: " + s.text; break; }
+                    yield return 10;
+                    r.detail = TycoonHud.I.ShownTip;
+                    if (string.IsNullOrEmpty(r.detail)) r.problem = "no tooltip: " + s.text;
+                    break;
+                case "unhover": HoverStep.Off(); yield return 5; if (TycoonHud.I.ShownTip is { } stayed) r.problem = "tooltip stayed: " + stayed; break;
                 case "card": // dükkândan eşya seçer, eşya elde kalır
                     BuildController.I.BeginPlace(Catalog.Get(s.type));
                     yield return 10;

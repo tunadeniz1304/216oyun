@@ -40,6 +40,8 @@ Sonuç `Builds/inceleme/<output>/` içinde: `*.png` ve her adımın para, göste
 | `place` (duvar eşyası) | `value` -1..-4 duvar, `x` duvardaki yer, `z` yükseklik | Süsü duvara asar |
 | `copy`, `move`, `rotate` | `x`, `z` / `value` -1 ya da 1, `count` | Seçili eşyayı kopyalar, taşır, çevirir |
 | `tip` | `text` = düğmenin ipucu | Yazısız düğmeye basar: `Help`, `Undo (Ctrl+Z)` |
+| `hover` | `text` = görünen yazı, ipucu ya da eleman adı (`gauge Heat`), `index` | Fareyi üstünde tutar, çıkan ipucunu `detail`'e yazar. Ardından `shot` ile çekilir; ipucu çıkmazsa ya da eleman başka bir şeyin altındaysa `problem` dolar |
+| `unhover` | | Fareyi çeker, ipucu kapanır. Yeni `hover` öncekini kendisi kapatır |
 | `card` / `cancel` | `type` | Dükkândan eline alır / bırakır |
 | `select` | `type`, `index` | Koyulmuş eşyayı seçer, sağ panel açılır |
 | `click` | `text`, `index`, `count` | Üstünde bu yazı olan düğmeye basar. Ekranda `texts` ne diyorsa o |
@@ -73,7 +75,7 @@ Bilinmesi gerekenler:
 - Yakın çekimden önce `ui` 0. Yeni gece ya da mekân arayüzü geri getirir.
 - Filmde altı kareyi tek resme dizip bak: `PIL` ile 3×2.
 
-Bu yol fareyi ve sesi denemez: sürükleme hissi, imleç, ses ve akıcılık `sor` listesine yazılır.
+Bu yol gerçek fareyi ve sesi denemez (`hover` yalnız fare olayını gönderir): sürükleme hissi, imleç, ses ve akıcılık `sor` listesine yazılır.
 
 Başka oyunda: aynı işi yapan küçük bir oynatıcı kurulur ya da oyun masaüstünde açılıp ekran görüntüsü alınır.
 Rapor adımı değişmez.
