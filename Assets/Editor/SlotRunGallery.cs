@@ -38,14 +38,18 @@ namespace Casino.EditorTools
                 var middle = bank.Screens[bank.Screens.Count / 2]; while (middle.Round != null || bank.Screens.Any(s => s.Running)) yield return 1;
                 Machines.SlotWin(pays);
                 float until = Time.realtimeSinceStartup + 6; int most = 0, shot = 0; var steps = new System.Collections.Generic.HashSet<int>();
+                // yandaki müşteri de kazanabilir: kendi eli kazanan makine yanar, kazanmayan yanmaz
+                var won = new System.Collections.Generic.HashSet<MachineScreen>(); int odd = 0;
                 while (Time.realtimeSinceStartup < until && (most == 0 || bank.Screens.Any(s => s.Running)))
                 {
+                    foreach (var s in bank.Screens) if (s.Round is { Won: true }) won.Add(s);
+                    odd = Mathf.Max(odd, bank.Screens.Count(s => s.Running && !won.Contains(s)));
                     int now = bank.Screens.Count(s => s.Running); most = Mathf.Max(most, now);
-                    foreach (var s in bank.Screens) if (s.Running && steps.Add(s.RunStep) && now >= (pays > 4 && !calm ? bank.Screens.Count : 1) && shot < 2) PlayGallery.Shot($"run_{name}_{shot++}");
+                    foreach (var s in bank.Screens) if (s.Running && (s == middle || pays > 4 && !calm) && steps.Add(s.RunStep) && now >= (pays > 4 && !calm ? bank.Screens.Count : 1) && shot < 2) PlayGallery.Shot($"run_{name}_{shot++}");
                     yield return 1;
                 }
-                Debug.Log($"KOSU {name}: {most}/{bank.Screens.Count} makine, adımlar {string.Join(" ", steps)}");
-                Check(most == (pays > 4 && !calm ? bank.Screens.Count : 1), $"{name}: {most} makine yandı"); Check(steps.Count == (calm ? 1 : 3), name + ": ışık koşmadı");
+                Debug.Log($"KOSU {name}: {most}/{bank.Screens.Count} makine, kendi eli kazanan {won.Count}, kazanmadan yanan {odd}, adımlar {string.Join(" ", steps)}");
+                Check(pays > 4 && !calm ? most == bank.Screens.Count : most > 0 && odd == 0, $"{name}: {most} makine yandı, {odd} tanesi kazanmadan"); Check(steps.Count == (calm ? 1 : 3), name + ": ışık koşmadı");
             }
             foreach (bool calm in new[] { false, true })
             {
