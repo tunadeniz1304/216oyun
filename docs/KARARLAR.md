@@ -481,3 +481,9 @@ Fiyat işte yazılıydı, kalan sayılar öneridir.
 - Ödeme slot gibi yüzdeyle ayarlanır: %86 ile %96 arası, başta %92.
 - Ekranı yoktur, camın ardında gerçek jetonlar durur. Elektrikle çalışır, makine sayılır.
 - Kazanan bahsinin 1, 3 ya da 8 katını alır.
+
+## Bingo salonu (#984)
+Fiyat işte yazılıydı, kalan sayılar öneridir.
+- Tek eşyadır: sahnedeki sunucu, tahta, kafes ve dört masa birlikte gelir. Yirmi kişi oynar.
+- Sunucu krupiyedir, onsuz oyun açılmaz.
+- Kasa kart parasının %8'ini tutar. Kazanan bahsinin 4 ya da 14 katını alır. Tek kuralı vardır, ayarı yoktur.

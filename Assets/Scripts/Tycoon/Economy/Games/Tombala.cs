@@ -42,7 +42,7 @@ namespace Casino.Tycoon
     /// "Fewer effects" açıkken kafes dönmez, toplar yerinde belirir.
     public class TombalaRound : PackRound
     {
-        const float Spin = 1.1f, First = .5f, Gap = .28f, Fall = .22f, Land = 2.1f, Seconds = 2.6f, Rest = 1.4f, Turns = 2;
+        const float Spin = 1.1f, First = .5f, Gap = .28f, Land = 2.1f, Seconds = 2.6f, Rest = 1.4f, Turns = 2;
         public const int Balls = 5, Marks = 5;
         protected override (float land, float seconds, float rest) Times => (Land, Seconds, Rest);
 
@@ -54,17 +54,20 @@ namespace Casino.Tycoon
 
         readonly Transform cage; readonly Transform[] balls = new Transform[Balls]; readonly Vector3[] at = new Vector3[Balls];
         readonly Transform[][] marks; readonly Transform[] full; readonly int[] want;
+        /// Kartın dolması için kaç işaret gerekir, top kaç saniyede yerine varır (bingo ikisini de değiştirir).
+        readonly int need; readonly float fall;
 
 
-        public TombalaRound(Transform visual, int count)
+        public TombalaRound(Transform visual, int count, int need = Marks, float fall = .22f)
         {
+            (this.need, this.fall) = (need, fall);
             cage = visual.Find(Cage);
             for (int i = 0; i < Balls; i++) { balls[i] = visual.Find(Ball(i)); at[i] = balls[i].localPosition; }
             marks = new Transform[count][]; full = new Transform[count]; want = new int[count];
             for (int i = 0; i < count; i++)
             {
-                marks[i] = new Transform[Marks]; full[i] = visual.Find(Full(i));
-                for (int m = 0; m < Marks; m++) marks[i][m] = visual.Find(Mark(i, m));
+                marks[i] = new Transform[need]; full[i] = visual.Find(Full(i));
+                for (int m = 0; m < need; m++) marks[i][m] = visual.Find(Mark(i, m));
             }
             Clear();
         }
@@ -77,7 +80,7 @@ namespace Casino.Tycoon
         {
             Clear(); t = 0;
             for (int i = 0; i < want.Length; i++)
-                want[i] = i < results.Count && results[i] is { } r ? r > 0 ? Marks : dice.Next(1, Marks) : 0;
+                want[i] = i < results.Count && results[i] is { } r ? r > 0 ? need : dice.Next(1, need) : 0;
         }
 
         public override void Step(float dt)
@@ -88,16 +91,16 @@ namespace Casino.Tycoon
             if (!still && t < Spin + dt) cage.localRotation = Quaternion.Euler(360 * Turns * Mathf.SmoothStep(0, 1, t / Spin), 0, 0);
             for (int i = 0; i < Balls; i++)
             {
-                float k = (t - First - i * Gap) / Fall;
+                float k = (t - First - i * Gap) / fall;
                 if (k <= 0) continue;
                 if (Just(First + i * Gap)) Say("peg", 1 + i * .06f);
                 TableBets.Set(balls[i], true);
                 balls[i].localPosition = still || k >= 1 ? at[i] : TableBets.Slide(new Vector3(cage.localPosition.x + .1f, at[i].y + .06f, at[i].z), at[i], k);
                 if (k < 1) continue;
                 // Her top en çok bir işaret koyar; sonuncusu kazananın kartını doldurur.
-                for (int s = 0; s < want.Length; s++) if (i < want[s]) TableBets.Set(marks[s][i], true);
+                for (int s = 0; s < want.Length; s++) if (i + need >= Balls && i + need - Balls < want[s]) TableBets.Set(marks[s][i + need - Balls], true);
             }
-            if (t >= Land) for (int s = 0; s < want.Length; s++) if (want[s] == Marks) TableBets.Set(full[s], true);
+            if (t >= Land) for (int s = 0; s < want.Length; s++) if (want[s] == need) TableBets.Set(full[s], true);
         }
 
         public override void Hide(int seat)
