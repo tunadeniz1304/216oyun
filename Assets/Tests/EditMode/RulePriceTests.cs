@@ -54,13 +54,15 @@ namespace Casino.Tests
 
         /// Barın bir gecelik gideri: kira, ortanca barmen, elektrik.
         static int BarCosts(int tier) => RoomDefs.RentAt(RoomDefs.Of(RoomKind.Bar), tier) + StaffTuning.Wage(Role.Bartender, 3, tier) + ItemStats.Nightly(Item("bar"));
+        /// Müşterilerin kendi siparişleri; büyük kazananın turu (#931) sayılmaz.
         static float Drinks(int tier, int guests)
         {
             float sum = 0; const int runs = 20;
             for (int seed = 0; seed < runs; seed++)
             {
                 var sim = new NightSim(new NightPlan { seed = seed, guests = guests, tier = tier, bar = true, tables = new List<GameTable> { new() { id = 1, type = "roulette", edge = .027f, seats = guests } } });
-                for (float t = 0; t < Tuning.NightLength; t += 1) sim.Run(1); sim.Close(); sum += sim.Drinks;
+                sim.Drank += (_, pay) => sum += pay;
+                for (float t = 0; t < Tuning.NightLength; t += 1) sim.Run(1); sim.Close();
             }
             return sum / runs;
         }
