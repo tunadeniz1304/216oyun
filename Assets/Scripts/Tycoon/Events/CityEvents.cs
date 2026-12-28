@@ -48,7 +48,7 @@ namespace Casino.Tycoon
         public class Save
         {
             /// Etkinin geçerli olduğu gece, 0: yok.
-            public int slow, derby, holiday, screen, pressFrom, pressUntil;
+            public int slow, derby, holiday, screen, book, pressFrom, pressUntil;
             /// Deal, Shuttle ya da boş.
             public string hotel;
         }
@@ -61,9 +61,12 @@ namespace Casino.Tycoon
         // Televizyon varsa sabit derbi kartı açılmaz.
         public bool DerbyTonight => Data.derby == G.Night || EventCalendar.Fixed(G.Night, G.Venue.tier) == "9.1";
 
+        /// Bu gece bahis salonu maça bahis alıyor mu (#1008)?
+        public bool TakesBets => Data.book > 0 && Data.book == G.Night && RaceBookPack.Open(G);
+
         public override void MovedIn()
         {
-            Data.slow = Data.derby = Data.holiday = Data.screen = Data.pressFrom = Data.pressUntil = 0;
+            Data.slow = Data.derby = Data.holiday = Data.screen = Data.book = Data.pressFrom = Data.pressUntil = 0;
             Data.hotel = null;
         }
 
@@ -75,7 +78,7 @@ namespace Casino.Tycoon
         public override void Mods(ModSheet m)
         {
             // televizyon karttan sonra alınsa da gece normale döner
-            if (Data.derby == G.Night && Data.screen != G.Night && !HasTv) m.Times(Mod.Demand, CityTuning.DerbyDemand, "Derby night");
+            if (Data.derby == G.Night && Data.screen != G.Night && !HasTv && !TakesBets) m.Times(Mod.Demand, CityTuning.DerbyDemand, "Derby night");
             if (Data.holiday == G.Night) m.Times(Mod.Demand, CityTuning.HolidayDemandOn(G.Night), "Holiday");
             if (Data.slow == G.Night) m.Times(Mod.DrinkIncome, CityTuning.RefusedDrinks, "Tired staff");
             if (Data.pressFrom <= G.Night && G.Night <= Data.pressUntil) m.Times(Mod.Demand, CityTuning.InterviewDemand, "Interview");
@@ -122,11 +125,16 @@ namespace Casino.Tycoon
     }
 
     /// 9.1 Derbi akşamı ve salonda ekran yok: dev ekran kiralanır ya da sakin gece kabul edilir.
+    /// Bahis salonu varsa (#1008) ekran onun duvarındadır: kart, televizyon olsa da maça bahis almayı sorar.
     public class DerbyEvent : CardEvent
     {
         public override string Id => "9.1";
-        public override string Default => "accept";
-        public override string Note(string key) => key != "screen" ? Forecast(ref City.Data.derby, 0, G.Night, CityTuning.DerbyDemand)
+        public override string Default => Book ? "book" : "accept";
+        bool Book => RaceBookPack.Open(G);
+        public override bool Hidden(string key) => key switch { "screen" => Book, "book" => !Book, "watch" => !Book || !City.HasTv, _ => Book && City.HasTv };
+        public override string Intro(int times) => Book ? BookIntro : base.Intro(times);
+        const string BookIntro = "Big match tonight. The whole town wants to put money on it.";
+        public override string Note(string key) => key == "book" ? "Bets double at the race book tonight" : key == "watch" ? null : key != "screen" ? Forecast(ref City.Data.derby, 0, G.Night, CityTuning.DerbyDemand)
             : Useless ? null : Forecast(ref City.Data.screen, 0, G.Night, 1 / CityTuning.DerbyDemand);
         /// Salon ekransız da doluysa ekran bir müşteri bile getirmez: parası boşa gitmesin (#688).
         public override string WhyNot(string key) => key == "screen" && Useless ? FullAnyway : null;
@@ -145,7 +153,7 @@ namespace Casino.Tycoon
         CityNights City => G.Find<CityNights>();
 
         /// Çalışan televizyon varsa maç onda izlenir, gece normaldir.
-        public override bool CanHappen() => City != null && !City.HasTv && !Unspoken;
+        public override bool CanHappen() => City != null && (Book || !City.HasTv) && !Unspoken;
         public override bool Prepare() => CanHappen();
 
         public override void Shown() => City.Data.derby = G.Night;
@@ -156,6 +164,7 @@ namespace Casino.Tycoon
         public override Outcome Choose(string key)
         {
             if (key == "screen") City.Data.screen = G.Night;
+            if (key == "book") City.Data.book = G.Night;
             return Outcome.Done;
         }
     }

@@ -999,6 +999,7 @@ namespace Casino.EditorTools
                 var d = Catalog.Get(item).NewData();
                 extra = ItemStats.Price(d);
                 gain += ItemStats.Value(d, Mod.Comfort) * Comfort - ItemStats.Nightly(d);
+                if (item == RaceBookPack.Id) gain += Income(plan, 0, d) - now;
                 if (item == "bar") gain += Income(plan, 0, null, true) - now - StaffTuning.Wage(Role.Bartender, 3, Tier);
             }
             ItemDef table = null;

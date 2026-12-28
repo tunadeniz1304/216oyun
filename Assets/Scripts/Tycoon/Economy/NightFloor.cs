@@ -35,7 +35,7 @@ namespace Casino.Tycoon
         {
             bodies.Clear(); unseen.Clear(); pours.Clear(); Cheer.Clear(); Cheer.Started = Cheered; rounder = null;
             ClearTable(); cooldown.Clear(); toasts.Clear();
-            derby = G.Find<CityNights>() is { DerbyTonight: true, HasTv: true } city ? city : null;
+            derby = G.Find<CityNights>() is { DerbyTonight: true } city && (city.HasTv || city.TakesBets) ? city : null;
             nextMatch = 12;
             Cheer.NoticedTable = Gather;
             if (Sim == null) return;
@@ -147,7 +147,7 @@ namespace Casino.Tycoon
             if (bodies.Count < 3) return;
             foreach (var d in W.data.items)
             {
-                if (!derby.WorkingTv(d)) continue;
+                if (!derby.WorkingTv(d) && !(derby.TakesBets && RaceBookPack.Usable(G, d))) continue;
                 StartCrowd(Item(d.id), G.Clock, true);
                 if (spectators.Count == 0) continue;
                 derby = null;
