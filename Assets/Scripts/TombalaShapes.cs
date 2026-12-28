@@ -25,7 +25,7 @@ namespace Casino
                 var (at, yaw) = tombalaCards[i]; var turn = Quaternion.Euler(0, yaw, 0);
                 Vector3 On(float x, float h, float z) => at + turn * V(x, 0, z) + Vector3.up * (y + h);
                 var seat = i switch { 0 or 1 => V(at.x, 0, -W / 2 - .2f), 2 => V(at.x, 0, W / 2 + .2f), _ => V(L / 2 + .2f, 0, 0) };
-                SeatAt(s, seat, yaw, s.FabricOf(), s.d.variant == 0, SeatKind.Table);
+                SeatAt(s, seat + V(0, .0015f, 0), yaw, s.FabricOf(), s.d.variant == 0, SeatKind.Table);
                 Bets(s, i, On(-.205f, 0, -.045f), On(-.205f, 0, .04f));
                 var chip = On(-.205f, 0, -.045f); Chips(still, chip.x, y, chip.z, 3 + i % 3, ChipCols[i]);
                 // İşaretler orta sırada soldan sağa dizilir; dolunca kart altın çerçeve alır

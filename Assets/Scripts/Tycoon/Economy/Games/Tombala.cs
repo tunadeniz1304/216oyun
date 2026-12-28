@@ -17,6 +17,8 @@ namespace Casino.Tycoon
         public override string Does => "Everyone buys a card. The first full card wins the pot. No dealer needed.";
         public override bool NeedsDealer => false;
         public override bool HasScreen => false;
+        // Kafes elle çevrilir, elektrik istemez.
+        public override bool Machine => false;
         public override string Model => "hilo";
         public override string HandSound => "clack";
         public override string WinSound => "cheer";
