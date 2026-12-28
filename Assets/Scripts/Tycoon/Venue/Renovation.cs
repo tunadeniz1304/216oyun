@@ -202,7 +202,7 @@ namespace Casino.Tycoon
 
         /// Makine: krupiyesiz oynanan oyun. Listesi yok, yeni makine kendiliğinden girer. Dükkânın "Machines" sekmesindekilerin hepsi (ItemDef.Machine)
         /// ve çarkıfelek: BALANCE bölüm 2.1 çarkı da makine sayar.
-        public static bool IsMachine(string type) => HouseEdge.Of(type) != null && !HouseEdge.NeedsDealer(type);
+        public static bool IsMachine(string type) => HouseEdge.Of(type) != null && (GamePacks.Of(type)?.Machine ?? !HouseEdge.NeedsDealer(type));
 
         /// Eşyada kaç makine var? Makine değilse 0. Sıra halinde konanlarda uzunluk makine sayısıdır (ölçüsü birer birer artar).
         public static int Machines(ItemData d) => !IsMachine(d.type) ? 0 : Catalog.Get(d.type)?.len is { step: >= 1 } ? Mathf.Max(1, Mathf.RoundToInt(d.len)) : 1;
