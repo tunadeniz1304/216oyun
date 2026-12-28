@@ -773,6 +773,6 @@ Berke'nin seçtiği eşyaların Blender kodu `Tools/item_models/` içinde, resim
 3. Üret: `... --python Tools/make_item_models.py -- samovar`. Dosya `Assets/Resources/Models/samovar.bytes` olur, `.meta` ile gönderilir.
 4. Çiz: `s.k.Model(ModelFile.Get("samovar"), name => ModelColour(s, name));`
 
-- Hiçbir model piyanodan ağır olmaz, betik kendisi inceltir. `AGIR` yazarsa dosya yazılmamıştır, modeli elle sadeleştir. Bugün böyle olanlar: poker, chandelier, crystalcurtain, flowertower.
+- Hiçbir model piyanodan ağır olmaz, betik kendisi inceltir. `AGIR` yazarsa dosya yazılmamıştır, modeli elle sadeleştir. Bugün böyle olanlar: poker, chandelier, flowertower.
 - Çuha yazısı ve ekran resmi dosyada düz renktir. Üstünü oyunun kendi baskısı (`PrintAtlas`) ya da ekranı (`MachineScreen`) çizer.
 - `ItemModelTests.Names` listesine adını ekle.
