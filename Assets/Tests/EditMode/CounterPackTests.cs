@@ -33,7 +33,7 @@ namespace Casino.Tests
             Assert.IsFalse(GameMode.Locked(def));
             var d = Put(g, key);
             Assert.AreEqual(price, ItemStats.Price(d));
-            var description = ItemPacks.All.Single(p => p.Key == key).Description;
+            var description = ItemPacks.All.Single(p => p.Key == key).Does;
             StringAssert.EndsWith(".", description);
             CollectionAssert.Contains(ItemShop.Details(d), description);
             var b = Catalog.Build(d);

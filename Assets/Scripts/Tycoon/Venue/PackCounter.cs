@@ -7,8 +7,8 @@ namespace Casino.Tycoon
         public override string Key => "samovar";
         public override string EnglishName => "Samovar";
         public override int Venue => 1;
-        public override string Description => "Needs a working tea stove within 2 m to cheer guests around the stove.";
-        public override ItemDef MakeCard() => new() { cat = PackWords.Counter, b = new Swatch(PackWords.Wood, Palette.Woods), build = Shapes.Samovar };
+        public override string Does => "Needs a working tea stove within 2 m to cheer guests around the stove.";
+        public override ItemDef MakeCard() => new() { cat = PackWords.BarAndCash, b = new Swatch(PackWords.Wood, Palette.Woods), build = Shapes.Samovar };
         public override ItemStat MakeStats() => new() { price = 220 };
     }
 
@@ -17,8 +17,8 @@ namespace Casino.Tycoon
         public override string Key => "gumball";
         public override string EnglishName => "Gumball machine";
         public override int Venue => 1;
-        public override string Description => "Up to two machines earn cash from guests each night.";
-        public override ItemDef MakeCard() => new() { cat = PackWords.Counter, build = Shapes.Gumball };
+        public override string Does => "Up to two machines earn cash from guests each night.";
+        public override ItemDef MakeCard() => new() { cat = PackWords.BarAndCash, build = Shapes.Gumball };
         public override ItemStat MakeStats() => new() { price = 150 };
     }
 
@@ -27,7 +27,7 @@ namespace Casino.Tycoon
         public override string Key => "ceilingfan";
         public override string EnglishName => "Ceiling fan";
         public override int Venue => 1;
-        public override string Description => "Cools nearby tables outside air conditioning range.";
+        public override string Does => "Cools nearby tables outside air conditioning range.";
         public override ItemDef MakeCard() => new() { cat = PackWords.Equipment, flat = true, b = new Swatch(PackWords.Wood, Palette.Woods), build = Shapes.CeilingFan };
         public override ItemStat MakeStats() => new() { price = 200 };
     }
@@ -37,7 +37,7 @@ namespace Casino.Tycoon
         public override string Key => "crttv";
         public override string EnglishName => "Tube TV";
         public override int Venue => 1;
-        public override string Description => "Keeps guests coming on derby nights.";
+        public override string Does => "Keeps guests coming on derby nights.";
         public override ItemDef MakeCard() => new() { cat = PackWords.Equipment, b = new Swatch(PackWords.Wood, Palette.Woods), build = Shapes.TubeTv };
         public override ItemStat MakeStats() => new() { price = 280, nightly = 10, appeal = 2, comfort = 1, breaks = true };
     }
@@ -47,8 +47,8 @@ namespace Casino.Tycoon
         public override string Key => "sodafridge";
         public override string EnglishName => "Soda fridge";
         public override int Venue => 1;
-        public override string Description => "Up to two fridges sell soda without a waiter.";
-        public override ItemDef MakeCard() => new() { cat = PackWords.Counter, build = Shapes.SodaFridge };
+        public override string Does => "Up to two fridges sell soda without a waiter.";
+        public override ItemDef MakeCard() => new() { cat = PackWords.BarAndCash, build = Shapes.SodaFridge };
         public override ItemStat MakeStats() => new() { price = 340 };
     }
 

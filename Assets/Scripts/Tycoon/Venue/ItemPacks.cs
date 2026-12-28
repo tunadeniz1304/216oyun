@@ -13,13 +13,14 @@ namespace Casino.Tycoon
         public abstract string Key { get; }
         /// Eşyanın İngilizce adı. Kartta, dükkânda ve metinlerde bu ad kullanılır.
         public abstract string EnglishName { get; }
-        public virtual string Description => null;
         /// Hangi mekândan itibaren satılır? 1, 2, 3; 0: dükkânda yok.
         public abstract int Venue { get; }
         /// Kaç stil yıldızında açılır? 0: yıldız şartı yok. Stil yıldızını VenueStats.StyleStars sayar.
         public virtual int Stars => 0;
         /// Kaçıncı gecede açılır? 0: gece şartı yok. Gece numarası Game.Night'tır.
         public virtual int Night => 0;
+        /// Ne işe yaradığı, tek İngilizce cümle: dükkân kartının kutusunda ve eşya panelinde yazar. null: yalnız değerleri yazar.
+        public virtual string Does => null;
         /// Catalog kartı: kategori, ölçüler, renkler, seçenekler ve model.
         public abstract ItemDef MakeCard();
         /// ItemStats sayıları: fiyat, gecelik gider, cazibe, konfor, güvenlik, gizlilik, bozulma.
@@ -36,6 +37,9 @@ namespace Casino.Tycoon
         public static ItemPack[] All => all;
         /// Paket listesi değişince artar; Catalog, ItemStats ve ItemNames önbelleklerini tazeler.
         public static int Version => version;
+
+        /// Paket eşyasının ne işe yaradığı (ItemPack.Does). Paketten gelmiyorsa ya da cümlesi yoksa null.
+        public static string Does(string key) => Array.Find(all, p => p.Key == key)?.Does;
 
         /// Bir derlemedeki bütün eşya paketleri, sıralı.
         public static ItemPack[] Discover(Assembly assembly)
