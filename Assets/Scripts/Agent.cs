@@ -52,7 +52,7 @@ namespace Casino
             if ((held is not null || holder) && Escort(dt)) return;
             switch (st)
             {
-                case St.Enter: if (road is { Count: > 0 }) { MoveTo(road[0], dt * 1.6f); if ((pos - road[0]).sqrMagnitude < .06f) road.RemoveAt(0); break; } if (waitAt is { } w) { Wait(w, dt); break; } if (via is { } v) { MoveTo(v, dt * 1.6f); if ((pos - v).sqrMagnitude < .06f) via = null; break; } { var inside = Lane(C.DoorInside); MoveTo(inside, dt); if (GameMode.HouseEdge ? pos.x > inside.x - .15f : (pos - inside).sqrMagnitude < .02f) { st = St.Think; timer = 0; } break; }
+                case St.Enter: if (Held(dt)) break; if (road is { Count: > 0 }) { MoveTo(road[0], dt * 1.6f); if ((pos - road[0]).sqrMagnitude < .06f) road.RemoveAt(0); break; } if (waitAt is { } w) { Wait(w, dt); break; } if (via is { } v) { MoveTo(v, dt * 1.6f); if ((pos - v).sqrMagnitude < .06f) via = null; break; } { var inside = Lane(C.DoorInside); MoveTo(inside, dt); if (GameMode.HouseEdge ? pos.x > inside.x - .15f : (pos - inside).sqrMagnitude < .02f) { st = St.Think; timer = 0; } break; }
                 case St.Think: body.act = body.act is Act.Look or Act.Note or Act.Fight or Act.Fix or Act.Sweep or Act.Post or Act.Cheer or Act.Tend ? body.act : Act.Idle; body.seated = false; if (timer <= 0) Decide(); break;
                 case St.Walk: case St.Leave: if (cashing && !tempted && !GameMode.HouseEdge && Tempt()) break; if (Follow(dt)) { var a = arrive; arrive = null; if (st == St.Leave) st = St.Exit; else { st = St.Think; timer = .2f; } a?.Invoke(); } break;
                 case St.SitDown:
