@@ -62,6 +62,17 @@ namespace Casino.Tycoon
             }
         }
 
+        /// Bu gece masalardan ve bardan gelen para. Çekiliş arabasının getirdiği pay buradan hesaplanır (#987).
+        public float FromGuests
+        {
+            get
+            {
+                float t = 0;
+                foreach (var l in lines) if (l.stat == Stat.Cash && !l.day && (l.why == "Drinks" || Array.Exists(HouseEdge.Games, g => g.name == l.why))) t += l.amount;
+                return t;
+            }
+        }
+
         /// Rivals'ın reklam satırı.
         public const string Adverts = "Adverts";
         /// Gündüz ödenen ama bu gecenin gideri olan satır: şarkıcı, gala, reklam, borç faizi ve sabah kartının bedeli.
