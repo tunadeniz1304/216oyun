@@ -11,7 +11,7 @@ namespace Casino.Tycoon
         VisualElement body, left, list, swapButton, planView;
         Label hint;
         RoomKind? source;
-        readonly Dictionary<RoomKind, (string why, int drinks, int vips)> targets = new();
+        readonly Dictionary<RoomKind, (string why, int drinks, int vips, string place)> targets = new();
         RoomKind? hover; // planda parlayan oda
         RoomKind? selected; // kartı ve planda seçili oda
         readonly Dictionary<RoomKind, VisualElement> cardOf = new();
@@ -102,8 +102,20 @@ namespace Casino.Tycoon
             card.EnableInClassList("selected", selected == r.kind);
             card.RegisterCallback<ClickEvent>(_ => Select(r.kind, plan));
             var sizes = r.outside ? new float[] { 0 } : Sizes(r.kind);
-            card.RegisterCallback<PointerEnterEvent>(_ => { hover = r.kind; hoverSize = sizes[0]; plan.MarkDirtyRepaint(); });
-            card.RegisterCallback<PointerLeaveEvent>(_ => { hover = null; plan.MarkDirtyRepaint(); });
+            void Show(float width)
+            {
+                hover = r.kind;
+                hoverSize = width;
+                if (source == null) hint.text = PlaceHint(r.kind, width) ?? r.name;
+                plan.MarkDirtyRepaint();
+            }
+            card.RegisterCallback<PointerEnterEvent>(_ => Show(asked?.room == r.kind ? asked.Value.width : sizes[0]));
+            card.RegisterCallback<PointerLeaveEvent>(_ =>
+            {
+                hover = null;
+                if (source == null) hint.text = selected is { } k ? Def(k).name : "Select or drag a room";
+                plan.MarkDirtyRepaint();
+            });
 
             var colour = TycoonHud.Box("rooms-colour", card);
             colour.style.backgroundColor = Paint(r);
@@ -143,9 +155,9 @@ namespace Casino.Tycoon
                 buy.Add(Hud.Text((width > 0 ? $"{WidthText(width)}, " : "") + (NoRent ? "$0 rent" : $"+{Lang.Money(DueOf(RentOf(r, width)))} a night"), "rooms-buy-rent"));
                 buy.EnableInClassList("off", whys[i] != null);
                 buy.EnableInClassList("ask", ask);
-                buy.RegisterCallback<PointerEnterEvent>(_ => { hoverSize = width; plan.MarkDirtyRepaint(); });
+                buy.RegisterCallback<PointerEnterEvent>(_ => Show(width));
                 side.Add(buy);
-                if (ask) why = "This cannot be undone";
+                if (ask) { why = "This cannot be undone"; Show(width); }
             }
             // iki boyun da engeli aynıysa bir kere, yalnız büyüğününse onun adıyla
             why ??= whys[0];
@@ -327,12 +339,39 @@ namespace Casino.Tycoon
             _ => Ico.Room,
         };
 
+        static string PlaceLine(RoomKind kind, Rect area) => !Zones.GoodPlace(Game.I, kind, area) ? null : kind switch
+        {
+            RoomKind.Bar => "Close to the tables: drinks arrive faster",
+            RoomKind.Vault => "Far from the door: harder to rob",
+            RoomKind.Toilet => "Close to the hall: happier guests",
+            _ => null
+        };
+
+        public static string PlaceHint(RoomKind kind, float width)
+        {
+            if (kind is not (RoomKind.Bar or RoomKind.Vault or RoomKind.Toilet)) return null;
+            return (Area(kind) ?? Preview(kind, width)) is { } area ? PlaceLine(kind, area) : null;
+        }
+
+        static string SwapHint(RoomKind from, RoomKind to)
+        {
+            int side = Offset(from, to);
+            if (Spread)
+            {
+                var goals = RoomEdges.Trade(Hall, from.ToString(), side, out _);
+                return PlaceLine(from, HallPlan.Of(goals[0])) ?? PlaceLine(to, HallPlan.Of(goals[1]));
+            }
+            var moves = RoomOrder.Swap(Hall, from.ToString(), side);
+            string MovedLine(RoomKind k) => PlaceLine(k, Area(moves[k.ToString()], Area(k).Value.width));
+            return MovedLine(from) ?? MovedLine(to);
+        }
+
         void Select(RoomKind kind, VisualElement plan)
         {
             selected = kind;
             foreach (var (k, c) in cardOf) if (c != null) c.EnableInClassList("selected", k == kind);
             swapButton.style.display = Area(kind) != null && kind != RoomKind.Front && Hall.rooms.Count > 1 ? DisplayStyle.Flex : DisplayStyle.None;
-            hint.text = Def(kind).name;
+            hint.text = PlaceHint(kind, hoverSize) ?? Def(kind).name;
             plan?.MarkDirtyRepaint();
         }
 
@@ -360,7 +399,11 @@ namespace Casino.Tycoon
                 if (selected is not { } from) return;
                 source = from;
                 targets.Clear();
-                foreach (var r in Owned) targets[r.kind] = PreviewSwap(from, r.kind);
+                foreach (var r in Owned)
+                {
+                    var t = PreviewSwap(from, r.kind);
+                    targets[r.kind] = (t.why, t.drinks, t.vips, t.why == null ? SwapHint(from, r.kind) : null);
+                }
                 swapButton.style.display = DisplayStyle.None;
                 hint.text = "Pick another room";
                 plan.MarkDirtyRepaint();
@@ -371,7 +414,7 @@ namespace Casino.Tycoon
             {
                 if (!targets.TryGetValue(target, out var t)) return PreviewSwap(source.Value, target).why;
                 if (t.why != null) return t.why;
-                if (t.drinks == 0 && t.vips == 0) return "No change to drinks or VIPs";
+                if (t.drinks == 0 && t.vips == 0) return t.place ?? "No change to drinks or VIPs";
                 return $"Drinks {t.drinks:+0;-0;0}%, VIP guests {t.vips:+0;-0;0}";
             }
 

@@ -367,9 +367,30 @@ namespace Casino.Tycoon
             return true;
         }
 
+        /// Oda iyi bir yerde ve çalışıyor mu (#989)? Kötü yerin cezası yoktur.
+        public static bool PlaceActive(RoomKind kind)
+        {
+            if (Hall == null || Building.IsFlooded(kind)) return false;
+            foreach (var zone in Hall.rooms)
+            {
+                if (!zone.Is(kind)) continue;
+                var area = HallPlan.Of(zone);
+                if (!Zones.GoodPlace(Game.I, kind, area)) return false;
+                if (kind == RoomKind.Vault) return true;
+                foreach (var d in Hall.items)
+                    if ((kind == RoomKind.Bar ? Bars.Is(d.type) : d.type == "wc") &&
+                        area.Contains(new Vector2(d.x, d.z)) && !d.broken && Game.I.OutOfUse(d) == null) return true;
+            }
+            return false;
+        }
+
+        /// İki içki arasındaki sürenin katı.
+        public static float DrinkInterval => PlaceActive(RoomKind.Bar) ? 1 - Zones.PlaceBonus : 1;
+
         /// Muhasebeci ancak kasa odası varsa işe alınır.
         public override void Mods(ModSheet m)
         {
+            if (PlaceActive(RoomKind.Vault)) m.Times(Tycoon.Press.RobberyTimes, 1 - Zones.PlaceBonus, "Vault far from the door");
             if (Has(RoomKind.Vault)) m.Add(Staff.SafeRoom, 1, "Vault");
             if (Works(RoomKind.Office)) m.Add(CardTime, RoomDefs.OfficeSeconds, Def(RoomKind.Office).name);
             LevelMods(m);
@@ -431,6 +452,7 @@ namespace Casino.Tycoon
             m.Button("Raise every room a level", () => { if (!RaiseAll()) Hud.I.Toast(G.Phase == Phase.Day ? "No room to raise" : "Only by day"); });
             m.Row("Room stars", () => Hall == null || Hall.rooms.Count == 0 ? "No rooms" : string.Join(", ", Hall.rooms.ConvertAll(z => RoomDefs.Of(z) is { } r ? $"{r.name} {Stars(r.kind)}" : "?")));
             m.Row("Room rent", () => Lang.Money(Due));
+            m.Row("Well placed rooms", () => string.Join(", ", System.Array.FindAll(new[] { RoomKind.Bar, RoomKind.Vault, RoomKind.Toilet }, PlaceActive)) is { Length: > 0 } s ? s : "None");
             if (Tier > 0) m.Row("Room price scale", () => $"x{Lang.Dec(RoomDefs.PriceScale[Mathf.Clamp(Tier - 1, 0, RoomDefs.PriceScale.Length - 1)], "0.#")}");
             m.Button("Own the building (no rent)", () => G.Find<Building>()?.BuyBuilding());
         }
