@@ -17,6 +17,7 @@ namespace Casino
 
         public static void HiLo(Shape s)
         {
+            if (GameMode.HouseEdge) { NewHiLo(s); return; }
             var k = s.k; float L = s.L, W = s.W, y = Felt; PlainTable(k, L, W, s.A, s.B);
             float w = Min(L - .22f, (W - .3f) * 2), dp = w / 2, z0 = -.05f; k.Decal("hilo", 0, y + .002f, z0, w, dp); float cz = z0 - .05f * dp, cs = Min(1.9f, dp * 2.1f);
             var f = s.Part("flip", V(0, y + .006f, cz)); f.Box(Vector3.zero, V(.075f * cs, .006f, .11f * cs), Pal.White, .001f); f.Decal("card2", 0, .0045f, 0, .07f * cs, .104f * cs); f.Print("cardback", V(0, -.0045f, 0), V(-.07f * cs, 0, 0), V(0, 0, .104f * cs), Vector3.down);
