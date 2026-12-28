@@ -175,6 +175,7 @@ namespace Casino.Tycoon
             int n = 0;
             foreach (var p in W.items.Values)
             {
+                if (Pastimes.Is(p.data.type)) continue; // orası yer bekleyenindir
                 if (room != RoomKind.Bar && !area.Value.Contains(new Vector2(p.data.x, p.data.z))) continue;
                 foreach (var s in p.seats)
                     if (s.spec.kind == kind && !s.user && G.OutOfUse(p.data) == null && Agent.Reachable(s) && Random.Range(0, ++n) == 0) best = s;

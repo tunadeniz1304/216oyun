@@ -55,6 +55,8 @@ CHOSEN = {
     "carstand": {}, "carcity": {}, "carclassic": {}, "carsport": {},
     # m3.py: kulübün küçük gelir makineleri (#981)
     "atm": {}, "photobooth": {}, "cigmachine": {}, "karaoke": {}, "popcorn": {},
+    # masa bekleyeni oyalayanlar (#995); bilardo masası yukarıda
+    "foosball": {}, "airhockey": {}, "arcade": {}, "pinball": {}, "cocktailarcade": {}, "queuebench": {"A": ("velvet:#643e9c",)}, "borne": {"A": ("velvet:#8c1420",)},
 }
 
 # ---------- renk: kitteki ad -> Palette adı ----------
@@ -253,6 +255,7 @@ def main():
         detail = 1.0
         while True:
             kit.reset()
+            mods["m3"].GAME = True  # ekran resimleri oyuna girmez, yerine piksel çizilir (#995)
             mods["m1"].TABLE = name in ("roulette", "roulettewheel", "blackjack", "poker", "hilo", "baccarat", "craps")
             makers[name]()
             bpy.context.view_layer.update()
