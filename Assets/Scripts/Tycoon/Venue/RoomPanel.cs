@@ -410,6 +410,7 @@ namespace Casino.Tycoon
             var legend = TycoonHud.Box("rooms-legend", left);
             if (Neighbour(RoomKind.Bar).good == true) legend.Add(Hud.Text($"Drinks +{DrinkPercent}%", "rooms-near good"));
             if (Neighbour(RoomKind.Vip).good == false) legend.Add(Hud.Text($"VIP guests -{VipLostToToilet}", "rooms-near bad"));
+            if (DoorView.Anchor(Hall) != null) left.Add(Hud.Text(DoorView.Hint, "rooms-near rooms-tip"));
             var row = TycoonHud.Box("rooms-action", left);
             row.Add(hint = Hud.Text("Select or drag a room", "rooms-about"));
             swapButton = Hud.Btn(null, "Swap with...", Begin, null, "rooms-pick");
