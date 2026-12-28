@@ -29,7 +29,7 @@ namespace Casino.Tests
         {
             Open(tier);
             Room(RoomKind.Bar);
-            var z = Hall.rooms.Last(); float door = z.door, top = HallPlan.Of(z).yMax; var size = (Hall.room.w, Hall.room.d);
+            var z = Hall.rooms.Last(); float door = z.door, top = HallPlan.Of(HallPlan.Plain(z)).yMax; var size = (Hall.room.w, Hall.room.d);
             int cash = g.Cash, rent = Rooms.Rent;
             Assert.AreEqual("Buy deeper rooms first", Shop.WhyNot(Parcel.Yard));
             Assert.IsFalse(Shop.Press(Parcel.Deeper)); Assert.IsTrue(Shop.Asked(Parcel.Deeper)); Assert.AreEqual(cash, g.Cash);
@@ -37,8 +37,8 @@ namespace Casino.Tests
             var (a, b) = (Rooms.ParcelOf(Parcel.Deeper), Rooms.ParcelOf(Parcel.Yard));
             Assert.AreEqual(cash - Rooms.PriceOf(a, tier) - Rooms.PriceOf(b, tier), g.Cash);
             Assert.AreEqual(rent + Rooms.RentOf(a, tier) + Rooms.RentOf(b, tier), Rooms.Rent);
-            foreach (var r in Hall.rooms) { Assert.AreEqual(8, r.d); Assert.Greater(RoomOrder.Reach(Hall, r.room), 40, r.room); }
-            Assert.AreEqual(door, z.door); Assert.AreEqual(top, HallPlan.Of(z).yMax, .001f); Assert.AreEqual(size, (Hall.room.w, Hall.room.d));
+            foreach (var r in Hall.rooms) { Assert.AreEqual(8, HallPlan.Plain(r).d, .001f); Assert.Greater(RoomOrder.Reach(Hall, r.room), 40, r.room); }
+            Assert.AreEqual(door, z.door); Assert.AreEqual(top, HallPlan.Of(HallPlan.Plain(z)).yMax, .001f); Assert.AreEqual(size, (Hall.room.w, Hall.room.d));
             Assert.AreEqual("Already yours", Shop.WhyNot(Parcel.Yard));
         }
 
