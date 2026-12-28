@@ -4,7 +4,7 @@ using static UnityEngine.Mathf;
 namespace Casino
 {
     /// Kısa hareketler: küçük kazanç, küçük kayıp, bardağı uzatma ve alma, kapıda durdurma, kavgayı ayırma, içki hazırlama, kasada para verme ve alma, kadeh kaldırma, selam, sandalye tutma.
-    public enum Gesture { None, Win, Lose, Give, Stop, Take, Part, Mix, Pay, Collect, Toast, Bow, Chair }
+    public enum Gesture { None, Win, Lose, Give, Stop, Take, Part, Mix, Pay, Collect, Toast, Bow, Chair, Fetch }
 
     /// Yapılan işin (Act) üstüne binen kısa hareketler ve elden ele geçen bardak (#558, yalnız House Edge). Yalnız görüntüdür.
     public partial class PersonBody
@@ -44,6 +44,13 @@ namespace Casino
         }
         const float GlassStep = 2.1f; // tepsideki bardakların arası (radyan)
         static void Plate(MeshKit k) => k.Lathe(new Vector2[] { new(0, 0), new(.15f, 0), new(.165f, .018f), new(.155f, .018f), new(.145f, .008f), new(0, .008f) }, 22, Pal.Steel);
+        /// Tepside i. bardak duruyor mu, yeri nerede (#1002)?
+        internal bool OnTray(int i) => onTray[i] && onTray[i].activeSelf;
+        internal Vector3 TraySlot(int i) => onTray[i] ? onTray[i].transform.position : transform.position;
+        internal static GameObject SpareGlass(int color, Transform parent) => Glass(color, parent);
+        Vector3 fetchAt;
+        /// Sağ elini alınan bardağa götürür (#1002). at: bardağın o anki yeri, dünyada.
+        internal void Fetch(Vector3 at) { fetchAt = at; if (gesture != Gesture.Fetch) Play(Gesture.Fetch, Tycoon.WindowGlasses.Seconds); }
         static GameObject Glass(int color, Transform parent)
         {
             var (m, s) = PersonMesh.Get("glass" + color, k => Tumbler(k, Drinks[color]));
@@ -58,6 +65,7 @@ namespace Casino
             k.S = Sub.Glass; k.Lathe(new Vector2[] { new(.0253f, .044f), new(.0268f, .068f) }, 12, Pal.White);
         }
 
+        internal void EmptyTray() { PutBack(); foreach (var g in onTray) if (g) g.SetActive(false); }
         public void FillTray() { foreach (var g in onTray) if (g) g.SetActive(true); lifted = -1; }
 
         /// Uzatma süresinin kaçta kaçında el bardağa varır ve bardak tepsiden kalkar. Eski gövdede hemen. Öneri.
@@ -351,6 +359,8 @@ namespace Casino
                         o.torso.x += 20 * down; o.head.x += 10 * down;
                         Reach(ref o, true, StaffTorsoPoint(o, new Vector3(-.02f, shR.localPosition.y - .12f, .15f)), down); break;
                     }
+                // pencereden bardağı alıp tepsisine koyar
+                case Gesture.Fetch: o.torso.x += 7 * k; o.head.x += 8 * k; Reach(ref o, true, transform.InverseTransformPoint(fetchAt + Vector3.up * .035f) - new Vector3(0, 0, .03f), k); break;
                 // iki eli sırtlıkta, önce geri çeker, sonra bırakır
                 case Gesture.Chair:
                     {

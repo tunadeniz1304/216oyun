@@ -30,7 +30,9 @@ namespace Casino.Tycoon
         /// Yuvarlak locaya birlikte oturanlar: kaç müşteriden biri kalkar, ne kadar otururlar, loca ne kadar boş durur (#980).
         const int GuestsPerSeat = 4, LeastParty = 2;
         const float PartySeconds = 14, PartyFrom = 10, PartyTo = 18;
-        float danceIn, partyIn;
+        float danceIn, partyIn, peekIn;
+        /// VIP camından bakmak (#1002): kaç saniyede bir biri denenir, ne kadar bakar, cama ne kadar yakın durur.
+        const float PeekFrom = 7, PeekTo = 14, PeekSeconds = 4, PeekGap = .5f;
 
         readonly Dictionary<Guest, Body> bodies = new();
         readonly List<Visit> visits = new();
@@ -57,6 +59,7 @@ namespace Casino.Tycoon
             count.Clear();
             danceIn = 3;
             partyIn = PartyFrom;
+            peekIn = PeekFrom;
             if (G.Find<NightShift>()?.Sim is not { } sim) return;
             sim.Arrived += Arrived;
             sim.Drank += Drank;
@@ -97,10 +100,10 @@ namespace Casino.Tycoon
             for (int i = 0; i < Stops.Length; i++)
             {
                 var room = Stops[(first + i) % Stops.Length];
-                if (room switch { RoomKind.Toilet => Wash(b.agent, Out), RoomKind.Stage => Watch(b.agent, Out), _ => Sit(b.agent, room, Out) }) return;
+                if (room switch { RoomKind.Toilet => Wash(b.agent, Out), RoomKind.Stage => Watch(b.agent, Out), RoomKind.Vip => !g.vip && Peek(b.agent, Out), _ => Sit(b.agent, room, Out) }) return;
             }
         }
-        static readonly RoomKind[] Stops = { RoomKind.Bar, RoomKind.Toilet, RoomKind.Front, RoomKind.Stage };
+        static readonly RoomKind[] Stops = { RoomKind.Bar, RoomKind.Toilet, RoomKind.Front, RoomKind.Stage, RoomKind.Vip };
         static void Out(Agent a) => a.SendOut();
 
         public override void Tick(float dt)
@@ -128,6 +131,7 @@ namespace Casino.Tycoon
             }
             if (bodies.Count > 0 && (danceIn -= dt) <= 0) { danceIn = Random.Range(.8f, 2); FillFloor(); }
             if (bodies.Count > 0 && (partyIn -= dt) <= 0) { partyIn = PartySeconds + Random.Range(PartyFrom, PartyTo); FillBooths(); }
+            if (bodies.Count > 0 && (peekIn -= dt) <= 0) { peekIn = Random.Range(PeekFrom, PeekTo); PeekNow(false); }
             for (int i = visits.Count - 1; i >= 0; i--)
             {
                 var v = visits[i];
@@ -212,6 +216,37 @@ namespace Casino.Tycoon
             var stage = new Vector3(HallPlan.Of(zone).xMax, 0, StageRoom.Audience(zone).center.y);
             Go(a, RoomKind.Stage, null, 0, next, x => x.GoExactly(spot, Act.Look, WatchSeconds + Random.Range(0, 6f), stage)).spot = spot;
             if (Random.value < .35f) visits[^1].clapIn = Random.Range(.5f, 2);
+            return true;
+        }
+
+        // ---------- VIP camı (#1002) ----------
+        /// Boşta duran ya da dolaşan bir müşteri gidip camdan içeri bakar. any: boşta kimse yoksa masasından biri kalkar (F1).
+        public bool PeekNow(bool any = true)
+        {
+            Body best = null; int n = 0;
+            foreach (var (g, b) in bodies) if (!g.vip && (Free(b) && !b.agent.Using || Strolls(b)) && Random.Range(0, ++n) == 0) best = b;
+            if (best == null && any) foreach (var (g, b) in bodies) if (MayLeave(g, b) && Random.Range(0, ++n) == 0) best = b;
+            return best != null && Peek(best.agent, best.mind);
+        }
+
+        /// Camın önünde durup içeride oynayana bakar. İçeride kimse yoksa gitmez.
+        bool Peek(Agent a, Action<Agent> next)
+        {
+            if (W.data.rooms.Find(z => z.Is(RoomKind.Vip)) is not { } zone || Rooms.Unfinished(zone)) return false;
+            Agent star = null;
+            foreach (var p in W.items.Values) if (VipRoom.Holds(p.data)) foreach (var s in p.seats) if (!s.IsStaff && s.user && s.user.Using) star = s.user;
+            if (!star) return false;
+            int door = Mathf.Max(1, W.nav.Region(Crowd.I.DoorInside));
+            Vector2? best = null; float near = float.MaxValue;
+            foreach (var spot in VipRoom.GlassSpots(zone, PeekGap))
+            {
+                float far = (spot - star.Pos2).sqrMagnitude;
+                if (far >= near || !W.nav.IsFree(spot) || W.nav.Region(spot) != door || visits.Exists(v => v.agent && v.spot is { } t && (t - spot).sqrMagnitude < .3f) || !Crowd.I.Clear(spot, .45f, a)) continue;
+                (best, near) = (spot, far);
+            }
+            if (best is not { } at) return false;
+            var face = star.transform.position;
+            Go(a, RoomKind.Vip, null, 0, next, x => x.GoExactly(at, Act.Look, PeekSeconds + Random.Range(0, 2f), face)).spot = at;
             return true;
         }
 

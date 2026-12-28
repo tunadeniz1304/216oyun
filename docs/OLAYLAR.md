@@ -3,7 +3,7 @@
 22 Aralık 2026. Ekibin seçtiği son liste. 7 olay rafa kalktı, onlar en altta. 8.7 ([#424](https://github.com/tunadeniz1304/216oyun/issues/424)) ve 10. gruptaki üç kart ([#426](https://github.com/tunadeniz1304/216oyun/issues/426)) sonradan eklendi.
 
 - **Anlık olay** (12 tane): gece oynarken ikon çıkar, tıklarsınız.
-- **Kart** (37 tane): oyun durur, seçeneklerden birini seçersiniz. Dökümana göre gecede 0-2 kart çıkar.
+- **Kart** (38 tane): oyun durur, seçeneklerden birini seçersiniz. Dökümana göre gecede 0-2 kart çıkar.
 - **✓** işareti: benzeri şu anki oyunda ya da 7 Gece modunda var (11 tane).
 
 Hangi grubun hangi işte yapılacağı [ISLER.md](ISLER.md) dosyasında.
@@ -21,7 +21,6 @@ Ekip kararı: ana olaylar sabit, gerisi rastgele. İlk karşılaşmalar şu gece
 | 7, 14, 21... | Haftanın iddiası ve haftalık sıralama |
 | 12, 15, 18 | Kahvehanenin hikâyesi, yalnız ilk mekândaysanız |
 | 20 ve 45 | Küçük bayram: kalabalığı ve primi büyüğünden az (#743) |
-| 4, 11, 18, 25... | Gemi gecesi daveti, 2. mekândan (#844). O gece başka sabit olay varsa gelmez |
 | 24 | Ünlü konuk, yalnız gece kulübündeyseniz (#743) |
 | 30 ve 60 | Bayram ve yılbaşı gecesi |
 | 42 | Haftanın iddiası kumarhanede iki katı parayla (#743) |
@@ -152,7 +151,6 @@ Sonraki karşılaşmalar ve bütün diğer olaylar rastgele gelir. Aynı kart he
 | 9.3 | Kara Necmi'nin dersi | Kart | 1. mekândan | Necmi para karşılığı bir şey öğretir. | Öde (yetenek ve gecelik maaş kalıcı artar, yeni maaş seçmeden önce yazar) / reddet. | Yetenek puanı yerine, seçtiğiniz bir çalışanın yeteneği +1 olsun. |
 | 9.4 | Bayram ve yılbaşı gecesi | Kart | Her mekânda, çalışan varsa | Müşteri iki katına çıkar, personel ek ücret ister. | Öde (maaşların yarısı) / ödeme (sadakat düşer). | - |
 | 9.6 | Yeni otel turist getiriyor | Kart | 3. mekânda | Yakına büyük bir otel açılır. | Otelle anlaş (komisyon) / ücretsiz servis koy. | - |
-| 9.7 | Gemi gecesi | Kart | 2. mekândan, haftada bir sabah | Nehir gemisi iskeleye yanaşır, krupiyelerinizi ister. | Gemiyle açıl / salonu aç. | Dökümanda yok (#844) |
 | 9.8 | Üç kapı | Kart | 2. ve 3. mekânın ilk sabahı | Necmi evin tarzını sorar. | High table / Full house / Back door. | Dökümanda yok (#849) |
 | 9.9 | Araba çekilişi | Kart | 3. mekân, bir kez | Necmi bir hafta sürecek araba çekilişi önerir. | The little city car / The blue classic / The red sports car / No, thanks. Stand kutuya gelir, salonda durduğu yedi gece müşteri çeker; soygun şansı 1,5 katına çıkar, güvenlik odasında fedai oturuyorsa 1,25 katına (#994). | Dökümanda yok (#987) |
 
