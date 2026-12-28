@@ -50,6 +50,21 @@ namespace Casino.Tycoon
         /// Son oynanan el. NightSim eli oynatır oynatmaz Played olayını verir, ekran o anda buradan okur.
         public static MachineRound Last { get; private set; }
 
+        // F1 denemesi son gerçek eli değiştirmez.
+        internal static MachineRound PreviewWin(ItemData item)
+        {
+            var saved = Last;
+            try
+            {
+                var dice = new Random(911);
+                var sample = Machines.Sample(item, true, dice);
+                for (int i = 0; i < 128 && sample.pays <= NightNumbers.BigWin; i++)
+                    sample = Machines.Sample(item, true, dice);
+                return sample;
+            }
+            finally { Last = saved; }
+        }
+
         /// Ödenen para tam dolardır; kuruşu zar belirler, böylece küçük bahiste de ortalama kaymaz.
         static int Settle(int bet, MachineRound r, double pays, Random dice)
         {

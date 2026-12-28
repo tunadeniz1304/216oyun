@@ -143,7 +143,7 @@ namespace Casino
         /// Makara, sembolleri sırayla dizilmiş bir şerittir; ortadaki şerit ters sırada. Kazanan sembol yalnız ortadaki çizgide yan yana gelir.
         static void Slot(ScreenCanvas c, SlotRound r, float t, int look)
         {
-            float end = r == null ? 0 : End(r); bool won = r is { Won: true } && t >= end, lit = won && (t - end > .7f || Blink(t - end));
+            float end = r == null ? 0 : End(r); bool won = r is { Won: true } && t >= end, lit = won && (t - end > .7f || Blink(r, t - end));
             var frame = SlotFrames[look % SlotFrames.Length]; const int foot = 3, middle = foot + Cell;
             for (int i = 0; i < 3; i++)
             {
@@ -193,7 +193,7 @@ namespace Casino
             if (r == null) { c.Text("PLAY", tx, 15, tw, 1.3f, Pal.GlowWarm); return; }
             float times = done ? (r.Won ? r.stop : r.crash) : TimesAt(t);
             c.Text(Times(times), tx, done ? 18 : 15, tw, 1.9f, boom ? Pal.GlowRed : done ? Pal.GlowGreen : Pal.GlowWarm, 5);
-            if (done && Blink(t - end)) c.Text(boom ? "BOOM" : "WIN", tx, 7, tw, 1.2f, boom ? Pal.Orange : Pal.GlowGreen, 5);
+            if (done && Blink(r, t - end)) c.Text(boom ? "BOOM" : "WIN", tx, 7, tw, 1.2f, boom ? Pal.Orange : Pal.GlowGreen, 5);
         }
 
         /// Büyüyen, sonra dağılan patlama.
@@ -208,7 +208,8 @@ namespace Casino
                     c.Box(x + i - .5f, y + j - .5f, 1, 1, d < edge * .35f ? Pal.GlowWhite : d < edge * .62f ? Pal.GlowWarm : grain < 2 ? Pal.GlowRed : Pal.Orange, 4);
                 }
         }
-        static bool Blink(float t) => t < .06f || Mathf.Repeat(t, .24f) > .06f;
+        static bool Blink(MachineRound r, float t) => GameMode.HouseEdge && (r.pays > NightNumbers.BigWin || WinSignature.Calm)
+            || t < .06f || Mathf.Repeat(t, .24f) > .06f;
 
         // ---------- mayın ----------
         /// Kutular tek tek açılır; çok kutu açan biraz acele eder.
@@ -227,13 +228,13 @@ namespace Casino
             {
                 float x = i % 5 * 6 + 2, y = i / 5 * 6 + 2.5f; int turn = r == null ? 99 : System.Array.IndexOf(r.order, i);
                 bool mine = r != null && r.mines[i], hit = boom && turn == r.opened - 1;
-                if (hit) { c.Box(x - .5f, y - .5f, 6, 6, Blink(t - end) ? Pal.GlowRed : Pal.GlowWarm, 1); c.Sprite(Bomb, x, y, 1, MineInk, 3); }
+                if (hit) { c.Box(x - .5f, y - .5f, 6, 6, Blink(r, t - end) ? Pal.GlowRed : Pal.GlowWarm, 1); c.Sprite(Bomb, x, y, 1, MineInk, 3); }
                 else if (turn < open || r == null && look > 0 && (i * 7 + look * 11) % MachineGames.Boxes < 4) { c.Box(x, y, 5, 5, Pal.GreenDark); c.Sprite(Gem, x, y, 1, MineInk, 3); }
                 else if (done && mine) c.Sprite(Bomb, x, y, 1, k => k == 'w' ? Pal.LightGray : Pal.Red, 3);
                 else { c.Box(x, y, 5, 5, Pal.Blue); c.Box(x, y, 5, 1, Pal.CarBlue, 2); c.Box(x + 4, y, 1, 5, Pal.CarBlue, 2); }
             }
             string text = r == null ? "PLAY" : boom ? "BOOM" : "x" + Times(r.PaysAt(open));
-            if (!done || Blink(t - end)) c.Text(text, 2, 35.5f, 29, 1.15f, r == null ? Pal.GlowWarm : boom ? Pal.GlowRed : done ? Pal.GlowGreen : Pal.GlowWarm);
+            if (!done || Blink(r, t - end)) c.Text(text, 2, 35.5f, 29, 1.15f, r == null ? Pal.GlowWarm : boom ? Pal.GlowRed : done ? Pal.GlowGreen : Pal.GlowWarm);
         }
 
         // ---------- video poker ----------
@@ -272,7 +273,7 @@ namespace Casino
                 c.Box(x, 9, 8, 13, Pal.LightGray, 2);
                 var rank = PixelFont.Of(Ranks[card >> 2]); c.Sprite(rank, x + 1, 16, 1, _ => ink, 3); c.Sprite(SuitArt[suit], x + 2, 10, 1, _ => ink, 3);
             }
-            if (r == null) c.Text("PLAY", 2, 4.8f, 44, 1, Pal.GlowWarm); else if (done && (!r.Won || Blink(t - end))) c.Text(HandText[(int)r.hand], 2, 4.8f, 44, 1, r.Won ? Pal.GlowGreen : Pal.Gray);
+            if (r == null) c.Text("PLAY", 2, 4.8f, 44, 1, Pal.GlowWarm); else if (done && (!r.Won || Blink(r, t - end))) c.Text(HandText[(int)r.hand], 2, 4.8f, 44, 1, r.Won ? Pal.GlowGreen : Pal.Gray);
         }
         /// Bu kart değişenlerin kaçıncısı?
         static int Turn(PokerRound r, int i) { int n = 0; if (r != null) for (int j = 0; j < i; j++) if ((r.held >> j & 1) == 0) n++; return n; }
@@ -303,7 +304,7 @@ namespace Casino
         public bool On
         {
             get => on;
-            set { if (on == value) return; on = value; round = next = null; if (on) Still(); else if (Board) Drop.Dark(); else { Ready(); ScreenArt.Off(canvas); canvas.Into(own); } }
+            set { if (on == value) return; StopSignature(); on = value; round = next = null; if (on) Still(); else if (Board) Drop.Dark(); else { Ready(); ScreenArt.Off(canvas); canvas.Into(own); } }
         }
 
         /// Eli gösterir. Önceki el bitmediyse sıraya girer: el elden hızlı oynanırsa ekran arada el atlar, büyük kazancı atlamaz.
@@ -313,13 +314,65 @@ namespace Casino
             if (round != null && t < ScreenArt.Length(round)) { if (next == null || next.pays <= NightNumbers.BigWin || r.pays > next.pays) next = r; return; }
             Begin(r);
         }
-        void Begin(MachineRound r) { round = r; next = null; t = 0; frame = -1; Show(r, 0); }
+        void Begin(MachineRound r) { StopSignature(); round = r; next = null; t = 0; frame = -1; Show(r, 0); }
 
-        void Update() { if (round != null) Step(Sim.Dt); }
+        MeshRenderer panel;
+        MaterialPropertyBlock tint, original;
+        Color baseColor;
+        float pulse = -1;
+        bool steady;
+        static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+
+        public static float Brightness(string type, float seconds, bool calm)
+        {
+            if (seconds < 0 || seconds >= 1) return 0;
+            if (calm) return .16f;
+            float gap = type switch { "slot" => .5f, "videopoker" => .58f, "mines" => .66f, "rocket" => 1, _ => .72f };
+            float width = type == "rocket" ? 1 : 1 - gap;
+            float u = Mathf.Clamp01((seconds < gap ? seconds : seconds - gap) / width);
+            return .36f * 4 * u * (1 - u);
+        }
+
+        internal bool Signature(bool calm)
+        {
+            if (!on || round == null || !Told || pulse >= 0) return false;
+            var part = Board ? transform.parent.Find(PlinkoDrop.Bulbs) : transform;
+            if (!part || !part.TryGetComponent(out panel) || !panel.sharedMaterial) return false;
+            tint ??= new MaterialPropertyBlock();
+            original ??= new MaterialPropertyBlock();
+            panel.GetPropertyBlock(original);
+            panel.GetPropertyBlock(tint);
+            baseColor = original.HasColor(BaseColor) ? original.GetColor(BaseColor) : panel.sharedMaterial.GetColor(BaseColor);
+            pulse = 0;
+            steady = calm;
+            return true;
+        }
+
+        internal void StopSignature()
+        {
+            if (pulse >= 0 && panel) panel.SetPropertyBlock(original.isEmpty ? null : original);
+            pulse = -1;
+        }
+
+        void OnDisable() => StopSignature();
+        void Update() { if (round != null || pulse >= 0) Step(Sim.Dt); }
 
         /// Zamanı ilerletir. Oyunda Update, galeride ve testte elle çağrılır.
         public void Step(float dt)
         {
+            if (pulse >= 0)
+            {
+                pulse += dt;
+                if (pulse >= 1 || !panel || WinSignature.Skip) StopSignature();
+                else if (dt > 0)
+                {
+                    steady |= WinSignature.Steady;
+                    var color = baseColor * (1 + Brightness(type, pulse, steady));
+                    color.a = baseColor.a;
+                    tint.SetColor(BaseColor, color);
+                    panel.SetPropertyBlock(tint);
+                }
+            }
             if (round == null) return;
             t += dt; float length = ScreenArt.Length(round);
             if (t >= length && next != null) { Begin(next); return; }
@@ -329,7 +382,15 @@ namespace Casino
             frame = now; Show(round, now / Fps);
         }
 
-        void Show(MachineRound r, float at) { if (Board) { Drop.Show((PlinkoRound)r, at); return; } Ready(); ScreenArt.Draw(canvas, type, r, at, look); canvas.Into(own); }
+        void Show(MachineRound r, float at)
+        {
+            if (Board)
+            {
+                Drop.Show((PlinkoRound)r, at, pulse >= 0 || r.pays > NightNumbers.BigWin || WinSignature.Calm);
+                return;
+            }
+            Ready(); ScreenArt.Draw(canvas, type, r, at, look); canvas.Into(own);
+        }
         void Ready()
         {
             var f = GetComponent<MeshFilter>();

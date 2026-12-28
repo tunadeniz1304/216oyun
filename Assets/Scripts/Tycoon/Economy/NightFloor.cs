@@ -132,7 +132,14 @@ namespace Casino.Tycoon
             m.Row("Big wins tonight", () => $"{Cheer.Wins}, hall looked {Cheer.Noticed}", ("Big win", () =>
         {
             var playing = new List<Agent>(); foreach (var b in bodies.Values) if (b && b.Using && IsPlay(b.seat)) playing.Add(b);
-            if (playing.Count > 0) { var a = playing[Random.Range(0, playing.Count)]; Cheered(a); Cheer.React(a, a.seat.item, G.Clock); }
+            if (playing.Count == 0) return;
+            int selected = G.Find<EdgePanel>()?.Shown ?? 0;
+            var a = playing.Find(b => b.seat.item.data.id == selected) ?? playing[Random.Range(0, playing.Count)];
+            var item = a.seat.item;
+            int seat = item.seats.IndexOf(a.seat);
+            if (item.Bets != null && item.Ball == null) item.Bets.Played(seat, -1, true);
+            else if (seat >= 0 && seat < item.Screens.Count) item.Screens[seat].Play(MachineGames.PreviewWin(item.data));
+            Cheer.Won(a, item, G.Clock);
         }));
             // kalabalık gecenin yazıları ve balonları bir anda (#738); para değişmez
             m.Button("Crowded floor signs", () =>

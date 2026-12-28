@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Threading.Tasks;
 using UnityEngine;
 
@@ -64,6 +65,8 @@ namespace Casino.Tycoon
         {
             if (music) music.Dev(m);
             m.Row("Crowd hum", () => hum ? $"{hum.Loud * 100:0}%" : "-");
+            m.Row("Room tone", () => hum ? $"{hum.RoomLoud * 100:0}%{(hum.HasClock ? " (clock)" : "")}" : "-");
+            m.Row("Hum pitch", () => hum ? $"{hum.Pitch.ToString("0.00", CultureInfo.InvariantCulture)}x{(hum.Hushing ? " (hush)" : "")}" : "-");
             m.Row("Listening to", () => hum && hum.tables.Ear ? $"{hum.tables.Ear.data.type} #{hum.tables.Ear.data.id}" : "no table in view");
             m.Row("Machine ear", () => hum && hum.machines.Ear ? $"{hum.machines.Ear.data.type} #{hum.machines.Ear.data.id}" : "no machine in view");
             m.Button("Throw the roulette ball", () =>
@@ -80,11 +83,38 @@ namespace Casino.Tycoon
         }
     }
 
-    /// Kalabalığın uğultusu: içerideki müşteri arttıkça yükselir ve sıklaşır. Işıklar kapanınca herkes susar, oyun durunca kısılır.
+    /// Kalabalığın uğultusu ve boş salonun oda tonu (#898): az misafirde uğultu susar, oda tonu öne çıkar;
+    /// ısı 60 (Hot) ve üstünde uğultu kalınlaşıp arada yumuşakça duraksar, ısı düşük ve keyif yüksekken canlı döner.
+    /// Işıklar kapanınca, gece atlanınca, gündüz/harita/raporda, duraklat menüsünde ve Crowd 0'da tamamen susar.
     public class HallHum : MonoBehaviour
     {
-        /// En kalabalık salonun yüksekliği. Olay sesleri üstünde duyulsun diye düşük.
-        const float Most = .3f;
+        /// En kalabalık salonun uğultu yüksekliği. Olay sesleri üstünde duyulsun diye düşük.
+        public const float Most = .3f;
+        /// Oda tonunun en yüksek sesi: kalabalık uğultusunun yarısından az.
+        public const float RoomMost = .11f;
+        /// Saat tıkırtısının en yüksek sesi (oda tonuyla ve kamera uzaklığıyla çarpılır).
+        public const float ClockMost = .14f;
+        /// Uğultu bu sayının altında neredeyse susar, FullGuests'e kadar yumuşak geçer.
+        public const int QuietGuests = 10, FullGuests = 20;
+        /// Isı Hot eşiğinde ve üstünde uğultunun perdesi (en çok %9 düşer).
+        public const float LowPitchAtHot = .96f, LowestPitch = .91f;
+        /// Isı düşük ve keyif yüksekken uğultunun en çok yükseleceği perde (+%3,5).
+        public const float HighPitchBoost = .035f;
+        /// Keyif bu eşikten sonra canlı duyulur.
+        public const float HighJoyFrom = 60f;
+        /// Gerginlikte kısa kısılma aralığı (saniye).
+        public const float HushMinSeconds = .4f, HushMaxSeconds = .8f;
+        /// Saat eşyasının katalog anahtarı, tarama ve tıkırtı aralığı (saniye).
+        public const string ClockKey = "clock";
+        public const float ClockScanGap = 1f, ClockTickGap = 1f;
+
+        /// Saf ton hesabı sonucu: uğultu, kalabalık payı, oda tonu, perde ve gerginlik duraksama payı.
+        public readonly struct Tone
+        {
+            public readonly float hum, dense, room, pitch, hush;
+            public Tone(float hum, float dense, float room, float pitch, float hush) =>
+                (this.hum, this.dense, this.room, this.pitch, this.hush) = (hum, dense, room, pitch, hush);
+        }
 
         /// Hareketlerin sesi: gece ve kapanışta. Kapanışta GameSystem.Tick çağrılmadığı için buradan yürür.
         internal readonly PeopleSounds people = new();
@@ -94,19 +124,100 @@ namespace Casino.Tycoon
         internal readonly MachineSounds machines = new();
 
         Game game;
-        AudioSource few, many;
+        AudioSource few, many, roomSrc, streetSrc, clockSrc;
+        AudioClip clockClip;
+        PlacedItem clockItem;
+        readonly System.Random dice = new(898); // oyunun zarını (G.Dice) ve UnityEngine.Random'ı hiç kullanmaz
         string later;
-        float laterAt, loud;
+        float laterAt, loud, roomLoud, pitch = 1, dip = 1;
+        float hushWait = 2.5f, hushLeft, nextClockScan, nextClockTick;
+        bool tickTock;
 
-        /// Şu anki yükseklik, 0-1.
+        /// Şu anki uğultu yüksekliği, 0-1.
         public float Loud => loud;
+        /// Şu anki oda tonu yüksekliği, 0-1.
+        public float RoomLoud => roomLoud;
+        /// Şu anki uğultu perdesi.
+        public float Pitch => pitch;
+        /// Gerginlik kısılması şu an sürüyor mu?
+        public bool Hushing => hushLeft > 0;
+        /// Salonda gerçekten Saat eşyası var mı?
+        public bool HasClock => clockItem && clockItem.data != null && clockItem.data.type == ClockKey;
 
-        /// n müşterinin uğultusu: bütünün yüksekliği ve kalabalık kaydının payı. İkisi de 0-1.
+        /// n müşterinin ham uğultusu: bütünün yüksekliği ve kalabalık kaydının payı. İkisi de 0-1.
         public static (float loud, float dense) Of(int n) => (1 - Mathf.Exp(-n / 14f), Mathf.InverseLerp(4, 24, n));
 
-        // iki kayıt bir kere, arka planda üretilir: oyun açılırken beklenmez
+        /// Saf hesap: misafir sayısı, ısı (0-100) ve keyif (0-100) -> uğultu, oda tonu, perde ve duraksama payı.
+        public static Tone Mix(int guests, float heat, float satisfaction)
+        {
+            int n = Math.Max(0, guests);
+            var (baseHum, dense) = Of(n);
+
+            // 10'dan az misafirde uğultu neredeyse susar, 10 ile 20 arasında yumuşak geçer
+            float gate;
+            if (n <= 0) gate = 0;
+            else if (n < QuietGuests) gate = Mathf.Lerp(.02f, .08f, n / (float)QuietGuests);
+            else if (n < FullGuests) gate = Mathf.Lerp(.08f, 1f, Mathf.SmoothStep(0, 1, (n - QuietGuests) / (float)(FullGuests - QuietGuests)));
+            else gate = 1f;
+            float hum = baseHum * gate;
+
+            // Misafir arttıkça oda tonu geri çekilir
+            float room = Mathf.Lerp(1f, .1f, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(4, 22, n)));
+
+            // Isı 60 (Hot) ve üstünde kalınlaşır ve duraksar; ısı düşük ve keyif yüksekken hafifçe canlanır
+            float wantPitch, hush;
+            if (heat >= PoliceNumbers.RaidHot)
+            {
+                float hot = Mathf.InverseLerp(PoliceNumbers.RaidHot, 100f, heat);
+                wantPitch = Mathf.Lerp(LowPitchAtHot, LowestPitch, hot);
+                hush = Mathf.Lerp(.35f, 1f, hot);
+            }
+            else
+            {
+                float cool = 1f - Mathf.InverseLerp(PoliceNumbers.RaidWarn, PoliceNumbers.RaidHot, heat);
+                float joy = Mathf.InverseLerp(HighJoyFrom, 100f, satisfaction);
+                wantPitch = 1f + HighPitchBoost * cool * joy;
+                hush = 0;
+            }
+            return new Tone(hum, dense, room, wantPitch, hush);
+        }
+
+        /// Faz ve duraklatmaya göre ses kapısı: gündüz, harita, rapor, gece atlama, ışık kapalı, duraklat menüsü, sessiz ve Crowd 0'da 0; kartta 0,45.
+        public static float Gate(Phase phase, bool skipping, bool lightsOff, bool pauseMenu, bool paused, bool muted, float crowdLevel)
+        {
+            if (phase is not (Phase.Night or Phase.Closing) || skipping || lightsOff || pauseMenu || muted || crowdLevel <= 0) return 0;
+            return paused ? .45f : 1f;
+        }
+
+        /// Gerginlik duraksamasında uğultunun ineceği çarpan (0-1).
+        public static float HushDepth(float hush) => hush <= 0 ? 1f : Mathf.Lerp(.58f, .38f, Mathf.Clamp01(hush));
+
+        /// Salondaki saat tıkırtısının ses yüksekliği: saat yoksa, oda tonu kapalıysa ya da kamera uzaksa 0.
+        public static float ClockVolume(bool hasClock, float roomLevel, float near, float crowdLevel, bool muted)
+        {
+            if (!hasClock || muted || crowdLevel <= 0 || roomLevel <= .02f || near <= .02f) return 0;
+            return roomLevel * ClockMost * Mathf.Clamp01(near) * Mathf.Clamp01(crowdLevel);
+        }
+
+        /// Salondaki saat eşyaları ("clock") arasından kameraya en yakınını bulur. Yoksa null.
+        public static PlacedItem FindNearestClock(IEnumerable<PlacedItem> items, Func<Vector3, float> near)
+        {
+            if (items == null) return null;
+            PlacedItem best = null;
+            float most = -1;
+            foreach (var p in items)
+            {
+                if (!p || p.data == null || p.data.type != ClockKey) continue;
+                float d = near != null ? near(p.transform.position) : 1;
+                if (d > most) (best, most) = (p, d);
+            }
+            return best;
+        }
+
+        // beş kayıt bir kere, arka planda üretilir: oyun açılırken beklenmez
         static Task<float[]>[] making;
-        static readonly AudioClip[] clips = new AudioClip[2];
+        static readonly AudioClip[] clips = new AudioClip[5];
+        static readonly string[] clipNames = { "few", "many", "room", "street", "clock" };
 
         public static HallHum Attach(Game game)
         {
@@ -114,23 +225,36 @@ namespace Casino.Tycoon
             h.game = game;
             h.tables.quiet = () => Game.I != game || game.Skipping;
             h.machines.quiet = () => Game.I != game || game.Skipping;
-            making ??= new[] { Task.Run(() => SoundKit.Hum(false)), Task.Run(() => SoundKit.Hum(true)) };
+            making ??= new[]
+            {
+                Task.Run(() => SoundKit.Hum(false)),
+                Task.Run(() => SoundKit.Hum(true)),
+                Task.Run(() => SoundKit.RoomTone()),
+                Task.Run(() => SoundKit.StreetBed()),
+                Task.Run(() => SoundKit.ClockTick()),
+            };
             return h;
         }
 
         internal void Later(string sound, float seconds) => (later, laterAt) = (sound, Time.unscaledTime + seconds);
 
-        AudioSource Loop(int i)
+        AudioClip Clip(int i)
         {
             if (!making[i].IsCompletedSuccessfully) return null;
             if (!clips[i])
             {
                 var d = making[i].Result;
-                clips[i] = AudioClip.Create(i == 0 ? "few" : "many", d.Length, 1, Synth.Hz, false);
+                clips[i] = AudioClip.Create(clipNames[i], d.Length, 1, Synth.Hz, false);
                 clips[i].SetData(d, 0);
             }
+            return clips[i];
+        }
+
+        AudioSource Loop(int i)
+        {
+            if (Clip(i) is not { } c) return null;
             var s = gameObject.AddComponent<AudioSource>();
-            (s.clip, s.loop, s.spatialBlend, s.volume) = (clips[i], true, 0, 0);
+            (s.clip, s.loop, s.spatialBlend, s.volume) = (c, true, 0, 0);
             s.Play();
             return s;
         }
@@ -138,23 +262,100 @@ namespace Casino.Tycoon
         void Update()
         {
             if (Game.I != game) { Destroy(gameObject); return; }
-            if (later != null && Time.unscaledTime >= laterAt) { Sfx.Play(later); later = null; }
-            if (game.Phase is Phase.Night or Phase.Closing && !game.Skipping && !game.LightsOff && Sim.Dt > 0) { people.Step(game, Time.unscaledTime); tables.Step(World.I.items.Values); }
+            float now = Time.unscaledTime, dt = Time.unscaledDeltaTime;
+            if (later != null && now >= laterAt) { Sfx.Play(later); later = null; }
+            if (game.Phase is Phase.Night or Phase.Closing && !game.Skipping && !game.LightsOff && Sim.Dt > 0) { people.Step(game, now); tables.Step(World.I.items.Values); }
             if (World.I && !game.Skipping && !game.LightsOff && Sim.Dt > 0) machines.Step(World.I.items.Values, Sim.Dt);
             if (!few) few = Loop(0);
             if (!many) many = Loop(1);
+            if (!roomSrc) roomSrc = Loop(2);
+            if (!streetSrc) streetSrc = Loop(3);
+            if (!clockClip) clockClip = Clip(4);
+            if (clockClip && !clockSrc)
+            {
+                clockSrc = gameObject.AddComponent<AudioSource>();
+                (clockSrc.clip, clockSrc.loop, clockSrc.spatialBlend, clockSrc.playOnAwake, clockSrc.volume) = (clockClip, false, 0, false, 0);
+            }
             if (!few || !many) return;
 
-            int n = game.Phase is Phase.Night or Phase.Closing && !game.Skipping ? Crowd.I.Count(Role.Guest) : 0;
-            var (want, dense) = Of(n);
-            if (game.LightsOff) want *= .06f;
-            else if (PauseMenu.On) want = 0;
-            else if (Sim.Dt == 0) want *= .45f; // kart, duraklatma ya da ara sahne
-            loud = Mathf.MoveTowards(loud, want, Time.unscaledDeltaTime * (game.LightsOff ? 3 : .7f));
+            float crowdLevel = Sfx.Level(SoundPart.Crowd);
+            bool inHall = game.Phase is Phase.Night or Phase.Closing && !game.Skipping;
+            int n = inHall && Crowd.I ? Crowd.I.Count(Role.Guest) : 0;
+            var tone = Mix(n, game.Get(Stat.Heat), game.Get(Stat.Satisfaction));
+            float gate = Gate(game.Phase, game.Skipping, game.LightsOff, PauseMenu.On, Sim.Dt == 0, Sfx.Muted, crowdLevel);
 
-            float all = Sfx.Muted ? 0 : loud * Most * Sfx.Level(SoundPart.Crowd);
-            few.volume = all * (1 - dense * .6f);
-            many.volume = all * dense;
+            float wantHum = tone.hum * gate;
+            float wantRoom = tone.room * gate;
+            if (game.Skipping || Sfx.Muted || crowdLevel <= 0)
+            {
+                loud = roomLoud = 0;
+                hushLeft = 0;
+                dip = 1;
+            }
+            else
+            {
+                float speed = game.LightsOff || PauseMenu.On ? 3f : .7f;
+                loud = Mathf.MoveTowards(loud, wantHum, dt * speed);
+                roomLoud = Mathf.MoveTowards(roomLoud, wantRoom, dt * speed);
+            }
+
+            // gerginlikte yumuşak perde kayması ve arada 0,4-0,8 sn kısılma
+            pitch = Mathf.MoveTowards(pitch, tone.pitch, dt * .12f);
+            float wantDip = 1f;
+            if (tone.hush > 0 && gate >= 1f && loud > .04f)
+            {
+                if (hushLeft > 0)
+                {
+                    hushLeft -= dt;
+                    wantDip = HushDepth(tone.hush);
+                }
+                else if ((hushWait -= dt) <= 0)
+                {
+                    hushLeft = HushMinSeconds + (float)dice.NextDouble() * (HushMaxSeconds - HushMinSeconds);
+                    float minGap = Mathf.Lerp(7f, 3.5f, tone.hush), maxGap = Mathf.Lerp(11f, 6f, tone.hush);
+                    hushWait = minGap + (float)dice.NextDouble() * (maxGap - minGap);
+                    wantDip = HushDepth(tone.hush);
+                }
+            }
+            else
+            {
+                hushLeft = 0;
+                if (tone.hush <= 0) hushWait = 2.5f;
+            }
+            dip = Mathf.MoveTowards(dip, wantDip, dt * 2.2f);
+
+            float humAll = Sfx.Muted ? 0 : loud * dip * Most * crowdLevel;
+            few.pitch = many.pitch = pitch;
+            few.volume = humAll * (1 - tone.dense * .6f);
+            many.volume = humAll * tone.dense;
+
+            float roomAll = Sfx.Muted ? 0 : roomLoud * RoomMost * crowdLevel;
+            if (roomSrc) roomSrc.volume = roomAll * .72f;
+            if (streetSrc) streetSrc.volume = game.OnBoat ? 0 : roomAll * (Rain.Active && !Settings.LessRain ? .18f : .28f);
+
+            // saat eşyası her karede taranmaz, saniyede bir bakılır
+            if (now >= nextClockScan)
+            {
+                nextClockScan = now + ClockScanGap;
+                clockItem = World.I ? FindNearestClock(World.I.items.Values, Sfx.Near) : null;
+            }
+            if (gate <= 0 || !HasClock || !clockSrc)
+            {
+                if (gate <= 0 && clockSrc && clockSrc.isPlaying) clockSrc.Stop();
+                nextClockTick = now + ClockTickGap;
+            }
+            else if (now >= nextClockTick)
+            {
+                nextClockTick = now + ClockTickGap;
+                float vol = ClockVolume(true, roomLoud, Sfx.Near(clockItem.transform.position), crowdLevel, Sfx.Muted);
+                if (vol > 0)
+                {
+                    clockSrc.pitch = tickTock ? 1f : .93f;
+                    clockSrc.volume = vol;
+                    clockSrc.Play();
+                    tickTock = !tickTock;
+                }
+            }
         }
     }
 
