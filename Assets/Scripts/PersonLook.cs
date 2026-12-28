@@ -352,16 +352,16 @@ namespace Casino
             }
         }
 
-        /// Kışın sokakta giyilen bere ve atkı (#918). Yerleri başın ve gövdenin eklemine göredir.
+        /// Kışın sokakta giyilen bere ve atkı (#918). Eni ve boyu 1'dir, giyen kişinin ölçüsüyle büyütülür (PersonBody.HatFit).
         public static void WinterHat(MeshKit k, Pal knit, Pal pom)
         {
-            k.Lathe(new[] { P(.226f, .262f), P(.25f, .268f), P(.252f, .322f), P(.234f, .33f), P(.216f, .392f), P(.168f, .446f), P(.088f, .476f), P(0, .484f) }, 24, knit, 1, .97f, 50);
-            k.Ellipsoid(V(0, .505f, 0), Vector3.one * .058f, pom, 12, 9);
+            k.Lathe(new[] { P(.97f, 0), P(1.05f, .03f), P(1.05f, .27f), P(.98f, .31f), P(.92f, .62f), P(.7f, .88f), P(.36f, 1), P(0, 1.03f) }, 24, knit, 1, 1, 50);
+            k.Ellipsoid(V(0, 1.14f, 0), V(.25f, .22f, .25f), pom, 12, 9);
         }
         public static void Scarf(MeshKit k, Pal knit)
         {
-            k.Lathe(new[] { P(.1f, .335f), P(.148f, .345f), P(.158f, .385f), P(.142f, .425f), P(.1f, .43f) }, 20, knit, 1, .92f, 50);
-            k.Box(V(.055f, .25f, .128f), V(.075f, .2f, .035f), knit, .012f);
+            k.Lathe(new[] { P(.6f, -.24f), P(.95f, -.2f), P(1, 0), P(.9f, .2f), P(.6f, .22f) }, 20, knit, 1, .95f, 50);
+            k.Box(V(.32f, -.75f, .86f), V(.46f, 1.15f, .2f), knit, .06f);
         }
 
         /// Sağ kulaktaki kulaklık ve yakaya inen kablo; saç kulağı örtüyorsa dışına taşar.

@@ -431,6 +431,26 @@ namespace Casino
             return most;
         }
 
+        (Vector3 at, Vector3 size)? hat;
+        /// Berenin yeri ve ölçüsü (#918): alnın üstü, kişinin kendi saçına göre. Başın eklemine göredir.
+        public (Vector3 at, Vector3 size) HatFit()
+        {
+            if (hat is { } known) return known;
+            var j = joints[2];
+            float top = j.y;
+            foreach (var p in pos) if (Mathf.Abs(p.x - j.x) < .3f) top = Mathf.Max(top, p.y);
+            float line = j.y + (top - j.y) * .6f, wide = 0, front = 0, back = 0;
+            foreach (var p in pos)
+            {
+                if (p.y < line || Mathf.Abs(p.x - j.x) > .3f) continue;
+                wide = Mathf.Max(wide, Mathf.Abs(p.x - j.x)); front = Mathf.Max(front, p.z - j.z); back = Mathf.Min(back, p.z - j.z);
+            }
+            float deep = Mathf.Min((front - back) / 2, wide * 1.2f); // at kuyruğu bereyi uzatmaz
+            float high = Mathf.Min(top - line, wide * 1.1f);         // topuz da
+            hat = (new Vector3(0, line - j.y, front - deep), new Vector3(wide * 1.12f, high * 1.16f, deep * 1.12f));
+            return hat.Value;
+        }
+
         /// Kaşı ve ağzı ifadeye göre değişen ağ.
         public Mesh Face(MoodFace f) => Face(f, true, true);
         /// Sol ya da sağ yumruk yerine üretilen el çizilecekse o kol bilek düzleminden gerçekten kesilir:

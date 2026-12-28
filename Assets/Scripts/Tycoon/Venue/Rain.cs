@@ -20,7 +20,7 @@ namespace Casino.Tycoon
         /// Gündüz yağış incedir, sesi de kısıktır: dükkâna bakan oyuncunun önünü kapatmaz.
         public const float ByDay = .45f;
         /// Kar tanesinin yarı eni ve yana salınışı, metre.
-        const float FlakeHalf = .05f, Sway = .2f;
+        const float FlakeHalf = .06f, Sway = .2f;
         const float FadeTime = .5f, TopY = 10.5f, BotY = -.4f, SpanY = TopY - BotY, HalfWidth = .024f, Margin = .45f;
         const float SlantX = -.18f, SlantZ = .12f, MinLen = .75f, MaxLen = 1.25f;
         static readonly Vector3 FallDir = new Vector3(SlantX, -1f, SlantZ).normalized;
@@ -615,12 +615,13 @@ namespace Casino.Tycoon
 
         // ---------- kışlık giyim ----------
         static readonly (Mesh mesh, int[] subs)[] beanies = new (Mesh, int[])[4], scarves = new (Mesh, int[])[4];
-        static readonly Pal[] knits = { Pal.Red, Pal.Teal, Pal.Cream, Pal.Gold };
+        static readonly Pal[] knits = { Pal.Red, Pal.Teal, Pal.Cream, Pal.Navy };
         /// Dışarıdaki kişinin beresi ve atkısı; şapkası olan yalnız atkı takar. dress: soluk sokak malzemesi (yoksa kendi rengi).
         public static void DressWarm(PersonBody body, int color, Action<Renderer> dress, List<GameObject> worn)
         {
             if (!body || !body.torso) return;
             color = (color % knits.Length + knits.Length) % knits.Length;
+            var (at, size) = body.HatFit;
             if (body.look.hat == Hat.None)
             {
                 if (!beanies[color].mesh)
@@ -629,7 +630,9 @@ namespace Casino.Tycoon
                     PersonMesh.WinterHat(k, knits[color], knits[(color + 2) % knits.Length]);
                     beanies[color].mesh = k.ToMesh("Beanie", out beanies[color].subs);
                 }
-                worn.Add(Mats.Spawn("Beanie", beanies[color].mesh, beanies[color].subs, body.head, default, false));
+                var hat = Mats.Spawn("Beanie", beanies[color].mesh, beanies[color].subs, body.head, at, false);
+                hat.transform.localScale = size;
+                worn.Add(hat);
             }
             if (!scarves[color].mesh)
             {
@@ -637,7 +640,9 @@ namespace Casino.Tycoon
                 PersonMesh.Scarf(k, knits[color]);
                 scarves[color].mesh = k.ToMesh("Scarf", out scarves[color].subs);
             }
-            worn.Add(Mats.Spawn("Scarf", scarves[color].mesh, scarves[color].subs, body.torso, default, false));
+            var scarf = Mats.Spawn("Scarf", scarves[color].mesh, scarves[color].subs, body.torso, body.head.localPosition + Vector3.up * (size.x * .04f), false);
+            scarf.transform.localScale = Vector3.one * (size.x * .82f);
+            worn.Add(scarf);
             if (dress != null) foreach (var g in worn) dress(g.GetComponent<Renderer>());
         }
 

@@ -129,6 +129,13 @@ namespace Casino.Tests
         [Test] public void Winter_clothes_go_on_the_head_and_the_neck_and_a_hat_is_not_covered()
         {
             Make.Day();
+            var old = World.I;
+            var world = World.I = new GameObject("TestWorld").AddComponent<World>(); made.Add(world.gameObject);
+            world.data = Game.I.Venue.hall;
+            try { Dress(); } finally { World.I = old; }
+        }
+        void Dress()
+        {
             foreach (bool hat in new[] { false, true })
             {
                 var body = new GameObject("Walker").AddComponent<PersonBody>(); made.Add(body.gameObject);

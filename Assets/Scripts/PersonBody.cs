@@ -67,6 +67,8 @@ namespace Casino
         }
         /// Göğüsteki rozetin öne kayması: hazır çizilmiş kişinin göğsü kendi ölçüsündedir.
         public float ChestShift => figure == null ? 0 : figure.Front(-.07f, .222f) - .098f;
+        /// Berenin yeri ve ölçüsü, başın eklemine göre (#918).
+        internal (Vector3 at, Vector3 size) HatFit => figure == null ? (new Vector3(0, .27f, 0), new Vector3(.236f, .2f, .236f)) : figure.HatFit();
         /// Bacağı oyunun kalçasından uzunsa ayakta o kadar yükselir; otururken koltuktaki yeri değişmez.
         float FigureLift(in Pose p) => figure == null ? 0 : (Boxing || Staggering || Parting || retreat >= 0) ? figure.joints[0].y - HipHeight : (figure.joints[0].y - HipHeight + standLift) * (1 - Clamp01(-(p.legL.x + p.legR.x) / 168));
         void OnDestroy() { if (figure != null) PersonCast.Leave(look.figure); }
