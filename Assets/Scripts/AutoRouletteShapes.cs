@@ -20,7 +20,7 @@ namespace Casino
             {
                 float yaw = i * 45;
                 var dir = Quaternion.Euler(0, yaw, 0) * Vector3.forward;
-                SeatAt(s, dir * 1.45f, yaw + 180, s.FabricOf(), s.d.variant == 1, SeatKind.Table);
+                SeatAt(s, dir * 1.45f + Vector3.up * .0015f, yaw + 180, s.FabricOf(), s.d.variant == 1, SeatKind.Table);
                 var screen = dir * .86f + Vector3.up * .94f;
                 var glow = s.Part(AutoRouletteRound.Glow(i), screen);
                 glow.S = Sub.Glow;
