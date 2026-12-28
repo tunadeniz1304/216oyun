@@ -134,10 +134,12 @@ namespace Casino.Tycoon
                 StarRow(head, r.kind);
                 if (Unfinished(r.kind)) text.Add(Hud.Text(OpensLater, "rooms-near"));
                 StepRow(text, r);
+                Tonight(text, r);
             }
             else
             {
                 text.Add(Hud.Text(r.about + VenueStats.Gain(r.kind), "rooms-about"));
+                Tonight(text, r);
                 var (near, good) = Neighbour(r.kind);
                 if (near != null) { var line = Hud.Text(near, "rooms-near"); if (good != null) line.AddToClassList(good.Value ? "good" : "bad"); text.Add(line); }
             }
@@ -145,6 +147,16 @@ namespace Casino.Tycoon
             var side = TycoonHud.Box("rooms-side", text);
             if (mine) { Mine(side, r); return; }
             BuySide(card, head, text, side, r, sizes, Show);
+        }
+
+        /// Lokantanın bu akşamki tahmini (#935).
+        void Tonight(VisualElement text, RoomDef r)
+        {
+            if (r.kind != RoomKind.Restaurant) return;
+            var line = Hud.Text(Restaurant.Estimate(G, NoRent ? 0 : DueOf(r.rent)), "rooms-near");
+            line.name = "estimate";
+            line.EnableInClassList("good", Restaurant.Extra(G) > 0);
+            text.Add(line);
         }
 
         /// Her boyun düğmesi ve engeli. here: salonda basılan boş yer (#991), yalnız oraya alınır.
@@ -359,6 +371,7 @@ namespace Casino.Tycoon
             RoomKind.Stage => Ico.Bulb,
             RoomKind.Office => Ico.Seat,
             RoomKind.Security => Ico.Eye,
+            RoomKind.Restaurant => Ico.Seating,
             _ => Ico.Room,
         };
 
@@ -513,10 +526,13 @@ namespace Casino.Tycoon
             return (s, x0, y0, h);
         }
 
+        /// Salonda yer tutmayanların şeridi, kapı duvarının önünde: ön yüz kapıda, lokanta sokaktaki kapısının yerinde.
+        static Rect Outside(RoomKind kind, Rect h) => kind == RoomKind.Restaurant
+            ? Rect.MinMaxRect(h.xMin - .62f, RestaurantDoor.At - .85f, h.xMin - .12f, RestaurantDoor.At + .85f) : Rect.MinMaxRect(h.xMin - .62f, -1.9f, h.xMin - .12f, 1.9f);
         /// Odanın planda kapladığı yer (dünya birimi): ön yüz şeridi, alınmış oda ya da görünen önizleme.
         static Rect? PlanLot(LayoutData hall, RoomDef r, Rect h, bool owned, bool lit, float previewWidth)
         {
-            if (r.outside) return Rect.MinMaxRect(h.xMin - .62f, -1.9f, h.xMin - .12f, 1.9f);
+            if (r.outside) return Outside(r.kind, h);
             if (owned)
             {
                 foreach (var z in hall.rooms) if (z.room == r.kind.ToString()) return HallPlan.Of(z);
@@ -537,8 +553,7 @@ namespace Casino.Tycoon
                 if (HallPlan.Of(z).Contains(world) && RoomDefs.Of(z) is { } owned) return owned.kind;
             var list = new List<RoomDef>();
             foreach (var r in onSale) list.Add(r);
-            var front = Rect.MinMaxRect(h.xMin - .62f, -1.9f, h.xMin - .12f, 1.9f);
-            foreach (var r in list) if (r.outside && front.Contains(world)) return r.kind;
+            foreach (var r in list) if (r.outside && Outside(r.kind, h).Contains(world)) return r.kind;
             foreach (var r in list)
             {
                 if (r.outside) continue;
@@ -625,7 +640,7 @@ namespace Casino.Tycoon
             foreach (var r in OnSale)
             {
                 bool mine = Has(r.kind), lit = hover == r.kind || selected == r.kind;
-                // binanın dışındaki ön yüz: kapının önündeki şerit
+                // ön yüz ve lokanta: kapı duvarının önündeki şeritler
                 var place = PlanLot(Hall, r, h, mine, lit, hoverSize);
                 if (place is not { } spot) continue;
                 var lot = Aside(spot);

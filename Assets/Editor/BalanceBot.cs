@@ -941,6 +941,7 @@ namespace Casino.EditorTools
         void Room(List<Deal> list, RoomDef r)
         {
             if (r.kind == RoomKind.Security && Off.Contains("security")) return; // kamerasız ölçüm (#993)
+            if (r.kind == RoomKind.Restaurant && Off.Contains("restaurant")) return; // lokantasız ölçüm (#935)
             var rooms = g.Find<Rooms>();
             // hep küçük boyu alır: ucuzdur ve bütün odalar sığar (#444)
             float size = Rooms.Sizes(r.kind) is { Length: > 0 } s ? s[0] : 0;
@@ -985,6 +986,11 @@ namespace Casino.EditorTools
                     float whaleBudget = (w.minBudget + w.maxBudget) / 2f * w.risk * Pocket * WhaleNumbers.Pocket;
                     gain += whales.Chance * PerGuest(d.type, HouseEdge.Edge(d), whaleBudget);
                 }
+            }
+            if (r.kind == RoomKind.Restaurant && plan.tables.Find(t => t.vip && t.open) is { } own)
+            {
+                var t = NightNumbers.Of(GuestType.Gambler);
+                gain += Restaurant.Extra(g) * PerGuest(own.type, own.edge, (t.minBudget + t.maxBudget) / 2f * t.risk * Pocket * NightNumbers.VipPocket);
             }
             // polise ve soyguna karşı alınanlar kazandırmaz: önce en az 4 masa kurulsun, sonra ısı yükselince alınır
             // müdür odası polise karşı bir şey yapmaz (#845): yalnız bol parayla alınır
