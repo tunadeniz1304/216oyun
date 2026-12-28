@@ -138,10 +138,19 @@ namespace Casino.Tycoon
             hud.Window(Rivals.Name(d), p =>
             {
                 p.AddToClassList("rank-inside");
-                TycoonHud.Box("rank-photo", p).style.backgroundImage = RivalHall.Picture(d, r.guests, rivals.DealersAt(d));
+                TycoonHud.Box("rank-photo", p).style.backgroundImage = RivalHall.Picture(d, r.guests, Dealers(d));
                 p.Add(Hud.Text($"{r.guests} guests last night. Reputation {Mathf.RoundToInt(r.reputation)}." + Former(d), "rank-note"));
+                if (rivals.StarOf(d) is { } star) p.Add(Hud.Text($"Their dealer: {star.dealer}, skill {star.skill}.", "rank-note"));
                 p.Add(Hud.Btn(null, "Back to ranking", () => { hud.CloseWindow(); Open(); }, null, "rank-next"));
             }, "Rivals");
+        }
+
+        /// Resimdeki krupiyeler: bizden gidenler, en önde rakibin kendi krupiyesi (#939).
+        System.Collections.Generic.List<FormerDealer> Dealers(District d)
+        {
+            var list = rivals.DealersAt(d);
+            if (rivals.StarOf(d) is { } star) list.Add(new FormerDealer { name = star.dealer, look = star.face });
+            return list;
         }
 
         /// Bizden giden krupiyeler, en çok iki ad (#840).

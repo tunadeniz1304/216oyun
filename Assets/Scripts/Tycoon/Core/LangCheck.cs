@@ -13,7 +13,7 @@ namespace Casino.Tycoon
         /// Türkçe harfi olmayan sık sözcükler. İngilizcede de olanlar (bar, on, an) burada yok.
         static readonly Regex Words = new(@"\b(ve|bir|bu|gece|gecelik|kasa|masa|masalar|misafir|devam|yok|evet|geri|salon|sahne|dekor|ses|taksit|hedef|gider)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-        static readonly string[] Names = StaffTuning.Names.Concat(new[] { "Rıza", "Altın Saray", "Kadife Kulüp", "Liman Kahvesi", "Hasan Amca" }).OrderByDescending(n => n.Length).ToArray();
+        static readonly string[] Names = StaffTuning.Names.Concat(Rivals.StarNames).Concat(new[] { "Rıza", "Altın Saray", "Kadife Kulüp", "Liman Kahvesi", "Hasan Amca" }).OrderByDescending(n => n.Length).ToArray();
         static readonly Regex Known = new(@"(?<!\w)(" + string.Join("|", Names.Select(Regex.Escape)) + @")(?!\w)");
 
         public static bool IsTurkish(string text)
