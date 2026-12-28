@@ -119,7 +119,7 @@ namespace Casino
             k.Box(V(0, top - .09f, 0), V(.84f, .16f, .44f), side, .01f); // çekmece
             k.Box(V(0, top - .09f, -.225f), V(.74f, .11f, .015f), s.B, .006f); k.Ellipsoid(V(0, top - .09f, -.24f), V(.018f, .018f, .014f), Pal.Gold, 10, 8);
             k.Push(V(0, top, 0)); FromFile(s, "moneycounter"); k.Pop();
-            s.Foot(1f, .56f); s.o.height = top + .41f;
+            s.Foot(1.06f, .56f); s.o.height = top + .41f;
         }
 
         public static void DummyStock(Shape s) { s.k.Push(V(-.08f, 0, .2f)); FromFile(s, "dummystock"); s.k.Pop(); s.Foot(1.48f, .84f); s.o.height = .85f; }
