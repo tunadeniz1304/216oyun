@@ -59,6 +59,7 @@ namespace Casino.Tycoon
             layer.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/Core"));
             layer.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/Events"));
             layer.style.unityFontDefinition = FontDefinition.FromFont(Resources.Load<Font>("UI/Inter-SemiBold"));
+            TycoonHud.I.Watch(layer);
             icons = TycoonHud.Box("ev-icons", layer);
 
             strip = TycoonHud.Box("ev-strip", layer, true);
@@ -233,6 +234,25 @@ namespace Casino.Tycoon
             };
         }
 
+        /// Seçeneğin düğmede görünmeyen ayrıntıları, ipucu kutusunda alt alta yazar (#902).
+        public static string ChoiceTip(Choice c, bool timeout)
+        {
+            if (c == null) return null;
+            var lines = new List<string>();
+            if (timeout) lines.Add("If time runs out");
+            if (!string.IsNullOrEmpty(c.why)) lines.Add(c.why);
+            foreach (var effect in c.effects)
+                if (effect.stat != Stat.Cash) lines.Add(StatNames.Say(effect));
+            if (!string.IsNullOrEmpty(c.note)) lines.Add(c.note);
+            if (c.failNote != null || c.failEffects.Length > 0)
+            {
+                lines.Add("If it fails:");
+                foreach (var effect in c.failEffects) lines.Add(StatNames.Say(effect));
+                if (c.failNote != null) lines.Add(c.failNote);
+            }
+            return lines.Count == 0 ? null : string.Join("\n", lines);
+        }
+
         void ChoiceButton(VisualElement parent, int number, Choice c)
         {
             VisualElement button;
@@ -243,33 +263,17 @@ namespace Casino.Tycoon
                 button.RegisterCallback<ClickEvent>(_ => Sfx.Play("no"));
             }
             parent.Add(button);
+            string tip = ChoiceTip(c, events.TimeoutChoice == c);
+            if (tip != null) button.tooltip = tip;
 
             button.Add(Hud.Text(number <= 5 ? number.ToString() : "", "ev-key")); // klavyede yalnız 1-5
             var center = TycoonHud.Box("ev-center", button);
             var heading = TycoonHud.Box("ev-heading", center);
             heading.Add(Hud.Text(c.label, "ev-choice-text"));
-            if (events.TimeoutChoice == c)
-                heading.Add(Hud.Text("If time runs out", "ev-default"));
 
             int cash = -c.cost;
-            var tags = TycoonHud.Box("ev-changes", center);
             foreach (var effect in c.effects)
                 if (effect.stat == Stat.Cash) cash += effect.amount;
-                else Tag(tags, StatNames.Say(effect), effect.Good);
-            if (!string.IsNullOrEmpty(c.note)) Tag(tags, c.note);
-            if (c.failNote != null || c.failEffects.Length > 0)
-            {
-                var fail = TycoonHud.Box("ev-changes", center);
-                fail.Add(Hud.Text("If it fails:", "ev-fail"));
-                foreach (var effect in c.failEffects) Tag(fail, StatNames.Say(effect), effect.Good);
-                if (c.failNote != null) Tag(fail, c.failNote);
-            }
-            if (c.why != null)
-            {
-                var reason = TycoonHud.Box("ev-heading", center);
-                reason.Add(new Icon(Ico.Lock, 20));
-                reason.Add(Hud.Text(c.why, "ev-why"));
-            }
             if (cash != 0) Tag(button, (cash > 0 ? "+" : "") + Lang.Money(cash), cash > 0, "ev-cost");
             if (c.chance is float chance) Ring(button, chance);
         }

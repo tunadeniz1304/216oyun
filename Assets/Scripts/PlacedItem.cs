@@ -22,6 +22,9 @@ namespace Casino
     {
         public ItemData data; public ItemDef def; public Built built; public float earned;
         public readonly List<Seat> seats = new();
+        internal MeshRenderer Body { get; private set; }
+        internal bool CanDimLamp => !off && !held && !asleep && !rejectTinted;
+        internal float LampDim { get; set; }
         Transform visual; MeshCollider col; string shape; float pop = 1, yawLag; Transform wheel, hour, minute, flip, fortune; readonly Transform[] die = new Transform[2]; readonly Vector3[] dieAt = new Vector3[2]; float toss = 9, tossGap = 3, turn, spinV; Quaternion rollA, rollB; Vector3 flipAt; float wheelSpeed = 120, minutes = -1;
         float popSpeed = 3.2f, popWeight, shake = 1; bool rejectTinted; static MaterialPropertyBlock rejectMpb;
         const float ShakeSpeed = 4.2f;
@@ -151,8 +154,15 @@ namespace Casino
             return Mathf.Sin(t * Mathf.PI * 6f) * (1f - t) * amp;
         }
 
+        internal void StopSignature()
+        {
+            Bets?.StopSignature();
+            foreach (var screen in Screens) if (screen) screen.StopSignature();
+        }
+
         public void Set(ItemData d, Vector3 pos, Quaternion rot, bool animate)
         {
+            if (transform.position != pos || transform.rotation != rot) StopSignature();
             def = Catalog.Get(d.type);
             if (shape != Key(d)) Rebuild(d);
             if (animate && data != null && !def.wall && data.rot != d.rot) yawLag += Mathf.DeltaAngle(d.rot, data.rot);
@@ -169,6 +179,7 @@ namespace Casino
             if (visual) Destroy(visual.gameObject);
             visual = new GameObject("Model").transform; visual.SetParent(transform, false); lights.Clear(); wheel = hour = minute = flip = fortune = door = die[0] = die[1] = null; DoorOpen = 0; Screen = null; Screens.Clear(); off = false; rejectTinted = false;
             var body = Mats.Spawn(d.type, built.mesh, built.subs, visual);
+            Body = body.GetComponent<MeshRenderer>();
             foreach (var (kind, mesh, subs, p) in built.partMeshes) { if (GameMode.HouseEdge ? kind == Tycoon.TableBets.Still : Tycoon.TableBets.IsLive(kind)) continue; var t = Mats.Spawn(kind, mesh, subs, visual, p).transform; if (kind == "wheel") wheel = t; else if (kind == "hour") hour = t; else if (kind == "minute") minute = t; else if (kind == "flip") { flip = t; flipAt = p; } else if (kind == Tycoon.FortuneWheel.Part) fortune = t; else if (kind == "door") door = t; else if (kind == "die0") { die[0] = t; dieAt[0] = p; } else if (kind == "die1") { die[1] = t; dieAt[1] = p; } else if (kind == Tycoon.MemoryPhoto.Part) Tycoon.MemoryPhoto.Apply(t); else if (kind == "screen") { Screen = t.gameObject.AddComponent<MachineScreen>(); Screen.type = d.type; Screens.Add(Screen); } else if (kind == MachineScreen.Reels(Screens.Count)) { var r = t.gameObject.AddComponent<MachineScreen>(); r.type = d.type; r.look = Shapes.SlotGame(d, Screens.Count); Screens.Add(r); } }
             Ball = null; if (wheel && visual.Find("ball") is { } ball) { if (GameMode.HouseEdge) Ball = new Tycoon.RouletteBall(wheel, ball, d.id); else ball.SetParent(wheel, true); } // eski modlarda top çarkla döner
             Bets = GameMode.HouseEdge ? Tycoon.TableBets.Of(visual, built, d.id, Ball) : null; if (Bets?.Toss != null) flip = die[0] = die[1] = null; if (Bets?.Wheel != null) fortune = null; // kartı, zarı ve çarkı el oynatır, zamanlayıcı değil
@@ -183,7 +194,7 @@ namespace Casino
             for (int i = 0; i < places.Count; i++) { if (i >= seats.Count) seats.Add(new Seat { item = this }); if (seats[i].user && seats[i].spec.kind != places[i].kind) { var u = seats[i].user; seats[i].user = null; u.LoseSeat(); } seats[i].spec = Bets != null ? Tycoon.TableBets.Placed(built, places[i]) : places[i]; }
         }
 
-        public void ReleaseSeats() { foreach (var s in seats) { var u = s.user; s.user = null; if (u) u.LoseSeat(); } }
+        public void ReleaseSeats() { StopSignature(); foreach (var s in seats) { var u = s.user; s.user = null; if (u) u.LoseSeat(); } }
         public float Weight => WeightOf(data, built);
         public bool Rejecting => shake < 1f;
         public void Pop() { pop = 0; popWeight = Weight; popSpeed = PopSpeedOf(popWeight); }
@@ -205,7 +216,9 @@ namespace Casino
                 for (int i = 0; i < mats.Length; i++)
                 {
                     if (mats[i] != Mats.Of(Sub.Glow) && mats[i] != Mats.Of(Sub.Screen)) continue;
-                    dim.SetColor("_BaseColor", dark ? new Color(.13f, .14f, .17f) : mats[i].GetColor("_BaseColor")); r.SetPropertyBlock(dark || held ? dim : null, i);
+                    var color = dark ? new Color(.13f, .14f, .17f) : mats[i].GetColor("_BaseColor");
+                    if (!dark && held && r == Body && LampDim > 0 && mats[i] == Mats.Of(Sub.Glow)) color *= 1 - LampDim;
+                    dim.SetColor("_BaseColor", color); r.SetPropertyBlock(dark || held ? dim : null, i);
                 }
             }
         }

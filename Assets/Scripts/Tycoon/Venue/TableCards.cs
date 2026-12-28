@@ -128,6 +128,18 @@ namespace Casino.Tycoon
             if (order.Count > 0 && Just(Mathf.Lerp(Dealt, Land, .4f))) Say("flip"); // krupiyenin kapalı kartı
         }
 
+        internal static Vector3 GatherAt(Vector3 at, Vector3 bank, float k, int i)
+        {
+            float pull = Mathf.SmoothStep(0, 1, (k - i * .22f) / .32f) * Mathf.SmoothStep(1, 0, (k - .62f) / .38f);
+            return Vector3.Lerp(at, bank + Vector3.up * (i * .012f), pull);
+        }
+
+        internal void GatherWin(int seat, float k)
+        {
+            var p = seats[seat];
+            for (int i = 0; i < 2; i++) p.card[i].localPosition = GatherAt(p.at[i], bank, k, i);
+        }
+
         /// Eski kartlar krupiyeye döner.
         void Gather(float k)
         {

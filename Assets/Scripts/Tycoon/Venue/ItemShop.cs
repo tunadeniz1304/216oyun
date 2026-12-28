@@ -44,6 +44,7 @@ namespace Casino.Tycoon
             }
             if (Running(d) is > 0 and var cost) all.Add($"Running cost: {Lang.Money(cost)} a night.");
             if (ItemStats.Breaks(d.type)) all.Add("Can break down. Repairs cost money.");
+            if (d.type == "clock") all.Add(ClockHint);
             if (Zones.Radius(d.type) <= 0) return all;
             all.Add($"{(d.type == "camera" ? "Watches" : "Reaches")} {Meters(d.type)}. {Zones.Note(Game.I, d)}");
             if (Preview?.type == d.type) all.Add($"Best free spot: {Count(Zones.Reached(Game.I.Venue.hall, Preview).Count(i => HouseEdge.Of(i.type) != null), "table")}.");
@@ -51,6 +52,17 @@ namespace Casino.Tycoon
             return all;
         }
         static string Count(int n, string what) => n == 1 ? "1 " + what : $"{n} {what}s";
+
+        /// Kumarhanede saat olmaz: dükkân kartındaki ipucu ve ilk Saat konunca çıkan bildirim (#892).
+        public const string ClockHint = "No clocks in a casino: guests are meant to lose track of time.";
+        bool clockHinted;
+        /// Saat bu oturumda ilk kez salona konduysa true döner; kayda girmez, tekrarlamaz.
+        public bool TakeClockHint(string type)
+        {
+            if (type != "clock" || clockHinted) return false;
+            clockHinted = true;
+            return true;
+        }
 
         /// Üstüne gelinen kartın eşyası, salonda en çok işe yarayacağı yerde. ZoneView alanını çizer. Yoksa null.
         public static ItemData Preview { get; private set; }

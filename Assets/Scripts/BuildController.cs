@@ -107,7 +107,16 @@ namespace Casino
                 return;
             }
             float weight = ghost.Weight; var d = ghost.data.Clone(); last[d.type] = d.Clone(); Sfx.PlayPlace(weight);
-            if (mode == Mode.Place) { var p = W.Add(d); FlashItem(p, false); if (!again || Tycoon.FirstNight.WhyNot(null, d) != null) { Destroy(ghost.gameObject); ghost = null; mode = Mode.Idle; if (mark) mark.Hide(); Select(p); SelectionChanged?.Invoke(); } }
+            if (mode == Mode.Place)
+            {
+                var p = W.Add(d); FlashItem(p, false);
+                if (GameMode.HouseEdge && Hud.I)
+                {
+                    var shop = Tycoon.Game.I?.Find<Tycoon.ItemShop>();
+                    if (shop != null && shop.TakeClockHint(d.type)) Hud.I.Toast(Tycoon.ItemShop.ClockHint, true);
+                }
+                if (!again || Tycoon.FirstNight.WhyNot(null, d) != null) { Destroy(ghost.gameObject); ghost = null; mode = Mode.Idle; if (mark) mark.Hide(); Select(p); SelectionChanged?.Invoke(); }
+            }
             else { var g = ghost; ghost = null; mode = Mode.Idle; g.data = Home(original); g.SetPickable(true); if (!d.Same(original)) { W.Replace(d); } g.Pop(); FlashItem(g, false); SelectionChanged?.Invoke(); }
         }
 

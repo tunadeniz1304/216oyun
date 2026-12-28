@@ -302,6 +302,41 @@ Zones.Hidden(d);                     // müşterinin girmediği odada mı? Appea
 - Mekân toplamı (`ItemStats`, `VenueStats`) yerden bağımsızdır, yalnız kapalı odadaki süs ve konfor sayılmaz.
 - Yeni eşyaya alan verme: ekip kararı yalnız bu üçü (#447).
 
+## Yeni eşya paketi nasıl eklenir
+
+Yeni eşya, üç ortak dosyaya satır eklemeden tek dosyadan gelir. `Assets/Scripts/Tycoon/Venue/` altına bir `.cs` dosyası aç, `ItemPack` sınıfından türet ve dört parçayı birlikte ver: kart, sayılar, İngilizce ad, açılma şartı.
+
+```csharp
+namespace Casino.Tycoon
+{
+    /// Deneme: kısa bir tabure.
+    public class TrialStoolPack : ItemPack
+    {
+        public override string Key => "trialstool";
+        public override string EnglishName => "Trial stool";
+        public override int Venue => 1;                         // 1, 2, 3; dükkânda yoksa 0
+
+        public override ItemDef MakeCard() => new()
+        {
+            cat = "Oturma",
+            a = new Swatch("Kumaş", Palette.Fabrics),
+            build = Shapes.StoolItem
+        };
+
+        public override ItemStat MakeStats() => new()
+        {
+            price = 100, nightly = 0, appeal = 1, comfort = 1
+        };
+    }
+}
+```
+
+- Kayıt yok: `ItemPacks` projedeki bütün `ItemPack` sınıflarını kendisi bulur. Sınıfın herkese açık, parametresiz kurucusu olmalı. Yeni `.cs` dosyasının `.meta` dosyası da gönderilir.
+- `Catalog`, `ItemStats` ve `ItemNames` paketleri kendisi okur: kart `Key` alır, adı `EnglishName` olur, kategori ve model `MakeCard()` içinden gelir; sayılar `MakeStats()` içinden gelir, `Venue` açılma şartıdır (`0`: dükkânda yok). Paket eşyaları yalnız House Edge'de görünür; eski modların kataloğu değişmez. `ItemData.type` anahtarı kaydettiği için kayda yeni alan gerekmez, eski kayıtlar açılır.
+- **Sıra her bilgisayarda aynıdır:** paketler `Key`'e göre sıralanır (ordinal, eşitse sınıfın tam adı). Paketler var olan eşyaların ardına eklenir; var olan eşyalar `Catalog.cs`, `ItemStats.cs` ve `ItemNames.cs` içinde yerinde kalır. `Key` benzersiz olmalı, sonradan değiştirilmez.
+- Kategori, ölçü, renk ve seçenek adları için var olan sözcükleri kullan (`Catalog.Categories`, `Palette`, `ItemNames.Words`). Yeni eşyanın modeli `Shapes` içindeki bir fonksiyondan gelir.
+- Denemek için `ItemPackTests.cs` yeter: testte `ItemPacks.Use(new TrialStoolPack())` ve `ItemNames.Register()` çağır, eşyanın dükkânda çıktığını, konduğunu ve kayıttan geri geldiğini sına; `TearDown` içinde `ItemPacks.Reset()` ile kendiliğinden bulunan paketlere dön.
+
 ## Yıpranma ve bina
 
 Bozulan eşyalar (`ItemStats` tablosunda `breaks`) her gece yıpranır. Dayanıklılık 30'un altına inince arıza ihtimali büyür; üstünde 4. geceden sonra yalnız küçük bir pay kalır (#638).

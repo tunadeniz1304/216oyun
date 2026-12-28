@@ -62,6 +62,25 @@ namespace Casino.Tycoon
             return G.Cash < Cost ? "Not enough cash" : null;
         }
 
+        /// Düğmede yazan kısa cümle; sayılar ipucunda durur (#902).
+        public static string ShortText(NightMove move, int cost) => move switch
+        {
+            NightMove.Round => $"Happier guests, {Lang.Money(cost)}",
+            NightMove.Raise => "Bigger bets, bigger risk",
+            NightMove.Quiet => "Smaller bets, calmer police",
+            _ => ""
+        };
+        /// Düğmenin ipucu: etkinin sayıları (#908 yazımıyla).
+        public static string HoverText(NightMove move, int raiseHeat) => move switch
+        {
+            NightMove.Round => FormattableString.Invariant($"Mood +{NightMoveNumbers.Mood}, stay +{NightMoveNumbers.RoundStay:0} s"),
+            NightMove.Raise => $"Bets +{Mathf.RoundToInt((NightMoveNumbers.Raise - 1) * 100)}% for {NightMoveNumbers.Seconds} s, wins too. Heat +{raiseHeat}",
+            NightMove.Quiet => $"Bets −{Mathf.RoundToInt((1 - NightMoveNumbers.Quiet) * 100)}% for {NightMoveNumbers.Seconds} s, then Heat −{Mathf.Abs(NightMoveNumbers.Heat)}",
+            _ => ""
+        };
+        public string ShortText(NightMove move) => ShortText(move, Cost);
+        public string HoverText(NightMove move) => HoverText(move, RaiseHeatNow);
+
         public bool Use(NightMove move)
         {
             if (WhyNot(move) != null) return false;
@@ -114,7 +133,7 @@ namespace Casino.Tycoon
             panel.Add(poster);
             var box = TycoonHud.Box("night-moves", panel); // alt ortada, Close early ile yan yana (#839)
             var rows = new List<Action>();
-            void Row(NightMove move, Ico icon, string name, Func<string> detail)
+            void Row(NightMove move, Ico icon, string name)
             {
                 var button = TycoonHud.Box("rig night-move-row", box, true);
                 button.Add(new Icon(icon, 26));
@@ -135,7 +154,8 @@ namespace Casino.Tycoon
                     button.EnableInClassList("move-used", done);
                     button.EnableInClassList("move-off", off);
                     title.text = active ? $"{name} {Mathf.CeilToInt(Remaining)}s" : name;
-                    line.text = done ? "Used tonight" : noGuests ? "No guests inside" : tooLate ? "Too late for full quiet hour" : detail();
+                    line.text = done ? "Used tonight" : noGuests ? "No guests inside" : tooLate ? "Too late for full quiet hour" : ShortText(move);
+                    button.tooltip = HoverText(move);
                     bar.style.width = Length.Percent(active ? 100 * Remaining / NightMoveNumbers.Seconds : 0);
                 });
                 button.RegisterCallback<ClickEvent>(_ =>
@@ -147,9 +167,9 @@ namespace Casino.Tycoon
                     Draw();
                 });
             }
-            Row(NightMove.Round, Ico.Glass, "A round on the house", () => FormattableString.Invariant($"{Lang.Money(Cost)}, mood +{NightMoveNumbers.Mood}, stay +{NightMoveNumbers.RoundStay:0}s"));
-            Row(NightMove.Raise, Ico.Coin, "Raise the limit", () => FormattableString.Invariant($"{NightMoveNumbers.Seconds}s bets x{NightMoveNumbers.Raise}, wins too, Heat +{RaiseHeatNow}"));
-            Row(NightMove.Quiet, Ico.Moon, "Quiet hour", () => FormattableString.Invariant($"{NightMoveNumbers.Seconds}s bets x{NightMoveNumbers.Quiet}, then Heat {NightMoveNumbers.Heat}"));
+            Row(NightMove.Round, Ico.Glass, "A round on the house");
+            Row(NightMove.Raise, Ico.Coin, "Raise the limit");
+            Row(NightMove.Quiet, Ico.Moon, "Quiet hour");
             void Draw()
             {
                 bool show = G.Phase == Phase.Night && G.Night > 1;

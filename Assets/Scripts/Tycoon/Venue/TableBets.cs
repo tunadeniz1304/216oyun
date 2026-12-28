@@ -184,9 +184,53 @@ namespace Casino.Tycoon
         }
 
         // ---------- blackjack, poker, Hi-Lo, barbut ve çarkıfelek ----------
+        int winner = -1, pushes;
+        float elapsed;
+
+        internal bool Signature(int seat)
+        {
+            if (winner >= 0 || round == null || !round.Landed || seat < 0 || seat >= Count || !places[seat].inHand || !Won(seat)) return false;
+            winner = seat;
+            elapsed = 0;
+            pushes = 0;
+            if (poker != null)
+                foreach (var p in places)
+                    if (p.inHand && !p.left && Goal(p) == places[seat].stackAt) pushes++;
+            return true;
+        }
+
+        internal void StopSignature()
+        {
+            if (winner < 0) return;
+            Pose(0);
+            winner = -1;
+        }
+
+        void Pose(float k)
+        {
+            if (wheel != null) wheel.ExtraTurn(k);
+            else if (toss != null) toss.Encore(k, bank.z);
+            else if (cards != null) cards.GatherWin(winner, k);
+            else
+            {
+                // Bahisler sırayla yola çıkar, normal ödemeye katılır.
+                var target = places[winner].stackAt;
+                int n = 0;
+                foreach (var p in places)
+                {
+                    if (p.left || !p.taken || Goal(p) != target || !p.inHand && p.t >= .4f) continue;
+                    float normal = p.inHand ? 0 : p.t / .4f;
+                    float delay = n++ * .56f / Mathf.Max(1, pushes - 1);
+                    float advance = Mathf.Clamp01((k - delay) / .44f);
+                    p.bet.localPosition = Slide(p.from, target, Mathf.Max(normal, advance));
+                }
+            }
+        }
+
         /// Masada bekleyen sonuçların hepsi tek elde görülür.
         void Round(float dt, bool any)
         {
+            if (winner >= 0 && (!places[winner].taken || round.Ready || WinSignature.Skip || WinSignature.Calm)) StopSignature();
             if (!any) { round.Clear(); return; }
             if (dt <= 0) return;
             if (round.Ready) Begin();
@@ -198,6 +242,11 @@ namespace Casino.Tycoon
                 else if (was) { Pay(p); paid = true; won |= p.won; }
             }
             Paid(paid, won);
+            if (winner < 0) return;
+            elapsed += dt;
+            float duration = wheel != null ? 1f : poker != null ? 1.05f : .8f;
+            if (elapsed >= duration) StopSignature();
+            else Pose(elapsed / duration);
         }
         /// Sonuçlar belli, kart ve zar onlara uyar. Zarda ve Hi-Lo'da kazananın bahsi gelen tarafa, kaybedeninki öbür tarafa konur; kazanan yoksa 7 de gelebilir.
         void Begin()
@@ -357,7 +406,7 @@ namespace Casino.Tycoon
         public const string Mark = TableBets.Live + "mark", SevenMark = TableBets.Live + "markseven";
         public static string Card(int number) => $"{TableBets.Live}card{number}";
 
-        readonly Transform[] die, cards; readonly Transform mark, seven;
+        readonly Transform[] die, cards; readonly Transform mark, seven, reference;
         readonly Vector3[] from = new Vector3[2], to = new Vector3[2], hold = new Vector3[2], axis = new Vector3[2];
         readonly Quaternion[] was = new Quaternion[2], end = new Quaternion[2];
         readonly Vector3 deck, spot; readonly Rect cloth; readonly float high; readonly int seats;
@@ -395,7 +444,8 @@ namespace Casino.Tycoon
             else
             {
                 cards = System.Array.ConvertAll(Cards, n => visual.Find(Card(n))); spot = cards[0].localPosition;
-                if (visual.Find("flip") is { } open) open.localPosition = new Vector3(-spot.x, spot.y, spot.z); // masanın 7'si hep açık durur
+                reference = visual.Find("flip");
+                if (reference) reference.localPosition = new Vector3(-spot.x, spot.y, spot.z);
             }
             Clear();
         }
@@ -464,6 +514,26 @@ namespace Casino.Tycoon
             bool on7 = Number == 7; TableBets.Set(mark, !on7); if (seven) TableBets.Set(seven, on7);
             if (!on7) { var f = Side(cloth, Dice, SideOf(Number)).center; mark.localPosition = new Vector3(f.x, high, f.y); }
         }
+        internal void Encore(float k, float rim)
+        {
+            if (!Dice)
+            {
+                if (now >= 0) cards[now].localPosition = TableCards.GatherAt(spot, deck, k, 0);
+                if (reference) reference.localPosition = TableCards.GatherAt(new Vector3(-spot.x, spot.y, spot.z), deck, k, 1);
+                return;
+            }
+            // Kenar çıtasının merkezi bankanın hizasında.
+            for (int i = 0; i < 2; i++)
+            {
+                float hit = .36f + i * .07f;
+                float u = k < hit ? k / hit : (1 - k) / (1 - hit);
+                var p = to[i];
+                p.z = Mathf.Lerp(p.z, rim - .04f - DieHalf * Big, u);
+                p.y += (k < hit ? .1f : .06f) * 4 * u * (1 - u);
+                die[i].localPosition = p;
+            }
+        }
+
         /// Zarlar atanın eline gider, oradan ortaya yuvarlanır.
         void Roll(int i, float k)
         {
@@ -570,6 +640,12 @@ namespace Casino.Tycoon
             float u = seat % 2 == 0 ? .28f : .72f;
             float v = seats <= 2 ? .5f : Mathf.Lerp(.24f, .76f, (seat / 2) / Mathf.Max(1f, (seats - 1) / 2));
             return new Vector3(Mathf.Lerp(r.xMin, r.xMax, u), high, Mathf.Lerp(r.yMin, r.yMax, v));
+        }
+
+        internal void ExtraTurn(float k)
+        {
+            wheel.localRotation = Quaternion.Euler(0, 0, angle + 360 * Mathf.SmoothStep(0, 1, k));
+            TableBets.Set(sliceGlow, k == 0);
         }
 
         /// Çarkı kazanan dilime doğru döndürür: en az üç tur, sonra o dilimde durur.

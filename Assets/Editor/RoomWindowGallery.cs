@@ -107,6 +107,7 @@ namespace Casino.EditorTools
                     {
                         var bar = Root.Query(className: "rooms-card").ToList()
                             .Find(c => c.Q<Label>(className: "rooms-name").text == Rooms.Def(RoomKind.Bar).name);
+                        Check(bar.Q(className: "rooms-near") == null && bar.Q<Label>(className: "rooms-step-name").text == $"Level 1 of 3. Next: {Rooms.NextStep(RoomKind.Bar).name}", "Unexpected bar upgrade");
                         Click(bar); yield return 4;
                         Picture("roomwin_selected");
                         Click(Root.Q(className: "rooms-pick")); yield return 4;

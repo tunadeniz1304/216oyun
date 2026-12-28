@@ -35,10 +35,7 @@ namespace Casino.Tycoon
         public static string Effects(ItemData d) => Game.I?.Find<VenueStats>()?.Gives(d) ?? "";
         string Gives(ItemData d) => d.type == "safe" ? $"Robbery loss −{Mathf.RoundToInt((1 - PoliceNumbers.SafeShare) * 100)}%" : string.Join(", ", FromItems
             .Select(m => (m, n: m != Mod.Appeal ? Adds(d, m) : HouseEdge.Of(d.type) != null ? NightNumbers.GameAppeal : Share(d)))
-            .Where(x => x.n != 0).Select(x => $"{x.m.Name} {Signed(x.n)}{AtLimit(x.m)}"));
-        /// Sınırına varmış değerin yanına yazılır: puan daha fazla müşteri ya da keyif getirmez (#740).
-        string AtLimit(Mod m) => G.Venue != null && System.Array.Find(Five, v => v.mod == m) is { } value && Full(value) ? " (at limit)" : "";
-
+            .Where(x => x.n != 0).Select(x => $"{x.m.Name} {Signed(x.n)}"));
         // ---------- katkılar ----------
         public override void Mods(ModSheet m)
         {
@@ -189,8 +186,12 @@ namespace Casino.Tycoon
         int? Limit(VenueValue v) => v.mod == Mod.Appeal ? NightNumbers.AppealCeiling(G.Venue.tier) : v.mod == Mod.Comfort ? NightNumbers.ComfortCeiling(G.Venue.tier) : null;
         public bool Full(VenueValue v) => Limit(v) is { } most && Total(v) >= most;
 
-        /// Paneldeki sayı. Appeal (#431) ve Comfort'un (#545) yanında sınırı da yazar.
-        public string Shown(VenueValue v) => Number(Total(v)) + (Limit(v) is { } most ? $" / {most}" : "");
+        public string Shown(VenueValue v)
+        {
+            float total = Total(v);
+            if (Limit(v) is not { } most) return Number(total);
+            return total >= most ? "Full" : $"{Number(total)} / {most}";
+        }
 
         /// Kapasite gecenin planından okunur: hangi masanın kaç yeri açıksa.
         List<GameTable> Tables() => G.Venue == null ? new() : G.Find<NightShift>()?.Plan().tables ?? new();
