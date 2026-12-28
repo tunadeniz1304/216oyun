@@ -38,9 +38,11 @@ namespace Casino.Tycoon
             {
                 Clear();
                 if (!world.room || world.room.transform.childCount == 0) return;
-                // Önceki kabuk kare sonunda silinir.
+                // Önceki kabuk kare sonunda silinir: sonuncusu geçerlidir. Yanında halının gölgesi de durur (#963).
                 var room = world.room.transform;
-                var shell = room.GetChild(room.childCount - 1);
+                Transform shell = null;
+                foreach (Transform part in room) if (part.name == "Shell") shell = part;
+                if (!shell) return;
                 var surface = shell.Find("Floor") ?? shell.Find("Tiles");
                 if (!surface || !surface.TryGetComponent(out floor)) return;
                 hall = world.data;
