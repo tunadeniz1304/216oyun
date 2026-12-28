@@ -122,14 +122,11 @@ namespace Casino.Tests
             g.Set(Stat.Cash, 0, "test");
             Assert.IsNull(panel.DrawForTest().Q(className: "staff-tip"));
             Morning();
-            Assert.AreEqual("Wages are due tonight. We are short.", tips.Today);
+            Assert.AreEqual("A table has no dealer. Fill the tables.", tips.Today);
+            Assert.IsFalse(tips.Data.seen.Exists(s => s.key == "wages"), "maaş uyarısı ipucu olmamalı");
             var bubble = panel.DrawForTest().Q(className: "staff-tip");
             Assert.IsNotNull(bubble.Q(className: "staff-face"));
             Assert.AreEqual($"{staff.All[0].name}: {tips.Today}", bubble.Q<Label>().text);
-            g.Set(Stat.Cash, staff.Wages, "test");
-            Assert.IsNull(tips.Today);
-            Morning();
-            Assert.AreEqual("A table has no dealer. Fill the tables.", tips.Today);
             staff.FillTables();
             Assert.IsNull(tips.Today);
             Morning();
@@ -149,15 +146,18 @@ namespace Casino.Tests
 
         [Test] public void The_pick_and_five_night_wait_survive_loading_without_opening_staff()
         {
+            Put("blackjack");
             g.Set(Stat.Cash, 0, "test");
             Morning();
+            const string tableTip = "A table has no dealer. Fill the tables.";
+            Assert.AreEqual(tableTip, tips.Today);
             var file = g.ToSave();
             g = Game.Open(new Staff(), tips = new StaffTips());
             g.Load(file);
-            Assert.AreEqual("Wages are due tonight. We are short.", tips.Today);
+            Assert.AreEqual(tableTip, tips.Today);
             for (int i = 1; i < 5; i++) { Morning(); Assert.IsNull(tips.Today); }
             Morning();
-            Assert.AreEqual("Wages are due tonight. We are short.", tips.Today);
+            Assert.AreEqual(tableTip, tips.Today);
         }
 
         [Test] public void No_tip_during_guidance_or_without_a_speaker()

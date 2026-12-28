@@ -12,7 +12,7 @@ namespace Casino.Tycoon
             "blackjack" or "hilo" => "card",
             "fortune" => "wheel",
             "slot" or "videopoker" or "mines" or "rocket" or PlinkoBoard.Key => "beep",
-            _ => null
+            _ => GamePacks.Of(type)?.WinSound
         };
 
         internal static bool Calm => Effects.Fewer || Settings.FewerFlashes;
@@ -25,7 +25,7 @@ namespace Casino.Tycoon
             if (Skip || Sim.Dt <= 0 || seat < 0 || Sound(item.data.type) is not { } sound) return;
             if (item.Bets != null)
             {
-                if (Calm || !item.Bets.Signature(seat)) return;
+                if (Calm || !item.Bets.Signature(seat) && GamePacks.Of(item.data.type) == null) return;
             }
             else
             {

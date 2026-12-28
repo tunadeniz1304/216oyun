@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Random = System.Random;
 
 namespace Casino.Tycoon
@@ -58,6 +59,7 @@ namespace Casino.Tycoon
             {
                 var dice = new Random(911);
                 var sample = Machines.Sample(item, true, dice);
+                if (GamePacks.Of(item.type) != null) return sample;
                 for (int i = 0; i < 128 && sample.pays <= NightNumbers.BigWin; i++)
                     sample = Machines.Sample(item, true, dice);
                 return sample;
@@ -296,7 +298,22 @@ namespace Casino.Tycoon
     {
         /// Salondaki insanlardan (NightFloor) sonra.
         public override int Order => 20;
-        public static readonly string[] Keys = { "rocket", "mines", "videopoker" };
+        static readonly string[] builtIn = { "rocket", "mines", "videopoker" };
+        static int version = -1;
+        static string[] keys;
+        public static string[] Keys
+        {
+            get
+            {
+                if (Catalog.OldMode) return builtIn;
+                if (version == ItemPacks.Version) return keys;
+                var list = new List<string>(builtIn);
+                foreach (var item in ItemPacks.All) if (item is GamePack { HasScreen: true }) list.Add(item.Key);
+                keys = list.ToArray();
+                version = ItemPacks.Version;
+                return keys;
+            }
+        }
         NightSim Sim => G.Find<NightShift>()?.Sim;
         readonly PlinkoCrowd crowd = new();
         float look; readonly Random reels = new(); // yalnız görüntünün zarı, hesaba karışmaz
@@ -318,6 +335,15 @@ namespace Casino.Tycoon
         void Show(Guest g, GameTable t, int gain)
         {
             if (G.Skipping || Item(t.id) is not { } p || p.Screens.Count == 0) return;
+            if (GamePacks.Of(t.type) is { } pack)
+            {
+                if (G.Find<NightFloor>()?.BodyOf(g) is not { Seated: true } body || body.seat?.item != p) return;
+                int index = p.Screen ? 0 : p.seats.IndexOf(body.seat);
+                int stake = Math.Min(Math.Max(1, (int)Math.Round(g.bet * Sim.BetMultiplier)), g.wallet + gain);
+                if (index >= 0 && index < p.Screens.Count && stake > 0)
+                    p.Screens[index].Play(pack.ScreenHand(1 - gain / (float)stake, reels));
+                return;
+            }
             if (p.Screen) { if (t.type == PlinkoBoard.Key ? AtBoard(g, p) : Taken(p)) p.Screen.Play(MachineGames.Last); return; }
             // slot sırası: el, müşterinin oturduğu makinede döner
             if (G.Find<NightFloor>()?.BodyOf(g) is not { } a || !a.Seated || a.seat?.item != p) return;
@@ -357,6 +383,8 @@ namespace Casino.Tycoon
         /// Ekranda denemek için, bu makinenin ayarıyla kazanılan ya da kaybedilen bir el. Kasaya yazılmaz.
         public static MachineRound Sample(ItemData d, bool won, Random dice)
         {
+            if (GamePacks.Of(d.type) is { } pack)
+                return pack.ScreenHand(won ? CostNumbers.BigPay(HouseEdge.Of(d.type)) + 1 : 0, dice);
             if (d.type == "slot") return MachineGames.Reels(won ? HouseEdge.Of("slot").wins[dice.Next(3)].pays + 1 : 0, dice);
             do HouseEdge.Deal(HouseEdge.Of(d.type), 10, HouseEdge.Edge(d), dice); while (MachineGames.Last.Won != won);
             return MachineGames.Last;
@@ -364,10 +392,12 @@ namespace Casino.Tycoon
 
         public override void Dev(DevMenu m)
         {
+            foreach (var game in HouseEdge.Games)
+                m.Row(game.name, () => "", ("place", () => Place(game.key)), ("play", () => { if (!Preview(game.key)) Hud.I.Toast("Place an active game first"); }));
             m.Button("Place the 3 machines", () =>
             {
                 if (!GameMode.Building) { Hud.I.Toast("Only by day"); return; }
-                foreach (var key in Keys) if (G.Find<ItemShop>()?.Gift(Catalog.Get(key)) != true) Hud.I.Toast("No room for " + Lang.T(Catalog.Get(key).name));
+                foreach (var key in builtIn) if (G.Find<ItemShop>()?.Gift(Catalog.Get(key)) != true) Hud.I.Toast("No room for " + Lang.T(Catalog.Get(key).name));
             });
             m.Button("Place a plinko wall", () =>
             {
@@ -377,6 +407,29 @@ namespace Casino.Tycoon
             m.Button("Screens: win", () => PlayAll(true));
             m.Button("Screens: lose", () => PlayAll(false));
         }
+        void Place(string key)
+        {
+            if (!GameMode.Building || !World.I) { Hud.I.Toast("Only by day"); return; }
+            if (G.Find<ItemShop>()?.Gift(Catalog.Get(key)) != true) Hud.I.Toast("No free space");
+        }
+
+        public static bool Preview(string key)
+        {
+            if (!World.I) return false;
+            foreach (var item in World.I.items.Values)
+            {
+                if (!item || item.data.type != key) continue;
+                if (item.Bets != null) { item.Bets.Preview(); return true; }
+                foreach (var screen in item.Screens)
+                {
+                    if (!screen.On) continue;
+                    screen.Play(MachineGames.PreviewWin(item.data));
+                    return true;
+                }
+            }
+            return false;
+        }
+
         static void PlayAll(bool won)
         {
             var dice = new Random();
