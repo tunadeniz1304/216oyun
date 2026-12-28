@@ -48,6 +48,7 @@ namespace Casino.Tycoon
         float dawn;
         Material glow;
         StreetLife life;
+        internal void WhaleCar() { if (life) life.WhaleCar(); }
         Color glowColor;
         string key;
         float night;

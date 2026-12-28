@@ -227,7 +227,10 @@ namespace Casino.Tycoon
             Pallet(k, V(s.right + 4.75f, Pave, s.back + 4.75f), 0); Boxed(k, V(s.right + 4.75f, Pave + .13f, s.back + 4.75f), 8, .7f);
 
             // yük boşaltan iki kamyonet, vincin yanında bekleyen yük
-            Parked(k, V(s.left + 3.2f, Pave, s.back + 3), 90, Pal.Cream, true); Parked(k, V(s.right + 3, Pave, s.Mid + 3), 2, Pal.Teal, true);
+            Parked(k, V(s.left + 3.2f, Pave, s.back + 3), 90, CarKind.Van, Pal.Cream);
+            Parked(k, V(s.right + 3, Pave, s.Mid + 3), 2, CarKind.Van, Pal.Teal);
+            var sedan = CarShapes.Pick(District.Harbor, 3, parked: true);
+            Parked(k, V(s.right + 3, Pave, s.Mid - 3), 178, sedan.kind, sedan.paint);
             Pallet(k, V(s.right + 5.5f, Pave, s.back + 8.5f), 0); Boxed(k, V(s.right + 5.5f, Pave + .13f, s.back + 8.5f), 5, .8f);
             Drum(k, V(s.right + 3.6f, Pave, s.back + 7), Pal.RedDark); Drum(k, V(s.right + 3.9f, Pave, s.back + 7.6f), Pal.Navy); Timber(k, V(s.right + 5.6f, Pave, s.back + 6.3f), 0);
 
@@ -625,12 +628,18 @@ namespace Casino.Tycoon
             int bays = Mathf.FloorToInt((room - .6f) / bay);
             Flat(g, .1f, .5f + bays * bay, z0, z1, OverPave, Pal.Asphalt);
             for (int i = 0; i <= bays; i++) g.Box(V(.3f + i * bay, OverPave + .003f, (z0 + z1) / 2), V(.08f, .01f, z1 - z0 - .5f), Pal.White, 0);
+            int parked = seed;
             for (int i = 0; i < bays; i++)
             {
                 var p = V(.3f + (i + .5f) * bay, Pave, (z0 + z1) / 2);
                 if (i == bays / 3) { Dumpster(k, p + V(-.05f, 0, .5f), Pal.GreenDark); Dumpster(k, p + V(0, 0, -.75f), Pal.Navy); }
                 else if (i == bays - 1) { Boxed(k, p + V(-.3f, 0, .3f), 9, .8f); Boxed(k, p + V(.45f, 0, .5f), -7, .7f); Boxed(k, p + V(-.2f, .8f, .3f), 20, .6f); k.Cylinder(p + V(.2f, 0, -.6f), .3f, .84f, Pal.Navy, 10, .03f); }
-                else if (dice.Next(100) < 58) Parked(k, p, dice.Next(2) * 180 + dice.Next(-3, 4), Paints[dice.Next(Paints.Length)], dice.Next(5) == 0);
+                else if (dice.Next(100) < 58)
+                {
+                    var car = CarShapes.Pick(coast ? District.Coast : District.Market, parked++, parked: true);
+                    Parked(k, p, dice.Next(2) * 180 + dice.Next(-3, 4), car.kind, car.paint);
+                    dice.Next(7); dice.Next(5); // diğer çevre parçalarının sırası aynı kalsın
+                }
             }
 
             // arkasında duvar ya da çit, onun ardında ağaçlı şerit
@@ -664,27 +673,16 @@ namespace Casino.Tycoon
         /// Plate'in kenarı pahsız olanı: bu kadar yerde çok daha az nokta.
         static void Flat(MeshKit k, float x0, float x1, float z0, float z1, float top, Pal p) => k.Box(V((x0 + x1) / 2, (top + Deep) / 2, (z0 + z1) / 2), V(x1 - x0, top - Deep, z1 - z0), p, 0);
 
-        static readonly Pal[] Paints = { Pal.Orange, Pal.Cream, Pal.Teal, Pal.RedDark, Pal.Navy, Pal.Gray, Pal.White };
-
         /// Yolun kenar taşı, x boyunca.
         static void Kerb(MeshKit k, float x0, float x1, float z)
         {
             for (float x = x0; x < x1 - .05f; x += 3) { float l = Mathf.Min(3, x1 - x); k.Box(V(x + l / 2, Pave + .02f, z), V(l - .03f, .08f, .16f), Pal.Curb, 0); }
         }
 
-        /// Park etmiş araba (van: kasalı). Sokaktaki arabanın sadesi, tek parça.
-        static void Parked(MeshKit k, Vector3 at, float yaw, Pal paint, bool van)
+        static void Parked(MeshKit k, Vector3 at, float yaw, CarKind kind, Pal paint)
         {
             k.Push(at, yaw);
-            void B(float y, float z, float w, float h, float l, Pal c, float bevel = .04f) => k.Box(V(0, y, z), V(w, h, l), c, bevel);
-            B(.38f, 0, 1.08f, .36f, 2.5f, paint, .06f);
-            if (van) { B(.92f, .22f, 1.04f, .84f, 2, paint, .06f); B(.98f, -.76f, .9f, .4f, .1f, Pal.Black, 0); B(1.02f, -.5f, 1.06f, .3f, .42f, Pal.Black, 0); }
-            else { B(.72f, .08f, .92f, .4f, 1.28f, paint, .09f); B(.73f, .08f, .94f, .24f, 1.02f, Pal.Black, 0); B(.73f, .08f, .8f, .25f, 1.32f, Pal.Black, 0); }
-            for (int e = -1; e <= 1; e += 2)
-            {
-                k.Box(V(e * .38f, .42f, -1.25f), V(.18f, .1f, .03f), Pal.Cream, 0); k.Box(V(e * .4f, .42f, 1.25f), V(.16f, .08f, .03f), Pal.Red, 0);
-                foreach (float z in new[] { -.8f, .8f }) { k.Push(V(e * .5f, .19f, z), Quaternion.Euler(0, 0, e * -90)); k.Lathe(new[] { new Vector2(.19f, -.06f), new(.19f, .055f), new(.1f, .07f), new(0, .07f) }, 8, (i, _) => i == 2 ? Pal.Steel : Pal.Black); k.Pop(); }
-            }
+            CarShapes.Parked(k, kind, paint);
             k.Pop();
         }
 

@@ -47,6 +47,7 @@ namespace Casino.Tycoon
         public Guest Here { get; private set; }
         /// Kaçıncı saniyede gelecek? -1: bu gece gelmeyecek ya da geldi.
         float due = -1;
+        internal float ComingIn => due < 0 || Sim == null ? float.PositiveInfinity : due - Sim.Time;
 
         /// Bu masada oynar mı? Kasanın gerçek payına değil, kendi hissettiğine bakar (#641).
         public static bool Likes(GameTable t, Guest g = null) => t.vip && !NightNumbers.Of(GuestType.Whale).Minds(t.Felt) && (g?.nature?.quirk != Quirk.Roulette || t.type == "roulette");

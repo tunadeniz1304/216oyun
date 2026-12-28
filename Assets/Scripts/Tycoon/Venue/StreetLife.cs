@@ -9,13 +9,13 @@ namespace Casino.Tycoon
     /// Surroundings kurar ve onunla gider. Yalnız görüntüdür: çarpışması yok, müşteri değildir, hesaba karışmaz. Bütün sayılar öneri.
     public class StreetLife : MonoBehaviour
     {
-        const float Cruise = 4.2f, TurnSpeed = 1.9f, Brake = 3, Gap = 4, DropOff = 3.5f;
+        const float Cruise = 4.2f, TurnSpeed = 1.9f, Brake = 3, Gap = 1.5f, DropOff = 3.5f;
         /// Aynı anda en çok bu kadar araba.
         public const int MostCars = 2, Walkers = 6;
         /// Tabelanın ampulleri bu kadar saniyede yer değiştirir. Yavaş: göz yormasın.
         const float Blink = .9f, Off = .22f;
 
-        class Ride { public Transform t; public readonly List<Transform> wheels = new(); public float s, v, wait; public int lane; public bool dropped; public EngineSound sound; }
+        class Ride { public Transform t; public readonly List<Transform> wheels = new(); public float s, v, wait, length, axles, radius; public int lane; public bool dropped, stop; public EngineSound sound; }
         class Gull { public Transform t, left, right; public Vector3 at; public float r, turn, beat; }
         class Walker { public PersonBody body; public GameObject umbrella; public List<GameObject> warm; public Look look; public Random.State seed; public Vector2 a, b; public float s, speed, size; public bool carries; }
 
@@ -94,16 +94,76 @@ namespace Casino.Tycoon
         }
 
         // ---------- arabalar ----------
-        static readonly Pal[] Paints = { Pal.Orange, Pal.Cream, Pal.Teal, Pal.RedDark, Pal.Yellow, Pal.Navy };
+        NightSim night;
+        int seen, vips, passing;
+        bool whaleSent, pendingLimo, pendingVip;
+        float vipAfter;
+
+        internal void WhaleCar()
+        {
+            if (site.road?.turns == true && Game.I?.Skipping != true) pendingLimo = true;
+        }
+
+        // Yalnız yeni gelenleri oku. Dolu yolda müşteri değil, araba bekler.
+        void Arrivals()
+        {
+            var game = Game.I;
+            var sim = game?.Phase == Phase.Night ? game.Find<NightShift>()?.Sim : null;
+            if (night != sim)
+            {
+                night = sim;
+                seen = vips = 0;
+                vipAfter = 0;
+                whaleSent = pendingVip = false;
+                if (sim == null) pendingLimo = false;
+            }
+            if (sim == null) return;
+            while (seen < sim.Guests.Count)
+            {
+                var guest = sim.Guests[seen++];
+                if (guest.kind == GuestType.Whale)
+                {
+                    if (!whaleSent) WhaleCar();
+                    whaleSent = true;
+                }
+                else if (guest.vip && vips < 3 && clock >= vipAfter) pendingVip = true;
+            }
+            if (!site.road.turns || whaleSent || game.Find<Whales>() is not { } whales) return;
+            // İki düz bölüm, viraj ve frenleme payı.
+            float travel = (Stop - Arc) / Cruise + Arc / TurnSpeed + 1.2f;
+            if (whales.ComingIn <= travel && sim.Plan.tables.Exists(t => t.HasSeat && Whales.Likes(t)))
+            {
+                WhaleCar();
+                whaleSent = true;
+            }
+        }
 
         void AddCar(float along = 0)
         {
-            var r = new Ride { lane = site.road.turns ? 0 : lane = 1 - lane, v = Cruise };
-            r.s = along * Length;
-            foreach (var o in rides) if (o.lane == r.lane && Mathf.Abs(o.s - r.s) < Gap * 2) return; // önü dolu
+            bool limo = pendingLimo, vip = !limo && pendingVip && clock >= vipAfter;
+            var district = site.road.turns ? District.Coast : District.Market;
+            var (kind, paintColor) = CarShapes.Pick(district, passing, vip: vip);
+            if (limo) (kind, paintColor) = (CarKind.Limo, Pal.Black);
+            var size = CarShapes.Size(kind);
+            int side = site.road.turns ? 0 : vip ? 1 : 1 - lane;
+            float start = along * Length;
+            foreach (var o in rides)
+                if (o.lane == side && Mathf.Abs(o.s - start) < (size.length + o.length) / 2 + Gap) return;
+            lane = side;
+            if (limo) pendingLimo = false;
+            else if (vip) { pendingVip = false; vips++; }
+            else passing++;
+            if (vip || limo) vipAfter = clock + 12;
+            SpawnCar(kind, paintColor, start, site.road.turns || vip);
+        }
+
+        void SpawnCar(CarKind kind, Pal paintColor, float start, bool stop)
+        {
+            var size = CarShapes.Size(kind);
+            var r = new Ride { lane = lane, s = start, v = Cruise, length = size.length, axles = size.rear - size.front, radius = size.radius, stop = stop };
             r.t = new GameObject("Car").transform;
             r.t.SetParent(transform, false);
-            Street.Shape(r.t, Paints[Random.Range(0, Paints.Length)], (g, wheel) => { Fade(g.GetComponent<MeshRenderer>(), paint, glow); if (wheel) r.wheels.Add(g.transform); });
+            CarShapes.Shape(r.t, kind, paintColor, (g, wheel) => { Fade(g.GetComponent<MeshRenderer>(), paint, glow); if (wheel) r.wheels.Add(g.transform); });
             r.sound = EngineSound.On(r.t, .45f);
             rides.Add(r);
             Place(r);
@@ -112,47 +172,60 @@ namespace Casino.Tycoon
         float Half => site.road.z1 - TurnAt;
         float TurnAt => site.road.z0 + 2.6f;
         float Radius => site.road.wide / 4;
-        float Length => site.road.turns ? Half * 2 + Mathf.PI * Radius : site.road.z1 - site.road.z0;
+        float Arc => Mathf.PI * Radius;
+        float Stop => site.road.turns ? Half + Arc + (-3 - TurnAt) : -site.road.z0;
+        float Length => site.road.turns ? Half * 2 + Arc : site.road.z1 - site.road.z0;
 
-        /// Yolun s metresindeki yer ve yön. Dönüşlü yol (sahil) gezinti yolunun önünde geri döner.
-        (Vector3 at, float yaw) On(int lane, float s)
+        /// Yolun s metresindeki yer. Dönüşlü yol (sahil) gezinti yolunun önünde geri döner.
+        Vector3 On(int lane, float s)
         {
             var r = site.road;
-            if (!r.turns) return lane == 0 ? (new Vector3(r.x - Radius, 0, r.z1 - s), 0) : (new Vector3(r.x + Radius, 0, r.z0 + s), 180);
-            if (s < Half) return (new Vector3(r.x - Radius, 0, r.z1 - s), 0);
+            if (!r.turns) return lane == 0 ? new Vector3(r.x - Radius, 0, r.z1 - s) : new Vector3(r.x + Radius, 0, r.z0 + s);
+            if (s < Half) return new Vector3(r.x - Radius, 0, r.z1 - s);
             s -= Half;
-            float arc = Mathf.PI * Radius;
-            if (s > arc) return (new Vector3(r.x + Radius, 0, TurnAt + s - arc), 180);
+            if (s > Arc) return new Vector3(r.x + Radius, 0, TurnAt + s - Arc);
             float a = s / Radius;
-            return (new Vector3(r.x - Mathf.Cos(a) * Radius, 0, TurnAt - Mathf.Sin(a) * Radius), -a * Mathf.Rad2Deg);
+            return new Vector3(r.x - Mathf.Cos(a) * Radius, 0, TurnAt - Mathf.Sin(a) * Radius);
         }
 
         void Place(Ride r)
         {
-            var (at, yaw) = On(r.lane, r.s);
-            r.t.localPosition = at;
-            r.t.localRotation = Quaternion.Euler(0, yaw, 0);
-            r.t.localScale = Vector3.one * Mathf.Clamp01(Mathf.Min(r.s, Length - r.s) / 1.5f + .05f);
+            // İki dingil de yolu izler: uzun araç dönüşte savrulmaz.
+            Vector3 front = On(r.lane, r.s + r.axles / 2), rear = On(r.lane, r.s - r.axles / 2);
+            float scale = Mathf.Clamp01(Mathf.Min(r.s, Length - r.s) / Mathf.Max(1.5f, r.length / 2));
+            r.t.localPosition = (front + rear) / 2 + Vector3.up * (CarShapes.Ground * (1 - scale));
+            r.t.localRotation = Quaternion.LookRotation(rear - front);
+            r.t.localScale = Vector3.one * scale;
         }
 
         void Drive(Ride r, float dt)
         {
-            float want = Cruise;
+            float want = Cruise, left = Length - r.s;
             if (site.road.turns)
             {
-                float arc = Mathf.PI * Radius, stop = Half + arc + (-3 - TurnAt); // kapının önünde yolcu bırakır
-                if (r.s < Half) want = Mathf.Min(want, Slow(Half - r.s, TurnSpeed)); else if (r.s < Half + arc) want = TurnSpeed;
-                if (!r.dropped && r.s > Half)
-                {
-                    want = Mathf.Min(want, Slow(stop - r.s, 0));
-                    if (stop - r.s < .06f) { want = 0; if ((r.wait += dt) > DropOff) r.dropped = true; }
-                }
+                if (r.s < Half) want = Mathf.Min(want, Slow(Half - r.s, TurnSpeed));
+                else if (r.s < Half + Arc) want = TurnSpeed;
             }
-            foreach (var o in rides) if (o != r && o.lane == r.lane && o.s > r.s && o.s - r.s < Gap * 2) want = Mathf.Min(want, Slow(o.s - r.s - Gap, 0));
+            if (r.stop && !r.dropped)
+            {
+                left = Mathf.Min(left, Stop - r.s);
+                if (left <= .001f && (r.wait += dt) >= DropOff) r.dropped = true;
+            }
+            foreach (var o in rides)
+            {
+                if (o == r || o.lane != r.lane || o.s <= r.s) continue;
+                float gap = (r.length + o.length) / 2 + Gap;
+                if (site.road.turns && r.s < Half + Arc && o.s > Half) gap += Arc;
+                left = Mathf.Min(left, o.s - r.s - gap);
+            }
+            left = Mathf.Max(0, left);
+            want = Mathf.Min(want, Slow(left, 0));
             r.v = Mathf.MoveTowards(r.v, want, (want < r.v ? Brake * 3 : 2) * dt);
-            r.s += r.v * dt;
+            float distance = Mathf.Min(left, r.v * dt);
+            if (distance >= left) r.v = 0;
+            r.s += distance;
             r.sound.Speed = r.v;
-            foreach (var w in r.wheels) w.Rotate(r.v * dt / .19f * Mathf.Rad2Deg, 0, 0, Space.Self);
+            foreach (var w in r.wheels) w.Rotate(-distance / r.radius * Mathf.Rad2Deg, 0, 0, Space.Self);
             Place(r);
         }
         /// left metre sonra en çok end hızında olmak için şimdi en çok bu hız.
@@ -273,7 +346,12 @@ namespace Casino.Tycoon
                     Kill(rides[i].t.gameObject);
                     rides.RemoveAt(i);
                 }
-                if ((next -= dt) <= 0)
+                if (site.road != null && Game.I?.Skipping != true)
+                {
+                    Arrivals();
+                    if (pendingLimo && rides.Count < MostCars) AddCar();
+                }
+                if ((next -= dt) <= 0 && Game.I?.Skipping != true)
                 {
                     var dice = Random.state;
                     Random.InitState((int)(clock * 1000) + 17);
