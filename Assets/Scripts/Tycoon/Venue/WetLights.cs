@@ -25,7 +25,7 @@ namespace Casino.Tycoon
         }
         const float OnRoad = -.146f, OnPavement = -.036f;
         /// En koyu yerlerindeki örtme payı: yolun çizgileri ve yürüyenler altından seçilsin.
-        const float SignLight = .5f, HeadLight = .55f, TailLight = .42f, AdvertLight = .36f;
+        const float SignLight = .4f, HeadLight = .55f, TailLight = .42f, AdvertLight = .36f;
 
         Site around;
         StreetLife street;
@@ -64,7 +64,8 @@ namespace Casino.Tycoon
         {
             var s = Branding.Current;
             var c = s.sign != "" ? Branding.At(Branding.Neons, s.neon).colour : Game.I?.Venue?.tier == 2 ? Pal.GlowPink : Pal.GlowWarm;
-            return Palette.Get(c) * 1.25f;
+            var p = Palette.Get(c); float low = Mathf.Min(p.r, Mathf.Min(p.g, p.b)) * .55f; // suda renk koyulur, beyazlaşmaz
+            return new Color(p.r - low, p.g - low, p.b - low) * 1.7f;
         }
 
         void ShowTrails(float shine)
@@ -103,12 +104,13 @@ namespace Casino.Tycoon
             {
                 float a = (door - from) / wetToward.x, b = (door - to) / wetToward.x, mid = (a + b) / 2, len = b - a;
                 if (len < .2f) return;
-                int n = less ? 2 : 5;
+                int n = less ? 2 : 4;
+                if (!less) { var body = new Vector2(door, 0) - wetToward * mid; sign.Add(new Vector3(body.x, y - .001f, body.y), wetToward, len * 1.25f, 1.9f); } // çizgileri birleştiren sönük gövde
                 for (int i = 0; i < n; i++)
                 {
-                    float z = ((i + .5f) / n - .5f) * 1.5f + .05f * Tremble(i * 5 + y, calm);
+                    float z = ((i + .5f) / n - .5f) * 1.6f + (i * 5 % 4 - 1.5f) * .07f + .05f * Tremble(i * 5 + y, calm);
                     var c = new Vector2(door, z) - wetToward * mid;
-                    sign.Add(new Vector3(c.x, y + .001f * i, c.y), wetToward, len * (1.12f + .14f * Tremble(i, calm)), .17f + .07f * (i * 7 % 3));
+                    sign.Add(new Vector3(c.x, y + .001f * i, c.y), wetToward, len * (1.2f - i * 3 % 4 * .13f + .14f * Tremble(i, calm)), .26f + .1f * (i * 7 % 3));
                 }
             }
             Band(door - .15f, curb, OnPavement);

@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using Casino.Tycoon;
 using UnityEditor;
 using UnityEngine;
@@ -42,7 +43,7 @@ namespace Casino.EditorTools
                 float cash = G.Get(Stat.Cash), heat = G.Get(Stat.Heat); G.Find<Rivals>().Data.campaignNight = G.Night; yield return 5; Check(adverts.Count > 2, tier + ": afiş asılmadı");
                 IsoCamera.I.Frame(); yield return 60; Shot($"lights_{tier}_2_adverts"); yield return 2;
                 Look(4.5f, -2.2f); yield return 30; Shot($"lights_{tier}_3_near"); yield return 2;
-                IsoCamera.I.target = new Vector3(tier == 1 ? door + 9 : 0, 2, World.I.data.room.d / 2 + 7); IsoCamera.I.size = 5; yield return 30; Shot($"lights_{tier}_4_wall"); yield return 2;
+                IsoCamera.I.target = GameObject.FindObjectsByType<MeshRenderer>().Where(r => r.name == "Advert").OrderByDescending(r => r.bounds.size.x).First().bounds.center; IsoCamera.I.size = 4; yield return 30; Shot($"lights_{tier}_4_wall"); yield return 2;
                 IsoCamera.I.Turn(1); IsoCamera.I.Turn(1); IsoCamera.I.Frame(); yield return 60; Shot($"lights_{tier}_5_back"); yield return 2; IsoCamera.I.Turn(1); IsoCamera.I.Turn(1);
                 var time = System.Diagnostics.Stopwatch.StartNew(); for (int i = 0; i < 200; i++) rain.Step(.016f); double ms = time.Elapsed.TotalMilliseconds / 200;
                 Debug.Log($"CADDE {tier}: afiş {adverts.Count}, tabela {rain.SignTrails}, araba {rain.CarTrails}, afiş izi {rain.AdvertTrails}, kare başına {ms:0.000} ms"); Check(ms < .6, tier + ": yavaş");
