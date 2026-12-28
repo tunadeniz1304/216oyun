@@ -93,7 +93,7 @@ namespace Casino.Tycoon
     {
         static readonly int Col = Shader.PropertyToID("_BaseColor");
         static readonly Color Tint = new(1, .93f, .72f);
-        const float Height = .04f, Line = .09f, Inset = .15f;
+        const float Height = .04f, Line = .1f, Inset = .15f;
 
         class Mark { public RoomPlace place; public MeshRenderer fill, rim; public Mesh a, b; }
         readonly List<Mark> marks = new();
@@ -137,7 +137,7 @@ namespace Casino.Tycoon
             var at = m?.position.ReadValue() ?? default;
             if (m != null && b.mode == BuildController.Mode.Idle && !TycoonHud.I.Blocks && !TycoonHud.I.WindowOpen && !Hud.I.PointerOverUI && !IsoCamera.I.Dragging) over = Hit(IsoCamera.I.cam.ScreenPointToRay(at));
             Over = over?.place;
-            foreach (var x in marks) { Paint(x.fill, x == over ? .34f : .13f); Paint(x.rim, x == over ? .95f : .5f); }
+            foreach (var x in marks) { Paint(x.fill, x == over ? .4f : .18f); Paint(x.rim, x == over ? 1 : .75f); }
             if (m == null) return;
             if (m.leftButton.wasPressedThisFrame) { press = over; pressAt = at; }
             if (!m.leftButton.wasReleasedThisFrame) return;
@@ -156,7 +156,21 @@ namespace Casino.Tycoon
         {
             if (Mathf.Abs(ray.direction.y) < 1e-4f || Physics.Raycast(ray, out var hit, 200) && hit.collider.GetComponent<PlacedItem>()) return null;
             var p = ray.origin - ray.direction * (ray.origin.y / ray.direction.y);
-            return marks.Find(m => m.place.area.Contains(new Vector2(p.x, p.z)));
+            var mark = marks.Find(m => m.place.area.Contains(new Vector2(p.x, p.z)));
+            return mark != null && !Behind(p, -ray.direction / Mathf.Abs(ray.direction.y)) ? mark : null;
+        }
+
+        /// Yer duvarın arkasında mı kalıyor? Duvara basınca pencere açılmasın. up: göze doğru, bir metre yükselince alınan yol.
+        static bool Behind(Vector3 p, Vector3 up)
+        {
+            var l = World.I.data;
+            float top = World.I.WallsDown ? RoomView.LowH : World.WallH;
+            for (float y = .1f; y < top; y += .1f)
+            {
+                var q = p + up * y; var at = new Vector2(q.x, q.z);
+                if (HallPlan.Hall(l).Contains(at) || l.rooms.Exists(z => HallPlan.Of(z).Contains(at))) return true;
+            }
+            return false;
         }
 
         Mark Make(RoomPlace p)
