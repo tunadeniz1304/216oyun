@@ -9,7 +9,8 @@ namespace Casino.Tycoon
         [Serializable] public class Seen { public string key; public int night; }
         [Serializable] public class Save { public List<Seen> seen = new(); }
 
-        static readonly string[] Keys = { "wages", "tables", "power" };
+        // Maaş kısa uyarısı yalnız Staff penceresindeki kırmızı satırda kalır (#903).
+        static readonly string[] Keys = { "tables", "power" };
         static readonly string[] Numbers = { "no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten" };
         static string Number(int n) => n < Numbers.Length ? Numbers[n] : n.ToString();
 
@@ -22,8 +23,6 @@ namespace Casino.Tycoon
         {
             switch (key)
             {
-                case "wages":
-                    return G.Cash < S.Wages ? "Wages are due tonight. We are short." : null;
                 case "tables":
                     int empty = S.EmptyTables().Count;
                     if (empty == 0) return null;
@@ -50,7 +49,7 @@ namespace Casino.Tycoon
                 if (Text(key) is not { } tip) continue;
                 if (last != null) Data.seen.Remove(last);
                 Data.seen.Add(new Seen { key = key, night = G.Night });
-                Hud.I?.Toast($"{S.All[0].name}: {tip}", key != "wages"); // yalnız maaş uyarısı kırmızı
+                Hud.I?.Toast($"{S.All[0].name}: {tip}", true);
                 return;
             }
         }

@@ -46,9 +46,6 @@
 .btn.staff-btn.ask:hover { background-color: #844D0A; border-color: #F0B563; color: #FFFFFF; }
 /* kapalı düğme: soluklaştırma yok, metin/zemin kontrastı korunur */
 .btn.staff-btn.off, .btn.staff-btn.off:hover { opacity: 1; background-color: var(--sheet-off); border-color: var(--sheet-line); border-bottom-color: var(--sheet-edge); color: var(--sheet-text); }
-/* sadakat açıklaması */
-.staff-loyalty-note { font-size: 18px; color: var(--sheet-text); margin: 4px 0 0 0; padding: 0; white-space: normal; -unity-text-align: middle-center; }
-.staff-team-loyalty { margin: 0 8px 8px 0; -unity-text-align: middle-left; }
 .staff-options { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; flex-shrink: 0; padding: 4px 0 8px 0; }
 .staff-options .btn { margin: 0 0 6px 6px; }
 .staff-train { flex-direction: row; align-items: center; justify-content: space-between; margin: 2px 8px 8px 0; padding: 8px 12px; border-radius: 10px; background-color: var(--sheet-soft); }

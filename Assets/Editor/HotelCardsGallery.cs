@@ -61,7 +61,7 @@ namespace Casino.EditorTools
             for (var e = Card("5.3", "rumour_robbery"); e.MoveNext();) yield return e.Current;
             var close = Root.Query(className: "ev-choice").ToList().Find(b => b.Q<Label>(className: "ev-choice-text").text == "Close early");
             Check(close != null && close.ClassListContains("off"), "Close early tıklanabiliyor");
-            Check(Root.Query<Label>(className: "ev-why").ToList().Any(l => l.text == "Stop the robber first"), "nedeni ekranda yazmıyor");
+            Check(close?.tooltip?.Split('\n').Contains("Stop the robber first") == true, "nedeni ipucunda yazmıyor");
             Click(close); yield return 5;
             Check(G.Phase == Phase.Night && Events.Card?.result == null, $"soygun sürerken kapandı: {G.Phase}");
             Answer("risk");
