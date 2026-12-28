@@ -281,7 +281,7 @@ Sayılar ve seçimler öneridir.
 
 - **Ölçü:** Geceye küçük görev eklenmez. Yenilikler kendiliğinden yaşanır ya da gündüz tek seçimle açılır. Karar isteyen şey az, büyük ve seyrektir.
 - **Yeni arayüz:** Koyu yeşil çuha, fildişi ve bordo; solda casino-chip rayı, altta sade çekmece. Üç mekânda ana renk aynı, yalnız ince kenar değişir. Gece defteri ve gazete krem kâğıt kalır. Pencereler, ana ekran onaylandıktan sonra değişir. Kalan bütün ekranlar da yeni görünümdedir (#907): başlık, duraklat, ayarlar, kayıt pencereleri, yardım, `Stats` ve eşya kartının içi.
-- **Nehir gemisi özel gecedir.** Haftada bir, hazır döşenmiş gemiyle açılınır, ertesi gün salona dönülür. Dördüncü mekân değildir, satın alınmaz.
+- **Nehir gemisi özel gece değildir** (#936): gemiye binilmez, salon her gece açıktır. Gemi yalnız ek müşteri getirecek (#940). Satın alınmaz.
 - **Kapanış:** İlk mekân 03:00, sonrakiler ekranda 05:30 ve şafak. Gecenin gerçek süresi ve hesabı değişmez.
 - **Müzik raftan indi.** Yalnız kullanım hakkı ekipte olan parçalar çalar, kaynağı yazılır.
 - **Yorgunluk raftan sade indi:** yalnız bazı kötü olayların şansını artırır. Moral, izin ve dinlenme odası rafta kalır.
@@ -303,7 +303,7 @@ Sayılar ve seçimler öneridir.
 
 ## Nehir gemisi (#826)
 - Gemi yalnız modeldir: oyuna bağlı değildir, para, itibar ve kayıt değişmez. F1 > River boat > "Look at the boat" ile bakılır.
-- Salon hazır döşelidir: 2 rulet, 1 blackjack, 6 slot, bar, sahne. Düzeni `RiverBoat.Hall()` verir, gemi gecesi (#838) bunu kullanır.
+- Salon hazır döşelidir: 2 rulet, 1 blackjack, 6 slot, bar, sahne. Düzeni `RiverBoat.Hall()` verir.
 - Kod kendi dosyalarındadır: `RiverBoat.cs` ve `RiverBoatShapes.cs`. `ClubShell`, `VenueKit` ve `MeshKit` değişmedi.
 
 ## Baskın anı (#836): öneri
@@ -405,14 +405,10 @@ Sayılar öneridir.
 - Lambalar 2,8 saniyede söner: önce slotlar, sonra masalar ve ötekiler, en son bar. Salona tıklayınca rapora geçilir.
 - Şafak gecenin son 12 saniyesinde söker: gök ve su turuncu pembe, sokak lambaları söner. İlk mekânda ve erken kapatılan gecede yoktur.
 
-## Gemi gecesi (#844)
-Sayılar ve seçimler öneridir.
-- 2. mekândan itibaren haftada bir sabah (4, 11, 18, 25...) davet gelir: gemi ya da salon. Süre dolarsa salon. Gala ya da ünlü şarkıcı tutulmuşsa gelmez.
-- Gemide kira, elektrik ve bakım gideri yoktur, maaş ödenir. En iyi krupiyeler masalara kendiliğinden geçer. Bahisler 2. mekânda 3, 3. mekânda 5 katıdır.
-- Polis binemez: baskın olmaz, ısı kendiliğinden artmaz. Olay kartı, arıza ve büyük ikramiye de yoktur, günlük sipariş o gece sayılmaz.
-- Salon kapalıdır: eşyası, yıpranması, masa defterleri ve personelin yeri aynen kalır. Kayıtta gemi salonu yoktur, yalnız seçim yazılır; gece ortasında kapatan aynı akşamdan gemiyle sürer.
-- Kazancı bir salon gecesi kadardır, iyi geceyi geçmez, ama kaybettirebilir (ölçüm: DENGE).
-- F1: "The boat comes today".
+## Gemi gecesi (#844) kalktı (#936)
+- Haftalık davet kartı (9.7), gemide geçen gece, bahis katı ve kira/polis muafiyeti yoktur. Her gece salonda geçer.
+- Kodu durur, girişi `BoatNight.Open` ile kapalıdır. Eski kayıtta gemi seçilmişse seçim unutulur, gece salonda açılır.
+- Maket gemi artık hediye gelmez, dükkândan alınır.
 
 ## Zaman kapsülü ve OPEN DOORS (#839)
 Seçimler öneridir.
@@ -434,7 +430,7 @@ Sayılar ve seçimler öneridir.
 - 2. ve 3. mekânın ilk sabahı Necmi üç kapıdan birini seçtirir. İlk mekânda sorulmaz: ilk sabah zaten öğreticiyle dolu.
 - **High table:** bahisler x1,12, kumarbazlar x1,3; müşteri x0,85. **Full house:** müşteri x1,15, içki geliri x1,5; bahisler x0,95. **Back door:** ısı artışı x0,7, sivil polis x0,5; müşteri x0,95.
 - Tarz mekân başına bir kez, Venue penceresindeki "Change once" ile değişir. Yeni mekânda baştan sorulur. Eski kayıtta kart çıkmaz, tarz aynı pencereden seçilir.
-- Salonun ışığı küçük bir farkla değişir: sıcak altın, aydınlık, loş ve serin. Gemi gecesinde tarz işlemez.
+- Salonun ışığı küçük bir farkla değişir: sıcak altın, aydınlık, loş ve serin.
 - F1: "Ask for the house way again".
 
 ## Yorgunluk ve kasa sırası (#850)
@@ -541,3 +537,11 @@ Kira ve etkiler işte yazılıydı, bedel ve kalan seçimler öneridir.
 - En az bir zenginin geldiği gece dolu sayılır: itibar +2 ve raporda "Dined upstairs, played below." Boş gecede yalnız kira ödenir.
 - Oda kartında o akşamın tahmini yazar. "Bütün odalar" hedefine girmez.
 - F1: "Open the sea-view restaurant".
+
+## Odaların içindeki küçük işler (#1002)
+Dördü de yalnız görüntüdür, sayılar öneridir. Yeni görev, panel ya da sayaç yoktur.
+- **Fiş sayımı:** gecenin son 14 saniyesinde muhasebeci kasa odasındaki masanın başına geçer, fişleri sayıp dizer. Muhasebeci yoksa kapılar kapanınca kasiyer gelir. Kasa odası ya da ikisi de yoksa sayım olmaz. Sabah masa boştur.
+- **Servis penceresi:** bar kendi odasındaysa garson bardağı salondan, pencereden alır. Yalnız yolu tezgâha gitmekten uzun değilse; pencerenin önü doluysa eskisi gibi tezgâha gider.
+- **VIP camı:** içeride oynayan varken boştaki bir müşteri ya da çıkmak üzere olan biri camdan 4 ile 6 saniye bakar. Masasında oynayan bunun için kalkmaz.
+- **Sahne:** gösteri sürerken sahneye 9,5 metreden yakın masada oynayan arada başını çevirir, oyununu bırakmaz. VIP odadakiler bakmaz.
+- F1'de her birinin düğmesi vardır; gece çalışır.
