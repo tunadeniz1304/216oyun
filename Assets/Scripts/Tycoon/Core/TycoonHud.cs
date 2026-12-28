@@ -487,7 +487,7 @@ namespace Casino.Tycoon
         public static string DoorShort(Game g)
         {
             var (text, look) = DoorLine(g);
-            return look == DoorLook.Ready && g.Find<Costs>() is { } costs && text.StartsWith("Rent ") ? $"−{Lang.Money(costs.Tonight)} tonight" : text;
+            return look == DoorLook.Ready && g.Find<Costs>() is { } costs && text.StartsWith("Rent ") ? $"Costs tonight: {Lang.Money(costs.Tonight)}" : text;
         }
         void Door()
         {

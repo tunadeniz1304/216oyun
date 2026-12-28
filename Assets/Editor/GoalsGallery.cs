@@ -140,7 +140,7 @@ namespace Casino.EditorTools
             Click(Pin("Nightclub"));
             yield return Quiet;
             PlayGallery.Shot("goals_8_map_title");
-            Check(Texts(Root.Q(className: "map-card")).Contains("Club Boss"), "haritada unvan yok");
+            Check(!Texts(Root.Q(className: "map-card")).Contains("Club Boss"), "unvan haritada artık yazmaz (#895)");
             Click(Root.Q(className: "map-back"));
             yield return 6;
 
@@ -169,6 +169,7 @@ namespace Casino.EditorTools
             Check(Root.Q(className: "goal-card") == null, "menüde kart katı kaldı");
             GameRunner.I.Continue();
             yield return Quiet;
+            if (SaveUI.ModalOpen) { Click(Root.Q(className: "sv-summary").Q(className: "btn")); yield return 5; } // dönüş özeti ekranı kapatır
             Check(Goals.IsDone(VenueDefs.FiveQuietNights) && !GoalsView.I.Celebrating && !Goals.HalfPrice == (G.CountOf(Renovation.Counter) != 1), "kayıttan sonra hedefler değişti");
 
             // ---------- kumarhane, F1 ve hepsi bitti ----------
@@ -201,10 +202,19 @@ namespace Casino.EditorTools
             G.Set(Stat.Cash, 90000, "Test");
             for (var e = Both("11_late"); e.MoveNext();) yield return e.Current;
             Check(!Panel.ClassListContains("brief") && Shown(Panel.Q(className: "goals-list")), "geç hedefle liste sığmadı, gizlendi");
-            Check(Texts(Panel).Contains(LateGoals.GalaAbout), "galanın getirisi yazmıyor");
+            Check(Texts(Panel).Contains(G.Find<LateGoals>().GalaDeal()) && Texts(Panel).Contains(G.Find<LateGoals>().GalaPerks()), "galanın iki satırı yazmıyor: " + string.Join(", ", Texts(Panel)));
+            Check(!Texts(Panel).Any(t => t.Contains("entry,")) && GalaTip.Contains(LateGoals.GalaAbout), "galanın sayıları ipucunda değil: " + GalaTip);
+            Panel.Q<ScrollView>().ScrollTo(Panel.Q(className: "goals-gala").Children().Last()); yield return 5;
+            Check(HoverStep.On(Panel.Q(className: "goals-gala")), "gala kutusuna fare değmedi"); yield return 10;
+            Check(TycoonHud.I.ShownTip == GalaTip, "gala ipucu çıkmadı: " + TycoonHud.I.ShownTip);
+            var tip = Root.Q(className: "he-tip").worldBound; var full = Root.worldBound;
+            Check(tip.xMin >= full.xMin && tip.yMin >= full.yMin && tip.xMax <= full.xMax && tip.yMax <= full.yMax, "gala ipucu ekrandan taşıyor " + tip);
+            PlayGallery.Shot("goals_11_gala_tip");
+            Check(HoverStep.On(Root.Q(className: "open")), "kapıya fare değmedi"); yield return 10;
+            PlayGallery.Shot("goals_11_door_tip"); HoverStep.Off();
             // ---------- gala önce sorar, boş salonda açılmaz; büyük gala (#650) ----------
             var late = G.Find<LateGoals>();
-            Check(Texts(Panel).Any(t => t.StartsWith($"Needs {LateGoalNumbers.GalaGames} working games")), "boş salonda gala açık: " + late.WhyNotGala());
+            Check(GalaTip.StartsWith($"Needs {LateGoalNumbers.GalaGames} working games"), "boş salonda gala açık: " + late.WhyNotGala());
             Click(GalaButton);
             yield return 6;
             Check(!late.GalaBooked && !late.GalaAsked() && G.Cash == 90000, "boş salonda gala soruldu ya da tutuldu");
@@ -213,8 +223,8 @@ namespace Casino.EditorTools
             var dealers = tables.Select(_ => Staff.ForceHire(Role.Dealer)).ToArray();
             for (int i = 0; i < tables.Length; i++) Staff.Assign(dealers[i], tables[i].data.id);
             G.Set(Stat.Cash, 90000, "Test");
-            yield return 90; // tahmin saniyede bir yenilenir
-            Check(late.WhyNotGala() == null && Texts(Panel).Contains(late.GalaGuess()), "beklenen kapı parası yazmıyor: " + late.WhyNotGala());
+            for (float t = Time.unscaledTime + 1.5f; Time.unscaledTime < t;) yield return 1; // tahmin saniyede bir yenilenir
+            Check(late.WhyNotGala() == null && Texts(Panel).Contains(late.GalaDeal()) && GalaTip.StartsWith(late.GalaGuess()), $"beklenen kapı parası yazmıyor: {late.WhyNotGala()} {late.GalaDeal()} | {GalaTip}");
             Click(GalaButton);
             for (var e = Both("11_gala_ask"); e.MoveNext();) yield return e.Current;
             Check(!late.GalaBooked && G.Cash == 90000 && Texts(Panel).Contains("Sure? Host gala $30,000"), "ilk basış sormadı");
@@ -247,7 +257,7 @@ namespace Casino.EditorTools
             G.Find<LateGoals>().ForceStep();
             for (var e = Party(LateGoals.GoalOf(0).text); e.MoveNext();) yield return e.Current;
             Look("11_late_card_debt");
-            Check(Root.Query(className: "he-panel").ToList().Count(p => Shown(p)) >= (Settings.Text == TextSize.Large && Hud.I.SideOpen ? 1 : 2), "borç kutusu görünmüyor");
+            Check(Root.Query(className: "he-panel").ToList().Count(p => Shown(p)) >= (Hud.I.CardOpen || Settings.Text == TextSize.Large && Hud.I.SideOpen ? 1 : 2), "borç kutusu görünmüyor");
             for (var e = Over(); e.MoveNext();) yield return e.Current;
 
             // ---------- birinciden sonraki üç hedef ve kupaları ----------
@@ -329,6 +339,7 @@ namespace Casino.EditorTools
             yield return Quiet;
         }
 
+        static string GalaTip => Panel.Q(className: "goals-gala")?.tooltip ?? "";
         static VisualElement GalaButton => Panel.Query(className: "goals-buy").ToList().First(b => b.Q<Label>().text.Contains("gala"));
 
         static DevMenu Dev => Object.FindAnyObjectByType<DevMenu>();
@@ -362,7 +373,7 @@ namespace Casino.EditorTools
         static void Look(string name)
         {
             PlayGallery.Shot("goals_" + name);
-            bool aside = Settings.Text == TextSize.Large && Hud.I.SideOpen; // büyük yazıda eşya paneli açıkken hedef paneli bilerek çekilir (#670)
+            bool aside = Hud.I.CardOpen || Settings.Text == TextSize.Large && Hud.I.SideOpen; // eşya kartı açıkken hedef kutusu pine iner (#830), büyük yazıda yan panel de onu çeker (#670)
             Check(Shown(Panel) || aside, $"{name}: panel görünmüyor");
             foreach (var e in new[] { Panel, Card })
             {
