@@ -115,11 +115,17 @@ namespace Casino.Tycoon
             glyph.style.color = Color.white;
             chip.Add(glyph);
             head.Add(Hud.Text(r.name, "rooms-name"));
-            if (mine) StarRow(head, r.kind);
-            text.Add(Hud.Text(r.about + VenueStats.Gain(r.kind), "rooms-about"));
-            var (near, good) = Neighbour(r.kind);
-            if (near != null) { var line = Hud.Text(near, "rooms-near"); if (good != null) line.AddToClassList(good.Value ? "good" : "bad"); text.Add(line); }
-            if (mine) StepRow(text, r);
+            if (mine)
+            {
+                StarRow(head, r.kind);
+                StepRow(text, r);
+            }
+            else
+            {
+                text.Add(Hud.Text(r.about + VenueStats.Gain(r.kind), "rooms-about"));
+                var (near, good) = Neighbour(r.kind);
+                if (near != null) { var line = Hud.Text(near, "rooms-near"); if (good != null) line.AddToClassList(good.Value ? "good" : "bad"); text.Add(line); }
+            }
 
             var side = TycoonHud.Box("rooms-side", text);
             if (mine) { Mine(side, r); return; }
@@ -230,8 +236,8 @@ namespace Casino.Tycoon
             var words = TycoonHud.Box("rooms-step-text", box);
             var next = NextStep(r.kind);
             words.Add(Hud.Text($"Level {level} of {TopLevel}" + (next != null ? $". Next: {next.name}" : $": {StepTo(r.kind, level).name}"), "rooms-step-name"));
-            words.Add(Hud.Text(next != null ? next.about : StepTo(r.kind, 2).about + " " + StepTo(r.kind, 3).about, "rooms-about"));
             if (next == null) return;
+            words.Add(Hud.Text(next.about, "rooms-about"));
             string why = WhyNotStep(r.kind);
             bool ask = AskedStep(r.kind);
             if (why != null) words.Add(Hud.Text(why, "rooms-why"));

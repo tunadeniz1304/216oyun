@@ -17,10 +17,10 @@ namespace Casino.Tycoon
     }
 
     /// Eşya tablosu: fiyat, gecelik gider, cazibe, konfor, güvenlik, gizlilik, bozulma, mekân. Denge işi (#343) yalnız burayı ayarlar.
-    /// Eski modların fiyatları Economy.cs içinde durur, buradan etkilenmez.
+    /// Yeni eşyaların sayıları kendi ItemPack dosyasından gelir (ItemPacks.cs). Eski modların fiyatları Economy.cs içinde durur, buradan etkilenmez.
     public static class ItemStats
     {
-        public static readonly ItemStat[] All =
+        static readonly ItemStat[] builtIn =
         {
             // ---------- MASTER "Eşya kataloğu" ----------
             // Masaların buradaki cazibesi hesaba girmez: açık her oyunu NightNumbers.GameAppeal sayar (bkz. VenueStats.Adds).
@@ -112,9 +112,27 @@ namespace Casino.Tycoon
         static ItemStat Row(string key, int price, int nightly, int venue, float appeal = 0, float comfort = 0, float security = 0, float privacy = 0, bool breaks = false, float casino = 1) =>
             new() { key = key, price = price, nightly = nightly, venue = venue, appeal = appeal, comfort = comfort, security = security, privacy = privacy, breaks = breaks, casino = casino };
 
-        static readonly Dictionary<string, ItemStat> map = All.ToDictionary(r => r.key);
+        static ItemStat[] all; static int packsVersion = -1; static Dictionary<string, ItemStat> map;
+        /// Bütün eşyaların sayıları: var olanların ardından paketler sırayla.
+        public static ItemStat[] All
+        {
+            get
+            {
+                if (packsVersion == ItemPacks.Version) return all;
+                packsVersion = ItemPacks.Version;
+                var list = new List<ItemStat>(builtIn);
+                foreach (var pack in ItemPacks.All)
+                {
+                    var r = pack.MakeStats();
+                    r.key = pack.Key; r.venue = pack.Venue;
+                    list.Add(r);
+                }
+                map = list.ToDictionary(r => r.key);
+                return all = list.ToArray();
+            }
+        }
         /// Tabloda yoksa null.
-        public static ItemStat Of(string type) => map.TryGetValue(type, out var r) ? r : null;
+        public static ItemStat Of(string type) { _ = All; return map.TryGetValue(type, out var r) ? r : null; }
 
         /// Tablodaki sayı kaç kere sayılır? Slot sırasında makine sayısı, başka her eşyada 1: boy fiyatı ve etkiyi değiştirmez (#411).
         static float Units(ItemData d) => d.type == "slot" ? d.len : 1;
@@ -138,5 +156,8 @@ namespace Casino.Tycoon
             return Mathf.Max(1, Mathf.RoundToInt(Mathf.Abs(v) * Units(d))) * (v < 0 ? -1 : 1);
         }
         public static bool Breaks(string type) => Of(type)?.breaks ?? false;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetCache() { all = null; packsVersion = -1; map = null; }
     }
 }

@@ -275,7 +275,7 @@ namespace Casino.Tests
             for (int i = 0; i < 4; i++) Put("slot", -4.5f + i * 3, 2.5f);
             Random.InitState(5); StaffFloor.Sync(true);
             Assert.IsTrue(g.OpenNight(), g.WhyClosed());
-            int big = 0, hands = 0; shift.Sim.Played += (who, _, gain) => { if (floor.BodyOf(who) == null) return; hands++; if (gain <= -who.bet * NightNumbers.BigWin) big++; };
+            int big = 0, hands = 0; shift.Sim.Played += (who, _, gain) => { if (floor.BodyOf(who) is not { } body) return; hands++; if (body.WatchingTable) return; /* başka masayı izleyen, kendi masasındaki kazanca sevinmez (#913) */ if (gain <= -who.bet * NightNumbers.BigWin) big++; };
             int most = 0;
             for (int i = 0; i < 4000 && g.Phase == Phase.Night; i++) { g.Tick(.05f); foreach (var a in crowd.all.ToArray()) if (a) a.Step(.05f); if (g.Phase == Phase.Night) { Assert.AreEqual(big, floor.Cheer.Wins); most = Mathf.Max(most, floor.Cheer.Noticed); } }
             Assert.Greater(hands, 50); Assert.Greater(big, 0, "bu tohumda büyük kazanç var"); Assert.Greater(most, 0, "salon en az birini gördü"); Assert.LessOrEqual(most, big);
