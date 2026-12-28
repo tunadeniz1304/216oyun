@@ -51,6 +51,8 @@ namespace Casino.Tycoon
         float SinceFall => fellAt < 0 || G.Phase != Phase.Night || G.Skipping ? -1 : G.Clock - fellAt;
         /// Tabelada yazan para. Yalnız görüntüdür: Data.amount düştüğü anda sıfırdır.
         public int Shown => Data.amount == 0 && SinceFall >= 0 ? PotNumbers.Flow(fell, SinceFall) : Data.amount;
+        /// Kazanan henüz makinesine oturmadı mı?
+        internal bool Waiting => waiting != null;
         /// Slotların sesinin çarpanı.
         public float Hush => PotNumbers.HushAt(SinceFall);
 

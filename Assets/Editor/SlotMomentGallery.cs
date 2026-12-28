@@ -59,14 +59,18 @@ namespace Casino.EditorTools
             }
             Debug.Log($"SLOT tabela: {steps} adım, sıfıra {zero:0.00} sn, slot sesi {quiet:0.00}");
             Check(last == 0 && Pot.Shown == 0, "sıfıra inmedi: " + last); Check(quiet == HallCheer.BreathHum, "ses " + quiet);
-            for (float t = 0; t < 6 && !Object.FindAnyObjectByType<JackpotLamp>(); t += Time.unscaledDeltaTime) yield return 1;
+            while (G.Clock < fell + 20 && G.Phase == Phase.Night && !Object.FindAnyObjectByType<JackpotLamp>()) yield return 1;
             if (Object.FindAnyObjectByType<JackpotLamp>() is { } lamp)
             {
-                Debug.Log("SLOT kazanan makine: " + lamp.transform.localPosition.x);
+                Debug.Log($"SLOT kazanan makine: {lamp.transform.localPosition.x}, düşüşten {G.Clock - fell:0.0} sn sonra");
                 (IsoCamera.I.target, IsoCamera.I.size) = (new Vector3(lamp.transform.position.x, 0, lamp.transform.position.z), 3.2f); yield return 12;
                 Shot("moment_winner"); yield return 2;
             }
-            else Debug.Log("SLOT kazanan makinesine 6 sn içinde oturmadı");
+            else
+            {
+                Debug.Log($"SLOT kazanan 20 sn içinde oturmadı: {Pot.Waiting}");
+                foreach (var p in World.I.items.Values.Where(p => p.data.type == "slot")) Debug.Log($"SLOT sıra {p.data.id}: hesapta {G.Find<NightShift>().Sim.Plan.tables.Find(t => t.id == p.data.id)?.players.Count}, salonda {p.seats.Count(s => s.user && s.user.Using)}");
+            }
             Root.style.display = DisplayStyle.Flex;
             while (G.Clock < fell + 8 && G.Phase == Phase.Night) yield return 1;
             Check(Pot.Hush == 1, "slot sesi geri gelmedi");
