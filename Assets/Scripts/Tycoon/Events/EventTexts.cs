@@ -341,6 +341,14 @@ namespace Casino.Tycoon
                      "Dancers, an orchestra, and most of your regulars. It will be a lovely evening for me."),
                 Opt("show", "Put on a show too", "A band plays by your tables all night. Your guests stay where they are."),
                 Opt("ignore", "Ignore it", "The music carries across the bay, and some of your guests follow it.")),
+            Card("8.8", "Their best dealer", Speaker.Staff,
+                Says("{name} is the best dealer at {rival}, and not happy there. We could make an offer.",
+                     "People say {name} wants to leave {rival}. A good offer might do it.",
+                     "{name} from {rival} told me the boss there is awful. Shall we ask them over?"),
+                Opt("wage", "Offer a big wage", "{name} leaves {rival} the same day. Their boss will not forget it."),
+                Opt("quiet", "Quiet offer", "{name} slips out of {rival} and into your vest.",
+                    fail: "The boss at {rival} hears of it. {name} stays, and they are angry with you."),
+                Opt("leave", "Leave them", "You let {name} work in peace.")),
 
             // 9. Şehir ve fırsatlar
             Card("9.1", "Derby night", Speaker.Staff,

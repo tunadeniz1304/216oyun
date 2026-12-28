@@ -22,9 +22,9 @@
 | 8 | Mekân alma | Haritadan, sırayla. Üç şart birden: o mekânın hedefleri bitmiş, itibar yetmiş, para yetmiş |
 | 9 | Yeni mekân | Boş başlar, salondaki eşya taşınmaz; karton kutudakiler gelir (28 Aralık, #948). Para ve itibar gelir, itibar biraz düşer |
 | 10 | Eski mekân | Müdürle çalışır, gelir getirir |
-| 11 | Rakipler | Baştan sona sıralama ve rekabet, 6 rakip olayı. Aynı müşterileri paylaşırız: biz güçlenince onlar küçülür |
+| 11 | Rakipler | Baştan sona sıralama ve rekabet, 7 rakip olayı (8.8 krupiye ayartma, #939). Aynı müşterileri paylaşırız: biz güçlenince onlar küçülür |
 | 12 | Hedefler | 8 kilometre taşı (aşağıda) |
-| 13 | Odalar | 14 oda türü: 9 ilk liste, 27 Aralık'ta müdür odası eklendi ([269]). 28 Aralık'ta güvenlik odası (#993) ve deniz gören lokanta (#935) eklendi, ardından sayım odası (#1004), yükleme kapısı (#1007) ve teras (#1006), slot salonu satıştan kalktı (#960). Altı yeni oda kararlaştırıldı (#948) |
+| 13 | Odalar | 15 oda türü: 9 ilk liste, 27 Aralık'ta müdür odası eklendi ([269]). 28 Aralık'ta güvenlik odası (#993) ve deniz gören lokanta (#935) eklendi, ardından sayım odası (#1004), yükleme kapısı (#1007), mutfak (#1005) ve teras (#1006), slot salonu satıştan kalktı (#960). Altı yeni oda kararlaştırıldı (#948) |
 | 14 | Tadilat | Tam sistem |
 | 15 | İlk giriş sahnesi | Her mekânda birkaç saniye |
 | 16 | Yeni makineler | Roket, mayın, video poker, 27 Aralık'ta plinko duvarı eklendi ([261]). 28 Aralık'ta at yarışı makinesi eklendi (#932) |
@@ -341,7 +341,7 @@ Sayılar ve seçimler öneridir.
 ## Rakip hatırlar (#840)
 Sayılar ve seçimler öneridir.
 - Her rakibin tek gizli değeri vardır: dost, soğuk, düşman. Soğuk başlar, son davranış kalır. Yalnız kartının ilk cümlesinden anlaşılır; bedel, şans ve etkiler değişmez.
-- Düşman eden: 8.1 "Sabotage them", 8.2 "Start a rumour back", 8.3 "Threaten them", 8.6 "Open the doors". Dost eden: 8.3 "Let them go", 8.4 "Take the bet", 8.6 "Keep it quiet tonight". Öbür seçimler tavrı değiştirmez.
+- Düşman eden: 8.1 "Sabotage them", 8.2 "Start a rumour back", 8.3 "Threaten them", 8.6 "Open the doors", 8.8'in iki teklifi (tutsa da tutmasa da, #939). Dost eden: 8.3 "Let them go", 8.4 "Take the bet", 8.6 "Keep it quiet tonight". Öbür seçimler tavrı değiştirmez.
 - Kovulan, ayartılan ya da maaşı ödenmeyince giden krupiye mahallemizdeki rakibe geçer. Bir gece bile çalışmadan kovulan ve polise verilen geçmez. Rakip adını kartlarında 14 gece anar, gazete bir kez yazabilir (yer varsa). Ranking > "Look inside" resminde aynı kişi olarak durur; taslaktaki mor yelek yok, çünkü hazır çizilmiş kişilerin kıyafet rengi değişmiyor. En çok 5 kişi hatırlanır.
 - 8.2 "Prove it": şans müşteri güveninin yüzdesidir (en az %20, en çok %80) ve düğmede yazar. Rakip yalancı çıkarsa itibarı 8 düşer, doğruysa bizimki 6 düşer.
 - `Saves.cs` değişmedi: yeni alanlar rakiplerin kendi kaydındadır (`feeling`, `dealers`). Eski kayıtta bütün rakipler soğuk başlar.
@@ -587,6 +587,24 @@ Bedel, kira ve puan öneridir.
 - Her sabah bir kamyonet binanın dışından geri geri yanaşır, hamal üç kasayı içeri taşır, kamyonet gider. Yalnız görüntüdür: mal, stok ya da görev getirmez.
 - Gün geçilirse kamyonet beklenmez, kasalar yerinde durur.
 - F1: "Add the loading door", "Call the van".
+
+## Mutfak (#1005)
+Sayılar öneridir, gelir botla ölçüldü (docs/DENGE.md).
+- Yalnız 3. mekânda: $7.000, kira $250. Müdür, güvenlik ve sayım odası gibi boş kalan yere açılır, öteki odaları daraltmaz. Oda hakkı bir arttı, "Bütün odalar" hedefine girmez.
+- Kalkmak üzere olan oyuncu %50 ihtimalle yemek söyler ve masasında kalır. Bir gecede en çok 14 tabak çıkar, kimse iki kez yemez. Tabak $30 ile $60 arasıdır, raporda "Food" satırına yazılır.
+- Garson tabağı mutfağın penceresinden alır, kapaklı tepsiyle masaya götürür, para teslimde yazılır. Müşteri yoldaki tabağı en çok 30 saniye bekler. Garson yoksa ya da doluysa yemek hemen satılır, içkide olduğu gibi.
+- Deniz gören lokanta (#935) varsa zenginler orada, bu mutfağın tabaklarından yer ve iki katını öder. Lokanta tek başına yemek satmaz: tek mutfak, tek gelir satırı.
+- Balina, hileci ve sivil polis yemek söylemez. Aşçı yalnız görüntüdür: maaşı ve kaydı yoktur.
+- F1: "Open the kitchen", "Order a meal".
+
+## Rakibin krupiyesi (#939)
+Fikir Tuna'nındır, sayılar öneridir.
+- Her rakibin adı, yüzü ve yeteneği (4 ya da 5) belli bir krupiyesi vardır. Ranking > "Look inside" adını yazar, resimde en öndeki masada durur. Adlar personel havuzunun dışındadır, kimseyle çakışmaz.
+- **8.8 kartı** seyrek gelir: 2. mekândan, mahalledeki rakip çekilmemişse ve krupiye alacak yer varsa. Haberi personel getirir.
+- "Offer a big wage": $900 (3. mekânda $3.600), kesin gelir, maaşı zamlıdır, sadakati 2. "Quiet offer": $350 ($1.400), %45 tutar, sadakati 1; tutmazsa para döner. "Leave them" etkisizdir.
+- Gelen krupiye boş masa varsa oturur. Rakip 4 itibar ve 3 cazibe kaybeder, yerine yeteneği 3 olan birini alır. İki teklif de rakibi düşman eder.
+- Sadakati düşük olduğu için rakip onu 8.3 ile geri isteyebilir.
+- `Saves.cs` değişmedi: yeni alanlar rakibin kendi kaydındadır (`dealer`, `face`, `skill`, `lost`). Eski kayıtta ilk soran doldurur.
 
 ## Teras (#1006)
 Bedel, kira ve sayılar öneridir.

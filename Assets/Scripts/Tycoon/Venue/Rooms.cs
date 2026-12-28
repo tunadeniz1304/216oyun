@@ -170,8 +170,8 @@ namespace Casino.Tycoon
 
         // ---------- bütün odalar (hedef) ----------
         /// Bu mekânda satılan odalardan kaçı açık, kaçı daha açılabilir? Büyük odalar alınınca sığmayanlar sayılmaz.
-        /// Lokanta (#935) ve teras (#1006) isteğe bağlıdır, hedefe girmez.
-        static List<RoomDef> ForGoal(Predicate<RoomDef> also) => OnSale.FindAll(r => r.kind is not (RoomKind.Restaurant or RoomKind.Terrace) && also(r));
+        /// Lokanta (#935), mutfak (#1005) ve teras (#1006) isteğe bağlıdır, hedefe girmez.
+        static List<RoomDef> ForGoal(Predicate<RoomDef> also) => OnSale.FindAll(r => r.kind is not (RoomKind.Restaurant or RoomKind.Kitchen or RoomKind.Terrace) && also(r));
         public static int Opened => ForGoal(r => Has(r.kind)).Count;
         public static int Left => Hall == null ? -1 : ForGoal(r => !Has(r.kind) && (r.outside || Hall.rooms.Count < Limit && Sizes(r.kind) is { Length: > 0 } s && HasPlace(r.kind, s[0]))).Count;
 
