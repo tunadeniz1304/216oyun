@@ -11,6 +11,7 @@ namespace Casino.Tycoon
         public const string Id = "giantslot";
         public override string Key => Id;
         public override string EnglishName => "Giant slot";
+        public override string Does => "Two guests share every spin and a crowd gathers. You set the payout.";
         public override int Venue => 3;
         public override bool NeedsDealer => false;
         public override bool SharedRoll => true;
@@ -56,6 +57,7 @@ namespace Casino.Tycoon
         public const string Id = "kenoboard";
         public override string Key => Id;
         public override string EnglishName => "Keno";
+        public override string Does => "Draws every ten minutes. Guests waiting at the bar play too.";
         public override int Venue => 3;
         public override bool NeedsDealer => false;
         public override int DrawMinutes => 10;

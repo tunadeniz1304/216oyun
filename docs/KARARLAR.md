@@ -494,3 +494,9 @@ Fiyat işte yazılıydı, kalan sayılar öneridir.
 - Tek eşyadır: sahnedeki sunucu, tahta, kafes ve dört masa birlikte gelir. Yirmi kişi oynar.
 - Sunucu krupiyedir, onsuz oyun açılmaz.
 - Kasa kart parasının %8'ini tutar. Kazanan bahsinin 4 ya da 14 katını alır. Tek kuralı vardır, ayarı yoktur.
+
+## Dev slot ve Keno (#973)
+Fiyatlar işte yazılıydı, kalan sayılar öneridir.
+- Dev slot: iki kişi aynı dönüşe oynar, biri kolu iki eliyle çeker. Kasanın payı ayarlanır: ödeme %85 ile %95 arası, başlangıç %90. Çevresine seyirci toplanır.
+- Keno: oyun saati her on dakika ilerlediğinde seksen sayıdan yirmisi çekilir. Oyuncu üç sayı seçer; ikisi çıkarsa 4, üçü çıkarsa 26 kat alır. Kasanın payı %8,4, ayarı yoktur.
+- Yer bulamayıp barda bekleyen de Keno oynar, en çok bardaki tabure kadar. Sırası ve sabrı değişmez. Önce bilardo gibi oyalanacak eşyaya gider.
