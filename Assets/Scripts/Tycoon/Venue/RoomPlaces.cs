@@ -92,7 +92,7 @@ namespace Casino.Tycoon
     public class PlaceView : MonoBehaviour
     {
         static readonly int Col = Shader.PropertyToID("_BaseColor");
-        static readonly Color Tint = new(1, .93f, .72f);
+        static readonly Color Tint = new(1, .72f, .2f);
         const float Height = .04f, Line = .1f, Inset = .15f;
 
         class Mark { public RoomPlace place; public MeshRenderer fill, rim; public Mesh a, b; }
