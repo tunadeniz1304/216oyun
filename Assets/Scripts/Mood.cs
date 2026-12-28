@@ -7,8 +7,8 @@ namespace Casino
     {
         public static Mood I; public bool day, dark, dim, club, casino; /* kapanışta salon ne kadar karardı, şafak ne kadar söktü (0-1, #831) */ public float hush, dawn; float h, d; float k, n = 1, a, b, c; Light key; Camera cam; bool lampsOn = true; Color glow, screen; Vector3 hue = Vector3.one, lamp = Vector3.one; static Vector3 Rgb(Color x) => new(x.r, x.g, x.b); static Color By(Color x, Vector3 t) => new(x.r * t.x, x.g * t.y, x.b * t.z, x.a);
         static readonly Color DawnBg = new(.97f, .56f, .46f), DawnKey = new(1, .76f, .58f), NightBg = new(.165f, .255f, .333f), DayBg = new(.36f, .55f, .62f), AlleyBg = new(.115f, .16f, .235f), DarkBg = new(.035f, .05f, .09f), NightKey = new(1, .941f, .847f), DayKey = new(1, .97f, .9f), MoonKey = new(.5f, .66f, 1), ClubBg = new(.12f, .075f, .2f), ClubKey = new(.86f, .76f, 1), CasinoBg = new(.13f, .04f, .065f), CasinoKey = new(1, .87f, .66f);
-        /// Gece kulübünün neonu ya da kumarhanenin aplikleri ne kadar yanıyor, 0-1. Gündüz ve ışıklar kapalıyken 0.
-        public float Neon => Mathf.Max(b, c) * n * (1 - h) * (1 - .6f * d);
+        /// Gece kulübünün neonu ya da kumarhanenin aplikleri ne kadar yanıyor, 0-1. Gündüz, şafak sökünce ve ışıklar kapalıyken 0.
+        public float Neon => Mathf.Max(b, c) * n * (1 - h) * (1 - d);
         /// Lambaların seçilen renge ne kadar yaklaştığı: neon tabelanın kendi rengi okunmalı.
         const float LampShare = .3f;
         void Awake() { I = this; key = RenderSettings.sun; if (!key) { var g = GameObject.Find("Key Light"); if (g) key = g.GetComponent<Light>(); } glow = Mats.Of(Sub.Glow).GetColor("_BaseColor"); screen = Mats.Of(Sub.Screen).GetColor("_BaseColor"); }

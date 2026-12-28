@@ -33,6 +33,10 @@ namespace Casino.Tycoon
         readonly List<(Material mat, float share, float night)> faded = new();
         /// Şafakta su göğün rengini alır; karaya bu toprak rengi düşer, yoksa bütün sokak pembeleşir (#831).
         static readonly Color DawnLand = new(.3f, .2f, .18f);
+        /// Kapıdan salona dolan sabah ışığı (#917): alçak ve pembe, kapının eninde.
+        Light morning;
+        static readonly Color MorningPink = new(1, .5f, .42f);
+        const float MorningPower = 60;
         Material sea, crest;
         float dawn;
         Material glow;
@@ -112,6 +116,13 @@ namespace Casino.Tycoon
                 l.shadows = LightShadows.None;
                 lamps.Add(l);
             }
+            morning = new GameObject("Morning").AddComponent<Light>();
+            morning.transform.SetParent(root.transform, false);
+            var door = new Vector3(-r.w / 2, 0, 0);
+            morning.transform.localPosition = door + new Vector3(-3.4f, 2.5f, 0);
+            morning.transform.rotation = Quaternion.LookRotation(door + new Vector3(2.4f, 0, 0) - morning.transform.localPosition);
+            (morning.type, morning.color, morning.range, morning.shadows) = (LightType.Spot, MorningPink, 12, LightShadows.None);
+            (morning.spotAngle, morning.innerSpotAngle, morning.enabled) = (25, 9, false);
         }
 
         /// Backdrop.mat, Palette'in ışıması açık hâli (CasinoSetup üretir): kendi rengi share kadar kısılır, eksiği arka planın rengi ışıma olarak tamamlar.
@@ -152,6 +163,8 @@ namespace Casino.Tycoon
             if (life) life.Light(lit, lamp);
             float lampBoost = 1 + step * .14f;
             foreach (var l in lamps) l.intensity = 4 * lamp * lampBoost;
+            morning.intensity = MorningPower * Mathf.SmoothStep(0, 1, dawn);
+            morning.enabled = dawn > .01f;
             for (int i = 0; i < 4; i++)
             {
                 if (tall[i]) tall[i].SetActive(W.room.IsHigh(i));
