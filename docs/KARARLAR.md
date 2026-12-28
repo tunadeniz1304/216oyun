@@ -562,3 +562,9 @@ Fiyatlar işte yazılıydı, kalan sayılar öneridir. Aynı eşyanın ikincisi 
 - **Kuyruklu piyano** gece kendisi çalar. 4 metre içindeki masada oynayanın keyfi 3 artar.
 - **Döner kapı** girişin içinde durur, kanatlı kapının yerini alır, başka yere konmaz. İçeri giren ilk masasına 1,5 saniye erken varır. Kapıda kuyruk olayı bir kişi geç başlar.
 - **Altın telefon** gece açılışında çalarsa balina geliyordur. Yalnız haberdir: karar istemez, balinanın gelme şansını değiştirmez.
+
+## Her mekânın kendi oyunları (#1009)
+- 28 Aralık'ta gelen yeni oyunlar yalnız kendi mekânlarının dükkânında satılır, sonraki mekânda görünmez. Eski oyunların ve at yarışı makinesinin açılışı değişmedi.
+- Haritadaki mekân kartı bunları "Only here" başlığı altında yazar.
+- Kutuyla götürülen masa yeni mekânda da çalışır, ama kopyalanamaz.
+- Yeni oyun paketi listeye kendiliğinden girer. Sonraki mekânlarda da satılsın istenirse pakette `OnlyHere` kapatılır.
