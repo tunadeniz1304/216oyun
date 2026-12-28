@@ -218,7 +218,7 @@ namespace Casino.Tycoon
         };
         public override string FailNote(string key) => key switch
         {
-            "bribe" => $"Money returned, heat +{PoliceNumbers.FailedHeat} after the raid. Escape another way or lose",
+            "bribe" => $"Money returned, Heat +{PoliceNumbers.FailedHeat} after the raid. Escape another way or lose",
             "backdoor" => $"Heat +{PoliceNumbers.FailedHeat} after the raid. Pay or lose",
             _ => null
         };

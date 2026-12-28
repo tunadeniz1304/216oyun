@@ -105,13 +105,13 @@ namespace Casino.Tests
 
             string edgeLabel = Option("edge").note;
             StringAssert.Contains("+2.5 points", edgeLabel);
-            StringAssert.Contains("Reputation -6 at closing", edgeLabel);
+            StringAssert.Contains("Reputation −6 at closing", edgeLabel);
             Assert.AreEqual(2, Option("discount").effects.Single(c => c.stat == Stat.Reputation).amount);
 
             float[] before = Night.Plan.tables.Select(t => t.edge).ToArray();
             events.Pick("edge");
             StringAssert.Contains("2.5 points", events.Card.result);
-            StringAssert.Contains("-6 reputation", events.Card.result);
+            StringAssert.Contains("−6 reputation", events.Card.result);
             events.Continue();
 
             for (int i = 0; i < before.Length; i++)

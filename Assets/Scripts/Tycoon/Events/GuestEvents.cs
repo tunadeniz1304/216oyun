@@ -284,7 +284,7 @@ namespace Casino.Tycoon
                 }
                 G.Add(Stat.Trust, -SpecialTuning.LateTrust, why);
                 G.Add(Stat.Reputation, -SpecialTuning.LateReputation, why);
-                report.notes.Add($"You could not pay the big winner {Lang.Money(part)} ({StatNames.Of(Stat.Trust)} -{SpecialTuning.LateTrust}, reputation -{SpecialTuning.LateReputation}). {Lang.Money(p.left)} is still owed.");
+                report.notes.Add($"You could not pay the big winner {Lang.Money(part)} ({StatNames.Of(Stat.Trust)} −{SpecialTuning.LateTrust}, reputation −{SpecialTuning.LateReputation}). {Lang.Money(p.left)} is still owed.");
             }
             Show();
         }
@@ -457,7 +457,7 @@ namespace Casino.Tycoon
         /// El tutmazsa borcun iki katı taksitlenir, ilk parçası hemen çıkar.
         public override StatChange[] FailEffects(string key) => key == "onemore" ? new[] { Change(Stat.Cash, -PartOf(Doubled)) } : None;
         public override string FailNote(string key) => key != "onemore" ? null :
-            $"{Lang.Money(Doubled)} owed, the rest in {NightsLeft(Doubled)} more nights. If late: Customer trust -{SpecialTuning.LateTrust}, Reputation -{SpecialTuning.LateReputation}";
+            $"{Lang.Money(Doubled)} owed, the rest in {NightsLeft(Doubled)} more nights. If late: Customer trust −{SpecialTuning.LateTrust}, Reputation −{SpecialTuning.LateReputation}";
         int Doubled => Owed * 2;
         public override int MinTier => 2;
         public override float Weight => 0;
@@ -489,7 +489,7 @@ namespace Casino.Tycoon
         public override string Note(string key) => key switch
         {
             "borrow" => $"{Lang.Money(Debt.PerNight(Lender.Shark, Owed))} a night for {Debt.Nights(Lender.Shark)} nights, {Lang.Money(Debt.Total(Lender.Shark, Owed))} in total",
-            "instalments" => $"Now and {NightsLeft(Total)} more nights, {Lang.Money(Total)} in total, {Odds(SpecialTuning.PartsFee)} more. If late: Customer trust -{SpecialTuning.LateTrust}, Reputation -{SpecialTuning.LateReputation}",
+            "instalments" => $"Now and {NightsLeft(Total)} more nights, {Lang.Money(Total)} in total, {Odds(SpecialTuning.PartsFee)} more. If late: Customer trust −{SpecialTuning.LateTrust}, Reputation −{SpecialTuning.LateReputation}",
             "onemore" => "Win: you owe nothing",
             _ => null
         };
@@ -675,7 +675,7 @@ namespace Casino.Tycoon
         public override string Default => "edge";
         public override StatChange[] Effects(string key) => key == "discount" ? new[] { Change(Stat.Reputation, SpecialTuning.GroupReputation) } : None;
         public override string Note(string key) => $"{SpecialTuning.GroupLeast} to {SpecialTuning.GroupMost} tourists" +
-            (key == "edge" ? $". +{Points} on all games tonight, machines too. Reputation -{SpecialTuning.EdgeReputation} at closing" : "");
+            (key == "edge" ? $". +{Points} on all games tonight, machines too. Reputation −{SpecialTuning.EdgeReputation} at closing" : "");
         public override int MinTier => 2;
 
         SpecialGuests Special => G.Find<SpecialGuests>();
@@ -692,7 +692,7 @@ namespace Casino.Tycoon
         public override string Fill(string text)
         {
             if (text == Text.Option("edge").result)
-                return $"Every game keeps {Points} more tonight, machines too. At closing, tourists take the story home (-{SpecialTuning.EdgeReputation} reputation).";
+                return $"Every game keeps {Points} more tonight, machines too. At closing, tourists take the story home (−{SpecialTuning.EdgeReputation} reputation).";
             return text;
         }
 
