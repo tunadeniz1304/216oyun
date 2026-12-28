@@ -466,21 +466,21 @@ namespace Casino.Tycoon
 
         internal static void Stall(MeshKit k, Vector3 at, float yaw, Pal cloth, int seed)
         {
-            k.Push(at, yaw + 180);
+            k.Push(at, yaw);
             k.Box(V(0, .42f, 0), V(2.2f, .84f, .9f), Pal.WoodMid, 0);
             k.Box(V(0, .86f, 0), V(2.35f, .07f, 1.05f), Pal.WoodLight, 0);
             for (int e = -1; e <= 1; e += 2)
             {
-                k.Box(V(e * 1.1f, 1.08f, .5f), V(.07f, 2.16f, .07f), Pal.WoodDark, 0);
-                k.Box(V(e * 1.1f, .88f, -.55f), V(.07f, 1.76f, .07f), Pal.WoodDark, 0);
+                k.Box(V(e * 1.1f, 1.2f, .5f), V(.07f, 2.4f, .07f), Pal.WoodDark, 0);
+                k.Box(V(e * 1.1f, 1, -.55f), V(.07f, 2, .07f), Pal.WoodDark, 0);
             }
-            Awning(k, V(0, 2.17f, .6f), 2.5f, 1.45f, cloth, 0);
+            Awning(k, V(0, 2.41f, .6f), 2.5f, 1.45f, cloth, 0);
             for (int i = -3; i <= 3; i++)
-                k.Ellipsoid(V(i * .35f, 1.57f, -.72f), V(.19f, .13f, .04f), i % 2 == 0 ? cloth : Pal.White, 6, 3);
-            k.Box(V(0, 2.1f, .5f), V(2.3f, .07f, .07f), Pal.WoodMid, 0);
-            k.Rod(V(-.66f, 2.1f, .5f), V(-.66f, 1.74f, .5f), .02f, Pal.Iron, 4);
+                k.Ellipsoid(V(i * .35f, 1.81f, -.72f), V(.19f, .13f, .04f), i % 2 == 0 ? cloth : Pal.White, 6, 3);
+            k.Box(V(0, 2.34f, .5f), V(2.3f, .07f, .07f), Pal.WoodMid, 0);
+            k.Rod(V(-.66f, 2.34f, .5f), V(-.66f, 1.74f, .5f), .02f, Pal.Iron, 4);
             k.Ellipsoid(V(-.66f, 1.59f, .5f), V(.16f, .24f, .15f), Pal.Beige, 6, 4);
-            k.Rod(V(.51f, 2.1f, .5f), V(.51f, 1.78f, .5f), .02f, Pal.Iron, 4);
+            k.Rod(V(.51f, 2.34f, .5f), V(.51f, 1.78f, .5f), .02f, Pal.Iron, 4);
             k.Tube(new[] { V(.28f, 1.49f, .5f), V(.51f, 1.78f, .5f), V(.74f, 1.49f, .5f) }, .014f, Pal.Iron, 3);
             k.Cylinder(V(.51f, 1.45f, .5f), .24f, .05f, Pal.GoldDark, 8, 0);
             k.Push(V(0, .98f, -.1f), Quaternion.Euler(-14, 0, 0));
