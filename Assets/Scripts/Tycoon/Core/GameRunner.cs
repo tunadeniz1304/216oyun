@@ -66,6 +66,7 @@ namespace Casino.Tycoon
                 shownReturnSummary = true;
                 SaveUI.ShowReturnSummary(ReturnSummary.Build(g));
             }
+            else if (g.Find<Rooms>()?.MovedNote is { } moved) Hud.I.Toast(moved, true);
         }
 
         /// Kaydedip ana menüye döner. Yazma başarısızsa oturum açık kalır ve false döner.

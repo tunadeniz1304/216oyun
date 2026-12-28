@@ -214,8 +214,8 @@ namespace Casino
         bool FindWall(Ray ray, ItemData d, out int host, out int side, out float u, out float h)
         {
             host = side = 0; u = h = 0; float best = float.MaxValue; int bh = 0, bs = 0; float bu = 0, bhh = 0; var t = d.Clone();
-            void Try(int ho, int si) { t.host = ho; t.side = si; if (!W.HostFrame(t, out var p, out var r, out _, out float hei)) return; var n = r * Vector3.back; float dn = Vector3.Dot(ray.direction, n); if (dn > -.05f) return; float k = Vector3.Dot(p - ray.origin, n) / dn; if (k < 0 || k > best) return; var l = Quaternion.Inverse(r) * (ray.origin + ray.direction * k - p); if (!W.OnWall(t, l.x, .1f) || l.y < -.1f || l.y > hei + .25f) return; best = k; bh = ho; bs = si; bu = l.x; bhh = l.y; }
-            for (int i = 0; i < 4; i++) if (W.WallHigh(i)) Try(-i - 1, 0); foreach (var it in W.items.Values) if (it.data.type == "wall") { Try(it.data.id, 0); Try(it.data.id, 1); }
+            void Try(int ho, int si, float a = -999, float b = 999) { t.host = ho; t.side = si; t.u = (a + b) / 2; if (!W.HostFrame(t, out var p, out var r, out _, out float hei)) return; var n = r * Vector3.back; float dn = Vector3.Dot(ray.direction, n); if (dn > -.05f) return; float k = Vector3.Dot(p - ray.origin, n) / dn; if (k < 0 || k > best) return; var l = Quaternion.Inverse(r) * (ray.origin + ray.direction * k - p); if (l.x < a - .1f || l.x > b + .1f || !W.OnWall(t, l.x, .1f) || ho < 0 && !W.WallHigh(-ho - 1, l.x) || l.y < -.1f || l.y > hei + .25f) return; best = k; bh = ho; bs = si; bu = l.x; bhh = l.y; }
+            for (int i = 0; i < 4; i++) if (W.WallHigh(i)) { if (HallPlan.Spread(W.data)) foreach (var run in HallPlan.Runs(W.data, i)) Try(-i - 1, 0, run.a, run.b); else Try(-i - 1, 0); } foreach (var it in W.items.Values) if (it.data.type == "wall") { Try(it.data.id, 0); Try(it.data.id, 1); }
             host = bh; side = bs; u = bu; h = bhh; return best < float.MaxValue;
         }
 

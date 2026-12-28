@@ -17,6 +17,7 @@ namespace Casino
         /// Dış duvarın odalara düşen parçaları. Kapalı yerlerin duvarı hiç yükselmez.
         public static void Outer(MeshKit k, LayoutData l, int wall, bool high)
         {
+            if (HallPlan.Spread(l)) { Sides(k, l, wall, high); return; }
             var h = HallPlan.Hall(l);
             float y0 = HallPlan.All(l).yMin;
             if (wall == 1) Piece(k, l, wall, l.rooms.Find(z => HallPlan.Of(z).xMax > h.xMax - Edge), -h.yMin, -y0, high, false, true);
@@ -31,6 +32,28 @@ namespace Casino
             }
             foreach (var z in l.rooms) Along(z, HallPlan.Of(z), HallPlan.Wall / 2);
             foreach (var r in HallPlan.Between(l)) if (HallPlan.IsClosed(r)) Along(null, r, -HallPlan.Wall / 2);
+        }
+
+        /// 1. mekânda bu yöne bakan oda duvarları (#986). Yan duvarlar salonun duvarına dayanır.
+        static void Sides(MeshKit k, LayoutData l, int wall, bool high)
+        {
+            float plane = HallPlan.Far(l, wall);
+            foreach (var z in l.rooms)
+            {
+                var p = HallPlan.Plain(z);
+                var r = HallPlan.Of(p);
+                float top = r.yMax + HallPlan.Wall;
+                void Put(int own, float a, float b, float at, bool end0, bool end1)
+                {
+                    if (HallPlan.WallOf(z.edge, own) != wall) return;
+                    k.Push(new Vector3(0, 0, at - plane));
+                    Piece(k, l, own, p, a, b, high, end0, end1);
+                    k.Pop();
+                }
+                Put(2, -r.xMax, -r.xMin, -r.yMin, true, true);
+                Put(1, -top, -r.yMin, r.xMax, false, true);
+                Put(3, r.yMin, top, -r.xMin, true, false);
+            }
         }
 
         static void Piece(MeshKit k, LayoutData l, int wall, RoomZone zone, float a, float b, bool high, bool end0, bool end1)
@@ -63,6 +86,7 @@ namespace Casino
         public static void Inner(Transform root, LayoutData l)
         {
             RoomFixtures.Settle(l);
+            if (HallPlan.Spread(l)) { Annexes(root, l); return; }
             var h = HallPlan.Hall(l);
             bool old = l.room.look == 1, club = l.room.look == ClubVenue.Look, casino = l.room.look == CasinoVenue.Look;
             Pal hall = old ? Palette.Walls[l.room.wall] : Palette.Woods[l.room.wood];
@@ -111,6 +135,46 @@ namespace Casino
             Decor.Inner(k, l);
             Mats.Spawn("Rooms", k, root);
             if (!neon.Empty) ClubShell.Lit(Mats.Spawn("RoomNeon", neon, root, default, false));
+        }
+
+        /// 1. mekânın odaları (#986): her oda ön kenardaymış gibi çizilir, kendi kenarına döndürülür.
+        static void Annexes(Transform root, LayoutData l)
+        {
+            var k = new MeshKit();
+            var hall = Palette.Walls[l.room.wall];
+            foreach (var z in l.rooms)
+            {
+                var p = HallPlan.Plain(z);
+                var r = HallPlan.Of(p);
+                var def = Def(z, l.room.look);
+                float yaw = HallPlan.Yaw(z.edge);
+                var turn = new GameObject("Room " + z.room).transform;
+                turn.SetParent(root, false);
+                turn.localRotation = Quaternion.Euler(0, yaw, 0);
+                if (!Decor.Floor(turn, l, z.room, r, r.yMax + HallPlan.Wall)) Floor(turn, r, def.floor);
+
+                k.Push(Vector3.zero, yaw);
+                foreach (var w in HallPlan.DoorWall(l, z))
+                {
+                    Wall(k, w, Pal.BrickDark, Pal.PlasterDark);
+                    Face(k, w.xMin, w.xMax, w.yMax, 0, hall);
+                    Face(k, w.xMin, w.xMax, w.yMin, 180, def.paint);
+                }
+                k.Push(new Vector3(p.door, 0, r.yMax + HallPlan.Wall / 2));
+                Shapes.RoomDoor(k, HallPlan.Doorway, HallPlan.Wall, Pal.WoodDark, def.kind);
+                k.Pop();
+                Shapes.RoomLevel(k, p, def.kind, Tycoon.Rooms.LevelOf(z));
+                RoomStars.Build(turn, p, def.kind);
+                if (HallPlan.HasShop(z))
+                {
+                    k.Push(new Vector3(r.xMin, 0, p.z), 270);
+                    Shapes.ShopWindow(k, HallPlan.Shop, RoomView.LowH, RoomView.T, Pal.GreenDark);
+                    k.Pop();
+                }
+                k.Pop();
+            }
+            Decor.Inner(k, l);
+            Mats.Spawn("Rooms", k, root);
         }
 
         /// Kulüpte her odanın kapısı kendi malzemesinden.
