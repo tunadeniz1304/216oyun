@@ -464,3 +464,8 @@ Kararı #948 verdi. Aşağıdaki ayrıntılar öneridir.
 - Salonu ya da odayı örten duvar, yalnız örttüğü yönden bakılırken alçalır.
 - Eski kayıtta odalar eşyasıyla birlikte yeni kenarına geçer, sığmayan eşya kutuya düşer. Oyuncu bunu dönüş özetinde okur.
 - Yeni oyunda sağ duvardaki saat ve afiş arkaya kaydı, bar kapıya yakın açılsın diye. Limandaki yol ve binalar odalara yer açmak için 4 m uzaklaştı.
+
+## High card (#964)
+Fiyat ve pay işte yazılıydı, kalan sayılar öneridir.
+- Altı desteyle, eşitlikte bir kart daha açılır: kasanın payı bu yüzden %2,88'dir. Tek kuralı vardır, masada ayarı yoktur.
+- Masada en çok üç kişi oynar. Payı Hi-Lo'dan küçük olduğu için bahsi daha büyüktür (cebin %22'si).
