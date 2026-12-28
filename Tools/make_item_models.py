@@ -35,6 +35,9 @@ CHOSEN = {
     "pianogold": {"A": ("velvet:#8c1420",), "size": .8},
     # small2.py: on küçük parçanın yeni çeşitleri
     "tulipsconce": {}, "marbletable": {}, "sunsetpainting": {}, "sunburstclock": {}, "retromic": {}, "traveltrunk": {}, "glassscreen": {},
+    # liman ve duvar süsleri (#975)
+    "umbrella": {}, "dartboard": {"size": .85}, "birdcage": {}, "shipwheel": {"size": .72},
+    "fishnet": {"size": .85}, "modelship": {"size": .9}, "boombox": {"A": ("plastic:#b9bcc0",), "size": .75}, "wallcal": {"size": .9},
 }
 
 # ---------- renk: kitteki ad -> Palette adı ----------

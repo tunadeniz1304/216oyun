@@ -7,7 +7,7 @@ namespace Casino.Tycoon
     public static class PackWords
     {
         public const string Seating = "Oturma", Decor = "Dekor", WallDecor = "Duvar Süsü";
-        public const string Length = "Uzunluk", Width = "Genişlik", Cloth = "Kumaş", Wood = "Ahşap", Frame = "Çerçeve", Light = "Işık";
+        public const string Length = "Uzunluk", Width = "Genişlik", Cloth = "Kumaş", Wood = "Ahşap", Frame = "Çerçeve", Light = "Işık", Body = "Gövde";
     }
 
     /// Eşya adlarının, ölçülerin ve seçeneklerin İngilizcesi. Catalog.cs içindeki Türkçe durur: eski modlar onu gösterir.

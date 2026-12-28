@@ -600,6 +600,13 @@ namespace Casino
             ("vinyl", () => // elin altında ileri geri kayan plak, sonra mikserin küçük tıkı
                 new Synth(.34f).Hiss(0, .11f, 1100, 2300, .6f, 14, .015f, .6f).Hiss(.11f, .1f, 2100, 1000, .5f, 16, .015f, .6f).Tone(.25f, .03f, 1150, 850, .5f, 130, Synth.Wave.Sine, .003f).Hiss(.25f, .015f, 3000, 2500, .35f, 180, .003f).Done(.1f)),
 
+            ("canary", () => // kafesteki kanaryanın kısa, neşeli ötüşü: birkaç heceli cıvıl (#975)
+                new Synth(.72f, 11).Tone(0, .09f, 2350, 3300, .55f, 18, Synth.Wave.Sine, .008f)
+                    .Tone(.11f, .08f, 2850, 3900, .5f, 22, Synth.Wave.Sine, .008f)
+                    .Tone(.24f, .12f, 2500, 3600, .55f, 15, Synth.Wave.Sine, .008f)
+                    .Tone(.39f, .07f, 3200, 4100, .42f, 26, Synth.Wave.Sine, .006f)
+                    .Tone(.48f, .13f, 2700, 3400, .45f, 14, Synth.Wave.Sine, .01f).Done(.45f)),
+
             ("cheer", () => new Synth(1.4f, 6).Hiss(0, 1.4f, 800, 1300, .5f, .9f, .3f).Babble(5, .5f).Done(.3f)),
         };
 

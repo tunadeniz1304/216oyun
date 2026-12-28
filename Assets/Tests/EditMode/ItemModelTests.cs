@@ -9,7 +9,8 @@ namespace Casino.Tests
     public class ItemModelTests
     {
         static readonly string[] Names = { "samovar", "discoball", "pooltable", "decolamp", "mirrorcolumn", "pianogold",
-            "tulipsconce", "marbletable", "sunsetpainting", "sunburstclock", "retromic", "traveltrunk", "glassscreen" };
+            "tulipsconce", "marbletable", "sunsetpainting", "sunburstclock", "retromic", "traveltrunk", "glassscreen",
+            "umbrella", "dartboard", "birdcage", "shipwheel", "fishnet", "modelship", "boombox", "wallcal" };
 
         [Test] public void The_file_is_whole([ValueSource(nameof(Names))] string name)
         {
