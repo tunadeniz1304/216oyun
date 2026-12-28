@@ -21,12 +21,12 @@ namespace Casino
                 s.Part(DerbyRound.Horse(i), mid + DerbyRound.At(i, 0).at).Model(ModelFile.Get("derbyhorse"), c => c == "A" ? DerbySilks[n] : c == "Leather" ? DerbyCoats[n] : ModelColour(s, c));
                 // tabelada atın rengi ve kazanınca yanan ampulü
                 var spot = mid + V((i - 2) * .2f, .89f, .665f);
-                s.k.Ellipsoid(spot, V(.045f, .045f, .02f), DerbySilks[i], 12, 4);
+                s.k.Ellipsoid(spot, V(.045f, .045f, .02f), DerbySilks[i], 8, 8);
                 var lamp = s.Part(DerbyRound.Lamp(i), spot);
                 lamp.S = Sub.Glow;
-                lamp.Ellipsoid(V(0, 0, -.004f), V(.062f, .062f, .024f), Pal.GlowWarm, 12, 4);
+                lamp.Ellipsoid(V(0, 0, -.004f), V(.062f, .062f, .024f), Pal.GlowWarm, 8, 8);
                 lamp.S = Sub.Palette;
-                lamp.Ellipsoid(V(0, 0, -.012f), V(.045f, .045f, .022f), DerbySilks[i], 12, 4);
+                lamp.Ellipsoid(V(0, 0, -.012f), V(.045f, .045f, .022f), DerbySilks[i], 8, 8);
             }
 
             Station(s, 0, mid + V(-.52f, 0, -.67f), 0);
