@@ -205,8 +205,8 @@ def X(t,x,y,z,s,m,face='f',font='sans',ex=.006,bev=.0015,rz=0,spc=1):
     o.matrix_world=ST[-1]@Matrix.Translation((x,y,z))@Matrix.Rotation(rad(rz),4,'Z')@(Matrix.Rotation(pi/2,4,'X') if face=='f' else Matrix()); return o
 # ---- parçalar
 def leg(x,y,h,m,r=.04): LA(spl([(r*.55,0),(r*.7,h*.03),(r*.45,h*.08),(r*.6,h*.4),(r*.95,h*.62),(r*.6,h*.72),(r*1.15,h*.78),(r*.8,h*.82),(r*1.1,h*.88),(r*1.1,h)]),m,x,y,0,24)
-def ped(x,y,h,m='wood:walnut',r=.16,foot='brass'):
-    LA(spl([(r*1.5,.05),(r*1.45,.09),(r*.8,.15),(r*.55,.22),(r*.75,h*.5),(r*1.0,h*.62),(r*.62,h*.74),(r*.8,h*.86),(r*1.5,h)]),m,x,y,0); LA([(0,0),(r*1.7,0),(r*1.7,.03),(r*1.5,.055),(0,.055)],foot,x,y,0)
+def ped(x,y,h,m='wood:walnut',r=.16,foot='brass',seg=48):
+    LA(spl([(r*1.5,.05),(r*1.45,.09),(r*.8,.15),(r*.55,.22),(r*.75,h*.5),(r*1.0,h*.62),(r*.62,h*.74),(r*.8,h*.86),(r*1.5,h)]),m,x,y,0,seg); LA([(0,0),(r*1.7,0),(r*1.7,.03),(r*1.5,.055),(0,.055)],foot,x,y,0,seg)
 CH=dict(r=('plastic:red','plastic:white'),b=('plastic:blue','plastic:white'),g=('plastic:green','plastic:yellow'),k=('plastic:black','plastic:yellow'),p=('plastic:purple','plastic:pink'),w=('plastic:white','plastic:blue'),y=('plastic:yellow','plastic:red'))
 def chips(x,y,z,n,c,r=.021):
     a,b=CH[c]; h=.0062
