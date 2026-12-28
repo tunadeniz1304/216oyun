@@ -607,6 +607,17 @@ namespace Casino
                     .Tone(.39f, .07f, 3200, 4100, .42f, 26, Synth.Wave.Sine, .006f)
                     .Tone(.48f, .13f, 2700, 3400, .45f, 14, Synth.Wave.Sine, .01f).Done(.45f)),
 
+            ("ooh", () => // yan masadan birkaç kişinin kısık "oo"su: yükselip inen, boğuk sesler
+            {
+                var s = new Synth(1.05f, 23);
+                for (int i = 0; i < 7; i++)
+                {
+                    float t = s.Roll(0, .09f), f = s.Roll(165, 285), l = s.Roll(.3f, .5f);
+                    s.Tone(t, .3f, f * .94f, f * 1.1f, l, .6f, Synth.Wave.Sine, .11f).Tone(t + .26f, .6f, f * 1.1f, f * .84f, l, 4.5f, Synth.Wave.Sine, .05f)
+                     .Tone(t, .7f, f * 2, f * 1.8f, l * .2f, 3, Synth.Wave.Sine, .12f);
+                }
+                return s.LowPass(1100).Done(.22f);
+            }),
             ("cheer", () => new Synth(1.4f, 6).Hiss(0, 1.4f, 800, 1300, .5f, .9f, .3f).Babble(5, .5f).Done(.3f)),
 
             // ---------- şafak (#917) ----------

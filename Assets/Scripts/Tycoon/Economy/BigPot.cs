@@ -77,9 +77,8 @@ namespace Casino.Tycoon
             var body = floor?.BodyOf(waiting);
             if (!body || !body.Using || body.seat.item.data.id != waiting.table.id) return;
             waiting = null;
-            if (floor.Cheer.React(body, body.seat.item, G.Clock)) return;
-            WinGlow.Show(body.seat);
-            WinSpark.Show(HallCheer.Top(body.seat));
+            if (floor.Cheer.React(body, body.seat.item, G.Clock, WinTier.Record)) return;
+            HallCheer.Light(body.seat, WinTier.Record);
         }
 
         void DropNow(bool dev = false)

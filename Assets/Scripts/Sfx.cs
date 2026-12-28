@@ -43,7 +43,7 @@ namespace Casino
         {
             void Are(SoundPart p, string names) { foreach (var n in names.Split(' ')) parts[n] = p; }
             Are(SoundPart.Tables, "card deal flip show gather dice rattle wheel hop clack chips slot beep mine rocket peg jackpot chip cash win pay count cheerup");
-            Are(SoundPart.Crowd, "glass entry door hiccup queue litter sit stand leave chime cabin flush tap piano mic murmur sweep wrench shaker pour tea tray papers phone notes tussle hinge sigh clap walk step vinyl cheer engine talk vip gull ferry firstcar");
+            Are(SoundPart.Crowd, "glass entry door hiccup queue litter sit stand leave chime cabin flush tap piano mic murmur sweep wrench shaker pour tea tray papers phone notes tussle hinge sigh clap ooh walk step vinyl cheer engine talk vip gull ferry firstcar");
             Are(SoundPart.Warnings, "no siren whistle alarm radio halt ring broken wobble water shady fight knock pound shutter ask drawer psst scuffle toolbox coins pen patrol page hotelbell tear");
             Are(SoundPart.Crowd, "canary");
         }

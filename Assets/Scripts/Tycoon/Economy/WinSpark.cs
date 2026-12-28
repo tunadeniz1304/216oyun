@@ -29,6 +29,8 @@ namespace Casino.Tycoon
             [Spark.Room] = new() { pieces = 8, seconds = 1.5f, up = 2, pull = 1.3f, far = 1, glow = .13f, light = new Color(1, .9f, .6f) },
         };
 
+        /// Büyük kazancın kademesine göre altın sayısı; rekorun altınları daha yükseğe uçar.
+        static readonly int[] Coins = { 4, 7, Most }; const float RecordLift = 1.3f;
         /// Işık iç içe dairelerdir: ortası parlak, kenarı yumuşak kalır.
         const int Rings = 5; const float Wide = .62f;
         static readonly int Col = Shader.PropertyToID("_BaseColor");
@@ -40,7 +42,7 @@ namespace Casino.Tycoon
         Spark kind; Look look; int count;
         Transform[] parts; Vector3[] push, spin;
         readonly MeshRenderer[] light = new MeshRenderer[Rings];
-        MaterialPropertyBlock paint; float t = float.MaxValue, wide = 1;
+        MaterialPropertyBlock paint; float t = float.MaxValue, wide = 1, lift = 1; int most;
 
         public bool On => look != null && t < look.seconds;
         /// Şu an kaç masada büyük kazanç parlıyor?
@@ -51,12 +53,13 @@ namespace Casino.Tycoon
 
         /// wide: ışığın genişliği, 1 masa.
         public static WinSpark Show(Vector3 at, float wide = 1) => Show(Spark.Win, at, wide);
-        public static WinSpark Show(Spark kind, Vector3 at, float wide = 1)
+        public static WinSpark Show(Vector3 at, WinTier tier) => Show(Spark.Win, at, 1, Coins[(int)tier], tier == WinTier.Record ? RecordLift : 1);
+        public static WinSpark Show(Spark kind, Vector3 at, float wide = 1, int most = Most, float lift = 1)
         {
             pool.RemoveAll(s => !s);
             var free = pool.Find(s => !s.On && s.kind == kind);
             if (!free) { free = new GameObject("Spark" + kind).AddComponent<WinSpark>(); free.Build(kind); pool.Add(free); if (World.I) free.transform.SetParent(World.I.transform, false); }
-            free.wide = wide; free.Begin(at);
+            (free.wide, free.most, free.lift) = (wide, most, lift); free.Begin(at);
             return free;
         }
         public static void HideAll() { WinGlow.Hide(); foreach (var s in pool) if (s) { s.t = float.MaxValue; s.gameObject.SetActive(false); } }
@@ -116,13 +119,13 @@ namespace Casino.Tycoon
         void Begin(Vector3 at)
         {
             t = float.MaxValue; // kendi eski parçaları sayılmasın
-            count = Mathf.Clamp(Limit - Flying, 0, parts.Length);
+            count = Mathf.Clamp(Limit - Flying, 0, Mathf.Min(most, parts.Length));
             transform.position = at; t = 0; gameObject.SetActive(true);
             for (int i = 0; i < parts.Length; i++)
             {
                 parts[i].gameObject.SetActive(i < count);
                 float a = (i + Random.value * .7f) * Mathf.PI * 2 / Mathf.Max(1, count), far = look.far * Random.Range(.5f, 1.4f);
-                push[i] = new Vector3(Mathf.Cos(a) * far, look.up * Random.Range(.76f, 1.24f), Mathf.Sin(a) * far);
+                push[i] = new Vector3(Mathf.Cos(a) * far, look.up * lift * Random.Range(.76f, 1.24f), Mathf.Sin(a) * far);
                 spin[i] = new Vector3(Random.Range(300, 700), Random.Range(0, 360), Random.Range(-200, 200));
             }
             Place();

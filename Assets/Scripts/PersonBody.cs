@@ -338,8 +338,13 @@ namespace Casino
         /// Yürüyüş fazı gerçek adım boyuna bağlıdır; ayaklar yerde kaymaz.
         public void Step(float distance, float accel) { var s = World.I.data.people; float stride = 1f; if (GameMode.HouseEdge && figure != null) { EnsureGait(); stride = gait.step; } if (figure != null && GameMode.HouseEdge && tipsy > 0) staggerDistance += distance / transform.lossyScale.y; phase += distance / (.42f * transform.lossyScale.y) * PI * s.step / stride; leanVel = Lerp(leanVel, Clamp(accel * 3, -5, 7), .1f); }
 
+        /// Büyük kazançtan önceki nefes (#921): bu kadar saniye olduğu gibi durur.
+        internal float still;
+        internal bool Still(float dt) { if (still <= 0) return false; still -= dt; return true; }
+
         void LateUpdate()
         {
+            if (still > 0 && !real) return;
             float dt = real ? Min(Time.unscaledDeltaTime, .05f) : Sim.Dt; t += dt; if (dt > 0) Advance(dt); var g = Target(); float k = 1 - Exp(-(act == Act.Walk ? 18 : 9) * Max(dt, 0)); if (dt <= 0) return;
             cur.y = Lerp(cur.y, g.y, k); cur.z = Lerp(cur.z, g.z, k); void L(ref Vector3 a, Vector3 b) => a = Vector3.Lerp(a, b, k);
             L(ref cur.hips, g.hips); L(ref cur.torso, g.torso); L(ref cur.head, g.head); L(ref cur.shL, g.shL); L(ref cur.shR, g.shR); L(ref cur.elL, g.elL); L(ref cur.elR, g.elR); L(ref cur.legL, g.legL); L(ref cur.legR, g.legR); L(ref cur.knL, g.knL); L(ref cur.knR, g.knR);

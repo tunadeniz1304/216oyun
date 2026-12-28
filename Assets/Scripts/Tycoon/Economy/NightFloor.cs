@@ -5,8 +5,11 @@ namespace Casino.Tycoon
 {
     /// Hesaptaki müşterileri salonda gösterir: kim geldi, nereye oturdu, kazandı mı, neden gitti.
     /// Hesaba karışmaz. Salon yoksa (testte ve gece atlanırken) hiçbir şey yapmaz.
-    public class NightFloor : GameSystem
+    public class NightFloor : GameSystem<NightFloor.Save>
     {
+        /// record: müşteriye tek elde ödenen en çok para (#921).
+        [System.Serializable] public class Save { public int record; }
+
         public override int Order => 10;
         readonly Dictionary<Guest, Agent> bodies = new(); readonly Dictionary<int, int> unseen = new();
         /// Büyük kazancı gören salon (#509).
@@ -39,6 +42,9 @@ namespace Casino.Tycoon
             Sim.Arrived += Arrived; Sim.Seated += Seated; Sim.Played += Played; Sim.Drank += Drank; Sim.NotPaid += NotPaid; Sim.Left += Left;
         }
         public override void NightEnd(NightReport report) { bodies.Clear(); unseen.Clear(); pours.Clear(); Cheer.Clear(); ClearTable(); cooldown.Clear(); toasts.Clear(); }
+
+        /// F1: "Big win" sırayla üç kademeyi gösterir.
+        WinTier nextWin;
 
         bool Hidden => !Stage || G.Skipping;
         void Arrived(Guest g) { if (Hidden) return; var a = C.Send(Role.Guest); a.floorMind = a.brain = x => Think(x, g); a.hurry = 1.35f; bodies[g] = a; }
@@ -80,6 +86,8 @@ namespace Casino.Tycoon
         /// boş masada top dönmez, kazancı da o masada oynayan biri olunca yazılır.
         void Played(Guest g, GameTable t, int gain)
         {
+            var tier = HallCheer.TierOf(g.bet, -gain, Data.record);
+            Data.record = Mathf.Max(Data.record, -gain);
             if (Hidden) return;
             var item = Item(t.id);
             var a = BodyOf(g);
@@ -96,7 +104,7 @@ namespace Casino.Tycoon
             if (item) G.Played(a, item);
             if (here && GamePacks.Of(t.type)?.DrawsCrowd == true) Gather(item, G.Clock);
 
-            if (big) { if (here || !a.WatchingTable && G.Find<RoomVisits>()?.Away(a) != true) Cheer.Won(a, item, G.Clock); }
+            if (big) { if (here || !a.WatchingTable && G.Find<RoomVisits>()?.Away(a) != true) Cheer.Won(a, item, G.Clock, tier); }
             else if (gain < 0) Cheer.Small(a, item, true, Random.value < .15f, G.Clock);
             else if (gain > 0 && (g.wallet < g.bet * 2 || g.hands % 2 == 0)) Cheer.Small(a, item, false, g.wallet < g.bet * 2, G.Clock);
         }
@@ -395,7 +403,7 @@ namespace Casino.Tycoon
             });
             m.Button("Raise the glasses", Round);
             m.Button("Order at the bar", () => { foreach (var g in bodies.Keys) if (g.why == Leave.None && Pour(g)) break; });
-            m.Row("Big wins tonight", () => $"{Cheer.Wins}, hall looked {Cheer.Noticed}", ("Big win", () =>
+            m.Row("Big wins tonight", () => $"{Cheer.Wins}, hall looked {Cheer.Noticed}, last {Cheer.Tier}, record {Lang.Money(Data.record)}", ("Big win", () =>
         {
             var playing = new List<Agent>(); foreach (var b in bodies.Values) if (b && b.Using && IsPlay(b.seat)) playing.Add(b);
             if (playing.Count == 0) return;
@@ -405,7 +413,8 @@ namespace Casino.Tycoon
             int seat = item.seats.IndexOf(a.seat);
             if (item.Bets != null && item.Ball == null) item.Bets.Played(seat, -1, true);
             else if (seat >= 0 && seat < item.Screens.Count) item.Screens[seat].Play(MachineGames.PreviewWin(item.data));
-            Cheer.Won(a, item, G.Clock);
+            Cheer.Won(a, item, G.Clock, nextWin);
+            nextWin = (WinTier)(((int)nextWin + 1) % 3);
         }));
             // kalabalık gecenin yazıları ve balonları bir anda (#738); para değişmez
             m.Button("Crowded floor signs", () =>
