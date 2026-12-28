@@ -30,12 +30,16 @@ namespace Casino.Tycoon
 
         public override void NightStart()
         {
-            bodies.Clear(); unseen.Clear(); pours.Clear(); Cheer.Clear(); Cheer.Started = Cheered; if (Sim == null) return; Sim.Arrived += Arrived; Sim.Seated += Seated; Sim.Played += Played; Sim.Drank += Drank; Sim.NotPaid += NotPaid; Sim.Left += Left;
+            bodies.Clear(); unseen.Clear(); pours.Clear(); Cheer.Clear(); Cheer.Started = Cheered;
+            ClearTable(); cooldown.Clear();
+            Cheer.NoticedTable = Gather;
+            if (Sim == null) return;
+            Sim.Arrived += Arrived; Sim.Seated += Seated; Sim.Played += Played; Sim.Drank += Drank; Sim.NotPaid += NotPaid; Sim.Left += Left;
         }
-        public override void NightEnd(NightReport report) { bodies.Clear(); unseen.Clear(); pours.Clear(); Cheer.Clear(); }
+        public override void NightEnd(NightReport report) { bodies.Clear(); unseen.Clear(); pours.Clear(); Cheer.Clear(); ClearTable(); cooldown.Clear(); }
 
         bool Hidden => !Stage || G.Skipping;
-        void Arrived(Guest g) { if (Hidden) return; var a = C.Send(Role.Guest); a.brain = x => Think(x, g); a.hurry = 1.35f; bodies[g] = a; }
+        void Arrived(Guest g) { if (Hidden) return; var a = C.Send(Role.Guest); a.floorMind = a.brain = x => Think(x, g); a.hurry = 1.35f; bodies[g] = a; }
 
         /// Boşta kalan insan ne yapacağını buradan öğrenir.
         void Think(Agent a, Guest g)
@@ -63,7 +67,9 @@ namespace Casino.Tycoon
         /// Yer açıldı ya da masa değişti: elindekini bırakıp yeniden düşünsün.
         void Seated(Guest g)
         {
-            if (BodyOf(g) is not { } a) return; if (a.StateName is "Use" or "SitDown") { a.StandUp(); return; } if (a.StateName != "Walk") return; if (a.seat != null) { a.seat.user = null; a.seat = null; } a.Halt(Act.Idle, 0);
+            if (BodyOf(g) is not { } a) return;
+            a.StopWatching();
+            if (a.StateName is "Use" or "SitDown") { a.StandUp(); return; } if (a.StateName != "Walk") return; if (a.seat != null) { a.seat.user = null; a.seat = null; } a.Halt(Act.Idle, 0);
         }
 
         /// Hesap, masasından uzaktaki müşteriyi de oynatır: gecenin parası ekrandan bağımsızdır. O elin görüntüsü olmaz (#694):
@@ -85,13 +91,14 @@ namespace Casino.Tycoon
             a.Stay(HouseEdge.Of(t.type).pace);
             if (item) G.Played(a, item);
 
-            if (big) { if (here || G.Find<RoomVisits>()?.Away(a) != true) Cheer.Won(a, item, G.Clock); }
+            if (big) { if (here || !a.WatchingTable && G.Find<RoomVisits>()?.Away(a) != true) Cheer.Won(a, item, G.Clock); }
             else if (gain < 0) Cheer.Small(a, item, true, Random.value < .15f, G.Clock);
             else if (gain > 0 && (g.wallet < g.bet * 2 || g.hands % 2 == 0)) Cheer.Small(a, item, false, g.wallet < g.bet * 2, G.Clock);
         }
         static void Cheered(Agent a) { Icon(a, Ico.Coin); Sfx.Play("win"); }
         public override void Tick(float dt)
         {
+            if (spectators.Count > 0) WatchTable(dt);
             if (Hidden) return;
             foreach (var (g, a) in bodies) if (a && a.Using && g.why == Leave.None && g.table != null && a.seat.item == Item(g.table.id)) a.KeepSeat();
             Cheer.Tick(G.Clock);
@@ -99,6 +106,191 @@ namespace Casino.Tycoon
         }
         /// Küçük kazançlar birikip görünür: ekrandaki sayıların toplamı kasaya girenle aynı kalır.
         void Show(PlacedItem item, int gain, bool now = true) { int sum = unseen.GetValueOrDefault(item.data.id) + gain; if (!now || Mathf.Abs(sum) < 20) { unseen[item.data.id] = sum; return; } unseen[item.data.id] = 0; StoryUI.I.Gain(item, sum); }
+
+        // Seyirci koltuk tutmaz. Yeni yol veya görev eski bekleyişi keser.
+        class Spectator
+        {
+            public Guest guest;
+            public Agent agent;
+            public Vector2 spot;
+            public float left;
+            public bool walking, arrived;
+        }
+        readonly List<Spectator> spectators = new(5);
+        readonly Dictionary<int, float> cooldown = new();
+        readonly List<Vector2> approaches = new();
+        PlacedItem hot;
+        float joinIn;
+
+        bool CanGather => !Hidden && G.Phase == Phase.Night && G.Clock < Tuning.NightLength && !G.LightsOff
+            && G.Find<Police>()?.Raiding != true && G.Find<Events>()?.Card == null && G.Find<SecretExit>()?.Running != true;
+
+        bool Available(Guest g, Agent a)
+        {
+            if (!a || a.Unborn || a.wantsOut || a.waitAt != null || a.role != Role.Guest || a.drunk > 0
+                || a.brain != a.floorMind || g.why != Leave.None || g.vip
+                || g.kind is GuestType.Cheat or GuestType.Undercover or GuestType.Whale || Sim.Kept(g)) return false;
+            if (G.Find<Events>()?.Lives is { } events)
+                for (int i = 0; i < events.Count; i++)
+                    if (events[i].guest == g || events[i].agent == a) return false;
+            return true;
+        }
+
+        /// Boşta gezen ya da yakındaki başka bir masada, makinede oynayan. Oynayanın hesabı yerinde sürer, yalnız bedeni kalkar (dans pistindeki gibi).
+        bool CanCome(Agent a) => a.WaitingOnFloor && a.seat == null
+            || a.Using && IsPlay(a.seat) && a.seat.item != hot && !VipRoom.Holds(a.seat.item.data);
+        static Vector2 Feet(Agent a) => a.Using ? Agent.Approach(a.seat) : a.Pos;
+
+        void Gather(PlacedItem item, float now)
+        {
+            if (item && now >= cooldown.GetValueOrDefault(item.data.id)) StartCrowd(item, now);
+        }
+
+        void StartCrowd(PlacedItem item, float now)
+        {
+            if (!item || spectators.Count > 0 || !CanGather) return;
+            hot = item;
+            joinIn = -1;
+            Invite(Random.Range(2, 4));
+            if (spectators.Count < 2) { ClearTable(); return; }
+            cooldown[item.data.id] = now + 40;
+        }
+
+        const float Reach = 12;
+        const int Along = 7, Rings = 3; // masanın her yanında denenen yerler
+        readonly List<(Guest guest, Agent agent)> nearby = new();
+        void Invite(int count)
+        {
+            var o = hot.Footprint;
+            var room = HallPlan.At(W.data, o.c);
+            int region = W.nav.Region(C.DoorInside);
+            if (region <= 0) return;
+            nearby.Clear();
+            foreach (var (g, a) in bodies)
+                if (a && !a.WatchingTable && CanCome(a) && (a.Pos - o.c).sqrMagnitude < Reach * Reach
+                    && room.Contains(a.Pos) && W.nav.Region(Feet(a)) == region && Available(g, a)
+                    && !StaffFloor.ExpectingDrink(g) && !pours.Contains(g) && !StageRoom.InFront(W.data, a.Pos))
+                    nearby.Add((g, a));
+            if (nearby.Count < (spectators.Count == 0 ? 2 : 1)) return;
+            // önce boşta olan, sonra yakındaki; bir masadan en çok bir kişi kalkar
+            nearby.Sort((x, y) => x.agent.Using != y.agent.Using ? x.agent.Using.CompareTo(y.agent.Using)
+                : (x.agent.Pos - o.c).sqrMagnitude.CompareTo((y.agent.Pos - o.c).sqrMagnitude));
+            for (int i = nearby.Count - 1; i > 0; i--)
+                if (nearby[i].agent.Using && nearby.FindIndex(n => n.agent.Using && n.agent.seat.item == nearby[i].agent.seat.item) < i) nearby.RemoveAt(i);
+
+            ReserveApproaches(o.c);
+            ChooseSpots(o, room, region, count);
+        }
+
+        void ReserveApproaches(Vector2 center)
+        {
+            approaches.Clear();
+            foreach (var item in W.items.Values)
+                foreach (var seat in item.seats)
+                {
+                    var p = new Vector2(seat.Pos.x, seat.Pos.z);
+                    if ((p - center).sqrMagnitude > 36) continue;
+                    approaches.Add(p);
+                    approaches.Add(Agent.Approach(seat));
+                }
+        }
+
+        void ChooseSpots(Obb o, Rect room, int region, int count)
+        {
+            // Krupiye tarafını ve dış geçişi boş bırak.
+            Vector2 back = o.ay, across = o.ax;
+            float depth = o.h.y, width = o.h.x;
+            foreach (var s in hot.seats)
+                if (s.spec.kind == SeatKind.Dealer)
+                {
+                    var d = new Vector2(s.Pos.x, s.Pos.z) - o.c;
+                    if (Mathf.Abs(Vector2.Dot(d, o.ax)) > Mathf.Abs(Vector2.Dot(d, o.ay)))
+                    {
+                        (back, across) = (across, back);
+                        (depth, width) = (width, depth);
+                    }
+                    if (Vector2.Dot(d, back) < 0) back = -back;
+                    break;
+                }
+            int first = Random.Range(0, 3), taken = 0;
+            for (int i = 0; i < 3 * Along * Rings && taken < count && taken < nearby.Count && spectators.Count < 5; i++)
+            {
+                int side = (first + i) % 3;
+                var outward = side == 0 ? -back : side == 1 ? across : -across;
+                float along = (i / 3 % Along - Along / 2) * .6f, off = 1.25f + i / (3 * Along) * .35f;
+                var spot = o.c + outward * ((side == 0 ? depth : width) + off) + (side == 0 ? across : back) * along;
+                if (side != 0 && along > depth || !room.Contains(spot) || W.nav.Region(spot) != region
+                    || !W.nav.LineFree(spot, spot + outward * .85f) || !OpenSpot(spot)) continue;
+                var (guest, agent) = nearby[taken];
+                if (!VipRoom.MayEnter(guest, spot)) continue;
+                spectators.Add(new Spectator { guest = guest, agent = agent, spot = spot, left = .32f * taken + Random.Range(.1f, .35f) });
+                taken++;
+            }
+            if (spectators.Count < 2) return;
+            for (int i = spectators.Count - taken; i < spectators.Count; i++)
+            {
+                var a = spectators[i].agent;
+                if (a.Using) a.StandUp(); else a.Halt(Act.Look, 1.5f);
+                a.WatchingTable = true;
+            }
+        }
+
+        bool OpenSpot(Vector2 p)
+        {
+            if ((p - C.DoorInside).sqrMagnitude < 4 || StageRoom.InFront(W.data, p) || !C.Clear(p, .75f)) return false;
+            foreach (var z in W.data.rooms) if (HallPlan.Way(W.data, z).Contains(p, .4f)) return false;
+            foreach (var q in approaches) if ((p - q).sqrMagnitude < .64f) return false;
+            foreach (var v in spectators) if ((p - v.spot).sqrMagnitude < .56f) return false;
+            return true;
+        }
+
+        bool KeepWatching(Spectator v, float dt)
+        {
+            var a = v.agent;
+            if (!a || !a.WatchingTable || a.seat != null || !Available(v.guest, a)) return false;
+            v.left -= dt;
+            if (!v.walking)
+            {
+                if (v.left > 0 || a.StateName == "StandUp") return true;
+                if (!C.Clear(v.spot, .65f, a) || !a.GoExactly(v.spot, Act.Look, 16, hot.transform.position)) return false;
+                a.WatchingTable = v.walking = true;
+                v.left = 9; // Yolda takılırsa vazgeçer.
+                return true;
+            }
+            if (v.left <= 0) return false;
+            if (v.arrived || a.Strolling) return true;
+            if (!a.WaitingOnFloor || (a.Pos - v.spot).sqrMagnitude > .04f) return false;
+            a.body.JoinCheer(.1f);
+            v.arrived = true;
+            v.left = Random.Range(10f, 15f);
+            if (joinIn < 0) joinIn = Random.Range(3f, 5f);
+            return true;
+        }
+
+        void WatchTable(float dt)
+        {
+            if (!hot || Hidden || G.Phase != Phase.Night || G.LightsOff) { ClearTable(); return; }
+            bool watching = false;
+            bool joining = joinIn > 0 && joinIn <= dt;
+            if (joinIn > 0) joinIn = Mathf.Max(0, joinIn - dt);
+            for (int i = spectators.Count - 1; i >= 0; i--)
+            {
+                var v = spectators[i];
+                if (KeepWatching(v, dt)) { watching |= v.arrived; continue; }
+                if (v.agent) v.agent.StopWatching();
+                spectators.RemoveAt(i);
+            }
+            if (spectators.Count == 0) { ClearTable(); return; }
+            if (joining && watching && CanGather) Invite(Random.Range(1, 3));
+        }
+
+        void ClearTable()
+        {
+            foreach (var v in spectators) if (v.agent) v.agent.StopWatching();
+            spectators.Clear();
+            nearby.Clear();
+            hot = null;
+        }
 
         void Drank(Guest g, int pay) { if (Hidden) return; if (BodyOf(g) is { } a) { Icon(a, Ico.Glass); if (a.body.HasGlass || !Pour(g)) a.body.GiveGlass(PersonBody.GlassSeconds, a.body.HasGlass ? -1 : g.no % PersonBody.FullTray); } foreach (var p in W.items.Values) if (p.data.type == "bar") { Show(p, pay); return; } }
         /// Garsonsuz satılan içkiyi barmen hazırlar; barda oturana tezgâhtan kaydırır. false: hazırlayacak kimse yok ya da sıra uzun, bardak hemen gelir.
@@ -128,6 +320,14 @@ namespace Casino.Tycoon
         /// Oynayanlardan biri büyük kazanmış gibi yapar, para değişmez.
         public override void Dev(DevMenu m)
         {
+            m.Button("Crowd at the table", () =>
+            {
+                if (!CanGather) return;
+                int selected = G.Find<EdgePanel>()?.Shown ?? 0;
+                if (Item(selected) is { } p && HouseEdge.Of(p.data.type) != null) { StartCrowd(p, G.Clock); return; }
+                foreach (var b in bodies.Values)
+                    if (b && b.Using && IsPlay(b.seat)) { StartCrowd(b.seat.item, G.Clock); if (spectators.Count > 0) break; }
+            });
             m.Button("Order at the bar", () => { foreach (var g in bodies.Keys) if (g.why == Leave.None && Pour(g)) break; });
             m.Row("Big wins tonight", () => $"{Cheer.Wins}, hall looked {Cheer.Noticed}", ("Big win", () =>
         {
