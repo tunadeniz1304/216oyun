@@ -204,7 +204,7 @@ namespace Casino
                 EmblemPart(k, s.emblem, plank ? .26f : .42f, .008f, Pal.Gold, 24);
                 k.Pop();
             }
-            if (s.pots) for (int e = -1; e <= 1; e += 2) Topiary(k, V(x - .3f, 0, e * 1.55f));
+            if (s.pots) for (int e = -1; e <= 1; e += 2) Topiary(k, V(x - (cafe ? .62f : .3f), 0, e * 1.55f)); // kahvehanede camekânın önünde durur
             return true;
         }
         /// Saksıda yuvarlak budanmış iki katlı şimşir.

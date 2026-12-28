@@ -403,7 +403,7 @@ namespace Casino.Tycoon
                 if (rnd.NextDouble() < .45) Puddle(road + side * R(-.3f, .3f), -.149f, z + R(1, 1.8f), R(.16f, .26f), R(.3f, .6f));
             }
             for (float z = z0 + R(1, 3); z < z1; z += R(3.2f, 5.5f))
-                if (Mathf.Abs(z) > 1.8f) Puddle(site.left - R(.75f, 1.1f), -.043f, z, R(.16f, .26f), R(.35f, .7f));
+                if (z < -1.8f || z > Shopfront.End(Game.I?.Venue?.tier ?? 1)) Puddle(site.left - R(.75f, 1.1f), -.043f, z, R(.16f, .26f), R(.35f, .7f));
 
             puddleMesh = new Mesh { name = "Puddles" };
             puddleMesh.SetVertices(at); puddleMesh.SetUVs(0, uv); puddleMesh.SetTriangles(tri, 0);

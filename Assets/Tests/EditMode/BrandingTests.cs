@@ -255,5 +255,63 @@ namespace Casino.Tests
             foreach (Transform t in root.transform) Assert.Less(t.localPosition.x, -g.Venue.hall.room.w / 2 - .3f, "duvarın dışında");
             Object.DestroyImmediate(root);
         }
+
+        // ---------- dükkân yüzü (#930) ----------
+        void FixFront(int tier)
+        {
+            g.Venue.hall.works.AddRange(new[] { "Walls", "Floor", "Power", "Water", "Paint" });
+            if (tier > 1) g.Venue.hall.works.Add(nameof(RoomKind.Front));
+        }
+
+        [Test] public void The_shop_front_comes_with_the_renewed_front_and_costs_nothing([Values(1, 2, 3)] int tier)
+        {
+            Open(tier);
+            g.Venue.hall.works.Clear();
+            Hall();
+            Assert.IsFalse(world.room.Front, "eski yüzde yok");
+            float cash = g.Get(Stat.Cash), reputation = g.Get(Stat.Reputation);
+            FixFront(tier);
+            world.room.Build(world.data);
+            var front = world.room.Front;
+            Assert.IsTrue(front);
+            Assert.AreEqual((tier, cash, reputation), (front.Tier, g.Get(Stat.Cash), g.Get(Stat.Reputation)));
+            foreach (string part in new[] { "Canopy", "ShopWindow" })
+            {
+                var b = front.transform.Find(part).GetComponent<MeshFilter>().sharedMesh.bounds;
+                Assert.Less(b.max.x, .12f, part + " salona taşmaz");
+                Assert.Less(b.max.y, 2.6f, part + " alçak kalır");
+                Assert.IsTrue(b.min.z > World.DoorWidth / 2 || b.max.z < -World.DoorWidth / 2, part + " kapının önünü kapatmaz");
+            }
+            Assert.Less(front.transform.Find("ShopWindow").GetComponent<MeshFilter>().sharedMesh.bounds.max.y, 1.6f);
+        }
+
+        [Test] public void The_line_stays_dry_under_the_canopy([Values(1, 2, 3)] int tier)
+        {
+            Open(tier);
+            FixFront(tier);
+            Hall();
+            int covered = 0;
+            for (int i = 0; i < FrontQueue.Most; i++)
+            {
+                var spot = FrontQueue.Spot(world.data, i);
+                if (!world.room.Front.Covers(spot)) continue;
+                covered++;
+                Assert.Greater(spot.x, HallPlan.DoorX(world.data) - Shopfront.Deep(tier));
+            }
+            Assert.AreEqual(tier == 1 ? 4 : FrontQueue.Most, covered);
+        }
+
+        [Test] public void The_club_window_shows_the_poster_of_the_night()
+        {
+            Open(2);
+            FixFront(2);
+            Hall();
+            var front = world.room.Front;
+            Assert.AreEqual(Poster.None, front.Shown);
+            g.Find<NightPoster>().Data.tonight = Poster.High;
+            front.Step();
+            Assert.AreEqual(Poster.High, front.Shown);
+            Assert.AreEqual(1, front.GetComponentsInChildren<Transform>().Count(t => t.name == "WindowPoster"));
+        }
     }
 }
