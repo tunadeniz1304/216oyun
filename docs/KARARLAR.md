@@ -24,7 +24,7 @@
 | 10 | Eski mekân | Müdürle çalışır, gelir getirir |
 | 11 | Rakipler | Baştan sona sıralama ve rekabet, 6 rakip olayı. Aynı müşterileri paylaşırız: biz güçlenince onlar küçülür |
 | 12 | Hedefler | 8 kilometre taşı (aşağıda) |
-| 13 | Odalar | 12 oda türü: 9 ilk liste, 27 Aralık'ta müdür odası eklendi ([269]). 28 Aralık'ta güvenlik odası (#993) ve deniz gören lokanta (#935) eklendi, ardından sayım odası (#1004), slot salonu satıştan kalktı (#960). Altı yeni oda kararlaştırıldı (#948) |
+| 13 | Odalar | 13 oda türü: 9 ilk liste, 27 Aralık'ta müdür odası eklendi ([269]). 28 Aralık'ta güvenlik odası (#993) ve deniz gören lokanta (#935) eklendi, ardından sayım odası (#1004) ve mutfak (#1005), slot salonu satıştan kalktı (#960). Altı yeni oda kararlaştırıldı (#948) |
 | 14 | Tadilat | Tam sistem |
 | 15 | İlk giriş sahnesi | Her mekânda birkaç saniye |
 | 16 | Yeni makineler | Roket, mayın, video poker, 27 Aralık'ta plinko duvarı eklendi ([261]). 28 Aralık'ta at yarışı makinesi eklendi (#932) |
@@ -553,3 +553,12 @@ Bedel, kira ve oran öneridir.
 - Kapanışa yakın dört kasa asansörden banda çıkar, muhasebeci desteleri sayıp masaya dizer. Muhasebeci yoksa kapılar kapanınca kasiyer gelir. Yalnız görüntüdür.
 - Oda varken fiş sayımı (#1002) kasa odasında değil burada geçer, rapordaki kapanış sayımı (#909) "Count room:" diye başlar.
 - F1: "Add the count room", "Count the chips".
+
+## Mutfak (#1005)
+Sayılar öneridir, gelir botla ölçüldü (docs/DENGE.md).
+- Yalnız 3. mekânda: $7.000, kira $250. Müdür, güvenlik ve sayım odası gibi boş kalan yere açılır, öteki odaları daraltmaz. Oda hakkı bir arttı, "Bütün odalar" hedefine girmez.
+- Kalkmak üzere olan oyuncu %50 ihtimalle yemek söyler ve masasında kalır. Bir gecede en çok 14 tabak çıkar, kimse iki kez yemez. Tabak $30 ile $60 arasıdır, raporda "Food" satırına yazılır.
+- Garson tabağı mutfağın penceresinden alır, kapaklı tepsiyle masaya götürür, para teslimde yazılır. Müşteri yoldaki tabağı en çok 30 saniye bekler. Garson yoksa ya da doluysa yemek hemen satılır, içkide olduğu gibi.
+- Deniz gören lokanta (#935) varsa zenginler orada, bu mutfağın tabaklarından yer ve iki katını öder. Lokanta tek başına yemek satmaz: tek mutfak, tek gelir satırı.
+- Balina, hileci ve sivil polis yemek söylemez. Aşçı yalnız görüntüdür: maaşı ve kaydı yoktur.
+- F1: "Open the kitchen", "Order a meal".
