@@ -3,10 +3,10 @@ using UnityEngine;
 
 namespace Casino.Tycoon
 {
-    /// Sırtı duvara dayanan yer eşyası: taşınırken en yakın duvara kendisi döner ve yapışır. Plinko duvarı ve tüplü televizyon.
+    /// Sırtı duvara dayanan yer eşyası: taşınırken en yakın duvara kendisi döner ve yapışır.
     public static class WallBacked
     {
-        public static bool Is(string type) => type == PlinkoBoard.Key || type == "crttv";
+        public static bool Is(string type) => type is PlinkoBoard.Key or SmokedMirrorPack.Id or "crttv";
 
         /// Kameraya yakın duvar kesilince boyunun ne kadarı kalır.
         public const float Low = .2f;

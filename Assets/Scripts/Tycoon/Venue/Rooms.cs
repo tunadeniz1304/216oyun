@@ -122,6 +122,7 @@ namespace Casino.Tycoon
                 return !Has(r.kind) ? $"Buy the {name} room first" : At(at) != r.kind ? $"This goes in the {name}" : null;
             }
             if (At(at) is not { } here) return null;
+            if (item == Bars.Glass && here is not (RoomKind.Hall or RoomKind.Bar)) return "Place this in the hall or the bar";
             if (item == "dancepad" && RoomDefs.Of(here).shut) return $"No dance floor in the {InText(here)}";
             if (HouseEdge.Of(item) == null) return null;
             return RoomDefs.Of(here).games switch
