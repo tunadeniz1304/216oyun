@@ -71,7 +71,7 @@ namespace Casino.Tycoon
         {
             foreach (var item in World.I.items.Values)
             {
-                if (item.data.type != "bar") continue;
+                if (!Bars.CanServe(item.data)) continue;
                 foreach (var seat in item.seats)
                     if (seat.spec.kind == SeatKind.Bar && Agent.Reachable(seat) && a.GoToSeat(seat)) return true;
                 var at = item.transform.position;
