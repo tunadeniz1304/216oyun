@@ -207,12 +207,8 @@ namespace Casino
             {
                 if (Tycoon.GamePacks.ModelOf(d.type) == "blackjack" && Tycoon.HouseEdge.Of(d.type) is { machine: false }) core += "|bj" + Tycoon.HouseEdge.RuleOf(d);
                 else if (Tycoon.GamePacks.ModelOf(d.type) is "roulette" or "column" or "poster") core += "|he";
-<<<<<<< HEAD
                 else if (Bars.Is(d.type) && HasBeerTaps) core += "|taps";
-=======
-                else if (d.type == "bar" && HasBeerTaps) core += "|taps";
                 if (d.type is "roulette" or "blackjack" or "poker" or "hilo") core += "|new";
->>>>>>> is-976-kahvehane-tezgah
                 if (!core.Contains("|he") && withSeats.Contains(Catalog.Get(d.type)?.cat)) core += "|he"; // sandalye ve tabure bu eşyaların içinde (NewSeats)
             }
             return core + Tycoon.Branding.ItemKey(d);
