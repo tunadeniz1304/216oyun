@@ -56,15 +56,15 @@ namespace Casino.Tycoon
                 for (int i = 0; i < game.rules.Length; i++) { int k = i; var o = TycoonHud.Box("opt edge-rule" + (i == on ? " on" : ""), box, true); o.Add(Hud.Text(game.rules[i].name, "edge-name")); o.Add(Hud.Text(Percent(game.rules[i].edge), "edge-name")); o.RegisterCallback<ClickEvent>(_ => { Sfx.Play("click"); Set(x => HouseEdge.SetRule(x, k)); }); }
             }
             int tier = G.Venue?.tier ?? 1; bool vip = VipRoom.Holds(d); var say = Hud.Text(Say(d, tier, vip), "edge-say"); float edge = HouseEdge.Edge(d); Explain(say, Percent(HouseEdge.Felt(d.type, edge)) != Percent(edge)); box.Add(say); if (WhoLikes(d.type, tier, vip) is { } who) box.Add(Hud.Text(who, "edge-say"));
-            History(box, d.id);
             for (var e = box.parent; e != null; e = e.parent) if (e.ClassListContains("he-item")) { ItemCard.Compact(box); break; } // kartta yerinde yeniden çizildi (#830)
         }
 
         static string Signed(int take) => (take > 0 ? "+" : "") + Lang.Money(take);
-        void History(VisualElement box, int id)
+        /// Geçmiş satırları: gece kartında ve eşya kartının başlık altındaki kazanç bloğunda (#830, #904).
+        public static void History(VisualElement box, int id)
         {
             void Line(string name, string value) { var row = TycoonHud.Box("edge-line edge-history", box); row.Add(Hud.Text(name, "edge-key")); row.Add(Hud.Text(value, "edge-key")); }
-            var book = G.Find<TableBook>()?.Of(id);
+            var book = Game.I?.Find<TableBook>()?.Of(id);
             if (book == null || book.nights.Count == 0) { box.Add(Hud.Text("No nights played yet.", "edge-say")); return; }
             var last = book.nights.Last();
             int count = book.nights.Count;
@@ -145,7 +145,7 @@ namespace Casino.Tycoon
         }
     }
 
-    /// Eşya kartı (#830): uzun cümle karta kısa yazılır, tamamı üstüne gelince okunur; döndür, kopyala ve sat altta üç simgedir.
+    /// Eşya kartı (#830, #904): uzun cümle karta kısa yazılır, tamamı üstüne gelince okunur; kazanç başlığın altında, renkler kapalı Look bölümünde; eylemler eşyanın üstündeki çubuktadır.
     public static class ItemCard
     {
         static readonly string[] Wordy = { "edge-say", "vs-adds", "vs-cost", "vs-trouble", "tw-panel" };
@@ -184,36 +184,96 @@ namespace Casino.Tycoon
         /// Satınca kasaya dönen: eşya ve üstünde asılı olanlar (BuildController.Sell ile aynı).
         static int Total(ItemData d) => Costs.SalePrice(d) + (d.id == 0 ? 0 : World.I.data.items.Where(i => i.host == d.id && Catalog.Get(i.type).wall && !Trophies.Is(i.type)).Sum(Costs.SalePrice));
 
-        /// Alttaki üç simge. Yapılamayan soluk durur, nedeni üstüne gelince yazar; basınca eski bildirimi çıkar.
-        public static void Actions(VisualElement row, ItemData d)
+        /// Kazanç bloğu: oyunun son geceleri başlığın hemen altında, üst yuvada (#904). Oyun değilse yok.
+        public static void Gain(VisualElement card, ItemData d)
         {
-            var b = BuildController.I; row.Clear();
-            bool placing = b.mode == BuildController.Mode.Place, turns = FixedSize.Turns(Catalog.Get(d.type)), trophy = Trophies.Is(d.type);
-            var turn = Hud.Btn(Ico.Right, null, () => { if (turns) b.Rotate(1); }, turns ? "Turn (E). Q turns it back." : "This one does not turn", "he-act turn");
-            turn.EnableInClassList("off", !turns);
-            var copy = Hud.Btn(Ico.Copy, null, () => b.Duplicate(), trophy ? Trophies.Only : "Copy (Ctrl+D)", "he-act copy");
-            copy.EnableInClassList("off", trophy || b.mode != BuildController.Mode.Idle);
-            string why = trophy ? Trophies.Stays : TableWarnings.WhyNotDelete(d, World.I.data), price = Lang.Money(Total(d));
+            if (HouseEdge.Of(d.type) == null) return;
+            var box = TycoonHud.Box("he-gain", card);
+            var sheet = Resources.Load<StyleSheet>("UI/Tycoon/EdgePanel"); if (sheet != null) box.styleSheets.Add(sheet);
+            EdgePanel.History(box, d.id);
+        }
+
+        /// Look bölümü (#904): renk ve biçim seçimleri kapalı başlar; başlığa basınca açılır, durumu çağırana bildirir.
+        public static VisualElement LookSection(VisualElement card, bool open, System.Action<bool> changed)
+        {
+            var box = TycoonHud.Box("he-look", card);
+            var head = TycoonHud.Box("look-head", box, true);
+            head.tooltip = "Look: colours and style";
+            head.Add(Hud.Text("Look", "look-title"));
+            var arrow = new Icon(Ico.Next, 16);
+            arrow.AddToClassList("look-arrow");
+            arrow.style.rotate = new Rotate(open ? 90 : 0);
+            head.Add(arrow);
+            var body = TycoonHud.Box("look-body", box);
+            body.style.display = open ? DisplayStyle.Flex : DisplayStyle.None;
+            head.RegisterCallback<ClickEvent>(_ => { Sfx.Play("click"); changed?.Invoke(ToggleLook(box)); });
+            return body;
+        }
+        /// Look bölümünü açar ya da kapatır; açıksa true döner.
+        public static bool ToggleLook(VisualElement section)
+        {
+            var body = section?.Q(className: "look-body"); if (body == null) return false;
+            bool open = body.style.display.value == DisplayStyle.None;
+            body.style.display = open ? DisplayStyle.Flex : DisplayStyle.None;
+            var arrow = section.Q<Icon>(className: "look-arrow"); if (arrow != null) arrow.style.rotate = new Rotate(open ? 90 : 0);
+            return open;
+        }
+
+        /// Yüzen çubuk (#904): seçili eşyanın tek eylem yeri. Düğmeler adlarını ipucunda yazar; satış iki basıştır.
+        public static void Float(VisualElement bar)
+        {
+            bar.Clear();
+            bar.Add(Hud.Btn(Ico.Left, null, () => RotateBy(-1), "Turn left", "he-act turn-left"));
+            bar.Add(Hud.Btn(Ico.Right, null, () => RotateBy(1), "Turn right", "he-act turn-right"));
+            bar.Add(Hud.Btn(Ico.Move, null, () => BuildController.I.BeginMove(false), "Move", "he-act move"));
+            bar.Add(Hud.Btn(Ico.Copy, null, () => BuildController.I.Duplicate(), "Copy", "he-act copy"));
             VisualElement sell = null;
-            sell = Hud.Btn(Ico.Trash, placing ? "Sell" : price, () => PressSell(sell), placing ? "Place it first" : why ?? "Sell: press twice. Ctrl+Z undoes.", "he-act sell");
-            sell.userData = placing ? null : price;
-            sell.EnableInClassList("off", placing || why != null);
-            row.Add(turn); row.Add(copy); row.Add(sell);
+            sell = Hud.Btn(Ico.Trash, null, () => PressSell(sell), "Sell", "he-act sell");
+            bar.Add(sell);
+        }
+        static void RotateBy(int dir)
+        {
+            var b = BuildController.I; if (b == null || b.selected == null) return;
+            if (FixedSize.Turns(Catalog.Get(b.selected.data.type))) b.Rotate(dir);
+        }
+        /// Seçili eşyaya göre düğmelerin ipucunu, soluk durumunu ve satış bedelini tazeler.
+        public static void Sync(VisualElement bar, ItemData d)
+        {
+            if (d == null || bar == null) return;
+            bool turns = FixedSize.Turns(Catalog.Get(d.type)), trophy = Trophies.Is(d.type);
+            var left = bar.Q(className: "turn-left"); var right = bar.Q(className: "turn-right");
+            if (left != null) { left.tooltip = turns ? "Turn left" : "This one does not turn"; left.EnableInClassList("off", !turns); }
+            if (right != null) { right.tooltip = turns ? "Turn right" : "This one does not turn"; right.EnableInClassList("off", !turns); }
+            var copy = bar.Q(className: "copy");
+            if (copy != null) { copy.tooltip = trophy ? Trophies.Only : "Copy"; copy.EnableInClassList("off", trophy); }
+            var sell = bar.Q(className: "sell");
+            if (sell == null) return;
+            string why = trophy ? Trophies.Stays : TableWarnings.WhyNotDelete(d, World.I.data), price = Lang.Money(Total(d));
+            sell.userData = price;
+            sell.tooltip = why ?? "Sell " + price;
+            sell.EnableInClassList("off", why != null);
+            Ask(sell);
         }
         /// İlk basış sorar, ikincisi satar: kural BuildController.Delete'indir.
         public static void PressSell(VisualElement sell)
         {
-            if (sell.userData == null) return;
+            if (sell?.userData == null) return;
             BuildController.I.Delete();
             Ask(sell);
         }
-        /// Soru açıkken düğme bunu yazar; başka tıklama ya da tuş soruyu kaldırınca eski hâline döner.
+        /// Soru açıkken düğme "Sure? $X" yazar; başka tıklama ya da tuş soruyu kaldırınca yazı kalkar.
         public static void Ask(VisualElement sell)
         {
-            if (sell?.userData is not string price) return;
+            if (sell?.userData is not string price || BuildController.I == null) return;
             bool ask = BuildController.I.SellAsked;
             sell.EnableInClassList("ask", ask);
-            sell.Q<Label>().text = ask ? "Sure? " + price : price;
+            var label = sell.Q<Label>(className: "sell-ask");
+            if (ask)
+            {
+                if (label == null) { label = Hud.Text("", "sell-ask"); sell.Add(label); }
+                label.text = "Sure? " + price;
+            }
+            else label?.RemoveFromHierarchy();
         }
     }
 }
