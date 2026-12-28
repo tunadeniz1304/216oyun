@@ -364,7 +364,7 @@ namespace Casino
         {
             tip?.RemoveFromHierarchy(); tip = null;
             if (card == null || lines == null) return;
-            var box = Panel("card-tip"); box.AddToClassList("he-peek"); box.pickingMode = PickingMode.Ignore;
+            var box = Panel("card-tip", GameMode.HouseEdge && Tycoon.TycoonHud.I ? Tycoon.TycoonHud.I.Front : null); /* Open doors düğmesinin altında kalmasın (#977) */ box.AddToClassList("he-peek"); box.pickingMode = PickingMode.Ignore;
             bool any = false;
             foreach (var s in lines) { if (string.IsNullOrEmpty(s)) continue; any = true; box.Add(Text(s, "card-tip-text")); }
             if (!any) { box.RemoveFromHierarchy(); return; }
