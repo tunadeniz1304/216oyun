@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Casino.Tycoon;
 using NUnit.Framework;
@@ -221,8 +222,8 @@ namespace Casino.Tests
             ("crystalcurtain", "Crystal curtain", 1500), ("telex", "Telex desk", 350)
         };
 
-        /// Beşi de kumarhanede satılır, kartı adı ve fiyatıyla doğrudur; etkisi olanın tek cümlesi vardır.
-        [Test] public void The_lobby_ornaments_are_sold_in_the_casino_with_a_one_sentence_card([ValueSource(nameof(LobbyItems))] (string key, string name, int price) item)
+        /// Beşi de kumarhanede satılır, kartı adı ve fiyatıyla doğrudur; etkisi olanın cümlesi vardır.
+        [Test] public void The_lobby_ornaments_are_sold_in_the_casino_with_a_card_sentence([ValueSource(nameof(LobbyItems))] (string key, string name, int price) item)
         {
             var g = Make.Day(new Shop(), new ItemShop(), new VenueStats());
             var def = Catalog.Get(item.key);
@@ -232,7 +233,12 @@ namespace Casino.Tests
             Assert.AreEqual((item.name, item.price), (def.name, ItemStats.Price(def.NewData())));
 
             string does = ItemPacks.Does(item.key);
-            if (item.key is "fountain" or "aquarium" or "crystalcurtain")
+            if (item.key == "fountain")
+            {
+                Assert.AreEqual("Guests toss in coins. You get them each morning.", does);
+                Assert.AreEqual(does, ItemShop.Details(def.NewData())[0]);
+            }
+            else if (item.key is "aquarium" or "crystalcurtain")
             {
                 Assert.IsNotNull(does);
                 Assert.AreEqual(1, does.Count(c => c == '.'), does);
@@ -265,8 +271,9 @@ namespace Casino.Tests
             Assert.IsTrue(d.Same(h.Venue.hall.items.Single(i => i.id == 7)));
         }
 
-        /// Akvaryum 'bölmeler' sekmesindedir, bölme gibi durur ve duvarlarla alçalır; ikisi de yürümeyi kapatmaz.
-        [Test] public void Aquarium_and_crystal_curtain_stand_as_dividers_without_blocking_the_way()
+        /// Akvaryum 'bölmeler' sekmesindedir, bölme gibi durur, duvarlarla alçalır ve içinden yürünmez;
+        /// kristal perde de bölmedir ama yolu kapatmaz. Yol denemesi gerçek ızgarada çizilir.
+        [Test] public void Aquarium_blocks_its_place_and_crystal_curtain_keeps_the_way_open()
         {
             Make.Day(new Shop(), new ItemShop());
             foreach (var key in new[] { Lobby.Aquarium, Lobby.CrystalCurtain })
@@ -274,12 +281,30 @@ namespace Casino.Tests
                 var def = Catalog.Get(key);
                 Assert.IsTrue(def.partition, key);
                 Assert.AreEqual(PackWords.Divider, def.cat);
-                var d = def.NewData(); d.id = 7;
-                var b = Catalog.Build(d);
-                Assert.IsNotNull(b.nav, key);
-                Assert.IsEmpty(b.nav, key);
-                Assert.IsEmpty(PlacedItem.NavBlocksOf(d, b), key);
             }
+
+            var aq = Catalog.Get(Lobby.Aquarium).NewData(); aq.id = 7; var ab = Catalog.Build(aq);
+            Assert.IsNotNull(ab.nav);
+            Assert.IsNotEmpty(ab.nav);
+            Assert.IsNotEmpty(PlacedItem.NavBlocksOf(aq, ab));
+            var nav = new NavGrid(); nav.Rebuild(new Rect(-6, -5, 12, 10), PlacedItem.NavBlocksOf(aq, ab));
+            Assert.IsFalse(nav.IsFree(Vector2.zero), "akvaryumun içi kapalı");
+            var path = new List<Vector2>();
+            Assert.IsTrue(nav.FindPath(new Vector2(-5, 0), new Vector2(5, 0), path), "akvaryumun çevresinden geçilmeli");
+            for (int i = 1; i < path.Count; i++) for (float t = 0; t <= 1; t += .02f) foreach (var o in PlacedItem.NavBlocksOf(aq, ab))
+                Assert.IsFalse(o.Contains(Vector2.Lerp(path[i - 1], path[i], t)), "akvaryumun içinden geçiyor");
+
+            var cc = Catalog.Get(Lobby.CrystalCurtain).NewData(); cc.id = 8; var cb = Catalog.Build(cc);
+            Assert.IsNotNull(cb.nav);
+            Assert.IsEmpty(cb.nav);
+            Assert.IsEmpty(PlacedItem.NavBlocksOf(cc, cb));
+            nav.Rebuild(new Rect(-6, -5, 12, 10), PlacedItem.NavBlocksOf(cc, cb));
+            Assert.IsTrue(nav.IsFree(Vector2.zero), "perdenin durduğu yer yürünebilir");
+            path.Clear();
+            Assert.IsTrue(nav.FindPath(new Vector2(-5, 0), new Vector2(5, 0), path), "perdenin içinden karşıya geçilmeli");
+            Assert.AreEqual(nav.Region(new Vector2(-5, 0)), nav.Region(Vector2.zero));
+            Assert.AreEqual(nav.Region(new Vector2(-5, 0)), nav.Region(new Vector2(5, 0)));
+
             foreach (var key in new[] { Lobby.Fountain, Lobby.GoldPalm, Lobby.Telex })
             {
                 var def = Catalog.Get(key);

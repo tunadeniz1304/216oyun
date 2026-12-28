@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Casino.Tycoon
 {
     // Kumarhanenin lobi süsleri (#982): beş eşya. Çeşme gece topladığı parayı sabah kasaya yazar;
-    // akvaryum ve kristal perde bölme gibi durur ama yürümeyi kapatmaz.
+    // akvaryum ve kristal perde bölme sayılır. Akvaryumun içinden geçilmez, kristal perde yolu kapatmaz.
 
     /// Lobi süslerinin etkisi ve sayıları. Sayılar öneri, denge işi (#1010) burayı ayarlar.
     public class Lobby : GameSystem
@@ -102,18 +102,18 @@ namespace Casino.Tycoon
         public override string Key => Lobby.Fountain;
         public override string EnglishName => "Fountain";
         public override int Venue => 3;
-        public override string Does => "Guests toss in coins and the cleaner collects them each morning.";
+        public override string Does => "Guests toss in coins. You get them each morning.";
         public override ItemDef MakeCard() => new() { cat = PackWords.Decor, build = Shapes.Fountain };
         public override ItemStat MakeStats() => new() { price = 3500, appeal = 8, comfort = 2 };
     }
 
-    /// Akvaryum: bölme duvarı yerine geçer, iki yandan da görünür; yolu kapatmaz.
+    /// Akvaryum: bölme duvarı yerine geçer, iki yandan da görünür; durduğu yeri kapatır.
     public class AquariumPack : ItemPack
     {
         public override string Key => Lobby.Aquarium;
         public override string EnglishName => "Aquarium";
         public override int Venue => 3;
-        public override string Does => "Stands as a divider without blocking the way.";
+        public override string Does => "Stands as a glass divider and blocks the way through.";
         public override ItemDef MakeCard() => new()
         {
             cat = PackWords.Divider, partition = true,
@@ -185,7 +185,7 @@ namespace Casino
                 k.GlassPane(V(x - .001f, y, 0), V(0, 0, -.48f), V(0, h, 0));
             }
             s.Light(V(0, 1.1f, 0), Pal.GlowBlue, 2.8f, 1.4f);
-            s.Foot(1.9f, .6f); s.o.nav = new List<Rect>(); s.o.height = 1.6f;
+            s.Foot(1.9f, .6f); s.o.nav = new List<Rect> { new(-.95f, -.3f, 1.9f, .6f) }; s.o.height = 1.6f; // içinden yürünmez
         }
 
         public static void GoldPalm(Shape s)
