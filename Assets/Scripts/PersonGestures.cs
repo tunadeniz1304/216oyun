@@ -42,6 +42,17 @@ namespace Casino
                 onTray[i].transform.localPosition = new Vector3(Sin(a) * .08f, .008f, Cos(a) * .08f);
             }
         }
+        GameObject cover;
+        /// Tepside kapaklı tabak (#1005): bardaklar o sırada görünmez, tabak verilince eskisi gibi durur.
+        internal bool Covered => cover && cover.activeSelf;
+        internal void Cover(bool on)
+        {
+            if (on == Covered || !tray) return;
+            if (!cover) { var (m, s) = PersonMesh.Get("cloche", Shapes.Cloche); cover = Mats.Spawn("Cloche", m, s, tray); cover.transform.localPosition = new Vector3(0, .008f, 0); }
+            PutBack();
+            cover.SetActive(on);
+            foreach (var g in onTray) if (g && g.TryGetComponent<Renderer>(out var r)) r.enabled = !on;
+        }
         const float GlassStep = 2.1f; // tepsideki bardakların arası (radyan)
         static void Plate(MeshKit k) => k.Lathe(new Vector2[] { new(0, 0), new(.15f, 0), new(.165f, .018f), new(.155f, .018f), new(.145f, .008f), new(0, .008f) }, 22, Pal.Steel);
         /// Tepside i. bardak duruyor mu, yeri nerede (#1002)?
