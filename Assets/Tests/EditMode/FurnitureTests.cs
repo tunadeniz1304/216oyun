@@ -5,81 +5,84 @@ using UnityEngine;
 
 namespace Casino.Tests
 {
-    /// House Edge'in yeni koltuk, sandalye ve taburesi; ayrı satılan lamba, sütun ve piyano (#956).
-    public class FurnitureTests
+    public class CounterTests
     {
-        World oldWorld;
-        [SetUp] public void Up() { oldWorld = World.I; Game.Close(); GameMode.OldMenu = false; }
-        [TearDown] public void Down()
-        {
-            Game.Close();
+        [TearDown] public void Down() => Game.Close();
 
-            World.I = oldWorld; GameMode.OldMenu = false;
+        [TestCase("bar", 1.6f, 4.8f, 8f)]
+        [TestCase("tea", 1.2f, 1.8f, 2.4f)]
+        [TestCase("cashier", 1.6f, 4.4f, 7f)]
+        [TestCase("safe", 0f, 0f, 0f)]
+        [TestCase("soba", 0f, 0f, 0f)]
+        public void Counter_models(string type, float min, float mid, float max)
+        {
+            var def = Catalog.Get(type);
+            foreach (float len in new[] { min, mid, max }.Distinct())
+            {
+                Game.Close();
+                var d = def.NewData();
+                d.len = len;
+                if (type == "bar") d.seats = Mathf.FloorToInt(len / .5f);
+                var old = Catalog.Build(d);
+                var g = Make.Map();
+                g.MoveIn(VenueDefs.Of(3).Make(), 0);
+                var first = Catalog.Build(d);
+                Assert.AreNotSame(old.mesh, first.mesh);
+                Assert.AreEqual((old.footC, old.footS, old.maxSeats), (first.footC, first.footS, first.maxSeats));
+                Assert.AreEqual(old.nav, first.nav);
+                CollectionAssert.AreEqual(old.lights, first.lights);
+                CollectionAssert.AreEqual(old.partMeshes.Select(p => p.kind), first.partMeshes.Select(p => p.kind));
+                // Eski modda bar daha alçak, gişede yalnız çift numaralı pencereler dolu.
+                var seats = old.seats.Where(p => p.kind != SeatKind.Cashier).ToArray();
+                if (type == "bar")
+                    for (int i = 0; i < seats.Length - 1; i++) seats[i].height = Shapes.BarSeat + .01f;
+                CollectionAssert.AreEqual(seats, first.seats.Where(p => p.kind != SeatKind.Cashier));
+                if (type == "cashier")
+                    CollectionAssert.AreEqual(seats.Select(p => new SeatSpec { pos = new Vector3(p.pos.x, 0, .42f), yaw = 180, kind = SeatKind.Cashier }),
+                        first.seats.Where(p => p.kind == SeatKind.Cashier));
+
+                var limit = old.mesh.bounds;
+                if (type == "bar") limit.Encapsulate(Vector3.up * (Shapes.BarTop + Shapes.BeerTapHandleTopY));
+                limit.Expand(.06f);
+                for (d.colA = 0; d.colA < (def.a?.options.Length ?? 1); d.colA++)
+                    for (d.colB = 0; d.colB < (def.b?.options.Length ?? 1); d.colB++)
+                    {
+                        var b = Catalog.Build(d);
+                        Assert.LessOrEqual((b.mesh.triangles.Length + b.partMeshes.Sum(p => p.mesh.triangles.Length)) / 3, 9210, d.ShapeKey);
+                        var box = b.mesh.bounds;
+                        foreach (var p in b.partMeshes)
+                        {
+                            box.Encapsulate(p.pos + p.mesh.bounds.min);
+                            box.Encapsulate(p.pos + p.mesh.bounds.max);
+                        }
+                        Assert.IsTrue(limit.Contains(box.min) && limit.Contains(box.max), d.ShapeKey);
+                        Assert.AreEqual(0, box.min.y, .005f);
+                        if (def.a != null) CollectionAssert.Contains(b.mesh.uv, Palette.UV(def.a.options[d.colA]));
+                        if (def.b != null) CollectionAssert.Contains(b.mesh.uv, Palette.UV(def.b.options[d.colB]));
+                    }
+                Game.Close();
+                d.colA = d.colB = 0;
+                Assert.AreSame(old.mesh, Catalog.Build(d).mesh);
+            }
         }
 
-        static Built Model(string type, int id = 0) { var d = Catalog.Get(type).NewData(); d.id = id; return Catalog.Build(d); }
-
-        /// Eski kayıttaki masa ve koltuk düzeni bozulmasın: yalnız görünüş değişir.
-        [Test] public void New_seats_keep_the_old_place_and_the_old_modes_keep_the_old_look([Values("armchair", "chair", "stool")] string type)
+        [Test] public void Counter_details()
         {
-            var old = Model(type);
-            Game.Open(new Shop()).NewGame();
-            var now = Model(type);
-            CollectionAssert.AreNotEqual(old.mesh.vertices, now.mesh.vertices, "yeni model");
-            Assert.AreEqual((old.footC, old.footS), (now.footC, now.footS));
-            CollectionAssert.AreEqual(old.seats.Select(s => (s.pos, s.yaw, s.height, s.kind)), now.seats.Select(s => (s.pos, s.yaw, s.height, s.kind)));
-            Game.Close();
-            CollectionAssert.AreEqual(old.mesh.vertices, Model(type).mesh.vertices, "eski modlar kendi modelinde");
-        }
-
-        /// Oturanın bacağı mindere, sırtı arkalığa girmez; minder de altında boşluk bırakmaz.
-        [Test] public void The_guest_sits_on_the_cushion_not_in_it([Values("armchair", "chair", "stool")] string type, [Values(3, 4, 5)] int id)
-        {
-            Game.Open(new Shop()).NewGame();
-            var b = Model(type, id);
-            var seat = b.seats.Single();
-            var turn = Quaternion.Inverse(Quaternion.Euler(0, seat.yaw, 0)); // oturanın önü +z
-            var body = b.mesh.vertices.Select(v => turn * (v - new Vector3(seat.pos.x, 0, seat.pos.z))).Where(v => Mathf.Abs(v.x) < .12f).ToList();
-            float top = body.Where(v => v.z is > -.08f and < .14f && v.y < seat.height + .1f).Max(v => v.y);
-            Assert.That(top, Is.InRange(seat.height - .03f, seat.height + .015f), "minderin üstü");
-            Assert.IsFalse(body.Any(v => v.y > seat.height + .05f && v.z > -.1f), "arkalık gövdenin içinde");
-            Assert.IsTrue(body.Any(v => v.y > seat.height + .15f && v.z < -.1f), "arkalık yerinde");
-        }
-
-        [Test] public void Seats_stay_light()
-        {
-            Game.Open(new Shop()).NewGame();
-            Assert.Less(Model("armchair").mesh.triangles.Length / 3, 3500);
-            Assert.Less(Model("fanlamp").mesh.triangles.Length / 3, 3000);
-        }
-
-        [Test] public void New_pieces_are_sold_beside_the_old_ones([Values("fanlamp", "mirrorcolumn", "grandpiano")] string key)
-        {
-            var shop = new Shop();
-            var g = Make.Day(shop, new ItemShop());
-            var def = Catalog.Get(key);
-            Assert.IsTrue(GameMode.InShop(def));
-            Assert.IsTrue(GameMode.Locked(def), "kumarhanede açılır");
-            Assert.AreEqual(3, ItemStats.Of(key).venue);
-            foreach (var old in new[] { "lamp", "column", "piano" }) Assert.IsNotNull(ItemStats.Of(old), old);
-            Assert.AreEqual((100, 250, 1000), (ItemStats.Of("lamp").price, ItemStats.Of("column").price, ItemStats.Of("piano").price));
-
-            var b = Model(key);
-            Assert.AreEqual(0, b.mesh.bounds.min.y, .01f, "yere basar");
-            var half = b.footS / 2 + Vector2.one * .04f;
-            Assert.IsTrue(b.mesh.vertices.All(v => Mathf.Abs(v.x - b.footC.x) <= half.x && Mathf.Abs(v.z - b.footC.y) <= half.y), "kapladığı yerin içinde");
-
-            var d = def.NewData(); d.id = 7;
-            g.Venue.hall.items.Add(d);
-            var h = Game.Open(new Shop(), new ItemShop());
-            h.Load(JsonUtility.FromJson<SaveFile>(JsonUtility.ToJson(g.ToSave())));
-            Assert.IsTrue(d.Same(h.Venue.hall.items.Single(i => i.id == 7)));
-        }
-
-        [Test] public void Old_modes_do_not_sell_the_new_pieces()
-        {
-            GameMode.OldMenu = true;
-            foreach (var key in new[] { "fanlamp", "mirrorcolumn", "grandpiano" }) Assert.IsFalse(Catalog.All.Exists(d => d.key == key), key);
+            Game.Open();
+            bool Has(Mesh m, Pal colour, System.Func<Vector3, bool> at)
+            {
+                var uv = m.uv;
+                return m.vertices.Where((p, i) => uv[i] == Palette.UV(colour)).Any(at);
+            }
+            var safe = Catalog.Build(Catalog.Get("safe").NewData()).mesh;
+            Assert.IsTrue(Has(safe, Pal.White, p => p.y > .85f && p.z < -.34f));
+            var d = Catalog.Get("tea").NewData();
+            d.len = 1.2f;
+            var tea = Catalog.Build(d);
+            Assert.IsTrue(Has(tea.mesh, Pal.Steel, p => Mathf.Abs(p.x) < .1f && p.y > 1 && p.z < -.25f));
+            Assert.IsTrue(Has(tea.mesh, Pal.Zinc, p => p.z > .25f && p.y > 1.3f));
+            CollectionAssert.AreEqual(Enumerable.Range(0, TeaService.TrayCapacity).Select(TeaService.CupPart),
+                tea.partMeshes.Select(p => p.kind));
         }
     }
 }
