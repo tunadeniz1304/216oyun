@@ -250,6 +250,7 @@ namespace Casino.Tycoon
             h.game = game;
             h.tables.quiet = () => Game.I != game || game.Skipping;
             h.machines.quiet = () => Game.I != game || game.Skipping;
+            h.machines.slots = () => game.Find<BigPot>()?.Hush ?? 1;
             h.people.moment = (sound, at, loud) => Sfx.Now(sound, at, loud * ClosingLights.Sound(ClosingSound.Bar));
             making ??= new[]
             {
@@ -426,6 +427,8 @@ namespace Casino.Tycoon
     /// Kulak kameraya en yakın makinededir: onun her küçük sesi, ötekilerin yalnız ana sesi duyulur. TableSounds gibi çalışır.
     public sealed class MachineSounds
     {
+        /// Ağırlaşan makaranın ilk tıkı ve bir ton.
+        public const float FirstTick = .8f; public static readonly float Tone = Mathf.Pow(2, 2 / 12f);
         /// Kulak, yanındaki makine bu kadar daha yakın olmadan yer değiştirmez.
         const float Stay = .12f;
 
@@ -435,6 +438,8 @@ namespace Casino.Tycoon
         public Action<string, Vector3, float, float> far = (sound, at, loud, pitch) => Sfx.At(sound, at, loud, pitch);
         /// Atlanan gecede makineler susar.
         public Func<bool> quiet = () => false;
+        /// Slotların sesinin çarpanı: ikramiye düşerken yarıya iner (BigPot.Hush).
+        public Func<float> slots = () => 1;
 
         /// Kulağın olduğu makine.
         public PlacedItem Ear { get; private set; }
@@ -477,8 +482,16 @@ namespace Casino.Tycoon
                     }
                     switch (r)
                     {
-                        case SlotRound:
+                        case SlotRound sr:
                             if (tr.stage == 0) { tr.stage = 1; Emit(p, "slot", .45f, 1, true); }
+                            // ağırlaşan üçüncü makara: geçen her sembol bir ton yukarı, duruşu tok (#927)
+                            int passed = ScreenArt.Passed(sr, tr.t);
+                            if (passed >= tr.stage)
+                            {
+                                tr.stage = passed + 1;
+                                bool stop = passed == ScreenArt.Passes;
+                                Emit(p, "peg", stop ? .36f : .3f, stop ? .62f : FirstTick * Mathf.Pow(Tone, passed - 1), false);
+                            }
                             break;
                         case RocketRound:
                             if (tr.stage == 0 && tr.t >= .15f) { tr.stage = 1; Emit(p, "rocket", .4f, 1, true); }
@@ -519,6 +532,7 @@ namespace Casino.Tycoon
         void Emit(PlacedItem machine, string sound, float loud, float pitch, bool main)
         {
             loud *= ClosingLights.Sound(ClosingSound.Machines) * MoveFeel.Sound(ClosingSound.Machines); // kapanışta önce makineler susar
+            if (machine.data.type == "slot") loud *= slots();
             if (machine == Ear) close(sound, machine.transform.position, loud, pitch);
             else if (main) far(sound, machine.transform.position, loud, pitch);
         }
