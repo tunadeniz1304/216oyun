@@ -23,7 +23,7 @@ namespace Casino
             for (int i = 0; i < Tycoon.HighCard.Players; i++)
             {
                 float yaw = (i - 1) * 62, a = yaw * Deg2Rad; var way = V(Sin(a), 0, -Cos(a)); var side = V(Cos(a), 0, Sin(a));
-                SeatAt(s, way * (R + .2f), -yaw, s.FabricOf(), s.d.variant == 0, SeatKind.Table);
+                SeatAt(s, way * (R + .2f) + V(0, .0015f, 0), -yaw, s.FabricOf(), s.d.variant == 0, SeatKind.Table);
                 Bets(s, i, way * .455f + side * .05f + Vector3.up * y, way * .455f - side * .035f + Vector3.up * y);
                 BigCard(s, Tycoon.HighCardRound.Card(i), way * .3f + Vector3.up * (y + .008f), 0);
                 Chips(still, way.x * .455f, y, way.z * .455f, 3 + i, ChipCols[i]);
