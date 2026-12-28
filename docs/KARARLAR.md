@@ -456,6 +456,15 @@ Berke altısına da evet dedi ve işlerin beklememesini istedi. Tuna ile Ahmet d
 - **Kamera:** 1. mekânda satılmaz. 2. ve 3. mekânda önce güvenlik odası, televizyon ve görevli ister (#993).
 - **Eski kayıtlar:** oda düzeni değişince yeni düzene geçer, sığmayan eşya kutuya düşer.
 
+## 1. mekânda odalar üç kenarda (#986)
+Kararı #948 verdi. Aşağıdaki ayrıntılar öneridir.
+- Her kenarda bir oda durur: kahvehane ön kenarda, tuvalet önce arkaya, bar önce sağa açılır. Tuvalet ile bar yer değiştirebilir.
+- Bina 1. mekânda dikdörtgen kalmaz, #684'teki kural 2. ve 3. mekânda sürer. Kenarda boş kalan yer rıhtımdır, tahtayla kapatılmaz.
+- Odanın kapısı açılacak yerde duvar süsü varsa oda satılmaz, oyuncuya önce onu indirmesi söylenir.
+- Salonu ya da odayı örten duvar, yalnız örttüğü yönden bakılırken alçalır.
+- Eski kayıtta odalar eşyasıyla birlikte yeni kenarına geçer, sığmayan eşya kutuya düşer. Oyuncu bunu dönüş özetinde okur.
+- Yeni oyunda sağ duvardaki saat ve afiş arkaya kaydı, bar kapıya yakın açılsın diye. Limandaki yol ve binalar odalara yer açmak için 4 m uzaklaştı.
+
 ## Tombala (#966)
 Fiyat işte yazılıydı, kalan sayılar öneridir.
 - Dört kişi oynar, kartını dolduran bahsinin dört katını alır. Bu büyük kazanç sayılır: kazanan uzun sevinir, salon dönüp bakar.

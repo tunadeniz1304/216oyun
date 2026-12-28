@@ -11,6 +11,8 @@ namespace Casino.Tycoon
         public string room; public int wall, i;
         /// Parçanın ortası, zeminde; -z'si odaya bakar. u: dış duvarda parçanın duvar eksenindeki yeri.
         public Vector3 at; public Quaternion rot; public float u, width, height;
+        /// Dış duvarda parçanın baktığı yön (World.WallFrame) ve salonun duvarından uzaklığı. 1. mekânda oda döner, wall odanın kendi duvarı olarak kalır (#986).
+        public int side; public float off;
         public bool Inner => wall >= 10;
     }
 
@@ -136,12 +138,13 @@ namespace Casino.Tycoon
         }
 
         // ---------- yerler ----------
-        /// Salon ("") ve satın alınmış odalar.
+        /// Salon ("") ve satın alınmış odalar. Oda ön kenardaymış gibi ölçülür: kareleri odayla birlikte döner (HallPlan.Out, EdgeOf).
         public static IEnumerable<(string room, Rect area)> Areas(LayoutData l)
         {
             yield return ("", HallPlan.Hall(l));
-            foreach (var z in l.rooms) yield return (z.room, HallPlan.Of(z));
+            foreach (var z in l.rooms) yield return (z.room, HallPlan.Of(HallPlan.Plain(z)));
         }
+        public static int EdgeOf(LayoutData l, string room) => l.rooms.Find(z => z.room == room)?.edge ?? HallPlan.AtFront;
         public static string Name(string room) => room == "" ? "Main hall" : Enum.TryParse<RoomKind>(room, out var k) ? Rooms.Def(k).name : room;
         /// Alan kaç kareye bölünür? Kare yaklaşık 1 metredir, kenarda yarım kalmaz.
         public static Vector2Int Grid(Rect area) => new(Mathf.Max(1, Mathf.RoundToInt(area.width)), Mathf.Max(1, Mathf.RoundToInt(area.height)));
@@ -151,10 +154,11 @@ namespace Casino.Tycoon
             return new Rect(area.xMin + x * w, area.yMin + z * d, w, d);
         }
         /// p hangi karede? Alanların dışındaysa null.
-        public static (string room, Vector2Int cell)? CellAt(LayoutData l, Vector2 p)
+        public static (string room, Vector2Int cell)? CellAt(LayoutData l, Vector2 at)
         {
             foreach (var (room, a) in Areas(l))
             {
+                var p = HallPlan.In(EdgeOf(l, room), at);
                 if (!a.Contains(p)) continue;
                 var n = Grid(a);
                 return (room, new Vector2Int(Mathf.Min(n.x - 1, (int)((p.x - a.xMin) / a.width * n.x)), Mathf.Min(n.y - 1, (int)((p.y - a.yMin) / a.height * n.y))));
@@ -183,7 +187,7 @@ namespace Casino.Tycoon
                 var rot = Quaternion.Euler(0, wall * 90, 0);
                 var pos = wall switch { 0 => new Vector3(0, 0, d), 1 => new Vector3(w, 0, 0), 2 => new Vector3(0, 0, low), _ => new Vector3(-w, 0, 0) };
                 int i = 0;
-                foreach (var (a, b) in runs) Cut(a, b, (u, width) => list.Add(new WallSpot { room = room, wall = wall, i = i++, u = u, width = width, rot = rot, at = pos + rot * new Vector3(u, 0, 0), height = World.WallH }));
+                foreach (var (a, b) in runs) Cut(a, b, (u, width) => list.Add(new WallSpot { room = room, wall = wall, side = wall, i = i++, u = u, width = width, rot = rot, at = pos + rot * new Vector3(u, 0, 0), height = World.WallH }));
             }
             void Inner(string room, int wall, float yaw, float at, params (float a, float b)[] runs)
             {
@@ -191,6 +195,7 @@ namespace Casino.Tycoon
                 foreach (var (a, b) in runs) Cut(a, b, (c, width) => list.Add(new WallSpot { room = room, wall = wall, i = i++, width = width, rot = Quaternion.Euler(0, yaw, 0), at = wall == 10 ? new Vector3(c, 0, at) : new Vector3(at, 0, c), height = RoomView.LowH }));
             }
 
+            if (HallPlan.Spread(l) && l.rooms.Count > 0) { SpreadWalls(l, list); return list; }
             Outer("", 0, (-w, w));
             Outer("", 1, (-d, d));
             if (l.rooms.Count == 0) Outer("", 2, (-w, w));
@@ -207,6 +212,34 @@ namespace Casino.Tycoon
                 Inner(z.room, 10, 0, r.yMax, (r.xMin, z.door - half), (z.door + half, r.xMax));
             }
             return list;
+        }
+        /// 1. mekânın üç kenara dağılan odalarıyla boyanabilen parçalar (#986). Odanınkilerin adresi ön kenardakiyle aynıdır, oda dönünce boyası da döner.
+        static void SpreadWalls(LayoutData l, List<WallSpot> list)
+        {
+            const float door = World.DoorWidth / 2;
+            for (int side = 0; side < 4; side++)
+            {
+                var rot = Quaternion.Euler(0, side * 90, 0);
+                float plane = HallPlan.Far(l, side);
+                var count = new Dictionary<(string, int), int>();
+                void Add(HallPlan.Run r, float a, float b) => Cut(a, b, (u, width) =>
+                {
+                    count.TryGetValue((r.room, r.wall), out int i);
+                    count[(r.room, r.wall)] = i + 1;
+                    list.Add(new WallSpot { room = r.room, wall = r.wall, side = side, off = r.off, i = i, u = u, width = width, rot = rot, at = rot * new Vector3(u, 0, plane + r.off), height = World.WallH });
+                });
+                foreach (var r in HallPlan.Runs(l, side))
+                    if (r.room == "" && side == World.DoorWall) { Add(r, r.a, -door); Add(r, door, r.b); }
+                    else Add(r, r.a, r.b);
+            }
+            foreach (var z in l.rooms)
+            {
+                var (p, turn) = (HallPlan.Plain(z), Quaternion.Euler(0, HallPlan.Yaw(z.edge), 0));
+                var r = HallPlan.Of(p);
+                int i = 0;
+                foreach (var (a, b) in new[] { (r.xMin, p.door - HallPlan.Doorway / 2), (p.door + HallPlan.Doorway / 2, r.xMax) })
+                    Cut(a, b, (c, width) => list.Add(new WallSpot { room = z.room, wall = 10, i = i++, width = width, rot = turn, at = turn * new Vector3(c, 0, r.yMax), height = RoomView.LowH }));
+            }
         }
         static void Cut(float a, float b, Action<float, float> piece)
         {
@@ -361,14 +394,18 @@ namespace Casino.Tycoon
         }
 
         /// Dış duvarın boyanmış parçaları: duvarın boyalı yüzünün hemen önünde ince birer levha, süslemenin arkasında kalır.
-        public static void Outer(MeshKit k, LayoutData l, int wall, bool high)
+        /// rooms ve a..b yalnız 1. mekânda: odaların parçaları ayrı, salonunkiler a..b arasına kesilerek çizilir (RoomView.SpreadWall).
+        public static void Outer(MeshKit k, LayoutData l, int wall, bool high, bool? rooms = null, float a = -999, float b = 999)
         {
             if (l.paints.Count == 0 || !PaintShows(l) || !high && l.room.look != 1) return;
             bool lower = LowerHalf(l), old = l.room.look == 1;
             float y0 = !high ? .02f : lower ? .12f : old ? 1.14f : .84f, y1 = !high ? RoomView.LowH - .03f : lower ? 1.1f : World.WallH - .02f, front = high && lower ? -.0128f : -.0058f;
             foreach (var s in Walls(l))
-                if (s.wall == wall && l.paints.Exists(p => p.room == s.room && p.wall == wall && p.i == s.i))
-                    k.Box(new Vector3(s.u, (y0 + y1) / 2, front + .004f), new Vector3(s.width, y1 - y0, .008f), WallAt(l, s), .0005f);
+                if (!s.Inner && s.side == wall && (rooms == null || rooms == (s.room != "")) && l.paints.Exists(p => p.room == s.room && p.wall == s.wall && p.i == s.i))
+                {
+                    float x0 = Mathf.Max(a, s.u - s.width / 2), x1 = Mathf.Min(b, s.u + s.width / 2);
+                    if (x1 - x0 > .01f) k.Box(new Vector3((x0 + x1) / 2, (y0 + y1) / 2, s.off + front + .004f), new Vector3(x1 - x0, y1 - y0, .008f), WallAt(l, s), .0005f);
+                }
         }
 
         /// Odaların alçak iç duvarındaki boyanmış parçalar.
