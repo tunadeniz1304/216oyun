@@ -22,6 +22,13 @@ namespace Casino.Tycoon
 
         /// Müziğin payı, 0-1.
         public static float Share(bool silent, bool busy) => silent ? 0 : busy ? Low : 1;
+        /// Şafak sökerken müzik geri çekilir, kapanışta en son o susar (#917). Raporda yeniden açılır.
+        public static float NightShare(Phase phase, float dawn, float closing) => phase switch
+        {
+            Phase.Night => 1 - .5f * dawn,
+            Phase.Closing => (1 - .5f * dawn) * closing,
+            _ => 1
+        };
         /// Kısa kayıtta geçiş de kısalır.
         public static float FadeOf(float length) => Mathf.Min(Fade, length / 3);
 
@@ -52,13 +59,13 @@ namespace Casino.Tycoon
         Deck deck = new(0, 0);
         string folder;
         bool test;
-        float share, inTime = 1, outTime = 1, outFrom, nowLoud;
+        float share, night = 1, inTime = 1, outTime = 1, outFrom, nowLoud;
 
         public int Count => songs.Length;
         /// Çalan şarkı. Yoksa null.
         public string Playing => now && now.isPlaying ? now.clip.name : null;
         /// Şu anki pay, 0-1.
-        public float Loud => share;
+        public float Loud => share * night;
 
         public static HallMusic Attach(Game game)
         {
@@ -87,13 +94,15 @@ namespace Casino.Tycoon
 
             float dt = Time.unscaledDeltaTime;
             share = Mathf.MoveTowards(share, Share(Silent, Busy), dt * (Silent ? 3 : 1.2f));
+            float left = NightShare(game.Phase, game.Dawn, ClosingLights.Sound(ClosingSound.Music));
+            night = left < night ? left : Mathf.MoveTowards(night, left, dt * .4f); // suskunluktan sonra yavaşça döner
             // tek şarkı kendisiyle üst üste binmez: söner, biter, baştan başlar
             if (songs.Length > 0 && (!now.isPlaying || songs.Length > 1 && now.clip.length - now.time <= FadeOf(now.clip.length))) Next();
 
             nowLoud = Mathf.MoveTowards(nowLoud, 1, dt / inTime);
             outFrom = Mathf.MoveTowards(outFrom, 0, dt / outTime);
             if (outFrom <= 0 && old.isPlaying) old.Stop();
-            float all = Sfx.Muted ? 0 : share * Most * Sfx.Level(SoundPart.Music);
+            float all = Sfx.Muted ? 0 : share * night * Most * Sfx.Level(SoundPart.Music);
             now.volume = all * Mathf.Sqrt(nowLoud); // iki şarkı geçişte birlikte çökmesin
             old.volume = all * Mathf.Sqrt(outFrom);
         }
@@ -157,7 +166,7 @@ namespace Casino.Tycoon
         public void Dev(DevMenu m)
         {
             m.Row("Songs", () => $"{Count} in {(test ? "test" : folder ?? "-")}");
-            m.Row("Playing", () => Playing == null ? "-" : $"{Playing}, {share * 100:0}%");
+            m.Row("Playing", () => Playing == null ? "-" : $"{Playing}, {Loud * 100:0}%");
             m.Button("Music: next song", Next);
             m.Button("Music: test songs on/off", () => Test(!test));
         }

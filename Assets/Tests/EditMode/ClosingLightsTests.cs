@@ -46,5 +46,35 @@ namespace Casino.Tests
             Assert.Less(ClosingLights.TimeOf(1, 9, 10), ClosingLights.TimeOf(2, 0, 1));
             Assert.LessOrEqual(ClosingLights.TimeOf(2, 0, 1), ClosingLights.Seconds); Assert.LessOrEqual(ClosingLights.Seconds, 3);
         }
+
+        // ---------- sesler (#917) ----------
+        [Test] public void Sounds_leave_in_the_order_of_the_lamps_and_end_in_a_short_silence()
+        {
+            var order = new[] { ClosingSound.Machines, ClosingSound.Tables, ClosingSound.Bar, ClosingSound.Music };
+            float Gone(ClosingSound s) { for (float t = 0; t < 5; t += .02f) if (ClosingLights.SoundAt(s, t) <= .001f) return t; return 99; }
+            float before = 0;
+            foreach (var s in order)
+            {
+                Assert.AreEqual(1, ClosingLights.SoundAt(s, 0)); float gone = Gone(s);
+                Assert.Greater(gone, before, s + " sırası"); before = gone;
+                for (float t = 0; t < 3; t += .1f) Assert.GreaterOrEqual(ClosingLights.SoundAt(s, t), ClosingLights.SoundAt(s, t + .1f), "ses geri gelmez");
+            }
+            Assert.That(before, Is.InRange(ClosingLights.Seconds - .5f, ClosingLights.Seconds - .1f), "müzikten sonra kısa suskunluk");
+            // sıradaki ses, önceki neredeyse bitmeden kısılmaya başlamaz
+            for (int i = 1; i < order.Length; i++) for (float t = 0; t < 3; t += .05f) if (ClosingLights.SoundAt(order[i], t) < .95f) Assert.Less(ClosingLights.SoundAt(order[i - 1], t), .5f, $"{order[i]} {t}");
+        }
+
+        [Test] public void A_click_cuts_every_sound_and_the_morning_gives_them_back()
+        {
+            var world = new GameObject("World").AddComponent<World>(); var closing = new ClosingLights();
+            try
+            {
+                foreach (ClosingSound s in System.Enum.GetValues(typeof(ClosingSound))) Assert.AreEqual(1, ClosingLights.Sound(s));
+                closing.Begin(world); closing.Step(1); Assert.AreEqual(0, ClosingLights.Sound(ClosingSound.Machines)); Assert.AreEqual(1, ClosingLights.Sound(ClosingSound.Music));
+                closing.Skip(); foreach (ClosingSound s in System.Enum.GetValues(typeof(ClosingSound))) Assert.AreEqual(0, ClosingLights.Sound(s));
+                closing.End(); foreach (ClosingSound s in System.Enum.GetValues(typeof(ClosingSound))) Assert.AreEqual(1, ClosingLights.Sound(s));
+            }
+            finally { closing.End(); Object.DestroyImmediate(world.gameObject); }
+        }
     }
 }

@@ -23,7 +23,7 @@ namespace Casino.Tests
             g.MoveIn(VenueDefs.Of(tier).Make(), 0);
             g.Set(Stat.Cash, cash, "test");
         }
-        void Buy(RoomKind k, float width) { Assert.IsNull(Shop.WhyNot(Def(k), width), $"{k} {width}"); Assert.IsTrue(Shop.Buy(Def(k), width)); }
+        void Buy(RoomKind k, float width) { if (k == RoomKind.SlotHall) { Assert.IsTrue(Shop.OpenOldSlotHall(width)); return; } Assert.IsNull(Shop.WhyNot(Def(k), width), $"{k} {width}"); Assert.IsTrue(Shop.Buy(Def(k), width)); }
         ItemData Put(string type, float x, float z) { var d = Catalog.Get(type).NewData(); (d.id, d.x, d.z) = (Hall.nextId++, x, z); Hall.items.Add(d); return d; }
         RoomZone Zone(RoomKind k) => Hall.rooms.Find(z => z.room == k.ToString());
         /// Tablo ölçüsüyle salonu dolduran odalar. Müdür odası tablonun dışındadır (#845, BossOfficeTests).
@@ -101,15 +101,15 @@ namespace Casino.Tests
 
         [Test] public void The_coffee_house_always_faces_the_street()
         {
-            Open(1); Buy(RoomKind.Bar, 3); Buy(RoomKind.Toilet, 2); Assert.AreEqual("Bar Toilet", Order);
+            Open(1); Buy(RoomKind.Bar, 3); Buy(RoomKind.Toilet, 2); Assert.AreEqual("Toilet Bar", Order, "önce arka, sonra sağ kenar");
             Assert.AreEqual(-4.5f, Rooms.Preview(RoomKind.Front, 2.8f).Value.xMin, .001f);
-            Buy(RoomKind.Front, 2.8f); Assert.AreEqual("Front Bar Toilet", Order); Sound("kahvehane");
-            Assert.AreEqual("", Shop.WhyNotSwap(RoomKind.Front, 1)); Assert.AreEqual("", Shop.WhyNotSwap(RoomKind.Bar, -1)); Assert.IsTrue(Shop.Swap(RoomKind.Bar, 1)); Assert.AreEqual("Front Toilet Bar", Order); Sound("yer değişti");
+            Buy(RoomKind.Front, 2.8f); Assert.AreEqual("Front Toilet Bar", Order);
+            Assert.AreEqual("", Shop.WhyNotSwap(RoomKind.Front, 1)); Assert.AreEqual("", Shop.WhyNotSwap(RoomKind.Toilet, -1)); Assert.IsTrue(Shop.Swap(RoomKind.Bar, -1)); Assert.AreEqual("Front Bar Toilet", Order);
         }
         [Test] public void Nothing_hangs_where_the_shop_window_opens()
         {
-            Open(1); Buy(RoomKind.Bar, 3); var clock = Put("clock", 0, 0); (clock.host, clock.u) = (-4, -6);
-            Assert.AreEqual(RoomOrder.OnTheWall, Shop.WhyNot(Def(RoomKind.Front), 2.8f)); Hall.items.Remove(clock); Assert.IsNull(Shop.WhyNot(Def(RoomKind.Front), 2.8f));
+            Open(1); Buy(RoomKind.Bar, 3); var clock = Put("clock", 0, 0); (clock.host, clock.u) = (-3, 3);
+            Assert.AreEqual(RoomEdges.Hung, Shop.WhyNot(Def(RoomKind.Front), 2.8f)); Hall.items.Remove(clock); Assert.IsNull(Shop.WhyNot(Def(RoomKind.Front), 2.8f));
         }
 
         // ---------- komşusuyla yer değiştirme ----------
@@ -132,7 +132,7 @@ namespace Casino.Tests
 
         [Test] public void The_last_wall_keeps_its_paint_the_right_way_round()
         {
-            Open(); foreach (var k in Kinds(2)) Assert.IsTrue(Shop.Buy(Def(k))); // tablodaki ölçü: son oda dış duvara dayanır
+            Open(); foreach (var k in Kinds(2)) Assert.IsTrue(k == RoomKind.SlotHall ? Shop.OpenOldSlotHall() : Shop.Buy(Def(k))); // tablodaki ölçü: son oda dış duvara dayanır
             Hall.paints.Add(new WallPaint { room = "SecretEntrance", wall = 1, i = 0, color = 5 });
             var was = Decor.Walls(Hall).Find(s => s.room == "SecretEntrance" && s.wall == 1 && s.i == 0).at;
             Assert.IsTrue(Shop.Swap(RoomKind.SecretEntrance, -1)); var p = Hall.paints.Single(); var spot = Decor.Walls(Hall).Find(s => s.room == p.room && s.wall == p.wall && s.i == p.i);
