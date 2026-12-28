@@ -48,7 +48,7 @@ namespace Casino.EditorTools
             int at = int.Parse(Arg("-at", "1")), nights = int.Parse(Arg("-nights", Tuning.Nights.ToString()));
             string bot = Arg("-bot", null), only = Arg("-only", null), to = Arg("-to", "");
             var level = (Level)Enum.Parse(typeof(Level), Arg("-level", nameof(Level.Harbor)));
-            BotPlayer.Off.Clear(); BotPlayer.Way = Arg("-way", null); BotPlayer.Tellers = int.Parse(Arg("-tellers", "0")); BotPlayer.Car = Arg("-car", null); BotPlayer.Club = Arg("-club", null); BotPlayer.Leases = Array.IndexOf(args, "-leases") >= 0 ? new() : null; BotPlayer.Packs = Array.IndexOf(args, "-packs") >= 0; BotPlayer.Helpers = Array.IndexOf(args, "-helpers") >= 0;
+            BotPlayer.Off.Clear(); BotPlayer.Way = Arg("-way", null); BotPlayer.Tellers = int.Parse(Arg("-tellers", "0")); BotPlayer.Car = Arg("-car", null); BotPlayer.Club = Arg("-club", null); BotPlayer.Leases = Array.IndexOf(args, "-leases") >= 0 ? new() : null; BotPlayer.Meals = Array.IndexOf(args, "-meals") >= 0 ? new() : null; BotPlayer.Packs = Array.IndexOf(args, "-packs") >= 0; BotPlayer.Helpers = Array.IndexOf(args, "-helpers") >= 0;
             BotPlayer.Off.UnionWith(Arg("-off", "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
             foreach (var s in BotPlayer.Styles)
             {
@@ -63,7 +63,7 @@ namespace Casino.EditorTools
                 var time = Stopwatch.StartNew();
                 var cards = new CardTally();
                 var list = Play(s, runs, first, only, null, at, nights, cards, level);
-                Write($"{s.key}{(only == null ? "" : "_" + only)}{(at == 1 ? "" : "_" + at)}{(level == Level.Harbor ? "" : "_" + level)}{to}.md", Table(s, list) + "\n" + cards.Table() + LeaseTable() + $"\nSüre: {time.Elapsed.TotalSeconds:0} sn\n");
+                Write($"{s.key}{(only == null ? "" : "_" + only)}{(at == 1 ? "" : "_" + at)}{(level == Level.Harbor ? "" : "_" + level)}{to}.md", Table(s, list) + "\n" + cards.Table() + LeaseTable() + MealTable() + $"\nSüre: {time.Elapsed.TotalSeconds:0} sn\n");
             }
         }
 
@@ -79,6 +79,18 @@ namespace Casino.EditorTools
             }
             all.Clear();
             return text.ToString();
+        }
+
+        /// Aynı gece mutfaklı ve mutfaksız ne kazandırdı (#1005)? Yalnız -meals ile dolar.
+        static string MealTable()
+        {
+            if (BotPlayer.Meals is not { Count: > 0 } all) return "";
+            string text = $"\n| Mutfak, aynı tohumlu {all.Count} gece | |\n| --- | --- |\n"
+                + $"| Gecenin kazancı, mutfaksız ve mutfaklı | ${N(all.Average(x => x.without))} ve ${N(all.Average(x => x.with))} |\n"
+                + $"| Yemekten gelen | ${N(all.Average(x => x.food))}, {all.Average(x => x.meals).ToString("0.0", us)} tabak |\n"
+                + $"| Oynanan el, mutfaksız ve mutfaklı | {N(all.Average(x => x.handsWithout))} ve {N(all.Average(x => x.hands))} |\n";
+            all.Clear();
+            return text;
         }
 
         /// Tohumlar first'ten başlar, hep aynıdır. step true dönerse yarıda kesilir ve null döner.

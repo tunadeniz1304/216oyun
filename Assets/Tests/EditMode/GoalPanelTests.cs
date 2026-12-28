@@ -167,9 +167,9 @@ namespace Casino.Tests
             var goals = new Goals();
             g = Make.Map(goals, new Rooms());
             g.MoveIn(VenueDefs.Of(3).Make(), 0);
-            Assert.AreEqual(10, Rooms.Limit);
-            Assert.AreEqual(10, Rooms.OnSale.Count(r => !r.outside));
-            CollectionAssert.AreEqual(new[] { RoomKind.Front, RoomKind.Restaurant }, Rooms.OnSale.Where(r => r.outside).Select(r => r.kind)); // lokanta hedefe girmez (#935)
+            Assert.AreEqual(11, Rooms.Limit); // sekiz yer, sayım odası (#1004), yükleme kapısı (#1007) ve mutfak (#1005)
+            Assert.AreEqual(11, Rooms.OnSale.Count(r => !r.outside));
+            CollectionAssert.AreEqual(new[] { RoomKind.Front, RoomKind.Restaurant }, Rooms.OnSale.Where(r => r.outside).Select(r => r.kind)); // lokanta (#935) ve mutfak (#1005) hedefe girmez
             Assert.AreEqual("Open all rooms and the hotel front", Goals.Of(Goals.EveryRoom).text);
             Assert.AreEqual("0 / 11", goals.Progress(Goals.EveryRoom));
             g.Venue.hall.works.Add(nameof(RoomKind.Front));

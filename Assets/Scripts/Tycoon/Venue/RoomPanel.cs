@@ -374,6 +374,7 @@ namespace Casino.Tycoon
             RoomKind.CountRoom => Ico.Till,
             RoomKind.LoadingDoor => Ico.Carton,
             RoomKind.Restaurant => Ico.Seating,
+            RoomKind.Kitchen => Ico.Seating,
             _ => Ico.Room,
         };
 
