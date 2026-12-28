@@ -89,7 +89,7 @@ namespace Casino
         /// Kapının ya da vitrinin üstünde, iki yüzü de okunan tabela. y: durduğu yer.
         static void RoomSign(MeshKit k, float y, RoomKind kind)
         {
-            Action<MeshKit> draw = kind switch { RoomKind.Bar => BarSign, RoomKind.Toilet => ToiletSign, RoomKind.Front => CoffeeSign, RoomKind.SlotHall => SlotSign, RoomKind.Vip => VipSign, RoomKind.Vault => VaultSign, RoomKind.Stage => StageSign, RoomKind.Office => OfficeSign, RoomKind.Security => SecuritySign, RoomKind.CountRoom => CountSign, RoomKind.Kitchen => KitchenSign, _ => null }; // gizli girişin tabelası olmaz
+            Action<MeshKit> draw = kind switch { RoomKind.Bar => BarSign, RoomKind.Toilet => ToiletSign, RoomKind.Front => CoffeeSign, RoomKind.SlotHall => SlotSign, RoomKind.Vip => VipSign, RoomKind.Vault => VaultSign, RoomKind.Stage => StageSign, RoomKind.Office => OfficeSign, RoomKind.Security => SecuritySign, RoomKind.CountRoom => CountSign, RoomKind.LoadingDoor => LoadingSign, RoomKind.Kitchen => KitchenSign, _ => null }; // gizli girişin tabelası olmaz
             if (draw == null) return;
             for (int e = -1; e <= 1; e += 2) k.Rod(V(e * .2f, y, 0), V(e * .2f, y + .12f, 0), .016f, Pal.Iron, 6);
             for (int e = 0; e < 2; e++)
@@ -233,6 +233,16 @@ namespace Casino
             k.Box(V(.1f, -.08f, -.055f), V(.03f, .12f, .02f), Pal.Steel, .004f);
             k.Box(V(.1f, -.14f, -.055f), V(.16f, .025f, .02f), Pal.Steel, .004f);
             Facing(k, .15f, .06f, -.075f); k.Cylinder(Vector3.zero, .014f, .006f, Pal.Red, 10, .001f); k.Pop();
+        }
+
+        /// Kasa ve içeri giren ok.
+        static void LoadingSign(MeshKit k)
+        {
+            Board(k, .62f, .4f, Pal.Yellow, Pal.Charcoal);
+            k.Box(V(.12f, -.02f, -.055f), V(.2f, .2f, .025f), Pal.WoodMid, .006f);
+            foreach (int e in new[] { -1, 1 }) k.Box(V(.12f, -.02f + e * .08f, -.06f), V(.21f, .035f, .025f), Pal.WoodDark, .004f);
+            k.Rod(V(-.24f, -.02f, -.055f), V(-.08f, -.02f, -.055f), .018f, Pal.Charcoal, 8);
+            foreach (int e in new[] { -1, 1 }) k.Rod(V(-.12f, -.02f + e * .06f, -.055f), V(-.05f, -.02f, -.055f), .018f, Pal.Charcoal, 8);
         }
 
         /// Bantlı deste ve yanında bozukluk.

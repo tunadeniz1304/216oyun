@@ -195,7 +195,7 @@ namespace Casino.Tycoon
             float large = Sizes(kind) is { Length: > 0 } s ? s[^1] : HallPlan.WidthOf(z);
             float size = Mathf.Clamp01(z.w * z.d / (large * HallPlan.Depth));
 
-            float worth = z.Is(RoomKind.Vault) || z.Is(RoomKind.SecretEntrance) || z.Is(RoomKind.Office) || z.Is(RoomKind.Security) || z.Is(RoomKind.CountRoom) || z.Is(RoomKind.Kitchen) ? FullRoom : 0, care = 0; // bunların mobilyası odayla gelir
+            float worth = z.Is(RoomKind.Vault) || z.Is(RoomKind.SecretEntrance) || z.Is(RoomKind.Office) || z.Is(RoomKind.Security) || z.Is(RoomKind.CountRoom) || z.Is(RoomKind.LoadingDoor) || z.Is(RoomKind.Kitchen) ? FullRoom : 0, care = 0; // bunların mobilyası odayla gelir
             int n = 0;
             foreach (var d in Hall.items)
             {
