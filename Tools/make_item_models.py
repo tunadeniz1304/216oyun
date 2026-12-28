@@ -35,6 +35,7 @@ CHOSEN = {
     "pianogold": {"A": ("velvet:#8c1420",), "size": .8},
     # small2.py: on küçük parçanın yeni çeşitleri
     "tulipsconce": {}, "marbletable": {}, "sunsetpainting": {}, "sunburstclock": {}, "retromic": {}, "traveltrunk": {}, "glassscreen": {},
+    "gumball": {}, "ceilingfan": {}, "crttv": {}, "sodafridge": {},
 }
 
 # ---------- renk: kitteki ad -> Palette adı ----------
