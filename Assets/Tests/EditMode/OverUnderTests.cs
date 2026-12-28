@@ -20,7 +20,7 @@ namespace Casino.Tests
             Assert.IsNotNull(def);
             Assert.AreEqual("Under and over 7", def.name);
             Assert.AreEqual("Under and over 7", HouseEdge.Of(OverUnder.Id).name);
-            Assert.AreEqual(450, ItemStats.Price(def.NewData()));
+            Assert.AreEqual(1500, ItemStats.Price(def.NewData()));
             Assert.AreEqual(1, ItemStats.Of(OverUnder.Id).venue);
             Assert.IsTrue(ItemStats.Breaks(OverUnder.Id));
             Assert.IsTrue(HouseEdge.NeedsDealer(OverUnder.Id));
