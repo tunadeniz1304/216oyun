@@ -336,7 +336,7 @@ namespace Casino.Tycoon
         readonly List<(Agent who, float at)> toasts = new();
         /// Kaldırışlar bu kadar saniyeye yayılır.
         const float ToastSpread = .7f;
-        /// İkramda içeridekiler bardak kaldırır. Boştaki garson yakınındakilere tepsiden verir, onlar alınca kaldırır.
+        /// İkramda içeridekiler bardak kaldırır. Garson yakınındakilere tepsiden verir, onlar alınca kaldırır.
         public void Round()
         {
             if (Hidden) return;

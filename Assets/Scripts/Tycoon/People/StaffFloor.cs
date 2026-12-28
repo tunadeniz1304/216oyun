@@ -35,7 +35,7 @@ namespace Casino.Tycoon
             public Agent target;
             public Action serve;
             public Vector2 at;
-            public bool going, giving;
+            public bool going, giving, toast; // toast: ikram sırasında yoldaydı, alan bardağı kaldırır (#919)
             public int retries;
             public int night;
             public Phase phase;
@@ -46,7 +46,7 @@ namespace Casino.Tycoon
         /// Bardak almaya bara giden garson ve varacağı yer.
         static readonly Dictionary<Agent, Vector2> refills = new();
         /// İkram dağıtan garson ve bardak bekleyenler (#919).
-        class Treat { public readonly List<Agent> guests = new(); public bool going, giving; }
+        class Treat { public readonly List<Agent> guests = new(); public bool going, giving; public float until; }
         static readonly Dictionary<Agent, Treat> treats = new();
         static readonly List<Vector2> path = new();
         static readonly HashSet<Worker> present = new();
@@ -451,6 +451,7 @@ namespace Casino.Tycoon
             }
             drinks.Remove(a);
             a.body.HandTo(d.target.body);
+            if (d.toast) d.target.body.Play(Gesture.Toast, PersonBody.ToastSeconds);
             a.Halt(Act.Idle, give * (1 - PersonBody.MeetAt));
             d.serve?.Invoke();
         }
@@ -461,16 +462,20 @@ namespace Casino.Tycoon
         // ---------- ikram (#919) ----------
         /// İkramda garsonun gideceği en uzak misafir, metre. Ötekiler kendi bardağını kaldırır.
         const float TreatReach = 7;
-        /// Boştaki garsonlar tepsilerindeki bardakları yakınlarındakilere dağıtır. Yalnız görüntüdür: garson boşta sayılır, sipariş gelince bırakır.
+        /// Garson bu sürede yetişemezse bekleyen kendi bardağını kaldırır, saniye.
+        const float TreatWait = 9;
+        /// Boştaki garsonlar tepsilerindeki bardakları yakınlarındakilere dağıtır, siparişte olanın yakına götürdüğü bardak da ikramdan sayılır.
+        /// Yalnız görüntüdür: ikram dağıtan boşta sayılır, sipariş gelince bırakır.
         /// Dönen: bardağı garsondan alacak olanlar.
         internal static HashSet<Agent> ServeRound(List<Agent> guests)
         {
             var served = new HashSet<Agent>(); var s = S;
             if (s == null || !C) return served;
+            foreach (var (a, d) in drinks) if (a && HasDrink(a) && guests.Contains(d.target) && (d.target.Pos2 - a.Pos).sqrMagnitude < TreatReach * TreatReach) { d.toast = true; served.Add(d.target); }
             foreach (var a in C.all)
             {
                 if (!Employed(s, a) || a.worker.Role != Role.Waiter || Busy(a) || a.seat != null || a.StateName is not ("Think" or "Walk")) continue;
-                var t = new Treat();
+                var t = new Treat { until = Game.I.Clock + TreatWait };
                 while (t.guests.Count < a.body.TrayGlasses)
                 {
                     Agent best = null; float near = TreatReach * TreatReach;
@@ -488,6 +493,7 @@ namespace Casino.Tycoon
         static bool Serve(Agent a)
         {
             if (!treats.TryGetValue(a, out var t)) return false;
+            if (!t.giving && (Game.I.Clock > t.until || a.body.TrayGlasses == 0)) { DropTreat(a); return false; }
             float give = GiveSeconds / Staff.Pace(a.worker);
             while (t.guests.Count > 0)
             {

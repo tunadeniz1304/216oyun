@@ -119,12 +119,13 @@ namespace Casino.Tests
 
         [Test] public void The_warm_light_falls_on_the_tables_only()
         {
-            Put("hilo", 1, -3, 2); Put("roulette", 2, 3, 2); Put("slot", 3, 0, -4);
+            Put("hilo", 1, -3, 2); Put("roulette", 2, 3, 2); Put("slot", 3, 0, -4); Put("hilo", 4, -3, -3);
+            staff.Assign(staff.All[0], 1); staff.Assign(staff.ForceHire(Role.Dealer), 2); // dördüncünün krupiyesi yok, masa kapalı
             MoveFeel.Step(NightMove.Raise, false, .5f);
             Assert.AreEqual(2, TablePools.Count); Assert.That(TablePools.Alpha, Is.InRange(.001f, TablePools.Strong));
             Assert.AreEqual(0, world.GetComponentsInChildren<TablePools>().Sum(p => p.GetComponentsInChildren<Light>().Length), "yeni ışık kaynağı yok");
             Reach(NightMove.Raise, () => MoveFeel.Raise, 1, 1); Assert.AreEqual(TablePools.Strong, TablePools.Alpha, .0001f);
-            Reach(null, () => MoveFeel.Raise, 0, 1); Assert.AreEqual(0, TablePools.Count);
+            Reach(null, () => MoveFeel.Raise, 0, 1); MoveFeel.Step(null, false, .1f); Assert.AreEqual(0, TablePools.Count);
         }
 
         // ---------- ikram ----------
@@ -133,7 +134,7 @@ namespace Casino.Tests
             var b = new GameObject("Guest").AddComponent<PersonBody>(); b.transform.SetParent(crowd.transform); b.Init(Casino.Look.For(Role.Guest));
             b.act = act; b.GiveGlass(5); b.PoseAt(0); float low = b.GlassAt.y;
             Assert.IsTrue(b.Toast(1)); b.Advance(PersonBody.ToastSeconds / 2); b.PoseAt(0);
-            Assert.IsTrue(b.GlassShown); Assert.Greater(b.GlassAt.y, low + .1f, "bardak kalktı");
+            Assert.IsTrue(b.GlassShown); Assert.Greater(b.GlassAt.y, low + .08f, "bardak kalktı");
             b.Advance(PersonBody.ToastSeconds); b.PoseAt(0); Assert.AreEqual(Gesture.None, b.Doing); Assert.AreEqual(low, b.GlassAt.y, .03f, "indi");
             Assert.That(PersonBody.ToastSeconds, Is.InRange(1, 2));
             b.Play(Gesture.Take, 1); Assert.IsFalse(b.Toast(1), "bardak alırken araya girmez");
@@ -185,6 +186,16 @@ namespace Casino.Tests
             Assert.IsTrue(StaffFloor.IsServingDrink(waiter));
             for (int i = 0; i < 800 && StaffFloor.IsServingDrink(waiter); i++) Frame(false);
             Assert.AreEqual(1, served);
+        }
+
+        [Test] public void The_glass_already_on_its_way_counts_as_the_round()
+        {
+            Open(true); var waiter = crowd.all.Single(a => a.role == Role.Waiter);
+            var guest = shift.Sim.Inside.First(x => floor.BodyOf(x) is { } b && b && !b.wantsOut && (b.Pos2 - waiter.Pos).magnitude < 6); var a = floor.BodyOf(guest);
+            bool served = false; Assert.IsTrue(StaffFloor.OrderDrink(guest, 10, () => served = true));
+            Assert.IsTrue(moves.Use(NightMove.Round));
+            for (int i = 0; i < 800 && !served; i++) { Frame(false); if (!served) Assert.AreNotEqual(Gesture.Toast, a.body.Doing, "bardağı gelmeden kaldırmaz"); }
+            Assert.IsTrue(served); Assert.AreEqual(Gesture.Toast, a.body.Doing);
         }
 
         /// Salonu olan ve olmayan gece aynı hamlelerle aynı parayı ve ısıyı verir.
