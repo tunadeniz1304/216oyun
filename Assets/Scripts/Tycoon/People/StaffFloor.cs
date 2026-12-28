@@ -177,7 +177,7 @@ namespace Casino.Tycoon
         static readonly Seat armchair = new() { spec = new SeatSpec { kind = SeatKind.Lounge, height = RoomFixtures.OfficeSeatHeight } };
         static Seat OfficeChair(Agent a)
         {
-            if (W.data.rooms.Find(z => z.Is(RoomKind.Office)) is not { } zone || Building.IsFlooded(RoomKind.Office)) return null;
+            if (W.data.rooms.Find(z => z.Is(RoomKind.Office)) is not { } zone || Building.IsFlooded(RoomKind.Office) || Rooms.Unfinished(zone)) return null;
             var at = RoomFixtures.OfficeChair(zone);
             armchair.spec.pos = new Vector3(at.x, 0, at.y);
             return a.seat == armchair || !armchair.user && Agent.Reachable(armchair) ? armchair : null;
@@ -254,7 +254,7 @@ namespace Casino.Tycoon
         }
 
         /// Kasa odasındaki kiralık kasaların yeri. Oda yoksa null.
-        static Rect? Vault() => W.data.rooms.Find(z => z.Is(RoomKind.Vault)) is { } z ? RoomFixtures.Boxes(z) : null;
+        static Rect? Vault() => W.data.rooms.Find(z => z.Is(RoomKind.Vault) && !Rooms.Unfinished(z)) is { } z ? RoomFixtures.Boxes(z) : null;
 
         static Vector3 Beside(Vector2 p, float x, float z) => new(p.x + x, 0, p.y + z);
 
@@ -283,7 +283,7 @@ namespace Casino.Tycoon
 
             var desks = new List<Obb>(); var seats = new List<Seat>();
             foreach (var item in W.items.Values) if (item && item.data.type is "cashier" or "safe") { desks.Add(item.Footprint); seats.AddRange(item.seats); }
-            foreach (var z in W.data.rooms) if (z.Is(RoomKind.Vault) && RoomFixtures.CountingTable(z) is { } t) desks.Add(Obb.Of(t.center, 0, Vector2.zero, t.size));
+            foreach (var z in W.data.rooms) if (z.Is(RoomKind.Vault) && !Rooms.Unfinished(z) && RoomFixtures.CountingTable(z) is { } t) desks.Add(Obb.Of(t.center, 0, Vector2.zero, t.size));
 
             Vector2? best = null; float near = float.MaxValue;
             foreach (var r in desks)

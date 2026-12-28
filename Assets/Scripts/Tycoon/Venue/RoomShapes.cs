@@ -35,6 +35,25 @@ namespace Casino
             RoomSign(k, h + .06f, kind);
         }
 
+        /// Yapımı süren odanın perdesi (#992): kapıyı örten boya bezi. Merkez kapının önünde zeminde, +z salon.
+        public static void WorkCurtain(MeshKit k, float gap) => k.Cloth(-gap / 2 - .06f, gap / 2 + .06f, 2.02f, t => .03f + .02f * Mathf.Abs(Mathf.Sin(t * 9)), .1f, .035f, .13f, Pal.Cream, Pal.BeigeDark);
+
+        /// Perdenin asıldığı küçük iskele: iki yanda direk, üstte kalaslar ve boya kutusu. Kapının önündeki boş yere sığar.
+        public static void WorkScaffold(MeshKit k, float gap)
+        {
+            float x = gap / 2 - .02f;
+            foreach (int e in new[] { -1, 1 })
+            {
+                foreach (float z in new[] { .1f, .44f }) { k.Rod(V(e * x, 0, z), V(e * x, 2.3f, z), .022f, Pal.Yellow, 8); k.Box(V(e * x, .012f, z), V(.1f, .024f, .1f), Pal.Iron, .004f); }
+                foreach (float y in new[] { .35f, 2.04f }) k.Rod(V(e * x, y, .1f), V(e * x, y, .44f), .016f, Pal.GoldDark, 6);
+                k.Rod(V(e * x, .35f, .1f), V(e * x, 2.04f, .44f), .013f, Pal.GoldDark, 6);
+            }
+            foreach (float z in new[] { .1f, .44f }) k.Rod(V(-x, 2.04f, z), V(x, 2.04f, z), .018f, Pal.GoldDark, 6);
+            for (int i = 0; i < 2; i++) k.Box(V(i * .03f, 2.075f, .19f + i * .17f), V(gap + .16f, .03f, .155f), i == 0 ? Pal.WoodMid : Pal.WoodDark, .006f);
+            k.Rod(V(.3f, 2.09f, .27f), V(.3f, 2.26f, .27f), .075f, Pal.Zinc, 14);
+            k.Rod(V(.3f, 2.262f, .27f), V(.3f, 2.268f, .27f), .062f, Pal.Cream, 14);
+        }
+
         /// Tuvalet girişi mahremiyet kapısı ve lavabo tarafı L-paravanı (#733): +z salon, -z tuvalet içi. Yürümeyi kapatmaz, lavaboyu salondan perdeler.
         static void ToiletPrivacy(MeshKit k, float gap, float wall, Pal frame)
         {

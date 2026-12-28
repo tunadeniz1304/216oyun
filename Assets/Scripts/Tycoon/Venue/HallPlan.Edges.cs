@@ -34,14 +34,14 @@ namespace Casino
             if (z.edge == AtFront) return z;
             var c = In(z.edge, new Vector2(z.x, z.z));
             bool side = z.edge is AtRight or AtLeft;
-            return new RoomZone { room = z.room, level = z.level, x = c.x, z = c.y, w = side ? z.d : z.w, d = side ? z.w : z.d, door = z.edge == AtRight ? z.door : -z.door };
+            return new RoomZone { room = z.room, level = z.level, opens = z.opens, x = c.x, z = c.y, w = side ? z.d : z.w, d = side ? z.w : z.d, door = z.edge == AtRight ? z.door : -z.door };
         }
         /// Ön kenarda düşünülen odayı bu kenara koyar.
         public static RoomZone Turned(RoomZone plain, int edge)
         {
             var c = Out(edge, new Vector2(plain.x, plain.z));
             bool side = edge is AtRight or AtLeft;
-            return new RoomZone { room = plain.room, level = plain.level, edge = edge, x = c.x, z = c.y, w = side ? plain.d : plain.w, d = side ? plain.w : plain.d, door = edge is AtBack or AtLeft ? -plain.door : plain.door };
+            return new RoomZone { room = plain.room, level = plain.level, opens = plain.opens, edge = edge, x = c.x, z = c.y, w = side ? plain.d : plain.w, d = side ? plain.w : plain.d, door = edge is AtBack or AtLeft ? -plain.door : plain.door };
         }
         /// Odanın salona bakan kenarının boyu. Fiyat ve kira buna göredir.
         public static float WidthOf(RoomZone z) => z.edge is AtRight or AtLeft ? z.d : z.w;

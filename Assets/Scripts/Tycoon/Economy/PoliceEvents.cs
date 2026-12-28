@@ -42,8 +42,8 @@ namespace Casino.Tycoon
         /// Necmi'nin defterden okuyacağı cümle: önceki gecelerde gerçekten verilmiş son karar. Yoksa null.
         public string Memory => G.Find<CareerBook>()?.LastDeed(G.Night) is { } d ? EventTexts.Remembered(d.key, d.night) : null;
 
-        public bool HasDoor => TestDoor || Rooms.Has(RoomKind.SecretEntrance);
-        public bool HasVault => TestVault || Rooms.Has(RoomKind.Vault);
+        public bool HasDoor => TestDoor || Rooms.Ready(RoomKind.SecretEntrance);
+        public bool HasVault => TestVault || Rooms.Ready(RoomKind.Vault);
 
         /// Baskın kartı ekranda ya da sırada bekliyor değilse baskın cevapsız kalmıştır.
         bool Asking => G.Find<Events>()?.Card?.what is RaidEvent;
@@ -346,7 +346,7 @@ namespace Casino.Tycoon
         public static string BonusLine(Game g, ItemData d) =>
             d?.type != "camera" ? null : Zones.SeesCash(g, d) ? CameraBonus : CameraNoCash;
         /// Kasa odası (ya da F1'deki deneme bayrağı) var mı?
-        public static bool HasVault(Game g) => g.Find<Police>()?.HasVault == true || Rooms.Has(RoomKind.Vault);
+        public static bool HasVault(Game g) => g.Find<Police>()?.HasVault == true || Rooms.Ready(RoomKind.Vault);
 
         /// Şu anki engelleme şansı. Kamera, paranın durduğu yeri görüyorsa sayılır.
         public static float Block(Game g) =>

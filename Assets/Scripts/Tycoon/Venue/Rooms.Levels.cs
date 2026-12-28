@@ -134,7 +134,7 @@ namespace Casino.Tycoon
             if (l?.rooms.Find(z => z.room == a.ToString()) is not { } x || l.rooms.Find(z => z.room == b.ToString()) is not { } y) return false;
             return Mathf.Abs(Mathf.Abs(x.x - y.x) - (x.w + y.w) / 2 - HallPlan.Wall) < .05f;
         }
-        static bool Works(RoomKind kind) => Has(kind) && !Building.IsFlooded(kind);
+        static bool Works(RoomKind kind) => Ready(kind) && !Building.IsFlooded(kind);
 
         /// Odanın komşuluk kuralı, kart için. good: şu an işe yarıyor, null: komşusu yanında değil. Kuralı olmayan odada text null.
         public static (string text, bool? good) Neighbour(RoomKind kind)
