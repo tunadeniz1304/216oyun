@@ -99,6 +99,7 @@ namespace Casino.Tycoon
                 if (here) item.Hand();
             }
             if (!a) return;
+            if (here && t.Result >= 0) item.Bets?.Expect(t.Result);
             if (here) item.Bets?.Played(item.seats.IndexOf(a.seat), gain, big);
             a.Stay(HouseEdge.Of(t.type).pace);
             if (item) G.Played(a, item);

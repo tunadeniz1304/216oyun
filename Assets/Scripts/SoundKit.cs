@@ -439,6 +439,12 @@ namespace Casino
                 new Synth(1.3f).Hiss(0, .42f, 520, 1500, .7f, 2.2f, .14f, .8f).Tone(.4f, .05f, 520, 400, .22f, 60).Hiss(.66f, .46f, 480, 1400, .6f, 2.2f, .16f, .8f).Tone(1.1f, .05f, 500, 390, .2f, 60).Done(.2f)),
             ("hotelbell", () => // resepsiyon zili: bir dokunuş
                 new Synth(1.4f).Tone(0, .02f, 3000, 2600, .4f, 200).Tone(0, 1.35f, 2217, 2217, .7f, 3.2f).Tone(0, .9f, 4435, 4435, .28f, 5).Tone(0, .5f, 6650, 6650, .12f, 9).Done(.24f)),
+            ("derbybell", () => // at yarışı makinesi (#932): kapı açılırken dört çabuk vuruş
+            {
+                var s = new Synth(.75f);
+                for (int i = 0; i < 4; i++) s.Tone(i * .075f, .42f, 1568, 1568, .5f, 9).Tone(i * .075f, .25f, 3136, 3136, .16f, 14);
+                return s.Done(.2f);
+            }),
             ("tear", () => // duvardan sökülen eski kâğıt: çatlar, boydan boya yırtılır
             {
                 var s = new Synth(.95f).Hiss(.02f, .7f, 1700, 4200, .5f, .8f, .02f, 1.2f);
