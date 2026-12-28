@@ -37,6 +37,8 @@ namespace Casino.Tycoon
         /// pull: bu tipin gelenler içindeki ağırlığı.
         public GuestType who;
         public float pull = 1;
+        /// Doğruysa bir grup denizci gelir (#915). Çarpanı yoktur: etkisi grubun kendisidir.
+        public bool crew;
     }
 
     public static class NewsTexts
@@ -176,7 +178,7 @@ namespace Casino.Tycoon
             new() { key = "fog", text = "Thick fog is rolling into the harbor.", guests = .9f },
             new() { key = "market", text = "It is market day on the quay.", who = GuestType.Local, pull = 1.5f },
             new() { key = "cold", text = "A cold wind is coming off the water.", drinks = 1.15f },
-            new() { key = "sailors", text = "Sailors are ashore tonight.", drinks = 1.08f, who = GuestType.Gambler, pull = 1.3f },
+            new() { key = "sailors", text = "Sailors are ashore tonight.", crew = true },
             new() { key = "cranes", text = "The crane crews stopped work early.", guests = 1.05f, who = GuestType.Gambler, pull = 1.3f },
             new() { key = "rent", text = "Rent is due along the docks.", guests = .9f },
             // soygun ipucu: hep doğrudur, soygunu kesinleştirmez
