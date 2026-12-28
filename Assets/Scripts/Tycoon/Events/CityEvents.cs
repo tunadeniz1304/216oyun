@@ -108,6 +108,8 @@ namespace Casino.Tycoon
         /// Otelin payı ve servisin parası her gece sonunda kasadan çıkar.
         public override void NightEnd(NightReport report)
         {
+            if (Data.book == G.Night && G.Venue.hall.items.Exists(d => d.type == RaceBookPack.Id) && G.Find<NightShift>()?.Sim is { } floor)
+                G.Add(Stat.Cash, floor.Guests.Count * RaceBookPack.MatchBet, RaceBookPack.Match);
             if (Data.hotel == Shuttle) G.Add(Stat.Cash, -ShuttleBill(G.Find<NightShift>()?.Sim), HotelVan);
             if (Data.hotel != Deal || G.Find<NightShift>()?.Sim is not { } sim) return;
             int left = 0;
@@ -133,8 +135,16 @@ namespace Casino.Tycoon
         bool Book => RaceBookPack.Open(G);
         public override bool Hidden(string key) => key switch { "screen" => Book, "book" => !Book, "watch" => !Book || !City.HasTv, _ => Book && City.HasTv };
         public override string Intro(int times) => Book ? BookIntro : base.Intro(times);
+        string MatchNote
+        {
+            get
+            {
+                if (G.Phase != Phase.Day || G.Find<NightShift>() is not { } shift) return "Every guest bets on the match";
+                return $"About {Lang.Money(shift.Compare(ref City.Data.book, 0, G.Night).after.Total * RaceBookPack.MatchBet)} in match bets";
+            }
+        }
         const string BookIntro = "Big match tonight. The whole town wants to put money on it.";
-        public override string Note(string key) => key == "book" ? "Bets are 3 times bigger at the race book tonight" : key == "watch" ? null : key != "screen" ? Forecast(ref City.Data.derby, 0, G.Night, CityTuning.DerbyDemand)
+        public override string Note(string key) => key == "book" ? MatchNote : key == "watch" ? null : key != "screen" ? Forecast(ref City.Data.derby, 0, G.Night, CityTuning.DerbyDemand)
             : Useless ? null : Forecast(ref City.Data.screen, 0, G.Night, 1 / CityTuning.DerbyDemand);
         /// Salon ekransız da doluysa ekran bir müşteri bile getirmez: parası boşa gitmesin (#688).
         public override string WhyNot(string key) => key == "screen" && Useless ? FullAnyway : null;

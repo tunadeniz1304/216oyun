@@ -60,8 +60,6 @@ namespace Casino.Tycoon
         public int id, seats, skill = NightNumbers.DealerSkill; public string type; public float edge; public bool open = true;
         /// VIP odadaki masa: yalnız zengin müşteri oturur.
         public bool vip;
-        /// Bu gece bahisler kaç katı? Derbi gecesinde maça bahis alan gişede 1'den büyük (RaceBookPack).
-        public float betTimes = 1;
         /// Yakındaki klima ve kanepenin burada oynayanın keyfine kattığı (Zones).
         public float near;
         /// Gürültülü makine ya da müziğin dibindeki masa (GuestMind.Loud).
@@ -393,7 +391,7 @@ namespace Casino.Tycoon
             double W(GameTable t) => t != avoid && t.HasSeat && Spreads(g, t) && (g.kind == GuestType.Whale ? Whales.Likes(t, g) : t.vip ? g.vip : !own) ? (g.Type.Likes(t.type) ? NightNumbers.LikedWeight * Math.Max(1, t.sight) : t.sight) * GuestMind.Pull(g, t) / (1 + Math.Max(0, t.Felt * 100 - g.Type.tolerance)) : 0; double all = 0; foreach (var t in Plan.tables) all += W(t); if (all <= 0) return null; double p = dice.NextDouble() * all; GameTable last = null;
             foreach (var t in Plan.tables) { double w = W(t); if (w <= 0) continue; last = t; if ((p -= w) < 0) break; } return last;
         }
-        static int Bet(Guest g, GameTable t) => Math.Max(2, (int)Math.Round(g.budget * HouseEdge.Of(t.type).stake * t.betTimes * (g.crew ? NightNumbers.CrewStake : 1)));
+        static int Bet(Guest g, GameTable t) => Math.Max(2, (int)Math.Round(g.budget * HouseEdge.Of(t.type).stake * (g.crew ? NightNumbers.CrewStake : 1)));
 
         /// Sıradaki el şimdi oynanabilir mi? Çekilişli oyunda yalnız saat o dakikaya gelince.
         bool Ready(GameTable t) => GamePacks.Of(t.type) is { DrawMinutes: > 0 } pack ? Draws(pack.DrawMinutes) : t.ReadyAt(Time);

@@ -6,7 +6,7 @@ using Random = System.Random;
 namespace Casino.Tycoon
 {
     /// Bahis salonunun gişesi (#1008): üç kişi duvardaki ekranlardan aynı yarışı izler, herkes kendi atına oynar. Yalnız "Race book" odasına konur.
-    /// Derbi gecesinde kart "maça bahis al" derse o gece masası dolar, bahisler katlanır (DerbyEvent).
+    /// Derbi gecesinde kart "maça bahis al" derse o gece bütün salon maça oynar (DerbyEvent, Match).
     public class RaceBookPack : GamePack
     {
         public const string Id = "racebook";
@@ -73,8 +73,11 @@ namespace Casino.Tycoon
         }
 
         // ---------- derbi gecesi ----------
-        /// Maça bahis alınan gece bahisler kaç katı, gişe kaç kat çekici. Öneri.
-        public const int DerbyBets = 3;
+        /// Maça bahis alınan gece gişe kaç kat çekici ve gelen her müşterinin maç bahsinden kasaya kalan. Öneri.
+        /// Üç koltuktaki yarış şansa çok bağlıdır; derbinin kazancı bütün salonun oynadığı maçtan gelir, her zaman artıdır.
+        public const int MatchBet = 15;
+        /// Rapordaki satırı.
+        public const string Match = "Match bets";
         public const float DerbyPull = 6;
         public static bool Usable(Game g, ItemData d) => d.type == Id && !d.broken && g.OutOfUse(d) == null;
         /// Çalışan bir gişe var mı?

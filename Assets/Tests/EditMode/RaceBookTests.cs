@@ -73,11 +73,11 @@ namespace Casino.Tests
         /// Ekranlar varsayılan kameraya baksın: sağ duvara da dayanabilmeli.
         [Test] public void The_wall_of_screens_can_face_the_camera()
         {
-            world.Remove(Open().data.id);
+            Open(false);
+            Assert.IsTrue(Shop.Buy(RoomDefs.Of(RoomKind.RaceBook)));
+            world.Apply(g.Venue.hall, false);
             var d = Catalog.Get(Key).NewData();
-            var room = Rooms.Area(RoomKind.RaceBook).Value; string say = room.ToString();
-            for (float z = room.yMin; z <= room.yMax; z += .25f) { (d.x, d.z) = (room.xMax - .95f, z); world.ClampToRoom(d); bool ok = world.CanPlace(d, out var no); say += $" | {d.x:0.00} {d.z:0.00} {d.rot}: {ok} {no}"; }
-            Assert.IsTrue(RaceBookPack.FindWall(world, d), say);
+            Assert.IsTrue(RaceBookPack.FindWall(world, d));
             Assert.AreEqual(90, d.rot);
         }
 
@@ -167,37 +167,33 @@ namespace Casino.Tests
             card.Choose("book");
             Assert.IsTrue(City.TakesBets);
             Assert.AreEqual(quiet / CityTuning.DerbyDemand, g.Value(Mod.Demand), .01f, "gece sakin geçmez");
-            var table = g.Find<NightShift>().Plan().tables.Single(t => t.type == Key);
-            Assert.AreEqual(RaceBookPack.DerbyBets, table.betTimes);
+            StringAssert.StartsWith("About $", card.Note("book"));
+            Assert.AreEqual(RaceBookPack.DerbyPull, Sight(true) / Sight(false), .01f);
             var tv = Catalog.Get("tv").NewData(); tv.id = 901;
             g.Venue.hall.items.Add(tv);
             Assert.IsTrue(card.CanHappen() || card.Unspoken, "televizyon varken de sorulur");
             Assert.IsFalse(card.Hidden("watch")); Assert.IsTrue(card.Hidden("accept"));
             desk.broken = true;
             Assert.IsFalse(City.TakesBets);
-            Assert.AreEqual(1, g.Find<NightShift>().Plan().tables.Single(t => t.type == Key).betTimes);
+        }
+        float Sight(bool book)
+        {
+            City.Data.book = book ? g.Night : 0;
+            float sight = g.Find<NightShift>().Plan().tables.Single(t => t.type == Key).sight;
+            City.Data.book = g.Night;
+            return sight;
         }
 
-        [Test] public void Derby_night_earns_much_more_than_an_ordinary_one()
+        [Test] public void Every_guest_bets_on_the_match_on_derby_night([Values(false, true)] bool taken)
         {
-            float Night(bool derby)
-            {
-                long sum = 0; const int nights = 200;
-                for (int seed = 0; seed < nights; seed++)
-                {
-                    var plan = new NightPlan { seed = seed, tier = 3 };
-                    plan.tables.Add(new GameTable { type = Key, seats = 3, edge = RaceBookPack.Edge, betTimes = derby ? RaceBookPack.DerbyBets : 1, sight = derby ? RaceBookPack.DerbyPull : 1 });
-                    foreach (var other in new[] { "slot", "slot", "slot", "slot", "slot", "slot" }) plan.tables.Add(new GameTable { type = other, seats = 1, edge = .1f });
-                    var sim = new NightSim(plan);
-                    sim.Bring(GuestType.Tourist, 12, gap: 3);
-                    sim.Run(Tuning.NightLength);
-                    sum += plan.tables[0].take;
-                }
-                return sum / (float)nights;
-            }
-            float usual = Night(false), derby = Night(true);
-            TestContext.Out.WriteLine($"gece: sıradan {usual:0}, derbi {derby:0}");
-            Assert.Greater(derby, usual * 1.5f);
+            Open();
+            City.Data.derby = g.Night;
+            if (taken) City.Data.book = g.Night;
+            Make.PlayNight(g);
+            int guests = g.Find<NightShift>().Sim.Guests.Count;
+            Assert.Greater(guests, 0);
+            var lines = g.Report.lines.Where(l => l.why == RaceBookPack.Match).ToList();
+            Assert.AreEqual(taken ? guests * RaceBookPack.MatchBet : 0, lines.Sum(l => l.amount));
         }
 
         // ---------- gece ve kayıt ----------
