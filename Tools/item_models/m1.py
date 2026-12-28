@@ -93,6 +93,13 @@ def craps():
     for x in(-1.0,1.0): 
         for y in(-.42,.42): leg(x,y,h-.15,'wood:walnut',.07)
         C(x,-.62,.18,.016,.0,'brass') if 0 else None
+    if TABLE:  # oyunda zar ve fişler ayrı; çuhanın çizgileri ile yazıları burada geometri
+        for d in(.17,.27): p=off(o,-d); TU([(a,b,h+.004) for a,b in p[11:]+p[:11] if b<.3],.004,'plastic:white')
+        X('PASS LINE',0,-.48,h+.003,.075,'plastic:white','t','serif',.001)
+        TU([(-.95,-.12,h+.004),(.95,-.12,h+.004)],.004,'plastic:white'); X('FIELD',0,-.26,h+.003,.13,'gold','t','serif',.001)
+        for k,n in enumerate(('4','5','SIX','8','NINE','10')):
+            x=(k-2.5)*.3; TU([(x-.13,.0,h+.004),(x+.13,.0,h+.004),(x+.13,.2,h+.004),(x-.13,.2,h+.004)],.004,'plastic:white',True); X(n,x,.1,h+.003,.09,'gold','t','serif',.001)
+        return
     dice(.95,-.18,h+.003,5,'gloss:red',.05,25,'plastic:white'); dice(1.07,-.05,h+.003,2,'gloss:red',.05,60,'plastic:white')
     for x,y,k,c in((-.9,-.44,8,'r'),(-.45,-.45,12,'g'),(.1,-.43,6,'b'),(-.3,.14,9,'k'),(-.65,.43,7,'y'),(.2,.42,10,'r')): chips(x,y,h+.003,k,c,.026)
     for s in(-1,1): 

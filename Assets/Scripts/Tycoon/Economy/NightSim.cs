@@ -66,11 +66,31 @@ namespace Casino.Tycoon
         public int Occupancy => capacity > 0 ? (int)Math.Round(100.0 * taken / capacity) : 0;
 
         /// Bir el oynanır, kasanın kazancı döner. Beceriksiz krupiye kasanın payından yedirir.
-        public int Hand(int bet, Random dice)
+        public int Hand(int bet, Random dice) => Hand(bet, dice, null);
+
+        // Ortak atış (#971): aynı andaki bütün bahisler tek sonucu paylaşır.
+        float rolledAt = -1, nextRoll;
+        int sharedGain;
+        internal bool ReadyAt(float time) => time == rolledAt || time >= nextRoll;
+
+        internal int Hand(int bet, Random dice, float? rollTime)
         {
             var game = HouseEdge.Of(type);
             float keep = HouseEdge.NeedsDealer(type) ? edge * (1 - (5 - skill) * NightNumbers.LossPerSkill) : edge, pull = (float)Math.Clamp(behind / (bet * game.leash), -NightNumbers.LeashMost, NightNumbers.LeashMost);
-            int gain = HouseEdge.Deal(game, bet, keep + pull, dice, edge, raisedSetting); last = bet * keep - gain; behind += last; hands++; bets += bet; take += gain; return gain;
+            int gain;
+            if (rollTime == rolledAt) gain = sharedGain * bet;
+            else
+            {
+                gain = HouseEdge.Deal(game, bet, keep + pull, dice, edge, raisedSetting);
+                if (rollTime is float now)
+                {
+                    // Ortak atışta ödeme katı aynı, bahisler farklı.
+                    rolledAt = now;
+                    nextRoll = now + game.pace / Speed;
+                    sharedGain = gain / bet;
+                }
+            }
+            last = bet * keep - gain; behind += last; hands++; bets += bet; take += gain; return gain;
         }
         /// Son el oynanmamış sayılır: kasa ödeyemedi.
         public void Cancel(int bet, int gain) { behind -= last; last = 0; hands--; bets -= bet; take -= gain; }
@@ -244,7 +264,7 @@ namespace Casino.Tycoon
             if (Plan.bar && (g.thirst -= Step) <= 0) { g.thirst = 25 + (float)dice.NextDouble() * 20; int pay = DrinkPay(dice); if (OrderDrink?.Invoke(g, pay) != true) ServeDrink(g, pay); }
             if (g.table is { open: false }) Stand(g);
             if (g.table == null) { if (Choose(g) is { } t) { g.table = t; t.players.Add(g); g.waited = 0; g.next = NightNumbers.WalkTime; g.bet = Bet(g, t); Seated?.Invoke(g); } else if ((g.waited += Step) > NightNumbers.Patience && !g.crew) Go(g, g.hands > 0 || Plan.show ? Leave.Done : Leave.NoSeat); return; }
-            if ((g.next -= Step) <= 0) { Hand(g); if (g.why != Leave.None) return; }
+            if ((g.next -= Step) <= 0 && g.table.ReadyAt(Time)) { Hand(g); if (g.why != Leave.None) return; }
             if ((g.stay -= Step / (g.table.stay * GuestMind.Stay(g, Plan))) <= 0) Go(g, Leave.Done);
         }
 
@@ -262,7 +282,10 @@ namespace Casino.Tycoon
 
         void Hand(Guest g)
         {
-            var t = g.table; var game = HouseEdge.Of(t.type); g.next = game.pace * (.8f + (float)dice.NextDouble() * .4f) / t.Speed; int bet = Math.Min(BetMultiplier == 1 ? g.bet : Math.Max(1, (int)Math.Round(g.bet * BetMultiplier)), g.wallet), gain = t.Hand(bet, dice);
+            var t = g.table; var game = HouseEdge.Of(t.type);
+            bool shared = GamePacks.Of(t.type)?.SharedRoll == true;
+            g.next = shared ? 0 : game.pace * (.8f + (float)dice.NextDouble() * .4f) / t.Speed;
+            int bet = Math.Min(BetMultiplier == 1 ? g.bet : Math.Max(1, (int)Math.Round(g.bet * BetMultiplier)), g.wallet), gain = t.Hand(bet, dice, shared ? Time : null);
             if (gain < 0 && Till != null && -gain > Till()) { t.Cancel(bet, gain); if (Owe?.Invoke(g, -gain) == true) { g.hands++; return; } Unpaid++; g.mood = NightNumbers.MoodNotPaid; NotPaid?.Invoke(g, -gain); Go(g, Leave.NotPaid); return; }
             TrustSum += g.Type.tolerance - t.Felt * 100;
             g.wallet -= gain; g.hands++; Take += gain; if (HouseEdge.Big(t.type, bet, gain)) BigWins++; g.edgeMood = NightNumbers.EdgeMood(g.Type, t.Felt);
