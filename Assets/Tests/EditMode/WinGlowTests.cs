@@ -95,6 +95,8 @@ namespace Casino.Tests
         }
 
         // ---------- slotta koşan ampuller (#1001) ----------
+        /// Makinelerin canlı ekranı yalnız House Edge'dedir.
+        PlacedItem Bank(float z) { if (!GameMode.HouseEdge) { GameMode.OldMenu = false; Make.Map(); } return Put("slot", 0, z); }
         static void Win(MachineScreen s, float pays)
         {
             var r = MachineGames.Reels(pays, new System.Random(3)); s.Play(r);
@@ -104,7 +106,7 @@ namespace Casino.Tests
 
         [Test] public void A_small_win_runs_only_on_its_own_machine()
         {
-            var bank = Put("slot", 0, 0); var s = bank.Screens[1]; Win(s, 3); Pass(bank, .1f);
+            var bank = Bank(0); var s = bank.Screens[1]; Win(s, 3); Pass(bank, .1f);
             CollectionAssert.AreEqual(new[] { s }, bank.Screens.Where(x => x.Running));
             var steps = new System.Collections.Generic.HashSet<int>(); int changes = 0, last = s.RunStep;
             for (float t = 0; t < 1; t += .05f) { Pass(bank, .05f); steps.Add(s.RunStep); if (s.RunStep != last) { changes++; Assert.AreEqual((last + 1) % 3, s.RunStep, "ışık sırayla ilerler"); last = s.RunStep; } }
@@ -114,7 +116,7 @@ namespace Casino.Tests
 
         [Test] public void A_big_win_runs_along_the_row_and_other_rows_stay_dark()
         {
-            var bank = Put("slot", 0, 0); var other = Put("slot", 0, 4); Win(bank.Screens[0], 9);
+            var bank = Bank(0); var other = Bank(4); Win(bank.Screens[0], 9);
             Pass(bank, .05f); Assert.IsTrue(bank.Screens[0].Running); Assert.IsFalse(bank.Screens[^1].Running, "sıradan sıraya geçer");
             Pass(bank, 1); Assert.IsTrue(bank.Screens.All(x => x.Running)); Assert.IsFalse(other.Screens.Any(x => x.Running));
             Pass(bank, MachineScreen.BigRun + 1); Assert.IsFalse(bank.Screens.Any(x => x.Running));
@@ -122,14 +124,14 @@ namespace Casino.Tests
 
         [Test] public void A_loss_and_a_dark_machine_stay_dark()
         {
-            var bank = Put("slot", 0, 0); Win(bank.Screens[0], 0); Pass(bank, .5f); Assert.IsFalse(bank.Screens.Any(x => x.Running));
+            var bank = Bank(0); Win(bank.Screens[0], 0); Pass(bank, .5f); Assert.IsFalse(bank.Screens.Any(x => x.Running));
             Win(bank.Screens[1], 9); Pass(bank, .3f); bank.Screens[1].On = false; Assert.IsFalse(bank.Screens[1].Running, "bozulan makine söner");
         }
 
         [Test] public void Calm_settings_keep_the_bulbs_still([Values(true, false)] bool flashes)
         {
             if (flashes) Settings.FewerFlashes = true; else Effects.Fewer = true;
-            var bank = Put("slot", 0, 0); var s = bank.Screens[0]; Win(s, 9);
+            var bank = Bank(0); var s = bank.Screens[0]; Win(s, 9);
             for (float t = 0; t < 1; t += .05f) { Pass(bank, .05f); Assert.IsTrue(s.Running); Assert.AreEqual(-1, s.RunStep, "koşmaz, sabit yanar"); Assert.AreEqual(1, bank.Screens.Count(x => x.Running), "yalnız kazananın makinesi"); }
         }
 
@@ -140,7 +142,7 @@ namespace Casino.Tests
                 {
                     var b = Shapes.SlotBulbs(low, step).mesh.bounds; Assert.Less(b.max.x, .3f); Assert.Greater(b.min.x, -.3f); Assert.Less(b.max.y, low ? 1.46f : 1.54f);
                 }
-            var bank = Put("slot", 0, 0); WinGlow.Show(bank.seats.First(s => s.spec.kind == SeatKind.Slot), WinTier.Record);
+            var bank = Bank(0); WinGlow.Show(bank.seats.First(s => s.spec.kind == SeatKind.Slot), WinTier.Record);
             Assert.LessOrEqual(WinGlow.Now.GetComponentsInChildren<MeshRenderer>().Single().transform.localScale.x, .4f);
         }
 

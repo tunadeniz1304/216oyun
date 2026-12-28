@@ -15,6 +15,9 @@ namespace Casino.EditorTools
 
         static Game G => Game.I;
 
+        /// Kamera yere bakar: yüksekteki nokta ekranın ortasına gelsin diye hedef, bakış çizgisinin yere değdiği yerdir.
+        static void Look(Vector3 at, float size) { var way = IsoCamera.I.transform.forward; IsoCamera.I.target = at - way * (at.y / way.y); IsoCamera.I.size = size; }
+
         static IEnumerator Walk()
         {
             var (flashes, effects) = (Settings.FewerFlashes, Effects.Fewer); Settings.FewerFlashes = Effects.Fewer = false;
@@ -28,11 +31,11 @@ namespace Casino.EditorTools
             }
             G.Find<Staff>().FillTables();
             var bank = World.I.items.Values.First(i => i.data.type == "slot"); var wheel = World.I.items.Values.First(i => i.data.type == "fortune");
-            Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed()); Root.style.display = UnityEngine.UIElements.DisplayStyle.None;
+            Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed()); Root.style.display = UnityEngine.UIElements.DisplayStyle.None; yield return 140; // açılış kamerası bitsin
             foreach (var (name, pays, calm) in new[] { ("small", 3f, false), ("big", 9f, false), ("calm", 9f, true) })
             {
-                Settings.FewerFlashes = calm; IsoCamera.I.target = bank.transform.position + Vector3.up * .9f; IsoCamera.I.size = 1.7f; yield return 30;
-                while (bank.Screens.Any(s => s.Round != null || s.Running)) yield return 1;
+                Settings.FewerFlashes = calm; Look(bank.transform.position + Vector3.up * 1.2f, 1); yield return 25;
+                var middle = bank.Screens[bank.Screens.Count / 2]; while (middle.Round != null || bank.Screens.Any(s => s.Running)) yield return 1;
                 Machines.SlotWin(pays);
                 float until = Time.realtimeSinceStartup + 6; int most = 0, shot = 0; var steps = new System.Collections.Generic.HashSet<int>();
                 while (Time.realtimeSinceStartup < until && (most == 0 || bank.Screens.Any(s => s.Running)))
@@ -46,7 +49,7 @@ namespace Casino.EditorTools
             }
             foreach (bool calm in new[] { false, true })
             {
-                Settings.FewerFlashes = calm; IsoCamera.I.target = wheel.transform.position + Vector3.up * 1.1f; IsoCamera.I.size = 1.8f; yield return 30;
+                Settings.FewerFlashes = calm; Look(wheel.transform.position + new Vector3(0, 1.6f, .4f), 1.2f); Check(G.Phase == Phase.Night, "gece erken bitti"); yield return 25;
                 wheel.Bets.Preview(); var w = wheel.Bets.Wheel; float until = Time.realtimeSinceStartup + 8; bool early = false;
                 while (Time.realtimeSinceStartup < until && !w.Landed) { early |= w.Lit; yield return 1; }
                 yield return 3; Check(w.Lit && !early, "kazanan dilim durunca yanmadı"); PlayGallery.Shot("run_wheel_" + (calm ? "calm" : "on")); yield return 60;
