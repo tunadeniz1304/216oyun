@@ -53,7 +53,7 @@ namespace Casino.Tycoon
         public override string EnglishName => "Round booth";
         public override string Does => "Seats six guests together in comfort.";
         public override ItemDef MakeCard() => new() { cat = PackWords.Seating, a = new Swatch(PackWords.Cloth, Palette.Fabrics), build = Shapes.RoundBooth };
-        public override ItemStat MakeStats() => new() { price = 900, comfort = 5, most = 3 };
+        public override ItemStat MakeStats() => new() { price = 900, comfort = 9, most = 3 };
     }
 
     public class GlassBlockBarPack : ClubRoomPack
