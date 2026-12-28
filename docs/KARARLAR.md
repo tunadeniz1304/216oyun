@@ -34,7 +34,7 @@
 | 20 | Borç | Banka kredisi ve tefeci |
 | 21 | Kaybetme | Atlatılamayan baskın ya da 3 ödenmeyen taksit. Baskın şansa bağlı, ısı yalnız şansı artırır |
 | 23 | Arıza | Tam dayanıklılık sistemi |
-| 25 | Personel | 10 rolün hepsi. 3 adaydan seçilir: yetenek, maaş, sadakat. Sadakati düşük olan kasadan çalabilir |
+| 25 | Personel | 10 rolün hepsi. 3 adaydan seçilir: yetenek, maaş, sadakat. Ara sıra üç kişilik hazır ekip de gelir, biri giderse hepsi gider (#941). Sadakati düşük olan kasadan çalabilir |
 | 28 | Olaya personel gönderme | Tıkla, en yakındaki gider |
 | 29 | Müşteri tipleri | 7'si de. "Night shift" 2. ve 3. mekânda kapanışa doğru 3-4 kişi gelir: az parayla oynar, bir içki içer, kapanışa kadar kalır, konuşma kartı yoktur (#916). Sivil polis kavga ya da sarhoş görürse ısıyı artırır |
 | 32 | Olaylar | 44 olay: dökümandan 40, ek olarak 4 rakip olayı (sonuncusu #424) |
@@ -605,3 +605,12 @@ Fikir Tuna'nındır, sayılar öneridir.
 - Gelen krupiye boş masa varsa oturur. Rakip 4 itibar ve 3 cazibe kaybeder, yerine yeteneği 3 olan birini alır. İki teklif de rakibi düşman eder.
 - Sadakati düşük olduğu için rakip onu 8.3 ile geri isteyebilir.
 - `Saves.cs` değişmedi: yeni alanlar rakibin kendi kaydındadır (`dealer`, `face`, `skill`, `lost`). Eski kayıtta ilk soran doldurur.
+
+## Hazır ekip (#941)
+Kural işte yazılıydı, sayılar öneridir.
+- Bir krupiye, bir garson ve bir barmen birlikte gelir. Hire sayfasının en üstünde yalnız o gün durur. En erken 5. gece, iki teklif arasında en az 7 gece, o sabahlarda %35 ihtimal.
+- Bar yoksa gelmez. Üçünden birine yer yoksa düğme kapalıdır ve nedenini yazar.
+- Yetenekleri 2 ile 4, sadakatleri 4 ya da 5. Başlangıç bedeli tek tek almanın 1,5 katı, maaşları %20 fazla. Ayrıca uyum primi yoktur.
+- Biri giderse üçü de aynı gün gider: kovulma, polise verme, rakibe geçiş ve maaşsız istifa aynı yoldan geçer (`Staff.Leave`). Kovma düğmesi ve kart seçenekleri bunu önceden yazar. Giden krupiye rakibe geçer (#840).
+- Taşınırken üçü birlikte seçilir: hepsi gelir ya da hepsi eski mekânda kalır.
+- F1: "Crew arrives today".

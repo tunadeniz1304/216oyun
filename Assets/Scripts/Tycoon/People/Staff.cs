@@ -36,6 +36,8 @@ namespace Casino.Tycoon
         public int raise;
         /// Hikâyesi olan çalışan: Hasan. Sıradan çalışanda ve eski kayıtta boş.
         public string who;
+        /// Hazır ekiple geldiyse ekibin numarası (#941). Tek gelende ve eski kayıtta 0.
+        public int crew;
         /// Sanatçının piyano çalanı; değilse şarkı söyler.
         public bool pianist;
 
@@ -75,6 +77,9 @@ namespace Casino.Tycoon
             public List<Candidates> pools = new();
             /// Hasan Amca'nın ayrılırkenki hâli (#593). who boşsa hiç ayrılmadı; eski kayıtta da boştur.
             public Worker hasan = new();
+            /// Bugünkü hazır ekip teklifi ve son teklifin gecesi (#941).
+            public List<Worker> crew = new();
+            public int crewNight;
         }
 
         [Serializable] public class Candidates { public string role; public List<Worker> list = new(); public bool filled; }
@@ -130,7 +135,7 @@ namespace Casino.Tycoon
         public void Bring(IEnumerable<Worker> who)
         {
             coming.Clear();
-            if (who != null) coming.AddRange(who);
+            if (who != null) foreach (var w in who) foreach (var x in Together(w)) if (!coming.Contains(x)) coming.Add(x); // ekip bölünmez (#941)
         }
 
         /// Seçilmeyen, eski mekânda masasının başında kalır. Gelenin masası yoktur: numarası eski salonun masasıydı.
@@ -146,6 +151,7 @@ namespace Casino.Tycoon
         public override void MovedIn()
         {
             Data.pools.Clear(); // adaylar yeniden çekilir
+            Data.crew = new(); // teklifin maaşı eski mekâna göreydi
             foreach (var w in Data.workers) w.wage = WageFor(w, w.skill, Tier);
             GiveApprentice();
             Changed?.Invoke();
@@ -154,6 +160,7 @@ namespace Casino.Tycoon
         public override void DayStart()
         {
             foreach (var r in StaffTuning.Roles) if (r != Role.Cashier || Desks().Count > 0) Morning(r); // bankosuz salonda kasiyer aranmaz
+            CrewMorning();
             Changed?.Invoke();
         }
 
@@ -229,7 +236,7 @@ namespace Casino.Tycoon
             return w;
         }
 
-        bool Taken(string name) => Data.workers.Exists(w => w.name == name) || G.Core.past.Exists(v => v.people.Exists(w => w.name == name)) || G.Find<OldVenues>()?.Data.bought.Exists(v => v.people.Exists(w => w.name == name)) == true || Data.pools.Exists(p => p.list.Exists(w => w.name == name));
+        bool Taken(string name) => Data.workers.Exists(w => w.name == name) || Data.crew?.Exists(w => w.name == name) == true || G.Core.past.Exists(v => v.people.Exists(w => w.name == name)) || G.Find<OldVenues>()?.Data.bought.Exists(v => v.people.Exists(w => w.name == name)) == true || Data.pools.Exists(p => p.list.Exists(w => w.name == name));
 
         string FreeName(System.Random dice)
         {
@@ -430,9 +437,10 @@ namespace Casino.Tycoon
 
         internal void Remove(Worker w, bool fired = false)
         {
-            if (!Data.workers.Remove(w)) return;
-            Remember(w);
+            if (!Leave(w)) return;
             if (fired) RecordFiring(w);
+            if (followed.Count > 0) Hud.I?.Toast($"{Names(followed)} left with {w.name}");
+            if (w.Role != Role.Dealer && followed.Find(x => x.Role == Role.Dealer) is { } dealer) w = dealer; // aşağıdaki kilit giden krupiyeye bakar
             // Son krupiye aynı gün kovulup havuz boşaldıysa aynı kişi geri konur: yeni aday üretmeden kilitlenme önlenir.
             if (!w.apprentice && w.hired == G.Night && w.Role == Role.Dealer && Count(Role.Dealer) == 0)
             {
@@ -440,6 +448,7 @@ namespace Casino.Tycoon
                 if (pool.list.Count == 0)
                 {
                     w.table = 0;
+                    if (w.crew != 0) (w.crew, w.raise, w.wage) = (0, 0, StaffTuning.Wage(w.Role, w.skill, Tier)); // artık tek başına bir aday
                     pool.list.Add(w);
                 }
             }
@@ -647,8 +656,7 @@ namespace Casino.Tycoon
             }
             if (least != null && least.loyalty == 1 && G.Dice("quit").NextDouble() < StaffTuning.QuitChance)
             {
-                Data.workers.Remove(least);
-                Remember(least);
+                Leave(least);
                 G.Find<Rivals>()?.TakeIn(least);
             }
             else least = null;

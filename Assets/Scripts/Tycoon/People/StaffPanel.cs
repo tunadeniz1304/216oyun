@@ -31,8 +31,9 @@ namespace Casino.Tycoon
 
         Staff S => G.Find<Staff>();
 
+        bool confirmCrew; // hazır ekip (#941)
         bool confirmStar; // ünlü şarkıcı 30.000 dolar: önce sorar (#650)
-        void ResetPrompts() { confirmFire = pickFor = trainFor = confirmHire = 0; confirmRefresh = confirmBulkHire = confirmStar = trainAll = false; trainRole = null; }
+        void ResetPrompts() { confirmFire = pickFor = trainFor = confirmHire = 0; confirmRefresh = confirmBulkHire = confirmStar = confirmCrew = trainAll = false; trainRole = null; }
 
         // Değişikliklere tek sefer bağlanır; toplu eğitim sırasında arada yeniden çizmez.
         void Hook(Staff staff)
@@ -304,6 +305,7 @@ namespace Casino.Tycoon
 
         /// Çalışanın listedeki işi: önce rolün adı, sonra çeşidi.
         public static string TitleOf(Worker w) => w.apprentice ? "Dealer, apprentice"
+            : w.crew != 0 ? StaffTuning.Title(w) + ", crew"
             : w.Role == Role.Singer ? $"{StaffTuning.Title(w.Role)}, {StaffTuning.Title(w).ToLowerInvariant()}" : StaffTuning.Title(w);
 
         /// Gece çalışanın ne yaptığını gösteren rozet (#783): pencere açıkken yarım saniyede bir yenilenir. Gündüz görünmez.
@@ -354,7 +356,7 @@ namespace Casino.Tycoon
             if (w.skill < StaffTuning.MaxLevel)
                 row.Add(Button("Train", () => { trainFor = trainFor == w.id ? 0 : w.id; confirmFire = pickFor = 0; trainAll = false; trainRole = null; Redraw(); }, trainFor == w.id ? "on train" : "train"));
 
-            row.Add(Button(confirmFire == w.id ? $"Fire {w.name}?" : "Fire", () =>
+            row.Add(Button(confirmFire == w.id ? S.Mates(w).Count > 0 ? "Fire all three?" : $"Fire {w.name}?" : "Fire", () =>
             {
                 trainFor = 0;
                 trainAll = false;
@@ -412,6 +414,7 @@ namespace Casino.Tycoon
 
         void HireTab()
         {
+            CrewRow();
             var roles = TycoonHud.Box("staff-roles", window);
             foreach (var r in StaffTuning.Roles)
             {
@@ -433,7 +436,7 @@ namespace Casino.Tycoon
                     role = r;
                     confirmHire = 0;
                     confirmRefresh = false;
-                    confirmBulkHire = confirmStar = false;
+                    confirmBulkHire = confirmStar = confirmCrew = false;
                     Redraw();
                 });
             }
@@ -473,7 +476,7 @@ namespace Casino.Tycoon
                 var hire = Button(hireText, () =>
                 {
                     if (S.WhyCannotHire(role, index) is { } why) { Sfx.Play("no"); Hud.I?.Toast(why); return; }
-                    confirmBulkHire = confirmStar = false;
+                    confirmBulkHire = confirmStar = confirmCrew = false;
                     if (confirmHire != w.id) { confirmHire = w.id; confirmRefresh = false; Redraw(); return; }
                     confirmHire = 0;
                     confirmRefresh = false;
@@ -504,8 +507,8 @@ namespace Casino.Tycoon
                     var bulk = Button(label, () =>
                     {
                         if (S.WhyCannotHireDealers() is { } why) { Sfx.Play("no"); Hud.I?.Toast(why); return; }
-                        if (!confirmBulkHire) { confirmBulkHire = true; confirmStar = false; confirmHire = 0; confirmRefresh = false; Redraw(); return; }
-                        confirmBulkHire = confirmStar = false;
+                        if (!confirmBulkHire) { confirmBulkHire = true; confirmStar = confirmCrew = false; confirmHire = 0; confirmRefresh = false; Redraw(); return; }
+                        confirmBulkHire = confirmStar = confirmCrew = false;
                         int n = S.HireDealersForEmptyTables();
                         if (n > 0) Hud.I?.Toast(n == 1 ? "Hired 1 dealer for an empty table" : $"Hired {n} dealers for empty tables", true);
                     }, askBulk ? "hire-bulk ask" : "hire-bulk");
@@ -519,7 +522,7 @@ namespace Casino.Tycoon
             var refresh = Button(askRefresh ? $"Sure? Refresh {Lang.Money(refreshPrice)}" : $"New candidates {Lang.Money(refreshPrice)}", () =>
             {
                 if (G.Cash < refreshPrice) { Sfx.Play("no"); Hud.I?.Toast("Not enough cash"); return; }
-                confirmBulkHire = confirmStar = false;
+                confirmBulkHire = confirmStar = confirmCrew = false;
                 if (!confirmRefresh) { confirmRefresh = true; confirmHire = 0; Redraw(); return; }
                 confirmRefresh = false;
                 if (!S.Refresh(role)) { Sfx.Play("no"); Hud.I?.Toast("Not enough cash"); Redraw(); }
@@ -528,6 +531,42 @@ namespace Casino.Tycoon
             foot.Add(refresh);
             if (showBulkNote)
                 window.Add(Hud.Text($"Skill 1 {(bulkCount == 1 ? "dealer" : "dealers")} for {bulkCount} empty {(bulkCount == 1 ? "table" : "tables")} · Wages +{Lang.Money(bulkWages)} a night", "staff-bulk-note"));
+        }
+
+        /// Hazır ekip (#941): üç kişi, toplam bedel ve maaş, tek onay. Yalnız geldiği gün görünür.
+        void CrewRow()
+        {
+            var crew = S.Crew;
+            if (crew.Count == 0) return;
+            var row = TycoonHud.Box("staff-crew", window);
+            foreach (var w in crew)
+            {
+                var one = TycoonHud.Box("staff-crew-one", row);
+                Face(one, w, "staff-face");
+                var who = TycoonHud.Box("staff-crew-who", one);
+                who.Add(Hud.Text(w.name, "staff-name"));
+                who.Add(Hud.Text(StaffTuning.Title(w), "staff-role"));
+                who.Add(Hud.Text($"Skill {w.skill}, loyalty {w.loyalty}", "staff-role"));
+            }
+            var deal = TycoonHud.Box("staff-crew-deal", window);
+            var text = TycoonHud.Box("staff-crew-text", deal);
+            text.Add(Hud.Text($"Crew for hire, only today. {Lang.Money(S.CrewWages)} a night for all three.", "staff-name"));
+            text.Add(Hud.Text("If one leaves, all three leave.", "staff-role"));
+            int fee = S.CrewFee;
+            string why = S.WhyCannotHireCrew();
+            if (why != null) text.Add(Hud.Text(why, "staff-warning"));
+            bool ask = confirmCrew && why == null;
+            var button = Button(ask ? $"Sure? Hire {Lang.Money(fee)}" : $"Hire crew {Lang.Money(fee)}", () =>
+            {
+                if (S.WhyCannotHireCrew() is { } no) { Sfx.Play("no"); Hud.I?.Toast(no); return; }
+                bool sure = confirmCrew;
+                ResetPrompts();
+                if (!sure) { confirmCrew = true; Redraw(); return; }
+                string names = string.Join(", ", crew.Select(w => w.name));
+                if (S.HireCrew()) Hud.I?.Toast($"{names} join the team", true);
+            }, ask ? "book crew ask" : "book crew");
+            button.EnableInClassList("off", why != null);
+            deal.Add(button);
         }
 
         /// Bir geceliğine ünlü şarkıcı (#427): ne getirdiği, ücreti ve tutma düğmesi.
@@ -548,7 +587,7 @@ namespace Casino.Tycoon
                 bool sure = confirmStar;
                 confirmHire = 0;
                 confirmRefresh = false;
-                confirmBulkHire = confirmStar = false;
+                confirmBulkHire = confirmStar = confirmCrew = false;
                 if (!cancel && !sure && star.WhyNot() == null) { confirmStar = true; Redraw(); return; }
                 if (cancel ? !star.Cancel() : !star.Book()) { Sfx.Play("no"); Hud.I?.Toast(star.WhyNot()); return; }
                 Hud.I?.Toast(cancel ? "Show cancelled, your cash is back" : $"{StarNight.Name} sings tonight", true);
@@ -763,7 +802,8 @@ namespace Casino.Tycoon
             m.Button("Loyalty +1 (all)", () => { foreach (var w in S.All) S.AddLoyalty(w, 1); });
             m.Button("Set loyalty to 1 (all)", () => { foreach (var w in S.All) S.AddLoyalty(w, 1 - w.loyalty); });
             m.Button("Set loyalty to 5 (all)", () => { foreach (var w in S.All) S.AddLoyalty(w, 5 - w.loyalty); });
-            m.Button("Unpaid night", () => { var gone = S.Unpaid(); Hud.I?.Toast(gone == null ? "Nobody left" : $"{gone.name} quit", true); });
+            m.Button("Unpaid night", () => { var gone = S.Unpaid(); Hud.I?.Toast(gone == null ? "Nobody left" : S.QuitText(gone), true); });
+            m.Button("Crew arrives today", () => { S.CallCrew(); Open(true); });
             m.Button("Hire every role", () => { foreach (var r in StaffTuning.Roles) S.ForceHire(r); });
             m.Button("Train first worker", () =>
             {
