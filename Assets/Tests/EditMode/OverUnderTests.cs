@@ -20,7 +20,7 @@ namespace Casino.Tests
             Assert.IsNotNull(def);
             Assert.AreEqual("Under and over 7", def.name);
             Assert.AreEqual("Under and over 7", HouseEdge.Of(OverUnder.Id).name);
-            Assert.AreEqual(1500, ItemStats.Price(def.NewData()));
+            Assert.AreEqual(500, ItemStats.Price(def.NewData()));
             Assert.AreEqual(1, ItemStats.Of(OverUnder.Id).venue);
             Assert.IsTrue(ItemStats.Breaks(OverUnder.Id));
             Assert.IsTrue(HouseEdge.NeedsDealer(OverUnder.Id));
@@ -81,11 +81,13 @@ namespace Casino.Tests
             Assert.AreEqual(1 / 12f, take / (float)(hands * bet), .01f);
         }
 
-        [Test] public void Nobody_in_the_back_room_minds_the_share()
+        /// Street craps'in ilk ayarıyla aynı pay, aynı tepki: 1. mekânda yalnız turist biraz fazla bulur.
+        [Test] public void The_back_room_minds_it_no_more_than_street_craps()
         {
             var d = Catalog.Get(OverUnder.Id).NewData();
             Assert.AreEqual(HouseEdge.Edge(d), HouseEdge.Felt(d.type, HouseEdge.Edge(d)), 1e-6f);
-            Assert.AreEqual("House keeps 8.3%. Everyone is fine with this.", EdgePanel.Say(d, 1));
+            Assert.AreEqual(EdgePanel.Say(Catalog.Get("barbut").NewData(), 1), EdgePanel.Say(d, 1));
+            StringAssert.DoesNotContain("too much for all", ItemCard.Brief(EdgePanel.Say(d, 1)));
         }
 
         /// En ucuz masa Hi-Lo kalır.
