@@ -44,6 +44,8 @@ namespace Casino.Tycoon
         public void Step(float dt)
         {
             if (dt <= 0) return;
+            bool turning = RevolvingDoor.Here; // döner kapı varsa kanatlar sökülür (#1003)
+            foreach (var leaf in leaves) if (leaf.gameObject.activeSelf == turning) leaf.gameObject.SetActive(!turning);
             bool now = Game.I != null && Game.I.Phase is Phase.Night;
             if (now && !night) hold = Welcome;
             night = now;

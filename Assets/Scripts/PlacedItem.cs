@@ -204,6 +204,8 @@ namespace Casino
         public float Weight => WeightOf(data, built);
         public bool Rejecting => shake < 1f;
         float ringing;
+        /// Modelin adı bilinen hareketli parçası. Yoksa null.
+        public Transform Part(string name) => visual ? visual.Find(name) : null;
         /// Masa telefonu çalıyor: zilin süresince titrer (#977).
         public void Ring() => ringing = 1.1f;
         void Tremble(float dt)
@@ -296,6 +298,7 @@ namespace Casino
             if (shake < 1f) ApplyRejectTint((1f - shake) * (Tycoon.Settings.FewerFlashes ? .55f : .85f)); else if (rejectTinted) ApplyRejectTint(0f);
             if (!def.wall) visual.localRotation = Quaternion.Euler(0, yawLag, 0);
             if (ringing > 0) Tremble(dt);
+            if (data != null && data.type == Tycoon.Service.Door) Tycoon.RevolvingDoor.Turn(this, dt);
             if (fan && Sim.Dt > 0 && !off && !Tycoon.Effects.Fewer && Tycoon.Game.I?.OutOfUse(data) == null) fan.Rotate(0, 42 * Sim.Dt, 0);
             if (Ball != null) Ball.Step(Sim.Dt, Crowd.I && Crowd.I.HasPlayers(this) && !GameMode.Dark); else if (wheel) { wheelSpeed = Mathf.Lerp(wheelSpeed, 60 + 260 * Mathf.PerlinNoise(Sim.Clock * .15f, data.id), .02f); wheel.Rotate(0, wheelSpeed * Sim.Dt, 0); }
             if (Bets != null) { taken.Clear(); foreach (var s in seats) taken.Add(!s.IsStaff && s.user && s.user.Seated); Bets.Step(Sim.Dt, taken); Hands(); }
