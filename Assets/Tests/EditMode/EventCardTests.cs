@@ -80,6 +80,7 @@ namespace Casino.Tests
             {
                 Prepare(id, seed, key == "books");
                 if (id == "9.1" && key is "book" or "watch") Put(RaceBookPack.Id); // bahis seçenekleri gişe varken gelir (#1008)
+                if (id == "9.1" && key == "watch") Put("tv");
                 Assert.IsTrue(events.Open(id), id);
                 var open = events.Card;
                 Assert.IsTrue(open.choices.Exists(x => x.key == open.what.Default));
