@@ -412,12 +412,12 @@ namespace Casino.Tycoon
             s.plaza = new Site.Plaza
             {
                 kiosk = V(s.left - .8f, Pave, s.front - 7.1f),
-                musician = V(s.left + 1.05f, Pave, s.front - 4.8f),
+                musician = V(s.left + 2, Pave, s.front - 9.2f),
                 friends = new[]
                 {
-                    (V(s.left + 1.55f, Pave, s.front - 3.6f), 105f),
-                    (V(s.left + 2.25f, Pave, s.front - 2.95f), 165f),
-                    (V(s.left + 2.68f, Pave, s.front - 3.92f), -55f)
+                    (V(s.left + .55f, Pave, s.front - 9.9f), 63f),
+                    (V(s.left + 1.05f, Pave, s.front - 10.6f), 34f),
+                    (V(s.left + 3.6f, Pave, s.front - 9.8f), -70f)
                 }
             };
             // ön meydan: tezgâhlar, ağaçlar, banklar
@@ -468,7 +468,8 @@ namespace Casino.Tycoon
         {
             SurroundingModels.Stall(k, Vector3.zero, 0, Pal.RedDark, 3);
             k.S = Sub.Glow;
-            k.Box(V(0, 1.86f, -.38f), V(1.9f, .08f, .07f), Pal.GlowWarm, 0);
+            for (int i = 0; i < 7; i++) k.Ellipsoid(V((i - 3) * .35f, 1.62f, -.76f), Vector3.one * .055f, Pal.GlowWarm, 8, 6); // saçağın ucundaki ampuller
+            k.Box(V(0, .9f, -.5f), V(2.1f, .03f, .03f), Pal.GlowWarm, 0);
             k.S = Sub.Palette;
         }
 
