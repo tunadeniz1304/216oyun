@@ -16,7 +16,7 @@ namespace Casino
             FromFile(s, "marbletable"); const float r = .4f;
             int n = s.SeatCount(3, 4);
             for (int i = 0; i < n; i++) { float a = i * 2 * PI / n + PI; SeatAt(s, V(Sin(a), 0, Cos(a)) * (r + .22f), a * Rad2Deg + 180, s.A, true, SeatKind.Lounge); }
-            float f = 2 * r + (n > 0 ? .85f : .02f); s.Foot(f, f); s.o.height = .6f;
+            float f = 2 * r + (n > 0 ? .96f : .02f); s.Foot(f, f); s.o.height = .85f;
         }
 
         /// Desensiz kırmızı halı, ince altın kenar.
