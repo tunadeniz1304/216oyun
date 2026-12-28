@@ -49,6 +49,7 @@ namespace Casino.Tycoon
         Material glow;
         StreetLife life;
         internal void WhaleCar() { if (life) life.WhaleCar(); }
+        internal void FillLot() { if (life) life.FillLot(); }
         Color glowColor;
         string key;
         float night;
@@ -302,36 +303,49 @@ namespace Casino.Tycoon
         public static void Arrive(Agent a)
         {
             if (!Pavement(out float x)) return;
-            float side = Random.value < .5f ? -1 : 1;
-            a.ComeFrom(new Vector2(x, side * Random.Range(Away - .5f, Away + .5f)), new Vector2(x, side * .35f));
+            float side = Random.value < .5f ? -1 : 1, away = Random.Range(Away - .5f, Away + .5f);
+            if (I.life && I.life.GetOut(out var from, out var way)) // arabasından iner (#922)
+            {
+                a.ComeFrom(from, new Vector2(x, way[^1].y), way);
+                I.life.Watch(a.transform);
+            }
+            else a.ComeFrom(new Vector2(x, side * away), new Vector2(x, side * .35f));
             if (Rain.Active && a.body && a.body.torso)
                 a.gameObject.AddComponent<GuestUmbrella>().Init(a, HallPlan.DoorX(W.data) - .25f);
             else if (Rain.Winter && a.body && a.body.torso) a.gameObject.AddComponent<GuestWarm>().Init(a, HallPlan.DoorX(W.data) - .25f);
         }
-        /// Kapıdan çıkan müşteri kaldırımda uzaklaşır. Hesaptan ve kalabalıktan çıkmıştır: gece onu beklemez.
+        /// Kapıdan çıkan müşteri otoparktaki arabasına yürür ve biner (#922), araba yoksa kaldırımda uzaklaşır. Yolu yalnız burası seçer. Hesaptan ve kalabalıktan çıkmıştır: gece onu beklemez.
         public static bool WalkOff(Agent a)
         {
             if (!Pavement(out float x)) return false;
             if (Rain.Winter) Rain.DressWarm(a.body, a.GetHashCode(), null, new());
-            a.gameObject.AddComponent<Passer>().Go(a, I.root.transform, x, Random.value < .5f ? -Away : Away);
+            float z = Random.value < .5f ? -Away : Away;
+            var p = a.gameObject.AddComponent<Passer>();
+            if (I.life && I.life.GetIn(x, out var way, out var wait, out var sit))
+            {
+                p.Go(a, I.root.transform, way, wait, sit);
+                I.life.Watch(p.transform);
+            }
+            else p.Go(a, I.root.transform, new() { new(x, Mathf.Sign(z) * .35f), new(x, z) });
             return true;
         }
     }
 
-    /// Mekândan çıkmış, kaldırımda uzaklaşan müşteri. Yolun sonunda küçülüp kaybolur.
+    /// Mekândan çıkmış müşteri: verilen yolu yürür, sonunda küçülüp kaybolur ya da arabasına biner.
     public class Passer : MonoBehaviour
     {
         PersonBody body;
-        Vector2 at, corner, end;
-        float yaw, speed, size, gone;
-        bool turned;
+        List<Vector2> way;
+        int next;
+        System.Func<int, bool> hold;
+        System.Action done;
+        Vector2 at;
+        float yaw, speed, size;
 
-        public void Go(Agent a, Transform parent, float x, float z)
+        /// wait: kaçıncı noktada olduğunu alır, doğru dediği sürece orada bekler. done: yolun sonunda bir kez çağrılır.
+        public void Go(Agent a, Transform parent, List<Vector2> path, System.Func<int, bool> wait = null, System.Action end = null)
         {
-            body = a.body;
-            at = a.Pos;
-            corner = new Vector2(x, Mathf.Sign(z) * .35f);
-            end = new Vector2(x, z);
+            (body, at, way, hold, done) = (a.body, a.Pos, path, wait, end);
             yaw = transform.eulerAngles.y;
             size = transform.localScale.x;
             speed = 1.15f * W.data.people.speed;
@@ -345,13 +359,18 @@ namespace Casino.Tycoon
         {
             float dt = Sim.Dt;
             if (dt <= 0) return;
-            var to = turned ? end : corner;
-            var d = to - at;
+            var d = way[next] - at;
             if (d.magnitude < .05f)
             {
-                if (turned) gone = 1;
-                turned = true;
-                if (gone >= 1) { Destroy(gameObject); return; }
+                if (hold?.Invoke(next) == true)
+                {
+                    (body.act, body.walkSpeed) = (Act.Idle, 0);
+                    yaw = Mathf.LerpAngle(yaw, -90, 1 - Mathf.Exp(-6 * dt)); // yola bakar
+                    transform.rotation = Quaternion.Euler(0, yaw, 0);
+                    return;
+                }
+                if (++next >= way.Count) { done?.Invoke(); Destroy(gameObject); return; }
+                d = way[next] - at;
             }
             var dir = d.normalized;
             float step = Mathf.Min(d.magnitude, speed * dt);
@@ -362,7 +381,7 @@ namespace Casino.Tycoon
             body.walkSpeed = speed;
             body.Step(step, 0);
             transform.SetPositionAndRotation(new Vector3(at.x, 0, at.y), Quaternion.Euler(0, yaw, 0));
-            transform.localScale = Vector3.one * (size * (turned ? Mathf.Clamp01((end - at).magnitude / .5f + .05f) : 1));
+            transform.localScale = Vector3.one * (size * (next == way.Count - 1 ? Mathf.Clamp01((way[next] - at).magnitude / .5f + .05f) : 1));
         }
     }
 }
