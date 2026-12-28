@@ -130,7 +130,7 @@ namespace Casino.Tests
         {
             var (item, a) = Player("slot"); var cheer = new HallCheer();
             cheer.Small(a, item, false, true, 0); cheer.Tick(2); a.Step(.05f); Assert.AreEqual(Act.Sad, a.body.act, "parası bitiyor");
-            cheer.Small(a, item, true, false, 3); cheer.Won(a, item, 3); cheer.Small(a, item, false, false, 3.1f); cheer.Tick(5); a.Step(.05f);
+            cheer.Small(a, item, true, false, 3); cheer.Won(a, item, 3); cheer.Small(a, item, false, false, 3.1f); cheer.Tick(5); cheer.Tick(5.01f + HallCheer.Breath); a.Step(.05f);
             Assert.AreEqual(Act.Cheer, a.body.act); Assert.AreEqual(Gesture.None, a.body.Doing); Assert.AreEqual(1, cheer.Wins);
         }
 

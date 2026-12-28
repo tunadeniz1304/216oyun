@@ -405,7 +405,7 @@ namespace Casino.Tests
             }
 
             // Çark durduğunda tam hedef dilimde durur, ışıklar yanar, kazanan kutuda olur ve tepki başlar.
-            for (int i = 0; i < 8 && !started; i++)
+            for (int i = 0; i < 17 && !started; i++) // sonra salonun kısa nefesi (#921)
             {
                 now += .05f;
                 item.Bets.Step(.05f, occ);

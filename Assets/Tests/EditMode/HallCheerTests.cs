@@ -270,7 +270,7 @@ namespace Casino.Tests
             var bank = Put("slot", 0, 0); var a = Person(Role.Guest, bank.seats.First(s => s.spec.kind == SeatKind.Slot)); var near = Standing(-1.5f, -1.5f); var far = Standing(6, 5);
             var cheer = new HallCheer(); int started = 0; cheer.Started = _ => started++;
             Assert.AreEqual(1, cheer.Hum);
-            cheer.Won(a, bank, 5);
+            cheer.Won(a, bank, 4.99f); cheer.Tick(5); // makine sonucu bir an sonra gösterir
             Assert.IsTrue(cheer.Breathing); Assert.AreEqual(HallCheer.BreathHum, cheer.Hum); Assert.AreEqual(0, started, "zil bekler"); Assert.IsFalse(WinGlow.On);
             Assert.IsTrue(a.body.Still(0)); Assert.IsTrue(near.body.Still(0)); Assert.IsFalse(far.body.Still(0), "bütün salon durmaz");
             cheer.Tick(5 + HallCheer.Breath - .05f); Assert.AreEqual(0, started);
@@ -283,7 +283,7 @@ namespace Casino.Tests
             var first = Put("slot", -5, 0); var second = Put("slot", 5, 0); Seat At(PlacedItem p) => p.seats.First(s => s.spec.kind == SeatKind.Slot);
             var a = Person(Role.Guest, At(first)); var b = Person(Role.Guest, At(second)); var cheer = new HallCheer(); int started = 0; cheer.Started = _ => started++;
             cheer.React(a, first, 0); Assert.IsTrue(WinGlow.On);
-            cheer.Won(b, second, 2); Assert.AreEqual(1, started); Assert.IsFalse(cheer.Breathing);
+            cheer.Won(b, second, 2); cheer.Tick(2.01f); Assert.AreEqual(1, started); Assert.IsFalse(cheer.Breathing);
         }
 
         [Test] public void Fewer_effects_keeps_the_breath_and_lowers_the_tier()
@@ -292,8 +292,8 @@ namespace Casino.Tests
             try
             {
                 var bank = Put("slot", 0, 0); var a = Person(Role.Guest, bank.seats.First(s => s.spec.kind == SeatKind.Slot)); var cheer = new HallCheer();
-                cheer.Won(a, bank, 0, WinTier.Record); Assert.IsTrue(cheer.Breathing);
-                cheer.Tick(HallCheer.Breath + .01f); Assert.AreEqual(WinTier.Record, cheer.Tier); Assert.LessOrEqual(WinSpark.Flying, WinSpark.Few);
+                cheer.Won(a, bank, 0, WinTier.Record); cheer.Tick(.01f); Assert.IsTrue(cheer.Breathing);
+                cheer.Tick(HallCheer.Breath + .02f); Assert.AreEqual(WinTier.Record, cheer.Tier); Assert.LessOrEqual(WinSpark.Flying, WinSpark.Few);
             }
             finally { Effects.Fewer = old; }
         }
