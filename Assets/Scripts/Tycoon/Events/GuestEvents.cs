@@ -423,7 +423,7 @@ namespace Casino.Tycoon
         {
             var g = new GameObject("JackpotLamp");
             g.transform.SetParent(item.transform, false);
-            g.transform.localPosition = new Vector3(seat?.spec.pos.x ?? 0, item.built.height + .45f, .3f);
+            g.transform.localPosition = seat == null ? new Vector3(0, item.built.height + .45f, .3f) : new Vector3(seat.spec.pos.x, item.built.height * .8f, -.55f); // tek makinede ışık duvara değil öne vurur
             var me = g.AddComponent<JackpotLamp>();
             me.left = SpecialTuning.LightSeconds;
             me.lamp = g.AddComponent<Light>();

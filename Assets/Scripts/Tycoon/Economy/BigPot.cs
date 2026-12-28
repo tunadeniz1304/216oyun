@@ -51,8 +51,6 @@ namespace Casino.Tycoon
         float SinceFall => fellAt < 0 || G.Phase != Phase.Night || G.Skipping ? -1 : G.Clock - fellAt;
         /// Tabelada yazan para. Yalnız görüntüdür: Data.amount düştüğü anda sıfırdır.
         public int Shown => Data.amount == 0 && SinceFall >= 0 ? PotNumbers.Flow(fell, SinceFall) : Data.amount;
-        /// Kazanan henüz makinesine oturmadı mı?
-        internal bool Waiting => waiting != null;
         /// Slotların sesinin çarpanı.
         public float Hush => PotNumbers.HushAt(SinceFall);
 
@@ -105,8 +103,6 @@ namespace Casino.Tycoon
             var body = floor?.BodyOf(waiting);
             if (!body || !body.Using || body.seat.item.data.id != waiting.table.id) return;
             waiting = null;
-            // sırada yalnız kazananın makinesi parlar
-            if (!Effects.Fewer && !Settings.FewerFlashes) JackpotLamp.On(body.seat.item, body.seat);
             if (floor.Cheer.React(body, body.seat.item, G.Clock, WinTier.Record)) return;
             HallCheer.Light(body.seat, WinTier.Record);
         }
@@ -138,9 +134,17 @@ namespace Casino.Tycoon
             Hud.I.Toast("The jackpot fell: " + Lang.Money(prize), true);
             Sfx.Play("jackpot");
             if (!World.I || !World.I.items.TryGetValue(table.id, out var item) || !item) return;
-            // Hesapta oturan müşteri salonda hâlâ yürüyebilir: ışık o oturunca, kendi makinesinde yanar.
+            if (!Effects.Fewer && !Settings.FewerFlashes) JackpotLamp.On(item, Machine(guest, item));
+            // Hesapta oturan müşteri salonda hâlâ yürüyebilir.
             if (guest.table == table) waiting = guest;
             else WinSpark.Show(item.transform.position + Vector3.up * item.built.height * item.data.scale);
+        }
+
+        /// Sırada yalnız kazananın makinesi parlar: oturduğu ya da yürüdüğü makine, henüz seçmediyse boş olanlardan biri.
+        Seat Machine(Guest guest, PlacedItem item)
+        {
+            var seat = G.Find<NightFloor>()?.BodyOf(guest) is { } body ? body.seat : null;
+            return seat != null && seat.item == item ? seat : item.seats.Find(s => !s.user) ?? item.seats[0];
         }
 
         public override void NightEnd(NightReport report)
