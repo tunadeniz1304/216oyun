@@ -8,6 +8,8 @@ namespace Casino.Tycoon
     {
         public abstract HouseEdge.GameInfo MakeGame();
         public virtual bool NeedsDealer => true;
+        /// Yalnız kendi mekânının dükkânında mı satılır (#1009)? Sonraki mekâna kutuyla götürülen yine çalışır.
+        public virtual bool OnlyHere => true;
         /// Masa kaç krupiyeyle açılır?
         public virtual int Dealers => 1;
         // Aynı atışta bütün bahisler aynı tam katla ödenir.

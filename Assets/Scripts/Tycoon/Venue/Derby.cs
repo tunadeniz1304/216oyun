@@ -14,6 +14,7 @@ namespace Casino.Tycoon
         public override string EnglishName => "Derby machine";
         public override string Does => "Five toy horses race. Guests bet small on the first two.";
         public override int Venue => 2;
+        public override bool OnlyHere => false; // kumarhanede de satılır (#932)
         public override bool NeedsDealer => false;
         // Atlar gerçekten koşar, ekran yok.
         public override bool HasScreen => false;

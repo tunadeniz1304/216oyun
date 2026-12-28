@@ -575,6 +575,12 @@ Kart kararı Tuna'nındır, sayılar öneridir ve kira botla ölçüldü (docs/D
 - Süre bitince masa eskisi gibi çalışır. Kart en erken 10 gece sonra yeniden gelir.
 - F1: "Offer club table".
 
+## Her mekânın kendi oyunları (#1009)
+- 28 Aralık'ta gelen yeni oyunlar yalnız kendi mekânlarının dükkânında satılır, sonraki mekânda görünmez. Eski oyunların ve at yarışı makinesinin açılışı değişmedi.
+- Haritadaki mekân kartı bunları "Only here" başlığı altında yazar.
+- Kutuyla götürülen masa yeni mekânda da çalışır, ama kopyalanamaz.
+- Yeni oyun paketi listeye kendiliğinden girer. Sonraki mekânlarda da satılsın istenirse pakette `OnlyHere` kapatılır.
+
 ## Yükleme kapısı (#1007)
 Bedel, kira ve puan öneridir.
 - 2. ve 3. mekânda: $1.200, kira $20 (3. mekânda $3.000 ve $60). Gizlilik +3. Yalnız boş kalan yere açılır, öteki odaları daraltmaz. Oda hakkı bir arttı.
