@@ -227,7 +227,11 @@ namespace Casino.Tycoon
         // ---------- yeni konan makine ----------
         HashSet<int> known = new();
 
-        public override void BuildUI(TycoonHud hud) => G.Changed += (stat, _, _) => { if (stat == Stat.Cash && G.Phase == Phase.Day) Notice(); };
+        public override void BuildUI(TycoonHud hud)
+        {
+            G.Changed += (stat, _, _) => { if (stat == Stat.Cash && G.Phase == Phase.Day) Notice(); };
+            if (World.I) World.I.Changed += PlaceTools;
+        }
 
         /// Alışverişten sonra elektriksiz kalan makine varsa söyler ve üstünde gösterir.
         void Notice()

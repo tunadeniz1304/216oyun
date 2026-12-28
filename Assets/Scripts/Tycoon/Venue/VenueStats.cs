@@ -62,7 +62,20 @@ namespace Casino.Tycoon
         /// Çalışan eşyanın bir değere kattığı. Oyunların cazibesini NightShift sayıyor (NightNumbers.GameAppeal), burada yeniden sayılmaz.
         /// Müşterinin girmediği odadaki süs ve konfor sayılmaz (#447).
         static int Adds(ItemData d, Mod mod) =>
-            mod == Mod.Appeal && HouseEdge.Of(d.type) != null || (mod == Mod.Appeal || mod == Mod.Comfort) && Zones.Hidden(d) ? 0 : ItemStats.Value(d, mod);
+            mod == Mod.Appeal && HouseEdge.Of(d.type) != null || (mod == Mod.Appeal || mod == Mod.Comfort) && Zones.Hidden(d) || Spare(d) ? 0 : ItemStats.Value(d, mod);
+
+        /// Bu türün sayılan adedi (ItemStat.most) bundan önce konanlarla doldu mu? Dükkândaki eşya hepsinden sonra gelir.
+        static bool Spare(ItemData d)
+        {
+            if (ItemStats.Of(d.type) is not { most: > 0 } r || Game.I?.Venue?.hall is not { } hall) return false;
+            int before = 0;
+            foreach (var i in hall.items)
+            {
+                if (d.id != 0 && i.id == d.id) break;
+                if (i.type == d.type && Game.I.OutOfUse(i) == null) before++;
+            }
+            return before >= r.most;
+        }
 
         /// Aynı süsün kopyaları gittikçe az Appeal verir (#431): ilki tam, ikincisi yarım, üçüncüsü üçte bir.
         static float Copies(IEnumerable<int> values) => Mathf.Round(values.OrderByDescending(v => v).Select((v, i) => v / (i + 1f)).Sum() * 10) / 10;
@@ -143,14 +156,16 @@ namespace Casino.Tycoon
             change();
             if (plan == null) return;
             plan.comfort += ComfortNow(g) - before;
+            bool speakers = g.Venue.hall.items.Exists(i => i.type == SpeakerStackPack.Id);
             foreach (var t in plan.tables)
             {
                 var d = g.Venue.hall.items.Find(i => i.id == t.id);
                 t.open = d != null && g.OutOfUse(d) == null;
                 t.near = d == null ? 0 : Zones.Mood(g, d); // klima durunca yanındaki masanın keyfi de gider
                 t.stay = d == null ? 1 : Zones.Stay(g, d);
+                if (speakers) t.loud = d != null && GuestMind.Loud(g.Venue.hall, d);
             }
-            plan.bar = g.Venue.hall.items.Exists(i => i.type == "bar" && g.OutOfUse(i) == null);
+            plan.bar = g.Venue.hall.items.Exists(i => Bars.Is(i.type) && g.OutOfUse(i) == null);
         }
 
         /// Eşyaların ve odaların şu anki konforu. Yalnız farkı kullanılır: temizlikçi ve tadilat gece içinde değişmez.

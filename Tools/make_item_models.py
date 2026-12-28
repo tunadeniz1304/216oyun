@@ -37,6 +37,8 @@ CHOSEN = {
     "tulipsconce": {}, "marbletable": {}, "sunsetpainting": {}, "sunburstclock": {}, "retromic": {}, "traveltrunk": {}, "glassscreen": {},
     # statues.py: heykeller, çiçek kulesi ve ayaklı saat; kuğu m4'ten
     "goldenlion": {}, "flowertower": {}, "flowertowerdry": {}, "marblebust": {}, "grandclock": {}, "iceswan": {},
+    "speakers": {}, "vinylwall": {}, "synth": {}, "mirrorwall": {"paint": {"mirror:#c9a78a": "SlabBrown", "mirror:#8d7a78": "Charcoal"}}, "banquette": {"A": ("velvet:#643e9c", "velvet:#7a4fb0")}, "glassblocks": {},
+    "gumball": {}, "ceilingfan": {}, "crttv": {}, "sodafridge": {},
     "roulette": {"A": ("felt_img:roulette",)},
     "roulettewheel": {},
     "blackjack": {"A": ("felt_img:blackjack",)},

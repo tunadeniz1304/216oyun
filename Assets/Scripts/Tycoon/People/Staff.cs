@@ -263,7 +263,7 @@ namespace Casino.Tycoon
         public string WhyLocked(Role r)
         {
             var hall = G.Venue?.hall;
-            int bars = hall?.items.FindAll(i => i.type == "bar").Count ?? 0;
+            int bars = hall?.items.FindAll(i => Bars.Is(i.type)).Count ?? 0;
             if (r is Role.Doorman or Role.Manager && (G.Venue?.tier ?? 1) < 2) return "Opens at venue 2";
             if (r == Role.Bartender && bars == 0) return "Needs a bar";
             if (r == Role.Singer && (hall == null || !hall.items.Exists(i => i.type == "stage"))) return "Needs a stage";
@@ -476,7 +476,7 @@ namespace Casino.Tycoon
         /// Eşya neden kapalı? null: çalışıyor. Gece hesabı da bunu okur.
         public override string OutOfUse(ItemData d) =>
             NeedsDealer(d) && DealerOf(d.id) == null ? "No dealer" :
-            d.type == "bar" && !Has(Role.Bartender) ? "No bartender" : null;
+            Bars.Is(d.type) && !Has(Role.Bartender) ? "No bartender" : null;
 
         public override int? DealerSkill(ItemData d) => NeedsDealer(d) ? DealerOf(d.id)?.skill : null;
 

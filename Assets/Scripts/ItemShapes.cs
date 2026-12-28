@@ -197,7 +197,7 @@ namespace Casino
         {
             string core = d.type == "barshelf" && InCasino ? "|casino"
                 : d.type is "chandelier" or "pendant" && GameMode.HouseEdge ? "|off"
-                : d.type is "slot" or "cashier" or "bar" or "safe" or "tea" or "soba" or "piano" or "mic" && GameMode.HouseEdge ? "|he" + SlotStart(d)
+                : (Bars.Is(d.type) || d.type is "slot" or "cashier" or "safe" or "tea" or "soba" or "piano" or "mic") && GameMode.HouseEdge ? "|he" + SlotStart(d)
                 : d.type == "wc" ? WashKey
                 : d.type == Tycoon.Trophies.Board ? "|" + Tycoon.Badges.Mask(Tycoon.Game.I)
                 : d.type == Tycoon.Trophies.Memories ? "|" + Tycoon.Memories.Key(Tycoon.Game.I)
@@ -208,7 +208,7 @@ namespace Casino
             {
                 if (Tycoon.GamePacks.ModelOf(d.type) == "blackjack" && Tycoon.HouseEdge.Of(d.type) is { machine: false }) core += "|bj" + Tycoon.HouseEdge.RuleOf(d);
                 else if (Tycoon.GamePacks.ModelOf(d.type) is "roulette" or "column" or "poster") core += "|he";
-                else if (d.type == "bar" && HasBeerTaps) core += "|taps";
+                else if (Bars.Is(d.type) && HasBeerTaps) core += "|taps";
                 if (d.type is "roulette" or "blackjack" or "poker" or "hilo") core += "|new";
                 if (!core.Contains("|he") && withSeats.Contains(Catalog.Get(d.type)?.cat)) core += "|he"; // sandalye ve tabure bu eşyaların içinde (NewSeats)
             }
