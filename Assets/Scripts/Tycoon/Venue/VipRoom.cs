@@ -18,11 +18,11 @@ namespace Casino.Tycoon
         public static bool Holds(ItemData d) => HouseEdge.Of(d.type) != null && Rooms.At(new Vector2(d.x, d.z)) == RoomKind.Vip;
 
         /// Bu müşteri salonun şu noktasına gidebilir mi? Kasa odasına ve gizli girişe kimse, VIP odaya yalnız zengin müşteri girer.
-        public static bool MayEnter(Guest g, Vector2 p) => !Rooms.IsShut(p) || g is { vip: true } && Rooms.At(p) == RoomKind.Vip;
+        public static bool MayEnter(Guest g, Vector2 p) => !Rooms.IsShut(p) || g is { vip: true } && Rooms.At(p) == RoomKind.Vip && !Rooms.Unfinished(RoomKind.Vip);
 
         public override void Mods(ModSheet m)
         {
-            if (Rooms.Has(RoomKind.Vip) && !Building.IsFlooded(RoomKind.Vip)) m.Add(Guests, NightNumbers.VipGuests, "VIP room");
+            if (Rooms.Ready(RoomKind.Vip) && !Building.IsFlooded(RoomKind.Vip)) m.Add(Guests, NightNumbers.VipGuests, "VIP room");
         }
 
         public override void NightEnd(NightReport report)

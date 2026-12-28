@@ -504,3 +504,10 @@ Fiyat işte yazılıydı, kalan sayılar öneridir.
 - Tek eşyadır: sahnedeki sunucu, tahta, kafes ve dört masa birlikte gelir. Yirmi kişi oynar.
 - Sunucu krupiyedir, onsuz oyun açılmaz.
 - Kasa kart parasının %8'ini tutar. Kazanan bahsinin 4 ya da 14 katını alır. Tek kuralı vardır, ayarı yoktur.
+
+## Yeni oda bir gecede yapılır (#992)
+Kararı #948'in cevapları verdi. Aşağıdaki ayrıntılar öneridir.
+- Alınan odanın kapısına perde ve küçük bir iskele gelir. Eşyası aynı gün dizilebilir, ama o gece içeri girilmez ve içindeki hiçbir şey çalışmaz.
+- Ertesi sabah perde yere düşer, oda açılır. "Fewer effects" açıkken perde hareketsiz kalkar.
+- İlk gece, her mekânın ilk odası ve ön yüzler beklemez.
+- Oda kapalıyken kirası işler.
