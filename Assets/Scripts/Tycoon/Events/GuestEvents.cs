@@ -418,15 +418,16 @@ namespace Casino.Tycoon
         Light lamp;
         float left;
 
-        public static void On(PlacedItem item)
+        /// seat verilirse yalnız o makinenin üstünde, yanındakine taşmadan yanar.
+        public static void On(PlacedItem item, Seat seat = null)
         {
             var g = new GameObject("JackpotLamp");
             g.transform.SetParent(item.transform, false);
-            g.transform.localPosition = new Vector3(0, item.built.height + .45f, .3f);
+            g.transform.localPosition = new Vector3(seat?.spec.pos.x ?? 0, item.built.height + .45f, .3f);
             var me = g.AddComponent<JackpotLamp>();
             me.left = SpecialTuning.LightSeconds;
             me.lamp = g.AddComponent<Light>();
-            (me.lamp.type, me.lamp.color, me.lamp.range, me.lamp.intensity) = (LightType.Point, new Color(1, .78f, .35f), 4, 0);
+            (me.lamp.type, me.lamp.color, me.lamp.range, me.lamp.intensity) = (LightType.Point, new Color(1, .78f, .35f), seat == null ? 4 : 1.6f, 0);
             me.lamp.shadows = LightShadows.None;
         }
 
