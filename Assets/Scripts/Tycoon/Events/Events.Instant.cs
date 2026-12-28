@@ -119,7 +119,7 @@ namespace Casino.Tycoon
             var staff = G.Find<Staff>();
             if (staff == null || !Crowd.I || !World.I) return false;
 
-            var at = e.At;
+            var at = e.what.Meet(e);
             var to = new Vector2(at.x, at.z);
             foreach (var role in roles)
             {

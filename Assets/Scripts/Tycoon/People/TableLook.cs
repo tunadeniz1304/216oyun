@@ -7,12 +7,16 @@ using UnityEngine.UIElements;
 namespace Casino.Tycoon
 {
     /// Balina büyük kazanınca kamera masanın hizasına iner, kısa bir an bakar, geri çıkar (#832). O sırada gece durur, arayüz çekilir;
-    /// masadakiler sevinmeyi sürdürür. Herhangi bir tuş ya da tıklama geçer: kamera o zaman da kayarak döner. Ne zaman ineceğini Whales söyler.
+    /// masadakiler sevinmeyi sürdürür. Fedai hileciyi yakalayınca da kısaca iner (#929): o zaman yalnız ikisi yürür. Herhangi bir tuş ya da tıklama geçer: kamera o zaman da kayarak döner. Ne zaman ineceğini Whales söyler.
     [DefaultExecutionOrder(62)] // salon ve arayüz tuşlarından sonra: geçen tuş başka iş yapmasın
     public class TableLook : MonoBehaviour
     {
         /// İniş, bakış ve çıkış, saniye. Tuşla geçilince çıkış kısalır.
         public const float Down = 1.5f, Stay = 1.8f, Up = 1.5f, Fast = .6f;
+        /// Yakalamada iniş ve çıkış kısadır, kamera masada 1,8 saniye kalır.
+        public const float CatchDown = .7f, CatchUp = .6f;
+        /// Yakalamada bakılan genişlik ve yükseklik: ayakta iki kişi ve kapıya doğru birkaç adım.
+        const float CatchSize = 1.5f, CatchHigh = .82f, CatchSteps = 1.7f;
         /// Yakınlık ve bakılan yükseklik: masanın üstü ile oturanın başı birlikte görünür.
         const float Size = 1.35f, High = .98f;
         /// Denenen eğimler (alçaktan yükseğe) ve kameranın durduğu yönden sapma. Bundan çok dönerse arka duvarların alçalması gerekirdi.
@@ -25,6 +29,9 @@ namespace Casino.Tycoon
         public static float Dt => On ? Mathf.Min(Time.unscaledDeltaTime, .05f) : Sim.Dt;
 
         Game game; Phase phase; Seat seat;
+        /// Yakalamada yürüyenler: hileci ve fedai. Balinada boş.
+        Agent cheat, guard;
+        float down = Down;
         float t, left = -1, from, back; int started; bool landed;
         VisualElement root, layer;
         readonly List<PersonBody> live = new();
@@ -33,23 +40,40 @@ namespace Casino.Tycoon
         /// a'nın masasına iner. Ekran doluysa (kart, pencere, duraklatma, fotoğraf) inmez.
         public static bool Go(Agent a)
         {
-            var g = Game.I;
-            if (On || g == null || g.Phase != Phase.Night || g.Skipping || !IsoCamera.I || !TycoonHud.I || !a || !a.Using || !a.seat.item) return false;
-            if (Sim.Dt <= 0 || PauseMenu.On || Narrator.Busy || VenueIntro.Playing || PhotoMode.On || TycoonHud.I.Blocks || g.Find<Events>()?.Card != null || g.LightsOff) return false;
-            if (BuildController.I.mode != BuildController.Mode.Idle || Hud.I.Typing) return false;
-            new GameObject("TableLook").AddComponent<TableLook>().Begin(g, a);
+            if (!a || !a.Using || !a.seat.item || !Free) return false;
+            new GameObject("TableLook").AddComponent<TableLook>().Begin(Game.I, a.seat, a);
             return true;
         }
 
-        void Begin(Game g, Agent a)
+        /// Fedai cheat'i masadan (s) kaldırmış kapıya götürüyor: kamera kısaca iner, gece dururken yalnız ikisi yürür.
+        public static bool Go(Seat s, Agent cheat, Agent guard)
         {
-            (now, game, phase, seat, started) = (this, g, g.Phase, a.seat, Time.frameCount);
+            if (s == null || !s.item || !cheat || !guard || !Free) return false;
+            var look = new GameObject("TableLook").AddComponent<TableLook>();
+            (look.cheat, look.guard, look.down) = (cheat, guard, CatchDown);
+            look.Begin(Game.I, s, null);
+            return true;
+        }
+
+        /// Kamera inebilir mi? Ekran doluysa ya da oyun duruyorsa inmez.
+        static bool Free { get {
+            var g = Game.I;
+            if (On || g == null || g.Phase != Phase.Night || g.Skipping || !IsoCamera.I || !TycoonHud.I) return false;
+            if (Sim.Dt <= 0 || PauseMenu.On || Narrator.Busy || VenueIntro.Playing || PhotoMode.On || TycoonHud.I.Blocks || g.Find<Events>()?.Card != null || g.LightsOff) return false;
+            if (BuildController.I.mode != BuildController.Mode.Idle || Hud.I.Typing) return false;
+            return true;
+        } }
+
+        void Begin(Game g, Seat s, Agent a)
+        {
+            (now, game, phase, seat, started) = (this, g, g.Phase, s, Time.frameCount);
             BuildController.I.Select(null);
             Sim.Scene = true;
             WinSpark.HideAll(); // altınlar ve ışık kamera inince başlar
-            a.body.act = Act.Cheer;
-            foreach (var s in seat.item.seats) if (s.user && s.user.Using && !s.user.body.real) { s.user.body.real = true; live.Add(s.user.body); }
-            search = Best(seat);
+            if (a) a.body.act = Act.Cheer;
+            foreach (var x in seat.item.seats) if (x.user && x.user.Using) Move(x.user);
+            if (Catching) { Move(cheat); Move(guard); }
+            search = Catching ? BestCatch() : Best(seat);
 
             root = TycoonHud.I.GetComponent<UIDocument>().rootVisualElement;
             layer = TycoonHud.Box("root sc-stage", root, true);
@@ -61,15 +85,21 @@ namespace Casino.Tycoon
             Draw();
         }
 
+        /// Gece dururken de kımıldar.
+        void Move(Agent a) { if (!a.body.real) { a.body.real = true; live.Add(a.body); } }
+
+        /// Kamera balinaya değil, hilecinin çıkarılışına mı bakıyor?
+        public static bool Catching => now && now.cheat is not null;
+
         // ---------- hareket ----------
         /// Kameranın masaya yakınlığı, 0-1: yumuşak iner, durur. left: çıkışın başından beri geçen süre (eksi: çıkmıyor), from: çıkarken bırakılan yer.
-        public static float Near(float t, float left, float from, float back) =>
-            left < 0 ? Mathf.SmoothStep(0, 1, t / Down) : from * (1 - Mathf.SmoothStep(0, 1, left / back));
+        public static float Near(float t, float left, float from, float back, float down = Down) =>
+            left < 0 ? Mathf.SmoothStep(0, 1, t / down) : from * (1 - Mathf.SmoothStep(0, 1, left / back));
 
-        float Now => Near(t, left, from, back);
+        float Now => Near(t, left, from, back, down);
 
         /// Kamera masaya vardı mı?
-        public static bool Landed => On && now.left < 0 && now.t >= Down;
+        public static bool Landed => On && now.left < 0 && now.t >= now.down;
         /// Kamera masaya ne kadar yakın, 0-1. Salonun sesi buna göre çekilir (#923).
         public static float Focus => On ? now.Now : 0;
         /// Bakılan yer. Kamera masada değilse null.
@@ -92,9 +122,10 @@ namespace Casino.Tycoon
                 IsoCamera.I.close = search.Result; search = null;
             }
             t += dt;
+            if (Catching) { if (guard) guard.Step(dt); if (cheat) cheat.Step(dt); }
             if (left >= 0) { left += dt; if (left >= back) { End(); return; } }
-            else if (t >= Down + Stay) Leave(Up);
-            if (!landed && left < 0 && t >= Down * .85f) { landed = true; HallCheer.Light(seat, game.Find<NightFloor>()?.Cheer.Tier ?? WinTier.Big); }
+            else if (t >= down + Stay) Leave(Catching ? CatchUp : Up);
+            if (!landed && !Catching && left < 0 && t >= Down * .85f) { landed = true; HallCheer.Light(seat, game.Find<NightFloor>()?.Cheer.Tier ?? WinTier.Big); }
             Draw();
         }
 
@@ -133,13 +164,36 @@ namespace Casino.Tycoon
             float top = Mathf.Min(item.built.height * item.data.scale + .05f, 1.1f); var wide = item.built.mesh.bounds.size;
             for (int i = 0; i < 15; i++) points.Add((new Vector3(table.x, top, table.z) + item.transform.rotation * new Vector3((i % 5 - 2) * .5f * wide.x, 0, (i / 5 - 1) * wide.z) * (.35f * item.data.scale), .4f));
 
+            return Search(at, Size, points, item, s.user);
+        }
+
+        /// Hilecinin kalktığı yerle kapıya doğru atacağı ilk adımların ortasına bakar.
+        Task<CloseView> BestCatch()
+        {
+            Vector2 from = Agent.Approach(seat), to = from; float left = CatchSteps;
+            var way = new List<Vector2>();
+            if (World.I.nav.FindPath(from, Crowd.I.DoorInside, way))
+                foreach (var p in way) { float d = (p - to).magnitude; to = Vector2.MoveTowards(to, p, left); if ((left -= d) <= 0) break; }
+            var points = new List<(Vector3 at, float weight)>();
+            for (int i = 0; i <= 4; i++)
+            {
+                var p = Vector2.Lerp(from, to, i / 4f);
+                points.Add((new Vector3(p.x, 1.25f, p.y), 1.5f)); points.Add((new Vector3(p.x, .8f, p.y), 1));
+            }
+            var mid = Vector2.Lerp(from, to, .45f);
+            return Search(new Vector3(mid.x, CatchHigh, mid.y), CatchSize, points, null, cheat, guard);
+        }
+
+        /// Açıları dener. free, own: önde durması sayılmayan eşya ve insanlar.
+        static Task<CloseView> Search(Vector3 at, float size, List<(Vector3 at, float weight)> points, PlacedItem free, params Agent[] own)
+        {
             var views = new List<(CloseView view, bool[] hidden)>();
             foreach (float pitch in Pitches)
                 foreach (float turn in Turns)
                 {
-                    var v = new CloseView { at = at, yaw = IsoCamera.I.Yaw + turn, pitch = pitch, size = Size }; var ahead = Quaternion.Euler(pitch, v.yaw, 0) * Vector3.forward;
+                    var v = new CloseView { at = at, yaw = IsoCamera.I.Yaw + turn, pitch = pitch, size = size }; var ahead = Quaternion.Euler(pitch, v.yaw, 0) * Vector3.forward;
                     var hidden = new bool[points.Count];
-                    for (int i = 0; i < hidden.Length; i++) hidden[i] = Behind(points[i].at, ahead, s);
+                    for (int i = 0; i < hidden.Length; i++) hidden[i] = Behind(points[i].at, ahead, free, own);
                     views.Add((v, hidden));
                 }
             var parts = Fixed(at, IsoCamera.I.Yaw);
@@ -147,10 +201,13 @@ namespace Casino.Tycoon
         }
 
         /// p'nin önünde başka bir eşya ya da insan var mı?
-        static bool Behind(Vector3 p, Vector3 ahead, Seat s)
+        static bool Behind(Vector3 p, Vector3 ahead, PlacedItem free, Agent[] own)
         {
             foreach (var h in Physics.RaycastAll(p - ahead * Far, ahead, Far - .1f, ~0, QueryTriggerInteraction.Collide))
-                if (h.collider.GetComponentInParent<PlacedItem>() != s.item && !(s.user && h.collider.transform.IsChildOf(s.user.transform))) return true;
+            {
+                var item = h.collider.GetComponentInParent<PlacedItem>();
+                if (item ? item != free : !System.Array.Exists(own, a => a && h.collider.transform.IsChildOf(a.transform))) return true;
+            }
             return false;
         }
 

@@ -198,6 +198,40 @@ namespace Casino
             askL = askR = HandShape.Fist;
         }
 
+        // ---------- kapıya götürme (#929) ----------
+        /// Tuttuğu kişi ve onu tutan fedai (Agent.Escort).
+        internal PersonBody holding, heldBy;
+
+        /// Sol elin tuttuğu yer: sağ omzun arkası. Sağ elinki: sağ üst kolun dışı. Avuç dışarıda kalır, içine girmez.
+        Vector3 GripShoulder => holding.shR.position + holding.transform.TransformVector(new Vector3(-.03f, .02f, -.07f));
+        Vector3 GripArm => Vector3.Lerp(holding.shR.position, holding.elR.position, .55f) + holding.transform.TransformVector(new Vector3(.045f, 0, -.03f));
+        /// Ellerin tuttukları yere en büyük uzaklığı (testler), metre.
+        internal float GripMiss => holding ? Max((elL.TransformPoint(Palm) - GripShoulder).magnitude, (elR.TransformPoint(Palm) - GripArm).magnitude) : 0;
+
+        /// Bir eli omzunda, öteki kolunda: arada bir öne iter.
+        void HoldGuest(ref Pose o)
+        {
+            float shove = Bump(Repeat(t, 1.1f), 0, .16f, .24f, .5f);
+            o.torso = new Vector3(12 + 4 * shove, 0, 0);
+            o.head = new Vector3(2, 0, 0);
+            Reach(ref o, false, transform.InverseTransformPoint(GripShoulder), 1);
+            Reach(ref o, true, transform.InverseTransformPoint(GripArm), 1);
+            askL = askR = HandShape.Relaxed;
+        }
+
+        /// İtilen kişi öne eğik yürür, başı önünde, elleri boş olduğunu göstermek için önde açıktır.
+        void BeHeld(ref Pose o)
+        {
+            float shove = Bump(Repeat(heldBy.t, 1.1f), .04f, .2f, .28f, .6f), shake = Sin(t * 5);
+            o.torso = new Vector3(10 + 7 * shove, o.torso.y * .5f, 0);
+            o.head = new Vector3(10 - 14 * shove, Sin(t * 1.9f) * 24, 0);
+            o.shL = new Vector3(-34 - 10 * shove, 0, -16);
+            o.shR = new Vector3(-34 - 10 * shove, 0, 16);
+            o.elL = new Vector3(-72 + shake * 6, 0, 0);
+            o.elR = new Vector3(-72 - shake * 6, 0, 0);
+            askL = askR = HandShape.Flat;
+        }
+
         // ---------- poz ----------
         static void To(ref Vector3 a, float x, float y, float z, float k) => a = Vector3.Lerp(a, new Vector3(x, y, z), k);
 

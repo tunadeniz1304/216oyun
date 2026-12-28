@@ -49,6 +49,7 @@ namespace Casino
             if (unborn && !Born(dt)) return;
             grow = Mathf.MoveTowards(grow, 1, dt * 3); transform.localScale = Vector3.one * (vary * World.I.data.people.height * grow); if (col.enabled != GameMode.InNight) col.enabled = GameMode.InNight; if (dt <= 0) return; if (GameMode.Dark) { if (st == St.Use) body.act = body.seated ? Act.Sit : Act.Idle; else if (st is not (St.SitDown or St.StandUp)) body.act = Act.Idle; if (st is not (St.SitDown or St.StandUp)) { hushed = true; return; } } else if (hushed) { hushed = false; if (st == St.Use) SetUseAct(); } timer -= dt; drunk -= dt; sad -= dt; lingers -= dt; if (GameMode.HouseEdge) Notice(dt);
             if (navSeen != World.I.NavVersion && st is St.Think or St.Walk or St.Leave && navSeen != World.I.NavVersion) { navSeen = World.I.NavVersion; if (!Nav.IsFree(pos) && Nav.Nearest(pos, 4, out var q)) { pos = q; Apply(0); } if (st is St.Walk or St.Leave) { if (seat != null) goal = Approach(seat); if (!Nav.FindPath(pos, goal, path)) GiveUp(); else pi = 0; } }
+            if ((held is not null || holder) && Escort(dt)) return;
             switch (st)
             {
                 case St.Enter: if (road is { Count: > 0 }) { MoveTo(road[0], dt * 1.6f); if ((pos - road[0]).sqrMagnitude < .06f) road.RemoveAt(0); break; } if (waitAt is { } w) { Wait(w, dt); break; } if (via is { } v) { MoveTo(v, dt * 1.6f); if ((pos - v).sqrMagnitude < .06f) via = null; break; } { var inside = Lane(C.DoorInside); MoveTo(inside, dt); if (GameMode.HouseEdge ? pos.x > inside.x - .15f : (pos - inside).sqrMagnitude < .02f) { st = St.Think; timer = 0; } break; }
@@ -123,7 +124,7 @@ namespace Casino
             if (GameMode.InNight && role is Role.Guest or Role.Rich && GameMode.InNight && seat.spec.kind is SeatKind.Table or SeatKind.Slot && GameMode.InNight && (betIn -= dt) <= 0) { betIn = Economy.BetEvery * Random.Range(.8f, 1.2f); GameMode.Bet(this, seat.item); if (seat == null) return; }
             if (sad > 0 && cheer >= 0) { body.act = Act.Sad; return; } if (body.act == Act.Sad) SetUseAct();
             if (cheer < 0 && seat.spec.kind is SeatKind.Table or SeatKind.Slot && cheer < 0) { body.act = Act.Cheer; if (cheer < -joy) { cheer = Random.Range(12f, 40f); joy = ShortJoy; SetUseAct(); } } else if (seat.spec.kind == SeatKind.Dealer) body.act = C.HasPlayers(seat.item) ? Act.Deal : Act.Idle;
-            if (role is Role.Guest or Role.Rich && !Rejoicing && (up || timer <= 0 || wantsOut && !cashing) && !Lingering) StandUp();
+            if (role is Role.Guest or Role.Rich && !Rejoicing && (up || timer <= 0 && !Awaited || wantsOut && !cashing) && !Lingering) StandUp();
         }
 
         /// Bar tezgâhının üstü (ItemShapes.Bar).

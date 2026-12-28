@@ -133,7 +133,7 @@ namespace Casino.Tycoon
                 var v = visits[i];
                 if (!v.agent || v.agent.brain != v.mind) { visits.RemoveAt(i); continue; } // olay araya girdi ya da gece kapandı
                 if (Dances(v) && !v.agent.TryGetComponent<DanceMove>(out _)) DanceMove.Of(v.agent.body, () => v.agent && Dances(v), Random.Range(0, 1000));
-                if (v.started && v.agent.Using && (v.left -= dt) <= 0) v.agent.StandUp();
+                if (v.started && v.agent.Using && (v.left -= dt) <= 0 && !v.agent.Awaited) v.agent.StandUp();
                 if (v.started && v.agent.StateName == "Think" && (v.clapIn -= dt) <= 0) Clap(v);
             }
         }
@@ -147,7 +147,7 @@ namespace Casino.Tycoon
         }
 
         /// Masasında oynuyor ya da boşta dolaşıyor; başka bir işin peşinde değil. Beklerken oyalanan rahat bırakılır (#995).
-        static bool Free(Body b) => b.agent && b.guest.pastime == null && !b.guest.atBar && b.agent.brain == b.mind && !b.agent.wantsOut && b.agent.waitAt == null && b.agent.StateName is "Use" or "Think";
+        static bool Free(Body b) => b.agent && b.guest.pastime == null && !b.guest.atBar && b.agent.brain == b.mind && !b.agent.wantsOut && b.agent.waitAt == null && b.agent.StateName is "Use" or "Think" && !b.agent.Awaited;
 
         /// Yürüyen denizci gideceği yerden vazgeçer, tuttuğu yer boşalır.
         static bool LeavesWalk(Body b)

@@ -19,6 +19,9 @@ namespace Casino.Tycoon
         NightSim Sim => G.Find<NightShift>()?.Sim;
         HiddenGuests Hidden => G.Find<HiddenGuests>();
 
+        /// Masasına yürüyen hileciyi fedai oturacağı yerde bulur.
+        public override Vector3 Meet(Live e) => e.agent && e.agent.seat != null ? e.agent.seat.Pos : e.At;
+
         /// Zarla değil işaretle gelir.
         public override void Watch()
         {
@@ -34,6 +37,10 @@ namespace Casino.Tycoon
                 // F1'den çağrıldı: denenebilsin diye oturan biri hileci olur
                 var seated = Sim.Inside.FindAll(g => g.table != null && g.kind != GuestType.Undercover);
                 if (seated.Count == 0) return false;
+                // yürüyen değil, masasında oynayan seçilir
+                var floor = G.Find<NightFloor>();
+                var playing = seated.FindAll(g => floor?.BodyOf(g) is { } a && a && a.Using);
+                if (playing.Count > 0) seated = playing;
                 who = seated[Random.Range(0, seated.Count)];
                 who.kind = GuestType.Cheat;
             }
@@ -51,9 +58,13 @@ namespace Casino.Tycoon
         {
             var who = e.guest;
             Hidden?.Catch(who);
+            // Quiet: tıklama yok, fedai kendisi yakaladı
+            bool taken = e.helper && e.Quiet;
+            var seat = e.agent && e.agent.Using ? e.agent.seat : null;
             // fedai yoksa yakalanan kavga çıkarabilir (OLAYLAR 1.2)
             if (!e.helper && !e.Quiet && G.Dice("cheat fight " + who.no).NextDouble() < HiddenNumbers.FightChance && owner.Start("1.2", e) != null) return;
             Sim?.SendAway(who);
+            if (taken) Hidden?.TakeOut(e.agent, e.helper, seat);
         }
     }
 

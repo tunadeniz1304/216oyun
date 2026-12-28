@@ -28,12 +28,22 @@ namespace Casino.Tycoon
         public const int WrongTrust = 2, WrongReputation = 1;
         /// 4.1: bakılacak süre, olay sürerken müşterinin en az kalacağı süre ve fedaisiz yakalamanın kavga şansı (OLAYLAR 1.2). Öneri.
         public const float CatchSeconds = 15, CatchStay = 30, FightChance = .25f;
+        /// Fedainin yakalayışına inen kameranın iki inişi arasında en az bu kadar gece boş geçer (#929). Öneri.
+        public const int LookGap = 2;
+        /// Fedai bundan uzaktaki hileciyi tutamaz, o kendi çıkar (masadan yeni kalkmış olabilir), metre.
+        public const float Grab = 3;
     }
 
     /// İçeride gizlenen iki tip (#334): masadan çalan hileci ve kavgayı görünce ısıyı artıran sivil polis.
     /// Hesaba karışmaz, yalnız onun olaylarını dinler. 1. mekânda ikisi de gelmez.
-    public class HiddenGuests : GameSystem
+    public class HiddenGuests : GameSystem<HiddenGuests.Save>
     {
+        [Serializable] public class Save
+        {
+            /// Kameranın fedaiye en son indiği gece, 0: hiç inmedi.
+            public int look;
+        }
+
         const string Wrong = "Threw out the wrong guest", Seen = "Undercover officer";
 
         readonly Dictionary<Guest, int> stolen = new();
@@ -233,6 +243,24 @@ namespace Casino.Tycoon
             g.wallet = Mathf.Max(1, g.wallet - back);
         }
 
+        /// Bu gece kamera fedainin yakalayışına inebilir mi? Gecede en çok bir kez, iki inişin arası da açıktır.
+        /// Kavga sürerken ya da balinanın çekiminin olduğu gecede inmez.
+        public bool MayLook => Settings.CloseUps && !G.Skipping && (Data.look == 0 || G.Night > Data.look + HiddenNumbers.LookGap)
+            && G.Find<Whales>()?.Looked != true && G.Find<Events>()?.Lives.Any(l => l.what.Id == "1.2") != true;
+
+        /// Fedai şu an bu hileciye mi yürüyor?
+        internal bool Awaits(Agent a) => a && G.Find<Events>()?.Lives.Any(l => l.helper && l.agent == a && l.what is CheatEvent) == true;
+
+        /// Fedai yakaladığını kapıya götürür; arada bir kamera da iner. seat: hilecinin kalktığı yer.
+        public void TakeOut(Agent cheat, Agent guard, Seat seat)
+        {
+            if (!cheat || !guard || (cheat.Pos2 - guard.Pos2).magnitude > HiddenNumbers.Grab) return;
+            StaffFloor.Escort(guard, cheat);
+            if (!guard.Escorting) return;
+            DroppedChips.Drop(cheat.transform.position + cheat.transform.forward * .2f + cheat.transform.right * .35f);
+            if (seat?.item && MayLook && TableLook.Go(seat, cheat, guard)) Data.look = G.Night;
+        }
+
         /// Müşteriyi kapı dışarı eder. true: hileciymiş. Tanınan polis yanlış kişi değildir, bedelsiz uğurlanır (#602); tanınmayanınki kendini ele vermesin diye öbürleriyle aynı.
         public bool ThrowOut(Guest g)
         {
@@ -267,6 +295,12 @@ namespace Casino.Tycoon
             m.Button("Make a guest a cheat", () => Make(GuestType.Cheat));
             m.Button("Make a guest a cop", () => Make(GuestType.Undercover));
             m.Button("Turn the next guest away", TurnNextAway);
+            m.Button("A bouncer catches a cheat", () =>
+            {
+                Data.look = 0; // arka arkaya denenebilsin
+                if (G.Find<Staff>()?.OnFloor(Role.Guard) != true) { if (Hud.I) Hud.I.Toast("Hire a bouncer first"); return; }
+                G.Find<Events>()?.Start("4.1");
+            });
         }
     }
 }
