@@ -421,7 +421,7 @@ namespace Casino.Tycoon
             puddleGo = Flat("Puddles", puddleMesh, puddleMat);
         }
         /// Limanın yolunu Street çizer (Street.RoadX ile aynı yer).
-        static float HarborRoad(Site site) => site.left + RoomView.T - 1.95f - 1.5f;
+        static float HarborRoad(Site site) => site.harborRoad;
 
         /// Street'in yolu çevrenin zemin malzemesini kullanmaz: ıslaklığını ve karını üstündeki ince örtü verir.
         void BuildRoadCover(Site site)
