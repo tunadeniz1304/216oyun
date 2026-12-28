@@ -11,7 +11,7 @@ def derby():
     with at(0,0,.07): EXT(oval(.66),.63,'gloss:#6a1420',.01)
     ring(oval(.665),.12,.012,'gold'); ring(oval(.665),.64,.012,'gold')
     for s in(-1,1):
-        for x,h in((-.36,.3),(-.3,.38),(-.24,.46),(.24,.46),(.3,.38),(.36,.3)): B(x,s*.665,.14,.022,.02,h,'gold',.003)
+        for x,h in((-.36,.3),(-.3,.38),(-.24,.46),(.24,.46),(.3,.38),(.36,.3)): B(x,s*.665,.14,.022,.02,h,'gold',0)
     X('DERBY',0,-.668,.39,.13,'gold','f','broad',ex=.006,bev=0)
     # kenar: oyuncuların önü
     with at(0,0,.70): EXT(oval(.75),.09,'wood:walnut',.012)
@@ -19,7 +19,7 @@ def derby():
     # pist: yeşil çuha, beş yarık, ortada deco ada
     with at(0,0,.79): EXT(oval(.605),.012,'felt:#1d7a4a',0)
     ring(oval(.605),.81,.012,'gold')
-    for i in range(5): ring(oval(.2+i*.085),.803,.0035,'steel')
+    for i in range(5): TU([(a,b,.803) for a,b in oval(.2+i*.085,8)],.0035,'steel',True,res=0)
     B(.15,-.37,.802,.02,.44,.003,'plastic:white',0)
     with at(0,0,.80): EXT(oval(.13),.04,'gloss:#6a1420',.006); EXT(oval(.09),.07,'gold',.006)
     # arkadaki tabela: basamaklı, üstünde güneş
@@ -32,7 +32,7 @@ def derby():
     for x,y,rz in((-.52,-.67,0),(0,-.67,0),(.52,-.67,0),(1.1,0,90),(-1.1,0,-90)):
         with at(x,y,.79,rz):
             B(0,0,0,.2,.09,.012,'chrome',.003)
-            for k in range(10): B(-.072+k%5*.036,-.02+k//5*.04,.012,.024,.024,.008,'plastic:cream' if k%2 else 'plastic:orange',.002)
+            for k in range(10): B(-.072+k%5*.036,-.02+k//5*.04,.012,.024,.024,.008,'plastic:cream' if k%2 else 'plastic:orange',0)
 @item(2)
 def derbyhorse():
     # çubuğun üstünde koşan teneke at ve jokeyi; +x'e koşar, ayağı pistte

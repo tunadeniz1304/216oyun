@@ -57,9 +57,10 @@ namespace Casino.Tests
             Assert.IsTrue(ItemStats.Of(Key).breaks);
             var built = Catalog.Build(Catalog.Get(Key).NewData());
             Assert.AreEqual(5, built.seats.Count);
-            int triangles = built.mesh.triangles.Length / 3 + built.partMeshes.Sum(p => p.mesh.triangles.Length / 3);
-            Assert.Less(triangles, 18000);
-            TestContext.Out.WriteLine($"{triangles} üçgen, kasa payı {DerbyPack.Edge:P2}");
+            static int Triangles(Built b) => b.mesh.triangles.Length / 3 + b.partMeshes.Sum(p => p.mesh.triangles.Length / 3);
+            int own = Triangles(built), roulette = Triangles(Catalog.Build(Catalog.Get("roulette").NewData()));
+            TestContext.Out.WriteLine($"{own} üçgen, rulet {roulette}, blackjack {Triangles(Catalog.Build(Catalog.Get("blackjack").NewData()))}");
+            Assert.Less(own, 18000, "model ağır değil"); // yarısı beş oyuncunun taburesi ve fişleri
         }
 
         [Test] public void Every_pair_costs_the_guest_the_same()
