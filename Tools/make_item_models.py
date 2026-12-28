@@ -48,6 +48,7 @@ CHOSEN = {
     "poker": {"A": ("felt_img:poker",)},
     "hilo": {"A": ("felt_img:hilo",)},
     "baccarat": {"A": ("felt_img:baccarat",)},
+    "autoroulette": {},
     "craps": {"A": ("felt_img:craps", "felt:#0f5a38")},
     # kahvehanenin arka odası (#977)
     "bellbutton": {}, "moneycounter": {}, "dummystock": {"size": .72}, "rotaryphone": {},
@@ -244,6 +245,7 @@ def main():
         mods[module] = importlib.import_module(module)
         makers.update({name: item[0] for name, item in kit.IT.items()})
     makers["baccarat"] = makers["g_baccarat"]
+    makers["autoroulette"] = makers["g_autoroulette"]
     makers["roulettewheel"] = lambda: mods["m1"].wheel(0, 0, 0, 1.12)
     names = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     if names == ["liste"]:
@@ -253,7 +255,7 @@ def main():
         detail = 1.0
         while True:
             kit.reset()
-            mods["m1"].TABLE = name in ("roulette", "roulettewheel", "blackjack", "poker", "hilo", "baccarat", "craps")
+            mods["m1"].TABLE = name in ("roulette", "roulettewheel", "blackjack", "poker", "hilo", "baccarat", "craps", "autoroulette")
             makers[name]()
             bpy.context.view_layer.update()
             slots, verts, tris = gather(CHOSEN.get(name, {}))
