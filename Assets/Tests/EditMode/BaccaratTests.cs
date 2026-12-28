@@ -87,7 +87,7 @@ namespace Casino.Tests
                 Assert.AreEqual(tier == 3, VenueDefs.Of(tier).games.Contains(Key));
             }
             var d = def.NewData();
-            Assert.AreEqual(6000, ItemStats.Price(d));
+            Assert.AreEqual(3000, ItemStats.Price(d));
             Assert.AreEqual(ItemStats.Breaks("poker"), ItemStats.Breaks(Key));
             Assert.AreEqual("Baccarat", HouseEdge.Of(Key).name);
             Assert.IsTrue(HouseEdge.NeedsDealer(Key));

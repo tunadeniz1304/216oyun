@@ -12,7 +12,7 @@ namespace Casino.Tycoon
         public override int Venue => 3;
         public override string Model => "poker";
         public override float? BigPay => 1;
-        public override ItemStat MakeStats() => new() { price = 6000, breaks = false };
+        public override ItemStat MakeStats() => new() { price = 3000, breaks = false };
         public override ItemDef MakeCard()
         {
             var card = base.MakeCard();

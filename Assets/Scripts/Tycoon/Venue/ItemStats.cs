@@ -147,6 +147,7 @@ namespace Casino.Tycoon
         /// Kumarhanede fiyatı sonradan değişen eşya, eski kayıtta ilk fiyatıyla defterdedir (Economy.Worth). Satış değeri değişmesin diye defter yeni fiyata geçer.
         public static void Reprice(ItemData d)
         {
+            if (System.Array.Exists(ItemPacks.All, p => p.Key == d.type)) return; // paketle gelenin fiyatı baştan böyledir (#1010): kulüpten getirilen cam bar yüklenince değerlenmesin
             if (d.basis > 0 && d.basis == Price(d, 1)) d.basis = Price(d);
         }
         /// Bir gecelik gideri.

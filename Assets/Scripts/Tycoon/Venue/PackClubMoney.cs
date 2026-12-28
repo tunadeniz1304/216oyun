@@ -35,7 +35,7 @@ namespace Casino.Tycoon
         public override int Venue => 2;
         public override string Does => "Some broke guests withdraw cash and play on; trust drops a little.";
         public override ItemDef MakeCard() => new() { cat = PackWords.Decor, build = Shapes.CashMachine };
-        public override ItemStat MakeStats() => new() { price = 1200 };
+        public override ItemStat MakeStats() => new() { price = 600 };
     }
 
     /// Fotoğraf kabini: küçük gelir ve biraz itibar.
@@ -46,7 +46,7 @@ namespace Casino.Tycoon
         public override int Venue => 2;
         public override string Does => "Earns a little money and reputation every night.";
         public override ItemDef MakeCard() => new() { cat = PackWords.Decor, build = Shapes.PhotoBooth };
-        public override ItemStat MakeStats() => new() { price = 950 };
+        public override ItemStat MakeStats() => new() { price = 300 };
     }
 
     /// Sigara makinesi: duvar kenarında küçük, sabit gelir.
@@ -57,7 +57,7 @@ namespace Casino.Tycoon
         public override int Venue => 2;
         public override string Does => "Earns a small, steady income every night.";
         public override ItemDef MakeCard() => new() { cat = PackWords.Decor, b = new Swatch(PackWords.Wood, Palette.Woods), build = Shapes.CigaretteMachine };
-        public override ItemStat MakeStats() => new() { price = 450 };
+        public override ItemStat MakeStats() => new() { price = 150 };
     }
 
     /// Patlamış mısır arabası: küçük gelir, biraz çöp.
@@ -68,7 +68,7 @@ namespace Casino.Tycoon
         public override int Venue => 2;
         public override string Does => "Earns a little money and makes a little more litter.";
         public override ItemDef MakeCard() => new() { cat = PackWords.Decor, build = Shapes.PopcornCart };
-        public override ItemStat MakeStats() => new() { price = 300 };
+        public override ItemStat MakeStats() => new() { price = 120 };
     }
 
     /// Karaoke köşesi: sahnesi olmayan mekânda küçük gösteri.
@@ -79,7 +79,7 @@ namespace Casino.Tycoon
         public override int Venue => 2;
         public override string Does => "Earns money as a small show, unless the venue has a stage.";
         public override ItemDef MakeCard() => new() { cat = PackWords.Decor, build = Shapes.Karaoke };
-        public override ItemStat MakeStats() => new() { price = 1300 };
+        public override ItemStat MakeStats() => new() { price = 400 };
     }
 
     /// Beş küçük gelir makinesinin kuralı: gece geliri tek satırda toplanır,

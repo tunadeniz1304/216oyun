@@ -51,7 +51,7 @@ namespace Casino.Tests
             Assert.AreEqual(.0337f, info.rules[0].edge, 1e-6f);
             var d = Data();
             Assert.AreEqual(.0337f, HouseEdge.Edge(d), 1e-6f);
-            Assert.AreEqual(1700, ItemStats.Price(d));
+            Assert.AreEqual(1200, ItemStats.Price(d));
             Assert.AreEqual(2, ItemStats.Of("threecard").venue);
             Assert.IsTrue(ItemStats.Breaks("threecard"));
             CollectionAssert.Contains(VenueDefs.Of(2).games, "threecard");
