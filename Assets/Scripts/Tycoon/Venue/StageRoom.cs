@@ -29,7 +29,7 @@ namespace Casino.Tycoon
 
         static bool Works(Game g, string type)
         {
-            if (g?.Venue?.hall is not { } hall || Building.IsFlooded(RoomKind.Stage)) return false;
+            if (g?.Venue?.hall is not { } hall || Building.IsFlooded(RoomKind.Stage) || Rooms.Unfinished(RoomKind.Stage)) return false;
             return hall.items.Exists(i => i.type == type && g.OutOfUse(i) == null && hall.items.Exists(p => p.type == "stage" && OnTop(p, i)));
         }
         static bool OnTop(ItemData platform, ItemData d) => PlacedItem.FootprintOf(platform, Catalog.Build(platform)).Contains(new Vector2(d.x, d.z), -.05f);

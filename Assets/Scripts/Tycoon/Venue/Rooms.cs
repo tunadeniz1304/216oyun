@@ -38,7 +38,7 @@ namespace Casino.Tycoon
         }
 
         /// p, işi olmayanın girmediği bir odada mı (VIP oda, kasa odası, gizli giriş)?
-        public static bool IsShut(Vector2 p) => At(p) is { } kind && RoomDefs.Of(kind).shut;
+        public static bool IsShut(Vector2 p) => At(p) is { } kind && (RoomDefs.Of(kind).shut || Unfinished(kind));
 
         /// Satın alınmış odalar, alınış sırasıyla. Hepsinin yeri vardır: 2. mekânın ön yüzü burada değildir.
         public static List<RoomDef> Owned
@@ -241,7 +241,7 @@ namespace Casino.Tycoon
             int price = PriceOf(r, width);
             Data.Add(r.kind.ToString(), price);
             G.Add(Stat.Cash, -price, r.name);
-            Open(r, width, null, here);
+            Open(r, width, null, here, Waits(r) ? G.Night + 1 : 0);
             return true;
         }
 
@@ -357,7 +357,7 @@ namespace Casino.Tycoon
         }
 
         /// width 0: tablodaki ölçü. at: denemede odanın yeri; verilmezse bulunan ilk yer, gerekirse ötekiler kayar.
-        void Open(RoomDef r, float width = 0, Rect? at = null, RoomPlace here = null)
+        void Open(RoomDef r, float width = 0, Rect? at = null, RoomPlace here = null, int opens = 0)
         {
             if (BuildController.I) BuildController.I.Cancel();
             Action<LayoutData> add;
@@ -366,6 +366,7 @@ namespace Casino.Tycoon
             else if (Spread)
             {
                 var zone = Plot(r.kind, width, here);
+                zone.opens = opens;
                 bool clear = true;
                 add = d =>
                 {
@@ -382,7 +383,7 @@ namespace Casino.Tycoon
                     at = Area(place.spot.left, place.width);
                 }
                 var lot = at ?? Lot(r.kind).Value;
-                var zone = new RoomZone { room = r.kind.ToString(), x = lot.center.x, z = lot.center.y, w = lot.width, d = lot.height, door = HallPlan.FindDoor(Hall, lot) ?? lot.center.x };
+                var zone = new RoomZone { room = r.kind.ToString(), x = lot.center.x, z = lot.center.y, w = lot.width, d = lot.height, door = HallPlan.FindDoor(Hall, lot) ?? lot.center.x, opens = opens };
                 var kit = r.kind == RoomKind.Stage ? StageRoom.Delivery(Hall, zone) : new List<ItemData>();
                 int next = Hall.nextId + kit.Count;
                 add = d =>
@@ -436,7 +437,7 @@ namespace Casino.Tycoon
         /// Oda iyi bir yerde ve çalışıyor mu (#989)? Kötü yerin cezası yoktur.
         public static bool PlaceActive(RoomKind kind)
         {
-            if (Hall == null || Building.IsFlooded(kind)) return false;
+            if (Hall == null || Building.IsFlooded(kind) || Unfinished(kind)) return false;
             foreach (var zone in Hall.rooms)
             {
                 if (!zone.Is(kind)) continue;
@@ -516,6 +517,13 @@ namespace Casino.Tycoon
         public override void Dev(DevMenu m)
         {
             m.Button("Add every room", OpenAll);
+            m.Button("Build the last room tonight", () =>
+            {
+                if (G.Phase != Phase.Day || Hall is not { rooms: { Count: > 0 } }) { Hud.I.Toast("Buy a room first"); return; }
+                string last = Hall.rooms[^1].room; int night = G.Night + 1;
+                void Close(LayoutData l) { if (l.rooms.Find(z => z.room == last) is { } z) z.opens = night; }
+                if (World.I && World.I.data == Hall) World.I.Extend(Close); else Close(Hall);
+            });
             m.Button("Add the boss's office", () => { if (!OpenOffice()) Hud.I.Toast(Has(RoomKind.Office) ? "Already yours" : G.Phase != Phase.Day ? "Only by day" : Tier < RoomDefs.Of(RoomKind.Office).venue ? "Opens at venue 2" : RoomOrder.NoSpace); });
             m.Button("Add an old slot hall", () => { if (!OpenOldSlotHall()) Hud.I.Toast(Has(RoomKind.SlotHall) ? "Already yours" : G.Phase != Phase.Day ? "Only by day" : Tier < 2 ? "Opens at venue 2" : RoomOrder.NoSpace); });
             foreach (var p in Parcels)

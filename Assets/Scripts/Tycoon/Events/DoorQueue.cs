@@ -10,9 +10,9 @@ namespace Casino.Tycoon
         /// Bara yönlendirilenler: artık kapıda bekleyen sayılmaz.
         readonly HashSet<Guest> atBar = new();
 
-        /// Kapıda yer bekleyenler. Ekran olmasa da hesaptan bilinir. Tayfa ve gece vardiyası beklemez, bara geçer; oyalanacak yer bulan da içeridedir (#995).
+        /// Kapıda yer bekleyenler. Ekran olmasa da hesaptan bilinir. Tayfa ve gece vardiyası beklemez, bara geçer; oyalanacak yer bulan (#995) ve bardan Keno oynayan (#973) da içeridedir.
         public List<Guest> Waiting(NightSim sim) =>
-            sim == null ? new() : sim.Inside.FindAll(g => g.table == null && g.pastime == null && !g.Patient && !atBar.Contains(g) && !sim.Kept(g));
+            sim == null ? new() : sim.Inside.FindAll(g => g.table == null && g.pastime == null && !g.atBar && !g.Patient && !atBar.Contains(g) && !sim.Kept(g));
 
         public void Clear()
         {
@@ -29,7 +29,7 @@ namespace Casino.Tycoon
             for (int i = line.Count - 1; i >= 0; i--)
             {
                 var (guest, body) = line[i];
-                if (body && guest.why == Leave.None && guest.table == null && guest.pastime == null) continue;
+                if (body && guest.why == Leave.None && guest.table == null && guest.pastime == null && !guest.atBar) continue;
                 // yer açıldıysa içeri girer; gidiyorsa waitAt kalır, kapıdan girmeden döner
                 if (body && guest.why == Leave.None) body.waitAt = null;
                 line.RemoveAt(i);

@@ -147,7 +147,7 @@ namespace Casino.Tycoon
         }
 
         /// Masasında oynuyor ya da boşta dolaşıyor; başka bir işin peşinde değil. Beklerken oyalanan rahat bırakılır (#995).
-        static bool Free(Body b) => b.agent && b.guest.pastime == null && b.agent.brain == b.mind && !b.agent.wantsOut && b.agent.waitAt == null && b.agent.StateName is "Use" or "Think";
+        static bool Free(Body b) => b.agent && b.guest.pastime == null && !b.guest.atBar && b.agent.brain == b.mind && !b.agent.wantsOut && b.agent.waitAt == null && b.agent.StateName is "Use" or "Think";
 
         /// Yürüyen denizci gideceği yerden vazgeçer, tuttuğu yer boşalır.
         static bool LeavesWalk(Body b)

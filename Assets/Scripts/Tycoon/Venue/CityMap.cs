@@ -84,7 +84,7 @@ namespace Casino.Tycoon
         /// Bütün şartlar doluysa öder ve içine girer. Değilse hiçbir şey değişmez. with: eski mekândan gelecek personel, seçilmeyen orada kalır.
         public bool Buy(VenueDef v, IEnumerable<Worker> with = null)
         {
-            if (G.Phase != Phase.Map || !CanBuy(v).Ok) return false;
+            if (G.Phase != Phase.Map || !CanBuy(v).Ok || G.Cash < MoveNumbers.CostOf(G, v)) return false;
             G.Find<Staff>()?.Bring(with);
             return G.MoveIn(v.Make(), v.price);
         }

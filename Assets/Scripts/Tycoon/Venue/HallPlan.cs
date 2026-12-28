@@ -120,12 +120,13 @@ namespace Casino
             foreach (var r in Between(l)) yield return Box(r);
             if (Spread(l)) foreach (var r in Outside(l)) yield return Box(r);
             foreach (var z in l.rooms) foreach (var (area, solid) in RoomFixtures.Of(z)) if (solid) yield return Box(area);
+            if (Tycoon.Game.I?.Phase == Tycoon.Phase.Night) foreach (var z in l.rooms) if (Tycoon.Rooms.Unfinished(z)) yield return Way(l, z); // perdeli kapı (#992)
         }
 
         /// Gezinen kimsenin uğramadığı odalar (RoomDef.shut).
         public static IEnumerable<Rect> Shut(LayoutData l)
         {
-            foreach (var z in l.rooms) if (Tycoon.RoomDefs.Of(z) is { shut: true }) yield return Of(z);
+            foreach (var z in l.rooms) if (Tycoon.RoomDefs.Of(z) is { shut: true } || Tycoon.Rooms.Unfinished(z)) yield return Of(z);
         }
 
         /// place, odayla gelen sabit bir parçanın üstüne geliyor mu?

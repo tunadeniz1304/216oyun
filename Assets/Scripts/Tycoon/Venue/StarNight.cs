@@ -60,6 +60,7 @@ namespace Casino.Tycoon
             if (G.Phase != Phase.Day) return "Only by day";
             if (BoatNight.Tonight) return "You are on the boat tonight";
             if (!Rooms.Has(RoomKind.Stage)) return "Needs a stage";
+            if (Rooms.Unfinished(RoomKind.Stage)) return "The stage opens tomorrow";
             if (Wait > 0) return Wait == 1 ? "Back tomorrow" : $"Back in {Wait} nights";
             if (!StageRoom.MicReady) return "The stage is not ready";
             return G.Cash < StarNumbers.Fee ? "Not enough cash" : null;
