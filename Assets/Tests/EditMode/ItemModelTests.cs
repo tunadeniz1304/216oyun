@@ -16,7 +16,8 @@ namespace Casino.Tests
             "umbrella", "dartboard", "birdcage", "shipwheel", "fishnet", "modelship", "boombox", "wallcal",
             "fountain", "aquarium", "goldpalm", "crystalcurtain", "telex", "bingo", "bingoglobe",
             "lasers", "smokemachine", "bubblelamp", "lavalamp", "neonpalm", "neonarrow",
-            "ticketkiosk", "changemachine", "jackpottotem" };
+            "ticketkiosk", "changemachine", "jackpottotem",
+            "slotlamp", "slotbulbs", "slotdesk", "pokerlamp", "pokerfan", "pokerbulbs", "fortunewheel", "fortunestand" };
 
         [Test] public void The_file_is_whole([ValueSource(nameof(Names))] string name)
         {

@@ -58,8 +58,9 @@ namespace Casino
         {
             var f = ScreenArt.Frame(s.def.key); var k = s.k; k.Push(f.at, f.Rot);
             k.Box(V(0, 0, .05f), V(f.w + edge, f.h + edge, .1f), Pal.Black, .01f); Frame(k, f.w + edge, f.h + edge, edge / 2 + .005f, .034f, bezel); k.Pop();
-            var c = new ScreenCanvas(f); ScreenArt.Draw(c, s.def.key, null, 0, ScreenLook(s.d)); c.Into(s.Part("screen", Vector3.zero));
+            Idle(s);
         }
+        static void Idle(Shape s) { var c = new ScreenCanvas(ScreenArt.Frame(s.def.key)); ScreenArt.Draw(c, s.def.key, null, 0, ScreenLook(s.d)); c.Into(s.Part("screen", Vector3.zero)); }
         static void MachineSeat(Shape s, Pal fabric, float height)
         {
             if (GameMode.HouseEdge && s.d.id > 0)
@@ -154,66 +155,39 @@ namespace Casino
         /// Cilalı dolap: üç farklı kabin silueti (0 eğik alçak, 1 klasik dev kart yelpazeli, 2 kemerli neon taçlı) (#733).
         public static void VideoPoker(Shape s)
         {
-            int hand = ScreenLook(s.d); // yan yana makinelerin resimli kartları başka sıradan başlar
-            int style = GameMode.HouseEdge && s.d.id > 0 ? hand % 3 : 1;
-            var k = s.k; Pal c = s.A; Tube(s, style == 0 ? Pal.Steel : Pal.Gold, .07f); k.Push(V(0, 0, MachineZ));
+            if (GameMode.HouseEdge) { PokerCabinet(s); return; }
+            var k = s.k; Pal c = s.A; Tube(s, Pal.Gold, .07f); k.Push(V(0, 0, MachineZ));
             k.Box(V(0, .03f, .02f), V(.68f, .06f, .54f), Pal.Black, .01f); k.Box(V(0, .37f, .05f), V(.64f, .64f, .48f), c, .03f);
             // ön pano: dört kart resmi
-            k.Box(V(0, .38f, -.196f), V(.52f, .4f, .02f), style == 0 ? Pal.Steel : Pal.Gold, .008f); k.Box(V(0, .38f, -.206f), V(.48f, .36f, .012f), Pal.Navy, .005f);
-            for (int i = 0; i < 4; i++) BigCard(k, V(-.165f + i * .11f, .38f, -.216f - i * .002f), (1.5f - i) * 9, .125f, i + hand);
+            k.Box(V(0, .38f, -.196f), V(.52f, .4f, .02f), Pal.Gold, .008f); k.Box(V(0, .38f, -.206f), V(.48f, .36f, .012f), Pal.Navy, .005f);
+            for (int i = 0; i < 4; i++) BigCard(k, V(-.165f + i * .11f, .38f, -.216f - i * .002f), (1.5f - i) * 9, .125f, i);
             // düğmeler: kartların altında beş tutma, sağda yeşil dağıt
-            k.Push(V(0, .76f, -.24f), Quaternion.Euler(style == 0 ? -15 : -10, 0, 0)); k.Box(Vector3.zero, V(.66f, .06f, .28f), c, .02f); k.Box(V(0, .032f, 0), V(.58f, .01f, .2f), Pal.Black, .004f); k.S = Sub.Glow; for (int i = 0; i < 5; i++) k.Box(V(-.22f + i * .085f, .043f, .02f), V(.064f, .02f, .06f), Pal.GlowWarm, .006f); k.Box(V(.225f, .043f, .005f), V(.09f, .024f, .11f), Pal.GlowGreen, .008f); k.S = Sub.Palette; k.Box(V(-.05f, .04f, -.06f), V(.4f, .008f, .02f), Pal.Gold, .003f);
-            if (style == 0) k.Box(V(0, .034f, -.135f), V(.64f, .036f, .048f), Pal.LeatherDark, .016f); // eğik kabinde bilek yastığı
+            k.Push(V(0, .76f, -.24f), Quaternion.Euler(-10, 0, 0)); k.Box(Vector3.zero, V(.66f, .06f, .28f), c, .02f); k.Box(V(0, .032f, 0), V(.58f, .01f, .2f), Pal.Black, .004f); k.S = Sub.Glow; for (int i = 0; i < 5; i++) k.Box(V(-.22f + i * .085f, .043f, .02f), V(.064f, .02f, .06f), Pal.GlowWarm, .006f); k.Box(V(.225f, .043f, .005f), V(.09f, .024f, .11f), Pal.GlowGreen, .008f); k.S = Sub.Palette; k.Box(V(-.05f, .04f, -.06f), V(.4f, .008f, .02f), Pal.Gold, .003f);
             k.Pop();
-            float topH;
-            if (style == 0)
-            {
-                // eğik alçak salon kabini (slant-top): üstte kompakt kavisli siperlik, kol yok
-                foreach (int e in new[] { -1, 1 }) SidePanel(k, e * .32f, .045f, c, new(.7f, .28f), new(.7f, -.15f), new(.86f, -.2f), new(1.32f, -.03f), new(1.36f, .1f), new(1.36f, .28f));
-                k.Box(V(0, 1.02f, .14f), V(.6f, .62f, .26f), c, .02f);
-                k.Push(V(0, 1.43f, .11f), Quaternion.Euler(14, 0, 0));
-                k.Box(Vector3.zero, V(.68f, .19f, .24f), Pal.Charcoal, .025f);
-                k.Box(V(0, 0, -.122f), V(.62f, .145f, .016f), Pal.Steel, .008f);
-                k.Box(V(0, 0, -.13f), V(.58f, .115f, .012f), Pal.Navy, .005f);
-                NeonText(k, "VIDEO", V(0, .028f, -.145f), .22f, .036f, Pal.GlowBlue, .0055f);
-                NeonText(k, "POKER", V(0, -.026f, -.145f), .36f, .054f, Pal.GlowWarm, .0075f);
-                k.Pop();
-                topH = 1.56f;
-            }
-            else if (style == 2)
-            {
-                // kemerli neon taçlı kabin: orta boy, üstte yuvarlak kemer ve iki yanda dikey ışık borusu
-                foreach (int e in new[] { -1, 1 }) SidePanel(k, e * .32f, .045f, c, new(.7f, .28f), new(.7f, -.12f), new(.84f, -.18f), new(1.36f, -.05f), new(1.36f, .28f));
-                k.Box(V(0, 1.02f, .13f), V(.6f, .62f, .28f), c, .02f);
-                Lever(k, .345f, .86f, .02f, Pal.Gold);
-                k.Box(V(0, .14f, -.21f), V(.44f, .07f, .06f), Pal.Steel, .012f); // para tepsisi
-                const int seg = 10; var arch = new Vector2[seg + 3]; var rim = new Vector3[seg + 1];
-                for (int i = 0; i <= seg; i++) { float a = i * PI / seg; arch[i] = new(Cos(a) * .33f, 1.38f + Sin(a) * .28f); rim[i] = V(Cos(a) * .305f, 1.38f + Sin(a) * .255f, -.055f); }
-                arch[seg + 1] = new(-.33f, 1.34f); arch[seg + 2] = new(.33f, 1.34f);
-                k.Push(Vector3.zero, Quaternion.Euler(-90, 0, 0)); k.Slab(arch, -.05f, .25f, c, .022f); k.Pop();
-                k.Box(V(0, 1.46f, -.055f), V(.54f, .17f, .018f), Pal.Gold, .008f);
-                k.Box(V(0, 1.46f, -.064f), V(.5f, .135f, .014f), Pal.Navy, .006f);
-                NeonText(k, "VIDEO", V(0, 1.498f, -.08f), .22f, .038f, Pal.GlowBlue, .006f);
-                NeonText(k, "POKER", V(0, 1.43f, -.08f), .36f, .058f, Pal.GlowWarm, .008f);
-                var was = k.S; k.S = Sub.Glow;
-                k.Tube(rim, .012f, Pal.GlowWarm, 6);
-                foreach (int e in new[] { -1, 1 }) k.Rod(V(e * .325f, .84f, -.13f), V(e * .325f, 1.36f, -.06f), .011f, Pal.GlowBlue, 6);
-                k.S = was;
-                topH = 1.74f;
-            }
-            else
-            {
-                // klasik dik kabin: tepede yelpaze gibi açılmış beş dev kart
-                foreach (int e in new[] { -1, 1 }) SidePanel(k, e * .32f, .045f, c, new(.7f, .28f), new(.7f, -.12f), new(.84f, -.18f), new(1.34f, -.05f), new(1.34f, .28f));
-                k.Box(V(0, 1.02f, .13f), V(.6f, .62f, .28f), c, .02f);
-                Lever(k, .345f, .86f, .02f, Pal.Black);
-                k.Box(V(0, 1.45f, .1f), V(.7f, .27f, .3f), c, .03f); k.Box(V(0, 1.45f, -.053f), V(.64f, .215f, .02f), Pal.Gold, .01f); k.Box(V(0, 1.45f, -.062f), V(.6f, .18f, .02f), Pal.Navy, .008f); NeonText(k, "VIDEO", V(0, 1.504f, -.082f), .26f, .046f, Pal.GlowBlue, .0065f); NeonText(k, "POKER", V(0, 1.421f, -.082f), .42f, .072f, Pal.GlowWarm, .009f);
-                for (int i = 0; i < 5; i++) { float a = (2 - i) * 24; BigCard(k, V(-Sin(a * Deg2Rad) * .3f, 1.47f + Cos(a * Deg2Rad) * .3f, .1f - i * .012f), a, .2f, i + hand); }
-                topH = 1.94f;
-            }
+            // klasik dik kabin: tepede yelpaze gibi açılmış beş dev kart
+            foreach (int e in new[] { -1, 1 }) SidePanel(k, e * .32f, .045f, c, new(.7f, .28f), new(.7f, -.12f), new(.84f, -.18f), new(1.34f, -.05f), new(1.34f, .28f));
+            k.Box(V(0, 1.02f, .13f), V(.6f, .62f, .28f), c, .02f);
+            Lever(k, .345f, .86f, .02f, Pal.Black);
+            k.Box(V(0, 1.45f, .1f), V(.7f, .27f, .3f), c, .03f); k.Box(V(0, 1.45f, -.053f), V(.64f, .215f, .02f), Pal.Gold, .01f); k.Box(V(0, 1.45f, -.062f), V(.6f, .18f, .02f), Pal.Navy, .008f); NeonText(k, "VIDEO", V(0, 1.504f, -.082f), .26f, .046f, Pal.GlowBlue, .0065f); NeonText(k, "POKER", V(0, 1.421f, -.082f), .42f, .072f, Pal.GlowWarm, .009f);
+            for (int i = 0; i < 5; i++) { float a = (2 - i) * 24; BigCard(k, V(-Sin(a * Deg2Rad) * .3f, 1.47f + Cos(a * Deg2Rad) * .3f, .1f - i * .012f), a, .2f, i); }
             MachineBackPanel(k, .08f, 1.24f, .285f);
             k.Pop();
-            s.Light(V(0, 1.45f, -.4f), Pal.GlowWarm, 1.9f, .9f); MachineSeat(s, c == Pal.RedDark ? Pal.Red : c, topH);
+            s.Light(V(0, 1.45f, -.4f), Pal.GlowWarm, 1.9f, .9f); MachineSeat(s, c == Pal.RedDark ? Pal.Red : c, 1.94f);
+        }
+        static readonly string[] PokerModel = { "pokerlamp", "pokerfan", "pokerbulbs" };
+        /// House Edge'in video pokeri (#998): slotla aynı gövde, ekran oyunun kendi ekranı. Üç görünüş: tepe lambası, eski makinenin kart yelpazesi, ampul sırası.
+        static void PokerCabinet(Shape s)
+        {
+            int hand = ScreenLook(s.d), look = hand % 3; // yan yana makinelerin resimli kartları başka sıradan başlar
+            var k = s.k; Pal c = s.A; Idle(s); k.Push(V(0, 0, MachineZ)); k.Model(ModelFile.Get(PokerModel[look]), n => ModelColour(s, n));
+            k.Box(V(0, .415f, -.248f), V(.48f, .37f, .012f), Pal.Navy, .005f);
+            for (int i = 0; i < 4; i++) BigCard(k, V(-.165f + i * .11f, .415f, -.259f - i * .002f), (1.5f - i) * 9, .125f, i + hand);
+            k.Box(V(0, 1.425f, -.094f), V(.52f, .185f, .012f), Pal.Navy, .005f);
+            NeonText(k, "VIDEO", V(0, 1.474f, -.11f), .24f, .042f, Pal.GlowBlue, .006f); NeonText(k, "POKER", V(0, 1.396f, -.11f), .4f, .068f, Pal.GlowWarm, .0085f);
+            if (look == 1) for (int i = 0; i < 5; i++) { float a = (2 - i) * 24; BigCard(k, V(-Sin(a * Deg2Rad) * .3f, 1.45f + Cos(a * Deg2Rad) * .3f, .12f - i * .012f), a, .2f, i + hand); }
+            MachineBackPanel(k, .08f, 1.24f, .3f);
+            k.Pop();
+            s.Light(V(0, 1.45f, -.4f), Pal.GlowWarm, 1.9f, .9f); MachineSeat(s, c == Pal.RedDark ? Pal.Red : c, look == 1 ? 1.92f : 1.68f);
         }
         /// -z yönüne bakan dik kart. w: kartın eni.
         static void BigCard(MeshKit k, Vector3 at, float lean, float w, int face)

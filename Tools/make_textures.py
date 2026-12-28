@@ -176,13 +176,9 @@ def cashier(t):
     im,d=new(512,128,hexc('#4A2A22')); d.rounded_rectangle([8*S,8*S,504*S,120*S],20*S,outline=GOLD,width=6*S); ctext(d,256,64,t,font(74),GOLD); return im
 both('cashier',cashier,('KASA',),('CASHIER',),512,1536)
 
-# --- arka oda: carkifelek yuzu, Hi-Lo ve barbut ortuleri, tabelalar, afisler
-im,d=new(512,512); WH=[1,2,1,5,1,2,1,10,1,2,1,5,1,2,1,20]; WC={1:'#EFE3CB',2:'#2F6FA8',5:'#2B7E56',10:'#C22F3B',20:'#E0AE4E'}
-for i,v in enumerate(WH):
-    a=i*22.5-90-11.25; d.pieslice([6*S,6*S,506*S,506*S],a,a+22.5,fill=hexc(WC[v]),outline=hexc('#54302A'),width=3*S)
-for i,v in enumerate(WH):
-    g=Image.new('RGBA',(120*S,120*S),(0,0,0,0)); ImageDraw.Draw(g).text((60*S,60*S),str(v),font=font(46 if v<10 else 38),fill=hexc('#54302A') if v in (1,20) else W,anchor='mm'); g=g.rotate(-i*22.5,resample=Image.BICUBIC); a=math.radians(i*22.5); im.alpha_composite(g,(int((256+204*math.sin(a)-60)*S),int((256-204*math.cos(a)-60)*S)))
-d.ellipse([140*S,140*S,372*S,372*S],fill=hexc('#A32D3B'),outline=hexc('#E0AE4E'),width=8*S); r=70; d.polygon([((256+r*(1 if i%2==0 else .42)*math.sin(i*math.pi/5))*S,(256-r*(1 if i%2==0 else .42)*math.cos(i*math.pi/5))*S) for i in range(10)],fill=hexc('#F0C35A')); put('fortune',im,1024,1536)
+# --- arka oda: Hi-Lo ve barbut ortuleri, tabelalar, afisler
+# Carkin yuzu kodda cizilir (Shapes.WheelFace); renkler ve sayilar 'bets' baskisindan gelir.
+WC={1:'#EFE3CB',2:'#2F6FA8',5:'#2B7E56',10:'#C22F3B',20:'#E0AE4E'}
 def hilo(low,high):
     im,d=new(512,256)
     for x0,x1,t,up,c in ((14,186,low,False,'#2F6FA8'),(326,498,high,True,'#C22F3B')):
