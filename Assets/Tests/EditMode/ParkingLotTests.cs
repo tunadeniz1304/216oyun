@@ -33,7 +33,7 @@ namespace Casino.Tests
 
         [Test] public void Only_the_club_and_the_casino_have_one()
         {
-            Build(District.Harbor); Assert.IsNull(site.park); Assert.AreEqual(0, life.Bays); Assert.IsFalse(life.GetIn(0, out _, out _, out _)); Assert.IsFalse(life.GetOut(out _, out _));
+            Build(District.Harbor); Assert.IsNull(site.park); Assert.AreEqual(0, life.Bays); Assert.IsFalse(life.GetOut(out _, out _)); // orada durak var (#925)
             foreach (var d in new[] { District.Market, District.Coast })
             {
                 Build(d); Assert.AreEqual(8, life.Bays, d.ToString()); Assert.AreEqual(StreetLife.ByDay, life.Parked, "gündüz de boş durmaz");

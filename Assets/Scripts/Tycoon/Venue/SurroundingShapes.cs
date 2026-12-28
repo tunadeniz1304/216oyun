@@ -32,6 +32,9 @@ namespace Casino.Tycoon
         /// Yolun karşısındaki otopark (#922). edge: yola bakan kenarı, curb: yolun bina tarafındaki kenarı, x: arabaların ortası, bays: her yerin z'si. 1. mekânda null.
         public class Park { public float edge, curb, x; public Vector3 valet; public readonly List<float> bays = new(); }
         public Park park;
+        /// 1. mekânın durağı (#925): araçların şeridi (lane) ve durduğu yer (z), kaldırımın kenarı, yolun iki ucu. Öteki mekânlarda null.
+        public class BusStop { public float lane, curb, z, z0, z1; }
+        public BusStop stop;
         /// Yayaların gidip geldiği çizgiler (x, z).
         public readonly List<(Vector2 a, Vector2 b)> walks = new();
         /// Ayrı ayrı salınan dalgalar, kıyıya vuran köpük ve gece denizdeki ışık.
@@ -88,6 +91,8 @@ namespace Casino.Tycoon
             float edge = s.front - 1.6f, quay = far - 2.6f;
             float east = s.right + 15, basin = s.back + 13.4f, shore = near + 1.5f, sea = Mathf.Max(HarborRoadMinEnd, basin + 6), end = sea; // basin: arkadaki ikinci rıhtımın kenarı
             foreach (float z in new[] { -7.2f, 7.2f }) if (z >= edge + HarborRoadLip + .5f && z <= end - .5f) s.lampSpots.Add(V(road + .9f, RoadTop, z));
+            // durak kapının yanında: sıra bekleyenler (FrontQueue) öbür yandadır. Araç yakın şeritte durur, devriye uzak şeritten geçer
+            s.stop = new Site.BusStop { lane = road + .74f, curb = near, z = -4.9f, z0 = edge + HarborRoadLip, z1 = end };
             var g = s.ground;
             Water(s, -.62f, Pal.FeltBlue);
             Plate(g, near, east, edge, basin, Pave, Pal.PlasterDark);
@@ -127,6 +132,8 @@ namespace Casino.Tycoon
             s.gulls.Add((V(quay - 4.5f, 5.2f, edge + 5), 3.6f)); s.gulls.Add((V(s.right + 9, 6.4f, basin + 3), 4.4f)); s.gulls.Add((V(s.left + 3, 4.6f, edge - 7), 3));
 
             var k = s.props;
+            StopSign(k, V(near + .16f, Pave, s.stop.z - .45f));
+            for (int i = 0; i < 5; i++) g.Box(V(near - .47f, RoadTop + .004f, s.stop.z + 3.4f - i * 1.1f), V(.09f, .01f, .8f), Pal.Yellow, .002f); // durağın yerdeki çizgisi
             // ön kenar: iskele ucu, balıkçı teknesi, sandal
             SurroundingModels.Pier(k, s.left + 5.2f, edge, 180, 5.6f);
             Afloat(s, V(s.left + 8.3f, -.62f, edge - 3.2f), 176, 4.6f, Pal.White, Pal.Red, true);
@@ -167,6 +174,23 @@ namespace Casino.Tycoon
             Yard(s, V(s.left, 0, s.back), 0, s.right - s.left, 5.5f, 5.5f);
             Yard(s, V(s.right, 0, s.back), 90, s.back - edge - 3.2f, 5.5f, 5.5f);
             Docks(s, near, shore, edge, basin, east);
+        }
+
+        /// Durak direği (#925): iki yüzlü yuvarlak levha ve altında sefer çizelgesi. Yazı yok. Alçaktır: salonun önünü kapatmaz.
+        static void StopSign(MeshKit k, Vector3 at)
+        {
+            k.Push(at);
+            k.Lathe(new[] { new Vector2(0, 0), new(.13f, 0), new(.13f, .04f), new(.03f, .06f), new(0, .06f) }, 14, Pal.Iron);
+            k.Rod(V(0, .04f, 0), V(0, 1.14f, 0), .022f, Pal.Iron, 8);
+            k.Box(V(0, 1.03f, 0), V(.34f, .3f, .035f), Pal.Navy, .012f);
+            foreach (int e in new[] { -1, 1 })
+            {
+                k.Box(V(0, 1.045f, e * .02f), V(.22f, .13f, .012f), Pal.Cream, .02f); // otobüsün yandan görünüşü
+                k.Box(V(0, 1.065f, e * .026f), V(.17f, .05f, .01f), Pal.Navy, .004f);
+                foreach (float x in new[] { -.06f, .06f }) k.Box(V(x, .975f, e * .022f), V(.04f, .035f, .012f), Pal.Cream, .008f);
+            }
+            k.Box(V(0, .68f, 0), V(.2f, .22f, .03f), Pal.Cream, .008f);
+            k.Pop();
         }
 
         /// Depo ve altındaki yük.

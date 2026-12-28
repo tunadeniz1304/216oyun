@@ -361,6 +361,7 @@ namespace Casino.Tycoon
             {
                 clock += dt;
                 Lot(dt);
+                Stopping(dt);
                 for (int i = rides.Count - 1; i >= 0; i--)
                 {
                     var r = rides[i];

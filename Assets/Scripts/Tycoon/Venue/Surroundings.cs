@@ -49,6 +49,9 @@ namespace Casino.Tycoon
         Material glow;
         StreetLife life;
         internal void WhaleCar() { if (life) life.WhaleCar(); }
+        internal void Bus(bool bus) { if (life) life.Call(bus, 0); }
+        /// Galeri ve testler: sokağın hareketi.
+        internal StreetLife Life => life;
         internal void FillLot() { if (life) life.FillLot(); }
         Color glowColor;
         string key;
@@ -304,7 +307,7 @@ namespace Casino.Tycoon
         {
             if (!Pavement(out float x)) return;
             float side = Random.value < .5f ? -1 : 1, away = Random.Range(Away - .5f, Away + .5f);
-            if (I.life && I.life.GetOut(out var from, out var way)) // arabasından iner (#922)
+            if (I.life && I.life.GetOut(out var from, out var way)) // arabasından (#922), otobüsten ya da taksiden (#925) iner
             {
                 a.ComeFrom(from, new Vector2(x, way[^1].y), way);
                 I.life.Watch(a.transform);
@@ -314,11 +317,12 @@ namespace Casino.Tycoon
                 a.gameObject.AddComponent<GuestUmbrella>().Init(a, HallPlan.DoorX(W.data) - .25f);
             else if (Rain.Winter && a.body && a.body.torso) a.gameObject.AddComponent<GuestWarm>().Init(a, HallPlan.DoorX(W.data) - .25f);
         }
-        /// Kapıdan çıkan müşteri otoparktaki arabasına yürür ve biner (#922), araba yoksa kaldırımda uzaklaşır. Yolu yalnız burası seçer. Hesaptan ve kalabalıktan çıkmıştır: gece onu beklemez.
+        /// Kapıdan çıkan müşteri otoparktaki arabasına (#922) ya da duraktaki araca (#925) yürür ve biner, yer yoksa kaldırımda uzaklaşır. Yolu yalnız burası seçer. Hesaptan ve kalabalıktan çıkmıştır: gece onu beklemez.
         public static bool WalkOff(Agent a)
         {
             if (!Pavement(out float x)) return false;
             if (Rain.Winter) Rain.DressWarm(a.body, a.GetHashCode(), null, new());
+            if (Rain.Active && Game.I.Venue.tier == 1 && a.body.torso) Rain.MakeUmbrella(a.body.torso, null, a.GetHashCode()); // durakta ıslanmasın (#925)
             float z = Random.value < .5f ? -Away : Away;
             var p = a.gameObject.AddComponent<Passer>();
             if (I.life && I.life.GetIn(x, out var way, out var wait, out var sit))
