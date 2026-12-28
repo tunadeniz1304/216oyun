@@ -35,6 +35,7 @@ CHOSEN = {
     "pianogold": {"A": ("velvet:#8c1420",), "size": .8},
     # small2.py: on küçük parçanın yeni çeşitleri
     "tulipsconce": {}, "marbletable": {}, "sunsetpainting": {}, "sunburstclock": {}, "retromic": {}, "traveltrunk": {}, "glassscreen": {},
+    "speakers": {}, "vinylwall": {}, "synth": {}, "mirrorwall": {"paint": {"mirror:#c9a78a": "SlabBrown", "mirror:#8d7a78": "Charcoal"}}, "banquette": {"A": ("velvet:#643e9c", "velvet:#7a4fb0")}, "glassblocks": {},
 }
 
 # ---------- renk: kitteki ad -> Palette adı ----------
