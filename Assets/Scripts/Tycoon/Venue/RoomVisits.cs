@@ -20,7 +20,7 @@ namespace Casino.Tycoon
         /// Süsün önünde kaç saniye durulur; insan meşgulse uğrayış kaç saniye bekler?
         const float EnjoyFrom = 5, EnjoyTo = 8, EnjoyWait = 16;
         /// Tayfanın turu: insan masasına yürüyorsa barı kaç saniye bekler?
-        const float RoundWait = 6;
+        const float RoundWait = 8;
         const float ToiletFrom = 9, ToiletTo = 22, SitSeconds = 7, ToiletSeconds = 4.5f;
 
         /// Bir müşterinin salondaki hâli. mind: NightFloor'un verdiği akıl; brain ondan farklıysa insanı bir olay almıştır.
@@ -113,7 +113,7 @@ namespace Casino.Tycoon
                 if (b.roundLeft > 0)
                 {
                     b.roundLeft -= dt;
-                    if (Free(b) || Strolls(b)) { b.drank = true; b.roundLeft = 0; if (!Sit(b.agent, RoomKind.Bar, b.mind)) Go(b.agent, RoomKind.Bar, null, 0, b.mind, DoorQueue.GoToBar); }
+                    if (Free(b) || LeavesWalk(b)) { b.drank = true; b.roundLeft = 0; if (!Sit(b.agent, RoomKind.Bar, b.mind)) Go(b.agent, RoomKind.Bar, null, 0, b.mind, DoorQueue.GoToBar); }
                     continue;
                 }
                 if (b.decorLeft > 0)
@@ -148,6 +148,15 @@ namespace Casino.Tycoon
 
         /// Masasında oynuyor ya da boşta dolaşıyor; başka bir işin peşinde değil.
         static bool Free(Body b) => b.agent && b.agent.brain == b.mind && !b.agent.wantsOut && b.agent.waitAt == null && b.agent.StateName is "Use" or "Think";
+
+        /// Yürüyen denizci gideceği yerden vazgeçer, tuttuğu yer boşalır.
+        static bool LeavesWalk(Body b)
+        {
+            var a = b.agent;
+            if (a.brain != b.mind || a.wantsOut || a.waitAt != null || a.StateName != "Walk") return false;
+            if (a.seat != null) { a.seat.user = null; a.seat = null; }
+            return true;
+        }
 
         /// Boşta, salonda bir yerden bir yere yürüyor.
         static bool Strolls(Body b) => b.agent.brain == b.mind && !b.agent.wantsOut && b.agent.waitAt == null && b.agent.seat == null && b.agent.StateName == "Walk";
