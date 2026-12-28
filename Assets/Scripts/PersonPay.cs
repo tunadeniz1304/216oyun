@@ -8,8 +8,8 @@ namespace Casino
     {
         /// Paranın verilme süresi ve elden çıktığı, karşı ele geçtiği anlar (sürenin payı). Öneri.
         public const float PaySeconds = 1.9f; const float LetGo = .45f, Taken = .62f;
-        /// Bankonun üstü, metre (ItemShapes.Cashier).
-        const float DeskTop = .93f;
+        /// Para sayma yüzeyi, metre.
+        internal const float DeskTop = .93f;
         Transform notes; PersonBody payee;
 
         public bool AtDesk => look.role == Role.Cashier && act == Act.Tend && GameMode.HouseEdge;
