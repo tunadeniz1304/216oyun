@@ -116,7 +116,7 @@ namespace Casino
         public static void FanLamp(Shape s)
         {
             s.k.Model(ModelFile.Get("decolamp"), name => ModelColour(s, name));
-            s.Light(V(0, 1.15f, -.1f), Pal.GlowWarm, 4f, 3f); s.Foot(.42f, .42f); s.o.height = 1.32f;
+            s.Light(V(0, 1.15f, -.1f), Pal.GlowWarm, 4f, 3f); s.Foot(.6f, .42f); s.o.height = 1.32f;
         }
         public static void MirrorColumn(Shape s)
         {

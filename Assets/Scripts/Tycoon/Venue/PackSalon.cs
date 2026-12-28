@@ -8,7 +8,7 @@ namespace Casino.Tycoon
         public override string Key => "fanlamp";
         public override string EnglishName => "Fan lamp";
         public override int Venue => 3;
-        public override ItemDef MakeCard() => new() { cat = "Dekor", build = Shapes.FanLamp };
+        public override ItemDef MakeCard() => new() { cat = PackWords.Decor, build = Shapes.FanLamp };
         public override ItemStat MakeStats() => new() { price = 420, appeal = 2, comfort = 1 };
     }
 
@@ -18,7 +18,7 @@ namespace Casino.Tycoon
         public override string Key => "mirrorcolumn";
         public override string EnglishName => "Mirror column";
         public override int Venue => 3;
-        public override ItemDef MakeCard() => new() { cat = "Dekor", build = Shapes.MirrorColumn };
+        public override ItemDef MakeCard() => new() { cat = PackWords.Decor, build = Shapes.MirrorColumn };
         public override ItemStat MakeStats() => new() { price = 700, appeal = 3 };
     }
 
@@ -28,7 +28,7 @@ namespace Casino.Tycoon
         public override string Key => "grandpiano";
         public override string EnglishName => "Grand piano";
         public override int Venue => 3;
-        public override ItemDef MakeCard() => new() { cat = "Dekor", a = new Swatch("Kumaş", Palette.Fabrics), build = Shapes.GrandPiano };
+        public override ItemDef MakeCard() => new() { cat = PackWords.Decor, a = new Swatch(PackWords.Cloth, Palette.Fabrics), build = Shapes.GrandPiano };
         public override ItemStat MakeStats() => new() { price = 2600, appeal = 5, comfort = 2 };
     }
 }

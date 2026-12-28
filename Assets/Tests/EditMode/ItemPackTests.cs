@@ -100,6 +100,7 @@ namespace Casino.Tests
 
         [Test] public void Catalog_ItemStats_and_ItemNames_find_a_pack_themselves()
         {
+            ItemPacks.Use();
             var before = Catalog.All.Select(d => d.key).ToList();
             var beforeStats = ItemStats.All.Select(r => r.key).ToList();
             ItemPacks.Use(new TrialStoolPack(), new TrialMatPack());

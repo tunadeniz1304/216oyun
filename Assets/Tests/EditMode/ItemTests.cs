@@ -52,7 +52,8 @@ namespace Casino.Tests
             foreach (var x in Before) Assert.AreEqual(x.price, Economy.Price(Catalog.Get(x.key).NewData()), x.key);
             Assert.IsFalse(Catalog.All.Exists(d => d.cat == "Donanım"), "yeni sekme eski modlarda boş kalmalı, Hud boş sekmeyi gizler");
         }
-        [Test] public void House_Edge_shows_the_new_items_too() { Make.Day(); CollectionAssert.AreEqual(Before.Select(x => x.key).Concat(Added.Select(x => x.key)), Catalog.All.Select(d => d.key)); }
+        [Test] public void House_Edge_shows_the_new_items_too() { Make.Day(); // paketler sona eklenir (ItemPackTests)
+            CollectionAssert.AreEqual(Before.Select(x => x.key).Concat(Added.Select(x => x.key)), Catalog.All.Select(d => d.key).Where(k => !ItemPacks.All.Any(p => p.Key == k))); }
         [Test] public void Options_keep_their_order() { foreach (var x in Before) Same(x.key, x.a, x.b, x.v); foreach (var x in Added) Same(x.key, x.a, x.b, x.v); }
         [Test] public void Every_item_sits_in_a_known_tab() { foreach (var d in Catalog.All) CollectionAssert.Contains(Catalog.Categories, d.cat, d.key); }
 
