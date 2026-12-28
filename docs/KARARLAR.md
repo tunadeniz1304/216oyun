@@ -530,4 +530,4 @@ Ağırlıklar işte yazılıydı, kalan ölçüler öneridir.
 - Giren müşteri en çekici odaya doğru yürür: sahne, yoksa VIP, yoksa bar. Hiçbiri yoksa ya da yapımı sürüyorsa bütün masalar eşittir.
 - Bu yola 2,6 metreden yakın masa 1,2 kat, kapıya uzak köşedeki ya da ara duvarın arkasındaki masa 0,8 kat ağırlıkla seçilir. Odaların içindeki masalara karışmaz.
 - Müşteri sevdiği oyunu köşede de arar: 0,8 onda geçmez.
-- Yalnız masaların arasındaki seçimi değiştirir. Dolu kumarhanede sahne nereye konursa konsun kazanç %1'den az oynadı.
+- Yalnız masaların arasındaki seçimi değiştirir. Dolu kumarhanede sahne nereye konursa konsun beklenen kazanç en çok %2 oynadı.
