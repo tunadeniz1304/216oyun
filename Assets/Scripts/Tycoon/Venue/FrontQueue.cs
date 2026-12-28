@@ -62,13 +62,15 @@ namespace Casino.Tycoon
         {
             int want = Game.I is { Phase: Phase.Night } g ? Length(g.Get(Stat.Reputation)) : 0;
             bool wet = Rain.Active, cold = Rain.Winter;
+            var front = World.I && World.I.room ? World.I.room.Front : null; // kanopinin altında şemsiye açılmaz (#930)
             for (int i = 0; i < line.Count; i++)
             {
                 shown[i] = Mathf.MoveTowards(shown[i], i < want ? 1 : 0, dt / Fade);
                 var (body, size, umb, warm) = line[i];
                 bool on = shown[i] > 0;
                 if (body.gameObject.activeSelf != on) body.gameObject.SetActive(on);
-                if (umb && umb.activeSelf != wet) umb.SetActive(wet);
+                bool open = wet && !(front && front.Covers(Spot(World.I.data, i)));
+                if (umb && umb.activeSelf != open) umb.SetActive(open);
                 foreach (var knit in warm) if (knit && knit.activeSelf != cold) knit.SetActive(cold);
                 if (!on) continue;
                 body.transform.localPosition = Spot(World.I.data, i);
