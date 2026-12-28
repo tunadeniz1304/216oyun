@@ -134,8 +134,8 @@ namespace Casino.Tests
         }
         [Test] public void Things_on_the_walls_of_the_room_stop_too()
         {
-            Open(); Rooms(RoomKind.Front); var area = Casino.Tycoon.Rooms.Area(RoomKind.Front).Value; var hall = g.Venue.hall;
-            var inside = Put("neon"); inside.host = -3; inside.u = -area.center.x; var side = Put("neon"); side.host = -4; side.u = area.center.y; var outside = Put("neon"); outside.host = -1; outside.u = area.center.x; var other = Put("neon"); other.host = -4; other.u = 2;
+            Open(); Rooms(RoomKind.Bar); var area = Casino.Tycoon.Rooms.Area(RoomKind.Bar).Value; var hall = g.Venue.hall;
+            var inside = Put("neon"); inside.host = -2; inside.u = -area.center.y; var side = Put("neon"); side.host = -1; side.u = area.center.x; var outside = Put("neon"); outside.host = -1; outside.u = 0; var other = Put("neon"); other.host = -4; other.u = 3;
             Night(); events.Try("2.5"); Assert.AreEqual("Flooded", g.OutOfUse(inside)); Assert.AreEqual("Flooded", g.OutOfUse(side)); Assert.IsNull(g.OutOfUse(outside)); Assert.IsNull(g.OutOfUse(other));
         }
         [Test] public void Old_pipes_burst_twice_as_often_and_only_in_a_room()
