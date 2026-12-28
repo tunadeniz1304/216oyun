@@ -90,7 +90,7 @@ namespace Casino.Tycoon
             t += dt;
             if (left >= 0) { left += dt; if (left >= back) { End(); return; } }
             else if (t >= Down + Stay) Leave(Up);
-            if (!landed && left < 0 && t >= Down * .85f) { landed = true; WinSpark.Show(HallCheer.Top(seat)); WinGlow.Show(seat); }
+            if (!landed && left < 0 && t >= Down * .85f) { landed = true; HallCheer.Light(seat, game.Find<NightFloor>()?.Cheer.Tier ?? WinTier.Big); }
             Draw();
         }
 
