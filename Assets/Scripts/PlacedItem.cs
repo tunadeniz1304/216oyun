@@ -14,7 +14,7 @@ namespace Casino
         public float Height => item ? spec.height * item.data.scale : spec.height;
         /// Oturacak kişinin geldiği nokta (Agent.Approach ile aynı).
         public Vector2 Behind { get { var p = Pos + Quaternion.Euler(0, Yaw, 0) * Vector3.back * (spec.height > .1f ? .5f : .3f); return new Vector2(p.x, p.z); } }
-        public bool IsStaff => spec.kind is SeatKind.Dealer or SeatKind.Cashier or SeatKind.Bartender or SeatKind.Pianist or SeatKind.Singer;
+        public bool IsStaff => spec.kind is SeatKind.Dealer or SeatKind.Cashier or SeatKind.Bartender or SeatKind.Pianist or SeatKind.Singer or SeatKind.Guard;
     }
 
     /// Salondaki tek bir eşya.
