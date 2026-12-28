@@ -120,9 +120,10 @@ namespace Casino
             FeltRing(k, 0, 0, cr, y + .003f, Pal.Gold, .007f);
             FeltText(k, "7", 0, textY, .012f, cr * 1.2f, cr * .26f, Pal.Gold);
 
-            // ---------- çuhadaki sabit fişler ----------
-            Chips(k, cxO + boxW * .42f, y + .001f, -boxD * .28f, 5, HouseChip(ChipCols[0]));
-            Chips(k, cxU - boxW * .38f, y + .001f, boxD * .30f, 4, HouseChip(ChipCols[2]));
+            // ---------- çuhadaki sabit fişler (kutuların dışında, yazıları kapatmaz) ----------
+            float chipOut = boxD * .5f + .055f;
+            Chips(k, cxO + boxW * .40f, y + .001f, -chipOut, 5, HouseChip(ChipCols[0]));
+            Chips(k, cxU - boxW * .36f, y + .001f, chipOut, 4, HouseChip(ChipCols[2]));
 
             // ---------- bardak ----------
             var cup = s.Part(OverUnderBoard.Cup, OverUnderBoard.CupAt(L, W));

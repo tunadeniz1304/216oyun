@@ -15,6 +15,7 @@ namespace Casino.Tycoon
         public override string Key => Id;
         public override string EnglishName => "Under and over 7";
         public override int Venue => 1;
+        public override string Does => "Bet under or over 7. A 7 wins for the house.";
         public override string HandSound => "dice";
         public override string WinSound => "dice";
 
@@ -29,7 +30,7 @@ namespace Casino.Tycoon
             return card;
         }
 
-        public override ItemStat MakeStats() => new() { price = 350, breaks = true };
+        public override ItemStat MakeStats() => new() { price = 450, breaks = true };
 
         public override HouseEdge.GameInfo MakeGame() => new()
         {
@@ -100,12 +101,16 @@ namespace Casino.Tycoon
             return false;
         }
 
+        static (int a, int b) SideRoll(Random dice) => (dice.Next(2) == 0 ? Low : High)[dice.Next(15)];
+
+        /// Kaybeden de her zaman 7 görmez: gerçekte kaybedince 7 gelme payı 2/7, ters taraf gelme payı 5/7'dir.
+        static (int a, int b) Shown(Random dice, bool anyWin) =>
+            anyWin ? SideRoll(dice) : dice.Next(7) < 2 ? Seven[dice.Next(6)] : SideRoll(dice);
+
         public override void Begin(IReadOnlyList<int?> results, Random dice)
         {
             calm = Effects.Fewer; t = 0;
-            var roll = AnyWin(results)
-                ? (dice.Next(2) == 0 ? Low : High)[dice.Next(15)]
-                : Seven[dice.Next(6)];
+            var roll = Shown(dice, AnyWin(results));
             faces[0] = roll.a; faces[1] = roll.b;
             if (dice.Next(2) == 0) (faces[0], faces[1]) = (faces[1], faces[0]);
             land0 = Quaternion.Euler(0, dice.Next(4) * 90, 0) * TableThrow.Up(faces[0]);

@@ -20,7 +20,7 @@ namespace Casino.Tests
             Assert.IsNotNull(def);
             Assert.AreEqual("Under and over 7", def.name);
             Assert.AreEqual("Under and over 7", HouseEdge.Of(OverUnder.Id).name);
-            Assert.AreEqual(350, ItemStats.Price(def.NewData()));
+            Assert.AreEqual(450, ItemStats.Price(def.NewData()));
             Assert.AreEqual(1, ItemStats.Of(OverUnder.Id).venue);
             Assert.IsTrue(ItemStats.Breaks(OverUnder.Id));
             Assert.IsTrue(HouseEdge.NeedsDealer(OverUnder.Id));
@@ -37,6 +37,7 @@ namespace Casino.Tests
             var d = Catalog.Get(OverUnder.Id).NewData();
             Assert.AreEqual("3 seats, keeps 16.7%", ItemShop.Gist(d));
             var details = ItemShop.Details(d);
+            Assert.AreEqual("Bet under or over 7. A 7 wins for the house.", details[0]);
             CollectionAssert.Contains(details, "3 seats. House keeps 16.7%.");
             CollectionAssert.Contains(details, "Needs a dealer.");
             CollectionAssert.Contains(details, "Can break down. Repairs cost money.");
@@ -177,15 +178,43 @@ namespace Casino.Tests
                 var calm = new OverUnderRound(root.transform, built, 3);
                 calm.Begin(new int?[] { -1 }, new Random(5));
                 Assert.IsTrue(calm.Calm); Assert.Less(calm.ResultAt, loudLand);
-                Assert.AreEqual(7, calm.Total, "hep kaybedince 7 gelir");
+                Assert.That(calm.Total, Is.InRange(2, 12));
                 Assert.AreEqual(built.partMeshes.Find(p => p.kind == OverUnderBoard.Die0).pos, Part(OverUnderBoard.Die0).localPosition);
                 Assert.AreEqual(built.partMeshes.Find(p => p.kind == OverUnderBoard.Cup).pos, Part(OverUnderBoard.Cup).localPosition);
                 calm.Step(.02f);
                 Assert.AreEqual(built.partMeshes.Find(p => p.kind == OverUnderBoard.Cup).pos, Part(OverUnderBoard.Cup).localPosition, "sallanmaz");
                 calm.Step(OverUnderRound.CalmLand);
-                Assert.IsTrue(Part(OverUnderBoard.Glow7).gameObject.activeSelf);
-                Assert.IsFalse(Part(OverUnderBoard.GlowUnder).gameObject.activeSelf || Part(OverUnderBoard.GlowOver).gameObject.activeSelf);
+                Assert.AreEqual(calm.Side == 0, Part(OverUnderBoard.Glow7).gameObject.activeSelf);
+                Assert.AreEqual(calm.Side < 0, Part(OverUnderBoard.GlowUnder).gameObject.activeSelf);
+                Assert.AreEqual(calm.Side > 0, Part(OverUnderBoard.GlowOver).gameObject.activeSelf);
                 Assert.IsTrue(calm.Landed);
+            }
+            finally { Effects.Fewer = was; }
+        }
+
+        [Test] public void Losing_hands_do_not_always_show_seven()
+        {
+            bool was = Effects.Fewer;
+            try
+            {
+                BuildRoot();
+                Effects.Fewer = true;
+                var round = new OverUnderRound(root.transform, built, 3);
+                var info = HouseEdge.Of(OverUnder.Id);
+                var dice = new Random(965);
+                int hands = 6000, sevens = 0, opposite = 0;
+                for (int i = 0; i < hands; i++)
+                {
+                    bool won = OverUnder.Play(10, info.rules[0].edge, info.rules[0].edge, dice) < 0;
+                    round.Begin(new int?[] { won ? 1 : -1 }, dice);
+                    if (won) Assert.AreNotEqual(7, round.Total, "kazanan varken 7 gelmez");
+                    else if (round.Total == 7) sevens++;
+                    else opposite++;
+                }
+                float rate = sevens / (float)hands;
+                TestContext.Out.WriteLine($"Under and over 7: {hands} elde 7 görünme payı {rate:0.000}");
+                Assert.AreEqual(1 / 6f, rate, .025f, "7 ellerin yaklaşık altıda birinde gelir");
+                Assert.Greater(opposite, hands * .3f, "kaybedenin ters tarafı da gelir");
             }
             finally { Effects.Fewer = was; }
         }

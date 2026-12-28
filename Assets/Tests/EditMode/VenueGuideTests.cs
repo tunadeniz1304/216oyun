@@ -135,7 +135,7 @@ namespace Casino.Tests
         {
             Arrive(2, 2800);
             Follow();
-            Assert.AreEqual(2450, g.Cash);
+            Assert.AreEqual(2400, g.Cash);
             Is(TourStep.Wiring);
             Follow();
             Is(TourStep.Rest, "odaya para kalmadı");
@@ -149,7 +149,7 @@ namespace Casino.Tests
             Assert.IsTrue(g.OpenNight());
         }
 
-        [Test] public void Nobody_is_stuck_without_cash([Values(2, 3)] int tier, [Values(-200, 0, 349)] int cash)
+        [Test] public void Nobody_is_stuck_without_cash([Values(2, 3)] int tier, [Values(-200, 0, 399)] int cash)
         {
             Arrive(tier, cash);
             Is(TourStep.Rest);
