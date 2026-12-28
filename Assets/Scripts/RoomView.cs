@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using Casino.Tycoon;
 using UnityEngine;
 using static UnityEngine.Mathf;
 
@@ -7,12 +9,17 @@ namespace Casino
     public class RoomView : MonoBehaviour
     {
         internal const float T = .26f, LowH = .3f;
+        /// Eşya çevresinde yeni halının solduğu yumuşak leke: pay metre, yer ve ad (#963).
+        internal const float ShadeMargin = 1f, ShadeY = .008f;
+        internal const string ShadeName = "CarpetShade";
         readonly GameObject[] high = new GameObject[4], low = new GameObject[4];
         GameObject root; string key; bool old; /* eski, sıvası dökülmüş oda */ public float CamYaw = 45;
+        World world; GameObject shade; Mesh shadeMesh; MeshRenderer shadeView; string shadeKey;
 
         public void Build(LayoutData l)
         {
-            var r = l.room; string k = JsonUtility.ToJson(r); foreach (var z in l.rooms) k += JsonUtility.ToJson(z); var fix = HallState.Of(l); k += fix?.Key + Tycoon.Decor.Key(l) + Tycoon.Branding.ShellKey; if (k == key) return; key = k; if (root) { if (Application.isPlaying) Destroy(root); else DestroyImmediate(root); /* testler oyun açılmadan çalışır */ }
+            Bind();
+            var r = l.room; string k = JsonUtility.ToJson(r); foreach (var z in l.rooms) k += JsonUtility.ToJson(z); var fix = HallState.Of(l); k += fix?.Key + Tycoon.Decor.Key(l) + Tycoon.Branding.ShellKey; if (k == key) { RefreshShade(); return; } key = k; shadeKey = null; if (root) { if (Application.isPlaying) Destroy(root); else DestroyImmediate(root); /* testler oyun açılmadan çalışır */ }
             float w = r.w / 2, d = r.d / 2; root = new GameObject("Shell"); root.transform.SetParent(transform, false); Pal wall = Palette.RoomWalls[r.wall], wood = Palette.Woods[r.wood]; old = r.look == 1; bool club = r.look == Tycoon.ClubVenue.Look, casino = r.look == Tycoon.CasinoVenue.Look, boat = r.look == Tycoon.RiverBoat.Look; /* gemi gecesi: gövdeyi RiverBoat çizer */ if (boat) fix = null;
 
             var hall = HallPlan.Hall(l); if (!Tycoon.Decor.Floor(root.transform, l, "", hall, hall.yMax))
@@ -46,6 +53,7 @@ namespace Casino
             }
             if (grown) RoomParts.Inner(root.transform, l); if (club) ClubShell.Lights(root.transform, l); if (casino) CasinoShell.Lights(root.transform, l);
             Refresh(World.I.WallsDown);
+            RefreshShade();
         }
 
         /// fix: tadilat bekleyen duvar (yalnız House Edge). Eksiği yoksa yaldızlı duvar aynen çizilir.
@@ -127,6 +135,90 @@ namespace Casino
         {
             bool bare = fix is { paint: false }; Pal one = bare ? Pal.SlabBrown : Pal.GreenDark, two = bare ? Pal.Leather : Pal.LeafDark, bar = bare ? Pal.LeatherDark : Pal.GreenDark;
             const float h = 2.2f; float s = -e * .42f; for (int i = 0; i < 5; i++) k.Box(new Vector3(s - .34f + i * .17f, h / 2, 0), new Vector3(.162f, h - .04f, .045f), i % 2 == 0 ? one : two, .006f); foreach (float y in new[] { .3f, 1.1f, 1.9f }) k.Box(new Vector3(s, y, 0), new Vector3(.84f, .12f, .075f), bar, .01f); k.Box(new Vector3(s - e * .28f, 1.05f, 0), new Vector3(.05f, .16f, .13f), Pal.Iron, .01f); if (e > 0) k.Box(new Vector3(s, 1.62f, 0), new Vector3(.2f, .08f, .09f), Pal.Iron, .008f);
+        }
+
+        // ---------- yeni halının eşya çevresinde solması (#963) ----------
+        /// Yerleşim değişikliklerine bağlanır; leke yalnız değişince baştan kurulur, her karede iş yoktur.
+        void Bind()
+        {
+            var w = GetComponentInParent<World>(); if (w == null || w == world) return;
+            if (world) world.Changed -= RefreshShade;
+            world = w; world.Changed += RefreshShade;
+        }
+        void OnDestroy()
+        {
+            if (world) world.Changed -= RefreshShade;
+            if (shadeMesh) { if (Application.isPlaying) Destroy(shadeMesh); else DestroyImmediate(shadeMesh); }
+        }
+        /// Yeni halının üstünde, masa ve eşyaların çevresinde yumuşak geçişli leke. Yalnız yeni on halıda ve yalnız halı karelerinde.
+        void RefreshShade()
+        {
+            if (!world || world.data == null) return;
+            var l = world.data; string k = ShadeKey(l); if (shade && k == shadeKey) return; shadeKey = k;
+            if (!shade)
+            {
+                shade = new GameObject(ShadeName); shade.transform.SetParent(transform, false);
+                shade.AddComponent<MeshFilter>(); shadeView = shade.AddComponent<MeshRenderer>(); shadeView.sharedMaterial = Mats.CarpetShade;
+                shadeView.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; shadeView.receiveShadows = false;
+                shadeView.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off; shadeView.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+                shade.GetComponent<MeshFilter>().sharedMesh = shadeMesh = new Mesh { name = ShadeName };
+            }
+            bool any = BuildShade(l, shadeMesh); shadeView.enabled = any;
+        }
+        static string ShadeKey(LayoutData l)
+        {
+            var sb = new System.Text.StringBuilder();
+            if (l.rooms != null) foreach (var z in l.rooms) { int f = Decor.FloorAt(l, z.room, -1, -1); if (Mats.NewCarpet(f)) sb.Append(z.room).Append('=').Append(f).Append(';'); }
+            if (Mats.NewCarpet(l.room.floor)) sb.Append("=").Append(l.room.floor).Append(';');
+            if (l.tiles != null) foreach (var t in l.tiles) if (t != null && Mats.NewCarpet(t.floor)) sb.Append(t.room).Append('|').Append(t.x).Append(',').Append(t.z).Append('=').Append(t.floor).Append(';');
+            if (l.items != null) foreach (var d in l.items) { if (d == null) continue; var def = Catalog.Get(d.type); if (def == null || def.wall) continue; sb.Append(d.id).Append(':').Append(d.x).Append(',').Append(d.z).Append(',').Append(d.rot).Append(',').Append(d.scale).Append(',').Append(d.ShapeKey).Append(';'); }
+            return sb.ToString();
+        }
+        /// Lekeyi tek ağa çizer: eşyanın çevresindeki yeni halı kareleri, eşyaya göre yumuşak doku koordinatıyla. Boşsa false.
+        internal static bool BuildShade(LayoutData l, Mesh mesh)
+        {
+            mesh.Clear(); if (l == null || l.rooms == null || l.items == null || l.items.Count == 0) return false;
+            var cells = new Dictionary<string, List<Rect>>(); var areas = new Dictionary<string, Rect>();
+            foreach (var (room, area) in Decor.Areas(l))
+            {
+                areas[room] = area; var n = Decor.Grid(area); int plain = Decor.FloorAt(l, room, -1, -1);
+                var map = new Dictionary<(int, int), int>(); if (l.tiles != null) foreach (var t in l.tiles) if (t != null && t.room == room) map[(t.x, t.z)] = t.floor;
+                List<Rect> list = null;
+                for (int z = 0; z < n.y; z++) for (int x = 0; x < n.x; x++)
+                    if (Mats.NewCarpet(map.TryGetValue((x, z), out int f) ? f : plain)) (list ??= new List<Rect>()).Add(Decor.Cell(area, x, z));
+                if (list != null) cells[room] = list;
+            }
+            if (cells.Count == 0) return false;
+            var v = new List<Vector3>(); var uv = new List<Vector2>(); var tris = new List<int>();
+            foreach (var d in l.items)
+            {
+                if (d == null) continue; var def = Catalog.Get(d.type); if (def == null || def.wall) continue;
+                var built = Catalog.Build(d); if (built == null) continue; var foot = PlacedItem.FootprintOf(d, built);
+                string room = RoomAt(areas, foot.c, new Vector2(d.x, d.z)); if (room == null || !cells.TryGetValue(room, out var list)) continue;
+                float rx = foot.h.x + ShadeMargin, rz = foot.h.y + ShadeMargin; if (rx <= 0 || rz <= 0) continue;
+                var e = foot.Extents; float x0 = foot.c.x - e.x - ShadeMargin, x1 = foot.c.x + e.x + ShadeMargin, z0 = foot.c.y - e.y - ShadeMargin, z1 = foot.c.y + e.y + ShadeMargin;
+                foreach (var c in list)
+                {
+                    if (c.xMax < x0 || c.xMin > x1 || c.yMax < z0 || c.yMin > z1) continue;
+                    int o = v.Count;
+                    Add(new Vector2(c.xMin, c.yMin)); Add(new Vector2(c.xMin, c.yMax)); Add(new Vector2(c.xMax, c.yMax)); Add(new Vector2(c.xMax, c.yMin));
+                    tris.Add(o); tris.Add(o + 1); tris.Add(o + 2); tris.Add(o); tris.Add(o + 2); tris.Add(o + 3);
+                    void Add(Vector2 p)
+                    {
+                        var delta = p - foot.c;
+                        v.Add(new Vector3(p.x, ShadeY, p.y));
+                        uv.Add(new Vector2(.5f + .5f * Vector2.Dot(delta, foot.ax) / rx, .5f + .5f * Vector2.Dot(delta, foot.ay) / rz));
+                    }
+                }
+            }
+            if (tris.Count == 0) { mesh.Clear(); return false; }
+            mesh.SetVertices(v); mesh.SetUVs(0, uv); mesh.SetTriangles(tris, 0); mesh.RecalculateBounds(); return true;
+        }
+        static string RoomAt(Dictionary<string, Rect> areas, Vector2 foot, Vector2 item)
+        {
+            foreach (var a in areas) if (a.Value.Contains(foot)) return a.Key;
+            foreach (var a in areas) if (a.Value.Contains(item)) return a.Key;
+            return null;
         }
 
         public bool IsHigh(int wall) { var n = Quaternion.Euler(0, wall * 90, 0) * Vector3.forward; return Vector3.Dot(n, Quaternion.Euler(0, CamYaw, 0) * Vector3.forward) > .15f; }
