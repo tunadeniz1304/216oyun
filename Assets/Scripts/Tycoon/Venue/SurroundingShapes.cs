@@ -29,6 +29,9 @@ namespace Casino.Tycoon
         /// Arabaların geçtiği yol. turns: ön kenara gelince döner, gezinti yoluna çıkmaz. Limanda null: orada sokağı da arabayı da Street çizer.
         public class Lane { public float x, wide, z0, z1; public bool turns; }
         public Lane road;
+        /// Yolun karşısındaki otopark (#922). edge: yola bakan kenarı, curb: yolun bina tarafındaki kenarı, x: arabaların ortası, bays: her yerin z'si. 1. mekânda null.
+        public class Park { public float edge, curb, x; public Vector3 valet; public readonly List<float> bays = new(); }
+        public Park park;
         /// Yayaların gidip geldiği çizgiler (x, z).
         public readonly List<(Vector2 a, Vector2 b)> walks = new();
         /// Ayrı ayrı salınan dalgalar, kıyıya vuran köpük ve gece denizdeki ışık.
@@ -311,6 +314,45 @@ namespace Casino.Tycoon
             k.Pop();
         }
 
+        // ---------- otopark (#922) ----------
+        /// Yolun karşısındaki park yerleri. Yola boydan boya açıktır: araba doğrudan girer, geri geri çıkar. Ortası yaya geçidinin devamıdır.
+        public const float ParkDeep = 3.5f, BayWide = 1.7f, BayFirst = 1.3f, LotRise = RoadToPave;
+        const float RoadToPave = Pave - RoadTop;
+        const int BaysPerSide = 4;
+        static void ParkingRow(Site s, float edge, float curb)
+        {
+            var g = s.ground; var k = s.props;
+            s.park = new Site.Park { edge = edge, curb = curb, x = edge - 1.85f, valet = V(edge - 1.75f, Pave, .98f) };
+            float far = edge - ParkDeep, top = Pave + .012f;
+            foreach (int side in new[] { -1, 1 })
+            {
+                float z0 = side * BayFirst, z1 = side * (BayFirst + BaysPerSide * BayWide);
+                Flat(g, far, edge, Mathf.Min(z0, z1), Mathf.Max(z0, z1), top, Pal.Asphalt);
+                for (int i = 0; i <= BaysPerSide; i++) g.Box(V((far + edge) / 2 - .05f, top + .003f, z0 + side * i * BayWide), V(ParkDeep - .3f, .01f, .08f), Pal.White, 0);
+                for (int i = 0; i < BaysPerSide; i++)
+                {
+                    float z = z0 + side * (i + .5f) * BayWide;
+                    s.park.bays.Add(z);
+                    k.Box(V(far + .1f, Pave + .06f, z), V(.14f, .1f, 1.05f), Pal.Curb, 0); // tekerin dayandığı taş
+                }
+            }
+            // valenin kürsüsü ve P tabelası
+            var at = V(edge - 1.15f, Pave, .98f);
+            k.Box(at + V(0, .42f, 0), V(.34f, .84f, .5f), Pal.WoodDark, .02f);
+            k.Box(at + V(0, .87f, 0), V(.42f, .06f, .58f), Pal.Gold, .01f);
+            var pole = V(edge - 3.1f, Pave, -.98f);
+            k.Rod(pole, pole + V(0, 1.75f, 0), .035f, Pal.Iron, 8);
+            k.Push(pole + V(0, 1.95f, 0), 45); // yazı varsayılan kameraya bakar
+            k.Box(V(0, 0, 0), V(.62f, .62f, .07f), Pal.Blue, .02f);
+            foreach (int e in new[] { -1, 1 })
+            {
+                float z = e * .045f;
+                void Bar(float x, float y, float w, float h) => k.Box(V(-e * x, y, z), V(w, h, .02f), Pal.White, 0);
+                Bar(-.12f, 0, .08f, .44f); Bar(.02f, .18f, .24f, .08f); Bar(.02f, -.02f, .24f, .08f); Bar(.12f, .08f, .08f, .2f);
+            }
+            k.Pop();
+        }
+
         // ---------- 2. mekân: çarşı ----------
         static void Market(Site s)
         {
@@ -324,18 +366,19 @@ namespace Casino.Tycoon
             Water(s, -.55f, Pal.FeltBlue);
             s.road = new Site.Lane { x = road, wide = wide, z0 = z0, z1 = z1 };
             s.walks.Add((new Vector2(curb + 1.05f, -17), new Vector2(curb + 1.05f, 17)));
-            s.walks.Add((new Vector2(other - 1.4f, -17), new Vector2(other - 1.4f, 17)));
+            s.walks.Add((new Vector2(other - ParkDeep - .45f, -17), new Vector2(other - ParkDeep - .45f, 17)));
 
             var k = s.props;
             foreach (float z in new[] { -11, -4.6f, 4.6f, 11 }) Lamp(k, s, V(curb + .35f, Pave, z), -1, Mathf.Abs(z) < 5);
-            foreach (float z in new[] { -8f, 1.5f, 8 }) Lamp(k, s, V(other - .35f, Pave, z), 1, false);
+            foreach (float z in new[] { -8.4f, 8.4f }) Lamp(k, s, V(other - .35f, Pave, z), 1, false);
+            ParkingRow(s, other, curb);
             // ön meydan: tezgâhlar, ağaçlar, banklar
             Pal[] cloth = { Pal.Red, Pal.Teal, Pal.Orange, Pal.FeltGreen, Pal.Purple };
             for (int i = 0; i < 5; i++) SurroundingModels.Stall(k, V(s.left + 2.6f + i * 4.3f, Pave, s.front - 6.4f - i % 2 * .5f), 0, cloth[i], i);
             for (int i = 0; i < 6; i++) Planter(k, V(s.left + .5f + i * 4.3f, Pave, s.front - 3.6f), i);
             for (int i = 0; i < 3; i++) Bench(k, V(s.left + 4.8f + i * 7, Pave, s.front - 3.5f), 180);
-            for (int i = 0; i < 3; i++) SurroundingModels.Stall(k, V(other - 5.2f, Pave, -7 + i * 5.4f), 90, cloth[(i + 2) % 5], i + 7);
-            Barrel(k, V(other - 3.4f, Pave, 6.6f), Pal.WoodMid); Crate(k, V(other - 3.5f, Pave, -9.4f), 12, .7f);
+            for (int i = 0; i < 3; i++) SurroundingModels.Stall(k, V(other - 5.2f, Pave, i == 2 ? 10.6f : -12.8f + i * 2.7f), 90, cloth[(i + 2) % 5], i + 7);
+            Barrel(k, V(other - 5.4f, Pave, 8.6f), Pal.WoodMid); Crate(k, V(other - 5.3f, Pave, -8.4f), 12, .7f);
 
             // arkada iki sıra dükkân
             Pal[] walls = { Pal.WallCream, Pal.WallBlush, Pal.Plaster, Pal.WallTeal, Pal.Brick, Pal.Beige, Pal.WallIvory };
@@ -493,7 +536,7 @@ namespace Casino.Tycoon
             s.road = new Site.Lane { x = road, wide = wide, z0 = deck, z1 = z1, turns = true };
             s.walks.Add((new Vector2(curb + 1.05f, deck + .6f), new Vector2(curb + 1.05f, 17)));
             s.walks.Add((new Vector2(s.left - 9, (sand + deck) / 2), new Vector2(s.right + 8, (sand + deck) / 2)));
-            s.walks.Add((new Vector2(other - .75f, deck + .6f), new Vector2(other - .75f, 17)));
+            s.walks.Add((new Vector2(other - ParkDeep - .35f, deck + .6f), new Vector2(other - ParkDeep - .35f, 17)));
             // tahta gezinti yolu, kumsal, deniz
             Plate(g, x0, x1, sand, deck, -.03f, Pal.WoodLight);
             for (float x = x0 + .6f; x < x1; x += .6f) g.Box(V(x, -.029f, (sand + deck) / 2), V(.03f, .006f, deck - sand), Pal.WoodMid, .001f);
@@ -507,8 +550,10 @@ namespace Casino.Tycoon
             var k = s.props;
             foreach (float z in new[] { -5.4f, 5.4f }) Lamp(k, s, V(curb + .35f, Pave, z), -1, true);
             foreach (float z in new[] { deck + 2.4f, s.back + 3.2f }) Bench(k, V(curb + .42f, Pave, z), 270);
-            foreach (float z in new[] { -9.5f, -1.5f, 6.5f, 13 }) Palm(k, V(other - 1.6f, Pave, z), 4.4f, z * 3);
-            for (float z = deck + 1; z < s.back + 8; z += 2.2f) Hedge(k, V(other - 3.4f, Pave, z), 90, 1.9f);
+            ParkingRow(s, other, curb);
+            Palm(k, V(other - 1.6f, Pave, -9.5f), 4.4f, -28); Palm(k, V(other - 1.6f, Pave, 13), 4.4f, 39); // otoparkın iki ucu
+            Palm(k, V(other - 9.5f, Pave, -7), 4.4f, -5); Palm(k, V(other - 6.5f, Pave, 10.5f), 4.4f, 20);
+            for (float z = deck + 1; z < s.back + 8; z += 2.2f) Hedge(k, V(other - ParkDeep - .95f, Pave, z), 90, 1.9f);
             // tahta gezinti yolu: deniz kenarında ahşap korkuluk/babalar, kara kenarında banklar ve lambalar (#734)
             BoardwalkRail(k, x0 + 1.5f, x1 - 1.5f, sand + .16f);
             for (int i = 0; i < 4; i++) TimberBollard(k, V(Mathf.Lerp(road - wide / 2 - .1f, road + wide / 2 + .1f, i / 3f), Pave, deck + .22f));

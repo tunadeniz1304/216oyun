@@ -7,15 +7,15 @@ namespace Casino.Tycoon
 {
     /// Çevrenin hareketi (#560, liman #692): yoldan geçen arabalar, kaldırımdaki yayalar, dalgalar, sallanan tekneler, martılar, yanıp sönen tabela.
     /// Surroundings kurar ve onunla gider. Yalnız görüntüdür: çarpışması yok, müşteri değildir, hesaba karışmaz. Bütün sayılar öneri.
-    public class StreetLife : MonoBehaviour
+    public partial class StreetLife : MonoBehaviour
     {
         const float Cruise = 4.2f, TurnSpeed = 1.9f, Brake = 3, Gap = 1.5f, DropOff = 3.5f;
-        /// Aynı anda en çok bu kadar araba; balinanın limosu bir fazlası olabilir.
+        /// Yoldan geçen araba aynı anda en çok bu kadar; limo, otoparka gelen ve oradan çıkan bunun üstüne eklenir.
         public const int MostCars = 2, Walkers = 6;
         /// Tabelanın ampulleri bu kadar saniyede yer değiştirir. Yavaş: göz yormasın.
         const float Blink = .9f, Off = .22f;
 
-        class Ride { public Transform t; public readonly List<Transform> wheels = new(); public float s, v, wait, length, axles, radius; public int lane; public bool dropped, stop; public EngineSound sound; }
+        class Ride { public Transform t; public readonly List<Transform> wheels = new(); public float s, v, wait, length, axles, radius; public int lane, lamp = -1; public bool dropped, stop, special; public EngineSound sound; public Bay bay; public float turn = -1; public bool leaving; }
         class Gull { public Transform t, left, right; public Vector3 at; public float r, turn, beat; }
         class Walker { public PersonBody body; public GameObject umbrella; public List<GameObject> warm; public Look look; public Random.State seed; public Vector2 a, b; public float s, speed, size; public bool carries; }
 
@@ -62,6 +62,8 @@ namespace Casino.Tycoon
             var dice = Random.state; // süs, oyunun zarlarını kaydırmaz
             for (int i = 0; i < Walkers; i++) l.AddWalker(i);
             if (site.road != null) l.AddCar(.42f);
+            Random.state = dice;
+            l.BuildLot();
             Random.state = dice;
             if (!Application.isPlaying) while (l.spawned < Walkers) l.SpawnWalker();
             return l;
@@ -159,19 +161,25 @@ namespace Casino.Tycoon
             else if (vip) { pendingVip = false; vips++; }
             else passing++;
             if (vip || limo) vipAfter = clock + 12;
-            SpawnCar(kind, paintColor, start, site.road.turns || vip);
+            SpawnCar(kind, paintColor, start, site.road.turns || vip, limo || vip);
         }
 
-        void SpawnCar(CarKind kind, Pal paintColor, float start, bool stop)
+        void SpawnCar(CarKind kind, Pal paintColor, float start, bool stop, bool special)
         {
-            var size = CarShapes.Size(kind);
-            var r = new Ride { lane = lane, s = start, v = Cruise, length = size.length, axles = size.rear - size.front, radius = size.radius, stop = stop };
-            r.t = new GameObject("Car").transform;
-            r.t.SetParent(transform, false);
-            CarShapes.Shape(r.t, kind, paintColor, (g, wheel) => { Fade(g.GetComponent<MeshRenderer>(), paint, glow); if (wheel) r.wheels.Add(g.transform); });
+            var r = NewRide(kind, paintColor, lane, start);
+            (r.v, r.stop, r.special) = (Cruise, stop, special);
             r.sound = EngineSound.On(r.t, .45f);
             rides.Add(r);
             Place(r);
+        }
+        Ride NewRide(CarKind kind, Pal paintColor, int lane, float start)
+        {
+            var size = CarShapes.Size(kind);
+            var r = new Ride { lane = lane, s = start, length = size.length, axles = size.rear - size.front, radius = size.radius };
+            r.t = new GameObject("Car").transform;
+            r.t.SetParent(transform, false);
+            CarShapes.Shape(r.t, kind, paintColor, (g, wheel) => { Fade(g.GetComponent<MeshRenderer>(), paint, glow); if (wheel) r.wheels.Add(g.transform); });
+            return r;
         }
 
         float Half => site.road.z1 - TurnAt;
@@ -205,6 +213,7 @@ namespace Casino.Tycoon
 
         void Drive(Ride r, float dt)
         {
+            if (r.turn >= 0) { Maneuver(r, dt); return; }
             float want = Cruise, left = Length - r.s;
             if (site.road.turns)
             {
@@ -216,6 +225,13 @@ namespace Casino.Tycoon
                 left = Mathf.Min(left, Stop - r.s);
                 if (left <= .001f && (r.wait += dt) >= DropOff) r.dropped = true;
             }
+            if (r.bay != null) // park yerinin hizasında yavaşlar, döner
+            {
+                float to = TurnAtBay(r.bay) - r.s;
+                if (to <= .02f) { r.turn = 0; r.v = Mathf.Min(r.v, Creep); Maneuver(r, dt); return; }
+                want = Mathf.Min(want, Slow(to, Creep));
+            }
+            left = Yield(r, left);
             foreach (var o in rides)
             {
                 if (o == r || o.lane != r.lane || o.s <= r.s) continue;
@@ -344,17 +360,19 @@ namespace Casino.Tycoon
             if (dt > 0)
             {
                 clock += dt;
+                Lot(dt);
                 for (int i = rides.Count - 1; i >= 0; i--)
                 {
-                    Drive(rides[i], dt);
-                    if (rides[i].s < Length) continue;
-                    Kill(rides[i].t.gameObject);
+                    var r = rides[i];
+                    Drive(r, dt);
+                    if (r.bay != null || r.s < Length) continue; // park eden araba listeden kendisi çıkar
+                    Kill(r.t.gameObject);
                     rides.RemoveAt(i);
                 }
                 if (site.road != null && Game.I?.Skipping != true)
                 {
                     Arrivals();
-                    if (pendingLimo && rides.Count <= MostCars) AddCar(); // yol doluysa üçüncü araba olur, sıra beklemez
+                    if (pendingLimo && !Honoured) AddCar(); // yol doluysa bir fazlası olur, sıra beklemez
                 }
                 if ((next -= dt) <= 0 && Game.I?.Skipping != true)
                 {
