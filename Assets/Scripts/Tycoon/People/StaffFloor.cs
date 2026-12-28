@@ -223,7 +223,8 @@ namespace Casino.Tycoon
             {
                 case Role.Waiter:
                     if (Serve(a) || Refill(a)) return true;
-                    Stroll(a, Act.Idle, 1.5f, 3.5f);
+                    if (StaffAlert.On(a.worker)) Stroll(a, Act.Idle, 1.1f, 1.8f); // gergin gecede oyalanmaz (#924)
+                    else Stroll(a, Act.Idle, 1.5f, 3.5f);
                     return true;
                 case Role.Guard:
                     if (SeatFor(s, a) is not { } screens) return false;
@@ -239,7 +240,7 @@ namespace Casino.Tycoon
                     else Stroll(a, Act.Look, 3, 8);
                     return true;
                 case Role.Doorman:
-                    ByTheDoor(a, -1 - Place(s, a) % 2, Act.Post, Random(8, 14));
+                    ByTheDoor(a, -1 - Place(s, a) % 2, Act.Post, StaffAlert.On(a.worker) ? Random(16, 26) : Random(8, 14));
                     return true;
                 case Role.Janitor:
                     Stroll(a, Act.Sweep, 3, 6);
