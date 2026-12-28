@@ -117,11 +117,17 @@ def doorscanner():
     B(.86,-.05,.0,.36,.4,.72,'plastic:char',.012); B(.86,-.05,.72,.4,.44,.03,'chrome',.006); LA(spl([(.001,.75),(.13,.752),(.16,.79),(.15,.79),(.12,.765),(.001,.762)]),'plastic:#3e76b5',.86,-.05); [B(.84+k*.03,-.05,.765,.012,.05,.008,'gold',.002,k*40) for k in range(3)]
 @item(2)
 def shuffler():
-    EXT(rrect(.95,.7,.05),.03,'wood:walnut',.008); DEC(rrect(.89,.64,.03),.031,'felt:#0f5a38',1,1); B(-.05,.03,.03,.42,.32,.13,'plastic:char',.02); B(-.05,.05,.16,.17,.22,.02,'plastic:black',.004); [card(-.05,.06,.17+k*.0035,back=True,rz=k*.8,s=1.4) for k in range(16)]; B(-.05,-.13,.07,.2,.012,.05,'plastic:black',.003); X('SHUFFLE',-.05,-.138,.095,.032,'glow:#35d07a@3','f','mono',.001,0)
-    [card(-.12+k*.16,-.23+.02*k,.034,('A','K','9')[k],('red','black','red')[k],-14+k*13,s=1.5) for k in range(3)]; C(.1,.0,.16,.018,.012,'glow:red@3'); heap(.28,.12,.033,'rbg',[8,5,10],.055)
+    if GAME: # oyunda masanın üstünde durur: yalnız makine (#999)
+        with at(.05,-.03,-.03): shufflerbody()
+        return
+    EXT(rrect(.95,.7,.05),.03,'wood:walnut',.008); DEC(rrect(.89,.64,.03),.031,'felt:#0f5a38',1,1); shufflerbody()
+    [card(-.12+k*.16,-.23+.02*k,.034,('A','K','9')[k],('red','black','red')[k],-14+k*13,s=1.5) for k in range(3)]; heap(.28,.12,.033,'rbg',[8,5,10],.055)
+def shufflerbody():
+    B(-.05,.03,.03,.42,.32,.13,'plastic:char',.02); B(-.05,.05,.16,.17,.22,.02,'plastic:black',.004); [card(-.05,.06,.17+k*.0035,back=True,rz=k*.8,s=1.4) for k in range(16)]; B(-.05,-.13,.07,.2,.012,.05,'plastic:black',.003); X('SHUFFLE',-.05,-.138,.095,.032,'glow:#35d07a@3','f','mono',.001,0); C(.1,.0,.16,.018,.012,'glow:red@3')
 @item(2,pitch=12)
 def numberboard():
     LA(spl([(.001,0),(.2,0),(.21,.025),(.05,.06),(.03,.1),(.028,1.0)]),'brass'); B(0,0,.95,.42,.12,1.25,'plastic:black',.02); TU([(a,-.066,1.575+b) for a,b in rrect(.40,1.23,.02)],.009,'gold',True); X('ROULETTE',0,-.07,2.11,.062,'gold','f','sans',.002,0)
+    if GAME: return # sayılar oyunda ruletten gelir (#999)
     for k,(n,c) in enumerate(((17,'black'),(32,'red'),(0,'green'),(5,'red'),(26,'black'),(19,'red'))): B(0,-.062,1.87-k*.165,.32,.015,.145,'glow:'+{'black':'#2a2833','red':'#d3303c','green':'#2b9a5c'}[c]+'@.8',.01); X(str(n),{'black':-.07,'red':.07,'green':0}[c]*.9,-.072,1.942-k*.165,.125,'glow:#fff3d0@1.4','f','sans',.002,0)
     B(0,-.062,.99,.32,.012,.05,'glow:#ffb03c@1.2',.004)
 @item(2)
@@ -144,6 +150,7 @@ def toolcabinet():
 @item(2)
 def smokefilter():
     B(0,0,.05,.52,.42,1.0,'plastic:#e9e4d6',.05,seg=5); B(0,0,0,.44,.34,.06,'plastic:char',.01); [B(0,-.212,.3+k*.055,.4,.012,.022,'plastic:#b9b3a4',.006) for k in range(8)]; B(0,-.212,.86,.34,.012,.1,'plastic:black',.012); [C(-.11+k*.055,-.222,.91,.014,.01,'glow:'+('#35d07a' if k<3 else '#2a4a38')+'@2','y') for k in range(5)]; [B(0,-.1+k*.05,1.05,.38,.02,.012,'plastic:char',.003) for k in range(5)]
+    if GAME: return # duran buğu oyunda çizilmez
     R=random.Random(1); [TU([(-.14+k*.14,0,1.12),(-.18+k*.16,0,1.24),(-.12+k*.12,0,1.36),(-.17+k*.15,0,1.46)],.011,'glow:#bfeaf5@1',smooth=True) for k in range(3)]
 @item(2,pitch=8)
 def licenceframe():
