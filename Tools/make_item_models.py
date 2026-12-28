@@ -25,11 +25,14 @@ import kit  # noqa: E402
 LIMIT = 9210  # piyanonun üçgen sayısı: hiçbir eşya bundan ağır olmaz
 
 # Dükkândaki modeller. A: oyuncunun seçtiği birinci rengin (kumaş, çuha, boya) kitteki malzemeleri.
-# Ahşaplar kendiliğinden B, ikinci ahşap B2 olur.
+# Ahşaplar kendiliğinden B, ikinci ahşap B2 olur. size: oyundaki ölçüsü (kitteki 1). paint: kendiliğinden bulunan renk uymazsa Palette adı.
 CHOSEN = {
     "samovar": {},
     "discoball": {},
     "pooltable": {"A": ("felt:#0f5f43", "felt:#0c4f38")},
+    "decolamp": {"size": .82},
+    "mirrorcolumn": {"size": .74, "paint": {"mirror:#c9a78a": "Copper", "mirror:#e0c8a8": "Beige"}},
+    "pianogold": {"A": ("velvet:#8c1420",), "size": .8},
 }
 
 # ---------- renk: kitteki ad -> Palette adı ----------
@@ -59,6 +62,8 @@ def nearest(rgb, names):
 def slot(mat, chosen, woods):
     if mat in chosen.get("A", ()):
         return "A"
+    if mat in chosen.get("paint", {}):
+        return chosen["paint"][mat]
     kind, _, rest = mat.partition(":")
     if kind in METAL:
         return METAL[kind]
@@ -233,7 +238,10 @@ def main():
         if len(tris) > LIMIT:
             print(f"AGIR {name}: {len(tris)} üçgen, yazılmadı, elle sadeleştir")
             continue
-        write(name, slots, verts, tris)
+        size = CHOSEN.get(name, {}).get("size", 1)
+        if -.01 < min(v[1] for v in verts) < 0:  # yuvarlatma tabanı bir iki milimetre yere sokabilir
+            verts = [(v[0], max(v[1], 0), *v[2:]) for v in verts]
+        write(name, slots, [(v[0] * size, v[1] * size, v[2] * size, *v[3:]) for v in verts], tris)
 
 
 main()
