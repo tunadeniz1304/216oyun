@@ -111,9 +111,9 @@ namespace Casino
         public static void Off(ScreenCanvas c) { c.Clear(); c.Box(0, 0, c.Cols, c.Rows, Pal.Black, 0); c.Box(c.Cols / 2f - 1, c.Rows / 2f - .5f, 2, 1, Pal.DarkGray); }
 
         /// El ekranda kaç saniye sürer? Sonunda sonuç biraz durur.
-        public static float Length(MachineRound r) => End(r) + (r is PlinkoRound ? .4f : .75f);
+        public static float Length(MachineRound r) => End(r) + r.Hold;
         /// Sonucun belli olduğu an.
-        public static float End(MachineRound r) => r switch
+        public static float End(MachineRound r) => r.EndAt ?? r switch
         {
             RocketRound k => Climb(k.Won ? k.stop : k.crash),
             MinesRound m => .1f + m.opened * BoxTime(m.opened),
@@ -131,7 +131,7 @@ namespace Casino
         const int Cell = 9; // sembol 7 piksel, arası 2
         static readonly Pal[] SlotFrames = { Pal.Blue, Pal.Purple, Pal.Orange, Pal.Red };
         /// Yedi, çubuk, elmas, çan, kiraz, erik. Sıra MachineGames.Reels ile aynı.
-        static readonly string[][] Symbols =
+        internal static readonly string[][] Symbols =
         {
             new[] { "rrrrrrr", "rrrrrrr", "....rr.", "...rr..", "..rr...", "..rr...", "..rr..." },
             new[] { "kkkkkkk", "yyyyyyy", "kkkkkkk", ".......", "kkkkkkk", "yyyyyyy", "kkkkkkk" },
@@ -140,7 +140,7 @@ namespace Casino
             new[] { "....g..", "...g.g.", "..g..g.", ".r...r.", "rwr.rwr", "rrr.rrr", ".r...r." },
             new[] { "...g...", "..gpp..", ".ppppp.", "ppwpppp", "ppppppp", ".ppppp.", "..ppp.." },
         };
-        static Pal SlotInk(char c) => c switch { 'r' => Pal.Red, 'k' => Pal.Black, 'y' => Pal.Yellow, 'b' => Pal.Blue, 'w' => Pal.White, 'o' => Pal.Orange, 'g' => Pal.GreenDark, _ => Pal.Purple };
+        internal static Pal SlotInk(char c) => c switch { 'r' => Pal.Red, 'k' => Pal.Black, 'y' => Pal.Yellow, 'b' => Pal.Blue, 'w' => Pal.White, 'o' => Pal.Orange, 'g' => Pal.GreenDark, _ => Pal.Purple };
 
         /// Makara, sembolleri sırayla dizilmiş bir şerittir; ortadaki şerit ters sırada. Kazanan sembol yalnız ortadaki çizgide yan yana gelir.
         static void Slot(ScreenCanvas c, SlotRound r, float t, int look)
@@ -210,7 +210,7 @@ namespace Casino
                     c.Box(x + i - .5f, y + j - .5f, 1, 1, d < edge * .35f ? Pal.GlowWhite : d < edge * .62f ? Pal.GlowWarm : grain < 2 ? Pal.GlowRed : Pal.Orange, 4);
                 }
         }
-        static bool Blink(MachineRound r, float t) => GameMode.HouseEdge && (r.pays > NightNumbers.BigWin || WinSignature.Calm)
+        internal static bool Blink(MachineRound r, float t) => GameMode.HouseEdge && (r.pays > NightNumbers.BigWin || WinSignature.Calm)
             || t < .06f || Mathf.Repeat(t, .24f) > .06f;
 
         // ---------- mayın ----------
@@ -297,6 +297,9 @@ namespace Casino
         /// Ekrandaki el kaç saniyedir sürüyor? Arkasında bekleyen el var mı?
         public float Age => t; public bool Waiting => next != null;
 
+        GamePack Pack => GamePacks.Of(type);
+        PlacedItem item; PlacedItem Item => item ? item : item = GetComponentInParent<PlacedItem>();
+
         /// Şu an ekranda dönen el. Bekliyorsa null.
         public MachineRound Round => round;
         /// Son elin sonucu ekranda belli oldu mu? Sırada büyük kazanç varsa o da beklenir.
@@ -306,7 +309,7 @@ namespace Casino
         public bool On
         {
             get => on;
-            set { if (on == value) return; StopSignature(); on = value; round = next = null; if (on) Still(); else if (Board) Drop.Dark(); else { Ready(); ScreenArt.Off(canvas); canvas.Into(own); } }
+            set { if (on == value) return; StopSignature(); on = value; round = next = null; Pack?.Pose(transform.parent, Item, null, 0, 0); if (on) Still(); else if (Board) Drop.Dark(); else { Ready(); ScreenArt.Off(canvas); canvas.Into(own); } }
         }
 
         /// Eli gösterir. Önceki el bitmediyse sıraya girer: el elden hızlı oynanırsa ekran arada el atlar, büyük kazancı atlamaz.
@@ -378,7 +381,8 @@ namespace Casino
             if (round == null) return;
             t += dt; float length = ScreenArt.Length(round);
             if (t >= length && next != null) { Begin(next); return; }
-            if (t >= length + Rest) { round = null; if (type != "slot") Still(); return; } // makaralar durduğu yerde kalır
+            Pack?.Pose(transform.parent, Item, round, t, dt);
+            if (t >= length + Rest) { bool reels = round is SlotRound; round = null; Pack?.Pose(transform.parent, Item, null, 0, 0); if (!reels) Still(); return; } // makaralar durduğu yerde kalır
             if (Board) { Show(round, t); return; } // top akıcı düşer, kare atlamaz
             int now = (int)(Mathf.Min(t, length) * Fps); if (now == frame) return;
             frame = now; Show(round, now / Fps);

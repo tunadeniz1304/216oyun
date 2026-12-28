@@ -154,7 +154,7 @@ Sonraki karşılaşmalar ve bütün diğer olaylar rastgele gelir. Aynı kart he
 | 9.6 | Yeni otel turist getiriyor | Kart | 3. mekânda | Yakına büyük bir otel açılır. | Otelle anlaş (komisyon) / ücretsiz servis koy. | - |
 | 9.7 | Gemi gecesi | Kart | 2. mekândan, haftada bir sabah | Nehir gemisi iskeleye yanaşır, krupiyelerinizi ister. | Gemiyle açıl / salonu aç. | Dökümanda yok (#844) |
 | 9.8 | Üç kapı | Kart | 2. ve 3. mekânın ilk sabahı | Necmi evin tarzını sorar. | High table / Full house / Back door. | Dökümanda yok (#849) |
-| 9.9 | Araba çekilişi | Kart | 3. mekân, bir kez | Necmi bir hafta sürecek araba çekilişi önerir. | The little city car / The blue classic / The red sports car / No, thanks. Stand kutuya gelir, salonda durduğu yedi gece müşteri çeker. | Dökümanda yok (#987) |
+| 9.9 | Araba çekilişi | Kart | 3. mekân, bir kez | Necmi bir hafta sürecek araba çekilişi önerir. | The little city car / The blue classic / The red sports car / No, thanks. Stand kutuya gelir, salonda durduğu yedi gece müşteri çeker; soygun şansı 1,5 katına çıkar, güvenlik odasında fedai oturuyorsa 1,25 katına (#994). | Dökümanda yok (#987) |
 
 **Nasıl denetlersiniz:** Takvimdeki geceye gelin: derbi gecesi salon boşalmalı, bayramda dolmalı.
 

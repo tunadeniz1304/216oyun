@@ -25,6 +25,7 @@ namespace Casino.Tycoon
 
         public override void BuildUI(TycoonHud hud)
         {
+            if (World.I) { World.I.Changed -= RoomCurtain.Place; World.I.Changed += RoomCurtain.Place; RoomCurtain.Place(); }
             var b = hud.MenuButton(Ico.Room, "Rooms", () => hud.Window("Rooms", p =>
             {
                 hover = null;
@@ -131,6 +132,7 @@ namespace Casino.Tycoon
             if (mine)
             {
                 StarRow(head, r.kind);
+                if (Unfinished(r.kind)) text.Add(Hud.Text(OpensLater, "rooms-near"));
                 StepRow(text, r);
             }
             else
@@ -163,7 +165,7 @@ namespace Casino.Tycoon
                 buy.EnableInClassList("ask", ask);
                 buy.RegisterCallback<PointerEnterEvent>(_ => show?.Invoke(width));
                 side.Add(buy);
-                if (ask) { why = "This cannot be undone"; show?.Invoke(width); }
+                if (ask) { why = (Waits(r) ? OpensLater + ". " : "") + "This cannot be undone"; show?.Invoke(width); }
             }
             // iki boyun da engeli aynıysa bir kere, yalnız büyüğününse onun adıyla
             why ??= whys[0];

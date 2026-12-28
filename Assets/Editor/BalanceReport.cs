@@ -48,7 +48,7 @@ namespace Casino.EditorTools
             int at = int.Parse(Arg("-at", "1")), nights = int.Parse(Arg("-nights", Tuning.Nights.ToString()));
             string bot = Arg("-bot", null), only = Arg("-only", null), to = Arg("-to", "");
             var level = (Level)Enum.Parse(typeof(Level), Arg("-level", nameof(Level.Harbor)));
-            BotPlayer.Off.Clear(); BotPlayer.Boat = Arg("-boat", null); BotPlayer.Way = Arg("-way", null); BotPlayer.Tellers = int.Parse(Arg("-tellers", "0")); BotPlayer.Car = Arg("-car", null);
+            BotPlayer.Off.Clear(); BotPlayer.Boat = Arg("-boat", null); BotPlayer.Way = Arg("-way", null); BotPlayer.Tellers = int.Parse(Arg("-tellers", "0")); BotPlayer.Car = Arg("-car", null); BotPlayer.Packs = Array.IndexOf(Environment.GetCommandLineArgs(), "-packs") >= 0;
             BotPlayer.Off.UnionWith(Arg("-off", "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
             foreach (var s in BotPlayer.Styles)
             {
@@ -104,6 +104,7 @@ namespace Casino.EditorTools
             var t = new StringBuilder(); int n = all.Count;
             t.AppendLine($"### {s.name} ({n} oyun)").AppendLine().AppendLine("| Ölçü | Sonuç |").AppendLine("| --- | --- |");
             void Row(string a, string b) => t.AppendLine($"| {a} | {b} |");
+            if (all.Exists(r => r.packed > 0)) Row("Taşınırken kutulanan ve geri çıkan eşya (oyun başına)", $"{all.Average(r => r.packed):0} ve {all.Average(r => r.unpacked):0}");
             for (int v = 2; v <= 3; v++)
             {
                 var got = all.Where(r => r.entered[v] > 0).Select(r => r.entered[v]).ToList();

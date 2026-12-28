@@ -119,6 +119,33 @@ namespace Casino.Tests
             Hall.items.Remove(Shown); Assert.AreEqual(before, Demand, .0001f);
         }
 
+        // ---------- hırsızlar (#994) ----------
+        [Test] public void The_car_draws_thieves_and_a_manned_security_room_halves_it()
+        {
+            Open(); g.Core.night = 10;
+            float Times() => g.Value(Press.RobberyTimes);
+            float before = Times(), risk = RobberyEvent.Risk(g); Assert.Greater(risk, 0);
+            Answer("city"); Assert.AreEqual(before, Times(), .0001f, "kutudaki araba hırsız çekmez");
+            g.Set(Stat.Cash, 100000, "test"); risk = RobberyEvent.Risk(g); Place();
+            Assert.AreEqual(before * 1.5f, Times(), .0001f); Assert.AreEqual(risk * 1.5f, RobberyEvent.Risk(g), .0001f);
+
+            var security = g.Find<SecurityRoom>();
+            if (SecurityRoom.Missing(g) == SecurityRoom.NoRoom) Assert.IsNull(security.NextStep());
+            if (SecurityRoom.DeskOf(g) == null) { var desk = Catalog.Get(SecurityRoom.Desk).NewData(); desk.id = Hall.nextId++; var at = Rooms.Area(RoomKind.Security).Value.center; (desk.x, desk.z) = (at.x, at.y); Hall.items.Add(desk); }
+            foreach (var w in g.Find<Staff>().All.Where(w => w.Role == Role.Guard).ToArray()) g.Find<Staff>().Assign(w, 0);
+            float room = Times() / 1.5f;
+            Assert.IsFalse(SecurityRoom.Manned(g), "boş oda hırsızı caydırmaz");
+            Assert.IsNull(security.NextStep()); Assert.IsTrue(SecurityRoom.Manned(g));
+            Assert.AreEqual(room * 1.25f, Times(), .0001f);
+            Hall.items.Remove(Shown); Assert.AreEqual(room, Times(), .0001f, "araba gidince ek de biter");
+        }
+
+        [Test] public void The_card_warns_about_thieves()
+        {
+            Open(); events.Open(CarRaffle.Card);
+            foreach (var c in events.Card.choices) Assert.AreEqual(c.key != "no", c.note?.Contains("Draws thieves") == true, c.key);
+        }
+
         [Test] public void Nights_in_the_box_are_not_counted()
         {
             Open(); Answer("city"); Night(); Assert.AreEqual(0, raffle.Data.nights); NextDay();

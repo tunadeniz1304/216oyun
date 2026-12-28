@@ -2,6 +2,7 @@
 
 .move-dim { position: absolute; left: 0; right: 0; top: 0; bottom: 0; align-items: center; justify-content: center; background-color: rgba(10, 16, 24, 0.72); }
 .move-window { width: 960px; max-height: 88%; padding: 20px 26px 22px 26px; }
+.move-window > .side-head, .move-window > .move-say, .move-window > .old-move { flex-shrink: 0; } /* alçak ekranda yalnız personel listesi kısalır */
 .move-say { font-size: 19px; margin: 0 0 12px 0; padding: 0; color: var(--sheet-text); white-space: normal; }
 .move-bar { flex-direction: row; align-items: center; flex-shrink: 0; margin-bottom: 8px; }
 .btn.move-all { margin: 0 8px 0 0; padding: 0 18px; height: 38px; }
@@ -17,6 +18,13 @@
 .move-word { font-size: 18px; margin: 0 0 0 7px; padding: 0; color: var(--sheet-text); }
 .move-row.on .move-state { background-color: #2F8F58; border-color: #2F8F58; color: #FFFFFF; }
 .move-row.on .move-word { color: #FFFFFF; }
+
+.move-box { flex-shrink: 0; margin-top: 12px; }
+.move-box-title { font-size: 19px; margin: 0 0 6px 0; padding: 0; color: var(--ink); }
+.move-box-list { flex-shrink: 0; }
+.move-box-card { width: 118px; margin: 0 8px 0 0; padding: 6px; align-items: center; border-radius: 10px; border-width: 2px; border-color: var(--sheet-line); background-color: var(--sheet-card); }
+.move-box-pic { width: 96px; height: 58px; -unity-background-scale-mode: scale-to-fit; }
+.move-box-name { font-size: 18px; margin: 2px 0 0 0; padding: 0; color: var(--ink); white-space: normal; -unity-text-align: upper-center; }
 
 .move-after { flex-direction: row; justify-content: space-between; flex-shrink: 0; margin-top: 14px; padding: 12px 18px; border-radius: 12px; background-color: var(--sheet-soft); }
 .move-cell { align-items: flex-start; }

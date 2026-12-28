@@ -41,7 +41,7 @@ namespace Casino.Tycoon
         {
             if (G.Venue == null) return;
             m.Add(Mod.Privacy, VenueNumbers.BuildingPrivacy[Mathf.Clamp(G.Venue.tier, 1, 3) - 1], "Building");
-            foreach (var (room, mod, amount) in VenueNumbers.Rooms(G.Venue.tier)) if (Rooms.Has(room) && !Building.IsFlooded(room)) m.Add(mod, RoomValue(room, amount), Rooms.Def(room).name);
+            foreach (var (room, mod, amount) in VenueNumbers.Rooms(G.Venue.tier)) if (Rooms.Ready(room) && !Building.IsFlooded(room)) m.Add(mod, RoomValue(room, amount), Rooms.Def(room).name);
 
             // çalışmayan eşya hiçbir değere sayılmaz: krupiyesiz, barmensiz, elektriksiz, susuz, bozuk, su basmış odada
             var sum = new Dictionary<string, (int n, int[] add, List<int> appeal)>();
@@ -176,7 +176,7 @@ namespace Casino.Tycoon
         static float ComfortNow(Game g)
         {
             float sum = Rooms.StepComfort;
-            foreach (var (room, mod, amount) in VenueNumbers.Rooms(g.Venue.tier)) if (mod == Mod.Comfort && Rooms.Has(room) && !Building.IsFlooded(room)) sum += RoomValue(room, amount);
+            foreach (var (room, mod, amount) in VenueNumbers.Rooms(g.Venue.tier)) if (mod == Mod.Comfort && Rooms.Ready(room) && !Building.IsFlooded(room)) sum += RoomValue(room, amount);
             foreach (var d in g.Venue.hall.items) if (ItemStats.Of(d.type)?.comfort != 0 && g.OutOfUse(d) == null) sum += Adds(d, Mod.Comfort);
             return sum;
         }

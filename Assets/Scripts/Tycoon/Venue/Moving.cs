@@ -9,16 +9,26 @@ namespace Casino.Tycoon
     {
         public const int Reputation = 10;
         public const float HeatLeft = .5f;
+        /// Kutudaki eşyanın nakliyesi (#985): fiyatının bu kadarı. Bot ölçümünde %25 kutulamakla kutulamamayı eşitliyor, %50 taşımayı zarar yapıyor.
+        public const float Carry = .25f;
+        public static int CarryCost(Game g)
+        {
+            float sum = 0;
+            if (g.Venue is { } v) foreach (var d in v.hall.box) sum += Economy.Price(d);
+            return Mathf.RoundToInt(sum * Carry);
+        }
+        /// Mekânın bedeli ve nakliye birlikte.
+        public static int CostOf(Game g, VenueDef to) => to.price + CarryCost(g);
         /// Taşınınca itibar ve ısı kaç olur? Taşınma ekranı da bunu gösterir.
         public static float ReputationAfter(float now) => Mathf.Max(0, now - Reputation);
         public static float HeatAfter(float now) => now * HeatLeft;
         /// Taşınınca kasada kalan ve orada bir baskın rüşvetinin tutacağı (#742): kasasını boşaltan, ilk baskında oyunu kaybedebilir.
         public static string BribeLine(Game g, VenueDef to)
         {
-            int left = g.Cash - to.price, bribe = PoliceNumbers.Bribe(to.tier, HeatAfter(g.Get(Stat.Heat)));
+            int left = g.Cash - CostOf(g, to), bribe = PoliceNumbers.Bribe(to.tier, HeatAfter(g.Get(Stat.Heat)));
             return $"After moving you will have {Lang.Money(left)}. A raid bribe there costs {Lang.Money(bribe)}.";
         }
-        public static bool BribeShort(Game g, VenueDef to) => g.Cash - to.price < PoliceNumbers.Bribe(to.tier, HeatAfter(g.Get(Stat.Heat)));
+        public static bool BribeShort(Game g, VenueDef to) => g.Cash - CostOf(g, to) < PoliceNumbers.Bribe(to.tier, HeatAfter(g.Get(Stat.Heat)));
     }
 
     /// Bir mekândan ötekine geçiş, her mekân için ortak: itibar ve ısı, arkada kalan mekânların listesi, açılış gecesi.
