@@ -229,6 +229,7 @@ namespace Casino.Tycoon
             if (old.Count == 0) return null;
             var shop = old.Find(HallPlan.HasShop);
             var contents = shop == null ? null : Contents(l, new List<RoomZone> { shop });
+            contents?.RemoveWhere(id => l.items.Exists(d => d.id == id && d.host == -2)); // eski binanın sağ duvarı en sağdaki odanındır, dükkân en soldaydı
             l.paints.RemoveAll(p => p.room == "" && p.wall == 2); // odalar varken çizilmeyen ön duvar yeniden görünür
             KeepPaint(l, () =>
             {
@@ -249,6 +250,9 @@ namespace Casino.Tycoon
                         l.box.Add(real);
                     }
                 }
+                var was = old.ConvertAll(z => (z.room, z.x));
+                float X(RoomZone goal) => was.Find(w => w.room == goal.room).x;
+                goals.Sort((a, b) => X(a).CompareTo(X(b))); // sağ duvardaki eşya en sağdaki odayla gider
                 Carry(l, goals);
                 if (shop?.edge == HallPlan.AtLeft) boxed += FitShop(l, shop, contents);
             });
