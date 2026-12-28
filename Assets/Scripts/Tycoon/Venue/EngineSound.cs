@@ -14,6 +14,8 @@ namespace Casino.Tycoon
 
         /// O anki hız, metre/saniye. 0: rölanti.
         public float Speed;
+        /// Motorun kalınlığı: otobüs 1'den az (#925).
+        public float Deep = 1;
         /// Şu anki yükseklik, 0-1. Ses kapalıyken de hesaplanır.
         public float Loud => loud;
 
@@ -148,7 +150,7 @@ namespace Casino.Tycoon
             float want = PauseMenu.On || Sim.Dt == 0 ? 0 : Near(transform.position - origin) * share * (boat ? Mathf.Clamp01(Speed) : Rain.Snowing ? .55f : 1); // kar sokağın sesini yutar
             loud = Mathf.MoveTowards(loud, want, Time.unscaledDeltaTime * 1.6f);
             src.volume = Sfx.Muted ? 0 : loud * Most * Sfx.Level(SoundPart.Crowd);
-            src.pitch = Mathf.Lerp(src.pitch, .8f + Mathf.Clamp(Speed, 0, 6) * .09f, 1 - Mathf.Exp(-3 * Time.unscaledDeltaTime));
+            src.pitch = Mathf.Lerp(src.pitch, (.8f + Mathf.Clamp(Speed, 0, 6) * .09f) * Deep, 1 - Mathf.Exp(-3 * Time.unscaledDeltaTime));
         }
     }
 }

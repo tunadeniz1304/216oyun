@@ -13,6 +13,8 @@ namespace Casino
         float radius, length;
         const float Len = 46, Wide = 3; public const float Zone = 2.6f;
         void Awake() { I = this; gameObject.AddComponent<Tycoon.Surroundings>(); }
+        /// House Edge: devriye ve geçen arabalar uzak şeritten gider, yakın şerit duraktaki otobüsün ve taksinindir (#925).
+        const float FarLane = -.76f;
         static bool Wanted => GameMode.HasStreet;
         public bool Busy => car; public bool Police => car && police; public bool Siren => car && siren; public Transform Car => car;
         /// Araba kapının görüş alanında mı?
@@ -38,7 +40,7 @@ namespace Casino
             float rx = want ? RoadX : 0, minZ = want ? RoadMinZ : 0, maxZ = want ? RoadMaxZ : 0;
             if (road && (!want || forX != rx || forMinZ != minZ || forMaxZ != maxZ)) { Destroy(road); road = null; Clear(); }
             if (want && !road) Build(); if (!car) return;
-            float dt = Sim.Dt; if (halt > 0) halt -= dt; else z -= speed * dt; if (engine) engine.Speed = halt > 0 ? 0 : speed; car.position = new Vector3(RoadX + (police ? .1f : -.1f), 0, z);
+            float dt = Sim.Dt; if (halt > 0) halt -= dt; else z -= speed * dt; if (engine) engine.Speed = halt > 0 ? 0 : speed; car.position = new Vector3(RoadX + (GameMode.HouseEdge ? FarLane : police ? .1f : -.1f), 0, z);
             float endZ = CarEndZ(minZ, GameMode.HouseEdge);
             if (z <= endZ) { Clear(); return; }
             if (GameMode.HouseEdge) car.localScale = Vector3.one * CarScale(z, minZ, maxZ, length);
@@ -50,7 +52,7 @@ namespace Casino
             if (flasher) { bool on = siren || halt > 0; float t = Time.time * 5; bool calm = GameMode.HouseEdge && Tycoon.Settings.FewerFlashes; /* çakmaz, ikisi de kısık yanar */ red.intensity = calm ? on ? 4 : 0 : on && Repeat(t, 2) < 1 ? 9 : 0; blue.intensity = calm ? on ? 4 : 0 : on && Repeat(t, 2) >= 1 ? 9 : 0; }
         }
 
-        public void Send(bool cop, float v) { Clear(); police = cop; speed = v; z = RoadMaxZ - 5; siren = false; halt = 0; car = new GameObject(cop ? "Devriye" : "Araba").transform; car.SetParent(transform); car.position = new Vector3(RoadX, 0, z); Model(); if (GameMode.HouseEdge) engine = Tycoon.EngineSound.On(car, 1); /* yol boyunca, eski modlarda bir kere */ if (cop || !engine) Sfx.Play(cop ? "whistle" : "engine"); }
+        public void Send(bool cop, float v) { Clear(); police = cop; speed = v; z = RoadMaxZ - 5; siren = false; halt = 0; car = new GameObject(cop ? "Devriye" : "Araba").transform; car.SetParent(transform); car.position = new Vector3(RoadX + (GameMode.HouseEdge ? FarLane : 0), 0, z); Model(); if (GameMode.HouseEdge) engine = Tycoon.EngineSound.On(car, 1); /* yol boyunca, eski modlarda bir kere */ if (cop || !engine) Sfx.Play(cop ? "whistle" : "engine"); }
         public void Alarm(float stop = 1.6f) { if (!car) return; siren = true; halt = stop; Sfx.Play("siren"); }
         public void Clear() { if (car) Destroy(car.gameObject); car = null; flasher = null; engine = null; }
 
