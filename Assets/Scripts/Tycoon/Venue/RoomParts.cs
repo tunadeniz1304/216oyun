@@ -191,9 +191,8 @@ namespace Casino
         static void FrontOf(MeshKit k, Rect r, float door, RoomKind kind, Pal body, Pal cap, Pal frame)
         {
             if (kind is not (RoomKind.Bar or RoomKind.Vip or RoomKind.Vault or RoomKind.SecretEntrance)) return;
-            const float jamb = HallPlan.Doorway / 2 + .1f;
-            var (left, right) = ((a: r.xMin, b: door - jamb), (a: door + jamb, b: r.xMax));
-            if (kind == RoomKind.Bar) Side(right.b - right.a > left.b - left.a ? right : left); // tek pencere, kapının geniş yanında
+            var (left, right) = RoomFixtures.Sides(r, door);
+            if (kind == RoomKind.Bar) Side(RoomFixtures.WindowSide(r, door)); // tek pencere, kapının geniş yanında
             else { Side(left); Side(right); }
 
             void Side((float a, float b) s)
@@ -201,7 +200,7 @@ namespace Casino
                 float w = s.b - s.a;
                 if (w < .5f) return;
                 k.Push(new Vector3((s.a + s.b) / 2, 0, r.yMax + HallPlan.Wall / 2));
-                if (kind == RoomKind.Bar) Shapes.ServingHatch(k, Mathf.Min(w - .1f, 2.4f), Low, HallPlan.Wall, frame);
+                if (kind == RoomKind.Bar) Shapes.ServingHatch(k, RoomFixtures.WindowWidth(s), Low, HallPlan.Wall, frame);
                 else if (kind == RoomKind.Vip) Shapes.GlassFront(k, w, Low, HallPlan.Wall, frame);
                 else Shapes.ClosedFront(k, w, Low, HallPlan.Wall, body, cap);
                 k.Pop();

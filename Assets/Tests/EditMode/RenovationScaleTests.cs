@@ -43,7 +43,7 @@ namespace Casino.Tests
         /// Haritada yazan sayı gerçekten alınabilen odaların sayısıdır, dıştaki ön yüz ayrıca yazar.
         [Test] public void The_map_promises_only_rooms_that_exist([Values(1, 2, 3)] int tier)
         {
-            At(tier, new Rooms()); var v = VenueDefs.Of(tier); int inside = Rooms.OnSale.Count(r => !r.outside), front = Rooms.OnSale.Count(r => r.outside);
+            At(tier, new Rooms()); var v = VenueDefs.Of(tier); int inside = Rooms.OnSale.Count(r => !r.outside), front = Rooms.OnSale.Count(r => r.kind == RoomKind.Front && r.outside);
             Assert.AreEqual(inside, v.rooms); Assert.AreEqual(inside, Rooms.Limit); Assert.AreEqual(front > 0, v.RoomsText.Contains("front"));
             Assert.AreEqual(new[] { "Up to 3", "Up to 7 + club front", "Up to 8 + hotel front" }[tier - 1], v.RoomsText);
         }

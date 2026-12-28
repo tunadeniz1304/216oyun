@@ -22,7 +22,7 @@ namespace Casino
         public void Build(LayoutData l)
         {
             Bind(); shown = l;
-            var r = l.room; string k = JsonUtility.ToJson(r); foreach (var z in l.rooms) k += JsonUtility.ToJson(z); var fix = HallState.Of(l); k += fix?.Key + Tycoon.Decor.Key(l) + Tycoon.Branding.ShellKey; if (k == key) { RefreshShade(); return; } key = k; shadeKey = null; if (root) { if (Application.isPlaying) Destroy(root); else DestroyImmediate(root); /* testler oyun açılmadan çalışır */ }
+            var r = l.room; string k = JsonUtility.ToJson(r); foreach (var z in l.rooms) k += JsonUtility.ToJson(z); var fix = HallState.Of(l); k += fix?.Key + (Tycoon.RestaurantDoor.On(l) ? "restaurant" : "") + Tycoon.Decor.Key(l) + Tycoon.Branding.ShellKey; if (k == key) { RefreshShade(); return; } key = k; shadeKey = null; if (root) { if (Application.isPlaying) Destroy(root); else DestroyImmediate(root); /* testler oyun açılmadan çalışır */ }
             float w = r.w / 2, d = r.d / 2; root = new GameObject("Shell"); root.transform.SetParent(transform, false); Pal wall = Palette.RoomWalls[r.wall], wood = Palette.Woods[r.wood]; old = r.look == 1; bool club = r.look == Tycoon.ClubVenue.Look, casino = r.look == Tycoon.CasinoVenue.Look, boat = r.look == Tycoon.RiverBoat.Look; /* gemi gecesi: gövdeyi RiverBoat çizer */ if (boat) fix = null;
 
             var hall = HallPlan.Hall(l); if (!Tycoon.Decor.Floor(root.transform, l, "", hall, hall.yMax))
@@ -57,6 +57,7 @@ namespace Casino
                 if (door && boat) { var kit = new MeshKit(); Door(kit, null, false); var g = Mats.Spawn("Door", kit, root.transform, pos); g.transform.localRotation = rot; Tycoon.DoorLeaves.Hang(g.transform, (leaf, side) => Leaf(leaf, side)); }
                 else if (door) { pos.x = doorX; var kit = new MeshKit(); bool moves = GameMode.HouseEdge; /* eski modlarda kanatlar açık durur */ if (old) OldDoor(kit, fix, !moves); else if (club) ClubShell.Door(kit, fix, !moves); else Door(kit, fix, !moves); if (club && fix is { front: true }) Shapes.ClubFront(kit, T); else if (casino && fix is { front: true }) Shapes.HotelFront(kit, T); else if (Tycoon.Branding.Current is { sign: not "" } named) Shapes.NameSign(kit, old ? 2.31f : 2.35f, T / 2, named); else if (fix is { paint: true }) Shapes.DoorSign(kit, old ? 2.31f : 2.35f, T / 2, old); if (Tycoon.Branding.Current.awning > 0) Shapes.Awning(kit, T, !old && fix is { front: true }, Tycoon.Branding.At(Tycoon.Branding.Awnings, Tycoon.Branding.Current.awning).colour); var g = Mats.Spawn("Door", kit, root.transform, pos); g.transform.localRotation = rot; if (moves) Tycoon.DoorLeaves.Hang(g.transform, (leaf, side) => { if (old) OldLeaf(leaf, side, fix); else if (club) ClubShell.Leaf(leaf, side, fix); else Leaf(leaf, side); }); if (club) ClubShell.DoorNeon(g.transform, fix is { front: true }); if (casino) CasinoShell.DoorGlow(g.transform, fix); if (GameMode.HouseEdge) Front = Tycoon.Shopfront.Of(root.transform, l, fix); }
             }
+            if (casino) Tycoon.RestaurantDoor.Of(root.transform, l);
             if (grown) RoomParts.Inner(root.transform, l); if (club) ClubShell.Lights(root.transform, l); if (casino) CasinoShell.Lights(root.transform, l);
             Refresh(World.I.WallsDown);
             RefreshShade();

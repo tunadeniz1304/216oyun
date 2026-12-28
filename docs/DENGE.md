@@ -123,6 +123,7 @@ Açık her oyun türü, onu seven müşteri tipini %4 çağırır, tip başına 
 - İlk sayılarda (High bahis x1,2; Full bahis x0,9, içki x1,3) temkinlide High $233.372, Full $56.309'du; aralık daraltıldı. 30 oyunda uçlar geniştir.
 
 ## Gemi gecesi (#844)
+Gemi gecesi oyundan kalktı (#936), ölçüm kayıt olarak durur.
 
 27 Aralık 2026. Bot başına 12 oyun, 30 gece, davete hep "gemi" cevabı (`-boat board`). İyi gece: salon gecelerinin en iyi dörtte birinin başladığı yer.
 
@@ -903,6 +904,18 @@ Sayılar her sistemin kendi dosyasındadır, ortak bir dosya yoktur (`Assets/Scr
 - Aynı tohum hep aynı oyunu verir. Oyuncunun kaydına ve ayarlarına yazmaz.
 - **Gerçekten farkı:** salonda yürüme yoktur, personel işe hemen yetişir. Devriyenin geçişi sokak kurallarıyla taklit edilir. Süs seçimi kabadır (türünden en çok iki tane). Sonuçlar elle oynanarak doğrulanmadı.
 
+## Deniz gören lokanta (#935)
+
+28 Aralık 2026. Dengeli bot, 3. mekânda başlayan 40 oyun, oyun başına 30 gece, aynı tohumlar (`-at 3 -nights 30`, lokantasız ölçüm `-off restaurant`).
+
+| Ölçü | Lokantasız | Lokantayla |
+| --- | --- | --- |
+| Gece başına kâr, 3. mekân | $12.326 | $12.475 |
+| Son kasa, ortanca | $90.424 | $90.424 |
+| Sonda itibar | 94 | 94 |
+
+Kirası çıktıktan sonra fark %1: güçlü değildir. Botların kaçının ve kaçıncı gecede aldığı ayrıca sayılmadı.
+
 ## Çalıştırmak
 
 Unity'de **Casino > Denge Botu**: hızlı (20 oyun) ya da tam (200 oyun). Komut satırından, Unity kapalıyken:
@@ -914,6 +927,6 @@ Unity.exe -batchmode -nographics -quit -projectPath . -executeMethod Casino.Edit
 - `-bot careful,nodebt,balanced,greedy,careless`, `-runs 200`, `-first 0` (ilk tohum), `-only barbut` (1. mekânda tek masa türü), `-at 3` (oyun o mekânda başlar, `-only` orada geçerli olur), `-nights 20`, `-diary` (tek oyunun gece gece defteri).
 - `-car city,classic,sport,no` içinden biri: araba çekilişinde hep o seçilir (#987).
 - `-packs`: bot taşınmadan önce salondaki her şeyi kutular, yeni mekânda sığanı çıkarır (#985).
-- `-level QuietStreet` ya da `HotSummer` (zorluk), `-off parcels,steps,posters,moves,security` (botun oynamayacağı yeni sistemler; tek hamle için `round`, `raise`, `quiet`; tek garsonla kalan eski bar kadrosu için `barstaff`), `-to _ek` (sonuç dosyasının adına ek).
+- `-level QuietStreet` ya da `HotSummer` (zorluk), `-off parcels,steps,posters,moves,security,restaurant` (botun oynamayacağı yeni sistemler; tek hamle için `round`, `raise`, `quiet`; tek garsonla kalan eski bar kadrosu için `barstaff`), `-to _ek` (sonuç dosyasının adına ek).
 - Sonuç `Builds/denge/` klasörüne yazılır, depoya girmez. Yeni sistemlerle 20 oyun bot başına 2-4 dakika, 100 oyun 8-21 dakika sürer (iki Unity yan yana çalışırken). Bir sayıyı denerken `-runs 20` yeter.
 - Bot `Assets/Editor/BalanceBot.cs`, eşya yerleştirmesi `BotHall.cs`, tablo `BalanceReport.cs`.

@@ -171,7 +171,7 @@ namespace Casino.Tycoon
         {
             int rent = CostNumbers.Rent[Mathf.Clamp(v.tier, 1, 3) - 1];
             rent += Rooms.RentOfAll(v.hall, v.tier);
-            if (v.hall.works.Contains(nameof(RoomKind.Front)) && RoomDefs.FrontOf(v.tier) is { outside: true } front) rent += front.rent; // odası olmayan ön yüz (#332)
+            foreach (var r in Rooms.OutsideOf(v.hall, v.tier)) rent += r.rent; // odası olmayan ön yüz (#332) ve lokanta (#935)
             int sum = Mathf.RoundToInt(rent * (G.Find<Building>()?.RentTimesOf(v.tier) ?? 1) * Difficulty.Of(G.Core).rent);
             if (manager == null) return sum;
 

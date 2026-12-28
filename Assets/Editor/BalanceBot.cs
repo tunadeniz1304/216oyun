@@ -81,7 +81,6 @@ namespace Casino.EditorTools
         /// 2. mekânda itibarı sebep sebep değiştiren toplam.
         public Dictionary<string, float> fame = new();
         /// Gemi gecelerinin ve olağan salon gecelerinin kârı, basamak başına (#844).
-        public List<(int tier, bool boat, int profit)> each = new();
         /// Araba çekilişi (#987): hangi araba, tuttu mu, kaç gece salonda durdu, rapora göre ne getirdi.
         public (RaffleCar car, bool hit) car; public int carNights, carTook;
         public int packed, unpacked;
@@ -105,8 +104,6 @@ namespace Casino.EditorTools
 
         /// Botun oynamayacağı yeni sistemler: "parcels", "steps", "posters", "moves"; tek hamle için "round", "raise", "quiet". Hepsi kapalıyken bot #688 ölçümündeki gibi oynar.
         public static readonly HashSet<string> Off = new();
-        /// Gemi davetine hep bu cevap verilir ("board", "stay"); null: huyuna göre seçer.
-        public static string Boat;
         /// Evin tarzı hep bu olur ("high", "full", "back"); null: huyuna göre seçer.
         public static string Way;
         /// 2. mekândan sonra kasada kaç kasiyer dursun (#850)? 0: bot kasiyer tutmaz.
@@ -204,7 +201,6 @@ namespace Casino.EditorTools
         Choice Choose(OpenCard card)
         {
             var open = card.choices.FindAll(c => c.why == null);
-            if (Boat != null && card.what is BoatEvent) return open.Find(c => c.key == Boat);
             if (Way != null && card.what is WayEvent) return open.Find(c => c.key == Way);
             if (Car != null && card.what is CarEvent && open.Find(c => c.key == Car) is { } car) return car;
             if (card.asking != null) return open[0]; // kim? Listenin başı; yalnız "Back" kaldıysa o
@@ -245,7 +241,6 @@ namespace Casino.EditorTools
             int t = Tier, profit = g.Report.Profit;
             if (g.Find<CarRaffle>() is { Tonight: { } brought } raffle) { result.carNights++; result.carTook += brought; result.car = raffle.Last; }
             if (g.ClosedEarly) result.early++;
-            result.each.Add((t, BoatNight.Tonight, profit));
             if (g.Find<StarNight>().Booked) { result.stars++; result.tickets += Mathf.RoundToInt(g.Report.lines.Where(l => l.why == StarNight.Tickets).Sum(l => l.amount)); }
             if (late != null)
             {
@@ -946,6 +941,7 @@ namespace Casino.EditorTools
         void Room(List<Deal> list, RoomDef r)
         {
             if (r.kind == RoomKind.Security && Off.Contains("security")) return; // kamerasız ölçüm (#993)
+            if (r.kind == RoomKind.Restaurant && Off.Contains("restaurant")) return; // lokantasız ölçüm (#935)
             var rooms = g.Find<Rooms>();
             // hep küçük boyu alır: ucuzdur ve bütün odalar sığar (#444)
             float size = Rooms.Sizes(r.kind) is { Length: > 0 } s ? s[0] : 0;
@@ -990,6 +986,11 @@ namespace Casino.EditorTools
                     float whaleBudget = (w.minBudget + w.maxBudget) / 2f * w.risk * Pocket * WhaleNumbers.Pocket;
                     gain += whales.Chance * PerGuest(d.type, HouseEdge.Edge(d), whaleBudget);
                 }
+            }
+            if (r.kind == RoomKind.Restaurant && plan.tables.Find(t => t.vip && t.open) is { } own)
+            {
+                var t = NightNumbers.Of(GuestType.Gambler);
+                gain += Restaurant.Extra(g) * PerGuest(own.type, own.edge, (t.minBudget + t.maxBudget) / 2f * t.risk * Pocket * NightNumbers.VipPocket);
             }
             // polise ve soyguna karşı alınanlar kazandırmaz: önce en az 4 masa kurulsun, sonra ısı yükselince alınır
             // müdür odası polise karşı bir şey yapmaz (#845): yalnız bol parayla alınır

@@ -30,8 +30,6 @@ namespace Casino.Tests
         public static Game Day(params GameSystem[] s) { var g = Map(s); g.MoveIn(Room(), 1500); return g; }
         public static Game Map(params GameSystem[] s) { var g = Game.Open(s); g.NewGame(); return g; }
         public static VenueData Room(int tier = 1) => new() { tier = tier, name = "Back room", hall = new LayoutData() };
-        /// Haftalık gemi davetini (#844) geri çevirir: gemiyle ilgisi olmayan testte geceler hep salonda geçsin.
-        public static void StayAshore(Game g) => g.Find<Events>()?.Data.waiting.Remove(BoatNight.Card);
         public static void PlayNight(Game g) { g.OpenNight(); for (int i = 0; i < 4000 && g.Phase is Phase.Night or Phase.Closing; i++) g.Tick(.05f); }
     }
 }
