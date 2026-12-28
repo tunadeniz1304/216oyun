@@ -650,3 +650,10 @@ Bedel, kira ve sayılar öneridir.
 - Bütçesinin en az beşte birini kaybetmiş müşteri 5 ile 9 saniye çıkar, masasına döner; önce keyfi en düşük olan. Keyfi 5 artar. Gecede bir kişi bir kez, 2. mekânda en çok 6, 3. mekânda en çok 10 kişi. Paraya dokunmaz: dışarıdayken de masasında sayılır.
 - Yağmurda ve karda kapalıdır: kimse girmez, kapısına zincir çekilir. Kirası o gece de ödenir.
 - F1: "Add the terrace", "Send one out".
+
+## Under and over 7 (#1126)
+#965'teki %16,7 pay kararını değiştirir. Fiyat öneridir.
+- Tam 7 gelince bahsin yarısı müşteride kalır, kasanın payı %8,3 olur. Ek sertlik cezası (`strict`) kalktı. Kural sabittir, düğmesi yoktur.
+- Masadakiler aynı atışı izler, herkes kendi tarafına oynar. 7'de fişlerin yarısı yığına döner, yarısı kasaya gider.
+- Street craps gibi turistler payı biraz fazla bulur, kart artık "too much for all" yazmaz.
+- Fiyatı $1.500 yerine $500. Dolu salonda gecede yaklaşık $270 getirir (Hi-Lo $226, Street craps $420; 200 gece). En ucuz masa Hi-Lo kalır.
