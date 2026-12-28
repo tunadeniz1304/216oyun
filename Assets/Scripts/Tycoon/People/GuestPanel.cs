@@ -27,7 +27,7 @@ namespace Casino.Tycoon
             GuestType.Whale => "Whale",
             _ => "Guest"
         };
-        public static string TitleOf(Guest g) => g.vip && g.kind != GuestType.Whale ? "VIP guest" : Title(g.kind);
+        public static string TitleOf(Guest g) => g.crew ? "Sailor" : g.vip && g.kind != GuestType.Whale ? "VIP guest" : Title(g.kind);
         public static string MoodWord(float mood) => mood >= 60 ? "Happy" : mood >= 40 ? "Okay" : "Unhappy";
         public static string Winnings(int net) => (net > 0 ? "+" : "") + Lang.Money(net);
         /// Keyfe etkisi: "+8", "-12". Etkisi olmayan nedenin sayısı yazılmaz.

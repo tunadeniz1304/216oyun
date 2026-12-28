@@ -75,10 +75,10 @@ namespace Casino.Tycoon
             bodies[g] = new Body { agent = a, mind = a.brain, toiletIn = Random.value < ToiletWhilePlaying ? Random.Range(ToiletFrom, ToiletTo) : float.MaxValue, watchIn = Random.value < (StarNight.On ? WatchStar : WatchWhilePlaying) ? Random.Range(WatchFrom, WatchTo) : float.MaxValue };
         }
 
-        /// İçkisini söyleyen kimi zaman tezgâha gidip içer.
+        /// İçkisini söyleyen kimi zaman tezgâha gidip içer. Tayfa turunu hep barda içer.
         void Drank(Guest g, int pay)
         {
-            if (!bodies.TryGetValue(g, out var b) || b.drank || !Free(b) || Random.value > DrinkAtBar) return;
+            if (!bodies.TryGetValue(g, out var b) || b.drank || !Free(b) || !g.crew && Random.value > DrinkAtBar) return;
             b.drank = Sit(b.agent, RoomKind.Bar, b.mind);
         }
 
