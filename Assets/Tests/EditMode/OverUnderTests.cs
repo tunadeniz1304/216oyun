@@ -35,13 +35,13 @@ namespace Casino.Tests
         [Test] public void The_card_shows_the_house_share_and_the_dealer()
         {
             var d = Catalog.Get(OverUnder.Id).NewData();
-            Assert.AreEqual("3 seats, keeps 16.7%", ItemShop.Gist(d));
+            Assert.AreEqual("3 seats, keeps 8.3%", ItemShop.Gist(d));
             var details = ItemShop.Details(d);
-            Assert.AreEqual("Bet under or over 7. A 7 wins for the house.", details[0]);
-            CollectionAssert.Contains(details, "3 seats. House keeps 16.7%.");
+            Assert.AreEqual("Bet under or over 7. On a 7, half the bet comes back.", details[0]);
+            CollectionAssert.Contains(details, "3 seats. House keeps 8.3%.");
             CollectionAssert.Contains(details, "Needs a dealer.");
             CollectionAssert.Contains(details, "Can break down. Repairs cost money.");
-            Assert.AreEqual(1 / 6f, HouseEdge.Edge(d), 1e-5f);
+            Assert.AreEqual(1 / 12f, HouseEdge.Edge(d), 1e-5f);
         }
 
         [Test] public void A_hundred_thousand_hands_keep_the_share_on_the_card()
@@ -53,33 +53,44 @@ namespace Casino.Tests
             for (int i = 0; i < hands; i++) take += HouseEdge.Deal(info, bet, HouseEdge.Edge(Catalog.Get(OverUnder.Id).NewData()), dice);
             float share = take / (float)(hands * bet);
             TestContext.Out.WriteLine($"Under and over 7: {hands} el, kasa payı {share:0.0000}");
-            Assert.AreEqual(1 / 6f, share, .005f);
+            Assert.AreEqual(1 / 12f, share, .01f);
         }
 
-        [Test] public void The_rule_only_pays_one_to_one_and_seven_wins_for_the_house()
+        [Test] public void The_rule_pays_one_to_one_and_a_seven_gives_half_back()
         {
             var info = HouseEdge.Of(OverUnder.Id);
             Assert.IsFalse(info.machine);
             Assert.AreEqual(1, info.rules.Length);
-            Assert.AreEqual(1 / 6f, info.rules[0].edge, 1e-5f);
+            Assert.AreEqual(1 / 12f, info.rules[0].edge, 1e-5f);
+            var pack = new OverUnder();
             var dice = new Random(7);
             for (int i = 0; i < 5000; i++)
             {
-                int gain = HouseEdge.Deal(info, 12, info.rules[0].edge, dice);
-                Assert.IsTrue(gain == 12 || gain == -12, gain.ToString());
+                int sum = pack.DrawResult(dice), gain = pack.Settle(sum, 12, info.rules[0].edge, dice);
+                Assert.That(sum, Is.InRange(2, 12));
+                if (sum == 7) Assert.AreEqual(6, gain, "yarısı müşteride kalır"); else Assert.AreEqual(12, Math.Abs(gain));
+                Assert.AreEqual(3, pack.Settle(7, 7, info.rules[0].edge, dice), "küsur müşterinin");
             }
         }
 
-        [Test] public void The_strict_share_feels_harder_through_HouseEdge_Felt()
+        /// Bahsin büyüklüğü tek de olsa pay değişmez.
+        [TestCase(3)] [TestCase(7)] public void Odd_bets_keep_the_same_share(int bet)
         {
-            var d = Catalog.Get(OverUnder.Id).NewData(); var info = HouseEdge.Of(OverUnder.Id);
-            float edge = HouseEdge.Edge(d), felt = HouseEdge.Felt(d.type, edge);
-            Assert.IsFalse(float.IsNaN(felt));
-            Assert.Greater(felt, edge + .01f);
-            Assert.AreEqual(edge + info.strict, felt, 1e-5f);
-            StringAssert.Contains("House keeps 16.7%", EdgePanel.Say(d, 1));
-            StringAssert.Contains("guests feel " + EdgePanel.Percent(felt), EdgePanel.Say(d, 1));
+            var info = HouseEdge.Of(OverUnder.Id); var dice = new Random(1126); const int hands = 100000; long take = 0;
+            for (int i = 0; i < hands; i++) take += HouseEdge.Deal(info, bet, OverUnder.HouseShare, dice);
+            Assert.AreEqual(1 / 12f, take / (float)(hands * bet), .01f);
         }
+
+        [Test] public void Nobody_in_the_back_room_minds_the_share()
+        {
+            var d = Catalog.Get(OverUnder.Id).NewData();
+            Assert.AreEqual(HouseEdge.Edge(d), HouseEdge.Felt(d.type, HouseEdge.Edge(d)), 1e-6f);
+            Assert.AreEqual("House keeps 8.3%. Everyone is fine with this.", EdgePanel.Say(d, 1));
+        }
+
+        /// En ucuz masa Hi-Lo kalır.
+        [Test] public void Hi_Lo_stays_the_cheapest_table() =>
+            Assert.Greater(ItemStats.Price(Catalog.Get(OverUnder.Id).NewData()), ItemStats.Price(Catalog.Get("hilo").NewData()));
 
         [Test] public void The_model_is_a_dealer_table_with_three_player_seats_and_its_live_parts()
         {
@@ -192,6 +203,53 @@ namespace Casino.Tests
             finally { Effects.Fewer = was; }
         }
 
+        /// 7'de bahsin yarısı yığına döner, yarısı kasaya gider; el bitince masa eski hâlindedir.
+        [Test] public void A_seven_splits_the_bet_between_the_guest_and_the_house()
+        {
+            bool was = Effects.Fewer; Effects.Fewer = false;
+            try
+            {
+                BuildRoot();
+                var bets = TableBets.Of(root.transform, built, 1126, null, new OverUnder());
+                var taken = new bool[bets.Count]; taken[0] = true;
+                for (int i = 0; i < 30; i++) bets.Step(.1f, taken);
+                int chips = bets.Chips(0); Transform bet = Part(TableBets.Bet(0));
+                bets.Expect(7); bets.Played(0, 5);
+                bets.Step(.02f, taken); Assert.IsTrue(bets.InHand(0));
+                for (int i = 0; i < 100 && bets.InHand(0); i++) bets.Step(.02f, taken);
+                var rest = Part(TableBets.Bet(0) + "half");
+                Assert.IsNotNull(rest); Assert.IsTrue(rest.gameObject.activeSelf); Assert.IsFalse(bets.Won(0));
+                Assert.AreEqual(.5f, bet.localScale.y, 1e-4f); Assert.AreEqual(.5f, rest.localScale.y, 1e-4f);
+                Vector3 house = rest.localPosition; float toBank = float.MaxValue;
+                for (int i = 0; i < 100 && rest.gameObject.activeSelf; i++)
+                {
+                    toBank = Mathf.Min(toBank, Vector3.Distance(rest.localPosition, built.bank));
+                    bets.Step(.02f, taken);
+                }
+                Assert.IsFalse(rest.gameObject.activeSelf); Assert.Less(toBank, Vector3.Distance(house, built.bank) * .2f, "yarısı kasaya gider");
+                Assert.AreEqual(1, bet.localScale.y, 1e-4f); Assert.AreEqual(chips - 1, bets.Chips(0));
+
+                // 7 gelmeyen kayıpta bölünme yok
+                for (int i = 0; i < 40; i++) bets.Step(.1f, taken);
+                bets.Expect(4); bets.Played(0, 10);
+                for (int i = 0; i < 200; i++) { bets.Step(.02f, taken); Assert.IsFalse(rest.gameObject.activeSelf); }
+            }
+            finally { Effects.Fewer = was; }
+        }
+
+        /// Masadaki zar hesabın attığı zardır.
+        [Test] public void The_table_shows_the_roll_that_was_counted()
+        {
+            BuildRoot();
+            var round = new OverUnderRound(root.transform, built, 3); var pack = new OverUnder(); var dice = new Random(3);
+            for (int i = 0; i < 500; i++)
+            {
+                int sum = pack.DrawResult(dice), gain = pack.Settle(sum, 10, OverUnder.HouseShare, dice);
+                round.Expect(sum); round.Begin(new int?[] { -Math.Sign(gain), null, null }, dice);
+                Assert.AreEqual(sum, round.Total); Assert.AreEqual(sum == 7, round.HalfBack);
+            }
+        }
+
         [Test] public void Losing_hands_do_not_always_show_seven()
         {
             bool was = Effects.Fewer;
@@ -200,12 +258,11 @@ namespace Casino.Tests
                 BuildRoot();
                 Effects.Fewer = true;
                 var round = new OverUnderRound(root.transform, built, 3);
-                var info = HouseEdge.Of(OverUnder.Id);
                 var dice = new Random(965);
                 int hands = 6000, sevens = 0, opposite = 0;
                 for (int i = 0; i < hands; i++)
                 {
-                    bool won = OverUnder.Play(10, info.rules[0].edge, info.rules[0].edge, dice) < 0;
+                    bool won = dice.NextDouble() < 5 / 12.0; // hesap yok: yalnız kazandı ya da kaybetti bilgisi
                     round.Begin(new int?[] { won ? 1 : -1 }, dice);
                     if (won) Assert.AreNotEqual(7, round.Total, "kazanan varken 7 gelmez");
                     else if (round.Total == 7) sevens++;

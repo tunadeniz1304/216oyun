@@ -5,17 +5,18 @@ using Random = System.Random;
 
 namespace Casino.Tycoon
 {
-    /// Under and over 7: bardakta iki zar. 7'nin altı ya da üstü 1'e 1 öder, tam 7 kasanındır.
-    /// Kasanın payı 6/36 = %16,7'dir. Kural ve masa canlandırması bu dosyada; model OverUnderShapes.cs içinde.
+    /// Under and over 7: bardakta iki zar. 7'nin altı ya da üstü 1'e 1 öder, tam 7'de bahsin yarısı geri döner (#1126).
+    /// Kasanın payı 6/36'nın yarısı, %8,3'tür. Kural ve masa canlandırması bu dosyada; model OverUnderShapes.cs içinde.
     public class OverUnder : GamePack
     {
         public const string Id = "overunder";
-        public const float HouseShare = 1 / 6f;
+        public const float HouseShare = 1 / 12f;
+        const double SevenOdds = 1 / 6.0;
 
         public override string Key => Id;
         public override string EnglishName => "Under and over 7";
         public override int Venue => 1;
-        public override string Does => "Bet under or over 7. A 7 wins for the house.";
+        public override string Does => "Bet under or over 7. On a 7, half the bet comes back.";
         public override string HandSound => "dice";
         public override string WinSound => "dice";
 
@@ -34,23 +35,23 @@ namespace Casino.Tycoon
 
         public override HouseEdge.GameInfo MakeGame() => new()
         {
-            pace = 2.4f, stake = .14f, start = 0, strict = .04f,
+            pace = 2.4f, stake = .14f, start = 0,
             rules = new HouseEdge.Rule[] { new() { name = "Fixed odds", edge = HouseShare } },
             wins = new HouseEdge.Win[] { new() { share = 1, pays = 1 } },
-            play = Play
+            play = (bet, edge, _, dice) => Settle(DrawResult(dice), bet, edge, dice)
         };
 
-        /// Zar çifti: seçilen taraf (alt/üst) tutarsa -bahis, tutmazsa +bahis döner.
-        /// Kazanma şansı (1 - pay) / 2'dir; 1'e 1 ödemede kasa payı tam olarak istenen paya eşitlenir.
-        public static int Play(int bet, float edge, float setting, Random dice)
+        /// Masadakiler aynı atışı izler, herkes kendi tarafına oynar: 7 gelince hepsi yarısını geri alır.
+        public override bool SharedRace => true;
+        /// Zarların toplamı.
+        public override int DrawResult(Random dice) => dice.Next(1, 7) + dice.Next(1, 7);
+        /// Tek dolarlık bahiste küsur müşterinindir. Şans düzeltmesi (edge) yalnız 7 gelmeyen eldeki kazanma ihtimalini oynatır.
+        public override int Settle(int result, int bet, float edge, Random dice)
         {
-            bool under = dice.Next(2) == 0;
-            bool won = dice.NextDouble() < Math.Clamp((1 - edge) * .5f, 0f, 1f);
-            while (true)
-            {
-                int a = dice.Next(1, 7), b = dice.Next(1, 7), sum = a + b;
-                if ((under ? sum < 7 : sum > 7) == won) return won ? -bet : bet;
-            }
+            int half = bet / 2;
+            if (result == 7) return half;
+            double won = (1 - SevenOdds + SevenOdds * half / bet - edge) / 2;
+            return dice.NextDouble() < won / (1 - SevenOdds) ? -bet : bet;
         }
 
         public override PackRound MakeRound(Transform visual, Built built, int seats) => new OverUnderRound(visual, built, seats);
@@ -70,11 +71,14 @@ namespace Casino.Tycoon
         readonly Quaternion cupRest, dieRest0, dieRest1;
         readonly int[] faces = new int[2];
         bool calm;
+        int next;
         Quaternion land0, land1; Vector3 axis0, axis1; float spin0, spin1;
 
         public bool Calm => calm;
         public int Face(int i) => i is 0 or 1 ? faces[i] : 0;
         public int Total => faces[0] + faces[1];
+        public override bool HalfBack => Total == 7;
+        public override void Expect(int result) => next = result;
         public int Side => Total < 7 ? -1 : Total > 7 ? 1 : 0;
         protected override (float land, float seconds, float rest) Times => calm ? (CalmLand, CalmSeconds, CalmRest) : (LandTime, SecondsTime, RestTime);
 
@@ -103,9 +107,13 @@ namespace Casino.Tycoon
 
         static (int a, int b) SideRoll(Random dice) => (dice.Next(2) == 0 ? Low : High)[dice.Next(15)];
 
-        /// Kaybeden de her zaman 7 görmez: gerçekte kaybedince 7 gelme payı 2/7, ters taraf gelme payı 5/7'dir.
-        static (int a, int b) Shown(Random dice, bool anyWin) =>
-            anyWin ? SideRoll(dice) : dice.Next(7) < 2 ? Seven[dice.Next(6)] : SideRoll(dice);
+        /// Hesabın attığı toplam gösterilir. Hesap yoksa (F1) ya da kazanan varken 7 beklenmişse sonuca uyan bir atış seçilir.
+        (int a, int b) Shown(Random dice, bool anyWin)
+        {
+            int sum = next; next = 0;
+            if (sum is >= 2 and <= 12 && !(anyWin && sum == 7)) { var all = Combos(s => s == sum); return all[dice.Next(all.Length)]; }
+            return anyWin ? SideRoll(dice) : dice.Next(7) < 2 ? Seven[dice.Next(6)] : SideRoll(dice);
+        }
 
         public override void Begin(IReadOnlyList<int?> results, Random dice)
         {
@@ -195,7 +203,7 @@ namespace Casino.Tycoon
 
         public override void Clear()
         {
-            t = float.MaxValue; calm = false; faces[0] = faces[1] = 0; Lights(false);
+            t = float.MaxValue; calm = false; next = 0; faces[0] = faces[1] = 0; Lights(false);
             Place(cup, cupHome, cupRest); Place(die0, dieHome0, dieRest0); Place(die1, dieHome1, dieRest1);
         }
     }
