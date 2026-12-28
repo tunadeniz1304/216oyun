@@ -88,8 +88,8 @@ namespace Casino.Tests
 
         [Test] public void Careful_players_fill_the_stage_and_host_whales([Values("careful", "balanced")] string key)
         {
-            // bot parasını önce bahis salonuna yatırır, 12 gecede sahneye sıra gelmez (#1008): burada sınanan sahne ve balina
-            BotPlayer.Off.Add("racebook");
+            // bot parasını önce bahis salonuna (#1008) ve terasa (#1006) yatırır, 12 gecede sahneye sıra gelmez: burada sınanan sahne ve balina
+            BotPlayer.Off.Add("racebook"); BotPlayer.Off.Add("terrace");
             var r = InCasino(key);
             // balinası erken kazanan oyunda sahneye para kalmaz: tek zara bakma (#741). 20 tohumun yarısında 12 gecede hiç gösteri yok (#893)
             for (int seed = 5; r.shows == 0 && seed <= 12; seed++) { Game.Close(); r = InCasino(key, seed: seed); }
