@@ -60,6 +60,9 @@ namespace Casino.Tests
 
         static int ClubIncome(Game g) => Mathf.RoundToInt(g.Report.lines.Where(l => l.stat == Stat.Cash && l.why == Vending.Income).Sum(l => l.amount));
 
+        /// Parası biten müşteri para çektiyse makinenin aldığı ücret: tohuma göre bazı gecelerde olur.
+        static int Fees(Game g) => g.Find<ClubMoney>().Withdrawals * ClubMoneyNumbers.CashFee;
+
         static ItemData Put(Game g, string type, float x = 0)
         {
             var d = Catalog.Get(type).NewData();
@@ -137,7 +140,7 @@ namespace Casino.Tests
             Assert.IsTrue(Machines.All(m => h.Venue.hall.items.Any(i => i.type == m.key)));
             Pass(h);
             Assert.AreEqual(ClubMoneyNumbers.CashBase + ClubMoneyNumbers.PhotoBase + ClubMoneyNumbers.CigaretteIncome
-                + ClubMoneyNumbers.PopcornIncome + ClubMoneyNumbers.KaraokeIncome, ClubIncome(h));
+                + ClubMoneyNumbers.PopcornIncome + ClubMoneyNumbers.KaraokeIncome + Fees(h), ClubIncome(h));
         }
 
         // ---------- gelir ----------
@@ -151,7 +154,7 @@ namespace Casino.Tests
             var g = NightClub();
             Put(g, key);
             Pass(g);
-            Assert.AreEqual(expected, ClubIncome(g), key);
+            Assert.AreEqual(expected + Fees(g), ClubIncome(g), key);
         }
 
         [Test] public void All_income_is_one_line_under_income_in_the_report()
@@ -160,7 +163,7 @@ namespace Casino.Tests
             foreach (var (key, _, _) in Machines) Put(g, key);
             Pass(g);
             var expected = ClubMoneyNumbers.CashBase + ClubMoneyNumbers.PhotoBase + ClubMoneyNumbers.CigaretteIncome
-                + ClubMoneyNumbers.PopcornIncome + ClubMoneyNumbers.KaraokeIncome;
+                + ClubMoneyNumbers.PopcornIncome + ClubMoneyNumbers.KaraokeIncome + Fees(g);
             Assert.AreEqual(1, g.Report.lines.Count(l => l.stat == Stat.Cash && l.why == Vending.Income));
             Assert.AreEqual(expected, ClubIncome(g));
             var sheet = new ReportSheet(g.Report);
