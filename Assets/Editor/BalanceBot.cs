@@ -124,6 +124,8 @@ namespace Casino.EditorTools
         public static bool Packs;
         /// Doluysa her on gecede bir, dükkândaki her yeni eşya için sorulur: o gece salonda olsaydı ev ne kazanırdı (#1010)?
         public static List<(int tier, string type, int price, float with, float without)> Worths;
+        /// Worths ile dolar: salonda ve VIP odada tek masanın yerine sırayla her oyun konsaydı, maaşı ve elektriği düşünce gecede ne getirirdi (#1010)?
+        public static List<(int tier, bool vip, string type, int price, float gain)> Tables;
         /// Oyunun zorluğu.
         public Level level = Level.Harbor;
 
@@ -254,34 +256,73 @@ namespace Casino.EditorTools
             for (int n = BoatNumbers.Least; n <= BoatNumbers.Most; n++) Cruises.Add((Tier, n, With(n), without));
         }
 
+        /// Bu akşamın beklenen kazancı: on tohumla oynanır, masanın şansı karışmasın diye kazanılan yerine bahislerin kasa payı toplanır (#1010).
+        /// open: bu numaralı masa, ikinci krupiyesi ya da elektriği eksik olsa da açık sayılır.
+        float Earned(int open = 0)
+        {
+            double sum = 0; const int seeds = 10;
+            bool cash = Hall.items.Exists(d => d.type == "cashmachine" && g.OutOfUse(d) == null);
+            for (int i = 0; i < seeds; i++)
+            {
+                var p = g.Find<NightShift>().Plan(); p.seed += i * 7919;
+                if (open != 0) Open(p, open);
+                var sim = new NightSim(p) { Till = () => int.MaxValue };
+                // para çekme makinesi hesabın dışında, ClubMoney'de işler: aynı kural
+                var dice = new System.Random(i); var withdrew = new HashSet<Guest>();
+                if (cash) sim.Played += (who, _, _) =>
+                {
+                    if (who.why != Leave.None || who.wallet >= 2 || who.kind == GuestType.Whale || withdrew.Contains(who) || dice.NextDouble() >= ClubMoneyNumbers.WithdrawChance) return;
+                    withdrew.Add(who);
+                    who.wallet += Mathf.Clamp(Mathf.RoundToInt(who.budget * ClubMoneyNumbers.WithdrawShare), ClubMoneyNumbers.WithdrawMin, ClubMoneyNumbers.WithdrawMost);
+                    sum += ClubMoneyNumbers.CashFee;
+                };
+                sim.Run(Tuning.NightLength); sim.Close();
+                sum += p.tables.Sum(t => (double)t.bets * t.edge) + sim.Drinks + sim.Food;
+                float full = Mathf.Clamp01(sim.Guests.Count / (11f - Tier));
+                foreach (var type in ClubMoneyNumbers.Types) if (Hall.items.Exists(d => d.type == type && g.OutOfUse(d) == null)) sum += ClubMoneyNumbers.Income(type) * full;
+            }
+            return (float)(sum / seeds) - Service.FoodDue(g);
+        }
+
+        /// Kapalı masayı yalnız bu planda açar; salonun yeri ve gelecek müşteri NightShift.Plan'daki gibi yeniden sayılır.
+        void Open(NightPlan p, int id)
+        {
+            var table = p.tables.Find(t => t.id == id);
+            if (table == null || table.open) return;
+            table.open = true;
+            if (table.vip) p.vips = NightNumbers.Vips(g.Value(VipRoom.Guests), g.Get(Stat.Reputation), p.tables.Where(t => t.open && t.vip).Sum(t => t.seats));
+            int seats = p.tables.Where(t => t.open && !t.vip).Sum(t => t.seats);
+            p.capacity = NightNumbers.Capacity(seats);
+            p.guests = NightNumbers.Demand(p.tier, g.Get(Stat.Reputation), g.Value(Mod.Appeal), g.Value(Mod.Demand), seats);
+        }
+
+        /// Salondaki (ya da VIP odadaki) ilk krupiyeli masanın yerine sırayla o mekânda satılan her oyun konur: yer ve gece aynı, yalnız oyun değişir (#1010). Salon eski hâline döner.
+        void MeasureTables(bool vip)
+        {
+            int at = Hall.items.FindIndex(d => HouseEdge.NeedsDealer(d.type) && Runs(d) && Rooms.At(new Vector2(d.x, d.z)) == (vip ? RoomKind.Vip : RoomKind.Hall));
+            if (at < 0) return;
+            var old = Hall.items[at];
+            try
+            {
+                Hall.items.RemoveAt(at);
+                float without = Earned();
+                foreach (var game in HouseEdge.Games)
+                {
+                    if (Catalog.Get(game.key) is not { } def || !OnSale(def) || RoomDefs.All.Any(r => r.only.Contains(game.key)) || vip && !HouseEdge.NeedsDealer(game.key)) continue;
+                    var d = def.NewData(); (d.id, d.x, d.z, d.rot) = (old.id, old.x, old.z, old.rot);
+                    Hall.items.Insert(at, d);
+                    try { Tables.Add((Tier, vip, d.type, ItemStats.Price(d), Earned(d.id) - without - DealerWage(d.type) - ItemStats.Nightly(d))); }
+                    finally { Hall.items.RemoveAt(at); }
+                }
+            }
+            finally { Hall.items.Insert(at, old); }
+        }
+
         /// Dükkândaki her yeni eşya ile ve eşyasız aynı akşam, aynı tohumlarla (#1010). Salon eski hâline döner.
         void MeasureWorths()
         {
             if (Worths == null || g.Night % 10 != 5) return;
-            float Earned()
-            {
-                double sum = 0; const int seeds = 10;
-                bool cash = Hall.items.Exists(d => d.type == "cashmachine" && g.OutOfUse(d) == null);
-                for (int i = 0; i < seeds; i++)
-                {
-                    var p = g.Find<NightShift>().Plan(); p.seed += i * 7919;
-                    var sim = new NightSim(p) { Till = () => int.MaxValue };
-                    // para çekme makinesi hesabın dışında, ClubMoney'de işler: aynı kural
-                    var dice = new System.Random(i); var withdrew = new HashSet<Guest>();
-                    if (cash) sim.Played += (who, _, _) =>
-                    {
-                        if (who.why != Leave.None || who.wallet >= 2 || who.kind == GuestType.Whale || withdrew.Contains(who) || dice.NextDouble() >= ClubMoneyNumbers.WithdrawChance) return;
-                        withdrew.Add(who);
-                        who.wallet += Mathf.Clamp(Mathf.RoundToInt(who.budget * ClubMoneyNumbers.WithdrawShare), ClubMoneyNumbers.WithdrawMin, ClubMoneyNumbers.WithdrawMost);
-                        sum += ClubMoneyNumbers.CashFee;
-                    };
-                    sim.Run(Tuning.NightLength); sim.Close();
-                    sum += p.tables.Sum(t => (double)t.bets * t.edge) + sim.Drinks + sim.Food;
-                    float full = Mathf.Clamp01(sim.Guests.Count / (11f - Tier));
-                    foreach (var type in ClubMoneyNumbers.Types) if (Hall.items.Exists(d => d.type == type && g.OutOfUse(d) == null)) sum += ClubMoneyNumbers.Income(type) * full;
-                }
-                return (float)(sum / seeds) - Service.FoodDue(g);
-            }
+            MeasureTables(false); MeasureTables(true);
             float without = Earned();
             foreach (var pack in ItemPacks.All)
             {

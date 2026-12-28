@@ -48,7 +48,7 @@ namespace Casino.EditorTools
             int at = int.Parse(Arg("-at", "1")), nights = int.Parse(Arg("-nights", Tuning.Nights.ToString()));
             string bot = Arg("-bot", null), only = Arg("-only", null), to = Arg("-to", "");
             var level = (Level)Enum.Parse(typeof(Level), Arg("-level", nameof(Level.Harbor)));
-            BotPlayer.Off.Clear(); BotPlayer.Way = Arg("-way", null); BotPlayer.Tellers = int.Parse(Arg("-tellers", "0")); BotPlayer.Car = Arg("-car", null); BotPlayer.Club = Arg("-club", null); BotPlayer.Leases = Array.IndexOf(args, "-leases") >= 0 ? new() : null; BotPlayer.Cruises = Array.IndexOf(args, "-cruises") >= 0 ? new() : null; BotPlayer.Meals = Array.IndexOf(args, "-meals") >= 0 ? new() : null; BotPlayer.Packs = Array.IndexOf(args, "-packs") >= 0; BotPlayer.Worths = Array.IndexOf(args, "-worths") >= 0 ? new() : null;
+            BotPlayer.Off.Clear(); BotPlayer.Way = Arg("-way", null); BotPlayer.Tellers = int.Parse(Arg("-tellers", "0")); BotPlayer.Car = Arg("-car", null); BotPlayer.Club = Arg("-club", null); BotPlayer.Leases = Array.IndexOf(args, "-leases") >= 0 ? new() : null; BotPlayer.Cruises = Array.IndexOf(args, "-cruises") >= 0 ? new() : null; BotPlayer.Meals = Array.IndexOf(args, "-meals") >= 0 ? new() : null; BotPlayer.Packs = Array.IndexOf(args, "-packs") >= 0; BotPlayer.Worths = Array.IndexOf(args, "-worths") >= 0 ? new() : null; BotPlayer.Tables = new();
             BotPlayer.Off.UnionWith(Arg("-off", "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
             foreach (var s in BotPlayer.Styles)
             {
@@ -63,7 +63,7 @@ namespace Casino.EditorTools
                 var time = Stopwatch.StartNew();
                 var cards = new CardTally();
                 var list = Play(s, runs, first, only, null, at, nights, cards, level);
-                Write($"{s.key}{(only == null ? "" : "_" + only)}{(at == 1 ? "" : "_" + at)}{(level == Level.Harbor ? "" : "_" + level)}{to}.md", Table(s, list) + "\n" + cards.Table() + LeaseTable() + MealTable() + CruiseTable() + WorthTable() + $"\nSüre: {time.Elapsed.TotalSeconds:0} sn\n");
+                Write($"{s.key}{(only == null ? "" : "_" + only)}{(at == 1 ? "" : "_" + at)}{(level == Level.Harbor ? "" : "_" + level)}{to}.md", Table(s, list) + "\n" + cards.Table() + LeaseTable() + MealTable() + CruiseTable() + WorthTable() + TableTable() + $"\nSüre: {time.Elapsed.TotalSeconds:0} sn\n");
             }
         }
 
@@ -86,6 +86,17 @@ namespace Casino.EditorTools
             var text = new StringBuilder("\n| Mekân | Eşya | Fiyat | Ölçüm | Eşyasız gece | Fazladan, gece | Bedelini kaç gecede çıkarır |\n| --- | --- | --- | --- | --- | --- | --- |\n");
             foreach (var g in all.GroupBy(x => (x.tier, x.type)).Select(g => (g.Key, price: g.Average(x => x.price), n: g.Count(), without: g.Average(x => x.without), more: g.Average(x => x.with - x.without))).OrderBy(x => x.Key.tier).ThenByDescending(x => x.more / Math.Max(1, x.price)))
                 text.AppendLine($"| {g.Key.tier} | {PackName(g.Key.type)} | ${N(g.price)} | {g.n} | ${N(g.without)} | ${N(g.more)} | {(g.more <= 0 ? "-" : (g.price / g.more).ToString("0.0", us))} |");
+            all.Clear();
+            return text.ToString();
+        }
+
+        /// Aynı yere, aynı gece hangi oyun ne getirir (#1010)? Krupiye maaşı ve elektrik düşülmüştür. Yalnız -worths ile dolar.
+        static string TableTable()
+        {
+            if (BotPlayer.Tables is not { Count: > 0 } all) return "";
+            var text = new StringBuilder("\n| Mekân | Oyun | Fiyat | Ölçüm | Aynı yere konsa gecede | Bedelini kaç gecede çıkarır |\n| --- | --- | --- | --- | --- | --- |\n");
+            foreach (var g in all.GroupBy(x => (x.tier, x.vip, x.type)).Select(g => (g.Key, price: g.Average(x => x.price), n: g.Count(), gain: g.Average(x => x.gain))).OrderBy(x => x.Key.tier).ThenBy(x => x.Key.vip).ThenByDescending(x => x.gain))
+                text.AppendLine($"| {g.Key.tier}{(g.Key.vip ? ", VIP" : "")} | {HouseEdge.Of(g.Key.type).name} | ${N(g.price)} | {g.n} | ${N(g.gain)} | {(g.gain <= 0 ? "-" : (g.price / g.gain).ToString("0.0", us))} |");
             all.Clear();
             return text.ToString();
         }
