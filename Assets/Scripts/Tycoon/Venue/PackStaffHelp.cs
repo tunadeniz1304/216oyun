@@ -111,7 +111,7 @@ namespace Casino.Tycoon
         static Vector2 Slot(ItemData table)
         {
             var shoe = Catalog.Build(table).shoe;
-            return table.type == "poker" ? new Vector2(shoe.x - .2f, shoe.z) : new Vector2(shoe.x + .26f, shoe.z + .12f);
+            return table.type == "poker" ? new Vector2(shoe.x - .2f, shoe.z) : new Vector2(Mathf.Clamp(-.37f, shoe.x + .22f, shoe.x + .26f), shoe.z + .12f); // küçük masada fiş tepsisine girmez
         }
         static Vector2 Spot(ItemData table)
         {
