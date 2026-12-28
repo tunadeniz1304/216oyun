@@ -62,15 +62,25 @@ namespace Casino.Tests
             Settings.FewerFlashes = false; Effects.Fewer = true; Assert.Less(WinGlow.Alpha, full);
         }
 
+        [Test] public void Tiers_get_brighter_and_only_a_record_spills_on_the_floor()
+        {
+            var seat = Place(Put("roulette", 0, 0)); float last = 0;
+            foreach (WinTier tier in System.Enum.GetValues(typeof(WinTier)))
+            {
+                Assert.IsTrue(WinGlow.Show(seat, tier)); WinGlow.Now.Step(WinGlow.Open); Assert.Greater(WinGlow.Alpha, last); last = WinGlow.Alpha;
+                Assert.AreEqual(tier == WinTier.Record ? 2 : 1, WinGlow.Now.GetComponentsInChildren<MeshRenderer>().Length); WinGlow.Hide();
+            }
+        }
+
         /// Işık masanın kendisinde ve hemen çevresindedir: yandaki masaya ulaşmaz, salonun dışına taşmaz.
         [Test] public void Only_the_winners_table_is_lit()
         {
             foreach (var type in new[] { "roulette", "blackjack", "poker", "hilo", "barbut" })
             {
-                var t = Put(type, 5, 4); WinGlow.Show(Place(t)); var foot = t.Footprint; var hall = HallPlan.At(world.data, foot.c);
+                var t = Put(type, 5, 4); WinGlow.Show(Place(t), WinTier.Record); var foot = t.Footprint; var hall = HallPlan.At(world.data, foot.c);
                 foreach (var r in WinGlow.Now.GetComponentsInChildren<MeshRenderer>())
                 {
-                    var b = r.bounds; Assert.Less(Mathf.Abs(b.center.x - foot.c.x), 1, type); Assert.Less(b.extents.x, foot.Extents.x + .7f, type); Assert.Less(b.extents.z, foot.Extents.y + .7f, type);
+                    var b = r.bounds; Assert.Less(Mathf.Abs(b.center.x - foot.c.x), 1, type); Assert.Less(b.extents.x, foot.Extents.x + 1, type); Assert.Less(b.extents.z, foot.Extents.y + 1, type);
                     if (r.name == "Floor") Assert.IsTrue(b.min.x >= hall.xMin - .01f && b.max.x <= hall.xMax + .01f && b.max.z <= hall.yMax + .01f, type + ": ışık duvardan taştı");
                 }
                 WinGlow.Hide();
