@@ -24,7 +24,7 @@
 | 10 | Eski mekân | Müdürle çalışır, gelir getirir |
 | 11 | Rakipler | Baştan sona sıralama ve rekabet, 6 rakip olayı. Aynı müşterileri paylaşırız: biz güçlenince onlar küçülür |
 | 12 | Hedefler | 8 kilometre taşı (aşağıda) |
-| 13 | Odalar | 9 oda türü, 27 Aralık'ta müdür odası eklendi ([269]). 28 Aralık'ta altı yeni oda kararlaştırıldı, slot salonu satıştan kalkacak (#948) |
+| 13 | Odalar | 11 oda türü: 9 ilk liste, 27 Aralık'ta müdür odası eklendi ([269]). 28 Aralık'ta güvenlik odası (#993) ve deniz gören lokanta (#935) eklendi, slot salonu satıştan kalktı (#960). Altı yeni oda kararlaştırıldı (#948) |
 | 14 | Tadilat | Tam sistem |
 | 15 | İlk giriş sahnesi | Her mekânda birkaç saniye |
 | 16 | Yeni makineler | Roket, mayın, video poker, 27 Aralık'ta plinko duvarı eklendi ([261]). 28 Aralık'ta at yarışı makinesi eklendi (#932) |
@@ -335,6 +335,7 @@ Sayılar ve seçimler öneridir.
 - Basamaklar öteki odalardaki gibi alınır ve kirayı artırır, ama yalnız görünüştür (küre, masa saati): issue tek küçük etki istiyor.
 - Müdür tutulduysa masasında oturur (ikincisi salonda dolaşır). Tutulmadıysa oda boştur, lamba yanar. Tünelden gelen balinayı karşılamaya çıkar, masasına götürüp sandalyesini tutar, sonra yerine döner (#933).
 - Öteki odalar tablo ölçüsünde salonu tam doldurur: oda boş kalan yere açılır. Küçük boylarla ya da komşu dükkânla yer açılır.
+- 3. mekânda yer kalmadığı için lokanta salonda yer tutmaz, üst kattadır (#935).
 
 ## Rakip hatırlar (#840)
 Sayılar ve seçimler öneridir.
@@ -528,6 +529,14 @@ Ağırlıklar işte yazılıydı, kalan ölçüler öneridir.
 - Bu yola 2,6 metreden yakın masa 1,2 kat, kapıya uzak köşedeki ya da ara duvarın arkasındaki masa 0,8 kat ağırlıkla seçilir. Odaların içindeki masalara karışmaz.
 - Müşteri sevdiği oyunu köşede de arar: 0,8 onda geçmez.
 - Yalnız masaların arasındaki seçimi değiştirir. Dolu kumarhanede sahne nereye konursa konsun beklenen kazanç en çok %2 oynadı.
+
+## Deniz gören lokanta (#935)
+Kira ve etkiler işte yazılıydı, bedel ve kalan seçimler öneridir.
+- Yalnız 3. mekânda: $6.000, gecelik kira $350. Üst kattadır, salondan yer ve oda hakkı almaz. Girişin yanında kapısı ve tabelası vardır, içi yoktur.
+- VIP odaya gelmek isteyen zengin müşteri +%25. Son sözü masalardaki yer ve itibar söyler. VIP odası yoksa kimse gelmez. 9.6 oteli sıradan müşteri getirir, bununla çarpılmaz.
+- En az bir zenginin geldiği gece dolu sayılır: itibar +2 ve raporda "Dined upstairs, played below." Boş gecede yalnız kira ödenir.
+- Oda kartında o akşamın tahmini yazar. "Bütün odalar" hedefine girmez.
+- F1: "Open the sea-view restaurant".
 
 ## Odaların içindeki küçük işler (#1002)
 Dördü de yalnız görüntüdür, sayılar öneridir. Yeni görev, panel ya da sayaç yoktur.

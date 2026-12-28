@@ -22,6 +22,8 @@ namespace Casino.Tycoon
         public int machineCash;
         /// VIP odaya gelen zengin müşteriler, guests'in üstüne.
         public int vips, capacity;
+        /// VIP odadaki açık masaların yerleri.
+        public int VipSeats { get { int n = 0; foreach (var t in tables) if (t.vip && t.open) n += t.seats; return n; } }
         /// Bu gece salonda dolaşan fedailer: fedaiden çekinen müşteri daha az kalır (GuestMind).
         public int guards;
         public int Total => guests + vips;
