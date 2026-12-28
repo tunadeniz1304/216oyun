@@ -47,6 +47,8 @@ CHOSEN = {
     "blackjack": {"A": ("felt_img:blackjack",)},
     "poker": {"A": ("felt_img:poker",)},
     "hilo": {"A": ("felt_img:hilo",)},
+    # newgames_tombala.py: tombala masası ve kafesi (#966)
+    "tombala": {"A": ("felt:tombala",)}, "tombalacage": {},
     # kahvehanenin arka odası (#977)
     "bellbutton": {}, "moneycounter": {}, "dummystock": {"size": .72}, "rotaryphone": {},
     # m3.py: kulübün küçük gelir makineleri (#981)
@@ -235,7 +237,7 @@ def main():
     thin_kit()
     makers = {}
     mods = {}
-    for module in ("m1", "m2", "m3", "m4", "m5", "g", "small", "small2", "cafe", "statues"):
+    for module in ("m1", "m2", "m3", "m4", "m5", "g", "small", "small2", "cafe", "statues", "newgames_tombala"):
         kit.IT.clear()
         mods[module] = importlib.import_module(module)
         makers.update({name: item[0] for name, item in kit.IT.items()})
