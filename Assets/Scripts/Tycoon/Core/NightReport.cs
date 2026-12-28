@@ -64,7 +64,6 @@ namespace Casino.Tycoon
             }
         }
 
-<<<<<<< HEAD
         /// Bu gece masalardan ve bardan gelen para. Çekiliş arabasının getirdiği pay buradan hesaplanır (#987).
         public float FromGuests
         {
@@ -76,7 +75,6 @@ namespace Casino.Tycoon
             }
         }
 
-=======
         // ---------- kapanış sayımı (#909) ----------
         /// Masalardan eksilen: krupiyenin çaldığı (3.2, 3.3) ve hilecinin aldığı (4.1). Geri gelen para düşülür.
         public int TablesShort => Short(StolenAtTables);
@@ -104,7 +102,6 @@ namespace Casino.Tycoon
             var (tables, cash) => $"Table count is {Lang.Money(tables)} short, cash count is {Lang.Money(cash)} short."
         };
 
->>>>>>> origin/main
         /// Rivals'ın reklam satırı.
         public const string Adverts = "Adverts";
         /// Gündüz ödenen ama bu gecenin gideri olan satır: şarkıcı, gala, reklam, borç faizi ve sabah kartının bedeli.
