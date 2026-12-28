@@ -265,6 +265,16 @@ namespace Casino.Tycoon
             return false;
         }
 
+        /// Araba bir eşyanın içine girecekse arkasında en az dönülen boş yöne kaçar. Boş yön yoksa olduğu gibi kalır.
+        static Vector3 Clear(Vector3 who, Vector3 way)
+        {
+            bool Free(Vector3 w) { var (a, b) = (who + w * Rope, who + w * (Rope + .5f)); return World.I.nav.IsFree(new Vector2(a.x, a.z)) && World.I.nav.IsFree(new Vector2(b.x, b.z)); }
+            for (int turn = 0; turn <= 120; turn += 15)
+                foreach (int side in new[] { 1, -1 })
+                    if (Quaternion.Euler(0, turn * side, 0) * way is var w && Free(w)) return w;
+            return way;
+        }
+
         void LateUpdate() => Step(Sim.Dt);
         internal void Step(float dt)
         {
@@ -274,7 +284,7 @@ namespace Casino.Tycoon
             float far = way.magnitude;
             way = far > .01f ? way / far : -By.transform.forward;
             bool walking = By.body.act == Act.Walk;
-            if (walking && dt > 0) way = Vector3.RotateTowards(way, -By.transform.forward, Swing * Mathf.Deg2Rad * dt, 0);
+            if (dt > 0) way = Vector3.RotateTowards(way, Clear(who, walking ? Vector3.RotateTowards(way, -By.transform.forward, Swing * Mathf.Deg2Rad * dt, 0) : way), 2 * Swing * Mathf.Deg2Rad * dt, 0);
             far = Mathf.MoveTowards(far, Rope, Pull * dt);
             at = new Vector3(who.x, item.transform.position.y, who.z) + way * far;
             transform.SetPositionAndRotation(at, Quaternion.Euler(0, Mathf.Atan2(way.z, -way.x) * Mathf.Rad2Deg, 0));

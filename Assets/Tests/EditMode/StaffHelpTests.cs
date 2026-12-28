@@ -14,7 +14,7 @@ namespace Casino.Tests
 
         static Game Club(params GameSystem[] more)
         {
-            var g = Game.Open(more.Append(new StaffHelp()).ToArray()); g.NewGame(); g.MoveIn(Make.Room(2), 9000);
+            var g = Game.Open(more.Append(new StaffHelp()).ToArray()); g.NewGame(); Assert.IsTrue(g.MoveIn(Make.Room(2), 0));
             return g;
         }
         static ItemData Put(Game g, string type, float x = 0, float z = 0)
@@ -72,7 +72,7 @@ namespace Casino.Tests
             Assert.AreEqual(StaffHelpNumbers.ShufflerSpeed, StaffHelp.Speed(g, w.items[table.data.id].data), "taşınan masayla gider");
             Assert.AreEqual(.662f, on.transform.position.y, .001f);
             Assert.Less((new Vector2(on.transform.position.x, on.transform.position.z) - new Vector2(2, 1)).magnitude, 1);
-            w.Undo();
+            w.Undo(); g.Venue.hall = w.data; // oyunda bunu GameRunner yapar
             Assert.AreEqual(StaffHelpNumbers.ShufflerSpeed, StaffHelp.Speed(g, w.items[table.data.id].data), "geri alınca da masada");
 
             w.Remove(table.data.id);
