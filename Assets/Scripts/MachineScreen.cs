@@ -327,7 +327,7 @@ namespace Casino
         public bool On
         {
             get => on;
-            set { if (on == value) return; StopSignature(); on = value; round = next = null; Pack?.Pose(transform.parent, Item, null, 0, 0); if (on) Still(); else if (Board) Drop.Dark(); else { Ready(); ScreenArt.Off(canvas); canvas.Into(own); } }
+            set { if (on == value) return; StopSignature(); StopRun(); on = value; round = next = null; Pack?.Pose(transform.parent, Item, null, 0, 0); if (on) Still(); else if (Board) Drop.Dark(); else { Ready(); ScreenArt.Off(canvas); canvas.Into(own); } }
         }
 
         /// Eli gösterir. Önceki el bitmediyse sıraya girer: el elden hızlı oynanırsa ekran arada el atlar, büyük kazancı atlamaz.
@@ -377,8 +377,48 @@ namespace Casino
             pulse = -1;
         }
 
-        void OnDisable() => StopSignature();
-        void Update() { if (round != null || pulse >= 0) Step(Sim.Dt); }
+        // ---------- slotta koşan ampuller (#1001) ----------
+        /// Tabelanın çevresinde ışık kaç saniye koşar? Küçük kazançta yalnız bu makinede, büyükte bütün sırada.
+        public const float SmallRun = 1.4f, BigRun = 2.6f;
+        /// Işık saniyede bu kadar ampul ilerler; sıradaki her makine bir öncekinden bu kadar saniye sonra başlar.
+        public const float RunSpeed = 7, RunGap = .12f;
+        GameObject bulbs; MeshFilter bulbShape; float runAt, runFor; int place = -1, lit;
+        /// Ampuller şu an yanıyor mu? Kaçıncı adım, sabit yanıyorsa -1.
+        public bool Running => bulbs && bulbs.activeSelf; public int RunStep => lit;
+
+        void Cheer(MachineRound won)
+        {
+            if (type != "slot" || !Item || WinSignature.Skip) return;
+            var row = Item.Screens; int me = row.IndexOf(this);
+            if (won.pays <= NightNumbers.BigWin || WinSignature.Calm || me < 0) { Run(me, 0, won.pays > NightNumbers.BigWin ? BigRun : SmallRun); return; }
+            for (int i = 0; i < row.Count; i++) row[i].Run(i, Mathf.Abs(i - me) * RunGap, BigRun);
+        }
+        void Run(int i, float wait, float seconds)
+        {
+            if (!on || i < 0) return;
+            (place, runAt, runFor, lit) = (i, -wait, seconds, -2);
+            if (!bulbs)
+            {
+                var shape = Shapes.SlotBulbs(false, 0);
+                bulbs = Mats.Spawn(TableBets.Live + "slotbulbs", shape.mesh, shape.subs, transform, Vector3.zero, false);
+                bulbShape = bulbs.GetComponent<MeshFilter>(); bulbs.SetActive(false);
+            }
+        }
+        void StopRun() { runFor = 0; if (bulbs) bulbs.SetActive(false); }
+        void RunOn(float dt)
+        {
+            if (runFor <= 0) return;
+            runAt += dt;
+            if (runAt >= runFor || WinSignature.Skip) { StopRun(); return; }
+            if (runAt < 0) return;
+            // Fewer effects, Fewer flashes ya da hızlı oyun: ampuller koşmaz, sabit yanar
+            int now = WinSignature.Steady ? -1 : (int)(runAt * RunSpeed) % 3;
+            if (now == lit && bulbs.activeSelf) return;
+            lit = now; bulbShape.sharedMesh = Shapes.SlotBulbs(Shapes.ShortSign(Item.data, place), now).mesh; bulbs.SetActive(true);
+        }
+
+        void OnDisable() { StopSignature(); StopRun(); }
+        void Update() { if (round != null || pulse >= 0 || runFor > 0) Step(Sim.Dt); }
 
         /// Zamanı ilerletir. Oyunda Update, galeride ve testte elle çağrılır.
         public void Step(float dt)
@@ -396,8 +436,11 @@ namespace Casino
                     panel.SetPropertyBlock(tint);
                 }
             }
+            RunOn(dt);
             if (round == null) return;
+            float was = t, end = ScreenArt.End(round);
             t += dt; float length = ScreenArt.Length(round);
+            if (round.Won && was < end && t >= end) Cheer(round);
             if (t >= length && next != null) { Begin(next); return; }
             Pack?.Pose(transform.parent, Item, round, t, dt);
             if (t >= length + Rest) { bool reels = round is SlotRound; round = null; Pack?.Pose(transform.parent, Item, null, 0, 0); if (!reels) Still(); return; } // makaralar durduğu yerde kalır
