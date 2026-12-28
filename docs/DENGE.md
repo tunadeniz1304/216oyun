@@ -955,6 +955,7 @@ Unity.exe -batchmode -nographics -quit -projectPath . -executeMethod Casino.Edit
 - `-packs`: bot taşınmadan önce salondaki her şeyi kutular, yeni mekânda sığanı çıkarır (#985).
 - `-helpers`: bot 2. mekândan sonra çalışanlara yardım eden altı eşyayı, parası yettikçe birer tane alır (#999).
 - `-meals`: kumarhanede aynı geceyi mutfaklı ve mutfaksız hesaplar (#1005).
-- `-level QuietStreet` ya da `HotSummer` (zorluk), `-off parcels,steps,posters,moves,security,restaurant,kitchen` (botun oynamayacağı yeni sistemler; tek hamle için `round`, `raise`, `quiet`; tek garsonla kalan eski bar kadrosu için `barstaff`), `-to _ek` (sonuç dosyasının adına ek).
+- `-cruises`: 2. mekândan sonra aynı geceyi gemisiz ve 3, 4, 5 gemi turistiyle hesaplar (#940).
+- `-level QuietStreet` ya da `HotSummer` (zorluk), `-off parcels,steps,posters,moves,security,restaurant,kitchen,racebook,terrace` (botun oynamayacağı yeni sistemler; tek hamle için `round`, `raise`, `quiet`; tek garsonla kalan eski bar kadrosu için `barstaff`), `-to _ek` (sonuç dosyasının adına ek).
 - Sonuç `Builds/denge/` klasörüne yazılır, depoya girmez. Yeni sistemlerle 20 oyun bot başına 2-4 dakika, 100 oyun 8-21 dakika sürer (iki Unity yan yana çalışırken). Bir sayıyı denerken `-runs 20` yeter.
 - Bot `Assets/Editor/BalanceBot.cs`, eşya yerleştirmesi `BotHall.cs`, tablo `BalanceReport.cs`.

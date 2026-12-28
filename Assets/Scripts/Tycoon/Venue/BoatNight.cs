@@ -46,8 +46,10 @@ namespace Casino.Tycoon
         public override void Dev(DevMenu m)
         {
             m.Row("Cruise visitors", () => Visitors.ToString());
-            m.Button("The boat comes today", () => { if (G.Phase != Phase.Day) { Hud.I.Toast("Only by day"); return; } Data.called = G.Night; Hud.I.Toast("The boat is here"); });
+            m.Button("The boat comes today", () => Hud.I.Toast(Call() ? "The boat is here" : "Only by day"));
         }
+        /// Deneme menüsü ve galeri: gemi bugün de gelir.
+        internal bool Call() { if (G.Phase != Phase.Day) return false; Data.called = G.Night; return true; }
 
         // ---------- gemi gecesi, kapalı ----------
         /// Bu gece gemi mi seçildi?
