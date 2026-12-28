@@ -40,6 +40,8 @@ CHOSEN = {
     "blackjack": {"A": ("felt_img:blackjack",)},
     "poker": {"A": ("felt_img:poker",)},
     "hilo": {"A": ("felt_img:hilo",)},
+    # m3.py: kulübün küçük gelir makineleri (#981)
+    "atm": {}, "photobooth": {}, "cigmachine": {}, "karaoke": {}, "popcorn": {},
 }
 
 # ---------- renk: kitteki ad -> Palette adı ----------
