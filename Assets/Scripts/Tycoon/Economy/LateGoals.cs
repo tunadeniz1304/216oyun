@@ -86,6 +86,7 @@ namespace Casino.Tycoon
         {
             var g = Game.I;
             if (g?.Venue == null || !Rooms.Has(RoomKind.Vip)) return "VIPs need a VIP room";
+            if (Rooms.Unfinished(RoomKind.Vip)) return "The VIP room opens tomorrow";
             int seats = 0;
             if (g.Find<NightShift>() is { } shift)
                 foreach (var table in shift.Plan().tables)

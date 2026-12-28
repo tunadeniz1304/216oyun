@@ -12,6 +12,10 @@ namespace Casino.Tycoon
         /// Müşteri bahsinin kaç katını geri aldı (bahsi dahil). 0: kaybetti.
         public float pays;
         public bool Won => pays > 0;
+        /// Paketin kendi eli: sonucun belli olduğu an. Boşsa ScreenArt bilir.
+        public virtual float? EndAt => null;
+        /// Sonuç belli olunca elin ekranda kaldığı süre.
+        public virtual float Hold => .75f;
     }
 
     /// stop: müşterinin kolu çekeceği kat. crash: roketin patladığı kat.
@@ -32,6 +36,7 @@ namespace Casino.Tycoon
     public class PlinkoRound : MachineRound
     {
         public int path; public float shake;
+        public override float Hold => .4f;
         public int Box { get { int n = 0; for (int i = 0; i < MachineGames.PegRows; i++) n += path >> i & 1; return n; } }
     }
 
@@ -329,7 +334,7 @@ namespace Casino.Tycoon
 
         public override void NightStart()
         {
-            look = 0; crowd.Clear();
+            look = 0; crowd.Clear(); clock = G.Minutes;
             if (Sim != null) Sim.Played += Show;
         }
         void Show(Guest g, GameTable t, int gain)
@@ -337,6 +342,8 @@ namespace Casino.Tycoon
             if (G.Skipping || Item(t.id) is not { } p || p.Screens.Count == 0) return;
             if (GamePacks.Of(t.type) is { } pack)
             {
+                if (pack.DrawMinutes > 0) return; // çekilişi saat yapar (Draws)
+                if (pack.SharedRoll && p.Screen && p.Screen.Round != null && p.Screen.Age <= 0) return; // aynı dönüş, ikinci oyuncu
                 if (G.Find<NightFloor>()?.BodyOf(g) is not { Seated: true } body || body.seat?.item != p) return;
                 int index = p.Screen ? 0 : p.seats.IndexOf(body.seat);
                 int stake = Math.Min(Math.Max(1, (int)Math.Round(g.bet * Sim.BetMultiplier)), g.wallet + gain);
@@ -351,10 +358,21 @@ namespace Casino.Tycoon
             if (at < p.Screens.Count) p.Screens[at].Play(MachineGames.Reels(gain < 0 && bet > 0 ? 1 - gain / (float)bet : 0, reels));
         }
 
+        /// Saatle çekiliş yapan oyunlar (Keno). Panoda oynayan olmasa da çekilir, hesap da aynı dakikaya bakar (NightSim.Draws).
+        int clock;
+        void Draws()
+        {
+            if (G.Minutes == clock) return;
+            clock = G.Minutes;
+            foreach (var t in Sim.Plan.tables)
+                if (GamePacks.Of(t.type) is { DrawMinutes: > 0 } pack && clock % pack.DrawMinutes == 0 && Item(t.id) is { } p && p.Screen) p.Screen.Play(pack.ScreenHand(0, reels));
+        }
+
         /// Bozulan ya da kapatılan makinenin ekranı kararır.
         public override void Tick(float dt)
         {
             if (Sim == null || G.Skipping) return;
+            Draws();
             foreach (var t in Sim.Plan.tables) if (t.type == PlinkoBoard.Key && Item(t.id) is { } p) crowd.Step(p);
             if ((look -= dt) > 0) return;
             look = .5f;

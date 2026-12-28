@@ -16,7 +16,7 @@ namespace Casino.Tycoon
         /// Oturanın ve ayaktakinin, durduğu yerden masa üstünde yetişebildiği uzaklık. Krupiye .26 m geride durur: .60 - .26 = .34 m içeri.
         public const float Sitting = .62f, Standing = .60f;
 
-        Agent agent; Transform hips, torso, head, shoulder, elbow, uarm, farm;
+        Agent agent; Transform hips, torso, head, shoulder, elbow, uarm, farm, leftShoulder, leftElbow; bool both;
         Vector3 point, at, elbowBase, uarmBase, farmBase, upperAxis, glide; bool asked, drawn, target; float share, curStretch = 1, upperLen = .155f;
 
         /// Avucun yeri. İki kemikli kolda ön kol ayrı uzar; hazır çizilmiş kişide esneme yoktur.
@@ -26,13 +26,14 @@ namespace Casino.Tycoon
         /// El bu an gerçekten bir hedefe uzanıyor mu (ağırlık > 0 ve hedef var)?
         public bool Reaching => enabled && target && share > 0f;
 
-        /// a'nın sağ eli bu karede p'ye uzansın. Her karede söylenir.
-        public static HandReach To(Agent a, Vector3 p)
+        /// a'nın sağ eli bu karede p'ye uzansın. Her karede söylenir. both: sol el de hemen altından tutar.
+        public static HandReach To(Agent a, Vector3 p, bool both = false)
         {
             if (!a.TryGetComponent(out HandReach h))
             {
                 h = a.gameObject.AddComponent<HandReach>(); h.agent = a;
                 h.hips = a.transform.Find("Rig/Hips"); h.torso = h.hips.Find("Torso"); h.head = h.torso.Find("Head"); h.shoulder = h.torso.Find("ShR"); h.elbow = h.shoulder.Find("ElR");
+                h.leftShoulder = h.torso.Find("ShL"); h.leftElbow = h.leftShoulder.Find("ElL");
                 h.uarm = h.shoulder.Find("uarm"); h.farm = h.elbow.Find("farm");
                 h.drawn = !h.uarm && !h.farm; // hazır çizilmiş kişide parça kollar yok, tek ağ
                 h.uarmBase = h.uarm ? h.uarm.localScale : Vector3.one; h.farmBase = h.farm ? h.farm.localScale : Vector3.one;
@@ -40,7 +41,7 @@ namespace Casino.Tycoon
                 h.upperAxis = h.elbowBase.sqrMagnitude > 1e-8f ? h.elbowBase / h.upperLen : Vector3.down;
             }
             if (h.share <= 0) { h.at = p; h.glide = Vector3.zero; }
-            (h.point, h.asked, h.target, h.enabled) = (p, true, true, true);
+            (h.point, h.asked, h.target, h.enabled, h.both) = (p, true, true, true, both);
             return h;
         }
 
@@ -99,14 +100,22 @@ namespace Casino.Tycoon
             {
                 curStretch = 1f; shoulder.localScale = Vector3.one; elbow.localPosition = elbowBase;
             }
+            if (both) Bend(leftShoulder, leftElbow, at - transform.up * (.06f * size) - leftShoulder.position, a, b, -1, k);
             a *= curStretch; b *= curStretch;
+            Bend(shoulder, elbow, to, a, b, 1, k);
+        }
+
+        /// Omuzdan `to` kadar uzaktaki noktaya iki kemikli kol. side: sağ kol 1, sol kol -1, dirsek o yana açılır.
+        void Bend(Transform shoulder, Transform elbow, Vector3 to, float a, float b, float side, float k)
+        {
             if (to.sqrMagnitude <= 1e-6f) return;
+            var right = transform.right * side;
             float d = Mathf.Clamp(to.magnitude, Mathf.Abs(a - b) + .01f, (a + b) * .995f);
             var way = to.normalized;
-            var bend = Vector3.ProjectOnPlane(drawn ? transform.right * .9f + transform.up * .35f : transform.right * .8f - transform.up * .6f, way);
+            var bend = Vector3.ProjectOnPlane(drawn ? right * .9f + transform.up * .35f : right * .8f - transform.up * .6f, way);
             if (bend.sqrMagnitude <= 1e-6f) bend = Vector3.Cross(way, transform.forward);
             if (bend.sqrMagnitude <= 1e-6f) bend = Vector3.Cross(way, transform.up);
-            if (bend.sqrMagnitude <= 1e-6f) bend = transform.right;
+            if (bend.sqrMagnitude <= 1e-6f) bend = right;
             bend.Normalize();
             float cos = Mathf.Clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1); var up = way * cos + bend * Mathf.Sqrt(1 - cos * cos);
             var upper = shoulder.rotation * upperAxis;

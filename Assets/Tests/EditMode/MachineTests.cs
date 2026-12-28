@@ -121,15 +121,17 @@ namespace Casino.Tests
     public class MachineNightTests
     {
         [TearDown] public void Down() { Game.Close(); GameMode.OldMenu = false; }
+        /// Elini MachineGames.Last ile veren ilk üç makine. Paketle gelen ekranlı oyunların (Dev slot, Keno) kendi testleri vardır.
+        static IEnumerable<string> Own => Machines.Keys.Where(k => GamePacks.Of(k) == null);
         static ItemData Put(Game g, string key) { var d = Catalog.Get(key).NewData(); d.id = g.Venue.hall.nextId++; g.Venue.hall.items.Add(d); return d; }
 
         [Test] public void Old_modes_never_see_them() { foreach (var k in Machines.Keys) { GameMode.OldMenu = false; Make.Day(); CollectionAssert.Contains(Catalog.All, Catalog.Get(k)); Game.Close(); GameMode.OldMenu = true; CollectionAssert.DoesNotContain(Catalog.All, Catalog.Get(k), k); } }
         [TestCase(1, "")] [TestCase(2, "rocket,mines")] [TestCase(3, "rocket,mines,videopoker")] public void They_open_at_their_venue(int tier, string open)
         {
-            var g = Make.Map(new ItemShop()); g.MoveIn(Make.Room(tier), 0); Assert.AreEqual(open, string.Join(",", Machines.Keys.Where(k => !GameMode.Locked(Catalog.Get(k))))); foreach (var k in Machines.Keys) Assert.IsTrue(GameMode.InShop(Catalog.Get(k)));
+            var g = Make.Map(new ItemShop()); g.MoveIn(Make.Room(tier), 0); Assert.AreEqual(open, string.Join(",", Own.Where(k => !GameMode.Locked(Catalog.Get(k))))); foreach (var k in Machines.Keys) Assert.IsTrue(GameMode.InShop(Catalog.Get(k)));
         }
         [Test] public void Slots_and_the_three_machines_are_machines() => CollectionAssert.AreEquivalent(new[] { "slot", "rocket", "mines", "videopoker", "plinko" }.Concat(ItemPacks.All.OfType<GamePack>().Where(p => p.Machine).Select(p => p.Key)), Catalog.All.Where(d => d.Machine).Select(d => d.key));
-        [Test] public void One_guest_plays_at_a_time() { foreach (var k in Machines.Keys) { var seats = Catalog.Build(Catalog.Get(k).NewData()).seats; Assert.AreEqual(1, seats.Count); Assert.AreEqual(SeatKind.Slot, seats[0].kind); Assert.IsFalse(HouseEdge.NeedsDealer(k)); } }
+        [Test] public void One_guest_plays_at_a_time() { foreach (var k in Own) { var seats = Catalog.Build(Catalog.Get(k).NewData()).seats; Assert.AreEqual(1, seats.Count); Assert.AreEqual(SeatKind.Slot, seats[0].kind); Assert.IsFalse(HouseEdge.NeedsDealer(k)); } }
 
         [Test] public void A_night_with_the_machines_goes_to_the_till_and_the_report()
         {
@@ -162,7 +164,7 @@ namespace Casino.Tests
         }
         [Test] public void The_screen_shows_exactly_the_round_that_was_paid()
         {
-            var dice = new Random(21); foreach (var key in Machines.Keys) foreach (float pull in new[] { -.4f, -.1f, .1f, .4f }) for (int i = 0; i < 4000; i++) { int bet = 2 + i % 90; Honest(key, bet, HouseEdge.Deal(HouseEdge.Of(key), bet, .05f + pull, dice)); }
+            var dice = new Random(21); foreach (var key in Own) foreach (float pull in new[] { -.4f, -.1f, .1f, .4f }) for (int i = 0; i < 4000; i++) { int bet = 2 + i % 90; Honest(key, bet, HouseEdge.Deal(HouseEdge.Of(key), bet, .05f + pull, dice)); }
             int hands = 0; for (int seed = 0; seed < 40; seed++) { int take = 0; var s = Night(seed, 3, ("rocket", .08f), ("rocket", .03f), ("mines", .08f), ("mines", .03f), ("videopoker", .0501f), ("videopoker", .0047f)); s.Played += (g, t, gain) => { hands++; take += gain; Honest(t.type, Math.Min(g.bet, g.wallet + gain), gain); }; s.Run(80); s.Close(); Assert.AreEqual(take, s.Take); }
             Assert.Greater(hands, 3000);
         }

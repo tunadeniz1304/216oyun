@@ -103,6 +103,41 @@ namespace Casino.Tests
             Assert.AreEqual(Mathf.RoundToInt(337 * .55f), old.Of(1).earned);
         }
 
+        /// #985: müdürle işleyen mekân, boşaltıldığı kadar az kazanır.
+        [Test] public void Taking_items_out_before_leaving_cuts_what_it_earns()
+        {
+            Open();
+            var hall = g.Venue.hall;
+            Put("hilo"); var second = Put("hilo"); Put("plant");
+            Night();
+            Assert.AreEqual(1f, old.LeftIn(hall)); Assert.AreEqual(600, old.EarnedBy(g.Venue, 3));
+            hall.items.Remove(second); hall.box.Add(second);
+            Assert.AreEqual(.5f, old.LeftIn(hall), .01f, "masaların yarısı kaldı, süs kurtarmaz");
+            Move(Manager());
+            Assert.AreEqual(500, old.Of(1).gross, 5); Assert.AreEqual(300, old.EarnedBy(Past, 3), 5);
+            CollectionAssert.IsEmpty(old.Data.stock); CollectionAssert.IsEmpty(old.Data.games);
+        }
+
+        [Test] public void Taking_only_decor_cuts_it_too_and_adding_items_gives_no_bonus()
+        {
+            Open();
+            var hall = g.Venue.hall;
+            Put("hilo"); var sofa = Put("sofa");
+            Night();
+            hall.items.Remove(sofa);
+            Assert.That(old.LeftIn(hall), Is.GreaterThan(0f).And.LessThan(1f));
+            hall.items.Add(sofa); Put("hilo");
+            Assert.AreEqual(1f, old.LeftIn(hall));
+        }
+
+        /// Bu kuraldan önceki kayıtta gecelerin eşyası yazmaz: gelir düşmez.
+        [Test] public void An_old_save_without_the_record_loses_nothing()
+        {
+            Open(); Put("hilo"); Night();
+            old.Data.stock.Clear(); old.Data.games.Clear(); g.Venue.hall.items.Clear();
+            Assert.AreEqual(1f, old.LeftIn(g.Venue.hall));
+        }
+
         [Test] public void A_better_manager_earns_more()
         {
             Open();

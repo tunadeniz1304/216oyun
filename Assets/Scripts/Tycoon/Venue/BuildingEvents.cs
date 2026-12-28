@@ -205,11 +205,11 @@ namespace Casino.Tycoon
 
         Building Building => G.Find<Building>();
 
-        public override bool CanHappen() => Rooms.Owned.Count > 0;
+        public override bool CanHappen() => Rooms.Owned.Exists(r => Rooms.Ready(r.kind));
 
         public override bool Place(Live e)
         {
-            var rooms = Rooms.Owned;
+            var rooms = Rooms.Owned.FindAll(r => Rooms.Ready(r.kind));
             if (Building == null || Building.Flooded != null || rooms.Count == 0) return false;
             var room = rooms[G.Dice("pipe").Next(rooms.Count)].kind;
             e.spot = Rooms.Area(room).Value.center;
