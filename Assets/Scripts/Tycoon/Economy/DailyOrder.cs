@@ -197,7 +197,7 @@ namespace Casino.Tycoon
             Kind.Guests => Data.target == 1 ? "Welcome 1 guest." : $"Welcome {Data.target} guests.",
             Kind.Profit => $"Make {Lang.Money(Data.target)} profit.",
             Kind.Bets => $"Reach {Lang.Money(Data.target)} in bets placed.",
-            Kind.Satisfaction => $"Reach {Data.target}% satisfaction.",
+            Kind.Satisfaction => $"Reach {Data.target}% Mood.",
             Kind.NoFight => "Keep the night free of fights.",
             Kind.AllPaid => "Pay every win tonight.",
             _ => "None"

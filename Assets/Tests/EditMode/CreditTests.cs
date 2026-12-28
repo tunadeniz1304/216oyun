@@ -56,7 +56,7 @@ namespace Casino.Tests
         // ---------- pencere ----------
         [Test] public void The_window_explains_the_score_with_the_real_numbers()
         {
-            Assert.AreEqual("Each payment on time: score +2. Each one you miss: -6. A higher score raises your limit.", LoanView.ScoreText);
+            Assert.AreEqual("Each payment on time: score +2. Each one you miss: −6. A higher score raises your limit.", LoanView.ScoreText);
             Day(); int limit = debt.BankLimit; debt.Data.score = 90; Assert.Greater(debt.BankLimit, limit);
         }
 

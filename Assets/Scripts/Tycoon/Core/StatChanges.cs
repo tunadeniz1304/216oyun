@@ -14,7 +14,7 @@ namespace Casino.Tycoon
 
         /// Isının artması kötüdür, ötekilerin iyi.
         public bool Good => label != null ? amount > 0 : amount > 0 != (stat == Stat.Heat);
-        public string Name => label ?? (stat == Stat.Cash ? "Cash" : stat.ToString());
+        public string Name => label ?? (stat == Stat.Cash ? "Cash" : stat == Stat.Satisfaction ? "Mood" : stat.ToString());
         /// "Heat +8", "Cash −$60", "Deniz loyalty −1"
         public override string ToString() => $"{Name} {(amount < 0 ? "−" : "+")}{(label == null && stat == Stat.Cash ? Lang.Money(Mathf.Abs(amount)) : Mathf.Abs(amount).ToString())}";
     }

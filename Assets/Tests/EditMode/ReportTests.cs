@@ -3,6 +3,7 @@ using System.Linq;
 using Casino.Tycoon;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace Casino.Tests
 {
@@ -208,6 +209,27 @@ namespace Casino.Tests
             Open(); g.Venue.name = "Old"; g.SkipNight(); g.NextDay(); Assert.AreEqual("Old", Place());
             g.OpenMap(); var next = Make.Room(2); next.name = "New"; Assert.IsTrue(g.MoveIn(next, 0)); Assert.AreEqual("Old", Place());
             g.SkipNight(); Assert.AreEqual("New", Place()); g.NextDay(); Assert.AreEqual("New", Place());
+        }
+
+        [Test] public void The_report_names_the_mood_gauge_and_keeps_details()
+        {
+            var oldWorld = World.I; var world = new GameObject("World").AddComponent<World>(); World.I = world; world.data = new LayoutData();
+            UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true; // başsız editörde portre RenderTexture'sı kurulamaz
+            try
+            {
+                g = Game.Open(new Costs(), new Shop(), new ItemShop(), new Wear(), new Renovation(), new Rooms(), new ReportScreen());
+                g.NewGame(); g.MoveIn(VenueDefs.Of(1).Make(), 1500);
+                g.Add(Stat.Satisfaction, -8, "Brawl at the door");
+                g.SkipNight();
+                var page = new VisualElement();
+                Assert.IsTrue(g.Find<ReportScreen>().DrawPage(Phase.Report, page));
+                var labels = page.Query<Label>().ToList().Select(l => l.text).ToList();
+                CollectionAssert.Contains(labels, "Mood");
+                CollectionAssert.DoesNotContain(labels, "Satisfaction");
+                CollectionAssert.Contains(labels, "Details");
+                Assert.IsTrue(page.Query(className: "rp-more-btn").ToList().Any(b => b.Q<Label>()?.text == "Details"));
+            }
+            finally { UnityEngine.TestTools.LogAssert.ignoreFailingMessages = false; Game.Close(); World.I = oldWorld; Object.DestroyImmediate(world.gameObject); }
         }
     }
 }
