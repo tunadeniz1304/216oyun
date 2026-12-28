@@ -63,6 +63,88 @@ namespace Casino.Tests
             }
         }
 
+        [TestCaseSource(nameof(Halls))]
+        public void Only_the_club_has_a_plaza_and_it_leaves_the_street_clear(District d, float w, float depth)
+        {
+            var s = Make(d, w, depth);
+            Assert.AreEqual(d == District.Market, s.plaza != null);
+            if (s.plaza == null) return;
+            Assert.IsNull(s.stop);
+            Assert.That(s.plaza.friends.Length, Is.InRange(3, 5));
+
+            var cars = new MeshKit();
+            SurroundingShapes.ClubCars(cars, s.left);
+            var kiosk = new MeshKit();
+            SurroundingShapes.Kiosk(kiosk);
+            var parked = Points(cars);
+            var stall = Points(kiosk).Select(p => p + s.plaza.kiosk).ToArray();
+            Assert.IsNotEmpty(parked);
+            Assert.Greater(parked.Min(p => p.z), stall.Max(p => p.z));
+            foreach (var p in parked.Concat(stall)) Check(p, 0);
+            foreach (var friend in s.plaza.friends) Check(friend.at, .45f);
+            Check(s.plaza.musician, .75f);
+
+            void Check(Vector3 p, float radius)
+            {
+                // Yol, manevra alanı, vale ve iki yaya hattının tamamı solda.
+                float left = p.x - radius;
+                if (left <= s.road.x + s.road.wide / 2 || left <= s.park.curb ||
+                    left <= s.park.edge || left <= s.park.valet.x)
+                    Assert.Fail($"Traffic at {p}");
+                foreach (var (a, b) in s.walks)
+                    if (left <= Mathf.Max(a.x, b.x) + .65f) Assert.Fail($"Walk at {p}");
+                foreach (var post in s.posts)
+                    if (Vector3.Distance(p, post.at) < radius + .5f) Assert.Fail($"Post at {p}");
+
+                // Kapıya gelenler z=-4.9'a kadar uzanır. İki kuyruk da bu sınırın içinde.
+                float height = radius > 0 ? 2 : Mathf.Max(0, p.y);
+                float reach = height / (Mathf.Sqrt(2) * Mathf.Tan(IsoCamera.Pitch * Mathf.Deg2Rad));
+                if (p.z + radius + reach >= -4.9f) Assert.Fail($"Queue at {p}");
+            }
+        }
+
+        [Test] public void The_kiosk_and_busker_open_at_dusk_and_rain_sends_people_home()
+        {
+            var previous = World.I;
+            var root = new GameObject("Plaza");
+            var world = new GameObject("World");
+            var dice = Random.state;
+            try
+            {
+                World.I = world.AddComponent<World>();
+                World.I.data = VenueDefs.Of(2).hall();
+                var s = new Site(World.I.data.room);
+                SurroundingShapes.Build(District.Market, s);
+                var m = Resources.Load<Material>("Mats/Backdrop");
+                var life = StreetLife.Of(root, s, m, m, Resources.Load<Material>("Mats/Glow"), new Transform[4]);
+                var friends = root.transform.Find("Friends");
+                var busker = root.GetComponentsInChildren<PersonBody>(true).Single(b => b.act == Act.Sing);
+                Assert.AreEqual(3, friends.childCount);
+                Assert.IsEmpty(life.Kiosk.GetComponentsInChildren<Light>(true));
+                Check(0, false, false, false);
+                Check(.5f, false, true, true);
+                Assert.AreEqual(.5f, life.Kiosk.localScale.x, .001f);
+                Check(1, false, true, true);
+                Check(1, true, true, false);
+                Check(0, false, false, false);
+
+                void Check(float night, bool rain, bool open, bool playing)
+                {
+                    life.ShowPlaza(night, rain, false);
+                    Assert.AreEqual(open, life.Kiosk.gameObject.activeInHierarchy);
+                    Assert.AreEqual(playing, busker.gameObject.activeInHierarchy);
+                    Assert.AreEqual(!rain, friends.gameObject.activeInHierarchy);
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+                Object.DestroyImmediate(world);
+                World.I = previous;
+                Random.state = dice;
+            }
+        }
+
         /// Işıma kapalıysa çevre arka plana karışmaz, kararır; derlenmiş oyunda da açık kalmalı.
         [Test] public void The_faded_material_keeps_its_glow()
         {
