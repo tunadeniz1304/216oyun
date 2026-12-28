@@ -1017,6 +1017,7 @@ namespace Casino.EditorTools
             if (r.kind == RoomKind.Security && Off.Contains("security")) return; // kamerasız ölçüm (#993)
             if (r.kind == RoomKind.Restaurant && Off.Contains("restaurant")) return; // lokantasız ölçüm (#935)
             if (r.kind == RoomKind.Kitchen && Off.Contains("kitchen")) return; // mutfaksız ölçüm (#1005)
+            if (r.kind == RoomKind.RaceBook && Off.Contains("racebook")) return; // bahis salonsuz ölçüm (#1008)
             var rooms = g.Find<Rooms>();
             // hep küçük boyu alır: ucuzdur ve bütün odalar sığar (#444)
             float size = Rooms.Sizes(r.kind) is { Length: > 0 } s ? s[0] : 0;
@@ -1039,6 +1040,7 @@ namespace Casino.EditorTools
                 var d = Catalog.Get(item).NewData();
                 extra = ItemStats.Price(d);
                 gain += ItemStats.Value(d, Mod.Comfort) * Comfort - ItemStats.Nightly(d);
+                if (item == RaceBookPack.Id) gain += Income(plan, 0, d) - now;
                 if (item == "bar") gain += Income(plan, 0, null, true) - now - StaffTuning.Wage(Role.Bartender, 3, Tier);
             }
             ItemDef table = null;
