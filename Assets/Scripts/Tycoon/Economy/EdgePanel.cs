@@ -17,15 +17,17 @@ namespace Casino.Tycoon
         /// Bu masaya oturabilenler. VIP masasında zengin kumarbazlar, kumarhanede bir de balinalar oturur. Hileci ve sivil polis kendini ele vermez.
         static List<GuestRow> Players(int tier, bool vip) => NightNumbers.Types.Where(t => vip ? t.kind == GuestType.Gambler || t.kind == GuestType.Whale && tier == WhaleNumbers.Tier : (NightNumbers.Share(t, tier) > 0 || t.kind == GuestType.NightShift && tier >= NightNumbers.LateTier) && t.kind is not (GuestType.Cheat or GuestType.Undercover)).ToList();
         static string Name(GuestRow t, bool vip) => vip && t.kind == GuestType.Gambler ? "VIPs" : t.name.ToLowerInvariant();
+        /// "a", "a and b", "a, b and c"
+        static string And(List<string> who) => who.Count < 2 ? string.Concat(who) : string.Join(", ", who.Take(who.Count - 1)) + " and " + who[^1];
         /// Bu hissedilen payı (HouseEdge.Felt) fazla bulan müşteriler, tek cümle.
         public static string WhoMinds(float felt, int tier, bool vip = false)
         {
             var come = Players(tier, vip); var no = come.Where(t => t.Minds(felt)).Select(t => Name(t, vip)).ToList(); int all = come.Count;
-            return no.Count == 0 ? "Everyone is fine with this" : no.Count == all ? "Too much for everyone" : "Too much for " + string.Join(" and ", no);
+            return no.Count == 0 ? "Everyone is fine with this" : no.Count == all ? "Too much for everyone" : "Too much for " + And(no);
         }
 
         /// Bu oyunu sevenler. Kimse yoksa null (#641).
-        public static string WhoLikes(string type, int tier, bool vip = false) => Players(tier, vip).Where(t => t.Likes(type)).Select(t => Name(t, vip)).ToList() is { Count: > 0 } who ? "Guests who like this: " + string.Join(" and ", who) : null;
+        public static string WhoLikes(string type, int tier, bool vip = false) => Players(tier, vip).Where(t => t.Likes(type)).Select(t => Name(t, vip)).ToList() is { Count: > 0 } who ? "Guests who like this: " + And(who) : null;
 
         /// Panelin son satırı: kasaya ne kalır, müşteri ne hisseder, kim fazla bulur. Sert kural müşteriye payından pahalı gelir (HouseEdge.Felt).
         public static string Say(ItemData d, int tier, bool vip = false)

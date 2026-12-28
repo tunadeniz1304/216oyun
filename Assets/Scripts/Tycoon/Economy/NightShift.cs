@@ -39,9 +39,11 @@ namespace Casino.Tycoon
             p.guards = G.Find<Staff>()?.Count(Role.Guard) ?? 0; p.tellers = G.Find<Staff>()?.Tellers() ?? p.tellers;
             p.show = StarNight.On; int room = p.show ? Mathf.CeilToInt(seats * StarNumbers.Crowd) : seats; // seyirciye masa gerekmez
             p.crew = G.OnBoat ? 0 : G.Find<Press>()?.Crew ?? 0;
-            p.late = G.OnBoat || p.tier < NightNumbers.LateTier ? 0 : G.Dice("late shift").Next(NightNumbers.LateLeast, NightNumbers.LateMost + 1);
             p.capacity = NightNumbers.Capacity(room);
-            p.guests = NightNumbers.Demand(p.tier, G.Get(Stat.Reputation), G.Value(Mod.Appeal), G.Value(Mod.Demand), room); p.vips = NightNumbers.Vips(G.Value(VipRoom.Guests), G.Get(Stat.Reputation), vip); return p;
+            p.guests = NightNumbers.Demand(p.tier, G.Get(Stat.Reputation), G.Value(Mod.Appeal), G.Value(Mod.Demand), room); p.vips = NightNumbers.Vips(G.Value(VipRoom.Guests), G.Get(Stat.Reputation), vip);
+            // Kimsenin gelmediği salona gece vardiyası da uğramaz.
+            p.late = G.OnBoat || p.guests == 0 || p.tier < NightNumbers.LateTier ? 0 : G.Dice("late shift").Next(NightNumbers.LateLeast, NightNumbers.LateMost + 1);
+            return p;
         }
 
         // İki plan da kendi zarını kurar. Seçimi olduğu gibi geri koy.
