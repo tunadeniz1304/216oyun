@@ -24,7 +24,7 @@
 | 10 | Eski mekân | Müdürle çalışır, gelir getirir |
 | 11 | Rakipler | Baştan sona sıralama ve rekabet, 6 rakip olayı. Aynı müşterileri paylaşırız: biz güçlenince onlar küçülür |
 | 12 | Hedefler | 8 kilometre taşı (aşağıda) |
-| 13 | Odalar | 11 oda türü: 9 ilk liste, 27 Aralık'ta müdür odası eklendi ([269]). 28 Aralık'ta güvenlik odası (#993) ve deniz gören lokanta (#935) eklendi, slot salonu satıştan kalktı (#960). Altı yeni oda kararlaştırıldı (#948) |
+| 13 | Odalar | 12 oda türü: 9 ilk liste, 27 Aralık'ta müdür odası eklendi ([269]). 28 Aralık'ta güvenlik odası (#993) ve deniz gören lokanta (#935) eklendi, ardından sayım odası (#1004), slot salonu satıştan kalktı (#960). Altı yeni oda kararlaştırıldı (#948) |
 | 14 | Tadilat | Tam sistem |
 | 15 | İlk giriş sahnesi | Her mekânda birkaç saniye |
 | 16 | Yeni makineler | Roket, mayın, video poker, 27 Aralık'ta plinko duvarı eklendi ([261]). 28 Aralık'ta at yarışı makinesi eklendi (#932) |
@@ -545,3 +545,11 @@ Dördü de yalnız görüntüdür, sayılar öneridir. Yeni görev, panel ya da 
 - **VIP camı:** içeride oynayan varken boştaki bir müşteri ya da çıkmak üzere olan biri camdan 4 ile 6 saniye bakar. Masasında oynayan bunun için kalkmaz.
 - **Sahne:** gösteri sürerken sahneye 9,5 metreden yakın masada oynayan arada başını çevirir, oyununu bırakmaz. VIP odadakiler bakmaz.
 - F1'de her birinin düğmesi vardır; gece çalışır.
+
+## Sayım odası (#1004)
+Bedel, kira ve oran öneridir.
+- 2. ve 3. mekânda: $1.500, kira $20 (3. mekânda $3.750 ve $60). Müdür ve güvenlik odası gibi yalnız boş kalan yere açılır, öteki odaları daraltmaz. Oda hakkı bir arttı.
+- Krupiyenin kasadan çekme ihtimali (3.2) yarıya iner. Para sayma makinesi (#977) de varsa çeyreğe.
+- Kapanışa yakın dört kasa asansörden banda çıkar, muhasebeci desteleri sayıp masaya dizer. Muhasebeci yoksa kapılar kapanınca kasiyer gelir. Yalnız görüntüdür.
+- Oda varken fiş sayımı (#1002) kasa odasında değil burada geçer, rapordaki kapanış sayımı (#909) "Count room:" diye başlar.
+- F1: "Add the count room", "Count the chips".

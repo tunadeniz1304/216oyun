@@ -245,6 +245,7 @@ namespace Casino.Tests
             Assert.IsTrue(g.Find<Rooms>().BuyWider());
             Assert.IsTrue(Rooms.Has(RoomKind.Office), "slot salonu satılmayınca müdür odası da sığar (#960)");
             Assert.IsTrue(g.Find<Rooms>().Buy(Parcel.Deeper)); Assert.IsTrue(g.Find<Rooms>().Buy(Parcel.Yard));
+            g.Find<Rooms>().OpenAll(); // arsalarla sayım odasına da yer açıldı (#1004)
             Assert.IsFalse(LateGoals.NothingLeftToBuy(g), "oda basamakları eksik");
             while (g.Find<Rooms>().RaiseAll()) { }
             Assert.IsTrue(LateGoals.NothingLeftToBuy(g));
