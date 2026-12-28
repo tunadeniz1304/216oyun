@@ -10,6 +10,8 @@ namespace Casino.Tycoon
     {
         [Serializable] public class Line { public string what; public int price; }
         public List<Line> lines = new();
+        /// Bugün alınan tadilatlar (#962): ertesi sabaha kadar yarım görünür. Yalnız görüntüdür, etkileri hemen başlar.
+        public List<string> half = new();
 
         public void Add(string what, int price) => lines.Add(new Line { what = what, price = price });
         public int? Of(string what) => lines.Find(l => l.what == what)?.price;
@@ -37,6 +39,9 @@ namespace Casino.Tycoon
         /// Bu mekânda yapıldı mı?
         public static bool Has(RenovationKind kind) => Hall != null && Hall.works.Contains(kind.ToString());
         public static RenovationDef Of(RenovationKind kind) => Array.Find(VenueNumbers.Renovations, r => r.kind == kind);
+        /// Bugün alındı, işçiler daha toplanmadı: duvar yarın biter (#962).
+        public static bool Half(RenovationKind kind) => Game.I?.Find<Renovation>() is { } r && r.home == r.G.Venue && r.Data.half.Contains(kind.ToString()) && Has(kind);
+        VenueData home; // rakibin salonu çizilirken açık mekân onunkidir (RivalHall), bizim yarım işimiz orada görünmez
         /// Bu mekânda yapılanların sayısı.
         public static int Done
         {
@@ -54,6 +59,7 @@ namespace Casino.Tycoon
         // ---------- akış ----------
         public override void Loaded()
         {
+            home = G.Venue;
             WaterForToilet();
             known = Off();
         }
@@ -62,7 +68,33 @@ namespace Casino.Tycoon
         {
             if (Rooms.Has(RoomKind.Toilet)) Do(RenovationKind.Water);
         }
-        public override void MovedIn() { known = Off(); Data.lines.Clear(); Forget(); }
+        public override void MovedIn() { home = G.Venue; known = Off(); Data.lines.Clear(); Data.half.Clear(); Forget(); }
+
+        // ---------- yarım iş (#962) ----------
+        GameObject tools;
+        /// Merdivenin, kutuların ve takım çantasının zeminde kapladığı yerler. Yalnız görüntüdür, yürüme haritasına girmez.
+        public List<Obb> ToolSpots { get; } = new();
+
+        /// Sabah olur: işçiler gitmiş, duvar bitmiştir.
+        public override void DayStart()
+        {
+            if (Data.half.Count == 0) return;
+            Data.half.Clear();
+            if (World.I && World.I.data == Hall) World.I.Extend(_ => { }); // yalnız yeniden çizer, geri alma listesi kalır
+        }
+
+        /// Salon her değiştiğinde takımlar yeniden yer bulur: oyuncu merdivenin yerine masa koyabilir.
+        public void PlaceTools()
+        {
+            if (tools) { if (Application.isPlaying) UnityEngine.Object.Destroy(tools); else UnityEngine.Object.DestroyImmediate(tools); }
+            tools = null;
+            ToolSpots.Clear();
+            var w = World.I;
+            if (Game.I != G) { if (w) w.Changed -= PlaceTools; return; }
+            if (!w || G.OnBoat || w.data == null || w.data != Hall) return;
+            var kinds = Array.FindAll(VenueNumbers.Renovations, r => Half(r.kind));
+            if (kinds.Length > 0) tools = IntroProps.Works(w, Array.ConvertAll(kinds, r => r.kind), ToolSpots);
+        }
 
         // ---------- satın alma ----------
         /// İndirimsiz bedel: mekân büyüdükçe artar.
@@ -112,6 +144,7 @@ namespace Casino.Tycoon
             if (WhyNot(r) != null) return false;
             int price = Price(r);
             Data.Add(r.kind.ToString(), price);
+            Data.half.Add(r.kind.ToString()); // salon çizilmeden önce
             G.Add(Stat.Cash, -price, r.name);
             Do(r.kind);
             G.Count(Counter); // fiyat sorulduktan sonra: ödülün bittiğini sayaçtan anlayan sistem bu alışı da indirimli görür
@@ -215,12 +248,20 @@ namespace Casino.Tycoon
         }
 
         // ---------- deneme ----------
+        /// Yapılmış tadilatları yeni alınmış gibi gösterir.
+        public void HalfAll()
+        {
+            Data.half.Clear();
+            foreach (var r in VenueNumbers.Renovations) if (Has(r.kind)) Data.half.Add(r.kind.ToString());
+            Redraw();
+        }
         public void DoAll() { if (G.Phase == Phase.Day) foreach (var r in VenueNumbers.Renovations) Do(r.kind); }
 
         public override void Dev(DevMenu m)
         {
             m.Button("Do every renovation", DoAll);
-            m.Button("Back to the old building", () => { if (G.Phase != Phase.Day) return; Hall.works.Clear(); Data.lines.Clear(); Hall.room.floor = VenueDefs.Of(G.Venue.tier).hall().room.floor; WaterForToilet(); Redraw(); });
+            m.Button("Show repairs half done", HalfAll);
+            m.Button("Back to the old building", () => { if (G.Phase != Phase.Day) return; Hall.works.Clear(); Data.lines.Clear(); Data.half.Clear(); Hall.room.floor = VenueDefs.Of(G.Venue.tier).hall().room.floor; WaterForToilet(); Redraw(); });
             m.Row("Renovation points", () => string.Join(", ", System.Linq.Enumerable.Select(System.Linq.Enumerable.Where(VenueNumbers.Renovations, r => r.appeal + r.comfort > 0), r => $"{r.name} +{Gives(r).appeal + Gives(r).comfort}")));
             m.Row("Renovation price scale", () => $"x{Lang.Dec(VenueNumbers.RenovationScale[Mathf.Clamp(G.Venue?.tier ?? 1, 1, 3) - 1], "0.#")}");
             m.Row("Pipe bursts", () => "x" + G.Value(PipeBurst).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));

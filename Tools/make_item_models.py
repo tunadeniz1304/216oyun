@@ -35,6 +35,13 @@ CHOSEN = {
     "pianogold": {"A": ("velvet:#8c1420",), "size": .8},
     # small2.py: on küçük parçanın yeni çeşitleri
     "tulipsconce": {}, "marbletable": {}, "sunsetpainting": {}, "sunburstclock": {}, "retromic": {}, "traveltrunk": {}, "glassscreen": {},
+    "speakers": {}, "vinylwall": {}, "synth": {}, "mirrorwall": {"paint": {"mirror:#c9a78a": "SlabBrown", "mirror:#8d7a78": "Charcoal"}}, "banquette": {"A": ("velvet:#643e9c", "velvet:#7a4fb0")}, "glassblocks": {},
+    "gumball": {}, "ceilingfan": {}, "crttv": {}, "sodafridge": {},
+    "roulette": {"A": ("felt_img:roulette",)},
+    "roulettewheel": {},
+    "blackjack": {"A": ("felt_img:blackjack",)},
+    "poker": {"A": ("felt_img:poker",)},
+    "hilo": {"A": ("felt_img:hilo",)},
 }
 
 # ---------- renk: kitteki ad -> Palette adı ----------
@@ -181,15 +188,19 @@ def gather(chosen):
         for t in mesh.loop_triangles:
             if t.area < 1e-9:
                 continue
-            ids = []
+            ids = []; ps = []; ns = []
             for loop, v in zip(t.loops, t.vertices):
                 p, n = o.matrix_world @ mesh.vertices[v].co, normals[loop]
+                ps.append(p); ns.append(n)
                 key = (round(p.x, 4), round(p.z, 4), round(p.y, 4), round(n.x * 127) * 258, round(n.z * 127) * 258, round(n.y * 127) * 258)
                 ids.append(index.setdefault(key, len(verts)))
                 if ids[-1] == len(verts):
                     verts.append(key)
             if len(set(ids)) == 3:
-                tris.append((ids[0], ids[1], ids[2], slots.index(name)) if flip else (ids[0], ids[2], ids[1], slots.index(name)))
+                # Bazen ince dilim ters bakıyor: yönü yüzey normaline uydur (ModelFile'da x,z,y sırası ters çevirir).
+                cw = (ps[1] - ps[0]).cross(ps[2] - ps[0]).dot(ns[0] + ns[1] + ns[2]) >= 0
+                rev = cw != flip
+                tris.append((ids[0], ids[2], ids[1], slots.index(name)) if rev else (ids[0], ids[1], ids[2], slots.index(name)))
     return slots, verts, tris
 
 
@@ -214,10 +225,12 @@ def main():
     global detail
     thin_kit()
     makers = {}
+    mods = {}
     for module in ("m1", "m2", "m3", "m4", "m5", "g", "small", "small2"):
         kit.IT.clear()
-        importlib.import_module(module)
+        mods[module] = importlib.import_module(module)
         makers.update({name: item[0] for name, item in kit.IT.items()})
+    makers["roulettewheel"] = lambda: mods["m1"].wheel(0, 0, 0, 1.12)
     names = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     if names == ["liste"]:
         print("ADLAR", *sorted(makers))
@@ -226,6 +239,7 @@ def main():
         detail = 1.0
         while True:
             kit.reset()
+            mods["m1"].TABLE = name in ("roulette", "roulettewheel", "blackjack", "poker", "hilo")
             makers[name]()
             bpy.context.view_layer.update()
             slots, verts, tris = gather(CHOSEN.get(name, {}))

@@ -130,7 +130,7 @@ namespace Casino
         void SetUseAct()
         {
             body.seated = seat.spec.height > .1f; body.seatHeight = seat.Height / Mathf.Max(.3f, transform.localScale.y);
-            body.counter = seat.spec.kind == SeatKind.Bartender && seat.item.data.type == "bar" ? Shapes.BarTop * seat.item.data.scale : 0;
+            body.counter = seat.spec.kind == SeatKind.Bartender && Bars.Is(seat.item.data.type) ? Shapes.BarTop * seat.item.data.scale : 0;
             body.barTop = seat.spec.kind == SeatKind.Bar ? Shapes.BarTop * seat.item.data.scale : 0;
             body.act = seat.spec.kind switch { SeatKind.Table => seat.item.data.type == PlinkoBoard.Key ? Act.Look : Act.PlayTable, SeatKind.Slot => Act.PlaySlot, SeatKind.Bar => Act.Drink, SeatKind.Lounge => Act.Sit, SeatKind.Dealer => Act.Deal, SeatKind.Cashier or SeatKind.Bartender => Act.Tend, SeatKind.Pianist => Act.Piano, SeatKind.Singer => Act.Sing, _ => Act.Look };
         }
@@ -151,9 +151,20 @@ namespace Casino
 
         internal static Vector2 Approach(Seat s)
         {
+            if (s.item && s.item.data.type == Tycoon.RoundBoothPack.Id)
+            {
+                var entry = s.item.transform.TransformPoint(new Vector3(Mathf.Sign(s.spec.pos.x) * .48f, 0, -.68f));
+                return new Vector2(entry.x, entry.z);
+            }
             var p = s.Pos; var back = Quaternion.Euler(0, s.Yaw, 0) * Vector3.back * (s.spec.height > .1f ? .5f : .3f); var w = new Vector2(p.x + back.x, p.z + back.z); return Nav.Nearest(w, s.IsStaff ? 4 : 1.6f, out var q, Nav.Region(C.DoorInside)) ? q : w;
         }
-        public static bool Reachable(Seat s) { if (s.blocked) return false; var p = s.Pos; return Nav.Nearest(new Vector2(p.x, p.z), s.IsStaff ? 4 : 1.6f, out _, Mathf.Max(1, Nav.Region(C.DoorInside))); }
+        public static bool Reachable(Seat s)
+        {
+            if (s.blocked) return false;
+            if (s.item && (s.item.data.type is Bars.Glass or Tycoon.RoundBoothPack.Id) && Tycoon.Game.I?.OutOfUse(s.item.data) != null) return false;
+            if (s.item && s.item.data.type == Tycoon.RoundBoothPack.Id) return Nav.Region(Approach(s)) == Mathf.Max(1, Nav.Region(C.DoorInside));
+            var p = s.Pos; return Nav.Nearest(new Vector2(p.x, p.z), s.IsStaff ? 4 : 1.6f, out _, Mathf.Max(1, Nav.Region(C.DoorInside)));
+        }
 
         void Decide()
         {

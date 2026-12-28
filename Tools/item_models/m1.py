@@ -2,6 +2,7 @@ import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 SEQ=[0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26]
 RED={1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36}
+TABLE=False # oyuna yazarken yalnız masa gövdesi: sandalye, fiş, kart ve ıvır zıvır C#'ta (#955)
 def wheel(x,y,z,s=1):
     with at(x,y,z,s_=s):
         LA(spl([(.001,-.05),(.3,-.05),(.40,-.02),(.425,.03),(.42,.055),(.40,.06),(.385,.05),(.33,.018),(.285,.0)],5),'wood:mahog',seg=96); T(0,0,.056,.408,.006,'brass',seg=96)
@@ -11,14 +12,14 @@ def wheel(x,y,z,s=1):
         for k,n in enumerate(SEQ):
             a0,a1=k*tau/37,(k+1)*tau/37; c='plastic:#0f7a42' if n==0 else 'plastic:red' if n in RED else 'plastic:black'; am=(a0+a1)/2
             EXT([(.232*cos(a0),.232*sin(a0)),(.284*cos(a0),.284*sin(a0)),(.284*cos(a1),.284*sin(a1)),(.232*cos(a1),.232*sin(a1))],.012,c,0); EXT([(.185*cos(a0),.185*sin(a0)),(.232*cos(a0),.232*sin(a0)),(.232*cos(a1),.232*sin(a1)),(.185*cos(a1),.185*sin(a1))],.004,c,0)
-            X(str(n),.259*cos(am),.259*sin(am),.0125,.028,'plastic:white','t','serif',.0004,0,math.degrees(am)-90)
+            if not TABLE: X(str(n),.259*cos(am),.259*sin(am),.0125,.028,'plastic:white','t','serif',.0004,0,math.degrees(am)-90)
             with at(.209*cos(a0),.209*sin(a0),.004,math.degrees(a0)): B(0,0,0,.05,.0032,.014,'brass',.001)
         T(0,0,.013,.285,.004,'brass',seg=96); T(0,0,.013,.232,.0035,'brass',seg=96)
         LA(spl([(.186,.004),(.17,.018),(.09,.045),(.045,.06),(.03,.062)],5),'wood:oak',seg=72); T(0,0,.03,.135,.003,'brass')
         LA(spl([(.05,.058),(.045,.07),(.02,.078),(.016,.10),(.026,.115),(.02,.13),(.012,.14),(.018,.155),(.012,.168),(.001,.172)],5),'gold')
         for k in range(4): a=k*pi/2+.4; TU([(.015*cos(a),.015*sin(a),.112),(.075*cos(a),.075*sin(a),.105)],.0055,'gold'); S(.08*cos(a),.08*sin(a),.105,.0115,'gold')
-        S(.208*cos(1.9),.208*sin(1.9),.013,.0105,'gloss:white')
-def stad(w,d,r=None): return rrect(w,d,r or d/2-.001,16)
+        if not TABLE: S(.208*cos(1.9),.208*sin(1.9),.013,.0105,'gloss:white')
+def stad(w,d,r=None): return rrect(w,d,r or d/2-.001,8 if TABLE else 16)
 def table(o,h,felt,tex,tw,td,rail='leather:#2a1512',wood='wood:mahog',cx=0,cy=0,rr=.055,cups=(),trim='brass'):
     """gövde, kenar yastığı, çuha, pirinç şerit"""
     EXT(off(o,-.05),.17,wood,.02); 
@@ -38,17 +39,22 @@ def shoe(x,y,z,rz=0):
     with at(x,y,z,rz): EXT([(-.13,0),(.13,0),(.13,.09),(.05,.12),(-.13,.04)],.1,'gloss:black',.006,'x'); [B(0,-.128-k*.0,.004+k*.0,.07,.02,.03,'plastic:white',.002) for k in range(1)]; B(0,.04,.1,.08,.12,.006,'brass',.002)
 @item(3)
 def roulette():
-    o=stad(2.9,1.36,.5); body(o,.8,'felt_img:roulette',1.95,.975,cx=.36,cy=.02); wheel(-.86,.0,.84,1.12); C(-.86,0,.78,.5,.03,'wood:mahog',seg=80); T(-.86,0,.812,.49,.008,'brass',seg=80)
-    for x in(-.75,.75): ped(x,0,.66,'wood:walnut',.2)
+    o=stad(2.9,1.36,.5); body(o,.8,'felt_img:roulette',1.95,.975,cx=.36,cy=.02)
+    if not TABLE: wheel(-.86,.0,.84,1.12)
+    if not TABLE: C(-.86,0,.78,.5,.03,'wood:mahog',seg=80); T(-.86,0,.812,.49,.008,'brass',seg=80)
+    for x in(-.75,.75): ped(x,0,.66,'wood:walnut',.2,seg=14 if TABLE else 48)
     B(0,0,.12,1.5,.09,.09,'wood:walnut',.02)
-    for x,y,n,c in((.1,.2,6,'r'),(.36,.02,9,'b'),(.62,.2,4,'g'),(.75,-.12,7,'y'),(.23,-.23,5,'k'),(.9,.03,11,'r')): chips(x,y,.802,n,c,.024)
-    with at(.98,.44,.80): B(0,0,0,.44,.13,.012,'wood:ebony'); heap(-.17,-.03,.012,'rbgkypw',[14,12,16,9,13,11,15],.056); heap(-.17,.03,.012,'bgrykwp',[10,13,9,14,12,8,12],.056)
-    TU([(-.18,-.42,.84),(.28,-.37,.812)],.006,'wood:oak'); B(.30,-.367,.803,.03,.16,.02,'wood:oak',.006,6)
-    for x in(-.1,.45,1.0): stool(x,-1.02,'#8c1420',random.uniform(-10,10)+180)
-    tumbler(1.13,-.46,.815,'orange'); 
+    if not TABLE:
+        for x,y,n,c in((.1,.2,6,'r'),(.36,.02,9,'b'),(.62,.2,4,'g'),(.75,-.12,7,'y'),(.23,-.23,5,'k'),(.9,.03,11,'r')): chips(x,y,.802,n,c,.024)
+        with at(.98,.44,.80): B(0,0,0,.44,.13,.012,'wood:ebony'); heap(-.17,-.03,.012,'rbgkypw',[14,12,16,9,13,11,15],.056); heap(-.17,.03,.012,'bgrykwp',[10,13,9,14,12,8,12],.056)
+        TU([(-.18,-.42,.84),(.28,-.37,.812)],.006,'wood:oak'); B(.30,-.367,.803,.03,.16,.02,'wood:oak',.006,6)
+        for x in(-.1,.45,1.0): stool(x,-1.02,'#8c1420',random.uniform(-10,10)+180)
+        tumbler(1.13,-.46,.815,'orange')
 @item(2)
 def blackjack():
-    o=half(1.12,.38,44,1.12); body(o,.82,'felt_img:blackjack',2.35,1.47,cy=-.33+.02,rail='leather:#1c1216',wood='wood:ebony'); ped(0,-.25,.68,'wood:ebony',.24); tray(0,.22,.822,.66); shoe(-.78,.16,.822,30)
+    o=half(1.12,.38,44,1.12); body(o,.82,'felt_img:blackjack',2.35,1.47,cy=-.33+.02,rail='leather:#1c1216',wood='wood:ebony'); ped(0,-.25,.68,'wood:ebony',.24,seg=18 if TABLE else 48)
+    if TABLE: return
+    tray(0,.22,.822,.66); shoe(-.78,.16,.822,30)
     for k,(a,b,c,d) in enumerate((('A','red','K','black'),('9','black','7','red'),('J','red','Q','black'))):
         an=rad(-90+(k-1)*41); x,y=.67*cos(an)*1.1,.67*sin(an); card(x-.03,y,.824,a,b,(k-1)*38+4); card(x+.012,y+.02,.826,c,d,(k-1)*38-5); chips(.86*cos(an)*1.09,.86*sin(an),.822,(6,3,9)[k],'rgk'[k],.024)
     card(-.045,.02,.824,'K','red',2); card(.05,.02,.824,back=True,rz=-3); B(.86,.2,.822,.1,.02,.16,'glass:cream',.004,-20)
@@ -66,9 +72,10 @@ def chair(x,y,rz=0,c='#7d121d',w='wood:walnut',arms=False):
             for s in(-1,1): TU([(s*.2,-.24,.66),(s*.25,-.05,.67),(s*.25,.12,.65),(s*.23,.16,.45)],.018,w,smooth=True)
 @item(3)
 def poker():
-    o=stad(2.7,1.45); body(o,.8,'felt_img:poker',2.55,1.38,rail='leather:#17100f',rr=.066); 
-    for k in range(10): a=k*tau/10+.31; x,y=(.98 if abs(cos(a))>.3 else 1.1)*cos(a)*1.17,.655*sin(a); C(x,y,.80,.04,.022,'brass',seg=28); C(x,y,.812,.033,.012,'plastic:black',seg=28)
-    for x in(-.7,.7): ped(x,0,.66,'wood:mahog',.2)
+    o=stad(2.7,1.45); body(o,.8,'felt_img:poker',2.55,1.38,rail='leather:#17100f',rr=.066)
+    for k in range(10): a=k*tau/10+.31; x,y=(.98 if abs(cos(a))>.3 else 1.1)*cos(a)*1.17,.655*sin(a); C(x,y,.80,.04,.022,'brass',seg=14 if TABLE else 28); C(x,y,.812,.033,.012,'plastic:black',seg=14 if TABLE else 28)
+    for x in(-.7,.7): ped(x,0,.66,'wood:mahog',.2,seg=18 if TABLE else 48)
+    if TABLE: return
     for k,(t,c) in enumerate((('A','red'),('K','black'),('10','red'),('7','black'))): card(-.396+k*.198,-.0+.02,.802,t,c,random.uniform(-3,3),s=1.35)
     for i,(x,y) in enumerate(((-.12,.27),(.0,.31),(.1,.25),(.18,.3),(-.02,.24))): chips(x,y,.802,(9,14,7,11,5)[i],'rbkgy'[i],.024)
     for _ in range(16): chips(random.uniform(-.3,.3),random.uniform(.17,.36),.802,1,random.choice('rbkgy'),.024)
@@ -98,7 +105,9 @@ def hilo():
     for x in(-.8,.8):
         for y in(-.42,.42): leg(x,y,.67,'wood:walnut',.055)
     for x in(-.8,.8): TU([(x,-.42,.14),(x,.42,.14)],.018,'wood:walnut')
-    TU([(-.8,0,.14),(.8,0,.14)],.018,'wood:walnut'); card(0,.09,.784,'8','red',3,s=2.2); B(.0,.42,.782,.24,.15,.012,'wood:ebony'); [card(-.05,.42,.794+k*.002,back=True,rz=2*k) for k in range(12)]; [card(.06,.42,.794+k*.002,str(k+3),'black',-k*3) for k in range(5)]
+    TU([(-.8,0,.14),(.8,0,.14)],.018,'wood:walnut')
+    if TABLE: return
+    card(0,.09,.784,'8','red',3,s=2.2); B(.0,.42,.782,.24,.15,.012,'wood:ebony'); [card(-.05,.42,.794+k*.002,back=True,rz=2*k) for k in range(12)]; [card(.06,.42,.794+k*.002,str(k+3),'black',-k*3) for k in range(5)]
     chips(-.55,-.02,.782,7,'r',.027); chips(-.5,.04,.782,4,'g',.027); chips(.52,-.05,.782,11,'b',.027); teaglass(-.8,-.43,.80,1.15); teaglass(.55,-.47,.80,1.15); ashtray(.05,-.47,.80,1.05)
     for x,y,r in((-.5,-.95,0),(.45,-.97,-6),(1.32,.05,90)): chair(x,y,r,'#1c5a3c','wood:oak')
 def slotm(x=0,g='g_lucky',r='r_lucky',c='red',trim='gold',top=0,y=0):

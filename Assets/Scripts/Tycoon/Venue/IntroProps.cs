@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using static UnityEngine.Mathf;
 
@@ -74,21 +75,136 @@ namespace Casino.Tycoon
         {
             var k = new MeshKit();
             // merdiven kuzey duvarına yaslı
-            k.Push(V(ladderX, 0, wallZ - .72f), Quaternion.Euler(17, 0, 0));
+            Ladder(k, V(ladderX, 0, wallZ - .72f), 17);
+            Bucket(k, V(ladderX - .75f, 0, wallZ - .6f), Pal.Cream);
+            Bucket(k, V(ladderX - 1.05f, 0, wallZ - .95f), Pal.GreenDark);
+            ToolBox(k, V(ladderX + .8f, 0, wallZ - .75f), 24);
+            return Mats.Spawn("IntroTools", k, null);
+        }
+
+        // ---------- yarım kalan tadilat (#962) ----------
+        /// Bugün alınan tadilatların takımları: duvara merdiven ve boya kutuları, zemine tahta, tesisata boru, elektriğe kablo.
+        /// Her parça arka iki duvarın dibinde boş yer arar, bulamazsa konmaz. spots: zeminde kaplanan yerler.
+        public static GameObject Works(World w, RenovationKind[] kinds, List<Obb> spots)
+        {
+            var root = new GameObject("WorkTools");
+            root.transform.SetParent(w.transform, false);
+            var k = new MeshKit();
+            bool Has(RenovationKind kind) => System.Array.IndexOf(kinds, kind) >= 0;
+            float north = w.WallLength(0) / 2, east = w.WallLength(1) / 2;
+
+            // duvarın kendi ekseni: x duvar boyunca, -z odaya doğru
+            void Put(int wall, float u, float wide, float deep, System.Action draw, bool tall = false)
+            {
+                if (!Free(w, wall, u, new Vector2(wide, deep), tall, spots, out var spot, out float at)) return;
+                spots.Add(spot);
+                var (pos, rot) = w.WallFrame(wall);
+                k.Push(pos + rot * V(at, 0, 0), rot);
+                draw();
+                k.Pop();
+            }
+
+            bool walls = Has(RenovationKind.Walls), paint = Has(RenovationKind.Paint);
+            if (walls || paint || Has(RenovationKind.Electricity)) Put(0, north * .1f, .62f, .6f, () => Ladder(k, V(0, 0, -.55f), 12.5f), true);
+            if (walls || paint)
+            {
+                Pal colour = Palette.RoomWalls[w.data.room.wall];
+                Put(0, north * .1f - .9f, .72f, .42f, () => { Bucket(k, V(-.18f, 0, -.2f), paint ? colour : Pal.Cream); Bucket(k, V(.17f, 0, -.25f), Pal.Cream); });
+                Put(1, -east * .3f, .72f, .42f, () => { Bucket(k, V(-.17f, 0, -.25f), Pal.Cream); Bucket(k, V(.18f, 0, -.2f), paint ? colour : Pal.Cream); });
+            }
+            if (Has(RenovationKind.Electricity)) Put(0, north * .5f, .5f, .45f, () => Reel(k, V(0, 0, -.22f)));
+            if (Has(RenovationKind.Water)) Put(1, east * .3f, 1.5f, .3f, () => { for (int i = 0; i < 3; i++) { float z = i == 2 ? -.13f : -.09f - i * .08f, y = i == 2 ? .1f : .035f; k.Rod(V(-.68f, y, z), V(.68f, y, z), .034f, i == 1 ? Pal.Steel : Pal.GoldDark, 10); } });
+            if (Has(RenovationKind.Floor))
+            {
+                Put(1, 0, 1.6f, .4f, () => { for (int i = 0; i < 5; i++) Board(k, V(i % 2 * .05f, .016f + i * .03f, -.2f), Quaternion.Euler(0, (i % 3 - 1) * 2, 0), 1.45f, 1); });
+                Bare(k, HallPlan.Hall(w.data));
+            }
+            Put(0, north * .1f + .85f, .62f, .4f, () => ToolBox(k, V(0, 0, -.2f), 8));
+            Mats.Spawn("Tools", k, root.transform);
+            return root;
+        }
+
+        /// Duvar dibinde u'ya en yakın boş yer: eşyaya, koltuğa, kapıya ve oda geçidine değmez, önünde yürünecek yer kalır.
+        static bool Free(World w, int wall, float u, Vector2 size, bool tall, List<Obb> spots, out Obb spot, out float at)
+        {
+            var (pos, rot) = w.WallFrame(wall);
+            float end = w.WallLength(wall) / 2 - size.x / 2 - .15f, yaw = rot.eulerAngles.y;
+            for (int i = 0; i < 200; i++)
+            {
+                at = u + (i % 2 == 0 ? 1 : -1) * ((i + 1) / 2) * .15f;
+                if (at < -end || at > end) continue;
+                spot = Obb.Of(new Vector2(pos.x, pos.z), yaw, new Vector2(at, -size.y / 2 - .02f), size);
+                if (Clear(w, wall, spot, at, size, tall, spots)) return true;
+            }
+            (spot, at) = (default, 0);
+            return false;
+        }
+        static bool Clear(World w, int wall, Obb spot, float at, Vector2 size, bool tall, List<Obb> spots)
+        {
+            const float gap = -.08f;
+            foreach (var s in spots) if (spot.Overlaps(s, gap)) return false;
+            if (spot.Overlaps(Obb.Of(new Vector2(-w.data.room.w / 2 + .6f, 0), 0, Vector2.zero, new Vector2(1.2f, World.DoorWidth + .4f)), 0)) return false;
+            foreach (var z in w.data.rooms) if (spot.Overlaps(HallPlan.Way(w.data, z), 0)) return false;
+            foreach (var p in w.items.Values)
+            {
+                if (p.def.wall)
+                {
+                    // merdiven tablonun ve neonun önüne yaslanmaz
+                    if (tall && p.data.host == -wall - 1 && Abs(p.data.u - at) < World.WallHalf(p.data).x + size.x / 2) return false;
+                    continue;
+                }
+                if (!p.def.flat && spot.Overlaps(p.Footprint, gap)) return false;
+                foreach (var s in p.seats)
+                    if (spot.Contains(new Vector2(s.Pos.x, s.Pos.z), .3f) || spot.Contains(s.Behind, .3f)) return false;
+            }
+            for (int i = -1; i <= 1; i++) if (!w.nav.IsFree(spot.c + spot.ax * (i * size.x / 2) - spot.ay * (size.y / 2 + .3f))) return false;
+            return true;
+        }
+
+        /// Yeni zeminde daha kapatılmamış yerler: altındaki koyu tahta görünür. Halının altında kalacak kadar incedir.
+        static void Bare(MeshKit k, Rect hall)
+        {
+            var dice = new System.Random(29);
+            float R(float a, float b) => a + (float)dice.NextDouble() * (b - a);
+            for (int i = 0; i < 4; i++)
+            {
+                var c = new Vector2(Lerp(hall.xMin, hall.xMax, i % 2 == 0 ? R(.22f, .38f) : R(.62f, .78f)), Lerp(hall.yMin, hall.yMax, i < 2 ? R(.2f, .36f) : R(.64f, .8f)));
+                for (int row = 0; row < 4; row++)
+                {
+                    float wide = R(.7f, 1.3f);
+                    k.Box(V(c.x + R(-.18f, .18f), .003f, c.y + (row - 1.5f) * .19f), V(wide, .005f, .18f), row % 2 == 0 ? Pal.SlabBrown : Pal.WoodBlack, .001f);
+                }
+            }
+        }
+
+        // ---------- parçalar ----------
+        /// at: ayağının yeri. lean: duvara yatışı, derece.
+        static void Ladder(MeshKit k, Vector3 at, float lean)
+        {
+            k.Push(at, Quaternion.Euler(lean, 0, 0));
             foreach (int s in new[] { -1, 1 }) k.Box(V(s * .25f, 1.2f, 0), V(.06f, 2.4f, .05f), Pal.Yellow, .01f);
             for (int i = 0; i < 8; i++) k.Box(V(0, .22f + i * .28f, 0), V(.46f, .04f, .05f), Pal.GoldDark, .008f);
             k.Pop();
-            Bucket(k, V(ladderX - .75f, 0, wallZ - .6f), Pal.Cream);
-            Bucket(k, V(ladderX - 1.05f, 0, wallZ - .95f), Pal.GreenDark);
-            k.Push(V(ladderX + .8f, 0, wallZ - .75f), 24);
+        }
+
+        static void ToolBox(MeshKit k, Vector3 at, float yaw)
+        {
+            k.Push(at, yaw);
             k.Box(V(0, .13f, 0), V(.5f, .24f, .26f), Pal.RedDark, .02f);
             k.Rod(V(-.17f, .3f, 0), V(.17f, .3f, 0), .018f, Pal.Iron);
             foreach (int s in new[] { -1, 1 }) k.Box(V(s * .17f, .27f, 0), V(.03f, .08f, .04f), Pal.Iron, .005f);
             k.Pop();
-            return Mats.Spawn("IntroTools", k, null);
         }
 
-        // ---------- parçalar ----------
+        /// Kablo makarası, yan yatmış.
+        static void Reel(MeshKit k, Vector3 at)
+        {
+            k.Push(at);
+            foreach (float y in new[] { .015f, .235f }) k.Cylinder(V(0, y, 0), .2f, .03f, Pal.WoodMid, 20);
+            k.Cylinder(V(0, .125f, 0), .15f, .19f, Pal.Black, 20);
+            k.Pop();
+        }
+
         static void Rubble(MeshKit k, Vector3 at, float size, System.Random dice)
         {
             float R(float a, float b) => a + (float)dice.NextDouble() * (b - a);

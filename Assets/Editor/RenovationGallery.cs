@@ -89,6 +89,9 @@ namespace Casino.EditorTools
                 Click(MenuButton("Venue"));
                 yield return Look(r.kind);
                 yield return 150; // uyarı yazısı kaybolsun
+                Shot(name + "_half");
+                Works.DayStart(); // sabah olur, işçiler gider (#962)
+                yield return Quiet;
                 Shot(name + "_2_after");
             }
             IsoCamera.I.Frame();
@@ -244,6 +247,65 @@ namespace Casino.EditorTools
             yield return Quiet;
             Shot("old_backroom");
             Sheet();
+        }
+
+        /// Yarım kalan tadilat (#962): üç mekânda ilk gün, gece ve ertesi sabah. Resimler Builds/reno_half_*.png.
+        [MenuItem("Casino/Yarım Tadilat Galerisi")]
+        public static void RunHalf() => PlayGallery.Run("YARIM", HalfWalk);
+
+        static IEnumerator HalfWalk()
+        {
+            GameRunner.I.StartNew();
+            yield return 5;
+            foreach (int tier in new[] { 1, 2, 3 })
+            {
+                G.Find<Moving>().Jump(tier);
+                yield return 5;
+                IntroStage.I.End();
+                G.Find<FirstNight>().Again(false);
+                G.Find<Tycoon.Events>().Data.waiting.Clear();
+                G.Set(Stat.Cash, 90000, "Test");
+                Hud.I.ClosePanels();
+                yield return Quiet;
+                Shot($"half_{tier}_0_before");
+                foreach (var r in VenueNumbers.Renovations)
+                {
+                    if (tier == 1 && r.kind == RenovationKind.Electricity) continue;
+                    Check(Works.Buy(r), $"{tier}: {r.name} alınamadı: {Works.WhyNot(r)}");
+                    if (r.kind != RenovationKind.Walls) continue;
+                    yield return Quiet;
+                    Shot($"half_{tier}_1_walls");
+                }
+                TycoonHud.I.CloseWindow();
+                yield return 200;
+                Shot($"half_{tier}_2_all");
+                Check(GameObject.Find("WorkTools") && Works.ToolSpots.Count > 3, $"{tier}: takımlar yok, {Works.ToolSpots.Count} yer");
+                if (tier == 2)
+                {
+                    GameRunner.I.ToMenu();
+                    yield return 5;
+                    GameRunner.I.Continue();
+                    SaveUI.CloseOverlay();
+                    yield return Quiet;
+                    Check(GameObject.Find("WorkTools") && Renovation.Half(RenovationKind.Walls), "kayıttan sonra yarım iş yok");
+                    Shot("half_2_3_loaded");
+                }
+                G.Find<Rooms>().OpenAll();
+                if (tier == 2) ClubVenue.Furnish(G);
+                if (tier == 3) CasinoVenue.Furnish(G);
+                if (tier == 1) { Put("hilo", -1.6f, 1.2f); }
+                Works.HalfAll();
+                yield return Quiet;
+                Shot($"half_{tier}_4_full");
+                G.SkipNight();
+                yield return 5;
+                G.NextDay();
+                yield return Quiet;
+                TycoonHud.I.CloseWindow();
+                yield return 5;
+                Check(!GameObject.Find("WorkTools") && !Renovation.Half(RenovationKind.Walls), $"{tier}: sabah yarım iş kalkmadı");
+                Shot($"half_{tier}_5_morning");
+            }
         }
 
         const int Quiet = 70;
