@@ -32,11 +32,11 @@ namespace Casino.Tests
             world.items.Clear(); world.Apply(g.Venue.hall, false); world.ClearUndo(); shop.Settle();
         }
         void BuyToilet() => Assert.IsTrue(rooms.Buy(RoomDefs.Of(RoomKind.Toilet)));
-        /// Sağ duvara dayalı, sola bakan klozet (variant 1) ya da lavabo (0). z: odanın sokak tarafından.
+        /// Oda ön kenardaymış gibi: sağ duvara dayalı, sola bakan klozet (variant 1) ya da lavabo (0). z: kapının karşısındaki duvardan. Oda hangi kenardaysa eşya onunla döner (#986).
         PlacedItem Wc(int variant, float z)
         {
-            var r = Rooms.Area(RoomKind.Toilet).Value; var d = Catalog.Get("wc").NewData();
-            d.variant = variant; d.x = r.xMax - .4f; d.z = r.yMin + z; d.rot = 90;
+            var zone = world.data.rooms.Find(q => q.Is(RoomKind.Toilet)); var r = HallPlan.Of(HallPlan.Plain(zone)); var at = HallPlan.Out(zone.edge, new Vector2(r.xMax - .4f, r.yMin + z)); var d = Catalog.Get("wc").NewData();
+            d.variant = variant; (d.x, d.z) = (at.x, at.y); d.rot = Mathf.Repeat(90 + HallPlan.Yaw(zone.edge), 360);
             world.ClampToRoom(d); Assert.IsTrue(world.CanPlace(d, out var why), why); return world.Add(d);
         }
         Agent Guest()
