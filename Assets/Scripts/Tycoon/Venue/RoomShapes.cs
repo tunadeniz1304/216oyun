@@ -121,7 +121,7 @@ namespace Casino
         {
             const float h = 1.96f;
             k.Box(V(0, (sill + HatchCounter) / 2, 0), V(w, HatchCounter - sill, wall - .04f), Pal.WoodDark, .008f);
-            int n = Max(2, RoundToInt(w / .6f));
+            int n = Mathf.Max(2, Mathf.RoundToInt(w / .6f));
             for (int i = 0; i < n; i++)
                 foreach (int e in new[] { -1, 1 })
                     k.Box(V((i + .5f - n / 2f) * w / n, (sill + HatchCounter) / 2, e * (wall / 2 - .016f)), V(w / n - .12f, HatchCounter - sill - .16f, .02f), Pal.RedDark, .005f);
@@ -129,12 +129,12 @@ namespace Casino
             k.Box(V(0, HatchCounter - .012f, 0), V(w + .04f, .02f, wall + .1f), Pal.Gold, .004f);
             foreach (int e in new[] { -1, 1 }) k.Box(V(e * (w / 2 - .035f), (HatchCounter + h) / 2, 0), V(.07f, h - HatchCounter, .1f), frame, .01f);
             k.Box(V(0, h, 0), V(w + .06f, .07f, .24f), frame, .01f);
-            int glasses = FloorToInt((w - .4f) / .16f);
+            int glasses = Mathf.FloorToInt((w - .4f) / .16f);
             for (int i = 0; i < glasses; i++)
             {
                 k.Push(V((i - (glasses - 1) / 2f) * .16f, h - .035f, 0));
                 k.Cylinder(V(0, -.09f, 0), .006f, .09f, Pal.SteelBright, 6, .001f);
-                k.Cylinder(V(0, -.17f, 0), .034f, .08f, Pal.GlassClear, 10, .004f);
+                k.S = Sub.Glass; k.Cylinder(V(0, -.17f, 0), .034f, .08f, Pal.GlassClear, 10, .004f); k.S = Sub.Palette;
                 k.Pop();
             }
         }
@@ -142,7 +142,7 @@ namespace Casino
         /// VIP odanın camı: alçak duvarın üstünde ince çerçeve.
         public static void GlassFront(MeshKit k, float w, float sill, float wall, Pal frame)
         {
-            int n = Max(1, RoundToInt(w / 1.3f));
+            int n = Mathf.Max(1, Mathf.RoundToInt(w / 1.3f));
             for (int i = 0; i <= n; i++) k.Box(V((i / (float)n - .5f) * (w - .05f), (sill + GlassTop) / 2, 0), V(.045f, GlassTop - sill, .06f), frame, .008f);
             k.Box(V(0, GlassTop, 0), V(w, .05f, .08f), frame, .01f);
             k.Box(V(0, sill + .03f, 0), V(w, .04f, wall - .04f), frame, .008f);
