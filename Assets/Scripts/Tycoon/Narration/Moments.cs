@@ -257,7 +257,9 @@ namespace Casino.Tycoon
         /// Veda gecesi (#942): Necmi defterinin son sayfasını okur, eski tanıdıklar kapıdadır. Gazeteye çıkmaz, F1'deki listede yoktur: oyun içinden gelir.
         public static Scene LastCall(List<OldFriend> friends)
         {
-            var necmi = SceneStage.Free(In + new Vector2(1.4f, 1.1f));
+            // otelin tabelası kapının arkasını örter, kumarhanede içeride buluşurlar
+            var by = In + new Vector2(Game.I.Home.tier == VenueDefs.All.Length ? 2.4f : 0, 0);
+            var necmi = SceneStage.Free(by + new Vector2(1.4f, 1.1f));
             var title = Title("Last call", Game.I.Home.Shown);
             title.begin = _ => Sfx.Play("bell");
             return new Scene
@@ -266,13 +268,13 @@ namespace Casino.Tycoon
                 cast = s =>
                 {
                     s.Add(EventFaces.Of(Speaker.Necmi), necmi, Act.Idle, In);
-                    for (int i = 0; i < friends.Count; i++) s.Add(friends[i].Dress(), SceneStage.Free(In + new Vector2(2.2f + i % 2 * .7f, .2f - i * .9f)), Act.Look, necmi);
+                    for (int i = 0; i < friends.Count; i++) s.Add(friends[i].Dress(), SceneStage.Free(by + new Vector2(2.2f + i % 2 * .7f, .2f - i * .9f)), Act.Look, necmi);
                 },
                 beats =
                 {
                     title,
                     Says(Speaker.Necmi, "This is the last page of my book, boss. I left it for tonight.", necmi, 2.6f),
-                    Says(Speaker.Necmi, $"Look who came: {OldFriend.List(friends)}.", In + new Vector2(2.3f, -.3f), 3)
+                    Says(Speaker.Necmi, $"Look who came: {OldFriend.List(friends)}.", by + new Vector2(2.3f, -.3f), 3)
                 }
             };
         }

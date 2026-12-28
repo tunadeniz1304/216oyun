@@ -37,7 +37,7 @@ namespace Casino.Tycoon
         /// Müşterinin huyu (#834): isteği, korkusu, alışkanlığı. Balinada tek huy.
         public static IEnumerable<(string name, string value)> Traits(Guest g)
         {
-            if (g.nature is not { } n) yield break;
+            if (g.nature is not { } n || g.old is { hasan: true }) yield break; // Hasan Amca oynamaz, oyun isteği de yoktur
             if (n.want != null) yield return ("Want", HouseEdge.Of(n.want).name);
             if (n.fear != Fear.None) yield return ("Fear", GuestMind.Say(n.fear));
             if (n.habit != Habit.None) yield return ("Habit", GuestMind.Say(n.habit));

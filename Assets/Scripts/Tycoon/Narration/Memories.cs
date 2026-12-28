@@ -34,7 +34,7 @@ namespace Casino.Tycoon
         /// Plakette görünen yazı: "Raid, night 14".
         public static string PlaqueText(Plaque p) => $"{p.what}, night {p.night}";
 
-        /// Üstteki geniş plakanın yazısı: "Last call, Golden Palace, night 61". Veda gecesi oynanmadıysa boş.
+        /// Fotoğrafın altındaki geniş plakanın yazısı: "Last call, Golden Palace, night 61". Veda gecesi oynanmadıysa boş.
         public static string LastCallText(Save d) => d.lastCall == 0 ? "" : $"Last call, {d.lastSign}, night {d.lastCall}";
 
         /// Model önbelleği için sürüm anahtarı: plaketler değişince duvar eşyası kendini yeniler.

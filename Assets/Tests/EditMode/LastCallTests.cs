@@ -2,7 +2,6 @@ using System.Linq;
 using Casino.Tycoon;
 using NUnit.Framework;
 using UnityEngine;
-using UnityEngine.UIElements;
 
 namespace Casino.Tests
 {
@@ -43,13 +42,8 @@ namespace Casino.Tests
         }
         void Night() { for (int i = 0; i < 50 && !g.SkipNight(); i++) Clear(g.Find<Events>()); Assert.AreEqual(Phase.Report, g.Phase); }
 
-        bool Button()
-        {
-            var page = new VisualElement();
-            Assert.IsTrue(Book.DrawPage(Phase.Over, page));
-            Assert.IsTrue(page.Query<Label>().ToList().Exists(l => l.text == "Keep playing"));
-            return page.Query<Label>().ToList().Exists(l => l.text == "Last call");
-        }
+        /// Sayfadaki düğme buna bakar; sayfanın kendisini Veda Gecesi Galerisi çizer.
+        bool Button() => Book.CanLastCall;
 
         [Test] public void The_button_is_there_once_and_the_night_ends_on_the_same_page()
         {
@@ -169,7 +163,14 @@ namespace Casino.Tests
             g.NewGame(7);
             g.MoveIn(VenueDefs.Of(1).Make(), 0);
             var longest = StaffTuning.Names.OrderByDescending(n => n.Length).Take(2).Select(n => new OldFriend { name = n }).Prepend(new OldFriend { name = "Hasan Amca", hasan = true }).ToList();
-            var scene = Moments.LastCall(longest);
+            var world = World.I = new GameObject("TestWorld").AddComponent<World>();
+            world.room = new GameObject("Room").AddComponent<RoomView>();
+            world.room.transform.SetParent(world.transform);
+            world.Apply(g.Venue.hall, false);
+            var crowd = Crowd.I = new GameObject("TestCrowd").AddComponent<Crowd>();
+            Scene scene;
+            try { scene = Moments.LastCall(longest); }
+            finally { Object.DestroyImmediate(crowd.gameObject); Object.DestroyImmediate(world.gameObject); (World.I, Crowd.I) = (null, null); }
             Assert.That(scene.beats.Sum(b => b.seconds), Is.InRange(6, 12));
             foreach (var b in scene.beats) { Assert.LessOrEqual(b.line.Length, 80, b.line); Assert.IsNull(b.photo); }
         }
@@ -188,6 +189,7 @@ namespace Casino.Tests
             Assert.AreEqual($"Last call, {g.Venue.Shown}, night 61", Memories.LastCallText(memories.Data));
             Assert.AreNotEqual(before, Memories.Key(g), "duvardaki model yenilenir");
             memories.Data.photo = "";
+            Book.Data.badges.Clear(); // rozet çerçevesi önce asılır
             g.Venue.hall.items.RemoveAll(i => i.type == Trophies.Memories);
             Assert.AreEqual(Trophies.Memories, Trophies.Waiting(g), "fotoğraf yoksa da asılır");
             Reopen();

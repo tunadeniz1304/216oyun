@@ -144,13 +144,15 @@ namespace Casino
                 new List<int> { 0, 1, 2, 0, 2, 3 },
                 Vector3.back);
 
-            // veda gecesinin plakası (#942): çerçevenin üstünde, onun genişliğinde
+            // veda gecesinin plakası (#942): fotoğrafın hemen altında, çerçevenin genişliğinde; altı plaket onun altına iner
+            float under = FrameY - FrameH / 2 - .035f;
             if (Tycoon.Game.I?.Find<Tycoon.Memories>()?.Data is { lastCall: > 0 } last)
             {
                 const float LastH = .17f;
                 k.Push(V(0, 0, -.045f));
-                MemoryPlaque(k, 0, FrameY + FrameH / 2 + .03f + LastH / 2, FrameW, LastH, Tycoon.Memories.LastCallText(last));
+                MemoryPlaque(k, 0, under - LastH / 2, FrameW, LastH, Tycoon.Memories.LastCallText(last));
                 k.Pop();
+                under -= LastH + .025f;
             }
 
             // pirinç plaketler (2 sütun x 3 satır, en çok 6)
@@ -158,7 +160,7 @@ namespace Casino
             if (plaques != null && plaques.Count > 0)
             {
                 const float PW = .62f, PH = .13f, GX = .04f, GY = .025f;
-                float topY = FrameY - FrameH / 2 - .035f - PH / 2;
+                float topY = under - PH / 2;
                 int count = Min(plaques.Count, Tycoon.Memories.MaxPlaques);
                 k.Push(V(0, 0, -.045f)); // lambrinin çıtası önünde dursun
                 for (int i = 0; i < count; i++)

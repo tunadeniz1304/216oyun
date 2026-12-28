@@ -417,7 +417,7 @@ Seçimler öneridir.
 - O gece 2-3 eski tanıdık gelir: Hasan Amca (bizde çalışmıyorsa), işten son çıkarılan ve ilk gecenin ilk müşterisi. Eksik kalırsa ilk gecenin öbür müşterileri. Adları kartlarında yazar. Hepsi eldeki kayıttan bulunur; oyunda müdavim kaydı olmadığı için müdavim ilk gecenin müşterisidir.
 - Hasan Amca oyuna oturmaz, kahvehanesini masada kaybetti. 6.1 kartı o gece açılmaz.
 - Kapı açılınca Necmi defterinin son sayfasını okur: iki cümle, 9 saniye, geçilebilir.
-- Gece bitince hatıra çerçevesinin üstüne geniş pirinç plaka asılır: "Last call, tabela adı, night 61". Altı plaketten sayılmaz, düşmez. Oyuncunun adı sorulmaz.
+- Gece bitince hatıra duvarında fotoğrafın altına geniş pirinç plaka asılır: "Last call, tabela adı, night 61". Altı plaketten sayılmaz, düşmez. Oyuncunun adı sorulmaz.
 - Baskın ya da haciz o gece de oyunu bitirebilir, o zaman plaka asılmaz.
 
 ## Gemi günü (#940)

@@ -30,7 +30,7 @@ namespace Casino.EditorTools
             }
         }
 
-        static IEnumerator Night()
+        static IEnumerable Night()
         {
             for (int i = 0; i < 50 && !G.SkipNight(); i++) { Clear(); yield return 1; }
             yield return 40; Clear();
@@ -48,24 +48,32 @@ namespace Casino.EditorTools
                 if (tier == 1) { var d = Catalog.Get("hilo").NewData(); (d.x, d.z) = (-1, .5f); World.I.Add(d); G.Find<Staff>().Assign(G.Find<Staff>().All[0], World.I.data.items[^1].id); }
                 else CasinoVenue.Furnish(G);
                 yield return 20;
-                yield return Night(); Clear();
-                if (tier == 3) RememberedName.Add(G.Find<Staff>().Data.fired, "Toprak", 40);
+                foreach (var e in Night()) yield return e; Clear();
+                if (tier == 3) { var staff = G.Find<Staff>(); staff.Fire(staff.All.Last(w => w.Role == Role.Waiter || w.Role == Role.Guard || w.Role == Role.Dealer)); }
                 G.Find<CareerBook>().JumpTo(Tuning.Nights); yield return 5;
-                yield return Night();
+                foreach (var e in Night()) yield return e;
                 Check(Button("Last call") != null && Button("Keep playing") != null && Button("Main menu") != null, $"{tier}: kariyer sayfasında üç düğme yok");
                 Shot($"last_{tier}_page"); yield return 2;
                 Click(Button("Last call")); yield return 30; Clear();
                 Check(G.Phase == Phase.Day && G.Night == 61, $"{tier}: veda günü açılmadı: {G.Phase} {G.Night}");
                 Shot($"last_{tier}_day"); yield return 2; Clear();
                 if (tier == 1) foreach (var w in G.Find<Staff>().All.ToList()) if (w.table == 0) G.Find<Staff>().Assign(w, World.I.data.items.First(i => i.type == "hilo").id);
-                Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed()); yield return 20;
+                KeepStory = true;
+                Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed());
                 Check(SceneStage.I.Playing && SceneStage.I.Key == Moments.LastScene, $"{tier}: Necmi'nin sahnesi oynamıyor");
-                for (int i = 0; i < 1500 && SceneStage.I.Playing; i++)
+                int seen = -1;
+                while (SceneStage.I.Playing)
                 {
-                    if (i % 60 == 0 && i < 600) Shot($"last_{tier}_scene{i / 60}");
+                    if (SceneStage.I.BeatNow != seen)
+                    {
+                        seen = SceneStage.I.BeatNow;
+                        for (float t = Time.unscaledTime + 1.5f; Time.unscaledTime < t;) yield return 1;
+                        Shot($"last_{tier}_scene{seen}");
+                    }
                     yield return 1;
                 }
-                Check(!SceneStage.I.Playing, $"{tier}: sahne bitmedi");
+                KeepStory = false;
+                Check(seen == 2, $"{tier}: sahnenin {seen + 1} parçası oynadı");
                 var sim = G.Find<NightShift>().Sim; var floor = G.Find<NightFloor>();
                 for (int i = 0; i < 900 && G.Phase == Phase.Night; i++) { Clear(); if (sim.Time > 12) break; yield return 1; }
                 var friends = sim.Guests.Where(g => g.old != null).ToList();
