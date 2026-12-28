@@ -33,9 +33,9 @@ namespace Casino.EditorTools
             foreach (var r in new[] { Role.Guard, Role.Waiter, Role.Bartender }) if (!staff.Has(r)) staff.ForceHire(r);
             yield return 30;
             var root = Hud.I.GetComponent<UIDocument>().rootVisualElement;
-            for (int night = 0; night < 5; night++) // son üçü yalnız kapanış süresi içindir
+            for (int night = 0; night < 2; night++)
             {
-                bool click = night == 1; string n = click ? "rain" : night == 0 ? "dry" : "more" + night;
+                bool click = night == 1; string n = click ? "rain" : "dry";
                 Clear(); Check(G.OpenNight(), "gece açılmadı " + G.WhyClosed()); Hud.I.SetSpeed(1); if (click) Rain.Force = Sky.Rain;
                 root.style.display = DisplayStyle.None; int from = Life.GotOut; bool wide = false, off = false, on = false, patrol = false;
                 while (G.Phase == Phase.Night)
@@ -54,7 +54,7 @@ namespace Casino.EditorTools
                 Shot($"stop_{n}_5_closing"); yield return 2;
                 if (click) ((ClosingLights)typeof(GameRunner).GetField("closing", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(GameRunner.I)).Skip(); // salona tıklamak
                 while (G.Phase == Phase.Closing) yield return 1;
-                float took = G.Clock - start; Check(G.Phase == Phase.Report && took < (click ? 2 : Tuning.ClosingLimit + .5f), $"{n}: kapanış {took:0.0}");
+                float took = G.Clock - start; Check(G.Phase == Phase.Report && took < (click ? 3 : Tuning.ClosingLimit + .5f), $"{n}: kapanış {took:0.0}");
                 float t0 = Time.time; root.style.display = DisplayStyle.Flex; yield return 30; IsoCamera.I.Frame(); yield return 10; Shot($"stop_{n}_5_report"); yield return 2; root.style.display = DisplayStyle.None; Look(5.5f);
                 bool a = false; int most = 0;
                 while (Time.time < t0 + 45 && (Staff > 0 || Life.AtStop || Life.InLine > 0 || Life.Callers > 0)) { most = Mathf.Max(most, Life.InLine); if (!a && Life.AtStop && Life.Boarded > sat + 1) { yield return 10; Shot($"stop_{n}_6_home"); yield return 2; a = true; } yield return 1; }

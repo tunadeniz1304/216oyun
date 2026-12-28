@@ -104,14 +104,14 @@ namespace Casino.Tycoon
 
         // ---------- bedenler ----------
         /// 1. mekânda gece bitince personel de duraktan evine gider (#925). Yalnız bedenleri: kadro, moral ve maaş bunu bilmez. Sabah hepsi yerindedir.
-        public static bool WentHome => homeNight >= 0 && Game.I is { Phase: Phase.Closing or Phase.Report } g && g.Night == homeNight;
+        public static bool WentHome => homeNight >= 0 && Game.I is { Phase: Phase.Report } g && g.Night == homeNight;
         static int homeNight = -1;
-        /// Kapanışta kasiyer ve barmen kalır (fişler bozulur, bar en son söner), raporda onlar da çıkar.
-        internal static void GoHome(bool all)
+        /// Rapor açılınca çıkarlar: kapanışta çıkınca kapıda müşteriye takılıyor, kapanış yarım saniye uzuyordu (ölçüldü).
+        internal static void GoHome()
         {
             if (Game.I is not { Venue: { tier: 1 }, OnBoat: false } g || !C || !Surroundings.I) return;
             homeNight = g.Night;
-            foreach (var a in C.all.ToArray()) if (a.worker != null && !a.wantsOut && (all || a.worker.Role is not (Role.Cashier or Role.Bartender))) { a.SendOut(); a.hurry = 1.3f; }
+            foreach (var a in C.all.ToArray()) if (a.worker != null && !a.wantsOut) { a.SendOut(); a.hurry = 1.3f; }
         }
         internal static void Morning()
         {
