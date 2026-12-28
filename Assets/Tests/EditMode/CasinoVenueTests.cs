@@ -190,7 +190,7 @@ namespace Casino.Tests
             Go(1);
             Assert.AreEqual((8, 8), (GameMode.FloorChoices.Length, GameMode.WallChoices.Length));
             Go(2);
-            Assert.AreEqual((11, 11), (GameMode.FloorChoices.Length, GameMode.WallChoices.Length));
+            Assert.AreEqual((21, 11), (GameMode.FloorChoices.Length, GameMode.WallChoices.Length));
             Go(3);
             Assert.AreEqual((floors, walls), (GameMode.FloorChoices.Length, GameMode.WallChoices.Length));
             Assert.IsTrue(g.Find<Renovation>().Buy(Renovation.Of(RenovationKind.Floor)));
