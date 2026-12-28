@@ -79,7 +79,7 @@ namespace Casino
             float h = y1 - y0, mid = (y0 + y1) / 2;
             k.Box(V(0, mid, zBack + .007f), V(w, h, .014f), Pal.Charcoal, .004f);
             float plateH = h * .38f, plateY = y0 + h * .62f;
-            k.Box(V(0, plateY, zBack + .011f), V(w - .12f, plateH, .006f), Pal.SteelDark, .002f);
+            k.Box(V(0, plateY, zBack + .013f), V(w - .12f, plateH, .006f), Pal.SteelDark, .002f);
             float top = plateY + plateH / 2f + .05f;
             for (int i = 0; i < 3; i++)
                 k.Box(V(0, top + i * .046f, zBack + .017f), V(w - .2f, .014f, .006f), Pal.Black, .002f);

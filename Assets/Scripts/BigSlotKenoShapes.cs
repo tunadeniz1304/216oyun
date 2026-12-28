@@ -106,8 +106,8 @@ namespace Casino
             for (int n = 1; n <= KenoPack.Numbers; n++)
             {
                 var p = back.On(Corner(n).x + Wide / 2f, Corner(n).y + High / 2f, 0);
-                k.Box(p + Vector3.forward * .011f, new Vector3(Wide * px, High * px, .02f), Pal.Blue, .004f);
-                Number(c, n, Pal.LightGray, 1);
+                k.Box(p + Vector3.forward * .011f, new Vector3(Wide * px, High * px, .02f), Pal.FeltBlue, .004f);
+                Number(c, n, Pal.Gray, 1);
             }
             c.Into(k);
         }
@@ -162,7 +162,7 @@ namespace Casino
             k.Box(V(0, top + .22f, .01f), V(1.66f, .44f, .8f), paint, .04f);
             k.Box(V(0, top + .22f, -.395f), V(1.5f, .34f, .02f), Pal.Gold, .012f);
             k.Box(V(0, top + .22f, -.403f), V(1.46f, .3f, .02f), Pal.RedDark, .01f);
-            NeonText(k, "GIANT 7", V(0, top + .225f, -.425f), 1.12f, .17f, Pal.GlowWarm, .014f);
+            NeonText(k, "GIANT 7", V(0, top + .225f, -.425f), 1.12f, .18f, Pal.GlowWarm, .021f);
             var bulbs = s.Part(GiantReels.Bulbs, Vector3.zero);
             for (int i = 0; i < 13; i++)
                 foreach (int e in new[] { -1, 1 })
@@ -203,7 +203,7 @@ namespace Casino
             k.Push(V(0, mid, .19f));
             Frame(k, 1.76f, high - low + .06f, .05f, .05f, frame);
             k.Pop();
-            NeonText(k, "KENO", V(0, 2.235f, .165f), .5f, .13f, Pal.GlowWarm, .012f);
+            NeonText(k, "KENO", V(0, 2.235f, .165f), .5f, .13f, Pal.GlowWarm, .016f);
             KenoLights.Still(k);
             var lit = new ScreenCanvas(KenoLights.Glass);
             ScreenArt.Draw(lit, KenoPack.Id, null, 0);
@@ -232,8 +232,8 @@ namespace Casino
             }
             foreach (int e in new[] { -1, 1 })
             {
-                k.Cylinder(V(e * .28f, .945f, .2f), .035f, .08f, frame, 12, .006f);
-                for (int i = 0; i < 3; i++) k.Rod(V(e * .28f, .96f, .2f), V(e * .28f + (i - 1) * .025f, 1.09f, .2f + (i % 2) * .02f), .006f, i == 1 ? Pal.Red : Pal.Yellow, 6);
+                k.Cylinder(V(e * .28f, .945f, .1f), .032f, .06f, frame, 12, .006f); // kalemlik
+                for (int i = 0; i < 3; i++) k.Rod(V(e * .28f, .96f, .1f), V(e * .28f + (i - 1) * .022f, 1.06f, .1f - i % 2 * .02f), .006f, i == 1 ? Pal.Red : Pal.Yellow, 6);
             }
 
             s.Light(V(0, 1.8f, -.45f), Pal.GlowWarm, 2.2f, .8f);

@@ -31,6 +31,7 @@ namespace Casino.EditorTools
             cam.orthographicSize = size;
             cam.transform.rotation = Quaternion.Euler(pitch, p.transform.eulerAngles.y + yaw, 0);
             cam.transform.position = p.transform.position + Vector3.up * high - cam.transform.forward * IsoCamera.Dist;
+            cam.nearClipPlane = IsoCamera.Dist - 2.4f; // sokaktaki palmiyeler önünü kapatmasın
             var rt = new RenderTexture(w, h, 24) { antiAliasing = 4 };
             cam.targetTexture = rt;
             cam.Render();
@@ -81,7 +82,10 @@ namespace Casino.EditorTools
             BuildController.I.Select(null);
             Close("bigslot_front", slot, 1.45f, 8, 0);
             Close("bigslot_side", slot, 1.5f, 16, 32);
-            Close("bigslot_back", slot, 1.6f, 20, 155);
+            slot.transform.rotation = Quaternion.Euler(0, 155, 0);
+            yield return 2;
+            Close("bigslot_back", slot, 1.6f, 20, -155);
+            slot.transform.rotation = Quaternion.identity;
             Close("keno_front", keno, 1.4f, 6, 0);
             Close("keno_side", keno, 1.5f, 16, 32);
             Close("keno_near", keno, .62f, 10, 0, 1.6f);
@@ -89,7 +93,8 @@ namespace Casino.EditorTools
             keno.Screen.Play(Machines.Sample(keno.data, true, new System.Random(7)));
             yield return 22;
             Close("bigslot_spin", slot, 1.45f, 8, 0);
-            yield return 110;
+            while (slot.Screen.Round != null && !slot.Screen.Told) yield return 1;
+            yield return 12;
             Close("bigslot_win", slot, 1.45f, 8, 0);
             IsoCamera.I.target = new Vector3(-1, 0, 3);
             IsoCamera.I.size = 4;
@@ -104,11 +109,18 @@ namespace Casino.EditorTools
             BuildController.I.Select(null);
 
             // ---------- gece ----------
-            var bar = Put("bar", -7, 0, rot: 0);
-            Put("roulette", 5, 0);
-            yield return 10;
-            if (!bar) yield break;
-            G.Find<Staff>()?.ForceHire(Role.Bartender);
+            for (var e = Casino(); e.MoveNext();) yield return e.Current;
+            Check(CasinoVenue.Furnish(G) == 0, "eşyaların hepsi sığmadı");
+            yield return 20;
+            var hall = W.data.room;
+            // arka duvarın ortasında yer açılır
+            var room = new[] { new Vector2(0, hall.d / 2 - 4.4f), new Vector2(0, hall.d / 2) };
+            foreach (var i in W.items.Values.Where(i => i.def.wall ? i.data.host == -1 && Mathf.Abs(i.transform.position.x) < 2.2f : room.Any(at => (at - i.Footprint.c).magnitude < 2.8f)).ToList()) W.Remove(i.data.id);
+            yield return 5;
+            slot = Put(GiantSlotPack.Id, room[0].x, room[0].y);
+            keno = Put(KenoPack.Id, room[1].x, room[1].y);
+            yield return 20;
+            if (!slot || !keno || All("bar").FirstOrDefault() is not { } bar) { Problems.Add("dolu kumarhanede yer yok"); yield break; }
             G.Set(Stat.Reputation, 90, "Test");
             G.Find<Events>().Data.waiting.Clear();
             G.Set(Stat.Heat, 0, "Test");
