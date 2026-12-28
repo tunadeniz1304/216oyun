@@ -79,7 +79,7 @@ namespace Casino.Tycoon
             new()
             {
                 kind = RoomKind.SecretEntrance, name = "Secret entrance", venue = 2, price = 1800, rent = 20, games = RoomGames.None, shut = true, floor = 7, paint = Pal.WoodMid, wood = Pal.WoodDark,
-                about = "An old smugglers' tunnel behind a bookcase. In a raid your guests can run out through it.", next = "It opens when the police come.",
+                about = "An old smugglers' tunnel behind a bookcase. In a raid your guests can run out through it. With a boss's office and a manager, whales arrive by it.", next = "It opens when the police come.",
             },
             new()
             {

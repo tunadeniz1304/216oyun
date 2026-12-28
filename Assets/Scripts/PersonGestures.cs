@@ -3,8 +3,8 @@ using static UnityEngine.Mathf;
 
 namespace Casino
 {
-    /// Kısa hareketler: küçük kazanç, küçük kayıp, bardağı uzatma ve alma, kapıda durdurma, kavgayı ayırma, içki hazırlama, kasada para verme ve alma, kadeh kaldırma.
-    public enum Gesture { None, Win, Lose, Give, Stop, Take, Part, Mix, Pay, Collect, Toast }
+    /// Kısa hareketler: küçük kazanç, küçük kayıp, bardağı uzatma ve alma, kapıda durdurma, kavgayı ayırma, içki hazırlama, kasada para verme ve alma, kadeh kaldırma, selam, sandalye tutma.
+    public enum Gesture { None, Win, Lose, Give, Stop, Take, Part, Mix, Pay, Collect, Toast, Bow, Chair }
 
     /// Yapılan işin (Act) üstüne binen kısa hareketler ve elden ele geçen bardak (#558, yalnız House Edge). Yalnız görüntüdür.
     public partial class PersonBody
@@ -344,6 +344,21 @@ namespace Casino
                         sip *= 1 - up; o.torso.x -= 4 * up; o.head.x -= 9 * up; break;
                     }
                 case Gesture.Collect: Collect(ref o); break;
+                // sağ eli göğsünde, hafifçe eğilir
+                case Gesture.Bow:
+                    {
+                        float down = SmoothStep(0, 1, k);
+                        o.torso.x += 20 * down; o.head.x += 10 * down;
+                        Reach(ref o, true, StaffTorsoPoint(o, new Vector3(-.02f, shR.localPosition.y - .12f, .15f)), down); break;
+                    }
+                // iki eli sırtlıkta, önce geri çeker, sonra bırakır
+                case Gesture.Chair:
+                    {
+                        float hold = SmoothStep(0, 1, k); var back = transform.InverseTransformPoint(chairAt); back.z = Min(back.z, .4f);
+                        back.z -= .06f * SmoothStep(0, 1, p / .4f);
+                        o.torso.x += 14 * hold; o.head.x += 12 * hold;
+                        Reach(ref o, false, back + new Vector3(-.09f, 0, 0), hold); Reach(ref o, true, back + new Vector3(.09f, 0, 0), hold); break;
+                    }
                 // eliyle durdurur, sonra dışarıyı gösterir
                 case Gesture.Stop:
                     {
@@ -354,6 +369,10 @@ namespace Casino
                     }
             }
         }
+
+        Vector3 chairAt;
+        /// Sandalyenin arkasını iki eliyle tutar (#933). at: sırtlığın üstü, dünyada.
+        internal void HoldChair(Vector3 at, float seconds) { chairAt = at; Play(Gesture.Chair, seconds); }
 
         /// Garson tepsiyi önüne getirir, sağ eliyle bardağı tutar, sonra müşteriye uzatır.
         void GiveFromTray(ref Pose o, float p, float k)

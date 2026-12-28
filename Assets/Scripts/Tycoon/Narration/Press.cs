@@ -74,7 +74,7 @@ namespace Casino.Tycoon
         /// İlk balinayı Whales çeker. O küsüp gittiyse haber sonraki balinanındır, kare de onun olsun (#644).
         void Photograph(Guest g)
         {
-            if (g.kind != GuestType.Whale || G.Skipping || PressPhoto.Has(NewsTexts.Whale) || Data.told.Exists(t => t.key == NewsTexts.Whale)) return;
+            if (g.kind != GuestType.Whale || G.Skipping || Unseen(g) || PressPhoto.Has(NewsTexts.Whale) || Data.told.Exists(t => t.key == NewsTexts.Whale)) return;
             if (G.Find<NightFloor>()?.BodyOf(g) is { } body) PressPhoto.Take(NewsTexts.Whale, body.transform.position, 2.4f);
         }
 
@@ -91,8 +91,11 @@ namespace Casino.Tycoon
             if (report.lines.Exists(l => l.why == "Robbery")) Tell(NewsTexts.Robbery);
             if (G.Find<Events>()?.Data.seen.Exists(s => s.id == "1.3" && s.night == G.Night) == true) Tell(NewsTexts.Brawl);
             if (G.Find<Rivals>() is { } rivals && rivals.Data.raidNight == G.Night) Tell(NewsTexts.RivalRaid, rivals.NameOf(rivals.Data.raided));
-            if (G.Find<NightShift>()?.Sim?.Guests.Exists(HappyWhale) == true) Tell(NewsTexts.Whale);
+            if (G.Find<NightShift>()?.Sim?.Guests.Exists(x => HappyWhale(x) && !Unseen(x)) == true) Tell(NewsTexts.Whale);
         }
+
+        /// Tünelden gelen balinayı gazete görmez (#933).
+        bool Unseen(Guest g) => G.Find<Whales>()?.Discreet(g) == true;
 
         /// Haber balinanın oynayıp memnun gittiğini söyler, bu yüzden ilk elde değil gece bitince bakılır (#644). Ölçü Whales.Left'teki.
         static bool HappyWhale(Guest g) => g.kind == GuestType.Whale && g.hands > 0 && g.mood >= WhaleNumbers.PleasedMood && g.why is Leave.Done or Leave.Closing;

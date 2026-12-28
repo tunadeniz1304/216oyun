@@ -73,6 +73,18 @@ namespace Casino.Tycoon
         public float Chance => G.Venue?.tier != WhaleNumbers.Tier || G.Trust == TrustLevel.Low ? 0
             : Mathf.Min(.9f, Mathf.Lerp(WhaleNumbers.ChanceLeast, WhaleNumbers.ChanceMost, Mathf.InverseLerp(Tuning.TrustLow, 100, G.Get(Stat.Trust))) * VenueStats.StyleFactor(G));
 
+        // ---------- arka kapı (#933) ----------
+        /// Balina tünelden mi gelir? Gizli giriş, müdür odası ve tutulmuş müdür ister; biri yoksa ön kapı ve gazete kuralı işler.
+        public bool BackDoor => G.Venue?.tier == WhaleNumbers.Tier && !G.OnBoat && Works(RoomKind.SecretEntrance) && Works(RoomKind.Office) && G.Find<Staff>()?.Has(Role.Manager) == true;
+        static bool Works(RoomKind room) => Rooms.Ready(room) && !Building.IsFlooded(room);
+        readonly HashSet<Guest> unseen = new(); // bu gece tünelden gelenler
+        bool byTunnel; // şu an giren tünelden geliyor
+        /// Bu balina tünelden mi geldi? Gazete onu görmez.
+        public bool Discreet(Guest g) => g.kind == GuestType.Whale && (unseen.Contains(g) || byTunnel);
+        public bool CameUnseen => unseen.Count > 0;
+        internal readonly WhaleWelcome Welcome = new();
+        bool called; // müdür bu balina için kalktı
+
         // ---------- gece ----------
         Guest hosted; // hedefe sayılmış balina
         Agent winner; // büyük kazancı masada yeni göründü: kamera inecek
@@ -82,6 +94,9 @@ namespace Casino.Tycoon
         public override void NightStart()
         {
             Here = hosted = null;
+            unseen.Clear();
+            Welcome.End();
+            called = false;
             (winner, Looked) = (null, false);
             var dice = G.Dice("whale");
             due = dice.NextDouble() < Chance ? Mathf.Lerp(WhaleNumbers.From, WhaleNumbers.Until, (float)dice.NextDouble()) : -1;
@@ -92,7 +107,7 @@ namespace Casino.Tycoon
             {
                 if (g != Here || g == hosted) return;
                 hosted = g;
-                if (G.Find<Goals>()?.HostWhale() != true || G.Skipping) return;
+                if (G.Find<Goals>()?.HostWhale() != true || G.Skipping || Discreet(g)) return;
                 if (G.Find<NightFloor>()?.BodyOf(g) is { } body) PressPhoto.Take(NewsTexts.Whale, body.transform.position, 2.4f); // yarının gazetesine
             };
             if (G.Find<NightFloor>() is { } floor) floor.Cheer.Started += a => { if (Here != null && floor.BodyOf(Here) == a) winner = a; }; // top düştü, kart açıldı
@@ -106,6 +121,8 @@ namespace Casino.Tycoon
         {
             if (winner) { if (!Looked && Settings.CloseUps) Looked = TableLook.Go(winner); winner = null; }
             if (Here is { nature: { quirk: Quirk.Early } } early && G.Minutes >= WhaleNumbers.LeavesAt && !Sim.Kept(early)) Sim.SendAway(early, Leave.Done);
+            Welcome.Tick(dt);
+            if (!called && ComingIn < WhaleWelcome.Lead && !G.Skipping && BackDoor && Sim.Plan.tables.Any(t => Likes(t) && t.HasSeat)) { called = true; Welcome.Call(); }
             if (due < 0 || Sim is not { } sim || sim.Time < due) return;
             if (sim.Time > WhaleNumbers.Latest) due = -1;
             else if (sim.Plan.tables.Any(t => Likes(t) && t.HasSeat)) Enter();
@@ -116,15 +133,24 @@ namespace Casino.Tycoon
         {
             if (Sim is not { } sim || Here != null) return null;
             due = -1;
+            byTunnel = BackDoor;
             Here = sim.Bring(GuestType.Whale, 1, true).FirstOrDefault();
+            if (byTunnel && Here != null) unseen.Add(Here);
+            byTunnel = called = false;
             if (Here != null)
             {
                 var quirks = Possible(sim).ToList();
                 Here.nature.quirk = quirks.Contains(planned) ? planned : quirks[G.Night % quirks.Count];
             }
-            if (Here != null) Tell("A whale walks in.", true, Ico.Coin);
+            if (Here == null) return null;
+            bool unseenOne = Discreet(Here);
+            Tell(unseenOne ? "A whale comes up the tunnel. The press missed it." : "A whale walks in.", true, Ico.Coin);
+            if (unseenOne && !G.Skipping) { Welcome.Call(); Welcome.Meet(Here, G.Find<NightFloor>()?.BodyOf(Here)); }
             return Here;
         }
+
+        public override void NightEnd(NightReport report) => Welcome.End();
+        public override void MovedIn() => Welcome.End();
 
         /// Kasa kazancına yetmedi: oyuncuya sorulur, cevaba kadar masada bekler.
         bool Owe(Guest g, int amount)
@@ -175,6 +201,13 @@ namespace Casino.Tycoon
                 : G.Phase == Phase.Night && due >= 0 ? $"Comes in {Mathf.Max(0, due - Sim.Time):0} s"
                 : G.Trust == TrustLevel.Low ? "Guests do not trust you"
                 : G.Phase == Phase.Day ? $"{Chance * 100:0}% tonight" : "Not tonight");
+            m.Row("Whale's way in", () => BackDoor ? "Tunnel" : "Front door", ("Open the back way", () =>
+            {
+                if (G.Phase != Phase.Day) { Hud.I.Toast("Only by day"); return; }
+                G.Find<Rooms>().OpenFree(RoomKind.SecretEntrance);
+                G.Find<Rooms>().OpenOffice();
+                if (!G.Find<Staff>().Has(Role.Manager)) G.Find<Staff>().ForceHire(Role.Manager);
+            }));
             m.Button("A whale walks in", () =>
             {
                 if (Sim is { } sim && !sim.Plan.tables.Any(t => Likes(t) && t.HasSeat) && Hud.I) Hud.I.Toast("No VIP table with a low house edge");

@@ -47,7 +47,7 @@ namespace Casino.Tycoon
         WinTier nextWin;
 
         bool Hidden => !Stage || G.Skipping;
-        void Arrived(Guest g) { if (Hidden) return; var a = C.Send(Role.Guest); a.floorMind = a.brain = x => Think(x, g); a.hurry = 1.35f; bodies[g] = a; }
+        void Arrived(Guest g) { if (Hidden) return; bool tunnel = HatchView.I && G.Find<Whales>()?.Discreet(g) == true; var a = tunnel ? C.SendInside(HatchView.I.At) : C.Send(Role.Guest); if (tunnel) HatchView.I.Raise(a); a.floorMind = a.brain = x => Think(x, g); a.hurry = 1.35f; bodies[g] = a; }
 
         /// Boşta kalan insan ne yapacağını buradan öğrenir.
         void Think(Agent a, Guest g)
