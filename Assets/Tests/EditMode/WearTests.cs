@@ -121,6 +121,17 @@ namespace Casino.Tests
             CollectionAssert.AreEquivalent(new[] { "Maintenance fund", "Technician", "Spare parts" }, g.Explain(Mod.Breakdown).Select(l => l.why));
         }
 
+        [Test] public void The_fund_row_is_one_short_line_and_the_numbers_are_on_hover()
+        {
+            Open(); Put("aircon");
+            var row = new VisualElement();
+            wear.SetFund(2); wear.FundRow(row);
+            Assert.AreEqual("Items wear out every night", row.Q<Label>(className: "wear-fund-total").text);
+            Assert.AreEqual(PickingMode.Position, row.pickingMode);
+            StringAssert.Contains("% a night, breakdowns x", row.tooltip);
+            StringAssert.Contains($"Maintenance fund x{VenueStats.Number(WearNumbers.Fund[2].times)}", row.tooltip);
+        }
+
         [Test] public void The_fund_is_paid_every_night_and_is_free_when_off()
         {
             Open();

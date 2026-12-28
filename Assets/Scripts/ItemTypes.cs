@@ -59,6 +59,8 @@ namespace Casino
         public List<WallPaint> paints = new();
         /// Zemine ve duvara bugüne kadar verilen para. Geri alınca eski hâline döner, fark kasaya gelir (Shop).
         public int decor;
+        /// Karton kutudaki eşyalar (yalnız House Edge, Tycoon/Venue/Storage.cs). Salonda sayılmazlar; numaraları, ayarları ve yıpranmaları olduğu gibi durur.
+        public List<ItemData> box = new();
     }
 
     public struct SeatSpec { public Vector3 pos; public float yaw, height; public SeatKind kind; }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -158,7 +159,8 @@ namespace Casino.Tycoon
                 var row = TycoonHud.Box("staff-train-row", bar);
                 var text = TycoonHud.Box("staff-train-text", row);
                 text.Add(Hud.Text($"Train {count} {whoText} (+1 skill) · Total {Lang.Money(totalCost)} · Wages +{Lang.Money(wageDelta)} a night", "staff-train-info"));
-                text.Add(Hud.Text(BulkTrainGain(targets), "staff-train-gain"));
+                text.Add(Hud.Text(BulkTrainShort(targets), "staff-train-gain"));
+                Hint(row, BulkTrainGain(targets));
                 var actions = TycoonHud.Box("staff-train-actions", row);
                 var selectedFilter = trainRole;
                 var go = Button($"Sure? Train {confirmTarget} {Lang.Money(totalCost)}", () =>
@@ -232,6 +234,13 @@ namespace Casino.Tycoon
 
         /// Sayıya göre küçük harfli rol adı ("dealer" / "dealers", "doorman" / "doormen").
         static string RoleWord(Role r, int count) => (count == 1 ? StaffTuning.Title(r) : RolePlural(r)).ToLowerInvariant();
+
+        /// Satırın her yeri ipucunu açar.
+        static void Hint(VisualElement e, string text) { e.pickingMode = PickingMode.Position; e.tooltip = text; }
+
+        /// Toplu eğitimin kısa cümlesi. Sayıları BulkTrainGain yazar, üzerine gelince görünür.
+        public static string BulkTrainShort(IReadOnlyList<Worker> targets) =>
+            targets == null || targets.Count == 0 ? "" : targets.All(w => w.Role == targets[0].Role) ? StaffTuning.GainShort(targets[0].Role) : "Everyone gets better at their job";
 
         /// Toplu eğitimde gösterilecek kazanç ve gerçek sadakat artışı satırı.
         public static string BulkTrainGain(IReadOnlyList<Worker> targets)
@@ -380,7 +389,8 @@ namespace Casino.Tycoon
                 var text = TycoonHud.Box("staff-train-text", bar);
                 string loyaltyNote = StaffTuning.TrainLoyalty > 0 && w.loyalty < StaffTuning.MaxLevel ? $" · Loyalty +{StaffTuning.TrainLoyalty}" : "";
                 text.Add(Hud.Text($"Skill {w.skill} to {w.skill + 1} · Wage {Lang.Money(w.wage)} to {Lang.Money(next)} a night{loyaltyNote}", "staff-train-info"));
-                text.Add(Hud.Text(StaffTuning.Gain(w.Role), "staff-train-gain"));
+                text.Add(Hud.Text(StaffTuning.GainShort(w.Role), "staff-train-gain"));
+                Hint(bar, StaffTuning.Gain(w.Role));
                 var actions = TycoonHud.Box("staff-train-actions", bar);
                 var go = Button($"Train {Lang.Money(price)}", () =>
                 {
@@ -428,7 +438,8 @@ namespace Casino.Tycoon
 
             var job = TycoonHud.Box("staff-job", window);
             job.Add(Hud.Text(StaffTuning.About(role), "staff-about"));
-            job.Add(Hud.Text(StaffTuning.Gain(role), "staff-gain"));
+            job.Add(Hud.Text(StaffTuning.GainShort(role), "staff-gain"));
+            Hint(job, StaffTuning.Gain(role));
             if (role is Role.Waiter or Role.Bartender) job.Add(Hud.Text(S.BarNote, "staff-gain"));
 
             var cards = TycoonHud.Box("staff-cards", window);

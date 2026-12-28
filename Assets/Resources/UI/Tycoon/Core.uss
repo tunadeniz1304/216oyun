@@ -19,6 +19,11 @@
 .he-heat-fill.hp3 { background-color: #F08A45; }
 .he-heat-fill.hp4 { background-color: #F0606A; }
 
+/* göstergelerin yanındaki simge düğmesi: karton kutu (#974) */
+.he-top-btn { flex-shrink: 0; margin: -4px 0 -4px 12px; padding: 2px; border-radius: 12px; }
+.he-top-btn:hover { background-color: var(--baize-light); }
+.he-top-btn.off { opacity: 0.45; }
+
 .he-tip { position: absolute; background-color: rgba(20, 30, 43, 0.94); border-radius: 10px; padding: 9px 14px; }
 .he-tip-text { font-size: 18px; color: #EAF0F5; margin: 0; padding: 0; white-space: normal; }
 
