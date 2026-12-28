@@ -62,6 +62,9 @@ CHOSEN = {
     "carstand": {}, "carcity": {}, "carclassic": {}, "carsport": {},
     # m3.py: kulübün küçük gelir makineleri (#981)
     "atm": {}, "photobooth": {}, "cigmachine": {}, "karaoke": {}, "popcorn": {},
+    # liman ve duvar süsleri (#975)
+    "umbrella": {}, "dartboard": {"size": .85}, "birdcage": {}, "shipwheel": {"size": .72},
+    "fishnet": {"size": .85}, "modelship": {"size": .9}, "boombox": {"A": ("plastic:#b9bcc0",), "size": .75}, "wallcal": {"size": .9},
     # masa bekleyeni oyalayanlar (#995); bilardo masası yukarıda
     "foosball": {}, "airhockey": {}, "arcade": {}, "pinball": {}, "cocktailarcade": {}, "queuebench": {"A": ("velvet:#643e9c",)}, "borne": {"A": ("velvet:#8c1420",)},
 }
