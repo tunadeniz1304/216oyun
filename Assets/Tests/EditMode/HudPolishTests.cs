@@ -93,6 +93,108 @@ namespace Casino.Tests
             Assert.AreEqual("Active", EventStrip.TimeText(new Live { what = new StubEvent("5.2", Ico.Badge, 1e9f), left = 1e9f }));
         }
 
+        // ---------- sol ray rozetleri (#905) ----------
+        static void HiddenBadge((string text, string kind) badge)
+        {
+            Assert.IsNull(badge.text);
+            Assert.IsNull(badge.kind);
+        }
+
+        static ItemData Put(Game g, string type)
+        {
+            var d = Catalog.Get(type).NewData();
+            d.id = g.Venue.hall.nextId++;
+            g.Venue.hall.items.Add(d);
+            return d;
+        }
+
+        [Test] public void Staff_badge_only_counts_tables_without_a_dealer()
+        {
+            var staff = new Staff();
+            var g = Make.Day(staff);
+            HiddenBadge(TycoonHud.StaffBadge(staff));
+
+            Put(g, "hilo");
+            var badge = TycoonHud.StaffBadge(staff);
+            Assert.AreEqual("1", badge.text);
+            Assert.AreEqual("warn", badge.kind);
+
+            staff.FillTables();
+            HiddenBadge(TycoonHud.StaffBadge(staff)); // toplam çalışan sayısı rozet olmaz
+            staff.ForceHire(Role.Guard);
+            HiddenBadge(TycoonHud.StaffBadge(staff));
+
+            Put(g, "barbut");
+            badge = TycoonHud.StaffBadge(staff);
+            Assert.AreEqual("1", badge.text);
+            Assert.AreEqual("warn", badge.kind);
+        }
+
+        [Test] public void Rooms_badge_shows_only_when_a_room_can_be_bought()
+        {
+            var rooms = new Rooms();
+            var g = Make.Day(rooms);
+            g.Set(Stat.Cash, 0, "test");
+            HiddenBadge(TycoonHud.RoomsBadge(rooms));
+
+            g.Set(Stat.Cash, 500, "test");
+            var badge = TycoonHud.RoomsBadge(rooms);
+            Assert.AreEqual("0/3", badge.text);
+            Assert.AreEqual("good", badge.kind);
+
+            g.Set(Stat.Cash, 5000, "test");
+            foreach (var r in Rooms.OnSale.ToList()) if (!Rooms.Has(r.kind)) Assert.IsTrue(rooms.Buy(r), rooms.WhyNot(r));
+            HiddenBadge(TycoonHud.RoomsBadge(rooms));
+        }
+
+        [Test] public void Venue_badge_shows_only_broken_items_or_ready_renovations()
+        {
+            var reno = new Renovation();
+            var g = Make.Day(reno);
+            g.Set(Stat.Cash, 0, "test");
+            HiddenBadge(TycoonHud.VenueBadge(g));
+
+            g.Set(Stat.Cash, 5000, "test");
+            int ready = 0;
+            foreach (var r in VenueNumbers.Renovations) if (!Renovation.Has(r.kind) && reno.WhyNot(r) == null) ready++;
+            Assert.Greater(ready, 0);
+            var badge = TycoonHud.VenueBadge(g);
+            Assert.AreEqual(ready.ToString(), badge.text);
+            Assert.AreEqual("good", badge.kind);
+
+            reno.DoAll();
+            HiddenBadge(TycoonHud.VenueBadge(g));
+
+            Put(g, "aircon").broken = true;
+            badge = TycoonHud.VenueBadge(g);
+            Assert.AreEqual("1", badge.text);
+            Assert.AreEqual("warn", badge.kind);
+        }
+
+        [Test] public void Loans_badge_warns_only_for_missed_payments()
+        {
+            var debt = new Debt();
+            Make.Day(debt);
+            HiddenBadge(TycoonHud.LoansBadge(debt));
+
+            Assert.IsTrue(debt.Borrow(Lender.Bank, 400));
+            HiddenBadge(TycoonHud.LoansBadge(debt)); // düzenli borç rozet değil
+
+            debt.Of(Lender.Bank).misses = 1;
+            var badge = TycoonHud.LoansBadge(debt);
+            Assert.AreEqual("1", badge.text);
+            Assert.AreEqual("warn", badge.kind);
+
+            Assert.IsTrue(debt.Borrow(Lender.Shark, 500));
+            Assert.AreEqual("1", TycoonHud.LoansBadge(debt).text); // yalnız kaçmış taksitli borç sayılır
+            debt.Of(Lender.Shark).misses = 1;
+            Assert.AreEqual("2", TycoonHud.LoansBadge(debt).text);
+
+            debt.Of(Lender.Bank).misses = 0;
+            debt.Of(Lender.Shark).misses = 0;
+            HiddenBadge(TycoonHud.LoansBadge(debt));
+        }
+
         // ---------- mekân teması ve fotoğraf modu ----------
         [Test] public void Venue_theme_and_photo_mode_helpers()
         {
