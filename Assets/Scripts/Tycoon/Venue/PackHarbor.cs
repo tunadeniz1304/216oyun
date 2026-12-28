@@ -11,6 +11,7 @@ namespace Casino.Tycoon
         public override string Key => Id;
         public override string EnglishName => "Umbrella stand";
         public override int Venue => 1;
+        public override string Does => "In rain, the door stays cleaner.";
         public override ItemDef MakeCard() => new() { cat = PackWords.Decor, build = Shapes.UmbrellaStand };
         public override ItemStat MakeStats() => new() { price = 60, appeal = 1 };
     }
@@ -21,6 +22,7 @@ namespace Casino.Tycoon
         public override string Key => Id;
         public override string EnglishName => "Dartboard";
         public override int Venue => 1;
+        public override string Does => "An idle guest throws a dart now and then.";
         public override ItemDef MakeCard() => new() { cat = PackWords.WallDecor, wall = true, hDef = 1.65f, b = new Swatch(PackWords.Wood, Palette.Woods), build = Shapes.Dartboard };
         public override ItemStat MakeStats() => new() { price = 100, appeal = 1 };
     }
@@ -31,6 +33,7 @@ namespace Casino.Tycoon
         public override string Key => Id;
         public override string EnglishName => "Canary cage";
         public override int Venue => 1;
+        public override string Does => "Sings in calm, goes quiet at a siren.";
         public override ItemDef MakeCard() => new() { cat = PackWords.Decor, build = Shapes.CanaryCage };
         public override ItemStat MakeStats() => new() { price = 90, appeal = 1 };
     }
@@ -61,6 +64,7 @@ namespace Casino.Tycoon
         public override string Key => Id;
         public override string EnglishName => "Model ship";
         public override int Venue => 1;
+        public override string Does => "May arrive as a gift after a boat night.";
         public override ItemDef MakeCard() => new() { cat = PackWords.Decor, b = new Swatch(PackWords.Wood, Palette.Woods), build = Shapes.ModelShip };
         public override ItemStat MakeStats() => new() { price = 110, appeal = 1 };
     }
@@ -81,22 +85,9 @@ namespace Casino.Tycoon
         public override string Key => Id;
         public override string EnglishName => "Wall calendar";
         public override int Venue => 1;
+        public override string Does => "Its page shows the current night.";
         public override ItemDef MakeCard() => new() { cat = PackWords.WallDecor, wall = true, hDef = 1.72f, b = new Swatch(PackWords.Wood, Palette.Woods), build = Shapes.WallCalendar };
         public override ItemStat MakeStats() => new() { price = 20, appeal = 1 };
-    }
-
-    /// Bu süslerin eşya kartındaki tek cümlelik etkisi.
-    public static class HarborTexts
-    {
-        public static string Note(string type) => type switch
-        {
-            UmbrellaStandPack.Id => "In rain, the door stays cleaner.",
-            DartboardPack.Id => "An idle guest throws a dart now and then.",
-            CanaryCagePack.Id => "Sings in calm, goes quiet at a siren.",
-            WallCalendarPack.Id => "Its page shows the current night.",
-            ModelShipPack.Id => "May arrive as a gift after a boat night.",
-            _ => null
-        };
     }
 
     /// Liman süslerinin küçük etkileri: şemsiyelik yağmurda kirliliği azaltır, kanarya sakin gecede öter, dart tahtasına boşta gezen müşteri ok atar,
@@ -143,9 +134,11 @@ namespace Casino.Tycoon
 
         bool Raining => Rain.Force ?? (G != null && Rain.Falls(G.Night));
 
+        static bool HarborEffect(string type) => type is UmbrellaStandPack.Id or DartboardPack.Id or CanaryCagePack.Id or WallCalendarPack.Id or ModelShipPack.Id;
+
         public override void ItemPanel(ItemData d, VisualElement panel)
         {
-            if (HarborTexts.Note(d?.type) is not { } note) return;
+            if (d == null || !HarborEffect(d.type) || ItemPacks.Does(d.type) is not { } note) return;
             var line = Hud.Text(note, "vs-adds");
             line.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/VenueStats"));
             panel.Add(line);

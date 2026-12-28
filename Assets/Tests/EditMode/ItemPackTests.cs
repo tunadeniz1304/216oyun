@@ -261,13 +261,13 @@ namespace Casino.Tests
             foreach (var (key, _, _) in Harbor)
             {
                 var def = Catalog.Get(key); var d = def.NewData(); d.id = 7;
-                string note = HarborTexts.Note(key);
+                string note = ItemPacks.All.Single(p => p.Key == key).Does;
                 if (key is "shipwheel" or "fishnet" or "boombox") Assert.IsNull(note, key + " yalnız süs");
                 else
                 {
                     Assert.IsFalse(string.IsNullOrEmpty(note), key);
                     Assert.IsFalse(LangCheck.IsTurkish(note), note);
-                    Assert.AreEqual(note, ItemShop.Details(d).Last(), key + ": dükkân kartı etkisini yazmalı");
+                    CollectionAssert.Contains(ItemShop.Details(d), note, key + ": dükkân kartı etkisini yazmalı");
                     var panel = new VisualElement();
                     new HarborAtmosphere().ItemPanel(d, panel);
                     var labels = panel.Query<Label>().ToList();

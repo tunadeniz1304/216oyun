@@ -35,7 +35,7 @@ namespace Casino.Tycoon
         {
             (Stat.Reputation, "Reputation", "how well known you are. It brings guests and opens bigger venues."),
             (Stat.Heat, "Heat", "how much the police watch you. High heat brings raids."),
-            (Stat.Satisfaction, "Satisfaction", $"how happy guests are. Above 50 you gain reputation. Above {NightNumbers.JoyHigh} more come tomorrow, below {NightNumbers.JoyLow} fewer."),
+            (Stat.Satisfaction, "Mood", $"how happy guests are. Above 50 you gain reputation. Above {NightNumbers.JoyHigh} more come tomorrow, below {NightNumbers.JoyLow} fewer."),
             (Stat.Trust, "Customer trust", "how fair people think you are. High trust brings bigger bets, low trust cheats and fewer guests.")
         };
         /// Yardımın iki sütunu: oyun ve tuşlar.
@@ -376,7 +376,57 @@ namespace Casino.Tycoon
             guests.text = $"{cachedInside}/{cachedCapacity}";
         }
 
-        /// Alt çubuktaki yönetim düğmelerinin canlı rozetlerini günceller.
+        /// Sol raydaki rozetler (#905): sayı yalnız yapılacak iş varsa çıkar.
+        /// Staff: krupiyesiz masa sayısı; toplam çalışan sayısı rozet olmaz.
+        public static (string text, string kind) StaffBadge(Staff staff)
+        {
+            int empty = staff.EmptyTables().Count;
+            return empty > 0 ? (empty.ToString(), "warn") : (null, null);
+        }
+
+        /// Rooms: yalnız alınabilir oda varsa açık/limit sayısı; yoksa gizli.
+        /// WhyNot yalnız gündüz ve çağıranın seyrek güncellemesinde sorulur.
+        public static (string text, string kind) RoomsBadge(Rooms rooms)
+        {
+            int limit = Rooms.Limit;
+            if (limit <= 0 || G == null || G.Venue == null || G.Phase != Phase.Day) return (null, null);
+            var hall = G.Venue.hall;
+            bool canBuy = false;
+            foreach (var r in Rooms.OnSale)
+            {
+                if (Rooms.Has(r.kind)) continue;
+                var sizes = r.outside ? new float[] { 0 } : Rooms.Sizes(r.kind);
+                foreach (float w in sizes) if (rooms.WhyNot(r, w) == null) { canBuy = true; break; }
+                if (canBuy) break;
+            }
+            return canBuy ? ($"{hall.rooms.Count}/{limit}", "good") : (null, null);
+        }
+
+        /// Venue: yalnız bozuk eşya ya da yapılabilir tadilat varsa sayı; yoksa gizli.
+        public static (string text, string kind) VenueBadge(Game g)
+        {
+            int broken = 0;
+            foreach (var d in g.Venue.hall.items) if (Wear.IsBroken(d)) broken++;
+            if (broken > 0) return (broken.ToString(), "warn");
+            if (g.Find<Renovation>() is { } reno)
+            {
+                int ready = 0;
+                foreach (var r in VenueNumbers.Renovations) if (!Renovation.Has(r.kind) && reno.WhyNot(r) == null) ready++;
+                if (ready > 0) return (ready.ToString(), "good");
+            }
+            return (null, null);
+        }
+
+        /// Loans: yalnız kaçmış taksiti olan borç varsa uyarı; düzenli borçta rozet yok.
+        public static (string text, string kind) LoansBadge(Debt debt)
+        {
+            var bank = debt.Of(Lender.Bank);
+            var shark = debt.Of(Lender.Shark);
+            int missed = (bank.left > 0 && bank.misses > 0 ? 1 : 0) + (shark.left > 0 && shark.misses > 0 ? 1 : 0);
+            return missed > 0 ? (missed.ToString(), "warn") : (null, null);
+        }
+
+        /// Soldaki gündüz rayı düğmelerinin canlı rozetlerini günceller.
         void UpdateBadges()
         {
             if (G == null || G.Venue == null || badges.Count == 0) return;
@@ -392,47 +442,12 @@ namespace Casino.Tycoon
                 b.EnableInClassList("good", kind == "good");
             }
 
-            if (G.Find<Staff>() is { } staff)
-            {
-                int empty = staff.EmptyTables().Count;
-                if (empty > 0) SetBadge("Staff", empty.ToString(), "warn");
-                else if (staff.All.Count > 0) SetBadge("Staff", staff.All.Count.ToString());
-                else SetBadge("Staff", null);
-            }
+            void Apply(string key, (string text, string kind) badge) => SetBadge(key, badge.text, badge.kind);
 
-            if (G.Find<Rooms>() is { } rooms)
-            {
-                int owned = G.Venue.hall.rooms.Count, limit = Rooms.Limit;
-                bool canBuy = false;
-                foreach (var r in Rooms.OnSale)
-                {
-                    if (Rooms.Has(r.kind)) continue;
-                    var sizes = r.outside ? new float[] { 0 } : Rooms.Sizes(r.kind);
-                    foreach (float w in sizes) if (rooms.WhyNot(r, w) == null) { canBuy = true; break; }
-                    if (canBuy) break;
-                }
-                SetBadge("Rooms", limit > 0 ? $"{owned}/{limit}" : null, canBuy ? "good" : null);
-            }
-
-            int broken = 0;
-            foreach (var d in G.Venue.hall.items) if (Wear.IsBroken(d)) broken++;
-            if (broken > 0) SetBadge("Venue", broken.ToString(), "warn");
-            else if (G.Find<Renovation>() is { } reno)
-            {
-                int ready = 0;
-                foreach (var r in VenueNumbers.Renovations) if (!Renovation.Has(r.kind) && reno.WhyNot(r) == null) ready++;
-                SetBadge("Venue", ready > 0 ? ready.ToString() : null, ready > 0 ? "good" : null);
-            }
-            else SetBadge("Venue", null);
-
-            if (G.Find<Debt>() is { } debt)
-            {
-                var bank = debt.Of(Lender.Bank);
-                var shark = debt.Of(Lender.Shark);
-                int count = (bank.left > 0 ? 1 : 0) + (shark.left > 0 ? 1 : 0);
-                bool missed = bank.misses > 0 || shark.misses > 0;
-                SetBadge("Loans", count > 0 ? count.ToString() : null, missed ? "warn" : null);
-            }
+            if (G.Find<Staff>() is { } staff) Apply("Staff", StaffBadge(staff));
+            if (G.Find<Rooms>() is { } rooms) Apply("Rooms", RoomsBadge(rooms));
+            Apply("Venue", VenueBadge(G));
+            if (G.Find<Debt>() is { } debt) Apply("Loans", LoansBadge(debt));
         }
 
         internal void PhaseChanged()

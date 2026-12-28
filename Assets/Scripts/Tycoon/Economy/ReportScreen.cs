@@ -92,7 +92,7 @@ namespace Casino.Tycoon
 
         /// Olay adı → numarası.
         static readonly Dictionary<string, string> titles = new(EventTexts.All.ToDictionary(t => t.title, t => t.id)) { ["Hasan Amca"] = "6.1" }; // 6.1'in parası kart başlığıyla değil kişinin adıyla yazılır (#741)
-        static bool IsIncome(string why) => why is "Drinks" or StarNight.Tickets || HouseEdge.Games.Any(g => g.name == why);
+        static bool IsIncome(string why) => why is "Drinks" or Vending.Income or StarNight.Tickets || HouseEdge.Games.Any(g => g.name == why);
 
         /// Gündüz satırlarından hangisi? Aynı adlı eşyanın alışı ve satışı defterde tek satırdır, neti nereye düşerse oraya yazılır.
         static string DayRow(string why, int amount)
@@ -286,7 +286,7 @@ namespace Casino.Tycoon
 
         // ---------- ekran ----------
         static readonly (Stat stat, string name)[] gauges =
-            { (Stat.Reputation, "Reputation"), (Stat.Heat, "Heat"), (Stat.Satisfaction, "Satisfaction"), (Stat.Trust, "Customer trust") };
+            { (Stat.Reputation, "Reputation"), (Stat.Heat, "Heat"), (Stat.Satisfaction, "Mood"), (Stat.Trust, "Customer trust") };
 
         public const string Title = "Last night";
 
