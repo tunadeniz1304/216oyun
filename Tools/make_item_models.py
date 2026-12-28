@@ -37,6 +37,8 @@ CHOSEN = {
     "tulipsconce": {}, "marbletable": {}, "sunsetpainting": {}, "sunburstclock": {}, "retromic": {}, "traveltrunk": {}, "glassscreen": {},
     # statues.py: heykeller, çiçek kulesi ve ayaklı saat; kuğu m4'ten
     "goldenlion": {}, "flowertower": {}, "flowertowerdry": {}, "marblebust": {}, "grandclock": {}, "iceswan": {},
+    # cafe.py: kahvehanenin sekiz küçük süsü
+    "transistorradio": {}, "beadcurtain": {}, "beadhooks": {}, "newsstand": {}, "backgammonbox": {}, "coalbucket": {}, "fishcrate": {}, "doortray": {},
     "speakers": {}, "vinylwall": {}, "synth": {}, "mirrorwall": {"paint": {"mirror:#c9a78a": "SlabBrown", "mirror:#8d7a78": "Charcoal"}}, "banquette": {"A": ("velvet:#643e9c", "velvet:#7a4fb0")}, "glassblocks": {},
     "gumball": {}, "ceilingfan": {}, "crttv": {}, "sodafridge": {},
     "roulette": {"A": ("felt_img:roulette",)},
@@ -229,6 +231,7 @@ def main():
     makers = {}
     mods = {}
     for module in ("m1", "m2", "m3", "m4", "m5", "g", "small", "small2", "statues"):
+    for module in ("m1", "m2", "m3", "m4", "m5", "g", "small", "small2", "cafe"):
         kit.IT.clear()
         mods[module] = importlib.import_module(module)
         makers.update({name: item[0] for name, item in kit.IT.items()})

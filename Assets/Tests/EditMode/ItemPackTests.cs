@@ -214,6 +214,28 @@ namespace Casino.Tests
             Assert.GreaterOrEqual(Catalog.Build(Catalog.Get("marbletable").NewData()).seats.Count, 3);
         }
 
+        // ---------- kahvehanenin küçük süsleri (#979) ----------
+        /// Ucuz ve yalnız süs: ilk mekânda satılır, gideri yoktur, bozulmaz, kaydedilip açılır.
+        [Test] public void A_cafe_piece_is_cheap_decoration([Values("transistorradio", "beadcurtain", "beadhooks", "newsstand", "backgammonbox", "coalbucket", "fishcrate", "doortray")] string key)
+        {
+            var g = Make.Day(new Shop(), new ItemShop());
+            var (def, stat) = (Catalog.Get(key), ItemStats.Of(key));
+            Assert.IsTrue(GameMode.InShop(def)); Assert.IsFalse(GameMode.Locked(def));
+            Assert.LessOrEqual(stat.price, 100);
+            Assert.IsTrue(stat is { nightly: 0, venue: 1, appeal: 1, comfort: 0, breaks: false });
+
+            var d = def.NewData(); d.id = 7;
+            var b = Catalog.Build(d); var box = b.mesh.bounds;
+            Assert.IsEmpty(b.seats, "oturulmaz");
+            if (def.wall) Assert.LessOrEqual(box.max.z, .005f, "duvarın içine girmez"); else Assert.AreEqual(0, box.min.y, .002f, "yere basar");
+            Assert.LessOrEqual(box.size.x, b.footS.x + .02f); Assert.LessOrEqual(def.wall ? box.size.y : box.size.z, b.footS.y + .02f);
+
+            g.Venue.hall.items.Add(d);
+            var h = Game.Open(new Shop(), new ItemShop());
+            h.Load(JsonUtility.FromJson<SaveFile>(JsonUtility.ToJson(g.ToSave())));
+            Assert.IsTrue(d.Same(h.Venue.hall.items.Single(i => i.id == 7)));
+        }
+
         // ---------- kumarhanenin heykelleri (#983) ----------
         [Test] public void A_statue_is_sold_in_the_casino_and_saved([Values("goldenlion", "flowertower", "marblebust", "grandclock", "iceswan")] string key)
         {

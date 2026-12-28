@@ -55,7 +55,8 @@ namespace Casino
         public static float Worth(ItemData d) => Mathf.Max(0, d.book + Price(d) - d.basis);
         public static float Worth(RoomData r) => Mathf.Max(0, r.book + r.w * r.d * RoomPerM2 - r.basis);
         public static float Worth(LayoutData l) { float s = Worth(l.room); foreach (var i in l.items) s += Worth(i); return s; }
-        public static void Age(LayoutData l) { foreach (var i in l.items) { i.book = Worth(i) * (i.basis == 0 ? .5f : 1); i.basis = Price(i); } l.room.book = Worth(l.room) * (l.room.basis == 0 ? .5f : 1); l.room.basis = l.room.w * l.room.d * RoomPerM2; }
+        static void Age(ItemData i) { i.book = Worth(i) * (i.basis == 0 ? .5f : 1); i.basis = Price(i); }
+        public static void Age(LayoutData l) { foreach (var i in l.items) Age(i); foreach (var i in l.box) Age(i); l.room.book = Worth(l.room) * (l.room.basis == 0 ? .5f : 1); l.room.basis = l.room.w * l.room.d * RoomPerM2; }
 
         /// Dekorun çekiciliği: oyun masaları hariç eşyaların değerinden, giderek azalan etkiyle.
         public static float Appeal(LayoutData l) { float s = 0; foreach (var i in l.items) if (!IsGame(i) && i.type is not ("wall" or "clock" or "cashier")) s += Price(i); return Mathf.Sqrt(s) * .42f; }
