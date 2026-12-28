@@ -48,7 +48,7 @@ namespace Casino.Tycoon
 
         public string Room { get; private set; }
         public bool Falling { get; private set; }
-        Transform cloth, frame;
+        readonly List<Transform> cloths = new(), frames = new();
         float t;
 
         /// World.Changed'e bağlanır.
@@ -77,12 +77,19 @@ namespace Casino.Tycoon
             c.transform.localPosition = new Vector3(at.x, 0, at.y);
             c.transform.localRotation = Quaternion.Euler(0, HallPlan.Yaw(z.edge), 0);
             c.Room = z.room;
-            var k = new MeshKit();
-            Shapes.WorkCurtain(k, HallPlan.Doorway);
-            c.cloth = Mats.Spawn("Cloth", k, c.transform).transform;
-            k = new MeshKit();
-            Shapes.WorkScaffold(k, HallPlan.Doorway);
-            c.frame = Mats.Spawn("Scaffold", k, c.transform).transform;
+            // kapının iki yüzünde de durur: ön kenardaki odalara arkadan bakılır, salon tarafı görünmez
+            foreach (bool inside in new[] { false, true })
+            {
+                var side = new GameObject(inside ? "Room side" : "Hall side").transform;
+                side.SetParent(c.transform, false);
+                if (inside) { side.localPosition = new Vector3(0, 0, -HallPlan.Wall - .02f); side.localRotation = Quaternion.Euler(0, 180, 0); }
+                var k = new MeshKit();
+                Shapes.WorkCurtain(k, HallPlan.Doorway);
+                c.cloths.Add(Mats.Spawn("Cloth", k, side).transform);
+                k = new MeshKit();
+                Shapes.WorkScaffold(k, HallPlan.Doorway);
+                c.frames.Add(Mats.Spawn("Scaffold", k, side).transform);
+            }
             all.Add(c);
             return c;
         }
@@ -94,8 +101,8 @@ namespace Casino.Tycoon
             t += Time.unscaledDeltaTime;
             float down = Mathf.Clamp01((t - Wait) / Fall), gone = Mathf.Clamp01((t - Wait - Fall - Rest) / Away);
             // kumaş düşerken hızlanır, yerde bir yığın kalır
-            cloth.localScale = new Vector3(1 + down * .05f, Mathf.Lerp(1, .05f, down * down), 1 + down * 1.4f) * (1 - gone);
-            frame.localScale = new Vector3(1, 1 - gone, 1);
+            foreach (var cloth in cloths) cloth.localScale = new Vector3(1 + down * .05f, Mathf.Lerp(1, .05f, down * down), 1 + down * 1.4f) * (1 - gone);
+            foreach (var frame in frames) frame.localScale = new Vector3(1, 1 - gone, 1);
             if (gone >= 1) Clear();
         }
 
