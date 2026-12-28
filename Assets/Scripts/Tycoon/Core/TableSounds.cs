@@ -68,6 +68,14 @@ namespace Casino.Tycoon
             else if (ball != null && ball.Hops != hops) { hops = ball.Hops; Heard(Ear, "hop", 1); }
         }
 
+        /// Yakın çekimde masanın sesi bu kadar öne çıkar (#923).
+        public const float FrontLoud = 1.4f;
+        /// Kamera balinanın masasına vardı: kazanılan fişler. Makinede fiş yoktur.
+        public void Front(PlacedItem table)
+        {
+            if (table && table.Bets != null && !quiet()) close("chips", table.transform.position, rules["chips"].loud * FrontLoud, 1);
+        }
+
         void Heard(PlacedItem table, string sound, float pitch)
         {
             if (!table || quiet()) return;
