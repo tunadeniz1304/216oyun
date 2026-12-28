@@ -390,7 +390,7 @@ namespace Casino.Tycoon
         /// Zarla değil şartla gelir: yeterince kişi birikince.
         public override void Watch()
         {
-            if (tonight >= HallTuning.QueuePerNight || Waiting.Count < HallTuning.QueueLeast) return;
+            if (tonight >= HallTuning.QueuePerNight || Waiting.Count < HallTuning.QueueLeast + (Service.Has(G, Service.Door) ? 1 : 0)) return; // döner kapı yığılmayı geciktirir (#1003)
             float shown = G.Venue?.tier >= 3 ? HallTuning.QueueShownCasino : HallTuning.QueueShown;
             if (!(G.Find<Staff>() is { } staff && System.Array.Exists(Duty, staff.Has)) && G.Dice("queue " + tonight).NextDouble() >= shown)
             {

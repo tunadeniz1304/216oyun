@@ -94,11 +94,11 @@ namespace Casino.Tycoon
                 if (BoatNight.Tonight) return $"No rent tonight. Wages {Lang.Money(WagesDue)}";
                 if (Hotel == CityNights.Deal) return $"Costs tonight: {Lang.Money(Tonight)} and the hotel's share";
                 if (Hotel == CityNights.Shuttle) return $"Costs tonight: {Lang.Money(Tonight)} and the shuttle's fares";
-                int more = UpkeepDue + DealsDue;
+                int more = UpkeepDue + DealsDue + Service.FoodDue(G);
                 return $"Rent {Lang.Money(RentDue)} + wages {Lang.Money(WagesDue)} + {(more > 0 ? "other" : "electricity")} {Lang.Money(PowerDue + more)} = {Lang.Money(Tonight)}";
             }
         }
-        public int Tonight => RentDue + WagesDue + PowerDue + UpkeepDue + DealsDue;
+        public int Tonight => RentDue + WagesDue + PowerDue + UpkeepDue + DealsDue + Service.FoodDue(G);
 
         // ---------- kasa kazananı öder mi? ----------
         /// Bu gece bir masaya konabilecek en büyük bahis: gelenlerin en zengininin cebi × oyunun bahis payı. Açık oyun yoksa 0.
