@@ -87,6 +87,12 @@ namespace Casino.Tycoon
         public static bool Hidden(ItemData d) =>
             Game.I?.Venue?.hall is { } l && l.rooms.Count > 0 && Rooms.At(HallPlan.Spot(l, d)) is { } room && room != RoomKind.Vip && RoomDefs.Of(room).shut;
 
+        // ---------- kullanılan süsler (#914) ----------
+        /// Müşteri bu süse uğrayabilir mi? Çalışmalı, müşterinin girdiği yerde olmalı ve önünde durulabilmeli.
+        public static bool Usable(Game g, ItemData d) => ItemStats.Enjoyed(d.type) != null && !d.broken && !Hidden(d) && g.OutOfUse(d) == null && HasFront(d);
+        /// Önünde duracak yer var mı? Salon ekranda yoksa var sayılır.
+        static bool HasFront(ItemData d) => World.I is not { nav: not null } w || !w.items.TryGetValue(d.id, out var p) || !p || RoomVisits.Before(p) != null;
+
         // ---------- keyif ----------
         // Semaver ocağa en çok 2 m uzakta olmalı. Keyif ocağın çevresine yayılır.
         static bool TeaNearby(Game g, ItemData table)
@@ -195,7 +201,7 @@ namespace Casino.Tycoon
         }
 
         /// Eşya koyulduğu yerde boşa mı duruyor? Paneldeki cümle o zaman uyarı rengindedir.
-        public static bool Wasted(Game g, ItemData d) => g.Venue != null && d.id != 0 && (Useless(d) || Radius(d.type) > 0 && Reached(g.Venue.hall, d).Count == 0);
+        public static bool Wasted(Game g, ItemData d) => g.Venue != null && d.id != 0 && (Useless(d) || ItemStats.Enjoyed(d.type) != null && !HasFront(d) || Radius(d.type) > 0 && Reached(g.Venue.hall, d).Count == 0);
         /// Kapalı odada sayılmayan süs ya da konfor.
         static bool Useless(ItemData d) => Hidden(d) && ItemStats.Value(d, Mod.Appeal) + ItemStats.Value(d, Mod.Comfort) > 0;
 
@@ -212,6 +218,7 @@ namespace Casino.Tycoon
                 if (Sees(g, d)) good.Add(VenueStats.Name("camera", 1));
                 return good.Count > 0 ? "Close to this table: " + string.Join(", ", good) + "." : null;
             }
+            if (ItemStats.Enjoyed(d.type) != null) return d.id == 0 || HasFront(d) ? "Some guests stop by and feel happier." : "Guests cannot stand in front of it.";
             if (Radius(d.type) <= 0) return null;
             bool camera = d.type == "camera";
             string feel = d.type == "sofa" ? "are happier and stay longer." : "are happier.";

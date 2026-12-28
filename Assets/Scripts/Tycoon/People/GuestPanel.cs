@@ -97,7 +97,7 @@ namespace Casino.Tycoon
             }).ToArray();
             void Explain()
             {
-                var all = GuestMind.Of(g, G.Find<NightShift>()?.Sim?.Plan.FeltComfort ?? 0);
+                var all = GuestMind.Top(g, G.Find<NightShift>()?.Sim?.Plan.FeltComfort ?? 0, Reasons);
                 for (int i = 0; i < why.Length; i++)
                 {
                     var (row, text, points) = why[i];

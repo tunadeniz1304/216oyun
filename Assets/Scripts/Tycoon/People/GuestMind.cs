@@ -37,12 +37,13 @@ namespace Casino.Tycoon
             else if (g.why == Leave.NoSeat) all.Add(new GuestReason("No free seat", NightNumbers.MoodNoSeat - NightNumbers.MoodStart, "I found no free seat"));
 
             float room = comfort * NightNumbers.ComfortPerPoint;
-            float table = (g.table?.near ?? 0) + (Loves(g) ? NightNumbers.LikedMood : 0);
+            float table = (g.table?.near ?? 0) + (Loves(g) ? NightNumbers.LikedMood : 0) + g.decorMood;
             Add("Fair house edge", "House edge feels high", g.edgeMood, "The house edge is too high");
             Add(null, "Long line at the cash desk", -g.queued, PayComplaint);
             Add("Comfortable room", "Uncomfortable room", room, "This room is not comfortable");
             Add("Cool air or a sofa nearby", null, g.table?.near ?? 0);
             if (Loves(g)) Add("Loves this game", null, NightNumbers.LikedMood);
+            Add(ItemStats.Enjoyed(g.decor), null, g.decorMood);
 
             // Hesabın açıklamadığı düşüş (sırada kaybettiği sayılmaz) yalnız kavgadan gelir (HallEvents). Keyif iki değerin arasında gezer, küçüğünün de altındaysa kavgadır.
             float calm = NightNumbers.MoodStart + room, least = Math.Min(calm, calm + g.edgeMood + table);
@@ -53,6 +54,15 @@ namespace Casino.Tycoon
             if (sad && room is >= 0 and < Least) all.Insert(all.TakeWhile(r => r.points < 0).Count(), new GuestReason("Little comfort here", 0));
             return all;
         }
+        /// Karta sığan nedenler. Süse uğrayan memnun müşteride son satır onundur: etkisi küçük ama yeni olan odur (#914).
+        public static List<GuestReason> Top(Guest g, float comfort, int count)
+        {
+            var all = Of(g, comfort);
+            int at = g.decor == null ? -1 : all.FindIndex(r => r.text == ItemStats.Enjoyed(g.decor));
+            if (at >= count && all[count - 1].points > 0) all[count - 1] = all[at];
+            return all.Take(count).ToList();
+        }
+
         // ---------- istek, korku, alışkanlık (#834) ----------
         static readonly string[] music = { "stage", "piano", "jukebox", "dj", SpeakerStackPack.Id };
         /// Hileciyle sivil polis aynı oyunlardan seçer: isteği hangisi olduğunu ele vermesin.
