@@ -162,7 +162,7 @@ namespace Casino.Tycoon
             foreach (var d in v.hall.items)
             {
                 if (!(d.broken && ItemStats.Breaks(d.type))) sum += ItemStats.Nightly(d);
-                if (Staff.NeedsDealer(d) && !v.people.Exists(w => w.Role == Role.Dealer && w.table == d.id))
+                for (int left = Staff.MissingDealers(d, v.people); left > 0; left--)
                     sum += StaffTuning.Wage(Role.Dealer, OldVenueNumbers.FillSkill, v.tier);
             }
             return sum;
