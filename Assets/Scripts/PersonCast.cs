@@ -33,6 +33,7 @@ namespace Casino
             { "local", "huseyin behcet sami sukru ibrahim cemal saffet dursun riza halit veysel kadir" },
             { "tourist", "hakan pelin nalan rifat derin lale kaan sibel can yusuf" },
             { "gambler", "@regular demir bulent cemil cevdet kadir cengiz rifat sinem perihan nuran nazan kemal hulya berk rana birol mert sebnem" },
+            { "sailor", "demir bulent cevdet cengiz rifat kemal berk birol mert" }, // kumarbazların üniformalısı
             { "whale", "cengiz sait vera balina" },
             { "vip", "bahadir tarik nihat tuncay yildiz ela nalan sebnem" },
             { "guest", "ece arda defne emir buse onur irmak naz tolga seda levent hale nermin zerrin gonul selin leyla rasim zeki aylin cemal sevgi melis banu ferit murat gunes kerem berk volkan" },
@@ -44,6 +45,10 @@ namespace Casino
         public static readonly string[] Known = { "who_necmi", "who_baron", "who_inspector", "who_rich", "who_haydar", "who_riza", "who_hasan", "who_harac", "who_winner", "who_palace", "who_velvet", "who_harbour", "who_tax", "who_landlord", "who_neighbour", "who_journalist", "who_gang", "who_hotel" };
         public static IEnumerable<string> Everyone => cast.Values.SelectMany(n => n).Concat(Known).Distinct();
         public static IReadOnlyList<string> Pool(string name) => cast[name];
+
+        /// Tayfanın ayrı dosyası yoktur: kumarbazın modeli okunurken üniforma giyer (PersonFigure.Uniform).
+        public static bool IsSailor(string who) => who.StartsWith("sailor_", System.StringComparison.Ordinal);
+        public static string FileOf(string who) => IsSailor(who) ? "gambler_" + who[7..] : who;
 
         /// Salonda şu an kaç kişinin üstünde olduğu: kalabalıkta aynı yüz yan yana gelmesin.
         static readonly Dictionary<string, int> worn = new();
@@ -69,7 +74,7 @@ namespace Casino
             _ => l.guest switch
             {
                 GuestType.Local => "local", GuestType.Tourist => "tourist", GuestType.Whale => "whale",
-                GuestType.Gambler => l.Has(Gear.Tie) ? "vip" : "gambler", _ => "guest" // hileci ve sivil polis sıradan görünür
+                GuestType.Gambler => l.Has(Gear.Tie) ? "vip" : l.Has(Gear.Buttons) ? "sailor" : "gambler", _ => "guest" // hileci ve sivil polis sıradan görünür
             }
         };
 

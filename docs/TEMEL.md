@@ -300,7 +300,8 @@ Zones.Hidden(d);                     // müşterinin girmediği odada mı? Appea
 ```
 
 - Mekân toplamı (`ItemStats`, `VenueStats`) yerden bağımsızdır, yalnız kapalı odadaki süs ve konfor sayılmaz.
-- Yeni eşyaya alan verme: ekip kararı yalnız bu üçü (#447).
+- Yeni eşyaya alan verme (#447). Süs de alan vermez: müşteri `ItemStats.Enjoyed` listesindeki süsün önüne gider ve küçük keyif alır (#914).
+- Kimin ne zaman uğradığını `NightSim.LookAround` seçer, atlanan gecede de aynıdır. `RoomVisits` yalnız gösterir. Bozuk, kapalı odadaki ya da önünde durulamayan süse (`Zones.Usable`) kimse uğramaz.
 
 ## Yeni eşya paketi nasıl eklenir
 

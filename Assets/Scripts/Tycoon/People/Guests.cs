@@ -102,7 +102,7 @@ namespace Casino.Tycoon
         {
             if (Crowd.I && World.I && World.I.nav != null && !G.Skipping) Crowd.I.nextLook = Dress(g);
         }
-        public static Look Dress(Guest g) => g.vip && g.kind != GuestType.Whale ? VipRoom.Dress() : Look.For(g.kind);
+        public static Look Dress(Guest g) => g.crew ? Look.Sailor() : g.vip && g.kind != GuestType.Whale ? VipRoom.Dress() : Look.For(g.kind);
 
         void Left(NightSim sim, Guest g)
         {
