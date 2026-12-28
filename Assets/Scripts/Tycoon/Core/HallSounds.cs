@@ -122,6 +122,10 @@ namespace Casino.Tycoon
         internal readonly TableSounds tables = new();
         /// Makinelerin ekranda görünen eli: makara, roket, mayın kutusu, poker kartı.
         internal readonly MachineSounds machines = new();
+        /// Şafakta uyanan sokak.
+        internal readonly MorningSounds morning = new();
+        /// Şafak sökerken uğultu bu kadar kısılır.
+        const float DawnHush = .5f;
 
         Game game;
         AudioSource few, many, roomSrc, streetSrc, clockSrc;
@@ -225,6 +229,7 @@ namespace Casino.Tycoon
             h.game = game;
             h.tables.quiet = () => Game.I != game || game.Skipping;
             h.machines.quiet = () => Game.I != game || game.Skipping;
+            h.people.moment = (sound, at, loud) => Sfx.Now(sound, at, loud * ClosingLights.Sound(ClosingSound.Bar));
             making ??= new[]
             {
                 Task.Run(() => SoundKit.Hum(false)),
@@ -266,6 +271,8 @@ namespace Casino.Tycoon
             if (later != null && now >= laterAt) { Sfx.Play(later); later = null; }
             if (game.Phase is Phase.Night or Phase.Closing && !game.Skipping && !game.LightsOff && Sim.Dt > 0) { people.Step(game, now); tables.Step(World.I.items.Values); }
             if (World.I && !game.Skipping && !game.LightsOff && Sim.Dt > 0) machines.Step(World.I.items.Values, Sim.Dt);
+            if (game.Phase != Phase.Night) morning.Clear();
+            else if (!game.Skipping && !game.LightsOff && !PauseMenu.On && Sim.Dt > 0) morning.Step(game.Dawn, now, game.OnBoat);
             if (!few) few = Loop(0);
             if (!many) many = Loop(1);
             if (!roomSrc) roomSrc = Loop(2);
@@ -324,12 +331,15 @@ namespace Casino.Tycoon
             }
             dip = Mathf.MoveTowards(dip, wantDip, dt * 2.2f);
 
-            float humAll = Sfx.Muted ? 0 : loud * dip * Most * crowdLevel;
+            // şafakta kısılır; kapanışta uğultu barla, odanın sesi müzikle birlikte susar (#917)
+            bool closing = game.Phase == Phase.Closing;
+            float dawn = 1 - DawnHush * game.Dawn, humLeft = dawn * (closing ? ClosingLights.Sound(ClosingSound.Bar) : 1), roomLeft = closing ? ClosingLights.Sound(ClosingSound.Music) : 1;
+            float humAll = Sfx.Muted ? 0 : loud * dip * Most * crowdLevel * humLeft;
             few.pitch = many.pitch = pitch;
             few.volume = humAll * (1 - tone.dense * .6f);
             many.volume = humAll * tone.dense;
 
-            float roomAll = Sfx.Muted ? 0 : roomLoud * RoomMost * crowdLevel;
+            float roomAll = Sfx.Muted ? 0 : roomLoud * RoomMost * crowdLevel * roomLeft;
             if (roomSrc) roomSrc.volume = roomAll * .72f;
             if (streetSrc) streetSrc.volume = game.OnBoat ? 0 : roomAll * (Rain.Active && !Settings.LessRain ? .18f : .28f);
 
@@ -347,7 +357,7 @@ namespace Casino.Tycoon
             else if (now >= nextClockTick)
             {
                 nextClockTick = now + ClockTickGap;
-                float vol = ClockVolume(true, roomLoud, Sfx.Near(clockItem.transform.position), crowdLevel, Sfx.Muted);
+                float vol = ClockVolume(true, roomLoud * roomLeft, Sfx.Near(clockItem.transform.position), crowdLevel, Sfx.Muted);
                 if (vol > 0)
                 {
                     clockSrc.pitch = tickTock ? 1f : .93f;
@@ -356,6 +366,35 @@ namespace Casino.Tycoon
                     tickTock = !tickTock;
                 }
             }
+        }
+    }
+
+    /// Şafakta uyanan sokak (#917): kısık martılar, uzaktan bir vapur ve ilk araba. Yalnız 2. ve 3. mekânda, gece sonuna kadar açık kaldıysa (Game.Dawn).
+    public sealed class MorningSounds
+    {
+        /// Şafağın ne kadarında hangi ses, ne kadar kısık.
+        public static readonly (float dawn, string sound, float loud)[] Plan =
+        {
+            (.1f, "gull", .22f), (.3f, "ferry", .24f), (.52f, "gull", .3f), (.68f, "firstcar", .3f), (.86f, "gull", .26f),
+        };
+        /// İki ses arasında en az bu kadar gerçek saniye: hızlandırılmış gecede üst üste binmesinler.
+        public const float Breath = 1.1f;
+
+        /// Sesi çalar; o an sıra oyunun seslerindeyse false. Sokak kameranın baktığı yere bağlı değildir.
+        public Func<string, float, bool> play = (sound, loud) => IsoCamera.I && Sfx.Soft(sound, IsoCamera.I.target, loud);
+
+        int next;
+        float free;
+
+        public void Clear() => (next, free) = (0, 0);
+
+        public void Step(float dawn, float now, bool onBoat)
+        {
+            if (next >= Plan.Length || dawn < Plan[next].dawn || now < free) return;
+            var (_, sound, loud) = Plan[next];
+            if (!(onBoat && sound == "firstcar") && !play(sound, loud)) return; // nehirde araba yok
+            next++;
+            free = now + Breath;
         }
     }
 
@@ -455,6 +494,7 @@ namespace Casino.Tycoon
 
         void Emit(PlacedItem machine, string sound, float loud, float pitch, bool main)
         {
+            loud *= ClosingLights.Sound(ClosingSound.Machines); // kapanışta önce makineler susar
             if (machine == Ear) close(sound, machine.transform.position, loud, pitch);
             else if (main) far(sound, machine.transform.position, loud, pitch);
         }
