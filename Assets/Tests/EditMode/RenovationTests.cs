@@ -192,12 +192,63 @@ namespace Casino.Tests
             foreach (var r in VenueNumbers.Renovations)
             {
                 if (tier == 1 && r.kind == RenovationKind.Electricity) { Assert.IsFalse(works.Buy(r), "makine yokken satılmaz"); continue; }
-                string things = Things(); var before = Shell(); int cash = g.Cash; Assert.IsTrue(works.Buy(r), r.name); Assert.AreEqual(cash - works.FullPrice(r), g.Cash); var changed = Changed(before, Shell());
+                string things = Things(); var before = Shell(); int cash = g.Cash; Assert.IsTrue(works.Buy(r), r.name); works.DayStart(); /* bitmiş hâli (#962) */ Assert.AreEqual(cash - works.FullPrice(r), g.Cash); var changed = Changed(before, Shell());
                 Assert.IsNotEmpty(changed, r.name + ": görünmüyor"); Assert.AreEqual(things, Things(), "eşyalar yerinde"); Assert.AreEqual(door, crowd.DoorInside); Assert.IsTrue(world.CanUndo, "önceki hamle geri alınabilir kalır (#503)");
                 bool Hit(string part) => changed.Any(c => c.StartsWith(part)); Assert.AreEqual(r.kind == RenovationKind.Floor, Hit("Boards") || Hit("Grime"), r.name + " zemin"); if (r.kind is RenovationKind.Walls or RenovationKind.Paint) Assert.IsTrue(Hit("High0") && Hit("High1"), r.name + " duvar"); if (r.kind == RenovationKind.Electricity) Assert.IsTrue(Hit("High0") && !Hit("High1")); if (r.kind == RenovationKind.Water) Assert.IsTrue(Hit("High1") && !Hit("High0")); Assert.AreEqual(r.kind == RenovationKind.Paint, Hit("Door"), r.name + " kapı ve tabela");
             }
             Assert.IsEmpty(world.room.GetComponentsInChildren<Collider>(true), "fareyle seçilecek bir şey yok");
         }
+
+        // ---------- yarım iş (#962) ----------
+        void Morning() { g.SkipNight(); g.NextDay(); g.Set(Stat.Cash, 30000, "test"); }
+        bool Tools => world.GetComponentsInChildren<Transform>(true).Any(t => t.name == "WorkTools");
+        static readonly RenovationKind[] All = VenueNumbers.Renovations.Select(r => r.kind).ToArray();
+
+        [Test] public void The_work_looks_half_done_until_the_next_morning([Values(1, 2, 3)] int tier)
+        {
+            if (tier > 1) Enter(tier);
+            world.Changed += works.PlaceTools;
+            foreach (var k in new[] { RenovationKind.Walls, RenovationKind.Paint, RenovationKind.Floor, RenovationKind.Water }) Assert.IsTrue(works.Buy(Renovation.Of(k)), k.ToString());
+            var half = Shell();
+            Assert.IsTrue(Renovation.Half(RenovationKind.Walls)); Assert.IsTrue(Tools); Assert.IsNotEmpty(works.ToolSpots);
+            Morning();
+            Assert.IsFalse(All.Any(Renovation.Half)); Assert.IsFalse(Tools); Assert.IsEmpty(works.ToolSpots); Assert.IsTrue(Renovation.Has(RenovationKind.Walls));
+            var done = Shell(); Assert.IsNotEmpty(Changed(half, done).Where(c => c.StartsWith("High")), "duvar ertesi gün değişmedi");
+            world.Rebuild(); CollectionAssert.IsEmpty(Changed(done, Shell()), "sabahki salon bitmiş salonla aynı");
+        }
+
+        [Test] public void The_points_and_the_goal_do_not_wait_for_the_morning()
+        {
+            float appeal = g.Value(Mod.Appeal); works.Buy(Renovation.Of(RenovationKind.Paint)); Assert.IsTrue(Renovation.Half(RenovationKind.Paint));
+            float now = g.Value(Mod.Appeal); Assert.AreEqual(appeal + works.Gives(Renovation.Of(RenovationKind.Paint)).appeal, now); Assert.AreEqual(1, g.CountOf(Renovation.Counter)); Assert.AreEqual(1, Renovation.Done);
+            works.DayStart(); Assert.AreEqual(now, g.Value(Mod.Appeal), "sabah puan değiştirmez");
+        }
+
+        [Test] public void The_half_done_wall_is_kept_in_the_save_and_dropped_by_moving()
+        {
+            works.Buy(Renovation.Of(RenovationKind.Walls)); var file = JsonUtility.FromJson<SaveFile>(JsonUtility.ToJson(g.ToSave()));
+            Game.Close(); g = Game.Open(works = new Renovation(), shop = new Shop(), new ItemShop(), new Rooms()); g.Load(file); Assert.IsTrue(Renovation.Half(RenovationKind.Walls));
+            Assert.IsNotNull(JsonUtility.FromJson<PaidList>("{\"lines\":[]}").half, "eski kayıt");
+            Enter(2); Assert.IsFalse(Renovation.Half(RenovationKind.Walls)); works.DoAll(); Assert.IsFalse(All.Any(Renovation.Half), "hazır yapılan bina bitmiştir");
+        }
+
+        [Test] public void The_tools_stand_by_the_wall_and_never_shut_a_path([Values(1, 2, 3)] int tier)
+        {
+            if (tier > 1) Enter(tier);
+            g.Set(Stat.Cash, 500000, "test"); works.DoAll(); g.Find<Rooms>().OpenAll(); if (tier == 2) ClubVenue.Furnish(g); if (tier == 3) CasinoVenue.Furnish(g);
+            Clear(); world.Apply(g.Venue.hall, false);
+            var hall = HallPlan.All(world.data); var open = new List<bool>(); void Read(List<bool> to) { for (float x = hall.xMin + .1f; x < hall.xMax; x += .2f) for (float z = hall.yMin + .1f; z < hall.yMax; z += .2f) to.Add(world.nav.IsFree(new Vector2(x, z))); } Read(open);
+            world.Changed += works.PlaceTools; works.HalfAll(); var after = new List<bool>(); Read(after); CollectionAssert.AreEqual(open, after, "yürüme haritası");
+            Assert.IsNotEmpty(works.ToolSpots, "hiç takım konmadı");
+            foreach (var s in works.ToolSpots)
+            {
+                foreach (var p in world.items.Values.Where(p => !p.def.wall && !p.def.flat)) { Assert.IsFalse(s.Overlaps(p.Footprint, 0), $"{p.data.type} üstünde"); foreach (var seat in p.seats) Assert.IsFalse(s.Contains(new Vector2(seat.Pos.x, seat.Pos.z)) || s.Contains(seat.Behind), $"{p.data.type} koltuğunda"); }
+                var h = HallPlan.Hall(world.data); Assert.IsTrue(h.yMax - s.c.y < .4f || h.xMax - s.c.x < .4f, "duvar dibinde değil"); Assert.IsTrue(world.nav.IsFree(s.c - s.ay * (s.h.y + .3f)), "önünden geçilmiyor");
+                Assert.IsFalse(works.ToolSpots.Any(o => o.c != s.c && o.Overlaps(s, 0)), "takımlar üst üste");
+            }
+        }
+
+        [Test] public void A_rivals_hall_is_never_half_done() { works.Buy(Renovation.Of(RenovationKind.Walls)); var ours = g.Core.venue; g.Core.venue = new VenueData { tier = 1, hall = JsonUtility.FromJson<LayoutData>(JsonUtility.ToJson(ours.hall)) }; bool half = Renovation.Half(RenovationKind.Walls); g.Core.venue = ours; Assert.IsFalse(half); Assert.IsTrue(Renovation.Half(RenovationKind.Walls)); }
 
         [Test] public void The_hall_after_the_opening_scene_still_needs_every_renovation() { Assert.IsTrue(Exists("WornFloor")); Assert.AreEqual(7, world.data.room.floor, "eski tahta"); Assert.AreEqual(1, world.data.room.look); works.Buy(Renovation.Of(RenovationKind.Floor)); Assert.IsFalse(Exists("WornFloor")); Assert.AreEqual(4, world.data.room.floor, "parke"); Assert.AreEqual(1, world.data.room.look, "sokak ve oda ölçüsü değişmez"); }
         [Test] public void The_screen_of_a_machine_without_power_is_dark_by_day()
