@@ -283,7 +283,7 @@ namespace Casino
             return true;
         }
 
-        static string Overlap(ItemDef def) => Lang.T("{0} ile çakışıyor", def.name);
+        internal static string Overlap(ItemDef def) => Lang.T("{0} ile çakışıyor", def.name);
         static string Taken(string type) => type switch { "ceilingfan" => type, "rug" => "There is already a rug here", "chandelier" or "pendant" or "discoball" => "There is already a light here", _ => null };
 
         // ---------- duvar görünümü ----------

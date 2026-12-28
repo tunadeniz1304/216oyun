@@ -190,7 +190,7 @@ namespace Casino.Tycoon
                 if (why != null) break;
                 if (p.data.id == d.id || p.def.wall || p.def.flat) continue;
                 if (p.data.type == Service.Door) why = "One revolving door is enough";
-                else if (o.Overlaps(p.Footprint, .02f)) why = Lang.T("{0} ile çakışıyor", p.def.name);
+                else if (o.Overlaps(p.Footprint, .02f)) why = World.Overlap(p.def);
             }
             return why == null;
         }
