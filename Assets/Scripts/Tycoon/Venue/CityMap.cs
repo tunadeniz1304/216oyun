@@ -410,20 +410,25 @@ namespace Casino.Tycoon
             var (cls, _, state) = State(v);
             Head(v.district.ToString().ToUpperInvariant(), v.tier == Tier ? G.Venue.Shown : v.name, cls, cls switch { "mine" => "Your place", "past" => state, "sale" => "For sale", _ => Demo.Locks(v.tier) ? "Full game" : "Locked" });
             if (cls == "past" && G.Find<OldVenues>() is { } old && OldVenuesView.Card(old, G, card, v.tier)) return;
+            if (v.tier == Tier) // kendi yerin: tanıtım ve satış bilgisi yok (#895)
+            {
+                Row("Rent", RentText(v));
+                Row("Rooms", v.RoomsText);
+                card.Add(Hud.Btn(Ico.Door, "Go inside", G.CloseMap, null, "on map-go"));
+                return;
+            }
             card.Add(Hud.Text(v.about + " " + VenueDefs.About(v.district), "map-say"));
-            if (v.tier == Tier && v.title != null) Row("Your title", G.Find<Goals>()?.Title ?? v.title);
             Row("Price", Lang.Money(v.price));
-            if (v.tier >= Tier) Row("Rent", RentText(v));
+            if (v.tier > Tier) Row("Rent", RentText(v));
             Row("Rooms", v.RoomsText);
             if (Moving.PastOf(v.tier) is { } past) Row("Left there", $"{Count(past.hall.items.Count, "item", "items")}, {Count(past.people.Count, "person", "people")}");
 
-            card.Add(Hud.Text(v.tier <= Tier ? "Opened here" : "Opens", "map-group"));
+            card.Add(Hud.Text(v.tier < Tier ? "Opened here" : "Opens", "map-group"));
             var chips = TycoonHud.Box("map-chips", card);
             foreach (var g in v.games) chips.Add(Hud.Text(HouseEdge.Of(g).name, "map-chip"));
             foreach (var x in v.extras) chips.Add(Hud.Text(x, "map-chip"));
 
             var check = CanBuy(v);
-            if (v.tier == Tier) { card.Add(Hud.Btn(Ico.Door, "Go inside", G.CloseMap, null, "on map-go")); return; }
             if (check.owned) return;
             if (check.Ok) { card.Add(Hud.Btn(Ico.Door, $"Buy for {Lang.Money(v.price)}", () => { if (Tier == 0) Buy(v); else MoveView.Open(view, this, v); }, null, "map-go map-buy")); if (Tier > 0) card.Add(Hud.Text(MoveNumbers.BribeLine(G, v), "map-say" + (MoveNumbers.BribeShort(G, v) ? " map-warn" : ""))); return; }
 

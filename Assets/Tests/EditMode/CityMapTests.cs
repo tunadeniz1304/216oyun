@@ -226,6 +226,15 @@ namespace Casino.Tests
             Assert.IsNull(map.Card.Q(className: "map-buy")); Assert.IsNotNull(page.Q(className: "map-back"));
         }
 
+        /// Kendi yerinde yalnız kira, oda sayısı ve Go inside kalır (#895).
+        [Test] public void Your_own_card_is_short()
+        {
+            var g = WithFirst(); Page(); map.Select(CityDrawing.Place.BackRoom); var card = Texts(map.Card);
+            CollectionAssert.IsSubsetOf(new[] { "Your place", "Rent", "Rooms", "Up to 3", "Go inside" }, card);
+            foreach (var gone in new[] { "Your title", "Price", "Opened here", "Hi-Lo" }) CollectionAssert.DoesNotContain(card, gone);
+            Assert.IsNull(map.Card.Q(className: "map-say")); Assert.IsNotNull(map.Card.Q(className: "map-go")); Assert.AreEqual(Phase.Map, g.Phase);
+        }
+
         [Test] public void The_open_card_follows_the_numbers()
         {
             var g = WithFirst(); Page(); map.Select(CityDrawing.Place.Nightclub); Ready(g, Two); map.Select(CityDrawing.Place.Nightclub);
