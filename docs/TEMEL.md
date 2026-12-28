@@ -331,6 +331,7 @@ namespace Casino.Tycoon
 }
 ```
 
+- Eşyanın sayılardan okunmayan bir işi varsa `Does` içine tek İngilizce cümle yaz ("Cash goes missing half as often."). Dükkân kartının kutusunda ve eşya panelinde kendiliğinden çıkar. `ItemStat.most`: kaç tanesi değer katar, 0 ise hepsi. Örnek: `PackBackRoom.cs`.
 - Kayıt yok: `ItemPacks` projedeki bütün `ItemPack` sınıflarını kendisi bulur. Sınıfın herkese açık, parametresiz kurucusu olmalı. Yeni `.cs` dosyasının `.meta` dosyası da gönderilir.
 - `Catalog`, `ItemStats` ve `ItemNames` paketleri kendisi okur: kart `Key` alır, adı `EnglishName` olur, kategori ve model `MakeCard()` içinden gelir; sayılar `MakeStats()` içinden gelir, `Venue` açılma şartıdır (`0`: dükkânda yok). Paket eşyaları yalnız House Edge'de görünür; eski modların kataloğu değişmez. `ItemData.type` anahtarı kaydettiği için kayda yeni alan gerekmez, eski kayıtlar açılır.
 - **Sıra her bilgisayarda aynıdır:** paketler `Key`'e göre sıralanır (ordinal, eşitse sınıfın tam adı). Paketler var olan eşyaların ardına eklenir; var olan eşyalar `Catalog.cs`, `ItemStats.cs` ve `ItemNames.cs` içinde yerinde kalır. `Key` benzersiz olmalı, sonradan değiştirilmez.
