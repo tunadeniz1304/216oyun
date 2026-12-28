@@ -29,7 +29,7 @@ namespace Casino.Tycoon
         class Place
         {
             public Transform stack, bet; public Vector3 seat, stackAt, betAt, from; public Vector3? goal;
-            public bool taken, waiting, won, paid, inHand, left, big; public int count, pending, hand; public float t = Seconds, push;
+            public bool taken, waiting, won, paid, inHand, left, big, refund; public int count, pending, hand; public float t = Seconds, push;
         }
 
         /// Rulette bahsin örtüye sürülme süresi ve topun bu saniyesinden sonra gelen sonuçların sıradaki atışa kalması.
@@ -280,6 +280,7 @@ namespace Casino.Tycoon
                 var p = places[i]; results.Add(p.waiting ? cards != null && p.big ? TableCards.Natural : Result(p) : null);
                 if (!p.waiting) continue;
                 (p.inHand, p.won, p.pending, p.waiting, p.from) = (true, Result(p) > 0, 0, false, p.betAt); p.big = false; p.hand++;
+                p.refund = round is PackRound { TieReturns: true } && results[i] == 0;
                 if (p.won) wins++;
                 if (dice.Next(++n) == 0) shooter = i;
             }
@@ -320,7 +321,7 @@ namespace Casino.Tycoon
         int Coin() => dice.Next(2) * 2 - 1;
 
         /// Elin sonucu göründü: ödeme başlar.
-        void Pay(Place p) { p.inHand = p.paid = false; p.t = 0; if (!p.left) Move(p); }
+        void Pay(Place p) { p.inHand = false; p.paid = p.refund; p.t = 0; if (!p.left) Move(p); }
 
         void Sit(Place p)
         {
@@ -343,7 +344,7 @@ namespace Casino.Tycoon
             if (k >= .4f) Clear(p); else p.bet.localPosition = Slide(p.from, Goal(p), k / .4f);
         }
 
-        Vector3 Goal(Place p) => p.won ? p.stackAt : p.goal ?? bank;
+        Vector3 Goal(Place p) => p.won || p.refund ? p.stackAt : p.goal ?? bank;
         void Move(Place p)
         {
             float k = Mathf.Clamp01(p.t / Seconds);
