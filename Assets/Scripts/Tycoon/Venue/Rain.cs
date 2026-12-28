@@ -39,6 +39,9 @@ namespace Casino.Tycoon
         readonly Vector3[] verts = new Vector3[MaxStreaks * 4];
         readonly int[] fullTris = new int[MaxStreaks * 6];
         readonly int[] lessTris = new int[LessStreaks * 6];
+        readonly Vector2[] corners = new Vector2[8], sorted = new Vector2[8], hull = new Vector2[16];
+        int hullCount;
+        Vector3 hullForward, boxMin, boxMax, hiddenAt;
 
         GameObject streakGo, wetGo;
         Mesh streakMesh, wetMesh;
@@ -63,6 +66,10 @@ namespace Casino.Tycoon
 
         void Init(Site site)
         {
+            // Binanın görüş alanındaki gölgesi: kameranın önünde kalıp salonun üstüne düşen damlaları gizler.
+            boxMin = new Vector3(site.left - Margin, 0f, site.front - Margin);
+            boxMax = new Vector3(site.right + Margin, World.WallH + .12f, site.back + Margin);
+            hiddenAt = new Vector3(boxMin.x - 60f, boxMin.y - 10f, boxMin.z - 60f);
             BuildDrops(site);
             BuildStreaks(site);
             BuildWetRoad(site);
@@ -153,9 +160,64 @@ namespace Casino.Tycoon
             streakGo.SetActive(false);
         }
 
+        static float Cross(Vector2 a, Vector2 b) => a.x * b.y - a.y * b.x;
+
+        /// Binanın kameraya düşen silueti: kutu köşelerinin dışbükey zarfı (ekran düzleminde).
+        void BuildHull(Vector3 fwd, Vector3 right, Vector3 up)
+        {
+            int n = 0;
+            for (int i = 0; i < 8; i++)
+            {
+                var p = new Vector3((i & 1) == 0 ? boxMin.x : boxMax.x, (i & 2) == 0 ? boxMin.y : boxMax.y, (i & 4) == 0 ? boxMin.z : boxMax.z);
+                corners[n++] = new Vector2(Vector3.Dot(p, right), Vector3.Dot(p, up));
+            }
+            for (int i = 0; i < n; i++) sorted[i] = corners[i];
+            for (int i = 1; i < n; i++)
+            {
+                var v = sorted[i]; int j = i - 1;
+                while (j >= 0 && (sorted[j].x > v.x || (sorted[j].x == v.x && sorted[j].y > v.y))) { sorted[j + 1] = sorted[j]; j--; }
+                sorted[j + 1] = v;
+            }
+            int k = 0;
+            for (int i = 0; i < n; i++)
+            {
+                while (k >= 2 && Cross(hull[k - 1] - hull[k - 2], sorted[i] - hull[k - 1]) <= 0f) k--;
+                hull[k++] = sorted[i];
+            }
+            int t = k + 1;
+            for (int i = n - 2; i >= 0; i--)
+            {
+                while (k >= t && Cross(hull[k - 1] - hull[k - 2], sorted[i] - hull[k - 1]) <= 0f) k--;
+                hull[k++] = sorted[i];
+            }
+            hullCount = Mathf.Max(0, k - 1);
+            hullForward = fwd;
+        }
+
+        /// Doğru parçası dışbükey çokgene değiyor mu? Cyrus-Beck kırpması.
+        static bool SegmentHitsHull(Vector2 a, Vector2 b, Vector2[] poly, int n)
+        {
+            var d = b - a;
+            float t0 = 0f, t1 = 1f;
+            for (int i = 0; i < n; i++)
+            {
+                Vector2 e0 = poly[i], e1 = poly[(i + 1) % n], edge = e1 - e0;
+                float c0 = Cross(edge, a - e0), cd = Cross(edge, d);
+                if (Mathf.Abs(cd) < 1e-6f) { if (c0 < 0f) return false; continue; }
+                float t = -c0 / cd;
+                if (cd > 0f) { if (t > t0) t0 = t; }
+                else { if (t < t1) t1 = t; }
+                if (t0 > t1) return false;
+            }
+            return true;
+        }
+
         void WriteVerts(int count)
         {
             var fwd = IsoCamera.I ? IsoCamera.I.transform.forward : new Vector3(.6f, -.53f, .6f).normalized;
+            var right = IsoCamera.I ? IsoCamera.I.transform.right : Vector3.Cross(Vector3.up, fwd).normalized;
+            var up = IsoCamera.I ? IsoCamera.I.transform.up : Vector3.Cross(fwd, right);
+            if (hullCount < 3 || Vector3.Dot(fwd, hullForward) < .9999f) BuildHull(fwd, right, up);
             var side = Vector3.Cross(FallDir, fwd);
             if (side.sqrMagnitude < 1e-6f) side = Vector3.right;
             side = side.normalized * HalfWidth;
@@ -167,10 +229,18 @@ namespace Casino.Tycoon
                 var top = new Vector3(d.x + SlantX * drop, TopY - drop, d.z + SlantZ * drop);
                 var bot = top + FallDir * d.len;
                 int v = i * 4;
+                var ta = new Vector2(Vector3.Dot(top, right), Vector3.Dot(top, up));
+                var tb = new Vector2(Vector3.Dot(bot, right), Vector3.Dot(bot, up));
+                if (SegmentHitsHull(ta, tb, hull, hullCount)) { verts[v] = verts[v + 1] = verts[v + 2] = verts[v + 3] = hiddenAt; continue; }
                 verts[v] = top - side;
                 verts[v + 1] = top + side;
                 verts[v + 2] = bot + side;
                 verts[v + 3] = bot - side;
+            }
+            for (int i = count; i < MaxStreaks; i++)
+            {
+                int v = i * 4;
+                verts[v] = verts[v + 1] = verts[v + 2] = verts[v + 3] = hiddenAt;
             }
         }
 

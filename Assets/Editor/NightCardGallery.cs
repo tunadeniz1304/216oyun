@@ -45,7 +45,7 @@ namespace Casino.EditorTools
             for (var e = OpenCard(); e.MoveNext();) yield return e.Current;
             Check(G.Cash == cash, $"kasa {cash} → {G.Cash}");
             Check(Events.Card.choices.Find(c => c.key == "pay").why != null && Events.Card.choices.Find(c => c.key == "haggle").why == null, "başka cevap verilebiliyor");
-            Check(Root.Query<Label>(className: "ev-why").ToList().Any(l => l.text == "You gave another answer tonight"), "nedeni ekranda yazmıyor");
+            Check(Root.Query(className: "ev-choice").ToList().Any(b => b.tooltip?.Split('\n').Contains("You gave another answer tonight") == true), "nedeni ipucunda yazmıyor");
             Shot("nightcard_3_again");
             foreach (var size in new[] { TextSize.Large, TextSize.Normal }) { var text = Settings.Text; Settings.Text = size; yield return 20; TextFit.Look(Root, "nightcard_" + size); if (size == TextSize.Large) Shot("nightcard_4_large"); Settings.Text = text; }
             Events.Pick("haggle"); Events.Pick("pay"); yield return 5; Events.Continue(); yield return 5;

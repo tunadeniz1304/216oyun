@@ -22,7 +22,8 @@ namespace Casino.Tests
         [TestCase(1, "02:00")] [TestCase(2, "04:00")]
         public void The_early_close_text_names_the_hour_of_the_rule(int tier, string hour)
         {
-            StringAssert.StartsWith($"Before {hour}:", EarlyClose.CalmText(tier));
+            Assert.AreEqual("Less money, less heat", EarlyClose.ShortText);
+            Assert.AreEqual($"Before {hour}: Heat −{PoliceNumbers.CalmNight}, no venue Heat", EarlyClose.CalmText(tier));
             var g = Night(tier); string last = null;
             while (g.Clock < Tuning.EarlyUntil - .001f) { last = g.ClockText; g.Tick(.25f); }
             Assert.AreEqual(tier == 1 ? "01:50" : hour, last);

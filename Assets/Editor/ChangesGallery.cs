@@ -66,7 +66,7 @@ namespace Casino.EditorTools
             Open("3.1");
             yield return Quiet;
             Shot("changes_3_raise");
-            Check(Choice("Give the raise").Query<Label>(className: "ev-tag").ToList().Any(t => t.text.StartsWith("+$")), "zam düğmesinde tutar yok");
+            Check(Choice("Give the raise").Query<Label>(className: "ev-cost").ToList().Any(t => t.text.StartsWith("+$")), "zam düğmesinde tutar yok");
             Click(Choice("Give the raise"));
             yield return 10;
             Check(Tags.Length == 0, "zam hiçbir göstergeyi değiştirmez ama etiket çıktı: " + string.Join(", ", Tags));
