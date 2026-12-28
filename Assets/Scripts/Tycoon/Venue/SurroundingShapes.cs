@@ -21,6 +21,9 @@ namespace Casino.Tycoon
         public readonly List<Vector3> lamps = new();
         /// Islak yol yansımaları için sokak lambalarının zemin noktaları.
         public readonly List<Vector3> lampSpots = new();
+        /// Reklam gecesi (#928) flama asılan yol direkleri (dibi, kolunun yönü) ve bez afiş gerilen duvarlar (tall sırası, ortası, yönü).
+        public readonly List<(Vector3 at, int side)> posts = new();
+        public readonly List<(int wall, Vector3 at, float yaw)> adverts = new();
         /// İtibar basamağına (1-3) göre açılan ek ışıklı pencere katmanları (duvar, basamak-1).
         public readonly MeshKit[,] windows = { { new(), new(), new() }, { new(), new(), new() }, { new(), new(), new() }, { new(), new(), new() } };
         internal int darkPane;
@@ -90,7 +93,8 @@ namespace Casino.Tycoon
             float road = s.harborRoad, near = road + 1.82f, far = road - 1.82f; // Street.RoadX ile aynı yer
             float edge = s.front - 1.6f, quay = far - 2.6f;
             float east = s.right + 15, basin = s.back + 13.4f, shore = near + 1.5f, sea = Mathf.Max(HarborRoadMinEnd, basin + 6), end = sea; // basin: arkadaki ikinci rıhtımın kenarı
-            foreach (float z in new[] { -7.2f, 7.2f }) if (z >= edge + HarborRoadLip + .5f && z <= end - .5f) s.lampSpots.Add(V(road + .9f, RoadTop, z));
+            foreach (float z in new[] { -7.2f, 7.2f }) if (z >= edge + HarborRoadLip + .5f && z <= end - .5f) { s.lampSpots.Add(V(road + .9f, RoadTop, z)); s.posts.Add((V(road + 1.68f, 0, z), -1)); } // direkler Street'indir
+            s.adverts.Add((0, V(s.left - 2.42f, 1.95f, s.back + 8), 90)); // ilk deponun yola bakan boş yanı
             // durak kapının yanında: sıra bekleyenler (FrontQueue) öbür yandadır. Araç yakın şeritte durur, devriye uzak şeritten geçer
             s.stop = new Site.BusStop { lane = road + .74f, curb = near, z = -4.9f, z0 = edge + HarborRoadLip, z1 = end };
             var g = s.ground;
@@ -414,6 +418,7 @@ namespace Casino.Tycoon
             Row(s, 2, V(s.right + 2, Pave, s.front - 9.4f), 180, s.right - s.left + 6, walls, cloth, 31);
             var s3 = Row(s, 3, r3, 270, s.back - s.front + 18, walls, cloth, 47);
             float seam0a = NearestSeam(s0, 5), seam0b = NearestSeam(s0, 14, seam0a);
+            s.adverts.Add((0, V(s.left - 1.5f + (seam0a + seam0b) / 2, 4.6f, s.back + 4.7f), 0)); s.adverts.Add((3, V(other - 7.3f, 4.6f, -3.5f), 270)); // ışıklı tabelaların arasında
             BladeSign(s, 0, SeamAt(r0, 0, seam0a), 0);
             BladeSign(s, 0, SeamAt(r0, 0, seam0b), 0);
             Lots(s, 5, 5, 4.4f, s.front, false);
@@ -622,6 +627,7 @@ namespace Casino.Tycoon
             s.gulls.Add((V(s.left + 2, 5, sea - 5), 4)); s.gulls.Add((V(s.right + 6, 6, sea - 8), 4.6f));
 
             // arkada otel, yanında kanadı
+            s.adverts.Add((0, V((s.left + s.right) / 2, 5.1f, s.back + 4.2f), 0));
             SurroundingModels.Hotel(s, 0, s.tall[0], V((s.left + s.right) / 2, Pave, s.back + 5), 0, s.right - s.left + 4, 4, true);
             for (int b = 0; b < 2; b++) // çatıdaki yazının altı ve üstü
             {
@@ -899,7 +905,10 @@ namespace Casino.Tycoon
             float hx = x + side * .62f;
             if (light) s.lamps.Add(V(hx, h - .4f, at.z));
             if (s.road != null && Mathf.Abs(hx - s.road.x) <= s.road.wide * .5f + .35f)
+            {
                 s.lampSpots.Add(V(s.road.x + Mathf.Sign(hx - s.road.x) * s.road.wide * .3f, RoadTop, at.z));
+                s.posts.Add((V(x, 0, at.z), side));
+            }
             else
                 s.lampSpots.Add(V(hx, at.y, at.z));
         }
