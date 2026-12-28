@@ -218,7 +218,7 @@ namespace Casino
     {
         /// Kaldırımdan gelirken doğru dediği sürece olduğu yerde, yüzü binaya dönük bekler (HostDesk).
         internal System.Func<bool> hold;
-        bool Held(float dt)
+        bool HeldUp(float dt)
         {
             if (hold == null || !hold()) return false;
             (body.act, body.walkSpeed) = (Act.Idle, 0);
