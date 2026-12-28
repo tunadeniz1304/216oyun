@@ -45,6 +45,7 @@ namespace Casino.Tycoon
             layer.styleSheets.Add(Resources.Load<StyleSheet>("UI/Hud"));
             layer.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/Goals"));
             layer.style.unityFontDefinition = FontDefinition.FromFont(Resources.Load<Font>("UI/Inter-SemiBold"));
+            hud.Watch(layer);
             card = TycoonHud.Box("panel goal-card", layer);
             TycoonHud.Box("goal-star", card).Add(new Icon(Ico.Star, 30));
             var words = TycoonHud.Box("goal-words", card);
