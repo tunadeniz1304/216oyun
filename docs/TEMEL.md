@@ -756,3 +756,15 @@ Sfx.Duck(1.5f);                               // önemli ses çalarken salon kı
 ## Testler
 
 Unity'de **Window > General > Test Runner > EditMode > Run All**. `Make.Day(...)` gündüzde bekleyen bir oyun, `Make.PlayNight(g)` ekransız bir gece verir.
+
+## Hazır eşya modeli nasıl alınır (#949)
+Berke'nin seçtiği eşyaların Blender kodu `Tools/item_models/` içinde, resimleri `docs/gorseller/atmosfer/` içinde.
+
+1. Adları gör: `blender --background --factory-startup --python Tools/make_item_models.py -- liste`
+2. Eşyanı `Tools/make_item_models.py` içindeki `CHOSEN` listesine ekle. Oyuncunun seçeceği kumaş ya da boya hangi malzemeyse `"A"` olarak yaz. Ahşap kendiliğinden `B` olur.
+3. Üret: `... --python Tools/make_item_models.py -- samovar`. Dosya `Assets/Resources/Models/samovar.bytes` olur, `.meta` ile gönderilir.
+4. Çiz: `s.k.Model(ModelFile.Get("samovar"), name => ModelColour(s, name));`
+
+- Hiçbir model piyanodan ağır olmaz, betik kendisi inceltir. `AGIR` yazarsa dosya yazılmamıştır, modeli elle sadeleştir. Bugün böyle olanlar: poker, chandelier, crystalcurtain, flowertower.
+- Çuha yazısı ve ekran resmi dosyada düz renktir. Üstünü oyunun kendi baskısı (`PrintAtlas`) ya da ekranı (`MachineScreen`) çizer.
+- `ItemModelTests.Names` listesine adını ekle.

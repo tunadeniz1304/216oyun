@@ -1,0 +1,239 @@
+"""Berke'nin seçtiği eşyaların modeli (#949). Tools/item_models içindeki kitten kurulur, oyunun okuduğu küçük dosyaya yazılır.
+
+Çalıştırmak için (Blender 5.2 LTS, iki tireden sonra model adları; ad yoksa CHOSEN'dakilerin hepsi):
+    blender --background --factory-startup --python Tools/make_item_models.py -- samovar discoball
+
+Yapabildiği bütün adlar:  ... --python Tools/make_item_models.py -- liste
+Çıktı: Assets/Resources/Models/<ad>.bytes. Biçimi ModelFile.cs anlatır; malzemenin adı renktir (A, B, B2 ya da Palette adı).
+Resimleri docs/gorseller/atmosfer/<ad>.webp. Kitteki basılı yüzler (çuha yazısı, ekran resmi) dosyaya düz renk çıkar:
+oyunda onların üstüne PrintAtlas ya da MachineScreen basar.
+"""
+import colorsys
+import importlib
+import os
+import re
+import struct
+import sys
+
+import bpy
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, "..", "Assets", "Resources", "Models")
+sys.path.insert(0, os.path.join(HERE, "item_models"))
+import kit  # noqa: E402
+
+LIMIT = 9210  # piyanonun üçgen sayısı: hiçbir eşya bundan ağır olmaz
+
+# Dükkândaki modeller. A: oyuncunun seçtiği birinci rengin (kumaş, çuha, boya) kitteki malzemeleri.
+# Ahşaplar kendiliğinden B, ikinci ahşap B2 olur.
+CHOSEN = {
+    "samovar": {},
+    "discoball": {},
+    "pooltable": {"A": ("felt:#0f5f43", "felt:#0c4f38")},
+}
+
+# ---------- renk: kitteki ad -> Palette adı ----------
+METAL = dict(brass="Gold", gold="Gold", chrome="SteelBright", steel="Steel", copper="Copper", rust="SlabBrown", mirror="MirrorBlue")
+WOODS = ("wood", "woodx", "woody")
+GLOW = ("GlowWarm", "GlowRed", "GlowBlue", "GlowPink", "GlowGreen", "GlowWhite", "GlowPurple")
+FLAT = ("Black Charcoal DarkGray Gray LightGray White Cream Beige BeigeDark SlabBrown Red RedDark Navy Blue Green GreenDark Purple Teal "
+        "Orange Yellow Pink Leaf LeafDark Leather LeatherDark Skin2 Hair2 Brick BrickDark Iron FeltGreen FeltBlue FeltRed FeltPurple").split()
+
+
+def palette():
+    """Renkler tek yerde dursun diye Palette.cs'ten okunur."""
+    text = open(os.path.join(HERE, "..", "Assets", "Scripts", "Palette.cs"), encoding="utf8").read()
+    return {n: tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)) for n, h in re.findall(r'\(Pal\.(\w+),"#(\w{6})"', text)}
+
+
+PAL = palette()
+
+
+def nearest(rgb, names):
+    def far(name):
+        a, b = colorsys.rgb_to_yiq(*rgb), colorsys.rgb_to_yiq(*PAL[name])
+        return (a[0] - b[0]) ** 2 + 2 * ((a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2)
+    return min(names, key=far)
+
+
+def slot(mat, chosen, woods):
+    if mat in chosen.get("A", ()):
+        return "A"
+    kind, _, rest = mat.partition(":")
+    if kind in METAL:
+        return METAL[kind]
+    if kind in WOODS:
+        return "B" if rest == woods[0] else "B2"
+    if kind == "glass" and not rest:
+        return "GlassClear"
+    colour = rest.split("@")[0]
+    if kind in ("img", "screen", "felt_img"):
+        return "FeltGreen" if kind == "felt_img" else "Charcoal"
+    rgb = tuple(x / 12.92 if x < 0 else (1.055 * x ** (1 / 2.4) - .055 if x > .0031308 else x * 12.92) for x in kit.lin(colour or "grey")[:3])
+    return nearest(rgb, GLOW if kind == "glow" else FLAT)
+
+
+# ---------- ayrıntı: kit resim içindir, oyunda daha az kenar yeter ----------
+detail = 1.0
+
+
+def fewer(n, least):
+    return max(least, int(round(n * detail)))
+
+
+def plain(name):
+    return bpy.data.materials.get(name[:60]) or bpy.data.materials.new(name[:60])
+
+
+def thin_kit():
+    """Kitin parçalarını oyunun ayrıntısına indirir. Model dosyaları kitten sonra yüklendiği için hepsi bunları görür."""
+    lathe, torus, tube, grid, put, spline, text = kit.LA, kit.T, kit.TU, kit.GRID, kit.put, kit.spl, kit.X
+    kit.M = plain
+    kit.LA = lambda p, m, x=0, y=0, z=0, seg=48, ang=38, sx=1, sy=1: lathe(p, m, x, y, z, fewer(seg * (.5 if max(q[0] for q in p) > .06 else .3), 6), ang, sx, sy)
+    kit.spl = lambda p, k=6: spline(p, fewer(k * .5, 1))
+    kit.S = lambda x, y, z, r, m, sc=(1, 1, 1), seg=32: ball(lathe, x, y, z, r, m, sc, fewer((20 if r > .1 else 14 if r > .04 else 8), 6))
+    kit.T = lambda x, y, z, R, r, m, ax="z", seg=56, sx=1, sy=1: hoop(x, y, z, R, r, m, ax, fewer(28 if R > .08 else 16, 8), sx, sy)
+    kit.TU = lambda p, r, m, cyc=False, smooth=False, res=6: curve(tube(p, r, m, cyc, smooth, 1 if r > .01 else 0))
+    kit.GRID = lambda w, h, nx, ny, fn, m, ang=60, thick=0, uv=False: grid(w, h, fewer(nx * .4, 2), fewer(ny * .4, 2), fn, m, ang, thick, uv)
+    kit.put = lambda me, m, bev=0, seg=3, ang=35, sm=True: put(me, m, bev if bev > .004 else 0, 1, ang, sm)
+    def letters(*a, **k):
+        o = text(*a, **k)
+        o.data.resolution_u, o.data.bevel_depth = 1, 0
+        return o
+    kit.X = letters
+    kit.chips = stack
+
+
+def stack(x, y, z, n, c, r=.021):
+    """Fiş destesi: fişler tek tek değil, tek silindir ve kenarında üç şerit."""
+    from math import cos, sin, tau
+    body, edge = kit.CH[c]
+    kit.LA([(r, 0), (r, n * .0062), (0, n * .0062)], body, x, y, z, 24)
+    for i in range(3):
+        a = i * tau / 3 + x * 40
+        with kit.at(x + cos(a) * (r - .003), y + sin(a) * (r - .003), z, a * 360 / tau):
+            kit.B(0, 0, .0002, .0075, .009, n * .0062, edge, 0)
+
+
+def ball(lathe, x, y, z, r, m, sc, seg):
+    from math import cos, pi, sin
+    half = max(3, seg // 2)
+    return lathe([(abs(r * sin(pi * i / half)), -r * cos(pi * i / half) * sc[2]) for i in range(half + 1)], m, x, y, z, seg, 60, sc[0], sc[1])
+
+
+def hoop(x, y, z, R, r, m, ax, seg, sx, sy):
+    from math import cos, sin, tau
+    k = 6 if r > .008 else 4
+    v = [((R + r * cos(tau * j / k)) * cos(tau * i / seg) * sx, (R + r * cos(tau * j / k)) * sin(tau * i / seg) * sy, r * sin(tau * j / k)) for i in range(seg) for j in range(k)]
+    f = [(i * k + j, (i + 1) % seg * k + j, (i + 1) % seg * k + (j + 1) % k, i * k + (j + 1) % k) for i in range(seg) for j in range(k)]
+    with kit.at(x, y, z, 0, 90 if ax == "y" else 0, 90 if ax == "x" else 0):
+        return kit.put(kit.mesh(v, f), m)
+
+
+def curve(o):
+    o.data.resolution_u = 3
+    return o
+
+
+def squeeze(ratio):
+    """Hâlâ ağır olan modelin kalabalık parçalarını birleştirerek inceltir."""
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in bpy.data.objects:
+        if o.type in ("CURVE", "FONT"):
+            o.select_set(True)
+            bpy.context.view_layer.objects.active = o
+    if bpy.context.selected_objects:
+        bpy.ops.object.convert(target="MESH")
+    for o in bpy.data.objects:
+        if o.type == "MESH" and len(o.data.polygons) > 20:
+            o.modifiers.new("ince", "DECIMATE").ratio = ratio
+    bpy.context.view_layer.update()
+
+
+# ---------- dosya ----------
+def gather(chosen):
+    """Bütün parçaları tek listede toplar. Biçim: ModelFile.cs."""
+    deps = bpy.context.evaluated_depsgraph_get()
+    objs = [o for o in bpy.data.objects if o.type in ("MESH", "CURVE", "FONT") and o.data.materials]
+    area = {}
+    for o in objs:
+        kind, _, rest = o.data.materials[0].name.partition(":")
+        if kind in WOODS:
+            area[rest] = area.get(rest, 0) + sum(p.area for p in o.evaluated_get(deps).to_mesh().polygons)
+    woods = sorted(area, key=area.get, reverse=True) or [""]
+    slots, verts, tris, index = [], [], [], {}
+    for o in objs:
+        name = slot(o.data.materials[0].name, chosen, woods)
+        if name not in slots:
+            slots.append(name)
+        mesh = o.evaluated_get(deps).to_mesh()
+        mesh.calc_loop_triangles()
+        turn = o.matrix_world.to_3x3().inverted_safe().transposed()
+        normals = [(turn @ n.vector).normalized() for n in mesh.corner_normals]
+        flip = o.matrix_world.determinant() < 0
+        for t in mesh.loop_triangles:
+            if t.area < 1e-9:
+                continue
+            ids = []
+            for loop, v in zip(t.loops, t.vertices):
+                p, n = o.matrix_world @ mesh.vertices[v].co, normals[loop]
+                key = (round(p.x, 4), round(p.z, 4), round(p.y, 4), round(n.x * 127) * 258, round(n.z * 127) * 258, round(n.y * 127) * 258)
+                ids.append(index.setdefault(key, len(verts)))
+                if ids[-1] == len(verts):
+                    verts.append(key)
+            if len(set(ids)) == 3:
+                tris.append((ids[0], ids[1], ids[2], slots.index(name)) if flip else (ids[0], ids[2], ids[1], slots.index(name)))
+    return slots, verts, tris
+
+
+def write(name, slots, verts, tris):
+    if len(verts) > 65535:
+        raise ValueError(name + ": nokta sayısı 65535'i aştı")
+    os.makedirs(OUT, exist_ok=True)
+    with open(os.path.join(OUT, name + ".bytes"), "wb") as f:
+        f.write(b"HEM1" + struct.pack("<B", len(slots)))
+        for s in slots:
+            f.write(struct.pack("<B", len(s)) + s.encode("ascii"))
+        f.write(struct.pack("<ii", len(verts), len(tris)))
+        for v in verts:
+            f.write(struct.pack("<3f3h", *v))
+        for t in tris:
+            f.write(struct.pack("<3HB", *t))
+    lo, hi = ([round(g(v[i] for v in verts), 2) for i in range(3)] for g in (min, max))
+    print(f"MODEL {name}: {len(verts)} nokta, {len(tris)} üçgen, ayrıntı {detail:.2f}, {slots}, {lo} .. {hi}")
+
+
+def main():
+    global detail
+    thin_kit()
+    makers = {}
+    for module in ("m1", "m2", "m3", "m4", "m5", "g", "small"):
+        kit.IT.clear()
+        importlib.import_module(module)
+        makers.update({name: item[0] for name, item in kit.IT.items()})
+    names = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    if names == ["liste"]:
+        print("ADLAR", *sorted(makers))
+        return
+    for name in names or CHOSEN:
+        detail = 1.0
+        while True:
+            kit.reset()
+            makers[name]()
+            bpy.context.view_layer.update()
+            slots, verts, tris = gather(CHOSEN.get(name, {}))
+            if len(tris) <= LIMIT or detail < .3:
+                break
+            detail -= .1
+        for _ in range(4):
+            if len(tris) <= LIMIT:
+                break
+            squeeze(.93 * LIMIT / len(tris))
+            slots, verts, tris = gather(CHOSEN.get(name, {}))
+        if len(tris) > LIMIT:
+            print(f"AGIR {name}: {len(tris)} üçgen, yazılmadı, elle sadeleştir")
+            continue
+        write(name, slots, verts, tris)
+
+
+main()
