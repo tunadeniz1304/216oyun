@@ -186,7 +186,12 @@ namespace Casino
         /// 0-1. Kamera uzaklaştıkça bütün salon kısılır.
         public static float Near(Vector3 at)
         {
-            var cam = IsoCamera.I; if (!cam) return 0; var d = at - cam.target; d.y = 0; return Mathf.Clamp01(1.25f - d.magnitude / (cam.size * 1.9f)) * Mathf.Lerp(1, .4f, Mathf.InverseLerp(4, 16, cam.size));
+            var cam = IsoCamera.I; if (!cam) return 0; float near = From(at, cam.target, cam.size);
+            return cam.closer > 0 ? Mathf.Max(near, cam.closer * From(at, cam.close.at, cam.close.size)) : near; // yakın çekimde kulak masaya da iner (#923)
+        }
+        static float From(Vector3 at, Vector3 ear, float size)
+        {
+            var d = at - ear; d.y = 0; return Mathf.Clamp01(1.25f - d.magnitude / (size * 1.9f)) * Mathf.Lerp(1, .4f, Mathf.InverseLerp(4, 16, size));
         }
     }
 }
