@@ -47,15 +47,28 @@ CHOSEN = {
     "blackjack": {"A": ("felt_img:blackjack",)},
     "poker": {"A": ("felt_img:poker",)},
     "hilo": {"A": ("felt_img:hilo",)},
+    # newgames.py: yeni oyunların masaları
+    "highcard": {"A": ("felt_img:highcard",)},
+    # newgames_tombala.py: tombala masası ve kafesi (#966)
+    "tombala": {"A": ("felt:tombala",)}, "tombalacage": {},
     "baccarat": {"A": ("felt_img:baccarat",)},
+    "g_threecard": {"A": ("felt_img:threecard",)},
     "autoroulette": {"paint": {"glow:#2a2833@.9": "Black", "glow:#1d7a4a@.8": "FeltGreen"}},
     "craps": {"A": ("felt_img:craps", "felt:#0f5a38")},
+    # yeni oyunlar
+    "coinpusher": {"A": ("gloss:#4b2290",)}, "coinpushershelf": {},
+    "bingo": {}, "bingoglobe": {},
     # kahvehanenin arka odası (#977)
     "bellbutton": {}, "moneycounter": {}, "dummystock": {"size": .72}, "rotaryphone": {},
     # car.py: bir haftalık araba çekilişi (#987)
     "carstand": {}, "carcity": {}, "carclassic": {}, "carsport": {},
     # m3.py: kulübün küçük gelir makineleri (#981)
     "atm": {}, "photobooth": {}, "cigmachine": {}, "karaoke": {}, "popcorn": {},
+    # kumarhanenin lobi süsleri (#982)
+    "fountain": {}, "aquarium": {}, "goldpalm": {}, "crystalcurtain": {}, "telex": {},
+    # liman ve duvar süsleri (#975)
+    "umbrella": {}, "dartboard": {"size": .85}, "birdcage": {}, "shipwheel": {"size": .72},
+    "fishnet": {"size": .85}, "modelship": {"size": .9}, "boombox": {"A": ("plastic:#b9bcc0",), "size": .75}, "wallcal": {"size": .9},
     # masa bekleyeni oyalayanlar (#995); bilardo masası yukarıda
     "foosball": {}, "airhockey": {}, "arcade": {}, "pinball": {}, "cocktailarcade": {}, "queuebench": {"A": ("velvet:#643e9c",)}, "borne": {"A": ("velvet:#8c1420",)},
 }
@@ -242,7 +255,7 @@ def main():
     thin_kit()
     makers = {}
     mods = {}
-    for module in ("m1", "m2", "m3", "m4", "m5", "g", "small", "small2", "cafe", "statues", "car"):
+    for module in ("m1", "m2", "m3", "m4", "m5", "g", "small", "small2", "cafe", "statues", "car", "newgames_bingo", "newgames_coin", "newgames_tombala", "newgames"):
         kit.IT.clear()
         mods[module] = importlib.import_module(module)
         makers.update({name: item[0] for name, item in kit.IT.items()})
@@ -258,7 +271,7 @@ def main():
         while True:
             kit.reset()
             mods["m3"].GAME = True  # ekran resimleri oyuna girmez, yerine piksel çizilir (#995)
-            mods["m1"].TABLE = name in ("roulette", "roulettewheel", "blackjack", "poker", "hilo", "baccarat", "craps", "autoroulette")
+            mods["m1"].TABLE = name in ("roulette", "roulettewheel", "blackjack", "poker", "hilo", "baccarat", "g_threecard", "craps", "autoroulette")
             makers[name]()
             bpy.context.view_layer.update()
             slots, verts, tris = gather(CHOSEN.get(name, {}))

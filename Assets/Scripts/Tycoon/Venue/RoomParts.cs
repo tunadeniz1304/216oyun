@@ -47,7 +47,13 @@ namespace Casino
                 {
                     if (HallPlan.WallOf(z.edge, own) != wall) return;
                     k.Push(new Vector3(0, 0, at - plane));
-                    Piece(k, l, own, p, a, b, high, end0, end1);
+                    if (z.edge != HallPlan.AtLeft) Piece(k, l, own, p, a, b, high, end0, end1);
+                    else if (own != 2) Piece(k, l, own, p, a, b, false, end0, end1);
+                    else
+                    {
+                        Piece(k, l, own, p, a, -World.DoorWidth / 2, false, end0, false);
+                        Piece(k, l, own, p, World.DoorWidth / 2, b, false, false, end1);
+                    }
                     k.Pop();
                 }
                 Put(2, -r.xMax, -r.xMin, -r.yMin, true, true);
@@ -116,6 +122,7 @@ namespace Casino
                 if (r.xMin > h.xMin + Edge) Face(k, r.yMin, r.yMax, r.xMin, 90, def.paint, SideHeight(l, r.xMin, true));
                 if (r.xMax < h.xMax - Edge) Face(k, r.yMin, r.yMax, r.xMax, 270, def.paint, SideHeight(l, r.xMax, false));
 
+                FrontOf(k, r, z.door, def.kind, body, cap, old ? Pal.WoodDark : club ? Frame(def.kind) : CasinoFrame(def.kind));
                 k.Push(new Vector3(z.door, 0, h.yMin - HallPlan.Wall / 2));
                 Shapes.RoomDoor(k, HallPlan.Doorway, HallPlan.Wall, old ? Pal.WoodDark : club ? Frame(def.kind) : CasinoFrame(def.kind), def.kind);
                 if (def.kind is RoomKind.Vip or RoomKind.Stage) Shapes.DoorDrapes(k, HallPlan.Doorway, def.kind == RoomKind.Vip, l.room.look);
@@ -160,6 +167,7 @@ namespace Casino
                     Face(k, w.xMin, w.xMax, w.yMax, 0, hall);
                     Face(k, w.xMin, w.xMax, w.yMin, 180, def.paint);
                 }
+                FrontOf(k, r, p.door, def.kind, Pal.BrickDark, Pal.PlasterDark, Pal.WoodDark);
                 k.Push(new Vector3(p.door, 0, r.yMax + HallPlan.Wall / 2));
                 Shapes.RoomDoor(k, HallPlan.Doorway, HallPlan.Wall, Pal.WoodDark, def.kind);
                 k.Pop();
@@ -167,14 +175,37 @@ namespace Casino
                 RoomStars.Build(turn, p, def.kind);
                 if (HallPlan.HasShop(z))
                 {
-                    k.Push(new Vector3(r.xMin, 0, p.z), 270);
-                    Shapes.ShopWindow(k, HallPlan.Shop, RoomView.LowH, RoomView.T, Pal.GreenDark);
+                    Shapes.TeaCounter(k, RoomFixtures.TeaCounter(p));
+                    k.Push(new Vector3(-1.6f, 0, r.yMin), 180);
+                    Shapes.ShopWindow(k, 1, Low, RoomView.T, Pal.GreenDark, small: true);
                     k.Pop();
                 }
                 k.Pop();
             }
             Decor.Inner(k, l);
             Mats.Spawn("Rooms", k, root);
+        }
+
+        /// Odanın salona bakan alçak duvarının üstü (#990): barda servis penceresi, VIP odada cam, kasa odası ile gizli girişte dolu duvar.
+        /// Öbür odalarda duvar alçak kalır. Yalnız görüntüdür, yürüme yolu duvarın tabanından okunur.
+        static void FrontOf(MeshKit k, Rect r, float door, RoomKind kind, Pal body, Pal cap, Pal frame)
+        {
+            if (kind is not (RoomKind.Bar or RoomKind.Vip or RoomKind.Vault or RoomKind.SecretEntrance)) return;
+            const float jamb = HallPlan.Doorway / 2 + .1f;
+            var (left, right) = ((a: r.xMin, b: door - jamb), (a: door + jamb, b: r.xMax));
+            if (kind == RoomKind.Bar) Side(right.b - right.a > left.b - left.a ? right : left); // tek pencere, kapının geniş yanında
+            else { Side(left); Side(right); }
+
+            void Side((float a, float b) s)
+            {
+                float w = s.b - s.a;
+                if (w < .5f) return;
+                k.Push(new Vector3((s.a + s.b) / 2, 0, r.yMax + HallPlan.Wall / 2));
+                if (kind == RoomKind.Bar) Shapes.ServingHatch(k, Mathf.Min(w - .1f, 2.4f), Low, HallPlan.Wall, frame);
+                else if (kind == RoomKind.Vip) Shapes.GlassFront(k, w, Low, HallPlan.Wall, frame);
+                else Shapes.ClosedFront(k, w, Low, HallPlan.Wall, body, cap);
+                k.Pop();
+            }
         }
 
         /// Kulüpte her odanın kapısı kendi malzemesinden.

@@ -6,8 +6,8 @@ namespace Casino.Tycoon
     /// Oyundaki on oda türü. Kayıtta sırası değil adı durur.
     public enum RoomKind { Hall, Front, Toilet, Bar, SlotHall, Vault, SecretEntrance, Vip, Stage, Office }
 
-    /// Odaya hangi oyunlar konabilir? Tables: krupiyeli masalar; Machines: krupiyesiz oynananlar.
-    public enum RoomGames { Any, Tables, Machines, None }
+    /// Odaya hangi oyunlar konabilir? Tables: krupiyeli masalar.
+    public enum RoomGames { Any, Tables, None }
 
     /// Bir oda türü. Fiyat ve kira MASTER "Odalar" tablosundan.
     public class RoomDef
@@ -25,6 +25,8 @@ namespace Casino.Tycoon
         public bool shut;
         /// Binaya oda eklemez, sokağa bakan yüzünü değiştirir: yeri, kapısı ve oda sayısında payı yoktur.
         public bool outside;
+        /// Satıştan kalktı (#960): yeni alınmaz. Eski kayıtta alınmışsa durur, istenirse satılır (Rooms.Sell).
+        public bool retired;
 
         // görünüş: Mats.FloorNames sırası, duvar boyası ve ahşabı
         public int floor = 4;
@@ -66,8 +68,8 @@ namespace Casino.Tycoon
             },
             new()
             {
-                kind = RoomKind.SlotHall, name = "Slot hall", venue = 2, price = 2500, rent = 80, games = RoomGames.Machines, floor = 2, paint = Pal.WallMagenta, wood = Pal.WoodBlack,
-                about = "A room of their own for the machines.", next = "Place machines in it.",
+                kind = RoomKind.SlotHall, name = "Slot hall", venue = 2, price = 2500, rent = 80, retired = true, floor = 2, paint = Pal.WallMagenta, wood = Pal.WoodBlack,
+                about = "Machines can stand anywhere now, so this room is no longer sold.",
             },
             new()
             {
@@ -142,10 +144,11 @@ namespace Casino.Tycoon
 
         /// Odaların yeri: salonun ön kenarında, sokak tarafından başlayarak yan yana. Ölçüler (width) duvarlarla birlikte salonun enine tam sığar.
         /// Küçüklerin hepsi rahat sığar, büyüklerin hepsi sığmaz: oyuncu hangisine yer ayıracağını seçer.
+        /// Slot salonu satılmaz (#960), satırı eski kayıttaki odanın boyu ve kirası için durur; bıraktığı yere öteki odalar açılır.
         /// Müdür odası tablonun dışında, en sondadır (#845): öteki odalar tablodaki ölçüyle salonu doldurur, o boş kalan yere açılır (küçük boylarla ya da genişletmeyle).
         public static RoomLot[] Lots(int tier) => tier switch
         {
-            1 => new RoomLot[] { new(RoomKind.Front, 2.8f), new(RoomKind.Toilet, 2.2f, 2, 2.8f), new(RoomKind.Bar, 3.6f, 3, 3.8f) }, // toplam 9 m
+            1 => new RoomLot[] { new(RoomKind.Front, HallPlan.ShopWidth), new(RoomKind.Toilet, 2.2f, 2, 2.8f), new(RoomKind.Bar, 3.6f, 3, 3.8f) },
             2 => new RoomLot[] { new(RoomKind.Toilet, 2, 2, 2.8f), new(RoomKind.Bar, 3.6f, 3, 4.4f), new(RoomKind.SlotHall, 4.4f, 3.6f, 5.4f), new(RoomKind.Vault, 2), new(RoomKind.Vip, 5.2f, 4, 6.4f), new(RoomKind.SecretEntrance, 1.8f), new(RoomKind.Office, 2.2f) }, // ofis dışında toplam 20 m
             3 => new RoomLot[] { new(RoomKind.Vip, 5.4f, 4.4f, 6.8f), new(RoomKind.Bar, 3.6f, 3, 4.6f), new(RoomKind.Toilet, 2.2f, 2, 3), new(RoomKind.Stage, 5.6f, 4.6f, 6.4f), new(RoomKind.SlotHall, 5, 4, 6), new(RoomKind.Vault, 2.2f), new(RoomKind.SecretEntrance, 1.8f), new(RoomKind.Office, 2.2f) }, // ofis dışında toplam 27 m; VIP kapıya yakın, tuvalet ondan uzak (Rooms.Neighbour)
             _ => Array.Empty<RoomLot>()

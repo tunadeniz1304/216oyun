@@ -14,7 +14,7 @@ namespace Casino.Tycoon
         /// Yeni odanın yeri: sol kenarı ve ona yer açmak için kayacak odalar (yeni sol kenarlarıyla).
         public class Spot { public float left; public readonly Dictionary<string, float> moves = new(); }
 
-        public static List<RoomZone> Sorted(LayoutData l) => HallPlan.Spread(l) ? l.rooms.OrderBy(z => z.edge).ThenBy(z => z.x).ToList() : l.rooms.OrderBy(z => z.x).ToList();
+        public static List<RoomZone> Sorted(LayoutData l) => HallPlan.Spread(l) ? l.rooms.OrderBy(z => z.edge == HallPlan.AtLeft ? -1 : z.edge).ThenBy(z => z.x).ToList() : l.rooms.OrderBy(z => z.x).ToList();
         static float Left(RoomZone z) => z.x - z.w / 2;
         static float Right(RoomZone z) => z.x + z.w / 2;
         /// Kahvehane sokağa bakan vitrini yüzünden hep en baştadır.
@@ -23,22 +23,30 @@ namespace Casino.Tycoon
         /// Ön kenarda boş kalan toplam uzunluk; sığacak bir odanın duvarı düşülmüş.
         public static float Free(LayoutData l) => Mathf.Max(0, l.room.w - l.rooms.Sum(z => z.w + HallPlan.Wall));
 
+        /// Ön kenardaki boşluklar, sokaktan başlayarak (#991).
+        public static List<(float a, float b)> Gaps(LayoutData l)
+        {
+            var h = HallPlan.Hall(l);
+            var gaps = new List<(float a, float b)>();
+            float at = h.xMin;
+            foreach (var z in Sorted(l)) { gaps.Add((at, Left(z) - HallPlan.Wall)); at = Right(z) + HallPlan.Wall; }
+            gaps.Add((at, h.xMax));
+            return gaps;
+        }
+
         /// Bu genişlikte bir odanın yeri. wish: tablodaki yeri, boşsa orası. Önce kimse kımıldamadan sığdığı ilk boşluk, olmazsa odalar sokağa doğru sıkışır. Yer yoksa null.
         public static Spot Find(LayoutData l, string room, float width, float? wish = null)
         {
             var h = HallPlan.Hall(l);
             var all = Sorted(l);
-            var gaps = new List<(float a, float b)>();
-            float at = h.xMin;
-            foreach (var z in all) { gaps.Add((at, Left(z) - HallPlan.Wall)); at = Right(z) + HallPlan.Wall; }
-            gaps.Add((at, h.xMax));
+            var gaps = Gaps(l);
             if (wish is { } w && gaps.Exists(g => w >= g.a - Tiny && w + width <= g.b + Tiny)) return new Spot { left = w };
             foreach (var g in First(room) ? gaps.Take(1) : gaps)
                 if (g.b - g.a >= width - Tiny) return new Spot { left = g.a };
 
             if (l.rooms.Sum(z => z.w + HallPlan.Wall) + width > h.width + Tiny) return null;
             var spot = new Spot();
-            at = h.xMin;
+            float at = h.xMin;
             if (First(room)) { spot.left = at; at += width + HallPlan.Wall; }
             foreach (var z in all)
             {

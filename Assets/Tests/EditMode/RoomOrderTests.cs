@@ -23,7 +23,7 @@ namespace Casino.Tests
             g.MoveIn(VenueDefs.Of(tier).Make(), 0);
             g.Set(Stat.Cash, cash, "test");
         }
-        void Buy(RoomKind k, float width) { Assert.IsNull(Shop.WhyNot(Def(k), width), $"{k} {width}"); Assert.IsTrue(Shop.Buy(Def(k), width)); }
+        void Buy(RoomKind k, float width) { if (k == RoomKind.SlotHall) { Assert.IsTrue(Shop.OpenOldSlotHall(width)); return; } Assert.IsNull(Shop.WhyNot(Def(k), width), $"{k} {width}"); Assert.IsTrue(Shop.Buy(Def(k), width)); }
         ItemData Put(string type, float x, float z) { var d = Catalog.Get(type).NewData(); (d.id, d.x, d.z) = (Hall.nextId++, x, z); Hall.items.Add(d); return d; }
         RoomZone Zone(RoomKind k) => Hall.rooms.Find(z => z.room == k.ToString());
         /// Tablo ölçüsüyle salonu dolduran odalar. Müdür odası tablonun dışındadır (#845, BossOfficeTests).
@@ -45,7 +45,20 @@ namespace Casino.Tests
         }
 
         // ---------- boylar ----------
-        [TestCase(1)] [TestCase(2)] [TestCase(3)] public void Every_room_fits_small_but_not_every_room_fits_large(int tier)
+        [Test] public void Each_first_venue_room_fits_its_own_side()
+        {
+            Open(1);
+            foreach (var lot in RoomDefs.Lots(1))
+            {
+                Assert.GreaterOrEqual(lot.small, HallPlan.Doorway + .4f);
+                Assert.LessOrEqual(lot.small, lot.width);
+                Assert.GreaterOrEqual(lot.large, lot.width);
+                Buy(lot.room, lot.large);
+            }
+            Assert.AreEqual(3, Hall.rooms.Select(z => z.edge).Distinct().Count());
+        }
+
+        [TestCase(2)] [TestCase(3)] public void Every_room_fits_small_but_not_every_room_fits_large(int tier)
         {
             float w = VenueDefs.Of(tier).hall().room.w; var lots = RoomDefs.Lots(tier).Where(l => l.room != RoomKind.Office).ToArray();
             Assert.LessOrEqual(RoomDefs.Lots(tier).Sum(l => l.small + HallPlan.Wall) - HallPlan.Wall, w + .01f, "küçük boylarla müdür odası da sığar");
@@ -102,14 +115,14 @@ namespace Casino.Tests
         [Test] public void The_coffee_house_always_faces_the_street()
         {
             Open(1); Buy(RoomKind.Bar, 3); Buy(RoomKind.Toilet, 2); Assert.AreEqual("Toilet Bar", Order, "önce arka, sonra sağ kenar");
-            Assert.AreEqual(-4.5f, Rooms.Preview(RoomKind.Front, 2.8f).Value.xMin, .001f);
-            Buy(RoomKind.Front, 2.8f); Assert.AreEqual("Front Toilet Bar", Order);
+            Assert.AreEqual(-7.1f, Rooms.Preview(RoomKind.Front, 4.4f).Value.xMin, .001f);
+            Buy(RoomKind.Front, 4.4f); Assert.AreEqual("Front Toilet Bar", Order);
             Assert.AreEqual("", Shop.WhyNotSwap(RoomKind.Front, 1)); Assert.AreEqual("", Shop.WhyNotSwap(RoomKind.Toilet, -1)); Assert.IsTrue(Shop.Swap(RoomKind.Bar, -1)); Assert.AreEqual("Front Bar Toilet", Order);
         }
         [Test] public void Nothing_hangs_where_the_shop_window_opens()
         {
-            Open(1); Buy(RoomKind.Bar, 3); var clock = Put("clock", 0, 0); (clock.host, clock.u) = (-3, 3);
-            Assert.AreEqual(RoomEdges.Hung, Shop.WhyNot(Def(RoomKind.Front), 2.8f)); Hall.items.Remove(clock); Assert.IsNull(Shop.WhyNot(Def(RoomKind.Front), 2.8f));
+            Open(1); Buy(RoomKind.Bar, 3); var clock = Put("clock", 0, 0); (clock.host, clock.u) = (-4, 1.6f);
+            Assert.AreEqual(RoomEdges.Hung, Shop.WhyNot(Def(RoomKind.Front), 4.4f)); Hall.items.Remove(clock); Assert.IsNull(Shop.WhyNot(Def(RoomKind.Front), 4.4f));
         }
 
         // ---------- komşusuyla yer değiştirme ----------
@@ -132,7 +145,7 @@ namespace Casino.Tests
 
         [Test] public void The_last_wall_keeps_its_paint_the_right_way_round()
         {
-            Open(); foreach (var k in Kinds(2)) Assert.IsTrue(Shop.Buy(Def(k))); // tablodaki ölçü: son oda dış duvara dayanır
+            Open(); foreach (var k in Kinds(2)) Assert.IsTrue(k == RoomKind.SlotHall ? Shop.OpenOldSlotHall() : Shop.Buy(Def(k))); // tablodaki ölçü: son oda dış duvara dayanır
             Hall.paints.Add(new WallPaint { room = "SecretEntrance", wall = 1, i = 0, color = 5 });
             var was = Decor.Walls(Hall).Find(s => s.room == "SecretEntrance" && s.wall == 1 && s.i == 0).at;
             Assert.IsTrue(Shop.Swap(RoomKind.SecretEntrance, -1)); var p = Hall.paints.Single(); var spot = Decor.Walls(Hall).Find(s => s.room == p.room && s.wall == p.wall && s.i == p.i);
@@ -174,6 +187,51 @@ namespace Casino.Tests
             for (int i = 0; i < 60; i++) { var k = Kinds(3)[dice.Next(7)]; int side = dice.Next(2) * 2 - 1; if (Shop.WhyNotSwap(k, side) == null) { Assert.IsTrue(Shop.Swap(k, side)); Sound($"{i} {Order}"); } else Assert.AreEqual("", Shop.WhyNotSwap(k, side), Order); }
             var area = Rooms.Area(RoomKind.Stage).Value; Assert.IsTrue(Hall.items.All(d => d.host != 0 || area.Contains(new Vector2(d.x, d.z))), "takım sahnenin içinde");
         }
+
+        // ---------- salonda boş yere basmak (#991) ----------
+        /// Her boş yerde yazan her oda, en küçük boyuyla tam oraya açılır; yer bitince işaret de biter.
+        [TestCase(1)] [TestCase(2)] [TestCase(3)] public void A_room_opens_where_you_clicked(int tier)
+        {
+            for (int turn = 0; turn < 4; turn++)
+            {
+                Open(tier, 900000);
+                for (int n = 0; Rooms.Places() is { Count: > 0 } places; n++)
+                {
+                    Assert.Less(n, 12);
+                    var here = places[(turn + n) % places.Count]; Assert.IsNotEmpty(here.rooms);
+                    foreach (var x in here.rooms) Assert.IsNull(Shop.WhyNot(x, Rooms.Sizes(x.kind)[0], here), $"{x.kind}");
+                    var r = here.rooms[(turn * 2 + n) % here.rooms.Count]; float w = Rooms.Sizes(r.kind)[0];
+                    var before = Hall.rooms.ToDictionary(z => z.room, z => HallPlan.Of(z));
+                    Assert.IsTrue(Shop.Buy(r, w, here));
+                    var at = HallPlan.Of(Zone(r.kind)); var area = here.area;
+                    Assert.IsTrue(at.xMin >= area.xMin - .01f && at.xMax <= area.xMax + .01f && at.yMin >= area.yMin - .01f && at.yMax <= area.yMax + .01f, $"{r.kind} {at} {area}");
+                    foreach (var z in Hall.rooms) if (z.room != r.kind.ToString()) Assert.AreEqual(before[z.room], HallPlan.Of(z), "öteki odalar yerinde kalır");
+                    Assert.IsFalse(Rooms.Places().Any(p => p.rooms.Any(x => x.kind == r.kind)), "alınan oda bir daha çıkmaz");
+                    if (tier > 1) Sound($"{tier} {turn} {r.kind}");
+                }
+                Game.Close();
+            }
+            Open(tier);
+        }
+
+        [Test] public void A_small_gap_lists_only_what_fits()
+        {
+            Open(); Assert.AreEqual(1, Rooms.Places().Count);
+            Shop.Buy(Def(RoomKind.Vip)); // tablodaki yerine, arada
+            foreach (var p in Rooms.Places())
+            {
+                foreach (var r in Rooms.OnSale.Where(r => !r.outside && !Rooms.Has(r.kind)))
+                    Assert.AreEqual(Rooms.Sizes(r.kind)[0] <= p.width + .01f, p.rooms.Contains(r), $"{r.kind} {p.width}");
+                foreach (var r in p.rooms) foreach (var w in Rooms.Sizes(r.kind).Where(w => w > p.width + .01f)) Assert.AreEqual(RoomOrder.NoSpace, Shop.WhyNot(r, w, p));
+            }
+        }
+
+        [Test] public void Cards_say_one_sentence()
+        {
+            foreach (var r in RoomDefs.All) if (r.about != "") { Assert.Less(Rooms.Short(r).Length, 80, r.name); StringAssert.EndsWith(".", Rooms.Short(r)); Assert.IsFalse(Rooms.Short(r).Contains(". ")); }
+        }
+
+        [Test] public void Places_show_only_by_day() { Open(); Assert.IsTrue(Shop.PlacesOpen); g.OpenNight(); Assert.IsFalse(Shop.PlacesOpen); }
 
         [Test] public void The_new_plan_is_saved()
         {

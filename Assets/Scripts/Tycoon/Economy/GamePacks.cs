@@ -19,6 +19,8 @@ namespace Casino.Tycoon
         /// Oynanırken çevresine seyirci toplar mı?
         public virtual bool DrawsCrowd => false;
         public virtual bool HasScreen => !NeedsDealer;
+        /// Elektrikle mi çalışır? Krupiyesiz masa makine sayılmaz (Renovation.IsMachine).
+        public virtual bool Machine => !NeedsDealer;
         public virtual string Model => HasScreen ? "videopoker" : "hilo";
         public override ItemDef MakeCard() => Catalog.GameCard(Model);
         public override ItemStat MakeStats() => new() { price = 500, breaks = true };

@@ -12,6 +12,8 @@ namespace Casino.Tycoon
         public bool bar; public float drinkTimes = 1;
         /// Çalışan tezgâhların önündeki tabureler: çekilişe bardan katılan bunlardan çok olamaz (Keno, #973).
         public int stools;
+        /// Bar masalara yakınsa 1'den küçük: içki daha sık gelir (#989).
+        public float drinkInterval = 1;
         /// Gişe başındaki kasiyerlerin yeteneği (PayLine).
         public List<int> tellers = new();
         /// VIP odaya gelen zengin müşteriler, guests'in üstüne.
@@ -317,7 +319,7 @@ namespace Casino.Tycoon
         {
             if (Kept(g)) return;
             if (g.crew && Time >= NightNumbers.CrewLeaves(Plan.tier)) { Go(g, Leave.Closing); return; }
-            if (Plan.bar && (g.thirst -= Step) <= 0) { g.thirst = 25 + (float)dice.NextDouble() * 20; if (g.kind == GuestType.NightShift) g.thirst = float.MaxValue; int pay = DrinkPay(dice); if (OrderDrink?.Invoke(g, pay) != true) ServeDrink(g, pay); }
+            if (Plan.bar && (g.thirst -= Step / Plan.drinkInterval) <= 0) { g.thirst = 25 + (float)dice.NextDouble() * 20; if (g.kind == GuestType.NightShift) g.thirst = float.MaxValue; int pay = DrinkPay(dice); if (OrderDrink?.Invoke(g, pay) != true) ServeDrink(g, pay); }
             if (g.table is { open: false }) Stand(g);
             if (g.table == null)
             {

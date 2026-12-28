@@ -16,7 +16,7 @@ namespace Casino.Tests
         void Find() { raffle = g.Find<CarRaffle>(); events = g.Find<Events>(); }
         void Open(int tier = 3)
         {
-            g = Make.Map(Game.FindSystems().ToArray()); Find();
+            g = Game.Open(Game.FindSystems().ToArray()); g.NewGame(987); Find(); // sabit tohum: masaların şanslı ya da şanssız gecesi sonucu değiştirmesin
             g.MoveIn(VenueDefs.Of(tier).Make(), 0); g.Find<HouseWay>().Skip(); events.Data.waiting.Clear(); g.Find<FirstNight>().Again(false);
             g.Set(Stat.Cash, 100000, "test"); g.Set(Stat.Reputation, 60, "test");
         }

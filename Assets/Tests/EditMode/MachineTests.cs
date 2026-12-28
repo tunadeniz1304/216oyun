@@ -128,7 +128,7 @@ namespace Casino.Tests
         {
             var g = Make.Map(new ItemShop()); g.MoveIn(Make.Room(tier), 0); Assert.AreEqual(open, string.Join(",", Machines.Keys.Where(k => !GameMode.Locked(Catalog.Get(k))))); foreach (var k in Machines.Keys) Assert.IsTrue(GameMode.InShop(Catalog.Get(k)));
         }
-        [Test] public void Slots_and_the_three_machines_are_machines() => CollectionAssert.AreEquivalent(new[] { "slot", "rocket", "mines", "videopoker", "plinko", "autoroulette" }, Catalog.All.Where(d => d.Machine).Select(d => d.key));
+        [Test] public void Slots_and_the_three_machines_are_machines() => CollectionAssert.AreEquivalent(new[] { "slot", "rocket", "mines", "videopoker", "plinko" }.Concat(ItemPacks.All.OfType<GamePack>().Where(p => p.Machine).Select(p => p.Key)), Catalog.All.Where(d => d.Machine).Select(d => d.key));
         [Test] public void One_guest_plays_at_a_time() { foreach (var k in Machines.Keys) { var seats = Catalog.Build(Catalog.Get(k).NewData()).seats; Assert.AreEqual(1, seats.Count); Assert.AreEqual(SeatKind.Slot, seats[0].kind); Assert.IsFalse(HouseEdge.NeedsDealer(k)); } }
 
         [Test] public void A_night_with_the_machines_goes_to_the_till_and_the_report()
