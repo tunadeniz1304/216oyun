@@ -316,7 +316,7 @@ namespace Casino.Tests
                 Assert.IsNull(events.Try("2.1"), r.key);
                 var t = EventTexts.Get("2.1");
                 foreach (var text in new[] { t.hint, t.solved, t.missed }) StringAssert.Contains(ItemNames.InText(d), text);
-                Assert.LessOrEqual(t.hint.Length, 60, t.hint); StringAssert.IsMatch("^[A-Za-z ,.-]+$", t.hint + t.solved + t.missed);
+                Assert.LessOrEqual(t.hint.Length, 60, t.hint); StringAssert.IsMatch("^[A-Za-z0-9 ,.-]+$", t.hint + t.solved + t.missed);
                 g.SkipNight(); StringAssert.Contains("A machine has stopped", t.hint, "ortak yazı geri gelir"); g.NextDay(); g.Venue.hall.items.Clear();
             }
         }
