@@ -30,7 +30,7 @@ namespace Casino.Tests
         }
         void Buy(params RoomKind[] kinds)
         {
-            foreach (var k in kinds) { Assert.IsNull(Shop.WhyNot(Rooms.Def(k)), k.ToString()); Assert.IsTrue(Shop.Buy(Rooms.Def(k))); }
+            foreach (var k in kinds) { if (k == RoomKind.SlotHall) { Assert.IsTrue(Shop.OpenOldSlotHall(), "eski kayıttaki slot salonu (#960)"); continue; } Assert.IsNull(Shop.WhyNot(Rooms.Def(k)), k.ToString()); Assert.IsTrue(Shop.Buy(Rooms.Def(k))); }
         }
         void Water() => Assert.IsTrue(g.Find<Renovation>().Buy(Renovation.Of(RenovationKind.Water)));
         ItemData Put(string type, float x, float z, float len = 0)
@@ -56,8 +56,8 @@ namespace Casino.Tests
         [Test] public void The_club_sells_six_rooms_and_a_front()
         {
             Club();
-            CollectionAssert.AreEqual(new[] { RoomKind.Front }.Concat(Six).Append(RoomKind.Office).Append(RoomKind.Security), Rooms.OnSale.Select(r => r.kind));
-            Assert.AreEqual(8, Rooms.Limit, "güvenlik odası ötekilerin hakkını yemez (#993)");
+            CollectionAssert.AreEqual(new[] { RoomKind.Front }.Concat(Six).Append(RoomKind.Office).Append(RoomKind.Security).Where(k => k != RoomKind.SlotHall), Rooms.OnSale.Select(r => r.kind));
+            Assert.AreEqual(7, Rooms.Limit, "güvenlik odası ötekilerin hakkını yemez (#993)");
             var hall = HallPlan.Hall(Hall);
             var lots = Six.Select(k => Rooms.Lot(k).Value).OrderBy(r => r.xMin).ToArray();
             Assert.AreEqual(hall.xMin, lots[0].xMin, .001f);
@@ -73,7 +73,7 @@ namespace Casino.Tests
             Club();
             var before = VenueStats.Five.ToDictionary(v => v.name, v => Total(v.name));
             Buy(RoomKind.SlotHall, RoomKind.Vault, RoomKind.SecretEntrance, RoomKind.Vip);
-            Assert.AreEqual(30000 - 2500 - 2000 - 1800 - 6000, g.Cash);
+            Assert.AreEqual(30000 - 2000 - 1800 - 6000, g.Cash, "eski slot salonu bedava açıldı");
             Assert.AreEqual(before["Appeal"] + 5, Total("Appeal"), "slot salonunun puanı mekânla büyür (#685)");
             Assert.AreEqual(before["Security"] + 5, Total("Security"));
             Assert.AreEqual(before["Privacy"] + 8, Total("Privacy"));
@@ -314,7 +314,7 @@ namespace Casino.Tests
             Buy(RoomKind.SlotHall, RoomKind.Vault, RoomKind.Vip, RoomKind.SecretEntrance);
             string Why(string item, RoomKind room) => Rooms.WhyNotHere(item, Rooms.Area(room).Value.center);
             Assert.IsNull(Why("slot", RoomKind.SlotHall)); Assert.IsNull(Why("rocket", RoomKind.SlotHall)); Assert.IsNull(Why("fortune", RoomKind.SlotHall));
-            Assert.AreEqual("Only machines go in the slot hall", Why("roulette", RoomKind.SlotHall));
+            Assert.IsNull(Why("roulette", RoomKind.SlotHall), "eski slot salonu sıradan odadır (#960)");
             Assert.IsNull(Why("roulette", RoomKind.Vip)); Assert.AreEqual("Only tables go in the VIP room", Why("slot", RoomKind.Vip));
             Assert.AreEqual("No games in the vault", Why("hilo", RoomKind.Vault)); Assert.AreEqual("No games in the secret entrance", Why("slot", RoomKind.SecretEntrance));
             foreach (var k in new[] { RoomKind.SlotHall, RoomKind.Vault, RoomKind.Vip }) Assert.IsNull(Why("sofa", k));
@@ -407,7 +407,7 @@ namespace Casino.Tests
         }
 
         Rooms Shop => g.Find<Rooms>();
-        void Buy(RoomKind k) { Assert.IsNull(Shop.WhyNot(Rooms.Def(k)), k.ToString()); Assert.IsTrue(Shop.Buy(Rooms.Def(k))); }
+        void Buy(RoomKind k) { if (k == RoomKind.SlotHall) { Assert.IsTrue(Shop.OpenOldSlotHall()); return; } Assert.IsNull(Shop.WhyNot(Rooms.Def(k)), k.ToString()); Assert.IsTrue(Shop.Buy(Rooms.Def(k))); }
         bool Walk(Vector2 to) => world.nav.IsFree(to) && world.nav.Region(to) == world.nav.Region(crowd.DoorInside);
         string Things() => string.Join("\n", world.data.items.Select(i => JsonUtility.ToJson(i) + world.items[i.id].transform.position.ToString("F4")));
         ItemData New(string type, float x, float z, float rot = 0) { var d = Catalog.Get(type).NewData(); (d.x, d.z, d.rot) = (x, z, rot); return d; }
@@ -461,12 +461,13 @@ namespace Casino.Tests
             Assert.AreEqual(0, ClubVenue.Furnish(g));
             Assert.AreEqual(6, Rooms.Owned.Count);
             foreach (var p in world.items.Values) foreach (var s in p.seats) Assert.IsTrue(Agent.Reachable(s), $"{p.data.type} ({p.data.x}, {p.data.z}) {s.spec.kind}");
-            foreach (var room in new[] { RoomKind.SlotHall, RoomKind.Vip, RoomKind.Bar }) Assert.IsTrue(world.items.Values.Any(p => Rooms.At(new Vector2(p.data.x, p.data.z)) == room && p.seats.Count > 0), room.ToString());
+            foreach (var room in new[] { RoomKind.Vip, RoomKind.Bar }) Assert.IsTrue(world.items.Values.Any(p => Rooms.At(new Vector2(p.data.x, p.data.z)) == room && p.seats.Count > 0), room.ToString());
             Assert.AreEqual(2, g.Find<NightShift>().Plan().tables.Count(t => t.vip && t.open));
         }
 
         [Test] public void Nobody_strolls_into_a_closed_room()
         {
+            Assert.IsTrue(Shop.OpenOldSlotHall());
             Shop.OpenAll();
             int region = world.nav.Region(crowd.DoorInside);
             var seen = new HashSet<RoomKind>();
@@ -522,7 +523,6 @@ namespace Casino.Tests
                 }
             }
             Assert.IsTrue(inRooms.Contains(RoomKind.Vip), "zengin müşteri odasına girdi");
-            Assert.IsTrue(inRooms.Contains(RoomKind.SlotHall));
         }
 
         /// #332 "Bitti sayılması için": baskında gizli giriş seçildi, müşteriler oradan çıktı.

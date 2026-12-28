@@ -25,7 +25,7 @@ namespace Casino.Tests
             g.MoveIn(VenueDefs.Of(tier).Make(), 0);
             g.Set(Stat.Cash, 900000, "test");
         }
-        void Room(RoomKind k) { Assert.IsNull(Shop.WhyNot(Rooms.Def(k)), k.ToString()); Assert.IsTrue(Shop.Buy(Rooms.Def(k))); }
+        void Room(RoomKind k) { if (k == RoomKind.SlotHall) { Assert.IsTrue(Shop.OpenOldSlotHall()); return; } Assert.IsNull(Shop.WhyNot(Rooms.Def(k)), k.ToString()); Assert.IsTrue(Shop.Buy(Rooms.Def(k))); }
         /// Odaları verilen sırayla yan yana dizer.
         void Line(params RoomKind[] order)
         {

@@ -219,8 +219,7 @@ namespace Casino.Tests
         {
             var rooms = new Rooms(); g = Make.Map(Systems().Append(rooms).ToArray()); Listen(); g.MoveIn(VenueDefs.Of(3).Make(), 0); g.Set(Stat.Cash, 90000, "test");
             works.Buy(Def(RenovationKind.Water)); int all = Rooms.OnSale.Count; Assert.AreEqual($"0 / {all}", goals.Progress(Goals.EveryRoom));
-            // güvenlik odası (#993) salon genişlemeden ötekilerin yanına sığmaz: hedef sığan odaları sayar
-            foreach (var r in Rooms.OnSale.Where(r => r.kind != RoomKind.Security).OrderBy(r => r.outside)) { Assert.IsFalse(goals.IsDone(Goals.EveryRoom), r.name); float w = r.outside ? 0 : Rooms.Sizes(r.kind)[0]; Assert.IsTrue(rooms.Buy(r, w), $"{r.name}: {rooms.WhyNot(r, w)}"); } // küçük boylar: müdür odası da sığsın (#845)
+            foreach (var r in Rooms.OnSale.OrderBy(r => r.outside)) { Assert.IsFalse(goals.IsDone(Goals.EveryRoom), r.name); float w = r.outside ? 0 : Rooms.Sizes(r.kind)[0]; Assert.IsTrue(rooms.Buy(r, w), $"{r.name}: {rooms.WhyNot(r, w)}"); } // küçük boylar: müdür odası (#845) ve güvenlik odası (#993) da sığsın
             Assert.IsTrue(goals.IsDone(Goals.EveryRoom)); Assert.AreEqual(Trophies.Key, Trophies.Waiting(g));
         }
         /// Büyük odalar binayı doldurunca hedef imkânsız kalmaz.

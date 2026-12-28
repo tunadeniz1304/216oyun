@@ -740,21 +740,17 @@ namespace Casino.EditorTools
         {
             var list = new List<Deal>();
             Look();
-            (tableWaits, machineWaits) = (default, default);
+            tableWaits = default;
             foreach (var game in HouseEdge.Games)
             {
                 var def = Catalog.Get(game.key);
                 if (def == null || !OnSale(def) || only != null && HouseEdge.NeedsDealer(game.key) && game.key != only && Tier == onlyAt) continue;
                 var d = New(def);
                 if (Renovation.IsMachine(d.type) && !Renovation.Powered(d)) continue;
-                // makine odası varsa makine önce oraya
-                RoomKind? room = Rooms.Owned.Find(r => r.games == RoomGames.Machines)?.kind;
-                if (HouseEdge.NeedsDealer(d.type) || room != null && !Fits(d, room)) room = null;
-                if (room == null && !Fits(d))
+                if (!Fits(d))
                 {
                     float more = Income(plan, 0, d) - now - (HouseEdge.NeedsDealer(d.type) ? StaffTuning.Wage(Role.Dealer, 3, Tier) : 0) - ItemStats.Nightly(d);
                     if (more > tableWaits.gain) tableWaits = (more, ItemStats.Price(d));
-                    if (Renovation.IsMachine(d.type) && more > machineWaits.gain) machineWaits = (more, ItemStats.Price(d));
                     Swap(list, d);
                     continue;
                 }
@@ -762,13 +758,13 @@ namespace Casino.EditorTools
                 float gain = Income(plan, 0, d) - now - wage - ItemStats.Nightly(d);
                 // salonda olmayan oyun merak uyandırır: oyuncu aynı masadan dördüncüyü değil, yenisini dener
                 if (!Hall.items.Exists(i => i.type == d.type)) gain += Curious * Tier;
-                list.Add(new Deal { price = ItemStats.Price(d), gain = gain, buy = () => Put(d, room) });
+                list.Add(new Deal { price = ItemStats.Price(d), gain = gain, buy = () => Put(d) });
             }
             return list;
         }
 
-        /// Yer bulamayan en iyi oyun ve en iyi makine: gecede katacağı ve fiyatı. Parselin değeri buradan çıkar.
-        (float gain, int price) tableWaits, machineWaits;
+        /// Yer bulamayan en iyi oyun: gecede katacağı ve fiyatı. Parselin değeri buradan çıkar.
+        (float gain, int price) tableWaits;
 
         /// Salon dolu: en az kazandıran oyun satılır, yerine d konur.
         void Swap(List<Deal> list, ItemData d)
@@ -843,13 +839,13 @@ namespace Casino.EditorTools
         /// Son mekânda bu bedel boştaki paranın yanında küçük mü?
         bool Rich(int price) => style.grows && Next == null && price * 5 < g.Cash - Reserve;
 
-        /// Parsel (#684): açılan yere sığacak iki masanın, derin odada bir makinenin kazancı kirasını geçiyorsa. Kumarhanede boşta para varsa da alınır.
+        /// Parsel (#684): açılan yere sığacak iki masanın kazancı kirasını geçiyorsa. Kumarhanede boşta para varsa da alınır.
         void Parcel(List<Deal> list, ParcelDef p)
         {
             var rooms = g.Find<Rooms>();
             if (Off.Contains("parcels") || rooms.WhyNot(p.kind) is { } why && !why.EndsWith("short")) return;
             bool shop = p.kind == Tycoon.Parcel.Shop;
-            var waits = shop ? tableWaits : Rooms.Has(RoomKind.SlotHall) ? machineWaits : default;
+            var waits = shop ? tableWaits : default;
             int price = Rooms.PriceOf(p, Tier), tier = Tier;
             bool must = !shop && Rich(price); // kumarhanede komşu dükkânı Spare alır
             if (waits.gain <= 0 && !must && !style.random) return;

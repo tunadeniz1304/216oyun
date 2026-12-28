@@ -37,7 +37,7 @@ namespace Casino.Tests
         void Water() => Assert.IsTrue(g.Find<Renovation>().Buy(Renovation.Of(RenovationKind.Water)));
         void Buy(params RoomKind[] kinds)
         {
-            foreach (var k in kinds) { Assert.IsNull(Shop.WhyNot(Rooms.Def(k)), k.ToString()); Assert.IsTrue(Shop.Buy(Rooms.Def(k))); }
+            foreach (var k in kinds) { if (k == RoomKind.SlotHall) { Assert.IsTrue(Shop.OpenOldSlotHall(), "eski kayıttaki slot salonu (#960)"); continue; } Assert.IsNull(Shop.WhyNot(Rooms.Def(k)), k.ToString()); Assert.IsTrue(Shop.Buy(Rooms.Def(k))); }
         }
         float Total(string name) => g.Find<VenueStats>().Total(VenueStats.Five.Single(v => v.name == name));
         static string Json(object o) => JsonUtility.ToJson(o);
@@ -113,9 +113,9 @@ namespace Casino.Tests
         [Test] public void Seven_rooms_and_the_front_fill_the_building()
         {
             Casino();
-            CollectionAssert.AreEqual(new[] { RoomKind.Front }.Concat(Seven).Append(RoomKind.Office).Append(RoomKind.Security), Rooms.OnSale.Select(r => r.kind));
-            Assert.AreEqual(9, Rooms.Limit, "güvenlik odası ötekilerin hakkını yemez (#993)");
-            Assert.AreEqual(8, Three.rooms, "ana salon ve dıştaki ön yüz sayılmaz (#599)");
+            CollectionAssert.AreEqual(new[] { RoomKind.Front }.Concat(Seven).Append(RoomKind.Office).Append(RoomKind.Security).Where(k => k != RoomKind.SlotHall), Rooms.OnSale.Select(r => r.kind));
+            Assert.AreEqual(8, Rooms.Limit, "güvenlik odası ötekilerin hakkını yemez (#993)");
+            Assert.AreEqual(8, Three.rooms, "ana salon ve dıştaki ön yüz sayılmaz (#599), slot salonu da (#960)");
             var front = Rooms.Def(RoomKind.Front);
             Assert.AreEqual(("Hotel front", 9000, 200, true), (front.name, front.price, front.rent, front.outside));
             Water();

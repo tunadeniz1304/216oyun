@@ -23,7 +23,7 @@ namespace Casino.Tests
         }
         ItemData Put(string type, float x, float z) { var d = Catalog.Get(type).NewData(); (d.id, d.x, d.z) = (Hall.nextId++, x, z); Hall.items.Add(d); return d; }
         ItemData Hang(int host, float u) { var d = Catalog.Get("painting").NewData(); (d.id, d.host, d.u, d.h) = (Hall.nextId++, host, u, 1.6f); Hall.items.Add(d); return d; }
-        void Buy(RoomKind k, float width) { Assert.IsNull(Shop.WhyNot(Rooms.Def(k), width), k.ToString()); Assert.IsTrue(Shop.Buy(Rooms.Def(k), width)); }
+        void Buy(RoomKind k, float width) { if (k == RoomKind.SlotHall) { Assert.IsTrue(Shop.OpenOldSlotHall(width)); return; } Assert.IsNull(Shop.WhyNot(Rooms.Def(k), width), k.ToString()); Assert.IsTrue(Shop.Buy(Rooms.Def(k), width)); }
 
         [Test] public void The_second_click_buys_it_and_only_once()
         {

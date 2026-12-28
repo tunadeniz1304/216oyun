@@ -21,7 +21,7 @@ namespace Casino.EditorTools
         static World W => World.I;
         static Events Events => G.Find<Events>();
         static NightSim Sim => G.Find<NightShift>().Sim;
-        static readonly RoomKind[] Seven = { RoomKind.Toilet, RoomKind.Vip, RoomKind.Bar, RoomKind.Stage, RoomKind.SlotHall, RoomKind.Vault, RoomKind.SecretEntrance };
+        static readonly RoomKind[] Seven = { RoomKind.Toilet, RoomKind.Vip, RoomKind.Bar, RoomKind.Stage, RoomKind.Vault, RoomKind.SecretEntrance };
         static void Shot(string name) => PlayGallery.Shot("casino_" + name);
 
         [MenuItem("Casino/Kumarhane Galerisi")]
@@ -250,7 +250,7 @@ namespace Casino.EditorTools
             Check(Mood.I && !Mood.I.casino, "menüde kumarhane ışığı kaldı");
             GameRunner.I.Continue();
             yield return Quiet;
-            Check(JsonUtility.ToJson(G.Venue) == venue && Rooms.Owned.Count == 7 && Rooms.Has(RoomKind.Front), "kayıttan sonra salon değişti");
+            Check(JsonUtility.ToJson(G.Venue) == venue && Rooms.Owned.Count == Seven.Length && Rooms.Has(RoomKind.Front), "kayıttan sonra salon değişti");
             Check(W.data.room.look == CasinoVenue.Look, "kayıttan sonra görünüş");
 
             // ---------- dolu gece ----------
@@ -294,7 +294,7 @@ namespace Casino.EditorTools
             Size(1280, 720);
             yield return 5;
             Debug.Log($"KUMARHANE gece: {Sim.Guests.Count} müşteri, VIP {Sim.Guests.Count(g => g.vip)}. Odalara giren: {string.Join(", ", seen.Select(x => $"{x.Key} {x.Value.Count}"))}");
-            foreach (var k in new[] { RoomKind.Toilet, RoomKind.Bar, RoomKind.SlotHall, RoomKind.Vip, RoomKind.Stage }) Check(seen[k].Count > 0, $"{k} odasına kimse girmedi");
+            foreach (var k in new[] { RoomKind.Toilet, RoomKind.Bar, RoomKind.Vip, RoomKind.Stage }) Check(seen[k].Count > 0, $"{k} odasına kimse girmedi");
             Check(Sim.Guests.All(g => g.vip || g.table is not { vip: true }), "sıradan müşteri VIP masasında");
             Check(W.data.items.Where(d => HouseEdge.Of(d.type) != null).All(d => Sim.Plan.tables.Any(t => t.type == d.type && t.hands > 0)), "oynanan oyunlar: " + string.Join(", ", Sim.Plan.tables.Where(t => t.hands > 0).Select(t => t.type).Distinct()));
             Check(StageRoom.On && Crowd.I.all.Count(a => a.worker?.Role == Role.Singer && Rooms.At(a.Pos2) == RoomKind.Stage) == 2, "sanatçılar sahnede değil");

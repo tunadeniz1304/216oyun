@@ -83,8 +83,8 @@ namespace Casino.Tycoon
         string Notes()
         {
             string next = "";
-            foreach (var r in RoomDefs.All) if (r.venue == G.Venue.tier + 1) next += (next == "" ? "" : ", ") + (next == "" ? r.name : r.name.StartsWith("VIP") ? r.name : r.name.ToLowerInvariant());
-            return "A room stays with the building, it cannot be sold." + (next == "" ? "" : $"\nIn the next venue: {next}.");
+            foreach (var r in RoomDefs.All) if (r.venue == G.Venue.tier + 1 && !r.retired) next += (next == "" ? "" : ", ") + (next == "" ? r.name : r.name.StartsWith("VIP") ? r.name : r.name.ToLowerInvariant());
+            return (Owned.Exists(r => r.retired) ? "Only the slot hall can be sold. The other rooms stay with the building." : "A room stays with the building, it cannot be sold.") + (next == "" ? "" : $"\nIn the next venue: {next}.");
         }
 
         static void Row(VisualElement parent, string name, string value)
@@ -283,6 +283,13 @@ namespace Casino.Tycoon
             row.Add(Hud.Text("Yours", "rooms-mine"));
             if (r.kind is RoomKind.Bar or RoomKind.Vault or RoomKind.Stage or RoomKind.Office or RoomKind.Security)
                 row.Add(Hud.Btn(Ico.People, "Staff", () => { TycoonHud.I.CloseWindow(); TycoonHud.I.Press("Staff"); }, null, "rooms-role"));
+            if (r.retired)
+            {
+                var sell = Hud.Btn(null, $"Sell {Lang.Money(SaleOf(r.kind))}" + (AskedSale(r.kind) ? "?" : ""), () => ClickSell(r), null, "rooms-role");
+                sell.name = "sell-room";
+                sell.tooltip = "Everything in the room goes in the box";
+                row.Add(sell);
+            }
             if (zone == null || WhyNotSwap(r.kind, -1) == "" && WhyNotSwap(r.kind, 1) == "") return;
             var arrows = TycoonHud.Box("rooms-arrows", row); // satır bölünürse iki ok birlikte iner
             foreach (int to in new[] { -1, 1 })
@@ -294,6 +301,13 @@ namespace Casino.Tycoon
                 arrow.EnableInClassList("off", why != null);
                 arrows.Add(arrow);
             }
+        }
+
+        void ClickSell(RoomDef r)
+        {
+            if (WhyNotSell(r.kind) is { } why) { Sfx.Play("no"); Hud.I.Toast(why); return; }
+            if (PressSell(r.kind)) { selected = hover = null; Sfx.Play("place"); Hud.I.Toast($"{r.name} sold. Everything in it is in the box.", true); }
+            Fill();
         }
 
         void Trade(RoomDef r, int side)

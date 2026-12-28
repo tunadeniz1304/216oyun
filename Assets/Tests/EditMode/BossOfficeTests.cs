@@ -42,15 +42,18 @@ namespace Casino.Tests
             Assert.IsTrue(Rooms.Has(RoomKind.Office)); Assert.IsTrue(Office.shut); Assert.AreEqual(1, Rooms.LevelOf(RoomKind.Office));
         }
 
+        /// Eski kayıtta slot salonu da vardır (#960).
+        bool Take(RoomKind k, float width) => k == RoomKind.SlotHall ? Shop.OpenOldSlotHall(width) : Shop.Buy(Rooms.Def(k), width);
+
         [Test] public void Small_rooms_leave_space_for_the_office_and_full_size_rooms_do_not()
         {
             Open();
-            foreach (var lot in RoomDefs.Lots(2)) if (!RoomDefs.Extra(lot.room)) Assert.IsTrue(Shop.Buy(Rooms.Def(lot.room), lot.width), lot.room.ToString());
+            foreach (var lot in RoomDefs.Lots(2)) if (!RoomDefs.Extra(lot.room)) Assert.IsTrue(Take(lot.room, lot.width), lot.room.ToString());
             int cash = g.Cash;
             Assert.AreEqual(RoomOrder.NoSpace, Shop.WhyNot(Office)); Assert.IsFalse(Shop.Buy(Office)); Assert.AreEqual(cash, g.Cash);
 
             Game.Close(); Open();
-            foreach (var lot in RoomDefs.Lots(2)) if (lot.room != RoomKind.Security) Assert.IsTrue(Shop.Buy(Rooms.Def(lot.room), lot.small), lot.room.ToString());
+            foreach (var lot in RoomDefs.Lots(2)) if (lot.room != RoomKind.Security) Assert.IsTrue(Take(lot.room, lot.small), lot.room.ToString());
             Assert.AreEqual(7, Rooms.Owned.Count);
         }
 
@@ -83,7 +86,7 @@ namespace Casino.Tests
 
         [Test] public void A_save_without_the_office_opens_as_before()
         {
-            Open(); foreach (var lot in RoomDefs.Lots(2)) if (!RoomDefs.Extra(lot.room)) Assert.IsTrue(Shop.Buy(Rooms.Def(lot.room), lot.width));
+            Open(); foreach (var lot in RoomDefs.Lots(2)) if (!RoomDefs.Extra(lot.room)) Assert.IsTrue(Take(lot.room, lot.width));
             string hall = JsonUtility.ToJson(g.Venue.hall); int rent = Rooms.Rent;
             var file = JsonUtility.FromJson<SaveFile>(JsonUtility.ToJson(g.ToSave()));
             g = Game.Open(new GameSystem[] { new Rooms() }); g.Load(file);
