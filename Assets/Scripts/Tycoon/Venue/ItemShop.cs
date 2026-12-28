@@ -153,6 +153,7 @@ namespace Casino.Tycoon
         public static List<string> Details(ItemData d)
         {
             var all = new List<string>();
+            if (ItemPacks.Does(d.type) is { } does) all.Add(does);
             if (HouseEdge.Of(d.type) != null)
             {
                 if (d.type == "slot") all.Add($"{Count(Mathf.RoundToInt(d.len), "machine")} in a row.");
@@ -162,7 +163,7 @@ namespace Casino.Tycoon
             }
             if (Running(d) is > 0 and var cost) all.Add($"Running cost: {Lang.Money(cost)} a night.");
             if (ItemStats.Breaks(d.type)) all.Add("Can break down. Repairs cost money.");
-            if (d.type == "clock") all.Add(ClockHint);
+            if (IsClock(d.type)) all.Add(ClockHint);
             if (Zones.Radius(d.type) <= 0) return all;
             all.Add($"{(d.type == "camera" ? "Watches" : "Reaches")} {Meters(d.type)}. {Zones.Note(Game.I, d)}");
             if (Preview?.type == d.type) all.Add($"Best free spot: {Count(Zones.Reached(Game.I.Venue.hall, Preview).Count(i => HouseEdge.Of(i.type) != null), "table")}.");
@@ -173,11 +174,12 @@ namespace Casino.Tycoon
 
         /// Kumarhanede saat olmaz: dükkân kartındaki ipucu ve ilk Saat konunca çıkan bildirim (#892).
         public const string ClockHint = "No clocks in a casino: guests are meant to lose track of time.";
+        static bool IsClock(string type) => type is "clock" or ShortLived.Clock;
         bool clockHinted;
         /// Saat bu oturumda ilk kez salona konduysa true döner; kayda girmez, tekrarlamaz.
         public bool TakeClockHint(string type)
         {
-            if (type != "clock" || clockHinted) return false;
+            if (!IsClock(type) || clockHinted) return false;
             clockHinted = true;
             return true;
         }

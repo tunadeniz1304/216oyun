@@ -35,6 +35,8 @@ CHOSEN = {
     "pianogold": {"A": ("velvet:#8c1420",), "size": .8},
     # small2.py: on küçük parçanın yeni çeşitleri
     "tulipsconce": {}, "marbletable": {}, "sunsetpainting": {}, "sunburstclock": {}, "retromic": {}, "traveltrunk": {}, "glassscreen": {},
+    # statues.py: heykeller, çiçek kulesi ve ayaklı saat; kuğu m4'ten
+    "goldenlion": {}, "flowertower": {}, "flowertowerdry": {}, "marblebust": {}, "grandclock": {}, "iceswan": {},
     "roulette": {"A": ("felt_img:roulette",)},
     "roulettewheel": {},
     "blackjack": {"A": ("felt_img:blackjack",)},
@@ -224,7 +226,7 @@ def main():
     thin_kit()
     makers = {}
     mods = {}
-    for module in ("m1", "m2", "m3", "m4", "m5", "g", "small", "small2"):
+    for module in ("m1", "m2", "m3", "m4", "m5", "g", "small", "small2", "statues"):
         kit.IT.clear()
         mods[module] = importlib.import_module(module)
         makers.update({name: item[0] for name, item in kit.IT.items()})
