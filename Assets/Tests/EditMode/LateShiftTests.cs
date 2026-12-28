@@ -77,6 +77,8 @@ namespace Casino.Tests
                         var g = Make.Map(new GameSystem[] { new NightShift() });
                         g.Core.seed = seed;
                         g.MoveIn(Make.Room(tier), 0);
+                        Assert.AreEqual(0, g.Find<NightShift>().Plan().late, "kimsenin gelmediği salona uğramazlar");
+                        for (int i = 0; i < 3; i++) { var d = Catalog.Get("hilo").NewData(); d.id = g.Venue.hall.nextId++; g.Venue.hall.items.Add(d); }
                         int late = g.Find<NightShift>().Plan().late;
                         if (tier == 1) Assert.AreEqual(0, late); else sizes.Add(late);
                     }
