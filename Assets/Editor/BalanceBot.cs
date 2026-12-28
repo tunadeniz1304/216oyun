@@ -114,6 +114,8 @@ namespace Casino.EditorTools
         public static string Club;
         /// Doluysa 2. mekândan sonra her üç gecede bir, her uygun masa için sorulur: o gece kirada olsaydı ev ne kaybederdi (#938)?
         public static List<(int tier, string type, int with, int without)> Leases;
+        /// Doluysa 2. mekândan sonra her üç gecede bir sorulur: o gece gemi gelseydi, 3'ten 5'e her sayı için, ev ne kazanırdı (#940)?
+        public static List<(int tier, int guests, int with, int without)> Cruises;
         /// Taşınmadan önce salondaki her şeyi kutuya koyar, yeni mekânda sığanı geri çıkarır: bedava taşımanın etkisi böyle ölçülür (#985).
         public static bool Packs;
         /// 2. mekândan sonra çalışanlara yardım eden altı eşyayı, parası yettikçe birer tane alır (#999).
@@ -228,12 +230,22 @@ namespace Casino.EditorTools
         /// Ölçüm nerede vakit geçiriyor? Yalnız -diary yazar.
         public readonly System.Diagnostics.Stopwatch dayTime = new(), nightTime = new(), findTime = new();
 
+        static int Earned(NightPlan p) { var sim = new NightSim(p) { Till = () => int.MaxValue }; sim.Run(Tuning.NightLength); sim.Close(); return sim.Take + sim.Drinks; }
+
+        /// Aynı akşamın gemili ve gemisiz planı, ikisi de aynı tohumla. Oyuna dokunmaz.
+        void MeasureCruises()
+        {
+            if (Cruises == null || Tier < BoatNumbers.MinTier || g.Night % 3 != 0) return;
+            int With(int n) { var p = g.Find<NightShift>().Plan(); p.cruise = n; return Earned(p); }
+            int without = With(0);
+            for (int n = BoatNumbers.Least; n <= BoatNumbers.Most; n++) Cruises.Add((Tier, n, With(n), without));
+        }
+
         /// Aynı akşamın masalı ve masasız planı, ikisi de aynı tohumla. Oyuna dokunmaz.
         void MeasureLeases()
         {
             if (Leases == null || Tier < ClubNumbers.MinTier || g.Night % 3 != 0 || g.Find<ClubTable>() is not { Active: false } club) return;
             var shift = g.Find<NightShift>();
-            int Earned(NightPlan p) { var sim = new NightSim(p) { Till = () => int.MaxValue }; sim.Run(Tuning.NightLength); sim.Close(); return sim.Take + sim.Drinks; }
             int last = club.Data.last;
             foreach (var d in club.Wanted())
             {
@@ -247,6 +259,7 @@ namespace Casino.EditorTools
         bool Night()
         {
             MeasureLeases();
+            MeasureCruises();
             seen.Clear(); counted.Clear(); patrols.Clear(); darkUntil = -1; tried.Clear();
             if (!g.OpenNight()) throw new InvalidOperationException($"gece {g.Night} açılmadı: {g.WhyClosed()}");
             var patrol = g.Find<Patrol>();

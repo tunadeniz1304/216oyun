@@ -35,6 +35,10 @@ namespace Casino.Tycoon
         public int crew;
         /// Gece vardiyasından çıkanlar, guests'in üstüne (#916).
         public int late;
+        /// Gemi gününde gelen turistler, guests'in üstüne (#940).
+        public int cruise;
+        /// Müşteri karışımının dışında gelen gruplar.
+        public int Groups => crew + late + cruise;
         /// Müşterinin gidip dinlediği ya da baktığı süsler (#914).
         public List<PlacedDecor> decor = new();
         /// Yer bekleyenin oyalandığı oyunlar ve banklar (#995).
@@ -137,8 +141,10 @@ namespace Casino.Tycoon
         public bool vip;
         /// Karaya çıkan tayfadan mı? Az oynar, 23:00'e kadar kalır.
         public bool crew;
+        /// Gemiden gelen turist (#940).
+        public bool cruise;
         /// Yer bulamayınca küsmeyenler: tayfa ve gece vardiyası. Barda ya da ayakta bekler.
-        public bool Patient => crew || kind == GuestType.NightShift;
+        public bool Patient => crew || cruise || kind == GuestType.NightShift;
         /// Müşterinin kazancı (+) ya da kaybı (-).
         public int Net => wallet - budget;
         public GuestRow Type => NightNumbers.Of(kind);
@@ -232,6 +238,7 @@ namespace Casino.Tycoon
             AddVips(last, pocket);
             AddCrew(pocket);
             AddLate(pocket);
+            AddCruise(pocket);
             if (Plan.doorWait > 0) foreach (var g in coming) g.arrive += Plan.doorWait; // çağrılan (Bring) beklemez: hemen içeridedir
         }
         /// Zengin müşterilerin kendi zarı vardır: gelişleri öbürlerinin kim olduğunu ve ne zaman geldiğini değiştirmez.
@@ -267,6 +274,19 @@ namespace Casino.Tycoon
             var own = new Random(Plan.seed ^ 0x916);
             for (int i = 0; i < Plan.late; i++)
                 coming.Add(Late(own, Plan.Total + Plan.crew + i + 1, pocket, Tuning.NightLength * NightNumbers.LateFrom + i * NightNumbers.LateGap));
+            coming.Sort((a, b) => a.arrive.CompareTo(b.arrive));
+        }
+        /// Gemiden gelen turistlerin de kendi zarı vardır. Oyunları sıradan turistinki gibidir.
+        void AddCruise(float pocket)
+        {
+            if (Plan.cruise <= 0) return;
+            var own = new Random(Plan.seed ^ 0x940); var t = NightNumbers.Of(GuestType.Tourist);
+            for (int i = 0; i < Plan.cruise; i++)
+            {
+                float R(float a, float b) => a + (float)own.NextDouble() * (b - a);
+                int budget = (int)Math.Round(R(t.minBudget, t.maxBudget) * t.risk * pocket);
+                coming.Add(new Guest { no = Plan.Total + Plan.crew + Plan.late + i + 1, kind = t.kind, cruise = true, budget = budget, wallet = budget, mood = Base, arrive = BoatNumbers.From + i * BoatNumbers.Gap, stay = R(NightNumbers.StayMin, NightNumbers.StayMax), thirst = R(8, 30) });
+            }
             coming.Sort((a, b) => a.arrive.CompareTo(b.arrive));
         }
         Guest Late(Random own, int no, float pocket, float arrive)
@@ -510,7 +530,7 @@ namespace Casino.Tycoon
             var list = new List<Guest>(); if (closed) return list; var own = new Random(Plan.seed ^ 0x336 ^ brought * 7919); var t = NightNumbers.Of(kind); float pocket = NightNumbers.Pocket(Plan.tier, Plan.trust) * (kind == GuestType.Whale ? WhaleNumbers.Pocket : vip ? NightNumbers.VipPocket : 1); float R(float a, float b) => a + (float)own.NextDouble() * (b - a);
             for (int i = 0; i < count; i++)
             {
-                int budget = (int)Math.Round(R(t.minBudget, t.maxBudget) * t.risk * pocket); var g = new Guest { no = Plan.Total + Plan.crew + Plan.late + ++brought, kind = kind, vip = vip, budget = budget, wallet = budget, mood = Base, arrive = Time + i * gap, stay = R(NightNumbers.StayMin, NightNumbers.StayMax), thirst = R(8, 30) };
+                int budget = (int)Math.Round(R(t.minBudget, t.maxBudget) * t.risk * pocket); var g = new Guest { no = Plan.Total + Plan.Groups + ++brought, kind = kind, vip = vip, budget = budget, wallet = budget, mood = Base, arrive = Time + i * gap, stay = R(NightNumbers.StayMin, NightNumbers.StayMax), thirst = R(8, 30) };
                 int at = coming.FindIndex(x => x.arrive > g.arrive); coming.Insert(at < 0 ? coming.Count : at, g); list.Add(g);
             }
             LetIn(); return list;

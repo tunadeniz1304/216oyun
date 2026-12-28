@@ -168,13 +168,13 @@ namespace Casino.Tycoon
             ("A sign on the door of {rival}", "A sign appeared on the door of {rival} this morning. It says for sale, in very large letters."));
 
         // ---------- bu gece (#841) ----------
-        public const string Vault = "vault";
+        public const string Vault = "vault", Ship = "ship";
 
         public static readonly TonightNews[] Tonights =
         {
             new() { key = "payday", text = "Dock workers got paid today.", guests = 1.12f },
             new() { key = "boats", text = "The fishing boats are back.", guests = 1.05f, who = GuestType.Local, pull = 1.4f },
-            new() { key = "ship", text = "A cruise ship docked this morning.", guests = 1.05f, who = GuestType.Tourist, pull = 1.4f },
+            new() { key = Ship, text = "A cruise ship docked this morning.", guests = 1.05f, who = GuestType.Tourist, pull = 1.4f },
             new() { key = "fog", text = "Thick fog is rolling into the harbor.", guests = .9f },
             new() { key = "market", text = "It is market day on the quay.", who = GuestType.Local, pull = 1.5f },
             new() { key = "cold", text = "A cold wind is coming off the water.", drinks = 1.15f },
