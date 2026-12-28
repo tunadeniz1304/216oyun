@@ -79,6 +79,7 @@ namespace Casino.Tycoon
 
             // zeminler (salon panelinde seçilir)
             ("Erik halı", "Plum carpet"), ("Kırmızı halı", "Red carpet"), ("Lacivert halı", "Navy carpet"), ("Yeşil halı", "Green carpet"), ("Parke", "Parquet"), ("Mermer", "Marble"), ("Karo", "Tiles"), ("Eski tahta", "Old planks"), ("Dans pisti", "Dance floor"), ("Siyah mermer", "Black marble"), ("Koyu parke", "Dark parquet"), ("Kumarhane halısı", "Casino carpet"),
+            ("Kızıl kıvrım halı", "Swirl carpet"), ("Altın yıldızlı halı", "Gold star carpet"), ("Lacivert yıldızlı halı", "Blue star carpet"), ("Madalyonlu halı", "Medallion carpet"), ("Kartlı halı", "Cards carpet"), ("Sekizgenli halı", "Octagon carpet"), ("Halkalı halı", "Rings carpet"), ("Dalgalı halı", "Waves carpet"), ("Yelpazeli halı", "Fans carpet"), ("Retro halı", "Retro carpet"),
         };
     }
 }

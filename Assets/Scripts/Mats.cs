@@ -18,9 +18,11 @@ namespace Casino
         public static Material Overlay => overlay ? overlay : overlay = Load("Overlay");
         static Material overlay;
 
-        public static readonly string[] FloorNames = { "Erik halı", "Kırmızı halı", "Lacivert halı", "Yeşil halı", "Parke", "Mermer", "Karo", "Eski tahta", "Dans pisti", "Siyah mermer", "Koyu parke", "Kumarhane halısı" };
-        /// Sondan dördünün üçü gece kulübüyle, sonuncusu kumarhaneyle gelir (GameMode.FloorChoices).
-        public static readonly string[] FloorKeys = { "FloorPlum", "FloorRed", "FloorNavy", "FloorGreen", "FloorWood", "FloorMarble", "FloorKaro", "FloorPlank", "FloorDance", "FloorBlack", "FloorDark", "FloorCasino" };
+        public static readonly string[] FloorNames = { "Erik halı", "Kırmızı halı", "Lacivert halı", "Yeşil halı", "Parke", "Mermer", "Karo", "Eski tahta", "Dans pisti", "Siyah mermer", "Koyu parke", "Kumarhane halısı",
+            "Kızıl kıvrım halı", "Altın yıldızlı halı", "Lacivert yıldızlı halı", "Madalyonlu halı", "Kartlı halı", "Sekizgenli halı", "Halkalı halı", "Dalgalı halı", "Yelpazeli halı", "Retro halı" };
+        /// Kayıtta sıra numarası durur: yeni zemin hep sona eklenir. Hangi mekânda satıldığını GameMode.FloorIds söyler.
+        public static readonly string[] FloorKeys = { "FloorPlum", "FloorRed", "FloorNavy", "FloorGreen", "FloorWood", "FloorMarble", "FloorKaro", "FloorPlank", "FloorDance", "FloorBlack", "FloorDark", "FloorCasino",
+            "FloorSwirl", "FloorStarGold", "FloorStarBlue", "FloorMedal", "FloorCards", "FloorOcto", "FloorRings", "FloorWaves", "FloorFans", "FloorRetro" };
         public static Material Floor(int i) => Load(FloorKeys[Mathf.Clamp(i, 0, FloorKeys.Length - 1)]);
 
         public static Material[] For(int[] subs) { var r = new Material[subs.Length]; for (int i = 0; i < r.Length; i++) r[i] = Of((Sub)subs[i]); return r; }
