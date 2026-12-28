@@ -23,7 +23,10 @@ namespace Casino.Tycoon
         class Body { public Agent agent; public Action<Agent> mind; public float toiletIn, watchIn; public bool drank; public int danced; }
         /// Süren bir uğrama. Bitince insan next ile eski işine döner.
         class Visit { public Agent agent; public PlacedItem item; public Action<Agent> mind, next; public bool started; public float left, clapIn = float.MaxValue; public Vector2? dance, spot; }
-        float danceIn;
+        /// Yuvarlak locaya birlikte oturanlar: kaç müşteriden biri kalkar, ne kadar otururlar, loca ne kadar boş durur (#980).
+        const int GuestsPerSeat = 4, LeastParty = 2;
+        const float PartySeconds = 14, PartyFrom = 10, PartyTo = 18;
+        float danceIn, partyIn;
 
         readonly Dictionary<Guest, Body> bodies = new();
         readonly List<Visit> visits = new();
@@ -49,6 +52,7 @@ namespace Casino.Tycoon
             visits.Clear();
             count.Clear();
             danceIn = 3;
+            partyIn = PartyFrom;
             if (G.Find<NightShift>()?.Sim is not { } sim) return;
             sim.Arrived += Arrived;
             sim.Drank += Drank;
@@ -101,6 +105,7 @@ namespace Casino.Tycoon
                 else { b.watchIn = float.MaxValue; Watch(b.agent, b.mind); }
             }
             if (bodies.Count > 0 && (danceIn -= dt) <= 0) { danceIn = Random.Range(.8f, 2); FillFloor(); }
+            if (bodies.Count > 0 && (partyIn -= dt) <= 0) { partyIn = PartySeconds + Random.Range(PartyFrom, PartyTo); FillBooths(); }
             for (int i = visits.Count - 1; i >= 0; i--)
             {
                 var v = visits[i];
@@ -172,6 +177,28 @@ namespace Casino.Tycoon
             return true;
         }
 
+        /// VIP masasındaki yerinden kalkmaz, karşılanmayı bekleyen balina kapıda kalır.
+        static bool MayLeave(Guest g, Body b) => !g.vip && !(g.table != null && W.items.TryGetValue(g.table.id, out var t) && VipRoom.Holds(t.data)) && Free(b);
+
+        // ---------- loca ----------
+        /// Boş duran her yuvarlak locaya birkaç müşteri birlikte gelir, biraz oturup oyununa döner.
+        void FillBooths()
+        {
+            foreach (var p in W.items.Values)
+            {
+                if (p.data.type != RoundBoothPack.Id || G.OutOfUse(p.data) != null || p.seats.Exists(s => s.user || !Agent.Reachable(s))) continue;
+                var party = new List<Body>();
+                foreach (var (g, b) in bodies) if (MayLeave(g, b)) party.Insert(Random.Range(0, party.Count + 1), b);
+                int size = Mathf.Min(p.seats.Count, party.Count, Mathf.CeilToInt(bodies.Count / (float)GuestsPerSeat));
+                if (size < LeastParty) return;
+                for (int i = 0; i < size; i++)
+                {
+                    var seat = p.seats[i + (p.seats.Count - size) / 2]; // ortadan başlayarak yan yana
+                    Go(party[i].agent, null, p, PartySeconds + Random.Range(0, 3f), party[i].mind, x => x.GoToSeat(seat));
+                }
+            }
+        }
+
         // ---------- dans ----------
         /// Pist gece boyunca boş kalmasın: yer açıldıkça boştaki ya da masasındaki müşterilerden biri kalkıp gelir. En az dans etmiş olan önce.
         void FillFloor()
@@ -183,8 +210,7 @@ namespace Casino.Tycoon
             int n = 0;
             foreach (var (g, b) in bodies)
             {
-                // VIP masasındaki yerinden kalkmaz, karşılanmayı bekleyen balina kapıda kalır
-                if (g.vip || g.table != null && W.items.TryGetValue(g.table.id, out var t) && VipRoom.Holds(t.data) || !Free(b)) continue;
+                if (!MayLeave(g, b)) continue;
                 if (best != null && b.danced > best.danced) continue;
                 if (best == null || b.danced < best.danced) n = 0;
                 if (Random.Range(0, ++n) == 0) best = b;
