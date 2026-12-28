@@ -1,7 +1,9 @@
 using System.Linq;
+using System.Reflection;
 using Casino.Tycoon;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace Casino.Tests
 {
@@ -35,6 +37,42 @@ namespace Casino.Tests
             Assert.AreEqual("$10/night", ItemShop.Burden(New("bar")));
             Assert.AreEqual("Can break", ItemShop.Burden(New("roulette")));
             Assert.AreEqual("", ItemShop.Burden(New("plant")));
+        }
+
+        [Test] public void Card_values_use_their_own_icons_and_write_their_names_on_hover()
+        {
+            var old = Hud.I;
+            var go = new GameObject("Card"); go.SetActive(false);
+            try
+            {
+                Open();
+                var hud = go.AddComponent<Hud>();
+                var values = typeof(Hud).GetMethod("Values", BindingFlags.Instance | BindingFlags.NonPublic);
+                VisualElement Row(string key, out string tip, out string seatTip)
+                {
+                    var d = New(key); var card = new VisualElement();
+                    values.Invoke(hud, new object[] { card, (System.Func<string>)(() => VenueStats.Effects(d)), Hud.CardSeats(d), true });
+                    tip = card.Q<Label>(className: "card-fx").tooltip;
+                    seatTip = card.Q<Label>(className: "card-unit")?.tooltip;
+                    return card;
+                }
+                var plant = Row("plant", out string plantTip, out _);
+                var fx = plant.Q<Label>(className: "card-fx");
+                Assert.AreEqual(Ico.Magnet, plant.Q<Icon>().Kind);
+                Assert.AreNotEqual(Ico.Star, plant.Q<Icon>().Kind);
+                Assert.AreEqual("Appeal +1", plantTip);
+                Assert.AreEqual(plantTip, fx.tooltip);
+                Assert.AreEqual(PickingMode.Position, fx.pickingMode);
+
+                var stool = Row("stool", out string stoolTip, out string seatTip);
+                var icons = stool.Query<Icon>().ToList();
+                Assert.AreEqual(Ico.Heart, icons[0].Kind);
+                Assert.AreEqual("Comfort +1", stoolTip);
+                Assert.AreEqual(Ico.Guest, icons[^1].Kind);
+                Assert.AreEqual("1 seat", seatTip);
+                Assert.AreEqual(seatTip, stool.Q<Label>(className: "card-unit").tooltip);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); Hud.I = old; }
         }
 
         /// İlk iki masa kartta birbirinden ayrılır: kasaya kalan pay ya da seven müşteri farklıdır.
