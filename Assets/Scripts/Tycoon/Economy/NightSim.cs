@@ -398,7 +398,7 @@ namespace Casino.Tycoon
         }
         /// Gecede bir kez çıkar. VIP masasındakiler, balina, tayfa ve hileci çıkmaz.
         bool NeedsAir(Guest g) => g.air == 0 && g.why == Leave.None && !g.vip && !g.crew && g.kind is not (GuestType.Whale or GuestType.Cheat) && g.table is { vip: false } && g.hands > 0 && g.walk <= 0 && !Kept(g)
-            && g.stay >= TerraceNumbers.Stay && g.mood < TerraceNumbers.MoodBelow && -g.Net >= g.budget * TerraceNumbers.LostShare;
+            && g.stay >= TerraceNumbers.Stay && -g.Net >= g.budget * TerraceNumbers.LostShare;
 
         void LetIn() { while (coming.Count > 0 && coming[0].arrive <= Time) { var g = coming[0]; coming.RemoveAt(0); g.nature ??= GuestMind.Born(g, Plan); Guests.Add(g); Inside.Add(g); Arrived?.Invoke(g); } }
 

@@ -211,7 +211,7 @@ namespace Casino.Tests
         {
             Open(1);
             Assert.IsFalse(Rooms.OnSale.Contains(Room));
-            foreach (var (tier, price, rent) in new[] { (2, 2000, 30), (3, 5000, 90) })
+            foreach (var (tier, price, rent) in new[] { (2, 1300, 30), (3, 3250, 90) })
             {
                 Open(tier);
                 Assert.IsTrue(Shop.Buy(Room));
@@ -356,7 +356,7 @@ namespace Casino.Tests
             var visits = g.Find<RoomVisits>();
             Agent who = null;
             bool There(Agent a) => a && a.StateName == "Think" && Rooms.At(a.Pos2) == RoomKind.Terrace;
-            Assert.IsTrue(Until(() => visits.Count(RoomKind.Terrace) > 0, 80), "kimse çıkmadı");
+            Assert.IsTrue(Until(() => visits.Count(RoomKind.Terrace) > 0, 80), $"kimse çıkmadı: hesapta {g.Find<NightShift>().Sim.AirVisits}, salonda {g.Find<NightShift>().Sim.Inside.Count} kişi, keyif {g.Find<NightShift>().Sim.Mood}, kayıplar {string.Join(" ", g.Find<NightShift>().Sim.Guests.Select(x => $"{-x.Net * 100 / x.budget}%/{x.mood:0}/{x.kind}{(x.vip ? "V" : "")}").Take(30))}");
             Assert.IsTrue(Until(() => who = crowd.all.Find(There), 30), "korkuluğa varan olmadı");
             Assert.Less(who.transform.forward.z, -.5f, "dışarı bakar");
             Assert.IsTrue(Until(() => !who || Rooms.At(who.Pos2) != RoomKind.Terrace, 30), "terasta kaldı");

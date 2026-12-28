@@ -112,7 +112,7 @@ namespace Casino.Tycoon
             new()
             {
                 // öneri: bedel ve kira. Dış kenarı korkuluktur, yağmurda kapalıdır (Terrace)
-                kind = RoomKind.Terrace, name = "Terrace", venue = 2, price = 2000, rent = 30, games = RoomGames.None, floor = 10, paint = Pal.WallMidnight, wood = Pal.WoodDark,
+                kind = RoomKind.Terrace, name = "Terrace", venue = 2, price = 1300, rent = 30, games = RoomGames.None, floor = 10, paint = Pal.WallMidnight, wood = Pal.WoodDark,
                 about = "Losing guests step out for air and come back calmer. Closed in rain and snow.", next = "Guests can step out for air now.",
             },
             new()

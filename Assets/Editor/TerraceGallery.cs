@@ -79,7 +79,7 @@ namespace Casino.EditorTools
                     if (now >= 2 && !shot)
                     {
                         shot = true;
-                        Close($"terrace_{tier}_near", at, 2.4f, 45); Close($"terrace_{tier}_out", at, 3.6f, 225); Close($"terrace_{tier}_wide", at, 6.5f, 45);
+                        Close($"terrace_{tier}_near", at, 2.4f, 45); Close($"terrace_{tier}_wide", at, 6.5f, 45);
                         break;
                     }
                     yield return 1;
@@ -87,13 +87,19 @@ namespace Casino.EditorTools
                 Debug.Log($"TERAS {tier}: {sim.AirVisits} kişi çıktı, aynı anda en çok {most}, sayılan uğrama {visits.Count(RoomKind.Terrace)}, ortalama keyif {sim.Mood:0}");
                 Check(shot, $"{tier}. mekânda iki kişi birlikte dışarı çıkmadı");
 
+                // oyunun kendi kamerası arkaya döner: terasın ötesinde çarşı ya da deniz
+                IsoCamera.I.Turn(1); IsoCamera.I.Turn(1); yield return 60;
+                IsoCamera.I.target = new Vector3(at.x, 0, at.z - 1.5f); IsoCamera.I.size = 5; yield return 60;
+                Shot($"terrace_{tier}_back");
+                IsoCamera.I.Turn(1); IsoCamera.I.Turn(1); yield return 30;
+
                 // yağmur başlar: içeridekiler çıkar, yenisi gelmez
                 Rain.Force = Sky.Rain; until = Time.realtimeSinceStartup + 25;
                 while (Time.realtimeSinceStartup < until && Outside > 0) yield return 1;
                 yield return 60;
                 Check(Outside == 0, $"yağmurda terasta {Outside} kişi var"); Check(!sim.HurryAir() || sim.Plan.air == 0, "yağmurda biri çıktı");
                 Check(Object.FindAnyObjectByType<TerraceChain>().Shut, "zincir takılmadı");
-                Close($"terrace_{tier}_rain", at, 2.4f, 45); Close($"terrace_{tier}_rainout", at, 3.6f, 225);
+                Close($"terrace_{tier}_rain", at, 2.4f, 45);
                 Root.style.display = UnityEngine.UIElements.DisplayStyle.Flex;
             }
             Rain.Force = null;

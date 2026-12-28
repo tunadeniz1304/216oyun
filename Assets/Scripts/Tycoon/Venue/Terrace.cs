@@ -11,15 +11,15 @@ namespace Casino.Tycoon
         public static int Most(int tier) => most[Mathf.Clamp(tier, 1, most.Length) - 1];
         /// Çıkan iki kişinin arası, saniye.
         public const float From = 7, To = 13;
-        /// Bütçesinin en az bu kadarını kaybetmiş ve keyfi bunun altına düşmüş müşteri çıkar.
-        public const float LostShare = .2f, MoodBelow = 80;
+        /// Bütçesinin en az bu kadarını kaybetmiş müşteri çıkar. Keyfine sınır yok: iyi döşenmiş salonda kaybeden de 85'in üstündedir.
+        public const float LostShare = .2f;
         /// Dönünce keyfine eklenen; gecenin sonuna kadar kalır.
         public const float Mood = 5;
         /// Bu kadar saniyesi kalmamış olan çıkmaz.
         public const float Stay = 12;
     }
 
-    /// Teras (#1006): 2. ve 3. mekânda. Kaybedip keyfi düşen müşteri kısa süre çıkar, sakinleşip masasına döner.
+    /// Teras (#1006): 2. ve 3. mekânda. Kaybeden müşteri kısa süre çıkar, önce keyfi en düşük olan, sakinleşip masasına döner.
     /// Hesabı NightSim.TakeAir'de, yürüyüşü RoomVisits'te. Dış duvarı korkuluktur (RoomParts): kulüpte çarşı, kumarhanede deniz görünür.
     /// Yağmurda ve karda kapalıdır: kimse girmez (Rooms.IsShut), kapısına zincir çekilir.
     public class Terrace : GameSystem
