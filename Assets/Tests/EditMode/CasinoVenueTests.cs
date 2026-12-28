@@ -113,9 +113,9 @@ namespace Casino.Tests
         [Test] public void Seven_rooms_and_the_front_fill_the_building()
         {
             Casino();
-            CollectionAssert.AreEqual(new[] { RoomKind.Front }.Concat(Seven).Append(RoomKind.Office).Append(RoomKind.Security).Append(RoomKind.CountRoom).Append(RoomKind.Restaurant).Where(k => k != RoomKind.SlotHall), Rooms.OnSale.Select(r => r.kind));
-            Assert.AreEqual(9, Rooms.Limit, "güvenlik (#993) ve sayım odası (#1004) ötekilerin hakkını yemez");
-            Assert.AreEqual(9, Three.rooms, "ana salon ve dıştaki ön yüz sayılmaz (#599), slot salonu da (#960)");
+            CollectionAssert.AreEqual(new[] { RoomKind.Front }.Concat(Seven).Append(RoomKind.Office).Append(RoomKind.Security).Append(RoomKind.CountRoom).Append(RoomKind.Kitchen).Append(RoomKind.Restaurant).Where(k => k != RoomKind.SlotHall), Rooms.OnSale.Select(r => r.kind));
+            Assert.AreEqual(10, Rooms.Limit, "güvenlik (#993), sayım odası (#1004) ve mutfak (#1005) ötekilerin hakkını yemez");
+            Assert.AreEqual(10, Three.rooms, "ana salon ve dıştaki ön yüz sayılmaz (#599), slot salonu da (#960)");
             var front = Rooms.Def(RoomKind.Front);
             Assert.AreEqual(("Hotel front", 9000, 200, true), (front.name, front.price, front.rent, front.outside));
             Water();
