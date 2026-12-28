@@ -48,6 +48,8 @@ CHOSEN = {
     "hilo": {"A": ("felt_img:hilo",)},
     # kahvehanenin arka odası (#977)
     "bellbutton": {}, "moneycounter": {}, "dummystock": {"size": .72}, "rotaryphone": {},
+    # m3.py: kulübün küçük gelir makineleri (#981)
+    "atm": {}, "photobooth": {}, "cigmachine": {}, "karaoke": {}, "popcorn": {},
 }
 
 # ---------- renk: kitteki ad -> Palette adı ----------
