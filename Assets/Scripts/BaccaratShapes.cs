@@ -34,7 +34,7 @@ namespace Casino
                 var dir = new Vector2(-Sin(yaw * Deg2Rad), -Cos(yaw * Deg2Rad));
                 var center = new Vector2(Clamp(slot, -1, 1) * (L - W) / 2, 0);
                 var p = center + dir * (W / 2 + .21f);
-                SeatAt(s, V(p.x, 0, p.y), yaw, s.FabricOf(), s.d.variant != 1, SeatKind.Table);
+                SeatAt(s, V(p.x, .0015f, p.y), yaw, s.FabricOf(), s.d.variant != 1, SeatKind.Table);
                 CoverSeat(ref lo, ref hi, p, yaw);
                 var stack = p - dir * .43f;
                 var bet = stack - dir * .14f;
