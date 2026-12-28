@@ -7,7 +7,7 @@ using Object = UnityEngine.Object;
 
 namespace Casino.Tests
 {
-    /// Slot sırasındaki üç gövde (#508): T üst kuleli, A kulesiz kemerli, P kol yerine düğme panelli.
+    /// Slot sırasındaki üç gövde (#508, yeni model #998): T tepe lambalı, A alçak ve ampullü, P kolsuz.
     public class SlotBodyTests
     {
         World oldWorld, world;
