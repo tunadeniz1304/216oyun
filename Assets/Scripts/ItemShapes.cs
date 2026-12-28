@@ -192,6 +192,7 @@ namespace Casino
         }
 
         /// Modeli bulunduğu yere göre değişen eşya: içki rafı kumarhanede aynalı ve altın kapaklıdır. Ayrı ürün değildir, fiyatı ve etkisi aynı. Slot sırasının üç gövdesi ve kasa bankosunun her gişesine bir kasiyer yalnız House Edge'dedir. Model önbelleğinin anahtarına eklenir.
+        static readonly HashSet<string> withSeats = new() { "Masalar", "Makineler", "Oturma" };
         public static string Local(ItemData d)
         {
             string core = d.type == "barshelf" && InCasino ? "|casino"
@@ -207,7 +208,7 @@ namespace Casino
                 if (Tycoon.GamePacks.ModelOf(d.type) == "blackjack" && Tycoon.HouseEdge.Of(d.type) is { machine: false }) core += "|bj" + Tycoon.HouseEdge.RuleOf(d);
                 else if (Tycoon.GamePacks.ModelOf(d.type) is "roulette" or "column") core += "|he";
                 else if (d.type == "bar" && HasBeerTaps) core += "|taps";
-                if (!core.Contains("|he")) core += "|he"; // sandalye ve tabure birçok eşyanın içinde (NewSeats)
+                if (!core.Contains("|he") && withSeats.Contains(Catalog.Get(d.type)?.cat)) core += "|he"; // sandalye ve tabure bu eşyaların içinde (NewSeats)
             }
             return core + Tycoon.Branding.ItemKey(d);
         }

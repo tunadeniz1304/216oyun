@@ -39,7 +39,10 @@ namespace Casino.Tests
             var b = Model(type, id);
             var seat = b.seats.Single();
             var turn = Quaternion.Inverse(Quaternion.Euler(0, seat.yaw, 0)); // oturanın önü +z
-            var body = b.mesh.vertices.Select(v => turn * (v - new Vector3(seat.pos.x, 0, seat.pos.z))).Where(v => Mathf.Abs(v.x) < .12f).ToList();
+            var points = new System.Collections.Generic.List<Vector3>(); // büyük yüzün köşesi uzakta kalır, içinden de nokta al
+            var (v3, tri) = (b.mesh.vertices, b.mesh.triangles);
+            for (int i = 0; i < tri.Length; i += 3) for (int p = 0; p <= 8; p++) for (int q = 0; q <= 8 - p; q++) points.Add((v3[tri[i]] * p + v3[tri[i + 1]] * q + v3[tri[i + 2]] * (8 - p - q)) / 8);
+            var body = points.Select(v => turn * (v - new Vector3(seat.pos.x, 0, seat.pos.z))).Where(v => Mathf.Abs(v.x) < .12f).ToList();
             float top = body.Where(v => v.z is > -.08f and < .14f && v.y < seat.height + .1f).Max(v => v.y);
             Assert.That(top, Is.InRange(seat.height - .03f, seat.height + .015f), "minderin üstü");
             Assert.IsFalse(body.Any(v => v.y > seat.height + .05f && v.z > -.1f), "arkalık gövdenin içinde");

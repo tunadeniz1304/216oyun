@@ -318,8 +318,8 @@ namespace Casino.Tycoon
 
         public override ItemDef MakeCard() => new()
         {
-            cat = "Oturma",
-            a = new Swatch("Kumaş", Palette.Fabrics),
+            cat = PackWords.Seating,
+            a = new Swatch(PackWords.Cloth, Palette.Fabrics),
             build = Shapes.StoolItem
         };
 
@@ -334,7 +334,7 @@ namespace Casino.Tycoon
 - Kayıt yok: `ItemPacks` projedeki bütün `ItemPack` sınıflarını kendisi bulur. Sınıfın herkese açık, parametresiz kurucusu olmalı. Yeni `.cs` dosyasının `.meta` dosyası da gönderilir.
 - `Catalog`, `ItemStats` ve `ItemNames` paketleri kendisi okur: kart `Key` alır, adı `EnglishName` olur, kategori ve model `MakeCard()` içinden gelir; sayılar `MakeStats()` içinden gelir, `Venue` açılma şartıdır (`0`: dükkânda yok). Paket eşyaları yalnız House Edge'de görünür; eski modların kataloğu değişmez. `ItemData.type` anahtarı kaydettiği için kayda yeni alan gerekmez, eski kayıtlar açılır.
 - **Sıra her bilgisayarda aynıdır:** paketler `Key`'e göre sıralanır (ordinal, eşitse sınıfın tam adı). Paketler var olan eşyaların ardına eklenir; var olan eşyalar `Catalog.cs`, `ItemStats.cs` ve `ItemNames.cs` içinde yerinde kalır. `Key` benzersiz olmalı, sonradan değiştirilmez.
-- Kategori, ölçü, renk ve seçenek adları için var olan sözcükleri kullan (`Catalog.Categories`, `Palette`, `ItemNames.Words`). Yeni eşyanın modeli `Shapes` içindeki bir fonksiyondan gelir.
+- Kategori, ölçü, renk ve seçenek adları için `PackWords` sabitlerini kullan (`ItemNames.cs`); paket dosyasına Türkçe yazı konmaz, eksik sözcüğü oraya ekle. Yeni eşyanın modeli `Shapes` içindeki bir fonksiyondan gelir.
 - Denemek için `ItemPackTests.cs` yeter: testte `ItemPacks.Use(new TrialStoolPack())` ve `ItemNames.Register()` çağır, eşyanın dükkânda çıktığını, konduğunu ve kayıttan geri geldiğini sına; `TearDown` içinde `ItemPacks.Reset()` ile kendiliğinden bulunan paketlere dön.
 
 ## Yeni oyun nasıl eklenir
