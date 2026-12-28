@@ -312,7 +312,7 @@ namespace Casino.Tests
             foreach (var r in ItemStats.All.Where(r => r.breaks && r.key != "roulette"))
             {
                 var d = Put(r.key);
-                Make.StayAshore(g); g.OpenNight();
+                g.OpenNight();
                 Assert.IsNull(events.Try("2.1"), r.key);
                 var t = EventTexts.Get("2.1");
                 foreach (var text in new[] { t.hint, t.solved, t.missed }) StringAssert.Contains(ItemNames.InText(d), text);

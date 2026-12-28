@@ -48,7 +48,7 @@ namespace Casino.EditorTools
             int at = int.Parse(Arg("-at", "1")), nights = int.Parse(Arg("-nights", Tuning.Nights.ToString()));
             string bot = Arg("-bot", null), only = Arg("-only", null), to = Arg("-to", "");
             var level = (Level)Enum.Parse(typeof(Level), Arg("-level", nameof(Level.Harbor)));
-            BotPlayer.Off.Clear(); BotPlayer.Boat = Arg("-boat", null); BotPlayer.Way = Arg("-way", null); BotPlayer.Tellers = int.Parse(Arg("-tellers", "0")); BotPlayer.Car = Arg("-car", null); BotPlayer.Packs = Array.IndexOf(args, "-packs") >= 0; BotPlayer.Helpers = Array.IndexOf(args, "-helpers") >= 0;
+            BotPlayer.Off.Clear(); BotPlayer.Way = Arg("-way", null); BotPlayer.Tellers = int.Parse(Arg("-tellers", "0")); BotPlayer.Car = Arg("-car", null); BotPlayer.Packs = Array.IndexOf(args, "-packs") >= 0; BotPlayer.Helpers = Array.IndexOf(args, "-helpers") >= 0;
             BotPlayer.Off.UnionWith(Arg("-off", "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
             foreach (var s in BotPlayer.Styles)
             {
@@ -146,12 +146,6 @@ namespace Casino.EditorTools
             for (int v = 1; v <= 3; v++) if (all.Sum(r => r.at[v]) is var at && at > 0) Row($"Gece başına simge, {v}. mekân", $"kuyruk {Count(v, at, "1.4")}, çöp {Count(v, at, "1.5")}, hileci {Count(v, at, "4.1")}");
             for (int v = 1; v <= 3; v++) { int nights = all.Sum(r => r.at[v]); Row($"Gece başına kâr, {v}. mekân", nights == 0 ? "-" : "$" + N(all.Sum(r => (long)r.profit[v]) / (double)nights));
                 if (nights > 0) Row($"Gece başına müşteri, {v}. mekân", $"{N(all.Sum(r => r.guests[v]) / (double)nights)} (Appeal {N(all.Sum(r => (double)r.appeal[v]) / nights)})"); }
-            for (int v = 2; v <= 3; v++)
-            {
-                List<int> Of(bool boat) => all.SelectMany(r => r.each).Where(x => x.tier == v && x.boat == boat).Select(x => x.profit).ToList();
-                var boat = Of(true); var hall = Of(false); if (boat.Count == 0) continue;
-                Row($"Gemi gecesi, {v}. mekân", $"{boat.Count} gece, kâr ortanca ${N(Pick(boat, .5))}, ortalama ${N(boat.Average())}, kötü gece %10 ${N(Pick(boat, .1))}, %90 ${N(Pick(boat, .9))} (salon ortanca ${N(Pick(hall, .5))}, iyi gece %75 ${N(Pick(hall, .75))}, ortalama ${N(hall.Average())}, kötü gece %10 ${N(Pick(hall, .1))})");
-            }
             int casino = all.Sum(r => r.at[3]), whales = all.Sum(r => r.whales);
             if (casino > 0)
             {

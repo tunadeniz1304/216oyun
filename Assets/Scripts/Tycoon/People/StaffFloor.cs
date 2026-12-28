@@ -260,6 +260,8 @@ namespace Casino.Tycoon
                 drinks.Remove(a);
             }
 
+            if (ChipCount.Decide(a)) return true; // gece sonu fişleri sayar (#1002)
+
             switch (a.worker.Role)
             {
                 case Role.Waiter:
@@ -591,12 +593,62 @@ namespace Casino.Tycoon
             foreach (var p in W.items.Values)
                 if (p && Bars.CanServe(p.data) && (!bar || (Edge(p, a.Pos) - a.Pos).sqrMagnitude < (Edge(bar, a.Pos) - a.Pos).sqrMagnitude)) bar = p;
             int region = Mathf.Max(1, W.nav.Region(C.DoorInside));
-            if (bar && W.nav.Nearest(Edge(bar, a.Pos), 2.5f, out var at, region) && a.GoNear(at, Act.Idle, 1, bar.transform.position))
+            if (!bar) { a.body.FillTray(); return false; }
+            bool reach = W.nav.Nearest(Edge(bar, a.Pos), 2.5f, out var at, region);
+            if (Window(a, bar, region) is { } front && (!reach || Way(a.Pos, front.at) <= Way(a.Pos, at)) && a.GoExactly(front.at, Act.Idle, WindowGlasses.Seconds, front.face))
+            {
+                refills[a] = front.at;
+                WindowGlasses.Put(a, front.at, front.zone);
+                return true;
+            }
+            if (reach && a.GoNear(at, Act.Idle, 1, bar.transform.position))
             {
                 refills[a] = at;
                 return true;
             }
             a.body.FillTray(); // bara yol yok
+            return false;
+        }
+
+        /// Bar kendi odasındaysa servis penceresinin salondaki önü (#1002): garson odaya girmeden bardağını alır. Önü doluysa null.
+        static (Vector2 at, Vector3 face, RoomZone zone)? Window(Agent a, PlacedItem bar, int region)
+        {
+            if (W.data.rooms.Find(z => z.Is(RoomKind.Bar)) is not { } zone || Rooms.Unfinished(zone) || !HallPlan.Of(zone).Contains(new Vector2(bar.data.x, bar.data.z))) return null;
+            (Vector2 at, float far)? best = null;
+            foreach (float side in new[] { 0, .4f, -.4f, .8f, -.8f })
+            {
+                if (Mathf.Abs(side - RoomFixtures.Along(zone, RoomFixtures.AtWindow(zone, side, 0))) > .5f) continue; // pencereye eli yetişmez
+                var p = RoomFixtures.AtWindow(zone, side, WindowGap);
+                if (!W.nav.IsFree(p) || W.nav.Region(p) != region || !C.Clear(p, .45f, a)) continue;
+                float far = (p - a.Pos).sqrMagnitude;
+                if (best == null || far < best.Value.far) best = (p, far);
+            }
+            if (best is not { } b) return null;
+            var c = RoomFixtures.AtWindow(zone, RoomFixtures.Along(zone, b.at), 0);
+            return (b.at, new Vector3(c.x, 0, c.y), zone);
+        }
+        /// Garsonun duvarın ortasına uzaklığı, metre.
+        const float WindowGap = .42f;
+        /// a'dan b'ye yürünecek yol, metre. Yol yoksa sonsuz.
+        static float Way(Vector2 a, Vector2 b)
+        {
+            if (!W.nav.FindPath(a, b, path)) return float.PositiveInfinity;
+            float sum = 0;
+            foreach (var p in path) { sum += (p - a).magnitude; a = p; }
+            return sum;
+        }
+        /// Garson bardak almaya gidiyor ya da alıyor.
+        internal static bool AtWindow(Agent a) => refills.ContainsKey(a);
+        /// F1: boştaki bir garsonun tepsisi eksilir, pencereye gider.
+        internal static bool TryWindow()
+        {
+            if (S is not { } s || !C) return false;
+            foreach (var a in C.all)
+            {
+                if (!Employed(s, a) || a.worker.Role != Role.Waiter || Busy(a) || a.seat != null || treats.ContainsKey(a) || refills.ContainsKey(a) || a.StateName is not ("Think" or "Walk")) continue;
+                foreach (var p in W.items.Values)
+                    if (p && Bars.CanServe(p.data) && Window(a, p, Mathf.Max(1, W.nav.Region(C.DoorInside))) != null) { a.body.EmptyTray(); a.Halt(Act.Idle, 0); return true; }
+            }
             return false;
         }
 
