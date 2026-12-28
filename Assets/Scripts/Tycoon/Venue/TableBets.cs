@@ -254,7 +254,12 @@ namespace Casino.Tycoon
         void Round(float dt, bool any)
         {
             if (winner >= 0 && (!places[winner].taken || round.Ready || WinSignature.Skip || WinSignature.Calm)) StopSignature();
-            if (!any) { round.Clear(); return; }
+            if (!any)
+            {
+                round.Clear();
+                if (round is AutoRouletteRound && dt > 0) round.Step(dt);
+                return;
+            }
             if (dt <= 0) return;
             if (round.Ready) Begin();
             bool was = round.Playing, paid = false, won = false; round.Step(dt);
@@ -359,7 +364,8 @@ namespace Casino.Tycoon
         public Vector3 HandOf(int seat)
         {
             var p = places[seat]; float k = p.t / Seconds;
-            Vector3? at = seat == shooter && toss?.Thrower is { } die ? die
+            Vector3? at = (round as PackRound)?.ThrowerHand(seat) is { } hand ? hand
+                : seat == shooter && toss?.Thrower is { } die ? die
                 : p.inHand ? (ball != null ? p.push < Push : round.Pushed is > 0 and < 1) ? p.bet.localPosition : null
                 : k < .4f && p.won || k is > .45f and < .95f ? p.bet.localPosition : null;
             if (at is { } a) return HandReach.Near(p.seat, a + Vector3.up * Palm, HandReach.Sitting);
@@ -407,7 +413,7 @@ namespace Casino.Tycoon
         {
             if (seat < 0 || seat >= places.Count) return false;
             var p = places[seat]; float k = p.t / Seconds;
-            if (seat == shooter && toss?.Thrower != null) return true;
+            if (seat == shooter && toss?.Thrower != null || (round as PackRound)?.ThrowerHand(seat) != null) return true;
             if (p.inHand) return ball != null ? p.push < Push : round != null && round.Pushed is > 0 and < 1;
             return k < .4f && p.won || k is > .45f and < .95f;
         }

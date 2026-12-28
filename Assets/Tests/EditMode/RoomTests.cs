@@ -34,13 +34,13 @@ namespace Casino.Tests
             Row(RoomKind.SlotHall, 2, 2500, 80); Row(RoomKind.Vault, 2, 2000, 30); Row(RoomKind.SecretEntrance, 2, 1800, 20); Row(RoomKind.Vip, 2, 6000, 200); Row(RoomKind.Stage, 3, 9500, 350); Row(RoomKind.Office, 2, 1500, 20);
         }
 
-        [Test] public void The_first_venue_sells_three_rooms_and_the_third_eight_and_a_front()
+        [Test] public void The_first_venue_sells_three_rooms_and_the_third_seven_and_a_front()
         {
             var g = Day(out var rooms);
             CollectionAssert.AreEquivalent(new[] { RoomKind.Front, RoomKind.Toilet, RoomKind.Bar }, Rooms.OnSale.Select(r => r.kind));
             Assert.AreEqual(3, Rooms.Limit);
             foreach (var r in RoomDefs.All) if (!Rooms.OnSale.Contains(r)) Assert.IsNotNull(rooms.WhyNot(r), r.name);
-            g.Core.venue = VenueDefs.Of(3).Make(); Assert.AreEqual(9, Rooms.OnSale.Count); Assert.AreEqual(8, Rooms.Limit); Assert.AreEqual("Buy the bar room first", Rooms.WhyNotHere("bar", Vector2.zero)); // 2. mekân: ClubRoomTests, 3.: CasinoVenueTests
+            g.Core.venue = VenueDefs.Of(3).Make(); Assert.AreEqual(8, Rooms.OnSale.Count); Assert.AreEqual(7, Rooms.Limit); Assert.AreEqual("Buy the bar room first", Rooms.WhyNotHere("bar", Vector2.zero)); // 2. mekân: ClubRoomTests, 3.: CasinoVenueTests
         }
 
         [Test] public void A_room_costs_its_price_and_adds_its_rent()
@@ -63,7 +63,63 @@ namespace Casino.Tests
             Assert.IsTrue(rooms.Press(Def(RoomKind.Toilet))); Assert.IsTrue(Rooms.Has(RoomKind.Toilet)); Assert.AreEqual(2400, g.Cash); Assert.IsFalse(rooms.Asked(Def(RoomKind.Toilet)));
         }
         [Test] public void A_room_that_cannot_be_bought_is_not_asked_about() { var g = Day(out var rooms); g.Set(Stat.Cash, 100, "test"); Assert.IsFalse(rooms.Press(Def(RoomKind.Bar))); Assert.IsFalse(rooms.Asked(Def(RoomKind.Bar))); }
-        [Test] public void The_slot_hall_promises_only_a_room_for_the_machines() => Assert.AreEqual("A room of their own for the machines.", Def(RoomKind.SlotHall).about);
+
+        // ---------- slot salonu (#960) ----------
+        static Game Club(out Rooms rooms, int tier = 2)
+        {
+            rooms = new Rooms();
+            var g = Game.Open(new GameSystem[] { rooms });
+            g.NewGame();
+            g.MoveIn(VenueDefs.Of(tier).Make(), 0);
+            g.Set(Stat.Cash, 50000, "test");
+            return g;
+        }
+
+        [Test] public void The_slot_hall_is_not_sold_and_its_place_goes_to_the_other_rooms([Values(2, 3)] int tier)
+        {
+            Club(out var rooms, tier);
+            Assert.IsFalse(Rooms.OnSale.Exists(r => r.kind == RoomKind.SlotHall));
+            Assert.AreEqual("Not for sale", rooms.WhyNot(Def(RoomKind.SlotHall))); Assert.IsFalse(rooms.Buy(Def(RoomKind.SlotHall)));
+            rooms.OpenAll();
+            Assert.IsFalse(Rooms.Has(RoomKind.SlotHall)); Assert.AreEqual(Rooms.Limit, Rooms.Owned.Count, "müdür odası da sığar"); Assert.AreEqual(0, Rooms.Left);
+        }
+
+        [Test] public void Machines_stand_in_the_hall_and_the_bar()
+        {
+            Club(out var rooms); Assert.IsTrue(rooms.Buy(Def(RoomKind.Bar)));
+            foreach (var type in new[] { "slot", "rocket", "mines", "videopoker" })
+            {
+                Assert.IsNull(Rooms.WhyNotHere(type, Vector2.zero), type); Assert.IsNull(Rooms.WhyNotHere(type, Rooms.Area(RoomKind.Bar).Value.center), type);
+            }
+        }
+
+        [Test] public void An_old_slot_hall_still_works_as_a_plain_room()
+        {
+            var g = Club(out var rooms); int limit = Rooms.Limit;
+            Assert.IsTrue(rooms.OpenOldSlotHall());
+            var file = JsonUtility.FromJson<SaveFile>(JsonUtility.ToJson(g.ToSave()));
+            g = Game.Open(new GameSystem[] { rooms = new Rooms() }); g.Load(file);
+            Assert.IsTrue(Rooms.Has(RoomKind.SlotHall)); Assert.IsTrue(Rooms.OnSale.Exists(r => r.kind == RoomKind.SlotHall), "kartı görünür"); Assert.AreEqual(80, Rooms.Rent);
+            Assert.AreEqual(limit + 1, Rooms.Limit, "başka odanın hakkını yemez");
+            var at = Rooms.Area(RoomKind.SlotHall).Value.center;
+            Assert.IsNull(Rooms.WhyNotHere("slot", at)); Assert.IsNull(Rooms.WhyNotHere("roulette", at));
+        }
+
+        [Test] public void An_old_slot_hall_is_sold_for_half_and_its_things_go_in_the_box()
+        {
+            var g = Club(out var rooms); var hall = g.Venue.hall;
+            Assert.IsTrue(rooms.OpenOldSlotHall()); Assert.IsTrue(rooms.Buy(Def(RoomKind.Bar)));
+            var at = Rooms.Area(RoomKind.SlotHall).Value.center;
+            void Put(string type, Vector2 p) { var d = Catalog.Get(type).NewData(); (d.id, d.x, d.z) = (hall.nextId++, p.x, p.y); hall.items.Add(d); }
+            Put("slot", at); Put("hilo", Vector2.zero);
+            Assert.AreEqual("A room stays with the building", rooms.WhyNotSell(RoomKind.Bar)); Assert.IsFalse(rooms.Sell(RoomKind.Bar));
+            Assert.AreEqual(1250, rooms.SaleOf(RoomKind.SlotHall)); int cash = g.Cash;
+            Assert.IsFalse(rooms.PressSell(RoomKind.SlotHall), "ilk basış sorar"); Assert.IsTrue(rooms.AskedSale(RoomKind.SlotHall)); Assert.AreEqual(cash, g.Cash);
+            Assert.IsTrue(rooms.PressSell(RoomKind.SlotHall));
+            Assert.AreEqual(cash + 1250, g.Cash); Assert.IsFalse(Rooms.Has(RoomKind.SlotHall)); Assert.IsTrue(Rooms.Has(RoomKind.Bar));
+            Assert.AreEqual("slot", hall.box.Single().type); Assert.AreEqual("hilo", hall.items.Single().type);
+            Assert.AreEqual("Not for sale", rooms.WhyNot(Def(RoomKind.SlotHall)), "satılınca geri alınmaz");
+        }
 
         [Test] public void Has_and_Area_answer_other_systems()
         {
@@ -73,7 +129,7 @@ namespace Casino.Tests
             Assert.IsFalse(Rooms.Has(RoomKind.Bar)); Assert.IsNull(Rooms.Area(RoomKind.Bar));
             rooms.Buy(Def(RoomKind.Bar));
             Assert.IsTrue(Rooms.Has(RoomKind.Bar)); Assert.IsFalse(Rooms.Has(RoomKind.Toilet));
-            var bar = Rooms.Area(RoomKind.Bar).Value; Assert.AreEqual(3.6f, bar.width, .001f); Assert.AreEqual(4, bar.height, .001f); Assert.AreEqual(4.5f, bar.xMax, .001f); Assert.AreEqual(-4.2f, bar.yMax, .001f);
+            var bar = Rooms.Area(RoomKind.Bar).Value; Assert.AreEqual(4, bar.width, .001f); Assert.AreEqual(3.6f, bar.height, .001f); Assert.AreEqual(4.7f, bar.xMin, .001f, "sağ kenarda"); Assert.AreEqual(-4, bar.yMin, .001f);
             Assert.AreEqual(RoomKind.Bar, Rooms.At(bar.center)); Assert.AreEqual(RoomKind.Hall, Rooms.At(Vector2.zero)); Assert.IsNull(Rooms.At(new Vector2(0, -6)), "kapalı yer");
             CollectionAssert.AreEqual(new[] { RoomKind.Bar }, Rooms.Owned.Select(r => r.kind));
         }
@@ -141,6 +197,7 @@ namespace Casino.Tests
     }
 
     /// Odalar gerçek salonda: bina büyür, eskiler yerinde kalır, herkes her odaya yürür.
+    /// Ön kenarda yan yana duran odalar. 1. mekânda odalar üç kenara dağıldığı için (#986, RoomEdgesTests) küçük salon burada kulübün görünüşüyle kurulur: kuralları öteki mekânlarınkidir.
     public class RoomHallTests
     {
         World oldWorld, world; Crowd oldCrowd, crowd; Game g; Rooms rooms; Shop shop; Staff staff;
@@ -149,7 +206,7 @@ namespace Casino.Tests
         {
             Game.Close(); GameMode.OldMenu = false; oldWorld = World.I; oldCrowd = Crowd.I; world = World.I = new GameObject("TestWorld").AddComponent<World>(); crowd = Crowd.I = new GameObject("TestCrowd").AddComponent<Crowd>();
             world.room = new GameObject("Room").AddComponent<RoomView>(); world.room.transform.SetParent(world.transform);
-            rooms = new Rooms(); shop = new Shop(); staff = new Staff(); g = Game.Open(rooms, shop, staff, new ItemShop()); g.NewGame(); g.MoveIn(VenueDefs.Of(1).Make(), 1500); g.Set(Stat.Cash, 9000, "test");
+            rooms = new Rooms(); shop = new Shop(); staff = new Staff(); g = Game.Open(rooms, shop, staff, new ItemShop()); g.NewGame(); g.MoveIn(VenueDefs.Of(1).Make(), 1500); g.Venue.hall.room.look = 2; g.Set(Stat.Cash, 9000, "test");
             world.Apply(g.Venue.hall, false); world.ClearUndo(); shop.Settle();
             world.Changed += () => { if (Game.I != g) return; g.Venue.hall = world.data; shop.Settle(); }; // GameRunner.HallChanged
         }
@@ -273,6 +330,16 @@ namespace Casino.Tests
         {
             var d = New("clock", 0, 0); d.host = -3; d.u = 2; int start = g.Cash; world.Remove(world.Add(d).data.id); Buy(RoomKind.Bar);
             world.Undo(); Assert.IsFalse(world.data.items.Exists(i => i.host == -3), "açılan duvarda bir şey kalmaz"); Assert.IsTrue(Rooms.Has(RoomKind.Bar)); Assert.AreEqual(start - 1200, g.Cash);
+        }
+        /// Geri alma, 1. mekânda başka kenarda açılan kapıyı ve duvarı da kapatmaz (#986).
+        [TestCase(RoomKind.Toilet)] [TestCase(RoomKind.Bar)] public void Undo_leaves_a_door_on_another_side_free(RoomKind kind)
+        {
+            world.data.room.look = 1; float width = Rooms.Sizes(kind)[0]; var zone = RoomEdges.Find(world.data, kind.ToString(), width, out _); Assert.AreNotEqual(0, zone.edge);
+            var at = HallPlan.AtDoor(world.data, zone, .4f); var d = Put("plant", at.x, at.y).data.Clone(); d.x = 0; d.z = 0; world.Replace(d);
+            var c = New("clock", 0, 0); c.host = -HallPlan.WallOf(zone.edge, 2) - 1; c.u = zone.edge == HallPlan.AtBack ? zone.x : -zone.z; world.Remove(world.Add(c).data.id);
+            Assert.IsTrue(rooms.Buy(Def(kind), width)); var now = world.data.rooms[0]; Assert.AreEqual((zone.edge, zone.door), (now.edge, now.door));
+            while (world.CanUndo) world.Undo();
+            Assert.IsTrue(Rooms.Has(kind)); Assert.IsFalse(world.data.items.Exists(i => i.id == c.id)); Assert.IsFalse(Has("plant")); Assert.IsTrue(Walk(Rooms.Area(kind).Value.center));
         }
         [Test] public void Repainting_the_hall_keeps_the_rooms() { Buy(RoomKind.Bar); var r = world.data.room; world.SetRoom(new RoomData { w = r.w, d = r.d, wall = 0, wood = 3, floor = 5, look = r.look }, true); Assert.IsTrue(Rooms.Has(RoomKind.Bar)); Assert.AreEqual(-8.2f, HallPlan.All(world.data).yMin, .001f); Assert.IsTrue(Walk(Rooms.Area(RoomKind.Bar).Value.center)); }
 

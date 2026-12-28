@@ -62,7 +62,7 @@ namespace Casino.Tycoon
             (string, int, Vector2Int)? best = null; float near = float.MaxValue;
             foreach (var s in Paintable())
             {
-                if (!s.Inner && !W.WallHigh(s.wall)) continue;
+                if (!s.Inner && !W.WallHigh(s.side, s.u)) continue;
                 var n = s.rot * Vector3.back; float turn = Vector3.Dot(ray.direction, n);
                 if (turn > -.05f) continue;
                 float k = Vector3.Dot(s.at - ray.origin, n) / turn;
@@ -121,8 +121,9 @@ namespace Casino.Tycoon
             if (floor >= 0)
             {
                 var area = Decor.Areas(W.data).First(a => a.room == room).area;
-                var cells = Cells().Select(c => Decor.Cell(area, c.x, c.y)).ToList();
-                Lay(area, cells, poor);
+                int edge = Decor.EdgeOf(W.data, room);
+                var cells = Cells().Select(c => HallPlan.Out(edge, Decor.Cell(area, c.x, c.y))).ToList();
+                Lay(area, edge, cells, poor);
                 // karelerin içi seçilen zemini gösterir, sarı yalnız dış kenarındadır
                 void Bar(float x0, float z0, float x1, float z1) => Quad(new(x0, .02f, z0), new(x0, .02f, z1), new(x1, .02f, z1), new(x1, .02f, z0));
                 var (x0, x1, z0, z1) = (cells.Min(r => r.xMin), cells.Max(r => r.xMax), cells.Min(r => r.yMin), cells.Max(r => r.yMax));
@@ -146,14 +147,14 @@ namespace Casino.Tycoon
         const float Rim = .06f;
         /// Fırçanın altındaki karelerde seçili zeminin kendisi, yarı saydam: almadan önce salonda nasıl duracağı görülür (#776).
         /// Dokusu Decor.Floor ile aynı yerden başlar, alınınca desen kaymaz. Para yetmiyorsa kızarır.
-        static void Lay(Rect area, List<Rect> cells, bool poor)
+        static void Lay(Rect area, int edge, List<Rect> cells, bool poor)
         {
             if (!sample) { sample = new GameObject("FloorSample"); sample.AddComponent<MeshFilter>().sharedMesh = new Mesh(); var r = sample.AddComponent<MeshRenderer>(); r.sharedMaterial = Mats.Overlay; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
             var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
             foreach (var r in cells)
             {
                 int o = v.Count;
-                foreach (var p in new[] { new Vector2(r.xMin, r.yMin), new(r.xMin, r.yMax), new(r.xMax, r.yMax), new(r.xMax, r.yMin) }) { v.Add(new Vector3(p.x, .015f, p.y)); uv.Add((p - area.min) / Decor.Tile); }
+                foreach (var p in new[] { new Vector2(r.xMin, r.yMin), new(r.xMin, r.yMax), new(r.xMax, r.yMax), new(r.xMax, r.yMin) }) { v.Add(new Vector3(p.x, .015f, p.y)); uv.Add((HallPlan.In(edge, p) - area.min) / Decor.Tile); }
                 t.AddRange(new[] { o, o + 1, o + 2, o, o + 2, o + 3 });
             }
             var m = sample.GetComponent<MeshFilter>().sharedMesh;

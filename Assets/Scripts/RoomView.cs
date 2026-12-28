@@ -12,13 +12,13 @@ namespace Casino
         /// Eşya çevresinde yeni halının solduğu yumuşak leke: pay metre, yer ve ad (#963).
         internal const float ShadeMargin = 1f, ShadeY = .008f;
         internal const string ShadeName = "CarpetShade";
-        readonly GameObject[] high = new GameObject[4], low = new GameObject[4];
+        readonly GameObject[] high = new GameObject[4], low = new GameObject[4]; readonly List<(GameObject high, GameObject low, int wall, float u)> flaps = new(); LayoutData shown;
         GameObject root; string key; bool old; /* eski, sıvası dökülmüş oda */ public float CamYaw = 45;
         World world; GameObject shade; Mesh shadeMesh; MeshRenderer shadeView; string shadeKey;
 
         public void Build(LayoutData l)
         {
-            Bind();
+            Bind(); shown = l;
             var r = l.room; string k = JsonUtility.ToJson(r); foreach (var z in l.rooms) k += JsonUtility.ToJson(z); var fix = HallState.Of(l); k += fix?.Key + Tycoon.Decor.Key(l) + Tycoon.Branding.ShellKey; if (k == key) { RefreshShade(); return; } key = k; shadeKey = null; if (root) { if (Application.isPlaying) Destroy(root); else DestroyImmediate(root); /* testler oyun açılmadan çalışır */ }
             float w = r.w / 2, d = r.d / 2; root = new GameObject("Shell"); root.transform.SetParent(transform, false); Pal wall = Palette.RoomWalls[r.wall], wood = Palette.Woods[r.wood]; old = r.look == 1; bool club = r.look == Tycoon.ClubVenue.Look, casino = r.look == Tycoon.CasinoVenue.Look, boat = r.look == Tycoon.RiverBoat.Look; /* gemi gecesi: gövdeyi RiverBoat çizer */ if (boat) fix = null;
 
@@ -30,8 +30,9 @@ namespace Casino
             }
             if (fix is { floor: false }) WornParts.Floor(root.transform, HallPlan.Hall(l), r.floor >= 4 && r.floor != Tycoon.CasinoVenue.Carpet);
 
-            var all = HallPlan.All(l); float mid = all.center.y; bool grown = l.rooms.Count > 0;
-            var slab = new MeshKit(); slab.Box(new Vector3(0, -.27f, mid), new Vector3(r.w + 2 * T, .5f, all.height + 2 * T), Pal.BeigeDark, .02f); slab.Box(new Vector3(0, -.62f, mid), new Vector3(r.w + 2 * T + .02f, .22f, all.height + 2 * T + .02f), Pal.SlabBrown, .02f);
+            var all = HallPlan.All(l); float mid = all.center.y; bool grown = l.rooms.Count > 0, spread = grown && HallPlan.Spread(l); flaps.Clear();
+            var slab = new MeshKit(); if (spread) { all = hall; mid = 0; foreach (var z in l.rooms) { var q = HallPlan.Of(z); var at = q.center; bool side = z.edge == HallPlan.AtRight; float deep = (side ? q.width : q.height) - .02f; var far = side ? new Vector2(q.xMax - deep / 2, at.y) : new Vector2(at.x, z.edge == HallPlan.AtBack ? q.yMax - deep / 2 : q.yMin + deep / 2); float sx = side ? deep : q.width, sz = side ? q.height : deep; slab.Box(new Vector3(far.x, -.272f, far.y), new Vector3(sx + 2 * T, .5f, sz + 2 * T), Pal.BeigeDark, .02f); slab.Box(new Vector3(far.x, -.622f, far.y), new Vector3(sx + 2 * T + .02f, .22f, sz + 2 * T + .02f), Pal.SlabBrown, .02f); } }
+            slab.Box(new Vector3(0, -.27f, mid), new Vector3(r.w + 2 * T, .5f, all.height + 2 * T), Pal.BeigeDark, .02f); slab.Box(new Vector3(0, -.62f, mid), new Vector3(r.w + 2 * T + .02f, .22f, all.height + 2 * T + .02f), Pal.SlabBrown, .02f);
             slab.Box(new Vector3(-w - T - .75f, -.1f, 0), new Vector3(1.5f, .2f, 2.6f), Pal.WoodBlack, .03f); slab.Box(new Vector3(-w - T - .75f, -.32f, 0), new Vector3(1.5f, .26f, 2.6f), Pal.SlabBrown, .02f);
             if (Shapes.Doorstep(slab, -w - T, r.look, Tycoon.Branding.Current)) { } else if (old) slab.Box(new Vector3(-w - T - .6f, .006f, 0), new Vector3(.7f, .02f, 1.3f), Pal.WoodBlack, .004f); else if (club) ClubShell.Step(slab, -w - T); else if (casino) CasinoShell.Step(slab, -w - T); else { slab.Box(new Vector3(-w - T - .72f, .006f, 0), new Vector3(1.24f, .02f, 2.2f), Pal.Gold, .004f); slab.Box(new Vector3(-w - T - .72f, .012f, 0), new Vector3(1.14f, .02f, 2.1f), Pal.Red, .004f); } slab.Box(new Vector3(-w - T / 2, -.008f, 0), new Vector3(T, .016f, World.DoorWidth), Pal.WoodDark, .002f);
             if (!boat) Mats.Spawn("Slab", slab, root.transform);
@@ -39,7 +40,8 @@ namespace Casino
             for (int i = 0; i < 4; i++)
             {
                 var (pos, rot) = World.I.WallFrame(i); float len = i is 0 or 2 ? r.w : r.d; bool door = i == World.DoorWall;
-                foreach (bool hi in new[] { true, false })
+                if (spread) SpreadWall(l, i, pos, rot, wall, wood, fix);
+                else foreach (bool hi in new[] { true, false })
                 {
                     // odalar ön kenarı (2) dışarı taşır, yan duvarlar (1 ve 3) onların önünde sürer
                     var kit = new MeshKit(); float e = len / 2; bool end0 = !grown || i != 3, end1 = !grown || i != 1; if (grown) RoomParts.Outer(kit, l, i, hi);
@@ -54,6 +56,31 @@ namespace Casino
             if (grown) RoomParts.Inner(root.transform, l); if (club) ClubShell.Lights(root.transform, l); if (casino) CasinoShell.Lights(root.transform, l);
             Refresh(World.I.WallsDown);
             RefreshShade();
+        }
+
+        /// 1. mekânın üç kenara dağılan odalarıyla bir duvar (#986): salonun kalan parçaları ve o yöne bakan oda duvarları.
+        /// Bir odanın yanındaki salon parçası, odanın önünü keseceği yönden bakınca tek başına alçalır.
+        void SpreadWall(LayoutData l, int i, Vector3 pos, Quaternion rot, Pal wall, Pal wood, HallState fix)
+        {
+            float half = World.I.WallLength(i) / 2; var pieces = HallPlan.Pieces(l, i); var runs = HallPlan.Runs(l, i); int main = 0;
+            for (int n = 1; n < pieces.Count; n++) if (pieces[n].b - pieces[n].a > pieces[main].b - pieces[main].a + .01f) main = n;
+            // aynı düzlemde süren bir oda duvarı varsa köşe uzamaz
+            bool Corner(float u) => Abs(Abs(u) - half) < .01f && !runs.Exists(r => r.room != "" && Abs(r.off) < .01f && (Abs(r.a - u) < .3f || Abs(r.b - u) < .3f));
+            GameObject Put(MeshKit kit, bool hi, string name) { var g = Mats.Spawn((hi ? "High" : "Low") + name, kit, root.transform, pos); g.transform.localRotation = rot; return g; }
+            var parts = new GameObject[pieces.Count];
+            foreach (bool hi in new[] { true, false })
+            {
+                var all = new MeshKit(); RoomParts.Outer(all, l, i, hi); Tycoon.Decor.Outer(all, l, i, hi, true);
+                for (int n = 0; n < pieces.Count; n++)
+                {
+                    var (a, b) = pieces[n]; float u = (a + b) / 2; bool flap = HallPlan.Hides(l, i, u, 1) || HallPlan.Hides(l, i, u, -1); var kit = flap ? new MeshKit() : all;
+                    if (i == World.DoorWall) OldWall(kit, i, half, hi, wall, wood, true, Corner(a), Corner(b), fix); else OldRun(kit, n == main ? i : i + 20 + 10 * n, a, b, hi, wall, wood, Corner(a), Corner(b), fix);
+                    Tycoon.Decor.Outer(kit, l, i, hi, false, a, b);
+                    if (fix != null && hi && n == main && i == 0) WornParts.Wires(kit, a, b, fix.power, true); if (fix != null && hi && n == main && i == 1) WornParts.Pipes(kit, a, b, fix.water, true);
+                    if (!flap) continue; var g = Put(kit, hi, i + "." + n); if (hi) parts[n] = g; else flaps.Add((parts[n], g, i, u));
+                }
+                (hi ? high : low)[i] = Put(all, hi, i.ToString());
+            }
         }
 
         /// fix: tadilat bekleyen duvar (yalnız House Edge). Eksiği yoksa yaldızlı duvar aynen çizilir.
@@ -182,11 +209,11 @@ namespace Casino
             var cells = new Dictionary<string, List<Rect>>(); var areas = new Dictionary<string, Rect>();
             foreach (var (room, area) in Decor.Areas(l))
             {
-                areas[room] = area; var n = Decor.Grid(area); int plain = Decor.FloorAt(l, room, -1, -1);
+                int edge = Decor.EdgeOf(l, room); areas[room] = HallPlan.Out(edge, area); var n = Decor.Grid(area); int plain = Decor.FloorAt(l, room, -1, -1);
                 var map = new Dictionary<(int, int), int>(); if (l.tiles != null) foreach (var t in l.tiles) if (t != null && t.room == room) map[(t.x, t.z)] = t.floor;
                 List<Rect> list = null;
                 for (int z = 0; z < n.y; z++) for (int x = 0; x < n.x; x++)
-                    if (Mats.NewCarpet(map.TryGetValue((x, z), out int f) ? f : plain)) (list ??= new List<Rect>()).Add(Decor.Cell(area, x, z));
+                    if (Mats.NewCarpet(map.TryGetValue((x, z), out int f) ? f : plain)) (list ??= new List<Rect>()).Add(HallPlan.Out(edge, Decor.Cell(area, x, z)));
                 if (list != null) cells[room] = list;
             }
             if (cells.Count == 0) return false;
@@ -223,6 +250,11 @@ namespace Casino
         }
 
         public bool IsHigh(int wall) { var n = Quaternion.Euler(0, wall * 90, 0) * Vector3.forward; return Vector3.Dot(n, Quaternion.Euler(0, CamYaw, 0) * Vector3.forward) > .15f; }
-        public void Refresh(bool down) { if (!root) return; for (int i = 0; i < 4; i++) { bool h = !down && IsHigh(i); high[i].SetActive(h); low[i].SetActive(!h); } }
+        public bool IsHigh(int wall, float u) => IsHigh(wall) && (shown == null || !HallPlan.Hides(shown, wall, u, Vector3.Dot(Quaternion.Euler(0, wall * 90, 0) * Vector3.right, Quaternion.Euler(0, CamYaw, 0) * Vector3.forward)));
+        public void Refresh(bool down)
+        {
+            if (!root) return; for (int i = 0; i < 4; i++) { bool h = !down && IsHigh(i); high[i].SetActive(h); low[i].SetActive(!h); }
+            foreach (var f in flaps) { bool h = !down && IsHigh(f.wall, f.u); f.high.SetActive(h); f.low.SetActive(!h); }
+        }
     }
 }

@@ -600,8 +600,35 @@ namespace Casino
             ("vinyl", () => // elin altında ileri geri kayan plak, sonra mikserin küçük tıkı
                 new Synth(.34f).Hiss(0, .11f, 1100, 2300, .6f, 14, .015f, .6f).Hiss(.11f, .1f, 2100, 1000, .5f, 16, .015f, .6f).Tone(.25f, .03f, 1150, 850, .5f, 130, Synth.Wave.Sine, .003f).Hiss(.25f, .015f, 3000, 2500, .35f, 180, .003f).Done(.1f)),
 
+            ("canary", () => // kafesteki kanaryanın kısa, neşeli ötüşü: birkaç heceli cıvıl (#975)
+                new Synth(.72f, 11).Tone(0, .09f, 2350, 3300, .55f, 18, Synth.Wave.Sine, .008f)
+                    .Tone(.11f, .08f, 2850, 3900, .5f, 22, Synth.Wave.Sine, .008f)
+                    .Tone(.24f, .12f, 2500, 3600, .55f, 15, Synth.Wave.Sine, .008f)
+                    .Tone(.39f, .07f, 3200, 4100, .42f, 26, Synth.Wave.Sine, .006f)
+                    .Tone(.48f, .13f, 2700, 3400, .45f, 14, Synth.Wave.Sine, .01f).Done(.45f)),
+
             ("cheer", () => new Synth(1.4f, 6).Hiss(0, 1.4f, 800, 1300, .5f, .9f, .3f).Babble(5, .5f).Done(.3f)),
+
+            // ---------- şafak (#917) ----------
+            ("gull", () => // iki uzun, bir kısa çığlık: sesi tepeden aşağı kırılır
+            {
+                var s = new Synth(1.5f, 17);
+                foreach (var (at, len, top) in new[] { (0f, .42f, 1500f), (.5f, .36f, 1420f), (.93f, .26f, 1340f) })
+                    s.Tone(at, len, top, top * .62f, .42f, 5, Synth.Wave.Saw, .03f).Tone(at + .02f, len - .02f, top * 1.5f, top * .95f, .1f, 7, Synth.Wave.Sine, .03f).Hiss(at, len, 2600, 1700, .06f, 7, .03f, .5f);
+                return s.LowPass(2600).Done(.3f);
+            }),
+            ("ferry", () => Far(Tycoon.EngineSound.Whistle(), 620, .3f)), // uzaktaki vapurun düdüğü: tizleri suyun üstünde kalır
+            ("firstcar", () => // boş sokaktan geçen ilk araba
+                new Synth(2.6f, 23).Hiss(0, 2.5f, 300, 170, .5f, .9f, .7f, .95f).Hiss(0, 2.4f, 620, 330, .16f, 1, .7f, 1.1f).Tone(0, 2.4f, 92, 68, .2f, 1, Synth.Wave.Sine, .6f).LowPass(1100).Done(.3f)),
         };
+
+        /// Uzaktan gelen ses: hz üstü süzülür, tepesi peak olur.
+        static float[] Far(float[] d, float hz, float peak)
+        {
+            float a = 1 - (float)Math.Exp(-2 * Math.PI * hz / Synth.Hz), y = 0;
+            for (int i = 0; i < d.Length; i++) d[i] = y += a * (d[i] - y);
+            return Settle(d, peak);
+        }
 
         /// Salonun uğultusu: sıcak hava yatağı, doğal kalabalık ve çok kısık uzak salon dokunuşları. Dikişsiz döner.
         public const float HumSeconds = 8;
