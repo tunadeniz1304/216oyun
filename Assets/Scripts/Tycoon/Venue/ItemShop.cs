@@ -153,6 +153,7 @@ namespace Casino.Tycoon
         public static List<string> Details(ItemData d)
         {
             var all = new List<string>();
+            if (ItemPacks.Does(d.type) is { } does) all.Add(does);
             if (HouseEdge.Of(d.type) != null)
             {
                 if (d.type == "slot") all.Add($"{Count(Mathf.RoundToInt(d.len), "machine")} in a row.");

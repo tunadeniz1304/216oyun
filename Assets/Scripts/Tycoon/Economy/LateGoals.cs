@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using System.Linq;
 using UnityEngine;
 
@@ -98,21 +97,26 @@ namespace Casino.Tycoon
             return more == 0 ? "your VIP seats are full" : $"about {more} more VIPs";
         }
 
+        /// Çarpanı işaretli yüzdeye çevirir: 1,5 → +50%, 0,7 → −30%.
+        static string SignedPercent(float times) => times >= 1
+            ? $"+{Mathf.RoundToInt((times - 1) * 100)}%"
+            : $"−{Mathf.RoundToInt((1 - times) * 100)}%";
+
         /// Gala ipucunda yazan: ücretin karşılığı.
         public static string GalaAbout =>
-            $"${LateGoalNumbers.GalaCover} entry, {(LateGoalNumbers.GalaDemand - 1) * 100:0}% more guests, {VipForecast(LateGoalNumbers.GalaVips)}, drinks {(LateGoalNumbers.GalaDrinks - 1) * 100:0}% more. " +
-            $"Appeal +{LateGoalNumbers.GalaAppeal}, Reputation +{LateGoalNumbers.GalaReputation}, heat -{LateGoalNumbers.GalaHeatDrop}, heat gain x{LateGoalNumbers.GalaHeatTimes.ToString("0.#", CultureInfo.InvariantCulture)}. " +
+            $"${LateGoalNumbers.GalaCover} entry, {SignedPercent(LateGoalNumbers.GalaDemand)} guests, {VipForecast(LateGoalNumbers.GalaVips)}, {SignedPercent(LateGoalNumbers.GalaDrinks)} drinks. " +
+            $"Appeal +{LateGoalNumbers.GalaAppeal}, Reputation +{LateGoalNumbers.GalaReputation}, Heat −{LateGoalNumbers.GalaHeatDrop}, Heat gain {SignedPercent(LateGoalNumbers.GalaHeatTimes)}. " +
             $"Whale visits if a VIP table (guests feel {NightNumbers.Of(GuestType.Whale).tolerance:0}% edge or less) is open.";
 
         /// Kulüp galası: balina sözü vermez.
         public static string ClubGalaAbout =>
-            $"${LateGoalNumbers.ClubGalaCover} entry, {(LateGoalNumbers.ClubGalaDemand - 1) * 100:0}% more guests, {VipForecast(LateGoalNumbers.ClubGalaVips)}, drinks {(LateGoalNumbers.ClubGalaDrinks - 1) * 100:0}% more. " +
-            $"Appeal +{LateGoalNumbers.ClubGalaAppeal}, Reputation +{LateGoalNumbers.ClubGalaReputation}, heat -{LateGoalNumbers.ClubGalaHeatDrop}, heat gain x{LateGoalNumbers.ClubGalaHeatTimes.ToString("0.#", CultureInfo.InvariantCulture)}.";
+            $"${LateGoalNumbers.ClubGalaCover} entry, {SignedPercent(LateGoalNumbers.ClubGalaDemand)} guests, {VipForecast(LateGoalNumbers.ClubGalaVips)}, {SignedPercent(LateGoalNumbers.ClubGalaDrinks)} drinks. " +
+            $"Appeal +{LateGoalNumbers.ClubGalaAppeal}, Reputation +{LateGoalNumbers.ClubGalaReputation}, Heat −{LateGoalNumbers.ClubGalaHeatDrop}, Heat gain {SignedPercent(LateGoalNumbers.ClubGalaHeatTimes)}.";
 
         /// Büyük gala: yalnız paranın karşılığı, balina şartı öteki açıklamada yazar.
         public static string GrandAbout =>
-            $"${LateGoalNumbers.GrandCover} entry, {(LateGoalNumbers.GrandDemand - 1) * 100:0}% more guests, {VipForecast(LateGoalNumbers.GrandVips)}. " +
-            $"Reputation +{LateGoalNumbers.GrandReputation}, heat -{LateGoalNumbers.GrandHeatDrop}, heat gain x{LateGoalNumbers.GrandHeatTimes.ToString("0.#", CultureInfo.InvariantCulture)}.";
+            $"${LateGoalNumbers.GrandCover} entry, {SignedPercent(LateGoalNumbers.GrandDemand)} guests, {VipForecast(LateGoalNumbers.GrandVips)}. " +
+            $"Reputation +{LateGoalNumbers.GrandReputation}, Heat −{LateGoalNumbers.GrandHeatDrop}, Heat gain {SignedPercent(LateGoalNumbers.GrandHeatTimes)}.";
 
         public static string MilestoneReason(int step) => $"House milestone {step + 1}";
         public static string ClubMilestoneReason(int step) => $"Club milestone {step + 1}";
@@ -154,13 +158,13 @@ namespace Casino.Tycoon
             key = $"club-late-{step + 1}",
             tier = LateGoalNumbers.MinTier,
             text = $"Earn {Lang.Money(LateGoalNumbers.Target(step, LateGoalNumbers.MinTier))} profit",
-            reward = $"{Lang.Money(LateGoalNumbers.Bonus(step, LateGoalNumbers.MinTier))}, reputation +{LateGoalNumbers.ClubReputation}, heat -{LateGoalNumbers.ClubHeatDrop}"
+            reward = $"{Lang.Money(LateGoalNumbers.Bonus(step, LateGoalNumbers.MinTier))}, reputation +{LateGoalNumbers.ClubReputation}, Heat −{LateGoalNumbers.ClubHeatDrop}"
         } : new()
         {
             key = $"late-{step + 1}",
             tier = LateGoalNumbers.Tier,
             text = $"Earn {Lang.Money(LateGoalNumbers.Target(step, LateGoalNumbers.Tier))} profit",
-            reward = $"{Lang.Money(LateGoalNumbers.Bonus(step, LateGoalNumbers.Tier))}, heat -{LateGoalNumbers.HeatDrop}" + (step == 0 ? ", next gala at half price" : "")
+            reward = $"{Lang.Money(LateGoalNumbers.Bonus(step, LateGoalNumbers.Tier))}, Heat −{LateGoalNumbers.HeatDrop}" + (step == 0 ? ", next gala at half price" : "")
         };
 
         public static Goal FinalGoalOf(int tier)
@@ -365,7 +369,7 @@ namespace Casino.Tycoon
                 G.Add(Stat.Reputation, LateGoalNumbers.ClubReputation, why);
                 G.Add(Stat.Heat, -LateGoalNumbers.ClubHeatDrop, why);
                 G.Core.today.solved.Add("Goal: " + done.text);
-                G.Core.today.good.Add($"Club milestone {step + 1} done: +{Lang.Money(bonus)}, reputation +{LateGoalNumbers.ClubReputation}, heat -{LateGoalNumbers.ClubHeatDrop}.");
+                G.Core.today.good.Add($"Club milestone {step + 1} done: +{Lang.Money(bonus)}, reputation +{LateGoalNumbers.ClubReputation}, Heat −{LateGoalNumbers.ClubHeatDrop}.");
                 G.Find<Goals>()?.Announce(done);
                 Reached?.Invoke(done);
                 return;
@@ -379,7 +383,7 @@ namespace Casino.Tycoon
             G.Add(Stat.Cash, houseBonus, houseWhy);
             G.Add(Stat.Heat, -LateGoalNumbers.HeatDrop, houseWhy);
             G.Core.today.solved.Add("Goal: " + done.text);
-            G.Core.today.good.Add($"Milestone {houseStep + 1} done: +{Lang.Money(houseBonus)} and heat -{LateGoalNumbers.HeatDrop}.{(houseStep == 0 ? " Next gala at half price." : "")}");
+            G.Core.today.good.Add($"Milestone {houseStep + 1} done: +{Lang.Money(houseBonus)} and Heat −{LateGoalNumbers.HeatDrop}.{(houseStep == 0 ? " Next gala at half price." : "")}");
             G.Find<Goals>()?.Announce(done);
             Reached?.Invoke(done);
         }

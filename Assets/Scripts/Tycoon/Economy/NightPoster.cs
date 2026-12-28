@@ -1,6 +1,6 @@
 using System;
-using System.Globalization;
 using System.Linq;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Casino.Tycoon
@@ -26,7 +26,7 @@ namespace Casino.Tycoon
         [Serializable] public class Save { public Poster tonight, last; public int streak; }
         public string Label => "Poster: " + Names[(int)Data.tonight];
         bool Offered => G.Phase == Phase.Day && G.Night >= 2 && G.Find<FirstNight>()?.Guiding != true;
-        public bool HasOpenBar => G.Venue != null && G.Venue.hall.items.Exists(d => d.type == "bar" && G.OutOfUse(d) == null);
+        public bool HasOpenBar => G.Venue != null && G.Venue.hall.items.Exists(d => Bars.Is(d.type) && G.OutOfUse(d) == null);
 
         public override void MovedIn() { Data.tonight = Data.last = Poster.None; Data.streak = 0; }
         public override void DayStart() => Data.tonight = Poster.None;
@@ -78,12 +78,15 @@ namespace Casino.Tycoon
             }
         }
 
+        /// Çarpanı işaretli yüzdeye çevirir: 1,5 → +50%, 0,9 → −10%.
+        static string Percent(float value) =>
+            (value >= 1 ? "+" : "−") + Math.Round(Math.Abs(value - 1) * 100, MidpointRounding.AwayFromZero) + "%";
+
         public string Tags(Poster p) => p == Poster.None ? "No changes" :
             Strength(p) <= 0 ? "No effect tonight" :
             string.Join(" · ", PosterNumbers.Effects[(int)p]
                 .Where(e => !(e.mod == Mod.Comfort && Value(p, e.mod, e.value) <= 0))
-                .Select(e => e.tag + (e.mod == Mod.Comfort ? " +" : " x") +
-                    Value(p, e.mod, e.value).ToString("0.####", CultureInfo.InvariantCulture)));
+                .Select(e => e.mod == Mod.Comfort ? e.tag + " +" + Value(p, e.mod, e.value) : e.tag + " " + Percent(Value(p, e.mod, e.value))));
 
         public string Forecast(Poster p)
         {

@@ -43,7 +43,7 @@ namespace Casino.Tycoon
             sim.Drank += (_, _) =>
             {
                 if (Quiet || StaffFloor.Barman()) return; // barmen varsa ses bardağı uzattığı anda gelir (PeopleSounds)
-                foreach (var p in World.I.items.Values) if (p.data.type == "bar") { Sfx.At("glass", p.transform.position, .5f); return; }
+                foreach (var p in World.I.items.Values) if (Bars.CanServe(p.data)) { Sfx.At("glass", p.transform.position, .5f); return; }
             };
         }
 

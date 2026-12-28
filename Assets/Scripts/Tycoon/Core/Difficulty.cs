@@ -15,9 +15,9 @@ namespace Casino.Tycoon
         /// Menüdeki sıra. Çarpanlar öneridir, botla ölçüldü (docs/DENGE.md).
         public static readonly LevelDef[] All =
         {
-            new() { level = Level.QuietStreet, name = "Quiet street", about = "The police take their time.", effect = "Nightly heat -20%", heat = .8f },
-            new() { level = Level.Harbor, name = "Harbor", about = "The usual game.", effect = "Normal heat and rent" },
-            new() { level = Level.HotSummer, name = "Hot summer", about = "The police watch closely and landlords want more.", effect = "Nightly heat +40%\nRent +25%", heat = 1.4f, rent = 1.25f },
+            new() { level = Level.QuietStreet, name = "Quiet street", about = "The police take their time.", effect = "Nightly Heat −20%", heat = .8f },
+            new() { level = Level.Harbor, name = "Harbor", about = "The usual game.", effect = "Normal Heat and rent" },
+            new() { level = Level.HotSummer, name = "Hot summer", about = "The police watch closely and landlords want more.", effect = "Nightly Heat +40%\nRent +25%", heat = 1.4f, rent = 1.25f },
         };
         public static LevelDef Of(Level level) => Array.Find(All, d => d.level == level) ?? Of(Level.Harbor);
         public static LevelDef Of(CoreData core) => Of(core?.difficulty ?? Level.Harbor);
