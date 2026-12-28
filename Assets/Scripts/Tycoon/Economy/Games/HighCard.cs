@@ -18,7 +18,7 @@ namespace Casino.Tycoon
         public override string Model => "blackjack";
         public override HouseEdge.GameInfo MakeGame() => new()
         {
-            pace = 2.2f, stake = .15f,
+            pace = 2, stake = .22f,
             rules = new HouseEdge.Rule[] { new() { name = "Ties: one more card", edge = HouseShare } },
             wins = new HouseEdge.Win[] { new() { share = 1, pays = 1 } }
         };

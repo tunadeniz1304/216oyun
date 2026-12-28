@@ -52,8 +52,8 @@ namespace Casino.Tests
             Assert.AreEqual(500, ItemStats.Of(Key).price);
             Assert.AreEqual(.0288f, HouseEdge.Edge(d));
             Assert.IsTrue(HouseEdge.NeedsDealer(Key)); Assert.IsFalse(def.Machine);
-            Assert.AreEqual(3, Shapes.Get(d).seats.Count(s => s.kind == SeatKind.Table));
-            Assert.AreEqual(1, Shapes.Get(d).seats.Count(s => s.kind == SeatKind.Dealer));
+            Assert.AreEqual(3, Catalog.Build(d).seats.Count(s => s.kind == SeatKind.Table));
+            Assert.AreEqual(1, Catalog.Build(d).seats.Count(s => s.kind == SeatKind.Dealer));
         }
 
         /// Yüz bin el, her biri $100. Şans payı ±%1 (üç standart sapma).
@@ -70,7 +70,7 @@ namespace Casino.Tests
             Effects.Fewer = still;
             Open(out _, out _);
             var item = Place(); var visual = item.transform.GetChild(0);
-            var round = new HighCardRound(visual, Shapes.Get(item.data), HighCard.Players);
+            var round = new HighCardRound(visual, Catalog.Build(item.data), HighCard.Players);
             var dice = new System.Random(1);
             foreach (var hand in new[] { new int?[] { 1, -1, 0 }, new int?[] { 1, 1, 1 }, new int?[] { -1, null, -1 }, new int?[] { 0, 0, null } })
                 for (int n = 0; n < 20; n++)
