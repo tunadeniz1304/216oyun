@@ -407,11 +407,12 @@ namespace Casino.Tycoon
             foreach (float z in new[] { -8.4f, 8.4f }) Lamp(k, s, V(other - .35f, Pave, z), 1, false);
             ParkingRow(s, other, curb);
             // Yaya çizgisinin iç tarafı, kapıya gelenlerin bittiği yerden sonra.
+            ClubBay(g, s.left);
             ClubCars(k, s.left);
             s.plaza = new Site.Plaza
             {
                 kiosk = V(s.left - .8f, Pave, s.front - 7.1f),
-                musician = V(s.left + 3.8f, Pave, s.front - 4.7f),
+                musician = V(s.left + 1.05f, Pave, s.front - 4.8f),
                 friends = new[]
                 {
                     (V(s.left + 1.55f, Pave, s.front - 3.6f), 105f),
@@ -443,6 +444,15 @@ namespace Casino.Tycoon
             Lots(s, 5, 5, 4.4f, s.front, false);
             BladeSign(s, 1, SeamAt(r1, 90, NearestSeam(s1, s.back + 2 - s.Mid)), 90);
             BladeSign(s, 3, SeamAt(r3, 270, NearestSeam(s3, 3 - (s.front - 11))), 270);
+        }
+
+        /// Taksinin ve arabaların durduğu cep: koyu zemin, bölme çizgileri.
+        static void ClubBay(MeshKit g, float left)
+        {
+            float x = left - 1.55f, top = Pave + .012f;
+            Flat(g, x - .92f, x + .92f, -15.7f, -6.2f, top, Pal.Asphalt);
+            foreach (float z in new[] { -6.28f, -9.45f, -12.6f, -15.62f }) g.Box(V(x, top + .003f, z), V(1.76f, .01f, .08f), Pal.White, 0);
+            g.Box(V(x + .86f, top + .003f, -10.95f), V(.08f, .01f, 9.4f), Pal.White, 0);
         }
 
         internal static void ClubCars(MeshKit k, float left)

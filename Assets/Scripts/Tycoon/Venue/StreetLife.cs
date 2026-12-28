@@ -126,7 +126,7 @@ namespace Casino.Tycoon
                 var (at, yaw) = plaza.friends[i];
                 Person(friends.transform, at, yaw, i, i == 1 ? Act.Look : Act.Idle);
             }
-            musician = Person(transform, plaza.musician, -68, plaza.friends.Length, Act.Sing);
+            musician = Person(transform, plaza.musician, 225, plaza.friends.Length, Act.Sing);
             musician.enabled = false; // Kolları gitarın üstüne yerleştirerek poz verir.
             var (mesh, subs) = PersonMesh.Get("Guitar", SurroundingShapes.Guitar);
             guitar = Mats.Spawn("Guitar", mesh, subs, musician.torso, default, false).transform;
