@@ -549,7 +549,7 @@ Temkinli bot, 30 oyun, baştan sona. Üç ölçümde de aynı tohumlar.
 
 - Erken alan bot 3. mekânda slot salonunu ya da sahneyi açamadı: oda, 8 odalık sınırdan ve duvardan yer yiyordu. Odasız aynı ölçüm $15,202 idi (main'in o günkü hâli), yani kayıp gecede $3,500.
 - Bu yüzden oda sınırı güvenlik odası için bir arttı.
-- Tablo slot salonu satıştan kalkmadan (#960) önce ölçüldü. Şimdi sınır 2. mekânda 7, 3. mekânda 8; 3. mekânda odaların hepsi küçük boylarıyla yan yana sığar.
+- Tablo slot salonu satıştan kalkmadan (#960) önce ölçüldü. Şimdi sınır 2. mekânda 7, 3. mekânda 8; odaların hepsi tablodaki boylarıyla yan yana sığar (2. mekânda güvenlik odası 2 m).
 - Son iki sütun sınır değiştikten ve #972, #995, #969 geldikten sonra ölçüldü, ilk sütunla kuruşu kuruşuna karşılaştırılmaz.
 - Bot odayı kaç oyunda aldığını yazmaz.
 

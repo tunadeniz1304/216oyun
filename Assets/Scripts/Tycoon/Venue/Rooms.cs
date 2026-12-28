@@ -66,7 +66,7 @@ namespace Casino.Tycoon
         /// Oyuncunun seçebildiği genişlikler, küçükten büyüğe. Bu mekânda satılmıyorsa boş.
         public static float[] Sizes(RoomKind kind) => Array.Find(Lots, l => l.room == kind) is { width: > 0 } lot ? lot.Sizes : Array.Empty<float>();
         /// Fiyat ve kira genişlikle büyür. Tablodaki ölçüde ve ölçüsü bilinmeyen odada tablodaki sayının kendisi.
-        static float Share(RoomKind kind, float width, int tier) => width > 0 && Array.Find(RoomDefs.Lots(tier), l => l.room == kind) is { width: > 0 } lot ? width / lot.width : 1;
+        static float Share(RoomKind kind, float width, int tier) => width > 0 && kind != RoomKind.Front && Array.Find(RoomDefs.Lots(tier), l => l.room == kind) is { width: > 0 } lot ? width / lot.width : 1;
         public static int PriceOf(RoomDef r, float width) => PriceOf(r, width, Tier);
         public static int PriceOf(RoomDef r, float width, int tier)
         {

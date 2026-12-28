@@ -47,7 +47,13 @@ namespace Casino
                 {
                     if (HallPlan.WallOf(z.edge, own) != wall) return;
                     k.Push(new Vector3(0, 0, at - plane));
-                    Piece(k, l, own, p, a, b, high, end0, end1);
+                    if (z.edge != HallPlan.AtLeft) Piece(k, l, own, p, a, b, high, end0, end1);
+                    else if (own != 2) Piece(k, l, own, p, a, b, false, end0, end1);
+                    else
+                    {
+                        Piece(k, l, own, p, a, -World.DoorWidth / 2, false, end0, false);
+                        Piece(k, l, own, p, World.DoorWidth / 2, b, false, false, end1);
+                    }
                     k.Pop();
                 }
                 Put(2, -r.xMax, -r.xMin, -r.yMin, true, true);
@@ -169,8 +175,9 @@ namespace Casino
                 RoomStars.Build(turn, p, def.kind);
                 if (HallPlan.HasShop(z))
                 {
-                    k.Push(new Vector3(r.xMin, 0, p.z), 270);
-                    Shapes.ShopWindow(k, HallPlan.Shop, RoomView.LowH, RoomView.T, Pal.GreenDark);
+                    Shapes.TeaCounter(k, RoomFixtures.TeaCounter(p));
+                    k.Push(new Vector3(-1.6f, 0, r.yMin), 180);
+                    Shapes.ShopWindow(k, 1, Low, RoomView.T, Pal.GreenDark, small: true);
                     k.Pop();
                 }
                 k.Pop();

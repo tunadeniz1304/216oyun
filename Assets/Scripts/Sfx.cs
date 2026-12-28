@@ -45,6 +45,7 @@ namespace Casino
             Are(SoundPart.Tables, "card deal flip show gather dice rattle wheel hop clack chips slot beep mine rocket peg jackpot chip cash win pay count cheerup");
             Are(SoundPart.Crowd, "glass entry door hiccup queue litter sit stand leave chime cabin flush tap piano mic murmur sweep wrench shaker pour tea tray papers phone notes tussle hinge sigh clap walk step vinyl cheer engine talk vip gull ferry firstcar");
             Are(SoundPart.Warnings, "no siren whistle alarm radio halt ring broken wobble water shady fight knock pound shutter ask drawer psst scuffle toolbox coins pen patrol page hotelbell tear");
+            Are(SoundPart.Crowd, "canary");
         }
         /// Yeni ses yukarıdaki listelerden birine yazılır; yazılmazsa yalnız genel sese bağlı kalır.
         public static SoundPart PartOf(string k) => parts.GetValueOrDefault(k);
@@ -56,7 +57,9 @@ namespace Casino
         /// Çalan her sesin adı. Galeri ve testler dinler.
         public static event System.Action<string> Heard;
         public static bool Knows(string k) => I && I.clips.ContainsKey(k);
-        public static void Play(string k) { if (k == "place") { PlayPlace(); return; } if (!I || I.Clip(k) is not { } c) return; Heard?.Invoke(k); if (!Muted) I.src.PlayOneShot(c, Level(PartOf(k))); }
+        /// Kaç kere siren çaldı? Kanarya gibi sessiz uyarılar bunu sayarak susar (#975).
+        public static int Sirens { get; private set; }
+        public static void Play(string k) { if (k == "place") { PlayPlace(); return; } if (k == "siren") Sirens++; if (!I || I.Clip(k) is not { } c) return; Heard?.Invoke(k); if (!Muted) I.src.PlayOneShot(c, Level(PartOf(k))); }
         /// Yerleştirme sesi: kısa, tahta dokunuşlu "tık/tok" (#821).
         public static float[] BuildPlaceSamples()
         {

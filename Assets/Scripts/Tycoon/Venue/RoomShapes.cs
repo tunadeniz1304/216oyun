@@ -95,12 +95,27 @@ namespace Casino
             }
         }
 
-        /// Kahvehanenin vitrini: alçak duvarın üstünde ahşap doğrama ve cam. Dış duvar alçalınca da ayakta kalır, içerisi camdan görünür.
-        /// Merkez duvarın iç yüzünde; +z sokak.
-        public static void ShopWindow(MeshKit k, float w, float sill, float wall, Pal frame)
+        /// Duvar dibinde çay kazanı ve bardaklar.
+        public static void TeaCounter(MeshKit k, Rect area)
         {
-            const float h = 2.16f;
-            float z = wall / 2;
+            k.Push(V(area.center.x, 0, area.center.y));
+            k.Box(V(0, .36f, 0), V(area.width - .04f, .72f, area.height - .04f), Pal.WoodMid, .015f);
+            k.Box(V(0, .75f, 0), V(area.width, .06f, area.height), Pal.WoodDark, .01f);
+            k.Cylinder(V(0, .94f, -.36f), .14f, .32f, Pal.Zinc, 12, .015f);
+            k.Cylinder(V(0, 1.12f, -.36f), .1f, .04f, Pal.WoodBlack, 12, .008f);
+            for (int i = 0; i < 3; i++)
+            {
+                float z = .08f + i * .21f;
+                k.Cylinder(V(0, .79f, z), .08f, .02f, Pal.White, 10);
+                k.Cylinder(V(0, .85f, z), .04f, .1f, Pal.RedDark, 10);
+            }
+            k.Pop();
+        }
+
+        /// Vitrinin merkezi duvarın iç yüzünde, +z sokak.
+        public static void ShopWindow(MeshKit k, float w, float sill, float wall, Pal frame, bool small = false)
+        {
+            float h = small ? 1.42f : 2.16f, z = wall / 2;
             k.Box(V(0, sill + .03f, z), V(w + .1f, .07f, wall + .1f), frame, .012f);
             k.Box(V(0, h + .06f, z), V(w + .16f, .14f, wall + .06f), frame, .012f);
             for (int i = 0; i < 4; i++) k.Box(V((i - 1.5f) * (w - .06f) / 3, (sill + h) / 2, z), V(i is 0 or 3 ? .08f : .045f, h - sill, .1f), frame, .01f);
@@ -108,6 +123,7 @@ namespace Casino
             float y = (sill + h) / 2 + .03f;
             k.GlassPane(V(0, y, z), V(w - .1f, 0, 0), V(0, h - sill - .08f, 0));
             k.GlassPane(V(0, y, z + .004f), V(-w + .1f, 0, 0), V(0, h - sill - .08f, 0));
+            if (small) return;
             k.Push(V(0, 0, z));
             RoomSign(k, h + .13f, RoomKind.Front);
             k.Pop();

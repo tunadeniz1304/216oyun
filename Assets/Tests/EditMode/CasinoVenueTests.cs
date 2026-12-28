@@ -283,7 +283,7 @@ namespace Casino.Tests
                 Assert.GreaterOrEqual(reached, free * .97f, z.room + " girişten yürünür");
             }
             Assert.AreEqual(0, CasinoVenue.Furnish(g), string.Join(", ", world.data.items.Select(i => i.type)));
-            Assert.AreEqual(7, Rooms.Owned.Count);
+            Assert.AreEqual(8, Rooms.Owned.Count);
             foreach (var key in new[] { "hilo", "barbut", "slot", "fortune", "roulette", "blackjack", "poker", "rocket", "mines", "videopoker" }) Assert.IsTrue(world.items.Values.Any(p => p.data.type == key), key);
             foreach (var p in world.items.Values) foreach (var s in p.seats) Assert.IsTrue(Agent.Reachable(s), $"{p.data.type} ({p.data.x}, {p.data.z}) {s.spec.kind}");
             // döşeliyken de her odanın kapısından girilir

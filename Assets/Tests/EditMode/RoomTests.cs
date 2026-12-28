@@ -206,7 +206,7 @@ namespace Casino.Tests
         {
             Game.Close(); GameMode.OldMenu = false; oldWorld = World.I; oldCrowd = Crowd.I; world = World.I = new GameObject("TestWorld").AddComponent<World>(); crowd = Crowd.I = new GameObject("TestCrowd").AddComponent<Crowd>();
             world.room = new GameObject("Room").AddComponent<RoomView>(); world.room.transform.SetParent(world.transform);
-            rooms = new Rooms(); shop = new Shop(); staff = new Staff(); g = Game.Open(rooms, shop, staff, new ItemShop()); g.NewGame(); g.MoveIn(VenueDefs.Of(1).Make(), 1500); g.Venue.hall.room.look = 2; g.Set(Stat.Cash, 9000, "test");
+            rooms = new Rooms(); shop = new Shop(); staff = new Staff(); g = Game.Open(rooms, shop, staff, new ItemShop()); g.NewGame(); g.MoveIn(VenueDefs.Of(1).Make(), 1500); g.Venue.hall.room.look = 2; g.Venue.hall.room.w = 10.6f; g.Set(Stat.Cash, 9000, "test");
             world.Apply(g.Venue.hall, false); world.ClearUndo(); shop.Settle();
             world.Changed += () => { if (Game.I != g) return; g.Venue.hall = world.data; shop.Settle(); }; // GameRunner.HallChanged
         }
@@ -234,11 +234,35 @@ namespace Casino.Tests
             {
                 Buy(order[i]); cash -= Def(order[i]).price; Assert.AreEqual(cash, g.Cash);
                 Assert.AreEqual(things, Things(), "eşyalar yerinde"); Assert.AreEqual(door, crowd.DoorInside); Assert.AreEqual(outside, crowd.DoorOutside); Assert.AreEqual(street, Street.RoadX); Assert.AreEqual(frame, world.WallFrame(World.DoorWall));
-                Assert.AreEqual((9f, 8f), (world.data.room.w, world.data.room.d), "salonun ölçüsü değişmez"); Assert.AreEqual(Rect.MinMaxRect(-4.5f, -8.2f, 4.5f, 4), HallPlan.All(world.data));
+                Assert.AreEqual((10.6f, 8f), (world.data.room.w, world.data.room.d), "salonun ölçüsü değişmez"); Assert.AreEqual(Rect.MinMaxRect(-5.3f, -8.2f, 5.3f, 4), HallPlan.All(world.data));
                 for (int j = 0; j <= i; j++) { var r = Rooms.Area(order[j]).Value; foreach (var p in new[] { r.center, new Vector2(r.xMin + .5f, r.yMin + .5f), new Vector2(r.xMax - .5f, r.yMax - .5f) }) Assert.IsTrue(Walk(p), $"{order[j]} {p}"); }
                 for (int j = i + 1; j < 3; j++) { var lot = Rooms.Lot(order[j]).Value; Assert.IsFalse(world.nav.IsFree(lot.center), "alınmamış yer kapalı"); }
             }
             Assert.IsEmpty(HallPlan.Between(world.data).Where(HallPlan.IsClosed), "üç oda ön kenarı doldurur");
+        }
+
+        [Test] public void Street_door_moves_but_the_hall_entry_stays_clear()
+        {
+            world.data.room.look = 1;
+            var inside = crowd.DoorInside;
+            var outside = crowd.DoorOutside;
+            Assert.AreEqual(-world.data.room.w / 2 - 1.2f, outside.x, .001f);
+            Buy(RoomKind.Front);
+            var shop = Rooms.Area(RoomKind.Front).Value;
+            Assert.AreEqual(inside, crowd.DoorInside);
+            Assert.AreEqual(outside.x - 2.6f, crowd.DoorOutside.x, .001f);
+            Assert.IsTrue(world.nav.LineFree(new Vector2(shop.xMin + .4f, 0), inside));
+            Assert.IsTrue(Walk(shop.center));
+            foreach (float z in new[] { -.7f, 0, .7f })
+                Assert.IsFalse(world.CanPlace(New("plant", shop.center.x, z), out _));
+            Assert.IsFalse(world.CanPlace(New("plant", inside.x, 0), out _));
+            Assert.IsTrue(world.CanPlace(New("plant", shop.center.x, -1.5f), out _));
+            foreach (float u in new[] { 0f, 1.6f })
+            {
+                var clock = New("clock", 0, 0);
+                (clock.host, clock.u, clock.h) = (-4, u, 1.5f);
+                Assert.IsFalse(world.CanPlace(clock, out _));
+            }
         }
 
         [Test] public void The_doorway_goes_where_the_hall_is_free()
@@ -276,7 +300,7 @@ namespace Casino.Tests
         {
             Buy(RoomKind.Bar, RoomKind.Toilet); var bar = Rooms.Area(RoomKind.Bar).Value; var toilet = Rooms.Area(RoomKind.Toilet).Value;
             foreach (var type in new[] { "plant", "round", "rug", "sofa" })
-                for (float x = -4.4f; x < 4.5f; x += .45f) for (float z = -8.1f; z < 4; z += .45f)
+                for (float x = -5.2f; x < 5.3f; x += .45f) for (float z = -8.1f; z < 4; z += .45f)
                 {
                     var d = New(type, x, z); world.ClampToRoom(d); var f = PlacedItem.FootprintOf(d, Catalog.Build(d)); var home = HallPlan.At(world.data, f.c); var e = f.Extents; if (e.x * 2 > home.width || e.y * 2 > home.height) continue;
                     Assert.IsTrue(f.c.x - e.x > home.xMin - .01f && f.c.x + e.x < home.xMax + .01f && f.c.y - e.y > home.yMin - .01f && f.c.y + e.y < home.yMax + .01f, $"{type} {x} {z}"); Assert.That(home, Is.EqualTo(bar).Or.EqualTo(toilet).Or.EqualTo(HallPlan.Hall(world.data)));
@@ -346,7 +370,7 @@ namespace Casino.Tests
         // ---------- kayıt ----------
         [Test] public void Saving_and_opening_brings_back_the_same_building()
         {
-            Buy(RoomKind.Toilet, RoomKind.Bar, RoomKind.Front); var bar = Rooms.Area(RoomKind.Bar).Value; Put("bar", bar.center.x, bar.yMin + 1.2f); Put("wc", .3f, -7.6f, 90); var neon = New("neon", 0, 0); neon.host = -2; neon.u = 6.2f; Assert.IsTrue(world.CanPlace(neon, out _)); world.Add(neon);
+            Buy(RoomKind.Toilet, RoomKind.Bar, RoomKind.Front); var bar = Rooms.Area(RoomKind.Bar).Value; Put("bar", bar.center.x, bar.yMin + 1.2f); Put("wc", 1.1f, -7.6f, 90); var neon = New("neon", 0, 0); neon.host = -2; neon.u = 6.2f; Assert.IsTrue(world.CanPlace(neon, out _)); world.Add(neon);
             string things = Things(), hall = JsonUtility.ToJson(world.data); int cash = g.Cash; var file = JsonUtility.FromJson<SaveFile>(JsonUtility.ToJson(g.ToSave()));
             foreach (var p in world.items.Values.ToArray()) Object.DestroyImmediate(p.gameObject); world.items.Clear();
             shop = new Shop(); g = Game.Open(new Rooms(), shop, new Staff(), new ItemShop()); g.Load(file); world.Apply(g.Venue.hall, false); shop.Settle();
@@ -367,7 +391,7 @@ namespace Casino.Tests
         /// Duvar dibindeki koltuğa arkadaki odadan geçilmez.
         [Test] public void Guests_reach_a_seat_by_the_wall_from_their_own_room()
         {
-            foreach (var i in world.data.items.Where(i => i.type is "round" or "soba").ToArray()) world.Remove(i.id); var table = Put("hilo", 1.3f, -4); Assert.Less(table.Footprint.c.y - table.Footprint.Extents.y, -3.99f, "masa duvara dayalı"); Buy(RoomKind.Toilet, RoomKind.Bar); int sat = 0;
+            foreach (var i in world.data.items.Where(i => i.type is "round" or "soba").ToArray()) world.Remove(i.id); Buy(RoomKind.Toilet, RoomKind.Bar); float at = -3; bool Fits() { var d = New("hilo", at, -4); world.ClampToRoom(d); return world.CanPlace(d, out _); } while (at < 4 && !Fits()) at += .1f; var table = Put("hilo", at, -4); Assert.Less(table.Footprint.c.y - table.Footprint.Extents.y, -3.99f, "masa duvara dayalı"); int sat = 0;
             foreach (var s in table.seats)
             {
                 if (s.IsStaff || !Agent.Reachable(s)) continue; var a = new GameObject("Guest").AddComponent<Agent>(); a.transform.SetParent(crowd.transform); a.Init(Role.Guest, new Vector2(-2, .5f), true); crowd.all.Add(a); a.brain = x => x.Halt(Act.Idle, 1); Assert.IsTrue(a.GoToSeat(s));
@@ -394,6 +418,7 @@ namespace Casino.Tests
             foreach (var l in new[] { SampleHall.Make(), StoryHall.Make(), StoryHall.BackRoom() })
             {
                 foreach (var p in world.items.Values.ToArray()) Object.DestroyImmediate(p.gameObject); world.items.Clear(); world.Apply(l, false); float w = l.room.w, d = l.room.d;
+                Assert.AreEqual(-w / 2 - 3.45f, Street.RoadX, .001f);
                 Assert.AreEqual(new Rect(-w / 2, -d / 2, w, d), HallPlan.All(l)); Assert.IsEmpty(HallPlan.Blocks(l)); for (int i = 0; i < 4; i++) { float half = world.WallLength(i) / 2; CollectionAssert.AreEqual(new[] { (-half, half) }, HallPlan.Spans(l, i)); }
                 Assert.AreEqual(new Vector3(0, 0, -d / 2), world.WallFrame(2).pos); var plain = new NavGrid(); plain.Rebuild(l.room, world.items.Values.SelectMany(p => p.NavBlocks())); for (float x = -w / 2 - 1; x < w / 2 + 1; x += .1f) for (float z = -d / 2 - 1; z < d / 2 + 1; z += .1f) Assert.AreEqual(plain.Region(new Vector2(x, z)), world.nav.Region(new Vector2(x, z)));
                 Assert.IsTrue(world.CanPlace(New("bar", 0, 0), out _) || world.data.items.Count > 0); Assert.IsNull(Rooms.WhyNotHere("bar", Vector2.zero), "eski modlarda tezgâh serbest");
