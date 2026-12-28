@@ -303,7 +303,7 @@ namespace Casino.Tests
 
             Assert.IsTrue(Late.BookGala());
             Assert.AreEqual(baseDemand * LateGoalNumbers.GalaDemand, g.Value(Mod.Demand), .01f);
-            Assert.AreEqual(baseVips + LateGoalNumbers.GalaVips, g.Value(VipRoom.Guests), .01f);
+            Assert.AreEqual(baseVips + LateGoalNumbers.GalaVips * RestaurantNumbers.Guests, g.Value(VipRoom.Guests), .01f); // lokanta da açık (#935)
             Assert.AreEqual(baseDrinks * LateGoalNumbers.GalaDrinks, g.Value(Mod.DrinkIncome), .01f);
             Assert.AreEqual(baseAppeal + LateGoalNumbers.GalaAppeal, g.Value(Mod.Appeal), .01f);
             Assert.AreEqual(baseHeatGain * LateGoalNumbers.GalaHeatTimes, g.Value(Mod.HeatGain), .01f);

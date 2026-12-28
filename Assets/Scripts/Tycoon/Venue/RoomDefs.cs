@@ -3,8 +3,8 @@ using UnityEngine;
 
 namespace Casino.Tycoon
 {
-    /// Oyundaki on oda türü. Kayıtta sırası değil adı durur.
-    public enum RoomKind { Hall, Front, Toilet, Bar, SlotHall, Vault, SecretEntrance, Vip, Stage, Office, Security }
+    /// Oyundaki oda türleri. Kayıtta sırası değil adı durur.
+    public enum RoomKind { Hall, Front, Toilet, Bar, SlotHall, Vault, SecretEntrance, Vip, Stage, Office, Security, Restaurant }
 
     /// Odaya hangi oyunlar konabilir? Tables: krupiyeli masalar.
     public enum RoomGames { Any, Tables, None }
@@ -23,7 +23,7 @@ namespace Casino.Tycoon
         public RoomGames games;
         /// İşi olmayan giremez: gezen müşteri ve personel buraya uğramaz, koltuklarına rastgele oturulmaz.
         public bool shut;
-        /// Binaya oda eklemez, sokağa bakan yüzünü değiştirir: yeri, kapısı ve oda sayısında payı yoktur.
+        /// Salonda yer tutmaz: binanın sokağa bakan yüzü ya da üst kattaki lokanta (#935). Planda yeri, oda sayısında ve "bütün odalar" hedefinde payı ayrıdır (Rooms.OnSale).
         public bool outside;
         /// Satıştan kalktı (#960): yeni alınmaz. Eski kayıtta alınmışsa durur, istenirse satılır (Rooms.Sell).
         public bool retired;
@@ -102,6 +102,12 @@ namespace Casino.Tycoon
                 // bedel kararı #993; kira öneri. Müşteri giremez, içine yalnız kamera masası konur (SecurityRoom)
                 kind = RoomKind.Security, name = "Security room", venue = 2, price = 2500, rent = 20, only = new[] { SecurityRoom.Desk }, games = RoomGames.None, shut = true, floor = 3, paint = Pal.Navy, wood = Pal.Charcoal,
                 about = "Cameras need this room, a camera desk in it and a bouncer at the desk.", next = "Place a camera desk in it.",
+            },
+            new()
+            {
+                // bedel öneri; kira issue'dan. Üst kattadır, salonda yer tutmaz: ne getirdiğini Restaurant yazar (#935)
+                kind = RoomKind.Restaurant, name = "Sea-view restaurant", venue = 3, price = 6000, rent = 350, games = RoomGames.None, outside = true, paint = Pal.Teal,
+                about = "Rich guests dine upstairs, then play in the VIP room.",
             },
         };
 

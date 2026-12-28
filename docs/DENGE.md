@@ -904,6 +904,18 @@ Sayılar her sistemin kendi dosyasındadır, ortak bir dosya yoktur (`Assets/Scr
 - Aynı tohum hep aynı oyunu verir. Oyuncunun kaydına ve ayarlarına yazmaz.
 - **Gerçekten farkı:** salonda yürüme yoktur, personel işe hemen yetişir. Devriyenin geçişi sokak kurallarıyla taklit edilir. Süs seçimi kabadır (türünden en çok iki tane). Sonuçlar elle oynanarak doğrulanmadı.
 
+## Deniz gören lokanta (#935)
+
+28 Aralık 2026. Dengeli bot, 3. mekânda başlayan 40 oyun, oyun başına 30 gece, aynı tohumlar (`-at 3 -nights 30`, lokantasız ölçüm `-off restaurant`).
+
+| Ölçü | Lokantasız | Lokantayla |
+| --- | --- | --- |
+| Gece başına kâr, 3. mekân | $12.326 | $12.475 |
+| Son kasa, ortanca | $90.424 | $90.424 |
+| Sonda itibar | 94 | 94 |
+
+Kirası çıktıktan sonra fark %1: güçlü değildir. Botların kaçının ve kaçıncı gecede aldığı ayrıca sayılmadı.
+
 ## Çalıştırmak
 
 Unity'de **Casino > Denge Botu**: hızlı (20 oyun) ya da tam (200 oyun). Komut satırından, Unity kapalıyken:
@@ -916,6 +928,6 @@ Unity.exe -batchmode -nographics -quit -projectPath . -executeMethod Casino.Edit
 - `-car city,classic,sport,no` içinden biri: araba çekilişinde hep o seçilir (#987).
 - `-packs`: bot taşınmadan önce salondaki her şeyi kutular, yeni mekânda sığanı çıkarır (#985).
 - `-helpers`: bot 2. mekândan sonra çalışanlara yardım eden altı eşyayı, parası yettikçe birer tane alır (#999).
-- `-level QuietStreet` ya da `HotSummer` (zorluk), `-off parcels,steps,posters,moves,security` (botun oynamayacağı yeni sistemler; tek hamle için `round`, `raise`, `quiet`; tek garsonla kalan eski bar kadrosu için `barstaff`), `-to _ek` (sonuç dosyasının adına ek).
+- `-level QuietStreet` ya da `HotSummer` (zorluk), `-off parcels,steps,posters,moves,security,restaurant` (botun oynamayacağı yeni sistemler; tek hamle için `round`, `raise`, `quiet`; tek garsonla kalan eski bar kadrosu için `barstaff`), `-to _ek` (sonuç dosyasının adına ek).
 - Sonuç `Builds/denge/` klasörüne yazılır, depoya girmez. Yeni sistemlerle 20 oyun bot başına 2-4 dakika, 100 oyun 8-21 dakika sürer (iki Unity yan yana çalışırken). Bir sayıyı denerken `-runs 20` yeter.
 - Bot `Assets/Editor/BalanceBot.cs`, eşya yerleştirmesi `BotHall.cs`, tablo `BalanceReport.cs`.
