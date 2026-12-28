@@ -185,6 +185,7 @@ namespace Casino
             if (wheel && Tycoon.GamePacks.Of(d.type) is Tycoon.AutoRoulettePack) wheel = null; // Çarkı ve topu kendi eli oynatır.
             Ball = null; if (wheel && visual.Find("ball") is { } ball) { if (GameMode.HouseEdge) Ball = new Tycoon.RouletteBall(wheel, ball, d.id); else ball.SetParent(wheel, true); } // eski modlarda top çarkla döner
             Bets = GameMode.HouseEdge ? Tycoon.TableBets.Of(visual, built, d.id, Ball, Tycoon.GamePacks.Of(d.type)) : null; if (Bets?.Toss != null) flip = die[0] = die[1] = null; if (Bets?.Wheel != null) fortune = null; // kartı, zarı ve çarkı el oynatır, zamanlayıcı değil
+            Tycoon.ClubLight.Attach(this, d.type, visual); // dönen ışık, lazer, sis (#996)
             foreach (var l in built.lights) Mats.AddLight(visual, l);
             visual.GetComponentsInChildren(lights);
             if (!col) col = gameObject.AddComponent<MeshCollider>();
