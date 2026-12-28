@@ -28,6 +28,7 @@ namespace Casino.Tycoon
         {
             var p = new NightPlan { seed = G.Dice("night").Next(), tier = G.Venue.tier, trust = G.Get(Stat.Trust), comfort = G.Value(Mod.Comfort), drinkTimes = G.Value(Mod.DrinkIncome) }; int seats = 0, vip = 0;
             p.drinkInterval = Rooms.DrinkInterval;
+            p.machineCash = SlotFloor.Reach(G);
             p.edgeTimes = G.Value(Rivals.EdgeTimes); p.pull = new(); foreach (var t in NightNumbers.Types) p.pull[t.kind] = G.Value(Tycoon.Guests.PullOf(t.kind));
             foreach (var d in G.Venue.hall.items)
             {
@@ -85,6 +86,7 @@ namespace Casino.Tycoon
         /// Gece içinde bozulan, kapatılan ya da götürülen masa ve süs var mı?
         void Look()
         {
+            Sim.Plan.machineCash = SlotFloor.Reach(G);
             foreach (var t in Sim.Plan.tables) { var d = G.Venue.hall.items.Find(x => x.id == t.id); t.open = d != null && G.OutOfUse(d) == null; }
             foreach (var s in Sim.Plan.decor) s.open = G.Venue.hall.items.Find(x => x.id == s.id) is { } d && Zones.Usable(G, d);
             foreach (var s in Sim.Plan.pastimes) s.open = G.Venue.hall.items.Find(x => x.id == s.id) is { } d && Pastimes.Works(G, d);

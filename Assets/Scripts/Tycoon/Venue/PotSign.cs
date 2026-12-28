@@ -85,7 +85,7 @@ namespace Casino.Tycoon
         void Write()
         {
             Wipe();
-            digits = MakeNumber().ToMesh("JackpotNumber", out var subs);
+            digits = MakeNumber(amount).ToMesh("JackpotNumber", out var subs);
             number = Mats.Spawn("JackpotNumber", digits, subs, board.transform, shadows: false);
             Numbers++;
         }
@@ -166,7 +166,7 @@ namespace Casino.Tycoon
             return k;
         }
 
-        MeshKit MakeNumber()
+        internal static MeshKit MakeNumber(int amount)
         {
             var k = new MeshKit();
             string money = Lang.Money(amount);
