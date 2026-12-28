@@ -9,7 +9,7 @@ namespace Casino.Tycoon
     {
         public const int Reputation = 10;
         public const float HeatLeft = .5f;
-        /// Kutudaki eşyanın nakliyesi (#985): fiyatının bu kadarı. Oranı bot ölçümüyle seçildi, PR'da yazıyor.
+        /// Kutudaki eşyanın nakliyesi (#985): fiyatının bu kadarı. Bot ölçümünde %25 kutulamakla kutulamamayı eşitliyor, %50 taşımayı zarar yapıyor.
         public const float Carry = .25f;
         public static int CarryCost(Game g)
         {
