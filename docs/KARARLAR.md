@@ -608,7 +608,7 @@ Fikir Tuna'nındır, sayılar öneridir.
 
 ## Bahis salonu (#1008)
 Toplam bedel işte yazılıydı ($4.500), kalan sayılar öneridir.
-- Yalnız 3. mekânda. Oda $3.000, kira $60; gişesi $1.500 ve yalnız bu odaya konur. Oda boş kalan yere açılır, ötekileri daraltmaz.
+- Yalnız 3. mekânda. Oda $3.000, kira $50; gişesi $1.500 ve yalnız bu odaya konur. Oda boş kalan yere açılır, ötekileri daraltmaz.
 - Üç kişi duvardaki ekranlardan aynı yarışı izler, herkes kendi atına oynar. Altı atın oranı 2/1 ile 12/1 arasıdır, kasa payı hepsinde aynıdır: %7,9. Ayarı ve kural düğmesi yoktur.
 - Ekranda kazandığı görülen at, hesabın çektiği attır.
 - Derbi gecesinde kart ekran kiralamayı değil, maça bahis almayı sorar. Bahis alınırsa gece sakin geçmez, gişe dolar, gelen her müşteriden kasaya $15 kalır (raporda "Match bets"). Salonda televizyon olsa da kart gelir.
