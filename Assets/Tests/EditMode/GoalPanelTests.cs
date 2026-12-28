@@ -162,7 +162,7 @@ namespace Casino.Tests
             Assert.AreEqual(1, order.Data.streak);
         }
 
-        [Test] public void Casino_has_nine_places_and_one_hotel_front()
+        [Test] public void Casino_has_ten_places_and_one_hotel_front()
         {
             var goals = new Goals();
             g = Make.Map(goals, new Rooms());
@@ -171,7 +171,7 @@ namespace Casino.Tests
             Assert.AreEqual(10, Rooms.OnSale.Count(r => !r.outside));
             CollectionAssert.AreEqual(new[] { RoomKind.Front, RoomKind.Restaurant }, Rooms.OnSale.Where(r => r.outside).Select(r => r.kind)); // lokanta hedefe girmez (#935)
             Assert.AreEqual("Open all rooms and the hotel front", Goals.Of(Goals.EveryRoom).text);
-            Assert.AreEqual("0 / 10", goals.Progress(Goals.EveryRoom));
+            Assert.AreEqual("0 / 11", goals.Progress(Goals.EveryRoom));
             g.Venue.hall.works.Add(nameof(RoomKind.Front));
             Assert.IsEmpty(Rooms.Owned);
             Assert.AreEqual("1 / 10", goals.Progress(Goals.EveryRoom));
