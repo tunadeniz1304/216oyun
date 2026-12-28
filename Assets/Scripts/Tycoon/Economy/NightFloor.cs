@@ -353,7 +353,7 @@ namespace Casino.Tycoon
         {
             var who = BodyOf(rounder); rounder = null;
             if (!who) return;
-            Hud.I.Toast(RoundLine, true);
+            if (Hud.I) Hud.I.Toast(RoundLine, true);
             Sfx.Soft("hotelbell", IsoCamera.I ? IsoCamera.I.target : who.transform.position, .4f);
             if (Rooms.Area(RoomKind.Bar) is { } bar) Glance.At(who, new Vector3(bar.center.x, 0, bar.center.y), 0, 1.6f);
             var near = new List<Agent>();

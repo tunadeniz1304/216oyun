@@ -122,8 +122,8 @@ namespace Casino.Tests
             Assert.IsFalse(Whales.Discreet(who));
             Assert.IsTrue(BodyOf(who).enabled);
             Assert.AreEqual("Enter", BodyOf(who).StateName);
-            Finish();
-            Assert.AreEqual(0, g.Report.lines.Count(l => l.why == PoliceNumbers.Discreet));
+            Assert.IsFalse(Whales.CameUnseen);
+            Assert.IsFalse(Whales.Welcome.On);
         }
 
         // ---------- karşılama ----------
@@ -175,7 +175,7 @@ namespace Casino.Tests
             Open();
             var who = Whales.Enter();
             var body = BodyOf(who);
-            Assert.IsTrue(Until(() => who.table != null, 1), "hesapta masası hemen var");
+            Assert.IsTrue(Until(() => who.table != null, 1), "hesapta masası hemen var: " + who.why + " " + who.nature.quirk + " " + string.Join(", ", Night.Plan.tables.Where(t => t.vip).Select(t => $"{t.type} {t.open} {t.players.Count}/{t.seats} {t.Felt} {Whales.Likes(t, who)}")));
             Until(() => body.enabled, 5);
             Night.SendAway(who, Leave.Done);
             Step();
@@ -224,10 +224,10 @@ namespace Casino.Tests
             Furnish(manager: false);
             Open();
             var who = Whales.Enter();
-            Until(() => who.hands > 0, 40);
-            who.mood = 90;
+            (who.hands, who.mood) = (1, 90); // oynarken fotoğraf çekilir, testte kamera yok
             Night.SendAway(who, Leave.Done);
             Finish();
+            Assert.AreEqual(0, g.Report.lines.Count(l => l.why == PoliceNumbers.Discreet));
             Assert.IsTrue(g.Find<Press>().Data.heard.Exists(h => h.key == NewsTexts.Whale));
         }
     }
