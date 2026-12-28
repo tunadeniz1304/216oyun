@@ -469,3 +469,9 @@ Kararı #948 verdi. Aşağıdaki ayrıntılar öneridir.
 Fiyat ve pay işte yazılıydı, kalan sayılar öneridir.
 - Altı desteyle, eşitlikte bir kart daha açılır: kasanın payı bu yüzden %2,88'dir. Tek kuralı vardır, masada ayarı yoktur.
 - Masada en çok üç kişi oynar. Payı Hi-Lo'dan küçük olduğu için bahsi daha büyüktür (cebin %22'si).
+
+## Tombala (#966)
+Fiyat işte yazılıydı, kalan sayılar öneridir.
+- Dört kişi oynar, kartını dolduran bahsinin dört katını alır. Bu büyük kazanç sayılır: kazanan uzun sevinir, salon dönüp bakar.
+- Kasa kart parasının %8'ini tutar: esnafın aldırmadığı en yüksek pay. Tek kuralı vardır, masada ayarı yoktur.
+- Krupiye ve elektrik istemez: kafes elle çevrilir, makine sayılmaz.
