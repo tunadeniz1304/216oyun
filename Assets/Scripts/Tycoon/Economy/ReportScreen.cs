@@ -337,7 +337,7 @@ namespace Casino.Tycoon
         }
 
         public const string UnhappyDealer = "Chips go missing more often around a dealer marked May steal.",
-            BrokenItem = "A few chips may have rolled under something broken.", LostChips = "Chips get lost in a busy room. Check under the tables.",
+            BrokenItem = "A few chips may have rolled under something broken.", LostChips = "On a busy night, chips get lost under the tables.",
             NoSafe = "A steel safe keeps part of the cash out of reach.", MoreSecurity = "Better security keeps more of the cash in.";
 
         /// Kapanış sayımının altındaki tek cümle (#909): kimseyi suçlamaz, bakılacak yeri söyler. Büyük olan eksiğe göre bir kere seçilir, sonra değişmez.
