@@ -55,7 +55,28 @@ namespace Casino.Tycoon
         static World W => World.I;
         static Staff S => Game.I?.Find<Staff>();
 
-        public static void DropErrands() { errands.Clear(); drinks.Clear(); refills.Clear(); treats.Clear(); }
+        public static void DropErrands() { errands.Clear(); drinks.Clear(); refills.Clear(); treats.Clear(); (host, hosting) = (null, null); }
+
+        // ---------- karşılama (#933) ----------
+        /// Balinayı karşılayan müdür ve ne yapacağını söyleyen (WhaleWelcome). O sırada meşgul sayılır.
+        static Agent host; static Action<Agent> hosting;
+        internal static bool IsHosting(Agent a) => a && a == host && S is { } s && Employed(s, a);
+        /// Yerinden kalkar, ne yapacağını step söyler. Meşgulse false.
+        internal static bool StartHosting(Agent a, Action<Agent> step)
+        {
+            if (S is not { } s || !a || !Employed(s, a) || Busy(a)) return false;
+            (host, hosting) = (a, step);
+            if (a.seat != null) { a.seat.user = null; a.LoseSeat(); }
+            else a.Halt(Act.Idle, 0);
+            return true;
+        }
+        /// İşine döner.
+        internal static void EndHosting(Agent a)
+        {
+            if (!a || a != host) return;
+            (host, hosting) = (null, null);
+            a.Halt(Act.Idle, 0);
+        }
 
         static bool Employed(Staff s, Agent a) => a.worker != null && !a.wantsOut && Has(s, a.worker);
         static bool Has(Staff s, Worker w)
@@ -67,7 +88,7 @@ namespace Casino.Tycoon
 
         /// Gece ya da gün değiştiyse iş düşer, done çağrılmaz.
         static bool HasDrink(Agent a) => drinks.TryGetValue(a, out var d) && d.night == Game.I.Night && d.phase == Game.I.Phase;
-        static bool Busy(Agent a) => (errands.TryGetValue(a, out var e) && e.night == Game.I.Night && e.phase == Game.I.Phase) || HasDrink(a);
+        static bool Busy(Agent a) => a == host || (errands.TryGetValue(a, out var e) && e.night == Game.I.Night && e.phase == Game.I.Phase) || HasDrink(a);
 
         public static bool IsBusy(Agent a)
         {
@@ -226,6 +247,7 @@ namespace Casino.Tycoon
             var s = S;
             if (s == null) return false;
 
+            if (IsHosting(a)) { hosting(a); return true; }
             if (errands.TryGetValue(a, out var e))
             {
                 if (Busy(a) && Has(s, a.worker)) { Run(a, e); return true; }

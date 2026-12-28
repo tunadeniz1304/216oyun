@@ -4,20 +4,20 @@ using UnityEngine;
 
 namespace Casino
 {
-    /// Tünelin yerdeki kapağı. Kaçanlar varken açık durur, son kişi inince kapanır (SecretExit).
+    /// Tünelin yerdeki kapağı. Kaçanlar varken açık durur, son kişi inince kapanır (SecretExit). Balina da buradan gelebilir (#933).
     public class HatchView : MonoBehaviour
     {
         public static HatchView I { get; private set; }
 
         const float Wide = -104, Speed = 260;               // kapak: derece, derece/saniye
-        const float Mouth = .5f, Sink = 2.4f, Deep = 1.6f;  // deliğin yarıçapı, inme hızı, gözden kaybolunan derinlik
+        const float Mouth = .5f, Sink = 2.4f, Deep = 1.6f, Climb = 1.1f; // deliğin yarıçapı, inme hızı, gözden kaybolunan derinlik, çıkma hızı
 
         /// Deliğin ortası.
         public Vector2 At { get; private set; }
         /// Daha inmemiş olanlar.
         public int Left => runners.Count + sinking.Count;
 
-        readonly List<Agent> runners = new(), sinking = new();
+        readonly List<Agent> runners = new(), sinking = new(), rising = new();
         Transform lid;
         float angle;
 
@@ -40,10 +40,19 @@ namespace Casino
 
         void OnDestroy() { if (I == this) I = null; }
 
+        /// Tünelden çıkan: önce kapak açılır, sonra yükselir, zemine varınca kendi yürür.
+        public void Raise(Agent a)
+        {
+            a.enabled = false;
+            a.transform.position = new Vector3(At.x, -Deep, At.y);
+            rising.Add(a);
+        }
+
         /// İşini bırakıp tünele koşar.
         public void Call(Agent a, float hurry)
         {
             if (runners.Contains(a)) return;
+            if (rising.Remove(a)) { sinking.Add(a); return; } // daha çıkmadan geri iner
             a.SendOut(); // masasından ya da bardan kaldırır
             a.wantsOut = false;
             a.hurry = hurry;
@@ -83,7 +92,23 @@ namespace Casino
                 sinking.RemoveAt(i);
             }
 
-            float to = Left > 0 ? Wide : 0;
+            for (int i = rising.Count - 1; i >= 0; i--)
+            {
+                var a = rising[i];
+                if (a)
+                {
+                    if (angle > Wide * .7f) continue; // kapak daha açılmadı
+                    var p = a.transform.position;
+                    p.y = Mathf.Min(0, p.y + Climb * dt);
+                    a.transform.position = p;
+                    if (p.y < 0) continue;
+                    a.enabled = true;
+                }
+                rising.RemoveAt(i);
+            }
+
+            bool busy = Left + rising.Count > 0 || Crowd.I && Crowd.I.all.Exists(a => a && a.role == Role.Guest && (a.Pos - At).sqrMagnitude < Mouth * Mouth); // üstünde duran varken kapanmaz
+            float to = busy ? Wide : 0;
             if (Mathf.Approximately(angle, to)) return;
             angle = Mathf.MoveTowards(angle, to, Speed * dt);
             lid.localRotation = Quaternion.Euler(0, 0, angle);
