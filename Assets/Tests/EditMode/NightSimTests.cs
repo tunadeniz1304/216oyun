@@ -49,6 +49,37 @@ namespace Casino.Tests
         }
         [Test] public void Budgets_come_from_the_design() { void Is(GuestType k, int min, int max, float risk, float tol) { var t = NightNumbers.Of(k); Assert.AreEqual((min, max, risk, tol), (t.minBudget, t.maxBudget, t.risk, t.tolerance), k.ToString()); } Is(GuestType.Local, 50, 150, 1, 8); Is(GuestType.Tourist, 100, 300, 1.5f, 6); Is(GuestType.Gambler, 100, 400, 2, 12); Is(GuestType.Cheat, 200, 400, 1, 8); Is(GuestType.Undercover, 100, 200, .5f, 6); Is(GuestType.Whale, 2000, 6000, 1.5f, 5); }
 
+        // ---------- kazananın turu (#931) ----------
+        static NightPlan Rich(int seed, bool bar = true, string type = "roulette") => new() { seed = seed, guests = 20, tier = 3, trust = 60, bar = bar, tables = new List<GameTable> { Table(type, .027f, 8), Table("slot", .1f, 6, 2) } };
+
+        [Test] public void Only_a_really_big_win_buys_a_round()
+        {
+            Assert.IsTrue(NightNumbers.BuysRound(1, 20, 200)); Assert.IsFalse(NightNumbers.BuysRound(1, 20, 199), "az para"); Assert.IsFalse(NightNumbers.BuysRound(1, 100, 700), "bahsin katı az");
+            for (int tier = 2; tier <= 3; tier++) Assert.Greater(NightNumbers.RoundLeast(tier), NightNumbers.RoundLeast(tier - 1));
+        }
+
+        [Test] public void The_winner_pays_the_round_from_their_own_pocket_once_a_night()
+        {
+            int rounds = 0;
+            for (int seed = 0; seed < 40; seed++)
+            {
+                int paid = 0, times = 0, won = 0, drunk = 0; Guest by = null;
+                var s = Play(Rich(seed), .25f, x =>
+                {
+                    x.Arrived += g => g.budget = g.wallet = 40000; // cebi dolu gece: tur görülsün
+                    x.Drank += (_, pay) => drunk += pay;
+                    x.Rounded += (g, pay) => { times++; (by, paid) = (g, pay); Assert.GreaterOrEqual(g.wallet, 0); };
+                    x.Played += (g, _, gain) => { if (g == by && won == 0) won = -gain; };
+                });
+                Assert.LessOrEqual(times, 1); Assert.AreEqual(drunk + paid, s.Drinks); Assert.IsTrue(s.Guests.All(g => g.wallet >= 0));
+                if (times == 0) { Assert.AreEqual(0, s.Toke); continue; }
+                rounds++; Assert.AreSame(by, s.RoundBy); Assert.GreaterOrEqual(won, NightNumbers.RoundLeast(3)); Assert.LessOrEqual(paid, won * NightNumbers.RoundShare); Assert.LessOrEqual(s.Toke, won * NightNumbers.TokeShare);
+            }
+            Assert.Greater(rounds, 0);
+        }
+
+        [Test] public void Without_a_bar_there_is_no_round() { for (int seed = 0; seed < 40; seed++) { var s = Play(Rich(seed, false), .25f); Assert.IsNull(s.RoundBy); Assert.AreEqual(0, s.Drinks); } }
+
         // ---------- krupiyenin yeteneği (#433) ----------
         static (float take, float hands) Average(string type, int skill)
         {
