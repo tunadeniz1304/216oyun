@@ -553,3 +553,12 @@ Bedel, kira ve oran öneridir.
 - Kapanışa yakın dört kasa asansörden banda çıkar, muhasebeci desteleri sayıp masaya dizer. Muhasebeci yoksa kapılar kapanınca kasiyer gelir. Yalnız görüntüdür.
 - Oda varken fiş sayımı (#1002) kasa odasında değil burada geçer, rapordaki kapanış sayımı (#909) "Count room:" diye başlar.
 - F1: "Add the count room", "Count the chips".
+
+## Kumarhanede servis ve karşılama (#1003)
+Fiyatlar işte yazılıydı, kalan sayılar öneridir. Aynı eşyanın ikincisi bir şey eklemez, çalışmayanın etkisi yoktur.
+- **Puro dolabı** yalnız VIP odada çalışır. VIP masasında içilen her kadehin yanında aynı fiyata bir puro satılır.
+- **Şampanya kulesi:** büyük kazançta masaya şampanya çıkar. O masadakilerin keyfi gece boyunca 5 artar, kişi başına bir kez. İki servisin arası en az 8 saniyedir.
+- **Açık büfe:** müşteri %5 uzun kalır, her gece $150 malzeme parası yazar. Mutfak (#1005) gelince ikisi üst üste binmez, büyüğü sayılır (`Service.StayTimes`).
+- **Kuyruklu piyano** gece kendisi çalar. 4 metre içindeki masada oynayanın keyfi 3 artar.
+- **Döner kapı** girişin içinde durur, kanatlı kapının yerini alır, başka yere konmaz. İçeri giren ilk masasına 1,5 saniye erken varır. Kapıda kuyruk olayı bir kişi geç başlar.
+- **Altın telefon** gece açılışında çalarsa balina geliyordur. Yalnız haberdir: karar istemez, balinanın gelme şansını değiştirmez.

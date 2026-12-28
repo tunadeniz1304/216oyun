@@ -18,7 +18,7 @@ namespace Casino.Tycoon
         public const float MaxTilt = 15;
 
         /// Eşya çevrilebilir mi? Duvardakilerden yalnız üçü biraz eğilir.
-        public static bool Turns(ItemDef def) => !def.wall && !WallBacked.Is(def.key) || def.key is "painting" or "poster" or "mirror";
+        public static bool Turns(ItemDef def) => !def.wall && !WallBacked.Is(def.key) && def.key != Service.Door || def.key is "painting" or "poster" or "mirror";
         /// Duvar eşyasının izin verilen eğimi, 0-360 arası.
         public static float Tilt(ItemDef def, float rot) => Turns(def) ? Mathf.Repeat(Mathf.Clamp(Mathf.DeltaAngle(0, rot), -MaxTilt, MaxTilt), 360) : 0;
 
