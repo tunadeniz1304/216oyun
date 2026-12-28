@@ -132,8 +132,8 @@ namespace Casino.Tycoon
             }
             clear = false;
             if (!site.road.turns || whaleSent || game.Find<Whales>() is not { } whales) return;
-            // İki düz bölüm, viraj ve frenleme payı.
-            float travel = (Stop - Arc) / Cruise + Arc / TurnSpeed + 1.2f;
+            // İki düz bölüm, viraj ve frenleme payı: ölçüldü, balina limo kapıdayken girer.
+            float travel = (Stop - Arc) / Cruise + Arc / TurnSpeed + 6;
             if (whales.ComingIn > travel + ClearFor || !sim.Plan.tables.Exists(t => t.HasSeat && Whales.Likes(t))) return;
             clear = true;
             if (whales.ComingIn <= travel)
