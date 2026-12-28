@@ -455,3 +455,8 @@ Berke altısına da evet dedi ve işlerin beklememesini istedi. Tuna ile Ahmet d
 - **Yeni oyunlar:** Baccarat, Craps, Sic Bo, Three card poker, High card, Under and over 7, Tombala, Coin pusher, Bingo, Electronic roulette, Race book.
 - **Kamera:** 1. mekânda satılmaz. 2. ve 3. mekânda önce güvenlik odası, televizyon ve görevli ister (#993).
 - **Eski kayıtlar:** oda düzeni değişince yeni düzene geçer, sığmayan eşya kutuya düşer.
+
+## High card (#964)
+Fiyat ve pay işte yazılıydı, kalan sayılar öneridir.
+- Altı desteyle, eşitlikte bir kart daha açılır: kasanın payı bu yüzden %2,88'dir. Tek kuralı vardır, masada ayarı yoktur.
+- Masada en çok üç kişi oynar. Payı Hi-Lo'dan küçük olduğu için bahsi daha büyüktür (cebin %22'si).
