@@ -575,6 +575,12 @@ Kart kararı Tuna'nındır, sayılar öneridir ve kira botla ölçüldü (docs/D
 - Süre bitince masa eskisi gibi çalışır. Kart en erken 10 gece sonra yeniden gelir.
 - F1: "Offer club table".
 
+## Her mekânın kendi oyunları (#1009)
+- 28 Aralık'ta gelen yeni oyunlar yalnız kendi mekânlarının dükkânında satılır, sonraki mekânda görünmez. Eski oyunların ve at yarışı makinesinin açılışı değişmedi.
+- Haritadaki mekân kartı bunları "Only here" başlığı altında yazar.
+- Kutuyla götürülen masa yeni mekânda da çalışır, ama kopyalanamaz.
+- Yeni oyun paketi listeye kendiliğinden girer. Sonraki mekânlarda da satılsın istenirse pakette `OnlyHere` kapatılır.
+
 ## Rakibin krupiyesi (#939)
 Fikir Tuna'nındır, sayılar öneridir.
 - Her rakibin adı, yüzü ve yeteneği (4 ya da 5) belli bir krupiyesi vardır. Ranking > "Look inside" adını yazar, resimde en öndeki masada durur. Adlar personel havuzunun dışındadır, kimseyle çakışmaz.
