@@ -99,7 +99,7 @@ Kuralı ekip koydu. Sayılar başlangıç değeridir, oynadıkça ayarlanacak.
 - **Rakip hamleleri** (#424): "Cut your prices too" o gece %10 fazla müşteri getirir, bütün oyunların kasa payı %5 azalır (%5,0 pay %4,75 olur). Bedava çay yalnız ilk iki mekânda gelir, gece kulübünde çay değil kokteyldir (#742); kumarhanede yerine Altın Saray'ın gösteri gecesi gelir: karşılık verilmezse o gece %20 az müşteri, karşılığı $1.200.
 - **"Close early" düğmesi** (#432): 02:00'den (2. mekândan itibaren ekranda 04:00, #831) önce kapatılan gecede mekânın ısısı eklenmez, ısı 3 düşer; kârın ısısı kalır. İlk gecede yoktur, polis kapıdayken ve soygun sürerken çalışmaz.
 - **Baskın söylentisi kartındaki "Close early" de aynı kurala uyar** (#642): kapatılamıyorsa nedeni kartta yazar.
-- Soygunu engelleme şansı: güvenlik yoksa %10. Her fedai +%25, kamera +%10, kasa odası +%10. En fazla %85.
+- Soygunu engelleme şansı: güvenlik yoksa %10. Salondaki her fedai +%25, kamera +%10 (masası boşsa +%5), kasa odası +%10. En fazla %85.
 - **Soyguncu en çok üç gecelik kâr götürür** (#742): kasanın %30'u, ama mekâna göre en fazla $2.200, $10.900, $45.000. Çelik kasa bunu yarıya indirir.
 - Soyguncunun gelme şansı ve götüreceği en çok para Security kartında ve kasa göstergesinde önceden yazar. Kasada $1.000'dan az varken şans parayla birlikte azalır, eskisi gibi birden sıfırlanmaz (#688).
 
@@ -454,6 +454,10 @@ Berke altısına da evet dedi ve işlerin beklememesini istedi. Tuna ile Ahmet d
 - **Yeni odalar:** güvenlik odası, sayım odası, mutfak, teras, yükleme kapısı, bahis salonu. Slot salonu satıştan kalkar, makineler her yere konabilir (#960). Eski kayıttaki slot salonu sıradan oda gibi kalır; istenirse ödenenin yarısına satılır, içindekiler karton kutuya girer.
 - **Yeni oyunlar:** Baccarat, Craps, Sic Bo, Three card poker, High card, Under and over 7, Tombala, Coin pusher, Bingo, Electronic roulette, Race book.
 - **Kamera:** 1. mekânda satılmaz. 2. ve 3. mekânda önce güvenlik odası, televizyon ve görevli ister (#993).
+  - Kamera kartı eksik olan tek şeyi yazar: oda, kamera masası, masada bir fedai.
+  - Masadaki fedai kapıda durmaz: kavgaya, hileciye ve soyguncuya gitmez, soygun şansına sayılmaz. Güvenlik puanı sürer.
+  - Masa boşken kameralar yarım güçtedir: güvenlik puanı ve soygun payı yarıya iner, hileciyi 5 yerine 10 saniyede fark eder.
+  - Odası olmayan mekânda (eski kayıt) kameralar tam güçte kalır.
 - **Eski kayıtlar:** oda düzeni değişince yeni düzene geçer, sığmayan eşya kutuya düşer.
 
 ## 1. mekânda odalar üç kenarda (#986)

@@ -56,8 +56,8 @@ namespace Casino.Tests
         [Test] public void The_club_sells_six_rooms_and_a_front()
         {
             Club();
-            CollectionAssert.AreEqual(new[] { RoomKind.Front }.Concat(Six).Append(RoomKind.Office).Where(k => k != RoomKind.SlotHall), Rooms.OnSale.Select(r => r.kind));
-            Assert.AreEqual(6, Rooms.Limit);
+            CollectionAssert.AreEqual(new[] { RoomKind.Front }.Concat(Six).Append(RoomKind.Office).Append(RoomKind.Security).Where(k => k != RoomKind.SlotHall), Rooms.OnSale.Select(r => r.kind));
+            Assert.AreEqual(7, Rooms.Limit, "güvenlik odası ötekilerin hakkını yemez (#993)");
             var hall = HallPlan.Hall(Hall);
             var lots = Six.Select(k => Rooms.Lot(k).Value).OrderBy(r => r.xMin).ToArray();
             Assert.AreEqual(hall.xMin, lots[0].xMin, .001f);
@@ -96,7 +96,7 @@ namespace Casino.Tests
             Buy(RoomKind.Front);
             Assert.AreEqual(6, Hall.rooms.Count);
             Assert.AreEqual(6, Rooms.Owned.Count);
-            foreach (var r in Rooms.OnSale) Assert.AreEqual(r.kind == RoomKind.Office ? RoomOrder.NoSpace : "Already yours", Shop.WhyNot(r), r.name); // tablo ölçüsünde salon dolu (#845)
+            foreach (var r in Rooms.OnSale) Assert.AreEqual(RoomDefs.Extra(r.kind) ? RoomOrder.NoSpace : "Already yours", Shop.WhyNot(r), r.name); // tablo ölçüsünde salon dolu (#845)
             Assert.AreEqual(45 + 120 + 80 + 30 + 200 + 20 + 60, Rooms.Rent);
         }
 
@@ -459,7 +459,7 @@ namespace Casino.Tests
         [Test] public void The_furnished_club_has_a_reachable_seat_everywhere()
         {
             Assert.AreEqual(0, ClubVenue.Furnish(g));
-            Assert.AreEqual(6, Rooms.Owned.Count);
+            Assert.AreEqual(7, Rooms.Owned.Count);
             foreach (var p in world.items.Values) foreach (var s in p.seats) Assert.IsTrue(Agent.Reachable(s), $"{p.data.type} ({p.data.x}, {p.data.z}) {s.spec.kind}");
             foreach (var room in new[] { RoomKind.Vip, RoomKind.Bar }) Assert.IsTrue(world.items.Values.Any(p => Rooms.At(new Vector2(p.data.x, p.data.z)) == room && p.seats.Count > 0), room.ToString());
             Assert.AreEqual(2, g.Find<NightShift>().Plan().tables.Count(t => t.vip && t.open));

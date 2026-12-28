@@ -113,9 +113,9 @@ namespace Casino.Tests
         [Test] public void Seven_rooms_and_the_front_fill_the_building()
         {
             Casino();
-            CollectionAssert.AreEqual(new[] { RoomKind.Front }.Concat(Seven).Append(RoomKind.Office).Where(k => k != RoomKind.SlotHall), Rooms.OnSale.Select(r => r.kind));
-            Assert.AreEqual(7, Rooms.Limit);
-            Assert.AreEqual(7, Three.rooms, "ana salon ve dıştaki ön yüz sayılmaz (#599), slot salonu da (#960)");
+            CollectionAssert.AreEqual(new[] { RoomKind.Front }.Concat(Seven).Append(RoomKind.Office).Append(RoomKind.Security).Where(k => k != RoomKind.SlotHall), Rooms.OnSale.Select(r => r.kind));
+            Assert.AreEqual(8, Rooms.Limit, "güvenlik odası ötekilerin hakkını yemez (#993)");
+            Assert.AreEqual(8, Three.rooms, "ana salon ve dıştaki ön yüz sayılmaz (#599), slot salonu da (#960)");
             var front = Rooms.Def(RoomKind.Front);
             Assert.AreEqual(("Hotel front", 9000, 200, true), (front.name, front.price, front.rent, front.outside));
             Water();
@@ -129,7 +129,7 @@ namespace Casino.Tests
             Assert.AreEqual(hall.xMax, lots[^1].xMax, .001f, "yedi oda ön kenarı tam doldurur");
             for (int i = 1; i < lots.Length; i++) Assert.AreEqual(HallPlan.Wall, lots[i].xMin - lots[i - 1].xMax, .001f);
             Assert.AreEqual(120 + 600 + 320 + 350 + 240 + 90 + 60 + 200, Rooms.Rent);
-            foreach (var r in Rooms.OnSale) Assert.AreEqual(r.kind == RoomKind.Office ? RoomOrder.NoSpace : "Already yours", Shop.WhyNot(r), r.name); // tablo ölçüsünde salon dolu (#845)
+            foreach (var r in Rooms.OnSale) Assert.AreEqual(RoomDefs.Extra(r.kind) ? RoomOrder.NoSpace : "Already yours", Shop.WhyNot(r), r.name); // tablo ölçüsünde salon dolu (#845)
         }
 
         // ---------- kayıt ----------
@@ -283,7 +283,7 @@ namespace Casino.Tests
                 Assert.GreaterOrEqual(reached, free * .97f, z.room + " girişten yürünür");
             }
             Assert.AreEqual(0, CasinoVenue.Furnish(g), string.Join(", ", world.data.items.Select(i => i.type)));
-            Assert.AreEqual(7, Rooms.Owned.Count);
+            Assert.AreEqual(8, Rooms.Owned.Count);
             foreach (var key in new[] { "hilo", "barbut", "slot", "fortune", "roulette", "blackjack", "poker", "rocket", "mines", "videopoker" }) Assert.IsTrue(world.items.Values.Any(p => p.data.type == key), key);
             foreach (var p in world.items.Values) foreach (var s in p.seats) Assert.IsTrue(Agent.Reachable(s), $"{p.data.type} ({p.data.x}, {p.data.z}) {s.spec.kind}");
             // döşeliyken de her odanın kapısından girilir

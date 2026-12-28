@@ -219,7 +219,7 @@ namespace Casino
         }
         void Card(ItemDef d)
         {
-            bool shut = GameMode.Locked(d); var c = new VisualElement { userData = d.key }; c.AddToClassList("card"); var p = new VisualElement { pickingMode = PickingMode.Ignore }; p.AddToClassList("card-pic"); if (ThumbStudio.Pics.TryGetValue(d.key, out var tex)) p.style.backgroundImage = tex; pics[d.key] = p; c.Add(p); if (!shut && GameMode.HouseEdge && Tycoon.ItemShop.IsNew(d)) c.Add(Text("New", "card-new")); c.Add(Text(d.name, "card-name")); if (GameMode.HouseEdge) { c.AddToClassList("fx"); Facts(c, d); } if (shut) { c.AddToClassList("shut"); var lk = new VisualElement { pickingMode = PickingMode.Ignore }; lk.AddToClassList("lock"); lk.Add(new Icon(Ico.Lock, 26)); c.Add(lk); c.Add(Text(GameMode.LockLabel(d), "card-price")); } else if (InStory) { float pr = Economy.Price(d.NewData()); prices[c] = pr; c.Add(Text(Economy.Money(pr), "card-price")); } Click(c, () => { Sfx.Play("click"); open = Side.None; B.BeginPlace(d); }); cards.Add(c);
+            bool shut = GameMode.Locked(d); var c = new VisualElement { userData = d.key }; c.AddToClassList("card"); var p = new VisualElement { pickingMode = PickingMode.Ignore }; p.AddToClassList("card-pic"); if (ThumbStudio.Pics.TryGetValue(d.key, out var tex)) p.style.backgroundImage = tex; pics[d.key] = p; c.Add(p); if (!shut && GameMode.HouseEdge && Tycoon.ItemShop.IsNew(d)) c.Add(Text("New", "card-new")); c.Add(Text(d.name, "card-name")); if (GameMode.HouseEdge) { c.AddToClassList("fx"); Facts(c, d); } if (shut) { c.AddToClassList("shut"); var lk = new VisualElement { pickingMode = PickingMode.Ignore }; lk.AddToClassList("lock"); lk.Add(new Icon(Ico.Lock, 26)); c.Add(lk); string shutText = GameMode.LockLabel(d); c.Add(Text(shutText, shutText.Length > 16 ? "card-price card-why" : "card-price")); } else if (InStory) { float pr = Economy.Price(d.NewData()); prices[c] = pr; c.Add(Text(Economy.Money(pr), "card-price")); } Click(c, () => { Sfx.Play("click"); open = Side.None; B.BeginPlace(d); }); cards.Add(c);
         }
 
         /// House Edge zemin döşemeleri: kare kare satılır, seçilince salona serpilir.
@@ -559,6 +559,8 @@ namespace Casino
         }
         public void SetPhotoHidden(bool hide) { if (root != null) root.style.display = hide ? DisplayStyle.None : DisplayStyle.Flex; }
         public void Relayout() { if (root != null) Refresh(); }
+        /// Dükkânın kilitleri değişti (kameranın şartı, #993): kartlar yeniden dizilir.
+        public void Restock() { if (root == null || !houseEdge) return; Cards(); Refresh(); }
 
         public void Toast(string t, bool info = false) { PlaceToast(); toastIn.text = Lang.T(t); toastIn.EnableInClassList("info", info); toast.AddToClassList("show"); toastUntil = Time.unscaledTime + 2.6f; }
 

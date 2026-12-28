@@ -94,7 +94,7 @@ namespace Casino.Tycoon
         List<string> Gaps()
         {
             var list = new List<string>(3);
-            if ((G.Find<Staff>()?.Count(Role.Guard) ?? 0) == 0) list.Add(Guard);
+            if ((G.Find<Staff>()?.FloorGuards ?? 0) == 0) list.Add(Guard);
             if (!Zones.SeesCash(G)) list.Add(Camera);
             if (!HasVault(G)) list.Add(Vault);
             return list;
@@ -104,7 +104,7 @@ namespace Casino.Tycoon
 
         bool StillOpen(string key) => key switch
         {
-            Guard => (G.Find<Staff>()?.Count(Role.Guard) ?? 0) == 0,
+            Guard => (G.Find<Staff>()?.FloorGuards ?? 0) == 0,
             Vault => !HasVault(G),
             Camera => !Zones.SeesCash(G),
             _ => false

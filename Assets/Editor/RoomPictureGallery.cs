@@ -61,6 +61,7 @@ namespace Casino.EditorTools
                     Put("wc", RoomKind.Toilet, 1, 0, 90);
                 }
                 else Check((tier == 2 ? ClubVenue.Furnish(G) : CasinoVenue.Furnish(G)) == 0, "eşyaların hepsi sığmadı");
+                if (Rooms.Has(RoomKind.Security)) Put(SecurityRoom.Desk, RoomKind.Security, 0, .4f, 0); // hazır salonda masa yok (#993)
                 yield return 10;
                 Check(!Rooms.Places().Any() == !view.Shown.Any(), "işaretler yenilenmedi");
                 Size(800, 600);
