@@ -27,8 +27,8 @@ namespace Casino.Tycoon
         };
         public static Row Of(RaffleCar car) => Array.Find(All, r => r.car == car);
         public static Row Of(string key) => Array.Find(All, r => r.key == key);
-        /// Kart bütün arabalar alınabilecekken gelsin diye beklenen kasa.
-        public static int Ready => All.Max(r => r.price);
+        /// Kart kasada bu kadar varken gelir: üç araba da alınabilsin, salon da gelen kalabalığı kazanca çevirecek kadar kurulmuş olsun.
+        public const int Ready = 16000;
         public static string Say(float times) => $"+{Mathf.RoundToInt((times - 1) * 100)}% guests for {Nights} nights";
         /// Son gecenin kaçıncı saniyesinde numara okunur (Tuning.NightLength içinde).
         public const float DrawAt = 58;
