@@ -304,6 +304,11 @@ Zones.Hidden(d);                     // müşterinin girmediği odada mı? Appea
 - Yeni eşyaya alan verme (#447). Süs de alan vermez: müşteri `ItemStats.Enjoyed` listesindeki süsün önüne gider ve küçük keyif alır (#914).
 - Kimin ne zaman uğradığını `NightSim.LookAround` seçer, atlanan gecede de aynıdır. `RoomVisits` yalnız gösterir. Bozuk, kapalı odadaki ya da önünde durulamayan süse (`Zones.Usable`) kimse uğramaz.
 
+## Bekleyen müşteriyi oyalayan eşya (#995)
+- Kural tek yerdedir: `NightSim.PassTime`. Yer bekleyen boş bir oyuna, oyun yoksa banka gider; sabrı yarı hızda azalır (`Pastimes.PatienceRate`), masa açılınca kalkar. Kaç eşya olursa olsun etki üst üste binmez.
+- Yenisini eklemek için `PackPastime.cs` içinde `PastimePack` türet, anahtarını `Pastimes` listelerinden birine yaz. Yerleri `SeatKind.Lounge` olsun: kumar koltuğu sayılmaz.
+- Oyalanan müşteri kapı sırasında görünmez (`DoorQueue`), dansa ve bara çekilmez (`RoomVisits.Free`).
+
 ## Yeni eşya paketi nasıl eklenir
 
 Yeni eşya, üç ortak dosyaya satır eklemeden tek dosyadan gelir. `Assets/Scripts/Tycoon/Venue/` altına bir `.cs` dosyası aç, `ItemPack` sınıfından türet ve dört parçayı birlikte ver: kart, sayılar, İngilizce ad, açılma şartı.
