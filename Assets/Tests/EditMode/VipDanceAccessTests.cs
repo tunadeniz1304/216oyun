@@ -42,7 +42,7 @@ namespace Casino.Tests
 
         void Buy(params RoomKind[] kinds)
         {
-            foreach (var k in kinds) Assert.IsTrue(rooms.Buy(Rooms.Def(k)), k.ToString());
+            foreach (var k in kinds) Assert.IsTrue(k == RoomKind.SlotHall ? rooms.OpenOldSlotHall() : rooms.Buy(Rooms.Def(k)), k.ToString());
         }
 
         static ItemData DancePad(Vector2 at)

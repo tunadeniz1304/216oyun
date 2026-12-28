@@ -97,16 +97,17 @@ namespace Casino.Tycoon
         static int Round(float v, int plain, int step) => Mathf.Abs(v - plain) < .5f ? plain : Mathf.Max(step, Mathf.RoundToInt(v / step) * step);
 
         /// Bu mekânda en çok kaç oda alınabilir? Ana salon ve ön yüz yer tutmaz, o yüzden satılan yerlerle de sınırlı.
-        public static int Limit => Mathf.Min(VenueDefs.Of(Tier)?.rooms ?? 0, Lots.Length);
+        /// Eski kayıttan kalan slot salonu başka odanın yerini almaz.
+        public static int Limit => Mathf.Min((VenueDefs.Of(Tier)?.rooms ?? 0) + Owned.FindAll(r => r.retired).Count, Lots.Length);
 
-        /// Bu mekânda satılan odalar; ön yüz binanın dışındaysa en başta.
+        /// Bu mekânda satılan odalar; ön yüz binanın dışındaysa en başta. Satıştan kalkan oda yalnız alınmışsa listededir.
         public static List<RoomDef> OnSale
         {
             get
             {
                 var list = new List<RoomDef>();
                 if (Hall != null && RoomDefs.FrontOf(Tier) is { outside: true } front) list.Add(front);
-                foreach (var lot in Lots) list.Add(RoomDefs.Of(lot.room));
+                foreach (var lot in Lots) if (RoomDefs.Of(lot.room) is var r && (!r.retired || Has(r.kind))) list.Add(r);
                 return list;
             }
         }
@@ -128,7 +129,6 @@ namespace Casino.Tycoon
             return RoomDefs.Of(here).games switch
             {
                 RoomGames.Tables when !HouseEdge.NeedsDealer(item) => $"Only tables go in the {InText(here)}",
-                RoomGames.Machines when HouseEdge.NeedsDealer(item) => $"Only machines go in the {InText(here)}",
                 RoomGames.None => $"No games in the {InText(here)}",
                 _ => null
             };
@@ -144,7 +144,7 @@ namespace Casino.Tycoon
         (RoomKind room, float width)? asked;
         public bool Asked(RoomDef r) => asked?.room == r.kind;
         public bool Asked(RoomDef r, float width) => asked is { } a && a.room == r.kind && Mathf.Abs(a.width - width) < .01f;
-        public void Forget() { asked = null; askedWider = false; askedParcel = null; askedStep = null; }
+        public void Forget() { asked = null; askedWider = false; askedParcel = null; askedStep = null; askedSale = null; }
         /// true: alındı. false: soruldu (Asked) ya da alınamıyor (WhyNot). Öteki boya basınca soru ona geçer.
         public bool Press(RoomDef r, float width = 0)
         {
@@ -204,6 +204,7 @@ namespace Casino.Tycoon
         public string WhyNot(RoomDef r, float width = 0)
         {
             if (Has(r.kind)) return "Already yours";
+            if (r.retired) return "Not for sale";
             if (r.outside ? r.venue != Tier : Lot(r.kind) == null) return r.venue > (G.Venue?.tier ?? 1) ? $"Opens at venue {r.venue}" : "Not for sale here";
             if (G.Phase != Phase.Day) return "Only by day";
             if (G.Find<FirstNight>()?.Guiding == true) return FirstNight.Later;
@@ -241,6 +242,69 @@ namespace Casino.Tycoon
             Open(r, width);
             return true;
         }
+
+        // ---------- satış ----------
+        RoomKind? askedSale;
+        public bool AskedSale(RoomKind kind) => askedSale == kind;
+        /// Odaya ve basamaklarına ödenenin yarısı; ödenen bilinmiyorsa bugünkü bedelinin yarısı.
+        public int SaleOf(RoomKind kind)
+        {
+            if (Zone(kind) is not { } z) return 0;
+            int paid = 0;
+            foreach (var line in Data.lines) if (PaidFor(line, kind)) paid += line.price;
+            return (paid > 0 ? paid : PriceOf(RoomDefs.Of(kind), HallPlan.WidthOf(z))) / 2;
+        }
+        static bool PaidFor(PaidList.Line line, RoomKind kind) => line.what == kind.ToString() || line.what.StartsWith(kind + " ");
+
+        /// Yalnız satıştan kalkan oda satılır. Satılamıyorsa nedeni.
+        public string WhyNotSell(RoomKind kind)
+        {
+            if (!Has(kind)) return "Not yours yet";
+            if (!RoomDefs.Of(kind).retired) return "A room stays with the building";
+            if (G.Phase != Phase.Day) return "Only by day";
+            var left = JsonUtility.FromJson<LayoutData>(JsonUtility.ToJson(Hall));
+            foreach (var d in Inside(kind))
+            {
+                if (Storage.WhyNot(d, left) is { } why) return why;
+                left.items.RemoveAll(i => i.id == d.id);
+            }
+            return null;
+        }
+        /// İlk basış sorar, ikincisi satar. true: satıldı.
+        public bool PressSell(RoomKind kind)
+        {
+            bool sure = AskedSale(kind);
+            Forget();
+            if (WhyNotSell(kind) != null) return false;
+            if (sure) return Sell(kind);
+            askedSale = kind;
+            return false;
+        }
+        /// Oda kapanır, içindekiler karton kutuya girer. Para döndüğü için geri alınmaz.
+        public bool Sell(RoomKind kind)
+        {
+            if (WhyNotSell(kind) != null) return false;
+            int back = SaleOf(kind);
+            if (BuildController.I) { BuildController.I.Cancel(); BuildController.I.Select(null); }
+            bool shown = World.I && World.I.data == Hall;
+            foreach (var d in Inside(kind))
+                if (shown) World.I.PutInBox(d.id);
+                else if (Hall.items.Remove(d)) Hall.box.Add(d);
+            void Close(LayoutData l)
+            {
+                string room = kind.ToString();
+                l.rooms.RemoveAll(z => z.room == room);
+                l.tiles.RemoveAll(t => t.room == room);
+                l.paints.RemoveAll(p => p.room == room);
+            }
+            if (shown) { World.I.Extend(Close); World.I.ClearUndo(); }
+            else Close(Hall);
+            Data.lines.RemoveAll(line => PaidFor(line, kind));
+            G.Add(Stat.Cash, back, RoomDefs.Of(kind).name);
+            return true;
+        }
+        /// Odadaki eşyalar, duvarındakilerle birlikte.
+        static List<ItemData> Inside(RoomKind kind) => Area(kind) is { } area ? Hall.items.FindAll(d => area.Contains(HallPlan.Spot(Hall, d))) : new();
 
         // ---------- yer değiştirme ----------
         /// Oda komşusuyla neden yer değiştiremiyor? side: 1 sağdaki, -1 sokak tarafındaki. Değiştirebiliyorsa null, komşusu yoksa "".
@@ -426,6 +490,14 @@ namespace Casino.Tycoon
             Open(r);
             return true;
         }
+        /// Deneme: satıştan kalkan slot salonunu, eski kayıttaki gibi bedava açar. false: açılamıyor.
+        public bool OpenOldSlotHall(float width = 0)
+        {
+            var r = RoomDefs.Of(RoomKind.SlotHall);
+            if (Hall == null || G.Phase != Phase.Day || Has(r.kind) || !HasPlace(r.kind, width)) return false;
+            Open(r, width);
+            return true;
+        }
         /// Basamağı olan her odayı bedava bir basamak çıkarır. false: çıkacak oda yok.
         public bool RaiseAll()
         {
@@ -442,6 +514,7 @@ namespace Casino.Tycoon
         {
             m.Button("Add every room", OpenAll);
             m.Button("Add the boss's office", () => { if (!OpenOffice()) Hud.I.Toast(Has(RoomKind.Office) ? "Already yours" : G.Phase != Phase.Day ? "Only by day" : Tier < RoomDefs.Of(RoomKind.Office).venue ? "Opens at venue 2" : RoomOrder.NoSpace); });
+            m.Button("Add an old slot hall", () => { if (!OpenOldSlotHall()) Hud.I.Toast(Has(RoomKind.SlotHall) ? "Already yours" : G.Phase != Phase.Day ? "Only by day" : Tier < 2 ? "Opens at venue 2" : RoomOrder.NoSpace); });
             foreach (var p in Parcels)
             {
                 var parcel = p;

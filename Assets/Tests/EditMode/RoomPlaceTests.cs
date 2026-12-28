@@ -96,7 +96,7 @@ namespace Casino.Tests
         {
             Open(tier);
             Buy(RoomKind.Vip, Rooms.Sizes(RoomKind.Vip)[1]);
-            Buy(RoomKind.SlotHall, Rooms.Sizes(RoomKind.SlotHall)[1]);
+            Assert.IsTrue(Shop.OpenOldSlotHall(Rooms.Sizes(RoomKind.SlotHall)[1]));
             Buy(Bar, Rooms.Sizes(Bar)[0]);
             float width = Rooms.Sizes(Vault)[0];
             Assert.AreEqual("Far from the door: harder to rob", Rooms.PlaceHint(Vault, width));
