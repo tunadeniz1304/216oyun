@@ -9,6 +9,7 @@ namespace Casino.Tycoon
     public class LoanView : MonoBehaviour
     {
         const string Title = "Loans";
+        public const string MissRule = "Miss 3 payments in a row and they take your items.";
         static readonly Lender[] lenders = { Lender.Bank, Lender.Shark };
 
         Debt debt;
@@ -104,7 +105,7 @@ namespace Casino.Tycoon
             p.AddToClassList("loan-window");
             asked = null;
             body = TycoonHud.Box("loan-cols", p);
-            p.Add(Hud.Text($"Miss {DebtNumbers.Misses} payments in a row and they take your items.", "loan-rule"));
+            p.Add(Hud.Text(MissRule, "loan-rule"));
             Fill();
         }, "Debt");
 
@@ -121,12 +122,17 @@ namespace Casino.Tycoon
             }
         }
 
-        /// Borç yokken: koşullar ve hazır tutarlar.
+        /// Borç yokken: kısa koşullar, puan kuralı hover'da ve hazır tutarlar (#905).
         void Terms(VisualElement col, Lender l)
         {
-            col.Add(Hud.Text($"{Debt.Rate(l) * 100:0}% interest, paid back over {Debt.Nights(l)} nights.", "loan-line"));
-            col.Add(Hud.Text(l == Lender.Bank ? $"Your limit is {Lang.Money(debt.BankLimit)}. Credit score {debt.Data.score} of 100." : "No questions asked.", "loan-line"));
-            if (l == Lender.Bank) col.Add(Hud.Text(ScoreText, "loan-line"));
+            col.Add(Hud.Text(RateLine(l), "loan-line"));
+            if (l == Lender.Bank)
+            {
+                var score = Hud.Text(ScoreLine(debt.Data.score), "loan-line");
+                Tip(score, CreditTip(debt));
+                col.Add(score);
+            }
+            else col.Add(Hud.Text("No questions asked.", "loan-line"));
             var offers = debt.Offers(l);
             if (debt.WhyNot(l, offers.Length > 0 ? offers[0] : 0) is { } why) col.Add(Hud.Text(why, "loan-why"));
             foreach (var offer in offers)
@@ -156,19 +162,29 @@ namespace Casino.Tycoon
             Row(col, "Payments left", loan.left.ToString());
             Row(col, "Next payment", loan.grace ? "Not tonight" : Lang.Money(loan.Instalment));
             Row(col, "Missed", $"{loan.misses} of {DebtNumbers.Misses}");
-            if (l == Lender.Bank) Row(col, "Credit score", $"{debt.Data.score} of 100");
+            if (l == Lender.Bank)
+            {
+                var score = Row(col, "Credit score", $"{debt.Data.score} / 100");
+                Tip(score, CreditTip(debt));
+            }
             bool sure = asked == (l, true, loan.Due);
             var button = Hud.Btn(null, $"{(sure ? "Sure? Pay" : "Pay it all,")} {Lang.Money(loan.Due)}", () => PayOff(l), null, "loan-offer solo" + (sure ? " sure" : ""));
             button.EnableInClassList("off", game.Cash < loan.Due);
             col.Add(button);
             if (game.Cash < loan.Due) col.Add(Hud.Text($"{Lang.Money(loan.Due - game.Cash)} short", "loan-why"));
-            if (l == Lender.Bank) col.Add(Hud.Text(ScoreText, "loan-line"));
             if (loan.free <= 0) return;
             col.Add(clocks[l] = Hud.Text(FreeText(loan), "loan-free"));
         }
 
         /// Kredi notunu ne değiştirir, ne işe yarar (#591).
         public static string ScoreText => $"Each payment on time: score +{DebtNumbers.OnTime}. Each one you miss: {DebtNumbers.Missed}. A higher score raises your limit.";
+
+        public static string RateLine(Lender l) => $"{Debt.Rate(l) * 100:0}% · {Debt.Nights(l)} nights";
+        public static string ScoreLine(int score) => $"Credit score {score} / 100";
+        /// Kredi puanı satırının hover'ı: banka limiti ve puan kuralı (#905).
+        public static string CreditTip(Debt debt) => $"Your limit is {Lang.Money(debt.BankLimit)}.\n{ScoreText}";
+
+        static void Tip(VisualElement e, string text) { e.pickingMode = PickingMode.Position; e.tooltip = text; }
 
         static string FreeText(Loan loan) => $"No interest if you pay it all in the next {Mathf.CeilToInt(loan.free)} seconds.";
 
@@ -185,11 +201,25 @@ namespace Casino.Tycoon
             }
         }
 
-        static void Row(VisualElement col, string name, string value)
+        static VisualElement Row(VisualElement col, string name, string value)
         {
             var row = TycoonHud.Box("he-row", col);
             row.Add(Hud.Text(name, "he-name"));
             row.Add(Hud.Text(value, "he-value"));
+            return row;
+        }
+
+        /// EditMode testleri için pencereyi köksüz çizer.
+        public VisualElement DrawForTest(Debt debt, Game game)
+        {
+            this.debt = debt;
+            this.game = game;
+            asked = null;
+            var root = TycoonHud.Box("loan-window", null);
+            body = TycoonHud.Box("loan-cols", root);
+            root.Add(Hud.Text(MissRule, "loan-rule"));
+            Fill();
+            return root;
         }
 
         void Borrow(Lender l, int amount)

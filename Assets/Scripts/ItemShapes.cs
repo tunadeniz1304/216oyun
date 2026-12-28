@@ -207,7 +207,12 @@ namespace Casino
             {
                 if (Tycoon.GamePacks.ModelOf(d.type) == "blackjack" && Tycoon.HouseEdge.Of(d.type) is { machine: false }) core += "|bj" + Tycoon.HouseEdge.RuleOf(d);
                 else if (Tycoon.GamePacks.ModelOf(d.type) is "roulette" or "column" or "poster") core += "|he";
+<<<<<<< HEAD
                 else if (Bars.Is(d.type) && HasBeerTaps) core += "|taps";
+=======
+                else if (d.type == "bar" && HasBeerTaps) core += "|taps";
+                if (d.type is "roulette" or "blackjack" or "poker" or "hilo") core += "|new";
+>>>>>>> is-976-kahvehane-tezgah
                 if (!core.Contains("|he") && withSeats.Contains(Catalog.Get(d.type)?.cat)) core += "|he"; // sandalye ve tabure bu eşyaların içinde (NewSeats)
             }
             return core + Tycoon.Branding.ItemKey(d);
@@ -264,6 +269,7 @@ namespace Casino
 
         public static void Roulette(Shape s)
         {
+            if (GameMode.HouseEdge) { NewRoulette(s); return; }
             var k = s.k; float L = s.L, W = s.W, y = Felt; int look = Look(s.d);
             TableBody(k, MeshKit.RoundRect(L, W, .36f, 8), MeshKit.RoundRect(L - .75f, W - .55f, .2f), s.A, s.B, s.B, .12f, look);
             float wx = -L / 2 + .5f;
@@ -296,6 +302,7 @@ namespace Casino
 
         public static void Blackjack(Shape s)
         {
+            if (GameMode.HouseEdge) { NewBlackjack(s); return; }
             var k = s.k; float L = s.L, W = s.W, back = W * .34f, front = W * .66f, y = Felt; int look = Look(s.d);
             TableBody(k, MeshKit.DShape(L, back, front), MeshKit.RoundRect(L * .55f, W * .45f, .15f).Move(0, -W * .08f), s.A, s.B, s.B, .1f, look);
             // Çuha baskısı seçili kurala uyar: 6'ya 5 seçiliyken 6 TO 5, 3'e 2 iken 3 TO 2 (#733).
@@ -333,6 +340,7 @@ namespace Casino
 
         public static void Poker(Shape s)
         {
+            if (GameMode.HouseEdge) { NewPoker(s); return; }
             var k = s.k; float L = s.L, W = s.W, y = Felt;
             var o = MeshKit.RoundRect(L, W, W / 2 - .01f, 12);
             TableBody(k, o, MeshKit.RoundRect(L * .55f, W * .5f, W * .24f, 8), s.A, s.B, s.B == Pal.WoodBlack ? Pal.LeatherDark : Pal.Black, .15f);

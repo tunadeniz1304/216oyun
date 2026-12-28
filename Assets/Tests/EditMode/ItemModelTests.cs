@@ -10,7 +10,8 @@ namespace Casino.Tests
     {
         static readonly string[] Names = { "samovar", "discoball", "pooltable", "decolamp", "mirrorcolumn", "pianogold", "tulipsconce", "marbletable", "sunsetpainting",
             "sunburstclock", "retromic", "traveltrunk", "glassscreen", "speakers", "vinylwall", "synth", "mirrorwall", "banquette",
-            "glassblocks", "ceilingfan", "crttv", "gumball", "sodafridge" };
+            "glassblocks", "ceilingfan", "crttv", "gumball", "sodafridge", "roulette", "roulettewheel", "blackjack", "poker",
+            "hilo" };
 
         [Test] public void The_file_is_whole([ValueSource(nameof(Names))] string name)
         {
