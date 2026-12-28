@@ -27,9 +27,9 @@
 | 13 | Odalar | 9 oda türü, 27 Aralık'ta müdür odası eklendi ([269]). 28 Aralık'ta altı yeni oda kararlaştırıldı, slot salonu satıştan kalkacak (#948) |
 | 14 | Tadilat | Tam sistem |
 | 15 | İlk giriş sahnesi | Her mekânda birkaç saniye |
-| 16 | Yeni makineler | Roket, mayın, video poker, 27 Aralık'ta plinko duvarı eklendi ([261]) |
+| 16 | Yeni makineler | Roket, mayın, video poker, 27 Aralık'ta plinko duvarı eklendi ([261]). 28 Aralık'ta at yarışı makinesi eklendi (#932) |
 | 17 | Ev avantajı | Masada kural, makinede yüzde |
-| | Oyun sayısı | 10: MASTER'daki 9 oyun ve kumarhaneye özel poker masası (#611). 28 Aralık'ta 11 yeni oyun kararlaştırıldı (#948) |
+| | Oyun sayısı | 10: MASTER'daki 9 oyun ve kumarhaneye özel poker masası (#611). 28 Aralık'ta 11 yeni oyun kararlaştırıldı (#948). Çekirdekteki 11 oyuna at yarışı makinesi eklendi, 12 oldu (#932); #948'in oyunları ayrıca sayılır |
 | 19 | Göstergeler | Nakit, itibar, ısı, memnuniyet, müşteri güveni |
 | 20 | Borç | Banka kredisi ve tefeci |
 | 21 | Kaybetme | Atlatılamayan baskın ya da 3 ödenmeyen taksit. Baskın şansa bağlı, ısı yalnız şansı artırır |
@@ -517,3 +517,10 @@ Fiyatlar işte yazılıydı, kalan sayılar öneridir.
 - Dev slot: iki kişi aynı dönüşe oynar, biri kolu iki eliyle çeker. Kasanın payı ayarlanır: ödeme %85 ile %95 arası, başlangıç %90. Çevresine seyirci toplanır.
 - Keno: oyun saati her on dakika ilerlediğinde seksen sayıdan yirmisi çekilir. Oyuncu üç sayı seçer; ikisi çıkarsa 4, üçü çıkarsa 26 kat alır. Kasanın payı %8,4, ayarı yoktur.
 - Yer bulamayıp barda bekleyen de Keno oynar, en çok bardaki tabure kadar. Sırası ve sabrı değişmez. Önce bilardo gibi oyalanacak eşyaya gider.
+
+## At yarışı makinesi (#932)
+Sayılar öneridir.
+- 2. mekândan satılır, oyundaki adı "Derby machine". Beş kişi aynı yarışı izler, herkes kendi ikilisine oynar. Ayarı ve kural düğmesi yoktur.
+- Beş attan ilk ikiye girecek ikiliyi bilen kazanır: 10 sonuç, bahsin 3 ile 60 katı arası öder (bahis dahil). Kasa payı her ikilide aynıdır: %7,6.
+- Yarış 2,4 saniye sürer. Oyunun parası yarıştan bağımsız değildir: önde bitirdiği görülen iki at, hesabın çektiği ikilidir.
+- Yakındaki birkaç misafir gelip bakar. Bunun keyfe ve paraya etkisi yoktur.

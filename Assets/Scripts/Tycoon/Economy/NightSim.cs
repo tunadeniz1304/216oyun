@@ -81,6 +81,8 @@ namespace Casino.Tycoon
         // Ortak atış (#971): aynı andaki bütün bahisler tek sonucu paylaşır.
         float rolledAt = -1, nextRoll;
         int sharedGain;
+        /// Son ortak yarışın sonucu (GamePack.SharedRace); yarış yoksa -1.
+        public int Result { get; private set; } = -1;
         internal bool ReadyAt(float time) => time == rolledAt || time >= nextRoll;
 
         internal int Hand(int bet, Random dice, float? rollTime)
@@ -88,7 +90,16 @@ namespace Casino.Tycoon
             var game = HouseEdge.Of(type);
             float keep = HouseEdge.NeedsDealer(type) ? edge * (1 - (5 - skill) * NightNumbers.LossPerSkill) : edge, pull = (float)Math.Clamp(behind / (bet * game.leash), -NightNumbers.LeashMost, NightNumbers.LeashMost);
             int gain;
-            if (rollTime == rolledAt) gain = sharedGain * bet;
+            if (GamePacks.Of(type) is { SharedRace: true } race)
+            {
+                if (rollTime == null || rollTime != rolledAt)
+                {
+                    Result = race.DrawResult(dice);
+                    if (rollTime is float start) (rolledAt, nextRoll) = (start, start + game.pace / Speed);
+                }
+                gain = race.Settle(Result, bet, keep + pull, dice);
+            }
+            else if (rollTime == rolledAt) gain = sharedGain * bet;
             else
             {
                 gain = HouseEdge.Deal(game, bet, keep + pull, dice, edge, raisedSetting);
@@ -394,7 +405,7 @@ namespace Casino.Tycoon
         void Hand(Guest g, GameTable t)
         {
             var game = HouseEdge.Of(t.type);
-            bool shared = GamePacks.Of(t.type)?.SharedRoll == true;
+            bool shared = GamePacks.Of(t.type) is { SharedRoll: true } or { SharedRace: true };
             g.next = shared || GamePacks.Of(t.type)?.DrawMinutes > 0 ? 0 : game.pace * (.8f + (float)dice.NextDouble() * .4f) / t.Speed;
             int bet = Math.Min(BetMultiplier == 1 ? g.bet : Math.Max(1, (int)Math.Round(g.bet * BetMultiplier)), g.wallet), gain = t.Hand(bet, dice, shared ? Time : null);
             if (gain < 0 && Till != null && -gain > Till()) { t.Cancel(bet, gain); if (Owe?.Invoke(g, -gain) == true) { g.hands++; return; } Unpaid++; g.mood = NightNumbers.MoodNotPaid; NotPaid?.Invoke(g, -gain); Go(g, Leave.NotPaid); return; }
