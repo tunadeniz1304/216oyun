@@ -121,6 +121,9 @@ namespace Casino.EditorTools
             keno = Put(KenoPack.Id, room[1].x, room[1].y);
             yield return 20;
             if (!slot || !keno || All("bar").FirstOrDefault() is not { } bar) { Problems.Add("dolu kumarhanede yer yok"); yield break; }
+            // salon müşteriden büyükse kimse beklemez: sekiz oyun yeter
+            foreach (var i in W.items.Values.Where(i => HouseEdge.Of(i.data.type) != null && i != slot && i != keno).Skip(8).ToList()) W.Remove(i.data.id);
+            yield return 5;
             G.Set(Stat.Reputation, 90, "Test");
             G.Find<Events>().Data.waiting.Clear();
             G.Set(Stat.Heat, 0, "Test");
