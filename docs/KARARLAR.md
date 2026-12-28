@@ -524,3 +524,10 @@ Sayılar öneridir.
 - Beş attan ilk ikiye girecek ikiliyi bilen kazanır: 10 sonuç, bahsin 3 ile 60 katı arası öder (bahis dahil). Kasa payı her ikilide aynıdır: %7,6.
 - Yarış 2,4 saniye sürer. Oyunun parası yarıştan bağımsız değildir: önde bitirdiği görülen iki at, hesabın çektiği ikilidir.
 - Yakındaki birkaç misafir gelip bakar. Bunun keyfe ve paraya etkisi yoktur.
+
+## Kapıdan görünen masa (#934)
+Ağırlıklar işte yazılıydı, kalan ölçüler öneridir.
+- Giren müşteri en çekici odaya doğru yürür: sahne, yoksa VIP, yoksa bar. Hiçbiri yoksa ya da yapımı sürüyorsa bütün masalar eşittir.
+- Bu yola 2,6 metreden yakın masa 1,2 kat, kapıya uzak köşedeki ya da ara duvarın arkasındaki masa 0,8 kat ağırlıkla seçilir. Odaların içindeki masalara karışmaz.
+- Müşteri sevdiği oyunu köşede de arar: 0,8 onda geçmez.
+- Yalnız masaların arasındaki seçimi değiştirir. Dolu kumarhanede sahne nereye konursa konsun kazanç %1'den az oynadı.
