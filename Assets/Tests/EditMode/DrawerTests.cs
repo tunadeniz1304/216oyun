@@ -64,5 +64,27 @@ namespace Casino.Tests
         [TestCase("cashier", "")]
         public void Only_guest_seats_are_counted(string key, string count) =>
             Assert.AreEqual(count, Hud.CardSeats(Catalog.Get(key).NewData()));
+
+        [TestCase("Appeal +2", Ico.Magnet)]
+        [TestCase("Appeal +1.5, Comfort +2", Ico.Magnet)]
+        [TestCase("Comfort +6", Ico.Heart)]
+        [TestCase("Security +5", Ico.Shield)]
+        public void Appeal_is_not_the_star_and_comfort_keeps_the_heart(string effects, Ico icon)
+        {
+            Assert.AreEqual(icon, Hud.CardIcon(effects));
+            Assert.AreNotEqual(Ico.Star, Hud.CardIcon(effects));
+        }
+
+        [TestCase("Appeal +2", "Appeal +2")]
+        [TestCase("Comfort +1", "Comfort +1")]
+        [TestCase("Appeal +1.5, Comfort +2", "Appeal +1.5")]
+        [TestCase("Robbery loss −50%", null)]
+        public void First_value_tip_names_its_stat(string effects, string tip) =>
+            Assert.AreEqual(tip, Hud.CardTip(effects));
+
+        [TestCase("4", "4 seats")]
+        [TestCase("1", "1 seat")]
+        public void Seat_tip_writes_seats(string count, string tip) =>
+            Assert.AreEqual(tip, Hud.SeatTip(count));
     }
 }

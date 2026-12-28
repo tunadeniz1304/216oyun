@@ -13,3 +13,6 @@
 .edge-line { flex-direction: row; justify-content: space-between; margin-top: 6px; }
 .edge-line.edge-history { margin-top: 3px; }
 .edge-key { font-size: 18px; margin: 0; padding: 0; }
+/* Kazanç bloğu başlığın hemen altında (#904) */
+.he-gain { margin: 2px 0 8px 0; padding: 4px 8px 6px 8px; border-radius: 8px; background-color: #F5EFE0; border-width: 1px; border-color: #E2D6B8; }
+.he-gain .edge-line.edge-history { margin-top: 4px; }

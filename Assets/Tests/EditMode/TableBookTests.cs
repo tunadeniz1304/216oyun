@@ -23,6 +23,7 @@ namespace Casino.Tests
         string Panel(ItemData d)
         {
             var panel = new VisualElement();
+            ItemCard.Gain(panel, d);
             g.Find<EdgePanel>().ItemPanel(d, panel);
             return string.Join(" ", panel.Query<Label>().ToList().Select(l => l.text));
         }
@@ -154,7 +155,26 @@ namespace Casino.Tests
             StringAssert.Contains(take > 0 ? "Last 3 nights +$1,910" : "Last 3 nights +$1,270", text);
             StringAssert.Contains($"Seats taken {seats}%", text);
             if (reason.Length > 0) StringAssert.Contains(reason, text);
-            else StringAssert.EndsWith("Seats taken 64%", text);
+            else { StringAssert.DoesNotContain("Often full", text); StringAssert.DoesNotContain("Few guests", text); StringAssert.DoesNotContain("Lucky guests", text); }
+        }
+
+        [Test] public void The_gain_block_sits_right_under_the_title()
+        {
+            g = Make.Day(new TableBook(), new EdgePanel());
+            var d = Put("roulette");
+            var card = new VisualElement();
+            card.Add(Hud.Text(Catalog.Get("roulette").name, "side-title"));
+            ItemCard.Gain(card, d);
+            g.Find<EdgePanel>().ItemPanel(d, card);
+            var labels = card.Query<Label>().ToList();
+            int title = labels.FindIndex(l => l.ClassListContains("side-title"));
+            int gain = labels.FindIndex(l => l.text == "No nights played yet.");
+            int keep = labels.FindIndex(l => ItemCard.Full(l).StartsWith("House keeps"));
+            Assert.Greater(gain, title);
+            Assert.Less(gain, keep);
+            Assert.AreEqual(1, card.Children().ToList().IndexOf(card.Q(className: "he-gain")), "kazanç bloğu başlığın hemen altında değil");
+            card.Clear(); var plant = new VisualElement(); ItemCard.Gain(plant, Put("plant"));
+            Assert.IsNull(plant.Q(className: "he-gain"), "oyun olmayan eşyada kazanç bloğu yok");
         }
 
         [TestCase(-1)] [TestCase(0)] [TestCase(1)]
