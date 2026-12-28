@@ -101,5 +101,111 @@ namespace Casino.Tests
             Assert.IsFalse(Decor.PaintShows(L), "sıvası çıplak kulüp"); L.works.Add(nameof(RenovationKind.Paint)); Assert.IsTrue(Decor.PaintShows(L));
             Assert.IsTrue(Decor.PaintShows(StoryHall.BackRoom()), "arka odanın alt yarısı boyalıdır");
         }
+
+        // ---------- yeni halının eşya çevresinde solması (#963) ----------
+        MeshRenderer Shade => world.room.GetComponentsInChildren<MeshRenderer>(true).FirstOrDefault(r => r.name == RoomView.ShadeName);
+        Mesh ShadeMesh => Shade ? Shade.GetComponent<MeshFilter>().sharedMesh : null;
+        bool Shaded => Shade && Shade.enabled && ShadeMesh.vertexCount > 0;
+        void Paint(int floor) => world.Decorate(l => Decor.SetFloor(l, "", Decor.AllCells(HallPlan.Hall(l)), floor, true));
+        ItemData Put(string type, float x, float z, float rot = 0) { var d = Catalog.Get(type).NewData(); d.x = x; d.z = z; d.rot = rot; return world.Add(d).data; }
+        static float Nearest(Mesh mesh, Vector2 p) => mesh.vertices.Min(v => Vector2.Distance(new Vector2(v.x, v.z), p));
+
+        [Test] public void Only_the_ten_new_carpets_shade_the_floor()
+        {
+            Assert.AreEqual(10, Mats.FloorKeys.Length - Mats.NewCarpetFrom, "yeni on halı");
+            var l = new LayoutData { room = new RoomData { w = 8, d = 6 } };
+            var cells = Decor.AllCells(HallPlan.Hall(l)).ToList();
+            var item = Catalog.Get("hilo").NewData(); item.x = item.z = .5f; l.items.Add(item);
+            var mesh = new Mesh();
+            for (int floor = 0; floor < Mats.FloorKeys.Length; floor++)
+            {
+                l.tiles.Clear(); Decor.SetFloor(l, "", cells, floor, true);
+                Assert.AreEqual(floor >= 12, Mats.NewCarpet(floor), Mats.FloorKeys[floor]);
+                Assert.AreEqual(floor >= 12, RoomView.BuildShade(l, mesh), Mats.FloorKeys[floor]);
+            }
+            Object.DestroyImmediate(mesh);
+        }
+
+        [Test] public void Carpet_shade_has_a_soft_edge_and_one_draw_call()
+        {
+            var map = Mats.CarpetShadeMap;
+            Assert.AreEqual(1f, map.GetPixel(32, 32).a, .01f); Assert.AreEqual(0f, map.GetPixel(0, 0).a, .001f); Assert.AreEqual(0f, map.GetPixel(0, 32).a, .001f);
+            float mid = map.GetPixel(32, 55).a; Assert.That(mid, Is.InRange(.05f, .95f), "kenar yumuşak geçer");
+            var mat = Mats.CarpetShade; Assert.AreEqual(map, mat.GetTexture("_BaseMap")); Assert.That(mat.GetColor("_BaseColor").a, Is.InRange(.05f, .3f), "biraz solar");
+
+            Paint(12); Put("hilo", .5f, .5f);
+            Assert.IsTrue(Shaded);
+            Assert.AreEqual(1, world.room.GetComponentsInChildren<MeshRenderer>(true).Count(r => r.name == RoomView.ShadeName));
+            Assert.AreEqual(1, ShadeMesh.subMeshCount); Assert.AreEqual(1, Shade.sharedMaterials.Length); Assert.AreEqual(mat, Shade.sharedMaterial);
+            var b = ShadeMesh.bounds; Assert.Less(b.size.x, 6f, "boş yolun ucu boyanmaz"); Assert.Less(b.size.z, 6f);
+            Assert.IsTrue(b.Contains(new Vector3(.5f, RoomView.ShadeY, .5f)));
+        }
+
+        [Test] public void Old_carpets_stay_full_colour_around_a_table()
+        {
+            Paint(11); Put("hilo", .5f, .5f);
+            Assert.IsFalse(Shaded, "kumarhane halısı eski halılardandır");
+        }
+
+        [Test] public void Only_new_carpet_cells_are_shaded_in_a_mixed_floor()
+        {
+            world.Decorate(l =>
+            {
+                var all = Decor.AllCells(HallPlan.Hall(l)).ToList();
+                Decor.SetFloor(l, "", all, 11, true);
+                Decor.SetFloor(l, "", all.Where(c => c.x < 10).ToList(), 20, true);
+            });
+            Put("hilo", 0f, 0f);
+            Assert.IsTrue(Shaded);
+            Assert.IsTrue(ShadeMesh.vertices.Length > 0);
+            Assert.IsTrue(ShadeMesh.vertices.All(v => v.x <= .001f), "eski kareye leke taşmaz");
+        }
+
+        [Test] public void The_shade_follows_a_moved_table_and_returns_when_it_is_removed()
+        {
+            Paint(20); var table = Put("hilo", -5.5f, .5f); int id = table.id;
+            Assert.IsTrue(Shaded);
+            Assert.Less(Nearest(ShadeMesh, new Vector2(-5.5f, .5f)), 1.5f);
+            Assert.Greater(Nearest(ShadeMesh, new Vector2(4.5f, -2.5f)), 3f, "boş yol lekesiz");
+
+            var d = table.Clone(); d.x = 4.5f; d.z = -2.5f; world.Replace(d);
+            Assert.IsTrue(Shaded);
+            Assert.Less(Nearest(ShadeMesh, new Vector2(4.5f, -2.5f)), 1.5f, "leke masayı izler");
+            Assert.Greater(Nearest(ShadeMesh, new Vector2(-5.5f, .5f)), 3f, "eski yer düzelir");
+
+            world.Remove(id);
+            Assert.IsFalse(Shaded, "eşya kalkınca halı döner"); Assert.AreEqual(0, ShadeMesh.vertexCount);
+        }
+
+        [Test] public void Wall_items_do_not_shade_the_carpet()
+        {
+            Paint(12);
+            var wall = Catalog.Get("painting").NewData(); wall.host = -1; wall.u = 0; world.Add(wall);
+            Assert.IsFalse(Shaded);
+            Put("hilo", .5f, .5f); Assert.IsTrue(Shaded);
+        }
+
+        [Test] public void A_loaded_new_carpet_still_shades_its_tables()
+        {
+            Paint(14); Put("roulette", .5f, .5f);
+            var copy = JsonUtility.FromJson<LayoutData>(JsonUtility.ToJson(L));
+            var fresh = new GameObject("FreshRoom").AddComponent<RoomView>(); fresh.transform.SetParent(world.transform, false); world.room = fresh;
+            world.Apply(copy, false);
+            Assert.IsTrue(Shaded, "kayıttan açılınca leke yeniden kurulur");
+        }
+
+        [Test] public void Carpet_shade_build_stays_well_under_a_frame()
+        {
+            var l = new LayoutData { room = new RoomData { w = 20, d = 12 } };
+            Decor.SetFloor(l, "", Decor.AllCells(HallPlan.Hall(l)).ToList(), 20, true);
+            for (int i = 0; i < 24; i++) { var d = Catalog.Get(i % 2 == 0 ? "hilo" : "roulette").NewData(); d.x = -8 + (i % 6) * 3.2f; d.z = -4 + (i / 6) * 2.6f; l.items.Add(d); }
+            var mesh = new Mesh(); Assert.IsTrue(RoomView.BuildShade(l, mesh));
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            for (int i = 0; i < 20; i++) RoomView.BuildShade(l, mesh);
+            sw.Stop(); float ms = (float)sw.Elapsed.TotalMilliseconds / 20;
+            TestContext.Out.WriteLine($"{RoomView.ShadeName}: {mesh.vertexCount} vertices, 1 draw call, {ms:0.00} ms rebuild");
+            Assert.Less(ms, 50f, "leke kurulumu bir karenin çok altında kalsın");
+            Object.DestroyImmediate(mesh);
+        }
     }
 }
