@@ -51,6 +51,7 @@ namespace Casino.Tycoon
         {
             if (Of(e) is not { } sound) return;
             string cue = Cue(e);
+            if (BackRoom.Calls(e)) { sound = "ring"; BackRoom.Ring(e.G); } // haber telefondan gelir, ardından olayın kendi sesi (#977)
             bool extra = cue != null && cue != sound;
             Sfx.Duck(extra ? 2.2f : 1.5f);
             Sfx.Play(sound);

@@ -109,8 +109,8 @@ namespace Casino.Tests
             Put("hilo", -2);
             var item = Put("slot");
             var row = Row(item);
-            CollectionAssert.AreEqual(new[] { Ico.Left, Ico.Right, Ico.Move, Ico.Copy, Ico.Trash }, row.Children().Select(b => b.Q<Icon>().Kind));
-            Assert.AreEqual(5, row.Query(className: "he-act").ToList().Count);
+            CollectionAssert.AreEqual(new[] { Ico.Left, Ico.Right, Ico.Move, Ico.Copy, Ico.Box, Ico.Trash }, row.Children().Select(b => b.Q<Icon>().Kind));
+            Assert.AreEqual(6, row.Query(className: "he-act").ToList().Count);
             Assert.AreEqual("Turn left", row.Q(className: "turn-left").tooltip);
             Assert.AreEqual("Turn right", row.Q(className: "turn-right").tooltip);
             Assert.AreEqual("Move", row.Q(className: "move").tooltip);

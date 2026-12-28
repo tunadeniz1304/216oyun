@@ -38,9 +38,11 @@ namespace Casino.Tycoon
             {
                 Clear();
                 if (!world.room || world.room.transform.childCount == 0) return;
-                // Önceki kabuk kare sonunda silinir.
+                // Önceki kabuk kare sonunda silinir: sonuncusu geçerlidir. Yanında halının gölgesi de durur (#963).
                 var room = world.room.transform;
-                var shell = room.GetChild(room.childCount - 1);
+                Transform shell = null;
+                foreach (Transform part in room) if (part.name == "Shell") shell = part;
+                if (!shell) return;
                 var surface = shell.Find("Floor") ?? shell.Find("Tiles");
                 if (!surface || !surface.TryGetComponent(out floor)) return;
                 hall = world.data;
@@ -83,7 +85,7 @@ namespace Casino.Tycoon
             int left = 8;
             foreach (var p in pieces)
             {
-                if (GamePacks.Of(p.data.type) == null && p.data.type is not ("roulette" or "blackjack" or "poker" or "hilo" or "barbut" or "bar" or "round" or "lamp" or "sconce" or "slot")) continue;
+                if (GamePacks.Of(p.data.type) == null && !Bars.Is(p.data.type) && p.data.type is not ("roulette" or "blackjack" or "poker" or "hilo" or "barbut" or "round" or "lamp" or "sconce" or "slot")) continue;
                 for (int i = 0; i < p.built.subs.Length; i++)
                 {
                     var sub = (Sub)p.built.subs[i];
@@ -136,7 +138,7 @@ namespace Casino.Tycoon
                     bulb = shade.transform.parent.GetComponentInChildren<Light>(true);
                     if (bulb) { original = bulb.color; bulb.color = original * (1 - finish.dim); }
                 }
-                if (tape == 0 || GamePacks.Of(p.data.type) == null && p.data.type is not ("stool" or "chair" or "slot" or "bar" or "round" or "blackjack" or "poker")) continue;
+                if (tape == 0 || GamePacks.Of(p.data.type) == null && !Bars.Is(p.data.type) && p.data.type is not ("stool" or "chair" or "slot" or "round" or "blackjack" or "poker")) continue;
                 foreach (var seat in p.seats)
                 {
                     if (seat.IsStaff || seat.spec.height < .4f) continue;

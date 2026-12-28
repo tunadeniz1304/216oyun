@@ -25,7 +25,7 @@ namespace Casino.Tycoon
             var p = Card(page, $"Night {r.night}"); var list = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden }; list.AddToClassList("he-list"); p.Add(list); var body = list.contentContainer;
             float bought = r.Total(Stat.Cash, true); if (bought != 0) Row(body, "Shopping by day", Signed(bought)); foreach (var l in r.lines.Where(l => l.stat == Stat.Cash && !l.day && l.amount != 0)) Row(body, l.why, Signed(l.amount)); if (r.Total(Stat.Cash) == 0 && !r.lines.Any(l => l.stat == Stat.Cash)) body.Add(Hud.Text("A quiet night. No money changed hands.", "end-line"));
             Row(p, "Cash", $"{Lang.Money(r.Start(Stat.Cash))}  →  {Lang.Money(r.End(Stat.Cash))}", "he-sum");
-            foreach (var (s, name) in new[] { (Stat.Reputation, "Reputation"), (Stat.Heat, "Heat"), (Stat.Satisfaction, "Satisfaction"), (Stat.Trust, "Customer trust") })
+            foreach (var (s, name) in new[] { (Stat.Reputation, "Reputation"), (Stat.Heat, "Heat"), (Stat.Satisfaction, "Mood"), (Stat.Trust, "Customer trust") })
             {
                 if (r.Total(s) == 0) continue; Row(p, name, ReportScreen.Span(r, s)); p.Add(Hud.Text(ReportScreen.Why(r, s), "he-why"));
             }

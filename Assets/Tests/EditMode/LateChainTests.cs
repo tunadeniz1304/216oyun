@@ -106,7 +106,7 @@ namespace Casino.Tests
 
         [Test] public void The_gala_text_says_every_number()
         {
-            foreach (var part in new[] { "$120", "35% more guests", "VIPs need a VIP room", "50% more", "Appeal +10", "Reputation +6", "heat -8", "heat gain x0.7", "Whale", "VIP table", "5% edge or less" })
+            foreach (var part in new[] { "$120", "+35% guests", "VIPs need a VIP room", "+50% drinks", "Appeal +10", "Reputation +6", "Heat −8", "Heat gain −30%", "Whale", "VIP table", "5% edge or less" })
                 StringAssert.Contains(part, LateGoals.GalaAbout);
             Assert.IsFalse(LangCheck.IsTurkish(LateGoals.GalaAbout));
         }

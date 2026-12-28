@@ -40,8 +40,8 @@ namespace Casino.Tests
         /// Yalnız konfor veren yeni bir eşya da aynı kurala uyar. Alanı olan (Zones) ve bar tezgâhı başka işler de görür.
         [Test] public void Nothing_that_only_gives_comfort_is_a_bad_buy()
         {
-            var other = new[] { "bar", "aircon", "sofa" };
-            foreach (var r in ItemStats.All.Where(r => OnlyComfort(r) && r.venue > 0 && !other.Contains(r.key))) Assert.LessOrEqual(PerPoint(r.key), PerPoint("stool"), r.key);
+            var other = new[] { "aircon", "sofa" };
+            foreach (var r in ItemStats.All.Where(r => OnlyComfort(r) && r.venue > 0 && !Bars.Is(r.key) && !other.Contains(r.key))) Assert.LessOrEqual(PerPoint(r.key), PerPoint("stool"), r.key);
         }
 
         /// Fiyatlar değişmedi: eski kayıtta kasa oynamaz, eşyanın satış değeri düşmez.

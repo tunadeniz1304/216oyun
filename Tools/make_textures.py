@@ -190,6 +190,19 @@ def hilo(low,high):
         tri=[(cx-46,y+34),(cx+46,y+34),(cx,y-42)] if up else [(cx-46,y-34),(cx+46,y-34),(cx,y+42)]; d.polygon([(a*S,b*S) for a,b in tri],fill=hexc(c),outline=W,width=4*S); ctext(d,cx,194,t,font(34),W)
     d.rounded_rectangle([204*S,66*S,308*S,216*S],10*S,outline=hexc('#F0C35A'),width=5*S); ctext(d,256,40,'7',font(44),hexc('#F0C35A')); return im
 both('hilo',hilo,('ALÇAK','YÜKSEK'),('LOW','HIGH'),1536,1536)
+def poker_felt(title,sub):
+    im,d=new(512,250)
+    d.rounded_rectangle([10*S,10*S,502*S,240*S],58*S,outline=GOLD,width=4*S)
+    d.rounded_rectangle([22*S,22*S,490*S,228*S],48*S,outline=W,width=2*S)
+    ctext(d,256,54,title,font(40,SERIF),GOLD)
+    ctext(d,256,88,sub,font(18),W)
+    for i in range(5):
+        x=213+i*18; d.rounded_rectangle([x*S,112*S,(x+14)*S,148*S],3*S,outline=GOLD,width=2*S)
+    for cx,cy,r in ((76,125,15),(132,78,10),(132,172,10),(380,78,10),(380,172,10),(436,125,15),(256,188,10)):
+        d.ellipse([(cx-r)*S,(cy-r)*S,(cx+r)*S,(cy+r)*S],outline=W,width=2*S)
+        d.ellipse([(cx-4)*S,(cy-4)*S,(cx+4)*S,(cy+4)*S],fill=GOLD)
+    return im
+both('poker',poker_felt,('HOUSE EDGE','NO LIMIT'),('HOUSE EDGE','NO LIMIT'),1020,1796)
 def barbut(name):
     im,d=new(512,256); d.rectangle([8*S,8*S,504*S,248*S],outline=W,width=5*S)
     for i,t in enumerate(['2','3','4','5','6']): x=8+i*70; d.rectangle([x*S,8*S,(x+70)*S,96*S],outline=W,width=4*S); ctext(d,x+35,52,t,font(40),W)

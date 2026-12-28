@@ -456,7 +456,7 @@ namespace Casino.Tycoon
 
             PlacedItem bar = null;
             foreach (var p in W.items.Values)
-                if (p && p.data.type == "bar" && (!bar || (Edge(p, a.Pos) - a.Pos).sqrMagnitude < (Edge(bar, a.Pos) - a.Pos).sqrMagnitude)) bar = p;
+                if (p && Bars.CanServe(p.data) && (!bar || (Edge(p, a.Pos) - a.Pos).sqrMagnitude < (Edge(bar, a.Pos) - a.Pos).sqrMagnitude)) bar = p;
             int region = Mathf.Max(1, W.nav.Region(C.DoorInside));
             if (bar && W.nav.Nearest(Edge(bar, a.Pos), 2.5f, out var at, region) && a.GoNear(at, Act.Idle, 1, bar.transform.position))
             {

@@ -56,7 +56,7 @@ namespace Casino
         /// Yalnız kurar; rakibin salonu (RivalHall) bizim yerdeki çöpe dokunmasın diye ayrı.
         internal void Show(LayoutData d, bool animate)
         {
-            data = d; d.items.RemoveAll(i => Catalog.Get(i.type) == null);
+            data = d; d.items.RemoveAll(i => Catalog.Get(i.type) == null); d.box.RemoveAll(i => Catalog.Get(i.type) == null);
             var keep = new HashSet<int>(); foreach (var i in d.items) keep.Add(i.id);
             var gone = new List<int>(); foreach (var id in items.Keys) if (!keep.Contains(id)) gone.Add(id);
             foreach (var id in gone) DestroyItem(id);
@@ -130,6 +130,19 @@ namespace Casino
         public void Remove(int id)
         {
             Remember(); data.items.RemoveAll(i => i.id == id || (i.host == id && Catalog.Get(i.type).wall)); var gone = new List<int>(); foreach (var k in items.Keys) if (!data.items.Exists(i => i.id == k)) gone.Add(k); foreach (var g in gone) DestroyItem(g); Commit();
+        }
+
+        /// Eşya ve üstünde asılı olanlar kutuya girer: tek geri alma adımı.
+        public void PutInBox(int id)
+        {
+            var gone = data.items.FindAll(i => i.id == id || i.host == id && Catalog.Get(i.type).wall); if (gone.Count == 0) return;
+            Remember(); foreach (var i in gone) { data.items.Remove(i); data.box.Add(i); DestroyItem(i.id); } Commit();
+        }
+        /// Kutudaki eşya yeni yerine konur; numarası ve yıpranması kutudaki kayıttan gelir. Kutuda yoksa null.
+        public PlacedItem TakeFromBox(ItemData d)
+        {
+            int k = data.box.FindIndex(i => i.id == d.id); if (k < 0) return null;
+            Remember(); d = d.Clone(); d.wear = data.box[k].wear; d.broken = data.box[k].broken; data.box.RemoveAt(k); data.items.Add(d); var p = Place(d, true); Commit(); return p;
         }
 
         public void RemoveAll(HashSet<int> ids)
@@ -253,7 +266,7 @@ namespace Casino
             if (def.flat)
             {
                 // yere serilen ve tavana asılan eşya masalarla çakışmaz; House Edge'de kendi cinsinin üstüne de konmaz
-                if (GameMode.HouseEdge && Taken(d.type) is { } taken) foreach (var p in items.Values) if (p.data.id != d.id && Taken(p.data.type) == taken && o.Overlaps(Foot(p), .06f)) { why = taken; return false; }
+                if (GameMode.HouseEdge && Taken(d.type) is { } taken) foreach (var p in items.Values) if (p.data.id != d.id && Taken(p.data.type) == taken && o.Overlaps(Foot(p), .06f)) { why = taken == "ceilingfan" ? Overlap(p.def) : taken; return false; }
                 return true;
             }
             var door = Obb.Of(new Vector2(-data.room.w / 2 + .45f, 0), 0, Vector2.zero, new Vector2(.9f, DoorWidth)); if (o.Overlaps(door, .02f)) { why = "Giriş kapısını kapatıyor"; return false; }
@@ -261,12 +274,13 @@ namespace Casino
             foreach (var p in items.Values)
             {
                 if (p.def.wall || p.def.flat || p.data.id == d.id || (def.partition && p.def.partition)) continue;
-                if (o.Overlaps(Foot(p), .06f)) { why = Lang.T("{0} ile çakışıyor", p.def.name); return false; }
+                if (o.Overlaps(Foot(p), .06f)) { why = Overlap(p.def); return false; }
             }
             return true;
         }
 
-        static string Taken(string type) => type switch { "rug" => "There is already a rug here", "chandelier" or "pendant" => "There is already a light here", _ => null };
+        static string Overlap(ItemDef def) => Lang.T("{0} ile çakışıyor", def.name);
+        static string Taken(string type) => type switch { "ceilingfan" => type, "rug" => "There is already a rug here", "chandelier" or "pendant" => "There is already a light here", _ => null };
 
         // ---------- duvar görünümü ----------
         public void ToggleWalls() { WallsDown = !WallsDown; RefreshWalls(); Changed?.Invoke(); }

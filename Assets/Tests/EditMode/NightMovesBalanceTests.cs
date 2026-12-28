@@ -128,7 +128,7 @@ namespace Casino.Tests
         {
             Start();
             string tags = poster.Tags(Poster.Neighbours);
-            StringAssert.Contains("Shopkeepers x1.5", tags);
+            StringAssert.Contains("Shopkeepers +50%", tags);
             StringAssert.DoesNotContain("Locals", tags);
         }
 

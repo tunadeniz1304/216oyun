@@ -35,7 +35,7 @@ namespace Casino.Tycoon
 
             var kb = Keyboard.current;
             if (kb != null && kb.lKey.wasPressedThisFrame && !TycoonHud.I.Blocks && !Hud.I.Typing) patrol.Switch();
-            Draw(game.LightsOff ? Look.Dark : Patrol.Outside ? Look.Police : Look.Lit);
+            Draw(game.LightsOff ? Look.Dark : Patrol.Outside || patrol.Soon ? Look.Police : Look.Lit);
             seen.style.width = Length.Percent(patrol.Seen * 100);
         }
 

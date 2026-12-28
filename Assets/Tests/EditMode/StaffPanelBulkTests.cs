@@ -159,11 +159,20 @@ namespace Casino.Tests
             guard.loyalty = 4;
             var ui = panel.DrawForTest(hire: false);
             Press(FindButton(ui, "Train all (+1)"));
-            string shownMixed = ui.Q(className: "staff-train-all").Q<Label>(className: "staff-train-gain")?.text;
+            (string text, string tip) Shown()
+            {
+                var gain = ui.Q(className: "staff-train-all").Q<Label>(className: "staff-train-gain");
+                var row = gain.parent.parent;
+                Assert.AreEqual(PickingMode.Position, row.pickingMode);
+                return (gain.text, row.tooltip);
+            }
+            var (shortMixed, shownMixed) = Shown();
+            Assert.AreEqual("Everyone gets better at their job", shortMixed);
             Assert.AreEqual("Each worker gains +1 skill. Loyalty +1 for 2 of 4 (2 at max).", shownMixed);
 
             Press(FindButton(ui, "Dealers (3)"));
-            string shownDealers = ui.Q(className: "staff-train-all").Q<Label>(className: "staff-train-gain")?.text;
+            var (shortDealers, shownDealers) = Shown();
+            Assert.AreEqual(StaffTuning.GainShort(Role.Dealer), shortDealers);
             StringAssert.Contains(StaffTuning.Gain(Role.Dealer), shownDealers);
             StringAssert.Contains("Loyalty +1 for 1 of 3 (2 at max).", shownDealers);
 
