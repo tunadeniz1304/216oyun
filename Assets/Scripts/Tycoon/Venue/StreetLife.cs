@@ -15,7 +15,7 @@ namespace Casino.Tycoon
         /// Tabelanın ampulleri bu kadar saniyede yer değiştirir. Yavaş: göz yormasın.
         const float Blink = .9f, Off = .22f;
 
-        class Ride { public Transform t; public readonly List<Transform> wheels = new(); public float s, v, wait, length, axles, radius; public int lane, lamp = -1; public bool dropped, stop, special; public EngineSound sound; public Bay bay; public float turn = -1; public bool leaving; }
+        class Ride { public Transform t; public readonly List<Transform> wheels = new(); public float s, v, wait, length, width, axles, radius; public int lane, lamp = -1; public bool dropped, stop, special; public EngineSound sound; public Bay bay; public float turn = -1; public bool leaving; }
         class Gull { public Transform t, left, right; public Vector3 at; public float r, turn, beat; }
         class Walker { public PersonBody body; public GameObject umbrella; public List<GameObject> warm; public Look look; public Random.State seed; public Vector2 a, b; public float s, speed, size; public bool carries; }
 
@@ -175,7 +175,7 @@ namespace Casino.Tycoon
         Ride NewRide(CarKind kind, Pal paintColor, int lane, float start)
         {
             var size = CarShapes.Size(kind);
-            var r = new Ride { lane = lane, s = start, length = size.length, axles = size.rear - size.front, radius = size.radius };
+            var r = new Ride { lane = lane, s = start, length = size.length, width = size.width, axles = size.rear - size.front, radius = size.radius };
             r.t = new GameObject("Car").transform;
             r.t.SetParent(transform, false);
             CarShapes.Shape(r.t, kind, paintColor, (g, wheel) => { Fade(g.GetComponent<MeshRenderer>(), paint, glow); if (wheel) r.wheels.Add(g.transform); });
@@ -251,6 +251,13 @@ namespace Casino.Tycoon
         }
         /// left metre sonra en çok end hızında olmak için şimdi en çok bu hız.
         static float Slow(float left, float end) => left <= 0 ? end : Mathf.Max(.25f, Mathf.Sqrt(end * end + 2 * Brake * left));
+
+        /// Farı yanan araçlar (#928): yoldakiler ve duraktakiler. Park yerine giren ya da oradan çıkan sayılmaz.
+        internal void Lit(List<(Transform car, float length, float width)> into)
+        {
+            foreach (var r in rides) if (r.turn < 0) into.Add((r.t, r.length, r.width));
+            foreach (var c in callers) into.Add((c.r.t, c.r.length, c.r.width));
+        }
 
         // ---------- yayalar ----------
         void AddWalker(int i)

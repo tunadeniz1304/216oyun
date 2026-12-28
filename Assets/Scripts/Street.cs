@@ -16,7 +16,7 @@ namespace Casino
         /// House Edge: devriye ve geçen arabalar uzak şeritten gider, yakın şerit duraktaki otobüsün ve taksinindir (#925).
         const float FarLane = -.76f;
         static bool Wanted => GameMode.HasStreet;
-        public bool Busy => car; public bool Police => car && police; public bool Siren => car && siren; public Transform Car => car;
+        public bool Busy => car; public bool Police => car && police; public bool Siren => car && siren; public Transform Car => car; public float CarLength => length;
         /// Araba kapının görüş alanında mı?
         public bool AtDoor => car && Abs(z) < Zone; public float Z => z;
 
