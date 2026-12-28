@@ -21,7 +21,7 @@ def coinpusher():
     [B(sx*.48,0,.9,.006,.78,.82,'glass',0) for sx in(-1,1)]; B(0,-.41,1.0,.94,.006,.72,'glass',0)
     # tabela
     B(0,0,1.72,1.06,.9,.34,'gloss:#de6f9f',.03); B(0,-.455,1.76,.98,.012,.26,'plastic:orange',.004)
-    X('COIN PUSHER',0,-.464,1.89,.15,'plastic:cream','f','cooper',ex=.004,bev=0); bulbs([(-.48+k*.12,-.46,1.73) for k in range(9)],r=.016)
+    X('COIN PUSHER',0,-.464,1.89,.15,'plastic:#6a1420','f','cooper',ex=.004,bev=0); bulbs([(-.48+k*.12,-.46,1.73) for k in range(9)],r=.016)
 @item(2)
 def coinpushershelf():
     B(0,.2,.90,.93,.42,.09,'steel',.004); coins(55,.42,(.03,.36),.992,2)

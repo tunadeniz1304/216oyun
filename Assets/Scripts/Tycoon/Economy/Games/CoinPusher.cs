@@ -29,7 +29,7 @@ namespace Casino.Tycoon
             card.build = Shapes.CoinPusher;
             return card;
         }
-        public override ItemStat MakeStats() => new() { price = 900, nightly = 15, appeal = 3, breaks = true };
+        public override ItemStat MakeStats() => new() { price = 900, nightly = 15, breaks = true };
         public override PackRound MakeRound(Transform visual, Built built, int seats) => new CoinRound(visual);
     }
 
