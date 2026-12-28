@@ -109,6 +109,14 @@ namespace Casino
             return l;
         }
 
+        /// Karaya çıkan tayfa (#915): hepsi aynı lacivert ceket ve beyaz pantolonla. Ceket düğmeleri onu öteki kumarbazlardan ayırır.
+        public static Look Sailor()
+        {
+            var l = For(GuestType.Gambler);
+            l.top = Pal.Navy; l.bottom = Pal.White; l.accent = Pal.White; l.skirt = false; l.gear = Gear.Buttons;
+            return l;
+        }
+
         /// Gövdeyi görünüşün kendisi seçer (FNV özeti): fazladan zar atılmaz, aynı kişi hep aynı gövdeyle gelir.
         static Build BuildOf(Look l)
         {

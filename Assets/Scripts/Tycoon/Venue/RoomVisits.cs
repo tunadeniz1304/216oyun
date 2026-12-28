@@ -5,7 +5,7 @@ using Random = UnityEngine.Random;
 
 namespace Casino.Tycoon
 {
-    /// Müşteriler gece bara, tuvalete ve kahvehaneye uğrar, sahnede biri varsa onu seyreder, ışıklı pistte sırayla dans eder (#606). Yalnız görüntüdür: gecenin hesabına (NightSim) karışmaz.
+    /// Müşteriler gece bara, tuvalete ve kahvehaneye uğrar, sahnede biri varsa onu seyreder, ışıklı pistte sırayla dans eder (#606), müzik kutusu ya da tablo gibi süslerin önünde durur (#914). Yalnız görüntüdür: gecenin hesabına (NightSim) karışmaz.
     /// Salon yoksa ve gece atlanırken NightFloor'un bedenleri de yoktur, hiçbir şey olmaz.
     public class RoomVisits : GameSystem
     {
@@ -17,10 +17,14 @@ namespace Casino.Tycoon
         /// Pistte aynı anda en çok kaç kişi, kaç müşteriye bir dansçı, kaç saniye, aralarında kaç metre.
         const int MostDancers = 5, GuestsPerDancer = 4;
         const float DanceFrom = 14, DanceTo = 26, DanceSpace = .8f, DanceEdge = .4f;
+        /// Süsün önünde kaç saniye durulur; insan meşgulse uğrayış kaç saniye bekler?
+        const float EnjoyFrom = 5, EnjoyTo = 8, EnjoyWait = 16;
+        /// Tayfanın turu: insan masasına yürüyorsa barı kaç saniye bekler?
+        const float RoundWait = 8;
         const float ToiletFrom = 9, ToiletTo = 22, SitSeconds = 7, ToiletSeconds = 4.5f;
 
         /// Bir müşterinin salondaki hâli. mind: NightFloor'un verdiği akıl; brain ondan farklıysa insanı bir olay almıştır.
-        class Body { public Agent agent; public Action<Agent> mind; public float toiletIn, watchIn; public bool drank; public int danced; }
+        class Body { public Agent agent; public Action<Agent> mind; public float toiletIn, watchIn; public bool drank; public int danced; public int decor; public float decorLeft, roundLeft; }
         /// Süren bir uğrama. Bitince insan next ile eski işine döner.
         class Visit { public Agent agent; public PlacedItem item; public Action<Agent> mind, next; public bool started; public float left, clapIn = float.MaxValue; public Vector2? dance, spot; }
         /// Yuvarlak locaya birlikte oturanlar: kaç müşteriden biri kalkar, ne kadar otururlar, loca ne kadar boş durur (#980).
@@ -56,6 +60,7 @@ namespace Casino.Tycoon
             if (G.Find<NightShift>()?.Sim is not { } sim) return;
             sim.Arrived += Arrived;
             sim.Drank += Drank;
+            sim.Enjoyed += Enjoyed;
             sim.Left += Left;
         }
 
@@ -72,12 +77,17 @@ namespace Casino.Tycoon
             bodies[g] = new Body { agent = a, mind = a.brain, toiletIn = Random.value < ToiletWhilePlaying ? Random.Range(ToiletFrom, ToiletTo) : float.MaxValue, watchIn = Random.value < (StarNight.On ? WatchStar : WatchWhilePlaying) ? Random.Range(WatchFrom, WatchTo) : float.MaxValue };
         }
 
-        /// İçkisini söyleyen kimi zaman tezgâha gidip içer.
+        /// İçkisini söyleyen kimi zaman tezgâha gidip içer. Tayfa turunu hep barda içer.
         void Drank(Guest g, int pay)
         {
-            if (!bodies.TryGetValue(g, out var b) || b.drank || !Free(b) || Random.value > DrinkAtBar) return;
+            if (!bodies.TryGetValue(g, out var b) || b.drank) return;
+            if (g.crew) { b.roundLeft = RoundWait; return; }
+            if (!Free(b) || Random.value > DrinkAtBar) return;
             b.drank = Sit(b.agent, RoomKind.Bar, b.mind);
         }
+
+        /// Hesap bu müşteriyi bir süse yolladı: işi biter bitmez gider.
+        void Enjoyed(Guest g, int item) { if (bodies.TryGetValue(g, out var b)) (b.decor, b.decorLeft) = (item, EnjoyWait); }
 
         /// Keyfi yerinde kalkan, çıkmadan önce bir yere uğrar.
         void Left(Guest g)
@@ -100,6 +110,18 @@ namespace Casino.Tycoon
                 if (!b.agent) continue;
                 b.toiletIn -= dt;
                 b.watchIn -= dt;
+                if (b.roundLeft > 0)
+                {
+                    b.roundLeft -= dt;
+                    if (Free(b) || LeavesWalk(b)) { b.drank = true; b.roundLeft = 0; if (!Sit(b.agent, RoomKind.Bar, b.mind)) Go(b.agent, RoomKind.Bar, null, 0, b.mind, DoorQueue.GoToBar); }
+                    continue;
+                }
+                if (b.decorLeft > 0)
+                {
+                    b.decorLeft -= dt;
+                    if ((Free(b) || Strolls(b) || Pauses(b)) && W.items.TryGetValue(b.decor, out var decor) && decor && Enjoy(b.agent, decor, b.mind)) b.decorLeft = 0;
+                    continue;
+                }
                 if (b.toiletIn > 0 && b.watchIn > 0 || !Free(b)) continue;
                 if (b.toiletIn <= 0) { b.toiletIn = float.MaxValue; Wash(b.agent, b.mind); }
                 else { b.watchIn = float.MaxValue; Watch(b.agent, b.mind); }
@@ -126,6 +148,21 @@ namespace Casino.Tycoon
 
         /// Masasında oynuyor ya da boşta dolaşıyor; başka bir işin peşinde değil.
         static bool Free(Body b) => b.agent && b.agent.brain == b.mind && !b.agent.wantsOut && b.agent.waitAt == null && b.agent.StateName is "Use" or "Think";
+
+        /// Yürüyen denizci gideceği yerden vazgeçer, tuttuğu yer boşalır.
+        static bool LeavesWalk(Body b)
+        {
+            var a = b.agent;
+            if (a.brain != b.mind || a.wantsOut || a.waitAt != null || a.StateName != "Walk") return false;
+            if (a.seat != null) { a.seat.user = null; a.seat = null; }
+            return true;
+        }
+
+        /// Boşta, salonda bir yerden bir yere yürüyor.
+        static bool Strolls(Body b) => b.agent.brain == b.mind && !b.agent.wantsOut && b.agent.waitAt == null && b.agent.seat == null && b.agent.StateName == "Walk";
+
+        /// Dans ediyor ya da ayakta seyrediyor: süs için bırakabilir.
+        bool Pauses(Body b) => !b.agent.wantsOut && b.agent.StateName == "Think" && visits.Exists(v => v.agent == b.agent && v.started && v.next == b.mind && v.agent.brain == v.mind && (v.dance ?? v.spot) != null);
 
         // ---------- uğramak ----------
         /// Barda tezgâhın taburesine (tezgâh nerede olursa olsun), kahvehanede bir sandalyeye oturur.
@@ -176,6 +213,36 @@ namespace Casino.Tycoon
             if (Random.value < .35f) visits[^1].clapIn = Random.Range(.5f, 2);
             return true;
         }
+
+        // ---------- süsler (#914) ----------
+        /// Süslerin önünde şu an duranlar.
+        public int Enjoying => visits.FindAll(v => v.agent && v.started && v.item && ItemStats.Enjoyed(v.item.data.type) != null && v.agent.StateName == "Think").Count;
+
+        /// Süsün önünde durup dinler ya da bakar. Önünde yer yoksa gitmez.
+        bool Enjoy(Agent a, PlacedItem p, Action<Agent> next)
+        {
+            if (Before(p, s => !visits.Exists(v => v.agent && v.spot is { } t && (t - s).sqrMagnitude < .25f)) is not { } spot) return false;
+            Go(a, null, p, 0, next, x => x.GoExactly(spot, Act.Look, Random.Range(EnjoyFrom, EnjoyTo), p.transform.position)).spot = spot;
+            return true;
+        }
+
+        /// Müşterinin eşyanın önünde durabileceği yer. Kapıdan yürünemiyorsa null.
+        public static Vector2? Before(PlacedItem p, Func<Vector2, bool> also = null)
+        {
+            // duvardaki eşyanın kaydındaki yer zemindeki yeri değildir
+            var at = p.transform.position;
+            var o = p.def.wall ? Obb.Of(new Vector2(at.x, at.z), p.transform.eulerAngles.y, Vector2.zero, new Vector2(p.built.footS.x, .1f)) : p.Footprint;
+            int door = Mathf.Max(1, W.nav.Region(Crowd.I ? Crowd.I.DoorInside : Vector2.zero));
+            var area = HallPlan.At(W.data, o.c - o.ay * (o.h.y + .1f));
+            foreach (float far in p.def.wall ? WallSteps : FloorSteps)
+                foreach (float side in Sides)
+                {
+                    var spot = o.c - o.ay * (o.h.y + far) + o.ax * side;
+                    if (area.Contains(spot) && W.nav.Region(spot) == door && !StageRoom.InFront(W.data, spot) && also?.Invoke(spot) != false) return spot;
+                }
+            return null;
+        }
+        static readonly float[] WallSteps = { .9f, 1.2f, .6f, 1.5f }, FloorSteps = { .45f, .7f, 1 }, Sides = { 0, .4f, -.4f };
 
         /// VIP masasındaki yerinden kalkmaz, karşılanmayı bekleyen balina kapıda kalır.
         static bool MayLeave(Guest g, Body b) => !g.vip && !(g.table != null && W.items.TryGetValue(g.table.id, out var t) && VipRoom.Holds(t.data)) && Free(b);
@@ -298,6 +365,10 @@ namespace Casino.Tycoon
             return v;
         }
 
-        public override void Dev(DevMenu m) => m.Row("Room visits", () => string.Join(", ", Array.ConvertAll(Stops, r => $"{r} {Count(r)}")));
+        public override void Dev(DevMenu m)
+        {
+            m.Row("Room visits", () => string.Join(", ", Array.ConvertAll(Stops, r => $"{r} {Count(r)}")));
+            m.Row("Decor visits", () => G.Find<NightShift>()?.Sim is { } sim ? $"{sim.DecorVisits} tonight, {Enjoying} there now" : "-", ("Visit now", () => G.Find<NightShift>()?.Sim?.HurryDecor()));
+        }
     }
 }
