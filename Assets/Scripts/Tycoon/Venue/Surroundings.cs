@@ -70,8 +70,9 @@ namespace Casino.Tycoon
             if (!want) { if (root) Clear(); return; }
             var r = W.data.room;
             float deep = HallPlan.DepthOf(W.data);
-            string now = $"{Game.I.Venue.tier} {r.w} {r.d} {deep}";
-            if (now != key) { Clear(); key = now; Build(VenueDefs.Of(Game.I.Venue.tier).district, r, deep); }
+            float? dock = W.data.rooms.Find(z => z.Is(RoomKind.LoadingDoor)) is { } door ? door.x : null;
+            string now = $"{Game.I.Venue.tier} {r.w} {r.d} {deep} {dock}";
+            if (now != key) { Clear(); key = now; Build(VenueDefs.Of(Game.I.Venue.tier).district, r, deep, dock); }
             Show();
         }
 
@@ -94,9 +95,9 @@ namespace Casino.Tycoon
             key = null;
         }
 
-        void Build(District d, RoomData r, float deep)
+        void Build(District d, RoomData r, float deep, float? dock)
         {
-            var site = new Site(r, deep);
+            var site = new Site(r, deep) { dock = dock };
             SurroundingShapes.Build(d, site);
             root = new GameObject("Surroundings");
             root.transform.SetParent(transform, false);

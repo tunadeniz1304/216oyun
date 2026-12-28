@@ -35,6 +35,9 @@ namespace Casino.Tycoon
         /// Yolun karşısındaki otopark (#922). edge: yola bakan kenarı, curb: yolun bina tarafındaki kenarı, x: arabaların ortası, bays: her yerin z'si. 1. mekânda null.
         public class Park { public float edge, curb, x; public Vector3 valet; public readonly List<float> bays = new(); }
         public Park park;
+        /// Yükleme kapısının (#1007) dışı: kamyonet buraya geri yanaşır, eşya konmaz. Kapı yoksa null.
+        public float? dock;
+        internal bool Docks(float x, float half) => dock is { } d && Mathf.Abs(x - d) < half + .8f;
         /// 1. mekânın durağı (#925): araçların şeridi (lane) ve durduğu yer (z), kaldırımın kenarı, yolun iki ucu. Öteki mekânlarda null.
         public class BusStop { public float lane, curb, z, z0, z1; }
         public BusStop stop;
@@ -648,9 +651,9 @@ namespace Casino.Tycoon
             int bi = 0;
             for (float x = other - 13f; x < s.right + 14f; x += 9.2f, bi++)
             {
-                if (x >= x0 + 2f && Mathf.Abs(x - road) > wide / 2 + 1.5f) Bench(k, V(x, -.03f, deck - .42f), 0);
+                if (x >= x0 + 2f && Mathf.Abs(x - road) > wide / 2 + 1.5f && !s.Docks(x, .8f)) Bench(k, V(x, -.03f, deck - .42f), 0);
                 float lx = x + 4.6f;
-                if (bi % 2 == 0 && lx >= x0 + 2f && lx < s.right + 13f && Mathf.Abs(lx - road) > wide / 2 + 1.4f) Lamp(k, s, V(lx, -.03f, deck - .22f), 1, false);
+                if (bi % 2 == 0 && lx >= x0 + 2f && lx < s.right + 13f && Mathf.Abs(lx - road) > wide / 2 + 1.4f && !s.Docks(lx, .2f)) Lamp(k, s, V(lx, -.03f, deck - .22f), 1, false);
             }
             // yolun karşısındaki geniş kaldırım: arka kamera açısından (turn2) görünen sahil parkı (#734)
             float px0 = x0 + 2.2f, px1 = other - 4.4f, pm = (px0 + px1) / 2;
