@@ -22,13 +22,14 @@ namespace Casino.Tests
         }
         [TearDown] public void Down() { Game.Close(); GameMode.OldMenu = false; Object.DestroyImmediate(crowd.gameObject); Object.DestroyImmediate(world.gameObject); World.I = oldWorld; Crowd.I = oldCrowd; }
 
-        void Open(int tier)
+        /// row: 1. mekânda da odalar ön kenarda yan yana dursun (öteki mekânların kuralı, #986).
+        void Open(int tier, bool row = false)
         {
             Game.Close();
             foreach (var p in world.items.Values.ToArray()) Object.DestroyImmediate(p.gameObject);
             world.items.Clear();
             g = Game.Open(wear = new Wear(), works = new Renovation(), rooms = new Rooms(), shop = new Shop(), new Staff(), new ItemShop()); g.NewGame(5);
-            g.MoveIn(VenueDefs.Of(tier).Make(), 0); g.Set(Stat.Cash, 90000, "test");
+            g.MoveIn(VenueDefs.Of(tier).Make(), 0); if (row) { g.Venue.hall.room.look = 2; g.Venue.hall.room.w = 10.6f; } g.Set(Stat.Cash, 90000, "test");
             world.Apply(g.Venue.hall, false); world.ClearUndo(); shop.Settle();
         }
         static ItemData New(string type, float x, float z) { var d = Catalog.Get(type).NewData(); (d.x, d.z) = (x, z); return d; }
@@ -111,7 +112,7 @@ namespace Casino.Tests
 
         [Test] public void A_new_room_that_pushes_the_others_keeps_the_undo_list()
         {
-            Open(1); Buy(RoomKind.Bar); works.Buy(Renovation.Of(RenovationKind.Water)); Buy(RoomKind.Toilet); world.ClearUndo();
+            Open(1, true); Buy(RoomKind.Bar); works.Buy(Renovation.Of(RenovationKind.Water)); Buy(RoomKind.Toilet); world.ClearUndo();
             var bar = Rooms.Area(RoomKind.Bar).Value; int start = g.Cash, id = Put("plant", bar.xMin + .4f, bar.yMin + .5f).id; float inside = Real(id).x - bar.xMin; Move(id, 0, 2); int plant = start - g.Cash;
             Buy(RoomKind.Front); Assert.AreEqual("Front Bar Toilet", Order); var now = Rooms.Area(RoomKind.Bar).Value; Assert.Greater(now.xMin, bar.xMin + 1, "bar kaydı"); int room = start - plant - g.Cash;
             world.Undo(); Assert.AreEqual(3, Hall.rooms.Count); Assert.AreEqual(inside, Real(id).x - now.xMin, .01f); Assert.AreEqual(start - plant - room, g.Cash);

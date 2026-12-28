@@ -96,9 +96,11 @@ namespace Casino.Tycoon
         {
             l.works.Add(key);
             var h = HallPlan.Hall(l);
-            foreach (var z in l.rooms)
+            foreach (var zone in l.rooms)
             {
-                bool inner = HallPlan.Of(z).xMin > h.xMin + .01f;
+                if (zone.edge == HallPlan.AtLeft) continue;
+                var z = HallPlan.Plain(zone); // kareler ve boya odanın kendi yönünden sayılır (#986)
+                bool inner = !HallPlan.Spread(l) && HallPlan.Of(z).xMin > h.xMin + .01f;
                 // Kareler ve dış duvardan sayılan parçalar bir ileri kayar, yeni açılan yer en dıştakinin rengini alır (Decor.Grid, Decor.Walls).
                 foreach (var t in l.tiles.FindAll(t => t.room == z.room))
                 {
@@ -117,6 +119,9 @@ namespace Casino.Tycoon
                 }
                 z.d += DeeperBy;
                 z.z -= DeeperBy / 2f;
+                if (zone.edge == HallPlan.AtFront) continue;
+                var turned = HallPlan.Turned(z, zone.edge);
+                (zone.x, zone.z, zone.w, zone.d) = (turned.x, turned.z, turned.w, turned.d);
             }
         }
 

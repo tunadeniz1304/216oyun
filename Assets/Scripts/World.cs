@@ -189,12 +189,12 @@ namespace Casino
         // ---------- konumlar ----------
         /// Duvarın salona düşen parçası. Odaların önündeki parçalar HallPlan.Spans içindedir.
         public float WallLength(int wall) => wall is 0 or 2 ? data.room.w : data.room.d;
-        public (Vector3 pos, Quaternion rot) WallFrame(int wall) { float w = data.room.w / 2, d = data.room.d / 2; var p = wall switch { 0 => new Vector3(0, 0, d), 1 => new Vector3(w, 0, 0), 2 => new Vector3(0, 0, HallPlan.All(data).yMin), _ => new Vector3(-w, 0, 0) }; return (p, Quaternion.Euler(0, wall * 90, 0)); }
+        public (Vector3 pos, Quaternion rot) WallFrame(int wall) { float w = data.room.w / 2, d = data.room.d / 2; var p = wall switch { 0 => new Vector3(0, 0, d), 1 => new Vector3(w, 0, 0), 2 => new Vector3(0, 0, -HallPlan.Far(data, 2)), _ => new Vector3(-w, 0, 0) }; return (p, Quaternion.Euler(0, wall * 90, 0)); }
 
         /// Süsün asıldığı yüzey: iç yüzeyin ortası (zeminde) ve yönü. -z odaya bakar.
         public bool HostFrame(ItemData d, out Vector3 pos, out Quaternion rot, out float length, out float height)
         {
-            if (d.host < 0) { int w = -d.host - 1; (pos, rot) = WallFrame(w); length = WallLength(w); height = WallH; return true; }
+            if (d.host < 0) { int w = -d.host - 1; (pos, rot) = WallFrame(w); pos += rot * Vector3.forward * HallPlan.Off(data, w, d.u); length = WallLength(w); height = WallH; return true; }
             pos = default; rot = Quaternion.identity; length = height = 0; if (!items.TryGetValue(d.host, out var p) || Shapes.IsLow(p.data)) return false;
             rot = Quaternion.Euler(0, p.data.rot + (d.side == 1 ? 180 : 0), 0); pos = new Vector3(p.data.x, 0, p.data.z) + rot * new Vector3(0, 0, -(d.type == "pilaster" ? .06f : .075f) * p.data.scale); length = p.data.len * p.data.scale; height = Shapes.PartitionH * p.data.scale; return true;
         }
@@ -265,6 +265,8 @@ namespace Casino
             Obb Foot(PlacedItem p) => destinations != null && destinations.TryGetValue(p.data.id, out var at) ? at : p.Footprint;
             if (def.flat)
             {
+                foreach (var z in data.rooms)
+                    if (z.edge == HallPlan.AtLeft && o.c.x < -data.room.w / 2 && o.Overlaps(HallPlan.Way(data, z), .02f)) { why = "It blocks a doorway"; return false; }
                 // yere serilen ve tavana asılan eşya masalarla çakışmaz; House Edge'de kendi cinsinin üstüne de konmaz
                 if (GameMode.HouseEdge && Taken(d.type) is { } taken) foreach (var p in items.Values) if (p.data.id != d.id && Taken(p.data.type) == taken && o.Overlaps(Foot(p), .06f)) { why = taken == "ceilingfan" ? Overlap(p.def) : taken; return false; }
                 return true;
@@ -285,13 +287,15 @@ namespace Casino
         // ---------- duvar görünümü ----------
         public void ToggleWalls() { WallsDown = !WallsDown; RefreshWalls(); Changed?.Invoke(); }
         public bool WallHigh(int wall) => !WallsDown && room.IsHigh(wall);
+        /// Duvarın u'daki parçası: 1. mekânda bir odanın önünü kesen parça da alçalır (HallPlan.Hides).
+        public bool WallHigh(int wall, float u) => !WallsDown && room.IsHigh(wall, u);
         public void RefreshWalls()
         {
             room.Refresh(WallsDown);
             foreach (var p in items.Values)
             {
-                if (p.def.wall) p.SetVisible(p.data.host < 0 ? WallHigh(-p.data.host - 1) : !WallsDown);
-                else if (Tycoon.WallBacked.Is(p.data.type)) p.transform.localScale = new Vector3(1, WallHigh(Tycoon.WallBacked.WallOf(p.data)) ? 1 : Tycoon.WallBacked.Low, 1) * p.data.scale; // duvarıyla birlikte alçalır, salonu kapatmaz
+                if (p.def.wall) p.SetVisible(p.data.host < 0 ? WallHigh(-p.data.host - 1, p.data.u) : !WallsDown);
+                else if (Tycoon.WallBacked.Is(p.data.type)) p.transform.localScale = new Vector3(1, WallHigh(Tycoon.WallBacked.WallOf(p.data), HallPlan.Along(Tycoon.WallBacked.WallOf(p.data), new Vector2(p.data.x, p.data.z))) ? 1 : Tycoon.WallBacked.Low, 1) * p.data.scale; // duvarıyla birlikte alçalır, salonu kapatmaz
                 else if (p.def.partition) p.transform.localScale = new Vector3(p.data.scale, p.data.scale * (WallsDown ? .16f : 1), p.data.scale);
             }
         }

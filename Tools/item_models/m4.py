@@ -80,7 +80,8 @@ def aquarium():
     for x,c in((-.2,'pink'),(.45,'orange'),(-.68,'purple')): [TU([(x,-.05,.68),(x+cos(a)*.08,-.05+.04*sin(a),.8),(x+cos(a)*.14,-.05+.05*sin(a),.92)],.022,'plastic:'+c,smooth=True) for a in [k*tau/6 for k in range(6)]]
     for x,z,c,d in((-.5,1.2,'orange',1),(-.1,1.05,'yellow',-1),(.2,1.28,'red',1),(.55,1.1,'cyan',-1),(.05,.86,'pink',1),(-.8,1.32,'yellow',1),(.78,1.33,'orange',-1)):
         with at(x,-.12,z,0 if d>0 else 180): blob(0,0,0,(.085,.025,.05),'plastic:'+c); EXT([(-.075,0),(-.14,.045),(-.14,-.045)],.012,'plastic:'+c,.002,'y'); S(.05,-.022*d,.012,.009,'plastic:black')
-    [S(R.uniform(-.1,.0),-.15,.8+k*.07,.012,'glass') for k in range(8)]; [B(sx*.93,sy*.25,.6,.03,.03,.9,GL,.004) for sx in(-1,1) for sy in(-1,1)]; B(0,0,1.5,1.9,.56,.1,'wood:mahog',.02); TU([(-.95,-.285,1.51),(.95,-.285,1.51)],.012,GL); B(0,-.0,.69,1.82,.48,.8,'glass',.002)
+    [S(R.uniform(-.1,.0),-.15,.8+k*.07,.012,'glass') for k in range(8)]; [B(sx*.93,sy*.25,.6,.03,.03,.9,GL,.004) for sx in(-1,1) for sy in(-1,1)]; B(0,0,1.5,1.9,.56,.1,'wood:mahog',.02); TU([(-.95,-.285,1.51),(.95,-.285,1.51)],.012,GL)
+    # cam kutu modelde opak kalıyor; cam panelleri oyunda Shapes.Aquarium GlassPane ile çizer (#982)
 @item(3,yaw=30,pitch=16)
 def goldenlion():
     plinth(.8,1.2,.6); m=GL
@@ -98,10 +99,11 @@ def flowertower():
     [TU([(0,0,.78),(.3*cos(a),.3*sin(a),1.0+.1*sin(a*5)),(.6*cos(a),.6*sin(a),.95+.3*sin(a*3))],.018,'plastic:green',smooth=True) for a in [k*tau/12 for k in range(12)]]; S(0,0,1.05,.38,'plastic:dgreen')
 @item(3,pitch=12)
 def crystalcurtain():
-    TU([(-.95,0,2.0),(.95,0,2.0)],.024,GL); [S(s*.98,0,2.0,.05,GL) for s in(-1,1)]; [ (LA(spl([(.001,0),(.17,0),(.17,.02),(.03,.05),(.022,.1),(.022,2.0)]),GL,s*.95,0)) for s in(-1,1)]; R=random.Random(3)
-    for i in range(34):
-        x=-.88+i*.0533; n=int(20+7*abs(cos((i/33-.5)*pi*2))); 
-        for k in range(n): z=1.95-k*.062; c='glow:#fff2d0@.8' if (i+k)%5==0 else 'mirror:#dfe6ee' if (i*k)%3 else 'mirror:#f0cfa0'; LA([(.001,-.024),(.017,0),(.001,.024)],c,x,0,z,6,10)
+    TU([(-.95,0,2.0),(.95,0,2.0)],.024,GL); [S(s*.98,0,2.0,.05,GL) for s in(-1,1)]; [ (LA([(r,max(0,h)) for r,h in spl([(.001,0),(.17,0),(.17,.02),(.03,.05),(.022,.1),(.022,2.0)])],GL,s*.95,0)) for s in(-1,1)]
+    # 26 sıra, sıra başına 8-11 iri kristal: piyanonun sınırının altında kalsın (#982)
+    for i in range(26):
+        x=-.9+i*.072; n=int(8+3*abs(cos((i/25-.5)*pi*2)))
+        for k in range(n): z=1.95-k*.115; c='glow:#fff2d0@.8' if (i+k)%5==0 else 'mirror:#dfe6ee' if (i*k)%3 else 'mirror:#f0cfa0'; LA([(.001,-.042),(.026,0),(.001,.042)],c,x,0,z,6,10)
 @item(3)
 def marblebust():
     plinth(.52,.52,1.05); m='marble:#efe9dc'
@@ -134,7 +136,7 @@ def keyrack():
             with at(-.57+i*.19,-.0,.12+j*.21): B(0,0,0,.165,.03,.18,'plastic:#33201a',.004); C(0,-.02,.145,.008,.02,GL,'y'); (T(0,-.03,.125,.014,.003,GL,'y',16),EXT([(-.022,-.03),(.022,-.03),(.022,.03),(0,.045),(-.022,.03)],.008,'plastic:'+('red' if (i+j)%2 else 'green'),.001,'y').__setattr__('location',ST[-1]@Vector((0,-.03,.07)))) if R.random()<.75 else B(0,-.018,.03,.12,.01,.08,'plastic:white',.001,0)
 @item(3,pitch=24)
 def borne():
-    LA(spl([(.001,.06),(.92,.06),(.94,.1),(.94,.3),(.98,.38),(.9,.46),(.5,.46)]),'velvet:#8c1420',seg=64); C(0,0,.02,.86,.08,'wood:mahog'); T(0,0,.12,.945,.014,GL); LA(spl([(.5,.44),(.42,.5),(.32,.98),(.34,1.06),(.24,1.08),(.001,1.08)]),'velvet:#8c1420',seg=64); [S(.37*cos(a),.37*sin(a),z,.02,GL,seg=12) for z,o in((.68,0),(.85,.2)) for a in [k*tau/16+o for k in range(16)]]; [TU([(.52*cos(a),.52*sin(a),.47),(.9*cos(a),.9*sin(a),.455)],.009,GL) for a in [k*tau/8 for k in range(8)]]
+    LA(spl([(.001,.06),(.92,.06),(.94,.1),(.94,.3),(.98,.38),(.9,.46),(.5,.46)]),'velvet:#8c1420',seg=64); C(0,0,0,.86,.1,'wood:mahog'); T(0,0,.12,.945,.014,GL); LA(spl([(.5,.44),(.42,.5),(.32,.98),(.34,1.06),(.24,1.08),(.001,1.08)]),'velvet:#8c1420',seg=64); [S(.37*cos(a),.37*sin(a),z,.02,GL,seg=12) for z,o in((.68,0),(.85,.2)) for a in [k*tau/16+o for k in range(16)]]; [TU([(.52*cos(a),.52*sin(a),.47),(.9*cos(a),.9*sin(a),.455)],.009,GL) for a in [k*tau/8 for k in range(8)]]
     C(0,0,1.08,.18,.03,GL); LA(spl([(.1,1.1),(.17,1.2),(.19,1.36),(.13,1.4)]),'gloss:cream'); T(0,0,1.36,.17,.012,GL); plant(0,0,1.38,14,.55)
 @item(3,pitch=16)
 def goldpalm():

@@ -14,7 +14,7 @@ namespace Casino.Tycoon
             // kartlar: toplanır, dağıtılır, tek kart açılır, ortaya üç kart gelir, eller açılır
             ["gather"] = (.26f, false), ["deal"] = (.32f, false), ["flip"] = (.42f, true), ["card"] = (.46f, true), ["show"] = (.4f, false),
             // zarlar, rulet topu, çarkıfelek, fişler
-            ["rattle"] = (.36f, false), ["dice"] = (.52f, true), ["wheel"] = (.48f, true), ["hop"] = (.5f, false), ["clack"] = (.5f, true), ["chips"] = (.34f, false),
+            ["rattle"] = (.36f, false), ["dice"] = (.52f, true), ["wheel"] = (.48f, true), ["hop"] = (.5f, false), ["clack"] = (.5f, true), ["chips"] = (.34f, false), ["peg"] = (.3f, false),
         };
         public static IEnumerable<string> All => rules.Keys;
         public static bool Main(string sound) => rules.TryGetValue(sound, out var r) && r.main;
@@ -78,6 +78,7 @@ namespace Casino.Tycoon
                 r = (.42f, true);
             }
             else if (!known) return;
+            r.loud *= ClosingLights.Sound(ClosingSound.Tables); // kapanışta masalar makinelerden sonra susar
             if (table == Ear) close(sound, table.transform.position, r.loud, pitch);
             else if (r.main) { float scale = FarScale(near(table.transform.position)); if (scale > 0) far(sound, table.transform.position, r.loud * scale, pitch); }
         }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Casino.Tycoon;
 using NUnit.Framework;
@@ -212,6 +213,352 @@ namespace Casino.Tests
             Make.Day(new Shop(), new ItemShop());
             CollectionAssert.AreEquivalent(new[] { "hour", "minute" }, Catalog.Build(Catalog.Get("sunburstclock").NewData()).partMeshes.Select(p => p.kind));
             Assert.GreaterOrEqual(Catalog.Build(Catalog.Get("marbletable").NewData()).seats.Count, 3);
+        }
+
+        // ---------- kumarhanenin lobi süsleri (#982) ----------
+        static readonly (string key, string name, int price)[] LobbyItems =
+        {
+            ("fountain", "Fountain", 3500), ("aquarium", "Aquarium", 1800), ("goldpalm", "Gold palm", 1100),
+            ("crystalcurtain", "Crystal curtain", 1500), ("telex", "Telex desk", 350)
+        };
+
+        /// Beşi de kumarhanede satılır, kartı adı ve fiyatıyla doğrudur; etkisi olanın cümlesi vardır.
+        [Test] public void The_lobby_ornaments_are_sold_in_the_casino_with_a_card_sentence([ValueSource(nameof(LobbyItems))] (string key, string name, int price) item)
+        {
+            var g = Make.Day(new Shop(), new ItemShop(), new VenueStats());
+            var def = Catalog.Get(item.key);
+            Assert.IsTrue(GameMode.InShop(def));
+            Assert.IsTrue(GameMode.Locked(def), "kumarhanede açılır");
+            Assert.AreEqual(3, ItemStats.Of(item.key).venue);
+            Assert.AreEqual((item.name, item.price), (def.name, ItemStats.Price(def.NewData())));
+
+            string does = ItemPacks.Does(item.key);
+            if (item.key == "fountain")
+            {
+                Assert.AreEqual("Guests toss in coins. You get them each morning.", does);
+                Assert.AreEqual(does, ItemShop.Details(def.NewData())[0]);
+            }
+            else if (item.key is "aquarium" or "crystalcurtain")
+            {
+                Assert.IsNotNull(does);
+                Assert.AreEqual(1, does.Count(c => c == '.'), does);
+                StringAssert.EndsWith(".", does);
+                Assert.AreEqual(does, ItemShop.Details(def.NewData())[0]);
+            }
+            else Assert.IsNull(does, "yalnız süs");
+        }
+
+        /// Modele yere basar, boyu doğru; kapladığı yerin içinde kalır ve kayıttan aynı döner.
+        [Test] public void The_lobby_ornaments_keep_their_size_and_come_back_from_a_save([ValueSource(nameof(LobbyItems))] (string key, string name, int price) item)
+        {
+            var g = Make.Day(new Shop(), new ItemShop(), new Lobby());
+            var def = Catalog.Get(item.key);
+            var d = def.NewData(); d.id = 7;
+            var b = Catalog.Build(d);
+            Assert.Greater(b.mesh.vertexCount, 0);
+            var box = b.mesh.bounds;
+            Assert.AreEqual(0, box.min.y, .01f, "yere basar");
+            Assert.AreEqual(b.height, box.max.y, .05f, "boyu");
+            Assert.LessOrEqual(box.size.x, b.footS.x + .04f, "kapladığı yerin içinde");
+            Assert.LessOrEqual(box.size.z, b.footS.y + .04f, "kapladığı yerin içinde");
+
+            g.Venue.hall.items.Add(d);
+            var h = Game.Open(new Shop(), new ItemShop(), new Lobby());
+            h.Load(JsonUtility.FromJson<SaveFile>(JsonUtility.ToJson(g.ToSave())));
+            Assert.IsTrue(d.Same(h.Venue.hall.items.Single(i => i.id == 7)));
+        }
+
+        /// Akvaryum 'bölmeler' sekmesindedir, bölme gibi durur, duvarlarla alçalır ve içinden yürünmez;
+        /// kristal perde de bölmedir ama yolu kapatmaz. Yol denemesi gerçek ızgarada çizilir.
+        [Test] public void Aquarium_blocks_its_place_and_crystal_curtain_keeps_the_way_open()
+        {
+            Make.Day(new Shop(), new ItemShop());
+            foreach (var key in new[] { Lobby.Aquarium, Lobby.CrystalCurtain })
+            {
+                var def = Catalog.Get(key);
+                Assert.IsTrue(def.partition, key);
+                Assert.AreEqual(PackWords.Divider, def.cat);
+            }
+
+            var aq = Catalog.Get(Lobby.Aquarium).NewData(); aq.id = 7; var ab = Catalog.Build(aq);
+            Assert.IsNotNull(ab.nav);
+            Assert.IsNotEmpty(ab.nav);
+            Assert.IsNotEmpty(PlacedItem.NavBlocksOf(aq, ab));
+            var nav = new NavGrid(); nav.Rebuild(new Rect(-6, -5, 12, 10), PlacedItem.NavBlocksOf(aq, ab));
+            Assert.IsFalse(nav.IsFree(Vector2.zero), "akvaryumun içi kapalı");
+            var path = new List<Vector2>();
+            Assert.IsTrue(nav.FindPath(new Vector2(-5, 0), new Vector2(5, 0), path), "akvaryumun çevresinden geçilmeli");
+            for (int i = 1; i < path.Count; i++) for (float t = 0; t <= 1; t += .02f) foreach (var o in PlacedItem.NavBlocksOf(aq, ab))
+                Assert.IsFalse(o.Contains(Vector2.Lerp(path[i - 1], path[i], t)), "akvaryumun içinden geçiyor");
+
+            var cc = Catalog.Get(Lobby.CrystalCurtain).NewData(); cc.id = 8; var cb = Catalog.Build(cc);
+            Assert.IsNotNull(cb.nav);
+            Assert.IsEmpty(cb.nav);
+            Assert.IsEmpty(PlacedItem.NavBlocksOf(cc, cb));
+            nav.Rebuild(new Rect(-6, -5, 12, 10), PlacedItem.NavBlocksOf(cc, cb));
+            Assert.IsTrue(nav.IsFree(Vector2.zero), "perdenin durduğu yer yürünebilir");
+            path.Clear();
+            Assert.IsTrue(nav.FindPath(new Vector2(-5, 0), new Vector2(5, 0), path), "perdenin içinden karşıya geçilmeli");
+            Assert.AreEqual(nav.Region(new Vector2(-5, 0)), nav.Region(Vector2.zero));
+            Assert.AreEqual(nav.Region(new Vector2(-5, 0)), nav.Region(new Vector2(5, 0)));
+
+            foreach (var key in new[] { Lobby.Fountain, Lobby.GoldPalm, Lobby.Telex })
+            {
+                var def = Catalog.Get(key);
+                Assert.IsFalse(def.partition, key);
+                Assert.IsNotEmpty(PlacedItem.NavBlocksOf(def.NewData(), Catalog.Build(def.NewData())), key);
+            }
+        }
+
+        /// Çeşmeye atılan paralar gece sonunda kasaya gelir; gece atlanınca da aynı sonuç çıkar.
+        [Test] public void Fountain_coins_are_collected_in_the_morning()
+        {
+            int seen = 0;
+            for (int seed = 1; seed <= 20; seed++)
+            {
+                var g = Make.Day(new NightShift(), new Lobby());
+                g.Core.seed = seed;
+                var table = Catalog.Get("hilo").NewData(); table.id = g.Venue.hall.nextId++; g.Venue.hall.items.Add(table);
+                var f = Catalog.Get(Lobby.Fountain).NewData(); f.id = g.Venue.hall.nextId++; g.Venue.hall.items.Add(f);
+                Make.PlayNight(g);
+                var lobby = g.Find<Lobby>();
+                Assert.AreEqual(lobby.CoinsTonight * Lobby.CoinValue, lobby.CashTonight);
+                var line = g.Report.lines.Find(l => l.stat == Stat.Cash && l.why == Lobby.Income);
+                if (lobby.CoinsTonight > 0)
+                {
+                    seen++;
+                    Assert.IsNotNull(line);
+                    Assert.AreEqual(lobby.CashTonight, line.amount, .001f);
+                    Assert.IsTrue(new ReportSheet(g.Report).income.Any(x => x.name == Lobby.Income), "gelir satırı");
+                }
+                else Assert.IsNull(line);
+            }
+            Assert.Greater(seen, 0, "yirmi tohumdan hiçbirinde para atılmadı");
+
+            var watched = Make.Day(new NightShift(), new Lobby());
+            watched.Core.seed = 7;
+            var t = Catalog.Get("hilo").NewData(); t.id = watched.Venue.hall.nextId++; watched.Venue.hall.items.Add(t);
+            var wf = Catalog.Get(Lobby.Fountain).NewData(); wf.id = watched.Venue.hall.nextId++; watched.Venue.hall.items.Add(wf);
+            Make.PlayNight(watched);
+            var skipped = Make.Day(new NightShift(), new Lobby());
+            skipped.Core.seed = 7;
+            t = Catalog.Get("hilo").NewData(); t.id = skipped.Venue.hall.nextId++; skipped.Venue.hall.items.Add(t);
+            wf = Catalog.Get(Lobby.Fountain).NewData(); wf.id = skipped.Venue.hall.nextId++; skipped.Venue.hall.items.Add(wf);
+            skipped.SkipNight();
+            Assert.AreEqual(watched.Find<Lobby>().CashTonight, skipped.Find<Lobby>().CashTonight);
+            Assert.AreEqual(watched.Find<Lobby>().CoinsTonight, skipped.Find<Lobby>().CoinsTonight);
+        }
+
+        [Test] public void No_fountain_no_coins()
+        {
+            var g = Make.Day(new NightShift(), new Lobby());
+            g.Core.seed = 5;
+            var table = Catalog.Get("hilo").NewData(); table.id = g.Venue.hall.nextId++; g.Venue.hall.items.Add(table);
+            Make.PlayNight(g);
+            Assert.AreEqual(0, g.Find<Lobby>().CoinsTonight);
+            Assert.IsFalse(g.Report.lines.Exists(l => l.why == Lobby.Income));
+        }
+        // ---------- kahvehanenin liman ve duvar süsleri (#975) ----------
+        static readonly (string key, string name, int price)[] Harbor =
+        {
+            ("umbrella", "Umbrella stand", 60), ("dartboard", "Dartboard", 100), ("birdcage", "Canary cage", 90), ("shipwheel", "Ship wheel", 120),
+            ("fishnet", "Fishing net", 70), ("modelship", "Model ship", 110), ("boombox", "Boombox", 160), ("wallcal", "Wall calendar", 20)
+        };
+
+        [Test] public void Harbor_items_are_sold_built_fitted_and_come_back_from_a_save()
+        {
+            var g = Make.Day(new Shop(), new ItemShop());
+            g.Set(Stat.Cash, 5000, "test");
+            foreach (var (key, name, price) in Harbor)
+            {
+                var def = Catalog.Get(key); var stat = ItemStats.Of(key);
+                Assert.IsNotNull(def, key); Assert.IsNotNull(stat, key);
+                Assert.AreEqual(name, def.name);
+                Assert.AreEqual(price, stat.price, key);
+                Assert.AreEqual(1, stat.venue, key);
+                Assert.IsTrue(GameMode.InShop(def), key);
+                Assert.IsFalse(GameMode.Locked(def), key);
+
+                var d = def.NewData(); d.id = 7;
+                var b = Catalog.Build(d);
+                Assert.Greater(b.mesh.vertexCount, 0, key);
+                var box = b.mesh.bounds;
+                if (def.wall) Assert.LessOrEqual(box.max.z, .005f, key + ": duvarın içine girer");
+                else Assert.AreEqual(0, box.min.y, .01f, key + ": yere basar");
+                Assert.LessOrEqual(box.size.x, b.footS.x + .04f, key + ": x kapladığı yerin içinde");
+                float deep = def.wall ? box.size.y : box.size.z;
+                Assert.LessOrEqual(deep, b.footS.y + .04f, key + ": derinlik kapladığı yerin içinde");
+                if (key == WallCalendarPack.Id) Assert.IsTrue(b.partMeshes.Any(p => p.kind == HarborPage.Part));
+                g.Venue.hall.items.Add(d);
+            }
+
+            var h = Game.Open(new Shop(), new ItemShop());
+            h.Load(JsonUtility.FromJson<SaveFile>(JsonUtility.ToJson(g.ToSave())));
+            CollectionAssert.AreEquivalent(Harbor.Select(x => x.key).ToList(), h.Venue.hall.items.Select(x => x.type).ToList());
+            Assert.AreEqual(1, h.Venue.hall.items.Count(i => i.type == WallCalendarPack.Id));
+        }
+
+        [Test] public void Harbor_cards_say_in_one_sentence_what_the_item_does()
+        {
+            foreach (var (key, _, _) in Harbor)
+            {
+                var def = Catalog.Get(key); var d = def.NewData(); d.id = 7;
+                string note = ItemPacks.All.Single(p => p.Key == key).Does;
+                if (key is "shipwheel" or "fishnet" or "boombox") Assert.IsNull(note, key + " yalnız süs");
+                else
+                {
+                    Assert.IsFalse(string.IsNullOrEmpty(note), key);
+                    Assert.IsFalse(LangCheck.IsTurkish(note), note);
+                    Assert.AreEqual(1, note.Count(c => c == '.'), key + ": tek cümle");
+                    StringAssert.EndsWith(".", note);
+                    Assert.AreEqual(note, ItemShop.Details(d)[0], key + ": dükkân kartı etkisini yazmalı");
+                }
+            }
+        }
+
+        [Test] public void The_umbrella_stand_makes_the_door_dirtier_less_in_rain()
+        {
+            var harbor = new HarborAtmosphere();
+            var g = Make.Day(harbor);
+            try
+            {
+                Rain.Force = false;
+                Assert.AreEqual(1f, g.Value(Decor.LitterTimes), .0001f);
+                var stand = Catalog.Get(UmbrellaStandPack.Id).NewData(); stand.id = g.Venue.hall.nextId++; g.Venue.hall.items.Add(stand);
+                Assert.AreEqual(1f, g.Value(Decor.LitterTimes), .0001f, "kuru gecede etkisi yok");
+                Rain.Force = true;
+                Assert.AreEqual(HarborAtmosphere.UmbrellaLitter, g.Value(Decor.LitterTimes), .0001f, "yağmurda kapı daha az kirlenir");
+            }
+            finally { Rain.Force = null; }
+        }
+
+        [Test] public void The_canary_sings_only_in_calm_and_goes_quiet_at_a_siren()
+        {
+            var harbor = new HarborAtmosphere();
+            var g = Make.Day(harbor);
+            var cage = Catalog.Get(CanaryCagePack.Id).NewData(); cage.id = g.Venue.hall.nextId++; g.Venue.hall.items.Add(cage);
+            g.Set(Stat.Heat, 10, "test");
+            Assert.IsTrue(g.OpenNight(), g.WhyClosed());
+            for (int i = 0; i < 60; i++) g.Tick(.05f); // ilk ötüş 2. saniyede
+            Assert.Greater(harbor.Chirps, 0, "sakin gecede öter");
+
+            Sfx.Play("siren");
+            g.Tick(.05f);
+            Assert.IsTrue(harbor.CanarySilent, "siren gelince susar");
+            int before = harbor.Chirps;
+            for (int i = 0; i < 240; i++) g.Tick(.05f);
+            Assert.AreEqual(before, harbor.Chirps, "gecenin kalanında susar");
+
+            // Ertesi gece siren yoksa ama ısı sakin değilse de ötmez.
+            harbor.NightStart();
+            g.Set(Stat.Heat, 55, "test");
+            for (int i = 0; i < 200; i++) g.Tick(.05f);
+            Assert.AreEqual(0, harbor.Chirps, "sakin olmayan gecede ötmez");
+        }
+
+        [Test] public void An_idle_guest_throws_a_dart_at_the_board_without_touching_the_money()
+        {
+            var oldCrowd = Crowd.I;
+            Crowd crowd = null;
+            try
+            {
+                var harbor = new HarborAtmosphere();
+                var g = Make.Day(harbor, new Shop(), new ItemShop());
+                world = World.I = new GameObject("HarborWorld").AddComponent<World>();
+                if (world.room) Object.DestroyImmediate(world.room.gameObject);
+                world.room = new GameObject("HarborRoom").AddComponent<RoomView>();
+                world.room.transform.SetParent(world.transform);
+                world.Apply(g.Venue.hall, false);
+                var d = Catalog.Get(DartboardPack.Id).NewData(); d.host = -1; d.side = 0; d.u = 0; d.h = 1.65f;
+                world.Add(d);
+                Assert.IsTrue(world.items.Values.Any(p => p.data.type == DartboardPack.Id));
+
+                crowd = Crowd.I = new GameObject("HarborCrowd").AddComponent<Crowd>();
+                var a = new GameObject("Guest").AddComponent<Agent>(); a.transform.SetParent(crowd.transform);
+                a.Init(Role.Guest, new Vector2(0, 4), true); a.Halt(Act.Look, 60); crowd.all.Add(a);
+                Assert.AreEqual("Think", a.StateName);
+
+                int cash = g.Cash; float heat = g.Get(Stat.Heat);
+                Assert.IsTrue(g.OpenNight(), g.WhyClosed());
+                for (int i = 0; i < 150; i++) g.Tick(.05f);
+                Assert.Greater(harbor.DartsThrown, 0, "boşta gezen müşteri ok atar");
+                Assert.AreEqual(cash, g.Cash); Assert.AreEqual(heat, g.Get(Stat.Heat), .001f, "ok atmak yalnız görüntüdür");
+            }
+            finally
+            {
+                if (crowd) Object.DestroyImmediate(crowd.gameObject);
+                Crowd.I = oldCrowd;
+            }
+        }
+
+        [Test] public void The_wall_calendar_page_shows_the_night()
+        {
+            var harbor = new HarborAtmosphere();
+            var g = Make.Day(harbor, new Shop(), new ItemShop());
+            world = World.I = new GameObject("HarborCalWorld").AddComponent<World>();
+            if (world.room) Object.DestroyImmediate(world.room.gameObject);
+            world.room = new GameObject("HarborCalRoom").AddComponent<RoomView>();
+            world.room.transform.SetParent(world.transform);
+            world.Apply(g.Venue.hall, false);
+            world.Changed += () => { if (Game.I != g) return; g.Venue.hall = world.data; g.Find<Shop>().Settle(); };
+            var cal = Catalog.Get(WallCalendarPack.Id).NewData(); cal.host = -1; cal.side = 0; cal.u = 0; cal.h = 1.72f;
+            var placed = world.Add(cal);
+            var page = placed.GetComponentInChildren<HarborPage>();
+            Assert.IsNotNull(page, "takvim yaprağı ayrı parça");
+            Assert.AreEqual(g.Night, page.ShownNight);
+            page.Show(12);
+            Assert.AreEqual(12, page.ShownNight);
+            var mesh = page.GetComponent<MeshFilter>().sharedMesh;
+            Assert.Greater(mesh.vertexCount, 0);
+            Assert.Greater(mesh.bounds.size.x, .2f);
+            Assert.Greater(mesh.bounds.size.y, .3f);
+        }
+
+        /// Hediye gemi: kasa hiç değişmez, defterde "Dev menu" yazmaz, salona dokunmak, geceye geçmek ve kayıttan açmak da para kesmez.
+        [Test] public void The_model_ship_gift_leaves_the_cash_untouched_in_every_flow()
+        {
+            var harbor = new HarborAtmosphere();
+            var g = Make.Day(harbor, new Shop(), new ItemShop());
+            world = World.I = new GameObject("HarborGiftWorld").AddComponent<World>();
+            if (world.room) Object.DestroyImmediate(world.room.gameObject);
+            world.room = new GameObject("HarborGiftRoom").AddComponent<RoomView>();
+            world.room.transform.SetParent(world.transform);
+            world.Apply(g.Venue.hall, false);
+            // GameRunner.HallChanged gibi: salon değişince dükkân yalnız gündüz çağrılır.
+            world.Changed += () => { if (Game.I != g || g.Phase != Phase.Day) return; g.Venue.hall = world.data; g.Find<Shop>().Settle(); };
+
+            harbor.Data.giftDue = true;
+            Assert.IsTrue(g.OpenNight(), g.WhyClosed());
+            for (int i = 0; i < 4000 && g.Phase is Phase.Night or Phase.Closing; i++) g.Tick(.05f);
+            Assert.AreEqual(Phase.Report, g.Phase);
+            int before = g.Cash;
+            g.NextDay(); // DayStart burada, faz hâlâ Report iken çalışır
+            Assert.AreEqual(before, g.Cash, "hediye verilmeden önce/sonra kasa aynı");
+            Assert.IsTrue(g.Venue.hall.items.Any(i => i.type == ModelShipPack.Id), "maket gemi hediye gelir");
+            Assert.IsFalse(harbor.GiftDue);
+            Assert.IsFalse(g.Core.today.lines.Any(l => l.why == "Dev menu"), "defterde Dev menu yazmaz");
+            Assert.IsTrue(g.Core.today.lines.Any(l => l.why == "Gift"), "hediye kendi adıyla yazılır");
+
+            // Salona dokununca (dükkân tazelenince) sonradan para kesilmez.
+            world.TouchPeople();
+            g.Find<Shop>().Settle();
+            Assert.AreEqual(before, g.Cash, "salona dokunmak para kesmez");
+
+            // Salona hiç dokunmadan geceye geçince de kasa aynı kalır.
+            Assert.IsTrue(g.OpenNight(), g.WhyClosed());
+            for (int i = 0; i < 4000 && g.Phase is Phase.Night or Phase.Closing; i++) g.Tick(.05f);
+            Assert.AreEqual(before, g.Cash, "geceye geçince kasa değişmez");
+
+            // Kayıttan açınca da gemi yerinde, kasa aynı.
+            g.NextDay();
+            var file = JsonUtility.FromJson<SaveFile>(JsonUtility.ToJson(g.ToSave()));
+            Game.Close();
+            var h = Game.Open(new HarborAtmosphere(), new Shop(), new ItemShop());
+            h.Load(file);
+            Assert.AreEqual(before, h.Cash, "kayıttan açınca kasa aynı");
+            Assert.IsTrue(h.Venue.hall.items.Any(i => i.type == ModelShipPack.Id), "gemi kayıtta durur");
+            h.Find<Shop>().Settle();
+            Assert.AreEqual(before, h.Cash, "kayıttan sonra dükkân tazelemek para kesmez");
         }
 
         // ---------- kahvehanenin küçük süsleri (#979) ----------

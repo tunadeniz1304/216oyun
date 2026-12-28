@@ -200,7 +200,7 @@ G.Find<NightFloor>().BodyOf(guest);      // salondaki insan, tersi GuestOf(agent
 
 ## Odalar
 
-Oyuncunun aldığı odalar salonun ön kenarında durur. Oyunun her yerinden sorulur:
+Oyuncunun aldığı odalar 2. ve 3. mekânda salonun ön kenarında, 1. mekânda üç kenarda durur (aşağıda **Üç kenar**). Oyunun her yerinden sorulur:
 
 ```csharp
 Rooms.Has(RoomKind.Toilet);              // oda alınmış mı?
@@ -215,9 +215,10 @@ Rooms.Rent;                              // odaların gecelik kirası
 - Salonun ölçüsü (`room.w`, `room.d`) oda alınca değişmez. Binanın tamamı gerekiyorsa `HallPlan.All(World.I.data)`.
 - **Boy:** oyuncu küçük ya da büyük oda alır (`RoomLot.small`, `large`). `width` ölçüdür: fiyat ve kira ona göre büyür, eski kayıtların ve F1 menüsünün odası odur. `RoomDef.price` ve `rent` yerine `Rooms.PriceOf(r, boy)` ve `Rooms.RentOf` sor.
 - **Yer:** `RoomOrder.cs`. Yeni oda ilk sığdığı boşluğa açılır, boşluk parça parçaysa odalar sokağa doğru sıkışır. Komşu iki oda `Rooms.Swap` ile yer değiştirir: eşyası, kapısı, zemini ve duvar boyası birlikte gider, önceki hamleler geri alınabilir kalır (`World.Extend`). Odanın yerini saklama, her seferinde `Rooms.Area` sor.
+- **Üç kenar** (#986, yalnız 1. mekân, `HallPlan.Spread(l)`): her kenarda bir oda durur. Kenar `RoomZone.edge` alanındadır (0 ön, 1 arka, 2 sağ, 3 sol), `door` o kenar boyunca dünya koordinatıdır. Hesap oda ön kenardaymış gibi yapılır, sonra çevrilir: `HallPlan.Edges.cs`. Yer seçimi, takas ve eski kaydın taşınması `RoomEdges.cs` içinde. Kapının yönünü elle varsayma, `HallPlan.AtDoor` ve `HallPlan.WallOf` sor. Kahvehane solda girişin önündedir, parsellerle derinleşmez. Sokak kapısının yerini `HallPlan.DoorX(l)` verir.
 - **Parseller** (#684): `Rooms.Parcels.cs`. Odaların derinliği `HallPlan.DepthOf(l)` ile sorulur, `HallPlan.Depth` yalnız parselsiz ölçüdür. Alınıp alınmadığı `LayoutData.works` içinde.
 - **Basamak, komşuluk, yıldız** (#684): `Rooms.Levels.cs`. `Rooms.LevelOf(kind)` 1-3, oda yoksa 0; etkiler `steps` tablosunda, süsleri `RoomLevelShapes.cs` içinde. `Rooms.Stars(kind)` hiçbir hesaba girmez.
-- Odaya hangi oyunların konabileceğini `RoomDef.games` söyler: slot salonuna makine, VIP odaya krupiyeli masa, kasa odasına ve gizli girişe hiçbiri. Makineler salonda da durabilir.
+- Odaya hangi oyunların konabileceğini `RoomDef.games` söyler: VIP odaya krupiyeli masa, kasa odasına ve gizli girişe hiçbiri. Makineler salona ve bara serbestçe konur. Satıştan kalkan oda `RoomDef.retired` olur (#960, slot salonu): listede yalnız eski kayıtta alınmışsa görünür ve satılabilir (`Rooms.Sell`), tablodaki satırı boyu ve kirası için durur. Testte ve F1'de `Rooms.OpenOldSlotHall` açar.
 - **Kapalı odalar** (`RoomDef.shut`): `World.I.nav.RandomFree` bunların içinden yer vermez, yani gezen kimse girmez. Bir müşteriyi kendin bir yere ya da koltuğa yolluyorsan `VipRoom.MayEnter(guest, p)` sor.
 - Odayla gelen, taşınamayan parçaların (kasa kapısı, tünel kapağı, VIP direkleri) yeri `RoomFixtures.cs`, şekilleri `RoomFixtureShapes.cs` içinde.
 - **Ön yüz** 2. mekândan başlayarak oda değildir (`RoomDef.outside`): `Rooms.Has(RoomKind.Front)` doğrudur ama `Rooms.Area` null döner. Kaydı `LayoutData.works` içindeki "Front" yazısıdır.
@@ -303,6 +304,11 @@ Zones.Hidden(d);                     // müşterinin girmediği odada mı? Appea
 - Yeni eşyaya alan verme (#447). Süs de alan vermez: müşteri `ItemStats.Enjoyed` listesindeki süsün önüne gider ve küçük keyif alır (#914).
 - Kimin ne zaman uğradığını `NightSim.LookAround` seçer, atlanan gecede de aynıdır. `RoomVisits` yalnız gösterir. Bozuk, kapalı odadaki ya da önünde durulamayan süse (`Zones.Usable`) kimse uğramaz.
 
+## Bekleyen müşteriyi oyalayan eşya (#995)
+- Kural tek yerdedir: `NightSim.PassTime`. Yer bekleyen boş bir oyuna, oyun yoksa banka gider; sabrı yarı hızda azalır (`Pastimes.PatienceRate`), masa açılınca kalkar. Kaç eşya olursa olsun etki üst üste binmez.
+- Yenisini eklemek için `PackPastime.cs` içinde `PastimePack` türet, anahtarını `Pastimes` listelerinden birine yaz. Yerleri `SeatKind.Lounge` olsun: kumar koltuğu sayılmaz.
+- Oyalanan müşteri kapı sırasında görünmez (`DoorQueue`), dansa ve bara çekilmez (`RoomVisits.Free`).
+
 ## Yeni eşya paketi nasıl eklenir
 
 Yeni eşya, üç ortak dosyaya satır eklemeden tek dosyadan gelir. `Assets/Scripts/Tycoon/Venue/` altına bir `.cs` dosyası aç, `ItemPack` sınıfından türet ve dört parçayı birlikte ver: kart, sayılar, İngilizce ad, açılma şartı.
@@ -373,7 +379,7 @@ public class TrialMachine : GamePack
 ```
 
 - `pace` iki el arası saniye, `stake` bütçenin bahse ayrılan payı. `machine = true` yüzde ayarını açar. Kural listesinde `start` sıfırdan başlayan sıra numarasıdır. `play` kasanın kazancını döndürür. `wins` kullanmıyorsan en büyük net ödeme katını `BigPay` ile ver.
-- Varsayılan kart krupiyeli Hi-Lo masası, krupiye yoksa makaralı video poker kabinidir. `Model` ile başka bir yerleşik model seç veya `MakeCard()` yaz. Krupiyesiz masada `HasScreen` değerini de kapat. `MakeStats()` varsayılanı $500 ve `breaks = true`. Sesleri `HandSound` ve `WinSound` ile `SoundKit` içinden seç.
+- Varsayılan kart krupiyeli Hi-Lo masası, krupiye yoksa makaralı video poker kabinidir. `Model` ile başka bir yerleşik model seç veya `MakeCard()` yaz. Krupiyesiz masada `HasScreen` değerini de kapat; elektrik istemiyorsa `Machine` değerini de kapat (Tombala). `MakeStats()` varsayılanı $500 ve `breaks = true`. Sesleri `HandSound` ve `WinSound` ile `SoundKit` içinden seç.
 - Masa hareketini modelin parçaları belirler. Yalnız `TableBets.Stack(i)` ve `Bet(i)` parçaları olan masada süre dolunca fişler ödenir. Özel hareket için `MakeRound` içinde bir `PackRound` türevi kur. `Begin` koltuk başına kazanç, beraberlik, kayıp için 1, 0, -1 alır. Makinede `Frame` camı, `ScreenHand` bahsi içeren ödeme katından görüntüyü, `Draw` kareyi verir. Görüntüde yalnız ayrı görsel zarı kullan.
 - F1 → Machines altında **place** gündüz boş yere koyar, **play** kasayı değiştirmeden bir el gösterir. Örnekler yalnız `GamePackTests.cs` içinde, testte `ItemPacks.Use` ile açılır.
 
@@ -767,6 +773,6 @@ Berke'nin seçtiği eşyaların Blender kodu `Tools/item_models/` içinde, resim
 3. Üret: `... --python Tools/make_item_models.py -- samovar`. Dosya `Assets/Resources/Models/samovar.bytes` olur, `.meta` ile gönderilir.
 4. Çiz: `s.k.Model(ModelFile.Get("samovar"), name => ModelColour(s, name));`
 
-- Hiçbir model piyanodan ağır olmaz, betik kendisi inceltir. `AGIR` yazarsa dosya yazılmamıştır, modeli elle sadeleştir. Bugün böyle olanlar: poker, chandelier, crystalcurtain, flowertower.
+- Hiçbir model piyanodan ağır olmaz, betik kendisi inceltir. `AGIR` yazarsa dosya yazılmamıştır, modeli elle sadeleştir. Bugün böyle olanlar: poker, chandelier, flowertower.
 - Çuha yazısı ve ekran resmi dosyada düz renktir. Üstünü oyunun kendi baskısı (`PrintAtlas`) ya da ekranı (`MachineScreen`) çizer.
 - `ItemModelTests.Names` listesine adını ekle.

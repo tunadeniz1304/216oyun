@@ -155,7 +155,7 @@ namespace Casino.Tests
             Assert.AreEqual(0, tier == 2 ? ClubVenue.Furnish(g) : CasinoVenue.Furnish(g));
             var rows = world.items.Values.Where(i => i.data.type == "slot").OrderBy(i => i.data.id).ToList();
             var looks = rows.Select(r => Machines(r.data)).ToList();
-            foreach (var (a, b) in new[] { (0, 1), (2, 3) }) // salonun iki sırası ve slot salonunun iki sırası
+            foreach (var (a, b) in tier == 2 ? new[] { (0, 1) } : new[] { (0, 1), (2, 3) }) // arka duvarın iki sırası; kumarhanede odaların önündeki iki sıra da
             {
                 Assert.AreEqual(looks[a].Length, looks[b].Length);
                 for (int i = 0; i < looks[a].Length; i++) Assert.AreNotEqual(looks[a][i], looks[b][i]);

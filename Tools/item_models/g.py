@@ -80,13 +80,16 @@ def g_craps(): m1.craps()
 def g_autoroulette():
     o=[(1.15*cos(k*tau/8+pi/8),1.15*sin(k*tau/8+pi/8)) for k in range(8)]; EXT([(a*.55,b*.55) for a,b in o],.78,'gloss:#7a1220',.02); 
     with at(0,0,.74): EXT(o,.08,'gloss:black',.02)
-    ring(off(o,-.02),.82,.018,'gold'); wheel(0,0,.86,1.25); LA(spl([(.56,.86),(.55,1.02),(.44,1.18),(.2,1.28),(.001,1.3)]),'glass'); T(0,0,.87,.56,.018,'gold')
+    ring(off(o,-.02),.82,.018,'gold')
+    if not m1.TABLE: wheel(0,0,.86,1.25)
+    LA(spl([(.56,.86),(.55,1.02),(.44,1.18),(.2,1.28),(.001,1.3)]),'glass'); T(0,0,.87,.56,.018,'gold')
     for k in range(8):
         a=k*tau/8
         with at(.86*cos(a),.86*sin(a),.83,math.degrees(a)+90,0,0):
             with at(0,.0,0,0,24): B(0,0,0,.46,.26,.03,'plastic:char',.01); 
             with at(0,.0,.035,0,24): EXT(rrect(.4,.2,.01),.004,'glow:#1d7a4a@.8',0); [B(-.16+(i%8)*.045,-.06+(i//8)*.05,.005,.036,.04,.002,'glow:'+('red' if (i+i//8)%2 else '#2a2833')+'@.9',0) for i in range(24)]
-        if k in(4,5,6,7,0): stool(1.55*cos(a),1.55*sin(a),'#8c1420',math.degrees(a)-90,.5,metal='gold')
+        if k in(4,5,6,7,0) and not m1.TABLE: stool(1.55*cos(a),1.55*sin(a),'#8c1420',math.degrees(a)-90,.5,metal='gold')
+    if m1.TABLE: return  # tabeladaki sayı değişmez, oyunda sonucu top gösterir
     TU([(0,0,1.3),(0,0,1.5)],.02,'gold'); [B(.0,-.0,1.5,.55,.08,.3,'plastic:black',.015)]; X('17',0,-.045,1.75,.24,'glow:red@3','f','bahn',.002,0)
 @item(3,yaw=30,pitch=20)
 def g_racebook():

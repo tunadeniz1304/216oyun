@@ -38,8 +38,8 @@ namespace Casino.Tycoon
             return FarWallFree(Hall) ? null : "Take down what hangs on the far wall of the last room";
         }
 
-        /// Uçtaki oda dış duvarını kaybeder: orada asılı bir şey varsa havada kalırdı.
-        static bool FarWallFree(LayoutData l) => !l.items.Exists(i => i.host == -2 && i.u > l.room.d / 2);
+        /// Uçtaki oda dış duvarını kaybeder: orada asılı bir şey varsa havada kalırdı. 1. mekânda oda kendi duvarını korur (#986).
+        static bool FarWallFree(LayoutData l) => HallPlan.Spread(l) || !l.items.Exists(i => i.host == -2 && i.u > l.room.d / 2);
 
         /// İlk basış sorar, ikincisi alır. true: alındı.
         public bool PressWider()
@@ -86,17 +86,21 @@ namespace Casino.Tycoon
 
             foreach (var z in l.rooms)
             {
+                if (z.edge == HallPlan.AtRight) { z.x += half; continue; } // uzaklaşan duvarla gider
                 // uçtaki odanın dış duvarı iç duvar olur, boyasının adresi de değişir (Decor.Walls, RoomOrder.Apply ile aynı)
-                if (HallPlan.Of(z).xMax > h.xMax - .01f)
+                if (!HallPlan.Spread(l) && HallPlan.Of(z).xMax > h.xMax - .01f)
                     foreach (var p in l.paints) if (p.room == z.room && p.wall == 1) { p.wall = 11; p.i = Mathf.RoundToInt(z.d / 2) - 1 - p.i; }
                 z.x -= half;
-                z.door -= half;
+                if (z.edge != HallPlan.AtLeft) z.door -= half;
             }
             foreach (var d in l.items)
             {
-                if (Catalog.Get(d.type) is not { wall: true }) d.x -= half;
-                else if (d.host == -1) d.u -= half;
-                else if (d.host == -3) d.u += half; // ön duvarın ekseni ters
+                bool wall = Catalog.Get(d.type) is { wall: true };
+                // sağ kenardaki odanın içi duvarla birlikte uzaklaşır
+                float by2 = (wall ? d.host == -1 ? d.u : d.host == -3 ? -d.u : 0 : d.x) > h.xMax ? half : -half;
+                if (!wall) d.x += by2;
+                else if (d.host == -1) d.u += by2;
+                else if (d.host == -3) d.u -= by2; // ön duvarın ekseni ters
             }
 
             l.room.w += by;

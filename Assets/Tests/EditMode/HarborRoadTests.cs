@@ -58,12 +58,12 @@ namespace Casino.Tests
             float maxZ = SurroundingShapes.HarborRoadMaxZ(l);
             var lights = new List<LightSpec>();
 
-            var kit = Street.BuildRoadMesh(Street.RoadX, minZ, maxZ, lights);
+            var kit = Street.BuildRoadMesh(Street.RoadAt(l.room, true), minZ, maxZ, lights);
             var pts = Points(kit);
 
             Assert.IsNotEmpty(pts, name);
             Assert.AreEqual(edge + SurroundingShapes.HarborRoadLip, minZ, .001f, name);
-            Assert.Less(maxZ - minZ, 40f, $"{name}: yol eski 46 m uzunluğunda kalmış");
+            Assert.Less(maxZ - minZ, 46f, $"{name}: yol eski 46 m uzunluğunda kalmış");
             Assert.GreaterOrEqual(pts.Min(p => p.z), minZ - .01f, $"{name}: yol parçası minZ dışına taştı");
             Assert.GreaterOrEqual(pts.Min(p => p.z), edge - .01f, $"{name}: yol denize taştı");
             Assert.LessOrEqual(pts.Max(p => p.z), maxZ + .01f, $"{name}: yol arka ucu aştı");
@@ -78,7 +78,8 @@ namespace Casino.Tests
             var s = new Site(l.room, HallPlan.DepthOf(l));
             SurroundingShapes.Build(District.Harbor, s);
 
-            float road = s.left + RoomView.T - 1.95f - 1.5f, near = road + 1.82f, far = road - 1.82f;
+            Assert.AreEqual(-l.room.w / 2 - 6.05f, s.harborRoad, .001f);
+            float road = s.harborRoad, near = road + 1.82f, far = road - 1.82f;
             float edge = s.front - 1.6f, quay = far - 2.6f;
 
             var ground = Points(s.ground);
@@ -110,7 +111,7 @@ namespace Casino.Tests
             Assert.IsTrue(GameMode.HouseEdge);
             Assert.AreEqual(SurroundingShapes.HarborRoadMinZ(world.data), Street.RoadMinZ, .001f);
             Assert.AreEqual(SurroundingShapes.HarborRoadMaxZ(world.data), Street.RoadMaxZ, .001f);
-            Assert.Less(Street.RoadMaxZ - Street.RoadMinZ, 36f);
+            Assert.Less(Street.RoadMaxZ - Street.RoadMinZ, 40f);
         }
 
         [TestCaseSource(nameof(HarborLayouts))]

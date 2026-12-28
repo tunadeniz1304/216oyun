@@ -50,10 +50,12 @@ namespace Casino.Tycoon
             if (Rooms.Has(RoomKind.Stage)) while (staff.Count(Role.Singer) < StaffTuning.Max(Role.Singer)) staff.ForceHire(Role.Singer);
             foreach (var d in g.Venue.hall.items)
             {
-                if (!Staff.NeedsDealer(d) || staff.DealerOf(d.id) != null) continue;
-                Worker free = null;
-                foreach (var w in staff.All) if (w.Role == Role.Dealer && w.table == 0) free ??= w;
-                staff.Assign(free ?? staff.ForceHire(Role.Dealer), d.id);
+                while (d.id != 0 && !staff.HasDealers(d))
+                {
+                    Worker free = null;
+                    foreach (var w in staff.All) if (w.Role == Role.Dealer && w.table == 0) free ??= w;
+                    staff.Assign(free ?? staff.ForceHire(Role.Dealer), d.id);
+                }
             }
             foreach (var d in staff.Desks()) while (staff.CashiersOf(d.id).Count < Staff.Windows(d)) staff.Assign(staff.ForceHire(Role.Cashier), d.id);
             // Çay ocağına çaycıyı ve tepsiyi kuran sistem tazelenir.
