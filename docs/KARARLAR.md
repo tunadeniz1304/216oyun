@@ -465,6 +465,17 @@ Kararı #948 verdi. Aşağıdaki ayrıntılar öneridir.
 - Eski kayıtta odalar eşyasıyla birlikte yeni kenarına geçer, sığmayan eşya kutuya düşer. Oyuncu bunu dönüş özetinde okur.
 - Yeni oyunda sağ duvardaki saat ve afiş arkaya kaydı, bar kapıya yakın açılsın diye. Limandaki yol ve binalar odalara yer açmak için 4 m uzaklaştı.
 
+## High card (#964)
+Fiyat ve pay işte yazılıydı, kalan sayılar öneridir.
+- Altı desteyle, eşitlikte bir kart daha açılır: kasanın payı bu yüzden %2,88'dir. Tek kuralı vardır, masada ayarı yoktur.
+- Masada en çok üç kişi oynar. Payı Hi-Lo'dan küçük olduğu için bahsi daha büyüktür (cebin %22'si).
+
+## Tombala (#966)
+Fiyat işte yazılıydı, kalan sayılar öneridir.
+- Dört kişi oynar, kartını dolduran bahsinin dört katını alır. Bu büyük kazanç sayılır: kazanan uzun sevinir, salon dönüp bakar.
+- Kasa kart parasının %8'ini tutar: esnafın aldırmadığı en yüksek pay. Tek kuralı vardır, masada ayarı yoktur.
+- Krupiye ve elektrik istemez: kafes elle çevrilir, makine sayılmaz.
+
 ## Jeton itici (#969)
 Fiyat işte yazılıydı, kalan sayılar öneridir.
 - Ödeme slot gibi yüzdeyle ayarlanır: %86 ile %96 arası, başta %92.
