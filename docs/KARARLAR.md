@@ -411,6 +411,15 @@ Sayılar öneridir.
 - Kodu durur, girişi `BoatNight.Open` ile kapalıdır. Eski kayıtta gemi seçilmişse seçim unutulur, gece salonda açılır.
 - Maket gemi artık hediye gelmez, dükkândan alınır.
 
+## Veda gecesi (#942)
+Seçimler öneridir.
+- 60. gece bitince kariyer sayfasında "Keep playing" yanında bir kez "Last call" çıkar. Basılınca 61. günün sabahı açılır, o akşam her zamanki kurallarla oynanır: yeni hamle, kart ya da hesap yok. Raporundan sonra aynı sayfa yeniden açılır, "Last call" bir daha çıkmaz, "Keep playing" ve "Main menu" durur.
+- O gece 2-3 eski tanıdık gelir: Hasan Amca (bizde çalışmıyorsa), işten son çıkarılan ve ilk gecenin ilk müşterisi. Eksik kalırsa ilk gecenin öbür müşterileri. Adları kartlarında yazar. Hepsi eldeki kayıttan bulunur; oyunda müdavim kaydı olmadığı için müdavim ilk gecenin müşterisidir.
+- Hasan Amca oyuna oturmaz, kahvehanesini masada kaybetti. 6.1 kartı o gece açılmaz.
+- Kapı açılınca Necmi defterinin son sayfasını okur: iki cümle, 9 saniye, geçilebilir.
+- Gece bitince hatıra çerçevesinin üstüne geniş pirinç plaka asılır: "Last call, tabela adı, night 61". Altı plaketten sayılmaz, düşmez. Oyuncunun adı sorulmaz.
+- Baskın ya da haciz o gece de oyunu bitirebilir, o zaman plaka asılmaz.
+
 ## Gemi günü (#940)
 Sayılar öneridir.
 - 2. mekândan sonra haftada bir gün (gece 4, 11, 18, 25...) gemi limana uğrar, o gece salona 3-5 turist fazladan gelir. Sabit olayın gecesinde gelmez.
