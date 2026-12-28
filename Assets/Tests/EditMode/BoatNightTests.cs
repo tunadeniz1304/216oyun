@@ -5,13 +5,13 @@ using UnityEngine;
 
 namespace Casino.Tests
 {
-    /// Gemi gecesi (#844): bir gecelik salon. Asıl salon, defterleri ve kaydı aynen kalır.
+    /// Gemi gecesi (#844) oyundan kalktı (#936): giriş yok, eski kayıt salonda açılır. Kodu durduğu için anahtar açıkken yine denenir: bir gecelik salon. Asıl salon, defterleri ve kaydı aynen kalır.
     public class BoatNightTests
     {
         Game g; BoatNight boat; Staff staff; Events events;
         bool hold;
-        [SetUp] public void Hold() { hold = Sim.Hold; Sim.Hold = false; }
-        [TearDown] public void Close() { Game.Close(); Sim.Hold = hold; }
+        [SetUp] public void Hold() { hold = Sim.Hold; Sim.Hold = false; BoatNight.Open = true; }
+        [TearDown] public void Close() { BoatNight.Open = false; Game.Close(); Sim.Hold = hold; }
 
         void Open(int tier = 2)
         {
@@ -26,35 +26,37 @@ namespace Casino.Tests
         void Finish() { for (int i = 0; i < 4000 && g.Phase is Phase.Night or Phase.Closing; i++) g.Tick(.05f); }
         string Hall => JsonUtility.ToJson(g.Venue);
 
-        [Test] public void The_boat_comes_once_a_week_from_the_second_venue_and_never_on_a_fixed_night()
+        // ---------- oyundan kalktı (#936) ----------
+        [Test] public void Nobody_is_invited_to_the_boat_any_more()
         {
-            Assert.IsFalse(Enumerable.Range(1, 60).Any(n => BoatNumbers.Due(n, 1)));
+            BoatNight.Open = false;
+            Assert.IsFalse(EventTexts.All.Any(e => e.id == "9.7"));
             foreach (int tier in new[] { 2, 3 })
             {
-                var nights = Enumerable.Range(1, 60).Where(n => BoatNumbers.Due(n, tier)).ToList();
-                CollectionAssert.IsNotEmpty(nights);
-                foreach (int n in nights) { Assert.AreEqual(4, n % 7); Assert.IsNull(EventCalendar.Fixed(n, tier)); }
+                Open(tier);
+                for (int i = 0; i < 15; i++)
+                {
+                    CollectionAssert.DoesNotContain(events.Data.waiting, "9.7", $"{g.Night}. gece");
+                    g.SkipNight(); Assert.IsFalse(g.OnBoat); g.NextDay();
+                }
             }
         }
 
-        [Test] public void The_morning_card_offers_boat_or_hall()
+        /// Eski kayıt: davet kartı bekliyor ya da gemi seçilmiş. İkisinde de gece kendi salonunda açılır, kirası ödenir.
+        [TestCase(true)] [TestCase(false)] public void An_old_save_with_the_boat_opens_in_the_hall(bool chosen)
         {
-            Open(); Assert.IsTrue(events.Open("9.7"));
-            CollectionAssert.AreEqual(new[] { "board", "stay" }, events.Card.choices.Select(c => c.key));
-            events.Pick("stay"); events.Continue(); Assert.IsFalse(boat.Chosen);
-            events.Open("9.7"); events.Pick("board"); events.Continue(); Assert.IsTrue(boat.Chosen);
+            Open(); string saved = null; g.OnSave = f => saved = JsonUtility.ToJson(f);
+            if (chosen) boat.Choose(); else events.Data.waiting.Add("9.7");
+            string before = Hall; g.Save(); BoatNight.Open = false;
+            Game.Close(); g = Game.Open(Game.FindSystems()); g.Load(JsonUtility.FromJson<SaveFile>(saved)); g.RoomEmpty = () => false;
+            Assert.IsFalse(BoatNight.Tonight); Assert.AreEqual(before, Hall); Assert.Greater(g.Find<Costs>().RentDue, 0);
+            for (int i = 0; i < 20; i++) g.Tick(.05f);
+            Assert.IsNull(g.Find<Events>().Card, "davet kartı açılmaz");
+            var home = g.Venue; Assert.IsTrue(g.OpenNight(), g.WhyClosed()); Assert.IsFalse(g.OnBoat); Assert.AreSame(home, g.Venue);
+            Finish(); Assert.IsTrue(g.Report.lines.Any(l => l.why == Costs.Rent && l.amount < 0));
         }
 
-        [Test] public void A_booked_star_or_gala_keeps_the_night_in_the_hall()
-        {
-            Open(3); g.Find<StarNight>().Data.night = g.Night; Assert.IsFalse(events.Open("9.7"));
-        }
-
-        [Test] public void Without_a_dealer_nobody_invites_you()
-        {
-            Open(); foreach (var w in staff.All.Where(w => w.Role == Role.Dealer).ToList()) staff.Fire(w); Assert.IsFalse(events.Open("9.7"));
-        }
-
+        // ---------- duran kod: anahtar açıkken ----------
         [TestCase(2)] [TestCase(3)] public void The_hall_comes_back_exactly_as_it_was(int tier)
         {
             Open(tier); boat.Choose(); string before = Hall, book = g.Find<TableBook>().SaveJson(); var home = g.Venue;
