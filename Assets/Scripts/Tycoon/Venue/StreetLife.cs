@@ -10,7 +10,7 @@ namespace Casino.Tycoon
     public class StreetLife : MonoBehaviour
     {
         const float Cruise = 4.2f, TurnSpeed = 1.9f, Brake = 3, Gap = 1.5f, DropOff = 3.5f;
-        /// Aynı anda en çok bu kadar araba.
+        /// Aynı anda en çok bu kadar araba; balinanın limosu bir fazlası olabilir.
         public const int MostCars = 2, Walkers = 6;
         /// Tabelanın ampulleri bu kadar saniyede yer değiştirir. Yavaş: göz yormasın.
         const float Blink = .9f, Off = .22f;
@@ -354,7 +354,7 @@ namespace Casino.Tycoon
                 if (site.road != null && Game.I?.Skipping != true)
                 {
                     Arrivals();
-                    if (pendingLimo && rides.Count < MostCars) AddCar();
+                    if (pendingLimo && rides.Count <= MostCars) AddCar(); // yol doluysa üçüncü araba olur, sıra beklemez
                 }
                 if ((next -= dt) <= 0 && Game.I?.Skipping != true)
                 {
