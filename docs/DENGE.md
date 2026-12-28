@@ -928,6 +928,19 @@ Kirası çıktıktan sonra fark %1: güçlü değildir. Botların kaçının ve 
 
 2. mekânda ortalamada başa baştır. 3. mekânda aynı masanın değeri salona çok bağlı çıktı, kira iki sonucun arasına kondu: kalabalık salonda kiralamak zarar, masası bol salonda kârdır. Bu yüzden "hep kabul et" doğru cevap değildir. Masaya göre de ayrılır: poker iki ölçümde de ($2.316 ve $1.151) kiradan fazla getirir; 2. mekânda barbut ($518) kira ve barın üstünde, hi-lo ($268) altındadır. Kart masanın son ortalamasını yazar, oyuncu buna bakıp karar verir.
 
+## Mutfak (#1005)
+
+28 Aralık 2026. Dengeli bot, 3. mekânda başlayan 30 oyun, oyun başına 30 gece. Her üç gecede bir aynı akşam aynı tohumla iki kez hesaplandı, 245 gece (`-at 3 -nights 30 -meals`).
+
+| Ölçü, gece başına | Mutfaksız | Mutfakla |
+| --- | --- | --- |
+| Masa, içki ve yemek | $20.311 | $21.742 |
+| Bunun yemeği | - | $584 (11,9 tabak) |
+| Oynanan el | 1.451 | 1.495 |
+
+Kazancın %7'si: üçte biri yemekten, üçte ikisi kalıp oynayandan. Kirası ($250) çıkınca bedeli ($7.000) yaklaşık 6 gecede döner; bir müşteri ortalama kalışına %3 el ekler.
+- Botun 30 oyunu, mutfaklı ve `-off kitchen`: 3. mekânda gece başına kâr $12,377 / $12,114; sonda itibar 92 / 92, ısı 43 / 44, güven 68 / 68. Fark oyunların doğal oynaklığı içindedir.
+
 ## Çalıştırmak
 
 Unity'de **Casino > Denge Botu**: hızlı (20 oyun) ya da tam (200 oyun). Komut satırından, Unity kapalıyken:
