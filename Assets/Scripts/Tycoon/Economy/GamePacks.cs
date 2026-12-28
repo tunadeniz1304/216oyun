@@ -60,6 +60,8 @@ namespace Casino.Tycoon
         internal float ResultAt => Times.land;
         /// Sonuç 0 ise bahis kasaya gitmez, oyuncuya geri döner.
         public virtual bool TieReturns => false;
+        /// Bu elde kaybedenlerin bahsinin yarısı geri mi döner (Under and over 7, #1126)? Begin'den sonra bellidir.
+        public virtual bool HalfBack => false;
         public virtual void Begin(IReadOnlyList<int?> results, Random dice) => t = 0;
         protected override (float land, float seconds, float rest) Times => (.5f, 1f, 1f);
         public override Vector3? Hand => null;

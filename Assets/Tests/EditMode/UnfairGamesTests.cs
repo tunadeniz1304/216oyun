@@ -56,15 +56,11 @@ namespace Casino.Tests
             Assert.AreEqual(0, Line(g, Stat.Heat)); Assert.AreEqual(0, Line(g, Stat.Reputation)); Assert.IsFalse(Told(g));
         }
 
-        /// Ayarına dokunmayan oyuncu hiçbir oyunda ceza görmez. Under and over 7 tasarımı gereği %16,7 payla gelir (#965).
+        /// Ayarına dokunmayan oyuncu hiçbir oyunda ceza görmez.
         [Test] public void Every_game_is_fair_as_it_comes()
         {
             foreach (var game in HouseEdge.Games)
-            {
-                float edge = HouseEdge.Edge(Catalog.Get(game.key).NewData());
-                if (game.key == OverUnder.Id) Assert.AreEqual(OverUnder.HouseShare, edge, .0005f, game.key);
-                else Assert.AreEqual(0, PoliceNumbers.UnfairPoints(edge), .001f, game.key);
-            }
+                Assert.AreEqual(0, PoliceNumbers.UnfairPoints(HouseEdge.Edge(Catalog.Get(game.key).NewData())), .001f, game.key);
         }
     }
 }
