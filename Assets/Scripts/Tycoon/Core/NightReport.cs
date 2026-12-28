@@ -30,6 +30,12 @@ namespace Casino.Tycoon
         public List<string> good = new();
         /// Müşterilerin şikâyetleri, en çok duyulan başta (DoorTalk).
         public List<HeardLine> heard = new();
+        /// Kapanış sayımının ipucu (#909). Rapor çizilirken seçilir, sonra değişmez; eksik yoksa boştur.
+        public string countHint = "";
+        /// Hırsızın notlarının altındaki tek cümle ipucu (#912). Not yoksa boştur.
+        public string thiefHint = "";
+        /// Bu raporda hırsızın notu var mı?
+        public bool HasThiefNotes => notes.Exists(SecurityNotes.IsNote);
 
         public float Start(Stat s) => start[(int)s];
         public float End(Stat s) => end[(int)s];
@@ -61,6 +67,44 @@ namespace Casino.Tycoon
                 return Profit - Mathf.RoundToInt(fee);
             }
         }
+
+        /// Bu gece masalardan ve bardan gelen para. Çekiliş arabasının getirdiği pay buradan hesaplanır (#987).
+        public float FromGuests
+        {
+            get
+            {
+                float t = 0;
+                foreach (var l in lines) if (l.stat == Stat.Cash && !l.day && (l.why == "Drinks" || Array.Exists(HouseEdge.Games, g => g.name == l.why))) t += l.amount;
+                return t;
+            }
+        }
+
+        // ---------- kapanış sayımı (#909) ----------
+        /// Masalardan eksilen: krupiyenin çaldığı (3.2, 3.3) ve hilecinin aldığı (4.1). Geri gelen para düşülür.
+        public int TablesShort => Short(StolenAtTables);
+        /// Kasadan eksilen: soygun (4.3).
+        public int CashShort => Short(why => why == RobberyEvent.Taken);
+        /// Krupiyelerin aldığı ve geri gelmeyen.
+        public int DealersTook => Short(ByDealer);
+
+        static bool ByDealer(string why) => why.StartsWith(StaffTrouble.Missing) || why == StaffTrouble.Recovered;
+        static bool StolenAtTables(string why) => ByDealer(why) || why == EventTexts.Get("4.1").title;
+        /// Yalnız deftere gece yazılmış kayıplar toplanır, yeni para kaybı uydurulmaz.
+        int Short(Predicate<string> which)
+        {
+            float t = 0;
+            foreach (var l in lines) if (l.stat == Stat.Cash && !l.day && which(l.why)) t -= l.amount;
+            return Mathf.Max(0, Mathf.RoundToInt(t));
+        }
+
+        /// "Table count is $12 short." Eksik yoksa null.
+        public string CountLine => (TablesShort, CashShort) switch
+        {
+            (0, 0) => null,
+            (var tables, 0) => $"Table count is {Lang.Money(tables)} short.",
+            (0, var cash) => $"Cash count is {Lang.Money(cash)} short.",
+            var (tables, cash) => $"Table count is {Lang.Money(tables)} short, cash count is {Lang.Money(cash)} short."
+        };
 
         /// Rivals'ın reklam satırı.
         public const string Adverts = "Adverts";

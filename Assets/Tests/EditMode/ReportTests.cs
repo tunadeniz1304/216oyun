@@ -211,6 +211,100 @@ namespace Casino.Tests
             g.SkipNight(); Assert.AreEqual("New", Place()); g.NextDay(); Assert.AreEqual("New", Place());
         }
 
+        // ---------- kapanış sayımı (#909) ----------
+        static string Cheat => EventTexts.Get("4.1").title;
+
+        [Test] public void The_closing_count_splits_tables_and_cash()
+        {
+            Assert.IsNull(Page(3).CountLine);
+            Assert.IsNull(Page(3, ("Hi-Lo", -200, false), ("Haydar drops by", -100, false), ("Items", -300, true)).CountLine, "kaybedilen oyun ve gider sayım eksiği değildir");
+            Assert.AreEqual("Table count is $12 short.", Page(3, ("Missing cash: Deniz (Blackjack)", -12, false)).CountLine);
+            Assert.AreEqual("Table count is $50 short.", Page(3, ("Missing cash", -30, false), (Cheat, -20, false)).CountLine);
+            Assert.AreEqual("Cash count is $300 short.", Page(3, ("Robbery", -300, false)).CountLine);
+            Assert.AreEqual("Table count is $12 short, cash count is $300 short.", Page(3, ("Missing cash", -12, false), ("Robbery", -300, false)).CountLine);
+            Assert.IsNull(Page(3, ("Missing cash", -30, false), ("Recovered cash", 30, false)).CountLine, "geri gelen para eksik değildir");
+            Assert.IsNull(Page(3, (Cheat, 0, false)).CountLine);
+        }
+
+        [Test] public void The_count_changes_no_money()
+        {
+            var r = Page(3, ("Hi-Lo", 400, false), ("Missing cash", -12, false), ("Robbery", -300, false)); int profit = r.Profit, total = new ReportSheet(r).total, lines = r.lines.Count;
+            _ = r.CountLine; g = Make.Day(new ReportScreen()); g.Find<ReportScreen>().CountHint(r);
+            Assert.AreEqual((profit, total, lines), (r.Profit, new ReportSheet(r).total, r.lines.Count)); Assert.AreEqual(88, r.Profit);
+        }
+
+        [Test] public void The_hint_accuses_nobody_and_stays_the_same()
+        {
+            var staff = new Staff(); g = Make.Day(staff, new ReportScreen()); var screen = g.Find<ReportScreen>(); staff.Fire(staff.All[0]);
+            string Hint(params (string, float, bool)[] lines) => screen.CountHint(Page(1, lines));
+            Assert.AreEqual("", Hint());
+            Assert.AreEqual(ReportScreen.LostChips, Hint((Cheat, -20, false)));
+            Assert.AreEqual(ReportScreen.NoSafe, Hint(("Robbery", -300, false), ("Missing cash", -12, false)));
+            g.Venue.hall.items.Add(new ItemData { id = 71, type = "safe" }); Assert.AreEqual(ReportScreen.MoreSecurity, Hint(("Robbery", -300, false)));
+            g.Venue.hall.items.Add(new ItemData { id = 72, type = "jukebox", broken = true }); Assert.AreEqual(ReportScreen.BrokenItem, Hint((Cheat, -20, false)));
+
+            var w = staff.ForceHire(Role.Dealer); w.loyalty = 1;
+            Assert.AreEqual(ReportScreen.BrokenItem, Hint((Cheat, -20, false)), "hilecinin aldığı krupiyeye yazılmaz");
+            var r = Page(1, ("Missing cash: " + w.name + " (Hi-Lo)", -12, false)); Assert.AreEqual(ReportScreen.UnhappyDealer, screen.CountHint(r));
+            StringAssert.DoesNotContain(w.name, r.CountLine + screen.CountHint(r));
+
+            staff.Fire(w); var loaded = JsonUtility.FromJson<NightReport>(JsonUtility.ToJson(r));
+            Assert.AreEqual(ReportScreen.UnhappyDealer, screen.CountHint(loaded), "kayıttan sonra ipucu değişti");
+            foreach (var line in new[] { ReportScreen.UnhappyDealer, ReportScreen.BrokenItem, ReportScreen.LostChips, ReportScreen.NoSafe, ReportScreen.MoreSecurity }) Assert.LessOrEqual(line.Length, 90, line);
+        }
+
+        // ---------- hırsızın notları (#912) ----------
+        [Test] public void Thief_notes_are_shown_in_the_report_with_one_hint_and_close_when_fixed()
+        {
+            var oldWorld = World.I; var world = new GameObject("World").AddComponent<World>(); World.I = world; world.data = new LayoutData();
+            UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true;
+            try
+            {
+                g = Game.Open(new Costs(), new Shop(), new ItemShop(), new Wear(), new Renovation(), new Rooms(), new ReportScreen(), new SecurityNotes(), new Staff(), new Police());
+                g.NewGame(); g.MoveIn(VenueDefs.Of(1).Make(), 1500);
+                var notes = g.Find<SecurityNotes>();
+                notes.Repelled();
+                Assert.That(notes.Data.notes.Count, Is.InRange(1, SecurityNotes.Most));
+                g.SkipNight();
+                var r = g.Report;
+                Assert.AreEqual(notes.Data.notes.Count, r.notes.Count(SecurityNotes.IsNote));
+                Assert.AreEqual(ReportScreen.ThiefHint, r.thiefHint);
+                Assert.AreEqual(ReportScreen.ThiefHint, g.Find<ReportScreen>().ThiefHintFor(r));
+                Assert.LessOrEqual(ReportScreen.ThiefHint.Length, 90);
+                Assert.IsFalse(LangCheck.IsTurkish(ReportScreen.ThiefHint));
+
+                var page = new VisualElement();
+                Assert.IsTrue(g.Find<ReportScreen>().DrawPage(Phase.Report, page));
+                var labels = page.Query<Label>().ToList().Select(l => l.text).ToList();
+                foreach (var line in notes.Lines()) CollectionAssert.Contains(labels, line);
+                Assert.AreEqual(1, labels.Count(t => t == ReportScreen.ThiefHint), "notun altında tek cümle ipucu");
+
+                // Önlemler alınınca notlar kapanır, raporda da kalmaz.
+                g.Find<Staff>().ForceHire(Role.Guard);
+                var cam = Catalog.Get("camera").NewData(); cam.id = g.Venue.hall.nextId++;
+                if (Zones.Best(g.Venue.hall, cam, _ => true) is { } best) (cam.host, cam.u) = (best.host, best.u);
+                g.Venue.hall.items.Add(cam);
+                g.Find<Police>().TestVault = true;
+                notes.Prune();
+                Assert.IsEmpty(notes.Data.notes);
+                Assert.IsEmpty(r.notes.Where(SecurityNotes.IsNote));
+                Assert.AreEqual("", r.thiefHint);
+                page = new VisualElement(); g.Find<ReportScreen>().DrawPage(Phase.Report, page);
+                labels = page.Query<Label>().ToList().Select(l => l.text).ToList();
+                Assert.IsFalse(labels.Any(t => t.StartsWith(SecurityNotes.Prefix)));
+                Assert.IsFalse(labels.Contains(ReportScreen.ThiefHint));
+            }
+            finally { UnityEngine.TestTools.LogAssert.ignoreFailingMessages = false; Game.Close(); World.I = oldWorld; Object.DestroyImmediate(world.gameObject); }
+        }
+
+        [Test] public void An_old_report_without_a_thief_hint_opens_clean()
+        {
+            var r = JsonUtility.FromJson<NightReport>("{\"night\":3,\"start\":[10,0,0,0,0],\"end\":[10,0,0,0,0],\"lines\":[]}");
+            Assert.IsFalse(r.HasThiefNotes); Assert.IsEmpty(r.thiefHint);
+            g = Make.Day(new ReportScreen());
+            Assert.AreEqual("", g.Find<ReportScreen>().ThiefHintFor(r));
+        }
+
         [Test] public void The_report_names_the_mood_gauge_and_keeps_details()
         {
             var oldWorld = World.I; var world = new GameObject("World").AddComponent<World>(); World.I = world; world.data = new LayoutData();
@@ -228,6 +322,11 @@ namespace Casino.Tests
                 CollectionAssert.DoesNotContain(labels, "Satisfaction");
                 CollectionAssert.Contains(labels, "Details");
                 Assert.IsTrue(page.Query(className: "rp-more-btn").ToList().Any(b => b.Q<Label>()?.text == "Details"));
+                Assert.IsNull(page.Q(className: "rp-count"), "temiz gecede sayım satırı var");
+
+                g.NextDay(); g.Core.today.Write(Stat.Cash, -12, StaffTrouble.Missing, false); g.SkipNight(); page = new VisualElement(); g.Find<ReportScreen>().DrawPage(Phase.Report, page);
+                CollectionAssert.AreEqual(new[] { "Table count is $12 short.", ReportScreen.LostChips }, page.Q(className: "rp-count").Query<Label>().ToList().Select(l => l.text));
+                Assert.AreEqual(1, page.Query(className: "rp-count").ToList().Count);
             }
             finally { UnityEngine.TestTools.LogAssert.ignoreFailingMessages = false; Game.Close(); World.I = oldWorld; Object.DestroyImmediate(world.gameObject); }
         }

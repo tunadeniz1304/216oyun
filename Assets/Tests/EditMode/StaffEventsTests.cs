@@ -105,6 +105,7 @@ namespace Casino.Tests
                     Assert.That(got, Is.InRange(w.wage / 2, w.wage));
                     Assert.AreEqual($"Missing cash: {w.name} (Roulette)", g.Report.lines.Single(l => l.stat == Stat.Cash).why); // kartsız gece çalanı söyler (#645)
                     Assert.AreEqual(-got, g.Report.Total(Stat.Cash));
+                    Assert.AreEqual(got, g.Report.TablesShort); Assert.AreEqual(0, g.Report.CashShort); // kapanış sayımı (#909)
                     return;
                 }
                 g.NextDay();

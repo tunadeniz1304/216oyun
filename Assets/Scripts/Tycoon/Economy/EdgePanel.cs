@@ -12,7 +12,8 @@ namespace Casino.Tycoon
         TycoonHud hud; VisualElement card; int shown;
         internal int Shown => shown;
 
-        public static string Percent(float edge) => (edge * 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "%";
+        /// Küçük pay iki basamakla yazılır: bakaranın %1,15'i 1.2 görünmesin (#970).
+        public static string Percent(float edge) => (edge * 100).ToString(edge < .02f ? "0.##" : "0.#", System.Globalization.CultureInfo.InvariantCulture) + "%";
         /// Bu masaya oturabilenler. VIP masasında zengin kumarbazlar, kumarhanede bir de balinalar oturur. Hileci ve sivil polis kendini ele vermez.
         static List<GuestRow> Players(int tier, bool vip) => NightNumbers.Types.Where(t => vip ? t.kind == GuestType.Gambler || t.kind == GuestType.Whale && tier == WhaleNumbers.Tier : NightNumbers.Share(t, tier) > 0 && t.kind is not (GuestType.Cheat or GuestType.Undercover)).ToList();
         static string Name(GuestRow t, bool vip) => vip && t.kind == GuestType.Gambler ? "VIPs" : t.name.ToLowerInvariant();
@@ -246,7 +247,8 @@ namespace Casino.Tycoon
             if (left != null) { left.tooltip = turns ? "Turn left" : "This one does not turn"; left.EnableInClassList("off", !turns); }
             if (right != null) { right.tooltip = turns ? "Turn right" : "This one does not turn"; right.EnableInClassList("off", !turns); }
             var copy = bar.Q(className: "copy");
-            if (copy != null) { copy.tooltip = trophy ? Trophies.Only : "Copy"; copy.EnableInClassList("off", trophy); }
+            bool one = trophy || d.type == CarStand.Type;
+            if (copy != null) { copy.tooltip = one ? Trophies.Only : "Copy"; copy.EnableInClassList("off", one); }
             var box = bar.Q(className: "box"); string stays = Storage.WhyNot(d, World.I.data);
             if (box != null) { box.tooltip = stays ?? Storage.Put; box.EnableInClassList("off", stays != null); }
             var sell = bar.Q(className: "sell");

@@ -20,16 +20,16 @@
 | 6 | Demo hedefi | MASTER'ın tamamı (bu dosyadaki kararlarla) |
 | 7 | Menü | Tek mod: tycoon |
 | 8 | Mekân alma | Haritadan, sırayla. Üç şart birden: o mekânın hedefleri bitmiş, itibar yetmiş, para yetmiş |
-| 9 | Yeni mekân | Boş başlar, eşya taşınmaz. Para ve itibar gelir, itibar biraz düşer |
+| 9 | Yeni mekân | Boş başlar, salondaki eşya taşınmaz; karton kutudakiler gelir (28 Aralık, #948). Para ve itibar gelir, itibar biraz düşer |
 | 10 | Eski mekân | Müdürle çalışır, gelir getirir |
 | 11 | Rakipler | Baştan sona sıralama ve rekabet, 6 rakip olayı. Aynı müşterileri paylaşırız: biz güçlenince onlar küçülür |
 | 12 | Hedefler | 8 kilometre taşı (aşağıda) |
-| 13 | Odalar | 9 oda türü, 27 Aralık'ta müdür odası eklendi ([269]) |
+| 13 | Odalar | 9 oda türü, 27 Aralık'ta müdür odası eklendi ([269]). 28 Aralık'ta altı yeni oda kararlaştırıldı, slot salonu satıştan kalkacak (#948) |
 | 14 | Tadilat | Tam sistem |
 | 15 | İlk giriş sahnesi | Her mekânda birkaç saniye |
 | 16 | Yeni makineler | Roket, mayın, video poker, 27 Aralık'ta plinko duvarı eklendi ([261]) |
 | 17 | Ev avantajı | Masada kural, makinede yüzde |
-| | Oyun sayısı | 10: MASTER'daki 9 oyun ve kumarhaneye özel poker masası (#611) |
+| | Oyun sayısı | 10: MASTER'daki 9 oyun ve kumarhaneye özel poker masası (#611). 28 Aralık'ta 11 yeni oyun kararlaştırıldı (#948) |
 | 19 | Göstergeler | Nakit, itibar, ısı, memnuniyet, müşteri güveni |
 | 20 | Borç | Banka kredisi ve tefeci |
 | 21 | Kaybetme | Atlatılamayan baskın ya da 3 ödenmeyen taksit. Baskın şansa bağlı, ısı yalnız şansı artırır |
@@ -148,7 +148,7 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 
 ## Kararların sonuçları (böyle uygulanacak, itirazı olan yazsın)
 
-- **Eşyanın yeri önemlidir** (#447). MASTER bütün değerleri mekân toplamı sayıyordu; toplam duruyor, üstüne yer eklendi. Müşterinin girmediği odadaki (kasa odası, gizli giriş) süs ve konfor sayılmaz. Klima 4,5 m, kanepe 3 m çevresindeki masalarda keyfi 4 ve 3 puan artırır; aynısının ikincisi eklemez. Kanepenin yanında oynayan %10 daha uzun kalır (#404). Kamera 7 m içinde, baktığı yöndeki 100 derecelik açıda gördüğünü korur; düz, sola ya da sağa bakar (#780): hileciyi yalnız gördüğü masada işaretler, krupiyeyi yalnız gördüğü masada kanıtlar, soygunu paranın durduğu yeri görüyorsa zorlaştırır. Alanlar duvardan geçmez. Başka eşyanın alanı yoktur.
+- **Eşyanın yeri önemlidir** (#447). MASTER bütün değerleri mekân toplamı sayıyordu; toplam duruyor, üstüne yer eklendi. Müşterinin girmediği odadaki (kasa odası, gizli giriş) süs ve konfor sayılmaz. Klima 4,5 m, kanepe 3 m çevresindeki masalarda keyfi 4 ve 3 puan artırır; aynısının ikincisi eklemez. Kanepenin yanında oynayan %10 daha uzun kalır (#404). Kamera 7 m içinde, baktığı yöndeki 100 derecelik açıda gördüğünü korur; düz, sola ya da sağa bakar (#780): hileciyi yalnız gördüğü masada işaretler, krupiyeyi yalnız gördüğü masada kanıtlar, soygunu paranın durduğu yeri görüyorsa zorlaştırır. Alanlar duvardan geçmez. Süsler alan vermez; müşteri ulaşabildiği kullanılabilir süsün (müzik kutusu, radyo, televizyon, tablo, plak duvarı) yanına giderek küçük keyif alır (#914): gecede bir kez, müzik ve televizyonda 3, ötekilerde 2 puan. Bir süse en çok 3, bütün süslere gecede en çok 8 kişi uğrar.
 - **Toplu seçim** (#681). Gündüz boş zeminde sürükleyerek seçilen eşyalar birlikte taşınır, Q/E ile 90° döner. Biri sığmazsa hiçbiri oynamaz. Delete ikinci basışta satar, kupalar ve son çalışan oyun kalır. Ctrl+D düzenin aynısını en yakın boş yere kurar, bedeli hemen ödenir (#731). Her işlem tek adımda geri alınır.
 - **Tek eşya da ikinci basışta satılır** (#731). Eski modlarda tek basış yeter.
 - **Isı haritası** (#681). H ile açılır ve kapanır. Gündüz son gecenin, gece o anın masa kazancını ve sıkılan müşterileri gösterir. Çalışan kameraların görmediği masalar ve kasalar taralıdır.
@@ -310,7 +310,8 @@ Sayılar ve seçimler öneridir.
 ## Gazete yarını yazar (#841)
 Sayılar ve seçimler öneridir.
 - Gazetenin altında tek satır "Tonight" köşesi vardır. Yalnız gazete çıkan sabah gelir: gazetenin sıklığı (10 sabahta en çok 4) değişmez, gazetesiz gecede etki yoktur.
-- 9 liman haberi: maaş günü ve sis, kira günü müşteri sayısını (+%12, −%10, −%10); balıkçılar, gemi, pazar, denizciler, vinççiler gelenlerin karışımını (ilgili tip 1,3-1,5 kat) biraz değiştirir; soğuk rüzgâr ve denizciler içki gelirini (+%15, +%8). Balıkçılar, gemi ve vinççiler ayrıca %5 müşteri katar.
+- 9 liman haberi: maaş günü ve sis, kira günü müşteri sayısını (+%12, −%10, −%10); balıkçılar, gemi, pazar, vinççiler gelenlerin karışımını (ilgili tip 1,3-1,5 kat) biraz değiştirir; soğuk rüzgâr içki gelirini (+%15). Balıkçılar, gemi ve vinççiler ayrıca %5 müşteri katar.
+- Denizciler çarpan değil, görünen bir gruptur (#915): satır doğruysa 6-8 denizci gece başında peş peşe girer, lacivert ceket ve beyaz pantolonludur. Masalara dağılır (bir masanın en çok yarısı), yarım bahisle oynar. Bar çalışıyorsa çıkmadan önce biri hepsine birer içki ısmarlar. 23:00'te hep birlikte çıkarlar. Yer bulamayan küsmez, kasada sıraya girmezler.
 - Haberlerin %80'i doğru çıkar. Doğru çıkmayanın etkisi yoktur ve önceden belli olmaz. Aynı satır üst üste gelmez.
 - Kasa ipucu "Someone asked about your vault. A robbery is more likely.": soyguncu gelebiliyorsa satırların %20'si. Hep doğrudur: o gece soyguncunun gelme şansı 2 katına çıkar (en çok %20), kesinleşmez. Yükselmiş şans Security kartında ve kasa göstergesinde yazar.
 - Zar oyunun tohumlu zarıdır: kaydı açmak sonucu değiştirmez.
@@ -442,6 +443,15 @@ Sayılar öneridir.
 Berke'nin notu: simge göstergelerin yanında, alttan panel yok. Son üç madde öneridir.
 - Gündüz, eşyanın üstündeki çubuktan kutuya girer; kutu simgesinin listesinden geri alınır. Yer sınırı yok. Satış sayılmaz, para oynamaz.
 - Kutudaki eşya puan vermez, elektrik yazmaz, yıpranmaz. Kuralı, rengi ve yıpranması aynı kalır.
-- Taşınırken kutu yeni mekâna gelir.
+- Taşınırken kutu yeni mekâna gelir (#948).
 - Haciz kutudaki eşyayı da alır.
 - Son çalışan oyun ve kupalar kutuya girmez.
+
+## Atmosfer turunun altı değişikliği (#948, 28 Aralık 2026, Berke)
+Berke altısına da evet dedi ve işlerin beklememesini istedi. Tuna ile Ahmet daha cevap vermedi; itirazı olan #948'e yazar, o madde yeniden konuşulur ve gerekirse geri alınır. İşi main'e girene kadar bugünkü kural geçerlidir.
+- **Oda yeri:** odalar yalnız ön kenarda değil, üç kenarda durabilir. Önce yalnız 1. mekânda denenir (#986). #684'teki ön kenar kuralı öteki mekânlarda sürer.
+- **Karton kutu:** kutudaki eşya taşınırken yeni mekâna gelir (#985). Salondaki eşya için eski kural sürer.
+- **Yeni odalar:** güvenlik odası, sayım odası, mutfak, teras, yükleme kapısı, bahis salonu. Slot salonu satıştan kalkar, makineler her yere konabilir (#960).
+- **Yeni oyunlar:** Baccarat, Craps, Sic Bo, Three card poker, High card, Under and over 7, Tombala, Coin pusher, Bingo, Electronic roulette, Race book.
+- **Kamera:** 1. mekânda satılmaz. 2. ve 3. mekânda önce güvenlik odası, televizyon ve görevli ister (#993).
+- **Eski kayıtlar:** oda düzeni değişince yeni düzene geçer, sığmayan eşya kutuya düşer.

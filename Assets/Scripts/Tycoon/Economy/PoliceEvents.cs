@@ -198,6 +198,12 @@ namespace Casino.Tycoon
                 ("Add", () => { if (G.Night > 1) G.Find<CareerBook>()?.Note("5.5 bribe", G.Night - 1); }));
             m.Row("Hidden entrance", () => HasDoor ? "Yes" : "No", ("±", () => TestDoor = !TestDoor));
             m.Row("Vault", () => HasVault ? "Yes" : "No", ("±", () => TestVault = !TestVault));
+            m.Button("Robbery now", () =>
+            {
+                if (G.Find<Events>() is not { } events) return;
+                if (events.Try("4.3") is { } why) { if (Hud.I) Hud.I.Toast(why); return; }
+                m.Toggle();
+            });
             m.Row("Robbery blocked", () => $"{RobberyEvent.Block(G) * 100:0}%");
             m.Row("Robber tonight", () => G.Venue == null ? "-" : $"{RobberyEvent.Risk(G) * 100:0.#}%, up to {Lang.Money(RobberyEvent.LossOf(G))}");
         }
@@ -333,9 +339,18 @@ namespace Casino.Tycoon
 
         static bool Works(Game g, string type) => g.Venue != null && g.Venue.hall.items.Exists(i => i.type == type && g.OutOfUse(i) == null);
 
+        /// Dükkân kartındaki kamera bonusu satırı (#912).
+        public const string CameraBonus = "Camera sees the cash: +10% to stop a robber.";
+        public const string CameraNoCash = "Camera does not see the cash.";
+        /// Eşyanın panelindeki bonus satırı: kamera parayı görüyorsa +10%, görmüyorsa uyarı; başka eşyada null.
+        public static string BonusLine(Game g, ItemData d) =>
+            d?.type != "camera" ? null : Zones.SeesCash(g, d) ? CameraBonus : CameraNoCash;
+        /// Kasa odası (ya da F1'deki deneme bayrağı) var mı?
+        public static bool HasVault(Game g) => g.Find<Police>()?.HasVault == true || Rooms.Has(RoomKind.Vault);
+
         /// Şu anki engelleme şansı. Kamera, paranın durduğu yeri görüyorsa sayılır.
         public static float Block(Game g) =>
-            PoliceNumbers.BlockChance(g.Find<Staff>()?.Count(Role.Guard) ?? 0, Zones.SeesCash(g), g.Find<Police>()?.HasVault == true);
+            PoliceNumbers.BlockChance(g.Find<Staff>()?.Count(Role.Guard) ?? 0, Zones.SeesCash(g), HasVault(g));
         static string OddsText(Game g) => $"{Mathf.RoundToInt(Block(g) * 100)}%";
 
         int Loss => LossOf(G);
@@ -384,6 +399,7 @@ namespace Casino.Tycoon
         public override void Solved(Live e)
         {
             if (!G.Find<Police>().Lucky("robbery", Block(G))) Rob(true);
+            else G.Find<SecurityNotes>()?.Repelled();
             G.Find<Memories>()?.Remember(Memories.Robbery);
             Leave();
         }
@@ -394,11 +410,14 @@ namespace Casino.Tycoon
             Leave();
         }
 
+        /// Çalınan paranın defterdeki adı.
+        public const string Taken = "Robbery";
+
         /// Olayın sonucu şans olduğu için yazı da ona göre değişir; gece bitince ortak yazı geri gelir.
         void Rob(bool tried)
         {
             int loss = Loss;
-            G.Add(Stat.Cash, -loss, "Robbery");
+            G.Add(Stat.Cash, -loss, Taken);
             string why = !tried ? "Nobody stopped him in time."
                 : (G.Find<Staff>()?.Count(Role.Guard) ?? 0) == 0 ? $"No bouncer ({OddsText(G)} chance)."
                 : $"He broke free ({OddsText(G)} chance).";

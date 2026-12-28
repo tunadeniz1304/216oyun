@@ -175,6 +175,7 @@ namespace Casino.Tycoon
             if (!ShortLived.Wilted(d) && Effects(d) is { Length: > 0 } adds) Line(adds, "vs-adds");
             if (ItemPacks.Does(d.type) is { } does) Line(does, "vs-adds");
             if (d.type == "safe") Line("Robbers who get away take less of your cash. One safe is enough.", "vs-adds");
+            if (RobberyEvent.BonusLine(G, d) is { } bonus) Line(bonus, Zones.SeesCash(G, d) ? "vs-adds" : "vs-cost");
             if (Adds(d, Mod.Comfort) > 0 && Full(Five[1])) Line($"Comfort is at its limit of {NightNumbers.ComfortCeiling(G.Venue.tier)}. More adds nothing.", "vs-cost");
             if (Zones.Note(G, d) is { } where) Line(where, Zones.Wasted(G, d) ? "vs-cost" : "vs-adds");
         }

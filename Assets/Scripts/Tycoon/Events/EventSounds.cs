@@ -24,7 +24,7 @@ namespace Casino.Tycoon
             // eskiden hepsi "talk" ile gelenler (#695): her biri kendi konusunun sesi
             ("3.1", "ask"), ("3.2", "drawer"), ("3.3", "psst"), ("3.4", "scuffle"), ("3.5", "toolbox"),
             ("6.4", "coins"), ("6.6", "pen"), ("6.8", "dice"), ("8.6", "patrol"),
-            ("9.3", "page"), ("9.6", "hotelbell"), ("9.7", "shutter"), ("9.8", "knock"), ("10.1", "tear"),
+            ("9.3", "page"), ("9.6", "hotelbell"), ("9.7", "shutter"), ("9.8", "knock"), ("9.9", "cheer"), ("10.1", "tear"),
             // rakip telefonları: zil çalar, ardından her olayın kendi ipucu sesi duyulur
             ("8.1", "coins"), ("8.2", "psst"), ("8.3", "shady"), ("8.4", "chips"), ("8.5", "tea"), ("8.7", "shutter"),
         };

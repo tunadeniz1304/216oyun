@@ -29,7 +29,7 @@ namespace Casino
         /// House Edge'de ilk gece açılana kadar yalnız bir oyun masasına para harcanır.
         static bool Refused(ItemData d) { if (Tycoon.FirstNight.WhyNot(null, d) is not { } why) return false; Sfx.Play("no"); Hud.I.Toast(why, true); return true; }
         /// Hedef ödülü olan kupa kopyalanmaz ve silinmez.
-        bool Kept(string why) { if (!Tycoon.Trophies.Is(selected.data.type)) return false; Sfx.Play("no"); Hud.I.Toast(why); return true; }
+        bool Kept(string why) { if (!Tycoon.Trophies.Is(selected.data.type) && !(why == Tycoon.Trophies.Only && selected.data.type == Tycoon.CarStand.Type)) return false; Sfx.Play("no"); Hud.I.Toast(why); return true; }
         void StartGhost(ItemData d) { d.book = d.basis = 0; d.rig = false; d.wear = 0; d.broken = false; Hold(d); }
         void Hold(ItemData d) { ghost = new GameObject("Ghost").AddComponent<PlacedItem>(); ghost.Set(d, new Vector3(0, -50, 0), Quaternion.identity, false); ghost.SetPickable(false); mode = Mode.Place; SelectionChanged?.Invoke(); }
 

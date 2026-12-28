@@ -53,14 +53,23 @@ namespace Casino.Tycoon
 
         public override int Order => 30;
 
-        public override void Dev(DevMenu m) => m.Button("Fire a worker, open 8.3", () =>
+        public override void Dev(DevMenu m)
         {
-            if (Staff == null) return;
-            Staff.Fire(Staff.ForceHire(Role.Waiter));
-            if (!Staff.All.Any(w => w.Role == Role.Dealer && !w.apprentice && w.skill >= RivalNumbers.PoachSkill))
-                Staff.AddSkill(Staff.ForceHire(Role.Dealer), StaffTuning.MaxLevel);
-            G.Find<Events>()?.Open("8.3");
-        });
+            m.Button("Fire a worker, open 8.3", () =>
+            {
+                if (Staff == null) return;
+                Staff.Fire(Staff.ForceHire(Role.Waiter));
+                if (!Staff.All.Any(w => w.Role == Role.Dealer && !w.apprentice && w.skill >= RivalNumbers.PoachSkill))
+                    Staff.AddSkill(Staff.ForceHire(Role.Dealer), StaffTuning.MaxLevel);
+                G.Find<Events>()?.Open("8.3");
+            });
+            m.Button("A dealer steals, no card", () =>
+            {
+                var w = Staff?.All.FirstOrDefault(x => x.Role == Role.Dealer && x.table != 0);
+                if (G.Phase != Phase.Night || w == null) { Hud.I.Toast("Needs a night and a dealer at a table"); return; }
+                Hud.I.Toast($"{Lang.Money(Steal(w, why: Named(w)))} gone, see the report");
+            });
+        }
 
         public bool HasParts => G.Night < Data.partsUntil;
         public void GiveParts() => Data.partsUntil = StaffEventTuning.Until(G, StaffEventTuning.PartsNights);
@@ -85,7 +94,8 @@ namespace Casino.Tycoon
             return amount;
         }
 
-        const string Missing = "Missing cash";
+        /// Çalınan ve polisin geri getirdiği paranın defterdeki adları.
+        public const string Missing = "Missing cash", Recovered = "Recovered cash";
         /// Kartsız hırsızlığın rapordaki adı: "Missing cash: Deniz (Blackjack)". Oyuncu kimin hangi masadan çaldığını buradan öğrenir (#645).
         string Named(Worker w) => $"{Missing}: {w.name} ({HouseEdge.Of(G.Venue.hall.items.Find(i => i.id == w.table).type).name})";
 
@@ -217,7 +227,7 @@ namespace Casino.Tycoon
             {
                 if (key == "police")
                 {
-                    G.Add(Stat.Cash, taken, "Recovered cash");
+                    G.Add(Stat.Cash, taken, StaffTrouble.Recovered);
                     G.Add(Stat.Heat, StaffEventTuning.TapeHeat, "Police saw the tape");
                     Staff.Remove(who);
                 }
