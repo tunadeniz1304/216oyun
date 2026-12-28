@@ -200,7 +200,7 @@ G.Find<NightFloor>().BodyOf(guest);      // salondaki insan, tersi GuestOf(agent
 
 ## Odalar
 
-Oyuncunun aldığı odalar salonun ön kenarında durur. Oyunun her yerinden sorulur:
+Oyuncunun aldığı odalar 2. ve 3. mekânda salonun ön kenarında, 1. mekânda üç kenarda durur (aşağıda **Üç kenar**). Oyunun her yerinden sorulur:
 
 ```csharp
 Rooms.Has(RoomKind.Toilet);              // oda alınmış mı?
@@ -215,6 +215,7 @@ Rooms.Rent;                              // odaların gecelik kirası
 - Salonun ölçüsü (`room.w`, `room.d`) oda alınca değişmez. Binanın tamamı gerekiyorsa `HallPlan.All(World.I.data)`.
 - **Boy:** oyuncu küçük ya da büyük oda alır (`RoomLot.small`, `large`). `width` ölçüdür: fiyat ve kira ona göre büyür, eski kayıtların ve F1 menüsünün odası odur. `RoomDef.price` ve `rent` yerine `Rooms.PriceOf(r, boy)` ve `Rooms.RentOf` sor.
 - **Yer:** `RoomOrder.cs`. Yeni oda ilk sığdığı boşluğa açılır, boşluk parça parçaysa odalar sokağa doğru sıkışır. Komşu iki oda `Rooms.Swap` ile yer değiştirir: eşyası, kapısı, zemini ve duvar boyası birlikte gider, önceki hamleler geri alınabilir kalır (`World.Extend`). Odanın yerini saklama, her seferinde `Rooms.Area` sor.
+- **Üç kenar** (#986, yalnız 1. mekân, `HallPlan.Spread(l)`): her kenarda bir oda durur. Kenar `RoomZone.edge` alanındadır (0 ön, 1 arka, 2 sağ), `door` o kenar boyunca dünya koordinatıdır. Hesap oda ön kenardaymış gibi yapılır, sonra çevrilir: `HallPlan.Edges.cs`. Yer seçimi, takas ve eski kaydın taşınması `RoomEdges.cs` içinde. Kapının yönünü elle varsayma, `HallPlan.AtDoor` ve `HallPlan.WallOf` sor.
 - **Parseller** (#684): `Rooms.Parcels.cs`. Odaların derinliği `HallPlan.DepthOf(l)` ile sorulur, `HallPlan.Depth` yalnız parselsiz ölçüdür. Alınıp alınmadığı `LayoutData.works` içinde.
 - **Basamak, komşuluk, yıldız** (#684): `Rooms.Levels.cs`. `Rooms.LevelOf(kind)` 1-3, oda yoksa 0; etkiler `steps` tablosunda, süsleri `RoomLevelShapes.cs` içinde. `Rooms.Stars(kind)` hiçbir hesaba girmez.
 - Odaya hangi oyunların konabileceğini `RoomDef.games` söyler: slot salonuna makine, VIP odaya krupiyeli masa, kasa odasına ve gizli girişe hiçbiri. Makineler salonda da durabilir.
