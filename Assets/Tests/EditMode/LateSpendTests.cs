@@ -206,7 +206,7 @@ namespace Casino.Tests
 
         [Test] public void The_grand_text_says_its_numbers()
         {
-            foreach (var part in new[] { "$200", "50% more guests", "VIPs need a VIP room", "Reputation +10", "heat -20", "heat gain x0.5" }) StringAssert.Contains(part, LateGoals.GrandAbout);
+            foreach (var part in new[] { "$200", "+50% guests", "VIPs need a VIP room", "Reputation +10", "Heat −20", "Heat gain −50%" }) StringAssert.Contains(part, LateGoals.GrandAbout);
             Assert.IsFalse(LangCheck.IsTurkish(LateGoals.GrandAbout));
         }
 

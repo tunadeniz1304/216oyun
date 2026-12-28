@@ -95,7 +95,7 @@ namespace Casino.Tests
             g.Set(Stat.Cash, 100, "test");
             g.Set(Stat.Trust, 50, "test");
             g.SkipNight();
-            CollectionAssert.Contains(g.Report.notes, $"You could not pay the big winner $375 (Customer trust -{SpecialTuning.LateTrust}, reputation -{SpecialTuning.LateReputation}). $1,125 is still owed.");
+            CollectionAssert.Contains(g.Report.notes, $"You could not pay the big winner $375 (Customer trust −{SpecialTuning.LateTrust}, reputation −{SpecialTuning.LateReputation}). $1,125 is still owed.");
             CollectionAssert.AreEqual(new[] { ($"$375 on night {g.Night + 1}", $"$1,125 left, until night {g.Night + 3}") }, special.Owing);
         }
 
@@ -174,10 +174,10 @@ namespace Casino.Tests
             Night.Plan.tables.Add(new GameTable { id = 9, type = "slot", edge = .1f, seats = 1 });
             Assert.IsNull(events.Try("6.7"));
             string points = (SpecialTuning.EdgeUp * 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
-            StringAssert.Contains($"+{points} points on all games tonight, machines too. Reputation -{SpecialTuning.EdgeReputation} at closing", Option("edge").note);
+            StringAssert.Contains($"+{points} points on all games tonight, machines too. Reputation −{SpecialTuning.EdgeReputation} at closing", Option("edge").note);
             var before = Night.Plan.tables.Select(t => t.edge + SpecialTuning.EdgeUp).ToArray();
             events.Pick("edge");
-            Assert.AreEqual($"Every game keeps {points} points more tonight, machines too. At closing, tourists take the story home (-{SpecialTuning.EdgeReputation} reputation).", events.Card.result);
+            Assert.AreEqual($"Every game keeps {points} points more tonight, machines too. At closing, tourists take the story home (−{SpecialTuning.EdgeReputation} reputation).", events.Card.result);
             Assert.That(Night.Plan.tables.Select(t => t.edge), Is.EqualTo(before).Within(.0001f), "makine de masa da");
         }
 

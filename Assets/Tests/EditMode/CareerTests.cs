@@ -125,7 +125,7 @@ namespace Casino.Tests
         [Test] public void Trust_and_reputation_are_written_plainly() { Open(); g.Set(Stat.Trust, 80, "test"); g.Set(Stat.Reputation, 63, "test"); Assert.AreEqual("High (80)", Value(Sheet.city, "Customer trust")); Assert.AreEqual("63", Value(Sheet.city, "Reputation")); }
         [Test] public void The_place_in_the_city_is_todays()
         {
-            var rivals = new Rivals(); g = Make.Day(rivals, new CareerBook()); Assert.AreEqual(4, rivals.Standing); rivals.Data.ourDays.Add(1000000); Assert.AreEqual(1, rivals.Standing); Assert.AreEqual("1 of 4", Value(Sheet.city, "City ranking"));
+            var rivals = new Rivals(); g = Make.Day(rivals, new CareerBook()); Assert.AreEqual(4, rivals.Standing); rivals.Data.ourDays.Add(1000000); Assert.AreEqual(1, rivals.Standing); Assert.AreEqual("1 of 4", Value(Sheet.city, "Ranking"));
         }
         [Test] public void Without_the_other_systems_the_sheet_still_opens() { g = Make.Day(new CareerBook()); var s = Sheet; Assert.IsNotEmpty(s.title); Assert.IsNotEmpty(s.venues); Assert.IsNull(s.reason); }
 
