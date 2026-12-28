@@ -88,6 +88,8 @@ namespace Casino.Tycoon
         internal float previousEdgeCorrection;
         internal float PlayedEdgeSum => hands * edge + previousEdgeCorrection;
         public int id, seats, skill = NightNumbers.DealerSkill; public string type; public float edge; public bool open = true;
+        /// Kasa payının bu masada oynayanlara el el yazdığı keyif, toplam (HarshTable).
+        internal double edgeMood;
         /// VIP odadaki masa: yalnız zengin müşteri oturur.
         public bool vip;
         /// Yakındaki klima ve kanepenin burada oynayanın keyfine kattığı (Zones).
@@ -575,7 +577,7 @@ namespace Casino.Tycoon
             if (gain < 0 && Till != null && -gain > Till()) { t.Cancel(bet, gain); if (Owe?.Invoke(g, -gain) == true) { g.hands++; return; } Unpaid++; g.mood = NightNumbers.MoodNotPaid; NotPaid?.Invoke(g, -gain); Go(g, Leave.NotPaid); return; }
             g.lastGame = t.type;
             TrustSum += g.Type.tolerance - t.Felt * 100;
-            g.wallet -= gain; g.hands++; Take += gain; if (HouseEdge.Big(t.type, bet, gain)) { BigWins++; Champagne(g, t); } g.edgeMood = NightNumbers.EdgeMood(g.Type, t.Felt);
+            g.wallet -= gain; g.hands++; Take += gain; if (HouseEdge.Big(t.type, bet, gain)) { BigWins++; Champagne(g, t); } g.edgeMood = NightNumbers.EdgeMood(g.Type, t.Felt); t.edgeMood += g.edgeMood;
             if (NightNumbers.BuysRound(Plan.tier, bet, -gain) && g.kind != GuestType.Cheat) BuyRound(g, -gain);
             float want = Math.Clamp(Base + t.near + g.edgeMood + (g.Type.Likes(t.type) ? NightNumbers.LikedMood : 0) + g.decorMood + g.treat + g.air, 0, 100); g.mood += (want - g.mood) * .35f; Played?.Invoke(g, t, gain);
             if (g.why != Leave.None) return; if (g.wallet < 2) Go(g, Leave.Broke); else if (g.mood < NightNumbers.MoodLeave) Go(g, Leave.Angry);
