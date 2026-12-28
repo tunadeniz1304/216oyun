@@ -8,6 +8,8 @@ namespace Casino.Tycoon
 
         /// Bir gecenin uzunluğu (saniye, 1x hızda). Karar: 60-90 arası.
         public const float NightLength = 75;
+        /// Bir mevsim kaç gece sürer (#918). Oyun sonbaharda başlar; mevsim yalnız sokağın görüntüsünü ve sesini değiştirir.
+        public const int SeasonNights = 15;
         /// Ekrandaki saat: gece 21:00'de başlar, ilk mekân 03:00'te, sonrakiler 05:30'da kapanır (#831). Gecenin gerçek süresi aynıdır.
         public const int Opens = 21 * 60;
         public static int MinutesOpen(int tier) => tier > 1 ? 510 : 360;

@@ -11,7 +11,7 @@ namespace Casino
         public Look look; public Act act; public float walkSpeed; public Vector3? lookAt; public float seatHeight = .45f;
         /// Ara sahne oyuncusu: oyun dururken de hareket eder.
         public bool real;
-        internal Transform torso; Transform rig, hips, head, shL, shR, elL, elR, legL, legR, knL, knR, tray; float phase, t, seed; float leanVel;
+        internal Transform torso, head; Transform rig, hips, shL, shR, elL, elR, legL, legR, knL, knR, tray; float phase, t, seed; float leanVel;
         MeshFilter headFilter; MeshRenderer headRenderer; MoodFace shownFace;
         /// Şu an baştaki yüz ifadesi.
         public MoodFace CurrentFace => shownFace;

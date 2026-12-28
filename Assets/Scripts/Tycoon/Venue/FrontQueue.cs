@@ -21,7 +21,7 @@ namespace Casino.Tycoon
             reputation >= 93 ? 7 :
             reputation >= 91 ? 6 : 5;
 
-        readonly List<(PersonBody body, float size, GameObject umbrella)> line = new();
+        readonly List<(PersonBody body, float size, GameObject umbrella, List<GameObject> warm)> line = new();
         readonly List<float> shown = new();
         /// Şu an görünen kişi sayısı.
         public int Count { get { int n = 0; foreach (float s in shown) if (s > 0) n++; return n; } }
@@ -40,12 +40,15 @@ namespace Casino.Tycoon
                 var umb = Rain.MakeUmbrella(body.torso, null, i);
                 fade(umb.GetComponent<MeshRenderer>());
                 umb.SetActive(false);
+                var warm = new List<GameObject>(); // kışın bere ve atkı (#918)
+                Rain.DressWarm(body, i + 1, fade, warm);
+                foreach (var g in warm) g.SetActive(false);
                 body.act = Act.Idle;
                 float size = Random.Range(.92f, 1.08f) * World.I.data.people.height;
                 body.transform.localPosition = new Vector3(-World.I.data.room.w / 2 - FromWall, 0, FromDoor + i * Gap);
                 body.transform.localRotation = Quaternion.Euler(0, 180 + Random.Range(-22f, 22f), 0);
                 body.gameObject.SetActive(false);
-                q.line.Add((body, size, umb));
+                q.line.Add((body, size, umb, warm));
                 q.shown.Add(0);
             }
             Random.state = dice;
@@ -56,14 +59,15 @@ namespace Casino.Tycoon
         public void Tick(float dt)
         {
             int want = Game.I is { Phase: Phase.Night } g ? Length(g.Get(Stat.Reputation)) : 0;
-            bool wet = Rain.Active;
+            bool wet = Rain.Active, cold = Rain.Winter;
             for (int i = 0; i < line.Count; i++)
             {
                 shown[i] = Mathf.MoveTowards(shown[i], i < want ? 1 : 0, dt / Fade);
-                var (body, size, umb) = line[i];
+                var (body, size, umb, warm) = line[i];
                 bool on = shown[i] > 0;
                 if (body.gameObject.activeSelf != on) body.gameObject.SetActive(on);
                 if (umb && umb.activeSelf != wet) umb.SetActive(wet);
+                foreach (var knit in warm) if (knit && knit.activeSelf != cold) knit.SetActive(cold);
                 if (on) body.transform.localScale = Vector3.one * (size * Mathf.Max(.05f, shown[i]));
             }
         }
