@@ -174,7 +174,7 @@ namespace Casino.Tests
             Assert.AreEqual("0 / 11", goals.Progress(Goals.EveryRoom));
             g.Venue.hall.works.Add(nameof(RoomKind.Front));
             Assert.IsEmpty(Rooms.Owned);
-            Assert.AreEqual("1 / 10", goals.Progress(Goals.EveryRoom));
+            Assert.AreEqual("1 / 11", goals.Progress(Goals.EveryRoom));
         }
     }
 }

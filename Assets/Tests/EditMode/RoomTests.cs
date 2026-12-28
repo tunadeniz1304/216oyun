@@ -81,7 +81,7 @@ namespace Casino.Tests
             Assert.IsFalse(Rooms.OnSale.Exists(r => r.kind == RoomKind.SlotHall));
             Assert.AreEqual("Not for sale", rooms.WhyNot(Def(RoomKind.SlotHall))); Assert.IsFalse(rooms.Buy(Def(RoomKind.SlotHall)));
             rooms.OpenAll();
-            Assert.IsFalse(Rooms.Has(RoomKind.SlotHall)); Assert.AreEqual(Rooms.Limit - 1, Rooms.Owned.Count, "büyük boylarla biri dışında hepsi sığar (#1004)"); Assert.AreEqual(0, Rooms.Left);
+            Assert.IsFalse(Rooms.Has(RoomKind.SlotHall)); Assert.AreEqual(Rooms.Limit - 2, Rooms.Owned.Count, "büyük boylarla ikisi dışında hepsi sığar (#1004, #1007)"); Assert.AreEqual(0, Rooms.Left);
         }
 
         [Test] public void Machines_stand_in_the_hall_and_the_bar()
