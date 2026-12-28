@@ -15,7 +15,7 @@ namespace Casino
         {
             FromFile(s, "marbletable"); const float r = .4f;
             int n = s.SeatCount(3, 4);
-            for (int i = 0; i < n; i++) { float a = i * 2 * PI / n + PI; SeatAt(s, V(Sin(a), 0, Cos(a)) * (r + .22f), a * Rad2Deg + 180, s.A, true, SeatKind.Lounge); }
+            for (int i = 0; i < n; i++) { float a = i * 2 * PI / n + PI; var p = V(Sin(a), 0, Cos(a)) * (r + .22f); float yaw = a * Rad2Deg + 180; NewChair(s.k, p, yaw, s.A, s.B, 0); s.Seat(p, yaw, .43f, SeatKind.Lounge); }
             float f = 2 * r + (n > 0 ? .96f : .02f); s.Foot(f, f); s.o.height = .85f;
         }
 
