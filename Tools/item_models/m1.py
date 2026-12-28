@@ -174,7 +174,8 @@ def cabinet(trim,top,yc,zc,tilt,w,h,wide=.60,tall=.22,lever=True,back=.30,hold=F
     B(0,-.235,.2,wide-.12,.02,lo-.46,'chrome',0)
     LA([(.001,0),(.11,.01),(.145,.06),(.13,.06),(.10,.02),(.001,.014)],'chrome',0,-.29,.09,seg=28,sy=.6)
     for x,y,z in((-.05,-.3,.108),(.01,-.28,.114),(.055,-.305,.109)): C(x,y,z,.02,.007,'gold',seg=8)
-    if lever: X=wide/2; C(X-.01,.02,lo+.1,.045,.03,'chrome','x',seg=12); TU([(X+.02,.02,lo+.1),(X+.045,-.04,lo+.37)],.012,'chrome'); S(X+.045,-.045,lo+.39,.036,'gloss:red')
+    # kol, misafirin elinin gittiği yerde (y 1.15)
+    if lever: X=wide/2; C(X-.01,.02,.87,.045,.03,'chrome','x',seg=12); TU([(X+.02,.02,.87),(X+.045,-.04,1.14)],.012,'chrome'); S(X+.045,-.045,1.16,.036,'gloss:red')
     B(0,mz+.004,m0-.004,wide-.08,.02,tall+.01,'chrome',0)
     if top==0: LA([(.045,0),(.04,.075),(.001,.08)],'glow:#ff8a2a@5',0,.05,m1+.055,seg=20); C(0,.05,m1+.03,.058,.028,'chrome',seg=14)
     if top==1: [B(-.24+k*.08,mz+.03,m1+.03,.028,.028,.028,'glow:#ffd27a@8',0) for k in range(7)]
