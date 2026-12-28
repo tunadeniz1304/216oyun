@@ -260,6 +260,8 @@ namespace Casino.Tycoon
         CarRaffle Raffle => G.Find<CarRaffle>();
         public override bool Prepare() => Raffle?.CanAsk == true;
         public override int Cost(string key) => RaffleNumbers.Of(key)?.price ?? 0;
+        /// Tutmasa da parası ödenmiştir.
+        public override StatChange[] FailEffects(string key) => RaffleNumbers.Of(key) is { chance: < 1 } r ? new[] { Change(Stat.Cash, -r.price) } : None;
         public override float? Chance(string key) => RaffleNumbers.Of(key) is { chance: < 1 } r ? r.chance : null;
         public override string Note(string key) => RaffleNumbers.Of(key) is { } r ? RaffleNumbers.Say(r.good) : null;
         public override string FailNote(string key) => RaffleNumbers.Of(key) is { chance: < 1 } r ? RaffleNumbers.Say(r.poor) : null;

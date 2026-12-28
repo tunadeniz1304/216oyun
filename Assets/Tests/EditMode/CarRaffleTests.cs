@@ -17,7 +17,7 @@ namespace Casino.Tests
         void Open(int tier = 3)
         {
             g = Make.Map(Game.FindSystems().ToArray()); Find();
-            g.MoveIn(VenueDefs.Of(tier).Make(), 0); g.Find<HouseWay>().Skip(); events.Data.waiting.Clear();
+            g.MoveIn(VenueDefs.Of(tier).Make(), 0); g.Find<HouseWay>().Skip(); events.Data.waiting.Clear(); g.Find<FirstNight>().Again(false);
             g.Set(Stat.Cash, 100000, "test"); g.Set(Stat.Reputation, 60, "test");
         }
         LayoutData Hall => g.Venue.hall;
@@ -27,13 +27,26 @@ namespace Casino.Tests
         void Place() { var d = Boxed; Hall.box.Remove(d); Hall.items.Add(d); }
         void Answer(string key) { Assert.IsTrue(events.Open(CarRaffle.Card)); events.Pick(key); events.Continue(); }
         /// Çekilişten başka kart sorulmasın, gece boş masayla da oynansın.
-        void Night() { events.Data.waiting.Clear(); Make.PlayNight(g); Assert.AreEqual(Phase.Report, g.Phase); }
+        void Night()
+        {
+            Begin();
+            for (int i = 0; i < 8000 && g.Phase is Phase.Night or Phase.Closing; i++) Step();
+            Assert.AreEqual(Phase.Report, g.Phase);
+        }
+        void Begin() { events.Data.waiting.Clear(); Assert.IsTrue(g.OpenNight(), g.WhyClosed()); }
+        /// Gece gelen başka kartlar beklemeden cevaplanır.
+        void Step()
+        {
+            for (int i = 0; events.Card != null && i < 9; i++) { if (events.Card.result == null && !events.Card.stuck) events.Pick(events.TimeoutChoice.key); if (events.Card != null) events.Continue(); }
+            g.Tick(.05f);
+        }
         void NextDay() { g.Set(Stat.Heat, 0, "test"); g.NextDay(); Assert.AreEqual(Phase.Day, g.Phase); }
         void Tables(int count)
         {
             for (int i = 0; i < count; i++)
             {
-                var d = Catalog.Get("slot").NewData(); d.id = Hall.nextId++; Hall.items.Add(d);
+                var d = Catalog.Get("roulette").NewData(); d.id = Hall.nextId++; Hall.items.Add(d);
+                g.Find<Staff>().Assign(g.Find<Staff>().ForceHire(Role.Dealer), d.id);
             }
         }
         float Demand => g.Value(Mod.Demand);
@@ -124,7 +137,7 @@ namespace Casino.Tests
         // ---------- hafta ----------
         [Test] public void After_seven_nights_the_car_is_gone_and_the_empty_stand_is_in_the_box([Values("city", "classic", "sport")] string key)
         {
-            Open(); Answer(key); Place(); Tables(12);
+            Open(); Answer(key); Place(); Tables(2);
             for (int i = 1; i <= RaffleNumbers.Nights; i++)
             {
                 Assert.IsTrue(raffle.OnShow, "gece " + i);
@@ -146,7 +159,7 @@ namespace Casino.Tests
 
         [Test] public void The_report_says_what_the_car_brought_in()
         {
-            Open(); Answer("sport"); raffle.Data.hit = true; Place(); Tables(30); g.Set(Stat.Reputation, 20, "test"); Night();
+            Open(); Answer("sport"); raffle.Data.hit = true; Place(); Tables(10); g.Set(Stat.Reputation, 20, "test"); Night();
             var line = g.Report.good.Where(x => x.StartsWith("The car brought in")).ToArray();
             Assert.LessOrEqual(line.Length, 1);
             if (g.Report.FromGuests > 0) { Assert.AreEqual(1, line.Length, string.Join("|", g.Report.good)); Assert.Less(raffle.Tonight.Value, g.Report.FromGuests); StringAssert.EndsWith(Lang.Money(raffle.Tonight.Value) + ".", line[0]); }
@@ -162,11 +175,11 @@ namespace Casino.Tests
 
         [Test] public void The_hall_goes_dark_only_for_the_short_moment()
         {
-            Open(); Answer("city"); Place(); raffle.Data.nights = RaffleNumbers.Nights - 1; events.Data.waiting.Clear(); g.OpenNight();
+            Open(); Answer("city"); Place(); raffle.Data.nights = RaffleNumbers.Nights - 1; Begin();
             float dark = 0, first = -1; bool gone = false;
             for (int i = 0; i < 4000 && g.Phase == Phase.Night; i++)
             {
-                g.Tick(.05f);
+                Step();
                 if (CarRaffle.Dim <= 0) continue;
                 if (first < 0) first = g.Clock; dark += .05f; gone |= Shown.variant == 0;
             }
