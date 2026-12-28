@@ -140,6 +140,7 @@ namespace Casino.Tests
             g.Core.seed = 1002;
             world.Apply(g.Venue.hall, false);
             world.Changed += () => { if (Game.I != g) return; g.Venue.hall = world.data; g.Find<Shop>().Settle(); };
+            Assert.IsTrue(Shop.OpenFree(RoomKind.CountRoom)); // öteki odalar büyük alınınca yer kalmaz
             CasinoVenue.Furnish(g);
             Assert.IsTrue(CountRoom.Works, "oda açılmadı");
             if (!Staff.Has(Role.Accountant)) Staff.ForceHire(Role.Accountant);
