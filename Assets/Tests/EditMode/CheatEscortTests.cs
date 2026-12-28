@@ -1,0 +1,244 @@
+using System.Linq;
+using Casino.Tycoon;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+using Object = UnityEngine.Object;
+
+namespace Casino.Tests
+{
+    /// Fedai yakaladığı hileciyi kapıya kadar götürür, arada bir kamera da iner (#929). Yakalamanın hesabı aynı kalır.
+    public class CheatEscortTests
+    {
+        class Fight : BrawlEvent { public override float Chance => 0; }
+
+        World oldWorld, world;
+        Crowd oldCrowd, crowd;
+        StoryUI oldUI;
+        bool oldLook;
+        Game g;
+        Staff staff;
+        NightShift shift;
+        NightFloor floor;
+        HiddenGuests hidden;
+        Events events;
+
+        [SetUp] public void Up()
+        {
+            Game.Close();
+            GameMode.OldMenu = false;
+            StaffFloor.DropErrands();
+            (oldWorld, oldCrowd, oldUI, oldLook) = (World.I, Crowd.I, StoryUI.I, Settings.CloseUps);
+            world = World.I = new GameObject("TestWorld").AddComponent<World>();
+            crowd = Crowd.I = new GameObject("TestCrowd").AddComponent<Crowd>();
+            StoryUI.I = world.gameObject.AddComponent<StoryUI>();
+            Make();
+            LogAssert.ignoreFailingMessages = true; // EditMode'da Crowd.Gone Destroy hata yazar
+        }
+
+        void Make()
+        {
+            staff = new Staff();
+            shift = new NightShift();
+            floor = new NightFloor();
+            hidden = new HiddenGuests();
+            events = new Events(new CheatEvent(), new Fight(), new BrawlCard());
+            g = Tests.Make.Map(staff, shift, floor, hidden, events);
+            g.Core.seed = 1;
+            Assert.IsTrue(g.MoveIn(Tests.Make.Room(2), 1500));
+            g.Core.night = 2;
+            world.data = g.Venue.hall;
+            (world.data.room.w, world.data.room.d) = (14, 12);
+            Rebuild();
+            Random.InitState(1);
+        }
+
+        [TearDown] public void Down()
+        {
+            LogAssert.ignoreFailingMessages = false;
+            if (Settings.CloseUps != oldLook) Settings.CloseUps = oldLook;
+            Game.Close();
+            StaffFloor.DropErrands();
+            Object.DestroyImmediate(crowd.gameObject);
+            Object.DestroyImmediate(world.gameObject);
+            (World.I, Crowd.I, StoryUI.I) = (oldWorld, oldCrowd, oldUI);
+        }
+
+        void Rebuild() => world.nav.Rebuild(world.data.room, world.items.Values.SelectMany(p => p.NavBlocks()));
+
+        void Put(string type, int id, float x, float z)
+        {
+            var d = Catalog.Get(type).NewData();
+            (d.id, d.x, d.z) = (id, x, z);
+            world.data.items.Add(d);
+            var p = new GameObject(type).AddComponent<PlacedItem>();
+            p.transform.SetParent(world.transform);
+            var (pos, rot) = world.Pose(d);
+            p.Set(d, pos, rot, false);
+            world.items[id] = p;
+            Rebuild();
+        }
+
+        void Frame()
+        {
+            g.Tick(.05f);
+            foreach (var a in crowd.all.ToArray()) if (a) { a.Step(.05f); if (a) a.body.Advance(.05f); }
+        }
+
+        Agent Guard => crowd.all.Find(a => a && a.role == Role.Guard);
+
+        /// Slotlu salon, bir fedai, oturan müşteriler; sonra biri hileci olur ve 4.1 başlar.
+        Live Catch(bool guard = true)
+        {
+            Put("slot", 1, -2, 3);
+            Put("slot", 2, 2.5f, 3);
+            if (guard) Assert.IsNotNull(staff.ForceHire(Role.Guard));
+            StaffFloor.Sync(true);
+            g.Set(Stat.Cash, 9000, "test");
+            Assert.IsTrue(g.OpenNight(), g.WhyClosed());
+            for (int i = 0; i < 1200 && !shift.Sim.Inside.Any(x => floor.BodyOf(x) is { } b && b && b.Using); i++) Frame();
+            foreach (var x in shift.Sim.Inside) if (floor.BodyOf(x) is not { } b || !b || !b.Using) x.vip = true;
+            var live = events.Start("4.1");
+            Assert.IsNotNull(live, "olay başlamadı");
+            return live;
+        }
+
+        [Test] public void The_guard_walks_the_cheat_to_the_door()
+        {
+            Settings.CloseUps = true;
+            var live = Catch();
+            var (guard, cheat) = (Guard, live.agent);
+            Assert.IsTrue(live.Quiet, "fedai kendisi gider");
+            for (int i = 0; i < 400 && events.Lives.Count > 0; i++) Frame();
+            Assert.AreEqual(Leave.SentAway, live.guest.why);
+            Assert.IsTrue(guard.Escorting);
+            Assert.IsTrue(cheat.Held);
+            Assert.IsFalse(cheat.HasChips, "fişleri kasaya götürmez");
+            Assert.IsNotNull(world.GetComponentInChildren<DroppedChips>(), "fişleri düşürdü");
+
+            bool gripped = false;
+            float start = (cheat.Pos2 - crowd.DoorInside).magnitude, close = start;
+            for (int i = 0; i < 600 && guard.Escorting; i++)
+            {
+                Frame();
+                if (!guard.Escorting || !cheat) break;
+                Assert.IsFalse(StaffFloor.IsBusy(guard), "fedai yeni işe gidebilir");
+                if (guard.body.holding)
+                {
+                    gripped = true;
+                    Assert.AreSame(cheat.body, guard.body.holding);
+                    Assert.Less((guard.Pos2 - cheat.Pos2).magnitude, .7f, "yanından ayrılmaz");
+                }
+                else Assert.IsFalse(gripped, "yolda bırakmaz");
+                close = (cheat.Pos2 - crowd.DoorInside).magnitude;
+            }
+            Assert.IsTrue(gripped, "tutmadı");
+            Assert.Less(close, .6f, "kapıya varmadı");
+            Assert.IsFalse(guard.Escorting);
+            Assert.IsTrue(world.nav.IsFree(guard.Pos), "fedai kapıda sıkışmaz");
+            for (int i = 0; i < 200; i++) Frame();
+            Assert.IsTrue(guard && guard.StateName is "Think" or "Walk", "işine döner");
+            Assert.IsFalse(TableLook.On, "ekran yokken kamera inmez");
+            Assert.AreEqual(0, hidden.Data.look);
+        }
+
+        [Test] public void A_new_job_comes_first()
+        {
+            var live = Catch();
+            var (guard, cheat) = (Guard, live.agent);
+            for (int i = 0; i < 400 && !guard.body.holding; i++) Frame();
+            Assert.IsTrue(guard.Escorting);
+            Assert.IsTrue(StaffFloor.Send(guard, new Vector2(0, -2), Act.Look, 1, null));
+            Assert.IsFalse(guard.Escorting);
+            Assert.IsFalse(cheat.Held);
+            Assert.IsTrue(!guard.body.holding && !cheat.body.heldBy);
+            for (int i = 0; i < 400 && cheat && cheat.StateName != "Exit"; i++) Frame();
+            Assert.IsTrue(!cheat || cheat.StateName == "Exit", "hileci kendi çıkar");
+        }
+
+        [Test] public void A_click_keeps_the_old_way_out()
+        {
+            var live = Catch();
+            live.Quiet = false; // oyuncu tıkladı, fedai sonra gitti
+            for (int i = 0; i < 400 && events.Lives.Count > 0; i++) Frame();
+            Assert.AreEqual(Leave.SentAway, live.guest.why);
+            Assert.IsFalse(Guard.Escorting);
+            Assert.IsNull(world.GetComponentInChildren<DroppedChips>());
+        }
+
+        [Test] public void Without_a_guard_nobody_holds_anyone()
+        {
+            var live = Catch(false);
+            Assert.IsFalse(live.Quiet);
+            events.Attend(live);
+            Assert.IsFalse(live.agent && live.agent.Held);
+        }
+
+        [Test] public void The_camera_comes_down_only_now_and_then()
+        {
+            Settings.CloseUps = true;
+            Assert.IsTrue(hidden.MayLook);
+            hidden.Data.look = 5;
+            foreach (var (night, may) in new[] { (5, false), (6, false), (7, false), (8, true), (20, true) })
+            {
+                g.Core.night = night;
+                Assert.AreEqual(may, hidden.MayLook, night + ". gece");
+            }
+            Settings.CloseUps = false;
+            Assert.IsFalse(hidden.MayLook, "ayar kapalı");
+        }
+
+        [Test] public void No_camera_during_a_fight()
+        {
+            Settings.CloseUps = true;
+            Catch(false);
+            Assert.IsTrue(hidden.MayLook);
+            Assert.IsNotNull(events.Start("1.2"));
+            Assert.IsFalse(hidden.MayLook);
+        }
+
+        [Test] public void The_last_night_is_saved_and_old_saves_load()
+        {
+            hidden.Data.look = 7;
+            string json = hidden.SaveJson();
+            StringAssert.Contains("7", json);
+            var other = new HiddenGuests();
+            other.LoadJson("{}");
+            Assert.AreEqual(0, other.Data.look);
+            other.LoadJson(json);
+            Assert.AreEqual(7, other.Data.look);
+        }
+
+        [Test] public void The_catch_is_a_short_look()
+        {
+            Assert.That(TableLook.Stay, Is.InRange(1.5f, 2));
+            Assert.Less(TableLook.CatchDown, TableLook.Down);
+            Assert.Less(TableLook.CatchUp, TableLook.Up);
+            Assert.AreEqual(1, TableLook.Near(TableLook.CatchDown, -1, 0, 1, TableLook.CatchDown));
+            float last = 0;
+            for (float t = 0; t < TableLook.CatchDown; t += 1 / 60f)
+            {
+                float now = TableLook.Near(t, -1, 0, 1, TableLook.CatchDown);
+                Assert.That(now - last, Is.InRange(0, .04f), "sıçramaz");
+                last = now;
+            }
+            Assert.IsFalse(TableLook.Go(null, null, null));
+            Assert.IsFalse(TableLook.Catching);
+        }
+
+        [Test] public void The_chips_fall_once_and_disappear()
+        {
+            var chips = DroppedChips.Drop(new Vector3(1, 0, 1));
+            float high = chips.transform.GetChild(0).position.y;
+            Assert.Greater(high, .5f);
+            for (int i = 0; i < 40; i++) chips.Step(.05f);
+            foreach (Transform c in chips.transform)
+            {
+                Assert.Less(c.position.y, .02f, "yerde");
+                Assert.Less((c.position - new Vector3(1, 0, 1)).magnitude, .5f, "dağılmaz");
+            }
+            for (int i = 0; i < 400 && chips; i++) chips.Step(.05f);
+            Assert.IsFalse(chips);
+        }
+    }
+}

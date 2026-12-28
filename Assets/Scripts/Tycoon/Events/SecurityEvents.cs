@@ -51,9 +51,13 @@ namespace Casino.Tycoon
         {
             var who = e.guest;
             Hidden?.Catch(who);
+            // Quiet: tıklama yok, fedai kendisi yakaladı
+            bool taken = e.helper && e.Quiet;
+            var seat = e.agent && e.agent.Using ? e.agent.seat : null;
             // fedai yoksa yakalanan kavga çıkarabilir (OLAYLAR 1.2)
             if (!e.helper && !e.Quiet && G.Dice("cheat fight " + who.no).NextDouble() < HiddenNumbers.FightChance && owner.Start("1.2", e) != null) return;
             Sim?.SendAway(who);
+            if (taken) Hidden?.TakeOut(e.agent, e.helper, seat);
         }
     }
 

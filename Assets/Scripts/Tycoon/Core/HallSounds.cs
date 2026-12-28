@@ -211,7 +211,7 @@ namespace Casino.Tycoon
             float before = landed;
             landed += dt;
             if (before == 0) tables.Front(TableLook.At.item);
-            if (before < JoyAfter && landed >= JoyAfter) people.Front(TableLook.At.Pos);
+            if (before < JoyAfter && landed >= JoyAfter && !TableLook.Catching) people.Front(TableLook.At.Pos);
         }
 
         /// Gerginlik duraksamasında uğultunun ineceği çarpan (0-1).

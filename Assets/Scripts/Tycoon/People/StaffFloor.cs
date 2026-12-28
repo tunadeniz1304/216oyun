@@ -376,6 +376,7 @@ namespace Casino.Tycoon
             if (!W.nav.Nearest(to, 2.5f, out var at, Mathf.Max(1, W.nav.Region(C.DoorInside))) || !W.nav.FindPath(a.Pos, at, path)) return false;
 
             DropTreat(a);
+            a.LetGo();
             if (act != Act.Fix) seconds /= Staff.Pace(a.worker); // tamir süresini Wear hesapladı
             errands[a] = new Errand { at = at, act = act, seconds = seconds, done = done, night = Game.I.Night, phase = Game.I.Phase };
             if (a.seat != null) { a.seat.user = null; a.LoseSeat(); }
@@ -585,6 +586,13 @@ namespace Casino.Tycoon
             guest.TurnTo(a.transform.position);
         }
         public const float StopSeconds = 2.4f, StopGap = .56f;
+
+        /// Fedai, masadan kaldırdığı kişiyi kapıya kadar tutar (#929). Fedai boşta sayılır: yeni iş gelirse bırakır, öteki kendi çıkar.
+        public static void Escort(Agent guard, Agent guest)
+        {
+            if (!guard || !guest || !guest.wantsOut || !Employed(S, guard) || Busy(guard)) return;
+            guard.TakeOut(guest);
+        }
 
         /// Çalışan masadaki kavgaya (1.2) mı gönderildi?
         static bool Brawl(Agent a)
