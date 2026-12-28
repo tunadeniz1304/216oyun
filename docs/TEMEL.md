@@ -748,6 +748,7 @@ Sfx.Duck(1.5f);                               // önemli ses çalarken salon kı
 ```
 
 - **Yeni olayın sesi:** `EventSounds` içinde bir satır. Anlık olayların sesi birbirine benzemesin, `SoundTests` bakar. 6.3 jackpot orada hazır: ikon çıkınca kendiliğinden çalar.
+- Yeni oyun yalnız `Venue` ile verdiğin mekânda satılır (#1009). Sonrakilerde de satılacaksa `OnlyHere` değerini kapat.
 - **Yeni makinenin sesi** paketin `HandSound` değerinden gelir. Ekranda el başlayınca çalar.
 - **Masanın sesi hesaptan değil görünen elden gelir** (#695): masa o anda `Say("flip")` der (`TableRound`), `TableSounds` çalar. Kameraya en yakın masanın bütün sesleri, ötekilerin yalnız ana sesi (`main`) duyulur.
 - **Çalışanın anlık hareketi** (içki çalkalama, kavgaya girme, para uzatma) `PeopleSounds.moments` içinde, sırasını bekleyebilen sesler `rules` içinde.
