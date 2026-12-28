@@ -166,6 +166,7 @@ namespace Casino.Tycoon
             "tv" or "crttv" => "Watched TV",
             "painting" or "sunsetpainting" => "Admired a painting",
             "vinylwall" => "Browsed the records",
+            StaffHelp.Board => "Checked the last roulette numbers",
             _ => null
         };
         /// Müzik çalan süs: gürültüden kaçan uğramaz.

@@ -60,6 +60,14 @@ namespace Casino.Tycoon
             ball.localScale = Vector3.one * 1.3f; // uzaktan seçilsin
             Place();
         }
+        /// Gözlerin sayıları: gerçek çarkın sırası. Sayının rengi gözün rengiyle aynıdır.
+        static readonly int[] faces = { 0, 26, 3, 35, 12, 28, 7, 29, 18, 22, 9, 31, 14, 20, 1, 33, 16, 24, 5, 10, 23, 8, 30, 11, 36, 13, 27, 6, 34, 17, 25, 2, 21, 4, 19, 15 };
+        public static int FaceOf(int pocket) => faces[(int)Mathf.Repeat(pocket, Pockets)];
+        readonly System.Collections.Generic.List<int> last = new();
+        /// Topun düştüğü son altı sayı, en yenisi başta (rulet panosu, #999).
+        public System.Collections.Generic.IReadOnlyList<int> Last => last;
+        void Remember() { last.Insert(0, FaceOf(Number)); if (last.Count > StaffHelpNumbers.BoardNumbers) last.RemoveAt(last.Count - 1); }
+
         static float Middle(int pocket) => (pocket + .5f) * 360 / Pockets;
 
         /// El oynandı. Top dönerken ya da yeni düşmüşken gelen eller aynı atıştan sayılır.
@@ -78,7 +86,7 @@ namespace Casino.Tycoon
             if (dt <= 0) return;
             speed = Mathf.MoveTowards(speed, playing || Spinning ? WheelSpeed : 0, Pull * dt);
             turned = Mathf.Repeat(turned + speed * dt, 360);
-            if (t < float.MaxValue) { if (t < JumpAt && t + dt >= JumpAt) Hops++; t += dt; }
+            if (t < float.MaxValue) { if (t < JumpAt && t + dt >= JumpAt) Hops++; bool down = t < Seconds; t += dt; if (down && t >= Seconds) Remember(); }
             if (!flung && t >= Grab) { flung = true; from = Mathf.Repeat(Launch - turned, 360); }
             Place();
         }

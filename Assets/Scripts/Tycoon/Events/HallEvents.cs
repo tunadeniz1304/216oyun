@@ -90,7 +90,7 @@ namespace Casino.Tycoon
         public override bool Tiring => true;
         public override float Chance => Mathf.Clamp(
             HallTuning.FightBase + (Sim?.Plan.guests ?? 0) * HallTuning.FightPerGuest - G.Value(Mod.Security) * HallTuning.FightPerSecurity,
-            HallTuning.FightLeast, HallTuning.FightMost);
+            HallTuning.FightLeast, HallTuning.FightMost) * G.Value(StaffHelp.FightTimes);
         public override Role[] Helpers => new[] { Role.Guard };
         public override float WorkSeconds => HallTuning.FightWork;
         public override float IconHeight => 1.9f;
