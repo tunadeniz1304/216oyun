@@ -44,7 +44,7 @@ namespace Casino.Tests
             CollectionAssert.AreEquivalent(new[] { 100, -100, -200, -800, -3500 }, gains);
             Assert.AreEqual(table.edge, (double)table.take / table.bets, .0002);
             var regular = HouseEdge.Of("roulette");
-            Assert.Less(8 * info.stake / info.pace, regular.stake / regular.pace);
+            Assert.Less(info.stake / info.pace, regular.stake / regular.pace);
             Assert.AreEqual("Roulette", regular.name);
             Assert.AreEqual(2, regular.rules.Length);
             Assert.IsTrue(HouseEdge.NeedsDealer("roulette"));

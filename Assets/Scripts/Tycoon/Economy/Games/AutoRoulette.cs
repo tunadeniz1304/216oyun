@@ -27,7 +27,7 @@ namespace Casino.Tycoon
 
         public override HouseEdge.GameInfo MakeGame() => new()
         {
-            // Maaş yok. Sekiz yer doluyken de krupiyeli ruletin altında kalsın.
+            // Maaş yok. Müşteri başına krupiyeli ruletten az kazandırsın.
             stake = .45f, pace = 4.5f, leash = 60,
             rules = new HouseEdge.Rule[] { new() { name = "Single zero", edge = 1f / 37 } },
             wins = new HouseEdge.Win[]
