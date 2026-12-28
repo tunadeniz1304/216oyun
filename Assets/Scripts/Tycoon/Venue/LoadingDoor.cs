@@ -201,9 +201,11 @@ namespace Casino.Tycoon
                 v.porter.transform.SetParent(transform, false);
                 v.porter.Init(Look.For(Role.Technician));
                 Random.state = dice;
+                if (v.porter.transform.Find("Wrench") is { } wrench) Kill(wrench.gameObject); // iki eli de kasada
                 var k = new MeshKit();
                 Shapes.StockCrate(k);
-                v.crate = Mats.Spawn("Carried", k, v.porter.transform, new Vector3(0, .42f, .34f), false);
+                v.crate = Mats.Spawn("Carried", k, v.porter.transform, new Vector3(0, .47f, .31f), false);
+                v.crate.transform.localScale = Vector3.one * .85f;
                 (v.at, v.yaw, v.carries) = (Way(v)[0], 0, true);
             }
             var way = Way(v);
@@ -222,6 +224,7 @@ namespace Casino.Tycoon
                 }
             }
             (v.porter.act, v.porter.walkSpeed) = (Act.Walk, PorterPace);
+            v.porter.carries = v.carries;
             v.porter.Step(step, 0);
             if (v.crate.activeSelf != v.carries) v.crate.SetActive(v.carries);
             float wall = HallPlan.Of(v.zone).yMin, high = Mathf.Lerp(DockHigh, .01f, Mathf.InverseLerp(wall, wall + Shapes.RampLong, v.at.y));
