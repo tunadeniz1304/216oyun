@@ -105,8 +105,9 @@ namespace Casino.Tycoon
         {
             CloseOverlay();
             var scrim = TycoonHud.Box("scrim he-dim sv-scrim", host, true);
+            scrim.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/Core")); // öndeki katmanda yoktur
             AddSheet(scrim);
-            var box = TycoonHud.Box("panel " + boxClass, scrim, true);
+            var box = TycoonHud.Box("panel he-box " + boxClass, scrim, true);
             overlay = scrim;
             onEnter = enter;
             onEscape = esc;
@@ -115,11 +116,14 @@ namespace Casino.Tycoon
             return box;
         }
 
+        /// Pencerenin çuha başlığı.
+        static VisualElement Head(VisualElement box, string title) { var h = TycoonHud.Box("side-head", box); h.Add(Hud.Text(title, "side-title")); return h; }
+
         // ---------- ana menü (3 yuva) ----------
         public static void DrawMainMenu(VisualElement title, Action quit)
         {
             AddSheet(title);
-            var box = TycoonHud.Box("title-box sv-title-box", title);
+            var box = TycoonHud.Box("title-box sv-title-box he-menus", title);
             box.Add(Hud.Text("HOUSE EDGE", "he-logo sv-logo"));
             box.Add(Hud.Text("A back room, three thousand dollars and a whole city.", "title-line sv-sub"));
 
@@ -190,7 +194,7 @@ namespace Casino.Tycoon
         public static void ShowNewGameConfirm(VisualElement host, SlotInfo info, Action confirm)
         {
             var box = OpenOverlay(host, "sv-modal", CloseOverlay, CloseOverlay);
-            box.Add(Hud.Text("Start a new game?", "side-title"));
+            Head(box, "Start a new game?");
             string body = info.HasSave
                 ? $"{info.Summary} will be erased and replaced with a new game."
                 : $"Slot {info.slot} has an unreadable save file that will be erased.";
@@ -206,7 +210,7 @@ namespace Casino.Tycoon
         {
             void Choose(Level level) { CloseOverlay(); pick(level); }
             var box = OpenOverlay(host, "sv-modal sv-levels", () => Choose(Level.Harbor), CloseOverlay);
-            box.Add(Hud.Text("How hard?", "side-title"));
+            Head(box, "How hard?");
             box.Add(Hud.Text("You start with the same cash and goals. You cannot change this later.", "sv-body"));
             foreach (var d in Difficulty.All)
             {
@@ -224,7 +228,7 @@ namespace Casino.Tycoon
         public static void ShowDeleteConfirm(VisualElement host, SlotInfo info, Action confirm)
         {
             var box = OpenOverlay(host, "sv-modal", CloseOverlay, CloseOverlay);
-            box.Add(Hud.Text("Delete saved game?", "side-title"));
+            Head(box, "Delete saved game?");
             box.Add(Hud.Text($"Delete {info.Summary}? This cannot be undone.", "sv-body"));
             var btns = TycoonHud.Box("sv-modal-btns", box);
             btns.Add(Hud.Btn(null, "Cancel", CloseOverlay, null, "on sv-cancel"));
@@ -237,7 +241,7 @@ namespace Casino.Tycoon
             var host = TycoonHud.I != null ? TycoonHud.I.Front : null;
             if (host == null) return;
             var box = OpenOverlay(host, "sv-modal sv-error", CloseOverlay, CloseOverlay);
-            box.Add(Hud.Text("Could not save", "side-title"));
+            Head(box, "Could not save");
             box.Add(Hud.Text($"{error}\nYour progress is still open. Try saving again, or leave without saving.", "sv-body"));
             var btns = TycoonHud.Box("sv-modal-btns", box);
             btns.Add(Hud.Btn(null, "Try again", () => { CloseOverlay(); retry(); }, null, "on sv-confirm"));
@@ -251,7 +255,7 @@ namespace Casino.Tycoon
             var host = TycoonHud.I != null ? TycoonHud.I.Front : null;
             if (host == null || s == null) return;
             var box = OpenOverlay(host, "sv-summary", CloseOverlay, CloseOverlay, true);
-            box.Add(Hud.Text(s.heading, "side-title"));
+            Head(box, s.heading);
             box.Add(Hud.Text(s.goalLine, "sv-summary-line"));
             box.Add(Hud.Text(s.lastNight, "sv-summary-line"));
             var btns = TycoonHud.Box("end-row he-buttons", box);
@@ -262,9 +266,8 @@ namespace Casino.Tycoon
         public static void DrawSlotPicker(VisualElement host, bool saving, bool canSaveNow, Action onBack, Action<int> onPick)
         {
             AddSheet(host);
-            var box = TycoonHud.Box("panel sv-picker", host, true);
-            var head = TycoonHud.Box("side-head", box);
-            head.Add(Hud.Text(saving ? "Save game" : "Load game", "side-title"));
+            var box = TycoonHud.Box("panel he-box sv-picker", host, true);
+            var head = Head(box, saving ? "Save game" : "Load game");
             var x = TycoonHud.Box("x", head, true);
             x.Add(new Icon(Ico.Close, 18));
             x.RegisterCallback<ClickEvent>(_ => { Sfx.Play("click"); onBack(); });
@@ -303,8 +306,8 @@ namespace Casino.Tycoon
         public static void DrawLeaveNightConfirm(VisualElement host, int night, string clockText, Action onStay, Action onLeave)
         {
             AddSheet(host);
-            var box = TycoonHud.Box("panel sv-modal", host, true);
-            box.Add(Hud.Text("Leave and restart night?", "side-title"));
+            var box = TycoonHud.Box("panel he-box sv-modal", host, true);
+            Head(box, "Leave and restart night?");
             box.Add(Hud.Text($"Night {night} ({clockText}) is not saved yet. Leaving now discards tonight and restarts from the evening.", "sv-body"));
             var btns = TycoonHud.Box("sv-modal-btns", box);
             btns.Add(Hud.Btn(null, "Stay in night", onStay, null, "on sv-cancel"));

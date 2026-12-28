@@ -280,7 +280,7 @@ Sayılar ve seçimler öneridir.
 141 fikirden 24'ü, yeni arayüz incelemesinin 16 maddesinin hepsi seçildi. İşler [240]-[274], yol haritası 10.
 
 - **Ölçü:** Geceye küçük görev eklenmez. Yenilikler kendiliğinden yaşanır ya da gündüz tek seçimle açılır. Karar isteyen şey az, büyük ve seyrektir.
-- **Yeni arayüz:** Koyu yeşil çuha, fildişi ve bordo; solda casino-chip rayı, altta sade çekmece. Üç mekânda ana renk aynı, yalnız ince kenar değişir. Gece defteri ve gazete krem kâğıt kalır. Pencereler, ana ekran onaylandıktan sonra değişir.
+- **Yeni arayüz:** Koyu yeşil çuha, fildişi ve bordo; solda casino-chip rayı, altta sade çekmece. Üç mekânda ana renk aynı, yalnız ince kenar değişir. Gece defteri ve gazete krem kâğıt kalır. Pencereler, ana ekran onaylandıktan sonra değişir. Kalan bütün ekranlar da yeni görünümdedir (#907): başlık, duraklat, ayarlar, kayıt pencereleri, yardım, `Stats` ve eşya kartının içi.
 - **Nehir gemisi özel gecedir.** Haftada bir, hazır döşenmiş gemiyle açılınır, ertesi gün salona dönülür. Dördüncü mekân değildir, satın alınmaz.
 - **Kapanış:** İlk mekân 03:00, sonrakiler ekranda 05:30 ve şafak. Gecenin gerçek süresi ve hesabı değişmez.
 - **Müzik raftan indi.** Yalnız kullanım hakkı ekipte olan parçalar çalar, kaynağı yazılır.
