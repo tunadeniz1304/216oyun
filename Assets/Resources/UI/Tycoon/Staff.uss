@@ -100,6 +100,9 @@
 .staff-star-pay { font-size: 18px; margin: 0 14px; padding: 0; color: var(--ink); }
 .btn.staff-btn.book { width: 246px; flex-shrink: 0; height: 40px; margin: 0; padding: 0 10px; }
 
+/* hazır ekip (#941): düğmesi son sırada soldan dizilsin diye boşluk */
+.staff-role-gap { width: 180px; height: 0; }
+
 /* masanın paneli */
 .staff-seat { flex-direction: row; justify-content: space-between; align-items: center; margin-top: 4px; }
 .staff-seat-name { font-size: 18px; margin: 0; padding: 0; color: var(--ink); flex-shrink: 1; }

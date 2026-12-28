@@ -161,7 +161,7 @@ namespace Casino.Tycoon
             wagesLeft = 0;
             var gone = People.Unpaid();
             report.notes.Add(NotPaid + (none ? "" : " in full") + ". Your people are less loyal.");
-            if (gone != null) report.notes.Add($"{gone.name} quit.");
+            if (gone != null) report.notes.Add(People.QuitText(gone));
         }
 
         // ---------- sabah kasa eksideyse ----------

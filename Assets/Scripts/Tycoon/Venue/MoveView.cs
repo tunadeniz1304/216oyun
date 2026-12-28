@@ -98,7 +98,8 @@ namespace Casino.Tycoon
 
         void Toggle(Worker w)
         {
-            if (!coming.Remove(w)) coming.Add(w);
+            bool on = !coming.Contains(w);
+            foreach (var x in People.Together(w)) { coming.Remove(x); if (on) coming.Add(x); } // ekip birlikte gelir ya da birlikte kalır (#941)
             Sfx.Play("click");
             Fill();
         }
