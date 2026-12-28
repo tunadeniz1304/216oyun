@@ -53,7 +53,7 @@ namespace Casino.EditorTools
             {
                 var p = Of(key); Check(p, key + " salonda yok"); if (!p) continue;
                 if (G.OutOfUse(p.data) is { } off) Check(false, $"{key} çalışmıyor: {off}");
-                Look(p.transform.position + Vector3.up * (key == StaffHelp.Shuffler ? .1f : .6f), key == StaffHelp.Shuffler ? .8f : 1.7f); yield return 40; Shot(key);
+                Look(p.transform.position + Vector3.up * (key == StaffHelp.Shuffler ? .1f : key is StaffHelp.Board or StaffHelp.Scanner ? 1.4f : .6f), key == StaffHelp.Shuffler ? .8f : 1.7f); yield return 40; Shot(key);
             }
             Root.style.display = DisplayStyle.Flex;
             foreach (var key in new[] { StaffHelp.Cabinet, StaffHelp.Air, StaffHelp.Shuffler })
