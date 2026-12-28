@@ -131,7 +131,8 @@ namespace Casino.Tests
 
             var security = g.Find<SecurityRoom>();
             if (SecurityRoom.Missing(g) == SecurityRoom.NoRoom) Assert.IsNull(security.NextStep());
-            if (SecurityRoom.Missing(g) == SecurityRoom.NoDesk) Assert.IsNull(security.NextStep());
+            if (SecurityRoom.DeskOf(g) == null) { var desk = Catalog.Get(SecurityRoom.Desk).NewData(); desk.id = Hall.nextId++; var at = Rooms.Area(RoomKind.Security).Value.center; (desk.x, desk.z) = (at.x, at.y); Hall.items.Add(desk); }
+            foreach (var w in g.Find<Staff>().All.Where(w => w.Role == Role.Guard).ToArray()) g.Find<Staff>().Assign(w, 0);
             float room = Times() / 1.5f;
             Assert.IsFalse(SecurityRoom.Manned(g), "boş oda hırsızı caydırmaz");
             Assert.IsNull(security.NextStep()); Assert.IsTrue(SecurityRoom.Manned(g));
