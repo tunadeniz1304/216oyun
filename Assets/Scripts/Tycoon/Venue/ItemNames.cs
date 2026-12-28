@@ -7,6 +7,7 @@ namespace Casino.Tycoon
     public static class PackWords
     {
         public static string Equipment => Catalog.Categories[8];
+        public static string Divider => Catalog.Categories[7];
         public const string Seating = "Oturma", Decor = "Dekor", BarAndCash = "Bar ve Kasa", WallDecor = "Duvar Süsü";
         public const string Length = "Uzunluk", Width = "Genişlik", Cloth = "Kumaş", Wood = "Ahşap", Frame = "Çerçeve", Light = "Işık", Body = "Gövde";
     }
