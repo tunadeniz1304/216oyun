@@ -9,7 +9,7 @@ namespace Casino.Tycoon
     public partial class VenueStats
     {
         VisualElement body, upkeep, repairs;
-        bool details, look; // pencere kısa kartlarla açılır, uzun yazılar ipucunda durur (#784)
+        bool look;
 
         public override void BuildUI(TycoonHud hud)
         {
@@ -48,37 +48,35 @@ namespace Casino.Tycoon
         {
             if (body?.panel == null || G.Venue == null) return;
             body.Clear();
-            body.EnableInClassList("brief", !details && !look);
+            body.EnableInClassList("brief", !look);
             upkeep.style.display = repairs.style.display = look ? DisplayStyle.None : DisplayStyle.Flex;
             if (look) { BrandPanel.Draw(body); return; }
             G.Find<Wear>()?.FundRow(upkeep);
             G.Find<Wear>()?.RepairBar(repairs);
 
-            var left = TycoonHud.Box("vs-values", body);
+            Upgrades(body);
+        }
+
+        void Upgrades(VisualElement parent)
+        {
+            var left = TycoonHud.Box("vs-values", parent);
             foreach (var v in Five) Value(left, v);
             StyleCard(left);
             G.Find<HouseWay>()?.Row(left);
-            left.Add(Hud.Text("Copies of an item add less Appeal. Items out of use add nothing.", "vs-note"));
 
             if (G.Find<Renovation>() is not { } works) return;
-            var right = TycoonHud.Box("vs-works", body);
+            var right = TycoonHud.Box("vs-works", parent);
             var head = TycoonHud.Box("vs-works-head", right);
             head.Add(Hud.Text($"Renovations: {Renovation.Done} / {VenueNumbers.Renovations.Length} done", "vs-works-sum"));
-            head.Add(Hud.Btn(null, details ? "Summary" : "Details", () => { details = !details; Fill(); }, null, "vs-toggle"));
-            foreach (var r in VenueNumbers.Renovations)
-            {
-                if (details) Work(right, works, r);
-                else CompactWork(right, works, r);
-            }
+            foreach (var r in VenueNumbers.Renovations) CompactWork(right, works, r);
             string total = works.PaidTotal > 0 ? $"Paid for renovations: {Lang.Money(works.PaidTotal)}. They" : "Renovations";
             head.pickingMode = PickingMode.Position;
             head.tooltip = total + " stay with the building.";
-            right.Add(Hud.Text(total + " stay with the building. The next venue starts with its own.", "vs-note"));
         }
 
         void Value(VisualElement list, VenueValue v)
         {
-            var card = TycoonHud.Box("vs-value", list);
+            var card = TycoonHud.Box("vs-value", list, true);
             var head = TycoonHud.Box("vs-head", card);
             var title = TycoonHud.Box("vs-title", head);
             var badge = TycoonHud.Box("vs-badge", title);
@@ -88,19 +86,17 @@ namespace Casino.Tycoon
             var pill = TycoonHud.Box("vs-pill", head);
             pill.AddToClassList(v.badge);
             pill.Add(Hud.Text(Shown(v), "vs-total"));
-            card.Add(Hud.Text(!Full(v) ? v.about : v.mod == Mod.Appeal ? "At the limit for normal guests. New decor still raises Style." : "At the limit: more adds nothing.", "vs-about"));
-            card.Add(Hud.Text(From(v), "vs-from"));
-            if (v.mod == Mod.Security && RobberyEvent.RiskLine(G) is { Length: > 0 } risk) card.Add(Hud.Text(risk, "vs-from"));
-            Tip(card);
+            string about = !Full(v) ? v.about : v.mod == Mod.Appeal ? "At the limit for normal guests." : "At the limit: more adds nothing.";
+            card.tooltip = about + "\n" + From(v);
+            if (v.mod == Mod.Security && RobberyEvent.RiskLine(G) is { Length: > 0 } risk) card.tooltip += "\n" + risk;
         }
 
-        /// Stil kartı: farklı dekor çeşidi ve özel müşteri çarpanı.
         void StyleCard(VisualElement list)
         {
             var (_, kinds) = StyleSummary(G);
             int stars = StyleStars(G);
             float factor = StyleFactor(G);
-            var card = TycoonHud.Box("vs-value", list);
+            var card = TycoonHud.Box("vs-value", list, true);
             card.AddToClassList("vs-style-card");
             var head = TycoonHud.Box("vs-head", card);
             var title = TycoonHud.Box("vs-title", head);
@@ -111,17 +107,8 @@ namespace Casino.Tycoon
             var pill = TycoonHud.Box("vs-pill", head);
             pill.AddToClassList("style");
             pill.Add(Hud.Text($"{stars} / {MaxStyleStars}", "vs-total"));
-            card.Add(Hud.Text(G.Venue.tier < 2 ? "Starts working at venue 2: whales, celebrities and reporters." : "Diverse decor draws more whales, celebrities and reporters.", "vs-about"));
-            card.Add(Hud.Text(kinds == 0 ? "No decor yet" : $"{kinds} decor types, +{Mathf.RoundToInt((factor - 1) * 100)}% special visits", "vs-from"));
-            Tip(card);
-        }
-
-        /// Özette gizlenen açıklamalar kartın ipucunda okunur.
-        void Tip(VisualElement card)
-        {
-            if (details) return;
-            card.pickingMode = PickingMode.Position;
-            card.tooltip = string.Join("\n", card.Query<Label>().ToList().Where(l => l.ClassListContains("vs-about") || l.ClassListContains("vs-from")).Select(l => l.text));
+            string about = G.Venue.tier < 2 ? "Starts working at venue 2: whales, celebrities and reporters." : "Diverse decor draws more whales, celebrities and reporters.";
+            card.tooltip = about + "\n" + (kinds == 0 ? "No decor yet" : $"{kinds} decor types, +{Mathf.RoundToInt((factor - 1) * 100)}% special visits");
         }
 
         /// En büyük katkılar yazılır, kalanı tek parçada toplanır.
@@ -134,46 +121,6 @@ namespace Casino.Tycoon
             return all.Count > most ? $"{text} and {all.Count - most} more" : text;
         }
 
-        void Work(VisualElement list, Renovation works, RenovationDef r)
-        {
-            bool done = Renovation.Has(r.kind);
-            string why = done ? null : works.WhyNot(r);
-            var card = TycoonHud.Box("vs-work" + (done ? " done" : ""), list, true);
-            var text = TycoonHud.Box("vs-text", card);
-            var head = TycoonHud.Box("vs-line", text);
-            head.Add(Hud.Text(r.name, "vs-name"));
-            var (appeal, comfort) = works.Gives(r);
-            if (appeal != 0) head.Add(Hud.Text($"Appeal {Signed(appeal)}{AtLimit(Mod.Appeal)}", "vs-gain"));
-            if (comfort != 0) head.Add(Hud.Text($"Comfort {Signed(comfort)}{AtLimit(Mod.Comfort)}", "vs-gain"));
-            text.Add(Hud.Text(r.about, "vs-about"));
-            if (r.kind == RenovationKind.Electricity && Renovation.PowerNote() is { } note) text.Add(Hud.Text(note, "vs-warn"));
-
-            var side = TycoonHud.Box("vs-side", card);
-            if (done)
-            {
-                side.Add(Hud.Text("Done", "vs-done"));
-                if (works.Paid(r.kind) is { } paid) Under($"Paid {Lang.Money(paid)}");
-                return;
-            }
-            int price = works.Price(r);
-            bool ask = why == null && works.Asked(r);
-            var buy = Hud.Btn(null, $"Buy for {Lang.Money(price)}" + (ask ? "?" : ""), () => Click(works, r), null, "vs-buy");
-            buy.EnableInClassList("off", why != null);
-            buy.EnableInClassList("ask", ask);
-            side.Add(buy);
-            if (ask) why = "This cannot be undone";
-            if (why != null) side.Add(Hud.Text(why, "vs-why"));
-            else if (price < works.FullPrice(r)) Under($"Was {Lang.Money(works.FullPrice(r))}");
-
-            void Under(string words)
-            {
-                var line = Hud.Text(words, "vs-why"); // Hud.Text tek sınıf alır
-                line.AddToClassList("good");
-                side.Add(line);
-            }
-        }
-
-        /// Özetteki tadilat satırı: ad, katkı ve sağda durum ya da alım düğmesi. Açıklaması, eksiği ve eski fiyatı ipucunda.
         void CompactWork(VisualElement list, Renovation works, RenovationDef r)
         {
             bool done = Renovation.Has(r.kind);
@@ -184,8 +131,8 @@ namespace Casino.Tycoon
             var (appeal, comfort) = works.Gives(r);
             string gain = string.Join(" ", new[]
             {
-                appeal != 0 ? $"Appeal {Signed(appeal)}{AtLimit(Mod.Appeal)}" : null,
-                comfort != 0 ? $"Comfort {Signed(comfort)}{AtLimit(Mod.Comfort)}" : null
+                appeal != 0 ? $"Appeal {Signed(appeal)}" : null,
+                comfort != 0 ? $"Comfort {Signed(comfort)}" : null
             }.Where(s => s != null));
             if (gain.Length > 0) row.Add(Hud.Text(gain, "vs-gain"));
             TycoonHud.Box("vs-spacer", row);
@@ -202,13 +149,9 @@ namespace Casino.Tycoon
             buy.AddToClassList("compact");
             buy.EnableInClassList("off", why != null);
             buy.EnableInClassList("ask", ask);
-            string say = ask ? "This cannot be undone" : why == null && price < works.FullPrice(r) ? $"Was {Lang.Money(works.FullPrice(r))}" : null;
-            if (say != null)
-            {
-                var line = Hud.Text(say, "vs-why");
-                line.EnableInClassList("good", !ask);
-                row.Add(line);
-            }
+            int full = works.FullPrice(r);
+            if (price < full) row.tooltip += $"\nWas {Lang.Money(full)}";
+            if (ask) row.Add(Hud.Text("This cannot be undone", "vs-why"));
             row.Add(buy);
         }
 
