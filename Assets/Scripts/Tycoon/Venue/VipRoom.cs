@@ -20,6 +20,15 @@ namespace Casino.Tycoon
         /// Bu müşteri salonun şu noktasına gidebilir mi? Kasa odasına ve gizli girişe kimse, VIP odaya yalnız zengin müşteri girer.
         public static bool MayEnter(Guest g, Vector2 p) => !Rooms.IsShut(p) || g is { vip: true } && Rooms.At(p) == RoomKind.Vip && !Rooms.Unfinished(RoomKind.Vip);
 
+        /// Camın salondaki önünde durulabilecek yerler (#1002): kapının iki yanında, duvarın ortasından ahead kadar önde.
+        public static System.Collections.Generic.IEnumerable<Vector2> GlassSpots(RoomZone zone, float ahead)
+        {
+            var plain = HallPlan.Plain(zone);
+            var (left, right) = RoomFixtures.Sides(HallPlan.Of(plain), plain.door);
+            foreach (var (a, b) in new[] { left, right })
+                for (float x = a + .3f; x <= b - .3f; x += .4f) yield return RoomFixtures.FrontAt(zone, x, ahead);
+        }
+
         public override void Mods(ModSheet m)
         {
             if (Rooms.Ready(RoomKind.Vip) && !Building.IsFlooded(RoomKind.Vip)) m.Add(Guests, NightNumbers.VipGuests, "VIP room");
