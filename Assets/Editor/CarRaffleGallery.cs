@@ -32,11 +32,14 @@ namespace Casino.EditorTools
             var events = G.Find<Events>(); events.Data.waiting.Clear(); Hud.I.ClosePanels(); yield return 60;
 
             // ---------- kart ----------
+            KeepCard = true;
             Check(events.Open(CarRaffle.Card), "kart açılmadı"); yield return 90;
-            Shot("kart");
+            Shot("kart"); yield return 2;
+            foreach (var b in Root.Query(className: "ev-choice").ToList()) Debug.Log("ARABA seçenek: " + string.Join(" | ", b.Query<Label>().ToList().Select(l => l.text)) + " / " + b.tooltip?.Replace("\n", "; "));
+            if (Root.Query(className: "ev-choice").ToList().ElementAtOrDefault(2) is { } sport) { HoverStep.On(sport); yield return 20; Shot("ipucu"); yield return 2; HoverStep.Off(); }
             events.Pick("sport"); yield return 60;
             Shot("sonuc");
-            events.Continue(); yield return 30;
+            events.Continue(); KeepCard = false; yield return 30;
             Check(Boxed is { variant: (int)RaffleCar.Sport }, "stand kutuda değil");
             float without = G.Value(Mod.Demand);
 
