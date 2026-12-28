@@ -23,7 +23,7 @@ namespace Casino
             // kumarhane geceleri sıcak altın: arka plan koyu bordo, anahtar ışık kulüpten güçlü
             if (w > 0) { bg = Color.Lerp(bg, CasinoBg, w); kc = Color.Lerp(kc, CasinoKey, w); ki = Mathf.Lerp(ki, .95f, w); sky = Color.Lerp(sky, new Color(.7f, .54f, .5f), w); mid = Color.Lerp(mid, new Color(.56f, .38f, .34f), w); low = Color.Lerp(low, new Color(.38f, .2f, .18f), w); }
             // şafak: gökyüzü turuncu pembe, ışık alçak ve sıcak
-            bool closing = h != hush; h = Mathf.MoveTowards(h, hush, dt * 2.5f); d = Mathf.MoveTowards(d, dawn, dt * .9f); float f = Mathf.SmoothStep(0, 1, d) * (1 - e);
+            bool closing = h != hush; h = Mathf.MoveTowards(h, hush, dt * 2.5f); if (!day || Mathf.Max(b, c) == 0 || dawn > d) d = Mathf.MoveTowards(d, dawn, dt * .9f); /* sabah önce neonun payı biter, yoksa şafak çekilirken bir an yeniden yanardı (#917) */ float f = Mathf.SmoothStep(0, 1, d) * (1 - e);
             if (f > 0) { bg = Color.Lerp(bg, DawnBg, f); kc = Color.Lerp(kc, DawnKey, f); ki = Mathf.Lerp(ki, 1.05f, f); sky = Color.Lerp(sky, new Color(.8f, .6f, .58f), f); mid = Color.Lerp(mid, new Color(.6f, .42f, .4f), f); low = Color.Lerp(low, new Color(.36f, .24f, .24f), f); }
             // kapanış: salon kararır; şafakta dışarıdan ışık geldiği için daha az
             if (h > 0) { float left = 1 - Mathf.Lerp(.74f, .34f, f) * h * (1 - e); bg *= 1 - .6f * h * (1 - f) * (1 - e); ki *= left; sky *= left; mid *= left; low *= left; }

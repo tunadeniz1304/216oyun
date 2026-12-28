@@ -52,20 +52,24 @@ namespace Casino.EditorTools
                 if (tier == 1) Check(heard.Count == 0 && Morning == 0, "1: ilk mekânda şafak söktü");
                 else
                 {
-                    Check(before > .9f && Mood.I.Neon < .1f, $"{tier}: neon sönmedi {before} {Mood.I.Neon}"); Check(Morning > 30, $"{tier}: kapıdan ışık girmedi {Morning}");
+                    Check(before > .9f && Mood.I.Neon < .1f, $"{tier}: neon sönmedi {before} {Mood.I.Neon}"); Check(Morning > 15 && GameObject.Find("MorningStrip").GetComponent<MeshRenderer>().enabled, $"{tier}: kapıdan ışık girmedi {Morning}");
                     foreach (var s in new[] { "gull", "ferry", "firstcar" }) Check(heard.Contains(s), $"{tier}: {s} duyulmadı");
                 }
                 Check(G.ClockText == (tier == 1 ? "03:00" : "05:30"), $"{tier}: saat {G.ClockText}");
                 float start = G.Clock; Shot($"closing_{tier}_1_shut"); yield return 2;
+                var (wide, far) = (IsoCamera.I.target, IsoCamera.I.size); (IsoCamera.I.target, IsoCamera.I.size) = (new Vector3(-World.I.data.room.w / 2 + 1.5f, 0, 0), 4.5f);
                 while (G.Phase == Phase.Closing && G.Clock < start + 1.3f) yield return 1;
                 Check(!Lit("Makineler"), tier + ": slotlar sönmedi"); Shot($"closing_{tier}_2_tables"); yield return 2;
+                (IsoCamera.I.target, IsoCamera.I.size) = (wide, far);
                 while (G.Phase == Phase.Closing && G.Clock < start + 2.4f) yield return 1;
                 Check(!Lit("Masalar"), tier + ": masalar sönmedi"); Shot($"closing_{tier}_3_bar"); yield return 2;
                 while (G.Phase == Phase.Closing) yield return 1;
                 Check(!Lit("Bar ve Kasa"), tier + ": bar sönmedi"); Check(G.Clock - start < Tuning.ClosingLimit + .5f, $"{tier}: kapanış uzadı {G.Clock - start}");
-                G.NextDay(); yield return 90;
+                G.NextDay(); float lit = 0; for (int i = 0; i < 90; i++) { lit = Mathf.Max(lit, Mood.I.Neon); yield return 1; }
+                if (tier > 1) Check(lit < .01f, $"{tier}: neon sabah bir an yandı {lit:0.00}");
                 Check(Mood.I.hush == 0 && Mood.I.dawn == 0, tier + ": sabah karanlık kaldı"); Shot($"closing_{tier}_4_morning"); yield return 2;
-                if (tier > 1) Check(Mood.I.Neon == 0 && Morning == 0, tier + ": sabah ışığı gündüz de yandı");
+                for (float t = Time.unscaledTime + 3; Time.unscaledTime < t && Mathf.Max(Morning, Mood.I.Neon) > 0;) yield return 1;
+                if (tier > 1 && !G.OnBoat) Check(Mood.I.Neon == 0 && Morning == 0, $"{tier}: sabah ışığı gündüz de yandı: {G.Phase}, neon {Mood.I.Neon:0.00}, ışık {Morning:0}"); // sabah gemi kartı gelirse gece orada sürer
             }
             Sfx.Heard -= Hear;
         }

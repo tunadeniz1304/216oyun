@@ -33,10 +33,13 @@ namespace Casino.Tycoon
         readonly List<(Material mat, float share, float night)> faded = new();
         /// Şafakta su göğün rengini alır; karaya bu toprak rengi düşer, yoksa bütün sokak pembeleşir (#831).
         static readonly Color DawnLand = new(.3f, .2f, .18f);
-        /// Kapıdan salona dolan sabah ışığı (#917): alçak ve pembe, kapının eninde.
+        /// Kapıdan salona dolan sabah ışığı (#917): yere düşen pembe şerit ve kapıdan geçenlere vuran hafif ışık.
         Light morning;
+        Material strip;
+        /// Şeridin boyu ve kapıdaki, salondaki yarı eni.
+        const float StripLong = 8, StripNear = .62f, StripFar = 1.4f, StripMost = .72f;
         static readonly Color MorningPink = new(1, .5f, .42f);
-        const float MorningPower = 60;
+        const float MorningPower = 22;
         Material sea, crest;
         float dawn;
         Material glow;
@@ -67,6 +70,7 @@ namespace Casino.Tycoon
             if (root) Destroy(root);
             foreach (var (m, _, _) in faded) Destroy(m);
             if (glow) Destroy(glow);
+            if (strip) { Destroy(strip.mainTexture); Destroy(strip); Destroy(stripMesh); }
             faded.Clear();
             lamps.Clear();
             System.Array.Clear(windows, 0, windows.Length);
@@ -119,11 +123,48 @@ namespace Casino.Tycoon
             morning = new GameObject("Morning").AddComponent<Light>();
             morning.transform.SetParent(root.transform, false);
             var door = new Vector3(-r.w / 2, 0, 0);
-            morning.transform.localPosition = door + new Vector3(-3.4f, 2.5f, 0);
-            morning.transform.rotation = Quaternion.LookRotation(door + new Vector3(2.4f, 0, 0) - morning.transform.localPosition);
-            (morning.type, morning.color, morning.range, morning.shadows) = (LightType.Spot, MorningPink, 12, LightShadows.None);
-            (morning.spotAngle, morning.innerSpotAngle, morning.enabled) = (25, 9, false);
+            morning.transform.localPosition = door + new Vector3(-3.4f, 1.9f, 0);
+            morning.transform.rotation = Quaternion.LookRotation(door + new Vector3(4.6f, 0, 0) - morning.transform.localPosition);
+            (morning.type, morning.color, morning.range, morning.shadows) = (LightType.Spot, MorningPink, 15, LightShadows.None);
+            (morning.spotAngle, morning.innerSpotAngle, morning.enabled) = (22, 12, false);
+            strip = Strip(door);
         }
+
+        /// Yerdeki şerit: kapıda parlak, içeri doğru genişler ve erir. Yerin hemen üstündedir, eşyalar onu örter.
+        Material Strip(Vector3 door)
+        {
+            const int w = 64, h = 32;
+            var t = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    float along = x / (w - 1f), side = Mathf.Abs(y / (h - 1f) * 2 - 1);
+                    float edge = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.75f - .55f * along, 1, side)); // uzaklaştıkça kenarı yumuşar
+                    t.SetPixel(x, y, new Color(1, 1, 1, edge * Mathf.Pow(1 - along, 1.2f)));
+                }
+            t.Apply(false, true);
+            var m = Instantiate(Resources.Load<Material>("Mats/Overlay"));
+            m.mainTexture = t;
+            var mesh = stripMesh = new Mesh { name = "MorningStrip" };
+            const int steps = 8; // yamuk tek dörtgen olsa doku kırılırdı
+            var at = new List<Vector3>(); var uv = new List<Vector2>(); var tri = new List<int>();
+            for (int i = 0; i <= steps; i++)
+            {
+                float u = i / (float)steps, half = Mathf.Lerp(StripNear, StripFar, u);
+                foreach (int e in new[] { -1, 1 }) { at.Add(new Vector3(u * StripLong, 0, e * half)); uv.Add(new Vector2(u, e * .5f + .5f)); }
+                if (i < steps) { int k = i * 2; tri.AddRange(new[] { k, k + 1, k + 2, k + 1, k + 3, k + 2 }); }
+            }
+            mesh.SetVertices(at); mesh.SetUVs(0, uv); mesh.SetTriangles(tri, 0); mesh.RecalculateNormals();
+            var g = new GameObject("MorningStrip");
+            g.transform.SetParent(morning.transform.parent, false);
+            g.transform.localPosition = door + Vector3.up * .03f;
+            g.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = g.AddComponent<MeshRenderer>();
+            (r.sharedMaterial, r.shadowCastingMode, r.receiveShadows, r.enabled) = (m, UnityEngine.Rendering.ShadowCastingMode.Off, false, false);
+            stripShown = r;
+            return m;
+        }
+        MeshRenderer stripShown; Mesh stripMesh;
 
         /// Backdrop.mat, Palette'in ışıması açık hâli (CasinoSetup üretir): kendi rengi share kadar kısılır, eksiği arka planın rengi ışıma olarak tamamlar.
         Material Faded(float share, float night = ByNight)
@@ -164,7 +205,8 @@ namespace Casino.Tycoon
             float lampBoost = 1 + step * .14f;
             foreach (var l in lamps) l.intensity = 4 * lamp * lampBoost;
             morning.intensity = MorningPower * Mathf.SmoothStep(0, 1, dawn);
-            morning.enabled = dawn > .01f;
+            morning.enabled = stripShown.enabled = dawn > .01f;
+            strip.SetColor(Base, new Color(MorningPink.r, MorningPink.g + .12f, MorningPink.b + .08f, StripMost * Mathf.SmoothStep(0, 1, dawn)));
             for (int i = 0; i < 4; i++)
             {
                 if (tall[i]) tall[i].SetActive(W.room.IsHigh(i));
