@@ -459,7 +459,7 @@ namespace Casino.Tests
         [Test] public void The_furnished_club_has_a_reachable_seat_everywhere()
         {
             Assert.AreEqual(0, ClubVenue.Furnish(g));
-            Assert.AreEqual(6, Rooms.Owned.Count);
+            Assert.AreEqual(7, Rooms.Owned.Count);
             foreach (var p in world.items.Values) foreach (var s in p.seats) Assert.IsTrue(Agent.Reachable(s), $"{p.data.type} ({p.data.x}, {p.data.z}) {s.spec.kind}");
             foreach (var room in new[] { RoomKind.Vip, RoomKind.Bar }) Assert.IsTrue(world.items.Values.Any(p => Rooms.At(new Vector2(p.data.x, p.data.z)) == room && p.seats.Count > 0), room.ToString());
             Assert.AreEqual(2, g.Find<NightShift>().Plan().tables.Count(t => t.vip && t.open));
