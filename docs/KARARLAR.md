@@ -157,7 +157,7 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 - **Müşteri güveni hilesiz çalışır.** Yüksek ev avantajı, ödenmeyen büyük kazanç ve Hasan Amca'yı sömürmek düşürür; adil masa ve ödenen kazanç artırır.
 - **Düşük güvenin bedeli** (#786, öneri): güven 34'ün altına inince ("Low") gelen müşteri azalır, sıfırda beşte biri gelmez. İtibar da her gece düşer: 2. mekânda en çok 0,4, kumarhanede en çok 0,8. Arka odada itibara dokunmaz.
 - **Bar çalışanlarının payı toplanır** (#786): garson yetenek başına %4, barmen %10 ekler, birbirinin üstüne çarpılmaz. Hepsi birlikte en çok %150. Barın basamakları, sahne yanı ve afişler bunun üstüne yine çarpılır.
-- **Isı hilesiz çalışır.** Mekânın büyüklüğü, yüksek kâr, kavga ve mahalle artırır.
+- **Isı hilesiz çalışır.** Mekânın büyüklüğü, yüksek kâr, kavga ve mahalle artırır. Tek istisna (#933): balina tünelden geldiyse o gece bir kez 1 düşer, raporda "Discreet arrival" yazar.
 - **Müdür 2. mekânla birlikte açılır.** MASTER 3. mekânda açıyor ama eski mekânı işletmesi için daha erken gerekiyor (BALANCE de 2 diyor).
 - **Kasa bankosuna kasiyer işe alınır ve atanır** (#693): banko gişesi kadar kasiyer alır, kasiyersiz gişe çalışmaz. Maaşı $20-40 (mekânla büyür), her biri Comfort +1 ve yetenek puanı başına +1 verir. #647’deki ücretsiz kasiyerin yerine geçti; eski kayıtta banko durur, kasiyeri oyuncu alır. Karışık slot sıraları kaldığı yerden devam eder, görünüş eşyanın numarasından gelir.
 - **1. mekânda hedefler erken biter.** Orada yalnız iki hedef kaldı ve ikisi de ilk gecelerde yapılabilir. O yüzden ekranda sıradaki mekânın adı ve üç damga hep görünür: hedefler, itibar ve para.
@@ -166,7 +166,7 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 - **Sadakat işin sonucunu etkiler** (27 Aralık 2026, #741). Krupiye dışındaki çalışanlar 1–2 sadakatle %10 daha az, 5 ile %5 daha çok katkı sağlar. 3–4 normaldir. Krupiyenin hızı değişmez.
 - **Krupiyenin gecelik çalma şansı sadakate göre azalır** (#679). Sadakat 1’den 5’e sırasıyla %45, %20, %8, %2 ve %0.
 - **Turist kafileleri 2. mekânla açılır.** MASTER'da "itibar 50" hedefinin ödülüydü, o hedef kalktı.
-- **Balina haberi gece sonunda çıkar** (#644): balina oynayıp memnun ayrıldıysa. Küstüyse haber sonraki memnun balinanındır.
+- **Balina haberi gece sonunda çıkar** (#644): balina oynayıp memnun ayrıldıysa. Küstüyse haber sonraki memnun balinanındır. Tünelden gelen balina gazeteye çıkmaz, haber ön kapıdan gelen ilk memnun balinanındır (#933).
 - **Pazarlık itibara bağlıdır.** MASTER'da Karizma puanına bağlıydı. Tutmazsa bedeli vardır (#418): ev sahibi %20 yerine %30 zam yapar, çete harcı yarısı kadar artırır.
 - **Zam uzun, bonus kısa vadelidir** (#645). Zam her gece ödenir, sadakati 1 artırır ve ilk seferde 10 gece yeni istek gelmez. Bonus bir kez 2 gecelik maaştır, sadakat vermez, 6 gece sonra yeniden istenebilir. Hasan Amca'yı işe almak güveni yalnız ilk seferde, ilk gecesini çalışınca artırır (#688).
 - **Vergi müfettişine rüşvet %70 tutar** (#418). Tutmazsa rüşvet geri gelir, ceza ve 8 ısı kalır. Parası olmayana da ceza kesilir, kasa eksiye düşer (#402).
@@ -333,7 +333,7 @@ Sayılar ve seçimler öneridir.
 - 2. mekândan itibaren satılan oda: $1.500, gecelik kira $20; 3. mekânda $3.750 ve $60. Tek boy, 2,2 m. Masa, deri koltuk, dosya dolabı, küçük kasa ve pencere odayla gelir. Müşteri giremez, oyun konmaz.
 - Tek etkisi: olay kartında düşünme süresi 45 yerine 60 saniye (`RoomDefs.OfficeSeconds`). Gündüz ve gece kartlarında aynı. Sonuç yazısının süresi değişmez. Odayı su basınca o gece etki yoktur.
 - Basamaklar öteki odalardaki gibi alınır ve kirayı artırır, ama yalnız görünüştür (küre, masa saati): issue tek küçük etki istiyor.
-- Müdür tutulduysa masasında oturur (ikincisi salonda dolaşır). Tutulmadıysa oda boştur, lamba yanar.
+- Müdür tutulduysa masasında oturur (ikincisi salonda dolaşır). Tutulmadıysa oda boştur, lamba yanar. Tünelden gelen balinayı karşılamaya çıkar, masasına götürüp sandalyesini tutar, sonra yerine döner (#933).
 - Öteki odalar tablo ölçüsünde salonu tam doldurur: oda boş kalan yere açılır. Küçük boylarla ya da komşu dükkânla yer açılır.
 
 ## Rakip hatırlar (#840)
@@ -376,7 +376,8 @@ Sayılar öneridir (`NatureNumbers`, `WhaleNumbers`).
 - Gürültü: makineler ve sahneye, piyanoya, müzik kutusuna, DJ'e 4 metreden yakın masalar. Fedai korkusu salonda fedai çalışıyorsa sayılır.
 - Alışkanlık yalnız görüntüdür: saat başı çay (barı olan mekânda, para yazmaz), hep aynı uç yer, kapıya bakış, kaybedince homurdanma.
 - Hileci ve sivil polis aynı oyunları ister: kart kim olduklarını ele vermez.
-- Her balinada üç huydan biri vardır, üçü birden değil. Yalnız rulet oynayan, adil bir VIP rulet yoksa gelmez (öbür huylardan biri çıkar). Gece yarısından önce kalkan gecenin başında gelir (en geç 12. saniye) ve 23:50'de gider. Bahsi büyüten her kayıpta 1,2 katına, en çok iki katına çıkar, kazanınca başa döner.
+- Her balinada üç huydan biri vardır, üçü birden değil. Yalnız rulet oynayan, adil bir VIP rulet yoksa gelmez (öbür huylardan biri çıkar). Gece yarısından önce kalkan gecenin başında gelir (en geç 12. saniye) ve 23:50'de gider. Bahsi büyüten her kayıpta 1,2 katına, en çok iki katına çıkar, kazanınca başa döner. Karşılama erken kalkanı geciktirmez: selam için durmaz.
+- **Arka kapı (#933):** 3. mekânda gizli giriş, müdür odası ve tutulmuş müdür varsa balina tünelden gelir. Biri eksikse ön kapı ve haber kuralı işler. Müdür başka işteyse balina tek başına yürür. Yol uzun olduğu için yürüyüş payı kadar erken gelir ve ilk elini o kadar geç oynar (`Guest.walk`, 9 sn; erken kalkanda 4,5): masadaki süresi değişmez. Arabası da önde durmaz.
 
 ## Eşya kartı ve hedef pinleri (#830, #904)
 Görünüm seçimleri öneridir.
