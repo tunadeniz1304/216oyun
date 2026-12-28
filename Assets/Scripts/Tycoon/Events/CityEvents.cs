@@ -134,7 +134,7 @@ namespace Casino.Tycoon
         public override bool Hidden(string key) => key switch { "screen" => Book, "book" => !Book, "watch" => !Book || !City.HasTv, _ => Book && City.HasTv };
         public override string Intro(int times) => Book ? BookIntro : base.Intro(times);
         const string BookIntro = "Big match tonight. The whole town wants to put money on it.";
-        public override string Note(string key) => key == "book" ? "Bets double at the race book tonight" : key == "watch" ? null : key != "screen" ? Forecast(ref City.Data.derby, 0, G.Night, CityTuning.DerbyDemand)
+        public override string Note(string key) => key == "book" ? "Bets are 3 times bigger at the race book tonight" : key == "watch" ? null : key != "screen" ? Forecast(ref City.Data.derby, 0, G.Night, CityTuning.DerbyDemand)
             : Useless ? null : Forecast(ref City.Data.screen, 0, G.Night, 1 / CityTuning.DerbyDemand);
         /// Salon ekransız da doluysa ekran bir müşteri bile getirmez: parası boşa gitmesin (#688).
         public override string WhyNot(string key) => key == "screen" && Useless ? FullAnyway : null;

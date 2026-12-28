@@ -60,7 +60,7 @@ namespace Casino.Tests
             var hall = new Vector2(0, 2);
             Assert.AreEqual("Buy the race book room first", Rooms.WhyNotHere(Key, hall));
             Assert.IsTrue(Shop.Buy(RoomDefs.Of(RoomKind.RaceBook)));
-            Assert.AreEqual((90000 - 3000, 150), (g.Cash, Rooms.Rent));
+            Assert.AreEqual((90000 - 3000, 100), (g.Cash, Rooms.Rent));
             Assert.AreEqual(4500, RoomDefs.Of(RoomKind.RaceBook).price + ItemStats.Price(Catalog.Get(Key).NewData()), "oda ve gişe birlikte");
             var room = Rooms.Area(RoomKind.RaceBook).Value.center;
             Assert.AreEqual("This goes in the race book", Rooms.WhyNotHere(Key, hall));
@@ -75,7 +75,9 @@ namespace Casino.Tests
         {
             world.Remove(Open().data.id);
             var d = Catalog.Get(Key).NewData();
-            Assert.IsTrue(RaceBookPack.FindWall(world, d));
+            var room = Rooms.Area(RoomKind.RaceBook).Value; string say = room.ToString();
+            for (float z = room.yMin; z <= room.yMax; z += .25f) { (d.x, d.z) = (room.xMax - .95f, z); world.ClampToRoom(d); bool ok = world.CanPlace(d, out var no); say += $" | {d.x:0.00} {d.z:0.00} {d.rot}: {ok} {no}"; }
+            Assert.IsTrue(RaceBookPack.FindWall(world, d), say);
             Assert.AreEqual(90, d.rot);
         }
 

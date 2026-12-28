@@ -42,7 +42,7 @@ namespace Casino.Tycoon
 
         public override HouseEdge.GameInfo MakeGame() => new()
         {
-            pace = 6, stake = .22f, leash = 60,
+            pace = 6, stake = .3f, leash = 60,
             rules = new HouseEdge.Rule[] { new() { name = "Fixed odds", edge = Edge } },
             play = (bet, edge, _, dice) => Settle(DrawResult(dice), bet, edge, dice)
         };
@@ -74,8 +74,8 @@ namespace Casino.Tycoon
 
         // ---------- derbi gecesi ----------
         /// Maça bahis alınan gece bahisler kaç katı, gişe kaç kat çekici. Öneri.
-        public const int DerbyBets = 2;
-        public const float DerbyPull = 3;
+        public const int DerbyBets = 3;
+        public const float DerbyPull = 6;
         public static bool Usable(Game g, ItemData d) => d.type == Id && !d.broken && g.OutOfUse(d) == null;
         /// Çalışan bir gişe var mı?
         public static bool Open(Game g) => g.Venue != null && g.Venue.hall.items.Exists(d => Usable(g, d));

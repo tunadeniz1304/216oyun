@@ -118,7 +118,7 @@ namespace Casino.Tycoon
             new()
             {
                 // bedel gişesiyle birlikte $4.500 (#1008), kira öneri. İçine yalnız kendi gişesi konur (RaceBookPack)
-                kind = RoomKind.RaceBook, name = "Race book", venue = 3, price = 3000, rent = 150, only = new[] { RaceBookPack.Id }, games = RoomGames.None, floor = 1, paint = Pal.GreenDark, wood = Pal.WoodDark,
+                kind = RoomKind.RaceBook, name = "Race book", venue = 3, price = 3000, rent = 100, only = new[] { RaceBookPack.Id }, games = RoomGames.None, floor = 1, paint = Pal.GreenDark, wood = Pal.WoodDark,
                 about = "Guests bet on the races in here. On derby nights you can take bets on the match too.", next = "Place the race book in it.",
             },
             new()
