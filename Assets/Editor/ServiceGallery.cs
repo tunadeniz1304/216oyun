@@ -78,12 +78,16 @@ namespace Casino.EditorTools
             var vip = Rooms.Area(RoomKind.Vip).Value;
             W.Remove(W.items.Values.First(i => i.data.type == "blackjack" && VipRoom.Holds(i.data)).data.id);
             PlacedItem cigars = null;
-            for (float x = vip.xMin + .6f; x < vip.xMax && !cigars; x += .3f)
-            {
-                var d = Catalog.Get(Service.Cigars).NewData();
-                (d.x, d.z, d.rot) = (x, vip.yMax - .35f, 0);
-                if (W.CanPlace(d, out _)) cigars = W.Add(d);
-            }
+            var reasons = new System.Collections.Generic.HashSet<string>();
+            foreach (int rot in new[] { 0, 90, 270, 180 })
+                for (float z = vip.yMax - .3f; z > vip.yMin + .2f && !cigars; z -= .2f)
+                    for (float x = vip.xMin + .3f; x < vip.xMax && !cigars; x += .2f)
+                    {
+                        var d = Catalog.Get(Service.Cigars).NewData();
+                        (d.x, d.z, d.rot) = (x, z, rot);
+                        if (W.CanPlace(d, out var why)) cigars = W.Add(d); else reasons.Add(why);
+                    }
+            Debug.Log($"SERVICE VIP oda {vip}, olmama nedenleri: {string.Join("; ", reasons)}");
             yield return 60;
             Check(cigars, "puro dolabına VIP odada yer yok");
             if (!tower || !buffet || !phone || !piano || !door || !cigars) yield break;

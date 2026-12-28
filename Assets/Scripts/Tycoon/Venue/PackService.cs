@@ -16,8 +16,8 @@ namespace Casino.Tycoon
         public const int FoodCost = 150;
         /// Büfe varken müşteri bu kadar uzun kalır.
         public const float FoodStay = 1.05f;
-        /// VIP masasında içilen her kadehin yanında satılan puro, içkinin fiyatının bu kadarı.
-        public const float CigarShare = .6f;
+        /// VIP masasında içilen her kadehin yanında satılan puro, içkinin fiyatının bu kadarı (1: aynı fiyat).
+        public const float CigarShare = 1;
         /// Şampanya gelen masadakilerin keyfi gece boyunca bu kadar artar, kişi başına bir kez. İki servisin arası, saniye.
         public const float ToastMood = 5, ToastRest = 8;
         /// Döner kapı girenin masaya varışını bu kadar saniye kısaltır, kapı olayı bir kişi geç başlar.
@@ -46,7 +46,7 @@ namespace Casino.Tycoon
         }
 
         /// Puro dolabı yalnız VIP odada satar.
-        public override string OutOfUse(ItemData d) => d?.type == Cigars && !VipRoom.Holds(d) ? "Works only in the VIP room" : null;
+        public override string OutOfUse(ItemData d) => d?.type == Cigars && Rooms.At(new Vector2(d.x, d.z)) != RoomKind.Vip ? "Works only in the VIP room" : null;
 
         /// Malzeme parası: büfe çalışıyorsa her gece aynı.
         public static int FoodDue(Game g) => Has(g, Buffet) && !g.OnBoat && !BoatNight.Tonight ? FoodCost : 0;
