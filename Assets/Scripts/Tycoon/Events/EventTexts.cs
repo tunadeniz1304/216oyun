@@ -27,7 +27,7 @@ namespace Casino.Tycoon
         VelvetBoss,
         // Mahalle ağzı, tatlı iğne.
         HarbourBoss,
-        RizasMen, Staff, Guest, Celebrity, Neighbour, Landlord, TaxInspector, Journalist, Gang, Stranger, TourGuide, HotelManager
+        RizasMen, Staff, Guest, Celebrity, Neighbour, Landlord, TaxInspector, Journalist, Gang, Stranger, TourGuide, HotelManager, ClubHost
     }
 
     public sealed class EventOption
@@ -389,6 +389,12 @@ namespace Casino.Tycoon
                 Opt("sport", "The red sports car", "The whole city wants it. Take it out of the cardboard box and put it in the hall.",
                     fail: "Most people do not believe the prize is real. Put the car in the hall and prove it."),
                 Opt("no", "No, thanks", "Necmi puts the car papers back in the drawer.")),
+            Card("9.10", "A table for the club", Speaker.ClubHost,
+                Says("Our card club needs a quiet table for three nights. We bring our own dealer and our own rules.",
+                     "The members liked your house. May we have a table for three nights again?",
+                     "Our old room is closed for painting. Could we rent one of your tables for three nights?"),
+                Opt("lease", "Lease a table", "The club comes tonight. The table is theirs for three nights."),
+                Opt("no", "Not now", "The host nods politely and looks for another house.")),
 
             // 10. Kahvehanenin hikâyesi: her mekânda sırayla. Hangi cümlenin söyleneceğini önceki seçim belirler
             Card("10.1", "The photo in the wall", Speaker.Necmi,
@@ -517,6 +523,7 @@ namespace Casino.Tycoon
             Speaker.Stranger => "A stranger",
             Speaker.TourGuide => "Tour guide",
             Speaker.HotelManager => "Hotel manager",
+            Speaker.ClubHost => "Club host",
             _ => throw new KeyNotFoundException(s.ToString()),
         };
     }

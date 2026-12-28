@@ -58,6 +58,7 @@ namespace Casino.Tycoon
             ("9.6", "deal", Trait.Careful), ("9.6", "shuttle", Trait.Generous),
             ("9.8", "high", Trait.Bold), ("9.8", "full", Trait.Generous), ("9.8", "back", Trait.Careful),
             ("9.9", "city", Trait.Careful), ("9.9", "classic", Trait.Generous), ("9.9", "sport", Trait.Bold), ("9.9", "no", Trait.Careful),
+            ("9.10", "lease", Trait.Careful), ("9.10", "no", Trait.Bold),
             ("10.1", "hang", Trait.Fair), ("10.1", "keep", Trait.Generous), ("10.1", "sell", Trait.Greedy),
             ("10.2", "chair", Trait.Generous), ("10.2", "listen", Trait.Fair), ("10.2", "play", Trait.Greedy),
             ("10.3", "give", Trait.Generous), ("10.3", "frame", Trait.Bold), ("10.3", "leave", Trait.Careful),

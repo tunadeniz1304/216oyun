@@ -44,13 +44,13 @@ namespace Casino.Tycoon
         }
 
         /// Alanın yarıçapı, metre. 0: eşyanın alanı yok.
-        public static float Radius(string type) => type switch { "aircon" => 4.5f, "ceilingfan" => 2.5f, "sofa" => 3, "camera" => 7, StaffHelp.Air => StaffHelpNumbers.AirReach, StaffHelp.Cabinet => StaffHelpNumbers.CabinetReach, _ => 0 };
+        public static float Radius(string type) => type switch { "aircon" => 4.5f, "ceilingfan" => 2.5f, "sofa" => 3, Service.Piano => 4, "camera" => 7, StaffHelp.Air => StaffHelpNumbers.AirReach, StaffHelp.Cabinet => StaffHelpNumbers.CabinetReach, _ => 0 };
         /// Alanın açısı, derece. 360: her yan.
         public static float Arc(string type) => type == "camera" ? 100 : 360;
         /// Kameranın yön seçeneği gövdeyi kaç derece çevirir? Modeli de bununla döner: 0 düz, 1 sola, 2 sağa.
         public static float Yaw(int variant) => variant switch { 1 => 38, 2 => -38, _ => 0 };
         /// Alandaki masada oynayanın keyfine eklenen puan. Aynı eşyanın ikincisi eklemez, klimayla kanepe birlikte sayılır.
-        public static float Mood(string type) => type switch { "aircon" => 4, "ceilingfan" or "samovar" => 2, "sofa" => 3, StaffHelp.Air => StaffHelpNumbers.AirMood, _ => 0 };
+        public static float Mood(string type) => type switch { "aircon" => 4, "ceilingfan" or "samovar" => 2, "sofa" or Service.Piano => 3, StaffHelp.Air => StaffHelpNumbers.AirMood, _ => 0 };
         /// Koltuk takımının yanındaki masada oynayan bu kadar uzun kalır (#404, öneri).
         public const float SofaStay = 1.1f;
         /// Paranın durduğu eşyalar, soyguncunun baktığı sırayla.
@@ -159,6 +159,7 @@ namespace Casino.Tycoon
                 if (ActiveNear(g, table, "ceilingfan")) near.Add("ceilingfan");
             }
             if (ActiveNear(g, table, "sofa")) near.Add("sofa");
+            if (ActiveNear(g, table, Service.Piano)) near.Add(Service.Piano);
             if (TeaNearby(g, table)) near.Add("samovar");
             return near;
         }

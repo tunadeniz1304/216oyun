@@ -368,11 +368,12 @@ namespace Casino.Tycoon
         /// Kaldırışlar bu kadar saniyeye yayılır.
         const float ToastSpread = .7f;
         /// İkramda içeridekiler bardak kaldırır. Garson yakınındakilere tepsiden verir, onlar alınca kaldırır.
-        public void Round()
+        /// who: yalnız bu müşteriler (şampanya, #1003); boşsa içerideki herkes.
+        public void Round(ICollection<Guest> who = null)
         {
             if (Hidden) return;
             var all = new List<Agent>();
-            foreach (var (g, a) in bodies) if (a && g.why == Leave.None && CanToast(a)) all.Add(a);
+            foreach (var (g, a) in bodies) if (a && g.why == Leave.None && CanToast(a) && (who == null || who.Contains(g))) all.Add(a);
             var served = StaffFloor.ServeRound(all);
             foreach (var a in all) if (!served.Contains(a)) toasts.Add((a, G.Clock + Random.value * ToastSpread));
         }
@@ -423,7 +424,7 @@ namespace Casino.Tycoon
                 foreach (var b in bodies.Values)
                     if (b && b.Using && IsPlay(b.seat)) { StartCrowd(b.seat.item, G.Clock); if (spectators.Count > 0) break; }
             });
-            m.Button("Raise the glasses", Round);
+            m.Button("Raise the glasses", () => Round());
             m.Row("Winner's round", () => Sim is not { } s ? "-" : s.RoundBy == null ? "Not yet" : $"Guest {s.RoundBy.no}, toke {Lang.Money(s.Toke)}", ("Buy one", () =>
             {
                 foreach (var (g, b) in bodies) if (b && b.Using && IsPlay(b.seat) && Sim.BuyRound(g, NightNumbers.RoundLeast(G.Venue.tier))) { roundAt = G.Clock; break; }

@@ -10,6 +10,8 @@ namespace Casino.Tycoon
         public int seed, guests, tier = 1; public float trust = 50, comfort; /* müşterinin hissettiği konfor, mekânın sınırına kadar */ public float FeltComfort => Math.Min(comfort, NightNumbers.ComfortCeiling(tier)); public List<GameTable> tables = new();
         /// Tezgâh ve barmen hazır mı? Garson satışı katlar.
         public bool bar; public float drinkTimes = 1;
+        /// Servis eşyaları (Service, #1003): VIP masasındaki kadehe eklenen puro payı, büyük kazançta şampanya, yemeğin uzattığı kalış, döner kapının kısalttığı saniye.
+        public float cigars, foodStay = 1, doorSaves; public bool champagne;
         /// Çalışan tezgâhların önündeki tabureler: çekilişe bardan katılan bunlardan çok olamaz (Keno, #973).
         public int stools;
         /// Bar masalara yakınsa 1'den küçük: içki daha sık gelir (#989).
@@ -151,6 +153,8 @@ namespace Casino.Tycoon
         internal bool paidAtMachine;
         /// Bu gece uğradığı süsün türü ve keyfine kattığı. Uğramadıysa null ve 0.
         public string decor; public float decorMood;
+        /// Masasına gelen şampanyanın keyfine kattığı (#1003).
+        public float treat;
         /// Yer beklerken oyalandığı oyun ya da bank (#995). Beklemiyorsa null.
         public PlacedPastime pastime;
         /// Yer beklerken barda oturuyor ve oradan çekilişe katılıyor (Keno, #973). Masa açılınca kalkar.
@@ -366,11 +370,11 @@ namespace Casino.Tycoon
         {
             if (Kept(g)) return;
             if (g.crew && Time >= NightNumbers.CrewLeaves(Plan.tier)) { Go(g, Leave.Closing); return; }
-            if (Plan.bar && (g.thirst -= Step / Plan.drinkInterval) <= 0) { g.thirst = 25 + (float)dice.NextDouble() * 20; if (g.kind == GuestType.NightShift) g.thirst = float.MaxValue; int pay = DrinkPay(dice); if (OrderDrink?.Invoke(g, pay) != true) ServeDrink(g, pay); }
+            if (Plan.bar && (g.thirst -= Step / Plan.drinkInterval) <= 0) { g.thirst = 25 + (float)dice.NextDouble() * 20; if (g.kind == GuestType.NightShift) g.thirst = float.MaxValue; int pay = DrinkPay(dice); if (g.table is { vip: true }) pay += (int)Math.Round(pay * Plan.cigars); if (OrderDrink?.Invoke(g, pay) != true) ServeDrink(g, pay); }
             if (g.table is { open: false }) Stand(g);
             if (g.table == null)
             {
-                if (Choose(g) is { } t) { StopPastime(g); g.atBar = false; g.table = t; t.players.Add(g); g.waited = 0; g.next = NightNumbers.WalkTime; g.bet = Bet(g, t); Seated?.Invoke(g); return; }
+                if (Choose(g) is { } t) { StopPastime(g); g.atBar = false; g.table = t; t.players.Add(g); g.waited = 0; g.next = NightNumbers.WalkTime - (g.hands == 0 ? Plan.doorSaves : 0); g.bet = Bet(g, t); Seated?.Invoke(g); return; }
                 float pass = PassTime(g);
                 FromBar(g);
                 if (g.why == Leave.None && (g.waited += Step * pass) > NightNumbers.Patience && !g.Patient) Go(g, g.hands > 0 || Plan.show ? Leave.Done : Leave.NoSeat);
@@ -378,7 +382,7 @@ namespace Casino.Tycoon
             }
             if (g.walk > 0) { g.walk -= Step; return; }
             if ((g.next -= Step) <= 0 && Ready(g.table)) { Hand(g, g.table); if (g.why != Leave.None) return; }
-            if ((g.stay -= Step / (g.table.stay * GuestMind.Stay(g, Plan))) <= 0) Go(g, Leave.Done);
+            if ((g.stay -= Step / (g.table.stay * Plan.foodStay * GuestMind.Stay(g, Plan))) <= 0) Go(g, Leave.Done);
         }
 
         /// Boş yeri olan masalardan biri; payı hoşgörüsünü aşan masa daha az, sevdiği oyun ve yol üstündeki masa daha çok seçilir. Sevdiği oyunu gizli köşede de arar (#934). VIP masasına yalnız zengin müşteri oturur; orada yer varken başka masaya bakmaz. Balina yalnız beğendiği VIP masasına oturur.
@@ -423,10 +427,26 @@ namespace Casino.Tycoon
             if (gain < 0 && Till != null && -gain > Till()) { t.Cancel(bet, gain); if (Owe?.Invoke(g, -gain) == true) { g.hands++; return; } Unpaid++; g.mood = NightNumbers.MoodNotPaid; NotPaid?.Invoke(g, -gain); Go(g, Leave.NotPaid); return; }
             g.lastGame = t.type;
             TrustSum += g.Type.tolerance - t.Felt * 100;
-            g.wallet -= gain; g.hands++; Take += gain; if (HouseEdge.Big(t.type, bet, gain)) BigWins++; g.edgeMood = NightNumbers.EdgeMood(g.Type, t.Felt);
+            g.wallet -= gain; g.hands++; Take += gain; if (HouseEdge.Big(t.type, bet, gain)) { BigWins++; Champagne(g, t); } g.edgeMood = NightNumbers.EdgeMood(g.Type, t.Felt);
             if (NightNumbers.BuysRound(Plan.tier, bet, -gain) && g.kind != GuestType.Cheat) BuyRound(g, -gain);
-            float want = Math.Clamp(Base + t.near + g.edgeMood + (g.Type.Likes(t.type) ? NightNumbers.LikedMood : 0) + g.decorMood, 0, 100); g.mood += (want - g.mood) * .35f; Played?.Invoke(g, t, gain);
+            float want = Math.Clamp(Base + t.near + g.edgeMood + (g.Type.Likes(t.type) ? NightNumbers.LikedMood : 0) + g.decorMood + g.treat, 0, 100); g.mood += (want - g.mood) * .35f; Played?.Invoke(g, t, gain);
             if (g.why != Leave.None) return; if (g.wallet < 2) Go(g, Leave.Broke); else if (g.mood < NightNumbers.MoodLeave) Go(g, Leave.Angry);
+        }
+
+        /// Büyük kazançta masaya şampanya çıktı: kazanan ve masa (#1003).
+        public event Action<Guest, GameTable> Toasted;
+        float toastFrom;
+        void Champagne(Guest g, GameTable t)
+        {
+            if (!Plan.champagne || Time < toastFrom) return;
+            toastFrom = Time + Service.ToastRest;
+            foreach (var p in t.players)
+            {
+                if (p.treat > 0) continue;
+                p.treat = Service.ToastMood;
+                p.mood = Math.Min(100, p.mood + Service.ToastMood);
+            }
+            Toasted?.Invoke(g, t);
         }
 
         internal bool RuleRaised { get; private set; }

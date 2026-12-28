@@ -1,9 +1,9 @@
-# Olaylar: 50 olay, 10 grup
+# Olaylar: 51 olay, 10 grup
 
 22 Aralık 2026. Ekibin seçtiği son liste. 7 olay rafa kalktı, onlar en altta. 8.7 ([#424](https://github.com/tunadeniz1304/216oyun/issues/424)) ve 10. gruptaki üç kart ([#426](https://github.com/tunadeniz1304/216oyun/issues/426)) sonradan eklendi.
 
 - **Anlık olay** (12 tane): gece oynarken ikon çıkar, tıklarsınız.
-- **Kart** (38 tane): oyun durur, seçeneklerden birini seçersiniz. Dökümana göre gecede 0-2 kart çıkar.
+- **Kart** (39 tane): oyun durur, seçeneklerden birini seçersiniz. Dökümana göre gecede 0-2 kart çıkar.
 - **✓** işareti: benzeri şu anki oyunda ya da 7 Gece modunda var (11 tane).
 
 Hangi grubun hangi işte yapılacağı [ISLER.md](ISLER.md) dosyasında.
@@ -153,6 +153,7 @@ Sonraki karşılaşmalar ve bütün diğer olaylar rastgele gelir. Aynı kart he
 | 9.6 | Yeni otel turist getiriyor | Kart | 3. mekânda | Yakına büyük bir otel açılır. | Otelle anlaş (komisyon) / ücretsiz servis koy. | - |
 | 9.8 | Üç kapı | Kart | 2. ve 3. mekânın ilk sabahı | Necmi evin tarzını sorar. | High table / Full house / Back door. | Dökümanda yok (#849) |
 | 9.9 | Araba çekilişi | Kart | 3. mekân, bir kez | Necmi bir hafta sürecek araba çekilişi önerir. | The little city car / The blue classic / The red sports car / No, thanks. Stand kutuya gelir, salonda durduğu yedi gece müşteri çeker; soygun şansı 1,5 katına çıkar, güvenlik odasında fedai oturuyorsa 1,25 katına (#994). | Dökümanda yok (#987) |
+| 9.10 | Kulübün masası | Kart | 2. mekândan, bar ve başka oyunlar açıkken | Bir kart kulübü üç geceliğine bir masanızı ister, hangisi olduğunu kartta söyler. | Lease a table (her gece kira ve bar parası, masanın kendi kazancı kulübün) / Not now. | Dökümanda yok (#938) |
 
 **Nasıl denetlersiniz:** Takvimdeki geceye gelin: derbi gecesi salon boşalmalı, bayramda dolmalı.
 
