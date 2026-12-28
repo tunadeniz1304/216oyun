@@ -42,7 +42,7 @@ namespace Casino
 
         float MaxSpeed => World.I.data.people.speed * speed * (role == Role.Guard ? .8f : role == Role.Waiter ? 1.15f : 1) * hurry * (worker != null && Tycoon.Fatigue.On ? Tycoon.Fatigue.Walk : 1);
 
-        void Update() => Step(Sim.Dt);
+        void Update() { if (!body || !body.Still(Sim.Dt)) Step(Sim.Dt); }
         /// Bir kare. Testler zamanı buradan ilerletir.
         public void Step(float dt)
         {
