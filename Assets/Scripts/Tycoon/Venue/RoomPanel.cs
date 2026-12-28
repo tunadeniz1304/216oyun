@@ -48,7 +48,8 @@ namespace Casino.Tycoon
             }, "Rooms"));
             b.RemoveAt(0);
             b.Insert(0, new Drawing(26, PlanIcon)); // Ico.Room alttaki "Hall" düğmesinde
-            G.Changed += (_, _, _) => Fill();
+            G.Changed += (_, _, _) => { Fill(); FillPick(); };
+            PlaceView.Attach(hud, this);
         }
 
         void Fill()
@@ -141,23 +142,28 @@ namespace Casino.Tycoon
 
             var side = TycoonHud.Box("rooms-side", text);
             if (mine) { Mine(side, r); return; }
+            BuySide(card, head, text, side, r, sizes, Show);
+        }
 
+        /// Her boyun düğmesi ve engeli. here: salonda basılan boş yer (#991), yalnız oraya alınır.
+        void BuySide(VisualElement card, VisualElement head, VisualElement text, VisualElement side, RoomDef r, float[] sizes, Action<float> show, RoomPlace here = null)
+        {
             // her boyun düğmesi: fiyatı ve altında kirası
             string why = null;
-            string[] whys = Array.ConvertAll(sizes, w => WhyNot(r, w));
+            string[] whys = Array.ConvertAll(sizes, w => WhyNot(r, w, here));
             if (Array.TrueForAll(whys, Closed)) Lock(card, head);
             for (int i = 0; i < sizes.Length; i++)
             {
                 float width = sizes[i];
                 bool ask = whys[i] == null && Asked(r, width);
                 string label = sizes.Length == 1 ? "Buy for" : i == 0 ? "Small" : "Large";
-                var buy = Hud.Btn(null, $"{label} {Lang.Money(PriceOf(r, width))}" + (ask ? "?" : ""), () => Click(r, width), null, "rooms-buy" + (sizes.Length > 1 ? " two" : ""));
+                var buy = Hud.Btn(null, $"{label} {Lang.Money(PriceOf(r, width))}" + (ask ? "?" : ""), () => Click(r, width, here), null, "rooms-buy" + (sizes.Length > 1 ? " two" : ""));
                 buy.Add(Hud.Text((width > 0 ? $"{WidthText(width)}, " : "") + (NoRent ? "$0 rent" : $"+{Lang.Money(DueOf(RentOf(r, width)))} a night"), "rooms-buy-rent"));
                 buy.EnableInClassList("off", whys[i] != null);
                 buy.EnableInClassList("ask", ask);
-                buy.RegisterCallback<PointerEnterEvent>(_ => Show(width));
+                buy.RegisterCallback<PointerEnterEvent>(_ => show?.Invoke(width));
                 side.Add(buy);
-                if (ask) { why = "This cannot be undone"; Show(width); }
+                if (ask) { why = "This cannot be undone"; show?.Invoke(width); }
             }
             // iki boyun da engeli aynıysa bir kere, yalnız büyüğününse onun adıyla
             why ??= whys[0];
@@ -327,10 +333,11 @@ namespace Casino.Tycoon
             Fill();
         }
 
-        void Click(RoomDef r, float width)
+        void Click(RoomDef r, float width, RoomPlace here = null)
         {
-            if (WhyNot(r, width) is { } why) { Sfx.Play("no"); Hud.I.Toast(why); return; }
-            if (!Press(r, width)) { Fill(); return; }
+            if (WhyNot(r, width, here) is { } why) { Sfx.Play("no"); Hud.I.Toast(why); return; }
+            if (!Press(r, width, here)) { Fill(); FillPick(); return; }
+            if (here != null) TycoonHud.I.CloseWindow();
             Sfx.Play("place");
             Hud.I.Toast($"The {InText(r.kind)} is ready. {r.next}".TrimEnd(), true);
             Fill();

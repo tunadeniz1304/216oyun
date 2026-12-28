@@ -81,3 +81,10 @@
 .locked .rooms-colour, .locked .rooms-ico, .locked .rooms-buy { opacity: .45; }
 .locked .rooms-name, .locked .rooms-about { color: var(--sheet-text); }
 #lock { margin-left: 10px; }
+
+/* ---------- boş yere basınca (#991) ---------- */
+.panel.he-window.rooms-pick-window { width: 720px; max-width: 94%; max-height: 82%; padding: 14px 18px; }
+.rooms-pick-scroll { flex-shrink: 1; }
+.rooms-pick-card { flex-direction: row; align-items: stretch; flex-shrink: 0; margin: 0 8px 10px 0; border-radius: 12px; border-width: 2px; border-color: var(--sheet-line); background-color: var(--sheet-card); overflow: hidden; }
+.rooms-pick-pic { width: 196px; min-height: 140px; flex-shrink: 0; -unity-background-scale-mode: scale-and-crop; }
+.rooms-pick-text { flex-grow: 1; flex-basis: 0; padding: 9px 12px; }
