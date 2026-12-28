@@ -45,7 +45,7 @@ namespace Casino.Tests
         /// Eski kayıt: davet kartı bekliyor ya da gemi seçilmiş. İkisinde de gece kendi salonunda açılır, kirası ödenir.
         [TestCase(true)] [TestCase(false)] public void An_old_save_with_the_boat_opens_in_the_hall(bool chosen)
         {
-            Open(); string saved = null; g.OnSave = f => saved = JsonUtility.ToJson(f);
+            Open(); g.Find<HouseWay>().Skip(); string saved = null; g.OnSave = f => saved = JsonUtility.ToJson(f);
             if (chosen) boat.Choose(); else events.Data.waiting.Add("9.7");
             string before = Hall; g.Save(); BoatNight.Open = false;
             Game.Close(); g = Game.Open(Game.FindSystems()); g.Load(JsonUtility.FromJson<SaveFile>(saved)); g.RoomEmpty = () => false;
