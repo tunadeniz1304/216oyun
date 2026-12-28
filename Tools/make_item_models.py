@@ -40,6 +40,8 @@ CHOSEN = {
     "blackjack": {"A": ("felt_img:blackjack",)},
     "poker": {"A": ("felt_img:poker",)},
     "hilo": {"A": ("felt_img:hilo",)},
+    # kumarhanenin lobi süsleri (#982)
+    "fountain": {}, "aquarium": {}, "goldpalm": {}, "crystalcurtain": {}, "telex": {},
 }
 
 # ---------- renk: kitteki ad -> Palette adı ----------
