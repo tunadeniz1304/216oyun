@@ -197,7 +197,7 @@ namespace Casino.Tests
             }
             Assert.Greater((queued[0].waitAt.Value - queued[1].waitAt.Value).magnitude, .5f, "yan yana");
             Seats(2);
-            Run(5); // ilk el oynanmadan
+            Run(shop ? 8 : 5); // ilk el oynanmadan; dükkânın içi 2,6 m daha yürütür
             foreach (var a in queued)
             {
                 Assert.IsNull(a.waitAt);

@@ -182,7 +182,7 @@ namespace Casino.Tests
 
         [Test] public void An_old_save_moves_to_the_new_plan_without_losing_anything()
         {
-            Old(); var wc = Put("wc", -.6f, -7.6f, 180); var bar = Put("bar", 2.7f, -7, 180); var cup = Hang(-3, -2.7f); var end = Hang(-2, 6.2f); var tea = Hang(-3, 3); var hall = Hang(-4, 3);
+            Old(); var wc = Put("wc", -.6f, -7.6f, 180); var bar = Put("bar", 2.7f, -7, 180); var cup = Hang(-3, -2.7f); var end = Hang(-2, 6.2f); var tea = Hang(-3, 3); var hall = Hang(-4, 3.2f);
             Hall.paints.Add(new WallPaint { room = "Toilet", wall = 13, i = 0, color = 4 }); Hall.paints.Add(new WallPaint { room = "Toilet", wall = 11, i = 0, color = 4 });
             var ids = Hall.items.Select(i => i.id).OrderBy(i => i).ToList(); int rent = Rooms.Rent, cash = g.Cash; float gap = -8.2f + 7.6f;
             Reload(); Sound("eski kayıt"); CollectionAssert.AreEqual(new[] { 3, 1, 2 }, Kinds.Select(k => Zone(k).edge)); Assert.AreEqual(rent, Rooms.Rent); Assert.AreEqual(cash, g.Cash); Assert.AreEqual(2, Rooms.LevelOf(RoomKind.Bar));

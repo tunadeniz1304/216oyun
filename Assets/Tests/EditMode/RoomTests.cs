@@ -391,7 +391,7 @@ namespace Casino.Tests
         /// Duvar dibindeki koltuğa arkadaki odadan geçilmez.
         [Test] public void Guests_reach_a_seat_by_the_wall_from_their_own_room()
         {
-            foreach (var i in world.data.items.Where(i => i.type is "round" or "soba").ToArray()) world.Remove(i.id); var table = Put("hilo", 2.9f, -4); Assert.Less(table.Footprint.c.y - table.Footprint.Extents.y, -3.99f, "masa duvara dayalı"); Buy(RoomKind.Toilet, RoomKind.Bar); int sat = 0;
+            foreach (var i in world.data.items.Where(i => i.type is "round" or "soba").ToArray()) world.Remove(i.id); var table = Put("hilo", 4.1f, -4); Assert.Less(table.Footprint.c.y - table.Footprint.Extents.y, -3.99f, "masa duvara dayalı"); Buy(RoomKind.Toilet, RoomKind.Bar); int sat = 0;
             foreach (var s in table.seats)
             {
                 if (s.IsStaff || !Agent.Reachable(s)) continue; var a = new GameObject("Guest").AddComponent<Agent>(); a.transform.SetParent(crowd.transform); a.Init(Role.Guest, new Vector2(-2, .5f), true); crowd.all.Add(a); a.brain = x => x.Halt(Act.Idle, 1); Assert.IsTrue(a.GoToSeat(s));
