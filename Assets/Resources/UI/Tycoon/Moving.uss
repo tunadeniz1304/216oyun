@@ -2,6 +2,7 @@
 
 .move-dim { position: absolute; left: 0; right: 0; top: 0; bottom: 0; align-items: center; justify-content: center; background-color: rgba(10, 16, 24, 0.72); }
 .move-window { width: 960px; max-height: 88%; padding: 20px 26px 22px 26px; }
+.move-window > .side-head, .move-window > .move-say, .move-window > .old-move { flex-shrink: 0; } /* alçak ekranda yalnız personel listesi kısalır */
 .move-say { font-size: 19px; margin: 0 0 12px 0; padding: 0; color: var(--sheet-text); white-space: normal; }
 .move-bar { flex-direction: row; align-items: center; flex-shrink: 0; margin-bottom: 8px; }
 .btn.move-all { margin: 0 8px 0 0; padding: 0 18px; height: 38px; }
