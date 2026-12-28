@@ -556,22 +556,6 @@ Bedel, kira ve oran öneridir.
 - Oda varken fiş sayımı (#1002) kasa odasında değil burada geçer, rapordaki kapanış sayımı (#909) "Count room:" diye başlar.
 - F1: "Add the count room", "Count the chips".
 
-<<<<<<< HEAD
-## Yükleme kapısı (#1007)
-Bedel, kira ve puan öneridir.
-- 2. ve 3. mekânda: $1.200, kira $20 (3. mekânda $3.000 ve $60). Gizlilik +3. Yalnız boş kalan yere açılır, öteki odaları daraltmaz. Oda hakkı bir arttı.
-- Her sabah bir kamyonet binanın dışından geri geri yanaşır, hamal üç kasayı içeri taşır, kamyonet gider. Yalnız görüntüdür: mal, stok ya da görev getirmez.
-- Gün geçilirse kamyonet beklenmez, kasalar yerinde durur.
-- F1: "Add the loading door", "Call the van".
-
-## Bahis salonu (#1008)
-Toplam bedel işte yazılıydı ($4.500), kalan sayılar öneridir.
-- Yalnız 3. mekânda. Oda $3.000, kira $80; gişesi $1.500 ve yalnız bu odaya konur. Oda boş kalan yere açılır, ötekileri daraltmaz.
-- Üç kişi duvardaki ekranlardan aynı yarışı izler, herkes kendi atına oynar. Altı atın oranı 2/1 ile 12/1 arasıdır, kasa payı hepsinde aynıdır: %7,9. Ayarı ve kural düğmesi yoktur.
-- Ekranda kazandığı görülen at, hesabın çektiği attır.
-- Derbi gecesinde kart ekran kiralamayı değil, maça bahis almayı sorar. Bahis alınırsa gece sakin geçmez, gişe dolar, gelen her müşteriden kasaya $15 kalır (raporda "Match bets"). Salonda televizyon olsa da kart gelir.
-- F1: "Add the race book".
-=======
 ## Kumarhanede servis ve karşılama (#1003)
 Fiyatlar işte yazılıydı, kalan sayılar öneridir. Aynı eşyanın ikincisi bir şey eklemez, çalışmayanın etkisi yoktur.
 - **Puro dolabı** yalnız VIP odada çalışır. VIP masasında içilen her kadehin yanında aynı fiyata bir puro satılır.
@@ -590,4 +574,18 @@ Kart kararı Tuna'nındır, sayılar öneridir ve kira botla ölçüldü (docs/D
 - Tartışma ihtimali gecede %25'tir ve üç gecede en çok bir kez olur: ısı +1, itibar -1.
 - Süre bitince masa eskisi gibi çalışır. Kart en erken 10 gece sonra yeniden gelir.
 - F1: "Offer club table".
->>>>>>> origin/main
+
+## Yükleme kapısı (#1007)
+Bedel, kira ve puan öneridir.
+- 2. ve 3. mekânda: $1.200, kira $20 (3. mekânda $3.000 ve $60). Gizlilik +3. Yalnız boş kalan yere açılır, öteki odaları daraltmaz. Oda hakkı bir arttı.
+- Her sabah bir kamyonet binanın dışından geri geri yanaşır, hamal üç kasayı içeri taşır, kamyonet gider. Yalnız görüntüdür: mal, stok ya da görev getirmez.
+- Gün geçilirse kamyonet beklenmez, kasalar yerinde durur.
+- F1: "Add the loading door", "Call the van".
+
+## Bahis salonu (#1008)
+Toplam bedel işte yazılıydı ($4.500), kalan sayılar öneridir.
+- Yalnız 3. mekânda. Oda $3.000, kira $80; gişesi $1.500 ve yalnız bu odaya konur. Oda boş kalan yere açılır, ötekileri daraltmaz.
+- Üç kişi duvardaki ekranlardan aynı yarışı izler, herkes kendi atına oynar. Altı atın oranı 2/1 ile 12/1 arasıdır, kasa payı hepsinde aynıdır: %7,9. Ayarı ve kural düğmesi yoktur.
+- Ekranda kazandığı görülen at, hesabın çektiği attır.
+- Derbi gecesinde kart ekran kiralamayı değil, maça bahis almayı sorar. Bahis alınırsa gece sakin geçmez, gişe dolar, gelen her müşteriden kasaya $15 kalır (raporda "Match bets"). Salonda televizyon olsa da kart gelir.
+- F1: "Add the race book".

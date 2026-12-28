@@ -29,11 +29,7 @@ namespace Casino.Tests
         [TestCase("1.3", 3)] [TestCase("2.6", 3)] [TestCase("2.8", 3)] [TestCase("3.1", 3)] [TestCase("3.2", 4)] [TestCase("3.3", 2)] [TestCase("3.4", 3)] [TestCase("3.5", 2)]
         [TestCase("5.1", 2)] [TestCase("5.3", 3)] [TestCase("5.4", 3)] [TestCase("5.5", 3)] [TestCase("6.1", 3)] [TestCase("6.4", 5)] [TestCase("6.5", 3)] [TestCase("6.6", 2)] [TestCase("6.7", 2)] [TestCase("6.8", 2)]
         [TestCase("7.1", 3)] [TestCase("7.2", 4)] [TestCase("7.3", 2)] [TestCase("8.1", 3)] [TestCase("8.2", 4)] [TestCase("8.3", 3)] [TestCase("8.4", 2)] [TestCase("8.5", 2)] [TestCase("8.6", 2)] [TestCase("8.7", 2)]
-<<<<<<< HEAD
-        [TestCase("9.1", 4)] [TestCase("9.2", 3)] [TestCase("9.3", 2)] [TestCase("9.4", 2)] [TestCase("9.6", 2)] [TestCase("9.8", 3)] [TestCase("9.9", 4)]
-=======
-        [TestCase("9.1", 2)] [TestCase("9.2", 3)] [TestCase("9.3", 2)] [TestCase("9.4", 2)] [TestCase("9.6", 2)] [TestCase("9.8", 3)] [TestCase("9.9", 4)] [TestCase("9.10", 2)]
->>>>>>> origin/main
+        [TestCase("9.1", 4)] [TestCase("9.2", 3)] [TestCase("9.3", 2)] [TestCase("9.4", 2)] [TestCase("9.6", 2)] [TestCase("9.8", 3)] [TestCase("9.9", 4)] [TestCase("9.10", 2)]
         [TestCase("10.1", 3)] [TestCase("10.2", 3)] [TestCase("10.3", 3)]
         public void Cards_have_2_to_4_complete_options(string id, int count)
         {
