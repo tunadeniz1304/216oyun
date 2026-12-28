@@ -7,7 +7,7 @@ namespace Casino
     public partial class Agent
     {
         /// Tutulanla arasındaki uzaklık, metre.
-        const float Arm = .38f;
+        const float Arm = .33f;
         /// Tam arkasında değil, sağ çaprazında durur (derece): iki eli de yetişir, başları birbirine değmez.
         const float SideTurn = 38, Inward = 17;
         /// Fedai yetişirken en çok bu hızla yürür, arkasına bu hızla döner (derece/sn). Tutulan, normal hızının bu kadarıyla yürür.

@@ -103,8 +103,11 @@ namespace Casino.Tests
             return live;
         }
 
-        [Test] public void The_guard_walks_the_cheat_to_the_door()
+        /// Her tohumda başka bedende bir hileci gelir: tutuş hepsinde oturur.
+        [TestCase(1)] [TestCase(5)] [TestCase(12)] [TestCase(20)] public void The_guard_walks_the_cheat_to_the_door(int seed)
         {
+            g.Core.seed = seed;
+            Random.InitState(seed);
             Settings.CloseUps = true;
             var live = Catch();
             var (guard, cheat) = (Guard, live.agent);

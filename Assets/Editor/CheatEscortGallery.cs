@@ -44,7 +44,7 @@ namespace Casino.EditorTools
         /// Bir yakalama. look: kamera inmeli mi?
         static IEnumerator Take(string name, bool look)
         {
-            Live live = null; float until = G.Clock + 20;
+            Live live = null; float until = G.Clock + 45;
             while (G.Clock < until && G.Phase == Phase.Night)
             {
                 // kart ya da başka olay varken başlamaz
