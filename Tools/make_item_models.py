@@ -33,6 +33,8 @@ CHOSEN = {
     "decolamp": {"size": .82},
     "mirrorcolumn": {"size": .74, "paint": {"mirror:#c9a78a": "Copper", "mirror:#e0c8a8": "Beige"}},
     "pianogold": {"A": ("velvet:#8c1420",), "size": .8},
+    # small2.py: on küçük parçanın yeni çeşitleri
+    "tulipsconce": {}, "marbletable": {}, "sunsetpainting": {}, "sunburstclock": {}, "retromic": {}, "traveltrunk": {}, "glassscreen": {},
 }
 
 # ---------- renk: kitteki ad -> Palette adı ----------
@@ -212,7 +214,7 @@ def main():
     global detail
     thin_kit()
     makers = {}
-    for module in ("m1", "m2", "m3", "m4", "m5", "g", "small"):
+    for module in ("m1", "m2", "m3", "m4", "m5", "g", "small", "small2"):
         kit.IT.clear()
         importlib.import_module(module)
         makers.update({name: item[0] for name, item in kit.IT.items()})
