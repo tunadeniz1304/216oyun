@@ -263,13 +263,13 @@ namespace Casino
         }
 
         /// O gecenin afişi: seçilen afişin simgesi, seçilmemişse yıldız. Yüzü -z.
-        internal static void WindowPoster(MeshKit k, Poster tonight)
+        internal static void WindowPoster(MeshKit k, Tycoon.Poster tonight)
         {
             var (paper, mark, kind) = tonight switch
             {
-                Poster.Neighbours => (Pal.Cream, Pal.Red, 2),
-                Poster.High => (Pal.Navy, Pal.Gold, 6),
-                Poster.Two => (Pal.Teal, Pal.White, 0),
+                Tycoon.Poster.Neighbours => (Pal.Cream, Pal.Red, 2),
+                Tycoon.Poster.High => (Pal.Navy, Pal.Gold, 6),
+                Tycoon.Poster.Two => (Pal.Teal, Pal.White, 0),
                 _ => (Pal.WallViolet, Pal.Yellow, 5)
             };
             k.Box(Vector3.zero, V(.6f, .84f, .02f), Pal.Gold, .006f);
@@ -283,7 +283,7 @@ namespace Casino
             else foreach (float x in new[] { -.12f, .12f }) // iki kadeh
             {
                 k.Push(V(x, .1f, -.024f));
-                k.Slab2(new[] { P(-.1f, .14f), P(.1f, .14f), P(0, 0) }, mark);
+                Upright(k, new[] { P(-.1f, .14f), P(.1f, .14f), P(0, 0) }, mark);
                 k.Box(V(0, -.07f, 0), V(.016f, .16f, .012f), mark, .002f);
                 k.Box(V(0, -.15f, 0), V(.11f, .018f, .012f), mark, .002f);
                 k.Pop();
@@ -291,7 +291,7 @@ namespace Casino
             foreach (float y in new[] { -.2f, -.27f }) k.Box(V(0, y, -.02f), V(y > -.25f ? .4f : .28f, .03f, .008f), mark, .002f);
         }
         /// Ayakta duran, yüzü -z olan ince düz parça.
-        static void Slab2(this MeshKit k, Vector2[] o, Pal c)
+        static void Upright(MeshKit k, Vector2[] o, Pal c)
         {
             k.Push(Vector3.zero, Quaternion.Euler(-90, 0, 0));
             k.Slab(o, 0, .012f, c, .002f);
