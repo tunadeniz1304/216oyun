@@ -14,7 +14,6 @@ namespace Casino.EditorTools
         public static void Run() => PlayGallery.Run("FIYAT", Walk);
 
         static Game G => Game.I;
-        static bool Says(string part) => Root.Query<Label>().ToList().Any(l => l.text.Contains(part));
 
         static IEnumerator Walk()
         {
@@ -40,13 +39,15 @@ namespace Casino.EditorTools
 
                 Click(MenuButton("Venue"));
                 yield return 20;
-                Check(Says($"Comfort +{5 * tier}") && Says($"Appeal +{4 * tier}") && Says($"Appeal +{3 * tier}"), tier + ". mekânda tadilat puanı yanlış");
+                var gains = Root.Query<Label>(className: "vs-gain").ToList().Select(l => l.text).ToList();
+                Check(gains.Contains($"Comfort +{5 * tier}") && gains.Contains($"Appeal +{4 * tier}") && gains.Contains($"Appeal +{3 * tier}"), tier + ". mekânda tadilat puanı yanlış");
                 PlayGallery.Shot($"price_{tier}_venue");
                 yield return 3;
 
                 Click(MenuButton("Rooms"));
                 yield return 20;
-                Check(Says($"Comfort\u00A0+{4 * tier}"), tier + ". mekânda tuvaletin puanı yanlış");
+                var toilet = Root.Query(className: "rooms-card").ToList().Single(c => c.Q<Label>(className: "rooms-name").text == Rooms.Def(RoomKind.Toilet).name);
+                Check(toilet.Q<Label>(className: "rooms-about").text.Contains($"Comfort\u00A0+{4 * tier}"), tier + ". mekânda tuvaletin puanı yanlış");
                 PlayGallery.Shot($"price_{tier}_rooms");
                 yield return 3;
                 TycoonHud.I.CloseWindow();
