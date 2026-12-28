@@ -133,6 +133,7 @@ namespace Casino
         public Vector2 Avoid(Agent me, Vector2 dir)
         {
             Near(me.Pos, around); seen = me;
+            if (me.Held) around.Remove(me.Holder); // kolundan tutan onu yoldan itmez
             if (me.Squeezing) return default;
             if (!AtDoor(me)) return Pass(me, dir);
             const float close = .5f, far = 1.2f; var push = Vector2.zero; var right = new Vector2(dir.y, -dir.x);

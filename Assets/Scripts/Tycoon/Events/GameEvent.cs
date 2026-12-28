@@ -133,6 +133,8 @@ namespace Casino.Tycoon
         public virtual bool CanAttend => true;
         public virtual Act Work => Act.Idle;
         public virtual float WorkSeconds => 2;
+        /// Görevlinin gideceği yer.
+        public virtual UnityEngine.Vector3 Meet(Live e) => e.At;
         /// Tıklayınca ödenir; personel kendisi yaparsa bedel yoktur.
         public virtual int Cost(Live e) => 0;
         /// İkonun ipucu. Bedeli olan olay onu da yazar (Live.Told).

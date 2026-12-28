@@ -226,6 +226,8 @@ namespace Casino
             AddGesture(ref o, cyc);
             if (Boxing) Box(ref o);
             if (Drawn && retreat >= 0) StepBack(ref o);
+            if (Drawn && heldBy) BeHeld(ref o);
+            if (Drawn && holding) HoldGuest(ref o);
             // yaşlı hafif öne eğiktir: başı kalkık, elleri yerinde kalır. Otururken daha az, masaya girmesin
             if (look.Elder && figure == null) { float b = sit || seated ? 5 : 11; o.torso.x += b; o.head.x -= b; o.shL.x -= b; o.shR.x -= b; }
             return o;
@@ -305,6 +307,7 @@ namespace Casino
             Act.Cheer => MoodFace.Happy,
             Act.Sad => MoodFace.Sad,
             Act.Fight => MoodFace.Angry,
+            _ when heldBy => MoodFace.Sad,
             _ => FaceOf(gesture) ?? MoodFace.Neutral
         };
 

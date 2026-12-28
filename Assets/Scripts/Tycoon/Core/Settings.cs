@@ -112,7 +112,7 @@ namespace Casino.Tycoon
         }
 
         static bool closeUps = true;
-        /// Balina büyük kazanınca kamera masaya iner (TableLook).
+        /// Balina büyük kazanınca ve fedai hileciyi yakalayınca kamera masaya iner (TableLook).
         public static bool CloseUps
         {
             get => closeUps;

@@ -102,7 +102,7 @@ namespace Casino.EditorTools
             PauseMenu.I.OpenSettings(); yield return 5;
             var menu = PauseMenu.I.GetComponent<UIDocument>().rootVisualElement;
             Click(menu.Query<Label>(className: "tab").ToList().Find(t => t.text == "Play")); yield return 5;
-            Check(menu.Query<Label>().ToList().Any(l => l.text == "Whale win close-up"), "ayar satırı yok"); Shot("settings");
+            Check(menu.Query<Label>().ToList().Any(l => l.text == "Table close-ups"), "ayar satırı yok"); Shot("settings");
             PauseMenu.I.Close(); Settings.CloseUps = real;
             Check(seen >= 4, $"VIP masalarına yalnız {seen} kez bakıldı");
         }
