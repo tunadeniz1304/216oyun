@@ -247,9 +247,9 @@ namespace Casino
             var def = Catalog.Get(d.type); why = null;
             if (def.wall)
             {
-                if (!HostFrame(d, out var pos, out _, out _, out float hei)) { why = "Bir duvarın üstüne getir"; return false; }
+                if (!HostFrame(d, out _, out _, out _, out float hei)) { why = "Bir duvarın üstüne getir"; return false; }
                 var h = WallHalf(d); var (a, z) = Span(d, d.u); if (d.u - h.x < a - .01f || d.u + h.x > z + .01f || d.h - h.y < -.01f || d.h + h.y > hei + .01f) { why = "Bu duvara sığmıyor"; return false; }
-                if (d.host == -DoorWall - 1 && Mathf.Abs(pos.x - HallPlan.DoorX(data)) < .01f && Mathf.Abs(d.u) < DoorWidth / 2 + .1f + h.x && d.h - h.y < 2.35f) { why = "Kapının önünü kapatıyor"; return false; }
+                if (d.host == -DoorWall - 1 && Mathf.Abs(d.u) < DoorWidth / 2 + .1f + h.x && d.h - h.y < 2.35f) { why = "Kapının önünü kapatıyor"; return false; }
                 foreach (var p in items.Values)
                 {
                     if (!p.def.wall || p.data.id == d.id || p.data.host != d.host || p.data.side != d.side) continue; var q = WallHalf(p.data);

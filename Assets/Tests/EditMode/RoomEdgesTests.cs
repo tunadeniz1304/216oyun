@@ -189,7 +189,7 @@ namespace Casino.Tests
             CollectionAssert.AreEqual(ids, Hall.items.Concat(Hall.box).Select(i => i.id).OrderBy(i => i)); StringAssert.StartsWith("Your rooms now sit on different sides of the hall", Shop.MovedNote);
             ItemData Now(ItemData d) => Hall.items.Find(i => i.id == d.id); var toilet = Rooms.Area(RoomKind.Toilet).Value; var place = Rooms.Area(RoomKind.Bar).Value;
             Assert.IsTrue(toilet.Contains(new Vector2(Now(wc).x, Now(wc).z))); Assert.AreEqual(-gap, toilet.yMax - Now(wc).z, .001f); Assert.AreEqual(0, Mathf.DeltaAngle(0, Now(wc).rot), .01f); Assert.IsTrue(place.Contains(new Vector2(Now(bar).x, Now(bar).z)));
-            Assert.IsTrue(place.Contains(HallPlan.Spot(Hall, Now(cup)))); Assert.IsTrue(place.Contains(HallPlan.Spot(Hall, Now(end)))); Assert.IsTrue(Rooms.Area(RoomKind.Front).Value.Contains(HallPlan.Spot(Hall, Now(tea)))); Assert.AreEqual((hall.host, hall.u), (Now(hall).host, Now(hall).u));
+            Assert.IsTrue(place.Contains(HallPlan.Spot(Hall, Now(cup)))); Assert.IsTrue(place.Contains(HallPlan.Spot(Hall, Now(end)))); Assert.IsTrue(Hall.box.Exists(i => i.id == tea.id), "dükkânın alçak duvarına asılmaz"); Assert.AreEqual((hall.host, hall.u), (Now(hall).host, Now(hall).u));
             CollectionAssert.AreEquivalent(new[] { 1, 3 }, Hall.paints.Where(p => p.room == "Toilet").Select(p => p.wall)); Assert.IsTrue(ReturnSummary.Build(g).note == Shop.MovedNote);
             string after = JsonUtility.ToJson(Hall); Reload(); Assert.AreEqual(after, JsonUtility.ToJson(Hall), "ikinci açılışta kimse kımıldamaz"); Assert.IsNull(Shop.MovedNote); Assert.IsNull(ReturnSummary.Build(g).note);
         }

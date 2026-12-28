@@ -142,7 +142,7 @@ namespace Casino
             var h = Hall(l);
             float half = (wall is 0 or 2 ? h.width : h.height) / 2;
             var list = new List<(float a, float b)>();
-            if (Spread(l)) { foreach (var r in Runs(l, wall)) list.Add((r.a, r.b)); return list; }
+            if (Spread(l)) { foreach (var r in Runs(l, wall)) if (r.room != nameof(Tycoon.RoomKind.Front)) list.Add((r.a, r.b)); return list; } // dükkânın duvarı alçaktır, bir şey asılmaz (#988)
             if (wall != 2 || l.rooms.Count == 0) list.Add((-half, half));
             foreach (var z in l.rooms)
             {

@@ -265,7 +265,6 @@ namespace Casino.Tycoon
             var fixedPart = Obb.Of(counter.center, 0, Vector2.zero, counter.size);
             var way = HallPlan.Way(l, shop);
             var used = new List<Obb>();
-            var hung = new List<ItemData>();
             int before = l.box.Count;
             l.paints.RemoveAll(p => p.room == shop.room);
             l.tiles.RemoveAll(t => t.room == shop.room && (t.x >= grid.x || t.z >= grid.y));
@@ -291,30 +290,9 @@ namespace Casino.Tycoon
                         if (Try(new Vector2(x, y))) return true;
                 return false;
             }
-            bool Hang(ItemData d, int wall)
-            {
-                var half = World.WallHalf(d);
-                foreach (var run in HallPlan.Runs(l, wall))
-                {
-                    if (run.room != shop.room) continue;
-                    for (float u = run.a + half.x; u <= run.b - half.x + Tiny; u += Step / 2)
-                    {
-                        if (hung.Exists(i => i.host == -wall - 1 && Mathf.Abs(i.u - u) < World.WallHalf(i).x + half.x - .02f &&
-                            Mathf.Abs(i.h - d.h) < World.WallHalf(i).y + half.y - .02f)) continue;
-                        (d.host, d.u) = (-wall - 1, u);
-                        hung.Add(d);
-                        return true;
-                    }
-                }
-                return false;
-            }
             foreach (var d in l.items.FindAll(i => contents.Contains(i.id)))
             {
-                if (Catalog.Get(d.type).wall)
-                {
-                    if (Hang(d, -d.host - 1) || Hang(d, 0) || Hang(d, 2) || Hang(d, 3)) continue;
-                }
-                else
+                if (!Catalog.Get(d.type).wall) // alçak duvara bir şey asılmaz
                 {
                     if (PlaceFloor(d)) continue;
                     float old = d.rot;
