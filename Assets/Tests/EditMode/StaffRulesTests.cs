@@ -197,6 +197,8 @@ namespace Casino.Tests
                 if (r is Role.Guard or Role.Janitor or Role.Doorman or Role.Manager) StringAssert.Contains("per skill point", gain);
                 else StringAssert.StartsWith("Each skill point: ", gain);
                 StringAssert.IsMatch(@"[+-]?\d+", gain);
+                string brief = StaffTuning.GainShort(r); // ekranda yazan: kısa, sayısız (#910)
+                StringAssert.StartsWith("Better ", brief); StringAssert.IsMatch(@"^\D+$", brief); Assert.LessOrEqual(brief.Length, 46); Assert.IsFalse(LangCheck.IsTurkish(brief));
                 Assert.IsFalse(LangCheck.IsTurkish(about) || LangCheck.IsTurkish(gain), r.ToString());
                 for (int skill = 1; skill <= StaffTuning.MaxLevel; skill++)
                     Assert.AreEqual(r == Role.Manager || r == Role.Dealer && skill > 3, StaffTuning.CardNote(r, skill) != null, $"{r} {skill}");

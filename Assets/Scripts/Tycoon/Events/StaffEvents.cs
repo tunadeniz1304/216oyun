@@ -114,11 +114,12 @@ namespace Casino.Tycoon
             planned.Clear();
             Forget();
             if (Staff == null) return;
+            float left = BackRoom.Has(G, BackRoom.Counter) ? BackRoom.TheftLeft : 1; // para sayma makinesi (#977)
             foreach (var w in Staff.All)
             {
                 if (!CanSteal(w)) continue;
                 var dice = G.Dice("theft" + w.id);
-                if (dice.NextDouble() >= StaffEventTuning.TheftChance(w.loyalty)) continue;
+                if (dice.NextDouble() >= StaffEventTuning.TheftChance(w.loyalty) * left) continue;
                 planned.Add((Mathf.Lerp(StaffEventTuning.TheftFrom, StaffEventTuning.TheftUntil, (float)dice.NextDouble()), w));
             }
         }

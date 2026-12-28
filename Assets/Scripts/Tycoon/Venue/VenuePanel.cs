@@ -86,7 +86,14 @@ namespace Casino.Tycoon
             var pill = TycoonHud.Box("vs-pill", head);
             pill.AddToClassList(v.badge);
             pill.Add(Hud.Text(Shown(v), "vs-total"));
-            string about = !Full(v) ? v.about : v.mod == Mod.Appeal ? "At the limit for normal guests." : "At the limit: more adds nothing.";
+            string about = v.about;
+            if (Full(v))
+            {
+                card.AddToClassList("full");
+                bool appeal = v.mod == Mod.Appeal;
+                card.Add(Hud.Text(appeal ? "Guests cannot be drawn any further" : "Guests cannot get more comfortable", "vs-full"));
+                about = $"{(appeal ? "Limit for normal guests" : "Limit")}: {Limit(v)}, you have {Number(Total(v))}." + (appeal ? " New decor still raises Style." : "");
+            }
             card.tooltip = about + "\n" + From(v);
             if (v.mod == Mod.Security && RobberyEvent.RiskLine(G) is { Length: > 0 } risk) card.tooltip += "\n" + risk;
         }
@@ -166,6 +173,7 @@ namespace Casino.Tycoon
             }
             if (G.Find<Costs>()?.PowerOf(d) is > 0 and var cost) Line($"Running cost: {Lang.Money(cost)} a night", "vs-cost");
             if (Effects(d) is { Length: > 0 } adds) Line(adds, "vs-adds");
+            if (ItemPacks.Does(d.type) is { } does) Line(does, "vs-adds");
             if (d.type == "safe") Line("Robbers who get away take less of your cash. One safe is enough.", "vs-adds");
             if (Adds(d, Mod.Comfort) > 0 && Full(Five[1])) Line($"Comfort is at its limit of {NightNumbers.ComfortCeiling(G.Venue.tier)}. More adds nothing.", "vs-cost");
             if (Zones.Note(G, d) is { } where) Line(where, Zones.Wasted(G, d) ? "vs-cost" : "vs-adds");
