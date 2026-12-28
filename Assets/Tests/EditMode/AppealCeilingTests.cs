@@ -88,6 +88,32 @@ namespace Casino.Tests
             Assert.AreEqual($"{VenueStats.Number(g.Find<VenueStats>().Total(comfort))} / 48", g.Find<VenueStats>().Shown(comfort), "Comfort'un tavanı her mekânda aynı (#545)");
         }
 
+        [Test] public void Full_appeal_keeps_renovations_compact_and_explains_the_limit_on_hover()
+        {
+            var g = Venue(1);
+            foreach (var type in new[] { "neon", "painting", "rug", "mirror", "plant", "poster", "jukebox" }) Put(g, type);
+            Assert.Greater(Appeal(g), NightNumbers.AppealCeiling(1));
+            Assert.AreEqual("Full", Shown(g));
+
+            var body = new VisualElement();
+            typeof(VenueStats).GetMethod("Upgrades", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .Invoke(g.Find<VenueStats>(), new object[] { body });
+            Assert.IsFalse(body.Query<Label>().ToList().Any(l => l.text is "Details" or "Summary"));
+            var appeal = body.Q(className: "vs-value");
+            Assert.AreEqual("Full", appeal.Q<Label>(className: "vs-total").text);
+            StringAssert.StartsWith("At the limit for normal guests.", appeal.tooltip);
+            var rows = body.Query(className: "vs-work").ToList();
+            Assert.AreEqual(VenueNumbers.Renovations.Length, rows.Count);
+            foreach (var r in VenueNumbers.Renovations)
+            {
+                var row = rows.Single(c => c.Q<Label>(className: "vs-name").text == r.name);
+                Assert.IsTrue(row.ClassListContains("compact"));
+                StringAssert.Contains(r.about, row.tooltip);
+                Assert.IsFalse(row.Query<Label>().ToList().Any(l => l.text.Contains(r.about)));
+                if (r.appeal > 0) Assert.AreEqual($"Appeal +{r.appeal}", row.Q<Label>(className: "vs-gain").text);
+            }
+        }
+
         [Test] public void The_item_panel_shows_what_one_more_copy_would_really_add()
         {
             var g = Venue(2); Put(g, "neon");

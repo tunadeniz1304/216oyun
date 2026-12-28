@@ -34,7 +34,9 @@ namespace Casino.Tycoon
         // ---------- düğme ----------
         /// Tuning.EarlyUntil'in o mekânın saatindeki karşılığı, onar dakika: ilk mekânda 02:00, sonrakilerde 04:00.
         public static string LastCall(int tier) => Game.Hour(Tuning.Opens + Mathf.FloorToInt(Tuning.MinutesOpen(tier) * Tuning.EarlyUntil / Tuning.NightLength / 10 + .001f) * 10);
-        public static string CalmText(int tier) => $"Before {LastCall(tier)}: heat −{PoliceNumbers.CalmNight}, no venue heat";
+        /// Düğmede yazan kısa cümle; kural ipucunda durur (#902).
+        public const string ShortText = "Less money, less heat";
+        public static string CalmText(int tier) => $"Before {LastCall(tier)}: Heat −{PoliceNumbers.CalmNight}, no venue Heat";
         VisualElement panel, button;
         Label sub;
         float askedAt = -1;
@@ -86,7 +88,8 @@ namespace Casino.Tycoon
             string why = WhyNot();
             button.EnableInClassList("early-shut", why != null);
             button.EnableInClassList("early-ask", why == null && Asked);
-            sub.text = why ?? (Asked ? "Click again to close" : CalmText(G.Venue.tier));
+            sub.text = why ?? (Asked ? "Click again to close" : ShortText);
+            button.tooltip = CalmText(G.Venue.tier);
         }
 
         // ---------- deneme ----------

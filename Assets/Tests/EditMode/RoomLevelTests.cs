@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using Casino.Tycoon;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace Casino.Tests
 {
@@ -30,6 +31,48 @@ namespace Casino.Tests
         {
             float at = HallPlan.Hall(Hall).xMin;
             foreach (var k in order) { var z = Hall.rooms.Find(r => r.room == k.ToString()); z.x = z.door = at + z.w / 2; at += z.w + HallPlan.Wall; }
+        }
+
+        [Test] public void Only_rooms_for_sale_show_the_pitch_and_neighbour_hint()
+        {
+            Open();
+            const RoomKind kind = RoomKind.Toilet;
+            var room = Rooms.Def(kind);
+            VisualElement Card()
+            {
+                var list = new VisualElement();
+                typeof(Rooms).GetMethod("Card", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                    .Invoke(Shop, new object[] { list, room, new VisualElement() });
+                return list.Q(className: "rooms-card");
+            }
+
+            var sale = Card();
+            Assert.IsNotEmpty(VenueStats.Gain(kind));
+            Assert.AreEqual(room.about + VenueStats.Gain(kind), sale.Q<Label>(className: "rooms-about").text);
+            Assert.AreEqual(Rooms.Neighbour(kind).text, sale.Q<Label>(className: "rooms-near").text);
+            Assert.IsNull(sale.Q(className: "rooms-step"));
+
+            Room(kind);
+            for (int level = 1; level <= 3; level++)
+            {
+                var card = Card();
+                Assert.IsNull(card.Q(className: "rooms-near"));
+                var text = card.Q(className: "rooms-text");
+                Assert.IsFalse(text.Children().Any(c => c.ClassListContains("rooms-about")));
+                var step = card.Q(className: "rooms-step");
+                var name = step.Q<Label>(className: "rooms-step-name").text;
+                if (level == 3)
+                {
+                    Assert.AreEqual($"Level 3 of 3: {Rooms.StepTo(kind, 3).name}", name);
+                    Assert.AreEqual(1, step.Query<Label>().ToList().Count);
+                    break;
+                }
+                var next = Rooms.StepTo(kind, level + 1);
+                Assert.AreEqual($"Level {level} of 3. Next: {next.name}", name);
+                Assert.AreEqual(next.about, step.Q<Label>(className: "rooms-about").text);
+                Assert.IsFalse(Shop.PressStep(kind));
+                Assert.IsTrue(Shop.PressStep(kind));
+            }
         }
 
         [TestCaseSource(nameof(Stepped))]

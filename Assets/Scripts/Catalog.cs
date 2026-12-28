@@ -1,10 +1,11 @@
 using System.Collections.Generic;
 using System.Linq;
+using Casino.Tycoon;
 using UnityEngine;
 
 namespace Casino
 {
-    /// Oyundaki bütün eşyaların listesi. Yeni eşya eklemek = buraya bir satır + Shapes'e bir model.
+    /// Oyundaki bütün eşyaların listesi. Var olan eşyalar burada durur; yeni eşya kendi ItemPack dosyasından gelir (ItemPacks.cs).
     public static class Catalog
     {
         public static readonly string[] Categories = { "Masalar", "Makineler", "Oturma", "Bar ve Kasa", "Sahne", "Dekor", "Duvar Süsü", "Bölmeler", "Donanım" };
@@ -17,7 +18,7 @@ namespace Casino
         static Swatch Fr(int d = 0, string l = "Çerçeve") => new(l, Palette.Frames, d);
         static readonly string[] SeatStyles = { "Tabure", "Sandalye" };
 
-        static readonly List<ItemDef> items = new()
+        static readonly List<ItemDef> builtIn = new()
         {
             new() { key="roulette", name="Rulet Masası", cat="Masalar", len=Len(2.2f,4.4f,.2f,2.8f), wid=Wid(1.1f,1.8f,.1f,1.3f), a=Felt(), b=Wood(), seatsAdjustable=true, variantLabel="Oturma", variants=SeatStyles, build=Shapes.Roulette },
             new() { key="blackjack", name="Blackjack Masası", cat="Masalar", len=Len(1.6f,3.4f,.2f,2.2f), wid=Wid(1.1f,1.7f,.1f,1.3f), a=Felt(), b=Wood(), seatsAdjustable=true, variantLabel="Oturma", variants=SeatStyles, build=Shapes.Blackjack },
@@ -102,13 +103,27 @@ namespace Casino
         };
 
         /// 7 Gece, Arka Oda ve Serbest Mod yalnız kendi eşyalarını görür: onların listesi ve fiyatları değişmedi.
-        static readonly List<ItemDef> old = items.FindAll(d => !d.houseEdge);
+        static readonly List<ItemDef> old = builtIn.FindAll(d => !d.houseEdge);
         static bool OldMode => !GameMode.HouseEdge && (GameMode.OldMenu || Story.On);
-        /// O an açık olan oyunun eşyaları.
-        public static List<ItemDef> All => OldMode ? old : items;
+        /// O an açık olan oyunun eşyaları: var olanların ardından paketler sırayla.
+        public static List<ItemDef> All => OldMode ? old : WithPacks();
 
-        static readonly Dictionary<string, ItemDef> map = items.ToDictionary(d => d.key);
-        public static ItemDef Get(string key) => map.TryGetValue(key, out var d) ? d : null;
+        static List<ItemDef> withPacks; static int packsVersion = -1; static Dictionary<string, ItemDef> map;
+        static List<ItemDef> WithPacks()
+        {
+            if (packsVersion == ItemPacks.Version) return withPacks;
+            packsVersion = ItemPacks.Version;
+            var list = new List<ItemDef>(builtIn);
+            foreach (var pack in ItemPacks.All)
+            {
+                var d = pack.MakeCard();
+                d.key = pack.Key; d.name = pack.EnglishName; d.houseEdge = true;
+                list.Add(d);
+            }
+            map = list.ToDictionary(d => d.key);
+            return withPacks = list;
+        }
+        public static ItemDef Get(string key) { WithPacks(); return map.TryGetValue(key, out var d) ? d : null; }
 
         static readonly Dictionary<string, Built> cache = new();
         public static Built Build(ItemData d)
@@ -126,6 +141,6 @@ namespace Casino
         static Pal Pick(Swatch s, int i) => s == null ? Pal.White : s.options[Mathf.Clamp(i, 0, s.options.Length - 1)];
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetCache() => cache.Clear();
+        static void ResetCache() { cache.Clear(); withPacks = null; packsVersion = -1; map = null; }
     }
 }

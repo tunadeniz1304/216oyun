@@ -55,8 +55,14 @@ namespace Casino.EditorTools
             yield return Quiet;
             Check(G.OpenNight(), "ikinci gece açılmadı: " + G.WhyClosed());
             yield return Quiet;
-            Check(Visible(Button) && Sub == EarlyClose.CalmText(G.Venue.tier), $"ikinci gecede düğme yok ya da yazısı yanlış: {Sub}");
+            Check(Visible(Button) && Sub == EarlyClose.ShortText, $"ikinci gecede düğme yok ya da yazısı yanlış: {Sub}");
             Shot("heat_button");
+            Check(HoverStep.On(Button), "kapatma düğmesine fare değmedi");
+            yield return 8;
+            Check(TycoonHud.I.ShownTip == EarlyClose.CalmText(G.Venue.tier), $"kapatma ipucu: {TycoonHud.I.ShownTip}");
+            Shot("heat_button_tip"); yield return 2;
+            HoverStep.Off(); yield return 4;
+            Check(TycoonHud.I.ShownTip == null, "kapatma ipucu kalkmadı");
 
             G.SkipNight();
             G.NextDay();

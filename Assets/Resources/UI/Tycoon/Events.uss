@@ -23,15 +23,13 @@
 .btn.ev-choice { justify-content: flex-start; flex-shrink: 0; margin: 5px 0 0 0; padding: 7px 12px; }
 .ev-key { width: 26px; margin: 0; padding: 0; font-size: 19px; color: var(--sheet-text); }
 .ev-center, .ev-choice-text, .ev-stat { flex-grow: 1; flex-shrink: 1; min-width: 0; }
-.ev-heading, .ev-changes, .ev-result { flex-direction: row; align-items: center; }
-.ev-changes { flex-wrap: wrap; }
+.ev-heading, .ev-result { flex-direction: row; align-items: center; }
 .ev-choice-text, .ev-stat, .ev-values { margin: 0; padding: 0; font-size: 20px; white-space: normal; -unity-text-align: middle-left; }
-.ev-default, .ev-fail, .ev-percent { margin: 0 6px; padding: 0; font-size: 18px; color: var(--sheet-text); }
 .ev-ring { width: 64px; height: 64px; flex-shrink: 0; align-items: center; justify-content: center; margin-left: 10px; }
-.ev-percent { margin: 0; color: var(--ink); }
-.ev-tag, .ev-change { font-size: 18px; margin: 3px 6px 0 0; padding: 2px 7px; border-radius: 6px; background-color: var(--sheet-soft); color: var(--sheet-text); max-width: 100%; white-space: normal; }
-.ev-tag.good, .ev-change.good { background-color: #D5EEDF; color: #1D6B40; }
-.ev-tag.bad, .ev-change.bad { background-color: #F8DADD; color: #A32D3B; }
+.ev-percent { margin: 0; padding: 0; font-size: 18px; color: var(--ink); }
+.ev-change { font-size: 18px; margin: 3px 6px 0 0; padding: 2px 7px; border-radius: 6px; background-color: var(--sheet-soft); color: var(--sheet-text); max-width: 100%; white-space: normal; }
+.ev-change.good { background-color: #D5EEDF; color: #1D6B40; }
+.ev-change.bad { background-color: #F8DADD; color: #A32D3B; }
 .ev-cost { margin: 0 0 0 10px; padding: 0; font-size: 21px; -unity-font-style: bold; flex-shrink: 0; }
 .ev-cost.good { color: #1D6B40; }
 .ev-cost.bad { color: #A32D3B; }
@@ -41,7 +39,6 @@
 .ev-change { font-size: 22px; margin: 0; }
 .btn.ev-choice.off, .btn.ev-choice.off:hover { opacity: 1; background-color: var(--sheet-off); border-color: var(--sheet-line); border-bottom-color: var(--sheet-edge); color: var(--sheet-text); }
 .ev-choice.off .ev-key { color: var(--sheet-text); }
-.ev-why { flex-shrink: 1; margin: 3px 0 0 6px; padding: 0; font-size: 18px; color: #A32D3B; white-space: normal; }
 .btn.ev-next { align-self: flex-end; margin: 8px 0 0 0; padding: 10px 34px; }
 .ev-next .hint-text { margin: 0; padding: 0; font-size: 19px; }
 

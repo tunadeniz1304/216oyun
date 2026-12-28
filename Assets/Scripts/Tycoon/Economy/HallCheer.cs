@@ -59,6 +59,7 @@ namespace Casino.Tycoon
         readonly List<Win> waiting = new();
         /// Kazananın sevinci başladı: başındaki simge ve ses.
         public System.Action<Agent> Started;
+        internal System.Action<PlacedItem, float> NoticedTable;
 
         readonly List<(Vector2 at, float until)> seen = new();
         readonly List<Agent> close = new();
@@ -160,6 +161,7 @@ namespace Casino.Tycoon
                 Watching[i].Glance(a.transform.position, delay, Random.Range(2, 2.6f));
                 Watching[i].body.JoinCheer(delay);
             }
+            NoticedTable?.Invoke(item, now);
             return true;
         }
 

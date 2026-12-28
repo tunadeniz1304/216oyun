@@ -15,7 +15,6 @@
 .he-large .vs-body { width: 1096px; }
 .he-large .vs-value { min-height: 0; margin-bottom: 4px; padding: 4px 12px; }
 .he-large .vs-work { min-height: 96px; margin-bottom: 4px; }
-.he-large .vs-text { padding: 5px 0 5px 14px; }
 .he-large .wear-fund, .he-large .wear-repair-bar { flex-shrink: 0; }
 .he-large .rooms-body.wide { width: 1360px; padding-right: 18px; }
 .he-large .wide .rooms-left { width: 350px; }
