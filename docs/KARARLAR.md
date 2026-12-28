@@ -24,7 +24,7 @@
 | 10 | Eski mekân | Müdürle çalışır, gelir getirir |
 | 11 | Rakipler | Baştan sona sıralama ve rekabet, 6 rakip olayı. Aynı müşterileri paylaşırız: biz güçlenince onlar küçülür |
 | 12 | Hedefler | 8 kilometre taşı (aşağıda) |
-| 13 | Odalar | 13 oda türü: 9 ilk liste, 27 Aralık'ta müdür odası eklendi ([269]). 28 Aralık'ta güvenlik odası (#993) ve deniz gören lokanta (#935) eklendi, ardından sayım odası (#1004) ve yükleme kapısı (#1007), slot salonu satıştan kalktı (#960). Altı yeni oda kararlaştırıldı (#948) |
+| 13 | Odalar | 14 oda türü: 9 ilk liste, 27 Aralık'ta müdür odası eklendi ([269]). 28 Aralık'ta güvenlik odası (#993) ve deniz gören lokanta (#935) eklendi, ardından sayım odası (#1004), yükleme kapısı (#1007) ve bahis salonu (#1008), slot salonu satıştan kalktı (#960). Altı yeni oda kararlaştırıldı (#948) |
 | 14 | Tadilat | Tam sistem |
 | 15 | İlk giriş sahnesi | Her mekânda birkaç saniye |
 | 16 | Yeni makineler | Roket, mayın, video poker, 27 Aralık'ta plinko duvarı eklendi ([261]). 28 Aralık'ta at yarışı makinesi eklendi (#932) |
@@ -560,3 +560,11 @@ Bedel, kira ve puan öneridir.
 - Her sabah bir kamyonet binanın dışından geri geri yanaşır, hamal üç kasayı içeri taşır, kamyonet gider. Yalnız görüntüdür: mal, stok ya da görev getirmez.
 - Gün geçilirse kamyonet beklenmez, kasalar yerinde durur.
 - F1: "Add the loading door", "Call the van".
+
+## Bahis salonu (#1008)
+Toplam bedel işte yazılıydı ($4.500), kalan sayılar öneridir.
+- Yalnız 3. mekânda. Oda $3.000, kira $80; gişesi $1.500 ve yalnız bu odaya konur. Oda boş kalan yere açılır, ötekileri daraltmaz.
+- Üç kişi duvardaki ekranlardan aynı yarışı izler, herkes kendi atına oynar. Altı atın oranı 2/1 ile 12/1 arasıdır, kasa payı hepsinde aynıdır: %7,9. Ayarı ve kural düğmesi yoktur.
+- Ekranda kazandığı görülen at, hesabın çektiği attır.
+- Derbi gecesinde kart ekran kiralamayı değil, maça bahis almayı sorar. Bahis alınırsa gece sakin geçmez, gişe dolar, gelen her müşteriden kasaya $15 kalır (raporda "Match bets"). Salonda televizyon olsa da kart gelir.
+- F1: "Add the race book".

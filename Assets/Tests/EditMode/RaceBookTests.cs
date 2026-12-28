@@ -60,7 +60,7 @@ namespace Casino.Tests
             var hall = new Vector2(0, 2);
             Assert.AreEqual("Buy the race book room first", Rooms.WhyNotHere(Key, hall));
             Assert.IsTrue(Shop.Buy(RoomDefs.Of(RoomKind.RaceBook)));
-            Assert.AreEqual((90000 - 3000, 100), (g.Cash, Rooms.Rent));
+            Assert.AreEqual((90000 - 3000, 80), (g.Cash, Rooms.Rent));
             Assert.AreEqual(4500, RoomDefs.Of(RoomKind.RaceBook).price + ItemStats.Price(Catalog.Get(Key).NewData()), "oda ve gişe birlikte");
             var room = Rooms.Area(RoomKind.RaceBook).Value.center;
             Assert.AreEqual("This goes in the race book", Rooms.WhyNotHere(Key, hall));

@@ -146,7 +146,7 @@ Sonraki karşılaşmalar ve bütün diğer olaylar rastgele gelir. Aynı kart he
 
 | No | Olay | Tür | Nereden | Ne olur | Siz ne yaparsınız | Dökümandan farkı |
 | --- | --- | --- | --- | --- | --- | --- |
-| 9.1 | Derbi gecesi ✓ | Kart | 1. mekândan | Herkes maçı izliyor, müşteri azalır. | Dev ekran kirala (müşteri normale döner; salon zaten doluysa satılmaz) / boş geceye razı ol. | - |
+| 9.1 | Derbi gecesi ✓ | Kart | 1. mekândan | Herkes maçı izliyor, müşteri azalır. | Dev ekran kirala (müşteri normale döner; salon zaten doluysa satılmaz) / boş geceye razı ol. Bahis salonu varsa ekran yerine maça bahis al (#1008). | - |
 | 9.2 | Gazeteci soru soruyor | Kart | 2. mekândan | Bir muhabir mekânı merak eder. | Röportaj ver (müşteri ve ısı artar) / sustur / kapıyı göster. | - |
 | 9.3 | Kara Necmi'nin dersi | Kart | 1. mekândan | Necmi para karşılığı bir şey öğretir. | Öde (yetenek ve gecelik maaş kalıcı artar, yeni maaş seçmeden önce yazar) / reddet. | Yetenek puanı yerine, seçtiğiniz bir çalışanın yeteneği +1 olsun. |
 | 9.4 | Bayram ve yılbaşı gecesi | Kart | Her mekânda, çalışan varsa | Müşteri iki katına çıkar, personel ek ücret ister. | Öde (maaşların yarısı) / ödeme (sadakat düşer). | - |
