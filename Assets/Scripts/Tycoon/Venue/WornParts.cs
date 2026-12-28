@@ -12,18 +12,23 @@ namespace Casino
         public bool front;
         /// Yeni yapılmış yer (alınan odalar): boyası solmamış, duvarı akmamış.
         public bool fresh;
+        /// Bugün onarılan duvar (#962): delikler macunlanmış, daha bitmemiş.
+        public bool patched;
+        /// Bugün boyanan duvar: ilk kat duvarın yarısına bu renkte sürülmüş. Boya işi yoksa null.
+        public Pal? roller;
 
         public static HallState Of(LayoutData l)
         {
             if (!GameMode.HouseEdge) return null;
             bool Has(RenovationKind k) => l.works.Contains(k.ToString());
-            return new HallState { walls = Has(RenovationKind.Walls), floor = Has(RenovationKind.Floor), power = Has(RenovationKind.Electricity), water = Has(RenovationKind.Water), paint = Has(RenovationKind.Paint), front = l.works.Contains(nameof(RoomKind.Front)) };
+            bool Half(RenovationKind k) => Has(k) && Renovation.Half(k); // yarım iş, ertesi sabaha kadar bitmemiş sayılır
+            return new HallState { patched = Half(RenovationKind.Walls), roller = Half(RenovationKind.Paint) ? Palette.RoomWalls[l.room.wall] : null, walls = Has(RenovationKind.Walls) && !Half(RenovationKind.Walls), floor = Has(RenovationKind.Floor), power = Has(RenovationKind.Electricity), water = Has(RenovationKind.Water), paint = Has(RenovationKind.Paint) && !Half(RenovationKind.Paint), front = l.works.Contains(nameof(RoomKind.Front)) };
         }
         /// Odaların dış duvarı da binayla birlikte onarılır ve boyanır.
-        public HallState ForRooms => new() { walls = walls, floor = true, power = true, water = true, paint = paint, fresh = true };
+        public HallState ForRooms => new() { walls = walls, floor = true, power = true, water = true, paint = paint, fresh = true, patched = patched, roller = roller };
 
         /// Salonun yeniden çizilmesi gerekiyor mu, bununla anlaşılır.
-        public string Key => $"{walls}{floor}{power}{water}{paint}{front}";
+        public string Key => $"{walls}{floor}{power}{water}{paint}{front}{patched}{roller}";
     }
 
     /// Tadilat bekleyen salon ve tadilattan çıkan hâli. Her tadilatın kendi izi vardır, hangi sırayla alınırsa alınsın yalnız o iz kaybolur:
@@ -66,36 +71,97 @@ namespace Casino
         }
         static Pal Lighter(Pal wood) => wood switch { Pal.WoodDark => Pal.WoodMid, Pal.WoodMid => Pal.WoodLight, Pal.WoodBlack => Pal.WoodDark, Pal.WoodRed => Pal.WoodMid, _ => wood };
 
-        // ---------- duvar: öbür mekânlar ----------
-        /// Duvar ve boya bitince RoomView.Run'ın yaldızlı duvarı görünür; burası ondan önceki hâlidir.
-        public static void ClubWall(MeshKit k, int seed, float x0, float x1, Pal wall, Pal wood, bool end0, bool end1, HallState s)
+        // ---------- duvar: kumarhane, otelin bodrumu ----------
+        /// Duvar ve boya bitince RoomView.Run'ın yaldızlı duvarı görünür; burası ondan önceki hâlidir (#961):
+        /// boya gelene kadar soyulan duvar kâğıdı ve su izi, duvar onarılana kadar kırık fayans, tuğla ve çatlak.
+        public static void CasinoWall(MeshKit k, int seed, float x0, float x1, Pal wall, Pal wood, bool end0, bool end1, HallState s)
         {
             const float rail = .82f;
             float l = x1 - x0, c = (x0 + x1) / 2, a = x0 - (end0 ? T : 0), b = x1 + (end1 ? T : 0);
+            bool tiled = !s.walls && !s.fresh, papered = !s.paint && s.roller == null && !s.fresh;
             Pal trim = s.paint ? Pal.Gold : Pal.GoldDark;
             k.Box(V((a + b) / 2, H / 2, T / 2 + .01f), V(b - a, H, T - .02f), Pal.Beige, .012f);
             k.Box(V((a + b) / 2, H + .03f, T / 2), V(b - a + .04f, .08f, T + .06f), s.walls ? Pal.Cream : Pal.PlasterDark, .015f);
             k.Box(V(c, (H + .8f) / 2, .005f), V(l, H - .8f, .02f), s.paint ? wall : Pal.Plaster, .002f);
             k.Box(V(c, H - .06f, -.012f), V(l, .07f, .04f), trim, .01f);
-            k.Box(V(c, .4f, 0), V(l, .8f, .04f), wood, .004f);
+            k.Box(V(c, .4f, tiled ? .012f : 0), V(l, .8f, .04f), tiled ? Pal.PlasterDark : wood, .004f);
             k.Box(V(c, rail, -.02f), V(l, .05f, .07f), trim, .014f);
             k.Box(V(c, .07f, -.02f), V(l, .14f, .05f), Pal.WoodBlack, .012f);
 
-            var dice = new System.Random(seed * 13 + 2);
-            int n = Max(1, RoundToInt(l / .85f));
-            for (int i = 0; i < n; i++)
+            var dice = new System.Random(seed * 31 + 9);
+            float R(float p, float q) => p + (float)dice.NextDouble() * (q - p);
+            if (papered) Shapes.WallPaper(k, x0, x1, rail, H - .09f, -.0054f);
+            if (tiled) Shapes.BrokenTiles(k, dice, x0, x1, .14f, rail - .02f, -.0104f);
+            else
             {
-                float x = x0 + (i + .5f) * l / n;
-                if (!s.walls && !s.fresh && dice.Next(4) == 0) // tahtası düşmüş göz
+                int n = Max(1, RoundToInt(l / .85f));
+                for (int i = 0; i < n; i++)
                 {
-                    k.Box(V(x, .47f, -.022f), V(l / n - .17f, .47f, .01f), Pal.BrickDark, .003f);
-                    for (int r = 0; r < 4; r++) for (float q = -.24f + r % 2 * .1f; q < .16f; q += .19f) k.Box(V(x + q + .09f, .31f + r * .1f, -.026f), V(.175f, .085f, .014f), dice.Next(4) == 0 ? Pal.BrickDark : Pal.Brick, .006f);
-                    continue;
+                    float x = x0 + (i + .5f) * l / n;
+                    k.Box(V(x, .47f, -.024f), V(l / n - .14f, .5f, .016f), s.paint ? Pal.GoldDark : Pal.WoodBlack, .004f);
+                    k.Box(V(x, .47f, -.03f), V(l / n - .17f, .47f, .018f), wood == Pal.WoodDark ? Pal.WoodMid : wood, .006f);
                 }
-                k.Box(V(x, .47f, -.024f), V(l / n - .14f, .5f, .016f), trim == Pal.Gold ? Pal.GoldDark : Pal.WoodBlack, .004f);
-                k.Box(V(x, .47f, -.03f), V(l / n - .17f, .47f, .018f), wood == Pal.WoodDark ? Pal.WoodMid : wood, .006f);
             }
-            Damage(k, seed, x0, x1, rail, s);
+            if (l < .3f) return;
+
+            if (papered)
+            {
+                int runs = Max(1, RoundToInt(l / 1.7f)), tears = Max(1, RoundToInt(l / 3.4f));
+                for (int i = 0; i < runs; i++) Shapes.WaterRun(k, dice, Inside(x0 + (i + R(.15f, .85f)) * l / runs, .25f, x0, x1), H - .1f, R(rail + .45f, H - .75f), R(.22f, .42f), -.0066f);
+                for (int i = 0; i < tears; i++)
+                {
+                    float rx = Min(R(.42f, .66f), l * .3f), ry = R(.26f, .38f);
+                    Shapes.PaperTear(k, dice, Inside(x0 + (i + R(.2f, .8f)) * l / tears, rx * 1.15f, x0, x1), R(rail + .75f, H - .6f), rx, ry, -.0080f);
+                }
+            }
+            Mended(k, seed, x0, x1, rail, s);
+            if (s.walls || s.patched) return;
+            var face = s.paint ? wall : papered ? Pal.WallRed : Pal.Plaster;
+            int holes = Max(1, RoundToInt(l / 4.2f));
+            for (int i = 0; i < holes; i++)
+                Shapes.WallBrick(k, dice, x0 + (i + R(.2f, .8f)) * l / holes, R(rail + .5f, H - .5f), R(.42f, .66f), R(.28f, .42f), x0 + .07f, x1 - .07f, rail + .1f, H - .15f, face, -.0110f, -Shapes.WallRelief);
+            if (s.fresh) return;
+            int cracks = Max(1, RoundToInt(l / 3.2f));
+            for (int i = 0; i < cracks; i++) Shapes.WallCrack(k, dice, x0 + (i + R(.2f, .8f)) * l / cracks, H - .1f, rail + .1f, x0, x1, face, -.0125f, -.0132f, R(.8f, 1.05f));
+        }
+        static float Inside(float x, float half, float x0, float x1) => x1 - x0 <= half * 2 + .1f ? (x0 + x1) / 2 : Clamp(x, x0 + half + .05f, x1 - half - .05f);
+
+        // ---------- duvar: kulüp, eski depo ----------
+        /// Badanası dökülmüş tuğla, paslı kiriş ve üst üste yapıştırılmış eski afişler (#961). Düz yüzeyi ClubShell kurar.
+        /// Boya nemi ve afişi, duvar tadilatı tuğlayı, kirişi ve çatlağı kaldırır.
+        internal static void ClubDamage(MeshKit k, int seed, float x0, float x1, float rail, Pal paint, HallState s)
+        {
+            float l = x1 - x0; if (l < .3f) return;
+            var dice = new System.Random(seed * 31 + 9);
+            float R(float p, float q) => p + (float)dice.NextDouble() * (q - p);
+            var face = s.paint ? paint : Pal.Plaster; float up0 = rail + .05f, up1 = H - .05f, mid = (up0 + up1) / 2;
+
+            if (!s.walls && !s.patched)
+            {
+                int fields = Max(1, RoundToInt(l / (s.fresh ? 5f : 2.9f)));
+                for (int i = 0; i < fields; i++)
+                {
+                    float rx = Min((s.fresh ? .5f : 1) * R(1.1f, 1.5f), l * .42f), ry = (s.fresh ? .5f : 1) * R(.62f, .88f);
+                    Shapes.WallBrickField(k, dice, Inside(x0 + (i + R(.25f, .75f)) * l / fields, rx * 1.1f, x0, x1), Clamp(mid + R(-.25f, .25f), up0 + ry * 1.1f, up1 - ry * 1.1f), rx, ry, s.paint ? Shapes.WallTones(paint).light : Pal.Cream, -.0064f);
+                }
+            }
+            Mended(k, seed, x0, x1, rail, s);
+            if (s.fresh) return;
+            if (!s.paint && s.roller == null)
+            {
+                for (int i = 0, n = Max(1, RoundToInt(l / 2.2f)); i < n; i++)
+                    Shapes.WallDamp(k, dice, x0 + (i + R(.1f, .9f)) * l / n, H - R(.3f, .5f), R(.2f, .42f), R(.2f, .34f), x0 + .08f, x1 - .08f, up0, up1, Pal.Plaster, -.0092f, -.0110f);
+                for (int i = 0, n = RoundToInt(l / 4.5f); i < n; i++) // yan yana iki üç afiş
+                {
+                    int bays = Max(1, RoundToInt(l / 2.5f)); float at = x0 + (Min(bays - 1, (int)((i + R(.2f, .8f)) * bays / n)) + .5f) * l / bays; /* iki kirişin arasında */ int first = dice.Next(3), many = l > 2 ? 2 + dice.Next(2) : 1;
+                    for (int j = 0; j < many; j++) Shapes.TornPoster(k, dice, at + (j - (many - 1) / 2f) * .56f, mid + R(-.12f, .16f), R(.42f, .5f), R(-7, 7), (first + j) % 3);
+                }
+            }
+            if (s.walls) return;
+            if (!s.patched) for (int i = 0, n = Max(1, RoundToInt(l / 5)); i < n; i++) Shapes.WallCrack(k, dice, x0 + (i + R(.2f, .8f)) * l / n, H - .1f, up0 + .1f, x0, x1, face, -.0112f, -.0118f, .9f);
+            int ribs = Max(1, RoundToInt(l / 2.5f));
+            for (int i = 0; i <= ribs; i++) { float x = Clamp(x0 + i * l / ribs, x0 + .09f, x1 - .09f); Shapes.RustyBeam(k, dice, new Vector2(x, rail + .03f), new Vector2(x, H - .02f)); }
+            Shapes.RustyBeam(k, dice, new Vector2(x0, H - .1f), new Vector2(x1, H - .1f));
         }
 
         // ---------- izler ----------
@@ -131,7 +197,7 @@ namespace Casino
             float zMax = -Shapes.WallRelief;
 
             // 1) Borudan ve tavandan sızan nem (boya tadilatı temizler)
-            if (!s.paint && !s.fresh)
+            if (!s.paint && s.roller == null && !s.fresh)
             {
                 int n = Max(2, RoundToInt(l / 1.45f));
                 for (int i = 0; i < n; i++)
@@ -157,7 +223,7 @@ namespace Casino
             }
 
             // 2) Kat kat soyulan boya (boya tadilatı temizler, duvar tadilatı da lambri yapar)
-            if (!s.paint && !s.walls && !s.fresh)
+            if (!s.paint && s.roller == null && !s.walls && !s.patched && !s.fresh)
             {
                 float py0 = .12f, py1 = rail - .04f;
                 int big = Max(1, RoundToInt(l / 3.4f));
@@ -180,8 +246,9 @@ namespace Casino
                 }
             }
 
+            Mended(k, seed, x0, x1, rail, s);
             // Duvarcılık tadilatı çatlakları ve tuğlaları kapatır (boya onları kapatmaz).
-            if (s.walls) return;
+            if (s.walls || s.patched) return;
 
             // 3) Sıvanın altından görünen tuğla
             float ub0 = rail + .14f, ub1 = H - .15f;
@@ -232,46 +299,26 @@ namespace Casino
             }
         }
 
-        internal static void Damage(MeshKit k, int seed, float x0, float x1, float rail, HallState s)
+        /// Yarım iş (#962): duvarın bir yarısında rulonun ilk katı, kapatılmış deliklerin üstünde macun.
+        static void Mended(MeshKit k, int seed, float x0, float x1, float rail, HallState s)
         {
-            float l = x1 - x0;
-            var dice = new System.Random(seed * 31 + 9);
+            float l = x1 - x0; if (l < .3f) return;
+            var dice = new System.Random(seed * 47 + 3);
             float R(float a, float b) => a + (float)dice.NextDouble() * (b - a);
-
-            if (!s.paint && !s.fresh)
-            {
-                // tavandan inen akıntılar, rutubet lekeleri
-                for (float x = x0 + R(.2f, .7f); x < x1 - .4f; x += R(.6f, 1.3f))
+            if (s.roller is { } colour)
+                for (float x = x0; x < x0 + l * .5f; x += .24f)
                 {
-                    float w = R(.1f, .26f), low = R(rail + .3f, H - .5f);
-                    k.Box(V(x + w / 2, (low + H) / 2, -.005f), V(w, H - low, .006f), Pal.PlasterDark, .002f);
+                    float w = Min(.25f, x1 - x), low = rail + R(.06f, .3f), top = H - R(.12f, .3f);
+                    k.Box(V(x + w / 2, (low + top) / 2, -.0055f), V(w, top - low, .003f), colour, .001f);
                 }
-                for (int i = 0, n = Max(1, RoundToInt(l / 4)); i < n; i++) Patch(k, x0 + l * (i + R(.3f, .7f)) / n, H - R(.3f, .5f), R(.3f, .5f), -.0045f, Pal.BeigeDark, dice);
-            }
-            if (!s.paint && !s.walls && !s.fresh)
-                // alt yarıda soyulan boya
-                for (int i = 0, n = Max(1, RoundToInt(l / 1.3f)); i < n; i++) Patch(k, x0 + l * (i + R(.2f, .8f)) / n, R(.35f, rail - .3f), R(.12f, .2f), -.013f, i % 3 == 0 ? Pal.Plaster : Pal.PlasterDark, dice);
-            if (s.walls) return;
-            RoomView.Bricks(k, seed, x0, x1, rail);
-            if (s.fresh) return;
-            for (int i = 0, n = Max(1, RoundToInt(l / 2)); i < n; i++) Crack(k, x0 + l * (i + R(.2f, .8f)) / n, x0, x1, rail, dice);
-        }
-
-        /// Tavandan aşağı zikzak inen çatlak.
-        static void Crack(MeshKit k, float x, float x0, float x1, float low, System.Random dice)
-        {
-            float R(float a, float b) => a + (float)dice.NextDouble() * (b - a);
-            var at = new Vector2(x, H - .05f);
-            int turn = dice.Next(2) * 2 - 1, steps = 4 + dice.Next(4);
-            for (int i = 0; i < steps; i++, turn = -turn)
+            if (!s.patched) return;
+            int n = Max(2, RoundToInt(l / .95f));
+            for (int i = 0; i < n; i++)
             {
-                float len = R(.16f, .3f), a = turn * R(12, 48) * Deg2Rad;
-                var to = at + new Vector2(Sin(a), -Cos(a)) * len;
-                if (to.y < low + .12f || to.x < x0 + .1f || to.x > x1 - .1f) return;
-                k.Push(V((at.x + to.x) / 2, (at.y + to.y) / 2, -.009f), Quaternion.Euler(0, 0, a * Rad2Deg));
-                k.Box(Vector3.zero, V(Lerp(.04f, .018f, i / (float)steps), len + .02f, .006f), Pal.SlabBrown, .001f);
-                k.Pop();
-                at = to;
+                float x = x0 + l * (i + R(.25f, .75f)) / n, y = R(rail + .3f, H - .4f), r = Min(R(.13f, .26f), (l - .1f) / 3.2f);
+                x = Clamp(x, x0 + r * 1.6f, x1 - r * 1.6f);
+                Patch(k, x, y, r, -.0075f, Pal.PlasterDark, dice);
+                Patch(k, x + r * .1f, y + r * .08f, r * .74f, -.0095f, Pal.White, dice);
             }
         }
 
@@ -386,7 +433,7 @@ namespace Casino
                 float w = R(.7f, 1.2f);
                 p.x = Clamp(p.x, hall.xMin + w, hall.xMax - w);
                 p.y = Clamp(p.y, hall.yMin + .6f, hall.yMax - .6f);
-                if (boards) Shapes.BrokenFloor(k, p, w, dice, hall); else Torn(k, p, w * .5f, dice);
+                if (boards) Shapes.BrokenFloor(k, p, w, dice, hall); else Shapes.OldFloorPatch(k, p, w * .5f, dice, World.I && World.I.data?.room?.look == CasinoVenue.Look);
             }
             if (boards)
             {
@@ -399,25 +446,6 @@ namespace Casino
             IntroProps.Stain(g, new[] { V(hall.xMin, .0062f, hall.yMin), V(hall.xMin, .0062f, hall.yMax), V(hall.xMax, .0062f, hall.yMax), V(hall.xMax, .0062f, hall.yMin) }, boards ? .16f : .1f);
             int stains = Max(6, RoundToInt(area / 9));
             for (int i = 0; i < stains; i++) IntroProps.Blot(g, Spot(i, stains), R(.35f, .85f), .0065f + i * .00005f, R(.14f, .3f));
-        }
-
-        /// Halının yırtılıp altındaki tahtanın göründüğü yer.
-        static void Torn(MeshKit k, Vector2 p, float r, System.Random dice)
-        {
-            float turn = (float)dice.NextDouble() * 6;
-            Vector2[] Edge(float size)
-            {
-                var o = new Vector2[22];
-                for (int i = 0; i < o.Length; i++)
-                {
-                    float a = i * 2 * PI / o.Length, q = r * size * (1 + .2f * Sin(a * 3 + turn) + .13f * Sin(a * 7 + turn));
-                    o[i] = p + new Vector2(Cos(a) * q * 1.3f, Sin(a) * q * .75f);
-                }
-                return o;
-            }
-            k.Slab(Edge(1), 0, .003f, Pal.BeigeDark, .001f);
-            k.Slab(Edge(.86f), .003f, .0045f, Pal.SlabBrown, .0005f);
-            for (int i = -1; i <= 1; i++) k.Box(V(p.x, .0048f, p.y + i * r * .32f), V(r * (i == 0 ? 1.5f : 1.1f), .0008f, .018f), Pal.WoodBlack, .0002f); // tahta araları
         }
     }
 }
