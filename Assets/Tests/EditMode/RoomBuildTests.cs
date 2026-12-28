@@ -108,6 +108,16 @@ namespace Casino.Tests
             Assert.LessOrEqual(Rooms.OpensLater.Length, 24);
         }
 
+        /// Güvenlik odası (#993) yapılırken masaya atanan fedai ekran başında sayılmaz, sabah sayılır.
+        [Test] public void The_camera_desk_works_from_the_next_morning()
+        {
+            Open(); Buy(RoomKind.Security); var desk = Put(SecurityRoom.Desk, RoomKind.Security);
+            var staff = g.Find<Staff>(); staff.Assign(staff.ForceHire(Role.Guard), desk.id);
+            Assert.AreEqual(Rooms.OpensLater, g.OutOfUse(desk)); Assert.IsFalse(SecurityRoom.Manned(g)); Assert.AreEqual(SecurityRoom.HalfPower, SecurityRoom.Power(g));
+            Night();
+            Assert.IsNull(g.OutOfUse(desk)); Assert.IsTrue(SecurityRoom.Manned(g));
+        }
+
         /// Perde ve iskele kapının önündeki boş yere sığar, eşyaya değmez.
         [Test] public void Curtain_and_scaffold_stay_in_front_of_the_door()
         {
