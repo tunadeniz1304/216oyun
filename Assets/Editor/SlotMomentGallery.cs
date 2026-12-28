@@ -69,7 +69,10 @@ namespace Casino.EditorTools
             {
                 Debug.Log($"SLOT kazanan makine: {lamp.transform.localPosition.x}, düşüşten {G.Clock - fell:0.0} sn sonra");
                 (IsoCamera.I.target, IsoCamera.I.size) = (new Vector3(lamp.transform.position.x, 0, lamp.transform.position.z), 3.2f); yield return 12;
-                Shot("moment_winner"); yield return 2;
+                // lamba yavaşça yanıp söner: en parlak anı
+                var light = lamp.GetComponent<Light>(); float best = 0;
+                for (float t = 0; t < 1.2f && lamp; t += Time.unscaledDeltaTime) { if (light.intensity > best) { best = light.intensity; Shot("moment_winner"); } yield return 1; }
+                Debug.Log("SLOT lamba " + best);
             }
             else Check(false, "kazanan makine parlamadı");
             Root.style.display = DisplayStyle.Flex;
