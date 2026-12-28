@@ -110,7 +110,7 @@ namespace Casino.Tycoon
         static string CostOf(string why)
         {
             if (why is Costs.Rent or Costs.Wages or Costs.Power) return why;
-            if (why is StarNight.Fee or LateGoals.GalaName or NightReport.Adverts) return why; // yalnız ödendiği gece, kendi satırında
+            if (why is StarNight.Fee or LateGoals.GalaName or NightReport.Adverts or Service.Food) return why; // yalnız ödendiği gece, kendi satırında
             if (why is "Maintenance" or "Repairs") return Upkeep;
             if (why is CityNights.HotelCut or CityNights.HotelVan) return Deals; // her gece ödenir (9.6)
             if (!titles.TryGetValue(why, out var id)) return null;

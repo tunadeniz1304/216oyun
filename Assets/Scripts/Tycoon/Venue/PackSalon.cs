@@ -22,12 +22,13 @@ namespace Casino.Tycoon
         public override ItemStat MakeStats() => new() { price = 700, appeal = 3 };
     }
 
-    /// Kuyruklu piyano: süs. Çalma ve çevresine etkisi #1003'te.
+    /// Kuyruklu piyano: gece kendisi çalar (Service.Play), yanındaki masalarda oynayan daha keyiflidir (Zones, #1003).
     public class GrandPianoPack : ItemPack
     {
         public override string Key => "grandpiano";
         public override string EnglishName => "Grand piano";
         public override int Venue => 3;
+        public override string Does => "Plays by itself every night.";
         public override ItemDef MakeCard() => new() { cat = PackWords.Decor, a = new Swatch(PackWords.Cloth, Palette.Fabrics), build = Shapes.GrandPiano };
         public override ItemStat MakeStats() => new() { price = 2600, appeal = 5, comfort = 2 };
     }
