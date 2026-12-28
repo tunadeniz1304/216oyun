@@ -261,8 +261,97 @@ namespace Casino
 
         public static void Poster(Shape s)
         {
-            var k = s.k; float w = s.L, h = w * 4 / 3; k.Print("poster" + Clamp(s.d.variant, 0, 2), V(0, 0, -.012f), V(w, 0, 0), V(0, h, 0), Vector3.back, Sub.Print); k.Box(V(0, 0, -.005f), V(w, h, .008f), Pal.Cream, .001f); for (int a = -1; a <= 1; a += 2) for (int b = -1; b <= 1; b += 2) k.Ellipsoid(V(a * (w / 2 - .03f), b * (h / 2 - .03f), -.014f), Vector3.one * .011f, Pal.Red, 8, 6);
+            var k = s.k; float w = s.L, h = w * 4 / 3;
+            if (GameMode.HouseEdge)
+            {
+                // Afiş hasarın ve boya katmanının (en çok -0.0175) önünde durur; karton arkası ve resim onun üstünde.
+                k.Box(V(0, 0, -.0105f), V(w, h, .018f), Pal.Cream, .001f); k.Print("poster" + Clamp(s.d.variant, 0, 2), V(0, 0, -.0205f), V(w, 0, 0), V(0, h, 0), Vector3.back, Sub.Print); for (int a = -1; a <= 1; a += 2) for (int b = -1; b <= 1; b += 2) k.Ellipsoid(V(a * (w / 2 - .03f), b * (h / 2 - .03f), -.022f), Vector3.one * .011f, Pal.Red, 8, 6);
+            }
+            else
+            {
+                // Eski modların afişi eskisi gibi duvara yapışık kalır.
+                k.Print("poster" + Clamp(s.d.variant, 0, 2), V(0, 0, -.012f), V(w, 0, 0), V(0, h, 0), Vector3.back, Sub.Print); k.Box(V(0, 0, -.005f), V(w, h, .008f), Pal.Cream, .001f); for (int a = -1; a <= 1; a += 2) for (int b = -1; b <= 1; b += 2) k.Ellipsoid(V(a * (w / 2 - .03f), b * (h / 2 - .03f), -.014f), Vector3.one * .011f, Pal.Red, 8, 6);
+            }
             s.Foot(w, h); s.o.height = h;
+        }
+
+        // ---------- yıpranmış zemin (#953) ----------
+        /// Eski tahtada çöken döşeme: karanlık oyuk, kırık tahta uçları, yerinden oynamış tahta ve moloz. Halının altında kalacak kadar ince kalır.
+        public static void BrokenFloor(MeshKit k, Vector2 p, float w, System.Random dice, Rect hall)
+        {
+            float R(float a, float b) => a + (float)dice.NextDouble() * (b - a);
+            float hx = w * R(.40f, .52f), hz = R(.17f, .23f);
+            p.x = Clamp(p.x, hall.xMin + hx + .55f, hall.xMax - hx - .55f);
+            p.y = Clamp(p.y, hall.yMin + hz + .5f, hall.yMax - hz - .5f);
+            Vector2[] At(Vector2[] o, Vector2 c) { var r = new Vector2[o.Length]; for (int i = 0; i < o.Length; i++) r[i] = o[i] + c; return r; }
+            k.Slab(At(WallBlob(hx, hz, 20, dice, .17f), p), .0020f, .0032f, Pal.WoodBlack, .0004f);
+            k.Slab(At(WallBlob(hx * .76f, hz * .7f, 16, dice, .16f), p + new Vector2(R(-.02f, .02f), R(-.015f, .015f))), .0034f, .0040f, Pal.Black, .0003f);
+
+            // kırık tahta uçları: oyuğun iki yanından içeri taşan kırık uçlar
+            void Side(float outer, float inner, float z, float dir, Pal c)
+            {
+                float len = Abs(outer - inner); if (len < .08f) return;
+                k.Box(V((outer + inner) / 2f, .0042f, z), V(len, .0018f, .17f), c, .0005f);
+                for (int i = 0; i < 3; i++)
+                {
+                    float l = R(.055f, .12f), wd = R(.034f, .056f);
+                    k.Push(V(inner + dir * l * .42f, .0046f + i * .0002f, z + (i - 1) * .052f + R(-.012f, .012f)), Quaternion.Euler(0, R(-18f, 18f), 0));
+                    k.Box(Vector3.zero, V(l, .0015f, wd), i == 1 ? c : (c == Pal.WoodMid ? Pal.WoodDark : Pal.WoodMid), .0004f);
+                    k.Pop();
+                }
+                foreach (int e in new[] { -1, 1 }) k.Box(V(outer - dir * .08f, .0052f, z + e * .055f), V(.018f, .0006f, .018f), Pal.Iron, .0002f);
+            }
+            float topZ = p.y + hz + .035f, botZ = p.y - hz - .035f;
+            Pal[] planks = { Pal.WoodMid, Pal.WoodLight, Pal.BeigeDark };
+            for (int r = 0; r < 2; r++)
+            {
+                float z = r == 0 ? topZ : botZ;
+                Pal a = planks[dice.Next(planks.Length)], b = planks[dice.Next(planks.Length)];
+                Side(p.x - hx - R(.35f, .7f), p.x - hx + R(.03f, .12f), z + R(-.01f, .01f), 1, a);
+                Side(p.x + hx + R(.35f, .7f), p.x + hx - R(.03f, .12f), z - R(.01f, .01f), -1, b);
+            }
+            // yerinden oynamış, ucu kırık tahta
+            {
+                float bx = p.x + R(-hx * .25f, hx * .25f), bz = p.y + R(-hz * .3f, hz * .3f), bl = w * R(.42f, .6f), yaw = R(16f, 36f);
+                Pal c = dice.Next(2) == 0 ? Pal.WoodLight : Pal.WoodMid;
+                k.Push(V(bx, .0058f, bz), Quaternion.Euler(0, yaw, 0));
+                k.Box(Vector3.zero, V(bl, .0013f, .16f), c, .0004f);
+                k.Push(V(bl / 2f - .01f, .0002f, .02f), Quaternion.Euler(0, -12, 0)); k.Box(Vector3.zero, V(.11f, .0011f, .07f), Pal.WoodMid, .0003f); k.Pop();
+                foreach (int e in new[] { -1, 1 }) k.Box(V(-bl / 2 + .08f, .0009f, e * .05f), V(.017f, .0005f, .017f), Pal.Iron, .0002f);
+                k.Pop();
+            }
+            // çevreye saçılan sıva, tuğla ve tahta kırıntıları
+            for (int i = 0, n = 9 + dice.Next(5); i < n; i++)
+            {
+                float cx = Clamp(p.x + R(-hx - .45f, hx + .45f), hall.xMin + .14f, hall.xMax - .14f);
+                float cz = Clamp(p.y + R(-hz - .38f, hz + .38f), hall.yMin + .14f, hall.yMax - .14f);
+                FloorChips(k, dice, new Vector2(cx, cz), R(.022f, .06f), .0042f + (i % 3) * .0006f);
+            }
+        }
+
+        /// Duvardan düşmüş, yere yayılmış sıva ve tuğla kırıntıları.
+        public static void FloorDebris(MeshKit k, Vector2 at, float spread, int count, Rect hall, System.Random dice)
+        {
+            float R(float a, float b) => a + (float)dice.NextDouble() * (b - a);
+            for (int i = 0; i < count; i++)
+            {
+                float cx = Clamp(at.x + R(-spread, spread), hall.xMin + .14f, hall.xMax - .14f);
+                float cz = Clamp(at.y + R(-spread * .62f, spread * .62f), hall.yMin + .14f, hall.yMax - .14f);
+                FloorChips(k, dice, new Vector2(cx, cz), R(.028f, .072f), .0040f + (i % 4) * .0006f);
+            }
+        }
+
+        static void FloorChips(MeshKit k, System.Random dice, Vector2 at, float size, float y)
+        {
+            float R(float a, float b) => a + (float)dice.NextDouble() * (b - a);
+            int n = 5 + dice.Next(3); var o = new Vector2[n]; float rot = R(0, 2 * PI);
+            for (int j = 0; j < n; j++)
+            {
+                float ja = j * 2 * PI / n, q = R(.65f, 1.2f);
+                o[j] = Turn(new Vector2(Cos(ja) * size * R(.8f, 1.35f) * q, Sin(ja) * size * R(.55f, .95f) * q), rot) + at;
+            }
+            Pal c = dice.Next(11) switch { < 3 => Pal.Plaster, < 5 => Pal.PlasterDark, < 7 => Pal.Brick, < 8 => Pal.BrickDark, < 10 => Pal.BeigeDark, _ => Pal.WoodLight };
+            k.Slab(o, y, y + .0009f, c, .0003f);
         }
     }
 }
