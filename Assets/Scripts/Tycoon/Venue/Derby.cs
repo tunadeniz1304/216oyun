@@ -28,6 +28,7 @@ namespace Casino.Tycoon
         {
             var card = Catalog.GameCard(Model);
             card.a = new Swatch(card.a.label, new[] { Pal.RedDark, Pal.GreenDark, Pal.Navy, Pal.Purple, Pal.Charcoal });
+            card.b = new Swatch(PackWords.Wood, Palette.Woods);
             card.build = Shapes.Derby;
             return card;
         }

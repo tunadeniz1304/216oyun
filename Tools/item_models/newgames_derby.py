@@ -29,7 +29,7 @@ def derby():
     for j in range(7):
         a=pi*(j+.5)/7; TU([(cos(a)*.06,.71,1.13+sin(a)*.05),(cos(a)*.2,.71,1.13+sin(a)*.16)],.009,'gold')
     # beş oyuncunun düğmeleri: on ikili için iki sıra beşer düğme
-    for x,y,rz in((-.62,-.68,0),(0,-.68,0),(.62,-.68,0),(1.1,0,90),(-1.1,0,-90)):
+    for x,y,rz in((-.52,-.67,0),(0,-.67,0),(.52,-.67,0),(1.1,0,90),(-1.1,0,-90)):
         with at(x,y,.79,rz):
             B(0,0,0,.2,.09,.012,'chrome',.003)
             for k in range(10): B(-.072+k%5*.036,-.02+k//5*.04,.012,.024,.024,.008,'plastic:cream' if k%2 else 'plastic:orange',.002)

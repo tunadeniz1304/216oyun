@@ -29,9 +29,9 @@ namespace Casino
                 lamp.Ellipsoid(V(0, 0, -.012f), V(.045f, .045f, .022f), DerbySilks[i], 14, 8);
             }
 
-            Station(s, 0, mid + V(-.62f, 0, -.68f), 0);
-            Station(s, 1, mid + V(0, 0, -.68f), 0);
-            Station(s, 2, mid + V(.62f, 0, -.68f), 0);
+            Station(s, 0, mid + V(-.52f, 0, -.67f), 0);
+            Station(s, 1, mid + V(0, 0, -.67f), 0);
+            Station(s, 2, mid + V(.52f, 0, -.67f), 0);
             Station(s, 3, mid + V(1.1f, 0, 0), -90);
             Station(s, 4, mid + V(-1.1f, 0, 0), 90);
             s.o.bank = mid + V(0, .84f, 0);
@@ -49,7 +49,7 @@ namespace Casino
             var glow = s.Part(DerbyRound.Glow(seat), at + Vector3.up * .8f);
             glow.S = Sub.Glow;
             glow.Push(Vector3.zero, turn);
-            glow.Box(V(0, .008f, .052f), V(.2f, .014f, .014f), Pal.GlowGreen, .003f);
+            glow.Box(V(0, .012f, .05f), V(.2f, .024f, .02f), Pal.GlowGreen, .003f);
             glow.Pop();
             var p = at + turn * V(0, 0, -.42f);
             Stool(s.k, p, yaw, Pal.RedDark, .44f);
