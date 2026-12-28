@@ -344,7 +344,7 @@ namespace Casino.Tycoon
             Card("8.8", "Their best dealer", Speaker.Staff,
                 Says("{name} is the best dealer at {rival}, and not happy there. We could make an offer.",
                      "People say {name} wants to leave {rival}. A good offer might do it.",
-                     "I had tea with {name} from {rival} last night. Good hands, bad boss. Shall we ask?"),
+                     "{name} from {rival} told me the boss there is awful. Shall we ask them over?"),
                 Opt("wage", "Offer a big wage", "{name} leaves {rival} the same day. Their boss will not forget it."),
                 Opt("quiet", "Quiet offer", "{name} slips out of {rival} and into your vest.",
                     fail: "The boss at {rival} hears of it. {name} stays, and they are angry with you."),

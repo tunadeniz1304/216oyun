@@ -16,7 +16,7 @@ namespace Casino.Tests
 
         void Show(int tier, string id)
         {
-            events = new Events(new PriceCutEvent(), new CheatRumourEvent(), new PoachEvent(), new RivalRaidEvent());
+            events = new Events(new PriceCutEvent(), new CheatRumourEvent(), new PoachEvent(), new RivalRaidEvent(), new StarDealerEvent());
             staff = new Staff(); rivals = new Rivals();
             g = Make.Map(staff, events, rivals);
             g.Core.seed = 1234;
