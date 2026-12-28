@@ -43,7 +43,7 @@ namespace Casino.Tests
         [Test] public void The_first_venue_stays_cheap()
         {
             Assert.AreEqual((400, 600), ((int)Price("hilo", 1), (int)Price("barbut", 1)));
-            Assert.AreEqual(400, ItemStats.CheapestTable(1));
+            Assert.AreEqual(350, ItemStats.CheapestTable(1));
             Assert.Less(Price("hilo", 1) + Price("barbut", 1), 1500, "başlangıç parası ikisine yeter");
         }
 

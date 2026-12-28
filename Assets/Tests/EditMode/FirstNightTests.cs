@@ -281,15 +281,15 @@ namespace Casino.Tests
             Buy1();
             Assert.AreEqual(0, First.Advance(), "para varken avans yok");
             g.Set(Stat.Cash, 150, "Test");
-            Assert.AreEqual(250, First.Advance());
-            Assert.AreEqual(400, g.Cash);
+            Assert.AreEqual(200, First.Advance());
+            Assert.AreEqual(350, g.Cash);
             Assert.AreEqual(0, First.Advance(), "ikinci kez verilmez");
-            Assert.IsTrue(g.Core.today.lines.Exists(l => l.why == "Opening advance" && l.amount == 250));
-            Assert.IsTrue(Buy("hilo"));
+            Assert.IsTrue(g.Core.today.lines.Exists(l => l.why == "Opening advance" && l.amount == 200));
+            Assert.IsTrue(Buy(First.Cheapest.key));
             Assert.AreEqual(0, g.Cash);
             Assert.AreEqual(0, First.Advance(), "masa varken avans yok");
             Sell(Tables[0]);
-            Assert.AreEqual(400, g.Cash);
+            Assert.AreEqual(350, g.Cash);
             Assert.AreEqual(0, First.Advance(), "masayı satmak para kazandırmaz");
         }
 
@@ -492,8 +492,8 @@ namespace Casino.Tests
                     Assert.AreEqual(ItemStats.Price(d), Economy.Price(d), def.key);
                     Assert.AreEqual(ItemStats.Price(d), Economy.Worth(d), def.key + " bugün alınan tam fiyatına döner");
                 }
-            Assert.AreEqual("hilo", First.Cheapest.key);
-            Assert.IsTrue(Buy("hilo", 1));
+            Assert.AreEqual("overunder", First.Cheapest.key);
+            Assert.IsTrue(Buy("overunder", 1));
             Assert.AreEqual(1500 - ItemStats.Price(Tables[0]), g.Cash);
         }
 
