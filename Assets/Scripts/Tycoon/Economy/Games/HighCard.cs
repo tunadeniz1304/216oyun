@@ -38,6 +38,7 @@ namespace Casino.Tycoon
     {
         const float Sweep = .25f, Dealt = .95f, Land = 1.25f, Seconds = 1.7f, Rest = 1.2f, Fly = .2f;
         protected override (float land, float seconds, float rest) Times => (Land, Seconds, Rest);
+        public override bool TieReturns => true;
 
         /// Baskıdaki dört kart küçükten büyüğe: yedi, onlu, papaz, as (yüz sırası TableCards.Faces).
         static readonly int[] order = { 2, 3, 1, 0 };
