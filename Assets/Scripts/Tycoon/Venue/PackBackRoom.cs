@@ -35,8 +35,8 @@ namespace Casino.Tycoon
         }
 
         // ---------- telefon ----------
-        /// Gece olayının haberi telefondan mı gelir? Kapıya dayanan acil işler (baskın, soygun) aramaz.
-        public static bool Calls(GameEvent e) => e.G is { Phase: Phase.Night } g && e is not CardEvent { Urgency: Urgency.Urgent } && Has(g, Phone);
+        /// Gece olayının haberi telefondan mı gelir? Kapıya dayanan acil iş (baskın) ve içerideki soyguncu (4.3) aramaz.
+        public static bool Calls(GameEvent e) => e.G is { Phase: Phase.Night } g && e.Id != "4.3" && e is not CardEvent { Urgency: Urgency.Urgent } && Has(g, Phone);
 
         /// Salondaki telefon titrer.
         public static void Ring(Game g)
@@ -85,8 +85,8 @@ namespace Casino.Tycoon
         public override string Key => BackRoom.Stock;
         public override string EnglishName => "Dummy stock";
         public override int Venue => 1;
-        public override string Does => $"The police see a storeroom, but more than {BackRoom.MostStock} stacks add nothing.";
-        public override ItemDef MakeCard() => new() { cat = PackWords.Decor, b = new Swatch(PackWords.Wood, Palette.Woods), build = Shapes.DummyStock };
+        public override string Does => $"The police notice you less, up to {BackRoom.MostStock} stacks.";
+        public override ItemDef MakeCard() => new() { cat = PackWords.Decor, b = new Swatch(PackWords.Wood, Palette.Woods, 2), build = Shapes.DummyStock };
         public override ItemStat MakeStats() => new() { price = 120, privacy = 1, most = BackRoom.MostStock };
     }
 

@@ -317,7 +317,7 @@ namespace Casino.Tests
         /// Gece olayı telefonla gelir; gündüz, bozukken ve acil işte telefon susar.
         [Test] public void Night_events_ring_the_desk_phone()
         {
-            var events = new Events(new RaidEvent(), new CommissionerEvent());
+            var events = new Events(new RaidEvent(), new CommissionerEvent(), new RobberyEvent());
             var g = Make.Map(events, new Police(), new BackRoom());
             g.MoveIn(Make.Room(), 0);
             g.Core.night = 10;
@@ -327,6 +327,7 @@ namespace Casino.Tests
             Assert.IsTrue(g.OpenNight(), g.WhyClosed());
             Assert.IsTrue(BackRoom.Calls(calm));
             Assert.IsFalse(BackRoom.Calls(raid), "baskın aramaz");
+            Assert.IsFalse(BackRoom.Calls(events.Find("4.3")), "soyguncu içeride");
             g.Venue.hall.items.RemoveAll(i => i.type == BackRoom.Phone);
             Assert.IsFalse(BackRoom.Calls(calm), "telefon yok");
         }
