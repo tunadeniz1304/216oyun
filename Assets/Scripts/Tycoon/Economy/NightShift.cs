@@ -36,6 +36,7 @@ namespace Casino.Tycoon
             }
             foreach (var d in G.Venue.hall.items)
                 if (ItemStats.Enjoyed(d.type) != null && !Zones.Hidden(d)) p.decor.Add(new PlacedDecor { id = d.id, type = d.type, open = Zones.Usable(G, d), vip = Rooms.At(HallPlan.Spot(G.Venue.hall, d)) == RoomKind.Vip });
+            foreach (var d in G.Venue.hall.items) if (Pastimes.Plan(G, d) is { } pastime) p.pastimes.Add(pastime);
             p.guards = G.Find<Staff>()?.Count(Role.Guard) ?? 0; p.tellers = G.Find<Staff>()?.Tellers() ?? p.tellers;
             p.show = StarNight.On; int room = p.show ? Mathf.CeilToInt(seats * StarNumbers.Crowd) : seats; // seyirciye masa gerekmez
             if (G.Find<CarRaffle>() is { Crowd: > 1 } raffle) room = Mathf.CeilToInt(room * raffle.Crowd); // çekiliş için gelene de (#987): dolu salonda yoksa kimse artmazdı
@@ -84,6 +85,7 @@ namespace Casino.Tycoon
         {
             foreach (var t in Sim.Plan.tables) { var d = G.Venue.hall.items.Find(x => x.id == t.id); t.open = d != null && G.OutOfUse(d) == null; }
             foreach (var s in Sim.Plan.decor) s.open = G.Venue.hall.items.Find(x => x.id == s.id) is { } d && Zones.Usable(G, d);
+            foreach (var s in Sim.Plan.pastimes) s.open = G.Venue.hall.items.Find(x => x.id == s.id) is { } d && Pastimes.Works(G, d);
         }
 
         /// Kartların bugün değiştirdiği memnuniyet. Bu gecenin sonunda da sayılır (#446), ertesi gece unutulur.

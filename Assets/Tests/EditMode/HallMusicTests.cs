@@ -68,6 +68,14 @@ namespace Casino.Tests
             Assert.AreEqual(0, HallMusic.Share(true, true));
         }
 
+        [Test] public void Dawn_turns_the_music_down_and_the_closing_ends_it()
+        {
+            Assert.AreEqual(1, HallMusic.NightShare(Phase.Night, 0, 1));
+            Assert.That(HallMusic.NightShare(Phase.Night, 1, 1), Is.InRange(.3f, .7f));
+            Assert.AreEqual(0, HallMusic.NightShare(Phase.Closing, 1, 0)); Assert.AreEqual(1, HallMusic.NightShare(Phase.Closing, 0, 1), "ilk mekânda şafak yok, müzik kapanışa kadar sürer");
+            foreach (var p in new[] { Phase.Day, Phase.Map, Phase.Report }) Assert.AreEqual(1, HallMusic.NightShare(p, 1, 0), p.ToString());
+        }
+
         [Test] public void Music_has_its_own_level()
         {
             CollectionAssert.Contains(Settings.Parts, SoundPart.Music);

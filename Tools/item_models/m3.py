@@ -57,11 +57,24 @@ def neonarrow():
     for k,c in enumerate(('#ff4fa6','#ffc93c','#29d3e6')):
         x=-.45+k*.4; neon([(x-.12,-.01,.2),(x+.12,-.01,0),(x-.12,-.01,-.2)],c,.017); neon([(x-.02,-.01,.2),(x+.22,-.01,0),(x-.02,-.01,-.2)],c,.009,4); [TU([(x-.12,-.01,s*.2),(x-.12,.04,s*.2)],.006,'plastic:black') for s in(-1,1)]
 def arc_side(h=1.72): return [(-.36,0),(.34,0),(.34,h),(-.18,h),(-.30,h-.10),(-.24,h-.30),(-.02,h-.38),(-.10,.98),(-.40,.88),(-.42,.80),(-.34,.72)]
+GAME=False # oyunda ekran resmi yok: görüntü ışıklı karelerden çizilir (#995)
+INVADERS=("..r...r...r...r.",".rrr.rrr.rrr.rrr",".r.r.r.r.r.r.r.r","................","..c...c...c...c.",".ccc.ccc.ccc.ccc",".c.c.c.c.c.c.c.c","................","......y.........","................","..gg...gg...gg..","................",".......w........","......www.......")
+ROAD=("......rrrr......",".....rrrrrr.....","....yyyyyyyy....","....yyyyyyyy....","................","cccccccccccccccc","......p..p......","................",".....p....p.....","....p......p....","................","...p...ww...p...","..p...wwww...p..","......r..r......")
+def pix(rows,w,h):
+    if not GAME: return
+    cw,ch=w/len(rows[0]),h/len(rows); col=dict(r='red',c='cyan',y='yellow',g='#35d07a',p='pink',w='white')
+    for j,row in enumerate(rows):
+        i=0
+        while i<len(row):
+            k=i
+            while k<len(row) and row[k]==row[i]: k+=1
+            if row[i]!='.': Q(((i+k)/2-len(row)/2)*cw,-.006,(len(rows)/2-j-.5)*ch,(k-i)*cw*.9,ch*.85,'glow:'+col[row[i]]+'@1.5')
+            i=k
 def arcade_(x,c,scr,g,n=0):
     with at(x): 
         cab(arc_side(),.60,'gloss:'+c); 
-        with at(0,-.062,1.17,0,-13): B(0,.03,-.24,.55,.05,.46,'plastic:black',.01); Q(0,-.0,0,.44,.35,'screen:'+scr+'@1.5')
-        with at(0,-.285,1.52,0,16): Q(0,0,0,.56,.17,'screen:'+g+'@1.6')
+        with at(0,-.062,1.17,0,-13): B(0,.03,-.24,.55,.05,.46,'plastic:black',.01); Q(0,-.0,0,.44,.35,'screen:'+scr+'@1.5'); pix(INVADERS if scr=='s_inv' else ROAD,.40,.31)
+        with at(0,-.285,1.52,0,16): Q(0,0,0,.56,.17,'screen:'+g+'@1.6'); GAME and X('STAR RAID' if scr=='s_inv' else 'SUN RIDER',0,-.006,0,.095,'glow:'+('yellow' if scr=='s_inv' else 'pink')+'@1.6','f','BAUHS93',.002,0)
         with at(0,-.25,.94,0,18): B(0,0,0,.56,.28,.015,'plastic:black',.005); C(-.15,0,.015,.03,.01,'chrome'); TU([(-.15,0,.02),(-.15,0,.09)],.008,'chrome'); S(-.15,0,.105,.026,'gloss:red'); [LA([(.001,0),(.023,0),(.023,.012),(.016,.02),(.001,.02)],'glow:'+q+'@1.4',.02+k*.07,.02-(k%2)*.05,.015,24) for k,q in enumerate(('yellow','cyan','pink'))]
         B(0,-.345,.28,.3,.02,.34,'plastic:char',.008); [B(-.06+k*.12,-.36,.44,.07,.01,.1,'glow:red@1.2',.006) for k in(0,1)]; 
 @item(2,yaw=34)
@@ -81,7 +94,7 @@ def atm():
     B(0,-.275,.72,.36,.03,.09,'plastic:black',.008); [B(0,-.30-k*.008,.745,.2,.09,.003,'plastic:#4c8a5c',.001,k*2) for k in range(4)]; B(0,-.28,.3,.42,.012,.28,'plastic:teal',.006)
 @item(2)
 def queuebench():
-    L=1.7; B(0,.02,.1,L,.5,.24,'gloss:#2b1d42',.02); neon([(-L/2+.04,-.245,.1),(L/2-.04,-.245,.1)],'#ff4fa6',.012); 
+    L=1.7; B(0,.05,0,L-.24,.34,.11,'plastic:black',.008); B(0,.02,.1,L,.5,.24,'gloss:#2b1d42',.02); neon([(-L/2+.04,-.245,.1),(L/2-.04,-.245,.1)],'#ff4fa6',.012); 
     for i in range(3):
         with at(-L/2+(i+.5)*L/3,-.02,.33): CUSH(L/3-.012,.5,.13,'velvet:#643e9c',4,4,'gold',.03)
         with at(-L/2+(i+.5)*L/3,.24,.66,0,80): CUSH(L/3-.012,.5,.1,'velvet:#643e9c',4,4,'gold',.03)
@@ -153,7 +166,11 @@ def pinball():
             with at(0,0,.205): EXT([(s*.17,-.44),(s*.05,-.5),(s*.045,-.475),(s*.17,-.40)],.03,'plastic:yellow',.004); TU([(s*.24,-.2,.02),(s*.19,-.36,.02),(s*.24,-.3,.02)],.008,'plastic:red',True)
         TU([(-.22,.4,.23),(-.24,.0,.27),(-.1,-.12,.27),(.12,-.05,.25),(.2,.3,.22)],.012,'chrome',smooth=True); [C(-.2+(k%5)*.1,-.05-(k//5)*.12,.204,.017,.004,'glow:'+('yellow','pink','cyan','#35d07a','orange')[k%5]+'@2.5') for k in range(10)]; S(.14,-.2,.222,.018,'chrome'); [EXT([(-.02,0),(.02,0),(.02,.06),(-.02,.06)],.004,'plastic:'+c,0,'y').matrix_world for c in()]; [B(-.18+k*.05,.02,.204,.03,.008,.05,'plastic:'+('red','white')[k%2],.002) for k in range(5)]
         X('NIGHT RIDER',-.315,-.05,.1,.14,'glow:#ffc93c@1','f','BAUHS93',.002,0).matrix_world=ST[-1]@Matrix.Translation((.314,-.05,.11))@Matrix.Rotation(pi/2,4,'Z')@Matrix.Rotation(pi/2,4,'X')
-    B(0,.56,.96,.66,.18,.68,'gloss:#4b2290',.015); Q(0,.462,1.31,.58,.52,'screen:g_pinball@1.5'); TU([(a,.46,1.31+b) for a,b in rrect(.6,.56,.01)],.01,'chrome',True); C(.2,-.7,.78,.02,.08,'chrome','y')
+    B(0,.56,.96,.66,.18,.68,'gloss:#4b2290',.015); Q(0,.462,1.31,.58,.52,'screen:g_pinball@1.5')
+    if GAME:
+        with at(0,.458,1.24): pix(ROAD[:10],.44,.3)
+        X('NIGHT RIDER',0,.452,1.47,.085,'glow:yellow@1.5','f','BAUHS93',.002,0)
+    TU([(a,.46,1.31+b) for a,b in rrect(.6,.56,.01)],.01,'chrome',True); C(.2,-.7,.78,.02,.08,'chrome','y')
 @item(2,yaw=30)
 def photobooth():
     B(0,0,0,1.5,.78,.1,'plastic:char',.01); B(-.36,.0,.1,.74,.74,1.85,'gloss:#de6f9f',.02); B(.37,.34,.1,.76,.06,1.85,'gloss:#de6f9f',.01); B(.72,0,.1,.06,.74,1.85,'gloss:#de6f9f',.01); B(0,0,1.95,1.54,.8,.26,'glow:#fff0d0@.9',.03); X('PHOTOS',0,-.41,2.08,.22,'gloss:#c22a6a','f','BAUHS93',.006,.002); C(.35,.08,.1,.16,.42,'chrome'); C(.35,.08,.5,.18,.07,'leather:black')
@@ -199,6 +216,7 @@ def banquette():
 @item(2,pitch=32)
 def cocktailarcade():
     B(0,0,.0,.5,.4,.08,'plastic:char',.01); B(0,0,.08,.62,.56,.52,'wood:walnut',.015); EXT(rrect(.95,.7,.1),.05,'plastic:black',.012).location.z=.6; ring(rrect(.95,.7,.1),.625,.014,'chrome'); Q(0,0,.652,.46,.36,'screen:s_inv@1.5',0,-90)
+    with at(0,0,.654,0,-90): pix(INVADERS,.42,.32)
     for s in(-1,1): B(s*.0,s*.335,.5,.5,.1,.06,'plastic:char',.012); C(-.1,s*.40,.54,.012,.05,'chrome','y'); S(-.1,s*.44,.54,.022,'gloss:red'); [C(.05+k*.07,s*.39,.54,.016,.03,'glow:'+('yellow','cyan')[k]+'@1.5','y') for k in(0,1)]
     B(.26,-.29,.2,.08,.02,.2,'chrome',.006); tumbler(.37,-.2,.65,'#3e9ac0',1.1); tumbler(-.38,.2,.65,'orange',1.1); st(0,-.78,'#c0408a',180,.42); st(0,.8,'#c0408a',0,.42)
 @item(2,pitch=14)

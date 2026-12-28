@@ -4,6 +4,9 @@ using UnityEngine;
 
 namespace Casino.Tycoon
 {
+    /// Kapanışta sırayla çekilen sesler (#917): makineler, masalar, bar ile uğultu, en son müzik ve odanın kendi sesi.
+    public enum ClosingSound { Machines, Tables, Bar, Music }
+
     /// Kapanışta sönen lambalar (#831): önce slotlar, sonra masalar ve ötekiler, en son bar. Yalnız görüntüdür, hesaba karışmaz.
     /// Oyunun hızıyla akar, duraklatınca bekler. Sabah olunca hepsi yeniden yanar.
     public class ClosingLights
@@ -17,6 +20,14 @@ namespace Casino.Tycoon
         public static int GroupOf(string category) => category == Catalog.Get("slot").cat ? 0 : category == Catalog.Get("bar").cat ? 2 : 1;
         /// Öbeğinin count eşyasından index'incisi kaçıncı saniyede söner?
         public static float TimeOf(int group, int index, int count) => Groups[group].from + Groups[group].takes * (count > 1 ? index / (count - 1f) : 0);
+
+        /// Seslerin çekilişi lambaların sırasını izler; müzikten sonra kısa bir suskunluk kalır.
+        static readonly (float from, float takes)[] Fades = { (0, .8f), (.8f, .9f), (1.5f, .6f), (2, .6f) };
+        /// Kapanışın time. saniyesinde sesin kalan payı, 0-1.
+        public static float SoundAt(ClosingSound s, float time) => 1 - Mathf.SmoothStep(0, 1, Mathf.Clamp01((time - Fades[(int)s].from) / Fades[(int)s].takes));
+        static ClosingLights now;
+        /// Süren kapanışta sesin payı. Kapanış yoksa 1, oyuncu tıklayıp geçtiyse 0.
+        public static float Sound(ClosingSound s) => now == null ? 1 : now.Skipped ? 0 : SoundAt(s, now.time);
 
         readonly List<(PlacedItem item, float at)> waiting = new();
         readonly List<PlacedItem> touched = new();
@@ -33,6 +44,7 @@ namespace Casino.Tycoon
         {
             End();
             on = true;
+            now = this;
             foreach (var group in world.items.Values.GroupBy(p => GroupOf(p.def.cat)))
             {
                 var row = group.OrderBy(p => p.transform.position.x + p.transform.position.z).ToList();
@@ -65,6 +77,7 @@ namespace Casino.Tycoon
             foreach (var p in touched) if (p) p.Wake();
             touched.Clear(); waiting.Clear();
             time = 0; on = Skipped = false;
+            if (now == this) now = null;
         }
     }
 }

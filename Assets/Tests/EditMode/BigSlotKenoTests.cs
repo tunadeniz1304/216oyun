@@ -213,6 +213,21 @@ namespace Casino.Tests
             Assert.IsFalse(sim.Guests.Any(g => g.atBar), "Keno yoksa hiçbir şey değişmez");
         }
 
+        [Test] public void Games_for_the_waiting_come_before_the_bar()
+        {
+            var plan = new NightPlan { seed = 9, tier = 3, bar = true, stools = 6 };
+            plan.tables.Add(new GameTable { id = 1, type = "roulette", seats = 1, edge = .027f });
+            plan.tables.Add(new GameTable { id = 2, type = Keno, seats = 0, edge = KenoPack.Edge });
+            plan.pastimes.Add(new PlacedPastime { id = 3, type = "pooltable", seats = 2 });
+            var sim = new NightSim(plan);
+            sim.Bring(GuestType.Local, 6, gap: 0);
+            sim.Run(4);
+            Assert.AreEqual(2, sim.Inside.Count(g => g.pastime != null));
+            Assert.AreEqual(3, sim.Inside.Count(g => g.atBar));
+            Assert.IsFalse(sim.Inside.Any(g => g.atBar && g.pastime != null));
+            Assert.IsEmpty(new DoorQueue().Waiting(sim), "barda oturan kapıda beklemez");
+        }
+
         [Test] public void Twenty_numbers_light_up_one_by_one_before_the_next_draw()
         {
             var item = Place(Keno);

@@ -254,7 +254,12 @@ namespace Casino.Tycoon
         void Round(float dt, bool any)
         {
             if (winner >= 0 && (!places[winner].taken || round.Ready || WinSignature.Skip || WinSignature.Calm)) StopSignature();
-            if (!any) { round.Clear(); return; }
+            if (!any)
+            {
+                round.Clear();
+                if (round is AutoRouletteRound && dt > 0) round.Step(dt);
+                return;
+            }
             if (dt <= 0) return;
             if (round.Ready) Begin();
             bool was = round.Playing, paid = false, won = false; round.Step(dt);
