@@ -295,7 +295,7 @@ namespace Casino
         public void Model(ModelFile m, Func<string, Pal> colour, Func<int, bool> includeTriangle = null)
         {
             var own = new Dictionary<(int point, int slot), int>();
-            var uvs = Array.ConvertAll(m.slots, s => Palette.UV(colour(s))); var subs = Array.ConvertAll(m.slots, s => s.StartsWith("Glow") ? Sub.Glow : S);
+            var uvs = Array.ConvertAll(m.slots, s => Palette.UV(colour(s))); var subs = Array.ConvertAll(m.slots, s => s.StartsWith("Glow") ? Sub.Glow : s == "GlassClear" ? Sub.Glass : S);
             for (int i = 0; i < m.corners.Length; i++)
             {
                 if (includeTriangle != null && i % 3 == 0 && !includeTriangle(i / 3)) { i += 2; continue; }

@@ -85,7 +85,12 @@ namespace Casino
     {
         public static void Samovar(Shape s) { FromFile(s, "samovar"); s.Foot(.87f, .87f); s.o.height = 1.57f; }
         public static void Gumball(Shape s) { FromFile(s, "gumball"); s.Foot(.46f, .46f); s.o.height = 1.44f; }
-        public static void TubeTv(Shape s) { FromFile(s, "crttv"); s.Foot(1, .55f, 0, -.015f); s.o.height = 1.49f; }
+        public static void TubeTv(Shape s)
+        {
+            FromFile(s, "crttv");
+            s.k.Print("tv", V(-.09f, .765f, -.2295f), V(.46f, 0, 0), V(0, .37f, 0), Vector3.back, Sub.Screen, new Rect(.05f, 0, .9f, 1));
+            s.Foot(1, .55f, 0, -.015f); s.o.height = 1.49f;
+        }
         public static void SodaFridge(Shape s) { FromFile(s, "sodafridge"); s.Foot(.72f, .71f, 0, -.045f); s.o.height = 1.7f; }
 
         public static void CeilingFan(Shape s)
