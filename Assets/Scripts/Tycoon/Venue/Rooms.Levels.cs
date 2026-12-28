@@ -86,7 +86,7 @@ namespace Casino.Tycoon
         public static RoomStep NextStep(RoomKind kind) => LevelOf(kind) > 0 ? StepTo(kind, LevelOf(kind) + 1) : null;
 
         /// Sıradaki basamağın bedeli ve gecelik kiraya eklediği.
-        public static int StepPriceOf(RoomKind kind) => Zone(kind) is { } z && NextStep(kind) != null ? Round(PriceOf(RoomDefs.Of(kind), z.w, Tier) * StepShare(Tier, LevelOf(z)), 0, 50) : 0;
+        public static int StepPriceOf(RoomKind kind) => Zone(kind) is { } z && NextStep(kind) != null ? Round(PriceOf(RoomDefs.Of(kind), HallPlan.WidthOf(z), Tier) * StepShare(Tier, LevelOf(z)), 0, 50) : 0;
         public static int StepRentOf(RoomKind kind) => Zone(kind) is { } z && NextStep(kind) != null ? RentAt(z, LevelOf(z) + 1, Tier) - RentOf(z, Tier) : 0;
         static float RentTimesAt(int level) => 1 + StepRent * (Mathf.Max(1, level) - 1);
 
@@ -192,7 +192,7 @@ namespace Casino.Tycoon
         {
             if (Zone(kind) is not { } z) return 0;
             var area = HallPlan.Of(z);
-            float large = Sizes(kind) is { Length: > 0 } s ? s[^1] : z.w;
+            float large = Sizes(kind) is { Length: > 0 } s ? s[^1] : HallPlan.WidthOf(z);
             float size = Mathf.Clamp01(z.w * z.d / (large * HallPlan.Depth));
 
             float worth = z.Is(RoomKind.Vault) || z.Is(RoomKind.SecretEntrance) || z.Is(RoomKind.Office) ? FullRoom : 0, care = 0; // bunların mobilyası odayla gelir

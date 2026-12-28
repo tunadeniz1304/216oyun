@@ -385,6 +385,14 @@ namespace Casino.Tycoon
                 Opt("high", "High table", "Few chairs, heavy pockets. Speak softly and count twice."),
                 Opt("full", "Full house", "Loud, warm and crowded. Tell the bar to order more glasses."),
                 Opt("back", "Back door", "No noise, no names. The street hardly knows we are here.")),
+            Card("9.9", "Car raffle", Speaker.Necmi,
+                Says("Boss, let us raffle a car. Everyone who comes in takes part, and after a week one of them drives it home."),
+                Opt("city", "The little city car", "The car waits in the cardboard box. The raffle starts when it stands in the hall."),
+                Opt("classic", "The blue classic", "Everyone talks about it. Take it out of the cardboard box and put it in the hall.",
+                    fail: "Few people talk about it. Take it out of the cardboard box and put it in the hall."),
+                Opt("sport", "The red sports car", "The whole city wants it. Take it out of the cardboard box and put it in the hall.",
+                    fail: "Most people do not believe the prize is real. Put the car in the hall and prove it."),
+                Opt("no", "No, thanks", "Necmi puts the car papers back in the drawer.")),
 
             // 10. Kahvehanenin hikâyesi: her mekânda sırayla. Hangi cümlenin söyleneceğini önceki seçim belirler
             Card("10.1", "The photo in the wall", Speaker.Necmi,

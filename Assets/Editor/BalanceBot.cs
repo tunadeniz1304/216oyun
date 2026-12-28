@@ -82,6 +82,8 @@ namespace Casino.EditorTools
         public Dictionary<string, float> fame = new();
         /// Gemi gecelerinin ve olağan salon gecelerinin kârı, basamak başına (#844).
         public List<(int tier, bool boat, int profit)> each = new();
+        /// Araba çekilişi (#987): hangi araba, tuttu mu, kaç gece salonda durdu, rapora göre ne getirdi.
+        public (RaffleCar car, bool hit) car; public int carNights, carTook;
         public bool Finished => ending == Game.NightsDone;
         public int Profit => profit.Sum();
     }
@@ -108,6 +110,8 @@ namespace Casino.EditorTools
         public static string Way;
         /// 2. mekândan sonra kasada kaç kasiyer dursun (#850)? 0: bot kasiyer tutmaz.
         public static int Tellers;
+        /// Araba çekilişinde hep bu seçilir ("city", "classic", "sport", "no"); null: huyuna göre seçer (#987).
+        public static string Car;
         /// Oyunun zorluğu.
         public Level level = Level.Harbor;
 
@@ -199,6 +203,7 @@ namespace Casino.EditorTools
             var open = card.choices.FindAll(c => c.why == null);
             if (Boat != null && card.what is BoatEvent) return open.Find(c => c.key == Boat);
             if (Way != null && card.what is WayEvent) return open.Find(c => c.key == Way);
+            if (Car != null && card.what is CarEvent && open.Find(c => c.key == Car) is { } car) return car;
             if (card.asking != null) return open[0]; // kim? Listenin başı; yalnız "Back" kaldıysa o
             if (style.random) return open[mind.Next(open.Count)];
             if (card.what is RaidEvent) return open.OrderBy(c => c.key == "backdoor" ? -1 : c.cost).First(); // önce bedava yol, sonra ucuzu
@@ -235,6 +240,7 @@ namespace Casino.EditorTools
             if (g.Phase != Phase.Report) return false;
 
             int t = Tier, profit = g.Report.Profit;
+            if (g.Find<CarRaffle>() is { Tonight: { } brought } raffle) { result.carNights++; result.carTook += brought; result.car = raffle.Last; }
             if (g.ClosedEarly) result.early++;
             result.each.Add((t, BoatNight.Tonight, profit));
             if (g.Find<StarNight>().Booked) { result.stars++; result.tickets += Mathf.RoundToInt(g.Report.lines.Where(l => l.why == StarNight.Tickets).Sum(l => l.amount)); }
@@ -339,6 +345,7 @@ namespace Casino.EditorTools
         {
             for (int i = 0; i < 20 && g.Phase == Phase.Day; i++) { events.Step(); if (events.Card == null) break; Cards(); }
             if (g.Phase != Phase.Day) return;
+            ShowCar();
             Broke();
             PayRiza();
             OldVenues();
@@ -704,6 +711,14 @@ namespace Casino.EditorTools
             if (found) spots[key] = new Vector3(d.x, d.z, d.rot);
             else full.Add(key);
             return found;
+        }
+
+        /// Çekiliş arabasının standı kutudan salona çıkar.
+        void ShowCar()
+        {
+            if (g.Find<CarRaffle>()?.Running != true || Hall.box.Find(i => i.type == CarStand.Type) is not { } d || !Fits(d)) return;
+            Hall.box.Remove(d);
+            Hall.items.Add(d);
         }
 
         bool Put(ItemData d, RoomKind? room = null)

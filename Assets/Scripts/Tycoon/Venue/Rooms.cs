@@ -92,7 +92,7 @@ namespace Casino.Tycoon
         {
             if (RoomDefs.Of(z) is not { } r) return 0;
             int plain = RoomDefs.RentAt(r, tier);
-            return Round(plain * Share(r.kind, z.w, tier) * RentTimesAt(level), plain, 5);
+            return Round(plain * Share(r.kind, HallPlan.WidthOf(z), tier) * RentTimesAt(level), plain, 5);
         }
         static int Round(float v, int plain, int step) => Mathf.Abs(v - plain) < .5f ? plain : Mathf.Max(step, Mathf.RoundToInt(v / step) * step);
 
@@ -159,7 +159,7 @@ namespace Casino.Tycoon
         // ---------- bütün odalar (hedef) ----------
         /// Bu mekânda satılan odalardan kaçı açık, kaçı daha açılabilir? Büyük odalar alınınca sığmayanlar sayılmaz.
         public static int Opened => OnSale.FindAll(r => Has(r.kind)).Count;
-        public static int Left => Hall == null ? -1 : OnSale.FindAll(r => !Has(r.kind) && (r.outside || Hall.rooms.Count < Limit && Sizes(r.kind) is { Length: > 0 } s && Find(r.kind, s[0]) != null)).Count;
+        public static int Left => Hall == null ? -1 : OnSale.FindAll(r => !Has(r.kind) && (r.outside || Hall.rooms.Count < Limit && Sizes(r.kind) is { Length: > 0 } s && HasPlace(r.kind, s[0]))).Count;
 
         // ---------- satın alma ----------
         public override void MovedIn() { Data.lines.Clear(); Forget(); }
@@ -172,6 +172,7 @@ namespace Casino.Tycoon
         public static Rect? Lot(RoomKind kind)
         {
             if (Hall == null) return null;
+            if (Spread) return Array.Find(Lots, l => l.room == kind) is { width: > 0 } own && RoomEdges.First(Hall, kind.ToString(), own.width, true) is { } first ? HallPlan.Of(first) : null;
             var h = HallPlan.Hall(Hall);
             float at = h.xMin;
             foreach (var lot in Lots)
@@ -191,8 +192,12 @@ namespace Casino.Tycoon
             float w = width > 0 ? width : lot.width;
             return RoomOrder.Find(Hall, kind.ToString(), w, width > 0 ? null : lot.xMin) is { } spot ? (spot, w) : null;
         }
+        /// Odaya yer var mı? Kapısının önüne bakılmaz.
+        static bool HasPlace(RoomKind kind, float width) => Spread ? Lot(kind) != null && RoomEdges.First(Hall, kind.ToString(), LotWidth(kind, width)) != null : Find(kind, width) != null;
+        /// 1. mekânda yeni odanın yeri: uygun ilk yer, hiçbiri uymuyorsa kenarın başı.
+        static RoomZone Plot(RoomKind kind, float width) => RoomEdges.Find(Hall, kind.ToString(), LotWidth(kind, width), out _) ?? RoomEdges.First(Hall, kind.ToString(), LotWidth(kind, width));
         /// Alınırsa nerede duracak? Planda gösterilir. Yer yoksa null.
-        public static Rect? Preview(RoomKind kind, float width) => Find(kind, width) is { } f ? Area(f.spot.left, f.width) : null;
+        public static Rect? Preview(RoomKind kind, float width) => Spread ? Lot(kind) != null && Plot(kind, width) is { } z ? HallPlan.Of(z) : null : Find(kind, width) is { } f ? Area(f.spot.left, f.width) : null;
         static Rect Area(float left, float width) => new(left, HallPlan.Hall(Hall).yMin - HallPlan.Wall - HallPlan.DepthOf(Hall), width, HallPlan.DepthOf(Hall));
 
         /// Oda neden alınamıyor? Alınabiliyorsa null. width: oyuncunun seçtiği boy (Sizes); 0: tablodaki ölçü (F1 menüsü, testler).
@@ -207,6 +212,7 @@ namespace Casino.Tycoon
             int price = PriceOf(r, width);
             if (G.Cash < price) return $"{Lang.Money(price - G.Cash)} short";
             if (r.outside) return null;
+            if (Spread) return RoomEdges.Find(Hall, r.kind.ToString(), LotWidth(r.kind, width), out string stop) != null ? null : stop;
             if (Find(r.kind, width) is not { } place) return RoomOrder.NoSpace;
             // ön duvar ilk odayla birlikte kalkar, üstündekiler havada kalmasın
             if (Hall.rooms.Count == 0 && Hall.items.Exists(i => i.host == FrontWall)) return "Take down what hangs where the rooms open";
@@ -240,6 +246,11 @@ namespace Casino.Tycoon
         /// Oda komşusuyla neden yer değiştiremiyor? side: 1 sağdaki, -1 sokak tarafındaki. Değiştirebiliyorsa null, komşusu yoksa "".
         public string WhyNotSwap(RoomKind kind, int side)
         {
+            if (Spread)
+            {
+                RoomEdges.Trade(Hall, kind.ToString(), side, out string stop);
+                return stop == "" ? "" : G.Phase != Phase.Day ? "Only by day" : stop;
+            }
             if (Hall == null || RoomOrder.Swap(Hall, kind.ToString(), side) is not { } moves) return "";
             return G.Phase != Phase.Day ? "Only by day" : RoomOrder.WhyNot(Hall, moves, out _);
         }
@@ -247,6 +258,7 @@ namespace Casino.Tycoon
         public bool Swap(RoomKind kind, int side)
         {
             if (WhyNotSwap(kind, side) != null) return false;
+            if (Spread) { Trade(RoomEdges.Trade(Hall, kind.ToString(), side, out _)); return true; }
             Shift(RoomOrder.Swap(Hall, kind.ToString(), side));
             return true;
         }
@@ -261,6 +273,23 @@ namespace Casino.Tycoon
             else Move(Hall);
         }
 
+        /// 1. mekânda iki oda kenar değiştirir. Geri alma listesinde, yeni açılan duvarda bir şeyin asılı olduğu hâller kalmaz.
+        void Trade(List<RoomZone> goals)
+        {
+            if (BuildController.I) { BuildController.I.Cancel(); BuildController.I.Select(null); }
+            bool clear = true;
+            void Move(LayoutData l) { clear = goals.TrueForAll(z => HangsNothing(l, z)); RoomEdges.KeepPaint(l, () => RoomEdges.Carry(l, goals)); }
+            if (World.I && World.I.data == Hall) World.I.Extend(Move, l => clear && Fits(l, goals.ConvertAll(z => z.room)));
+            else Move(Hall);
+        }
+        /// Odanın geleceği yerde salonun duvarı boş mu? O kenarda şimdi duran odanın kendi duvarındakiler sayılmaz, onlar odayla gider.
+        static bool HangsNothing(LayoutData l, RoomZone z)
+        {
+            var hall = JsonUtility.FromJson<LayoutData>(JsonUtility.ToJson(l));
+            hall.items.RemoveAll(d => d.host < 0 && HallPlan.Runs(l, -d.host - 1).Exists(r => r.room != "" && d.u >= r.a && d.u <= r.b));
+            return RoomEdges.Clear(hall, z);
+        }
+
         /// width 0: tablodaki ölçü. at: denemede odanın yeri; verilmezse bulunan ilk yer, gerekirse ötekiler kayar.
         void Open(RoomDef r, float width = 0, Rect? at = null)
         {
@@ -268,6 +297,17 @@ namespace Casino.Tycoon
             Action<LayoutData> add;
             Predicate<LayoutData> fits = null;
             if (r.outside) add = d => d.works.Add(nameof(RoomKind.Front));
+            else if (Spread)
+            {
+                var zone = Plot(r.kind, width);
+                bool clear = true;
+                add = d =>
+                {
+                    clear = RoomEdges.Clear(d, zone);
+                    RoomEdges.KeepPaint(d, () => d.rooms.Add(JsonUtility.FromJson<RoomZone>(JsonUtility.ToJson(zone))));
+                };
+                fits = d => clear && Fits(d, zone, false);
+            }
             else
             {
                 if (at == null && Find(r.kind, width) is { } place)
@@ -352,8 +392,8 @@ namespace Casino.Tycoon
             {
                 if (Has(r.kind) || G.Phase != Phase.Day) continue;
                 // oyuncu büyük odalar aldıysa kalanlar küçük sığabilir
-                float width = r.outside || Find(r.kind, 0) != null ? 0 : Sizes(r.kind)[0];
-                if (r.outside || Find(r.kind, width) != null) Open(r, width);
+                float width = r.outside || HasPlace(r.kind, 0) ? 0 : Sizes(r.kind)[0];
+                if (r.outside || HasPlace(r.kind, width)) Open(r, width);
             }
             G.Find<Renovation>()?.WaterForToilet();
         }
