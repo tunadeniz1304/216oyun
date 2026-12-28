@@ -60,6 +60,9 @@ namespace Casino.Tycoon
         /// Bu gecenin müşterilerinin çekiliş için gelen payı.
         float share;
         bool tonight;
+        /// Son gecede arabanın getirdiği para, araba salonda değilse null. Last: o çekilişin arabası. Denge botu okur.
+        internal int? Tonight { get; private set; }
+        internal (RaffleCar car, bool hit) Last { get; private set; }
 
         // ---------- kart ----------
         internal bool CanAsk => !Data.asked && !Running && G.Venue?.tier >= RaffleNumbers.MinTier;
@@ -132,6 +135,7 @@ namespace Casino.Tycoon
         public override void NightStart()
         {
             share = 0;
+            Tonight = null;
             drawing = -1;
             Dim = 0;
             tonight = OnShow;
@@ -145,6 +149,8 @@ namespace Casino.Tycoon
             if (!tonight) return;
             tonight = false;
             int brought = Mathf.RoundToInt(share * report.FromGuests);
+            Tonight = brought;
+            Last = (Data.car, Data.hit);
             if (brought > 0) report.good.Add($"The car brought in {Lang.Money(brought)}.");
             if (++Data.nights < RaffleNumbers.Nights) return;
             Leave(); // geceyi atlayan ya da erken kapatan oyuncunun arabası da gider
@@ -159,11 +165,11 @@ namespace Casino.Tycoon
         const float Dark = .75f, Read = 1.3f, Go = 3.4f, Light = 4.6f;
         /// Kısa anın saniyesi. -1: başlamadı.
         float drawing = -1;
-        bool Last => tonight && Data.nights == RaffleNumbers.Nights - 1;
+        bool LastNight => tonight && Data.nights == RaffleNumbers.Nights - 1;
 
         public override void Tick(float dt)
         {
-            if (!Last || G.Skipping) { Dim = 0; return; }
+            if (!LastNight || G.Skipping) { Dim = 0; return; }
             if (drawing < 0)
             {
                 if (G.Clock < RaffleNumbers.DrawAt) return;
