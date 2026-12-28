@@ -594,4 +594,5 @@ Toplam bedel işte yazılıydı ($4.500), kalan sayılar öneridir.
 - Üç kişi duvardaki ekranlardan aynı yarışı izler, herkes kendi atına oynar. Altı atın oranı 2/1 ile 12/1 arasıdır, kasa payı hepsinde aynıdır: %7,9. Ayarı ve kural düğmesi yoktur.
 - Ekranda kazandığı görülen at, hesabın çektiği attır.
 - Derbi gecesinde kart ekran kiralamayı değil, maça bahis almayı sorar. Bahis alınırsa gece sakin geçmez, gişe dolar, gelen her müşteriden kasaya $15 kalır (raporda "Match bets"). Salonda televizyon olsa da kart gelir.
+- Bot ölçümü (kumarhanede ilk 12 gece, 14 tohum, iki bot): salon gecede ortalama $500 civarı getirir, kira ve gider düşünce bedelini yaklaşık 11 gecede çıkarır. Bot onu sahneden önce alır, o yüzden ilk 12 gecede sahne kurduğu oyun 10/28'den 1/28'e iner. Fazla gelirse ilk düşürülecek sayı bahis payıdır (`stake`, %30).
 - F1: "Add the race book".
