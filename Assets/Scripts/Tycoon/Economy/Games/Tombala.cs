@@ -18,7 +18,7 @@ namespace Casino.Tycoon
         public override bool NeedsDealer => false;
         public override bool HasScreen => false;
         public override string Model => "hilo";
-        public override string HandSound => "rattle";
+        public override string HandSound => "clack";
         public override string WinSound => "cheer";
         public override HouseEdge.GameInfo MakeGame() => new()
         {
