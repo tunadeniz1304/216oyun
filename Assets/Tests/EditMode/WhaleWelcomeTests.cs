@@ -168,6 +168,28 @@ namespace Casino.Tests
             Assert.IsTrue(ready, "hiç balina gelmedi");
         }
 
+        /// Yürürken para kaybetmez, masada ön kapıdan gelen kadar kalır.
+        [Test] public void The_first_hand_is_played_after_the_long_walk([Values] bool early)
+        {
+            Furnish();
+            Open();
+            var who = Whales.Enter();
+            who.nature.quirk = early ? Quirk.Early : Quirk.Raises;
+            who.walk = WhaleWelcome.LongerFor(who.nature.quirk);
+            var body = BodyOf(who);
+            body.hurry = WhaleWelcome.PaceOf(who);
+            float start = g.Clock;
+            Assert.IsTrue(Until(() => who.table != null, 1));
+            Assert.IsTrue(Until(() => who.hands > 0 || who.why != Leave.None, 30));
+            float first = g.Clock - start;
+            Assert.AreEqual(Leave.None, who.why);
+            Assert.GreaterOrEqual(first, WhaleWelcome.LongerFor(who.nature.quirk));
+            Until(() => body.Using || who.why != Leave.None, 30);
+            TestContext.Out.WriteLine($"ilk el {first:0.0}, oturdu {g.Clock - start:0.0}");
+            Assert.IsTrue(body.Using, "hesaptan çıkmadan oturdu: " + who.why);
+            Assert.Less(g.Clock - start - first, 5, "ilk elden az sonra masada");
+        }
+
         /// Karşılama hesabı bekletmez: masası hemen bellidir, erken kalkan vaktinde gider.
         [Test] public void The_welcome_never_keeps_a_whale_that_wants_to_leave()
         {

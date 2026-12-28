@@ -10,6 +10,9 @@ namespace Casino.Tycoon
         public const float Lead = 10, Wait = 4;
         /// Tünel VIP odadan uzaktır: balina bu hızla yürür, müdür biraz önden gider. Erken kalkanın vakti dardır, selam beklemez, daha hızlı yürür (#834).
         public const float Pace = 1.8f, EarlyPace = 2.1f;
+        /// Tünelden masaya yol, ön kapıdan gelene göre bu kadar saniye uzundur (ölçüldü). Bu kadar erken gelir, ilk elini bu kadar geç oynar: masadaki süresi değişmez.
+        public const float Longer = 12, EarlyLonger = 7;
+        public static float LongerFor(Quirk q) => q == Quirk.Early ? EarlyLonger : Longer;
         const float HostFaster = .25f;
         /// Selamın süresi ve müdürün önden gitme payı. Karşılama en çok Longest saniye sürer.
         const float Greet = 1.3f, Ahead = .8f, Longest = 28;

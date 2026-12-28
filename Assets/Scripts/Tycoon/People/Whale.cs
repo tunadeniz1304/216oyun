@@ -102,6 +102,7 @@ namespace Casino.Tycoon
             due = dice.NextDouble() < Chance ? Mathf.Lerp(WhaleNumbers.From, WhaleNumbers.Until, (float)dice.NextDouble()) : -1;
             planned = (Quirk)(1 + G.Dice("whale quirk").Next(3));
             if (due >= 0 && planned == Quirk.Early) due = Mathf.Lerp(WhaleNumbers.From, WhaleNumbers.EarlyUntil, Mathf.InverseLerp(WhaleNumbers.From, WhaleNumbers.Until, due));
+            if (due >= 0 && BackDoor) due = Mathf.Max(1, due - WhaleWelcome.LongerFor(planned));
             if (Sim is not { } sim) return;
             sim.Played += (g, _, _) =>
             {
@@ -144,6 +145,7 @@ namespace Casino.Tycoon
             }
             if (Here == null) return null;
             bool unseenOne = Discreet(Here);
+            if (unseenOne) Here.walk = WhaleWelcome.LongerFor(Here.nature.quirk);
             Tell(unseenOne ? "A whale comes up the tunnel. The press missed it." : "A whale walks in.", true, Ico.Coin);
             if (unseenOne && !G.Skipping && G.Find<NightFloor>()?.BodyOf(Here) is { } body)
             {
