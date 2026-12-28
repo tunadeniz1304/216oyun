@@ -353,7 +353,7 @@ namespace Casino.Tycoon
         {
             var a = BodyOf(g); bodies.Remove(g); if (!a) return; a.body.DropGlass(); if (g.why == Leave.Broke) Icon(a, Ico.Sad); else if (g.why is Leave.Angry or Leave.NotPaid) Icon(a, Ico.Fist); else if (g.why == Leave.NoSeat) Icon(a, Ico.Seat); if (g.why == Leave.Done && g.wallet > 0) a.KeepChips(); a.SendOut();
         }
-        static void Icon(Agent a, Ico i) => StoryUI.I.Bubble(a.transform, 1.62f, i, 2.4f);
+        static void Icon(Agent a, Ico i) { if (StoryUI.I) StoryUI.I.Bubble(a.transform, 1.62f, i, 2.4f); }
 
         /// Oynayanlardan biri büyük kazanmış gibi yapar, para değişmez.
         public override void Dev(DevMenu m)

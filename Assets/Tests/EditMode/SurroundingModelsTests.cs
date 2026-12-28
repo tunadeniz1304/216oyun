@@ -121,11 +121,11 @@ namespace Casino.Tests
         {
             var s = Build(District.Market);
             Road(s, -16.46f, 3.4f, -32.46f, 24.26f, false);
-            Walks(s, new(-13.41f, -17), new(-13.41f, 17), new(-19.86f, -17), new(-19.86f, 17));
+            Walks(s, new(-13.41f, -17), new(-13.41f, 17), new(-22.41f, -17), new(-22.41f, 17));
             Assert.IsEmpty(s.boats);
             Positions(s.lamps, new(-14.73f, 2.6f, -4.6f), new(-14.73f, 2.6f, 4.6f));
             Positions(s.lampSpots, new(-15.44f, -.16f, -11), new(-15.44f, -.16f, -4.6f), new(-15.44f, -.16f, 4.6f),
-                new(-15.44f, -.16f, 11), new(-17.48f, -.16f, -8), new(-17.48f, -.16f, 1.5f), new(-17.48f, -.16f, 8));
+                new(-15.44f, -.16f, 11), new(-17.48f, -.16f, -8.4f), new(-17.48f, -.16f, 8.4f));
             CollectionAssert.AreEqual(new[] { 0, 0, 1, 3 }, s.bladeSigns.Select(b => b.wall));
             Assert.AreEqual(27, s.buildingSeams.Count);
             Positions(s.bladeSigns.Select(b => b.at).ToArray(), new(-8.19791f, -.05f, 11.26f), new(-.036234f, -.05f, 11.26f),
@@ -138,7 +138,7 @@ namespace Casino.Tests
             var s = Build(District.Coast);
             Road(s, -20.46f, 3.6f, -12.86f, 27.26f, true);
             Walks(s, new(-17.31f, -12.26f), new(-17.31f, 17), new(-22.76f, -13.96f), new(21.76f, -13.96f),
-                new(-23.31f, -12.26f), new(-23.31f, 17));
+                new(-26.41f, -12.26f), new(-26.41f, 17));
             Positions(s.lamps, new(-18.63f, 2.6f, -5.4f), new(-18.63f, 2.6f, 5.4f));
             Positions(s.lampSpots, new(-19.38f, -.16f, -5.4f), new(-19.38f, -.16f, 5.4f),
                 new(-30.34f, -.03f, -13.08f), new(-11.94f, -.03f, -13.08f), new(6.46f, -.03f, -13.08f),
