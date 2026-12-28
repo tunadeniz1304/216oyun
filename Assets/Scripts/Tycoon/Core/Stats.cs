@@ -54,7 +54,7 @@ namespace Casino.Tycoon
         public static bool RaidFree(Game g) => g.Night <= PoliceNumbers.SafeNights;
 
         /// Isı göstergesinin ipucuna eklenen cümle: ilk gecelerde neden güvende olduğu, sonra bu gecenin gerçek şansı.
-        public static string HeatNote(Game g) => RaidFree(g) ? $" No raids on nights 1-{PoliceNumbers.SafeNights}." : RaidRisk.Tip(g);
+        public static string HeatNote(Game g) => (RaidFree(g) ? $" No raids on nights 1-{PoliceNumbers.SafeNights}." : RaidRisk.Tip(g)) + StaffAlert.Note(g);
 
         /// Memnuniyet bölgesi: 0 düşük (<60), 1 olağan (60-78), 2 yüksek (>78).
         public static int JoyZone(float joy) => joy < NightNumbers.JoyLow ? 0 : joy > NightNumbers.JoyHigh ? 2 : 1;

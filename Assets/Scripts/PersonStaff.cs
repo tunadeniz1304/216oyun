@@ -112,6 +112,7 @@ namespace Casino
         {
             if (figure == null || !GameMode.HouseEdge) return;
             staffClothOn = false; broomWiping = false;
+            alert = MoveTowards(alert, gaitAgent && Tycoon.StaffAlert.On(gaitAgent.worker) ? 1 : 0, Max(0, t - alertAt) * 1.4f); alertAt = t;
             if (gesture != Gesture.None) return;
             switch (look.role)
             {
@@ -128,6 +129,10 @@ namespace Casino
             }
             if (look.role.IsStaff() && !Police && Tycoon.Fatigue.On) StaffTired(ref o, cyc); else Yawning = false;
         }
+
+        float alert, alertAt;
+        /// Gergin gecede sıkı duruş (#924): 0 her zamanki, 1 toparlanmış.
+        internal float Alert => alert;
 
         bool Police => look.figure != null && (look.figure.StartsWith("police_") || look.Has(Gear.Badge));
         /// Esniyor mu (testler ve galeri)?
@@ -174,12 +179,7 @@ namespace Casino
             float cross = Bump(Repeat(cyc + 4.3f, 11.2f), 0f, .6f, 4.2f, 5f);
             if (cross > 0f && !police)
             {
-                // ön kollar göğüste üst üste, eller karşı kolda
-                o.torso.x += 1.5f * cross;
-                Vector3 r = StaffTorsoPoint(o, new Vector3(-.075f, .19f, .105f));
-                Vector3 l = StaffTorsoPoint(o, new Vector3(.07f, .175f, .12f));
-                Reach(ref o, true, r, cross); Reach(ref o, false, l, cross);
-                askL = askR = HandShape.Relaxed;
+                CrossArms(ref o, cross);
                 return;
             }
 
@@ -192,6 +192,15 @@ namespace Casino
                 o.head.y += yaw; o.torso.y += yaw * .18f;
                 if (police) { o.torso.x += 1.5f * scan; }
             }
+        }
+
+        /// Ön kollar göğüste üst üste, eller karşı kolda. k: 0-1.
+        void CrossArms(ref Pose o, float k)
+        {
+            o.torso.x += 1.5f * k;
+            Reach(ref o, true, StaffTorsoPoint(o, new Vector3(-.075f, .19f, .105f)), k);
+            Reach(ref o, false, StaffTorsoPoint(o, new Vector3(.07f, .175f, .12f)), k);
+            askL = askR = HandShape.Relaxed;
         }
 
         // ---------- kapıcı ----------
@@ -254,7 +263,7 @@ namespace Casino
         {
             if (act is not (Act.Post or Act.Idle or Act.Look)) return;
             float hp = Repeat(cyc + 1.7f, 16f + Repeat(seed * 5.1f, 5f));
-            float hat = Bump(hp, 0f, .45f, 1.5f, 2.25f);
+            float hat = Bump(hp, 0f, .45f, 1.5f, 2.25f) * (1 - alert);
             if (hat > 0f)
             {
                 // arada şapkasına dokunur, başını hafif eğer
@@ -268,7 +277,13 @@ namespace Casino
             bool near = StaffGuestNear(1.9f);
             float gp = Repeat(cyc + 6.5f, 13f + Repeat(seed * 3.7f, 5f));
             float wave = Bump(gp, 0f, .55f, 2.4f, 3.2f);
-            float k = Max(near ? 1f : 0f, wave);
+            float k = Max(near ? 1f : 0f, wave) * (1 - alert);
+            if (alert > 0f)
+            {
+                // gergin gecede kollar kavuşuk, gelene yalnız başıyla selam verir (#924)
+                CrossArms(ref o, SmoothStep(0, 1, alert));
+                if (near) o.head.x += 7f * alert * Max(0, Sin(t * 2.2f));
+            }
             if (k <= 0f) return;
             // müşteriyi buyur eder: kol omuzdan yana-öne 60 derece açılır, avuç açık, baş hafif eğik
             float sway = Sin(t * 1.9f + seed) * 2f;
@@ -286,7 +301,7 @@ namespace Casino
         {
             if (act == Act.Cheer) return;
             bool collect = false; float lift = 0f, env = 0f;
-            float p = Repeat(cyc + 3.3f, 12f);
+            float p = Repeat(cyc + 3.3f, alert > .5f ? 6f : 12f); // gergin gecede bardakları iki kat sık toplar (#924)
             float bend = 0f;
             if (act is Act.Idle or Act.Look && gesture != Gesture.Give)
             {
@@ -508,6 +523,14 @@ namespace Casino
             if (act is Act.Idle or Act.Look) { StaffGlasses(ref o, cyc, 2.6f); return; }
             if (act != Act.Tend) return;
             // tuşlara basar; bankonun üstünde, yüz hizasının altında kalır
+            if (alert > .5f)
+            {
+                // gergin gecede eller bankoda durur, gözü salonda
+                o.torso = new Vector3(4, 0, 0); o.head = new Vector3(3, Sin(t * .7f + seed) * 24f, 0);
+                ReachWorld(ref o, false, OnDesk(-.1f, .24f, .03f), 1f); ReachWorld(ref o, true, OnDesk(.1f, .24f, .03f), 1f);
+                askL = askR = HandShape.Flat;
+                return;
+            }
             float tap = Max(0f, Sin(t * 7f));
             o.torso = new Vector3(7, Sin(t * .5f) * 4f, 0);
             o.head = new Vector3(15 + Sin(t * 1.1f) * 3f, Sin(t * .6f) * 8f, 0);
