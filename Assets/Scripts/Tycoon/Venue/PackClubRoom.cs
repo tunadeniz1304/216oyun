@@ -5,7 +5,6 @@ namespace Casino.Tycoon
 {
     public abstract class ClubRoomPack : ItemPack
     {
-        public const int MaxCopies = 3;
         public override int Venue => 2;
     }
 
@@ -14,7 +13,7 @@ namespace Casino.Tycoon
         public const string Id = "speakers";
         public override string Key => Id;
         public override string EnglishName => "Speaker stack";
-        public override string Description => "Draws more dancers but makes nearby tables noisy.";
+        public override string Does => "Draws more dancers but makes nearby tables noisy.";
         public override ItemDef MakeCard() => new() { cat = PackWords.Decor, build = Shapes.SpeakerStack };
         public override ItemStat MakeStats() => new() { price = 550, nightly = 5, breaks = true };
     }
@@ -23,18 +22,18 @@ namespace Casino.Tycoon
     {
         public override string Key => "vinylwall";
         public override string EnglishName => "Vinyl wall";
-        public override string Description => "Records on the wall add appeal.";
+        public override string Does => "Records on the wall add appeal.";
         public override ItemDef MakeCard() => new() { cat = PackWords.WallDecor, wall = true, hDef = 1.75f, b = new Swatch(PackWords.Wood, Palette.Woods), build = Shapes.VinylWall };
-        public override ItemStat MakeStats() => new() { price = 350, appeal = 2 };
+        public override ItemStat MakeStats() => new() { price = 350, appeal = 2, most = 3 };
     }
 
     public class SynthStandPack : ClubRoomPack
     {
         public override string Key => "synth";
         public override string EnglishName => "Synth stand";
-        public override string Description => "Adds appeal beside the DJ or anywhere on the floor.";
+        public override string Does => "Adds appeal beside the DJ or anywhere on the floor.";
         public override ItemDef MakeCard() => new() { cat = PackWords.Decor, build = Shapes.SynthStand };
-        public override ItemStat MakeStats() => new() { price = 380, appeal = 2 };
+        public override ItemStat MakeStats() => new() { price = 380, appeal = 2, most = 3 };
     }
 
     public class SmokedMirrorPack : ClubRoomPack
@@ -42,9 +41,9 @@ namespace Casino.Tycoon
         public const string Id = "mirrorwall";
         public override string Key => Id;
         public override string EnglishName => "Smoked mirror";
-        public override string Description => "Adds appeal against a wall.";
+        public override string Does => "Adds appeal against a wall.";
         public override ItemDef MakeCard() => new() { cat = PackWords.Decor, build = Shapes.SmokedMirror };
-        public override ItemStat MakeStats() => new() { price = 600, appeal = 3 };
+        public override ItemStat MakeStats() => new() { price = 600, appeal = 3, most = 3 };
     }
 
     public class RoundBoothPack : ClubRoomPack
@@ -52,18 +51,18 @@ namespace Casino.Tycoon
         public const string Id = "banquette";
         public override string Key => Id;
         public override string EnglishName => "Round booth";
-        public override string Description => "Seats six guests together in comfort.";
+        public override string Does => "Seats six guests together in comfort.";
         public override ItemDef MakeCard() => new() { cat = PackWords.Seating, a = new Swatch(PackWords.Cloth, Palette.Fabrics), build = Shapes.RoundBooth };
-        public override ItemStat MakeStats() => new() { price = 900, comfort = 5 };
+        public override ItemStat MakeStats() => new() { price = 900, comfort = 5, most = 3 };
     }
 
     public class GlassBlockBarPack : ClubRoomPack
     {
         public override string Key => Bars.Glass;
         public override string EnglishName => "Glass block bar";
-        public override string Description => "A bartender can serve drinks here even in the main hall.";
-        public override ItemDef MakeCard() => new() { cat = PackWords.Counter, a = new Swatch(PackWords.Cloth, Palette.Fabrics), build = Shapes.GlassBlockBar };
-        public override ItemStat MakeStats() => new() { price = 1900, nightly = 12, comfort = 5 };
+        public override string Does => "A bartender can serve drinks here even in the main hall.";
+        public override ItemDef MakeCard() => new() { cat = PackWords.BarAndCash, a = new Swatch(PackWords.Cloth, Palette.Fabrics), build = Shapes.GlassBlockBar };
+        public override ItemStat MakeStats() => new() { price = 1900, nightly = 12, comfort = 5, most = 3 };
     }
 }
 

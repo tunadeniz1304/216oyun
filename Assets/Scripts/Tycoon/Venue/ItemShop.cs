@@ -22,7 +22,7 @@ namespace Casino.Tycoon
         // ---------- paket şartı: yıldız ya da gece (#959) ----------
         static Dictionary<string, ItemPack> packOf;
         static int packVersion = -1;
-        internal static ItemPack PackOf(string key)
+        static ItemPack PackOf(string key)
         {
             if (key == null) return null;
             if (packVersion != ItemPacks.Version)

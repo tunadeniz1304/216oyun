@@ -61,20 +61,20 @@ namespace Casino.Tycoon
 
         /// Çalışan eşyanın bir değere kattığı. Oyunların cazibesini NightShift sayıyor (NightNumbers.GameAppeal), burada yeniden sayılmaz.
         /// Müşterinin girmediği odadaki süs ve konfor sayılmaz (#447).
-        static int Adds(ItemData d, Mod mod)
-        {
-            if (mod == Mod.Appeal && HouseEdge.Of(d.type) != null || (mod == Mod.Appeal || mod == Mod.Comfort) && Zones.Hidden(d)) return 0;
-            int value = ItemStats.Value(d, mod);
-            if (value == 0 || ItemShop.PackOf(d.type) is not ClubRoomPack || Game.I?.Venue == null) return value;
+        static int Adds(ItemData d, Mod mod) =>
+            mod == Mod.Appeal && HouseEdge.Of(d.type) != null || (mod == Mod.Appeal || mod == Mod.Comfort) && Zones.Hidden(d) || Spare(d) ? 0 : ItemStats.Value(d, mod);
 
-            // Yalnız ilk üç görünür ve çalışan kopya katkı verir.
-            int copies = 0;
-            foreach (var item in Game.I.Venue.hall.items)
+        /// Bu türün sayılan adedi (ItemStat.most) bundan önce konanlarla doldu mu? Dükkândaki eşya hepsinden sonra gelir.
+        static bool Spare(ItemData d)
+        {
+            if (ItemStats.Of(d.type) is not { most: > 0 } r || Game.I?.Venue?.hall is not { } hall) return false;
+            int before = 0;
+            foreach (var i in hall.items)
             {
-                if (item == d || d.id != 0 && item.id == d.id) break;
-                if (item.type == d.type && !Zones.Hidden(item) && Game.I.OutOfUse(item) == null && ++copies >= ClubRoomPack.MaxCopies) return 0;
+                if (d.id != 0 && i.id == d.id) break;
+                if (i.type == d.type && Game.I.OutOfUse(i) == null) before++;
             }
-            return value;
+            return before >= r.most;
         }
 
         /// Aynı süsün kopyaları gittikçe az Appeal verir (#431): ilki tam, ikincisi yarım, üçüncüsü üçte bir.
