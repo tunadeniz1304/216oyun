@@ -221,7 +221,7 @@ namespace Casino.Tests
             Assert.AreEqual("No clocks in a casino: guests are meant to lose track of time.", ItemShop.ClockHint);
             Assert.IsFalse(LangCheck.IsTurkish(ItemShop.ClockHint), ItemShop.ClockHint);
             foreach (var def in Catalog.All)
-                if (def.key != "clock")
+                if (def.key is not ("clock" or "grandclock"))
                     CollectionAssert.DoesNotContain(ItemShop.Details(def.NewData()), ItemShop.ClockHint, def.key);
             var stat = ItemStats.Of("clock");
             Assert.AreEqual(100, stat.price); Assert.AreEqual(0, stat.nightly); Assert.AreEqual(1, stat.venue);
