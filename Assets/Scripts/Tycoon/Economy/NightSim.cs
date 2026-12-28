@@ -60,6 +60,8 @@ namespace Casino.Tycoon
         public float near;
         /// Gürültülü makine ya da müziğin dibindeki masa (GuestMind.Loud).
         public bool loud;
+        /// Kapıdan görünen yerin çekimi: yol üstünde 1'den büyük, gizli köşede küçük (DoorView, #934).
+        public float sight = 1;
         /// Burada oynayan ne kadar uzun kalır? Yanında koltuk takımı varsa 1'den büyük (Zones).
         public float stay = 1;
         /// Bu geceki kazanç, el sayısı ve oynanan para.
@@ -369,14 +371,14 @@ namespace Casino.Tycoon
             if ((g.stay -= Step / (g.table.stay * GuestMind.Stay(g, Plan))) <= 0) Go(g, Leave.Done);
         }
 
-        /// Boş yeri olan masalardan biri; payı hoşgörüsünü aşan masa daha az, sevdiği oyun daha çok seçilir. VIP masasına yalnız zengin müşteri oturur; orada yer varken başka masaya bakmaz. Balina yalnız beğendiği VIP masasına oturur.
+        /// Boş yeri olan masalardan biri; payı hoşgörüsünü aşan masa daha az, sevdiği oyun ve yol üstündeki masa daha çok seçilir. Sevdiği oyunu gizli köşede de arar (#934). VIP masasına yalnız zengin müşteri oturur; orada yer varken başka masaya bakmaz. Balina yalnız beğendiği VIP masasına oturur.
         GameTable Choose(Guest g)
         {
             // Kuraldan kalkan önce başka bir masa arar.
             var avoid = g.avoidOnce;
             g.avoidOnce = null;
             bool own = g.vip && Plan.tables.Exists(t => t != avoid && t.vip && t.HasSeat);
-            double W(GameTable t) => t != avoid && t.HasSeat && Spreads(g, t) && (g.kind == GuestType.Whale ? Whales.Likes(t, g) : t.vip ? g.vip : !own) ? (g.Type.Likes(t.type) ? NightNumbers.LikedWeight : 1) * GuestMind.Pull(g, t) / (1 + Math.Max(0, t.Felt * 100 - g.Type.tolerance)) : 0; double all = 0; foreach (var t in Plan.tables) all += W(t); if (all <= 0) return null; double p = dice.NextDouble() * all; GameTable last = null;
+            double W(GameTable t) => t != avoid && t.HasSeat && Spreads(g, t) && (g.kind == GuestType.Whale ? Whales.Likes(t, g) : t.vip ? g.vip : !own) ? (g.Type.Likes(t.type) ? NightNumbers.LikedWeight * Math.Max(1, t.sight) : t.sight) * GuestMind.Pull(g, t) / (1 + Math.Max(0, t.Felt * 100 - g.Type.tolerance)) : 0; double all = 0; foreach (var t in Plan.tables) all += W(t); if (all <= 0) return null; double p = dice.NextDouble() * all; GameTable last = null;
             foreach (var t in Plan.tables) { double w = W(t); if (w <= 0) continue; last = t; if ((p -= w) < 0) break; } return last;
         }
         static int Bet(Guest g, GameTable t) => Math.Max(2, (int)Math.Round(g.budget * HouseEdge.Of(t.type).stake * (g.crew ? NightNumbers.CrewStake : 1)));

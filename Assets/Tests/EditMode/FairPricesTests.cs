@@ -187,7 +187,8 @@ namespace Casino.Tests
 
         [Test] public void Each_hotel_deal_is_better_for_some_casino()
         {
-            Assert.Less(ShuttleGain(60, .4f), 0, "küçük salonda pay kazandırır");
+            // %40 dolu salon iki yolun tam sınırındaydı: fark dört ayrı 150 gecede -19 ile +3 arasında oynuyor. %30'da -34 ile -14 (#934).
+            Assert.Less(ShuttleGain(60, .3f), 0, "küçük salonda pay kazandırır");
             Assert.Greater(ShuttleGain(100, 1), 0, "dolu ve ünlü salonda servis kazandırır");
         }
     }
