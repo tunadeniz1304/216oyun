@@ -35,12 +35,14 @@ namespace Casino.Tycoon
         {
             if (World.I is not { nav: not null } w || !w.items.TryGetValue(d.id, out var p) || !p) return Catalog.Build(d).seats.Count;
             int n = 0;
-            foreach (var s in p.seats) if (Agent.Reachable(s)) n++;
+            foreach (var s in p.seats) if (CanSit(s)) n++;
             return n;
         }
 
         /// İnsanı eşyadaki boş bir yere yollar. Yer yoksa ya da hiçbirine yürünemiyorsa false.
-        public static bool Join(Agent a, PlacedItem p) => p.seats.Exists(s => !s.user && Agent.Reachable(s) && a.GoToSeat(s));
+        public static bool Join(Agent a, PlacedItem p) => p.seats.Exists(s => !s.user && CanSit(s) && a.GoToSeat(s));
+        /// Kapıdan bu yere yürünebiliyor mu?
+        static bool CanSit(Seat s) => Agent.Reachable(s) && World.I.nav.Region(Agent.Approach(s)) == Mathf.Max(1, World.I.nav.Region(Crowd.I ? Crowd.I.DoorInside : Vector2.zero));
 
         /// Deneme menüsü: bütün yerlerine geçilebilen boş bir köşe bulur.
         public static bool OpenSpot(World w, ItemData d)
