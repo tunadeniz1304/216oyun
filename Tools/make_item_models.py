@@ -62,6 +62,8 @@ CHOSEN = {
     "carstand": {}, "carcity": {}, "carclassic": {}, "carsport": {},
     # m3.py: kulübün küçük gelir makineleri (#981)
     "atm": {}, "photobooth": {}, "cigmachine": {}, "karaoke": {}, "popcorn": {},
+    # kumarhanenin lobi süsleri (#982)
+    "fountain": {}, "aquarium": {}, "goldpalm": {}, "crystalcurtain": {}, "telex": {},
     # liman ve duvar süsleri (#975)
     "umbrella": {}, "dartboard": {"size": .85}, "birdcage": {}, "shipwheel": {"size": .72},
     "fishnet": {"size": .85}, "modelship": {"size": .9}, "boombox": {"A": ("plastic:#b9bcc0",), "size": .75}, "wallcal": {"size": .9},

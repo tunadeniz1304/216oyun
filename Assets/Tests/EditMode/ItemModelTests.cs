@@ -13,7 +13,8 @@ namespace Casino.Tests
             "glassblocks", "ceilingfan", "crttv", "gumball", "sodafridge", "roulette", "roulettewheel", "blackjack", "poker",
             "hilo", "baccarat", "craps", "autoroulette", "foosball", "airhockey", "arcade", "pinball", "cocktailarcade", "queuebench", "borne",
             "bellbutton", "moneycounter", "dummystock", "rotaryphone", "highcard", "tombala", "tombalacage", "coinpusher", "coinpushershelf",
-            "umbrella", "dartboard", "birdcage", "shipwheel", "fishnet", "modelship", "boombox", "wallcal" };
+            "umbrella", "dartboard", "birdcage", "shipwheel", "fishnet", "modelship", "boombox", "wallcal",
+            "fountain", "aquarium", "goldpalm", "crystalcurtain", "telex" };
 
         [Test] public void The_file_is_whole([ValueSource(nameof(Names))] string name)
         {
