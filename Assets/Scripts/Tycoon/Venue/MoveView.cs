@@ -60,22 +60,25 @@ namespace Casino.Tycoon
                 return value;
             }
             float rep = g.Get(Stat.Reputation), heat = g.Get(Stat.Heat);
-            int left = g.Cash - to.price;
+            int cost = MoveNumbers.CostOf(g, to), left = g.Cash - cost;
             Cell("CASH", Lang.Money(g.Cash), Lang.Money(left));
             Cell("REPUTATION", rep.ToString("0"), MoveNumbers.ReputationAfter(rep).ToString("0"));
             Cell("HEAT", heat.ToString("0"), MoveNumbers.HeatAfter(heat).ToString("0"));
             rent = Cell("RENT A NIGHT", "", ""); // kimin geldiğine göre değişir: Fill yazar
 
             // yeni mekân boştur, bedeli de kasanın hepsi olabilir: ilk masaya para kalmadığını önceden söyle
-            string note = $"The {to.name.ToLowerInvariant()} starts empty. Your items and rooms do not come with you.";
-            if (ItemStats.CheapestTable(to.tier) is var price && left < price)
+            string note = $"The {to.name.ToLowerInvariant()} starts empty. What stands in the hall and your rooms stay behind.";
+            if (ItemStats.CheapestTable(to.tier) is var price && left < price && !g.Venue.hall.box.Exists(d => HouseEdge.Of(d.type) != null)) // kutuda oyun varsa masa hazırdır
                 note += $" The cheapest table costs {Lang.Money(price)}, so you will need a loan.";
-            if (MoveNumbers.BribeShort(g, to)) note += " " + MoveNumbers.BribeLine(g, to);
+            if (left < 0) note = $"You are {Lang.Money(-left)} short. Take items out of the box or sell some."; // mekâna yeter, nakliyeye yetmez
+            else if (MoveNumbers.BribeShort(g, to)) note += " " + MoveNumbers.BribeLine(g, to);
             p.Add(Hud.Text(note, "move-note"));
 
             var foot = TycoonHud.Box("move-foot", p);
             foot.Add(Hud.Btn(Ico.Undo, "Back", Close, null, "move-back"));
-            foot.Add(Hud.Btn(Ico.Door, $"Pay {Lang.Money(to.price)} and move in", Go, null, "move-go"));
+            var go = Hud.Btn(Ico.Door, $"Pay {Lang.Money(cost)} and move in", Go, null, "move-go");
+            go.EnableInClassList("off", left < 0);
+            foot.Add(go);
             Fill();
         }
 

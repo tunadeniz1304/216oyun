@@ -583,7 +583,7 @@ namespace Casino.Tycoon
         /// VIP gecesi VIP odada geçer: oda ve orada boş bir yer ister. Gündüz (F1) yalnız odaya bakılır.
         public override string WhyNot(string key) =>
             key != "vip" || Special.VipSeat ? null :
-            !Rooms.Has(RoomKind.Vip) ? "Needs a VIP room" :
+            !Rooms.Ready(RoomKind.Vip) ? "Needs a VIP room" :
             Special.Sim != null ? "No free seat in the VIP room" : null;
 
         /// Süreli müşteri artışı, itibar ve ısı etkisi seçmeden önce ve sonuçta açıkça yazsın.

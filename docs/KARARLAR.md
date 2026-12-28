@@ -448,6 +448,8 @@ Berke'nin notu: simge göstergelerin yanında, alttan panel yok. Son üç madde 
 - Gündüz, eşyanın üstündeki çubuktan kutuya girer; kutu simgesinin listesinden geri alınır. Yer sınırı yok. Satış sayılmaz, para oynamaz.
 - Kutudaki eşya puan vermez, elektrik yazmaz, yıpranmaz. Kuralı, rengi ve yıpranması aynı kalır.
 - Taşınırken kutu yeni mekâna gelir (#948).
+- Kutunun nakliyesi eşya fiyatının %25'idir, mekânın bedeliyle birlikte ödenir (#985, şimdilik). Oran bot ölçümüyle seçildi.
+- Eski mekân müdüre bırakılırsa, salondan eksilen eşya oranında az kazandırır (#985). Eşyanın ve oyunların payından küçüğü sayılır, son 7 geceye göre. Satış fiyatı değişmez.
 - Haciz kutudaki eşyayı da alır.
 - Son çalışan oyun ve kupalar kutuya girmez.
 
@@ -502,6 +504,13 @@ Fiyat işte yazılıydı, kalan sayılar öneridir.
 - Tek eşyadır: sahnedeki sunucu, tahta, kafes ve dört masa birlikte gelir. Yirmi kişi oynar.
 - Sunucu krupiyedir, onsuz oyun açılmaz.
 - Kasa kart parasının %8'ini tutar. Kazanan bahsinin 4 ya da 14 katını alır. Tek kuralı vardır, ayarı yoktur.
+
+## Yeni oda bir gecede yapılır (#992)
+Kararı #948'in cevapları verdi. Aşağıdaki ayrıntılar öneridir.
+- Alınan odanın kapısına perde ve küçük bir iskele gelir. Eşyası aynı gün dizilebilir, ama o gece içeri girilmez ve içindeki hiçbir şey çalışmaz.
+- Ertesi sabah perde yere düşer, oda açılır. "Fewer effects" açıkken perde hareketsiz kalkar.
+- İlk gece, her mekânın ilk odası ve ön yüzler beklemez.
+- Oda kapalıyken kirası işler.
 
 ## Dev slot ve Keno (#973)
 Fiyatlar işte yazılıydı, kalan sayılar öneridir.
