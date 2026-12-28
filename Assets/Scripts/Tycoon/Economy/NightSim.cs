@@ -166,6 +166,26 @@ namespace Casino.Tycoon
         /// Bekleyen içki siparişi teslim edildi (garson misafirin yanına vardı).
         public void ServeDrink(Guest g, int pay) { if (closed || pay <= 0) return; Drinks += pay; Drank?.Invoke(g, pay); }
 
+        /// Büyük kazanan bara tur ısmarladı: kim, ne ödedi (#931). Para cüzdanından çıkar, bara girer. Played'den önce gelir.
+        public event Action<Guest, int> Rounded;
+        /// Turu ısmarlayan; bu gece yoksa null. Toke: masadaki krupiyelere bıraktığı.
+        public Guest RoundBy { get; private set; }
+        public int Toke { get; private set; }
+        /// Zar atmaz: tur gecenin sıradaki ellerini değiştirmez.
+        internal bool BuyRound(Guest g, int won)
+        {
+            if (RoundBy != null || closed || !Plan.bar) return false;
+            float glass = (NightNumbers.DrinkMin + NightNumbers.DrinkMax) / 2f * NightNumbers.DrinkPrice(Plan.tier) * Plan.drinkTimes;
+            int pay = (int)Math.Min(Math.Min(glass * Math.Min(Inside.Count, NightNumbers.RoundGlasses), won * NightNumbers.RoundShare), g.wallet);
+            if (pay <= 0) return false;
+            RoundBy = g;
+            g.wallet -= pay;
+            Drinks += pay;
+            if (Plan.tables.Exists(t => t.hands > 0 && HouseEdge.NeedsDealer(t.type))) g.wallet -= Toke = Math.Min((int)(won * NightNumbers.TokeShare), g.wallet);
+            Rounded?.Invoke(g, pay);
+            return true;
+        }
+
         readonly List<Guest> coming = new(); readonly Random dice; float debt; bool closed; int brought;
 
         public NightSim(NightPlan plan)
@@ -381,6 +401,7 @@ namespace Casino.Tycoon
             g.lastGame = t.type;
             TrustSum += g.Type.tolerance - t.Felt * 100;
             g.wallet -= gain; g.hands++; Take += gain; if (HouseEdge.Big(t.type, bet, gain)) BigWins++; g.edgeMood = NightNumbers.EdgeMood(g.Type, t.Felt);
+            if (NightNumbers.BuysRound(Plan.tier, bet, -gain) && g.kind != GuestType.Cheat) BuyRound(g, -gain);
             float want = Math.Clamp(Base + t.near + g.edgeMood + (g.Type.Likes(t.type) ? NightNumbers.LikedMood : 0) + g.decorMood, 0, 100); g.mood += (want - g.mood) * .35f; Played?.Invoke(g, t, gain);
             if (g.why != Leave.None) return; if (g.wallet < 2) Go(g, Leave.Broke); else if (g.mood < NightNumbers.MoodLeave) Go(g, Leave.Angry);
         }
