@@ -395,7 +395,7 @@ namespace Casino.Tycoon
             if (gain < 0 && Till != null && -gain > Till()) { t.Cancel(bet, gain); if (Owe?.Invoke(g, -gain) == true) { g.hands++; return; } Unpaid++; g.mood = NightNumbers.MoodNotPaid; NotPaid?.Invoke(g, -gain); Go(g, Leave.NotPaid); return; }
             TrustSum += g.Type.tolerance - t.Felt * 100;
             g.wallet -= gain; g.hands++; Take += gain; if (HouseEdge.Big(t.type, bet, gain)) BigWins++; g.edgeMood = NightNumbers.EdgeMood(g.Type, t.Felt);
-            if (NightNumbers.BuysRound(bet, -gain) && g.kind != GuestType.Cheat) BuyRound(g, -gain);
+            if (NightNumbers.BuysRound(Plan.tier, bet, -gain) && g.kind != GuestType.Cheat) BuyRound(g, -gain);
             float want = Math.Clamp(Base + t.near + g.edgeMood + (g.Type.Likes(t.type) ? NightNumbers.LikedMood : 0) + g.decorMood, 0, 100); g.mood += (want - g.mood) * .35f; Played?.Invoke(g, t, gain);
             if (g.why != Leave.None) return; if (g.wallet < 2) Go(g, Leave.Broke); else if (g.mood < NightNumbers.MoodLeave) Go(g, Leave.Angry);
         }

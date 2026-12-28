@@ -54,13 +54,14 @@ namespace Casino.Tests
 
         [Test] public void Only_a_really_big_win_buys_a_round()
         {
-            Assert.IsTrue(NightNumbers.BuysRound(20, 200)); Assert.IsFalse(NightNumbers.BuysRound(20, 199), "az para"); Assert.IsFalse(NightNumbers.BuysRound(100, 700), "bahsin katı az");
+            Assert.IsTrue(NightNumbers.BuysRound(1, 20, 200)); Assert.IsFalse(NightNumbers.BuysRound(1, 20, 199), "az para"); Assert.IsFalse(NightNumbers.BuysRound(1, 100, 700), "bahsin katı az");
+            for (int tier = 2; tier <= 3; tier++) Assert.Greater(NightNumbers.RoundLeast(tier), NightNumbers.RoundLeast(tier - 1));
         }
 
         [Test] public void The_winner_pays_the_round_from_their_own_pocket_once_a_night()
         {
             int rounds = 0;
-            for (int seed = 0; seed < 60; seed++)
+            for (int seed = 0; seed < 200; seed++)
             {
                 int paid = 0, times = 0, won = 0, drunk = 0; Guest by = null;
                 var s = Play(Rich(seed), .25f, x =>
@@ -71,7 +72,7 @@ namespace Casino.Tests
                 });
                 Assert.LessOrEqual(times, 1); Assert.AreEqual(drunk + paid, s.Drinks); Assert.IsTrue(s.Guests.All(g => g.wallet >= 0));
                 if (times == 0) { Assert.AreEqual(0, s.Toke); continue; }
-                rounds++; Assert.AreSame(by, s.RoundBy); Assert.GreaterOrEqual(won, NightNumbers.RoundLeast); Assert.LessOrEqual(paid, won * NightNumbers.RoundShare); Assert.LessOrEqual(s.Toke, won * NightNumbers.TokeShare);
+                rounds++; Assert.AreSame(by, s.RoundBy); Assert.GreaterOrEqual(won, NightNumbers.RoundLeast(3)); Assert.LessOrEqual(paid, won * NightNumbers.RoundShare); Assert.LessOrEqual(s.Toke, won * NightNumbers.TokeShare);
             }
             Assert.Greater(rounds, 0);
         }

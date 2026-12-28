@@ -115,12 +115,15 @@ namespace Casino.Tycoon
         public static float CrewLeaves(int tier) => 120 * Tuning.NightLength / Tuning.MinutesOpen(tier);
 
         // ---------- kazananın turu (#931) ----------
-        /// Bahsin en az bu kadar katını ve en az bu kadar parayı bir elde alan, gecede bir kez bara tur ısmarlar. Botla ölçüldü.
-        public const int RoundPays = 8, RoundLeast = 200;
+        /// Bahsin en az bu kadar katını ve en az RoundLeast kadar parayı bir elde alan, gecede bir kez bara tur ısmarlar.
+        /// Botla ölçüldü: kulüpte ve kumarhanede dört beş gecede bir olur.
+        public const int RoundPays = 8;
+        static readonly int[] RoundLeasts = { 200, 3000, 8000 };
+        public static int RoundLeast(int tier) => RoundLeasts[At(tier)];
         /// Turda en çok kaç bardak; tur ve krupiyelere bahşiş kazancın en çok bu kadarı.
         public const int RoundGlasses = 12;
         public const float RoundShare = .25f, TokeShare = .1f;
-        public static bool BuysRound(int bet, int paid) => paid >= RoundLeast && paid >= bet * RoundPays;
+        public static bool BuysRound(int tier, int bet, int paid) => paid >= RoundLeast(tier) && paid >= bet * RoundPays;
 
         // ---------- gece vardiyası (#916) ----------
         /// İşten çıkanlar 2. ve 3. mekânda gecenin son çeyreğinde peş peşe girer, kapanışa kadar kalır. Sayılar öneri.

@@ -425,7 +425,7 @@ namespace Casino.Tycoon
             m.Button("Raise the glasses", Round);
             m.Row("Winner's round", () => Sim is not { } s ? "-" : s.RoundBy == null ? "Not yet" : $"Guest {s.RoundBy.no}, toke {Lang.Money(s.Toke)}", ("Buy one", () =>
             {
-                foreach (var (g, b) in bodies) if (b && b.Using && IsPlay(b.seat) && Sim.BuyRound(g, NightNumbers.RoundLeast * 2)) { roundAt = G.Clock; break; }
+                foreach (var (g, b) in bodies) if (b && b.Using && IsPlay(b.seat) && Sim.BuyRound(g, NightNumbers.RoundLeast(G.Venue.tier))) { roundAt = G.Clock; break; }
             }));
             m.Button("Order at the bar", () => { foreach (var g in bodies.Keys) if (g.why == Leave.None && Pour(g)) break; });
             m.Row("Big wins tonight", () => $"{Cheer.Wins}, hall looked {Cheer.Noticed}, last {Cheer.Tier}, record {Lang.Money(Data.record)}", ("Big win", () =>
