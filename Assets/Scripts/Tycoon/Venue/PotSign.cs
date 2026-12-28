@@ -84,14 +84,16 @@ namespace Casino.Tycoon
                     if (p.data.h + half.y >= y - Height / 2 - BadgeHeight - Gap) Cut(p.data.u, half.x);
                 }
 
-                var (origin, yaw) = w.WallFrame(wall);
+                var (plane, yaw) = w.WallFrame(wall);
                 foreach (var (a, b) in gaps)
                 {
+                    var origin = plane + yaw * Vector3.forward * HallPlan.Off(hall, wall, (a + b) / 2);
                     float edge = Width / 2 + Gap;
                     if (b - a < edge * 2) continue;
                     foreach (var slot in slots)
                     {
                         float u = Mathf.Clamp((Quaternion.Inverse(yaw) * (slot - origin)).x, a + edge, b - edge);
+                        if (HallPlan.Hides(hall, wall, u, 1) || HallPlan.Hides(hall, wall, u, -1)) continue; // dönünce alçalan duvarda tabela havada kalırdı
                         var point = origin + yaw * new Vector3(u, y, -Gap);
                         int below = 0;
                         foreach (var s in slots) if (new Vector2(s.x - point.x, s.z - point.z).sqrMagnitude < Under * Under) below++;

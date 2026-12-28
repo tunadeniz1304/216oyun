@@ -45,7 +45,7 @@ namespace Casino.EditorTools
         {
             var s = new StringBuilder();
             s.Append(l.room.w).Append('x').Append(l.room.d).Append(d.type).Append(d.len).Append(room);
-            foreach (var z in l.rooms) s.Append('|').Append(z.room).Append(z.door).Append('x').Append(z.d);
+            foreach (var z in l.rooms) s.Append('|').Append(z.room).Append(z.edge).Append(z.door).Append('x').Append(z.w).Append('x').Append(z.d);
             foreach (var i in l.items) s.Append('|').Append(i.type).Append(i.len).Append(',').Append(i.x).Append(',').Append(i.z).Append(',').Append(i.rot).Append(',').Append(i.host).Append(',').Append(i.u);
             return s.ToString();
         }
@@ -107,7 +107,7 @@ namespace Casino.EditorTools
             nav.Rebuild(HallPlan.All(l), blocks);
             int inside = nav.Region(new Vector2(-l.room.w / 2 + .5f, 0));
             if (inside == 0) return false;
-            foreach (var z in l.rooms) if (nav.Region(new Vector2(z.door, -l.room.d / 2 + .3f)) != inside) return false;
+            foreach (var z in l.rooms) if (nav.Region(HallPlan.AtDoor(l, z, .3f)) != inside) return false;
             foreach (var i in all)
             {
                 if (HouseEdge.Of(i.type) == null) continue;
