@@ -159,7 +159,7 @@ namespace Casino.Tests
                     Assert.LessOrEqual(ratio, 1.2501f, who + " el boyu yumruğun 1.25 katından büyük");
                 }
             }
-            Assert.AreEqual(179, count, "figür sayısı");
+            Assert.AreEqual(188, count, "figür sayısı");
         }
 
         [Test] public void Same_shape_and_fist_switch_reuses_the_same_mesh()

@@ -54,7 +54,8 @@ namespace Casino.Tests
                 Assert.LessOrEqual(news.text.Length, 60, news.text);
                 Assert.IsFalse(LangCheck.IsTurkish(news.text), news.text);
                 Say(news.key);
-                Assert.AreNotEqual(plain, Values(), news.key);
+                if (news.crew) Assert.Greater(press.Crew, 0, "etkisi grubun kendisidir (#915)");
+                else Assert.AreNotEqual(plain, Values(), news.key);
             }
         }
 
