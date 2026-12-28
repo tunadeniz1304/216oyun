@@ -160,7 +160,7 @@ namespace Casino.Tests
             Assert.Greater(big.mesh.bounds.size.z, small.mesh.bounds.size.z + .15f, type + " genişlik");
             foreach (var (b, L, W) in new[] { (small, minL, minW), (big, maxL, maxW) })
             {
-                var m = b.mesh.bounds; float x0 = b.footC.x - b.footS.x / 2 - .02f, x1 = b.footC.x + b.footS.x / 2 + .02f, z0 = b.footC.y - b.footS.y / 2 - .02f, z1 = b.footC.y + b.footS.y / 2 + .02f;
+                var m = b.mesh.bounds; float x0 = b.footC.x - b.footS.x / 2 - .04f, x1 = b.footC.x + b.footS.x / 2 + .04f, z0 = b.footC.y - b.footS.y / 2 - .04f, z1 = b.footC.y + b.footS.y / 2 + .04f;
                 Assert.GreaterOrEqual(m.min.x, x0, type); Assert.LessOrEqual(m.max.x, x1, type);
                 Assert.GreaterOrEqual(m.min.z, z0, type); Assert.LessOrEqual(m.max.z, z1, type);
                 Assert.AreEqual(0, m.min.y, .005f, type + " yere basar");

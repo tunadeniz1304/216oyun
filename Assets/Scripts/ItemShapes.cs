@@ -18,6 +18,7 @@ namespace Casino
         /// look: aynı taburenin üç biçimi (Look). Oturma yüksekliği ve kapladığı yer hepsinde aynıdır.
         public static void Stool(MeshKit k, Vector3 p, float yaw, Pal fabric, float h = .44f, bool back = true, int look = 0)
         {
+            if (GameMode.HouseEdge) { NewStool(k, p, yaw, fabric, h, back, look); return; }
             k.Push(p, yaw); var foot = look == 2 ? Pal.Charcoal : Pal.Gold;
             k.Lathe(new[] { P(0, 0), P(.17f, 0), P(.175f, .015f), P(.15f, .035f), P(.04f, .05f), P(.028f, .08f), P(.028f, h - .1f), P(.07f, h - .07f), P(0, h - .07f) }, 16, foot);
             k.Lathe(new[] { P(0, h - .075f), P(.17f, h - .07f), P(.195f, h - .045f), P(.19f, h - .01f), P(.15f, h + .01f), P(0, h + .015f) }, 18, fabric, 1, 1, 70);
@@ -48,6 +49,7 @@ namespace Casino
 
         public static void Chair(MeshKit k, Vector3 p, float yaw, Pal fabric, Pal wood, int look = 0)
         {
+            if (GameMode.HouseEdge) { NewChair(k, p, yaw, fabric, wood, look); return; }
             k.Push(p, yaw);
             for (int x = -1; x <= 1; x += 2) for (int z = -1; z <= 1; z += 2) k.Rod(V(x * .17f, 0, z * .16f), V(x * .155f, .36f, z * .145f), .02f, wood, 6);
             k.Box(V(0, .36f, 0), V(.4f, .05f, .38f), wood, .015f); k.Box(V(0, .4f, .005f), V(.37f, .07f, .35f), fabric, .03f);
@@ -190,6 +192,7 @@ namespace Casino
         }
 
         /// Modeli bulunduğu yere göre değişen eşya: içki rafı kumarhanede aynalı ve altın kapaklıdır. Ayrı ürün değildir, fiyatı ve etkisi aynı. Slot sırasının üç gövdesi ve kasa bankosunun her gişesine bir kasiyer yalnız House Edge'dedir. Model önbelleğinin anahtarına eklenir.
+        static readonly HashSet<string> withSeats = new() { "Masalar", "Makineler", "Oturma" };
         public static string Local(ItemData d)
         {
             string core = d.type == "barshelf" && InCasino ? "|casino"
@@ -203,9 +206,10 @@ namespace Casino
             if (GameMode.HouseEdge)
             {
                 if (Tycoon.GamePacks.ModelOf(d.type) == "blackjack" && Tycoon.HouseEdge.Of(d.type) is { machine: false }) core += "|bj" + Tycoon.HouseEdge.RuleOf(d);
-                else if (Tycoon.GamePacks.ModelOf(d.type) is "roulette" or "column") core += "|he";
+                else if (Tycoon.GamePacks.ModelOf(d.type) is "roulette" or "column" or "poster") core += "|he";
                 else if (d.type == "bar" && HasBeerTaps) core += "|taps";
                 if (d.type is "roulette" or "blackjack" or "poker" or "hilo") core += "|new";
+                if (!core.Contains("|he") && withSeats.Contains(Catalog.Get(d.type)?.cat)) core += "|he"; // sandalye ve tabure bu eşyaların içinde (NewSeats)
             }
             return core + Tycoon.Branding.ItemKey(d);
         }
@@ -525,6 +529,7 @@ namespace Casino
         // Koltuk ve kanepenin oturan yüzü -z tarafına bakar.
         public static void Sofa(Shape s)
         {
+            if (GameMode.HouseEdge && s.d.type == "armchair") { NewArmchair(s); return; }
             var k = s.k; float L = Max(s.L, .8f); int n = Max(1, RoundToInt((L - .3f) / .58f)); float inner = L - .3f, one = inner / n; Pal seam = Palette.Seam(s.A), grain = Palette.Grain(s.B);
             k.Box(V(0, .18f, 0), V(L - .06f, .17f, .68f), s.A, .05f); k.Box(V(0, .4f, .27f), V(L - .1f, .56f, .2f), s.A, .08f); Piping(k, V(0, .4f, .334f), Quaternion.identity, L - .16f, .5f, .06f, seam);
             // ahşap kasa: altta kuşak, kolçağın üstünde kapak, önünde çıta
