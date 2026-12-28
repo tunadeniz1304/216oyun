@@ -159,7 +159,7 @@ namespace Casino.Tycoon
 
         float SpotAt(NightSim sim, Guest g)
         {
-            if (Zones.Sees(G, g.table?.id ?? 0)) return sim.Time + HiddenNumbers.CameraSeconds;
+            if (Zones.Sees(G, g.table?.id ?? 0)) return sim.Time + HiddenNumbers.CameraSeconds / Zones.Power(G);
             float best = DoorSkill;
             return G.Dice("spot " + g.no).NextDouble() < HiddenNumbers.DoormanSpots * best ? sim.Time + HiddenNumbers.DoormanSeconds : -1;
         }

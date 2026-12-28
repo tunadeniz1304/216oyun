@@ -352,6 +352,18 @@ namespace Casino
             }
         }
 
+        /// Kışın sokakta giyilen bere ve atkı (#918). Eni ve boyu 1'dir, giyen kişinin ölçüsüyle büyütülür (PersonBody.HatFit).
+        public static void WinterHat(MeshKit k, Pal knit, Pal pom)
+        {
+            k.Lathe(new[] { P(.97f, 0), P(1.05f, .03f), P(1.05f, .27f), P(.98f, .31f), P(.92f, .62f), P(.7f, .88f), P(.36f, 1), P(0, 1.03f) }, 24, knit, 1, 1, 50);
+            k.Ellipsoid(V(0, 1.14f, 0), V(.25f, .22f, .25f), pom, 12, 9);
+        }
+        public static void Scarf(MeshKit k, Pal knit)
+        {
+            k.Lathe(new[] { P(.6f, -.24f), P(.95f, -.2f), P(1, 0), P(.9f, .2f), P(.6f, .22f) }, 20, knit, 1, .95f, 50);
+            k.Box(V(.32f, -.75f, .86f), V(.46f, 1.15f, .2f), knit, .06f);
+        }
+
         /// Sağ kulaktaki kulaklık ve yakaya inen kablo; saç kulağı örtüyorsa dışına taşar.
         /// Hazır çizilmiş kişinin kulağındaki alıcı: sivil polisin tek ipucu. Yeri başın eklemine göredir.
         public static void FigureEarpiece(MeshKit k)

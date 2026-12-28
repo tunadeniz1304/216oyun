@@ -44,7 +44,7 @@ namespace Casino.Tycoon
             Row("plant", 100, 0, 1, appeal: 1),
             Row("painting", 200, 0, 1, appeal: 2),
             Row("rug", 300, 0, 1, appeal: 3),
-            Row("camera", 900, 10, 1, security: 5, breaks: true),
+            Row("camera", 900, 10, 2, security: 5, breaks: true), // 1. mekânda satılmaz (#993)
             Row("safe", 1500, 0, 1), // soygunda kaybı yarıya indirir, onu #322 okur
             Row("jukebox", 800, 10, 1, appeal: 3, comfort: 2, breaks: true),
 

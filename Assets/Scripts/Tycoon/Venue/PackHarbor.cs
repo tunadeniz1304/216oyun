@@ -131,7 +131,8 @@ namespace Casino.Tycoon
                 if (d.type == UmbrellaStandPack.Id && G.OutOfUse(d) == null) { m.Times(Decor.LitterTimes, UmbrellaLitter, "Umbrella stand"); break; }
         }
 
-        bool Raining => Rain.Force ?? (G != null && Rain.Falls(G.Night));
+        /// Yağmurda da karda da işe yarar: mevsim hesabı değiştirmez (#918).
+        bool Raining => Rain.Force is { } sky ? sky != Sky.Clear : G != null && Rain.Falls(G.Night);
 
         public override void Tick(float dt)
         {

@@ -162,19 +162,19 @@ namespace Casino.Tests
             Assert.AreEqual(1, order.Data.streak);
         }
 
-        [Test] public void Casino_has_seven_places_and_one_hotel_front()
+        [Test] public void Casino_has_eight_places_and_one_hotel_front()
         {
             var goals = new Goals();
             g = Make.Map(goals, new Rooms());
             g.MoveIn(VenueDefs.Of(3).Make(), 0);
-            Assert.AreEqual(7, Rooms.Limit);
-            Assert.AreEqual(7, Rooms.OnSale.Count(r => !r.outside));
+            Assert.AreEqual(8, Rooms.Limit);
+            Assert.AreEqual(8, Rooms.OnSale.Count(r => !r.outside));
             Assert.AreEqual(RoomKind.Front, Rooms.OnSale.Single(r => r.outside).kind);
             Assert.AreEqual("Open all rooms and the hotel front", Goals.Of(Goals.EveryRoom).text);
-            Assert.AreEqual("0 / 8", goals.Progress(Goals.EveryRoom));
+            Assert.AreEqual("0 / 9", goals.Progress(Goals.EveryRoom));
             g.Venue.hall.works.Add(nameof(RoomKind.Front));
             Assert.IsEmpty(Rooms.Owned);
-            Assert.AreEqual("1 / 8", goals.Progress(Goals.EveryRoom));
+            Assert.AreEqual("1 / 9", goals.Progress(Goals.EveryRoom));
         }
     }
 }
