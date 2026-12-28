@@ -29,6 +29,7 @@ namespace Casino.Tycoon
             var p = new NightPlan { seed = G.Dice("night").Next(), tier = G.Venue.tier, trust = G.Get(Stat.Trust), comfort = G.Value(Mod.Comfort), drinkTimes = G.Value(Mod.DrinkIncome) }; int seats = 0, vip = 0;
             p.drinkInterval = Rooms.DrinkInterval;
             p.machineCash = SlotFloor.Reach(G);
+            Kitchen.Plan(p);
             p.edgeTimes = G.Value(Rivals.EdgeTimes); p.pull = new(); foreach (var t in NightNumbers.Types) p.pull[t.kind] = G.Value(Tycoon.Guests.PullOf(t.kind));
             foreach (var d in G.Venue.hall.items)
             {
@@ -70,6 +71,8 @@ namespace Casino.Tycoon
             look = 0; joyBefore = G.Get(Stat.Satisfaction); Sim = new NightSim(Plan()) { Till = () => G.Cash, BetMultiplier = G.Value(NightPoster.Bets) };
             Sim.OrderDrink = (g, pay) => !G.Skipping && StaffFloor.OrderDrink(g, pay, () => Sim.ServeDrink(g, pay));
             Sim.Played += (_, t, gain) => G.Add(Stat.Cash, gain, HouseEdge.Of(t.type).name); Sim.Drank += (_, pay) => G.Add(Stat.Cash, pay, "Drinks");
+            Sim.OrderFood = (g, pay) => !G.Skipping && StaffFloor.OrderFood(g, pay, () => Sim.ServeFood(g, pay));
+            Sim.Ate += (_, pay) => G.Add(Stat.Cash, pay, Kitchen.Income);
             Sim.Rounded += (_, pay) => G.Add(Stat.Cash, pay, "Drinks");
         }
         public override void Tick(float dt)

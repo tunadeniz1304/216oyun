@@ -74,7 +74,7 @@ namespace Casino.Tycoon
             },
             new()
             {
-                tier = 3, name = "Casino", title = "Casino Baron", about = "The basement of a seaside hotel.", district = District.Coast, price = 15000, rooms = 8, reputation = 70,
+                tier = 3, name = "Casino", title = "Casino Baron", about = "The basement of a seaside hotel.", district = District.Coast, price = 15000, rooms = 9, reputation = 70,
                 goals = new VenueGoal[] { new() { key = FiveQuietNights, text = "5 nights in a row without a raid" } },
                 games = new[] { "videopoker", "poker" }, extras = new[] { "Stage", "Whales" },
                 place = CityDrawing.Place.Casino, hall = CasinoVenue.Hall, newFloor = CasinoVenue.Carpet,

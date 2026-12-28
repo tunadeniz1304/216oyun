@@ -36,6 +36,7 @@ namespace Casino.Tycoon
             public Action serve;
             public Vector2 at;
             public bool going, giving, toast; // toast: ikram sırasında yoldaydı, alan bardağı kaldırır (#919)
+            public RoomZone kitchen; public Vector2? fetching; public bool plated; // yemek (#1005): nereden alınır, pencereye gidiyor, tepside
             public int retries;
             public int night;
             public Phase phase;
@@ -265,6 +266,7 @@ namespace Casino.Tycoon
             switch (a.worker.Role)
             {
                 case Role.Waiter:
+                    a.body.Cover(false); // yarıda kalan yemek siparişi (#1005)
                     if (Serve(a) || Refill(a)) return true;
                     if (StaffAlert.On(a.worker)) Stroll(a, Act.Idle, 1.1f, 1.8f); // gergin gecede oyalanmaz (#924)
                     else Stroll(a, Act.Idle, 1.5f, 3.5f);
@@ -428,7 +430,11 @@ namespace Casino.Tycoon
         }
 
         /// Garsonun misafire içki götürme siparişi. Garson yoksa false: içki hemen satılır.
-        public static bool OrderDrink(Guest guest, int pay, Action serve)
+        public static bool OrderDrink(Guest guest, int pay, Action serve) => Order(guest, pay, serve, null);
+        /// Yemek siparişi (#1005): garson mutfağın penceresinden kapaklı tabağı alıp götürür. Garson ya da yol yoksa false: yemek hemen satılır.
+        public static bool OrderFood(Guest guest, int pay, Action serve) =>
+            W && W.data.rooms.Find(z => z.Is(RoomKind.Kitchen)) is { } kitchen && Kitchen.Open && Order(guest, pay, serve, kitchen);
+        static bool Order(Guest guest, int pay, Action serve, RoomZone kitchen)
         {
             var s = S; if (s == null || !C || !W || W.nav == null || Game.I == null || guest == null || guest.why != Leave.None || pay <= 0) return false;
             var target = Game.I.Find<NightFloor>()?.BodyOf(guest);
@@ -440,10 +446,10 @@ namespace Casino.Tycoon
 
             DropTreat(waiter); // gerçek sipariş ikramdan önce gelir
             target.StopWatching();
-            drinks[waiter] = new DrinkOrder { guest = guest, target = target, serve = serve, at = at, night = Game.I.Night, phase = Game.I.Phase };
+            drinks[waiter] = new DrinkOrder { guest = guest, target = target, serve = serve, kitchen = kitchen, at = at, night = Game.I.Night, phase = Game.I.Phase };
             if (waiter.seat != null) { waiter.seat.user = null; waiter.LoseSeat(); }
             else waiter.Halt(Act.Idle, 0);
-            if (Barman() is { } b && b) b.body.Mix(guest.no % PersonBody.FullTray); // sipariş barda da görünür
+            if (kitchen == null && Barman() is { } b && b) b.body.Mix(guest.no % PersonBody.FullTray); // sipariş barda da görünür
             return true;
         }
 
@@ -454,12 +460,14 @@ namespace Casino.Tycoon
             {
                 drinks.Remove(a);
                 a.body.PutBack();
+                a.body.Cover(false);
                 a.Halt(Act.Idle, .1f);
                 return;
             }
+            if (d.kitchen != null && !d.plated && FetchPlate(a, d)) return; // önce mutfağın penceresine uğrar
             if (!d.going)
             {
-                if (a.body.TrayGlasses == 0 && Refill(a)) return; // tepsi boş: önce bara uğrar
+                if (d.kitchen == null && a.body.TrayGlasses == 0 && Refill(a)) return; // tepsi boş: önce bara uğrar
                 int region = Mathf.Max(1, W.nav.Region(C.DoorInside));
                 if (W.nav.Nearest(d.target.Pos2, 1.8f, out var at, region) && a.GoNear(at, Act.Idle, .3f, d.target.transform.position))
                 {
@@ -470,7 +478,9 @@ namespace Casino.Tycoon
                 else
                 {
                     drinks.Remove(a);
+                    a.body.Cover(false);
                     a.Halt(Act.Idle, .2f);
+                    if (d.kitchen != null) d.serve?.Invoke(); // masaya yol yok: yemek yine satılır, müşteri beklemez
                 }
                 return;
             }
@@ -481,6 +491,25 @@ namespace Casino.Tycoon
                 d.going = d.giving = false;
                 a.body.PutBack();
                 RunDrink(a, d);
+                return;
+            }
+            if (d.kitchen != null)
+            {
+                // Kapağı kaldırır, tabak masaya geçer.
+                float lift = GiveSeconds / Staff.Pace(a.worker);
+                if (!d.giving)
+                {
+                    d.giving = true;
+                    a.TurnTo(d.target.transform.position);
+                    a.body.Play(Gesture.Give, lift);
+                    d.target.TurnTo(a.transform.position);
+                    a.Halt(Act.Idle, lift);
+                    return;
+                }
+                drinks.Remove(a);
+                a.body.Cover(false);
+                a.Halt(Act.Idle, .1f);
+                d.serve?.Invoke();
                 return;
             }
             // Garson misafire vardı: tepsiden bardağı alıp uzatır, sonra içki teslim edilir.
@@ -609,10 +638,29 @@ namespace Casino.Tycoon
             return false;
         }
 
+        /// Garson mutfağın penceresine gider, tabağı alınca true yerine false döner: yoluna devam eder. Pencereye yol yoksa tabağı olduğu yerde alır.
+        static bool FetchPlate(Agent a, DrinkOrder d)
+        {
+            if (d.fetching is { } spot && (a.Pos - spot).sqrMagnitude < .09f) { d.plated = true; a.body.Cover(true); return false; }
+            if (d.fetching == null && Front(a, d.kitchen, Mathf.Max(1, W.nav.Region(C.DoorInside))) is { } front && a.GoExactly(front.at, Act.Idle, WindowGlasses.Seconds, front.face))
+            {
+                d.fetching = front.at;
+                return true;
+            }
+            d.plated = true;
+            a.body.Cover(true);
+            return false;
+        }
+
         /// Bar kendi odasındaysa servis penceresinin salondaki önü (#1002): garson odaya girmeden bardağını alır. Önü doluysa null.
         static (Vector2 at, Vector3 face, RoomZone zone)? Window(Agent a, PlacedItem bar, int region)
         {
             if (W.data.rooms.Find(z => z.Is(RoomKind.Bar)) is not { } zone || Rooms.Unfinished(zone) || !HallPlan.Of(zone).Contains(new Vector2(bar.data.x, bar.data.z))) return null;
+            return Front(a, zone, region);
+        }
+        /// Odanın servis penceresinin salondaki önünde boş bir yer, yoksa null.
+        static (Vector2 at, Vector3 face, RoomZone zone)? Front(Agent a, RoomZone zone, int region)
+        {
             (Vector2 at, float far)? best = null;
             foreach (float side in new[] { 0, .4f, -.4f, .8f, -.8f })
             {

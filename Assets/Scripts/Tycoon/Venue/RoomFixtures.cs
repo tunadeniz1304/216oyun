@@ -79,6 +79,12 @@ namespace Casino
                 yield return (OfficeCabinet(z), true);
                 yield return (OfficeSafe(z), true);
             }
+            else if (z.Is(RoomKind.Kitchen))
+            {
+                yield return (KitchenLine(z), true);
+                yield return (KitchenBench(z), true);
+                yield return (Around(KitchenCook(z), .5f), false); // aşçı durur, üstüne eşya konmaz
+            }
         }
 
         // ---------- odanın mobilyası (#554) ----------
@@ -125,6 +131,12 @@ namespace Casino
         public const float OfficeSeatHeight = .45f;
         public static Rect OfficeCabinet(RoomZone z) { var r = HallPlan.Of(z); return new Rect(r.xMin + .03f, r.yMin + 2.3f, .45f, .9f); }
         public static Rect OfficeSafe(RoomZone z) { var r = HallPlan.Of(z); return new Rect(r.xMax - .53f, r.yMin + 2.35f, .5f, .5f); }
+
+        // ---------- mutfak (#1005) ----------
+        /// Buzdolabı ve ocak dış duvarda, hazırlık tezgâhı önlerinde; aşçı ikisinin arasında, yüzü salona.
+        public static Rect KitchenLine(RoomZone z) { var r = HallPlan.Of(z); return new Rect(r.xMin + .04f, r.yMin + .04f, r.width - .08f, .62f); }
+        public static Rect KitchenBench(RoomZone z) { var r = HallPlan.Of(z); float w = r.width - .84f; return new Rect(r.xMin + .06f, r.yMin + 1.5f, w, .5f); }
+        public static Vector2 KitchenCook(RoomZone z) { var b = KitchenBench(z); return new Vector2(b.center.x, b.yMin - .32f); }
 
         // ---------- salona bakan yüz (#990, #1002) ----------
         /// Alçak duvarın kapının iki yanında kalan parçaları. r ve door, oda ön kenardaymış gibi (HallPlan.Plain).

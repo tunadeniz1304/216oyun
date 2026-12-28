@@ -74,7 +74,7 @@ namespace Casino.Tycoon
             get
             {
                 float t = 0;
-                foreach (var l in lines) if (l.stat == Stat.Cash && !l.day && (l.why == "Drinks" || Array.Exists(HouseEdge.Games, g => g.name == l.why))) t += l.amount;
+                foreach (var l in lines) if (l.stat == Stat.Cash && !l.day && (l.why is "Drinks" or Kitchen.Income || Array.Exists(HouseEdge.Games, g => g.name == l.why))) t += l.amount;
                 return t;
             }
         }

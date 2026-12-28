@@ -110,6 +110,8 @@ namespace Casino.EditorTools
         public static int Tellers;
         /// Araba çekilişinde hep bu seçilir ("city", "classic", "sport", "no"); null: huyuna göre seçer (#987).
         public static string Car;
+        /// Doluysa kumarhanede her üç gecede bir aynı akşam mutfaklı ve mutfaksız, aynı tohumla oynanır (#1005).
+        public static List<(int with, int without, int food, int meals, int hands, int handsWithout)> Meals;
         /// Taşınmadan önce salondaki her şeyi kutuya koyar, yeni mekânda sığanı geri çıkarır: bedava taşımanın etkisi böyle ölçülür (#985).
         public static bool Packs;
         /// Oyunun zorluğu.
@@ -221,8 +223,23 @@ namespace Casino.EditorTools
         /// Ölçüm nerede vakit geçiriyor? Yalnız -diary yazar.
         public readonly System.Diagnostics.Stopwatch dayTime = new(), nightTime = new(), findTime = new();
 
+        /// Mutfaklı ve mutfaksız aynı gece. Oyuna dokunmaz.
+        void MeasureMeals()
+        {
+            if (Meals == null || Tier < 3 || g.Night % 3 != 0) return;
+            var shift = g.Find<NightShift>();
+            NightSim Played(int meals)
+            {
+                var p = shift.Plan(); p.meals = meals; p.dinner = meals > 0 && Restaurant.Open;
+                var sim = new NightSim(p) { Till = () => int.MaxValue }; sim.Run(Tuning.NightLength); sim.Close(); return sim;
+            }
+            var (a, b) = (Played(KitchenNumbers.Meals), Played(0));
+            Meals.Add((a.Take + a.Drinks + a.Food, b.Take + b.Drinks, a.Food, a.Meals, a.Guests.Sum(x => x.hands), b.Guests.Sum(x => x.hands)));
+        }
+
         bool Night()
         {
+            MeasureMeals();
             seen.Clear(); counted.Clear(); patrols.Clear(); darkUntil = -1; tried.Clear();
             if (!g.OpenNight()) throw new InvalidOperationException($"gece {g.Night} açılmadı: {g.WhyClosed()}");
             var patrol = g.Find<Patrol>();
@@ -942,6 +959,7 @@ namespace Casino.EditorTools
         {
             if (r.kind == RoomKind.Security && Off.Contains("security")) return; // kamerasız ölçüm (#993)
             if (r.kind == RoomKind.Restaurant && Off.Contains("restaurant")) return; // lokantasız ölçüm (#935)
+            if (r.kind == RoomKind.Kitchen && Off.Contains("kitchen")) return; // mutfaksız ölçüm (#1005)
             var rooms = g.Find<Rooms>();
             // hep küçük boyu alır: ucuzdur ve bütün odalar sığar (#444)
             float size = Rooms.Sizes(r.kind) is { Length: > 0 } s ? s[0] : 0;
@@ -987,6 +1005,7 @@ namespace Casino.EditorTools
                     gain += whales.Chance * PerGuest(d.type, HouseEdge.Edge(d), whaleBudget);
                 }
             }
+            if (r.kind == RoomKind.Kitchen) gain += KitchenNumbers.Meals * (KitchenNumbers.PriceMin + KitchenNumbers.PriceMax) / 2f; // yemeğin parası; uzayan oyun üstüne kalır
             if (r.kind == RoomKind.Restaurant && plan.tables.Find(t => t.vip && t.open) is { } own)
             {
                 var t = NightNumbers.Of(GuestType.Gambler);
@@ -994,7 +1013,7 @@ namespace Casino.EditorTools
             }
             // polise ve soyguna karşı alınanlar kazandırmaz: önce en az 4 masa kurulsun, sonra ısı yükselince alınır
             // müdür odası polise karşı bir şey yapmaz (#845): yalnız bol parayla alınır
-            bool safety = r.shut && r.games == RoomGames.None && r.kind is not (RoomKind.Office or RoomKind.Security) || r.kind == RoomKind.Front; // güvenlik odası da (#993): erken alınırsa kazandıran odanın yerini kapatır
+            bool safety = r.shut && r.games == RoomGames.None && r.kind is not (RoomKind.Office or RoomKind.Security or RoomKind.Kitchen) || r.kind == RoomKind.Front; // güvenlik odası da (#993): erken alınırsa kazandıran odanın yerini kapatır
             bool enough = Hall.items.Count(Runs) >= 4;
             bool secret = r.kind == RoomKind.SecretEntrance && style.raidMoney && Tier > 1 && enough && g.Get(Stat.Heat) >= (Tier == 3 ? 15 : style.heatWorry);
             bool must = secret || safety && !style.random && Tier > 1 && enough && g.Get(Stat.Heat) >= style.heatWorry && cost < g.Cash * .4f;

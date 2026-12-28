@@ -89,7 +89,7 @@ namespace Casino
         /// Kapının ya da vitrinin üstünde, iki yüzü de okunan tabela. y: durduğu yer.
         static void RoomSign(MeshKit k, float y, RoomKind kind)
         {
-            Action<MeshKit> draw = kind switch { RoomKind.Bar => BarSign, RoomKind.Toilet => ToiletSign, RoomKind.Front => CoffeeSign, RoomKind.SlotHall => SlotSign, RoomKind.Vip => VipSign, RoomKind.Vault => VaultSign, RoomKind.Stage => StageSign, RoomKind.Office => OfficeSign, RoomKind.Security => SecuritySign, _ => null }; // gizli girişin tabelası olmaz
+            Action<MeshKit> draw = kind switch { RoomKind.Bar => BarSign, RoomKind.Toilet => ToiletSign, RoomKind.Front => CoffeeSign, RoomKind.SlotHall => SlotSign, RoomKind.Vip => VipSign, RoomKind.Vault => VaultSign, RoomKind.Stage => StageSign, RoomKind.Office => OfficeSign, RoomKind.Security => SecuritySign, RoomKind.Kitchen => KitchenSign, _ => null }; // gizli girişin tabelası olmaz
             if (draw == null) return;
             for (int e = -1; e <= 1; e += 2) k.Rod(V(e * .2f, y, 0), V(e * .2f, y + .12f, 0), .016f, Pal.Iron, 6);
             for (int e = 0; e < 2; e++)
@@ -152,18 +152,28 @@ namespace Casino
         public const float HatchCounter = 1.02f, GlassTop = 1.5f, ClosedTop = 1.15f;
 
         /// Barın servis penceresi: tezgâh, ince çerçeve ve üstte asılı bardaklar. Arkası görünür.
-        public static void ServingHatch(MeshKit k, float w, float sill, float wall, Pal frame)
+        /// food: mutfağın penceresi (#1005): bardak yerine sıcak ışık ve kapaklı tabaklar.
+        public static void ServingHatch(MeshKit k, float w, float sill, float wall, Pal frame, bool food = false)
         {
             const float h = 1.96f;
             k.Box(V(0, (sill + HatchCounter) / 2, 0), V(w, HatchCounter - sill, wall - .04f), Pal.WoodDark, .008f);
             int n = Mathf.Max(2, Mathf.RoundToInt(w / .6f));
             for (int i = 0; i < n; i++)
                 foreach (int e in new[] { -1, 1 })
-                    k.Box(V((i + .5f - n / 2f) * w / n, (sill + HatchCounter) / 2, e * (wall / 2 - .016f)), V(w / n - .12f, HatchCounter - sill - .16f, .02f), Pal.RedDark, .005f);
+                    k.Box(V((i + .5f - n / 2f) * w / n, (sill + HatchCounter) / 2, e * (wall / 2 - .016f)), V(w / n - .12f, HatchCounter - sill - .16f, .02f), food ? Pal.WallTeal : Pal.RedDark, .005f);
             k.Box(V(0, HatchCounter + .025f, 0), V(w + .08f, .05f, wall + .16f), Pal.WoodBlack, .012f);
             k.Box(V(0, HatchCounter - .012f, 0), V(w + .04f, .02f, wall + .1f), Pal.Gold, .004f);
             foreach (int e in new[] { -1, 1 }) k.Box(V(e * (w / 2 - .035f), (HatchCounter + h) / 2, 0), V(.07f, h - HatchCounter, .1f), frame, .01f);
             k.Box(V(0, h, 0), V(w + .06f, .07f, .24f), frame, .01f);
+            if (food)
+            {
+                for (int e = -1; e <= 1; e += 2)
+                {
+                    k.Rod(V(e * w * .22f, h, 0), V(e * w * .22f, h - .3f, 0), .008f, Pal.Iron, 6);
+                    k.Lathe(new Vector2[] { new(.03f, h - .3f), new(.1f, h - .4f), new(.092f, h - .4f), new(.022f, h - .31f) }, 18, Pal.Copper, 1, 1);
+                }
+                return;
+            }
             int glasses = Mathf.FloorToInt((w - .4f) / .16f);
             for (int i = 0; i < glasses; i++)
             {
