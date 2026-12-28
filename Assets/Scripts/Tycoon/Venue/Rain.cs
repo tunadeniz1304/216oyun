@@ -45,7 +45,7 @@ namespace Casino.Tycoon
         /// Bu gecenin havası; gündüzden bellidir.
         public static Sky Tonight => Force ?? (Game.I is { } g ? SkyOf(g.Night, WinterOf(g)) : Sky.Clear);
         /// Sokağın şu anki havası: gündüz başlar, geceyi ve raporu geçer, ertesi sabah yenisi gelir.
-        public static Sky Now => Game.I is { Phase: Phase.Day or Phase.Night or Phase.Closing or Phase.Report } ? Tonight : Sky.Clear;
+        public static Sky Now => Game.I is { Phase: not Phase.Over } ? Tonight : Sky.Clear;
         /// Şu an yağmur ya da kar yağıyor mu?
         public static bool Active => Now == Sky.Rain;
         public static bool Snowing => Now == Sky.Snow;
@@ -538,7 +538,7 @@ namespace Casino.Tycoon
                 streakMesh.SetTriangles(tris, 0, drawn * 6, 0, false);
             }
 
-            float target = sky != shown || shown == Sky.Clear || phase == Phase.Report ? 0 : phase == Phase.Day ? ByDay : 1;
+            float target = sky != shown || shown == Sky.Clear || phase is Phase.Map or Phase.Report ? 0 : phase == Phase.Day ? ByDay : 1;
             fade = Mathf.MoveTowards(fade, target, fadeDt / FadeTime);
             wet = Mathf.MoveTowards(wet, sky == Sky.Rain ? 1 : 0, fadeDt / GroundTime);
             white = Mathf.MoveTowards(white, sky == Sky.Snow ? 1 : 0, fadeDt / GroundTime);
