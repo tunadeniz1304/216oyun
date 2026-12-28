@@ -14,7 +14,7 @@ namespace Casino.Tycoon
         /// Yeni odanın yeri: sol kenarı ve ona yer açmak için kayacak odalar (yeni sol kenarlarıyla).
         public class Spot { public float left; public readonly Dictionary<string, float> moves = new(); }
 
-        public static List<RoomZone> Sorted(LayoutData l) => HallPlan.Spread(l) ? l.rooms.OrderBy(z => z.edge).ThenBy(z => z.x).ToList() : l.rooms.OrderBy(z => z.x).ToList();
+        public static List<RoomZone> Sorted(LayoutData l) => HallPlan.Spread(l) ? l.rooms.OrderBy(z => z.edge == HallPlan.AtLeft ? -1 : z.edge).ThenBy(z => z.x).ToList() : l.rooms.OrderBy(z => z.x).ToList();
         static float Left(RoomZone z) => z.x - z.w / 2;
         static float Right(RoomZone z) => z.x + z.w / 2;
         /// Kahvehane sokağa bakan vitrini yüzünden hep en baştadır.

@@ -10,7 +10,7 @@ namespace Casino
         public readonly List<Agent> all = new(); readonly List<Seat> tmp = new(); readonly Dictionary<Role, int> count = new(); float spawnIn; bool warm;
         void Awake() => I = this;
         static World W => World.I;
-        public Vector2 DoorInside => new(-W.data.room.w / 2 + .5f, 0); public Vector2 DoorOutside => new(-W.data.room.w / 2 - 1.2f, 0);
+        public Vector2 DoorInside => new(-W.data.room.w / 2 + .5f, 0); public Vector2 DoorOutside => new(HallPlan.DoorX(W.data) - 1.2f, 0);
         public int Count(Role r) { int n = 0; foreach (var a in all) if (a.role == r && !a.wantsOut) n++; return n; }
         public int SeatedGuests { get { int n = 0; foreach (var a in all) if (a.role == Role.Guest && a.Seated) n++; return n; } }
 

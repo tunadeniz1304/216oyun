@@ -29,7 +29,7 @@ namespace Casino.Tests
             foreach (var p in world.items.Values.ToArray()) Object.DestroyImmediate(p.gameObject);
             world.items.Clear();
             g = Game.Open(wear = new Wear(), works = new Renovation(), rooms = new Rooms(), shop = new Shop(), new Staff(), new ItemShop()); g.NewGame(5);
-            g.MoveIn(VenueDefs.Of(tier).Make(), 0); if (row) g.Venue.hall.room.look = 2; g.Set(Stat.Cash, 90000, "test");
+            g.MoveIn(VenueDefs.Of(tier).Make(), 0); if (row) { g.Venue.hall.room.look = 2; g.Venue.hall.room.w = 10.6f; } g.Set(Stat.Cash, 90000, "test");
             world.Apply(g.Venue.hall, false); world.ClearUndo(); shop.Settle();
         }
         static ItemData New(string type, float x, float z) { var d = Catalog.Get(type).NewData(); (d.x, d.z) = (x, z); return d; }
