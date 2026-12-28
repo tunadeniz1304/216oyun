@@ -4,12 +4,12 @@ using UnityEngine.UIElements;
 
 namespace Casino.Tycoon
 {
-    /// Sıralamanın ekranı: sol menüdeki "Ranking" düğmesi, sıralama gecesinin sabahı açılan "City ranking" penceresi
+    /// Sıralamanın ekranı: sol menüdeki "Ranking" düğmesi, sıralama gecesinin sabahı açılan "Ranking" penceresi
     /// ve biten iddianın sonuç penceresi.
     /// Kural yazmaz, yalnız Rivals'ı gösterir.
     public class RankingView : MonoBehaviour
     {
-        const string Title = "City ranking";
+        const string Title = "Ranking";
         /// İddiadan sonra arayan patronun sözü. Üç patron da söyleyebilir.
         const string WonLine = "You win this week. Your money is on its way, and I counted it slowly.", LostLine = "I win this week. Do send the money before it gets used to your place.";
 

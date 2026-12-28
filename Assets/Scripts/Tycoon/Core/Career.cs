@@ -547,7 +547,7 @@ namespace Casino.Tycoon
 
         void City(Game g)
         {
-            if (g.Find<Rivals>() is { } rivals) city.Add(("City ranking", $"{rivals.Standing} of {rivals.Active.Count + 1}"));
+            if (g.Find<Rivals>() is { } rivals) city.Add(("Ranking", $"{rivals.Standing} of {rivals.Active.Count + 1}"));
             city.Add(("Reputation", g.Get(Stat.Reputation).ToString("0")));
             city.Add(("Customer trust", $"{g.Trust} ({g.Get(Stat.Trust):0})"));
         }

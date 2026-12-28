@@ -218,7 +218,7 @@ namespace Casino.Tycoon
             if (known.Count > 0)
             {
                 Figure("Earned and spent", Lang.Money(Mathf.RoundToInt((float)known.Average(n => n.income))), $"{Lang.Money(Mathf.RoundToInt((float)known.Average(n => n.cost)))} spent");
-                Figure("Guests a night", known.Average(n => n.guests).ToString("0"), $"satisfaction {known.Average(n => n.satisfaction):0}");
+                Figure("Guests a night", known.Average(n => n.guests).ToString("0"), $"Mood {known.Average(n => n.satisfaction):0}");
             }
             var best = nights.OrderByDescending(n => n.profit).First();
             var worst = nights.OrderBy(n => n.profit).First();
