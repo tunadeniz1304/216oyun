@@ -11,10 +11,12 @@ namespace Casino.Tycoon
     {
         public const string Id = "racebook";
         public override string Key => Id;
-        public override string EnglishName => "Race book";
+        public override string EnglishName => "Betting desk";
         public override string Does => "Guests pick the winner of six horses. Busiest on derby nights.";
         public override int Venue => 3;
         public override bool NeedsDealer => false;
+        // Kâğıt kuponla oynanan masadır, dükkânda da masaların yanında durur.
+        public override bool Machine => false;
         public override bool HasScreen => false; // ekranı makine ekranı değil, duvarın kendisi (RaceBookRound)
         public override bool SharedRace => true;
         public override string Model => "videopoker";
