@@ -20,6 +20,8 @@ namespace Casino.Tycoon
         public List<int> tellers = new();
         /// Makineden kalkan kaç oyuncudan biri parasını kasaya gitmeden alır (SlotFloor)? 0: hiçbiri.
         public int machineCash;
+        /// Kapı dedektörü gecenin müşterilerini kapıda bu kadar saniye tutar (StaffHelp). Sonradan çağrılanı tutmaz.
+        public float doorWait;
         /// VIP odaya gelen zengin müşteriler, guests'in üstüne.
         public int vips, capacity;
         /// VIP odadaki açık masaların yerleri.
@@ -71,7 +73,9 @@ namespace Casino.Tycoon
         /// Bu geceki kazanç, el sayısı ve oynanan para.
         public int take, hands, bets; public readonly List<Guest> players = new(); double behind, last;
         /// Usta krupiye daha hızlı oynatır; makinede ve çarkta krupiye yoktur.
-        public float Speed => HouseEdge.NeedsDealer(type) ? NightNumbers.Speed(skill) : 1;
+        public float Speed => (HouseEdge.NeedsDealer(type) ? NightNumbers.Speed(skill) : 1) * haste;
+        /// Kart karıştırıcı eli hızlandırır (StaffHelp). 1: karıştırıcı yok.
+        public float haste = 1;
         /// Müşterinin hissettiği kasa payı (HouseEdge.Felt).
         public float Felt => HouseEdge.Felt(type, edge);
         public bool HasSeat => open && players.Count < seats;
@@ -228,6 +232,7 @@ namespace Casino.Tycoon
             AddVips(last, pocket);
             AddCrew(pocket);
             AddLate(pocket);
+            if (Plan.doorWait > 0) foreach (var g in coming) g.arrive += Plan.doorWait; // çağrılan (Bring) beklemez: hemen içeridedir
         }
         /// Zengin müşterilerin kendi zarı vardır: gelişleri öbürlerinin kim olduğunu ve ne zaman geldiğini değiştirmez.
         void AddVips(float last, float pocket)

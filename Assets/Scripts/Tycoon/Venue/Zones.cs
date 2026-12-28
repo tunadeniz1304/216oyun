@@ -44,13 +44,13 @@ namespace Casino.Tycoon
         }
 
         /// Alanın yarıçapı, metre. 0: eşyanın alanı yok.
-        public static float Radius(string type) => type switch { "aircon" => 4.5f, "ceilingfan" => 2.5f, "sofa" => 3, Service.Piano => 4, "camera" => 7, _ => 0 };
+        public static float Radius(string type) => type switch { "aircon" => 4.5f, "ceilingfan" => 2.5f, "sofa" => 3, Service.Piano => 4, "camera" => 7, StaffHelp.Air => StaffHelpNumbers.AirReach, StaffHelp.Cabinet => StaffHelpNumbers.CabinetReach, _ => 0 };
         /// Alanın açısı, derece. 360: her yan.
         public static float Arc(string type) => type == "camera" ? 100 : 360;
         /// Kameranın yön seçeneği gövdeyi kaç derece çevirir? Modeli de bununla döner: 0 düz, 1 sola, 2 sağa.
         public static float Yaw(int variant) => variant switch { 1 => 38, 2 => -38, _ => 0 };
         /// Alandaki masada oynayanın keyfine eklenen puan. Aynı eşyanın ikincisi eklemez, klimayla kanepe birlikte sayılır.
-        public static float Mood(string type) => type switch { "aircon" => 4, "ceilingfan" or "samovar" => 2, "sofa" or Service.Piano => 3, _ => 0 };
+        public static float Mood(string type) => type switch { "aircon" => 4, "ceilingfan" or "samovar" => 2, "sofa" or Service.Piano => 3, StaffHelp.Air => StaffHelpNumbers.AirMood, _ => 0 };
         /// Koltuk takımının yanındaki masada oynayan bu kadar uzun kalır (#404, öneri).
         public const float SofaStay = 1.1f;
         /// Paranın durduğu eşyalar, soyguncunun baktığı sırayla.
@@ -153,7 +153,11 @@ namespace Casino.Tycoon
         {
             var near = new List<string>(3);
             if (ActiveNear(g, table, "aircon")) near.Add("aircon");
-            else if (ActiveNear(g, table, "ceilingfan")) near.Add("ceilingfan");
+            else
+            {
+                if (ActiveNear(g, table, StaffHelp.Air)) near.Add(StaffHelp.Air); // klimayla üst üste binmez (#999)
+                if (ActiveNear(g, table, "ceilingfan")) near.Add("ceilingfan");
+            }
             if (ActiveNear(g, table, "sofa")) near.Add("sofa");
             if (ActiveNear(g, table, Service.Piano)) near.Add(Service.Piano);
             if (TeaNearby(g, table)) near.Add("samovar");
@@ -167,7 +171,7 @@ namespace Casino.Tycoon
         {
             var l = g.Venue.hall;
             foreach (var d in l.items)
-                if (d.type == type && !d.broken && Covers(l, d, table) && g.OutOfUse(d) == null) return true;
+                if (d.type == type && !d.broken && Covers(l, d, table) && g.OutOfUse(d) == null && (type != StaffHelp.Air || StaffHelp.BarNear(g, d))) return true;
             return false;
         }
 
@@ -199,7 +203,7 @@ namespace Casino.Tycoon
         // ---------- panel ----------
         /// Alanın kapsadığı, işine yarayan eşyalar: masalar, kamerada para da.
         public static List<ItemData> Reached(LayoutData l, ItemData d) => l.items.FindAll(i => i.id != d.id && Wants(d.type, i.type) && Covers(l, d, i));
-        static bool Wants(string type, string other) => HouseEdge.Of(other) != null || type == "camera" && Tills.Contains(other);
+        static bool Wants(string type, string other) => type == StaffHelp.Cabinet ? ItemStats.Breaks(other) : HouseEdge.Of(other) != null || type == "camera" && Tills.Contains(other);
 
         // ---------- satın almadan önce (#675) ----------
         /// Daha alınmamış eşya nereye konursa en çok işe yarar? fits: orası boş mu. Boş yer yoksa null.
@@ -238,7 +242,7 @@ namespace Casino.Tycoon
         }
 
         /// Eşya koyulduğu yerde boşa mı duruyor? Paneldeki cümle o zaman uyarı rengindedir.
-        public static bool Wasted(Game g, ItemData d) => g.Venue != null && d.id != 0 && (Useless(d) || ItemStats.Enjoyed(d.type) != null && !HasFront(d) || Radius(d.type) > 0 && Reached(g.Venue.hall, d).Count == 0);
+        public static bool Wasted(Game g, ItemData d) => g.Venue != null && d.id != 0 && (Useless(d) || ItemStats.Enjoyed(d.type) != null && !HasFront(d) || Radius(d.type) > 0 && Reached(g.Venue.hall, d).Count == 0 || d.type == StaffHelp.Air && !StaffHelp.BarNear(g, d));
         /// Kapalı odada sayılmayan süs ya da konfor.
         static bool Useless(ItemData d) => Hidden(d) && ItemStats.Value(d, Mod.Appeal) + ItemStats.Value(d, Mod.Comfort) > 0;
 
@@ -257,6 +261,13 @@ namespace Casino.Tycoon
             }
             if (ItemStats.Enjoyed(d.type) != null) return d.id == 0 || HasFront(d) ? "Some guests stop by and feel happier." : "Guests cannot stand in front of it.";
             if (Radius(d.type) <= 0) return null;
+            if (d.type == StaffHelp.Cabinet)
+            {
+                if (d.id == 0) return "Put it close to things that break down.";
+                int near = Reached(l, d).Count;
+                return near == 0 ? "Nothing that breaks down is close enough." : near == 1 ? "1 thing close to it is repaired faster." : $"{near} things close to it are repaired faster.";
+            }
+            if (d.type == StaffHelp.Air && d.id != 0 && !StaffHelp.BarNear(g, d)) return "No bar is close enough.";
             bool camera = d.type == "camera";
             string feel = d.type == "sofa" ? "are happier and stay longer." : "are happier.";
             if (d.id == 0) return camera ? "Protects only what it sees. Press E to turn it." : "Guests at tables close to it " + feel;

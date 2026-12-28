@@ -123,7 +123,7 @@ namespace Casino
         public void ReplaceAll(List<ItemData> all) { Remember(); foreach (var d in all) { int k = data.items.FindIndex(i => i.id == d.id); if (k >= 0) Swap(d, k); } Commit(); }
         void Swap(ItemData d, int k)
         {
-            d = d.Clone(); d.wear = data.items[k].wear; d.broken = data.items[k].broken; data.items[k] = d; Place(d, true);
+            d = d.Clone(); d.wear = data.items[k].wear; d.broken = data.items[k].broken; var rider = Tycoon.StaffHelp.Follow(data, data.items[k], d); data.items[k] = d; Place(d, true); if (rider != null) Place(rider, false);
             if (Catalog.Get(d.type).partition) for (int j = 0; j < data.items.Count; j++) { var c = data.items[j]; if (c.host == d.id && Catalog.Get(c.type).wall) { float lim = d.len * d.scale / 2 - WallHalf(c).x; c.u = lim < 0 ? 0 : Mathf.Clamp(c.u, -lim, lim); } }
         }
 
@@ -217,7 +217,7 @@ namespace Casino
 
         public float Elevation(ItemData d)
         {
-            if (d.type is "stage" or "wall" or "glass" or "arch") return 0; var p = new Vector2(d.x, d.z);
+            if (d.type is "stage" or "wall" or "glass" or "arch") return 0; if (d.type == Tycoon.StaffHelp.Shuffler) return Tycoon.StaffHelp.Height(data, d); var p = new Vector2(d.x, d.z);
             foreach (var s in items.Values) if (s.data.type == "stage" && s.data.id != d.id && s.Footprint.Contains(p, -.05f)) return .28f * s.data.scale; return 0;
         }
 
@@ -231,6 +231,7 @@ namespace Casino
         public void ClampToRoom(ItemData d)
         {
             if (d.type == Tycoon.Service.Door) { Tycoon.RevolvingDoor.Snap(data, d); return; } // girişin içinde durur
+            if (d.type == Tycoon.StaffHelp.Shuffler) Tycoon.StaffHelp.Snap(data, d);
             if (Tycoon.WallBacked.Is(d.type)) Tycoon.WallBacked.Lean(this, d);
             var o = PlacedItem.FootprintOf(d, Catalog.Build(d)); var e = o.Extents; var r = HallPlan.At(data, o.c); if (e.x * 2 > r.width || e.y * 2 > r.height) return;
             d.x += Mathf.Clamp(o.c.x, r.xMin + e.x, r.xMax - e.x) - o.c.x; d.z += Mathf.Clamp(o.c.y, r.yMin + e.y, r.yMax - e.y) - o.c.y;
@@ -267,6 +268,7 @@ namespace Casino
             Obb Foot(PlacedItem p) => destinations != null && destinations.TryGetValue(p.data.id, out var at) ? at : p.Footprint;
             if (def.flat)
             {
+                if (d.type == Tycoon.StaffHelp.Shuffler && placing) return (why = Tycoon.StaffHelp.WhyNot(data, d)) == null;
                 foreach (var z in data.rooms)
                     if (z.edge == HallPlan.AtLeft && o.c.x < -data.room.w / 2 && o.Overlaps(HallPlan.Way(data, z), .02f)) { why = "It blocks a doorway"; return false; }
                 // yere serilen ve tavana asılan eşya masalarla çakışmaz; House Edge'de kendi cinsinin üstüne de konmaz

@@ -207,7 +207,7 @@ namespace Casino
                 return;
             }
             if (Ground(ray, mode == Mode.Move ? original != null ? W.Elevation(original) : 0 : 0, out var q)) { var off = mode == Mode.Move && moveByDrag ? grabOffset : Vector2.zero; d.x = Mathf.Round((q.x + off.x) / s) * s; d.z = Mathf.Round((q.z + off.y) / s) * s; W.ClampToRoom(d); }
-            var (pos, rot) = W.Pose(d); ghost.Set(d, pos, rot, rotated); if (ghost.def.partition && mode == Mode.Move) foreach (var it in W.items.Values) if (it.def.wall && it.data.host == d.id) { var (wp, wr) = W.Pose(it.data); it.Set(it.data, wp, wr, false); }
+            var (pos, rot) = W.Pose(d); ghost.Set(d, pos, rot, rotated); if (mode == Mode.Move) Tycoon.StaffHelp.Ride(W, original, d); if (ghost.def.partition && mode == Mode.Move) foreach (var it in W.items.Values) if (it.def.wall && it.data.host == d.id) { var (wp, wr) = W.Pose(it.data); it.Set(it.data, wp, wr, false); }
         }
 
         /// Fare altındaki, odaya bakan duvar yüzeyi.
