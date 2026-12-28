@@ -47,8 +47,8 @@ namespace Casino.Tycoon
             return null;
         }
 
-        /// p, işi olmayanın girmediği bir odada mı (VIP oda, kasa odası, gizli giriş)?
-        public static bool IsShut(Vector2 p) => At(p) is { } kind && (RoomDefs.Of(kind).shut || Unfinished(kind));
+        /// p, işi olmayanın girmediği bir odada mı (VIP oda, kasa odası, gizli giriş, yağmurda teras)?
+        public static bool IsShut(Vector2 p) => At(p) is { } kind && (RoomDefs.Of(kind).shut || Unfinished(kind) || kind == RoomKind.Terrace && Terrace.Closed);
 
         /// Satın alınmış odalar, alınış sırasıyla. Hepsinin yeri vardır: 2. mekânın ön yüzü burada değildir.
         public static List<RoomDef> Owned
@@ -170,8 +170,8 @@ namespace Casino.Tycoon
 
         // ---------- bütün odalar (hedef) ----------
         /// Bu mekânda satılan odalardan kaçı açık, kaçı daha açılabilir? Büyük odalar alınınca sığmayanlar sayılmaz.
-        /// Lokanta isteğe bağlıdır, hedefe girmez (#935).
-        static List<RoomDef> ForGoal(Predicate<RoomDef> also) => OnSale.FindAll(r => r.kind != RoomKind.Restaurant && also(r));
+        /// Lokanta (#935) ve teras (#1006) isteğe bağlıdır, hedefe girmez.
+        static List<RoomDef> ForGoal(Predicate<RoomDef> also) => OnSale.FindAll(r => r.kind is not (RoomKind.Restaurant or RoomKind.Terrace) && also(r));
         public static int Opened => ForGoal(r => Has(r.kind)).Count;
         public static int Left => Hall == null ? -1 : ForGoal(r => !Has(r.kind) && (r.outside || Hall.rooms.Count < Limit && Sizes(r.kind) is { Length: > 0 } s && HasPlace(r.kind, s[0]))).Count;
 

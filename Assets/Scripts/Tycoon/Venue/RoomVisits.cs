@@ -19,12 +19,14 @@ namespace Casino.Tycoon
         const float DanceFrom = 14, DanceTo = 26, DanceSpace = .8f, DanceEdge = .4f;
         /// Süsün önünde kaç saniye durulur; insan meşgulse uğrayış kaç saniye bekler?
         const float EnjoyFrom = 5, EnjoyTo = 8, EnjoyWait = 16;
+        /// Terasta kaç saniye durulur?
+        const float AirFrom = 5, AirTo = 9;
         /// Tayfanın turu: insan masasına yürüyorsa barı kaç saniye bekler?
         const float RoundWait = 8;
         const float ToiletFrom = 9, ToiletTo = 22, SitSeconds = 7, ToiletSeconds = 4.5f;
 
         /// Bir müşterinin salondaki hâli. mind: NightFloor'un verdiği akıl; brain ondan farklıysa insanı bir olay almıştır.
-        class Body { public Guest guest; public Agent agent; public Action<Agent> mind; public float toiletIn, watchIn; public bool drank; public int danced; public int decor; public float decorLeft, roundLeft; }
+        class Body { public Guest guest; public Agent agent; public Action<Agent> mind; public float toiletIn, watchIn; public bool drank; public int danced; public int decor; public float decorLeft, roundLeft, airLeft; }
         /// Süren bir uğrama. Bitince insan next ile eski işine döner.
         class Visit { public Agent agent; public PlacedItem item; public Action<Agent> mind, next; public bool started; public float left, clapIn = float.MaxValue; public Vector2? dance, spot; }
         /// Yuvarlak locaya birlikte oturanlar: kaç müşteriden biri kalkar, ne kadar otururlar, loca ne kadar boş durur (#980).
@@ -64,6 +66,7 @@ namespace Casino.Tycoon
             sim.Arrived += Arrived;
             sim.Drank += Drank;
             sim.Enjoyed += Enjoyed;
+            sim.Aired += Aired;
             sim.Left += Left;
         }
 
@@ -92,6 +95,9 @@ namespace Casino.Tycoon
         /// Hesap bu müşteriyi bir süse yolladı: işi biter bitmez gider.
         void Enjoyed(Guest g, int item) { if (bodies.TryGetValue(g, out var b)) (b.decor, b.decorLeft) = (item, EnjoyWait); }
 
+        /// Hesap kaybeden bu müşteriyi terasa yolladı (#1006).
+        void Aired(Guest g) { if (bodies.TryGetValue(g, out var b)) b.airLeft = EnjoyWait; }
+
         /// Keyfi yerinde kalkan, çıkmadan önce bir yere uğrar.
         void Left(Guest g)
         {
@@ -117,6 +123,12 @@ namespace Casino.Tycoon
                 {
                     b.roundLeft -= dt;
                     if (Free(b) || LeavesWalk(b)) { b.drank = true; b.roundLeft = 0; if (!Sit(b.agent, RoomKind.Bar, b.mind)) Go(b.agent, RoomKind.Bar, null, 0, b.mind, DoorQueue.GoToBar); }
+                    continue;
+                }
+                if (b.airLeft > 0)
+                {
+                    b.airLeft -= dt;
+                    if (Free(b) && TakeAir(b.agent, b.mind)) b.airLeft = 0;
                     continue;
                 }
                 if (b.decorLeft > 0)
@@ -216,6 +228,19 @@ namespace Casino.Tycoon
             var stage = new Vector3(HallPlan.Of(zone).xMax, 0, StageRoom.Audience(zone).center.y);
             Go(a, RoomKind.Stage, null, 0, next, x => x.GoExactly(spot, Act.Look, WatchSeconds + Random.Range(0, 6f), stage)).spot = spot;
             if (Random.value < .35f) visits[^1].clapIn = Random.Range(.5f, 2);
+            return true;
+        }
+
+        // ---------- teras (#1006) ----------
+        /// Korkuluğun önünde durup dışarı bakar; yer yoksa terastaki bir koltuğa oturur. Teras kapalıysa gitmez.
+        public bool TakeAir(Agent a, Action<Agent> next)
+        {
+            if (!Terrace.Works || W.data.rooms.Find(z => z.Is(RoomKind.Terrace)) is not { } zone) return false;
+            int door = Mathf.Max(1, W.nav.Region(Crowd.I.DoorInside));
+            var free = RoomFixtures.RailSpots(zone).FindAll(p => W.nav.IsFree(p) && W.nav.Region(p) == door && !visits.Exists(v => v.agent && v.spot is { } t && (t - p).sqrMagnitude < .2f));
+            if (free.Count == 0) return Sit(a, RoomKind.Terrace, next);
+            var spot = free[Random.Range(0, free.Count)];
+            Go(a, RoomKind.Terrace, null, 0, next, x => x.GoExactly(spot, Act.Look, Random.Range(AirFrom, AirTo), new Vector3(spot.x, 0, spot.y - 5))).spot = spot;
             return true;
         }
 
@@ -403,7 +428,7 @@ namespace Casino.Tycoon
 
         public override void Dev(DevMenu m)
         {
-            m.Row("Room visits", () => string.Join(", ", Array.ConvertAll(Stops, r => $"{r} {Count(r)}")));
+            m.Row("Room visits", () => string.Join(", ", Array.ConvertAll(Stops, r => $"{r} {Count(r)}")) + $", {RoomKind.Terrace} {Count(RoomKind.Terrace)}");
             m.Row("Decor visits", () => G.Find<NightShift>()?.Sim is { } sim ? $"{sim.DecorVisits} tonight, {Enjoying} there now" : "-", ("Visit now", () => G.Find<NightShift>()?.Sim?.HurryDecor()));
         }
     }

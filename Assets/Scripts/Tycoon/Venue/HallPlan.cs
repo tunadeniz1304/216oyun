@@ -148,6 +148,7 @@ namespace Casino
             foreach (var z in l.rooms)
             {
                 var r = Of(z);
+                if (z.room == nameof(Tycoon.RoomKind.Terrace)) continue; // korkuluğa bir şey asılmaz (#1006)
                 if (wall == 1 && r.xMax > h.xMax - Tiny) list.Add((-r.yMax, -r.yMin));
                 if (wall == 2) list.Add((-r.xMax, -r.xMin));
                 if (wall != 3 || r.xMin > h.xMin + Tiny) continue;

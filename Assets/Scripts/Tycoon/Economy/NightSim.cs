@@ -35,6 +35,8 @@ namespace Casino.Tycoon
         public int late;
         /// Müşterinin gidip dinlediği ya da baktığı süsler (#914).
         public List<PlacedDecor> decor = new();
+        /// Terasta bu gece en çok kaç kişi hava alır (#1006)? Teras yoksa ya da kapalıysa 0.
+        public int air;
         /// Yer bekleyenin oyalandığı oyunlar ve banklar (#995).
         public List<PlacedPastime> pastimes = new();
         /// Tip başına çarpan. Boşsa ya da tip yoksa 1.
@@ -151,6 +153,8 @@ namespace Casino.Tycoon
         internal bool paidAtMachine;
         /// Bu gece uğradığı süsün türü ve keyfine kattığı. Uğramadıysa null ve 0.
         public string decor; public float decorMood;
+        /// Terasta hava alanın keyfine kattığı (#1006). Çıkmadıysa 0.
+        public float air;
         /// Yer beklerken oyalandığı oyun ya da bank (#995). Beklemiyorsa null.
         public PlacedPastime pastime;
         /// Yer beklerken barda oturuyor ve oradan çekilişe katılıyor (Keno, #973). Masa açılınca kalkar.
@@ -178,6 +182,8 @@ namespace Casino.Tycoon
         public event Action<Guest> Arrived, Seated, Left; public event Action<Guest, GameTable, int> Played; public event Action<Guest, int> Drank, NotPaid;
         /// Müşteri bir süse uğradı (eşyanın numarası).
         public event Action<Guest, int> Enjoyed;
+        /// Kaybeden müşteri terasa çıktı (#1006).
+        public event Action<Guest> Aired;
         /// Kasadaki para. Yetmezse kazanan parasını alamaz.
         public Func<int> Till;
         /// Kasa bir kazanca yetmedi: true dönen parayı kendisi öder, müşteri kalır (balina, 6.4 kartı).
@@ -299,6 +305,7 @@ namespace Casino.Tycoon
             Time += Step; LetIn();
             foreach (var g in Inside.ToArray()) if (g.why == Leave.None) Live(g);
             LookAround();
+            TakeAir();
             Treat();
             foreach (var t in Plan.tables) t.CountSeats();
         }
@@ -359,6 +366,35 @@ namespace Casino.Tycoon
         /// Gecede bir kez uğrar. Gürültüden kaçan müziğe, köşesini seven hiçbirine gitmez.
         bool Fancies(Guest g, PlacedDecor d) => g.decor == null && !g.crew && g.why == Leave.None && !Kept(g) && g.kind != GuestType.Whale && (!d.vip || g.vip)
             && g.nature?.habit != Habit.Corner && !(g.nature?.fear == Fear.Noise && ItemStats.Plays(d.type));
+
+        // ---------- teras (#1006) ----------
+        /// Kendi zarı vardır, gecenin öbür zarlarını değiştirmez. Çıkan masasında oynuyor sayılır, süse uğrayan gibi: dışarıda geçen birkaç saniye hesaba girmez.
+        Random breeze; float nextAir; int aired;
+        public int AirVisits => aired;
+        void TakeAir()
+        {
+            if (aired >= Plan.air) return;
+            float Gap() => TerraceNumbers.From + (float)breeze.NextDouble() * (TerraceNumbers.To - TerraceNumbers.From);
+            if (breeze == null) { breeze = new Random(Plan.seed ^ 0x1006); nextAir = Gap(); }
+            if (Time >= nextAir && SendOut()) nextAir = Time + Gap();
+        }
+        /// Deneme menüsü: sırası gelmeden biri çıksın. false: çıkacak kimse yok.
+        internal bool HurryAir() => aired < Plan.air && SendOut();
+        /// Kaybedenlerden keyfi en düşük olan çıkar.
+        bool SendOut()
+        {
+            Guest who = null;
+            foreach (var g in Inside) if (NeedsAir(g) && (who == null || g.mood < who.mood)) who = g;
+            if (who == null) return false;
+            who.air = TerraceNumbers.Mood;
+            who.mood = Math.Min(100, who.mood + who.air);
+            aired++;
+            Aired?.Invoke(who);
+            return true;
+        }
+        /// Gecede bir kez çıkar. VIP masasındakiler, balina, tayfa ve hileci çıkmaz.
+        bool NeedsAir(Guest g) => g.air == 0 && g.why == Leave.None && !g.vip && !g.crew && g.kind is not (GuestType.Whale or GuestType.Cheat) && g.table is { vip: false } && g.hands > 0 && g.walk <= 0 && !Kept(g)
+            && g.stay >= TerraceNumbers.Stay && g.mood < TerraceNumbers.MoodBelow && -g.Net >= g.budget * TerraceNumbers.LostShare;
 
         void LetIn() { while (coming.Count > 0 && coming[0].arrive <= Time) { var g = coming[0]; coming.RemoveAt(0); g.nature ??= GuestMind.Born(g, Plan); Guests.Add(g); Inside.Add(g); Arrived?.Invoke(g); } }
 
@@ -425,7 +461,7 @@ namespace Casino.Tycoon
             TrustSum += g.Type.tolerance - t.Felt * 100;
             g.wallet -= gain; g.hands++; Take += gain; if (HouseEdge.Big(t.type, bet, gain)) BigWins++; g.edgeMood = NightNumbers.EdgeMood(g.Type, t.Felt);
             if (NightNumbers.BuysRound(Plan.tier, bet, -gain) && g.kind != GuestType.Cheat) BuyRound(g, -gain);
-            float want = Math.Clamp(Base + t.near + g.edgeMood + (g.Type.Likes(t.type) ? NightNumbers.LikedMood : 0) + g.decorMood, 0, 100); g.mood += (want - g.mood) * .35f; Played?.Invoke(g, t, gain);
+            float want = Math.Clamp(Base + t.near + g.edgeMood + (g.Type.Likes(t.type) ? NightNumbers.LikedMood : 0) + g.decorMood + g.air, 0, 100); g.mood += (want - g.mood) * .35f; Played?.Invoke(g, t, gain);
             if (g.why != Leave.None) return; if (g.wallet < 2) Go(g, Leave.Broke); else if (g.mood < NightNumbers.MoodLeave) Go(g, Leave.Angry);
         }
 

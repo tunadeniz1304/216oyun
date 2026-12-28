@@ -65,6 +65,7 @@ namespace Casino
         static void Piece(MeshKit k, LayoutData l, int wall, RoomZone zone, float a, float b, bool high, bool end0, bool end1)
         {
             var def = Def(zone, l.room.look);
+            if (def.kind == RoomKind.Terrace) { Shapes.TerraceRail(k, a, b, l.room.look); return; } // terasın dışı hep açıktır (#1006)
             bool old = l.room.look == 1;
             var fix = HallState.Of(l)?.ForRooms;
             void Run(float x0, float x1, bool hi, bool e0, bool e1)
@@ -133,6 +134,7 @@ namespace Casino
                 if (def.kind == RoomKind.SlotHall) SlotNeon(neon, z, casino ? Pal.GlowRed : Pal.GlowPink);
                 if (def.kind == RoomKind.Vip && club) SlotNeon(neon, z, Pal.GlowPurple);
                 if (def.kind == RoomKind.SecretEntrance) HatchView.Build(root, z);
+                if (def.kind == RoomKind.Terrace) TerraceChain.Build(root, z);
 
                 if (r.xMin > h.xMin + Edge || !HallPlan.HasShop(z)) continue;
                 k.Push(new Vector3(h.xMin, 0, z.z), 270);
@@ -257,6 +259,7 @@ namespace Casino
                 Shapes.CountDesk(k, RoomFixtures.CountDesk(z));
                 Shapes.CashBelt(k, RoomFixtures.CashBelt(z));
             }
+            else if (kind == RoomKind.Terrace) Shapes.Viewer(k, RoomFixtures.Viewer(z), look);
             else if (kind == RoomKind.SecretEntrance)
             {
                 Shapes.BookcaseDoor(k, RoomFixtures.DoorLeaf(z, .24f));

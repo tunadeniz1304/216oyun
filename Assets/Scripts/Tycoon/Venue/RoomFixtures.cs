@@ -84,6 +84,7 @@ namespace Casino
                 yield return (CountDesk(z), true);
                 yield return (CashBelt(z), true);
             }
+            else if (z.Is(RoomKind.Terrace)) yield return (Viewer(z), true);
         }
 
         // ---------- odanın mobilyası (#554) ----------
@@ -126,6 +127,19 @@ namespace Casino
         /// Sayım masası sol duvarda, kasaların geldiği bant sağ duvarda; arası ve kapının önü açık kalır.
         public static Rect CountDesk(RoomZone z) { var r = HallPlan.Of(z); return new Rect(r.xMin + .03f, r.yMin + .7f, .52f, 1.4f); }
         public static Rect CashBelt(RoomZone z) { var r = HallPlan.Of(z); return new Rect(r.xMax - .4f, r.yMin + .12f, .38f, 2.55f); }
+
+        // ---------- teras (#1006) ----------
+        /// Seyir dürbünü, sokak tarafındaki sağ köşede.
+        public static Rect Viewer(RoomZone z) { var r = HallPlan.Of(z); return new Rect(r.xMax - .5f, r.yMin + .22f, .34f, .34f); }
+        /// Korkuluğun önünde durulan yerler, soldan sağa; dürbünün önü sonuncusu.
+        public static List<Vector2> RailSpots(RoomZone z)
+        {
+            var r = HallPlan.Of(z);
+            var list = new List<Vector2>();
+            for (float x = r.xMin + .4f; x < Viewer(z).xMin - .25f; x += .6f) list.Add(new Vector2(x, r.yMin + .4f));
+            list.Add(new Vector2(Viewer(z).center.x, Viewer(z).yMax + .3f));
+            return list;
+        }
 
         // ---------- müdür odası (#845) ----------
         /// Masa pencereye yakın ve sola yakındır: sağından koltuğa geçilir, kapının önü açık kalır.
