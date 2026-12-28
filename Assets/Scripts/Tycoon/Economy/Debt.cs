@@ -321,11 +321,11 @@ namespace Casino.Tycoon
             float owed = Of(l).owed;
             bool game = false;
 
-            var order = hall.items.Where(d => Economy.Worth(d) > 0).OrderByDescending(Economy.Worth).ThenBy(d => d.id).ToList();
+            var order = hall.items.Concat(hall.box).Where(d => Economy.Worth(d) > 0).OrderByDescending(Economy.Worth).ThenBy(d => d.id).ToList();
             foreach (var d in order)
             {
                 if (owed <= 0) break;
-                if (!hall.items.Contains(d)) continue; // taşıyıcısıyla birlikte gitmiş
+                if (!hall.items.Contains(d) && !hall.box.Contains(d)) continue; // taşıyıcısıyla birlikte gitmiş
                 foreach (var x in Take(d))
                 {
                     owed -= Economy.Worth(x);
@@ -334,7 +334,7 @@ namespace Casino.Tycoon
                 }
             }
             Clear(l);
-            if (owed > 0 || game && !hall.items.Exists(d => HouseEdge.Of(d.type) != null)) G.GameOver(Ending);
+            if (owed > 0 || game && !hall.items.Concat(hall.box).Any(d => HouseEdge.Of(d.type) != null)) G.GameOver(Ending);
         }
 
         /// Eşyayı ve üstünde asılı olanları salondan bedelsiz çıkarır.
@@ -343,7 +343,9 @@ namespace Casino.Tycoon
             var hall = G.Venue.hall;
             var gone = hall.items.Where(i => i.id == d.id || i.host == d.id && Catalog.Get(i.type).wall).ToList();
             var shop = G.Find<Shop>();
+            if (hall.box.Contains(d)) gone = new List<ItemData> { d }; // kutu da hacizden kaçırmaz (#974)
             foreach (var x in gone) shop?.Forget(x.id);
+            if (hall.box.Remove(d)) { if (World.I && World.I.data == hall) World.I.ClearUndo(); return gone; }
             if (World.I && World.I.data == hall)
             {
                 if (BuildController.I) { BuildController.I.Cancel(); BuildController.I.Select(null); }

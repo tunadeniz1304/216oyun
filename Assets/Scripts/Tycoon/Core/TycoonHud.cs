@@ -82,6 +82,14 @@ namespace Casino.Tycoon
         {
             var p = Box("panel he-panel", slot == Slot.Right ? right : bottom, true); p.name = name; if (uss != null) AddStyle(p, uss); timed.Add((p, when)); ShowTimed(); return p;
         }
+        /// Üst göstergelerin yanına yalnız simgeli düğme (#974'ün kutusu). tip: üstüne gelince yazan cümle, her seferinde sorulur.
+        public VisualElement TopButton(Ico icon, string name, Func<string> tip, Action act)
+        {
+            var b = Box("he-top-btn", top[0], true); b.name = name; b.Add(new Icon(icon, 48));
+            b.RegisterCallback<PointerEnterEvent>(_ => ShowTip(b, tip())); b.RegisterCallback<PointerLeaveEvent>(_ => HideTip());
+            b.RegisterCallback<ClickEvent>(_ => { HideTip(); act(); });
+            return b;
+        }
         /// Panelle işin bitti, kaldır.
         public void Drop(VisualElement p) { timed.RemoveAll(t => t.e == p); p.RemoveFromHierarchy(); }
 

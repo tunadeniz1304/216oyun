@@ -30,7 +30,26 @@ namespace Casino
         static bool Refused(ItemData d) { if (Tycoon.FirstNight.WhyNot(null, d) is not { } why) return false; Sfx.Play("no"); Hud.I.Toast(why, true); return true; }
         /// Hedef ödülü olan kupa kopyalanmaz ve silinmez.
         bool Kept(string why) { if (!Tycoon.Trophies.Is(selected.data.type)) return false; Sfx.Play("no"); Hud.I.Toast(why); return true; }
-        void StartGhost(ItemData d) { d.book = d.basis = 0; d.rig = false; d.wear = 0; d.broken = false; ghost = new GameObject("Ghost").AddComponent<PlacedItem>(); ghost.Set(d, new Vector3(0, -50, 0), Quaternion.identity, false); ghost.SetPickable(false); mode = Mode.Place; SelectionChanged?.Invoke(); }
+        void StartGhost(ItemData d) { d.book = d.basis = 0; d.rig = false; d.wear = 0; d.broken = false; Hold(d); }
+        void Hold(ItemData d) { ghost = new GameObject("Ghost").AddComponent<PlacedItem>(); ghost.Set(d, new Vector3(0, -50, 0), Quaternion.identity, false); ghost.SetPickable(false); mode = Mode.Place; SelectionChanged?.Invoke(); }
+
+        /// Seçili eşya kutuya girer (#974). Satış değildir, para oynamaz.
+        public bool PutInBox()
+        {
+            if (!GameMode.HouseEdge || !GameMode.Building || mode != Mode.Idle || !selected || GroupCount > 0) return false;
+            var d = selected.data;
+            if (Tycoon.Storage.WhyNot(d, W.data) is { } why) { Sfx.Play("no"); if (Hud.I) Hud.I.Toast(why); return false; }
+            Select(null); W.PutInBox(d.id); Sfx.Play("remove"); return true;
+        }
+        /// Kutudaki eşya ele gelir; yerine konana kadar kutuda kalır, vazgeçince hiçbir şey olmaz.
+        public bool TakeFromBox(int id)
+        {
+            if (!GameMode.HouseEdge || !GameMode.Building || W.data.box.Find(i => i.id == id) is not { } d) return false;
+            Cancel(); Select(null); d = d.Clone(); if (Catalog.Get(d.type).wall) { d.host = 0; if (W.WallsDown) W.ToggleWalls(); }
+            Hold(d); return true;
+        }
+        /// Eldeki eşya kutudan mı geliyor?
+        bool FromBox => mode == Mode.Place && ghost && ghost.data.id != 0;
 
         public void Select(PlacedItem p) { asking = false; bool hadGroup = GroupActive; ClearGroup(); if (!hadGroup && selected == p) return; selected = p; SelectionChanged?.Invoke(); }
         public ItemData Current => mode == Mode.Place ? ghost.data : selected ? selected.data : null;
@@ -109,13 +128,13 @@ namespace Casino
             float weight = ghost.Weight; var d = ghost.data.Clone(); last[d.type] = d.Clone(); Sfx.PlayPlace(weight);
             if (mode == Mode.Place)
             {
-                var p = W.Add(d); FlashItem(p, false);
+                bool boxed = FromBox; var p = boxed ? W.TakeFromBox(d) : W.Add(d); FlashItem(p, false);
                 if (GameMode.HouseEdge && Hud.I)
                 {
                     var shop = Tycoon.Game.I?.Find<Tycoon.ItemShop>();
                     if (shop != null && shop.TakeClockHint(d.type)) Hud.I.Toast(Tycoon.ItemShop.ClockHint, true);
                 }
-                if (!again || Tycoon.FirstNight.WhyNot(null, d) != null) { Destroy(ghost.gameObject); ghost = null; mode = Mode.Idle; if (mark) mark.Hide(); Select(p); SelectionChanged?.Invoke(); }
+                if (!again || boxed || Tycoon.FirstNight.WhyNot(null, d) != null) { Destroy(ghost.gameObject); ghost = null; mode = Mode.Idle; if (mark) mark.Hide(); Select(p); SelectionChanged?.Invoke(); }
             }
             else { var g = ghost; ghost = null; mode = Mode.Idle; g.data = Home(original); g.SetPickable(true); if (!d.Same(original)) { W.Replace(d); } g.Pop(); FlashItem(g, false); SelectionChanged?.Invoke(); }
         }
@@ -133,7 +152,7 @@ namespace Casino
             Keys(kb); bool ui = Hud.I.PointerOverUI; var mp = m.position.ReadValue(); var ray = Cam.ScreenPointToRay(mp); ShowGrid(dragGroup || mode != Mode.Idle && ghost && !ghost.def.wall);
             if (Tycoon.Decorating.On) { hoverMark.Hide(); mark.Hide(); Tycoon.Decorating.Step(m, ui, mp, ray); return; }
             if (mode == Mode.Idle) { Idle(m, ui, mp, ray); return; }
-            hoverMark.Hide(); if (!ui || moveByDrag) Carry(null, ray); valid = W.CanPlace(ghost.data, out problem) && ghost.data.host != 0 | !ghost.def.wall; if (!valid && problem == null) problem = "Bir duvarın üstüne getir"; if (valid && mode == Mode.Place && !GameMode.Afford(null, ghost.data)) { valid = false; problem = NoMoney; } mark.Show(ghost, valid ? Ok : Bad, .28f);
+            hoverMark.Hide(); if (!ui || moveByDrag) Carry(null, ray); valid = W.CanPlace(ghost.data, out problem) && ghost.data.host != 0 | !ghost.def.wall; if (!valid && problem == null) problem = "Bir duvarın üstüne getir"; if (valid && mode == Mode.Place && !GameMode.Afford(FromBox ? W.data.box.Find(i => i.id == ghost.data.id) : null, ghost.data)) { valid = false; problem = NoMoney; } mark.Show(ghost, valid ? Ok : Bad, .28f);
             if (!valid && ghost && ghost.Rejecting) mark.Show(ghost, Bad, Tycoon.Settings.FewerFlashes ? .35f : .48f);
             if (m.rightButton.wasPressedThisFrame) rightAt = mp; if (m.rightButton.wasReleasedThisFrame && (mp - rightAt).sqrMagnitude < 64) { Cancel(); return; }
             if (mode == Mode.Move && moveByDrag) { if (!m.leftButton.isPressed) Drop(false); } else if (m.leftButton.wasPressedThisFrame && !ui) Drop(kb.shiftKey.isPressed);

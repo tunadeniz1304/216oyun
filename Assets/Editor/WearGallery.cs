@@ -83,6 +83,7 @@ namespace Casino.EditorTools
             // ---------- bakım fonu ----------
             Click(MenuButton("Venue"));
             yield return Quiet;
+            Check(Root.Q<Label>(className: "wear-fund-total")?.text == "Items wear out every night" && Root.Q(className: "wear-fund").tooltip.Contains("breakdowns x"), "bakım fonunun cümlesi ya da ipucu yok");
             Shot("fund_1_none");
             Fits("fund_1_none", "he-window");
             Click(Root.Query(className: "wear-fund-opt").ToList()[2]);

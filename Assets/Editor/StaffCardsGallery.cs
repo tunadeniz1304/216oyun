@@ -57,6 +57,7 @@ namespace Casino.EditorTools
             Check(RoleMark("Bartender") == "Needs a bar" && RoleButton("Bartender").ClassListContains("locked"), "kilitli rol nedenini yazmıyor");
             Check(!Says("Loyalty:"), "Hire sekmesinde sadakat cümlesi hâlâ var");
             Check(Heart(Root.Query(className: "staff-card").ToList()[0])?.tooltip.StartsWith(StaffPanel.LoyaltyHint) == true, "aday kalbi ipucu yok");
+            Check(Says(StaffTuning.GainShort(Role.Dealer)) && !Says(StaffTuning.Gain(Role.Dealer)) && Root.Q(className: "staff-job")?.tooltip == StaffTuning.Gain(Role.Dealer), "krupiyenin kazancı kısa değil ya da sayıları ipucunda yok");
             Shot("2_hire"); yield return 5;
             Click(Root.Query(className: "hire").ToList()[0]); yield return 1;
             Check(Root.Query(className: "entering").ToList().Count == 0, "onay sorusu kartları yeniden oynattı");

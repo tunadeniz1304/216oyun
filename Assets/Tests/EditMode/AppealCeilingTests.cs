@@ -101,7 +101,9 @@ namespace Casino.Tests
             Assert.IsFalse(body.Query<Label>().ToList().Any(l => l.text is "Details" or "Summary"));
             var appeal = body.Q(className: "vs-value");
             Assert.AreEqual("Full", appeal.Q<Label>(className: "vs-total").text);
-            StringAssert.StartsWith("At the limit for normal guests.", appeal.tooltip);
+            Assert.AreEqual("Guests cannot be drawn any further", appeal.Q<Label>(className: "vs-full").text);
+            StringAssert.StartsWith($"Limit for normal guests: {NightNumbers.AppealCeiling(1)}, you have {VenueStats.Number(Appeal(g))}. New decor still raises Style.", appeal.tooltip);
+            Assert.AreEqual(1, body.Query(className: "vs-full").ToList().Count, "dolmayan kart kısa kalır");
             var rows = body.Query(className: "vs-work").ToList();
             Assert.AreEqual(VenueNumbers.Renovations.Length, rows.Count);
             foreach (var r in VenueNumbers.Renovations)
