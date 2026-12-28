@@ -28,7 +28,7 @@ namespace Casino.Tycoon
     {
         public const int WallPrice = 10;
         /// Kare başına dolar, Mats.FloorNames sırası. 1. mekânın taban fiyatları.
-        static readonly int[] FloorPrices = { 8, 8, 8, 8, 8, 15, 10, 5, 12, 15, 10, 12 };
+        static readonly int[] FloorPrices = { 8, 8, 8, 8, 8, 15, 10, 5, 12, 15, 10, 12, 18, 24, 24, 22, 20, 16, 18, 18, 20, 16 };
         public static int FloorPrice(int floor) => FloorPrices[floor];
         public static int CurrentTier => Game.I?.Venue?.tier ?? 1;
         public static int WallPriceAt(int tier) => Mathf.RoundToInt(WallPrice * VenueNumbers.DecorScaleOf(tier));
@@ -40,7 +40,8 @@ namespace Casino.Tycoon
         public const float Tile = 1.5f;
 
         /// İngilizce adlar, Mats.FloorNames sırası.
-        static readonly string[] FloorNames = { "Plum carpet", "Red carpet", "Navy carpet", "Green carpet", "Parquet", "Marble", "Tiles", "Old planks", "Dance floor", "Black marble", "Dark parquet", "Casino carpet" };
+        static readonly string[] FloorNames = { "Plum carpet", "Red carpet", "Navy carpet", "Green carpet", "Parquet", "Marble", "Tiles", "Old planks", "Dance floor", "Black marble", "Dark parquet", "Casino carpet",
+            "Swirl carpet", "Gold star carpet", "Blue star carpet", "Medallion carpet", "Cards carpet", "Octagon carpet", "Rings carpet", "Waves carpet", "Fans carpet", "Retro carpet" };
         /// Mats.FloorNames sırası: zemin türlerinin mekâna kattıkları.
         static readonly SurfaceEffect[] FloorEffects =
         {
@@ -56,6 +57,16 @@ namespace Casino.Tycoon
             new(appeal: 3, comfort: 1, litter: -.15f),
             new(appeal: 2, comfort: 1),
             new(appeal: 2, comfort: 2),
+            new(appeal: 3, comfort: 2),
+            new(appeal: 4, comfort: 2),
+            new(appeal: 4, comfort: 2),
+            new(appeal: 4, comfort: 2),
+            new(appeal: 3, comfort: 2),
+            new(appeal: 3, comfort: 2),
+            new(appeal: 3, comfort: 2),
+            new(appeal: 3, comfort: 2),
+            new(appeal: 3, comfort: 2),
+            new(appeal: 3, comfort: 2),
         };
         /// İngilizce adlar, Palette.RoomWalls sırası.
         static readonly string[] WallNames = { "Crimson", "Navy", "Forest", "Plum", "Teal", "Blush", "Cream", "Charcoal", "Violet", "Midnight", "Magenta", "Velvet", "Ivory" };

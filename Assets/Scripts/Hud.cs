@@ -220,17 +220,15 @@ namespace Casino
         void FloorCards()
         {
             int tier = Tycoon.Decor.CurrentTier;
-            var floors = GameMode.FloorChoices;
-            for (int idx = 0; idx < floors.Length; idx++)
+            foreach (int i in GameMode.FloorIds)
             {
-                int i = idx;
                 var c = new VisualElement { userData = "floor:" + i }; c.AddToClassList("card"); c.AddToClassList("fx");
                 var p = new VisualElement { pickingMode = PickingMode.Ignore }; p.AddToClassList("card-pic"); p.AddToClassList("card-swatch");
                 var mat = Mats.Floor(i); var tex = mat?.GetTexture("_BaseMap") as Texture2D;
                 if (tex != null) p.style.backgroundImage = tex;
                 p.style.backgroundColor = mat?.color ?? Color.gray;
                 c.Add(p);
-                c.Add(Text(Lang.T(floors[i]), "card-name"));
+                c.Add(Text(Lang.T(Mats.FloorNames[i]), "card-name"));
                 Values(c, () => Tycoon.Decor.FloorEffectText(i), "Per tile");
                 int price = Tycoon.Decor.FloorPrice(i, tier); prices[c] = price;
                 c.Add(Text(Lang.Money(price), "card-price"));
@@ -490,9 +488,9 @@ namespace Casino
                 side.Add(b);
             }
             bool wall = Tycoon.Decorating.Color >= 0;
-            int floor = Mathf.Clamp(Tycoon.Decorating.Floor, 0, GameMode.FloorChoices.Length - 1);
+            int floor = Mathf.Clamp(Tycoon.Decorating.Floor, 0, Mats.FloorNames.Length - 1);
             int color = Mathf.Clamp(Tycoon.Decorating.Color, 0, GameMode.WallChoices.Length - 1);
-            string title = wall ? Tycoon.Decor.WallName(color) : Lang.T(GameMode.FloorChoices[floor]);
+            string title = wall ? Tycoon.Decor.WallName(color) : Lang.T(Mats.FloorNames[floor]);
             Head(title, () => { Tycoon.Decorating.Stop(); Refresh(); });
             side.Add(Text(wall ? Tycoon.Decor.WallDetail(color) : Tycoon.Decor.FloorDetail(floor), "decor-detail"));
             if (!wall && !Tycoon.Renovation.Has(Tycoon.RenovationKind.Floor)) Need(Tycoon.RenovationKind.Floor, "Loose boards need");
