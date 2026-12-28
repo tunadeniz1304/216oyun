@@ -18,7 +18,7 @@ namespace Casino.Tycoon
     public class TycoonHud : MonoBehaviour
     {
         public static TycoonHud I;
-        VisualElement layer, front, top, tip, menu, actions, lastBox, right, bottom, scrim, open, title;
+        VisualElement layer, front, tips, top, tip, menu, actions, lastBox, right, bottom, scrim, open, title;
         VisualElement[] heatParts;
         FaceGlyph joyFace;
         ScaleGlyph trustScale;
@@ -65,6 +65,8 @@ namespace Casino.Tycoon
             var doc = GetComponent<UIDocument>().rootVisualElement; layer = Box("root", null); layer.styleSheets.Add(Resources.Load<StyleSheet>("UI/Hud")); layer.style.unityFontDefinition = FontDefinition.FromFont(Resources.Load<Font>("UI/Inter-SemiBold")); AddStyle(layer, "Core"); Hints();
             doc.Insert(Mathf.Min(2, doc.childCount), layer); // salon arayüzünün üstünde, konuşma kartlarının altında
             front = Box("root", null); front.styleSheets.Add(Resources.Load<StyleSheet>("UI/Hud")); front.style.unityFontDefinition = layer.style.unityFontDefinition; doc.Insert(doc.IndexOf(layer) + 1, front);
+            tips = Box("root", null); tips.styleSheets.Add(Resources.Load<StyleSheet>("UI/Hud")); tips.style.unityFontDefinition = layer.style.unityFontDefinition; AddStyle(tips, "Core"); doc.Insert(doc.IndexOf(front) + 1, tips);
+            tip = Box("he-tip", tips); tip.Add(Hud.Text("", "he-tip-text")); tip.RegisterCallback<GeometryChangedEvent>(_ => Nudge()); HideTip();
         }
 
         // ---------- sistemlerin kullandıkları ----------
@@ -73,7 +75,7 @@ namespace Casino.Tycoon
         /// Pencerelerin ve koyu örtünün hemen önündeki katman. Kısa bildirim burada durur (#637).
         public VisualElement Front => front;
         /// Fotoğraf modunda bütün oyun arayüzünü gizler ya da geri açar.
-        public void SetPhotoHidden(bool hide) { if (layer != null) Show(layer, !hide); if (front != null) Show(front, !hide); }
+        public void SetPhotoHidden(bool hide) { Unhint(); HideTip(); if (layer != null) Show(layer, !hide); if (front != null) Show(front, !hide); }
 
         /// Yeni panel açar. uss: Resources/UI/Tycoon içindeki dosyanın adı.
         public VisualElement Panel(string name, Slot slot, When when = When.Always, string uss = null)
@@ -168,8 +170,8 @@ namespace Casino.Tycoon
         }
         internal void EndGame()
         {
-            layer.Clear(); timed.Clear(); badges.Clear();
-            scrim = title = top = tip = open = menu = actions = lastBox = right = bottom = null;
+            layer.Clear(); timed.Clear(); badges.Clear(); Unhint(); HideTip();
+            scrim = title = top = open = menu = actions = lastBox = right = bottom = null;
             heatParts = null; joyFace = null; trustScale = null;
             windowOf = null;
             ClearVenueTheme();
@@ -222,7 +224,6 @@ namespace Casino.Tycoon
             Capsule(trustScale = new ScaleGlyph(40), out trust);
             var guestsBox = Capsule(new Icon(Ico.People, 54), out guests);
 
-            tip = Box("he-tip", layer); tip.Add(Hud.Text("", "he-tip-text")); HideTip();
             foreach (var (stat, name, about) in Gauges) Explain(GaugeBoxOf(stat), stat, $"{name}: {about}");
             Explain(GaugeBoxOf(Stat.Cash), Stat.Cash, "Cash: the money in your till. Winners are paid from it, and robbers want it.");
             ExplainCustom(nightBox, "gauge Night", () => G == null || G.Core.endless ? "Night: how long you have been in business." : $"Night: you are on night {G.Night} of {Tuning.Nights}.");
@@ -253,14 +254,14 @@ namespace Casino.Tycoon
 
         void ShowTip(VisualElement gauge, string text)
         {
+            if (tip == null) return;
             const float wide = 380;
             Rect at = layer.WorldToLocal(gauge.worldBound), bar = layer.WorldToLocal(gauge.parent.worldBound);
             tip.Q<Label>().text = text;
             tip.style.width = wide; tip.style.right = StyleKeyword.Auto; tip.style.bottom = StyleKeyword.Auto; hinted = null;
             tip.style.left = Mathf.Clamp(at.center.x - wide / 2, bar.xMin, Mathf.Max(bar.xMin, bar.xMax - wide));
             tip.style.top = bar.yMax + 8;
-            tip.BringToFront();
-            Show(tip, true);
+            ToFront(gauge); Show(tip, true);
         }
 
         // ---------- tooltip ----------
@@ -269,13 +270,36 @@ namespace Casino.Tycoon
         void Hints()
         {
             Watch(layer);
-            layer.schedule.Execute(() => { if (hinted is { panel: null }) Unhint(); }).Every(200); // altındaki pencere kapandı ya da yeniden çizildi
+            layer.schedule.Execute(() => { if (hinted != null && (hinted.panel == null || Hidden(hinted))) Unhint(); }).Every(200); // altındaki pencere kapandı ya da yeniden çizildi
         }
-        /// Bu elemanın içindeki ipuçları da aynı kutuda çıkar: eşya kartı Hud'un katındadır (#830).
+        /// Bu elemanın içindeki ipuçları da aynı kutuda çıkar: eşya kartı Hud'un (#830), olay ve kutlama kartı kendi katındadır (#894).
         public void Watch(VisualElement host)
         {
-            host.RegisterCallback<PointerOverEvent>(e => { for (var v = e.target as VisualElement; v != null && v != host; v = v.parent) if (!string.IsNullOrEmpty(v.tooltip)) { Hint(v); return; } });
+            host.RegisterCallback<PointerOverEvent>(e => { if (TipOwner(e.target as VisualElement, host) is { } v) Hint(v); });
             host.RegisterCallback<PointerOutEvent>(_ => Unhint());
+        }
+        /// Farenin altındaki elemandan yukarı, ipucu yazan ilk eleman. Hiçbirinde yazmıyorsa null.
+        public static VisualElement TipOwner(VisualElement at, VisualElement host)
+        {
+            for (; at != null; at = at == host ? null : at.parent) if (!string.IsNullOrEmpty(at.tooltip)) return at;
+            return null;
+        }
+        /// Kutu ekranın dışına taşıyorsa ne kadar kaymalı. Sığmıyorsa sol üst köşesi görünür.
+        public static Vector2 Inside(Rect box, Vector2 screen)
+        {
+            const float edge = 8;
+            static float Move(float from, float to, float size) => from < edge ? edge - from : to > size - edge ? Mathf.Max(edge - from, size - edge - to) : 0;
+            return new Vector2(Move(box.xMin, box.xMax, screen.x), Move(box.yMin, box.yMax, screen.y));
+        }
+        void Nudge() { var by = Inside(tip.layout, tips.layout.size); tip.style.translate = new Translate(by.x, by.y); }
+        /// Ekrandaki ipucunun yazısı, kutu kapalıysa null.
+        public string ShownTip => tip != null && tip.style.display != DisplayStyle.None ? tip.Q<Label>().text : null;
+        static bool Hidden(VisualElement v) { for (; v != null; v = v.parent) if (v.resolvedStyle.display == DisplayStyle.None) return true; return false; }
+        /// İpucu, elemanın kendi katının hemen önünde durur.
+        void ToFront(VisualElement of)
+        {
+            while (of != null && of.parent != tips.parent) of = of.parent;
+            if (of != null) tips.PlaceInFront(of); else tips.BringToFront();
         }
         void Unhint() { if (hinted == null) return; hinted = null; HideTip(); }
         /// Elemanın altında, ekranın alt yarısındaysa üstünde; ekranın dışına taşmaz.
@@ -288,7 +312,7 @@ namespace Casino.Tycoon
             tip.style.width = StyleKeyword.Auto; tip.style.maxWidth = 380;
             tip.style.left = right ? StyleKeyword.Auto : at.xMin; tip.style.right = right ? all.width - at.xMax : StyleKeyword.Auto;
             tip.style.top = low ? StyleKeyword.Auto : at.yMax + 8; tip.style.bottom = low ? all.height - at.yMin + 8 : StyleKeyword.Auto;
-            tip.BringToFront(); Show(tip, true); hinted = v;
+            ToFront(v); Show(tip, true); hinted = v;
         }
 
         readonly Dictionary<Stat, IVisualElementScheduledItem> flashes = new();

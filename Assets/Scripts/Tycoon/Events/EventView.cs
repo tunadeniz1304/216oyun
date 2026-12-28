@@ -59,6 +59,7 @@ namespace Casino.Tycoon
             layer.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/Core"));
             layer.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/Events"));
             layer.style.unityFontDefinition = FontDefinition.FromFont(Resources.Load<Font>("UI/Inter-SemiBold"));
+            TycoonHud.I.Watch(layer);
             icons = TycoonHud.Box("ev-icons", layer);
 
             strip = TycoonHud.Box("ev-strip", layer, true);
