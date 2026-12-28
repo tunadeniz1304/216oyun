@@ -43,6 +43,16 @@ namespace Casino
         static bool Closed(PlacedItem it) => GameMode.HouseEdge && (Tycoon.Game.I.Find<Tycoon.Staff>()?.OutOfUse(it.data) != null || Tycoon.VipRoom.Holds(it.data));
         /// Hikâye karakteri kapıdan girer.
         public Agent Send(Role r, Look? look = null) { if (r == Role.Guest && look == null) { look = nextLook; nextLook = null; } Spawn(r, false, look); return all[^1]; }
+        /// Müşteri kapıdan değil, içeride at'te belirir (tünelden gelen balina, #933).
+        public Agent SendInside(Vector2 at)
+        {
+            var a = new GameObject(nameof(Role.Guest)).AddComponent<Agent>();
+            a.transform.SetParent(transform);
+            a.Init(Role.Guest, at, true, nextLook);
+            nextLook = null;
+            all.Add(a);
+            return a;
+        }
         /// Sıradaki müşterinin görünüşü: bir kere kullanılır (House Edge müşteri tipleri).
         public Look? nextLook;
         public Seat FreeSeat(string type) { foreach (var it in W.items.Values) if (it.data.type == type && !Closed(it)) foreach (var s in it.seats) if (!s.user && !s.IsStaff && Agent.Reachable(s)) return s; return null; }

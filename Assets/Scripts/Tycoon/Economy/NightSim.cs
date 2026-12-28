@@ -150,6 +150,8 @@ namespace Casino.Tycoon
         /// Yer beklerken barda oturuyor ve oradan çekilişe katılıyor (Keno, #973). Masa açılınca kalkar.
         public bool atBar;
         internal float arrive, stay, next, waited, thirst, kept;
+        /// Masası belli ama yolu uzun: bu kadar saniye daha oynamaz, kalma süresi de azalmaz (tünelden gelen balina, #933).
+        internal float walk;
         internal GameTable avoidOnce;
     }
 
@@ -367,6 +369,7 @@ namespace Casino.Tycoon
                 if (g.why == Leave.None && (g.waited += Step * pass) > NightNumbers.Patience && !g.Patient) Go(g, g.hands > 0 || Plan.show ? Leave.Done : Leave.NoSeat);
                 return;
             }
+            if (g.walk > 0) { g.walk -= Step; return; }
             if ((g.next -= Step) <= 0 && Ready(g.table)) { Hand(g, g.table); if (g.why != Leave.None) return; }
             if ((g.stay -= Step / (g.table.stay * GuestMind.Stay(g, Plan))) <= 0) Go(g, Leave.Done);
         }

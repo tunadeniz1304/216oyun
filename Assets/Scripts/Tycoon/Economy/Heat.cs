@@ -51,6 +51,9 @@ namespace Casino.Tycoon
         public const float HeatAfterLawyer = 40;
         /// Öneri (#688): tutmayan her deneme (rüşvet, gizli çıkış) itibar götürür ve baskından sonra kalan ısıyı artırır. Eskiden denemek bedavaydı.
         public const int FailedReputation = 5, FailedHeat = 10;
+        /// Öneri (#933): balina tünelden geldiyse o gece bir kez bu kadar ısı düşer.
+        public const int DiscreetHeat = 1;
+        public const string Discreet = "Discreet arrival";
 
         // ---------- 5.1 komiser ----------
         public static readonly int[] Haydar = { 120, 550, 2400 };              // mekâna göre; üç mekânda da gecelik kârın yaklaşık beşte biri (#439, #547)
@@ -137,6 +140,7 @@ namespace Casino.Tycoon
             }
             // erken kapatılan gece olay çıksa da sakin sayılır
             if (calm || G.ClosedEarly) G.Add(Stat.Heat, -PoliceNumbers.CalmNight, G.ClosedEarly ? "Closed early" : "Calm night");
+            if (G.Find<Whales>()?.CameUnseen == true) G.Add(Stat.Heat, -PoliceNumbers.DiscreetHeat, PoliceNumbers.Discreet);
         }
         public override void Dev(DevMenu m)
         {

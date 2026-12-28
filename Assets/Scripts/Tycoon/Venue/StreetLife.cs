@@ -203,13 +203,13 @@ namespace Casino.Tycoon
                 var guest = sim.Guests[seen++];
                 if (guest.kind == GuestType.Whale)
                 {
-                    if (!whaleSent) WhaleCar();
+                    if (!whaleSent && game.Find<Whales>()?.Discreet(guest) != true) WhaleCar(); // tünelden gelenin arabası önde durmaz (#933)
                     whaleSent = true;
                 }
                 else if (guest.vip && vips < 3 && clock >= vipAfter) pendingVip = true;
             }
             clear = false;
-            if (!site.road.turns || whaleSent || game.Find<Whales>() is not { } whales) return;
+            if (!site.road.turns || whaleSent || game.Find<Whales>() is not { BackDoor: false } whales) return;
             // İki düz bölüm, viraj ve frenleme payı: ölçüldü, balina limo kapıdayken girer.
             float travel = (Stop - Arc) / Cruise + Arc / TurnSpeed + 6;
             if (whales.ComingIn > travel + ClearFor || !sim.Plan.tables.Exists(t => t.HasSeat && Whales.Likes(t))) return;

@@ -107,7 +107,7 @@ namespace Casino.Tycoon
         {
             foreach (var b in bodies.Values)
             {
-                if (!b.agent) continue;
+                if (!b.agent || b.guest.walk > 0) continue; // tünelden masasına yürüyen balina hiçbir yere uğramaz (#933)
                 b.toiletIn -= dt;
                 b.watchIn -= dt;
                 if (b.roundLeft > 0)
@@ -147,7 +147,7 @@ namespace Casino.Tycoon
         }
 
         /// Masasında oynuyor ya da boşta dolaşıyor; başka bir işin peşinde değil. Beklerken oyalanan rahat bırakılır (#995).
-        static bool Free(Body b) => b.agent && b.guest.pastime == null && !b.guest.atBar && b.agent.brain == b.mind && !b.agent.wantsOut && b.agent.waitAt == null && b.agent.StateName is "Use" or "Think" && !b.agent.Awaited;
+        static bool Free(Body b) => b.agent && b.guest.walk <= 0 && b.guest.pastime == null && !b.guest.atBar && b.agent.brain == b.mind && !b.agent.wantsOut && b.agent.waitAt == null && b.agent.StateName is "Use" or "Think" && !b.agent.Awaited;
 
         /// Yürüyen denizci gideceği yerden vazgeçer, tuttuğu yer boşalır.
         static bool LeavesWalk(Body b)
