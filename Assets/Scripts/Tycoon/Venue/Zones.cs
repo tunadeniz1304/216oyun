@@ -4,24 +4,23 @@ using UnityEngine;
 
 namespace Casino.Tycoon
 {
-    /// Eşyanın yeri (#447). Yalnız klima, kanepe ve kameranın çevresinde bir alanı vardır: ilk ikisi alandaki masaların keyfini artırır, kamera gördüğü yeri korur.
+    /// Eşyanın yeri (#447). Konfor alanları masaların keyfini artırır, kamera gördüğü yeri korur.
     /// Kamera yalnız baktığı yönü görür (#780): açısı Arc, yönü eşyanın yön seçeneği.
     /// Mekâna kattıkları (ItemStats) bundan ayrıdır, nereye konursa konsun aynıdır. Bütün sayılar öneri.
     public static class Zones
     {
         /// Alanın yarıçapı, metre. 0: eşyanın alanı yok.
-        public static float Radius(string type) => type switch { "aircon" => 4.5f, "sofa" => 3, "camera" => 7, _ => 0 };
+        public static float Radius(string type) => type switch { "aircon" => 4.5f, "ceilingfan" => 2.5f, "sofa" => 3, "camera" => 7, _ => 0 };
         /// Alanın açısı, derece. 360: her yan.
         public static float Arc(string type) => type == "camera" ? 100 : 360;
         /// Kameranın yön seçeneği gövdeyi kaç derece çevirir? Modeli de bununla döner: 0 düz, 1 sola, 2 sağa.
         public static float Yaw(int variant) => variant switch { 1 => 38, 2 => -38, _ => 0 };
         /// Alandaki masada oynayanın keyfine eklenen puan. Aynı eşyanın ikincisi eklemez, klimayla kanepe birlikte sayılır.
-        public static float Mood(string type) => type switch { "aircon" => 4, "sofa" => 3, _ => 0 };
+        public static float Mood(string type) => type switch { "aircon" => 4, "ceilingfan" or "samovar" => 2, "sofa" => 3, _ => 0 };
         /// Koltuk takımının yanındaki masada oynayan bu kadar uzun kalır (#404, öneri).
         public const float SofaStay = 1.1f;
-        static readonly string[] pleasant = { "aircon", "sofa" };
         /// Paranın durduğu eşyalar, soyguncunun baktığı sırayla.
-        public static readonly string[] Tills = { "safe", "cashier", "register", "bar" };
+        public static readonly string[] Tills = { "safe", "cashier", "register", "bar", Bars.Glass };
 
         // ---------- alan ----------
         /// Asılı eşyanın duvarı kaç derece dönük? Bölmenin iki yüzü vardır.
@@ -89,15 +88,47 @@ namespace Casino.Tycoon
             Game.I?.Venue?.hall is { } l && l.rooms.Count > 0 && Rooms.At(HallPlan.Spot(l, d)) is { } room && room != RoomKind.Vip && RoomDefs.Of(room).shut;
 
         // ---------- keyif ----------
-        /// Bu masanın yakınında çalışan klima ve kanepe türleri.
-        public static List<string> Near(Game g, ItemData table)
+        // Semaver ocağa en çok 2 m uzakta olmalı. Keyif ocağın çevresine yayılır.
+        static bool TeaNearby(Game g, ItemData table)
         {
             var l = g.Venue.hall;
-            return pleasant.Where(type => l.items.Exists(i => i.type == type && Covers(l, i, table) && g.OutOfUse(i) == null)).ToList();
+            foreach (var stove in l.items)
+            {
+                if (stove.type != "tea" || stove.broken || g.OutOfUse(stove) != null) continue;
+                var at = From(l, stove);
+                var seat = From(l, table);
+                if ((at - seat).sqrMagnitude > 9 || HallPlan.At(l, at) != HallPlan.At(l, seat)) continue;
+                foreach (var d in l.items)
+                {
+                    if (d.type != "samovar" || d.broken || g.OutOfUse(d) != null) continue;
+                    var pot = From(l, d);
+                    if ((pot - at).sqrMagnitude <= 4 && HallPlan.At(l, pot) == HallPlan.At(l, at)) return true;
+                }
+            }
+            return false;
+        }
+
+        /// Aynı masaya her türden tek katkı, soğutmada yalnız en güçlüsü.
+        public static List<string> Near(Game g, ItemData table)
+        {
+            var near = new List<string>(3);
+            if (ActiveNear(g, table, "aircon")) near.Add("aircon");
+            else if (ActiveNear(g, table, "ceilingfan")) near.Add("ceilingfan");
+            if (ActiveNear(g, table, "sofa")) near.Add("sofa");
+            if (TeaNearby(g, table)) near.Add("samovar");
+            return near;
         }
         public static float Mood(Game g, ItemData table) => Near(g, table).Sum(Mood);
         /// Bu masada oynayan ne kadar uzun kalır? 1: her zamanki kadar.
-        public static float Stay(Game g, ItemData table) => Near(g, table).Contains("sofa") ? SofaStay : 1;
+        public static float Stay(Game g, ItemData table) => ActiveNear(g, table, "sofa") ? SofaStay : 1;
+
+        static bool ActiveNear(Game g, ItemData table, string type)
+        {
+            var l = g.Venue.hall;
+            foreach (var d in l.items)
+                if (d.type == type && !d.broken && Covers(l, d, table) && g.OutOfUse(d) == null) return true;
+            return false;
+        }
 
         // ---------- kamera ----------
         static bool Sees(Game g, ItemData target) => g.Venue.hall.items.Exists(i => i.type == "camera" && Covers(g.Venue.hall, i, target) && g.OutOfUse(i) == null);

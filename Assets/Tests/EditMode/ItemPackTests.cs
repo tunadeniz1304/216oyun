@@ -222,7 +222,7 @@ namespace Casino.Tests
             var (def, stat) = (Catalog.Get(key), ItemStats.Of(key));
             Assert.IsTrue(GameMode.InShop(def)); Assert.IsFalse(GameMode.Locked(def));
             Assert.LessOrEqual(stat.price, 100);
-            Assert.AreEqual((0, 1, 1, 0, false), (stat.nightly, stat.venue, stat.appeal, stat.comfort, stat.breaks));
+            Assert.IsTrue(stat is { nightly: 0, venue: 1, appeal: 1, comfort: 0, breaks: false });
 
             var d = def.NewData(); d.id = 7;
             var b = Catalog.Build(d); var box = b.mesh.bounds;

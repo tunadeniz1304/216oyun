@@ -131,13 +131,14 @@ namespace Casino
         PlacedItem BarItem()
         {
             var a = GetComponent<Agent>();
-            return a && a.seat != null && a.seat.item && a.seat.item.data.type == "bar" ? a.seat.item : null;
+            return a && a.seat != null && a.seat.item && Bars.Is(a.seat.item.data.type) ? a.seat.item : null;
         }
         Vector3 TapLocal(bool handle, int tap)
         {
             var item = BarItem();
             float len = item ? item.data.len : 2.8f;
             Vector3 p = handle ? Shapes.BeerTapHandle(len, Shapes.BarTop, tap) : Shapes.BeerTapSpout(len, Shapes.BarTop, tap);
+            if (item && item.data.type == Bars.Glass) p.z += Bars.TapOffset;
             if (item) return transform.InverseTransformPoint(item.transform.TransformPoint(p));
             return new Vector3(-p.x, p.y / Max(.3f, transform.lossyScale.y), .72f - p.z);
         }

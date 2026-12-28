@@ -56,7 +56,10 @@ namespace Casino.Tycoon
         public override int Order => 30;
 
         /// Salonda çalışan bir televizyon var mı?
-        public bool HasTv => G.Venue != null && G.Venue.hall.items.Exists(i => i.type == "tv" && G.OutOfUse(i) == null);
+        public bool HasTv => G.Venue != null && G.Venue.hall.items.Exists(WorkingTv);
+        public bool WorkingTv(ItemData d) => (d.type is "tv" or "crttv") && !d.broken && G.OutOfUse(d) == null;
+        // Televizyon varsa sabit derbi kartı açılmaz.
+        public bool DerbyTonight => Data.derby == G.Night || EventCalendar.Fixed(G.Night, G.Venue.tier) == "9.1";
 
         public override void MovedIn()
         {

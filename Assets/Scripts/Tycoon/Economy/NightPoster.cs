@@ -26,7 +26,7 @@ namespace Casino.Tycoon
         [Serializable] public class Save { public Poster tonight, last; public int streak; }
         public string Label => "Poster: " + Names[(int)Data.tonight];
         bool Offered => G.Phase == Phase.Day && G.Night >= 2 && G.Find<FirstNight>()?.Guiding != true;
-        public bool HasOpenBar => G.Venue != null && G.Venue.hall.items.Exists(d => d.type == "bar" && G.OutOfUse(d) == null);
+        public bool HasOpenBar => G.Venue != null && G.Venue.hall.items.Exists(d => Bars.Is(d.type) && G.OutOfUse(d) == null);
 
         public override void MovedIn() { Data.tonight = Data.last = Poster.None; Data.streak = 0; }
         public override void DayStart() => Data.tonight = Poster.None;
