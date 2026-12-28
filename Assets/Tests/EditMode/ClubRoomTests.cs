@@ -57,7 +57,7 @@ namespace Casino.Tests
         {
             Club();
             CollectionAssert.AreEqual(new[] { RoomKind.Front }.Concat(Six).Append(RoomKind.Office).Append(RoomKind.Security), Rooms.OnSale.Select(r => r.kind));
-            Assert.AreEqual(7, Rooms.Limit);
+            Assert.AreEqual(8, Rooms.Limit, "güvenlik odası ötekilerin hakkını yemez (#993)");
             var hall = HallPlan.Hall(Hall);
             var lots = Six.Select(k => Rooms.Lot(k).Value).OrderBy(r => r.xMin).ToArray();
             Assert.AreEqual(hall.xMin, lots[0].xMin, .001f);

@@ -114,7 +114,7 @@ namespace Casino.Tests
         {
             Casino();
             CollectionAssert.AreEqual(new[] { RoomKind.Front }.Concat(Seven).Append(RoomKind.Office).Append(RoomKind.Security), Rooms.OnSale.Select(r => r.kind));
-            Assert.AreEqual(8, Rooms.Limit);
+            Assert.AreEqual(9, Rooms.Limit, "güvenlik odası ötekilerin hakkını yemez (#993)");
             Assert.AreEqual(8, Three.rooms, "ana salon ve dıştaki ön yüz sayılmaz (#599)");
             var front = Rooms.Def(RoomKind.Front);
             Assert.AreEqual(("Hotel front", 9000, 200, true), (front.name, front.price, front.rent, front.outside));

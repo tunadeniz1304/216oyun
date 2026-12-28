@@ -211,7 +211,7 @@ Rooms.Def(RoomKind.Front);               // bu mekândaki adı, fiyatı, kirası
 Rooms.Rent;                              // odaların gecelik kirası
 ```
 
-- On oda türü, fiyatları ve yerleri `RoomDefs.cs` içinde. Yeri olmayan oda o mekânda satılmaz. 1. mekân üç oda, 2. mekân yedi oda ve bir ön yüz, 3. mekân sekiz oda ve bir ön yüz satar (`Rooms.Limit`).
+- On bir oda türü, fiyatları ve yerleri `RoomDefs.cs` içinde. Yeri olmayan oda o mekânda satılmaz. 1. mekân üç oda, 2. mekân sekiz oda ve bir ön yüz, 3. mekân dokuz oda ve bir ön yüz satar (`Rooms.Limit`).
 - Salonun ölçüsü (`room.w`, `room.d`) oda alınca değişmez. Binanın tamamı gerekiyorsa `HallPlan.All(World.I.data)`.
 - **Boy:** oyuncu küçük ya da büyük oda alır (`RoomLot.small`, `large`). `width` ölçüdür: fiyat ve kira ona göre büyür, eski kayıtların ve F1 menüsünün odası odur. `RoomDef.price` ve `rent` yerine `Rooms.PriceOf(r, boy)` ve `Rooms.RentOf` sor.
 - **Yer:** `RoomOrder.cs`. Yeni oda ilk sığdığı boşluğa açılır, boşluk parça parçaysa odalar sokağa doğru sıkışır. Komşu iki oda `Rooms.Swap` ile yer değiştirir: eşyası, kapısı, zemini ve duvar boyası birlikte gider, önceki hamleler geri alınabilir kalır (`World.Extend`). Odanın yerini saklama, her seferinde `Rooms.Area` sor.

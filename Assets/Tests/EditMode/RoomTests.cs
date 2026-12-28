@@ -40,7 +40,7 @@ namespace Casino.Tests
             CollectionAssert.AreEquivalent(new[] { RoomKind.Front, RoomKind.Toilet, RoomKind.Bar }, Rooms.OnSale.Select(r => r.kind));
             Assert.AreEqual(3, Rooms.Limit);
             foreach (var r in RoomDefs.All) if (!Rooms.OnSale.Contains(r)) Assert.IsNotNull(rooms.WhyNot(r), r.name);
-            g.Core.venue = VenueDefs.Of(3).Make(); Assert.AreEqual(10, Rooms.OnSale.Count); Assert.AreEqual(8, Rooms.Limit); Assert.AreEqual("Buy the bar room first", Rooms.WhyNotHere("bar", Vector2.zero)); // 2. mekân: ClubRoomTests, 3.: CasinoVenueTests
+            g.Core.venue = VenueDefs.Of(3).Make(); Assert.AreEqual(10, Rooms.OnSale.Count); Assert.AreEqual(9, Rooms.Limit); Assert.AreEqual("Buy the bar room first", Rooms.WhyNotHere("bar", Vector2.zero)); // 2. mekân: ClubRoomTests, 3.: CasinoVenueTests
         }
 
         [Test] public void A_room_costs_its_price_and_adds_its_rent()
