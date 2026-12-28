@@ -143,24 +143,34 @@ namespace Casino.Tests
         }
 
         // ---------- sadakat ipucu ve dil ----------
-        [Test] public void Loyalty_hint_is_shown_on_both_hire_and_team_tabs_and_in_tooltip()
+        [Test] public void Loyalty_hint_is_only_in_the_heart_tooltip_on_both_tabs()
         {
             Day(out var staff, out var panel, cash: 5000);
 
-            // Team sekmesi
+            // Team sekmesi: satır yok, açıklama kalplerin ipucunda
             var team = panel.DrawForTest(hire: false);
-            Assert.IsTrue(Labels(team).Any(t => t.Contains(StaffPanel.LoyaltyHint)), "Team sekmesinde sadakat açıklaması görünmeli");
-            var teamLoyalty = team.Query(className: "staff-stat").ToList().FirstOrDefault(e => e.Q<Label>(className: "staff-label")?.text == "Loyalty");
-            Assert.IsNotNull(teamLoyalty);
-            Assert.AreEqual(StaffPanel.LoyaltyHint, teamLoyalty.tooltip);
+            Assert.IsFalse(Labels(team).Any(t => t.Contains(StaffPanel.LoyaltyHint)), "Team sekmesinde sadakat açıklaması satırı olmamalı");
+            Assert.IsNull(team.Q(className: "staff-loyalty-note"));
+            foreach (var row in team.Query(className: "staff-row").ToList())
+            {
+                var heart = row.Query(className: "staff-stat").ToList().FirstOrDefault(e => e.Q<Label>(className: "staff-label")?.text == "Loyalty");
+                Assert.IsNotNull(heart);
+                StringAssert.StartsWith(StaffPanel.LoyaltyHint, heart.tooltip);
+            }
             CollectionAssert.IsEmpty(LangCheck.In(team), "Team sekmesinde Türkçe metin olmamalı");
 
-            // Hire sekmesi
+            // Hire sekmesi: satır yok, açıklama aday kartlarındaki kalplerin ipucunda
             var hire = panel.DrawForTest(hire: true);
-            Assert.IsTrue(Labels(hire).Any(t => t.Contains(StaffPanel.LoyaltyHint)), "Hire sekmesinde sadakat açıklaması görünmeli");
-            var hireLoyalty = hire.Query(className: "staff-stat").ToList().FirstOrDefault(e => e.Q<Label>(className: "staff-label")?.text == "Loyalty");
-            Assert.IsNotNull(hireLoyalty);
-            StringAssert.StartsWith(StaffPanel.LoyaltyHint, hireLoyalty.tooltip);
+            Assert.IsFalse(Labels(hire).Any(t => t.Contains(StaffPanel.LoyaltyHint)), "Hire sekmesinde sadakat açıklaması satırı olmamalı");
+            Assert.IsNull(hire.Q(className: "staff-loyalty-note"));
+            var cards = hire.Query(className: "staff-card").ToList();
+            Assert.IsNotEmpty(cards);
+            foreach (var card in cards)
+            {
+                var heart = card.Query(className: "staff-stat").ToList().FirstOrDefault(e => e.Q<Label>(className: "staff-label")?.text == "Loyalty");
+                Assert.IsNotNull(heart);
+                StringAssert.StartsWith(StaffPanel.LoyaltyHint, heart.tooltip);
+            }
             CollectionAssert.IsEmpty(LangCheck.In(hire), "Hire sekmesinde Türkçe metin olmamalı");
         }
 
@@ -298,8 +308,7 @@ namespace Casino.Tests
                 Assert.GreaterOrEqual(Ratio(Prop(sel, "color"), Prop(sel, "background-color")), Least, sel);
             Assert.AreEqual("1", Prop(".btn.staff-btn.off", "opacity"));
 
-            // Sadakat notu ve eğitim satırı yazıları en az 4.5:1 kontrastta
-            Assert.GreaterOrEqual(Ratio(Prop(".staff-loyalty-note", "color"), "#EDF0F4"), Least, ".staff-loyalty-note");
+            // Eğitim satırı yazıları en az 4.5:1 kontrastta
             string trainBg = Prop(".staff-train", "background-color");
             Assert.GreaterOrEqual(Ratio(Prop(".staff-train-info", "color"), trainBg), Least, ".staff-train-info");
             Assert.GreaterOrEqual(Ratio(Prop(".staff-train-gain", "color"), trainBg), Least, ".staff-train-gain");

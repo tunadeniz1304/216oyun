@@ -34,6 +34,18 @@ namespace Casino.Tycoon
 
         /// Rulette bahsin örtüye sürülme süresi ve topun bu saniyesinden sonra gelen sonuçların sıradaki atışa kalması.
         const float Push = .5f, Closed = 2;
+        readonly string handSound;
+        int preview = -1;
+
+        // F1: boş koltukta da fişler ödeme bitene kadar kalır.
+        public void Preview()
+        {
+            if (places.Count == 0) return;
+            int seat = places.FindIndex(p => p.taken);
+            if (seat < 0) { seat = preview = 0; Sit(places[seat]); }
+            Played(seat, -1, true);
+        }
+
         bool gripped; // top krupiyenin elindeydi
         readonly List<Place> places = new();
         readonly TableThrow toss; readonly TableCards cards; readonly TablePoker poker; readonly TableRound round; readonly RouletteBall ball; readonly FortuneWheel wheel; readonly Transform ballPart;
@@ -54,7 +66,7 @@ namespace Casino.Tycoon
         public System.Action<string, float> Sounded;
 
         /// Masada canlı parça yoksa null.
-        public static TableBets Of(Transform visual, Built b, int seed, RouletteBall ball = null) => b.partMeshes.Exists(p => p.kind == Stack(0)) ? new TableBets(visual, b, seed, ball) : null;
+        public static TableBets Of(Transform visual, Built b, int seed, RouletteBall ball = null, GamePack pack = null) => b.partMeshes.Exists(p => p.kind == Stack(0)) ? new TableBets(visual, b, seed, ball, pack) : null;
 
         /// Krupiyenin yeri. House Edge'de rulet krupiyesi çarkın yanında durur: topa eli yetişsin.
         public static SeatSpec Placed(Built b, SeatSpec s)
@@ -63,7 +75,7 @@ namespace Casino.Tycoon
             return s;
         }
 
-        TableBets(Transform visual, Built b, int seed, RouletteBall ball)
+        TableBets(Transform visual, Built b, int seed, RouletteBall ball, GamePack pack)
         {
             (this.ball, bank, shoe, layout, dice) = (ball, b.bank, b.shoe, b.layout, new System.Random(seed));
             ballPart = visual.Find("ball");
@@ -73,8 +85,14 @@ namespace Casino.Tycoon
                 var bet = visual.Find(Bet(i));
                 places.Add(new Place { stack = stack, bet = bet, seat = b.seats[i].pos, stackAt = stack.localPosition, betAt = bet.localPosition });
             }
-            toss = TableThrow.Of(visual, shoe, layout, places.Count); cards = TableCards.Of(visual, b, places.Count); poker = TablePoker.Of(visual, b, places.Count);
-            wheel = FortuneWheel.Of(visual, layout, places.Count); round = toss != null ? toss : cards != null ? cards : poker != null ? poker : wheel;
+            round = pack?.MakeRound(visual, b, places.Count);
+            if (round == null)
+            {
+                toss = TableThrow.Of(visual, shoe, layout, places.Count); cards = TableCards.Of(visual, b, places.Count); poker = TablePoker.Of(visual, b, places.Count);
+                wheel = FortuneWheel.Of(visual, layout, places.Count); round = toss != null ? toss : cards != null ? cards : poker != null ? poker : wheel;
+                if (round == null && pack != null && ball == null) round = new PackRound();
+            }
+            if (round is PackRound) handSound = pack.HandSound;
             if (round != null) round.Sounded = (sound, pitch) => Sounded?.Invoke(sound, pitch);
             foreach (var p in places) Clear(p);
         }
@@ -119,6 +137,11 @@ namespace Casino.Tycoon
             for (int i = 0; i < places.Count; i++)
             {
                 var p = places[i]; bool sits = i < taken.Count && taken[i];
+                if (preview == i)
+                {
+                    if (sits || !p.waiting && !p.inHand && p.t >= Seconds) preview = -1;
+                    else sits = true;
+                }
                 if (sits != p.taken) { if (sits) Sit(p); else if (p.inHand) Leave(p); else Clear(p); }
                 any |= sits || p.left; if (p.left) { if (dt > 0) Collect(p, dt); continue; }
                 if (!sits || dt <= 0) continue;
@@ -211,7 +234,7 @@ namespace Casino.Tycoon
             if (wheel != null) wheel.ExtraTurn(k);
             else if (toss != null) toss.Encore(k, bank.z);
             else if (cards != null) cards.GatherWin(winner, k);
-            else
+            else if (poker != null)
             {
                 // Bahisler sırayla yola çıkar, normal ödemeye katılır.
                 var target = places[winner].stackAt;
@@ -261,6 +284,7 @@ namespace Casino.Tycoon
                 if (dice.Next(++n) == 0) shooter = i;
             }
             if (n == 0) return;
+            if (round is PackRound custom) { custom.Begin(results, dice); Sounded?.Invoke(handSound, 1); return; }
             if (cards != null) { cards.Deal(results, dice); return; }
             if (poker != null)
             {
@@ -365,7 +389,7 @@ namespace Casino.Tycoon
         /// El oynanıyor mu?
         public bool HandPlaying => ball != null ? ball.Spinning : round != null && round.Playing;
         /// Sonucun masada göründüğü an (elin saniyesi).
-        public float ResultAt => ball != null ? RouletteBall.Seconds : toss != null ? TableThrow.Land : cards != null ? TableCards.Land : poker != null ? TablePoker.Land : wheel != null ? FortuneWheel.Land : 0f;
+        public float ResultAt => ball != null ? RouletteBall.Seconds : toss != null ? TableThrow.Land : cards != null ? TableCards.Land : poker != null ? TablePoker.Land : wheel != null ? FortuneWheel.Land : round is PackRound custom ? custom.ResultAt : 0f;
         /// Krupiyenin elinin gerçekten gideceği bir iş var mı? (yoksa el boşta, kenarda/destede)
         public bool DealerReach
         {

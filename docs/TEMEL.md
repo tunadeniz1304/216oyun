@@ -184,7 +184,7 @@ G.Find<NightFloor>().BodyOf(guest);      // salondaki insan, tersi GuestOf(agent
 
 - `Sim` her gece yenidir. Olaylarına kendi `NightStart` fonksiyonunda bağlan ve `Order` değerin 0'dan büyük olsun.
 - Sayılar iki yerde durur: müşteri ve gece `NightNumbers.cs`, on bir oyun `HouseEdge.cs`.
-- Yeni oyunun eşya adı `HouseEdge.Games` içindeki `key` ile aynı olmalı. Kendi kuralıyla oynanan makine (roket, mayın, video poker) kuralını `play` ile verir: `Tycoon/Venue/Machines.cs`.
+- Yeni oyun için aşağıdaki **Yeni oyun nasıl eklenir** bölümüne bak. Yerleşik makinelerin özel kuralları `Tycoon/Venue/Machines.cs` içinde.
 - **Plinko duvarı** (#837): kural `MachineGames.Plinko`, model ve topun yolu `PlinkoShapes.cs`, bakanlar ve duvara dayanma `Tycoon/Venue/Plinko.cs`. Sonuç top bırakılmadan bellidir (`PlinkoRound.path`: her çivi sırası bir bit), `PlinkoBoard.At` o kutuya giden yolu çizer. Tek kuralı olduğu için panelinde ayar yoktur. Sırtı duvara dayanan yeni bir yer eşyası için `WallBacked.Is` listesine ekle: taşınırken en yakın duvara kendisi döner, duvarıyla birlikte alçalır. F1: **Machines**, "Place a plinko wall", "Screens: win". Resimler: **Casino > Plinko Galerisi**.
 - Ev avantajı `HouseEdge.Edge(d)` ile okunur, eşyanın `rule` alanına elle yazılmaz. Müşterinin tepkisi (keyif, seçim, gelen sayısı, balina) hep `HouseEdge.Felt` ile hesaplanır, `Edge` yalnız kasanın kazancıdır.
 - Müşteri tipinin sevdiği iki oyun `NightNumbers.Types` içindeki `likes` alanındadır: o masayı 1,5 kat sık seçer, orada keyfi +4. Açık duran her sevilen oyun türü o tipin gelişini %4 artırır, tip başına en çok %20 (#893, `Guests.Call`). Toplam müşteri değişmez; hileci, sivil polis ve VIP masası sayılmaz. Oyun ilk müşterisini çektiğinde raporda bir kez "Tourists came for the wheel." yazar.
@@ -336,6 +336,44 @@ namespace Casino.Tycoon
 - **Sıra her bilgisayarda aynıdır:** paketler `Key`'e göre sıralanır (ordinal, eşitse sınıfın tam adı). Paketler var olan eşyaların ardına eklenir; var olan eşyalar `Catalog.cs`, `ItemStats.cs` ve `ItemNames.cs` içinde yerinde kalır. `Key` benzersiz olmalı, sonradan değiştirilmez.
 - Kategori, ölçü, renk ve seçenek adları için var olan sözcükleri kullan (`Catalog.Categories`, `Palette`, `ItemNames.Words`). Yeni eşyanın modeli `Shapes` içindeki bir fonksiyondan gelir.
 - Denemek için `ItemPackTests.cs` yeter: testte `ItemPacks.Use(new TrialStoolPack())` ve `ItemNames.Register()` çağır, eşyanın dükkânda çıktığını, konduğunu ve kayıttan geri geldiğini sına; `TearDown` içinde `ItemPacks.Reset()` ile kendiliğinden bulunan paketlere dön.
+
+## Yeni oyun nasıl eklenir
+
+`Assets/Scripts/Tycoon/Economy/` altında oyun başına bir dosya aç. `Casino.Tycoon` içinde `GamePack` sınıfından türet. Bu da bir `ItemPack` olduğu için aynı bulma ve sıralama kuralları geçerli. Yerleşik 11 oyun önce gelir. `Key` kayda, `EnglishName` dükkâna ve gelir satırına gider. İkisini de benzersiz seç.
+
+```csharp
+public class TrialTable : GamePack
+{
+    public override string Key => "trialtable";
+    public override string EnglishName => "Trial table";
+    public override int Venue => 1;
+    public override HouseEdge.GameInfo MakeGame() => new()
+    {
+        pace = 2, stake = .12f,
+        rules = new HouseEdge.Rule[] { new() { name = "Standard", edge = .05f } },
+        wins = new HouseEdge.Win[] { new() { share = 1, pays = 1 } }
+    };
+}
+
+public class TrialMachine : GamePack
+{
+    public override string Key => "trialmachine";
+    public override string EnglishName => "Trial machine";
+    public override int Venue => 1;
+    public override bool NeedsDealer => false;
+    public override float? BigPay => 4;
+    public override HouseEdge.GameInfo MakeGame() => new()
+    {
+        machine = true, pace = 1, stake = .1f, minPayout = 90, maxPayout = 96, start = 94,
+        play = (bet, edge, setting, dice) => dice.NextDouble() < (1 - edge) / 5 ? -4 * bet : bet
+    };
+}
+```
+
+- `pace` iki el arası saniye, `stake` bütçenin bahse ayrılan payı. `machine = true` yüzde ayarını açar. Kural listesinde `start` sıfırdan başlayan sıra numarasıdır. `play` kasanın kazancını döndürür. `wins` kullanmıyorsan en büyük net ödeme katını `BigPay` ile ver.
+- Varsayılan kart krupiyeli Hi-Lo masası, krupiye yoksa makaralı video poker kabinidir. `Model` ile başka bir yerleşik model seç veya `MakeCard()` yaz. Krupiyesiz masada `HasScreen` değerini de kapat. `MakeStats()` varsayılanı $500 ve `breaks = true`. Sesleri `HandSound` ve `WinSound` ile `SoundKit` içinden seç.
+- Masa hareketini modelin parçaları belirler. Yalnız `TableBets.Stack(i)` ve `Bet(i)` parçaları olan masada süre dolunca fişler ödenir. Özel hareket için `MakeRound` içinde bir `PackRound` türevi kur. `Begin` koltuk başına kazanç, beraberlik, kayıp için 1, 0, -1 alır. Makinede `Frame` camı, `ScreenHand` bahsi içeren ödeme katından görüntüyü, `Draw` kareyi verir. Görüntüde yalnız ayrı görsel zarı kullan.
+- F1 → Machines altında **place** gündüz boş yere koyar, **play** kasayı değiştirmeden bir el gösterir. Örnekler yalnız `GamePackTests.cs` içinde, testte `ItemPacks.Use` ile açılır.
 
 ## Yıpranma ve bina
 
@@ -699,7 +737,7 @@ Sfx.Duck(1.5f);                               // önemli ses çalarken salon kı
 ```
 
 - **Yeni olayın sesi:** `EventSounds` içinde bir satır. Anlık olayların sesi birbirine benzemesin, `SoundTests` bakar. 6.3 jackpot orada hazır: ikon çıkınca kendiliğinden çalar.
-- **Yeni makinenin sesi:** `HallSounds.games` içinde bir satır, hesap eli oynayınca çalar.
+- **Yeni makinenin sesi** paketin `HandSound` değerinden gelir. Ekranda el başlayınca çalar.
 - **Masanın sesi hesaptan değil görünen elden gelir** (#695): masa o anda `Say("flip")` der (`TableRound`), `TableSounds` çalar. Kameraya en yakın masanın bütün sesleri, ötekilerin yalnız ana sesi (`main`) duyulur.
 - **Çalışanın anlık hareketi** (içki çalkalama, kavgaya girme, para uzatma) `PeopleSounds.moments` içinde, sırasını bekleyebilen sesler `rules` içinde.
 - **Kayıtlı ses:** `Assets/Resources/Audio/` içine sesin adıyla konur (`flip_1.ogg`, `flip_2.ogg` aynı sesin iki çekimi), kodla üretilenin yerine kendiliğinden çalar. Adı ve kaynağı `CREDITS.md`'ye yazılmazsa `SyncedSoundTests` kızar. Şimdiki kart, fiş ve zar kayıtlarını `Tools/make_sounds.py` hazırlar: baştaki sessizliği keser, yüksekliği eşitler.

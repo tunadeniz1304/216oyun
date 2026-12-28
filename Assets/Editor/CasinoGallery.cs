@@ -296,7 +296,7 @@ namespace Casino.EditorTools
             Debug.Log($"KUMARHANE gece: {Sim.Guests.Count} müşteri, VIP {Sim.Guests.Count(g => g.vip)}. Odalara giren: {string.Join(", ", seen.Select(x => $"{x.Key} {x.Value.Count}"))}");
             foreach (var k in new[] { RoomKind.Toilet, RoomKind.Bar, RoomKind.SlotHall, RoomKind.Vip, RoomKind.Stage }) Check(seen[k].Count > 0, $"{k} odasına kimse girmedi");
             Check(Sim.Guests.All(g => g.vip || g.table is not { vip: true }), "sıradan müşteri VIP masasında");
-            Check(Sim.Plan.tables.Where(t => t.hands > 0).Select(t => t.type).Distinct().Count() == HouseEdge.Games.Length, "oynanan oyunlar: " + string.Join(", ", Sim.Plan.tables.Where(t => t.hands > 0).Select(t => t.type).Distinct()));
+            Check(W.data.items.Where(d => HouseEdge.Of(d.type) != null).All(d => Sim.Plan.tables.Any(t => t.type == d.type && t.hands > 0)), "oynanan oyunlar: " + string.Join(", ", Sim.Plan.tables.Where(t => t.hands > 0).Select(t => t.type).Distinct()));
             Check(StageRoom.On && Crowd.I.all.Count(a => a.worker?.Role == Role.Singer && Rooms.At(a.Pos2) == RoomKind.Stage) == 2, "sanatçılar sahnede değil");
             Check(Crowd.I.all.Any(a => a.worker?.Role == Role.Accountant && Rooms.At(a.Pos2) == RoomKind.Vault), "muhasebeci kasa odasında değil");
             G.SkipNight();
