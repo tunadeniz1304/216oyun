@@ -70,9 +70,22 @@ namespace Casino.Tycoon
         public Vector3 ServedCupWorldPos => servedCup ? servedCup.transform.position : Vector3.zero;
 
         /// Çaycının samovarın uzağında, açık tepsinin arkasındaki çalışma noktası (eşya yerel x'i).
-        public static float KeeperX(PlacedItem tea)
+        public static float KeeperX(PlacedItem tea) => KeeperX(Length(tea));
+        static float Length(PlacedItem tea) => tea && tea.data != null && tea.data.len > 0 ? tea.data.len : 1.6f;
+        internal const float CounterTop = .8425f;
+        internal static Vector3 SamovarAt(float L) => new(-L / 2 + .22f, CounterTop, -.22f);
+        // Dar tezgâhta lavabo ortaya geçer, tepsi ocakçının önünde kalır.
+        internal static Vector3 SinkAt(float L) => L <= 1.45f
+            ? new(-L / 2 + .6f, CounterTop, -.17f) : new(L / 2 - .2f, CounterTop, -.205f);
+        internal static Vector3 TrayAt(float L) => new(L <= 1.45f ? -L / 2 + .96f : Mathf.Min(KeeperX(L), L / 2 - .58f), CounterTop, -.21f);
+        internal static Vector3 CupAt(float L, int i)
         {
-            float L = tea && tea.data != null && tea.data.len > 0 ? tea.data.len : 1.6f;
+            float angle = i * 2 * Mathf.PI / TrayCapacity;
+            return TrayAt(L) + new Vector3(Mathf.Sin(angle) * .104f, .008f, Mathf.Cos(angle) * .104f);
+        }
+
+        static float KeeperX(float L)
+        {
             if (L > 1.45f) return Mathf.Clamp(-L * .5f + 1.06f, .18f, L * .5f - .36f);
             return Mathf.Min(L * .5f - .24f, -L * .5f + .92f);
         }
@@ -340,7 +353,7 @@ namespace Casino.Tycoon
             if (cupsOnTray <= 0) return;
             cupsOnTray--;
             var taken = tea.transform.Find("Model/" + CupPart(cupsOnTray));
-            pickedFrom = taken ? tea.transform.InverseTransformPoint(taken.position) : new Vector3(KeeperX(tea), .85f, -.3f);
+            pickedFrom = taken ? tea.transform.InverseTransformPoint(taken.position) : CupAt(Length(tea), cupsOnTray);
             servedCount++;
             servingGuest = guest;
             serveElapsed = 0f;
@@ -360,7 +373,8 @@ namespace Casino.Tycoon
 
         /// Tabağın tezgâhtaki yeri; bardak üstünde durur.
         /// Tepsinin üstüne binmez: uzun ocakta tepsiyle lavabonun arasında, kısada ocakla tepsinin arasındadır.
-        static Vector3 SaucerSpot(PlacedItem tea) => new(KeeperX(tea) + (tea.data.len > 1.45f ? .17f : -.3f), .8425f, -.455f);
+        static Vector3 SaucerSpot(PlacedItem tea) => Length(tea) > 1.45f
+            ? new(KeeperX(tea) + .17f, CounterTop, -.455f) : new(KeeperX(tea) - .3f, CounterTop, -.415f);
         Vector3 OnSaucer(PlacedItem tea) => tea.transform.TransformPoint(SaucerSpot(tea) + Vector3.up * .008f);
 
         /// Müşteri tezgâhta ve bardak onun için mi.
@@ -501,7 +515,7 @@ namespace Casino.Tycoon
                 }
             }
             // Omzu tezgâhın üstünde kalsın diye alçak bir basamakta durur; yoksa uzanırken yüzü tepsiye giriyor.
-            float up = Mathf.Clamp(.8425f + .15f - keeper.StandShoulder, 0, .16f);
+            float up = Mathf.Clamp(CounterTop + .15f - keeper.StandShoulder, 0, .16f);
             keeper.transform.localPosition = new Vector3(KeeperX(tea), up, .15f);
             if (!step)
             {
@@ -554,7 +568,7 @@ namespace Casino.Tycoon
                 if (!servedCup)
                 {
                     var (mesh, subs) = PersonMesh.Get("tea_served_cup", BuildServedCup);
-                    servedCup = Mats.Spawn(ServedCupName, mesh, subs, tea.transform, new Vector3(0f, .8425f, -.40f));
+                    servedCup = Mats.Spawn(ServedCupName, mesh, subs, tea.transform, SaucerSpot(tea));
                     servedCup.SetActive(false);
                 }
             }
