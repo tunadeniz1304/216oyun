@@ -13,7 +13,7 @@
 
 | No | Konu | Karar |
 | --- | --- | --- |
-| 1 | Süre | 60 gece, sonra sınırsız devam |
+| 1 | Süre | 60 gece, sonra isteğe bağlı bir kez veda gecesi ("Last call"), sonra yine sınırsız devam |
 | 3 | Görsel | Şimdiki 3D tarz kalır; kişiler hazır çizilmiş modellerden gelir (27 Aralık, aşağıda) |
 | 4 | Oyun dili | İngilizce |
 | 5 | Ad | House Edge |
@@ -410,6 +410,15 @@ Sayılar öneridir.
 - Haftalık davet kartı (9.7), gemide geçen gece, bahis katı ve kira/polis muafiyeti yoktur. Her gece salonda geçer.
 - Kodu durur, girişi `BoatNight.Open` ile kapalıdır. Eski kayıtta gemi seçilmişse seçim unutulur, gece salonda açılır.
 - Maket gemi artık hediye gelmez, dükkândan alınır.
+
+## Veda gecesi (#942)
+Seçimler öneridir.
+- 60. gece bitince kariyer sayfasında "Keep playing" yanında bir kez "Last call" çıkar. Basılınca 61. günün sabahı açılır, o akşam her zamanki kurallarla oynanır: yeni hamle, kart ya da hesap yok. Raporundan sonra aynı sayfa yeniden açılır, "Last call" bir daha çıkmaz, "Keep playing" ve "Main menu" durur.
+- O gece 2-3 eski tanıdık gelir: Hasan Amca (bizde çalışmıyorsa), işten son çıkarılan ve ilk gecenin ilk müşterisi. Eksik kalırsa ilk gecenin öbür müşterileri. Adları kartlarında yazar. Hepsi eldeki kayıttan bulunur; oyunda müdavim kaydı olmadığı için müdavim ilk gecenin müşterisidir.
+- Hasan Amca oyuna oturmaz, kahvehanesini masada kaybetti. 6.1 kartı o gece açılmaz.
+- Kapı açılınca Necmi defterinin son sayfasını okur: iki cümle, 9 saniye, geçilebilir.
+- Gece bitince hatıra duvarında fotoğrafın altına geniş pirinç plaka asılır: "Last call, tabela adı, night 61". Altı plaketten sayılmaz, düşmez. Oyuncunun adı sorulmaz.
+- Baskın ya da haciz o gece de oyunu bitirebilir, o zaman plaka asılmaz.
 
 ## Gemi günü (#940)
 Sayılar öneridir.

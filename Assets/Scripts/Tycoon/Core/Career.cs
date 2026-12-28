@@ -108,6 +108,32 @@ namespace Casino.Tycoon
             public string haydar = "";
             /// Baskın anında okunabilecek kararlar, gecesiyle: key "kart seçenek" (#836).
             public List<Moment> deeds = new();
+            /// Veda gecesinin numarası (#942). 0: daha açılmadı. Oyun boyunca bir kez yazılır.
+            public int lastCall;
+        }
+
+        // ---------- veda gecesi (#942) ----------
+        /// 60 gece bitti ve veda gecesi daha oynanmadı.
+        public bool CanLastCall => Data.lastCall == 0 && G.Phase == Phase.Over && G.Ending == Game.NightsDone;
+        /// Bu gece veda gecesi mi?
+        public bool LastNight => Data.lastCall > 0 && Data.lastCall == G.Night && G.Phase != Phase.Over;
+
+        /// En az, en çok kaç eski tanıdık gelir?
+        public const int FewFriends = 2, MostFriends = 3;
+        /// Veda gecesine gelenler: Hasan Amca, işten ayrılan eski çalışan ve ilk gecenin ilk müşterisi. Eksik kalırsa ilk gecenin öbür müşterileri.
+        /// Hepsi kayıtta duranlardan bulunur, ayrıca saklanmaz. Başka gece kimse yok.
+        public List<OldFriend> Friends()
+        {
+            var list = new List<OldFriend>();
+            if (!LastNight) return list;
+            var staff = G.Find<Staff>();
+            bool Here(string name) => list.Exists(f => f.name == name) || staff?.All.Any(w => w.name == name) == true;
+            if (G.Find<HasanMemory>() is { } hasan && hasan.CanVisit) list.Add(new OldFriend { name = "Hasan Amca", past = "Ran a coffee house", hasan = true });
+            if (staff?.Data.fired?.FindLast(x => !Here(x.name)) is { } gone) list.Add(new OldFriend { name = gone.name, past = "Used to work for you" });
+            if (G.Find<Guests>() is { } guests)
+                for (int no = 1; no <= StaffTuning.Names.Length && list.Count < (no == 1 ? MostFriends : FewFriends); no++)
+                    if (guests.FirstNightName(no) is var name && !Here(name)) list.Add(new OldFriend { name = name, past = no == 1 ? "Your very first guest" : "Here on your first night" });
+            return list;
         }
 
         public const string Raid = "raid";
@@ -358,6 +384,7 @@ namespace Casino.Tycoon
                 ("+1", () => { if (Array.Find(Badges.All, b => !Data.badges.Contains(b.key)) is { } next) { Data.badges.Add(next.key); Redraw(); } }),
                 ("All", () => { Data.badges = Badges.All.Select(b => b.key).ToList(); Redraw(); }));
             m.Row("Haydar remembers", () => Data.haydar == "" ? "Nothing" : $"{Data.haydar}, took {Data.haydarPaid}, refused {Data.haydarRefused}");
+            m.Row("Last call", () => Data.lastCall == 0 ? "not used" : $"night {Data.lastCall}", ("Reset", () => Data.lastCall = 0));
             m.Row("Try again", () => G.Core.retried ? "used" : "not used");
             m.Button("Lose to a raid", () => { if (G.Phase == Phase.Day) { m.Toggle(); G.GameOver(Police.Ending); } else Hud.I.Toast("Only by day"); });
             m.Row("Save slot", () => $"Slot {Saves.ActiveSlot}",
@@ -415,7 +442,7 @@ namespace Casino.Tycoon
             night = g.Night;
             profit = career.profit;
             title = g.Find<Goals>()?.Title ?? VenueDefs.Of(g.Venue?.tier ?? 1).title;
-            reason = Reason(g.Ending);
+            reason = g.Ending == Game.NightsDone && book?.Data.lastCall > 0 ? $"Last call was night {book.Data.lastCall}. Your story is sealed in brass." : Reason(g.Ending);
             if (g.Ending == Game.NightsDone && g.Find<Debt>() is { } seized && seized.TakenToday.Count > 0)
                 reason += $" Creditors took {string.Join(", ", seized.TakenToday)} to settle your debt.";
             lost = g.Ending != null && g.Ending != Game.NightsDone;

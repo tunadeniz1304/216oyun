@@ -28,7 +28,7 @@ namespace Casino.Tycoon
             GuestType.NightShift => "Night shift",
             _ => "Guest"
         };
-        public static string TitleOf(Guest g) => g.crew ? "Sailor" : g.vip && g.kind != GuestType.Whale ? "VIP guest" : Title(g.kind);
+        public static string TitleOf(Guest g) => g.old != null ? g.old.name : g.crew ? "Sailor" : g.vip && g.kind != GuestType.Whale ? "VIP guest" : Title(g.kind);
         public static string MoodWord(float mood) => mood >= 60 ? "Happy" : mood >= 40 ? "Okay" : "Unhappy";
         public static string Winnings(int net) => (net > 0 ? "+" : "") + Lang.Money(net);
         /// Keyfe etkisi: "+8", "-12". Etkisi olmayan nedenin sayısı yazılmaz.
@@ -37,7 +37,7 @@ namespace Casino.Tycoon
         /// Müşterinin huyu (#834): isteği, korkusu, alışkanlığı. Balinada tek huy.
         public static IEnumerable<(string name, string value)> Traits(Guest g)
         {
-            if (g.nature is not { } n) yield break;
+            if (g.nature is not { } n || g.old is { hasan: true }) yield break; // Hasan Amca oynamaz, oyun isteği de yoktur
             if (n.want != null) yield return ("Want", HouseEdge.Of(n.want).name);
             if (n.fear != Fear.None) yield return ("Fear", GuestMind.Say(n.fear));
             if (n.habit != Habit.None) yield return ("Habit", GuestMind.Say(n.habit));
@@ -77,6 +77,7 @@ namespace Casino.Tycoon
             card = hud.Panel("GuestPanel", Slot.Right, When.Night, "Guests");
             card.AddToClassList("guest-card");
             card.Add(Hud.Text(officer ? "Undercover officer" : TitleOf(g), "side-title"));
+            if (g.old != null) card.Add(Hud.Text(g.old.past, "guest-key"));
             if (officer) card.Add(Hud.Text("Stop any trouble fast.", "guest-key"));
             var live = new List<(Label label, Func<string> value)>();
             void Row(string name, Func<string> value)

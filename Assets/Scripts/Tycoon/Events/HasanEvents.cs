@@ -40,6 +40,9 @@ namespace Casino.Tycoon
         /// Bu salonda çalışıyor mu?
         public bool Hired => G.Find<Staff>()?.All.Any(w => w.who == Worker.Hasan) == true;
 
+        /// Veda gecesine misafir gelebilir mi? Burada ya da arkada kalan mekânda çalışıyorsa zaten bizimledir.
+        public bool CanVisit => !Hired && !G.Core.past.Exists(v => v.people.Exists(w => w.who == Worker.Hasan));
+
         /// Son işinden siz mi çıkardınız? Yeniden işe girene kadar sürer.
         public bool Fired { get { Notice(); return Data.work == LetGo; } }
 
@@ -181,8 +184,8 @@ namespace Casino.Tycoon
             _ => HasanTuning.First
         };
 
-        /// Burada ya da arkada kalan mekânda çalışırken müşteri olarak gelmez. Fotoğraf için geldiği gece bir daha gelmez.
-        public override bool CanHappen() => Memory != null && owner.NightSeen(EventCalendar.Story[1]) != G.Night && !G.Core.past.Exists(v => v.people.Exists(w => w.who == Worker.Hasan)) && (Staff == null || Staff.All.All(w => w.who != Worker.Hasan));
+        /// Burada ya da arkada kalan mekânda çalışırken müşteri olarak gelmez. Fotoğraf için geldiği gece bir daha gelmez, veda gecesinde (#942) zaten salondadır.
+        public override bool CanHappen() => Memory != null && G.Find<CareerBook>()?.LastNight != true && owner.NightSeen(EventCalendar.Story[1]) != G.Night && !G.Core.past.Exists(v => v.people.Exists(w => w.who == Worker.Hasan)) && (Staff == null || Staff.All.All(w => w.who != Worker.Hasan));
         public override bool Prepare() => CanHappen();
 
         public override void Shown() => Memory.Visit();

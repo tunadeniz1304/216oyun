@@ -40,7 +40,9 @@ namespace Casino.Tycoon
         /// Gemi gününde gelen turistler, guests'in üstüne (#940).
         public int cruise;
         /// Müşteri karışımının dışında gelen gruplar.
-        public int Groups => crew + late + cruise;
+        public int Groups => crew + late + cruise + friends.Count;
+        /// Veda gecesine gelen eski tanıdıklar, guests'in üstüne (#942).
+        public List<OldFriend> friends = new();
         /// Müşterinin gidip dinlediği ya da baktığı süsler (#914).
         public List<PlacedDecor> decor = new();
         /// Terasta bu gece en çok kaç kişi hava alır (#1006)? Teras yoksa ya da kapalıysa 0.
@@ -49,6 +51,24 @@ namespace Casino.Tycoon
         public List<PlacedPastime> pastimes = new();
         /// Tip başına çarpan. Boşsa ya da tip yoksa 1.
         public Dictionary<GuestType, float> pull;
+    }
+
+    /// Veda gecesine gelen eski tanıdık (#942). Kayda girmez.
+    public class OldFriend
+    {
+        /// past: kartında adının altında yazar.
+        public string name, past;
+        /// Hasan Amca oyuna oturmaz: kahvehanesini masada kaybetti. Bakar, kapanışa kadar kalır.
+        public bool hasan;
+        Look? look;
+        /// Sahnede ve salonda aynı kişi görünür.
+        public Look Dress() => look ??= hasan ? Look.Of(Who.Hasan) : Look.For(GuestType.Local);
+        /// "Hasan Amca, Ece and Ali"
+        public static string List(List<OldFriend> all)
+        {
+            var names = all.ConvertAll(f => f.name); int last = names.Count - 1;
+            return last < 1 ? string.Concat(names) : string.Join(", ", names.GetRange(0, last)) + " and " + names[last];
+        }
     }
 
     /// Hesaptaki kullanılabilir süs. open: çalışıyor ve önüne gidilebiliyor.
@@ -147,8 +167,10 @@ namespace Casino.Tycoon
         public bool crew;
         /// Gemiden gelen turist (#940).
         public bool cruise;
-        /// Yer bulamayınca küsmeyenler: tayfa ve gece vardiyası. Barda ya da ayakta bekler.
-        public bool Patient => crew || cruise || kind == GuestType.NightShift;
+        /// Veda gecesine gelen eski tanıdık (#942), yoksa null.
+        public OldFriend old;
+        /// Yer bulamayınca küsmeyenler: tayfa, gemi turisti, eski tanıdık ve gece vardiyası. Barda ya da ayakta bekler.
+        public bool Patient => crew || cruise || old != null || kind == GuestType.NightShift;
         /// Müşterinin kazancı (+) ya da kaybı (-).
         public int Net => wallet - budget;
         public GuestRow Type => NightNumbers.Of(kind);
@@ -300,6 +322,7 @@ namespace Casino.Tycoon
             AddCrew(pocket);
             AddLate(pocket);
             AddCruise(pocket);
+            AddFriends(pocket);
             if (Plan.doorWait > 0) foreach (var g in coming) g.arrive += Plan.doorWait; // çağrılan (Bring) beklemez: hemen içeridedir
         }
         /// Zengin müşterilerin kendi zarı vardır: gelişleri öbürlerinin kim olduğunu ve ne zaman geldiğini değiştirmez.
@@ -347,6 +370,19 @@ namespace Casino.Tycoon
                 float R(float a, float b) => a + (float)own.NextDouble() * (b - a);
                 int budget = (int)Math.Round(R(t.minBudget, t.maxBudget) * t.risk * pocket);
                 coming.Add(new Guest { no = Plan.Total + Plan.crew + Plan.late + i + 1, kind = t.kind, cruise = true, budget = budget, wallet = budget, mood = Base, arrive = BoatNumbers.From + i * BoatNumbers.Gap, stay = R(NightNumbers.StayMin, NightNumbers.StayMax), thirst = R(8, 30) });
+            }
+            coming.Sort((a, b) => a.arrive.CompareTo(b.arrive));
+        }
+        /// Eski tanıdıkların da kendi zarı vardır. İlk onlar gelir, parası bitmeyen kapanışa kadar kalır.
+        void AddFriends(float pocket)
+        {
+            if (Plan.friends.Count == 0) return;
+            var own = new Random(Plan.seed ^ 0x942); var t = NightNumbers.Of(GuestType.Local);
+            for (int i = 0; i < Plan.friends.Count; i++)
+            {
+                var f = Plan.friends[i];
+                int budget = (int)Math.Round((t.minBudget + own.NextDouble() * (t.maxBudget - t.minBudget)) * t.risk * pocket);
+                coming.Add(new Guest { no = Plan.Total + Plan.crew + Plan.late + Plan.cruise + i + 1, kind = t.kind, old = f, budget = budget, wallet = budget, mood = Base, arrive = 2 + i * 1.5f, stay = float.MaxValue, thirst = f.hasan ? float.MaxValue : 8 + (float)own.NextDouble() * 22 });
             }
             coming.Sort((a, b) => a.arrive.CompareTo(b.arrive));
         }
@@ -482,6 +518,7 @@ namespace Casino.Tycoon
             if (Kept(g)) return;
             if (g.crew && Time >= NightNumbers.CrewLeaves(Plan.tier)) { Go(g, Leave.Closing); return; }
             if (Plan.bar && (g.thirst -= Step / Plan.drinkInterval) <= 0) { g.thirst = 25 + (float)dice.NextDouble() * 20; if (g.kind == GuestType.NightShift) g.thirst = float.MaxValue; int pay = DrinkPay(dice); if (g.table is { vip: true }) pay += (int)Math.Round(pay * Plan.cigars); if (OrderDrink?.Invoke(g, pay) != true) ServeDrink(g, pay); }
+            if (g.old is { hasan: true }) return;
             if (g.table is { open: false }) Stand(g);
             if (g.table == null)
             {

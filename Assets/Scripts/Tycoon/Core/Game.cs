@@ -61,6 +61,8 @@ namespace Casino.Tycoon
         /// Gemi gecesinde (#844) kapalı duran asıl mekân: Venue o sırada gemidir. Kayda hiç gemi yazılmaz.
         VenueData ashore;
         public bool OnBoat => ashore != null;
+        /// Gemi gecesinde bile asıl mekân.
+        public VenueData Home => ashore ?? Venue;
         void Board() { if (Venue == null || Find<BoatNight>() is not { Chosen: true } boat) return; ashore = Core.venue; Core.venue = boat.Board(ashore); }
         void Land() { if (ashore == null) return; Core.venue = ashore; ashore = null; Find<BoatNight>()?.Land(); }
         /// Son gecenin raporu. İlk gece bitene kadar null.
@@ -160,6 +162,14 @@ namespace Casino.Tycoon
 
         /// 60. geceden sonra sınırsız devam.
         public void KeepPlaying() { if (Phase != Phase.Over || Ending != NightsDone) return; Core.ending = null; Core.endless = true; Core.phase = null; NextMorning(); }
+        /// Veda gecesi (#942): bir kez, aynı kurallarla bir akşam daha. Raporundan sonra kariyer sayfası yeniden açılır.
+        public void LastCall()
+        {
+            if (Find<CareerBook>() is not { CanLastCall: true } book) return;
+            book.Data.lastCall = Night + 1; Core.ending = null; Core.phase = null; NextMorning();
+        }
+        /// Kaç gece kaldığı artık yazılmaz: sınırsız oyun ya da veda gecesi.
+        public bool PastTheEnd => Core.endless || Night > Tuning.Nights;
         /// Oyunu bitirir. why: "raid", "debt" gibi kısa bir anahtar; son ekranı bunu okur.
         public void GameOver(string why) { if (Phase == Phase.Over) return; Land(); Core.ending = why; Go(Phase.Over); Save(); }
 
@@ -214,7 +224,9 @@ namespace Casino.Tycoon
         public int? DealerSkill(ItemData d) { foreach (var s in Systems) if (s.DealerSkill(d) is { } n) return n; return null; }
 
         /// Bu geceye özel zar. Aynı kayıt, aynı gece ve aynı ad hep aynı sonucu verir; bir kere al ve elinde tut.
-        public System.Random Dice(string name) { uint h = 2166136261; foreach (char c in $"{Core.seed}/{Night}/{name}") h = (h ^ c) * 16777619; return new System.Random((int)(h & 0x7fffffff)); }
+        public System.Random Dice(string name) => Dice(name, Night);
+        /// Başka bir gecenin zarı: o gece çıkanı yeniden verir.
+        public System.Random Dice(string name, int night) { uint h = 2166136261; foreach (char c in $"{Core.seed}/{night}/{name}") h = (h ^ c) * 16777619; return new System.Random((int)(h & 0x7fffffff)); }
 
         // ---------- kayıt ----------
         /// Gece sürerken kayıt alınmaz: oyunu gece kapatan, o akşamdan sürer. Yazma başarısızsa false.

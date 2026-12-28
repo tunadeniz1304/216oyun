@@ -22,7 +22,7 @@ namespace Casino.Tycoon
             if (g.Find<Goals>() is { } goals)
                 foreach (var x in Goals.All) if (x.trophy != null && goals.IsDone(x.key) && !hall.items.Exists(i => i.type == x.trophy)) return x.trophy;
             if (g.Find<CareerBook>()?.Data.badges.Count > 0 && !hall.items.Exists(i => i.type == Board)) return Board;
-            if (g.Find<Memories>()?.HasPhoto == true && !hall.items.Exists(i => i.type == Memories)) return Memories;
+            if (g.Find<Memories>() is { } wall && (wall.HasPhoto || wall.Data.lastCall > 0) && !hall.items.Exists(i => i.type == Memories)) return Memories;
             return null;
         }
 

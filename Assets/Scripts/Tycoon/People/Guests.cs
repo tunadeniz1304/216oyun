@@ -38,7 +38,10 @@ namespace Casino.Tycoon
         }
 
         // Müşterinin yalnız sıra numarası var. Aynı gece aynı numaraya aynı ad düşer.
-        public string NameOf(int no) => StaffTuning.Names[(G.Dice("guest names").Next(StaffTuning.Names.Length) + no) % StaffTuning.Names.Length];
+        public string NameOf(int no) => Sim?.Guests.Find(g => g.no == no)?.old?.name ?? Name(no, G.Night);
+        string Name(int no, int night) => StaffTuning.Names[(G.Dice("guest names", night).Next(StaffTuning.Names.Length) + no) % StaffTuning.Names.Length];
+        /// Oyunun ilk gecesinde bu numarayla gelenin adı.
+        public string FirstNightName(int no) => Name(no, 1);
         public void Ban(string name) => RememberedName.Add(Data.banned ??= new(), name, G.Night);
 
         static readonly Dictionary<GuestType, Mod> pulls = new();
@@ -102,7 +105,7 @@ namespace Casino.Tycoon
         {
             if (Crowd.I && World.I && World.I.nav != null && !G.Skipping) Crowd.I.nextLook = Dress(g);
         }
-        public static Look Dress(Guest g) => g.crew ? Look.Sailor() : g.vip && g.kind != GuestType.Whale ? VipRoom.Dress() : Look.For(g.kind);
+        public static Look Dress(Guest g) => g.old != null ? g.old.Dress() : g.crew ? Look.Sailor() : g.vip && g.kind != GuestType.Whale ? VipRoom.Dress() : Look.For(g.kind);
 
         /// Masa kiralayan kulübün üyeleri (#938): hepsi aynı ceketi giyer.
         public static Look ClubDress()
@@ -163,6 +166,7 @@ namespace Casino.Tycoon
         {
             boss = null;
             if (Sim is not { } sim) return;
+            if (sim.Plan.friends.Count > 0) report.good.Add(OldFriend.List(sim.Plan.friends) + " came back for the last call.");
             Data.locals = Toward(Data.locals, GuestType.Local, sim);
             Data.tourists = Toward(Data.tourists, GuestType.Tourist, sim);
             int locals = 0, happy = 0;
