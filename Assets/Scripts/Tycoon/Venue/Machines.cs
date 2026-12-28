@@ -30,7 +30,14 @@ namespace Casino.Tycoon
     }
 
     /// stops: ortadaki çizgide duran üç sembol (ScreenArt.Symbols sırası). Kazanan elde üçü aynıdır.
-    public class SlotRound : MachineRound { public int[] stops; }
+    public class SlotRound : MachineRound
+    {
+        public int[] stops;
+        /// İlk iki makara tuttu, üçüncüsü tutmadı (#927). Semboller zardan nasıl geldiyse öyledir, bunun için el seçilmez.
+        public bool Close => !Won && stops != null && stops[0] == stops[1];
+        /// Üçüncü makaranın ağırlaştığı süre sonucun bekleyişinden düşer: el öteki kayıplarla aynı sürede biter, sıradaki el gecikmez.
+        public override float Hold => Close ? base.Hold - ScreenArt.Drag : base.Hold;
+    }
 
     /// Plinko: topun yolu, bit başına bir çivi sırası (1 sağa, 0 sola). Kutu, sağa kaç kere gittiğidir. shake: yalnız görüntüdeki küçük sekme farkları.
     public class PlinkoRound : MachineRound
@@ -424,6 +431,7 @@ namespace Casino.Tycoon
             });
             m.Button("Screens: win", () => PlayAll(true));
             m.Button("Screens: lose", () => PlayAll(false));
+            m.Button("Slots: first two match", () => PlayAll(false, true));
         }
         void Place(string key)
         {
@@ -448,11 +456,21 @@ namespace Casino.Tycoon
             return false;
         }
 
-        static void PlayAll(bool won)
+        static void PlayAll(bool won, bool close = false)
         {
             var dice = new Random();
             bool any = false;
-            foreach (var p in World.I.items.Values) foreach (var s in p.Screens) { any = true; s.Play(Sample(p.data, won, dice)); }
+            foreach (var p in World.I.items.Values)
+            {
+                if (close && p.data.type != "slot") continue;
+                foreach (var s in p.Screens)
+                {
+                    var r = Sample(p.data, won, dice);
+                    while (close && r is SlotRound { Close: false }) r = Sample(p.data, won, dice);
+                    any = true;
+                    s.Play(r);
+                }
+            }
             if (!any) Hud.I.Toast("Place a machine first");
         }
     }

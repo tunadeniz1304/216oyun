@@ -11,6 +11,22 @@ namespace Casino.Tycoon
         public const float Width = 2.6f, Height = .64f, BadgeHeight = .28f, Gap = .06f, Digit = .32f;
         public const float Under = 1.6f, Depth = .1f, Rim = .04f, BadgeWidth = 1.16f, SmallDigit = .12f;
         public const float DollarHeight = .68f, DollarStroke = .05f, CommaStroke = .07f;
+
+        /// İkramiye düşünce tabeladaki sayı bu kadar saniyede, bu kadar adımda sıfıra iner (#927).
+        public const float FlowSeconds = .7f;
+        public const int FlowSteps = 7;
+        /// Slotların sesi bu kadar saniye yarıda kalır, sonra bu kadar saniyede geri gelir.
+        public const float HushSeconds = 1.5f, HushBack = .8f;
+
+        /// Düşüşten t saniye sonra tabelada yazan para.
+        public static int Flow(int from, float t)
+        {
+            int step = t < 0 ? 0 : Mathf.Min(FlowSteps, Mathf.FloorToInt(t / FlowSeconds * FlowSteps + .001f) + 1);
+            return (int)((long)from * (FlowSteps - step) / FlowSteps);
+        }
+
+        /// Düşüşten t saniye sonra slotların sesinin çarpanı.
+        public static float HushAt(float t) => t < 0 ? 1 : Mathf.Lerp(HallCheer.BreathHum, 1, (t - HushSeconds) / HushBack);
     }
 
     public class BigPot : GameSystem<BigPot.Save>
@@ -28,6 +44,15 @@ namespace Casino.Tycoon
         int due;
         Guest lastPlayer, waiting;
         GameTable lastSlot;
+        int fell;
+        float fellAt = -1;
+
+        /// İkramiye bu gece düştüyse üstünden geçen saniye, yoksa -1. Gece saatiyle akar: oyun durunca o da durur.
+        float SinceFall => fellAt < 0 || G.Phase != Phase.Night || G.Skipping ? -1 : G.Clock - fellAt;
+        /// Tabelada yazan para. Yalnız görüntüdür: Data.amount düştüğü anda sıfırdır.
+        public int Shown => Data.amount == 0 && SinceFall >= 0 ? PotNumbers.Flow(fell, SinceFall) : Data.amount;
+        /// Slotların sesinin çarpanı.
+        public float Hush => PotNumbers.HushAt(SinceFall);
 
         public override void NewGame() => Draw();
         void Draw() => Data.target = G.Dice("big-pot").Next(PotNumbers.MinNights, PotNumbers.MaxNights + 1);
@@ -48,6 +73,7 @@ namespace Casino.Tycoon
             sim = G.Find<NightShift>()?.Sim;
             open = sim != null && !G.OnBoat && sim.Plan.tables.Exists(t => t.open && t.type == "slot" && t.seats > 0);
             lastPlayer = waiting = null;
+            fellAt = -1;
             lastSlot = null;
             if (!open || !Data.tonight) return;
             due = G.Dice("big-pot-time").Next(PotNumbers.Earliest, PotNumbers.Latest + 1);
@@ -98,6 +124,7 @@ namespace Casino.Tycoon
             int prize = Data.amount;
             guest.wallet += prize;
             Data.last = G.Night;
+            (fell, fellAt) = (prize, G.Clock);
             Data.amount = Data.nights = 0;
             Data.tonight = false;
             Draw();
@@ -107,10 +134,17 @@ namespace Casino.Tycoon
             Hud.I.Toast("The jackpot fell: " + Lang.Money(prize), true);
             Sfx.Play("jackpot");
             if (!World.I || !World.I.items.TryGetValue(table.id, out var item) || !item) return;
-            if (!Effects.Fewer && !Settings.FewerFlashes) JackpotLamp.On(item);
+            if (!Effects.Fewer && !Settings.FewerFlashes) JackpotLamp.On(item, Machine(guest, item));
             // Hesapta oturan müşteri salonda hâlâ yürüyebilir.
             if (guest.table == table) waiting = guest;
             else WinSpark.Show(item.transform.position + Vector3.up * item.built.height * item.data.scale);
+        }
+
+        /// Sırada yalnız kazananın makinesi parlar: oturduğu ya da yürüdüğü makine, henüz seçmediyse boş olanlardan biri.
+        Seat Machine(Guest guest, PlacedItem item)
+        {
+            var seat = G.Find<NightFloor>()?.BodyOf(guest) is { } body ? body.seat : null;
+            return seat != null && seat.item == item ? seat : item.seats.Find(s => !s.user) ?? item.seats[0];
         }
 
         public override void NightEnd(NightReport report)
