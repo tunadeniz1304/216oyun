@@ -927,6 +927,7 @@ Unity.exe -batchmode -nographics -quit -projectPath . -executeMethod Casino.Edit
 - `-bot careful,nodebt,balanced,greedy,careless`, `-runs 200`, `-first 0` (ilk tohum), `-only barbut` (1. mekânda tek masa türü), `-at 3` (oyun o mekânda başlar, `-only` orada geçerli olur), `-nights 20`, `-diary` (tek oyunun gece gece defteri).
 - `-car city,classic,sport,no` içinden biri: araba çekilişinde hep o seçilir (#987).
 - `-packs`: bot taşınmadan önce salondaki her şeyi kutular, yeni mekânda sığanı çıkarır (#985).
+- `-helpers`: bot 2. mekândan sonra çalışanlara yardım eden altı eşyayı, parası yettikçe birer tane alır (#999).
 - `-level QuietStreet` ya da `HotSummer` (zorluk), `-off parcels,steps,posters,moves,security,restaurant` (botun oynamayacağı yeni sistemler; tek hamle için `round`, `raise`, `quiet`; tek garsonla kalan eski bar kadrosu için `barstaff`), `-to _ek` (sonuç dosyasının adına ek).
 - Sonuç `Builds/denge/` klasörüne yazılır, depoya girmez. Yeni sistemlerle 20 oyun bot başına 2-4 dakika, 100 oyun 8-21 dakika sürer (iki Unity yan yana çalışırken). Bir sayıyı denerken `-runs 20` yeter.
 - Bot `Assets/Editor/BalanceBot.cs`, eşya yerleştirmesi `BotHall.cs`, tablo `BalanceReport.cs`.

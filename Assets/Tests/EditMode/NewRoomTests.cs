@@ -1,139 +1,174 @@
+using System;
 using System.Linq;
 using Casino.Tycoon;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
+using Object = UnityEngine.Object;
 
 namespace Casino.Tests
 {
-    /// Mutfak (#1005): 3. mekânın yemek odası. Önce ekransız gece, sonra oyunun bütün sistemleriyle.
+    /// Sayım odası (#1004): satışı, kaydı, eksik kasaya etkisi ve kapanıştaki sayımı.
     public class NewRoomTests
     {
+        World oldWorld, world;
+        Crowd oldCrowd, crowd;
+        StoryUI oldUI;
         Game g;
-        [TearDown] public void Close() { Game.Close(); Sim.Hold = false; }
-        static RoomDef Def => RoomDefs.Of(RoomKind.Kitchen);
+
+        static RoomDef Room => RoomDefs.Of(RoomKind.CountRoom);
         Rooms Shop => g.Find<Rooms>();
+        Staff Staff => g.Find<Staff>();
 
-        // ---------- gecenin hesabı ----------
-        static NightSim Night(int seed, int meals, bool dinner = false, int vips = 0)
+        [SetUp] public void Up() { Game.Close(); (oldWorld, oldCrowd, oldUI) = (World.I, Crowd.I, StoryUI.I); }
+        [TearDown] public void Down()
         {
-            var plan = new NightPlan { seed = seed, tier = 3, guests = 30, vips = vips, meals = meals, dinner = dinner };
-            for (int i = 0; i < 4; i++) plan.tables.Add(new GameTable { type = "hilo", seats = 6, edge = .05f });
-            if (vips > 0) plan.tables.Add(new GameTable { type = "roulette", seats = 6, edge = .05f, vip = true });
-            var sim = new NightSim(plan) { Till = () => int.MaxValue };
-            return sim;
+            LogAssert.ignoreFailingMessages = false;
+            Game.Close();
+            StaffFloor.DropErrands();
+            Sim.Hold = false;
+            if (crowd) Object.DestroyImmediate(crowd.gameObject);
+            if (world) Object.DestroyImmediate(world.gameObject);
+            (World.I, Crowd.I, StoryUI.I) = (oldWorld, oldCrowd, oldUI);
         }
-        static NightSim Played(NightSim sim) { sim.Run(Tuning.NightLength); sim.Close(); return sim; }
-        static int Hands(NightSim s) => s.Guests.Sum(x => x.hands);
 
-        [Test] public void The_same_night_is_longer_and_earns_more_with_a_kitchen()
+        /// Ekransız, boş mekân.
+        void Open(int tier)
         {
-            int with = 0, without = 0, food = 0, hands = 0, before = 0;
-            for (int seed = 1; seed <= 40; seed++)
+            Game.Close();
+            g = Game.Open(new GameSystem[] { new Rooms(), new CountRoom(), new Staff(), new StaffTrouble() });
+            g.NewGame();
+            g.MoveIn(VenueDefs.Of(tier).Make(), 0);
+            g.Set(Stat.Cash, 90000, "test");
+        }
+
+        [Test] public void It_is_sold_from_the_second_venue_on()
+        {
+            Open(1);
+            Assert.IsFalse(Rooms.OnSale.Contains(Room));
+            foreach (var (tier, price, rent) in new[] { (2, 1500, 20), (3, 3750, 60) })
             {
-                NightSim a = Played(Night(seed, KitchenNumbers.Meals)), b = Played(Night(seed, 0));
-                Assert.AreEqual(b.Guests.Count, a.Guests.Count, "gelen müşteri aynıdır"); Assert.AreEqual(0, b.Food); Assert.AreEqual(0, b.Meals);
-                Assert.LessOrEqual(a.Meals, KitchenNumbers.Meals); Assert.AreEqual(a.Meals, a.Guests.Count(x => x.ate), "gecede bir kez yer");
-                Assert.That(a.Food, Is.InRange(a.Meals * KitchenNumbers.PriceMin, a.Meals * KitchenNumbers.PriceMax));
-                with += a.Take + a.Food; without += b.Take; food += a.Food; hands += Hands(a); before += Hands(b);
-            }
-            Assert.Greater(food, 0); Assert.Greater(hands, before, "yiyen kalır ve oynar"); Assert.Greater(with, without);
-        }
-
-        [Test] public void The_same_seed_gives_the_same_dinner()
-        {
-            NightSim a = Played(Night(7, 14)), b = Played(Night(7, 14));
-            Assert.AreEqual((a.Food, a.Meals, a.Take), (b.Food, b.Meals, b.Take));
-        }
-
-        [Test] public void The_guest_stays_at_the_table_and_pays_when_the_plate_comes()
-        {
-            var sim = Night(3, 14); (Guest g, int pay) order = default; int paid = 0;
-            sim.OrderFood = (x, pay) => { if (order.g == null) order = (x, pay); return true; };
-            sim.Ate += (_, pay) => paid += pay;
-            while (order.g == null && sim.Time < Tuning.NightLength) sim.Run(.25f);
-            Assert.IsNotNull(order.g, "kimse yemek söylemedi"); Assert.AreEqual(Leave.None, order.g.why); Assert.IsNotNull(order.g.table);
-            Assert.AreEqual(0, sim.Food, "tabak gelmeden para yazılmaz");
-            sim.ServeFood(order.g, order.pay); Assert.AreEqual(order.pay, sim.Food); Assert.AreEqual(order.pay, paid);
-            sim.Close(); sim.ServeFood(order.g, order.pay); Assert.AreEqual(order.pay, sim.Food, "kapanıştan sonra yazılmaz");
-        }
-
-        [Test] public void The_guest_waits_for_a_plate_on_its_way_but_not_all_night()
-        {
-            foreach (bool comes in new[] { true, false })
-            {
-                var sim = Night(3, 14); Guest eater = null; int pay = 0; float at = 0;
-                sim.OrderFood = (x, p) => { if (eater == null) (eater, pay, at) = (x, p, sim.Time); return true; };
-                while (eater == null && sim.Time < Tuning.NightLength) sim.Run(.25f);
-                Assert.IsNotNull(eater); eater.wallet = 100000; eater.stay = .01f; eater.mood = 90;
-                sim.Run(KitchenNumbers.Wait - 2); Assert.AreEqual(Leave.None, eater.why, "tabağını bekler");
-                if (comes) { sim.ServeFood(eater, pay); sim.Run(1); Assert.AreEqual(Leave.None, eater.why, "gelir gelmez kalkmaz"); }
-                sim.Run(40); Assert.AreNotEqual(Leave.None, eater.why); Assert.AreEqual(comes ? pay : 0, sim.Food);
+                Open(tier);
+                Assert.IsNull(Shop.WhyNot(Room));
+                Assert.IsTrue(Shop.Buy(Room));
+                Assert.AreEqual((90000 - price, rent), (g.Cash, Rooms.Rent));
             }
         }
 
-        [Test] public void Rich_guests_eat_upstairs_from_the_same_plates()
+        [TestCase(2)] [TestCase(3)] public void It_only_takes_space_the_other_rooms_leave(int tier)
         {
-            NightSim up = Night(5, 14, true, 4), down = Night(5, 14, false, 4); int first = 0;
-            up.Arrived += x => { if (x.vip && x.kind != GuestType.Whale) first++; };
-            Played(up); Played(down);
-            Assert.Greater(first, 0); Assert.IsTrue(up.Guests.Where(x => x.vip && x.kind != GuestType.Whale).All(x => x.ate));
-            Assert.LessOrEqual(up.Meals, 14, "iki yemek yeri, tek mutfak");
-            Assert.AreEqual(0, Played(Night(5, 0, true, 4)).Food, "mutfaksız lokanta yemek satmaz");
+            Open(tier);
+            foreach (var lot in RoomDefs.Lots(tier)) if (!RoomDefs.Extra(lot.room)) Assert.IsTrue(lot.room == RoomKind.SlotHall ? Shop.OpenOldSlotHall(lot.width) : Shop.Buy(RoomDefs.Of(lot.room), lot.width), lot.room.ToString());
+            Assert.AreEqual(RoomOrder.NoSpace, Shop.WhyNot(Room));
         }
 
-        // ---------- oda ----------
-        void Open(int tier = 3)
+        [Test] public void It_is_saved_with_the_hall()
         {
-            g = Game.Open(Game.FindSystems()); g.NewGame(); g.Core.seed = 1005; g.RoomEmpty = () => false;
-            Assert.IsNull(g.Find<Moving>().Jump(tier)); g.Set(Stat.Cash, 80000, "test"); g.Set(Stat.Reputation, 60, "test");
-        }
-        void Buy() { float w = Rooms.Sizes(RoomKind.Kitchen)[0]; Assert.IsTrue(Shop.Buy(Def, w), Shop.WhyNot(Def, w)); }
-        /// Müşterilerin oturacağı masa.
-        void Seat()
-        {
-            var d = Catalog.Get("roulette").NewData(); d.id = g.Venue.hall.nextId++; g.Venue.hall.items.Add(d);
-            var staff = g.Find<Staff>(); staff.Assign(staff.All.First(w => w.Role == Role.Dealer), d.id);
-        }
-        void Pass() { g.Find<Events>().Data.waiting.Clear(); g.SkipNight(); }
-        float Line(string why) => g.Report.lines.Where(l => l.stat == Stat.Cash && !l.day && l.why == why).Sum(l => l.amount);
-
-        [Test] public void Only_the_casino_sells_it()
-        {
-            foreach (int tier in new[] { 1, 2 }) { Open(tier); Assert.IsFalse(Rooms.OnSale.Contains(Def)); Game.Close(); }
-            Open(); Assert.AreEqual("Kitchen", Def.name); Assert.IsTrue(Rooms.OnSale.Contains(Def)); int cash = g.Cash, left = Rooms.Left; Assert.IsFalse(Kitchen.Open);
-            Buy(); Assert.IsTrue(Kitchen.Open); Assert.AreEqual(cash - Def.price, g.Cash); Assert.LessOrEqual(Rooms.Left, left);
+            Open(2);
+            Assert.IsTrue(Shop.Buy(Room));
+            var file = JsonUtility.FromJson<SaveFile>(JsonUtility.ToJson(g.ToSave()));
+            g = Game.Open(new GameSystem[] { new Rooms(), new CountRoom() });
+            g.Load(file);
+            Assert.IsTrue(CountRoom.Works);
+            Assert.AreEqual(20, Rooms.Rent);
         }
 
-        [Test] public void Its_money_is_one_line_in_the_report()
+        [Test] public void Its_furniture_leaves_the_door_and_the_middle_free()
         {
-            Open(); Buy(); Seat(); Pass(); var sim = g.Find<NightShift>().Sim;
-            Assert.Greater(sim.Meals, 0); Assert.AreEqual(sim.Food, Line("Food")); Assert.AreEqual(KitchenNumbers.Meals, sim.Plan.meals);
+            foreach (int tier in new[] { 2, 3 })
+            {
+                Open(tier);
+                Assert.IsTrue(Shop.Buy(Room));
+                var z = g.Venue.hall.rooms.Single(r => r.Is(RoomKind.CountRoom));
+                Rect desk = RoomFixtures.CountDesk(z), belt = RoomFixtures.CashBelt(z), all = HallPlan.Of(z);
+                Assert.GreaterOrEqual(belt.xMin - desk.xMax, .9f);
+                Assert.Greater(all.yMax - belt.yMax, 1, "kapının önü");
+                foreach (var r in new[] { desk, belt }) Assert.IsTrue(all.Contains(r.min) && all.Contains(r.max));
+            }
         }
 
-        [Test] public void The_restaurant_adds_no_second_food_income()
+        // ---------- 3.2 ----------
+        /// Aynı tohumlu gecelerin kaçında krupiye çalar?
+        int Thefts(bool room)
         {
-            Open(); Seat(); Assert.IsTrue(Shop.Buy(RoomDefs.Of(RoomKind.Restaurant)));
-            Assert.AreEqual(0, g.Find<NightShift>().Plan().meals); Assert.IsFalse(g.Find<NightShift>().Plan().dinner, "lokanta tek başına yemek satmaz");
-            Buy(); var plan = g.Find<NightShift>().Plan(); Assert.IsTrue(plan.dinner); Assert.AreEqual(KitchenNumbers.Meals, plan.meals);
-            Pass(); Assert.AreEqual(g.Find<NightShift>().Sim.Food, Line("Food"));
+            Open(2);
+            if (room) Assert.IsTrue(Shop.Buy(Room));
+            var d = Catalog.Get("blackjack").NewData();
+            d.id = g.Venue.hall.nextId++;
+            g.Venue.hall.items.Add(d);
+            var w = Staff.ForceHire(Role.Dealer);
+            Staff.Assign(w, d.id);
+            (w.loyalty, w.hired) = (1, -10);
+            int n = 0;
+            var trouble = g.Find<StaffTrouble>();
+            for (int seed = 0; seed < 300; seed++) { g.Core.seed = seed; trouble.NightStart(); n += trouble.Planned; }
+            return n;
+        }
+        [Test] public void Cash_goes_missing_half_as_often()
+        {
+            int without = Thefts(false), with = Thefts(true);
+            Assert.AreEqual(300 * StaffEventTuning.TheftChance(1), without, 30);
+            Assert.AreEqual(without * CountRoom.TheftLeft, with, 25);
         }
 
-        [Test] public void Without_it_there_is_no_food()
+        [Test] public void The_report_says_where_the_cash_was_counted()
         {
-            Open(); Seat(); Pass(); Assert.AreEqual(0, Line("Food")); Assert.AreEqual(0, g.Find<NightShift>().Sim.Plan.meals);
+            var r = new NightReport();
+            Assert.IsNull(r.CountLine);
+            r.countRoom = true;
+            Assert.IsNull(r.CountLine, "eksik yoksa satır yok");
+            r.lines.Add(new ReportLine { stat = Stat.Cash, amount = -12, why = StaffTrouble.Missing });
+            Assert.AreEqual("Count room: table count is $12 short.", r.CountLine);
+            r.countRoom = false;
+            Assert.AreEqual("Table count is $12 short.", r.CountLine);
         }
 
-        [Test] public void The_save_keeps_it()
+        // ---------- kapanış ----------
+        [Test] public void The_boxes_come_and_the_cash_is_counted_in_the_room()
         {
-            Open(); Buy(); int rent = Rooms.Rent; var file = JsonUtility.FromJson<SaveFile>(JsonUtility.ToJson(g.ToSave()));
-            Game.Close(); g = Game.Open(Game.FindSystems()); g.Load(file); Assert.IsTrue(Kitchen.Open); Assert.AreEqual(rent, Rooms.Rent);
-        }
+            GameMode.OldMenu = false;
+            UnityEngine.Random.InitState(1004);
+            world = World.I = new GameObject("TestWorld").AddComponent<World>();
+            crowd = Crowd.I = new GameObject("TestCrowd").AddComponent<Crowd>();
+            StoryUI.I = world.gameObject.AddComponent<StoryUI>();
+            world.room = new GameObject("Room").AddComponent<RoomView>();
+            world.room.transform.SetParent(world.transform);
+            LogAssert.ignoreFailingMessages = true; // EditMode'da Destroy hata yazar
+            g = Game.Open(Game.FindSystems());
+            g.NewGame();
+            Assert.IsNull(g.Find<Moving>().Jump(3));
+            g.Core.seed = 1002;
+            world.Apply(g.Venue.hall, false);
+            world.Changed += () => { if (Game.I != g) return; g.Venue.hall = world.data; g.Find<Shop>().Settle(); };
+            Assert.IsTrue(Shop.OpenFree(RoomKind.CountRoom)); // öteki odalar büyük alınınca yer kalmaz
+            CasinoVenue.Furnish(g);
+            Assert.IsTrue(CountRoom.Works, "oda açılmadı");
+            if (!Staff.Has(Role.Accountant)) Staff.ForceHire(Role.Accountant);
+            g.Set(Stat.Trust, 70, "test");
+            g.Find<Events>().Data.waiting.Clear();
+            Assert.IsTrue(g.OpenNight(), g.WhyClosed());
+            StaffFloor.Sync(true);
 
-        [Test] public void The_other_rooms_keep_their_sizes()
+            Assert.IsTrue(Until(() => ChipCount.Counting, 100), "saymaya başlamadı");
+            Assert.AreEqual(RoomKind.CountRoom, Rooms.At(ChipCount.Who.Pos));
+            Assert.IsTrue(Until(() => ChipCount.Money?.Arrived == CashCount.Boxes && ChipCount.Money.Stacked >= 3, 10), "kasalar gelmedi ya da deste dizilmedi");
+        }
+        bool Until(Func<bool> done, float seconds)
         {
-            var lots = RoomDefs.Lots(3).Where(l => !RoomDefs.Extra(l.room)).ToArray();
-            Assert.AreEqual(VenueDefs.Of(3).hall().room.w, lots.Sum(l => l.width) + (lots.Length - 1) * HallPlan.Wall, .01f);
-            Assert.IsTrue(RoomDefs.Extra(RoomKind.Kitchen));
+            for (float t = 0; t < seconds; t += .05f)
+            {
+                if (done()) return true;
+                var events = g.Find<Events>();
+                while (events.Card is { } card)
+                {
+                    if (card.result == null && !card.stuck) events.Pick(card.choices.First(c => c.why == null).key);
+                    events.Continue();
+                }
+                g.Tick(.05f);
+                foreach (var a in crowd.all.ToArray()) if (a && a.enabled) { a.Step(.05f); a.body.Advance(.05f); }
+                foreach (var c in Object.FindObjectsByType<ChipCount>(FindObjectsSortMode.None)) c.Step(.05f);
+            }
+            return done();
         }
     }
 }

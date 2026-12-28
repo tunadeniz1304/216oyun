@@ -208,10 +208,10 @@ namespace Casino
         }
 
         /// Kulüpte her odanın kapısı kendi malzemesinden.
-        static Pal Frame(RoomKind kind) => kind switch { RoomKind.Vault => Pal.Steel, RoomKind.SecretEntrance => Pal.WoodDark, RoomKind.Vip => Pal.Steel, RoomKind.Stage => Pal.Gold, RoomKind.Bar => Pal.RedDark, RoomKind.Toilet => Pal.Steel, RoomKind.Office => Pal.WoodDark, RoomKind.Security or RoomKind.Kitchen => Pal.Steel, _ => Pal.Black };
+        static Pal Frame(RoomKind kind) => kind switch { RoomKind.Vault => Pal.Steel, RoomKind.SecretEntrance => Pal.WoodDark, RoomKind.Vip => Pal.Steel, RoomKind.Stage => Pal.Gold, RoomKind.Bar => Pal.RedDark, RoomKind.Toilet => Pal.Steel, RoomKind.Office => Pal.WoodDark, RoomKind.Security or RoomKind.CountRoom or RoomKind.Kitchen => Pal.Steel, _ => Pal.Black };
 
         /// Kumarhanede parlak altın çerçeve yalnız VIP ve Sahne içindir; hizmet odaları koyu ahşap veya fırçalanmış çelik kullanır (#733).
-        static Pal CasinoFrame(RoomKind kind) => kind switch { RoomKind.Vip or RoomKind.Stage => Pal.Gold, RoomKind.Vault => Pal.Steel, RoomKind.Toilet => Pal.SteelDark, RoomKind.Bar or RoomKind.SecretEntrance => Pal.WoodDark, RoomKind.SlotHall => Pal.Charcoal, RoomKind.Security or RoomKind.Kitchen => Pal.SteelDark, _ => Pal.WoodDark };
+        static Pal CasinoFrame(RoomKind kind) => kind switch { RoomKind.Vip or RoomKind.Stage => Pal.Gold, RoomKind.Vault => Pal.Steel, RoomKind.Toilet => Pal.SteelDark, RoomKind.Bar or RoomKind.SecretEntrance => Pal.WoodDark, RoomKind.SlotHall => Pal.Charcoal, RoomKind.Security or RoomKind.CountRoom or RoomKind.Kitchen => Pal.SteelDark, _ => Pal.WoodDark };
 
         /// İki oda arasındaki duvarın yüksekliği (#733): tuvalet-bar arası tam perdelenir (1.96 m), tuvaletin öteki komşu duvarı yükselir (1.55 m).
         static float BetweenHeight(LayoutData l, Rect wall)
@@ -253,6 +253,11 @@ namespace Casino
             }
             else if (kind == RoomKind.Office) Shapes.OfficeFurniture(k, z);
             else if (kind == RoomKind.Kitchen) Shapes.KitchenFurniture(k, z);
+            else if (kind == RoomKind.CountRoom)
+            {
+                Shapes.CountDesk(k, RoomFixtures.CountDesk(z));
+                Shapes.CashBelt(k, RoomFixtures.CashBelt(z));
+            }
             else if (kind == RoomKind.SecretEntrance)
             {
                 Shapes.BookcaseDoor(k, RoomFixtures.DoorLeaf(z, .24f));

@@ -30,6 +30,8 @@ namespace Casino.Tycoon
         public List<string> good = new();
         /// Müşterilerin şikâyetleri, en çok duyulan başta (DoorTalk).
         public List<HeardLine> heard = new();
+        /// Kapanış sayımı o gece sayım odasında mı yapıldı (#1004)?
+        public bool countRoom;
         /// Kapanış sayımının ipucu (#909). Rapor çizilirken seçilir, sonra değişmez; eksik yoksa boştur.
         public string countHint = "";
         /// Hırsızın notlarının altındaki tek cümle ipucu (#912). Not yoksa boştur.
@@ -98,7 +100,8 @@ namespace Casino.Tycoon
         }
 
         /// "Table count is $12 short." Eksik yoksa null.
-        public string CountLine => (TablesShort, CashShort) switch
+        public string CountLine => ShortLine is { } line && countRoom ? CountRoom.Counted + char.ToLowerInvariant(line[0]) + line[1..] : ShortLine;
+        string ShortLine => (TablesShort, CashShort) switch
         {
             (0, 0) => null,
             (var tables, 0) => $"Table count is {Lang.Money(tables)} short.",

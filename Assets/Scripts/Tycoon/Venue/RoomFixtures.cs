@@ -85,6 +85,11 @@ namespace Casino
                 yield return (KitchenBench(z), true);
                 yield return (Around(KitchenCook(z), .5f), false); // aşçı durur, üstüne eşya konmaz
             }
+            else if (z.Is(RoomKind.CountRoom))
+            {
+                yield return (CountDesk(z), true);
+                yield return (CashBelt(z), true);
+            }
         }
 
         // ---------- odanın mobilyası (#554) ----------
@@ -122,6 +127,11 @@ namespace Casino
         const float DoorSide = .98f;
         public static Rect? Sofa(RoomZone z) { var r = HallPlan.Of(z); float w = Mathf.Min(1.55f, z.door - DoorSide - r.xMin - .06f); return w < .8f ? null : Free(z, Piece.Sofa, new Rect(r.xMin + .05f, r.yMax - .52f, w, .5f)); }
         public static Rect? Drinks(RoomZone z) { var r = HallPlan.Of(z); float w = Mathf.Min(1.1f, r.xMax - z.door - DoorSide - .06f); return w < .7f ? null : Free(z, Piece.Drinks, new Rect(r.xMax - .05f - w, r.yMax - .46f, w, .42f)); }
+
+        // ---------- sayım odası (#1004) ----------
+        /// Sayım masası sol duvarda, kasaların geldiği bant sağ duvarda; arası ve kapının önü açık kalır.
+        public static Rect CountDesk(RoomZone z) { var r = HallPlan.Of(z); return new Rect(r.xMin + .03f, r.yMin + .7f, .52f, 1.4f); }
+        public static Rect CashBelt(RoomZone z) { var r = HallPlan.Of(z); return new Rect(r.xMax - .4f, r.yMin + .12f, .38f, 2.55f); }
 
         // ---------- müdür odası (#845) ----------
         /// Masa pencereye yakın ve sola yakındır: sağından koltuğa geçilir, kapının önü açık kalır.

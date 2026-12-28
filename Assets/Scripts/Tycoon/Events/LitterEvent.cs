@@ -16,7 +16,7 @@ namespace Casino.Tycoon
         public override Role[] Helpers => Duty;
         public override Role[] Duty => new[] { Role.Janitor, Role.Manager };
         public override Act Work => Act.Sweep;
-        public override float WorkSeconds => 3;
+        public override float WorkSeconds => 3 * StaffHelp.LitterTimes(G);
 
         public override bool CanHappen() => G.Find<NightShift>()?.Sim?.Inside.Count >= Crowded;
 
