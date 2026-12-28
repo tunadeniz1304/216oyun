@@ -18,7 +18,7 @@ namespace Casino
         /// Kapıdan geçişinin bitmesine kalan yol. Az olan öndedir.
         public float ToGo => st switch
         {
-            St.Enter => (via is { } v ? (v - pos).magnitude + (Lane(C.DoorInside) - v).magnitude : Lane(C.DoorInside).x - pos.x),
+            St.Enter => (road is { Count: > 0 } ? 10 : 0) + (via is { } v ? (v - pos).magnitude + (Lane(C.DoorInside) - v).magnitude : Lane(C.DoorInside).x - pos.x),
             St.Leave => (Lane(C.DoorInside) - pos).magnitude + C.DoorInside.x - C.DoorOutside.x,
             _ => pos.x - C.DoorOutside.x,
         };

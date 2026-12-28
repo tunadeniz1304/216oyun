@@ -33,9 +33,9 @@ namespace Casino
             if (!inside) AtTheDoor();
         }
 
-        /// Kaldırımdan gelen müşteri: at'te belirir (bir anda değil, büyüyerek), önce to'ya yürür, sonra kapıdan girer.
-        public void ComeFrom(Vector2 at, Vector2 to) { pos = at; via = to; grow = .05f; Spread(); Apply(0); transform.localScale = Vector3.one * grow; }
-        Vector2? via; float grow = 1;
+        /// Kaldırımdan gelen müşteri: at'te belirir (bir anda değil, büyüyerek), önce to'ya yürür, sonra kapıdan girer. first: to'dan önce basacağı yerler (arabadan inen, #922).
+        public void ComeFrom(Vector2 at, Vector2 to, List<Vector2> first = null) { pos = at; via = to; grow = .05f; Spread(); if (first != null) { pos = at; road = first; } Apply(0); transform.localScale = Vector3.one * grow; }
+        Vector2? via; List<Vector2> road; float grow = 1;
 
         /// Oyun açılırken yürümeden doğrudan yerine geçer.
         public void StartAt(Seat s) { seat = s; s.user = this; SetUseAct(); st = St.Use; timer = role == Role.Guest ? Random.Range(6f, 40f) : float.MaxValue; cheer = Random.Range(6f, 20f); transform.position = s.Pos; pos = new Vector2(s.Pos.x, s.Pos.z); if (C) C.Moved(this); }
@@ -51,7 +51,7 @@ namespace Casino
             if (navSeen != World.I.NavVersion && st is St.Think or St.Walk or St.Leave && navSeen != World.I.NavVersion) { navSeen = World.I.NavVersion; if (!Nav.IsFree(pos) && Nav.Nearest(pos, 4, out var q)) { pos = q; Apply(0); } if (st is St.Walk or St.Leave) { if (seat != null) goal = Approach(seat); if (!Nav.FindPath(pos, goal, path)) GiveUp(); else pi = 0; } }
             switch (st)
             {
-                case St.Enter: if (waitAt is { } w) { Wait(w, dt); break; } if (via is { } v) { MoveTo(v, dt * 1.6f); if ((pos - v).sqrMagnitude < .06f) via = null; break; } { var inside = Lane(C.DoorInside); MoveTo(inside, dt); if (GameMode.HouseEdge ? pos.x > inside.x - .15f : (pos - inside).sqrMagnitude < .02f) { st = St.Think; timer = 0; } break; }
+                case St.Enter: if (road is { Count: > 0 }) { MoveTo(road[0], dt * 1.6f); if ((pos - road[0]).sqrMagnitude < .06f) road.RemoveAt(0); break; } if (waitAt is { } w) { Wait(w, dt); break; } if (via is { } v) { MoveTo(v, dt * 1.6f); if ((pos - v).sqrMagnitude < .06f) via = null; break; } { var inside = Lane(C.DoorInside); MoveTo(inside, dt); if (GameMode.HouseEdge ? pos.x > inside.x - .15f : (pos - inside).sqrMagnitude < .02f) { st = St.Think; timer = 0; } break; }
                 case St.Think: body.act = body.act is Act.Look or Act.Note or Act.Fight or Act.Fix or Act.Sweep or Act.Post or Act.Cheer or Act.Tend ? body.act : Act.Idle; body.seated = false; if (timer <= 0) Decide(); break;
                 case St.Walk: case St.Leave: if (cashing && !tempted && !GameMode.HouseEdge && Tempt()) break; if (Follow(dt)) { var a = arrive; arrive = null; if (st == St.Leave) st = St.Exit; else { st = St.Think; timer = .2f; } a?.Invoke(); } break;
                 case St.SitDown:

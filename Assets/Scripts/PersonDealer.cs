@@ -265,6 +265,7 @@ namespace Casino
             float u = (t + dealerOffset) / dealerPeriod; int slot = FloorToInt(u); float local = (u - slot) * dealerPeriod;
             int which = ((slot + dealerOrder) % 3 + 3) % 3;
             if (!card && which == 2) which = slot & 1;
+            if (alert > .5f) which = 1; // gergin gecede hep fişlerini düzeltir (#924)
             float k = Bump(local, .05f, .35f, 1.75f, 2.15f);
             float slow = Sin(t * .4f + seed);
             // Eller kenarın biraz gerisinde durur: ön kol korkuluktan/kenardan geçmesin.
