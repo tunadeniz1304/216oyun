@@ -12,7 +12,7 @@ namespace Casino.Tests
             "sunburstclock", "retromic", "traveltrunk", "glassscreen", "speakers", "vinylwall", "synth", "mirrorwall", "banquette",
             "glassblocks", "ceilingfan", "crttv", "gumball", "sodafridge", "roulette", "roulettewheel", "blackjack", "poker",
             "hilo", "baccarat", "craps", "autoroulette", "foosball", "airhockey", "arcade", "pinball", "cocktailarcade", "queuebench", "borne",
-            "bellbutton", "moneycounter", "dummystock", "rotaryphone", "highcard", "tombala", "tombalacage", "coinpusher", "coinpushershelf" };
+            "bellbutton", "moneycounter", "dummystock", "rotaryphone", "highcard", "tombala", "tombalacage", "coinpusher", "coinpushershelf", "bingo", "bingoglobe" };
 
         [Test] public void The_file_is_whole([ValueSource(nameof(Names))] string name)
         {
