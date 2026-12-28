@@ -341,7 +341,7 @@ namespace Casino.Tycoon
 
         /// Dükkân kartındaki kamera bonusu satırı (#912).
         public const string CameraBonus = "Camera sees the cash: +10% to stop a robber.";
-        public const string CameraHalf = "Camera sees the cash: +5%, half power.";
+        public const string CameraHalf = "Camera sees the cash: +5% to stop a robber.";
         public const string CameraNoCash = "Camera does not see the cash.";
         /// Eşyanın panelindeki bonus satırı: kamera parayı görüyorsa +10%, görmüyorsa uyarı; başka eşyada null.
         public static string BonusLine(Game g, ItemData d) =>

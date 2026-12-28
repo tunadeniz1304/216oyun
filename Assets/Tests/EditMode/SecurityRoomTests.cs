@@ -186,7 +186,7 @@ namespace Casino.Tests
             Assert.IsNull(StaffFloor.Nearest(Role.Guard, crowd.DoorInside), "masadaki fedai işe gönderilmez");
             var other = staff.ForceHire(Role.Guard); StaffFloor.Sync(true);
             Assert.AreSame(Body(other), StaffFloor.Nearest(Role.Guard, crowd.DoorInside));
-            staff.Assign(guard, 0); Run(20); Assert.IsFalse(body.seat != null && body.seat.spec.kind == SeatKind.Guard, "masadan alınan salona döner");
+            staff.Assign(guard, 0); StaffFloor.Sync(); Run(20); Assert.IsFalse(body.seat != null && body.seat.spec.kind == SeatKind.Guard, "masadan alınan salona döner");
         }
     }
 }

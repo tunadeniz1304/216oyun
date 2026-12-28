@@ -922,6 +922,7 @@ namespace Casino.EditorTools
 
         void Room(List<Deal> list, RoomDef r)
         {
+            if (r.kind == RoomKind.Security && Off.Contains("security")) return; // kamerasız ölçüm (#993)
             var rooms = g.Find<Rooms>();
             // hep küçük boyu alır: ucuzdur ve bütün odalar sığar (#444)
             float size = Rooms.Sizes(r.kind) is { Length: > 0 } s ? s[0] : 0;

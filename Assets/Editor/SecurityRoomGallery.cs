@@ -43,27 +43,28 @@ namespace Casino.EditorTools
             Check(!GameMode.Locked(Catalog.Get("plant")) && GameMode.LockReason(Catalog.Get("camera")) == "Opens at venue 2", "1. mekânda kamera satılıyor");
             Check(G.Find<Moving>().Jump(2) == null, "kulübe geçilemedi"); yield return 3;
             IntroStage.I.End(); G.Find<FirstNight>().Again(false); G.Find<FirstNight>().EndTour();
-            G.Core.night = 12; G.Set(Stat.Cash, 200000, "Test"); Close(); Size(1280, 720); yield return 30;
+            G.Core.night = 12; G.Set(Stat.Cash, 200000, "Test"); Close(); Size(1280, 720); Settings.Text = TextSize.Large; yield return 30;
             var rooms = G.Find<Rooms>(); var staff = G.Find<Staff>();
             foreach (var c in World.I.data.items.Where(i => i.type == "camera").ToArray()) World.I.Remove(c.id);
             if (!Hud.I.DrawerOpen) Click(Root.Q(className: "bl").Q(className: "btn")); yield return 10;
             Click(Tab(Catalog.Get("camera").cat)); yield return 10;
 
             // 1: oda yok
-            yield return Step(1, SecurityRoom.NoRoom);
+            for (var step = Step(1, SecurityRoom.NoRoom); step.MoveNext();) yield return step.Current;
             // 2: oda alındı, masa yok
             Check(rooms.Buy(Rooms.Def(RoomKind.Security)), "oda alınamadı: " + rooms.WhyNot(Rooms.Def(RoomKind.Security)));
-            yield return Step(2, SecurityRoom.NoDesk);
+            for (var step = Step(2, SecurityRoom.NoDesk); step.MoveNext();) yield return step.Current;
             // 3: masa kondu, görevli yok
             int cash = G.Cash; var desk = Catalog.Get(SecurityRoom.Desk).NewData();
             var area = Rooms.Area(RoomKind.Security).Value; bool put = false;
             foreach (float z in new[] { area.yMin + .5f, area.center.y, area.center.y + .4f }) { (desk.x, desk.z) = (area.center.x, z); if (put = World.I.CanPlace(desk, out string why)) break; Debug.Log($"GUVENLIK masa {z:0.0}: {why}"); }
             Check(put, "masa odaya sığmadı"); World.I.Add(desk);
-            yield return Step(3, SecurityRoom.NoGuard);
+            for (var step = Step(3, SecurityRoom.NoGuard); step.MoveNext();) yield return step.Current;
             Check(G.Cash == cash - ItemStats.Price(desk), $"masanın bedeli: {cash - G.Cash}");
             var item = World.I.items[SecurityRoom.DeskOf(G).id];
             Look(area.center); BuildController.I.Select(item); yield return 60;
-            Check(Says("No guard: cameras at half power"), "masanın paneli boş masayı yazmıyor"); Shot("993/desk_empty"); yield return 3;
+            Check(Says("No guard: half power"), "masanın paneli boş masayı yazmıyor"); Shot("993/desk_empty"); yield return 3;
+            foreach (var l in Root.Q(className: "staff-seat").Query<Label>().ToList()) Check(l.MeasureTextSize(l.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x <= l.contentRect.width + 1, "panelde kesilen yazı: " + l.text);
             // 4: fedai panelden atanır
             var guard = staff.ForceHire(Role.Guard); StaffFloor.Sync(true); yield return 5;
             Click(Root.Query<Button>().ToList().Find(b => b.text == "Assign") ?? Root.Query<Label>().ToList().Find(l => l.text == "Assign")?.parent); yield return 10;
@@ -71,7 +72,7 @@ namespace Casino.EditorTools
             Click(Root.Query(className: "pick").ToList().FirstOrDefault()); yield return 10;
             if (SecurityRoom.Watcher(G) != guard) { Problems.Add("panelden atanmadı"); staff.Assign(guard, item.data.id); }
             Shot("993/desk_guard"); yield return 3; BuildController.I.Select(null);
-            yield return Step(4, null);
+            for (var step = Step(4, null); step.MoveNext();) yield return step.Current;
 
             // kamera alınır
             var cam = Catalog.Get("camera").NewData(); (cam.host, cam.u, cam.h) = (-1, 0, Catalog.Get("camera").hDef); World.I.Add(cam); yield return 10;
@@ -88,6 +89,7 @@ namespace Casino.EditorTools
             if (name?.GetFirstAncestorOfType<ScrollView>() is { } list) list.scrollOffset = new Vector2(0, 99999); yield return 10;
             Shot("993/rooms"); yield return 3; TycoonHud.I.CloseWindow(); yield return 3;
 
+            Settings.Text = TextSize.Normal; yield return 5;
             // gece: ekranlar fedai oturunca yanar
             ClubVenue.Furnish(G, false); staff.Assign(guard, item.data.id); Close(); yield return 5;
             Look(area.center, 2.6f); yield return 60;

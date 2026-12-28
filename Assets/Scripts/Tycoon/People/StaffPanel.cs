@@ -729,11 +729,13 @@ namespace Casino.Tycoon
         {
             var watcher = S.WatcherOf(d.id);
             var head = TycoonHud.Box("staff-seat", section, true);
-            head.Add(Hud.Text(watcher != null ? $"Guard: {watcher.name}" : "No guard: cameras at half power", watcher != null ? "staff-seat-name" : "staff-seat-closed"));
+            head.Add(Hud.Text(watcher != null ? $"Guard: {watcher.name}" : "No guard: half power", watcher != null ? "staff-seat-name" : "staff-seat-closed"));
             head.Add(Button(watcher != null ? "Change" : "Assign", () => { picking = !picking; FillSection(); }, picking ? "on small" : "small"));
             if (!picking) return;
 
-            section.Add(Hud.Text("The guard here does not stop fights or robbers.", "staff-seat-name"));
+            var note = Hud.Text("This bouncer will not stop fights or robbers.", "staff-seat-name");
+            note.style.whiteSpace = WhiteSpace.Normal;
+            section.Add(note);
             var options = TycoonHud.Box("staff-picks", section, true);
             foreach (var w in S.All)
             {
