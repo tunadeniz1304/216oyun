@@ -173,7 +173,9 @@ namespace Casino.Tycoon
             }
             if (G.Find<Costs>()?.PowerOf(d) is > 0 and var cost) Line($"Running cost: {Lang.Money(cost)} a night", "vs-cost");
             if (!ShortLived.Wilted(d) && Effects(d) is { Length: > 0 } adds) Line(adds, "vs-adds");
-            if (ItemPacks.Does(d.type) is { } does) Line(does, "vs-adds");
+            if (d.type is SlotFloor.Kiosk or SlotFloor.Change && d.id != 0 && SlotFloor.Cashier(G) is { } active && active.id != d.id)
+                Line("Another machine already handles payouts.", "vs-cost");
+            else if (ItemPacks.Does(d.type) is { } does) Line(does, "vs-adds");
             if (d.type == "safe") Line("Robbers who get away take less of your cash. One safe is enough.", "vs-adds");
             if (RobberyEvent.BonusLine(G, d) is { } bonus) Line(bonus, Zones.SeesCash(G, d) ? "vs-adds" : "vs-cost");
             if (Adds(d, Mod.Comfort) > 0 && Full(Five[1])) Line($"Comfort is at its limit of {NightNumbers.ComfortCeiling(G.Venue.tier)}. More adds nothing.", "vs-cost");

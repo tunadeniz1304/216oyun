@@ -176,6 +176,130 @@ namespace Casino.Tests
             Assert.AreEqual(TrialStoolPack.Id, h.Venue.hall.items[0].type);
             Assert.IsTrue(placed.data.Same(h.Venue.hall.items[0]));
         }
+        // ---------- slot adası (#1000) ----------
+        [TestCase("ticketkiosk", "Ticket kiosk", 2500)]
+        [TestCase("changemachine", "Change machine", 800)]
+        [TestCase("jackpottotem", "Jackpot tower", 2200)]
+        public void Slot_floor_items_unlock_in_the_casino_and_survive_a_save(string key, string name, int price)
+        {
+            var g = Make.Day(new Shop(), new ItemShop());
+            var def = Catalog.Get(key);
+            var d = def.NewData();
+            Assert.AreEqual((name, price, 3), (def.name, ItemStats.Price(d, 3), ItemStats.Of(key).venue));
+            Assert.IsTrue(GameMode.Locked(def));
+            g.Venue.tier = 3;
+            Assert.IsTrue(GameMode.InShop(def));
+            Assert.IsFalse(GameMode.Locked(def));
+            var b = Catalog.Build(d);
+            Assert.Greater(b.mesh.vertexCount, 0);
+            Assert.AreEqual(b.height, b.mesh.bounds.max.y, .05f);
+            Assert.LessOrEqual(b.mesh.bounds.size.x, b.footS.x + .01f);
+            Assert.LessOrEqual(b.mesh.bounds.size.z, b.footS.y + .01f);
+            d.id = 7;
+            g.Venue.hall.items.Add(d);
+            var file = JsonUtility.FromJson<SaveFile>(JsonUtility.ToJson(g.ToSave()));
+            var h = Game.Open(new Shop(), new ItemShop());
+            h.Load(file);
+            Assert.IsTrue(d.Same(h.Venue.hall.items.Single(i => i.id == 7)));
+        }
+
+        [Test] public void Only_machine_players_skip_the_line_and_devices_do_not_stack()
+        {
+            var shift = new NightShift();
+            var g = Make.Day(shift);
+            g.Venue.tier = 3;
+            NightSim Crowd(string type, params string[] devices)
+            {
+                g.Venue.hall.items.Clear();
+                foreach (var key in devices)
+                {
+                    var d = Catalog.Get(key).NewData();
+                    d.id = g.Venue.hall.items.Count + 1;
+                    g.Venue.hall.items.Add(d);
+                }
+                var plan = new NightPlan { seed = 1000, tier = 3, machineCash = shift.Plan().machineCash };
+                plan.tellers.Add(1);
+                plan.tables.Add(new GameTable { id = 10, type = type, seats = 30, edge = .03f });
+                var sim = new NightSim(plan);
+                var guests = sim.Bring(GuestType.Local, 30, gap: 0);
+                sim.Run(10);
+                foreach (var guest in guests) sim.SendAway(guest, Leave.Done);
+                return sim;
+            }
+
+            var plain = Crowd("slot");
+            Assert.Greater(plain.Line.Joined, 1);
+            Assert.Greater(plain.Line.Shame, 0);
+            foreach (var key in new[] { SlotFloor.Kiosk, SlotFloor.Change })
+            {
+                var one = Crowd("slot", key);
+                if (key == SlotFloor.Kiosk) Assert.AreEqual(0, one.Line.Joined); else Assert.That(one.Line.Joined, Is.InRange(plain.Line.Joined / 2 - 1, plain.Line.Joined / 2 + 1), "yarısı");
+                Assert.IsTrue(one.Guests.Any(x => x.paidAtMachine));
+                Assert.AreEqual(plain.Take, one.Take);
+                CollectionAssert.AreEqual(plain.Guests.Select(x => (x.hands, x.wallet)), one.Guests.Select(x => (x.hands, x.wallet)));
+                Assert.AreEqual(one.Mood, Crowd("slot", key, key).Mood);
+                Assert.Greater(one.Mood, plain.Mood);
+                Assert.AreEqual(0, Crowd("slot", key, key == SlotFloor.Kiosk ? SlotFloor.Change : SlotFloor.Kiosk).Line.Joined, "ikisi birlikte kiosk kadar");
+                Assert.AreEqual(SlotFloor.Kiosk, SlotFloor.Cashier(g).type);
+            }
+            var table = Crowd("roulette");
+            var both = Crowd("roulette", SlotFloor.Kiosk, SlotFloor.Change);
+            Assert.Greater(table.Line.Joined, 0);
+            Assert.AreEqual((table.Line.Joined, table.Mood), (both.Line.Joined, both.Mood));
+            g.Venue.hall.items[0].broken = true;
+            Assert.AreEqual(SlotFloor.Change, SlotFloor.Cashier(g).type);
+            g.Venue.hall.items[1].broken = true;
+            Assert.AreEqual(0, shift.Plan().machineCash);
+            g.Venue.hall.items[0].broken = false;
+            Assert.AreEqual(SlotFloor.KioskEvery, shift.Plan().machineCash);
+            g.LightsOff = true;
+            Assert.AreEqual(0, shift.Plan().machineCash);
+        }
+
+        [Test] public void The_tower_matches_the_wall_sign_as_the_jackpot_falls()
+        {
+            var pot = new BigPot();
+            var shift = new NightShift();
+            var g = Make.Day(shift, pot);
+            world = World.I = new GameObject("TowerWorld").AddComponent<World>();
+            world.room = new GameObject("Room").AddComponent<RoomView>();
+            world.room.transform.SetParent(world.transform);
+            world.data = g.Venue.hall;
+            (world.data.room.w, world.data.room.d) = (14, 12);
+            world.room.Build(world.data);
+            var slot = Catalog.Get("slot").NewData();
+            slot.z = 4;
+            world.Add(slot);
+            var tower = world.Add(Catalog.Get(SlotFloor.Tower).NewData()).GetComponentInChildren<JackpotTower>();
+            var sign = world.gameObject.AddComponent<PotSign>();
+            void Match()
+            {
+                sign.Step();
+                tower.Step();
+                Assert.AreEqual(pot.Shown, tower.Amount);
+                var wall = world.transform.Find("Jackpot/JackpotNumber").GetComponent<MeshFilter>().sharedMesh;
+                var faces = tower.GetComponentsInChildren<MeshFilter>().Where(f => f.name == "JackpotNumber").ToArray();
+                Assert.AreEqual(4, faces.Length);
+                Assert.IsTrue(faces.All(f => f.sharedMesh == faces[0].sharedMesh));
+                CollectionAssert.AreEqual(wall.vertices, faces[0].sharedMesh.vertices);
+            }
+            (pot.Data.amount, pot.Data.tonight) = (7000, true);
+            Match();
+            Assert.IsTrue(g.OpenNight());
+            for (float t = 0; t < PotNumbers.Latest + 5 && pot.Data.tonight; t += .05f)
+            {
+                if (t > 5 && shift.Sim.Inside.Count == 0) shift.Sim.Bring(GuestType.Local, 3);
+                g.Tick(.05f);
+            }
+            Assert.That(pot.Shown, Is.InRange(1, 6999));
+            for (int i = 0; i <= PotNumbers.FlowSteps; i++)
+            {
+                Match();
+                g.Tick(PotNumbers.FlowSeconds / PotNumbers.FlowSteps);
+            }
+            Assert.AreEqual(0, tower.Amount);
+        }
+
         // ---------- küçük parçaların yeni çeşitleri (#958) ----------
         static readonly (string key, string old)[] Small =
         {
