@@ -68,6 +68,17 @@ namespace Casino.Tycoon
             }
         }
 
+        /// Bu gece masalardan ve bardan gelen para. Çekiliş arabasının getirdiği pay buradan hesaplanır (#987).
+        public float FromGuests
+        {
+            get
+            {
+                float t = 0;
+                foreach (var l in lines) if (l.stat == Stat.Cash && !l.day && (l.why == "Drinks" || Array.Exists(HouseEdge.Games, g => g.name == l.why))) t += l.amount;
+                return t;
+            }
+        }
+
         // ---------- kapanış sayımı (#909) ----------
         /// Masalardan eksilen: krupiyenin çaldığı (3.2, 3.3) ve hilecinin aldığı (4.1). Geri gelen para düşülür.
         public int TablesShort => Short(StolenAtTables);
