@@ -25,7 +25,22 @@ namespace Casino.Tests
         static Vector2Int[] Cells(int n) => Enumerable.Range(0, n).Select(i => new Vector2Int(i, 0)).ToArray();
         MeshRenderer[] Tiles => world.room.GetComponentsInChildren<MeshRenderer>().Where(r => r.name == "Tiles").ToArray();
 
-        [Test] public void Every_floor_has_a_price_between_5_and_15() { for (int i = 0; i < Mats.FloorNames.Length; i++) Assert.That(Decor.FloorPrice(i), Is.InRange(5, 15), Mats.FloorNames[i]); }
+        [Test] public void Every_floor_has_a_price() { for (int i = 0; i < Mats.FloorNames.Length; i++) Assert.That(Decor.FloorPrice(i), i < 12 ? Is.InRange(5, 15) : Is.InRange(16, 24), Mats.FloorNames[i]); }
+
+        /// Kayıtta zeminin sıra numarası durur: eski zeminlerin yeri değişmez, yeniler sona gelir (#954).
+        [Test] public void New_carpets_come_after_the_old_floors_and_stay_calm()
+        {
+            CollectionAssert.AreEqual(new[] { "FloorPlum", "FloorRed", "FloorNavy", "FloorGreen", "FloorWood", "FloorMarble", "FloorKaro", "FloorPlank", "FloorDance", "FloorBlack", "FloorDark", "FloorCasino" }, Mats.FloorKeys[..12]);
+            Assert.AreEqual((22, 22), (Mats.FloorNames.Length, Mats.FloorKeys.Length));
+            for (int i = 12; i < Mats.FloorKeys.Length; i++)
+            {
+                Assert.IsNotNull(Mats.Floor(i).GetTexture("_BaseMap"), Mats.FloorKeys[i]);
+                var t = new Texture2D(2, 2); t.LoadImage(System.IO.File.ReadAllBytes("Assets/Resources/Tex/" + Mats.FloorKeys[i] + ".png"));
+                float sum = 0, sq = 0; var px = t.GetPixels(); foreach (var p in px) { float l = p.grayscale * 255; sum += l; sq += l * l; }
+                float mean = sum / px.Length; Assert.Less(mean, 65, Mats.FloorKeys[i] + " masaları bastırır"); Assert.Less(Mathf.Sqrt(sq / px.Length - mean * mean), 17, Mats.FloorKeys[i] + " göz alır");
+                Object.DestroyImmediate(t);
+            }
+        }
 
         [Test] public void Tiles_cost_money_and_undo_gives_it_back()
         {

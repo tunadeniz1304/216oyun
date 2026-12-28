@@ -185,6 +185,7 @@ namespace Casino
 
         public static void TeaStove(Shape s)
         {
+            if (GameMode.HouseEdge) { NewTeaStove(s); return; }
             var k = s.k; float L = s.L, h = .82f, zf = -.25f; k.Box(V(0, h / 2 - .02f, zf), V(L, h - .04f, .46f), s.B, .015f); int n = Max(2, RoundToInt(L / .42f)); for (int i = 0; i < n; i++) k.Box(V(-L / 2 + (i + .5f) * L / n, h / 2 - .02f, zf - .236f), V(L / n - .05f, h - .16f, .02f), s.B == Pal.WoodDark ? Pal.WoodMid : s.B, .006f); k.Box(V(0, h, zf), V(L + .06f, .045f, .52f), Pal.Zinc, .012f); k.Box(V(0, .04f, zf), V(L + .02f, .08f, .47f), Pal.WoodBlack, .008f);
             // ocak ve üst üste iki demlik
             float ox = -L / 2 + .3f; k.Box(V(ox, h + .055f, zf), V(.36f, .07f, .32f), Pal.Iron, .012f); var old = k.S; k.S = Sub.Glow; k.Lathe(new[] { P(.06f, 0), P(.075f, .012f), P(.06f, .02f) }.Shift(ox, h + .088f, zf, k), 14, Pal.GlowBlue); EndShift(k); k.S = old;
@@ -233,6 +234,7 @@ namespace Casino
 
         public static void Soba(Shape s)
         {
+            if (GameMode.HouseEdge) { NewSoba(s); return; }
             var k = s.k; for (int i = 0; i < 3; i++) { float a = i * 2 * PI / 3 + .5f; k.Rod(V(Sin(a) * .2f, 0, Cos(a) * .2f), V(Sin(a) * .15f, .14f, Cos(a) * .15f), .022f, Pal.Iron, 6); } k.Box(V(0, .012f, -.03f), V(.62f, .02f, .62f), Pal.Zinc, .006f);
             k.Lathe(new[] { P(0, .13f), P(.2f, .13f), P(.215f, .16f), P(.2f, .2f), P(.2f, .5f), P(.215f, .53f), P(.2f, .57f), P(.19f, .84f), P(.225f, .86f), P(.225f, .89f), P(0, .895f) }, 26, (i, _) => i is 1 or 2 or 4 or 5 or 7 or 8 ? Pal.Iron : s.A, 1, 1, 40);
             k.Box(V(0, .36f, -.2f), V(.17f, .17f, .03f), Pal.Iron, .01f); var old = k.S; k.S = Sub.Glow; for (int i = 0; i < 3; i++) k.Box(V(0, .315f + i * .045f, -.217f), V(.11f, .02f, .008f), Pal.GlowRed, .003f); k.S = old; k.Ellipsoid(V(.07f, .43f, -.222f), Vector3.one * .014f, Pal.Gold, 8, 6);
