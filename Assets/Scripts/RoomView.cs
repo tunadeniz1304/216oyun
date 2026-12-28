@@ -153,6 +153,7 @@ namespace Casino
         /// Yeni halının üstünde, masa ve eşyaların çevresinde yumuşak geçişli leke. Yalnız yeni on halıda ve yalnız halı karelerinde.
         void RefreshShade()
         {
+            if (!this) { if (world) world.Changed -= RefreshShade; return; } // EditMode'da OnDestroy çağrılmaz, yıkılan oda salonu dinlemeyi bırakır
             if (!world || world.data == null) return;
             var l = world.data; string k = ShadeKey(l); if (shade && k == shadeKey) return; shadeKey = k;
             if (!shade)
