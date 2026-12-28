@@ -219,7 +219,7 @@ namespace Casino.EditorTools
                 if (b.ClassListContains("locked")) continue;
                 Click(b); yield return 3;
                 var r = StaffTuning.Roles[i];
-                Check(Root.Q<Label>(className: "staff-about")?.text == StaffTuning.About(r) && Root.Q<Label>(className: "staff-gain")?.text == StaffTuning.Gain(r), $"{r} açıklaması yok");
+                Check(Root.Q<Label>(className: "staff-about")?.text == StaffTuning.About(r) && Root.Q<Label>(className: "staff-gain")?.text == StaffTuning.GainShort(r) && Root.Q(className: "staff-job")?.tooltip == StaffTuning.Gain(r), $"{r} açıklaması yok");
                 Check(Root.Query(className: "staff-card-note").ToList().Count == G.Find<Staff>().Pool(r).Count(w => StaffTuning.CardNote(r, w.skill) != null), $"{r} kart notu");
                 if (r is Role.Dealer or Role.Guard or Role.Manager) for (var e = See($"hire{tier}_{r}"); e.MoveNext();) yield return e.Current;
                 else Look($"hire{tier}_{r}");

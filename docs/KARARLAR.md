@@ -437,3 +437,11 @@ Sayılar öneridir.
 - Kasa sırası yalnız kasiyeri çalışan bankoda vardır. Bir ödeme 3,2 saniyedir, yetenek puanı başına 0,3 kısalır. 3 saniyeden uzun bekleyenin keyfi kaçar, en çok 8 puan. 20 saniyeden uzun sıraya kimse girmez.
 - İtibar gecede en çok 1,5 düşer. Raporda kapıda duyulanlar arasında yazar: "The cash desk line is too long". Çaresi yeni ya da daha yetenekli kasiyerdir.
 - Balina sıraya girmez. F1: "Tire the staff now" ve "Cash desk" satırındaki "Send 6".
+
+## Karton kutu (#974)
+Berke'nin notu: simge göstergelerin yanında, alttan panel yok. Son üç madde öneridir.
+- Gündüz, eşyanın üstündeki çubuktan kutuya girer; kutu simgesinin listesinden geri alınır. Yer sınırı yok. Satış sayılmaz, para oynamaz.
+- Kutudaki eşya puan vermez, elektrik yazmaz, yıpranmaz. Kuralı, rengi ve yıpranması aynı kalır.
+- Taşınırken kutu yeni mekâna gelir.
+- Haciz kutudaki eşyayı da alır.
+- Son çalışan oyun ve kupalar kutuya girmez.

@@ -186,7 +186,8 @@ namespace Casino.Tests
 
             var trainBar = ui.Q(className: "staff-train");
             Assert.IsNotNull(trainBar);
-            Assert.AreEqual(StaffTuning.Gain(w.Role), trainBar.Q<Label>(className: "staff-train-gain")?.text);
+            Assert.AreEqual(StaffTuning.GainShort(w.Role), trainBar.Q<Label>(className: "staff-train-gain")?.text);
+            Assert.AreEqual((StaffTuning.Gain(w.Role), PickingMode.Position), (trainBar.tooltip, trainBar.pickingMode), "sayılar satırın üzerine gelince");
             string info = trainBar.Q<Label>(className: "staff-train-info")?.text;
             StringAssert.Contains("Skill 1 to 2", info);
             StringAssert.Contains(Lang.Money(Staff.NextWage(w)), info);
@@ -208,7 +209,7 @@ namespace Casino.Tests
                     var stillOpen = ui.Q(className: "staff-train");
                     Assert.IsNotNull(stillOpen, $"seviye {w.skill} sonrasında eğitim satırı açık kalmalı");
                     StringAssert.Contains($"Skill {w.skill} to {w.skill + 1}", stillOpen.Q<Label>(className: "staff-train-info")?.text);
-                    Assert.AreEqual(StaffTuning.Gain(w.Role), stillOpen.Q<Label>(className: "staff-train-gain")?.text);
+                    Assert.AreEqual(StaffTuning.GainShort(w.Role), stillOpen.Q<Label>(className: "staff-train-gain")?.text);
                 }
                 else
                 {

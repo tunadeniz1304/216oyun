@@ -1,0 +1,8 @@
+/* Karton kutunun listesi (#974) */
+.panel.he-window.st-window { min-width: 420px; max-width: 760px; max-height: 70%; }
+.st-list { flex-direction: row; flex-wrap: wrap; }
+.st-card { width: 164px; margin: 4px; padding: 8px; align-items: center; border-radius: 12px; border-width: 2px; border-color: var(--sheet-line); background-color: var(--sheet-card); }
+.st-card:hover { border-color: var(--baize); }
+.st-pic { width: 140px; height: 96px; -unity-background-scale-mode: scale-to-fit; }
+.st-name { font-size: 18px; margin: 4px 0 0 0; padding: 0; color: var(--ink); white-space: normal; -unity-text-align: middle-center; }
+.st-note { font-size: 18px; margin: 0; padding: 0; color: var(--ink); }

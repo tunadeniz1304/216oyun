@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.UIElements;
 
 namespace Casino.Tycoon
 {
@@ -134,16 +133,6 @@ namespace Casino.Tycoon
 
         bool Raining => Rain.Force ?? (G != null && Rain.Falls(G.Night));
 
-        static bool HarborEffect(string type) => type is UmbrellaStandPack.Id or DartboardPack.Id or CanaryCagePack.Id or WallCalendarPack.Id or ModelShipPack.Id;
-
-        public override void ItemPanel(ItemData d, VisualElement panel)
-        {
-            if (d == null || !HarborEffect(d.type) || ItemPacks.Does(d.type) is not { } note) return;
-            var line = Hud.Text(note, "vs-adds");
-            line.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/VenueStats"));
-            panel.Add(line);
-        }
-
         public override void Tick(float dt)
         {
             if (dt <= 0) return;
@@ -165,7 +154,22 @@ namespace Casino.Tycoon
             var shop = G.Find<ItemShop>();
             if (shop == null || G.Venue == null || World.I == null || World.I.data != G.Venue.hall) return;
             var def = Catalog.Get(ModelShipPack.Id);
-            if (def != null && shop.Gift(def) && Hud.I) Hud.I.Toast("A model ship arrived from the riverboat", true);
+            if (def == null) return;
+            // Gündüz başlarken faz hâlâ Report: dükkân kendiliğinden çağrılmadığı için eşyanın bedelini
+            // "Gift" satırıyla yazıp hemen kapatıyoruz; kasa hiç değişmez, eşya dükkân defterinde bilinir.
+            if (G.Find<Shop>() is { } ledger)
+            {
+                if (!shop.Gift(def, "Gift")) return;
+                if (G.Venue.hall != World.I.data) G.Venue.hall = World.I.data;
+                ledger.Settle();
+            }
+            else
+            {
+                var d = def.NewData();
+                if (!ItemShop.FindSpot(World.I, d)) return;
+                World.I.Add(d);
+            }
+            if (Hud.I) Hud.I.Toast("A model ship arrived from the riverboat", true);
         }
 
         // ---------- kanarya ----------

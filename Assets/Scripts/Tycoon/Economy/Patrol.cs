@@ -17,6 +17,9 @@ namespace Casino.Tycoon
         /// Devriye ışığı ne kadar gördü, 0-1.
         public float Seen { get; private set; }
 
+        /// Gizli zil çaldı, devriye birazdan sokağa girecek (#977).
+        public bool Soon { get; private set; }
+
         /// Işık düğmesi yalnız burada var.
         public bool Here => G.Venue?.tier == 1;
         /// Sokakta polis arabası var.
@@ -34,6 +37,7 @@ namespace Casino.Tycoon
         public override void NightStart()
         {
             plan.Clear();
+            Soon = false;
             Forget();
             if (!Here || G.Night < PoliceNumbers.FirstPatrol) return;
             var d = G.Dice("patrol");
@@ -45,20 +49,33 @@ namespace Casino.Tycoon
 
         public override void Tick(float dt)
         {
-            if (G.Skipping) { plan.Clear(); return; } // geçilen gecede ışığı kapatacak kimse yok
+            if (G.Skipping) { plan.Clear(); Soon = false; return; } // geçilen gecede ışığı kapatacak kimse yok
             if (!Street.I || !GameMode.HasStreet || G.Find<Police>()?.Coming == true) return;
             var car = Street.I;
             if (car.Police) Watch(dt, car.AtDoor, car.Z < -Street.Zone);
             else
             {
                 Forget();
-                if (!car.Busy && plan.Count > 0 && G.Clock >= plan[0].at) Send();
+                if (car.Busy || plan.Count == 0) return;
+                Listen();
+                if (G.Clock >= plan[0].at) Send();
             }
+        }
+
+        /// Gizli zil: düğme uyarır, haber gelir, hızlı oynayan yetişsin diye oyun yavaşlar.
+        public void Listen()
+        {
+            if (Soon || plan.Count == 0 || !plan[0].cop || G.Clock < plan[0].at - BackRoom.Early || !BackRoom.Has(G, BackRoom.Bell)) return;
+            Soon = true;
+            BackRoom.PatrolNews(G);
+            if (Sim.Speed > 1 && Hud.I) Hud.I.SetSpeed(1);
         }
 
         void Send()
         {
             bool cop = plan[0].cop;
+            if (cop && !Soon) BackRoom.PatrolNews(G); // zil söylediyse ikinci kez söylenmez
+            Soon = false;
             plan.RemoveAt(0);
             Forget();
             Street.I.Send(cop, cop ? PoliceNumbers.PatrolSpeed : PoliceNumbers.CarSpeed);
@@ -100,6 +117,7 @@ namespace Casino.Tycoon
         public override void NightEnd(NightReport report)
         {
             plan.Clear();
+            Soon = false;
             Forget();
             if (Street.I) Street.I.Clear();
         }
@@ -110,7 +128,7 @@ namespace Casino.Tycoon
         public override void Dev(DevMenu m)
         {
             if (!Here) return;
-            m.Button("Send a patrol", () => { if (G.Phase == Phase.Night) plan.Insert(0, (G.Clock, true)); });
+            m.Button("Send a patrol", () => { if (G.Phase == Phase.Night) plan.Insert(0, (G.Clock + (BackRoom.Has(G, BackRoom.Bell) ? BackRoom.Early : 0), true)); });
             m.Button("Send a car", () => { if (Street.I && !Street.I.Busy) Street.I.Send(false, PoliceNumbers.CarSpeed); });
         }
     }
