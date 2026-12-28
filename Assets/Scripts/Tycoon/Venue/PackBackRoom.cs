@@ -122,7 +122,7 @@ namespace Casino
             s.Foot(1.06f, .56f); s.o.height = top + .41f;
         }
 
-        public static void DummyStock(Shape s) { s.k.Push(V(-.08f, 0, .2f)); FromFile(s, "dummystock"); s.k.Pop(); s.Foot(1.48f, .84f); s.o.height = .85f; }
+        public static void DummyStock(Shape s) { s.k.Push(V(-.08f, .01f, .2f)); FromFile(s, "dummystock"); s.k.Pop(); s.Foot(1.48f, .84f); s.o.height = .85f; }
 
         /// Telefon ayrı parçadır: çalınca yalnız o titrer (PlacedItem.Ring).
         public static void DeskPhone(Shape s)
