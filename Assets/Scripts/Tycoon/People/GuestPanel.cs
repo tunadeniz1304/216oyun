@@ -25,6 +25,7 @@ namespace Casino.Tycoon
             GuestType.Tourist => "Tourist",
             GuestType.Gambler => "Gambler",
             GuestType.Whale => "Whale",
+            GuestType.NightShift => "Night shift",
             _ => "Guest"
         };
         public static string TitleOf(Guest g) => g.crew ? "Sailor" : g.vip && g.kind != GuestType.Whale ? "VIP guest" : Title(g.kind);

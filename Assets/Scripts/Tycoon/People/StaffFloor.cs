@@ -156,9 +156,10 @@ namespace Casino.Tycoon
             {
                 case Role.Dealer:
                     if (a.worker.table == 0 || !W.items.TryGetValue(a.worker.table, out var table)) return null;
-                    foreach (var seat in table.seats)
-                        if (seat.spec.kind == SeatKind.Dealer) return Agent.Reachable(seat) ? seat : null;
-                    return null;
+                    if (a.seat != null && a.seat.item == table) return Agent.Reachable(a.seat) ? a.seat : null;
+                    var stands = table.seats.FindAll(s => s.spec.kind == SeatKind.Dealer);
+                    if (stands.Count == 1) return Agent.Reachable(stands[0]) ? stands[0] : null;
+                    return stands.Find(s => !s.user && Agent.Reachable(s)); // iki krupiyeli masada boş olan yer
                 case Role.Bartender: return Post(a, SeatKind.Bartender, SeatKind.Bartender);
                 case Role.Cashier:
                     if (a.worker.table == 0 || !W.items.TryGetValue(a.worker.table, out var desk)) return null;

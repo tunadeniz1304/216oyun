@@ -38,7 +38,7 @@ namespace Casino.Tests
         [Test]
         public void GuestTypesStayGuests()
         {
-            Assert.AreEqual(6, Types.Length);
+            Assert.AreEqual(7, Types.Length);
             foreach (var t in Types)
             {
                 var l = Look.For(t);
@@ -158,7 +158,7 @@ namespace Casino.Tests
                     CheckMesh(kit, $"{look.Key} parça {i}", i == 1 ? .35f : float.MaxValue);
                 }
             }
-            Assert.AreEqual(26, count);
+            Assert.AreEqual(27, count);
             foreach (var make in new Action<MeshKit>[] { PersonMesh.Broom, PersonMesh.Wrench, PersonMesh.Ledger, PersonMesh.SleeveCard })
             {
                 var kit = new MeshKit(); make(kit);

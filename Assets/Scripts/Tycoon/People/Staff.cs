@@ -318,7 +318,7 @@ namespace Casino.Tycoon
         /// Boş masalar için toplu 1. seviye krupiye alımının özeti: masa sayısı, toplam başlangıç bedeli ve gecelik toplam maaş.
         public (int count, int cost, int wages) BulkDealerSummary()
         {
-            int count = EmptyTables().Count;
+            int count = DealerVacancies().Count;
             if (count <= 0) return (0, 0, 0);
             int fee = StaffTuning.HireFee(Role.Dealer, 1, Tier);
             bool firstFree = Count(Role.Dealer) == 0 && G != null && G.Cash < fee;
@@ -336,11 +336,11 @@ namespace Casino.Tycoon
             return cost > 0 && G.Cash < cost ? "Not enough cash" : null;
         }
 
-        /// Boş masaların her biri için 1. seviye bir krupiye işe alır ve hemen masasına oturtur; mevcut aday havuzuna dokunmaz.
+        /// Eksik her yer için havuz dışından bir krupiye alır.
         public int HireDealersForEmptyTables()
         {
             if (WhyCannotHireDealers() != null) return 0;
-            var empty = EmptyTables();
+            var empty = DealerVacancies();
             var (_, cost, _) = BulkDealerSummary();
             if (cost > 0) G.Add(Stat.Cash, -cost, "Hiring fee");
             foreach (var table in empty)
@@ -438,10 +438,44 @@ namespace Casino.Tycoon
         {
             if (dealer?.Role == Role.Cashier) { SeatAtDesk(dealer, itemId); return; }
             if (dealer == null || dealer.Role != Role.Dealer) return;
-            if (itemId != 0) foreach (var w in Data.workers) if (w.table == itemId) w.table = 0;
-            dealer.table = itemId;
+            SetDealer(dealer, itemId);
             Changed?.Invoke();
         }
+
+        void SetDealer(Worker dealer, int itemId)
+        {
+            if (itemId != 0 && dealer.table != itemId)
+            {
+                var d = G.Venue?.hall.items.Find(x => x.id == itemId);
+                var there = DealersOf(itemId);
+                int slots = d == null ? 1 : DealerSlots(d);
+                if (there.Count >= slots) there[0].table = 0;
+                // Kayıtta masadaki atama sırasını koru.
+                if (slots > 1 && there.Count > 0)
+                {
+                    var workers = Data.workers;
+                    int i = workers.IndexOf(dealer), j = workers.IndexOf(there[^1]);
+                    if (i >= 0 && i < j) (workers[i], workers[j]) = (workers[j], workers[i]);
+                }
+            }
+            dealer.table = itemId;
+        }
+
+        static int DealerSlots(ItemData d) => GamePacks.Of(d.type)?.Dealers ?? 1;
+        public List<Worker> DealersOf(int id) => id == 0 ? new() : Data.workers.FindAll(w => w.Role == Role.Dealer && w.table == id);
+        public static int MissingDealers(ItemData d, List<Worker> workers)
+        {
+            if (!NeedsDealer(d)) return 0;
+            int left = DealerSlots(d);
+            if (d.id == 0) return left;
+            foreach (var w in workers)
+            {
+                if (w.table != d.id || w.Role != Role.Dealer) continue;
+                if (--left == 0) break;
+            }
+            return left;
+        }
+        public bool HasDealers(ItemData d) => MissingDealers(d, Data.workers) == 0;
 
         public Worker DealerOf(int itemId) => itemId == 0 ? null : Data.workers.Find(w => w.Role == Role.Dealer && w.table == itemId);
 
@@ -457,28 +491,43 @@ namespace Casino.Tycoon
             return list;
         }
 
-        /// Başında kimse olmayan masalar.
-        public List<ItemData> EmptyTables() => Tables().FindAll(d => DealerOf(d.id) == null);
+        /// Krupiyesi eksik masalar.
+        public List<ItemData> EmptyTables() => Tables().FindAll(d => !HasDealers(d));
+
+        List<ItemData> DealerVacancies()
+        {
+            var list = new List<ItemData>();
+            foreach (var d in Tables())
+                for (int left = MissingDealers(d, Data.workers); left > 0; left--) list.Add(d);
+            return list;
+        }
 
         /// Boştaki krupiyeleri boş masalara oturtur, en yeteneklisi önce. Kimsenin masası değişmez. Oturanların sayısını döner.
         public int FillTables()
         {
             var tables = Tables();
-            var empty = EmptyTables();
+            var empty = DealerVacancies();
             var free = Data.workers.FindAll(w => w.Role == Role.Dealer && !tables.Exists(d => d.id == w.table)); // satılan masanın krupiyesi de boştadır
             free.Sort((a, b) => a.skill != b.skill ? b.skill.CompareTo(a.skill) : a.id.CompareTo(b.id));
             int n = Mathf.Min(empty.Count, free.Count);
-            for (int i = 0; i < n; i++) free[i].table = empty[i].id;
+            for (int i = 0; i < n; i++) SetDealer(free[i], empty[i].id);
             if (n > 0) Changed?.Invoke();
             return n;
         }
 
         /// Eşya neden kapalı? null: çalışıyor. Gece hesabı da bunu okur.
         public override string OutOfUse(ItemData d) =>
-            NeedsDealer(d) && DealerOf(d.id) == null ? "No dealer" :
+            !HasDealers(d) ? (DealerOf(d.id) == null ? "No dealer" : "Needs 2 dealers") :
             Bars.Is(d.type) && !Has(Role.Bartender) ? "No bartender" : null;
 
-        public override int? DealerSkill(ItemData d) => NeedsDealer(d) ? DealerOf(d.id)?.skill : null;
+        public override int? DealerSkill(ItemData d)
+        {
+            if (!NeedsDealer(d) || d.id == 0) return null;
+            int sum = 0, count = 0;
+            foreach (var w in Data.workers)
+                if (w.table == d.id && w.Role == Role.Dealer) { sum += w.skill; count++; }
+            return count == 0 ? null : Mathf.RoundToInt((float)sum / count);
+        }
 
         public override string WhyClosed()
         {
