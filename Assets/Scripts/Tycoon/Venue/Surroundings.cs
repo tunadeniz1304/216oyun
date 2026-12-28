@@ -121,6 +121,7 @@ namespace Casino.Tycoon
             life = StreetLife.Of(root, site, crest = Faded(Ground), props, glow, System.Array.ConvertAll(tall, t => t ? t.transform : null));
             FrontQueue.Of(root, r => life.Dress(r));
             weather = Rain.Of(root, site);
+            weather.Follow(site, life, StreetAdverts.Of(root, site, System.Array.ConvertAll(tall, t => t ? t.transform : null), r => life.Dress(r))); // ıslak yolda tabela, far ve afiş izleri (#928)
             foreach (var at in site.lamps)
             {
                 var l = new GameObject("Lamp").AddComponent<Light>();
