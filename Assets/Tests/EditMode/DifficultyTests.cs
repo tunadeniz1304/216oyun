@@ -56,10 +56,10 @@ namespace Casino.Tests
         /// Seçim ekranındaki sözler çarpanlarla aynı şeyi söyler.
         [Test] public void The_words_match_the_numbers()
         {
-            string Percent(float times) => $"{(times > 1 ? "+" : "-")}{Mathf.RoundToInt(Mathf.Abs(times - 1) * 100)}%";
+            string Percent(float times) => $"{(times > 1 ? "+" : "−")}{Mathf.RoundToInt(Mathf.Abs(times - 1) * 100)}%";
             foreach (var d in Difficulty.All)
             {
-                if (d.heat != 1) StringAssert.Contains("heat " + Percent(d.heat), d.effect);
+                if (d.heat != 1) StringAssert.Contains("Heat " + Percent(d.heat), d.effect);
                 if (d.rent != 1) StringAssert.Contains("Rent " + Percent(d.rent), d.effect);
                 else StringAssert.DoesNotContain("Rent", d.effect);
             }
