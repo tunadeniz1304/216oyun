@@ -24,7 +24,7 @@ namespace Casino.Tycoon
         const float ToiletFrom = 9, ToiletTo = 22, SitSeconds = 7, ToiletSeconds = 4.5f;
 
         /// Bir müşterinin salondaki hâli. mind: NightFloor'un verdiği akıl; brain ondan farklıysa insanı bir olay almıştır.
-        class Body { public Agent agent; public Action<Agent> mind; public float toiletIn, watchIn; public bool drank; public int danced; public int decor; public float decorLeft, roundLeft; }
+        class Body { public Guest guest; public Agent agent; public Action<Agent> mind; public float toiletIn, watchIn; public bool drank; public int danced; public int decor; public float decorLeft, roundLeft; }
         /// Süren bir uğrama. Bitince insan next ile eski işine döner.
         class Visit { public Agent agent; public PlacedItem item; public Action<Agent> mind, next; public bool started; public float left, clapIn = float.MaxValue; public Vector2? dance, spot; }
         /// Yuvarlak locaya birlikte oturanlar: kaç müşteriden biri kalkar, ne kadar otururlar, loca ne kadar boş durur (#980).
@@ -74,7 +74,7 @@ namespace Casino.Tycoon
         void Arrived(Guest g)
         {
             if (G.Find<NightFloor>()?.BodyOf(g) is not { } a) return;
-            bodies[g] = new Body { agent = a, mind = a.brain, toiletIn = Random.value < ToiletWhilePlaying ? Random.Range(ToiletFrom, ToiletTo) : float.MaxValue, watchIn = Random.value < (StarNight.On ? WatchStar : WatchWhilePlaying) ? Random.Range(WatchFrom, WatchTo) : float.MaxValue };
+            bodies[g] = new Body { guest = g, agent = a, mind = a.brain, toiletIn = Random.value < ToiletWhilePlaying ? Random.Range(ToiletFrom, ToiletTo) : float.MaxValue, watchIn = Random.value < (StarNight.On ? WatchStar : WatchWhilePlaying) ? Random.Range(WatchFrom, WatchTo) : float.MaxValue };
         }
 
         /// İçkisini söyleyen kimi zaman tezgâha gidip içer. Tayfa turunu hep barda içer.
@@ -146,8 +146,8 @@ namespace Casino.Tycoon
             v.clapIn = claps ? Random.Range(1.2f, 2) : Random.Range(3, 5f);
         }
 
-        /// Masasında oynuyor ya da boşta dolaşıyor; başka bir işin peşinde değil.
-        static bool Free(Body b) => b.agent && b.agent.brain == b.mind && !b.agent.wantsOut && b.agent.waitAt == null && b.agent.StateName is "Use" or "Think";
+        /// Masasında oynuyor ya da boşta dolaşıyor; başka bir işin peşinde değil. Beklerken oyalanan rahat bırakılır (#995).
+        static bool Free(Body b) => b.agent && b.guest.pastime == null && b.agent.brain == b.mind && !b.agent.wantsOut && b.agent.waitAt == null && b.agent.StateName is "Use" or "Think";
 
         /// Yürüyen denizci gideceği yerden vazgeçer, tuttuğu yer boşalır.
         static bool LeavesWalk(Body b)
@@ -175,6 +175,7 @@ namespace Casino.Tycoon
             int n = 0;
             foreach (var p in W.items.Values)
             {
+                if (Pastimes.Is(p.data.type)) continue; // orası yer bekleyenindir
                 if (room != RoomKind.Bar && !area.Value.Contains(new Vector2(p.data.x, p.data.z))) continue;
                 foreach (var s in p.seats)
                     if (s.spec.kind == kind && !s.user && G.OutOfUse(p.data) == null && Agent.Reachable(s) && Random.Range(0, ++n) == 0) best = s;
