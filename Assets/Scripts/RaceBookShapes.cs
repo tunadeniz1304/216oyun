@@ -97,7 +97,7 @@ namespace Casino
                 c.Box(3, y - 1.6f, 3.2f, 3.2f, silks[last[i]], 1);
                 Left(c, RaceBookPack.Horses[last[i]], 9, y, .8f, i == 0 && told ? Pal.GlowGreen : Pal.White, 1);
             }
-            if (!told) { c.Text("RUNNING", Pitch * 2, 12, Wide, 1.1f, r is { Winner: >= 0 } ? Pal.GlowWarm : Pal.DarkGray, 1); return; }
+            if (!told) { bool runs = r is { Winner: >= 0 }; c.Text(runs ? "RUNNING" : "NEXT RACE", Pitch * 2 + 4, 12, Wide - 8, 1.1f, runs ? Pal.GlowWarm : Pal.Gray, 1); return; }
             c.Text(RaceBookPack.Horses[r.Winner], Pitch * 2 + 2, 17, Wide - 4, 1.4f, Pal.White, 1);
             c.Text(RaceBookPack.Odds[r.Winner] + "/1", Pitch * 2, 7, Wide, 1.4f, Pal.GlowGreen, 1);
         }
