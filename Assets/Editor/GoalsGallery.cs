@@ -201,10 +201,11 @@ namespace Casino.EditorTools
             G.Set(Stat.Cash, 90000, "Test");
             for (var e = Both("11_late"); e.MoveNext();) yield return e.Current;
             Check(!Panel.ClassListContains("brief") && Shown(Panel.Q(className: "goals-list")), "geç hedefle liste sığmadı, gizlendi");
-            Check(Texts(Panel).Contains(LateGoals.GalaAbout), "galanın getirisi yazmıyor");
+            Check(Texts(Panel).Contains(G.Find<LateGoals>().GalaDeal()) && Texts(Panel).Contains(G.Find<LateGoals>().GalaPerks()), "galanın iki satırı yazmıyor: " + string.Join(", ", Texts(Panel)));
+            Check(!Texts(Panel).Any(t => t.Contains("entry,")) && GalaTip.Contains(LateGoals.GalaAbout), "galanın sayıları ipucunda değil: " + GalaTip);
             // ---------- gala önce sorar, boş salonda açılmaz; büyük gala (#650) ----------
             var late = G.Find<LateGoals>();
-            Check(Texts(Panel).Any(t => t.StartsWith($"Needs {LateGoalNumbers.GalaGames} working games")), "boş salonda gala açık: " + late.WhyNotGala());
+            Check(GalaTip.StartsWith($"Needs {LateGoalNumbers.GalaGames} working games"), "boş salonda gala açık: " + late.WhyNotGala());
             Click(GalaButton);
             yield return 6;
             Check(!late.GalaBooked && !late.GalaAsked() && G.Cash == 90000, "boş salonda gala soruldu ya da tutuldu");
@@ -214,7 +215,7 @@ namespace Casino.EditorTools
             for (int i = 0; i < tables.Length; i++) Staff.Assign(dealers[i], tables[i].data.id);
             G.Set(Stat.Cash, 90000, "Test");
             yield return 90; // tahmin saniyede bir yenilenir
-            Check(late.WhyNotGala() == null && Texts(Panel).Contains(late.GalaGuess()), "beklenen kapı parası yazmıyor: " + late.WhyNotGala());
+            Check(late.WhyNotGala() == null && Texts(Panel).Contains(late.GalaDeal()) && GalaTip.StartsWith(late.GalaGuess()), "beklenen kapı parası yazmıyor: " + late.WhyNotGala());
             Click(GalaButton);
             for (var e = Both("11_gala_ask"); e.MoveNext();) yield return e.Current;
             Check(!late.GalaBooked && G.Cash == 90000 && Texts(Panel).Contains("Sure? Host gala $30,000"), "ilk basış sormadı");
@@ -329,6 +330,7 @@ namespace Casino.EditorTools
             yield return Quiet;
         }
 
+        static string GalaTip => Panel.Q(className: "goals-gala")?.tooltip ?? "";
         static VisualElement GalaButton => Panel.Query(className: "goals-buy").ToList().First(b => b.Q<Label>().text.Contains("gala"));
 
         static DevMenu Dev => Object.FindAnyObjectByType<DevMenu>();
