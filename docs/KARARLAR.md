@@ -574,3 +574,9 @@ Kart kararı Tuna'nındır, sayılar öneridir ve kira botla ölçüldü (docs/D
 - Tartışma ihtimali gecede %25'tir ve üç gecede en çok bir kez olur: ısı +1, itibar -1.
 - Süre bitince masa eskisi gibi çalışır. Kart en erken 10 gece sonra yeniden gelir.
 - F1: "Offer club table".
+
+## Her mekânın kendi oyunları (#1009)
+- 28 Aralık'ta gelen yeni oyunlar yalnız kendi mekânlarının dükkânında satılır, sonraki mekânda görünmez. Eski oyunların ve at yarışı makinesinin açılışı değişmedi.
+- Haritadaki mekân kartı bunları "Only here" başlığı altında yazar.
+- Kutuyla götürülen masa yeni mekânda da çalışır, ama kopyalanamaz.
+- Yeni oyun paketi listeye kendiliğinden girer. Sonraki mekânlarda da satılsın istenirse pakette `OnlyHere` kapatılır.
