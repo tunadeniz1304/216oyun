@@ -153,11 +153,11 @@ namespace Casino
         /// Yeni halının üstünde, masa ve eşyaların çevresinde yumuşak geçişli leke. Yalnız yeni on halıda ve yalnız halı karelerinde.
         void RefreshShade()
         {
-            if (!world || world.data == null) return;
+            if (!this || !world || world.data == null) return; // editör testinde OnDestroy çağrılmaz, silinen oda bağlı kalır
             var l = world.data; string k = ShadeKey(l); if (shade && k == shadeKey) return; shadeKey = k;
             if (!shade)
             {
-                shade = new GameObject(ShadeName); shade.transform.SetParent(transform, false);
+                shade = new GameObject(ShadeName); shade.transform.SetParent(transform, false); shade.transform.SetAsFirstSibling(); // son çocuk hep kabuktur (WearLook)
                 shade.AddComponent<MeshFilter>(); shadeView = shade.AddComponent<MeshRenderer>(); shadeView.sharedMaterial = Mats.CarpetShade;
                 shadeView.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; shadeView.receiveShadows = false;
                 shadeView.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off; shadeView.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
