@@ -17,13 +17,6 @@ namespace Casino.EditorTools
         [MenuItem("Casino/Oda Resimleri Galerisi")]
         public static void Run() => PlayGallery.Run("ODARESIM", Walk);
 
-        static IEnumerator Open(int tier)
-        {
-            GameRunner.I.StartNew(); yield return 5;
-            G.Find<Moving>().Jump(tier); IntroStage.I.End(); G.Find<FirstNight>().Again(false);
-            G.Set(Stat.Cash, 200000, "Test"); yield return 10;
-        }
-
         static void Put(string type, RoomKind room, float x, float z, float rot)
         {
             var r = Rooms.Area(room).Value;
@@ -37,7 +30,9 @@ namespace Casino.EditorTools
         {
             foreach (int tier in new[] { 1, 2, 3 })
             {
-                yield return Open(tier);
+                GameRunner.I.StartNew(); yield return 5;
+                G.Find<Moving>().Jump(tier); IntroStage.I.End(); G.Find<FirstNight>().Again(false);
+                G.Set(Stat.Cash, 200000, "Test"); yield return 10;
                 Size(1280, 720); IsoCamera.I.Frame(); yield return 60;
                 PlayGallery.Shot($"places_{tier}");
                 var view = Object.FindFirstObjectByType<PlaceView>();
