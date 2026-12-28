@@ -109,18 +109,18 @@ namespace Casino
         public static void RaceBook(Shape s)
         {
             var k = s.k;
-            const float wide = 2.66f, back = .88f, high = 2.06f, desk = -.02f, top = .76f;
+            const float wide = 2.66f, back = .98f, high = 2.06f, desk = -.02f, top = .76f;
             // duvar
-            k.Box(V(0, high / 2, back - .05f), V(wide, high, .1f), s.B, .012f);
-            k.Box(V(0, .06f, back - .06f), V(wide + .02f, .12f, .14f), Pal.WoodBlack, .008f);
-            k.Rod(V(-wide / 2, high + .01f, back - .05f), V(wide / 2, high + .01f, back - .05f), .028f, Pal.Gold, 10);
+            k.Box(V(0, high / 2, back - .1f), V(wide, high, .2f), s.B, .012f);
+            k.Box(V(0, .06f, back - .11f), V(wide + .02f, .12f, .24f), Pal.WoodBlack, .008f);
+            k.Rod(V(-wide / 2, high + .01f, back - .1f), V(wide / 2, high + .01f, back - .1f), .028f, Pal.Gold, 10);
             // ekranların kasası
             float px = RaceWall.Glass.w / RaceWall.Glass.cols;
             for (int i = 0; i < 6; i++)
             {
                 bool up = i < 3;
                 float h = (up ? RaceWall.High : RaceWall.Low) * px, y = RaceWall.Glass.at.y - RaceWall.Glass.h / 2 + (up ? RaceWall.Up * px : 0) + h / 2;
-                k.Box(V((i % 3 - 1) * RaceWall.Pitch * px, y, back - .12f), V(RaceWall.Wide * px + .05f, h + .05f, .04f), Pal.Black, .008f);
+                k.Box(V((i % 3 - 1) * RaceWall.Pitch * px, y, back - .22f), V(RaceWall.Wide * px + .05f, h + .05f, .04f), Pal.Black, .008f);
             }
             RaceWall.Still(k);
             var live = new ScreenCanvas(RaceWall.Glass);

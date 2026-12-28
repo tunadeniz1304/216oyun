@@ -63,9 +63,9 @@ namespace Casino.Tycoon
         public static bool FindWall(World w, ItemData d)
         {
             if (Rooms.Area(RoomKind.RaceBook) is not { } room) return false;
-            for (float z = room.yMin; z <= room.yMax; z += .1f)
+            for (float z = room.yMin; z <= room.yMax; z += .05f)
             {
-                (d.x, d.z) = (room.xMax - .9f, z);
+                (d.x, d.z) = (room.xMax - .95f, z);
                 w.ClampToRoom(d);
                 if (d.rot == 90 && w.CanPlace(d, out _)) return true;
             }
