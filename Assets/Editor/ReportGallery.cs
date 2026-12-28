@@ -42,6 +42,65 @@ namespace Casino.EditorTools
             Check(Book.Query<Label>().ToList().Any(l => l.text.Contains("your games are unfair")), "raporda nedeni yok");
         }
 
+        /// Kapanış sayımı (#909): temiz gecede satır yok; F1'den hırsızlık ve soygunla birer satır ve birer ipucu. Kapanışın süresi de ölçülür.
+        public static void Count() => PlayGallery.Run("SAYIM", CountWalk);
+
+        static IEnumerator CountWalk()
+        {
+            GameRunner.I.StartNew();
+            yield return 5;
+            G.MoveIn(VenueDefs.Of(1).Make(), 1500);
+            while (VenueIntro.Playing) { IntroStage.I.Skip(); yield return 1; }
+            KeepCard = true;
+            Clear();
+            Put("hilo", -1.6f, 1.2f);
+            Staff.Assign(Staff.All[0], Item("hilo").id);
+            var dev = Object.FindAnyObjectByType<DevMenu>();
+            foreach (var (name, theft, robbery) in new[] { ("clean", false, false), ("theft", true, false), ("robbery", false, true), ("both", true, true) })
+            {
+                Clear();
+                G.Set(Stat.Cash, 4000, "Test");
+                Check(G.OpenNight(), name + ": gece açılmadı: " + G.WhyClosed());
+                yield return 60;
+                Clear();
+                if (theft) Press("A dealer steals, no card");
+                yield return 5;
+                if (robbery) Press("4.3 Robbery attempt");
+                Hud.I.SetSpeed(3);
+                for (int i = 0; i < 9000 && G.Phase == Phase.Night; i++) { Clear(); yield return 1; }
+                Hud.I.SetSpeed(1);
+                float from = Time.time;
+                for (int i = 0; i < 2000 && G.Phase == Phase.Closing; i++) yield return 1;
+                Debug.Log($"SAYIM {name}: kapanış {Time.time - from:0.00} sn, çizelge {ClosingLights.Seconds} sn");
+                yield return Quiet;
+                Check(G.Phase == Phase.Report && Book != null, name + ": rapor açılmadı: " + G.Phase);
+                Fits("count_" + name);
+                var boxes = Root.Query(className: "rp-count").ToList();
+                var said = boxes.SelectMany(b => b.Query<Label>().ToList()).Select(l => l.text).ToList();
+                Debug.Log($"SAYIM {name}: {string.Join(" | ", said)}; kâr {G.Report.Profit}, kasa {G.Report.Start(Stat.Cash)} > {G.Report.End(Stat.Cash)}");
+                Check(boxes.Count == (G.Report.CountLine == null ? 0 : 1) && said.Count == boxes.Count * 2, $"{name}: {boxes.Count} sayım kutusu, {said.Count} yazı");
+                if (theft) Check(G.Report.TablesShort > 0, name + ": masa eksiği yazmadı");
+                if (robbery) Check(G.Report.CashShort > 0 || !G.Report.lines.Exists(l => l.why == RobberyEvent.Taken), name + ": kasa eksiği yazmadı");
+                if (name == "both")
+                {
+                    GameRunner.I.ToMenu();
+                    yield return 5;
+                    GameRunner.I.Continue();
+                    yield return Quiet;
+                    Check(Root.Query(className: "rp-count").ToList().SelectMany(b => b.Query<Label>().ToList()).Select(l => l.text).SequenceEqual(said), "kayıttan sonra sayım değişti");
+                }
+                G.NextDay();
+                yield return 5;
+            }
+
+            void Press(string button)
+            {
+                dev.Toggle();
+                Click(Root.Query(className: "he-dev-btn").ToList().First(b => b.Q<Label>().text == button));
+                if (Root.Query(className: "he-dev-btn").ToList().Count > 0) dev.Toggle();
+            }
+        }
+
         const int Quiet = 30;
         static Game G => Game.I;
         static World W => World.I;
