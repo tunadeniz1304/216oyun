@@ -15,11 +15,11 @@ namespace Casino.Tests
         static Site Around(District d, float w, float depth) { var s = new Site(new RoomData { w = w, d = depth }); SurroundingShapes.Build(d, s); return s; }
 
         // ---------- liman ----------
-        /// Yüksek yapılar kamera dönünce gizlenir: her 3 metrede alçak bir eşya olmalı ki boş beton kalmasın.
+        /// Her 3 metrede bir eşya ya da yapı olmalı ki boş beton kalmasın.
         [Test] public void No_part_of_the_back_and_side_lots_is_bare([Values(0, 3, 9)] int more)
         {
             var r = VenueDefs.Of(1).hall().room; var s = Around(District.Harbor, r.w + more, r.d + more);
-            var props = Points(s.props).Where(p => p.y > .02f).Select(p => new Vector2(p.x, p.z)).ToArray();
+            var props = s.tall.Append(s.props).SelectMany(Points).Where(p => p.y > .02f).Select(p => new Vector2(p.x, p.z)).ToArray();
             for (float x = s.left; x <= s.right + 14; x++)
                 for (float z = s.front; z <= s.back + 13; z++)
                 {

@@ -724,3 +724,8 @@ Yeşil çuhanın ve fildişi pencerelerin yerine 1B paleti geldi. Eski modların
 - 2. ve 3. mekânda payı %10'u geçen masanın panelinde ısı ve itibar uyarısı kural seçilirken çıkar. Sınır bütün masaların ortalamasınadır.
 - Ekrandaki adlar: çalışan `Bouncer`, bahis odası `Race book`, içindeki gişe `Race book desk`, zengin müşteri `VIP guest`.
 - Raporda üçten fazla şikâyet ya da elektrik satırı varsa sonuna `and N more` yazar.
+
+## Liman çevresi (#1170)
+- 1. mekân ada değildir: deniz yalnız ön kenarda, öbür üç yanda sokaklar, depolar ve evler vardır. En uzak bakışta da ekranın köşesine kadar sürer.
+- Limanda hiçbir yapı kamera dönünce gizlenmez, çünkü hepsi salonu kapatmayacak kadar uzaktır. Konteynerler yalnız iki yük sahasında durur. Çarşı ve sahil eskisi gibi, öndeki yapıları gizler.
+- Sokak yayaları yolun ucunda küçülmez, tam boyda saydamlaşıp kaybolur.
