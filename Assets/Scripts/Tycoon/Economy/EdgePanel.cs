@@ -244,6 +244,8 @@ namespace Casino.Tycoon
             sell = Hud.Btn(Ico.Trash, null, () => PressSell(sell), "Sell", "he-act sell");
             bar.Add(sell);
         }
+        /// Birden çok eşya seçiliyken çubukta yalnız kutu vardır (#1160); taşıma, kopya ve satış alttaki tuşlardadır.
+        public static void FloatGroup(VisualElement bar) => bar.Add(Hud.Btn(Ico.Box, null, () => BuildController.I.PutInBox(), Storage.PutAll, "he-act box"));
         static void RotateBy(int dir)
         {
             var b = BuildController.I; if (b == null || b.selected == null) return;
