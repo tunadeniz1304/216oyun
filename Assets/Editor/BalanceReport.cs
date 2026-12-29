@@ -172,22 +172,23 @@ namespace Casino.EditorTools
                 double middle = got.Count * 2 > n ? got.OrderBy(x => x).ElementAt(n / 2) : double.NaN;
                 Row($"{v}. mekâna geçen", got.Count == 0 ? "%0" : $"{Share(got.Count, n)}, ortanca gece {N(middle)} (geçenlerde %10-%90: {N(Pick(got, .1))}-{N(Pick(got, .9))})");
             }
-            // müşteri güvenini ne değiştirdi (#1010)
+            // müşteri güvenini ve itibarı ne değiştirdi (#1010, #746, her mekânda itibar #1131)
             for (int v = 1; v <= 3; v++)
             {
                 int nights = all.Sum(r => r.at[v]); string venue = v + "/";
-                if (nights > 0) Row($"{v}. mekânda güveni değiştiren, 10 gecede", string.Join(", ", all.SelectMany(r => r.faith.Keys).Distinct().Where(k => k.StartsWith(venue)).Select(k => (k, by: all.Sum(r => r.faith.GetValueOrDefault(k)) * 10 / nights)).OrderByDescending(x => Math.Abs(x.by)).Take(8).Select(x => $"{x.k[2..]} {x.by.ToString("+0.0;-0.0", us)}")));
+                if (nights == 0) continue;
+                string Why(Func<BotResult, Dictionary<string, float>> of) => string.Join(", ", all.SelectMany(r => of(r).Keys).Distinct().Where(k => k.StartsWith(venue)).Select(k => (k, by: all.Sum(r => of(r).GetValueOrDefault(k)) * 10 / nights)).OrderByDescending(x => Math.Abs(x.by)).Take(8).Select(x => $"{x.k[2..]} {x.by.ToString("+0.0;-0.0", us)}"));
+                Row($"{v}. mekânda güveni değiştiren, 10 gecede", Why(r => r.faith));
+                Row($"{v}. mekânda itibarı değiştiren, 10 gecede", Why(r => r.fame));
             }
-            // kumarhaneyi ne bekletti (#746)
-            var club = all.Where(r => r.at[2] > 0).ToList();
-            if (club.Count > 0)
+            // sıradaki mekânı ne bekletti (#746, 1. mekân #1131)
+            for (int v = 1; v <= 2; v++)
             {
-                Row("2. mekânda eksik kalan şart, oyun başına gece", string.Join(", ", club.SelectMany(r => r.waits.Keys).Distinct().OrderByDescending(k => club.Sum(r => r.waits.GetValueOrDefault(k))).Select(k => $"{k} {(club.Sum(r => r.waits.GetValueOrDefault(k)) / (double)club.Count).ToString("0.0", us)}")));
-                int clubNights = club.Sum(r => r.at[2]);
-                Row("2. mekânda itibarı değiştiren, 10 gecede", string.Join(", ", club.SelectMany(r => r.fame.Keys).Distinct().Select(k => (k, by: club.Sum(r => r.fame.GetValueOrDefault(k)) * 10 / clubNights)).OrderByDescending(x => Math.Abs(x.by)).Take(8).Select(x => $"{x.k} {x.by.ToString("+0.0;-0.0", us)}")));
-                var stuck = club.Where(r => r.entered[3] == 0).ToList();
-                foreach (var end in stuck.GroupBy(r => (r.lastWait, r.ending)).OrderByDescending(x => x.Count()))
-                    Row($"Kumarhaneye geçemeden biten: {end.Key.ending}, son eksik {end.Key.lastWait}", $"{end.Count()} oyun, tohum {string.Join(" ", end.Select(r => r.seed))}");
+                var here = all.Where(r => r.at[v] > 0).ToList(); string venue = v + "/";
+                if (here.Count == 0) continue;
+                Row($"{v}. mekânda eksik kalan şart, oyun başına gece", string.Join(", ", here.SelectMany(r => r.waits.Keys).Distinct().Where(k => k.StartsWith(venue)).OrderByDescending(k => here.Sum(r => r.waits.GetValueOrDefault(k))).Select(k => $"{k[2..]} {(here.Sum(r => r.waits.GetValueOrDefault(k)) / (double)here.Count).ToString("0.0", us)}")));
+                foreach (var end in here.Where(r => r.entered[v + 1] == 0).GroupBy(r => (r.lastWait, r.ending)).OrderByDescending(x => x.Count()))
+                    Row($"{v + 1}. mekâna geçemeden biten: {end.Key.ending}, son eksik {end.Key.lastWait}", $"{end.Count()} oyun, tohum {string.Join(" ", end.Select(r => r.seed))}");
             }
             foreach (var car in all.Where(r => r.car.car != RaffleCar.None).GroupBy(r => r.car.car).OrderBy(x => x.Key))
             {

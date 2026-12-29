@@ -75,10 +75,10 @@ namespace Casino.EditorTools
         public Dictionary<string, int> grown = new();
         /// Afiş asılan geceler ve gece hamleleri, ad başına kaç kez.
         public Dictionary<string, int> played = new();
-        /// 2. mekânda her gecenin sonunda kumarhane için eksik olan şart başına gece sayısı ve son gecedeki eksikler (#746). "Spare": şartlar tamam, masa ve rüşvet payı yok.
+        /// Her gecenin sonunda sıradaki mekân için eksik olan şart, "basamak/şart" başına gece sayısı ve son gecedeki eksikler (#746, 1. mekân #1131). "Spare": şartlar tamam, masa ve rüşvet payı yok.
         public Dictionary<string, int> waits = new();
         public string lastWait = "";
-        /// 2. mekânda itibarı sebep sebep değiştiren toplam.
+        /// İtibarı sebep sebep değiştiren toplam, "basamak/sebep".
         public Dictionary<string, float> fame = new();
         /// Müşteri güvenini sebep sebep değiştiren toplam, "basamak/sebep" (#1010).
         public Dictionary<string, float> faith = new();
@@ -106,7 +106,7 @@ namespace Casino.EditorTools
         };
         public static BotStyle Style(string key) => Array.Find(Styles, s => s.key == key);
 
-        /// Botun oynamayacağı yeni sistemler: "parcels", "steps", "posters", "moves"; tek hamle için "round", "raise", "quiet". Hepsi kapalıyken bot #688 ölçümündeki gibi oynar.
+        /// Botun oynamayacağı yeni sistemler: "parcels", "steps", "posters", "moves"; paketle gelen oyunlar için "games" (#1131); tek hamle için "round", "raise", "quiet". Hepsi kapalıyken bot #688 ölçümündeki gibi oynar.
         public static readonly HashSet<string> Off = new();
         /// Evin tarzı hep bu olur ("high", "full", "back"); null: huyuna göre seçer.
         public static string Way;
@@ -161,7 +161,7 @@ namespace Casino.EditorTools
                 g.NewGame(seed, level);
                 (staff, events, costs, map) = (g.Find<Staff>(), g.Find<Tycoon.Events>(), g.Find<Costs>(), g.Find<CityMap>());
                 result.seed = seed;
-                g.Changed += (stat, by, why) => { if (stat == Stat.Reputation && g.Venue?.tier == 2) result.fame[why ?? "-"] = result.fame.GetValueOrDefault(why ?? "-") + by; if (stat == Stat.Trust && g.Venue != null && $"{Tier}/{why ?? "-"}" is var key) result.faith[key] = result.faith.GetValueOrDefault(key) + by; };
+                g.Changed += (stat, by, why) => { if (g.Venue == null || stat is not (Stat.Reputation or Stat.Trust)) return; var into = stat == Stat.Trust ? result.faith : result.fame; string key = $"{Tier}/{why ?? "-"}"; into[key] = into.GetValueOrDefault(key) + by; };
                 if (!map.Buy(VenueDefs.Of(1))) throw new InvalidOperationException("ilk mekân alınamadı");
                 result.entered[1] = 1;
                 begin?.Invoke(g);
@@ -404,10 +404,10 @@ namespace Casino.EditorTools
                 }
                 if (late.Step > lateBefore && g.Night >= LateGoalNumbers.OpenNight) result.lateLast15 += late.Step - lateBefore;
             }
-            if (t == 2)
+            if (Next is { } goal)
             {
-                var missing = map.CanBuy(Next).terms.Where(n => !n.done).Select(n => n.need.ToString()).DefaultIfEmpty("Spare").ToList();
-                foreach (var need in missing) result.waits[need] = result.waits.GetValueOrDefault(need) + 1;
+                var missing = map.CanBuy(goal).terms.Where(n => !n.done).Select(n => n.need.ToString()).DefaultIfEmpty("Spare").ToList();
+                foreach (var need in missing) result.waits[t + "/" + need] = result.waits.GetValueOrDefault(t + "/" + need) + 1;
                 result.lastWait = string.Join("+", missing);
             }
             diary?.AppendLine($"G{g.Night} m{t} kasa {g.Cash} kâr {profit} itb {g.Get(Stat.Reputation):0} ısı {g.Get(Stat.Heat):0} güv {g.Get(Stat.Trust):0} mem {g.Get(Stat.Satisfaction):0} müş {sim.Guests.Count} ödenmeyen {sim.Unpaid}{Missing()} | {string.Join(", ", Hall.items.Where(i => HouseEdge.Of(i.type) != null).Select(i => i.type))} | {string.Join("; ", g.Report.lines.Where(l => l.stat == Stat.Cash).Select(l => (l.day ? "*" : "") + l.why + " " + l.amount.ToString("0")))} | itibar {string.Join("; ", g.Report.lines.Where(l => l.stat == Stat.Reputation).Select(l => l.why + " " + l.amount.ToString("0.0")))}");
@@ -962,7 +962,7 @@ namespace Casino.EditorTools
             foreach (var game in HouseEdge.Games)
             {
                 var def = Catalog.Get(game.key);
-                if (def == null || !OnSale(def) || only != null && HouseEdge.NeedsDealer(game.key) && game.key != only && Tier == onlyAt) continue;
+                if (def == null || !OnSale(def) || Off.Contains("games") && GamePacks.Of(game.key) != null || only != null && HouseEdge.NeedsDealer(game.key) && game.key != only && Tier == onlyAt) continue;
                 var d = New(def);
                 if (Renovation.IsMachine(d.type) && !Renovation.Powered(d)) continue;
                 if (!Fits(d))
