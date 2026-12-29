@@ -10,7 +10,7 @@ namespace Casino.Tests
     public class ContrastTests
     {
         const float Least = 4.5f;
-        const string Panel = "Tycoon/Core.uss|.panel", Paper = "Tycoon/Report.uss|.rp", Choice = "Tycoon/Core.uss|.btn", Card = "Hud.uss|.he-tray .card.fx", Item = "Hud.uss|.side.he-item", Slot = "Tycoon/SaveUI.uss|.sv-slot";
+        const string Panel = "Tycoon/Core.uss|.panel", Paper = "Tycoon/Report.uss|.rp", Choice = "Tycoon/Core.uss|.btn", Card = "Hud.uss|.he-tray .card.fx", Item = "Hud.uss|.side.he-sheet", Slot = "Tycoon/SaveUI.uss|.sv-slot";
 
         [TestCase("Tycoon/FirstNight.uss|.btn.fn-later", "Tycoon/FirstNight.uss|.btn.fn-later")]
         [TestCase(Card + " .card-name", Card)]
@@ -55,7 +55,7 @@ namespace Casino.Tests
         [TestCase(Item + " .opt", Item + " .opt")]
         [TestCase(Item + " .side-scroll .btn.on", Item + " .side-scroll .btn.on")]
         [TestCase(Item + " .side-scroll .btn", Item + " .side-scroll .btn")]
-        [TestCase(Item + " .group", Item + " .side-scroll")]
+        [TestCase(Item + " .group", "Hud.uss|.side.he-item .side-scroll")]
         [TestCase("Hud.uss|.look-title", "Hud.uss|.look-head")]
         [TestCase("Hud.uss|.help.wide > .side-head > .side-title", "Hud.uss|.help.wide > .side-head")]
         [TestCase("Hud.uss|.help.wide .help-key", "Hud.uss|.help.wide")]
@@ -94,7 +94,7 @@ namespace Casino.Tests
 
         /// Arayüz 1080p'ye göre çizilir, 720p'de üçte ikisine iner: basılan yer orada en az 32 piksel (#1154).
         [TestCase("Tycoon/Core.uss|.btn")] [TestCase("Tycoon/Core.uss|.tab")] [TestCase("Tycoon/Core.uss|.opt")] [TestCase("Tycoon/Core.uss|.step")] [TestCase("Tycoon/Core.uss|.menu")] [TestCase("Tycoon/Core.uss|.sw")] [TestCase("Tycoon/Core.uss|.x")]
-        [TestCase("Hud.uss|.he-tools .btn")] [TestCase("Hud.uss|.side.he-item .btn")] [TestCase("Hud.uss|.side.he-item .opt")] [TestCase("Hud.uss|.side.he-item .step")] [TestCase("Hud.uss|.side.he-item .sw")] [TestCase("Hud.uss|.side.he-item .x")] [TestCase("Hud.uss|.look-head")] [TestCase("Hud.uss|.help.wide .x")]
+        [TestCase("Hud.uss|.he-tools .btn")] [TestCase("Hud.uss|.side.he-sheet .btn")] [TestCase("Hud.uss|.side.he-sheet .opt")] [TestCase("Hud.uss|.side.he-sheet .step")] [TestCase("Hud.uss|.side.he-sheet .sw")] [TestCase("Hud.uss|.side.he-sheet .x")] [TestCase("Hud.uss|.look-head")] [TestCase("Hud.uss|.help.wide .x")]
         public void Buttons_are_at_least_32_pixels_at_720p(string rule) => Assert.GreaterOrEqual(Pixels(Value(rule, "min-height")) * 2 / 3, 32);
 
         /// Hiçbir ekran kendi düğmesini ortak en az boyun altına indiremez. Deneme menüsünü oyuncu görmez.

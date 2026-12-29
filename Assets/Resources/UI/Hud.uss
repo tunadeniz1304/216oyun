@@ -311,13 +311,14 @@
 .he-peek .card-tip-text { color: var(--text); }
 
 /* House Edge eşya kartı (#830): koyu çerçeve, arduvaz iç; eylemler eşyanın üstündeki çubukta (#904) */
-.side.he-item { padding: 8px; background-color: var(--slate-deep); border-color: var(--edge); color: var(--text); }
-.side.he-item .btn, .side.he-item .opt, .side.he-item .step, .look-head { min-height: var(--press); }
-.side.he-item .x, .side.he-item .sw { min-width: var(--press); min-height: var(--press); }
-.side.he-item .sw { border-radius: 24px; }
-.side.he-item .opt { -unity-text-align: middle-center; }
-.side.he-item .x { color: var(--text); }
-.side.he-item .x:hover { background-color: var(--slate-light); }
+.side.he-sheet { background-color: var(--slate); border-color: var(--edge); color: var(--text); }
+.side.he-item { padding: 8px; background-color: var(--slate-deep); }
+.side.he-sheet .btn, .side.he-sheet .opt, .side.he-sheet .step, .look-head { min-height: var(--press); }
+.side.he-sheet .x, .side.he-sheet .sw { min-width: var(--press); min-height: var(--press); }
+.side.he-sheet .sw { border-radius: 24px; }
+.side.he-sheet .opt { -unity-text-align: middle-center; }
+.side.he-sheet .x { color: var(--text); }
+.side.he-sheet .x:hover { background-color: var(--slate-light); }
 .side.he-item .side-scroll { background-color: var(--slate); border-radius: var(--radius); }
 .side.he-item .unity-scroll-view__content-container { padding: 4px 8px 10px 8px; }
 .float.he-float { background-color: var(--slate); border-color: var(--edge); }
@@ -325,8 +326,8 @@
 .float .btn.he-act:hover { background-color: var(--slate-light); }
 .float .btn.he-act.sell.ask { width: auto; padding: 0 10px 0 6px; background-color: var(--ruby); border-color: var(--text); }
 .sell-ask { margin-left: 6px; font-size: 18px; color: var(--text); white-space: nowrap; }
-.side.he-item .decor-detail { color: var(--text-soft); }
-.side.he-item .decor-note { color: var(--amber); }
+.side.he-sheet .decor-detail { color: var(--text-soft); }
+.side.he-sheet .decor-note { color: var(--amber); }
 /* Look bölümü (#904): renk ve biçim seçimleri kapalı başlar */
 .he-look { margin-top: 12px; }
 .look-head { flex-direction: row; align-items: center; justify-content: space-between; background-color: var(--card); border-width: 2px; border-color: var(--card-line); border-radius: 8px; padding: 7px 10px; color: var(--text-soft); }
@@ -334,25 +335,28 @@
 .look-title { font-size: 18px; color: var(--text-soft); margin: 0; padding: 0; }
 .look-body { margin-top: 6px; }
 /* kartın içindeki seçimler (#907): seçili olan kehribar. Bu katmana Core.uss gelmez */
-.side.he-item .side-scroll .btn { background-color: var(--card); border-color: var(--card-line); border-bottom-color: var(--card-edge); color: var(--text); }
-.side.he-item .side-scroll .btn:hover { background-color: var(--slate-light); border-color: var(--card-over); }
-.side.he-item .side-scroll .btn.on, .side.he-item .side-scroll .btn.on:hover { background-color: var(--amber); border-color: var(--amber); border-bottom-color: var(--amber-deep); color: var(--ink); }
-.side.he-item .opt { background-color: var(--card); border-color: var(--card-line); color: var(--text); }
-.side.he-item .opt:hover { border-color: var(--card-over); }
-.side.he-item .opt.on { background-color: var(--amber); border-color: var(--amber); color: var(--ink); }
-.side.he-item .sw { border-color: var(--card-line); }
-.side.he-item .sw:hover { border-color: var(--card-over); }
-.side.he-item .sw.on { border-color: var(--amber); }
-.side.he-item .unity-scroller { opacity: 1; }
-.side.he-item .unity-scroller--vertical { width: 12px; min-width: 12px; margin-left: 4px; border-width: 0; background-color: rgba(0, 0, 0, 0); }
-.side.he-item .unity-repeat-button { display: none; }
-.side.he-item .unity-scroller__slider { margin: 0; }
-.side.he-item .unity-base-slider__tracker { border-width: 0; border-radius: 6px; background-color: var(--slate-deep); }
-.side.he-item .unity-base-slider__dragger { border-width: 0; border-radius: 6px; background-color: var(--slate-line); }
-.side.he-item .unity-base-slider__dragger:hover { background-color: var(--card-over); }
-.side.he-item .btn.off, .side.he-item .btn.off:hover { opacity: 1; background-color: var(--card-off); border-color: var(--card-line); border-bottom-color: var(--card-edge); color: var(--text-soft); }
-.side.he-item .bar-line { background-color: var(--card-line); }
-.side.he-item .group { color: var(--text-soft); }
+.side.he-sheet .side-scroll .btn { background-color: var(--card); border-color: var(--card-line); border-bottom-color: var(--card-edge); color: var(--text); }
+.side.he-sheet .side-scroll .btn:hover { background-color: var(--slate-light); border-color: var(--card-over); }
+.side.he-sheet .side-scroll .btn.on, .side.he-sheet .side-scroll .btn.on:hover { background-color: var(--amber); border-color: var(--amber); border-bottom-color: var(--amber-deep); color: var(--ink); }
+.side.he-sheet .side-scroll .btn.whole-venue { background-color: var(--buy); border-color: var(--buy-line); border-bottom-color: var(--buy-deep); color: #FFFFFF; }
+.side.he-sheet .side-scroll .btn.whole-venue:hover { background-color: var(--buy-light); }
+.side.he-sheet .side-scroll .btn.whole-venue.off, .side.he-sheet .side-scroll .btn.whole-venue.off:hover { background-color: var(--card-shut); border-color: var(--card-line); border-bottom-color: var(--card-edge); }
+.side.he-sheet .opt { background-color: var(--card); border-color: var(--card-line); color: var(--text); }
+.side.he-sheet .opt:hover { border-color: var(--card-over); }
+.side.he-sheet .opt.on { background-color: var(--amber); border-color: var(--amber); color: var(--ink); }
+.side.he-sheet .sw { border-color: var(--card-line); }
+.side.he-sheet .sw:hover { border-color: var(--card-over); }
+.side.he-sheet .sw.on { border-color: var(--amber); }
+.side.he-sheet .unity-scroller { opacity: 1; }
+.side.he-sheet .unity-scroller--vertical { width: 12px; min-width: 12px; margin-left: 4px; border-width: 0; background-color: rgba(0, 0, 0, 0); }
+.side.he-sheet .unity-repeat-button { display: none; }
+.side.he-sheet .unity-scroller__slider { margin: 0; }
+.side.he-sheet .unity-base-slider__tracker { border-width: 0; border-radius: 6px; background-color: var(--slate-deep); }
+.side.he-sheet .unity-base-slider__dragger { border-width: 0; border-radius: 6px; background-color: var(--slate-line); }
+.side.he-sheet .unity-base-slider__dragger:hover { background-color: var(--card-over); }
+.side.he-sheet .btn.off, .side.he-sheet .btn.off:hover { opacity: 1; background-color: var(--card-off); border-color: var(--card-line); border-bottom-color: var(--card-edge); color: var(--text-soft); }
+.side.he-sheet .bar-line { background-color: var(--card-line); }
+.side.he-sheet .group { color: var(--text-soft); }
 
 /* House Edge yardımı (#907): öteki pencereler gibi koyu başlık, arduvaz zemin */
 .help.wide { background-color: var(--slate); border-color: var(--edge); color: var(--text); }

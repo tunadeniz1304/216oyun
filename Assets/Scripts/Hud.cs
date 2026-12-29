@@ -42,7 +42,7 @@ namespace Casino
         void Build()
         {
             houseEdge = GameMode.HouseEdge; english = Lang.English; toast?.RemoveFromHierarchy(); root.Clear(); speeds.Clear(); tabOf.Clear(); pics.Clear(); prices.Clear(); hintKey = null; open = Side.None; lookOpen = false;
-            Top(); Docks(); Drawer(); sideBox = Panel("side"); sideBox.Add(sideScroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden }); sideScroll.AddToClassList("side-scroll"); side = sideScroll.contentContainer;
+            Top(); Docks(); Drawer(); sideBox = Panel("side"); if (houseEdge) sideBox.AddToClassList("he-sheet"); sideBox.Add(sideScroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden }); sideScroll.AddToClassList("side-scroll"); side = sideScroll.contentContainer;
             floating = Panel("float"); if (houseEdge) floating.AddToClassList("he-float");
             if (houseEdge) { Tycoon.ItemCard.Float(floating); turnL = floating.Q(className: "turn-left"); turnR = floating.Q(className: "turn-right"); floatSell = floating.Q(className: "sell"); }
             else { floating.Add(turnL = Btn(Ico.Left, null, () => B.Rotate(-1), "Sola çevir")); floating.Add(turnR = Btn(Ico.Right, null, () => B.Rotate(1), "Sağa çevir")); floating.Add(Btn(Ico.Move, null, () => B.BeginMove(false), "Taşı")); floating.Add(Btn(Ico.Copy, null, () => B.Duplicate(), "Kopyala")); var del = Btn(Ico.Trash, null, () => B.Delete(), "Sil"); del.AddToClassList("danger"); floating.Add(del); }
