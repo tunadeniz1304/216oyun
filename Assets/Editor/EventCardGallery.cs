@@ -25,6 +25,21 @@ namespace Casino.EditorTools
             Check(box.yMin >= all.yMin - 1 && box.yMax <= all.yMax + 1, $"{id} ekrana sığmıyor: {box.yMin:0}-{box.yMax:0} / {all.yMax:0}");
         }
 
+        /// Kilitli seçeneğin nedeni düğmesinin içinde kalır, yanındaki fiyata ve halkaya değmez (#1142).
+        static void WhysFit(string id)
+        {
+            foreach (var b in Root.Query(className: "ev-choice").ToList())
+            {
+                if (b.Q<Label>(className: "ev-why") is not { } why) continue;
+                Rect w = why.worldBound, box = b.worldBound;
+                Check(w.height > 0 && w.yMax <= box.yMax + 1 && w.xMax <= box.xMax + 1, $"{id} neden düğmeden taşıyor: {why.text}");
+                foreach (var side in new[] { b.Q(className: "ev-cost"), b.Q(className: "ev-ring") })
+                    Check(side == null || !side.worldBound.Overlaps(w), $"{id} neden fiyatın üstüne biniyor: {why.text}");
+                if (why.text.Length > longest.Length) longest = why.text;
+            }
+        }
+        static string longest = "";
+
         static IEnumerator Walk()
         {
             CheckText = KeepCard = true;
@@ -40,7 +55,7 @@ namespace Casino.EditorTools
             foreach (var t in EventTexts.All.Where(t => !t.instant).OrderBy(t => t.id == "5.4").ToList())
             {
                 if (G.Phase is not (Phase.Night or Phase.Closing) || !E.Open(t.id)) continue;
-                yield return 12; Fits(t.id);
+                yield return 12; Fits(t.id); WhysFit(t.id);
                 foreach (var b in Root.Query(className: "ev-choice").ToList())
                     Check(b.Q<Label>(className: "ev-tag") == null && b.Q<Label>(className: "ev-default") == null && b.Q<Label>(className: "ev-fail") == null
                         && b.Q<Label>(className: "ev-why") != null == b.ClassListContains("off") && b.Q(className: "ev-changes") == null, $"{t.id}: seçenekte ayrıntı yüzeyde kaldı");
@@ -62,7 +77,7 @@ namespace Casino.EditorTools
                 {
                     var size = Settings.Text; // oyuncunun ayarı geri konur
                     Settings.Text = TextSize.Large; yield return 12;
-                    Fits(t.id + " büyük yazı"); PlayGallery.Shot($"card_{t.id}_large");
+                    Fits(t.id + " büyük yazı"); WhysFit(t.id + " büyük yazı"); PlayGallery.Shot($"card_{t.id}_large");
                     Settings.Text = size; yield return 6;
                 }
                 if (t.id == "5.4") break; // cevapsız baskın oyunu bitirir
@@ -96,6 +111,7 @@ namespace Casino.EditorTools
                 while (E.Card != null) { if (E.Card.result == null && !E.Card.stuck) E.Card.result = "x"; E.Continue(); }
                 yield return 3;
             }
+            Debug.Log("En uzun kilitli neden: " + longest);
             Check(shown >= 12, $"yalnız {shown} kart açıldı");
         }
     }
