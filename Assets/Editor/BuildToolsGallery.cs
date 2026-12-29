@@ -81,8 +81,8 @@ namespace Casino.EditorTools
             B.SelectGroup(ids); yield return 15; Shot("4_group_box"); yield return 5;
             Click(Root.Query(className: "box").ToList().First(b => b.parent.resolvedStyle.display != DisplayStyle.None && b.resolvedStyle.width > 0)); yield return 15;
             int boxed = World.I.data.box.Count; Check(boxed >= 2 && G.Cash == cash && Says("in the box"), $"grup kutuya girmedi ({boxed})"); Shot("4_boxed"); yield return 5;
-            Click(Root.Q(className: "storage")); yield return 20; Check(Says("Select all"), "kutuda Select all yok"); Shot("4_box_window"); yield return 5;
-            Click(Root.Query(className: "st-all").First()); yield return 15;
+            Click(Root.Q("storage")); yield return 20; Check(Says("Select all"), "kutuda Select all yok"); Shot("4_box_window"); yield return 5;
+            Click(Root.Query(className: "st-all").First()); Aim(On(new Vector3(2.2f, 0, -.5f)), false); yield return 15;
             Check(B.BoxLeft == boxed - 1 && Says("more in the box"), "art arda yerleştirme başlamadı"); Shot("4_box_place"); yield return 5;
             B.Cancel(); World.I.Undo(); yield return 5; Check(World.I.data.box.Count == 0 && World.I.items.Count == count, "kutulama geri alınmadı");
             B.Select(null); yield return 5;
