@@ -172,7 +172,6 @@ namespace Casino.Tycoon
             Pal[] brick = { Pal.Brick, Pal.BrickDark };
             int n = Mathf.Max(2, Mathf.RoundToInt((s.right - s.left) / 7.2f));
             for (int i = 0; i < n; i++) SurroundingModels.Warehouse(s, 0, V(s.left + 1 + i * 7.2f, Pave, z0 + 2.5f), 0, 6.4f, 5, 3, brick[i % 2], 3 + i);
-            Crane(s.tall[0], V(s.right + 5.5f, Pave, z0 + 3), 200);
             SurroundingModels.Warehouse(s, 0, V(s.right + 12, Pave, z0 + 2.5f), 0, 6.4f, 5, 3, Pal.PlasterDark, 11);
             var b = s.tall[1];
             SurroundingModels.Warehouse(s, 1, V(x0 + 4, Pave, s.back + 2.8f), 90, 4.4f, 5, 3, Pal.BrickDark, 6); SurroundingModels.Warehouse(s, 1, V(x0 + 4, Pave, s.back - 3), 90, 6.8f, 5, 3.6f, Pal.PlasterDark, 8);
@@ -232,13 +231,13 @@ namespace Casino.Tycoon
             void Stack(float x, float z, float yaw)
             {
                 SurroundingModels.Container(k, V(x, Pave, z), yaw + dice.Next(-1, 2), Loads[dice.Next(Loads.Length)]);
-                if (dice.Next(3) > 0) SurroundingModels.Container(k, V(x, Pave + 1.02f, z), yaw + dice.Next(-2, 3), Loads[dice.Next(Loads.Length)]);
+                if (dice.Next(2) > 0) SurroundingModels.Container(k, V(x, Pave + 1.02f, z), yaw + dice.Next(-2, 3), Loads[dice.Next(Loads.Length)]);
             }
             Flat(g, west + 5.4f, quay - .1f, edge + 1.6f, end - .4f, OverPave, Pal.SlabBrown);
             for (float z = edge + 4; z < end - 3; z += 6.4f)
             {
                 g.Box(V(quay - 3.2f, OverPave + .003f, z - 1.6f), V(5.6f, .01f, .08f), Pal.RoadLine, 0);
-                Stack(quay - 4.6f, z, 90); if (dice.Next(4) > 0) Stack(quay - 3.4f, z, 90);
+                Stack(quay - 4.6f, z, 90); if (dice.Next(2) > 0) Stack(quay - 3.4f, z, 90);
                 Pallet(k, V(quay - 1.5f, Pave, z + 1.9f), 4); Boxed(k, V(quay - 1.5f, Pave + .13f, z + 1.9f), 7, .8f); Drum(k, V(quay - .8f, Pave, z + .6f), Pal.Navy);
             }
             Parked(k, V(quay - 1.5f, Pave, edge + 8.2f), 2, CarKind.Van, Pal.Cream);
@@ -246,7 +245,13 @@ namespace Casino.Tycoon
                 SurroundingModels.Warehouse(s, 3, V(west + 2.7f, Pave, z), 270, 6.4f, 4.8f, 3.2f, (int)(z / 7.2f) % 2 == 0 ? Pal.BrickDark : Pal.Brick, 20 + (int)(z / 7.2f));
 
             Flat(g, shore + .4f, east - .4f, basin + .4f, end - .4f, OverPave, Pal.SlabBrown);
-            for (float x = shore + 3; x < east - 2; x += 5.8f) { Stack(x, basin + 2, 0); Stack(x + 2.6f, basin + 2, 0); if (dice.Next(3) > 0) Stack(x, basin + 3.3f, 0); }
+            float crane = s.right + 5.5f; // sahanın içinde: kolu salonun önüne gelmez
+            for (float x = shore + 3; x < east - 2; x += 5.8f) foreach (float c in new[] { x, x + 2.6f })
+                {
+                    if (Mathf.Abs(c - crane) < 2.8f) continue; // vincin ayakları
+                    Stack(c, basin + 2, 0); if (dice.Next(4) == 0) Stack(c, basin + 3.3f, 0);
+                }
+            Crane(s.tall[0], V(crane, Pave, basin + 3), 200);
 
             // depoları yolun üstünden bağlayan kapalı yük köprüsü: arabalar altından çıkıp gelir
             float mid = end - 4.2f, deck = 2.8f, reach = 2.5f;
@@ -339,11 +344,19 @@ namespace Casino.Tycoon
                     float w = Mathf.Min(x1 - .7f - x, (sheds ? 6 : 4.2f) + (float)dice.NextDouble() * 2.2f);
                     if (x1 - .7f - x - w < 3.6f) w = x1 - .7f - x;
                     var at = V(x + w / 2, Pave, z); x += w;
-                    if (dice.Next(9) == 0) { if (far < 60) { Green(k, at, dice.Next(8), false); Green(k, at + V(w * .28f, 0, .8f), dice.Next(8), false); } continue; } // boş arsa
+                    if (dice.Next(9) == 0) { if (far < 60) { Tree(k, at, dice); Tree(k, at + V(w * .28f, 0, .8f), dice); } continue; } // boş arsa
                     Block(k, at, back ? 180 : 0, w - .06f, Deepness, sheds ? 3.4f : 3 + dice.Next(1, 3) * 1.9f, walls[dice.Next(walls.Length)], sheds ? Pal.Gray : dice.Next(2) == 0 ? Pal.BrickDark : Pal.DarkGray, sheds || dice.Next(3) > 0, far < 60, dice);
                 }
             }
-            if (far < 60 && z1 - z0 > 13) for (float x = x0 + 3; x < x1 - 2; x += 5) Green(k, V(x, Pave, (z0 + z1) / 2 + (coast ? 1.2f : 0)), dice.Next(8), false);
+            if (far < 60 && z1 - z0 > 13) for (float x = x0 + 3; x < x1 - 2; x += 5) Tree(k, V(x, Pave, (z0 + z1) / 2 + (coast ? 1.2f : 0)), dice);
+        }
+
+        /// Green'in uzakta duran sadesi.
+        static void Tree(MeshKit k, Vector3 at, System.Random dice)
+        {
+            float r = .9f + (float)dice.NextDouble() * .4f;
+            k.Box(at + V(0, .7f, 0), V(.18f, 1.4f, .18f), Pal.WoodDark, 0);
+            k.Ellipsoid(at + V(0, 1.2f + r, 0), V(r, r, r), dice.Next(2) == 0 ? Pal.Leaf : Pal.LeafDark, 8, 5);
         }
 
         /// Uzaktaki sade yapı: gövde, beşik ya da düz çatı, iki yüzünde camlar. Kapısı yerel -z'de.

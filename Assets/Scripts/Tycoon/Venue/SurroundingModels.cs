@@ -15,7 +15,7 @@ namespace Casino.Tycoon
             k.Box(V(0, h / 2, 0), V(l - .06f, h - .04f, w - .06f), p, 0);
             foreach (float y in new[] { .04f, h - .04f }) foreach (float z in new[] { -w / 2 + .03f, w / 2 - .03f }) k.Box(V(0, y, z), V(l, .08f, .08f), p, 0);
             foreach (float x in new[] { -l / 2 + .04f, l / 2 - .04f }) foreach (float z in new[] { -w / 2 + .04f, w / 2 - .04f }) k.Box(V(x, h / 2, z), V(.09f, h, .09f), p, 0);
-            for (int i = 0; i < 10; i++) k.Box(V((i - 4.5f) * .225f, h / 2 + .045f, 0), V(.085f, h - .075f, w - .01f), p, 0);
+            for (int i = 0; i < 7; i++) k.Box(V((i - 3) * .32f, h / 2 + .045f, 0), V(.12f, h - .075f, w - .01f), p, 0);
             foreach (float z in new[] { -.2f, .2f }) { k.Box(V(l / 2 - .02f, h / 2, z), V(.03f, h - .2f, .36f), p, 0); k.Box(V(l / 2 + .01f, h / 2, z * .45f), V(.03f, h - .24f, .03f), Pal.LightGray, 0); }
             k.Pop();
         }
