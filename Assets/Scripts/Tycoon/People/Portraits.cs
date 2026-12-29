@@ -14,8 +14,9 @@ namespace Casino.Tycoon
     {
         static readonly Dictionary<string, Texture2D> faces = new();
 
-        const int N = 192;
-        static readonly Color Background = new(.38f, .5f, .5f);
+        public const int N = 256;
+        /// Arduvazın açığı: koyu saç da koyu şapka da zeminden ayrılır. Stil dosyalarındaki boş yüz kutuları da bu renktir.
+        static readonly Color Background = new Color32(0x3E, 0x4C, 0x63, 255);
         static readonly Vector3 At = new(60, -300, 0);
         static readonly byte[] blank = Blank();
         static readonly Queue<(Texture2D texture, Look face, Random.State seed)> queue = new();
@@ -106,12 +107,12 @@ namespace Casino.Tycoon
             cam = new GameObject("StaffPortraitCam") { hideFlags = HideFlags.HideInHierarchy }.AddComponent<Camera>();
             cam.enabled = false; cam.orthographic = true; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Background;
             cam.nearClipPlane = .1f; cam.farClipPlane = 20; cam.allowHDR = false;
-            rt = new RenderTexture(N, N, 24, RenderTextureFormat.ARGB32) { antiAliasing = 2 };
+            rt = new RenderTexture(N, N, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
             cam.targetTexture = rt;
         }
 
         // İki modelin renkleri birlikte yüklensin. Kameranın önüne tek tek çıkarlar.
-        static readonly (Texture2D texture, GameObject model, bool hat)[] batch = new (Texture2D, GameObject, bool)[2];
+        static readonly (Texture2D texture, GameObject model, float middle, float size)[] batch = new (Texture2D, GameObject, float, float)[2];
         static void Draw(int limit)
         {
             int count = 0;
@@ -123,12 +124,14 @@ namespace Casino.Tycoon
                     var (texture, face, seed) = queue.Dequeue();
                     if (!texture) continue;
                     var model = new GameObject("StaffPortrait");
-                    batch[count++] = (texture, model, face.hat != Hat.None);
+                    int at = count++;
+                    batch[at] = (texture, model, 0, 0);
                     model.transform.SetPositionAndRotation(At, Quaternion.Euler(0, 180, 0));
                     var body = model.AddComponent<PersonBody>();
                     var dice = Random.state;
                     try { Random.state = seed; body.Init(face); }
                     finally { Random.state = dice; }
+                    (batch[at].middle, batch[at].size) = Frame(body);
                     body.enabled = false;
                     model.SetActive(false);
                 }
@@ -138,10 +141,10 @@ namespace Casino.Tycoon
                 var rot = Quaternion.Euler(6, -22, 0);
                 for (int i = 0; i < count; i++)
                 {
-                    var (texture, model, hat) = batch[i];
+                    var (texture, model, middle, size) = batch[i];
                     model.SetActive(true);
-                    cam.orthographicSize = hat ? .43f : .37f;
-                    cam.transform.SetPositionAndRotation(At + Vector3.up * (hat ? 1.01f : .95f) - rot * Vector3.forward * 6, rot);
+                    cam.orthographicSize = size;
+                    cam.transform.SetPositionAndRotation(At + Vector3.up * middle - rot * Vector3.forward * 6, rot);
                     using (new Studio()) cam.Render();
                     model.SetActive(false);
                     RenderTexture.active = rt;
@@ -159,6 +162,26 @@ namespace Casino.Tycoon
                 }
                 if (queue.Count == 0) Release();
             }
+        }
+
+        static Mesh pose;
+        static readonly List<Vector3> points = new();
+
+        /// Omuz ve baş (#1154): yakadan tepeye kadar. Şapka ve topuz da kareye girer, yüz kareyi doldurur.
+        internal static (float middle, float size) Frame(PersonBody body)
+        {
+            const float Least = .2f, Most = .32f, Air = .02f, Collar = .065f;
+            float neck = body.head.position.y - body.transform.position.y, top = neck + .4f;
+            if (body.GetComponentInChildren<SkinnedMeshRenderer>(true) is { } drawn)
+            {
+                // tepeyi duran modelden ölç: modelin kendi kutusu açık kollu hâlinindir, gereğinden yüksek çıkar
+                if (!pose) pose = new Mesh { name = "PortraitPose", hideFlags = HideFlags.HideAndDontSave };
+                drawn.BakeMesh(pose, true); pose.GetVertices(points);
+                var to = drawn.transform.localToWorldMatrix; top = neck;
+                foreach (var p in points) top = Mathf.Max(top, to.MultiplyPoint3x4(p).y - body.transform.position.y);
+            }
+            float low = neck - Collar, size = Mathf.Clamp((top + Air - low) / 2, Least, Most);
+            return (low + size, size);
         }
 
         /// Çekim süresince salonun ışığını kapatıp sabit bir ışık yakar, sonra her şeyi eski hâline koyar.

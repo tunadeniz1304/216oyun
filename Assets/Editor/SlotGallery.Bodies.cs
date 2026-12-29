@@ -33,7 +33,7 @@ namespace Casino.EditorTools
             for (var e = View(p, 0, 3f, front, "row"); e.MoveNext();) yield return e.Current;
             for (var e = View(p, 0, 3f, front + 3, "row_other_side"); e.MoveNext();) yield return e.Current;
             for (int i = 0; i < 3; i++) for (var e = View(p, p.seats[i].spec.pos.x, 1.15f, front, "close_" + i); e.MoveNext();) yield return e.Current;
-            File.WriteAllBytes(Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Builds/slot_body_shop.png"), ThumbStudio.Pics["slot"].EncodeToPNG());
+            File.WriteAllBytes(Path.Combine(Directory.GetParent(Application.dataPath).FullName, "Builds/slot_body_shop.png"), ThumbGallery.Png(ThumbStudio.Pics["slot"]));
 
             // aynı sıra karışık oyunlarla
             var d = p.data.Clone(); d.variant = 4; W.Remove(id); p = W.Add(d); id = p.data.id; yield return 60;

@@ -1,15 +1,15 @@
 /* Duraklat menüsü ve ayarlar (PauseMenu). */
 
-.ps-box { padding: 24px 44px 20px 44px; background-color: var(--baize); border-width: var(--line); border-color: var(--edge); border-radius: var(--radius-large); }
-.ps-title { -unity-font-definition: resource("UI/Bitter-Bold"); font-size: 56px; color: var(--ivory); letter-spacing: 6px; margin: 0 0 20px 0; padding: 0; }
-.ps-note { max-width: 380px; font-size: 18px; color: var(--ivory-soft); margin: 4px 0 8px 0; padding: 0; white-space: normal; -unity-text-align: middle-center; }
+.ps-box { padding: 24px 44px 20px 44px; background-color: var(--slate); border-width: var(--line); border-color: var(--edge); border-radius: var(--radius-large); }
+.ps-title { -unity-font-definition: resource("UI/Bitter-Bold"); font-size: 56px; color: var(--text); letter-spacing: 6px; margin: 0 0 20px 0; padding: 0; }
+.ps-note { max-width: 380px; font-size: 18px; color: var(--text-soft); margin: 4px 0 8px 0; padding: 0; white-space: normal; -unity-text-align: middle-center; }
 
 .ps-settings { width: 620px; }
 .ps-row { min-height: 60px; }
-.ps-value { width: 150px; -unity-font-definition: resource("UI/Bitter-Bold"); font-size: 20px; margin: 0; padding: 0; color: var(--ink); -unity-text-align: middle-center; }
+.ps-value { width: 150px; -unity-font-definition: resource("UI/Bitter-Bold"); font-size: 20px; margin: 0; padding: 0; color: var(--text); -unity-text-align: middle-center; }
 .ps-tabs { margin-bottom: 6px; }
 .ps-list { height: 306px; }
 .btn.ps-choice { width: 126px; height: 42px; margin: 0 0 0 8px; padding: 0; }
 .btn.ps-choice.short { width: 72px; }
-.ps-choice .hint-text { color: var(--ink); }
-.ps-choice.on .hint-text { color: var(--ivory); }
+.ps-choice .hint-text { color: var(--text); }
+.ps-choice.on .hint-text { color: var(--ink); }
