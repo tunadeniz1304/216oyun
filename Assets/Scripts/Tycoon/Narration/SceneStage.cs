@@ -312,7 +312,7 @@ namespace Casino.Tycoon
             }
             if (game.Phase != phase) { Finish(); return; } // F1'den gece atlandı
 
-            var kb = Keyboard.current;
+            var kb = DevMenu.Keys;
             if (Time.frameCount > started && kb != null && kb.enterKey.wasPressedThisFrame) Skip();
             else if (Time.frameCount > started && kb != null && (kb.escapeKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame)) Stop();
             if (stopped && leaving <= 0) dt = 0;

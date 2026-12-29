@@ -112,7 +112,7 @@ namespace Casino.Tycoon
         void Update()
         {
             if (Game.I != game || game.Phase != phase || !seat.item || !IsoCamera.I) { End(); return; }
-            var (kb, m) = (Keyboard.current, Mouse.current);
+            var (kb, m) = (DevMenu.Keys, Mouse.current);
             if (left < 0 && Time.frameCount > started && (kb != null && kb.anyKey.wasPressedThisFrame || m != null && (m.leftButton.wasPressedThisFrame || m.rightButton.wasPressedThisFrame))) Skip();
             float dt = Dt;
             if (search != null)

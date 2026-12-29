@@ -11,6 +11,7 @@ namespace Casino.Tycoon
         /// Kazanan bahsinin dört katını alır. Bu büyük kazançtır: bağırır, salon dönüp bakar (HallCheer).
         public const int Prize = 4, Players = 4;
 
+        public const string Sound = "tombala";
         public override string Key => "tombala";
         public override string EnglishName => "Tombala";
         public override int Venue => 1;
@@ -20,7 +21,7 @@ namespace Casino.Tycoon
         // Kafes elle çevrilir, elektrik istemez.
         public override bool Machine => false;
         public override string Model => "hilo";
-        public override string HandSound => "clack";
+        public override string HandSound => Sound;
         public override string WinSound => "cheer";
         public override HouseEdge.GameInfo MakeGame() => new()
         {
@@ -59,7 +60,7 @@ namespace Casino.Tycoon
         readonly Transform cage; readonly Transform[] balls = new Transform[Balls]; readonly Vector3[] at = new Vector3[Balls];
         readonly Transform[][] marks; readonly Transform[] full; readonly int[] want;
         /// Kartın dolması için kaç işaret gerekir, top kaç saniyede yerine varır (bingo ikisini de değiştirir).
-        readonly int need; readonly float fall;
+        readonly int need; readonly float fall; readonly string sound;
 
 
         /// Kola eli yeten sandalyeler, öncelik sırasıyla. null: kafesi görevli çevirir.
@@ -68,10 +69,10 @@ namespace Casino.Tycoon
         public int Turner { get; private set; } = -1;
         bool Turns => (turners == null || Turner >= 0) && !Effects.Fewer;
 
-        public TombalaRound(Transform visual, int count, int need = Marks, float fall = .22f, int[] turners = null)
+        public TombalaRound(Transform visual, int count, int need = Marks, float fall = .22f, string sound = Tombala.Sound, int[] turners = null)
         {
             this.turners = turners;
-            (this.need, this.fall) = (need, fall);
+            (this.need, this.fall, this.sound) = (need, fall, sound);
             cage = visual.Find(Cage);
             for (int i = 0; i < Balls; i++) { balls[i] = visual.Find(Ball(i)); at[i] = balls[i].localPosition; }
             marks = new Transform[count][]; full = new Transform[count]; want = new int[count];
@@ -105,7 +106,7 @@ namespace Casino.Tycoon
             {
                 float k = (t - First - i * Gap) / fall;
                 if (k <= 0) continue;
-                if (Just(First + i * Gap)) Say("peg", 1 + i * .06f);
+                if (Just(First + i * Gap)) Say(sound, 1 + i * .06f);
                 TableBets.Set(balls[i], true);
                 balls[i].localPosition = still || k >= 1 ? at[i] : TableBets.Slide(new Vector3(cage.localPosition.x + .1f, at[i].y + .06f, at[i].z), at[i], k);
                 if (k < 1) continue;

@@ -282,7 +282,7 @@ namespace Casino.Tycoon
         /// 1-5 seçer, Enter devam eder.
         void Keys()
         {
-            var kb = Keyboard.current;
+            var kb = DevMenu.Keys;
             var open = events.Card;
             if (kb == null) return;
 

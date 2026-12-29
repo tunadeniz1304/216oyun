@@ -74,6 +74,19 @@ namespace Casino.Tests
             Assert.Less(shape[5], .65f, "saf sinüs değil, süzülmüş hışırtı");
         }
 
+        [Test] public void Engine_voice_stays_in_the_background()
+        {
+            Assert.That(EngineSound.Most, Is.InRange(.16f, .20f), "motor artık ortam seviyesinde kısık");
+            Assert.LessOrEqual(EngineSound.Most, .2f);
+            Assert.AreEqual(EngineSound.Most, EngineSound.Volume(1f, 1f, false), 1e-5f, "en yakın araba bile kısık");
+            Assert.Less(EngineSound.Volume(1f, 1f, false), .21f);
+            Assert.Less(EngineSound.Volume(.45f, 1f, false), EngineSound.Volume(1f, 1f, false), "uzaktaki araba daha kısık");
+            Assert.AreEqual(0f, EngineSound.Volume(1f, 1f, true), "ses kapalıyken motor susar");
+            Assert.AreEqual(0f, EngineSound.Volume(1f, 0f, false), "Crowd 0'da motor susar");
+            var d = EngineSound.Wave();
+            Assert.That(d.Max(Mathf.Abs), Is.InRange(.2f, 1f), "motor dalgası şeklini korur");
+        }
+
         [Test] public void Night_hum_and_improved_sounds_are_warm_clean_and_seamless()
         {
             foreach (bool crowd in new[] { false, true })

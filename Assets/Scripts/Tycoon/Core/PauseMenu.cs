@@ -84,7 +84,7 @@ namespace Casino.Tycoon
         {
             FitText();
             if (settings && seen != (Settings.Size, Settings.FullScreen)) DrawSettings(); // ölçü bir kare sonra değişir, Alt+Enter ya da pencereyi çekmek de değiştirir
-            var kb = Keyboard.current;
+            var kb = DevMenu.Keys;
             if (kb == null || !kb.escapeKey.wasPressedThisFrame) return;
             if (On) { Sfx.Play("click"); Back(); }
             else if (G != null && !EscTaken) { Sfx.Play("click"); Open(); }

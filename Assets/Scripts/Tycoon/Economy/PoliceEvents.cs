@@ -97,6 +97,13 @@ namespace Casino.Tycoon
         public void Force() { raidAt = G.Clock; roll = -1; }
 
         /// Baskın kapıda: ekran varsa ve başka kart yoksa önce an oynar, sonra kart gelir.
+        internal bool RaidNow()
+        {
+            if (G.Phase != Phase.Night || Announcing || Raiding || G.Find<Events>() is not { Card: null }) return false;
+            Call(false);
+            return Announcing || Raiding;
+        }
+
         void Call(bool skipped)
         {
             if (!skipped && G.Find<Events>() is { Card: null } && Stage != null && Stage(this))
