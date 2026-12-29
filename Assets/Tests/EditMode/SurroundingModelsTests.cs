@@ -112,7 +112,7 @@ namespace Casino.Tests
                 new(11.08f, -.05f, 13.46f), new(13.34f, -.05f, 1));
             Boats(s, new[] { 176, 24, 0, 0, 178, 184, 12, 174 }, new(3.54f, -.62f, -13.26f), new(-2.36f, -.62f, -14.66f),
                 new(8.24f, -.62f, -18.06f), new(-23.47f, -.62f, -21.06f), new(-15.37f, -.62f, -13.26f),
-                new(7.76f, -.62f, -13.06f), new(13.36f, -.62f, -12.46f), new(18.76f, -.62f, -13.66f));
+                new(11.96f, -.62f, -13.06f), new(17.56f, -.62f, -12.46f), new(22.96f, -.62f, -13.66f));
             var counts = new[] { 0, 4, 5, 7 }.Select(i => Points(s.boats[i].kit).Length);
             Assert.AreEqual(4, counts.Distinct().Count());
         }
