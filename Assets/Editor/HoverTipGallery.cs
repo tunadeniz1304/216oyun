@@ -94,7 +94,7 @@ namespace Casino.EditorTools
             Check(box.width > 10 && box.xMin >= all.xMin && box.yMin >= all.yMin && box.xMax <= all.xMax && box.yMax <= all.yMax, $"{where}: kutu ekranda değil {box}");
             Check(!box.Overlaps(e.worldBound), $"{where}: kutu elemanın üstünü örtüyor");
             VisualElement Layer(VisualElement v) { var doc = Tip.parent.parent; while (v.parent != doc) v = v.parent; return v; }
-            Check(Tip.parent.parent.IndexOf(Tip.parent) == Tip.parent.parent.IndexOf(Layer(e)) + 1, $"{where}: ipucu katın önünde değil");
+            Check(Tip.parent.parent.IndexOf(Tip.parent) == Tip.parent.parent.childCount - 1, $"{where}: ipucu en üst katta değil"); // kapı düğmesinin de önünde (#1156)
         }
     }
 }

@@ -55,7 +55,7 @@ namespace Casino
             return (cam, rt);
         }
 
-        static readonly Vector3 At = new(0, -300, 0);
+        internal static readonly Vector3 At = new(0, -300, 0);
 
         /// Eşyayı kurar, çeker ve kaldırır.
         public static Texture2D Take(ItemDef def, Camera cam, Transform parent)
@@ -76,30 +76,35 @@ namespace Casino
                 shade?.Add(mesh, p);
             }
 
-            var rot = def.wall ? Quaternion.Euler(8, 24, 0) : Quaternion.Euler(30, 32, 0);
+            var t = new Texture2D(W, H, TextureFormat.RGBA32, true) { name = def.key, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear };
+            Shoot(t, cam, box, def.wall ? Quaternion.Euler(8, 24, 0) : Quaternion.Euler(30, 32, 0), shade);
+            t.Compress(true); // yüzü aşkın resim: sıkışınca dörtte bir yer tutar
+            t.Apply(false, !Application.isEditor);
+            DestroyImmediate(root);
+            return t;
+        }
+
+        /// At noktasındaki modeli stüdyo ışığında çekip resme yazar. box: modelin kendi yerine göre kutusu.
+        internal static void Shoot(Texture2D into, Camera cam, Bounds box, Quaternion rot, FloorShade shade)
+        {
             Vector2 lo = Vector2.one * 99, hi = -lo; var inv = Quaternion.Inverse(rot);
             for (int i = 0; i < 8; i++)
             {
                 var c = inv * (box.center + Vector3.Scale(box.extents, new Vector3((i & 1) * 2 - 1, (i & 2) - 1, (i & 4) / 2 - 1)));
                 lo = Vector2.Min(lo, c); hi = Vector2.Max(hi, c);
             }
-            var middle = rot * new Vector3((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, 0);
-            cam.transform.SetPositionAndRotation(At + middle - rot * Vector3.forward * 25, rot);
+            var eye = rot * new Vector3((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, 0) - rot * Vector3.forward * 25;
+            cam.transform.SetPositionAndRotation(At + eye, rot);
             cam.orthographicSize = Mathf.Max((hi.y - lo.y) / 2, (hi.x - lo.x) / 2 * H / W) * 1.1f;
             using (new Lights(rot.eulerAngles.y)) cam.Render();
 
-            var t = new Texture2D(W, H, TextureFormat.RGBA32, true) { name = def.key, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear };
             var old = RenderTexture.active; RenderTexture.active = cam.targetTexture;
-            t.ReadPixels(new Rect(0, 0, W, H), 0, 0, false);
+            into.ReadPixels(new Rect(0, 0, W, H), 0, 0, false);
             RenderTexture.active = old;
-            var pixels = t.GetPixels32();
-            Finish(pixels, shade, middle - rot * Vector3.forward * 25, rot, cam.orthographicSize);
-            t.SetPixels32(pixels);
-            t.Apply(true); // kart resmi küçük gösterir, ara boylar olmazsa kenar titrer
-            t.Compress(true); // yüzü aşkın resim: sıkışınca dörtte bir yer tutar
-            t.Apply(false, !Application.isEditor);
-            DestroyImmediate(root);
-            return t;
+            var pixels = into.GetPixels32();
+            Finish(pixels, shade, eye, rot, cam.orthographicSize);
+            into.SetPixels32(pixels);
+            into.Apply(true); // kart resmi küçük gösterir, ara boylar olmazsa kenar titrer
         }
 
         // ---------- saydam kenar ve gölge ----------

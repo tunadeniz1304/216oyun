@@ -382,7 +382,7 @@ Sayılar öneridir (`NatureNumbers`, `WhaleNumbers`).
 - Alışkanlık yalnız görüntüdür: saat başı çay (barı olan mekânda, para yazmaz), hep aynı uç yer, kapıya bakış, kaybedince homurdanma.
 - Hileci ve sivil polis aynı oyunları ister: kart kim olduklarını ele vermez.
 - Her balinada üç huydan biri vardır, üçü birden değil. Yalnız rulet oynayan, adil bir VIP rulet yoksa gelmez (öbür huylardan biri çıkar). Gece yarısından önce kalkan gecenin başında gelir (en geç 12. saniye) ve 23:50'de gider. Bahsi büyüten her kayıpta 1,2 katına, en çok iki katına çıkar, kazanınca başa döner. Karşılama erken kalkanı geciktirmez: selam için durmaz.
-- **Arka kapı (#933):** 3. mekânda gizli giriş, müdür odası ve tutulmuş müdür varsa balina tünelden gelir. Biri eksikse ön kapı ve haber kuralı işler. Müdür başka işteyse balina tek başına yürür. Yol uzun olduğu için yürüyüş payı kadar erken gelir ve ilk elini o kadar geç oynar (`Guest.walk`, 9 sn; erken kalkanda 4,5): masadaki süresi değişmez. Arabası da önde durmaz.
+- **Arka kapı (#933):** 3. mekânda gizli giriş, müdür odası ve tutulmuş müdür varsa balina tünelden gelir. Biri eksikse ön kapı ve haber kuralı işler. 2. mekâna balina yalnız bu yoldan ve 3. mekândaki şansın %35'iyle gelir (#1164); balina hedefleri 3. mekânındır. Müdür başka işteyse balina tek başına yürür. Yol uzun olduğu için yürüyüş payı kadar erken gelir ve ilk elini o kadar geç oynar (`Guest.walk`, 9 sn; erken kalkanda 4,5): masadaki süresi değişmez. Arabası da önde durmaz.
 
 ## Eşya kartı ve hedef pinleri (#830, #904)
 Görünüm seçimleri öneridir.
@@ -559,8 +559,9 @@ Ağırlıklar işte yazılıydı, kalan ölçüler öneridir.
 ## Deniz gören lokanta (#935)
 Kira ve etkiler işte yazılıydı, bedel ve kalan seçimler öneridir.
 - Yalnız 3. mekânda: $6.000, gecelik kira $350. Üst kattadır, salondan yer ve oda hakkı almaz. Girişin yanında kapısı ve tabelası vardır, içi yoktur.
-- VIP odaya gelmek isteyen zengin müşteri +%25. Son sözü masalardaki yer ve itibar söyler. VIP odası yoksa kimse gelmez. 9.6 oteli sıradan müşteri getirir, bununla çarpılmaz.
-- En az bir zenginin geldiği gece dolu sayılır: itibar +2 ve raporda "Dined upstairs, played below." Boş gecede yalnız kira ödenir.
+- Yemeği mutfak çıkarır (#1164): mutfak yoksa ya da su bastıysa lokanta kapalı sayılır, müşteri, para ve itibar getirmez. Oda kartı bunu yazar.
+- VIP odaya gelmek isteyen zengin müşteri +%40 (#1164'ten önce %25). Son sözü masalardaki yer ve itibar söyler. VIP odası yoksa kimse gelmez. 9.6 oteli sıradan müşteri getirir, bununla çarpılmaz.
+- En az bir zenginin geldiği gece dolu sayılır: itibar +2, yukarıda yiyen her zenginden $40 masa parası (#1164) ve raporda "Dined upstairs, played below." Boş gecede yalnız kira ödenir.
 - Oda kartında o akşamın tahmini yazar. "Bütün odalar" hedefine girmez.
 - F1: "Open the sea-view restaurant".
 
@@ -584,7 +585,7 @@ Bedel, kira ve oran öneridir.
 Fiyatlar işte yazılıydı, kalan sayılar öneridir. Aynı eşyanın ikincisi bir şey eklemez, çalışmayanın etkisi yoktur.
 - **Puro dolabı** yalnız VIP odada çalışır. VIP masasında içilen her kadehin yanında aynı fiyata bir puro satılır.
 - **Şampanya kulesi:** büyük kazançta masaya şampanya çıkar. O masadakilerin keyfi gece boyunca 5 artar, kişi başına bir kez. İki servisin arası en az 8 saniyedir.
-- **Açık büfe:** müşteri %5 uzun kalır, her gece $150 malzeme parası yazar. Mutfak (#1005) gelince ikisi üst üste binmez, büyüğü sayılır (`Service.StayTimes`).
+- **Açık büfe:** müşteri %5 uzun kalır, her gece $150 malzeme parası yazar. Mutfak (#1005) de herkesi %3 uzun tutar, ikisi üst üste binmez, büyüğü sayılır (`Service.StayTimes`).
 - **Kuyruklu piyano** gece kendisi çalar. 4 metre içindeki masada oynayanın keyfi 3 artar.
 - **Döner kapı** girişin içinde durur, kanatlı kapının yerini alır, başka yere konmaz. İçeri giren ilk masasına 1,5 saniye erken varır. Kapıda kuyruk olayı bir kişi geç başlar.
 - **Altın telefon** gece açılışında çalarsa balina geliyordur. Yalnız haberdir: karar istemez, balinanın gelme şansını değiştirmez.
@@ -617,7 +618,7 @@ Sayılar öneridir, gelir botla ölçüldü (docs/DENGE.md).
 - Yalnız 3. mekânda: $7.000, kira $250. Müdür, güvenlik ve sayım odası gibi boş kalan yere açılır, öteki odaları daraltmaz. Oda hakkı bir arttı, "Bütün odalar" hedefine girmez.
 - Kalkmak üzere olan oyuncu %50 ihtimalle yemek söyler ve masasında kalır. Bir gecede en çok 14 tabak çıkar, kimse iki kez yemez. Tabak $30 ile $60 arasıdır, raporda "Food" satırına yazılır.
 - Garson tabağı mutfağın penceresinden alır, kapaklı tepsiyle masaya götürür, para teslimde yazılır. Müşteri yoldaki tabağı en çok 30 saniye bekler. Garson yoksa ya da doluysa yemek hemen satılır, içkide olduğu gibi.
-- Deniz gören lokanta (#935) varsa zenginler orada, bu mutfağın tabaklarından yer ve iki katını öder. Lokanta tek başına yemek satmaz: tek mutfak, tek gelir satırı.
+- Deniz gören lokanta (#935) varsa zenginler orada, bu mutfağın tabaklarından yer ve iki katını öder. Lokanta tek başına yemek satmaz: tek mutfak, yemeğin tek gelir satırı.
 - Balina, hileci ve sivil polis yemek söylemez. Aşçı yalnız görüntüdür: maaşı ve kaydı yoktur.
 - F1: "Open the kitchen", "Order a meal".
 
@@ -703,3 +704,37 @@ Yeşil çuhanın ve fildişi pencerelerin yerine 1B paleti geldi. Eski modların
 - **Kapalı düğme solmaz,** zemini söner ve yazısı okunur kalır. Parlayan gösterge de açık renge dönmez, yazısı renk değiştirmez.
 - **Basılan her yer** 1280x720'de en az 32 piksel (48 birim).
 - **Katalog resmi** 512x384, üç ışıklı stüdyo, yerde yumuşak gölge, saydam kenar. Portre omuz ve baş, 256x256; şapka ve topuz da kareye girer.
+
+## Olay kartları doğru kişiyle açılır (#1168)
+- 8.3 yalnız gerçekten o rakibe geçmiş krupiyeyi anar.
+- Hasan Amca eski mekânda çalışıyorsa 10.2'de gelmez, telefonla arar. Kart atlansaydı 10.3 hiç gelmezdi.
+- 3.4 salondaki fedai için ve salonda müşteri varken gelir, kamera masasındakini seçmez. 6.8 boş salonda gelmez.
+- Gündüz kartının kalan süresi kayda yazılır; kaydedip yükleyen süreyi baştan almaz.
+
+## Ana menü ve geceyi baştan başlatma (#1155)
+- Ana menü solda duran tek karttır (2B): `Continue`, `New game`, `Saves`, `Settings`, `Quit`. Sağda salon açık kalır, kamera onu kartın yanına ortalar.
+- `Continue` en son yazılan, bitmemiş oyunu açar ve hangi yuva olduğunu altında yazar. Hiç kayıt yoksa görünmez.
+- `New game` boş yuvayı kendisi seçer. Üçü de doluysa hangisinin üstüne başlanacağı sorulur, silmeden önce yine onay istenir.
+- Yuvalar aynı kartın içinde açılır, ayrı pencere yoktur. `Esc` geri döner.
+- Gece bırakılınca ana menüye değil aynı akşama dönülür. Oradan ana menüye çıkılabilir.
+- `Last call` oynanmadan `Keep playing` denirse önce sorulur: veda gecesi yalnız o sayfadan ve bir kez açılır.
+
+## Kamera, haksız oyun ve adlar (#1166)
+- Çalışan bir kamera kasa, banko, yazar kasa ya da bardan birini görüyorsa parayı görüyor sayılır. Eskiden yalnız sıradaki ilk para yerine bakılıyordu.
+- Kameranın dükkân kartı, kamera masasında kimse yokken %5, varken %10 yazar.
+- 2. ve 3. mekânda payı %10'u geçen masanın panelinde ısı ve itibar uyarısı kural seçilirken çıkar. Sınır bütün masaların ortalamasınadır.
+- Ekrandaki adlar: çalışan `Bouncer`, bahis odası `Race book`, içindeki gişe `Race book desk`, zengin müşteri `VIP guest`.
+- Raporda üçten fazla şikâyet ya da elektrik satırı varsa sonuna `and N more` yazar.
+
+## Liman çevresi (#1170)
+- 1. mekân ada değildir: deniz yalnız ön kenarda, öbür üç yanda sokaklar, depolar ve evler vardır. En uzak bakışta da ekranın köşesine kadar sürer.
+- Limanda hiçbir yapı kamera dönünce gizlenmez, çünkü hepsi salonu kapatmayacak kadar uzaktır. Konteynerler yalnız iki yük sahasında durur. Çarşı ve sahil eskisi gibi, öndeki yapıları gizler.
+- Sokak yayaları yolun ucunda küçülmez, tam boyda saydamlaşıp kaybolur.
+
+## Üst şerit, siren ve dükkân çekmecesi (#1156)
+- Yedi gösterge tek parça şerittedir. Her gözün eni sabit, rakamların eni eşittir: para artarken ne komşusu ne de kendi yazısı oynar. Gece şerit yalnız kapı açılınca bir kez genişler.
+- Kasa on milyonu geçince `$12.3M` diye kısalır. Şerit sığmayınca (4:3 ekranda büyük yazı) daralır, orada bir milyondan sonra `$1.25M` yazar.
+- Siren ısıyı izler: 0-29 sönük, 30-59 kehribar, 60-79 kırmızı, 80 ve üstünde ya da baskın sürerken dönen alarm. "Fewer flashes" açıkken alarm durgun yanar. Durumu yazı da söyler.
+- Soldaki düğmelerde simge ve ad karenin içindedir. `Rooms` ve `Stats` da 3B simge aldı.
+- Çekmece tek parça vitrindir, sağ üst köşesinde yalnız ✕ durur. Bütün ipuçları en üst katta açılır, kapı düğmesinin arkasında kalmaz.
+- Seçili eşyanın araçları kapı düğmesine binecekse soluna çekilir.

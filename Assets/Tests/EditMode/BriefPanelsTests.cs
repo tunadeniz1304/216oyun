@@ -38,6 +38,15 @@ namespace Casino.Tests
             Assert.IsFalse(page.Query<Label>(className: "rp-why").ToList().Any(l => !Hidden(l)), "özette açıklama satırı yok");
         }
 
+        /// Üçten fazla şikâyet sessizce kesilmez (#1166).
+        [Test] public void Five_complaints_say_how_many_are_left()
+        {
+            bool Says(VisualElement p, string t) => p.Query<Label>().ToList().Any(l => l.text == t);
+            Assert.IsFalse(Says(Page(), "and 2 more"));
+            foreach (var t in new[] { "Too dark", "Too dear" }) g.Report.heard.Add(new HeardLine { text = t, count = 1 });
+            var page = new VisualElement(); Assert.IsTrue(g.Find<ReportScreen>().DrawPage(Phase.Report, page)); Assert.IsTrue(Says(page, "and 2 more"));
+        }
+
         /// Özet satırlarının toplamı defterin büyük sayısıdır.
         [Test] public void The_summary_rows_add_up_to_the_big_number()
         {

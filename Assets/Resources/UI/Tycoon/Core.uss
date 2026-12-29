@@ -1,17 +1,30 @@
 /* House Edge iskeleti. Buraya sistem stili ekleme: kendi panelin için bu klasöre kendi dosyanı aç (Staff.uss gibi). */
 
-/* Üst çubuk: yedi kapsül (#827). Çerçeve görseli arayüz setinden, simge soldan taşar. */
-.he-topbar { flex-direction: row; align-items: center; }
-.he-stat { flex-direction: row; flex-shrink: 0; align-items: center; height: 48px; margin: 0 5px 0 21px; padding: 0 16px 0 0; border-radius: 20px; background-image: resource("UI/Sprites/Capsule"); -unity-background-image-tint-color: var(--edge); background-color: var(--slate); transition-property: background-color; transition-duration: 0.25s; }
+/* Üst şerit (#1156): tek parça, köşe araçlarıyla aynı boyda. Yedi gözün eni sabit: sayı büyüyünce hiçbiri yerinden oynamaz.
+   Bir gözün enini değiştirirsen TycoonHud.DayBar ve NightBar da değişir. */
+.he-topbar { flex-direction: row; align-items: center; flex-shrink: 0; height: 64px; padding: 0 6px; border-width: 2px; border-color: var(--edge); border-radius: 20px; background-color: var(--slate); }
+.he-stat { flex-direction: row; flex-shrink: 0; align-items: center; height: 50px; padding: 0 6px; border-radius: 12px; overflow: hidden; transition-property: background-color; transition-duration: 0.25s; }
+.he-sep { width: 1px; height: 30px; flex-shrink: 0; margin: 0 1px; background-color: var(--slate-line); }
+.g-night { width: 125px; }
+.g-night.dark { width: 207px; }
+.g-cash { width: 189px; }
+.g-rep { width: 101px; }
+.g-heat { width: 171px; }
+.g-joy { width: 97px; }
+.g-trust { width: 140px; }
+.g-guests { width: 156px; }
 .he-stat.flash-good { background-color: var(--buy); }
 .he-stat.flash-bad { background-color: var(--ruby); }
-.he-gauge-ico { margin: -6px 4px -6px -18px; }
-.he-stat-body { justify-content: center; }
-.he-stat-row { flex-direction: row; align-items: baseline; justify-content: center; }
+.he-gauge-ico { width: 34px; height: 34px; flex-shrink: 0; margin: 0 6px 0 0; }
+.g-joy .he-gauge-ico, .g-trust .he-gauge-ico { width: 30px; height: 30px; }
+.he-stat-body { flex-grow: 1; flex-shrink: 1; justify-content: center; }
+.he-stat-row { flex-direction: row; align-items: baseline; }
+/* rakamların eni eşit (EvenDigits): yeni yazı üreticisi yazı tipindeki eni okumuyor, o yüzden standard */
+.he-stat .stat-value { -unity-text-align: middle-left; -unity-text-generator: standard; }
 .he-state { font-size: 18px; margin: 0 0 0 6px; padding: 0; }
 
 /* Isı: 30, 60 ve 80 sınırlarını koruyan beş parça */
-.he-heat { flex-direction: row; align-self: stretch; height: 8px; min-width: 100px; }
+.he-heat { flex-direction: row; align-self: stretch; height: 8px; }
 .he-heat-part { flex-grow: 1; flex-basis: 0; margin: 0 1px; border-radius: 3px; overflow: hidden; background-color: var(--slate-deep); }
 .he-heat-fill { height: 8px; }
 .he-heat-fill.hp0, .he-heat-fill.hp1 { background-color: #5FC487; }
@@ -19,26 +32,25 @@
 .he-heat-fill.hp3 { background-color: #F08A45; }
 .he-heat-fill.hp4 { background-color: #F0606A; }
 
-/* göstergelerin yanındaki simge düğmesi: karton kutu (#974) */
-.he-top-btn { flex-shrink: 0; margin: -4px 0 -4px 12px; padding: 2px; border-radius: 12px; }
+/* şeridin sonundaki simge düğmesi: karton kutu (#974) */
+.he-top-btn { flex-shrink: 0; width: 46px; height: 50px; align-items: center; justify-content: center; border-radius: 12px; }
 .he-top-btn:hover { background-color: var(--slate-light); }
 .he-top-btn.off { opacity: 0.45; }
 
 .he-tip { position: absolute; background-color: var(--slate-deep); border-radius: 10px; padding: 9px 14px; border-width: 1px; border-color: var(--slate-line); }
 .he-tip-text { font-size: 18px; color: var(--text); margin: 0; padding: 0; white-space: normal; }
 
-/* Soldaki ray (#828): üst çubukla alt köşe kutusunun arasında, ortalı. Fiş zemini yok, simge düz kutuda durur (#1154) */
-.he-side { position: absolute; left: 16px; top: 80px; bottom: 100px; align-items: center; justify-content: center; }
+/* Soldaki ray (#828, #1156): üst şeritle alt köşe kutusunun arasında, ortalı. Simge ve adı karenin içinde durur */
+.he-side { position: absolute; left: 16px; top: 88px; bottom: 100px; align-items: center; justify-content: center; }
 .btn.he-menu { margin: 0; }
-.btn.he-chip { width: 72px; height: 72px; margin: 0 0 14px 0; padding: 0; border-width: 0; border-radius: 12px; background-image: resource("UI/Sprites/Button"); -unity-background-image-tint-color: var(--edge); }
-.btn.he-chip:hover { background-image: resource("UI/Sprites/ButtonHover"); }
-.btn.he-chip:active { background-image: resource("UI/Sprites/ButtonPressed"); }
-.he-chip-ico { width: 48px; height: 48px; margin-top: -8px; }
-.he-chip .btn-text { position: absolute; bottom: -10px; margin: 0; padding: 0 8px; border-radius: 8px; background-color: var(--slate-deep); color: var(--text); }
-.he-chip .he-badge { position: absolute; top: -5px; left: 48px; }
-.he-side.he-tight .btn.he-chip { width: 56px; height: 56px; margin-bottom: 11px; }
-.he-side.he-tight .he-chip-ico { width: 38px; height: 38px; }
-.he-side.he-tight .he-chip .he-badge { left: 36px; }
+.btn.he-tile { flex-direction: column; width: 82px; height: 80px; margin: 0 0 8px 0; padding: 4px 0 6px 0; border-width: 0; border-radius: 12px; background-image: resource("UI/Sprites/Button"); -unity-background-image-tint-color: var(--slate-line); }
+.btn.he-tile:hover { background-image: resource("UI/Sprites/ButtonHover"); -unity-background-image-tint-color: var(--edge); }
+.btn.he-tile:active { background-image: resource("UI/Sprites/ButtonPressed"); }
+.he-tile-ico { width: 46px; height: 46px; }
+.he-tile .btn-text { margin: 0; padding: 0; color: var(--text); }
+.he-tile .he-badge { position: absolute; top: -5px; right: -8px; }
+.he-side.he-tight .btn.he-tile { height: 62px; margin-bottom: 6px; padding: 2px 0 5px 0; }
+.he-side.he-tight .he-tile-ico { width: 32px; height: 32px; }
 .he-badge { font-size: 18px; margin: 0; padding: 0 6px; min-width: 24px; height: 24px; border-radius: 12px; -unity-text-align: middle-center; }
 
 .he-right { position: absolute; right: 20px; top: 104px; align-items: flex-end; }
@@ -71,8 +83,8 @@
 .he-stat .he-low { color: var(--alarm); }
 .btn.he-menu { background-color: var(--slate); border-color: var(--edge); border-bottom-color: var(--card-edge); color: var(--text); }
 .btn.he-menu:hover { background-color: var(--slate-light); border-color: var(--card-over); color: var(--text); }
-.btn.he-chip { background-color: var(--card); }
-.btn.he-chip:hover { background-color: var(--slate-light); }
+.btn.he-tile { background-color: var(--card); }
+.btn.he-tile:hover { background-color: var(--slate-light); }
 .he-badge { background-color: var(--ruby); color: var(--text); }
 .he-badge.warn { background-color: var(--ruby); color: #FFFFFF; }
 .he-badge.good { background-color: var(--buy-light); color: #FFFFFF; }
@@ -83,7 +95,7 @@
 .he-window { min-width: 640px; max-width: 1200px; max-height: 90%; padding: 20px 24px; }
 /* ---------- pencereler ve kartlar (#847, #1154): arduvaz zemin, koyu başlık, mekânın ince kenarı. Düzen Hud.uss'teki gibidir ---------- */
 .panel { background-color: var(--slate); border-color: var(--edge); color: var(--text); }
-.move-window > .side-head, .he-window > .side-head { margin: -20px -24px 10px -24px; padding: 8px 16px 8px 24px; background-color: var(--slate-deep); border-bottom-width: 2px; border-color: var(--edge); border-top-left-radius: 12px; border-top-right-radius: 12px; }
+.move-window > .side-head, .he-window > .side-head { flex-shrink: 0; margin: -20px -24px 10px -24px; padding: 8px 16px 8px 24px; background-color: var(--slate-deep); border-bottom-width: 2px; border-color: var(--edge); border-top-left-radius: 12px; border-top-right-radius: 12px; }
 .move-window > .side-head > .side-title, .he-window > .side-head > .side-title { -unity-font-definition: resource("UI/Bitter-Bold"); color: var(--text); }
 .move-window > .side-head > .x, .he-window > .side-head > .x { color: var(--text); }
 .move-window > .side-head > .x:hover, .he-window > .side-head > .x:hover { background-color: var(--slate-light); }

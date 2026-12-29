@@ -143,7 +143,7 @@ namespace Casino
             }
             var head = new VisualElement(); head.AddToClassList("drawer-head"); drawer.Add(head); var tabs = new VisualElement(); tabs.AddToClassList("tabs"); head.Add(tabs);
             if (houseEdge) head.Add(groupTitle = Text("", "tray-title"));
-            head.Add(shutDrawer = Btn(Ico.Close, "Close", ShowDrawer, "Close the shop. The Items button opens it again.", "drawer-close")); // yalnız House Edge'de görünür (Cards)
+            head.Add(shutDrawer = Btn(Ico.Close, null, ShowDrawer, "Close the shop. The Items button opens it again.", "drawer-close")); // yalnız House Edge'de görünür (Cards)
             var scroll = new ScrollView(ScrollViewMode.Horizontal) { verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Auto }; scroll.RegisterCallback<WheelEvent>(e => { scroll.scrollOffset += new Vector2(e.delta.y * 40, 0); e.StopPropagation(); }, TrickleDown.TrickleDown); cards = new VisualElement(); cards.AddToClassList("cards"); scroll.Add(cards); drawer.Add(cardScroll = scroll);
             BuildTabs(tabs);
             Cards();
@@ -164,7 +164,7 @@ namespace Casino
             if (!houseEdge) { foreach (var c in Catalog.Categories) AddTab(new Label(Lang.T(c)), c); return; }
             foreach (var (name, icon, sections) in DrawerGroups)
             {
-                var chip = new VisualElement { tooltip = name }; chip.Add(new Icon(icon, 36)); AddTab(chip, sections);
+                var tile = new VisualElement { tooltip = name }; tile.Add(new Icon(icon, 36)); AddTab(tile, sections);
             }
         }
         readonly Dictionary<Label, Func<string>> effects = new();
@@ -366,7 +366,7 @@ namespace Casino
         {
             tip?.RemoveFromHierarchy(); tip = null;
             if (card == null || lines == null) return;
-            var box = Panel("card-tip", GameMode.HouseEdge && Tycoon.TycoonHud.I ? Tycoon.TycoonHud.I.Front : null); /* Open doors düğmesinin altında kalmasın (#977) */ box.AddToClassList("he-peek"); box.pickingMode = PickingMode.Ignore;
+            var box = Panel("card-tip", GameMode.HouseEdge && Tycoon.TycoonHud.I ? Tycoon.TycoonHud.I.Tips : null); /* bütün ipuçları en üst katta: Open doors düğmesinin arkasında kalmaz (#977, #1156) */ box.AddToClassList("he-peek"); box.pickingMode = PickingMode.Ignore;
             bool any = false;
             foreach (var s in lines) { if (string.IsNullOrEmpty(s)) continue; any = true; box.Add(Text(s, "card-tip-text")); }
             if (!any) { box.RemoveFromHierarchy(); return; }
@@ -377,7 +377,7 @@ namespace Casino
         }
 
         // ---------- dükkân şeridi ve bildirim (#675) ----------
-        const float CardStep = 192, DrawerPad = 28, DrawerEdge = 20, DrawerLeft = 104; // solda chip rayı durur (#828)
+        const float CardStep = 192, DrawerPad = 28, DrawerEdge = 20, DrawerLeft = 110; // solda ray durur (#828)
         /// Şeridin sol kenarı ve genişliği: kartlar kadar geniş, boş yerin ortasında. Sığmazsa bütün yeri kaplar, kartlar kayar.
         public static (float left, float width) DrawerSpan(int cards, float tabs, float screen, float right) { float room = screen - DrawerLeft - right, w = Mathf.Min(room, Mathf.Max(cards * CardStep, tabs) + DrawerPad); return (Mathf.Max(DrawerLeft, (screen + DrawerEdge - right - w) / 2), w); }
         /// Bildirim seçili eşyanın düğmelerine binecekse onların altına iner. bar: düğmelerin yeri, yoksa boş.
@@ -642,9 +642,19 @@ namespace Casino
                 left = Mathf.Min(left, at.x); right = Mathf.Max(right, at.x); top = Mathf.Min(top, at.y);
             }
             float w = groupBar.layout.width > 1 ? groupBar.layout.width : 62;
-            groupBar.style.left = Mathf.Clamp((left + right - w) / 2, 10, root.resolvedStyle.width - w - 360);
-            groupBar.style.top = Mathf.Clamp(top - 60, 150, root.resolvedStyle.height - 380);
+            Put(groupBar, (left + right - w) / 2, top - 60, w);
         }
+
+        /// Eşyanın üstündeki araçları ekranda, köşe kutularından ve kapı düğmesinden uzakta tutar.
+        void Put(VisualElement bar, float x, float y, float w)
+        {
+            x = Mathf.Clamp(x, 10, root.resolvedStyle.width - w - 360); y = Mathf.Clamp(y, 150, root.resolvedStyle.height - 380);
+            if (houseEdge && Tycoon.TycoonHud.I?.DoorActions is { panel: not null } door && door.resolvedStyle.display != DisplayStyle.None)
+                x = LeftOfDoor(new Rect(x, y, w, bar.layout.height > 1 ? bar.layout.height : 62), root.WorldToLocal(door.worldBound));
+            bar.style.left = x; bar.style.top = y;
+        }
+        /// Araçlar kapı düğmesinin altında kalacaksa onun soluna çekilir (#1156): çöp kutusu örtülmez.
+        public static float LeftOfDoor(Rect bar, Rect door) => door.width > 1 && bar.xMax + 8 > door.xMin && bar.xMin < door.xMax && bar.yMax + 8 > door.yMin && bar.yMin < door.yMax ? Mathf.Max(10, door.xMin - 8 - bar.width) : bar.xMin;
 
         void LateUpdate()
         {
@@ -655,7 +665,7 @@ namespace Casino
             float room = root.resolvedStyle.height - sideBox.resolvedStyle.top - dockR.resolvedStyle.height - 30; sideBox.style.maxHeight = GameMode.HouseEdge && room > 100 ? room : StyleKeyword.Null;
             // eşya seçiliyken hedef pinleri kartın üstünde durur (#830)
             bool pinned = Tycoon.GoalsView.I && Tycoon.GoalsView.Pinned(GameMode.HouseEdge, CardOpen); sideBox.style.top = pinned ? Tycoon.GoalsView.CardTopUnderPins : StyleKeyword.Null;
-            var s = B.mode == BuildController.Mode.Idle ? B.selected : null; floating.style.display = s ? DisplayStyle.Flex : DisplayStyle.None; Fit(); SpotTag(); GroupBar(); if (!s) return; if (houseEdge) Tycoon.ItemCard.Ask(floatSell); else turnL.style.display = turnR.style.display = Turns(s.def) ? DisplayStyle.Flex : DisplayStyle.None; var p = s.transform.position + Vector3.up * (s.def.wall ? World.WallHalf(s.data).y + .15f : s.built.height * s.data.scale * (s.def.partition && W.WallsDown ? .16f : 1) + .35f); var sp = IsoCamera.I.cam.WorldToScreenPoint(p); var pp = RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(sp.x, Screen.height - sp.y)); float w = floating.layout.width > 1 ? floating.layout.width : 262, hh = 60; floating.style.left = Mathf.Clamp(pp.x - w / 2, 10, root.resolvedStyle.width - w - 360); floating.style.top = Mathf.Clamp(pp.y - hh, 150, root.resolvedStyle.height - 380);
+            var s = B.mode == BuildController.Mode.Idle ? B.selected : null; floating.style.display = s ? DisplayStyle.Flex : DisplayStyle.None; Fit(); SpotTag(); GroupBar(); if (!s) return; if (houseEdge) Tycoon.ItemCard.Ask(floatSell); else turnL.style.display = turnR.style.display = Turns(s.def) ? DisplayStyle.Flex : DisplayStyle.None; var p = s.transform.position + Vector3.up * (s.def.wall ? World.WallHalf(s.data).y + .15f : s.built.height * s.data.scale * (s.def.partition && W.WallsDown ? .16f : 1) + .35f); var sp = IsoCamera.I.cam.WorldToScreenPoint(p); var pp = RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(sp.x, Screen.height - sp.y)); float w = floating.layout.width > 1 ? floating.layout.width : 262, hh = 60; Put(floating, pp.x - w / 2, pp.y - hh, w);
         }
     }
 }

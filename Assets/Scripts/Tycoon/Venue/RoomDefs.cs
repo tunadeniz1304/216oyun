@@ -79,12 +79,12 @@ namespace Casino.Tycoon
             new()
             {
                 kind = RoomKind.SecretEntrance, name = "Secret entrance", venue = 2, price = 1800, rent = 20, games = RoomGames.None, shut = true, floor = 7, paint = Pal.WoodMid, wood = Pal.WoodDark,
-                about = "An old smugglers' tunnel behind a bookcase. In a raid your guests can run out through it. With a boss's office and a manager, whales arrive by it.", next = "It opens when the police come.",
+                about = "An old smugglers' tunnel behind a bookcase. In a raid your guests can run out through it. With a boss's office and a manager, whales arrive by it, less often in the nightclub.", next = "It opens when the police come.",
             },
             new()
             {
                 kind = RoomKind.Vip, name = "VIP room", venue = 2, price = 6000, rent = 200, games = RoomGames.Tables, shut = true, floor = 1, paint = Pal.GoldDark, wood = Pal.WoodBlack,
-                about = "Rich guests come for the tables in this room. Nobody else may enter.", next = "Place a table in it.",
+                about = "VIP guests come for the tables in this room. Nobody else may enter.", next = "Place a table in it.",
             },
             new()
             {
@@ -119,7 +119,7 @@ namespace Casino.Tycoon
             {
                 // bedel gişesiyle birlikte $4.500 (#1008), kira öneri. İçine yalnız kendi gişesi konur (RaceBookPack)
                 kind = RoomKind.RaceBook, name = "Race book", venue = 3, price = 3000, rent = 50, only = new[] { RaceBookPack.Id }, games = RoomGames.None, floor = 1, paint = Pal.GreenDark, wood = Pal.WoodDark,
-                about = "Guests bet on the races in here. On derby nights you can take bets on the match too.", next = "Place the race book in it.",
+                about = "Guests bet on the races in here. On derby nights you can take bets on the match too.", next = "Place a race book desk in it.",
             },
             new()
             {
@@ -131,7 +131,7 @@ namespace Casino.Tycoon
             {
                 // bedel öneri; kira issue'dan. Üst kattadır, salonda yer tutmaz: ne getirdiğini Restaurant yazar (#935)
                 kind = RoomKind.Restaurant, name = "Sea-view restaurant", venue = 3, price = 6000, rent = 350, games = RoomGames.None, outside = true, paint = Pal.Teal,
-                about = "Rich guests dine upstairs, then play in the VIP room.",
+                about = "VIP guests dine upstairs, then play in the VIP room. It needs a kitchen.",
             },
             new()
             {

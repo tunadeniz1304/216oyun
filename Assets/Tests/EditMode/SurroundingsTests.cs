@@ -41,7 +41,7 @@ namespace Casino.Tests
                 float yaw = 45 + turn * 90;
                 var ahead = Quaternion.Euler(0, yaw, 0) * Vector3.forward;
                 var seen = new List<MeshKit> { s.props };
-                for (int i = 0; i < 4; i++) if (Vector3.Dot(Quaternion.Euler(0, i * 90, 0) * Vector3.forward, ahead) > .15f) seen.Add(s.tall[i]);
+                for (int i = 0; i < 4; i++) if (s.open || Vector3.Dot(Quaternion.Euler(0, i * 90, 0) * Vector3.forward, ahead) > .15f) seen.Add(s.tall[i]);
                 foreach (var k in seen)
                     foreach (var p in points[k])
                     {

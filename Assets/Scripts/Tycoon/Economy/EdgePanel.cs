@@ -15,7 +15,7 @@ namespace Casino.Tycoon
         /// Küçük pay iki basamakla yazılır: bakaranın %1,15'i 1.2 görünmesin (#970).
         public static string Percent(float edge) => (edge * 100).ToString(edge < .02f ? "0.##" : "0.#", System.Globalization.CultureInfo.InvariantCulture) + "%";
         /// Bu masaya oturabilenler. VIP masasında zengin kumarbazlar, kumarhanede bir de balinalar oturur. Hileci ve sivil polis kendini ele vermez.
-        static List<GuestRow> Players(int tier, bool vip) => NightNumbers.Types.Where(t => vip ? t.kind == GuestType.Gambler || t.kind == GuestType.Whale && tier == WhaleNumbers.Tier : (NightNumbers.Share(t, tier) > 0 || t.kind == GuestType.NightShift && tier >= NightNumbers.LateTier) && t.kind is not (GuestType.Cheat or GuestType.Undercover)).ToList();
+        static List<GuestRow> Players(int tier, bool vip) => NightNumbers.Types.Where(t => vip ? t.kind == GuestType.Gambler || t.kind == GuestType.Whale && (tier == WhaleNumbers.Tier || tier == WhaleNumbers.ClubTier && Game.I?.Find<Whales>()?.Comes == true) : (NightNumbers.Share(t, tier) > 0 || t.kind == GuestType.NightShift && tier >= NightNumbers.LateTier) && t.kind is not (GuestType.Cheat or GuestType.Undercover)).ToList();
         static string Name(GuestRow t, bool vip) => vip && t.kind == GuestType.Gambler ? "VIPs" : t.name.ToLowerInvariant();
         /// "a", "a and b", "a, b and c"
         static string And(List<string> who) => who.Count < 2 ? string.Concat(who) : string.Join(", ", who.Take(who.Count - 1)) + " and " + who[^1];
@@ -35,6 +35,10 @@ namespace Casino.Tycoon
             float edge = HouseEdge.Edge(d), felt = HouseEdge.Felt(d.type, edge); string keeps = Percent(edge), feel = Percent(felt);
             return $"House keeps {keeps}{(feel == keeps ? "" : $", guests feel {feel}")}. {WhoMinds(felt, tier, vip)}{(edge > 0 ? "" : ", but it earns nothing")}.";
         }
+
+        /// Haksız oyun sınırı, kural seçilirken yazar (#1166). Sınır bütün masaların ortalamasınadır; 1. mekânda cezası yoktur.
+        public static string Unfair(ItemData d, int tier) => tier < 2 || HouseEdge.Edge(d) <= PoliceNumbers.UnfairFrom + .0001f ? null :
+            $"If your games keep over {Percent(PoliceNumbers.UnfairFrom)} on average, heat rises and reputation falls.";
 
         /// Müşterinin hissettiği pay neden daha yüksek? Yalnız iki sayı farklıysa ipucu olarak çıkar (#731).
         public const string WhyFelt = "Harsh rules upset guests more than the real edge.";
@@ -61,6 +65,7 @@ namespace Casino.Tycoon
                 for (int i = 0; i < game.rules.Length; i++) { int k = i; var o = TycoonHud.Box("opt edge-rule" + (i == on ? " on" : ""), box, true); o.Add(Hud.Text(game.rules[i].name, "edge-name")); o.Add(Hud.Text(Percent(game.rules[i].edge), "edge-name")); o.RegisterCallback<ClickEvent>(_ => { Sfx.Play("click"); Set(x => HouseEdge.SetRule(x, k)); }); }
             }
             int tier = G.Venue?.tier ?? 1; bool vip = VipRoom.Holds(d); var say = Hud.Text(Say(d, tier, vip), "edge-say"); float edge = HouseEdge.Edge(d); Explain(say, Percent(HouseEdge.Felt(d.type, edge)) != Percent(edge)); box.Add(say); if (WhoLikes(d.type, tier, vip) is { } who) box.Add(Hud.Text(who, "edge-say"));
+            if (Unfair(d, tier) is { } unfair) box.Add(Hud.Text(unfair, "edge-say"));
             if (d.id != 0 && G.Venue?.hall is { } hall && DoorView.Say(hall, d) is { } spot) box.Add(Hud.Text(spot, "edge-say")); // #934
             for (var e = box.parent; e != null; e = e.parent) if (e.ClassListContains("he-item")) { ItemCard.Compact(box); break; } // kartta yerinde yeniden çizildi (#830)
         }
@@ -175,7 +180,8 @@ namespace Casino.Tycoon
                 ("Guests cannot reach ", "Unreachable", false), ("No water: ", "No water", false), ("No power: ", "No power", false),
                 ("Comfort is at its limit", "Comfort at limit", false), ("Robbers who get away", "Less lost to robbers", false),
                 ("On the way", "On the way", false), ("Hidden corner", "Hidden corner", false),
-                ("VIP table: ", "Rich guests only", false), ("A whale sits here", "Whale seat", false),
+                ("If your games keep over 10%", "Over 10% average: heat up, reputation down", false),
+                ("VIP table: ", "VIP guests only", false), ("A whale sits here", "Whale seat", false),
                 ("Guests never come in here", "Guests never come here", false), ("Protects only what it sees", "Covers what it sees", false),
                 ("Guests at tables close to it", "Cheers nearby tables", false), ("No table is close enough", "No table in reach", false)
             })

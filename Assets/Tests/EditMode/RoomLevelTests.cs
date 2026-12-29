@@ -99,7 +99,8 @@ namespace Casino.Tests
                 var step = Rooms.StepTo(kind, to);
                 var said = Regex.Matches(step.about, @"\d+").Select(m => int.Parse(m.Value)).ToList();
                 if (step.about.Contains("half")) said.Add(50);
-                var real = step.gives.Select(x => x.times != 1 ? Mathf.RoundToInt(Mathf.Abs(x.times - 1) * 100) : Mathf.RoundToInt(x.add));
+                var real = step.gives.Where(x => x.mod != VipRoom.Guests).Select( // VIP sayısı o akşamın hesabından gelir (Rooms.AboutOf, #1164)
+                    x => x.times != 1 ? Mathf.RoundToInt(Mathf.Abs(x.times - 1) * 100) : Mathf.RoundToInt(x.add));
                 CollectionAssert.AreEquivalent(real, said, step.name);
             }
         }

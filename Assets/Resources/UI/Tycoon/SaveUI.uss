@@ -1,24 +1,31 @@
 /* Kayıt yuvaları, onay pencereleri ve dönüş özeti (SaveUI). En küçük yazı 18px. */
 
-.sv-title-box { width: 1080px; max-width: 94%; margin-bottom: 52px; }
-.sv-logo { font-size: 84px; margin: 0 0 2px 0; }
-.sv-sub { margin: 0 0 20px 0; }
+/* ana menü (#1155): solda duran kart, sağında salon açık kalır. Yuvalar aynı kartın içinde açılır */
+.scrim.he-title { background-color: rgba(0, 0, 0, 0); align-items: flex-start; justify-content: center; }
+.panel.sv-card { width: 464px; max-height: 95%; margin-left: 56px; padding: 26px 30px 20px 30px; }
+.sv-logo { font-size: 50px; letter-spacing: 4px; margin: 0; flex-shrink: 0; }
+.sv-sub { font-size: 18px; color: var(--text-soft); margin: 2px 0 16px 0; padding: 0; white-space: normal; flex-shrink: 0; }
+.sv-fiction { font-size: 18px; color: var(--text-soft); margin: 8px 0 0 0; padding: 12px 0 0 0; border-top-width: 1px; border-color: var(--slate-line); white-space: normal; flex-shrink: 0; }
 
-.sv-slots { width: 100%; margin-bottom: 14px; }
-.sv-slot { flex-direction: row; align-items: center; justify-content: space-between; background-color: var(--slate); border-width: 2px; border-color: var(--edge); border-radius: var(--radius-large); padding: 12px 16px; margin-bottom: 10px; }
+.sv-list { flex-shrink: 1; }
+.sv-page { flex-shrink: 1; transition-property: opacity, translate; transition-duration: 0.18s; }
+.sv-page.sv-enter { opacity: 0; translate: 18px 0; }
+.sv-page > .menu { width: 100%; align-items: flex-start; margin: 0 0 9px 0; padding: 11px 20px 9px 20px; flex-shrink: 0; }
+.sv-page > .menu.sv-go { padding-top: 13px; padding-bottom: 11px; }
+.sv-go-line { font-size: 18px; color: var(--text); margin: 2px 0 0 0; padding: 0; white-space: normal; }
+.sv-page > .menu.sv-back { align-items: center; margin-top: 4px; }
+
+.sv-page-title { -unity-font-definition: resource("UI/Bitter-Bold"); font-size: 24px; color: var(--text); margin: 0 0 10px 0; padding: 0; white-space: normal; flex-shrink: 0; }
+.sv-slot { flex-shrink: 0; background-color: var(--card); border-width: 2px; border-color: var(--card-line); border-radius: 11px; padding: 10px 14px 12px 14px; margin-bottom: 9px; }
 .sv-info { flex-grow: 1; flex-shrink: 1; margin-right: 14px; }
-.sv-head { -unity-font-definition: resource("UI/Bitter-Bold"); font-size: 21px; color: var(--text); margin: 0; padding: 0; white-space: normal; }
-.sv-time { font-size: 18px; color: var(--text-soft); margin: 2px 0 0 0; padding: 0; white-space: normal; }
+.sv-head { -unity-font-definition: resource("UI/Bitter-Bold"); font-size: 20px; color: var(--text); margin: 0; padding: 0; white-space: normal; }
+.sv-time { font-size: 18px; color: var(--text-soft); margin: 1px 0 0 0; padding: 0; white-space: normal; }
 .sv-warn { margin: 4px 0 0 0; white-space: normal; }
-
-.sv-acts { flex-direction: row; align-items: center; flex-shrink: 0; }
-.he-menus .menu.sv-act { width: auto; min-width: 126px; padding: 7px 14px 5px 14px; margin: 0 0 0 8px; }
+.sv-acts { flex-direction: row; margin: 8px -3px 0 -3px; }
+.he-menus .menu.sv-act { width: auto; flex-grow: 1; flex-basis: 0; padding: 8px 6px 6px 6px; margin: 0 3px; }
 .menu.sv-act .menu-text { font-size: 18px; white-space: nowrap; }
 .he-menus .menu.sv-del { color: var(--alarm); }
 .he-menus .menu.sv-del:hover { border-color: var(--alarm); }
-
-.sv-foot { flex-direction: row; justify-content: center; margin-top: 4px; }
-.he-menus .menu.sv-foot-btn { width: 180px; padding: 8px 0 6px 0; margin: 0 8px; }
 
 .sv-scrim { align-items: center; justify-content: center; }
 .sv-modal { width: 680px; max-width: 92%; }

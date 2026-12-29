@@ -746,8 +746,8 @@ namespace Casino.Tycoon
         /// Isı 100'ü aşamaz. Bedel sığmıyorsa el oynanmaz: yoksa ısı tavandayken bahis bedavaya gelirdi (#742).
         bool TooHot => G.Get(Stat.Heat) + SpecialTuning.StakeHeat > 100;
 
-        /// Karşılığı kasada yoksa ya da ısı tavandaysa kart rastgele gelmez.
-        public override bool CanHappen() => G.Venue != null && G.Cash >= Stake && !TooHot;
+        /// Salon boşsa, karşılığı kasada yoksa ya da ısı tavandaysa kart rastgele gelmez.
+        public override bool CanHappen() => G.Venue != null && GuestsToday && G.Cash >= Stake && !TooHot;
         public override bool Prepare() => G.Venue != null;
 
         public override float? Chance(string key) => key == "accept" ? SpecialTuning.StakeChance : null;
