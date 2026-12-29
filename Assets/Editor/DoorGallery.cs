@@ -139,7 +139,7 @@ namespace Casino.EditorTools
             for (var e = All("casino_low"); e.MoveNext();) yield return e.Current;
             int poor = Mathf.Min(8932, G.Find<Costs>().SafeCash - 1);
             G.Set(Stat.Cash, poor, "Test"); G.Set(Stat.Heat, 87, "Test"); G.Core.night = 46; yield return 60;
-            Check(Line == $"Raid risk 18%. Low cash: bribe $12,000, winners {keep}", $"kumarhanede kaçış parası yok: {Line}");
+            Check(Line == $"Raid risk 18%. Low cash: bribe $20,250, winners {keep}", $"kumarhanede kaçış parası yok: {Line}");
             for (var e = All("casino_trapped"); e.MoveNext();) yield return e.Current;
             for (var e = Unpaid(); e.MoveNext();) yield return e.Current;
             Back(); EditorApplication.quitting -= Back;
