@@ -73,8 +73,18 @@ namespace Casino.EditorTools
 
             table = World.I.items[table.data.id]; ids = ids.Select(p => World.I.items[p.data.id]).ToList();
             B.SelectGroup(ids.Where(p => p.data.type != "barbut")); yield return 3; int picked = B.GroupCount; B.Duplicate(); yield return 15;
+            Check(B.CopyAsked && G.Cash == cash && World.I.items.Count == count && Says("Copy " + picked + " items for"), "kopya bedelini sormadı"); Shot("4_copy_ask"); yield return 5;
+            B.Duplicate(); yield return 15;
             Check(World.I.items.Count == count + picked && B.GroupCount == picked && G.Cash < cash, "grup kopyalanmadı"); Shot("4_copy"); yield return 5;
             World.I.Undo(); yield return 5; Check(World.I.items.Count == count && G.Cash == cash, "kopya geri alınmadı");
+            ids = ids.Select(p => World.I.items[p.data.id]).ToList();
+            B.SelectGroup(ids); yield return 15; Shot("4_group_box"); yield return 5;
+            Click(Root.Query(className: "box").ToList().First(b => b.parent.resolvedStyle.display != DisplayStyle.None && b.resolvedStyle.width > 0)); yield return 15;
+            int boxed = World.I.data.box.Count; Check(boxed >= 2 && G.Cash == cash && Says("in the box"), $"grup kutuya girmedi ({boxed})"); Shot("4_boxed"); yield return 5;
+            Click(Root.Q("storage")); yield return 20; Check(Says("Select all"), "kutuda Select all yok"); Shot("4_box_window"); yield return 5;
+            Click(Root.Query(className: "st-all").First()); Aim(On(new Vector3(2.2f, 0, -.5f)), false); yield return 15;
+            Check(B.BoxLeft == boxed - 1 && Says("more in the box"), "art arda yerleştirme başlamadı"); Shot("4_box_place"); yield return 5;
+            B.Cancel(); World.I.Undo(); yield return 5; Check(World.I.data.box.Count == 0 && World.I.items.Count == count, "kutulama geri alınmadı");
             B.Select(null); yield return 5;
 
             foreach (float x in new[] { -3f, -2f, -1f, 0f, 1f, 2f, 3f })
