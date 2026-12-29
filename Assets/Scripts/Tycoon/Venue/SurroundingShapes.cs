@@ -88,10 +88,12 @@ namespace Casino.Tycoon
 
         /// Liman rıhtımının ön kenarı (-z), yol ucundaki taş dudak ve yolun rıhtım içindeki z sınırları (#778).
         public const float HarborRoadLip = .35f, HarborRoadMinEnd = 23;
+        /// Arkadaki depoların ön yüzünün ve yük sahasının binaya uzaklığı. Depolar geridedir: kamera dönünce çatıları ekranın köşesini kapatmaz (#1239).
+        const float Sheds = 9.5f, Basin = Sheds + 7.9f;
         public static float HarborEdge(RoomData r, float deep) => -r.d / 2 - HallPlan.Wall - deep - RoomView.T - 1.6f;
         public static float HarborEdge(LayoutData l) => HarborEdge(l.room, HallPlan.DepthOf(l));
         public static float HarborRoadMinZ(LayoutData l) => HarborEdge(l) + HarborRoadLip;
-        public static float HarborRoadMaxZ(LayoutData l) => Mathf.Max(HarborRoadMinEnd, l.room.d / 2 + RoomView.T + (HallPlan.Spread(l) ? HallPlan.Wall + HallPlan.DepthOf(l) : 0) + 13.4f + 6);
+        public static float HarborRoadMaxZ(LayoutData l) => Mathf.Max(HarborRoadMinEnd, l.room.d / 2 + RoomView.T + (HallPlan.Spread(l) ? HallPlan.Wall + HallPlan.DepthOf(l) : 0) + Basin + 6);
 
         public static void Build(District d, Site s)
         {
@@ -106,10 +108,10 @@ namespace Casino.Tycoon
         {
             float road = s.harborRoad, near = road + 1.82f, far = road - 1.82f; // Street.RoadX ile aynı yer
             float edge = s.front - 1.6f, quay = far - 2.6f;
-            float east = s.right + 17, west = quay - 11.6f, basin = s.back + 13.4f, shore = near + 1.5f, end = Mathf.Max(HarborRoadMinEnd, basin + 6); // deniz yalnız ön kenarda, öbür üç yan şehre bağlanır (#1170)
+            float east = s.right + 17, west = quay - 11.6f, basin = s.back + Basin, shore = near + 1.5f, end = Mathf.Max(HarborRoadMinEnd, basin + 6); // deniz yalnız ön kenarda, öbür üç yan şehre bağlanır (#1170)
             s.open = true;
             foreach (float z in new[] { -7.2f, 7.2f }) if (z >= edge + HarborRoadLip + .5f && z <= end - .5f) { s.lampSpots.Add(V(road + .9f, RoadTop, z)); s.posts.Add((V(road + 1.68f, 0, z), -1)); } // direkler Street'indir
-            s.adverts.Add((0, V(s.left - 2.42f, 1.95f, s.back + 8), 90)); // ilk deponun yola bakan boş yanı
+            s.adverts.Add((0, V(s.left - 2.42f, 1.95f, s.back + Sheds + 2.5f), 90)); // ilk deponun yola bakan boş yanı
             // durak kapının yanında: sıra bekleyenler (FrontQueue) öbür yandadır. Araç yakın şeritte durur, devriye uzak şeritten geçer
             s.stop = new Site.BusStop { lane = road + .74f, curb = near, z = -4.9f, z0 = edge + HarborRoadLip, z1 = end };
             var g = s.ground;
@@ -171,7 +173,7 @@ namespace Casino.Tycoon
             for (float x = west + .8f; x < quay; x += 3.4f) Bollard(k, V(x, Pave, edge + .35f));
 
             // arkada depolar, vinç ve deniz feneri. Hiçbiri gizlenmez: salona boyunun gölgesinden uzaktırlar
-            float z0 = s.back + 5.5f, x0 = s.right + 5.5f;
+            float z0 = s.back + Sheds, x0 = s.right + 5.5f;
             Pal[] brick = { Pal.Brick, Pal.BrickDark };
             int n = Mathf.Max(2, Mathf.RoundToInt((s.right - s.left) / 7.2f));
             for (int i = 0; i < n; i++) SurroundingModels.Warehouse(s, 0, V(s.left + 1 + i * 7.2f, Pave, z0 + 2.5f), 0, 6.4f, 5, 3, brick[i % 2], 3 + i);
@@ -348,7 +350,7 @@ namespace Casino.Tycoon
                     if (x1 - .7f - x - w < 3.6f) w = x1 - .7f - x;
                     var at = V(x + w / 2, Pave, z); x += w;
                     if (dice.Next(9) == 0) { if (far < 45) { Tree(k, at, dice); Tree(k, at + V(w * .28f, 0, .8f), dice); } continue; } // boş arsa
-                    Block(k, at, back ? 180 : 0, w - .06f, Deepness, sheds ? 3.4f : 3 + dice.Next(1, 3) * 1.9f, walls[dice.Next(walls.Length)], sheds ? Pal.Gray : dice.Next(2) == 0 ? Pal.BrickDark : Pal.DarkGray, sheds || dice.Next(3) > 0, far < 60, dice);
+                    Block(k, at, back ? 180 : 0, w - .06f, Deepness, sheds ? 3.4f : 3 + dice.Next(1, 3) * 1.9f, walls[dice.Next(walls.Length)], sheds ? Pal.Brick : dice.Next(2) == 0 ? Pal.BrickDark : Pal.DarkGray, sheds || dice.Next(3) > 0, far < 60, dice);
                 }
             }
             if (far < 45 && z1 - z0 > 13) for (float x = x0 + 3; x < x1 - 2; x += 5) Tree(k, V(x, Pave, (z0 + z1) / 2 + (coast ? 1.2f : 0)), dice);
@@ -399,7 +401,7 @@ namespace Casino.Tycoon
         /// Yapıların ötesi: tahta çit, yanda karaya çekilmiş sandallar.
         static void Docks(Site s, float edge, float east)
         {
-            var k = s.props; float back = s.back + 11, side = s.right + 12.6f, front = edge + 5;
+            var k = s.props; float back = s.back + Sheds + 5.5f, side = s.right + 12.6f, front = edge + 5;
             Fence(k, V(s.left, Pave, back), 0, east - .4f - s.left);
             Fence(k, V(side, Pave, s.back + 5), 90, s.back + 5 - front);
             foreach (float x in new[] { s.left + 4.6f, s.right + 1.5f }) Lamp(k, s, V(x, Pave, s.back + 5), 1, false);
@@ -416,6 +418,18 @@ namespace Casino.Tycoon
             Parked(k, V(s.right + 3, Pave, s.Mid - 3), 178, sedan.kind, sedan.paint);
             Pallet(k, V(s.right + 5.5f, Pave, s.back + 8.5f), 0); Boxed(k, V(s.right + 5.5f, Pave + .13f, s.back + 8.5f), 5, .8f);
             Drum(k, V(s.right + 3.6f, Pave, s.back + 7), Pal.RedDark); Drum(k, V(s.right + 3.9f, Pave, s.back + 7.6f), Pal.Navy); Timber(k, V(s.right + 5.6f, Pave, s.back + 6.3f), 0);
+
+            // depoların önündeki yükleme yeri
+            for (float x = s.left + 4.6f; x < s.right; x += 5.6f)
+            {
+                float z = s.back + Sheds - 1.6f;
+                Pallet(k, V(x, Pave, z), 3); Boxed(k, V(x - .2f, Pave + .13f, z), -4, .6f); Pallet(k, V(x + .1f, Pave, z - 1.4f), -5); Drum(k, V(x + 1.1f, Pave, z + .3f), Pal.RedDark); Drum(k, V(x + 1.2f, Pave, z - .4f), Pal.Navy);
+            }
+
+            // iki deponun arasındaki boşluk
+            Timber(k, V(s.right + 3.4f, Pave, s.back + Sheds + 2.6f), 90); Pallet(k, V(s.right + 4.6f, Pave, s.back + Sheds + 1.6f), 4); Boxed(k, V(s.right + 4.6f, Pave + .13f, s.back + Sheds + 1.6f), 8, .7f); Drum(k, V(s.right + 4.7f, Pave, s.back + Sheds + 3), Pal.Navy);
+            int n = 0;
+            for (float x = s.left + 1.8f; x < s.right; x += 4.4f, n++) if (n % 2 == 0) Rope(k, V(x, Pave, s.back + 5.4f)); else { Drum(k, V(x, Pave, s.back + 5.3f), Pal.Teal); Boxed(k, V(x + .8f, Pave, s.back + 5.4f), 11, .55f); }
 
             for (float x = s.left + .8f; x < east - 3; x += 5.2f) { Timber(k, V(x, Pave, back + .75f), 0); Drum(k, V(x + 2.3f, Pave, back + .6f), Pal.Navy); Boxed(k, V(x + 3, Pave, back + .75f), 9, .6f); }
 

@@ -830,3 +830,8 @@ Yeşil çuhanın ve fildişi pencerelerin yerine 1B paleti geldi. Eski modların
 - Yükseklikleri eski sesle aynı ayardadır. Koddaki hâlleri yedektir, kayıt silinirse onlar çalar.
 - Tombala sesi kısadır (0,54 saniye), çünkü bir elde beş top 0,28 saniye arayla düşer. En gür vuruş, topun yerine vardığı andadır.
 - Sürekli çalan döngüler `Assets/Resources/Audio/Loops` klasöründedir ve tek seferlik efekt sayılmaz.
+
+## Gemi ve liman depoları (#1239, 29 Aralık 2026)
+- 3. mekânda kamera güneyde geminin durduğu yere kadar gider: gemi ve iskele dört açıdan da tam görünür. Kamera kendiliğinden kaymaz, gemi düdük çalarken `The riverboat is docking at the pier` bildirimi çıkar.
+- 1. mekânda arkadaki depo sırası binadan 9,5 metre uzaktadır (eskiden 5,5), kamera dönünce çatısı ekranın köşesini kapatmaz. Depolar yine hiçbir açıda gizlenmez.
+- Limandaki depo çatıları kiremit rengidir, mahyası, bacası ve tepe camı vardır. Gri çatı puslu havada denizle aynı renge düşüyordu.

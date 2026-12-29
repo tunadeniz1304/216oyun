@@ -160,9 +160,9 @@ namespace Casino.Tests
             var r = VenueDefs.All.First(v => v.district == d).hall().room;
             var look = Quaternion.Euler(IsoCamera.Pitch, 45 + turn * 90, 0); var ahead = look * Vector3.forward;
             const float size = 24, wide = size * 21 / 9f;
-            foreach (float a in new[] { -1f, 1 }) foreach (float b in new[] { -1f, 1 }) foreach (float tx in new[] { -1f, 1 }) foreach (float tz in new[] { -1f, 1 })
+            foreach (float a in new[] { -1f, 1 }) foreach (float b in new[] { -1f, 1 }) foreach (float tx in new[] { -1f, 1 }) foreach (float tz in new[] { IsoCamera.South(r, site.landing), r.d * .7f })
             {
-                var from = new Vector3(tx * r.w * .7f, 0, tz * r.d * .7f) + look * new Vector3(a * wide, b * size, -IsoCamera.Dist);
+                var from = new Vector3(tx * r.w * .7f, 0, tz) + look * new Vector3(a * wide, b * size, -IsoCamera.Dist);
                 var p = from + ahead * ((top - from.y) / ahead.y);
                 if (sea) { Assert.Less(Mathf.Abs(p.x), x, $"{d} yön {turn}: {p}"); Assert.Less(Mathf.Abs(p.z), z, $"{d} yön {turn}: {p}"); }
                 else Assert.IsTrue(Covers(land, tri, p), $"{d} yön {turn}: {p} zeminin dışında");
