@@ -332,6 +332,7 @@ namespace Casino.Tycoon
         public static bool WalkOff(Agent a)
         {
             if (!Pavement(out float x)) return false;
+            if (a.thrown != Throw.None) { a.gameObject.AddComponent<ThrownGuest>().Go(a, I.root.transform); return true; }
             if (Rain.Winter) Rain.DressWarm(a.body, a.GetHashCode(), null, new());
             if (Rain.Active && Game.I.Venue.tier == 1 && a.body.torso) Rain.MakeUmbrella(a.body.torso, null, a.GetHashCode()); // durakta ıslanmasın (#925)
             float z = Random.value < .5f ? -Away : Away;
@@ -343,6 +344,47 @@ namespace Casino.Tycoon
             }
             else p.Go(a, I.root.transform, new() { new(x, Mathf.Sign(z) * .35f), new(x, z) });
             return true;
+        }
+
+        // ---------- kapıdan atılan hileci (#1210) ----------
+        /// Kapının önünde atılacak bir kaldırım var mı?
+        internal static bool Throwable => Pavement(out _);
+        /// Testlerde çevre çizilmez, yalnız yeri vardır.
+        internal void UseRoot(GameObject g) => root = g;
+        /// Kaldırıma bu kadar yandan düşer; uçarken ve yuvarlanırken kimseye bu kadardan yakın geçmez.
+        const float LandSide = .5f, FlyRoom = .42f, RollRoom = .5f;
+
+        /// Atılanın düşeceği yer. İki yandan boş olanı seçer; ikisi de doluysa false.
+        internal static bool Landing(Agent who, Agent guard, out Vector2 at)
+        {
+            at = default;
+            if (!Pavement(out float x)) return false;
+            float first = Random.value < .5f ? -1 : 1;
+            foreach (float side in new[] { first, -first })
+            {
+                Vector2 spot = at = new Vector2(x, side * LandSide), last = spot + new Vector2(0, side * (ThrownGuest.RollLong + .2f));
+                bool clear = true;
+                bool Near(Vector2 p) => FromLine(p, who.Pos, spot) < FlyRoom || FromLine(p, spot, last) < RollRoom;
+                foreach (var o in Crowd.I.all) if (o && o != who && o != guard && !o.Unborn && Near(o.Pos2)) { clear = false; break; }
+                if (clear) foreach (var p in I.root.GetComponentsInChildren<PersonBody>()) if (Near(new Vector2(p.transform.position.x, p.transform.position.z))) { clear = false; break; }
+                if (clear) return true;
+            }
+            return false;
+        }
+        /// p'nin a-b çizgisine uzaklığı.
+        static float FromLine(Vector2 p, Vector2 a, Vector2 b)
+        {
+            var d = b - a;
+            return (p - a - d * Mathf.Clamp01(Vector2.Dot(p - a, d) / Mathf.Max(1e-4f, d.sqrMagnitude))).magnitude;
+        }
+
+        /// Üstünü silkeleyen, düştüğü yandan topallayarak uzaklaşır.
+        internal static void LimpAway(PersonBody body, Vector2 at, float side)
+        {
+            if (!Pavement(out float x)) { Destroy(body.gameObject); return; }
+            float aside = x - (Game.I.Venue.tier == 1 ? .45f : .8f); // bekleyenlerin içinden değil, yanından
+            body.Toss(PersonBody.TossPose.Limp);
+            body.gameObject.AddComponent<Passer>().Go(body, at, I.root.transform, new() { new(aside, at.y + side * .6f), new(aside, side * Away) }, pace: 1.2f);
         }
     }
 
@@ -360,19 +402,25 @@ namespace Casino.Tycoon
         /// wait: kaçıncı noktada olduğunu alır, doğru dediği sürece orada bekler. done: yolun sonunda bir kez çağrılır.
         public void Go(Agent a, Transform parent, List<Vector2> path, System.Func<int, bool> wait = null, System.Action end = null)
         {
-            (body, at, way, hold, done) = (a.body, a.Pos, path, wait, end);
-            yaw = transform.eulerAngles.y;
-            size = transform.localScale.x;
-            speed = 1.15f * W.data.people.speed;
-            transform.SetParent(parent, true);
+            Go(a.body, a.Pos, parent, path, wait, end);
             if (GetComponent<Collider>() is { } c) Destroy(c);
             Destroy(a);
         }
+        /// Kalabalıktan çoktan çıkmış olan için. pace: olağan yürüyüşün kaç katı.
+        internal void Go(PersonBody who, Vector2 from, Transform parent, List<Vector2> path, System.Func<int, bool> wait = null, System.Action end = null, float pace = 1)
+        {
+            (body, at, way, hold, done) = (who, from, path, wait, end);
+            yaw = transform.eulerAngles.y;
+            size = transform.localScale.x;
+            speed = 1.15f * pace * W.data.people.speed;
+            transform.SetParent(parent, true);
+        }
         static World W => World.I;
 
-        void Update()
+        void Update() => Step(Sim.Dt);
+        /// Bir kare. Testler zamanı buradan ilerletir.
+        internal void Step(float dt)
         {
-            float dt = Sim.Dt;
             if (dt <= 0) return;
             var d = way[next] - at;
             if (d.magnitude < .05f)
@@ -384,7 +432,7 @@ namespace Casino.Tycoon
                     transform.rotation = Quaternion.Euler(0, yaw, 0);
                     return;
                 }
-                if (++next >= way.Count) { done?.Invoke(); Destroy(gameObject); return; }
+                if (++next >= way.Count) { done?.Invoke(); if (Application.isPlaying) Destroy(gameObject); else DestroyImmediate(gameObject); return; }
                 d = way[next] - at;
             }
             var dir = d.normalized;
