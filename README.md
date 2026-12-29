@@ -8,6 +8,16 @@
 
 House Edge, Unity ile yapılmış izometrik bir işletme oyunu. Windows için, tek kişilik. Oyunun dili İngilizce.
 
+## In English
+
+House Edge is a single-player casino management game set in a harbor city in the 1980s. Start with $3,000 in the back room of a coffee house, set the rules of the tables, hire staff, survive police raids and build the biggest casino in the city.
+
+- **Play:** open the folder of the built game and run `HouseEdge.exe`. Unity is not needed. Keep the whole folder together. If Windows shows a warning, choose "More info", then "Run anyway".
+- **Start:** choose New game. The first night is guided. Buy a table, hire a dealer and press OPEN DOORS.
+- **Controls:** left click selects and places, Space pauses, 1 / 2 / 3 change the speed, WASD or right-drag moves the camera, the wheel zooms, Esc opens the menu. The **?** button in the game lists all keys.
+- **Open the project:** Unity 6000.7.0f1, scene `Assets/Scenes/Casino.unity`, press Play.
+- **More:** [design summary](docs/DESIGN_SUMMARY.md), [credits and use of AI](CREDITS.md).
+
 ## Kısaca
 
 - **3 mekân:** liman kahvesinin arka odası, çarşıdaki gece kulübü, sahildeki otelin altındaki kumarhane.
@@ -129,11 +139,12 @@ Koda başlamadan önce [AGENTS.md](AGENTS.md) dosyasını okuyun. Yeni bir siste
 
 | Belge | İçinde ne var |
 | --- | --- |
+| [docs/DESIGN_SUMMARY.md](docs/DESIGN_SUMMARY.md) | Tasarım özeti, İngilizce |
 | [docs/KARARLAR.md](docs/KARARLAR.md) | Ekibin kararları. Başka belgeyle çelişirse bu geçerli |
 | [docs/OLAYLAR.md](docs/OLAYLAR.md) | 52 olay ve seçenekleri |
 | [docs/DENGE.md](docs/DENGE.md) | Oyunu kendi oynayan botların ölçümleri |
 | [docs/MASTER.md](docs/MASTER.md) | Tasarım dokümanı |
-| [CREDITS.md](CREDITS.md) | Ses, yazı tipi ve görsellerin kaynağı |
+| [CREDITS.md](CREDITS.md) | Ses, yazı tipi ve görsellerin kaynağı, yapay zekâ kullanımı |
 
 İşlerin sırası [yol haritasında](https://github.com/tunadeniz1304/216oyun/issues/1153), şu anki durumu [haritada](https://house-edge-yol.vercel.app). Buradaki görüntüler Unity'de **Casino > README Görselleri**, **README Ekran Görselleri** ve **README Menü Görselleri** ile yeniden çekilir.
 
@@ -142,6 +153,7 @@ Koda başlamadan önce [AGENTS.md](AGENTS.md) dosyasını okuyun. Yeni bir siste
 | Kişi | Neler yaptı |
 | --- | --- |
 | **Ahmet Karakoyun** | Oyunun çekirdeği ve kaydı, gece hesabı ve raporu, ısı ve baskın, balinalar, bakara, craps ve elektronik rulet, lokanta ve bahis salonu, liman çevresi, personel ekranı, F1 paneli, denge ölçümleri |
-| **Berke Kuş** | İnsanlar ve personel, olay sistemi ve metinleri, borç, rakipler, kumarhane, bingo, tombala, high card, jeton itici ve at yarışı, mutfak ve teras, güvenlik odası, cadde ve otopark, eşya modellerinin üretim hattı |
+| **Berke Kuş** | İnsanlar ve personel, olay sistemi ve metinleri, borç, rakipler, kumarhane, bingo, tombala, high card, jeton itici ve at yarışı, mutfak, cadde ve otopark, eşya modellerinin üretim hattı |
 | **Tuna Deniz** | İlk gece, şehir haritası, eşyalar, odalar, tadilat, arızalar, hedefler, gece kulübü, sic bo, üç kart pokeri ve 7 altı üstü, kulüp makineleri, lobi süsleri, masa ve makine sesleri, denge botu |
+| **Berke Önç** | Borç ve kredi notu, eski mekânlar, kapanış ve veda gecesi, hava ve mevsimler, güvenlik odası ve teras, slot, video poker ve şans çarkının modelleri, büyük kazanç anları, hileci yakalama, araba çekilişi, gemi günü |
 | **Barış Taylan Ayduğan** | İngilizce arayüz ve ayarlar, sesler, gazete ve ara sahneler, sahne odası, yeni tema, ana menü ve üst şerit, plinko, Berke ile keno ve dev slot, servis eşyaları ve küçük makinelerin modelleri |

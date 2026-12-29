@@ -27,5 +27,11 @@ Bitter (Bold), copyright 2011 The Bitter Project Authors (https://github.com/sol
 ## Pictures
 The textures in `Assets/Resources/Tex` are drawn by our own script, `Tools/make_textures.py`. The old paper and the print dots in `Assets/Resources/UI/Tycoon` are drawn by `Tools/make_paper.py`.
 
+## Models and icons
+The furniture and machine models are made in Blender by our own scripts (`Tools/make_item_models.py`, `Tools/item_models`, `Tools/make_stage_props.py`). The icons in `Assets/Resources/Icons` are rendered in Blender by `Tools/make_icons.py`.
+
+## Use of AI
+The team used Claude Code, an AI coding assistant by Anthropic, throughout the project. It wrote much of the code and helped with documents. The team chose the design, wrote and approved the decisions in `docs`, and reviewed the work.
+
 ## Engine
 Made with Unity 6000.7.0f1 and Unity's own packages (Universal Render Pipeline, Input System).
