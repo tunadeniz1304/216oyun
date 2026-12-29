@@ -1101,6 +1101,7 @@ Kirası çıktıktan sonra fark %1: güçlü değildir. Botların kaçının ve 
 
 - Hedef 25-30 geceden önceydi: dört durumda da tutuyor. Mutfağın kendi bedeli ($7.000) bu hesapta yoktur.
 - İtibar 95'te VIP masası lokantasız da dolu: kazanç yalnız yemekten gelir. İkinci VIP masası koyan daha çok kazanır.
+- Dengeli botun 40 oyununda (`-at 3 -nights 30`) lokanta satıştayken gece başına kâr $9.579, satışta değilken $9.820; son kasa ikisinde de $41.797. Bot lokantayı seyrek ve geç aldığı için (önce mutfak ister) bu ölçüm lokantanın değerini değil, yalnız oyunun genel dengesinin bozulmadığını gösterir.
 
 ## Kulübün kiralık masası (#938)
 
