@@ -29,7 +29,7 @@ namespace Casino.Tycoon
             {
                 if (Staff != null)
                     foreach (var w in Staff.All)
-                        if (w.Role == Role.Guard) return w;
+                        if (w.Role == Role.Guard && !Staff.Watching(w)) return w; // ekran başındaki kavgaya koşamaz (#1235)
                 return null;
             }
         }
@@ -54,9 +54,12 @@ namespace Casino.Tycoon
         public override string WhyNot(string key) => key switch
         {
             "haggle" when G.Cash < Deal => "Not enough cash",
-            "resist" when Guard == null => "",
+            "resist" when Guard == null => NoGuard(G),
             _ => null
         };
+
+        /// Salonda fedai yok: hiç yok mu ("needs" yazısı), yoksa tek fedai kameraların başında mı?
+        internal static string NoGuard(Game g) => g.Find<Staff>()?.Has(Role.Guard) == true ? "Your bouncer is on camera duty" : "";
 
         public override Outcome Choose(string key)
         {
@@ -120,7 +123,7 @@ namespace Casino.Tycoon
         public override string Fill(string text) => EventTexts.At(G.Venue.tier, text).Replace("{cost}", Lang.Money(Loan.Instalment));
         public override int Cost(string key) => key == "pay" ? Loan.Instalment : 0;
         public override string WhyNot(string key) =>
-            key == "bouncer" && G.Find<Staff>()?.Has(Role.Guard) != true ? "" :
+            key == "bouncer" && G.Find<Staff>()?.OnFloor(Role.Guard) != true ? GangEvent.NoGuard(G) :
             key == "hand" && HandsLeft == 0 ? "No more hands" : null;
 
         public override Outcome Choose(string key)

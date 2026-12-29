@@ -140,7 +140,10 @@ namespace Casino.Tycoon
             get
             {
                 if (G.Phase != Phase.Day || G.Find<NightShift>() is not { } shift) return "Every guest bets on the match";
-                return $"About {Lang.Money(shift.Compare(ref City.Data.book, 0, G.Night).after.Total * RaceBookPack.MatchBet)} in match bets";
+                // bahis kalabalığı da geri getirir (#1235). Televizyon varken ya da salon zaten doluyken müşteri değişmez, yalnız para yazar.
+                var (before, after) = shift.Compare(ref City.Data.book, 0, G.Night);
+                string bets = $"About {Lang.Money(after.Total * RaceBookPack.MatchBet)} in match bets";
+                return before.guests == after.guests ? bets : $"About {after.guests} guests tonight instead of {before.guests}. {bets}";
             }
         }
         /// Maç bahsi kaçaktır, polis duyar (#1167).

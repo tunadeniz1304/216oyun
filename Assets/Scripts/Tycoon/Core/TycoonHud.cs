@@ -339,7 +339,7 @@ namespace Casino.Tycoon
         /// Sağ üst köşedeki düğmelerin kapladığı en: kutu, kenar boşluğu ve ara.
         const float CornerWide = 350;
         /// Üst şeridin gündüz ve gece kapladığı en (gözlerin enleri Core.uss'te sabit). Köşe düğmelerinden artan yer bundan azsa (büyük yazı, 4:3 ekran) şerit daralır (#729, #1156).
-        internal const float DayBar = 1062, NightBar = 1144;
+        internal const float DayBar = 1064, NightBar = 1146;
         void HideTip() { if (tip != null) Show(tip, false); }
 
         public VisualElement DoorActions => actions;

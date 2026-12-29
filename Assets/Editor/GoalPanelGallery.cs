@@ -77,7 +77,7 @@ namespace Casino.EditorTools
                 Check(!panel.worldBound.Overlaps(actions.worldBound), $"{name} üst üste {panel.worldBound} / {actions.worldBound}");
                 Check(Shown(pane) && Shown(pane?.Q(className: "goals-buy")), name + " gala listesi yok");
                 if (!Shown(pane)) continue;
-                Check(panel.Query(className: "goals-answer").ToList().Count(b => Shown(b) && !pane.Contains(b)) == 2, name + " cevaplar yok");
+                Check(panel.Q(className: "goals-today") is { } today && Shown(today) && !pane.Contains(today), name + " günlük istek yok");
                 pane.scrollOffset = Vector2.zero;
                 yield return 5;
                 PlayGallery.Shot(name);
