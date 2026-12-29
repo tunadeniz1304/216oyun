@@ -164,8 +164,9 @@ namespace Casino.Tycoon
         public const string FiredIntro = " {fired} works for us now and likes the pay.";
         public override string Intro(int times)
         {
-            var former = Staff?.Data.fired?.FindAll(x => !Staff.All.Any(w => w.name == x.name)
-                && !G.Core.past.Exists(v => v.people.Exists(w => w.name == x.name)));
+            // yalnız gerçekten bu rakibe geçen krupiye anılır: garson da bir gün çalışan da oraya geçmez (#1168)
+            var there = Rivals?.DealersAt(Local);
+            var former = there == null ? null : Staff?.Data.fired?.FindAll(x => there.Exists(w => w.name == x.name));
             return RememberedName.Pick(former, times) is { } name
                 ? Greet(Text.Intro(times) + FiredIntro.Replace("{fired}", name), times, false) : base.Intro(times);
         }
