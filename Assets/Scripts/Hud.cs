@@ -12,7 +12,7 @@ namespace Casino
     {
         public static Hud I;
         enum Side { None, Room, People }
-        VisualElement root, drawer, cards, sideBox, side, turnL, turnR, floating, floatSell, hint, hintIn, toast, help, tip; ScrollView sideScroll, cardScroll; string sideOf; Label toastIn, sGuest, sSeat, sItem, sRoom; Side open; bool drawerOpen = true, lookOpen; string cat = Catalog.Categories[0]; readonly Dictionary<string, VisualElement> tabOf = new(); float toastUntil;
+        VisualElement root, drawer, cards, sideBox, side, turnL, turnR, floating, floatSell, groupBar, hint, hintIn, toast, help, tip; ScrollView sideScroll, cardScroll; string sideOf; Label toastIn, sGuest, sSeat, sItem, sRoom; Side open; bool drawerOpen = true, lookOpen; string cat = Catalog.Categories[0]; readonly Dictionary<string, VisualElement> tabOf = new(); float toastUntil;
         const string FloorsTab = "Floors", WallsTab = "Walls";
         VisualElement bItems, bRoom, bPeople, bUndo, bRedo, bWalls, bSnap, bSound, bDoor, bPhoto; Label shopNew; readonly List<(VisualElement e, int sp)> speeds = new(); readonly Dictionary<string, VisualElement> pics = new(); string hintKey;
         static World W => World.I; static BuildController B => BuildController.I;
@@ -44,7 +44,7 @@ namespace Casino
             houseEdge = GameMode.HouseEdge; english = Lang.English; toast?.RemoveFromHierarchy(); root.Clear(); speeds.Clear(); tabOf.Clear(); pics.Clear(); prices.Clear(); hintKey = null; open = Side.None; lookOpen = false;
             Top(); Docks(); Drawer(); sideBox = Panel("side"); sideBox.Add(sideScroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden }); sideScroll.AddToClassList("side-scroll"); side = sideScroll.contentContainer;
             floating = Panel("float");
-            if (houseEdge) { Tycoon.ItemCard.Float(floating); turnL = floating.Q(className: "turn-left"); turnR = floating.Q(className: "turn-right"); floatSell = floating.Q(className: "sell"); }
+            if (houseEdge) { Tycoon.ItemCard.Float(floating); turnL = floating.Q(className: "turn-left"); turnR = floating.Q(className: "turn-right"); floatSell = floating.Q(className: "sell"); groupBar = Panel("float"); groupBar.style.display = DisplayStyle.None; Tycoon.ItemCard.FloatGroup(groupBar); }
             else { floating.Add(turnL = Btn(Ico.Left, null, () => B.Rotate(-1), "Sola çevir")); floating.Add(turnR = Btn(Ico.Right, null, () => B.Rotate(1), "Sağa çevir")); floating.Add(Btn(Ico.Move, null, () => B.BeginMove(false), "Taşı")); floating.Add(Btn(Ico.Copy, null, () => B.Duplicate(), "Kopyala")); var del = Btn(Ico.Trash, null, () => B.Delete(), "Sil"); del.AddToClassList("danger"); floating.Add(del); }
             if (houseEdge) { Tycoon.TycoonHud.I?.Watch(sideBox); Tycoon.TycoonHud.I?.Watch(floating); Tycoon.TycoonHud.I?.Watch(drawer); }
             hint = new VisualElement { pickingMode = PickingMode.Ignore }; hint.AddToClassList("hint"); hintIn = new VisualElement { pickingMode = PickingMode.Ignore }; hintIn.AddToClassList("hint-in"); hint.Add(hintIn); root.Add(hint); toast = new VisualElement { pickingMode = PickingMode.Ignore }; toast.AddToClassList("toast"); toastIn = new Label { pickingMode = PickingMode.Ignore }; toastIn.AddToClassList("toast-in"); toast.Add(toastIn); root.Add(toast); Help();
@@ -115,6 +115,8 @@ namespace Casino
         void Toggle(Side s) { B.Cancel(); B.Select(null); open = open == s ? Side.None : s; Refresh(); }
         public void ClosePanels() { Tycoon.Decorating.Stop(); open = Side.None; help.style.display = DisplayStyle.None; Refresh(); }
 
+        /// Dükkân kapalıysa açar: oda kartındaki Open Items (#1163).
+        public void OpenItems() { if (!drawerOpen) ShowDrawer(); }
         /// Dükkânı açar, açıksa kapatır: soldaki Items düğmesi ve şeridin sağ üstündeki Close.
         void ShowDrawer() { drawerOpen = !drawerOpen; Refresh(); IsoCamera.I.Frame(); }
         public static readonly (string name, Ico icon, string[] sections)[] DrawerGroups =
@@ -602,8 +604,9 @@ namespace Casino
             if (Tycoon.Decorating.On) { string say = $"{Tycoon.Decorating.Text}. {Tycoon.Decorating.Spent}"; Hints("decor" + say, "", say, "Esc", "vazgeç"); }
             else if (B.GroupCount > 0) {
                 if (B.problem != null) Hints("bad" + B.problem, "", B.problem, "Esc", "Cancel");
+                else if (B.CopyAsked) Hints("copy" + B.CopyCost, "", $"Copy {B.CopyCount} {(B.CopyCount == 1 ? "item" : "items")} for {Lang.Money(B.CopyCost)}", "Click", "buy", "Right click", "cancel");
                 else Hints("group" + B.GroupCount, "", $"{B.GroupCount} items", "Drag", "move", "Q/E", "rotate", "Ctrl+D", "copy", "Del", "sell");
-            } else if (B.mode == BuildController.Mode.Idle) { if (GameMode.HouseEdge && B.selected) Hints("he-sel"); else if (B.selected && !Turns(B.selected.def)) Hints("hang", "Sürükle", "taşı", "Del", "sil"); else if (B.selected) Hints("sel", "Q", "sola", "E", "sağa çevir", "Sürükle", "taşı", "Del", "sil"); else Hints("idle"); } else if (B.problem != null) Hints("bad" + B.problem, "", B.problem, "Q", "sola", "E", "sağa çevir", "Esc", "vazgeç"); else if (B.mode == BuildController.Mode.Place) Hints("place", "Sol tık", "koy", "Q", "sola", "E", "sağa çevir", "Shift + tık", "art arda koy", "Esc", "vazgeç"); else Hints("move", "", "Bırakmak için yer seç", "Q", "sola", "E", "sağa çevir", "Esc", "vazgeç");
+            } else if (B.mode == BuildController.Mode.Idle) { if (GameMode.HouseEdge && B.selected) Hints("he-sel"); else if (B.selected && !Turns(B.selected.def)) Hints("hang", "Sürükle", "taşı", "Del", "sil"); else if (B.selected) Hints("sel", "Q", "sola", "E", "sağa çevir", "Sürükle", "taşı", "Del", "sil"); else Hints("idle"); } else if (B.problem != null) Hints("bad" + B.problem, "", B.problem, "Q", "sola", "E", "sağa çevir", "Esc", "vazgeç"); else if (B.mode == BuildController.Mode.Place && B.BoxLeft > 0) Hints("box" + B.BoxLeft, "Click", "place", "Q/E", "rotate", "Esc", $"stop, {B.BoxLeft} more in the box"); else if (B.mode == BuildController.Mode.Place) Hints("place", "Sol tık", "koy", "Q", "sola", "E", "sağa çevir", "Shift + tık", "art arda koy", "Esc", "vazgeç"); else Hints("move", "", "Bırakmak için yer seç", "Q", "sola", "E", "sağa çevir", "Esc", "vazgeç");
         }
 
         /// Dükkân kartının üstüne gelinen eşyanın salondaki en iyi boş yerini söyler (ZoneView). Yer ekranın ya da şeridin arkasındaysa yazı kenarda durur.
@@ -625,6 +628,24 @@ namespace Casino
             return r.position;
         }
 
+        /// Toplu seçimin çubuğu: seçilenlerin ortasında, en üsttekinin üstünde. Sürüklerken ve kopya beklerken çıkmaz (#1160).
+        void GroupBar()
+        {
+            if (groupBar == null) return;
+            bool on = B.GroupCount > 1 && !B.GroupDragged && !B.CopyAsked; groupBar.style.display = on ? DisplayStyle.Flex : DisplayStyle.None; if (!on) return;
+            float left = float.MaxValue, right = float.MinValue, top = float.MaxValue;
+            foreach (var p in B.Group)
+            {
+                if (!p) continue;
+                var sp = IsoCamera.I.cam.WorldToScreenPoint(p.transform.position + Vector3.up * (p.built.height * p.data.scale + .35f));
+                var at = RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(sp.x, Screen.height - sp.y));
+                left = Mathf.Min(left, at.x); right = Mathf.Max(right, at.x); top = Mathf.Min(top, at.y);
+            }
+            float w = groupBar.layout.width > 1 ? groupBar.layout.width : 62;
+            groupBar.style.left = Mathf.Clamp((left + right - w) / 2, 10, root.resolvedStyle.width - w - 360);
+            groupBar.style.top = Mathf.Clamp(top - 60, 150, root.resolvedStyle.height - 380);
+        }
+
         void LateUpdate()
         {
             if (root?.panel == null) return;
@@ -634,7 +655,7 @@ namespace Casino
             float room = root.resolvedStyle.height - sideBox.resolvedStyle.top - dockR.resolvedStyle.height - 30; sideBox.style.maxHeight = GameMode.HouseEdge && room > 100 ? room : StyleKeyword.Null;
             // eşya seçiliyken hedef pinleri kartın üstünde durur (#830)
             bool pinned = Tycoon.GoalsView.I && Tycoon.GoalsView.Pinned(GameMode.HouseEdge, CardOpen); sideBox.style.top = pinned ? Tycoon.GoalsView.CardTopUnderPins : StyleKeyword.Null;
-            var s = B.mode == BuildController.Mode.Idle ? B.selected : null; floating.style.display = s ? DisplayStyle.Flex : DisplayStyle.None; Fit(); SpotTag(); if (!s) return; if (houseEdge) Tycoon.ItemCard.Ask(floatSell); else turnL.style.display = turnR.style.display = Turns(s.def) ? DisplayStyle.Flex : DisplayStyle.None; var p = s.transform.position + Vector3.up * (s.def.wall ? World.WallHalf(s.data).y + .15f : s.built.height * s.data.scale * (s.def.partition && W.WallsDown ? .16f : 1) + .35f); var sp = IsoCamera.I.cam.WorldToScreenPoint(p); var pp = RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(sp.x, Screen.height - sp.y)); float w = floating.layout.width > 1 ? floating.layout.width : 262, hh = 60; floating.style.left = Mathf.Clamp(pp.x - w / 2, 10, root.resolvedStyle.width - w - 360); floating.style.top = Mathf.Clamp(pp.y - hh, 150, root.resolvedStyle.height - 380);
+            var s = B.mode == BuildController.Mode.Idle ? B.selected : null; floating.style.display = s ? DisplayStyle.Flex : DisplayStyle.None; Fit(); SpotTag(); GroupBar(); if (!s) return; if (houseEdge) Tycoon.ItemCard.Ask(floatSell); else turnL.style.display = turnR.style.display = Turns(s.def) ? DisplayStyle.Flex : DisplayStyle.None; var p = s.transform.position + Vector3.up * (s.def.wall ? World.WallHalf(s.data).y + .15f : s.built.height * s.data.scale * (s.def.partition && W.WallsDown ? .16f : 1) + .35f); var sp = IsoCamera.I.cam.WorldToScreenPoint(p); var pp = RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(sp.x, Screen.height - sp.y)); float w = floating.layout.width > 1 ? floating.layout.width : 262, hh = 60; floating.style.left = Mathf.Clamp(pp.x - w / 2, 10, root.resolvedStyle.width - w - 360); floating.style.top = Mathf.Clamp(pp.y - hh, 150, root.resolvedStyle.height - 380);
         }
     }
 }

@@ -107,7 +107,7 @@ namespace Casino.Tycoon
 
         public override string OutOfUse(ItemData d) => d?.type == "karaoke" && HasStage ? KaraokeBlocked : null;
 
-        bool HasStage => G?.Venue?.hall is { } hall && (Rooms.Has(RoomKind.Stage) || hall.items.Exists(i => i.type == "stage"));
+        bool HasStage => G?.Venue?.hall is { } hall && (Rooms.Ready(RoomKind.Stage) || hall.items.Exists(i => i.type == "stage" && G.OutOfUse(i) != Rooms.OpensLater)); // yapılan odadaki sahne sayılmaz (#1163)
 
         public override void Mods(ModSheet m)
         {

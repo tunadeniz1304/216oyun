@@ -73,7 +73,7 @@ namespace Casino.Tycoon
             foreach (var d in items)
             {
                 var row = TycoonHud.Box("he-row", scroll.contentContainer);
-                row.Add(Hud.Text(Catalog.Get(d.type).name, "he-name"));
+                row.Add(Hud.Text(Lang.T(Catalog.Get(d.type).name) + (costs.InBox(d) ? ", in the box" : ""), "he-name"));
                 row.Add(SellButton(d, scroll.contentContainer, () => Sell(d)));
             }
         }

@@ -188,6 +188,7 @@ namespace Casino.Tycoon
                 var list = new List<ItemData>();
                 if (!Short) return list;
                 foreach (var d in Hall.items) if (SalePrice(d) > 0 && !IsLastGame(d)) list.Add(d);
+                foreach (var d in Hall.box) if (SalePrice(d) > 0 && !IsLastGame(d)) list.Add(d); // eşyayı kutuya saklamak kapıyı açmaz (#1160)
                 list.Sort((a, b) => SalePrice(a) != SalePrice(b) ? SalePrice(b).CompareTo(SalePrice(a)) : a.id.CompareTo(b.id));
                 return list;
             }
@@ -195,7 +196,9 @@ namespace Casino.Tycoon
 
         /// Bu gece oynanabilir mi? Krupiye tutmak bedavadır; bozuk ya da elektriksiz makineyi açmak ise para ister.
         bool Runs(ItemData d) => HouseEdge.Of(d.type) != null && (Staff.NeedsDealer(d) ? !Wear.IsBroken(d) : G.OutOfUse(d) == null);
-        bool IsLastGame(ItemData d) => Runs(d) && !Hall.items.Exists(i => i.id != d.id && Runs(i));
+        /// Salondakinin yerini yalnız salondaki oyun tutar; kutudaki, ancak ne salonda ne kutuda başka oyun varsa sondur.
+        bool IsLastGame(ItemData d) => Runs(d) && !Hall.items.Exists(i => i.id != d.id && Runs(i)) && !(InBox(d) && Hall.box.Exists(i => i.id != d.id && Runs(i)));
+        public bool InBox(ItemData d) => Hall.box.Exists(i => i.id == d.id);
 
         /// Eşyayı satar, parasını dükkân öder. Listede yoksa hiçbir şey olmaz.
         public bool Sell(ItemData d)
@@ -204,10 +207,10 @@ namespace Casino.Tycoon
             if (World.I && World.I.data == Hall)
             {
                 if (BuildController.I) { BuildController.I.Cancel(); BuildController.I.Select(null); }
-                World.I.Remove(d.id); // salon değişince dükkân kasayı günceller
+                if (InBox(d)) World.I.RemoveFromBox(d.id); else World.I.Remove(d.id); // salon değişince dükkân kasayı günceller
                 return true;
             }
-            Hall.items.RemoveAll(i => i.id == d.id);
+            Hall.items.RemoveAll(i => i.id == d.id); Hall.box.RemoveAll(i => i.id == d.id);
             G.Find<Shop>()?.Settle();
             return true;
         }

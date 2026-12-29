@@ -112,7 +112,7 @@ namespace Casino
         }
         void DestroyItem(int id) { if (!items.TryGetValue(id, out var p)) return; p.ReleaseSeats(); items.Remove(id); if (Application.isPlaying) Destroy(p.gameObject); else DestroyImmediate(p.gameObject); /* testler oyun açılmadan çalışır */ }
 
-        public PlacedItem Add(ItemData d) { Remember(); d = d.Clone(); d.id = data.nextId++; d.book = d.basis = 0; d.rig = false; d.wear = 0; d.broken = false; data.items.Add(d); var p = Place(d, true); Commit(); return p; }
+        public PlacedItem Add(ItemData d) { Remember(); d = d.Clone(); d.id = data.nextId++; d.book = d.basis = d.paid = 0; d.rig = false; d.wear = 0; d.broken = false; data.items.Add(d); var p = Place(d, true); Commit(); return p; }
 
         /// Eşyanın yeni hâli. Yıpranması ve bozukluğu salondakinden gelir: çevirmek, taşımak ya da boyamak ne tamir eder ne eskitir.
         public void Replace(ItemData d, bool remember = true)
@@ -133,9 +133,10 @@ namespace Casino
         }
 
         /// Eşya ve üstünde asılı olanlar kutuya girer: tek geri alma adımı.
-        public void PutInBox(int id)
+        public void PutInBox(int id) => PutInBox(new HashSet<int> { id });
+        public void PutInBox(HashSet<int> ids)
         {
-            var gone = data.items.FindAll(i => i.id == id || i.host == id && Catalog.Get(i.type).wall); if (gone.Count == 0) return;
+            var gone = data.items.FindAll(i => ids.Contains(i.id) || ids.Contains(i.host) && Catalog.Get(i.type).wall); if (gone.Count == 0) return;
             Remember(); foreach (var i in gone) { data.items.Remove(i); data.box.Add(i); DestroyItem(i.id); } Commit();
         }
         /// Kutudaki eşya yeni yerine konur; numarası ve yıpranması kutudaki kayıttan gelir. Kutuda yoksa null.
@@ -144,6 +145,9 @@ namespace Casino
             int k = data.box.FindIndex(i => i.id == d.id); if (k < 0) return null;
             Remember(); d = d.Clone(); d.wear = data.box[k].wear; d.broken = data.box[k].broken; data.box.RemoveAt(k); data.items.Add(d); var p = Place(d, true); Commit(); return p;
         }
+
+        /// Kutudaki eşya satılır, salona hiç çıkmaz (#1160).
+        public void RemoveFromBox(int id) { int k = data.box.FindIndex(i => i.id == id); if (k < 0) return; Remember(); data.box.RemoveAt(k); Commit(); }
 
         public void RemoveAll(HashSet<int> ids)
         {
@@ -269,8 +273,6 @@ namespace Casino
             if (def.flat)
             {
                 if (d.type == Tycoon.StaffHelp.Shuffler && placing) return (why = Tycoon.StaffHelp.WhyNot(data, d)) == null;
-                foreach (var z in data.rooms)
-                    if (z.edge == HallPlan.AtLeft && o.c.x < -data.room.w / 2 && o.Overlaps(HallPlan.Way(data, z), .02f)) { why = "It blocks a doorway"; return false; }
                 // yere serilen ve tavana asılan eşya masalarla çakışmaz; House Edge'de kendi cinsinin üstüne de konmaz
                 if (GameMode.HouseEdge && Taken(d.type) is { } taken) foreach (var p in items.Values) if (p.data.id != d.id && Taken(p.data.type) == taken && o.Overlaps(Foot(p), .06f)) { why = taken == "ceilingfan" ? Overlap(p.def) : taken; return false; }
                 return true;

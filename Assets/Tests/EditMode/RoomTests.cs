@@ -155,7 +155,7 @@ namespace Casino.Tests
         [Test] public void The_toilet_waits_for_plumbing_only_when_someone_knows_about_it()
         {
             var pipes = new Pipes(); Day(out var rooms, pipes);
-            Assert.AreEqual("Needs plumbing first", rooms.WhyNot(Def(RoomKind.Toilet))); Assert.IsNull(rooms.WhyNot(Def(RoomKind.Bar))); Assert.IsNull(rooms.WhyNot(Def(RoomKind.Front)));
+            Assert.AreEqual(Rooms.NeedsPlumbing, rooms.WhyNot(Def(RoomKind.Toilet))); Assert.IsNull(rooms.WhyNot(Def(RoomKind.Bar))); Assert.IsNull(rooms.WhyNot(Def(RoomKind.Front)));
             pipes.ok = true; Assert.IsNull(rooms.WhyNot(Def(RoomKind.Toilet)));
             Day(out rooms); Assert.IsNull(rooms.WhyNot(Def(RoomKind.Toilet)), "tadilat sistemi gelene kadar şart yok");
         }
@@ -192,7 +192,7 @@ namespace Casino.Tests
         [Test] public void Skipping_nights_with_every_system_works_with_all_rooms()
         {
             var g = Game.Open(Game.FindSystems()); g.NewGame(); g.MoveIn(VenueDefs.Of(1).Make(), 1500); g.SkipNight(); g.NextDay(); g.Set(Stat.Cash, 9000, "test"); Assert.IsTrue(g.Find<Renovation>().Buy(Renovation.Of(RenovationKind.Water)), "tuvalet su ister"); foreach (var r in Rooms.OnSale) Assert.IsTrue(g.Find<Rooms>().Buy(r));
-            for (int i = 0; i < 3; i++) { g.SkipNight(); Assert.AreEqual(-(65 + CostNumbers.Rent[0]), g.Report.lines.Where(l => l.why == "Rent").Sum(l => l.amount)); g.NextDay(); }
+            for (int i = 0; i < 3; i++) { /* ilk gece yalnız kahvehane tarafı: ötekiler yapılıyor (#1163) */ g.SkipNight(); Assert.AreEqual(-((i == 0 ? 10 : 65) + CostNumbers.Rent[0]), g.Report.lines.Where(l => l.why == "Rent").Sum(l => l.amount)); g.NextDay(); }
         }
     }
 
@@ -241,7 +241,7 @@ namespace Casino.Tests
             Assert.IsEmpty(HallPlan.Between(world.data).Where(HallPlan.IsClosed), "üç oda ön kenarı doldurur");
         }
 
-        [Test] public void Street_door_moves_but_the_hall_entry_stays_clear()
+        [Test] public void The_street_door_stays_and_nothing_stands_in_front_of_it()
         {
             world.data.room.look = 1;
             var inside = crowd.DoorInside;
@@ -250,14 +250,13 @@ namespace Casino.Tests
             Buy(RoomKind.Front);
             var shop = Rooms.Area(RoomKind.Front).Value;
             Assert.AreEqual(inside, crowd.DoorInside);
-            Assert.AreEqual(outside.x - 2.6f, crowd.DoorOutside.x, .001f);
-            Assert.IsTrue(world.nav.LineFree(new Vector2(shop.xMin + .4f, 0), inside));
+            Assert.AreEqual(outside, crowd.DoorOutside);
+            Assert.IsFalse(world.data.rooms.Exists(z => HallPlan.Of(z).xMin < -world.data.room.w / 2 - .01f));
             Assert.IsTrue(Walk(shop.center));
-            foreach (float z in new[] { -.7f, 0, .7f })
-                Assert.IsFalse(world.CanPlace(New("plant", shop.center.x, z), out _));
+            Assert.IsFalse(world.CanPlace(New("plant", world.data.rooms[0].door, shop.yMax - .3f), out _));
             Assert.IsFalse(world.CanPlace(New("plant", inside.x, 0), out _));
-            Assert.IsTrue(world.CanPlace(New("plant", shop.center.x, -1.5f), out _));
-            foreach (float u in new[] { 0f, 1.6f })
+            Assert.IsTrue(world.CanPlace(New("plant", shop.xMax - .5f, shop.center.y), out _));
+            foreach (float u in new[] { 0f, shop.center.y })
             {
                 var clock = New("clock", 0, 0);
                 (clock.host, clock.u, clock.h) = (-4, u, 1.5f);

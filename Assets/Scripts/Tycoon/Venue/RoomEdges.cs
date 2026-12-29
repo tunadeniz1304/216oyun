@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Casino.Tycoon
 {
-    /// 1. mekânın odaları üç kenara dağılır (#986): kahvehane solda girişte, tuvalet arkada, bar sağda. Her kenarda bir oda durur.
+    /// 1. mekânın odaları üç kenara dağılır (#986): kahvehane önde sokak köşesinde, tuvalet arkada, bar sağda. Her kenarda bir oda durur.
     /// Yalnız LayoutData ile çalışır, ekransızdır. Ölçülerin hepsi oda ön kenardaymış gibidir (HallPlan.Plain).
     public static class RoomEdges
     {
@@ -14,7 +14,7 @@ namespace Casino.Tycoon
         /// Odanın önce denediği kenar başta. Kahvehanenin vitrini sokağa baktığı için yeri değişmez.
         static int[] Order(string room) => room switch
         {
-            nameof(RoomKind.Front) => new[] { HallPlan.AtLeft },
+            nameof(RoomKind.Front) => new[] { HallPlan.AtFront },
             nameof(RoomKind.Bar) => new[] { HallPlan.AtRight, HallPlan.AtBack },
             _ => new[] { HallPlan.AtBack, HallPlan.AtRight },
         };
@@ -25,12 +25,8 @@ namespace Casino.Tycoon
         static IEnumerable<float> Lefts(LayoutData l, int edge, float width)
         {
             var h = HallPlan.PlainHall(l, edge);
-            if (edge == HallPlan.AtLeft)
-            {
-                if (HallPlan.ShopWidth <= h.width + Tiny) yield return -HallPlan.ShopWidth / 2;
-                yield break;
-            }
             if (width > h.width + Tiny) yield break;
+            if (edge == HallPlan.AtFront) { yield return h.xMin; yield break; }
             bool right = edge == HallPlan.AtBack;
             for (float x = 0; x <= h.width - width + Tiny; x += Step) yield return right ? h.xMax - width - x : h.xMin + x;
         }
@@ -186,7 +182,7 @@ namespace Casino.Tycoon
         {
             var was = HallPlan.Plain(z);
             var p = HallPlan.PlainAt(l, z.room, edge, left, was.w);
-            if (edge != HallPlan.AtLeft) p.door = left + was.door - HallPlan.Of(was).xMin;
+            if (!HallPlan.HasShop(z)) p.door = left + was.door - HallPlan.Of(was).xMin;
             p.level = z.level;
             return p;
         }
@@ -214,7 +210,7 @@ namespace Casino.Tycoon
         }
 
         // ---------- eski kayıt ----------
-        /// Odaları ön kenarda yan yana duran eski 1. mekânı yeni plana geçirir. Odanın içi olduğu gibi taşınır;
+        /// Odaları ön kenarda yan yana duran (#986'dan önceki) ya da kahvehanesi kapının önünde olan (#988) 1. mekânı bugünkü plana geçirir. Odanın içi olduğu gibi taşınır;
         /// yeni kapının önünde ya da açılan duvarda kalan eşya kutuya girer. Dönen: kutuya girenlerin sayısı; taşınacak oda yoksa null.
         public static int? Settle(LayoutData l)
         {
@@ -228,12 +224,13 @@ namespace Casino.Tycoon
                     if (p.wall == 11) (p.wall, p.i) = (1, Mathf.RoundToInt(z.d / 2) - 1 - p.i);
                     else if (p.wall == 13) p.wall = 3;
                 }
-            var old = l.rooms.FindAll(z => z.edge == HallPlan.AtFront);
+            static bool Row(RoomZone z) => z.edge == HallPlan.AtFront && !(HallPlan.HasShop(z) && z.w > HallPlan.ShopWidth - Tiny); // yan yana duran eski plan
+            var old = l.rooms.FindAll(z => z.edge == HallPlan.AtLeft || Row(z));
             if (old.Count == 0) return null;
-            var shop = old.Find(HallPlan.HasShop);
+            var shop = old.Find(z => HallPlan.HasShop(z) && Row(z)); // eskisi daha derindi, içi yeniden dizilir
             var contents = shop == null ? null : Contents(l, new List<RoomZone> { shop });
             contents?.RemoveWhere(id => l.items.Exists(d => d.id == id && d.host == -2)); // eski binanın sağ duvarı en sağdaki odanındır, dükkân en soldaydı
-            l.paints.RemoveAll(p => p.room == "" && p.wall == 2); // odalar varken çizilmeyen ön duvar yeniden görünür
+            if (old.Exists(Row)) l.paints.RemoveAll(p => p.room == "" && p.wall == 2); // odalar varken çizilmeyen ön duvar yeniden görünür
             KeepPaint(l, () =>
             {
                 var (hall, _) = Without(l, old);
@@ -257,7 +254,7 @@ namespace Casino.Tycoon
                 float X(RoomZone goal) => was.Find(w => w.room == goal.room).x;
                 goals.Sort((a, b) => X(a).CompareTo(X(b))); // sağ duvardaki eşya en sağdaki odayla gider
                 Carry(l, goals);
-                if (shop?.edge == HallPlan.AtLeft) boxed += FitShop(l, shop, contents);
+                if (shop != null) boxed += FitShop(l, shop, contents);
             });
             return boxed;
         }

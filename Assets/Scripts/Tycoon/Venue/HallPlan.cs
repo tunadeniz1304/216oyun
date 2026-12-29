@@ -13,19 +13,15 @@ namespace Casino
         public const float Wall = .2f, Depth = 4, Doorway = 1.2f;
         /// Kapının iki yanında boş kalan yer: bir kişi yanından geçebilsin.
         public const float Clear = .5f;
-        /// Ön yüzün sokağa bakan vitrini, sol duvarın (3) o odaya düşen parçasının ortasında.
+        /// Ön yüzün sokağa bakan vitrini, sol duvarın (3) o odaya düşen parçasının ortasında. 1. mekânda kahvehane küçüktür, ön kenarda sokak köşesinde durur (#1169).
         public const float Shop = 2.4f, ShopWidth = 4.4f, ShopDepth = 2.4f, ShopOut = Wall + ShopDepth;
-        public static float DoorX(LayoutData l)
-        {
-            float x = -l.room.w / 2;
-            if (Spread(l)) foreach (var z in l.rooms) if (z.edge == AtLeft) return x - ShopOut;
-            return x;
-        }
+        /// Sokak kapısı hep salonun sol duvarındadır, önünde oda olmaz (#1169).
+        public static float DoorX(LayoutData l) => -l.room.w / 2;
         const float Tiny = .01f;
 
         /// Odaları derinleştiren iki parselin LayoutData.works'teki adları (#684).
         public const string DeeperKey = "Deeper", YardKey = "Yard";
-        /// Bu binada odaların derinliği: 4, parsellerle 6 ya da 8 m. Sokaktaki kahvehane hariç.
+        /// Bu binada odaların derinliği: 4, parsellerle 6 ya da 8 m. 1. mekânın kahvehanesi hariç.
         public static float DepthOf(LayoutData l) => Depth + (l.works.Contains(DeeperKey) ? Tycoon.Rooms.DeeperBy : 0) + (l.works.Contains(YardKey) ? Tycoon.Rooms.DeeperBy : 0);
 
         public static Rect Hall(LayoutData l) => new(-l.room.w / 2, -l.room.d / 2, l.room.w, l.room.d);
@@ -38,7 +34,6 @@ namespace Casino
             foreach (var z in l.rooms)
             {
                 if (z.edge == AtBack) r.yMax = Mathf.Max(r.yMax, z.z + z.d / 2);
-                else if (z.edge == AtLeft) r.xMin = Mathf.Min(r.xMin, z.x - z.w / 2);
                 else if (z.edge == AtRight) r.xMax = Mathf.Max(r.xMax, z.x + z.w / 2);
                 else r.yMin = Mathf.Min(r.yMin, z.z - z.d / 2);
             }
@@ -162,11 +157,10 @@ namespace Casino
 
         // ---------- kapılar ----------
         /// Odanın kapısında ve iki yanında boş kalması gereken yer.
-        public static Obb Way(LayoutData l, RoomZone z) => WayAt(l, z.edge, z.edge is AtLeft or AtBack ? -z.door : z.door);
+        public static Obb Way(LayoutData l, RoomZone z) => WayAt(l, z.edge, z.edge == AtBack ? -z.door : z.door);
         static Obb WayAt(LayoutData l, int edge, float x)
         {
             float y = PlainHall(l, edge).yMin;
-            if (edge == AtLeft) return Box(Rect.MinMaxRect(y - ShopOut, -.75f, y + Clear, .75f));
             return Box(Out(edge, Rect.MinMaxRect(x - Doorway / 2, y - Wall - Clear, x + Doorway / 2, y + Clear)));
         }
         /// Odanın kapısının önü (ileri > 0) ya da içi (ileri < 0), kapıdan bu kadar uzakta.
@@ -213,7 +207,6 @@ namespace Casino
             public float? At(Rect room, float? wish = null, int edge = AtFront)
             {
                 if (!open) return null;
-                if (edge == AtLeft) return Free(0, edge) ? 0f : null;
                 var h = PlainHall(l, edge);
                 float reach = room.width / 2 - Doorway / 2 - .1f, from = Mathf.Clamp(wish ?? room.center.x, room.center.x - reach, room.center.x + reach);
                 for (float off = 0; off <= reach + Mathf.Abs(from - room.center.x) + Tiny; off += .05f)

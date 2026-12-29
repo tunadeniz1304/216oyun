@@ -47,13 +47,7 @@ namespace Casino
                 {
                     if (HallPlan.WallOf(z.edge, own) != wall) return;
                     k.Push(new Vector3(0, 0, at - plane));
-                    if (z.edge != HallPlan.AtLeft) Piece(k, l, own, p, a, b, high, end0, end1);
-                    else if (own != 2) Piece(k, l, own, p, a, b, false, end0, end1);
-                    else
-                    {
-                        Piece(k, l, own, p, a, -World.DoorWidth / 2, false, end0, false);
-                        Piece(k, l, own, p, World.DoorWidth / 2, b, false, false, end1);
-                    }
+                    Piece(k, l, own, p, a, b, high && !HallPlan.HasShop(z), end0, end1); // kahvehane hep alçaktır (#988)
                     k.Pop();
                 }
                 Put(2, -r.xMax, -r.xMin, -r.yMin, true, true);
@@ -178,8 +172,8 @@ namespace Casino
                 if (HallPlan.HasShop(z))
                 {
                     Shapes.TeaCounter(k, RoomFixtures.TeaCounter(p));
-                    k.Push(new Vector3(-1.6f, 0, r.yMin), 180);
-                    Shapes.ShopWindow(k, 1, Low, RoomView.T, Pal.GreenDark, small: true);
+                    k.Push(new Vector3(r.xMin, 0, p.z), 270); // cam sokağa bakar
+                    Shapes.ShopWindow(k, HallPlan.Shop - .3f, Low, RoomView.T, Pal.GreenDark, small: true);
                     k.Pop();
                 }
                 k.Pop();

@@ -63,11 +63,14 @@ namespace Casino.Tycoon
             var plan = planView = new Drawing(0, Plan, true);
             left.Add(plan);
             plan.AddToClassList("rooms-plan");
-            plan.Add(Hud.Text("Main hall", "rooms-hall"));
+            var hallName = Hud.Text("Main hall", "rooms-hall");
+            if (Spread) (hallName.style.top, hallName.style.right) = (Length.Percent(51), Length.Percent(16)); // odalar dört yanda: salon ortada kalır
+            plan.Add(hallName);
             BindPlan(plan);
             var sum = TycoonHud.Box("rooms-sum", left);
             Row(sum, "Rooms", $"{Hall.rooms.Count} / {Limit}");
             Row(sum, "Free space", FreeSpaceText(Hall));
+            if (HallPlan.Spread(Hall)) sum.Add(Hud.Text(SidesLegend, "rooms-near"));
             Row(sum, "Room rent", NoRent ? "$0, building owned" : $"{Lang.Money(Due)} a night");
             if (PaidTotal > 0) Row(sum, "Paid in total", Lang.Money(PaidTotal));
             if (Has(RoomKind.Vip) && G.Find<NightShift>() is { } night) Row(sum, "VIP guests tonight", night.Plan().vips.ToString());
@@ -88,6 +91,9 @@ namespace Casino.Tycoon
             foreach (var r in RoomDefs.All) if (r.venue == G.Venue.tier + 1 && !r.retired) next += (next == "" ? "" : ", ") + (next == "" ? r.name : r.name.StartsWith("VIP") ? r.name : r.name.ToLowerInvariant());
             return (Owned.Exists(r => r.retired) ? "Only the slot hall can be sold. The other rooms stay with the building." : "A room stays with the building, it cannot be sold.") + (next == "" ? "" : $"\nIn the next venue: {next}.");
         }
+
+        /// 1. mekânda boş yer metreyle değil kenarla sayılır.
+        public const string SidesLegend = "One room fits on each side. Gold frames around the hall show the free sides.";
 
         static void Row(VisualElement parent, string name, string value)
         {
@@ -182,7 +188,21 @@ namespace Casino.Tycoon
             // iki boyun da engeli aynıysa bir kere, yalnız büyüğününse onun adıyla
             why ??= whys[0];
             if (why == null && whys.Length > 1 && whys[1] != null) why = "Large: " + char.ToLowerInvariant(whys[1][0]) + whys[1][1..];
-            if (why != null) text.Add(Hud.Text(why, "rooms-why"));
+            if (why == null) return;
+            var line = Hud.Text(why, "rooms-why");
+            text.Add(line);
+            if (why != NeedsPlumbing) return;
+            line.AddToClassList("rooms-link");
+            line.pickingMode = PickingMode.Position;
+            line.RegisterCallback<ClickEvent>(e => { e.StopPropagation(); Refuse(why); });
+        }
+
+        /// Alınamayan odaya basınca nedeni yazar; eksik olan tadilatsa Venue penceresini açar.
+        static void Refuse(string why)
+        {
+            Sfx.Play("no");
+            Hud.I.Toast(why);
+            if (why == NeedsPlumbing) TycoonHud.I.Press("Venue");
         }
 
         /// Bina üç yönde büyür.
@@ -299,8 +319,15 @@ namespace Casino.Tycoon
             if (Paid(r.kind) is { } paid) money.Add(Hud.Text($"Paid {Lang.Money(paid)}", "rooms-about"));
             string rent = Lang.Money(DueOf(zone != null ? RentOf(zone, Tier) : r.rent));
             money.Add(Hud.Text(NoRent ? "$0 rent, owned" : Wide ? $"Rent {rent}" : $"+{rent} rent a night", "rooms-rent")); // iki sütunda yer dar
+            if (!Furnished(r)) side.Add(Hud.Text(r.next, "rooms-about"));
             var row = TycoonHud.Box("rooms-own", side);
             row.Add(Hud.Text("Yours", "rooms-mine"));
+            if (!Furnished(r))
+            {
+                var items = Hud.Btn(null, "Open Items", () => { TycoonHud.I.CloseWindow(); Hud.I.OpenItems(); }, null, "rooms-role");
+                items.name = "open-items";
+                row.Add(items);
+            }
             if (r.kind is RoomKind.Bar or RoomKind.Vault or RoomKind.Stage or RoomKind.Office or RoomKind.Security)
                 row.Add(Hud.Btn(Ico.People, "Staff", () => { TycoonHud.I.CloseWindow(); TycoonHud.I.Press("Staff"); }, null, "rooms-role"));
             if (r.retired)
@@ -349,13 +376,23 @@ namespace Casino.Tycoon
 
         void Click(RoomDef r, float width, RoomPlace here = null)
         {
-            if (WhyNot(r, width, here) is { } why) { Sfx.Play("no"); Hud.I.Toast(why); return; }
+            if (WhyNot(r, width, here) is { } why) { Refuse(why); return; }
             if (!Press(r, width, here)) { Fill(); FillPick(); return; }
             if (here != null) TycoonHud.I.CloseWindow();
             Sfx.Play("place");
-            Hud.I.Toast($"The {InText(r.kind)} is ready. {r.next}".TrimEnd(), true);
+            Hud.I.Toast(Bought(r), true);
             Fill();
         }
+
+        /// Alınan odanın bildirimi. Yapılırken işe yaramadığı için "artık şunu yapabilirsin" denmez.
+        public static string Bought(RoomDef r)
+        {
+            string name = $"The {InText(r.kind)} is ";
+            if (Unfinished(r.kind)) return name + "being built and opens tomorrow morning.";
+            return (name + "ready. " + (Furnished(r) ? r.next : "Open Items and " + char.ToLowerInvariant(r.next[0]) + r.next[1..])).TrimEnd();
+        }
+        /// Oyuncunun eşya koyması beklenen odada hiç eşya yoksa false.
+        static bool Furnished(RoomDef r) => !r.next.StartsWith("Place ") || Inside(r.kind).Count > 0;
 
         static Color Paint(RoomDef r) => Palette.Get(r.paint);
 
@@ -518,10 +555,10 @@ namespace Casino.Tycoon
             var h = HallPlan.Hall(hall);
             if (HallPlan.Spread(hall))
             {
-                // Solda dükkân, sağda ve arkada parseller.
-                float out3 = HallPlan.Wall + HallPlan.DepthOf(hall) + deeper, wide = h.width + more + out3 + HallPlan.ShopOut + 2.3f, tall = h.height + out3 + .7f;
+                // Önde dükkân, sağda ve arkada parseller.
+                float out3 = HallPlan.Wall + HallPlan.DepthOf(hall) + deeper, wide = h.width + more + out3 + 2.3f, tall = h.height + out3 + HallPlan.ShopOut + .7f;
                 float k = Mathf.Min(box.width / wide, box.height / tall);
-                return (k, (box.width - wide * k) / 2 + (1.95f + HallPlan.ShopOut) * k, (box.height - tall * k) / 2 + (.35f + out3) * k, h);
+                return (k, (box.width - wide * k) / 2 + 1.95f * k, (box.height - tall * k) / 2 + (.35f + out3) * k, h);
             }
             const float road = 1.6f, pad = .35f;
             float bottom = h.yMin - HallPlan.Wall - HallPlan.DepthOf(hall) - deeper;
@@ -577,7 +614,7 @@ namespace Casino.Tycoon
             var (s, x0, y0, h) = PlanTransform(Hall, box, more, deeper);
             const float road = 1.6f, pad = .35f;
             bool spread = Spread;
-            float bottom = spread ? h.yMin : h.yMin - HallPlan.Wall - HallPlan.DepthOf(Hall);
+            float bottom = spread ? h.yMin - HallPlan.ShopOut : h.yMin - HallPlan.Wall - HallPlan.DepthOf(Hall);
             float top = spread ? h.yMax + HallPlan.Wall + HallPlan.DepthOf(Hall) : h.yMax;
             Rect Aside(Rect r) => spread && more > 0 && r.xMin > h.xMax - .01f ? new Rect(r.x + more, r.y, r.width, r.height) : r;
             Vector2 At(float x, float z) => new(x0 + (x - h.xMin) * s, y0 + (h.yMax - z) * s);
@@ -600,7 +637,7 @@ namespace Casino.Tycoon
 
             p.lineCap = LineCap.Butt;
             p.lineJoin = LineJoin.Miter;
-            float street = h.xMin - (spread ? HallPlan.ShopOut : 0);
+            float street = h.xMin;
             Fill(Rect.MinMaxRect(street - road - pad * .5f, bottom, street - .45f, top), Street);
             for (float z = bottom + .4f; z < top - .6f; z += 1.2f) Line(Paper, 3, At(street - road / 2 - .35f, z), At(street - road / 2 - .35f, z + .6f));
 
@@ -613,11 +650,11 @@ namespace Casino.Tycoon
             // 1. mekânda her kenarın kendi yeri vardır (#986)
             var strips = new List<Rect>();
             if (spread)
-                foreach (int edge in new[] { HallPlan.AtLeft, HallPlan.AtBack, HallPlan.AtRight })
+                foreach (int edge in new[] { HallPlan.AtFront, HallPlan.AtBack, HallPlan.AtRight })
                 {
-                    if (edge == HallPlan.AtLeft)
+                    if (edge == HallPlan.AtFront)
                     {
-                        strips.Add(new Rect(street, -HallPlan.ShopWidth / 2, HallPlan.ShopOut, HallPlan.ShopWidth));
+                        strips.Add(new Rect(h.xMin, bottom, HallPlan.ShopWidth, HallPlan.ShopOut));
                         continue;
                     }
                     var side = HallPlan.PlainHall(Hall, edge);
