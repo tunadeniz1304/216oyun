@@ -28,7 +28,7 @@ namespace Casino.EditorTools
             G.Set(Stat.Cash, 3000, "test");
             var d = Catalog.Get("hilo").NewData(); d.x = d.z = 0; World.I.Add(d); yield return 3;
             G.Find<Staff>().FillTables(); yield return 15;
-            Check(Root.Query(className: "goals-stamp").ToList().Count == 3, "üç damga yok");
+            Check(Root.Q("Goals").Query(className: "goals-stamp").ToList().Count == 3, "üç damga yok"); // dar ekranın küçük damgaları ayrı durur
             Check(!Says("TODAY"), "ilk gün sipariş çıktı");
             Shot("1_stamps"); yield return 5;
             var stamp = Root.Query(className: "goals-stamp").ToList()[1];
