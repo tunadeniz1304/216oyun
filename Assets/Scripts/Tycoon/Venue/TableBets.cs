@@ -397,6 +397,14 @@ namespace Casino.Tycoon
             var inward = p.stackAt - p.seat; inward.y = 0;
             return p.seat + inward.normalized * .3f + Vector3.Cross(Vector3.up, inward.normalized) * .11f + Vector3.up * (p.stackAt.y + .03f);
         }
+        /// Yemek tabağının yeri: oyuncunun önünde, fişlerinin öbür yanında (#1172).
+        public Vector3 PlateAt(int seat)
+        {
+            var p = places[seat]; var inward = p.stackAt - p.seat; inward.y = 0; inward.Normalize();
+            var right = Vector3.Cross(Vector3.up, inward); var chips = p.stackAt - p.seat;
+            float side = Vector3.Dot(chips, right) > .02f ? -1 : 1;
+            return new Vector3(p.seat.x, p.stackAt.y, p.seat.z) + inward * .33f + right * (side * .15f);
+        }
         /// Krupiyenin eli: topta, kartta, zarda ya da kasaya çektiği fişlerde; değilse masanın kenarında.
         public Vector3 DealerHand
         {

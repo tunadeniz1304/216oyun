@@ -44,7 +44,8 @@ namespace Casino
             float tableScale = data.scale > 0f ? data.scale : 1f;
             float top = transform.position.y + .66f * tableScale;
             string model = Tycoon.GamePacks.ModelOf(data.type);
-            float edge = transform.position.y + PersonBody.EdgeHeight(model) * tableScale;
+            string kind = Tycoon.GamePacks.Of(data.type)?.DealerKind ?? model;
+            float edge = transform.position.y + PersonBody.EdgeHeight(kind) * tableScale;
             for (int i = 0; i < seats.Count; i++)
             {
                 if (seats[i].user is not { } u || !u) continue;
@@ -54,14 +55,15 @@ namespace Casino
                     if (time < 1e6f && time >= shown)
                     {
                         if (Ball != null) { if (visual.Find("ball") is { } bp) aim = bp.position; }
+                        else if (kind is "overunder" or "sicbo") aim = visual.Find(kind == "sicbo" ? SicBoTable.DomePart : OverUnderBoard.Die1) is { } dice ? dice.position : null;
                         else if (Bets.Toss != null && Bets.Toss.Number > 0)
                         {
                             if (model == "barbut") { var c = built.layout.center; aim = visual.TransformPoint(new Vector3(c.x, .66f, c.y)); }
                             else if (model == "hilo") { var c = Tycoon.TableThrow.Side(built.layout, false, System.Math.Sign(Bets.Toss.Number - 7)).center; aim = visual.TransformPoint(new Vector3(c.x, .66f, c.y)); }
                         }
                     }
-                    u.body.Table(model, busy, time, shown, top, aim, edge, tableScale);
-                    bool dealerReach = Bets.DealerReach && !(model is "roulette" or "fortune" && busy);
+                    u.body.Table(kind, busy, time, shown, top, aim, edge, tableScale);
+                    bool dealerReach = Bets.DealerReach && kind != "bingo" /* sahneden fişe uzanmaz */ && !(model is "roulette" or "fortune" && busy);
                     if (u.Using && u.body.act == Act.Deal && u.body.Doing == Gesture.None && dealerReach) Tycoon.HandReach.To(u, visual.TransformPoint(Bets.DealerHand));
                     continue;
                 }
@@ -74,6 +76,12 @@ namespace Casino
                     && (seats[i].IsStaff || u.body.look.figure == null || !u.body.seated || Bets.PlayerReach(i)))
                     Tycoon.HandReach.To(u, visual.TransformPoint(seats[i].IsStaff ? Bets.DealerHand : Bets.HandOf(i)));
             }
+        }
+        /// a'nın önünde yemek tabağının duracağı yer, dünyada (#1172). Masa yüzü yoksa (makine) null.
+        internal Vector3? PlateSpot(Agent a)
+        {
+            int i = seats.FindIndex(s => s.user == a);
+            return a && visual && Bets != null && i >= 0 && i < Bets.Count && !seats[i].IsStaff ? visual.TransformPoint(Bets.PlateAt(i)) : null;
         }
         /// Sandalyedekinin son sonucu masada ya da makinenin ekranında görünüyor mu (HallCheer)? passed: elin oynanmasından beri geçen saniye.
         /// hand: sonucun göründüğü el (TableBets.Due); makinede kullanılmaz.

@@ -118,6 +118,9 @@ namespace Casino.Tycoon
             Pose(0f);
         }
 
+        /// Krupiye fanusu topuzundan tutup sallar (#1172).
+        public override Vector3? Hand => dome != null && !calm && t < SicBoTable.Land ? dome.localPosition + dome.localRotation * Quaternion.Inverse(domeLie) * Vector3.up * SicBoTable.Knob : null;
+
         public override void Step(float dt)
         {
             if (t >= SicBoTable.Seconds + SicBoTable.Rest) return;
@@ -142,8 +145,8 @@ namespace Casino.Tycoon
             float amp = calm ? SicBoTable.Calm : 1f, env = 1f - k, arch = Sin(k * PI);
             if (dome != null)
             {
-                float sway = Sin(k * PI * 3f) * 3.2f * amp * env;
-                dome.localPosition = domeHome + Vector3.up * (arch * .018f * amp);
+                float sway = Sin(k * PI * 5f) * 4.5f * amp * env;
+                dome.localPosition = domeHome + Vector3.up * (arch * .04f * amp);
                 dome.localRotation = domeLie * Quaternion.Euler(sway * .6f, 0, sway);
             }
             for (int i = 0; i < 3; i++)

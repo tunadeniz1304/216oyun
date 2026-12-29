@@ -19,6 +19,8 @@ namespace Casino
         public static readonly Vector3 DomeHome = DomeBase + new Vector3(0, BaseHeight, 0);
         public static Vector3 DieHome(int i) => DomeHome + new Vector3((i - 1) * .066f, DiceHalf + .003f, i == 1 ? -.012f : .014f);
         public static string DiePart(int i) => $"sicbodice{i}";
+        /// Fanusun topuzunun yüksekliği.
+        public const float Knob = .238f;
         /// Elin süresi: zarlar karışır (Land), sonuç okunur, ödeme ve yeni bahis.
         public const float Land = .55f, Seconds = 1f, Rest = 1f;
         /// Fewer effects açıkken fanusun ve zıplamanın kalan payı.

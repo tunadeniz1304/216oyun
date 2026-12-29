@@ -17,7 +17,10 @@ namespace Casino
             const float up = Felt / .744f, cards = .3f; float y = Felt + .0045f;
             // Masa yüksekliği öteki masalarınkiyle bir olsun diye yalnız boyu değişir.
             NewModel(s, "bingo", 1, up, 1, Vector3.zero);
-            s.Part(Tycoon.TombalaRound.Cage, V(1.42f, 1.02f * up, 1.95f)).Model(ModelFile.Get("bingoglobe"), n => ModelColour(s, n));
+            var globe = s.Part(Tycoon.TombalaRound.Cage, V(1.42f, 1.02f * up, 1.95f)); globe.Model(ModelFile.Get("bingoglobe"), n => ModelColour(s, n));
+            // Çağırıcının çevirdiği kol (#1172).
+            var grip = Tycoon.TombalaRound.BingoGrip; float elbow = grip.x + .035f;
+            globe.Rod(V(-.3f, 0, 0), V(elbow, 0, 0), .011f, Pal.Gold, 8); globe.Rod(V(elbow, 0, 0), V(elbow, 0, grip.z), .011f, Pal.Gold, 8); globe.Rod(V(elbow, 0, grip.z), V(grip.x - .035f, 0, grip.z), .016f, Pal.WoodDark, 10);
             // Çekilen toplar panonun altındaki rafa dizilir, her biri bir harfin altına.
             for (int i = 0; i < Tycoon.TombalaRound.Balls; i++)
                 s.Part(Tycoon.TombalaRound.Ball(i), V(-1.42f + i * .4f, 1.01f * up + .075f, 2.26f)).Ellipsoid(Vector3.zero, Vector3.one * .07f, bingoBalls[i], 14, 10);

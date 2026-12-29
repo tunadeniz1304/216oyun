@@ -35,14 +35,18 @@ namespace Casino.Tycoon
             return card;
         }
         public override ItemStat MakeStats() => new() { price = 450, appeal = 2, breaks = true };
-        public override PackRound MakeRound(Transform visual, Built built, int seats) => new TombalaRound(visual, seats);
+        public override PackRound MakeRound(Transform visual, Built built, int seats) => new TombalaRound(visual, seats, turners: new[] { 0, 2 });
     }
 
-    /// Masadaki el: kafes döner, toplar sırayla oluğa iner, herkesin kartında işaretler birikir, kazananın kartı dolar.
-    /// "Fewer effects" açıkken kafes dönmez, toplar yerinde belirir.
+    /// Masadaki el: kafesi yanındaki oyuncu (bingoda çağırıcı) kolundan çevirir (#1172), toplar sırayla oluğa iner, herkesin kartında işaretler birikir, kazananın kartı dolar.
+    /// Kola yakın iki sandalye de boşsa kafes kendi kendine dönmez, toplar yine iner. "Fewer effects" açıkken kafes dönmez, toplar yerinde belirir.
     public class TombalaRound : PackRound
     {
-        const float Spin = 1.1f, First = .5f, Gap = .28f, Land = 2.1f, Seconds = 2.6f, Rest = 1.4f, Turns = 2;
+        const float Spin = 1.1f, First = .5f, Gap = .28f, Land = 2.1f, Seconds = 2.6f, Rest = 1.4f;
+        /// El kola bu kadar saniyede varır, kafes ondan sonra döner; el Turned'e kadar koldadır.
+        public const float Grab = .15f, Turned = Grab + Spin;
+        /// Kolun tutulacak yeri, kafesin kendi ölçüsünde.
+        public static readonly Vector3 TombalaGrip = new(.277f, 0, .05f), BingoGrip = new(-.37f, 0, .07f);
         public const int Balls = 5, Marks = 5;
         protected override (float land, float seconds, float rest) Times => (Land, Seconds, Rest);
 
@@ -58,8 +62,15 @@ namespace Casino.Tycoon
         readonly int need; readonly float fall;
 
 
-        public TombalaRound(Transform visual, int count, int need = Marks, float fall = .22f)
+        /// Kola eli yeten sandalyeler, öncelik sırasıyla. null: kafesi görevli çevirir.
+        readonly int[] turners;
+        /// Bu el kafesi çeviren sandalye, yoksa -1.
+        public int Turner { get; private set; } = -1;
+        bool Turns => (turners == null || Turner >= 0) && !Effects.Fewer;
+
+        public TombalaRound(Transform visual, int count, int need = Marks, float fall = .22f, int[] turners = null)
         {
+            this.turners = turners;
             (this.need, this.fall) = (need, fall);
             cage = visual.Find(Cage);
             for (int i = 0; i < Balls; i++) { balls[i] = visual.Find(Ball(i)); at[i] = balls[i].localPosition; }
@@ -79,6 +90,7 @@ namespace Casino.Tycoon
         public override void Begin(IReadOnlyList<int?> results, System.Random dice)
         {
             Clear(); t = 0;
+            if (turners != null) foreach (int s in turners) if (Turner < 0 && s < results.Count && results[s] != null) Turner = s;
             for (int i = 0; i < want.Length; i++)
                 want[i] = i < results.Count && results[i] is { } r ? r > 0 ? need : dice.Next(1, need) : 0;
         }
@@ -88,7 +100,7 @@ namespace Casino.Tycoon
             if (t >= Seconds + Rest) return;
             before = t; t += dt;
             bool still = Effects.Fewer;
-            if (!still && t < Spin + dt) cage.localRotation = Quaternion.Euler(360 * Turns * Mathf.SmoothStep(0, 1, t / Spin), 0, 0);
+            if (Turns && t < Turned + dt) cage.localRotation = Quaternion.Euler(360 * Mathf.SmoothStep(0, 1, (t - Grab) / Spin), 0, 0);
             for (int i = 0; i < Balls; i++)
             {
                 float k = (t - First - i * Gap) / fall;
@@ -103,9 +115,13 @@ namespace Casino.Tycoon
             if (t >= Land) for (int s = 0; s < want.Length; s++) if (want[s] == need) TableBets.Set(full[s], true);
         }
 
+        /// Çevirenin eli kolla birlikte döner.
+        public override Vector3? ThrowerHand(int seat) => seat == Turner && Turns && t < Turned ? cage.localPosition + cage.localRotation * TombalaGrip : null;
+
         public override void Hide(int seat)
         {
             want[seat] = 0;
+            if (seat == Turner) Turner = -1; // kalktı: kol olduğu yerde kalır
             foreach (var m in marks[seat]) TableBets.Set(m, false);
             TableBets.Set(full[seat], false);
         }
