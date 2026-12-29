@@ -77,7 +77,7 @@ namespace Casino.Tycoon
             of = G;
             layer.BringToFront();
             panel = TycoonHud.Box("panel he-dev", layer, true);
-            var top = TycoonHud.Box("he-row dev-top", panel);
+            var top = TycoonHud.Box("dev-top", panel);
             top.Add(Hud.Text("Dev menu (Ctrl+Shift+F1)", "side-title"));
             search = new TextField("Search");
             top.Add(search);
@@ -85,7 +85,7 @@ namespace Casino.Tycoon
             search.RegisterCallback<FocusOutEvent>(_ => Typing = false);
             search.RegisterCallback<DetachFromPanelEvent>(_ => Typing = false);
             search.RegisterValueChangedCallback(e => Filter(e.newValue));
-            tabs = TycoonHud.Box("he-row dev-tabs", panel);
+            tabs = TycoonHud.Box("dev-tabs", panel);
             void Add(Tab tab, string name)
             {
                 var b = Btn(name, () => Show(tab), "dev-tab");

@@ -8,7 +8,7 @@
     background-color: var(--slate);
     border-color: var(--slate-line);
 }
-.he-dev .dev-top { justify-content: space-between; margin-bottom: 14px; }
+.he-dev .dev-top { flex-direction: row; align-items: center; min-height: 56px; justify-content: space-between; margin-bottom: 14px; }
 .he-dev .unity-text-field { width: 46%; min-height: 48px; margin: 0; }
 .he-dev .unity-text-field__label {
     min-width: 80px;
@@ -28,7 +28,7 @@
 }
 .he-dev .unity-text-field__input:focus { border-color: var(--amber); }
 .he-dev .he-row { min-height: 56px; }
-.he-dev .dev-tabs { margin-bottom: 12px; }
+.he-dev .dev-tabs { flex-direction: row; align-items: center; min-height: 56px; margin-bottom: 12px; }
 .he-dev .btn.dev-tab { flex-grow: 1; padding: 0 10px; margin: 0 3px; }
 .he-dev .btn.dev-on { background-color: var(--amber-soft); border-color: var(--amber); }
 .he-dev .dev-on .hint-text { color: var(--amber); }
