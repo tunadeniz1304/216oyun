@@ -200,7 +200,7 @@ namespace Casino.Tests
             g = Make.Day(costs);
             Put("slot");
             g.Set(Stat.Cash, costs.BiggestBet, "test");
-            string line = $"Low cash: biggest win {Lang.Money(costs.BiggestWin)}, you have {Lang.Money(g.Cash)}. Costs {Lang.Money(costs.Tonight)}";
+            string line = $"Low cash: {Lang.Money(g.Cash)}, keep {Lang.Money(costs.SafeCash)} for winners. Costs {Lang.Money(costs.Tonight)}";
             Assert.AreEqual((line, TycoonHud.DoorLook.Warn), TycoonHud.DoorLine(g));
             Assert.LessOrEqual(line.Length, 62);
             Assert.IsTrue(g.PressOpen());

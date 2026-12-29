@@ -279,7 +279,7 @@ namespace Casino.EditorTools
             var chair = W.Add(d); yield return 3;
             int n = W.data.items.Count, cash = G.Cash;
             B.Select(chair); yield return 3;
-            for (var e = Tap(Key.Delete); e.MoveNext();) yield return e.Current;
+            for (int i = 0; i < 2; i++) for (var e = Tap(Key.Delete); e.MoveNext();) yield return e.Current; // ilki sorar, ikincisi satar
             Check(W.data.items.Count == n - 1 && G.Cash > cash, $"Delete satmadı: {n} {W.data.items.Count}, kasa {cash} {G.Cash}");
         }
         static IEnumerator Fit()
