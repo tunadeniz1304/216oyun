@@ -666,3 +666,7 @@ Bedel, kira ve sayılar öneridir.
 - Para çekme makinesi çekiş başına güveni 0,1 düşürür (0,5 idi). Eski sayı kumarhanede güveni her gece eritiyor, kazandırdığından fazlasını kaybettiriyordu.
 - Cam bar kulüpte $3.000, kumarhanede $6.000. Oda istemeden bar odasıyla aynı içkiyi satar; $1.900 iken bar odası açmanın anlamı kalmıyordu.
 - Paketle gelen eşyanın satış değeri kumarhaneye taşınınca artmaz.
+
+## Kilitli seçeneğin nedeni kartta (#1142)
+- Olay kartında kapalı seçeneğin altında nedeni yazar, ipucunda tekrarlanmaz. Açık seçeneklerde yine yalnız ad, şans ve fiyat durur (#902, 11A).
+- Salon derbide de dolacaksa derbi kartı gelmez. Bahis salonu varsa her durumda gelir.

@@ -43,12 +43,12 @@ namespace Casino.EditorTools
                 yield return 12; Fits(t.id);
                 foreach (var b in Root.Query(className: "ev-choice").ToList())
                     Check(b.Q<Label>(className: "ev-tag") == null && b.Q<Label>(className: "ev-default") == null && b.Q<Label>(className: "ev-fail") == null
-                        && b.Q<Label>(className: "ev-why") == null && b.Q(className: "ev-changes") == null, $"{t.id}: seçenekte ayrıntı yüzeyde kaldı");
+                        && b.Q<Label>(className: "ev-why") != null == b.ClassListContains("off") && b.Q(className: "ev-changes") == null, $"{t.id}: seçenekte ayrıntı yüzeyde kaldı");
                 if (t.id == "5.4")
                 {
                     var locked = Root.Query(className: "ev-choice").ToList().FirstOrDefault(b => b.Q<Label>(className: "ev-choice-text")?.text == "Use the hidden exit");
                     Check(locked != null && locked.ClassListContains("off"), "5.4 gizli çıkış kapalı değil");
-                    Check(locked?.tooltip?.Contains("secret entrance") == true, "5.4 kilitli neden ipucunda yok: " + locked?.tooltip);
+                    Check(locked?.Q<Label>(className: "ev-why")?.text.Contains("secret entrance") == true && locked.tooltip?.Contains("secret entrance") != true, "5.4 kilitli neden kartta değil");
                     if (locked != null)
                     {
                         Check(HoverStep.On(locked), "5.4 kilitli seçeneğe fare değmedi"); yield return 8;
