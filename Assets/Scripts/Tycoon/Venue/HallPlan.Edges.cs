@@ -3,11 +3,11 @@ using UnityEngine;
 
 namespace Casino
 {
-    /// 1. mekânın planı (#986): odalar salonun sol, arka ve sağ kenarına dağılır, her kenarda bir oda durur.
+    /// 1. mekânın planı (#986): odalar salonun ön, arka ve sağ kenarına dağılır, her kenarda bir oda durur.
     /// Hesap tek yerde yapılsın diye her oda önce ön kenardaymış gibi düşünülür (Plain), sonra kenarına döndürülür (Out). Dönüş salonun ortası çevresindedir.
     public static partial class HallPlan
     {
-        /// RoomZone.edge. Sol kenar sokağa bakar.
+        /// RoomZone.edge. Sol kenar sokağa bakar, kapı oradadır; orada yalnız #988 ile #1169 arasındaki kayıtlarda oda vardır, açılınca taşınır (RoomEdges.Settle).
         public const int AtFront = 0, AtBack = 1, AtRight = 2, AtLeft = 3;
 
         /// Odaları kenarlara dağılan bina mı? Yalnız 1. mekân; öteki mekânlarda odalar ön kenarda yan yanadır.
@@ -48,8 +48,9 @@ namespace Casino
         /// Kapısı odanın ortasında, sol ucu left olan oda; ön kenardaymış gibi.
         public static RoomZone PlainAt(LayoutData l, string room, int edge, float left, float width)
         {
-            if (edge == AtLeft) width = ShopWidth;
-            float deep = edge == AtLeft ? ShopDepth : DepthOf(l);
+            bool shop = room == nameof(Tycoon.RoomKind.Front);
+            if (shop) width = ShopWidth;
+            float deep = shop ? ShopDepth : DepthOf(l);
             return new RoomZone { room = room, x = left + width / 2, z = PlainHall(l, edge).yMin - Wall - deep / 2, w = width, d = deep, door = left + width / 2 };
         }
 
@@ -71,8 +72,7 @@ namespace Casino
             {
                 var r = Of(z);
                 Rect a, b;
-                if (z.edge == AtLeft) (a, b) = (Rect.MinMaxRect(all.xMin, h.yMin, h.xMin, r.yMin), Rect.MinMaxRect(all.xMin, r.yMax, h.xMin, h.yMax));
-                else if (z.edge == AtRight) (a, b) = (Rect.MinMaxRect(h.xMax, h.yMin, all.xMax, r.yMin), Rect.MinMaxRect(h.xMax, r.yMax, all.xMax, h.yMax));
+                if (z.edge == AtRight) (a, b) = (Rect.MinMaxRect(h.xMax, h.yMin, all.xMax, r.yMin), Rect.MinMaxRect(h.xMax, r.yMax, all.xMax, h.yMax));
                 else
                 {
                     float y0 = z.edge == AtBack ? h.yMax : all.yMin, y1 = z.edge == AtBack ? all.yMax : h.yMin;
@@ -112,16 +112,9 @@ namespace Casino
             {
                 var p = Plain(z);
                 var r = Of(p);
-                if (WallOf(z.edge, 2) == wall)
-                {
-                    // Sokak yüzünde kapı ve vitrin boş kalır.
-                    float end = z.edge == AtLeft ? -World.DoorWidth / 2 - .1f : -r.xMin;
-                    list.Add(new Run(-r.xMax, end, -r.yMin - plane, z.room, 2));
-                }
+                if (WallOf(z.edge, 2) == wall) list.Add(new Run(-r.xMax, -r.xMin, -r.yMin - plane, z.room, 2));
                 if (WallOf(z.edge, 1) == wall) list.Add(new Run(-r.yMax, -r.yMin, r.xMax - plane, z.room, 1));
-                if (WallOf(z.edge, 3) != wall) continue;
-                if (z.edge == AtFront && HasShop(z)) { list.Add(new Run(r.yMin, p.z - Shop / 2, -r.xMin - plane, z.room, 3)); list.Add(new Run(p.z + Shop / 2, r.yMax, -r.xMin - plane, z.room, 3)); }
-                else list.Add(new Run(r.yMin, r.yMax, -r.xMin - plane, z.room, 3));
+                if (WallOf(z.edge, 3) == wall) list.Add(new Run(r.yMin, r.yMax, -r.xMin - plane, z.room, 3));
             }
             return list;
         }
@@ -137,7 +130,6 @@ namespace Casino
         public static float Off(LayoutData l, int wall, float u)
         {
             if (!Spread(l) || l.rooms.Count == 0) return 0;
-            if (wall == World.DoorWall && Mathf.Abs(u) < ShopWidth / 2 && DoorX(l) < -l.room.w / 2) return ShopOut;
             float best = 0, near = float.MaxValue;
             foreach (var r in Runs(l, wall)) { float gap = Mathf.Max(r.a - u, u - r.b, 0); if (gap < near) (near, best) = (gap, r.off); }
             return best;

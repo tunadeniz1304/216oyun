@@ -20,6 +20,7 @@ namespace Casino
         /// Araba kapının görüş alanında mı?
         public bool AtDoor => car && Abs(z) < Zone; public float Z => z;
 
+        /// Limanda yol biraz uzaktadır: kapının önünde sıra ve tente için geniş kaldırım kalır.
         public static float RoadAt(RoomData room, bool houseEdge) => -room.w / 2 - 1.95f - Wide / 2 - (houseEdge && room.look == 1 ? HallPlan.ShopOut : 0);
         public static float RoadX => RoadAt(World.I.data.room, GameMode.HouseEdge);
         /// Yolun z eksenindeki başı (-z) ve sonu (+z). Limanda rıhtım kenarına hizalanır; eski modlarda 46 m kalır (#778).
