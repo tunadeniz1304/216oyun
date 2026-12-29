@@ -154,7 +154,7 @@ namespace Casino.Tests
             StringAssert.Contains("Rent", s.lastNight);
         }
 
-        [Test] public void Night_60_third_missed_payment_fatal_seizure_ends_with_debt_not_nights()
+        [Test] public void Night_60_three_missed_payments_fatal_seizure_ends_with_debt_not_nights()
         {
             var debt = new Debt();
             var g = Make.Day(debt, new Shop(), new ItemShop(), new CareerBook());
@@ -163,7 +163,7 @@ namespace Casino.Tests
             g.Venue.hall.items.Add(table);
             g.Find<Shop>().Settle();
             Assert.IsTrue(debt.Borrow(Lender.Shark, 500));
-            debt.Data.shark.misses = DebtNumbers.Misses - 1;
+            debt.Data.shark.misses = DebtNumbers.Misses; // son gecede yeni taksit kaçmaz (#1233), haciz eskiden kaçanlaradır
             g.Set(Stat.Cash, 0, "test");
             g.Find<CareerBook>().JumpTo(Tuning.Nights);
 
@@ -175,7 +175,7 @@ namespace Casino.Tests
             Assert.AreEqual(Debt.Ending, g.Ending);
         }
 
-        [Test] public void Night_60_third_missed_payment_survivable_seizure_takes_items_then_allows_keep_playing()
+        [Test] public void Night_60_three_missed_payments_survivable_seizure_takes_items_then_allows_keep_playing()
         {
             var debt = new Debt();
             var g = Make.Day(debt, new Shop(), new ItemShop(), new CareerBook());
@@ -188,7 +188,7 @@ namespace Casino.Tests
             }
             g.Find<Shop>().Settle();
             Assert.IsTrue(debt.Borrow(Lender.Shark, 100));
-            debt.Data.shark.misses = DebtNumbers.Misses - 1;
+            debt.Data.shark.misses = DebtNumbers.Misses; // son gecede yeni taksit kaçmaz (#1233), haciz eskiden kaçanlaradır
             g.Set(Stat.Cash, 0, "test");
             g.Find<CareerBook>().JumpTo(Tuning.Nights);
 

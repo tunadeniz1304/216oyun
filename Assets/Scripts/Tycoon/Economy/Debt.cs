@@ -276,8 +276,10 @@ namespace Casino.Tycoon
         /// Bu gece istenecek para: bir taksit, son gecede borcun hepsi (#1159).
         public int DueTonight(Lender l) => Of(l) is var x && x.left == 0 ? 0 : G.FinalNight ? x.owed : x.grace ? 0 : x.Instalment;
 
+        /// Son gecede taksit istenmez, kaçmış da sayılmaz: borcun hepsini NightDone alır (#1233).
         public override void NightEnd(NightReport report)
         {
+            if (G.FinalNight) return;
             foreach (var l in lenders)
             {
                 var loan = Of(l);
@@ -300,9 +302,11 @@ namespace Casino.Tycoon
             {
                 var loan = Of(l);
                 if (loan.left == 0 || loan.misses >= DebtNumbers.Misses) continue;
+                bool afforded = G.Cash >= loan.owed;
                 report.notes.Add($"Last night: you paid {(l == Lender.Bank ? "the bank" : "Rıza")} the last {Lang.Money(loan.owed)}.");
                 Money(l, loan.owed);
                 Clear(l);
+                if (afforded && l == Lender.Bank && Scored(DebtNumbers.OnTime)) report.good.Add($"Bank paid on time. Credit score {Data.score} of 100.");
             }
         }
 

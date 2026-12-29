@@ -271,6 +271,24 @@ namespace Casino.Tests
             Assert.AreEqual(-1200, g.Cash); Assert.AreEqual(0, debt.Data.shark.left);
         }
 
+        /// Kasa taksite yetmese de son gece taksit kaçmaz (#1233).
+        [TestCase(Lender.Bank)] [TestCase(Lender.Shark)] public void The_final_night_never_counts_as_a_missed_payment(Lender lender)
+        {
+            Day(); Borrow(lender, 700); debt.Of(lender).misses = DebtNumbers.Misses - 1;
+            g.Core.night = Tuning.Nights; g.Set(Stat.Cash, 10, "test"); int owed = debt.Of(lender).owed;
+            g.SkipNight();
+            Assert.IsFalse(g.Report.notes.Any(n => n.StartsWith(Debt.MissedNote)));
+            Assert.AreEqual((0, 10 - owed), (debt.Of(lender).left, g.Cash)); Assert.AreEqual(DebtNumbers.Score, debt.Data.score);
+            g.NextDay();
+            Assert.AreEqual(Game.NightsDone, g.Ending); Assert.IsEmpty(debt.TakenToday);
+        }
+        [Test] public void A_bank_loan_the_safe_can_cover_on_the_final_night_is_paid_on_time()
+        {
+            Day(); Borrow(Lender.Bank, 700); g.Core.night = Tuning.Nights; g.SkipNight();
+            Assert.AreEqual(DebtNumbers.Score + DebtNumbers.OnTime, debt.Data.score);
+            Assert.AreEqual(1, g.Report.good.Count(n => n.StartsWith("Bank paid on time")));
+        }
+
         [Test] public void Sixty_nights_change_nothing_before_the_last_or_when_playing_on()
         {
             foreach (var (night, endless) in new[] { (Tuning.Nights - 1, false), (Tuning.Nights + 5, true) })
