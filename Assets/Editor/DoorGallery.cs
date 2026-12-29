@@ -109,7 +109,7 @@ namespace Casino.EditorTools
             Check(G.Find<Moving>().Jump(2) == null, "kulübe geçilemedi"); yield return 2;
             if (IntroStage.I) IntroStage.I.End();
             G.Find<FirstNight>().Again(false);
-            foreach (string type in new[] { "hilo", "hilo", "barbut", "blackjack", "poker" }) { Put(type); G.Find<Staff>().ForceHire(Role.Dealer); yield return 2; }
+            foreach (string type in new[] { "hilo", "barbut", "blackjack", "poker", "fortune" }) { Put(type); G.Find<Staff>().ForceHire(Role.Dealer); yield return 2; }
             G.Find<Staff>().FillTables(); yield return 20;
             G.Set(Stat.Trust, 50, "Test"); G.Set(Stat.Heat, 0, "Test"); G.Set(Stat.Cash, 2000, "Test"); yield return 40;
             Debug.Log($"KAPI kulüp: en büyük kazanç {Lang.Money(G.Find<Costs>().BiggestWin)}, sınır {Lang.Money(G.Find<Costs>().SafeCash)}: {Line}");

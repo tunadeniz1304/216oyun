@@ -666,3 +666,12 @@ Bedel, kira ve sayılar öneridir.
 - Para çekme makinesi çekiş başına güveni 0,1 düşürür (0,5 idi). Eski sayı kumarhanede güveni her gece eritiyor, kazandırdığından fazlasını kaybettiriyordu.
 - Cam bar kulüpte $3.000, kumarhanede $6.000. Oda istemeden bar odasıyla aynı içkiyi satar; $1.900 iken bar odası açmanın anlamı kalmıyordu.
 - Paketle gelen eşyanın satış değeri kumarhaneye taşınınca artmaz.
+
+## Kasa azken uyarı (#1139)
+1,5 katı öneridir, ölçülerek doğrulandı.
+- Kapı, kasa bu gecenin en büyük kazancının 1,5 katından azken uyarır: `Low cash: $2,000, keep $2,673 for winners. Costs $885`. Eskiden tek bir kazanca yetmesi yeterli sayılıyordu. Yalnız uyarır, ikinci tık istemez.
+- Ölçüm (2. mekân, 5 masa, güven 50, en büyük kazanç $1.782, 96 gece): kazancın ödenemediği gece $2.000 kasayla %13, $2.400 ile %4, sınırın üstünde %2 ve altı. Botların salonlarında sınırdaki kasayla %1-2. Yalnız Hi-Lo ve barbutla dolu sekiz ve üstü masada %15'e çıkar.
+- Isı yüksekse satır ikisini de söyler: `Raid risk 8%. Low cash: keep $2,673 for winners`. Kasa rüşvete de yetmiyorsa rüşvetin ve kazananların parası yan yana yazar.
+- `Costs tonight` bu gecenin borç taksidini de sayar, dökümde `loan` diye ayrı durur. Raporda taksit eskisi gibi giderlerin dışındadır.
+- Gecenin ilk ödenemeyen kazancında tek bildirim çıkar, aynı gece tekrarlamaz. Güven kaybının sayıları değişmedi.
+- F1: "Biggest bet and win" uyarı sınırını da yazar.
