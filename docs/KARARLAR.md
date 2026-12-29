@@ -743,7 +743,7 @@ Yeşil çuhanın ve fildişi pencerelerin yerine 1B paleti geldi. Eski modların
 
 ## Liman çevresi (#1170)
 - 1. mekân ada değildir: deniz yalnız ön kenarda, öbür üç yanda sokaklar, depolar ve evler vardır. En uzak bakışta da ekranın köşesine kadar sürer.
-- Limanda hiçbir yapı kamera dönünce gizlenmez, çünkü hepsi salonu kapatmayacak kadar uzaktır. Konteynerler yalnız iki yük sahasında durur. Çarşı ve sahil eskisi gibi, öndeki yapıları gizler.
+- Limanda hiçbir yapı kamera dönünce gizlenmez, çünkü hepsi salonu kapatmayacak kadar uzaktır. Konteynerler yalnız iki yük sahasında durur. Çarşı eskisi gibi, öndeki yapıları gizler.
 - Sokak yayaları yolun ucunda küçülmez, tam boyda saydamlaşıp kaybolur.
 
 ## Sahil çevresi (#1202)
