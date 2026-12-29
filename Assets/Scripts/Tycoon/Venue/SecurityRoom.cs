@@ -6,7 +6,7 @@ namespace Casino.Tycoon
 {
     /// Güvenlik odası (#993). Kamera sırayla ister: oda, içinde kamera masası, masanın başında bir fedai.
     /// Masa boşsa kameralar yarım güçle çalışır: güvenlik puanı ve soygun payı yarıya iner, hileciyi iki kat geç fark eder.
-    /// Odası olmayan mekânda kameralar tam güçtedir: oda gelmeden önceki kayıtlar bozulmasın. Oda satılmadığı için bu bir kaçış yolu olmaz.
+    /// Odası olmayan ya da odası daha yapılan (#1163) mekânda kameralar tam güçtedir: oda gelmeden önceki kayıtlar bozulmasın. Oda satılmadığı için bu bir kaçış yolu olmaz.
     public class SecurityRoom : GameSystem
     {
         public const string Desk = "cameradesk", Camera = "camera";
@@ -23,11 +23,11 @@ namespace Casino.Tycoon
         /// Ekranların başında biri var mı? Odayı su basmışsa yoktur.
         public static bool Manned(Game g) => Watcher(g) != null && g.OutOfUse(DeskOf(g)) == null;
         /// Kameraların gücü: 1 ya da HalfPower.
-        public static float Power(Game g) => !Rooms.Has(RoomKind.Security) || Manned(g) ? 1 : HalfPower;
+        public static float Power(Game g) => !Rooms.Ready(RoomKind.Security) || Manned(g) ? 1 : HalfPower;
 
         /// Kamera almak için eksik olan ilk şey; hepsi tamamsa null.
         public static string Missing(Game g) =>
-            !Rooms.Has(RoomKind.Security) ? NoRoom : DeskOf(g) == null ? NoDesk : Watcher(g) == null ? NoGuard : null;
+            !Rooms.Has(RoomKind.Security) ? NoRoom : Rooms.Unfinished(RoomKind.Security) ? Rooms.OpensLater : DeskOf(g) == null ? NoDesk : Watcher(g) == null ? NoGuard : null;
 
         /// İkinci masanın işi yoktur. Alınabiliyorsa null.
         public static string WhyNoMore(LayoutData hall, string type, int id) =>
@@ -64,6 +64,7 @@ namespace Casino.Tycoon
                     var s = G.Find<Staff>();
                     s.Assign(s.All.FirstOrDefault(w => w.Role == Role.Guard) ?? s.ForceHire(Role.Guard), DeskOf(G).id);
                     return null;
+                case Rooms.OpensLater: return Rooms.OpensLater;
                 default: return "Nothing is missing";
             }
         }

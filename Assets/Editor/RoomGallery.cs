@@ -47,7 +47,7 @@ namespace Casino.EditorTools
             yield return 60;
             Shot("panel_rich");
             Fits("panel_rich");
-            Check(G.Find<Rooms>().WhyNot(RoomDefs.Of(RoomKind.Toilet)) == "Needs plumbing first" && G.Find<Renovation>().Buy(Renovation.Of(RenovationKind.Water)), "tuvalet su tesisatı istemiyor");
+            Check(G.Find<Rooms>().WhyNot(RoomDefs.Of(RoomKind.Toilet)) == Rooms.NeedsPlumbing && G.Find<Renovation>().Buy(Renovation.Of(RenovationKind.Water)), "tuvalet su tesisatı istemiyor");
             yield return 5;
 
             var before = W.data.items.ToDictionary(i => i.id, i => (W.items[i.id].transform.position, JsonUtility.ToJson(i)));
@@ -154,7 +154,7 @@ namespace Casino.EditorTools
             foreach (var kind in new[] { RoomKind.Bar, RoomKind.Toilet, RoomKind.Front }) Check(seen.ContainsKey(kind), $"{kind} odasına kimse girmedi");
             while (G.Phase == Phase.Closing) yield return 1;
             yield return 5;
-            Check(G.Report.lines.Any(l => l.why == "Rent" && l.amount == -(65 + CostNumbers.Rent[0])), "raporda kira yok");
+            Check(G.Report.lines.Any(l => l.why == "Rent" && l.amount == -(65 - 40 + CostNumbers.Rent[0])), "raporda kira yok");
             Shot("report");
             G.NextDay();
             yield return Quiet();
