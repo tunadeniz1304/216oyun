@@ -51,10 +51,14 @@ namespace Casino.Tycoon
         }
 
         // ---------- ekran ve deneme ----------
+        /// Masaya kim oturur, tek cümlede (#1236). whales: bu mekâna balina gelebiliyor.
+        public static string TableLine(bool whales) => whales
+            ? $"VIP table: VIP guests and whales sit here. Whales come if guests feel {NightNumbers.Of(GuestType.Whale).tolerance}% or less and trust you."
+            : "VIP table: only VIP guests sit here.";
         public override void ItemPanel(ItemData d, VisualElement panel)
         {
             if (!Holds(d)) return;
-            var line = Hud.Text("VIP table: only VIP guests sit here.", "vs-adds");
+            var line = Hud.Text(TableLine(G.Find<Whales>()?.Comes == true), "vs-adds");
             line.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/VenueStats"));
             panel.Add(line);
         }
