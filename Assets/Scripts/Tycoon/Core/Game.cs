@@ -150,9 +150,10 @@ namespace Casino.Tycoon
         public void NextDay()
         {
             if (Phase != Phase.Report) return;
-            if (Night >= Tuning.Nights && !Core.endless)
+            if (FinalNight)
             {
                 if (Find<Debt>() is { } debt && debt.ResolveSeizure() && Ending != null) return;
+                Find<Memories>()?.LastCallDone();
                 GameOver(NightsDone);
                 return;
             }
@@ -169,6 +170,8 @@ namespace Casino.Tycoon
             book.Data.lastCall = Night + 1; Core.ending = null; Core.phase = null; NextMorning();
         }
         /// Kaç gece kaldığı artık yazılmaz: sınırsız oyun ya da veda gecesi.
+        /// Arkası gelmeyecek gece: 60. gece ya da veda gecesi. Borçlar bu gece kapanır (#1159).
+        public bool FinalNight => Night >= Tuning.Nights && !Core.endless;
         public bool PastTheEnd => Core.endless || Night > Tuning.Nights;
         /// Oyunu bitirir. why: "raid", "debt" gibi kısa bir anahtar; son ekranı bunu okur.
         public void GameOver(string why) { if (Phase == Phase.Over) return; Land(); Core.ending = why; Go(Phase.Over); Save(); }

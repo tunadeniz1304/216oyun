@@ -122,6 +122,22 @@ namespace Casino.Tests
             CollectionAssert.AreEqual(new[] { ($"$100 on night {g.Night}", $"$100 left, until night {g.Night}") }, special.Owing);
         }
 
+        /// 60. gecede kazananın kalan parası kasadan zorunlu çıkar, kasa boş olsa da (#1159).
+        [TestCase(5000)] [TestCase(100)] public void The_final_night_pays_the_big_winner_in_full(int cash)
+        {
+            Open(night: false);
+            g.Core.night = Tuning.Nights;
+            special.Data.owed.Add(new SpecialGuests.Payment { left = 1100, part = 375, from = g.Night });
+            special.PayLater(null, 1500, 375); // bu gece söz verildi, ilk taksidi yarındı
+            g.Set(Stat.Cash, cash, "test");
+            float trust = g.Get(Stat.Trust);
+            g.SkipNight();
+            Assert.IsEmpty(special.Data.owed);
+            Assert.AreEqual(-2225, g.Report.lines.Where(l => l.why == EventTexts.Get("6.4").title).Sum(l => l.amount));
+            Assert.AreEqual(trust, g.Get(Stat.Trust), .01f, "ödendi, güven düşmez");
+            CollectionAssert.Contains(g.Report.notes, "Last night: the big winner got the last $2,225.");
+        }
+
         [Test] public void Several_winners_share_one_line()
         {
             Open(night: false);

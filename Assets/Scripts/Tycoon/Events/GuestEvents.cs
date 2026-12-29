@@ -245,7 +245,18 @@ namespace Casino.Tycoon
         public override void NightEnd(NightReport report)
         {
             Collect(report);
-            PayOwed(report);
+            if (!G.FinalNight) PayOwed(report);
+        }
+
+        /// Son gecede kazananlara kalan borcun hepsi ödenir, kasa eksiye düşebilir (#1159).
+        public override void NightDone(NightReport report)
+        {
+            int left = Data.owed.Sum(p => p.left);
+            if (!G.FinalNight || left <= 0) return;
+            Data.owed.Clear();
+            G.Add(Stat.Cash, -left, EventTexts.Get("6.4").title);
+            report.notes.Add($"Last night: the big winner got the last {Lang.Money(left)}.");
+            Show();
         }
 
         void Collect(NightReport report)
@@ -458,6 +469,7 @@ namespace Casino.Tycoon
         /// El tutmazsa borcun iki katı taksitlenir, ilk parçası hemen çıkar.
         public override StatChange[] FailEffects(string key) => key == "onemore" ? new[] { Change(Stat.Cash, -PartOf(Doubled)) } : None;
         public override string FailNote(string key) => key != "onemore" ? null :
+            G.FinalNight ? $"{Lang.Money(Doubled)} owed, all paid tonight" :
             $"{Lang.Money(Doubled)} owed, the rest in {NightsLeft(Doubled)} more nights. If late: Customer trust −{SpecialTuning.LateTrust}, Reputation −{SpecialTuning.LateReputation}";
         int Doubled => Owed * 2;
         public override int MinTier => 2;
@@ -489,6 +501,8 @@ namespace Casino.Tycoon
         public override string Intro(int times) => Whale ? Whales.EmptySafe : base.Intro(times);
         public override string Note(string key) => key switch
         {
+            "borrow" when G.FinalNight => $"{Lang.Money(Debt.Total(Lender.Shark, Owed))}, all paid tonight",
+            "instalments" when G.FinalNight => $"{Lang.Money(Total)}, all paid tonight",
             "borrow" => $"{Lang.Money(Debt.PerNight(Lender.Shark, Owed))} a night for {Debt.Nights(Lender.Shark)} nights, {Lang.Money(Debt.Total(Lender.Shark, Owed))} in total",
             "instalments" => $"Now and {NightsLeft(Total)} more nights, {Lang.Money(Total)} in total, {Odds(SpecialTuning.PartsFee)} more. If late: Customer trust −{SpecialTuning.LateTrust}, Reputation −{SpecialTuning.LateReputation}",
             "onemore" => "Win: you owe nothing",
