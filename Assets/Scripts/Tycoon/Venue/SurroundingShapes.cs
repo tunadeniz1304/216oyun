@@ -344,11 +344,11 @@ namespace Casino.Tycoon
                     float w = Mathf.Min(x1 - .7f - x, (sheds ? 6 : 4.2f) + (float)dice.NextDouble() * 2.2f);
                     if (x1 - .7f - x - w < 3.6f) w = x1 - .7f - x;
                     var at = V(x + w / 2, Pave, z); x += w;
-                    if (dice.Next(9) == 0) { if (far < 60) { Tree(k, at, dice); Tree(k, at + V(w * .28f, 0, .8f), dice); } continue; } // boş arsa
+                    if (dice.Next(9) == 0) { if (far < 45) { Tree(k, at, dice); Tree(k, at + V(w * .28f, 0, .8f), dice); } continue; } // boş arsa
                     Block(k, at, back ? 180 : 0, w - .06f, Deepness, sheds ? 3.4f : 3 + dice.Next(1, 3) * 1.9f, walls[dice.Next(walls.Length)], sheds ? Pal.Gray : dice.Next(2) == 0 ? Pal.BrickDark : Pal.DarkGray, sheds || dice.Next(3) > 0, far < 60, dice);
                 }
             }
-            if (far < 60 && z1 - z0 > 13) for (float x = x0 + 3; x < x1 - 2; x += 5) Tree(k, V(x, Pave, (z0 + z1) / 2 + (coast ? 1.2f : 0)), dice);
+            if (far < 45 && z1 - z0 > 13) for (float x = x0 + 3; x < x1 - 2; x += 5) Tree(k, V(x, Pave, (z0 + z1) / 2 + (coast ? 1.2f : 0)), dice);
         }
 
         /// Green'in uzakta duran sadesi.
