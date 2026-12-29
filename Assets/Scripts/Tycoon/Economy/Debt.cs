@@ -29,7 +29,7 @@ namespace Casino.Tycoon
 
         // ---------- 7.1 harç (öneri) ----------
         /// Mekâna göre. 2. ve 3. mekânda gecelik kârın yaklaşık beşte biri (#439).
-        public static readonly int[] Protection = { 120, 570, 2500 };
+        public static readonly int[] Protection = { 180, 800, 4000 };
         public const float Haggle = .2f, HagglePerReputation = .007f, HaggleMost = .9f;
         /// Pazarlık tutmazsa harç bu kadar artar (#418).
         public const float HaggleFine = .5f;
@@ -45,7 +45,7 @@ namespace Casino.Tycoon
 
         // ---------- 7.3 kara para (öneri) ----------
         /// Mekâna göre, 2. mekândan gelir. İki mekânda da gecelik kârın beşte ikisi kadar (#742) ve o mekânın en ucuz rüşvetinden az.
-        public static readonly int[] Dirty = { 1500, 1500, 5900 };
+        public static readonly int[] Dirty = { 2200, 2200, 10000 };
         public const int DirtyHeat = 20, DirtyTrust = 8;
         /// Isı 100'ü aşamaz: taşan her bu kadar ısı 1 itibar götürür (#742). Yoksa ısı zaten tavandayken para bedavaydı.
         public const float DirtySpill = 4;

@@ -265,6 +265,24 @@ namespace Casino.Tests
             CollectionAssert.DoesNotContain(hidden.Flagged.ToList(), thief);
         }
 
+        /// Çaldığını masada kaybeden hilecinin cebinde olmayan para kasaya yazılmaz (#1234).
+        [TestCase(0)] [TestCase(1)] [TestCase(6)] public void Only_what_is_left_in_the_pocket_comes_back(int pocket)
+        {
+            cheats = 20;
+            Hall();
+            Open();
+            var thief = Thief();
+            Run(5);
+            Assert.Greater(hidden.StolenBy(thief), 5);
+            int cash = g.Cash, back = Mathf.Max(0, pocket - 1);
+            thief.wallet = pocket;
+            hidden.Catch(thief);
+            Assert.AreEqual(cash + back, g.Cash);
+            Assert.AreEqual(pocket - back, thief.wallet);
+            Assert.AreEqual(0, hidden.StolenBy(thief));
+            CollectionAssert.DoesNotContain(hidden.Flagged.ToList(), thief);
+        }
+
         [Test] public void The_wrong_guest_costs_a_little()
         {
             cheats = 20;

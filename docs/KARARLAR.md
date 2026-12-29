@@ -98,7 +98,7 @@ Kuralı ekip koydu. Sayılar başlangıç değeridir, oynadıkça ayarlanacak.
 - Tutmayan her deneme 5 itibar götürür ve baskından sonraki ısıyı 10 artırır (#688). Kurtulunca ısı 60'a, avukatla 40'a iner. Eskiden denemek bedavaydı, avukatı ilk seçmenin anlamı yoktu.
 - **Usta krupiye daha çok el oynatır** (#433): 3'ün üstündeki her yetenek puanı %8. Acemi yavaşlatmaz. Payı eskisi gibi puan başına %4 korur.
 - **Borç 1 dakika içinde kapatılırsa faiz alınmaz** (#420). Gerçek süredir, oyun duraklayınca durur (`DebtNumbers.FreeSeconds`). İlk taksitle birlikte biter. Tefeciden borç ikinci tıkta alınır.
-- **Rakip hamleleri** (#424): "Cut your prices too" o gece %10 fazla müşteri getirir, bütün oyunların kasa payı %5 azalır (%5,0 pay %4,75 olur). Bedava çay yalnız ilk iki mekânda gelir, gece kulübünde çay değil kokteyldir (#742); kumarhanede yerine Altın Saray'ın gösteri gecesi gelir: karşılık verilmezse o gece %20 az müşteri, karşılığı $1.200.
+- **Rakip hamleleri** (#424): "Cut your prices too" o gece %10 fazla müşteri getirir, bütün oyunların kasa payı %5 azalır (%5,0 pay %4,75 olur). Bedava çay yalnız ilk iki mekânda gelir, gece kulübünde çay değil kokteyldir (#742); kumarhanede yerine Altın Saray'ın gösteri gecesi gelir: karşılık verilmezse o gece %20 az müşteri, karşılığı $2.050 (#1234).
 - **"Close early" düğmesi** (#432): 02:00'den (2. mekândan itibaren ekranda 04:00, #831) önce kapatılan gecede mekânın ısısı eklenmez, ısı 3 düşer; kârın ısısı kalır. İlk gecede yoktur, polis kapıdayken ve soygun sürerken çalışmaz.
 - **Baskın söylentisi kartındaki "Close early" de aynı kurala uyar** (#642): kapatılamıyorsa nedeni kartta yazar.
 - Soygunu engelleme şansı: güvenlik yoksa %10. Salondaki her fedai +%25, kamera +%10 (masası boşsa +%5), kasa odası +%10. En fazla %85.
@@ -232,7 +232,7 @@ Sayılar öneridir, oynadıkça değişebilir.
 - **7.3 kara para:** kulüpte $1.500, kumarhanede $5.900: gecelik kârın beşte ikisi kadar ve o mekânın en ucuz rüşvetinden az. Isı 100'ü aşacaksa taşan her 4 ısı 1 itibar götürür, kart bunu önceden yazar. Yoksa ısı tavandayken para bedavaydı.
 - **Taşınırken uyarı:** şehir haritasında Buy düğmesinin altında taşınınca kalacak para ve oradaki baskın rüşveti yazar. Taşınmayı engellemez.
 - **9.6 otel servisi:** gecelik $150 taban ve servisin getirdiği turist başına $15. Eskiden sabit $450'ydi, kalabalık salonda pay vermekten hep ucuzdu.
-- **10.1 ve 10.3:** gümüş çerçeve mekâna göre $40, $200, $800; eski kâğıt $300, $1.500, $6.000.
+- **10.1 ve 10.3:** gümüş çerçeve mekâna göre $60, $290, $1.400; eski kâğıt $450, $2.200, $10.000 (#1234).
 
 ## Şimdilik önemli değil denenler
 
@@ -308,7 +308,7 @@ Sayılar ve seçimler öneridir.
 Üçü de tek karar kartıdır. İhtimal ve sonuçlar seçmeden önce yazar, zar oyunun tohumlu zarıdır: kaydı açmak sonucu değiştirmez. Süre dolunca hiçbiri oynanmaz.
 - **6.4 "One more hand"**, %45: tutarsa borç silinir, tutmazsa iki katı dört taksitle ödenir (ilk taksit hemen). Ortalama ödenen 0,55 × 2 = 1,1 kat: hemen ödemekten (1) pahalı, Rıza'dan borçtan (1,3) ucuz; güven ve itibar kazandırmaz. İlk taksit kasada yoksa kapalıdır. Geciken taksidin cezası eskisi gibidir.
 - **7.2 "One hand for the debt"**, %30, yalnız taksit gecikmişken, oyun boyunca en çok iki kez: kazanınca borç silinir, kaybedince yarısı kadar büyür ve süre tanınmaz. Ortalama ödenen 0,7 × 1,5 = 1,05 kat. Ödenemezse haciz kuralları aynen işler.
-- **6.8 teknesini ya da dükkânını koyan müşteri** (2. mekândan itibaren), %55: $500 / $2.500 / $10.000 (gecelik kâr kadar) kazanılır ya da ödenir. Ortalama kazanç tutarın onda biri, peşin bedeli ise her durumda 8 ısı. Tutar kasada yoksa ya da ısı 92'yi geçtiyse kart gelmez (yoksa ısı bedeli kaybolurdu). Seyrektir: ağırlığı yarım, en az 12 gece arayla.
+- **6.8 teknesini ya da dükkânını koyan müşteri** (2. mekândan itibaren), %55: $800 / $4.000 / $18.000 (gecelik kâr kadar, #1234) kazanılır ya da ödenir. Ortalama kazanç tutarın onda biri, peşin bedeli ise her durumda 8 ısı. Tutar kasada yoksa ya da ısı 92'yi geçtiyse kart gelmez (yoksa ısı bedeli kaybolurdu). Seyrektir: ağırlığı yarım, en az 12 gece arayla.
 - **Hatıra eşya eklenmedi:** salonda eşya saklayacak envanter yok, ödül yalnız paradır.
 
 ## Nehir gemisi (#826)
@@ -570,7 +570,7 @@ Kira ve etkiler işte yazılıydı, bedel ve kalan seçimler öneridir.
 - Yalnız 3. mekânda: $6.000, gecelik kira $350. Üst kattadır, salondan yer ve oda hakkı almaz. Girişin yanında kapısı ve tabelası vardır, içi yoktur.
 - Yemeği mutfak çıkarır (#1164): mutfak yoksa ya da su bastıysa lokanta kapalı sayılır, müşteri, para ve itibar getirmez. Oda kartı bunu yazar.
 - VIP odaya gelmek isteyen zengin müşteri +%40 (#1164'ten önce %25). Son sözü masalardaki yer ve itibar söyler. VIP odası yoksa kimse gelmez. 9.6 oteli sıradan müşteri getirir, bununla çarpılmaz.
-- En az bir zenginin geldiği gece dolu sayılır: itibar +2, yukarıda yiyen her zenginden $40 masa parası (#1164) ve raporda "Dined upstairs, played below." Boş gecede yalnız kira ödenir.
+- En az bir zenginin geldiği gece dolu sayılır: itibar +2, yukarıda yiyen her zenginden $40 masa parası (#1164; tabak bitince gelen yemiş sayılmaz, para bırakmaz, kart kaçının tabaksız kalacağını yazar: #1234) ve raporda "Dined upstairs, played below." Boş gecede yalnız kira ödenir.
 - Oda kartında o akşamın tahmini yazar. "Bütün odalar" hedefine girmez.
 - F1: "Open the sea-view restaurant".
 
@@ -827,3 +827,10 @@ Yeşil çuhanın ve fildişi pencerelerin yerine 1B paleti geldi. Eski modların
 - Yükseklikleri eski sesle aynı ayardadır. Koddaki hâlleri yedektir, kayıt silinirse onlar çalar.
 - Tombala sesi kısadır (0,54 saniye), çünkü bir elde beş top 0,28 saniye arayla düşer. En gür vuruş, topun yerine vardığı andadır.
 - Sürekli çalan döngüler `Assets/Resources/Audio/Loops` klasöründedir ve tek seferlik efekt sayılmaz.
+
+## Olay bedelleri güncel kâra göre (#1234)
+Sayılar öneridir. Ölçü: dengeli botun gecelik kârı, $850 / $4.122 / $18.918 (docs/DENGE.md #1010).
+- #1162'nin dışında kalan kart bedelleri, ödüller ve "iyi gece" sınırları aynı ölçüye çekildi. Kârın yanındaki payları değişmedi: örneğin masa hasarı %8,5, jackpot %70, harç %20.
+- Ev sahibi, dün gece mekânın kârının yaklaşık %35'i kazanıldıysa gelir ($300 / $1.450 / $6.600). Necmi, kârın üçte ikisine "iyi gece" der ($550 / $2.700 / $12.500).
+- Bilerek eski sayısında kalanlar: rakibin krupiyesini ayartma (8.8, masa rollerinin maaşı da eski ölçekte), Liman/Çarşı/Sahil binaları, tefecinin hazır tutarları, günlük siparişin ödülü (#1235'te ele alınıyor).
+- Yakalanan hileciden cebinde kalanı geri alınır. Masada kaybettiği para zaten kasadadır, ikinci kez yazılmaz.

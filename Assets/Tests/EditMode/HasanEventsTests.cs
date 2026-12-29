@@ -67,7 +67,7 @@ namespace Casino.Tests
             Assert.AreEqual("6.1", events.Card?.what.Id);
         }
 
-        [TestCase(1, 40)] [TestCase(2, 190)] [TestCase(3, 850)]
+        [TestCase(1, 60)] [TestCase(2, 290)] [TestCase(3, 1300)]
         public void Letting_him_play_pays_and_costs_trust(int tier, int money)
         {
             Open(tier);

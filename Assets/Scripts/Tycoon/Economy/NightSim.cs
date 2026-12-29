@@ -266,15 +266,15 @@ namespace Casino.Tycoon
             if (g.plateBy > 0) (g.plateBy, g.stay) = (0, Math.Max(g.stay, KitchenNumbers.Eat));
             Food += pay; Ate?.Invoke(g, pay);
         }
-        /// Lokantanın bu geceki müşterisi: mutfak çalışmıyorken gelen sayılmaz (#1164).
+        /// Lokantanın bu geceki müşterisi: yalnız gerçekten tabağı çıkan sayılır (#1164, #1234).
         public int Dined { get; private set; }
         /// Zengin müşteri aşağı inmeden üst katta yedi: tabağı bu mutfaktan çıkar, salonda ikinci kez yemez.
         void Dine(Guest g)
         {
             if (!Plan.dinner || !g.vip || g.kind == GuestType.Whale) return;
-            Dined++;
             if (Meals >= Plan.meals) return;
             g.ate = true;
+            Dined++;
             Meals++;
             ServeFood(g, Price() * KitchenNumbers.Upstairs);
         }

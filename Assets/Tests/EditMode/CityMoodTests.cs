@@ -22,7 +22,7 @@ namespace Casino.Tests
             var g = New();
             Assert.IsTrue(map.Buy(One));
             Assert.IsTrue(g.OpenNight());
-            g.Add(Stat.Cash, 600, "Roulette");
+            g.Add(Stat.Cash, Necmi.GoodNight(1) + 250, "Roulette");
             Assert.IsTrue(g.SkipNight());
             return g;
         }
