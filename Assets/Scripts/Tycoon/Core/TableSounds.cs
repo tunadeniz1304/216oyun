@@ -15,6 +15,8 @@ namespace Casino.Tycoon
             ["gather"] = (.26f, false), ["deal"] = (.32f, false), ["flip"] = (.42f, true), ["card"] = (.46f, true), ["show"] = (.4f, false),
             // zarlar, rulet topu, çarkıfelek, fişler
             ["rattle"] = (.36f, false), ["dice"] = (.52f, true), ["wheel"] = (.48f, true), ["hop"] = (.5f, false), ["clack"] = (.5f, true), ["chips"] = (.34f, false), ["peg"] = (.3f, false), ["derbybell"] = (.42f, true),
+            // yeni oyunların imza sesleri (#1173)
+            ["tombala"] = (.44f, true), ["bingo"] = (.46f, true), ["coinpusher"] = (.44f, true), ["crapsdice"] = (.52f, true), ["sicbodice"] = (.5f, true),
         };
         public static IEnumerable<string> All => rules.Keys;
         public static bool Main(string sound) => rules.TryGetValue(sound, out var r) && r.main;

@@ -13,6 +13,8 @@ namespace Casino.Tycoon
         public override string EnglishName => "Craps";
         public override int Venue => 3;
         public override string Model => "barbut";
+        public override string HandSound => "crapsdice";
+        public override string WinSound => "dice";
         public override int Dealers => 2;
         public override bool SharedRoll => true;
         public override ItemStat MakeStats() => new() { price = 3000, breaks = false };
@@ -88,7 +90,7 @@ namespace Casino.Tycoon
             before = t;
             base.Step(dt);
             bool fewer = Effects.Fewer;
-            if (Just(Wall) && !fewer) Say("dice");
+            if (Just(Wall) && !fewer) Say("crapsdice");
             if (Just(Land) && won && table) HallCheer.CelebrateTable(table);
             float side = start.x > 0 ? -1 : 1;
             for (int i = 0; i < 2; i++)

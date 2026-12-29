@@ -32,7 +32,8 @@ namespace Casino.Tycoon
         public static float Chance(Game g) =>
             g.Venue == null || g.Night <= PoliceNumbers.SafeNights || g.Find<Police>()?.Raided == true ? 0 :
             Mathf.Min(1, PoliceNumbers.RaidChance(g.Get(Stat.Heat)) * (g.Find<Police>()?.Rumoured ?? 1));
-        public static int Bribe(Game g) => PoliceNumbers.Bribe(g.Venue.tier, g.Get(Stat.Heat));
+        /// Rüşvetin bedeli, gözcünün indirimiyle: kart, kapı ve ısı ipucu aynı sayıyı yazar (#1161).
+        public static int Bribe(Game g) => Mathf.RoundToInt(PoliceNumbers.Bribe(g.Venue.tier, g.Get(Stat.Heat)) * g.Value(Rooms.RaidBribe));
         public static int Lawyer(Game g) => StaffEventTuning.ByTier(PoliceNumbers.Lawyer, g.Venue.tier);
         /// Kasa rüşvete bile yetmiyor: baskın oyunu bitirebilir. Gizli giriş her zaman kurtarmaz, o yüzden varken de sayılır.
         public static bool Trapped(Game g) => g.Cash < Bribe(g);

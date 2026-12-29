@@ -577,7 +577,7 @@ namespace Casino.Tycoon
                 ShowSiren(); // baskın ısı değişmeden de başlar ve biter
             }
 
-            var kb = Keyboard.current; if (kb == null || PauseMenu.On || Narrator.Busy || PhotoMode.On) return;
+            var kb = DevMenu.Keys; if (kb == null || PauseMenu.On || Narrator.Busy || PhotoMode.On) return;
             if (G.Phase == Phase.Report && kb.enterKey.wasPressedThisFrame) G.NextDay();
             else if (windowOf != null && kb.escapeKey.wasPressedThisFrame) CloseWindow();
         }

@@ -91,17 +91,45 @@ namespace Casino.Tests
             round.Clear(); Assert.IsFalse(round.IsFull(1)); Assert.IsFalse(round.Playing);
         }
 
+        /// Kafes kendi kendine dönmez (#1172): kolun yanındaki iki sandalyeden biri oynuyorsa o çevirir, eli kolda kalır.
+        [Test] public void The_cage_turns_only_by_a_hand()
+        {
+            Effects.Fewer = false; Open(out _, out _);
+            var item = Place(); var visual = item.transform.GetChild(0); var cage = visual.Find(TombalaRound.Cage);
+            var round = new TombalaRound(visual, Tombala.Players, turners: new[] { 2, 0 });
+            foreach (var (hand, turner) in new[] { (new int?[] { -1, -1, 1, null }, 2), (new int?[] { -1, 1, null, null }, 0), (new int?[] { null, 1, null, -1 }, -1) })
+            {
+                round.Begin(hand, new System.Random(1)); Assert.AreEqual(turner, round.Turner); bool turned = false;
+                while (!round.Landed)
+                {
+                    var before = cage.localRotation; round.Step(.05f);
+                    if (Quaternion.Angle(before, cage.localRotation) < .5f) continue;
+                    turned = true;
+                    if (round.Time < TombalaRound.Turned) Assert.Less((round.ThrowerHand(turner).Value - (cage.localPosition + cage.localRotation * TombalaRound.TombalaGrip)).magnitude, .001f, "el kolda");
+                }
+                Assert.AreEqual(turner >= 0, turned);
+                for (int s = 0; s < Tombala.Players; s++) if (s != turner) Assert.IsNull(round.ThrowerHand(s));
+            }
+        }
+
         /// Masanın çıkardığı her ses listede olmalı, yoksa sessizce atılır.
         [Test] public void Every_sound_of_the_round_is_heard()
         {
             Open(out _, out _);
             var item = Place(); var said = new System.Collections.Generic.List<string>();
-            var round = new TombalaRound(item.transform.GetChild(0), Tombala.Players);
+            var round = (TombalaRound)GamePacks.Of(Key).MakeRound(item.transform.GetChild(0), null, Tombala.Players);
             round.Sounded = (sound, _) => said.Add(sound);
             round.Begin(new int?[] { 1, -1, -1, -1 }, new System.Random(1));
             while (!round.Ready) round.Step(.05f);
             Assert.IsNotEmpty(said);
             foreach (var sound in said) CollectionAssert.Contains(TableSounds.All, sound);
+            Assert.AreEqual("tombala", GamePacks.Of(Key).HandSound);
+            Assert.AreEqual("tombala", HallSounds.SoundOf(Key));
+            Assert.AreEqual("tombala", TableSounds.Of(Key));
+            Assert.IsTrue(TableSounds.Main("tombala"));
+            Assert.IsTrue(SoundKit.All.Any(s => s.name == "tombala"));
+            CollectionAssert.Contains(said, "tombala", "top düşüşü oyunun imza sesiyle duyulur");
+            CollectionAssert.DoesNotContain(said, "peg", "plinko sesi kalmadı");
         }
 
         [Test] public void A_night_is_played_reported_and_saved()

@@ -36,7 +36,7 @@ namespace Casino.Tycoon
             public Action serve;
             public Vector2 at;
             public bool going, giving, toast; // toast: ikram sırasında yoldaydı, alan bardağı kaldırır (#919)
-            public RoomZone kitchen; public Vector2? fetching; public bool plated; // yemek (#1005): nereden alınır, pencereye gidiyor, tepside
+            public RoomZone kitchen; public Vector2? fetching; public bool plated; public float waits = -1; // yemek (#1005): nereden alınır, pencereye gidiyor, tepside
             public int retries;
             public int night;
             public Phase phase;
@@ -450,6 +450,7 @@ namespace Casino.Tycoon
             drinks[waiter] = new DrinkOrder { guest = guest, target = target, serve = serve, kitchen = kitchen, at = at, night = Game.I.Night, phase = Game.I.Phase };
             if (waiter.seat != null) { waiter.seat.user = null; waiter.LoseSeat(); }
             else waiter.Halt(Act.Idle, 0);
+            if (kitchen != null) Game.I.Find<Kitchen>()?.Call(waiter);
             if (kitchen == null && Barman() is { } b && b) b.body.Mix(guest.no % PersonBody.FullTray); // sipariş barda da görünür
             return true;
         }
@@ -503,12 +504,15 @@ namespace Casino.Tycoon
                     d.giving = true;
                     a.TurnTo(d.target.transform.position);
                     a.body.Play(Gesture.Give, lift);
+                    Game.I.Find<Kitchen>()?.Lay(a, d.target, lift);
                     d.target.TurnTo(a.transform.position);
                     a.Halt(Act.Idle, lift);
                     return;
                 }
                 drinks.Remove(a);
+                bool hadCover = a.body.Covered;
                 a.body.Cover(false);
+                if (hadCover) Sfx.Now("cloche", a.transform.position, ClocheLoud);
                 a.Halt(Act.Idle, .1f);
                 d.serve?.Invoke();
                 return;
@@ -533,6 +537,8 @@ namespace Casino.Tycoon
 
         /// Bardağı uzatma hareketinin süresi. Öneri.
         public const float GiveSeconds = 1.3f;
+        /// Kapaklı tepsinin kapağı kalkarken çıkan kısık ses (#1173).
+        const float ClocheLoud = .4f;
 
         // ---------- ikram (#919) ----------
         /// İkramda garsonun gideceği en uzak misafir, metre. Ötekiler kendi bardağını kaldırır.
@@ -639,10 +645,18 @@ namespace Casino.Tycoon
             return false;
         }
 
+        /// Garson mutfaktan tabak almaya mı gidiyor?
+        internal static bool FetchesFood(Agent a) => drinks.TryGetValue(a, out var d) && d.kitchen != null && !d.plated;
         /// Garson mutfağın penceresine gider, tabağı alınca true yerine false döner: yoluna devam eder. Pencereye yol yoksa tabağı olduğu yerde alır.
         static bool FetchPlate(Agent a, DrinkOrder d)
         {
-            if (d.fetching is { } spot && (a.Pos - spot).sqrMagnitude < .09f) { d.plated = true; a.body.Cover(true); return false; }
+            if (d.fetching is { } spot && (a.Pos - spot).sqrMagnitude < .09f)
+            {
+                // Aşçı tabağı pencereden uzatır (#1172).
+                if (d.waits < 0) d.waits = Game.I.Clock;
+                if (Game.I.Find<Kitchen>()?.HandTo(a, Game.I.Clock - d.waits) == false) { a.Halt(Act.Idle, .1f); return true; }
+                d.plated = true; a.body.Cover(true); return false;
+            }
             if (d.fetching == null && Front(a, d.kitchen, Mathf.Max(1, W.nav.Region(C.DoorInside))) is { } front && a.GoExactly(front.at, Act.Idle, WindowGlasses.Seconds, front.face))
             {
                 d.fetching = front.at;

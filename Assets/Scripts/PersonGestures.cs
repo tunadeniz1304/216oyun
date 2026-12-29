@@ -48,11 +48,16 @@ namespace Casino
         internal void Cover(bool on)
         {
             if (on == Covered || !tray) return;
+            if (cover && cover.TryGetComponent<Renderer>(out var seen)) seen.enabled = true;
             if (!cover) { var (m, s) = PersonMesh.Get("cloche", Shapes.Cloche); cover = Mats.Spawn("Cloche", m, s, tray); cover.transform.localPosition = new Vector3(0, .008f, 0); }
             PutBack();
             cover.SetActive(on);
             foreach (var g in onTray) if (g && g.TryGetComponent<Renderer>(out var r)) r.enabled = !on;
         }
+        /// Tabak masaya geçti: tepsi, kapak geri gelene (Cover(false)) kadar boş görünür.
+        internal void HideCover() { if (Covered && cover.TryGetComponent<Renderer>(out var r)) r.enabled = false; }
+        /// Tepsideki tabağın yeri, dünyada.
+        internal Vector3 PlateAt => tray ? tray.TransformPoint(new Vector3(0, .008f, 0)) : transform.position + Vector3.up * .6f;
         const float GlassStep = 2.1f; // tepsideki bardakların arası (radyan)
         static void Plate(MeshKit k) => k.Lathe(new Vector2[] { new(0, 0), new(.15f, 0), new(.165f, .018f), new(.155f, .018f), new(.145f, .008f), new(0, .008f) }, 22, Pal.Steel);
         /// Tepside i. bardak duruyor mu, yeri nerede (#1002)?

@@ -17,6 +17,7 @@ namespace Casino.Tycoon
         public override string EnglishName => "Under and over 7";
         public override int Venue => 1;
         public override string Does => "Bet under or over 7. On a 7, half the bet comes back.";
+        public override string DealerKind => Id; // elinde deste değil zar bardağı vardır
         public override string HandSound => "dice";
         public override string WinSound => "dice";
 
@@ -61,7 +62,7 @@ namespace Casino.Tycoon
     /// Fewer effects açıkken sallanma, uçuş ve yanıp sönme yoktur; zarlar hemen yerinde durur ve süre kısalır.
     public class OverUnderRound : PackRound
     {
-        public const float Roll = .18f, LandTime = .62f, SecondsTime = 1.04f, RestTime = 1.0f;
+        public const float Roll = .36f, LandTime = .8f, SecondsTime = 1.22f, RestTime = 1.0f;
         public const float CalmLand = .30f, CalmSeconds = .60f, CalmRest = .9f;
 
         static readonly (int a, int b)[] Low = Combos(s => s < 7), High = Combos(s => s > 7), Seven = Combos(s => s == 7);
@@ -149,7 +150,7 @@ namespace Casino.Tycoon
             if (glow7) TableBets.Set(glow7, on && Side == 0);
         }
 
-        public override Vector3? Hand => cup && !calm && t >= 0 && t < LandTime ? cupHome + Vector3.up * (OverUnderBoard.CupH * .8f) : (Vector3?)null;
+        public override Vector3? Hand => cup && !calm && t >= 0 && t < LandTime ? cup.localPosition + cup.localRotation * Quaternion.Inverse(cupRest) * Vector3.up * (OverUnderBoard.CupH * .8f) : (Vector3?)null;
 
         public override void Step(float dt)
         {
@@ -162,10 +163,10 @@ namespace Casino.Tycoon
             }
             if (t < Roll)
             {
-                float u = t / Roll, wob = Mathf.Sin(u * Mathf.PI * 3f);
+                float u = t / Roll, wob = Mathf.Sin(u * Mathf.PI * 5f);
                 if (cup)
                 {
-                    cup.localPosition = cupHome + Vector3.up * (Mathf.Abs(wob) * .012f);
+                    cup.localPosition = cupHome + Vector3.up * (Mathf.Abs(wob) * .03f);
                     cup.localRotation = cupRest * Quaternion.Euler(wob * 11f, 0, wob * 6f);
                 }
                 Lights(false);

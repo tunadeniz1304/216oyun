@@ -68,7 +68,7 @@ namespace Casino.Tests
             Assert.AreEqual(2, cols.Count);
 
             var bank = cols[0].Query<UnityEngine.UIElements.Label>(className: "loan-line").ToList();
-            CollectionAssert.AreEqual(new[] { "10% · 7 nights", "Credit score 50 / 100" }, bank.Select(l => l.text));
+            CollectionAssert.AreEqual(new[] { "10% interest, 7 nights", "Credit score 50 / 100" }, bank.Select(l => l.text));
             var score = bank[1];
             Assert.AreEqual(UnityEngine.UIElements.PickingMode.Position, score.pickingMode, "puan satırı hover almalı");
             Assert.AreEqual(LoanView.CreditTip(debt), score.tooltip);
@@ -78,7 +78,7 @@ namespace Casino.Tests
             Assert.AreEqual($"Borrow {Lang.Money(debt.BankLimit)}", cols[0].Query<UnityEngine.UIElements.Label>(className: "loan-amount").ToList().Last().text, "limit tekliflerde görünür");
 
             var shark = cols[1].Query<UnityEngine.UIElements.Label>(className: "loan-line").ToList();
-            CollectionAssert.AreEqual(new[] { "30% · 5 nights", "No questions asked." }, shark.Select(l => l.text));
+            CollectionAssert.AreEqual(new[] { "30% interest, 5 nights", "No questions asked." }, shark.Select(l => l.text));
             Assert.AreEqual(LoanView.MissRule, ui.Q<UnityEngine.UIElements.Label>(className: "loan-rule")?.text);
         }
 

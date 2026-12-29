@@ -393,9 +393,22 @@ namespace Casino.Tycoon
                 : seat == shooter && toss?.Thrower is { } die ? die
                 : p.inHand ? (ball != null ? p.push < Push : round.Pushed is > 0 and < 1) ? p.bet.localPosition : null
                 : k < .4f && p.won || k is > .45f and < .95f ? p.bet.localPosition : null;
-            if (at is { } a) return HandReach.Near(p.seat, a + Vector3.up * Palm, HandReach.Sitting);
+            // Kafesin kolu avucun içindedir, fişin ve zarın üstünde durur (#1172).
+            if (at is { } a) return HandReach.Near(p.seat, a + Vector3.up * (round is TombalaRound ? 0 : Palm), HandReach.Sitting);
             var inward = p.stackAt - p.seat; inward.y = 0;
             return p.seat + inward.normalized * .3f + Vector3.Cross(Vector3.up, inward.normalized) * .11f + Vector3.up * (p.stackAt.y + .03f);
+        }
+        /// Oyuncu işini sol eliyle mi yapıyor?
+        public bool LeftHand(int seat) => round is PackRound pack && pack.LeftHand(seat);
+        /// Kafesin kolu masanın ortasındadır, çeviren eğilir.
+        public bool Bows(int seat) => round is TombalaRound cage && cage.ThrowerHand(seat) != null;
+        /// Yemek tabağının yeri: oyuncunun önünde, fişlerinin öbür yanında (#1172).
+        public Vector3 PlateAt(int seat)
+        {
+            var p = places[seat]; var inward = p.stackAt - p.seat; inward.y = 0; inward.Normalize();
+            var right = Vector3.Cross(Vector3.up, inward); var chips = p.stackAt - p.seat;
+            float side = Vector3.Dot(chips, right) > .02f ? -1 : 1;
+            return new Vector3(p.seat.x, p.stackAt.y, p.seat.z) + inward * .33f + right * (side * .15f);
         }
         /// Krupiyenin eli: topta, kartta, zarda ya da kasaya çektiği fişlerde; değilse masanın kenarında.
         public Vector3 DealerHand

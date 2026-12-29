@@ -171,8 +171,8 @@ namespace Casino.Tycoon
         {
             if (House.Match(full) is { Success: true } m)
             {
-                string who = m.Groups[3].Value, say = who == "Everyone is fine with this" ? "all fine" : who == "Too much for everyone" ? "too much for all" : "some object";
-                return $"Keeps {m.Groups[1].Value}{(m.Groups[2].Success ? ", feels " + m.Groups[2].Value : "")} · {say}{(m.Groups[4].Success ? " · earns nothing" : "")}";
+                string who = m.Groups[3].Value, say = who == "Everyone is fine with this" ? "All guests are fine" : who == "Too much for everyone" ? "Too much for all guests" : "Some guests mind";
+                return $"Keeps {m.Groups[1].Value}{(m.Groups[2].Success ? ", guests feel " + m.Groups[2].Value : "")}. {say}.{(m.Groups[4].Success ? " Earns nothing." : "")}";
             }
             foreach (var (start, brief, rest) in new[]
             {

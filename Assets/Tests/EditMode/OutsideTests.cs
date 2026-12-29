@@ -72,6 +72,8 @@ namespace Casino.Tests
             var cam = IsoCamera.I = new GameObject("Cam").AddComponent<IsoCamera>(); made.Add(cam.gameObject); cam.target = Vector3.zero; cam.size = 7;
             float last = 2; for (float z = 0; z <= 25; z += 5) { float n = EngineSound.Near(new Vector3(-5, 0, z)); Assert.LessOrEqual(n, last); last = n; }
             Assert.Greater(EngineSound.Near(new Vector3(-5, 0, 10)), .2f, "ekranın kenarında da duyulur"); Assert.AreEqual(0, last, "uzakta susar");
+            Assert.That(EngineSound.Most, Is.InRange(.16f, .2f), "motor arka planda kısık kalır");
+            Assert.LessOrEqual(EngineSound.Volume(1f, 1f, false), .2f, "en yakın motor bile ortam sesinin altında");
         }
 
         // ---------- çarşı ve sahil ----------

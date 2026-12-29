@@ -20,6 +20,8 @@ namespace Casino.Tycoon
         public const int Members = 4, GlassesLeast = 1, GlassesMost = 3;
         /// Gecelik tartışma ihtimali. Anlaşma boyunca en çok bir kez olur, bedeli büyümez.
         public const float RowChance = .25f;
+        /// Bütün anlaşma boyunca tartışma çıkma ihtimali; kartta bu yazar (#1167).
+        public static float RowChanceAll => 1 - Mathf.Pow(1 - RowChance, Nights);
         public const int RowHeat = 1, RowReputation = 1;
     }
 

@@ -90,6 +90,7 @@ Kuralı ekip koydu. Sayılar başlangıç değeridir, oynadıkça ayarlanacak.
 | 100 | %35 | %50 |
 
 - İlk 3 gece baskın gelmez.
+- **Şans gece içinde ısıyla değişir** (#1161): zar gecede bir kere atılır ve gece boyunca göstergedeki güncel şansla karşılaştırılır. Isıyı düşüren (Haydar, sakin saat) polisi gerçekten vazgeçirir, ısıyı yükselten aynı gece baskın getirebilir. Yola çıkmış araba da ısı düşerse geçip gider. Eskiden yalnız gece başındaki ısı sayılıyordu.
 - Rüşvet sabit tutardır, kasadaki paraya bakmaz: o mekânın avukat ücretinin ($1.800, $8.100, $40.500) üçte biri, ısı 80 ve üstündeyken yarısı (mekâna göre $600, $2.700, $13.500; 80'den sonra $900, $4.050, $20.250; #652, #1162). Kasa yetmezse rüşvet verilemez, tutmayan rüşvetin parası geri gelir. (Eski kural: paranın yarısı. 24 Aralık'ta değişti, #414.)
 - **Haksız oyunun bedeli** (#652): 2. mekândan itibaren, o gece oynanan ellerin ortalama kasa payı %10'u geçerse gece sonunda her puanı 2. mekânda 0,3 ısı getirip 0,25 itibar götürür, kumarhanede 0,5 ısı getirip 1 itibar götürür. Rapor nedenini yazar. Hiçbir oyunun ilk ayarı bu sınırı geçmez. Kulübün kiraladığı masa (#938) bu ortalamaya girmez.
 - Kasa payı salona fazla geldiği gece rapor en çok kızdıran tek oyunun adını yazar: "Guests found Street craps too harsh." (#1130) Kulübün kiraladığı masa sayılmaz.
@@ -172,6 +173,12 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 - **Zam uzun, bonus kısa vadelidir** (#645). Zam her gece ödenir, sadakati 1 artırır ve ilk seferde 10 gece yeni istek gelmez. Bonus bir kez 2 gecelik maaştır, sadakat vermez, 6 gece sonra yeniden istenebilir. Hasan Amca'yı işe almak güveni yalnız ilk seferde, ilk gecesini çalışınca artırır (#688).
 - **Vergi müfettişine rüşvet %70 tutar** (#418). Tutmazsa rüşvet geri gelir, ceza ve 8 ısı kalır. Parası olmayana da ceza kesilir, kasa eksiye düşer (#402).
 - **Haydar’ın ısı indirimi mekâna bağlıdır, ödenen paraya değil** (#439). BALANCE her $200’a 5 ısı diyordu. Rüşvet ve harç 2. ve 3. mekânda gecelik kârın yaklaşık beşte biri olsun diye arttı, ısı indirimi 5, 10 ve 20 kaldı.
+- **Kesin doğru cevap kalmasın** (#1167). Sayılar öneridir.
+  - **5.5 vergi müfettişi:** muhasebeci defteri yeteneğine göre düzeltir: 1. seviyede %55, 5. seviyede %90. Tutmazsa ceza ve +4 ısı gelir.
+  - **9.1 derbi:** maça bahis almak +5 ısı getirir.
+  - **6.6 senet:** geri ödeme fişin 1,5 katı değil 1,1 katıdır. Müşteri güveni 62'nin altındayken senet zarar ettirir.
+  - **5.1 Haydar:** kart gerçekten inecek ısıyı yazar. Isı 0 iken ödenmez.
+  - Seçeneğin bedeli yalnız düğmede yazar; tutmayınca başka para gitmiyorsa ipucunda ikinci kez yazılmaz.
 - **Muhasebeci rüşveti gizler** (#403). Haydar'a ödenen ısıyı %20 fazla düşürür, vergi müfettişinin aldığı rüşvet ısı getirmez. Baskındaki rüşvetin şansı değişmez.
 - **8.2 söylentisini bulunduğumuz mahallenin rakibi çıkarır** (#643): 2. mekânda Kadife Kulüp, 3. mekânda Altın Saray. Karşı söylenti de onu vurur.
 - **Yeni oyunda üç zorluk var** (#671): Quiet street, Harbor, Hot summer. Yalnız gecelik ısı artışı ve kira değişir; başlangıç parası, hedefler ve kartlarda yazan ısı aynıdır. Oyun başlayınca değiştirilemez, eski kayıtlar Harbor sayılır.
@@ -208,7 +215,7 @@ Hiçbir seçenek ötekini her bakımdan geçmesin diye. Sayılar başlangıç ö
 - **3.3 ortak krupiye:** ikisini de kovmak sadakatsiz öbür krupiyelerin sadakatini 1 artırır. Uyarılan krupiyeninki 1 düşer.
 - **9.4 bayram:** prim gecelik maaşların yarısıdır. Reddetmek herkesin sadakatini 1 düşürür; o gece içecek geliri %15 azalır, itibar 2 düşer (#742).
 - **9.1 derbi:** salon ekransız da doluysa ekran satılmaz, nedeni yazar.
-- **9.10 kulüp masası** (#938): kira bellidir, masanın kendi kazancı şansa kalır. Vazgeçmenin bedeli yoktur.
+- **9.10 kulüp masası** (#938): kira bellidir, masanın kendi kazancı şansa kalır. Vazgeçmenin bedeli yoktur. Kart, üç gecede bir tartışma çıkma ihtimalini de yazar (%58, #1167).
 - **2.8 kira:** binanın satılma şansı itibara bağlıdır (50'de %35, 100'de %60), pazarlık hep daha kolaydır.
 
 ## Orta ve son oyunun geceleri (#743)
@@ -238,9 +245,9 @@ Sayılar öneridir, oynadıkça değişebilir.
 - Bedeller, etkiler ve başarısızlık sonuçları seçimden önce yazılır. Üç kahvehane kartında bedel görünür, sürprizler soru işaretiyle saklanır.
 
 ## Gece hamleleri ve afiş (#689)
-- Gecede birer kez üç hamle: ikram (müşteri başına para, keyif +12, kalış +3 saniye), yüksek limit (15 saniye bahis x1,5, basınca ısı +1), sakin saat (15 saniye bahis x0,6, sonunda ısı −4). İlk gece yoktur, gece eşya konmaz.
+- Gecede birer kez üç hamle: ikram (müşteri başına para, keyif +12, kalış +3 saniye), yüksek limit (15 saniye bahis x1,5, basınca ısı mekâna göre +1, +2, +4; #1128), sakin saat (15 saniye bahis x0,6, sonunda ısı −4). İlk gece yoktur, gece eşya konmaz.
 - Afiş kapı açılmadan seçilir, seçilmezse etkisi yoktur. Aynısı üst üste asılırsa etkisi yarıya, sonra çeyreğe iner.
-- **#696 ayarı:** yüksek limit eskiden bedavaydı, "High table" bahsi x1,2, "Two for one" konforu +2 idi; botlar bunlarla kasalarını 4 katına çıkardı. Şimdi limit 1 ısı getirir, bahis x1,1, konfor +1’dir. Yüksek limit sakin geceyi bozmaz, yoksa gerçek bedeli yazanın dört katı olurdu.
+- **#696 ayarı:** yüksek limit eskiden bedavaydı, "High table" bahsi x1,2, "Two for one" konforu +2 idi; botlar bunlarla kasalarını 4 katına çıkardı. O işte limit 1 ısı getirdi (#1128’den beri mekâna göre 1, 2, 4), bahis x1,1, konfor +1 oldu. Yüksek limit sakin geceyi bozmaz, yoksa gerçek bedeli yazanın dört katı olurdu.
 - **#1128 ayarı:** ikramın kazancı içeridekileri 10 saniye uzun tutmasından geliyordu. Kalış 3 saniyeye indi, bedel müşteri başına $2/$4/$6 yerine $4/$6/$8. Mutlu ve dolu salonda getirisi bedeline yakındır, mutsuz salonda bedelini geçer. Ölçümler `DENGE.md` içinde.
 - Kahvehanenin üç kartı taşınan oyuncuya da gelir.
 - Gecede en çok bir sivil polis gelir. Kapıcı onu en çok %70 ihtimalle tanır, işareti küçüktür.
@@ -259,7 +266,7 @@ Sayılar öneridir, oynadıkça değişebilir.
 - **Cazibe** 13 puanda birden kırılmaz: 10'dan 16'ya kadar etkisi yavaşça azalır. 10'un altı, 16'nın üstü ve mekân tavanları (13/30/50) aynıdır.
 - **Konfor sınırı** mekânla büyür: 32, 48, 72. Bir puanın etkisi aynıdır.
 - **Zemin ve duvar** puanı da tadilat gibi mekânla 1, 2, 3 kat olur.
-- **Basamaklar:** barın iki basamağı içkiye %20'şer katar. Kasanın saatli kilidi soyguncunun götürdüğünü %30, gizli girişin gözcüsü baskın rüşvetini %20 azaltır.
+- **Basamaklar:** barın iki basamağı içkiye %20'şer katar. Kasanın saatli kilidi soyguncunun götürdüğünü %30, gizli girişin gözcüsü baskın rüşvetini %20 azaltır; kapı, ısı ipucu ve kart indirimli bedeli yazar (#1161).
 - Oda yıldızı yine yalnız bilgidir, gelire karışmaz.
 
 ## Çay ocakçısı (#783): öneri, ekip karar verecek
@@ -508,6 +515,7 @@ Fiyat işte yazılıydı, kalan sayılar öneridir.
 - Dört kişi oynar, kartını dolduran bahsinin dört katını alır. Bu büyük kazanç sayılır: kazanan uzun sevinir, salon dönüp bakar.
 - Kasa kart parasının %8'ini tutar: esnafın aldırmadığı en yüksek pay. Tek kuralı vardır, masada ayarı yoktur.
 - Krupiye ve elektrik istemez: kafes elle çevrilir, makine sayılmaz.
+- Kafesi kolun iki yanında oturanlardan biri çevirir (#1172): arkadaki sağ eliyle, o yoksa öndeki sol eliyle. İkisi de oynamıyorsa kafes durur, toplar yine iner.
 
 ## Jeton itici (#969)
 Fiyat işte yazılıydı, kalan sayılar öneridir.
@@ -525,7 +533,7 @@ Kararı #948'in cevapları verdi. Aşağıdaki ayrıntılar öneridir.
 ## Bingo salonu (#984)
 Fiyat işte yazılıydı, kalan sayılar öneridir.
 - Tek eşyadır: sahnedeki sunucu, tahta, kafes ve dört masa birlikte gelir. Yirmi kişi oynar.
-- Sunucu krupiyedir, onsuz oyun açılmaz.
+- Sunucu krupiyedir, onsuz oyun açılmaz. Küreyi kolundan çevirir, çekilen topu salona kaldırıp okur (#1172).
 - Kasa kart parasının %8'ini tutar. Kazanan bahsinin 4 ya da 14 katını alır. Tek kuralı vardır, ayarı yoktur.
 
 ## Yeni oda bir gecede yapılır (#992)
@@ -618,6 +626,7 @@ Sayılar öneridir, gelir botla ölçüldü (docs/DENGE.md).
 - Yalnız 3. mekânda: $7.000, kira $250. Müdür, güvenlik ve sayım odası gibi boş kalan yere açılır, öteki odaları daraltmaz. Oda hakkı bir arttı, "Bütün odalar" hedefine girmez.
 - Kalkmak üzere olan oyuncu %50 ihtimalle yemek söyler ve masasında kalır. Bir gecede en çok 14 tabak çıkar, kimse iki kez yemez. Tabak $30 ile $60 arasıdır, raporda "Food" satırına yazılır.
 - Garson tabağı mutfağın penceresinden alır, kapaklı tepsiyle masaya götürür, para teslimde yazılır. Müşteri yoldaki tabağı en çok 30 saniye bekler. Garson yoksa ya da doluysa yemek hemen satılır, içkide olduğu gibi.
+- Aşçı kapaklı tabağı pencereye yürüyüp garsona uzatır (#1172). Aşçı 7 saniyede veremezse garson tabağı beklemeden alır. Masada kapak kalkar, tabak müşteri kalkana kadar ya da en çok 25 saniye önünde durur. Makinede oynayan ya da ayakta olan tabağı elden alır.
 - Deniz gören lokanta (#935) varsa zenginler orada, bu mutfağın tabaklarından yer ve iki katını öder. Lokanta tek başına yemek satmaz: tek mutfak, yemeğin tek gelir satırı.
 - Balina, hileci ve sivil polis yemek söylemez. Aşçı yalnız görüntüdür: maaşı ve kaydı yoktur.
 - F1: "Open the kitchen", "Order a meal".
@@ -675,7 +684,7 @@ Bedel, kira ve sayılar öneridir.
 
 ## Kasa azken uyarı (#1139)
 1,5 katı öneridir, ölçülerek doğrulandı.
-- Kapı, kasa bu gecenin en büyük kazancının 1,5 katından azken uyarır: `Low cash: $2,000, keep $2,673 for winners. Costs $885`. Eskiden tek bir kazanca yetmesi yeterli sayılıyordu. Yalnız uyarır, ikinci tık istemez.
+- Kapı, kasa bu gecenin en büyük kazancının 1,5 katından azken uyarır: `Low cash: $2,000, keep $2,673 for winners. Costs $885`. Eskiden tek bir kazanca yetmesi yeterli sayılıyordu. En büyük kazanç afişin ve evin tarzının bahis çarpanını da sayar (#1161). Yalnız uyarır, ikinci tık istemez.
 - Ölçüm (2. mekân, 5 masa, güven 50, en büyük kazanç $1.782, 96 gece): kazancın ödenemediği gece $2.000 kasayla %13, $2.400 ile %4, sınırın üstünde %2 ve altı. Botların salonlarında sınırdaki kasayla %1-2. Kulüpte yalnız Hi-Lo ve barbut olan, sekiz ve üstü masalı salonda %13'e çıkar.
 - Isı yüksekse satır ikisini de söyler: `Raid risk 8%. Low cash: keep $2,673 for winners`. Kasa rüşvete de yetmiyorsa rüşvetin ve kazananların parası yan yana yazar.
 - `Costs tonight` bu gecenin borç taksidini de sayar, dökümde `loan` diye ayrı durur. Raporda taksit eskisi gibi giderlerin dışındadır.
@@ -750,3 +759,17 @@ Yeşil çuhanın ve fildişi pencerelerin yerine 1B paleti geldi. Eski modların
 - Her mesleğin tek bir ikonu vardır, Team ve Hire aynısını kullanır. Hire dört sütundur, çalışanı olmayan meslek `0` yazar.
 - Fedainin düğmesi olduğu yeri değil, gideceği yeri yazar: `Send to camera desk`, `Send to floor`.
 - Doldurma düğmesi boş gişeyi de sayar: `Fill the tables`, `Fill the cash desk`, ikisi birden boşsa `Fill all seats`.
+
+## Bütün ekranların denetimi (#1158)
+- Hedef kartının başında `NEXT VENUE` yazar: yalnız mekân adı yazınca oyuncu bulunduğu yer sanıyordu. Son mekânda eskisi gibi `YOUR TITLE`.
+- Kısa yazı kısaltma değil, cümledir: `Keeps 5%, guests feel 7%. Some guests mind.` ve `10% interest, 7 nights`.
+- Isı sıfırken de beş parçalı çubuk görünür. Ayar sekmelerinin zemini vardır, düz yazı gibi durmaz.
+- Rehberin oku sekmenin ya da başlığın üstünden geçecekse çerçevedeki son kartı gösterir.
+- Harita kartı ekrandan uzunsa taşmaz, içi kayar.
+- Okunma ölçüsü `HE_READ=1` ile koşan galerilerdedir: yazı 4.5:1, düğme 1280x720'de 32 piksel.
+
+## F1 test paneli (#1174)
+- F1 menüsü sekmelidir: Venues & Nights, Stats & Money, Live Triggers, Events & Rooms, Systems. Listeler oyunun kendi kayıtlarından gelir, yeni olay ya da oda kendiliğinden görünür.
+- Sistemlerin `Dev(m)` ile eklediği düğmeler `Systems` sekmesindedir, yeni sistem eskisi gibi ekler.
+- `Ready` mekânı eşyası, odaları, çalışanı ve kasasıyla kurar. Gece atlama aradaki geceleri oynatmaz, yalnız geceyi değiştirir.
+- Aramaya yazarken oyun kısayolları çalışmaz: tuş okuyan yeni ekran `DevMenu.Keys` kullanır.

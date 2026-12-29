@@ -111,7 +111,7 @@ namespace Casino.EditorTools
                 if ((wraps ? need.y > box.height + 1 : one.x > box.width + 1) && !l.ClassListContains("map-district")) problems.Add($"{name}: '{l.text}' kesiliyor");
                 VisualElement card = l;
                 while (card != null && !card.ClassListContains("map-card")) card = card.parent;
-                if (card != null && (l.worldBound.xMax > card.worldBound.xMax || l.worldBound.yMax > card.worldBound.yMax)) problems.Add($"{name}: '{l.text}' karttan taşıyor");
+                if (card != null && (l.worldBound.xMax > card.worldBound.xMax || l.worldBound.yMax > card.worldBound.yMax && !card.Q<ScrollView>().contentContainer.Contains(l))) problems.Add($"{name}: '{l.text}' karttan taşıyor");
             }
             var c = map.Q(className: "map-card").worldBound;
             Debug.Log($"HARITA {name}: ekran {screen.width:0}x{screen.height:0}, kart {c.width:0}x{c.height:0}");
