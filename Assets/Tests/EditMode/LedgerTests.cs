@@ -165,6 +165,7 @@ namespace Casino.Tests
             var r = new NightReport(); r.heard.Add(new HeardLine { text = "a", count = 3 });
             Assert.AreEqual(3, JsonUtility.FromJson<NightReport>(JsonUtility.ToJson(r)).heard.Single().count);
             Assert.IsEmpty(JsonUtility.FromJson<NightReport>("{\"night\":3}").heard, "eski kayıt");
+            Assert.AreEqual("and 2 more", ReportScreen.More(5, 3)); Assert.IsNull(ReportScreen.More(3, 3)); // beş şikâyette kalan yazar (#1166)
         }
     }
 }

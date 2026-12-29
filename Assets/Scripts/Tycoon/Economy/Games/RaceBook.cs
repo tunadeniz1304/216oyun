@@ -11,7 +11,7 @@ namespace Casino.Tycoon
     {
         public const string Id = "racebook";
         public override string Key => Id;
-        public override string EnglishName => "Betting desk";
+        public override string EnglishName => "Race book desk";
         public override string Does => "Guests pick the winner of six horses. Busiest on derby nights.";
         public override int Venue => 3;
         public override bool NeedsDealer => false;

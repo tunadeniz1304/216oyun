@@ -54,7 +54,7 @@ namespace Casino.Tycoon
         public override void ItemPanel(ItemData d, VisualElement panel)
         {
             if (!Holds(d)) return;
-            var line = Hud.Text("VIP table: only rich guests sit here.", "vs-adds");
+            var line = Hud.Text("VIP table: only VIP guests sit here.", "vs-adds");
             line.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/VenueStats"));
             panel.Add(line);
         }
