@@ -11,12 +11,13 @@ namespace Casino.Tests
     /// Büyük kazancı salon da görür (#509): sevinç uzun sürer, yakındakiler ve krupiye bakar, masada para parlar.
     public class HallCheerTests
     {
-        World oldWorld, world; Crowd oldCrowd, crowd; StoryUI oldUI;
+        World oldWorld, world; Crowd oldCrowd, crowd; StoryUI oldUI; bool oldFewer;
 
         [SetUp] public void Up()
         {
             Game.Close(); GameMode.OldMenu = false;
-            (oldWorld, oldCrowd, oldUI) = (World.I, Crowd.I, StoryUI.I);
+            (oldWorld, oldCrowd, oldUI, oldFewer) = (World.I, Crowd.I, StoryUI.I, Effects.Fewer);
+            Effects.Fewer = false; // ayar bilgisayarda saklanır: açık kalmışsa uçan para 4'te kalır
             world = World.I = new GameObject("TestWorld").AddComponent<World>();
             crowd = Crowd.I = new GameObject("TestCrowd").AddComponent<Crowd>();
             StoryUI.I = world.gameObject.AddComponent<StoryUI>();
@@ -30,7 +31,7 @@ namespace Casino.Tests
             LogAssert.ignoreFailingMessages = false;
             Game.Close(); StaffFloor.DropErrands();
             Object.DestroyImmediate(crowd.gameObject); Object.DestroyImmediate(world.gameObject);
-            (World.I, Crowd.I, StoryUI.I) = (oldWorld, oldCrowd, oldUI);
+            (World.I, Crowd.I, StoryUI.I, Effects.Fewer) = (oldWorld, oldCrowd, oldUI, oldFewer);
         }
 
         void Rebuild() => world.nav.Rebuild(world.data.room, world.items.Values.SelectMany(p => p.NavBlocks()));
