@@ -113,7 +113,7 @@ namespace Casino.Tests
         [Test] public void The_lookout_lowers_the_bribe_everywhere()
         {
             Open(2, cash: 20000, heat: 90); int full = RaidRisk.Bribe(g);
-            var look = new Stub { mods = m => m.Times(Rooms.RaidBribe, .8f) };
+            var look = new Stub { mods = m => m.Times(Rooms.RaidBribe, .8f, "Test") };
             events = new Events(new RaidEvent()); g = Make.Map(events, new Police(), look); g.MoveIn(Make.Room(2), 0); g.Core.night = 10; g.Set(Stat.Cash, 20000, "test"); g.Set(Stat.Heat, 90, "test");
             int less = RaidRisk.Bribe(g); Assert.AreEqual(Mathf.RoundToInt(full * .8f), less);
             StringAssert.Contains(Lang.Money(less), RaidRisk.Tip(g)); g.Set(Stat.Heat, 0, "test"); g.OpenNight(); g.Tick(1); g.Set(Stat.Heat, 90, "test"); Assert.IsNull(events.Try("5.4")); Assert.AreEqual(less, Option("bribe").cost);

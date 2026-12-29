@@ -74,7 +74,7 @@ namespace Casino.Tests
             Day(2, new Bets()); Table();
             Assert.AreEqual(bet * 1.1f, costs.BiggestBet, 1.1f); Assert.AreEqual(win * 1.1f, costs.BiggestWin, 1.1f);
         }
-        class Bets : GameSystem { public override void Mods(ModSheet m) => m.Times(NightPoster.Bets, 1.1f); }
+        class Bets : GameSystem { public override void Mods(ModSheet m) => m.Times(NightPoster.Bets, 1.1f, "Test"); }
 
         [Test] public void Raising_the_limit_raises_the_biggest_win_until_it_ends()
         {
