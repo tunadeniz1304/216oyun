@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -53,20 +54,82 @@ namespace Casino.Tycoon
         {
             if (cook) { if (Application.isPlaying) Object.Destroy(cook.gameObject); else Object.DestroyImmediate(cook.gameObject); }
             cook = null;
+            (leg, called, passing) = (0, null, false);
+            foreach (var p in plates) if (p) Kill(p.gameObject);
+            plates.Clear();
         }
+        static void Kill(GameObject go) { if (Application.isPlaying) Object.Destroy(go); else Object.DestroyImmediate(go); }
 
         public override void Tick(float dt)
         {
             if (!night || G.Skipping || !World.I) return;
             if (Open && !cook) cook = Stand();
             else if (!Open && cook) Drop();
+            if (cook) Serve(dt);
         }
 
-        static PersonBody Stand()
+        // ---------- tabak elden ele (#1172) ----------
+        const float CookPace = 1.5f, Pass = .55f, Patience = 7;
+        /// Aşçının yolu: tezgâhın arkası, tezgâhın yanından geçiş, servis penceresinin içi.
+        readonly List<Vector2> way = new();
+        readonly List<TablePlate> plates = new();
+        Vector2 at; float yaw, since; int leg;
+        Agent called; bool passing;
+
+        /// Garson yemek almaya geliyor: aşçı kapaklı tabağı pencereye götürür.
+        internal void Call(Agent waiter) { if (cook) called = waiter; }
+
+        /// Pencerenin önündeki garson tabağını aldı mı? Aşçı yolda ya da veriyorsa false: garson bekler. Aşçı gelemiyorsa tabak hemen geçer.
+        internal bool HandTo(Agent waiter, float waited)
+        {
+            if (!cook || waited > Patience) return true;
+            if (called != waiter) { if (!called) called = waiter; return false; } // öndeki garson alsın
+            if (passing) return false;
+            if (waiter.body.Covered) { called = null; return true; }
+            if (leg < way.Count - 1 || !cook.Covered) return false;
+            passing = true;
+            cook.Play(Gesture.Give, Pass * 1.6f); waiter.body.Play(Gesture.Give, Pass * 1.6f);
+            Tray(TablePlate.Between(cook, waiter.body, Pass, () => { passing = false; if (StaffFloor.FetchesFood(waiter)) waiter.body.Cover(true); }));
+            cook.Cover(false);
+            return false;
+        }
+
+        /// Garson masada kapağı kaldırır, tabak müşterinin önünde kalır. Müşteri makinedeyse ya da ayaktaysa tabağı elden alır, masaya bir şey konmaz.
+        internal void Lay(Agent waiter, Agent guest, float seconds)
+        {
+            if (guest && guest.Seated && guest.seat.item is { } item && item && item.PlateSpot(guest) is { } spot) Tray(TablePlate.On(waiter.body, guest, spot, item.data.scale, seconds));
+        }
+        void Tray(TablePlate p) { plates.RemoveAll(x => !x); plates.Add(p); }
+
+        void Serve(float dt)
+        {
+            if (called && !StaffFloor.FetchesFood(called)) (called, passing) = (null, false); // sipariş düştü
+            if (called && leg == 0 && !cook.Covered) cook.Cover(true);
+            int to = Mathf.Clamp(leg + (called && cook.Covered ? 1 : passing ? 0 : -1), 0, way.Count - 1);
+            var d = way[to] - at; float step = Mathf.Min(d.magnitude, CookPace * dt);
+            if (step > .0001f) at += d.normalized * step;
+            if ((way[to] - at).sqrMagnitude < .0004f) leg = to;
+            bool walks = d.magnitude > .02f;
+            // Eli boşsa önce tezgâha döner. Tezgâhta ve pencerede yüzü salona dönük.
+            yaw = Mathf.LerpAngle(yaw, walks ? Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg : 0, 1 - Mathf.Exp(-9 * dt));
+            if (!walks && leg == 0 && !cook.Covered && (since += dt) > .8f) cook.Cover(true); // yeni tabak
+            if (walks) since = 0;
+            (cook.act, cook.walkSpeed) = (walks ? Act.Walk : leg == 0 ? Act.Tend : Act.Idle, CookPace);
+            if (walks) cook.Step(step, 0);
+            cook.transform.SetPositionAndRotation(new Vector3(at.x, 0, at.y), Quaternion.Euler(0, yaw, 0));
+        }
+        /// Aşçı pencerede tabakla bekliyor (testler ve galeri).
+        public bool AtWindow => cook && leg == way.Count - 1;
+
+        PersonBody Stand()
         {
             var zone = World.I.data.rooms.Find(z => z.Is(RoomKind.Kitchen));
             if (zone == null) return null;
-            var at = RoomFixtures.KitchenCook(zone);
+            var bench = RoomFixtures.KitchenBench(zone);
+            var window = RoomFixtures.AtWindow(zone, 0, -.42f);
+            float side = bench.xMax + .4f;
+            at = RoomFixtures.KitchenCook(zone); (yaw, leg) = (0, 0);
+            way.Clear(); way.AddRange(new[] { at, new Vector2(side, at.y), new Vector2(side, window.y), window });
             var go = new GameObject("Cook");
             go.transform.SetParent(World.I.transform, false);
             go.transform.position = new Vector3(at.x, 0, at.y);
@@ -97,14 +160,89 @@ namespace Casino.Tycoon
     }
 }
 
+namespace Casino.Tycoon
+{
+    /// Tepsiden pencereye, tepsiden masaya geçen tabak (#1172). Yalnız görüntüdür.
+    public class TablePlate : MonoBehaviour
+    {
+        /// Masadaki tabak en çok bu kadar kalır, müşteri kalkınca da gider (saniye). Boyu masaya sığsın diye küçülür.
+        const float Stay = 25, Small = .66f;
+        PersonBody from, to; Agent guest; Seat seat;
+        Transform lid; Vector3 start, spot; float t, seconds, size; Action done;
+        /// Kapak açıldı, tabak masada (testler ve galeri).
+        public bool Laid => guest && t >= seconds;
+
+        static TablePlate Make(string name, Action<MeshKit> make, PersonBody from)
+        {
+            var (m, s) = PersonMesh.Get(name, make);
+            var p = Mats.Spawn(name, m, s, World.I.transform).AddComponent<TablePlate>();
+            (p.from, p.start, p.size) = (from, from.PlateAt, from.transform.lossyScale.y);
+            p.transform.position = p.start; p.transform.localScale = Vector3.one * p.size;
+            return p;
+        }
+        /// Kapalı tabak bir tepsiden ötekine geçer.
+        internal static TablePlate Between(PersonBody from, PersonBody to, float seconds, Action done)
+        {
+            var p = Make("cloche", Shapes.Cloche, from);
+            (p.to, p.seconds, p.done) = (to, seconds, done);
+            return p;
+        }
+        /// Tabak masaya iner, kapak kalkıp tepsiye döner, tabak müşterinin önünde kalır.
+        internal static TablePlate On(PersonBody from, Agent guest, Vector3 spot, float scale, float seconds)
+        {
+            var p = Make("meal", Shapes.Meal, from);
+            var (m, s) = PersonMesh.Get("lid", Shapes.Lid);
+            p.lid = Mats.Spawn("Lid", m, s, p.transform).transform;
+            (p.guest, p.seat, p.spot, p.seconds) = (guest, guest.seat, spot, seconds);
+            from.HideCover();
+            return p;
+        }
+
+        void Update() => Step(Sim.Dt);
+        internal void Step(float dt)
+        {
+            t += dt; float u = Mathf.Clamp01(t / seconds);
+            if (to || done != null)
+            {
+                if (to) transform.position = Vector3.Lerp(start, to.PlateAt, Mathf.SmoothStep(0, 1, u)) + Vector3.up * (Mathf.Sin(u * Mathf.PI) * .12f);
+                if (u < 1) return;
+                var end = done; done = null; end?.Invoke(); Gone();
+                return;
+            }
+            if (!guest || guest.seat != seat || t > Stay) { Gone(); return; }
+            float down = Mathf.SmoothStep(0, 1, u / .4f);
+            transform.position = Vector3.Lerp(start, spot, down) + Vector3.up * (Mathf.Sin(down * Mathf.PI) * .06f);
+            transform.localScale = Vector3.one * Mathf.Lerp(size, size * Small, down);
+            if (!lid) return;
+            float lift = Mathf.SmoothStep(0, 1, (u - .4f) / .25f), back = Mathf.SmoothStep(0, 1, (u - .65f) / .35f);
+            lid.position = Vector3.Lerp(transform.position + Vector3.up * (lift * .16f), from ? from.PlateAt : spot, back);
+            lid.localRotation = Quaternion.Euler(-35 * lift * (1 - back), 0, 0);
+            if (u >= 1) { Kill(lid.gameObject); lid = null; }
+        }
+        void Gone() => Kill(gameObject);
+        static void Kill(GameObject go) { go.SetActive(false); if (Application.isPlaying) Destroy(go); else DestroyImmediate(go); }
+    }
+}
+
 namespace Casino
 {
     public static partial class Shapes
     {
         /// Tepsiyi örten kapak ve altındaki tabak. Dibi y = 0.
-        internal static void Cloche(MeshKit k)
-        {
+        internal static void Cloche(MeshKit k) { Dish(k); Lid(k); }
+        /// Boş tabak.
+        internal static void Dish(MeshKit k) =>
             k.Lathe(new Vector2[] { new(0, .004f), new(.1f, .004f), new(.135f, .016f), new(.128f, .02f), new(0, .012f) }, 24, Pal.White);
+        /// Kapağın altındaki yemek: et, patates ve bezelye.
+        internal static void Meal(MeshKit k)
+        {
+            Dish(k);
+            k.Ellipsoid(V(-.02f, .026f, .012f), V(.055f, .016f, .04f), Pal.WoodDark, 14, 8);
+            foreach (var (x, z) in new[] { (.045f, .035f), (.062f, .008f), (.04f, -.018f) }) k.Ellipsoid(V(x, .026f, z), Vector3.one * .017f, Pal.Yellow, 10, 6);
+            for (int i = 0; i < 9; i++) k.Ellipsoid(V(-.045f + i % 5 * .014f, .022f, -.045f - i / 5 * .013f), Vector3.one * .008f, Pal.Green, 8, 5);
+        }
+        internal static void Lid(MeshKit k)
+        {
             k.Lathe(new Vector2[] { new(.118f, .02f), new(.116f, .05f), new(.098f, .082f), new(.062f, .106f), new(.02f, .116f), new(0, .117f) }, 24, Pal.SteelBright);
             k.Ellipsoid(new Vector3(0, .128f, 0), Vector3.one * .014f, Pal.Gold, 10, 6);
         }

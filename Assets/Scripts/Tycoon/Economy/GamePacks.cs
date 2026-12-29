@@ -29,6 +29,8 @@ namespace Casino.Tycoon
         /// Elektrikle mi çalışır? Krupiyesiz masa makine sayılmaz (Renovation.IsMachine).
         public virtual bool Machine => !NeedsDealer;
         public virtual string Model => HasScreen ? "videopoker" : "hilo";
+        /// Krupiyenin el hareketleri (PersonBody.DealerMoves). Model başka bir oyununsa oyun kendi adını verir (#1172).
+        public virtual string DealerKind => Model;
         public override ItemDef MakeCard() => Catalog.GameCard(Model);
         public override ItemStat MakeStats() => new() { price = 500, breaks = true };
         public virtual string HandSound => HasScreen ? "beep" : TableSounds.Of(Model) ?? "flip";
@@ -55,6 +57,8 @@ namespace Casino.Tycoon
     {
         /// Zarı atan oyuncunun eli nereye uzanır?
         public virtual Vector3? ThrowerHand(int seat) => null;
+        /// Uzanan el sol el mi? Tutulacak şey oyuncunun solundaysa (#1172).
+        public virtual bool LeftHand(int seat) => false;
         /// Hesabın çektiği ortak sonuç (GamePack.SharedRace): sıradaki el bunu gösterir.
         public virtual void Expect(int result) { }
         internal float ResultAt => Times.land;

@@ -94,6 +94,29 @@ namespace Casino.Tests
         float DrinksLine() => g.Core.today.lines.Where(l => l.stat == Stat.Cash && l.why == "Drinks").Sum(l => l.amount);
         static float DrinksIn(NightReport r) => r.lines.Where(l => l.stat == Stat.Cash && l.why == "Drinks").Sum(l => l.amount);
 
+        /// Kapaklı tabak elden ele geçer, masada kapağı açılır ve müşteri kalkana kadar durur (#1172).
+        [Test] public void The_plate_goes_from_hand_to_hand_and_stays_on_the_table()
+        {
+            LogAssert.ignoreFailingMessages = true;
+            Build(1, 1, 1, true);
+            var waiter = AgentOf(staff.All.Single(w => w.Role == Role.Waiter)); var item = world.items[1];
+            var cook = new GameObject("Cook").AddComponent<PersonBody>(); cook.transform.SetParent(world.transform); cook.Init(Look.For(Role.Waiter));
+            cook.PoseAt(0); waiter.body.PoseAt(0); bool done = false;
+            var pass = TablePlate.Between(cook, waiter.body, .5f, () => done = true);
+            Assert.Less((pass.transform.position - cook.PlateAt).magnitude, .001f);
+            for (int i = 0; i < 9; i++) pass.Step(.05f); Assert.IsFalse(done); for (int i = 0; i < 3 && !done; i++) pass.Step(.05f);
+            Assert.IsTrue(done); Assert.IsFalse(pass, "uçan tabak kalmaz");
+
+            int s = item.seats.FindIndex(x => !x.IsStaff); var guest = crowd.all.First(a => a != waiter); var was = guest.seat; var user = item.seats[s].user;
+            (guest.seat, item.seats[s].user) = (item.seats[s], guest);
+            var spot = item.PlateSpot(guest); Assert.IsNotNull(spot, "masada yer var");
+            waiter.body.Cover(true); var plate = TablePlate.On(waiter.body, guest, spot.Value, 1, .5f);
+            for (int i = 0; i < 11; i++) plate.Step(.05f);
+            Assert.IsTrue(plate.Laid); Assert.Less((plate.transform.position - spot.Value).magnitude, .001f); Assert.IsNull(plate.transform.Find("Lid"), "kapak tepsiye döndü");
+            guest.seat = was; plate.Step(.05f); Assert.IsFalse(plate, "müşteri kalkınca tabak da gider"); item.seats[s].user = user;
+            waiter.body.Cover(false);
+        }
+
         [Test] public void Waiter_walks_to_thirsty_guest_and_books_drinks_on_service()
         {
             LogAssert.ignoreFailingMessages = true; // EditMode'da Crowd.Gone Destroy hata yazar, beden yine listeden çıkar

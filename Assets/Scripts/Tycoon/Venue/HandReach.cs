@@ -10,24 +10,24 @@ namespace Casino.Tycoon
         /// Ön kol ve avucun boyu, gövdenin ölçüsünde (PersonBody.Init). Üst kol hazır çizilmiş kişide eklemden okunur.
         const float Fore = .16f;
         /// En çok eğilme (derece), öne ve yana kayma, kolun esnemesi. Hazır çizilmiş kişide kol esnemez.
-        const float Lean = 24f, SeatLean = 18f, Shift = .07f, SeatShift = .05f, SideShift = .12f, Stretch = 1.18f;
+        const float Lean = 24f, SeatLean = 18f, Shift = .07f, SeatShift = .05f, SideShift = .12f, Stretch = 1.18f, Bow = 36f, BowShift = .15f;
         /// Elin işe gitme süresi, hedefe yumuşak varış süresi (saniye).
         const float Blend = .12f, Settle = .07f;
         /// Oturanın ve ayaktakinin, durduğu yerden masa üstünde yetişebildiği uzaklık. Krupiye .26 m geride durur: .60 - .26 = .34 m içeri.
         public const float Sitting = .62f, Standing = .60f;
 
         Agent agent; Transform hips, torso, head, shoulder, elbow, uarm, farm, leftShoulder, leftElbow; bool both;
-        Vector3 point, at, elbowBase, uarmBase, farmBase, upperAxis, glide; bool asked, drawn, target; float share, curStretch = 1, upperLen = .155f;
+        Vector3 point, at, elbowBase, uarmBase, farmBase, upperAxis, glide; bool asked, drawn, target; float share, curStretch = 1, upperLen = .155f; bool left, bow;
 
         /// Avucun yeri. İki kemikli kolda ön kol ayrı uzar; hazır çizilmiş kişide esneme yoktur.
-        public Vector3 Palm => elbow.TransformPoint(new Vector3(0, -(uarm && farm ? Fore * curStretch : Fore), 0));
+        public Vector3 Palm => left ? leftElbow.TransformPoint(new Vector3(0, -Fore, 0)) : elbow.TransformPoint(new Vector3(0, -(uarm && farm ? Fore * curStretch : Fore), 0));
         /// Elin gittiği nokta.
         public Vector3 Point => point;
         /// El bu an gerçekten bir hedefe uzanıyor mu (ağırlık > 0 ve hedef var)?
         public bool Reaching => enabled && target && share > 0f;
 
-        /// a'nın sağ eli bu karede p'ye uzansın. Her karede söylenir. both: sol el de hemen altından tutar.
-        public static HandReach To(Agent a, Vector3 p, bool both = false)
+        /// a'nın sağ eli bu karede p'ye uzansın. Her karede söylenir. both: sol el de hemen altından tutar. left: sağ yerine sol el uzanır. bow: uzaktaki kola yetişmek için oturduğu yerden masaya iyice eğilir (#1172).
+        public static HandReach To(Agent a, Vector3 p, bool both = false, bool left = false, bool bow = false)
         {
             if (!a.TryGetComponent(out HandReach h))
             {
@@ -41,7 +41,7 @@ namespace Casino.Tycoon
                 h.upperAxis = h.elbowBase.sqrMagnitude > 1e-8f ? h.elbowBase / h.upperLen : Vector3.down;
             }
             if (h.share <= 0) { h.at = p; h.glide = Vector3.zero; }
-            (h.point, h.asked, h.target, h.enabled, h.both) = (p, true, true, true, both);
+            (h.point, h.asked, h.target, h.enabled, h.both) = (p, true, true, true, both); (h.left, h.bow) = (left, bow);
             return h;
         }
 
@@ -72,15 +72,15 @@ namespace Casino.Tycoon
             var flat = new Vector2(p.x, p.z); float dist = flat.magnitude;
             bool seated = agent.body.seated;
             float far = Mathf.InverseLerp(.18f, .45f, dist);
-            float lean = Mathf.Lerp(6f, seated ? SeatLean : Lean, far);
+            float most = bow ? Bow : seated ? SeatLean : Lean, lean = Mathf.Lerp(6f, most, far);
             var shiftDir = new Vector3(p.x, 0, Mathf.Max(.05f, p.z));
             if (shiftDir.sqrMagnitude > 1e-6f) shiftDir.Normalize(); else shiftDir = Vector3.forward;
-            var shift = new Vector3(shiftDir.x * SideShift, 0, shiftDir.z * (seated ? SeatShift : Shift)) * (far * k);
+            var shift = new Vector3(shiftDir.x * SideShift, 0, shiftDir.z * (bow ? BowShift : seated ? SeatShift : Shift)) * (far * k);
             hips.localPosition += shift;
             if (!agent.Glancing)
             {
                 torso.localRotation = Quaternion.Slerp(torso.localRotation, Quaternion.Euler(lean, Mathf.Clamp(Mathf.Atan2(p.x, Mathf.Max(.08f, p.z)) * Mathf.Rad2Deg * .72f, -55f, 55f), 0), k);
-                var e = torso.localEulerAngles; float x = Mathf.DeltaAngle(0, e.x), cap = seated ? SeatLean : Lean;
+                var e = torso.localEulerAngles; float x = Mathf.DeltaAngle(0, e.x), cap = most;
                 if (Mathf.Abs(x) > cap) torso.localRotation = Quaternion.Euler(Mathf.Clamp(x, -cap, cap), e.y, e.z);
             }
             head.localRotation = Quaternion.Euler(-lean * .45f * k, 0, 0) * head.localRotation;
@@ -88,6 +88,7 @@ namespace Casino.Tycoon
             // hazır çizilmiş kişide kol kendi eklem boyuyla uzanır, esnemez; parçalı kolda en çok Stretch kadar
             float size = transform.lossyScale.y, a = upperLen * size, b = Fore * size;
             var to = at - shoulder.position;
+            if (left) { Bend(leftShoulder, leftElbow, at - leftShoulder.position, a, b, -1, k); return; }
             if (!drawn)
             {
                 float wantStretch = Mathf.Clamp(to.magnitude / ((a + b) * .98f), 1f, Stretch);

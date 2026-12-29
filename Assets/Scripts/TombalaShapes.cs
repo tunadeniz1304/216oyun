@@ -6,7 +6,7 @@ namespace Casino
     public static partial class Shapes
     {
         /// Oyuncuların kartının yeri ve yönü; modeldeki kartlarla aynı (Tools/item_models/newgames_tombala.py).
-        static readonly (Vector3 at, float yaw)[] tombalaCards = { (new(-.15f, 0, -.2f), 0), (new(.4f, 0, -.2f), 0), (new(.3f, 0, .2f), 180), (new(.71f, 0, 0), -90) };
+        static readonly (Vector3 at, float yaw)[] tombalaCards = { (new(-.15f, 0, -.2f), 0), (new(.4f, 0, -.2f), 0), (new(-.15f, 0, .2f), 180), (new(.71f, 0, 0), -90) };
         static readonly Pal[] tombalaBalls = { Pal.White, Pal.Yellow, Pal.Red, Pal.Blue, Pal.White };
 
         /// Tombala masası (#966): solda dönen kafes, ortada çekilen toplar, dört oyuncu ve kartları. Krupiye yok.
@@ -14,7 +14,7 @@ namespace Casino
         {
             const float L = 1.7f, W = .8f, up = Felt / .78f; float y = Felt;
             NewModel(s, "tombala", 1, up, 1, Vector3.zero);
-            var cage = s.Part(Tycoon.TombalaRound.Cage, V(-.55f, 1.07f * up, .1f));
+            var cage = s.Part(Tycoon.TombalaRound.Cage, V(-.55f, 1.07f * up, 0));
             cage.Model(ModelFile.Get("tombalacage"), n => ModelColour(s, n));
             for (int i = 0; i < Tycoon.TombalaRound.Balls; i++)
                 s.Part(Tycoon.TombalaRound.Ball(i), V(-.18f + i * .08f, y + .032f, 0)).Ellipsoid(Vector3.zero, Vector3.one * .027f, tombalaBalls[i], 10, 8);
