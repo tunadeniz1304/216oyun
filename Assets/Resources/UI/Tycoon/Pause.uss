@@ -8,6 +8,9 @@
 .ps-row { min-height: 60px; }
 .ps-value { width: 150px; -unity-font-definition: resource("UI/Bitter-Bold"); font-size: 20px; margin: 0; padding: 0; color: var(--text); -unity-text-align: middle-center; }
 .ps-tabs { margin-bottom: 6px; }
+.ps-tabs .tab { padding: 0 18px; margin-right: 6px; background-color: var(--card); }
+.ps-tabs .tab:hover { background-color: var(--slate-light); }
+.ps-tabs .tab.on, .ps-tabs .tab.on:hover { background-color: var(--amber); }
 .ps-list { height: 306px; }
 .btn.ps-choice { width: 126px; height: 42px; margin: 0 0 0 8px; padding: 0; }
 .btn.ps-choice.short { width: 72px; }

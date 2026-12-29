@@ -71,8 +71,8 @@ namespace Casino.Tests
             return side;
         }
 
-        [TestCase("blackjack", 1, "Keeps 2%, feels 7% · some object")]
-        [TestCase("blackjack", 0, "Keeps 0.5% · all fine")]
+        [TestCase("blackjack", 1, "Keeps 2%, guests feel 7%. Some guests mind.")]
+        [TestCase("blackjack", 0, "Keeps 0.5%. All guests are fine.")]
         public void The_edge_sentence_is_short_on_the_card_and_whole_on_hover(string type, int rule, string brief)
         {
             var d = Catalog.Get(type).NewData();

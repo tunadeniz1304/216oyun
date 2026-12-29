@@ -248,7 +248,9 @@ namespace Casino.Tycoon
             stats = TycoonHud.Box("panel map-stats", top);
             if (Tier > 0) view.Add(Hud.Btn(Ico.Undo, "Back to my place", G.CloseMap, null, "map-back"));
 
-            card = TycoonHud.Box("panel map-card", view, true);
+            var room = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            TycoonHud.Box("panel map-card", view, true).Add(room); // alçak ekranda kart taşmaz, içi kayar
+            card = room.contentContainer;
             moodLabel = Hud.Text("", "map-name");
             moodLabel.pickingMode = PickingMode.Ignore;
             moodLabel.style.position = Position.Absolute;
@@ -267,7 +269,7 @@ namespace Casino.Tycoon
         void Fit(Vector2 size)
         {
             const float cardRoom = 460;
-            float x = (size.x - cardRoom) / 2 - (CityDrawing.Width - cardRoom) / 2, y = (size.y - CityDrawing.Height) / 2;
+            float x = (size.x - cardRoom) / 2 - (CityDrawing.Width - cardRoom) / 2, y = Mathf.Max((size.y - CityDrawing.Height) / 2, -40); // alçak ekranda tabelalar üst çubuğa değmesin
             stage.style.left = x;
             stage.style.top = y;
             var seen = new Rect(-x, -y, size.x, size.y);

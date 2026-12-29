@@ -751,3 +751,11 @@ Yeşil çuhanın ve fildişi pencerelerin yerine 1B paleti geldi. Eski modların
 - Her mesleğin tek bir ikonu vardır, Team ve Hire aynısını kullanır. Hire dört sütundur, çalışanı olmayan meslek `0` yazar.
 - Fedainin düğmesi olduğu yeri değil, gideceği yeri yazar: `Send to camera desk`, `Send to floor`.
 - Doldurma düğmesi boş gişeyi de sayar: `Fill the tables`, `Fill the cash desk`, ikisi birden boşsa `Fill all seats`.
+
+## Bütün ekranların denetimi (#1158)
+- Hedef kartının başında `NEXT VENUE` yazar: yalnız mekân adı yazınca oyuncu bulunduğu yer sanıyordu. Son mekânda eskisi gibi `YOUR TITLE`.
+- Kısa yazı kısaltma değil, cümledir: `Keeps 5%, guests feel 7%. Some guests mind.` ve `10% interest, 7 nights`.
+- Isı sıfırken de beş parçalı çubuk görünür. Ayar sekmelerinin zemini vardır, düz yazı gibi durmaz.
+- Rehberin oku sekmenin ya da başlığın üstünden geçecekse çerçevedeki son kartı gösterir.
+- Harita kartı ekrandan uzunsa taşmaz, içi kayar.
+- Okunma ölçüsü `HE_READ=1` ile koşan galerilerdedir: yazı 4.5:1, düğme 1280x720'de 32 piksel.
