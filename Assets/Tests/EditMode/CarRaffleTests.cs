@@ -93,6 +93,7 @@ namespace Casino.Tests
                 var c = events.Card.choices.Single(x => x.key == r.key);
                 Assert.AreEqual(r.price, c.cost); Assert.AreEqual(RaffleNumbers.Say(r.good), c.note);
                 if (r.chance < 1) { Assert.AreEqual(r.chance, c.chance); Assert.AreEqual(RaffleNumbers.Say(r.poor), c.failNote); } else { Assert.IsNull(c.chance); Assert.IsNull(c.failNote); }
+                StringAssert.DoesNotContain("$", EventView.ChoiceTip(c, false), "bedel yalnız düğmede yazar (#1167)");
             }
             Assert.AreEqual("no", events.TimeoutChoice.key, "süre dolarsa para gitmez");
             StringAssert.Contains("7 nights", events.Card.choices[0].note);

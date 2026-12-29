@@ -35,7 +35,7 @@ namespace Casino.Tycoon
 
         public override string Note(string key) => key != Yes ? null :
             $"They want your {Name} table.{Lately} They pay {Lang.Money(ClubNumbers.Lease(G.Venue.tier))} and drinks a night. " +
-            $"One argument at most: Heat +{ClubNumbers.RowHeat}, Reputation −{ClubNumbers.RowReputation}";
+            $"{Odds(ClubNumbers.RowChanceAll)} chance of one argument: Heat +{ClubNumbers.RowHeat}, Reputation −{ClubNumbers.RowReputation}";
 
         public override Outcome Choose(string key)
         {
