@@ -120,8 +120,8 @@ namespace Casino.Tests
         [Test] public void Market_keeps_the_road_and_signs_on_the_same_seams()
         {
             var s = Build(District.Market);
-            Road(s, -16.46f, 3.4f, -32.46f, 24.26f, false);
-            Walks(s, new(-13.41f, -17), new(-13.41f, 17), new(-22.41f, -17), new(-22.41f, 17));
+            Road(s, -16.46f, 3.4f, -44.46f, 39.26f, false);
+            Walks(s, new(-13.41f, -27.46f), new(-13.41f, 22.26f), new(-22.41f, -27.46f), new(-22.41f, 22.26f));
             Assert.IsEmpty(s.boats);
             Positions(s.lamps, new(-14.73f, 2.6f, -4.6f), new(-14.73f, 2.6f, 4.6f));
             Positions(s.lampSpots, new(-15.44f, -.16f, -11), new(-15.44f, -.16f, -4.6f), new(-15.44f, -.16f, 4.6f),

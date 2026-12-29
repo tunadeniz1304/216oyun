@@ -803,7 +803,7 @@ namespace Casino.Tycoon
                 float z = back ? z1 - .8f - Deepness / 2 : z0 + .8f + Deepness / 2, x = x0 + .5f;
                 while (x1 - .5f - x > 3.6f)
                 {
-                    float w = Mathf.Min(x1 - .5f - x, 4.4f + (float)dice.NextDouble() * 1.6f);
+                    float w = Mathf.Min(x1 - .5f - x, (far < 60 ? 4.4f : 6.4f) + (float)dice.NextDouble() * 1.6f);
                     if (x1 - .5f - x - w < 3.6f) w = x1 - .5f - x;
                     var at = V(x + w / 2, Pave, z); x += w;
                     Block(k, at, back ? 180 : 0, w - .04f, Deepness, 3 + dice.Next(1, 3) * 1.9f, walls[dice.Next(walls.Length)], dice.Next(2) == 0 ? Pal.BrickDark : Pal.DarkGray, dice.Next(2) == 0, far < 60, dice);
