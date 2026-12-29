@@ -49,7 +49,7 @@ namespace Casino.Tests
         {
             Open(); Shop.Buy(Def); Night();
             Assert.IsTrue(g.Find<NightShift>().Sim.Guests.Exists(x => x.vip));
-            Assert.AreEqual(2, Line(Stat.Reputation)); Assert.AreEqual(g.Find<NightShift>().Sim.Guests.Count(x => x.vip && x.kind != GuestType.Whale) * RestaurantNumbers.Cover, Line(Stat.Cash)); Assert.AreEqual(1, g.Report.good.Count(x => x == Restaurant.FullNight));
+            Assert.AreEqual(2, Line(Stat.Reputation)); Assert.AreEqual(g.Find<NightShift>().Sim.Dined * RestaurantNumbers.Cover, Line(Stat.Cash)); Assert.Greater(Line(Stat.Cash), 0); Assert.AreEqual(1, g.Report.good.Count(x => x == Restaurant.FullNight));
         }
 
         [Test] public void An_empty_restaurant_only_costs_its_rent()
@@ -69,6 +69,14 @@ namespace Casino.Tests
             Open(); int n = Restaurant.Extra(g), cover = (Vips + n) * RestaurantNumbers.Cover;
             string say = $"About +{n} VIP guest{(n == 1 ? "" : "s")}, +{Lang.Money(cover)} and +2 reputation a night. Costs $350 a night.";
             Assert.AreEqual(say, Restaurant.Estimate(g, 350)); Shop.Buy(Def); Assert.AreEqual(say, Restaurant.Estimate(g, 350), "alındıktan sonra da aynısını söyler");
+        }
+
+        [Test] public void The_card_counts_only_the_plates_there_are()
+        {
+            string most = Lang.Money(KitchenNumbers.Meals * RestaurantNumbers.Cover);
+            Assert.AreEqual($"About +3 VIP guests, +{most} and +2 reputation a night.", Restaurant.Words(3, KitchenNumbers.Meals));
+            Assert.AreEqual($"About +3 VIP guests, +{most} and +2 reputation a night. 1 VIP guest gets no plate.", Restaurant.Words(3, KitchenNumbers.Meals + 1));
+            Assert.AreEqual($"About +{most} and +2 reputation a night. 4 VIP guests get no plate.", Restaurant.Words(0, KitchenNumbers.Meals + 4));
         }
 
         // ---------- mutfağa bağlı (#1164) ----------

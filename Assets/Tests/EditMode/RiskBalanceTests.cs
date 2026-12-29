@@ -94,7 +94,7 @@ namespace Casino.Tests
         }
 
         // ---------- mekâna göre bedel ----------
-        [TestCase(1, 40, 300)] [TestCase(2, 200, 1500)] [TestCase(3, 800, 6000)]
+        [TestCase(1, 60, 450)] [TestCase(2, 290, 2200)] [TestCase(3, 1400, 10000)]
         public void The_old_story_keeps_its_worth_in_every_venue(int tier, int frame, int paper)
         {
             Open(tier, 20000, new OldPhotoEvent(), new OldPaperEvent());

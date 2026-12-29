@@ -72,7 +72,7 @@ namespace Casino.Tests
             Assert.AreEqual(cars, said.Any(l => l.Contains("police cars"))); Assert.AreEqual("hot", screen.Data.told.Single(t => t.topic.StartsWith("hot")).topic, "kayıttaki konu adı değişmez");
         }
 
-        [TestCase(1, 565)] [TestCase(2, 2857)] [TestCase(3, 9735)] public void A_good_night_is_most_of_a_usual_night(int tier, int usual)
+        [TestCase(1, 850)] [TestCase(2, 4122)] [TestCase(3, 18918)] public void A_good_night_is_most_of_a_usual_night(int tier, int usual)
         {
             int good = Necmi.GoodNight(tier); Assert.That((float)good / usual, Is.InRange(.55f, .8f));
             Assert.AreEqual("good", Necmi.Topics(Page(5, good), tier)[0]); Assert.AreEqual("calm", Necmi.Topics(Page(5, good - 1), tier)[0]);

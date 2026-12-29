@@ -13,7 +13,7 @@ namespace Casino.Tycoon
         public const float DoorSeconds = 18, DoorChance = .6f, AfterWhale = 1.5f;
         public const int WelcomeReputation = 2;
         // 6.3 jackpot: ihtimal çalışan makine başına. Sıra da tek makineler de aynı sayılır (#549)
-        public static readonly int[] Jackpot = { 400, 1900, 8500 };   // mekâna göre, gecelik kârın ~%70'i (#652)
+        public static readonly int[] Jackpot = { 600, 2800, 13500 };   // mekâna göre, gecelik kârın ~%70'i (#652, #1234)
         public const float JackpotPerSlot = .01f, JackpotMost = .12f, PayAfter = 1.5f, LightSeconds = 6, WinnerStay = 4;
         public const int PaidTrust = 3, PaidReputation = 2;
         /// Öneri (#742): taksitle de olsa ödeyen sözünü tutmuştur; hemen ödeyenden az kazanır.
@@ -33,22 +33,22 @@ namespace Casino.Tycoon
         public const float HandChance = .45f;
         // 6.8 teknesini ya da dükkânını koyan müşteri (#835). Tutar mekâna göre, gecelik kâr kadardır.
         /// Ortalama kazanç tutarın onda biri (0,55 - 0,45). Denemenin peşin bedeli ısıdır: kazansan da kaybetsen de gelir.
-        public static readonly int[] Stake = { 500, 2500, 10000 };
+        public static readonly int[] Stake = { 800, 4000, 18000 };
         public const float StakeChance = .55f, StakeWeight = .5f;
         public const int StakeHeat = 8, StakeCooldown = 12;
         // 6.5 ünlü
-        public static readonly int[] Treat = { 90, 400, 1800 };      // mekâna göre, gecelik kârın ~%15'i (#652)
+        public static readonly int[] Treat = { 130, 600, 2800 };      // mekâna göre, gecelik kârın ~%15'i (#652, #1234)
         public const float TreatDemand = 1.35f, LeakDemand = 1.25f;
         public const int TreatNights = 3, TreatReputation = 2, LeakNights = 2, LeakHeat = 12;
         public const float PhotoWait = 10;
         // 6.6 senet: ödenme ihtimali müşteri güveniyle artar
-        public static readonly int[] Loan = { 50, 250, 1100 };       // mekâna göre, gecelik kârın ~%9'u (#652)
+        public static readonly int[] Loan = { 75, 370, 1700 };       // mekâna göre, gecelik kârın ~%9'u (#652, #1234)
         /// Interest (#1167, öneri): 1,5 iken senet her güvende kazandırıyordu; 1,1 ile güven ~62'nin altındayken zarar eder.
         public const float Interest = 1.1f, PaysBack = .5f, PaysPerTrust = .0045f, NearlyBroke = .4f, LoanStay = 25;
         public const int DueSoonest = 2, DueLatest = 4;
         // 6.7 turist kafilesi
         public const int GroupLeast = 6, GroupMost = 8, GroupReputation = 2, EdgeReputation = 6, FreeSeats = 4;
-        public static readonly int[] Discount = { 35, 160, 700 };     // mekâna göre, gecelik kârın ~%6'sı (#652)
+        public static readonly int[] Discount = { 50, 250, 1150 };     // mekâna göre, gecelik kârın ~%6'sı (#652, #1234)
         public const float GroupGap = .5f, GroupUntil = 60, EdgeUp = .025f;
     }
 

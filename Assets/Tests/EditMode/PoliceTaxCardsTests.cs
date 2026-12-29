@@ -8,9 +8,7 @@ namespace Casino.Tests
     /// 4.3 soygun, 5.5 vergi müfettişi, 5.3 baskın söylentisi ve #494 bedel / gecelik kâr tablosu.
     public class PoliceTaxCardsTests
     {
-        /// #547/#652 ölçümlerinin kârı; bu turda dokunulmayan dış tablolar hâlâ buna göre sınanıyor.
-        static readonly float[] NightlyProfit = { 559f, 2788f, 10996f };
-        /// docs/DENGE.md #1010 dengeli bot gecelik kârı; #1162'nin güncellediği kalemler buna göre.
+        /// docs/DENGE.md #1010 dengeli bot gecelik kârı; bütün kalemler buna göre (#1162, #1234).
         static readonly float[] MeasuredProfit = { 850f, 4122f, 18918f };
 
         World oldWorld; Crowd oldCrowd;
@@ -114,14 +112,13 @@ namespace Casino.Tests
             return lines;
         }
 
-        void CheckRatios(string name, int[] costs, float min, float max, float[] profit = null)
+        void CheckRatios(string name, int[] costs, float min, float max)
         {
-            profit ??= NightlyProfit;
             Assert.AreEqual(3, costs.Length, name);
             var ratios = new float[3];
             for (int i = 0; i < 3; i++)
             {
-                ratios[i] = costs[i] / profit[i];
+                ratios[i] = costs[i] / MeasuredProfit[i];
                 Assert.That(ratios[i], Is.InRange(min, max), $"{name}, {i + 1}. mekân: {ratios[i]:0.000}");
             }
             float spread = ratios.Max() / ratios.Min();
@@ -134,23 +131,22 @@ namespace Casino.Tests
         public void Penalty_ratios_match_nightly_profit_across_venues()
         {
             TestContext.Out.WriteLine($"Gecelik kâr: {string.Join(", ", MeasuredProfit)}");
-            CheckRatios("TaxFine", PoliceNumbers.TaxFine, .18f, .25f, MeasuredProfit);
-            CheckRatios("RaidBribe 60", new[] { PoliceNumbers.Bribe(1, 60), PoliceNumbers.Bribe(2, 60), PoliceNumbers.Bribe(3, 60) }, .60f, .75f, MeasuredProfit);
-            CheckRatios("RaidBribe 80", new[] { PoliceNumbers.Bribe(1, 80), PoliceNumbers.Bribe(2, 80), PoliceNumbers.Bribe(3, 80) }, .90f, 1.10f, MeasuredProfit);
-            CheckRatios("Lawyer", PoliceNumbers.Lawyer, 1.85f, 2.20f, MeasuredProfit);
+            CheckRatios("TaxFine", PoliceNumbers.TaxFine, .18f, .25f);
+            CheckRatios("RaidBribe 60", new[] { PoliceNumbers.Bribe(1, 60), PoliceNumbers.Bribe(2, 60), PoliceNumbers.Bribe(3, 60) }, .60f, .75f);
+            CheckRatios("RaidBribe 80", new[] { PoliceNumbers.Bribe(1, 80), PoliceNumbers.Bribe(2, 80), PoliceNumbers.Bribe(3, 80) }, .90f, 1.10f);
+            CheckRatios("Lawyer", PoliceNumbers.Lawyer, 1.85f, 2.20f);
         }
 
         /// Kartların bedelleri ve ödülleri (#652): mekân büyüdükçe kârın yanında ne erisin ne ezsin.
         [Test]
         public void Card_costs_and_rewards_keep_their_share_of_the_nightly_profit()
         {
-            // #1162: kendi dosyalarımızdaki kalemler güncel kâra göre; dışarıdakiler eski ölçüm tablosunda.
-            CheckRatios("Haydar", PoliceNumbers.Haydar, .18f, .25f, MeasuredProfit);
-            CheckRatios("Doctor", StaffEventTuning.Doctor, .10f, .14f, MeasuredProfit);
-            CheckRatios("Parts", StaffEventTuning.Parts, .13f, .17f, MeasuredProfit);
-            CheckRatios("Plumber", BuildingNumbers.Plumber, .08f, .12f, MeasuredProfit);
-            CheckRatios("Soundproofing", BuildingNumbers.Soundproofing, .35f, .45f, MeasuredProfit);
-            CheckRatios("Gift", BuildingNumbers.Gift, .08f, .12f, MeasuredProfit);
+            CheckRatios("Haydar", PoliceNumbers.Haydar, .18f, .25f);
+            CheckRatios("Doctor", StaffEventTuning.Doctor, .10f, .14f);
+            CheckRatios("Parts", StaffEventTuning.Parts, .13f, .17f);
+            CheckRatios("Plumber", BuildingNumbers.Plumber, .08f, .12f);
+            CheckRatios("Soundproofing", BuildingNumbers.Soundproofing, .35f, .45f);
+            CheckRatios("Gift", BuildingNumbers.Gift, .08f, .12f);
             CheckRatios("Protection", DebtNumbers.Protection, .18f, .25f);
             CheckRatios("Damage", HallTuning.Damage, .07f, .10f);
             CheckRatios("Jackpot", SpecialTuning.Jackpot, .60f, .80f);

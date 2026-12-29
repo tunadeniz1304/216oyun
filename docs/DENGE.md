@@ -2,6 +2,26 @@
 
 Beş bot, oyunu ekransız ama gerçek kurallarla oynadı; ölçümler 100 ya da 200 oyun, oyun başına 60 gece. İlk ayar [#343](https://github.com/tunadeniz1304/216oyun/issues/343), ikincisi [#391](https://github.com/tunadeniz1304/216oyun/issues/391), üçüncüsü [#450](https://github.com/tunadeniz1304/216oyun/issues/450), son ayar [#562](https://github.com/tunadeniz1304/216oyun/issues/562). [#652](https://github.com/tunadeniz1304/216oyun/issues/652) ölçümünden sonra [#685](https://github.com/tunadeniz1304/216oyun/issues/685), [#688](https://github.com/tunadeniz1304/216oyun/issues/688) ve son ölçüm [#696](https://github.com/tunadeniz1304/216oyun/issues/696). Botlar erken kapatmayı, ünlü şarkıcıyı, salon genişletmeyi, kumarhanenin yeni hedeflerini, geç hedefleri, gala gecesini, parselleri, oda basamaklarını, afişi ve gece hamlelerini de oynuyor.
 
+## Olay bedelleri yeni ölçeğe çekildi (#1234)
+
+30 Aralık 2026. Bot başına 30 oyun, 60 gece, tohumlar 0-29. **Önce:** main `749a03e66`. **Sonra:** #1234 dalı; arada main'e giren #1232, #1233, #1236, #1237, #1239, #1241 ve #1242 de içinde, yani fark yalnız bu işin değildir.
+
+| Ölçü | Temkinli | Dengeli | Açgözlü |
+| --- | --- | --- | --- |
+| 2. mekâna geçen | %100, gece 20 → 18 | %93, gece 18 → %97, gece 19 | %83, gece 29 → %87, gece 35 |
+| 3. mekâna geçen | %93, gece 37 → %97, gece 34 | %93, gece 35 → %90, gece 37 | %20 → %17 |
+| Şehrin bir numarası olan | %43 → %47 | %37 → %37 | %17 → %10 |
+| 60 geceyi bitiren | %87 → %83 | %87 → %93 | %50 → %63 |
+| Baskınla biten | %13 → %17 | %13 → %7 | %50 → %37 |
+| Gece başına kâr, 1. mekân | $824 → $827 | $880 → $843 | $1.002 → $977 |
+| Gece başına kâr, 2. mekân | $3.135 → $3.365 | $3.288 → $3.331 | $7.926 → $7.946 |
+| Gece başına kâr, 3. mekân | $8.990 → $7.418 | $8.902 → $9.947 | $14.681 → $15.048 |
+| Son kasa, ortanca | $40.513 → $43.652 | $62.440 → $51.258 | $31.042 → $51.476 |
+
+- **Bozulan bir şey görünmüyor.** Farklar botlara göre iki yöne de gidiyor. 30 oyunda bir oyun %3 eder; bu kadar fark şanstan da çıkar.
+- **3. mekânın ölçeği eskimiş görünüyor.** Tutarlar #1010 ölçümünün $18.918'ine göre yazıldı (#1162 ve #1234 böyle istedi). Dengeli botun kârı ise #1234'ten önce de $8.902 çıktı, 2. mekânda $4.122 yerine $3.288. Yani 3. mekânda bedellerin gerçek payı yazılanın yaklaşık iki katı, Necmi'nin "iyi gece" sınırı ($12.500) da ortalama gecenin üstünde. Bütün tablolar aynı ölçekte olduğu için burada yalnız bir kısmı indirilmedi; 100 oyunluk yeni bir ölçümle hepsi birlikte ele alınmalı.
+- Ev sahibi kartı (2.8) dengeli botta oyun başına 1,30'dan 0,90'a indi: sınırı artık kâra oranlı.
+
 ## Düzeltmelerden sonra (#1131)
 
 29 Aralık 2026. Bot başına 100 oyun, 60 gece, tohumlar 0-99; #1126, #1128, #1129 ve #1010 içinde. **Oyunun hiçbir sayısı değişmedi**, nedeni aşağıda.

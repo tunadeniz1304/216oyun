@@ -229,18 +229,17 @@ namespace Casino.Tycoon
         }
 
         // ---------- yakalama ----------
-        /// Çaldığını geri alır, dışarı atmaz. Yakalanan bir daha çalmaz.
+        /// Çaldığından cebinde kalanı geri alır, dışarı atmaz; masada harcadığı geri gelmez (#1234). Yakalanan bir daha çalmaz.
         public void Catch(Guest g)
         {
-            int back = StolenBy(g);
+            int back = Mathf.Min(StolenBy(g), Mathf.Max(0, g.wallet - 1)); // cebinde en az 1 kalsın: hesap sıfır bahis oynamasın
             flagged.Remove(g);
             caught.Add(g);
-            if (back == 0) return;
             stolen.Remove(g);
+            if (back == 0) return;
             G.Add(Stat.Cash, back, EventTexts.Get("4.1").title);
             total -= back;
-            // cebi boşalırsa hesap sıfır bahis oynamasın
-            g.wallet = Mathf.Max(1, g.wallet - back);
+            g.wallet -= back;
         }
 
         /// Bu gece kamera fedainin yakalayışına inebilir mi? Gecede en çok bir kez, iki inişin arası da açıktır.
