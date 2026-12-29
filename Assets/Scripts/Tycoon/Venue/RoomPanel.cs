@@ -287,7 +287,7 @@ namespace Casino.Tycoon
             var next = NextStep(r.kind);
             words.Add(Hud.Text($"Level {level} of {TopLevel}" + (next != null ? $". Next: {next.name}" : $": {StepTo(r.kind, level).name}"), "rooms-step-name"));
             if (next == null) return;
-            words.Add(Hud.Text(next.about, "rooms-about"));
+            words.Add(Hud.Text(AboutOf(r.kind, next), "rooms-about"));
             string why = WhyNotStep(r.kind);
             bool ask = AskedStep(r.kind);
             if (why != null) words.Add(Hud.Text(why, "rooms-why"));

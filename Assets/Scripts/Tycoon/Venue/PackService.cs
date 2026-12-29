@@ -36,8 +36,8 @@ namespace Casino.Tycoon
         public static bool Has(Game g, string type) => BackRoom.Has(g, type);
 
         // ---------- hesap ----------
-        /// Yemeğin kalış süresine etkisi. Mutfak (#1005) da buradan geçsin: ikisi birden varsa büyüğü sayılır, üst üste binmez.
-        public static float StayTimes(Game g) => Has(g, Buffet) ? FoodStay : 1;
+        /// Yemeğin kalış süresine etkisi. Mutfak (#1005) da buradan geçer: ikisi birden varsa büyüğü sayılır, üst üste binmez.
+        public static float StayTimes(Game g) => Mathf.Max(Has(g, Buffet) ? FoodStay : 1, Kitchen.Open ? KitchenNumbers.FoodStay : 1);
         /// Gecenin planına yazılır; gece içinde bozulan eşya da buradan düşer (NightShift.Look).
         public static void Fill(Game g, NightPlan p)
         {

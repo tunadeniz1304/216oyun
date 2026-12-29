@@ -381,7 +381,7 @@ Sayılar öneridir (`NatureNumbers`, `WhaleNumbers`).
 - Alışkanlık yalnız görüntüdür: saat başı çay (barı olan mekânda, para yazmaz), hep aynı uç yer, kapıya bakış, kaybedince homurdanma.
 - Hileci ve sivil polis aynı oyunları ister: kart kim olduklarını ele vermez.
 - Her balinada üç huydan biri vardır, üçü birden değil. Yalnız rulet oynayan, adil bir VIP rulet yoksa gelmez (öbür huylardan biri çıkar). Gece yarısından önce kalkan gecenin başında gelir (en geç 12. saniye) ve 23:50'de gider. Bahsi büyüten her kayıpta 1,2 katına, en çok iki katına çıkar, kazanınca başa döner. Karşılama erken kalkanı geciktirmez: selam için durmaz.
-- **Arka kapı (#933):** 3. mekânda gizli giriş, müdür odası ve tutulmuş müdür varsa balina tünelden gelir. Biri eksikse ön kapı ve haber kuralı işler. Müdür başka işteyse balina tek başına yürür. Yol uzun olduğu için yürüyüş payı kadar erken gelir ve ilk elini o kadar geç oynar (`Guest.walk`, 9 sn; erken kalkanda 4,5): masadaki süresi değişmez. Arabası da önde durmaz.
+- **Arka kapı (#933):** 3. mekânda gizli giriş, müdür odası ve tutulmuş müdür varsa balina tünelden gelir. Biri eksikse ön kapı ve haber kuralı işler. 2. mekâna balina yalnız bu yoldan ve 3. mekândaki şansın %35'iyle gelir (#1164); balina hedefleri 3. mekânındır. Müdür başka işteyse balina tek başına yürür. Yol uzun olduğu için yürüyüş payı kadar erken gelir ve ilk elini o kadar geç oynar (`Guest.walk`, 9 sn; erken kalkanda 4,5): masadaki süresi değişmez. Arabası da önde durmaz.
 
 ## Eşya kartı ve hedef pinleri (#830, #904)
 Görünüm seçimleri öneridir.
@@ -558,8 +558,9 @@ Ağırlıklar işte yazılıydı, kalan ölçüler öneridir.
 ## Deniz gören lokanta (#935)
 Kira ve etkiler işte yazılıydı, bedel ve kalan seçimler öneridir.
 - Yalnız 3. mekânda: $6.000, gecelik kira $350. Üst kattadır, salondan yer ve oda hakkı almaz. Girişin yanında kapısı ve tabelası vardır, içi yoktur.
-- VIP odaya gelmek isteyen zengin müşteri +%25. Son sözü masalardaki yer ve itibar söyler. VIP odası yoksa kimse gelmez. 9.6 oteli sıradan müşteri getirir, bununla çarpılmaz.
-- En az bir zenginin geldiği gece dolu sayılır: itibar +2 ve raporda "Dined upstairs, played below." Boş gecede yalnız kira ödenir.
+- Yemeği mutfak çıkarır (#1164): mutfak yoksa ya da su bastıysa lokanta kapalı sayılır, müşteri, para ve itibar getirmez. Oda kartı bunu yazar.
+- VIP odaya gelmek isteyen zengin müşteri +%40 (#1164'ten önce %25). Son sözü masalardaki yer ve itibar söyler. VIP odası yoksa kimse gelmez. 9.6 oteli sıradan müşteri getirir, bununla çarpılmaz.
+- En az bir zenginin geldiği gece dolu sayılır: itibar +2, yukarıda yiyen her zenginden $40 masa parası (#1164) ve raporda "Dined upstairs, played below." Boş gecede yalnız kira ödenir.
 - Oda kartında o akşamın tahmini yazar. "Bütün odalar" hedefine girmez.
 - F1: "Open the sea-view restaurant".
 
@@ -583,7 +584,7 @@ Bedel, kira ve oran öneridir.
 Fiyatlar işte yazılıydı, kalan sayılar öneridir. Aynı eşyanın ikincisi bir şey eklemez, çalışmayanın etkisi yoktur.
 - **Puro dolabı** yalnız VIP odada çalışır. VIP masasında içilen her kadehin yanında aynı fiyata bir puro satılır.
 - **Şampanya kulesi:** büyük kazançta masaya şampanya çıkar. O masadakilerin keyfi gece boyunca 5 artar, kişi başına bir kez. İki servisin arası en az 8 saniyedir.
-- **Açık büfe:** müşteri %5 uzun kalır, her gece $150 malzeme parası yazar. Mutfak (#1005) gelince ikisi üst üste binmez, büyüğü sayılır (`Service.StayTimes`).
+- **Açık büfe:** müşteri %5 uzun kalır, her gece $150 malzeme parası yazar. Mutfak (#1005) de herkesi %3 uzun tutar, ikisi üst üste binmez, büyüğü sayılır (`Service.StayTimes`).
 - **Kuyruklu piyano** gece kendisi çalar. 4 metre içindeki masada oynayanın keyfi 3 artar.
 - **Döner kapı** girişin içinde durur, kanatlı kapının yerini alır, başka yere konmaz. İçeri giren ilk masasına 1,5 saniye erken varır. Kapıda kuyruk olayı bir kişi geç başlar.
 - **Altın telefon** gece açılışında çalarsa balina geliyordur. Yalnız haberdir: karar istemez, balinanın gelme şansını değiştirmez.
@@ -616,7 +617,7 @@ Sayılar öneridir, gelir botla ölçüldü (docs/DENGE.md).
 - Yalnız 3. mekânda: $7.000, kira $250. Müdür, güvenlik ve sayım odası gibi boş kalan yere açılır, öteki odaları daraltmaz. Oda hakkı bir arttı, "Bütün odalar" hedefine girmez.
 - Kalkmak üzere olan oyuncu %50 ihtimalle yemek söyler ve masasında kalır. Bir gecede en çok 14 tabak çıkar, kimse iki kez yemez. Tabak $30 ile $60 arasıdır, raporda "Food" satırına yazılır.
 - Garson tabağı mutfağın penceresinden alır, kapaklı tepsiyle masaya götürür, para teslimde yazılır. Müşteri yoldaki tabağı en çok 30 saniye bekler. Garson yoksa ya da doluysa yemek hemen satılır, içkide olduğu gibi.
-- Deniz gören lokanta (#935) varsa zenginler orada, bu mutfağın tabaklarından yer ve iki katını öder. Lokanta tek başına yemek satmaz: tek mutfak, tek gelir satırı.
+- Deniz gören lokanta (#935) varsa zenginler orada, bu mutfağın tabaklarından yer ve iki katını öder. Lokanta tek başına yemek satmaz: tek mutfak, yemeğin tek gelir satırı.
 - Balina, hileci ve sivil polis yemek söylemez. Aşçı yalnız görüntüdür: maaşı ve kaydı yoktur.
 - F1: "Open the kitchen", "Order a meal".
 
