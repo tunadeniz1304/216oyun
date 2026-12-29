@@ -468,7 +468,7 @@ namespace Casino.Tycoon
                 var b = TycoonHud.Box("staff-role-btn", roles, true);
                 b.EnableInClassList("on", r == role && !ShowsCrew);
                 b.EnableInClassList("locked", locked);
-                b.Add(RoleIcon(r, 28));
+                b.Add(RoleIcon(r, 34));
                 var words = TycoonHud.Box("staff-role-words", b);
                 var title = TycoonHud.Box("staff-role-title", words);
                 title.Add(Hud.Text(StaffTuning.Title(r), "staff-role-name"));
@@ -490,6 +490,7 @@ namespace Casino.Tycoon
             }
 
             if (S.Crew.Count > 0) CrewTab(roles);
+            for (int i = roles.childCount % 4; i > 0 && i < 4; i++) TycoonHud.Box("staff-role-gap", roles); // son sıra soldan dizilsin
             if (ShowsCrew) { CrewCards(window); return; }
 
             var job = TycoonHud.Box("staff-job", window);
@@ -589,10 +590,13 @@ namespace Casino.Tycoon
         {
             var b = TycoonHud.Box("staff-role-btn", roles, true);
             b.EnableInClassList("on", ShowsCrew);
-            b.Add(Hud.Text("Crew of three", "staff-role-name"));
-            b.Add(Hud.Text("Only today", "staff-role-why"));
+            var icon = new Icon(Ico.People, 34);
+            icon.AddToClassList("staff-role-icon");
+            b.Add(icon);
+            var words = TycoonHud.Box("staff-role-words", b);
+            words.Add(Hud.Text("Crew of three", "staff-role-name"));
+            words.Add(Hud.Text("Only today", "staff-role-why"));
             b.RegisterCallback<ClickEvent>(_ => { Sfx.Play("click"); crewPage = true; ResetPrompts(); Redraw(); });
-            for (int i = (StaffTuning.Roles.Length + 1) % 5; i > 0 && i < 5; i++) TycoonHud.Box("staff-role-gap", roles); // son sıra soldan dizilsin
         }
 
         /// Üç kişi adayların yerinde durur, tek düğmeyle alınır.

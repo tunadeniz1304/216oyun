@@ -74,11 +74,11 @@
 /* Hire */
 .staff-roles { flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
 .staff-role-title { flex-direction: row; align-items: center; }
-.staff-role-btn .staff-role-icon { margin-right: 5px; flex-shrink: 0; }
+.staff-role-btn .staff-role-icon { margin-right: 8px; flex-shrink: 0; }
 .staff-role-words { flex-shrink: 1; }
 .staff-role-title .staff-role-status { margin-left: 6px; }
 .staff-role-title .staff-role-count { margin-left: 6px; -unity-font-style: bold; }
-.staff-role-btn { width: 194px; height: 54px; margin-bottom: 6px; padding: 0 4px; flex-direction: row; align-items: center; justify-content: flex-start; border-radius: 10px; border-width: 2px; border-color: var(--card-line); background-color: var(--card); }
+.staff-role-btn { width: 24%; height: 54px; margin-bottom: 6px; padding: 0 8px; flex-direction: row; align-items: center; justify-content: flex-start; border-radius: 10px; border-width: 2px; border-color: var(--card-line); background-color: var(--card); }
 .staff-role-btn:hover { border-color: var(--card-line); background-color: var(--slate-light); }
 /* kilitli: zemini çukur, yazısı okunur kalır */
 .staff-role-btn.locked, .staff-role-btn.locked:hover { background-color: var(--slate-deep); border-color: var(--card-line); }
@@ -93,10 +93,10 @@
 .staff-job { align-items: center; margin: 4px 0; }
 .staff-about { font-size: 19px; margin: 0; padding: 0; color: var(--text); white-space: normal; -unity-text-align: middle-center; }
 .staff-gain { font-size: 18px; margin: 2px 0 0 0; padding: 0; color: var(--text-soft); white-space: normal; -unity-text-align: middle-center; }
-.staff-cards { flex-direction: row; justify-content: space-between; margin-top: 6px; }
-.staff-card { width: 304px; align-items: center; padding: 10px; border-radius: 12px; border-width: 2px; border-color: var(--card-line); background-color: var(--card); transition-property: opacity, translate; transition-duration: 0.18s; }
-/* 0 olursa kart ilk açılışta hiç çizilmeyebiliyor */
-.staff-card.entering { opacity: 0.01; translate: 0 12px; }
+/* iki aday kalınca da yan yana dururlar */
+.staff-cards { flex-direction: row; justify-content: center; margin-top: 6px; }
+.staff-card { width: 304px; margin: 0 8px; align-items: center; padding: 10px; border-radius: 12px; border-width: 2px; border-color: var(--card-line); background-color: var(--card); transition-property: opacity, translate; transition-duration: 0.18s; }
+.staff-card.entering { opacity: 0; translate: 0 12px; }
 .staff-row.tier-4, .staff-card.tier-4 { border-color: var(--card-over); border-width: 3px; }
 .staff-row.tier-5, .staff-card.tier-5 { border-color: var(--amber); border-width: 3px; }
 .staff-face-big { width: 104px; height: 104px; border-radius: 12px; margin-bottom: 6px; }
@@ -119,7 +119,7 @@
 .btn.staff-btn.book { width: 246px; flex-shrink: 0; height: 40px; margin: 0; padding: 0 10px; }
 
 /* hazır ekip (#941): düğmesi son sırada soldan dizilsin diye boşluk */
-.staff-role-gap { width: 194px; height: 0; }
+.staff-role-gap { width: 24%; height: 0; }
 
 /* masanın paneli */
 .staff-seat { flex-direction: row; justify-content: space-between; align-items: center; margin-top: 4px; }
