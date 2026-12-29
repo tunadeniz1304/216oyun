@@ -126,6 +126,51 @@ namespace Casino.Tests
             Object.DestroyImmediate(cap);
         }
 
+        static SnowCover.Shape Shape(System.Action<MeshKit> draw) { var k = new MeshKit(); draw(k); var m = k.ToMesh("snow", out _); var s = new SnowCover.Shape(m); Object.DestroyImmediate(m); return s; }
+
+        /// Karın kalınlığı vardır, kenarı yüzeye iner; ince korkulukta ve tentenin altında durmaz (#1204).
+        [Test] public void Snow_is_thick_soft_at_the_edge_and_skips_thin_and_covered_things()
+        {
+            var roof = SnowCover.Lay(Shape(k => k.Box(Vector3.zero, new Vector3(3, 1, 3), Pal.Red)));
+            Assert.That(roof.at.Max(p => p.y) - .5f, Is.InRange(SnowCover.Thin, SnowCover.Thick + .001f));
+            Assert.Less(roof.at.Min(p => p.y) - .5f, .01f, "kenarı dama inmiyor");
+            Assert.IsEmpty(SnowCover.Lay(Shape(k => k.Box(Vector3.zero, new Vector3(.04f, 1, 3), Pal.Red))).tri, "ince korkulukta kar duruyor");
+            var bench = Shape(k => k.Box(Vector3.zero, Vector3.one, Pal.Red));
+            var tent = Shape(k => k.Box(Vector3.up * 3, new Vector3(4, .1f, 4), Pal.Red));
+            Assert.IsNotEmpty(SnowCover.Lay(bench, new SnowCover.Shelter(bench)).tri);
+            Assert.IsEmpty(SnowCover.Lay(bench, new SnowCover.Shelter(bench, tent)).tri, "tentenin altına kar yağdı");
+        }
+
+        [Test] public void Leaves_stay_green_under_the_snow()
+        {
+            static float Area(Vector3[] at, System.Collections.Generic.IList<int> tri, float up) { float sum = 0; for (int i = 0; i < tri.Count; i += 3) { var n = Vector3.Cross(at[tri[i + 1]] - at[tri[i]], at[tri[i + 2]] - at[tri[i]]); if (n.normalized.y >= up) sum += n.magnitude / 2; } return sum; }
+            var leaf = Shape(k => k.Leaf(Vector3.zero, 0, 1.8f, .24f, .5f, 1.15f, Pal.Leaf, Pal.LeafDark));
+            var snow = SnowCover.Lay(leaf);
+            float white = Area(snow.at.ToArray(), snow.tri, 0), green = Area(leaf.at, leaf.tri, .6f);
+            Assert.Greater(white, 0); Assert.Less(white, green * .7f, "yaprak bembeyaz");
+        }
+
+        /// Çim ve kum yoldan daha karlıdır, yürünen çizgi açıktır.
+        [Test] public void The_road_and_the_path_stay_barer_than_the_grass()
+        {
+            var ground = Shape(k =>
+            {
+                k.Box(new Vector3(0, -.36f, 0), new Vector3(3.6f, .4f, 60), Pal.Asphalt, 0);
+                k.Box(new Vector3(20, -.25f, 0), new Vector3(20, .4f, 60), Pal.Leaf, 0);
+                k.Box(new Vector3(-20, -.25f, 0), new Vector3(20, .4f, 60), Pal.Plaster, 0);
+            });
+            var all = SnowCover.Ground(new[] { ground }, new() { (new(-20, -25), new(-20, 25)) })[0];
+            int n = SnowCover.Texels; float cell = 2 * SnowCover.Half / n;
+            float White(float x0, float x1)
+            {
+                int count = 0, white = 0;
+                for (float x = x0; x < x1; x += .1f) for (float z = -24; z < 24; z += .2f) { var c = all[(int)((z + SnowCover.Half) / cell) * n + (int)((x + SnowCover.Half) / cell)]; count++; if (c.a > 200) white++; }
+                return white / (float)count;
+            }
+            float grass = White(14, 26), road = White(-1.6f, 1.6f), path = White(-20.2f, -19.8f), square = White(-28, -23);
+            Assert.Greater(grass, .85f); Assert.Less(road, grass - .2f); Assert.Less(path, square - .2f);
+        }
+
         [Test] public void Winter_clothes_go_on_the_head_and_the_neck_and_a_hat_is_not_covered()
         {
             Make.Day();

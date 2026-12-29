@@ -300,11 +300,10 @@ namespace Casino.Tycoon
 
         void ShowCaps()
         {
-            var W1 = System.Diagnostics.Stopwatch.StartNew(); int st = putting.Count;
-            if (putting.Count > 0) { putting.Dequeue()(); Debug.Log($"KARSURE parca {st}: {W1.ElapsedMilliseconds}"); }
+            if (putting.Count > 0) putting.Dequeue()();
             else if (weather.White > 0 && caps.Count == 0)
             {
-                if (laying == null) { StartLaying(); Debug.Log($"KARSURE oku: {W1.ElapsedMilliseconds}"); }
+                if (laying == null) StartLaying();
                 else if (laying.IsCompleted) PutSnow();
             }
             laid = Mathf.MoveTowards(laid, SnowReady ? weather.White : 0, Time.unscaledDeltaTime / LayTime);

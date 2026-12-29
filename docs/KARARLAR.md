@@ -757,6 +757,10 @@ Yeşil çuhanın ve fildişi pencerelerin yerine 1B paleti geldi. Eski modların
 - 2. mekân tamamen karadadır, su yoktur: dört yan dar sokaklı, tenteli, vitrinleri gece yanan çarşı mahallesidir ve ekranın köşesine kadar sürer.
 - Salonun dibindeki dükkân sıraları kameranın önüne gelince eskisi gibi gizlenir. Arkadaki mahalle uzaktır, her açıda yerinde kalır.
 
+## Biriken kar (#1204)
+- Yerde kar parça parçadır: çim ve kumda çok, yolda tekerlek izi, yürünen yerde açık. Yol, kaldırım ve plaj uzaktan ayırt edilir.
+- Dam, tente, bank ve arabada karın kalınlığı ve yumuşak kenarı vardır. İnce korkulukta ve örtülü yerde kar durmaz. Yaprağın yalnız sırtı karlanır.
+- Gündüz sıcak beyaz, gece mavimsidir. İlk kar yağınca arka planda kurulur, oyun takılmaz; tutması ve erimesi yumuşaktır. Yalnız görüntüdür.
 ## Üst şerit, siren ve dükkân çekmecesi (#1156)
 - Yedi gösterge tek parça şerittedir. Her gözün eni sabit, rakamların eni eşittir: para artarken ne komşusu ne de kendi yazısı oynar. Gece şerit yalnız kapı açılınca bir kez genişler.
 - Kasa on milyonu geçince `$12.3M` diye kısalır. Şerit sığmayınca (4:3 ekranda büyük yazı) daralır, orada bir milyondan sonra `$1.25M` yazar.
