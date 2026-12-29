@@ -256,15 +256,15 @@ namespace Casino.Tests
         /// Hilecinin aldığı para için rapor çareyi söyler (#1141).
         [Test] public void A_cheats_loss_points_to_a_camera_or_a_doorman()
         {
-            var staff = new Staff(); g = Make.Day(staff, new ReportScreen()); var screen = g.Find<ReportScreen>(); var items = g.Venue.hall.items; items.Clear();
+            var staff = new Staff(); g = Make.Day(staff, new ReportScreen()); var screen = g.Find<ReportScreen>(); var v = Make.Room(2); v.hall.room.w = 20; v.hall.room.d = 12; g.MoveIn(v, 0); var items = g.Venue.hall.items; items.Clear();
             string Hint(params (string, float, bool)[] lines) => screen.CountHint(Page(1, lines));
-            items.Add(new ItemData { id = 81, type = "blackjack" });
+            items.Add(new ItemData { id = 81, type = "blackjack", z = 2 });
             Assert.AreEqual(ReportScreen.CheatNoCamera, Hint((Cheat, -20, false), ("Missing cash", -12, false)));
             Assert.AreEqual(ReportScreen.LostChips, Hint((Cheat, -12, false), ("Missing cash", -20, false)), "eksiğin çoğu hilecinin değil");
             staff.ForceHire(Role.Doorman); Assert.AreEqual(ReportScreen.CheatCamera, Hint((Cheat, -20, false)), "kapı görevlisi zaten var");
-            var camera = new ItemData { id = 82, type = "camera" }; items.Add(camera); Assert.AreEqual(ReportScreen.CheatFlagged, Hint((Cheat, -20, false)));
+            var camera = new ItemData { id = 82, type = "camera", host = -1 }; items.Add(camera); Assert.AreEqual(ReportScreen.CheatFlagged, Hint((Cheat, -20, false)));
             camera.broken = true; Assert.AreEqual(ReportScreen.CheatUnseen, Hint((Cheat, -20, false)), "bozuk kamera görmez"); camera.broken = false;
-            items.Add(new ItemData { id = 83, type = "hilo", x = 40 }); Assert.AreEqual(ReportScreen.CheatUnseen, Hint((Cheat, -20, false)));
+            items.Add(new ItemData { id = 83, type = "hilo", x = 8, z = -4 }); Assert.AreEqual(ReportScreen.CheatUnseen, Hint((Cheat, -20, false)));
         }
 
         /// Keyif satırının nedeni değişimin tersini söylemez (#1141).
