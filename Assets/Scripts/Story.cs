@@ -90,7 +90,7 @@ namespace Casino
 
         public void End(string key) { endKey = key; phase = Phase.End; ClearNight(); if (File.Exists(Path)) File.Delete(Path); foreach (var a in C.all.ToArray()) if (a.role is Role.Guest or >= Role.Inspector) a.SendOut(); Hud.I.ModeChanged(); UI.Sync(); UI.Ending(key); }
 
-        public void Save() { if (phase != Phase.Day) return; var s = new StoryData { mode = d.mode, chapter = d.chapter, envelopes = d.envelopes, hasan = d.hasan, done = d.done, paid = d.paid, night = d.night, strikes = d.strikes, negNights = d.negNights, cash = Cash, trust = d.trust, heat = d.heat, cheat = d.cheat, total = d.total, hall = W.data }; try { File.WriteAllText(Path, JsonUtility.ToJson(s)); } catch (Exception e) { Debug.LogWarning("Hikâye kaydedilemedi: " + e.Message); } }
+        public void Save() { if (phase != Phase.Day) return; var s = new StoryData { mode = d.mode, chapter = d.chapter, envelopes = d.envelopes, hasan = d.hasan, done = d.done, paid = d.paid, night = d.night, strikes = d.strikes, negNights = d.negNights, cash = Cash, trust = d.trust, heat = d.heat, cheat = d.cheat, total = d.total, hall = W.data }; try { File.WriteAllText(Path, JsonUtility.ToJson(s)); WebGLFiles.Sync(); } catch (Exception e) { Debug.LogWarning("Hikâye kaydedilemedi: " + e.Message); } }
 
         void ClearNight() { plan.Clear(); inspector = counter = brawlA = brawlB = rescue = null; suspicion = brawl = counterTime = 0; tour = null; looking = null; cleared = counterHint = false; RiseClear(); UI.ClearFx(); }
 

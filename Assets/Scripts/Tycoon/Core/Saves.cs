@@ -114,6 +114,7 @@ namespace Casino.Tycoon
                 if (File.Exists(LegacyBackup)) File.Copy(LegacyBackup, BackupPath(1), false);
                 if (File.Exists(LegacyMorning)) File.Copy(LegacyMorning, MorningPathOf(1), false);
                 File.WriteAllText(MigratedMarker, "1");
+                WebGLFiles.Sync();
                 return true;
             }
             catch (Exception e)
@@ -167,8 +168,16 @@ namespace Casino.Tycoon
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
                 string tmp = path + ".tmp";
                 File.WriteAllText(tmp, JsonUtility.ToJson(f));
-                if (File.Exists(path)) File.Replace(tmp, path, backup);
+                if (WebGLCompat.On)
+                {
+                    // WebGL'de File.Replace/Move yok: önce yedeğe kopyalanır, sonra asıl dosyanın üzerine yazılır
+                    if (File.Exists(path)) File.Copy(path, backup, true);
+                    File.Copy(tmp, path, true);
+                    File.Delete(tmp);
+                }
+                else if (File.Exists(path)) File.Replace(tmp, path, backup);
                 else File.Move(tmp, path);
+                WebGLFiles.Sync(); // WebGL: IndexedDB'ye hemen yaz (sayfa yenilenince kayıt kalsın)
                 return true;
             }
             catch (Exception e)
@@ -256,6 +265,7 @@ namespace Casino.Tycoon
                     Directory.CreateDirectory(RootDir);
                     File.WriteAllText(MigratedMarker, "1");
                 }
+                WebGLFiles.Sync();
                 return true;
             }
             catch (Exception e)

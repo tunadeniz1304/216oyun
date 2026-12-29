@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using UnityEngine;
@@ -41,15 +42,25 @@ namespace Casino.Tycoon
         {
             const int N = 512; const float Half = 64, Cell = 2 * Half / N, Above = .3f;
             readonly float[] top = new float[N * N];
-            public Shelter(params Shape[] shapes)
+            public Shelter(params Shape[] shapes) : this()
             {
-                System.Array.Fill(top, float.MinValue);
                 foreach (var s in shapes)
                     for (int i = 0; i < s.tri.Length; i += 3)
                     {
                         if (Leafy(PalOf(s.uv[s.tri[i]]))) continue; // yaprağın altına kar sızar
                         Raster(s.at[s.tri[i]], s.at[s.tri[i + 1]], s.at[s.tri[i + 2]], N, Half, (at, y) => { if (y > top[at]) top[at] = y; });
                     }
+            }
+            /// WebGL: boş başlar, şekiller AddSteps ile sırayla eklenir.
+            internal Shelter() => System.Array.Fill(top, float.MinValue);
+            internal IEnumerator AddSteps(Shape s)
+            {
+                for (int i = 0; i < s.tri.Length; i += 3)
+                {
+                    if (Leafy(PalOf(s.uv[s.tri[i]]))) continue; // yaprağın altına kar sızar
+                    var r = RasterSteps(s.at[s.tri[i]], s.at[s.tri[i + 1]], s.at[s.tri[i + 2]], N, Half, (at, y) => { if (y > top[at]) top[at] = y; });
+                    while (r.MoveNext()) yield return null;
+                }
             }
             public bool Over(Vector3 p)
             {
@@ -72,6 +83,26 @@ namespace Casino.Tycoon
                     if (u < -1e-4f || v < -1e-4f || u + v > 1.0001f) continue;
                     each(z * n + x, a.y + u * (b.y - a.y) + v * (c.y - a.y));
                 }
+        }
+
+        /// Raster'ın satır satır yürüyen hâli (WebGL): her satırdan sonra bir adım bekler. Hesap aynıdır.
+        static IEnumerator RasterSteps(Vector3 a, Vector3 b, Vector3 c, int n, float half, System.Action<int, float> each)
+        {
+            float area = (b.z - a.z) * (c.x - a.x) - (b.x - a.x) * (c.z - a.z); if (area < 1e-7f) yield break;
+            float cell = 2 * half / n;
+            int x0 = Max(0, CeilToInt((Min(a.x, Min(b.x, c.x)) + half) / cell - .5f)), x1 = Min(n - 1, FloorToInt((Max(a.x, Max(b.x, c.x)) + half) / cell - .5f));
+            int z0 = Max(0, CeilToInt((Min(a.z, Min(b.z, c.z)) + half) / cell - .5f)), z1 = Min(n - 1, FloorToInt((Max(a.z, Max(b.z, c.z)) + half) / cell - .5f));
+            for (int z = z0; z <= z1; z++)
+            {
+                for (int x = x0; x <= x1; x++)
+                {
+                    float px = (x + .5f) * cell - half, pz = (z + .5f) * cell - half;
+                    float u = ((c.z - a.z) * (px - a.x) - (c.x - a.x) * (pz - a.z)) / -area, v = ((b.x - a.x) * (pz - a.z) - (b.z - a.z) * (px - a.x)) / -area;
+                    if (u < -1e-4f || v < -1e-4f || u + v > 1.0001f) continue;
+                    each(z * n + x, a.y + u * (b.y - a.y) + v * (c.y - a.y));
+                }
+                yield return null;
+            }
         }
 
         // ---------- eşyanın üstü ----------
@@ -177,6 +208,67 @@ namespace Casino.Tycoon
         const float RoadBelow = -.135f, SandBelow = -.1f;
         enum Land : byte { None, Road, Walk, Soft }
 
+        /// WebGL'de iş parçacığı yok (Parallel.For tarayıcıyı kilitler): satırlar sırayla işlenir.
+        static void Rows(int from, int to, ParallelOptions options, System.Action<int> body)
+        {
+            if (WebGLCompat.On) { for (int i = from; i < to; i++) body(i); return; }
+            Parallel.For(from, to, options, body);
+        }
+
+        static void BeforeAfterRow(int axis, int l, int n, Land[] land, short[] b, short[] a)
+        {
+            int step = axis == 0 ? 1 : n, line = axis == 0 ? n : 1;
+            for (int i = 1, at = l * line + step; i < n; i++, at += step) b[at] = land[at] == land[at - step] ? (short)(b[at - step] + 1) : (short)0;
+            for (int i = n - 2, at = l * line + (n - 2) * step; i >= 0; i--, at -= step) a[at] = land[at] == land[at + step] ? (short)(a[at + step] + 1) : (short)0;
+        }
+
+        static void HighRow(int z, int n, Land[] land, float[] high, short[][] before, short[][] after, List<(Vector2 a, Vector2 b)> walks)
+        {
+            for (int x = 0; x < n; x++)
+            {
+                int at = z * n + x; if (land[at] == Land.None) continue;
+                float px = (x + .5f) * Cell - Half, pz = (z + .5f) * Cell - Half, wide = Noise(px * .5f, pz * .5f), fine = Noise(px * 1.9f + 31, pz * 1.9f), grain = Noise(px * 5 + 7, pz * 5), h = wide * .5f + fine * .35f + grain * .15f - .5f;
+                float ex = (before[0][at] + after[0][at] + 1) * Cell, ez = (before[1][at] + after[1][at] + 1) * Cell; int across = ex <= ez ? 0 : 1;
+                float width = Min(ex, ez), length = Max(ex, ez), edge = Min(before[across][at], after[across][at]) * Cell, off = Abs(before[across][at] * Cell - width / 2);
+                switch (land[at])
+                {
+                    case Land.Road when width < 9 && length > width * 1.4f: // iki şerit, her birinde iki tekerlek izi; karın kalını kenara kürenmiş
+                        float wheel = width > 2.6f ? Abs(Abs(off - width / 4) - .42f) : Abs(off - .42f);
+                        h = .56f + h * .9f + .3f * (1 - Smooth(.1f, .55f, edge)) - .75f * (1 - Smooth(.1f, .3f, wheel + (fine - .5f) * .16f)); break;
+                    case Land.Road: h = .46f + h * 1.1f; break; // kavşak ve park yeri: ezilmiş, delik deşik
+                    case Land.Soft: h = .92f + h * .7f; break;
+                    default: // dar kaldırımın ortası, meydanda yürünen çizgiler
+                        float path = width < 6 && length > 6 ? Abs(off) : 9; foreach (var (a, b) in walks) path = Min(path, Far(new Vector2(px, pz), a, b));
+                        h = .74f + h * .95f - .8f * (1 - Smooth(.32f, .85f, path + (fine - .5f) * .7f)); break;
+                }
+                high[at] = h;
+            }
+        }
+
+        static void ColorRow(int z, int n, Land[] land, float[] high, Color32[] all)
+        {
+            Color white = new(1, 1, 1), hollow = new(.78f, .85f, .95f), shade = new(.36f, .42f, .54f);
+            for (int x = 0; x < n; x++)
+            {
+                int at = z * n + x; float px = (x + .5f) * Cell - Half, pz = (z + .5f) * Cell - Half, rim = Clamp01((Half - Max(Abs(px), Abs(pz))) / 8);
+                if (land[at] == Land.None) { all[at] = new Color32(255, 255, 255, 0); continue; }
+                float High(int dx, int dz) { int i = Clamp(z + dz, 0, n - 1) * n + Clamp(x + dx, 0, n - 1); return land[i] == Land.None ? high[at] : high[i]; }
+                float Lies(float h) => Smooth(.42f, .56f, h);
+                float a = Lies(high[at]), slope = Smooth(.4f, .85f, High(-2, 2)) - Smooth(.4f, .85f, High(2, -2)); // + : ışığa arkasını döner
+                var c = Color.Lerp(white, hollow, Clamp01(.18f + slope * .9f)) * (1 + .03f * (Noise(px * .8f, pz * .8f) - .5f));
+                float dark = Max(0, Lies(High(-3, 3)) - a) * .42f, frost = land[at] switch { Land.Road => .06f, Land.Soft => .5f, _ => .14f };
+                if (land[at] == Land.Road) dark = Max(dark, .4f * (1 - a)); // ezilen kar ıslaktır: yol kaldırımdan koyu durur
+                float snow = Max(a * .97f, frost), sum = snow + (1 - snow) * dark; c = Color.Lerp(shade, c, sum > 0 ? snow / sum : 1); c.a = sum;
+                // resmin ötesi düz kardır: kenarında bir dikiş görünmez
+                var far = new Color(.95f, .97f, 1, .7f); all[at] = Color.Lerp(far, c, rim);
+            }
+        }
+
+        static void MipRow(int s, int z, Color32[] up, Color32[] down)
+        {
+            for (int x = 0; x < s; x++) { int i = z * 2 * s * 2 + x * 2; down[z * s + x] = Mix(up[i], up[i + 1], up[i + s * 2], up[i + s * 2 + 1]); }
+        }
+
         /// Yerdeki karı hesaplar, küçültülmüş boylarıyla birlikte. walks: insanların yürüdüğü çizgiler, orada kar ezilir.
         public static List<Color32[]> Ground(Shape[] shapes, List<(Vector2 a, Vector2 b)> walks)
         {
@@ -192,63 +284,82 @@ namespace Casino.Tycoon
             var before = new short[2][]; var after = new short[2][];
             for (int k = 0; k < 2; k++)
             {
-                var (b, a) = (before[k] = new short[n * n], after[k] = new short[n * n]); int step = k == 0 ? 1 : n, line = k == 0 ? n : 1;
-                Parallel.For(0, n, Calm, l =>
-                {
-                    for (int i = 1, at = l * line + step; i < n; i++, at += step) b[at] = land[at] == land[at - step] ? (short)(b[at - step] + 1) : (short)0;
-                    for (int i = n - 2, at = l * line + (n - 2) * step; i >= 0; i--, at -= step) a[at] = land[at] == land[at + step] ? (short)(a[at + step] + 1) : (short)0;
-                });
+                var (b, a) = (before[k] = new short[n * n], after[k] = new short[n * n]); int axis = k;
+                Rows(0, n, Calm, l => BeforeAfterRow(axis, l, n, land, b, a));
             }
             var high = new float[n * n];
-            Parallel.For(0, n, Calm, z =>
-            {
-                for (int x = 0; x < n; x++)
-                {
-                    int at = z * n + x; if (land[at] == Land.None) continue;
-                    float px = (x + .5f) * Cell - Half, pz = (z + .5f) * Cell - Half, wide = Noise(px * .5f, pz * .5f), fine = Noise(px * 1.9f + 31, pz * 1.9f), grain = Noise(px * 5 + 7, pz * 5), h = wide * .5f + fine * .35f + grain * .15f - .5f;
-                    float ex = (before[0][at] + after[0][at] + 1) * Cell, ez = (before[1][at] + after[1][at] + 1) * Cell; int across = ex <= ez ? 0 : 1;
-                    float width = Min(ex, ez), length = Max(ex, ez), edge = Min(before[across][at], after[across][at]) * Cell, off = Abs(before[across][at] * Cell - width / 2);
-                    switch (land[at])
-                    {
-                        case Land.Road when width < 9 && length > width * 1.4f: // iki şerit, her birinde iki tekerlek izi; karın kalını kenara kürenmiş
-                            float wheel = width > 2.6f ? Abs(Abs(off - width / 4) - .42f) : Abs(off - .42f);
-                            h = .56f + h * .9f + .3f * (1 - Smooth(.1f, .55f, edge)) - .75f * (1 - Smooth(.1f, .3f, wheel + (fine - .5f) * .16f)); break;
-                        case Land.Road: h = .46f + h * 1.1f; break; // kavşak ve park yeri: ezilmiş, delik deşik
-                        case Land.Soft: h = .92f + h * .7f; break;
-                        default: // dar kaldırımın ortası, meydanda yürünen çizgiler
-                            float path = width < 6 && length > 6 ? Abs(off) : 9; foreach (var (a, b) in walks) path = Min(path, Far(new Vector2(px, pz), a, b));
-                            h = .74f + h * .95f - .8f * (1 - Smooth(.32f, .85f, path + (fine - .5f) * .7f)); break;
-                    }
-                    high[at] = h;
-                }
-            });
+            Rows(0, n, Calm, z => HighRow(z, n, land, high, before, after, walks));
             // kabarıklık ve gölge: ışık ekranın sol üstünden
-            var all = new Color32[n * n]; Color white = new(1, 1, 1), hollow = new(.78f, .85f, .95f), shade = new(.36f, .42f, .54f);
-            Parallel.For(0, n, Calm, z =>
-            {
-                for (int x = 0; x < n; x++)
-                {
-                    int at = z * n + x; float px = (x + .5f) * Cell - Half, pz = (z + .5f) * Cell - Half, rim = Clamp01((Half - Max(Abs(px), Abs(pz))) / 8);
-                    if (land[at] == Land.None) { all[at] = new Color32(255, 255, 255, 0); continue; }
-                    float High(int dx, int dz) { int i = Clamp(z + dz, 0, n - 1) * n + Clamp(x + dx, 0, n - 1); return land[i] == Land.None ? high[at] : high[i]; }
-                    float Lies(float h) => Smooth(.42f, .56f, h);
-                    float a = Lies(high[at]), slope = Smooth(.4f, .85f, High(-2, 2)) - Smooth(.4f, .85f, High(2, -2)); // + : ışığa arkasını döner
-                    var c = Color.Lerp(white, hollow, Clamp01(.18f + slope * .9f)) * (1 + .03f * (Noise(px * .8f, pz * .8f) - .5f));
-                    float dark = Max(0, Lies(High(-3, 3)) - a) * .42f, frost = land[at] switch { Land.Road => .06f, Land.Soft => .5f, _ => .14f };
-                    if (land[at] == Land.Road) dark = Max(dark, .4f * (1 - a)); // ezilen kar ıslaktır: yol kaldırımdan koyu durur
-                    float snow = Max(a * .97f, frost), sum = snow + (1 - snow) * dark; c = Color.Lerp(shade, c, sum > 0 ? snow / sum : 1); c.a = sum;
-                    // resmin ötesi düz kardır: kenarında bir dikiş görünmez
-                    var far = new Color(.95f, .97f, 1, .7f); all[at] = Color.Lerp(far, c, rim);
-                }
-            });
+            var all = new Color32[n * n];
+            Rows(0, n, Calm, z => ColorRow(z, n, land, high, all));
             var mips = new List<Color32[]> { all };
             for (int size = n / 2; size >= 1; size /= 2)
             {
                 var up = mips[^1]; var down = new Color32[size * size]; int s = size;
-                Parallel.For(0, s, Calm, z => { for (int x = 0; x < s; x++) { int i = z * 2 * s * 2 + x * 2; down[z * s + x] = Mix(up[i], up[i + 1], up[i + s * 2], up[i + s * 2 + 1]); } });
+                Rows(0, s, Calm, z => MipRow(s, z, up, down));
                 mips.Add(down);
             }
             return mips;
+        }
+
+        /// WebGL: bütün kar hesabı iş parçacığı kullanmadan, adım adım yapılır (bir adım = bir satır ya da bir şekil).
+        /// Surroundings her karede birkaç adım yürütür; sonuç Task.Run'dakiyle aynıdır.
+        public sealed class Work
+        {
+            readonly Shape[] shapes; readonly int still; readonly Shape[] groundShapes; readonly List<(Vector2 a, Vector2 b)> walks;
+            public readonly List<Cap> caps = new(); public Cap sheet; public List<Color32[]> ground;
+
+            public Work(Shape[] shapes, int still, Shape[] groundShapes, List<(Vector2 a, Vector2 b)> walks) =>
+                (this.shapes, this.still, this.groundShapes, this.walks) = (shapes, still, groundShapes, walks);
+
+            public IEnumerator Run()
+            {
+                var shelter = new Shelter();
+                for (int i = 0; i < still; i++)
+                {
+                    var add = shelter.AddSteps(shapes[i]);
+                    while (add.MoveNext()) yield return null;
+                }
+                for (int i = 0; i < shapes.Length; i++)
+                {
+                    caps.Add(Lay(shapes[i], i < still ? shelter : null));
+                    yield return null;
+                }
+                sheet = Sheet(groundShapes);
+                yield return null;
+                var groundSteps = GroundSteps();
+                while (groundSteps.MoveNext()) yield return null;
+            }
+
+            IEnumerator GroundSteps()
+            {
+                const int n = Texels; var top = new float[n * n]; var land = new Land[n * n]; System.Array.Fill(top, float.MinValue);
+                foreach (var s in groundShapes)
+                    for (int i = 0; i < s.tri.Length; i += 3)
+                    {
+                        var p = PalOf(s.uv[s.tri[i]]); float y = s.at[s.tri[i]].y;
+                        var kind = y < RoadBelow ? Land.Road : Leafy(p) || y < SandBelow ? Land.Soft : Land.Walk;
+                        var raster = RasterSteps(s.at[s.tri[i]], s.at[s.tri[i + 1]], s.at[s.tri[i + 2]], n, Half, (at, h) => { if (h > top[at]) { top[at] = h; land[at] = kind; } });
+                        while (raster.MoveNext()) yield return null;
+                    }
+                var before = new short[2][]; var after = new short[2][];
+                for (int k = 0; k < 2; k++)
+                {
+                    var (b, a) = (before[k] = new short[n * n], after[k] = new short[n * n]); int axis = k;
+                    for (int l = 0; l < n; l++) { BeforeAfterRow(axis, l, n, land, b, a); if ((l & 15) == 15) yield return null; }
+                }
+                var high = new float[n * n];
+                for (int z = 0; z < n; z++) { HighRow(z, n, land, high, before, after, walks); if ((z & 7) == 7) yield return null; }
+                var all = new Color32[n * n];
+                for (int z = 0; z < n; z++) { ColorRow(z, n, land, high, all); if ((z & 7) == 7) yield return null; }
+                ground = new List<Color32[]> { all };
+                for (int size = n / 2; size >= 1; size /= 2)
+                {
+                    var up = ground[^1]; var down = new Color32[size * size]; int s = size;
+                    for (int z = 0; z < s; z++) { MipRow(s, z, up, down); if ((z & 15) == 15) yield return null; }
+                    ground.Add(down);
+                }
+            }
         }
         static Color32 Mix(Color32 a, Color32 b, Color32 c, Color32 d) => new((byte)((a.r + b.r + c.r + d.r) / 4), (byte)((a.g + b.g + c.g + d.g) / 4), (byte)((a.b + b.b + c.b + d.b) / 4), (byte)((a.a + b.a + c.a + d.a) / 4));
         public static Texture2D ToTexture(List<Color32[]> mips)

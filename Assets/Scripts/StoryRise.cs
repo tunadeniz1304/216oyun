@@ -172,7 +172,7 @@ namespace Casino
             else UI.Choose(Who.Riza, RiseText.DebtAsk, ("Para yetmedi", Ico.Sad, () => { var t = BestTable(); if (t) { W.Remove(t.data.id); W.ClearUndo(); Sfx.Play("remove"); } d.cash = Mathf.Min(d.cash, 500); d.paid = false; Settle(a, RiseText.DebtShort); }));
         }
         void Settle(Agent a, string line) { UI.Choose(Who.Riza, line, ("Güle güle", Ico.Door, () => { Leave(a); d.done = true; SaveDone(); phase = Phase.End; Hud.I.ModeChanged(); UI.Sync(); UI.ChapterEnd(); })); }
-        void SaveDone() { d.hall = W.data; try { File.WriteAllText(Path, JsonUtility.ToJson(d)); } catch (Exception e) { Debug.LogWarning("Hikâye kaydedilemedi: " + e.Message); } }
+        void SaveDone() { d.hall = W.data; try { File.WriteAllText(Path, JsonUtility.ToJson(d)); WebGLFiles.Sync(); } catch (Exception e) { Debug.LogWarning("Hikâye kaydedilemedi: " + e.Message); } }
         /// Bölümü bitmiş kayıt açılınca özet yeniden gösterilir.
         void ReopenChapterEnd() { phase = Phase.End; C.Clear(); W.ClearUndo(); W.Apply(d.hall, false); ClearNight(); Hud.I.ModeChanged(); UI.Sync(); UI.ChapterEnd(); IsoCamera.I.Frame(); }
     }

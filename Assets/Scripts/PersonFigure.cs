@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.IO.Compression;
 using System.Runtime.CompilerServices;
 using Unity.Collections;
 using UnityEngine;
@@ -103,21 +102,14 @@ namespace Casino
             var bytes = file.GetData<byte>();
             Fit(ref compressed, bytes.Length);
             NativeArray<byte>.Copy(bytes, compressed, bytes.Length);
-            using var gzip = new GZipStream(new MemoryStream(compressed, 0, bytes.Length, false), CompressionMode.Decompress);
-            void Fill(int length)
-            {
-                Fit(ref raw, length);
-                for (int i = 0; i < length;)
-                {
-                    int got = gzip.Read(raw, i, length - i);
-                    if (got == 0) throw new EndOfStreamException(name);
-                    i += got;
-                }
-            }
-            Fill(16);
+            // WebGL release'te GZipStream donuyor: gzip kendi açıcımızla açılır (Gzip.cs).
+            int total = Gzip.Unpack(compressed, bytes.Length, ref raw);
+            if (total < 16) throw new EndOfStreamException(name);
             if (BitConverter.ToInt32(raw, 0) != 0x32464548) throw new InvalidDataException("Kişi modeli değil: " + name);
             int b = BitConverter.ToInt32(raw, 4), n = BitConverter.ToInt32(raw, 8), t = BitConverter.ToInt32(raw, 12);
-            Fill(checked(12 * b + 24 + 17 * n + 8 * t + Colours * 3));
+            int need = checked(12 * b + 24 + 17 * n + 8 * t + Colours * 3);
+            if (total < 16 + need) throw new EndOfStreamException(name);
+            Array.Copy(raw, 16, raw, 0, need); // gövde 16 baytlık başlıktan sonra gelir; eski akış okuyucusu gibi raw[0]'dan başlasın
             int offset = 0;
             float F() { offset += 4; return BitConverter.ToSingle(raw, offset - 4); }
             Vector3 V() => new(F(), F(), F());

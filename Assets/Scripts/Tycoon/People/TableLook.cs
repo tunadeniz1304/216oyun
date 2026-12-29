@@ -36,6 +36,7 @@ namespace Casino.Tycoon
         VisualElement root, layer;
         readonly List<PersonBody> live = new();
         Task<CloseView> search;
+        ViewPick job;
 
         /// a'nın masasına iner. Ekran doluysa (kart, pencere, duraklatma, fotoğraf) inmez.
         public static bool Go(Agent a)
@@ -121,6 +122,11 @@ namespace Casino.Tycoon
                 if (search.IsFaulted) { Debug.LogException(search.Exception); End(); return; }
                 IsoCamera.I.close = search.Result; search = null;
             }
+            else if (job != null)
+            {
+                if (!job.Step()) return;
+                IsoCamera.I.close = job.Result; job = null;
+            }
             t += dt;
             if (Catching) { if (guard) guard.Step(dt); if (cheat) cheat.Step(dt); }
             if (left >= 0) { left += dt; if (left >= back) { End(); return; } }
@@ -144,6 +150,7 @@ namespace Casino.Tycoon
         {
             if (now != this) return;
             now = null;
+            search = null; job = null;
             Sim.Scene = false;
             if (IsoCamera.I) IsoCamera.I.closer = 0;
             foreach (var b in live) if (b) b.real = false;
@@ -154,7 +161,7 @@ namespace Casino.Tycoon
         // ---------- nereden bakılır ----------
         /// Balina ile masanın arasına bakan en alçak açı. Önünde duran biri, eşya, kapı, direk ya da palmiye görüntüyü kapatıyorsa yana döner ya da biraz yükselir.
         /// Parçaları burada toplar, açıları arka planda dener: oyun takılmaz, kamera sonuç gelince inmeye başlar.
-        static Task<CloseView> Best(Seat s)
+        Task<CloseView> Best(Seat s)
         {
             var item = s.item; Vector3 who = s.Pos, table = item.transform.position, at = Vector3.Lerp(who, table, .5f);
             if ((table - who).magnitude > 1.6f) at = who + (table - who).normalized * .8f; // uzun masada balina kadrajda kalsın
@@ -185,7 +192,7 @@ namespace Casino.Tycoon
         }
 
         /// Açıları dener. free, own: önde durması sayılmayan eşya ve insanlar.
-        static Task<CloseView> Search(Vector3 at, float size, List<(Vector3 at, float weight)> points, PlacedItem free, params Agent[] own)
+        Task<CloseView> Search(Vector3 at, float size, List<(Vector3 at, float weight)> points, PlacedItem free, params Agent[] own)
         {
             var views = new List<(CloseView view, bool[] hidden)>();
             foreach (float pitch in Pitches)
@@ -197,6 +204,8 @@ namespace Casino.Tycoon
                     views.Add((v, hidden));
                 }
             var parts = Fixed(at, IsoCamera.I.Yaw);
+            // WebGL'de iş parçacığı yok: açılar kareye yayılarak sırayla denenir, iş bitince sonuç gelir
+            if (WebGLCompat.On) { job = new ViewPick(views, points, parts); return null; }
             return Task.Run(() => Pick(views, points, parts));
         }
 
@@ -211,18 +220,59 @@ namespace Casino.Tycoon
             return false;
         }
 
+        /// Bir açının puanı: alçak ve az dönen ile önü en az kapalı olan iyidir.
+        static float Score(List<(CloseView view, bool[] hidden)> views, List<(Vector3 at, float weight)> points, Vector3[] parts, int i)
+        {
+            var (v, hidden) = views[i];
+            return (v.pitch - Pitches[0]) * .06f + Mathf.Abs(Mathf.DeltaAngle(views[0].view.yaw, v.yaw)) * .012f + Blocked(points, hidden, parts, v);
+        }
+
+        static int BestIndex(float[] bad)
+        {
+            int best = 0;
+            for (int i = 1; i < bad.Length; i++) if (bad[i] < bad[best]) best = i;
+            return best;
+        }
+
         /// En az şeyin kapandığı açı. Eşitlikte alçak ve az dönen kazanır.
         static CloseView Pick(List<(CloseView view, bool[] hidden)> views, List<(Vector3 at, float weight)> points, Vector3[] parts)
         {
             var bad = new float[views.Count];
-            Parallel.For(0, bad.Length, i =>
+            if (WebGLCompat.On) for (int i = 0; i < bad.Length; i++) bad[i] = Score(views, points, parts, i);
+            else Parallel.For(0, bad.Length, i => bad[i] = Score(views, points, parts, i));
+            return views[BestIndex(bad)].view;
+        }
+
+        /// WebGL: açıların puanı her karede en çok ~6 ms süreyle hesaplanır; Update bunu bekler.
+        sealed class ViewPick
+        {
+            readonly List<(CloseView view, bool[] hidden)> views;
+            readonly List<(Vector3 at, float weight)> points;
+            readonly Vector3[] parts;
+            readonly float[] bad;
+            readonly System.Diagnostics.Stopwatch watch = new();
+            int next;
+            public CloseView Result { get; private set; }
+
+            public ViewPick(List<(CloseView view, bool[] hidden)> views, List<(Vector3 at, float weight)> points, Vector3[] parts)
             {
-                var (v, hidden) = views[i];
-                bad[i] = (v.pitch - Pitches[0]) * .06f + Mathf.Abs(Mathf.DeltaAngle(views[0].view.yaw, v.yaw)) * .012f + Blocked(points, hidden, parts, v);
-            });
-            int best = 0;
-            for (int i = 1; i < bad.Length; i++) if (bad[i] < bad[best]) best = i;
-            return views[best].view;
+                (this.views, this.points, this.parts) = (views, points, parts);
+                bad = new float[views.Count];
+            }
+
+            public bool Step(float budgetMs = 6f)
+            {
+                watch.Restart();
+                do
+                {
+                    int i = next++;
+                    bad[i] = Score(views, points, parts, i);
+                }
+                while (next < bad.Length && watch.Elapsed.TotalMilliseconds < budgetMs);
+                if (next < bad.Length) return false;
+                Result = views[BestIndex(bad)].view;
+                return true;
+            }
         }
 
         const int Wide = 11, Tall = 4;
