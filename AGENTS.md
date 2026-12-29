@@ -55,7 +55,10 @@ Yasak listesi değil: takılınca kime soracağını ve kendi işin yokken hangi
 
 ## PR'dan önce
 - Main'i çek, birleştir.
-- Test Runner > EditMode: hepsi yeşil.
+- Bütün testleri koşmak gerekmez. EditMode'da şu ikisi yeşil olsun:
+  1. **Temel testler**, her PR'da: `SaveTests`, `SaveSafetyTests`, `FirstNightTests`, `NightShiftTests`, `NightSimTests` (yaklaşık 40 saniye).
+  2. **Hedef testler**: issue'nun "Testler" bölümündekiler, değiştirdiğin ya da eklediğin testler ve dokunduğun sistemin testleri.
+- Eski issue'larda "EditMode: hepsi yeşil" yazsa da bu kural geçerli. PR'a hangi sınıfları koştuğunu yaz.
 - Konsolda 0 hata.
 - Yeni oyun ve kayıttan devam çalışıyor.
 - Yeni özellik F1 menüsünden denenebiliyor.
