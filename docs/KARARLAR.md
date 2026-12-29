@@ -491,7 +491,7 @@ Berke altısına da evet dedi ve işlerin beklememesini istedi. Tuna ile Ahmet d
 
 ## 1. mekânda odalar üç kenarda (#986)
 Kararı #948 verdi. Aşağıdaki ayrıntılar öneridir.
-- Her kenarda bir oda durur: kahvehane ön kenarda, tuvalet önce arkaya, bar önce sağa açılır. Tuvalet ile bar yer değiştirebilir.
+- Her kenarda bir oda durur: kahvehane ön kenarda sokak köşesinde, camı sokağa bakar (#1169). #988 onu kapının önüne almıştı, görüntüyü bozduğu için geri alındı; boyu, fiyatı ve etkisi aynıdır. Tuvalet önce arkaya, bar önce sağa açılır. Tuvalet ile bar yer değiştirebilir.
 - Bina 1. mekânda dikdörtgen kalmaz, #684'teki kural 2. ve 3. mekânda sürer. Kenarda boş kalan yer rıhtımdır, tahtayla kapatılmaz.
 - Odanın kapısı açılacak yerde duvar süsü varsa oda satılmaz, oyuncuya önce onu indirmesi söylenir.
 - Salonu ya da odayı örten duvar, yalnız örttüğü yönden bakılırken alçalır.

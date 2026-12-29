@@ -98,7 +98,7 @@ namespace Casino.Tycoon
             var h = HallPlan.Hall(l);
             foreach (var zone in l.rooms)
             {
-                if (zone.edge == HallPlan.AtLeft) continue;
+                if (HallPlan.Spread(l) && HallPlan.HasShop(zone)) continue; // kahvehane hep küçüktür
                 var z = HallPlan.Plain(zone); // kareler ve boya odanın kendi yönünden sayılır (#986)
                 bool inner = !HallPlan.Spread(l) && HallPlan.Of(z).xMin > h.xMin + .01f;
                 // Kareler ve dış duvardan sayılan parçalar bir ileri kayar, yeni açılan yer en dıştakinin rengini alır (Decor.Grid, Decor.Walls).
