@@ -44,6 +44,59 @@ namespace Casino.Tests
         static VisualElement FindButton(VisualElement root, string text) =>
             root.Query(className: "staff-btn").ToList().FirstOrDefault(b => b.Q<Label>()?.text == text);
 
+        [Test] public void Bouncer_button_names_the_destination_in_both_directions()
+        {
+            var g = Day(out var staff, out var panel);
+            var guard = staff.ForceHire(Role.Guard);
+            Assert.IsNull(FindButton(panel.DrawForTest(), "Send to camera desk"));
+            var cameras = Put(g, SecurityRoom.Desk, 101);
+            var ui = panel.DrawForTest();
+            Press(FindButton(ui, "Send to camera desk"));
+            Assert.AreSame(guard, staff.WatcherOf(cameras.id));
+            Press(FindButton(ui, "Send to floor"));
+            Assert.AreEqual(0, guard.table);
+            Assert.IsNotNull(FindButton(ui, "Send to camera desk"));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Fill_works_with_only_a_cashier_missing(bool withTable)
+        {
+            var g = Day(out var staff, out var panel);
+            if (withTable) staff.Assign(staff.All[0], Put(g, "blackjack", 101).id);
+            var desk = Put(g, "cashier", 102);
+            desk.len = 2.8f;
+            var first = staff.ForceHire(Role.Cashier);
+            staff.Assign(first, desk.id);
+            var second = staff.ForceHire(Role.Cashier);
+            Assert.IsEmpty(staff.EmptyTables());
+            Assert.AreEqual(1, staff.EmptyWindows());
+            var ui = panel.DrawForTest();
+            var fill = FindButton(ui, "Fill the cash desk");
+            Assert.IsNotNull(fill);
+            Assert.IsTrue(fill.enabledSelf);
+            Assert.IsFalse(fill.ClassListContains("off"));
+            Press(fill);
+            Assert.AreEqual(desk.id, second.table);
+            Assert.AreEqual(0, staff.EmptyWindows());
+            Assert.IsFalse(ui.Q(className: "fill").enabledSelf);
+        }
+
+        [Test] public void Fill_all_seats_assigns_both_roles_and_tracks_remaining_vacancies()
+        {
+            var g = Day(out var staff, out var panel);
+            var table = Put(g, "blackjack", 101);
+            var desk = Put(g, "cashier", 102);
+            desk.len = 1.4f;
+            var cashier = staff.ForceHire(Role.Cashier);
+            var ui = panel.DrawForTest();
+            Press(FindButton(ui, "Fill all seats"));
+            Assert.AreEqual(desk.id, cashier.table);
+            Assert.AreEqual(table.id, staff.All[0].table);
+            staff.Assign(staff.All[0], 0);
+            Assert.IsTrue(FindButton(ui, "Fill the tables").enabledSelf);
+        }
+
         // ---------- rol bazlı toplu eğitim ----------
         [Test] public void Role_filtered_bulk_train_shows_role_chips_and_trains_only_selected_role()
         {

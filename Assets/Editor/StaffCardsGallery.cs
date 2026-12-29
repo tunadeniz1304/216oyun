@@ -18,7 +18,8 @@ namespace Casino.EditorTools
         static bool Says(string part) => Root.Query<Label>().ToList().Any(l => l.text.Contains(part));
         static VisualElement With(string cls, string text) => Root.Query(className: cls).ToList().Find(e => e.Query<Label>().ToList().Any(l => l.text == text));
         static VisualElement RoleButton(string title) => Root.Query(className: "staff-role-btn").ToList().Find(b => b.Q<Label>(className: "staff-role-name")?.text == title);
-        static string RoleMark(string title) => RoleButton(title)?.Q<Label>(className: "staff-role-why")?.text;
+        static string RoleMark(string title) => RoleButton(title)?.Q<Label>(className: "staff-role-status")?.text ??
+            RoleButton(title)?.Q<Label>(className: "staff-role-count")?.text;
         static VisualElement Heart(VisualElement parent) => parent.Query(className: "staff-stat").ToList().Find(e => e.Q<Label>(className: "staff-label")?.text == "Loyalty");
 
         static IEnumerator Walk()
@@ -36,6 +37,9 @@ namespace Casino.EditorTools
             G.Find<StaffTips>().DayStart(); yield return 5;
             Click(MenuButton("Staff")); yield return 20;
             Shot("1_team"); yield return 5;
+            var cards = Root.Query(className: "staff-row").ToList();
+            Check(cards.Count >= 4 && cards[0].layout.y == cards[2].layout.y && cards[3].layout.y > cards[2].layout.y
+                && cards[2].layout.xMax <= cards[0].parent.layout.width + 1, "Team grid must fit three cards per row");
             Check(!Says("Wages are due tonight"), "maaş ipucu hâlâ çıkıyor");
             Check(!Says("Loyalty:"), "sadakat cümlesi hâlâ görünüyor");
             Check(Heart(Root)?.tooltip.StartsWith(StaffPanel.LoyaltyHint) == true, "kalp ipucu yok");
@@ -53,7 +57,7 @@ namespace Casino.EditorTools
             Check(RoleMark("Dealer") == staff.Count(Role.Dealer).ToString(), "rol düğmesi sayıyı göstermiyor");
             Check(RoleButton("Dealer")?.tooltip == $"{staff.Count(Role.Dealer)} hired", "rol sayısının ipucu yok");
             Check(RoleMark("Bouncer") == "✓", "dolu rol tik göstermiyor");
-            Check(string.IsNullOrEmpty(RoleMark("Technician")), "çalışanı olmayan rol boş değil");
+            Check(RoleMark("Technician") == "0", "Missing zero count");
             Check(RoleMark("Bartender") == "Needs a bar" && RoleButton("Bartender").ClassListContains("locked"), "kilitli rol nedenini yazmıyor");
             Check(!Says("Loyalty:"), "Hire sekmesinde sadakat cümlesi hâlâ var");
             Check(Heart(Root.Query(className: "staff-card").ToList()[0])?.tooltip.StartsWith(StaffPanel.LoyaltyHint) == true, "aday kalbi ipucu yok");

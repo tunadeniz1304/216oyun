@@ -87,23 +87,34 @@ namespace Casino.Tycoon
             tabs.Add(Button("Team", () => Show(false), !hiring ? "on tab" : "tab"));
             tabs.Add(Button("Hire", () => Show(true), hiring ? "on tab" : "tab"));
             TycoonHud.Box("staff-space", tabs);
-            if (!hiring && S.Tables().Count > 0)
+            if (!hiring)
             {
-                var fill = Button("Fill the tables", Fill, "fill");
-                fill.EnableInClassList("off", S.EmptyTables().Count == 0);
-                tabs.Add(fill);
+                bool tables = S.EmptyTables().Count > 0, desks = S.EmptyWindows() > 0;
+                bool hasTables = tables || S.Tables().Count > 0;
+                if (hasTables || desks || S.Desks().Count > 0)
+                {
+                    string label = tables && desks ? "Fill all seats" : desks || !hasTables ? "Fill the cash desk" : "Fill the tables";
+                    var fill = Button(label, Fill, "fill");
+                    fill.EnableInClassList("off", !tables && !desks);
+                    fill.SetEnabled(tables || desks);
+                    tabs.Add(fill);
+                }
             }
             if (!hiring && Trainable(S).Count > 0)
                 tabs.Add(Button("Train all (+1)", () => { trainAll = !trainAll; if (!trainAll) trainRole = null; confirmFire = pickFor = trainFor = 0; Redraw(); }, trainAll ? "on train-all" : "train-all"));
             tabs.Add(Hud.Text($"Wages tonight {Lang.Money(S.Wages)}", "staff-wages"));
 
-            if (hiring) HireTab();
-            else
+            var list = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
+            string listClass = hiring ? "staff-hire-list" : "staff-list";
+            list.AddToClassList(listClass);
+            if (hiring)
             {
-                shown.Clear();
-                var list = TeamTab();
-                if (window.panel != null) list.schedule.Execute(() => list.scrollOffset = offset);
+                window.Add(list);
+                HireTab(list.contentContainer);
             }
+            else { shown.Clear(); TeamTab(list); }
+            if (window.panel != null && old != null && old.ClassListContains(listClass))
+                list.schedule.Execute(() => list.scrollOffset = offset);
         }
 
         void Show(bool hire)
@@ -114,20 +125,27 @@ namespace Casino.Tycoon
             Redraw();
         }
 
-        /// Boştaki krupiyeleri oturtur, açık kalan masa varsa kaç tane olduğunu söyler.
+        /// Masa ve gişeleri tek seferde günceller.
         void Fill()
         {
             ResetPrompts();
-            int seated = S.FillTables() + S.FillDesks(), left = S.EmptyTables().Count;
+            int seated;
+            busy = true;
+            try { seated = S.FillTables() + S.FillDesks(); }
+            finally { busy = false; }
+            Redraw();
+            FillSection();
+            int tables = S.EmptyTables().Count, desks = S.EmptyWindows();
             if (seated == 0) Sfx.Play("no");
-            Hud.I?.Toast(left == 0 ? "Every table has a dealer" : left == 1 ? "1 table still needs a dealer" : $"{left} tables still need a dealer", seated > 0);
+            string message = tables > 0 && desks > 0 ? "Still need dealers and cashiers"
+                : desks > 0 ? (desks == 1 ? "1 window still needs a cashier" : $"{desks} windows still need a cashier")
+                : tables > 0 ? (tables == 1 ? "1 table still needs a dealer" : $"{tables} tables still need a dealer")
+                : "All seats filled";
+            Hud.I?.Toast(message, seated > 0);
         }
 
-        ScrollView TeamTab()
+        void TeamTab(ScrollView list)
         {
-            var list = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
-            list.AddToClassList("staff-list");
-
             if (G.Phase == Phase.Day && G.Cash < S.Wages)
             {
                 string warning = "You cannot pay tonight's wages. Loyalty will drop.";
@@ -185,9 +203,9 @@ namespace Casino.Tycoon
             window.Add(list);
             if (S.All.Count == 0) list.Add(Hud.Text("Nobody works here yet.", "staff-empty"));
 
-            foreach (var w in InOrder(S.All)) Row(list.contentContainer, w);
-            KeeperRow(list.contentContainer);
-            return list;
+            var grid = TycoonHud.Box("staff-grid", list.contentContainer);
+            foreach (var w in InOrder(S.All)) Row(grid, w);
+            KeeperRow(grid);
         }
 
         /// Ekrandaki sıra: role göre, sonra işe giriş sırasıyla.
@@ -324,12 +342,30 @@ namespace Casino.Tycoon
             Show(); badge.schedule.Execute(Show).Every(500);
         }
 
+        static Icon RoleIcon(Role role, int size)
+        {
+            var icon = new Icon(role switch
+            {
+                Role.Dealer => Ico.Tables, Role.Guard => Ico.Shield, Role.Waiter => Ico.Glass,
+                Role.Janitor => Ico.Litter, Role.Technician => Ico.Wrench, Role.Bartender => Ico.Bottle,
+                Role.Doorman => Ico.Door, Role.Manager => Ico.Cap, Role.Accountant => Ico.Book,
+                Role.Singer => Ico.Stage, Role.Pianist => Ico.Note, Role.Cashier => Ico.Till,
+                _ => Ico.People
+            }, size);
+            icon.AddToClassList("staff-role-icon");
+            return icon;
+        }
+
         /// Çay ocağıyla gelen çaycı: maaşı, puanı yoktur, atanmaz ve kovulmaz; yalnız salonda kimin çalıştığı görünsün.
         void KeeperRow(VisualElement list)
         {
             var tea = G.Find<TeaService>(); if (tea == null || !tea.HasKeeper) return;
             var row = TycoonHud.Box("staff-row", list);
-            if (testing) TycoonHud.Box("staff-face", row); else TycoonHud.Box("staff-face", row).style.backgroundImage = Portraits.Of("tea keeper", TeaService.KeeperLook);
+            var face = TycoonHud.Box("staff-face-big", row);
+            if (!testing) face.style.backgroundImage = Portraits.Of("tea keeper", TeaService.KeeperLook);
+            var teaIcon = new Icon(Ico.Tea, 36);
+            teaIcon.AddToClassList("staff-role-icon");
+            row.Add(teaIcon);
             var who = TycoonHud.Box("staff-who", row);
             who.Add(Hud.Text("Tea keeper", "staff-name")); Doing(who, () => tea.KeeperDoing);
             row.Add(Hud.Text("Comes with the tea stove. No wage.", "staff-role"));
@@ -338,15 +374,16 @@ namespace Casino.Tycoon
         void Row(VisualElement list, Worker w)
         {
             var row = TycoonHud.Box("staff-row", list);
-            Face(row, w, "staff-face");
+            Face(row, w, "staff-face-big");
+            row.Add(RoleIcon(w.Role, 36));
 
             var who = TycoonHud.Box("staff-who", row);
             who.Add(Hud.Text(w.name, "staff-name"));
             who.Add(Hud.Text(TitleOf(w), "staff-role"));
             Doing(who, () => StaffFloor.DoingOf(w));
 
-            Ratings(row, who, w);
             row.Add(Hud.Text(Lang.Money(w.wage), "staff-pay"));
+            Ratings(row, who, w);
 
             var place = TycoonHud.Box("staff-place", row);
             if (w.Role == Role.Dealer)
@@ -354,12 +391,16 @@ namespace Casino.Tycoon
             else if (w.Role == Role.Cashier)
                 place.Add(Button(DeskName(w.table) ?? "No desk", () => { pickFor = pickFor == w.id ? 0 : w.id; confirmFire = 0; trainFor = 0; trainAll = false; trainRole = null; Redraw(); }, pickFor == w.id ? "on wide" : "wide"));
             else if (w.Role == Role.Guard && SecurityRoom.DeskOf(G) is { } cameras)
-                place.Add(Button(S.Watching(w) ? "Camera desk" : "On the floor", () => S.Assign(w, S.Watching(w) ? 0 : cameras.id), "wide"));
+            {
+                int target = S.Watching(w) ? 0 : cameras.id;
+                place.Add(Button(target == 0 ? "Send to floor" : "Send to camera desk", () => S.Assign(w, target), "wide"));
+            }
 
+            var controls = TycoonHud.Box("staff-controls", row);
             if (w.skill < StaffTuning.MaxLevel)
-                row.Add(Button("Train", () => { trainFor = trainFor == w.id ? 0 : w.id; confirmFire = pickFor = 0; trainAll = false; trainRole = null; Redraw(); }, trainFor == w.id ? "on train" : "train"));
+                controls.Add(Button("Train", () => { trainFor = trainFor == w.id ? 0 : w.id; confirmFire = pickFor = 0; trainAll = false; trainRole = null; Redraw(); }, trainFor == w.id ? "on train" : "train"));
 
-            row.Add(Button(confirmFire == w.id ? S.Mates(w).Count > 0 ? "Fire all three?" : $"Fire {w.name}?" : "Fire", () =>
+            controls.Add(Button(confirmFire == w.id ? S.Mates(w).Count > 0 ? "Fire all three?" : $"Fire {w.name}?" : "Fire", () =>
             {
                 trainFor = 0;
                 trainAll = false;
@@ -372,14 +413,14 @@ namespace Casino.Tycoon
 
             if (pickFor == w.id && w.Role == Role.Cashier)
             {
-                var options = TycoonHud.Box("staff-options", list);
+                var options = TycoonHud.Box("staff-options", row);
                 foreach (var d in S.Desks())
                     options.Add(Button($"{DeskName(d.id)} ({S.CashiersOf(d.id).Count} of {Staff.Windows(d)})", () => { pickFor = 0; trainAll = false; trainRole = null; S.Assign(w, d.id); }, w.table == d.id ? "on" : null));
                 options.Add(Button("No desk", () => { pickFor = 0; trainAll = false; trainRole = null; S.Assign(w, 0); }, null));
             }
             else if (pickFor == w.id)
             {
-                var options = TycoonHud.Box("staff-options", list);
+                var options = TycoonHud.Box("staff-options", row);
                 foreach (var d in S.Tables())
                 {
                     var others = string.Join(", ", S.DealersOf(d.id).Where(x => x != w).Select(x => x.name));
@@ -390,7 +431,7 @@ namespace Casino.Tycoon
             }
             if (trainFor == w.id && w.skill < StaffTuning.MaxLevel)
             {
-                var bar = TycoonHud.Box("staff-train", list);
+                var bar = TycoonHud.Box("staff-train", row);
                 int price = Staff.TrainPrice(w), next = Staff.NextWage(w);
                 string why = S.WhyNotTrain(w);
                 var text = TycoonHud.Box("staff-train-text", bar);
@@ -415,7 +456,7 @@ namespace Casino.Tycoon
             }
         }
 
-        void HireTab()
+        void HireTab(VisualElement window)
         {
             var roles = TycoonHud.Box("staff-roles", window);
             foreach (var r in StaffTuning.Roles)
@@ -424,12 +465,14 @@ namespace Casino.Tycoon
                 bool full = why == "You have enough";
                 bool locked = why != null && !full;
                 int count = S.Count(r);
-                string mark = locked ? why : full ? "✓" : count > 0 ? count.ToString() : "";
                 var b = TycoonHud.Box("staff-role-btn", roles, true);
                 b.EnableInClassList("on", r == role && !ShowsCrew);
                 b.EnableInClassList("locked", locked);
-                b.Add(Hud.Text(StaffTuning.Title(r), "staff-role-name"));
-                b.Add(Hud.Text(mark, "staff-role-why"));
+                var title = TycoonHud.Box("staff-role-title", b);
+                title.Add(RoleIcon(r, 22));
+                title.Add(Hud.Text(StaffTuning.Title(r), "staff-role-name"));
+                title.Add(Hud.Text(count.ToString(), "staff-role-why staff-role-count"));
+                if (locked || full) b.Add(Hud.Text(full ? "✓" : why, "staff-role-why staff-role-status"));
                 if (!locked && count > 0) b.tooltip = $"{count} hired";
                 b.RegisterCallback<ClickEvent>(_ =>
                 {
@@ -445,7 +488,7 @@ namespace Casino.Tycoon
             }
 
             if (S.Crew.Count > 0) CrewTab(roles);
-            if (ShowsCrew) { CrewCards(); return; }
+            if (ShowsCrew) { CrewCards(window); return; }
 
             var job = TycoonHud.Box("staff-job", window);
             job.Add(Hud.Text(StaffTuning.About(role), "staff-about"));
@@ -493,7 +536,7 @@ namespace Casino.Tycoon
                 card.Add(hire);
             }
 
-            if (role == Role.Singer) StarRow();
+            if (role == Role.Singer) StarRow(window);
             var foot = TycoonHud.Box("staff-foot", window);
             bool showBulkNote = false;
             int bulkCount = 0, bulkWages = 0;
@@ -551,7 +594,7 @@ namespace Casino.Tycoon
         }
 
         /// Üç kişi adayların yerinde durur, tek düğmeyle alınır.
-        void CrewCards()
+        void CrewCards(VisualElement window)
         {
             var job = TycoonHud.Box("staff-job", window);
             job.Add(Hud.Text("Crew: a dealer, a waiter and a bartender who come together.", "staff-about"));
@@ -586,7 +629,7 @@ namespace Casino.Tycoon
         }
 
         /// Bir geceliğine ünlü şarkıcı (#427): ne getirdiği, ücreti ve tutma düğmesi.
-        void StarRow()
+        void StarRow(VisualElement window)
         {
             if (G.Find<StarNight>() is not { } star) return;
             var row = TycoonHud.Box("staff-star", window);
