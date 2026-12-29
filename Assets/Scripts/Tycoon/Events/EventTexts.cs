@@ -206,6 +206,7 @@ namespace Casino.Tycoon
                      "The books of {name} show very little for so many guests. Let me see them again.",
                      "A routine visit. I brought my own pencil and plenty of time."),
                 Opt("books", "Tidy up the books", "Every column adds up. The inspector looks almost disappointed.",
+                    fail: "One column does not add up. You pay the fine, and the police hear about it.",
                     needs: "You need an accountant for this."),
                 Opt("bribe", "Offer a bribe", "The inspector closes the folder, with something new inside it.",
                     fail: "The inspector pushes the envelope back and writes it down. You pay the fine, and the police hear about it."),

@@ -78,6 +78,8 @@ namespace Casino.Tycoon
         /// Maça bahis alınan gece gişe kaç kat çekici ve gelen her müşterinin maç bahsinden kasaya kalan. Öneri.
         /// Üç koltuktaki yarış şansa çok bağlıdır; derbinin kazancı bütün salonun oynadığı maçtan gelir, her zaman artıdır.
         public const int MatchBet = 15;
+        /// Öneri (#1167): maça bahis almanın ısısı. Komisere bu kadar ısı düşürtmek kumarhanede ~$1.000, bir derbinin bahsi kadar.
+        public const int MatchHeat = 5;
         /// Rapordaki satırı.
         public const string Match = "Match bets";
         public const float DerbyPull = 6;

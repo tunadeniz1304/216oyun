@@ -297,8 +297,10 @@ namespace Casino.Tycoon
         public override string Default => "refuse";
         public override bool CanHappen() => GuestsToday;
         public override StatChange[] Effects(string key) => key == "pay"
-            ? new[] { Change(Stat.Heat, -PoliceNumbers.BribeHeat(G)) }
+            ? WhyNot(key) != null ? None : new[] { Change(Stat.Heat, -PoliceNumbers.BribeDrop(G)) }
             : new[] { Change(Stat.Heat, PoliceNumbers.RefuseHeat), Change(Stat.Trust, PoliceNumbers.RefuseTrust) };
+        /// Isı yokken ödenen para boşa giderdi (#1167).
+        public override string WhyNot(string key) => key == "pay" && PoliceNumbers.BribeDrop(G) < .5f ? "No Heat to lower" : null;
         public override int Cooldown => 6;
 
         /// Bir gelişinde önceki cevabı anar, ötekinde her zamanki gibi konuşur (#672).

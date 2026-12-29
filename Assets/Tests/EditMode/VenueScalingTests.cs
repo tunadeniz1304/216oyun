@@ -261,6 +261,7 @@ namespace Casino.Tests
             events.Continue();
 
             // 5.1 Haydar
+            g.Set(Stat.Heat, 30, "test"); // ısı yokken ödenmez (#1167)
             Assert.IsNull(events.Try("5.1"));
             before = g.Cash;
             events.Pick("pay");

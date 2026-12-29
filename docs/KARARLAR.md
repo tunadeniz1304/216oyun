@@ -173,6 +173,12 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 - **Zam uzun, bonus kısa vadelidir** (#645). Zam her gece ödenir, sadakati 1 artırır ve ilk seferde 10 gece yeni istek gelmez. Bonus bir kez 2 gecelik maaştır, sadakat vermez, 6 gece sonra yeniden istenebilir. Hasan Amca'yı işe almak güveni yalnız ilk seferde, ilk gecesini çalışınca artırır (#688).
 - **Vergi müfettişine rüşvet %70 tutar** (#418). Tutmazsa rüşvet geri gelir, ceza ve 8 ısı kalır. Parası olmayana da ceza kesilir, kasa eksiye düşer (#402).
 - **Haydar’ın ısı indirimi mekâna bağlıdır, ödenen paraya değil** (#439). BALANCE her $200’a 5 ısı diyordu. Rüşvet ve harç 2. ve 3. mekânda gecelik kârın yaklaşık beşte biri olsun diye arttı, ısı indirimi 5, 10 ve 20 kaldı.
+- **Kesin doğru cevap kalmasın** (#1167). Sayılar öneridir.
+  - **5.5 vergi müfettişi:** muhasebeci defteri yeteneğine göre düzeltir: 1. seviyede %55, 5. seviyede %90. Tutmazsa ceza ve +4 ısı gelir.
+  - **9.1 derbi:** maça bahis almak +5 ısı getirir.
+  - **6.6 senet:** geri ödeme fişin 1,5 katı değil 1,1 katıdır. Müşteri güveni 62'nin altındayken senet zarar ettirir.
+  - **5.1 Haydar:** kart gerçekten inecek ısıyı yazar. Isı 0 iken ödenmez.
+  - Seçeneğin bedeli yalnız düğmede yazar; tutmayınca başka para gitmiyorsa ipucunda ikinci kez yazılmaz.
 - **Muhasebeci rüşveti gizler** (#403). Haydar'a ödenen ısıyı %20 fazla düşürür, vergi müfettişinin aldığı rüşvet ısı getirmez. Baskındaki rüşvetin şansı değişmez.
 - **8.2 söylentisini bulunduğumuz mahallenin rakibi çıkarır** (#643): 2. mekânda Kadife Kulüp, 3. mekânda Altın Saray. Karşı söylenti de onu vurur.
 - **Yeni oyunda üç zorluk var** (#671): Quiet street, Harbor, Hot summer. Yalnız gecelik ısı artışı ve kira değişir; başlangıç parası, hedefler ve kartlarda yazan ısı aynıdır. Oyun başlayınca değiştirilemez, eski kayıtlar Harbor sayılır.
@@ -209,7 +215,7 @@ Hiçbir seçenek ötekini her bakımdan geçmesin diye. Sayılar başlangıç ö
 - **3.3 ortak krupiye:** ikisini de kovmak sadakatsiz öbür krupiyelerin sadakatini 1 artırır. Uyarılan krupiyeninki 1 düşer.
 - **9.4 bayram:** prim gecelik maaşların yarısıdır. Reddetmek herkesin sadakatini 1 düşürür; o gece içecek geliri %15 azalır, itibar 2 düşer (#742).
 - **9.1 derbi:** salon ekransız da doluysa ekran satılmaz, nedeni yazar.
-- **9.10 kulüp masası** (#938): kira bellidir, masanın kendi kazancı şansa kalır. Vazgeçmenin bedeli yoktur.
+- **9.10 kulüp masası** (#938): kira bellidir, masanın kendi kazancı şansa kalır. Vazgeçmenin bedeli yoktur. Kart, üç gecede bir tartışma çıkma ihtimalini de yazar (%58, #1167).
 - **2.8 kira:** binanın satılma şansı itibara bağlıdır (50'de %35, 100'de %60), pazarlık hep daha kolaydır.
 
 ## Orta ve son oyunun geceleri (#743)
