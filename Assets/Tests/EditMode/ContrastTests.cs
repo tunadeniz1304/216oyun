@@ -119,10 +119,10 @@ namespace Casino.Tests
             Assert.AreEqual("95%", Value("Tycoon/Core.uss|.he-window", "max-height"));
             Assert.AreEqual("1", Value("Tycoon/Staff.uss|.staff-list", "flex-grow"));
             StringAssert.DoesNotContain("max-height", Rule("Tycoon/Staff.uss|.staff-list"));
-            var g = Make.Day();
+            var panel = new StaffPanel();
+            var g = Make.Day(new Staff(), panel);
             try
             {
-                var panel = g.Find<StaffPanel>();
                 var root = panel.DrawForTest();
                 var list = root.Q<ScrollView>("" );
                 Assert.IsNotNull(list);
