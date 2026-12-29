@@ -71,6 +71,8 @@ namespace Casino.Tests
             StringAssert.Contains("| 1. mekânda eksik kalan şart, oyun başına gece | " + r.waits.OrderByDescending(x => x.Value).First().Key[2..] + " ", table);
             StringAssert.Contains("| 2. mekâna geçemeden biten: " + r.ending + ", son eksik " + r.lastWait + " | 1 oyun, tohum 5 |", table);
             StringAssert.DoesNotContain("2. mekânda eksik kalan şart", table);
+            Assert.IsNotEmpty(r.fame); Assert.IsTrue(r.fame.Keys.All(k => k.StartsWith("1/")), "itibarın sebebi mekânıyla yazılmalı");
+            StringAssert.Contains("| 1. mekânda itibarı değiştiren, 10 gecede | " + r.fame.OrderByDescending(x => System.Math.Abs(x.Value)).First().Key[2..] + " ", table);
         }
 
         [Test] public void The_players_save_is_not_touched()
