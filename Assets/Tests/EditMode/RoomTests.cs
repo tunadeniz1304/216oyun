@@ -241,7 +241,7 @@ namespace Casino.Tests
             Assert.IsEmpty(HallPlan.Between(world.data).Where(HallPlan.IsClosed), "üç oda ön kenarı doldurur");
         }
 
-        [Test] public void Street_door_moves_but_the_hall_entry_stays_clear()
+        [Test] public void The_street_door_stays_and_nothing_stands_in_front_of_it()
         {
             world.data.room.look = 1;
             var inside = crowd.DoorInside;
@@ -250,14 +250,13 @@ namespace Casino.Tests
             Buy(RoomKind.Front);
             var shop = Rooms.Area(RoomKind.Front).Value;
             Assert.AreEqual(inside, crowd.DoorInside);
-            Assert.AreEqual(outside.x - 2.6f, crowd.DoorOutside.x, .001f);
-            Assert.IsTrue(world.nav.LineFree(new Vector2(shop.xMin + .4f, 0), inside));
+            Assert.AreEqual(outside, crowd.DoorOutside);
+            Assert.IsFalse(world.data.rooms.Exists(z => HallPlan.Of(z).xMin < -world.data.room.w / 2 - .01f));
             Assert.IsTrue(Walk(shop.center));
-            foreach (float z in new[] { -.7f, 0, .7f })
-                Assert.IsFalse(world.CanPlace(New("plant", shop.center.x, z), out _));
+            Assert.IsFalse(world.CanPlace(New("plant", world.data.rooms[0].door, shop.yMax - .3f), out _));
             Assert.IsFalse(world.CanPlace(New("plant", inside.x, 0), out _));
-            Assert.IsTrue(world.CanPlace(New("plant", shop.center.x, -1.5f), out _));
-            foreach (float u in new[] { 0f, 1.6f })
+            Assert.IsTrue(world.CanPlace(New("plant", shop.xMax - .5f, shop.center.y), out _));
+            foreach (float u in new[] { 0f, shop.center.y })
             {
                 var clock = New("clock", 0, 0);
                 (clock.host, clock.u, clock.h) = (-4, u, 1.5f);
