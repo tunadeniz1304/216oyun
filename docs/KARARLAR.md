@@ -90,6 +90,7 @@ Kuralı ekip koydu. Sayılar başlangıç değeridir, oynadıkça ayarlanacak.
 | 100 | %35 | %50 |
 
 - İlk 3 gece baskın gelmez.
+- **Şans gece içinde ısıyla değişir** (#1161): zar gecede bir kere atılır ve gece boyunca göstergedeki güncel şansla karşılaştırılır. Isıyı düşüren (Haydar, sakin saat) polisi gerçekten vazgeçirir, ısıyı yükselten aynı gece baskın getirebilir. Yola çıkmış araba da ısı düşerse geçip gider. Eskiden yalnız gece başındaki ısı sayılıyordu.
 - Rüşvet sabit tutardır, kasadaki paraya bakmaz: o mekânın avukat ücretinin ($1.200, $5.400, $24.000) üçte biri, ısı 80 ve üstündeyken yarısı (mekâna göre $400, $1.800, $8.000; 80'den sonra $600, $2.700, $12.000; #652). Kasa yetmezse rüşvet verilemez, tutmayan rüşvetin parası geri gelir. (Eski kural: paranın yarısı. 24 Aralık'ta değişti, #414.)
 - **Haksız oyunun bedeli** (#652): 2. mekândan itibaren, o gece oynanan ellerin ortalama kasa payı %10'u geçerse gece sonunda her puanı 2. mekânda 0,3 ısı getirip 0,25 itibar götürür, kumarhanede 0,5 ısı getirip 1 itibar götürür. Rapor nedenini yazar. Hiçbir oyunun ilk ayarı bu sınırı geçmez. Kulübün kiraladığı masa (#938) bu ortalamaya girmez.
 - Kasa payı salona fazla geldiği gece rapor en çok kızdıran tek oyunun adını yazar: "Guests found Street craps too harsh." (#1130) Kulübün kiraladığı masa sayılmaz.
@@ -238,9 +239,9 @@ Sayılar öneridir, oynadıkça değişebilir.
 - Bedeller, etkiler ve başarısızlık sonuçları seçimden önce yazılır. Üç kahvehane kartında bedel görünür, sürprizler soru işaretiyle saklanır.
 
 ## Gece hamleleri ve afiş (#689)
-- Gecede birer kez üç hamle: ikram (müşteri başına para, keyif +12, kalış +3 saniye), yüksek limit (15 saniye bahis x1,5, basınca ısı +1), sakin saat (15 saniye bahis x0,6, sonunda ısı −4). İlk gece yoktur, gece eşya konmaz.
+- Gecede birer kez üç hamle: ikram (müşteri başına para, keyif +12, kalış +3 saniye), yüksek limit (15 saniye bahis x1,5, basınca ısı mekâna göre +1, +2, +4; #1128), sakin saat (15 saniye bahis x0,6, sonunda ısı −4). İlk gece yoktur, gece eşya konmaz.
 - Afiş kapı açılmadan seçilir, seçilmezse etkisi yoktur. Aynısı üst üste asılırsa etkisi yarıya, sonra çeyreğe iner.
-- **#696 ayarı:** yüksek limit eskiden bedavaydı, "High table" bahsi x1,2, "Two for one" konforu +2 idi; botlar bunlarla kasalarını 4 katına çıkardı. Şimdi limit 1 ısı getirir, bahis x1,1, konfor +1’dir. Yüksek limit sakin geceyi bozmaz, yoksa gerçek bedeli yazanın dört katı olurdu.
+- **#696 ayarı:** yüksek limit eskiden bedavaydı, "High table" bahsi x1,2, "Two for one" konforu +2 idi; botlar bunlarla kasalarını 4 katına çıkardı. O işte limit 1 ısı getirdi (#1128’den beri mekâna göre 1, 2, 4), bahis x1,1, konfor +1 oldu. Yüksek limit sakin geceyi bozmaz, yoksa gerçek bedeli yazanın dört katı olurdu.
 - **#1128 ayarı:** ikramın kazancı içeridekileri 10 saniye uzun tutmasından geliyordu. Kalış 3 saniyeye indi, bedel müşteri başına $2/$4/$6 yerine $4/$6/$8. Mutlu ve dolu salonda getirisi bedeline yakındır, mutsuz salonda bedelini geçer. Ölçümler `DENGE.md` içinde.
 - Kahvehanenin üç kartı taşınan oyuncuya da gelir.
 - Gecede en çok bir sivil polis gelir. Kapıcı onu en çok %70 ihtimalle tanır, işareti küçüktür.
@@ -259,7 +260,7 @@ Sayılar öneridir, oynadıkça değişebilir.
 - **Cazibe** 13 puanda birden kırılmaz: 10'dan 16'ya kadar etkisi yavaşça azalır. 10'un altı, 16'nın üstü ve mekân tavanları (13/30/50) aynıdır.
 - **Konfor sınırı** mekânla büyür: 32, 48, 72. Bir puanın etkisi aynıdır.
 - **Zemin ve duvar** puanı da tadilat gibi mekânla 1, 2, 3 kat olur.
-- **Basamaklar:** barın iki basamağı içkiye %20'şer katar. Kasanın saatli kilidi soyguncunun götürdüğünü %30, gizli girişin gözcüsü baskın rüşvetini %20 azaltır.
+- **Basamaklar:** barın iki basamağı içkiye %20'şer katar. Kasanın saatli kilidi soyguncunun götürdüğünü %30, gizli girişin gözcüsü baskın rüşvetini %20 azaltır; kapı, ısı ipucu ve kart indirimli bedeli yazar (#1161).
 - Oda yıldızı yine yalnız bilgidir, gelire karışmaz.
 
 ## Çay ocakçısı (#783): öneri, ekip karar verecek
@@ -672,7 +673,7 @@ Bedel, kira ve sayılar öneridir.
 
 ## Kasa azken uyarı (#1139)
 1,5 katı öneridir, ölçülerek doğrulandı.
-- Kapı, kasa bu gecenin en büyük kazancının 1,5 katından azken uyarır: `Low cash: $2,000, keep $2,673 for winners. Costs $885`. Eskiden tek bir kazanca yetmesi yeterli sayılıyordu. Yalnız uyarır, ikinci tık istemez.
+- Kapı, kasa bu gecenin en büyük kazancının 1,5 katından azken uyarır: `Low cash: $2,000, keep $2,673 for winners. Costs $885`. Eskiden tek bir kazanca yetmesi yeterli sayılıyordu. En büyük kazanç afişin ve evin tarzının bahis çarpanını da sayar (#1161). Yalnız uyarır, ikinci tık istemez.
 - Ölçüm (2. mekân, 5 masa, güven 50, en büyük kazanç $1.782, 96 gece): kazancın ödenemediği gece $2.000 kasayla %13, $2.400 ile %4, sınırın üstünde %2 ve altı. Botların salonlarında sınırdaki kasayla %1-2. Kulüpte yalnız Hi-Lo ve barbut olan, sekiz ve üstü masalı salonda %13'e çıkar.
 - Isı yüksekse satır ikisini de söyler: `Raid risk 8%. Low cash: keep $2,673 for winners`. Kasa rüşvete de yetmiyorsa rüşvetin ve kazananların parası yan yana yazar.
 - `Costs tonight` bu gecenin borç taksidini de sayar, dökümde `loan` diye ayrı durur. Raporda taksit eskisi gibi giderlerin dışındadır.

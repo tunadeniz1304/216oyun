@@ -74,6 +74,52 @@ namespace Casino.Tests
                 Assert.AreEqual(When(), When());
             }
         }
+        // ---------- şans gece içinde ısıyla değişir (#1161) ----------
+        /// Isı gecenin 10. saniyesinde değişir. Gelen baskınlar yeni şansa uyar, göstergede de o yazar.
+        int Raids(float from, float to, out float shown)
+        {
+            int raids = 0; shown = 0;
+            for (int seed = 0; seed < 600; seed++)
+            {
+                events = new Events(new RaidEvent()); g = Make.Map(events, new Police()); g.Core.seed = seed * 7919; g.MoveIn(Make.Room(), 0); g.Core.night = 10;
+                g.Set(Stat.Heat, from, "test"); g.OpenNight(); while (g.Clock < 10) g.Tick(1);
+                g.Set(Stat.Heat, to, "test"); shown = RaidRisk.Chance(g);
+                while (g.Phase == Phase.Night && events.Card == null) g.Tick(1);
+                if (events.Card?.what is RaidEvent) raids++;
+                Sim.Hold = false;
+            }
+            return raids;
+        }
+        [TestCase(100, 20)] [TestCase(100, 60)] [TestCase(0, 100)] [TestCase(60, 90)]
+        public void Raids_follow_the_heat_of_the_moment(float from, float to)
+        {
+            float real = Raids(from, to, out float shown) / 600f;
+            Assert.AreEqual(PoliceNumbers.RaidChance(to), shown); Assert.AreEqual(shown, real, .06f);
+        }
+        /// Saati geçtiği halde gelmeyen polis, ısı sonradan yükselince aynı gece gelebilir.
+        [Test] public void Late_heat_can_still_bring_them()
+        {
+            int raids = 0;
+            for (int seed = 0; seed < 60; seed++)
+            {
+                Open(seed: seed, heat: 0); g.OpenNight(); while (g.Clock < 56) g.Tick(1);
+                Assert.IsNull(events.Card); g.Set(Stat.Heat, 100, "test"); g.Tick(1); g.Tick(1);
+                if (events.Card?.what is RaidEvent) raids++;
+                Sim.Hold = false;
+            }
+            Assert.That(raids, Is.InRange(10, 33));
+        }
+        /// Gözcünün indirimi kapıda, ısı ipucunda ve kartta aynıdır.
+        [Test] public void The_lookout_lowers_the_bribe_everywhere()
+        {
+            Open(2, cash: 20000, heat: 90); int full = RaidRisk.Bribe(g);
+            var look = new Stub { mods = m => m.Times(Rooms.RaidBribe, .8f) };
+            events = new Events(new RaidEvent()); g = Make.Map(events, new Police(), look); g.MoveIn(Make.Room(2), 0); g.Core.night = 10; g.Set(Stat.Cash, 20000, "test"); g.Set(Stat.Heat, 90, "test");
+            int less = RaidRisk.Bribe(g); Assert.AreEqual(Mathf.RoundToInt(full * .8f), less);
+            StringAssert.Contains(Lang.Money(less), RaidRisk.Tip(g)); g.Set(Stat.Heat, 0, "test"); g.OpenNight(); g.Tick(1); g.Set(Stat.Heat, 90, "test"); Assert.IsNull(events.Try("5.4")); Assert.AreEqual(less, Option("bribe").cost);
+        }
+        class Stub : GameSystem { public System.Action<ModSheet> mods; public override void Mods(ModSheet m) => mods(m); }
+
         [Test] public void It_never_comes_as_an_ordinary_card() => Assert.AreEqual(0, new RaidEvent().Weight);
         [Test] public void It_cannot_be_called_by_day() { Open(); Assert.AreEqual("This cannot happen now", events.Try("5.4")); Assert.IsNull(events.Card); }
         [Test] public void The_lights_come_on_when_the_police_enter() { Open(); Night(); g.LightsOff = true; events.Try("5.4"); Assert.IsFalse(g.LightsOff); }

@@ -67,6 +67,24 @@ namespace Casino.Tests
             Assert.IsNull(g.AskFirst(), "yalnız uyarır, ikinci tık istemez");
             Assert.AreEqual((Low(cash), TycoonHud.DoorLook.Warn), TycoonHud.DoorLine(g));
         }
+        /// Afiş ve evin tarzı bahisleri büyütünce sınır da büyür (#1161).
+        [Test] public void Bigger_bets_need_more_cash()
+        {
+            Day(2); Table(); int bet = costs.BiggestBet, win = costs.BiggestWin;
+            Day(2, new Bets()); Table();
+            Assert.AreEqual(bet * 1.1f, costs.BiggestBet, 1.1f); Assert.AreEqual(win * 1.1f, costs.BiggestWin, 1.1f);
+        }
+        class Bets : GameSystem { public override void Mods(ModSheet m) => m.Times(NightPoster.Bets, 1.1f); }
+
+        [Test] public void Raising_the_limit_raises_the_biggest_win_until_it_ends()
+        {
+            Day(1, new NightShift(), new NightMoves()); Table(); g.Core.night = 5; int win = costs.BiggestWin;
+            Assert.IsTrue(g.OpenNight(), g.WhyClosed()); g.Tick(1);
+            Assert.IsTrue(g.Find<NightMoves>().Use(NightMove.Raise)); Assert.AreEqual(win * NightMoveNumbers.Raise, costs.BiggestWin, 2);
+            for (int i = 0; i < NightMoveNumbers.Seconds + 1; i++) g.Tick(1);
+            Assert.AreEqual(win, costs.BiggestWin, 1);
+        }
+
         string Low(int cash) => $"Low cash: {Lang.Money(cash)}, keep {Lang.Money(costs.SafeCash)} for winners. Costs {Lang.Money(costs.Tonight)}";
 
         /// Tek büyük kazanca yeten kasa arka arkaya iki kazanca yetmez: sınır ondan yüksektir (#1139).
