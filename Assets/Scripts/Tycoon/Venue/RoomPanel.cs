@@ -70,6 +70,7 @@ namespace Casino.Tycoon
             var sum = TycoonHud.Box("rooms-sum", left);
             Row(sum, "Rooms", $"{Hall.rooms.Count} / {Limit}");
             Row(sum, "Free space", FreeSpaceText(Hall));
+            if (HallPlan.Spread(Hall)) sum.Add(Hud.Text(SidesLegend, "rooms-near"));
             Row(sum, "Room rent", NoRent ? "$0, building owned" : $"{Lang.Money(Due)} a night");
             if (PaidTotal > 0) Row(sum, "Paid in total", Lang.Money(PaidTotal));
             if (Has(RoomKind.Vip) && G.Find<NightShift>() is { } night) Row(sum, "VIP guests tonight", night.Plan().vips.ToString());
@@ -90,6 +91,9 @@ namespace Casino.Tycoon
             foreach (var r in RoomDefs.All) if (r.venue == G.Venue.tier + 1 && !r.retired) next += (next == "" ? "" : ", ") + (next == "" ? r.name : r.name.StartsWith("VIP") ? r.name : r.name.ToLowerInvariant());
             return (Owned.Exists(r => r.retired) ? "Only the slot hall can be sold. The other rooms stay with the building." : "A room stays with the building, it cannot be sold.") + (next == "" ? "" : $"\nIn the next venue: {next}.");
         }
+
+        /// 1. mekânda boş yer metreyle değil kenarla sayılır.
+        public const string SidesLegend = "One room fits on each side. Gold frames around the hall show the free sides.";
 
         static void Row(VisualElement parent, string name, string value)
         {
@@ -184,7 +188,21 @@ namespace Casino.Tycoon
             // iki boyun da engeli aynıysa bir kere, yalnız büyüğününse onun adıyla
             why ??= whys[0];
             if (why == null && whys.Length > 1 && whys[1] != null) why = "Large: " + char.ToLowerInvariant(whys[1][0]) + whys[1][1..];
-            if (why != null) text.Add(Hud.Text(why, "rooms-why"));
+            if (why == null) return;
+            var line = Hud.Text(why, "rooms-why");
+            text.Add(line);
+            if (why != NeedsPlumbing) return;
+            line.AddToClassList("rooms-link");
+            line.pickingMode = PickingMode.Position;
+            line.RegisterCallback<ClickEvent>(e => { e.StopPropagation(); Refuse(why); });
+        }
+
+        /// Alınamayan odaya basınca nedeni yazar; eksik olan tadilatsa Venue penceresini açar.
+        static void Refuse(string why)
+        {
+            Sfx.Play("no");
+            Hud.I.Toast(why);
+            if (why == NeedsPlumbing) TycoonHud.I.Press("Venue");
         }
 
         /// Bina üç yönde büyür.
@@ -301,8 +319,15 @@ namespace Casino.Tycoon
             if (Paid(r.kind) is { } paid) money.Add(Hud.Text($"Paid {Lang.Money(paid)}", "rooms-about"));
             string rent = Lang.Money(DueOf(zone != null ? RentOf(zone, Tier) : r.rent));
             money.Add(Hud.Text(NoRent ? "$0 rent, owned" : Wide ? $"Rent {rent}" : $"+{rent} rent a night", "rooms-rent")); // iki sütunda yer dar
+            if (!Furnished(r)) side.Add(Hud.Text(r.next, "rooms-about"));
             var row = TycoonHud.Box("rooms-own", side);
             row.Add(Hud.Text("Yours", "rooms-mine"));
+            if (!Furnished(r))
+            {
+                var items = Hud.Btn(null, "Open Items", () => { TycoonHud.I.CloseWindow(); Hud.I.OpenItems(); }, null, "rooms-role");
+                items.name = "open-items";
+                row.Add(items);
+            }
             if (r.kind is RoomKind.Bar or RoomKind.Vault or RoomKind.Stage or RoomKind.Office or RoomKind.Security)
                 row.Add(Hud.Btn(Ico.People, "Staff", () => { TycoonHud.I.CloseWindow(); TycoonHud.I.Press("Staff"); }, null, "rooms-role"));
             if (r.retired)
@@ -351,13 +376,23 @@ namespace Casino.Tycoon
 
         void Click(RoomDef r, float width, RoomPlace here = null)
         {
-            if (WhyNot(r, width, here) is { } why) { Sfx.Play("no"); Hud.I.Toast(why); return; }
+            if (WhyNot(r, width, here) is { } why) { Refuse(why); return; }
             if (!Press(r, width, here)) { Fill(); FillPick(); return; }
             if (here != null) TycoonHud.I.CloseWindow();
             Sfx.Play("place");
-            Hud.I.Toast($"The {InText(r.kind)} is ready. {r.next}".TrimEnd(), true);
+            Hud.I.Toast(Bought(r), true);
             Fill();
         }
+
+        /// Alınan odanın bildirimi. Yapılırken işe yaramadığı için "artık şunu yapabilirsin" denmez.
+        public static string Bought(RoomDef r)
+        {
+            string name = $"The {InText(r.kind)} is ";
+            if (Unfinished(r.kind)) return name + "being built and opens tomorrow morning.";
+            return (name + "ready. " + (Furnished(r) ? r.next : "Open Items and " + char.ToLowerInvariant(r.next[0]) + r.next[1..])).TrimEnd();
+        }
+        /// Oyuncunun eşya koyması beklenen odada hiç eşya yoksa false.
+        static bool Furnished(RoomDef r) => !r.next.StartsWith("Place ") || Inside(r.kind).Count > 0;
 
         static Color Paint(RoomDef r) => Palette.Get(r.paint);
 

@@ -57,7 +57,7 @@
 | 11 | Şehir sıralamasında 1 numara ol | 3 | Unvan: Liman'ın Kralı, kutlama sahnesi |
 | yeni (#421) | Birinciliği 7 gece koru | 3 | Duvara asılan altın kupa |
 | yeni (#421) | Üç balina ağırla | 3 | Duvara asılan altın balina |
-| yeni (#421) | Sığan bütün odaları aç | 3 | Duvara asılan altın anahtar |
+| yeni (#421) | Sığan bütün odaları aç (lokanta, mutfak ve teras isteğe bağlı) | 3 | Duvara asılan altın anahtar |
 
 - Gece kulübünü ve kumarhaneyi açmak artık hedef değil. Taşınınca yeni mekânın unvanı gelir. Birinci olan Liman’ın Kralı unvanını korur.
 - Birincilik sayımı birinci olunan geceden sonra başlar, yer kaptırılınca sıfırlanır.
@@ -150,7 +150,7 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 ## Kararların sonuçları (böyle uygulanacak, itirazı olan yazsın)
 
 - **Eşyanın yeri önemlidir** (#447). MASTER bütün değerleri mekân toplamı sayıyordu; toplam duruyor, üstüne yer eklendi. Müşterinin girmediği odadaki (kasa odası, gizli giriş) süs ve konfor sayılmaz. Klima 4,5 m, kanepe 3 m çevresindeki masalarda keyfi 4 ve 3 puan artırır; aynısının ikincisi eklemez. Kanepenin yanında oynayan %10 daha uzun kalır (#404). Kamera 7 m içinde, baktığı yöndeki 100 derecelik açıda gördüğünü korur; düz, sola ya da sağa bakar (#780): hileciyi yalnız gördüğü masada işaretler, krupiyeyi yalnız gördüğü masada kanıtlar, soygunu paranın durduğu yeri görüyorsa zorlaştırır. Alanlar duvardan geçmez. Süsler alan vermez; müşteri ulaşabildiği kullanılabilir süsün (müzik kutusu, radyo, televizyon, tablo, plak duvarı) yanına giderek küçük keyif alır (#914): gecede bir kez, müzik ve televizyonda 3, ötekilerde 2 puan. Bir süse en çok 3, bütün süslere gecede en çok 8 kişi uğrar.
-- **Toplu seçim** (#681). Gündüz boş zeminde sürükleyerek seçilen eşyalar birlikte taşınır, Q/E ile 90° döner. Biri sığmazsa hiçbiri oynamaz. Delete ikinci basışta satar, kupalar ve son çalışan oyun kalır. Ctrl+D düzenin aynısını en yakın boş yere kurar, bedeli hemen ödenir (#731). Her işlem tek adımda geri alınır.
+- **Toplu seçim** (#681). Gündüz boş zeminde sürükleyerek seçilen eşyalar birlikte taşınır, Q/E ile 90° döner. Biri sığmazsa hiçbiri oynamaz. Delete ikinci basışta satar, kupalar ve son çalışan oyun kalır. Ctrl+D düzenin aynısını en yakın boş yerde gösterir ve bedelini yazar; sol tık (ya da yeniden Ctrl+D) kurar, sağ tık vazgeçer (#731, #1160). Seçilenlerin üstündeki düğme hepsini birlikte kutuya koyar. Her işlem tek adımda geri alınır.
 - **Tek eşya da ikinci basışta satılır** (#731). Eski modlarda tek basış yeter.
 - **Isı haritası** (#681). H ile açılır ve kapanır. Gündüz son gecenin, gece o anın masa kazancını ve sıkılan müşterileri gösterir. Çalışan kameraların görmediği masalar ve kasalar taralıdır.
 - **Masa defteri** (#677) her masa ve makinenin son 7 gecelik kazancını, doluluğunu ve kapalı kalma nedenini ayrı tutar. Satılanın kaydı silinir, taşınınca defter sıfırlanır.
@@ -472,6 +472,9 @@ Berke'nin notu: simge göstergelerin yanında, alttan panel yok. Son üç madde 
 - Eski mekân müdüre bırakılırsa, salondan eksilen eşya oranında az kazandırır (#985). Eşyanın ve oyunların payından küçüğü sayılır, son 7 geceye göre. Satış fiyatı değişmez.
 - Haciz kutudaki eşyayı da alır.
 - Son çalışan oyun ve kupalar kutuya girmez.
+- Kutu penceresindeki "Select all" eşyaları sırayla ele verir, vazgeçince kalanlar kutuda durur (#1160).
+- Kutuyla taşınan eşyanın satış değeri yeni mekânda artmaz, ödenen fiyatı geçmez (#1160).
+- Kasa eksiyken kutudaki eşya da satılabilir sayılır: eşyayı kutuya saklamak kapıyı açmaz (#1160).
 
 ## Atmosfer turunun altı değişikliği (#948, 28 Aralık 2026, Berke)
 Berke altısına da evet dedi ve işlerin beklememesini istedi. Tuna ile Ahmet daha cevap vermedi; itirazı olan #948'e yazar, o madde yeniden konuşulur ve gerekirse geri alınır. İşi main'e girene kadar bugünkü kural geçerlidir.
@@ -530,7 +533,7 @@ Kararı #948'in cevapları verdi. Aşağıdaki ayrıntılar öneridir.
 - Alınan odanın kapısına perde ve küçük bir iskele gelir. Eşyası aynı gün dizilebilir, ama o gece içeri girilmez ve içindeki hiçbir şey çalışmaz.
 - Ertesi sabah perde yere düşer, oda açılır. "Fewer effects" açıkken perde hareketsiz kalkar.
 - İlk gece, her mekânın ilk odası ve ön yüzler beklemez.
-- Oda kapalıyken kirası işler.
+- Oda kapalıyken kira ödetmez, kirası açıldığı sabahtan sonraki gece başlar (#1163). Kasa, güvenlik odası ve sahne de o gece hiçbir şey vermez: kamera almak için odanın açılması beklenir.
 
 ## Dev slot ve Keno (#973)
 Fiyatlar işte yazılıydı, kalan sayılar öneridir.

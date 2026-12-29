@@ -100,7 +100,7 @@ namespace Casino.Tycoon
             return list;
         }
 
-        static bool HasVault(Game g) => g.Find<Police>()?.HasVault == true || Rooms.Has(RoomKind.Vault);
+        static bool HasVault(Game g) => g.Find<Police>()?.HasVault == true || Rooms.Ready(RoomKind.Vault);
 
         bool StillOpen(string key) => key switch
         {

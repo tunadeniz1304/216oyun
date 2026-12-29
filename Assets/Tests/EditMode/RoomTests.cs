@@ -155,7 +155,7 @@ namespace Casino.Tests
         [Test] public void The_toilet_waits_for_plumbing_only_when_someone_knows_about_it()
         {
             var pipes = new Pipes(); Day(out var rooms, pipes);
-            Assert.AreEqual("Needs plumbing first", rooms.WhyNot(Def(RoomKind.Toilet))); Assert.IsNull(rooms.WhyNot(Def(RoomKind.Bar))); Assert.IsNull(rooms.WhyNot(Def(RoomKind.Front)));
+            Assert.AreEqual(Rooms.NeedsPlumbing, rooms.WhyNot(Def(RoomKind.Toilet))); Assert.IsNull(rooms.WhyNot(Def(RoomKind.Bar))); Assert.IsNull(rooms.WhyNot(Def(RoomKind.Front)));
             pipes.ok = true; Assert.IsNull(rooms.WhyNot(Def(RoomKind.Toilet)));
             Day(out rooms); Assert.IsNull(rooms.WhyNot(Def(RoomKind.Toilet)), "tadilat sistemi gelene kadar şart yok");
         }
@@ -192,7 +192,7 @@ namespace Casino.Tests
         [Test] public void Skipping_nights_with_every_system_works_with_all_rooms()
         {
             var g = Game.Open(Game.FindSystems()); g.NewGame(); g.MoveIn(VenueDefs.Of(1).Make(), 1500); g.SkipNight(); g.NextDay(); g.Set(Stat.Cash, 9000, "test"); Assert.IsTrue(g.Find<Renovation>().Buy(Renovation.Of(RenovationKind.Water)), "tuvalet su ister"); foreach (var r in Rooms.OnSale) Assert.IsTrue(g.Find<Rooms>().Buy(r));
-            for (int i = 0; i < 3; i++) { g.SkipNight(); Assert.AreEqual(-(65 + CostNumbers.Rent[0]), g.Report.lines.Where(l => l.why == "Rent").Sum(l => l.amount)); g.NextDay(); }
+            for (int i = 0; i < 3; i++) { /* ilk gece yalnız kahvehane tarafı: ötekiler yapılıyor (#1163) */ g.SkipNight(); Assert.AreEqual(-((i == 0 ? 10 : 65) + CostNumbers.Rent[0]), g.Report.lines.Where(l => l.why == "Rent").Sum(l => l.amount)); g.NextDay(); }
         }
     }
 

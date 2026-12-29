@@ -295,7 +295,7 @@ namespace Casino.Tycoon
             if (r is Role.Doorman or Role.Manager && (G.Venue?.tier ?? 1) < 2) return "Opens at venue 2";
             if (r == Role.Bartender && bars == 0) return "Needs a bar";
             if (r == Role.Singer && (hall == null || !hall.items.Exists(i => i.type == "stage"))) return "Needs a stage";
-            if (r == Role.Accountant && G.Value(SafeRoom) <= 0) return "Needs a vault";
+            if (r == Role.Accountant && G.Value(SafeRoom) <= 0) return Rooms.Unfinished(RoomKind.Vault) ? Rooms.OpensLater : "Needs a vault";
             if (r == Role.Cashier && Desks().Count == 0) return "Needs a cash desk";
             int max = r == Role.Bartender ? bars : r == Role.Cashier ? AllWindows() : StaffTuning.Max(r);
             return Count(r) >= max ? "You have enough" : null;
