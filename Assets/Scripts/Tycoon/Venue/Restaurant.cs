@@ -28,15 +28,12 @@ namespace Casino.Tycoon
 
         public override void NightEnd(NightReport report)
         {
-            int diners = Serving ? G.Find<NightShift>()?.Sim?.Guests.FindAll(Dines).Count ?? 0 : 0;
+            int diners = G.Find<NightShift>()?.Sim?.Dined ?? 0;
             if (diners == 0) return;
             G.Add(Stat.Cash, diners * RestaurantNumbers.Cover, Name);
             G.Add(Stat.Reputation, RestaurantNumbers.Reputation, Name);
             report.good.Add(FullNight);
         }
-
-        /// Balina yukarıda yemez.
-        static bool Dines(Guest g) => g.vip && g.kind != GuestType.Whale;
 
         // ---------- tahmin ----------
         /// Lokanta bu akşam kaç zengin müşteri fazla getirir? VIP masalarındaki yer ve itibar son sözü söyler.

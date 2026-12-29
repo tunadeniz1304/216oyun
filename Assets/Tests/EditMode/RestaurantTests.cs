@@ -25,7 +25,7 @@ namespace Casino.Tests
             var staff = g.Find<Staff>(); staff.Assign(staff.All.First(w => w.Role == Role.Dealer), d.id);
         }
         void Cook() => Assert.IsTrue(Shop.OpenFree(RoomKind.Kitchen), "mutfağa yer yok");
-        float Line(Stat stat) => g.Report.lines.Where(l => l.stat == stat && l.why == Def.name).Sum(l => l.amount);
+        float Line(Stat stat) => g.Report.lines.Where(l => l.stat == stat && !l.day && l.why == Def.name).Sum(l => l.amount);
         int Vips => g.Find<NightShift>().Plan().vips;
         void Night() { g.Find<Events>().Data.waiting.Clear(); g.SkipNight(); }
 
@@ -82,9 +82,12 @@ namespace Casino.Tests
 
         [Test] public void A_flooded_kitchen_closes_it_until_it_is_dry()
         {
-            Open(); Shop.Buy(Def); float want = g.Value(VipRoom.Guests); g.Find<Building>().Flood(RoomKind.Kitchen);
+            Open(); Shop.Buy(Def); float want = g.Value(VipRoom.Guests); g.Find<Events>().Data.waiting.Clear();
+            Assert.IsTrue(g.OpenNight(), g.WhyClosed()); g.Find<Building>().Flood(RoomKind.Kitchen); var plan = g.Find<NightShift>().Sim.Plan;
+            Assert.IsFalse(plan.dinner); Assert.AreEqual(0, plan.meals);
             Assert.IsFalse(Restaurant.Serving); Assert.Less(g.Value(VipRoom.Guests), want); StringAssert.StartsWith("Closed until the kitchen works.", Restaurant.Estimate(g, 350));
-            Night(); Assert.AreEqual((0f, 0f), (Line(Stat.Cash), Line(Stat.Reputation)));
+            g.Find<Building>().Dry(); Assert.IsTrue(plan.dinner); Assert.AreEqual(KitchenNumbers.Meals, plan.meals); Assert.AreEqual(want, g.Value(VipRoom.Guests));
+            g.Find<Building>().Flood(RoomKind.Kitchen); Night(); Assert.AreEqual((0f, 0f), (Line(Stat.Cash), Line(Stat.Reputation)));
         }
 
         [Test] public void Buffet_and_kitchen_do_not_stack()
