@@ -14,7 +14,7 @@ namespace Casino.Tests
             "hilo", "baccarat", "g_threecard", "craps", "autoroulette", "foosball", "airhockey", "arcade", "pinball", "cocktailarcade", "queuebench", "borne",
             "bellbutton", "moneycounter", "dummystock", "rotaryphone", "highcard", "tombala", "tombalacage", "coinpusher", "coinpushershelf", "derby", "derbyhorse",
             "umbrella", "dartboard", "birdcage", "shipwheel", "fishnet", "modelship", "boombox", "wallcal",
-            "fountain", "aquarium", "goldpalm", "crystalcurtain", "telex", "bingo", "bingoglobe",
+            "fountain", "aquarium", "goldpalm", "crystalcurtain", "telex", "pitstand", "changecart", "bingo", "bingoglobe",
             "lasers", "smokemachine", "bubblelamp", "lavalamp", "neonpalm", "neonarrow",
             "ticketkiosk", "changemachine", "jackpottotem",
             "atm", "photobooth", "cigmachine", "goldphone", "goldphonetable", "cigarcabinet", "champagne",
