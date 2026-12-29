@@ -312,6 +312,24 @@ namespace Casino.Tests
             Assert.IsTrue(staff.All.Contains(best));
         }
 
+        [Test] public void The_bouncer_at_the_cameras_and_an_empty_room_are_left_alone()
+        {
+            var shift = OpenWithGuests(); Game.Close();
+            (events, staff, shift) = (new Events(new RoughEvent(), new StakeEvent()), new Staff(), new NightShift());
+            g = Make.Map(staff, shift, events, new Guests()); g.MoveIn(Make.Room(2), 0); g.Set(Stat.Cash, 50000, "test");
+            g.Venue.hall.items.Add(new ItemData { id = 7, type = "cameradesk" });
+            var watcher = staff.ForceHire(Role.Guard); watcher.skill = 1; staff.Assign(watcher, 7); Assert.IsTrue(staff.Watching(watcher));
+            Assert.AreEqual("This cannot happen now", events.Try("3.4"), "tek fedai kamerada");
+            var floor = staff.ForceHire(Role.Guard); floor.skill = 5;
+            Assert.IsNull(events.Try("3.4")); events.Pick("fire"); events.Continue();
+            Assert.IsTrue(staff.All.Contains(watcher)); Assert.IsFalse(staff.All.Contains(floor));
+            staff.ForceHire(Role.Guard); events.Data.waiting.Clear();
+            Assert.IsTrue(g.OpenNight(), g.WhyClosed()); shift.Sim.Guests.Clear();
+            foreach (var id in new[] { "3.4", "6.8" }) Assert.IsFalse(events.Find(id).CanHappen(), id + ": boş salon");
+            shift.Sim.Bring(GuestType.Local, 1);
+            foreach (var id in new[] { "3.4", "6.8" }) Assert.IsTrue(events.Find(id).CanHappen(), id);
+        }
+
         // ---------- 3.5 ----------
         void Slot() => g.Venue.hall.items.Add(new ItemData { id = 9, type = "slot" });
 

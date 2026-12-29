@@ -141,6 +141,18 @@ namespace Casino.Tests
             Assert.IsNull(events.Card);
         }
 
+        [Test] public void A_day_card_keeps_its_time_through_a_save()
+        {
+            Prepare("8.1"); events.Data.waiting.Add("8.1"); events.Step(); Seconds(30); Assert.AreEqual(15, events.Remaining, .01f);
+            string Json() => events.SaveJson();
+            string save = Json(); events.LoadJson(save); // aynı kayıt yeni oyunda açılır
+            var old = events; Game.Close(); Sim.Hold = false; Prepare("8.1"); events.LoadJson(save); events.Step();
+            Assert.AreNotSame(old, events); Assert.AreEqual(15, events.Remaining, .01f); Assert.AreEqual(1, events.TimesSeen("8.1"));
+            events.Pick("sabotage"); events.Continue(); Assert.AreEqual("", events.Data.ask);
+            events.Open("8.1"); Assert.AreEqual(Events.QuestionTime, events.Remaining, "cevaplanan kartın süresi unutulur");
+            Prepare("8.1"); events.LoadJson(save); g.Core.night++; events.Open("8.1"); Assert.AreEqual(Events.QuestionTime, events.Remaining, "başka gün");
+        }
+
         [Test] public void Picking_a_person_does_not_buy_more_time()
         {
             Prepare("9.3");

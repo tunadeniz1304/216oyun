@@ -331,15 +331,15 @@ namespace Casino.Tycoon
 
         Staff Staff => G.Find<Staff>();
 
-        public override bool CanHappen() => Staff != null && Staff.Has(Role.Guard);
+        public override bool CanHappen() => Staff != null && Staff.FloorGuards > 0 && GuestsToday;
 
-        /// En acemi fedai.
+        /// Salondaki en acemi fedai: kamera masasında oturan kimseyle uğraşmaz (#1168).
         public override bool Prepare()
         {
             who = null;
             if (Staff == null) return false;
             foreach (var w in Staff.All)
-                if (w.Role == Role.Guard && (who == null || w.skill < who.skill)) who = w;
+                if (w.Role == Role.Guard && !Staff.Watching(w) && (who == null || w.skill < who.skill)) who = w;
             return who != null;
         }
 
