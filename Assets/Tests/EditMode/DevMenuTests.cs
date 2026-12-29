@@ -18,6 +18,9 @@ namespace Casino.Tests
         StoryUI oldStory;
         bool demo, oldMenu;
         UnityEngine.Random.State random;
+        (string hint, string solved, string missed) robbery;
+
+        static EventText Robbery => EventTexts.Get("4.3");
 
         [SetUp]
         public void SetUp()
@@ -28,6 +31,7 @@ namespace Casino.Tests
             StoryUI.I = null;
             (demo, oldMenu, random) = (Demo.On, GameMode.OldMenu, UnityEngine.Random.state);
             Demo.On = GameMode.OldMenu = false;
+            robbery = (Robbery.hint, Robbery.solved, Robbery.missed);
             menu = new GameObject("F1").AddComponent<DevMenu>();
             root = new VisualElement();
             menu.Attach(root);
@@ -39,6 +43,7 @@ namespace Casino.Tests
         public void TearDown()
         {
             Game.Close();
+            (Robbery.hint, Robbery.solved, Robbery.missed) = robbery; // açılan soygun ortak yazıyı doldurur
             Sim.Hold = false;
             Object.DestroyImmediate(menu.gameObject);
             (World.I, Crowd.I, StoryUI.I) = (oldWorld, oldCrowd, oldStory);
