@@ -31,7 +31,7 @@ namespace Casino.Tests
 
         [Test] public void The_harbour_is_not_heavier_than_the_other_places()
         {
-            int Weight(VenueDef v) { var r = v.hall().room; var s = Around(v.district, r.w, r.d); return s.tall.Append(s.props).Append(s.ground).Sum(k => Points(k).Length); }
+            int Weight(VenueDef v) { var r = v.hall().room; var s = Around(v.district, r.w, r.d); return s.tall.Append(s.props).Append(s.ground).Append(s.town).Sum(k => Points(k).Length); }
             var all = VenueDefs.All.Select(Weight).ToArray();
             Debug.Log("ÇEVRE nokta: " + string.Join(", ", all));
             Assert.Less(all[0], Mathf.Min(all[1], all[2]));

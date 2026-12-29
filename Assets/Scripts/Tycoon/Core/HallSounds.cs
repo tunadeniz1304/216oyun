@@ -512,7 +512,7 @@ namespace Casino.Tycoon
                             break;
                         case PlinkoRound pk: // her çivi bir tık, kutunun dibi tok
                             int taps = PlinkoBoard.Taps(pk, tr.t);
-                            if (taps > tr.stage) { bool first = tr.stage == 0, home = taps > PlinkoBoard.Rows; tr.stage = taps; Emit(p, "peg", home ? .42f : .34f, home ? .62f : 1.08f - taps * .025f, first); }
+                            if (taps > tr.stage) { bool first = tr.stage == 0, home = taps == PlinkoBoard.Taps(pk); tr.stage = taps; Emit(p, "peg", home ? .42f : .34f, home ? .62f : 1.08f - taps * .014f, first); }
                             break;
                         case PokerRound pr:
                             if (tr.stage == 0 && tr.t >= .08f) { tr.stage = 1; Emit(p, "beep", .4f, 1, true); }
