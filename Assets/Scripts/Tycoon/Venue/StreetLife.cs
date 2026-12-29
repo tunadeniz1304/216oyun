@@ -17,7 +17,7 @@ namespace Casino.Tycoon
 
         class Ride { public Transform t; public readonly List<Transform> wheels = new(); public float s, v, wait, length, width, axles, radius; public int lane, lamp = -1; public bool dropped, stop, special; public EngineSound sound; public Bay bay; public float turn = -1; public bool leaving; }
         class Gull { public Transform t, left, right; public Vector3 at; public float r, turn, beat; }
-        class Walker { public PersonBody body; public GameObject umbrella; public List<GameObject> warm; public Look look; public Random.State seed; public Vector2 a, b; public float s, speed, size, aside; public bool carries; }
+        class Walker { public PersonBody body; public GameObject umbrella; public List<GameObject> warm; public Look look; public Random.State seed; public Vector2 a, b; public float s, speed, size, aside; public bool carries, faint; public Material cloth, skin; }
 
         Site site;
         Material paint, glow, people;
@@ -79,6 +79,7 @@ namespace Casino.Tycoon
             for (int i = spawned; i < walkers.Count; i++)
                 if (walkers[i].look.figure != null) PersonCast.Leave(walkers[i].look.figure);
             foreach (var m in new[] { bulbs[0], bulbs[1], shine, people }) if (m) Kill(m);
+            foreach (var w in walkers) { if (w.cloth) Kill(w.cloth); if (w.skin) Kill(w.skin); }
         }
         static void Kill(UnityEngine.Object o) { if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
 
@@ -387,7 +388,27 @@ namespace Casino.Tycoon
             if (Mathf.Abs(d.y) < .1f) p.y -= w.aside = Mathf.MoveTowards(w.aside, Aside(p), dt * .9f);
             w.body.transform.localPosition = new Vector3(p.x, -.05f, p.y);
             w.body.transform.localRotation = Quaternion.Euler(0, Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg, 0);
-            w.body.transform.localScale = Vector3.one * (w.size * Mathf.Clamp01(Mathf.Min(w.s, all - w.s) / .6f + .05f));
+            w.body.transform.localScale = Vector3.one * w.size;
+            Blend(w, Mathf.Clamp01(Mathf.Min(w.s, all - w.s) / FadeOver));
+        }
+
+        /// Yaya yolun ucundaki bu kadar metrede saydamlaşır; boyu değişmez (#1170).
+        const float FadeOver = 1.1f;
+        void Blend(Walker w, float alpha)
+        {
+            bool faint = alpha < 1;
+            if (faint && !w.cloth) { w.cloth = Instantiate(Resources.Load<Material>("Mats/BackdropSoft")); w.skin = PersonFigure.Outdoors(w.cloth); }
+            if (faint != w.faint)
+            {
+                w.faint = faint;
+                foreach (var r in w.body.GetComponentsInChildren<Renderer>(true))
+                    if (!faint) Dress(r);
+                    else if (r is SkinnedMeshRenderer) r.sharedMaterial = w.skin;
+                    else if (r is MeshRenderer m) { var all = m.sharedMaterials; System.Array.Fill(all, w.cloth); m.sharedMaterials = all; }
+            }
+            if (!faint) return;
+            var c = paint.GetColor(Base); c.a = alpha;
+            foreach (var m in new[] { w.cloth, w.skin }) { m.SetColor(Base, c); m.SetColor(Emission, paint.GetColor(Emission)); }
         }
 
         // ---------- tekneler ve martılar ----------
