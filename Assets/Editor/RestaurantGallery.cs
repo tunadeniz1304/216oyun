@@ -57,11 +57,11 @@ namespace Casino.EditorTools
             // 3. mekân: VIP oda ve masası
             for (var e = Jump(3); e.MoveNext();) yield return e.Current;
             Debug.Log($"LOKANTA kumarhane balina şansı %{G.Find<Whales>().Chance * 100:0}");
-            CasinoVenue.Furnish(G); G.Set(Stat.Cash, 90000, "test"); foreach (var z in G.Venue.hall.rooms) z.opens = 0;
-            yield return 20;
-            for (var e = Shot(RoomKind.Restaurant, "2_no_kitchen", Rooms.Ready(RoomKind.Kitchen) ? "reputation a night" : "Closed without a kitchen."); e.MoveNext();) yield return e.Current;
-            if (!Rooms.Has(RoomKind.Kitchen)) Check(Shop.OpenFree(RoomKind.Kitchen), "mutfağa yer yok");
+            for (var e = Shot(RoomKind.Restaurant, "2_no_kitchen", "Closed without a kitchen."); e.MoveNext();) yield return e.Current;
+            Check(Shop.OpenFree(RoomKind.Vip) && Shop.OpenFree(RoomKind.Kitchen), "VIP odaya ya da mutfağa yer yok");
+            CasinoVenue.Furnish(G); G.Set(Stat.Cash, 90000, "test"); // salon dolmadan önce mutfak: sonra yer kalmaz
             foreach (var z in G.Venue.hall.rooms) z.opens = 0;
+            yield return 20;
             for (var e = Shot(RoomKind.Restaurant, "3_kitchen", "reputation a night"); e.MoveNext();) yield return e.Current;
             if (!Rooms.Has(RoomKind.Restaurant)) Shop.OpenRestaurant();
             for (var e = Shot(RoomKind.Vip, "4_vip_step", "VIP"); e.MoveNext();) yield return e.Current;
