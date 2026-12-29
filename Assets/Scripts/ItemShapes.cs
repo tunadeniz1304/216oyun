@@ -8,7 +8,7 @@ namespace Casino
     /// Zemindeki eşyaların modelleri. Ön yüz her zaman -z tarafıdır.
     public static partial class Shapes
     {
-        const float Felt = .66f;
+        internal const float Felt = .66f;
         static Vector3 V(float x, float y, float z) => new(x, y, z);
         static Vector2 P(float r, float y) => new(r, y);
         static readonly Pal[] ChipCols = { Pal.Red, Pal.Blue, Pal.Green, Pal.Black, Pal.Yellow, Pal.Purple };
