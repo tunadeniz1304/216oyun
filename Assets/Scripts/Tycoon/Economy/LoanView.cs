@@ -75,7 +75,7 @@ namespace Casino.Tycoon
                 var loan = debt.Of(l);
                 if (loan.left == 0) continue;
                 var box = TycoonHud.Box("debt-loan" + (loan.misses >= DebtNumbers.Misses - 1 ? " late" : ""), panel);
-                box.Add(Hud.Text($"{Name(l)}  {Next(loan)}", "debt-next"));
+                box.Add(Hud.Text($"{Name(l)}  {Next(l)}", "debt-next"));
                 box.Add(Hud.Text($"{loan.left} left, missed {loan.misses} of {DebtNumbers.Misses}", "debt-left"));
                 if (ByDay) box.Add(dues[l] = Hud.Text(DueText(loan), "debt-left debt-due"));
                 if (loan.misses == DebtNumbers.Misses - 1) box.Add(Hud.Text("Miss one more and they take your items.", "debt-warn"));
@@ -97,7 +97,7 @@ namespace Casino.Tycoon
             }
         }
 
-        static string Next(Loan loan) => loan.grace ? "nothing tonight" : $"{Lang.Money(loan.Instalment)} tonight";
+        string Next(Lender l) => debt.DueTonight(l) is var due and > 0 ? $"{Lang.Money(due)} tonight" : "nothing tonight";
 
         // ---------- pencere ----------
         public void Open() => hud.Window(Title, p =>
@@ -147,7 +147,7 @@ namespace Casino.Tycoon
                 else
                 {
                     button.Add(Hud.Text($"Borrow {Lang.Money(amount)}", "loan-amount"));
-                    button.Add(Hud.Text($"{Lang.Money(Debt.PerNight(l, amount))} a night", "loan-night"));
+                    button.Add(Hud.Text($"{(game.FinalNight ? $"{Lang.Money(Debt.Total(l, amount))} tonight" : $"{Lang.Money(Debt.PerNight(l, amount))} a night")}", "loan-night"));
                 }
                 button.EnableInClassList("off", debt.WhyNot(l, amount) != null);
                 col.Add(button);
@@ -160,7 +160,7 @@ namespace Casino.Tycoon
             var loan = debt.Of(l);
             Row(col, "Left to pay", Lang.Money(loan.owed));
             Row(col, "Payments left", loan.left.ToString());
-            Row(col, "Next payment", loan.grace ? "Not tonight" : Lang.Money(loan.Instalment));
+            Row(col, "Next payment", debt.DueTonight(l) is var due and > 0 ? Lang.Money(due) : "Not tonight");
             Row(col, "Missed", $"{loan.misses} of {DebtNumbers.Misses}");
             if (l == Lender.Bank)
             {
