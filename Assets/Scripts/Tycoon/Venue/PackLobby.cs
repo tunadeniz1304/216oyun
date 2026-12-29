@@ -3,13 +3,13 @@ using UnityEngine;
 
 namespace Casino.Tycoon
 {
-    // Kumarhanenin lobi süsleri (#982): beş eşya. Çeşme gece topladığı parayı sabah kasaya yazar;
+    // Kumarhanenin lobi süsleri (#982, #1240): yedi eşya. Çeşme gece topladığı parayı sabah kasaya yazar;
     // akvaryum ve kristal perde bölme sayılır. Akvaryumun içinden geçilmez, kristal perde yolu kapatmaz.
 
     /// Lobi süslerinin etkisi ve sayıları. Sayılar öneri, denge işi (#1010) burayı ayarlar.
     public class Lobby : GameSystem
     {
-        public const string Fountain = "fountain", Aquarium = "aquarium", GoldPalm = "goldpalm", CrystalCurtain = "crystalcurtain", Telex = "telex";
+        public const string Fountain = "fountain", Aquarium = "aquarium", GoldPalm = "goldpalm", CrystalCurtain = "crystalcurtain", Telex = "telex", PitStand = "pitstand", ChangeCart = "changecart";
         /// Rapordaki gelir satırı.
         public const string Income = "Fountain coins";
         /// Her müşterinin çeşmeye para atma şansı ve atılan paranın değeri.
@@ -90,7 +90,7 @@ namespace Casino.Tycoon
             m.Button("Place the lobby items", () =>
             {
                 if (!GameMode.Building) { Hud.I.Toast("Only by day"); return; }
-                foreach (var key in new[] { Fountain, Aquarium, GoldPalm, CrystalCurtain, Telex }) G.Find<ItemShop>().Gift(Catalog.Get(key));
+                foreach (var key in new[] { Fountain, Aquarium, GoldPalm, CrystalCurtain, Telex, PitStand, ChangeCart }) G.Find<ItemShop>().Gift(Catalog.Get(key));
             });
             m.Row("Fountain coins", () => G.Phase == Phase.Report ? $"{CoinsTonight} coins, {Lang.Money(CashTonight)}" : "-");
         }
@@ -155,6 +155,30 @@ namespace Casino.Tycoon
             b = new Swatch(PackWords.Wood, Palette.Woods, 1), build = Shapes.TelexDesk
         };
         public override ItemStat MakeStats() => new() { price = 350, appeal = 2 };
+    }
+
+    /// Pit şefinin kürsüsü (#1240): masaların ortasına yakışır, yalnız süs.
+    public class PitStandPack : ItemPack
+    {
+        public override string Key => Lobby.PitStand;
+        public override string EnglishName => "Pit stand";
+        public override int Venue => 3;
+        public override ItemDef MakeCard() => new()
+        {
+            cat = PackWords.Decor,
+            b = new Swatch(PackWords.Wood, Palette.Woods, 3), build = Shapes.PitStand
+        };
+        public override ItemStat MakeStats() => new() { price = 600, appeal = 3 };
+    }
+
+    /// Bozukluk satan görevlinin arabası (#1240): makinelerin yanına yakışır, yalnız süs.
+    public class ChangeCartPack : ItemPack
+    {
+        public override string Key => Lobby.ChangeCart;
+        public override string EnglishName => "Change cart";
+        public override int Venue => 3;
+        public override ItemDef MakeCard() => new() { cat = PackWords.Decor, build = Shapes.ChangeCart };
+        public override ItemStat MakeStats() => new() { price = 500, appeal = 3 };
     }
 }
 
@@ -240,6 +264,19 @@ namespace Casino
         {
             FromFile(s, "telex");
             s.Foot(1.06f, .7f); s.o.height = 1.32f;
+        }
+
+        public static void PitStand(Shape s)
+        {
+            FromFile(s, "pitstand");
+            s.Light(V(.28f, 1.12f, .1f), Pal.GlowWarm, 1.6f, 1f);
+            s.Foot(.9f, .68f, 0, -.03f); s.o.height = 1.26f;
+        }
+
+        public static void ChangeCart(Shape s)
+        {
+            FromFile(s, "changecart");
+            s.Foot(1.04f, .74f, 0, .055f); s.o.height = 1.63f;
         }
     }
 }

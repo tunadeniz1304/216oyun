@@ -52,6 +52,20 @@ namespace Casino.Tests
             finally { Object.DestroyImmediate(go); Hud.I = old; }
         }
 
+        // ---------- arama ve odanın sekmesi (#1238) ----------
+        [TestCase("", true)] [TestCase("sink", true)] [TestCase("SINK", true)] [TestCase("equip", true)] [TestCase("roulette", false)]
+        public void Search_looks_at_the_name_and_the_tab(string query, bool found) =>
+            Assert.AreEqual(found, Hud.Matches(query, "Sink and WC", Catalog.Get("wc").cat));
+
+        [Test] public void A_room_opens_the_shop_at_the_tab_of_its_own_item()
+        {
+            string Tab(Casino.Tycoon.RoomKind kind) => Hud.GroupOf(Catalog.Get(Casino.Tycoon.Rooms.FirstItem(Casino.Tycoon.RoomDefs.Of(kind))).cat).name;
+            Assert.AreEqual("Equipment", Tab(Casino.Tycoon.RoomKind.Toilet));
+            Assert.AreEqual("Bar and seating", Tab(Casino.Tycoon.RoomKind.Bar));
+            Assert.AreEqual("Tables", Tab(Casino.Tycoon.RoomKind.Vip));
+            foreach (var r in Casino.Tycoon.RoomDefs.All.Where(r => r.next.StartsWith("Place "))) Assert.IsNotNull(Hud.GroupOf(Catalog.Get(Casino.Tycoon.Rooms.FirstItem(r)).cat).sections, r.name);
+        }
+
         [TestCase("Appeal +1.5, Comfort +2", "+1.5")]
         [TestCase("Comfort +6", "+6")]
         [TestCase("Robbery loss −50%", "")]
