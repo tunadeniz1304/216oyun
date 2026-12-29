@@ -139,7 +139,7 @@ namespace Casino.Tests
             string about = StaffTuning.About(Role.Accountant);
             StringAssert.Contains("55%", about);
             StringAssert.Contains("90%", about);
-            StringAssert.Contains("Heat +4", about);
+            StringAssert.Contains("the fine doubles", about); StringAssert.Contains($"Heat +{PoliceNumbers.BooksHeat}", about); // #1235
             StringAssert.Contains("+9 points", StaffTuning.Gain(Role.Accountant));
         }
 

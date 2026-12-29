@@ -194,7 +194,7 @@ namespace Casino.EditorTools
             {
                 string One(IEnumerable<BotResult> some) => some.Any() ? $"{some.Count()} oyunda getirdiği ${N(some.Average(r => r.carTook))}" : "yok";
                 int price = RaffleNumbers.Of(car.Key).price;
-                Row($"Araba çekilişi, {car.Key} (${N(price)})", $"ortalama ${N(car.Average(r => r.carTook) - price)} kâr, {car.Average(r => r.carNights).ToString("0.0", us)} gece; tutan {One(car.Where(r => r.car.hit))}, tutmayan {One(car.Where(r => !r.car.hit))}");
+                Row($"Araba çekilişi, {car.Key} (${N(price)})", $"ortalama ${N(car.Average(r => r.carTook) - price)} kâr, hırsızların payı ${N(car.Average(r => r.carLost))}, {car.Average(r => r.carNights).ToString("0.0", us)} gece; tutan {One(car.Where(r => r.car.hit))}, tutmayan {One(car.Where(r => !r.car.hit))}");
             }
             var kings = all.Where(r => r.king > 0).Select(r => r.king).ToList();
             Row("Şehrin bir numarası olan", kings.Count == 0 ? "%0" : $"{Share(kings.Count, n)}, olanlarda ortanca gece {N(Pick(kings, .5))}");

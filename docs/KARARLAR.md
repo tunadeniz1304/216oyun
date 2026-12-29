@@ -174,10 +174,10 @@ Ekip 22 Aralık'ta bunları "şimdilik uygun" buldu. Oynadıkça değişebilir:
 - **Vergi müfettişine rüşvet %70 tutar** (#418). Tutmazsa rüşvet geri gelir, ceza ve 8 ısı kalır. Parası olmayana da ceza kesilir, kasa eksiye düşer (#402).
 - **Haydar’ın ısı indirimi mekâna bağlıdır, ödenen paraya değil** (#439). BALANCE her $200’a 5 ısı diyordu. Rüşvet ve harç 2. ve 3. mekânda gecelik kârın yaklaşık beşte biri olsun diye arttı, ısı indirimi 5, 10 ve 20 kaldı.
 - **Kesin doğru cevap kalmasın** (#1167). Sayılar öneridir.
-  - **5.5 vergi müfettişi:** muhasebeci defteri yeteneğine göre düzeltir: 1. seviyede %55, 5. seviyede %90. Tutmazsa ceza ve +4 ısı gelir.
+  - **5.5 vergi müfettişi:** muhasebeci defteri yeteneğine göre düzeltir: 1. seviyede %55, 5. seviyede %90. Tutmazsa ceza iki katına çıkar ve +8 ısı gelir (#1235). Acemi muhasebecide (1-2) rüşvet, 3. seviyeden sonra defter daha kârlıdır.
   - **9.1 derbi:** maça bahis almak +5 ısı getirir.
   - **6.6 senet:** geri ödeme fişin 1,5 katı değil 1,1 katıdır. Müşteri güveni 62'nin altındayken senet zarar ettirir.
-  - **5.1 Haydar:** kart gerçekten inecek ısıyı yazar. Isı 0 iken ödenmez.
+  - **5.1 Haydar:** kart gerçekten inecek ısıyı yazar. Isı 0 iken ödenmez, reddetmek de ısı getirmez (#1235).
   - Seçeneğin bedeli yalnız düğmede yazar; tutmayınca başka para gitmiyorsa ipucunda ikinci kez yazılmaz.
 - **Muhasebeci rüşveti gizler** (#403). Haydar'a ödenen ısıyı %20 fazla düşürür, vergi müfettişinin aldığı rüşvet ısı getirmez. Baskındaki rüşvetin şansı değişmez.
 - **8.2 söylentisini bulunduğumuz mahallenin rakibi çıkarır** (#643): 2. mekânda Kadife Kulüp, 3. mekânda Altın Saray. Karşı söylenti de onu vurur.
@@ -837,6 +837,12 @@ Sayılar öneridir. Ölçü: dengeli botun gecelik kârı, $850 / $4.122 / $18.9
 - Ev sahibi, dün gece mekânın kârının yaklaşık %35'i kazanıldıysa gelir ($300 / $1.450 / $6.600). Necmi, kârın üçte ikisine "iyi gece" der ($550 / $2.700 / $12.500).
 - Bilerek eski sayısında kalanlar: oda fiyatları ve kiraları, rakibin krupiyesini ayartma (8.8, masa rollerinin maaşı da eski ölçekte), Liman/Çarşı/Sahil binaları, tefecinin hazır tutarları, günlük siparişin ödülü (#1235'te ele alınıyor).
 - Yakalanan hileciden cebinde kalanı geri alınır. Masada kaybettiği para zaten kasadadır, ikinci kez yazılmaz.
+
+## Kart dengesi ve günlük sipariş (#1235, 29 Aralık 2026)
+- **Günlük sipariş sorulmaz**, kendiliğinden kabul edilir. `No thanks` hiçbir işe yaramıyordu. Tutmayan sipariş para götürmez, yalnız üç günlük seriyi sıfırlar.
+- **7.1 ve 7.2:** kameraların başındaki fedai kapıya gönderilemez. Tek fedai oysa seçenek `Your bouncer is on camera duty` yazıp kapanır.
+- **9.1 derbi:** maça bahis almanın kalabalığı da geri getirdiği yazar, sayılar o gecenin planından gelir.
+- **9.9 araba çekilişi:** üç arabanın bedeli getirdiği müşteriyle orantılıdır, her birinde ortalama artış yazar. Şehir arabası hırsız çekmez, klasik soygun şansını 1,5, spor araba 2 katına çıkarır.
 
 ## Pit şefi kürsüsü ve değişim arabası (#1240, 29 Aralık 2026)
 - `Pit stand` ($600, cazibe 3) ve `Change cart` ($500, cazibe 3) 3. mekânda satılır. İkisi de yalnız süstür: ne personel ister ne de servis sayılır.

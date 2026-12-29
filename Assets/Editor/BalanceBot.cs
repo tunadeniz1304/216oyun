@@ -85,6 +85,8 @@ namespace Casino.EditorTools
         /// Gemi gecelerinin ve olağan salon gecelerinin kârı, basamak başına (#844).
         /// Araba çekilişi (#987): hangi araba, tuttu mu, kaç gece salonda durdu, rapora göre ne getirdi.
         public (RaffleCar car, bool hit) car; public int carNights, carTook;
+        /// Arabanın çektiği hırsızların beklenen zararı (#1235): eklenen soygun şansı, engellenmeme payı ve götürülecek para.
+        public float carLost;
         public int packed, unpacked;
         /// Bu turda paketle gelen eşya ve oyunlar, "basamak/ad" başına ilk alındığı gece (#1010).
         public Dictionary<string, int> bought = new();
@@ -384,6 +386,7 @@ namespace Casino.EditorTools
             MeasureCruises();
             MeasureWorths();
             seen.Clear(); counted.Clear(); patrols.Clear(); darkUntil = -1; tried.Clear();
+            if (g.Find<CarRaffle>() is { OnShow: true } show) result.carLost += show.ThievesCost();
             if (!g.OpenNight()) throw new InvalidOperationException($"gece {g.Night} açılmadı: {g.WhyClosed()}");
             var patrol = g.Find<Patrol>();
             foreach (var (at, cop) in patrol.Plan) if (cop) patrols.Add(at);
