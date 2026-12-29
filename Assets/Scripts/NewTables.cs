@@ -22,19 +22,19 @@ namespace Casino
         static void Ashtray(MeshKit k, float x, float y, float z, float turn, int kind)
         {
             k.Push(V(x, y, z), turn + kind * 47);
-            k.Lathe(new[] { P(0, 0), P(.047f, 0), P(AshtraySize, .021f), P(.053f, .025f), P(.045f, .011f), P(0, .008f) }, 18, Pal.Steel, 1, 1, 40);
-            for (int i = 0; i < 3; i++) { k.Push(Vector3.zero, i * 120); k.Box(V(0, .0245f, .0525f), V(.012f, .004f, .009f), Pal.SteelDark, .001f); k.Pop(); }
-            k.Ellipsoid(V(-.012f, .011f, -.01f), V(.014f, .004f, .011f), Pal.Gray, 8, 5);
+            k.Lathe(new[] { P(.047f, 0), P(AshtraySize, .021f), P(.053f, .025f), P(.045f, .011f), P(0, .008f) }, 10, Pal.Steel, 1, 1, 40);
+            for (int i = 0; i < 2; i++) { k.Push(Vector3.zero, i * 180); k.Box(V(0, .0245f, .0525f), V(.012f, .004f, .009f), Pal.SteelDark, 0); k.Pop(); }
+            k.Ellipsoid(V(-.012f, .011f, -.01f), V(.014f, .004f, .011f), Pal.Gray, 6, 4);
             // sigara: içeride kor, ağızda filtre
             var tip = V(.004f, .014f, .004f); var end = V(.066f, .031f, .03f);
-            k.Rod(Vector3.Lerp(tip, end, .08f), Vector3.Lerp(tip, end, .72f), .0042f, Pal.White, 7);
-            k.Rod(Vector3.Lerp(tip, end, .72f), end, .0044f, Pal.Orange, 7);
-            var old = k.S; k.S = Sub.Glow; k.Rod(tip, Vector3.Lerp(tip, end, .1f), .0045f, Pal.GlowRed, 7); k.S = old;
+            k.Rod(Vector3.Lerp(tip, end, .08f), Vector3.Lerp(tip, end, .72f), .0042f, Pal.White, 4);
+            k.Rod(Vector3.Lerp(tip, end, .72f), end, .0044f, Pal.Orange, 4);
+            var old = k.S; k.S = Sub.Glow; k.Rod(tip, Vector3.Lerp(tip, end, .1f), .0045f, Pal.GlowRed, 4); k.S = old;
             k.Pop();
             if (kind % 3 == 2) return;
             k.Push(V(x, y, z), turn + (kind % 2 == 0 ? 12 : -16));
-            if (kind % 3 == 0) { k.Box(V(-.004f, .007f, .078f), V(.05f, .014f, .03f), Pal.RedDark, .001f); k.Box(V(-.004f, .0142f, .078f), V(.034f, .001f, .018f), Pal.Cream, 0); }
-            else { k.Box(V(.004f, .011f, .088f), V(.056f, .022f, .05f), Pal.White, .002f); k.Box(V(.004f, .0114f, .1f), V(.0566f, .0226f, .02f), Pal.Red, .002f); }
+            if (kind % 3 == 0) { k.Box(V(-.004f, .007f, .078f), V(.05f, .014f, .03f), Pal.RedDark, 0); k.Box(V(-.004f, .0142f, .078f), V(.034f, .001f, .018f), Pal.Cream, 0); }
+            else { k.Box(V(.004f, .011f, .088f), V(.056f, .022f, .05f), Pal.White, 0); k.Box(V(.004f, .0114f, .1f), V(.0566f, .0226f, .02f), Pal.Red, 0); }
             k.Pop();
         }
 
