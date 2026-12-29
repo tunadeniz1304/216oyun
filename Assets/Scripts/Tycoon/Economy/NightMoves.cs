@@ -7,10 +7,11 @@ namespace Casino.Tycoon
 {
     public static class NightMoveNumbers
     {
-        public const int Mood = 12, Seconds = 15, Heat = -4, RaiseHeat = 1;
+        public const int Mood = 12, Seconds = 15, Heat = -4;
         public const float Raise = 1.5f, Quiet = .6f, RoundStay = 3f;
         /// Müşteri başına bedel. Mutlu ve dolu salonda ikram bedelini az geçer: her gece basılacak düğme olmasın (#1128).
         public static int Round(int tier) => tier switch { 1 => 4, 2 => 6, _ => 8 };
+        /// "Raise the limit"in ısısı, mekâna göre: büyük mekânda bahis de büyüktür (#1128).
         public static int RaiseHeatOf(int tier) => tier switch { 1 => 1, 2 => 2, _ => 4 };
     }
 

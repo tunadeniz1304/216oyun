@@ -109,7 +109,7 @@ namespace Casino.Tycoon
 
         // ---------- kasa kazananı öder mi? ----------
         /// Bu gece bir masaya konabilecek en büyük bahis: gelenlerin en zengininin cebi × oyunun bahis payı. Açık oyun yoksa 0.
-        /// Balina sayılmaz: ödenemeyen kazancını 6.4 kartı sorar.
+        /// Bahis çarpanları içindedir (#1161): afiş, evin tarzı ve sürdüğü sürece "Raise the limit". Balina sayılmaz: ödenemeyen kazancını 6.4 kartı sorar.
         public int BiggestBet => Biggest(_ => 1);
         /// Bu gece kasadan bir elde çıkabilecek büyük ödeme: en büyük bahis × oyunun büyük kazancı. Açık oyun yoksa 0.
         public int BiggestWin => Biggest(CostNumbers.BigPay);
@@ -124,8 +124,12 @@ namespace Casino.Tycoon
             foreach (var t in NightNumbers.Types) if (NightNumbers.Share(t, G.Venue.tier) > 0) rich = Mathf.Max(rich, t.maxBudget * t.risk);
             foreach (var d in boat && !G.OnBoat ? BoatNight.Items : Hall.items)
                 if (HouseEdge.Of(d.type) is { } game && (boat || G.OutOfUse(d) == null)) most = Mathf.Max(most, game.stake * pays(game) * (VipRoom.Holds(d) ? NightNumbers.VipPocket : 1));
-            return Mathf.CeilToInt(rich * most * (boat ? BoatNumbers.Bets[G.Venue.tier - 1] : 1) * NightNumbers.Pocket(G.Venue.tier, G.Get(Stat.Trust)));
+            return Mathf.CeilToInt(rich * most * BetTimes * NightNumbers.Pocket(G.Venue.tier, G.Get(Stat.Trust)));
         }
+
+        /// Bahislerin şu anki çarpanı. Teknenin payı ancak binince Bets'e girer, gündüz burada eklenir.
+        float BetTimes => G.Value(NightPoster.Bets) * (BoatNight.Tonight && !G.OnBoat ? BoatNumbers.Bets[G.Venue.tier - 1] : 1) *
+            (G.Find<NightMoves>()?.Running == NightMove.Raise ? NightMoveNumbers.Raise : 1);
 
         /// Kasa bu gecenin en büyük bahsini bire bir bile ödeyemiyorsa kapı bir kere sorar, ikinci tık açar.
         public override string AskFirst()
