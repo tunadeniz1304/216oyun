@@ -181,7 +181,7 @@ namespace Casino.Tycoon
                 ("Comfort is at its limit", "Comfort at limit", false), ("Robbers who get away", "Less lost to robbers", false),
                 ("On the way", "On the way", false), ("Hidden corner", "Hidden corner", false),
                 ("If your games keep over 10%", "Over 10% average: heat up, reputation down", false),
-                ("VIP table: ", "VIP guests only", false), ("A whale sits here", "Whale seat", false),
+                ("VIP table: VIP guests and whales", "VIP guests and whales", false), ("VIP table: ", "VIP guests only", false),
                 ("Guests never come in here", "Guests never come here", false), ("Protects only what it sees", "Covers what it sees", false),
                 ("Guests at tables close to it", "Cheers nearby tables", false), ("No table is close enough", "No table in reach", false)
             })

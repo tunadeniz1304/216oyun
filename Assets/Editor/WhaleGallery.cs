@@ -39,7 +39,7 @@ namespace Casino.EditorTools
 
             BuildController.I.Select(World.I.items.Values.First(p => p.data.type == "roulette" && VipRoom.Holds(p.data)));
             yield return Quiet;
-            Check(Root.Query<Label>().ToList().Any(l => l.text.StartsWith("A whale sits here if")), "VIP masasında balina yazısı yok");
+            Check(Root.Query<Label>().ToList().Any(l => ItemCard.Full(l) == VipRoom.TableLine(true)), "VIP masasında balina yazısı yok");
             Shot("1_table");
             BuildController.I.Select(null);
 
