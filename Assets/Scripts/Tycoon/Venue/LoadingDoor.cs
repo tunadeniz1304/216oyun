@@ -29,9 +29,19 @@ namespace Casino.Tycoon
         public static LoadingShutter I;
         /// Paletteki kasa sayısı; salon yeniden çizilince değişmez.
         public static int Stock = LoadingDoor.Load;
-        /// Kepenk açık mı kalsın?
-        public static bool Wanted;
-        const float Seconds = 1.1f;
+        static bool wanted;
+        /// Kepenk açık mı kalsın? Değişince kepenk sesi bir kez çalar (#1173).
+        public static bool Wanted
+        {
+            get => wanted;
+            set
+            {
+                if (wanted == value) return;
+                wanted = value;
+                if (I) I.Slide();
+            }
+        }
+        const float Seconds = 1.1f, SlideLoud = .34f;
 
         Transform shutter;
         GameObject dark;
@@ -70,6 +80,7 @@ namespace Casino.Tycoon
             open = Mathf.MoveTowards(open, Wanted ? 1 : 0, Sim.Dt / Seconds);
             Show();
         }
+        void Slide() => Sfx.Now("shutter", transform.position, SlideLoud);
         void Show()
         {
             shutter.localScale = new Vector3(1, Mathf.Lerp(1, .1f, Mathf.SmoothStep(0, 1, open)), 1);
@@ -85,7 +96,7 @@ namespace Casino.Tycoon
     public partial class StreetLife
     {
         enum VanStep { Come, Back, Unload, Pull, Go }
-        const float VanRadius = 1, VanLane = 2.6f, VanFar = 15, VanPace = 3.4f, VanBack = 1.1f, PorterPace = 1.35f;
+        const float VanRadius = 1, VanLane = 2.6f, VanFar = 15, VanPace = 3.4f, VanBack = 1.1f, PorterPace = 1.35f, CrateLoud = .28f;
         /// Kamyonetin tabanı ve duvarın üstündeki geçit levhası.
         const float DockHigh = .33f;
 
@@ -216,7 +227,13 @@ namespace Casino.Tycoon
             if ((way[to] - v.at).sqrMagnitude < .0004f)
             {
                 v.leg = to;
-                if (v.carries && to == way.Count - 1) { v.carries = false; LoadingShutter.Stock = ++v.brought; }
+                if (v.carries && to == way.Count - 1)
+                {
+                    v.carries = false;
+                    int slot = v.brought;
+                    LoadingShutter.Stock = ++v.brought;
+                    Sfx.Now("crate", LoadingShutter.Slot(v.zone, slot), CrateLoud);
+                }
                 else if (!v.carries && to == 0)
                 {
                     if (v.brought >= LoadingDoor.Load) { Kill(v.porter.gameObject); v.porter = null; return true; }

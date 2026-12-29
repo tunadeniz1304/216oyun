@@ -9,13 +9,14 @@ namespace Casino.Tycoon
         public const float HouseShare = .08f;
         public const int Players = 20, Marks = 3;
 
+        public const string Sound = "bingo";
         public override string Key => "bingo";
         public override string EnglishName => "Bingo";
         public override int Venue => 2;
         public override string Does => "Twenty seats, one caller on stage. Needs a lot of floor.";
         // Kendi adı: krupiye kart dağıtmaz, sahnede durur.
         public override string Model => Key;
-        public override string HandSound => "clack";
+        public override string HandSound => Sound;
         public override string WinSound => "cheer";
         public override HouseEdge.GameInfo MakeGame() => new()
         {
@@ -31,6 +32,6 @@ namespace Casino.Tycoon
             return card;
         }
         public override ItemStat MakeStats() => new() { price = 2000, breaks = true };
-        public override PackRound MakeRound(Transform visual, Built built, int seats) => new TombalaRound(visual, seats, Marks, .45f);
+        public override PackRound MakeRound(Transform visual, Built built, int seats) => new TombalaRound(visual, seats, Marks, .45f, Sound);
     }
 }

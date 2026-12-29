@@ -96,12 +96,19 @@ namespace Casino.Tests
         {
             Open(out _, out _);
             var item = Place(); var said = new System.Collections.Generic.List<string>();
-            var round = new TombalaRound(item.transform.GetChild(0), Bingo.Players, Bingo.Marks);
+            var round = (TombalaRound)GamePacks.Of(Key).MakeRound(item.transform.GetChild(0), null, Bingo.Players);
             round.Sounded = (sound, _) => said.Add(sound);
             round.Begin(new int?[] { 1, -1, -1, -1 }, new System.Random(1));
             while (!round.Ready) round.Step(.05f);
             Assert.IsNotEmpty(said);
             foreach (var sound in said) CollectionAssert.Contains(TableSounds.All, sound);
+            Assert.AreEqual("bingo", GamePacks.Of(Key).HandSound);
+            Assert.AreEqual("bingo", HallSounds.SoundOf(Key));
+            Assert.AreEqual("bingo", TableSounds.Of(Key));
+            Assert.IsTrue(TableSounds.Main("bingo"));
+            Assert.IsTrue(SoundKit.All.Any(s => s.name == "bingo"));
+            CollectionAssert.Contains(said, "bingo", "top düşüşü bingonun imza sesiyle duyulur");
+            CollectionAssert.DoesNotContain(said, "clack", "çarkıfelek sesi kalmadı");
         }
 
         [Test] public void A_night_is_played_reported_and_saved()
