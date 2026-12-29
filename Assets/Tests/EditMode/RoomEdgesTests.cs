@@ -103,7 +103,7 @@ namespace Casino.Tests
             var was = Zone(RoomKind.Front); Assert.AreEqual((-5.9f, 0f), (was.x, was.z));
             var plant = Put("plant", -5.5f, -1.5f, 90); int cash = g.Cash, rent = Rooms.Rent; string others = JsonUtility.ToJson(Zone(RoomKind.Bar)) + JsonUtility.ToJson(Zone(RoomKind.Toilet));
             Reload(); Sound("988 kaydı");
-            var now = Zone(RoomKind.Front); Assert.AreEqual(HallPlan.AtFront, now.edge); Assert.AreEqual((-4.5f, -6.6f), (HallPlan.Of(now).xMin, HallPlan.Of(now).yMin));
+            var now = Zone(RoomKind.Front); Assert.AreEqual(HallPlan.AtFront, now.edge); Assert.AreEqual(-4.5f, HallPlan.Of(now).xMin, .001f); Assert.AreEqual(-6.6f, HallPlan.Of(now).yMin, .001f);
             Assert.AreEqual(others, JsonUtility.ToJson(Zone(RoomKind.Bar)) + JsonUtility.ToJson(Zone(RoomKind.Toilet)));
             var moved = Hall.items.Find(i => i.id == plant.id); Assert.IsTrue(HallPlan.Of(now).Contains(new Vector2(moved.x, moved.z))); Assert.AreEqual(0, Mathf.DeltaAngle(0, moved.rot), .01f);
             Assert.IsEmpty(Hall.box); Assert.AreEqual((cash, rent), (g.Cash, Rooms.Rent)); Assert.AreEqual(-4.5f, HallPlan.All(Hall).xMin, .001f, "kapının önünde oda kalmaz"); Assert.IsNotNull(Shop.MovedNote);

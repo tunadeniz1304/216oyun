@@ -47,6 +47,7 @@ namespace Casino.EditorTools
             for (var a = Around("empty"); a.MoveNext();) yield return a.Current;
             G.Find<Rooms>().OpenAll(); yield return 10;
             Drawn("hepsi");
+            Click(MenuButton("Rooms")); yield return 30; Shot("sides_plan"); yield return 2; Click(MenuButton("Rooms")); yield return 10;
             for (var a = Around("open"); a.MoveNext();) yield return a.Current;
 
             // tadilatsız bina, tek tek satın alma, geri alma ve kayıttan dönüş
