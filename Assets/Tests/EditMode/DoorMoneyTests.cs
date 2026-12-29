@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Casino.Tests
 {
-    /// Kapıyı açmadan önce görünen para (#539): beş giderin toplamı, büyük kazanç, baskından kaçış bedeli ve eksik maaş.
+    /// Kapıyı açmadan önce görünen para (#539, #1139): giderlerin toplamı, borç taksidi, kazananlar için gereken kasa, baskından kaçış bedeli ve eksik maaş.
     public class DoorMoneyTests
     {
         Game g; Staff staff; Costs costs;
@@ -65,9 +65,92 @@ namespace Casino.Tests
             g.Set(Stat.Cash, cash, "test");
             Assert.Less(bet, cash);
             Assert.IsNull(g.AskFirst(), "yalnız uyarır, ikinci tık istemez");
-            Assert.AreEqual(($"Low cash: biggest win {Lang.Money(win)}, you have {Lang.Money(cash)}. Costs {Lang.Money(costs.Tonight)}", TycoonHud.DoorLook.Warn), TycoonHud.DoorLine(g));
-            g.Set(Stat.Cash, win, "test");
-            Assert.AreEqual(costs.Bill, Line());
+            Assert.AreEqual((Low(cash), TycoonHud.DoorLook.Warn), TycoonHud.DoorLine(g));
+        }
+        string Low(int cash) => $"Low cash: {Lang.Money(cash)}, keep {Lang.Money(costs.SafeCash)} for winners. Costs {Lang.Money(costs.Tonight)}";
+
+        /// Tek büyük kazanca yeten kasa arka arkaya iki kazanca yetmez: sınır ondan yüksektir (#1139).
+        [TestCase(1)] [TestCase(2)] [TestCase(3)]
+        public void The_warning_starts_just_below_the_safe_amount(int tier)
+        {
+            Day(tier); Table(); int keep = costs.SafeCash;
+            Assert.AreEqual(Mathf.CeilToInt(costs.BiggestWin * CostNumbers.SafeWins), keep);
+            Assert.Greater(keep, costs.BiggestWin);
+            g.Set(Stat.Cash, keep - 1, "test");
+            Assert.AreEqual((Low(keep - 1), TycoonHud.DoorLook.Warn), TycoonHud.DoorLine(g));
+            Assert.AreEqual(Line(), TycoonHud.DoorShort(g), "uyarı kısalmaz");
+            g.Set(Stat.Cash, keep, "test");
+            Assert.AreEqual((costs.Bill, TycoonHud.DoorLook.Ready), TycoonHud.DoorLine(g));
+        }
+
+        /// Yüksek ısı az kasayı örtmez (#1139).
+        [Test] public void High_heat_and_low_cash_are_both_in_the_line()
+        {
+            Day(2); Put("videopoker"); g.Core.night = 29; g.Set(Stat.Heat, 77, "test");
+            int bribe = RaidRisk.Bribe(g), keep = costs.SafeCash; string risk = $"Raid risk {RaidRisk.Percent(g)}";
+            Assume.That(keep, Is.GreaterThan(bribe));
+            g.Set(Stat.Cash, keep - 1, "test");
+            Assert.AreEqual(($"{risk}. Low cash: keep {Lang.Money(keep)} for winners", TycoonHud.DoorLook.Warn), TycoonHud.DoorLine(g));
+            g.Set(Stat.Cash, keep, "test");
+            Assert.AreEqual($"{risk} tonight. Costs {Lang.Money(costs.Tonight)}", Line());
+            g.Set(Stat.Cash, bribe - 1, "test");
+            Assert.AreEqual(($"{risk}. Low cash: bribe {Lang.Money(bribe)}, winners {Lang.Money(keep)}", TycoonHud.DoorLook.Warn), TycoonHud.DoorLine(g));
+            Assert.IsNull(g.AskFirst()); Assert.IsTrue(g.PressOpen(), "uyarı soru sormaz");
+        }
+
+        /// Düğmenin yazısı iki satırı geçmesin: en büyük sayılarla bile kısa.
+        [TestCase(1)] [TestCase(2)] [TestCase(3)]
+        public void Warnings_stay_short(int tier)
+        {
+            Day(tier, new Debt()); Table(); foreach (var game in HouseEdge.Games) Put(game.key);
+            g.Core.night = 46; int keep = costs.SafeCash;
+            Assert.IsTrue(g.Find<Debt>().Borrow(Lender.Shark, g.Find<Debt>().Offers(Lender.Shark)[3]));
+            foreach (int heat in new[] { 0, 60, 77, 100 })
+                foreach (int cash in new[] { costs.BiggestBet, RaidRisk.Bribe(g) - 1, RaidRisk.Bribe(g), keep - 1 })
+                {
+                    g.Set(Stat.Heat, heat, "test"); g.Set(Stat.Cash, cash, "test");
+                    Assert.LessOrEqual(TycoonHud.DoorShort(g).Length, 66, TycoonHud.DoorShort(g));
+                }
+        }
+
+        // ---------- borç taksidi ----------
+        [Test] public void The_loan_payment_is_part_of_the_costs()
+        {
+            var debt = new Debt();
+            Day(2, debt); Table(); int before = costs.Tonight; string bill = costs.Bill;
+            StringAssert.DoesNotContain("loan", bill);
+            Assert.IsTrue(debt.Borrow(Lender.Bank, 700)); Assert.IsTrue(debt.Borrow(Lender.Shark, 1500));
+            int loan = debt.Data.bank.Instalment + debt.Data.shark.Instalment;
+            Assert.AreEqual(110 + 390, loan);
+            Assert.AreEqual(before + loan, costs.Tonight);
+            Assert.AreEqual(bill.Replace($" = {Lang.Money(before)}", $" + loan {Lang.Money(loan)} = {Lang.Money(before + loan)}"), costs.Bill);
+            Assert.AreEqual($"Costs tonight: {Lang.Money(before + loan)}", TycoonHud.DoorShort(g));
+            g.SkipNight();
+            Assert.AreEqual(loan, Paid(g.Report, Debt.BankLoan, Debt.SharkLoan, Debt.Interest), "kapıda yazan taksit ödendi");
+        }
+
+        [Test] public void A_payment_that_is_not_due_tonight_is_not_counted()
+        {
+            var debt = new Debt();
+            Day(2, debt); Table(); int before = costs.Tonight;
+            Assert.IsTrue(debt.BorrowTonight(3000));
+            Assert.AreEqual(0, debt.Tonight); Assert.AreEqual(before, costs.Tonight);
+            g.SkipNight(); g.NextDay();
+            Assert.AreEqual(debt.Data.shark.Instalment, debt.Tonight);
+        }
+
+        // ---------- gece ödenemeyen kazanç ----------
+        [Test] public void Only_the_first_unpaid_win_of_a_night_is_told()
+        {
+            var floor = new NightFloor();
+            Day(1, floor); Table();
+            for (int night = 0; night < 2; night++)
+            {
+                Assert.IsTrue(g.OpenNight());
+                Assert.AreEqual("No cash for a $1,200 win. Guests trust you less.", floor.UnpaidNews(1200));
+                Assert.IsNull(floor.UnpaidNews(900), "aynı gece ikinci bildirim çıktı");
+                g.SkipNight(); g.NextDay();
+            }
         }
 
         /// Sayılan kat gerçek ellere uyuyor: tablodaki hiçbir kazanç, roket ve mayının hiçbir eli ondan çok ödemez.

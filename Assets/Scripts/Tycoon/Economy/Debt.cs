@@ -271,6 +271,9 @@ namespace Casino.Tycoon
             News = false;
         }
 
+        /// Bu gece kasadan istenecek taksitler, ikisi birlikte. Kapıdaki gider bunu da sayar (#1139).
+        public int Tonight => lenders.Select(Of).Where(x => x.left > 0 && !x.grace).Sum(x => x.Instalment);
+
         public override void NightEnd(NightReport report)
         {
             foreach (var l in lenders)
