@@ -777,7 +777,7 @@ namespace Casino.Tycoon
             }
             float third = (east + AlleyHalf - road) / 3, half = (south + north) / 2;
             var xs = Streets(west, east, 17, new[] { road, road + third, road + third * 2 });
-            var zs = Streets(south, north, 14.5f, new[] { half });
+            var zs = Streets(south, north, 16, new[] { half });
             var dice = new System.Random(1203);
             for (int i = 0; i + 1 < xs.Count; i++) for (int j = 0; j + 1 < zs.Count; j++)
             {
