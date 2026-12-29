@@ -251,6 +251,35 @@ namespace Casino.Tests
             debt = new Debt(); g = Game.Open(debt, new Shop(), new ItemShop()); g.Load(f);
         }
 
+        // ---------- son gece (#1159) ----------
+        [Test] public void Everything_left_is_paid_on_the_final_night()
+        {
+            Day(); g.Core.night = Tuning.Nights;
+            Borrow(Lender.Bank, 700); Borrow(Lender.Shark, 1000);
+            Assert.AreEqual(770 + 1300, debt.Tonight, "kapıdaki gider hepsini sayar");
+            g.SkipNight();
+            Assert.AreEqual(1500 - 70 - 300, g.Cash); Assert.AreEqual(-370, g.Report.Profit);
+            Assert.AreEqual((0, 0), (debt.Data.bank.left, debt.Data.shark.left)); Assert.AreEqual(2, g.Report.notes.Count(n => n.StartsWith("Last night: you paid")));
+            g.NextDay(); Assert.AreEqual((Game.NightsDone, 1130), (g.Ending, g.Cash));
+        }
+
+        [Test] public void A_loan_taken_on_the_final_night_is_paid_even_from_an_empty_safe()
+        {
+            Day(); g.Core.night = Tuning.Nights; g.Set(Stat.Cash, 100, "test"); g.OpenNight();
+            Assert.IsTrue(debt.BorrowTonight(1000)); g.Add(Stat.Cash, -1000, "winner");
+            g.SkipNight();
+            Assert.AreEqual(-1200, g.Cash); Assert.AreEqual(0, debt.Data.shark.left);
+        }
+
+        [Test] public void Sixty_nights_change_nothing_before_the_last_or_when_playing_on()
+        {
+            foreach (var (night, endless) in new[] { (Tuning.Nights - 1, false), (Tuning.Nights + 5, true) })
+            {
+                Day(); g.Core.night = night; g.Core.endless = endless; Borrow(Lender.Bank, 700); g.SkipNight();
+                Assert.AreEqual((6, 2200 - 110), (debt.Data.bank.left, g.Cash)); Game.Close();
+            }
+        }
+
         // ---------- kâr ve kayıt ----------
         [Test] public void Repaying_a_loan_is_not_a_loss_but_interest_is()
         {

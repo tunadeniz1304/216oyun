@@ -687,3 +687,8 @@ Bedel, kira ve sayılar öneridir.
 ## Kilitli seçeneğin nedeni kartta (#1142)
 - Olay kartında kapalı seçeneğin altında nedeni yazar, ipucunda tekrarlanmaz. Açık seçeneklerde yine yalnız ad, şans ve fiyat durur (#902, 11A).
 - Salon derbide de dolacaksa derbi kartı gelmez. Bahis salonu varsa her durumda gelir.
+
+## Son gecede borç kalmaz (#1159)
+- 60. gecede ve veda gecesinde banka, Rıza ve büyük kazanana kalan borcun hepsi kasadan alınır. Kasa eksiye düşebilir. Üç taksidi kaçan borcu yine haciz çözer.
+- Son gece borç almak serbesttir, ama ekranda taksit yerine o gece ödenecek toplam yazar.
+- `Last call` plakası rapor kapanınca yazılır; haciz ya da baskın oyunu bitirirse yazılmaz.
