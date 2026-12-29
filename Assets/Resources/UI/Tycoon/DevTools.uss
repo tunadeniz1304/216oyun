@@ -1,0 +1,46 @@
+.panel.he-dev {
+    top: 8%;
+    left: 3%;
+    width: 940px;
+    max-width: 94%;
+    max-height: 84%;
+    padding: 18px 22px;
+    background-color: var(--slate);
+    border-color: var(--slate-line);
+}
+.he-dev .dev-top { flex-direction: row; align-items: center; min-height: 56px; justify-content: space-between; margin-bottom: 14px; }
+.he-dev .unity-text-field { width: 46%; min-height: 48px; margin: 0; }
+.he-dev .unity-text-field__label {
+    min-width: 80px;
+    width: 80px;
+    font-size: 18px;
+    color: var(--text-soft);
+}
+.he-dev .unity-text-field__input {
+    background-color: var(--slate-deep);
+    color: var(--text);
+    border-color: var(--card-over);
+    border-radius: 8px;
+    padding: 0 12px;
+    font-size: 20px;
+    min-height: 48px;
+    --unity-cursor-color: var(--amber);
+}
+.he-dev .unity-text-field__input:focus { border-color: var(--amber); }
+.he-dev .he-row { min-height: 56px; }
+.he-dev .dev-tabs { flex-direction: row; align-items: center; min-height: 56px; margin-bottom: 12px; }
+.he-dev .btn.dev-tab { flex-grow: 1; padding: 0 10px; margin: 0 3px; }
+.he-dev .btn.dev-on { background-color: var(--amber-soft); border-color: var(--amber); }
+.he-dev .dev-on .hint-text { color: var(--amber); }
+.he-dev .btn, .he-dev .btn.step {
+    height: auto;
+    min-height: 48px;
+    min-width: 52px;
+    flex-shrink: 0;
+    padding: 6px 12px;
+}
+.he-dev .hint-text, .he-dev .group, .he-dev .he-name { font-size: 18px; }
+.he-dev .he-name, .he-dev .he-dev-btn .hint-text { white-space: normal; flex-shrink: 1; }
+.he-dev .group { margin: 14px 0 6px; color: var(--amber); }
+.he-dev .he-dev-btn { justify-content: flex-start; }
+.he-dev .dev-room .step, .he-dev .dev-venue .step { min-width: 104px; }

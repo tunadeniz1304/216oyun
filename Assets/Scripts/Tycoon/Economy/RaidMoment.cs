@@ -136,7 +136,7 @@ namespace Casino.Tycoon
             // menüye dönüldü, başka oyun yüklendi ya da gece bitti
             if (Game.I != game || !police.Announcing) { Finish(); return; }
             clock += Mathf.Min(Time.unscaledDeltaTime, .05f);
-            var kb = Keyboard.current;
+            var kb = DevMenu.Keys;
             var mouse = Mouse.current;
             bool skip = kb != null && kb.anyKey.wasPressedThisFrame || mouse != null && (mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame);
             done = clock >= Seconds(line) || skip && clock > Grace;
