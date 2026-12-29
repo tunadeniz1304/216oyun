@@ -715,3 +715,18 @@ Yeşil çuhanın ve fildişi pencerelerin yerine 1B paleti geldi. Eski modların
 - Hasan Amca eski mekânda çalışıyorsa 10.2'de gelmez, telefonla arar. Kart atlansaydı 10.3 hiç gelmezdi.
 - 3.4 salondaki fedai için ve salonda müşteri varken gelir, kamera masasındakini seçmez. 6.8 boş salonda gelmez.
 - Gündüz kartının kalan süresi kayda yazılır; kaydedip yükleyen süreyi baştan almaz.
+
+## Ana menü ve geceyi baştan başlatma (#1155)
+- Ana menü solda duran tek karttır (2B): `Continue`, `New game`, `Saves`, `Settings`, `Quit`. Sağda salon açık kalır, kamera onu kartın yanına ortalar.
+- `Continue` en son yazılan, bitmemiş oyunu açar ve hangi yuva olduğunu altında yazar. Hiç kayıt yoksa görünmez.
+- `New game` boş yuvayı kendisi seçer. Üçü de doluysa hangisinin üstüne başlanacağı sorulur, silmeden önce yine onay istenir.
+- Yuvalar aynı kartın içinde açılır, ayrı pencere yoktur. `Esc` geri döner.
+- Gece bırakılınca ana menüye değil aynı akşama dönülür. Oradan ana menüye çıkılabilir.
+- `Last call` oynanmadan `Keep playing` denirse önce sorulur: veda gecesi yalnız o sayfadan ve bir kez açılır.
+
+## Kamera, haksız oyun ve adlar (#1166)
+- Çalışan bir kamera kasa, banko, yazar kasa ya da bardan birini görüyorsa parayı görüyor sayılır. Eskiden yalnız sıradaki ilk para yerine bakılıyordu.
+- Kameranın dükkân kartı, kamera masasında kimse yokken %5, varken %10 yazar.
+- 2. ve 3. mekânda payı %10'u geçen masanın panelinde ısı ve itibar uyarısı kural seçilirken çıkar. Sınır bütün masaların ortalamasınadır.
+- Ekrandaki adlar: çalışan `Bouncer`, bahis odası `Race book`, içindeki gişe `Race book desk`, zengin müşteri `VIP guest`.
+- Raporda üçten fazla şikâyet ya da elektrik satırı varsa sonuna `and N more` yazar.

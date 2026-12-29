@@ -75,7 +75,7 @@ namespace Casino.Tests
             Day(); g.Set(Stat.Cash, 9000, "test"); foreach (var t in new[] { "radio", "jukebox", "aircon", "aircon", "neon", "chair" }) Put(t); Night();
             CollectionAssert.AreEqual(new[] { "aircon", "jukebox", "neon", "radio" }, g.Report.power.Select(x => x.type)); Assert.AreEqual(2, g.Report.power[0].count); Assert.AreEqual(50, g.Report.power[0].amount);
             Assert.AreEqual(-g.Report.power.Sum(x => x.amount), Line(g.Report, "Electricity"));
-            string N(string t) => Lang.T(Catalog.Get(t).name); Assert.AreEqual($"{N("aircon")} x2 $50, {N("jukebox")} $10, {N("neon")} $10", ReportScreen.PowerNote(g.Report));
+            string N(string t) => Lang.T(Catalog.Get(t).name); Assert.AreEqual($"{N("aircon")} x2 $50, {N("jukebox")} $10, {N("neon")} $10 and 1 more", ReportScreen.PowerNote(g.Report));
             Assert.AreEqual(4, JsonUtility.FromJson<NightReport>(JsonUtility.ToJson(g.Report)).power.Count); Assert.AreEqual(0, JsonUtility.FromJson<NightReport>("{}").power.Count, "eski kayıt");
         }
         [Test] public void Shop_cards_say_what_an_item_brings()

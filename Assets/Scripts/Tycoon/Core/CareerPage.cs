@@ -24,8 +24,9 @@ namespace Casino.Tycoon
             Pages(body, s, g);
 
             var buttons = TycoonHud.Box("cr-buttons", body);
-            if (g.Find<CareerBook>()?.CanLastCall == true) buttons.Add(Hud.Btn(null, "Last call", g.LastCall, "One more evening, with old friends. Only once.", "paper-btn cr-keep"));
-            if (!s.lost) buttons.Add(Hud.Btn(null, "Keep playing", g.KeepPlaying, null, "paper-btn cr-keep"));
+            bool farewell = g.Find<CareerBook>()?.CanLastCall == true;
+            if (farewell) buttons.Add(Hud.Btn(null, "Last call", g.LastCall, "One more evening, with old friends. Only once.", "paper-btn cr-keep"));
+            if (!s.lost) buttons.Add(Hud.Btn(null, "Keep playing", () => { if (farewell) SaveUI.ShowKeepPlayingConfirm(page, g.KeepPlaying); else g.KeepPlaying(); }, null, "paper-btn cr-keep"));
             else if (Saves.SecondChance(g.Core) != null) buttons.Add(Hud.Btn(null, "Try again", GameRunner.I.TryAgain, "Back to your first morning here. Only once.", "paper-btn cr-keep"));
             buttons.Add(Hud.Btn(null, "Main menu", GameRunner.I.ToMenu, null, "paper-btn cr-menu"));
         }

@@ -173,7 +173,7 @@ namespace Casino.Tycoon
             if (Running(d) is > 0 and var cost) all.Add($"Running cost: {Lang.Money(cost)} a night.");
             if (ItemStats.Breaks(d.type)) all.Add("Can break down. Repairs cost money.");
             if (IsClock(d.type)) all.Add(ClockHint);
-            if (d.type == "camera") all.Add(RobberyEvent.CameraBonus);
+            if (d.type == "camera") all.Add(RobberyEvent.ShopLine(Game.I));
             if (Zones.Radius(d.type) <= 0) return all;
             all.Add($"{(d.type == "camera" ? "Watches" : "Reaches")} {Meters(d.type)}. {Zones.Note(Game.I, d)}");
             if (Preview?.type == d.type) all.Add($"Best free spot: {(d.type == StaffHelp.Cabinet ? Count(Zones.Reached(Game.I.Venue.hall, Preview).Count, "thing") : Count(Zones.Reached(Game.I.Venue.hall, Preview).Count(i => HouseEdge.Of(i.type) != null), "table"))}.");

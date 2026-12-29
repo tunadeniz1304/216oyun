@@ -185,13 +185,20 @@ namespace Casino.Tycoon
         }
         /// Kameraların gücü: güvenlik odası varken masasında kimse oturmuyorsa yarım (#993).
         public static float Power(Game g) => SecurityRoom.Power(g);
-        /// Kamera paranın durduğu yeri görüyor mu?
-        public static bool SeesCash(Game g) => Sees(g, Till(g)?.id ?? 0);
-        /// Bu kamera paranın durduğu yeri görüyor mu? Para yeri yoksa çalışan kamera yeter.
+        /// Çalışan kameralardan biri paranın durduğu yerlerden birini görüyor mu?
+        public static bool SeesCash(Game g) => g?.Venue?.hall is { } hall && hall.items.Exists(i => SeesCash(g, i));
+        /// Bu kamera paranın durduğu bir yeri görüyor mu? Para yeri yoksa çalışan kamera yeter.
         public static bool SeesCash(Game g, ItemData camera)
         {
             if (g?.Venue?.hall == null || camera == null || camera.type != "camera" || g.OutOfUse(camera) != null) return false;
-            return Till(g) is { } till ? Covers(g.Venue.hall, camera, till) : true;
+            var points = CashPoints(g);
+            return points.Count == 0 || points.Exists(p => Covers(g.Venue.hall, camera, p));
+        }
+        /// Çalışan kasa, banko, yazar kasa ve barlar. Hiçbiri çalışmıyorsa hepsi: para yine orada durur.
+        static List<ItemData> CashPoints(Game g)
+        {
+            var all = g.Venue.hall.items.FindAll(i => Tills.Contains(i.type));
+            return all.FindAll(i => g.OutOfUse(i) == null) is { Count: > 0 } open ? open : all;
         }
         /// Paranın durduğu eşya (kasa, banko, yazar kasa ya da bar), yoksa null.
         public static ItemData Till(Game g)

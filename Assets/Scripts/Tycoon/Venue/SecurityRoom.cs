@@ -12,8 +12,8 @@ namespace Casino.Tycoon
         public const string Desk = "cameradesk", Camera = "camera";
         /// Masada kimse yokken kameranın gücü.
         public const float HalfPower = .5f;
-        public const string NoRoom = "Needs a security room", NoDesk = "Needs a camera desk", NoGuard = "Needs a guard at the desk";
-        public const string Alone = "Half power: no guard at the desk.";
+        public const string NoRoom = "Needs a security room", NoDesk = "Needs a camera desk", NoGuard = "Needs a bouncer at the desk";
+        public const string Alone = "Half power: no bouncer at the desk.";
 
         public static bool IsDesk(ItemData d) => d?.type == Desk;
         /// Salondaki kamera masası, yoksa null.
@@ -37,7 +37,7 @@ namespace Casino.Tycoon
         {
             if (G.Venue == null || Power(G) >= 1) return;
             float all = G.Venue.hall.items.Where(d => d.type == Camera && G.OutOfUse(d) == null).Sum(d => ItemStats.Value(d, Mod.Security));
-            if (all > 0) m.Add(Mod.Security, -all * (1 - HalfPower), "No guard at the camera desk");
+            if (all > 0) m.Add(Mod.Security, -all * (1 - HalfPower), "No bouncer at the camera desk");
         }
 
         public override void BuildUI(TycoonHud hud)

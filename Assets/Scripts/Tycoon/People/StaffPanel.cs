@@ -785,7 +785,7 @@ namespace Casino.Tycoon
         {
             var watcher = S.WatcherOf(d.id);
             var head = TycoonHud.Box("staff-seat", section, true);
-            head.Add(Hud.Text(watcher != null ? $"Guard: {watcher.name}" : "No guard: half power", watcher != null ? "staff-seat-name" : "staff-seat-closed"));
+            head.Add(Hud.Text(watcher != null ? $"Bouncer: {watcher.name}" : "No bouncer: half power", watcher != null ? "staff-seat-name" : "staff-seat-closed"));
             head.Add(Button(watcher != null ? "Change" : "Assign", () => { picking = !picking; FillSection(); }, picking ? "on small" : "small"));
             if (!picking) return;
 
@@ -799,7 +799,7 @@ namespace Casino.Tycoon
                 bool here = w.table == d.id;
                 options.Add(Button($"{w.name}, skill {w.skill}, {(here ? "here" : "on the floor")}", () => { picking = false; S.Assign(w, d.id); }, here ? "on pick" : "pick"));
             }
-            if (watcher != null) options.Add(Button("No guard", () => { picking = false; S.Assign(watcher, 0); }, "pick"));
+            if (watcher != null) options.Add(Button("No bouncer", () => { picking = false; S.Assign(watcher, 0); }, "pick"));
             if (S.WhyLocked(Role.Guard) == null) options.Add(Button("Hire a bouncer", () => { picking = false; role = Role.Guard; hud.CloseWindow(); Open(true); }, "pick"));
         }
 
