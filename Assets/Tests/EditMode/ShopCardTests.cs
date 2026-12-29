@@ -137,15 +137,16 @@ namespace Casino.Tests
         }
 
         // ---------- yerleşim ----------
-        [Test] public void A_few_cards_make_a_short_strip_in_the_middle()
+        /// Kart sayısı, kategori adı ve sağ panel hesaba girmez (#1211). Ekrandaki dikdörtgeni ShopDrawerGallery ölçer.
+        [TestCase(1920)] [TestCase(2560)] [TestCase(1477)] public void The_drawer_always_fills_the_same_place(float screen)
         {
-            var (left, width) = Hud.DrawerSpan(5, 400, 1920, 20);
-            Assert.Less(width, 1200); Assert.AreEqual(1920 / 2f, left + width / 2, .5f);
+            var (left, width) = Hud.DrawerSpan(screen);
+            Assert.AreEqual(110, left); Assert.AreEqual(screen - 20, left + width, .5f);
         }
-        [TestCase(1920)] [TestCase(2560)] public void Many_cards_never_leave_the_screen(float screen)
+        [TestCase(".he-tray .card-scroll")] [TestCase(".he-tray .card.fx")] public void Its_height_does_not_follow_the_cards(string part)
         {
-            var (left, width) = Hud.DrawerSpan(30, 400, screen, 366);
-            Assert.AreEqual(110, left, .5f); Assert.AreEqual(screen - 366, left + width, .5f);
+            string uss = System.IO.File.ReadAllText("Assets/Resources/UI/Hud.uss"); int at = uss.IndexOf("\n" + part + " {");
+            Assert.Greater(at, 0, part); StringAssert.IsMatch(@"[ ;]height: \d+px", uss.Substring(at, uss.IndexOf('}', at) - at));
         }
         [Test] public void Item_tools_move_out_from_under_the_door_button()
         {
@@ -154,8 +155,6 @@ namespace Casino.Tests
             Assert.AreEqual(372, Hud.LeftOfDoor(new Rect(500, 420, 320, 62), door)); Assert.AreEqual(500, Hud.LeftOfDoor(new Rect(500, 200, 320, 62), door), "üstündeyse kalır");
             Assert.AreEqual(500, Hud.LeftOfDoor(new Rect(500, 420, 320, 62), default), "kapı yokken");
         }
-        [Test] public void The_strip_is_never_narrower_than_its_tabs() => Assert.GreaterOrEqual(Hud.DrawerSpan(1, 600, 1920, 20).width, 600);
-
         [Test] public void A_message_moves_under_the_buttons_of_the_selected_item()
         {
             var say = new Rect(800, 152, 300, 44);

@@ -40,6 +40,43 @@ namespace Casino.EditorTools
             Debug.Log($"SERIT {name}: şerit {d.width:0}x{d.height:0}, ekranın yüzde {100 * d.height / Root.worldBound.height:0}'i");
         }
 
+        /// Kategoriler, seçim ve sağ panel değişirken çekmece, düğmeleri ve ✕ kıpırdamıyor mu (#1211)?
+        static IEnumerator Still(string name)
+        {
+            string Place() => string.Join(" ", new[] { Drawer, Drawer.Q(className: "card-scroll"), Shut }.Concat(Drawer.Query(className: "tab").ToList().Where(t => t.resolvedStyle.display != DisplayStyle.None)).Select(e => $"{e.worldBound.x:0},{e.worldBound.y:0},{e.worldBound.width:0},{e.worldBound.height:0}"));
+            var cards = Drawer.Q<ScrollView>(className: "card-scroll");
+            string first = null;
+            void Same(string step)
+            {
+                first ??= Place();
+                Check(Place() == first, $"{name}, {step}: çekmece oynadı\n{first}\n{Place()}");
+                var tall = Root.Query(className: "card").ToList().Select(c => Mathf.Round(c.worldBound.height)).Distinct().ToList();
+                Check(tall.Count == 1, $"{name}, {step}: kartların boyu farklı: {string.Join(" ", tall)}");
+                foreach (var c in Root.Query(className: "card").ToList())
+                    if (c.Children().Where(x => x.resolvedStyle.position == Position.Relative).Max(x => x.worldBound.yMax) > c.worldBound.yMax + .5f) Problems.Add($"{name}, {step}: {c.userData} kartının yazısı taşıyor");
+                Shot($"drawer_still_{name}_{step}");
+            }
+            foreach (var (group, _, sections) in Hud.DrawerGroups)
+            {
+                if (Tab(sections[0]).resolvedStyle.display == DisplayStyle.None) continue;
+                Click(Tab(sections[0])); yield return 10;
+                Check(cards.scrollOffset.x == 0, $"{name}, {group}: kartlar baştan başlamadı");
+                Same(group.Split(' ')[0]);
+                cards.scrollOffset = new Vector2(400, 0); yield return 2;
+            }
+            Click(Card("floor:5")); yield return 10; Same("paint");
+            Decorating.Stop(); Hud.I.ClosePanels(); yield return 5;
+            if (World.I.items.Values.FirstOrDefault(p => p.data.type == "roulette") is { } table)
+            {
+                int cash = G.Cash; G.Set(Stat.Cash, 5, "Test");
+                BuildController.I.Select(table); yield return 15; Same("item");
+                var side = Root.Q(className: "side");
+                Check(Hud.I.SideOpen && !side.worldBound.Overlaps(Drawer.worldBound), $"{name}: sağ panel çekmeceye biniyor {side.worldBound} {Drawer.worldBound}");
+                BuildController.I.Select(null); G.Set(Stat.Cash, cash, "Test"); yield return 5;
+            }
+            Click(Tab(Catalog.Categories[0])); yield return 10;
+        }
+
         static IEnumerator Walk()
         {
             var before = Settings.Text;
@@ -47,6 +84,7 @@ namespace Casino.EditorTools
             Click(Root.Q(className: "map-buy")); yield return 2;
             IntroStage.I.End(); yield return Quiet;
             Head("first_night");
+            for (var e = Still("first_night"); e.MoveNext();) yield return e.Current;
             Check(Hud.I.DrawerOpen, "şerit açık başlamadı");
             Click(Shut); yield return Quiet;
             Check(!Hud.I.DrawerOpen && Drawer.resolvedStyle.display == DisplayStyle.None, "Close şeridi kapatmadı");
@@ -63,7 +101,13 @@ namespace Casino.EditorTools
                 {
                     Size(w, h); Settings.Text = text; yield return Quiet;
                     Head($"{w}_{text}");
+                    for (var e = Still($"{w}_{text}"); e.MoveNext();) yield return e.Current;
                 }
+            Size(1024, 768); Settings.Text = TextSize.Large; yield return Quiet;
+            for (var e = Still("1024_Large"); e.MoveNext();) yield return e.Current;
+            Settings.Text = TextSize.Normal; yield return Quiet;
+            for (var e = Still("1024_Normal"); e.MoveNext();) yield return e.Current;
+            Size(1920, 1080); yield return Quiet;
 
             // ---------- dükkân kartı değerleri: simge ve ipucu (#904) ----------
             Click(Tab(Catalog.Get("plant").cat)); yield return 10;
