@@ -86,7 +86,7 @@ namespace Casino.Tests
         [Test] public void A_toilet_needs_the_plumbing()
         {
             var rooms = new Rooms(); var g = Day(out var works, rooms); var toilet = RoomDefs.Of(RoomKind.Toilet);
-            Assert.AreEqual("Needs plumbing first", rooms.WhyNot(toilet)); Assert.IsFalse(rooms.Buy(toilet)); Assert.IsNull(rooms.WhyNot(RoomDefs.Of(RoomKind.Bar))); works.Buy(Def(RenovationKind.Water)); Assert.IsTrue(rooms.Buy(toilet)); Assert.AreEqual(3000 - 500 - 600, g.Cash);
+            Assert.AreEqual(Rooms.NeedsPlumbing, rooms.WhyNot(toilet)); Assert.IsFalse(rooms.Buy(toilet)); Assert.IsNull(rooms.WhyNot(RoomDefs.Of(RoomKind.Bar))); works.Buy(Def(RenovationKind.Water)); Assert.IsTrue(rooms.Buy(toilet)); Assert.AreEqual(3000 - 500 - 600, g.Cash);
         }
         [Test] public void Without_water_a_sink_does_nothing_and_says_so()
         {

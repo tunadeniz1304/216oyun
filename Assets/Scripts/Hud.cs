@@ -115,6 +115,8 @@ namespace Casino
         void Toggle(Side s) { B.Cancel(); B.Select(null); open = open == s ? Side.None : s; Refresh(); }
         public void ClosePanels() { Tycoon.Decorating.Stop(); open = Side.None; help.style.display = DisplayStyle.None; Refresh(); }
 
+        /// Dükkân kapalıysa açar: oda kartındaki Open Items (#1163).
+        public void OpenItems() { if (!drawerOpen) ShowDrawer(); }
         /// Dükkânı açar, açıksa kapatır: soldaki Items düğmesi ve şeridin sağ üstündeki Close.
         void ShowDrawer() { drawerOpen = !drawerOpen; Refresh(); IsoCamera.I.Frame(); }
         public static readonly (string name, Ico icon, string[] sections)[] DrawerGroups =

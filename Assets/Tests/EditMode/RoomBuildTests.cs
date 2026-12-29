@@ -113,9 +113,38 @@ namespace Casino.Tests
         {
             Open(); Buy(RoomKind.Security); var desk = Put(SecurityRoom.Desk, RoomKind.Security);
             var staff = g.Find<Staff>(); staff.Assign(staff.ForceHire(Role.Guard), desk.id);
-            Assert.AreEqual(Rooms.OpensLater, g.OutOfUse(desk)); Assert.IsFalse(SecurityRoom.Manned(g)); Assert.AreEqual(SecurityRoom.HalfPower, SecurityRoom.Power(g));
+            Assert.AreEqual(Rooms.OpensLater, g.OutOfUse(desk)); Assert.IsFalse(SecurityRoom.Manned(g)); Assert.AreEqual(1, SecurityRoom.Power(g), "yapılan oda kameraları etkilemez");
+            Assert.AreEqual(Rooms.OpensLater, SecurityRoom.Missing(g), "kamera kilidi açılmaz"); Assert.AreEqual(Rooms.OpensLater, ItemShop.UnlockText(Catalog.Get(SecurityRoom.Camera)));
             Night();
-            Assert.IsNull(g.OutOfUse(desk)); Assert.IsTrue(SecurityRoom.Manned(g));
+            Assert.IsNull(g.OutOfUse(desk)); Assert.IsTrue(SecurityRoom.Manned(g)); Assert.IsNull(SecurityRoom.Missing(g));
+        }
+
+        /// #1163: kapalı oda kira ödetmez, açıldığı sabah kiraya girer.
+        [Test] public void A_room_being_built_pays_no_rent([Values(1, 2, 3)] int tier)
+        {
+            Open(tier); int before = Rooms.Rent, due = g.Find<Costs>().RentDue;
+            Buy(RoomKind.Bar); int own = Rooms.RentOf(Zone(RoomKind.Bar), tier); Assert.Greater(own, 0);
+            Assert.AreEqual((before, due), (Rooms.Rent, g.Find<Costs>().RentDue));
+            int paid = 0; g.Changed += (stat, amount, why) => { if (stat == Stat.Cash && why == "Rent") paid += (int)amount; };
+            Night();
+            Assert.AreEqual(-due, paid, "o gece kesilen kira"); Assert.AreEqual(before + own, Rooms.Rent);
+        }
+
+        [Test] public void A_vault_or_a_stage_being_built_changes_nothing()
+        {
+            Open(3); Buy(RoomKind.Vault); var staff = g.Find<Staff>();
+            Assert.AreEqual(0, g.Value(Staff.SafeRoom)); Assert.AreEqual(Rooms.OpensLater, staff.WhyLocked(Role.Accountant));
+            Buy(RoomKind.Stage); var mic = Catalog.Get("karaoke").NewData(); bool Blocked() => g.Systems.Any(s => s.OutOfUse(mic) == "Stage is here");
+            Assert.IsFalse(Blocked(), "sahne yapılırken karaoke çalışır");
+            Night();
+            Assert.AreEqual(1, g.Value(Staff.SafeRoom)); Assert.IsNull(staff.WhyLocked(Role.Accountant)); Assert.IsTrue(Blocked());
+        }
+
+        [Test] public void The_message_says_when_it_opens_and_where_to_go_next()
+        {
+            Open(); Assert.AreEqual("The toilet is ready. Open Items and place a sink or a WC in it.", Rooms.Bought(Rooms.Def(RoomKind.Toilet)));
+            Buy(RoomKind.Vault); Assert.AreEqual("The vault is being built and opens tomorrow morning.", Rooms.Bought(Rooms.Def(RoomKind.Vault)));
+            Put("wc", RoomKind.Toilet); Assert.AreEqual("The toilet is ready. Place a sink or a WC in it.", Rooms.Bought(Rooms.Def(RoomKind.Toilet)));
         }
 
         /// Perde ve iskele kapının önündeki boş yere sığar, eşyaya değmez.

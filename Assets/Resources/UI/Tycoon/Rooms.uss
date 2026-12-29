@@ -61,6 +61,8 @@
 .rooms-wider-text { flex-grow: 1; flex-basis: 0; margin-right: 10px; }
 .rooms-wider .btn.rooms-buy { min-width: 160px; margin: 0; flex-shrink: 0; }
 .rooms-wider .rooms-name { font-size: 22px; white-space: normal; }
+.rooms-link { -unity-font-style: bold; }
+.rooms-link:hover { color: #1F6E41; }
 .rooms-wider .rooms-why { -unity-text-align: upper-left; }
 
 /* ---------- yıldız, komşu ve basamak (#684) ---------- */

@@ -98,7 +98,7 @@ namespace Casino.Tycoon
             if (OnShow) m.Times(Press.RobberyTimes, 1 + RaffleNumbers.Robbery * (Guarded ? .5f : 1), Why);
         }
         /// Güvenlik odası çalışıyor mu: oda var, masasında bir fedai oturuyor.
-        bool Guarded => Rooms.Has(RoomKind.Security) && SecurityRoom.Manned(G);
+        bool Guarded => Rooms.Ready(RoomKind.Security) && SecurityRoom.Manned(G);
         /// Çekilişin müşteri çarpanı, araba salonda değilse 1. Ayakta bakana yer gerekmediği için salonun tavanı da bu kadar yükselir (NightShift.Plan).
         internal float Crowd => off || !OnShow ? 1 : Data.hit ? Row.good : Row.poor;
 
