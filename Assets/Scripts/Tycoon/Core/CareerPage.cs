@@ -115,7 +115,7 @@ namespace Casino.Tycoon
             var right = TycoonHud.Box("rp-side", cols);
             var say = TycoonHud.Box("rp-say", right);
             var look = EventFaces.Of(Speaker.Necmi);
-            TycoonHud.Box("rp-face", say).style.backgroundImage = Portraits.Of("event " + look.Key, () => look);
+            TycoonHud.Box("rp-face", say).style.backgroundImage = Portraits.Of("paper " + look.Key, () => look, Portraits.Paper);
             var words = TycoonHud.Box("rp-words", say);
             words.Add(Hud.Text(s.boss, "cr-boss"));
             words.Add(Hud.Text(s.words, "cr-words"));

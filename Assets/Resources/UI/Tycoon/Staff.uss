@@ -1,6 +1,6 @@
 /* Personel penceresi ve masa panelindeki krupiye satırı. */
 
-.staff-body { width: 980px; flex-shrink: 1; }
+.staff-body { width: 980px; flex-grow: 1; flex-shrink: 1; min-height: 0; }
 .staff-tip { flex-direction: row; align-items: center; margin-bottom: 8px; }
 .staff-tip .staff-face { width: 40px; height: 40px; }
 .staff-bubble { font-size: 18px; color: var(--text); background-color: var(--slate-light); border-radius: 14px 14px 14px 2px; margin: 0 0 0 8px; padding: 6px 12px; white-space: normal; }
@@ -15,17 +15,17 @@
 .btn.staff-btn.train-all { height: 40px; padding: 0 14px; margin: 0 10px 0 0; }
 
 /* Team */
-.staff-list { flex-shrink: 1; max-height: 620px; }
-.staff-hire-list { flex-shrink: 1; }
+.staff-list { flex-grow: 1; flex-shrink: 1; min-height: 0; }
+.staff-hire-list { flex-grow: 1; flex-shrink: 1; min-height: 0; }
 .staff-grid { flex-direction: row; flex-wrap: wrap; flex-shrink: 0; }
 .staff-empty { font-size: 18px; color: var(--text-soft); margin: 24px 0; padding: 0; -unity-text-align: middle-center; }
-.staff-row { width: 32%; flex-shrink: 0; border-width: 2px; border-radius: 12px; border-color: var(--card-line); background-color: var(--card); margin: 0 0.6% 12px 0.6%; padding: 12px; }
-.staff-row .staff-face-big { align-self: center; width: 120px; height: 120px; }
+.staff-row { width: 32%; flex-shrink: 0; border-width: 2px; border-radius: 12px; border-color: var(--card-line); background-color: var(--card); margin: 0 0.6% 8px 0.6%; padding: 8px 10px; }
+.staff-row .staff-face-big { align-self: center; width: 92px; height: 92px; }
 .staff-row .staff-role-icon { position: absolute; right: 12px; top: 12px; }
 .staff-row .staff-name, .staff-row .staff-role, .staff-row .staff-warning { white-space: normal; -unity-text-align: middle-center; }
 .staff-row .staff-name { font-size: 21px; -unity-font-style: bold; }
 .staff-row .staff-doing { align-self: center; }
-.staff-row .staff-stat { width: 100%; flex-direction: row; align-items: center; justify-content: space-between; padding: 2px 10px; }
+.staff-row .staff-stat { width: 100%; flex-direction: row; align-items: center; justify-content: space-between; padding: 1px 8px; }
 .staff-face { width: 56px; height: 56px; border-radius: 10px; flex-shrink: 0; }
 .staff-who { align-items: stretch; }
 .staff-name { font-size: 19px; margin: 0; padding: 0; color: var(--text); }

@@ -20,6 +20,8 @@ namespace Casino.Tycoon
             ["cabin"] = (1.6f, 0, .4f), ["flush"] = (5, 2, .4f), ["tap"] = (4, 2, .34f),
             // sahne
             ["piano"] = (6, 4, .5f), ["mic"] = (17, 9, .4f), ["murmur"] = (9, 5, .4f), ["clap"] = (1.5f, 1, .34f),
+            // eğlence masaları (#1241): seyrek, yalnız kameraya yakınken
+            ["pool"] = (5.5f, 4.5f, .24f), ["foosball"] = (4.5f, 3.5f, .24f), ["airhockey"] = (4, 3, .24f), ["arcade"] = (5, 4, .22f), ["pinball"] = (4.5f, 3.5f, .24f),
             // dans pisti ve DJ kabini (#649): aralar uzun ve hep farklı, ritim çıkmaz
             ["step"] = (3, 3, .3f), ["vinyl"] = (6, 5, .34f),
             // çalışan
@@ -49,6 +51,8 @@ namespace Casino.Tycoon
         public const int QuietCrowd = 10;
         /// Yürüme sesi yalnız kameraya bu kadar yakınken duyulur.
         public const float WalkNear = .45f;
+        /// Eğlence masalarının sesi yalnız kameraya bu kadar yakınken duyulur (#1241).
+        public const float PastimeNear = .35f;
         const float Stride = .55f;
         /// Akor her seferinde bunlardan biri kadar kayar; sırası zar, ezgi çıkmaz.
         static readonly float[] chords = { 1, .891f, 1.122f, .749f };
@@ -175,6 +179,7 @@ namespace Casino.Tycoon
             // masada küçük kazanç ve kayıp (HallCheer); büyük kazancın kendi sesi var (NightFloor)
             if (a.Using)
             {
+                if (a.body.act == Act.PlayTable && Pastimes.SoundOf(a.seat?.item?.data?.type) is { } pastime && near(at) >= PastimeNear) Ask(pastime, at, false);
                 if (a.body.Doing != s.gesture && a.body.Doing is (Gesture.Win or Gesture.Lose)) React(a, s, at);
             }
             else if (a.body.act == Act.Cheer && a.StateName == "Think") Ask("clap", at, false); // sahneyi ayakta seyreden alkışlıyor
