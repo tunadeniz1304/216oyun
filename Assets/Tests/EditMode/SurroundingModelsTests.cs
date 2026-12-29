@@ -57,7 +57,7 @@ namespace Casino.Tests
             {
                 var site = Build(district, extra);
                 int count = 0;
-                foreach (var kit in site.tall.Append(site.props).Append(site.ground))
+                foreach (var kit in site.tall.Append(site.props).Append(site.ground).Append(site.town))
                 {
                     if (kit.Empty) continue;
                     var points = Points(kit);

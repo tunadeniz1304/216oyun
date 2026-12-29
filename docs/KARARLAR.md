@@ -743,13 +743,17 @@ Yeşil çuhanın ve fildişi pencerelerin yerine 1B paleti geldi. Eski modların
 
 ## Liman çevresi (#1170)
 - 1. mekân ada değildir: deniz yalnız ön kenarda, öbür üç yanda sokaklar, depolar ve evler vardır. En uzak bakışta da ekranın köşesine kadar sürer.
-- Limanda hiçbir yapı kamera dönünce gizlenmez, çünkü hepsi salonu kapatmayacak kadar uzaktır. Konteynerler yalnız iki yük sahasında durur. Çarşı eskisi gibi, öndeki yapıları gizler.
+- Limanda hiçbir yapı kamera dönünce gizlenmez, çünkü hepsi salonu kapatmayacak kadar uzaktır. Konteynerler yalnız iki yük sahasında durur. Çarşıda yalnız salonun dibindeki dükkân sıraları gizlenir.
 - Sokak yayaları yolun ucunda küçülmez, tam boyda saydamlaşıp kaybolur.
 
 ## Sahil çevresi (#1202)
 - 3. mekân ada değildir: deniz yalnız plaj tarafında, öbür üç yanda oteller, evler, parklar ve sokaklar vardır. Plaj, tahta yol ve arkasındaki sahil yolu iki uçta da ekranın dışına sürer.
 - İki otel otoparkın arkasındadır, salonu hiçbir açıda kapatmaz. Liman gibi burada da kamera dönünce hiçbir yapı gizlenmez.
 - Mekânın önündeki su boştur, gemi oraya yanaşır (#1205).
+
+## Çarşı çevresi (#1203)
+- 2. mekân tamamen karadadır, su yoktur: dört yan dar sokaklı, tenteli, ampul dizili çarşı mahallesidir ve ekranın köşesine kadar sürer.
+- Salonun dibindeki dükkân sıraları kameranın önüne gelince eskisi gibi gizlenir. Arkadaki mahalle uzaktır, her açıda yerinde kalır.
 
 ## Üst şerit, siren ve dükkân çekmecesi (#1156)
 - Yedi gösterge tek parça şerittedir. Her gözün eni sabit, rakamların eni eşittir: para artarken ne komşusu ne de kendi yazısı oynar. Gece şerit yalnız kapı açılınca bir kez genişler.
