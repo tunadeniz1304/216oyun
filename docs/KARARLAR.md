@@ -752,7 +752,7 @@ Yeşil çuhanın ve fildişi pencerelerin yerine 1B paleti geldi. Eski modların
 - Mekânın önündeki su boştur, gemi oraya yanaşır (#1205).
 
 ## Çarşı çevresi (#1203)
-- 2. mekân tamamen karadadır, su yoktur: dört yan dar sokaklı, tenteli, ampul dizili çarşı mahallesidir ve ekranın köşesine kadar sürer.
+- 2. mekân tamamen karadadır, su yoktur: dört yan dar sokaklı, tenteli, vitrinleri gece yanan çarşı mahallesidir ve ekranın köşesine kadar sürer.
 - Salonun dibindeki dükkân sıraları kameranın önüne gelince eskisi gibi gizlenir. Arkadaki mahalle uzaktır, her açıda yerinde kalır.
 
 ## Üst şerit, siren ve dükkân çekmecesi (#1156)

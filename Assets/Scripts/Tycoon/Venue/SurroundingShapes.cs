@@ -754,7 +754,7 @@ namespace Casino.Tycoon
         // ---------- çarşının arkasındaki mahalle (#1203) ----------
         const float AlleyHalf = 1.25f;
 
-        /// Dört yan da karadır: dar sokaklar, tenteli dükkânlar, sokakların üstünde ampul dizileri. Ortadaki meydan (west-east, south-north) boş bırakılır.
+        /// Dört yan da karadır: dar sokaklar, tenteli ve ışıklı dükkânlar. Ortadaki meydan (west-east, south-north) boş bırakılır.
         static void Bazaar(Site s, float road, float west, float east, float south, float north)
         {
             var g = s.ground;
@@ -776,7 +776,7 @@ namespace Casino.Tycoon
                 return l;
             }
             float third = (east + AlleyHalf - road) / 3, half = (south + north) / 2;
-            var xs = Streets(west, east, 15.5f, new[] { road, road + third, road + third * 2 });
+            var xs = Streets(west, east, 17, new[] { road, road + third, road + third * 2 });
             var zs = Streets(south, north, 14.5f, new[] { half });
             var dice = new System.Random(1203);
             for (int i = 0; i + 1 < xs.Count; i++) for (int j = 0; j + 1 < zs.Count; j++)
@@ -786,7 +786,6 @@ namespace Casino.Tycoon
                 float a = xs[i] == road ? StreetHalf : AlleyHalf, b = xs[i + 1] == road ? StreetHalf : AlleyHalf;
                 Shops(s, xs[i] + a, xs[i + 1] - b, zs[j] + AlleyHalf, zs[j + 1] - AlleyHalf, dice);
             }
-            foreach (float z in zs) if (z < south || z > north) for (float x = -46; x < 48; x += 7.5f) if (x * x + z * z < 52 * 52 && Mathf.Abs(x - road) > 3) Bulbs(s.town, V(x, 3.5f, z));
         }
 
         /// Çarşı mahallesinin bir adası: bitişik dükkânlı evler, yakındakiler tenteli; ortada dar avlu.
@@ -802,10 +801,10 @@ namespace Casino.Tycoon
             foreach (bool back in new[] { false, true })
             {
                 float z = back ? z1 - .8f - Deepness / 2 : z0 + .8f + Deepness / 2, x = x0 + .5f;
-                while (x1 - .5f - x > 3)
+                while (x1 - .5f - x > 3.6f)
                 {
-                    float w = Mathf.Min(x1 - .5f - x, 3.4f + (float)dice.NextDouble() * 1.4f);
-                    if (x1 - .5f - x - w < 3) w = x1 - .5f - x;
+                    float w = Mathf.Min(x1 - .5f - x, 4.4f + (float)dice.NextDouble() * 1.6f);
+                    if (x1 - .5f - x - w < 3.6f) w = x1 - .5f - x;
                     var at = V(x + w / 2, Pave, z); x += w;
                     Block(k, at, back ? 180 : 0, w - .04f, Deepness, 3 + dice.Next(1, 3) * 1.9f, walls[dice.Next(walls.Length)], dice.Next(2) == 0 ? Pal.BrickDark : Pal.DarkGray, dice.Next(2) == 0, far < 60, dice);
                     if (far < 60) Awning(k, at, back ? 180 : 0, w - .3f, Deepness, cloth[dice.Next(cloth.Length)]);
@@ -825,15 +824,14 @@ namespace Casino.Tycoon
                 k.Raw(new List<Vector3> { V(a, 2.1f, -d / 2 - .95f), V(a, 2.6f, -d / 2), V(b, 2.6f, -d / 2), V(b, 2.1f, -d / 2 - .95f) }, new List<Vector2> { uv, uv, uv, uv }, new List<int> { 0, 1, 2, 0, 2, 3 }, V(0, 1, -.5f));
                 k.Raw(new List<Vector3> { V(a, 1.9f, -d / 2 - .95f), V(a, 2.1f, -d / 2 - .95f), V(b, 2.1f, -d / 2 - .95f), V(b, 1.9f, -d / 2 - .95f) }, new List<Vector2> { uv, uv, uv, uv }, new List<int> { 0, 1, 2, 0, 2, 3 }, Vector3.back);
             }
+            // vitrin: kapının iki yanında, gece yanar
+            var warm = Palette.UV(Pal.GlowWarm); float f = -d / 2 - .03f; k.S = Sub.Glow;
+            foreach (int e in new[] { -1, 1 })
+            {
+                float a = e < 0 ? -w / 2 + .15f : .7f, b = e < 0 ? -.7f : w / 2 - .15f;
+                k.Raw(new List<Vector3> { V(a, .6f, f), V(a, 1.95f, f), V(b, 1.95f, f), V(b, .6f, f) }, new List<Vector2> { warm, warm, warm, warm }, new List<int> { 0, 1, 2, 0, 2, 3 }, Vector3.back);
+            }
             k.S = old; k.Pop();
-        }
-
-        /// Sokağın bir yanından öbür yanına sarkan ampuller.
-        static void Bulbs(MeshKit k, Vector3 at)
-        {
-            var old = k.S; k.S = Sub.Glow;
-            for (int i = 0; i < 5; i++) { float t = i / 4f * 2 - 1; k.Box(at + V(t * .5f, -.55f * (1 - t * t), t * (AlleyHalf + .7f)), Vector3.one * .15f, Pal.GlowWarm, 0); }
-            k.S = old;
         }
 
         /// Otelin bodrumu: arkada ve yanda otoparkın ardında otel, ön kenarda kumsal ve deniz, öbür üç yanda sahil semti (#1202).
