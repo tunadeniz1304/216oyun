@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Casino.Tycoon
@@ -233,8 +234,28 @@ namespace Casino.Tycoon
             w.loyalty = dice.Next(StaffTuning.HireLoyaltyMin, StaffTuning.HireLoyaltyMax + 1);
             w.look = dice.Next();
             w.name = FreeName(dice);
+            FreeFace(w);
             return w;
         }
+
+        /// Çakışan yüz kendi zarıyla değişir (#1143): yetenek, sadakat, maaş ve ad aynı kalır. Kadrosu küçük işte herkes başka olamaz;
+        /// o zaman ekipten birine benzeyebilir ama aynı listedeki adaya benzemez. O da bulunmazsa son çıkan kalır.
+        void FreeFace(Worker w)
+        {
+            static string Face(Worker x) => PersonCast.Of(x.MakeLook());
+            var list = Data.pools.Find(p => p.role == KeyOf(w.Role))?.list.Select(Face).ToList() ?? new();
+            var team = Data.workers.Concat(Data.crew ?? new()).Where(x => x.role == w.role).Select(Face).ToList();
+            var dice = G.Dice("face" + w.id);
+            int? spare = null;
+            for (int i = 0; i < FaceTries; i++)
+            {
+                string face = Face(w);
+                if (!list.Contains(face)) { if (!team.Contains(face)) return; spare ??= w.look; }
+                w.look = dice.Next();
+            }
+            if (spare is { } look) w.look = look;
+        }
+        const int FaceTries = 40;
 
         bool Taken(string name) => Data.workers.Exists(w => w.name == name) || Data.crew?.Exists(w => w.name == name) == true || G.Core.past.Exists(v => v.people.Exists(w => w.name == name)) || G.Find<OldVenues>()?.Data.bought.Exists(v => v.people.Exists(w => w.name == name)) == true || Data.pools.Exists(p => p.list.Exists(w => w.name == name));
 

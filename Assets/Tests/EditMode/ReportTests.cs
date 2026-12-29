@@ -238,19 +238,43 @@ namespace Casino.Tests
             var staff = new Staff(); g = Make.Day(staff, new ReportScreen()); var screen = g.Find<ReportScreen>(); staff.Fire(staff.All[0]);
             string Hint(params (string, float, bool)[] lines) => screen.CountHint(Page(1, lines));
             Assert.AreEqual("", Hint());
-            Assert.AreEqual(ReportScreen.LostChips, Hint((Cheat, -20, false)));
+            Assert.AreEqual(ReportScreen.LostChips, Hint(("Missing cash", -20, false)));
             Assert.AreEqual(ReportScreen.NoSafe, Hint(("Robbery", -300, false), ("Missing cash", -12, false)));
             g.Venue.hall.items.Add(new ItemData { id = 71, type = "safe" }); Assert.AreEqual(ReportScreen.MoreSecurity, Hint(("Robbery", -300, false)));
-            g.Venue.hall.items.Add(new ItemData { id = 72, type = "jukebox", broken = true }); Assert.AreEqual(ReportScreen.BrokenItem, Hint((Cheat, -20, false)));
+            g.Venue.hall.items.Add(new ItemData { id = 72, type = "jukebox", broken = true }); Assert.AreEqual(ReportScreen.BrokenItem, Hint(("Missing cash", -20, false)));
 
             var w = staff.ForceHire(Role.Dealer); w.loyalty = 1;
-            Assert.AreEqual(ReportScreen.BrokenItem, Hint((Cheat, -20, false)), "hilecinin aldığı krupiyeye yazılmaz");
+            Assert.AreEqual(ReportScreen.CheatNoCamera, Hint((Cheat, -20, false)), "hilecinin aldığı krupiyeye yazılmaz");
             var r = Page(1, ("Missing cash: " + w.name + " (Hi-Lo)", -12, false)); Assert.AreEqual(ReportScreen.UnhappyDealer, screen.CountHint(r));
             StringAssert.DoesNotContain(w.name, r.CountLine + screen.CountHint(r));
 
             staff.Fire(w); var loaded = JsonUtility.FromJson<NightReport>(JsonUtility.ToJson(r));
             Assert.AreEqual(ReportScreen.UnhappyDealer, screen.CountHint(loaded), "kayıttan sonra ipucu değişti");
-            foreach (var line in new[] { ReportScreen.UnhappyDealer, ReportScreen.BrokenItem, ReportScreen.LostChips, ReportScreen.NoSafe, ReportScreen.MoreSecurity }) Assert.LessOrEqual(line.Length, 90, line);
+            foreach (var line in new[] { ReportScreen.UnhappyDealer, ReportScreen.BrokenItem, ReportScreen.LostChips, ReportScreen.NoSafe, ReportScreen.MoreSecurity, ReportScreen.CheatNoCamera, ReportScreen.CheatCamera, ReportScreen.CheatUnseen, ReportScreen.CheatFlagged }) Assert.LessOrEqual(line.Length, 90, line);
+        }
+
+        /// Hilecinin aldığı para için rapor çareyi söyler (#1141).
+        [Test] public void A_cheats_loss_points_to_a_camera_or_a_doorman()
+        {
+            var staff = new Staff(); g = Make.Day(staff, new Wear(), new ReportScreen()); var screen = g.Find<ReportScreen>(); var v = Make.Room(2); v.hall.room.w = 20; v.hall.room.d = 12; g.MoveIn(v, 0); var items = g.Venue.hall.items; items.Clear();
+            string Hint(params (string, float, bool)[] lines) => screen.CountHint(Page(1, lines));
+            items.Add(new ItemData { id = 81, type = "blackjack", z = 2 });
+            Assert.AreEqual(ReportScreen.CheatNoCamera, Hint((Cheat, -20, false), ("Missing cash", -12, false)));
+            Assert.AreEqual(ReportScreen.LostChips, Hint((Cheat, -12, false), ("Missing cash", -20, false)), "eksiğin çoğu hilecinin değil");
+            staff.ForceHire(Role.Doorman); Assert.AreEqual(ReportScreen.CheatCamera, Hint((Cheat, -20, false)), "kapı görevlisi zaten var");
+            var camera = new ItemData { id = 82, type = "camera", host = -1 }; items.Add(camera); Assert.AreEqual(ReportScreen.CheatFlagged, Hint((Cheat, -20, false)));
+            camera.broken = true; Assert.AreEqual(ReportScreen.CheatUnseen, Hint((Cheat, -20, false)), "bozuk kamera görmez"); camera.broken = false;
+            items.Add(new ItemData { id = 83, type = "hilo", x = 8, z = -4 }); Assert.AreEqual(ReportScreen.CheatUnseen, Hint((Cheat, -20, false)));
+        }
+
+        /// Keyif satırının nedeni değişimin tersini söylemez (#1141).
+        [Test] public void The_mood_reason_goes_the_same_way_as_the_change()
+        {
+            Assert.AreEqual("Happy guests", NightShift.MoodWhy(4, 70, 0, false, 0));
+            Assert.AreEqual(NightShift.PlainNight, NightShift.MoodWhy(-5.6f, 70, 0, false, 0), "iyi gecede keyif düştü");
+            Assert.AreEqual(NightShift.PlainNight, NightShift.MoodWhy(2.5f, 40, -9, true, 20), "kötü gecede keyif arttı");
+            Assert.AreEqual("Unpaid wins", NightShift.MoodWhy(-2.5f, 40, 0, false, 20)); Assert.AreEqual("High house edge", NightShift.MoodWhy(-1, 40, -5, true, 20));
+            Assert.AreEqual("No free seats", NightShift.MoodWhy(-1, 55, 0, true, 0)); Assert.AreEqual("Dull night", NightShift.MoodWhy(-1, 55, 0, false, 0));
         }
 
         // ---------- hırsızın notları (#912) ----------

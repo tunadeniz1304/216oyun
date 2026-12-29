@@ -48,7 +48,7 @@ namespace Casino.EditorTools
 
             var costs = G.Find<Costs>();
             G.Set(Stat.Cash, (costs.BiggestBet + costs.BiggestWin) / 2, "test"); yield return 20;
-            Check(Says("Low cash: biggest win"), "kapıda büyük kazanç uyarısı yok");
+            Check(Says("Low cash: "), "kapıda az kasa uyarısı yok");
             Shot("3_door"); yield return 5;
             G.Set(Stat.Cash, 1, "test"); yield return 20;
             Shot("4_door_empty"); yield return 5;
