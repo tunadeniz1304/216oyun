@@ -69,18 +69,21 @@ namespace Casino.Tycoon
         void OnDestroy() { Close(); button?.RemoveFromHierarchy(); }
 
         /// Sağ alt çubukta, "Walls" ve "Snap" düğmelerinin yanında durur (#729). Hud çubuğu yeniden kurarsa düğme de yeniden konur.
+        int keys;
         void ShowButton(Game g)
         {
             bool on = g?.Phase is Phase.Day or Phase.Night;
             if (on && button?.panel == null)
             {
                 if (GetComponent<UIDocument>().rootVisualElement.Q(className: "br") is not { } dock) return;
-                button = Hud.Btn(Ico.Heat, null, Toggle, "Heat map: earnings, bored guests and camera gaps (H)");
+                button = Hud.Btn(Ico.Heat, null, Toggle);
                 dock.Insert(2, button);
+                keys = -1;
             }
             if (button == null) return;
             button.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
             button.EnableInClassList("on", legend != null);
+            if (keys != Keymap.Version) (keys, button.tooltip) = (Keymap.Version, $"Heat map: earnings, bored guests and camera gaps ({Keymap.Hint(KeyAct.HeatMap)})");
         }
 
         void Close()
@@ -101,7 +104,7 @@ namespace Casino.Tycoon
             ShowButton(g);
             if (g == null) return;
             bool show = g.Phase is Phase.Day or Phase.Night && !GameMode.FullScreen && !TycoonHud.I.Blocks && g.Find<Events>()?.Card == null;
-            if (show && !Hud.I.Typing && Keyboard.current != null && Keyboard.current.hKey.wasPressedThisFrame) Toggle();
+            if (show && !Hud.I.Typing && Keymap.Pressed(Keyboard.current, KeyAct.HeatMap)) Toggle();
             if (legend == null) return;
             legend.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
             foreach (var r in pool) r.enabled = show;

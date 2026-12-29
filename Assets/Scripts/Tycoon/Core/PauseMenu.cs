@@ -56,6 +56,7 @@ namespace Casino.Tycoon
         {
             page?.RemoveFromHierarchy();
             page = null;
+            asked = null;
             settings = subpage = alone = Sim.Paused = false;
         }
         /// Ayarlardan bir önceki yere, menüden oyuna.
@@ -64,6 +65,7 @@ namespace Casino.Tycoon
         VisualElement NewPage(string cls)
         {
             page?.RemoveFromHierarchy();
+            asked = null;
             layer.BringToFront();
             Sim.Paused = true;
             return page = TycoonHud.Box("scrim he-dim " + cls, layer, true);
@@ -83,6 +85,7 @@ namespace Casino.Tycoon
         void Update()
         {
             FitText();
+            if (asked != null) { Catch(Keyboard.current); return; } // Esc de tuşu bekleyene gider, pencere kapanmaz
             if (settings && seen != (Settings.Size, Settings.FullScreen)) DrawSettings(); // ölçü bir kare sonra değişir, Alt+Enter ya da pencereyi çekmek de değiştirir
             var kb = DevMenu.Keys;
             if (kb == null || !kb.escapeKey.wasPressedThisFrame) return;
@@ -160,7 +163,7 @@ namespace Casino.Tycoon
         }
 
         // ---------- ayarlar ----------
-        enum Tab { Sound, Screen, Play }
+        enum Tab { Sound, Screen, Play, Controls }
         Tab tab;
 
         void DrawSettings()
@@ -185,6 +188,7 @@ namespace Casino.Tycoon
                 tabs.Add(b);
             }
 
+            p.EnableInClassList("ps-keys", tab == Tab.Controls);
             var scroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             scroll.AddToClassList("he-list");
             scroll.AddToClassList("ps-list"); // sekme değişince pencerenin boyu oynamaz
@@ -192,9 +196,14 @@ namespace Casino.Tycoon
             var list = scroll.contentContainer;
             if (tab == Tab.Sound) SoundTab(list);
             else if (tab == Tab.Screen) ScreenTab(list);
-            else PlayTab(list);
+            else if (tab == Tab.Play) PlayTab(list);
+            else ControlsTab(list);
 
-            TycoonHud.Box("end-row he-buttons", p).Add(Hud.Btn(Ico.Check, "Done", Back, null, "on"));
+            if (tab == Tab.Controls) p.Add(keyNote = Hud.Text(KeyHelp, "ps-keynote"));
+            var end = TycoonHud.Box("end-row he-buttons", p);
+            if (tab == Tab.Controls) end.Add(keyReset = Hud.Btn(null, "Reset to defaults", () => { asked = null; Keymap.Reset(); Keys("All keys are back to default"); }, null, "ps-reset"));
+            end.Add(Hud.Btn(Ico.Check, "Done", Back, null, "on"));
+            if (tab == Tab.Controls) Keys(KeyHelp);
         }
 
         void SoundTab(VisualElement p)
@@ -242,6 +251,73 @@ namespace Casino.Tycoon
             scenes.Add(Hud.Btn(null, "Play on", () => { Settings.ScenesByHand = false; DrawSettings(); }, null, Choice(!Settings.ScenesByHand)));
             scenes.Add(Hud.Btn(null, "Wait for me", () => { Settings.ScenesByHand = true; DrawSettings(); }, null, Choice(Settings.ScenesByHand)));
             OnOff(p, "Table close-ups", Settings.CloseUps, on => Settings.CloseUps = on);
+        }
+
+        // ---------- tuşlar (#1243) ----------
+        const string KeyHelp = "Click a key to change it";
+        /// Yeni tuşunu bekleyen iş ve yeri (0 asıl, 1 yedek).
+        (KeyAct act, int slot)? asked;
+        readonly System.Collections.Generic.List<(KeyAct act, int slot, VisualElement button)> keyButtons = new();
+        Label keyNote;
+        VisualElement keyReset;
+
+        void ControlsTab(VisualElement p)
+        {
+            keyButtons.Clear();
+            foreach (var (title, from, to) in Keymap.Groups)
+            {
+                p.Add(Hud.Text(title, "ps-group"));
+                for (var a = from; a <= to; a++)
+                {
+                    var r = Row(p, Keymap.Title(a));
+                    for (int slot = 0; slot < Keymap.Slots; slot++)
+                    {
+                        var (act, place) = (a, slot);
+                        var b = Hud.Btn(null, "", () => Ask(act, place), null, "ps-key");
+                        r.Add(b);
+                        keyButtons.Add((a, slot, b));
+                    }
+                }
+            }
+        }
+
+        /// Yazılar yerinde değişir: pencere yeniden kurulsa liste başa kayardı.
+        void Keys(string note)
+        {
+            foreach (var (act, slot, b) in keyButtons)
+            {
+                bool waits = asked == (act, slot);
+                string name = Keymap.Name(Keymap.Get(act, slot));
+                b.Q<Label>().text = waits ? "Press a key" : name == "" ? "Add" : name;
+                b.EnableInClassList("on", waits);
+                b.EnableInClassList("empty", !waits && name == "");
+            }
+            keyNote.text = note;
+            keyReset.EnableInClassList("off", !Keymap.Changed);
+            keyReset.SetEnabled(Keymap.Changed);
+        }
+
+        internal void Ask(KeyAct act, int slot)
+        {
+            asked = asked == (act, slot) ? null : (act, slot);
+            Keys(asked == null ? KeyHelp : $"{Keymap.Title(act)}: press a key. Esc keeps the old one");
+        }
+
+        void Catch(Keyboard kb)
+        {
+            if (kb == null) return;
+            foreach (var k in kb.allKeys) if (k != null && k.wasPressedThisFrame) { Take(k.keyCode); return; }
+        }
+        /// Beklenen tuş basıldı. Esc vazgeçer, atanamayan tuşta beklemek sürer.
+        internal void Take(Key k)
+        {
+            if (asked is not { } a) return;
+            if (k == Key.Escape) { asked = null; Sfx.Play("click"); Keys(KeyHelp); return; }
+            if (!Keymap.Allowed(k, a.act)) { Sfx.Play("no"); Keys(Keymap.Set(a.act, a.slot, k) + ". Press another key"); return; }
+            string said = Keymap.Set(a.act, a.slot, k);
+            asked = null;
+            Sfx.Play("click");
+            Keys(said);
         }
 
         static string Choice(bool on) => on ? "ps-choice on" : "ps-choice";

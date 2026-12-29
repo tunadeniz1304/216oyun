@@ -62,7 +62,7 @@ namespace Casino
             sGuest = Stat("MİSAFİR"); sSeat = Stat("OTURAN"); sItem = Stat("EŞYA"); sRoom = Stat("SALON", true);
             var c = topR = Panel("corner"); c.AddToClassList("tr"); c.Add(bUndo = Btn(Ico.Undo, null, () => { B.Cancel(); W.Undo(); }, "Geri al (Ctrl+Z)", "square")); c.Add(bRedo = Btn(Ico.Redo, null, () => { B.Cancel(); W.Redo(); }, "İleri al (Ctrl+Y)", "square")); var s1 = new VisualElement(); s1.AddToClassList("sep"); c.Add(s1); bUndoSep = s1;
             c.Add(bSample = Btn(Ico.Sample, "Örnek salon", () => { B.Cancel(); B.Select(null); W.Remember(); Crowd.I.Clear(); var l = SampleHall.Make(); W.Apply(l, true); IsoCamera.I.Frame(); Toast("Örnek salon kuruldu. Eskisi için Geri al.", true); })); c.Add(bClear = Btn(Ico.Clear, "Boşalt", () => { B.Cancel(); B.Select(null); W.Remember(); W.Apply(SampleHall.Empty(W.data), true); Toast("Salon boşaltıldı. Geri al ile dönebilirsin.", true); }));
-            bPhoto = Btn(null, null, () => Tycoon.PhotoMode.Toggle(), "Photo mode (P)", "square");
+            bPhoto = Btn(null, null, () => Tycoon.PhotoMode.Toggle(), null, "square");
             var photoIcon = new VisualElement { pickingMode = PickingMode.Ignore };
             photoIcon.style.width = 26;
             photoIcon.style.height = 26;
@@ -99,11 +99,26 @@ namespace Casino
             var r = dockR = Panel("corner"); r.AddToClassList("br");
             if (houseEdge) { l.AddToClassList("he-tools"); r.AddToClassList("he-tools"); }
             var tools = houseEdge ? r : l;
-            tools.Add(bWalls = Btn(Ico.Walls, houseEdge ? null : "Duvarları indir", () => { B.Cancel(); W.ToggleWalls(); }, houseEdge ? "Walls (V)" : null));
-            tools.Add(bSnap = Btn(Ico.Grid, houseEdge ? null : "Snap", () => B.ToggleSnap(), houseEdge ? "Snap (G)" : null));
-            r.Add(Btn(Ico.CamL, null, () => IsoCamera.I.Turn(-1), "Kamerayı sola çevir (Z)", "square")); r.Add(Btn(Ico.CamR, null, () => IsoCamera.I.Turn(1), "Kamerayı sağa çevir (X)", "square")); r.Add(Btn(Ico.Fit, null, () => IsoCamera.I.Frame(), "Salonu sığdır (F)", "square")); var s = new VisualElement(); s.AddToClassList(houseEdge ? "he-time" : "sep"); r.Add(s); var time = houseEdge ? s : r; // hız düğmeleri kendi kapsülünde (#839)
+            tools.Add(bWalls = Btn(Ico.Walls, houseEdge ? null : "Duvarları indir", () => { B.Cancel(); W.ToggleWalls(); }, null));
+            tools.Add(bSnap = Btn(Ico.Grid, houseEdge ? null : "Snap", () => B.ToggleSnap(), null));
+            r.Add(bLeft = Btn(Ico.CamL, null, () => IsoCamera.I.Turn(-1), "Kamerayı sola çevir (Z)", "square")); r.Add(bRight = Btn(Ico.CamR, null, () => IsoCamera.I.Turn(1), "Kamerayı sağa çevir (X)", "square")); r.Add(bFit = Btn(Ico.Fit, null, () => IsoCamera.I.Frame(), "Salonu sığdır (F)", "square")); keysShown = -1; var s = new VisualElement(); s.AddToClassList(houseEdge ? "he-time" : "sep"); r.Add(s); var time = houseEdge ? s : r; // hız düğmeleri kendi kapsülünde (#839)
             for (int i = 0; i < 4; i++) { int sp = i; var b = Btn(i == 0 ? Ico.Pause : null, i == 0 ? null : i + "x", () => SetSpeed(sp), null, "speed"); speeds.Add((b, sp)); time.Add(b); } SetSpeed(Sim.Speed);
         }
+        VisualElement bLeft, bRight, bFit;
+        int keysShown = -1;
+        /// Ayarlardan değişen tuşlar düğmelerin ipucunda, yardımda ve alt şeritte de değişir (#1243). Eski modların yazıları sabittir.
+        void KeyTips()
+        {
+            if (!houseEdge || keysShown == Tycoon.Keymap.Version) return;
+            keysShown = Tycoon.Keymap.Version; hintKey = null;
+            static string Tip(string name, Tycoon.KeyAct a) => $"{name} ({Tycoon.Keymap.Hint(a)})";
+            bPhoto.tooltip = Tip("Photo mode", Tycoon.KeyAct.Photo); bWalls.tooltip = Tip("Walls", Tycoon.KeyAct.Walls); bSnap.tooltip = Tip("Snap", Tycoon.KeyAct.Snap);
+            bLeft.tooltip = Tip("Turn camera left", Tycoon.KeyAct.TurnLeft); bRight.tooltip = Tip("Turn camera right", Tycoon.KeyAct.TurnRight); bFit.tooltip = Tip("Fit the hall", Tycoon.KeyAct.FitHall);
+            HelpRows();
+        }
+        static string LeftKey => Tycoon.Keymap.Hint(Tycoon.KeyAct.RotateLeft); static string RightKey => Tycoon.Keymap.Hint(Tycoon.KeyAct.RotateRight);
+        static string RotateKeys => $"{Tycoon.Keymap.Hint(Tycoon.KeyAct.RotateLeft)}/{Tycoon.Keymap.Hint(Tycoon.KeyAct.RotateRight)}";
+        static string SellKey => Tycoon.Keymap.Hint(Tycoon.KeyAct.Sell) is var k && k == "Delete" ? "Del" : k;
         /// House Edge'de önce duraklat menüsü açılır.
         static void GoToMenu() { if (GameMode.HouseEdge) Tycoon.PauseMenu.I.Open(); else Story.I.ToTitle(); }
         /// Ses düğmesinin resmi. Ayarlardan da çağrılır.
@@ -665,15 +680,15 @@ namespace Casino
 
         void Update()
         {
-            if (root?.panel == null) return; SearchKeys(); var m = Mouse.current; if (m != null) { var sp = m.position.ReadValue(); var pp = RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(sp.x, Screen.height - sp.y)); PointerOverUI = root.panel.Pick(pp) != null || dragBar; }
+            if (root?.panel == null) return; SearchKeys(); KeyTips(); var m = Mouse.current; if (m != null) { var sp = m.position.ReadValue(); var pp = RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(sp.x, Screen.height - sp.y)); PointerOverUI = root.panel.Pick(pp) != null || dragBar; }
             if (Time.unscaledTime > toastUntil) toast.RemoveFromClassList("show"); if (Time.frameCount % 15 == 0) { sGuest.text = Crowd.I.Count(Role.Guest).ToString(); sSeat.text = Crowd.I.SeatedGuests.ToString(); }
             if (Tycoon.Decorating.On) { string say = $"{Tycoon.Decorating.Text}. {Tycoon.Decorating.Spent}"; Hints("decor" + say, "", say, "Esc", "vazgeç"); }
             else if (B.GroupCount > 0) {
                 if (B.problem != null) Hints("bad" + B.problem, "", B.problem, "Esc", "Cancel");
                 else if (B.CopyAsked) Hints("copy" + B.CopyCost, "", $"Copy {B.CopyCount} {(B.CopyCount == 1 ? "item" : "items")} for {Lang.Money(B.CopyCost)}", "Click", "buy", "Right click", "cancel");
-                else if (B.WallLeft) Hints("groupwall" + B.GroupCount, "", $"{B.GroupCount} items. {BuildController.WallAlone}", "Drag", "move", "Q/E", "rotate", "Ctrl+D", "copy", "Del", "sell");
-                else Hints("group" + B.GroupCount, "", $"{B.GroupCount} items", "Drag", "move", "Q/E", "rotate", "Ctrl+D", "copy", "Del", "sell");
-            } else if (B.mode == BuildController.Mode.Idle) { if (GameMode.HouseEdge && B.selected) Hints("he-sel"); else if (B.selected && !Turns(B.selected.def)) Hints("hang", "Sürükle", "taşı", "Del", "sil"); else if (B.selected) Hints("sel", "Q", "sola", "E", "sağa çevir", "Sürükle", "taşı", "Del", "sil"); else Hints("idle"); } else if (B.problem != null) Hints("bad" + B.problem, "", B.problem, "Q", "sola", "E", "sağa çevir", "Esc", "vazgeç"); else if (B.mode == BuildController.Mode.Place && B.BoxLeft > 0) Hints("box" + B.BoxLeft, "Click", "place", "Q/E", "rotate", "Esc", $"stop, {B.BoxLeft} more in the box"); else if (B.mode == BuildController.Mode.Place) Hints("place", "Sol tık", "koy", "Q", "sola", "E", "sağa çevir", "Shift + tık", "art arda koy", "Esc", "vazgeç"); else Hints("move", "", "Bırakmak için yer seç", "Q", "sola", "E", "sağa çevir", "Esc", "vazgeç");
+                else if (B.WallLeft) Hints("groupwall" + B.GroupCount, "", $"{B.GroupCount} items. {BuildController.WallAlone}", "Drag", "move", RotateKeys, "rotate", "Ctrl+D", "copy", SellKey, "sell");
+                else Hints("group" + B.GroupCount, "", $"{B.GroupCount} items", "Drag", "move", RotateKeys, "rotate", "Ctrl+D", "copy", SellKey, "sell");
+            } else if (B.mode == BuildController.Mode.Idle) { if (GameMode.HouseEdge && B.selected) Hints("he-sel"); else if (B.selected && !Turns(B.selected.def)) Hints("hang", "Sürükle", "taşı", "Del", "sil"); else if (B.selected) Hints("sel", "Q", "sola", "E", "sağa çevir", "Sürükle", "taşı", "Del", "sil"); else Hints("idle"); } else if (B.problem != null) Hints("bad" + B.problem, "", B.problem, LeftKey, "sola", RightKey, "sağa çevir", "Esc", "vazgeç"); else if (B.mode == BuildController.Mode.Place && B.BoxLeft > 0) Hints("box" + B.BoxLeft, "Click", "place", RotateKeys, "rotate", "Esc", $"stop, {B.BoxLeft} more in the box"); else if (B.mode == BuildController.Mode.Place) Hints("place", "Sol tık", "koy", LeftKey, "sola", RightKey, "sağa çevir", "Shift + tık", "art arda koy", "Esc", "vazgeç"); else Hints("move", "", "Bırakmak için yer seç", LeftKey, "sola", RightKey, "sağa çevir", "Esc", "vazgeç");
         }
 
         /// Dükkân kartının üstüne gelinen eşyanın salondaki en iyi boş yerini söyler (ZoneView). Yer ekranın ya da şeridin arkasındaysa yazı kenarda durur.

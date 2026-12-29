@@ -60,7 +60,7 @@ namespace Casino.EditorTools
                     var gauge = Root.Q("gauge " + stat);
                     Check(Tip == null, $"{stat}: fare gelmeden açıklama açık");
                     Over(gauge, true); yield return 8;
-                    Check(Tip?.Q<Label>().text == $"{name}: {about}" + (stat == Stat.Heat ? GaugeInfo.HeatNote(Game.I) : ""), $"{stat} açıklaması çıkmadı: {Tip?.Q<Label>().text}");
+                    Check(Tip?.Q<Label>().text == $"{name}: {about}" + (stat == Stat.Heat ? GaugeInfo.HeatNote(Game.I) : stat == Stat.Satisfaction ? $" Now: {GaugeInfo.JoyState(G.Get(stat))}." : ""), $"{stat} açıklaması çıkmadı: {Tip?.Q<Label>().text}");
                     if (Tip == null) continue;
                     var screen = Root.worldBound;
                     Check(Tip.worldBound.xMin >= screen.xMin && Tip.worldBound.xMax <= screen.xMax && Tip.worldBound.yMin >= gauge.worldBound.yMax, $"{stat} açıklaması yerinde değil: {Tip.worldBound}");
@@ -89,7 +89,7 @@ namespace Casino.EditorTools
             // ---------- yardımdaki her tuş ----------
             foreach (var (key, _) in TycoonHud.HelpKeys)
             {
-                if (key == "L") continue; // gece, en sonda
+                if (key is "L" or "Drag on the floor") continue; // biri gece, en sonda; ötekini toplu seçim galerisi dener
                 if (!tries.TryGetValue(key, out var go)) { Problems.Add($"yardımdaki \"{key}\" denenmiyor"); continue; }
                 for (var e = go(); e.MoveNext();) yield return e.Current;
                 Debug.Log($"YARDIM tuş {key} denendi");
@@ -133,10 +133,10 @@ namespace Casino.EditorTools
         static readonly Dictionary<string, Func<IEnumerator>> tries = new()
         {
             ["Space"] = Pause, ["Esc"] = Menu, ["1 / 2 / 3"] = Speed, ["Q / E"] = () => Turn(false), ["Shift + Q / E"] = () => Turn(true), ["Shift + click"] = Several, ["Ctrl + D"] = Copy,
-            ["Ctrl + Z"] = Undo, ["Ctrl + Y"] = Undo, ["G"] = Snap, ["V"] = Walls, ["Z / X"] = Camera, ["F"] = Fit, ["Right drag, wheel"] = MoveCamera, ["W A S D"] = Slide, ["Delete"] = Remove
+            ["Ctrl + Z"] = Undo, ["Ctrl + Y"] = Undo, ["G"] = Snap, ["V"] = Walls, ["Z / X"] = Camera, ["F"] = Fit, ["Right drag, wheel"] = MoveCamera, ["W A S D"] = Slide, ["Delete"] = Remove, ["H"] = Heat, ["P"] = Photo
         };
 
-        static IEnumerator Tap(params Key[] k)
+        internal static IEnumerator Tap(params Key[] k)
         {
             InputSystem.QueueStateEvent(keys, new KeyboardState(k)); yield return 3;
             InputSystem.QueueStateEvent(keys, new KeyboardState()); yield return 3;
@@ -281,6 +281,15 @@ namespace Casino.EditorTools
             B.Select(chair); yield return 3;
             for (int i = 0; i < 2; i++) for (var e = Tap(Key.Delete); e.MoveNext();) yield return e.Current; // ilki sorar, ikincisi satar
             Check(W.data.items.Count == n - 1 && G.Cash > cash, $"Delete satmadı: {n} {W.data.items.Count}, kasa {cash} {G.Cash}");
+        }
+        static IEnumerator Heat()
+        {
+            var map = Root.Q(className: "br").Query(className: "btn").ToList().Find(b => b.tooltip.StartsWith("Heat map"));
+            foreach (bool on in new[] { true, false }) { for (var e = Tap(Key.H); e.MoveNext();) yield return e.Current; Check(map.ClassListContains("on") == on, "H ısı haritasını değiştirmedi"); }
+        }
+        static IEnumerator Photo()
+        {
+            foreach (bool on in new[] { true, false }) { for (var e = Tap(Key.P); e.MoveNext();) yield return e.Current; Check(PhotoMode.On == on, "P fotoğraf modunu değiştirmedi"); yield return 5; }
         }
         static IEnumerator Fit()
         {

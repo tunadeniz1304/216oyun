@@ -1,5 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using KeyAct = Casino.Tycoon.KeyAct;
+using Keymap = Casino.Tycoon.Keymap;
 
 namespace Casino
 {
@@ -55,7 +57,7 @@ namespace Casino
             }
             if (closer <= 0 && kb != null && !kb.ctrlKey.isPressed && !Tycoon.PauseMenu.On && !(Hud.I && Hud.I.Typing))
             {
-                var d = Vector2.zero; if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) d.x--; if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) d.x++; if (kb.wKey.isPressed || kb.upArrowKey.isPressed) d.y++; if (kb.sKey.isPressed || kb.downArrowKey.isPressed) d.y--;
+                var d = Vector2.zero; if (Keymap.Held(kb, KeyAct.CameraLeft)) d.x--; if (Keymap.Held(kb, KeyAct.CameraRight)) d.x++; if (Keymap.Held(kb, KeyAct.CameraUp)) d.y++; if (Keymap.Held(kb, KeyAct.CameraDown)) d.y--;
                 var q = Quaternion.Euler(0, Yaw, 0); target += q * new Vector3(d.x, 0, d.y * 1.6f) * (size * 1.1f * dt);
             }
             var r = World.I.data.room; target.x = Mathf.Clamp(target.x, -r.w * .7f, r.w * .7f); target.z = Mathf.Clamp(target.z, South(r, Tycoon.Surroundings.I ? Tycoon.Surroundings.I.pier : null), r.d * .7f); target.y = 0;

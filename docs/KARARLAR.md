@@ -858,3 +858,10 @@ Sayılar öneridir. Ölçü: dengeli botun gecelik kârı, $850 / $4.122 / $18.9
 - 3. mekânda kamera güneyde geminin durduğu yere kadar gider: gemi ve iskele dört açıdan da tam görünür. Kamera kendiliğinden kaymaz, gemi düdük çalarken `The riverboat is docking at the pier` bildirimi çıkar.
 - 1. mekânda arkadaki depo sırası binadan 9,5 metre uzaktadır (eskiden 5,5), kamera dönünce çatısı ekranın köşesini kapatmaz. Depolar yine hiçbir açıda gizlenmez.
 - Limandaki depo çatıları kiremit rengidir, mahyası, bacası ve tepe camı vardır. Gri çatı puslu havada denizle aynı renge düşüyordu.
+
+## Tuş ayarları (#1243, 30 Aralık 2026)
+- Settings'te dördüncü sekme `Controls`: 19 işin bir asıl, bir yedek tuşu vardır. Tuşa tıklanır, yenisine basılır; Esc eskisini bırakır. Seçim bilgisayarda durur, oyun kaydına girmez.
+- Tuş başka bir işinse ikisi yer değiştirir. Hiçbir iş tuşsuz kalmaz, başkasının tek tuşu boş yere alınmaz.
+- Sabit tuşlar: Esc, Enter, `/` (arama), F1, Shift, Ctrl ve Ctrl'lü kısayollar. Kartları cevaplayan 1-5 yalnız hız düğmelerine verilir.
+- Düğme ipuçları, alttaki tuş şeridi ve yardım penceresi seçilen tuşu yazar. Eski modlar varsayılan tuşlarla oynanır.
+- Ayar penceresinin listesi 306 yerine 440 pikseldir, dört sekmede de boy aynıdır.

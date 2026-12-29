@@ -41,7 +41,7 @@ namespace Casino.EditorTools
             Check(!PauseMenu.On, "ana menüde Esc duraklat menüsü açtı");
             Click(Item("Settings")); yield return 5;
             Check(PauseMenu.On, "ana menüden ayarlar açılmadı");
-            foreach (var name in new[] { "Play", "Screen", "Sound" })
+            foreach (var name in new[] { "Controls", "Play", "Screen", "Sound" })
             {
                 Click(SettingsTab(name)); yield return 3;
                 for (var e = See("settings_" + name.ToLowerInvariant()); e.MoveNext();) yield return e.Current;
