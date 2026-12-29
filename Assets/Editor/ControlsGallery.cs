@@ -30,7 +30,7 @@ namespace Casino.EditorTools
             {
                 Keymap.Reset();
                 foreach (var (a, slot, key) in old) if (key >= 0) PlayerPrefs.SetInt(Keymap.Pref(a, slot), key);
-                Keymap.Load();
+                PlayerPrefs.Save(); Keymap.Load();
             };
         }
 
@@ -89,7 +89,7 @@ namespace Casino.EditorTools
                 {
                     Settings.Text = size; PauseMenu.I.Close(); PauseMenu.I.OpenSettings(); yield return 5; Tab("Controls"); yield return 10;
                     var list = Page.Q<ScrollView>(className: "ps-list"); list.ScrollTo(KeyOf("Photo mode", 1)); yield return 10; float down = list.scrollOffset.y; Check(down > 50, "liste kaymıyor");
-                    Click(KeyOf("Photo mode", 1)); yield return 5; Check(Mathf.Abs(Page.Q<ScrollView>(className: "ps-list").scrollOffset.y - down) < 1, "tuşa basınca liste başa döndü"); Shot("7_end_" + size); yield return 2;
+                    Click(KeyOf("Photo mode", 1)); yield return 40; /* renk geçişi bitsin */ Check(Mathf.Abs(Page.Q<ScrollView>(className: "ps-list").scrollOffset.y - down) < 1, "tuşa basınca liste başa döndü"); Shot("7_end_" + size); yield return 2;
                     for (var e = HelpGallery.Tap(Key.Escape); e.MoveNext();) yield return e.Current;
                 }
                 for (var e = HelpGallery.Tap(Key.Escape); e.MoveNext();) yield return e.Current; Check(!PauseMenu.On, "ikinci Esc pencereyi kapatmadı");

@@ -122,6 +122,7 @@ namespace Casino.Tycoon
         public static void Reset()
         {
             foreach (var a in All) for (int slot = 0; slot < Slots; slot++) { now[(int)a, slot] = Usual(a, slot); PlayerPrefs.DeleteKey(Pref(a, slot)); }
+            PlayerPrefs.Save(); // hemen diske: oyun birden kapansa da eski tuşlar geri gelmesin
             Version++;
         }
 
