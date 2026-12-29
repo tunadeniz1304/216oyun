@@ -52,7 +52,7 @@ namespace Casino.Tests
         [Test] public void An_empty_restaurant_only_costs_its_rent()
         {
             Open(3, false); int due = g.Find<Costs>().RentDue; Shop.Buy(Def); Assert.Greater(g.Find<Costs>().RentDue, due);
-            StringAssert.StartsWith("Rich guests need", Restaurant.Estimate(g, 350));
+            StringAssert.StartsWith("VIP guests need", Restaurant.Estimate(g, 350));
             Night(); Assert.IsFalse(g.Report.lines.Exists(l => l.stat == Stat.Reputation && l.why == Def.name)); CollectionAssert.DoesNotContain(g.Report.good, Restaurant.FullNight);
         }
 

@@ -208,7 +208,7 @@ namespace Casino.Tests
             Make.PlayNight(g);
             var table = g.Find<NightShift>().Sim.Plan.tables.Single(t => t.type == Key);
             Assert.Greater(table.hands, 0);
-            Assert.AreEqual(table.take, g.Report.lines.Single(r => r.why == "Betting desk" && !r.day && r.stat == Stat.Cash).amount);
+            Assert.AreEqual(table.take, g.Report.lines.Single(r => r.why == "Race book desk" && !r.day && r.stat == Stat.Cash).amount);
             var save = JsonUtility.FromJson<SaveFile>(JsonUtility.ToJson(g.ToSave()));
             var loaded = Game.Open(Systems());
             loaded.Load(save);

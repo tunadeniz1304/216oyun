@@ -85,15 +85,23 @@ namespace Casino.Tests
             (safe.x, safe.z) = (-7.5f, -8); (c.host, c.u) = (-3, 7.5f); Assert.AreEqual(cash, RobberyEvent.Block(g), .001f, "kasa odasının duvarındaki kamera görür");
         }
 
+        /// Kasa varken de banko, yazar kasa ya da bar görülse yeter (#1166).
+        [TestCase("cashier")] [TestCase("register")] [TestCase("bar")] public void Any_cash_point_in_sight_counts_even_with_a_safe(string type)
+        {
+            Open(); Put("safe", -7.5f, -8); var c = Hang("camera", 6); Assert.IsFalse(Zones.SeesCash(g), "yalnız kasa var, görünmüyor");
+            var desk = Put(type, 5, 3); Assert.IsTrue(Zones.SeesCash(g)); Assert.IsTrue(Zones.SeesCash(g, c)); Assert.AreEqual(RobberyEvent.CameraBonus, RobberyEvent.BonusLine(g, c));
+            g.Venue.hall.items.Remove(c); Assert.IsFalse(Zones.SeesCash(g), "kamera yok");
+        }
+
         // ---------- eşya kartı (#912) ----------
         [Test] public void The_camera_card_says_what_it_adds_to_stopping_a_robber()
         {
             Open();
             const string bonus = "Camera sees the cash: +10% to stop a robber.";
             Assert.AreEqual(bonus, RobberyEvent.CameraBonus);
-            CollectionAssert.Contains(ItemShop.Details(Catalog.Get("camera").NewData()), bonus);
+            CollectionAssert.Contains(ItemShop.Details(Catalog.Get("camera").NewData()), RobberyEvent.CameraHalf, "masada kimse yok"); StringAssert.Contains("+5% to stop a robber, +10% with a bouncer", RobberyEvent.CameraHalf);
             foreach (var def in Catalog.All)
-                if (def.key != "camera") CollectionAssert.DoesNotContain(ItemShop.Details(def.NewData()), bonus, def.key);
+                if (def.key != "camera") Assert.IsFalse(ItemShop.Details(def.NewData()).Exists(x => x.StartsWith("Camera sees")), def.key);
             // Mevcut kurallar aynı: kamera +%10, kasa odası +%10, fedai +%25.
             Put("bar", 5, 3); float baseBlock = RobberyEvent.Block(g);
             Assert.AreEqual(PoliceNumbers.BlockChance(0, false, true), baseBlock, .001f, "kasa odası +%10");

@@ -42,7 +42,7 @@ namespace Casino.Tycoon
         public static string Estimate(Game g, int cost)
         {
             string costs = $" Costs {Lang.Money(cost)} a night.";
-            if (g.Find<NightShift>()?.Plan().VipSeats is null or 0) return "Rich guests need an open table in the VIP room." + costs;
+            if (g.Find<NightShift>()?.Plan().VipSeats is null or 0) return "VIP guests need an open table in the VIP room." + costs;
             int n = Extra(g);
             return $"About {(n > 0 ? $"+{n} rich guest{(n == 1 ? "" : "s")} and " : "")}+{RestaurantNumbers.Reputation} reputation a night." + costs;
         }

@@ -529,7 +529,9 @@ namespace Casino.Tycoon
         }
 
         /// En çok yakan üç eşya: "Air conditioner x3 $75, Neon sign $10".
-        public static string PowerNote(NightReport r) => string.Join(", ", r.power.Take(PowerShown).Select(p => $"{VenueStats.Name(p.type, p.count)} {Lang.Money(p.amount)}"));
+        public static string PowerNote(NightReport r) => string.Join(", ", r.power.Take(PowerShown).Select(p => $"{VenueStats.Name(p.type, p.count)} {Lang.Money(p.amount)}")) + (More(r.power.Count, PowerShown) is { } more ? " " + more : "");
+        /// Listeye sığmayanların sayısı: "and 2 more". Hepsi sığdıysa null.
+        public static string More(int all, int shown) => all > shown ? $"and {all - shown} more" : null;
 
         /// Eski mekân başına net, altında küçük kazanç ve gider. Başa baş geçen gecede kasaya satır düşmez, yine yazılır.
         void OldPlaces(VisualElement list, ReportSheet s, NightReport r, int most, int total, int top)
@@ -600,6 +602,7 @@ namespace Casino.Tycoon
             if (r.heard.Count == 1) return;
             var rest = Fold(col, head);
             foreach (var h in r.heard.Take(HeardShown).Skip(1)) Line(rest, h);
+            if (More(r.heard.Count, HeardShown) is { } more) rest.Add(Hud.Text(more, "rp-more"));
 
             static void Line(VisualElement list, HeardLine h)
             {
@@ -647,7 +650,7 @@ namespace Casino.Tycoon
             var all = r.lines.Where(l => l.stat == stat && Mathf.Abs(l.amount) >= Felt).OrderByDescending(l => Mathf.Abs(l.amount)).ToList();
             if (all.Count == 0) return "No change";
             string text = string.Join(", ", all.Take(WhyShown).Select(l => $"{l.why} {l.amount.ToString("+0.#;-0.#", CultureInfo.InvariantCulture)}"));
-            return all.Count > WhyShown ? $"{text} and {all.Count - WhyShown} more" : text;
+            return More(all.Count, WhyShown) is { } more ? $"{text} {more}" : text;
         }
         /// Bir ondalıkla görünen en küçük değişim.
         const float Felt = .05f;
@@ -664,7 +667,7 @@ namespace Casino.Tycoon
                 item.Add(new Icon(Ico.Check, 18));
                 item.Add(Hud.Text(title, "rp-done-text"));
             }
-            if (r.solved.Count > SolvedShown) list.Add(Hud.Text($"and {r.solved.Count - SolvedShown} more", "rp-more"));
+            if (More(r.solved.Count, SolvedShown) is { } more) list.Add(Hud.Text(more, "rp-more"));
         }
         const int SolvedShown = 6, PowerShown = 3, WhyShown = 3, HeardShown = 3;
 
