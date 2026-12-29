@@ -63,7 +63,9 @@ namespace Casino.Tycoon
             var plan = planView = new Drawing(0, Plan, true);
             left.Add(plan);
             plan.AddToClassList("rooms-plan");
-            plan.Add(Hud.Text("Main hall", "rooms-hall"));
+            var hallName = Hud.Text("Main hall", "rooms-hall");
+            if (Spread) (hallName.style.top, hallName.style.right) = (Length.Percent(51), Length.Percent(16)); // odalar dört yanda: salon ortada kalır
+            plan.Add(hallName);
             BindPlan(plan);
             var sum = TycoonHud.Box("rooms-sum", left);
             Row(sum, "Rooms", $"{Hall.rooms.Count} / {Limit}");
