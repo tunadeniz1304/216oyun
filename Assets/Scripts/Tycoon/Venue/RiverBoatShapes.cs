@@ -92,14 +92,15 @@ namespace Casino.Tycoon
 
         // ---------- küpeşte ve ışıklar ----------
         /// Güvertenin kenarını dolaşan küpeşte; direklerinin tepesinde birer ampul. Çarkların durduğu yer boştur.
-        public static void Rail(MeshKit k)
+        public static void Rail(MeshKit k, bool landing = false)
         {
             var at = RailPosts();
             for (int i = 0; i < at.Count; i++)
             {
                 var a = at[i]; var b = at[(i + 1) % at.Count];
+                if (landing && a.y > 0 && Abs(a.x) < .85f) continue;
                 if (!AtWheel(a)) { k.Rod(V(a.x, -.03f, a.y), V(a.x, .92f, a.y), .026f, Pal.White, 6); Bulb(k, V(a.x, .985f, a.y), .055f); }
-                if (AtWheel(a) || AtWheel(b)) continue;
+                if (AtWheel(a) || AtWheel(b) || landing && b.y > 0 && Abs(b.x) < .85f) continue;
                 foreach (float y in new[] { .25f, .55f, .88f }) k.Rod(V(a.x, y, a.y), V(b.x, y, b.y), y > .8f ? .032f : .014f, y > .8f ? Pal.WoodRed : Pal.White, 6);
             }
             // cankurtaran simitleri: iki küpeşte direğinin arasında, demirlere bağlı
@@ -107,13 +108,51 @@ namespace Casino.Tycoon
                 foreach (float x in new[] { -6.1f, 1.2f })
                 {
                     var c = V(x, .56f, e * (Beam - .1f));
-                    for (int q = 0; q < 8; q++)
-                    {
-                        var arc = new Vector3[5];
-                        for (int i = 0; i < 5; i++) { float t = (q + i / 4f) * PI / 4; arc[i] = c + V(Cos(t), Sin(t), 0) * .27f; }
-                        k.Tube(arc, .065f, q % 2 == 0 ? Pal.White : Pal.Red, 8);
-                    }
+                    Buoy(k, c);
                 }
+        }
+
+        static void Buoy(MeshKit k, Vector3 c)
+        {
+            for (int q = 0; q < 8; q++)
+            {
+                var arc = new Vector3[5];
+                for (int i = 0; i < 5; i++) { float t = (q + i / 4f) * PI / 4; arc[i] = c + V(Cos(t), Sin(t), 0) * .27f; }
+                k.Tube(arc, .065f, q % 2 == 0 ? Pal.White : Pal.Red, 8);
+            }
+        }
+
+        internal static void PhotoCamera(MeshKit k)
+        {
+            k.Box(Vector3.zero, V(.19f, .12f, .08f), Pal.Charcoal, .014f);
+            k.Box(V(0, .05f, 0), V(.19f, .025f, .08f), Pal.White, .006f);
+            k.Rod(V(0, 0, .03f), V(0, 0, .105f), .05f, Pal.Black, 10);
+            k.Rod(V(0, 0, .105f), V(0, 0, .11f), .036f, Pal.MirrorBlue, 10);
+        }
+
+        internal static void Case(MeshKit k, Pal color)
+        {
+            k.Box(V(0, .15f, 0), V(.48f, .3f, .2f), color, .035f);
+            foreach (int e in new[] { -1, 1 })
+            {
+                k.Box(V(e * .15f, .15f, 0), V(.036f, .312f, .21f), Pal.Beige, .006f);
+                k.Box(V(e * .07f, .32f, 0), V(.018f, .06f, .02f), Pal.Gold, 0);
+            }
+            k.Box(V(0, .35f, 0), V(.16f, .025f, .025f), Pal.WoodDark, 0);
+        }
+
+        internal static void Luggage(MeshKit k)
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                k.Push(V(5.6f + i * .56f, 0, 3.18f), i * 11 - 20);
+                Case(k, i % 2 == 0 ? Pal.WoodRed : Pal.Navy);
+                k.Pop();
+            }
+            k.Push(V(6.3f, 0, 2.72f), 12);
+            Case(k, Pal.Teal);
+            k.Pop();
+            Buoy(k, V(6.4f, .48f, 3.69f));
         }
         static bool AtWheel(Vector2 p) => Abs(p.x - WheelX) < WheelR + .35f;
 
@@ -175,7 +214,7 @@ namespace Casino.Tycoon
         }
 
         // ---------- arka kabin ----------
-        const float FunnelX = 11.55f, FunnelZ = 2.25f;
+        internal const float FunnelX = 11.55f, FunnelZ = 2.25f;
         /// hi: iki katlı kabin ve kaptan köşkü. Değilse kesiği: alçak duvarın içinde kazan dairesi. x0: salonun arka duvarının dışı.
         public static void Cabin(MeshKit k, float x0, bool hi)
         {

@@ -4,6 +4,18 @@
 
 Soldan ekran seçilir. Üstte boy, yazı boyu, gündüz/gece ve ısı var. **Oyundaki hâli** kolu, sayfanın üstüne oyundan çekilmiş gerçek görüntüyü getirir.
 
+## Prototip
+
+`index.html` tıklanabilir bir prototiptir: ekranlar düğmelerle gezilir, para/gece/mekân/ısı gibi sayılar hafif bir mock durumdan gelir.
+
+- Üst çubuktaki **Prototype** düğmesi durum özetini ve `Gündüz / Gece / Geceyi bitir / Menü / Sıfırla` kısayollarını açar.
+- Örnek akış: Main menu → New game → zorluk → ilk gün → kart al → OPEN DOORS → gece → olay şeridi → seçim → Continue → rapor → Next day.
+- Gündüz HUD'ında sol ray pencereleri açar, sekmeler dükkân sekmesini değiştirir, kartlar eşya panelini açar, OPEN DOORS geceyi başlatır; rapor `Next day` ile sonraki güne geçer. `Esc` duraklatır/kapatır, `Boşluk` hızı duraklatır, `1 / 2 / 3` hızı değiştirir.
+- Sol ekran listesi ham ekranı olduğu gibi gösterir; ilk prototip tıklamasında görünen HUD sayılarından durum kurulur. Boy, yazı boyu, gündüz/gece, ısı ve **Oyundaki hâli** kolu eskisi gibi çalışır.
+- Durumu sıfırlamak için **Prototype → Sıfırla** ya da sayfayı yenile.
+
+Prototip yalnız tarayıcıda kalır: `prototip.js`, `prototip.css` ve `kabuk.js` / `sahne.js` içindeki kancalar oyuna taşınmaz. `styles/`, `screens/`, `mock/` ve `assets/` değişmez.
+
 ## Ne nerede
 
 | Yer | İçinde | Düzenlenir mi |
@@ -13,7 +25,7 @@ Soldan ekran seçilir. Üstte boy, yazı boyu, gündüz/gece ve ısı var. **Oyu
 | `screens/` | Oyundan alınan ekran ağaçları. `_large` olanlar büyük yazılı hâli | Denemek için. Kalıcısı C# tarafında yapılır, yeri `MAP.md` içinde |
 | `assets/` | Yazı tipleri, simgeler, portreler, eşya resimleri | Hayır |
 | `oyun/` | Karşılaştırma için oyun görüntüleri | Hayır |
-| `styles/_unity.css`, `styles/_sprites.css`, `kabuk.*`, `sahne.js` | Tarayıcıyı Unity'ye benzeten kısım ve önizleme | Hayır |
+| `styles/_unity.css`, `styles/_sprites.css`, `kabuk.*`, `sahne.js`, `prototip.*` | Tarayıcıyı Unity'ye benzeten kısım, önizleme ve prototip | Hayır |
 
 Hangi ekranın hangi stil ve kod dosyasından geldiği [MAP.md](MAP.md) içinde, sınıf sınıf karşılığı `migration-map.json` içinde yazar.
 

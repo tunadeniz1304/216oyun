@@ -47,7 +47,7 @@ namespace Casino.Tests
         // ---------- görünen top ----------
         [Test] public void The_ball_ends_in_the_box_that_was_paid()
         {
-            foreach (var r in Every())
+            foreach (var r in Every(PlinkoFall.Looks)) // görülebilecek bütün düşüşler
             {
                 float end = PlinkoBoard.End(r); var at = PlinkoBoard.At(r, end + .8f);
                 Assert.AreEqual(PlinkoBoard.BoxX(r.Box), at.x, .001f); Assert.AreEqual(PlinkoBoard.Landing, at.y, .002f);
@@ -77,10 +77,64 @@ namespace Casino.Tests
                     }
                     // kutuların arasındaki bölme
                     if (at.y < PlinkoBoard.Landing + .22f && at.y > PlinkoBoard.Landing) { float off = Mathf.Abs(at.x - PlinkoBoard.BoxX(r.Box)); Assert.Less(off, PlinkoBoard.Gap / 2 - PlinkoBoard.Ball + .012f, "bölmenin içinden geçti"); }
-                    int now = PlinkoBoard.Taps(r, t); Assert.That(now - taps, Is.InRange(0, 1), "değiş atladı"); taps = now;
+                    int now = PlinkoBoard.Taps(r, t); Assert.That(now - taps, Is.InRange(0, 1), "ses atladı"); taps = now;
                 }
-                Assert.AreEqual(PlinkoBoard.Rows + 1, taps);
+                Assert.That(taps, Is.InRange(5, 24)); Assert.AreEqual(PlinkoBoard.Taps(r), taps, "son ses kutunun dibi");
             }
+        }
+
+        /// Topun bu andaki yerinden en yakın çiviye, yan duvara ya da bölmeye boşluğu.
+        static float Room(Vector2 at)
+        {
+            float room = PlinkoBoard.Boxes * PlinkoBoard.Gap / 2 - Mathf.Abs(at.x) - PlinkoBoard.Ball;
+            for (int row = 0; row < PlinkoBoard.Rows; row++) for (int i = 0; i < PlinkoBoard.Pegs(row); i++) room = Mathf.Min(room, Vector2.Distance(at, new Vector2(PlinkoBoard.PegX(row, i), PlinkoBoard.PegY(row))) - PlinkoBoard.Ball - PlinkoBoard.Peg);
+            for (int i = 1; i < PlinkoBoard.Boxes; i++) { float x = PlinkoBoard.BoxX(i) - PlinkoBoard.Gap / 2; room = Mathf.Min(room, Vector2.Distance(at, new Vector2(x, Mathf.Min(at.y, .67f))) - PlinkoBoard.Ball - .009f); }
+            return room;
+        }
+        [Test] public void It_only_turns_where_it_touches_something()
+        {
+            foreach (var r in Every(3))
+            {
+                var fall = PlinkoFall.Of(r); int heard = 0;
+                for (int i = 1; i < fall.legs.Count; i++)
+                {
+                    var l = fall.legs[i]; if (l.t >= fall.Floor) break; var at = PlinkoBoard.At(r, l.t);
+                    Assert.Less(Mathf.Abs(Room(at)), .006f, $"yol {r.path}, {l.t:0.00} sn: havada yön değiştirdi");
+                    if (l.hit) { heard++; Assert.AreEqual(heard, PlinkoBoard.Taps(r, l.t), "ses çarpmanın anında değil"); Assert.AreEqual(heard - 1, PlinkoBoard.Taps(r, l.t - .0005f)); }
+                }
+                Assert.AreEqual(PlinkoBoard.Taps(r) - 1, heard); Assert.AreEqual(heard + 1, PlinkoBoard.Taps(r, fall.Floor + .0005f), "kutunun dibi");
+            }
+        }
+        [Test] public void Every_bounce_loses_speed_and_no_two_are_alike()
+        {
+            int grazed = 0, all = 0; float least = 9, most = 0;
+            foreach (var r in Every(3))
+            {
+                var fall = PlinkoFall.Of(r);
+                for (int i = 1; i < fall.legs.Count; i++)
+                {
+                    var was = fall.legs[i - 1]; var l = fall.legs[i]; if (l.t >= fall.Floor) break;
+                    float end = Mathf.Sqrt(was.vx * was.vx + Mathf.Pow((PlinkoBoard.At(r, l.t - .0005f).y - PlinkoBoard.At(r, l.t - .0015f).y) / .001f, 2)), start = Mathf.Sqrt(l.vx * l.vx + l.vy * l.vy);
+                    if (l.hit) { Assert.Less(start, end + .1f, "çarpınca hızlandı"); all++; if (start > end * .75f) grazed++; if (l.vy > 0) { float high = l.vy * l.vy / 20; least = Mathf.Min(least, high); most = Mathf.Max(most, high); } }
+                }
+            }
+            Assert.Greater(grazed / (float)all, .08f, "hiç sıyırıp geçmiyor"); Assert.Greater(most - least, .04f, "bütün sekişler aynı boyda");
+            TestContext.Out.WriteLine($"{all} çarpma, {grazed} sıyırma, sekiş {least:0.000}-{most:0.000} m");
+        }
+        [Test] public void It_hops_in_the_box_and_rolls_on_the_way()
+        {
+            foreach (var r in Every(2))
+            {
+                var fall = PlinkoFall.Of(r); float high = 0; for (float t = fall.Floor; t < fall.End; t += .01f) high = Mathf.Max(high, PlinkoBoard.At(r, t).y - PlinkoBoard.Landing);
+                Assert.That(high, Is.InRange(.01f, .1f), "dipte sekmedi"); Assert.AreEqual(PlinkoBoard.Spin(r, fall.End + .5f), PlinkoBoard.Spin(r, fall.End + 1), .01f, "dururken dönüyor");
+                float least = 0, most = 0; for (float t = 0; t < fall.End; t += .02f) { least = Mathf.Min(least, PlinkoBoard.Spin(r, t)); most = Mathf.Max(most, PlinkoBoard.Spin(r, t)); } Assert.Greater(most - least, 60, "top dönmüyor");
+            }
+        }
+        [Test] public void The_same_hand_always_falls_the_same_way()
+        {
+            var made = (Dictionary<int, PlinkoFall>)typeof(PlinkoFall).GetField("made", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).GetValue(null); var r = new PlinkoRound { path = 91, shake = .42f };
+            made.Clear(); var a = Enumerable.Range(0, 60).Select(i => PlinkoBoard.At(r, i * .05f)).ToList(); PlinkoBoard.At(new PlinkoRound { path = 12, shake = .7f }, 1); made.Clear();
+            for (int i = 0; i < 60; i++) Assert.AreEqual(a[i], PlinkoBoard.At(r, i * .05f));
         }
 
         [Test] public void Two_balls_with_the_same_path_do_not_look_the_same()

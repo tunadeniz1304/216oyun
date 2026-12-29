@@ -22,8 +22,10 @@ namespace Casino.Tests
         [Test] public void The_hall_has_what_the_boat_promises()
         {
             var l = RiverBoat.Hall(); int Count(string type) => l.items.Count(i => i.type == type);
-            Assert.AreEqual((2, 1, 1, 1), (Count("roulette"), Count("blackjack"), Count("bar"), Count("stage")));
-            var slot = l.items.Single(i => i.type == "slot"); Assert.AreEqual(6, Catalog.Build(slot).seats.Count(s => s.kind == SeatKind.Slot), "altı slot");
+            Assert.GreaterOrEqual(Count("sofa"), 2);
+            Assert.GreaterOrEqual(Count("round"), 2);
+            Assert.AreEqual(1, Count("bar"));
+            Assert.Greater(Count("plant"), 0);
             Assert.AreEqual(l.items.Count, l.items.Select(i => i.id).Distinct().Count()); Assert.Greater(l.nextId, l.items.Max(i => i.id));
         }
 

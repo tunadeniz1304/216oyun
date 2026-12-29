@@ -105,14 +105,15 @@ namespace Casino.EditorTools
         }
 
         // ---------- hız ----------
-        public static void Speed() => PlayGallery.Run("CEVRE HIZ", Measure);
+        public static void Speed() => PlayGallery.Run("CEVRE HIZ", () => Measure(3));
+        public static void SpeedMarket() => PlayGallery.Run("CEVRE HIZ", () => Measure(2));
 
         /// Aynı dolu gecede çevre sırayla kapanıp açılır: fark yalnız çevrenin bedelidir.
-        static IEnumerator Measure()
+        static IEnumerator Measure(int tier)
         {
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = -1;
-            for (var e = Enter(3); e.MoveNext();) yield return e.Current;
+            for (var e = Enter(tier); e.MoveNext();) yield return e.Current;
             G.Find<CityNights>().Data.holiday = G.Night;
             G.Set(Stat.Reputation, 100, "Test");
             G.Find<Events>().Data.waiting.Clear();

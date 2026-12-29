@@ -436,7 +436,9 @@ Sayılar öneridir.
 - Gece başında peş peşe girer, sıradan turist gibi oynarlar. Yer bulamayan küsmez: gemi kötü bir geceye çevirmesin.
 - Raporda tek satır yazar: "Cruise visitors +4".
 - O sabah gazete çıkarsa "Tonight" satırı gemiyi yazar ve hep doğrudur. O gece gemi haberinin müşteri çarpanı işlemez, turistler iki kez sayılmaz.
-- F1: "The boat comes today".
+- 3. mekânda gemi kapılar açılınca plaj iskelesine yanaşır. Yolcular inince tahta kalkar, gemi sabaha kadar bekler. 2. mekânda turistler eskisi gibi gelir.
+- Gemide koltuklar, masalar ve küçük bir bar vardır. Kumar eşyası yoktur. İskele yürüyüşü turistin geliş saatini, parasını ya da kazancı değiştirmez.
+- F1: "The boat comes today". Sahilde gece "Replay docking" yalnız görüntüyü tekrarlar.
 
 ## Zaman kapsülü ve OPEN DOORS (#839)
 Seçimler öneridir.
@@ -743,13 +745,22 @@ Yeşil çuhanın ve fildişi pencerelerin yerine 1B paleti geldi. Eski modların
 
 ## Liman çevresi (#1170)
 - 1. mekân ada değildir: deniz yalnız ön kenarda, öbür üç yanda sokaklar, depolar ve evler vardır. En uzak bakışta da ekranın köşesine kadar sürer.
-- Limanda hiçbir yapı kamera dönünce gizlenmez, çünkü hepsi salonu kapatmayacak kadar uzaktır. Konteynerler yalnız iki yük sahasında durur. Çarşı eskisi gibi, öndeki yapıları gizler.
+- Limanda hiçbir yapı kamera dönünce gizlenmez, çünkü hepsi salonu kapatmayacak kadar uzaktır. Konteynerler yalnız iki yük sahasında durur. Çarşıda yalnız salonun dibindeki dükkân sıraları gizlenir.
 - Sokak yayaları yolun ucunda küçülmez, tam boyda saydamlaşıp kaybolur.
 
 ## Sahil çevresi (#1202)
 - 3. mekân ada değildir: deniz yalnız plaj tarafında, öbür üç yanda oteller, evler, parklar ve sokaklar vardır. Plaj, tahta yol ve arkasındaki sahil yolu iki uçta da ekranın dışına sürer.
 - İki otel otoparkın arkasındadır, salonu hiçbir açıda kapatmaz. Liman gibi burada da kamera dönünce hiçbir yapı gizlenmez.
 - Mekânın önündeki su boştur, gemi oraya yanaşır (#1205).
+
+## Çarşı çevresi (#1203)
+- 2. mekân tamamen karadadır, su yoktur: dört yan dar sokaklı, tenteli, vitrinleri gece yanan çarşı mahallesidir ve ekranın köşesine kadar sürer.
+- Salonun dibindeki dükkân sıraları kameranın önüne gelince eskisi gibi gizlenir. Arkadaki mahalle uzaktır, her açıda yerinde kalır.
+
+## Biriken kar (#1204)
+- Yerde kar parça parçadır: çim ve kumda çok, yolda tekerlek izi, yürünen yerde açık. Yol, kaldırım ve plaj uzaktan ayırt edilir.
+- Dam, tente, bank ve arabada karın kalınlığı ve yumuşak kenarı vardır. İnce korkulukta ve örtülü yerde kar durmaz. Yaprağın yalnız sırtı karlanır.
+- Gündüz sıcak beyaz, gece mavimsidir. İlk kar yağınca arka planda kurulur, oyun takılmaz; tutması ve erimesi yumuşaktır. Yalnız görüntüdür.
 
 ## Üst şerit, siren ve dükkân çekmecesi (#1156)
 - Yedi gösterge tek parça şerittedir. Her gözün eni sabit, rakamların eni eşittir: para artarken ne komşusu ne de kendi yazısı oynar. Gece şerit yalnız kapı açılınca bir kez genişler.
@@ -788,3 +799,20 @@ Yeşil çuhanın ve fildişi pencerelerin yerine 1B paleti geldi. Eski modların
 - Puro dolabının modeli zaten kameraya bakıyordu (ön yüz `-z`). Arkasını gösteren F1 menüsüydü: dolabı ön duvara ters koyuyordu. Artık VIP odanın arka duvarına düz koyar. Oyuncunun kendi döndürdüğü dolap olduğu gibi kalır.
 - Bingoda oyuncular masanın ön yarısında, yan yana oturur (30 derecede bir). Yirmi koltuğun hepsi panoyu ve çağırıcıyı görür. Koltuk sayısı ve masanın kapladığı yer değişmedi.
 - Metal kül tablası, kibrit ve sigara paketi rulet, blackjack, poker ve Hi-Lo masalarındadır. Yalnız süstür, oyuna etkisi yoktur.
+
+## Sigara makinesi (#1209)
+- Örnek alınan, 1960-70'lerin kollu makineleridir: iki sıra dikey sütun, her sütunda paketi, fiyatı ve kendi metal kolu. Tabela kırmızı zeminde el yazısı gibi, altta dar metal tepsi, sağda para plakası.
+- Kollar pirinç rengindedir: çelik kuşağın üstünde uzaktan da seçilsin diye. `PULL` yazısı kolların altında durur.
+- Markalar uydurmadır, gerçek ad ve logo yoktur. Ölçü, fiyat ve gelir değişmedi.
+
+## Kalabalık sesleri kayıttan (#1200, 29 Aralık 2026)
+- `cheer`, `ooh` ve `queue` artık gerçek insan kaydıdır (Freesound, hepsi CC0, kaynakları `CREDITS.md`). İlk ikisinin üç, sonuncunun iki çekimi vardır.
+- Yükseklikleri eski sesle aynı ayardadır. `SoundKit.cs`'teki hâlleri yedektir, kayıt silinirse onlar çalar.
+- Parçaların nereden kesildiği `Tools/make_sounds.py` içinde `PEOPLE` listesindedir.
+
+## Hileci kapı dışarı (#1210)
+- Yalnız fedainin kendisinin yakaladığı hileci atılır. Tıklayarak yakalama, sarhoş, sivil polis ve kendi çıkan bugünkü gibi ayrılır. Geri alınan para, itibar ve ısı değişmedi.
+- Fedai hileciyi yakasından kaldırır, ensesinden ve kemerinden tutup parmak ucunda kapıya sürer. Kapıda sırayla fırlatır ve tekmeler, ikisi art arda gelmez.
+- Fedai kapıya yaklaşınca dışarıdan gelenler geri durup bakar, iş bitince yürür. Yol 2,2 saniyede açılmazsa hileciyi iter, hileci kaldırımda kendi ayağına takılır. Döner kapıda ve `Fewer effects` açıkken de bu kısa hâli oynar.
+- Atıştan kalkmaya kadar 3 saniye sürer. Gece ondan önce biterse hileci ortadan kalkar.
+- Çizilmiş kişilerin şapkası modelde ayrı bir parçadır (`PersonHat`): uçarken geride kalır, ardından uçar, kalkınca takar.

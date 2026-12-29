@@ -47,6 +47,8 @@ namespace Casino.Tycoon
         {
             m.Row("Cruise visitors", () => Visitors.ToString());
             m.Button("The boat comes today", () => Hud.I.Toast(Call() ? "The boat is here" : "Only by day"));
+            if (G.Phase == Phase.Night && !G.OnBoat && VenueDefs.Of(G.Venue.tier).district == District.Coast)
+                m.Button("Replay docking", () => { if (Surroundings.I) Surroundings.I.ReplayDocking(); m.Toggle(); });
         }
         /// Deneme menüsü ve galeri: gemi bugün de gelir.
         internal bool Call() { if (G.Phase != Phase.Day) return false; Data.called = G.Night; return true; }
@@ -56,8 +58,34 @@ namespace Casino.Tycoon
         public bool Chosen => Open && Data.night > 0 && Data.night == G.Night;
         public static bool Tonight => Game.I?.Find<BoatNight>()?.Chosen == true;
 
+        internal static LayoutData CasinoHall()
+        {
+            var l = new LayoutData { room = new RoomData { w = RiverBoat.Width, d = RiverBoat.Depth, wood = 3, floor = RiverBoat.Carpet } };
+            void Put(string type, float x, float z, float rot = 0, float len = 0, float wid = 0)
+            {
+                var d = Catalog.Get(type).NewData();
+                (d.id, d.x, d.z, d.rot) = (l.nextId++, x, z, rot);
+                if (len > 0) d.len = len;
+                if (wid > 0) d.wid = wid;
+                l.items.Add(d);
+            }
+            Put("slot", -4.4f, 3.2f, 0, 6);
+            Put("roulette", -4.4f, -1.5f, 0, 3);
+            Put("roulette", .4f, -1.5f, 0, 3);
+            Put("blackjack", .6f, 2.1f, 0, 2.4f);
+            Put("bar", 6.2f, -1.9f, 90, 2.8f);
+            Put("barshelf", 7.6f, -1.9f, 90, 2.4f);
+            Put("stage", 6.86f, 2.24f, 90, 3, 2.2f);
+            Put("curtain", 7.76f, 2.24f, 90, 3);
+            Put("piano", 6.94f, 3.02f, 90);
+            Put("mic", 6.26f, 1.79f, 90);
+            Put("plant", -7.5f, 3.3f);
+            Put("plant", -7.5f, -3.3f);
+            return l;
+        }
+
         /// Gemideki eşya: kapı düğmesi kasayı binmeden önce buna göre ölçer.
-        internal static readonly List<ItemData> Items = RiverBoat.Hall().items;
+        internal static readonly List<ItemData> Items = CasinoHall().items;
 
         public void Choose() => Data.night = G.Night;
 
@@ -70,7 +98,7 @@ namespace Casino.Tycoon
         /// Mekânın yerine geçecek gemi. Tadilatı yapılmıştır, odası yoktur.
         internal VenueData Board(VenueData home)
         {
-            var hall = RiverBoat.Hall();
+            var hall = CasinoHall();
             hall.room.look = RiverBoat.Look;
             foreach (var d in hall.items) d.id += FirstId;
             hall.nextId += FirstId;

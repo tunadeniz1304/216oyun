@@ -295,10 +295,11 @@ namespace Casino.Tycoon
             m.Button("Make a guest a cheat", () => Make(GuestType.Cheat));
             m.Button("Make a guest a cop", () => Make(GuestType.Undercover));
             m.Button("Turn the next guest away", TurnNextAway);
+            m.Row("Next throw", () => Agent.NextThrow.ToString());
             m.Button("A bouncer catches a cheat", () =>
             {
                 Data.look = 0; // arka arkaya denenebilsin
-                if (G.Find<Staff>()?.OnFloor(Role.Guard) != true) { if (Hud.I) Hud.I.Toast("Hire a bouncer first"); return; }
+                if (G.Find<Staff>() is { } staff && !staff.OnFloor(Role.Guard)) staff.ForceHire(Role.Guard); // tek düğmeyle denensin
                 G.Find<Events>()?.Start("4.1");
             });
         }
