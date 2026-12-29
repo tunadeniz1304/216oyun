@@ -124,10 +124,8 @@ namespace Casino.Tests
         /// Craps iki krupiye ister (#971): bot birini tutup bırakınca masa hiç açılmıyordu (#1010).
         [Test] public void The_bot_opens_a_craps_table()
         {
-            // 20.000 dolarla başlayan bot her tohumda masaya para bulamaz: 12 tohumun 5'inde açılıyor (#1131)
-            BotResult r = null; bool Open() => r != null && r.games.TryGetValue("3/craps", out var craps) && craps.nights > 0;
-            for (int seed = 5; !Open() && seed <= 12; seed++) { Game.Close(); r = new BotPlayer(BotPlayer.Style("balanced"), seed, 8, "craps").StartAt(3).Play(); }
-            Assert.IsTrue(Open(), Text(r));
+            var r = new BotPlayer(BotPlayer.Style("balanced"), 5, 8, "craps").StartAt(3).Play();
+            Assert.IsTrue(r.games.TryGetValue("3/craps", out var craps) && craps.nights > 0, Text(r));
         }
 
         /// Paketle gelen eşyalar (#1010) ölçüm için kapatılabilir; oyunlar açık kalır.

@@ -38,7 +38,7 @@ namespace Casino.Tycoon
 
         // ---------- gelen müşteri ----------
         // #562: 1. mekânda tek masa sınırından ilk gece kârı korunur; 2. ve 3. mekânda taban 14/15 kalır, zenginlik #547 giderlerini dengeler.
-        static readonly int[] BaseGuests = { 11, 14, 15 }; static readonly float[] Wealth = { 1.4f, 2.25f, 2.2f }; // #1131: kumarhane 2,5'ten indi. #786: 2. mekânda 2 ve 2,1 denendi, dengeliyi yavaşlatmadan temkinliyi batırdı (docs/DENGE.md)
+        static readonly int[] BaseGuests = { 11, 14, 15 }; static readonly float[] Wealth = { 1.4f, 2.25f, 2.5f }; // #786: 2. mekânda 2 ve 2,1 denendi, dengeliyi yavaşlatmadan temkinliyi batırdı (docs/DENGE.md)
         // Appeal mekân büyüdükçe daha çok sayılır (#431): ilk 10 puan müşteriyi %12'şer artırır, 16'ya kadar pay yavaşça %2'ye iner (#740: 13'te birden altıda bire düşüyordu), mekânın tavanına kadar %2 kalır.
         // Sonrası da %12 olsaydı dolu kumarhane müşteriye boğulurdu (docs/DENGE.md, eski AppealMost).
         static readonly int[] AppealCeilings = { 13, 30, 50 };
