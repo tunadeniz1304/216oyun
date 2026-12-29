@@ -680,3 +680,7 @@ Bedel, kira ve sayılar öneridir.
 - Eski mekâna ne olacağı baştan seçili gelmez: müdür ya da "Sell it" seçilmeden taşınılamaz. Kendi müdürün kalıyorsa seçim istenmez, önceki seçim de kalkar.
 - Satış seçiliyse kasa ve rüşvet uyarısı satış parasını sayar. Mekânın bedeli yine taşınmadan önceki kasadan ödenir.
 - Müdür kartında sadakat da yazar.
+
+## Kilitli seçeneğin nedeni kartta (#1142)
+- Olay kartında kapalı seçeneğin altında nedeni yazar, ipucunda tekrarlanmaz. Açık seçeneklerde yine yalnız ad, şans ve fiyat durur (#902, 11A).
+- Salon derbide de dolacaksa derbi kartı gelmez. Bahis salonu varsa her durumda gelir.

@@ -214,7 +214,9 @@ namespace Casino.Tests
         }
 
         // ---------- 9.1, 9.4, 2.8 ----------
-        [Test] public void A_screen_for_a_full_room_is_not_for_sale()
+        /// Salon derbide de doluyken sorulacak bir şey yok: kart gelmez (#1142). Boş yer kalıyorsa gelir ve ekran satılır.
+        [TestCase(100, false)] [TestCase(0, true)]
+        public void The_derby_card_comes_only_when_the_screen_can_help(int reputation, bool comes)
         {
             var shift = new NightShift();
             Open(2, 5000, 1234, new DerbyEvent(), shift, new CityNights());
@@ -222,10 +224,13 @@ namespace Casino.Tests
             slot.id = 1;
             slot.len = 1;
             g.Venue.hall.items.Add(slot); // tek yer: derbide de dolar
-            g.Set(Stat.Reputation, 100, "test");
-            Assert.IsNull(events.Try("9.1"));
-            Assert.AreEqual("Your room is full either way", Option("screen").why);
-            Assert.IsNull(Option("accept").why);
+            if (comes) for (int i = 2; i < 12; i++) { var more = Catalog.Get("slot").NewData(); more.id = i; g.Venue.hall.items.Add(more); }
+            g.Set(Stat.Reputation, reputation, "test");
+            float demand = g.Value(Mod.Demand);
+            Assert.AreEqual(comes, events.Find("9.1").CanHappen());
+            Assert.AreEqual(comes ? null : "This cannot happen now", events.Try("9.1"));
+            if (comes) Assert.IsNull(Option("screen").why);
+            else Assert.AreEqual(demand, g.Value(Mod.Demand), "gelmeyen derbi geceyi de sakinleştirmez");
         }
 
         [Test] public void The_holiday_extra_is_half_of_the_wages()

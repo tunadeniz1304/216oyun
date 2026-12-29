@@ -240,7 +240,6 @@ namespace Casino.Tycoon
             if (c == null) return null;
             var lines = new List<string>();
             if (timeout) lines.Add("If time runs out");
-            if (!string.IsNullOrEmpty(c.why)) lines.Add(c.why);
             foreach (var effect in c.effects)
                 if (effect.stat != Stat.Cash) lines.Add(StatNames.Say(effect));
             if (!string.IsNullOrEmpty(c.note)) lines.Add(c.note);
@@ -270,6 +269,8 @@ namespace Casino.Tycoon
             var center = TycoonHud.Box("ev-center", button);
             var heading = TycoonHud.Box("ev-heading", center);
             heading.Add(Hud.Text(c.label, "ev-choice-text"));
+            // kilitli seçeneğin nedeni kartta durur, öteki ayrıntılar ipucunda (#902, #1142)
+            if (!string.IsNullOrEmpty(c.why)) center.Add(Hud.Text(c.why, "ev-why"));
 
             int cash = -c.cost;
             foreach (var effect in c.effects)

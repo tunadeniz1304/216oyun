@@ -215,12 +215,12 @@ namespace Casino.Tests
                 failEffects = new[] { new StatChange { stat = Stat.Trust, amount = -2 } },
                 failNote = "The price is $3,750."
             };
-            Assert.AreEqual("If time runs out\nNot enough cash\nReputation −4\nHeat +6\nNo new request for 3 nights\nIf it fails:\nCustomer trust −2\nThe price is $3,750.",
+            Assert.AreEqual("If time runs out\nReputation −4\nHeat +6\nNo new request for 3 nights\nIf it fails:\nCustomer trust −2\nThe price is $3,750.",
                 EventView.ChoiceTip(c, true));
             Assert.IsNull(EventView.ChoiceTip(new Choice { key = "k", label = "Run" }, false));
         }
 
-        [Test] public void Real_choices_keep_their_locked_reason_and_failure_tip()
+        [Test] public void Real_choices_keep_their_failure_tip_and_leave_the_locked_reason_to_the_card()
         {
             Prepare("5.4", cash: 0);
             g.Find<Police>().TestDoor = false;
@@ -228,8 +228,9 @@ namespace Casino.Tests
             foreach (var c in events.Card.choices)
             {
                 Assert.IsNotNull(c.why, c.key);
-                StringAssert.Contains(c.why, EventView.ChoiceTip(c, events.TimeoutChoice == c));
-                Assert.IsFalse(LangCheck.IsTurkish(EventView.ChoiceTip(c, false)), c.key);
+                string tip = EventView.ChoiceTip(c, events.TimeoutChoice == c) ?? "";
+                Assert.IsFalse(tip.Contains(c.why), "neden kartta yazar, ipucunda ikinci kez durmaz (#1142)");
+                Assert.IsFalse(LangCheck.IsTurkish(tip) || LangCheck.IsTurkish(c.why), c.key);
             }
 
             Prepare("7.1", cash: 1300);

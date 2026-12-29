@@ -25,6 +25,7 @@
 .ev-center, .ev-choice-text, .ev-stat { flex-grow: 1; flex-shrink: 1; min-width: 0; }
 .ev-heading, .ev-result { flex-direction: row; align-items: center; }
 .ev-choice-text, .ev-stat, .ev-values { margin: 0; padding: 0; font-size: 20px; white-space: normal; -unity-text-align: middle-left; }
+.ev-why { margin: 1px 0 0 0; padding: 0; font-size: 18px; color: #A32D3B; white-space: normal; }
 .ev-ring { width: 64px; height: 64px; flex-shrink: 0; align-items: center; justify-content: center; margin-left: 10px; }
 .ev-percent { margin: 0; padding: 0; font-size: 18px; color: var(--ink); }
 .ev-change { font-size: 18px; margin: 3px 6px 0 0; padding: 2px 7px; border-radius: 6px; background-color: var(--sheet-soft); color: var(--sheet-text); max-width: 100%; white-space: normal; }

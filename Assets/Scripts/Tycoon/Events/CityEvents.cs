@@ -153,8 +153,9 @@ namespace Casino.Tycoon
             get
             {
                 if (G.Phase != Phase.Day || G.Find<NightShift>() is not { } shift) return false;
-                var (without, with) = shift.Compare(ref City.Data.screen, 0, G.Night);
-                return without.guests > 0 && without.guests == with.guests;
+                // ekran derbinin götürdüğünü geri getirir: derbisiz ve ekransız derbili gece aynıysa boşuna. Kart gelmeden de sorulur.
+                var (usual, derby) = shift.Compare(ref City.Data.derby, 0, G.Night);
+                return usual.guests > 0 && usual.guests == derby.guests;
             }
         }
         public override int Cooldown => 7;
@@ -162,8 +163,8 @@ namespace Casino.Tycoon
 
         CityNights City => G.Find<CityNights>();
 
-        /// Çalışan televizyon varsa maç onda izlenir, gece normaldir.
-        public override bool CanHappen() => City != null && (Book || !City.HasTv) && !Unspoken;
+        /// Çalışan televizyon varsa maç onda izlenir, gece normaldir. Salon derbide de doluysa sorulacak bir şey yoktur (#1142).
+        public override bool CanHappen() => City != null && (Book || !City.HasTv && !Useless) && !Unspoken;
         public override bool Prepare() => CanHappen();
 
         public override void Shown() => City.Data.derby = G.Night;
