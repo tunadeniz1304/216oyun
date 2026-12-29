@@ -2,10 +2,10 @@ using UnityEngine;
 
 namespace Casino.Tycoon
 {
-    /// Yakalanan hilecinin elinden düşen birkaç fiş (#929): yere düşer, bir kere sıçrar, sonra kaybolur. Yalnız görüntüdür.
+    /// Yakalanan hilecinin elinden düşen birkaç fiş (#929) ve kart (#1210): yere düşer, bir kere sıçrar, sonra kaybolur. Yalnız görüntüdür.
     public class DroppedChips : MonoBehaviour
     {
-        const int Count = 6;
+        const int Chips = 6, Cards = 4, Count = Chips + Cards;
         const float Fall = .45f, Bounce = .22f, Stay = 14, Fade = .6f, Hand = .72f;
         static readonly Pal[] colours = { Pal.Red, Pal.Blue, Pal.GreenDark };
 
@@ -22,10 +22,19 @@ namespace Casino.Tycoon
             for (int i = 0; i < Count; i++)
             {
                 var k = new MeshKit();
-                k.Cylinder(Vector3.zero, .034f, .012f, colours[i % colours.Length], 12, .002f);
-                k.Cylinder(new Vector3(0, .0115f, 0), .016f, .002f, Pal.White, 10, .0005f);
-                me.chips[i] = Mats.Spawn("Chip", k, g.transform, default, false).transform;
-                float turn = i * 2.4f, far = .1f + .05f * i;
+                bool card = i >= Chips;
+                if (card)
+                {
+                    k.Box(Vector3.zero, new Vector3(.062f, .003f, .088f), Pal.White, 0);
+                    k.Box(new Vector3(0, .0016f, 0), new Vector3(.02f, .001f, .024f), i % 2 == 0 ? Pal.Red : Pal.Black, 0);
+                }
+                else
+                {
+                    k.Cylinder(Vector3.zero, .034f, .012f, colours[i % colours.Length], 12, .002f);
+                    k.Cylinder(new Vector3(0, .0115f, 0), .016f, .002f, Pal.White, 10, .0005f);
+                }
+                me.chips[i] = Mats.Spawn(card ? "Card" : "Chip", k, g.transform, default, false).transform;
+                float turn = i * 2.4f, far = card ? .22f + .06f * (i - Chips) : .1f + .05f * i;
                 me.ends[i] = new Vector3(Mathf.Cos(turn) * far, .002f, Mathf.Sin(turn) * far);
             }
             me.Pose();
