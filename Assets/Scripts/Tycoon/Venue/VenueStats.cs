@@ -156,6 +156,7 @@ namespace Casino.Tycoon
             change();
             if (plan == null) return;
             plan.comfort += ComfortNow(g) - before;
+            Kitchen.Plan(plan); // mutfağı su basınca yemek durur, kuruyunca sürer (#1164)
             bool speakers = g.Venue.hall.items.Exists(i => i.type == SpeakerStackPack.Id);
             foreach (var t in plan.tables)
             {

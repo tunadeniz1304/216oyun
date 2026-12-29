@@ -38,7 +38,7 @@ namespace Casino.Tests
         }
 
         // ---------- 4.3 soygun ----------
-        [TestCase(1, 2000, 600)] [TestCase(1, 50000, 2200)] [TestCase(2, 100000, 10900)] [TestCase(3, 60000, 18000)] [TestCase(3, 400000, 45000)]
+        [TestCase(1, 2000, 600)] [TestCase(1, 50000, 2500)] [TestCase(2, 100000, 12500)] [TestCase(3, 60000, 18000)] [TestCase(3, 400000, 57000)]
         public void A_robber_can_only_carry_so_much(int tier, int cash, int loss)
         {
             Assert.AreEqual(loss, PoliceNumbers.RobberyLoss(tier, cash, false));

@@ -10,7 +10,8 @@ namespace Casino.Tycoon
     {
         /// Öneri: mekânın kendi kirası, bir gecede. MASTER'daki $100'ı DECISIONS D-03 geçersiz saydı, yerine sayı yazılmadı.
         /// 1. mekân ölçülerek seçildi: tek Hi-Lo ve çırakla ilk gecenin ortanca kârı D-03'teki $20-60 arasında kalıyor. Hepsi #343 ve #391'de bot ile ayarlandı (docs/DENGE.md).
-        public static readonly int[] Rent = { 110, 200, 1000 };
+        /// #1162: 2. ve 3. mekân güncel kâra göre büyüdü ($200→$300, $1.000→$1.700; docs/DENGE.md #1010: $850/$4.122/$18.918). 1. mekân ilk gece kuralı için sabit.
+        public static readonly int[] Rent = { 110, 300, 1700 };
 
         /// Kapı uyarısında sayılan büyük kazanç, bahsin kaç katı? Tablodan oynanan oyunlarda tablonun en büyüğü.
         /// Kendi kuralıyla oynananlarda: roket en geç 10 katta durdurulur, mayında en çok 8 kutu açılır.

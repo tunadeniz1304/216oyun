@@ -13,7 +13,10 @@ namespace Casino.Tycoon
         public static readonly int[] RefreshPrices = { 20, 100, 400 };
         public static int RefreshPriceOf(int tier) => StaffEventTuning.ByTier(RefreshPrices, tier);
         /// 1. mekândan gelen rollerin mekân basamağına göre maaş çarpanı (#547).
+        /// Masa, bar ve garson geliri mekânla yalnız fiyat kadar büyür (içki fiyatı ×2, masa fiyatı sınırlı): bu roller eski çarpanında kalır (RulePriceTests, VenuePriceTests).
         public static readonly float[] WageScale = { 1f, 2f, 4f };
+        /// #1162: masa/bar dışındaki roller mekânın güncel kârıyla birlikte büyür ($850/$4.122/$18.918, docs/DENGE.md #1010).
+        public static readonly float[] ProfitWageScale = { 1f, 3f, 6f };
         public const int ApprenticeWage = 15, ApprenticeLoyalty = 5;
         public const int HireLoyaltyMin = 2, HireLoyaltyMax = 4;
         public const float QuitChance = .5f;
@@ -128,10 +131,11 @@ namespace Casino.Tycoon
             int i = Mathf.Clamp(tier, 1, 3) - 1;
             return r switch
             {
-                Role.Accountant => i < 2 ? 1f : 3f, // bütün odalar açıkken indirimi maaşını karşılasın (#593)
+                Role.Accountant => i < 2 ? 1f : ProfitWageScale[2], // bütün odalar açıkken indirimi maaşını karşılasın (#593, #1162)
                 Role.Manager => i < 2 ? 1f : 2f,
                 Role.Singer => i < 2 ? 1f : 1.5f,
-                _ => WageScale[i]
+                Role.Dealer or Role.Bartender or Role.Waiter => WageScale[i], // masa ve bar geliriyle sınırlı (#1162)
+                _ => ProfitWageScale[i]
             };
         }
 

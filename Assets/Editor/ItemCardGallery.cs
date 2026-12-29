@@ -142,7 +142,7 @@ namespace Casino.EditorTools
                 if (!Shown(box)) continue;
                 var at = box.worldBound;
                 Check(at.xMin >= screen.xMin - 1 && at.xMax <= screen.xMax + 1 && at.yMin >= screen.yMin - 1 && at.yMax <= screen.yMax + 1, $"{file}: ekrandan taşıyor {at}");
-                foreach (var other in new[] { "drawer", "he-stat", "he-chip", "br" }.SelectMany(c => Root.Query(className: c).ToList()).Where(Shown))
+                foreach (var other in new[] { "drawer", "he-stat", "he-tile", "br" }.SelectMany(c => Root.Query(className: c).ToList()).Where(Shown))
                     Check(!at.Overlaps(other.worldBound), $"{file}: {string.Join(".", other.GetClasses())} ile üst üste {at} {other.worldBound}");
             }
             Check(!(Shown(Root.Q(className: "goal-pins")) && card.worldBound.yMin < Root.Q(className: "goal-pins").worldBound.yMax - 1), file + ": pinler kartın üstünde değil");

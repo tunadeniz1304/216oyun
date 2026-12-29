@@ -204,7 +204,7 @@ namespace Casino.Tests
             Assert.AreEqual(.6f, bargain.chance);
             Assert.AreEqual("Rent +30%", bargain.failNote);
             var offer = events.Card.choices.Find(c => c.key == "buy");
-            Assert.AreEqual(-6000, offer.effects[0].amount);
+            Assert.AreEqual(-9000, offer.effects[0].amount);
             Assert.AreEqual(BuildingNumbers.SellChance(60), offer.chance);
             Assert.AreEqual("Rent +20%", offer.failNote);
             Assert.AreEqual("Offer to buy the building", Label("buy"));
@@ -219,13 +219,13 @@ namespace Casino.Tests
             int bought = 0;
             for (int seed = 0; seed < 40; seed++)
             {
-                Open(2, seed); g.Set(Stat.Reputation, 100, "test"); Card("2.8"); var buy = events.Card.choices.Single(c => c.key == "buy"); Assert.AreEqual(-6000, buy.effects.Single().amount); int cash = g.Cash; events.Pick("buy");
-                if (g.Value(Building.RentTimes) == 0) { bought++; Assert.AreEqual(cash - 6000, g.Cash); StringAssert.EndsWith("You pay no rent here any more.", events.Card.result); Assert.AreEqual("This cannot happen now", Next()); }
+                Open(2, seed); g.Set(Stat.Reputation, 100, "test"); Card("2.8"); var buy = events.Card.choices.Single(c => c.key == "buy"); Assert.AreEqual(-9000, buy.effects.Single().amount); int cash = g.Cash; events.Pick("buy");
+                if (g.Value(Building.RentTimes) == 0) { bought++; Assert.AreEqual(cash - 9000, g.Cash); StringAssert.EndsWith("You pay no rent here any more.", events.Card.result); Assert.AreEqual("This cannot happen now", Next()); }
                 else { Assert.AreEqual(cash, g.Cash); Assert.AreEqual(1.2f, g.Value(Building.RentTimes), 1e-4f); Assert.IsFalse(g.Core.today.lines.Exists(l => l.why == "The building")); }
             }
             Assert.That(bought, Is.InRange(15, 33), "itibar 100 iken %60"); string Next() { events.Continue(); return events.Try("2.8"); }
         }
-        [Test] public void The_offer_needs_the_money() { Open(2, cash: 5999); Card("2.8"); Assert.AreEqual("Not enough cash", events.Card.choices.Single(c => c.key == "buy").why); Assert.IsFalse(events.Card.stuck); }
+        [Test] public void The_offer_needs_the_money() { Open(2, cash: 8999); Card("2.8"); Assert.AreEqual("Not enough cash", events.Card.choices.Single(c => c.key == "buy").why); Assert.IsFalse(events.Card.stuck); }
         [Test] public void The_raise_reaches_the_rent_that_is_paid_today()
         {
             Open(); Rooms(RoomKind.Bar, RoomKind.Toilet); Assert.AreEqual(55, Casino.Tycoon.Rooms.Rent); var rooms = g.Find<Rooms>(); Assert.AreEqual(55, rooms.DueOf(Casino.Tycoon.Rooms.Rent)); g.SkipNight(); g.NextDay(); // parayı Costs keser: CostsTests (#687)

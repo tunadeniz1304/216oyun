@@ -11,6 +11,9 @@ namespace Casino.Tycoon
         public const int Tier = 3, Reputation = 5;
         /// Bir gecede gelme şansı: güven "Low"dan çıkınca ilki, 100'de ikincisi.
         public const float ChanceLeast = .3f, ChanceMost = .65f;
+        /// 2. mekâna yalnız tünelden ve bu kadar seyrek gelir (#1164).
+        public const int ClubTier = 2;
+        public const float ClubShare = .35f;
         /// Gecenin bu saniyeleri arasında gelir. Masada yer yoksa Latest'e kadar bekler, sonra o gece gelmez.
         public const float From = 8, Until = 40, Latest = 50;
         /// Tablodaki parası mahallenin zenginliğiyle çarpılınca bunun kadarı kalır.
@@ -70,12 +73,22 @@ namespace Casino.Tycoon
         }
 
         /// Bu gece gelme şansı. Masası olmayan mekâna şansı tutsa da gelmez.
-        public float Chance => G.Venue?.tier != WhaleNumbers.Tier || G.Trust == TrustLevel.Low ? 0
-            : Mathf.Min(.9f, Mathf.Lerp(WhaleNumbers.ChanceLeast, WhaleNumbers.ChanceMost, Mathf.InverseLerp(Tuning.TrustLow, 100, G.Get(Stat.Trust))) * VenueStats.StyleFactor(G));
+        public float Chance => !Comes || G.Trust == TrustLevel.Low ? 0
+            : (G.Venue.tier == WhaleNumbers.Tier ? 1 : WhaleNumbers.ClubShare) * Mathf.Min(.9f, Mathf.Lerp(WhaleNumbers.ChanceLeast, WhaleNumbers.ChanceMost, Mathf.InverseLerp(Tuning.TrustLow, 100, G.Get(Stat.Trust))) * VenueStats.StyleFactor(G));
+
+        /// Bu mekâna balina gelir mi? Kumarhaneye hep, kulübe yalnız arka kapısı varsa (#1164).
+        public bool Comes => G.Venue?.tier == WhaleNumbers.Tier || G.Venue?.tier == WhaleNumbers.ClubTier && BackDoor;
+
+        /// Bu gece balina gelecek mi? Gündüz de aynı gece zarına bakar: aynı tohum aynı sonucu verir.
+        public bool ComingTonight => G.Venue?.tier == WhaleNumbers.Tier && G.Dice("whale").NextDouble() < Chance;
+        /// Telefonun sabah haberi için: gece planlanan geliş henüz gelmediyse ya da gündüz sırada.
+        public bool BookedTonight => G.Phase == Phase.Night ? due >= 0 && !float.IsPositiveInfinity(ComingIn) : ComingTonight;
+        /// Şu anki düzende balinanın beğenip oturabileceği açık bir VIP masa var mı?
+        public bool HasFairTable => G.Find<NightShift>()?.Plan().tables.Exists(t => t.open && t.HasSeat && Likes(t)) ?? false;
 
         // ---------- arka kapı (#933) ----------
         /// Balina tünelden mi gelir? Gizli giriş, müdür odası ve tutulmuş müdür ister; biri yoksa ön kapı ve gazete kuralı işler.
-        public bool BackDoor => G.Venue?.tier == WhaleNumbers.Tier && !G.OnBoat && Works(RoomKind.SecretEntrance) && Works(RoomKind.Office) && G.Find<Staff>()?.Has(Role.Manager) == true;
+        public bool BackDoor => G.Venue?.tier >= WhaleNumbers.ClubTier && !G.OnBoat && Works(RoomKind.SecretEntrance) && Works(RoomKind.Office) && G.Find<Staff>()?.Has(Role.Manager) == true;
         static bool Works(RoomKind room) => Rooms.Ready(room) && !Building.IsFlooded(room);
         readonly HashSet<Guest> unseen = new(); // bu gece tünelden gelenler
         bool byTunnel; // şu an giren tünelden geliyor
@@ -108,6 +121,7 @@ namespace Casino.Tycoon
             {
                 if (g != Here || g == hosted) return;
                 hosted = g;
+                if (G.Venue.tier != WhaleNumbers.Tier) return; // balina hedefleri kumarhanenindir
                 if (G.Find<Goals>()?.HostWhale() != true || G.Skipping || Discreet(g)) return;
                 if (G.Find<NightFloor>()?.BodyOf(g) is { } body) PressPhoto.Take(NewsTexts.Whale, body.transform.position, 2.4f); // yarının gazetesine
             };
@@ -194,7 +208,7 @@ namespace Casino.Tycoon
         // ---------- ekran ve deneme ----------
         public override void ItemPanel(ItemData d, VisualElement panel)
         {
-            if (G.Venue?.tier != WhaleNumbers.Tier || !VipRoom.Holds(d)) return;
+            if (!Comes || !VipRoom.Holds(d)) return;
             var line = Hud.Text($"A whale sits here if guests feel {NightNumbers.Of(GuestType.Whale).tolerance}% or less and trust you.", "vs-adds");
             line.styleSheets.Add(Resources.Load<StyleSheet>("UI/Tycoon/VenueStats"));
             panel.Add(line);
@@ -202,10 +216,11 @@ namespace Casino.Tycoon
 
         public override void Dev(DevMenu m)
         {
-            if (G.Venue?.tier != WhaleNumbers.Tier) return;
+            if (!(G.Venue?.tier >= WhaleNumbers.ClubTier)) return;
             m.Row("Whale", () =>
                 Here != null ? $"Inside, {GuestPanel.Winnings(Here.Net)}"
                 : G.Phase == Phase.Night && due >= 0 ? $"Comes in {Mathf.Max(0, due - Sim.Time):0} s"
+                : !Comes ? "Needs the back way"
                 : G.Trust == TrustLevel.Low ? "Guests do not trust you"
                 : G.Phase == Phase.Day ? $"{Chance * 100:0}% tonight" : "Not tonight");
             m.Row("Whale's way in", () => BackDoor ? "Tunnel" : "Front door", ("Open the back way", () =>

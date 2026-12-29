@@ -59,8 +59,8 @@ namespace Casino.Tycoon
             },
             [RoomKind.Vip] = new RoomStep[]
             {
-                new() { name = "Private service", about = "1 more VIP guest a night.", gives = new[] { Plus(VipRoom.Guests, 1) } },
-                new() { name = "High roller suite", about = "1 more VIP guest a night. Comfort +2.", gives = new[] { Plus(VipRoom.Guests, 1), Plus(Mod.Comfort, 2) } },
+                new() { name = "Private service", about = MoreVips, gives = new[] { Plus(VipRoom.Guests, 1) } },
+                new() { name = "High roller suite", about = MoreVips + " Comfort +2.", gives = new[] { Plus(VipRoom.Guests, 1), Plus(Mod.Comfort, 2) } },
             },
             [RoomKind.Stage] = new RoomStep[]
             {
@@ -122,6 +122,20 @@ namespace Casino.Tycoon
             if (World.I && World.I.data == Hall) World.I.Extend(Raise);
             else Raise(Hall);
             return true;
+        }
+
+        const string MoreVips = "More VIP guests want to come.";
+        /// Kartta yazan. VIP basamağının kaç kişi getireceğini itibar ve masalardaki yer söyler: bu akşamın gerçek sayısı yazılır (#1164).
+        public static string AboutOf(RoomKind kind, RoomStep step)
+        {
+            float more = 0;
+            foreach (var (mod, add, _) in step.gives) if (mod == VipRoom.Guests) more += add;
+            if (more == 0 || !Works(kind) || Game.I?.Find<NightShift>() is not { } night) return step.about;
+            float reputation = Game.I.Get(Stat.Reputation);
+            int seats = night.Plan().VipSeats, now = NightNumbers.Vips(Game.I.Value(VipRoom.Guests), reputation, seats);
+            int n = NightNumbers.Vips(Game.I.ValueWith(VipRoom.Guests, more), reputation, seats) - now;
+            string say = n > 0 ? $"{n} more VIP guest{(n == 1 ? "" : "s")} tonight." : now >= NightNumbers.Capacity(seats) ? "No more VIPs tonight: the VIP seats are full." : "No more VIPs tonight: they want more reputation.";
+            return step.about.Replace(MoreVips, say);
         }
 
         // ---------- komşuluk ----------

@@ -15,7 +15,7 @@ namespace Casino.Tycoon
         /// Küçük pay iki basamakla yazılır: bakaranın %1,15'i 1.2 görünmesin (#970).
         public static string Percent(float edge) => (edge * 100).ToString(edge < .02f ? "0.##" : "0.#", System.Globalization.CultureInfo.InvariantCulture) + "%";
         /// Bu masaya oturabilenler. VIP masasında zengin kumarbazlar, kumarhanede bir de balinalar oturur. Hileci ve sivil polis kendini ele vermez.
-        static List<GuestRow> Players(int tier, bool vip) => NightNumbers.Types.Where(t => vip ? t.kind == GuestType.Gambler || t.kind == GuestType.Whale && tier == WhaleNumbers.Tier : (NightNumbers.Share(t, tier) > 0 || t.kind == GuestType.NightShift && tier >= NightNumbers.LateTier) && t.kind is not (GuestType.Cheat or GuestType.Undercover)).ToList();
+        static List<GuestRow> Players(int tier, bool vip) => NightNumbers.Types.Where(t => vip ? t.kind == GuestType.Gambler || t.kind == GuestType.Whale && (tier == WhaleNumbers.Tier || tier == WhaleNumbers.ClubTier && Game.I?.Find<Whales>()?.Comes == true) : (NightNumbers.Share(t, tier) > 0 || t.kind == GuestType.NightShift && tier >= NightNumbers.LateTier) && t.kind is not (GuestType.Cheat or GuestType.Undercover)).ToList();
         static string Name(GuestRow t, bool vip) => vip && t.kind == GuestType.Gambler ? "VIPs" : t.name.ToLowerInvariant();
         /// "a", "a and b", "a, b and c"
         static string And(List<string> who) => who.Count < 2 ? string.Concat(who) : string.Join(", ", who.Take(who.Count - 1)) + " and " + who[^1];

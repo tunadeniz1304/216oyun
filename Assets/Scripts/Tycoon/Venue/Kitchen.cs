@@ -11,6 +11,8 @@ namespace Casino.Tycoon
         public const int Meals = 14;
         /// Kalkmak üzere olan oyuncunun yemeğe kalma ihtimali ve bunun için kaldığı süre, saniye.
         public const float Share = .5f, Stay = 9;
+        /// Mutfak varken herkesin kalış süresi. Açık büfeyle üst üste binmez, büyüğü sayılır (Service.StayTimes, #1164).
+        public const float FoodStay = 1.03f;
         /// Garson yoldaysa tabağını en çok bu kadar bekler, yemek gelince en az bu kadar daha oturur, saniye.
         public const float Wait = 30, Eat = 3;
         /// Tabağın fiyatı.
@@ -31,7 +33,7 @@ namespace Casino.Tycoon
         internal static void Plan(NightPlan p)
         {
             p.meals = Open ? KitchenNumbers.Meals : 0;
-            p.dinner = Open && Restaurant.Open;
+            p.dinner = Restaurant.Serving;
         }
 
         // ---------- aşçı: yalnız görüntü, odayla gelir, maaşı ve kaydı yoktur ----------

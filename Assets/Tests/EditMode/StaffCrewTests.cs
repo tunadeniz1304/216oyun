@@ -29,7 +29,7 @@ namespace Casino.Tests
         static void Press(VisualElement b) { Assert.IsNotNull(b); ((Action)b.userData)(); }
         static bool Says(VisualElement root, string text) => root.Query<Label>().ToList().Any(l => l.text.Contains(text));
 
-        [TestCase(1)] [TestCase(2)] [TestCase(3)] public void Three_come_together_for_a_bit_more_money(int tier)
+        [TestCase(1)] [TestCase(2)] [TestCase(3)] public void Three_come_together_for_less_money_and_normal_wages(int tier)
         {
             Open(tier); int before = staff.All.Count, wages = staff.Wages, cash = g.Cash; staff.CallCrew(); var crew = staff.Crew.ToList();
             CollectionAssert.AreEqual(new[] { Role.Dealer, Role.Waiter, Role.Bartender }, crew.Select(w => w.Role)); CollectionAssert.AllItemsAreUnique(crew.Select(w => w.name));
@@ -37,11 +37,24 @@ namespace Casino.Tests
             foreach (var w in crew)
             {
                 Assert.That(w.loyalty, Is.InRange(4, 5)); Assert.That(w.skill, Is.InRange(CrewNumbers.SkillMin, CrewNumbers.SkillMax));
-                Assert.Greater(w.wage, StaffTuning.Wage(w.Role, w.skill, tier)); Assert.AreEqual(w.wage, Staff.WageFor(w, w.skill, tier));
+                Assert.AreEqual(0, w.raise, "ekip maaşına zam yok"); Assert.AreEqual(StaffTuning.Wage(w.Role, w.skill, tier), w.wage); Assert.AreEqual(w.wage, Staff.WageFor(w, w.skill, tier));
             }
-            int fee = staff.CrewFee, alone = crew.Sum(w => StaffTuning.HireFee(w.Role, w.skill, tier)); Assert.Greater(fee, alone);
+            int fee = staff.CrewFee, alone = crew.Sum(w => StaffTuning.HireFee(w.Role, w.skill, tier)); Assert.Less(fee, alone);
             Assert.IsTrue(staff.HireCrew()); Assert.AreEqual(cash - fee, g.Cash); Assert.AreEqual(before + 3, staff.All.Count); Assert.AreEqual(wages + crew.Sum(w => w.wage), staff.Wages);
             Assert.IsEmpty(staff.Crew); Assert.IsFalse(staff.HireCrew(), "ikinci kez alınmaz");
+        }
+
+        [TestCase(1)] [TestCase(2)] [TestCase(3)] public void Crew_is_cheaper_upfront_and_earns_the_same_wages_as_single_hires(int tier)
+        {
+            Open(tier); staff.CallCrew(); var crew = staff.Crew.ToList();
+            int alone = crew.Sum(w => StaffTuning.HireFee(w.Role, w.skill, tier));
+            int normalWages = crew.Sum(w => StaffTuning.Wage(w.Role, w.skill, tier));
+            Assert.AreEqual(Mathf.RoundToInt(alone * CrewNumbers.Fee), staff.CrewFee);
+            Assert.Less(staff.CrewFee, alone, "paket tek tek almaktan ucuz");
+            Assert.AreEqual(normalWages, staff.CrewWages, "gecelik maaş tek tek alınanla aynı");
+            int fee = staff.CrewFee, cash = g.Cash; Assert.IsTrue(staff.HireCrew());
+            Assert.AreEqual(cash - fee, g.Cash, "yalnız indirimli peşin bedel düştü");
+            Assert.AreEqual(normalWages, crew.Sum(w => w.wage));
         }
 
         [Test] public void The_dealer_sits_at_an_empty_table()
@@ -123,6 +136,15 @@ namespace Casino.Tests
             Assert.AreEqual(3, crew.Distinct().Count()); if (come) Assert.AreEqual(1, staff.All.Count(w => w == crew[1]));
         }
 
+        [Test] public void Old_crew_raise_is_kept_when_the_crew_moves()
+        {
+            Open(); var crew = Hired(); var dealer = crew[0];
+            dealer.raise = 27; dealer.wage = StaffTuning.Wage(dealer.Role, dealer.skill, 2) + dealer.raise; // eski kayıttaki %20 zam
+            g.OpenMap(); staff.Bring(new[] { dealer }); g.MoveIn(Make.Room(3), 0);
+            foreach (var w in crew) Assert.IsTrue(staff.Holds(w), "ekip birlikte taşınır");
+            Assert.AreEqual(27, dealer.raise); Assert.AreEqual(StaffTuning.Wage(dealer.Role, dealer.skill, 3) + 27, dealer.wage);
+        }
+
         [Test] public void The_save_keeps_the_offer_and_the_crew()
         {
             Open(); var crew = Hired(); staff.CallCrew(); var names = staff.Crew.Select(w => w.name).ToList(); var file = JsonUtility.FromJson<SaveFile>(JsonUtility.ToJson(g.ToSave()));
@@ -146,7 +168,7 @@ namespace Casino.Tests
         [Test] public void The_card_shows_three_names_the_price_and_asks_once()
         {
             Open(); Assert.IsFalse(Says(panel.DrawForTest(true), "Crew of three")); staff.CallCrew(); var crew = staff.Crew.ToList(); var ui = panel.DrawForTest(true);
-            foreach (var w in crew) Assert.IsTrue(Says(ui, w.name)); Assert.IsTrue(Says(ui, "If one leaves, all three leave.")); Assert.IsTrue(Says(ui, Lang.Money(staff.CrewWages)));
+            foreach (var w in crew) Assert.IsTrue(Says(ui, w.name)); Assert.IsTrue(Says(ui, "If one leaves, all three leave.")); Assert.IsTrue(Says(ui, "20% less than one by one, at normal wages.")); Assert.IsTrue(Says(ui, Lang.Money(staff.CrewWages)));
             int all = staff.All.Count; string fee = Lang.Money(staff.CrewFee); Press(Btn(ui, "Hire all three " + fee)); Assert.AreEqual(all, staff.All.Count, "ilk basış yalnız sorar"); Press(Btn(ui, "Sure? Hire all three " + fee)); Assert.AreEqual(all + 3, staff.All.Count);
             var team = panel.DrawForTest(); Assert.IsTrue(Says(team, "Waiter, crew"));
         }

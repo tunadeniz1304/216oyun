@@ -10,8 +10,8 @@
 /* Kısa not tek satırda sığsın (#896): 280, kilit ve boşluklarla birlikte yazıya yeter. */
 .root .fn-note { width: 280px; }
 .fn-note-text { font-size: 18px; margin: 0 0 0 7px; padding: 0; color: var(--text-soft); }
-.btn.he-chip.fn-later, .btn.he-chip.fn-later:hover { background-color: var(--card-off); -unity-background-image-tint-color: var(--card-line); opacity: 1; }
-.he-chip.fn-later .he-chip-ico { opacity: 0.35; }
+.btn.he-tile.fn-later, .btn.he-tile.fn-later:hover { background-color: var(--card-off); -unity-background-image-tint-color: var(--card-line); opacity: 1; }
+.he-tile.fn-later .he-tile-ico { opacity: 0.35; }
 .btn.fn-later, .btn.fn-later:hover { translate: 0 0; background-color: var(--card-off); border-color: var(--card-line); border-bottom-color: var(--card-edge); color: var(--text-soft); opacity: 1; }
 
 /* Yeni mekânın rehberi: kaçıncı adım ve atlama. */

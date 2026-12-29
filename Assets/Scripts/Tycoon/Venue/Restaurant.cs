@@ -6,24 +6,31 @@ namespace Casino.Tycoon
     public static class RestaurantNumbers
     {
         /// VIP odaya gelmek isteyen zengin müşterinin katı.
-        public const float Guests = 1.25f;
+        public const float Guests = 1.4f;
+        /// Yukarıda yiyen her zenginin masa parası (#1164). Tabağın parası mutfağındır.
+        public const int Cover = 40;
         /// Zengin müşterinin geldiği gecenin itibarı.
         public const int Reputation = 2;
     }
 
     /// Deniz gören lokanta (#935): 3. mekânın üst katında, salonda yer tutmaz (RoomDef.outside). Girişin yanında kapısı ve tabelası vardır (RestaurantDoor).
+    /// Yemeği mutfak çıkarır: mutfak yoksa ya da su bastıysa kapalı sayılır, hiçbir şey getirmez (#1164).
     /// Yemeğe gelen zenginler aşağıda, VIP odada oynar. O gece hiç zengin gelmediyse lokanta boştur: itibar gelmez, yalnız kirası ödenir.
     public class Restaurant : GameSystem
     {
         public const string FullNight = "Dined upstairs, played below.";
         public static bool Open => Rooms.Has(RoomKind.Restaurant);
+        /// Yemek çıkıyor mu? Bütün etkileri buna bağlıdır.
+        public static bool Serving => Open && Kitchen.Open;
         static string Name => RoomDefs.Of(RoomKind.Restaurant).name;
 
-        public override void Mods(ModSheet m) { if (Open) m.Times(VipRoom.Guests, RestaurantNumbers.Guests, Name); }
+        public override void Mods(ModSheet m) { if (Serving) m.Times(VipRoom.Guests, RestaurantNumbers.Guests, Name); }
 
         public override void NightEnd(NightReport report)
         {
-            if (!Open || G.Find<NightShift>()?.Sim?.Guests.Exists(g => g.vip) != true) return;
+            int diners = G.Find<NightShift>()?.Sim?.Dined ?? 0;
+            if (diners == 0) return;
+            G.Add(Stat.Cash, diners * RestaurantNumbers.Cover, Name);
             G.Add(Stat.Reputation, RestaurantNumbers.Reputation, Name);
             report.good.Add(FullNight);
         }
@@ -33,7 +40,7 @@ namespace Casino.Tycoon
         public static int Extra(Game g)
         {
             if (g.Find<NightShift>() is not { } night) return 0;
-            float want = g.Value(VipRoom.Guests), plain = Open ? want / RestaurantNumbers.Guests : want, rep = g.Get(Stat.Reputation);
+            float want = g.Value(VipRoom.Guests), plain = Serving ? want / RestaurantNumbers.Guests : want, rep = g.Get(Stat.Reputation);
             int seats = night.Plan().VipSeats;
             return NightNumbers.Vips(plain * RestaurantNumbers.Guests, rep, seats) - NightNumbers.Vips(plain, rep, seats);
         }
@@ -42,9 +49,11 @@ namespace Casino.Tycoon
         public static string Estimate(Game g, int cost)
         {
             string costs = $" Costs {Lang.Money(cost)} a night.";
+            if (!Kitchen.Open) return (Rooms.Has(RoomKind.Kitchen) ? "Closed until the kitchen works." : "Closed without a kitchen.") + costs;
             if (g.Find<NightShift>()?.Plan().VipSeats is null or 0) return "VIP guests need an open table in the VIP room." + costs;
             int n = Extra(g);
-            return $"About {(n > 0 ? $"+{n} rich guest{(n == 1 ? "" : "s")} and " : "")}+{RestaurantNumbers.Reputation} reputation a night." + costs;
+            int diners = g.Find<NightShift>().Plan().vips + (Serving ? 0 : n);
+            return $"About {(n > 0 ? $"+{n} VIP guest{(n == 1 ? "" : "s")}, " : "")}+{Lang.Money(diners * RestaurantNumbers.Cover)} and +{RestaurantNumbers.Reputation} reputation a night." + costs;
         }
 
         public override void Dev(DevMenu m)

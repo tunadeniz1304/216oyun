@@ -50,8 +50,8 @@ namespace Casino.Tests
 
         static readonly object[] Sold =
         {
-            new object[] { Service.Cigars, "Cigar cabinet", 1400 }, new object[] { Service.Champagne, "Champagne tower", 1000 }, new object[] { Service.Buffet, "Buffet", 2400 },
-            new object[] { Service.Door, "Revolving door", 2800 }, new object[] { Service.Phone, "Gold phone", 650 }, new object[] { Service.Piano, "Grand piano", 2600 }
+            new object[] { Service.Cigars, "Cigar cabinet", 900 }, new object[] { Service.Champagne, "Champagne tower", 600 }, new object[] { Service.Buffet, "Buffet", 1800 },
+            new object[] { Service.Door, "Revolving door", 2200 }, new object[] { Service.Phone, "Gold phone", 500 }, new object[] { Service.Piano, "Grand piano", 1800 }
         };
         [TestCaseSource(nameof(Sold))]
         public void Sold_in_the_casino_says_what_it_does_and_comes_back_from_a_save(string key, string name, int price)
@@ -226,7 +226,8 @@ namespace Casino.Tests
         }
 
         // ---------- altın telefon ----------
-        [Test] public void The_phone_rings_only_when_a_whale_is_really_coming()
+        /// Gündüz verilen haber geceyle aynı olmalı: aynı zar, aynı sonuç.
+        [Test] public void The_phone_rings_in_the_morning_only_when_a_whale_is_really_coming()
         {
             int rings = 0, whales = 0;
             for (int night = 0; night < 24; night++)
@@ -237,9 +238,11 @@ namespace Casino.Tests
                 Put("roulette", -10.8f, -9.2f);
                 Assert.IsFalse(g.Find<Service>().WhaleBooked, "telefon yok");
                 Put(Service.Phone, 3, 3);
+                Assert.IsTrue(g.Find<Service>().WhaleTableReady);
+                bool booked = g.Find<Service>().WhaleBooked, came = false; // gündüz, kapılar açılmadan
                 Assert.IsTrue(g.OpenNight(), g.WhyClosed());
-                bool booked = g.Find<Service>().WhaleBooked, came = false;
-                for (int i = 0; i < 1400 && g.Phase == Phase.Night; i++) { g.Tick(.05f); came |= g.Find<Whales>().Here != null; }
+                for (int i = 0; i < 1400 && g.Phase == Phase.Night; i++) g.Tick(.05f);
+                came = g.Find<NightShift>().Sim.Guests.Exists(x => x.kind == GuestType.Whale);
                 Assert.AreEqual(booked, came, $"gece {night}");
                 if (booked) rings++;
                 if (came) whales++;
@@ -247,6 +250,57 @@ namespace Casino.Tests
             }
             Assert.That(rings, Is.InRange(5, 21));
             Assert.AreEqual(rings, whales);
+        }
+
+        /// Sabah telefonu çalar, oyuncu gündüz VIP masasının kuralını düzeltince balina oturur.
+        [Test] public void A_morning_call_lets_the_player_give_the_whale_a_fair_vip_table()
+        {
+            int seed = -1;
+            for (int s = 0; s < 200 && seed < 0; s++)
+            {
+                Open(new Whales());
+                g.Core.seed = s; g.Set(Stat.Trust, 90, "test");
+                Put("blackjack", -10.8f, -9.2f);
+                Put(Service.Phone, 3, 3);
+                if (g.Find<Service>().WhaleBooked) seed = s;
+                Game.Close();
+            }
+            Assert.GreaterOrEqual(seed, 0, "denenen tohumlarda balina yok");
+            var service = Morning(seed, fair: false);
+            Assert.IsTrue(service.WhaleBooked);
+            Assert.IsTrue(service.Calls == 1 && service.LastCall == Service.NeedsTable, "uygunsuz VIP masada uyarı gelmeli");
+            Assert.IsFalse(service.WhaleTableReady);
+            HouseEdge.SetRule(g.Venue.hall.items.Single(d => d.type == "blackjack"), 0); // gündüz 3:2'ye çevir
+            Assert.IsTrue(service.WhaleTableReady);
+            Assert.IsTrue(Came(), "3:2 VIP masada balina gelmeli");
+
+            service = Morning(seed, fair: true);
+            Assert.IsTrue(service.WhaleBooked);
+            Assert.IsTrue(service.Calls == 1 && service.LastCall == Service.Booked, "uygun VIP masada müjde gelmeli");
+            Assert.IsTrue(service.WhaleTableReady);
+        }
+
+        /// Sabahı, telefon ve VIP blackjack masası hazır bir kumarhaneyle açar. fair: 3:2, değilse 6:5.
+        Service Morning(int seed, bool fair)
+        {
+            g = Game.Open(new GameSystem[] { new Service(), new NightShift(), new Rooms(), new VenueStats(), new ItemShop(), new Whales() });
+            g.NewGame(seed); g.Set(Stat.Trust, 90, "test");
+            var v = Make.Room(3);
+            (v.hall.room.w, v.hall.room.d) = (27, 14);
+            v.hall.rooms.Add(new RoomZone { room = nameof(RoomKind.Vip), x = -10.8f, z = -9.2f, w = 5.4f, d = 4, door = -10.8f });
+            ItemData Add(string key, float x, float z) { var d = Catalog.Get(key).NewData(); (d.id, d.x, d.z) = (v.hall.nextId++, x, z); v.hall.items.Add(d); return d; }
+            Add(Service.Phone, 3, 3);
+            var table = Add("blackjack", -10.8f, -9.2f);
+            if (fair) HouseEdge.SetRule(table, 0); // Pays 3 to 2, balinanın hissettiği pay %0,5
+            g.MoveIn(v, 0);
+            return g.Find<Service>();
+        }
+
+        bool Came()
+        {
+            Assert.IsTrue(g.OpenNight(), g.WhyClosed());
+            for (int i = 0; i < 1400 && g.Phase == Phase.Night; i++) g.Tick(.05f);
+            return g.Find<NightShift>().Sim.Guests.Exists(x => x.kind == GuestType.Whale);
         }
 
         // ---------- piyano ----------
@@ -293,8 +347,18 @@ namespace Casino.Tests
                 ["büfe"] = Night(p => p.foodStay = Service.FoodStay) - plain - Service.FoodCost, ["kapı"] = Night(p => p.doorSaves = Service.DoorSaves) - plain,
                 ["piyano"] = Night(p => { foreach (var t in p.tables.Take(4)) t.near = 3; }) - plain
             };
-            TestContext.Out.WriteLine($"gecelik {plain:0}; " + string.Join(", ", gains.Select(x => $"{x.Key} {x.Value:+0;-0}")));
-            foreach (var x in gains) Assert.Less(System.Math.Abs(x.Value) / plain, .06, x.Key);
+            // #1162 fiyatları: servis eşyası hem dekor hem etki; bedelini kaç gecede çıkardığına bakılır.
+            var prices = new Dictionary<string, int> { ["puro"] = 900, ["şampanya"] = 600, ["büfe"] = 1800, ["kapı"] = 2200, ["piyano"] = 1800 };
+            TestContext.Out.WriteLine($"gecelik {plain:0}; " + string.Join(", ", gains.Select(x => $"{x.Key} {x.Value:+0;-0}" + (System.Math.Abs(x.Value) < .5 ? "" : $" ({prices[x.Key] / x.Value:0.0} gece)"))));
+            foreach (var x in gains) Assert.Less(System.Math.Abs(x.Value) / plain, .06, x.Key + " gecenin %6'sını geçmesin");
+            foreach (string key in new[] { "puro", "büfe", "kapı" })
+            {
+                Assert.Greater(gains[key], 0.0, key + " nakit kazandırmalı");
+                Assert.That(prices[key] / gains[key], Is.GreaterThanOrEqualTo(2.5).And.LessThanOrEqualTo(10), key + " bedelini makul sürede çıkarsın");
+            }
+            // Şampanya ve piyano nakit değil keyif getirir (kendi testleri ayrı); fiyatları dekor karşılığıdır.
+            Assert.Less(System.Math.Abs(gains["şampanya"]), plain * .01, "şampanya");
+            Assert.Less(System.Math.Abs(gains["piyano"]), plain * .01, "piyano");
         }
     }
 }

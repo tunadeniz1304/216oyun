@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Casino.Tycoon
 {
-    /// Hazır ekibin sayıları (#941), hepsi öneri. Ekibin ayrıca bir uyum primi yoktur.
+    /// Hazır ekibin sayıları (#941, #1162), hepsi öneri. Paket tek tek almaktan ucuzdur, maaşlara ek yoktur.
     public static class CrewNumbers
     {
         public static readonly Role[] Roles = { Role.Dealer, Role.Waiter, Role.Bartender };
@@ -12,8 +12,8 @@ namespace Casino.Tycoon
         public const int From = 5, Wait = 7;
         public const float Chance = .35f;
         public const int SkillMin = 2, SkillMax = 4, LoyaltyMin = 4, LoyaltyMax = 5;
-        /// Tek tek almanın başlangıç bedeline göre kat; maaşlarına eklenen pay.
-        public const float Fee = 1.5f, Raise = .2f;
+        /// Peşin bedelin tek tek almaya göre katı (0.8: %20 indirim); maaşlara eklenen pay (0: ek yok).
+        public const float Fee = .8f, Raise = 0f;
     }
 
     /// Hazır ekip (#941): krupiye, garson ve barmen birlikte gelir. Biri giderse üçü de gider.
@@ -52,6 +52,7 @@ namespace Casino.Tycoon
             {
                 var w = NewWorker(r, dice.Next(CrewNumbers.SkillMin, CrewNumbers.SkillMax + 1));
                 w.loyalty = dice.Next(CrewNumbers.LoyaltyMin, CrewNumbers.LoyaltyMax + 1);
+                // Yeni teklifte maaş zammı yok (#1162); eski kayıtlardaki raise değeri olduğu gibi kalır.
                 w.raise = Mathf.RoundToInt(w.wage * CrewNumbers.Raise);
                 w.wage += w.raise;
                 Data.crew.Add(w); // adı hemen tutulur, sıradaki aynı adı almaz

@@ -281,7 +281,16 @@ namespace Casino.EditorTools
                 sim.Run(Tuning.NightLength); sim.Close();
                 sum += p.tables.Sum(t => (double)t.bets * t.edge) + sim.Drinks + sim.Food;
                 float full = Mathf.Clamp01(sim.Guests.Count / (11f - Tier));
-                foreach (var type in ClubMoneyNumbers.Types) if (Hall.items.Exists(d => d.type == type && g.OutOfUse(d) == null)) sum += ClubMoneyNumbers.Income(type) * full;
+                foreach (var type in ClubMoneyNumbers.Types)
+                {
+                    int count = 0, most = ItemStats.Of(type) is { most: > 0 } stat ? stat.most : ClubMoneyNumbers.Most;
+                    foreach (var d in Hall.items)
+                    {
+                        if (d.type != type || g.OutOfUse(d) != null) continue;
+                        if (++count >= most) break;
+                    }
+                    sum += count * ClubMoneyNumbers.Income(type) * full;
+                }
             }
             return (float)(sum / seeds) - Service.FoodDue(g);
         }
@@ -345,7 +354,7 @@ namespace Casino.EditorTools
             var shift = g.Find<NightShift>();
             NightSim Played(int meals)
             {
-                var p = shift.Plan(); p.meals = meals; p.dinner = meals > 0 && Restaurant.Open;
+                var p = shift.Plan(); p.meals = meals; p.dinner = meals > 0 && Restaurant.Open; if (meals == 0) p.foodStay = Service.Has(g, Service.Buffet) ? Service.FoodStay : 1;
                 var sim = new NightSim(p) { Till = () => int.MaxValue }; sim.Run(Tuning.NightLength); sim.Close(); return sim;
             }
             var (a, b) = (Played(KitchenNumbers.Meals), Played(0));
@@ -1189,10 +1198,11 @@ namespace Casino.EditorTools
                 }
             }
             if (r.kind == RoomKind.Kitchen) gain += KitchenNumbers.Meals * (KitchenNumbers.PriceMin + KitchenNumbers.PriceMax) / 2f; // yemeğin parası; uzayan oyun üstüne kalır
+            if (r.kind == RoomKind.Restaurant && !Kitchen.Open) return; // mutfaksız lokanta kapalıdır (#1164)
             if (r.kind == RoomKind.Restaurant && plan.tables.Find(t => t.vip && t.open) is { } own)
             {
                 var t = NightNumbers.Of(GuestType.Gambler);
-                gain += Restaurant.Extra(g) * PerGuest(own.type, own.edge, (t.minBudget + t.maxBudget) / 2f * t.risk * Pocket * NightNumbers.VipPocket);
+                gain += Restaurant.Extra(g) * PerGuest(own.type, own.edge, (t.minBudget + t.maxBudget) / 2f * t.risk * Pocket * NightNumbers.VipPocket) + (plan.vips + Restaurant.Extra(g)) * RestaurantNumbers.Cover;
             }
             // polise ve soyguna karşı alınanlar kazandırmaz: önce en az 4 masa kurulsun, sonra ısı yükselince alınır
             // müdür odası polise karşı bir şey yapmaz (#845): yalnız bol parayla alınır

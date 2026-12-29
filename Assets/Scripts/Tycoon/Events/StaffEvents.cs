@@ -24,10 +24,10 @@ namespace Casino.Tycoon
         /// Öneri (#688): ikisi de kapı dışarı edilince sadakatsiz öbür krupiyeler ders alır; yalnız uyarılan krupiye ise gücenir.
         public const int LessonLoyalty = 1, WarnedLoyalty = -1;
         // 3.4 hırpalayan fedai
-        public static readonly int[] Doctor = { 70, 325, 1400 };      // mekâna göre, gecelik kârın ~%12'si (#652)
+        public static readonly int[] Doctor = { 105, 480, 2400 };     // mekâna göre, gecelik kârın ~%12'si (#652, #1162)
         public const int RoughReputation = 4, RoughHeat = 6;
         // 3.5 avans: yedek parça bu kadar gece arızayı azaltır
-        public static readonly int[] Parts = { 90, 420, 1800 };       // mekâna göre, gecelik kârın ~%15'i (#652)
+        public static readonly int[] Parts = { 135, 620, 3100 };      // mekâna göre, gecelik kârın ~%15'i (#652, #1162)
         public const int PartsNights = 7;
         public const float PartsBreakdown = .5f;
 

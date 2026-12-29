@@ -56,7 +56,7 @@ namespace Casino.EditorTools
                 string name = words ? ((Label)e).text : e.Q<Label>()?.text ?? Name(e);
                 if (words) Cut((Label)e, name);
                 if (clip == null && Out(r, screen)) Tell($"'{name}' ekrandan taşıyor", r);
-                if (box != null && !Has(box, "he-chip") && Out(r, box.worldBound)) Tell($"'{name}' kutusundan [{Name(box)}] taşıyor {box.worldBound}", r);
+                if (box != null && !Has(box, "he-tile") && Out(r, box.worldBound)) Tell($"'{name}' kutusundan [{Name(box)}] taşıyor {box.worldBound}", r);
                 var shown = clip == null ? r : Common(r, clip.worldBound);
                 if (shown.width > 1 && shown.height > 1) seen.Add((e, shown, name));
             }

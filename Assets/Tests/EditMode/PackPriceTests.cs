@@ -40,5 +40,13 @@ namespace Casino.Tests
             foreach (var key in ClubMoneyNumbers.Types.Where(t => t != "cashmachine")) // onun geliri müşterinin çektiği paraya bağlı
                 Assert.LessOrEqual(ItemStats.Price(New(key), 2) / (float)ClubMoneyNumbers.Income(key), 16, key);
         }
+
+        /// Beş küçük gelir makinesinde sayı tablosu tavanı söyler: en çok iki tanesi para kazandırır (#1162).
+        [Test] public void Small_machines_are_capped_at_two()
+        {
+            Assert.AreEqual(2, ClubMoneyNumbers.Most);
+            foreach (var key in ClubMoneyNumbers.Types)
+                Assert.AreEqual(2, ItemStats.Of(key).most, key);
+        }
     }
 }

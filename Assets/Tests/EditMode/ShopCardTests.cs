@@ -39,6 +39,19 @@ namespace Casino.Tests
             Assert.AreEqual("", ItemShop.Burden(New("plant")));
         }
 
+        [Test] public void Cards_tell_small_money_machines_extra_ones_are_decor_only()
+        {
+            Open(2);
+            foreach (var key in ClubMoneyNumbers.Types)
+            {
+                var d = New(key);
+                CollectionAssert.Contains(ItemShop.Details(d), "Up to 2 earn cash; extra ones are decor only.");
+                Assert.AreEqual(ClubMoneyNumbers.ExtraDecorShort, ItemShop.Gist(d));
+                Assert.LessOrEqual(ItemShop.Gist(d).Length, 26, key);
+                Assert.IsFalse(LangCheck.IsTurkish(ItemShop.Gist(d)), key);
+            }
+        }
+
         [Test] public void Card_values_use_their_own_icons_and_write_their_names_on_hover()
         {
             var old = Hud.I;
@@ -132,7 +145,14 @@ namespace Casino.Tests
         [TestCase(1920)] [TestCase(2560)] public void Many_cards_never_leave_the_screen(float screen)
         {
             var (left, width) = Hud.DrawerSpan(30, 400, screen, 366);
-            Assert.AreEqual(104, left, .5f); Assert.AreEqual(screen - 366, left + width, .5f);
+            Assert.AreEqual(110, left, .5f); Assert.AreEqual(screen - 366, left + width, .5f);
+        }
+        [Test] public void Item_tools_move_out_from_under_the_door_button()
+        {
+            var door = new Rect(700, 400, 300, 90);
+            Assert.AreEqual(100, Hud.LeftOfDoor(new Rect(100, 420, 320, 62), door), "değmiyorsa kıpırdamaz");
+            Assert.AreEqual(372, Hud.LeftOfDoor(new Rect(500, 420, 320, 62), door)); Assert.AreEqual(500, Hud.LeftOfDoor(new Rect(500, 200, 320, 62), door), "üstündeyse kalır");
+            Assert.AreEqual(500, Hud.LeftOfDoor(new Rect(500, 420, 320, 62), default), "kapı yokken");
         }
         [Test] public void The_strip_is_never_narrower_than_its_tabs() => Assert.GreaterOrEqual(Hud.DrawerSpan(1, 600, 1920, 20).width, 600);
 
