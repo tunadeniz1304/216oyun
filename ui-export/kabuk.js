@@ -8,11 +8,11 @@ for (const e of EKRANLAR) {
   const b = document.createElement("button");
   b.textContent = e.title;
   b.dataset.ekran = e.name;
-  b.onclick = () => git(e.name);
+  b.onclick = () => git(e.name, "liste");
   $("liste").append(b);
 }
 
-function git(ekran) { durum.ekran = ekran; ciz(); }
+function git(ekran, kaynak = "liste") { durum.kaynak = kaynak; durum.ekran = ekran; ciz(); }
 
 function ciz() {
   const dosya = durum.ekran + durum.yazi, m = durum.ekran.match(dolu);
@@ -28,6 +28,7 @@ function ciz() {
   for (const b of $("vakit").querySelectorAll("button")) b.ariaPressed = !!m && b.dataset.v === m[1];
   for (const b of $("isi").querySelectorAll("button")) { b.ariaPressed = !!m && b.dataset.v === m[2]; b.disabled = !m; }
   sigdir();
+  dispatchEvent(new CustomEvent("kabuk:ciz", { detail: { ekran: durum.ekran, yazi: durum.yazi, kaynak: durum.kaynak || "baslangic", dosya } }));
 }
 
 function sigdir() {
@@ -37,11 +38,12 @@ function sigdir() {
 
 $("boy").onchange = sigdir;
 $("oyun").oninput = e => $("resim").style.opacity = e.target.value / 100;
-$("yazi").onclick = e => { if (e.target.dataset.v !== undefined) { durum.yazi = e.target.dataset.v; ciz(); } };
-$("vakit").onclick = e => { if (e.target.dataset.v) git(`${e.target.dataset.v}_heat${durum.ekran.match(dolu)?.[2] ?? 10}`); };
-$("isi").onclick = e => { if (e.target.dataset.v) git(`${durum.ekran.match(dolu)[1]}_heat${e.target.dataset.v}`); };
+$("yazi").onclick = e => { if (e.target.dataset.v !== undefined) { durum.yazi = e.target.dataset.v; durum.kaynak = "arac"; ciz(); } };
+$("vakit").onclick = e => { if (e.target.dataset.v) git(`${e.target.dataset.v}_heat${durum.ekran.match(dolu)?.[2] ?? 10}`, "arac"); };
+$("isi").onclick = e => { if (e.target.dataset.v) git(`${durum.ekran.match(dolu)?.[1] ?? "day"}_heat${e.target.dataset.v}`, "arac"); };
 addEventListener("resize", sigdir);
 addEventListener("message", e => {
+  if (e.data?.prototip) return; // prototip tıklamaları prototip.js'e gider
   const ad = String(e.data?.dugme ?? "");
   if (ad === "x") return git("day_heat10");
   const hedef = EKRANLAR.find(k => k.title === ad || k.title === "Settings: " + ad || k.title === "Shop: " + ad);
