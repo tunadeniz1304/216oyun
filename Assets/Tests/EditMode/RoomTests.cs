@@ -155,7 +155,7 @@ namespace Casino.Tests
         [Test] public void The_toilet_waits_for_plumbing_only_when_someone_knows_about_it()
         {
             var pipes = new Pipes(); Day(out var rooms, pipes);
-            Assert.AreEqual("Needs plumbing first", rooms.WhyNot(Def(RoomKind.Toilet))); Assert.IsNull(rooms.WhyNot(Def(RoomKind.Bar))); Assert.IsNull(rooms.WhyNot(Def(RoomKind.Front)));
+            Assert.AreEqual(Rooms.NeedsPlumbing, rooms.WhyNot(Def(RoomKind.Toilet))); Assert.IsNull(rooms.WhyNot(Def(RoomKind.Bar))); Assert.IsNull(rooms.WhyNot(Def(RoomKind.Front)));
             pipes.ok = true; Assert.IsNull(rooms.WhyNot(Def(RoomKind.Toilet)));
             Day(out rooms); Assert.IsNull(rooms.WhyNot(Def(RoomKind.Toilet)), "tadilat sistemi gelene kadar şart yok");
         }

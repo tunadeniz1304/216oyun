@@ -57,7 +57,7 @@
 | 11 | Şehir sıralamasında 1 numara ol | 3 | Unvan: Liman'ın Kralı, kutlama sahnesi |
 | yeni (#421) | Birinciliği 7 gece koru | 3 | Duvara asılan altın kupa |
 | yeni (#421) | Üç balina ağırla | 3 | Duvara asılan altın balina |
-| yeni (#421) | Sığan bütün odaları aç | 3 | Duvara asılan altın anahtar |
+| yeni (#421) | Sığan bütün odaları aç (lokanta, mutfak ve teras isteğe bağlı) | 3 | Duvara asılan altın anahtar |
 
 - Gece kulübünü ve kumarhaneyi açmak artık hedef değil. Taşınınca yeni mekânın unvanı gelir. Birinci olan Liman’ın Kralı unvanını korur.
 - Birincilik sayımı birinci olunan geceden sonra başlar, yer kaptırılınca sıfırlanır.
@@ -530,7 +530,7 @@ Kararı #948'in cevapları verdi. Aşağıdaki ayrıntılar öneridir.
 - Alınan odanın kapısına perde ve küçük bir iskele gelir. Eşyası aynı gün dizilebilir, ama o gece içeri girilmez ve içindeki hiçbir şey çalışmaz.
 - Ertesi sabah perde yere düşer, oda açılır. "Fewer effects" açıkken perde hareketsiz kalkar.
 - İlk gece, her mekânın ilk odası ve ön yüzler beklemez.
-- Oda kapalıyken kirası işler.
+- Oda kapalıyken kira ödetmez, kirası açıldığı sabahtan sonraki gece başlar (#1163). Kasa, güvenlik odası ve sahne de o gece hiçbir şey vermez: kamera almak için odanın açılması beklenir.
 
 ## Dev slot ve Keno (#973)
 Fiyatlar işte yazılıydı, kalan sayılar öneridir.

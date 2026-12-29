@@ -57,7 +57,7 @@ namespace Casino.Tycoon
             Titled(new() { key = NumberOne, tier = 3, text = "Be number one in the city" }, "King of the Harbor"),
             new() { key = StayFirst, tier = 3, after = NumberOne, text = $"Stay first for {GoalNumbers.FirstNights} nights", reward = "a gold cup on your wall", trophy = Trophies.Cup },
             new() { key = ThreeWhales, tier = 3, after = FirstWhale, text = $"Host {GoalNumbers.Whales} whales", reward = "a gold whale on your wall", trophy = Trophies.Whale },
-            new() { key = EveryRoom, tier = 3, text = "Open all rooms and the hotel front", reward = "a gold key on your wall", trophy = Trophies.Key },
+            new() { key = EveryRoom, tier = 3, text = "Open all rooms and the hotel front. Restaurant, kitchen and terrace are optional", reward = "a gold key on your wall", trophy = Trophies.Key },
         };
 
         /// Haritada yazan cümlenin aynısı.

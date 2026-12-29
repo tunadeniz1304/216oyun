@@ -47,7 +47,12 @@ namespace Casino.EditorTools
             yield return 60;
             Shot("panel_rich");
             Fits("panel_rich");
-            Check(G.Find<Rooms>().WhyNot(RoomDefs.Of(RoomKind.Toilet)) == "Needs plumbing first" && G.Find<Renovation>().Buy(Renovation.Of(RenovationKind.Water)), "tuvalet su tesisatı istemiyor");
+            // engele basınca Venue penceresi açılır (#1163)
+            Check(Root.Query<Label>().ToList().Any(l => l.text == Rooms.SidesLegend), "kenar açıklaması yok");
+            Click(Root.Q<Label>(className: "rooms-link")); yield return 20;
+            Check(Root.Q(className: "rooms-window") == null && Root.Query<Label>().ToList().Any(l => l.text == "Plumbing"), "engel Venue penceresini açmadı"); Shot("plumbing");
+            Click(MenuButton("Rooms")); yield return 20;
+            Check(G.Find<Rooms>().WhyNot(RoomDefs.Of(RoomKind.Toilet)) == Rooms.NeedsPlumbing && G.Find<Renovation>().Buy(Renovation.Of(RenovationKind.Water)), "tuvalet su tesisatı istemiyor");
             yield return 5;
 
             var before = W.data.items.ToDictionary(i => i.id, i => (W.items[i.id].transform.position, JsonUtility.ToJson(i)));
@@ -66,6 +71,8 @@ namespace Casino.EditorTools
                 if (plain) Click(BuyButton(kind)); // ikinci tık onaylar
                 yield return 8;
                 Check(Rooms.Has(kind) && G.Cash == cash - RoomDefs.Of(kind).price, $"{kind} alınamadı: {G.Cash}");
+                if (kind == RoomKind.Toilet) Check(Root.Q("open-items") != null, "boş odada Open Items yok");
+                if (kind != RoomKind.Front) { yield return 20; Shot("bought_" + kind); }
                 if (kind == RoomKind.Bar) Shot("panel_two");
                 Click(MenuButton("Rooms"));
                 yield return Quiet();
