@@ -149,6 +149,7 @@ namespace Casino
                 {
                     var shop = Tycoon.Game.I?.Find<Tycoon.ItemShop>();
                     if (shop != null && shop.TakeClockHint(d.type)) Hud.I.Toast(Tycoon.ItemShop.ClockHint, true);
+                    if (Tycoon.ItemShop.ExtraDecor(Tycoon.Game.I, p?.data ?? d)) Hud.I.Toast(Tycoon.ClubMoneyNumbers.ExtraDecorHint, true);
                 }
                 if (!again || boxed || Tycoon.FirstNight.WhyNot(null, d) != null) { Destroy(ghost.gameObject); ghost = null; mode = Mode.Idle; if (mark) mark.Hide(); if (boxed && fromBox is { Count: > 0 } next && NextFromBox(next)) return; fromBox = null; Select(p); SelectionChanged?.Invoke(); }
             }

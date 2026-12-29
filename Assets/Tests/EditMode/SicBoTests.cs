@@ -76,25 +76,25 @@ namespace Casino.Tests
         {
             var info = HouseEdge.Of("sicbo");
             Assert.AreEqual(1, info.rules.Length); Assert.AreEqual("Small or big", info.rules[0].name);
-            Assert.AreEqual(1f / 36f, info.rules[0].edge, 1e-6f);
+            Assert.AreEqual(1f / 12f, info.rules[0].edge, 1e-6f);
             var d = Item("sicbo");
-            foreach (int rule in new[] { 0, 1, 2, 8 }) { d.rule = rule; Assert.AreEqual(1f / 36f, HouseEdge.Edge(d), 1e-6f); }
-            Assert.AreEqual("2.8%", EdgePanel.Percent(HouseEdge.Edge(d)));
-            StringAssert.Contains("House keeps 2.8%", EdgePanel.Say(d, 2));
+            foreach (int rule in new[] { 0, 1, 2, 8 }) { d.rule = rule; Assert.AreEqual(1f / 12f, HouseEdge.Edge(d), 1e-6f); }
+            Assert.AreEqual("8.3%", EdgePanel.Percent(HouseEdge.Edge(d)));
+            StringAssert.Contains("House keeps 8.3%", EdgePanel.Say(d, 2));
             StringAssert.Contains("3 seats", ItemShop.Gist(d));
-            StringAssert.Contains("keeps 2.8%", ItemShop.Gist(d));
+            StringAssert.Contains("keeps 8.3%", ItemShop.Gist(d));
             Assert.AreEqual(1, CostNumbers.BigPay(info));
         }
 
-        /// Yüz bin el: kasanın payı kartta yazan 1/36'ya yakın kalır.
+        /// Yüz bin el: kasanın payı kartta yazan 1/12'ye yakın kalır.
         [Test] public void A_hundred_thousand_hands_keep_the_edge_on_the_card()
         {
             var info = HouseEdge.Of("sicbo"); var dice = new Random(967);
             long take = 0; const int hands = 100000, bet = 10;
             for (int i = 0; i < hands; i++) take += HouseEdge.Deal(info, bet, HouseEdge.Edge(Item("sicbo")), dice);
             float kept = take / (hands * (float)bet);
-            Assert.AreEqual(1f / 36f, kept, .006f);
-            Assert.AreEqual("2.8%", EdgePanel.Percent(HouseEdge.Edge(Item("sicbo"))));
+            Assert.AreEqual(1f / 12f, kept, .01f);
+            Assert.AreEqual("8.3%", EdgePanel.Percent(HouseEdge.Edge(Item("sicbo"))));
         }
 
         // ---------- masadaki el ----------

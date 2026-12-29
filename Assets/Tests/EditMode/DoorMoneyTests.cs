@@ -201,13 +201,13 @@ namespace Casino.Tests
         {
             Day(3); Table(); g.Core.night = 46;
             g.Set(Stat.Heat, 87, "test"); g.Set(Stat.Cash, 8932, "test");
-            Assert.AreEqual(("Raid risk 18%. A bribe costs $12,000, you have $8,932", TycoonHud.DoorLook.Warn), TycoonHud.DoorLine(g));
-            Assert.AreEqual(" Raid risk tonight: 18%. A bribe costs $12,000, a lawyer $24,000. You cannot pay either.", RaidRisk.Tip(g));
-            g.Set(Stat.Heat, 60, "test"); g.Set(Stat.Cash, 7999, "test");
-            StringAssert.StartsWith("Raid risk 8%. A bribe costs $8,000", Line());
+            Assert.AreEqual(("Raid risk 18%. A bribe costs $20,250, you have $8,932", TycoonHud.DoorLook.Warn), TycoonHud.DoorLine(g));
+            Assert.AreEqual(" Raid risk tonight: 18%. A bribe costs $20,250, a lawyer $40,500. You cannot pay either.", RaidRisk.Tip(g));
+            g.Set(Stat.Heat, 60, "test"); g.Set(Stat.Cash, 13499, "test");
+            StringAssert.StartsWith("Raid risk 8%. A bribe costs $13,500", Line());
             g.Set(Stat.Cash, 900000, "test");
             StringAssert.StartsWith("Rent ", Line());
-            Assert.AreEqual(" Raid risk tonight: 8%. A bribe costs $8,000, a lawyer $24,000.", RaidRisk.Tip(g));
+            Assert.AreEqual(" Raid risk tonight: 8%. A bribe costs $13,500, a lawyer $40,500.", RaidRisk.Tip(g));
             g.Set(Stat.Heat, 30, "test"); StringAssert.Contains("3%", RaidRisk.Tip(g));
             g.Set(Stat.Heat, 29, "test"); Assert.AreEqual("", RaidRisk.Tip(g));
         }

@@ -42,9 +42,10 @@ namespace Casino.Tests
             root.Query(className: "staff-role-btn").ToList().Find(b => b.Q<Label>(className: "staff-role-name")?.text == title);
 
         static string RoleMark(VisualElement root, string title) =>
-            RoleButton(root, title)?.Q<Label>(className: "staff-role-why")?.text;
+            RoleButton(root, title)?.Q<Label>(className: "staff-role-status")?.text ??
+            RoleButton(root, title)?.Q<Label>(className: "staff-role-count")?.text;
 
-        [Test] public void Role_buttons_show_nothing_for_zero_and_number_with_hired_tooltip_for_more()
+        [Test] public void Role_buttons_show_zero_and_add_hired_tooltip_for_more()
         {
             Day(out var staff, out var panel);
             var ui = panel.DrawForTest(hire: true);
@@ -53,14 +54,14 @@ namespace Casino.Tests
             Assert.AreEqual("1", RoleMark(ui, "Dealer"));
             Assert.AreEqual("1 hired", RoleButton(ui, "Dealer").tooltip);
 
-            // Çalışanı olmayan açık rol boş kalır ve ipucu yazmaz
+            // Çalışanı olmayan rol sıfır gösterir.
             var guard = RoleButton(ui, "Bouncer");
-            Assert.AreEqual("", RoleMark(ui, "Bouncer"));
+            Assert.AreEqual("0", RoleMark(ui, "Bouncer"));
             Assert.IsTrue(string.IsNullOrEmpty(guard.tooltip));
             Assert.IsFalse(guard.ClassListContains("locked"));
 
             var tech = RoleButton(ui, "Technician");
-            Assert.AreEqual("", RoleMark(ui, "Technician"));
+            Assert.AreEqual("0", RoleMark(ui, "Technician"));
             Assert.IsTrue(string.IsNullOrEmpty(tech.tooltip));
             Assert.IsFalse(ui.Query<Label>(className: "staff-role-why").ToList().Any(l => l.text.Contains("hired")), "sayı anlamı hover'da olmalı");
 
@@ -86,6 +87,7 @@ namespace Casino.Tests
             ui = panel.DrawForTest(hire: true);
             var full = RoleButton(ui, "Bouncer");
             Assert.AreEqual("✓", RoleMark(ui, "Bouncer"));
+            Assert.AreEqual(StaffTuning.Max(Role.Guard).ToString(), full.Q<Label>(className: "staff-role-count").text);
             Assert.IsFalse(full.ClassListContains("locked"));
             Assert.AreEqual($"{StaffTuning.Max(Role.Guard)} hired", full.tooltip);
         }
