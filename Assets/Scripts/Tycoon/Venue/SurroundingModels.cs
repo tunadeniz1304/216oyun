@@ -274,7 +274,9 @@ namespace Casino.Tycoon
 
         internal static void Warehouse(Site s, int wall, Vector3 at, float yaw, float w, float d, float h, Pal brick, int seed)
         {
-            var k = s.tall[wall]; // çatı metal renkli değil: güneşi alan açıda bembeyaz parlıyordu (#1170)
+            // çatı metal renkli değil: güneşi alan açıda bembeyaz parlıyordu (#1170). Gri de değil: puslu havada denizle aynı renge düşüyordu (#1239)
+            const Pal tile = Pal.Brick, seam = Pal.BrickDark;
+            var k = s.tall[wall];
             k.Push(at, yaw);
             k.Box(V(0, h / 2, 0), V(w, h, d), brick, 0);
             float z = -d / 2, rise = w * .24f;
@@ -285,7 +287,9 @@ namespace Casino.Tycoon
                 {
                     float x = i * w / 3, a = w / 6;
                     Roof(k, V(x, h, 0), d, brick, new(-a, 0), new(a, rise), new(a, 0));
-                    Roof(k, V(x, h, 0), d + .24f, Pal.Gray, new(-a, 0), new(a, rise), new(a, rise + .1f), new(-a, .1f));
+                    Roof(k, V(x, h, 0), d + .24f, tile, new(-a, 0), new(a, rise), new(a, rise + .1f), new(-a, .1f));
+                    k.Box(V(x + a, h + rise + .1f, 0), V(.2f, .12f, d + .3f), seam, 0);
+                    foreach (float c in new[] { -.25f, .25f }) k.Cylinder(V(x - a * .3f, h + rise * .3f, c * d), .15f, .62f, Pal.SteelDark, 8, 0); // havalandırma
                 }
             }
             else
@@ -296,15 +300,22 @@ namespace Casino.Tycoon
                 {
                     k.Push(V(e * w / 4, h + rise / 2, 0), Quaternion.Euler(0, 0, -e * Mathf.Atan2(rise, w / 2) * Mathf.Rad2Deg));
                     float run = Mathf.Sqrt(w * w / 4 + rise * rise) + .2f;
-                    k.Box(V(0, .05f, 0), V(run, .12f, d + .34f), Pal.Gray, 0);
-                    for (int i = -3; i <= 3; i++) k.Box(V(0, .13f, i * .76f), V(run, .05f, .05f), Pal.DarkGray, 0);
+                    k.Box(V(0, .05f, 0), V(run, .12f, d + .34f), tile, 0);
+                    for (int i = -3; i <= 3; i++) k.Box(V(0, .13f, i * .76f), V(run, .05f, .05f), seam, 0);
+                    foreach (float c in new[] { -.25f, .25f }) // tepe camları
+                    {
+                        k.Box(V(e * .1f, .13f, c * d), V(run * .42f, .16f, 1.02f), Pal.Cream, 0);
+                        k.Box(V(e * .1f, .15f, c * d), V(run * .42f - .16f, .16f, .84f), Pal.Navy, 0);
+                    }
                     k.Pop();
                     if (style == 1) k.Cylinder(V(e * .82f, h + rise - .5f, .8f), .22f, 1.5f, Pal.BrickDark, 8, 0);
                 }
+                if (style == 1) k.Box(V(0, h + rise + .1f, 0), V(.5f, .16f, d + .4f), seam, 0); // mahya
                 if (style == 0)
                 {
+                    foreach (float c in new[] { -.4f, .4f }) k.Cylinder(V(w * .3f, h + rise * .3f, c * d), .2f, 1.5f, Pal.PlasterDark, 8, 0);
                     k.Box(V(0, h + rise, 0), V(1.15f, .84f, d * .7f), Pal.SteelDark, 0);
-                    Roof(k, V(0, h + rise + .4f, 0), d * .75f, Pal.Gray, new(-.8f, 0), new(0, .34f), new(.8f, 0));
+                    Roof(k, V(0, h + rise + .4f, 0), d * .75f, seam, new(-.8f, 0), new(0, .34f), new(.8f, 0));
                 }
             }
             k.Push(V(0, 0, z));

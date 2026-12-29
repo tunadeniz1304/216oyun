@@ -836,3 +836,8 @@ Yeşil çuhanın ve fildişi pencerelerin yerine 1B paleti geldi. Eski modların
 - **7.1 ve 7.2:** kameraların başındaki fedai kapıya gönderilemez. Tek fedai oysa seçenek `Your bouncer is on camera duty` yazıp kapanır.
 - **9.1 derbi:** maça bahis almanın kalabalığı da geri getirdiği yazar, sayılar o gecenin planından gelir.
 - **9.9 araba çekilişi:** üç arabanın bedeli getirdiği müşteriyle orantılıdır, her birinde ortalama artış yazar. Şehir arabası hırsız çekmez, klasik soygun şansını 1,5, spor araba 2 katına çıkarır.
+
+## Gemi ve liman depoları (#1239, 29 Aralık 2026)
+- 3. mekânda kamera güneyde geminin durduğu yere kadar gider: gemi ve iskele dört açıdan da tam görünür. Kamera kendiliğinden kaymaz, gemi düdük çalarken `The riverboat is docking at the pier` bildirimi çıkar.
+- 1. mekânda arkadaki depo sırası binadan 9,5 metre uzaktadır (eskiden 5,5), kamera dönünce çatısı ekranın köşesini kapatmaz. Depolar yine hiçbir açıda gizlenmez.
+- Limandaki depo çatıları kiremit rengidir, mahyası, bacası ve tepe camı vardır. Gri çatı puslu havada denizle aynı renge düşüyordu.
