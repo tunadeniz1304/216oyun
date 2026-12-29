@@ -335,7 +335,7 @@ namespace Casino.Tycoon
             laying = Task.Run(() =>
             {
                 var shelter = new SnowCover.Shelter(shapes.GetRange(0, still).ToArray()); var made = new SnowCover.Cap[shapes.Count];
-                Parallel.For(0, made.Length, i => made[i] = SnowCover.Lay(shapes[i], i < still ? shelter : null));
+                Parallel.For(0, made.Length, SnowCover.Calm, i => made[i] = SnowCover.Lay(shapes[i], i < still ? shelter : null));
                 return (new List<SnowCover.Cap>(made), SnowCover.Sheet(all), SnowCover.Ground(all, walks));
             });
         }

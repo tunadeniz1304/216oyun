@@ -29,6 +29,9 @@ namespace Casino.Tycoon
             internal void Tri(int a, int b, int c) { tri.Add(a); tri.Add(b); tri.Add(c); }
         }
 
+        /// Hesap çekirdeklerin yarısını kullanır: oyun o sırada akmayı sürdürür.
+        internal static readonly ParallelOptions Calm = new() { MaxDegreeOfParallelism = Max(1, System.Environment.ProcessorCount / 2) };
+
         static Pal PalOf(Vector2 uv) => (Pal)((int)(uv.y * Palette.Size) * Palette.Size + (int)(uv.x * Palette.Size));
         static bool Leafy(Pal p) => p is Pal.Leaf or Pal.LeafDark;
 
@@ -190,14 +193,14 @@ namespace Casino.Tycoon
             for (int k = 0; k < 2; k++)
             {
                 var (b, a) = (before[k] = new short[n * n], after[k] = new short[n * n]); int step = k == 0 ? 1 : n, line = k == 0 ? n : 1;
-                Parallel.For(0, n, l =>
+                Parallel.For(0, n, Calm, l =>
                 {
                     for (int i = 1, at = l * line + step; i < n; i++, at += step) b[at] = land[at] == land[at - step] ? (short)(b[at - step] + 1) : (short)0;
                     for (int i = n - 2, at = l * line + (n - 2) * step; i >= 0; i--, at -= step) a[at] = land[at] == land[at + step] ? (short)(a[at + step] + 1) : (short)0;
                 });
             }
             var high = new float[n * n];
-            Parallel.For(0, n, z =>
+            Parallel.For(0, n, Calm, z =>
             {
                 for (int x = 0; x < n; x++)
                 {
@@ -221,7 +224,7 @@ namespace Casino.Tycoon
             });
             // kabarıklık ve gölge: ışık ekranın sol üstünden
             var all = new Color32[n * n]; Color white = new(1, 1, 1), hollow = new(.78f, .85f, .95f), shade = new(.36f, .42f, .54f);
-            Parallel.For(0, n, z =>
+            Parallel.For(0, n, Calm, z =>
             {
                 for (int x = 0; x < n; x++)
                 {
@@ -242,7 +245,7 @@ namespace Casino.Tycoon
             for (int size = n / 2; size >= 1; size /= 2)
             {
                 var up = mips[^1]; var down = new Color32[size * size]; int s = size;
-                Parallel.For(0, s, z => { for (int x = 0; x < s; x++) { int i = z * 2 * s * 2 + x * 2; down[z * s + x] = Mix(up[i], up[i + 1], up[i + s * 2], up[i + s * 2 + 1]); } });
+                Parallel.For(0, s, Calm, z => { for (int x = 0; x < s; x++) { int i = z * 2 * s * 2 + x * 2; down[z * s + x] = Mix(up[i], up[i + 1], up[i + s * 2], up[i + s * 2 + 1]); } });
                 mips.Add(down);
             }
             return mips;

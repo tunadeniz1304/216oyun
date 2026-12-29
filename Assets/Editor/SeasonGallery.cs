@@ -38,9 +38,10 @@ namespace Casino.EditorTools
             {
                 for (var e = Open(tier); e.MoveNext();) yield return e.Current;
                 float left = -World.I.data.room.w / 2, size = 9 + tier * 1.5f; Rain.Force = Sky.Clear; Look(-2, 0, size); if (Hud.I.DrawerOpen) Click(Root.Q(className: "bl").Q(className: "btn")); yield return 90;
-                Rain.Force = Sky.Snow; float most = 0;
-                for (int i = 0; i < 150; i++) { yield return 1; most = Mathf.Max(most, Time.unscaledDeltaTime); if (tier == 3 && i is 35 or 50 or 65) Shot($"1204/{tier}_start_{i}"); }
-                Debug.Log($"KAR {tier}: kar tutarken en uzun kare {most * 1000:0} ms");
+                float calm = 0, most = 0; int late = 0; for (int i = 0; i < 150; i++) { yield return 1; calm = Mathf.Max(calm, Time.unscaledDeltaTime); }
+                Rain.Force = Sky.Snow;
+                for (int i = 0; i < 150; i++) { yield return 1; if (Time.unscaledDeltaTime > most) (most, late) = (Time.unscaledDeltaTime, i); if (tier == 3 && i is 35 or 50 or 65) Shot($"1204/{tier}_start_{i}"); }
+                Debug.Log($"KAR {tier}: kar tutarken en uzun kare {most * 1000:0} ms ({late}. kare), karsızken {calm * 1000:0} ms");
                 Shot($"1204/{tier}_day"); yield return 2;
                 Look(left - 3, 1, 5f); yield return 40; Shot($"1204/{tier}_day_near"); yield return 2;
                 Look(2, -World.I.data.room.d / 2 - 5, 5f); yield return 40; Shot($"1204/{tier}_day_side"); yield return 2;
