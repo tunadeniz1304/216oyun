@@ -13,7 +13,7 @@ House Edge, Unity ile yapılmış izometrik bir işletme oyunu. Windows için, t
 House Edge is a single-player casino management game set in a harbor city in the 1980s. Start with $3,000 in the back room of a coffee house, set the rules of the tables, hire staff, survive police raids and build the biggest casino in the city.
 
 - **Play:** open the folder of the built game and run `HouseEdge.exe`. Unity is not needed. Keep the whole folder together. If Windows shows a warning, choose "More info", then "Run anyway".
-- **Start:** choose New game. The first night is guided. Buy a table, hire a dealer and press OPEN DOORS.
+- **Start:** choose New game. The first night is guided. Buy a table, give it to your apprentice dealer and press OPEN DOORS.
 - **Controls:** left click selects and places, Space pauses, 1 / 2 / 3 change the speed, WASD or right-drag moves the camera, the wheel zooms, Esc opens the menu. The **?** button in the game lists all keys.
 - **Open the project:** Unity 6000.7.0f1, scene `Assets/Scenes/Casino.unity`, press Play.
 - **More:** [design summary](docs/DESIGN_SUMMARY.md), [credits and use of AI](CREDITS.md).
