@@ -800,6 +800,11 @@ Yeşil çuhanın ve fildişi pencerelerin yerine 1B paleti geldi. Eski modların
 - Bingoda oyuncular masanın ön yarısında, yan yana oturur (30 derecede bir). Yirmi koltuğun hepsi panoyu ve çağırıcıyı görür. Koltuk sayısı ve masanın kapladığı yer değişmedi.
 - Metal kül tablası, kibrit ve sigara paketi rulet, blackjack, poker ve Hi-Lo masalarındadır. Yalnız süstür, oyuna etkisi yoktur.
 
+## Semaver baştan çizildi (#1207, 29 Aralık 2026)
+- Dilimli pirinç gövde, önde kelebek anahtarlı musluk ve damla tası, gagası ve kulpu okunan porselen demlik. Ölçüsü ve yeri aynıdır.
+- Küçük bardakta cam oyunda görünmez, yalnız çayın rengi kalır. Bardağın ağzı bu yüzden opak ve açık renktir (`m2.py`, `teacup`). Başka eşyaların `teaglass`'ı değişmedi.
+- `Casino > Eşyaya Yakından Bak`, `HE_ITEMS` ile verilen eşyayı dört yandan, oyun kamerasından ve katalog resmiyle çeker.
+
 ## Sigara makinesi (#1209)
 - Örnek alınan, 1960-70'lerin kollu makineleridir: iki sıra dikey sütun, her sütunda paketi, fiyatı ve kendi metal kolu. Tabela kırmızı zeminde el yazısı gibi, altta dar metal tepsi, sağda para plakası.
 - Kollar pirinç rengindedir: çelik kuşağın üstünde uzaktan da seçilsin diye. `PULL` yazısı kolların altında durur.
