@@ -90,6 +90,51 @@ namespace Casino.EditorTools
             }
         }
 
+        [MenuItem("Casino/Gemi Yanaşması Galerisi")]
+        public static void Landing() => PlayGallery.Run("YANASMA", Dock);
+
+        static IEnumerator Dock()
+        {
+            GameRunner.I.StartNew(); yield return 10;
+            Check(G.Find<Moving>().Jump(3) == null, "Move failed"); yield return 5;
+            IntroStage.I.End(); G.Find<FirstNight>().Again(false); G.Find<FirstNight>().EndTour();
+            G.Set(Stat.Cash, 200000, "Test"); yield return 5;
+            CasinoVenue.Furnish(G); G.Core.night = 15; yield return 20;
+            Clear();
+            var pier = Surroundings.I.pier;
+            var cam = IsoCamera.I;
+            bool close = Settings.CloseUps;
+            int speed = Sim.Speed;
+            try
+            {
+                Settings.CloseUps = false;
+                Check(G.Find<BoatNight>().Call(), "Call failed");
+                Check(G.OpenNight(), G.WhyClosed() ?? "Open failed");
+                int shot = 0;
+                foreach (float time in new[] { .5f, 1.5f, 3, 4.5f, 5.5f, 7, 9, 12, 20 })
+                {
+                    Sim.Speed = 1;
+                    while (G.Clock < time && G.Phase == Phase.Night) { Clear(); yield return 1; }
+                    Sim.Speed = 0;
+                    var at = pier.berth + BoatLanding.Pose(time, 0).offset;
+                    if (time >= 4) at.z = Mathf.Lerp(pier.tip.y, 0, Mathf.Clamp01((time - 6) / 10));
+                    cam.closer = 1;
+                    cam.close = new CloseView { at = at, yaw = 35, pitch = 36, size = time < 4 ? 12 : 8 };
+                    yield return 3;
+                    Shot($"landing_{++shot:00}");
+                }
+                for (int i = 0; i < 4; i++)
+                {
+                    cam.Turn(1);
+                    cam.close = new CloseView { at = pier.berth + Vector3.forward * 5, yaw = cam.Yaw, pitch = 35, size = 14 };
+                    yield return 5; Shot($"landing_turn{i}");
+                }
+                cam.close = new CloseView { at = pier.berth + Vector3.up * .5f, yaw = cam.Yaw, pitch = 52, size = 5.6f };
+                yield return 4; Shot("landing_hall");
+            }
+            finally { cam.closer = 0; Settings.CloseUps = close; Sim.Speed = speed; }
+        }
+
         [MenuItem("Casino/Nehir Gemisi Yolculuğu Galerisi")]
         public static void Voyage() => PlayGallery.Run("YOLCULUK", Trip);
 

@@ -30,6 +30,27 @@ namespace Casino.Tycoon
         /// Çevrenin yapıları her açıda yerinde mi kalır (Site.open)?
         bool open;
         HostDesk desk;
+        internal BoatLanding.Pier pier;
+        BoatLanding landing;
+        float replay = -1;
+
+        internal void ReplayDocking()
+        {
+            if (pier != null && Game.I.Phase == Phase.Night) replay = 0;
+        }
+
+        void ShowBoat()
+        {
+            var g = Game.I;
+            if (g.Phase != Phase.Night || replay >= 15) replay = -1;
+            bool preview = replay >= 0;
+            var boat = g.Find<BoatNight>();
+            bool visible = !g.Skipping && (preview || boat?.Docked == true && g.Phase is Phase.Night or Phase.Closing or Phase.Report);
+            if (visible && landing == null) landing = new BoatLanding(root.transform, life, pier);
+            if (landing == null) return;
+            landing.Show(visible, preview ? replay : g.Clock, g.Find<NightShift>()?.Sim?.Plan.cruise ?? 0);
+            if (preview) replay += Time.unscaledDeltaTime;
+        }
         readonly GameObject[] tall = new GameObject[4];
         readonly GameObject[,] windows = new GameObject[4, 3];
         readonly List<Light> lamps = new();
@@ -75,6 +96,7 @@ namespace Casino.Tycoon
             float? dock = W.data.rooms.Find(z => z.Is(RoomKind.LoadingDoor)) is { } door ? door.x : null;
             string now = $"{Game.I.Venue.tier} {r.w} {r.d} {deep} {dock}";
             if (now != key) { Clear(); key = now; Build(VenueDefs.Of(Game.I.Venue.tier).district, r, deep, dock); }
+            if (pier != null) ShowBoat();
             Show();
         }
 
@@ -93,6 +115,9 @@ namespace Casino.Tycoon
             root = null;
             life = null;
             desk = null;
+            pier = null;
+            landing = null;
+            replay = -1;
             glow = null;
             key = null;
         }
@@ -102,6 +127,7 @@ namespace Casino.Tycoon
             var site = new Site(r, deep) { dock = dock };
             SurroundingShapes.Build(d, site);
             open = site.open;
+            pier = site.landing;
             root = new GameObject("Surroundings");
             root.transform.SetParent(transform, false);
             glow = Instantiate(Resources.Load<Material>("Mats/Glow"));
@@ -313,11 +339,13 @@ namespace Casino.Tycoon
         const float Away = 4.4f;
 
         /// Yeni gelen müşteriyi kaldırıma koyar: oradan kapının hizasına yürür, sonra girer.
-        public static void Arrive(Agent a)
+        public static void Arrive(Agent a, bool cruise = false)
         {
-            if (!Pavement(out float x)) return;
+            bool ashore = cruise && I && I.pier != null && Game.I.Phase == Phase.Night && !Game.I.OnBoat && Game.I.Find<BoatNight>()?.Docked == true;
+            if (!Pavement(out float x) && !ashore) return;
             float side = Random.value < .5f ? -1 : 1, away = Random.Range(Away - .5f, Away + .5f);
-            if (I.desk && I.desk.Take(a, x)) { } // otelden iner, host masasına uğrar (#937)
+            if (ashore) I.pier.Ashore(a);
+            else if (I.desk && I.desk.Take(a, x)) { } // otelden iner, host masasına uğrar (#937)
             else if (I.life && I.life.GetOut(out var from, out var way)) // arabasından (#922), otobüsten ya da taksiden (#925) iner
             {
                 a.ComeFrom(from, new Vector2(x, way[^1].y), way);

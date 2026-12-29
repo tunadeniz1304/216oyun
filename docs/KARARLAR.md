@@ -436,7 +436,9 @@ Sayılar öneridir.
 - Gece başında peş peşe girer, sıradan turist gibi oynarlar. Yer bulamayan küsmez: gemi kötü bir geceye çevirmesin.
 - Raporda tek satır yazar: "Cruise visitors +4".
 - O sabah gazete çıkarsa "Tonight" satırı gemiyi yazar ve hep doğrudur. O gece gemi haberinin müşteri çarpanı işlemez, turistler iki kez sayılmaz.
-- F1: "The boat comes today".
+- 3. mekânda gemi kapılar açılınca plaj iskelesine yanaşır. Yolcular inince tahta kalkar, gemi sabaha kadar bekler. 2. mekânda turistler eskisi gibi gelir.
+- Gemide koltuklar, masalar ve küçük bir bar vardır. Kumar eşyası yoktur. İskele yürüyüşü turistin geliş saatini, parasını ya da kazancı değiştirmez.
+- F1: "The boat comes today". Sahilde gece "Replay docking" yalnız görüntüyü tekrarlar.
 
 ## Zaman kapsülü ve OPEN DOORS (#839)
 Seçimler öneridir.
