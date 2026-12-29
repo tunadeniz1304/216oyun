@@ -8,13 +8,12 @@ using UnityEngine;
 
 namespace Casino.Tests
 {
-    /// Yeni arayüzün 12 parçası (#817): hepsi yerinde, ayarları kilitli, uzayınca bozulmaz, yazısı okunur.
+    /// Yeni arayüzün 9 parçası (#817): hepsi yerinde, ayarları kilitli, uzayınca bozulmaz, yazısı okunur.
     public class UiKitTests
     {
-        static readonly string[] Pieces = { "Capsule", "CapsuleHover", "Tray", "Card", "CardHover", "CardPressed", "Button", "ButtonHover", "ButtonPressed", "Chip", "ChipHover", "ChipPressed" };
-        static readonly string[] Frames = Pieces.Where(p => !p.StartsWith("Chip")).ToArray();
+        static readonly string[] Pieces = { "Capsule", "CapsuleHover", "Tray", "Card", "CardHover", "CardPressed", "Button", "ButtonHover", "ButtonPressed" };
 
-        [Test] public void The_folder_holds_exactly_the_twelve_pieces() =>
+        [Test] public void The_folder_holds_exactly_the_nine_pieces() =>
             CollectionAssert.AreEquivalent(Pieces, Directory.GetFiles(KitImport.Folder, "*.png").Select(Path.GetFileNameWithoutExtension));
 
         [TestCaseSource(nameof(Pieces))]
@@ -36,7 +35,7 @@ namespace Casino.Tests
         }
 
         /// Uzayan şeritte renk değişirse geniş panelde leke ya da çizgi görünür.
-        [TestCaseSource(nameof(Frames))]
+        [TestCaseSource(nameof(Pieces))]
         public void The_stretched_strip_is_even(string piece)
         {
             var t = Read(piece); int e = KitImport.EdgeOf(piece), n = t.width;
@@ -52,7 +51,7 @@ namespace Casino.Tests
         }
 
         /// Çerçeve gri ve ortası saydam olmazsa zemin ve mekân kenarı kendi rengini alamaz.
-        [TestCaseSource(nameof(Frames))]
+        [TestCaseSource(nameof(Pieces))]
         public void Frames_take_their_color_from_the_style(string piece)
         {
             var t = Read(piece);
@@ -85,7 +84,7 @@ namespace Casino.Tests
             Assert.GreaterOrEqual(Number(rule, "min-height"), 2 * edge); Assert.GreaterOrEqual(Number(rule, "min-width"), 2 * edge);
         }
 
-        [TestCase(".kit-capsule, .kit-tray, .kit-card, .kit-button")]
+        [TestCase(".kit-capsule, .kit-tray, .kit-card, .kit-button, .kit-tile")]
         [TestCase(".kit-main")]
         [TestCase(".kit-on")]
         [TestCase(".kit-off, .kit-off:hover, .kit-off:active")]

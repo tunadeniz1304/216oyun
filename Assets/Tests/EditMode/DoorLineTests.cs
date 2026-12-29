@@ -140,7 +140,7 @@ namespace Casino.Tests
         /// Seçicinin kuralındaki renk: Of("Hud.uss", ".open-sub", "color").
         static string Of(string file, string selector, string property)
         {
-            foreach (Match m in Regex.Matches(Regex.Replace(Uss(file), @"/\*.*?\*/", "", RegexOptions.Singleline), @"([^{}]+)\{([^}]*)\}"))
+            foreach (Match m in Regex.Matches(ContrastTests.WithTokens(Regex.Replace(Uss(file), @"/\*.*?\*/", "", RegexOptions.Singleline)), @"([^{}]+)\{([^}]*)\}"))
                 if (m.Groups[1].Value.Split(',').Any(s => s.Trim() == selector) && Regex.Match(m.Groups[2].Value, $@"(?<![\w-]){property}:\s*#([0-9A-Fa-f]{{6}})") is { Success: true } c) return c.Groups[1].Value;
             Assert.Fail($"{file}: {selector} içinde {property} yok"); return null;
         }
