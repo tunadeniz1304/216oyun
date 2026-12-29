@@ -258,5 +258,45 @@ namespace Casino.Tests
             Reload(WithoutField);
             Assert.AreEqual(HasanTuning.JobTrust, Hire());
         }
+
+        // ---------- işe alımda yüzler (#1143) ----------
+        static string Face(Worker w) => PersonCast.Of(w.MakeLook());
+
+        [Test] public void Candidates_in_a_list_never_share_a_face([Values(Role.Dealer, Role.Guard, Role.Waiter, Role.Janitor, Role.Technician, Role.Accountant)] Role role)
+        {
+            Open(); int changed = 0;
+            for (int seed = 0; seed < 200; seed++)
+            {
+                staff.Data.pools.Clear(); g.Core.seed = seed;
+                var list = staff.Pool(role).ToList(); var names = staff.All.Select(w => w.name).ToList(); var skills = new System.Collections.Generic.List<int>();
+                Assert.AreEqual(StaffTuning.Candidates, list.Count);
+                CollectionAssert.AllItemsAreUnique(list.Select(Face), $"tohum {seed}");
+                foreach (var w in list)
+                {
+                    // yüz değişse de yetenek, sadakat, maaş ve ad eski zardan gelir
+                    var left = Enumerable.Range(1, StaffTuning.MaxLevel).Except(skills).ToList(); Assert.AreEqual(left[g.Dice("skill" + w.id).Next(left.Count)], w.skill); skills.Add(w.skill);
+                    var dice = g.Dice("hire" + w.id); Assert.AreEqual(dice.Next(StaffTuning.HireLoyaltyMin, StaffTuning.HireLoyaltyMax + 1), w.loyalty);
+                    if (dice.Next() != w.look) changed++;
+                    var free = StaffTuning.Names.Except(names).ToList(); Assert.AreEqual(free[dice.Next(free.Count)], w.name); names.Add(w.name);
+                    Assert.AreEqual(StaffTuning.Wage(role, w.skill, g.Venue.tier), w.wage);
+                }
+            }
+            Assert.That(changed, Is.InRange(1, 599), "yalnız çakışan yüz değişir");
+        }
+
+        [Test] public void A_new_candidate_does_not_look_like_the_team()
+        {
+            Open(); var team = Enumerable.Range(0, 5).Select(_ => staff.ForceHire(Role.Dealer)).ToList();
+            CollectionAssert.AllItemsAreUnique(team.Concat(staff.Pool(Role.Dealer)).Select(Face));
+            var faces = team.Select(Face).ToList(); var file = UnityEngine.JsonUtility.FromJson<SaveFile>(UnityEngine.JsonUtility.ToJson(g.ToSave()));
+            g = Make.Map(Systems()); g.Load(file); CollectionAssert.AreEqual(faces, staff.All.Select(Face), "kayıttaki yüz değişti");
+        }
+
+        /// Üç kişilik kadroda biri işteyken bile liste kendi içinde tekrar etmez, oyun da beklemez.
+        [Test] public void A_small_cast_still_fills_the_list()
+        {
+            Open(); staff.ForceHire(Role.Accountant);
+            CollectionAssert.AllItemsAreUnique(staff.Pool(Role.Accountant).Select(Face));
+        }
     }
 }
