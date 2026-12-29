@@ -175,7 +175,7 @@ namespace Casino.Tests
             Assert.AreEqual(407, note.amount);
             Assert.AreEqual(accept.chance.Value, note.chance);
             Assert.That(note.due - g.Night, Is.InRange(2, 4));
-            CollectionAssert.AreEqual(new[] { ($"$275 on night {note.due}", "72% chance") }, special.Waiting);
+            CollectionAssert.AreEqual(new[] { ($"$407 on night {note.due}", "72% chance") }, special.Waiting);
         }
 
         /// Kartta yazan ihtimal tutar: güven sonradan düşse de senedinki değişmez.
