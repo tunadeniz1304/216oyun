@@ -253,7 +253,7 @@ namespace Casino.Tycoon
             var b = s.tall[0];
             b.Box(V(road, deck + .9f, mid), V(reach * 2 + 2.4f, 1.7f, 3.6f), Pal.BrickDark, 0);
             b.Box(V(road, deck, mid), V(reach * 2 + 2.7f, .22f, 3.9f), Pal.Iron, 0);
-            b.Box(V(road, deck + 1.82f, mid), V(reach * 2 + 2.8f, .16f, 4), Pal.Zinc, 0);
+            b.Box(V(road, deck + 1.82f, mid), V(reach * 2 + 2.8f, .16f, 4), Pal.Gray, 0);
             foreach (int e in new[] { -1, 1 })
             {
                 foreach (int f in new[] { -1, 1 }) b.Box(V(road + e * (reach + .95f), (deck + Pave) / 2, mid + f * 1.5f), V(.26f, deck - Pave, .26f), Pal.Iron, 0);
@@ -281,9 +281,10 @@ namespace Casino.Tycoon
         static void Town(Site s, float road, float west, float east, float edge, float end)
         {
             var g = s.ground; float north = end + 2;
-            Flat(g, -TownEnd, west, edge, TownEnd, RoadTop, Pal.Asphalt);
-            Flat(g, west, east, end, TownEnd, RoadTop, Pal.Asphalt);
-            Flat(g, east, TownEnd, edge, TownEnd, RoadTop, Pal.Asphalt);
+            // asfalt rengi puslu havada deniz gibi görünüyor
+            Flat(g, -TownEnd, west, edge, TownEnd, RoadTop, Pal.SlabBrown);
+            Flat(g, west, east, end, TownEnd, RoadTop, Pal.SlabBrown);
+            Flat(g, east, TownEnd, edge, TownEnd, RoadTop, Pal.SlabBrown);
             foreach (var (a, b) in new[] { (-TownEnd, west), (east, TownEnd) }) g.Box(V((a + b) / 2, Pave - .02f, edge + .1f), V(b - a, .16f, .5f), Pal.Curb, 0);
 
             List<float> left = new(), right = new(), rows = new(), sides = new();
@@ -339,7 +340,7 @@ namespace Casino.Tycoon
                     if (x1 - .7f - x - w < 3.6f) w = x1 - .7f - x;
                     var at = V(x + w / 2, Pave, z); x += w;
                     if (dice.Next(9) == 0) { if (far < 60) { Green(k, at, dice.Next(8), false); Green(k, at + V(w * .28f, 0, .8f), dice.Next(8), false); } continue; } // boş arsa
-                    Block(k, at, back ? 180 : 0, w - .06f, Deepness, sheds ? 3.4f : 3 + dice.Next(1, 3) * 1.9f, walls[dice.Next(walls.Length)], sheds ? Pal.Zinc : dice.Next(2) == 0 ? Pal.BrickDark : Pal.SteelDark, sheds || dice.Next(3) > 0, far < 60, dice);
+                    Block(k, at, back ? 180 : 0, w - .06f, Deepness, sheds ? 3.4f : 3 + dice.Next(1, 3) * 1.9f, walls[dice.Next(walls.Length)], sheds ? Pal.Gray : dice.Next(2) == 0 ? Pal.BrickDark : Pal.DarkGray, sheds || dice.Next(3) > 0, far < 60, dice);
                 }
             }
             if (far < 60 && z1 - z0 > 13) for (float x = x0 + 3; x < x1 - 2; x += 5) Green(k, V(x, Pave, (z0 + z1) / 2 + (coast ? 1.2f : 0)), dice.Next(8), false);

@@ -244,7 +244,7 @@ namespace Casino.Tycoon
 
         internal static void Warehouse(Site s, int wall, Vector3 at, float yaw, float w, float d, float h, Pal brick, int seed)
         {
-            var k = s.tall[wall];
+            var k = s.tall[wall]; // çatı metal renkli değil: güneşi alan açıda bembeyaz parlıyordu (#1170)
             k.Push(at, yaw);
             k.Box(V(0, h / 2, 0), V(w, h, d), brick, 0);
             float z = -d / 2, rise = w * .24f;
@@ -255,7 +255,7 @@ namespace Casino.Tycoon
                 {
                     float x = i * w / 3, a = w / 6;
                     Roof(k, V(x, h, 0), d, brick, new(-a, 0), new(a, rise), new(a, 0));
-                    Roof(k, V(x, h, 0), d + .24f, Pal.Zinc, new(-a, 0), new(a, rise), new(a, rise + .1f), new(-a, .1f));
+                    Roof(k, V(x, h, 0), d + .24f, Pal.Gray, new(-a, 0), new(a, rise), new(a, rise + .1f), new(-a, .1f));
                 }
             }
             else
@@ -266,15 +266,15 @@ namespace Casino.Tycoon
                 {
                     k.Push(V(e * w / 4, h + rise / 2, 0), Quaternion.Euler(0, 0, -e * Mathf.Atan2(rise, w / 2) * Mathf.Rad2Deg));
                     float run = Mathf.Sqrt(w * w / 4 + rise * rise) + .2f;
-                    k.Box(V(0, .05f, 0), V(run, .12f, d + .34f), Pal.Zinc, 0);
-                    for (int i = -3; i <= 3; i++) k.Box(V(0, .13f, i * .76f), V(run, .05f, .05f), Pal.Steel, 0);
+                    k.Box(V(0, .05f, 0), V(run, .12f, d + .34f), Pal.Gray, 0);
+                    for (int i = -3; i <= 3; i++) k.Box(V(0, .13f, i * .76f), V(run, .05f, .05f), Pal.DarkGray, 0);
                     k.Pop();
                     if (style == 1) k.Cylinder(V(e * .82f, h + rise - .5f, .8f), .22f, 1.5f, Pal.BrickDark, 8, 0);
                 }
                 if (style == 0)
                 {
                     k.Box(V(0, h + rise, 0), V(1.15f, .84f, d * .7f), Pal.SteelDark, 0);
-                    Roof(k, V(0, h + rise + .4f, 0), d * .75f, Pal.Zinc, new(-.8f, 0), new(0, .34f), new(.8f, 0));
+                    Roof(k, V(0, h + rise + .4f, 0), d * .75f, Pal.Gray, new(-.8f, 0), new(0, .34f), new(.8f, 0));
                 }
             }
             k.Push(V(0, 0, z));
