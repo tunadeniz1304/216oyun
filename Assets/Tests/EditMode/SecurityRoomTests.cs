@@ -92,7 +92,7 @@ namespace Casino.Tests
         [Test] public void The_camera_panel_says_when_nobody_watches()
         {
             Open(); rooms.Buy(Room); var desk = Desk(); var c = Put("camera");
-            StringAssert.EndsWith(SecurityRoom.Alone, Zones.Note(g, c)); CollectionAssert.Contains(ItemShop.Details(Catalog.Get("camera").NewData()), RobberyEvent.CameraHalf); Assert.AreEqual(RobberyEvent.CameraHalf, RobberyEvent.BonusLine(g, c));
+            StringAssert.EndsWith(SecurityRoom.Alone, Zones.Note(g, c)); CollectionAssert.Contains(ItemShop.Details(Catalog.Get("camera").NewData()), RobberyEvent.CameraShop); Assert.AreEqual(RobberyEvent.CameraHalf, RobberyEvent.BonusLine(g, c));
             staff.Assign(staff.ForceHire(Role.Guard), desk.id);
             StringAssert.DoesNotContain(SecurityRoom.Alone, Zones.Note(g, c)); CollectionAssert.Contains(ItemShop.Details(Catalog.Get("camera").NewData()), RobberyEvent.CameraBonus); Assert.AreEqual(RobberyEvent.CameraBonus, RobberyEvent.BonusLine(g, c));
         }

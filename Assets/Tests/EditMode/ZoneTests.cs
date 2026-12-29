@@ -100,7 +100,7 @@ namespace Casino.Tests
             Open();
             const string bonus = "Camera sees the cash: +10% to stop a robber.";
             Assert.AreEqual(bonus, RobberyEvent.CameraBonus);
-            CollectionAssert.Contains(ItemShop.Details(Catalog.Get("camera").NewData()), RobberyEvent.CameraHalf, "masada kimse yok"); StringAssert.Contains("+5% to stop a robber, +10% with a bouncer", RobberyEvent.CameraHalf);
+            CollectionAssert.Contains(ItemShop.Details(Catalog.Get("camera").NewData()), RobberyEvent.CameraShop, "masada kimse yok"); StringAssert.Contains("+5% to stop a robber, +10% with a bouncer", RobberyEvent.CameraShop);
             foreach (var def in Catalog.All)
                 if (def.key != "camera") Assert.IsFalse(ItemShop.Details(def.NewData()).Exists(x => x.StartsWith("Camera sees")), def.key);
             // Mevcut kurallar aynı: kamera +%10, kasa odası +%10, fedai +%25.
