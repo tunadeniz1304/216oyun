@@ -84,10 +84,10 @@ namespace Casino.EditorTools
             staff.Assign(guard, item.data.id); BuildController.I.Select(null); yield return 5;
 
             // haksız oyun uyarısı sert kuralda yazar, yumuşakta yazmaz (#1166)
-            var dice = Catalog.Get("barbut").NewData(); (dice.x, dice.z) = (0, 0); HouseEdge.SetRule(dice, 1); World.I.Add(dice); yield return 5;
-            BuildController.I.Select(World.I.items[dice.id]); yield return 30;
+            var dice = Catalog.Get("barbut").NewData(); (dice.x, dice.z) = (0, 0); HouseEdge.SetRule(dice, 1); var placed = World.I.Add(dice); yield return 5;
+            BuildController.I.Select(placed); yield return 30;
             Check(Says("Over 10% average"), "sert masada haksız oyun uyarısı yok"); Shot("993/unfair"); yield return 3;
-            BuildController.I.Select(null); World.I.Remove(dice.id); yield return 5;
+            BuildController.I.Select(null); World.I.Remove(placed.data.id); yield return 5;
 
             // oda penceresi ve personel
             Click(MenuButton("Rooms")); yield return 10;
