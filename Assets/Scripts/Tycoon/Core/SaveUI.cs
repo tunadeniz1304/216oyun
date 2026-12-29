@@ -193,7 +193,7 @@ namespace Casino.Tycoon
         /// Kartın içindeki yuva listesi. full: yeni oyuna boş yuva kalmadı, oyuncu hangisinin üstüne başlayacağını seçer.
         static void SavesPage(VisualElement title, VisualElement page, bool full, Action<MenuPage> show)
         {
-            page.Add(Hud.Text(full ? "All slots are full. Start over which one?" : "Saves", "sv-page-title"));
+            page.Add(Hud.Text(full ? "All slots are full. Pick one to replace." : "Saves", "sv-page-title"));
             var list = TycoonHud.Scroll("sv-list", page); // uyarı satırları kartı ekrandan taşırmasın
             foreach (var info in Saves.InspectAll())
             {
@@ -213,7 +213,7 @@ namespace Casino.Tycoon
                 {
                     if (s.HasAnyFile) ShowNewGameConfirm(title, s, () => AskDifficulty(title, s.slot));
                     else AskDifficulty(title, s.slot);
-                }, full ? "main sv-act" : "sv-act");
+                }, "sv-act");
                 if (s.HasAnyFile && !full) AddMenuBtn(acts, "Delete", () => ShowDeleteConfirm(title, s, () =>
                 {
                     if (Saves.DeleteSlot(s.slot, out var err)) show(MenuPage.Saves);
