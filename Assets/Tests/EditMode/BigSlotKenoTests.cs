@@ -263,6 +263,37 @@ namespace Casino.Tests
             Assert.Greater(corners[0].y, corners[79].y, "1 yukarıda, 80 aşağıda");
         }
 
+        [Test]
+        public void Giant_slot_and_keno_have_their_own_signature_sounds()
+        {
+            Assert.AreEqual("giantslot", GamePacks.Of(Slot).HandSound);
+            Assert.AreEqual("giantslot", HallSounds.SoundOf(Slot));
+            Assert.IsNull(TableSounds.Of(Slot), "ekran oyunu masa sesi değil");
+            Assert.AreEqual("keno", GamePacks.Of(Keno).HandSound);
+            Assert.AreEqual("keno", HallSounds.SoundOf(Keno));
+            Assert.IsNull(TableSounds.Of(Keno), "ekran oyunu masa sesi değil");
+            Assert.AreNotEqual("slot", GamePacks.Of(Slot).HandSound);
+            Assert.AreNotEqual("peg", GamePacks.Of(Keno).HandSound);
+            Assert.IsTrue(SoundKit.All.Any(s => s.name == "giantslot"));
+            Assert.IsTrue(SoundKit.All.Any(s => s.name == "keno"));
+        }
+
+        [TestCase(Slot, "giantslot")] [TestCase(Keno, "keno")]
+        public void Machine_sounds_play_the_game_signature_at_hand_start(string key, string sound)
+        {
+            var item = Place(key);
+            var heard = new List<string>();
+            var machines = new MachineSounds
+            {
+                near = _ => 1,
+                close = (s, _, _, _) => heard.Add(s),
+                far = (s, _, _, _) => heard.Add(s),
+            };
+            item.Screen.Play(Machines.Sample(item.data, true, new Random(5)));
+            machines.Step(world.items.Values, .05f);
+            CollectionAssert.Contains(heard, sound);
+        }
+
         // ---------- gece, rapor, kayıt ----------
         [TestCase(Slot)] [TestCase(Keno)]
         public void A_night_is_reported_by_name_and_comes_back_from_the_save(string key)

@@ -48,6 +48,58 @@ namespace Casino.Tests
             foreach (var g in HouseEdge.Games) Assert.IsTrue(SoundKit.All.Any(s => s.name == HallSounds.SoundOf(g.key)), g.key);
         }
 
+        // ---------- yeni oyun ve oda sesleri (#1173) ----------
+        static readonly string[] NewGameSounds = { "tombala", "bingo", "coinpusher", "keno", "giantslot", "crapsdice", "sicbodice" };
+        static readonly string[] NewRoomSounds = { "crate", "cloche", "cashcount", "curtain", "revolving" };
+
+        [Test] public void New_game_and_room_sounds_exist_are_stable_and_belong_to_a_part()
+        {
+            var expected = new Dictionary<string, SoundPart>
+            {
+                ["tombala"] = SoundPart.Tables, ["bingo"] = SoundPart.Tables, ["coinpusher"] = SoundPart.Tables,
+                ["keno"] = SoundPart.Tables, ["giantslot"] = SoundPart.Tables, ["crapsdice"] = SoundPart.Tables, ["sicbodice"] = SoundPart.Tables,
+                ["crate"] = SoundPart.Warnings, ["cloche"] = SoundPart.Crowd, ["cashcount"] = SoundPart.Tables,
+                ["curtain"] = SoundPart.Crowd, ["revolving"] = SoundPart.Crowd,
+            };
+            foreach (var pair in expected)
+            {
+                Assert.IsNotNull(Make(pair.Key), pair.Key + " SoundKit'te yok");
+                Assert.AreNotEqual(SoundPart.Rest, Sfx.PartOf(pair.Key), pair.Key + " bir parçaya yazılmalı");
+                Assert.AreEqual(pair.Value, Sfx.PartOf(pair.Key), pair.Key + " parçası");
+                Assert.That(Make(pair.Key).Length / (float)Synth.Hz, Is.InRange(.2f, 3f), pair.Key + " süresi");
+                CollectionAssert.AreEqual(Make(pair.Key), SoundKit.All.Single(s => s.name == pair.Key).make(), pair.Key + " her açılışta aynı");
+            }
+            CollectionAssert.AreEquivalent(expected.Keys.ToArray(), NewGameSounds.Concat(NewRoomSounds).ToArray(), "yeni ses listesi eksik");
+        }
+
+        [Test] public void New_game_signatures_all_sound_different()
+        {
+            // Yeni imzalar eski ortak seslerden ve birbirlerinden ayrı duyulmalı.
+            foreach (var (name, old) in new[]
+            {
+                ("tombala", "clack"), ("bingo", "clack"), ("coinpusher", "coins"), ("keno", "peg"),
+                ("giantslot", "slot"), ("crapsdice", "dice"), ("sicbodice", "rattle"),
+                ("crate", "shutter"), ("cloche", "tray"), ("cashcount", "count"), ("curtain", "sweep"), ("revolving", "hinge"),
+            })
+                Assert.Greater(Difference(name, old), .5f, $"{name} eski {old} sesine çok benziyor");
+            for (int i = 0; i < NewGameSounds.Length; i++)
+                for (int j = i + 1; j < NewGameSounds.Length; j++)
+                    Assert.Greater(Difference(NewGameSounds[i], NewGameSounds[j]), .5f, $"{NewGameSounds[i]} ve {NewGameSounds[j]} birbirine çok benziyor");
+            float Difference(string a, string b) => Shape(Make(a)).Zip(Shape(Make(b)), (x, y) => Mathf.Abs(x - y)).Sum();
+        }
+
+        [Test] public void New_sounds_are_known_to_sfx()
+        {
+            var go = new GameObject("NewSoundSfx"); var oldMuted = Sfx.Muted;
+            try
+            {
+                var sfx = go.AddComponent<Sfx>();
+                typeof(Sfx).GetMethod("Awake", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(sfx, null);
+                foreach (var name in NewGameSounds.Concat(NewRoomSounds)) Assert.IsTrue(Sfx.Knows(name), name + " Sfx içinde yok");
+            }
+            finally { Sfx.Muted = oldMuted; UnityEngine.Object.DestroyImmediate(go); }
+        }
+
         // ---------- olaylar ----------
         static readonly string[] old = { "talk", "ring", "whistle", "siren", "bell", "door" }; // Sfx.cs içindekiler
 

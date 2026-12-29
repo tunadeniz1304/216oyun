@@ -12,7 +12,7 @@ namespace Casino
         int passing;
         float radius, length;
         const float Len = 46, Wide = 3; public const float Zone = 2.6f;
-        void Awake() { I = this; gameObject.AddComponent<Tycoon.Surroundings>(); }
+        void Awake() { I = this; gameObject.AddComponent<Tycoon.Surroundings>(); gameObject.AddComponent<Tycoon.HarborSound>(); }
         /// House Edge: devriye ve geçen arabalar uzak şeritten gider, yakın şerit duraktaki otobüsün ve taksinindir (#925).
         const float FarLane = -.76f;
         static bool Wanted => GameMode.HasStreet;

@@ -66,10 +66,29 @@ namespace Casino.Tests
             g = Make.Map(new ItemShop()); g.MoveIn(Make.Room(2), 0); Assert.IsFalse(GameMode.Locked(def)); Assert.IsTrue(GameMode.InShop(def)); Game.Close();
             GameMode.OldMenu = true; Assert.IsNull(HouseEdge.Of("sicbo")); CollectionAssert.DoesNotContain(Catalog.All, def);
             GameMode.OldMenu = false;
-            Assert.AreEqual("dice", HallSounds.SoundOf("sicbo")); Assert.AreEqual("dice", TableSounds.Of("sicbo"));
+            Assert.AreEqual("sicbodice", HallSounds.SoundOf("sicbo")); Assert.AreEqual("sicbodice", TableSounds.Of("sicbo"));
+            Assert.IsTrue(TableSounds.Main("sicbodice"));
             Assert.AreEqual("chips", WinSignature.Sound("sicbo"));
             Assert.IsTrue(SoundKit.All.Any(s => s.name == HallSounds.SoundOf("sicbo")));
             Assert.IsTrue(SoundKit.All.Any(s => s.name == WinSignature.Sound("sicbo")));
+        }
+
+        [Test] public void Sic_bo_dice_sound_is_heard_in_the_round()
+        {
+            Assert.AreEqual("sicbodice", GamePacks.Of("sicbo").HandSound);
+            Assert.AreEqual("sicbodice", HallSounds.SoundOf("sicbo"));
+            Assert.AreEqual("sicbodice", TableSounds.Of("sicbo"));
+            Assert.IsTrue(TableSounds.Main("sicbodice"));
+            Assert.AreEqual("chips", WinSignature.Sound("sicbo"));
+            Assert.IsTrue(SoundKit.All.Any(s => s.name == "sicbodice"));
+            Table();
+            var said = new List<string>();
+            round.Sounded = (sound, _) => said.Add(sound);
+            round.Begin(new int?[] { -1, 1 }, new Random(3));
+            while (!round.Ready) round.Step(.015f);
+            foreach (var sound in said) CollectionAssert.Contains(TableSounds.All, sound);
+            CollectionAssert.Contains(said, "sicbodice", "zarlar sonuca varınca kendi sesi duyulur");
+            CollectionAssert.DoesNotContain(said, "dice");
         }
 
         [Test] public void The_card_shows_the_house_edge_of_small_and_big()

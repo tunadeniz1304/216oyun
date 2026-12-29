@@ -508,7 +508,9 @@ namespace Casino.Tycoon
                     return;
                 }
                 drinks.Remove(a);
+                bool hadCover = a.body.Covered;
                 a.body.Cover(false);
+                if (hadCover) Sfx.Now("cloche", a.transform.position, ClocheLoud);
                 a.Halt(Act.Idle, .1f);
                 d.serve?.Invoke();
                 return;
@@ -533,6 +535,8 @@ namespace Casino.Tycoon
 
         /// Bardağı uzatma hareketinin süresi. Öneri.
         public const float GiveSeconds = 1.3f;
+        /// Kapaklı tepsinin kapağı kalkarken çıkan kısık ses (#1173).
+        const float ClocheLoud = .4f;
 
         // ---------- ikram (#919) ----------
         /// İkramda garsonun gideceği en uzak misafir, metre. Ötekiler kendi bardağını kaldırır.

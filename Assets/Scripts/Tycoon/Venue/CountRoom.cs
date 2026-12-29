@@ -31,11 +31,13 @@ namespace Casino.Tycoon
         public const int Boxes = 4, Bundles = 12;
         /// Kasalar bu arayla çıkar ve bu hızla kayar.
         const float Every = 1.4f, Speed = .55f, Apart = .36f;
+        /// Sayım makinesinin sesi bu saniyede bir çalar.
+        const float SoundEvery = 1.2f;
 
         readonly Transform[] boxes = new Transform[Boxes], lids = new Transform[Boxes], bundles = new Transform[Bundles];
-        readonly Transform feed, note;
+        readonly Transform feed, note, desk;
         readonly Rect belt;
-        float age;
+        float age, soundIn;
 
         /// Banda çıkmış kasalar.
         public int Arrived { get; private set; }
@@ -44,6 +46,7 @@ namespace Casino.Tycoon
         /// desk: masanın kendi ekseninde duran nesne (Shapes.CountDesk).
         public CashCount(Transform desk, Rect belt)
         {
+            this.desk = desk;
             this.belt = belt;
             for (int i = 0; i < Boxes; i++)
             {
@@ -71,6 +74,7 @@ namespace Casino.Tycoon
         public void Pose(float dt, float done, bool counting)
         {
             age += dt;
+            Sound(dt, counting && done < 1);
             float end = belt.yMin + .22f, way = belt.yMax - Shapes.CashLift / 2 - end;
             Arrived = 0;
             for (int i = 0; i < Boxes; i++)
@@ -91,6 +95,16 @@ namespace Casino.Tycoon
             note.gameObject.SetActive(counting && done < 1);
             float fall = part * 6 % 1;
             note.localPosition = new Vector3(Shapes.CountMachineX, Shapes.CountDeskTop + Mathf.Lerp(.12f, .03f, fall), Mathf.Lerp(-.3f, -.38f, fall));
+        }
+
+        /// Makine çalışırken arayla kısa sayım sesi; durunca ya da bitince susar.
+        void Sound(float dt, bool on)
+        {
+            if (!on) { soundIn = 0; return; }
+            if (dt <= 0 || (soundIn -= dt) > 0) return;
+            soundIn = SoundEvery;
+            var at = desk ? desk.TransformPoint(new Vector3(Shapes.CountMachineX, Shapes.CountDeskTop + .1f, -.18f)) : Vector3.zero;
+            Sfx.Now("cashcount", at, .34f);
         }
     }
 }
