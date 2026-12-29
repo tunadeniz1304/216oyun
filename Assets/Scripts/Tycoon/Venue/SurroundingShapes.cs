@@ -777,7 +777,7 @@ namespace Casino.Tycoon
             s.foam.Box(V(0, -.112f, sea + .2f), V(TownEnd * 2, .012f, .5f), Pal.White, .004f);
             Glints(s, s.left, s.right, sea - 9.4f, sea - 1.4f, -.27f, 40); // otelin ışığı denize vurur
 
-            var k = s.props;
+            var k = s.props; var dice = new System.Random(3);
             foreach (float z in new[] { -5.4f, 5.4f }) Lamp(k, s, V(curb + .35f, Pave, z), -1, true);
             foreach (float z in new[] { deck + 2.4f, s.back + 3.2f }) Bench(k, V(curb + .42f, Pave, z), 270);
             ParkingRow(s, other, curb);
@@ -798,7 +798,7 @@ namespace Casino.Tycoon
             float px0 = x0 + 2.2f, px1 = other - 4.4f, pm = (px0 + px1) / 2;
             Flat(g, px0, px1, deck + 1.8f, -1.6f, OverPave, Pal.Leaf);
             Flat(g, px0, px1, 1.6f, z1 - 2, OverPave, Pal.Leaf);
-            for (int i = 0; i < 3; i++) Palm(k, V(i % 2 == 0 ? px0 + 2.6f : px1 - 2.2f, Pave, s.back + 11 + i * 5), 4, i * 83);
+            for (int i = 0; i < 3; i++) FarPalm(k, V(i % 2 == 0 ? px0 + 2.6f : px1 - 2.2f, Pave, s.back + 11 + i * 5), dice);
             Flat(g, px0, other - 3.6f, -1.6f, 1.6f, OverPave + .005f, Pal.Beige);
             Palm(k, V(px0 + 3.4f, Pave, deck + 4.6f), 3.9f, 17);
             Palm(k, V(px1 - 2.8f, Pave, s.back + 5.8f), 4.1f, 211);
@@ -832,16 +832,16 @@ namespace Casino.Tycoon
 
             // arkada otel, yanında kanadı
             s.adverts.Add((0, V((s.left + s.right) / 2, 5.1f, inn - .8f), 0));
-            SurroundingModels.Hotel(s, 0, s.tall[0], V((s.left + s.right) / 2, Pave, inn), 0, s.right - s.left + 4, 4, true);
+            SurroundingModels.Hotel(s, 0, s.tall[0], V((s.left + s.right) / 2, Pave, inn), 0, s.right - s.left + 4, 3, true);
             for (int b = 0; b < 2; b++) // çatıdaki yazının altı ve üstü
             {
                 var bulbs = s.signs[0, b]; bulbs.S = Sub.Glow;
-                for (int i = b; i < 16; i += 2) foreach (float y in new[] { .45f, 2.1f }) bulbs.Ellipsoid(V((s.left + s.right) / 2 - 3.6f + i * .48f, Pave + 4 * 2.3f + .5f + y, inn + .4f), Vector3.one * .1f, Pal.GlowWarm, 8, 6);
+                for (int i = b; i < 16; i += 2) foreach (float y in new[] { .45f, 2.1f }) bulbs.Ellipsoid(V((s.left + s.right) / 2 - 3.6f + i * .48f, Pave + 3 * 2.3f + .5f + y, inn + .4f), Vector3.one * .1f, Pal.GlowWarm, 8, 6);
             }
-            SurroundingModels.Hotel(s, 1, s.tall[1], V(wing, Pave, s.Mid + 3), 90, s.back - s.front - 4, 3, false);
+            SurroundingModels.Hotel(s, 1, s.tall[1], V(wing, Pave, s.Mid + 3), 90, s.back - s.front - 4, 2, false);
             // iki otelin arasındaki köşe bahçesi
             Flat(g, wing + .6f, x1 - .8f, inn + .6f, z1 - .8f, OverPave, Pal.Leaf);
-            for (int i = 0; i < 4; i++) Palm(k, V(i % 2 == 0 ? wing + 2.2f : x1 - 2.4f, Pave, i < 2 ? inn + 2 : z1 - 2.2f), 4.2f, i * 53);
+            for (int i = 0; i < 4; i++) FarPalm(k, V(i % 2 == 0 ? wing + 2.2f : x1 - 2.4f, Pave, i < 2 ? inn + 2 : z1 - 2.2f), dice);
             Lots(s, 5, 6, 6, deck + .2f, true);
         }
 

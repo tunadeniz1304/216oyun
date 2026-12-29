@@ -53,6 +53,7 @@ namespace Casino.EditorTools
                 IsoCamera.I.Frame();
                 yield return Quiet;
                 Shot($"{tier}_night");
+                for (int i = 0; i < 4; i++) { IsoCamera.I.Frame(); IsoCamera.I.Zoom(1.7f); yield return Quiet; Shot($"{tier}_night_turn{i}_wide"); IsoCamera.I.Turn(1); }
                 float w = World.I.data.room.w;
                 IsoCamera.I.target = new Vector3(-w / 2 - 2, 0, 0);
                 IsoCamera.I.size = 5;
@@ -94,7 +95,7 @@ namespace Casino.EditorTools
             IsoCamera.I.Frame();
             yield return Quiet;
             Shot(name);
-            for (int i = 1; i < 4; i++) { IsoCamera.I.Turn(1); yield return Quiet; Shot($"{name}_turn{i}"); if (i == 2) { IsoCamera.I.Zoom(1.7f); yield return Quiet; Shot($"{name}_turn2_wide"); IsoCamera.I.Frame(); } }
+            for (int i = 1; i < 4; i++) { IsoCamera.I.Turn(1); yield return Quiet; Shot($"{name}_turn{i}"); IsoCamera.I.Zoom(1.7f); yield return Quiet; Shot($"{name}_turn{i}_wide"); IsoCamera.I.Frame(); }
             IsoCamera.I.Turn(1);
             IsoCamera.I.Zoom(1.7f);
             yield return Quiet;

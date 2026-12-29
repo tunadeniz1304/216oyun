@@ -68,6 +68,34 @@ namespace Casino.Tycoon
             foreach (float x in new[] { -.24f, .24f }) foreach (float z in new[] { -.3f, .7f }) k.Box(V(x, .11f, z), V(.05f, .22f, .05f), Pal.WoodWhite, 0);
             k.Pop();
         }
+        /// Otelin arka ve yan yüzlerindeki camlar: kamera dönünce buralar görünür (#1202). Her cam tek yüzdür.
+        static void Rear(MeshKit k, float w, float d, int floors, float floor)
+        {
+            foreach (int turn in new[] { 90, 180, 270 })
+            {
+                float wide = turn == 180 ? w : d, z = -(turn == 180 ? d : w) / 2 - .02f; int n = Mathf.RoundToInt(wide / 2);
+                k.Push(V(0, 0, d / 2), turn);
+                for (int f = 0; f < floors; f++)
+                {
+                    float y = 1.45f + f * floor;
+                    k.Box(V(0, y + floor / 2 + .1f, z), V(wide, .1f, .1f), Pal.Cream, 0);
+                    for (int i = 0; i < n; i++)
+                    {
+                        float x = (i + .5f) * wide / n - wide / 2; bool lit = (i * 5 + f * 3 + turn) % 7 == 0;
+                        var old = k.S;
+                        for (int part = 0; part < 2; part++) // çerçeve, cam
+                        {
+                            float a = part == 0 ? .5f : .4f, b = part == 0 ? .72f : .62f, at = z - part * .015f; var uv = Palette.UV(part == 0 ? Pal.Cream : lit ? Pal.GlowWarm : Pal.FeltBlue);
+                            if (part == 1 && lit) k.S = Sub.Glow;
+                            k.Raw(new List<Vector3> { V(x - a, y - b, at), V(x - a, y + b, at), V(x + a, y + b, at), V(x + a, y - b, at) }, new List<Vector2> { uv, uv, uv, uv }, new List<int> { 0, 1, 2, 0, 2, 3 }, Vector3.back);
+                        }
+                        k.S = old;
+                    }
+                }
+                k.Pop();
+            }
+        }
+
         /// at: ön yüzünün ortası. Yüzü -z'ye bakar.
         internal static void Hotel(Site s, int wall, MeshKit k, Vector3 at, float yaw, float w, int floors, bool sign)
         {
@@ -77,6 +105,7 @@ namespace Casino.Tycoon
             k.Box(V(0, h + .06f, d / 2), V(w + .4f, .22f, d + .4f), Pal.Cream, 0);
             k.Box(V(0, .14f, -.03f), V(w + .08f, .28f, .1f), Pal.Cream, 0);
             foreach (int e in new[] { -1, 1 }) k.Box(V(e * (w / 2 - .08f), h / 2, -.04f), V(.18f, h, .1f), Pal.Cream, 0);
+            Rear(k, w, d, floors, floor);
             int n = Mathf.RoundToInt(w / 2.3f);
             if (sign) HotelFront(k, w, h, w / n);
             for (float x = -w / 2 + .25f; x < w / 2; x += .48f)
