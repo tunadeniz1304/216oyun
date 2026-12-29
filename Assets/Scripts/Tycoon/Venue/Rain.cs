@@ -65,7 +65,7 @@ namespace Casino.Tycoon
         Mesh streakMesh, wetMesh, puddleMesh;
         Material rainMat, wetMat, puddleMat, roadMat;
         AudioSource src;
-        AudioClip clip, wind;
+        AudioClip clip, wind, madeWind; // madeWind: kayıt yoksa kodla üretilen rüzgâr, yalnız o silinir
         float fade, clock, wet, white, night;
         int drawn;
         /// Havada görünen yağış; yenisi eskisi dinince başlar.
@@ -105,9 +105,9 @@ namespace Casino.Tycoon
         void OnDestroy()
         {
             if (src) { src.Stop(); src.clip = null; }
-            foreach (var o in new UnityEngine.Object[] { streakMesh, wetMesh, puddleMesh, rainMat, wetMat, puddleMat, roadMat, soft, flake, blob, clip, wind }) Kill(o);
+            foreach (var o in new UnityEngine.Object[] { streakMesh, wetMesh, puddleMesh, rainMat, wetMat, puddleMat, roadMat, soft, flake, blob, clip, madeWind }) Kill(o);
             DropTrails();
-            streakMesh = wetMesh = puddleMesh = null; rainMat = wetMat = puddleMat = roadMat = null; clip = wind = null;
+            streakMesh = wetMesh = puddleMesh = null; rainMat = wetMat = puddleMat = roadMat = null; clip = wind = madeWind = null;
             if (Mood.I) Mood.I.cloud = 0;
         }
         static void Kill(UnityEngine.Object o) { if (!o) return; if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
@@ -459,14 +459,20 @@ namespace Casino.Tycoon
         }
 
         // ---------- ses ----------
+        public const string WindLoop = Sfx.Loops + "/snowwind";
+
         void BuildAudio()
         {
             var d = Wave();
             clip = AudioClip.Create("rain loop", d.Length, 1, Synth.Hz, false);
             clip.SetData(d, 0);
-            var w = WindWave();
-            wind = AudioClip.Create("snow wind loop", w.Length, 1, Synth.Hz, false);
-            wind.SetData(w, 0);
+            wind = Resources.Load<AudioClip>(WindLoop); // gerçek kar fırtınasından kesildi (#1201)
+            if (!wind)
+            {
+                var w = WindWave();
+                wind = madeWind = AudioClip.Create("snow wind loop", w.Length, 1, Synth.Hz, false);
+                wind.SetData(w, 0);
+            }
             src = gameObject.AddComponent<AudioSource>();
             (src.clip, src.loop, src.spatialBlend, src.volume, src.playOnAwake) = (clip, true, 0, 0, false);
         }
@@ -488,7 +494,7 @@ namespace Casino.Tycoon
             return Even(d);
         }
 
-        /// Karlı gecenin sekiz saniyelik rüzgârı: alçak, boğuk, ağır ağır kabarıp iner. Dikişsiz döner.
+        /// Rüzgârın kaydı yoksa çalan yedeği, sekiz saniye: alçak, boğuk, ağır ağır kabarıp iner. Dikişsiz döner.
         public static float[] WindWave()
         {
             int n = Synth.Hz * 8;
