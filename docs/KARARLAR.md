@@ -692,3 +692,9 @@ Bedel, kira ve sayılar öneridir.
 - 60. gecede ve veda gecesinde banka, Rıza ve büyük kazanana kalan borcun hepsi kasadan alınır. Kasa eksiye düşebilir. Üç taksidi kaçan borcu yine haciz çözer.
 - Son gece borç almak serbesttir, ama ekranda taksit yerine o gece ödenecek toplam yazar.
 - `Last call` plakası rapor kapanınca yazılır; haciz ya da baskın oyunu bitirirse yazılmaz.
+
+## Olay kartları doğru kişiyle açılır (#1168)
+- 8.3 yalnız gerçekten o rakibe geçmiş krupiyeyi anar.
+- Hasan Amca eski mekânda çalışıyorsa 10.2'de gelmez, telefonla arar. Kart atlansaydı 10.3 hiç gelmezdi.
+- 3.4 salondaki fedai için ve salonda müşteri varken gelir, kamera masasındakini seçmez. 6.8 boş salonda gelmez.
+- Gündüz kartının kalan süresi kayda yazılır; kaydedip yükleyen süreyi baştan almaz.
