@@ -773,3 +773,12 @@ Yeşil çuhanın ve fildişi pencerelerin yerine 1B paleti geldi. Eski modların
 - Sistemlerin `Dev(m)` ile eklediği düğmeler `Systems` sekmesindedir, yeni sistem eskisi gibi ekler.
 - `Ready` mekânı eşyası, odaları, çalışanı ve kasasıyla kurar. Gece atlama aradaki geceleri oynatmaz, yalnız geceyi değiştirir.
 - Aramaya yazarken oyun kısayolları çalışmaz: tuş okuyan yeni ekran `DevMenu.Keys` kullanır.
+
+## Servis eşyaları, küçük makineler ve bingo koltukları (#1171, 29 Aralık 2026)
+
+- Sigara makinesi, para çekme ve bozdurma makineleri, bilet kiosku, fotoğraf kabini, atari, tilt, hava hokeyi, langırt, altın telefon, puro dolabı ve şampanya kulesi Blender'da baştan çizildi: `Tools/item_models/machines.py`. Her biri 5-9 bin üçgen, sınır hâlâ piyano. Ölçüler eskisi gibi, kayıtlı salonlarda hiçbir eşya yerinden oynamaz.
+- Modellerdeki yazılar oyunun kendi yazı tipleriyle kurulur (`Bitter-Bold`, `Inter-SemiBold`). Windows yazı tipi olmayan bilgisayarda da aynı model çıkar.
+- Cam yerine yalnız iki ince parıltı çizilir: tam cam, arkasındaki paketleri ve puroları soluklaştırıyordu.
+- Puro dolabının modeli zaten kameraya bakıyordu (ön yüz `-z`). Arkasını gösteren F1 menüsüydü: dolabı ön duvara ters koyuyordu. Artık VIP odanın arka duvarına düz koyar. Oyuncunun kendi döndürdüğü dolap olduğu gibi kalır.
+- Bingoda oyuncular masanın ön yarısında, yan yana oturur (30 derecede bir). Yirmi koltuğun hepsi panoyu ve çağırıcıyı görür. Koltuk sayısı ve masanın kapladığı yer değişmedi.
+- Metal kül tablası, kibrit ve sigara paketi rulet, blackjack, poker ve Hi-Lo masalarındadır. Yalnız süstür, oyuna etkisi yoktur.

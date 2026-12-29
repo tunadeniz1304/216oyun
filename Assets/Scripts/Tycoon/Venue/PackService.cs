@@ -167,10 +167,11 @@ namespace Casino.Tycoon
         static void PlaceCigars(Rect vip)
         {
             var d = Catalog.Get(Cigars).NewData();
-            for (float z = vip.yMin + .3f; z < vip.yMax; z += .2f)
+            // Arka duvara dayanır, camlı yüzü odaya ve kameraya bakar (#1171).
+            for (float z = vip.yMax - .3f; z > vip.yMin; z -= .2f)
                 for (float x = vip.xMin + .55f; x < vip.xMax; x += .2f)
                 {
-                    (d.x, d.z, d.rot) = (x, z, 180);
+                    (d.x, d.z, d.rot) = (x, z, 0);
                     if (!World.I.CanPlace(d, out _)) continue;
                     World.I.Add(d);
                     return;

@@ -67,8 +67,10 @@ CHOSEN = {
     # m3.py: kulübün küçük gelir makineleri (#981)
     # m3.py: kulübün ışıkları ve sisi (#996); disko topu yukarıda
     "lasers": {}, "smokemachine": {}, "bubblelamp": {}, "lavalamp": {}, "neonpalm": {}, "neonarrow": {},
-    "atm": {}, "photobooth": {}, "cigmachine": {}, "karaoke": {}, "popcorn": {},
-    "ticketkiosk": {}, "changemachine": {}, "jackpottotem": {},
+    "karaoke": {}, "popcorn": {}, "jackpottotem": {},
+    # machines.py: servis eşyaları ve küçük makineler (#1171); masa bekleyeni oyalayanlar aşağıda
+    "atm": {}, "photobooth": {}, "cigmachine": {}, "ticketkiosk": {}, "changemachine": {}, "goldphone": {}, "goldphonetable": {},
+    "cigarcabinet": {"paint": {"kutu:oak": "WoodLight", "kutu:walnut": "WoodMid", "kutu:pine": "Beige"}}, "champagne": {"A": ("cloth:white",)},
     # m3.py: çalışanlara yardım eden altı eşya (#999)
     "shuffler": {"size": .5}, "numberboard": {}, "cleaningcart": {"size": .8}, "toolcabinet": {}, "smokefilter": {"paint": {"glow:#2a4a38@2": "Charcoal"}}, "doorscanner": {},
     # slot, video poker ve şans çarkı (#998): gövdenin boyası oyuncunun rengidir
@@ -268,7 +270,7 @@ def main():
     thin_kit()
     makers = {}
     mods = {}
-    for module in ("m1", "m2", "m3", "m4", "m5", "g", "small", "small2", "cafe", "statues", "car", "newgames_bingo", "newgames_coin", "newgames_derby", "newgames_tombala", "newgames"):
+    for module in ("m1", "m2", "m3", "m4", "m5", "machines", "g", "small", "small2", "cafe", "statues", "car", "newgames_bingo", "newgames_coin", "newgames_derby", "newgames_tombala", "newgames"):
         kit.IT.clear()
         mods[module] = importlib.import_module(module)
         makers.update({name: item[0] for name, item in kit.IT.items()})

@@ -195,11 +195,12 @@ def DEC(pts,z,m,w,d,cx=0,cy=0):
     me.update(); o=put(me,m,sm=False)
     if me.polygons[0].normal.z<0: me.flip_normals()
     return o
+FONTS=H+'/../../Assets/Resources/UI/'
 F=dict(sans='arialbd',serif='georgiab',impact='impact',script='BRUSHSCI',cooper='COOPBL',broad='BROADW',bahn='bahnschrift',mono='consolab',stencil='STENCIL')
 def X(t,x,y,z,s,m,face='f',font='sans',ex=.006,bev=.0015,rz=0,spc=1):
     c=bpy.data.curves.new('t','FONT'); c.body=t; c.size=s; c.align_x='CENTER'; c.align_y='CENTER'; c.extrude=ex; c.bevel_depth=bev; c.space_character=spc
-    for q in(F.get(font,font),'arialbd'):
-        p='C:/Windows/Fonts/'+q+'.ttf'
+    # Oyunun kendi yazı tipleri (Bitter-Bold, Inter-SemiBold) her bilgisayarda vardır; Windows'unkiler yoksa da onlara düşer (#1171)
+    for p in('C:/Windows/Fonts/'+F.get(font,font)+'.ttf',FONTS+F.get(font,font)+'.ttf','C:/Windows/Fonts/arialbd.ttf',FONTS+'Bitter-Bold.ttf'):
         if os.path.exists(p): c.font=bpy.data.fonts.load(p,check_existing=True); break
     c.materials.append(M(m)); o=bpy.data.objects.new('t',c); bpy.context.collection.objects.link(o)
     o.matrix_world=ST[-1]@Matrix.Translation((x,y,z))@Matrix.Rotation(rad(rz),4,'Z')@(Matrix.Rotation(pi/2,4,'X') if face=='f' else Matrix()); return o

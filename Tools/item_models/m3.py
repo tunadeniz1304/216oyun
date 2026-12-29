@@ -43,7 +43,8 @@ def speakers():
 @item(2,pitch=12)
 def lavalamp():
     for x,c,l in((-.17,'#ff7a2a','#ffd6a8'),(.17,'#ff4fa6','#8a6bff')):
-        with at(x,0): LA(spl([(.001,0),(.105,0),(.11,.02),(.06,.13),(.055,.16),(.075,.2)]),'chrome'); LA(spl([(.074,.2),(.088,.28),(.07,.45),(.045,.6)]),f'glow:{l}@.8'); LA(spl([(.047,.6),(.04,.68),(.03,.72),(.001,.725)]),'chrome'); GAME or [S(q*.03,-.062+abs(h-.4)*.05,h,r,f'glow:{c}@1.6',(1,.8,1.25)) for q,h,r in((-.6,.27,.04),(.5,.36,.028),(-.2,.45,.034),(.3,.54,.02))] # lav oyunda hareketlidir (#996)
+        with at(x,0): LA(spl([(.001,0),(.105,0),(.11,.02),(.06,.13),(.055,.16),(.075,.2)]),'chrome'); LA(spl([(.074,.2),(.088,.28),(.07,.45),(.045,.6)]),f'glow:{l}@.8'); LA(spl([(.047,.6),(.04,.68),(.03,.72),(.001,.725)]),'chrome'); GAME or [S(q*.03,-.062+abs(h-.4)*.05,h,r,f'glow:{c}@1.6',(1,.8,1.25)) for q,h,r in((-.6,.27,.04),(.5,.36,.028),(-.2,.45,.034),(.3,.54,.02))]
+ # lav oyunda hareketlidir (#996)
 @item(2,pitch=10)
 def vinylwall():
     EXT(rrect(1.6,1.2,.03),.05,'wood:walnut',.008,'y').location.y=.05
@@ -72,15 +73,6 @@ def pix(rows,w,h):
             while k<len(row) and row[k]==row[i]: k+=1
             if row[i]!='.': Q(((i+k)/2-len(row)/2)*cw,-.006,(len(rows)/2-j-.5)*ch,(k-i)*cw*.9,ch*.85,'glow:'+col[row[i]]+'@1.5')
             i=k
-def arcade_(x,c,scr,g,n=0):
-    with at(x): 
-        cab(arc_side(),.60,'gloss:'+c); 
-        with at(0,-.062,1.17,0,-13): B(0,.03,-.24,.55,.05,.46,'plastic:black',.01); Q(0,-.0,0,.44,.35,'screen:'+scr+'@1.5'); pix(INVADERS if scr=='s_inv' else ROAD,.40,.31)
-        with at(0,-.285,1.52,0,16): Q(0,0,0,.56,.17,'screen:'+g+'@1.6'); GAME and X('STAR RAID' if scr=='s_inv' else 'SUN RIDER',0,-.006,0,.095,'glow:'+('yellow' if scr=='s_inv' else 'pink')+'@1.6','f','BAUHS93',.002,0)
-        with at(0,-.25,.94,0,18): B(0,0,0,.56,.28,.015,'plastic:black',.005); C(-.15,0,.015,.03,.01,'chrome'); TU([(-.15,0,.02),(-.15,0,.09)],.008,'chrome'); S(-.15,0,.105,.026,'gloss:red'); [LA([(.001,0),(.023,0),(.023,.012),(.016,.02),(.001,.02)],'glow:'+q+'@1.4',.02+k*.07,.02-(k%2)*.05,.015,24) for k,q in enumerate(('yellow','cyan','pink'))]
-        B(0,-.345,.28,.3,.02,.34,'plastic:char',.008); [B(-.06+k*.12,-.36,.44,.07,.01,.1,'glow:red@1.2',.006) for k in(0,1)]; 
-@item(2,yaw=34)
-def arcade(): arcade_(-.34,'#1b4c96','s_inv','g_gold'); arcade_(.34,'#7a2fb0','s_sun','g_pinball')
 @item(2)
 def drinkscart():
     for z in(.18,.52,.84): B(0,0,z,.86,.46,.018,'glass:cream' if z>.3 else 'mirror:#d8c8a0',.006); ring(rrect(.88,.48,.05),z+.04,.009,'gold')
@@ -88,12 +80,6 @@ def drinkscart():
         for sy in(-1,1): TU([(sx*.41,sy*.21,.08),(sx*.41,sy*.21,.9)],.013,'gold'); S(sx*.41,sy*.21,.91,.022,'gold'); T(sx*.41,sy*.21,.055,.045,.012,'plastic:black','y'); C(sx*.41,sy*.21,.055,.034,.02,'gold','y')
     TU([(.41,-.21,.86),(.56,-.18,.95),(.56,.18,.95),(.41,.21,.86)],.014,'gold',smooth=True); [bottle(-.3+i*.1,.1,.858,('green','#a8480c','#7a1220','#c98a14','#1b4c96')[i],.95,h=.28+.03*(i%2)) for i in range(5)]
     LA(spl([(.001,.86),(.07,.86),(.09,.94),(.1,1.02),(.09,1.02),(.08,.95),(.001,.88)]),'chrome',.27,.05); bottle(.27,.06,.9,'green',.9,'gold',.3); [flute(-.3+k*.075,-.12,.858,1.1) for k in range(5)]; [tumbler(-.28+k*.1,-.05+(k%2)*.12,.538,('orange','#c23a5a','yellow')[k%3],1.1) for k in range(6)]; [bottle(-.25+k*.17,0,.198,('#5b1320','green')[k%2],.9) for k in range(4)]
-@item(2)
-def atm():
-    B(0,0,0,.62,.55,.12,'plastic:char',.01); EXT([(-.27,.1),(.27,.1),(.27,1.55),(-.12,1.55),(-.19,1.38),(-.19,1.05),(-.27,.95)],.62,'plastic:#e2dccb',.02,'x',4); B(0,-.24,1.4,.62,.12,.24,'glow:teal@1.1',.02); X('CASH 24H',0,-.31,1.52,.105,'plastic:white','f','bahn',.003,.001)
-    with at(0,-.20,1.2): B(0,0,-.13,.4,.03,.27,'plastic:black',.012); Q(-.06,-.018,.01,.24,.19,'glow:#1d3f9a@.9'); X('HELLO',-.06,-.022,.05,.05,'glow:#bfe8ff@2','f','mono',.001,0); X('INSERT CARD',-.06,-.022,-.02,.026,'glow:#bfe8ff@2','f','mono',.001,0); [B(.13,-.02,.06-k*.045,.05,.012,.03,'plastic:grey',.004) for k in range(4)]
-    with at(0,-.255,.99,0,35): B(0,0,0,.5,.12,.02,'steel',.006); [B(-.12+(k%3)*.04,.03-(k//3)*.03,.02,.032,.022,.008,'plastic:white',.002) for k in range(12)]; [B(.02+0*k,.03-k*.03,.02,.05,.022,.008,'plastic:'+('red','yellow','green')[k],.002) for k in range(3)]; B(.17,0,.02,.1,.02,.01,'glow:#35d07a@3',.002)
-    B(0,-.275,.72,.36,.03,.09,'plastic:black',.008); [B(0,-.30-k*.008,.745,.2,.09,.003,'plastic:#4c8a5c',.001,k*2) for k in range(4)]; B(0,-.28,.3,.42,.012,.28,'plastic:teal',.006)
 @item(2)
 def queuebench():
     L=1.7; B(0,.05,0,L-.24,.34,.11,'plastic:black',.008); B(0,.02,.1,L,.5,.24,'gloss:#2b1d42',.02); neon([(-L/2+.04,-.245,.1),(L/2-.04,-.245,.1)],'#ff4fa6',.012); 
@@ -165,31 +151,6 @@ def shoeshine():
     for s in(-1,1): LA(spl([(.05,0),(.018,.03),(.016,.14),(.03,.16)]),'gold',s*.17,-.24,.3); B(s*.17,-.26,.46,.085,.27,.025,'gold',.012)
     B(.55,-.35,0,.24,.36,.2,'wood:oak',.012); TU([(.55,-.5,.2),(.55,-.5,.3),(.55,-.2,.3),(.55,-.2,.2)],.012,'wood:oak'); [C(.5+k*.09,-.35,.2,.035,.03,'gloss:'+('black','#7a4a20')[k]) for k in(0,1)]
 # ---- yeni 80'ler
-@item(2,pitch=30,yaw=32)
-def pinball():
-    for s in(-1,1): TU([(s*.27,-.62,0),(s*.27,-.62,.74)],.022,'chrome'); TU([(s*.27,.5,0),(s*.27,.5,.82)],.022,'chrome')
-    with at(0,0,.72,0,7):
-        B(0,-.05,0,.62,1.22,.2,'gloss:#4b2290',.015); [B(s*.295,-.05,.18,.03,1.22,.06,'gloss:#4b2290',.004) for s in(-1,1)]; B(0,-.645,.18,.62,.03,.06,'gloss:#4b2290',.004); [TU([(s*.31,-.66,.245),(s*.31,.56,.245)],.014,'chrome') for s in(-1,1)]; TU([(-.31,-.66,.245),(.31,-.66,.245)],.014,'chrome'); B(0,-.05,.2,.55,1.14,.004,'plastic:#1b2a6a',0)
-        [ (C(x,y,.205,.05,.035,'plastic:white'),C(x,y,.24,.055,.012,'glow:'+c+'@2')) for x,y,c in((-.1,.25,'red'),(.1,.3,'yellow'),(.0,.1,'cyan'))]
-        for s in(-1,1): 
-            with at(0,0,.205): EXT([(s*.17,-.44),(s*.05,-.5),(s*.045,-.475),(s*.17,-.40)],.03,'plastic:yellow',.004); TU([(s*.24,-.2,.02),(s*.19,-.36,.02),(s*.24,-.3,.02)],.008,'plastic:red',True)
-        TU([(-.22,.4,.23),(-.24,.0,.27),(-.1,-.12,.27),(.12,-.05,.25),(.2,.3,.22)],.012,'chrome',smooth=True); [C(-.2+(k%5)*.1,-.05-(k//5)*.12,.204,.017,.004,'glow:'+('yellow','pink','cyan','#35d07a','orange')[k%5]+'@2.5') for k in range(10)]; S(.14,-.2,.222,.018,'chrome'); [EXT([(-.02,0),(.02,0),(.02,.06),(-.02,.06)],.004,'plastic:'+c,0,'y').matrix_world for c in()]; [B(-.18+k*.05,.02,.204,.03,.008,.05,'plastic:'+('red','white')[k%2],.002) for k in range(5)]
-        X('NIGHT RIDER',-.315,-.05,.1,.14,'glow:#ffc93c@1','f','BAUHS93',.002,0).matrix_world=ST[-1]@Matrix.Translation((.314,-.05,.11))@Matrix.Rotation(pi/2,4,'Z')@Matrix.Rotation(pi/2,4,'X')
-    B(0,.56,.96,.66,.18,.68,'gloss:#4b2290',.015); Q(0,.462,1.31,.58,.52,'screen:g_pinball@1.5')
-    if GAME:
-        with at(0,.458,1.24): pix(ROAD[:10],.44,.3)
-        X('NIGHT RIDER',0,.452,1.47,.085,'glow:yellow@1.5','f','BAUHS93',.002,0)
-    TU([(a,.46,1.31+b) for a,b in rrect(.6,.56,.01)],.01,'chrome',True); C(.2,-.7,.78,.02,.08,'chrome','y')
-@item(2,yaw=30)
-def photobooth():
-    B(0,0,0,1.5,.78,.1,'plastic:char',.01); B(-.36,.0,.1,.74,.74,1.85,'gloss:#de6f9f',.02); B(.37,.34,.1,.76,.06,1.85,'gloss:#de6f9f',.01); B(.72,0,.1,.06,.74,1.85,'gloss:#de6f9f',.01); B(0,0,1.95,1.54,.8,.26,'glow:#fff0d0@.9',.03); X('PHOTOS',0,-.41,2.08,.22,'gloss:#c22a6a','f','BAUHS93',.006,.002); C(.35,.08,.1,.16,.42,'chrome'); C(.35,.08,.5,.18,.07,'leather:black')
-    with at(.35,-.3): CLOTH(.66,1.25,8,.025,'velvet:#3e76b5',.66); TU([(-.36,0,1.9),(.36,0,1.9)],.014,'chrome')
-    B(-.36,-.375,1.0,.5,.02,.6,'plastic:cream',.01); [ (B(-.5+(k%4)*.095,-.39,1.32-(k//4)*.24,.08,.006,.2,'plastic:white',.001),Q(-.5+(k%4)*.095,-.395,1.43-(k//4)*.24,.066,.08,f'img:win{k%6}')) for k in range(8)]; B(-.36,-.39,.62,.2,.03,.2,'chrome',.01); B(-.36,-.4,.66,.14,.02,.12,'plastic:black',.004); bulbs([(-.7+k*.14,-.42,2.22) for k in range(11)],r=.022)
-@item(2,pitch=14)
-def cigmachine():
-    B(0,0,.12,.82,.42,1.4,'wood:walnut',.02); [LA([(.02,0),(.028,.12)],'chrome',sx*.34,sy*.15) for sx in(-1,1) for sy in(-1,1)]; B(0,-.215,.98,.74,.02,.46,'plastic:black',.006); Q(0,-.23,1.36,.7,.16,'screen:g_smoke@1.1'); cs=('red','white','#c98a2c','#1b4c96','green','#7a2a14','black','cream')
-    for k in range(8): x=-.31+k*.089; B(x,-.225,1.04,.074,.03,.17,'plastic:'+cs[k],.003); B(x,-.243,1.13,.074,.004,.04,'plastic:'+('white','red','cream','white','gold','cream','red','dred')[k],.001) if k!=4 else None; TU([(x,-.21,.88),(x,-.27,.88)],.008,'chrome'); S(x,-.28,.88,.02,'plastic:cream' if k%2 else 'chrome')
-    B(0,-.22,.3,.6,.05,.13,'chrome',.012); B(0,-.245,.325,.54,.02,.08,'plastic:black',.004); B(.3,-.22,.55,.1,.02,.16,'chrome',.01); B(.3,-.235,.62,.04,.01,.006,'plastic:black',0); X('PULL',-.15,-.217,.66,.08,'gold','f','ROCKEB',.002,.001)
 @item(2,yaw=30,pitch=12)
 def videowall():
     scr=('s_sun','s_heart','s_kar','s_news','s_ball','s_sun','s_heart','s_race','s_vpoker')
@@ -253,11 +214,6 @@ def popcorn():
     LA(spl([(.001,1.05),(.1,1.05),(.12,1.18),(.1,1.2)]),'chrome'); TU([(0,0,1.18),(0,0,1.36)],.01,'chrome'); B(0,0,1.36,.76,.6,.05,'gloss:red',.012); 
     for k in range(9): B(-.32+k*.08,-.31,1.30,.08,.012,.07,'plastic:'+('red','white')[k%2],.004)
     EXT([(-.38,-.3),(.38,-.3),(.2,.0+.2),(-.2,.2)],.001,'gloss:red') if 0 else None; LA([(.42,0),(.12,.2),(.04,.23),(.001,.25)],'gloss:red',0,0,1.41,4,sx=1.15,sy=.95); X('POPCORN',0,-.31,.65,.085,'gold','f','ROCKEB',.003,.001); lamp((0,0,1.25),4,'#ffd79a'); TU([(-.36,-.24,.9),(-.55,-.24,.95),(-.55,.24,.95),(-.36,.24,.9)],.014,'chrome',smooth=True)
-@item(2,pitch=32)
-def airhockey():
-    B(0,0,.5,1.9,1.0,.28,'gloss:#3e76b5',.03); [B(s*.7,0,0,.22,.7,.5,'plastic:black',.03) for s in(-1,1)]; EXT(rrect(1.78,.88,.12),.004,'plastic:white',0).location.z=.782; ring(rrect(1.84,.94,.14),.80,.03,'chrome'); neon([(a,b,.835) for a,b in rrect(1.86,.96,.14)],'#ff4fa6',.009,5,True); B(0,0,.787,.02,.86,.001,'plastic:red',0); T(0,0,.788,.16,.007,'plastic:red'); [T(s*.75,0,.788,.14,.006,'plastic:#3e76b5') for s in(-1,1)]; [B(s*.905,0,.77,.05,.34,.04,'plastic:black',.004) for s in(-1,1)]
-    for x,y,c in((-.6,.1,'red'),(.55,-.12,'green')): LA(spl([(.001,0),(.07,0),(.075,.02),(.05,.03),(.022,.035),(.022,.07),(.001,.08)]),'plastic:'+c,x,y,.788)
-    C(-.12,-.16,.788,.045,.014,'plastic:yellow'); TU([(-.0,.48,.78),(0,.48,1.45),(0,0,1.45)],.022,'chrome'); B(0,0,1.36,.4,.1,.2,'plastic:black',.015); X('3 : 5',0,-.055,1.46,.13,'glow:red@3','f','mono',.001,0)
 @item(2,pitch=10)
 def bubblelamp():
     for x,c in((-.32,'#29d3e6'),(0,'#ff4fa6'),(.32,'#ffc93c')):

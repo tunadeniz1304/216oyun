@@ -16,6 +16,28 @@ namespace Casino
             s.k.Pop();
         }
 
+        /// Oyuncuların arasındaki 80'ler köşesi (#1171): metal kül tablası, içinde yanan sigara; bir yanında kibrit ya da sigara paketi.
+        /// Yığın, bahis ve kart yerine binmez, kimin arasına konacağını masa söyler. turn: oyuncunun yönü.
+        internal const float AshtraySize = .056f;
+        static void Ashtray(MeshKit k, float x, float y, float z, float turn, int kind)
+        {
+            k.Push(V(x, y, z), turn + kind * 47);
+            k.Lathe(new[] { P(0, 0), P(.047f, 0), P(AshtraySize, .021f), P(.053f, .025f), P(.045f, .011f), P(0, .008f) }, 18, Pal.Steel, 1, 1, 40);
+            for (int i = 0; i < 3; i++) { k.Push(Vector3.zero, i * 120); k.Box(V(0, .0245f, .0525f), V(.012f, .004f, .009f), Pal.SteelDark, .001f); k.Pop(); }
+            k.Ellipsoid(V(-.012f, .011f, -.01f), V(.014f, .004f, .011f), Pal.Gray, 8, 5);
+            // sigara: içeride kor, ağızda filtre
+            var tip = V(.004f, .014f, .004f); var end = V(.066f, .031f, .03f);
+            k.Rod(Vector3.Lerp(tip, end, .08f), Vector3.Lerp(tip, end, .72f), .0042f, Pal.White, 7);
+            k.Rod(Vector3.Lerp(tip, end, .72f), end, .0044f, Pal.Orange, 7);
+            var old = k.S; k.S = Sub.Glow; k.Rod(tip, Vector3.Lerp(tip, end, .1f), .0045f, Pal.GlowRed, 7); k.S = old;
+            k.Pop();
+            if (kind % 3 == 2) return;
+            k.Push(V(x, y, z), turn + (kind % 2 == 0 ? 12 : -16));
+            if (kind % 3 == 0) { k.Box(V(-.004f, .007f, .078f), V(.05f, .014f, .03f), Pal.RedDark, .001f); k.Box(V(-.004f, .0142f, .078f), V(.034f, .001f, .018f), Pal.Cream, 0); }
+            else { k.Box(V(.004f, .011f, .088f), V(.056f, .022f, .05f), Pal.White, .002f); k.Box(V(.004f, .0114f, .1f), V(.0566f, .0226f, .02f), Pal.Red, .002f); }
+            k.Pop();
+        }
+
         /// Yeni rulet: gövde modelden, çark ayrı dönüyor, eski çanak ve bahis düzeni yerinde.
         public static void NewRoulette(Shape s)
         {
@@ -42,6 +64,7 @@ namespace Casino
             {
                 float x = Lerp(seatL, seatR, n == 1 ? .5f : i / (n - 1f)); SeatAt(s, V(x, 0, -W / 2 - .2f), 0, s.FabricOf(), s.d.variant == 1, SeatKind.Table);
                 Bets(s, i, V(x, y, -W / 2 + .18f), V(x + .075f, y, -W / 2 + .18f));
+                if (i % 2 == 0 && i < n - 1) Ashtray(k, x + (seatR - seatL) / (n - 1f) * .56f, y + .003f, -W / 2 + .165f, 0, i / 2);
             }
             s.o.bank = V(wx + .43f, y, W / 2 - .3f); s.o.layout = Rect.MinMaxRect(x0 + .08f, -.04f - ld * .28f, x1 - .08f, -.04f + ld * .4f);
             s.Seat(V(wx + .75f, 0, W / 2 + .26f), 180, 0, SeatKind.Dealer);
@@ -76,6 +99,9 @@ namespace Casino
                 var cp = e - dir * .4f; if (i % 3 != 2) { Card(still, cp.x - .02f, y + .003f, cp.y, yaw + 6, i); Card(still, cp.x + .035f, y + .008f, cp.y + .01f, yaw - 6, i + 2); }
                 var by = sp + new Vector2(-dir.y, dir.x) * .1f; Bets(s, i, V(by.x, y, by.y), V(sp.x, y + .004f, sp.y));
                 for (int h = 0; h < 2; h++) LiveCard(s, Tycoon.TableBets.Cards(i, h), V(cp.x - .02f + h * .055f, y + .006f + h * .005f, cp.y + h * .01f), 0);
+                if (i % 2 == 1 || i == n - 1) continue;
+                float am = Lerp(202, 338, (i + .5f) / (n - 1f)) * Deg2Rad, cm = Cos(am), sm = Sin(am); var em = new Vector2(Sign(cm) * Pow(Abs(cm), .8f) * L / 2, -Pow(Abs(sm), .8f) * front); var dm = (em - new Vector2(0, back * .4f)).normalized;
+                Ashtray(k, em.x - dm.x * .235f, y + .003f, em.y - dm.y * .235f, Atan2(-dm.x, -dm.y) * Rad2Deg, i / 2);
             }
             s.Seat(V(0, 0, back + .26f), 180, 0, SeatKind.Dealer);
             s.Foot(hi.x - lo.x, hi.y - lo.y, (lo.x + hi.x) / 2, (lo.y + hi.y) / 2);
@@ -104,6 +130,7 @@ namespace Casino
                 for (int i = 0; i < c * 2; i++) { var a = ring[(i0 + i) % c]; var b = ring[(i0 + i + 1) % c]; float m = (b - a).magnitude; if (want <= m) return Vector2.Lerp(a, b, m < 1e-5f ? 0 : want / m); want -= m; }
                 return ring[0];
             }
+            var taken = new List<Vector3> { new(0, W / 2 - .25f, .34f) }; // masada dolu yer: x, z, yarıçap. İlki krupiyenin tepsisi ve destesi
             int max = Max(3, FloorToInt((per - 1.64f) / .58f) + 1), n = s.SeatCount(FloorToInt((per - 1.64f) / .85f) + 1, max);
             var lo = new Vector2(-L / 2 - .425f, -W / 2 - .475f); var hi = new Vector2(L / 2 + .425f, W / 2 + .475f);
             for (int i = 0; i < n; i++)
@@ -116,7 +143,18 @@ namespace Casino
                 var side = new Vector2(-dir.y, dir.x); var r = q + side * .14f; Chips(still, r.x, y, r.y, 3 + i * 2 % 5, ChipCols[(i + 2) % 6]);
                 var b = q - dir * .1f; Bets(s, i, V(r.x, y, r.y), V(b.x, y, b.y));
                 for (int h = 0; h < 2; h++) { var at = q - side * ((h * 2 - 1) * .0275f); LiveCard(s, Tycoon.TableBets.Cards(i, h), V(at.x, y + .006f + h * .006f, at.y), 0); }
+                foreach (var (on, r0) in new[] { (r, .034f), (b, .034f), (q, .07f) }) taken.Add(new Vector3(on.x, on.y, r0));
             }
+            // kül tablası iki oyuncunun arasında, fişe, karta ve modeldeki bardak yuvasına (Tools/item_models/m1.py, poker) değmeyen ilk yerde
+            for (int c1 = 0; c1 < 10; c1++) { float a = c1 * PI / 5 + .31f; taken.Add(new Vector3((Abs(Cos(a)) > .3f ? .98f : 1.1f) * Cos(a) * 1.17f * L / 2.7f, .655f * Sin(a) * W / 1.45f, .042f)); }
+            for (int i = 0; i < n - 1; i += 2)
+                foreach (var (t, away) in new[] { (.5f, .4f), (.4f, .4f), (.6f, .4f), (.5f, .48f), (.32f, .4f), (.68f, .4f), (.4f, .5f), (.6f, .5f) })
+                {
+                    float edge = .82f / per; var pm = At(Lerp(edge, 1 - edge, (i + t) / (n - 1f)));
+                    var dm = (pm - new Vector2(Clamp(pm.x, -(L - W) / 2, (L - W) / 2), 0)).normalized; pm -= dm * away; var next = pm - dm * .085f; // yanındaki kibrit ya da paket
+                    if (taken.Exists(o => (new Vector2(o.x, o.y) - pm).magnitude < o.z + AshtraySize + .008f || (new Vector2(o.x, o.y) - next).magnitude < o.z + .036f)) continue;
+                    Ashtray(k, pm.x, y + .003f, pm.y, Atan2(-dm.x, -dm.y) * Rad2Deg, i / 2); break;
+                }
             s.o.layout = new Rect(-n * .018f, -.11f, n * .036f, .18f);
             s.Seat(V(0, 0, W / 2 + .26f), 180, 0, SeatKind.Dealer);
             s.Foot(hi.x - lo.x, hi.y - lo.y, (lo.x + hi.x) / 2, (lo.y + hi.y) / 2);
@@ -138,7 +176,7 @@ namespace Casino
             int front = Max(1, FloorToInt((L - .3f) / .62f)), n = s.SeatCount(front + 2, front + 2); const float edge = .113f;
             for (int i = 0; i < n; i++)
             {
-                if (i < front) { float x = (i - (front - 1) / 2f) * .64f; SeatAt(s, V(x, 0, -W / 2 - .2f), 0, s.FabricOf(), s.d.variant == 0, SeatKind.Table); Bets(s, i, V(x, y, -W / 2 + edge), V(x + .075f, y, -W / 2 + edge)); }
+                if (i < front) { float x = (i - (front - 1) / 2f) * .64f; SeatAt(s, V(x, 0, -W / 2 - .2f), 0, s.FabricOf(), s.d.variant == 0, SeatKind.Table); Bets(s, i, V(x, y, -W / 2 + edge), V(x + .075f, y, -W / 2 + edge)); if (i % 2 == 0 && i < front - 1) Ashtray(k, x + .35f, y + .003f, -W / 2 + edge + .03f, 0, i / 2); }
                 else { int e = i == front ? -1 : 1; SeatAt(s, V(e * (L / 2 + .2f), 0, -.04f), -e * 90, s.FabricOf(), s.d.variant == 0, SeatKind.Table); Bets(s, i, V(e * (L / 2 - edge), y, -.04f), V(e * (L / 2 - edge), y, -.115f)); }
             }
             s.Seat(V(0, 0, W / 2 + .26f), 180, 0, SeatKind.Dealer); s.Foot(L + .84f, W + 1f, 0, .02f); s.o.height = .8f;

@@ -197,15 +197,6 @@ def rotaryphone():
     for s in(-1,1): TU([(s*.085,.06,.19),(s*.085,.06,.225)],.012,'chrome'); 
     TU([(-.13,.06,.235),(-.09,.06,.258),(.09,.06,.258),(.13,.06,.235)],.018,'gloss:dred',smooth=True); [LA(spl([(.001,0),(.036,.0),(.04,.02),(.02,.04)]),'gloss:dred',s*.13,.06,.205) for s in(-1,1)]; TU([(-.13+.0*k+.02*sin(k*1.3)-.0008*k,.09+k*.0012+.0,.2-k*.0017+.02*cos(k*1.3)) for k in range(80)],.0035,'plastic:black',smooth=True)
 @item(1)
-def foosball():
-    L,W=1.35,.8; h=.86; B(0,0,.55,L,W,.06,'wood:walnut'); 
-    for s in(-1,1): B(0,s*W/2,.55,L+.08,.045,.34,'woodx:oak',.012); B(s*(L/2+.02),0,.55,.045,W+.04,.34,'woody:oak',.012); B(s*(L/2+.045),0,.66,.012,.24,.12,'plastic:black',.004); [B(s*(L/2-.05),q*(W/2-.05),0,.09,.09,.55,'wood:walnut',.012) for q in(-1,1)]
-    B(0,0,.70,L-.04,W-.04,.006,'felt:#1c7a43',0); [B(x,0,.7065,.008,W-.06,.001,'plastic:white',0) for x in(0,-.42,.42)]; T(0,0,.707,.12,.004,'plastic:white')
-    for i,(n,c) in enumerate(((1,'red'),(2,'red'),(3,'#1b4c96'),(5,'red'),(5,'#1b4c96'),(3,'red'),(2,'#1b4c96'),(1,'#1b4c96'))):
-        x=-L/2+.1+i*(L-.2)/7; sgn=-1 if c=='red' else 1; TU([(x,-W/2-.2,.83),(x,W/2+.2,.83)],.008,'chrome'); C(x,(sgn*(W/2+.2)) - (.05 if sgn>0 else .06),.83,.02,.11,'plastic:black','y')
-        for k in range(n): y=(k-(n-1)/2)*(W-.14)/max(n,2.2); B(x,y,.735,.022,.035,.09,'plastic:'+c,.008); S(x,y,.855,.02,'plastic:skin',seg=14); B(x,y,.80,.028,.055,.05,'plastic:'+c,.01); B(x,y,.72,.03,.03,.02,'plastic:black',.006)
-    S(.06,.1,.722,.017,'plastic:white'); [S(-L/2-.0,-.12+k*.03,.92,.012,'plastic:'+('red' if k<4 else 'yellow'),seg=12) for k in range(9)]
-@item(1)
 def okeytable():
     from m1 import body
     B(0,0,.70,1.0,1.0,.05,'wood:oak',.012); B(0,0,.745,.9,.9,.012,'felt:#0f5a38',.003); [leg(sx*.42,sy*.42,.70,'wood:oak',.045) for sx in(-1,1) for sy in(-1,1)]; R=random.Random(2); cs=('red','#1b4c96','black','#d08a10')
