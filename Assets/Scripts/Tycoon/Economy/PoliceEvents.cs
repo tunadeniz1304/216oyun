@@ -298,9 +298,11 @@ namespace Casino.Tycoon
         public override bool CanHappen() => GuestsToday;
         public override StatChange[] Effects(string key) => key == "pay"
             ? WhyNot(key) != null ? None : new[] { Change(Stat.Heat, -PoliceNumbers.BribeDrop(G)) }
+            : Cold ? new[] { Change(Stat.Trust, PoliceNumbers.RefuseTrust) }
             : new[] { Change(Stat.Heat, PoliceNumbers.RefuseHeat), Change(Stat.Trust, PoliceNumbers.RefuseTrust) };
-        /// Isı yokken ödenen para boşa giderdi (#1167).
-        public override string WhyNot(string key) => key == "pay" && PoliceNumbers.BribeDrop(G) < .5f ? "No Heat to lower" : null;
+        /// Isı yokken ödenen para boşa giderdi (#1167). Ödenemeyen kartı reddetmek de ısı getirmez, yoksa oyuncu cezaya zorlanırdı (#1235).
+        bool Cold => PoliceNumbers.BribeDrop(G) < .5f;
+        public override string WhyNot(string key) => key == "pay" && Cold ? "No Heat to lower" : null;
         public override int Cooldown => 6;
 
         /// Bir gelişinde önceki cevabı anar, ötekinde her zamanki gibi konuşur (#672).
@@ -310,7 +312,8 @@ namespace Casino.Tycoon
 
         int Price => StaffEventTuning.ByTier(PoliceNumbers.Haydar, G.Venue.tier);
 
-        public override string Fill(string text) => text.Replace("{cost}", Lang.Money(Price));
+        public const string ColdResult = "Haydar finds nothing to write down tonight. Players hear that you said no.";
+        public override string Fill(string text) => text == Text.Option("refuse").result && Cold ? ColdResult : text.Replace("{cost}", Lang.Money(Price));
         public override int Cost(string key) => key == "pay" ? Price : 0;
 
         public override Outcome Choose(string key)
@@ -318,7 +321,7 @@ namespace Casino.Tycoon
             if (key == "pay") G.Add(Stat.Heat, -PoliceNumbers.BribeHeat(G), "Haydar looks away");
             else
             {
-                G.Add(Stat.Heat, PoliceNumbers.RefuseHeat, "Refused Haydar");
+                if (!Cold) G.Add(Stat.Heat, PoliceNumbers.RefuseHeat, "Refused Haydar");
                 G.Add(Stat.Trust, PoliceNumbers.RefuseTrust, "Refused Haydar");
             }
             return Outcome.Done;

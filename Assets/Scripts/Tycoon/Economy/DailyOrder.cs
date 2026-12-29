@@ -5,10 +5,11 @@ using UnityEngine;
 
 namespace Casino.Tycoon
 {
-    /// Sabah tek istek. Ödülden önceki hesap yarının ölçüsü olur.
+    /// Sabah tek istek, sorulmadan kabul edilir: reddetmenin hiçbir faydası yoktu (#1235). Ödülden önceki hesap yarının ölçüsü olur.
     public class DailyOrder : GameSystem<DailyOrder.Save>
     {
         public enum Kind { None, GameHands, Hands, Drinks, Guests, Profit, Bets, Satisfaction, NoFight, AllPaid }
+        /// Eski kayıtlar için durur. Yeni sipariş hep Accepted gelir.
         public enum Choice { Pending, Accepted, Refused }
 
         [Serializable] public class Save
@@ -42,6 +43,8 @@ namespace Casino.Tycoon
             (G.Phase == Phase.Day || Data.choice == Choice.Accepted && G.Phase is Phase.Night or Phase.Closing);
 
         public override void MovedIn() => ResetData();
+        /// Eski kayıtta cevap bekleyen sipariş kabul edilmiş sayılır.
+        public override void Loaded() { if (Data.choice == Choice.Pending) Data.choice = Choice.Accepted; }
 
         Sample Last() => new()
         {
@@ -138,7 +141,7 @@ namespace Casino.Tycoon
         {
             var previous = Data.kind;
             Data.kind = Kind.None;
-            Data.choice = Choice.Pending;
+            Data.choice = Choice.Accepted;
             Data.paid = Data.forced = false;
             if (G.Venue == null) return;
             var nights = History();
@@ -176,14 +179,6 @@ namespace Casino.Tycoon
                 Add(Kind.Satisfaction, Math.Min(100, Goal(n => n.satisfaction)));
             }
             (Data.kind, Data.target, Data.game) = pool[dice.Next(pool.Count)];
-        }
-
-        public void Answer(bool accept)
-        {
-            if (!Visible || G.Phase != Phase.Day || Data.choice != Choice.Pending) return;
-            Data.choice = accept ? Choice.Accepted : Choice.Refused;
-            if (!accept) Data.streak = 0;
-            G.Save();
         }
 
         public override void NightStart() => fights = G.CountOf("fights");

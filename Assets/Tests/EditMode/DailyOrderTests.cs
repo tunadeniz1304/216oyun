@@ -48,7 +48,7 @@ namespace Casino.Tests
                 Assert.AreNotEqual(Kind.Drinks, order.Data.kind);
                 Assert.AreEqual(Sim.Guests.Count, order.Data.guests);
                 Assert.AreEqual(Sim.Plan.tables.Sum(t => t.hands), order.Data.hands);
-                Assert.AreEqual(Choice.Pending, order.Data.choice);
+                Assert.AreEqual(Choice.Accepted, order.Data.choice, "sorulmadan kabul edilir (#1235)");
             }
         }
 
@@ -100,28 +100,29 @@ namespace Casino.Tests
             Assert.Fail("No game order");
         }
 
+        /// Eski kayıtta cevap bekleyen sipariş kabul edilmiş sayılır, reddedilmiş olan o gün için reddedilmiş kalır (#1235).
         [TestCase(Choice.Accepted)]
         [TestCase(Choice.Refused)]
         [TestCase(Choice.Pending)]
-        public void Choice_and_target_survive_reload_and_only_accepted_orders_stay_at_night(Choice choice)
+        public void The_order_survives_reload_and_old_answers_are_understood(Choice choice)
         {
             Start();
             Next(); Next();
-            if (choice != Choice.Pending) order.Answer(choice == Choice.Accepted);
+            order.Data.choice = choice;
             var before = order.Sentence;
             var save = JsonUtility.FromJson<SaveFile>(JsonUtility.ToJson(g.ToSave()));
             g = Game.Open(order = new DailyOrder(), new NightShift());
             g.Load(save);
             Assert.AreEqual(before, order.Sentence);
-            Assert.AreEqual(choice, order.Data.choice);
-            Assert.AreEqual(choice != Choice.Refused, order.Visible);
-            if (choice != Choice.Pending) order.Answer(choice != Choice.Accepted);
+            bool on = choice != Choice.Refused;
+            Assert.AreEqual(on ? Choice.Accepted : Choice.Refused, order.Data.choice);
+            Assert.AreEqual(on, order.Visible);
             g.OpenNight();
-            order.Answer(true);
-            Assert.AreEqual(choice, order.Data.choice);
-            Assert.AreEqual(choice == Choice.Accepted, order.Visible);
+            Assert.AreEqual(on, order.Visible);
             g.SkipNight();
-            if (choice != Choice.Accepted) Assert.IsEmpty(g.Report.good);
+            if (!on) Assert.IsEmpty(g.Report.good);
+            g.NextDay();
+            Assert.IsTrue(order.Visible, "ertesi gün yeni sipariş gelir");
         }
 
         void Accept(Kind kind, int target)
@@ -129,7 +130,7 @@ namespace Casino.Tests
             order.Data.kind = kind;
             order.Data.game = "hilo";
             order.Data.target = target;
-            order.Answer(true);
+            order.Data.choice = Choice.Accepted;
             Assert.IsTrue(g.OpenNight());
         }
 

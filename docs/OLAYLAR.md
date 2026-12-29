@@ -87,11 +87,11 @@ Sonraki karşılaşmalar ve bütün diğer olaylar rastgele gelir. Aynı kart he
 
 | No | Olay | Tür | Nereden | Ne olur | Siz ne yaparsınız | Dökümandan farkı |
 | --- | --- | --- | --- | --- | --- | --- |
-| 5.1 | Rüşvetçi komiser ✓ | Kart | 1. mekândan | Komiser Haydar gelir, görmezden gelmek için para ister. | Tek seferlik öde / reddet (ısı artar, müşteri güveni artar). | Ekip notu: aylık anlaşma çıktı. |
+| 5.1 | Rüşvetçi komiser ✓ | Kart | 1. mekândan | Komiser Haydar gelir, görmezden gelmek için para ister. | Tek seferlik öde / reddet (ısı artar, müşteri güveni artar; ısı 0 iken ısı artmaz). | Ekip notu: aylık anlaşma çıktı. |
 | 5.2 | Sivil polis fark edildi | Anlık | 2. mekândan | Kapı görevlisi içerideki polisi tanır, üstünde rozet çıkar. | O içerideyken sarhoşu ve kavgayı hemen çözün. Görürse ısı +15. | Dökümanda hileli masaları dürüste çeviriyordunuz. Hile olmadığı için yeni hali bu. |
 | 5.3 | Baskın söylentisi | Kart | 2. mekândan | Bu gece polis gelebilir diye haber alırsınız. | Bu gece erken kapat / komisere öde / riske at. | “Hilesiz çalış” yerine “erken kapat”. |
 | 5.4 | Baskın! ✓ | Kart | Her gece, şansa bağlı | Polis kapıda. | Rüşvet ver / gizli girişten müşterileri kaçır / avukat tut (pahalı ama kesin, ısıyı da daha çok düşürür). Tutmayan deneme itibar ve ısı bırakır. Atlatamazsanız oyun biter. | Ekip notu: baskın yalnız ısı 100'de gelmez, ısı yükseldikçe **şansı** artar. |
-| 5.5 | Vergi müfettişi | Kart | 2. mekândan | Ön yüzdeki işletmenin defterlerini ister. | Defterleri düzelt (muhasebeci gerekir) / rüşvet ver / cezayı öde. | - |
+| 5.5 | Vergi müfettişi | Kart | 2. mekândan | Ön yüzdeki işletmenin defterlerini ister. | Defterleri düzelt (muhasebeci gerekir, tutmazsa ceza iki kat) / rüşvet ver / cezayı öde. | - |
 
 **Nasıl denetlersiniz:** Deneme menüsünden ısıyı 20, 50 ve 90 yapıp geceleri hızlı geçirin: baskın 20'de hiç gelmemeli, 90'da sık gelmeli. Atlatamayınca oyun bitmeli.
 
@@ -153,7 +153,7 @@ Sonraki karşılaşmalar ve bütün diğer olaylar rastgele gelir. Aynı kart he
 | 9.4 | Bayram ve yılbaşı gecesi | Kart | Her mekânda, çalışan varsa | Müşteri iki katına çıkar, personel ek ücret ister. | Öde (maaşların yarısı) / ödeme (sadakat düşer). | - |
 | 9.6 | Yeni otel turist getiriyor | Kart | 3. mekânda | Yakına büyük bir otel açılır. | Otelle anlaş (komisyon) / ücretsiz servis koy. | - |
 | 9.8 | Üç kapı | Kart | 2. ve 3. mekânın ilk sabahı | Necmi evin tarzını sorar. | High table / Full house / Back door. | Dökümanda yok (#849) |
-| 9.9 | Araba çekilişi | Kart | 3. mekân, bir kez | Necmi bir hafta sürecek araba çekilişi önerir. | The little city car / The blue classic / The red sports car / No, thanks. Stand kutuya gelir, salonda durduğu yedi gece müşteri çeker; soygun şansı 1,5 katına çıkar, güvenlik odasında fedai oturuyorsa 1,25 katına (#994). | Dökümanda yok (#987) |
+| 9.9 | Araba çekilişi | Kart | 3. mekân, bir kez | Necmi bir hafta sürecek araba çekilişi önerir. | The little city car / The blue classic / The red sports car / No, thanks. Stand kutuya gelir, salonda durduğu yedi gece müşteri çeker; klasik soygun şansını 1,5, spor araba 2 katına çıkarır, güvenlik odasında fedai oturuyorsa bu pay yarıya iner (#994, #1235). | Dökümanda yok (#987) |
 | 9.10 | Kulübün masası | Kart | 2. mekândan, bar ve başka oyunlar açıkken | Bir kart kulübü üç geceliğine bir masanızı ister, hangisi olduğunu kartta söyler. | Lease a table (her gece kira ve bar parası, masanın kendi kazancı kulübün) / Not now. | Dökümanda yok (#938) |
 
 **Nasıl denetlersiniz:** Takvimdeki geceye gelin: derbi gecesi salon boşalmalı, bayramda dolmalı.

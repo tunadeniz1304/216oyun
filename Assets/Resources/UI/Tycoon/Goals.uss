@@ -12,7 +12,6 @@
 .goals-stamp.done .goals-fill { background-color: var(--buy); }
 .goals-today { margin-top: 6px; }
 .goals-today .goals-row { justify-content: space-between; }
-.btn.goals-answer { flex-grow: 1; margin: 4px 2px 0 2px; padding: 3px 6px; font-size: 18px; }
 .goals-row { flex-direction: row; align-items: center; }
 .goals-now { font-size: 18px; margin: 0; padding: 0; color: var(--text); flex-shrink: 0; }
 

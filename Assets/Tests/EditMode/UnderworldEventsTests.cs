@@ -68,6 +68,26 @@ namespace Casino.Tests
             Assert.IsTrue(debt.Data.shark.grace); Assert.AreEqual(1, debt.Data.shark.misses);
         }
 
+        /// Kameraların başındaki fedai kapıya gönderilemez (#1235); ikinci bir fedai varsa kavgaya o çıkar.
+        [Test] public void The_bouncer_on_camera_duty_cannot_fight()
+        {
+            const string Busy = "Your bouncer is on camera duty";
+            Open();
+            var desk = Catalog.Get(SecurityRoom.Desk).NewData(); desk.id = g.Venue.hall.nextId++; g.Venue.hall.items.Add(desk);
+            var watcher = staff.ForceHire(Role.Guard); watcher.table = desk.id;
+            Assert.IsTrue(staff.Watching(watcher)); Assert.AreEqual(0, staff.FloorGuards);
+            events.Try("7.1"); Assert.AreEqual(Busy, Choice("resist").why); Answer("pay");
+            var free = staff.ForceHire(Role.Guard); free.table = 0; int before = watcher.loyalty, own = free.loyalty;
+            events.Try("7.1"); Assert.IsNull(Choice("resist").why); Answer("resist");
+            Assert.AreEqual(before, watcher.loyalty, "kameradaki yorulmaz"); Assert.AreEqual(own - 1, free.loyalty);
+
+            Game.Close();
+            Late();
+            desk = Catalog.Get(SecurityRoom.Desk).NewData(); desk.id = g.Venue.hall.nextId++; g.Venue.hall.items.Add(desk);
+            staff.ForceHire(Role.Guard).table = desk.id; Again("7.2");
+            Assert.AreEqual("7.2", events.Card.what.Id); Assert.AreEqual(Busy, Choice("bouncer").why);
+        }
+
         [TestCase(1, 120)] [TestCase(2, 570)] [TestCase(3, 2500)]
         public void The_gang_asks_more_of_a_bigger_house(int tier, int price)
         {
