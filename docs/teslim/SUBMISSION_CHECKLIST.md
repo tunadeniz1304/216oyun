@@ -3,8 +3,8 @@
 Last updated: 30 December 2026.
 
 - **Playable build (WebGL):** https://house-edge-webgl.vercel.app
-- **Repository:** https://github.com/tunadeniz1304/216oyun
-- **Build base:** `33736ffe` plus the WebGL port (uncommitted in this working tree; final commit to be tagged before submission).
+- **Repository:** https://github.com/tunadeniz1304/216oyun (delivery branch: `teslim-m3-webgl`)
+- **Build base:** `33736ffe` plus the WebGL port; committed and pushed on branch `teslim-m3-webgl` (not merged to `main`; open a PR / merge through the team workflow).
 - **Status legend:** READY = exists and matches the requirement; PARTIAL = exists with an open manual check; PENDING = not produced yet (e.g. demo video, separate task).
 
 ## 1. Deliverables
@@ -37,7 +37,7 @@ Last updated: 30 December 2026.
 
 ## 3. Before submission
 
-1. Commit the WebGL port, `ReadMe.txt`, `CREDITS.md`, `docs/DESIGN_SUMMARY.md`, `Assets/WebGLTemplates`, `Assets/Editor/WebGLBuild.cs`, `Tools/vercel-webgl.json` and `docs/teslim/` to a branch on the repository (follow the repo PR rule; do not push directly to `main`).
+1. WebGL port, `ReadMe.txt`, `CREDITS.md`, `docs/DESIGN_SUMMARY.md`, `Assets/WebGLTemplates`, `Assets/Editor/WebGLBuild.cs`, `Tools/vercel-webgl.json` and `docs/teslim/` are committed and pushed on branch `teslim-m3-webgl`. Open a PR / merge through the team workflow (do not push directly to `main`).
 2. Update ReadMe/design summary if a final commit hash is added to the submission form.
 3. Redeploy `Builds/HouseEdge-WebGL` once after final docs so `/ReadMe.txt` matches the root file.
 4. Members read and sign `Contribution_Statements`.
