@@ -359,6 +359,61 @@ namespace Casino
                 return Settle(s.LowPass(4000).Done(.28f), .28f);
             }),
 
+            // ---------- eğlence masaları ve akvaryum (#1241) ----------
+            ("pool", () => // bilardo: ıstaka vuruşu, sert iki top toku ve çuhada kısa kayma
+            {
+                var s = new Synth(.55f, 71);
+                s.Tone(0, .035f, 520, 310, .45f, 90, Synth.Wave.Sine, .001f).Hiss(0, .016f, 2400, 1800, .3f, 180)
+                 .Tone(.08f, .05f, 2750, 2550, .85f, 120, Synth.Wave.Sine, .0008f).Tone(.08f, .03f, 4100, 3700, .35f, 160)
+                 .Hiss(.08f, .014f, 4800, 3800, .4f, 220)
+                 .Tone(.19f, .045f, 2480, 2280, .55f, 130, Synth.Wave.Sine, .0008f).Hiss(.19f, .012f, 4400, 3500, .25f, 220)
+                 .Hiss(.1f, .32f, 900, 520, .14f, 5f, .02f, 1f);
+                return Settle(s.LowPass(5400).Done(.24f), .24f);
+            }),
+            ("foosball", () => // langırt: çubuk tıkı, sert plastik top vuruşu ve yan tahta sekmesi
+            {
+                var s = new Synth(.5f, 73);
+                s.Hiss(0, .04f, 1600, 2200, .35f, 75).Tone(.05f, .07f, 410, 240, .85f, 65, Synth.Wave.Sine, .0015f)
+                 .Tone(.05f, .035f, 1650, 1350, .6f, 120).Hiss(.05f, .02f, 3400, 2600, .45f, 160)
+                 .Tone(.22f, .06f, 320, 190, .55f, 75).Hiss(.22f, .018f, 2400, 1800, .3f, 170);
+                return Settle(s.LowPass(4600).Done(.24f), .24f);
+            }),
+            ("airhockey", () => // hava hokeyi: ince hava yatağı, plastik disk vuruşu ve kenar sekmesi
+            {
+                var s = new Synth(.48f, 79);
+                s.Hiss(0, .42f, 1200, 1500, .12f, 2.5f, .03f, .9f)
+                 .Tone(.02f, .045f, 1180, 880, .85f, 110, Synth.Wave.Sine, .001f).Hiss(.02f, .018f, 3800, 2900, .45f, 180)
+                 .Tone(.17f, .04f, 1420, 1100, .55f, 120).Hiss(.17f, .015f, 3400, 2700, .3f, 190)
+                 .Tone(.31f, .035f, 980, 780, .35f, 130);
+                return Settle(s.LowPass(4800).Done(.22f), .22f);
+            }),
+            ("arcade", () => // atari: buton tıkı ve kısa retro bip dizisi
+            {
+                var s = new Synth(.45f, 83);
+                s.Hiss(0, .012f, 3200, 2400, .35f, 200)
+                 .Tone(.02f, .07f, 880, 880, .65f, 32, Synth.Wave.Square, .002f)
+                 .Tone(.11f, .07f, 1318, 1318, .6f, 32, Synth.Wave.Square, .002f)
+                 .Tone(.21f, .12f, 1047, 1175, .55f, 22, Synth.Wave.Square, .002f);
+                return Settle(s.LowPass(3800).Done(.2f), .2f);
+            }),
+            ("pinball", () => // pinball: palet bobini vuruşu, kısa zil bipi ve metal top tıkı
+            {
+                var s = new Synth(.62f, 89);
+                s.Tone(0, .08f, 185, 105, .85f, 52, Synth.Wave.Sine, .002f).Hiss(0, .025f, 2200, 1500, .45f, 140)
+                 .Tone(.09f, .16f, 1568, 1568, .55f, 18, Synth.Wave.Sine, .002f)
+                 .Tone(.18f, .18f, 2093, 2093, .5f, 16, Synth.Wave.Sine, .002f)
+                 .Tone(.36f, .05f, 260, 160, .6f, 70).Hiss(.36f, .02f, 2800, 2100, .35f, 160);
+                return Settle(s.LowPass(4800).Done(.24f), .24f);
+            }),
+            ("aquarium", () => // akvaryum: çok kısık su hareketi ve birkaç yumuşak yükselen kabarcık
+            {
+                var s = new Synth(.85f, 97);
+                s.Hiss(0, .78f, 340, 620, .3f, 1.4f, .08f, 1.1f);
+                foreach (var (t, f) in new[] { (.06f, 440f), (.21f, 560f), (.38f, 490f), (.55f, 640f), (.68f, 520f) })
+                    s.Tone(t, .085f, f, f * 1.85f, .55f, 28, Synth.Wave.Sine, .01f);
+                return Settle(s.LowPass(1800).Done(.12f), .12f);
+            }),
+
             ("beep", () => // yumuşak CRT/arcade tonu: sinüs, hafif 3. harmonik ve ufak tuş tıkı
             {
                 var s = new Synth(.3f)
