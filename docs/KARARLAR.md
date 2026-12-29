@@ -757,6 +757,11 @@ Yeşil çuhanın ve fildişi pencerelerin yerine 1B paleti geldi. Eski modların
 - 2. mekân tamamen karadadır, su yoktur: dört yan dar sokaklı, tenteli, vitrinleri gece yanan çarşı mahallesidir ve ekranın köşesine kadar sürer.
 - Salonun dibindeki dükkân sıraları kameranın önüne gelince eskisi gibi gizlenir. Arkadaki mahalle uzaktır, her açıda yerinde kalır.
 
+## Biriken kar (#1204)
+- Yerde kar parça parçadır: çim ve kumda çok, yolda tekerlek izi, yürünen yerde açık. Yol, kaldırım ve plaj uzaktan ayırt edilir.
+- Dam, tente, bank ve arabada karın kalınlığı ve yumuşak kenarı vardır. İnce korkulukta ve örtülü yerde kar durmaz. Yaprağın yalnız sırtı karlanır.
+- Gündüz sıcak beyaz, gece mavimsidir. İlk kar yağınca arka planda kurulur, oyun takılmaz; tutması ve erimesi yumuşaktır. Yalnız görüntüdür.
+
 ## Üst şerit, siren ve dükkân çekmecesi (#1156)
 - Yedi gösterge tek parça şerittedir. Her gözün eni sabit, rakamların eni eşittir: para artarken ne komşusu ne de kendi yazısı oynar. Gece şerit yalnız kapı açılınca bir kez genişler.
 - Kasa on milyonu geçince `$12.3M` diye kısalır. Şerit sığmayınca (4:3 ekranda büyük yazı) daralır, orada bir milyondan sonra `$1.25M` yazar.
@@ -799,6 +804,16 @@ Yeşil çuhanın ve fildişi pencerelerin yerine 1B paleti geldi. Eski modların
 - Dilimli pirinç gövde, önde kelebek anahtarlı musluk ve damla tası, gagası ve kulpu okunan porselen demlik. Ölçüsü ve yeri aynıdır.
 - Küçük bardakta cam oyunda görünmez, yalnız çayın rengi kalır. Bardağın ağzı bu yüzden opak ve açık renktir (`m2.py`, `teacup`). Başka eşyaların `teaglass`'ı değişmedi.
 - `Casino > Eşyaya Yakından Bak`, `HE_ITEMS` ile verilen eşyayı dört yandan, oyun kamerasından ve katalog resmiyle çeker.
+
+## Sigara makinesi (#1209)
+- Örnek alınan, 1960-70'lerin kollu makineleridir: iki sıra dikey sütun, her sütunda paketi, fiyatı ve kendi metal kolu. Tabela kırmızı zeminde el yazısı gibi, altta dar metal tepsi, sağda para plakası.
+- Kollar pirinç rengindedir: çelik kuşağın üstünde uzaktan da seçilsin diye. `PULL` yazısı kolların altında durur.
+- Markalar uydurmadır, gerçek ad ve logo yoktur. Ölçü, fiyat ve gelir değişmedi.
+
+## Kalabalık sesleri kayıttan (#1200, 29 Aralık 2026)
+- `cheer`, `ooh` ve `queue` artık gerçek insan kaydıdır (Freesound, hepsi CC0, kaynakları `CREDITS.md`). İlk ikisinin üç, sonuncunun iki çekimi vardır.
+- Yükseklikleri eski sesle aynı ayardadır. `SoundKit.cs`'teki hâlleri yedektir, kayıt silinirse onlar çalar.
+- Parçaların nereden kesildiği `Tools/make_sounds.py` içinde `PEOPLE` listesindedir.
 
 ## Hileci kapı dışarı (#1210)
 - Yalnız fedainin kendisinin yakaladığı hileci atılır. Tıklayarak yakalama, sarhoş, sivil polis ve kendi çıkan bugünkü gibi ayrılır. Geri alınan para, itibar ve ısı değişmedi.
