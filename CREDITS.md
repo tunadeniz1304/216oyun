@@ -17,6 +17,14 @@ The card, chip and dice sounds are recordings from **Casino Audio 1.1** by **Ken
 | `dice` | dice-throw-1 to 3, die-throw-1, 3, 4 (three bounces) |
 | `clack` | chip-lay-1, 2, chips-stack-1 (the pegs of the wheel of fortune) |
 
+The voices of the crowd are recordings from **Freesound** (https://freesound.org), each one licence **CC0 1.0**. `Tools/make_sounds.py --people` cuts them:
+
+| Sound | Made from |
+| --- | --- |
+| `cheer` | [Voice_Crowd_Small_Expression_Applause_Cheer_Stereo](https://freesound.org/s/752709/) by Nox_Sound, [Small Audience Cheer](https://freesound.org/s/863035/) by Robo9418, [Small Auditorium Crowd Applause and Cheering](https://freesound.org/s/859009/) by ElevatorFan2020 |
+| `ooh` | [Group Ooh Aah](https://freesound.org/s/870652/) by CHallSmith, [Crowd Ooohs and Ahhhs in Excitement](https://freesound.org/s/264499/) by noah0189 |
+| `queue` | [Small Crowd Walla](https://freesound.org/s/653920/) by IENBA |
+
 If another sound file is added, it must be CC0. List it here with its name, author, source link and licence.
 
 ## Font
