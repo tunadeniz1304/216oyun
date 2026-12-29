@@ -75,8 +75,8 @@ namespace Casino.Tycoon
             Redraw();
         }
 
-        /// Veda gecesi biterken plakası asılır. Baskın geceyi yarıda bitirdiyse buraya gelinmez.
-        public override void NightEnd(NightReport report)
+        /// Veda gecesi sağ salim bitti: plakası asılır. Haciz de çözüldükten sonra Game.NextDay çağırır; baskın ya da haciz oyunu bitirdiyse buraya gelinmez (#1159).
+        internal void LastCallDone()
         {
             if (G.Find<CareerBook>()?.LastNight != true || G.Home == null) return;
             (Data.lastCall, Data.lastSign) = (G.Night, G.Home.Shown);

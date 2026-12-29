@@ -272,7 +272,9 @@ namespace Casino.Tycoon
         }
 
         /// Bu gece kasadan istenecek taksitler, ikisi birlikte. Kapıdaki gider bunu da sayar (#1139).
-        public int Tonight => lenders.Select(Of).Where(x => x.left > 0 && !x.grace).Sum(x => x.Instalment);
+        public int Tonight => lenders.Sum(DueTonight);
+        /// Bu gece istenecek para: bir taksit, son gecede borcun hepsi (#1159).
+        public int DueTonight(Lender l) => Of(l) is var x && x.left == 0 ? 0 : G.FinalNight ? x.owed : x.grace ? 0 : x.Instalment;
 
         public override void NightEnd(NightReport report)
         {
@@ -287,6 +289,20 @@ namespace Casino.Tycoon
                     Pay(l);
                     if (l == Lender.Bank && Scored(DebtNumbers.OnTime)) report.good.Add($"Bank paid on time. Credit score {Data.score} of 100.");
                 }
+            }
+        }
+
+        /// Son gecede kalan borç kasadan zorunlu alınır, kasa eksiye düşebilir (#1159). Üç taksidi kaçanı haciz çözer.
+        public override void NightDone(NightReport report)
+        {
+            if (!G.FinalNight) return;
+            foreach (var l in lenders)
+            {
+                var loan = Of(l);
+                if (loan.left == 0 || loan.misses >= DebtNumbers.Misses) continue;
+                report.notes.Add($"Last night: you paid {(l == Lender.Bank ? "the bank" : "Rıza")} the last {Lang.Money(loan.owed)}.");
+                Money(l, loan.owed);
+                Clear(l);
             }
         }
 

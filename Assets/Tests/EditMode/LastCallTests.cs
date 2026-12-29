@@ -175,6 +175,32 @@ namespace Casino.Tests
             foreach (var b in scene.beats) { Assert.LessOrEqual(b.line.Length, 80, b.line); Assert.IsNull(b.photo); }
         }
 
+        /// Haciz ya da baskın oyunu bitirirse veda gecesinin plakası yazılmaz (#1159).
+        [Test] public void A_seizure_after_the_last_call_leaves_no_plaque()
+        {
+            Finish();
+            g.LastCall();
+            Clear(g.Find<Events>());
+            var debt = g.Find<Debt>();
+            g.Venue.hall.items.Clear();
+            Assert.IsTrue(debt.Borrow(Lender.Shark, 5000), debt.WhyNot(Lender.Shark, 5000));
+            Night();
+            debt.Data.shark = new Loan { owed = 5000, principal = 4000, left = 3, misses = DebtNumbers.Misses };
+            g.NextDay();
+            Assert.AreEqual((Phase.Over, Debt.Ending), (g.Phase, g.Ending));
+            Assert.AreEqual(0, g.Find<Memories>().Data.lastCall);
+        }
+
+        [Test] public void A_raid_on_the_last_call_leaves_no_plaque()
+        {
+            Finish();
+            g.LastCall();
+            Clear(g.Find<Events>());
+            g.OpenNight();
+            g.GameOver(Police.Ending);
+            Assert.AreEqual(0, g.Find<Memories>().Data.lastCall);
+        }
+
         [Test] public void The_plaque_is_apart_from_the_six()
         {
             Finish();
@@ -185,6 +211,7 @@ namespace Casino.Tests
             g.LastCall();
             Clear(g.Find<Events>());
             Night();
+            g.NextDay();
             Assert.AreEqual(Memories.MaxPlaques, memories.Plaques.Count);
             Assert.AreEqual($"Last call, {g.Venue.Shown}, night 61", Memories.LastCallText(memories.Data));
             Assert.AreNotEqual(before, Memories.Key(g), "duvardaki model yenilenir");
