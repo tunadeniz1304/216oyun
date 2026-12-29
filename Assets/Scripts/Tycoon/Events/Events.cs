@@ -50,6 +50,10 @@ namespace Casino.Tycoon
             public int nightCards;
             /// Bu gece verilen cevaplar, sırayla. Akşamın kaydına da yazılır (#544).
             public List<NightPick> tonight = new();
+            /// Açık gündüz kartı, gecesi ve kalan süresi: kaydedip yükleyen süreyi baştan almaz (#1168).
+            public string ask = "";
+            public int askNight;
+            public float askLeft;
         }
 
         public override int Order => 20;
@@ -133,6 +137,8 @@ namespace Casino.Tycoon
             seen.night = G.Night;
 
             Remaining = QuestionSeconds = QuestionTime + G.Value(Rooms.CardTime);
+            if (G.Phase == Phase.Day && Data.ask == e.Id && Data.askNight == G.Night && Data.askLeft > 0) Remaining = Math.Min(Data.askLeft, QuestionSeconds);
+            KeepTime(e);
             tried.Clear();
             e.Shown(); // Refresh'ten önce: bedel ve kasa doğru görünsün
             Card = new OpenCard { what = e, line = e.Fill(e.Intro(times)) };
@@ -140,6 +146,10 @@ namespace Casino.Tycoon
             Sim.Hold = true;
             Changed?.Invoke();
         }
+
+        /// Gündüz soran kartın kalan süresi her an kayda hazır durur.
+        void KeepTime(CardEvent e) { if (G.Phase == Phase.Day) (Data.ask, Data.askNight, Data.askLeft) = (e.Id, G.Night, Remaining); }
+        void ForgetTime() => (Data.ask, Data.askNight, Data.askLeft) = ("", 0, 0);
 
         /// Seçeneklerin açık mı kapalı mı olduğunu yeniden hesaplar.
         void Refresh()
@@ -180,6 +190,7 @@ namespace Casino.Tycoon
         {
             if (Card == null || G.Skipping) return;
             Remaining = Math.Max(0, Remaining - Math.Clamp(dt, 0, .1f));
+            if (Card.result == null) KeepTime(Card.what);
             if (Remaining > .001f) return;
             if (Card.result != null || Card.stuck) { Continue(); return; }
 
@@ -288,6 +299,7 @@ namespace Casino.Tycoon
             }
 
             Data.waiting.Remove(e.Id);
+            ForgetTime();
             if (outcome == Outcome.Later) Close();
             else
             {
@@ -303,6 +315,7 @@ namespace Casino.Tycoon
         {
             if (Card == null || Card.result == null && !Card.stuck) return;
             Data.waiting.Remove(Card.what.Id);
+            ForgetTime();
             Close();
             if (G.Phase == Phase.Day) G.Save();
         }

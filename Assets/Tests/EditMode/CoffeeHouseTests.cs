@@ -203,6 +203,15 @@ namespace Casino.Tests
             Answer("listen"); Assert.AreEqual(1, staff.All.Count(w => w.who == Worker.Hasan));
         }
 
+        [Test] public void Working_at_the_old_place_he_calls_and_does_not_come()
+        {
+            Scene(); g.Core.past.Add(new VenueData { tier = 1, people = { new Worker { who = Worker.Hasan, role = nameof(Role.Waiter) } } });
+            Assert.IsNull(events.Try("10.2")); Assert.IsEmpty(Bodies, "konuk olarak geldi"); Assert.IsTrue(events.Card.what.Phone);
+            StringAssert.Contains(ManInPhotoEvent.AwayIntro, events.Card.line); Assert.IsFalse(events.Card.choices.Exists(c => c.key == "chair"));
+            Assert.AreEqual("He is at work", events.Card.choices.Single(c => c.key == "play").why);
+            Answer("listen"); Assert.IsEmpty(Bodies); Assert.Greater(events.NightSeen("10.2"), 0, "hikâye sürer");
+        }
+
         [Test] public void He_does_not_come_to_play_on_the_same_night()
         {
             Open(night: 15, deck: Deck(new HasanEvent())); Come("10.2", "listen");
