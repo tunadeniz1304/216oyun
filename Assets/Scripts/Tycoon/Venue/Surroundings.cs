@@ -27,6 +27,8 @@ namespace Casino.Tycoon
         public static int Step(float reputation) => reputation >= 80 ? 3 : reputation >= 55 ? 2 : reputation >= 30 ? 1 : 0;
 
         GameObject root;
+        /// Çevrenin yapıları her açıda yerinde mi kalır (Site.open)?
+        bool open;
         HostDesk desk;
         readonly GameObject[] tall = new GameObject[4];
         readonly GameObject[,] windows = new GameObject[4, 3];
@@ -99,6 +101,7 @@ namespace Casino.Tycoon
         {
             var site = new Site(r, deep) { dock = dock };
             SurroundingShapes.Build(d, site);
+            open = site.open;
             root = new GameObject("Surroundings");
             root.transform.SetParent(transform, false);
             glow = Instantiate(Resources.Load<Material>("Mats/Glow"));
@@ -200,7 +203,7 @@ namespace Casino.Tycoon
             return g;
         }
 
-        /// Renkler arka planla birlikte değişir; kameranın önünde kalan yanın yüksek yapıları gizlenir.
+        /// Renkler arka planla birlikte değişir; kameranın önünde kalan yanın yüksek yapıları gizlenir (limanda gizlenmez).
         void Show()
         {
             if (!IsoCamera.I) return;
@@ -241,7 +244,7 @@ namespace Casino.Tycoon
             strip.SetColor(Base, new Color(MorningPink.r, MorningPink.g + .12f, MorningPink.b + .08f, StripMost * Mathf.SmoothStep(0, 1, dawn)));
             for (int i = 0; i < 4; i++)
             {
-                if (tall[i]) tall[i].SetActive(W.room.IsHigh(i));
+                if (tall[i]) tall[i].SetActive(open || W.room.IsHigh(i));
                 for (int t = 0; t < 3; t++) if (windows[i, t]) windows[i, t].SetActive(step == t + 1);
             }
         }

@@ -105,14 +105,14 @@ namespace Casino.Tests
         {
             var s = Build(District.Harbor);
             Assert.IsNull(s.road);
-            Walks(s, new(-12.77f, -7.06f), new(-12.77f, 17), new(-6.23f, 21.01f), new(22.96f, 21.01f),
+            Walks(s, new(-12.77f, -7.06f), new(-12.77f, 17), new(-6.23f, 21.01f), new(24.96f, 21.01f),
                 new(-13.27f, 18), new(-13.27f, -6.06f));
             Positions(s.lamps);
             Positions(s.lampSpots, new(-9.65f, -.16f, -7.2f), new(-9.65f, -.16f, 7.2f), new(.46f, -.05f, 13.46f),
                 new(11.08f, -.05f, 13.46f), new(13.34f, -.05f, 1));
-            Boats(s, new[] { 176, 24, 0, 0, 268, 88, 274, 6 }, new(3.54f, -.62f, -13.26f), new(-2.36f, -.62f, -14.66f),
-                new(8.24f, -.62f, -18.06f), new(-23.47f, -.62f, 3.94f), new(-17.97f, -.62f, -1.06f),
-                new(1.94f, -.62f, 23.46f), new(13.96f, -.62f, 23.36f), new(20.96f, -.62f, 24.46f));
+            Boats(s, new[] { 176, 24, 0, 0, 178, 184, 12, 174 }, new(3.54f, -.62f, -13.26f), new(-2.36f, -.62f, -14.66f),
+                new(8.24f, -.62f, -18.06f), new(-23.47f, -.62f, -21.06f), new(-15.37f, -.62f, -13.26f),
+                new(11.96f, -.62f, -13.06f), new(17.56f, -.62f, -12.46f), new(22.96f, -.62f, -13.66f));
             var counts = new[] { 0, 4, 5, 7 }.Select(i => Points(s.boats[i].kit).Length);
             Assert.AreEqual(4, counts.Distinct().Count());
         }

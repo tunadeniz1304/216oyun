@@ -15,7 +15,7 @@ namespace Casino.Tycoon
             k.Box(V(0, h / 2, 0), V(l - .06f, h - .04f, w - .06f), p, 0);
             foreach (float y in new[] { .04f, h - .04f }) foreach (float z in new[] { -w / 2 + .03f, w / 2 - .03f }) k.Box(V(0, y, z), V(l, .08f, .08f), p, 0);
             foreach (float x in new[] { -l / 2 + .04f, l / 2 - .04f }) foreach (float z in new[] { -w / 2 + .04f, w / 2 - .04f }) k.Box(V(x, h / 2, z), V(.09f, h, .09f), p, 0);
-            for (int i = 0; i < 10; i++) k.Box(V((i - 4.5f) * .225f, h / 2 + .045f, 0), V(.085f, h - .075f, w - .01f), p, 0);
+            for (int i = 0; i < 7; i++) k.Box(V((i - 3) * .32f, h / 2 + .045f, 0), V(.12f, h - .075f, w - .01f), p, 0);
             foreach (float z in new[] { -.2f, .2f }) { k.Box(V(l / 2 - .02f, h / 2, z), V(.03f, h - .2f, .36f), p, 0); k.Box(V(l / 2 + .01f, h / 2, z * .45f), V(.03f, h - .24f, .03f), Pal.LightGray, 0); }
             k.Pop();
         }
@@ -244,7 +244,7 @@ namespace Casino.Tycoon
 
         internal static void Warehouse(Site s, int wall, Vector3 at, float yaw, float w, float d, float h, Pal brick, int seed)
         {
-            var k = s.tall[wall];
+            var k = s.tall[wall]; // çatı metal renkli değil: güneşi alan açıda bembeyaz parlıyordu (#1170)
             k.Push(at, yaw);
             k.Box(V(0, h / 2, 0), V(w, h, d), brick, 0);
             float z = -d / 2, rise = w * .24f;
@@ -255,7 +255,7 @@ namespace Casino.Tycoon
                 {
                     float x = i * w / 3, a = w / 6;
                     Roof(k, V(x, h, 0), d, brick, new(-a, 0), new(a, rise), new(a, 0));
-                    Roof(k, V(x, h, 0), d + .24f, Pal.Zinc, new(-a, 0), new(a, rise), new(a, rise + .1f), new(-a, .1f));
+                    Roof(k, V(x, h, 0), d + .24f, Pal.Gray, new(-a, 0), new(a, rise), new(a, rise + .1f), new(-a, .1f));
                 }
             }
             else
@@ -266,15 +266,15 @@ namespace Casino.Tycoon
                 {
                     k.Push(V(e * w / 4, h + rise / 2, 0), Quaternion.Euler(0, 0, -e * Mathf.Atan2(rise, w / 2) * Mathf.Rad2Deg));
                     float run = Mathf.Sqrt(w * w / 4 + rise * rise) + .2f;
-                    k.Box(V(0, .05f, 0), V(run, .12f, d + .34f), Pal.Zinc, 0);
-                    for (int i = -3; i <= 3; i++) k.Box(V(0, .13f, i * .76f), V(run, .05f, .05f), Pal.Steel, 0);
+                    k.Box(V(0, .05f, 0), V(run, .12f, d + .34f), Pal.Gray, 0);
+                    for (int i = -3; i <= 3; i++) k.Box(V(0, .13f, i * .76f), V(run, .05f, .05f), Pal.DarkGray, 0);
                     k.Pop();
                     if (style == 1) k.Cylinder(V(e * .82f, h + rise - .5f, .8f), .22f, 1.5f, Pal.BrickDark, 8, 0);
                 }
                 if (style == 0)
                 {
                     k.Box(V(0, h + rise, 0), V(1.15f, .84f, d * .7f), Pal.SteelDark, 0);
-                    Roof(k, V(0, h + rise + .4f, 0), d * .75f, Pal.Zinc, new(-.8f, 0), new(0, .34f), new(.8f, 0));
+                    Roof(k, V(0, h + rise + .4f, 0), d * .75f, Pal.Gray, new(-.8f, 0), new(0, .34f), new(.8f, 0));
                 }
             }
             k.Push(V(0, 0, z));
