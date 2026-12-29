@@ -244,6 +244,8 @@ namespace Casino.Tycoon
 
         /// Kapılar açılırken alınan kaydın metni. Kayıt bağlı değilse null.
         string evening;
+        /// Bu gecenin başındaki kayıt. Gece bırakılınca oyun buraya döner (#1155).
+        public SaveFile Evening => evening == null || Phase is not (Phase.Night or Phase.Closing) ? null : JsonUtility.FromJson<SaveFile>(evening);
         /// Gece sürerken akşamın kaydında yalnız bu sistemin verisini değiştirir: oyun yine o akşamdan sürer ama gece verilen cevap unutulmaz (#544).
         internal void AmendEvening(string id, Func<string, string> edit)
         {

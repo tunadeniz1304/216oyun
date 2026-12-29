@@ -132,7 +132,7 @@ Sonraki karşılaşmalar ve bütün diğer olaylar rastgele gelir. Aynı kart he
 | --- | --- | --- | --- | --- | --- | --- |
 | 8.1 | Rakip fiyat indirdi | Kart | 2. mekândan | Rakip mekân müşteri çekmek için ucuzlar. | Sen de indir / reklam ver / sabotaj yap. | - |
 | 8.2 | Rakip “orası hileli” diyor | Kart | 2. mekândan | Hakkınızda yalan söylenti yayılır. | Gazeteye ilan ver / karşı söylenti çıkar (rakip de biz de itibar kaybederiz) / “Prove it”: rakip yalancı çıkarsa itibarı düşer, doğruysa bizimki (şans güvenden) / görmezden gel (yalnız güven düşer). | - |
-| 8.3 | Rakip en iyi krupiyeni istiyor | Kart | 2. mekândan | Rakip, çalışanınıza daha çok para teklif eder. Kovduğunuz bir çalışanı anabilir (Hasan Amca hariç). | Karşı teklif yap / bırak gitsin / tehdit et (ısı artar). | - |
+| 8.3 | Rakip en iyi krupiyeni istiyor | Kart | 2. mekândan | Rakip, çalışanınıza daha çok para teklif eder. Kovduğunuz ve ona geçen krupiyeyi anabilir. | Karşı teklif yap / bırak gitsin / tehdit et (ısı artar). | - |
 | 8.4 | Haftanın iddiası | Kart | 1. mekândan | Rakip patron telefon eder: “Bu hafta kim daha çok kazanacak?” | Kabul et (kazanan para ve itibar alır) / geç. | Dökümanda yoktu, ek öneriydi. |
 | 8.5 | Rakip müşterini çekiyor | Kart | Yalnız 1. ve 2. mekân | Liman Kahvesi bedava çay dağıtıyor. | Sen de ikram et / görmezden gel (o gece müşteri azalır). | Dökümanda yoktu, ek öneriydi. |
 | 8.6 | Rakibi polis bastı | Kart | 2. mekândan | Rakibin müşterileri size yönelir ama polis de semttedir. | Kapıyı aç (çok müşteri, ısı artar) / bu gece sakin çalış. | Dökümanda yoktu, ek öneriydi. |
@@ -167,7 +167,7 @@ Arka oda bir kahvehanenin arkasındadır. Kahvehane eskiden Hasan Amca'nındı, 
 | No | Olay | Tür | Nereden | Ne olur | Siz ne yaparsınız | Dökümandan farkı |
 | --- | --- | --- | --- | --- | --- | --- |
 | 10.1 | Duvardan çıkan fotoğraf | Kart | Her mekânda, 12. geceden | Necmi duvarın içinde eski bir fotoğraf bulur: kahvehanenin sahibi Hasan Amca'ymış. | Kapının yanına as (itibar) / Hasan Amca'ya sakla (güven) / çerçeveyi sat (biraz para). | Dökümanda yoktu |
-| 10.2 | Fotoğraftaki adam | Kart | Her mekânda, 10.1'den 3 gece sonra | Hasan Amca burayı nasıl kaybettiğini anlatır. Fotoğrafa ne yaptığınızı, burada çalıştığını veya kovulduğunu hatırlar. | Ona bir sandalye ayır (para gider, güven artar) / dinle / masaya buyur et (6.1'deki gibi: para gelir, güven düşer). | Dökümanda yoktu |
+| 10.2 | Fotoğraftaki adam | Kart | Her mekânda, 10.1'den 3 gece sonra | Hasan Amca burayı nasıl kaybettiğini anlatır. Fotoğrafa ne yaptığınızı, burada çalıştığını veya kovulduğunu hatırlar. Eski mekânda çalışıyorsa telefonla arar (#1168). | Ona bir sandalye ayır (para gider, güven artar) / dinle / masaya buyur et (6.1'deki gibi: para gelir, güven düşer). | Dökümanda yoktu |
 | 10.3 | Eski kâğıt | Kart | Her mekânda, 10.2'den 3 gece sonra | Rıza kahvehanenin eski kâğıdını $300'a satar. Ona borcunuz varsa hatırlatır. | Hasan Amca'ya ver (oyun sonuna kadar %15 daha çok esnaf) / duvarına as (oyun sonuna kadar konfor +3) / Rıza'da kalsın. | Dökümanda yoktu |
 
 ## Rafta: şimdilik yok, sonra dönülebilir

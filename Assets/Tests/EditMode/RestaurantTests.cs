@@ -55,7 +55,7 @@ namespace Casino.Tests
         [Test] public void An_empty_restaurant_only_costs_its_rent()
         {
             Open(3, false); int due = g.Find<Costs>().RentDue; Shop.Buy(Def); Assert.Greater(g.Find<Costs>().RentDue, due);
-            StringAssert.StartsWith("Rich guests need", Restaurant.Estimate(g, 350));
+            StringAssert.StartsWith("VIP guests need", Restaurant.Estimate(g, 350));
             Night(); Assert.IsFalse(g.Report.lines.Exists(l => l.stat == Stat.Reputation && l.why == Def.name)); CollectionAssert.DoesNotContain(g.Report.good, Restaurant.FullNight);
         }
 
@@ -67,7 +67,7 @@ namespace Casino.Tests
         [Test] public void The_card_says_what_it_brings_and_costs()
         {
             Open(); int n = Restaurant.Extra(g), cover = (Vips + n) * RestaurantNumbers.Cover;
-            string say = $"About +{n} rich guest{(n == 1 ? "" : "s")}, +{Lang.Money(cover)} and +2 reputation a night. Costs $350 a night.";
+            string say = $"About +{n} VIP guest{(n == 1 ? "" : "s")}, +{Lang.Money(cover)} and +2 reputation a night. Costs $350 a night.";
             Assert.AreEqual(say, Restaurant.Estimate(g, 350)); Shop.Buy(Def); Assert.AreEqual(say, Restaurant.Estimate(g, 350), "alındıktan sonra da aynısını söyler");
         }
 

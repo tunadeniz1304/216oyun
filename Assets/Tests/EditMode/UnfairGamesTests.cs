@@ -34,6 +34,14 @@ namespace Casino.Tests
             Assert.AreEqual(Phase.Report, g.Phase);
             return g;
         }
+        /// Sınır kural seçilirken yazar, gece bitmeden (#1166).
+        [Test] public void The_panel_warns_before_the_night()
+        {
+            var d = Catalog.Get("barbut").NewData(); HouseEdge.SetRule(d, 0); for (int t = 1; t <= 3; t++) Assert.IsNull(EdgePanel.Unfair(d, t));
+            HouseEdge.SetRule(d, 1); Assert.IsNull(EdgePanel.Unfair(d, 1), "1. mekânda cezası yok");
+            foreach (int t in new[] { 2, 3 }) { string say = EdgePanel.Unfair(d, t); StringAssert.Contains("over 10%", say); StringAssert.Contains("heat rises and reputation falls", say); Assert.Less(ItemCard.Brief(say).Length, 46); }
+        }
+
         static float Line(Game g, Stat s) => g.Report.lines.Where(l => l.stat == s && l.why == PoliceNumbers.Unfair).Sum(l => l.amount);
         static bool Told(Game g) => g.Report.notes.Any(n => n.Contains("your games are unfair"));
 

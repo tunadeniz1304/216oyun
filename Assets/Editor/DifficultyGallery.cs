@@ -23,13 +23,13 @@ namespace Casino.EditorTools
         {
             CheckText = true;
             yield return 10;
-            Click(With("sv-act", "New game")); yield return 20;
+            Click(With("menu", "New game")); yield return 20;
             Shot("1_choice"); yield return 5;
             Check(Difficulty.All.All(d => Says(d.name)), "üç zorluk görünmüyor");
             Click(With("btn", "Cancel")); yield return 5;
             Check(G == null, "vazgeçince oyun açıldı");
 
-            Click(With("sv-act", "New game")); yield return 5;
+            Click(With("menu", "New game")); yield return 5;
             Click(With("sv-level", "Hot summer")); yield return 20;
             Check(G?.Core.difficulty == Level.HotSummer, "seçilen zorluk açılmadı");
             Shot("2_hot_map"); yield return 5;
@@ -37,9 +37,10 @@ namespace Casino.EditorTools
 
             // menüye dönüş: zorluk yuvada yazar, dolu yuvada silme sorusundan sonra yine sorulur
             GameRunner.I.ToMenu(); yield return 20;
+            Click(With("menu", "Saves")); yield return 30;
             Shot("3_menu"); yield return 5;
-            Check(Root.Query<Label>().ToList().Any(l => l.text.StartsWith("Hot summer")), "yuvada zorluk yazmıyor");
-            Click(With("sv-act", "New game")); yield return 5;
+            Check(Root.Query<Label>().ToList().Any(l => l.text.EndsWith("Hot summer")), "yuvada zorluk yazmıyor");
+            Click(With("sv-act", "New")); yield return 5;
             Click(With("btn", "Erase and start new")); yield return 5;
             Check(Says("How hard?"), "silme onayından sonra zorluk sorulmadı");
             Click(With("btn", "Cancel")); yield return 5;

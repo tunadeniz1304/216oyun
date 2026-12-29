@@ -45,3 +45,10 @@
 .he-large .cr-page .unity-scroll-view__content-container { padding-right: 10px; }
 .he-large .cr-buttons { margin-top: 8px; }
 .he-large .cr-tabs { flex-shrink: 0; }
+
+/* ana menü kartı (#1155): üç yuva alçak ekrana da sığar */
+.he-large .panel.sv-card { margin-left: 32px; padding: 14px 24px 12px 24px; }
+.he-large .sv-sub { margin-bottom: 8px; }
+.he-large .sv-page > .menu { margin-bottom: 6px; }
+.he-large .sv-slot { padding: 6px 12px 8px 12px; margin-bottom: 6px; }
+.he-large .sv-acts { margin-top: 4px; }
