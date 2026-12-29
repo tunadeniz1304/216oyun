@@ -385,7 +385,7 @@ Parsel ve basamak dengeyi bozmuyordu. Afiş ve hamleler bedavaya yakındı: dör
 | "High table" bahsi | x1,2 | x1,1 | Dolu salonda müşteri kaybı bahis artışını karşılamıyordu |
 | "Two for one" konforu | +2 | +1 | Etkisi yarılansa da botlar gecelerin yarısından çoğunda onu asıyordu |
 
-- **Yazan bedel gerçek bedeldir:** yüksek limitin ısısı sakin geceyi bozmaz (`Heat.cs`). Bozsaydı gecenin −3'ü de gider, düğmede +1 yazarken 4 ısı gelirdi.
+- **Yazan bedel gerçek bedeldir:** yüksek limitin ısısı sakin geceyi bozmaz (`Heat.cs`). Bozsaydı gecenin −3'ü de gider, düğmede +1 yazarken 4 ısı gelirdi. Isı #1128'den beri mekâna göredir: 1, 2 ve 4.
 - **Neden daha pahalı değil?** +2 ısıyla borçsuz temkinlinin şehrin bir numarası olması %38'e, temkinlinin son kasası $58.164'e indi: yeni araçları kullanan bot, kullanmayandan geri kaldı.
 
 ### Önce ve sonra
