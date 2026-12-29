@@ -68,8 +68,9 @@ namespace Casino.EditorTools
             G.Set(Stat.Cash, 6000, "Test");
             yield return 4; Shot("ready");
             Click(root.Q(className: "map-buy")); yield return 10;
+            Click(root.Query(className: "old-pick").Last()); yield return 3; // sat (#1140)
             Click(root.Q(className: "move-go")); yield return 10; // kim gelecek (MoveView)
-            Check(G.Phase == Phase.Day && G.Venue.tier == 2 && G.Cash == 900, "2. mekân alınamadı"); // müdür seçilmedi: arka oda $900'a satıldı (#333)
+            Check(G.Phase == Phase.Day && G.Venue.tier == 2 && G.Cash == 900, "2. mekân alınamadı"); // arka oda $900'a satıldı (#333)
 
             // menüye dönüp kayıttan devam
             GameRunner.I.ToMenu(); yield return 4;

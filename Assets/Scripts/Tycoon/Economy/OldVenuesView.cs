@@ -68,48 +68,63 @@ namespace Casino.Tycoon
         }
 
         // ---------- taşınma ekranı ----------
-        /// Bırakılan mekân ne olacak? Baştaki seçim satmak.
+        /// Bırakılan mekân ne olacak? Baştan seçili gelmez (#1140).
         public static void MovePanel(OldVenues old, Game g, VisualElement panel)
         {
-            old.Chosen = null;
+            old.Unpick();
             var v = g.Venue;
             var box = TycoonHud.Box("old-move", panel, true);
             box.styleSheets.Add(Style);
             // ekran ödemeden kapanırsa seçim unutulur
-            box.RegisterCallback<DetachFromPanelEvent>(_ => old.Chosen = null);
+            box.RegisterCallback<DetachFromPanelEvent>(_ => old.Unpick());
             box.Add(Hud.Text($"What happens to the {Lower(v)}?", "old-title"));
             var row = TycoonHud.Box("old-picks", box);
 
             // satışta eşyalar ve kalan personel de gider: oyuncu bunu ödemeden önce okur
-            var fate = Hud.Text(Fate(null), "old-own");
+            const string ask = "Pick a manager to keep it, or sell it.";
+            var fate = Hud.Text(ask, "old-own");
             var picks = new List<VisualElement>();
             void Pick(Worker w, params string[] lines)
             {
-                var pick = TycoonHud.Box("old-pick" + (w == null ? " on" : ""), row, true);
+                var pick = TycoonHud.Box("old-pick", row, true);
                 picks.Add(pick);
                 pick.Add(Hud.Text(lines[0], "old-pick-name"));
                 for (int i = 1; i < lines.Length; i++) pick.Add(Hud.Text(lines[i], "old-pick-line"));
                 pick.RegisterCallback<ClickEvent>(_ =>
                 {
                     Sfx.Play("click");
-                    old.Chosen = w;
+                    old.Pick(w);
                     fate.text = Fate(w);
                     foreach (var other in picks) other.EnableInClassList("on", other == pick);
                 });
             }
             foreach (var w in old.Candidates)
-                Pick(w, w.name, $"Skill {w.skill}, {Lang.Money(OldVenues.WageAt(v, w))} a night",
+                Pick(w, w.name, $"Skill {w.skill}, loyalty {w.loyalty}", $"Wage {Lang.Money(OldVenues.WageAt(v, w))} a night",
                     $"About {Signed(old.EarnedBy(v, w) - old.CostOf(v, w))} a night");
             // boşaltılan salon müdürle daha az kazanır (#985); satış fiyatı değişmez
             if (Mathf.RoundToInt((1 - old.LeftIn(v.hall)) * 100) is > 0 and var less)
                 box.Add(Hud.Text($"You took items out of the hall. With a manager it earns {(less > 99 ? "nothing" : less + "% less")}.", "old-own"));
             Pick(null, "Sell it", $"+{Lang.Money(old.SalePrice(v))}");
             box.Add(fate);
+            // kendi müdürünüz kalıyorsa seçilecek bir şey yoktur: önceki seçim de kalkar (#1140)
+            box.userData = (Action<Worker>)(mine =>
+            {
+                if (mine != null)
+                {
+                    old.Unpick();
+                    foreach (var pick in picks) pick.RemoveFromClassList("on");
+                }
+                row.SetEnabled(mine == null);
+                fate.text = mine != null ? $"{mine.name} stays and runs it. Nothing to pick." : old.Picked ? Fate(old.Chosen) : ask;
+            });
 
             if (g.Find<Staff>()?.All is { } people)
                 foreach (var w in people)
                     if (w.Role == Role.Manager) { box.Add(Hud.Text($"If {w.name} stays, you keep the {Lower(v)} and {w.name} runs it.", "old-own")); break; }
         }
+
+        /// Taşınma ekranı: mekânda kalan kendi müdürünüz. null: kalmıyor, seçim istenir.
+        public static void Stays(VisualElement panel, Worker mine) => (panel.Q(className: "old-move")?.userData as Action<Worker>)?.Invoke(mine);
 
         static string Fate(Worker manager) => manager == null
             ? "Its items, its rooms and anyone who stays go with it."

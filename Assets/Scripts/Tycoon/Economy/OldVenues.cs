@@ -68,6 +68,25 @@ namespace Casino.Tycoon
         public event Action Changed;
         /// Taşınma ekranındaki seçim; null: sat. Kayda girmez.
         public Worker Chosen { get; set; }
+        /// Taşınma ekranında seçim yapıldı mı? Satmanın geri dönüşü yok: ekran seçilmeden ödetmez (#1140).
+        public bool Picked { get; private set; }
+        /// Seçim değişti: taşınma ekranı kasayı yeniden yazar.
+        public event Action PickChanged;
+        public void Pick(Worker manager)
+        {
+            (Chosen, Picked) = (manager, true);
+            PickChanged?.Invoke();
+        }
+        public void Unpick() => (Chosen, Picked) = (null, false);
+
+        /// Bu kişiler gelirse mekânda kalan kendi müdürünüz. Varsa o yürütür, seçim gerekmez (MovedIn).
+        public Worker Stayer(ICollection<Worker> coming)
+        {
+            if (G.Find<Staff>()?.All is { } all) foreach (var w in all) if (w.Role == Role.Manager && !coming.Contains(w)) return w;
+            return null;
+        }
+        /// Bu kişilerle taşınınca satıştan gelecek para. Satılmıyorsa ya da daha seçilmediyse 0.
+        public int SaleOnMove(ICollection<Worker> coming) => Picked && Chosen == null && Stayer(coming) == null ? SalePrice(G.Venue) : 0;
         /// Açık eski mekânların bu geceki ısısı. Heat okur.
         public float HeatTonight { get; private set; }
 
@@ -281,7 +300,7 @@ namespace Casino.Tycoon
 
         void Forget()
         {
-            Chosen = null;
+            Unpick();
             HeatTonight = 0;
         }
 
@@ -305,7 +324,7 @@ namespace Casino.Tycoon
                 if (Chosen != null) Appoint(past[^1], Chosen);
                 else Remove(past[^1]);
             }
-            Chosen = null;
+            Unpick();
         }
 
         public override void NightEnd(NightReport report)

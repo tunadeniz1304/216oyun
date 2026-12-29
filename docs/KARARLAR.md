@@ -675,3 +675,8 @@ Bedel, kira ve sayılar öneridir.
 - `Costs tonight` bu gecenin borç taksidini de sayar, dökümde `loan` diye ayrı durur. Raporda taksit eskisi gibi giderlerin dışındadır.
 - Gecenin ilk ödenemeyen kazancında tek bildirim çıkar, aynı gece tekrarlamaz. Güven kaybının sayıları değişmedi.
 - F1: "Biggest bet and win" uyarı sınırını da yazar.
+
+## Taşınma ekranında satış (#1140)
+- Eski mekâna ne olacağı baştan seçili gelmez: müdür ya da "Sell it" seçilmeden taşınılamaz. Kendi müdürün kalıyorsa seçim istenmez, önceki seçim de kalkar.
+- Satış seçiliyse kasa ve rüşvet uyarısı satış parasını sayar. Mekânın bedeli yine taşınmadan önceki kasadan ödenir.
+- Müdür kartında sadakat da yazar.

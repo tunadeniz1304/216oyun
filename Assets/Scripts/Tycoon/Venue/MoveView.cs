@@ -14,9 +14,14 @@ namespace Casino.Tycoon
         readonly VisualElement layer;
         readonly List<Worker> coming = new();
         readonly VisualElement list;
-        readonly Label sums, rent;
+        readonly Label sums, rent, cash, note;
+        readonly VisualElement go;
+        readonly int cost;
 
         Staff People => g.Find<Staff>();
+        OldVenues Old => g.Find<OldVenues>();
+        /// Eski mekâna ne olacağı belli değil: seçilmeden ödenmez (#1140).
+        bool Undecided => Old is { Picked: false } old && old.Stayer(coming) == null;
 
         /// over: haritanın kendisi, ekran onun üstünü kaplar.
         public static void Open(VisualElement over, CityMap map, VenueDef to) => new MoveView(over, map, to);
@@ -60,33 +65,50 @@ namespace Casino.Tycoon
                 return value;
             }
             float rep = g.Get(Stat.Reputation), heat = g.Get(Stat.Heat);
-            int cost = MoveNumbers.CostOf(g, to), left = g.Cash - cost;
-            Cell("CASH", Lang.Money(g.Cash), Lang.Money(left));
+            cost = MoveNumbers.CostOf(g, to);
+            cash = Cell("CASH", "", ""); // satış seçilirse artar: Money yazar
             Cell("REPUTATION", rep.ToString("0"), MoveNumbers.ReputationAfter(rep).ToString("0"));
             Cell("HEAT", heat.ToString("0"), MoveNumbers.HeatAfter(heat).ToString("0"));
             rent = Cell("RENT A NIGHT", "", ""); // kimin geldiğine göre değişir: Fill yazar
 
-            // yeni mekân boştur, bedeli de kasanın hepsi olabilir: ilk masaya para kalmadığını önceden söyle
-            string note = $"The {to.name.ToLowerInvariant()} starts empty. What stands in the hall and your rooms stay behind.";
-            if (ItemStats.CheapestTable(to.tier) is var price && left < price && !g.Venue.hall.box.Exists(d => HouseEdge.Of(d.type) != null)) // kutuda oyun varsa masa hazırdır
-                note += $" The cheapest table costs {Lang.Money(price)}, so you will need a loan.";
-            if (left < 0) note = $"You are {Lang.Money(-left)} short. Take items out of the box or sell some."; // mekâna yeter, nakliyeye yetmez
-            else if (MoveNumbers.BribeShort(g, to)) note += " " + MoveNumbers.BribeLine(g, to);
-            p.Add(Hud.Text(note, "move-note"));
+            p.Add(note = Hud.Text("", "move-note"));
 
             var foot = TycoonHud.Box("move-foot", p);
             foot.Add(Hud.Btn(Ico.Undo, "Back", Close, null, "move-back"));
-            var go = Hud.Btn(Ico.Door, $"Pay {Lang.Money(cost)} and move in", Go, null, "move-go");
-            go.EnableInClassList("off", left < 0);
-            foot.Add(go);
+            foot.Add(go = Hud.Btn(Ico.Door, "", Go, null, "move-go"));
+            if (Old is { } old)
+            {
+                old.PickChanged += Money;
+                layer.RegisterCallback<DetachFromPanelEvent>(_ => old.PickChanged -= Money);
+            }
             Fill();
+        }
+
+        /// Kasa, not ve ödeme düğmesi: eski mekânın seçimine ve kimin kaldığına göre değişir.
+        void Money()
+        {
+            int sale = Old?.SaleOnMove(coming) ?? 0, left = g.Cash - cost + sale;
+            // satış parası taşınınca gelir: bedel önce kasadan ödenir
+            bool broke = g.Cash < cost;
+            cash.text = $"{Lang.Money(g.Cash)}  →  {Lang.Money(left)}";
+
+            // yeni mekân boştur, bedeli de kasanın hepsi olabilir: ilk masaya para kalmadığını önceden söyle
+            string say = $"The {to.name.ToLowerInvariant()} starts empty. What stands in the hall and your rooms stay behind.";
+            if (ItemStats.CheapestTable(to.tier) is var price && left < price && !g.Venue.hall.box.Exists(d => HouseEdge.Of(d.type) != null)) // kutuda oyun varsa masa hazırdır
+                say += $" The cheapest table costs {Lang.Money(price)}, so you will need a loan.";
+            if (broke) say = $"You are {Lang.Money(cost - g.Cash)} short. Take items out of the box or sell some."; // mekâna yeter, nakliyeye yetmez
+            else if (MoveNumbers.BribeShort(g, to, sale)) say += " " + MoveNumbers.BribeLine(g, to, sale);
+            note.text = say;
+
+            go.Q<Label>().text = !broke && Undecided ? "Pick a manager or sell first" : $"Pay {Lang.Money(cost)} and move in";
+            go.EnableInClassList("off", broke || Undecided);
         }
 
         void Close() => layer.RemoveFromHierarchy();
 
         void Go()
         {
-            if (!map.Buy(to, coming)) Sfx.Play("no"); // satın alınınca harita ve bu ekran birlikte kapanır
+            if (Undecided || !map.Buy(to, coming)) Sfx.Play("no"); // satın alınınca harita ve bu ekran birlikte kapanır
         }
 
         void All(bool on)
@@ -113,6 +135,8 @@ namespace Casino.Tycoon
             rent.text = $"{Lang.Money(g.Find<Costs>()?.RentDue ?? CityMap.BaseRent(VenueDefs.Of(g.Venue.tier)))}  →  {Lang.Money(FirstRent(to, coming))}";
             if (all == 0) list.Add(Hud.Text("Nobody works for you now.", "staff-empty"));
             else foreach (var w in StaffPanel.InOrder(People.All)) Row(w);
+            if (Old is { } old) OldVenuesView.Stays(layer, old.Stayer(coming));
+            Money();
         }
 
         /// Yeni mekânın ilk gecesinde ödenecek kira. Orada daha oda yoktur; indirim yalnız muhasebeci de gelirse sürer.
