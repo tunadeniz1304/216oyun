@@ -76,7 +76,9 @@ namespace Casino.Tycoon
         List<Transform> covered;
         /// Karın ne kadarı yerde (0-1).
         float laid;
-        internal bool SnowReady => caps.Count > 0;
+        /// Hazır parçalar sahneye her karede bir tane konur.
+        readonly Queue<System.Action> putting = new();
+        internal bool SnowReady => caps.Count > 0 && putting.Count == 0;
         float dawn;
         Material glow;
         StreetLife life;
@@ -118,6 +120,7 @@ namespace Casino.Tycoon
             if (sheet) Destroy(sheet.mainTexture);
             foreach (var m in new[] { cap, capSoft, sheet }) if (m) Destroy(m);
             caps.Clear();
+            putting.Clear();
             (laying, covered, laid) = (null, null, 0); // yarım kalan hesap sahneye dokunmaz, sonucu atılır
             faded.Clear();
             lamps.Clear();
@@ -297,12 +300,14 @@ namespace Casino.Tycoon
 
         void ShowCaps()
         {
-            if (weather.White > 0 && caps.Count == 0)
+            var W1 = System.Diagnostics.Stopwatch.StartNew(); int st = putting.Count;
+            if (putting.Count > 0) { putting.Dequeue()(); Debug.Log($"KARSURE parca {st}: {W1.ElapsedMilliseconds}"); }
+            else if (weather.White > 0 && caps.Count == 0)
             {
-                if (laying == null) StartLaying();
+                if (laying == null) { StartLaying(); Debug.Log($"KARSURE oku: {W1.ElapsedMilliseconds}"); }
                 else if (laying.IsCompleted) PutSnow();
             }
-            laid = Mathf.MoveTowards(laid, caps.Count > 0 ? weather.White : 0, Time.unscaledDeltaTime / LayTime);
+            laid = Mathf.MoveTowards(laid, SnowReady ? weather.White : 0, Time.unscaledDeltaTime / LayTime);
             bool on = laid > .005f, full = laid > .995f;
             foreach (var c in caps)
             {
@@ -339,7 +344,8 @@ namespace Casino.Tycoon
             if (laying.IsFaulted) { Debug.LogException(laying.Exception); laying = Task.FromResult((new List<SnowCover.Cap>(), new SnowCover.Cap(), (List<Color32[]>)null)); return; }
             var (made, flat, ground) = laying.Result; if (ground == null) return;
             cap = Instantiate(Resources.Load<Material>("Mats/Backdrop")); capSoft = Instantiate(Resources.Load<Material>("Mats/BackdropSoft"));
-            sheet = Instantiate(Mats.Overlay); sheet.mainTexture = SnowCover.ToTexture(ground); sheet.renderQueue = 2600; // gölgelerin, camların ve yağışın altında
+            sheet = Instantiate(Mats.Overlay); sheet.renderQueue = 2600; // gölgelerin, camların ve yağışın altında
+            putting.Enqueue(() => sheet.mainTexture = SnowCover.ToTexture(ground));
             void Put(string name, Transform on, Mesh mesh, Material m)
             {
                 var g = new GameObject(name); g.transform.SetParent(on, false); g.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -347,8 +353,12 @@ namespace Casino.Tycoon
                 (r.lightProbeUsage, r.reflectionProbeUsage) = (UnityEngine.Rendering.LightProbeUsage.Off, UnityEngine.Rendering.ReflectionProbeUsage.Off);
                 g.SetActive(false); caps.Add(g);
             }
-            for (int i = 0; i < made.Count; i++) if (covered[i] && made[i].tri.Count > 0) Put("SnowCap", covered[i], made[i].ToMesh(), capSoft);
-            var lie = flat.ToMesh(); lie.name = "GroundSnow"; lie.SetUVs(0, flat.at.ConvertAll(SnowCover.GroundUV)); Put("GroundSnow", root.transform, lie, sheet);
+            for (int i = 0; i < made.Count; i++)
+            {
+                var (on, shape) = (covered[i], made[i]);
+                if (shape.tri.Count > 0) putting.Enqueue(() => { if (on) Put("SnowCap", on, shape.ToMesh(), capSoft); });
+            }
+            putting.Enqueue(() => { var lie = flat.ToMesh(); lie.name = "GroundSnow"; lie.SetUVs(0, flat.at.ConvertAll(SnowCover.GroundUV)); Put("GroundSnow", root.transform, lie, sheet); });
             (laying, covered) = (null, null);
         }
         /// Karın ezildiği yollar: yayaların çizgileri, kapının önü ve kapıdan yola inen geçit.

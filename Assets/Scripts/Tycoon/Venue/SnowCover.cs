@@ -232,6 +232,7 @@ namespace Casino.Tycoon
                     float a = Lies(high[at]), slope = Smooth(.4f, .85f, High(-2, 2)) - Smooth(.4f, .85f, High(2, -2)); // + : ışığa arkasını döner
                     var c = Color.Lerp(white, hollow, Clamp01(.18f + slope * .9f)) * (1 + .03f * (Noise(px * .8f, pz * .8f) - .5f));
                     float dark = Max(0, Lies(High(-3, 3)) - a) * .42f, frost = land[at] switch { Land.Road => .06f, Land.Soft => .5f, _ => .14f };
+                    if (land[at] == Land.Road) dark = Max(dark, .4f * (1 - a)); // ezilen kar ıslaktır: yol kaldırımdan koyu durur
                     float snow = Max(a * .97f, frost), sum = snow + (1 - snow) * dark; c = Color.Lerp(shade, c, sum > 0 ? snow / sum : 1); c.a = sum;
                     // resmin ötesi düz kardır: kenarında bir dikiş görünmez
                     var far = new Color(.95f, .97f, 1, .7f); all[at] = Color.Lerp(far, c, rim);
