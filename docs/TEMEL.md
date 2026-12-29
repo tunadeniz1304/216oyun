@@ -767,7 +767,7 @@ Sfx.Duck(1.5f);                               // önemli ses çalarken salon kı
 
 ## Testler
 
-Unity'de **Window > General > Test Runner > EditMode > Run All**. `Make.Day(...)` gündüzde bekleyen bir oyun, `Make.PlayNight(g)` ekransız bir gece verir.
+Unity'de **Window > General > Test Runner > EditMode**. Hangi testlerin koşulacağı `AGENTS.md`'de, "PR'dan önce" bölümünde: temel testler ve işinin testleri. `Make.Day(...)` gündüzde bekleyen bir oyun, `Make.PlayNight(g)` ekransız bir gece verir.
 
 ## Hazır eşya modeli nasıl alınır (#949)
 Berke'nin seçtiği eşyaların Blender kodu `Tools/item_models/` içinde, resimleri `docs/gorseller/atmosfer/` içinde.
