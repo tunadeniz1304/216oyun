@@ -800,6 +800,11 @@ Yeşil çuhanın ve fildişi pencerelerin yerine 1B paleti geldi. Eski modların
 - Kollar pirinç rengindedir: çelik kuşağın üstünde uzaktan da seçilsin diye. `PULL` yazısı kolların altında durur.
 - Markalar uydurmadır, gerçek ad ve logo yoktur. Ölçü, fiyat ve gelir değişmedi.
 
+## Kalabalık sesleri kayıttan (#1200, 29 Aralık 2026)
+- `cheer`, `ooh` ve `queue` artık gerçek insan kaydıdır (Freesound, hepsi CC0, kaynakları `CREDITS.md`). İlk ikisinin üç, sonuncunun iki çekimi vardır.
+- Yükseklikleri eski sesle aynı ayardadır. `SoundKit.cs`'teki hâlleri yedektir, kayıt silinirse onlar çalar.
+- Parçaların nereden kesildiği `Tools/make_sounds.py` içinde `PEOPLE` listesindedir.
+
 ## Hileci kapı dışarı (#1210)
 - Yalnız fedainin kendisinin yakaladığı hileci atılır. Tıklayarak yakalama, sarhoş, sivil polis ve kendi çıkan bugünkü gibi ayrılır. Geri alınan para, itibar ve ısı değişmedi.
 - Fedai hileciyi yakasından kaldırır, ensesinden ve kemerinden tutup parmak ucunda kapıya sürer. Kapıda sırayla fırlatır ve tekmeler, ikisi art arda gelmez.

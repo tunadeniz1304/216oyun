@@ -22,6 +22,7 @@ namespace Casino.Tests
         NightFloor floor;
         HiddenGuests hidden;
         Events events;
+        bool oldFewer;
 
         [SetUp] public void Up()
         {
@@ -29,6 +30,7 @@ namespace Casino.Tests
             GameMode.OldMenu = false;
             StaffFloor.DropErrands();
             (oldWorld, oldCrowd, oldUI, oldLook) = (World.I, Crowd.I, StoryUI.I, Settings.CloseUps);
+            (oldFewer, Effects.Fewer) = (Effects.Fewer, false); // oyuncunun ayarı açıksa kısa sahne oynar
             world = World.I = new GameObject("TestWorld").AddComponent<World>();
             crowd = Crowd.I = new GameObject("TestCrowd").AddComponent<Crowd>();
             StoryUI.I = world.gameObject.AddComponent<StoryUI>();
@@ -55,6 +57,7 @@ namespace Casino.Tests
         [TearDown] public void Down()
         {
             LogAssert.ignoreFailingMessages = false;
+            Effects.Fewer = oldFewer;
             if (Settings.CloseUps != oldLook) Settings.CloseUps = oldLook;
             Game.Close();
             StaffFloor.DropErrands();
