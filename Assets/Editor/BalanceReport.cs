@@ -48,7 +48,7 @@ namespace Casino.EditorTools
             int at = int.Parse(Arg("-at", "1")), nights = int.Parse(Arg("-nights", Tuning.Nights.ToString()));
             string bot = Arg("-bot", null), only = Arg("-only", null), to = Arg("-to", "");
             var level = (Level)Enum.Parse(typeof(Level), Arg("-level", nameof(Level.Harbor)));
-            BotPlayer.Off.Clear(); BotPlayer.Way = Arg("-way", null); BotPlayer.Tellers = int.Parse(Arg("-tellers", "0")); BotPlayer.Car = Arg("-car", null); BotPlayer.Club = Arg("-club", null); BotPlayer.Leases = Array.IndexOf(args, "-leases") >= 0 ? new() : null; BotPlayer.Cruises = Array.IndexOf(args, "-cruises") >= 0 ? new() : null; BotPlayer.Meals = Array.IndexOf(args, "-meals") >= 0 ? new() : null; BotPlayer.Packs = Array.IndexOf(args, "-packs") >= 0; BotPlayer.Helpers = Array.IndexOf(args, "-helpers") >= 0;
+            BotPlayer.Off.Clear(); BotPlayer.Way = Arg("-way", null); BotPlayer.Tellers = int.Parse(Arg("-tellers", "0")); BotPlayer.Car = Arg("-car", null); BotPlayer.Club = Arg("-club", null); BotPlayer.Leases = Array.IndexOf(args, "-leases") >= 0 ? new() : null; BotPlayer.Cruises = Array.IndexOf(args, "-cruises") >= 0 ? new() : null; BotPlayer.Meals = Array.IndexOf(args, "-meals") >= 0 ? new() : null; BotPlayer.Packs = Array.IndexOf(args, "-packs") >= 0; BotPlayer.Worths = Array.IndexOf(args, "-worths") >= 0 ? new() : null; BotPlayer.Tables = new();
             BotPlayer.Off.UnionWith(Arg("-off", "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
             foreach (var s in BotPlayer.Styles)
             {
@@ -63,7 +63,7 @@ namespace Casino.EditorTools
                 var time = Stopwatch.StartNew();
                 var cards = new CardTally();
                 var list = Play(s, runs, first, only, null, at, nights, cards, level);
-                Write($"{s.key}{(only == null ? "" : "_" + only)}{(at == 1 ? "" : "_" + at)}{(level == Level.Harbor ? "" : "_" + level)}{to}.md", Table(s, list) + "\n" + cards.Table() + LeaseTable() + MealTable() + CruiseTable() + $"\nSüre: {time.Elapsed.TotalSeconds:0} sn\n");
+                Write($"{s.key}{(only == null ? "" : "_" + only)}{(at == 1 ? "" : "_" + at)}{(level == Level.Harbor ? "" : "_" + level)}{to}.md", Table(s, list) + "\n" + cards.Table() + LeaseTable() + MealTable() + CruiseTable() + WorthTable() + TableTable() + $"\nSüre: {time.Elapsed.TotalSeconds:0} sn\n");
             }
         }
 
@@ -74,6 +74,29 @@ namespace Casino.EditorTools
             var text = new StringBuilder("\n| Mekân | Turist | Ölçüm | Gemisiz beklenen kazanç, gece | Fazladan, gece |\n| --- | --- | --- | --- | --- |\n");
             foreach (var g in all.GroupBy(x => (x.tier, x.guests)).OrderBy(g => g.Key))
                 text.AppendLine($"| {g.Key.tier} | {g.Key.guests} | {g.Count()} | ${N(g.Average(x => x.without))} | ${N(g.Average(x => x.with - x.without))} |");
+            all.Clear();
+            return text.ToString();
+        }
+
+        static string PackName(string key) => Array.Find(ItemPacks.All, p => p.Key == key)?.EnglishName ?? key;
+        /// Yeni eşya eve o gece ortalama ne kazandırır, bedelini kaç gecede çıkarır (#1010)? Şanstan arınmış, beklenen kazançtır. Yalnız -worths ile dolar.
+        static string WorthTable()
+        {
+            if (BotPlayer.Worths is not { Count: > 0 } all) return "";
+            var text = new StringBuilder("\n| Mekân | Eşya | Fiyat | Ölçüm | Eşyasız gece | Fazladan, gece | Bedelini kaç gecede çıkarır |\n| --- | --- | --- | --- | --- | --- | --- |\n");
+            foreach (var g in all.GroupBy(x => (x.tier, x.type)).Select(g => (g.Key, price: g.Average(x => x.price), n: g.Count(), without: g.Average(x => x.without), more: g.Average(x => x.with - x.without))).OrderBy(x => x.Key.tier).ThenByDescending(x => x.more / Math.Max(1, x.price)))
+                text.AppendLine($"| {g.Key.tier} | {PackName(g.Key.type)} | ${N(g.price)} | {g.n} | ${N(g.without)} | ${N(g.more)} | {(g.more <= 0 ? "-" : (g.price / g.more).ToString("0.0", us))} |");
+            all.Clear();
+            return text.ToString();
+        }
+
+        /// Aynı yere, aynı gece hangi oyun ne getirir (#1010)? Krupiye maaşı ve elektrik düşülmüştür. Yalnız -worths ile dolar.
+        static string TableTable()
+        {
+            if (BotPlayer.Tables is not { Count: > 0 } all) return "";
+            var text = new StringBuilder("\n| Mekân | Oyun | Fiyat | Ölçüm | Aynı yere konsa gecede | Bedelini kaç gecede çıkarır |\n| --- | --- | --- | --- | --- | --- |\n");
+            foreach (var g in all.GroupBy(x => (x.tier, x.vip, x.type)).Select(g => (g.Key, price: g.Average(x => x.price), n: g.Count(), gain: g.Average(x => x.gain))).OrderBy(x => x.Key.tier).ThenBy(x => x.Key.vip).ThenByDescending(x => x.gain))
+                text.AppendLine($"| {g.Key.tier}{(g.Key.vip ? ", VIP" : "")} | {HouseEdge.Of(g.Key.type).name} | ${N(g.price)} | {g.n} | ${N(g.gain)} | {(g.gain <= 0 ? "-" : (g.price / g.gain).ToString("0.0", us))} |");
             all.Clear();
             return text.ToString();
         }
@@ -149,6 +172,12 @@ namespace Casino.EditorTools
                 double middle = got.Count * 2 > n ? got.OrderBy(x => x).ElementAt(n / 2) : double.NaN;
                 Row($"{v}. mekâna geçen", got.Count == 0 ? "%0" : $"{Share(got.Count, n)}, ortanca gece {N(middle)} (geçenlerde %10-%90: {N(Pick(got, .1))}-{N(Pick(got, .9))})");
             }
+            // müşteri güvenini ne değiştirdi (#1010)
+            for (int v = 1; v <= 3; v++)
+            {
+                int nights = all.Sum(r => r.at[v]); string venue = v + "/";
+                if (nights > 0) Row($"{v}. mekânda güveni değiştiren, 10 gecede", string.Join(", ", all.SelectMany(r => r.faith.Keys).Distinct().Where(k => k.StartsWith(venue)).Select(k => (k, by: all.Sum(r => r.faith.GetValueOrDefault(k)) * 10 / nights)).OrderByDescending(x => Math.Abs(x.by)).Take(8).Select(x => $"{x.k[2..]} {x.by.ToString("+0.0;-0.0", us)}")));
+            }
             // kumarhaneyi ne bekletti (#746)
             var club = all.Where(r => r.at[2] > 0).ToList();
             if (club.Count > 0)
@@ -205,13 +234,15 @@ namespace Casino.EditorTools
             Row("Son kasa, ortanca (%10-%90)", $"${N(Pick(all.Select(r => r.cash), .5))} (${N(Pick(all.Select(r => r.cash), .1))} - ${N(Pick(all.Select(r => r.cash), .9))})");
             Row("Bittiği gece, ortanca", N(Pick(all.Select(r => r.nights), .5)));
             Row("Sonda itibar / ısı / güven", $"{all.Average(r => r.reputation):0} / {all.Average(r => r.heat):0} / {all.Average(r => r.trust):0}");
-            t.AppendLine().AppendLine("| Mekân | Oyun | Masa-gece | Masa başına gece geliri | Fiyatını kaç gecede çıkarır |").AppendLine("| --- | --- | --- | --- | --- |");
+            foreach (var tier in all.SelectMany(r => r.bought.Keys).Distinct().GroupBy(k => k[0]).OrderBy(x => x.Key))
+                Row($"{tier.Key}. mekânda alınan yeni eşya ve oyun", string.Join(", ", tier.Select(k => (k, n: all.Count(r => r.bought.ContainsKey(k)))).OrderByDescending(x => x.n).ThenBy(x => x.k, StringComparer.Ordinal).Select(x => $"{PackName(x.k[2..])} {Share(x.n, n)}")));
+            t.AppendLine().AppendLine("| Mekân | Oyun | Masa-gece | Masa başına gece geliri | Fiyatını kaç gecede çıkarır | Mekândaki oyun kazancının payı |").AppendLine("| --- | --- | --- | --- | --- | --- |");
             var games = new SortedDictionary<string, (long take, long nights, long price)>(StringComparer.Ordinal);
             foreach (var r in all) foreach (var (k, v) in r.games) { games.TryGetValue(k, out var x); games[k] = (x.take + v.take, x.nights + v.nights, x.price + v.price); }
             foreach (var (k, v) in games)
             {
                 double each = v.take / (double)v.nights; // maaş ve elektrik düşülmeden
-                t.AppendLine($"| {k[0]} | {HouseEdge.Of(k[2..]).name} | {N(v.nights)} | ${N(each)} | {(each <= 0 ? "-" : (v.price / (double)v.nights / each).ToString("0.0", us))} |");
+                t.AppendLine($"| {k[0]} | {HouseEdge.Of(k[2..]).name} | {N(v.nights)} | ${N(each)} | {(each <= 0 ? "-" : (v.price / (double)v.nights / each).ToString("0.0", us))} | %{100.0 * v.take / Math.Max(1, games.Where(x => x.Key[0] == k[0]).Sum(x => x.Value.take)):0} |");
             }
             return t.ToString();
         }

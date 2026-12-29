@@ -105,6 +105,22 @@ namespace Casino.Tests
             Assert.AreEqual((0, 0, 0), (r.shows, r.whales, r.whaleTake));
         }
 
+        /// Craps iki krupiye ister (#971): bot birini tutup bırakınca masa hiç açılmıyordu (#1010).
+        [Test] public void The_bot_opens_a_craps_table()
+        {
+            var r = new BotPlayer(BotPlayer.Style("balanced"), 5, 8, "craps").StartAt(3).Play();
+            Assert.IsTrue(r.games.TryGetValue("3/craps", out var craps) && craps.nights > 0, Text(r));
+        }
+
+        /// Paketle gelen eşyalar (#1010) ölçüm için kapatılabilir; oyunlar açık kalır.
+        [Test] public void The_bot_buys_the_new_items_and_can_leave_them()
+        {
+            bool Item(string key) => HouseEdge.Of(key[2..]) == null;
+            Assert.IsTrue(InCasino("balanced").bought.Keys.Any(Item), "yeni eşya almadı");
+            BotPlayer.Off.Add("extras");
+            Assert.IsEmpty(InCasino("balanced").bought.Keys.Where(Item));
+        }
+
         [Test] public void Tables_never_block_the_way()
         {
             var g = Game.Open(Game.FindSystems());

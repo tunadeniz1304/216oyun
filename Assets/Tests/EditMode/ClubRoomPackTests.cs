@@ -45,7 +45,7 @@ namespace Casino.Tests
         [TestCase("synth", 380)]
         [TestCase("mirrorwall", 600)]
         [TestCase("banquette", 900)]
-        [TestCase("glassblocks", 1900)]
+        [TestCase("glassblocks", 3000)]
         public void Club_item_fits_its_card_and_survives_a_save(string key, int price)
         {
             var g = Club(new ItemShop());

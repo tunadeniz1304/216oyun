@@ -86,7 +86,7 @@ namespace Casino.Tests
 
         [Test] public void Both_open_in_the_casino_without_a_dealer()
         {
-            foreach (var (key, name, price, seats) in new[] { (Slot, "Giant slot", 4000, 2), (Keno, "Keno", 1500, 3) })
+            foreach (var (key, name, price, seats) in new[] { (Slot, "Giant slot", 2500, 2), (Keno, "Keno", 1500, 3) })
             {
                 Assert.AreEqual(name, HouseEdge.Of(key).name);
                 Assert.AreEqual(price, ItemStats.Price(Item(key)));

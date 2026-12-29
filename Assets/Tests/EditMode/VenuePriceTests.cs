@@ -64,9 +64,9 @@ namespace Casino.Tests
             Assert.AreEqual(ItemStats.CheapestTable(1), ItemStats.CheapestTable(2));
         }
 
-        [Test] public void The_casino_changes_only_four_prices()
+        [Test] public void The_casino_changes_only_five_prices()
         {
-            CollectionAssert.AreEquivalent(new[] { ("hilo", 800f), ("barbut", 1500f), ("fortune", 1500f), ("roulette", 2250f) },
+            CollectionAssert.AreEquivalent(new[] { ("hilo", 800f), ("barbut", 1500f), ("fortune", 1500f), ("roulette", 2250f), (Bars.Glass, 6000f) },
                 ItemStats.All.Where(r => r.venue > 0 && Price(r.key, 3) != Price(r.key, 1)).Select(r => (r.key, Price(r.key, 3))));
             Assert.Less(Price("barbut", 3), Price("roulette", 3), "ucuz oyun yine ucuz oyundur");
         }

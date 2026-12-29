@@ -26,7 +26,7 @@ namespace Casino.Tycoon
             return d;
         }
 
-        public override ItemStat MakeStats() => new() { price = 1700, breaks = true };
+        public override ItemStat MakeStats() => new() { price = 1200, breaks = true };
 
         public override HouseEdge.GameInfo MakeGame() => new()
         {

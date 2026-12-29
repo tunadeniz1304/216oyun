@@ -17,7 +17,7 @@ namespace Casino.Tycoon
         public override bool SharedRoll => true;
         public override bool DrawsCrowd => true;
         public override string HandSound => "slot";
-        public override ItemStat MakeStats() => new() { price = 4000, nightly = 40, appeal = 6, breaks = true };
+        public override ItemStat MakeStats() => new() { price = 2500, nightly = 40, appeal = 6, breaks = true };
         public override ItemDef MakeCard()
         {
             var card = base.MakeCard();

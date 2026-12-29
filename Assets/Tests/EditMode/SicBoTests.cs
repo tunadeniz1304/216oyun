@@ -58,7 +58,7 @@ namespace Casino.Tests
             Assert.IsNotNull(info); Assert.AreEqual("Sic Bo", info.name); Assert.AreEqual("Sic Bo", def.name);
             Assert.IsInstanceOf<SicBoPack>(GamePacks.Of("sicbo"));
             Assert.IsTrue(HouseEdge.NeedsDealer("sicbo")); Assert.IsFalse(info.machine);
-            Assert.AreEqual(2, stat.venue); Assert.AreEqual(1800, stat.price); Assert.IsTrue(stat.breaks);
+            Assert.AreEqual(2, stat.venue); Assert.AreEqual(900, stat.price); Assert.IsTrue(stat.breaks);
             CollectionAssert.Contains(VenueDefs.Of(2).games, "sicbo");
             CollectionAssert.DoesNotContain(VenueDefs.Of(1).games, "sicbo");
             CollectionAssert.DoesNotContain(VenueDefs.Of(3).games, "sicbo");

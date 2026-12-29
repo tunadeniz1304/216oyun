@@ -13,11 +13,11 @@ namespace Casino.Tests
     {
         static readonly (string key, string name, int price)[] Machines =
         {
-            ("cashmachine", "Cash machine", 1200),
-            ("photobooth", "Photo booth", 950),
-            ("cigmachine", "Cigarette machine", 450),
-            ("popcorn", "Popcorn cart", 300),
-            ("karaoke", "Karaoke corner", 1300),
+            ("cashmachine", "Cash machine", 600),
+            ("photobooth", "Photo booth", 300),
+            ("cigmachine", "Cigarette machine", 150),
+            ("popcorn", "Popcorn cart", 120),
+            ("karaoke", "Karaoke corner", 400),
         };
 
         [SetUp] public void Up()

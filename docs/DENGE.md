@@ -2,6 +2,92 @@
 
 Beş bot, oyunu ekransız ama gerçek kurallarla oynadı; ölçümler 100 ya da 200 oyun, oyun başına 60 gece. İlk ayar [#343](https://github.com/tunadeniz1304/216oyun/issues/343), ikincisi [#391](https://github.com/tunadeniz1304/216oyun/issues/391), üçüncüsü [#450](https://github.com/tunadeniz1304/216oyun/issues/450), son ayar [#562](https://github.com/tunadeniz1304/216oyun/issues/562). [#652](https://github.com/tunadeniz1304/216oyun/issues/652) ölçümünden sonra [#685](https://github.com/tunadeniz1304/216oyun/issues/685), [#688](https://github.com/tunadeniz1304/216oyun/issues/688) ve son ölçüm [#696](https://github.com/tunadeniz1304/216oyun/issues/696). Botlar erken kapatmayı, ünlü şarkıcıyı, salon genişletmeyi, kumarhanenin yeni hedeflerini, geç hedefleri, gala gecesini, parselleri, oda basamaklarını, afişi ve gece hamlelerini de oynuyor.
 
+## Atmosfer turunun fiyatları (#1010)
+
+29 Aralık 2026. Bot başına 100 oyun, 60 gece, tohumlar 0-99. **Önce:** bu tur başlamadan (`c6d8e6f2`, o günkü botlarla). **Sonra:** `f50aa055`; #1126 ve #1128 içinde, #1129 değil. Botlar artık yeni oyunları, odaları ve eşyaları alıyor, Craps'a iki krupiye veriyor. 100 oyunda 5-6 oyunluk fark rastlantı olabilir.
+
+| Ölçü | Borçsuz temkinli | Temkinli | Dengeli | Açgözlü | Dikkatsiz |
+| --- | --- | --- | --- | --- | --- |
+| 2. mekâna geçen | %99, gece 18 → %100, gece 19 | %100, gece 18 → 19 | %100, gece 18 → 17 | %96, gece 24 → %93, gece 31 | %5 → %7 |
+| 3. mekâna geçen | %94 → %96, gece 37 | %100, gece 32 → %97, gece 33 | %95, gece 32 → %99, gece 33 | %23 → %25 | %0 |
+| Şehrin bir numarası olan | %46 → %54 | %86 | %75 → %80 | %17 → %14 | %0 |
+| 60 geceyi bitiren | %92 → %93 | %99 → %98 | %97 → %99 | %79 → %74 | %0 → %1 |
+| Baskınla biten | %8 → %7 | %1 → %2 | %3 → **%1** | %21 → %26 | %64 → %69 |
+| Gece başına kâr, 1. mekân | $578 → $610 | $756 → $805 | $805 → $850 | $963 → $1.006 | $45 → $72 |
+| Gece başına kâr, 2. mekân | $2.821 → $3.236 | $3.720 → $3.734 | $3.791 → $4.122 | $7.406 → $8.668 | $91 → −$2 |
+| Gece başına kâr, 3. mekân | $9.102 → $8.681 | $15.292 → $14.276 | $20.096 → $18.918 | $14.414 → $13.733 | - |
+| Son kasa, ortanca | $49.874 → $55.827 | $143.559 → $104.502 | $220.136 → $178.816 | $133.473 → $73.734 | $46 → $130 |
+| Sonda itibar / ısı / güven | 96 / 44 / 90 → 96 / 42 / 90 | 98 / 41 / 94 → 98 / 40 / 88 | 97 / 64 / 93 → 98 / 60 / 91 | 49 / 81 / 9 → 47 / 81 / 4 | 32 / 79 / 18 → 37 / 84 / 25 |
+
+- **Tur oyunu bozmadı.** Geçiş geceleri ve baskınlar aynı düzeyde. Son kasa dengelide %19, temkinlide %27 azaldı, 3. mekânda kâr %5-7 düştü.
+- **Hiçbir yeni oyun baskın değil.** En çok kazandıran Under and over 7, 1. mekândaki oyun kazancının %27'si. 2. ve 3. mekânda yeni oyunların hiçbiri %5'i geçmiyor. Eski oyunlar ağır basmayı sürdürüyor: 2. mekânda Street craps %72-76, 3. mekânda rulet %69-75 (açgözlüde ikisi de daha az).
+- **Açgözlü 2. mekâna yedi gece geç geçiyor** ve son kasası neredeyse yarıya indi. Bu iş nedenini aramadı, #1131'e kaldı.
+
+### Değişen sayılar (#1010)
+
+| Sayı | Dosya | Taslak | Yeni | Neden |
+| --- | --- | --- | --- | --- |
+| Baccarat | `Baccarat.cs` | $6.000 | $3.000 | Salonda bedelini 20 gecede çıkarmıyordu, kimi gece zarar ettiriyordu |
+| Craps | `Craps.cs` | $5.000 | $3.000 | İki krupiye ister, kasa payı %1,4: dolu salonda öteki masalardan müşteri alır |
+| Giant slot | `BigSlotKeno.cs` | $4.000 | $2.500 | Sıradan slottan ($2.400) az getiriyor |
+| Sic Bo | `SicBo.cs` | $1.800 | $900 | Aynı yere konan blackjack'in altında kalıyor |
+| Three card poker | `ThreeCard.cs` | $1.700 | $1.200 | Blackjack'in ($1.500) yaklaşık yarısını getiriyordu |
+| Glass block bar | `PackClubRoom.cs` | $1.900 | $3.000, kumarhanede $6.000 | Oda istemeden bar odasıyla aynı içkiyi satar. Oda ve tezgâh kulüpte yaklaşık $3.900, kumarhanede $8.100 |
+| Cash machine | `PackClubMoney.cs` | $1.200 | $600 | Gecede $20-$115 |
+| Photo booth, Karaoke corner | `PackClubMoney.cs` | $950, $1.300 | $300, $400 | Gecede $20 ve $26: bedeli 50 geceyi buluyordu, kulüpte ise yaklaşık 16 gece geçiyor |
+| Cigarette machine, Popcorn cart | `PackClubMoney.cs` | $450, $300 | $150, $120 | Gecede $10 ve $8 |
+| `WithdrawTrust` | `PackClubMoney.cs` | 0,5 | 0,1 | Aşağıda |
+
+**Para çekme makinesi tuzaktı.** Her çekişte güven 0,5 düşüyordu, kumarhanede gecede yaklaşık 2 puan. Güveni artıran her şeyin toplamı ise gecede 1 puanı biraz geçiyor. Kısa ölçümlerde (8-24 oyun) temkinli ve dengeli bot oyunu 90 yerine 41-56 güvenle bitirdi. Güvenin 40 puanı müşterinin cebinden yaklaşık %10 eksiltir (`NightNumbers.Pocket`): $18.000'lık gecede $1.800. Makine ise en çok $225 kazandırıyordu. Şimdi gecede 0,4 puandan az düşürüyor.
+
+### Aynı yere hangi oyun konsa?
+
+Temkinli ve dengeli bot, 10'ar oyun, on gecede bir (`-worths`). Salondaki ilk krupiyeli masanın yerine sırayla her oyun konup aynı akşam on tohumla hesaplandı. Masanın şansı karışmasın diye bahislerin kasa payı toplandı; krupiye maaşı ve elektrik düşüldü. Kalın yazılanlar bu turun oyunları.
+
+| Mekân | Oyun | Fiyat | Salonda, gecede | Bedelini kaç gecede çıkarır | VIP odada, gecede |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Street craps | $600 | $143 | 4,2 | - |
+| 1 | **Under and over 7** | $500 | $96 | 5,2 | - |
+| 1 | **Tombala** | $450 | $55 | 8,1 | - |
+| 1 | Hi-Lo | $400 | $42 | 9,6 | - |
+| 1 | **High card** | $500 | $22 | 23,2 | - |
+| 2 | Slots | $2.400 | $497 | 4,8 | - |
+| 2 | Street craps | $600 | $411 | 1,5 | $2.247 |
+| 2 | Blackjack | $1.500 | $291 | 5,2 | $1.677 |
+| 2 | Wheel of fortune | $1.000 | $281 | 3,6 | - |
+| 2 | Roulette | $3.000 | $250 | 12,0 | $1.849 |
+| 2 | **Derby machine** | $1.800 | $197 | 9,1 | - |
+| 2 | **Three card poker** | $1.200 | $177 | 6,8 | $1.865 |
+| 2 | Hi-Lo | $400 | $175 | 2,3 | $1.453 |
+| 2 | **Bingo** | $2.000 | $152 | 13,1 | $748 |
+| 2 | Rocket | $1.200 | $126 | 9,5 | - |
+| 2 | Plinko | $1.100 | $117 | 9,4 | - |
+| 2 | Mines | $1.000 | $111 | 9,0 | - |
+| 2 | **Coin pusher** | $900 | $98 | 9,2 | - |
+| 2 | **Sic Bo** | $900 | −$43 | - | $1.054 |
+| 3 | Poker | $4.000 | $1.632 | 2,5 | $3.821 |
+| 3 | Street craps | $1.500 | $898 | 1,7 | $4.042 |
+| 3 | **Electronic roulette** | $3.200 | $826 | 3,9 | - |
+| 3 | Slots | $2.400 | $821 | 2,9 | - |
+| 3 | **Derby machine** | $1.800 | $547 | 3,3 | - |
+| 3 | **Giant slot** | $2.500 | $522 | 4,8 | - |
+| 3 | Blackjack | $1.500 | $521 | 2,9 | $3.036 |
+| 3 | Roulette | $2.250 | $420 | 5,4 | $2.989 |
+| 3 | Wheel of fortune | $1.500 | $414 | 3,6 | - |
+| 3 | Hi-Lo | $800 | $393 | 2,0 | $2.644 |
+| 3 | **Keno** | $1.500 | $336 | 4,5 | - |
+| 3 | **Baccarat** | $3.000 | $173 | 17,4 | $1.683 |
+| 3 | Plinko | $1.100 | $143 | 7,7 | - |
+| 3 | Rocket | $1.200 | $87 | 13,8 | - |
+| 3 | Mines | $1.000 | $82 | 12,2 | - |
+| 3 | Video poker | $700 | $66 | 10,6 | - |
+| 3 | **Craps** | $3.000 | −$380 | - | $457 |
+
+- Salon doluyken sayı küçük, hatta eksi çıkabilir: yeni masa müşterinin bir bölümünü daha çok kazandıran masadan alır. Sic Bo ve Craps salonda böyle; VIP odada ikisi de kazandırır.
+- **Botlar Baccarat, Craps, Sic Bo ve Bingo'yu ucuzlayınca da neredeyse hiç almıyor**, çünkü en çok kazandıranı seçiyorlar. Onları oyuncu görünüşü ve çeşidi için alır.
+- Oyalayan eşyalar (bilardo, langırt, pinball), bilet kiosku, bozuk para makinesi ve ikramiye kulesi bu hesapta $0 çıktı: bot salonunda yer bekleyen ya da kasada kuyruk az. Fiyatlarına dokunulmadı.
+- Odalar kendi işlerinde ölçüldü: mutfak (#1005) ve bahis salonu (#1008), ikisi de aşağıda ve KARARLAR'da. Fiyatları değişmedi.
+
 ## İçki geliri ve düşük güven (#786)
 
 **Ölçülen sürüm:** `755e13b0` üstüne bu iş (27 Aralık 2026). Bot başına 60 oyun, tohumlar 0-59. Bu kadar oyunda 3-4 oyunluk fark (%5-7) rastlantı olabilir.
@@ -992,9 +1078,9 @@ Unity.exe -batchmode -nographics -quit -projectPath . -executeMethod Casino.Edit
 - `-car city,classic,sport,no` içinden biri: araba çekilişinde hep o seçilir (#987).
 - `-club lease` ya da `no`: kulübün masa kartında hep o seçilir. `-leases`: kiralanan masanın eve kaç dolara mal olduğunu ölçer (#938).
 - `-packs`: bot taşınmadan önce salondaki her şeyi kutular, yeni mekânda sığanı çıkarır (#985).
-- `-helpers`: bot 2. mekândan sonra çalışanlara yardım eden altı eşyayı, parası yettikçe birer tane alır (#999).
+- `-worths`: her on gecede bir, dükkândaki her yeni eşya için aynı geceyi onunla ve onsuz hesaplar. Salondaki ve VIP odadaki ilk krupiyeli masanın yerine de sırayla her oyunu koyar (#1010).
 - `-meals`: kumarhanede aynı geceyi mutfaklı ve mutfaksız hesaplar (#1005).
 - `-cruises`: 2. mekândan sonra aynı geceyi gemisiz ve 3, 4, 5 gemi turistiyle hesaplar (#940).
-- `-level QuietStreet` ya da `HotSummer` (zorluk), `-off parcels,steps,posters,moves,security,restaurant,kitchen,racebook,terrace` (botun oynamayacağı yeni sistemler; tek hamle için `round`, `raise`, `quiet`; tek garsonla kalan eski bar kadrosu için `barstaff`), `-to _ek` (sonuç dosyasının adına ek).
+- `-level QuietStreet` ya da `HotSummer` (zorluk), `-off parcels,steps,posters,moves,security,restaurant,kitchen,racebook,terrace,extras` (botun oynamayacağı yeni sistemler; `extras`: paketle gelen bütün yeni eşyalar; tek hamle için `round`, `raise`, `quiet`; tek garsonla kalan eski bar kadrosu için `barstaff`), `-to _ek` (sonuç dosyasının adına ek).
 - Sonuç `Builds/denge/` klasörüne yazılır, depoya girmez. Yeni sistemlerle 20 oyun bot başına 2-4 dakika, 100 oyun 8-21 dakika sürer (iki Unity yan yana çalışırken). Bir sayıyı denerken `-runs 20` yeter.
 - Bot `Assets/Editor/BalanceBot.cs`, eşya yerleştirmesi `BotHall.cs`, tablo `BalanceReport.cs`.

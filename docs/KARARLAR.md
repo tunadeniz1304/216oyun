@@ -658,3 +658,11 @@ Bedel, kira ve sayılar öneridir.
 - Masadakiler aynı atışı izler, herkes kendi tarafına oynar. 7'de fişlerin yarısı yığına döner, yarısı kasaya gider.
 - Street craps gibi turistler payı biraz fazla bulur, kart artık "too much for all" yazmaz.
 - Fiyatı $1.500 yerine $500. Dolu salonda gecede yaklaşık $270 getirir (Hi-Lo $226, Street craps $420; 200 gece). En ucuz masa Hi-Lo kalır.
+
+## Atmosfer turunun fiyatları (#1010)
+İşlerde yazan fiyatlar taslaktı, bunlar bot ölçümüyle seçildi (docs/DENGE.md).
+- Yeni oyunlar: Sic Bo $900, Three card poker $1.200, Craps $3.000, Baccarat $3.000, Giant slot $2.500. Hepsi taslaktan ucuzdur: aynı yere konan eski bir oyundan az getiriyorlardı. Ötekilerin fiyatı değişmedi.
+- Küçük gelir makineleri (#981) kulüpte geçen yaklaşık on beş gecede bedelini çıkarır: Photo booth $300, Cigarette machine $150, Popcorn cart $120, Karaoke corner $400. Cash machine $600.
+- Para çekme makinesi çekiş başına güveni 0,1 düşürür (0,5 idi). Eski sayı kumarhanede güveni her gece eritiyor, kazandırdığından fazlasını kaybettiriyordu.
+- Cam bar kulüpte $3.000, kumarhanede $6.000. Oda istemeden bar odasıyla aynı içkiyi satar; $1.900 iken bar odası açmanın anlamı kalmıyordu.
+- Paketle gelen eşyanın satış değeri kumarhaneye taşınınca artmaz.

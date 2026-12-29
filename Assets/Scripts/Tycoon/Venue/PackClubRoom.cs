@@ -62,7 +62,7 @@ namespace Casino.Tycoon
         public override string EnglishName => "Glass block bar";
         public override string Does => "A bartender can serve drinks here even in the main hall.";
         public override ItemDef MakeCard() => new() { cat = PackWords.BarAndCash, a = new Swatch(PackWords.Cloth, Palette.Fabrics), build = Shapes.GlassBlockBar };
-        public override ItemStat MakeStats() => new() { price = 1900, nightly = 12, comfort = 5, most = 3 };
+        public override ItemStat MakeStats() => new() { price = 3000, casino = 2, nightly = 12, comfort = 5, most = 3 };
     }
 }
 

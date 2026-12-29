@@ -13,7 +13,7 @@ namespace Casino.Tycoon
         public override string Model => "barbut";
         public override int Dealers => 2;
         public override bool SharedRoll => true;
-        public override ItemStat MakeStats() => new() { price = 5000, breaks = false };
+        public override ItemStat MakeStats() => new() { price = 3000, breaks = false };
         public override ItemDef MakeCard()
         {
             var card = base.MakeCard();

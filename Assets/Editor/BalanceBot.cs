@@ -80,10 +80,14 @@ namespace Casino.EditorTools
         public string lastWait = "";
         /// 2. mekânda itibarı sebep sebep değiştiren toplam.
         public Dictionary<string, float> fame = new();
+        /// Müşteri güvenini sebep sebep değiştiren toplam, "basamak/sebep" (#1010).
+        public Dictionary<string, float> faith = new();
         /// Gemi gecelerinin ve olağan salon gecelerinin kârı, basamak başına (#844).
         /// Araba çekilişi (#987): hangi araba, tuttu mu, kaç gece salonda durdu, rapora göre ne getirdi.
         public (RaffleCar car, bool hit) car; public int carNights, carTook;
         public int packed, unpacked;
+        /// Bu turda paketle gelen eşya ve oyunlar, "basamak/ad" başına ilk alındığı gece (#1010).
+        public Dictionary<string, int> bought = new();
         public bool Finished => ending == Game.NightsDone;
         public int Profit => profit.Sum();
     }
@@ -120,8 +124,10 @@ namespace Casino.EditorTools
         public static List<(int tier, int guests, int with, int without)> Cruises;
         /// Taşınmadan önce salondaki her şeyi kutuya koyar, yeni mekânda sığanı geri çıkarır: bedava taşımanın etkisi böyle ölçülür (#985).
         public static bool Packs;
-        /// 2. mekândan sonra çalışanlara yardım eden altı eşyayı, parası yettikçe birer tane alır (#999).
-        public static bool Helpers;
+        /// Doluysa her on gecede bir, dükkândaki her yeni eşya için sorulur: o gece salonda olsaydı ev ne kazanırdı (#1010)?
+        public static List<(int tier, string type, int price, float with, float without)> Worths;
+        /// Worths ile dolar: salonda ve VIP odada tek masanın yerine sırayla her oyun konsaydı, maaşı ve elektriği düşünce gecede ne getirirdi (#1010)?
+        public static List<(int tier, bool vip, string type, int price, float gain)> Tables;
         /// Oyunun zorluğu.
         public Level level = Level.Harbor;
 
@@ -155,7 +161,7 @@ namespace Casino.EditorTools
                 g.NewGame(seed, level);
                 (staff, events, costs, map) = (g.Find<Staff>(), g.Find<Tycoon.Events>(), g.Find<Costs>(), g.Find<CityMap>());
                 result.seed = seed;
-                g.Changed += (stat, by, why) => { if (stat == Stat.Reputation && g.Venue?.tier == 2) result.fame[why ?? "-"] = result.fame.GetValueOrDefault(why ?? "-") + by; };
+                g.Changed += (stat, by, why) => { if (stat == Stat.Reputation && g.Venue?.tier == 2) result.fame[why ?? "-"] = result.fame.GetValueOrDefault(why ?? "-") + by; if (stat == Stat.Trust && g.Venue != null && $"{Tier}/{why ?? "-"}" is var key) result.faith[key] = result.faith.GetValueOrDefault(key) + by; };
                 if (!map.Buy(VenueDefs.Of(1))) throw new InvalidOperationException("ilk mekân alınamadı");
                 result.entered[1] = 1;
                 begin?.Invoke(g);
@@ -252,6 +258,86 @@ namespace Casino.EditorTools
             for (int n = BoatNumbers.Least; n <= BoatNumbers.Most; n++) Cruises.Add((Tier, n, With(n), without));
         }
 
+        /// Bu akşamın beklenen kazancı: on tohumla oynanır, masanın şansı karışmasın diye kazanılan yerine bahislerin kasa payı toplanır (#1010).
+        /// open: bu numaralı masa, ikinci krupiyesi ya da elektriği eksik olsa da açık sayılır.
+        float Earned(int open = 0)
+        {
+            double sum = 0; const int seeds = 10;
+            bool cash = Hall.items.Exists(d => d.type == "cashmachine" && g.OutOfUse(d) == null);
+            for (int i = 0; i < seeds; i++)
+            {
+                var p = g.Find<NightShift>().Plan(); p.seed += i * 7919;
+                if (open != 0) Open(p, open);
+                var sim = new NightSim(p) { Till = () => int.MaxValue };
+                // para çekme makinesi hesabın dışında, ClubMoney'de işler: aynı kural
+                var dice = new System.Random(i); var withdrew = new HashSet<Guest>();
+                if (cash) sim.Played += (who, _, _) =>
+                {
+                    if (who.why != Leave.None || who.wallet >= 2 || who.kind == GuestType.Whale || withdrew.Contains(who) || dice.NextDouble() >= ClubMoneyNumbers.WithdrawChance) return;
+                    withdrew.Add(who);
+                    who.wallet += Mathf.Clamp(Mathf.RoundToInt(who.budget * ClubMoneyNumbers.WithdrawShare), ClubMoneyNumbers.WithdrawMin, ClubMoneyNumbers.WithdrawMost);
+                    sum += ClubMoneyNumbers.CashFee;
+                };
+                sim.Run(Tuning.NightLength); sim.Close();
+                sum += p.tables.Sum(t => (double)t.bets * t.edge) + sim.Drinks + sim.Food;
+                float full = Mathf.Clamp01(sim.Guests.Count / (11f - Tier));
+                foreach (var type in ClubMoneyNumbers.Types) if (Hall.items.Exists(d => d.type == type && g.OutOfUse(d) == null)) sum += ClubMoneyNumbers.Income(type) * full;
+            }
+            return (float)(sum / seeds) - Service.FoodDue(g);
+        }
+
+        /// Kapalı masayı yalnız bu planda açar; salonun yeri ve gelecek müşteri NightShift.Plan'daki gibi yeniden sayılır.
+        void Open(NightPlan p, int id)
+        {
+            var table = p.tables.Find(t => t.id == id);
+            if (table == null || table.open) return;
+            table.open = true;
+            if (table.vip) p.vips = NightNumbers.Vips(g.Value(VipRoom.Guests), g.Get(Stat.Reputation), p.tables.Where(t => t.open && t.vip).Sum(t => t.seats));
+            int seats = p.tables.Where(t => t.open && !t.vip).Sum(t => t.seats);
+            p.capacity = NightNumbers.Capacity(seats);
+            p.guests = NightNumbers.Demand(p.tier, g.Get(Stat.Reputation), g.Value(Mod.Appeal), g.Value(Mod.Demand), seats);
+        }
+
+        /// Salondaki (ya da VIP odadaki) ilk krupiyeli masanın yerine sırayla o mekânda satılan her oyun konur: yer ve gece aynı, yalnız oyun değişir (#1010). Salon eski hâline döner.
+        void MeasureTables(bool vip)
+        {
+            int at = Hall.items.FindIndex(d => HouseEdge.NeedsDealer(d.type) && Runs(d) && Rooms.At(new Vector2(d.x, d.z)) == (vip ? RoomKind.Vip : RoomKind.Hall));
+            if (at < 0) return;
+            var old = Hall.items[at];
+            try
+            {
+                Hall.items.RemoveAt(at);
+                float without = Earned();
+                foreach (var game in HouseEdge.Games)
+                {
+                    if (Catalog.Get(game.key) is not { } def || !OnSale(def) || RoomDefs.All.Any(r => r.only.Contains(game.key)) || vip && !HouseEdge.NeedsDealer(game.key)) continue;
+                    var d = def.NewData(); (d.id, d.x, d.z, d.rot) = (old.id, old.x, old.z, old.rot);
+                    Hall.items.Insert(at, d);
+                    try { Tables.Add((Tier, vip, d.type, ItemStats.Price(d), Earned(d.id) - without - DealerWage(d.type) - ItemStats.Nightly(d))); }
+                    finally { Hall.items.RemoveAt(at); }
+                }
+            }
+            finally { Hall.items.Insert(at, old); }
+        }
+
+        /// Dükkândaki her yeni eşya ile ve eşyasız aynı akşam, aynı tohumlarla (#1010). Salon eski hâline döner.
+        void MeasureWorths()
+        {
+            if (Worths == null || g.Night % 10 != 5) return;
+            MeasureTables(false); MeasureTables(true);
+            float without = Earned();
+            foreach (var pack in ItemPacks.All)
+            {
+                if (Catalog.Get(pack.Key) is not { } def || HouseEdge.Of(pack.Key) != null || !OnSale(def) || RoomDefs.All.Any(r => r.only.Contains(pack.Key)) || Hall.items.Exists(i => i.type == pack.Key)) continue;
+                var d = def.NewData();
+                if (!Spot(d)) continue;
+                d.id = Hall.nextId;
+                Hall.items.Add(d);
+                try { Worths.Add((Tier, d.type, ItemStats.Price(d), Earned() - ItemStats.Nightly(d), without)); }
+                finally { Hall.items.Remove(d); }
+            }
+        }
+
         /// Mutfaklı ve mutfaksız aynı gece. Oyuna dokunmaz.
         void MeasureMeals()
         {
@@ -287,6 +373,7 @@ namespace Casino.EditorTools
             MeasureMeals();
             MeasureLeases();
             MeasureCruises();
+            MeasureWorths();
             seen.Clear(); counted.Clear(); patrols.Clear(); darkUntil = -1; tried.Clear();
             if (!g.OpenNight()) throw new InvalidOperationException($"gece {g.Night} açılmadı: {g.WhyClosed()}");
             var patrol = g.Find<Patrol>();
@@ -416,7 +503,7 @@ namespace Casino.EditorTools
             Repair();
             People();
             Shop();
-            if (Helpers && Tier > 1) Help();
+            Extras();
             People();
             // hiçbir masa çalışmıyorsa ne pahasına olursa olsun bir tane
             if (!Hall.items.Exists(Runs)) { Rescue(); People(); }
@@ -545,6 +632,7 @@ namespace Casino.EditorTools
         {
             var wear = g.Find<Wear>();
             wear.SetFund(style.fund);
+            foreach (var d in Hall.items.ToArray()) if (ShortLived.Wilted(d) && g.Cash > Reserve + ShortLived.FreshPrice) g.Find<ShortLived>().Refresh(d);
             foreach (var d in Hall.items.ToArray())
                 if (Wear.IsBroken(d) && !staff.Has(Role.Technician) || style.repairs && Wear.Durability(d) < WearNumbers.BreaksUnder && g.Cash > Reserve + Wear.RepairPrice(d)) wear.Repair(d);
         }
@@ -571,10 +659,14 @@ namespace Casino.EditorTools
                     staff.Assign(w, 0);
             foreach (var d in Hall.items.ToArray())
             {
-                if (!Staff.NeedsDealer(d) || Wear.IsBroken(d) || staff.DealerOf(d.id) != null) continue;
-                Worker free = null;
-                foreach (var w in staff.All) if (w.Role == Role.Dealer && w.table == 0 && (free == null || w.skill > free.skill)) free = w;
-                staff.Assign(free ?? Hire(Role.Dealer), d.id);
+                if (!Staff.NeedsDealer(d) || Wear.IsBroken(d)) continue;
+                // Craps iki krupiye ister (#971): biri eksikse masa kapalı kalır
+                for (int left = Staff.MissingDealers(d, staff.All.ToList()); left > 0; left--)
+                {
+                    Worker free = null;
+                    foreach (var w in staff.All) if (w.Role == Role.Dealer && w.table == 0 && (free == null || w.skill > free.skill)) free = w;
+                    staff.Assign(free ?? Hire(Role.Dealer), d.id);
+                }
             }
             // bütün masalar bozuksa en az birine krupiye ver ki gece kilitlenmesin
             if (!Hall.items.Exists(d => HouseEdge.Of(d.type) != null && staff.OutOfUse(d) == null))
@@ -811,18 +903,20 @@ namespace Casino.EditorTools
             Hall.items.Add(d);
         }
 
-        /// Yardım eşyalarının eksik olanı: karıştırıcı masanın üstüne, pano, dolap ve hava temizleyici işe yaradığı eşyanın yanına.
-        void Help()
+        /// Cazibe ve konfor vermeyen yeni eşyalar (#1010): gelir makineleri, bekleyeni oyalayanlar, kiosk, arka oda, personelin yardımcıları.
+        /// Masalar kurulunca, boştaki paranın yanında küçük kalıyorsa her birinden bir tane alınır.
+        void Extras()
         {
-            foreach (var key in StaffHelp.All)
-            {
-                var d = Catalog.Get(key).NewData();
-                if (Hall.items.Exists(i => i.type == key) || !OnSale(Catalog.Get(key)) || ItemStats.Price(d) > (g.Cash - Reserve) * .5f || !Helpful(d)) continue;
-                d.id = Hall.nextId++;
-                Hall.items.Add(d);
-                g.Find<Shop>().Settle();
-            }
+            if (Off.Contains("extras") || Saving() || Hall.items.Count(Runs) < 4) return;
+            foreach (var pack in ItemPacks.All)
+                if (IsExtra(pack.Key) && !Hall.items.Exists(i => i.type == pack.Key) && OnSale(Catalog.Get(pack.Key))
+                    && Catalog.Get(pack.Key).NewData() is var d && ItemStats.Price(d) * 5 <= g.Cash - Reserve && Spot(d)) Take(d);
         }
+        /// Odayla birlikte gelen masa (güvenlik, bahis gişesi) burada alınmaz.
+        static bool IsExtra(string key) => ItemStats.Of(key) is { venue: > 0 } row && row.appeal + row.comfort <= 0 && HouseEdge.Of(key) == null && !RoomDefs.All.Any(r => r.only.Contains(key));
+        /// Eşyaya işe yaradığı bir yer bulur: puro dolabı yalnız VIP odada çalışır, yardımcıların yeri Helpful'dadır.
+        bool Spot(ItemData d) => Array.IndexOf(StaffHelp.All, d.type) >= 0 ? Helpful(d) : d.type == Service.Cigars ? Rooms.Has(RoomKind.Vip) && Fits(d, RoomKind.Vip) : Fits(d);
+        /// Karıştırıcı masanın üstüne, pano, dolap ve hava temizleyici işe yaradığı eşyanın yanına.
         bool Helpful(ItemData d)
         {
             if (d.type is StaffHelp.Cart or StaffHelp.Scanner) return Fits(d);
@@ -846,10 +940,15 @@ namespace Casino.EditorTools
         bool Put(ItemData d, RoomKind? room = null)
         {
             if (!Fits(d, room)) return false;
+            Take(d);
+            return true;
+        }
+        void Take(ItemData d)
+        {
             d.id = Hall.nextId++;
             Hall.items.Add(d);
             g.Find<Shop>().Settle();
-            return true;
+            if (Array.Exists(ItemPacks.All, p => p.Key == d.type)) result.bought.TryAdd($"{Tier}/{d.type}", g.Night);
         }
 
         bool OnSale(ItemDef def) => g.TierOf(def) is var t && t > 0 && t <= Tier;
@@ -868,19 +967,20 @@ namespace Casino.EditorTools
                 if (Renovation.IsMachine(d.type) && !Renovation.Powered(d)) continue;
                 if (!Fits(d))
                 {
-                    float more = Income(plan, 0, d) - now - (HouseEdge.NeedsDealer(d.type) ? StaffTuning.Wage(Role.Dealer, 3, Tier) : 0) - ItemStats.Nightly(d);
+                    float more = Income(plan, 0, d) - now - DealerWage(d.type) - ItemStats.Nightly(d);
                     if (more > tableWaits.gain) tableWaits = (more, ItemStats.Price(d));
                     Swap(list, d);
                     continue;
                 }
-                float wage = HouseEdge.NeedsDealer(d.type) ? StaffTuning.Wage(Role.Dealer, 3, Tier) : 0;
-                float gain = Income(plan, 0, d) - now - wage - ItemStats.Nightly(d);
+                float gain = Income(plan, 0, d) - now - DealerWage(d.type) - ItemStats.Nightly(d);
                 // salonda olmayan oyun merak uyandırır: oyuncu aynı masadan dördüncüyü değil, yenisini dener
                 if (!Hall.items.Exists(i => i.type == d.type)) gain += Curious * Tier;
                 list.Add(new Deal { price = ItemStats.Price(d), gain = gain, buy = () => Put(d) });
             }
             return list;
         }
+
+        float DealerWage(string type) => HouseEdge.NeedsDealer(type) ? (GamePacks.Of(type)?.Dealers ?? 1) * StaffTuning.Wage(Role.Dealer, 3, Tier) : 0;
 
         /// Yer bulamayan en iyi oyun: gecede katacağı ve fiyatı. Parselin değeri buradan çıkar.
         (float gain, int price) tableWaits;
@@ -1079,7 +1179,7 @@ namespace Casino.EditorTools
                 extra = ItemStats.Price(d);
                 var t = NightNumbers.Of(GuestType.Gambler);
                 float budget = (t.minBudget + t.maxBudget) / 2f * t.risk * Pocket * NightNumbers.VipPocket;
-                gain += NightNumbers.Vips(NightNumbers.VipGuests, g.Get(Stat.Reputation), Seats(d)) * PerGuest(d.type, HouseEdge.Edge(d), budget) - StaffTuning.Wage(Role.Dealer, 3, Tier);
+                gain += NightNumbers.Vips(NightNumbers.VipGuests, g.Get(Stat.Reputation), Seats(d)) * PerGuest(d.type, HouseEdge.Edge(d), budget) - DealerWage(d.type);
                 // balina için kasa payını düşüren bot, balinanın beklenen kazancını da hesaba katar (#547)
                 if (style.whales && g.Find<Whales>() is { Chance: > 0 } whales)
                 {
@@ -1122,12 +1222,17 @@ namespace Casino.EditorTools
                 var def = Catalog.Get(row.key);
                 if (def == null || row.venue == 0 || HouseEdge.Of(row.key) != null || row.key is "bar" or "wc" || def.partition || !OnSale(def)) continue;
                 bool camera = row.key == "camera" && style.guards > 0 && Tier > 1;
-                if (row.appeal + row.comfort <= 0 && !camera || Hall.items.Count(i => i.type == row.key) >= (camera ? 1 : 2)) continue;
+                if (row.appeal + row.comfort <= 0 && !camera || Hall.items.Count(i => i.type == row.key) >= (camera || row.most == 1 ? 1 : 2)) continue;
+                if (Off.Contains("extras") && Array.Exists(ItemPacks.All, p => p.Key == row.key)) continue;
                 var d = def.NewData();
                 float gain = Income(plan, ItemStats.Value(d, Mod.Appeal)) - now + ItemStats.Value(d, Mod.Comfort) * Comfort - ItemStats.Nightly(d);
+                // kısa ömürlüler (#983) ve servis (#1003): kuğu her gece yeniden alınır, çiçek haftada bir yenilenir, büfenin malzemesi her gece ödenir
+                if (row.key == ShortLived.Swan) gain -= ItemStats.Price(d);
+                else if (row.key == ShortLived.Flowers) gain -= ShortLived.FreshPrice / (float)ShortLived.FreshNights;
+                else if (row.key == Service.Buffet) gain += now * (Service.FoodStay - 1) - Service.FoodCost;
                 if (!camera && gain <= 0 && !style.random) continue;
-                if (!Fits(d)) continue;
-                list.Add(new Deal { price = ItemStats.Price(d), gain = gain, must = camera && g.Cash > 4000, buy = () => Put(d) });
+                if (!Spot(d)) continue;
+                list.Add(new Deal { price = ItemStats.Price(d), gain = gain, must = camera && g.Cash > 4000, buy = () => { if (!Spot(d)) return false; Take(d); return true; } });
             }
         }
     }

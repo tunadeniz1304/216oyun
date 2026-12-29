@@ -95,7 +95,7 @@ namespace Casino.Tests
                 Assert.AreEqual(tier == 3, VenueDefs.Of(tier).games.Contains(Key));
             }
             var d = def.NewData();
-            Assert.AreEqual(5000, ItemStats.Price(d));
+            Assert.AreEqual(3000, ItemStats.Price(d));
             Assert.AreEqual(ItemStats.Breaks("poker"), ItemStats.Breaks(Key));
             d.id = 971;
             g.Venue.hall.items.Add(d);
