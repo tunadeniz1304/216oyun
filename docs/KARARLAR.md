@@ -783,3 +783,8 @@ Yeşil çuhanın ve fildişi pencerelerin yerine 1B paleti geldi. Eski modların
 - Puro dolabının modeli zaten kameraya bakıyordu (ön yüz `-z`). Arkasını gösteren F1 menüsüydü: dolabı ön duvara ters koyuyordu. Artık VIP odanın arka duvarına düz koyar. Oyuncunun kendi döndürdüğü dolap olduğu gibi kalır.
 - Bingoda oyuncular masanın ön yarısında, yan yana oturur (30 derecede bir). Yirmi koltuğun hepsi panoyu ve çağırıcıyı görür. Koltuk sayısı ve masanın kapladığı yer değişmedi.
 - Metal kül tablası, kibrit ve sigara paketi rulet, blackjack, poker ve Hi-Lo masalarındadır. Yalnız süstür, oyuna etkisi yoktur.
+
+## Sigara makinesi (#1209)
+- Örnek alınan, 1960-70'lerin kollu makineleridir: iki sıra dikey sütun, her sütunda paketi, fiyatı ve kendi metal kolu. Tabela kırmızı zeminde el yazısı gibi, altta dar metal tepsi, sağda para plakası.
+- Kollar pirinç rengindedir: çelik kuşağın üstünde uzaktan da seçilsin diye. `PULL` yazısı kolların altında durur.
+- Markalar uydurmadır, gerçek ad ve logo yoktur. Ölçü, fiyat ve gelir değişmedi.
