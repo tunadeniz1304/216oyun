@@ -25,6 +25,15 @@ The voices of the crowd are recordings from **Freesound** (https://freesound.org
 | `ooh` | [Group Ooh Aah](https://freesound.org/s/870652/) by CHallSmith, [Crowd Ooohs and Ahhhs in Excitement](https://freesound.org/s/264499/) by noah0189 |
 | `queue` | [Small Crowd Walla](https://freesound.org/s/653920/) by IENBA |
 
+The fight, the jackpot, the tombala cage and the wind of a snowy night are also cut from **Freesound** recordings, each one licence **CC0 1.0**. `Tools/make_sounds.py --mix` mixes them:
+
+| Sound | Made from |
+| --- | --- |
+| `fight` | [G26-23-Fight Scuffle](https://freesound.org/s/438342/) by craigsmith, [Punch Sounds](https://freesound.org/s/208791/) by uEffects |
+| `jackpot` | [School or Fire House Bell](https://freesound.org/s/438203/) by craigsmith, [quarters from machine](https://freesound.org/s/320006/) by DisasterServices |
+| `tombala` | [Golfballs rolling on Wooden Surface](https://freesound.org/s/655042/) by juanstrydom2002, [Billiard Ball percussive hits](https://freesound.org/s/245397/) by Cymeon |
+| `snowwind` | [Wind during snow storm #2](https://freesound.org/s/473816/) by guyburns |
+
 If another sound file is added, it must be CC0. List it here with its name, author, source link and licence.
 
 ## Font

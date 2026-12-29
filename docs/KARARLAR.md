@@ -816,3 +816,9 @@ Yeşil çuhanın ve fildişi pencerelerin yerine 1B paleti geldi. Eski modların
 - Fedai kapıya yaklaşınca dışarıdan gelenler geri durup bakar, iş bitince yürür. Yol 2,2 saniyede açılmazsa hileciyi iter, hileci kaldırımda kendi ayağına takılır. Döner kapıda ve `Fewer effects` açıkken de bu kısa hâli oynar.
 - Atıştan kalkmaya kadar 3 saniye sürer. Gece ondan önce biterse hileci ortadan kalkar.
 - Çizilmiş kişilerin şapkası modelde ayrı bir parçadır (`PersonHat`): uçarken geride kalır, ardından uçar, kalkınca takar.
+
+## Kavga, jackpot, tombala ve kar rüzgârı kayıttan (#1201, 29 Aralık 2026)
+- `fight` (üç çekim), `jackpot`, `tombala` (üç çekim) ve karlı gecenin rüzgârı Freesound kayıtlarından karıştırıldı. Hepsi CC0, kaynakları `CREDITS.md`. Tarifleri `Tools/make_sounds.py` içinde `MIX` listesindedir.
+- Yükseklikleri eski sesle aynı ayardadır. Koddaki hâlleri yedektir, kayıt silinirse onlar çalar.
+- Tombala sesi kısadır (0,54 saniye), çünkü bir elde beş top 0,28 saniye arayla düşer. En gür vuruş, topun yerine vardığı andadır.
+- Sürekli çalan döngüler `Assets/Resources/Audio/Loops` klasöründedir ve tek seferlik efekt sayılmaz.
