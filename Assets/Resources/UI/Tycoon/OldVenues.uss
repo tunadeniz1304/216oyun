@@ -7,6 +7,7 @@
 .old-pick:hover { background-color: var(--slate-light); }
 .old-pick.on { border-color: var(--buy-line); background-color: var(--good-soft); }
 /* kendi müdürün kalınca seçim kapanır: yazısı yine okunur */
+.old-picks:disabled { opacity: 1; }
 .old-pick:disabled { opacity: 0.8; }
 .old-pick-name { font-size: 18px; margin: 0; padding: 0; color: var(--text); }
 .old-pick-line { font-size: 18px; margin: 0; padding: 0; color: var(--text-soft); }

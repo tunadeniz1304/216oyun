@@ -1,4 +1,4 @@
-/* Gece düğmeleri (#839): hamleler ve Close early alt ortada, ana ekranın çuha dilinde. Panelin kutusu görünmez, düğmeler kendi kutusunu taşır. */
+/* Gece düğmeleri (#839): hamleler ve Close early alt ortada, ana ekranın dilinde. Panelin kutusu görünmez, düğmeler kendi kutusunu taşır. */
 
 .panel.he-panel.early { padding: 0; background-color: rgba(0, 0, 0, 0); border-width: 0; }
 .early .rig { margin: 0; padding: 5px 14px 5px 12px; border-radius: 16px; background-color: var(--slate); border-color: var(--edge); border-bottom-color: var(--card-edge); color: var(--text); }

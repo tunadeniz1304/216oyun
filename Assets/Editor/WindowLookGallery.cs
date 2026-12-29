@@ -52,7 +52,7 @@ namespace Casino.EditorTools
         static VisualElement Tip(string text) => Root.Query<VisualElement>().ToList().FirstOrDefault(v => v.tooltip == text);
         static VisualElement Pause => PauseMenu.I.GetComponent<UIDocument>().rootVisualElement;
 
-        /// Resmini çeker; kutu ekrana sığar, çuha başlığı kutunun iki kenarına ve tepesine kadar gider.
+        /// Resmini çeker; kutu ekrana sığar, başlığı kutunun iki kenarına ve tepesine kadar gider.
         static void Look(string name, string box)
         {
             var at = Root.Q(className: box) ?? Pause.Q(className: box);

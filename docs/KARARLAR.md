@@ -283,7 +283,7 @@ Sayılar ve seçimler öneridir.
 141 fikirden 24'ü, yeni arayüz incelemesinin 16 maddesinin hepsi seçildi. İşler [240]-[274], yol haritası 10.
 
 - **Ölçü:** Geceye küçük görev eklenmez. Yenilikler kendiliğinden yaşanır ya da gündüz tek seçimle açılır. Karar isteyen şey az, büyük ve seyrektir.
-- **Yeni arayüz:** Koyu yeşil çuha, fildişi ve bordo; solda casino-chip rayı, altta sade çekmece. Üç mekânda ana renk aynı, yalnız ince kenar değişir. Gece defteri ve gazete krem kâğıt kalır. Pencereler, ana ekran onaylandıktan sonra değişir. Kalan bütün ekranlar da yeni görünümdedir (#907): başlık, duraklat, ayarlar, kayıt pencereleri, yardım, `Stats` ve eşya kartının içi.
+- **Yeni arayüz:** Koyu yeşil çuha, fildişi ve bordo; solda casino-chip rayı, altta sade çekmece (renkler ve fişler #1154 ile değişti, aşağıda). Üç mekânda ana renk aynı, yalnız ince kenar değişir. Gece defteri ve gazete krem kâğıt kalır. Pencereler, ana ekran onaylandıktan sonra değişir. Kalan bütün ekranlar da yeni görünümdedir (#907): başlık, duraklat, ayarlar, kayıt pencereleri, yardım, `Stats` ve eşya kartının içi.
 - **Nehir gemisi özel gece değildir** (#936): gemiye binilmez, salon her gece açıktır. Gemi haftada bir gün salona fazladan turist getirir (#940). Satın alınmaz.
 - **Kapanış:** İlk mekân 03:00, sonrakiler ekranda 05:30 ve şafak. Gecenin gerçek süresi ve hesabı değişmez.
 - **Müzik raftan indi.** Yalnız kullanım hakkı ekipte olan parçalar çalar, kaynağı yazılır.
@@ -692,3 +692,13 @@ Bedel, kira ve sayılar öneridir.
 - 60. gecede ve veda gecesinde banka, Rıza ve büyük kazanana kalan borcun hepsi kasadan alınır. Kasa eksiye düşebilir. Üç taksidi kaçan borcu yine haciz çözer.
 - Son gece borç almak serbesttir, ama ekranda taksit yerine o gece ödenecek toplam yazar.
 - `Last call` plakası rapor kapanınca yazılır; haciz ya da baskın oyunu bitirirse yazılmaz.
+
+## Gece Arduvazı ve Kehribar (#1154, Tuna)
+Yeşil çuhanın ve fildişi pencerelerin yerine 1B paleti geldi. Eski modların arayüzü değişmedi.
+- **60-30-10:** yüzeyler arduvaz (`#151A23`, `#1B222E`), kart ve kutular `#242D3C`, yazı `#F1F5F9` ve `#CBD5E1`. Kehribar (`#E0A83E`) seçili olanı ve fiyatı, yakut (`#9E2436`) ekranın tek ana düğmesini gösterir. Satın alma yeşil kaldı, "emin misin" koyu turuncu.
+- **Kâğıt kâğıt kalır:** gece defteri, `Stats` ve gazete krem. İkinci yazıları koyulaştı, kâğıdın en koyu lekesinde de 4,5:1 okunur.
+- **Mekân** yine yalnız ince kenarı değiştirir (pirinç, bakır, altın).
+- **Kumar fişi zemini kalktı:** soldaki ray ve inşa grupları düz kutuda durur. Düzenleri #1156'da değişecek.
+- **Kapalı düğme solmaz,** zemini söner ve yazısı okunur kalır. Parlayan gösterge de açık renge dönmez, yazısı renk değiştirmez.
+- **Basılan her yer** 1280x720'de en az 32 piksel (48 birim).
+- **Katalog resmi** 512x384, üç ışıklı stüdyo, yerde yumuşak gölge, saydam kenar. Portre omuz ve baş, 256x256; şapka ve topuz da kareye girer.
