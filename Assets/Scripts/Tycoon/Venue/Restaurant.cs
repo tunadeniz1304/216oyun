@@ -52,8 +52,13 @@ namespace Casino.Tycoon
             if (!Kitchen.Open) return (Rooms.Has(RoomKind.Kitchen) ? "Closed until the kitchen works." : "Closed without a kitchen.") + costs;
             if (g.Find<NightShift>()?.Plan().VipSeats is null or 0) return "VIP guests need an open table in the VIP room." + costs;
             int n = Extra(g);
-            int diners = g.Find<NightShift>().Plan().vips + (Serving ? 0 : n);
-            return $"About {(n > 0 ? $"+{n} VIP guest{(n == 1 ? "" : "s")}, " : "")}+{Lang.Money(diners * RestaurantNumbers.Cover)} and +{RestaurantNumbers.Reputation} reputation a night." + costs;
+            return Words(n, g.Find<NightShift>().Plan().vips + (Serving ? 0 : n)) + costs;
+        }
+        /// Bir gecenin tahmini: rich zenginden yalnız tabağı yetenler para bırakır (#1234).
+        internal static string Words(int n, int rich)
+        {
+            int diners = Mathf.Min(rich, KitchenNumbers.Meals), left = rich - diners;
+            return $"About {(n > 0 ? $"+{n} VIP guest{(n == 1 ? "" : "s")}, " : "")}+{Lang.Money(diners * RestaurantNumbers.Cover)} and +{RestaurantNumbers.Reputation} reputation a night.{(left > 0 ? $" {left} VIP guest{(left == 1 ? " gets" : "s get")} no plate." : "")}";
         }
 
         public override void Dev(DevMenu m)

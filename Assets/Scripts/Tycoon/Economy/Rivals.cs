@@ -42,20 +42,20 @@ namespace Casino.Tycoon
         // ---------- bizim talebimiz (öneri) ----------
         public const float DemandLeast = .8f, DemandMost = 1.25f;
 
-        // ---------- kartlar (öneri), bedeller mekâna göre ----------
+        // ---------- kartlar (öneri), bedeller mekâna göre: docs/DENGE.md #1010 gecelik kârıyla orantılı (#1234) ----------
         /// Biz mahallemizdeki rakipten çok kazanınca 8.1 ve 8.3 daha sık gelir (D-15).
         public const float EnviedWeight = 1.5f;
         // 8.1 fiyat kırma. 8.1 reklamı (3 gece, rakip cazibesi -2, ısı yok) üç mekânda da günlük kampanyanın bedelinin 2 katıdır.
-        public static readonly int[] Cut = { 60, 270, 1200 }, Advertise = { 240, 1100, 4800 };
+        public static readonly int[] Cut = { 90, 400, 2050 }, Advertise = { 360, 1600, 8000 };
         /// Fiyat indirilen gece: gelen müşteri ve bütün oyunların kasa payı.
         public const float CutDemand = 1.1f, CutEdge = .95f;
         public const int AdvertNights = 3, SabotageHeat = 10;
         public const float AdvertDemand = 1.15f, AdvertAppeal = -2, SabotageReputation = -8, SabotageAppeal = -3;
         // oyuncunun kendi başlattığı reklam (#548): taktiksel bir kaldıraçtır; yalnız bu gece +%15 talep ve +6 ısı verir, her gün kâr bastıran garanti bir makine değildir.
-        public static readonly int[] Campaign = { 120, 550, 2400 };
+        public static readonly int[] Campaign = { 180, 800, 4000 };
         public const int CampaignHeat = 6;
         // 8.2 "orası hileli"
-        public static readonly int[] Notice = { 70, 325, 1400 };
+        public static readonly int[] Notice = { 105, 480, 2400 };
         /// Karşı söylenti rakibi vurur ama kendi adımızı da kirletir; susmak yalnız güven götürür (#688). Eskiden susmak her bakımdan kötüydü.
         public const float NoticeTrust = 2, RumourTrust = -2, RumourReputation = -6, RumourShame = -4, IgnoreTrust = -5;
         /// 8.2 "Prove it" (#840, öneri): rakip, bize güvenildiği ölçüde yalancı çıkar. Yalansa onun itibarı, doğruysa bizimki düşer.
@@ -72,14 +72,14 @@ namespace Casino.Tycoon
         /// Rakibin ilk krupiyesinin en düşük yeteneği ve ayartılınca yerine gelenin yeteneği.
         public const int StarSkill = 4, StarNext = 3;
         // 8.4 haftanın iddiası
-        public static readonly int[] Stake = { 180, 820, 3600 };
+        public static readonly int[] Stake = { 260, 1250, 5700 };
         public const int BetWon = 4, BetLost = -3;
         // 8.5 bedava çay: küçük kahve kumarhanenin müşterisini çekemez, son mekânı 2. Gece kulübünde çay değil kokteyl dağıtır (#742)
         public const int TeaUntil = 2;
-        public static readonly int[] Treat = { 55, 270 };
+        public static readonly int[] Treat = { 80, 400 };
         public const float TeaDemand = .75f;
         // 8.7 gösteri gecesi: çayın 3. mekândaki karşılığı
-        public const int ShowTier = 3, ShowCost = 1200;
+        public const int ShowTier = 3, ShowCost = 2050;
         public const float ShowDemand = .8f;
         // 8.6 rakibe baskın
         public const float RaidReputation = -8, RaidGuests = .5f, CrowdDemand = 1.4f;
