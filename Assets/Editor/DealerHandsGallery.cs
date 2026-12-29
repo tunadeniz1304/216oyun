@@ -66,7 +66,7 @@ namespace Casino.EditorTools
                         {
                             int s = turner; var visual = item.transform.GetChild(0); var cage = visual.Find(TombalaRound.Cage);
                             float gap = item.seats[s].user && item.seats[s].user.TryGetComponent<HandReach>(out var h) ? (h.Palm - cage.TransformPoint(TombalaRound.TombalaGrip)).magnitude : 9;
-                            Debug.Log($"KRUPIYELER kol {s}: {gap:F3}"); Check(gap < .08f, $"el kolda değil: {gap:F3}");
+                            Debug.Log($"KRUPIYELER kol {s}: {gap:F3} {item.Bets.HandTime:F2} {item.seats[s].user?.body.act} {item.seats[s].user?.body.Doing}"); Check(gap < .08f, $"el kolda değil: {gap:F3}");
                         }
                         foreach (var (name, yaw) in new[] { ("a", 20f), ("b", -45f) })
                         {

@@ -97,7 +97,6 @@ namespace Casino.Tycoon
         /// Garson masada kapağı kaldırır, tabak müşterinin önünde kalır. Müşteri makinedeyse ya da ayaktaysa tabağı elden alır, masaya bir şey konmaz.
         internal void Lay(Agent waiter, Agent guest, float seconds)
         {
-            Debug.Log($"MUTFAK servis masa: {guest?.seat?.item?.data.type} oturuyor {guest?.Seated} yer {guest?.seat?.item?.PlateSpot(guest)}");
             if (guest && guest.Seated && guest.seat.item is { } item && item && item.PlateSpot(guest) is { } spot) Tray(TablePlate.On(waiter.body, guest, spot, item.data.scale, seconds));
         }
         void Tray(TablePlate p) { plates.RemoveAll(x => !x); plates.Add(p); }

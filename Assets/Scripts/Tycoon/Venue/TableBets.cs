@@ -400,6 +400,8 @@ namespace Casino.Tycoon
         }
         /// Oyuncu işini sol eliyle mi yapıyor?
         public bool LeftHand(int seat) => round is PackRound pack && pack.LeftHand(seat);
+        /// Kafesin kolu masanın ortasındadır, çeviren eğilir.
+        public bool Bows(int seat) => round is TombalaRound cage && cage.ThrowerHand(seat) != null;
         /// Yemek tabağının yeri: oyuncunun önünde, fişlerinin öbür yanında (#1172).
         public Vector3 PlateAt(int seat)
         {

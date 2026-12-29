@@ -509,6 +509,7 @@ Fiyat işte yazılıydı, kalan sayılar öneridir.
 - Dört kişi oynar, kartını dolduran bahsinin dört katını alır. Bu büyük kazanç sayılır: kazanan uzun sevinir, salon dönüp bakar.
 - Kasa kart parasının %8'ini tutar: esnafın aldırmadığı en yüksek pay. Tek kuralı vardır, masada ayarı yoktur.
 - Krupiye ve elektrik istemez: kafes elle çevrilir, makine sayılmaz.
+- Kafesi kolun iki yanında oturanlardan biri çevirir (#1172): arkadaki sağ eliyle, o yoksa öndeki sol eliyle. İkisi de oynamıyorsa kafes durur, toplar yine iner.
 
 ## Jeton itici (#969)
 Fiyat işte yazılıydı, kalan sayılar öneridir.
@@ -526,7 +527,7 @@ Kararı #948'in cevapları verdi. Aşağıdaki ayrıntılar öneridir.
 ## Bingo salonu (#984)
 Fiyat işte yazılıydı, kalan sayılar öneridir.
 - Tek eşyadır: sahnedeki sunucu, tahta, kafes ve dört masa birlikte gelir. Yirmi kişi oynar.
-- Sunucu krupiyedir, onsuz oyun açılmaz.
+- Sunucu krupiyedir, onsuz oyun açılmaz. Küreyi kolundan çevirir, çekilen topu salona kaldırıp okur (#1172).
 - Kasa kart parasının %8'ini tutar. Kazanan bahsinin 4 ya da 14 katını alır. Tek kuralı vardır, ayarı yoktur.
 
 ## Yeni oda bir gecede yapılır (#992)
@@ -619,6 +620,7 @@ Sayılar öneridir, gelir botla ölçüldü (docs/DENGE.md).
 - Yalnız 3. mekânda: $7.000, kira $250. Müdür, güvenlik ve sayım odası gibi boş kalan yere açılır, öteki odaları daraltmaz. Oda hakkı bir arttı, "Bütün odalar" hedefine girmez.
 - Kalkmak üzere olan oyuncu %50 ihtimalle yemek söyler ve masasında kalır. Bir gecede en çok 14 tabak çıkar, kimse iki kez yemez. Tabak $30 ile $60 arasıdır, raporda "Food" satırına yazılır.
 - Garson tabağı mutfağın penceresinden alır, kapaklı tepsiyle masaya götürür, para teslimde yazılır. Müşteri yoldaki tabağı en çok 30 saniye bekler. Garson yoksa ya da doluysa yemek hemen satılır, içkide olduğu gibi.
+- Aşçı kapaklı tabağı pencereye yürüyüp garsona uzatır (#1172). Aşçı 7 saniyede veremezse garson tabağı beklemeden alır. Masada kapak kalkar, tabak müşteri kalkana kadar ya da en çok 25 saniye önünde durur. Makinede oynayan ya da ayakta olan tabağı elden alır.
 - Deniz gören lokanta (#935) varsa zenginler orada, bu mutfağın tabaklarından yer ve iki katını öder. Lokanta tek başına yemek satmaz: tek mutfak, yemeğin tek gelir satırı.
 - Balina, hileci ve sivil polis yemek söylemez. Aşçı yalnız görüntüdür: maaşı ve kaydı yoktur.
 - F1: "Open the kitchen", "Order a meal".
