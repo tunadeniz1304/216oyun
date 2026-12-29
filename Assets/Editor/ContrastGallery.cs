@@ -110,6 +110,7 @@ namespace Casino.EditorTools
         /// Zemini salon olan yazıya bakmaz: onların kendi dış çizgisi var.
         public static void Look(VisualElement root, string at, int width)
         {
+            if (GameMode.OldMenu) return; // eski modların arayüzü değişmez
             float scale = width / root.worldBound.width;
             foreach (var l in root.Query<Label>().ToList().Where(l => Seen(l) && Inside(l) && !string.IsNullOrWhiteSpace(l.text)))
             {
@@ -127,11 +128,10 @@ namespace Casino.EditorTools
 
         static void Tell(string key, string what) { if (told.Add(key)) Problems.Add("OKUNMA " + what); }
 
-        /// Belirirken ya da kaybolurken yakalanan yazı ölçülmez.
-        static readonly string[] Passing = { "toast", "goal-card", "staff-card" };
+        /// Belirirken ya da kaybolurken yakalanan yazı ölçülmez. Kapalı düğme ölçülür: onun da yazısı okunur kalmalı.
         static bool Moving(VisualElement e)
         {
-            for (; e != null; e = e.parent) if (e.resolvedStyle.opacity < .99f && Passing.Any(e.ClassListContains)) return true;
+            for (; e != null; e = e.parent) if (e.resolvedStyle.opacity < .99f && e.enabledInHierarchy && !e.ClassListContains("off") && !e.ClassListContains("shut")) return true;
             return false;
         }
 
