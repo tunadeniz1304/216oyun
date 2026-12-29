@@ -59,6 +59,22 @@ namespace Casino.Tests
             finally { BotPlayer.Off.Clear(); }
         }
 
+        /// 2. mekâna geçemeyen oyunun nedeni raporda görünür (#1131).
+        [Test] public void The_report_says_what_the_first_venue_is_missing()
+        {
+            var r = new BotPlayer(BotPlayer.Style("balanced"), 5, 6).Play();
+            Assert.AreEqual(0, r.entered[2], "altı gecede taşındı, tohumu değiştir");
+            Assert.IsTrue(r.waits.Keys.Any(k => k.StartsWith("1/")), "eksik şart yok");
+            Assert.IsFalse(r.waits.Keys.Any(k => k.StartsWith("2/")));
+            Assert.IsNotEmpty(r.lastWait);
+            string table = BalanceReport.Table(BotPlayer.Style("balanced"), new() { r });
+            StringAssert.Contains("| 1. mekânda eksik kalan şart, oyun başına gece | " + r.waits.OrderByDescending(x => x.Value).First().Key[2..] + " ", table);
+            StringAssert.Contains("| 2. mekâna geçemeden biten: " + r.ending + ", son eksik " + r.lastWait + " | 1 oyun, tohum 5 |", table);
+            StringAssert.DoesNotContain("2. mekânda eksik kalan şart", table);
+            Assert.IsNotEmpty(r.fame); Assert.IsTrue(r.fame.Keys.All(k => k.StartsWith("1/")), "itibarın sebebi mekânıyla yazılmalı");
+            StringAssert.Contains("| 1. mekânda itibarı değiştiren, 10 gecede | " + r.fame.OrderByDescending(x => System.Math.Abs(x.Value)).First().Key[2..] + " ", table);
+        }
+
         [Test] public void The_players_save_is_not_touched()
         {
             Directory.CreateDirectory(dir);
