@@ -91,7 +91,8 @@ namespace Casino.Tests
 
         [TestCase("vs-trouble", "No power: the old wiring already runs 3 machines. Fix it in the Venue window.", "No power")]
         [TestCase("tw-panel", "Guests cannot reach this table", "Unreachable")]
-        [TestCase("vs-adds", "A whale sits here if guests feel 3% or less and trust you.", "Whale seat")]
+        [TestCase("vs-adds", "VIP table: VIP guests and whales sit here. Whales come if guests feel 5% or less and trust you.", "VIP guests and whales")]
+        [TestCase("vs-adds", "VIP table: only VIP guests sit here.", "VIP guests only")]
         [TestCase("vs-adds", "Guests at 2 tables close to it are happier.", "Cheers 2 tables")]
         [TestCase("vs-adds", "Close to this table: Plant, Camera.", "Near: Plant, Camera")]
         public void Long_lines_keep_their_full_text(string cls, string full, string brief)

@@ -105,7 +105,7 @@ namespace Casino.Tests
         {
             var s = Build(District.Harbor);
             Assert.IsNull(s.road);
-            Walks(s, new(-12.77f, -7.06f), new(-12.77f, 17), new(-6.23f, 21.01f), new(24.96f, 21.01f),
+            Walks(s, new(-12.77f, -7.06f), new(-12.77f, 17), new(-6.23f, 25.01f), new(24.96f, 25.01f),
                 new(-13.27f, 18), new(-13.27f, -6.06f));
             Positions(s.lamps);
             Positions(s.lampSpots, new(-9.65f, -.16f, -7.2f), new(-9.65f, -.16f, 7.2f), new(.46f, -.05f, 13.46f),

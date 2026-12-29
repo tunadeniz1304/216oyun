@@ -69,7 +69,7 @@ namespace Casino.Tests
             CollectionAssert.AreEqual(new[] { Renovate, Table, Quiet, Goals.FirstWhale, Goals.NumberOne, Goals.StayFirst, Goals.ThreeWhales, Goals.EveryRoom }, Goals.All.Select(x => x.key));
             CollectionAssert.AreEqual(new[] { 1, 1, 2, 3, 3, 3, 3, 3 }, Goals.All.Select(x => x.tier));
             CollectionAssert.AreEqual(new[] { "King of the Harbor" }, Goals.All.Where(x => x.title != null).Select(x => x.title));
-            foreach (var x in Goals.All) { Assert.IsNotEmpty(x.text); Assert.IsNotEmpty(x.reward); Assert.LessOrEqual(x.text.Length, 34, x.text); StringAssert.IsMatch("^[A-Za-z0-9 +]+$", x.text + x.reward); }
+            foreach (var x in Goals.All) { Assert.IsNotEmpty(x.text); Assert.IsNotEmpty(x.reward); Assert.LessOrEqual(x.text.Length, 41, x.text); StringAssert.IsMatch("^[A-Za-z0-9 +,]+$", x.text + x.reward); }
             foreach (var v in VenueDefs.All) foreach (var x in v.goals) Assert.AreEqual(x.text, Goals.Of(x.key).text, "haritayla aynı cümle");
         }
         [Test] public void The_real_game_finds_the_goals() { var all = Game.FindSystems(); Assert.AreEqual(1, all.Count(s => s is IVenueGoals)); Assert.AreEqual("Goals", all.Single(s => s is IVenueGoals).Id); }

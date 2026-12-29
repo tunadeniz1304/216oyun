@@ -580,7 +580,7 @@ namespace Casino.Tycoon
         {
             var box = TycoonHud.Box("rp-say", col);
             var look = EventFaces.Of(Speaker.Necmi);
-            TycoonHud.Box("rp-face", box).style.backgroundImage = Portraits.Of("event " + look.Key, () => look);
+            TycoonHud.Box("rp-face", box).style.backgroundImage = Portraits.Of("paper " + look.Key, () => look, Portraits.Paper);
             var text = TycoonHud.Box("rp-words", box);
             text.Add(Hud.Text(EventTexts.Name(Speaker.Necmi), "rp-who"));
             text.Add(Hud.Text(Words(r), "rp-line"));

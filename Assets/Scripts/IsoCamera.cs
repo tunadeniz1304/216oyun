@@ -58,11 +58,14 @@ namespace Casino
                 var d = Vector2.zero; if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) d.x--; if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) d.x++; if (kb.wKey.isPressed || kb.upArrowKey.isPressed) d.y++; if (kb.sKey.isPressed || kb.downArrowKey.isPressed) d.y--;
                 var q = Quaternion.Euler(0, Yaw, 0); target += q * new Vector3(d.x, 0, d.y * 1.6f) * (size * 1.1f * dt);
             }
-            var r = World.I.data.room; target.x = Mathf.Clamp(target.x, -r.w * .7f, r.w * .7f); target.z = Mathf.Clamp(target.z, -r.d * .7f, r.d * .7f); target.y = 0;
+            var r = World.I.data.room; target.x = Mathf.Clamp(target.x, -r.w * .7f, r.w * .7f); target.z = Mathf.Clamp(target.z, South(r, Tycoon.Surroundings.I ? Tycoon.Surroundings.I.pier : null), r.d * .7f); target.y = 0;
             float k = 1 - Mathf.Exp(-14 * dt); smooth = Vector3.Lerp(smooth, target, dragging ? 1 : k); smoothSize = Mathf.Lerp(smoothSize, size, k); yaw = Mathf.Lerp(yaw, Yaw, 1 - Mathf.Exp(-9 * dt));
             var rot = Quaternion.Euler(Mathf.Lerp(Pitch, close.pitch, closer), Mathf.LerpAngle(yaw, close.yaw, closer), 0);
             transform.SetPositionAndRotation(Vector3.Lerp(smooth, close.at, closer) - rot * Vector3.forward * Dist, rot); cam.orthographicSize = Mathf.Lerp(smoothSize, close.size, closer);
         }
+
+        /// Kameranın gidebildiği güney ucu. Sahilde gemi ve iskele de görülebilsin diye geminin durduğu yere kadar sürer (#1239).
+        internal static float South(RoomData r, Tycoon.BoatLanding.Pier pier) => pier == null ? -r.d * .7f : Mathf.Min(-r.d * .7f, pier.berth.z);
 
         /// Hedef kamera konumuna göre ekrandaki noktanın zemindeki karşılığı.
         Vector3 Ground(Vector2 sp, float s)

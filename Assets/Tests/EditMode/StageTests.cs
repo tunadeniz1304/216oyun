@@ -85,6 +85,18 @@ namespace Casino.Tests
             Assert.IsNull(staff.WhyLocked(Role.Singer));
         }
 
+        /// Yapılan sahnede o gece kimse çıkmaz: maaşı boşa gitmesin (#1236).
+        [Test] public void Nobody_is_hired_while_the_stage_is_being_built()
+        {
+            Open();
+            var zone = Hall.rooms.Single(z => z.room == nameof(RoomKind.Stage));
+            zone.opens = g.Night + 1;
+            Assert.AreEqual(Rooms.OpensLater, staff.WhyLocked(Role.Singer));
+            Assert.IsNull(staff.Hire(Role.Singer, 0));
+            zone.opens = g.Night;
+            Assert.IsNull(staff.WhyLocked(Role.Singer));
+        }
+
         [Test] public void First_a_singer_then_a_pianist()
         {
             Open();

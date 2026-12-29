@@ -33,7 +33,7 @@
 .he-heat-fill.hp4 { background-color: var(--heat-alarm); }
 
 /* şeridin sonundaki simge düğmesi: karton kutu (#974) */
-.he-top-btn { flex-shrink: 0; width: 46px; height: 50px; align-items: center; justify-content: center; border-radius: 12px; }
+.he-top-btn { flex-shrink: 0; width: var(--press); height: 50px; align-items: center; justify-content: center; border-radius: 12px; }
 .he-top-btn:hover { background-color: var(--slate-light); }
 .he-top-btn.off { opacity: 0.45; }
 
@@ -92,7 +92,7 @@
 .he-stat.flash-good .he-state, .he-stat.flash-bad .he-state, .he-stat.flash-good .he-low, .he-stat.flash-bad .he-low { color: var(--text); }
 
 .scrim.he-dim { background-color: rgba(10, 16, 24, 0.72); }
-.he-window { min-width: 640px; max-width: 1200px; max-height: 90%; padding: 20px 24px; }
+.he-window { min-width: 640px; max-width: 1200px; max-height: 95%; padding: 20px 24px; }
 /* ---------- pencereler ve kartlar (#847, #1154): arduvaz zemin, koyu başlık, mekânın ince kenarı. Düzen Hud.uss'teki gibidir ---------- */
 .panel { background-color: var(--slate); border-color: var(--edge); color: var(--text); }
 .move-window > .side-head, .he-window > .side-head { flex-shrink: 0; margin: -20px -24px 10px -24px; padding: 8px 16px 8px 24px; background-color: var(--slate-deep); border-bottom-width: 2px; border-color: var(--edge); border-top-left-radius: 12px; border-top-right-radius: 12px; }
