@@ -120,7 +120,7 @@ namespace Casino.Tests
             StringAssert.Contains("Selim", Line("8.1", 0));
             StringAssert.Contains("Selim", Line("8.2", 1));
             StringAssert.DoesNotContain("Selim", Line("8.5"));
-            Assert.AreEqual(1, Regex.Matches(Line("8.3"), "Selim").Count, "ad bir kez geçer");
+            Assert.AreEqual(1, Regex.Matches(Line("8.3"), "Selim").Count, "ad bir kez geçer"); StringAssert.Contains("Selim works for us now", Line("8.3"));
         }
 
         [Test] public void Others_and_one_day_hires_do_not_join_the_rival()
@@ -131,6 +131,7 @@ namespace Casino.Tests
             staff.Fire(waiter);
             staff.Fire(Dealer("Nil", g.Night));
             Assert.IsEmpty(rivals.Data.dealers);
+            for (int i = 0; i < 2; i++) { StringAssert.DoesNotContain("Nil", Line("8.3", i)); StringAssert.DoesNotContain(waiter.name, Line("8.3", i)); StringAssert.DoesNotContain("works for us now", Line("8.3", i)); }
         }
 
         [Test] public void The_poached_dealer_goes_too_and_is_forgotten_when_back()

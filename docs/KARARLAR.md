@@ -703,6 +703,12 @@ Yeşil çuhanın ve fildişi pencerelerin yerine 1B paleti geldi. Eski modların
 - **Basılan her yer** 1280x720'de en az 32 piksel (48 birim).
 - **Katalog resmi** 512x384, üç ışıklı stüdyo, yerde yumuşak gölge, saydam kenar. Portre omuz ve baş, 256x256; şapka ve topuz da kareye girer.
 
+## Olay kartları doğru kişiyle açılır (#1168)
+- 8.3 yalnız gerçekten o rakibe geçmiş krupiyeyi anar.
+- Hasan Amca eski mekânda çalışıyorsa 10.2'de gelmez, telefonla arar. Kart atlansaydı 10.3 hiç gelmezdi.
+- 3.4 salondaki fedai için ve salonda müşteri varken gelir, kamera masasındakini seçmez. 6.8 boş salonda gelmez.
+- Gündüz kartının kalan süresi kayda yazılır; kaydedip yükleyen süreyi baştan almaz.
+
 ## Kamera, haksız oyun ve adlar (#1166)
 - Çalışan bir kamera kasa, banko, yazar kasa ya da bardan birini görüyorsa parayı görüyor sayılır. Eskiden yalnız sıradaki ilk para yerine bakılıyordu.
 - Kameranın dükkân kartı, kamera masasında kimse yokken %5, varken %10 yazar.
