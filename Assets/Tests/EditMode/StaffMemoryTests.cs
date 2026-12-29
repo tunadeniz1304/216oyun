@@ -139,18 +139,14 @@ namespace Casino.Tests
             Reload();
             CollectionAssert.AreEqual(Enumerable.Range(3, 5).Select(i => ("Worker" + i, i)), staff.Data.fired.Select(x => (x.name, x.night)));
             CollectionAssert.AreEqual(Enumerable.Range(3, 5).Select(i => ("Guest" + i, i)), guests.Data.banned.Select(x => (x.name, x.night)));
-            StringAssert.Contains("Worker7", Line("8.3"));
-            StringAssert.Contains("Worker6", Line("8.3", 1));
+            Assert.AreEqual(EventTexts.Get("8.3").Intro(0), Line("8.3"), "garson rakibe geçmez (#1168)");
             StringAssert.Contains("Guest7", Line("1.3"));
             StringAssert.Contains("Guest6", Line("1.3", 1));
             Reload(true);
             foreach (var id in new[] { "8.3", "1.3" }) Assert.AreEqual(EventTexts.Get(id).Intro(0), Line(id));
             Fire("WorkerNew"); guests.Ban("GuestNew"); // ad listesinde olmayan adlar: zar aynı adı bir çalışana verirse test düşüyordu
-            StringAssert.Contains("WorkerNew", Line("8.3"));
             StringAssert.Contains("GuestNew", Line("1.3"));
-            StringAssert.DoesNotContain("WorkerNew", Line("8.3", 1));
             StringAssert.DoesNotContain("GuestNew", Line("1.3", 1));
-            staff.ForceHire(Role.Waiter).name = "WorkerNew";
             StringAssert.DoesNotContain("WorkerNew", Line("8.3"));
         }
 

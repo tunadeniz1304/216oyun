@@ -74,25 +74,29 @@ namespace Casino.Tycoon
 
         /// Fotoğrafa ne yapıldığını bilir.
         public const string HiredIntro = " Now I serve tea here again.";
+        public const string AwayIntro = " Now I serve tea at your old place.";
         public const string FiredIntro = " I miss serving tea here since you let me go.";
         public override string Intro(int times) =>
             Text.intros[House.Data.photo switch { "hang" => 1, "keep" => 2, _ => 0 }] +
-            (Memory?.Hired == true ? HiredIntro : Memory?.Fired == true ? FiredIntro : "");
+            (Memory?.Hired == true ? HiredIntro : Away ? AwayIntro : Memory?.Fired == true ? FiredIntro : "");
 
+        /// Eski mekânda çalışıyorsa gelmez, oradan arar: hikâye yine sürer (#1168).
+        bool Away => G != null && Memory is { Hired: false, Away: true };
+        public override bool Phone => owner != null && Away;
         /// Çalışansa zaten salondadır.
-        public override void Shown() { if (Memory is { Hired: false }) Memory.Visit(); }
+        public override void Shown() { if (Memory is { CanVisit: true }) Memory.Visit(); }
 
         public override int Cost(string key) => key == "chair" ? CoffeeHouseTuning.Chair : 0;
         /// Çalışana sandalye önerilmez (#497).
-        public override bool Hidden(string key) => key == "chair" && Memory is { Hired: true };
-        public override string WhyNot(string key) => key != "play" ? null : Memory == null ? "Not possible now" : Memory.Hired ? "He works here now" : null;
+        public override bool Hidden(string key) => key == "chair" && Memory is { CanVisit: false };
+        public override string WhyNot(string key) => key != "play" ? null : Memory == null ? "Not possible now" : Memory.Hired ? "He works here now" : Away ? "He is at work" : null;
 
         public override Outcome Choose(string key)
         {
             House.Data.visit = key;
             if (key == "play") Memory.Lose();
             else G.Add(Stat.Trust, key == "chair" ? CoffeeHouseTuning.ChairTrust : CoffeeHouseTuning.ListenTrust, Text.title);
-            if (Memory is { Hired: false }) Memory.Answer(key == "play" ? "play" : "refuse"); // oynamayan evine döner
+            if (Memory is { CanVisit: true }) Memory.Answer(key == "play" ? "play" : "refuse"); // oynamayan evine döner
             return Outcome.Done;
         }
     }
