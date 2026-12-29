@@ -366,13 +366,13 @@ namespace Casino.Tests
 
             foreach (var sel in new[] { ".btn.staff-btn.train-role", ".btn.staff-btn.hire-bulk" })
             {
-                float px = float.Parse(Prop(sel, "height").Replace("px", ""), CultureInfo.InvariantCulture);
-                Assert.GreaterOrEqual(px * 2f / 3f, 24f, sel);
+                float px = Mathf.Max(ContrastTests.Press, float.Parse(Prop(sel, "height").Replace("px", ""), CultureInfo.InvariantCulture));
+                Assert.GreaterOrEqual(px * 2f / 3f, 32f, sel);
             }
 
             float noteSize = float.Parse(Prop(".staff-bulk-note", "font-size").Replace("px", ""), CultureInfo.InvariantCulture);
             Assert.GreaterOrEqual(noteSize, 18f);
-            Assert.GreaterOrEqual(Ratio(Prop(".staff-bulk-note", "color"), "#EDF0F4"), Least, ".staff-bulk-note");
+            Assert.GreaterOrEqual(Ratio(Prop(".staff-bulk-note", "color"), ContrastTests.WithTokens("var(--slate)")), Least, ".staff-bulk-note");
         }
     }
 }

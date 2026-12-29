@@ -14,9 +14,9 @@ namespace Casino.Tests
             CollectionAssert.DoesNotContain(icons, Ico.Box);
         }
 
-        [Test] public void Face_and_scale_stand_out_on_the_green_bar()
+        [Test] public void Face_and_scale_stand_out_on_the_bar()
         {
-            ColorUtility.TryParseHtmlString("#1D4637", out var bar);
+            ColorUtility.TryParseHtmlString("#1B222E", out var bar);
             for (int mood = 0; mood < 3; mood++) Assert.GreaterOrEqual(Contrast(TycoonHud.FaceColour(mood), bar), 3, "yüz " + mood);
             foreach (TrustLevel level in System.Enum.GetValues(typeof(TrustLevel))) Assert.GreaterOrEqual(Contrast(TycoonHud.ScaleColour(level), bar), 3, "terazi " + level);
         }

@@ -67,7 +67,7 @@ namespace Casino.EditorTools
             foreach (var key in pics)
             {
                 Check(ThumbStudio.Pics.TryGetValue(key, out var pic), key + ": dükkân resmi yok"); if (!pic) continue;
-                System.IO.File.WriteAllBytes($"Builds/lights_card_{key}.png", pic.EncodeToPNG());
+                System.IO.File.WriteAllBytes($"Builds/lights_card_{key}.png", ThumbGallery.Png(pic));
             }
 
             Clear(); Check(G.OpenNight(), "gece açılmadı: " + G.WhyClosed());

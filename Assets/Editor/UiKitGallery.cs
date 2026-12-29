@@ -36,16 +36,15 @@ namespace Casino.EditorTools
         {
             var show = Root.Q(className: "kit-show");
             Check(show != null, name + ": sayfa açılmadı"); if (show == null) return;
-            var all = Root.Query().Where(e => e.GetClasses().Any(c => c is "kit-capsule" or "kit-tray" or "kit-card" or "kit-button" or "kit-chip")).ToList();
+            var all = Root.Query().Where(e => e.GetClasses().Any(c => c is "kit-capsule" or "kit-tray" or "kit-card" or "kit-button" or "kit-tile")).ToList();
             Check(all.Count > 30, $"{name}: yalnız {all.Count} parça var");
             foreach (var e in all)
             {
                 string who = $"{name}: {string.Join(".", e.GetClasses())}";
                 var s = e.resolvedStyle.backgroundImage.sprite;
                 if (s == null) { Problems.Add(who + " görselsiz"); continue; }
-                bool chip = e.ClassListContains("kit-chip");
                 if (e != show && !show.worldBound.Contains(e.worldBound.center)) Problems.Add(who + " tepsinin dışında");
-                if (!chip && (e.worldBound.width < s.border.x || e.resolvedStyle.unitySliceLeft < 0)) Problems.Add(who + " köşesi sığmıyor");
+                if (e.worldBound.width < s.border.x || e.resolvedStyle.unitySliceLeft < 0) Problems.Add(who + " köşesi sığmıyor");
                 foreach (var l in e.Children().OfType<Label>()) if (l.worldBound.width > e.worldBound.width - 4 || l.worldBound.height > e.worldBound.height) Problems.Add($"{who} yazısı taşıyor: {l.text}");
             }
             var edges = Root.Query(className: "kit-capsule").ToList().Where(e => !e.ClassListContains("kit-on")).Select(e => e.resolvedStyle.unityBackgroundImageTintColor).Distinct().ToList();

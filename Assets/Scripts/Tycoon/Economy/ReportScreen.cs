@@ -423,14 +423,16 @@ namespace Casino.Tycoon
         bool details;
 
         /// Başlığın altındaki kapalı ayrıntı kutusu; başlığa tıklanınca açılıp kapanır.
-        static VisualElement Fold(VisualElement list, VisualElement head)
+        /// press: basılan yer başlıktan büyükse (göstergenin çubuğu da basılır).
+        static VisualElement Fold(VisualElement list, VisualElement head, VisualElement press = null)
         {
+            press ??= head;
             var fold = TycoonHud.Box("rp-fold", list);
             var sign = Hud.Text("+", "rp-sign");
             head.Add(sign);
-            head.AddToClassList("rp-opens");
-            head.pickingMode = PickingMode.Position;
-            head.RegisterCallback<ClickEvent>(_ => { Sfx.Play("click"); Open(fold, !fold.ClassListContains("rp-open")); });
+            press.AddToClassList("rp-opens");
+            press.pickingMode = PickingMode.Position;
+            press.RegisterCallback<ClickEvent>(_ => { Sfx.Play("click"); Open(fold, !fold.ClassListContains("rp-open")); });
             fold.userData = sign;
             return fold;
         }
@@ -624,14 +626,15 @@ namespace Casino.Tycoon
         {
             foreach (var (stat, name) in gauges)
             {
-                var row = TycoonHud.Box("rp-row rp-gauge", col);
+                var box = TycoonHud.Box("rp-gauge-box", col);
+                var row = TycoonHud.Box("rp-row rp-gauge", box);
                 row.Add(Hud.Text(name, "rp-name"));
                 row.Add(Hud.Text(Span(r, stat), "rp-num"));
-                var track = TycoonHud.Box("rp-track", col);
+                var track = TycoonHud.Box("rp-track", box);
                 TycoonHud.Box("rp-now", track).style.width = Length.Percent(Mathf.Clamp(r.End(stat), 0, 100));
                 TycoonHud.Box("rp-was", track).style.left = Length.Percent(Mathf.Clamp(r.Start(stat), 0, 100)); // dünkü yeri
-                row.tooltip = Why(r, stat); // nedenler üstüne gelince de okunur
-                Fold(col, row).Add(Hud.Text(Why(r, stat), "rp-why"));
+                row.tooltip = box.tooltip = Why(r, stat); // nedenler üstüne gelince de okunur
+                Fold(col, row, box).Add(Hud.Text(Why(r, stat), "rp-why"));
             }
         }
 
