@@ -744,3 +744,9 @@ Yeşil çuhanın ve fildişi pencerelerin yerine 1B paleti geldi. Eski modların
 - Soldaki düğmelerde simge ve ad karenin içindedir. `Rooms` ve `Stats` da 3B simge aldı.
 - Çekmece tek parça vitrindir, sağ üst köşesinde yalnız ✕ durur. Bütün ipuçları en üst katta açılır, kapı düğmesinin arkasında kalmaz.
 - Seçili eşyanın araçları kapı düğmesine binecekse soluna çekilir.
+
+## Staff ekranı (#1157)
+- Team üç sütunlu kart ızgarasıdır: büyük portre, köşede meslek ikonu, ad, maaş, beceri, sadakat ve düğmeler. Yer seçme ve eğitim, kartın içinde açılır.
+- Her mesleğin tek bir ikonu vardır, Team ve Hire aynısını kullanır. Hire dört sütundur, çalışanı olmayan meslek `0` yazar.
+- Fedainin düğmesi olduğu yeri değil, gideceği yeri yazar: `Send to camera desk`, `Send to floor`.
+- Doldurma düğmesi boş gişeyi de sayar: `Fill the tables`, `Fill the cash desk`, ikisi birden boşsa `Fill all seats`.
