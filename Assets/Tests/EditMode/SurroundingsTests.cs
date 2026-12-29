@@ -52,6 +52,29 @@ namespace Casino.Tests
             }
         }
 
+        /// 3. mekân ada değildir (#1202): plajın ardında her yer kara, önünde her yer deniz; mekânın önü gemi için boş.
+        [Test] public void The_coast_joins_the_city([Values(0, 9)] int more)
+        {
+            var r = VenueDefs.Of(3).hall().room; var s = Make(District.Coast, r.w + more, r.d + more);
+            float sea = s.front - 8.8f;
+            var root = new GameObject("Ground"); root.AddComponent<MeshCollider>().sharedMesh = s.ground.ToMesh("ground", out _);
+            try
+            {
+                Physics.SyncTransforms();
+                for (float x = -90; x <= 90; x += 4.3f)
+                    for (float z = sea - 20; z <= 90; z += 4.3f)
+                    {
+                        if (new Vector2(x, z).magnitude > 95 || Mathf.Abs(z - sea) < 1) continue;
+                        if (x > s.left - 1 && x < s.right + 1 && z > s.front - 1 && z < s.back + 1) continue; // bina
+                        Assert.AreEqual(z > sea, Physics.Raycast(new Vector3(x, 9, z), Vector3.down, 9.5f), $"({x:0.0}, {z:0.0})");
+                    }
+            }
+            finally { Object.DestroyImmediate(root); }
+            Assert.IsTrue(s.open, "kamera dönünce yapılar kaybolmaz");
+            foreach (int wall in new[] { 0, 1, 3 }) Assert.Greater(Points(s.tall[wall]).Max(p => new Vector2(p.x, p.z).magnitude), 80, "yan " + wall);
+            foreach (var (_, at, _) in s.boats) { Assert.Less(at.z, sea, "tekne karada"); Assert.Greater(at.x, s.right, "tekne geminin yerinde"); }
+        }
+
         [Test] public void Every_venue_has_its_own_place()
         {
             CollectionAssert.AreEqual(new[] { District.Harbor, District.Market, District.Coast }, VenueDefs.All.Select(v => v.district));
