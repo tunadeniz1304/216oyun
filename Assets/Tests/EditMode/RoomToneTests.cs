@@ -106,6 +106,7 @@ namespace Casino.Tests
             {
                 ("room", SoundKit.RoomTone, SoundKit.RoomSeconds),
                 ("street", SoundKit.StreetBed, SoundKit.StreetSeconds),
+                ("harbor", SoundKit.HarborBed, SoundKit.HarborSeconds),
             })
             {
                 var d = make();
@@ -169,6 +170,7 @@ namespace Casino.Tests
             var before = UnityEngine.Random.state;
             _ = SoundKit.RoomTone();
             _ = SoundKit.StreetBed();
+            _ = SoundKit.HarborBed();
             _ = SoundKit.ClockTick();
             _ = HallHum.Mix(2, 65, 80);
             Assert.AreEqual(before, UnityEngine.Random.state, "ses üretimi UnityEngine.Random durumunu değiştirmemeli");

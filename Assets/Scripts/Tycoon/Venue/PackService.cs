@@ -218,6 +218,9 @@ namespace Casino.Tycoon
         }
 
         static float speed;
+        /// Döner kapının sesi bu saniyede bir çalar; kayda girmez.
+        const float SoundEvery = 1.5f;
+        static float soundIn;
         /// Biri yaklaşınca hızlanır, arkasından yavaşlayıp durur.
         public static void Turn(PlacedItem door, float dt)
         {
@@ -227,6 +230,12 @@ namespace Casino.Tycoon
             if (Crowd.I) foreach (var a in Crowd.I.all) if (a && !a.Unborn && (a.waitAt == null || a.wantsOut) && !a.Using && (a.Pos2 - at).sqrMagnitude < Reach * Reach) { someone = true; break; }
             speed = Mathf.MoveTowards(speed, someone ? Fast : 0, (someone ? 900 : 160) * dt);
             if (speed > 0) door.Part(Wings).Rotate(0, -speed * dt, 0, Space.Self);
+            if (!someone) { soundIn = 0; return; }
+            if ((soundIn -= dt) <= 0)
+            {
+                soundIn = SoundEvery;
+                Sfx.Now("revolving", door.transform.position, .34f);
+            }
         }
     }
 

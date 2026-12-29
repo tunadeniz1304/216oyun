@@ -16,7 +16,7 @@ namespace Casino.Tycoon
         public override bool NeedsDealer => false;
         public override bool SharedRoll => true;
         public override bool DrawsCrowd => true;
-        public override string HandSound => "slot";
+        public override string HandSound => "giantslot";
         public override ItemStat MakeStats() => new() { price = 2500, nightly = 40, appeal = 6, breaks = true };
         public override ItemDef MakeCard()
         {
@@ -63,7 +63,7 @@ namespace Casino.Tycoon
         public override int DrawMinutes => 10;
         public override bool FromBar => true;
         public override float? BigPay => Three - 1;
-        public override string HandSound => "peg";
+        public override string HandSound => "keno";
         public override ItemStat MakeStats() => new() { price = 1500, nightly = 15, appeal = 2, breaks = true };
         public override ItemDef MakeCard()
         {

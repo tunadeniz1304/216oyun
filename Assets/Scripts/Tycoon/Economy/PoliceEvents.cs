@@ -16,8 +16,8 @@ namespace Casino.Tycoon
         /// Odası alınmadan denemek için F1'den açılır.
         public bool TestDoor, TestVault;
 
-        float raidAt = -1;
-        float roll; // bu gecenin baskın zarı: söylenti aynı sayıya yeni şansla bakar
+        float raidAt = -1; // polisin yola çıkabileceği saat; -1: bu gece baskın olamaz
+        float roll; // bu gecenin baskın zarı: gece boyunca o anki şansla karşılaştırılır (#1161)
         int dice; // bir gecede birden çok çağrılan zar her seferinde değişsin
 
         public override int Order => 30; // Events'ten (20) sonra: kart kapandıysa aynı karede görülür
@@ -59,26 +59,19 @@ namespace Casino.Tycoon
             if (G.Night <= PoliceNumbers.SafeNights || G.OnBoat) return;
             var d = G.Dice("raid");
             roll = (float)d.NextDouble();
-            if (roll < PoliceNumbers.RaidChance(G.Get(Stat.Heat))) raidAt = Mathf.Lerp(PoliceNumbers.RaidFrom, PoliceNumbers.RaidTo, (float)d.NextDouble());
+            raidAt = Mathf.Lerp(PoliceNumbers.RaidFrom, PoliceNumbers.RaidTo, (float)d.NextDouble());
         }
+
+        /// Saati gelmişse polis şimdi yola çıkar mı? Zar gecede bir kere atılır, göstergede yazan şansla karşılaştırılır (#1161):
+        /// ısı düşünce gerçekten vazgeçerler, yükselince aynı gece gelebilirler.
+        bool Wanted => raidAt >= 0 && roll < RaidRisk.Chance(G);
 
         /// Gece sürerken bu gecenin baskın şansını times katına çıkarır ya da indirir (5.3). Zar aynı kalır.
         public void Rumour(float times)
         {
-            if (Raided || Announcing || G.Night <= PoliceNumbers.SafeNights) return;
+            if (Raided || Announcing || raidAt < 0) return;
             Rumoured = times;
-            if (roll >= PoliceNumbers.RaidChance(G.Get(Stat.Heat)) * times)
-            {
-                raidAt = -1;
-                return;
-            }
-            if (raidAt >= 0 && Coming) return; // araba yola çıktı, saati değişmez
-            if (raidAt < 0)
-            {
-                var d = G.Dice("raid");
-                d.NextDouble(); // ilk sayı roll; saat NightStart'taki gibi ikincisinden
-                raidAt = Mathf.Lerp(PoliceNumbers.RaidFrom, PoliceNumbers.RaidTo, (float)d.NextDouble());
-            }
+            if (!Wanted || Coming) return; // araba yola çıktıysa saati değişmez
             raidAt = Mathf.Min(Mathf.Max(raidAt, G.Clock + PoliceNumbers.RumourSoonest), PoliceNumbers.RumourLast);
         }
 
@@ -86,19 +79,22 @@ namespace Casino.Tycoon
         {
             // an sürerken oyun saati durur (RaidMoment); yine de yürüyorsa (gece atlandı, ekran yok) kart hemen gelir
             if (Announcing) { G.StopSkipping(); Strike(); return; }
-            if (Coming && !Raiding && raidAt < 0 && !(Street.I && Street.I.Busy)) Coming = false;
+            if (Coming && !Raiding && !Wanted && !(Street.I && Street.I.Busy)) Coming = false;
             if (Raiding)
             {
                 if (!Asking) G.GameOver(Ending);
                 else if (G.Skipping) G.StopSkipping();
                 return;
             }
-            if (raidAt < 0 || G.Clock < raidAt || !Arrived()) return;
+            if (!Wanted || G.Clock < raidAt || !Arrived()) return;
             raidAt = -1;
             bool skipped = G.Skipping;
             G.StopSkipping(); // hızlı geçilen gecede de oyuncu cevaplar
             Call(skipped);
         }
+
+        /// F1 ve galeri: ısı ne olursa olsun baskın hemen gelir.
+        public void Force() { raidAt = G.Clock; roll = -1; }
 
         /// Baskın kapıda: ekran varsa ve başka kart yoksa önce an oynar, sonra kart gelir.
         internal bool RaidNow()
@@ -200,7 +196,7 @@ namespace Casino.Tycoon
         public override void Dev(DevMenu m)
         {
             m.Row("Raid chance", () => G.Venue == null ? "-" : $"{RaidRisk.Percent(G)} (rumour x{Rumoured.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)})");
-            m.Row("Raid tonight", () => raidAt < 0 ? "No" : $"At {raidAt:0} s", ("Now", () => { if (G.Phase == Phase.Night) raidAt = G.Clock; }));
+            m.Row("Raid tonight", () => !Wanted ? "No" : $"At {Mathf.Max(raidAt, G.Clock):0} s", ("Now", () => { if (G.Phase == Phase.Night) Force(); }));
             m.Row("Raid memory", () => G.Venue == null ? "-" : Memory ?? "None",
                 ("Add", () => { if (G.Night > 1) G.Find<CareerBook>()?.Note("5.5 bribe", G.Night - 1); }));
             m.Row("Hidden entrance", () => HasDoor ? "Yes" : "No", ("±", () => TestDoor = !TestDoor));
@@ -259,7 +255,7 @@ namespace Casino.Tycoon
 
         public override int Cost(string key) => key switch
         {
-            "bribe" => Mathf.RoundToInt(PoliceNumbers.Bribe(G.Venue.tier, G.Get(Stat.Heat)) * G.Value(Rooms.RaidBribe)),
+            "bribe" => RaidRisk.Bribe(G),
             "lawyer" => StaffEventTuning.ByTier(PoliceNumbers.Lawyer, G.Venue.tier),
             _ => 0
         };

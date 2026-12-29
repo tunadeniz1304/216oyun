@@ -50,6 +50,8 @@ namespace Casino.Tests
         [TestCase("Tycoon/Pause.uss|.ps-note", "Tycoon/Pause.uss|.ps-box")]
         [TestCase("Tycoon/Pause.uss|.ps-choice.on .hint-text", "Tycoon/Core.uss|.btn.on")]
         [TestCase("Tycoon/Pause.uss|.ps-choice .hint-text", Choice)]
+        [TestCase("Tycoon/Core.uss|.tab", "Tycoon/Pause.uss|.ps-tabs .tab")]
+        [TestCase("Tycoon/Core.uss|.tab.on", "Tycoon/Pause.uss|.ps-tabs .tab.on")]
         [TestCase("Tycoon/Career.uss|.btn.cr-tab.on", "Tycoon/Career.uss|.btn.cr-tab.on")]
         [TestCase(Item + " .opt.on", Item + " .opt.on")]
         [TestCase(Item + " .opt", Item + " .opt")]
@@ -96,6 +98,12 @@ namespace Casino.Tests
         [TestCase("Tycoon/Core.uss|.btn")] [TestCase("Tycoon/Core.uss|.tab")] [TestCase("Tycoon/Core.uss|.opt")] [TestCase("Tycoon/Core.uss|.step")] [TestCase("Tycoon/Core.uss|.menu")] [TestCase("Tycoon/Core.uss|.sw")] [TestCase("Tycoon/Core.uss|.x")]
         [TestCase("Hud.uss|.he-tools .btn")] [TestCase("Hud.uss|.side.he-sheet .btn")] [TestCase("Hud.uss|.side.he-sheet .opt")] [TestCase("Hud.uss|.side.he-sheet .step")] [TestCase("Hud.uss|.side.he-sheet .sw")] [TestCase("Hud.uss|.side.he-sheet .x")] [TestCase("Hud.uss|.look-head")] [TestCase("Hud.uss|.help.wide .x")]
         public void Buttons_are_at_least_32_pixels_at_720p(string rule) => Assert.GreaterOrEqual(Pixels(Value(rule, "min-height")) * 2 / 3, 32);
+
+        /// Isı sıfırken de beş parçalı çubuk görünür (#1158).
+        [Test] public void The_empty_heat_bar_can_be_seen() => Assert.GreaterOrEqual((Light(Value("Tycoon/Core.uss|.he-heat-part", "background-color")) + .05f) / (Light(Token("slate")) + .05f), 2);
+
+        /// Harita kartı alçak ekranda taşmaz, içi kayar (#1158).
+        [Test] public void The_map_card_stays_on_the_screen() => Assert.AreEqual("96%", Value("Tycoon/CityMap.uss|.map-card", "max-height"));
 
         /// Hiçbir ekran kendi düğmesini ortak en az boyun altına indiremez. Deneme menüsünü oyuncu görmez.
         [Test] public void No_screen_makes_its_buttons_smaller()
