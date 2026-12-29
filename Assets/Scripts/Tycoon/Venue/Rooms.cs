@@ -94,7 +94,7 @@ namespace Casino.Tycoon
         public static int RentOfAll(LayoutData l, int tier)
         {
             int sum = ParcelRent(l, tier);
-            foreach (var z in l.rooms) sum += RentOf(z, tier);
+            foreach (var z in l.rooms) if (!Unfinished(z)) sum += RentOf(z, tier); // yapımı süren oda açıldığı sabaha kadar kira ödetmez (#1163)
             return sum;
         }
         /// Kayıttaki odanın kirası, basamağıyla birlikte; eski mekân için de sorulur.
@@ -225,7 +225,7 @@ namespace Casino.Tycoon
             if (G.Phase != Phase.Day) return "Only by day";
             if (G.Find<FirstNight>()?.Guiding == true) return FirstNight.Later;
             if (!r.outside && Hall.rooms.Count >= Limit) return "No more rooms fit in this building";
-            if (r.kind == RoomKind.Toilet && !HasPlumbing) return "Needs plumbing first";
+            if (r.kind == RoomKind.Toilet && !HasPlumbing) return NeedsPlumbing;
             int price = PriceOf(r, width);
             if (G.Cash < price) return $"{Lang.Money(price - G.Cash)} short";
             if (r.outside) return null;
@@ -235,6 +235,8 @@ namespace Casino.Tycoon
             if (Hall.rooms.Count == 0 && Hall.items.Exists(i => i.host == FrontWall)) return "Take down what hangs where the rooms open";
             return RoomOrder.WhyNot(Hall, place.spot.moves, out _, (r.kind.ToString(), place.spot.left, place.width));
         }
+        /// Bu engele basınca Venue penceresi açılır (RoomPanel).
+        public const string NeedsPlumbing = "Buy Plumbing in Venue";
         /// Odaların açıldığı duvar (ItemData.host).
         const int FrontWall = -3;
 
@@ -472,7 +474,7 @@ namespace Casino.Tycoon
         public override void Mods(ModSheet m)
         {
             if (PlaceActive(RoomKind.Vault)) m.Times(Tycoon.Press.RobberyTimes, 1 - Zones.PlaceBonus, "Vault far from the door");
-            if (Has(RoomKind.Vault)) m.Add(Staff.SafeRoom, 1, "Vault");
+            if (Ready(RoomKind.Vault)) m.Add(Staff.SafeRoom, 1, "Vault");
             if (Works(RoomKind.Office)) m.Add(CardTime, RoomDefs.OfficeSeconds, Def(RoomKind.Office).name);
             LevelMods(m);
         }

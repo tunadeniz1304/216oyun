@@ -121,7 +121,7 @@ namespace Casino.EditorTools
             W.data.works.Clear();
             W.data.room.floor = 7;
             W.Rebuild();
-            Check(G.Find<Rooms>().WhyNot(RoomDefs.Of(RoomKind.Toilet)) == "Needs plumbing first", "susuz tuvalet satılıyor");
+            Check(G.Find<Rooms>().WhyNot(RoomDefs.Of(RoomKind.Toilet)) == Rooms.NeedsPlumbing, "susuz tuvalet satılıyor");
             Works.Buy(Renovation.Of(RenovationKind.Water));
             foreach (var k in new[] { RoomKind.Toilet, RoomKind.Bar, RoomKind.Front }) { G.Set(Stat.Cash, 9000, "Test"); Check(G.Find<Rooms>().Buy(RoomDefs.Of(k)), $"{k} alınamadı"); }
             Put("hilo", -1.6f, 1.2f);
