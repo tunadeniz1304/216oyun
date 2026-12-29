@@ -79,7 +79,7 @@ namespace Casino.EditorTools
             // atama düğmeleri ve boş gişe, olağan ve büyük yazıyla (#1157)
             foreach (var (type, x) in new[] { (SecurityRoom.Desk, -2f), ("cashier", 1f) }) { var d = Catalog.Get(type).NewData(); d.x = x; d.z = -1; World.I.Add(d); }
             staff.ForceHire(Role.Cashier);
-            var size = Settings.Text;
+            var size = Settings.Text; G.Find<StaffPanel>().OpenTeam(); yield return 5; // açık pencere kapanır
             foreach (var text in new[] { TextSize.Normal, TextSize.Large })
             {
                 Settings.Text = text;
@@ -87,6 +87,7 @@ namespace Casino.EditorTools
                 Check(With("staff-btn", "Send to camera desk") != null, "fedai düğmesi eylemi yazmıyor");
                 Check(With("staff-btn", "Fill the cash desk") != null, "boş gişe doldurma düğmesi yok");
                 Shot("seats_" + text); yield return 5;
+                G.Find<StaffPanel>().OpenTeam(); yield return 5;
             }
             Settings.Text = size;
         }
