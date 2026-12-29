@@ -343,7 +343,7 @@ namespace Casino.Tests
         static readonly (string key, string name, int price)[] LobbyItems =
         {
             ("fountain", "Fountain", 3500), ("aquarium", "Aquarium", 1800), ("goldpalm", "Gold palm", 1100),
-            ("crystalcurtain", "Crystal curtain", 1500), ("telex", "Telex desk", 350)
+            ("crystalcurtain", "Crystal curtain", 1500), ("telex", "Telex desk", 350), ("pitstand", "Pit stand", 600), ("changecart", "Change cart", 500)
         };
 
         /// Beşi de kumarhanede satılır, kartı adı ve fiyatıyla doğrudur; etkisi olanın cümlesi vardır.
@@ -426,7 +426,7 @@ namespace Casino.Tests
             Assert.AreEqual(nav.Region(new Vector2(-5, 0)), nav.Region(Vector2.zero));
             Assert.AreEqual(nav.Region(new Vector2(-5, 0)), nav.Region(new Vector2(5, 0)));
 
-            foreach (var key in new[] { Lobby.Fountain, Lobby.GoldPalm, Lobby.Telex })
+            foreach (var key in new[] { Lobby.Fountain, Lobby.GoldPalm, Lobby.Telex, Lobby.PitStand, Lobby.ChangeCart })
             {
                 var def = Catalog.Get(key);
                 Assert.IsFalse(def.partition, key);

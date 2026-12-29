@@ -41,6 +41,7 @@ namespace Casino.Tycoon
             ("plant", -13.1f, -2.4f, 0, 0), ("plant", -13.1f, -5.6f, 0, 0), ("chandelier", -5.6f, 1.5f, 0, 0), ("chandelier", 4.8f, 1.5f, 0, 0),
             ("column", -5.6f, -1.9f, 0, 0), ("column", -.4f, -1.9f, 0, 0), ("column", 4.8f, -1.9f, 0, 0), ("rope", -10.9f, 1.4f, 0, 0),
             ("coats", -11.7f, -1.7f, 0, 1.6f), // girişin sağında vestiyer (#690)
+            ("pitstand", -5.6f, 1.5f, 0, 0), ("pitstand", 4.8f, 1.5f, 0, 0), ("changecart", 10.7f, 6.35f, 0, 0), // pit şefleri masaların ortasında, değişim arabası makinelerin yanında (#1240)
         };
 
         /// Odaların eşyası. x ve z odanın sol ön köşesinden. Sahne kendi eşyasıyla gelir (StageRoom).

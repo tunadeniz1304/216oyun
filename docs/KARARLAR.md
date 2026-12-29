@@ -830,3 +830,8 @@ Yeşil çuhanın ve fildişi pencerelerin yerine 1B paleti geldi. Eski modların
 - Yükseklikleri eski sesle aynı ayardadır. Koddaki hâlleri yedektir, kayıt silinirse onlar çalar.
 - Tombala sesi kısadır (0,54 saniye), çünkü bir elde beş top 0,28 saniye arayla düşer. En gür vuruş, topun yerine vardığı andadır.
 - Sürekli çalan döngüler `Assets/Resources/Audio/Loops` klasöründedir ve tek seferlik efekt sayılmaz.
+
+## Pit şefi kürsüsü ve değişim arabası (#1240, 29 Aralık 2026)
+- `Pit stand` ($600, cazibe 3) ve `Change cart` ($500, cazibe 3) 3. mekânda satılır. İkisi de yalnız süstür: ne personel ister ne de servis sayılır.
+- F1'deki `Furnish the casino` iki masa çukurunun ortasına birer kürsü, video pokerlerin yanına arabayı koyar.
+- Modelleri `Tools/item_models/casino80.py` çizer.
