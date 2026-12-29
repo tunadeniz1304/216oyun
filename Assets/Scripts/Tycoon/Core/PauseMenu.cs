@@ -124,25 +124,27 @@ namespace Casino.Tycoon
             bool canSave = G.Phase is not (Phase.Night or Phase.Closing);
             SaveUI.DrawSlotPicker(host, saving, canSave, DrawPause, slot =>
             {
-                if (saving)
-                {
-                    if (GameRunner.I.SaveToSlot(slot, out var error))
-                    {
-                        Hud.I.Toast($"Saved to Slot {slot}", true);
-                        DrawSlotPage(true);
-                    }
-                    else
-                    {
-                        Close();
-                        SaveUI.ShowSaveError(error, () =>
-                        {
-                            if (GameRunner.I.SaveToSlot(slot, out var retryError)) Hud.I.Toast($"Saved to Slot {slot}", true);
-                            else Hud.I.Toast(retryError);
-                        }, () => { });
-                    }
-                }
-                else GameRunner.I.LoadSlot(slot);
+                var info = Saves.Inspect(slot);
+                if (!saving) SaveUI.DrawLoadConfirm(NewPage("ps-back"), info, G.Phase, () => DrawSlotPage(false), () => GameRunner.I.LoadSlot(slot));
+                else if (info.HasAnyFile) SaveUI.DrawOverwriteConfirm(NewPage("ps-back"), info, () => DrawSlotPage(true), () => SaveTo(slot));
+                else SaveTo(slot);
             });
+        }
+
+        void SaveTo(int slot)
+        {
+            if (GameRunner.I.SaveToSlot(slot, out var error))
+            {
+                Hud.I.Toast($"Saved to Slot {slot}", true);
+                DrawSlotPage(true);
+                return;
+            }
+            Close();
+            SaveUI.ShowSaveError(error, () =>
+            {
+                if (GameRunner.I.SaveToSlot(slot, out var retryError)) Hud.I.Toast($"Saved to Slot {slot}", true);
+                else Hud.I.Toast(retryError);
+            }, () => { });
         }
 
         void DrawLeaveConfirm()

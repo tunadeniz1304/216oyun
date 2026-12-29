@@ -733,6 +733,7 @@ Yeşil çuhanın ve fildişi pencerelerin yerine 1B paleti geldi. Eski modların
 - `Continue` en son yazılan, bitmemiş oyunu açar ve hangi yuva olduğunu altında yazar. Hiç kayıt yoksa görünmez.
 - `New game` boş yuvayı kendisi seçer. Üçü de doluysa hangisinin üstüne başlanacağı sorulur, silmeden önce yine onay istenir.
 - Yuvalar aynı kartın içinde açılır, ayrı pencere yoktur. `Esc` geri döner.
+- Duraklat menüsünde dolu yuvaya `Save` ve oyun sürerken `Load` önce sorar (#1232). Başka yuvaya kaydedince mekânın ilk sabahı da o yuvaya gider, `Try again` oradan da çalışır.
 - Gece bırakılınca ana menüye değil aynı akşama dönülür. Oradan ana menüye çıkılabilir.
 - `Last call` oynanmadan `Keep playing` denirse önce sorulur: veda gecesi yalnız o sayfadan ve bir kez açılır.
 

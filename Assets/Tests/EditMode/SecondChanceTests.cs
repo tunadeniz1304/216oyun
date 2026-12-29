@@ -161,6 +161,37 @@ namespace Casino.Tests
         }
         [Test] public void A_new_game_has_its_own_chance() { LoseInTheClub(); TryAgain(); Open(seed: 78); Move(1); g.GameOver(Police.Ending); Assert.IsTrue(Offered); }
 
+        // ---------- başka yuvaya elle kayıt (#1232) ----------
+        [Test] public void Saving_to_another_slot_brings_the_morning_along()
+        {
+            Open(); Move(1);
+            Assert.IsTrue(Saves.SaveTo(2, g.ToSave(), out var error), error);
+            Assert.AreEqual(2, Saves.ActiveSlot);
+            Reopen();
+            Assert.IsNotNull(g.Venue);
+            g.GameOver(Police.Ending);
+            TryAgain();
+            Assert.AreEqual(Phase.Day, g.Phase); Assert.IsNull(g.Ending);
+        }
+        [Test] public void Another_slot_does_not_give_a_used_chance_back()
+        {
+            LoseInTheClub(); TryAgain();
+            Assert.IsTrue(Saves.SaveTo(3, g.ToSave(), out var error), error);
+            Reopen(); Raid();
+            Assert.IsFalse(Offered);
+        }
+        [Test] public void A_failed_save_keeps_the_old_slot_and_its_files()
+        {
+            Open(); Move(1);
+            Assert.IsTrue(Saves.TryWrite(2, g.ToSave(), out _));
+            string before = File.ReadAllText(Saves.SlotPath(2));
+            Saves.FailWrite = _ => true;
+            Assert.IsFalse(Saves.SaveTo(2, g.ToSave(), out var error)); Assert.IsNotNull(error);
+            Assert.AreEqual(1, Saves.ActiveSlot);
+            Assert.AreEqual(before, File.ReadAllText(Saves.SlotPath(2)));
+            Assert.IsFalse(File.Exists(Saves.MorningPathOf(2)));
+        }
+
         // ---------- dosyalar ----------
         [Test] public void The_morning_is_kept_beside_the_real_save()
         {
